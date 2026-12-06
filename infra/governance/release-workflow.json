@@ -169,7 +169,8 @@
       "provider": "netlify",
       "site": "ajenchen-design-system",
       "pullRequestPattern": "https://deploy-preview-{number}--{site}.netlify.app/",
-      "branchPattern": "https://{branchSlug}--{site}.netlify.app/"
+      "branchPattern": "https://{branchSlug}--{site}.netlify.app/",
+      "statusContextPattern": "netlify/{site}/deploy-preview"
     }
   },
   "releaseConsent": {

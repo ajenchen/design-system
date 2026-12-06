@@ -45,7 +45,9 @@ const consentDir = () => (process.env.GOVERNANCE_RELEASE_CONSENT_DIR
  *     user 同意的是他看過的那個畫面;畫面變了就不算他看過。
  *   - 只有版號、腳本、CI、治理文件變動 → 不重問(那些不進 bundle,預覽長得一模一樣)。
  *   - 合併前仍然必須 required CI 全綠(pr-checks 步驟),所以「後來推壞」由 CI 擋,不是靠再問 user 一次。
- *   - 否定詞(不要發版/先不要)仍然刪 receipt;main 上永不落地;仍然要 user 逐字原話。
+ *   - 否定詞(不要發版/先不要)仍然刪 receipt;仍然要 user 逐字原話。
+ *   - main 上不直接落地 current.json:只記「待綁定」(pending.json,本身不覆蓋任何內容),release:auto 讀到唯一 PR 時
+ *     綁到**同意當下那條預覽顯示的那一版**(BL-228,見 writePendingReleaseConsent)。
  */
 const consentFileName = (branch) => `branch__${String(branch).replace(/[^A-Za-z0-9._-]/g, '_')}.json`
 
@@ -386,6 +388,10 @@ export function readReleaseConsent({ branch, headSha, releaseLookup = null } = {
   // 混一行人話進去整份 JSON 就不可解析了。2026-09-21 實測代價:我掛的第 5 步監看
   // 因此 30 分鐘零事件 —— 而「零事件」看起來跟「沒有變化」一模一樣,正是本輪一直在修的
   // 那件事(沒觀察到 ≠ 沒發生)。人看得到的診斷照樣印,只是換條管線。
+  const pending = readPendingReleaseConsent()
+  if (pending) {
+    verdicts.push(`有一份在 main 上記下、還沒綁定的同意(${pending.recordedAt});release:auto 讀到這份工作唯一的 PR 時,會綁到你說「發版」當下那條預覽顯示的那一版`)
+  }
   if (verdicts.length) console.error(`   (發版同意不適用:${verdicts.join(';')})`)
   return null
 }
@@ -448,7 +454,158 @@ export function writeReleaseConsent({ headSha, branch, quote, source }) {
     recordedAt: new Date().toISOString(),
   }
   writeFileSync(resolve(consentDir(), CURRENT_CONSENT_FILE), `${JSON.stringify(receipt, null, 2)}\n`)
+  // 在工作分支上直接落地 = 新的一次授權;先前在 main 上記的待綁定(BL-228)由這份取代,不再留著等綁。
+  rmSync(resolve(consentDir(), PENDING_CONSENT_FILE), { force: true })
   return receipt
+}
+
+/**
+ * BL-228(2026-12-06):session 專案停在 main、工作在暫存副本 —— user 在 main 上說「發版」時,這裡不知道他看的是
+ * 哪一條預覽,所以只記「待綁定」(pending.json),**不寫 current.json**:待綁定本身不覆蓋任何內容(readReleaseConsent
+ * 不認它),release:auto 讀到這份工作唯一的 PR 時才綁(bindPendingReleaseConsent)。綁的仍是產品內容指紋,而且是
+ * **同意當下那條預覽實際顯示的那一版** —— 該 PR 的 deploy-preview 成功狀態裡,時間不晚於 recordedAt 的最新一筆。
+ * 不綁「綁定當下的 PR head」:同意之後又推了預覽看得見的改動,綁 head 就是把 user 沒看過的內容記成他同意的
+ *(2026-09-02 事故那一格);綁同意當下那一版,之後內容變了由 consentCoversHead 照常判「需要重新確認」。
+ * 判準(問句 / 否定 / 條件不算同意)與 writeReleaseConsent 同一支;授權 id 在這裡鑄,綁定後沿用(一份同意一次發布)。
+ */
+export const PENDING_CONSENT_FILE = 'pending.json'
+
+export function writePendingReleaseConsent({ quote, source, mainHeadSha = null } = {}) {
+  invariant(typeof quote === 'string' && quote.trim().length > 0, 'release consent needs the user\'s verbatim quote')
+  const verdict = classifyConsentPrompt(userVoiceOfPrompt(quote))
+  invariant(verdict.verdict === 'consent',
+    `這段原話不構成發版同意(判為 ${verdict.verdict}:${verdict.reason})—— 判準 SSOT 在 infra/governance/release-workflow.json,hook 與手動落地共用同一份`)
+  mkdirSync(consentDir(), { recursive: true })
+  const pending = {
+    schemaVersion: 3,
+    binding: 'pending',
+    authorizationId: randomUUID(),
+    recordedOnBranch: 'main',
+    mainHeadSha: /^[a-f0-9]{40}$/.test(mainHeadSha || '') ? mainHeadSha : null,
+    quote: quote.trim(),
+    quoteSha256: createHash('sha256').update(quote.trim()).digest('hex'),
+    source: consentSource(source),
+    recordedAt: new Date().toISOString(),
+  }
+  writeFileSync(resolve(consentDir(), PENDING_CONSENT_FILE), `${JSON.stringify(pending, null, 2)}\n`)
+  return pending
+}
+
+export function readPendingReleaseConsent() {
+  const file = resolve(consentDir(), PENDING_CONSENT_FILE)
+  if (!existsSync(file)) return null
+  try {
+    const pending = JSON.parse(readFileSync(file, 'utf8'))
+    return pending && pending.binding === 'pending' ? pending : null
+  } catch { return null }
+}
+
+const withoutTrailingSlash = (url) => String(url || '').replace(/\/+$/, '')
+
+/**
+ * 純函式:user 說「發版」那一刻,這個 PR 的預覽顯示的是哪一個 commit。
+ * statuses = [{ sha, context, state, created_at, target_url }](commit status 歷史,每筆附它所屬的 commit)。
+ * 同一個 commit 也可能是**別的 PR** 的預覽(2026-12-06 實測:#187 的 head 同時掛著 deploy-preview-188 的成功狀態),
+ * 所以除了 context 還要比預覽網址;只認 success,時間晚於同意的不算(那一版 user 還看不到)。
+ */
+export function consentedPreviewCommit({ statuses, recordedAt, pullRequestNumber, preview } = {}) {
+  const at = Date.parse(recordedAt)
+  if (!Number.isFinite(at)) return { sha: null, reason: '待綁定收據的時間讀不懂' }
+  if (!preview?.statusContextPattern || !preview?.pullRequestPattern || !preview?.site) {
+    return { sha: null, reason: 'release-workflow.json 的 automation.preview 缺預覽狀態設定' }
+  }
+  if (!Number.isInteger(pullRequestNumber)) return { sha: null, reason: '沒有這份工作的 PR 編號' }
+  const context = preview.statusContextPattern.replace('{site}', preview.site)
+  const url = withoutTrailingSlash(preview.pullRequestPattern.replace('{number}', String(pullRequestNumber)).replace('{site}', preview.site))
+  let best = null
+  for (const status of Array.isArray(statuses) ? statuses : []) {
+    if (status?.context !== context || status?.state !== 'success') continue
+    if (withoutTrailingSlash(status.target_url) !== url) continue
+    if (!/^[a-f0-9]{40}$/.test(status.sha || '')) continue
+    const time = Date.parse(status.created_at)
+    if (!Number.isFinite(time) || time > at) continue
+    if (!best || time > best.time) best = { sha: status.sha, time }
+  }
+  return best
+    ? { sha: best.sha, previewAt: new Date(best.time).toISOString() }
+    : { sha: null, reason: `PR #${pullRequestNumber} 在你說「發版」(${recordedAt})之前沒有成功的預覽 —— 那時看不到這份工作,不綁` }
+}
+
+/** 純函式:把待綁定收據綁成 current.json 的內容。回 { bound, receipt | reason }。 */
+export function bindPendingReleaseConsent({ pending, pullRequest, branch = null, statuses, preview, digestFor = productContentDigest, now = new Date() } = {}) {
+  if (!pending || pending.binding !== 'pending') return { bound: false, reason: '沒有待綁定的同意' }
+  // 綁定前重判一次原話:pending.json 是磁碟上的檔,判準只認 user 的字,不認檔案存在。
+  const verdict = classifyConsentPrompt(userVoiceOfPrompt(String(pending.quote || '')))
+  if (verdict.verdict !== 'consent') return { bound: false, reason: `待綁定收據的原話不構成發版同意(判為 ${verdict.verdict})` }
+  if (!pullRequest?.number || pullRequest.state !== 'OPEN') return { bound: false, reason: '讀不到這份工作唯一的開啟中 PR' }
+  const selection = consentedPreviewCommit({ statuses, recordedAt: pending.recordedAt, pullRequestNumber: pullRequest.number, preview })
+  if (!selection.sha) return { bound: false, reason: selection.reason }
+  const productDigest = digestFor(selection.sha)
+  if (!productDigest) return { bound: false, reason: `算不出 ${selection.sha} 的產品內容指紋(本機沒有這個 commit?)—— 不綁` }
+  return {
+    bound: true,
+    receipt: {
+      schemaVersion: 3,
+      productDigest,
+      productDigestAlgorithm: PRODUCT_DIGEST_ALGORITHM,
+      authorizationId: pending.authorizationId,
+      branch: branch && String(branch).trim() ? branch : null,
+      consentedHeadSha: selection.sha,
+      quote: pending.quote,
+      quoteSha256: pending.quoteSha256,
+      source: consentSource(pending.source),
+      recordedAt: pending.recordedAt,
+      binding: 'pending-bound',
+      recordedOnBranch: pending.recordedOnBranch || 'main',
+      boundPullRequest: pullRequest.number,
+      previewStatusAt: selection.previewAt,
+      boundAt: now.toISOString(),
+    },
+  }
+}
+
+/** 綁定結果落地:寫 current.json、刪 pending.json(綁過的不再等)。 */
+export function applyBoundReleaseConsent(receipt) {
+  invariant(receipt?.binding === 'pending-bound' && /^[0-9a-f]{64}$/.test(receipt.productDigest || ''), 'only a bound pending consent can be applied')
+  mkdirSync(consentDir(), { recursive: true })
+  writeFileSync(resolve(consentDir(), CURRENT_CONSENT_FILE), `${JSON.stringify(receipt, null, 2)}\n`)
+  rmSync(resolve(consentDir(), PENDING_CONSENT_FILE), { force: true })
+  return receipt
+}
+
+/** 讀這個 PR 所有 commit 的狀態歷史(綁定才需要;status 唯讀報告不呼叫)。讀不到 → throw,由呼叫端當成綁不上。 */
+function pullRequestPreviewStatuses(repository, number) {
+  const commits = []
+  for (let page = 1; page <= 3; page += 1) {
+    const rows = ghJson(['api', `repos/${repository}/pulls/${number}/commits?per_page=100&page=${page}`])
+    invariant(Array.isArray(rows), `cannot read commits of ${repository}#${number}`)
+    commits.push(...rows.map(row => row?.sha).filter(Boolean))
+    if (rows.length < 100) break
+  }
+  const statuses = []
+  for (const sha of commits) {
+    const rows = ghJson(['api', `repos/${repository}/commits/${sha}/statuses?per_page=100`])
+    invariant(Array.isArray(rows), `cannot read commit statuses of ${sha}`)
+    for (const row of rows) statuses.push({ sha, context: row?.context, state: row?.state, created_at: row?.created_at, target_url: row?.target_url })
+  }
+  return statuses
+}
+
+function bindPendingConsentForObservation(workflow, observation) {
+  const pending = readPendingReleaseConsent()
+  if (!pending) return { bound: false, reason: '沒有待綁定的同意' }
+  let statuses
+  try {
+    statuses = pullRequestPreviewStatuses(observation.repository, observation.pullRequest?.number)
+  } catch (error) {
+    if (error instanceof HumanBoundaryError) throw error
+    return { bound: false, reason: `讀不到 PR 的預覽狀態(${error instanceof Error ? error.message : error})—— 不綁` }
+  }
+  const outcome = bindPendingReleaseConsent({
+    pending, pullRequest: observation.pullRequest, branch: observation.branch, statuses, preview: workflow.automation?.preview,
+  })
+  if (outcome.bound) applyBoundReleaseConsent(outcome.receipt)
+  return outcome
 }
 
 /**
@@ -515,7 +672,8 @@ export function recordConsentRelease(version, authorizationId = currentAuthoriza
  * user 說「不要發版」等於沒說。這是**我當天自己改出來的破口**。
  */
 export function withdrawReleaseConsent({ branch, headSha } = {}) {
-  const targets = [resolve(consentDir(), CURRENT_CONSENT_FILE)]
+  // 待綁定(BL-228)也是讀取端會認的一份:不刪,release:auto 之後照樣綁上去 = 「不要發版」沒生效。
+  const targets = [resolve(consentDir(), CURRENT_CONSENT_FILE), resolve(consentDir(), PENDING_CONSENT_FILE)]
   if (branch) targets.push(resolve(consentDir(), consentFileName(branch)))
   if (/^[a-f0-9]{40}$/.test(headSha || '')) targets.push(resolve(consentDir(), `${headSha}.json`))
   let removed = 0
@@ -3367,6 +3525,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
   const dispatchedPublishedConsumers = new Set() // 發布後的全新專案檢查:每個版號只派一次(BL-220)
   const openedConsumerPullRequests = new Set() // 只擋重複開 PR —— 與上面是**兩件事**
   let consumerOwnedFollowUpDeadline = null     // 五步完成之後才設;設了就代表發版已完成,不再丟「沒收斂」
+  let pendingConsentOutcome = null             // 待綁定的同意(BL-228)每次 release:auto 只試綁一次
   for (;;) {
     invariant(noWait || consumerOwnedFollowUpDeadline !== null || Date.now() <= deadline, 'release:auto did not converge within 45 minutes; live state is preserved and the command is safe to rerun')
     const observation = collectLiveObservation(workflow)
@@ -3430,6 +3589,14 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
     if (incomplete.id === 'merge') {
       invariant(observation.pullRequest, 'merge readback is incomplete and no current-branch PR was found')
       if (incomplete.status === 'awaiting-consent') {
+        // BL-228:user 在 main 上說的「發版」先記成待綁定;讀到這份工作唯一的 PR 後在這裡綁(綁上 → 重新讀回再判)。
+        if (!pendingConsentOutcome && readPendingReleaseConsent()) {
+          pendingConsentOutcome = bindPendingConsentForObservation(workflow, observation)
+          if (pendingConsentOutcome.bound) {
+            console.log(JSON.stringify({ status: 'RELEASE_CONSENT_BOUND', pullRequest: observation.pullRequest.number, previewCommit: pendingConsentOutcome.receipt.consentedHeadSha, previewStatusAt: pendingConsentOutcome.receipt.previewStatusAt }, null, 2))
+            continue
+          }
+        }
         // 預覽階段:PR + Netlify deploy preview 已就緒,等 user 看過後在對話說「發版」(hook 自動記 receipt,
         // 或 `npm run release:consent -- --quote "<user 原話>"`)。不合併、不發布。
         const urls = previewUrls(workflow, observation)
@@ -3439,6 +3606,10 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
           headSha: observation.pullRequest.headRefOid,
           preview: urls,
           resume: 'user 在對話說「發版」→ receipt 自動落地 → npm run release:auto',
+          ...(pendingConsentOutcome && !pendingConsentOutcome.bound ? { pendingConsentNotBound: pendingConsentOutcome.reason } : {}),
+          // user 在 session 專案(停在 main)說的「發版」記在那份 repo 的 receipt 目錄;在暫存副本跑 release:auto 要讀得到它。
+          consentDir: consentDir(),
+          ifConsentWasGivenInAnotherCheckout: '同意記在別的資料夾(例:session 專案停在 main)時,以 GOVERNANCE_RELEASE_CONSENT_DIR=<那份 repo>/.git/governance-runtime/release-consent 重跑 release:auto',
           // hook 是 write-time 加速器,不是信任邊界:它若因為環境問題整組跳過(stderr 會有一行
           // `GOVERNANCE_WARNING: hooks skipped (fail-open)`),user 明明說了「發版」卻不會有 receipt。
           // 那個方向是安全的(沒 receipt = 不合併不發布),但**沉默會讓人以為自己沒說**。
@@ -3728,6 +3899,12 @@ function main() {
       // 那不是錯誤 —— v3 的判定不看分支。
       const branch = options.branch ?? run('git', ['branch', '--show-current'], { allowFailure: true }).stdout
       const headSha = run('git', ['rev-parse', 'HEAD^{commit}']).stdout
+      if (branch === 'main') {
+        // BL-228:main 上不知道 user 看的是哪條預覽 → 記待綁定,release:auto 讀到唯一 PR 時才綁。
+        const pending = writePendingReleaseConsent({ quote: options.quote, source: options.source, mainHeadSha: headSha })
+        console.log(JSON.stringify({ status: 'RELEASE_CONSENT_PENDING', consentDir: consentDir(), ...pending }, null, 2))
+        return
+      }
       const receipt = writeReleaseConsent({ headSha, branch, quote: options.quote, source: options.source })
       console.log(JSON.stringify({ status: 'RELEASE_CONSENT_RECORDED', ...receipt }, null, 2))
     } else {

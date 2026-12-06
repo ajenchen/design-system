@@ -1090,7 +1090,8 @@ let transcriptUserVoiceText = null
 let transcriptAnchorUnavailable = ''
 let transcriptAnchorWarned = false
 function isUserVoiceLine(line) {
-  if (!transcriptUserVoiceText || !line.includes('"user"')) return false
+  // 便宜的預篩:role=user 的紀錄有 "user";中途送來的 user 訊息是 queued_command 附件、沒有 "user"(BL-274(4))
+  if (!transcriptUserVoiceText || (!line.includes('"user"') && !line.includes('"queued_command"'))) return false
   try {
     return transcriptUserVoiceText(JSON.parse(line)) !== ''
   } catch {
@@ -1754,6 +1755,9 @@ function siblingRootForTargets(targets) {
 // BL-222(2026-12-03):副本裡 Bash 與 Edit / Write 同一規則。Bash 指令會寫到的受管檔(核准閘自己的 helper 算,
 // 與 hook 同一套判法)全部落在同一份副本 → 回副本根目錄;沒有受管寫入、有任何一個在 session 專案、或 helper 載不到
 // → null(照舊在 session 專案的規則下跑,不會更鬆)。cwd 的取法與後段轉交給 hook 的 normalizedBase.cwd 相同。
+// BL-274(2026-12-06):協調者實測 `emulate sh` 換行 + `cd <副本> && git show HEAD:x > x` 在副本被擋、同一個寫入走 Edit 卻延後 ——
+// 「同一規則」那句與實測不符。根因在 helper 的開頭 cd 判定(開頭有 `emulate sh` 就不認 cd,目標連 session 專案的同名路徑一起算),
+// 已在 approval-evidence.mjs#leadingChangeDirectory 修;這裡的判法不變。
 async function bashSiblingCheckoutRoot(payload) {
   const command = typeof payload?.tool_input?.command === 'string' ? payload.tool_input.command : ''
   if (!command) return null
@@ -2214,7 +2218,8 @@ if (singleHookMode) {
   if (siblingDeferredHooks.length
     && firstAdapterNotice(`sibling-deferred\0${requestedEvent}\0${requestedGroupText}`)) {
     const notice = `副本寫檔:${siblingDeferredHooks.join('、')} 要讀對話紀錄判定授權,子代理的授權證據還帶不進副本,`
-      + '這幾支在副本裡不執行(Edit / Write 與 Bash 寫入同一規則,判準未動;session 專案裡照常擋;授權由合回時的規格核對判)。'
+      + '這幾支在副本裡不執行(Bash 寫入照同一支 helper 算出寫到哪,全部落在同一份副本才延後,任何一個在 session 專案或算不出來就照擋;'
+      + '判準未動;授權由合回時的規格核對判)。'
       + '同組其他 hook 照常執行。同一 session 只通知一次。'
     if (selectedRegistrations.length) {
       for (const hookName of siblingDeferredHooks) siblingDeferredRecords.push({ hookName, detail: `${hookName}:SIBLING_CHECKOUT_CONVERSATION_EVIDENCE_NOT_CARRIED` })

@@ -64,34 +64,57 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 # heredoc(`git commit -F -`、`-m "$(cat <<EOF"`)是資料;複製時目的地那一層要對照來源(連結 / 不存在不算寫);開頭
 # `cd <目錄> &&` 且後面只有 && 串接時只在該目錄解析。下方 GOVERNED_PATHS 另把 DS 套件以外的 node_modules 排除。
 # 真的寫入(重導 / sed -i / tee / cp 檔進 src / git checkout|restore / 套補丁)判法不變,§18q 兩面釘住。
+# BL-274(2026-12-06):唯讀與把檔名寫進別的檔不算改那個檔(approval-evidence.mjs#bashCommandWriteAnalysis):
+# 只在引號 / 指令替換 / 註解外面切段(`grep 'a\|b'` 不再切穿);cut / sort / uniq / jq / sed -n 只印 / awk 只 print /
+# eslint 不帶 --fix 等只輸出到標準輸出的指令只算重導目的地;for 迴圈的清單在迴圈本體不寫它時是被讀的檔名;node / python
+# 腳本(heredoc、-e / -c)只算寫檔呼叫的目的地(讀不懂 → 照舊逐字掃);開頭的 `emulate sh` / `set -e` / `export X=…` 不再讓
+# cd 失效(協調者實測:副本裡的寫入被擋,同一個寫入走 Edit 照設計延後),cd 到判定當下能進去的目錄後接 `;` / 換行也只在那裡
+# 執行;`bash -c '<指令>'` 拆開判(-c 之後還有參數、或用到位置參數 / eval / source → 照舊逐字掃)。
+# 規格核對(同日)之後收窄:sed 的 -i 放在任何位置都算寫;「還原成已提交內容」(git checkout HEAD -- / restore --source=HEAD /
+# show HEAD:x > x)整條撤回 —— 產品檔還原成 HEAD 仍要核准(放行只限唯讀、寫暫存 / 筆記這類有證據的窄情形);
+# 直譯器腳本的動態寫法(Function / vars / __builtins__ / 計算出的名稱呼叫 …)一律讀不懂。
+# 同時補漏擋(兩面對照組抓到的):動詞緊接在引號後面(`bash -c "sed -i …"`)、sed 腳本的 w 指令、sort -o、uniq 的輸出檔。
+# §18s / §18u 兩面釘住。
+# 同意句的判定(點名 + 直答、點名待辦、中途送來的訊息)在同一個 lib 的分類器,§18t。
 # 刻意不涵蓋:刪除(rm / git rm / find -delete)—— Edit / Write 工具無法刪檔,擋下就沒有任何授權途徑可走,
 # 屬於另一個政策問題,見 historical-bugs.md「N47 ① 複核」那一列。
 # N20(裸子字串誤擋純讀)2026-09-29 已修,見下方 bash_cmd_writes;§18f 改為放行期望。
 
 # 命令字串裡有沒有「會寫檔」的動作。回 0 = 有。
 bash_cmd_writes() {
-  local c="$1" rest re_verb re_inplace_sed re_inplace_perl re_redirect re_open re_git_tree re_fixer re_prettier_w
+  local c="$1" rest re_verb re_inplace_sed re_sort_out re_uniq_out re_inplace_perl re_redirect re_open re_git_tree re_fixer re_prettier_w re_sed_w lead
+  # 動詞前面的分隔也認引號:`bash -c "sed -i …"`、`sh -c 'cp …'` 的動詞緊接在引號後面(BL-274 兩面對照組抓到的漏擋;
+  # 只會多叫一次 approval-evidence.mjs 判目標,不會多擋 —— 例如 `echo "cp 是動詞"` 由那裡判成不寫)。
+  lead='(^|[[:space:];|&(`"'"'"'])'
   # 動詞要有詞首分隔(行首 / 空白 / ; | & ( `),`git add` 不再命中 `dd`、`ripgrep` 不命中 `cp`。
   # rsync / install 與 cp 同族(複製進目標路徑),N47 ① 複核補上。
-  re_verb='(^|[[:space:];|&(`])(tee|cp|mv|truncate|dd|patch|rsync|install)[[:space:]]'
+  re_verb="${lead}"'(tee|cp|mv|truncate|dd|patch|rsync|install)[[:space:]]'
   [[ "$c" =~ $re_verb ]] && return 0
   # 原地改寫:旗標可以在任何位置、也可以跟其他單字母旗標黏在一起(N47 ①:`perl -0pi`、`sed -E -i`、
   # `sed -Ei`、`perl -i.bak`)。perl 的 -I / -M / -m 會吃掉同一 token 的其餘字元(-Ilib、-Mstrict),不算 i 旗標。
-  re_inplace_sed='(^|[[:space:];|&(`])sed([[:space:]]+[^[:space:];|&]+)*[[:space:]]+(-[A-Za-z]*i|--in-place)'
+  re_inplace_sed="${lead}"'sed([[:space:]]+[^[:space:];|&]+)*[[:space:]]+(-[A-Za-z]*i|--in-place)'
   [[ "$c" =~ $re_inplace_sed ]] && return 0
-  re_inplace_perl='(^|[[:space:];|&(`])(perl|ruby)([[:space:]]+[^[:space:];|&]+)*[[:space:]]+-[0-9]*[a-hj-ln-zA-HJ-LN-Z]*i'
+  # sed 腳本裡的 w 指令(`s/a/b/w 檔`、`/x/w 檔`、`1w 檔`)把結果寫進檔案(BL-274 兩面對照組抓到的漏擋)
+  re_sed_w="${lead}"'sed[[:space:]][^|;&]*(/|[0-9$;{}"'"'"'[:space:]])w[[:space:]]'
+  [[ "$c" =~ $re_sed_w ]] && return 0
+  # sort -o / --output 與 uniq 的第二個檔名是輸出檔(BL-274 規格核對 N1:改前就漏,前置篩沒認出寫入、helper 不會被叫)
+  re_sort_out="${lead}"'sort([[:space:]]+[^[:space:];|&]+)*[[:space:]]+(-[A-Za-z]*o|--output)'
+  [[ "$c" =~ $re_sort_out ]] && return 0
+  re_uniq_out="${lead}"'uniq([[:space:]]+-[^[:space:];|&]+)*[[:space:]]+[^-[:space:];|&<>][^[:space:];|&<>]*[[:space:]]+[^-[:space:];|&<>]'
+  [[ "$c" =~ $re_uniq_out ]] && return 0
+  re_inplace_perl="${lead}"'(perl|ruby)([[:space:]]+[^[:space:];|&]+)*[[:space:]]+-[0-9]*[a-hj-ln-zA-HJ-LN-Z]*i'
   [[ "$c" =~ $re_inplace_perl ]] && return 0
   # git 把版本庫內容寫回工作目錄:`git checkout <rev> -- <路徑>`、`git restore <路徑>`(N47 ① 複核)
-  re_git_tree='(^|[[:space:];|&(`])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(checkout|restore)([[:space:]]|$)'
+  re_git_tree="${lead}"'git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(checkout|restore)([[:space:]]|$)'
   [[ "$c" =~ $re_git_tree ]] && return 0
   # 套補丁:`git apply` / `git am`(`patch` 已在上面的動詞清單)。寫到哪些檔看補丁內容,由
   # approval-evidence.mjs#bashCommandWriteTargets 讀補丁標頭算(N47 ① 複核二,2026-10-07;改前 `git am` 完全沒認)。
-  re_git_patch='(^|[[:space:];|&(`])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(apply|am)([[:space:]]|$)'
+  re_git_patch="${lead}"'git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(apply|am)([[:space:]]|$)'
   [[ "$c" =~ $re_git_patch ]] && return 0
   # 格式化 / 自動修正工具就地改寫:prettier --write / -w、eslint --fix、biome --write / --apply、stylelint --fix
   re_fixer='(^|[[:space:]])(--write|--fix|--apply|--apply-unsafe)([[:space:]=]|$)'
   [[ "$c" =~ $re_fixer ]] && return 0
-  re_prettier_w='(^|[[:space:];|&(`])prettier([[:space:]]+[^[:space:];|&]+)*[[:space:]]+-w([[:space:]]|$)'
+  re_prettier_w="${lead}"'prettier([[:space:]]+[^[:space:];|&]+)*[[:space:]]+-w([[:space:]]|$)'
   [[ "$c" =~ $re_prettier_w ]] && return 0
   # 腳本語言的寫檔 API(node fs / python pathlib、shutil、os)
   case "$c" in

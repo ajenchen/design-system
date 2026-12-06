@@ -3,7 +3,7 @@
 // machine-readable design-edit authorization evidence. Denial and uncertainty always win.
 
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { accessSync, constants as fsConstants, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -78,13 +78,25 @@ const TRANSCRIPT_PARSE_WINDOWS = [4, 16, 64, 256].map((mib) => mib * 1024 * 1024
  */
 export function userVoiceText(record) {
   const message = record?.message || record
-  if (message?.role !== 'user') return ''
-  if (record?.isMeta === true || typeof record?.sourceToolUseID === 'string') return ''
-  const text = textContent(message.content).trim()
+  const text = message?.role === 'user'
+    ? (record?.isMeta === true || typeof record?.sourceToolUseID === 'string' ? '' : textContent(message.content).trim())
+    : queuedHumanPromptText(record)
   if (!text) return ''
   if (/^\[SYSTEM NOTIFICATION\b/u.test(text) || text.includes('<task-notification>')) return ''
   if (/^This session is being continued from a previous conversation/u.test(text)) return ''
   return text
+}
+
+// BL-274(4)(2026-12-06):user 在 AI 做事中途送來的訊息,transcript 記成
+// `{type:"attachment", attachment:{type:"queued_command", commandMode:"prompt", origin:{kind:"human"}, prompt}}`,
+// 不是 role=user 的紀錄 —— 原本整則看不到,判定改拿前一則(錨:BL-250「…讀屏文案改成乙」中途送來仍被擋
+// TARGET_BOUND_UI_UX_CHOICE_MISSING;待辦證據原寫「掛在工具結果上 / sourceToolUseID」是推測,讀 transcript 後更正)。
+// 只認 origin.kind = human 且不是 meta:代理回報(origin.kind = peer)、背景通知(commandMode = task-notification)照舊不算。
+function queuedHumanPromptText(record) {
+  const attachment = record?.type === 'attachment' ? record.attachment : null
+  if (!attachment || attachment.type !== 'queued_command') return ''
+  if (attachment.commandMode !== 'prompt' || attachment.origin?.kind !== 'human' || attachment.isMeta === true) return ''
+  return (typeof attachment.prompt === 'string' ? attachment.prompt : textContent(attachment.prompt)).trim()
 }
 
 // 視窗夠不夠,要看的是「有沒有**真人**訊息」,不是「有沒有 role=user 的 record」(判準 = userVoiceText)。
@@ -136,8 +148,9 @@ function transcriptState(transcriptPath) {
   let latestSelection = null
   for (const [index, record] of records.entries()) {
     const message = record?.message || record
-    if (message?.role !== 'user') continue
-    if (Array.isArray(message.content)) {
+    // 中途送來的 user 訊息不是 role=user 的紀錄(queuedHumanPromptText),照一般訊息計(BL-274(4))
+    if (message?.role !== 'user' && !queuedHumanPromptText(record)) continue
+    if (Array.isArray(message?.content)) {
       for (const item of message.content) {
         if (item && typeof item === 'object' && item.type === 'tool_result'
           && askUserQuestionToolUseIds.has(item.tool_use_id)) {
@@ -986,7 +999,8 @@ function scopedClassification(classification, { message = '', operationText = ''
   const allowedScopes = [...delegation.allowedScopes]
   const requestedScope = requestedAuthorityScope(classification, operationText)
   if (classification.decision === 'approved'
-    && classification.reasonCode === 'TARGET_BOUND_UI_UX_DECISION_APPROVED') {
+    && (classification.reasonCode === 'TARGET_BOUND_UI_UX_DECISION_APPROVED'
+      || classification.reasonCode === 'BACKLOG_BOUND_UI_UX_DECISION_APPROVED')) {
     allowedScopes.unshift(APPROVED_UI_UX_IMPLEMENTATION_SCOPE)
   }
   const deniedOrAmbiguousScopes = new Set(delegation.deniedOrAmbiguousScopes)
@@ -1070,13 +1084,257 @@ function toolOperations(records, hookInput, target) {
   return operations.join('\n')
 }
 
+// ── BL-274(3)(1)(2026-12-06):同意句以「句子」找(點名 + 直答),但整則訊息仍要無否定 / 條件 / 猶豫 ──────────────
+// 原本 (a) 同意句要同時有介面字與決定動詞(「可以，en-us 和 drag-announcements 的 BL-250 照乙一起改」兩者皆無 → 不算);
+// (b) 猶豫 / 建議字眼對整則訊息判,另一句裡出現「建議」整則就不算同意。改成:
+//   - 句子 = 句號 / 問號 / 驚嘆號 / 分號 / 換行切開(逗號不切:「可以，照乙一起改」是同一句);
+//   - 點名對象(檔名 / 元件名別名,或 BL-NNN 待辦 —— 見 backlogTargetBinding)+ 直答(可以 / 好 / 行 / 沒問題 / 同意 /
+//     照乙 / 選 A / 照做)= 同意,不另要介面字 + 決定動詞;
+//   - 該句本身不得有問句(含沒打問號的「為什麼 / 怎麼 / 哪個」)、轉述(別人 / 「你剛剛說」)、兩個以上的選項;
+//   - **整則訊息**(每一句)不得有否定(不 / 沒 / 別 / 未 / 非 …,不限位置)、反對 / 否決 / 擱置 / 延後、條件(如果 / 的話 /
+//     等…再)、猶豫 / 保留(考慮 / 再想想 / 可能 / 也許)、未決(都行 / 隨便 / 看你)—— messageBlocksDirectAnswer。
+//     另一句的問句只豁免「A 不 A」問法本身(「CI 要不要重跑?」);另一句是**介面相關的問句** → 還有子題沒定,不算同意;
+//   - 同一對象的否定 / 討論照舊優先。
+// 放得窄、判不出就擋(fail closed;BL-274 規格核對 M2,2026-12-06):上面任何一條命中,這一路就不給同意;
+// 被這一路擋下的訊息仍可走原本「介面字 + 決定動詞」那一路(判法與改前相同,唯一放寬:另一句的「建議 / 提議」不使它失效,
+// 見 targetDecision 的 clauseCannotAuthorizeProduct)。
+function messageSentences(value) {
+  return normalizedUnicodeText(value)
+    .replaceAll(/([。.!?;]+)(?=\s|$|[^\d.])/gu, '$1\n')
+    .split(/\r?\n/u)
+    .map((sentence) => sentence.replaceAll(/\s+/g, ' ').trim())
+    .filter(Boolean)
+}
+
+// 句子層級的問句(問號、句尾嗎 / 呢、是否 / 要不要 這類選擇問)
+function isQuestionSentence(sentence) {
+  return /[?？]\s*$/u.test(sentence)
+    || /(?:嗎|吗|呢)\s*[~～!.。]*\s*$/u.test(sentence)
+    || /(?:為什麼|为什么|為何|为何|怎麼|怎么|如何|哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|何必|何不|幹嘛|干嘛|對吧|对吧|是吧|好嗎|好吗)/u.test(sentence)
+    || matchesAny(TARGET_BINARY_QUESTION_PATTERNS, sentence)
+    || matchesAny(TARGET_DISCUSSION_PATTERNS, sentence)
+}
+
+// 明確表示還沒決定的字眼:另一句出現也使整則不算同意(「好的。我再考慮一下。」)。
+// 「建議 / 可能 / 如果」這類常見於描述別的事,只在同意句本身出現才算(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS)。
+const MESSAGE_HESITATION_PATTERNS = [
+  /(?:考慮|猶豫|思考|未決定|尚未決定|還沒決定|還未決定|暫定|再想想|想一下|不確定|先別|先等等)/u,
+  /\b(?:still\s+considering|considering|thinking\s+about|not\s+sure|undecided|tentative|hold\s+on)\b/iu,
+]
+
+// BL-274 規格核對 M2(2026-12-06):直答這一路的整則訊息檢查(見上方說明)。先拿掉不是否定的固定詞(沒問題 / 不錯 / 非常 /
+// 未來 / 「不要改壞」這類叮嚀 / 「不用等我同意」),問句裡再拿掉「A 不 A」問法本身,剩下的字只要有任一條就整則不算。
+const DIRECT_ANSWER_BENIGN_PHRASES = /沒問題|没问题|沒錯|没错|不錯|不错|非常|未來|未来|(?:不要|別|别|不能|不可|不會|不会|不得|避免)\s*(?:再)?\s*(?:改|弄|搞)\s*(?:壞|坏|錯|错|爛|烂)/gu
+const QUESTION_A_NOT_A = /要不要|是不是|會不會|会不会|能不能|可不可以|有沒有|有没有|好不好|對不對|对不对|行不行|需不需要|該不該|该不该/gu
+const MESSAGE_BLOCKS_DIRECT_ANSWER_PATTERNS = [
+  /[不沒没別别勿未非莫]/u,
+  /\b(?:not|no|never|nope|neither|nor)\b|n['’]t\b/iu,
+  /(?:反對|反对|否決|否决|駁回|驳回|擱置|搁置|放著|放着|作罷|作罢|撤回|暫緩|暂缓|暫停|暂停|取消|保留意見|保留意见|再說|再说|再決定|再决定|再看|之後再|之后再|晚點|晚点|回頭再|回头再|等等|算了)/u,
+  /\b(?:reject(?:ed)?|object(?:ion)?|veto(?:ed)?|postpone|later|hold\s+off|on\s+hold|wait)\b/iu,
+  /(?:如果|假如|倘若|除非|只要|要是|萬一|万一|的話|的话|若(?!干)|等到|等(?!等)[^。.!?;\n]{0,24}(?:再|後|后|之後|之后))/u,
+  /\b(?:if|unless|provided\s+that|once|after|depending)\b/iu,
+  /(?:也許|也许|或許|或许|可能|大概|傾向|倾向|評估|评估|暫定|暂定)|\b(?:maybe|perhaps|probably)\b/iu,
+  /(?:都行|都可以|都好|隨便|随便|看你|你決定|你决定|你選|你选|你挑|由你)/u,
+]
+function messageBlocksDirectAnswer(message) {
+  return messageSentences(message).some((sentence) => {
+    let text = withoutNoWaitClauses(withoutAcceptancePhrases(sentence)).replace(DIRECT_ANSWER_BENIGN_PHRASES, ' ')
+    if (isQuestionSentence(sentence)) text = text.replace(QUESTION_A_NOT_A, ' ')
+    return matchesAny(MESSAGE_BLOCKS_DIRECT_ANSWER_PATTERNS, text) || matchesAny(MESSAGE_HESITATION_PATTERNS, text)
+  })
+}
+
+// 同一句裡兩個以上不同的選項(「照甲照乙都行」「A 或 B」)= 還沒選
+function sentenceHasSeveralOptions(sentence) {
+  const options = new Set()
+  for (const match of normalizedUnicodeText(sentence).matchAll(/[甲乙丙丁戊己]|(?:方案|選項|选项|option|照|選|选|用|採用|就|走)\s*([A-H])(?![A-Za-z])/giu)) {
+    options.add((match[1] ?? match[0]).toUpperCase())
+  }
+  return options.size >= 2
+}
+
+// 轉述:「你(剛剛 / 之前 …)說 / 提到 / 寫」—— 同意句本身是轉述,不是 user 的決定(A11)
+const REPORTED_SPEECH_PATTERN = /(?:你|妳|您|他|她|它|他們|她们|他们)\s*(?:剛剛|刚刚|剛才|刚才|之前|先前|上次|方才|早先|上一輪|上一轮)?\s*(?:說|说|講|讲|提到|寫|写)(?!明)/u
+
+// 「不用改 / 不必動」= 不要改(TARGET_DENIAL_PATTERNS 沒收這一型)
+const NO_NEED_TO_CHANGE_PATTERN = /(?:不用|不必|不需要|無需|免)\s*(?:再)?\s*(?:改|修改|變更|動|做|調整)/u
+
+// 直答。每個 token 前面四個字內有否定(不 / 別 / 沒 / 勿 / 未 / 非 / not)就不算(「不要照乙」「別用 A」)。
+const DIRECT_ANSWER_PATTERNS = [
+  /可以(?=$|[\s,、。.!~;:)）]|啊|喔|哦|呀|吧|啦)/gu,
+  /(?:^|[\s,、:;(（]|很|那|就)好(?:的|啊|喔|哦|呀|吧|啦)?(?=$|[\s,、。.!~;:)）])/gu,
+  /(?:^|[\s,、:;]|都|也)行(?=$|[\s,、。.!~;:)）]|啊|吧)/gu,
+  /沒問題|没问题/gu,
+  /同意(?!嗎|吗|與否|与否|書|书)/gu,
+  /(?:照|選|用|採用|採|就|走)\s*(?:方案|選項|option)?\s*(?:[甲乙丙丁戊己]|[A-H](?![A-Za-z])|[一二三四五六](?![個个次些點点下起樣样直定般])|[1-6](?!\d))\s*(?:案|號|号|方案|版)?(?=$|[\s,、。.!~;:)）]|一起|的|做|改|來|来|吧|進|进|處理|处理|實作|实作|落地|即可|就好|就可以)/giu,
+  /照做|照辦|照办|就這樣做|就这样做|就這樣|就这样|照這樣|照这样/gu,
+  /\b(?:ok(?:ay)?|yes|yep|lgtm|approved?|go\s+ahead|do\s+it|sounds\s+good)\b/giu,
+]
+const ANSWER_NEGATION_PREFIX = /[不沒没別别勿未非莫]|\b(?:not|no|don'?t|never)\s*$/iu
+
+function sentenceHasDirectAnswer(sentence) {
+  const text = withoutAcceptancePhrases(sentence)
+  for (const pattern of DIRECT_ANSWER_PATTERNS) {
+    for (const match of text.matchAll(pattern)) {
+      const start = match.index + (match[0].length - match[0].trimStart().length)
+      const prefix = text.slice(Math.max(0, start - 4), start)
+      if (!ANSWER_NEGATION_PREFIX.test(prefix)) return true
+    }
+  }
+  return /照辦/u.test(text)
+}
+
+// 同意句本身不得帶的東西:否定、「不用改」、問句、猶豫 / 條件、轉述別人、未決選擇
+function sentenceCannotAuthorize(sentence) {
+  const accepted = withoutAcceptancePhrases(sentence)
+  return matchesAny(TARGET_DENIAL_PATTERNS, withoutNoWaitClauses(sentence))
+    || NO_NEED_TO_CHANGE_PATTERN.test(sentence)
+    || isQuestionSentence(sentence)
+    || matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, accepted)
+    || matchesAny(NON_AUTHORITATIVE_UI_STATEMENT_PATTERNS, sentence)
+    || matchesAny(UNRESOLVED_UI_CHOICE_PATTERNS, sentence)
+    || REPORTED_SPEECH_PATTERN.test(sentence)
+    || sentenceHasSeveralOptions(sentence)
+}
+
+// 整則訊息層級:轉述別人 / 明確猶豫 → 整則都不是 user 的決定
+function messageCannotAuthorize(normalized) {
+  return matchesAny(NON_AUTHORITATIVE_UI_STATEMENT_PATTERNS, normalized)
+    || matchesAny(MESSAGE_HESITATION_PATTERNS, normalized)
+}
+
+// 另一句是介面相關的問句 → 還有子題沒定(只用於「同意句本身沒有介面內容」的直答)
+function messageHasOpenUiQuestion(sentences, approvingSentence) {
+  return sentences.some((sentence) => sentence !== approvingSentence
+    && isQuestionSentence(sentence)
+    && matchesAny(UI_DECISION_MARKERS, sentence))
+}
+
+// BL-274(1):user 點名待辦(BL-NNN)= 點名那筆待辦寫到的每個檔(翻譯字表、註解、規格同步不必逐檔點名)。
+// 權威只來自 user 這句話本身(點名 + 直答);待辦內容是 AI 寫的,只提供「範圍」—— 與 AskUserQuestion 的提案文字
+// 只提供 target 綁定、不提供同意語意同一原則(M36(a))。待辦已撤回(dropped)或標了 userHold → 不綁。
+// 檔案比對要完整路徑或含副檔名的檔名(index.ts / types.ts 這類通用檔名只認完整路徑),不拿元件簡稱去比。
+const GENERIC_BASENAME_STEMS = new Set(['index', 'types', 'type', 'utils', 'util', 'constants', 'helpers', 'main', 'app', 'styles', 'tokens', 'config'])
+const backlogItemsCache = new Map()
+
+function backlogItemsNear(startPaths) {
+  for (const start of startPaths) {
+    if (!start || !start.startsWith('/')) continue
+    let directory = start
+    for (let guard = 0; guard < 64; guard += 1) {
+      const candidate = `${directory.replace(/\/+$/u, '')}/governance/backlog/items.json`
+      if (backlogItemsCache.has(candidate)) {
+        const cached = backlogItemsCache.get(candidate)
+        if (cached) return cached
+      } else {
+        let items = null
+        try {
+          const parsed = JSON.parse(readFileSync(candidate, 'utf8'))
+          items = Array.isArray(parsed?.items) ? parsed.items : null
+        } catch {
+          items = null
+        }
+        backlogItemsCache.set(candidate, items)
+        if (items) return items
+      }
+      const parent = directory.replace(/\/[^/]*\/?$/u, '') || '/'
+      if (parent === directory) break
+      directory = parent
+    }
+  }
+  return null
+}
+
+function backlogTargetBinding(sentence, target) {
+  const ids = [...normalizedUnicodeText(sentence).matchAll(/(?<![A-Za-z0-9])BL-0*(\d{1,5})(?!\d)/giu)].map((match) => Number(match[1]))
+  if (!ids.length) return null
+  const normalizedTarget = normalizeTarget(target)
+  if (!normalizedTarget) return null
+  const items = backlogItemsNear([lastAbsoluteTargetPath, process.cwd()])
+  if (!items) return null
+  const basename = normalizedTarget.split('/').at(-1) ?? ''
+  const stem = basename.replace(/\.[^.]+$/u, '')
+  const forms = [normalizedTarget]
+  if (basename.includes('.') && stem.length >= 3 && !GENERIC_BASENAME_STEMS.has(stem.toLowerCase())) forms.push(basename)
+  for (const id of ids) {
+    const item = items.find((entry) => Number(String(entry?.id || '').replace(/^BL-0*/u, '')) === id && /^BL-\d+$/u.test(String(entry?.id || '')))
+    if (!item || item.status === 'dropped' || item.userHold) continue
+    const text = normalizedUnicodeText(JSON.stringify(item))
+    for (const form of forms) {
+      const pattern = new RegExp(`(?:^|[^A-Za-z0-9_./-])${escapeRegExp(form)}(?![A-Za-z0-9_/-])`, 'u')
+      if (pattern.test(text)) return `backlog:${item.id}:${form}`
+    }
+  }
+  return null
+}
+
+// 句子層級的同意 / 否定 / 討論候選(targetDecision 用)
+function sentenceCandidates(message, target, operationEvidenceSha256) {
+  const normalized = normalizeText(message)
+  const sentences = messageSentences(message)
+  const delegatedResearch = messageClauses(message).some((clause) => matchesAny(UI_DELEGATED_RESEARCH_PATTERNS, clause))
+  const candidates = []
+  for (const sentence of sentences) {
+    const aliasBinding = actionableTargetBinding(sentence, target)
+    const backlogBinding = backlogTargetBinding(sentence, target)
+    const binding = aliasBinding ?? backlogBinding
+    if (!binding) continue
+    // 否定 / 問句照逐子句判(同 targetDecision 的子句迴圈):只有**點到這個對象的那個子句**(檔名別名,或 BL-NNN)
+    // 是問句 / 否定 / 「不用改」才算;同一句裡別的子句(「button 改成紅色,hover 不要動」)不牽連。
+    // 問句先判:「要不要改」含「不要改」三個字,但它是問句不是撤回;同一則已委託研究 → 問句是交辦題(同子句迴圈)。
+    let blocked = false
+    for (const clause of messageClauses(sentence)) {
+      const clauseBinding = actionableTargetBinding(clause, target) ?? backlogTargetBinding(clause, target)
+      if (!clauseBinding) continue
+      const denial = matchesAny(TARGET_DENIAL_PATTERNS, withoutNoWaitClauses(clause)) || NO_NEED_TO_CHANGE_PATTERN.test(clause)
+      if (matchesAny(TARGET_BINARY_QUESTION_PATTERNS, clause) || matchesAny(TARGET_DISCUSSION_PATTERNS, clause)) {
+        if (delegatedResearch && !denial) continue
+        candidates.push({ kind: 'discussion', binding: clauseBinding, message: normalized, clause })
+        blocked = true
+        continue
+      }
+      if (denial) {
+        candidates.push({ kind: 'denied', binding: clauseBinding, message: normalized, clause })
+        blocked = true
+      }
+    }
+    if (blocked) continue
+    // 同意:整句不得有否定 / 問句 / 猶豫 / 轉述 / 未決選擇;整則不得是轉述或明確猶豫。
+    if (sentenceCannotAuthorize(sentence) || messageCannotAuthorize(normalized) || messageBlocksDirectAnswer(message)) continue
+    // 直答(點名 + 可以 / 照乙 …);只有 BL-NNN 點名的句子,介面字 + 決定動詞也算(檔名點名的那一型由子句迴圈判)。
+    const directive = !aliasBinding && matchesAny(UI_DECISION_MARKERS, sentence) && matchesAny(UI_DIRECTIVE_PATTERNS, sentence)
+    const directAnswer = sentenceHasDirectAnswer(sentence)
+    if (!directive && !directAnswer) continue
+    if (!directive && messageHasOpenUiQuestion(sentences, sentence)) continue
+    const declaredOperationSha256 = sentence.match(OPERATION_SHA256_PATTERN)?.[1]?.toLowerCase() ?? ''
+    candidates.push({
+      kind: !declaredOperationSha256 || declaredOperationSha256 === operationEvidenceSha256.toLowerCase()
+        ? 'approved'
+        : 'operation-binding-mismatch',
+      binding,
+      message: normalized,
+      clause: sentence,
+      declaredOperationSha256,
+    })
+  }
+  return candidates
+}
+
 function targetDecision(message, target, operationEvidenceSha256 = '') {
   const normalized = normalizeText(message)
   const clauses = messageClauses(message)
+  const sentences = messageSentences(message)
   const humanReservedClauses = uiHumanReservedClauses(message)
-  const messageCannotAuthorizeProduct =
-    matchesAny(NON_AUTHORITATIVE_UI_STATEMENT_PATTERNS, normalized)
-    || matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, normalized)
+  // BL-274(3):原本那一路(介面字 + 決定動詞)照改前對整則訊息判轉述與猶豫 / 條件;唯一放寬:**另一句**的「建議 / 提議」
+  // 不再使同意句失效(BL-274 證據原例「…改成乙。這是你上一輪建議的版本」)。規格核對 M2 之後不再放寬別的字眼。
+  const sentenceOf = (clause) => sentences.find((sentence) => sentence.includes(clause)) ?? clause
+  const clauseCannotAuthorizeProduct = (clause) => {
+    const own = sentenceOf(clause)
+    return messageCannotAuthorize(normalized)
+      || matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(own))
+      || sentences.some((sentence) => sentence !== own
+        && matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(sentence).replaceAll(/建議|建议|提議|提议/gu, ' ')))
+  }
   const candidates = []
   const delegatedResearch = clauses.some((clause) => matchesAny(UI_DELEGATED_RESEARCH_PATTERNS, clause))
   for (const clause of clauses) {
@@ -1115,7 +1373,7 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
     if (targetBinding
       && matchesAny(UI_DECISION_MARKERS, clause)
       && matchesAny(UI_DIRECTIVE_PATTERNS, clause)) {
-      if (messageCannotAuthorizeProduct) {
+      if (clauseCannotAuthorizeProduct(clause)) {
         candidates.push({
           kind: 'discussion',
           binding,
@@ -1145,9 +1403,11 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
       })
     }
   }
+  candidates.push(...sentenceCandidates(message, target, operationEvidenceSha256))
   const messageScopeBinding = clauses
     .map((clause) => actionableTargetBinding(clause, target))
     .find(Boolean)
+    ?? sentences.map((sentence) => backlogTargetBinding(sentence, target)).find(Boolean)
     ?? (GLOBAL_REMEDIATION_SCOPE_PATTERN.test(normalized) ? 'open-global-remediation-scope' : null)
   let activeChoiceDomain = null
   let messageHasUnresolvedUiChoice = false
@@ -1246,7 +1506,9 @@ function engineeringScopeDecision(message, target) {
     || matchesAny(UNRESOLVED_UI_CHOICE_PATTERNS, normalized)
     // 「fab 壞掉了嗎?」是在問存在與否、不是報缺陷;「把 fab 做大一點 / 改成方形」是改設計的要求、不是報缺陷 → 都不走這條
     || messageClauses(normalized).some((clause) => /(?:嗎|吗)\s*[?？]*\s*$/u.test(clause) || /^\s*(?:is|are|does|did|has|have|was|were)\b.*\?\s*$/iu.test(clause))
-    || matchesAny(CHANGE_REQUEST_PATTERNS, normalized)) return null
+    || matchesAny(CHANGE_REQUEST_PATTERNS, normalized)
+    // 點了選項(照乙 / 甲乙 / 方案 A)= 在談設計選擇,不是報缺陷(BL-274 規格核對 A5:「照乙的話會壞掉」被當成 bug 回報放行)
+    || CARRY_OPTION_MENTION_PATTERN.test(normalizedUnicodeText(normalized))) return null
   for (const clause of messageClauses(normalized)) {
     const binding = actionableTargetBinding(clause, target)
     if (binding) latest = { binding, message: normalized, clause, bugReport: true }
@@ -1309,6 +1571,36 @@ function dependentComponentBinding(normalized, target) {
       const binding = actionableTargetBinding(clause, dependent)
       if (binding) return { binding: `${binding} (${dependent.split('/').pop()} imports lib/${lib[1]})`, message: normalized, clause }
     }
+  }
+  return null
+}
+
+// 由新到舊找「點名待辦 + 同意」且綁到這個對象的那一則。同意之後(含最新一則)的每一則都要「沒有改變心意的跡象」才沿用
+// (BL-274 規格核對 M3,2026-12-06;放得窄、判不出就不帶):對同一對象有任何不是同意的判定、沒點名的停止、整則訊息有否定 /
+// 反對 / 延後 / 條件 / 猶豫 / 未決(messageBlocksDirectAnswer)、改口(其實 / 改成 / 換成 / 還是 …)、或提到任何選項字
+//(甲 / 乙、方案 A …)→ 不帶,要 user 再說一次。只講別的事(「CI 跑完了嗎?」)才不使它失效。
+const CARRY_CHANGE_OF_MIND_PATTERN = /(?:其實|其实|改成|改為|改为|換成|换成|換回|换回|改用|還是|还是|重新考慮|重新考虑)|\b(?:actually|instead|rather)\b/iu
+const CARRY_OPTION_MENTION_PATTERN = /[甲乙丙丁戊己]|(?:方案|選項|选项|option|照|選|选|用|採用|就|走)\s*(?:[A-H]|[1-6]|[一二三四五六])(?![A-Za-z0-9])/iu
+function carryBreaks(message) {
+  const normalized = normalizeText(message)
+  return matchesAny(TARGETLESS_SCOPE_DENIAL_PATTERNS, withoutNoWaitClauses(normalized))
+    || messageCannotAuthorize(normalized)
+    || messageBlocksDirectAnswer(message)
+    || CARRY_CHANGE_OF_MIND_PATTERN.test(normalized)
+    || CARRY_OPTION_MENTION_PATTERN.test(normalizedUnicodeText(message))
+}
+function carriedBacklogApproval(userMessages, target, operationEvidenceSha256) {
+  const messages = Array.isArray(userMessages) ? userMessages : []
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index]
+    const normalized = normalizeText(message)
+    if (!normalized) continue
+    const decision = targetDecision(message, target, operationEvidenceSha256)
+    if (decision) {
+      if (decision.kind !== 'approved') return null
+      if (index < messages.length - 1 && String(decision.binding).startsWith('backlog:')) return decision
+    }
+    if (carryBreaks(message)) return null
   }
   return null
 }
@@ -1473,7 +1765,24 @@ function classifyLatestAuthorizationUnscoped(message, {
       ...base,
       decisionDomain: 'product-ui-ux',
       decision: 'approved',
-      reasonCode: 'TARGET_BOUND_UI_UX_DECISION_APPROVED',
+      reasonCode: String(activeTargetDecision.binding).startsWith('backlog:')
+        ? 'BACKLOG_BOUND_UI_UX_DECISION_APPROVED'
+        : 'TARGET_BOUND_UI_UX_DECISION_APPROVED',
+    }
+  }
+  // BL-274(1):點名待辦的同意綁那筆待辦,不只活在最新一則 —— user 之後只講別的事(「CI 跑完了嗎?」)不使它失效;
+  // 之後(含最新一則)任何改變心意的跡象 → 不再帶(carriedBacklogApproval / carryBreaks)。最新一則對這個對象已有判定就不帶。
+  const carriedBacklog = hasOperationEvidence && !activeTargetDecision
+    ? carriedBacklogApproval(userMessages, normalizedTarget, operationEvidenceSha256)
+    : null
+  if (carriedBacklog) {
+    return {
+      ...base,
+      decisionDomain: 'product-ui-ux',
+      targetBinding: carriedBacklog.binding,
+      decisionMessageSha256: createHash('sha256').update(carriedBacklog.message).digest('hex'),
+      decision: 'approved',
+      reasonCode: 'BACKLOG_BOUND_UI_UX_DECISION_APPROVED',
     }
   }
   if (hasOperationEvidence && activeRemediationDecision) {
@@ -1768,6 +2077,8 @@ export function authorizationEvidence(transcriptPath, {
 //   xargs / eval / npx、`bash|sh|zsh -c`、`pnpm|yarn|npm exec|dlx`。
 const SHELL_WRAPPER_PATTERNS = [
   /^[\s(){}!"']+/u,
+  // 流程關鍵字後面接的才是真正執行的指令(BL-274:`do grep … "$f"`、`if grep -q …; then`)
+  /^(?:do|then|else|elif|if|while|until)\s+/u,
   /^[A-Za-z_][A-Za-z0-9_]*=\S*\s+/u,
   /^(?:sudo|command|exec|nohup|time|builtin|env|xargs|eval|npx|bunx)(?:\s+-\S+)*\s+/u,
   /^(?:bash|sh|zsh|dash|ksh)(?:\s+-[A-Za-z]+)*\s+-[A-Za-z]*c\s+/u,
@@ -2102,28 +2413,317 @@ function copyWrittenDirectories(segment, workingDirectories, isDirectory, home =
 // `git add <src> && git commit …` 只寫 .git;原本整個指令只要別處有一個寫入動作(寫 $TMPDIR 的重導、heredoc 主體裡
 // 的 `>`),這一段的 .tsx 就一起被當成寫入目標擋下。這類指令段只算它自己的重導目的地(`git show … > src/x.tsx` 照擋)。
 // `--output` / `-o`(git diff / log / show 的寫檔選項)不在此列;結果餵給 xargs / while read / -exec 時整段照舊算。
-const SHELL_NON_WRITING_SEGMENT = /^(?:git(?:\s+-C\s+\S+)?\s+(?:add|commit|diff|log|show|status|blame|grep|rev-parse|cat-file|ls-tree|shortlog)|cat|head|tail|wc|grep|egrep|fgrep|rg|ls|stat|file|cmp|diff|shasum|sha1sum|sha256sum|md5|md5sum|echo|printf|test)(?:\s|$)/u
+// BL-274(2026-12-06)補:只讀工具(cut / tr / sort / nl / jq …)、只動 .git 不動工作目錄的 git 子指令(fetch / push /
+// branch / rev-list …)、流程關鍵字收尾(done / fi / esac / })。原本 `sed -n 330,340p x.ts | cut -c1-260` 這類純讀管線
+// 只因 cut 不在清單,整條管線被逐字掃、x.ts 被當成寫入目標(2026-11-26 ~ 12-06 實際誤擋 14 次,重播見 hook 測試 §18s)。
+const SHELL_NON_WRITING_SEGMENT = /^(?:git(?:\s+-C\s+\S+)?\s+(?:add|commit|diff|log|show|status|blame|grep|rev-parse|cat-file|ls-tree|shortlog|rev-list|merge-base|describe|for-each-ref|show-ref|diff-tree|diff-index|diff-files|ls-remote|name-rev|count-objects|check-ignore|check-attr|fetch|push|branch|tag|remote|reflog|cherry|range-diff|show-branch|var)|cat|head|tail|wc|grep|egrep|fgrep|rg|ls|stat|file|cmp|diff|shasum|sha1sum|sha256sum|md5|md5sum|echo|printf|test|cut|tr|sort|nl|column|fold|rev|expand|unexpand|tac|jq|basename|dirname|realpath|readlink|pwd|date|true|false|comm|join|od|hexdump|strings|done|fi|esac|\}|:)(?:\s|$)/u
 
 // find 不帶執行 / 刪除 / 寫檔動作(-exec / -execdir / -ok / -okdir / -delete / -fprint* / -fls)時只列檔,也算「不寫」
 //(BL-222 核對 N1:`find src -name x.tsx | head; node … > $TMPDIR/out` 原本把 find 的目錄參數當成整批寫入而擋下)。
 // 結果餵給 xargs / while read 時由 resultsFeedAnotherCommand 整段照舊算。
 const FIND_WRITING_ACTION = /(?:^|\s)-(?:exec|execdir|ok|okdir|delete|fprint|fprint0|fprintf|fls)(?:\s|$)/u
 
-// 指令替換 / 程序替換(`$(…)`、反引號、`<(…)`、`>(…)`)會在這一段裡執行任意指令 → 不算「不寫」。
+// 程序替換(`<(…)`、`>(…)`)會在這一段裡執行任意指令 → 不算「不寫」。指令替換(`$(…)`、反引號)裡面若也全是「不寫」的指令
+// 且沒有重導(`echo "| $(date +%H:%M) | …" >> 筆記`),整段仍算不寫(BL-274);裡面有任何可能寫檔的指令 → 照舊不算。
+// 寫檔選項:`--output` / `--output-file`(git diff / eslint)、`--pre`(rg 前處理器會執行指令)、sort 的 `-o`。
 function nonWritingSegment(segment) {
-  const listsOnly = SHELL_NON_WRITING_SEGMENT.test(segment)
-    || (/^find(?:\s|$)/u.test(segment) && !FIND_WRITING_ACTION.test(segment))
-  return listsOnly
-    && !/(?:^|\s)(?:--output(?:=|\s|$)|-o\S*|--pre(?:=|\s|$))/u.test(segment)
-    && !/\$\(|`|[<>]\(/u.test(segment)
+  if (/[<>]\(/u.test(segment)) return false
+  const substitutions = commandSubstitutions(segment)
+  if (!substitutions || !substitutions.bodies.every(nonWritingCommandList)) return false
+  const text = substitutions.stripped
+  const word = text.split(/\s/u, 1)[0]
+  const listsOnly = SHELL_NON_WRITING_SEGMENT.test(text)
+    || (word === 'find' && !FIND_WRITING_ACTION.test(text))
+    || sedPrintsOnly(text)
+    || awkPrintsOnly(text)
+    || linterReportsOnly(text)
+    || uniqPrintsOnly(text)
+  if (!listsOnly) return false
+  if (/(?:^|\s)(?:--output(?:-file)?(?:=|\s|$)|--pre(?:=|\s|$))/u.test(text)) return false
+  if (word === 'sort' && /(?:^|\s)-[A-Za-z]*o/u.test(text)) return false
+  return true
+}
+
+// `uniq [選項] [輸入]`:第二個檔名參數是輸出檔(會寫),只有零或一個檔名才算只印。
+function uniqPrintsOnly(text) {
+  const words = shellWords(text)
+  if (!words || words[0] !== "uniq") return false
+  const operands = words.slice(1).filter((word) => !word.startsWith("-") || word === "-")
+  return operands.length <= 1 && !words.slice(1).some((word, index) => words.expands[index + 1])
+}
+
+// 一串指令(指令替換的內容)每一段都「不寫」、而且沒有寫檔的重導 → true。
+function nonWritingCommandList(text) {
+  const split = splitShellSegments(text)
+  if (!split) return false
+  return split.segments.every((raw) => {
+    const segment = unwrapShellSegment(raw)
+    if (!segment || raw.trim().startsWith('#')) return true
+    if (!nonWritingSegment(segment)) return false
+    const operands = redirectOperands(segment)
+    return operands !== null && operands.length === 0
+  })
+}
+
+// 指令替換的內容(單引號外的 `$(…)` 與反引號)與「替換掉之後」的字串(每個替換換成 X;算術 `$((…))` 換成 0)。
+// 讀不懂(括號 / 引號沒收尾、算術裡又有指令替換)→ null。
+function commandSubstitutions(text) {
+  const bodies = []
+  let stripped = ''
+  let quote = null
+  for (let index = 0; index < text.length;) {
+    const character = text[index]
+    if (quote === "'") {
+      if (character === "'") quote = null
+      stripped += character
+      index += 1
+      continue
+    }
+    if (character === '\\') {
+      stripped += text.slice(index, index + 2)
+      index += 2
+      continue
+    }
+    if (character === '`') {
+      let end = index + 1
+      let body = ''
+      while (end < text.length && text[end] !== '`') {
+        if (text[end] === '\\') {
+          body += text[end + 1] ?? ''
+          end += 2
+          continue
+        }
+        body += text[end]
+        end += 1
+      }
+      if (end >= text.length) return null
+      bodies.push(body)
+      stripped += 'X'
+      index = end + 1
+      continue
+    }
+    if (character === '$' && text[index + 1] === '(') {
+      const end = matchingParenthesis(text, index + 1)
+      if (end < 0) return null
+      const body = text.slice(index + 2, end)
+      if (text[index + 2] === '(') {
+        if (/\$\(|`/u.test(body)) return null
+        stripped += '0'
+      } else {
+        bodies.push(body)
+        stripped += 'X'
+      }
+      index = end + 1
+      continue
+    }
+    if (quote === '"') {
+      if (character === '"') quote = null
+    } else if (character === "'" || character === '"') {
+      quote = character
+    }
+    stripped += character
+    index += 1
+  }
+  return quote ? null : { bodies, stripped }
+}
+
+// text[open] 是 `(`;回傳與它配對的 `)` 位置(引號裡的括號不算),找不到 → -1。
+function matchingParenthesis(text, open) {
+  let depth = 0
+  for (let index = open; index < text.length; index += 1) {
+    const character = text[index]
+    if (character === '\\') {
+      index += 1
+      continue
+    }
+    if (character === "'" || character === '"') {
+      let end = index + 1
+      while (end < text.length && text[end] !== character) end += character === '"' && text[end] === '\\' ? 2 : 1
+      if (end >= text.length) return -1
+      index = end
+      continue
+    }
+    if (character === '(') depth += 1
+    else if (character === ')') {
+      depth -= 1
+      if (depth === 0) return index
+    }
+  }
+  return -1
+}
+
+// 一段指令拆成 shell 字(引號去掉;重導與它的目的地不算字、`2>` 的 fd 數字不算字)。遇到 ; & | ( ) 或讀不懂 → null。
+// 回傳陣列另帶 .expands(每個字是否在單引號外有 `$` / 反引號)。
+function shellWords(text) {
+  const words = []
+  words.expands = []
+  let index = 0
+  while (index < text.length) {
+    const character = text[index]
+    if (character === ' ' || character === '\t' || character === '\n') {
+      index += 1
+      continue
+    }
+    if (character === '<' || character === '>') {
+      index += 1
+      while (text[index] === '>' || text[index] === '<' || text[index] === '&' || text[index] === '|') index += 1
+      while (text[index] === ' ' || text[index] === '\t') index += 1
+      const target = readShellWord(text, index)
+      if (!target || target.end === index) return null
+      index = target.end
+      continue
+    }
+    if (/[;&|()]/u.test(character)) return null
+    const read = readShellWord(text, index)
+    if (!read || read.end === index) return null
+    index = read.end
+    if ((text[index] === '>' || text[index] === '<') && /^\d+$/u.test(read.word)) continue
+    words.push(read.word)
+    words.expands.push(read.expands)
+  }
+  return words
+}
+
+// sed 只印不寫:沒有 -i / -f / -s 等選項,腳本只有 p / d / q / = / n / N / g / G / h / H / x / l / a / i / c / r / y,
+// 以及旗標只含 g p i I m 數字的 s///(帶 w / e 旗標、w / W / e 指令 → 會寫檔或執行 → 不算)。
+const SED_ADDRESS = String.raw`(?:\d+(?:~\d+)?|\$|\/(?:[^\/\\\n]|\\.)*\/I?)`
+const SED_ADDRESS_PREFIX = new RegExp(`^(?:${SED_ADDRESS}(?:\\s*,\\s*(?:${SED_ADDRESS}|[+~]\\d+))?)?\\s*!?\\s*`, 'u')
+function sedPrintsOnly(text) {
+  if (!/^sed(?:\s|$)/u.test(text)) return false
+  const words = shellWords(text)
+  if (!words) return false
+  const scripts = []
+  let index = 1
+  for (; index < words.length; index += 1) {
+    const word = words[index]
+    if (/^-[nEru]+$/u.test(word) || ['--quiet', '--silent', '--regexp-extended', '--posix', '--sandbox'].includes(word)) continue
+    if (word === '-e' || word === '--expression') {
+      if (index + 1 >= words.length) return false
+      index += 1
+      scripts.push(words[index])
+      continue
+    }
+    if (word.startsWith('--expression=')) {
+      scripts.push(word.slice('--expression='.length))
+      continue
+    }
+    if (word === '--') {
+      index += 1
+      break
+    }
+    if (word.startsWith('-')) return false
+    break
+  }
+  if (!scripts.length) {
+    if (index >= words.length) return false
+    scripts.push(words[index])
+    index += 1
+  }
+  // BL-274 規格核對 M1(a):GNU sed 用 getopt 重排參數,腳本 / 檔名後面的 `-i` / `--in-place` 照樣原地改寫
+  //(本閘前置篩也寫著「旗標可以在任何位置」)。`--` 之前、第一個運算元之後再出現任何選項 → 不算只印(fail closed)。
+  for (; index < words.length; index += 1) {
+    if (words[index] === '--') break
+    if (/^-./u.test(words[index])) return false
+  }
+  return scripts.every(sedScriptPrintsOnly)
+}
+
+function sedScriptPrintsOnly(script) {
+  return String(script).replaceAll(/[{}]/gu, ';').split(/[;\n]/u).every((raw) => {
+    const command = raw.trim().slice((SED_ADDRESS_PREFIX.exec(raw.trim()) || [''])[0].length).trim()
+    if (!command) return true
+    if (/^(?:[pPlnNgGhHxdDz=]|[qQ]\s*\d*)$/u.test(command)) return true
+    if (/^[aic](?:$|\\|\s)/u.test(command)) return true
+    if (/^r\s+\S/u.test(command)) return true
+    if (command[0] === 'y') return /^y(.)(?:(?!\1).)*\1(?:(?!\1).)*\1$/u.test(command)
+    if (command[0] !== 's') return false
+    const delimiter = command[1]
+    if (!delimiter || /[\\\s]/u.test(delimiter)) return false
+    let index = 2
+    let parts = 0
+    while (index < command.length && parts < 2) {
+      if (command[index] === '\\') {
+        index += 2
+        continue
+      }
+      if (command[index] === delimiter) parts += 1
+      index += 1
+    }
+    return parts === 2 && /^[gpiIm0-9]*$/u.test(command.slice(index))
+  })
+}
+
+// awk 只印不寫:程式(去掉字串與 /正規式/ 後)沒有 `>`(print > 檔)、`|`(餵給指令 / 從指令讀)、system()。
+// 比較運算的 `>` 也會讓它判成「可能寫」—— 只會多擋。-f 程式檔讀不到內容 → 不算。
+function awkPrintsOnly(text) {
+  if (!/^(?:awk|gawk|mawk|nawk)(?:\s|$)/u.test(text)) return false
+  const words = shellWords(text)
+  if (!words) return false
+  let index = 1
+  for (; index < words.length; index += 1) {
+    const word = words[index]
+    if (word === '-F' || word === '-v') {
+      index += 1
+      continue
+    }
+    if (/^-[Fv]./u.test(word)) continue
+    if (word === '--') {
+      index += 1
+      break
+    }
+    if (word.startsWith('-')) return false
+    break
+  }
+  if (index >= words.length) return false
+  const program = words[index]
+  let code = ''
+  let previous = ''
+  for (let cursor = 0; cursor < program.length;) {
+    const character = program[cursor]
+    if (character === '"' || (character === '/' && (previous === '' || /[(,;{}!~&|\n:?]/u.test(previous)))) {
+      let end = cursor + 1
+      while (end < program.length && program[end] !== character) {
+        if (character === '/' && program[end] === '\n') return false
+        end += program[end] === '\\' ? 2 : 1
+      }
+      if (end >= program.length) return false
+      code += ' S '
+      previous = character
+      cursor = end + 1
+      continue
+    }
+    if (character === '#') {
+      while (cursor < program.length && program[cursor] !== '\n') cursor += 1
+      continue
+    }
+    code += character
+    if (!/\s/u.test(character)) previous = character
+    cursor += 1
+  }
+  return !/[>|]|\bsystem\s*\(/u.test(code.replaceAll('&&', ' ').replaceAll('||', ' '))
+}
+
+// 檢查 / 列報告、不改檔的 lint / 格式化(沒有 --fix / --write / -w / --apply / -o 輸出檔)。改檔的照舊算整批寫入。
+function linterReportsOnly(text) {
+  const match = /^(eslint|prettier|stylelint|biome)(?:\s|$)/u.exec(text)
+  if (!match) return false
+  const words = shellWords(text)
+  if (!words) return false
+  const rest = words.slice(1)
+  if (match[1] === 'biome' && !['check', 'lint', 'format', 'ci'].includes(rest[0])) return false
+  return !rest.some((word) => (
+    /^--(?:fix|write|apply|apply-unsafe|unsafe|output-file)(?:=|$)/u.test(word) || word === '-w' || word === '-o'
+  ))
 }
 
 // 從 start 讀一個 shell 字:引號與反斜線照 shell 規則去掉,遇到沒加引號的空白或 ; & | < > ( ) 停。
 // 引號沒收尾 → null(讀不懂,由呼叫端退回保守判法)。
+// expands = 這個字在單引號外有 `$` 或反引號(shell 執行前會先展開 / 替換,字面不等於實際值;BL-274)。
 function readShellWord(text, start) {
   let word = ''
   let quote = null
   let index = start
+  let expands = false
   while (index < text.length) {
     const character = text[index]
     if (quote === "'") {
@@ -2137,6 +2737,7 @@ function readShellWord(text, start) {
       index += 2
       continue
     }
+    if (character === '$' || character === '`') expands = true
     if (quote === '"') {
       if (character === '"') quote = null
       else word += character
@@ -2152,7 +2753,7 @@ function readShellWord(text, start) {
     word += character
     index += 1
   }
-  return quote ? null : { word, end: index }
+  return quote ? null : { word, end: index, expands }
 }
 
 // 指令段裡重導寫出的檔案(`>` / `>>` / `>|` / `2>` / `&>` / `>&檔` / `1<>`;`2>&1`、`>&-` 這類 fd 複製與 /dev/… 不算)。
@@ -2206,6 +2807,7 @@ function redirectOperands(segment) {
 // 切段(`&&` / `||` / `;` / `|` / 換行)是逐字切、不看引號的。分隔符若落在引號或指令替換裡(`printf "a;cat " > x "b;c"`),
 // 切出來的段的頭尾就不是真的指令邊界 —— 這種段不能套「不寫的指令段只看重導」的判法,要整段掃(BL-222 必修 1(b) 同族)。
 // 回傳每個字元是否在引號 / `$(…)` / 反引號裡;整串引號沒收尾 → balanced = false。
+// BL-274:頂層的 `#` 註解(字首的 #)整行算「在裡面」—— 註解裡的 `don't` 不再讓整串判成引號沒收尾、`;` 不再被當成分隔符。
 function shellQuotedMask(text) {
   const inside = new Uint8Array(text.length)
   const stack = []
@@ -2213,6 +2815,14 @@ function shellQuotedMask(text) {
     const top = stack[stack.length - 1]
     const character = text[index]
     inside[index] = stack.length ? 1 : 0
+    if (!stack.length && character === '#' && (index === 0 || /[\s;&|(]/u.test(text[index - 1]))) {
+      while (index < text.length && text[index] !== '\n') {
+        inside[index] = 1
+        index += 1
+      }
+      index -= 1
+      continue
+    }
     if (top === "'") {
       if (character === "'") stack.pop()
       continue
@@ -2247,6 +2857,151 @@ function shellQuotedMask(text) {
   return { inside, balanced: stack.length === 0 }
 }
 
+// BL-274:只在引號 / 指令替換 / 註解「外面」的 `&&` `||` `;` `|` 換行切段(原本逐字切,`grep '<<<\|>>>' x.tsx`
+// 裡的 `\|` 也被切開,整段被當成不可靠而逐字掃)。引號沒收尾 → null,呼叫端退回逐字切 + 全部不可靠(修前判法)。
+function splitShellSegments(text) {
+  const quoted = shellQuotedMask(text)
+  if (!quoted.balanced) return null
+  const segments = []
+  const separators = []
+  let start = 0
+  for (let index = 0; index < text.length; index += 1) {
+    if (quoted.inside[index]) continue
+    const pair = text.slice(index, index + 2)
+    const separator = pair === '&&' || pair === '||'
+      ? pair
+      : [';', '|', '\n'].includes(text[index]) ? text[index] : null
+    if (!separator) continue
+    segments.push(text.slice(start, index))
+    separators.push(separator)
+    index += separator.length - 1
+    start = index + 1
+  }
+  segments.push(text.slice(start))
+  return { segments, separators }
+}
+
+// `bash -c '<指令>'` / `sh -c "<指令>"` 的 -c 參數照 shell 去引號(雙引號裡只有 \$ \` \" \\ 與換行的反斜線會被吃掉)。
+// 讀不懂(引號沒收尾、ANSI-C 引號)→ null。
+function shellCommandStringWord(text, start) {
+  let word = ''
+  let quote = null
+  let index = start
+  while (index < text.length) {
+    const character = text[index]
+    if (quote === "'") {
+      if (character === "'") quote = null
+      else word += character
+      index += 1
+      continue
+    }
+    if (quote === '"') {
+      if (character === '\\' && index + 1 < text.length && '$`"\\\n'.includes(text[index + 1])) {
+        word += text[index + 1]
+        index += 2
+        continue
+      }
+      if (character === '"') quote = null
+      else word += character
+      index += 1
+      continue
+    }
+    if (character === '$' && text[index + 1] === "'") return null
+    if (character === '\\') {
+      if (index + 1 < text.length) word += text[index + 1]
+      index += 2
+      continue
+    }
+    if (character === "'" || character === '"') {
+      quote = character
+      index += 1
+      continue
+    }
+    if (/[\s;&|<>()]/u.test(character)) break
+    word += character
+    index += 1
+  }
+  return quote ? null : { word, end: index }
+}
+
+const SHELL_COMMAND_STRING_PREFIX = /^[\s(){}!]*(?:(?:sudo|command|exec|nohup|time|builtin|env)(?:\s+-\S+)*\s+|[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*(?:bash|sh|zsh|dash|ksh)(?:\s+-[A-Za-z]+)*\s+-[A-Za-z]*c\s+/u
+
+// BL-274:切段可靠時,`bash -c '<指令>'` 這一段換成 <指令> 自己切出來的各段(原本整串逐字切,引號裡的 `&&` 也被切開;
+// 改成只在引號外切之後,內層的 `cd x && sed -i … y.tsx` 若不展開就成了一整段、cd 吃掉後面的寫入)。
+// -c 字串之後只有重導 → 補一段 `: <重導>`,重導照算;之後有參數、或內層讀不懂 → null(呼叫端退回修前判法)。
+// 內層的 cd 只在那個子 shell 生效;這裡照舊把它併進工作目錄集合(只會多算目標,不會少算)。
+function flattenShellCommandStrings(split, depth = 0) {
+  const segments = []
+  const separators = []
+  for (const [index, raw] of split.segments.entries()) {
+    const prefix = SHELL_COMMAND_STRING_PREFIX.exec(raw)
+    const read = prefix ? shellCommandStringWord(raw, prefix[0].length) : null
+    if (!prefix || !read || depth >= 4) {
+      segments.push(raw)
+    } else {
+      // BL-274 規格核對 M1(d):-c 字串之後還有參數(`$0` / `$1` …會把它們當寫入對象或指令執行),或 -c 字串用到位置參數、
+      // eval / source / `.` → 讀不懂,整條退回修前逐字掃(fail closed)。-c 字串之後只有重導才照舊拆開。
+      const trailing = raw.slice(read.end).replace(/[)}\s]+$/u, '')
+      if (trailing.replaceAll(/\s*\d*[<>]&\d*-?(?=\s|$)/gu, '').replaceAll(/\s*\d*(?:&?>>?|<)\s*(?:"[^"]*"|'[^']*'|[^\s;&|]+)/gu, '').trim()) return null
+      if (/\$(?:[0-9@*#]|\{[0-9@*#])/u.test(read.word)) return null
+      const inner = splitShellSegments(read.word)
+      if (!inner) return null
+      if (inner.segments.some((segment) => /^\s*(?:eval|source|\.|exec)(?:\s|$)/u.test(unwrapShellSegment(segment)))) return null
+      const flattened = flattenShellCommandStrings(inner, depth + 1)
+      if (!flattened) return null
+      segments.push(...flattened.segments)
+      separators.push(...flattened.separators)
+      const rest = raw.slice(read.end).replace(/[)}\s]+$/u, '')
+      if (rest.trim()) {
+        separators.push(';')
+        segments.push(`: ${rest}`)
+      }
+    }
+    if (index < split.separators.length) separators.push(split.separators[index])
+  }
+  return { segments, separators }
+}
+
+// 不寫檔、不換目錄、不執行其他指令的開頭敘述(`emulate sh`、`set -eu`、`export X="$TMPDIR/y"`、空行 / 註解)。
+// 值裡有 `$(` / 反引號(會執行指令)就不算。
+const SHELL_NEUTRAL_STATEMENT = new RegExp(String.raw`^(?:emulate(?:\s+-[LR])*\s+(?:sh|zsh|ksh|csh|bash)|set(?:\s+(?:[-+][A-Za-z]+|[-+]o\s+[A-Za-z]+))+|setopt(?:\s+[A-Za-z_]+)+|unsetopt(?:\s+[A-Za-z_]+)+|unset(?:\s+-[fv])?(?:\s+[A-Za-z_][A-Za-z0-9_]*)+|(?:(?:export|readonly|local|typeset|declare)\s+)?(?:[A-Za-z_][A-Za-z0-9_]*=(?:"(?:[^"\x60$\\]|\\.|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)*"|'[^']*'|(?:[^\s"'\x60$;&|<>()\\]|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)*)(?:\s+|$))+|true|:)$`, 'u')
+
+// 開頭的中性敘述剝掉後剩下的字串(它們不影響之後在哪個目錄、寫什麼)。
+function withoutLeadingNeutralStatements(text) {
+  let rest = text
+  for (let guard = 0; guard < 64; guard += 1) {
+    const blank = /^[ \t]*(?:#[^\n]*)?\n/u.exec(rest)
+    if (blank) {
+      rest = rest.slice(blank[0].length)
+      continue
+    }
+    const quoted = shellQuotedMask(rest)
+    let end = -1
+    for (let index = 0; index < rest.length; index += 1) {
+      if (!quoted.inside[index] && (rest[index] === '\n' || rest[index] === ';')) {
+        end = index
+        break
+      }
+    }
+    if (end < 0 || rest[end + 1] === ';') return rest
+    const statement = rest.slice(0, end).trim()
+    if (!statement || !SHELL_NEUTRAL_STATEMENT.test(statement)) return rest
+    rest = rest.slice(end + 1)
+  }
+  return rest
+}
+
+// 能 cd 進去 = 是目錄且有執行(搜尋)權限 —— cd 成功的條件本身(BL-274,M37)。
+function isEnterableDirectory(path) {
+  try {
+    if (!statSync(path).isDirectory()) return false
+    accessSync(path, fsConstants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
 // `~` / `~/…` / `$HOME` / `${HOME}` 開頭的字換成家目錄(BL-222 必修 1(c):原本不展開,在 `cd <副本> &&` 之後被當成
 // 副本裡的相對路徑,寫 session 專案的指令因此被延後)。其他沒辦法靜態展開的字(`$OLDPWD`、`$X`、反引號、`~-`、`~user`)
 // 回 unresolved = true:路徑照字面解析(仍會落在受管範圍的樣子而被擋),但呼叫端不得據此判定「寫入全在副本」。
@@ -2262,16 +3017,23 @@ function expandShellWord(word, home) {
 // 算進目標)。後面有 `;` / `||` / 換行 / 背景 `&`(cd 失敗仍會在原處執行)或目錄寫不定(變數、反引號)→ 回 null,照舊。
 // BL-222 必修 1(c):目錄寫成 `-`(cd - = 回上一個目錄)、`-P` 之類選項、`~-` / `~user`(家目錄以外的波浪號)→ 讀不懂
 // 實際去哪,回 null(照舊連原本的工作目錄一起算)。
+// BL-274(2026-12-06):(a) 開頭先剝掉中性敘述(`emulate sh` 換行、`set -e`、`export X=…`)—— 子代理的指令幾乎都以
+// `emulate sh` 開頭,原本 cd 不在第一個字就整個不認,副本裡的 `git show HEAD:x > x` 因此連 session 專案的同名路徑一起算、
+// 不延後而被擋(協調者 2026-12-06 實測;同一個寫入走 Edit 照設計延後 → 兩條路判法不一致,M37 同族)。
+// (b) 目錄在判定當下確實能 cd 進去 → cd 一定成功,後面接 `;` / 換行也只會在那個目錄跑(cd 失敗才會留在原處)。
 function leadingChangeDirectory(text, cwd, home) {
-  const match = /^\s*(?:cd|pushd)\s+(["']?)([^\s"'`$;&|()<>]+)\1\s*&&/u.exec(text)
+  const body = withoutLeadingNeutralStatements(text)
+  const match = /^\s*(?:cd|pushd)\s+(["']?)([^\s"'`$;&|()<>]+)\1[ \t]*(&&|;|\n|$)/u.exec(body)
   if (!match) return null
-  const rest = text.slice(match[0].length)
-  if (/;|\|\||\n|(?:^|[^&>])&(?![&>])/u.test(rest)) return null
+  const rest = body.slice(match[0].length)
   const directory = match[2]
   if (directory.startsWith('-')) return null
   const expanded = expandShellWord(directory, home)
   if (expanded.unresolved) return null
-  return { directory: resolvePath(cwd, expanded.word), rest }
+  const resolved = resolvePath(cwd, expanded.word)
+  const onlyAndChain = match[3] === '&&' && !/;|\|\||\n|(?:^|[^&>])&(?![&>])/u.test(rest)
+  if (!onlyAndChain && !isEnterableDirectory(resolved)) return null
+  return { directory: resolved, rest }
 }
 
 // 指令段是不是切換目錄(cd / pushd / popd)。回 null = 不是;{ directory } = 切到哪(可靜態算出);
@@ -2295,6 +3057,535 @@ function directoryChange(segment, home) {
   return { directory: expanded.unresolved ? null : expanded.word }
 }
 
+// ── BL-274(2026-12-06):直譯器腳本只算「寫檔呼叫的目的地」──────────────────────────────────────────────
+// node / python 的腳本(heredoc 主體、-e / -c 參數)常把檔名當資料寫進變更紀錄 / 待辦(BL-274 證據:寫 ds-changes.json 時
+// 字串裡有 TreeView 的檔名就被擋)。原本腳本每一行都當 shell 逐字掃,資料裡的 .tsx 全算寫入目標。
+// 現在讀腳本裡的寫檔呼叫(fs.writeFileSync / appendFile / createWriteStream / copy / rename / rm …、python open(…,'w') /
+// write_text / shutil / os.rename …),目的地能靜態算出(字串字面值、指向字面值的變數、path.join / Path / `/` 組合、
+// argv = 指令列的每個參數)就只算那些目的地。讀不懂的回 null → 呼叫端照修前逐字掃:載入非內建模組、eval / exec / Function、
+// chdir、寫檔函式被改名或當值傳遞、以計算出的名稱呼叫、vars / __builtins__ / sys.modules、subprocess 跑的不是唯讀指令、
+// 目的地是迴圈變數 / 函式參數 / 解構 …(規格核對 M1(e) 補齊)。
+// 已知限制(照實):(1) 腳本在執行時才組出路徑(不是字面值)→ 修前的逐字掃也抓不到,與改前相同;(2) 模組是白名單
+//(JS_BUILTIN_MODULE / PYTHON_STDLIB_MODULE),白名單內的寫檔呼叫靠清單辨認 —— 清單外、又帶字面受管路徑的寫法,修前逐字掃
+// 抓得到、修後漏,這是本次放寬的殘餘風險;已知的(argparse.FileType、process.report、tempfile)已收回,其餘只剩改 metadata /
+// 建目錄(mkdir / chmod / utime)或要先經過已辨認的 open 拿 fd 的呼叫。
+const HEREDOC_SCRIPT_MARK = /^__HEREDOC_SCRIPT_(\d+)__$/u
+const NODE_SAFE_OPTION = /^--(?:input-type=(?:module|commonjs)|no-warnings|no-deprecation|trace-warnings|enable-source-maps|stack-trace-limit=\d+|max-old-space-size=\d+)$/u
+const PYTHON_SAFE_OPTION = /^-[uBIEsSOq]+$/u
+
+function interpreterLanguage(word) {
+  if (/^node(?:js)?$/u.test(word)) return 'javascript'
+  if (/^python(?:3(?:\.\d+)?)?$/u.test(word)) return 'python'
+  return null
+}
+
+// heredoc 接收者是「從 stdin 讀腳本」的直譯器(`node -`、`node --input-type=module`、`python3 -`、`python3`)→ 語言;
+// 接收者帶腳本檔 / -e / -c / -r / -m → 主體是給腳本的資料或另有程式,不是這裡讀得懂的 → null。
+function interpreterStdinConsumer(before) {
+  const words = shellWords(unwrapShellSegment(before.split(/&&|\|\||;|\|/u).pop() || ''))
+  if (!words || !words.length) return null
+  const language = interpreterLanguage(words[0])
+  if (!language) return null
+  let stdinScript = false
+  for (const word of words.slice(1)) {
+    if (word === '-') {
+      stdinScript = true
+      continue
+    }
+    if (stdinScript && !word.startsWith('-')) continue
+    if (language === 'javascript' ? NODE_SAFE_OPTION.test(word) : PYTHON_SAFE_OPTION.test(word)) continue
+    return null
+  }
+  return language
+}
+
+// 直譯器 heredoc 的主體抽出來(主體不是 shell,不能逐行當指令切),原處換成 `__HEREDOC_SCRIPT_<n>__` 一個字。
+// 只抽「分隔字加引號、或主體沒有 `$` / 反引號」(否則 shell 會先展開)、結果沒有再接管線的。
+function extractInterpreterHeredocs(text) {
+  const lines = text.split('\n')
+  const kept = []
+  const scripts = []
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]
+    const operators = heredocOperators(line)
+    if (operators.length !== 1) {
+      kept.push(line)
+      continue
+    }
+    const [operator] = operators
+    const stripTabs = operator[1] === '-'
+    const delimiter = operator[4]
+    let end = index + 1
+    while (end < lines.length && (stripTabs ? lines[end].replace(/^\t+/u, '') : lines[end]) !== delimiter) end += 1
+    const before = line.slice(0, operator.index)
+    const after = line.slice(operator.index + operator[0].length)
+    const body = lines.slice(index + 1, end).join('\n')
+    const quotedDelimiter = operator[2] === '\\' || operator[3] !== ''
+    const language = end < lines.length ? interpreterStdinConsumer(before) : null
+    if (!language
+      || (!quotedDelimiter && /[$`]/u.test(body))
+      || /(?:^|[^|])\|(?!\|)/u.test(after.replace(/\|\|/gu, ''))) {
+      kept.push(line)
+      continue
+    }
+    kept.push(`${before} __HEREDOC_SCRIPT_${scripts.length}__ ${after}`)
+    scripts.push({ language, body })
+    index = end
+  }
+  return { text: kept.join('\n'), scripts }
+}
+
+// 這一段是不是「讀得到腳本內容」的直譯器呼叫:回 { language, script, args };不是或讀不懂 → null。
+function interpreterInvocation(segment, scripts) {
+  const words = shellWords(segment)
+  if (!words || !words.length) return null
+  const language = interpreterLanguage(words[0])
+  if (!language) return null
+  let script = null
+  let stdinScript = false
+  const args = []
+  for (let index = 1; index < words.length; index += 1) {
+    const word = words[index]
+    const mark = HEREDOC_SCRIPT_MARK.exec(word)
+    if (mark && script === null) {
+      script = scripts[Number(mark[1])]?.body ?? null
+      if (script === null) return null
+      continue
+    }
+    if (script !== null || (stdinScript && !word.startsWith('-'))) {
+      // 參數可以帶變數:它只會經 argv 成為目的地,由 addWordTargets 照「沒展開的字」處理
+      args.push(word)
+      continue
+    }
+    if (language === 'javascript' ? /^(?:-e|--eval|-p|--print)$/u.test(word) : word === '-c') {
+      index += 1
+      // 腳本字在單引號外有 `$` / 反引號 → shell 先展開,字面不等於實際執行的程式
+      if (index >= words.length || words.expands[index]) return null
+      script = words[index]
+      continue
+    }
+    if (word === '-') {
+      stdinScript = true
+      continue
+    }
+    if (language === 'javascript' ? NODE_SAFE_OPTION.test(word) : PYTHON_SAFE_OPTION.test(word)) continue
+    return null
+  }
+  return script === null ? null : { language, script, args }
+}
+
+const JS_BUILTIN_MODULE = /^(?:node:)?(?:fs|fs\/promises|path|os|crypto|url|util|child_process|assert|readline|zlib|stream|buffer|events|string_decoder|querystring|timers)$/u
+const PYTHON_STDLIB_MODULE = new Set([
+  'json', 'os', 'sys', 're', 'pathlib', 'shutil', 'subprocess', 'collections', 'itertools', 'functools', 'datetime',
+  'textwrap', 'hashlib', 'glob', 'io', 'typing', 'difflib', 'unicodedata', 'math', 'string', 'copy', 'csv', 'fnmatch',
+  'time', 'uuid', 'base64', 'dataclasses', 'enum', 'pprint', 'argparse', 'random', 'statistics', 'operator',
+  'html', 'codecs',
+])
+// 寫檔函式只能以「呼叫」出現;改名 / 當值傳遞(`{ writeFileSync: w }`、`const f = fs.writeFileSync`)就追不到 → 讀不懂
+const JS_WRITE_FUNCTION_NAMES = 'writeFileSync|appendFileSync|writeFile|appendFile|createWriteStream|copyFileSync|copyFile|cpSync|renameSync|rmSync|unlinkSync|truncateSync|symlinkSync|linkSync|openSync|execSync|execFileSync|spawnSync'
+
+// 一個呼叫的頂層參數(字串 / 樣板 / 括號裡的逗號不算);讀不懂 → null。
+function callArguments(code, open) {
+  const close = matchingCodeBracket(code, open)
+  if (close < 0) return null
+  const inner = code.slice(open + 1, close)
+  const args = []
+  let depth = 0
+  let start = 0
+  for (let index = 0; index < inner.length; index += 1) {
+    const character = inner[index]
+    if (character === '"' || character === "'" || character === '`') {
+      const end = codeStringEnd(inner, index)
+      if (end < 0) return null
+      index = end
+      continue
+    }
+    if ('([{'.includes(character)) depth += 1
+    else if (')]}'.includes(character)) depth -= 1
+    else if (character === ',' && depth === 0) {
+      args.push(inner.slice(start, index).trim())
+      start = index + 1
+    }
+  }
+  const last = inner.slice(start).trim()
+  if (last) args.push(last)
+  return args
+}
+
+// 字串結尾(含三引號、反斜線跳脫;樣板字串裡的 `${…}` 一起跳過)
+function codeStringEnd(code, start) {
+  const quote = code[start]
+  const triple = quote !== '`' && code.slice(start, start + 3) === quote.repeat(3)
+  let index = start + (triple ? 3 : 1)
+  while (index < code.length) {
+    if (code[index] === '\\') {
+      index += 2
+      continue
+    }
+    if (triple ? code.slice(index, index + 3) === quote.repeat(3) : code[index] === quote) return index + (triple ? 2 : 0)
+    if (!triple && quote !== '`' && code[index] === '\n') return -1
+    index += 1
+  }
+  return -1
+}
+
+function matchingCodeBracket(code, open) {
+  let depth = 0
+  for (let index = open; index < code.length; index += 1) {
+    const character = code[index]
+    if (character === '"' || character === "'" || character === '`') {
+      const end = codeStringEnd(code, index)
+      if (end < 0) return -1
+      index = end
+      continue
+    }
+    if ('([{'.includes(character)) depth += 1
+    else if (')]}'.includes(character)) {
+      depth -= 1
+      if (depth === 0) return index
+    }
+  }
+  return -1
+}
+
+// 字串字面值的內容;不是單純字面值(樣板裡有 `${`、f-string 裡有 `{`、相鄰串接)→ undefined。
+function codeStringLiteral(expression) {
+  const match = /^(?:[rRuUbB]{0,2})?(?:'''([\s\S]*)'''|"""([\s\S]*)"""|'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\$]|\\.|\$(?!\{))*)`)$/u
+    .exec(expression)
+  if (match) return [match[1], match[2], match[3], match[4], match[5]].find((value) => value !== undefined).replaceAll(/\\(.)/gu, '$1')
+  const formatted = /^[fF][rR]?(?:'((?:[^'\\{}\n]|\\.)*)'|"((?:[^"\\{}\n]|\\.)*)")$/u.exec(expression)
+  if (formatted) return (formatted[1] ?? formatted[2]).replaceAll(/\\(.)/gu, '$1')
+  return undefined
+}
+
+// 一個運算式可能是哪些路徑(字串);讀不懂 → null。
+function resolveCodePath(expression, context, depth = 0) {
+  let text = String(expression || '').trim()
+  while (text.startsWith('(') && matchingCodeBracket(text, 0) === text.length - 1) text = text.slice(1, -1).trim()
+  if (!text || depth > 6) return null
+  const literal = codeStringLiteral(text)
+  if (literal !== undefined) return [literal]
+  if (/^process\.argv\s*\[\s*\d+\s*\]$/u.test(text) || /^sys\.argv\s*\[\s*-?\d+\s*\]$/u.test(text)) return [...context.args]
+  const call = /^((?:pathlib\.)?(?:Pure)?Path|path\.(?:join|resolve)|(?:os\.path\.)?join|resolve|String|str)\s*\(/u.exec(text)
+  if (call && matchingCodeBracket(text, call[0].length - 1) === text.length - 1) {
+    const args = callArguments(text, call[0].length - 1)
+    if (!args || !args.length || args.some((arg) => /^\*|=/u.test(arg))) return null
+    return combineCodePaths(args.map((arg) => resolveCodePath(arg, context, depth + 1)), '/')
+  }
+  // 頂層的 `+`(字串串接)與 python Path 的 `/`(含 `//` 以外)
+  for (const operator of ['+', '/']) {
+    const parts = splitTopLevel(text, operator)
+    if (parts && parts.length > 1) {
+      return combineCodePaths(parts.map((part) => resolveCodePath(part, context, depth + 1)), operator === '/' ? '/' : '')
+    }
+  }
+  if (/^[A-Za-z_$][\w$]*$/u.test(text)) return resolveCodeIdentifier(text, context, depth)
+  return null
+}
+
+function combineCodePaths(alternatives, joiner) {
+  if (alternatives.some((values) => values === null)) return null
+  let combined = ['']
+  for (const [index, values] of alternatives.entries()) {
+    const next = []
+    for (const prefix of combined) {
+      for (const value of values) {
+        const separator = index === 0 || !joiner || prefix.endsWith('/') ? '' : joiner
+        next.push(joiner && value.startsWith('/') ? value : `${prefix}${separator}${value}`)
+      }
+    }
+    combined = next.slice(0, 64)
+  }
+  return combined
+}
+
+function splitTopLevel(text, operator) {
+  const parts = []
+  let depth = 0
+  let start = 0
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index]
+    if (character === '"' || character === "'" || character === '`') {
+      const end = codeStringEnd(text, index)
+      if (end < 0) return null
+      index = end
+      continue
+    }
+    if ('([{'.includes(character)) depth += 1
+    else if (')]}'.includes(character)) depth -= 1
+    else if (depth === 0 && character === operator && text[index + 1] !== operator && text[index - 1] !== operator
+      && text[index + 1] !== '=') {
+      parts.push(text.slice(start, index).trim())
+      start = index + 1
+    }
+  }
+  parts.push(text.slice(start).trim())
+  return parts
+}
+
+// 變數:每一處指派都要讀得懂(都只指派字面值 / 可解析的運算式);是迴圈變數 / 函式參數 / 解構 / with-as → 讀不懂。
+function resolveCodeIdentifier(name, context, depth) {
+  const code = context.code
+  const escaped = escapeRegExp(name)
+  const binders = context.language === 'python'
+    ? [
+        new RegExp(`\\bfor\\s+[^:]*\\b${escaped}\\b[^:]*\\bin\\b`, 'u'),
+        new RegExp(`\\b(?:def|lambda)\\b[^:]*\\b${escaped}\\b`, 'u'),
+        new RegExp(`\\bas\\s+${escaped}\\b`, 'u'),
+        new RegExp(`(?:^|[\\n;])\\s*[\\w\\s,]*\\b${escaped}\\b\\s*,[^=\\n]*=(?!=)|(?:^|[\\n;])\\s*[\\w\\s]*,\\s*${escaped}\\b[^=\\n]*=(?!=)`, 'u'),
+        new RegExp(`\\b(?:global|nonlocal)\\b[^\\n]*\\b${escaped}\\b`, 'u'),
+        new RegExp(`\\b${escaped}\\s*(?:\\+|-|\\*|/|%|\\|)=`, 'u'),
+      ]
+    : [
+        new RegExp(`\\bfor\\s*\\([^)]*\\b${escaped}\\b[^)]*\\b(?:of|in)\\b`, 'u'),
+        new RegExp(`\\bfunction\\b[^(]*\\([^)]*\\b${escaped}\\b`, 'u'),
+        new RegExp(`\\(([^()]*\\b${escaped}\\b[^()]*)\\)\\s*=>|\\b${escaped}\\s*=>`, 'u'),
+        new RegExp(`\\b(?:const|let|var)\\s*[\\[{][^=]*\\b${escaped}\\b[^=]*[\\]}]\\s*=`, 'u'),
+        new RegExp(`\\b${escaped}\\s*(?:\\+|-|\\*|/|%|\\?\\?|\\|\\||&&)=`, 'u'),
+        new RegExp(`\\b${escaped}\\s*(?:\\+\\+|--)|(?:\\+\\+|--)\\s*${escaped}\\b`, 'u'),
+      ]
+  if (binders.some((pattern) => pattern.test(code))) return null
+  const assignment = context.language === 'python'
+    ? new RegExp(`(?:^|[\\n;])[ \\t]*${escaped}[ \\t]*(?::[^=\\n]*)?=(?!=)([^\\n;]*)`, 'gu')
+    : new RegExp(`(?:\\b(?:const|let|var)\\s+|(?:^|[\\n;{}(,])\\s*)${escaped}\\s*=(?![=>])([^;\\n]*)`, 'gu')
+  const values = []
+  let found = false
+  for (const match of code.matchAll(assignment)) {
+    found = true
+    const resolved = resolveCodePath(match[1], context, depth + 1)
+    if (resolved === null) return null
+    values.push(...resolved)
+  }
+  return found ? values : null
+}
+
+// 子行程跑的指令:字串 / 樣板(`${…}` 換成 X)或 [file, args] 陣列都只認「不寫的指令」(唯讀 git 等);其他 → 讀不懂。
+function subprocessCommandIsReadOnly(args) {
+  if (!args || !args.length) return false
+  const literalText = (expression) => {
+    const value = codeStringLiteral(expression)
+    if (value !== undefined) return value
+    const template = /^`([\s\S]*)`$/u.exec(String(expression || '').trim())
+    return template ? template[1].replaceAll(/\$\{[^}]*\}/gu, 'X') : undefined
+  }
+  const arrayWords = (expression) => {
+    const array = /^\[([\s\S]*)\]$/u.exec(String(expression || '').trim())
+    if (!array) return undefined
+    const items = callArguments(`(${array[1]})`, 0)
+    return items ? items.map((item) => literalText(item) ?? 'X') : undefined
+  }
+  const quote = (word) => (/^[\w./:@=,+-]+$/u.test(word) ? word : `'${word.replaceAll("'", '')}'`)
+  const firstWords = arrayWords(args[0])
+  if (firstWords) return nonWritingCommandList(firstWords.map(quote).join(' '))
+  const head = literalText(args[0])
+  if (head === undefined) return false
+  const rest = arrayWords(args[1])
+  return nonWritingCommandList(rest ? [head, ...rest].map(quote).join(' ') : head)
+}
+
+// 字串字面值的內容換成空字串(判「寫檔函式有沒有被當值傳遞」時,資料字串裡的英文字不算)
+function withoutCodeStrings(code) {
+  let out = ''
+  for (let index = 0; index < code.length; index += 1) {
+    const character = code[index]
+    if (character === '"' || character === "'" || character === '`') {
+      const end = codeStringEnd(code, index)
+      if (end >= 0) {
+        out += '""'
+        index = end
+        continue
+      }
+    }
+    out += character
+  }
+  return out
+}
+
+function scriptWriteTargets({ language, script, args }) {
+  const code = String(script || '')
+  const bare = withoutCodeStrings(code)
+  const context = { language, code, args }
+  const targets = []
+  const add = (expression) => {
+    const values = expression === undefined ? null : resolveCodePath(expression, context)
+    if (values === null) return false
+    targets.push(...values)
+    return true
+  }
+  if (language === 'javascript') {
+    const modules = [
+      ...[...code.matchAll(/\b(?:require|import)\s*\(\s*([^)]*)\)/gu)].map((match) => match[1].trim()),
+      ...[...code.matchAll(/^\s*import\b[^;\n]*?\bfrom\s*(['"][^'"\n]+['"])/gmu)].map((match) => match[1]),
+      ...[...code.matchAll(/^\s*import\s*(['"][^'"\n]+['"])/gmu)].map((match) => match[1]),
+    ]
+    if (modules.some((module) => !JS_BUILTIN_MODULE.test(codeStringLiteral(module) ?? ''))) return null
+    if (/\beval\s*\(|\bnew\s+Function\b|\bprocess\.chdir\b|\bvm\.|\bfs(?:\.promises)?\s*\[|\bglobalThis\b|\bprocess\.binding\b|\bcreateRequire\b|\bmodule\.require\b|\brequire\b(?!\s*\()/u.test(bare)) return null
+    // BL-274 規格核對 M1(e):分析器沒列的寫法一律讀不懂(fail closed)—— Function / constructor / Reflect / Proxy、
+    // getBuiltinModule、WriteStream / Writable 建構、以計算出的名稱呼叫(`x['…'](…)`)、with、字串當程式的計時器、
+    // process.report / writeHeapSnapshot(帶檔名就寫檔)。
+    if (/\bFunction\b|\bconstructor\b|\bReflect\b|\bProxy\b|\bgetBuiltinModule\b|\bmainModule\b|\b_linkedBinding\b|\bdlopen\b|\bWriteStream\b|\bWritable\b|\bFileHandle\b|\bWorker\b|\]\s*\(|\bwith\s*\(|\b(?:setTimeout|setInterval|setImmediate)\s*\(\s*["'`]|\bprocess\s*\.\s*report\b|\bwriteHeapSnapshot\b/u.test(bare)) return null
+    // 寫檔函式只能以「呼叫」出現(不改名的解構匯入除外)
+    const withoutPlainImports = bare
+      .replaceAll(/\b(?:const|let|var)\s*\{[^}:]*\}\s*=\s*(?:require\s*\([^)]*\)|await\s+import\s*\([^)]*\))/gu, ' ')
+      .replaceAll(/\bimport\s*\{(?:(?!\bas\b)[^}])*\}\s*from\s*""/gu, ' ')
+    if (new RegExp(`\\b(?:${JS_WRITE_FUNCTION_NAMES})\\b(?!\\s*\\()`, 'u').test(withoutPlainImports)) return null
+    const fsReferenced = /\bfs\b|\bfsp\b/u.test(bare) || /['"](?:node:)?fs(?:\/promises)?['"]/u.test(code)
+    const subprocess = /\bchild_process\b/u.test(code)
+    const SUBPROCESS = new Set(['execSync', 'execFileSync', 'spawnSync', 'exec', 'execFile', 'spawn', 'fork'])
+    const GENERIC = new Set(['open', 'link', 'symlink', 'cp', 'rm', 'truncate', 'rename', 'unlink', 'writeFile', 'appendFile', 'copyFile'])
+    const TO_SECOND = new Set(['copyFileSync', 'copyFile', 'cpSync', 'cp', 'renameSync', 'rename', 'symlinkSync', 'symlink', 'linkSync', 'link'])
+    for (const match of bare.matchAll(/\b(writeFileSync|appendFileSync|writeFile|appendFile|createWriteStream|truncateSync|truncate|rmSync|rm|unlinkSync|unlink|rmdirSync|copyFileSync|copyFile|cpSync|cp|renameSync|rename|symlinkSync|symlink|linkSync|link|openSync|open|execSync|execFileSync|spawnSync|exec|execFile|spawn|fork)\s*\(/gu)) {
+      const name = match[1]
+      if (SUBPROCESS.has(name) && !subprocess && !/Sync$/u.test(name)) continue
+      if (GENERIC.has(name) && !fsReferenced) continue
+      // bare 與 code 等長以外的位置對不上 → 回原始碼找同一個呼叫(bare 只把字串內容換成 "")
+      const located = locateCall(code, bare, match.index, match[0].length)
+      if (located < 0) return null
+      const callArgs = callArguments(code, located)
+      if (!callArgs) return null
+      if (SUBPROCESS.has(name)) {
+        if (name === 'fork' || !subprocessCommandIsReadOnly(callArgs)) return null
+        continue
+      }
+      if (name === 'openSync' || name === 'open') {
+        if (callArgs.length < 2) continue
+        const flags = codeStringLiteral(callArgs[1])
+        if (flags === undefined) return null
+        if (!/[wa+]/u.test(flags)) continue
+      }
+      if (!add(TO_SECOND.has(name) ? callArgs[1] : callArgs[0])) return null
+    }
+    return targets
+  }
+  // python
+  for (const match of code.matchAll(/^[ \t]*(?:from\s+([\w.]+)\s+import\s+([^\n]+)|import\s+([^\n]+))/gmu)) {
+    if (match[1] !== undefined) {
+      const module = match[1].split('.')[0]
+      if (!PYTHON_STDLIB_MODULE.has(module)) return null
+      if (['os', 'shutil', 'subprocess', 'io', 'codecs', 'builtins'].includes(module)) return null
+      if (module === 'pathlib' && !/^\s*\(?\s*(?:Pure)?Path(?:\s*,\s*(?:Pure)?Path)?\s*\)?\s*$/u.test(match[2])) return null
+      continue
+    }
+    for (const item of match[3].split(',')) {
+      const [module, alias] = item.trim().split(/\s+as\s+/u)
+      if (!PYTHON_STDLIB_MODULE.has(module.split('.')[0])) return null
+      if (alias && ['os', 'shutil', 'subprocess', 'io', 'codecs', 'pathlib', 'os.path'].includes(module)) return null
+    }
+  }
+  if (/(?<![.\w])(?:exec|eval|compile|__import__)\s*\(|\bos\.(?:chdir|open|fdopen|popen|exec\w*|spawn\w*|fork|posix_spawn\w*)\b|\bimportlib\b|\bbuiltins\b|\bgetattr\s*\(|\bglobals\s*\(|\blocals\s*\(/u.test(bare)) return null
+  // BL-274 規格核對 M1(e):vars / setattr / sys.modules / 雙底線屬性(__builtins__ …,__name__ / __file__ 除外)/
+  // methodcaller、argparse.FileType、以計算出的名稱呼叫(`d['…'](…)`)、io 的檔案物件、shutil / Path 沒列進下面的寫法 → 讀不懂
+  //(fail closed)。tempfile 不在模組白名單(dir= 可在受管目錄建新檔)。
+  if (/\bvars\s*\(|\b(?:set|del)attr\s*\(|\bsys\s*\.\s*modules\b|\b__(?!name__|file__)\w+__|\b(?:methodcaller|attrgetter|FileType)\b|\]\s*\(|\bio\s*\.\s*(?!StringIO\b|BytesIO\b)\w+|\bshutil\s*\.\s*(?!copy\b|copy2\b|copyfile\b|copytree\b|move\b|rmtree\b|copyfileobj\b|which\b)\w+/u.test(bare)) return null
+  if (/\b(?:open|write_text|write_bytes)\b(?!\s*\()/u.test(bare)) return null
+  const usesPath = /\bPath\b|\bpathlib\b/u.test(bare)
+  if (usesPath && /\.(?:copy|copy_into|move|move_into|link_to)\s*\(/u.test(bare)) return null
+  for (const match of bare.matchAll(/(\.)?\b(open|write_text|write_bytes|touch|unlink|rename|replace|symlink_to|hardlink_to|rmdir)\s*\(|\bshutil\.(copy|copy2|copyfile|copytree|move|rmtree|copyfileobj)\s*\(|\bos\.(rename|replace|renames|link|symlink|remove|unlink|truncate|rmdir|removedirs|system)\s*\(|\bsubprocess\.(run|call|check_call|check_output|Popen|getoutput|getstatusoutput)\s*\(/gu)) {
+    const located = locateCall(code, bare, match.index, match[0].length)
+    if (located < 0) return null
+    const callArgs = callArguments(code, located)
+    if (!callArgs) return null
+    const positional = callArgs.filter((arg) => !/^\w+\s*=(?!=)/u.test(arg))
+    const keyword = (name) => callArgs.find((arg) => new RegExp(`^${name}\\s*=(?!=)`, 'u').test(arg))?.replace(/^\w+\s*=\s*/u, '')
+    if (match[5] !== undefined) {
+      if (!subprocessCommandIsReadOnly(positional)) return null
+      continue
+    }
+    if (match[4] !== undefined) {
+      if (match[4] === 'system') {
+        const command = codeStringLiteral(positional[0] ?? '')
+        if (command === undefined || !nonWritingCommandList(command)) return null
+        continue
+      }
+      if (!add(['remove', 'unlink', 'truncate', 'rmdir', 'removedirs'].includes(match[4]) ? positional[0] : positional[1])) return null
+      continue
+    }
+    if (match[3] !== undefined) {
+      if (match[3] === 'copyfileobj') continue
+      if (!add(match[3] === 'rmtree' ? positional[0] : positional[1])) return null
+      continue
+    }
+    const method = match[2]
+    const dotIndex = match[1] ? located - match[0].length + 1 : -1
+    const receiver = match[1] ? codeReceiver(code, dotIndex) : null
+    if (method === 'open') {
+      const pathOpen = receiver !== null && !/^(?:os|io|codecs|gzip|bz2|lzma|tarfile|zipfile|webbrowser)$/u.test(receiver)
+      const modeExpression = pathOpen ? (positional[0] ?? keyword('mode')) : (positional[1] ?? keyword('mode'))
+      if (modeExpression === undefined) continue
+      const mode = codeStringLiteral(modeExpression)
+      if (mode === undefined) return null
+      if (!/[wax+]/u.test(mode)) continue
+      if (!add(pathOpen ? receiver : positional[0])) return null
+      continue
+    }
+    if (receiver === null) {
+      // 沒有接收者的 replace / rename(…)= 自訂函式;不是 Path 方法,也不是內建寫檔
+      if (['replace', 'rename', 'unlink', 'touch', 'rmdir'].includes(method)) continue
+      return null
+    }
+    if ((method === 'replace' || method === 'rename') && (!usesPath || codeReceiverIsString(receiver, context))) continue
+    if (!add(receiver)) return null
+    if (['rename', 'replace', 'symlink_to', 'hardlink_to'].includes(method) && !add(positional[0])) return null
+  }
+  return targets
+}
+
+// bare(字串內容已清空)裡找到的呼叫,換回原始碼的 `(` 位置:bare 與 code 在字串以外逐字相同,
+// 以「字串以外的字元數」對齊。對不上 → -1。
+function locateCall(code, bare, bareIndex, matchLength) {
+  const wanted = bare.slice(bareIndex, bareIndex + matchLength)
+  let codeIndex = 0
+  let barePosition = 0
+  while (codeIndex < code.length && barePosition < bareIndex) {
+    const character = code[codeIndex]
+    if (character === '"' || character === "'" || character === '`') {
+      const end = codeStringEnd(code, codeIndex)
+      if (end >= 0) {
+        codeIndex = end + 1
+        barePosition += 2
+        continue
+      }
+    }
+    codeIndex += 1
+    barePosition += 1
+  }
+  if (barePosition !== bareIndex || code.slice(codeIndex, codeIndex + matchLength) !== wanted) return -1
+  return codeIndex + matchLength - 1
+}
+
+// `.method(` 前面的接收者運算式(識別字鏈或 `Path(...)` 之類的呼叫)
+function codeReceiver(code, dotIndex) {
+  let start = dotIndex
+  let index = dotIndex - 1
+  while (index >= 0 && /\s/u.test(code[index])) index -= 1
+  if (code[index] === ')') {
+    let depth = 0
+    for (; index >= 0; index -= 1) {
+      if (code[index] === ')') depth += 1
+      else if (code[index] === '(') {
+        depth -= 1
+        if (depth === 0) break
+      }
+    }
+    if (index < 0) return ''
+    start = index
+    index -= 1
+  }
+  while (index >= 0 && /[\w.]/u.test(code[index])) index -= 1
+  return code.slice(index + 1, dotIndex).trim()
+}
+
+// `s.replace(a, b)` 的 s 是字串(指派來源是字面值 / .read() / .replace() 鏈 / f-string)→ 是字串方法,不是 Path.replace
+function codeReceiverIsString(receiver, context) {
+  if (codeStringLiteral(receiver) !== undefined || /\.(?:read|read_text|strip|replace|format|join|decode|lower|upper)\s*\([^()]*\)$/u.test(receiver)) return true
+  if (!/^[A-Za-z_]\w*$/u.test(receiver)) return false
+  const assignments = [...context.code.matchAll(new RegExp(`(?:^|[\\n;])[ \\t]*${escapeRegExp(receiver)}[ \\t]*=(?!=)([^\\n;]*)`, 'gu'))]
+  return assignments.length > 0 && assignments.every((match) => {
+    const value = match[1].trim()
+    return codeStringLiteral(value) !== undefined || /\.(?:read|read_text|strip|replace|format|join|decode|lower|upper)\s*\(/u.test(value) || /^(?:json\.dumps|str)\s*\(/u.test(value)
+  })
+}
+
 export function bashCommandWriteTargets(command, cwd, options = {}) {
   return bashCommandWriteAnalysis(command, cwd, options).targets
 }
@@ -2303,7 +3594,9 @@ export function bashCommandWriteTargets(command, cwd, options = {}) {
 //(沒展開的字落在受管範圍的樣子、切換目錄讀不懂)。uncertain = true 時不得判定「寫入全在副本」(BL-222 必修 1(c):
 // 判不出真正寫入目的地的指令一律照修前擋)。
 export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistingDirectory } = {}) {
-  let text = withoutInertHeredocBodies(String(command || ''))
+  const extracted = extractInterpreterHeredocs(withoutInertHeredocBodies(String(command || '')))
+  let text = extracted.text
+  const scripts = extracted.scripts
   const home = process.env.HOME || '/'
   const originalDirectory = typeof cwd === 'string' && cwd.startsWith('/') ? cwd : process.cwd()
   const workingDirectories = [originalDirectory]
@@ -2313,7 +3606,9 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     workingDirectories[0] = leading.directory
     text = leading.rest
   }
-  const resultsFeedAnotherCommand = /xargs|while\s+read|-exec\b|-execdir\b|-ok\s|-okdir\b/u.test(text)
+  // 列檔結果餵給另一個指令(xargs / while read / find -exec·-ok / `for x in $(…)`)→ 每段的目錄參數都可能被寫。
+  // BL-274 / BL-234:`-ok` 要是獨立的字 —— 原本 `echo ff-ok` 的「-ok 」也命中,整串的 `git fetch <另一份複本>` 被當成整批寫入。
+  const resultsFeedAnotherCommand = /\bxargs\b|\bwhile\s+read\b|(?:^|\s)-(?:exec|execdir|ok|okdir)(?:\s|$)|\bfor\s+[A-Za-z_]\w*\s+in\b[^;\n]*(?:\$\(|`)/u.test(text)
   const targets = new Set()
   // 一個字 → 每個可能的工作目錄下的路徑;沒展開的字解析出受管路徑 → uncertain
   const addWordTargets = (word, directories) => {
@@ -2324,33 +3619,65 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
       targets.add(target)
     }
   }
-  // 切段時留下分隔符:同一條管線(`a | b | c`)只要有一段不是「不寫」的指令(`echo … | sh`),整條管線照舊逐字掃
-  const parts = text.split(/(&&|\|\||;|\||\n)/u)
-  const rawSegments = parts.filter((_, index) => index % 2 === 0)
-  // 每個分隔符在不在引號 / 指令替換裡(在的話它兩邊的段不是真的指令邊界);整串引號沒收尾 → 全部當不可靠
-  const quoted = shellQuotedMask(text)
-  const separatorInside = []
-  {
-    let offset = 0
-    for (let index = 0; index < parts.length; index += 1) {
-      if (index % 2 === 1) separatorInside.push(!quoted.balanced || quoted.inside[offset] === 1)
-      offset += parts[index].length
-    }
+  // BL-274:只在引號 / 指令替換 / 註解外面切段;讀不懂(引號沒收尾)→ 退回逐字切、每段都當不可靠(修前判法)
+  const rawSplit = splitShellSegments(text)
+  const split = rawSplit ? flattenShellCommandStrings(rawSplit) : null
+  const reliable = split !== null
+  let rawSegments
+  let separators
+  if (split) {
+    rawSegments = split.segments
+    separators = split.separators
+  } else {
+    const parts = text.split(/(&&|\|\||;|\||\n)/u)
+    rawSegments = parts.filter((_, index) => index % 2 === 0)
+    separators = parts.filter((_, index) => index % 2 === 1)
   }
-  const reliableSegment = (index) => quoted.balanced
-    && !(index > 0 && separatorInside[index - 1])
-    && !(index < separatorInside.length && separatorInside[index])
+  // 註解段(頂層 `#` 開頭)不執行任何東西;只有切段可靠時才認得出它是註解
+  const segments = rawSegments.map((raw) => (reliable && raw.trim().startsWith('#') ? '' : unwrapShellSegment(raw)))
+  // 同一條管線(`a | b | c`)只要有一段不是「不寫」的指令(`echo … | sh`),整條管線照舊逐字掃
   const pipelineAllNonWriting = new Array(rawSegments.length).fill(false)
   for (let start = 0; start < rawSegments.length;) {
     let end = start
-    while (end < rawSegments.length - 1 && parts[end * 2 + 1] === '|') end += 1
-    const allNonWriting = rawSegments.slice(start, end + 1)
-      .every((raw, offset) => reliableSegment(start + offset) && nonWritingSegment(unwrapShellSegment(raw)))
+    while (end < rawSegments.length - 1 && separators[end] === '|') end += 1
+    const allNonWriting = reliable
+      && segments.slice(start, end + 1).every((segment) => !segment || nonWritingSegment(segment))
     for (let index = start; index <= end; index += 1) pipelineAllNonWriting[index] = allNonWriting
     start = end + 1
   }
-  for (const [segmentIndex, rawSegment] of rawSegments.entries()) {
-    const segment = unwrapShellSegment(rawSegment)
+  // for 迴圈:清單裡的字只有在迴圈本體可能把它寫掉時才算目標(BL-274)。本體每一段都是「不寫」的管線、
+  // 重導目的地讀得懂且沒有用到迴圈變數 → 清單只是被讀的檔名。清單裡有指令替換、找不到配對的 done → 照舊算。
+  const loopListIsReadOnly = (index) => {
+    const header = /^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\b/u.exec(segments[index])
+    if (!header || !reliable || resultsFeedAnotherCommand || /\$\(|`/u.test(segments[index])) return false
+    const variable = new RegExp(`\\$(?:${header[1]}\\b|\\{${header[1]}\\})`, 'u')
+    let depth = 1
+    for (let cursor = index + 1; cursor < segments.length; cursor += 1) {
+      const raw = rawSegments[cursor].trim()
+      const segment = segments[cursor]
+      if (/^(?:for|while|until|select)\s/u.test(segment)) depth += 1
+      if (/^done(?:\s|$)/u.test(raw.replace(/^(?:do\s+)?/u, ''))) {
+        depth -= 1
+        if (depth === 0) {
+          // `done > 檔`:重導目的地照一般規則另算(done 這段本身會被逐段判);只要它沒用到迴圈變數
+          const operands = redirectOperands(segment)
+          return operands !== null && !operands.some((operand) => variable.test(operand))
+        }
+        continue
+      }
+      if (!segment || /^do$/u.test(raw) || /^for\s/u.test(segment)) continue
+      if (!pipelineAllNonWriting[cursor]) {
+        // 本體裡讀得懂的直譯器腳本:寫檔目的地都算得出來、而且沒有一個是迴圈變數 → 也不會寫清單裡的檔
+        const invocation = reliable ? interpreterInvocation(segment, scripts) : null
+        const written = invocation ? scriptWriteTargets(invocation) : null
+        if (written === null || written.some((path) => variable.test(path))) return false
+      }
+      const operands = redirectOperands(segment)
+      if (operands === null || operands.some((operand) => variable.test(operand))) return false
+    }
+    return false
+  }
+  for (const [segmentIndex, segment] of segments.entries()) {
     if (!segment) continue
     const change = directoryChange(segment, home)
     if (change) {
@@ -2364,11 +3691,13 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
       if (workingDirectories.length < SHELL_MAX_WORKING_DIRECTORIES) workingDirectories.push(...added)
       continue
     }
+    if (loopListIsReadOnly(segmentIndex)) continue
     if (!resultsFeedAnotherCommand && pipelineAllNonWriting[segmentIndex]) {
       const operands = redirectOperands(segment)
       if (operands) {
         for (const operand of operands) {
-          if (SHELL_GOVERNED_EXTENSION.test(operand)) addWordTargets(operand, workingDirectories)
+          if (!SHELL_GOVERNED_EXTENSION.test(operand)) continue
+          addWordTargets(operand, workingDirectories)
         }
         continue
       }
@@ -2381,6 +3710,33 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
       if (segmentUnresolved && isGovernedApprovalTarget(target)) uncertain = true
       targets.add(target)
     }
+    // BL-274:讀得懂腳本內容的直譯器(heredoc 主體、-e / -c)只算寫檔呼叫的目的地與這一段自己的重導
+    let scriptText = ''
+    if (reliable && !resultsFeedAnotherCommand) {
+      const invocation = interpreterInvocation(segment, scripts)
+      if (invocation) {
+        const operands = redirectOperands(segment)
+        const written = operands === null ? null : scriptWriteTargets(invocation)
+        if (written !== null) {
+          for (const operand of operands) {
+            if (SHELL_GOVERNED_EXTENSION.test(operand)) addWordTargets(operand, workingDirectories)
+          }
+          for (const path of written) {
+            const leaf = path.replace(/\/+$/u, '').split('/').pop() || ''
+            if (SHELL_GOVERNED_EXTENSION.test(path)) addWordTargets(path, workingDirectories)
+            else if (!leaf.includes('.') || path.endsWith('/')) {
+              for (const current of workingDirectories) {
+                for (const target of governedTargetsUnderDirectory(resolvePath(current, path), isDirectory)) addSegmentTarget(target)
+              }
+            }
+          }
+          continue
+        }
+        scriptText = invocation.script
+      }
+    }
+    // 抽出來但讀不懂的 heredoc 腳本:照修前把主體逐字掃
+    for (const mark of segment.matchAll(/__HEREDOC_SCRIPT_(\d+)__/gu)) scriptText += `\n${scripts[Number(mark[1])]?.body ?? ''}`
     const gitDirectory = /^git\s+-C\s+(\S+)/u.exec(segment)
     if (gitDirectory) {
       const expanded = expandShellWord(gitDirectory[1].replace(/^["']|["']$/gu, ''), home)
@@ -2404,7 +3760,7 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
         directoryArguments = false
       }
     }
-    for (const token of segment.split(/[\s'"`(),<>=\\]+/u)) {
+    for (const token of `${segment}\n${scriptText}`.split(/[\s'"`(),<>=\\]+/u)) {
       if (!token) continue
       if (SHELL_GOVERNED_EXTENSION.test(token)) {
         const expanded = expandShellWord(token, home)

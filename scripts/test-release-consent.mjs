@@ -8,6 +8,8 @@
  *       且本檔全程寫在沙箱,跑完要驗**真 repo 的同意收據一個位元都沒動**
  *   另驗(第 10 段,BL-224):版號檢查的出貨內容指紋 —— 只改 spec / ds-canonical / ds-changes / tools / governance 包 → 版號已發布沒升必紅
  *       (同一格改前的指紋判放行 = 對照組),只改 repo 治理 / scripts / files 排除的檔 → 綠;發版同意的產品指紋在出貨檔那幾格不變
+ *   另驗(第 11 段,BL-228):main 上的同意只記待綁定、本身不覆蓋任何內容;綁到同意當下那條預覽顯示的那一版
+ *       (對照組:不看同意時間的判法在同一 fixture 會選到 user 沒看過的那一版);撤回 / 直接落地都清掉待綁定
  *
  * 2026-09-20 兩次改版:綁 commit → 綁分支 → 綁 **user 看過並認可的預覽內容**。
  * 前兩者都是 agent 切工作的單位,不是 user 授權的單位;改綁分支之後開一條新分支又要重講,
@@ -40,6 +42,8 @@ const {
   productContentDigest, productVisibleFilesChanged, readReleaseConsent,
   consentReleaseLedger, recordConsentRelease, withdrawReleaseConsent, writeReleaseConsent,
   npmShippedPathMatcher, readVersionBump, releaseContentDigest,
+  writePendingReleaseConsent, readPendingReleaseConsent, consentedPreviewCommit, bindPendingReleaseConsent,
+  applyBoundReleaseConsent, PENDING_CONSENT_FILE,
 } = await import('./release-orchestrator.mjs')
 const { classifyConsentPrompt, isQuestionText, loadConsentPolicy, userVoiceOfPrompt } = await import('./lib/release-consent-language.mjs')
 const { readerVisibleStorySource } = await import('./lib/reader-visible-story.mjs')
@@ -752,6 +756,88 @@ export const PaidStampProbe: Story = {
       }
       rmSync(scratch, { recursive: true, force: true })
     }
+  }
+
+  // 11. BL-228(2026-12-06):session 專案停在 main 時說「發版」→ 記待綁定,release:auto 讀到唯一 PR 才綁。
+  //     安全面:待綁定本身不覆蓋任何內容;綁到**同意當下那條預覽顯示的那一版**,不是綁定當下的 PR head;
+  //     問句 / 否定 / 條件照樣不落地;撤回會刪待綁定;工作分支上直接落地會取代待綁定。
+  {
+    const PENDING = resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, PENDING_CONSENT_FILE)
+    rmSync(CURRENT, { force: true })
+    rmSync(PENDING, { force: true })
+    for (const bad of ['要不要發版?', '先不要發版', '等我看完預覽再發版', '今天天氣不錯']) {
+      assert.throws(() => writePendingReleaseConsent({ quote: bad, source: 'test' }), /不構成發版同意/, `BL-228:「${bad}」不得記成待綁定`)
+    }
+    assert.equal(existsSync(PENDING), false, 'BL-228:問句 / 否定 / 條件 → 沒有待綁定檔')
+    const pending = writePendingReleaseConsent({ quote: '發版', source: 'hook-user-prompt', mainHeadSha: head })
+    assert.equal(pending.binding, 'pending')
+    assert.match(pending.authorizationId, /^[0-9a-f-]{36}$/)
+    assert.equal(existsSync(CURRENT), false, 'BL-228:待綁定不寫 current.json')
+    assert.equal(readReleaseConsent({ branch: 'main', headSha: head }), null, 'BL-228:待綁定本身不覆蓋任何內容')
+    assert.equal(mergeStatus({ releaseConsent: readReleaseConsent({ branch, headSha: head }) }), 'awaiting-consent', 'BL-228:沒綁之前照樣停在預覽階段')
+
+    // 選版:同意當下那條預覽顯示的那一版
+    const preview = workflow.automation.preview
+    assert.equal(preview.statusContextPattern, 'netlify/{site}/deploy-preview', 'BL-228:預覽狀態名稱住在 release-workflow.json')
+    const ctx = `netlify/${preview.site}/deploy-preview`
+    const url = n => `https://deploy-preview-${n}--${preview.site}.netlify.app`
+    const A = 'a'.repeat(40), B = 'b'.repeat(40), C = 'c'.repeat(40)
+    const T = '2026-12-06T05:00:00.000Z'
+    const statuses = [
+      { sha: A, context: ctx, state: 'pending', created_at: '2026-12-06T04:39:00Z', target_url: 'https://app.netlify.com/x' },
+      { sha: A, context: ctx, state: 'success', created_at: '2026-12-06T04:41:28Z', target_url: url(999) },
+      // 同一個 commit 也可能掛著別的 PR 的預覽(實測 #187 head 同時有 deploy-preview-188),而且時間更晚 —— 不得被它帶走
+      { sha: C, context: ctx, state: 'success', created_at: '2026-12-06T04:59:00Z', target_url: url(1000) },
+      // 同意之後才部署好的那一版:user 說「發版」時看不到它
+      { sha: B, context: ctx, state: 'success', created_at: '2026-12-06T05:20:00Z', target_url: `${url(999)}/` },
+      { sha: C, context: 'netlify/other-site/deploy-preview', state: 'success', created_at: '2026-12-06T04:50:00Z', target_url: url(999) },
+    ]
+    const picked = consentedPreviewCommit({ statuses, recordedAt: T, pullRequestNumber: 999, preview })
+    assert.equal(picked.sha, A, 'BL-228:綁同意當下那條預覽顯示的那一版(不是之後才部署的、不是別的 PR 的預覽)')
+    // 對照組:不看時間的「最新成功預覽」(= 綁定當下的 head)會選到 B —— 這個 fixture 分得出兩種判法
+    const naive = statuses.filter(r => r.context === ctx && r.state === 'success' && r.target_url.replace(/\/+$/, '') === url(999))
+      .sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at))[0].sha
+    assert.equal(naive, B, 'BL-228 對照:不看同意時間會選到 user 沒看過的那一版')
+    assert.equal(consentedPreviewCommit({ statuses, recordedAt: '2026-12-06T05:30:00Z', pullRequestNumber: 999, preview }).sha, B,
+      'BL-228:同意在 B 部署好之後 → 綁 B')
+    assert.equal(consentedPreviewCommit({ statuses, recordedAt: '2026-12-06T04:00:00Z', pullRequestNumber: 999, preview }).sha, null,
+      'BL-228:同意當下這個 PR 還沒有成功的預覽 → 不綁')
+    assert.equal(consentedPreviewCommit({ statuses, recordedAt: 'x', pullRequestNumber: 999, preview }).sha, null, 'BL-228:時間讀不懂 → 不綁')
+    assert.equal(consentedPreviewCommit({ statuses, recordedAt: T, pullRequestNumber: 999, preview: { ...preview, statusContextPattern: undefined } }).sha, null,
+      'BL-228:SSOT 缺預覽狀態設定 → 不綁')
+
+    // 綁定:內容指紋取被選中的那一版;之後內容變了照樣要重新確認
+    const digests = { [A]: '1'.repeat(64), [B]: '2'.repeat(64) }
+    const pr = { number: 999, state: 'OPEN', headRefOid: B }
+    const tampered = bindPendingReleaseConsent({ pending: { ...pending, quote: '要不要發版?' }, pullRequest: pr, statuses, preview, digestFor: sha => digests[sha] })
+    assert.equal(tampered.bound, false, 'BL-228:綁定前重判原話,問句不綁')
+    assert.equal(bindPendingReleaseConsent({ pending, pullRequest: { ...pr, state: 'MERGED' }, statuses, preview, digestFor: sha => digests[sha] }).bound, false,
+      'BL-228:不是開啟中的 PR → 不綁')
+    assert.equal(bindPendingReleaseConsent({ pending, pullRequest: pr, statuses, preview, digestFor: () => null }).bound, false, 'BL-228:算不出指紋 → 不綁')
+    // 用固定的同意時間 T(真實 pending.recordedAt 是「現在」,會晚於 fixture 裡所有預覽)
+    const atT = { ...pending, recordedAt: T }
+    const outcome = bindPendingReleaseConsent({ pending: atT, pullRequest: pr, branch: 'pkg/b161', statuses, preview, digestFor: sha => digests[sha] })
+    assert.equal(outcome.bound, true)
+    assert.equal(outcome.receipt.productDigest, digests[A], 'BL-228:綁的是同意當下那一版的內容指紋')
+    assert.equal(outcome.receipt.authorizationId, pending.authorizationId, 'BL-228:授權 id 沿用待綁定時鑄的那一個(一份同意一次發布)')
+    assert.equal(consentCoversHead({ receipt: outcome.receipt, branch, headSha: B, currentProductDigest: digests[A] }).ok, true,
+      'BL-228:之後只有版號 / 治理檔變動(產品指紋不變)→ 覆蓋')
+    assert.equal(consentCoversHead({ receipt: outcome.receipt, branch, headSha: B, currentProductDigest: digests[B] }).ok, false,
+      'BL-228:同意之後預覽看得見的內容變了 → 要重新確認')
+    applyBoundReleaseConsent(outcome.receipt)
+    assert.equal(existsSync(PENDING), false, 'BL-228:綁上之後待綁定檔刪掉')
+    assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).binding, 'pending-bound')
+    assert.throws(() => applyBoundReleaseConsent(pending), /only a bound pending consent/, 'BL-228:沒綁過的待綁定不得直接寫成 current.json')
+
+    // 撤回刪待綁定;工作分支上直接落地取代待綁定
+    writePendingReleaseConsent({ quote: '發版', source: 'test' })
+    assert.ok(readPendingReleaseConsent())
+    assert.equal(withdrawReleaseConsent({}), true)
+    assert.equal(existsSync(PENDING), false, 'BL-228:「不要發版」也撤回待綁定')
+    writePendingReleaseConsent({ quote: '發版', source: 'test' })
+    writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'test' })
+    assert.equal(existsSync(PENDING), false, 'BL-228:工作分支上直接落地 = 新的一次授權,取代待綁定')
+    rmSync(CURRENT, { force: true })
   }
 
   const urls = previewUrls(workflow, base)
