@@ -844,6 +844,7 @@
           "scripts/test-hover-own-pair-invariant.mjs",
           "scripts/test-hover-reveal-no-reserve-invariant.mjs",
           "scripts/test-hover-reveal-open-menu-invariant.mjs",
+          "scripts/test-hover-reveal-uniform-actions-invariant.mjs",
           "scripts/test-i18n-en-us-labels-invariant.mjs",
           "scripts/test-i18n-hardcoded-cjk-invariant.mjs",
           "scripts/test-i18n-label-catalog.mjs",
