@@ -5439,7 +5439,14 @@ for (const [label, r, c, kind] of [
  *      指標停在左側 / 右側釘選欄那一格放開 = 同一列(各一條)。兩面對照在 test-data-table-invariants.mjs ㉘ (i)(j)
  *   T10 鍵盤焦點不帶出把手、只有滑過才出現(2026-12-05 定案 = 回到原本版本,依 user 授權;撤回 12-04 BL-029 part miss158-14 的「聚焦也出現」):指標在表外 Tab 進列 → 不出現;
  *      同一列滑過 → 出現(對照組);指標離開、焦點仍在列裡 → 收起。弄壞的那一面在 ㉘ (k)
- * story:展示「任務與子任務 × 搬移」(兩層規則)/ test-only「任務與子任務 × 搬移:不限層級(量測頁)」「…:虛擬捲動 + 釘選欄(量測頁)」/ 既有「巢狀列 × 拖曳重排」(沒開 enableSubRowDrag)。
+ *   T11–T14(2026-12-06 BL-257;下游 workspace 160 預檢「BL-084 缺 (a)–(d)」;量測頁「任務與子任務 × 搬移:產品規則」):
+ *   T11 getRowCanDrag 回 false 的列(已完成)沒有把手、DS 自動補的 ⋯ 不畫;其餘列照常(對照組);被鎖的列照樣是別的列的落點
+ *   T12 寫回回呼的結果:Promise 解成 true → 結果出來的那一刻才念「已移動」(念的時候順序已換);解成 false → 順序不變、念「未變更順序」、
+ *       從頭到尾沒念過「已移動」(選單與指標拖曳兩條路各一條)。修前(回傳值不看、當下就念)的那一面在 ㉘ (m)
+ *   T13 指標放開在這張表、判斷回呼擋下的列上 → onRowDropRejected(來源, 那一列)一次(產品提示出現、指名那一列);
+ *       放開在表格外、原位、按 Esc 取消 → 不呼叫(三個對照組)。弄壞兩面(不呼叫 / 亂呼叫)在 ㉘ (n)(o)
+ *   T14 getRowName:提起的播報與「移到…」的「上層」下拉念產品給的名字(工作項目編號);沒傳的表念標題欄(對照組)。弄壞的那一面在 ㉘ (p)
+ * story:展示「任務與子任務 × 搬移」(兩層規則)/ test-only「任務與子任務 × 搬移:不限層級(量測頁)」「…:虛擬捲動 + 釘選欄(量測頁)」「…:產品規則(量測頁)」/ 既有「巢狀列 × 拖曳重排」(沒開 enableSubRowDrag)。
  * 順序一律讀 data-sortable-row-id;層級讀標題字的左緣(縮排 = 使用者看得到的層級)。等元素一律 waitForSelector / settleAfterInteraction,不用固定睡眠。 */
 {
   // ── T0:靜態 —— DS 範例的 <DataTable> 開了 enableRowDrag 又傳 rowActions,rowActions 裡必有 DataTableRowMoveItems ──
@@ -5981,8 +5988,153 @@ for (const [label, r, c, kind] of [
     return { ok: h.op === 0, detail: h.op === 0 ? `焦點仍在第 ${f.idx} 列 ${f.what};指標離開後把手 opacity 0` : `鍵盤焦點留住了把手:焦點仍在第 ${f.idx} 列 ${f.what}、指標在表外,把手 opacity ${h.op}` }
   })
 
-  console.log('\n--- T0–T10 樹狀搬移、點得到的替代路徑、把手只在滑過時出現 ---')
-  console.log([...passes, ...failures].filter((l) => / T(10|[0-9P]) \| /.test(l)).join('\n'))
+  // ── T11–T14:產品自己的規則(2026-12-06 BL-257;量測頁「任務與子任務 × 搬移:產品規則」)──
+  //   量測頁:已完成的任務鎖定(getRowCanDrag)、念工作項目編號(getRowName)、寫回等伺服器(onRowMove 回 Promise,SHOP-104 被拒絕)、
+  //   放到判斷回呼擋下的列上方跳提示(onRowDropRejected → [data-row-move-notice])。
+  const T_RULES = 'subtask-move-product-rules'
+  const tNotice = () => page.evaluate(() => document.querySelector('[data-row-move-notice]')?.textContent.trim() ?? null)
+  const tDragLive = () => page.evaluate(() => document.querySelector('[data-drag-live-region]')?.textContent.trim() ?? null)
+  // 播報紀錄:畫面每變一次,記下拖曳播報區的字與當下的列順序 —— 判「念『已移動』的那一刻順序換了沒有」看的是因果順序,不靠時間
+  //(寫回等 300ms;修前當下就念,念的時候順序還沒換 —— 與機器快慢無關)
+  const tRecord = () => page.evaluate(() => {
+    const read = () => {
+      const c = document.querySelector('[data-data-table-outer] [data-datatable-panel="center"]')
+      const order = c ? [...c.querySelectorAll('[role="row"][data-row-index]')].sort((a, b) => Number(a.dataset.rowIndex) - Number(b.dataset.rowIndex)).map((r) => r.dataset.sortableRowId).join(' ') : ''
+      return { live: document.querySelector('[data-drag-live-region]')?.textContent.trim() ?? '', order }
+    }
+    const log = [read()]
+    window.__tRulesLog = log
+    window.__tRulesObs?.disconnect()
+    window.__tRulesObs = new MutationObserver(() => { const r = read(); const last = log[log.length - 1]; if (r.live !== last.live || r.order !== last.order) log.push(r) })
+    window.__tRulesObs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-row-index'] })
+  })
+  const tLog = () => page.evaluate(() => window.__tRulesLog ?? [])
+  const tMenuRows = () => page.evaluate(() => [...new Set([...document.querySelectorAll('[data-data-table-outer] [role="row"][data-sortable-row-id]')].filter((r) => r.querySelector('[data-row-move-menu]')).map((r) => r.dataset.sortableRowId))])
+
+  // T11
+  await tRun('T11', '產品規則量測頁:已完成的「設計付款方式選單」(getRowCanDrag 回 false)滑過沒有把手、沒有 ⋯;其餘每一列都有 ⋯', async () => {
+    await tLoad(T_RULES, 'T11')
+    const s = await tState(); const locked = tRow(s, 'SHOP-102'); const open = tRow(s, 'SHOP-103')
+    if (!locked || !open) return { instrument: '找不到 SHOP-102 / SHOP-103' }
+    await tHover(open)
+    if (!(await page.waitForSelector(`[data-hover-row-index="${open.idx}"]`, { state: 'visible', timeout: 5000 }).catch(() => null))) return { instrument: '未完成的那一列滑過也沒有把手(量不到把手)' }
+    await tHover(locked); await settleAfterInteraction(page)
+    const n = await page.evaluate((i) => document.querySelectorAll(`[data-hover-row-index="${i}"]`).length, locked.idx)
+    const menus = await tMenuRows()
+    const want = ['SHOP-101', 'SHOP-103', 'SHOP-104', 'SHOP-110', 'SHOP-120', 'SHOP-121']
+    return { ok: n === 0 && J(menus) === J(want), detail: `鎖定的列滑過後有 ${n} 顆它的把手;有 ⋯ 的列 ${menus.join(' ')}(應為 ${want.join(' ')})` }
+  })
+  await tRun('T11', '對照組|同一張表未完成的子任務「串接新版金流 API」滑過有把手、有 ⋯', async () => {
+    await tLoad(T_RULES, 'T11c')
+    const open = tRow(await tState(), 'SHOP-103')
+    if (!open) return { instrument: '找不到 SHOP-103' }
+    await tHover(open)
+    const h = await page.waitForSelector(`[data-hover-row-index="${open.idx}"]`, { state: 'visible', timeout: 5000 }).catch(() => null)
+    const menus = await tMenuRows()
+    return { ok: !!h && menus.includes('SHOP-103'), detail: `把手 ${h ? '有' : '沒有'};有 ⋯ 的列 ${menus.join(' ')}` }
+  })
+  await tRun('T11', '鎖定的列照樣是別的列的落點:「串接新版金流 API」拖到「設計付款方式選單」上緣 → 落點線在它前面', async () => {
+    await tLoad(T_RULES, 'T11target')
+    const { during, instrument } = await tDragTo('SHOP-103', 'SHOP-102', 0.12)
+    return { instrument, ok: tMarks(during).join() === 'SHOP-102:before', detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'}` }
+  })
+
+  // T12
+  await tRun('T12', '寫回成功(Promise 300ms 後 true):「串接新版金流 API」⋯ → 下移,念「已移動」的那一刻順序已經換了;念編號(getRowName)', async () => {
+    await tLoad(T_RULES, 'T12ok')
+    const before = tIds(await tState())
+    await tRecord()
+    await tOpenMenu('SHOP-103'); await tClickItem('down')
+    const done = await page.waitForFunction(() => /已移動/.test(document.querySelector('[data-drag-live-region]')?.textContent ?? '') || !!document.querySelector('[data-row-move-notice]'), null, { timeout: 10000 }).then(() => true, () => false)
+    await settleAfterInteraction(page)
+    const log = await tLog(); const after = await tState()
+    if (log.length < 2) return { instrument: '播報紀錄沒有任何變化(紀錄器沒接上)' }
+    const first = log.find((r) => /已移動/.test(r.live))
+    const want = 'SHOP-101 SHOP-102 SHOP-104 SHOP-103 SHOP-110 SHOP-120 SHOP-121'
+    const ok = done && !!first && first.order !== before && tIds(after) === want && /已移動列『SHOP-103』,第 3 項,共 3 項/.test(first.live)
+    return { ok, detail: first ? `念「${first.live}」時順序 ${first.order}(之前 ${before});最後 ${tIds(after)}` : `沒念過「已移動」;播報 ${J(log.map((r) => r.live))};最後 ${tIds(after)}` }
+  })
+  await tRun('T12', '寫回失敗(Promise 300ms 後 false):「撰寫結帳流程端對端測試」⋯ → 上移,順序不變、念「未變更順序」、從頭到尾沒念過「已移動」', async () => {
+    await tLoad(T_RULES, 'T12fail')
+    const before = tIds(await tState())
+    await tRecord()
+    await tOpenMenu('SHOP-104'); await tClickItem('up')
+    if (!(await page.waitForSelector('[data-row-move-notice]', { state: 'visible', timeout: 10000 }).catch(() => null))) return { instrument: '產品的寫回 10 秒內沒有回結果(提示沒出現)' }
+    await page.waitForFunction(() => document.querySelector('[data-drag-live-region]')?.textContent.trim() === '未變更順序', null, { timeout: 5000 }).catch(() => null)
+    const log = await tLog(); const after = await tState()
+    const moved = log.filter((r) => /已移動/.test(r.live)).map((r) => r.live)
+    return { ok: tIds(after) === before && (await tDragLive()) === '未變更順序' && moved.length === 0, detail: `最後 ${tIds(after)}(之前 ${before});播報「${await tDragLive()}」;念過「已移動」${moved.length} 次${moved.length ? `(${moved[0]})` : ''}` }
+  })
+  await tRun('T12', '寫回失敗(指標拖曳):「撰寫結帳流程端對端測試」拖到「串接新版金流 API」上緣放開,順序不變、念「未變更順序」、沒念過「已移動」', async () => {
+    await tLoad(T_RULES, 'T12drag')
+    const before = tIds(await tState())
+    await tRecord()
+    const { during, after: released, instrument } = await tDragTo('SHOP-104', 'SHOP-103', 0.12)
+    if (instrument) return { instrument }
+    if (!(await page.waitForSelector('[data-row-move-notice]', { state: 'visible', timeout: 10000 }).catch(() => null))) return { instrument: `產品的寫回 10 秒內沒有回結果(提示沒出現;拖曳中 ${tMarks(during).join('、') || '沒有落點'})` }
+    await page.waitForFunction(() => document.querySelector('[data-drag-live-region]')?.textContent.trim() === '未變更順序', null, { timeout: 5000 }).catch(() => null)
+    const log = await tLog(); const after = await tState()
+    const moved = log.filter((r) => /已移動/.test(r.live)).map((r) => r.live)
+    return { ok: tMarks(during).join() === 'SHOP-103:before' && tIds(released) === before && tIds(after) === before && (await tDragLive()) === '未變更順序' && moved.length === 0,
+      detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};最後 ${tIds(after)}(之前 ${before});播報「${await tDragLive()}」;念過「已移動」${moved.length} 次${moved.length ? `(${moved[0]})` : ''}` }
+  })
+
+  // T13
+  await tRun('T13', '「會員登入改用單一登入」(有子任務)拖到子任務「串接新版金流 API」上緣放開(判斷回呼擋下):沒有落點、onRowDropRejected 指名那一列', async () => {
+    await tLoad(T_RULES, 'T13')
+    const before = tIds(await tState())
+    const { during, after, instrument } = await tDragTo('SHOP-110', 'SHOP-103', 0.12)
+    const notice = await tNotice()
+    return { instrument, ok: tMarks(during).length === 0 && tIds(after) === before && /SHOP-110 不能放在 SHOP-103 這裡/.test(notice ?? ''), detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)};提示「${notice ?? '(沒有)'}」` }
+  })
+  // 三個對照組:沒有落點、但不是「放到這張表的列上被擋」→ 不呼叫
+  const t13NoCall = async (tag, how) => {
+    await tLoad(T_RULES, tag)
+    const p = await tGrab('SHOP-110')
+    let target = null
+    if (how === 'out') {
+      const box = await page.evaluate(() => { const b = document.querySelector('[data-data-table-outer]').getBoundingClientRect(); return { left: b.left, bottom: b.bottom, vh: window.innerHeight } })
+      target = { x: box.left + 200, y: box.bottom + 60 }
+      if (target.y >= box.vh) return { instrument: `表格下方沒有空間(表底 ${box.bottom}、視窗高 ${box.vh})` }
+    } else if (how === 'esc') {
+      const t = tRow(await tState(), 'SHOP-103')
+      target = { x: t.left + 300, y: t.top + (t.bottom - t.top) * 0.12 }
+    }
+    if (target) { for (let k = 1; k <= 8; k++) await page.mouse.move(p.x + (target.x - p.x) * k / 8, p.y + (target.y - p.y) * k / 8) }
+    await settleAfterInteraction(page)
+    const during = await tState()
+    if (!during.ghost) return { instrument: '拖曳中沒有拖影(拖不起來)' }
+    if (how === 'esc') { await page.keyboard.press('Escape'); await settleAfterInteraction(page) }
+    await page.mouse.up(); await settleAfterInteraction(page)
+    const notice = await tNotice()
+    return { ok: notice == null && tMarks(during).length === 0, detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};提示「${notice ?? '(沒有)'}」` }
+  }
+  await tRun('T13', '對照組|同一列拖到表格外放開:不呼叫 onRowDropRejected', () => t13NoCall('T13out', 'out'))
+  await tRun('T13', '對照組|同一列拖起來在原位放開:不呼叫 onRowDropRejected', () => t13NoCall('T13home', 'home'))
+  await tRun('T13', '對照組|同一列拖到被擋的位置後按 Esc 取消再放開:不呼叫 onRowDropRejected', () => t13NoCall('T13esc', 'esc'))
+
+  // T14
+  await tRun('T14', 'getRowName(念工作項目編號):提起「串接新版金流 API」念『SHOP-103』,「移到…」的「上層」下拉列編號', async () => {
+    await tLoad(T_RULES, 'T14')
+    await tRecord(); await tGrab('SHOP-103')
+    const picked = (await tLog()).map((r) => r.live).find((s) => /^已提起/.test(s)) ?? null
+    await page.keyboard.press('Escape'); await page.mouse.up(); await settleAfterInteraction(page)
+    await tOpenMenu('SHOP-103'); await tClickItem('move-to')
+    await page.waitForSelector('[data-row-move-dialog]', { state: 'visible', timeout: 5000 })
+    const options = await tParentOptions()
+    if (options.length === 0) return { instrument: '下拉一個選項都沒讀到' }
+    const want = ['沒有上層', 'SHOP-101', 'SHOP-110', 'SHOP-120', 'SHOP-121']
+    return { ok: /^已提起列『SHOP-103』/.test(picked ?? '') && J(options) === J(want), detail: `提起播報「${picked}」;上層下拉 ${options.join(' / ')}(應為 ${want.join(' / ')})` }
+  })
+  await tRun('T14', '對照組|沒傳 getRowName 的同一張表(任務與子任務 × 搬移):提起念標題『串接新版金流 API』', async () => {
+    await tLoad('subtask-move', 'T14c')
+    await tRecord(); await tGrab('SHOP-103')
+    const picked = (await tLog()).map((r) => r.live).find((s) => /^已提起/.test(s)) ?? null
+    return { ok: /^已提起列『串接新版金流 API』/.test(picked ?? ''), detail: `提起播報「${picked}」` }
+  })
+
+  console.log('\n--- T0–T14 樹狀搬移、點得到的替代路徑、把手只在滑過時出現、產品自己的規則 ---')
+  console.log([...passes, ...failures].filter((l) => / T(1[0-4]|[0-9P]) \| /.test(l)).join('\n'))
 }
 // I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)
 console.log('\n--- I14 每一格第一行同一條線 / I1-4 進編輯第一行不位移 ---')

@@ -26,7 +26,7 @@ export interface RowMoveItemState {
   run: () => void
 }
 
-/** 一列的搬移項(`null` = 這一列不能搬:沒開列拖曳、沒有寫回回呼、子列但沒開 `enableSubRowDrag`) */
+/** 一列的搬移項(`null` = 這一列不能搬:沒開列拖曳、沒有寫回回呼、子列但沒開 `enableSubRowDrag`、產品的 `getRowCanDrag` 回 false) */
 export interface RowMoveItems {
   up: RowMoveItemState
   down: RowMoveItemState
@@ -87,7 +87,7 @@ export function RowMoveMenuItems({ items, labels }: { items: RowMoveItems; label
 
 /**
  * DS 自動補的列 ⋯(開了列拖曳、有寫回回呼、沒傳 `rowActions` 時當作 rowActions 用;data-table.spec.md「點得到的替代路徑」)。
- * 這一列不能搬(子列沒開 `enableSubRowDrag`)→ 不畫鈕(空選單沒有意義)。
+ * 這一列不能搬(子列沒開 `enableSubRowDrag`、產品的 `getRowCanDrag` 回 false)→ 不畫鈕(空選單沒有意義)。
  */
 export function DataTableAutoRowMoveMenu() {
   const controller = React.useContext(DataTableRowMoveControllerContext)

@@ -480,16 +480,28 @@ export interface DataTableProps<TData>
   enableRowDrag?: boolean
   /**
    * Row reorder callback。User 拖曳完成觸發(同一層重排;傳了 `onRowMove` 時改呼叫那一支,這一支不再被呼叫)。
+   * 寫回失敗時回 `false`(或 Promise 解成 `false` / 被拒絕)→ DS 不念「已移動」,改念「未變更順序」;回 Promise 時放下那一刻不念、結果出來再念。
+   * 不回傳 = 寫進去了(2026-12-06 BL-257 (b);與 `onRowMove` 同一條)。
    * @param sourceId 拖曳的 row id
    * @param targetId 放下的目標 row id
    * @param position 'before' | 'after' — 放在 target 前 OR 後
    */
-  onRowReorder?: (sourceId: string, targetId: string, position: 'before' | 'after') => void
+  onRowReorder?: (sourceId: string, targetId: string, position: 'before' | 'after') => void | boolean | Promise<boolean | void>
   /**
    * 子列(巢狀資料 `row.depth > 0`)也顯示拖曳把手(預設 false:只有最上層的列有把手)。只決定把手與選單的搬移項;
    * 子列能放到哪裡由 `onRowReorder`(同一層)/ `onRowMove` + `canDropRow`(樹狀)決定。2026-12-04 BL-084。
    */
   enableSubRowDrag?: boolean
+  /**
+   * 這一列能不能被搬(產品規則,例:沒有編輯權限的列、已封存的列)。回 `false` = 這一列沒有把手、⋯ 裡沒有它的搬移項
+   * (同子列沒開 `enableSubRowDrag`);它照樣是別的列的落點。不傳 = 有把手的列都能搬。2026-12-06 BL-257 (a)。
+   */
+  getRowCanDrag?: (row: TData) => boolean
+  /**
+   * 列的名字:拖曳與選單搬移的播報、「移到…」對話框的標題與選項(例:工作項目編號「P9-4」)。
+   * 不傳或回空字串 = 取 `type: 'title'` 欄的值;也沒有 title 欄 = 「第 n 列」(`labels.moveRowUnnamed`)。2026-12-06 BL-257 (d)。
+   */
+  getRowName?: (row: TData) => string
   /**
    * 判斷回呼:把 `sourceId` 放到 `targetId` 的 `position` 可不可以(產品規則,例:子任務只能在任務底下)。
    * 指標拖曳(不行的位置沒有落點)、選單的「上移 / 下移」(不行就停用帶原因)、「移到…」(只列可以的上層與位置)都問它;
@@ -499,11 +511,18 @@ export interface DataTableProps<TData>
   /**
    * 寫回回呼(樹狀搬移):傳了 = 樹狀模式,可以跨上層、可以放進某一列底下(`'inside'` = 成為它的最後一個子列)。
    * 指標拖曳與列選單的搬移都只呼叫這一支(`onRowReorder` 不再被呼叫)。DS 不持有順序與上下層,產品寫回資料。2026-12-04 BL-084。
+   * 寫回失敗時回 `false`(或 Promise 解成 `false` / 被拒絕)→ DS 不念「已移動」,改念「未變更順序」;回 Promise 時放下那一刻不念、結果出來再念。
+   * 不回傳 = 寫進去了。被拒絕的 Promise DS 不吞,照樣往外拋。2026-12-06 BL-257 (b)。
    * @param sourceId 被搬的列 id
    * @param targetId 目標列 id
    * @param position 'before' | 'after'(同一層,放在目標前 / 後)| 'inside'(放進目標底下,最後一個)
    */
-  onRowMove?: (sourceId: string, targetId: string, position: DataTableRowMovePosition) => void
+  onRowMove?: (sourceId: string, targetId: string, position: DataTableRowMovePosition) => void | boolean | Promise<boolean | void>
+  /**
+   * 指標拖曳放開在這張表的某一列上、但那裡不能放(判斷回呼不允許、自己的子孫;只能同一層重排時的別層列)時呼叫,產品可以據此提示。
+   * `targetId` = 放開時指標底下那一列。放在原位、表頭、表格外或按 Esc 取消不算(那些是取消,不是被擋)。2026-12-06 BL-257 (c)。
+   */
+  onRowDropRejected?: (sourceId: string, targetId: string) => void
   /**
    * DataTable 主體的字(Partial,與 `DATA_TABLE_DEFAULT_LABELS` 合併;沒給的字串鍵再看 I18nProvider 的 `data-table` 那一組,函式鍵只經這裡):
    * 列拖曳把手的讀屏名與排序中的停用提示(2026-11-26 起,workspace F 組 F3)、表頭 ⌄ 欄位選單的項目與讀屏名、排序的順位描述與播報句
@@ -1932,17 +1951,32 @@ interface TreeDropContext {
 }
 
 /**
- * 樹狀搬移(2026-12-04 BL-084):指標在目標列的哪一段 → 位置(./lib/row-move.ts rowDropZone);循環 / 判斷回呼不允許 / 原位 → null(沒有落點)。
+ * 樹狀搬移(2026-12-04 BL-084):指標在目標列的哪一段 → 位置(./lib/row-move.ts rowDropZone);循環 / 判斷回呼不允許 → 'rejected'(沒有落點、
+ * 放開算「被擋」,onRowDropRejected;2026-12-06 BL-257 (c));原位 / 量不到列高 → null(沒有落點、不算被擋)。
  * 目標列已由「列拖曳的落點」選定(elementsFromPoint:指標底下看得到的那一列);這裡只量那一列自己的上下緣算指標在第幾成,不拿矩形找列
  * (同 TreeView handleDragOver 量 `[data-tree-row]` 自己的框)。
  */
-function rowDropOnRow(rowEl: HTMLElement, pointerY: number, sourceId: string, targetId: string, ctx: TreeDropContext): DataTableRowMovePosition | null {
-  if (!isRowMoveStructurallyValid(ctx.rowTree, sourceId, targetId)) return null
+function rowDropOnRow(rowEl: HTMLElement, pointerY: number, sourceId: string, targetId: string, ctx: TreeDropContext): DataTableRowMovePosition | 'rejected' | null {
+  if (!isRowMoveStructurallyValid(ctx.rowTree, sourceId, targetId)) return 'rejected'
   const box = rowEl.getBoundingClientRect()
   const ratio = box.height > 0 ? (pointerY - box.top) / box.height : Number.NaN
+  if (!Number.isFinite(ratio)) return null
   const position = rowDropZone(ratio, ctx.judgeRowMove(sourceId, targetId, 'inside'), ctx.expandedWithChildren(targetId))
-  if (!position || (position !== 'inside' && !ctx.judgeRowMove(sourceId, targetId, position))) return null
+  if (!position || (position !== 'inside' && !ctx.judgeRowMove(sourceId, targetId, position))) return 'rejected'
   return isRowMoveNoop(ctx.rowTree, sourceId, targetId, position) ? null : position
+}
+
+/**
+ * 寫回回呼(`onRowMove` / `onRowReorder`)的結果(2026-12-06 BL-257 (b)):`false`、Promise 解成 `false` 或被拒絕 = 沒寫進去;其餘(含不回傳)= 寫進去了。
+ * 同步就知道 → 回 true / false;Promise → 回 'pending',結果出來時呼叫 `settled(ok)`。被拒絕的 Promise 不吞,照樣往外拋(產品的錯誤回報看得到)。
+ */
+type RowWriteResult = void | boolean | Promise<boolean | void>
+function settleRowWrite(result: RowWriteResult, settled: (ok: boolean) => void): boolean | 'pending' {
+  if (result != null && typeof (result as PromiseLike<unknown>).then === 'function') {
+    void (result as Promise<boolean | void>).then((value) => settled(value !== false), (error: unknown) => { settled(false); throw error })
+    return 'pending'
+  }
+  return result !== false
 }
 
 /** 落點判定算好、跟著 collision 帶出來的位置(樹狀搬移才有) */
@@ -1970,8 +2004,11 @@ function DataTableInner<TData>(
     enableRowDrag = false,
     onRowReorder,
     enableSubRowDrag = false,
+    getRowCanDrag,
+    getRowName,
     canDropRow,
     onRowMove,
+    onRowDropRejected,
     labels: labelsProp,
     enableColumnResize = false,
     onColumnResize,
@@ -2663,7 +2700,10 @@ function DataTableInner<TData>(
   // 修法:dnd-kit 的 dispatch 順序是 `handler?.(event)` 先跑、`dispatchMonitorEvent`
   //(播報)後跑(core.esm.js:3166-3170 實查),所以在 handler 內記下「有沒有真的 commit」,
   // 播報時讀它即可。不需要重算一次判定,避免兩份邏輯漂移。
-  const reorderOutcomeRef = React.useRef<DragOutcome | null>(null)
+  // 'pending' = 寫回回呼回了 Promise,放下那一刻不念、結果出來再念(BL-257 (b);lib/drag-announcements.ts getOutcome)
+  const reorderOutcomeRef = React.useRef<DragOutcome | null | 'pending'>(null)
+  // 放開那一刻指標底下那一列不能放 → 那一列的 id(rowDropCollisionDetection 每次判定時記;handleDragEnd 讀了就清;BL-257 (c))
+  const rejectedDropRef = React.useRef<string | null>(null)
 
   // 消費共用 SSOT `lib/drag-announcements.ts`(四個 DndContext 同一份,見該檔檔頭):播報 + polite 區域 + 操作說明(字經 I18nProvider `drag-announcements`)
   //(2026-09-27 OE10:先前直接把 createDragAnnouncements 交給 dnd-kit,文字落在它寫死的 assertive 區域,每到一個落點就打斷)。
@@ -4120,12 +4160,22 @@ function DataTableInner<TData>(
   // ── 樹狀搬移 + 點得到的替代路徑(2026-12-04,0.1.0-beta.160,BL-084 + BL-029;data-table.spec.md「樹狀搬移」「點得到的替代路徑」)──
   // 指標拖曳(列的落點)與列選單(上移 / 下移 / 移到…)共用:樹、判斷、寫回、播報。純判斷住 ./lib/row-move.ts。
   const rowTree = React.useMemo<RowTree>(() => buildRowTree(allRowIds, parentMap), [allRowIds, parentMap])
-  // 列名 = type: 'title' 欄這一列的值(同拖曳播報 describeDragItem,BL-085);表格沒有 title 欄 = 沒有名字
+  // 列名 = 產品給的 getRowName(BL-257 (d))→ type: 'title' 欄這一列的值(BL-085)→ 都沒有 = 沒有名字(呼叫端念「第 n 列」)。
+  // 拖曳播報(describeDragItem)、選單搬移的播報、「移到…」對話框共用這一份
   const rowNameOf = React.useCallback((id: string): string | undefined => {
+    const row = table.getCoreRowModel().rowsById[id]
+    const named = row && getRowName ? getRowName(row.original) : undefined
+    if (typeof named === 'string' && named !== '') return named
     const titleColumn = table.getAllLeafColumns().find((c) => (c.columnDef.meta as { type?: string } | undefined)?.type === 'title')
-    const title = titleColumn ? table.getCoreRowModel().rowsById[id]?.getValue(titleColumn.id) : undefined
+    const title = titleColumn ? row?.getValue(titleColumn.id) : undefined
     return typeof title === 'string' && title !== '' ? title : undefined
-  }, [table])
+  }, [table, getRowName])
+  // 這一列能不能被搬:產品的 getRowCanDrag(BL-257 (a));不傳 = 可以。把手與選單的搬移項都問它
+  const rowCanDrag = React.useCallback((id: string): boolean => {
+    if (!getRowCanDrag) return true
+    const row = table.getCoreRowModel().rowsById[id]
+    return !!row && getRowCanDrag(row.original)
+  }, [table, getRowCanDrag])
   // 判斷:結構(不是自己 / 子孫)由 DS 擋,其餘問產品的 canDropRow(不傳 = 可以)
   const judgeRowMove = React.useCallback(
     (sourceId: string, targetId: string, position: DataTableRowMovePosition) =>
@@ -4143,23 +4193,27 @@ function DataTableInner<TData>(
       ...(moved ? { destination: { parent: landing.parentId === ROW_TREE_ROOT ? null : { name: rowNameOf(landing.parentId) } } } : {}),
     }
   }, [rowTree, rowNameOf])
-  // 寫回:樹狀模式只呼叫 onRowMove;否則 onRowReorder(只有 before / after)
-  const writeRowMove = React.useCallback((sourceId: string, targetId: string, position: DataTableRowMovePosition) => {
-    if (onRowMove) onRowMove(sourceId, targetId, position)
-    else if (position !== 'inside') onRowReorder?.(sourceId, targetId, position)
+  // 寫回:樹狀模式只呼叫 onRowMove;否則 onRowReorder(只有 before / after)。回傳寫回回呼的結果(BL-257 (b))
+  const writeRowMove = React.useCallback((sourceId: string, targetId: string, position: DataTableRowMovePosition): RowWriteResult => {
+    if (onRowMove) return onRowMove(sourceId, targetId, position)
+    if (position !== 'inside') return onRowReorder?.(sourceId, targetId, position)
+    return false
   }, [onRowMove, onRowReorder])
   // 「移到…」對話框開著的那一列(null = 關著)
   const [moveDialogRowId, setMoveDialogRowId] = React.useState<string | null>(null)
-  const announceMoved = drag.announceMoved
+  const { announceMoved, announceUnchanged } = drag
+  // 選單路徑(上移 / 下移 / 「移到…」)的寫回 + 播報:寫進去了才念「已移動…」,沒寫進去念「未變更順序」(BL-257 (b));Promise 等結果出來再念
+  const commitRowMove = React.useCallback((sourceId: string, targetId: string, position: DataTableRowMovePosition) => {
+    const outcome = rowMoveOutcome(sourceId, targetId, position)
+    const settled = (ok: boolean) => { if (!ok) announceUnchanged(); else if (outcome) announceMoved(outcome) }
+    const sync = settleRowWrite(writeRowMove(sourceId, targetId, position), settled)
+    if (sync !== 'pending') settled(sync)
+  }, [rowMoveOutcome, writeRowMove, announceMoved, announceUnchanged])
   const rowMoveController = React.useMemo<RowMoveController | null>(() => {
     if (!rowMoveEnabled) return null
     const noop = () => {}
     const off = (reason: string): RowMoveItemState => ({ disabled: true, disabledReason: reason, run: noop })
-    const commit = (sourceId: string, targetId: string, position: DataTableRowMovePosition) => {
-      const outcome = rowMoveOutcome(sourceId, targetId, position)
-      writeRowMove(sourceId, targetId, position)
-      if (outcome) announceMoved(outcome)
-    }
+    const commit = commitRowMove
     // 上移 / 下移 = 同一層前一列之前 / 後一列之後;排序中、已在最前 / 最後、判斷回呼不允許 → 停用帶原因
     const step = (id: string, direction: 'up' | 'down'): RowMoveItemState => {
       if (dragDisabled) return off(tableLabels.moveRowSorted)
@@ -4168,10 +4222,10 @@ function DataTableInner<TData>(
       if (treeMove && !judgeRowMove(id, target.targetId, target.position)) return off(tableLabels.moveRowNotAllowed)
       return { disabled: false, run: () => commit(id, target.targetId, target.position) }
     }
-    // 能搬的列 = 有把手的列:最上層,或開了 enableSubRowDrag 的子列
+    // 能搬的列 = 有把手的列:最上層,或開了 enableSubRowDrag 的子列;且產品的 getRowCanDrag 沒說不行(BL-257 (a))
     const canMove = (id: string) => {
       const parentId = rowTree.parentOf.get(id)
-      return parentId !== undefined && (parentId === ROW_TREE_ROOT || enableSubRowDrag)
+      return parentId !== undefined && (parentId === ROW_TREE_ROOT || enableSubRowDrag) && rowCanDrag(id)
     }
     return {
       canMove,
@@ -4188,7 +4242,7 @@ function DataTableInner<TData>(
         return { ...items, moveTo }
       },
     }
-  }, [rowMoveEnabled, treeMove, enableSubRowDrag, dragDisabled, rowTree, allRowIds, judgeRowMove, rowMoveOutcome, writeRowMove, announceMoved, tableLabels])
+  }, [rowMoveEnabled, treeMove, enableSubRowDrag, rowCanDrag, dragDisabled, rowTree, allRowIds, judgeRowMove, commitRowMove, tableLabels])
 
   // active drag state(state for invalid signal re-render;ref for fast lookup in collisionDetection)
 
@@ -5417,6 +5471,8 @@ function DataTableInner<TData>(
     getRowHasExtraContent,
     // 2026-12-04 BL-084:子列有沒有把手(showDragHandle 讀它)
     enableSubRowDrag,
+    // 2026-12-06 BL-257 (a):這一列能不能搬(showDragHandle 讀它;產品的 getRowCanDrag 換了 = 規則可能變了,列要重畫)
+    rowCanDrag,
   ]
   // 診斷(閘設 window.__dtRowRenderStats 才計):記 epoch 是被哪一個依賴換掉的
   const prevEpochDepsRef = React.useRef<unknown[] | null>(null)
@@ -5576,7 +5632,8 @@ function DataTableInner<TData>(
       // 只在 primary region render — primary 永遠 = center(v15.4 撤銷「left 優先」,
       // 見上方 isPrimaryRegion 註解);RowDragHandle 內部再用 ctx.role === 'primary' 守門避免
       // mirror region 重複 render。子列(depth > 0)只有開了 enableSubRowDrag 才有把手(2026-12-04 BL-084;之前恆為只有最上層)。
-      const showDragHandle = enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion
+      // 產品說這一列不能搬(getRowCanDrag;2026-12-06 BL-257 (a))→ 沒有把手,同子列沒開 enableSubRowDrag
+      const showDragHandle = enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion && rowCanDrag(row.id)
       // v15.2 SSOT 對齊 TreeView:drag 期間 suppress 全表 hover state
       // (user directive:drag 時 row 不應 hover / drag button 不應出現(轉述))
       const anyDragActive = activeDragId != null
@@ -6523,6 +6580,9 @@ function DataTableInner<TData>(
     },
   }
   const rowDropCollisionDetection: CollisionDetection = React.useCallback((args) => {
+    // 「被擋」只記指標底下有這張表的列、但那裡不能放的情形(BL-257 (c));每次判定先清 ——
+    // 原位、表頭、表格外、還沒註冊的列、沒有指標座標 = 沒有落點,不算被擋
+    rejectedDropRef.current = null
     const activeId = args.active?.id != null ? String(args.active.id) : null
     if (!activeId) {
       const pointer = pointerWithin(args)
@@ -6560,10 +6620,12 @@ function DataTableInner<TData>(
     const tree = treeDropRef.current
     if (tree.treeMove) {
       const position = rowDropOnRow(row, cursor.y, activeId, rowId, tree)
-      return position ? [{ id: cont.id, data: { droppableContainer: cont, value: 0, position } }] : []
+      if (position === 'rejected') rejectedDropRef.current = rowId
+      return position && position !== 'rejected' ? [{ id: cont.id, data: { droppableContainer: cont, value: 0, position } }] : []
     }
     const rowParent = parentMap.get(rowId)
-    if (rowParent === undefined || rowParent !== activeParent) return [] // 不同層不能放
+    if (rowParent === undefined) return []
+    if (rowParent !== activeParent) { rejectedDropRef.current = rowId; return [] } // 不同層不能放
     return [{ id: cont.id, data: { droppableContainer: cont, value: 0 } }]
   }, [parentMap])
 
@@ -6583,6 +6645,7 @@ function DataTableInner<TData>(
   const handleDragStart = React.useCallback((e: { active: { id: string | number; data: { current?: { type?: 'row' | 'column'; columnId?: string } } } }) => {
     const id = String(e.active.id)
     const type = e.active.data?.current?.type ?? 'row'
+    rejectedDropRef.current = null // 上一趟取消(Esc)時沒經 handleDragEnd 清掉的那一筆
     // v15.3:drag 啟動清掉非 source row 的 data-hovered(避免其他 row 殘留 hover bg + drag button)。
     // **保留 source row 的 hover** — 對齊 Linear / Jira「source 維持 active 視覺」world-class canonical。
     const keep = type === 'row'
@@ -6693,6 +6756,7 @@ function DataTableInner<TData>(
   }, [handleDragOver])
 
   const handleDragCancel = React.useCallback(() => {
+    rejectedDropRef.current = null // Esc 取消 ≠ 放下被擋(BL-257 (c):onRowDropRejected 只在放開時)
     setActiveDragId(null)
     setActiveDragColId(null)
     setDragOverlayHtml(null)
@@ -6737,24 +6801,33 @@ function DataTableInner<TData>(
       return { name: column ? resolveColumnName(column.columnDef.header, column.columnDef.meta, '') || undefined : undefined, position: index >= 0 ? index + 1 : undefined, count: ids.length }
     }
     const siblings = allRowIds.filter((rowId) => parentMap.get(rowId) === parentMap.get(id))
-    const titleColumn = table.getAllLeafColumns().find((c) => (c.columnDef.meta as { type?: string } | undefined)?.type === 'title')
-    const title = titleColumn ? table.getRowModel().rowsById[id]?.getValue(titleColumn.id) : undefined
     const index = siblings.indexOf(id)
-    return { name: typeof title === 'string' && title !== '' ? title : undefined, position: index >= 0 ? index + 1 : undefined, count: siblings.length }
-  }, [table, allRowIds, parentMap])
+    // 列名與選單 / 對話框同一份(rowNameOf:getRowName → title 欄;BL-257 (d))
+    return { name: rowNameOf(id), position: index >= 0 ? index + 1 : undefined, count: siblings.length }
+  }, [table, allRowIds, parentMap, rowNameOf])
 
   const handleDragEnd = React.useCallback((e: DragEndEvent) => {
     reorderOutcomeRef.current = null
     const { active, over } = e
     const type = (active.data?.current as { type?: 'row' | 'column' } | undefined)?.type ?? 'row'
+    // 放開那一刻指標底下那一列不能放(rowDropCollisionDetection 最後一次記的;BL-257 (c))
+    const rejectedTargetId = rejectedDropRef.current
+    rejectedDropRef.current = null
     setActiveDragId(null)
     setActiveDragColId(null)
     setDragOverlayHtml(null)
     setDragOverlayWidth(null)
     setDropIndicator(null)
+    if (!over && type === 'row' && rejectedTargetId != null) onRowDropRejected?.(String(active.id), rejectedTargetId)
     if (!over || active.id === over.id) return
     const sourceId = String(active.id)
     const targetId = String(over.id)
+    // 寫回 → 放下的播報(BL-257 (b)):同步就知道結果 → 交給 dnd-kit 的放下播報(沒寫進去 = 未變更順序);
+    // Promise → 放下那一刻不念('pending'),結果出來再念
+    const afterRowWrite = (result: RowWriteResult, outcome: DragOutcome | null): DragOutcome | null | 'pending' => {
+      const sync = settleRowWrite(result, (ok) => { if (!ok) announceUnchanged(); else if (outcome) announceMoved(outcome) })
+      return sync === 'pending' ? 'pending' : sync ? outcome : null
+    }
 
     if (type === 'column') {
       // Column reorder:用 reorderableColumnIds 算 before/after
@@ -6790,8 +6863,7 @@ function DataTableInner<TData>(
     if (treeMove) {
       const drop = resolveTreeRowDrop(sourceId, targetId, e.collisions)
       if (!drop) return
-      reorderOutcomeRef.current = rowMoveOutcome(sourceId, drop.id, drop.position)
-      onRowMove?.(sourceId, drop.id, drop.position)
+      reorderOutcomeRef.current = afterRowWrite(onRowMove?.(sourceId, drop.id, drop.position), rowMoveOutcome(sourceId, drop.id, drop.position))
       return
     }
 
@@ -6805,9 +6877,8 @@ function DataTableInner<TData>(
     const position: 'before' | 'after' = oldIdx < newIdx ? 'after' : 'before'
     if (isReorderNoop(oldIdx, newIdx, position)) return
     // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
-    reorderOutcomeRef.current = { kind: 'row', name: describeDragItem(active).name, position: newIdx + 1, count: siblings.length }
-    onRowReorder?.(sourceId, targetId, position)
-  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove])
+    reorderOutcomeRef.current = afterRowWrite(onRowReorder?.(sourceId, targetId, position), { kind: 'row', name: describeDragItem(active).name, position: newIdx + 1, count: siblings.length })
+  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, announceMoved, announceUnchanged])
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
   // 只保留 column id(避免 over 觸發 row);drag row 走 rowDropCollisionDetection。
@@ -6932,11 +7003,7 @@ function DataTableInner<TData>(
             nameOf={rowNameOf}
             unnamed={(id) => tableLabels.moveRowUnnamed(allRowIds.indexOf(id) + 1)}
             canDrop={judgeRowMove}
-            onMove={(sourceId, targetId, position) => {
-              const outcome = rowMoveOutcome(sourceId, targetId, position)
-              writeRowMove(sourceId, targetId, position)
-              if (outcome) drag.announceMoved(outcome)
-            }}
+            onMove={commitRowMove}
             labels={tableLabels}
           />
         )}
