@@ -114,10 +114,13 @@ const MEMBERS = [
   },
   {
     key: 'AgentPanel 思考塊', story: 'design-system-components-agentpanel-設計規格--state-behavior',
-    target: 'div[data-state] > button[aria-controls][aria-expanded] ~ [data-state]', exits: 1,
+    // 認觸發鈕只用 aria-expanded(收合 / 展開的語意本身)。2026-12-06 前多要求 [aria-controls]:@radix-ui/react-collapsible 1.2 起
+    // 觸發鈕只在打開時才給 aria-controls(1.2.2 dist/index.mjs:66;1.1.12 永遠給),收起後選擇器對不到 → 收起動畫被記成「已卸載」、
+    // 重開等不到(CI 47655181678,BL-233 換鎖檔)。那是拿「指向內容的屬性」代替「這是收合鈕」(M37)。
+    target: 'div[data-state] > button[aria-expanded] ~ [data-state]', exits: 1,
     prepare: null, chevron: true, // 「思考中」那一塊預設展開
-    close: async (p) => (await tagChevron(p, p.locator('button[aria-controls][aria-expanded="true"]', { hasText: '思考' }).first())).click(),
-    reopen: async (p) => (await tagChevron(p, p.locator('button[aria-controls][aria-expanded="false"]', { hasText: '思考' }).first())).click(),
+    close: async (p) => (await tagChevron(p, p.locator('button[aria-expanded="true"]', { hasText: '思考' }).first())).click(),
+    reopen: async (p) => (await tagChevron(p, p.locator('button[aria-expanded="false"]', { hasText: '思考' }).first())).click(),
   },
   {
     key: 'Dialog', story: 'design-system-components-dialog-展示--default', target: PORTALED, exits: 2,

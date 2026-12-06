@@ -1405,6 +1405,411 @@
       "key": "stories|design-system-tokens-uisize--product-alignment",
       "change": "0.1.0-beta.160 BL-082 C2 / C3 有框控件標記",
       "reason": "【BL-082 C2 / C3】ds160 單邊(339ae032):這則範例的 4 個 Field 控件 class 多一個 framed-control(貼內容的小容器判斷「碰到看得見框的控件」用的標記,本身沒有樣式)。實量(main f7f55380a → 4688b329,CI run 47570298403 第 5 片):元素 306 幾何 0 class 4 style 0 像素 0;本機兩份建置比完整 class 只差這一個字。核准【AI 判定】:幾何與像素 0 差,沒有畫面要重拍;BL-082 的畫面變化(撐滿容器的條目間距)列在「0.1.0-beta.160 發版前檢視(第二份)」的「要你看」第 7 組,等 user 看"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--fab",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--unsaved-changes-guard",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變;另有 style 差 1 處(這幾則都是開著的對話框或選單,日誌沒列出是哪一處,像素 0)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-sidebar",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-agent-overlay",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--subtask-move-dialog-open",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變;另有 style 差 1 處(這幾則都是開著的對話框或選單,日誌沒列出是哪一處,像素 0)"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-設計規格--size-matrix",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--icon-collapse",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--integration-sidebar",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-tokens-layoutspace--paginated-table-dialog-probe",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變;另有 style 差 1 處(這幾則都是開著的對話框或選單,日誌沒列出是哪一處,像素 0)"
+    },
+    {
+      "key": "stories|apps-template-appshell-dashboard--default",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|fixed|t_time",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|fixed|t_selecttag",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|fixed|t_person",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|hug|t_time",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|hug|t_select",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|hug|t_selecttag",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-設計規格--overview",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--aside-footer-composer",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-設計規格--orientation-behavior",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-展示--vertical-issue-list",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|fixed|t_select",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|fixed|t_multi",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|fixed|t_date",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|fixed|t_multiperson",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|hug|t_select",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|hug|t_selecttag",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|hug|t_multi",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-sidebar-with-tabs",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--four-regions",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變;另有 style 差 1 處(這幾則都是開著的對話框或選單,日誌沒列出是哪一處,像素 0)"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--group-action",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|fixed|t_selecttag",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|fixed|t_person",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|fixed|t_time",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|hug|t_selecttag",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|hug|t_multi",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|hug|t_person",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--url-registry-demo",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--agent-overlay",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-設計規格--overview",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-展示--horizontal-product-table",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--nav-count-badge",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--subtask-move-dialog-open",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變;另有 style 差 1 處(這幾則都是開著的對話框或選單,日誌沒列出是哪一處,像素 0)"
+    },
+    {
+      "key": "edit|sm|fixed|t_multi",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|fixed|t_date",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|fixed|t_multiperson",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|fixed|t_select",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|hug|t_multi",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|hug|t_person",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|hug|t_date",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|hug|t_multiperson",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--menu-overlay",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變;另有 style 差 1 處(這幾則都是開著的對話框或選單,日誌沒列出是哪一處,像素 0)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-設計原則--orientation-choice",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-展示--both-directions",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--mixed-content",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|fixed|t_person",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|fixed|t_time",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|fixed|t_selecttag",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|hug|t_person",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|hug|t_date",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|hug|t_multiperson",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|hug|t_time",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-header",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-設計原則--solves-data-table-bug",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--offcanvas",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-tokens-layoutspace--container-edge-through-tabs-probe",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變;另有 style 差 1 處(這幾則都是開著的對話框或選單,日誌沒列出是哪一處,像素 0)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變;另有 style 差 1 處(這幾則都是開著的對話框或選單,日誌沒列出是哪一處,像素 0)"
+    },
+    {
+      "key": "edit|sm|fixed|t_date",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|fixed|t_multiperson",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|fixed|t_select",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|fixed|t_multi",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|hug|t_date",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|sm|hug|t_multiperson",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|md|hug|t_time",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "edit|lg|hug|t_select",
+      "change": "BL-233 (scroll-area 1.4.1)",
+      "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
     }
   ],
   "rewrites": [

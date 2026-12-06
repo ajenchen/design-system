@@ -29,6 +29,8 @@
  *        K2 清空後的反白搬移被擋 / F1 按在觸發欄位上又被記成「按在外面」/ K4 打開仍是黑字、打字仍並排 / K4 讓位後留下寬的量尺被拿掉 /
  *        K4 多人 1 位那一格又跟搜尋框平分空間),每一組都必須**各自**紅在自己那一族,而守 :384、點外面不搶焦點、
  *        空白鍵只打開這三條對照列全程綠。修前建置(2026-10-07 實測)本閘紅在 K1–K4 / F1 每一族。
+ *        F1 那一組 2026-12-06 起在「按下當下判點外」的環境裡做(dismissable-layer 1.2 / popover 1.3 起延到 click 才判,見 emulatePressTimeOutsideJudgement),
+ *        同環境、不拆修法的乾淨對照(CONTROLS 的 clean: true)必須全綠。
  *        不是抽籤 —— 量的是 DOM 狀態與幾何(activeElement、aria-expanded、data-selected、getBoundingClientRect、computed color),每一步之後都等版面靜止與焦點穩定再讀。
  *
  * F3 各列(2026-10-28,r-F3 研究查到的三個缺陷 + 一個老缺陷,FL-f3):
@@ -527,14 +529,62 @@ function controlNoClearHighlight() {
     if (!e.isTrusted && e.key === 'Home' && e.target instanceof Element && e.target.hasAttribute('cmdk-root')) e.stopPropagation()
   }, true)
 }
-// F1:按在觸發欄位上又被記成「按在外面」—— SelectMenu 那一次 preventDefault 失效、Radix 自己防關閉的那一次照常(= 修前的旗標狀態)
+/**
+ * 環境:「點外面」照範圍下緣的時機判 —— 按下當下判,不延到 click(2026-12-06,BL-233 合回點;F1 對照組與它的乾淨對照共用)。
+ *
+ * @radix-ui/react-dismissable-layer 1.2.2 的 document pointerdown 監聽器(函式名 handlePointerDown,dist/index.mjs:300)遇到主鍵、
+ * 而且浮層要求延後(popover 1.3.2 傳 `deferPointerDownOutside: true`,dist/index.mjs:278)時,不當下派「按在外面」,改等 click 才派
+ * (dismissable-layer 1.2.2 dist/index.mjs:276–293)。1.1.11 沒有延後,滑鼠按下當下就派(dist/index.mjs:141–158)。
+ * 延到 click 時,剛按下的 × / Tag × 已隨清除卸載:Radix 自己那道「按在觸發點上不關」(popover NonModal onInteractOutside 的
+ * `context.triggerRef.current?.contains(target)`)認不出它,修前那個「旗標被記成按在外面、但清單沒關」的狀態就造不出來 ——
+ * 對照組拆掉 DS 那道判斷時清單直接被關,K2 那一族跟著紅,F1 分不出來(CI 47655181678 searchable field keys (a):F1 紅 0/4;
+ * 本機探針:新鎖檔不加本環境、按下當下認「按在觸發欄位」的對照組 → 按 × 後清單關、焦點在 body)。
+ * DS 的範圍 `@radix-ui/react-popover ^1.1.15`(1.1.15 精確釘 dismissable-layer 1.1.11)—— 範圍下緣的消費端仍是按下當下判,F1 要守的就是那個時機。
+ *
+ * 做法:包住 document 上冒泡階段、名字是 handlePointerDown 的 pointerdown 監聽器(建置裡只有 dismissable-layer 這一支;Radix 發行檔用
+ * `__name` 保留函式名),主鍵、非觸控的按下交給它時,把這個事件的 button 暫時讀成 1(非主鍵)—— 它因此走「當下派」那一支(= 1.1 的時機),
+ * 呼叫完立刻還原(事件身分不變,其他監聽器讀到的照實)。觸控在 1.1 也延到 click,不動。1.1 的建置裡函式名被壓縮,本環境不包任何東西(它本來就當下判)。
+ * 同一個環境、不拆 DS 那道判斷的乾淨對照 = CONTROLS 裡 clean: true 的那一組(必須全綠)。
+ */
+function emulatePressTimeOutsideJudgement() {
+  const add = EventTarget.prototype.addEventListener
+  const remove = EventTarget.prototype.removeEventListener
+  const wrapped = new WeakMap()
+  const isCapture = (options) => options === true || (typeof options === 'object' && options !== null && options.capture === true)
+  EventTarget.prototype.addEventListener = function addEventListener(type, listener, options) {
+    if (this === document && type === 'pointerdown' && !isCapture(options) && typeof listener === 'function' && listener.name === 'handlePointerDown') {
+      let w = wrapped.get(listener)
+      if (!w) {
+        w = function pressTimeOutside(e) {
+          if (e.button !== 0 || e.pointerType === 'touch') return listener.call(this, e)
+          Object.defineProperty(e, 'button', { value: 1, configurable: true })
+          try { return listener.call(this, e) } finally { delete e.button }
+        }
+        wrapped.set(listener, w)
+      }
+      return add.call(this, type, w, options)
+    }
+    return add.call(this, type, listener, options)
+  }
+  EventTarget.prototype.removeEventListener = function removeEventListener(type, listener, options) {
+    return remove.call(this, type, (typeof listener === 'function' && wrapped.get(listener)) || listener, options)
+  }
+}
+// F1:按在觸發欄位上又被記成「按在外面」—— SelectMenu 那一次 preventDefault 失效、Radix 自己防關閉的那一次照常(= 修前的旗標狀態)。
+// 「按在觸發欄位上」照按下那一刻認(2026-12-06;M37:派「按在外面」的那一刻,按到的 × 可能已卸載,closest 找不到觸發欄位);
+// 跟 emulatePressTimeOutsideJudgement 一起掛(見 CONTROLS)。
 function controlTriggerCountsAsOutside() {
   const orig = Event.prototype.preventDefault
   const skipped = new WeakSet()
+  const pressedOnTrigger = new WeakSet()
+  window.addEventListener('pointerdown', (e) => {
+    const t = e.target
+    if (t instanceof Element && t.closest('[role="combobox"]') && !t.closest('[data-radix-popper-content-wrapper]')) pressedOnTrigger.add(e)
+  }, true)
   Event.prototype.preventDefault = function preventDefault() {
     if (this.type === 'dismissableLayer.pointerDownOutside' && !skipped.has(this)) {
-      const target = this.detail && this.detail.originalEvent && this.detail.originalEvent.target
-      if (target instanceof Element && target.closest('[role="combobox"]') && !target.closest('[data-radix-popper-content-wrapper]')) { skipped.add(this); return undefined }
+      const original = this.detail && this.detail.originalEvent
+      if (original && pressedOnTrigger.has(original)) { skipped.add(this); return undefined }
     }
     return orig.call(this)
   }
@@ -660,7 +710,8 @@ export const CONTROLS = [
   { family: 'K3', title: '欄位本身的字到不了元件(修前:焦點在欄位本身打字沒有反應)', init: controlNoTypeRoute },
   { family: 'K3', title: '欄位內搜尋框的名字又變回「搜尋選項」(修前:打字之後讀屏聽不出是哪個欄位)', init: controlGenericSearchName, rows: ['K3-inline-name', 'K3-people-name'] },
   { family: 'D', title: '設計規格頁鍵盤段的 Backspace 那一列被拿掉(修前:四頁都沒寫 K1)', init: controlDropBackspaceDoc, rows: ['D-K1-doc'] },
-  { family: 'F1', title: '按在觸發欄位上被記成「按在外面」(修前:按 × 再 Esc 焦點掉到頁面上)', init: controlTriggerCountsAsOutside },
+  { family: 'F1', title: '按在觸發欄位上被記成「按在外面」(修前:按 × 再 Esc 焦點掉到頁面上;在「按下當下判點外」的環境裡)', init: [emulatePressTimeOutsideJudgement, controlTriggerCountsAsOutside] },
+  { family: 'F1', clean: true, title: '乾淨對照:「按下當下判點外」的環境、DS 那道判斷不拆 → 必須全綠(證明上一組紅是因為拆了它,不是環境本身)', init: [emulatePressTimeOutsideJudgement] },
   { family: 'K4', title: '值的文字打開後不讓位(修前:「不限 fo」/「Alice Chen bo」)', init: controlValueStaysBesideKeyword },
   { family: 'K4', title: '讓位後留下寬的量尺被拿掉(修前:依內容寬的欄位一打開 / 一打字就縮)', init: controlNoYieldReserve, rows: ['K4-hug-unrestricted', 'K4-people-hug'] },
   { family: 'K4', title: '多人 1 位那一格又跟搜尋框平分空間(修前:窄欄位名字被切成「Alice C…」)', init: controlNameSplitsWithSearch, rows: ['K4-people-narrow', 'K4-people-hug', 'K4-people-open'] },
@@ -1136,7 +1187,7 @@ async function measureAll(server, { segments = SEGMENTS, initScript = null } = {
   // 「browser has been closed」,實測)—— 每一輪量測自己起一個瀏覽器、只用一個分頁,各段靠 openStory 重新導覽歸零;對照組的 init script 掛在這個分頁上
   const browser = await launchBrowser()
   const page = await browser.newPage({ viewport: { width: 1280, height: 1100 } })
-  if (initScript) await page.addInitScript(initScript)
+  for (const script of [initScript].flat()) if (script) await page.addInitScript(script)
   const s = makeSession(page, server)
   try {
     for (const seg of segments) {
@@ -1190,13 +1241,19 @@ async function main() {
       const otherRed = r.failures.filter((f) => f.family !== c.family && f.family !== 'GUARD' && !(ROW_BY_ID[f.id].alsoUnder ?? []).includes(c.family))
       const familyRows = ids.filter((id) => ROW_BY_ID[id].family === c.family)
       const inst = r.instrument.filter((x) => familyRows.some((id) => x.startsWith(`${id}:`)))
+      if (c.clean) {
+        const cleanPass = r.failures.length === 0 && r.instrument.length === 0
+        console.log(`${cleanPass ? '✓' : '✗'} 乾淨對照 [${c.family}] ${c.title}:${cleanPass ? `${ids.length} 列全綠` : `紅 ${r.failures.map((f) => f.id).join(', ') || '—'}${r.instrument.length ? `;儀器失效 ${r.instrument.join(' / ')}` : ''}`}`)
+        ok &&= cleanPass
+        continue
+      }
       const caught = red.length > 0 && inst.length === 0
       const pass = caught && guardRed.length === 0 && otherRed.length === 0
       console.log(`${pass ? '✓' : '✗'} 對照組 [${c.family}] ${c.title}:紅 ${red.length}/${familyRows.length} 列${guardRed.length ? `;對照列被誤紅 ${guardRed.map((f) => f.id).join(', ')}` : ''}${otherRed.length ? `;別族也紅 ${otherRed.map((f) => f.id).join(', ')}` : ''}${inst.length ? `;儀器失效 ${inst.join(' / ')}` : ''}`)
       ok &&= pass
     }
     if (!ok) { console.error('❌ searchable-field-keys selftest FAIL'); return 1 }
-    console.log(`✅ searchable-field-keys selftest PASS(判定表 ${ROWS.length} 列 + 不動頁面全綠 + ${CONTROLS.length} 組拆掉修法各自紅在自己那一族、對照列全程綠)`)
+    console.log(`✅ searchable-field-keys selftest PASS(判定表 ${ROWS.length} 列 + 不動頁面全綠 + ${CONTROLS.filter((c) => !c.clean).length} 組拆掉修法各自紅在自己那一族、對照列全程綠;${CONTROLS.filter((c) => c.clean).length} 組乾淨對照全綠)`)
     return 0
   } finally {
     await Promise.race([server.stop(), new Promise((r) => setTimeout(r, 3_000).unref?.())]).catch(() => null)

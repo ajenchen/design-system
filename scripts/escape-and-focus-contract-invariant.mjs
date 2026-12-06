@@ -178,6 +178,8 @@ import {
 } from './lib/launch-browser.mjs'
 import {
   InstrumentError,
+  POINTERDOWN_OUTSIDE_ENV,
+  FOCUS_SCOPE_BRANCH_FLOOR_ENV,
   REPO_ROOT,
   WAIT_CAP_MS,
   bundleDsHarness,
@@ -597,6 +599,10 @@ const MUTANTS = [
     what: '彈出層關掉的那一下不補量(握著焦點的節點隨收起卸載、或焦點從彈出層直接離開,都沒有人轉 blur;2026-10-21 r1b fields F1 前的形狀)',
     file: 'lib/composite-field-focus.ts',
     // N-esc-tab 不在內:Esc 之後焦點先回觸發欄位,Tab 是從觸發欄位離開(觸發欄位那一邊的 blur 照常轉)
+    // 2026-12-06(BL-233 合回點):延到 click 才判點外的 Radix(popover 1.3 起)上,點空白 / 點下一格那一下彈出層還開著、焦點先照常移走
+    // (一般 blur 那條路就轉了),拆掉「關掉那一下補量」只剩 B-leave-tab 紅(CI 47655181678 1/6、4/6)。補量是為「按下當下判、彈出層先卸載」的時點寫的
+    // (DS 範圍下緣)→ 在那個依賴環境裡做(同環境乾淨基準必須全綠)
+    env: POINTERDOWN_OUTSIDE_ENV,
     expectRed: ['B-leave-blank', 'B-leave-next', 'B-leave-tab'],
     apply: (src) => replaceOnce(src, /if \(!insideRef\.current \|\| !latest\.current\.onBlur\) return/, 'return'),
   },
@@ -662,6 +668,11 @@ const MUTANTS = [
     id: 'return-focus-defer-parked',
     what: '焦點停在包著開啟者的外殼上時,鍵盤收起仍交給 Radix 預設(它把停上去那一下當成互動過外面,不還)',
     file: 'lib/overlay-focus-return.ts',
+    // 2026-12-07(BL-233 合回點):鎖檔升到 popover / dialog 1.3.2 後這個突變一列都不紅 —— 1.3 起 Popover 把自己登記成外層 Dialog FocusScope 的分支。
+    // 逐套件換發行檔量過:只換 dialog 或只換 popover 成 1.1.15 → 剛好紅這一列;只換 presence 1.1.5 / dismissable-layer 1.1.11、或點外改按下當下判 → 不紅。
+    // DS 範圍 ^1.1.15 的消費端任一個停在 1.1.x 就沒有這條連結,DS 這道「停在外殼上不交給 Radix」仍有作用 → 留著,對照組在沒有連結的環境裡做
+    //(同環境乾淨基準必須全綠)
+    env: FOCUS_SCOPE_BRANCH_FLOOR_ENV,
     expectRed: ['F-select-pick-in-dialog'],
     apply: (src) => replaceOnce(src, /if \(!noTrigger && !pointerInside && !parkedOnShell\) return/, 'if (!noTrigger && !pointerInside) return'),
   },
@@ -2810,8 +2821,8 @@ async function runChecks(page) {
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1100, height: 800 }
 
-async function runVariant(page, label, mutate) {
-  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'escape-and-focus-contract-harness.tsx', mutate })
+async function runVariant(page, label, mutate, depEnv) {
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'escape-and-focus-contract-harness.tsx', mutate, depEnv })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]')
   try {
@@ -2870,6 +2881,13 @@ try {
       .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
+    // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
+    for (const env of new Set(RUN.map((m) => m.env).filter(Boolean))) {
+      const clean = await runVariant(page, `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, null, env)
+      report(clean)
+      const cleanRed = redIds(clean.checks)
+      if (cleanRed.length) problems.push(`依賴環境「${env.title}」的乾淨基準就紅(${cleanRed.join(' / ')}):在這個環境裡做的突變,紅燈無法歸因`)
+    }
     const results = new Array(RUN.length)
     const lanePages = [page]
     for (let i = 1; i < Math.min(LANES, RUN.length); i += 1) {
@@ -2884,7 +2902,7 @@ try {
       for (let i = next++; i < RUN.length && !laneFailure; i = next++) {
         const m = RUN[i]
         try {
-          results[i] = await runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
+          results[i] = await runVariant(lanePage, `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, mutantFor(SOURCE_ROOT, m.file, m.apply), m.env)
         } catch (error) {
           // 儀器失效要說出是哪一個突變那一趟(lane 並行,結尾只印第一個失效;沒有 id 就無從判斷是突變弄壞了場景還是機器慢)
           if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`

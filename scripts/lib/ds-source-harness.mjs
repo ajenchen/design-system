@@ -97,7 +97,57 @@ export function radixOverlayVersions(root) {
 }
 
 /**
- * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string }} options
+ * 依賴環境:**點外關閉在按下當下判**的 Radix(2026-12-06,BL-233 合回點)。
+ * @radix-ui/react-popover 1.3 / react-dialog 1.3 起把 `deferPointerDownOutside: true` 傳給 DismissableLayer(popover 1.3.2 dist/index.mjs:278、
+ * dialog 1.3.2 dist/index.mjs:292),dismissable-layer 1.2 在 true 時把 onPointerDownOutside 延到 click 才派送;false 時在 pointerdown 當下派送
+ * (1.2.2 dist/index.mjs handlePointerDown 的 `if (!deferPointerDownOutside || event.button !== 0)` 那一支)= 1.1.11 的時點。
+ * DS 範圍 `^1.1.15` 的下緣(popover / dialog 1.1.15 + dismissable-layer 1.1.11)仍是按下當下判 —— DS 為那個時點寫的守門在鎖檔(延到 click)上
+ * 可能分不出有沒有作用,這個環境讓對照組在同一個鎖檔上重現範圍下緣的時點。用法:`bundleDsHarness({ …, depEnv: POINTERDOWN_OUTSIDE_ENV })`;
+ * 用它的對照組必須配一趟「同環境、不突變」的乾淨基準(全綠),證明紅是突變造成的、不是環境本身。
+ * 這棵樹的發行檔本來就沒有 `deferPointerDownOutside`(= 範圍下緣那種樹)→ 不用改、照原樣;有這個字卻不是 `deferPointerDownOutside: true` → 儀器失效。
+ */
+export const POINTERDOWN_OUTSIDE_ENV = Object.freeze({
+  id: 'pointerdown-outside',
+  title: '點外關閉在按下當下判(Radix popover / dialog 1.3 以前;DS 範圍下緣)',
+  filter: /[\\/]node_modules[\\/]@radix-ui[\\/]react-(popover|dialog)[\\/]dist[\\/]index\.mjs$/,
+  apply(src, path) {
+    const hits = src.match(/deferPointerDownOutside: true/g)?.length ?? 0
+    if (hits === 0) {
+      if (/deferPointerDownOutside/.test(src)) throw new InstrumentError(`${path}:有 deferPointerDownOutside 卻不是 \`deferPointerDownOutside: true\` —— 套件改了寫法,環境重現不了`)
+      return src
+    }
+    return src.replace(/deferPointerDownOutside: true/g, 'deferPointerDownOutside: false')
+  },
+})
+
+/**
+ * 依賴環境:**Popover 不把自己登記成外層 FocusScope 的分支**(2026-12-07,BL-233 合回點)。
+ * @radix-ui/react-popover 1.3 起內容掛上時呼叫 `useFocusScopeBranch(contentNode)`(1.3.2 dist/index.mjs:257),登記進外層 Dialog 提供的分支表
+ * (dialog 1.3.2 dist/index.mjs:42 `useFocusScopeBranchRegistry()`;focus-scope 1.3.2 dist/index.mjs:33–37 的 isTargetInScope 認分支)。
+ * popover / dialog 1.1.15(DS 範圍 `^1.1.15` 的下緣)與 focus-scope 1.1.7 沒有分支,外層 FocusScope 只認 container.contains;
+ * 消費端兩個套件各自照 ^ 範圍解,任一個停在 1.1.x 就沒有這條連結(2026-12-07 實測:只把 dialog 或只把 popover 換成 1.1.15 的發行檔,
+ * escape-and-focus-contract 的 return-focus-defer-parked 都剛好紅 F-select-pick-in-dialog;只換 presence / dismissable-layer 不紅)。
+ * 拿掉這一行 = 重現沒有連結的那種樹。用法與乾淨基準同 POINTERDOWN_OUTSIDE_ENV。
+ * 這棵樹的 popover 發行檔沒有 `useFocusScopeBranch(`(= 範圍下緣那種樹)→ 照原樣;有卻不是剛好一處 `useFocusScopeBranch(contentNode);` → 儀器失效。
+ */
+export const FOCUS_SCOPE_BRANCH_FLOOR_ENV = Object.freeze({
+  id: 'popover-not-focus-scope-branch',
+  title: 'Popover 不登記成外層 FocusScope 的分支(Radix popover / dialog 1.3 以前;DS 範圍下緣)',
+  filter: /[\\/]node_modules[\\/]@radix-ui[\\/]react-popover[\\/]dist[\\/]index\.mjs$/,
+  apply(src, path) {
+    const call = 'useFocusScopeBranch(contentNode);'
+    const hits = src.split(call).length - 1
+    if (hits === 0) {
+      if (src.includes('useFocusScopeBranch(')) throw new InstrumentError(`${path}:有 useFocusScopeBranch( 卻不是 \`${call}\` —— 套件改了寫法,環境重現不了`)
+      return src
+    }
+    if (hits !== 1) throw new InstrumentError(`${path}:\`${call}\` 出現 ${hits} 次(應剛好 1 次)—— 環境重現不了`)
+    return src.replace(call, '')
+  },
+})
+
+/**
+ * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV }} options
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
  * @returns {Promise<string>} 打包好的 IIFE 原始碼
  * @throws {InstrumentError} 打包不起來 = 儀器失效(不是產品裁決):突變函式丟的錯(例:`replaceOnce` 錨點命中 0 次)原樣丟回 ——
@@ -105,10 +155,12 @@ export function radixOverlayVersions(root) {
  *   包成 InstrumentError,訊息取第一行。2026-11-15 前突變錯在 esbuild 外掛裡被包成一般的 `Build failed`,呼叫端認不出來 →
  *   未捕捉例外、exit 1、沒有標記(審查 A 第 1、2 輪)。
  */
-export async function bundleDsHarness({ root, harness, harnessName, mutate, platform = 'browser', format = 'iife' }) {
+export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, platform = 'browser', format = 'iife' }) {
   const srcDir = dsSourceDir(root)
   /** 外掛裡突變函式丟的第一個錯(esbuild 只會給我們包過的 Build failed,這裡留原本那一個) */
   let mutateError = null
+  /** depEnv 改到的發行檔(打包完驗:一個都沒碰到 = 環境沒套上) */
+  const envLoaded = []
   let result
   try {
     result = await build({
@@ -129,6 +181,15 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, plat
       plugins: [{
         name: 'ds-source-under-test',
         setup(b) {
+          if (depEnv) {
+            b.onLoad({ filter: depEnv.filter }, (args) => {
+              const src = readFileSync(args.path, 'utf8')
+              let contents
+              try { contents = depEnv.apply(src, args.path) } catch (error) { mutateError ??= error; throw error }
+              envLoaded.push(args.path)
+              return { contents, loader: 'js', resolveDir: dirname(args.path) }
+            })
+          }
           // 只接 DS 原始碼(node_modules 走 esbuild 預設);突變在這裡套。錨點找不到時 replaceOnce 丟的 InstrumentError 先記下來,
           // 打包失敗後由下面的 catch 原樣丟回(不靠 esbuild 的錯誤訊息字串辨認)
           b.onLoad({ filter: /\.(tsx|ts)$/ }, (args) => {
@@ -148,6 +209,7 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, plat
     if (mutateError) throw new InstrumentError(`${harnessName}:突變套用時出錯:${firstLine(mutateError)}`)
     throw new InstrumentError(`${harnessName}:harness 打包不起來:${error?.errors?.[0]?.text ?? firstLine(error)}`)
   }
+  if (depEnv && !envLoaded.length) throw new InstrumentError(`${harnessName}:依賴環境「${depEnv.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
   return result.outputFiles[0].text
 }
 
