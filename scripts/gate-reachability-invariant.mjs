@@ -99,6 +99,7 @@ import {
   resolveWorkflowInvocationSurface,
   stripCodeCommentLines,
 } from './lib/workflow-invocation-surface.mjs'
+import { judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from './lib/defense-trigger-model.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -330,6 +331,181 @@ const orphans = byClass.orphan
 const nightlyOnly = byClass.nightly.filter(RATCHETED_GATE)
 const elsewhereOnly = byClass.elsewhere.filter(RATCHETED_GATE)
 
+// ── 防線的觸發模型(BL-279):清單宣告的觸發 vs 機器算出的接線 ──
+// 規則住 rule-placement.md「觸發層級」;判定表住 lib/defense-trigger-model.mjs;這裡只負責「列出實際有什麼、算出誰會跑它」。
+// 上面三輪把 hook 算進 PR 可達(寫入當下就跑);這裡另算**只看 PR workflow** 的一輪 —— hook 不是信任邊界,
+// 「宣稱 PR CI」要 PR workflow 真的跑得到(rule-placement.md 觸發層級補充 2)。
+const REGISTRY = join(ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json')
+const SKILLS_ROOT = join(ROOT, 'packages/design-system/ds-canonical/skills')
+const HOOKS_ROOT = join(ROOT, 'packages/design-system/ds-canonical/hooks')
+let registry
+try { registry = JSON.parse(read(REGISTRY)) } catch (error) { instrumentFail(`讀不出 failure-class-registry.json(${error.message})`) }
+const defenseRows = Array.isArray(registry?.defenses) ? [...registry.defenses] : instrumentFail('failure-class-registry.json 沒有 defenses 陣列 —— 觸發模型的清單不存在,不猜')
+const hookCiCopies = { ...(registry.hookCiCopies ?? {}) }
+// 資料驅動的執行計畫:governance-build-graph.mjs 照 governance-build-graph.json 每個 stage 的 check 指令與 runtimeEntrypoints 跑
+//(上面三輪沒建模 —— 檔頭「已知近似」;2026-11-18 實測加進去名字像閘的分類一支都不變)。這裡的三輪要判「某一項檢查有沒有在 PR 跑」,
+// 例如 knowledge-prune D8 的 memory 索引一致性只經這條路在 PR 跑(validate-memory-contract.mjs),不建模就會誤報,所以建模:
+// 該輪跑得到 governance-build-graph.mjs → 計畫裡的指令與入口都算那一輪跑得到。
+const BUILD_GRAPH_RUNNER = 'governance-build-graph.mjs'
+let buildGraphPlanText = ''
+try {
+  const graph = JSON.parse(read(join(ROOT, 'scripts/governance-build-graph.json')) || '{}')
+  const lines = []
+  const visit = (node) => {
+    if (Array.isArray(node)) { for (const item of node) visit(item); return }
+    if (!node || typeof node !== 'object') return
+    for (const key of ['check', 'generate']) if (Array.isArray(node[key]) && node[key].every((token) => typeof token === 'string')) lines.push(node[key].join(' '))
+    if (Array.isArray(node.runtimeEntrypoints)) for (const entry of node.runtimeEntrypoints) if (typeof entry === 'string') lines.push(`node ${entry}`)
+    for (const value of Object.values(node)) if (value && typeof value === 'object') visit(value)
+  }
+  visit(graph)
+  buildGraphPlanText = lines.join('\n')
+} catch { instrumentFail('讀不出 scripts/governance-build-graph.json —— 資料驅動的執行計畫量不到,不猜') }
+const withDataPlans = (args) => {
+  const first = reachableFrom(args)
+  return first.reachable.has(BUILD_GRAPH_RUNNER) ? reachableFrom({ ...args, surfaces: [...args.surfaces, buildGraphPlanText] }) : first
+}
+const prWorkflowCorpus = resolveWorkflowInvocationSurface({ workflows: workflowsIn('pr'), packageScripts, workspaceScripts }).corpus
+const prWorkflowOnly = withDataPlans({
+  workflows: workflowsIn('pr'),
+  surfaces: infraExecutables.filter((s) => prWorkflowCorpus.includes(s.path)).map(execShaped),
+  sources: execSource,
+})
+const scheduledOnlyRound = withDataPlans({
+  workflows: workflowsIn('scheduled'),
+  surfaces: [...infraExecutables.map(execShaped), ...harnessSurfaces.map((s) => s.text)],
+  sources: execSource,
+})
+const RELEASE_ORCHESTRATOR = 'release-orchestrator.mjs'
+const releaseRound = withDataPlans({
+  workflows: workflowsIn('other'),
+  surfaces: [execShapedText(source[RELEASE_ORCHESTRATOR] ?? '', 'js')],
+  sources: execSource,
+})
+releaseRound.reachable.add(RELEASE_ORCHESTRATOR)
+const ROUNDS = { pr: prWorkflowOnly, scheduled: scheduledOnlyRound, release: releaseRound }
+const lanesOf = (test) => Object.fromEntries(Object.entries(ROUNDS).map(([lane, round]) => [lane, test(round)]))
+/** implementedBy / 指令探針 → 被哪幾輪跑到;`scripts/x.mjs` 走遞移展開,其餘(hook 加參數、npm script、可執行檔名)比對該輪的指令語料 */
+const reachOf = (target) => {
+  const text = String(target)
+  const script = /^scripts\/([^/\s]+\.mjs)$/.exec(text)?.[1]
+  if (script) return scripts.includes(script) ? lanesOf((round) => round.reachable.has(script)) : null
+  const npm = /^npm:(.+)$/.exec(text)?.[1]
+  if (npm) return lanesOf((round) => round.invocation.npmScripts.has(npm))
+  const file = text.split(/\s+/)[0]
+  if (file.includes('/') && !existsSync(join(ROOT, file))) return null
+  return lanesOf((round) => round.invocation.corpus.includes(text))
+}
+const probeOf = (argv) => {
+  if (argv[0] === 'node' && /^scripts\/[^/]+\.mjs$/.test(argv[1] ?? '')) return argv[1]
+  if (argv[0] === 'npm' && argv[1] === 'run') return `npm:${argv.slice(2).find((token) => !token.startsWith('-'))}`
+  if (argv[0] === 'npx') return argv.slice(1).find((token) => !token.startsWith('-'))
+  return argv.join(' ')
+}
+// 實際有什麼:workflow / 技能 / deep audit 每條確定性指令 / knowledge-prune 每個維度 / 發版步驟
+const workflowEvents = {}
+for (const [name, text] of Object.entries(workflows)) {
+  try { workflowEvents[name] = Object.keys(parseWorkflowSemantics(text).on) } catch { workflowEvents[name] = [] }
+}
+const skillTexts = Object.fromEntries(readdirSync(SKILLS_ROOT).filter((dir) => existsSync(join(SKILLS_ROOT, dir, 'SKILL.md'))).map((dir) => [dir, read(join(SKILLS_ROOT, dir, 'SKILL.md'))]))
+let plan
+try { plan = JSON.parse(read(join(ROOT, 'scripts/deep-audit-deterministic-plan.json'))) } catch (error) { instrumentFail(`讀不出 deep-audit-deterministic-plan.json(${error.message})`) }
+const checks = Object.fromEntries((plan.commands ?? []).map((command) => {
+  const probe = probeOf(command.argv ?? [])
+  return [`check:deep-audit/${command.id}`, { probe, lanes: reachOf(probe) ?? { pr: false, scheduled: false, release: false } }]
+}))
+const kpTexts = [join(SKILLS_ROOT, 'knowledge-prune/SKILL.md'), join(SKILLS_ROOT, 'knowledge-prune/references/prune-dimensions-d5-d10.md')].map(read).join('\n')
+const kpDims = [...new Set([...kpTexts.matchAll(/^#### D(\d+) —/gm)].map((match) => Number(match[1])))].sort((a, b) => a - b)
+if (!kpDims.length) instrumentFail('knowledge-prune 的維度一個都讀不到(`#### D<n> —` 標題)—— 量具壞了,不是「沒有維度」')
+let releaseSteps
+try { releaseSteps = JSON.parse(read(join(ROOT, 'infra/governance/release-workflow.json'))).steps.map((step) => step.id) } catch (error) { instrumentFail(`讀不出 release-workflow.json 的 steps(${error.message})`) }
+// 機械觸發點 = 已註冊的 hook(遞移展開它們 source / 呼叫到的 hooks 檔)+ release-orchestrator.mjs(release:status 每輪印防線健康)
+let registrations
+try { registrations = JSON.parse(read(join(HOOKS_ROOT, 'registrations.json'))) } catch (error) { instrumentFail(`讀不出 hooks/registrations.json(${error.message})`) }
+const registeredHooks = new Map()
+for (const groups of Object.values(registrations.hooks ?? {})) for (const group of groups) for (const entry of group.hooks ?? []) {
+  if (entry.hook) registeredHooks.set(entry.hook, entry.outputMode ?? '')
+}
+const hookFiles = hookSurfaces.filter((s) => /\.(sh|py|mjs)$/.test(s.path) && !/\/(tests|retired)\//.test(s.path))
+const triggerSurfaces = new Map(hookFiles.filter((s) => registeredHooks.has(s.path.split('/').pop())).map((s) => [s.path, stripCommentOnlyLines(s.text)]))
+for (let grew = true; grew;) {
+  grew = false
+  for (const s of hookFiles) {
+    if (triggerSurfaces.has(s.path)) continue
+    const base = s.path.split('/').pop()
+    if ([...triggerSurfaces.values()].some((code) => code.includes(base))) { triggerSurfaces.set(s.path, stripCommentOnlyLines(s.text)); grew = true }
+  }
+}
+// release:status 每輪印的防線健康:orchestrator 本體 + 它的判定模組(到期的 T5 技能在那裡提出)
+triggerSurfaces.set(`scripts/${RELEASE_ORCHESTRATOR}`, stripCommentOnlyLines(source[RELEASE_ORCHESTRATOR] ?? ''))
+const DEFENSE_HEALTH_LIB = 'scripts/lib/defense-health.mjs'
+if (!existsSync(join(ROOT, DEFENSE_HEALTH_LIB))) instrumentFail(`找不到 ${DEFENSE_HEALTH_LIB}(release:status 防線健康的判定模組)`)
+if (!(source[RELEASE_ORCHESTRATOR] ?? '').includes("from './lib/defense-health.mjs'")) instrumentFail(`${RELEASE_ORCHESTRATOR} 沒有 import ${DEFENSE_HEALTH_LIB} —— 它提出的觸發不會被印出來,不能算觸發`)
+triggerSurfaces.set(DEFENSE_HEALTH_LIB, stripCommentOnlyLines(read(join(ROOT, DEFENSE_HEALTH_LIB))))
+const skillWiring = (name, text, parents = skillTexts) => {
+  const claims = skillClaims(skillDescription(text))
+  const triggers = [...triggerSurfaces].filter(([, code]) => mentionsSkill(code, name)).map(([path]) => path)
+  const chainParents = Object.fromEntries(claims.chains.map((parent) => [parent, typeof parents[parent] === 'string' && parents[parent].includes(name)]))
+  return { claims, triggers, chainParents }
+}
+
+if (SELFTEST) {
+  // 對照組(兩面,期望值由情境寫死):合成的 workflow 已在上面注入(synthetic-selftest.yml = PR、synthetic-nightly.yml = 排程、
+  // synthetic-dispatch.yml = 只手動)。這裡再注入合成技能 / hook / 清單列,全部走跟真資料同一條計算路徑。
+  skillTexts['synthetic-monthly-skill'] = '---\nname: synthetic-monthly-skill\ndescription: Monthly scan of things.\n---\n'
+  skillTexts['synthetic-wired-skill'] = '---\nname: synthetic-wired-skill\ndescription: Invoke quarterly(session_start 注入).\n---\nchains synthetic-chain-ok\n'
+  skillTexts['synthetic-chain-broken'] = '---\nname: synthetic-chain-broken\ndescription: auto-chained by /synthetic-monthly-skill Phase 2.\n---\n'
+  skillTexts['synthetic-chain-ok'] = '---\nname: synthetic-chain-ok\ndescription: auto-invoked by /synthetic-wired-skill Phase 3.\n---\n'
+  skillTexts['synthetic-comment-only-skill'] = '---\nname: synthetic-comment-only-skill\ndescription: Invoke monthly.\n---\n'
+  triggerSurfaces.set('packages/design-system/ds-canonical/hooks/synthetic-trigger.sh', stripCommentOnlyLines([
+    '#!/usr/bin/env bash', '# 只在註解提到 /synthetic-comment-only-skill(註解不是觸發)',
+    'if [ "$N" -gt 40 ]; then echo "門檻到了:先跑 /synthetic-wired-skill"; fi', '',
+  ].join('\n')))
+  checks['check:deep-audit/synthetic-nightly-check'] = { probe: `scripts/${SYNTHETIC_SCHEDULED_ONLY}`, lanes: reachOf(`scripts/${SYNTHETIC_SCHEDULED_ONLY}`) }
+  checks['check:deep-audit/synthetic-pr-check'] = { probe: `scripts/${SYNTHETIC_PR_AND_HARNESS}`, lanes: reachOf(`scripts/${SYNTHETIC_PR_AND_HARNESS}`) }
+  checks['check:deep-audit/synthetic-hook-only-check'] = { probe: `scripts/${SYNTHETIC_HOOK_VAR}`, lanes: reachOf(`scripts/${SYNTHETIC_HOOK_VAR}`) }
+  const row = (id, trigger, reason, extra = {}) => ({ id, trigger, reason, retire: '合成對照組,selftest 結束即丟', costSeconds: 1, ...extra })
+  defenseRows.push(
+    row('workflow:synthetic-nightly.yml', 'pr-ci', 'T4'),
+    row('workflow:synthetic-dispatch.yml', 'on-demand', 'service'),
+    row('workflow:synthetic-ghost.yml', 'pr-ci', 'T4'),
+    row('skill:synthetic-monthly-skill', 'human', 'T1'),
+    row('skill:synthetic-wired-skill', 'ai-mechanical', 'T5'),
+    row('skill:synthetic-chain-broken', 'on-demand', 'service'),
+    row('skill:synthetic-chain-ok', 'on-demand', 'service'),
+    row('skill:synthetic-comment-only-skill', 'ai-mechanical', 'T5'),
+    row('check:deep-audit/synthetic-nightly-check', 'pr-ci', 'T4'),
+    row('check:deep-audit/synthetic-pr-check', 'pr-ci', 'T4'),
+    row('check:deep-audit/synthetic-hook-only-check', 'pr-ci', 'T4'),
+    row('check:deep-audit/synthetic-skill-only-check', 'ai-mechanical', 'T5'),
+  )
+  checks['check:deep-audit/synthetic-skill-only-check'] = { probe: 'scripts/synthetic-orphan-invariant.mjs', lanes: reachOf(`scripts/${SYNTHETIC}`) }
+}
+const skillsWiring = Object.fromEntries(Object.entries(skillTexts).map(([name, text]) => [name, skillWiring(name, text)]))
+const defenseInventory = [
+  ...Object.keys(workflows).map((name) => `workflow:${name}`),
+  ...Object.keys(skillTexts).map((name) => `skill:${name}`),
+  ...Object.keys(checks),
+  ...kpDims.map((dim) => `check:knowledge-prune/D${dim}`),
+  ...releaseSteps.map((id) => `release-step:${id}`),
+]
+const defenseJudgement = judgeDefenses({
+  rows: defenseRows, inventory: defenseInventory, workflowEvents, skills: skillsWiring, checks, reachOf,
+  knowledgePruneTriggered: (skillsWiring['knowledge-prune']?.triggers.length ?? 0) > 0,
+})
+// 會擋的 hook(outputMode blocking / governance-context-or-block)裡的確定性檢查要有 CI 那一份(rule-placement.md 觸發層級補充 2)。
+// 宣告住 registry.hookCiCopies(hook → 守同一件事的 CI 指令);機器驗那條指令真的在 PR workflow 跑。還沒有的在凍結名單,只准縮。
+const BLOCKING_MODES = new Set(['blocking', 'governance-context-or-block'])
+const hookCopyErrors = []
+for (const [hook, targets] of Object.entries(hookCiCopies)) {
+  if (!registeredHooks.has(hook)) { hookCopyErrors.push(`hookCiCopies.${hook}:不是已註冊的 hook`); continue }
+  for (const target of Array.isArray(targets) ? targets : []) {
+    const reach = reachOf(target)
+    if (!reach?.pr) hookCopyErrors.push(`hookCiCopies.${hook}:宣告的 CI 那一份「${target}」PR workflow 跑不到`)
+  }
+}
+const hooksWithoutCiCopy = [...registeredHooks].filter(([hook, mode]) => BLOCKING_MODES.has(mode) && !(hookCiCopies[hook]?.length)).map(([hook]) => hook).sort()
+
 // 「刻意只手動跑」的理由帳(2026-09-27):孤兒不是只有「還沒接線」一種 —— 有的是給人看截圖的探針,CI 沒有斷言可判。
 // 那種要**寫得出原因**(引得出同一件事的 CI 閘是哪一支、這支為什麼只能人看)才准留在 baseline 裡;沒寫的一律算「待接線或退役」。
 // 重記(--update-baseline)時只保留仍是孤兒的條目;已接線的自動掉出。
@@ -355,15 +531,21 @@ if (UPDATE) {
     nightlyOnly,
     elsewhereOnlyCount: elsewhereOnly.length,
     elsewhereOnly,
+    // BL-279 觸發模型的兩份凍結名單(同樣只准縮):清單裡 reason 與 trigger 暫時不相容的列 / 會擋卻還沒有 CI 那一份的 hook
+    triggerDeviationsCount: defenseJudgement.deviations.length,
+    triggerDeviations: defenseJudgement.deviations,
+    hooksWithoutCiCopyCount: hooksWithoutCiCopy.length,
+    hooksWithoutCiCopy,
   }, null, 2) + '\n')
-  console.log(`baseline 已更新:${orphans.length} 支孤兒(其中 ${Object.keys(manualOnly).length} 支刻意只手動跑)、${nightlyOnly.length} 支只在夜間可達、${elsewhereOnly.length} 支只在其他非 PR 面被提到 → ${BASELINE.replace(ROOT + '/', '')}`)
+  console.log(`baseline 已更新:${orphans.length} 支孤兒(其中 ${Object.keys(manualOnly).length} 支刻意只手動跑)、${nightlyOnly.length} 支只在夜間可達、${elsewhereOnly.length} 支只在其他非 PR 面被提到、${defenseJudgement.deviations.length} 列觸發暫時偏離、${hooksWithoutCiCopy.length} 支會擋的 hook 還沒有 CI 那一份 → ${BASELINE.replace(ROOT + '/', '')}`)
+  if (defenseJudgement.errors.length || hookCopyErrors.length) console.log(`⚠️  觸發模型另有 ${defenseJudgement.errors.length + hookCopyErrors.length} 筆清單錯誤(baseline 不收這類,照樣會紅):跑一次判定看明細`)
   process.exit(0)
 }
 
 if (!existsSync(BASELINE)) instrumentFail(`找不到 baseline(${BASELINE})—— 先跑 --update-baseline`)
 const baseline = JSON.parse(read(BASELINE))
 // 計數與清單必須一致:手改其中一個沒改另一個,棘輪比的就不是同一份東西
-for (const [countKey, listKey] of [['count', 'orphans'], ['nightlyOnlyCount', 'nightlyOnly'], ['elsewhereOnlyCount', 'elsewhereOnly']]) {
+for (const [countKey, listKey] of [['count', 'orphans'], ['nightlyOnlyCount', 'nightlyOnly'], ['elsewhereOnlyCount', 'elsewhereOnly'], ['triggerDeviationsCount', 'triggerDeviations'], ['hooksWithoutCiCopyCount', 'hooksWithoutCiCopy']]) {
   if (!Array.isArray(baseline[listKey]) || baseline[countKey] !== baseline[listKey].length) {
     instrumentFail(`baseline 的 ${countKey}(${JSON.stringify(baseline[countKey])})與 ${listKey} 的長度(${Array.isArray(baseline[listKey]) ? baseline[listKey].length : '不是陣列'})對不上 —— 跑 --update-baseline 重記`)
   }
@@ -408,7 +590,22 @@ for (const f of orphanDiff.added) console.log(`  ✗ 新增孤兒:scripts/${f} �
 for (const f of nightlyDiff.added) console.log(`  ✗ 新增只在夜間可達:scripts/${f} —— 只有夜間 harness / 排程 workflow 會跑它,PR 上沒有任何東西會因為它變紅;接進 PR 執行面(ci.yml 等),確定只能夜間跑就 --update-baseline 讓清單的差異出現在 PR diff 裡`)
 for (const f of elsewhereDiff.added) console.log(`  ✗ 新增只在其他面被提到:scripts/${f} —— 只有技能文件 / 註解 / 發布或手動 workflow 提到它;接進 PR 執行面,確定不該在 PR 跑就 --update-baseline`)
 
-const red = orphanDiff.added.length + nightlyDiff.added.length + elsewhereDiff.added.length + staleManual.length
+// ── 觸發模型(BL-279)的判定結果 ──
+const deviationDiff = ratchet(defenseJudgement.deviations, baseline.triggerDeviations)
+const hookCopyDiff = ratchet(hooksWithoutCiCopy, baseline.hooksWithoutCiCopy)
+const defenseErrors = [...defenseJudgement.errors, ...hookCopyErrors]
+console.log(`觸發模型(rule-placement.md「觸發層級」;清單 = failure-class-registry.json defenses ${defenseRows.length} 列):` +
+  `實際 ${defenseInventory.length} 道防線;清單錯誤 ${defenseErrors.length} 筆;觸發暫時偏離 ${defenseJudgement.deviations.length} 列(baseline ${baseline.triggerDeviationsCount});` +
+  `會擋的 hook 還沒有 CI 那一份 ${hooksWithoutCiCopy.length} 支(baseline ${baseline.hooksWithoutCiCopyCount};已宣告 CI 那一份 ${Object.keys(hookCiCopies).length} 支)`)
+for (const error of defenseErrors) console.log(`  ✗ ${error}`)
+for (const id of deviationDiff.added) console.log(`  ✗ 新增觸發偏離:${id} —— 先照決策表歸位;真的只能暫時偏離就 --update-baseline,讓名單的差異出現在 PR diff 裡`)
+for (const hook of hookCopyDiff.added) console.log(`  ✗ 新增會擋卻沒有 CI 那一份的 hook:${hook} —— 寫進 failure-class-registry.json hookCiCopies(PR workflow 跑得到的同一件檢查)`)
+if (deviationDiff.fixed.length) console.log(`↓ 觸發偏離已歸位 ${deviationDiff.fixed.length} 列:${deviationDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
+if (hookCopyDiff.fixed.length) console.log(`↓ 已有 CI 那一份的 hook ${hookCopyDiff.fixed.length} 支:${hookCopyDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
+// 名單只准縮:縮了沒重記也紅(與上面三份不同 —— 那三份縮了只提醒,這兩份是新的,一開始就照 audit-gate-meta-test-coverage 的嚴格版)
+const defenseRed = defenseErrors.length + deviationDiff.added.length + hookCopyDiff.added.length + deviationDiff.fixed.length + hookCopyDiff.fixed.length
+
+const red = orphanDiff.added.length + nightlyDiff.added.length + elsewhereDiff.added.length + staleManual.length + defenseRed
 
 if (SELFTEST) {
   // 逐支驗:落在哪一類 + 該紅的有沒有真的進到「新增」清單。
@@ -433,11 +630,33 @@ if (SELFTEST) {
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest ${f}:應為 ${want}、實得 ${got}${mustBeAdded ? `,${flagged ? '有' : '沒有'}讓判定變紅` : ''}`)
   }
-  if (ok && red > 0) { console.log(`\n✓ selftest:${SYNTHETICS.length} 支合成腳本各自落在該在的類,該紅的都讓判定變紅,量具會紅也會放行`); process.exit(0) }
+  // 觸發模型的對照組(期望值寫死;兩面:該紅的要指名該處,該綠的不得出現在錯誤裡)
+  const defenseExpected = [
+    ['workflow:synthetic-nightly.yml', '算出來只能是 scheduled', true],
+    ['workflow:synthetic-selftest.yml', '實際有、清單沒有', true],
+    ['workflow:synthetic-ghost.yml', '清單有、實際沒有', true],
+    ['workflow:synthetic-dispatch.yml', '', false],
+    ['skill:synthetic-monthly-skill', '說明宣稱定期 / 自動', true],
+    ['skill:synthetic-wired-skill', '', false],
+    ['skill:synthetic-chain-broken', '沒有提到 synthetic-chain-broken', true],
+    ['skill:synthetic-chain-ok', '', false],
+    ['skill:synthetic-comment-only-skill', '算不到任何機械觸發', true],
+    ['check:deep-audit/synthetic-nightly-check', 'PR workflow(不含 hook) 跑不到', true],
+    ['check:deep-audit/synthetic-pr-check', '', false],
+    ['check:deep-audit/synthetic-hook-only-check', 'PR workflow(不含 hook) 跑不到', true],
+    ['check:deep-audit/synthetic-skill-only-check', '不得只住在技能裡', true],
+  ]
+  for (const [id, phrase, mustRed] of defenseExpected) {
+    const hits = defenseErrors.filter((error) => error.startsWith(`${id}:`))
+    const pass = mustRed ? hits.some((error) => error.includes(phrase)) : hits.length === 0
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 觸發模型 ${id}:${mustRed ? `應紅且指名「${phrase}」` : '應綠'}${pass ? '' : `,實得 ${hits.length ? hits.join(' | ') : '沒有錯誤'}`}`)
+  }
+  if (ok && red > 0) { console.log(`\n✓ selftest:${SYNTHETICS.length} 支合成腳本各自落在該在的類、${defenseExpected.length} 列觸發模型對照組兩面都對,該紅的都讓判定變紅,量具會紅也會放行`); process.exit(0) }
   console.log('\n✗ selftest:有合成腳本落錯類(或判定沒變紅)—— 這支是假綠,不能當證據'); process.exit(1)
 }
 if (red) {
-  console.log(`\n✗ ${orphanDiff.added.length} 支新增孤兒 / ${nightlyDiff.added.length} 支新增只在夜間 / ${elsewhereDiff.added.length} 支新增只在其他面 / ${staleManual.length} 筆 manualOnly 理由帳過期 —— 新寫的閘必須同時接進 PR 執行面`)
+  console.log(`\n✗ ${orphanDiff.added.length} 支新增孤兒 / ${nightlyDiff.added.length} 支新增只在夜間 / ${elsewhereDiff.added.length} 支新增只在其他面 / ${staleManual.length} 筆 manualOnly 理由帳過期 / 觸發模型 ${defenseRed} 筆 —— 新寫的閘必須同時接進 PR 執行面;防線的觸發照 rule-placement.md「觸發層級」登記`)
   process.exit(1)
 }
 console.log(`\n✓ 沒有新增(孤兒 ${orphans.length}:待接線或退役 ${pending.length}、刻意只手動跑且理由已記 ${orphans.length - pending.length};只在夜間 ${nightlyOnly.length};只在其他 ${elsewhereOnly.length};數字只准往下)`)

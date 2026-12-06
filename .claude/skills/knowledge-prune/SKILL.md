@@ -1,6 +1,6 @@
 ---
 name: knowledge-prune
-description: Prune governance sprawl across provider-neutral instructions / specs / skills / hooks / memory / settings. Finds duplicate rules (Rule-of-3), dead hooks from the Git-owned provider telemetry state, stale memories, over-concrete bug case studies that should abstract to meta, and contradictions across homes. Enforces per-file budgets and quantifies quarterly retire rate without forcing deletion. Invoke quarterly or when governance exceeds its documented budgets. Auto-chained by /design-system-audit --deep Phase 4.5.
+description: Prune governance sprawl across provider-neutral instructions / specs / skills / hooks / memory / settings. Finds duplicate rules (Rule-of-3), dead hooks from the Git-owned provider telemetry state, stale memories, over-concrete bug case studies that should abstract to meta, and contradictions across homes. Enforces per-file budgets and quantifies quarterly retire rate without forcing deletion. Invoke when session_start says the last prune is > 180 days old or governance exceeds its documented budgets(both are session_start checks), or when release:status lists zero-catch retirement candidates. Auto-chained by /design-system-audit --deep Phase 4.5.
 ---
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md; provider: claude; do not edit this adapter view. -->
@@ -28,7 +28,8 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 - Bootstrap instructions(`AGENTS.md` + provider import shell) 超過 800 行(由 `session_start_governance_check.sh` Check 1 判,超過 800 才出 BLOCKER context)
 - memory 索引條數超過 `governance/memory/contract.json` 的 `maxIndexEntries`(由 `scripts/validate-memory-contract.mjs` 判,CI 會紅)
-- 季度健檢(每 3 個月跑 1 次)
+- 上次 prune 超過 180 天(`session_start_governance_check.sh` Check 2 出 BLOCKER;原寫「季度健檢」沒有任何機械觸發,2026-12-06 BL-279 改成實話)
+- `npm run release:status`「防線健康」列出零捕獲退場候選時(CI job 最近 50 次 PR CI 一次都沒擋過;判是否退場照 D6,觸發層級見 `design-system-audit/references/rule-placement.md`「觸發層級」)
 - `/design-system-audit --deep` Phase 4.5 自動 chain
 - 單一 spec.md 超過 `check_file_size_budget.sh` case 表的上限(寫入當下判:超過預算只警告;寫完超過過渡上限而且這次變長才擋)
 

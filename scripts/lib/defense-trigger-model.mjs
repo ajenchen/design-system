@@ -1,0 +1,207 @@
+/**
+ * 防線的觸發模型(BL-279)—— 判定表的唯一實作(純函式;讀檔與接線計算在 scripts/gate-reachability-invariant.mjs)。
+ *
+ * 規則的唯一住處 = packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md
+ * 「觸發層級:每一道防線什麼時候跑、誰叫它跑(T1–T6)」;清單 = ds-canonical/references/failure-class-registry.json 的 `defenses`。
+ * 本檔只把那張表翻成機器判得出的幾條:
+ *   1. 清單與實際一一對應(workflow / 技能 / deep audit 每條確定性指令 / knowledge-prune 每個維度 / 發版步驟):多一列、少一列都紅。
+ *   2. 每列 `reason`(T1–T5 / service)與 `trigger` 相容;不相容只能帶 `deviation` 理由,且列在凍結名單(呼叫端棘輪)。
+ *   3. 宣稱的觸發要算得到接線(M37:宣稱 ≠ 接線):
+ *      workflow 的 trigger 要跟 `on:` 算出來的一致;技能說明寫了定期 / 自動,就要算得到機械觸發;
+ *      說明寫「被 /X 串接」,/X 的 SKILL.md 要真的提到它;確定性檢查宣稱 PR CI,PR workflow 要真的跑得到它。
+ */
+
+/** 清單 `trigger` 的合法值(與 rule-placement.md 決策表括號裡的值同一組)。 */
+export const TRIGGERS = ['human', 'release', 'scheduled', 'pr-ci', 'ai-mechanical', 'on-demand']
+/** 決策表每一題允許的觸發層級;T4 另可排程(PR 預算裝不下,必寫 postSubmitWhy)。service = user 主動叫的服務。 */
+export const REASON_TRIGGERS = {
+  T1: ['human'],
+  T2: ['release'],
+  T3: ['scheduled'],
+  T4: ['pr-ci', 'scheduled'],
+  T5: ['ai-mechanical'],
+  service: ['on-demand'],
+}
+export const REASONS = Object.keys(REASON_TRIGGERS)
+/** 清單 id 的種類前綴;種類決定機器去哪裡算接線。 */
+export const KINDS = ['workflow', 'skill', 'check', 'release-step']
+
+/**
+ * 一支 workflow 的 `on:` 事件 → 清單可以宣告的觸發層級。
+ * PR 事件 → pr-ci;workflow_run(跟著別的 workflow 跑)→ pr-ci 或 release;排程 → scheduled;
+ * repository_dispatch / push(本 repo 的發版派工與 main 推送)→ release;只有手動 → human 或 on-demand。
+ */
+export function expectedWorkflowTriggers(events) {
+  const on = new Set(events)
+  if (['pull_request', 'pull_request_target', 'merge_group'].some((event) => on.has(event))) return ['pr-ci']
+  if (on.has('schedule')) return ['scheduled']
+  if (on.has('workflow_run')) return ['pr-ci', 'release']
+  if (on.has('repository_dispatch') || on.has('push') || on.has('release') || on.has('workflow_call')) return ['release']
+  if (on.has('workflow_dispatch')) return ['human', 'on-demand']
+  return []
+}
+
+// 「被 /X 串接」的寫法(auto-chained by / auto-invoked by / Auto-chain by)—— 先抽出來另外驗,剩下的字才判「定期 / 自動」
+const CHAIN_CLAIM = /auto-?(?:chain(?:ed)?|invoked?)\s+by\s+([^.。;]*)/gi
+// 「定期 / 自動」宣稱:週期詞、自動詞、與點名機械觸發點的詞(寫了就要算得到)
+const PERIODIC_CLAIM = /quarterly|monthly|weekly|nightly|daily|periodic|季度|月度|每月|每季|每週|定期|auto-?invoke|auto-?recogni[sz]e|自動觸發|自動 invoke|session_?start|UserPromptSubmit|Stop hook|hard blocker/gi
+
+/** 技能說明裡的宣稱:{ chains: ['/x', …] 被誰串接, periodic: ['quarterly', …] 定期 / 自動字樣 }。純函式。 */
+export function skillClaims(description) {
+  const text = String(description ?? '')
+  const chains = []
+  const rest = text.replace(CHAIN_CLAIM, (_, tail) => {
+    for (const match of tail.matchAll(/\/([a-z][a-z0-9-]+)/g)) chains.push(match[1])
+    return ' '
+  })
+  // 否定句不是宣稱:「DO NOT auto-invoke」「禁 auto-invoke」「不要自動觸發」(前 12 字內有否定詞就跳過)
+  const negated = (index) => /(?:\bnot|\bnever|\bno|禁|不要|不得|不會|勿)\s*\S{0,6}\s*$/i.test(rest.slice(Math.max(0, index - 12), index))
+  const periodic = [...new Set([...rest.matchAll(PERIODIC_CLAIM)].filter((match) => !negated(match.index)).map((match) => match[0].toLowerCase()))]
+  return { chains: [...new Set(chains)], periodic }
+}
+
+/** frontmatter 的 description(單行)。讀不到回 null。 */
+export function skillDescription(skillMarkdown) {
+  const front = /^---\n([\s\S]*?)\n---/.exec(String(skillMarkdown ?? ''))
+  const line = front?.[1].split('\n').find((row) => row.startsWith('description:'))
+  return line ? line.slice('description:'.length).trim() : null
+}
+
+/**
+ * 這段程式碼(已剔註解)有沒有「叫」這個技能:`/<skill>`(前面不是字、斜線、點、連字號 —— 排除 `skills/<skill>` 這種路徑),
+ * 或指向它的 `skills/<skill>/SKILL.md`。
+ */
+export function mentionsSkill(code, skill) {
+  const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?<![\\w/.-])/${escaped}(?![\\w-])|skills/${escaped}/SKILL\\.md`).test(String(code ?? ''))
+}
+
+/** shell / js 原始碼剔整行註解(`#` 或 `//` 開頭),留下會執行或會印出來的行。 */
+export function stripCommentOnlyLines(text) {
+  return String(text ?? '').split('\n').filter((line) => !/^\s*(?:#|\/\/|\*|\/\*)/.test(line)).join('\n')
+}
+
+const idKind = (id) => String(id).split(':')[0]
+const hasText = (value, min) => typeof value === 'string' && value.trim().length >= min
+
+/** reason 與 trigger 相容嗎:在 REASON_TRIGGERS 裡,而且 T4 改排程必須寫得出 PR 預算為什麼裝不下(postSubmitWhy)。 */
+export function isCompatible(row) {
+  if (!REASON_TRIGGERS[row?.reason]?.includes(row?.trigger)) return false
+  return !(row.reason === 'T4' && row.trigger === 'scheduled' && !hasText(row.postSubmitWhy, 10))
+}
+
+/** 單列的格式(不看接線):audit-failure-class-coverage.mjs 與本檔判定共用。回傳錯誤字串陣列。 */
+export function validateDefenseRow(row) {
+  const errors = []
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return ['(壞列):每一列必須是 object']
+  const tag = typeof row.id === 'string' && row.id ? row.id : '(沒有 id)'
+  if (typeof row.id !== 'string' || !KINDS.includes(idKind(row.id)) || !row.id.includes(':')) {
+    errors.push(`${tag}:id 必須是 <${KINDS.join('|')}>:<名稱>`)
+  }
+  if (!TRIGGERS.includes(row.trigger)) errors.push(`${tag}:trigger「${row.trigger}」不在 ${TRIGGERS.join(' / ')}`)
+  if (!REASONS.includes(row.reason)) errors.push(`${tag}:reason「${row.reason}」不在 ${REASONS.join(' / ')}(決策表 T1–T5,或 user 主動叫的 service)`)
+  if (!(typeof row.retire === 'string' && row.retire.trim().length >= 10)) errors.push(`${tag}:retire(退場條件)必須是一段寫得出條件的文字(≥ 10 字)`)
+  if (row.costSeconds !== undefined && !(typeof row.costSeconds === 'number' && row.costSeconds >= 0)) {
+    errors.push(`${tag}:costSeconds 必須是 ≥ 0 的數字`)
+  }
+  if (['skill', 'release-step'].includes(idKind(row.id)) || /^check:knowledge-prune\//.test(String(row.id))) {
+    if (typeof row.costSeconds !== 'number') errors.push(`${tag}:costSeconds 必填(這一類機器讀不出成本)`)
+  }
+  if (REASONS.includes(row.reason) && TRIGGERS.includes(row.trigger)) {
+    const compatible = isCompatible(row)
+    if (!compatible && !(typeof row.deviation === 'string' && row.deviation.trim().length >= 20)) {
+      errors.push(row.reason === 'T4' && row.trigger === 'scheduled'
+        ? `${tag}:T4 改排程跑必須寫 postSubmitWhy(PR 預算為什麼裝不下);不是預算理由就是暫時偏離,寫 deviation 並進凍結名單`
+        : `${tag}:reason ${row.reason} 與 trigger ${row.trigger} 不相容(${row.reason} 只能是 ${REASON_TRIGGERS[row.reason].join(' / ')});真的暫時偏離要寫 deviation(≥ 20 字,含何時歸位),並進凍結名單`)
+    }
+    if (compatible && typeof row.deviation === 'string') errors.push(`${tag}:reason 與 trigger 相容,不該帶 deviation —— 拿掉它,凍結名單會跟著縮`)
+  }
+  if (row.implementedBy !== undefined && !(Array.isArray(row.implementedBy) && row.implementedBy.every((item) => typeof item === 'string' && item))) {
+    errors.push(`${tag}:implementedBy 必須是路徑字串陣列`)
+  }
+  return errors
+}
+
+const TRIGGER_LANE = { 'pr-ci': 'pr', scheduled: 'scheduled', release: 'release' }
+
+/**
+ * 整份清單對實際的判定(純函式;接線由呼叫端算好注入)。
+ *
+ * @param {object} input
+ * @param {object[]} input.rows                    failure-class-registry.json 的 defenses
+ * @param {string[]} input.inventory               實際存在的防線 id(呼叫端從 workflows / 技能 / 計畫 / 維度 / 發版步驟列出)
+ * @param {Record<string,string[]>} input.workflowEvents   workflow 檔名 → on: 事件
+ * @param {Record<string,{claims:{chains:string[],periodic:string[]}, triggers:string[], chainParents:Record<string,boolean>}>} input.skills
+ *        技能名 → 說明宣稱 / 算得到的機械觸發點 / 被點名的上層是否真的提到它
+ * @param {Record<string,{probe:string, lanes:{pr:boolean,scheduled:boolean,release:boolean}}>} input.checks
+ *        check id → 這條指令實際被哪幾條執行面跑到(knowledge-prune 維度沒有指令,不在這裡)
+ * @param {(path:string)=>{pr:boolean,scheduled:boolean,release:boolean}|null} input.reachOf
+ *        implementedBy 路徑 → 被哪幾條執行面跑到;null = 不認得這個路徑
+ * @param {boolean} input.knowledgePruneTriggered knowledge-prune 自己有沒有算得到機械觸發(它的維度宣告 ai-mechanical 時要成立)
+ * @returns {{ errors: string[], deviations: string[] }}
+ */
+export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, skills = {}, checks = {}, reachOf = () => null, knowledgePruneTriggered = false } = {}) {
+  const errors = []
+  const deviations = []
+  const seen = new Set()
+  const actual = new Set(inventory)
+  for (const row of rows) {
+    const rowErrors = validateDefenseRow(row)
+    errors.push(...rowErrors)
+    const id = row?.id
+    if (typeof id !== 'string') continue
+    if (seen.has(id)) { errors.push(`${id}:清單裡重複`); continue }
+    seen.add(id)
+    if (!actual.has(id)) { errors.push(`${id}:清單有、實際沒有(刪除 / 改名沒同步清單)`); continue }
+    if (typeof row.deviation === 'string' && !isCompatible(row)) deviations.push(id)
+    if (rowErrors.length) continue
+    const [kind, name] = [idKind(id), id.slice(id.indexOf(':') + 1)]
+    if (kind === 'workflow') {
+      const expected = expectedWorkflowTriggers(workflowEvents[name] || [])
+      if (!expected.includes(row.trigger)) {
+        errors.push(`${id}:清單寫 ${row.trigger},workflow 的 on:(${(workflowEvents[name] || []).join(', ') || '讀不到'})算出來只能是 ${expected.join(' / ') || '(無)'} —— 改了觸發沒同步清單`)
+      }
+    } else if (kind === 'skill') {
+      const skill = skills[name] || { claims: { chains: [], periodic: [] }, triggers: [], chainParents: {} }
+      if (!['human', 'ai-mechanical', 'on-demand'].includes(row.trigger)) {
+        errors.push(`${id}:技能本身只能是 human / ai-mechanical / on-demand;它裡面的確定性檢查各自一列(check:…)`)
+      }
+      if (row.trigger === 'ai-mechanical' && !skill.triggers.length) {
+        errors.push(`${id}:宣稱 ai-mechanical,但算不到任何機械觸發(已註冊 hook 或 release:status 的程式碼沒有叫 /${name})—— 靠 AI 記得不算`)
+      }
+      if (skill.claims.periodic.length && row.trigger !== 'ai-mechanical') {
+        errors.push(`${id}:說明宣稱定期 / 自動(${skill.claims.periodic.join('、')}),清單卻是 ${row.trigger} —— 補機械觸發,或把說明改成實話`)
+      }
+      for (const parent of skill.claims.chains) {
+        if (!skill.chainParents[parent]) errors.push(`${id}:說明寫被 /${parent} 串接,但 ${parent} 的 SKILL.md 沒有提到 ${name}(串接不存在,或上層技能不存在)`)
+      }
+    } else if (kind === 'check') {
+      const lane = TRIGGER_LANE[row.trigger]
+      const command = checks[id]
+      if (command && !lane) {
+        errors.push(`${id}:確定性指令不得只住在技能裡(${row.trigger})—— 進 PR CI / 發版步驟 / 排程(rule-placement.md 觸發層級補充 1)`)
+      }
+      if (lane) {
+        const targets = row.implementedBy?.length ? row.implementedBy.map((path) => ({ path, reach: reachOf(path) })) : (command ? [{ path: command.probe, reach: command.lanes }] : [])
+        if (!targets.length) errors.push(`${id}:宣稱 ${row.trigger},但沒有指令可驗 —— 寫 implementedBy(哪幾支腳本守這一項)`)
+        for (const { path, reach } of targets) {
+          if (!reach) errors.push(`${id}:implementedBy 的 ${path} 不存在或認不得`)
+          else if (!reach[lane]) errors.push(`${id}:宣稱 ${row.trigger},但 ${lane === 'pr' ? 'PR workflow(不含 hook)' : lane === 'scheduled' ? '排程 workflow / 夜間 harness' : '發版 workflow / release-orchestrator'} 跑不到 ${path}`)
+        }
+      }
+      if (!command && row.trigger === 'ai-mechanical' && !knowledgePruneTriggered) {
+        errors.push(`${id}:宣稱 ai-mechanical,但 knowledge-prune 本身算不到機械觸發`)
+      }
+    } else if (kind === 'release-step' && row.trigger !== 'release') {
+      errors.push(`${id}:發版步驟只能是 release`)
+    }
+  }
+  for (const id of inventory) if (!seen.has(id)) errors.push(`${id}:實際有、清單沒有(新增沒有照決策表登記)`)
+  return { errors, deviations: deviations.sort() }
+}
+
+/** 名單棘輪(與 gate-reachability 其他三份清單同一套):現況比凍結名單多 = 紅;少了 = 提醒重記。 */
+export function ratchet(current, frozen) {
+  const recorded = Array.isArray(frozen) ? frozen : []
+  return { added: current.filter((item) => !recorded.includes(item)), fixed: recorded.filter((item) => !current.includes(item)) }
+}

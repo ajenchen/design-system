@@ -3,7 +3,8 @@
   "owner": "packages/design-system/ds-canonical/references/failure-class-registry.json",
   "invariant": "每類被抓過的 failure class 必須終有 ship 到 consumer 的機械防線(user 2026-07-10 verbatim「建立治理的基本原則」)。status 三態:protected(已有 MECHANICAL_CONSUMER / DS_API_FIXED 防線)/ remediating(必帶 plan 指標)/ judgment(regex 不可判,必帶 auditDim 兜底)。gate = scripts/audit-failure-class-coverage.mjs --check(deep-audit dim 91 chain)。",
   "legacyProvenance": ".claude/logs/failure-class-coverage-matrix.json(2026-07-10 historical snapshot,non-authority；41-agent 對抗 workflow,每 verdict cite 驗證)",
-  "addRule": "新 failure class(deep-audit / user 抓 / codex 抓)→ 本 registry 加 row;沒 row 或 status 缺 = gate 紅燈。remediation 落地後把 status 升 protected 並記 landedAt。"
+  "addRule": "新 failure class(deep-audit / user 抓 / codex 抓)→ 本 registry 加 row;沒 row 或 status 缺 = gate 紅燈。remediation 落地後把 status 升 protected 並記 landedAt。",
+  "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導、未實測,實測讀回在 release:status 防線健康)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。"
  },
  "classes": [
   {
@@ -156,5 +157,592 @@
    "landedAt": "2026-08-02",
    "note": "beta.107 清零 components/**/*.spec.md 的 @benchmark-unverified debt；check_benchmark_citation.sh 在 PreToolUse 禁止 component spec 新增逐句／blanket／citation-allow escape，外部 claim 必附 direct inline evidence，否則改寫成 DS-internal rationale"
   }
- ]
+ ],
+ "defenses": [
+  {
+   "id": "workflow:ci.yml",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "永不退場:它是 PR 必過面本身;個別 job 的去留由防線健康的零捕獲名單交 /knowledge-prune 判"
+  },
+  {
+   "id": "workflow:focus-deep-gates.yml",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "改動範圍沒碰到焦點 / 浮層元件時整段略過;全矩陣部分若連續一季零捕獲且 ci.yml 已守同一組元件 → 併入 ci.yml"
+  },
+  {
+   "id": "workflow:ci-instrument-rerun.yml",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "量具失效(INSTRUMENT-FAIL)在 CI 歸零一季、防線健康連續一季零出手 → 退場"
+  },
+  {
+   "id": "workflow:a11y-and-size.yml",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "deviation": "bundle size 只隨 commit 變,照決策表應是 T4 PR CI;目前紅(Calendar 超出預算,nightly 包在改 bundle-budget.json),不得帶紅進 CI —— 修綠後移進 ci.yml、本列改 pr-ci、凍結名單跟著縮",
+   "retire": "size-limit 移進 PR CI 後本 workflow 刪除"
+  },
+  {
+   "id": "workflow:composition-fidelity.yml",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "postSubmitWhy": "要建 DS 與產品試點兩份 storybook 再逐故事比對,約 30 分,超過 PR 關鍵路徑預算",
+   "retire": "PR CI 的建置時間容得下兩份 storybook 比對時移進 ci.yml;或產品試點退場時一起刪"
+  },
+  {
+   "id": "workflow:governance-harnesses.yml",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "postSubmitWhy": "全部 gate meta-test 分 8 段 matrix,合計數小時,PR 預算裝不下(BL-055)",
+   "retire": "harness 成員逐支搬進 PR CI(gate-reachability 的只在夜間名單)清空後退場"
+  },
+  {
+   "id": "workflow:visual-regression.yml",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "postSubmitWhy": "全量故事截圖比對約 60 分(釘版 Playwright 容器),PR 預算裝不下",
+   "retire": "像素基準改由 PR CI 分片比對、且一季零捕獲 → 退場"
+  },
+  {
+   "id": "workflow:packaging-canary.yml",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "tar 限期接受結束(上游修好或改走別的 runtime)且鎖檔落後檢查併入依賴自動更新後退場"
+  },
+  {
+   "id": "workflow:verify-published-consumer.yml",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "npm 上已發布版本的全新專案檢查改由下游自己的排程承擔時退場"
+  },
+  {
+   "id": "workflow:release.yml",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "發版改用別的機制(release-workflow.json 換 publish 步驟)時退場"
+  },
+  {
+   "id": "workflow:release-recover.yml",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "發布資產不再需要事後補件(release.yml 一次成功率一季 100%)時退場"
+  },
+  {
+   "id": "workflow:mirror-to-published-template.yml",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "範本 repo 不再由本 repo 鏡像(改成 npm 安裝)時退場"
+  },
+  {
+   "id": "workflow:deploy-storybook.yml",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "Storybook 不再發布到 GitHub Pages 時退場"
+  },
+  {
+   "id": "workflow:changeset-version.yml",
+   "trigger": "on-demand",
+   "reason": "service",
+   "retire": "版號改由 release:auto 自動處理、一季沒人手動派工時退場"
+  },
+  {
+   "id": "workflow:story-screenshots.yml",
+   "trigger": "human",
+   "reason": "T1",
+   "retire": "截圖檢視改由檢視頁自動產生時退場"
+  },
+  {
+   "id": "skill:bug-fix-rhythm",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 600,
+   "retire": "多修並行的節奏併入 work-process.md 後退場"
+  },
+  {
+   "id": "skill:canonical-reviewer",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 900,
+   "retire": "治理改動的規格核對全由 work-process 第 2 點承擔時退場"
+  },
+  {
+   "id": "skill:code-quality-audit",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 300,
+   "retire": "確定性部分已在 PR CI(check:deep-audit/code-quality);技能只剩細看報告,一季沒人叫就退場"
+  },
+  {
+   "id": "skill:codex-collab",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 3600,
+   "retire": "跨 provider 協作改由 independent-review 一支承擔時退場"
+  },
+  {
+   "id": "skill:codify-corrections",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "糾正紀錄改成即時落地、session_start 門檻一季未觸發時退場"
+  },
+  {
+   "id": "skill:codify-principle",
+   "trigger": "human",
+   "reason": "T1",
+   "costSeconds": 1800,
+   "retire": "新設計原則的落地全由 ensure-canonical 承擔時併入"
+  },
+  {
+   "id": "skill:component-quality-gate",
+   "trigger": "human",
+   "reason": "T1",
+   "costSeconds": 3600,
+   "retire": "新元件合併前的檢查全部進 PR CI、只剩檢視頁的人看時退場"
+  },
+  {
+   "id": "skill:consumer-feedback-triage",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "下游回報改走 issue 範本與自動分流時退場"
+  },
+  {
+   "id": "skill:deep-audit-cross-codex",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 14400,
+   "retire": "跨 provider 深度稽核不再被要求時退場"
+  },
+  {
+   "id": "skill:delivery-handoff",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 3600,
+   "retire": "交付包改由 storybook 自動產生時退場"
+  },
+  {
+   "id": "skill:design-system-audit",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 14400,
+   "retire": "全部面向都有確定性指令進 PR CI 時,深度稽核只剩判斷題;判斷題一季零發現 → 拉長週期"
+  },
+  {
+   "id": "skill:ensure-canonical",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "觸發字樣一季未出現、或全部規則都已有機械面時退場"
+  },
+  {
+   "id": "skill:governance-health",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 900,
+   "retire": "定期計數已由 release:status 防線健康承擔;提案判斷一季沒人叫就併入 knowledge-prune"
+  },
+  {
+   "id": "skill:governance-status",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 120,
+   "retire": "治理狀態全部由 governance:check 輸出時退場"
+  },
+  {
+   "id": "skill:independent-review",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 3600,
+   "retire": "不再要求跨 provider 第二意見時退場"
+  },
+  {
+   "id": "skill:knowledge-prune",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 7200,
+   "retire": "預算與門檻一季都沒碰到、且零捕獲名單空時拉長週期"
+  },
+  {
+   "id": "skill:new-component",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 7200,
+   "retire": "新元件流程併入 component-quality-gate 時退場"
+  },
+  {
+   "id": "skill:performance-audit",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1800,
+   "retire": "效能指標全部有確定性量具進 CI 時退場"
+  },
+  {
+   "id": "skill:product-story-film",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 7200,
+   "retire": "不再製作產品影片時退場"
+  },
+  {
+   "id": "skill:product-ui-audit",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1800,
+   "retire": "產品 repo 的 DS 用法全部有確定性閘時退場"
+  },
+  {
+   "id": "skill:propose-options",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 300,
+   "retire": "提案自檢全部由 Stop / UserPromptSubmit 機械檢查承擔、技能只剩說明時併入"
+  },
+  {
+   "id": "skill:prototype",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 7200,
+   "retire": "產品不再需要比稿式原型(一季沒人叫)時退場"
+  },
+  {
+   "id": "skill:scan-similar-bugs",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1200,
+   "retire": "同族全修改由確定性閘承擔、一季零發現時退場"
+  },
+  {
+   "id": "skill:story-auto-compile-migrate",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1800,
+   "retire": "全部元件完成 componentMeta 遷移(compile-stories 0 略過)後退場"
+  },
+  {
+   "id": "skill:story-writing",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1200,
+   "retire": "範例準則全部有確定性閘時退場"
+  },
+  {
+   "id": "skill:ux-audit",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1800,
+   "retire": "鍵盤 / 焦點 / ARIA 全部有瀏覽器閘時退場"
+  },
+  {
+   "id": "skill:visual-audit",
+   "trigger": "human",
+   "reason": "T1",
+   "costSeconds": 1800,
+   "retire": "像素比對全部由 visual-regression 自動承擔、user 截圖一季沒有時退場"
+  },
+  {
+   "id": "check:deep-audit/spec-deadlinks",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/reciprocal-pointers",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/orphan-tokens",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/naming-structure",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/repository-hygiene",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/content-quality",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/layout-family-frontmatter",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/compile-stories",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/code-quality",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/data-table-row-mode",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/story-quality",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/build-library",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/build-storybook",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/a11y-all-stories",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/build-production-app",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/visual-theme-density-matrix",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/composition-fidelity",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/fork-governance-harness",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/consumer-setup-governance",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "implementedBy": [
+    "scripts/test-setup-governance.mjs",
+    "scripts/test-verified-exact-npm-runtime.mjs"
+   ],
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/two-scenario-architecture",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/canonical-mirror-freshness",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/plugin-structure",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/dangling-infrastructure-references",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/skill-dead-references",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/failure-class-coverage",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/bundle-size",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "deviation": "跟 workflow:a11y-and-size.yml 同一件事:應進 PR CI,目前紅、nightly 包在修預算;修綠後移進 ci.yml、本列改 pr-ci",
+   "retire": "移進 PR CI 後改 pr-ci"
+  },
+  {
+   "id": "check:deep-audit/published-live-deploy",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "範本 repo 不再由本 repo 鏡像時移除"
+  },
+  {
+   "id": "check:deep-audit/dogfood-prepublish",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "implementedBy": [
+    "scripts/verify-fresh-consumer-from-packed-release.mjs"
+   ],
+   "retire": "verify-fresh-consumer 退場時一起退"
+  },
+  {
+   "id": "check:knowledge-prune/D1",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "重複判斷全由確定性閘(code-pointer / spec-deadlinks)承擔時退場"
+  },
+  {
+   "id": "check:knowledge-prune/D2",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 900,
+   "retire": "hook / 技能改用 CI 歷史量捕獲數、遙測退場時併入防線健康"
+  },
+  {
+   "id": "check:knowledge-prune/D3",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "M-rule 欄位上限與歷史搬遷全由確定性閘承擔時退場"
+  },
+  {
+   "id": "check:knowledge-prune/D4",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "跨住處矛盾有確定性比對時退場"
+  },
+  {
+   "id": "check:knowledge-prune/D5",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 3600,
+   "retire": "規格與程式的對照全由 compile-stories / token-twin 類閘承擔時退場"
+  },
+  {
+   "id": "check:knowledge-prune/D6",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 600,
+   "retire": "CI 閘的捕獲數已由 release:status 防線健康讀 Actions 歷史;hook 部分要遙測,遙測退場時併入"
+  },
+  {
+   "id": "check:knowledge-prune/D7",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 600,
+   "retire": "技能用量改由防線健康量時併入"
+  },
+  {
+   "id": "check:knowledge-prune/D8",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "costSeconds": 60,
+   "implementedBy": [
+    "scripts/validate-memory-contract.mjs"
+   ],
+   "retire": "memory 合約改版時跟著改"
+  },
+  {
+   "id": "check:knowledge-prune/D9",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "costSeconds": 60,
+   "implementedBy": [
+    "scripts/benchmark-citation-invariant.mjs"
+   ],
+   "retire": "benchmark 引用改由規格模板強制時退場"
+  },
+  {
+   "id": "check:knowledge-prune/D10",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "costSeconds": 120,
+   "implementedBy": [
+    "scripts/gate-reachability-invariant.mjs",
+    "scripts/audit-gate-meta-test-coverage.mjs"
+   ],
+   "retire": "閘的可達性與對照組由更上層的量具承擔時退場"
+  },
+  {
+   "id": "release-step:pr-checks",
+   "trigger": "release",
+   "reason": "T2",
+   "costSeconds": 1800,
+   "retire": "release-workflow.json 換掉這一步時跟著改"
+  },
+  {
+   "id": "release-step:merge",
+   "trigger": "release",
+   "reason": "T2",
+   "costSeconds": 60,
+   "retire": "release-workflow.json 換掉這一步時跟著改"
+  },
+  {
+   "id": "release-step:publish",
+   "trigger": "release",
+   "reason": "T2",
+   "costSeconds": 1800,
+   "retire": "release-workflow.json 換掉這一步時跟著改"
+  },
+  {
+   "id": "release-step:readback",
+   "trigger": "release",
+   "reason": "T2",
+   "costSeconds": 1200,
+   "retire": "release-workflow.json 換掉這一步時跟著改"
+  },
+  {
+   "id": "release-step:consumer",
+   "trigger": "release",
+   "reason": "T2",
+   "costSeconds": 1800,
+   "retire": "下游改成自己拉版本時退場"
+  }
+ ],
+ "hookCiCopies": {
+  "check_benchmark_citation.sh": [
+   "scripts/benchmark-citation-invariant.mjs"
+  ],
+  "check_file_size_budget.sh": [
+   "packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree"
+  ],
+  "check_wrapper_primitive_schema_drift.sh": [
+   "npm:build:lib"
+  ]
+ }
 }

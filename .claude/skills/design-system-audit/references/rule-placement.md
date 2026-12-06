@@ -135,6 +135,40 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 
 ---
 
+## 觸發層級:每一道防線什麼時候跑、誰叫它跑(T1–T6,本節是唯一住處)
+
+上面 Level 1–9 管「規則住哪」;本節管「檢查什麼時候跑、由誰觸發」。兩軸獨立,新增 / 刪除 / 改任何防線兩題都要答。
+來源:user 2026-12-06 連問(逐字在 `governance/backlog/items.json` BL-279 的 source)。別處(skills/README、knowledge-prune、design-system-audit、failure-class-registry)只放指向,不重寫題目。
+
+**範圍**:所有防線 —— CI job / 排程 workflow / hook / 技能 / 技能裡的**每一項檢查**(deep audit 每條確定性指令、knowledge-prune 每個維度)/ 發版步驟 / 閘腳本。單位是每一項檢查,不是技能。
+
+**決策表**(依序問,第一個「是」就停;括號是清單 `trigger` 的值):
+
+| 題 | 問 | 觸發層級 |
+|---|---|---|
+| T1 | 需要人的產品 / UI / UX 判斷? | 人為(`human`);但「需要人看了」由機器偵測並提出(例:預覽看得見的檔變了 → 檢視頁與發版同意) |
+| T2 | 只在發布時有意義(npm 讀回、已發布的頁、下游升級)? | 發版步驟(`release`,`infra/governance/release-workflow.json`) |
+| T3 | 沒有任何 commit 也會變壞(上游公告、registry、到期日、已發布產物、下游 repo)? | 排程(`scheduled`);**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它,否則 pr-checks 擋 |
+| T4 | 確定性、不需判斷、防壞東西進 main? | PR CI 必過(`pr-ci`)。能 1 秒內在寫入當下判的另加 hook 當加速器(hook 不是信任邊界)。PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級 |
+| T5 | 要 AI 判斷、不需要人(深度稽核、相似 bug 掃描、prune、糾正整理)? | AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得 |
+| T6 | 以上皆否 | 不該存在,或併入既有一列(清單不收這一類) |
+
+**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動,裡面的確定性檢查照上表各自歸位。
+
+**兩條補充**(T4 的推論,不是另外的題):
+1. 確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑。
+2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。
+
+**落地**(每處各管一件,不重寫上表):
+- 清單 = `packages/design-system/ds-canonical/references/failure-class-registry.json` 的 `defenses`:每道防線一列 `trigger` / `reason` / 成本 / `retire`(退場條件)。「有沒有真的接上」不寫,由機器從 workflows / registrations.json / package.json / 技能鏈算。
+- 機器保證 = `scripts/gate-reachability-invariant.mjs`(PR CI):宣稱與接線不符、技能說明寫了定期 / 自動卻算不到觸發、清單與實際的 workflow / 技能 / 檢查 / 發版步驟增刪改沒同步、會擋的 hook 沒有 CI 那一份 → 紅(既有欠債在凍結名單,只准縮)。
+- 自我迭代 = `npm run release:status` 的「防線健康」段(release:auto 每輪都印):該出手 vs 成功、排程連紅、假紅按病根歸族、零捕獲的退場候選(交 /knowledge-prune)、到期的 T5 技能。讀不到一律標「量不到」,不當成 0(M37 第八種形狀)。
+- 門檻出處:閘的門檻 / 數值讀該領域 spec / token,或在常數旁寫 `@value-source: <檔>`(機器驗那個檔裡真有這個數);寫不出出處的既有門檻在凍結名單裡只准縮 —— 寫不出真出處就不編(M36)。
+
+**對照**:Google SRE《Testing for Reliability》分「每次 submit 跑的 continuous build」與「在測試沙箱外、看 production 實際設定的 configuration test / production probe」(https://sre.google/sre-book/testing-reliability/)= T4 與 T3;Chromium CQ 送出前跑可能受影響的測試,「too slow or too expensive」的只在送出後跑,且「Configurations need to catch enough failures to be worth adding to the CQ」(https://chromium.googlesource.com/chromium/src/+/HEAD/docs/infra/cq.md)= T4 的 `postSubmitWhy` 與防線健康的零捕獲退場;Backstage「The source of truth for the components in your software catalog are metadata YAML files stored in source control」(https://backstage.io/docs/features/software-catalog/)= 一張進版控的清單。
+
+---
+
 ## 搬動規則的雙向處理
 
 把規則從任一 home 搬到另一 home 時,**原位置必須留下一行指標**(「詳見 X」);反之亦然。**規則有家、也有路標**,不可只搬走不留索引。

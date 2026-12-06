@@ -71,7 +71,7 @@
 2. **權限路由明確**：產品／UI／UX SSOT 真取捨設 user checkpoint；純工程／治理決策不得設 user approval checkpoint
 3. **只在特定 invoke 情境需要**(不是每 session signal)
 4. **重複使用 ≥ 3 次**(一次性任務不建 skill)
-5. **invoke trigger 明確**(frontmatter description 裡清楚列出 user 說什麼會觸發)
+5. **invoke trigger 明確**(frontmatter description 裡清楚列出 user 說什麼會觸發)。觸發層級(user 叫 / 機械條件 / 排程 / PR CI)照 `design-system-audit/references/rule-placement.md`「觸發層級」,在 `references/failure-class-registry.json` 的 `defenses` 登記一列;說明寫「定期 / 自動」卻算不到機械觸發,`scripts/gate-reachability-invariant.mjs` 會紅
 6. **provider-neutral core**；provider 專屬執行面只能是 thin adapter
 
 任一不過 → 改建 script / hook / spec / shared-governance rule,不硬塞。

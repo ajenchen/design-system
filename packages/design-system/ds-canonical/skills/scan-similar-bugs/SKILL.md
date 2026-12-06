@@ -1,6 +1,6 @@
 ---
 name: scan-similar-bugs
-description: Auto-invoke after fix commits — extracts root-cause anti-pattern, greps DS-wide for same pattern, runs visual verify, batches related fixes. Closes M10 mechanical gap. Invoke via /scan-similar-bugs.
+description: Run at batch end when release:status lists it under 防線健康(≥ 2 fix commits on the branch without a scan) — extracts root-cause anti-pattern, greps DS-wide for same pattern, runs visual verify, batches related fixes. Closes M10 mechanical gap. Invoke via /scan-similar-bugs.
 ---
 
 # /scan-similar-bugs — Fix-time DS-wide Exhaustive Scan
@@ -22,7 +22,7 @@ description: Auto-invoke after fix commits — extracts root-cause anti-pattern,
 **強制(auto-chain)— batch-end only**(2026-05-12 重構,per independent review):
 - multi-issue session 結束後**一次**(不是每 fix 一次)
 - session 內 ≥ 2 fix commit 觸發批次 root-pattern scan
-- **沒有任何 hook 會提醒**「fix commit 之後漏跑本 skill」—— 靠 batch-end 自律(session_start 原本的 Check 6 結果只寫進從不輸出的提醒變數,2026-11-18 刪除)
+- 機械觸發 = `npm run release:status`(release:auto 每輪都印)的「防線健康」:這條分支 ≥ 2 個修正 commit、又沒有任何 commit 訊息寫 `scan-similar-bugs` → 列成到期(判定在 `scripts/lib/defense-health.mjs`,觸發層級 T5 見 `design-system-audit/references/rule-placement.md`「觸發層級」)。跑完在 commit 訊息寫 `scan-similar-bugs`,它就不再列。(session_start 原本的 Check 6 結果只寫進從不輸出的提醒變數,2026-11-18 刪除)
 
 **手動 invoke**:
 - user 明言「掃同類 bug / 看其他元件有沒有 / 全 DS scan」

@@ -1,6 +1,6 @@
 ---
 name: code-quality-audit
-description: Clean code 量化稽核 — `any` 使用 / dead export / file size / long function / circular dep / magic number。補 `/design-system-audit` 只管「design canonical」的缺口。Invoke via /code-quality-audit scope=all(release / 季度)OR scope=changed(daily)OR scope=component:X(focused)。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase + `/new-component` Phase 4.5。
+description: Clean code 量化稽核 — `any` 使用 / dead export / file size / long function / circular dep / magic number。補 `/design-system-audit` 只管「design canonical」的缺口。scope=all 的確定性判定每個 PR 由 CI 跑(P0 只准縮的基準;觸發照 rule-placement.md「觸發層級」),本技能讀同一個 commit 的 CI 結果看細節、不重跑;手動 /code-quality-audit scope=changed OR scope=component:X 做聚焦檢視。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase + `/new-component` Phase 4.5。
 ---
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md; provider: codex; do not edit this adapter view. -->

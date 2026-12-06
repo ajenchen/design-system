@@ -30,6 +30,7 @@ Purpose: catch every bug class this project has shipped historically PLUS struct
 ## When to run / preconditions
 
 - User 說 audit / 檢查 / verify / world-class / release / token 大改
+- 機械觸發:`npm run release:status`「防線健康」列出 /design-system-audit 到期(最後一次 deep audit 證據超過 90 天;讀不到證據標量不到)。觸發層級與每一條確定性指令該在哪裡跑(多數已在 PR CI 必過;deep audit runner 目前仍在本機重跑一次,改成讀同一個 commit 的 CI 結果是 BL-279 剩下的一項)見 `references/rule-placement.md`「觸發層級」與 `references/failure-class-registry.json` 的 `defenses`
 - Working dir = project root；record current worktree fingerprint and preserve unrelated dirty changes。Dirty worktree 本身不是 user checkpoint；無法隔離 overlapping edits才 fail closed
 - `AGENTS.md` shared bootstrap + `packages/design-system/ds-canonical/{rules,references}/` 的 applicable canonical 必先 fully read(規則隨時間變,不憑記憶；provider instruction/view 不得取代 canonical source)
 

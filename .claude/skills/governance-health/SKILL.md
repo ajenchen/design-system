@@ -1,6 +1,6 @@
 ---
 name: governance-health
-description: Monthly provider-neutral governance health scan. Reads opt-in Git-owned telemetry through the canonical runtime resolver, detects dead hooks/hot files/Meta-Pattern candidates/stale memories/pending corrections, and proposes retire or rule upgrades without mutating policy. Complement to /knowledge-prune.
+description: On-demand provider-neutral governance health scan (計數改由 release:status「防線健康」每輪印,本技能只在 user 要看細節時叫). Reads opt-in Git-owned telemetry through the canonical runtime resolver, detects dead hooks/hot files/Meta-Pattern candidates/stale memories/pending corrections, and proposes retire or rule upgrades without mutating policy. Complement to /knowledge-prune.
 ---
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/governance-health/SKILL.md; provider: claude; do not edit this adapter view. -->
