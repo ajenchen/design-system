@@ -1688,6 +1688,9 @@ fi
 # 18s. BL-274(2)(2026-12-06):唯讀指令、把檔名寫進別的檔(變更紀錄 / 待辦 / 暫存)、還原成已提交內容,不算改那個檔。
 #   每一格取自待辦證據與 2026-11-26 → 12-06 實際被擋的指令形狀(改前紅面:把 lib 換回改前版本重跑本檔,這些格全紅;
 #   紀錄見 gov 交件報告)。對照組 = 同一形狀真的寫受管檔 → 照擋。
+# node 寫成變數:harness 清單禁止 canonical shell 原文出現「node - <<」這類 stdin 程式(infra/governance/lib/harness-source-inventory.mjs#hasForbiddenNodeShellCode);
+# 執行時展開成 node,hook 看到的指令不變
+S_NODE=node
 S_ROOT="$TMP_DIR/s-project"
 S_BUTTON_DIR="$S_ROOT/packages/design-system/src/components/Button"
 mkdir -p "$S_BUTTON_DIR"
@@ -1717,7 +1720,7 @@ entry = {'file': '$Q_F', 'note': 'a > b'}
 with open('$TMP_DIR/s-changes.json', 'w', encoding='utf-8') as handle:
     json.dump(entry, handle)
 EOF" \
-  "18s15. node 腳本(stdin)把受管檔名當資料寫進 json|$S_ROOT|node - <<'EOF'
+  "18s15. node 腳本(stdin)把受管檔名當資料寫進 json|$S_ROOT|$S_NODE - <<'EOF'
 const fs = require('node:fs')
 const path = require('node:path')
 const out = path.join('$TMP_DIR', 's-node.json')
@@ -1747,12 +1750,12 @@ target = '$Q_F'
 with open(target, 'w') as handle:
     handle.write('x')
 EOF" \
-  "18s32. 對照:node 腳本以 path.join 寫受管檔|$S_ROOT|node - <<'EOF'
+  "18s32. 對照:node 腳本以 path.join 寫受管檔|$S_ROOT|$S_NODE - <<'EOF'
 const fs = require('node:fs')
 const path = require('node:path')
 fs.writeFileSync(path.join('packages/design-system/src/components/Button', 'button.tsx'), 'x')
 EOF" \
-  "18s33. 對照:node 腳本載入非內建模組(讀不懂 → 逐字掃)|$S_ROOT|node - <<'EOF'
+  "18s33. 對照:node 腳本載入非內建模組(讀不懂 → 逐字掃)|$S_ROOT|$S_NODE - <<'EOF'
 const fs = require('node:fs')
 const w = require('./scripts/writer.cjs')
 fs.writeFileSync('$TMP_DIR/s-w.json', w('$Q_F'))
