@@ -47,7 +47,9 @@ const SAMPLER = (ms) => new Promise((done) => {
       const inner = w.querySelector('[role="tooltip"],[data-radix-popper-content-wrapper] > *') || w
       const ics = getComputedStyle(inner)
       const r = (inner === w ? w : inner).getBoundingClientRect()
-      const visible = cs.visibility !== 'hidden' && ics.visibility !== 'hidden' && parseFloat(ics.opacity || '1') > 0.01 && r.width > 0 && r.height > 0
+      // 看不看得到量內容自己的 computed visibility(visibility 會繼承,外殼藏了內容就是 hidden;DS 在內容上蓋回 visible 時以內容為準 ——
+      // lib/overlay-anchor-visibility.ts data-anchor-shown,2026-12-07)。外殼的值另記在 wrapperVisibility,只供診斷。
+      const visible = ics.visibility !== 'hidden' && parseFloat(ics.opacity || '1') > 0.01 && r.width > 0 && r.height > 0
       return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), visible, transform: w.style.transform || getComputedStyle(w).transform, wrapperVisibility: cs.visibility }
     })
     frames.push({ t: Math.round(performance.now() - t0), seen })

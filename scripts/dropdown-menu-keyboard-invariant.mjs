@@ -5,7 +5,9 @@
  *         按 Tab / Shift+Tab 收起全部層、焦點落在「選單關著時在觸發鈕上按同一鍵」的落點;AI 浮鈕選單只有 Esc 把焦點還給浮鈕、點外面不搶;
  *         開關外觀的項目(indicator="switch",2026-11-27 H41)整列 = menuitemcheckbox + aria-checked、列尾開關只是畫面(不可聚焦、移出無障礙樹、在列尾),
  *         點字 / 空白鍵 / Enter 都整列切換且選單不關
- *   紅: --selftest 以 capture 監聽把 Radix 舊行為造回來(Tab 被吞、Esc 一次全關、點外面後搶回浮鈕),每個情境(E / Q / T / S / C1 / C2 / F1–F3)都必須判紅;
+ *   紅: --selftest 以 capture 監聽把 Radix 舊行為造回來(Tab 被吞、Esc 一次全關、點外面後搶回浮鈕),每個情境(E / R / Q / T / S / C1 / C2 / F1–F3)都必須判紅;
+ *       R 另有修前實跑(2026-12-06,BL-233 升版回歸 D1;同一段送鍵邏輯的探針,建置 = 新鎖檔 dismissable-layer 1.2.2、DS 還沒接
+ *       routeEscapeToTopLayer 的 398f16c1):6 輪 6 輪剩 0 層、焦點「更多動作」;修後同一支探針 6 輪 0 輪錯;
  *       W1 把開關改回可聚焦且在無障礙樹裡(= Switch 自己接點擊的舊寫法)、W2 點了列就送 Esc(= 選了就關)、W3 吞掉整列上的空白鍵 / Enter,三格都必須判紅;
  *       story 開不起來或層數 / 焦點量不到 = INSTRUMENT-FAIL,不算通過也不算對照組抓到
  *   綠: 沒弄壞時必須綠;「下一站」的正確答案由瀏覽器在選單關著時實按一次得出(不由本閘自算),每個情境重開 story,
@@ -24,6 +26,9 @@
  *
  * 情境(每個都重開 story;開不起來 = INSTRUMENT-FAIL,不是產品裁決,也絕不算通過):
  *   E  「多層子選單」:鍵盤開到第三層 → Esc ×3,每次等開著的層數降一層,再比對焦點(待辦 → 行動 App 改版 → 移動到 → 更多動作)
+ *   R  開到第二層後,同一個工作裡送 → 開第三層、第三層一進 DOM 就送 Esc(= 主執行緒忙時兩鍵排在一起送進來)→ 剩 2 層、焦點「行動 App 改版」。
+ *      dismissable-layer 1.2 起只有「上一次重繪時是最上層」的那一層掛 Esc 監聽,新的一層掛上後下面幾層要等重繪才拿掉;這一格把 Esc 釘在那段空檔裡
+ *      (E 案的真按鍵落不落在空檔看機器快慢:CI 紅、本機綠)。修法 dropdown-menu-keyboard.ts routeEscapeToTopLayer
  *   Q  同上但 Esc 連按三下不等(第二、三下落在前一層的收合動畫中)→ 最後 0 層、焦點在「更多動作」
  *   T  第三層按 Tab → 0 層、焦點 = 關著時在觸發鈕上按 Tab 的落點(「分享」)
  *   S  第一層按 Shift+Tab → 0 層、焦點 = 關著時在觸發鈕上按 Shift+Tab 的落點(「指派給我」)
@@ -265,6 +270,36 @@ async function main() {
       rec(`E Esc(${openBefore} 層 → 應剩 ${openBefore - 1} 層,焦點「${expectedText}」)`, v, `剩 ${openAfter} 層,焦點「${text}」`)
       if (v !== 'pass') break
     }
+  })
+  // R:第三層一掛上就收到 Esc(= 主執行緒忙時 → 與 Esc 兩鍵排在一起送進來)→ 只關第三層
+  await scenario('R', NESTED, TRIGGER, async () => {
+    await page.locator(TRIGGER).first().focus()
+    await page.keyboard.press('Enter')
+    if (!(await waitActive('複製連結'))) { rec('R', 'instrument', '前提:開選單後焦點不在第一項'); return }
+    await page.keyboard.press('ArrowDown')
+    if (!(await waitActive('移動到'))) { rec('R', 'instrument', '前提:↓ 走不到「移動到」'); return }
+    await page.keyboard.press('ArrowRight')
+    if (!(await waitActive('行動 App 改版')) || !(await waitOpen(2))) { rec('R', 'instrument', '前提:→ 開不了第二層'); return }
+    // 同一個工作裡:送 → 開第三層,第三層的節點一進 DOM(MutationObserver,早於 Radix 的 effect 與下面幾層的重繪)就送 Esc。
+    // 用 dispatchEvent 是為了把兩鍵釘在同一個空檔裡(真按鍵由瀏覽器排程,落點看機器快慢 —— E 案在 CI 紅、本機綠就是這樣);走的監聽路徑與真按鍵相同
+    const openBefore = await page.evaluate(() => new Promise((done) => {
+      const from = document.activeElement
+      const timer = setTimeout(() => { mo.disconnect(); done(null) }, 3000)
+      const mo = new MutationObserver(() => {
+        const n = document.querySelectorAll('[role="menu"]').length
+        if (n < 3) return
+        mo.disconnect(); clearTimeout(timer)
+        ;(document.activeElement ?? from).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+        done(n)
+      })
+      mo.observe(document.body, { childList: true, subtree: true })
+      from?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    }))
+    await waitOpen(2)
+    await waitActive('行動 App 改版')
+    const openAfter = await openCount(); const text = await activeText()
+    const v = openBefore === 3 ? judgeEscStep({ openBefore, openAfter, activeText: text, expectedText: '行動 App 改版' }) : 'instrument'
+    rec('R 第三層一掛上就按 Esc(3 層 → 應剩 2 層,焦點「行動 App 改版」)', v, openBefore === 3 ? `剩 ${openAfter} 層,焦點「${text}」` : `送 Esc 時 DOM 裡的選單不是 3 層(${openBefore})`)
   })
   // Q:連按三下不等動畫
   await scenario('Q', NESTED, TRIGGER, async () => {

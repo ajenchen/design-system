@@ -12,6 +12,16 @@ import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 export const CALENDAR_OWN_CLICK = 'button, [role="button"], [data-calendar-covers], [data-calendar-more], [data-calendar-list-row]'
 
 /**
+ * 按下某一份的「+N」(滑鼠主鍵、click 之前):開著的是別一份 → 先關(月格與時間格的「+N」都經它;交給 setState 的更新函式)。
+ * 為什麼:@radix-ui/react-popover 1.3 起點外關閉延到 click 才判(dismissable-layer 1.2 deferPointerDownOutside)。清單 X 開著時點另一份的「+N」Y,
+ * Y 的 click 先打開 Y、同一刻 X 跟著關;X 收起時焦點還給它自己的「+N」(Radix 非 modal 預設:那時還沒判到「點過外面」),
+ * 焦點離開剛打開的 Y → Y 判「焦點移到外面」也關掉 → 兩份都不見(BL-233 升版回歸,新項待編號)。
+ * 鎖檔的 popover 1.1.15 按下那一刻就關 X、click 再開 Y,結果是換成 Y、焦點在 Y 第一列 —— 這裡照那個時序在按下時先關。
+ */
+export const closeOtherMoreList = (key: string) => (current: string | null): string | null =>
+  current !== null && current !== key ? null : current
+
+/**
  * 從 `date` 起往 `step` 方向找第一個看得見的日子(含 `date` 自己)。逐日用 date-fns `addDays`(日曆日,不用固定毫秒)。
  * CLDR 的週末至多兩天、一週至少五天看得見 → 至多走 2 步;上限 7 只是防呆。
  */

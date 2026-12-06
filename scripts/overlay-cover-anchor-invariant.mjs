@@ -16,6 +16,10 @@
  *         V  錨點在捲動區裡、貼著捲動區頂(月曆第一週的格子):浮層置中後上緣高過捲動區頂 → 照畫、中心 = 錨點中心(2026-12-03 BL-214 (A))。
  *         D  錨點看不到 → 藏起來:整個捲出捲動區(仍在視窗裡)/ 沒有版面(display:none)。判的是**真的錨點**(`overlay-geometry.ts` `coverAnchorHidden`),
  *            不是交給 Radix 的虛擬矩形 —— `cover-hide-judges-virtual-rect` 突變 = @radix-ui/react-popper 1.4.0 拿虛擬矩形對裁切祖先判(下游 ws-1203-1 的根因)。
+ *         P  一般擺法(沒開 coverAnchor)也是同一條判法(2026-12-07,`lib/overlay-anchor-visibility.ts`;BL-233 依賴升版回歸):
+ *            錨點只露 6px 在捲動區裡(少於 collisionPadding 8)→ 照畫、點得到(react-popper 1.4 起的 hide 對裁切祖先判且扣 collisionPadding,
+ *            會藏掉 —— DataTable 篩選面板 420 寬「Owner filter value」那一型);整個捲出捲動區 / 沒有版面 → 藏起來。
+ *            「看得到」量的是浮層內容自己的 computed visibility / pointer-events(DS 的判定寫在內容上、蓋過 Radix 寫在外殼的 visibility:hidden)。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
  *       之後,沒開 coverAnchor 的浮層畫面不得變)在現行原始碼與每個突變上都綠。M 列的對照突變 = 266ec7ae 的寫法原文(交給 Radix 一個永遠不變的
@@ -100,6 +104,21 @@ const STABLE_WRAPPER_266EC7AE = `function useCoverAwareAnchor(virtualRef: React.
   return virtualRef ? stable.current : undefined
 }`
 const MUTANTS = [
+  {
+    id: 'plain-hide-radix-judges',
+    what: '一般擺法的「錨點看不到」整個交給 Radix 判(修前寫法)—— @radix-ui/react-popper 1.4 起對裁切祖先判、扣 collisionPadding 8,錨點只露 6px 就藏',
+    file: 'components/Popover/popover.tsx',
+    // 依賴版本:鎖檔(範圍內最新)的 popper ≥ 1.4 才紅;拿範圍下緣 1.2.8 的樹(--root)跑,這個突變不紅(那版只比視窗)
+    expectRed: ['P-plain-sliver'],
+    apply: (src) => replaceOnce(src, /useAnchorVisibility<HTMLDivElement>\("popover", !coverAnchor && hideWhenDetached\)/, 'useAnchorVisibility<HTMLDivElement>("popover", false)'),
+  },
+  {
+    id: 'plain-ds-never-hides',
+    what: 'DS 只把 Radix 藏掉的蓋回可見、自己從不判看不到 —— 錨點整個捲出捲動區或沒有版面時浮層照畫',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['P-plain-scrolled-out', 'P-plain-no-layout'],
+    apply: (src) => replaceOnce(src, /const hidden = coverAnchorHidden\(/, 'const hidden = false && coverAnchorHidden('),
+  },
   {
     id: 'cover-not-computed',
     what: '虛擬錨點不算位置(PopoverContent 不把自己交給 PopoverAnchor 的虛擬錨點 —— 浮層落在 Radix 預設的錨點下方、左緣對齊)',
@@ -242,7 +261,7 @@ async function runChecks(page) {
     const box = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height, b: r.bottom } }
     const header = el.querySelector('[data-slot="surface-header"], header, [data-popover-header]') ?? el.firstElementChild
     const body = el.querySelector('[data-body]')
-    return { c: box(el), cell: box(document.getElementById(id)), header: header ? box(header) : null, body: body ? { ...box(body), sh: body.scrollHeight, ch: body.clientHeight } : null, visible: getComputedStyle(el.parentElement).visibility !== 'hidden' && getComputedStyle(el).visibility !== 'hidden' }
+    return { c: box(el), cell: box(document.getElementById(id)), header: header ? box(header) : null, body: body ? { ...box(body), sh: body.scrollHeight, ch: body.clientHeight } : null, visible: getComputedStyle(el).visibility !== 'hidden', clickable: getComputedStyle(el).pointerEvents !== 'none' }
   }, anchorId)
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi))
 
@@ -297,6 +316,28 @@ async function runChecks(page) {
   await scene({ cover: true, x: 570, y: 300, rows: ROWS.short, noLayout: true })
   const n = await measure()
   check('D-no-layout', 'contract', '錨點沒有版面(display:none)→ 浮層藏起來', !n.visible, { visible: n.visible, cell: n.cell, got: n.c })
+
+  // P:一般擺法(沒開 coverAnchor)同一條判法(2026-12-07)—— 只露一小條也算看得到、不扣邊距;整個看不到才藏
+  await scene({ cover: false, clip: CLIP, rows: ROWS.short })
+  const SLIVER = 6
+  await page.evaluate((top) => { document.getElementById('scroller').scrollTop = top }, CELL.height - SLIVER)
+  await page.waitForFunction((top) => document.getElementById('scroller').scrollTop === top, CELL.height - SLIVER, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`捲動區捲不到 ${CELL.height - SLIVER}`) })
+  await settle()
+  const ps = await measure()
+  const shown = +(ps.cell.b - CLIP.y).toFixed(1)
+  // 前提:錨點只露一小條在捲動區裡,而且少於 Radix 扣的 collisionPadding(PAD)—— 不然量不到「扣邊距」這件事
+  if (!(ps.cell.t < CLIP.y && shown > 0 && shown < PAD)) throw new InstrumentError(`P-plain-sliver 前提沒成立:錨點要只露 0–${PAD}px 在捲動區頂之下(實得 ${shown}px,錨點 ${ps.cell.t}–${ps.cell.b})`)
+  check('P-plain-sliver', 'contract', `一般擺法:錨點只露 ${SLIVER}px 在捲動區裡(少於 collisionPadding ${PAD})→ 照畫、點得到`,
+    ps.visible && ps.clickable, { visible: ps.visible, clickable: ps.clickable, shownPx: shown, cell: ps.cell })
+  await page.evaluate(() => { document.getElementById('scroller').scrollTop = 200 })
+  await page.waitForFunction(() => document.getElementById('scroller').scrollTop === 200, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('捲動區捲不到 200') })
+  await settle()
+  const po = await measure()
+  if (!(po.cell.b <= CLIP.y && po.cell.t >= 0)) throw new InstrumentError(`P-plain-scrolled-out 前提沒成立:錨點要整個在捲動區頂(${CLIP.y})之上、仍在視窗裡(實得 ${po.cell.t}–${po.cell.b})`)
+  check('P-plain-scrolled-out', 'contract', '一般擺法:錨點整個捲出捲動區(仍在視窗裡)→ 浮層藏起來', !po.visible, { visible: po.visible, cell: po.cell })
+  await scene({ cover: false, x: 570, y: 300, rows: ROWS.short, noLayout: true })
+  const pn = await measure()
+  check('P-plain-no-layout', 'contract', '一般擺法:錨點沒有版面(display:none)→ 浮層藏起來', !pn.visible, { visible: pn.visible, cell: pn.cell, got: pn.c })
 
   // R(對照):沒開 coverAnchor 的 virtualRef 浮層照舊 —— 貼在錨點下方 8、水平置中(PopoverAnchor 改交包過一層的虛擬錨點給 Radix,畫面不得變)
   await scene({ cover: false, x: 570, y: 300, rows: ROWS.short })

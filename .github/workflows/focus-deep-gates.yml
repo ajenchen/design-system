@@ -216,5 +216,5 @@ jobs:
 
       - name: Mouse click draws no keyboard focus ring(full DS)+ control group
         run: |
-          node scripts/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus
+          node scripts/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus --emulate-focus-visible-option-ignored
           node scripts/pointer-focus-ring-inventory.mjs --selftest
