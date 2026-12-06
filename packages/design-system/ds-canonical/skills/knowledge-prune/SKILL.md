@@ -202,7 +202,7 @@ Phase 1 D3 發現 5+ 條下游條目可被新 meta 吸收 → 建立新 Meta-Pat
 
 ### Gate 4 — Retire 率 < 5%
 
-季度 prune 若 retire 不到 5%,由 evidence 判定是(a)成熟無冗餘或(b)judgment 太保守，report rationale；不得為達數字強刪。
+每次 prune 若 retire 不到 5%,由 evidence 判定是(a)成熟無冗餘或(b)judgment 太保守，report rationale；不得為達數字強刪。
 
 ## Retire rules(執行規則)
 

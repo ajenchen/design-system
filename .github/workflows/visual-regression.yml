@@ -1,8 +1,9 @@
 name: Visual Regression
 
 # Scheduled/manual monitor for curated Ubuntu pixel baselines. It is not a
-# required PR check, so a truthful red result does not block the five-step
-# release path. Non-main branches can also request a rebake with their own
+# required PR check: one red run does not block the five-step release path; 2 consecutive
+# non-green runs with no open backlog item naming this file stop release:auto before merge
+# (BL-279 rule-placement.md「觸發層級」T3). Non-main branches can also request a rebake with their own
 # copy of this file by changing the rebake request (see the push trigger).
 
 on:

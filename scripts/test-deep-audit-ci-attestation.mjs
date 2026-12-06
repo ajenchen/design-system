@@ -16,7 +16,7 @@ import {
 } from './lib/deep-audit-ci-attestation.mjs'
 import { captureDeepAuditSnapshot } from './lib/deep-audit-evidence-contract.mjs'
 import { canonicalDeterministicCiRunnerArgv, expandDeterministicCoverage, loadDeterministicDeepAuditPlan } from './lib/deep-audit-deterministic-plan.mjs'
-import { deterministicRunnerTestHarness, parseDeterministicRunnerArgs } from './run-deterministic-deep-audit.mjs'
+import { defaultGitHubGet, deterministicRunnerTestHarness, parseDeterministicRunnerArgs } from './run-deterministic-deep-audit.mjs'
 import { validateDeterministicReceipt } from './verify-deep-audit-coverage.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -49,6 +49,38 @@ test('對應:逐字相同、npm 別名兩個方向都算;ci.yml 沒有的指令 
   assert.equal(mapping.get('local-only').length, 0)
   assert.equal(ciAttestableDimension({ commandIds: ['deadlinks', 'x-expanded'] }, mapping).attestable, true)
   assert.deepEqual(ciAttestableDimension({ commandIds: ['deadlinks', 'local-only'] }, mapping).missing, ['local-only'], '一維只要有一條不在 CI 就整維不能作證')
+})
+
+test('對應看工作目錄:根目錄的 build 不得被 apps/template 底下同名的 build 冒充(2026-12-07 規格核對 gates#2)', () => {
+  const templateOnly = [{ job: 'template', jobName: 'Template build', matrix: null, step: 'Build template', workingDirectory: 'apps/template', commands: ['npm run build'] }]
+  const rootBuild = { id: 'build-production-app', argv: ['npm', 'run', 'build'], cwd: '.' }
+  assert.equal(mapPlanCommandsToCiSteps({ commands: [rootBuild], steps: templateOnly, packageScripts: {} }).get('build-production-app').length, 0, '不同目錄 = 不是同一條')
+  assert.equal(mapPlanCommandsToCiSteps({ commands: [{ ...rootBuild, cwd: 'apps/template' }], steps: templateOnly, packageScripts: {} }).get('build-production-app').length, 1, '同目錄(./ 與尾斜線不算差)= 同一條')
+  assert.equal(mapPlanCommandsToCiSteps({ commands: [{ ...rootBuild, cwd: './apps/template/' }], steps: templateOnly, packageScripts: {} }).get('build-production-app').length, 1)
+  // 真 ci.yml:計畫的 build-production-app(根目錄)不得對到 apps/template 的那一步
+  const planState = loadDeterministicDeepAuditPlan({ repoRoot: ROOT })
+  const context = loadCiAttestationContext(ROOT)
+  const real = mapPlanCommandsToCiSteps({ commands: planState.plan.commands, steps: context.steps, packageScripts: context.packageScripts })
+  const byId = new Map(planState.plan.commands.map((command) => [command.id, command]))
+  for (const [id, hits] of real) {
+    const stepDirectories = hits.map((hit) => context.steps.find((step) => step.job === hit.job && step.step === hit.step)?.workingDirectory || '.')
+    assert.ok(stepDirectories.every((directory) => directory.replace(/^\.\/+|\/+$/g, '') === String(byId.get(id).cwd || '.').replace(/^\.\/+|\/+$/g, '')), `${id} 對到別的目錄的 step:${stepDirectories.join(', ')}`)
+  }
+})
+
+test('--from-ci 的預設讀法走 curl 共用讀取(不是 gh):路徑帶 repos/<repo>/;讀不到 / 不是 JSON → 丟錯(不寫收據)', async () => {
+  const sent = []
+  const get = defaultGitHubGet('acme/ds', { batch: (paths) => { sent.push(...paths); return [{ ok: true, code: 200, text: '{"workflow_runs":[]}' }] } })
+  assert.deepEqual(await get('actions/workflows/ci.yml/runs?head_sha=x'), { workflow_runs: [] })
+  assert.deepEqual(sent, ['repos/acme/ds/actions/workflows/ci.yml/runs?head_sha=x'])
+  await assert.rejects(defaultGitHubGet('acme/ds', { batch: () => [{ ok: false, code: 0, text: '' }] })('actions/runs/1/jobs'), /GitHub read failed.*HTTP 0/)
+  await assert.rejects(defaultGitHubGet('acme/ds', { batch: () => [{ ok: true, code: 200, text: '<html>' }] })('actions/runs/1/jobs'), /not JSON/)
+  // 預設傳輸就是 release:status 在用的那一支(不另寫一份、不呼叫 gh)
+  const runner = readFileSync(resolve(ROOT, 'scripts/run-deterministic-deep-audit.mjs'), 'utf8')
+  const body = runner.slice(runner.indexOf('export function defaultGitHubGet'), runner.indexOf('function worktreeIsClean'))
+  assert.match(body, /import\('\.\/release-orchestrator\.mjs'\)\)\.curlGitHubParallel/)
+  assert.doesNotMatch(body, /spawnSync\('gh'/)
+  // 讀不到時 runner 不寫收據:ghGet 丟錯 → attestFromCi 拒絕(下一個 test 的 harness 不給 writeBatch,收據只會出現在 testPublications)
 })
 
 test('接受規則兩面:同一個 commit、執行 success、每個跑它的 job(matrix 每格)與那一步都 success → 接受;任一不成立 → 擋並指名', () => {
@@ -129,6 +161,8 @@ test('runner --from-ci:同 commit 的 CI 綠 → 寫 CI_ATTESTED 收據、0 條�
   const local = [...planState.dimensionByNumber.values()].find((item) => !ciAttestableDimension(item, realMapping).attestable)
   await assert.rejects(attest([local.dim]), new RegExp(`not run by PR CI.*${local.dim}`), '不在 CI 的維度 → 要 --execute')
   await assert.rejects(attest([2], { ghGet: ghGet('c'.repeat(40)) }), /篩選沒生效|head_sha/, '別的 commit 的 CI → 擋')
+  // 讀不到 CI(預設 curl 傳輸回 HTTP 0)→ 丟錯,不產出收據
+  await assert.rejects(attest([2], { ghGet: defaultGitHubGet('acme/ds', { batch: () => [{ ok: false, code: 0, text: '' }] }) }), /GitHub read failed/, '讀不到 = 不寫收據')
   assert.throws(() => parseDeterministicRunnerArgs(['--from-ci']), /explicit --dims/)
   assert.throws(() => parseDeterministicRunnerArgs(['--from-ci', '--dims=2', '--execute']), /cannot be combined/)
 })

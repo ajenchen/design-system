@@ -31,7 +31,7 @@ Scope:**tsx / ts code hygiene**,跟 design canonical 正交。
 - **Daily**:`/code-quality-audit --scope=changed`(git diff)
 - **Component ship**:`/component-quality-gate` Ship phase auto-chain
 - **New component**:`/new-component` Phase 4.5 auto-chain
-- **Release / 季度**:`/code-quality-audit --scope=all`
+- **每個 PR**:CI 跑 `code-quality-audit.mjs --scope=all --check`(ci.yml governance-control-plane 的 BL-279 那一步);沒有季度觸發
 - **Focus one component**:`/code-quality-audit --scope=component:<Name>`
 - **CI gate**:`npm run typecheck && npm run build && npm run governance:check`(P0 violation → exit 1)
 

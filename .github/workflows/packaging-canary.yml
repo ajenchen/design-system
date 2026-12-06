@@ -2,7 +2,8 @@ name: Packaging canary
 
 # Scheduled/manual monitor for upstream drift between releases(tar 上游修正、DS 鎖檔落後):
 # 沒有任何 commit 也會變壞的檢查才住這裡(rule-placement.md「觸發層級」T3)。It is outside
-# the required PR graph, so failures stay visible without blocking release.
+# the required PR graph: one red run does not block release; 2 consecutive non-green runs with no open backlog
+# item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
 
 on:
   schedule:

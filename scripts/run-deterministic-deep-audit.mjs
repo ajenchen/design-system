@@ -414,11 +414,17 @@ async function recordDeterministicUnobservedCore({
   }
 }
 
-function defaultGitHubGet(repository) {
+/**
+ * --from-ci 的唯讀 GET。傳輸 = release:status 已在用的 curl 共用讀取(release-orchestrator.mjs curlGitHubParallel,
+ * 治理 token 讀 credential reference);不用 gh —— 本機沙箱裡 gh 的 TLS 不通(2026-12-07 規格核對 gates#1),
+ * 跑深度稽核的環境正是本機。batch 可注入(測試用);讀不到 / 不是 JSON = 丟錯,不寫半份收據。
+ */
+export function defaultGitHubGet(repository, { batch = null } = {}) {
   return async (path) => {
-    const result = spawnSync('gh', ['api', '-X', 'GET', `repos/${repository}/${path}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-    if (result.error || result.status !== 0) fail(`GitHub read failed for ${path}:${(result.stderr || result.error?.message || '').trim().slice(0, 300)}`)
-    return JSON.parse(result.stdout)
+    const send = batch ?? (await import('./release-orchestrator.mjs')).curlGitHubParallel
+    const [response] = send([`repos/${repository}/${path}`])
+    if (!response?.ok) fail(`GitHub read failed for ${path}:HTTP ${response?.code ?? 0} ${String(response?.text ?? '').trim().slice(0, 300)}`)
+    try { return JSON.parse(response.text) } catch (error) { fail(`GitHub read for ${path} is not JSON:${error.message}`) }
   }
 }
 

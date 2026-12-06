@@ -1,11 +1,12 @@
 // 防線健康(BL-279 第 5 點):`npm run release:status` / release:auto 每輪印的那一段 —— 防線有沒有在該出手的時候出手、
-// 出手了有沒有成功、紅的是真紅還是假紅、哪些從來沒抓到過東西、哪些 AI 技能到期了。
+// 出手了有沒有成功、紅的是真紅還是假紅、哪些從來沒抓到過東西、哪些 AI 技能到期了、哪些人為觸發的列該由人看了。
 // 規則(觸發層級 T1–T6、「連續 2 次排程沒綠」)唯一住處 = packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md
 // 「觸發層級」一節;本檔只把它算出來。讀不到一律標「量不到」,不當成 0、不當成綠(M37 第八種形狀:沒觀察到 ≠ 沒發生)。
 //
 // 本檔分兩層:純函式(判定,test-defense-health.mjs 用判定表測)與 readDefenseHealth(讀 GitHub / git / 本機,注入式)。
 // 只讀:每一個 GitHub 請求都是 GET。誰印:scripts/release-orchestrator.mjs printReport;誰擋:release:auto 合併前
-//(排程升級沒有任何未結待辦點名 → 不合併)。
+//(排程升級、或 workflow_run 類防線從沒成功過,又沒有任何未結待辦點名 → 不合併;判定 = defenseMergeStop,停點登記在
+// infra/governance/release-workflow.json 合併那一步的 stops)。
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,7 +20,7 @@ export const SCAN_SIMILAR_BUGS_FIX_COMMITS = 2
 export const DEEP_AUDIT_DUE_DAYS = 90
 /** /governance-health 多久沒跑就列出。該技能「When to run」第一條寫「月度 check(預設 cadence)」;一個月 = 30 天是 AI 換算,不是那裡寫的數字。 */
 export const GOVERNANCE_HEALTH_DUE_DAYS = 30
-/** 技能執行紀錄的住處(Git 擁有的 runtime evidence 根底下;不跟 clone 走,每台機器各自一份)。 */
+/** 技能執行紀錄的住處(Git 擁有的 runtime evidence 根底下;不跟 clone 走,每個 clone / worktree 的 git 目錄各自一份 —— 新 clone 沒有紀錄 = 到期)。 */
 export const SKILL_RUN_RELATIVE_DIR = 'skill-runs'
 /** workflow_run 類防線「該出手 ≥ 這個次數、成功 0 次」就紅(BL-280:儀器失效重跑近 100 次 0 成功,沒人看見)。與排程升級同一個 2。 */
 export const SHOULD_FIRE_MIN = DEFENSE_ESCALATE_NON_GREEN_STREAK
@@ -62,10 +63,31 @@ export function escalateScheduledMonitors({ monitors, backlogItems, threshold = 
 export function classifyShouldFire({ file, runs, min = SHOULD_FIRE_MIN }) {
   if (!Array.isArray(runs)) return { file, verdict: 'unmeasured', shouldFire: null, success: null }
   const completed = runs.filter((run) => lower(run?.status) === 'completed')
+  // 0 筆 ≠ 沒發生(M37 第八種形狀):被跟的 workflow 每跑完一次它就該被觸發一次;0 筆可能是從沒被觸發(workflows: 名字寫錯),
+  // 也可能是查詢沒拿到資料 —— 兩種都不能讀成「不需要出手」
+  if (!completed.length) return { file, verdict: 'unmeasured', shouldFire: null, success: null, seen: 0, reason: '最近 0 次觸發 —— 證明不了它有被觸發,也證明不了查詢拿得到資料' }
   const shouldFire = completed.filter((run) => lower(run.conclusion) !== 'skipped')
   const success = shouldFire.filter((run) => lower(run.conclusion) === 'success').length
   const verdict = !shouldFire.length ? 'idle' : success === 0 && shouldFire.length >= min ? 'never-succeeded' : 'ok'
   return { file, verdict, shouldFire: shouldFire.length, success, seen: completed.length }
+}
+
+/** 合併前停點在 release-workflow.json 合併那一步登記的名字(stops)。 */
+export const DEFENSE_MERGE_STOP = 'defense-escalation-untracked'
+
+/**
+ * 合併前要不要停(rule-placement.md「觸發層級」T3 的「升級成必處理」;BL-279 規格 (5)「成功 0 且該出手 ≥ N → 升級成必處理」走同一套):
+ * 必處理、而且沒有任何未結待辦點名那支 workflow 檔 → 停。量不到(整段讀不到、待辦讀不到 = trackedBy null)不停 ——
+ * 那一行照樣印量不到,不冒充「沒人處理」。純函式;release-orchestrator 合併前呼叫它,判定表在 test-defense-health.mjs。
+ */
+export function defenseMergeStop(health) {
+  if (!health || typeof health !== 'object' || health.error) return { stop: false, workflows: [], schedules: [], neverSucceeded: [] }
+  const schedules = Array.isArray(health.schedules?.blocking) ? health.schedules.blocking : []
+  const neverSucceeded = (Array.isArray(health.shouldFire) ? health.shouldFire : [])
+    .filter((item) => item?.verdict === 'never-succeeded' && Array.isArray(item.trackedBy) && !item.trackedBy.length)
+    .map((item) => item.file)
+  const workflows = [...new Set([...schedules, ...neverSucceeded])].sort()
+  return { stop: workflows.length > 0, workflows, schedules, neverSucceeded }
 }
 
 /**
@@ -97,8 +119,16 @@ export function zeroCatchCandidates({ universe, failedRuns }) {
   return [...new Set(universe || [])].filter((job) => !caught.has(job)).sort()
 }
 
-/** 修正 commit(conventional `fix` 或中文「修」開頭)。純函式。 */
-export const isFixCommit = (subject) => /^(?:fix(?:\(|:|!|\s)|修)/i.test(String(subject ?? '').trim())
+/**
+ * 修正 commit:標題任一處有英文 fix 這個字(fix / fixes / fixed / fix: / fix(…))或中文「修」。純函式。
+ * 本 repo 的標題慣例是「BL-編號:…」開頭(例「BL-279:本機照 CI 跑抓到的四紅修掉」「cui 規格核對必修 3 條」),
+ * 只認開頭的舊寫法在現行標題下 0 命中(2026-12-07 規格核對:eae977678..HEAD 68 個 commit 命中 0、含「修」18 個)。
+ * 寧可多列:多認一個 = 多一次提醒,少認 = 這道防線永遠不出手。
+ */
+export const isFixCommit = (subject) => /(?:^|[^a-z])fix(?:e[sd])?(?![a-z])|修/i.test(String(subject ?? ''))
+/** 「這條分支做過相似 bug 掃描」的紀錄 = commit 訊息裡獨立一行 `Similar-Bugs-Scan: <範圍與結果>`(不認提到技能名的子字串)。純函式。 */
+export const SIMILAR_BUGS_SCAN_TRAILER = 'Similar-Bugs-Scan'
+export const recordsSimilarBugsScan = (message) => new RegExp(String.raw`^${SIMILAR_BUGS_SCAN_TRAILER}:[ \t]*\S`, 'm').test(String(message ?? ''))
 
 /**
  * 到期的 T5 技能:觸發是機械條件(rule-placement.md 觸發層級 T5),由這裡提出。
@@ -110,15 +140,15 @@ export function dueAiSkills({ branchCommits, deepAuditLastAt, governanceHealthLa
     out.push({ skill: '/scan-similar-bugs', state: 'unmeasured', reason: '讀不到這條分支相對 origin/main 的 commit' })
   } else {
     const fixes = branchCommits.filter((commit) => isFixCommit(commit.subject))
-    const scanned = branchCommits.some((commit) => `${commit.subject}\n${commit.body || ''}`.includes('scan-similar-bugs'))
+    const scanned = branchCommits.some((commit) => recordsSimilarBugsScan(commit.body))
     const due = fixes.length >= SCAN_SIMILAR_BUGS_FIX_COMMITS && !scanned
     out.push({
       skill: '/scan-similar-bugs', state: due ? 'due' : 'ok',
-      reason: `這條分支 ${fixes.length} 個修正 commit${scanned ? ',已有一個 commit 記錄相似 bug 掃描' : ',沒有 commit 記錄相似 bug 掃描(commit 訊息寫 scan-similar-bugs)'}`,
+      reason: `這條分支 ${fixes.length} 個修正 commit${scanned ? `,已有一個 commit 記錄相似 bug 掃描(${SIMILAR_BUGS_SCAN_TRAILER}: 一行)` : `,沒有 commit 記錄相似 bug 掃描(掃完在 commit 訊息加一行 ${SIMILAR_BUGS_SCAN_TRAILER}: <範圍與結果>)`}`,
     })
   }
   if (!(deepAuditLastAt instanceof Date) || Number.isNaN(deepAuditLastAt.getTime())) {
-    out.push({ skill: '/design-system-audit', state: 'unmeasured', reason: '本機沒有 deep audit 證據(證據住 .git/governance-runtime/deep-audit,不跟 clone 走)—— 讀不到不代表最近跑過' })
+    out.push({ skill: '/design-system-audit', state: 'unmeasured', reason: '本機沒有 deep audit 證據(證據住 <git 目錄>/governance-runtime/evidence/deep-audit,不跟 clone 走)—— 讀不到不代表最近跑過' })
   } else {
     const days = Math.floor((now.getTime() - deepAuditLastAt.getTime()) / 86400000)
     out.push({ skill: '/design-system-audit', state: days > DEEP_AUDIT_DUE_DAYS ? 'due' : 'ok', reason: `最後一次 deep audit 證據在 ${days} 天前(超過 ${DEEP_AUDIT_DUE_DAYS} 天列出;AGENTS.md 稽核表 Tier 3「季度」)` })
@@ -135,6 +165,59 @@ export function dueAiSkills({ branchCommits, deepAuditLastAt, governanceHealthLa
     out.push({ skill: '/governance-health', state: 'unmeasured', reason: `讀不到執行紀錄(${health?.reason || '格式不對'})—— 不當成最近跑過` })
   }
   return out
+}
+
+/**
+ * 人為觸發(T1 / on-demand)的「該由人看」(BL-279 規格 (1):需要人看了,由機器偵測並提出)。一個通用判定涵蓋所有宣告了到期條件的列:
+ * 清單列的 `humanDue` = { when: 'added' | 'changed', paths: [路徑前綴…], endsWith?: [副檔名…], source: { file, quote } }(出處 = 寫著「什麼時候該跑」的那一句)。
+ * 證據 = 這條分支(origin/main..HEAD)碰到那些路徑的 commit(added 只算新增的檔)vs 那支技能最後一次執行紀錄(lastSkillRun;
+ * 跑完 `node scripts/lib/defense-health.mjs --record-run=<技能名>`)。
+ *   有碰到、而且碰到之後沒有執行紀錄 → due(印「👀 該由人看」,不擋:看不看、怎麼看是人的判斷)
+ *   有碰到、執行紀錄晚於最後一個碰到的 commit → ok;沒碰到 → 不列
+ *   分支讀不到 / 紀錄壞了 → unmeasured(量不到,不當成沒到期)
+ * rows = 帶 humanDue 的清單列;branchChanges = [{ at: Date, files: [{ status, path }] }] 或 null;lastRun(skill) → lastSkillRun 的回傳。純函式。
+ */
+export function dueHumanReviews({ rows = [], branchChanges, lastRun }) {
+  const out = []
+  for (const row of rows) {
+    const due = row?.humanDue
+    if (!due || !Array.isArray(due.paths)) continue
+    const skill = String(row.id).replace(/^[a-z-]+:/, '')
+    const where = `${due.source?.file}「${due.source?.quote}」`
+    if (!Array.isArray(branchChanges)) { out.push({ id: row.id, skill, state: 'unmeasured', reason: '讀不到這條分支的改動(git log origin/main..HEAD)—— 不當成沒碰到', files: [] }); continue }
+    const touches = (file) => (due.when === 'added' ? file.status === 'A' : true)
+      && due.paths.some((prefix) => file.path === prefix || file.path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))
+      && (!Array.isArray(due.endsWith) || due.endsWith.some((suffix) => file.path.endsWith(suffix)))
+    const hits = branchChanges.map((commit) => ({ at: commit.at, files: commit.files.filter(touches) })).filter((commit) => commit.files.length)
+    if (!hits.length) continue
+    const latest = hits.reduce((max, commit) => (commit.at > max ? commit.at : max), hits[0].at)
+    const files = [...new Set(hits.flatMap((commit) => commit.files.map((file) => file.path)))].sort()
+    let record
+    try { record = lastRun(skill) } catch (error) { record = { state: 'unreadable', reason: error.message } }
+    const sample = `${files.slice(0, 3).join('、')}${files.length > 3 ? ` 等 ${files.length} 個檔` : ''}`
+    if (record?.state === 'read' && record.at instanceof Date && !Number.isNaN(record.at.getTime())) {
+      out.push({ id: row.id, skill, state: record.at >= latest ? 'ok' : 'due', files, reason: record.at >= latest ? `上次執行紀錄晚於這條分支最後一次碰到 ${sample}` : `這條分支在上次執行紀錄之後又${due.when === 'added' ? '新增' : '改'}了 ${sample}(出處 ${where})` })
+    } else if (record?.state === 'none') {
+      out.push({ id: row.id, skill, state: 'due', files, reason: `這條分支${due.when === 'added' ? '新增' : '改'}了 ${sample},本機沒有執行紀錄(出處 ${where})` })
+    } else {
+      out.push({ id: row.id, skill, state: 'unmeasured', files, reason: `讀不到執行紀錄(${record?.reason || '格式不對'})—— 不當成看過了` })
+    }
+  }
+  return out
+}
+
+/** git log --format=%x1e%cI --name-status 的輸出 → [{ at, files: [{ status, path }] }];讀不出時間的 commit 讓整份變 null(量不到)。純函式。 */
+export function parseBranchChanges(stdout) {
+  const commits = []
+  for (const chunk of String(stdout ?? '').split('\x1e').map((part) => part.trim()).filter(Boolean)) {
+    const [head, ...lines] = chunk.split('\n')
+    const at = new Date(head.trim())
+    if (Number.isNaN(at.getTime())) return null
+    const files = lines.map((line) => line.split('\t')).filter((cells) => cells.length >= 2 && /^[A-Z]/.test(cells[0]))
+      .map((cells) => ({ status: cells[0][0], path: cells[cells.length - 1] }))
+    commits.push({ at, files })
+  }
+  return commits
 }
 
 /** 技能執行紀錄的檔案路徑(不檢查存在)。gitDirectory = `git rev-parse --absolute-git-dir`。 */
@@ -175,7 +258,11 @@ export function formatDefenseHealthLines(health) {
   }
   for (const item of health?.shouldFire || []) {
     if (item.verdict === 'unmeasured') lines.push(`   ⚠️ ${item.file} 該出手 vs 成功:量不到(${item.reason || '讀不到 run 清單'})`)
-    else if (item.verdict === 'never-succeeded') lines.push(`   🔴 ${item.file} 該出手 ${item.shouldFire} 次、成功 0 次(最近 ${item.seen} 次觸發)—— 這道防線從沒成功過`)
+    else if (item.verdict === 'never-succeeded') {
+      const tracked = item.trackedBy === null || item.trackedBy === undefined ? '待辦讀不到,量不到有沒有人在處理'
+        : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : '沒有任何未結待辦點名它 —— release:auto 不合併,先開一項待辦(點名這支 workflow 檔)或修好'
+      lines.push(`   ${Array.isArray(item.trackedBy) && !item.trackedBy.length ? '🚫' : '🔴'} ${item.file} 該出手 ${item.shouldFire} 次、成功 0 次(最近 ${item.seen} 次觸發)—— 這道防線從沒成功過(必處理):${tracked}`)
+    }
     else if (item.verdict === 'idle') lines.push(`   ⓘ ${item.file}:最近 ${item.seen} 次觸發都不需要出手`)
     else lines.push(`   ⓘ ${item.file} 該出手 ${item.shouldFire} 次、成功 ${item.success} 次`)
   }
@@ -198,6 +285,13 @@ export function formatDefenseHealthLines(health) {
     const mark = item.state === 'due' ? '🔔' : item.state === 'unmeasured' ? '⚠️' : 'ⓘ'
     lines.push(`   ${mark} ${item.skill}:${item.state === 'due' ? '到期 —— 這一批收尾前跑一次。' : item.state === 'unmeasured' ? '量不到 —— ' : ''}${item.reason}`)
   }
+  const human = health?.humanReviews
+  if (!Array.isArray(human)) lines.push('   ⚠️ 人為觸發(該由人看):量不到(沒有讀回)')
+  else if (!human.length) lines.push(`   ⓘ 人為觸發(該由人看):宣告了到期條件的 ${health.humanRowsDeclared ?? '?'} 列,這條分支都沒碰到`)
+  for (const item of human || []) {
+    const mark = item.state === 'due' ? '👀' : item.state === 'unmeasured' ? '⚠️' : 'ⓘ'
+    lines.push(`   ${mark} /${item.skill}:${item.state === 'due' ? `該由人看(不擋)—— ${item.reason};看完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : item.state === 'unmeasured' ? `量不到 —— ${item.reason}` : item.reason}`)
+  }
   return lines
 }
 
@@ -208,7 +302,7 @@ const parseJson = (response) => { try { return JSON.parse(response.text) } catch
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -219,7 +313,9 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   workflowRunFiles.forEach((file, index) => {
     const body = first[index]?.ok ? parseJson(first[index]) : null
     const runs = Array.isArray(body?.workflow_runs) && body.workflow_runs.every((run) => run.event === 'workflow_run' && lower(run.status) === 'completed') ? body.workflow_runs : null
-    health.shouldFire.push({ ...classifyShouldFire({ file, runs }), reason: runs ? undefined : `HTTP ${first[index]?.code ?? '?'} 或篩選沒生效` })
+    const verdict = classifyShouldFire({ file, runs })
+    const trackedBy = verdict.verdict === 'never-succeeded' ? (backlogItems ? openItemsMentioning(backlogItems, file) : null) : undefined
+    health.shouldFire.push({ ...verdict, trackedBy, reason: runs ? verdict.reason : `HTTP ${first[index]?.code ?? '?'} 或篩選沒生效` })
   })
   const ciResponse = first[workflowRunFiles.length]
   const ciBody = ciResponse?.ok ? parseJson(ciResponse) : null
@@ -281,12 +377,19 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   let healthRun
   try { healthRun = governanceHealthLastRun() } catch (error) { healthRun = { state: 'unreadable', reason: error.message } }
   health.aiSkills = dueAiSkills({ branchCommits, deepAuditLastAt: lastAudit, governanceHealthLastRun: healthRun, now })
+  const changes = git(['log', '--format=%x1e%cI', '--name-status', 'origin/main..HEAD'])
+  health.humanRowsDeclared = humanRows.length
+  health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun })
   return health
 }
 
-/** 本機 deep audit 證據的最新時間(.git/governance-runtime/deep-audit 底下最新的檔)。沒有 = null。 */
-export function newestDeepAuditEvidence(gitCommonDir) {
-  const root = join(gitCommonDir, 'governance-runtime', 'deep-audit')
+/**
+ * 本機 deep audit 證據的最新時間(寫入端 = deep-audit-evidence-contract 經 governance-runtime-evidence 寫在
+ * `<git rev-parse --absolute-git-dir>/governance-runtime/evidence/deep-audit` 底下)。沒有 = null。
+ * gitDirectory 必須是寫入端用的同一個(--absolute-git-dir,不是 --git-common-dir:linked worktree 兩者不同)。
+ */
+export function newestDeepAuditEvidence(gitDirectory) {
+  const root = join(gitDirectory, 'governance-runtime', 'evidence', 'deep-audit')
   if (!existsSync(root)) return null
   let newest = 0
   const walk = (dir, depth) => {

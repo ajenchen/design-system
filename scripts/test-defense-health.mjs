@@ -3,14 +3,15 @@
 // 「篩選寫在網址上 ≠ 回來的就是那種東西」與「0 筆 ≠ 沒有」。CI:ci.yml governance-control-plane 的 BL-279 那一步。
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
-  classifyShouldFire, dueAiSkills, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
-  lastSkillRun, openItemsMentioning, readDefenseHealth, recordSkillRun, skillRunFile, zeroCatchCandidates,
+  classifyShouldFire, defenseMergeStop, dueAiSkills, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
+  lastSkillRun, newestDeepAuditEvidence, openItemsMentioning, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
 } from './lib/defense-health.mjs'
+import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
 
 const items = [
   { id: 'BL-1', status: 'open', title: '修 governance-harnesses.yml 的預算' },
@@ -46,6 +47,33 @@ test('該出手 vs 成功(BL-280 形狀):該出手 ≥ 2、成功 0 → never-su
   assert.equal(classifyShouldFire({ file: 'x.yml', runs: [run('failure')] }).verdict, 'ok') // 只出手 1 次:還不能說「從沒成功過」
   assert.equal(classifyShouldFire({ file: 'x.yml', runs: [run('skipped'), run('skipped')] }).verdict, 'idle')
   assert.equal(classifyShouldFire({ file: 'x.yml', runs: null }).verdict, 'unmeasured')
+  // 0 筆 ≠ 沒發生:被跟的 workflow 每跑完一次它就該被觸發一次;0 筆 = 量不到(也可能是 workflows: 名字寫錯、從沒被觸發)
+  assert.equal(classifyShouldFire({ file: 'x.yml', runs: [] }).verdict, 'unmeasured')
+})
+
+test('合併前停點(defenseMergeStop):排程升級沒人點名 / 從沒成功過沒人點名 → 停並指名;有人點名、量不到、讀不到 → 不停', () => {
+  const never = (file, trackedBy) => ({ file, verdict: 'never-succeeded', shouldFire: 53, success: 0, seen: 60, trackedBy })
+  const stop = (health) => defenseMergeStop(health)
+  assert.deepEqual(stop({ schedules: { blocking: ['a11y-and-size.yml'] }, shouldFire: [] }), { stop: true, workflows: ['a11y-and-size.yml'], schedules: ['a11y-and-size.yml'], neverSucceeded: [] })
+  assert.deepEqual(stop({ schedules: { blocking: [] }, shouldFire: [never('ci-instrument-rerun.yml', [])] }).workflows, ['ci-instrument-rerun.yml'])
+  assert.equal(stop({ schedules: { blocking: [] }, shouldFire: [never('ci-instrument-rerun.yml', ['BL-280'])] }).stop, false, '有未結待辦點名 = 處理中,不停')
+  assert.equal(stop({ schedules: { blocking: [] }, shouldFire: [never('ci-instrument-rerun.yml', null)] }).stop, false, '待辦讀不到 = 量不到有沒有人處理,不停也不說沒人處理')
+  assert.equal(stop({ schedules: { blocking: [] }, shouldFire: [{ file: 'x.yml', verdict: 'unmeasured' }, { file: 'y.yml', verdict: 'ok', trackedBy: [] }] }).stop, false)
+  assert.equal(stop({ schedules: null, shouldFire: [] }).stop, false)
+  assert.equal(stop(null).stop, false)
+  assert.equal(stop({ error: '讀防線健康時丟錯' }).stop, false)
+  assert.deepEqual(stop({ schedules: { blocking: ['b.yml', 'a.yml'] }, shouldFire: [never('a.yml', [])] }).workflows, ['a.yml', 'b.yml'], '去重、排序')
+  // 印出來的那一行要講清楚會擋
+  assert.match(formatDefenseHealthLines({ schedules: null, shouldFire: [never('ci-instrument-rerun.yml', [])] }).join('\n'), /🚫 ci-instrument-rerun\.yml 該出手 53 次、成功 0 次.*release:auto 不合併/)
+  assert.match(formatDefenseHealthLines({ schedules: null, shouldFire: [never('ci-instrument-rerun.yml', ['BL-280'])] }).join('\n'), /🔴 ci-instrument-rerun\.yml .*處理中:BL-280/)
+})
+
+test('合併前停點的停點登記在機器正本:release-workflow.json 合併那一步 stops 有它、release-orchestrator 呼叫 defenseMergeStop', () => {
+  const workflow = JSON.parse(readFileSync(new URL('../infra/governance/release-workflow.json', import.meta.url), 'utf8'))
+  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked'])
+  assert.equal(workflow.steps.filter((step) => step.stops).length, 1, '只有合併那一步有停點')
+  const orchestrator = readFileSync(new URL('./release-orchestrator.mjs', import.meta.url), 'utf8')
+  assert.match(orchestrator, /defenseMergeStop\(report\.defenseHealth\)/)
 })
 
 test('假紅歸族:同一個 job 名歸一族;matrix 的 (i/n) 後綴不影響點名;沒人點名 = 未歸族', () => {
@@ -70,15 +98,50 @@ test('到期的 T5 技能:2 個修正 commit 沒掃 → /scan-similar-bugs 到�
   assert.equal(isFixCommit('fix(release): x'), true)
   assert.equal(isFixCommit('修 Tag 量具'), true)
   assert.equal(isFixCommit('feat: x'), false)
+  // 本 repo 現行的標題寫法(BL 編號開頭;2026-12-07 規格核對抓到舊判定在這種標題下 0 命中)
+  assert.equal(isFixCommit('BL-279:本機照 CI 跑抓到的四紅修掉(閘宣告、移動的行號引用、夜間 harness 登記、治理快照)'), true)
+  assert.equal(isFixCommit('cui 規格核對必修 3 條(內容不實):header-canonical contentRow 命名句照實'), true)
+  assert.equal(isFixCommit('BL-272 新閘 SETTLE_FRAMES 對齊全庫 10;governance:generate 重生'), false)
+  assert.equal(isFixCommit('BL-200: hotfixes for prefix'), false, 'fix 要是獨立的字,hotfixes / prefix 不算')
+  assert.equal(isFixCommit('BL-200: fixes the drag preview'), true)
   const scan = (commits) => dueAiSkills({ branchCommits: commits, deepAuditLastAt: new Date(), now: new Date() })[0].state
   assert.equal(scan([{ subject: 'fix: a' }, { subject: '修 b' }]), 'due')
-  assert.equal(scan([{ subject: 'fix: a' }, { subject: '修 b' }, { subject: 'chore', body: '跑了 /scan-similar-bugs' }]), 'ok')
+  assert.equal(scan([{ subject: 'BL-279:四紅修掉' }, { subject: 'cui 規格核對必修 3 條' }]), 'due', '現行標題寫法也要算得到')
+  assert.equal(scan([{ subject: 'fix: a' }, { subject: '修 b' }, { subject: 'chore', body: '掃描結果\nSimilar-Bugs-Scan: DS-wide grep 3 處同族,已一起修' }]), 'ok')
+  // 「掃過」只認獨立一行的紀錄;訊息裡提到技能名不算(2026-12-07 規格核對:本包自己的 commit 提到這個字就讓它成立)
+  assert.equal(scan([{ subject: 'fix: a' }, { subject: '修 b' }, { subject: 'BL-279', body: 'M10 機械面改成 /scan-similar-bugs 到期提醒' }]), 'due')
+  assert.equal(recordsSimilarBugsScan('x\nSimilar-Bugs-Scan:'), false, '空的紀錄不算')
+  assert.equal(recordsSimilarBugsScan('see Similar-Bugs-Scan: later'), false, '不在行首不算')
   assert.equal(scan([{ subject: 'fix: a' }]), 'ok')
   assert.equal(scan(null), 'unmeasured')
   const audit = (lastAt, now) => dueAiSkills({ branchCommits: [], deepAuditLastAt: lastAt, now })[1].state
   assert.equal(audit(new Date('2026-08-01T00:00:00Z'), new Date('2026-12-06T00:00:00Z')), 'due')
   assert.equal(audit(new Date('2026-11-01T00:00:00Z'), new Date('2026-12-06T00:00:00Z')), 'ok')
   assert.equal(audit(null), 'unmeasured')
+})
+
+test('/design-system-audit 的「上次跑」讀寫入端真正寫的那個資料夾(governance-runtime-evidence 解析的 evidence/deep-audit)', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'defense-health-deep-audit-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    assert.equal(spawnSync('git', ['init', '-q'], { cwd: repo }).status, 0)
+    const gitDirectory = spawnSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
+    assert.equal(newestDeepAuditEvidence(gitDirectory), null, '還沒有證據 = null(量不到)')
+    // 寫入端的路徑由它自己算(deep-audit-evidence-contract 經 governance-runtime-evidence),不是本測試手寫
+    ensureRuntimeEvidenceDirectory({ repoRoot: repo, relativePath: 'deep-audit/runs/r1' })
+    const manifest = resolveRuntimeEvidencePath({ repoRoot: repo, relativePath: 'deep-audit/runs/r1/run-manifest.json' })
+    writeFileSync(manifest, '{}')
+    const at = newestDeepAuditEvidence(gitDirectory)
+    assert.ok(at instanceof Date && Date.now() - at.getTime() < 60000, `寫入端放的證據要讀得到(實得 ${at})`)
+    // 反面:只放在舊的錯路徑(少一層 evidence/)→ 讀不到
+    const other = mkdtempSync(join(tmpdir(), 'defense-health-deep-audit-wrong-'))
+    mkdirSync(join(other, 'governance-runtime', 'deep-audit', 'runs', 'r1'), { recursive: true })
+    writeFileSync(join(other, 'governance-runtime', 'deep-audit', 'runs', 'r1', 'run-manifest.json'), '{}')
+    assert.equal(newestDeepAuditEvidence(other), null)
+    rmSync(other, { recursive: true, force: true })
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
 })
 
 test('/governance-health 月度觸發(BL-279 #3):紀錄 > 30 天 → 到期;30 天內 → 不到期;沒有紀錄 → 到期;紀錄壞了 → 量不到', () => {
@@ -120,6 +183,75 @@ test('/governance-health 執行紀錄真檔來回:記錄 → 讀到;把紀錄日
   }
 })
 
+// 夾具路徑一律用 fixture/ 底下的假路徑(純函式只比前綴與副檔名;不寫任何真實元件檔名)
+test('人為觸發的「該由人看」(dueHumanReviews):碰到宣告的路徑、之後沒執行紀錄 → due;紀錄較新 → ok;沒碰到 → 不列;讀不到 → 量不到', () => {
+  const gate = { id: 'skill:component-quality-gate', humanDue: { when: 'added', paths: ['fixture/components/'], endsWith: ['.spec.md'], source: { file: 'AGENTS.md', quote: 'merge 前 invoke `/component-quality-gate`' } } }
+  const reviewer = { id: 'skill:canonical-reviewer', humanDue: { when: 'changed', paths: ['fixture/AGENTS.md', 'fixture/rules/'], source: { file: 'x/SKILL.md', quote: 'use after material canonical edits' } } }
+  const at = (iso) => new Date(iso)
+  const changes = [
+    { at: at('2026-12-05T00:00:00Z'), files: [{ status: 'A', path: 'fixture/components/Rating/rating.spec.md' }, { status: 'A', path: 'fixture/components/Rating/index.ts' }] },
+    { at: at('2026-12-06T00:00:00Z'), files: [{ status: 'M', path: 'fixture/rules/work-process.md' }] },
+  ]
+  const none = () => ({ state: 'none' })
+  const out = dueHumanReviews({ rows: [gate, reviewer], branchChanges: changes, lastRun: none })
+  assert.deepEqual(out.map((item) => [item.skill, item.state]), [['component-quality-gate', 'due'], ['canonical-reviewer', 'due']])
+  assert.deepEqual(out[0].files, ['fixture/components/Rating/rating.spec.md'], 'endsWith 只認 spec.md')
+  // 只改既有的(M)、不是新增 → component-quality-gate 不列;路徑前綴不得只靠字串開頭(rules-extra/ 不是 rules/)
+  const edits = [{ at: at('2026-12-05T00:00:00Z'), files: [{ status: 'M', path: 'fixture/components/Old/old.spec.md' }, { status: 'M', path: 'fixture/rules-extra/x.md' }] }]
+  assert.deepEqual(dueHumanReviews({ rows: [gate, reviewer], branchChanges: edits, lastRun: none }), [])
+  // 執行紀錄晚於最後一個碰到的 commit → ok;早於 → due(看過之後又改了)
+  const ran = (iso) => () => ({ state: 'read', at: at(iso) })
+  assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: ran('2026-12-06T01:00:00Z') })[0].state, 'ok')
+  assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: ran('2026-12-05T12:00:00Z') })[0].state, 'due')
+  // 讀不到:分支讀不到 / 紀錄壞了 / 讀法丟錯 → 量不到,不當成沒到期也不當成看過
+  assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: null, lastRun: none })[0].state, 'unmeasured')
+  assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: () => ({ state: 'unreadable', reason: '壞檔' }) })[0].state, 'unmeasured')
+  assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: () => { throw new Error('EACCES') } })[0].state, 'unmeasured')
+  // 印出來:👀 + 記錄指令;不擋(不進 defenseMergeStop)
+  const lines = formatDefenseHealthLines({ schedules: null, shouldFire: [], humanReviews: out, humanRowsDeclared: 2 }).join('\n')
+  assert.match(lines, /👀 \/component-quality-gate:該由人看\(不擋\).*rating\.spec\.md.*--record-run=component-quality-gate/)
+  assert.equal(defenseMergeStop({ schedules: { blocking: [] }, shouldFire: [], humanReviews: out }).stop, false)
+  assert.match(formatDefenseHealthLines({ schedules: null, humanReviews: [], humanRowsDeclared: 3 }).join('\n'), /宣告了到期條件的 3 列,這條分支都沒碰到/)
+  assert.match(formatDefenseHealthLines({ schedules: null }).join('\n'), /人為觸發\(該由人看\):量不到/)
+})
+
+test('parseBranchChanges:git log --format=%x1e%cI --name-status 的真輸出;改名取新路徑;時間讀不出 → null(量不到)', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'defense-health-branch-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    const git = (...args) => spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { cwd: repo, encoding: 'utf8' })
+    assert.equal(git('init', '-q', '-b', 'main').status, 0)
+    mkdirSync(join(repo, 'docs'), { recursive: true })
+    writeFileSync(join(repo, 'docs', 'a.md'), 'a\n')
+    assert.equal(git('add', '-A').status, 0); assert.equal(git('commit', '-qm', 'base').status, 0)
+    assert.equal(git('switch', '-qc', 'work').status, 0)
+    writeFileSync(join(repo, 'docs', 'b.spec.md'), 'b\n')
+    assert.equal(git('add', '-A').status, 0); assert.equal(git('commit', '-qm', 'add b').status, 0)
+    assert.equal(git('mv', 'docs/a.md', 'docs/c.md').status, 0); assert.equal(git('commit', '-qm', 'rename').status, 0)
+    const log = git('log', '--format=%x1e%cI', '--name-status', 'main..HEAD')
+    assert.equal(log.status, 0)
+    const parsed = parseBranchChanges(log.stdout)
+    assert.equal(parsed.length, 2)
+    assert.deepEqual(parsed.flatMap((commit) => commit.files).map((file) => `${file.status} ${file.path}`).sort(), ['A docs/b.spec.md', 'R docs/c.md'])
+    assert.ok(parsed.every((commit) => commit.at instanceof Date && !Number.isNaN(commit.at.getTime())))
+    assert.equal(parseBranchChanges('\x1enot-a-date\nM\tx'), null)
+    assert.deepEqual(parseBranchChanges(''), [])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test('readDefenseHealth:人為觸發列交給 dueHumanReviews;git log 讀不到 → 量不到', () => {
+  const rows = [{ id: 'skill:canonical-reviewer', humanDue: { when: 'changed', paths: ['fixture/AGENTS.md'], source: { file: 'x', quote: 'use after material canonical edits' } } }]
+  const batch = fakeBatch([[/ci\.yml\/runs/, { workflow_runs: [] }]])
+  const git = (ok) => (args) => (args.includes('--name-status') ? { ok, stdout: '\x1e2026-12-06T00:00:00+08:00\n\nM\tfixture/AGENTS.md\n' } : { ok: true, stdout: '' })
+  const due = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: git(true), humanRows: rows, skillLastRun: () => ({ state: 'none' }) })
+  assert.deepEqual(due.humanReviews.map((item) => item.state), ['due'])
+  assert.equal(due.humanRowsDeclared, 1)
+  const unreadable = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: git(false), humanRows: rows, skillLastRun: () => ({ state: 'none' }) })
+  assert.deepEqual(unreadable.humanReviews.map((item) => item.state), ['unmeasured'])
+})
+
 test('openItemsMentioning:只算未結(open / in-progress / blocked)', () => {
   assert.deepEqual(openItemsMentioning(items, 'a11y-and-size.yml'), [])
   assert.deepEqual(openItemsMentioning(items, 'governance-harnesses.yml'), ['BL-1'])
@@ -146,7 +278,8 @@ test('readDefenseHealth:篩選沒生效(回來的 event 不對)→ 量不到,不
 
 test('readDefenseHealth:PR CI 回 0 筆 → 量不到(證明不了查詢拿得到資料),不讀成「沒有假紅」', () => {
   const health = readDefenseHealth({ ...base, githubBatch: fakeBatch([[/rerun\.yml\/runs/, { workflow_runs: [] }], [/ci\.yml\/runs/, { workflow_runs: [] }]]) })
-  assert.equal(health.shouldFire[0].verdict, 'idle')
+  assert.equal(health.shouldFire[0].verdict, 'unmeasured', 'workflow_run 類 0 筆 = 量不到,不是「不需要出手」')
+  assert.match(formatDefenseHealthLines(health).join('\n'), /rerun\.yml 該出手 vs 成功:量不到\(最近 0 次觸發/)
   assert.match(health.falseReds.reason, /0 筆/)
   assert.match(formatDefenseHealthLines(health).join('\n'), /假紅\(重跑才綠\):量不到/)
 })

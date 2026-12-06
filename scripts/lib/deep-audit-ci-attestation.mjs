@@ -8,7 +8,8 @@
 //   1. CI 執行的 head_sha 與稽核快照的 HEAD 逐字相同(40 碼);稽核時工作樹必須乾淨(含未追蹤檔),否則 CI 驗的不是稽核的內容。
 //   2. workflow 是 release-workflow.json 的 PR CI 檔、repository 是同一份的 automation.repository。
 //   3. 執行已完成、結論 success。
-//   4. 那一維的每一條指令都在 ci.yml 找得到(逐字相同,或 package.json 別名展開後逐字相同);每一個跑它的 job(matrix 每一格)
+//   4. 那一維的每一條指令都在 ci.yml 找得到(逐字相同,或 package.json 別名展開後逐字相同;而且那個 step 的 working-directory
+//      等於計畫指令的 cwd —— 根目錄的 build 不得被 apps/template 底下的同名 build 冒充,2026-12-07 規格核對 gates#2);每一個跑它的 job(matrix 每一格)
 //      都有讀回、結論 success,而且那個 step 讀回的結論是 success —— skipped 不算(路徑篩選跳過的 job 等於沒驗)。
 //   5. job 清單讀不完整(total_count 對不上)、篩選沒生效(回來的 head_sha 不對)→ 量不到,不接受(M37 第八種形狀)。
 
@@ -35,10 +36,13 @@ function equivalentForms(line, packageScripts) {
  */
 export function mapPlanCommandsToCiSteps({ commands, steps, packageScripts }) {
   const out = new Map()
+  const directoryKey = (directory) => norm(directory || '.').replace(/^\.\/+/, '').replace(/\/+$/, '') || '.'
+  const sameDirectory = (stepDirectory, commandDirectory) => directoryKey(stepDirectory) === directoryKey(commandDirectory)
   for (const command of commands) {
     const wanted = equivalentForms(command.argv.join(' '), packageScripts)
     const hits = []
     for (const step of steps) {
+      if (!sameDirectory(step.workingDirectory, command.cwd)) continue
       const matches = step.commands.some((line) => {
         const forms = equivalentForms(line, packageScripts)
         return [...forms].some((form) => wanted.has(form))

@@ -22,7 +22,7 @@ description: Run at batch end when release:status lists it under 防線健康(�
 **強制(auto-chain)— batch-end only**(2026-05-12 重構,per independent review):
 - multi-issue session 結束後**一次**(不是每 fix 一次)
 - session 內 ≥ 2 fix commit 觸發批次 root-pattern scan
-- 機械觸發 = `npm run release:status`(release:auto 每輪都印)的「防線健康」:這條分支 ≥ 2 個修正 commit、又沒有任何 commit 訊息寫 `scan-similar-bugs` → 列成到期(判定在 `scripts/lib/defense-health.mjs`,觸發層級 T5 見 `design-system-audit/references/rule-placement.md`「觸發層級」)。跑完在 commit 訊息寫 `scan-similar-bugs`,它就不再列。(session_start 原本的 Check 6 結果只寫進從不輸出的提醒變數,2026-11-18 刪除)
+- 機械觸發 = `npm run release:status`(release:auto 每輪都印)的「防線健康」:這條分支 ≥ 2 個修正 commit(標題任一處含「修」或 fix 這個字)、又沒有任何 commit 訊息有獨立一行 `Similar-Bugs-Scan: <範圍與結果>` → 列成到期(判定在 `scripts/lib/defense-health.mjs` 的 `isFixCommit` / `recordsSimilarBugsScan`,觸發層級 T5 見 `design-system-audit/references/rule-placement.md`「觸發層級」)。跑完在 commit 訊息加那一行,它就不再列;只在訊息裡提到技能名不算。(session_start 原本的 Check 6 結果只寫進從不輸出的提醒變數,2026-11-18 刪除)
 
 **手動 invoke**:
 - user 明言「掃同類 bug / 看其他元件有沒有 / 全 DS scan」
@@ -167,7 +167,7 @@ N 個 candidate 的修法 scope由 agent 依 frozen scope、canonical、tests �
 | `/design-system-audit` | full-dim batch audit | 本 skill 抓不到的 architectural pattern audit 補位 |
 | `/visual-audit` | 單次視覺對齊 | Phase 3 verify 用 |
 | `/scan-similar-bugs`(本) | **batch-end root-pattern grep + verify** | M10 mechanical 落地 |
-| `/knowledge-prune` | 季度 governance prune | 不重複 |
+| `/knowledge-prune` | governance prune(session_start:上次 prune 超過 180 天或各檔門檻到了才觸發) | 不重複 |
 | `check_canonical_propagation.sh` E.2(hook;原 check_l3_primitive_import.sh folded 折入,P0 BLOCK) | L3 primitive import 違規 | 即時 detect,本 skill 是 batch retro scan |
 | `pre_write_subsumption_check.sh`(retired 2026-06 → canonical `hooks/retired/`;新 file / M-row 治理由 `session_start_governance_check.sh` + `enforce_home_charter.sh` 現役防線接手)| 新 file / M-row | 不重複 |
 

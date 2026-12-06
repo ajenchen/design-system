@@ -462,7 +462,7 @@ jobs:
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_init_project.sh "$RUNNER_TEMP"
 
       # 2026-11-20(knowledge-prune WP-21):下面這些閘原本只有夜間 governance-harnesses.yml 經各自的配對 meta-test 在跑 ——
-      # 那條 lane「is not a required check and never blocks the five-step release」(governance-harnesses.yml 檔頭),
+      # 那條 lane 不是 required check(governance-harnesses.yml 檔頭;單晚紅不擋發版,連 2 次沒綠又沒人點名才在合併前停),
       # PR 上沒有任何東西會因為它們變紅(gate-reachability 的「只在夜間可達」清單)。挑出不開瀏覽器、主判定不寫檔、
       # 在當下 HEAD 上主判定與紅面都綠的接進來:每支先跑主判定(紅了直接印出違規在哪),再跑它的紅面
       # (配對 meta-test 或 --selftest,證明它在該紅的時候會紅)。
@@ -1770,7 +1770,7 @@ jobs:
 
       # 2026-10-14(SM6):產品樣板裡的 Button「純圖示」忠實複製品 vs DS 正式 story,像素 + DOM 雙軌比對。原本只在每週四的
       # Composition Fidelity 排程跑 —— 903ef551 改了 DS story 的版面、樣板複製品沒跟上,這個比對不在 PR CI 裡,合併後隔週才會紅。
-      # 指令與排程逐字相同(同一份 storybook build 已含樣板 story);本機約 5 秒,這個 job 預估 7–8 分(上限 15)。2026-12-06 起只在第 b 格跑(見 job 檔頭)。
+      # 指令與 composition-fidelity.yml(2026-12-07 起只剩手動,排程退場)逐字相同(同一份 storybook build 已含樣板 story);本機約 5 秒,這個 job 預估 7–8 分(上限 15)。2026-12-06 起只在第 b 格跑(見 job 檔頭)。
       - name: Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)
         if: matrix.part == 'b'
         run: |
@@ -3781,6 +3781,12 @@ jobs:
       - name: Build publishable libraries and declarations
         run: npm run build:lib
 
+      # 2026-12-07(BL-279 規格 (4);規格核對 classify M4):deep audit 第 87 項的 dogfood 原本只在叫 deep audit 時才跑。它與下一步
+      # 不等價(多 Step 0 鏡像漂移、4.5 出貨檔清單、4.6 bin、最小專案「不鎖版」安裝 react@19 / vite@7 → 抓漏宣告的 peer),
+      # 所以接進 PR 必過,不拿下一步代替。直連 registry.npmjs.org(本機沙箱 npm 封閉,第一次實測結果只在 CI 讀得到)。
+      - name: Dogfood prepublish(packed DS → fresh unpinned consumer install → vite build)
+        run: node scripts/dogfood-prepublish-verify.mjs
+
       - name: Fresh consumer and upgrade dry-run from the packed release train through a local TLS npm mirror (networked)
         shell: bash
         run: |
@@ -3886,7 +3892,7 @@ jobs:
 
       # 2026-12-06(BL-279;規則 = rule-placement.md「觸發層級」T4 與補充 1、2):只隨 commit 變的確定性檢查,原本只在
       # /design-system-audit 被叫、每週一的 packaging-canary、或寫入當下的 hook 才跑 —— 沒人叫就不跑。搬進 PR 必過;
-      # 技能要看細節時讀同一個 commit 的這一步結果(deep audit runner 目前仍在本機再跑一次,改讀 CI 結果是 BL-279 剩下的一項)。
+      # 技能要看細節時讀同一個 commit 的這一步結果(deep audit:run-deterministic-deep-audit.mjs --from-ci 寫 CI_ATTESTED 收據、不在本機重跑)。
       # 清單與接線由 gate-reachability-invariant.mjs 對 failure-class-registry.json defenses 驗。
       # 每支搬之前在 main 樹上實測綠(會紅的先判真問題 / 量具:compile-stories 讀不懂同檔字面常數、code-quality-audit 行數差一
       # 與把 import type 算成循環 —— 三個都是量具,已修;既有欠債在各自的凍結名單,只准縮)。本機秒數(負載 6–12):

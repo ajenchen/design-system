@@ -762,8 +762,12 @@ test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 
   assert.doesNotMatch(statusBlock, /defenseHealth/, '防線健康不進五步判定(只有 runner 合併前那一道)')
   const runnerBlock = src.slice(src.indexOf('export function executeAutomaticRelease('), src.indexOf('function main('))
   const mergeBlock = runnerBlock.slice(runnerBlock.indexOf("if (incomplete.id === 'merge')"), runnerBlock.indexOf("'pr', 'merge'"))
-  assert.match(mergeBlock, /report\.defenseHealth\?\.schedules\?\.blocking/, '合併前必須讀排程升級的 blocking')
+  // 2026-12-07(規格核對 gates#5 / gates#8):合併前停點改由純函式 defenseMergeStop 判(排程連紅 + 從沒成功過,都要沒人點名),
+  // 而且只在 release-workflow.json 合併那一步登記了這個停點時才擋(判定表在 scripts/test-defense-health.mjs)
+  assert.match(mergeBlock, /stops\?\.includes\(DEFENSE_MERGE_STOP\)/, '合併前必須讀機器正本登記的停點')
+  assert.match(mergeBlock, /defenseMergeStop\(report\.defenseHealth\)/, '合併前必須呼叫 defenseMergeStop')
   assert.match(mergeBlock, /DEFENSE_ESCALATION_UNTRACKED/)
+  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked'])
 })
 
 test('consumer completion requires an Actions-bound producer matching the release target', () => {

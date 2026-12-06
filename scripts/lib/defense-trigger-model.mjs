@@ -28,12 +28,19 @@ export const KINDS = ['workflow', 'skill', 'check', 'release-step']
 
 /**
  * 一支 workflow 的 `on:` 事件 → 清單可以宣告的觸發層級。
- * PR 事件 → pr-ci;workflow_run(跟著別的 workflow 跑)→ pr-ci 或 release;排程 → scheduled;
+ * PR 事件 → pr-ci(T4 的 pr-ci = PR CI **必過**;只有必過的那支 —— release-workflow.json automation.ciWorkflow —— 才算);
+ * 有 PR 事件、卻不是必過的那支:PR 上跑的那份不擋合併,有排程就只能宣告 scheduled(2026-12-07 規格核對:focus-deep-gates.yml
+ * 被讀成 pr-ci),沒有排程 = 不在任何一格(紅,逼它答題);
+ * workflow_run(跟著別的 workflow 跑)→ pr-ci 或 release;排程 → scheduled;
  * repository_dispatch / push(本 repo 的發版派工與 main 推送)→ release;只有手動 → human 或 on-demand。
+ * requiredOnPr:這支是不是 PR 必過的那支(呼叫端讀 release-workflow.json;不給 = 當成必過,舊呼叫端相容)。
  */
-export function expectedWorkflowTriggers(events) {
+export function expectedWorkflowTriggers(events, { requiredOnPr = true } = {}) {
   const on = new Set(events)
-  if (['pull_request', 'pull_request_target', 'merge_group'].some((event) => on.has(event))) return ['pr-ci']
+  if (['pull_request', 'pull_request_target', 'merge_group'].some((event) => on.has(event))) {
+    if (requiredOnPr) return ['pr-ci']
+    return on.has('schedule') ? ['scheduled'] : []
+  }
   if (on.has('schedule')) return ['scheduled']
   if (on.has('workflow_run')) return ['pr-ci', 'release']
   if (on.has('repository_dispatch') || on.has('push') || on.has('release') || on.has('workflow_call')) return ['release']
@@ -60,11 +67,20 @@ export function skillClaims(description) {
   return { chains: [...new Set(chains)], periodic }
 }
 
-/** frontmatter 的 description(單行)。讀不到回 null。 */
+/**
+ * frontmatter 的 description。單行照讀;YAML 區塊寫法(`description: >` / `|`,接著縮排的幾行)把縮排行接起來讀 ——
+ * 2026-12-07 規格核對 gates N2:舊版只讀第一行,多行說明被讀成「>」= 沒有宣稱 → 假綠。讀不到回 null。
+ */
 export function skillDescription(skillMarkdown) {
   const front = /^---\n([\s\S]*?)\n---/.exec(String(skillMarkdown ?? ''))
-  const line = front?.[1].split('\n').find((row) => row.startsWith('description:'))
-  return line ? line.slice('description:'.length).trim() : null
+  const rows = front?.[1].split('\n') ?? []
+  const index = rows.findIndex((row) => row.startsWith('description:'))
+  if (index < 0) return null
+  const value = rows[index].slice('description:'.length).trim()
+  if (!/^[>|][-+]?$/.test(value)) return value
+  const block = []
+  for (const row of rows.slice(index + 1)) { if (!/^\s+\S/.test(row)) break; block.push(row.trim()) }
+  return block.length ? block.join(' ') : null
 }
 
 /**
@@ -114,10 +130,24 @@ export function validateDefenseRow(row) {
         ? `${tag}:T4 改排程跑必須寫 postSubmitWhy(PR 預算為什麼裝不下);不是預算理由就是暫時偏離,寫 deviation 並進凍結名單`
         : `${tag}:reason ${row.reason} 與 trigger ${row.trigger} 不相容(${row.reason} 只能是 ${REASON_TRIGGERS[row.reason].join(' / ')});真的暫時偏離要寫 deviation(≥ 20 字,含何時歸位),並進凍結名單`)
     }
-    if (compatible && typeof row.deviation === 'string') errors.push(`${tag}:reason 與 trigger 相容,不該帶 deviation —— 拿掉它,凍結名單會跟著縮`)
+    // 相容卻帶 deviation:只在「宣稱的觸發算不到接線」時合法(例:確定性指令的參數在任何執行面都沒人跑)—— 那由 judgeDefenses 判
   }
   if (row.implementedBy !== undefined && !(Array.isArray(row.implementedBy) && row.implementedBy.every((item) => typeof item === 'string' && item))) {
     errors.push(`${tag}:implementedBy 必須是路徑字串陣列`)
+  }
+  // 人為觸發的到期條件(T1「需要人看由機器偵測提出」;判定 = scripts/lib/defense-health.mjs dueHumanReviews)。
+  // 路徑存在、出處那一句真的在那個檔裡,由呼叫端(gate-reachability)讀檔驗。
+  if (row.humanDue !== undefined) {
+    const due = row.humanDue
+    const strings = (value) => Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string' && item.trim() && !item.includes('..'))
+    if (!['human', 'on-demand'].includes(row.trigger)) errors.push(`${tag}:humanDue 只給人為觸發(human)/ user 主動叫(on-demand)的列`)
+    if (!due || typeof due !== 'object' || Array.isArray(due)) errors.push(`${tag}:humanDue 必須是 object`)
+    else {
+      if (!['added', 'changed'].includes(due.when)) errors.push(`${tag}:humanDue.when 必須是 added(只算新增的檔)/ changed`)
+      if (!strings(due.paths)) errors.push(`${tag}:humanDue.paths 必須是非空的路徑前綴陣列`)
+      if (due.endsWith !== undefined && !strings(due.endsWith)) errors.push(`${tag}:humanDue.endsWith 必須是非空的副檔名陣列`)
+      if (!hasText(due.source?.file, 3) || !hasText(due.source?.quote, 8)) errors.push(`${tag}:humanDue.source 要寫 { file, quote } —— 寫著「什麼時候該跑」的那一句(逐字)`)
+    }
   }
   return errors
 }
@@ -138,9 +168,13 @@ const TRIGGER_LANE = { 'pr-ci': 'pr', scheduled: 'scheduled', release: 'release'
  * @param {(path:string)=>{pr:boolean,scheduled:boolean,release:boolean}|null} input.reachOf
  *        implementedBy 路徑 → 被哪幾條執行面跑到;null = 不認得這個路徑
  * @param {boolean} input.knowledgePruneTriggered knowledge-prune 自己有沒有算得到機械觸發(它的維度宣告 ai-mechanical 時要成立)
+ * @param {string[]|null} input.requiredPrWorkflows PR 必過的 workflow 檔名(release-workflow.json automation.ciWorkflow);null = 全部當必過
  * @returns {{ errors: string[], deviations: string[] }}
+ *
+ * deviation 兩種:(1) reason 與 trigger 不相容(暫時偏離決策表);(2) 相容、但宣稱的觸發算不到接線(例:計畫指令的參數在任何執行面都沒人跑)。
+ * 兩種都進凍結名單。(2) 的列一旦算得到接線 → 紅「已歸位,拿掉 deviation」,名單跟著縮。
  */
-export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, skills = {}, checks = {}, reachOf = () => null, knowledgePruneTriggered = false } = {}) {
+export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, skills = {}, checks = {}, reachOf = () => null, knowledgePruneTriggered = false, requiredPrWorkflows = null } = {}) {
   const errors = []
   const deviations = []
   const seen = new Set()
@@ -155,11 +189,16 @@ export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, 
     if (!actual.has(id)) { errors.push(`${id}:清單有、實際沒有(刪除 / 改名沒同步清單)`); continue }
     if (typeof row.deviation === 'string' && !isCompatible(row)) deviations.push(id)
     if (rowErrors.length) continue
+    // 相容的列帶 deviation:接線錯誤先收在這一列自己的清單,最後才決定是「偏離(收進凍結名單)」還是「已歸位(紅)」
+    const wiredDeviation = typeof row.deviation === 'string' && isCompatible(row)
+    if (wiredDeviation && row.deviation.trim().length < 20) errors.push(`${id}:deviation 必須寫得出原因與何時歸位(≥ 20 字)`)
+    const before = errors.length
     const [kind, name] = [idKind(id), id.slice(id.indexOf(':') + 1)]
     if (kind === 'workflow') {
-      const expected = expectedWorkflowTriggers(workflowEvents[name] || [])
+      const requiredOnPr = !Array.isArray(requiredPrWorkflows) || requiredPrWorkflows.includes(name)
+      const expected = expectedWorkflowTriggers(workflowEvents[name] || [], { requiredOnPr })
       if (!expected.includes(row.trigger)) {
-        errors.push(`${id}:清單寫 ${row.trigger},workflow 的 on:(${(workflowEvents[name] || []).join(', ') || '讀不到'})算出來只能是 ${expected.join(' / ') || '(無)'} —— 改了觸發沒同步清單`)
+        errors.push(`${id}:清單寫 ${row.trigger},workflow 的 on:(${(workflowEvents[name] || []).join(', ') || '讀不到'}${requiredOnPr || !(workflowEvents[name] || []).some((event) => /^pull_request|^merge_group$/.test(event)) ? '' : ';有 PR 事件、但不是 PR 必過的那支'})算出來只能是 ${expected.join(' / ') || '(無)'} —— 改了觸發沒同步清單`)
       }
     } else if (kind === 'skill') {
       const skill = skills[name] || { claims: { chains: [], periodic: [] }, triggers: [], chainParents: {} }
@@ -194,6 +233,10 @@ export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, 
       }
     } else if (kind === 'release-step' && row.trigger !== 'release') {
       errors.push(`${id}:發版步驟只能是 release`)
+    }
+    if (wiredDeviation) {
+      if (errors.length === before) errors.push(`${id}:宣稱的觸發已算得到接線,不該再帶 deviation —— 已歸位,拿掉它,凍結名單會跟著縮`)
+      else { errors.length = before; deviations.push(id) }
     }
   }
   for (const id of inventory) if (!seen.has(id)) errors.push(`${id}:實際有、清單沒有(新增沒有照決策表登記)`)

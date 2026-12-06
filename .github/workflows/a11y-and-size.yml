@@ -3,7 +3,8 @@ name: Bundle Size
 on:
   workflow_dispatch:
   schedule:
-    # Non-blocking drift monitor; merge safety is owned by the single CI gate.
+    # Drift monitor; merge safety is owned by the single CI gate. One red run does not block release; 2 consecutive
+    # non-green runs with no open backlog item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
     - cron: '0 2 * * *'
 
 permissions:

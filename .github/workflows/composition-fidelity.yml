@@ -1,11 +1,12 @@
 name: Composition Fidelity (DS canonical vs product pilot)
 
-# Scheduled/manual monitor comparing the canonical DS and product pilot. It is
-# outside the required PR graph, so failures stay visible without blocking release.
+# Manual tool comparing the canonical DS and product pilot, with diff images uploaded on failure.
+# 2026-12-07(BL-279 規格核對 classify M1a):每週四的排程退場 —— ci.yml「Composition fidelity」那一步每個 PR 都跑逐字相同的指令
+# (PR 必過),這份比對只看本 repo 的內容、沒有任何 commit 時不會變壞(rule-placement.md「觸發層級」T3 不成立,排程那份 = T6 重複);
+# 退場前最近 8 次排程 6 次紅,紅在「安裝依賴 / 安裝 Chromium」那兩步,比對那一步沒跑到(run 47269109468)。
+# 留手動:PR 那一步失敗時不上傳差異圖,要看圖在這裡按一次(清單 on-demand / service)。
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '41 3 * * 4'
 
 permissions:
   contents: read

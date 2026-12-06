@@ -46,7 +46,10 @@
         "protected-main-merge",
         "protected-main-readback"
       ],
-      "gate": "user-release-consent"
+      "gate": "user-release-consent",
+      "stops": [
+        "defense-escalation-untracked"
+      ]
     },
     {
       "id": "publish",

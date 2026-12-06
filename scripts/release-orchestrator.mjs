@@ -6,7 +6,7 @@ import { classifyConsentPrompt, userVoiceOfPrompt } from './lib/release-consent-
 import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
-import { formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth } from './lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth } from './lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -1649,7 +1649,7 @@ export function classifyScheduledMonitorRun(run) {
   return { verdict: 'unknown', detail: `${when} ${conclusion || '?'}` }
 }
 
-// ── 排程監看:全部讀、只講不擋(待辦總帳 SM9,2026-10-14)──────────────────────────────────────
+// ── 排程監看:全部讀;單次紅只講不擋(待辦總帳 SM9,2026-10-14)—— 連續 2 次沒綠又沒有未結待辦點名 → 防線健康升級、合併前停(BL-279 T3,defenseMergeStop)──
 //
 // 原本只讀 visual-regression.yml 一支(檔名手寫在 printReport 裡),其餘排程監看的結論沒有任何執行面讀:
 // 2026-10-14 盤點時 All-Harness 已連 63 晚紅、a11y 69 次排程沒有一次綠、bundle 連 41 天紅,沒有一個人看見
@@ -3444,12 +3444,23 @@ export function listWorkflowRunWorkflows({ dir = resolve(ROOT, '.github/workflow
 
 let defenseHealthCache = null
 /** printReport 用的入口:讀不到的項目各自標「量不到」;整段丟錯也只變成一行。完整讀回 10 分鐘內重用。 */
+/** failure-class-registry.json 裡宣告了 humanDue 的列;讀不到 = 丟錯(由 defenseHealthForReport 接成「讀防線健康時丟錯」,不當成 0 列)。 */
+function readHumanDueRows() {
+  const registry = JSON.parse(readFileSync(resolve(ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8'))
+  if (!Array.isArray(registry?.defenses)) throw new Error('failure-class-registry.json 沒有 defenses')
+  return registry.defenses.filter(row => row?.humanDue)
+}
+
 export function defenseHealthForReport(repository, monitorsReadout, { read = readDefenseHealth, nowMs = Date.now() } = {}) {
   if (defenseHealthCache && defenseHealthCache.repository === repository && nowMs - defenseHealthCache.at < MONITOR_CACHE_TTL_MS) {
     return defenseHealthCache.readout
   }
   try {
-    const gitCommonDir = resolve(ROOT, `${spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).stdout || '.git'}`.trim())
+    // deep audit 證據與技能執行紀錄的寫入端(governance-runtime-evidence)都用 --absolute-git-dir;讀同一個目錄,linked worktree 才不會讀錯地方
+    const absoluteGitDir = (() => {
+      const absolute = spawnSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: ROOT, encoding: 'utf8' })
+      return absolute.status === 0 && absolute.stdout.trim() ? absolute.stdout.trim() : null
+    })()
     const readout = read({
       repository,
       monitors: monitorsReadout?.listing?.ok ? monitorsReadout.monitors : null,
@@ -3458,13 +3469,11 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       githubBatch: paths => curlGitHubParallel(paths),
       git: args => { const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' }); return { ok: result.status === 0, stdout: result.stdout } },
       readBacklog: () => readBacklogItems(ROOT),
-      deepAuditLastAt: () => newestDeepAuditEvidence(gitCommonDir),
-      // 執行紀錄的寫入端(recordSkillRun → governance-runtime-evidence)用 --absolute-git-dir;讀同一個目錄,linked worktree 才不會讀錯地方
-      governanceHealthLastRun: () => {
-        const absolute = spawnSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: ROOT, encoding: 'utf8' })
-        if (absolute.status !== 0 || !absolute.stdout.trim()) return { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }
-        return lastSkillRun(absolute.stdout.trim(), 'governance-health')
-      },
+      deepAuditLastAt: () => (absoluteGitDir ? newestDeepAuditEvidence(absoluteGitDir) : null),
+      governanceHealthLastRun: () => (absoluteGitDir ? lastSkillRun(absoluteGitDir, 'governance-health') : { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }),
+      // 人為觸發列的到期條件(清單 humanDue;BL-279 規格 (1)「需要人看由機器偵測提出」)
+      humanRows: readHumanDueRows(),
+      skillLastRun: skill => (absoluteGitDir ? lastSkillRun(absoluteGitDir, skill) : { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }),
     })
     const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')
     defenseHealthCache = complete ? { repository, at: nowMs, readout } : null
@@ -3491,7 +3500,7 @@ function printReport(workflow, observation, json) {
   report.productChange = productChangeSinceBaseline(baselineRef, observation.headSha)
   // `merge: consumer-owned` 的 consumer(產品 canary):不在上面五步的狀態裡,但要講出來 —— 只講不擋。
   report.consumerOwnedUpgrades = observation.release ? summarizeConsumerOwnedUpgrades(observation) : []
-  // 排程監看的最新結論:**只講不擋**,而且**全部**讀 —— 清單從 .github/workflows 機械列出(listScheduledWorkflows),
+  // 排程監看的最新結論:單次紅**只講不擋**(連續 2 次沒綠又沒人點名才由防線健康升級、合併前停,BL-279 T3),而且**全部**讀 —— 清單從 .github/workflows 機械列出(listScheduledWorkflows),
   // 不手寫檔名。視覺回歸週跑 2026-08-12 起連紅六週沒人看見之後只補了它一支,其餘六個排程 job 照樣沒有觀眾(SM9)。
   const monitors = scheduledMonitorsForReport(observation.repository)
   report.scheduledMonitors = monitors.monitors
@@ -3713,13 +3722,15 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
 
     if (incomplete.id === 'merge') {
       invariant(observation.pullRequest, 'merge readback is incomplete and no current-branch PR was found')
-      // BL-279(rule-placement.md「觸發層級」T3):排程連續 2 次沒綠、又沒有任何未結待辦點名它 = 沒人在處理的紅燈 —— 不合併。
-      // 量不到(待辦或排程讀不到)不擋:那一行照樣印「量不到」,不冒充「沒人處理」。
-      const untrackedEscalations = report.defenseHealth?.schedules?.blocking || []
-      if (untrackedEscalations.length) {
+      // BL-279(rule-placement.md「觸發層級」T3 + 規格 (5)):排程連續 2 次沒綠、或 workflow_run 類防線該出手 ≥ 2 次成功 0 次,
+      // 又沒有任何未結待辦點名它 = 沒人在處理的紅燈 —— 不合併。停點登記在 release-workflow.json 合併那一步的 stops(機器正本);
+      // 判定 = defenseMergeStop(純函式,判定表在 test-defense-health.mjs)。量不到(待辦或排程讀不到)不擋:那一行照樣印「量不到」。
+      const mergeStop = workflow.steps.find(step => step.id === 'merge')?.stops?.includes(DEFENSE_MERGE_STOP)
+        ? defenseMergeStop(report.defenseHealth) : { stop: false, workflows: [] }
+      if (mergeStop.stop) {
         console.log(JSON.stringify({
           status: 'DEFENSE_ESCALATION_UNTRACKED',
-          workflows: untrackedEscalations,
+          workflows: mergeStop.workflows,
           resume: '修好那支排程,或在 governance/backlog/items.json 開一項(或在既有未結項)點名那支 workflow 檔 → npm run release:auto',
         }, null, 2))
         return report

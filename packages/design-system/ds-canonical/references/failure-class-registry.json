@@ -4,7 +4,7 @@
   "invariant": "每類被抓過的 failure class 必須終有 ship 到 consumer 的機械防線(user 2026-07-10 verbatim「建立治理的基本原則」)。status 三態:protected(已有 MECHANICAL_CONSUMER / DS_API_FIXED 防線)/ remediating(必帶 plan 指標)/ judgment(regex 不可判,必帶 auditDim 兜底)。gate = scripts/audit-failure-class-coverage.mjs --check(deep-audit dim 91 chain)。",
   "legacyProvenance": ".claude/logs/failure-class-coverage-matrix.json(2026-07-10 historical snapshot,non-authority；41-agent 對抗 workflow,每 verdict cite 驗證)",
   "addRule": "新 failure class(deep-audit / user 抓 / codex 抓)→ 本 registry 加 row;沒 row 或 status 缺 = gate 紅燈。remediation 落地後把 status 升 protected 並記 landedAt。",
-  "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導、未實測,實測讀回在 release:status 防線健康)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。"
+  "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導、目前沒有任何實測讀回 —— 防線健康只量 CI job 耗時)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。 human / on-demand 列另寫 humanDue(什麼改動之後該由人看 + 出處那一句,release:status 防線健康提出;還寫不出的在 gate-reachability baseline humanRowsWithoutDue 只准縮)。"
  },
  "classes": [
   {
@@ -167,8 +167,9 @@
   },
   {
    "id": "workflow:focus-deep-gates.yml",
-   "trigger": "pr-ci",
+   "trigger": "scheduled",
    "reason": "T4",
+   "postSubmitWhy": "全 DS 掃描(焦點幾何 58 元件 × 2 主題 + 對照組;「+N」溢出 107 story 探測)合計約 7.5 分,PR 閘 verify job 釘 15 分(ci-workflow-scope.test.mjs),2026-09-08 塞進去撞過兩次逾時(檔頭 :3-15)。PR 上只跑改到的元件、不是必過",
    "retire": "改動範圍沒碰到焦點 / 浮層元件時整段略過;全矩陣部分若連續一季零捕獲且 ci.yml 已守同一組元件 → 併入 ci.yml"
   },
   {
@@ -186,10 +187,9 @@
   },
   {
    "id": "workflow:composition-fidelity.yml",
-   "trigger": "scheduled",
-   "reason": "T4",
-   "postSubmitWhy": "要建 DS 與產品試點兩份 storybook 再逐故事比對,約 30 分,超過 PR 關鍵路徑預算",
-   "retire": "PR CI 的建置時間容得下兩份 storybook 比對時移進 ci.yml;或產品試點退場時一起刪"
+   "trigger": "on-demand",
+   "reason": "service",
+   "retire": "PR CI 那一步(ci.yml「Composition fidelity」)失敗時也上傳差異圖後退場;排程那份 2026-12-07 已退場(與 PR CI 逐字重複 = T6)"
   },
   {
    "id": "workflow:governance-harnesses.yml",
@@ -202,7 +202,7 @@
    "id": "workflow:visual-regression.yml",
    "trigger": "scheduled",
    "reason": "T4",
-   "postSubmitWhy": "全量故事截圖比對約 60 分(釘版 Playwright 容器),PR 預算裝不下",
+   "deviation": "不是預算理由:最近一次綠(run 45620659255,2026-11-25,124 個情境)實測 6.0 分,PR 預算裝得下(60 是 timeout);不進 PR 是因為最近 8 次 7 紅(基準圖漂移,重拍後接受新圖 = 產品語意決策,ci-workflow-scope.test.mjs),直接進 PR 會讓每個 PR 紅。歸位:基準圖重拍並經拍板、連 2 次綠後搬進 ci.yml",
    "retire": "像素基準改由 PR CI 分片比對、且一季零捕獲 → 退場"
   },
   {
@@ -265,6 +265,22 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 900,
+   "humanDue": {
+    "when": "changed",
+    "paths": [
+     "AGENTS.md",
+     "packages/design-system/ds-canonical/rules/",
+     "packages/design-system/ds-canonical/skills/",
+     "packages/design-system/ds-canonical/hooks/",
+     "packages/design-system/ds-canonical/references/",
+     "packages/governance/canonical/",
+     "infra/governance/"
+    ],
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md",
+     "quote": "use after material canonical edits"
+    }
+   },
    "retire": "治理改動的規格核對全由 work-process 第 2 點承擔時退場"
   },
   {
@@ -300,6 +316,19 @@
    "trigger": "human",
    "reason": "T1",
    "costSeconds": 3600,
+   "humanDue": {
+    "when": "added",
+    "paths": [
+     "packages/design-system/src/components/"
+    ],
+    "endsWith": [
+     ".spec.md"
+    ],
+    "source": {
+     "file": "AGENTS.md",
+     "quote": "merge 前 invoke `/component-quality-gate`"
+    }
+   },
    "retire": "新元件合併前的檢查全部進 PR CI、只剩檢視頁的人看時退場"
   },
   {
@@ -391,6 +420,19 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 1800,
+   "humanDue": {
+    "when": "changed",
+    "paths": [
+     "apps/"
+    ],
+    "endsWith": [
+     ".tsx"
+    ],
+    "source": {
+     "file": "AGENTS.md",
+     "quote": "`/prototype` P3.5 / `/product-ui-audit` P5"
+    }
+   },
    "retire": "產品 repo 的 DS 用法全部有確定性閘時退場"
   },
   {
@@ -536,6 +578,7 @@
    "id": "check:deep-audit/visual-theme-density-matrix",
    "trigger": "pr-ci",
    "reason": "T4",
+   "deviation": "計畫指令 visual-audit.mjs --static --scope=all --matrix=theme-density 沒有任何執行面在跑(PR 跑的是 --scope=changed --no-diff --no-a11y,不是同一件事);全 story × 主題 × 密度的截圖矩陣耗時沒量過。歸位:量過耗時後接進 ci.yml(裝不下就排程 + postSubmitWhy)",
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
   },
   {
@@ -607,15 +650,13 @@
    "id": "check:deep-audit/published-live-deploy",
    "trigger": "scheduled",
    "reason": "T3",
+   "deviation": "規格 (4) 寫發版讀回;改落點:L1 + L2 在 verify-published-consumer.yml 排程跑 --against=latest-release(發版當下由 mirror-to-published-template.yml 驗 scaffold lock、第 5 步範本 main 收到 exact 版號才算完成)。計畫指令的 --live(L3,登入看 live 頁)要 NETLIFY_LIVE_BASIC_AUTH 密碼(人才有),只在本機 deep audit 跑。歸位:密碼進 Secret Manager 引用後接進排程",
    "retire": "範本 repo 不再由本 repo 鏡像時移除"
   },
   {
    "id": "check:deep-audit/dogfood-prepublish",
    "trigger": "pr-ci",
    "reason": "T4",
-   "implementedBy": [
-    "scripts/verify-fresh-consumer-from-packed-release.mjs"
-   ],
    "retire": "verify-fresh-consumer 退場時一起退"
   },
   {
@@ -671,31 +712,31 @@
    "id": "check:knowledge-prune/D8",
    "trigger": "pr-ci",
    "reason": "T4",
-   "costSeconds": 60,
    "implementedBy": [
     "scripts/validate-memory-contract.mjs"
    ],
+   "costSeconds": 60,
    "retire": "memory 合約改版時跟著改"
   },
   {
    "id": "check:knowledge-prune/D9",
    "trigger": "pr-ci",
    "reason": "T4",
-   "costSeconds": 60,
    "implementedBy": [
     "scripts/benchmark-citation-invariant.mjs"
    ],
+   "costSeconds": 60,
    "retire": "benchmark 引用改由規格模板強制時退場"
   },
   {
    "id": "check:knowledge-prune/D10",
    "trigger": "pr-ci",
    "reason": "T4",
-   "costSeconds": 120,
    "implementedBy": [
     "scripts/gate-reachability-invariant.mjs",
     "scripts/audit-gate-meta-test-coverage.mjs"
    ],
+   "costSeconds": 120,
    "retire": "閘的可達性與對照組由更上層的量具承擔時退場"
   },
   {
@@ -741,9 +782,6 @@
   "check_file_size_budget.sh": [
    "packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree"
   ],
-  "check_wrapper_primitive_schema_drift.sh": [
-   "npm:build:lib"
-  ],
   "governance_control_plane.sh": [
    "scripts/governance-build-graph.mjs"
   ]
@@ -771,11 +809,11 @@
   },
   "check_solo_workflow.sh": {
    "kind": "action",
-   "boundary": "判的是 push / 開分支 / PR 動作;伺服器端邊界 = GitHub ruleset(main 禁 direct push)+ release:auto 的發版同意收據"
+   "boundary": "判的是 push / 開分支 / PR 動作;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR + required checks);發版同意收據是本機檔(.git/governance-runtime/release-consent),由本機 release:auto 檢查,不是伺服器端"
   },
-  "check_substantive_edit_approval_preflight.sh": {
-   "kind": "edit-context",
-   "boundary": "判的是寫入當下有沒有 user 對 exact target 的核准(對話證據),不是內容;伺服器端邊界 = 合併前的發版同意(user 看過預覽說「發版」,release:auto 的 receipt)"
+  "stop_self_audit.sh": {
+   "kind": "action",
+   "boundary": "判的是這一回合的回覆文字與對話紀錄(Stop,decision: block 讓回合不結束),不進 commit;沒有伺服器端邊界"
   }
  }
 }

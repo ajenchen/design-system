@@ -16,7 +16,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 # Governance Health — 持續 metric 監控 + auto-propose
 
-**目的**:從 aspirational「會有大腦」升級到 **operational 自我優化**。/knowledge-prune 是季度深度重構;本 skill 是**月度 metric scan + 自動提議 rule 升級 / retire 候選**。
+**目的**:從 aspirational「會有大腦」升級到 **operational 自我優化**。/knowledge-prune 是深度重構(session_start 180 天 / 各檔門檻觸發);本 skill 是**月度 metric scan + 自動提議 rule 升級 / retire 候選**。
 
 ## When to run
 
@@ -191,8 +191,8 @@ report 是 receipt，不是 approval milestone；完成後直接 routing:
 
 | Skill | Cadence | Focus | Scope |
 |-------|---------|-------|-------|
-| `/governance-health` | 月度 / auto-triggered | **Metric-driven 自動提議**(retire / upgrade / codify) | canonical governance files + Git-owned opt-in telemetry |
-| `/knowledge-prune` | 季度 / release cut | **深度結構重構**(duplicate / dead / contradiction / over-concrete abstraction) | 同上 |
+| `/governance-health` | 月度(`release:status` 防線健康 30 天到期提醒)| **Metric-driven 自動提議**(retire / upgrade / codify) | canonical governance files + Git-owned opt-in telemetry |
+| `/knowledge-prune` | session_start 180 天 / 各檔門檻;deep audit 收尾自動串 | **深度結構重構**(duplicate / dead / contradiction / over-concrete abstraction) | 同上 |
 
 **Chain 關係**:`/knowledge-prune` 沒有 `--deep` 旗標,也不 auto-chain 本 skill;本 skill「2d」讀 `/knowledge-prune` 寫進 `metric-snapshots.jsonl` 的退場率列(該 SKILL「讀取端」);health 不自動 chain prune。
 

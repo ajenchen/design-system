@@ -19,7 +19,7 @@ description: Process $GOVERNANCE_STATE_DIR/user-corrections.jsonl — the Stop-h
 
 - User 明言「處理 correction / codify / 看一下 log」
 - `session_start_governance_check.sh` Check 3 hard blocker(> 40 筆)
-- 季度(跟 `/knowledge-prune` 同期)
+- (沒有季度觸發:機械觸發只有上面那條 > 40 筆;2026-12-07 BL-279 規格核對改成實話)
 - `/knowledge-prune` Phase 0.5 external signal 可 chain 本 skill
 
 ## Non-goals

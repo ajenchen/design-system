@@ -39,7 +39,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/code-quality-audit/SKILL.md",
-      "sha256": "a5d54801e28550e3d2ecac1c12541d519a7807d6c1565a275dd78826cf01193a",
+      "sha256": "a0db2b792e4edf71ff90a816351abf1afcef2ed181b7a46a53ac7ade35e03290",
       "source": "providers/codex/skills/code-quality-audit",
       "classification": null,
       "destination": null
@@ -887,7 +887,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "6fc27a70963def972f8e24d5ff53949fca171420dfd20b5f96196890ef6e1114",
+      "sha256": "e7d18ed1a4691c035f752ce6606b048812d47c1b7df5823a8fab7c10899088f7",
       "source": "providers/codex/skills/scan-similar-bugs",
       "classification": null,
       "destination": null
@@ -1751,7 +1751,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/code-quality-audit/SKILL.md",
-      "sha256": "3e516e613a6d4988764e3dd81ac5063ece95eb9d0d5138d247d1b1ede0efa369",
+      "sha256": "02ff591e0b4f6b58c786852516c7032da2ea67b6029dc7f68e263724f00443ae",
       "source": "skills/code-quality-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -2599,7 +2599,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "1e87fffdf3a2bb3fa7e61dd850151935df820b95ed9ffdffec8fa7bf60667568",
+      "sha256": "157ea9280290d5c3ab2417c05a6f810cd8463d4ebfc1d3f0f95811efff2a882e",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -2679,7 +2679,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/code-quality-audit/SKILL.md",
-      "sha256": "a5d54801e28550e3d2ecac1c12541d519a7807d6c1565a275dd78826cf01193a",
+      "sha256": "a0db2b792e4edf71ff90a816351abf1afcef2ed181b7a46a53ac7ade35e03290",
       "source": "skills/code-quality-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -3527,7 +3527,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/scan-similar-bugs/SKILL.md",
-      "sha256": "6fc27a70963def972f8e24d5ff53949fca171420dfd20b5f96196890ef6e1114",
+      "sha256": "e7d18ed1a4691c035f752ce6606b048812d47c1b7df5823a8fab7c10899088f7",
       "source": "skills/scan-similar-bugs/SKILL.md",
       "classification": null,
       "destination": null
@@ -3655,7 +3655,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/code-quality-audit/SKILL.md",
-      "sha256": "4156b2c6939304f9e6bf7ef99ccfd7506f5da8e44be3bcab19c015a6277fe607",
+      "sha256": "ea4125de0303ce1c67ee0c4dbc77fe322c77bb267766904e462d40bcd506e8ae",
       "source": null,
       "classification": null,
       "destination": null
@@ -4503,7 +4503,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/scan-similar-bugs/SKILL.md",
-      "sha256": "8fb3d46060ce37c364ca725f58cef5807f1ee0e4d1060d75e350119f9760574f",
+      "sha256": "b160e9f0a95eeb32db933b8ee3b9dfd82a4075cbe454b2868bce1f5c95d241dc",
       "source": null,
       "classification": null,
       "destination": null

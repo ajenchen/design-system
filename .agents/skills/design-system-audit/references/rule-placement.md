@@ -147,9 +147,9 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 | 題 | 問 | 觸發層級 |
 |---|---|---|
 | T1 | 需要人的產品 / UI / UX 判斷? | 人為(`human`);但「需要人看了」由機器偵測並提出(例:預覽看得見的檔變了 → 檢視頁與發版同意) |
-| T2 | 只在發布時有意義(npm 讀回、已發布的頁、下游升級)? | 發版步驟(`release`,`infra/governance/release-workflow.json`) |
-| T3 | 沒有任何 commit 也會變壞(上游公告、registry、到期日、已發布產物、下游 repo)? | 排程(`scheduled`);**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名那支 workflow 檔,否則 release:auto 停在合併前(`DEFENSE_ESCALATION_UNTRACKED`) |
-| T4 | 確定性、不需判斷、防壞東西進 main? | PR CI 必過(`pr-ci`)。能 1 秒內在寫入當下判的另加 hook 當加速器(hook 不是信任邊界)。PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級 |
+| T2 | 只在發布時有意義(npm 讀回、發布當下那一版的頁、下游升級)? | 發版步驟(`release`,`infra/governance/release-workflow.json`) |
+| T3 | 沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)? | 排程(`scheduled`);**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名那支 workflow 檔,否則 release:auto 停在合併前(`DEFENSE_ESCALATION_UNTRACKED`) |
+| T4 | 確定性、不需判斷、防壞東西進 main? | PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)。能 1 秒內在寫入當下判的另加 hook 當加速器(hook 不是信任邊界)。PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級 |
 | T5 | 要 AI 判斷、不需要人(深度稽核、相似 bug 掃描、prune、糾正整理)? | AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得 |
 | T6 | 以上皆否 | 不該存在,或併入既有一列(清單不收這一類) |
 
@@ -160,9 +160,10 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。判的是動作 / 對話 / 寫入當下狀態(指令、prompt、分支、核准證據)而不是 commit 內容的 hook,沒有可在 CI 重判的東西,改在清單 `hookActionGuards` 宣告伺服器端邊界(或明說沒有);機器驗它不是只判內容(只掛在檔案寫入上、或讀了寫入的字 → 紅)。
 
 **落地**(每處各管一件,不重寫上表):
-- 清單 = `packages/design-system/ds-canonical/references/failure-class-registry.json` 的 `defenses`:每道防線一列 `trigger` / `reason` / 成本 / `retire`(退場條件)。「有沒有真的接上」不寫,由機器從 workflows / registrations.json / package.json / 技能鏈算。
-- 機器保證 = `scripts/gate-reachability-invariant.mjs`(PR CI):宣稱與接線不符、技能說明寫了定期 / 自動卻算不到觸發、清單與實際的 workflow / 技能 / 檢查 / 發版步驟增刪改沒同步、會擋的 hook 沒有 CI 那一份 → 紅(既有欠債在凍結名單,只准縮)。
-- 自我迭代 = `npm run release:status` 的「防線健康」段(release:auto 每輪都印):該出手 vs 成功、排程連紅、假紅按病根歸族、零捕獲的退場候選(交 /knowledge-prune)、到期的 T5 技能;job 耗時對上限沿用同一份輸出既有的「CI 時間餘裕」段(不另算第二份;它同時印 main 最近 10 輪的多輪耗時趨勢:曾 ≥ 80% 或照斜率會在 10 輪內碰到上限的 job,`scripts/release-orchestrator.mjs` 的 `classifyCiDurationTrend`)。讀不到一律標「量不到」,不當成 0(M37 第八種形狀)。
+- 清單 = `packages/design-system/ds-canonical/references/failure-class-registry.json` 的 `defenses`:workflow / 技能 / deep audit 每條確定性指令 / knowledge-prune 每個維度 / 發版步驟,每道一列 `trigger` / `reason` / 成本 / `retire`(退場條件)。範圍裡另外三種不逐列:會擋的 hook 走同一檔的 `hookCiCopies` / `hookActionGuards`(補充 2),CI job 與閘腳本的接線由 `scripts/gate-reachability-invariant.mjs` 的孤兒 / 只在夜間 / 只在其他面三份名單守。「有沒有真的接上」不寫,由機器從 workflows / registrations.json / package.json / 技能鏈算。`deviation` = 暫時偏離(reason 與 trigger 不相容;或相容、但宣稱的觸發算不到接線),寫原因與何時歸位,進凍結名單只准縮。
+- 人為觸發的到期條件(T1「需要人看了由機器偵測並提出」)= `human` / `on-demand` 列的 `humanDue`(什麼改動之後該由人看:路徑前綴 + 新增或改動 + 寫著「什麼時候該跑」的那一句出處);防線健康印「👀 該由人看」(不擋),看完記一筆執行紀錄(`node scripts/lib/defense-health.mjs --record-run=<技能>`)。還寫不出條件的列在 `scripts/gate-reachability-baseline.json` 的 `humanRowsWithoutDue`,只准縮 —— 寫不出出處就不編(M36)。
+- 機器保證 = `scripts/gate-reachability-invariant.mjs`(PR CI):宣稱與接線不符(帶參數的指令要整條指令連參數都在執行面上)、技能說明寫了定期 / 自動卻算不到觸發、清單與實際的 workflow / 技能 / 檢查 / 發版步驟增刪改沒同步、會擋的 hook 沒有 CI 那一份 → 紅(既有欠債在凍結名單,只准縮)。
+- 自我迭代 = `npm run release:status` 的「防線健康」段(release:auto 每輪都印):該出手 vs 成功(該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點;停點登記在 `release-workflow.json` 合併那一步的 `stops`)、排程連紅、假紅按病根歸族、零捕獲的退場候選(交 /knowledge-prune)、到期的 T5 技能;job 耗時對上限沿用同一份輸出既有的「CI 時間餘裕」段(不另算第二份;它同時印 main 最近 10 輪的多輪耗時趨勢:曾 ≥ 80% 或照斜率會在 10 輪內碰到上限的 job,`scripts/release-orchestrator.mjs` 的 `classifyCiDurationTrend`)。讀不到一律標「量不到」,不當成 0(M37 第八種形狀)。
 - 門檻出處:閘的門檻 / 數值讀該領域 spec / token,或在常數旁(同一行或上 3 行)寫 `@value-source: <檔>`(機器驗那個檔存在、裡面真有這個數 —— 必要條件,不是充分條件,審查仍要讀);寫不出出處的既有門檻在 `scripts/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮 —— 寫不出真出處就不編(M36)。
 
 **對照**:Google SRE《Testing for Reliability》分「每次 submit 跑的 continuous build」與「在測試沙箱外、看 production 實際設定的 configuration test / production probe」(https://sre.google/sre-book/testing-reliability/)= T4 與 T3;Chromium CQ 送出前跑可能受影響的測試,「too slow or too expensive」的只在送出後跑,且「Configurations need to catch enough failures to be worth adding to the CQ」(https://chromium.googlesource.com/chromium/src/+/HEAD/docs/infra/cq.md)= T4 的 `postSubmitWhy` 與防線健康的零捕獲退場;Backstage「The source of truth for the components in your software catalog are metadata YAML files stored in source control」(https://backstage.io/docs/features/software-catalog/)= 一張進版控的清單。

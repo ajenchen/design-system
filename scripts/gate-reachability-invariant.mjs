@@ -187,6 +187,12 @@ if (SELFTEST) {
     'name: synthetic nightly', 'on:', '  schedule:', "    - cron: '0 3 * * *'", '  workflow_dispatch:', 'jobs:', '  x:', '    runs-on: ubuntu-24.04', '    steps:',
     `      - run: node scripts/${SYNTHETIC_SCHEDULED_ONLY}`, `      - run: node scripts/${SYNTHETIC_RUNNER_TEXT}`, '',
   ].join('\n')
+  // 有 PR 事件、但不是 PR 必過那支(release-workflow.json ciWorkflow)、又有排程的 workflow(與 focus-deep-gates.yml 同形):
+  // 宣告 pr-ci 要紅(PR 上那份不擋合併,不是 T4 的「必過」)
+  workflows['synthetic-pr-sched.yml'] = [
+    'name: synthetic pr+schedule', 'on:', '  pull_request:', '  schedule:', "    - cron: '0 4 * * 2'", 'jobs:', '  x:', '    runs-on: ubuntu-24.04', '    steps:',
+    '      - run: echo synthetic', '',
+  ].join('\n')
   // 只能手動觸發的 workflow:不擋 PR、也不是排程 → 其他
   workflows['synthetic-dispatch.yml'] = [
     'name: synthetic dispatch', 'on:', '  workflow_dispatch:', 'jobs:', '  x:', '    runs-on: ubuntu-24.04', '    steps:',
@@ -414,9 +420,22 @@ for (const [name, text] of Object.entries(workflows)) {
 const skillTexts = Object.fromEntries(readdirSync(SKILLS_ROOT).filter((dir) => existsSync(join(SKILLS_ROOT, dir, 'SKILL.md'))).map((dir) => [dir, read(join(SKILLS_ROOT, dir, 'SKILL.md'))]))
 let plan
 try { plan = JSON.parse(read(join(ROOT, 'scripts/deep-audit-deterministic-plan.json'))) } catch (error) { instrumentFail(`讀不出 deep-audit-deterministic-plan.json(${error.message})`) }
+// 帶 `--` 參數的計畫指令(node scripts/x.mjs --a --b=1):腳本被跑到還不夠,該輪語料裡要有一行(`\` 續行接起來)同時寫著腳本與每個參數 ——
+// 2026-12-07 規格核對:`visual-audit.mjs --scope=all --matrix=theme-density` 被 PR 的 `--scope=changed` 冒充成 PR 可達。
+// `npm run <別名> -- <參數>` 先把別名換回 package.json 裡的指令再比(`npm run a11y:check -- --gate` = `node scripts/audit-a11y.mjs --gate`)。
+const roundLines = {}
+const expandNpmAlias = (line) => line.replace(/npm run(?: --silent)? ([\w:.-]+)(?: --(?=\s|$))?/g, (whole, alias) => (typeof packageScripts[alias] === 'string' ? packageScripts[alias] : whole))
+const linesOfRound = (lane) => (roundLines[lane] ??= String(ROUNDS[lane].invocation.corpus ?? '').replace(/\\\r?\n[ \t]*/g, ' ').split('\n').map(expandNpmAlias))
+const commandLanes = (argv) => {
+  const probe = probeOf(argv)
+  const base = reachOf(probe)
+  const flags = argv.slice(2).filter((token) => token.startsWith('--'))
+  if (!base || argv[0] !== 'node' || probe !== argv[1] || !flags.length) return base
+  return Object.fromEntries(Object.entries(base).map(([lane, reached]) => [lane, reached && linesOfRound(lane).some((line) => line.includes(argv[1]) && flags.every((flag) => line.includes(flag)))]))
+}
 const checks = Object.fromEntries((plan.commands ?? []).map((command) => {
-  const probe = probeOf(command.argv ?? [])
-  return [`check:deep-audit/${command.id}`, { probe, lanes: reachOf(probe) ?? { pr: false, scheduled: false, release: false } }]
+  const argv = command.argv ?? []
+  return [`check:deep-audit/${command.id}`, { probe: probeOf(argv), lanes: commandLanes(argv) ?? { pr: false, scheduled: false, release: false } }]
 }))
 const kpTexts = [join(SKILLS_ROOT, 'knowledge-prune/SKILL.md'), join(SKILLS_ROOT, 'knowledge-prune/references/prune-dimensions-d5-d10.md')].map(read).join('\n')
 const kpDims = [...new Set([...kpTexts.matchAll(/^#### D(\d+) —/gm)].map((match) => Number(match[1])))].sort((a, b) => a - b)
@@ -473,11 +492,20 @@ if (SELFTEST) {
   source[SYNTHETIC_HOOK_VAR] += 'const SYNTHETIC_GAP_MAX_PX = 7\n'
   source[SYNTHETIC_VIA_NPM] += '// @value-source: scripts/does-not-exist-anywhere.md\nconst SYNTHETIC_GHOST_TOLERANCE_PX = 3\n'
   source[SYNTHETIC_EXEC_PAIR_GATE] += '// @value-source: package.json\nconst SYNTHETIC_WRONG_LIMIT = 987654321\n'
+  // 出處指向程式自己 / 鎖檔(裡面剛好有這個數)→ 不算出處
+  source[SYNTHETIC_EXEC_PAIR_GATE] += '// @value-source: scripts/gate-reachability-invariant.mjs\nconst SYNTHETIC_SELF_MAX = 987654321\n' // 存在、而且裡面真有這個數(就是這一行)
+  source[SYNTHETIC_EXEC_PAIR_GATE] += '// @value-source: package-lock.json\nconst SYNTHETIC_LOCK_MAX = 1\n'
+  // 多行說明(YAML 區塊寫法)裡的定期宣稱也要讀得到
+  skillTexts['synthetic-multiline-skill'] = '---\nname: synthetic-multiline-skill\ndescription: >\n  Sweeps the design system\n  monthly for drift.\n---\n'
   source[SYNTHETIC_PAIR_GATE] += 'const SYNTHETIC_OK_RATIO = 2 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md\n'
   // hook 豁免的對照組:只掛在檔案寫入上的內容 hook 冒充 action → 紅;沒註冊的 → 紅(真資料的宣告是綠的那一面)
   hookActionGuards['check_story_invariants.sh'] = { kind: 'action', boundary: '合成對照組:內容 hook 冒充動作守門' }
   hookActionGuards['synthetic-unregistered-guard.sh'] = { kind: 'action', boundary: '合成對照組:沒有註冊的 hook' }
   hookActionGuards['check_escape_marker_abuse.sh'] = { kind: 'edit-context', boundary: '合成對照組:讀內容的 hook 冒充寫入當下狀態' }
+  // 本體只讀 file_path、把整份輸入交給 lib/approval-evidence.mjs 判(lib 讀 new_string)→ 要指名 lib
+  hookActionGuards['check_substantive_edit_approval_preflight.sh'] = { kind: 'edit-context', boundary: '合成對照組:內容交給 lib 判的 hook' }
+  // PostToolUse 的 hook 冒充寫入當下狀態 → 紅
+  hookActionGuards['check_tabs_content_chrome_body_double_gap.sh'] = { kind: 'edit-context', boundary: '合成對照組:寫入之後才跑的 hook' }
   checks['check:deep-audit/synthetic-nightly-check'] = { probe: `scripts/${SYNTHETIC_SCHEDULED_ONLY}`, lanes: reachOf(`scripts/${SYNTHETIC_SCHEDULED_ONLY}`) }
   checks['check:deep-audit/synthetic-pr-check'] = { probe: `scripts/${SYNTHETIC_PR_AND_HARNESS}`, lanes: reachOf(`scripts/${SYNTHETIC_PR_AND_HARNESS}`) }
   checks['check:deep-audit/synthetic-hook-only-check'] = { probe: `scripts/${SYNTHETIC_HOOK_VAR}`, lanes: reachOf(`scripts/${SYNTHETIC_HOOK_VAR}`) }
@@ -497,6 +525,37 @@ if (SELFTEST) {
     row('check:deep-audit/synthetic-skill-only-check', 'ai-mechanical', 'T5'),
   )
   checks['check:deep-audit/synthetic-skill-only-check'] = { probe: 'scripts/synthetic-orphan-invariant.mjs', lanes: reachOf(`scripts/${SYNTHETIC}`) }
+  // 帶參數的計畫指令:腳本在 PR 跑、參數沒人跑 → 紅;經 npm 別名、參數對得上 → 綠;
+  // 相容的列帶 deviation:算不到接線 → 收進偏離名單(不紅);算得到 → 紅「已歸位」
+  const differ = ['node', `scripts/${SYNTHETIC_PR_AND_HARNESS}`, '--matrix=synthetic-nobody-runs-this']
+  checks['check:deep-audit/synthetic-args-differ'] = { probe: probeOf(differ), lanes: commandLanes(differ) }
+  checks['check:deep-audit/synthetic-args-deviation'] = { probe: probeOf(differ), lanes: commandLanes(differ) }
+  const viaAlias = ['node', `scripts/${SYNTHETIC_VIA_NPM}`, '--selftest']
+  checks['check:deep-audit/synthetic-args-alias'] = { probe: probeOf(viaAlias), lanes: commandLanes(viaAlias) }
+  checks['check:deep-audit/synthetic-healed-deviation'] = { probe: `scripts/${SYNTHETIC_PR_AND_HARNESS}`, lanes: reachOf(`scripts/${SYNTHETIC_PR_AND_HARNESS}`) }
+  const deviation = { deviation: '合成對照組:相容的列、宣稱的觸發算不到接線時才准帶 deviation(≥ 20 字)' }
+  defenseRows.push(
+    row('workflow:synthetic-pr-sched.yml', 'pr-ci', 'T4'),
+    row('check:deep-audit/synthetic-args-differ', 'pr-ci', 'T4'),
+    row('check:deep-audit/synthetic-args-deviation', 'pr-ci', 'T4', deviation),
+    row('check:deep-audit/synthetic-args-alias', 'pr-ci', 'T4'),
+    row('check:deep-audit/synthetic-healed-deviation', 'pr-ci', 'T4', deviation),
+  )
+  // 人為觸發的到期條件:宣告對得上 → 綠;路徑不存在 / 出處那一句不在檔裡 → 紅;放在不是人為觸發的列 → 紅;沒宣告 → 進凍結名單的「新增」
+  const quote = { file: 'AGENTS.md', quote: 'merge 前 invoke `/component-quality-gate`' }
+  for (const name of ['synthetic-human-due', 'synthetic-human-ghost-path', 'synthetic-human-bad-quote', 'synthetic-human-nodue', 'synthetic-human-wrong-trigger']) {
+    skillTexts[name] = `---\nname: ${name}\ndescription: Invoke when asked.\n---\n`
+  }
+  defenseRows.push(
+    row('skill:synthetic-human-due', 'human', 'T1', { humanDue: { when: 'changed', paths: ['scripts/'], source: quote } }),
+    row('skill:synthetic-human-ghost-path', 'human', 'T1', { humanDue: { when: 'changed', paths: ['synthetic/does-not-exist/'], source: quote } }),
+    row('skill:synthetic-human-bad-quote', 'on-demand', 'service', { humanDue: { when: 'added', paths: ['scripts/'], source: { file: 'AGENTS.md', quote: '這一句不在任何一份開場檔裡' } } }),
+    row('skill:synthetic-human-nodue', 'human', 'T1'),
+    row('skill:synthetic-multiline-skill', 'on-demand', 'service', { humanDue: { when: 'changed', paths: ['scripts/'], source: quote } }),
+    row('skill:synthetic-human-wrong-trigger', 'ai-mechanical', 'T5', { humanDue: { when: 'changed', paths: ['scripts/'], source: quote } }),
+  )
+  // Stop 回 decision: block 的 hook(governance-decision)也是會擋的:沒有 CI 那一份、也沒宣告守門 → 進「新增」
+  registeredHooks.set('synthetic-decision-hook.sh', 'governance-decision')
 }
 const skillsWiring = Object.fromEntries(Object.entries(skillTexts).map(([name, text]) => [name, skillWiring(name, text)]))
 const defenseInventory = [
@@ -506,13 +565,23 @@ const defenseInventory = [
   ...kpDims.map((dim) => `check:knowledge-prune/D${dim}`),
   ...releaseSteps.map((id) => `release-step:${id}`),
 ]
+// PR 必過的那支 workflow(release-workflow.json automation.ciWorkflow);讀不到 = 量具失效,不當成「全部都必過」
+const requiredPrWorkflows = (() => {
+  try {
+    const file = JSON.parse(read(join(ROOT, 'infra/governance/release-workflow.json'))).automation?.ciWorkflow?.file
+    if (typeof file !== 'string' || !workflows[file]) instrumentFail(`release-workflow.json automation.ciWorkflow.file(${file})不是存在的 workflow`)
+    return [file]
+  } catch (error) { instrumentFail(`讀不出 release-workflow.json 的 PR 必過 workflow(${error.message})`) }
+})()
 const defenseJudgement = judgeDefenses({
-  rows: defenseRows, inventory: defenseInventory, workflowEvents, skills: skillsWiring, checks, reachOf,
+  rows: defenseRows, inventory: defenseInventory, workflowEvents, skills: skillsWiring, checks, reachOf, requiredPrWorkflows,
   knowledgePruneTriggered: (skillsWiring['knowledge-prune']?.triggers.length ?? 0) > 0,
 })
 // 會擋的 hook(outputMode blocking / governance-context-or-block)裡的確定性檢查要有 CI 那一份(rule-placement.md 觸發層級補充 2)。
 // 宣告住 registry.hookCiCopies(hook → 守同一件事的 CI 指令);機器驗那條指令真的在 PR workflow 跑。還沒有的在凍結名單,只准縮。
-const BLOCKING_MODES = new Set(['blocking', 'governance-context-or-block'])
+// 會擋的輸出模式:blocking / governance-context-or-block(exit 2)與 governance-decision(Stop 回 decision: block,讓回合不結束;
+// 2026-12-07 規格核對:原本漏了這一種,stop_self_audit.sh 不在任何一份名單)。與 scripts/audit-coverage-matrix.mjs 的可擋模式同一組。
+const BLOCKING_MODES = new Set(['blocking', 'governance-context-or-block', 'governance-decision'])
 const hookCopyErrors = []
 for (const [hook, targets] of Object.entries(hookCiCopies)) {
   if (!registeredHooks.has(hook)) { hookCopyErrors.push(`hookCiCopies.${hook}:不是已註冊的 hook`); continue }
@@ -522,6 +591,21 @@ for (const [hook, targets] of Object.entries(hookCiCopies)) {
   }
 }
 const FILE_WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit'])
+/** 一支 hook 與它遞移 source / 呼叫到的 hooks 檔(去掉註解);找不到本體 = null。 */
+const hookClosure = (hook) => {
+  const start = hookFiles.find((s) => s.path.endsWith(`/${hook}`))
+  if (!start) return null
+  const closure = new Map([[start.path, stripCommentOnlyLines(start.text)]])
+  for (let grew = true; grew;) {
+    grew = false
+    for (const s of hookFiles) {
+      if (closure.has(s.path)) continue
+      const base = s.path.split('/').pop()
+      if ([...closure.values()].some((code) => code.includes(base))) { closure.set(s.path, stripCommentOnlyLines(s.text)); grew = true }
+    }
+  }
+  return closure
+}
 const ACTION_GUARD_KINDS = new Set(['action', 'edit-context'])
 for (const [hook, declaration] of Object.entries(hookActionGuards)) {
   const id = `hookActionGuards.${hook}`
@@ -535,13 +619,45 @@ for (const [hook, declaration] of Object.entries(hookActionGuards)) {
     if (!actionSurface) hookCopyErrors.push(`${id}:kind action 卻只掛在檔案寫入上 —— 判的是內容,要 CI 那一份`)
   }
   if (declaration?.kind === 'edit-context') {
-    // 只判寫入當下的狀態(分支 / 對話證據)、不讀寫進去的字:hook 本體(去掉註解)讀了 new_string / old_string / content 就是在判內容
-    const code = [...triggerSurfaces].find(([path]) => path.endsWith(`/${hook}`))?.[1]
-    if (code === undefined) hookCopyErrors.push(`${id}:讀不到 hook 本體,無法驗它不讀內容`)
-    else if (/\bnew_string\b|\bold_string\b|\.content\b/.test(code)) hookCopyErrors.push(`${id}:kind edit-context 卻讀了寫入的內容(new_string / old_string / content)—— 判的是內容,要 CI 那一份`)
+    // 只判寫入當下的狀態(分支 / 對話證據)、不讀寫進去的字:
+    // (1) 只准掛在 PreToolUse(PostToolUse 時檔案已寫到硬碟,hook 讀的就是內容);
+    // (2) hook 本體與它遞移 source / 呼叫到的 hooks 檔(同 triggerSurfaces 的展開法;2026-12-07 規格核對:只看本體會漏掉把整份輸入
+    //     交給 lib 判的寫法)去掉註解後,讀了 new_string / old_string / content 就是在判內容。
+    // 已知限制:只用寫入路徑判的(例如新檔放哪個資料夾)機器分不出來,宣告逐筆由審查讀。
+    if ((hookMatchers.get(hook) ?? []).some(({ event }) => event !== 'PreToolUse')) hookCopyErrors.push(`${id}:kind edit-context 只能掛在 PreToolUse(掛在寫入之後 = 讀的是寫好的內容)`)
+    const closure = hookClosure(hook)
+    if (!closure) hookCopyErrors.push(`${id}:讀不到 hook 本體,無法驗它不讀內容`)
+    else {
+      const readers = [...closure].filter(([, code]) => /\bnew_string\b|\bold_string\b|\.content\b/.test(code)).map(([path]) => path.split('/').pop())
+      if (readers.length) hookCopyErrors.push(`${id}:kind edit-context 卻讀了寫入的內容(new_string / old_string / content,在 ${readers.join('、')})—— 判的是內容,要 CI 那一份`)
+    }
   }
 }
 const hooksWithoutCiCopy = [...registeredHooks].filter(([hook, mode]) => BLOCKING_MODES.has(mode) && !(hookCiCopies[hook]?.length) && !hookActionGuards[hook]).map(([hook]) => hook).sort()
+
+// ── 人為觸發的到期條件(BL-279 規格 (1);rule-placement.md「觸發層級」T1「需要人看了由機器偵測並提出」)──
+// human / on-demand 的列要宣告 humanDue(什麼改動之後該由人看 + 寫著那一句的出處),由 release:status 防線健康的 dueHumanReviews 提出;
+// 還寫不出條件的列在凍結名單 humanRowsWithoutDue,只准縮。這裡驗:路徑存在、出處那一句逐字在那個檔裡(空白不計)、讀的那一端真的接上。
+const humanDueErrors = []
+const humanRowsWithoutDue = []
+const squash = (text) => String(text ?? '').replace(/\s+/g, '')
+for (const row of defenseRows) {
+  if (!['human', 'on-demand'].includes(row?.trigger)) continue
+  const due = row.humanDue
+  if (!due) { humanRowsWithoutDue.push(row.id); continue }
+  for (const path of Array.isArray(due.paths) ? due.paths : []) {
+    if (typeof path === 'string' && !existsSync(join(ROOT, path))) humanDueErrors.push(`${row.id}:humanDue.paths 的 ${path} 不存在(改名 / 搬家沒同步,條件永遠不會成立)`)
+  }
+  const file = due.source?.file
+  if (typeof file === 'string' && typeof due.source?.quote === 'string') {
+    const text = existsSync(join(ROOT, file)) ? read(join(ROOT, file)) : null
+    if (text === null) humanDueErrors.push(`${row.id}:humanDue.source.file ${file} 不存在`)
+    else if (!squash(text).includes(squash(due.source.quote))) humanDueErrors.push(`${row.id}:humanDue.source 那一句不在 ${file} 裡 —— 出處對不上就是沒有出處`)
+  }
+}
+humanRowsWithoutDue.sort()
+if (!/export function dueHumanReviews\b/.test(read(join(ROOT, DEFENSE_HEALTH_LIB)))) instrumentFail(`${DEFENSE_HEALTH_LIB} 沒有 dueHumanReviews —— humanDue 沒有人讀,宣告了也不會提出`)
+if (!/humanRows:\s*readHumanDueRows\(\)/.test(source[RELEASE_ORCHESTRATOR] ?? '')) instrumentFail(`${RELEASE_ORCHESTRATOR} 沒有把清單的 humanDue 列交給防線健康(humanRows: readHumanDueRows())`)
 
 // ── 門檻出處(BL-279 第 6 點;rule-placement.md「觸發層級」落地「門檻出處」)──
 // 名字像閘的腳本裡,名字帶門檻字樣、值是數字字面值的常數 = 寫死的門檻。每一個要在同一行或上 3 行寫 `@value-source: <檔>`,
@@ -567,11 +683,17 @@ for (const f of scripts.filter(RATCHETED_GATE).sort()) {
     if (!match || !THRESHOLD_NAME.test(match[1])) return
     thresholdCount += 1
     const value = match[2].replace(/_/g, '')
-    const declared = VALUE_SOURCE.exec(lines.slice(Math.max(0, index - 3), index + 1).join('\n'))?.[1]
+    // 同一行或上 3 行裡離常數最近的那一個宣告(不是第一個:相鄰兩個常數各自宣告時不得互相借用)
+    const declared = [...lines.slice(Math.max(0, index - 3), index + 1).join('\n').matchAll(new RegExp(VALUE_SOURCE, 'g'))].at(-1)?.[1]
     const id = `${f}:${match[1]}`
     if (!declared) { unsourcedThresholds.push(id); return }
     const found = sourceHasNumber(declared, value)
-    if (found === null) thresholdErrors.push(`${id}:@value-source 指的 ${declared} 不存在`)
+    if (found === null) { thresholdErrors.push(`${id}:@value-source 指的 ${declared} 不存在`); return }
+    // 出處要是該領域的 spec / token / 規則文件:程式本身(scripts/ 底下任何一支,含這支自己)與鎖檔裡「剛好有這個數」不算出處
+    //(2026-12-07 規格核對 gates N1:寫自己或 package-lock.json 就過)
+    if (/^scripts\//.test(declared) || /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock)$/.test(declared)) {
+      thresholdErrors.push(`${id}:@value-source 指的 ${declared} 是程式或鎖檔,不是出處 —— 指向寫著這個值的 spec / token / 規則文件`); return
+    }
     else if (!found) thresholdErrors.push(`${id}:@value-source 指的 ${declared} 裡沒有 ${value} 這個數 —— 出處對不上就是沒有出處`)
   })
 }
@@ -606,6 +728,9 @@ if (UPDATE) {
     triggerDeviations: defenseJudgement.deviations,
     hooksWithoutCiCopyCount: hooksWithoutCiCopy.length,
     hooksWithoutCiCopy,
+    // BL-279 規格 (1):human / on-demand 列還沒有到期條件(humanDue)的(只准縮)
+    humanRowsWithoutDueCount: humanRowsWithoutDue.length,
+    humanRowsWithoutDue,
     // BL-279 第 6 點:寫死、寫不出出處的門檻(只准縮;補出處 = 在常數旁寫 @value-source: <檔>)
     unsourcedThresholdsCount: unsourcedThresholds.length,
     unsourcedThresholds,
@@ -619,7 +744,7 @@ if (UPDATE) {
 if (!existsSync(BASELINE)) instrumentFail(`找不到 baseline(${BASELINE})—— 先跑 --update-baseline`)
 const baseline = JSON.parse(read(BASELINE))
 // 計數與清單必須一致:手改其中一個沒改另一個,棘輪比的就不是同一份東西
-for (const [countKey, listKey] of [['count', 'orphans'], ['nightlyOnlyCount', 'nightlyOnly'], ['elsewhereOnlyCount', 'elsewhereOnly'], ['triggerDeviationsCount', 'triggerDeviations'], ['hooksWithoutCiCopyCount', 'hooksWithoutCiCopy'], ['unsourcedThresholdsCount', 'unsourcedThresholds']]) {
+for (const [countKey, listKey] of [['count', 'orphans'], ['nightlyOnlyCount', 'nightlyOnly'], ['elsewhereOnlyCount', 'elsewhereOnly'], ['triggerDeviationsCount', 'triggerDeviations'], ['hooksWithoutCiCopyCount', 'hooksWithoutCiCopy'], ['humanRowsWithoutDueCount', 'humanRowsWithoutDue'], ['unsourcedThresholdsCount', 'unsourcedThresholds']]) {
   if (!Array.isArray(baseline[listKey]) || baseline[countKey] !== baseline[listKey].length) {
     instrumentFail(`baseline 的 ${countKey}(${JSON.stringify(baseline[countKey])})與 ${listKey} 的長度(${Array.isArray(baseline[listKey]) ? baseline[listKey].length : '不是陣列'})對不上 —— 跑 --update-baseline 重記`)
   }
@@ -667,6 +792,7 @@ for (const f of elsewhereDiff.added) console.log(`  ✗ 新增只在其他面被
 // ── 觸發模型(BL-279)的判定結果 ──
 const deviationDiff = ratchet(defenseJudgement.deviations, baseline.triggerDeviations)
 const hookCopyDiff = ratchet(hooksWithoutCiCopy, baseline.hooksWithoutCiCopy)
+const humanDueDiff = ratchet(humanRowsWithoutDue, baseline.humanRowsWithoutDue)
 const defenseErrors = [...defenseJudgement.errors, ...hookCopyErrors]
 console.log(`觸發模型(rule-placement.md「觸發層級」;清單 = failure-class-registry.json defenses ${defenseRows.length} 列):` +
   `實際 ${defenseInventory.length} 道防線;清單錯誤 ${defenseErrors.length} 筆;觸發暫時偏離 ${defenseJudgement.deviations.length} 列(baseline ${baseline.triggerDeviationsCount});` +
@@ -676,6 +802,10 @@ for (const id of deviationDiff.added) console.log(`  ✗ 新增觸發偏離:${id
 for (const hook of hookCopyDiff.added) console.log(`  ✗ 新增會擋卻沒有 CI 那一份的 hook:${hook} —— 寫進 failure-class-registry.json hookCiCopies(PR workflow 跑得到的同一件檢查)`)
 if (deviationDiff.fixed.length) console.log(`↓ 觸發偏離已歸位 ${deviationDiff.fixed.length} 列:${deviationDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
 if (hookCopyDiff.fixed.length) console.log(`↓ 已有 CI 那一份(或已宣告為動作 / 寫入當下守門)的 hook ${hookCopyDiff.fixed.length} 支:${hookCopyDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
+console.log(`人為觸發的到期條件(humanDue):human / on-demand ${humanRowsWithoutDue.length + defenseRows.filter((row) => row?.humanDue && ['human', 'on-demand'].includes(row.trigger)).length} 列,已宣告 ${defenseRows.filter((row) => row?.humanDue).length} 列;還沒有 ${humanRowsWithoutDue.length} 列(baseline ${baseline.humanRowsWithoutDueCount});宣告錯誤 ${humanDueErrors.length} 筆`)
+for (const error of humanDueErrors) console.log(`  ✗ ${error}`)
+for (const id of humanDueDiff.added) console.log(`  ✗ 新增沒有到期條件的人為觸發列:${id} —— 寫 humanDue(什麼改動之後該由人看 + 出處那一句),或 --update-baseline 讓名單的差異出現在 PR diff 裡`)
+if (humanDueDiff.fixed.length) console.log(`↓ 已宣告到期條件(或已移除)的人為觸發列 ${humanDueDiff.fixed.length} 列:${humanDueDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
 // 名單只准縮:縮了沒重記也紅(與上面三份不同 —— 那三份縮了只提醒,這兩份是新的,一開始就照 audit-gate-meta-test-coverage 的嚴格版)
 const thresholdDiff = ratchet(unsourcedThresholds, baseline.unsourcedThresholds)
 console.log(`門檻出處:名字像閘的腳本裡寫死的門檻 ${thresholdCount} 個;沒有出處 ${unsourcedThresholds.length} 個(baseline ${baseline.unsourcedThresholdsCount});出處對不上 ${thresholdErrors.length} 個`)
@@ -683,7 +813,7 @@ for (const error of thresholdErrors) console.log(`  ✗ ${error}`)
 for (const id of thresholdDiff.added) console.log(`  ✗ 新增沒有出處的門檻:${id} —— 在同一行或上 3 行寫 @value-source: <檔>(那個檔裡要真的有這個數),或改成讀 spec / token`)
 if (thresholdDiff.fixed.length) console.log(`↓ 已補出處(或已移除)的門檻 ${thresholdDiff.fixed.length} 個:${thresholdDiff.fixed.slice(0, 8).join(', ')}${thresholdDiff.fixed.length > 8 ? ' …' : ''}\n   → 跑 --update-baseline`)
 const defenseRed = defenseErrors.length + deviationDiff.added.length + hookCopyDiff.added.length + deviationDiff.fixed.length + hookCopyDiff.fixed.length +
-  thresholdErrors.length + thresholdDiff.added.length + thresholdDiff.fixed.length
+  thresholdErrors.length + thresholdDiff.added.length + thresholdDiff.fixed.length + humanDueErrors.length + humanDueDiff.added.length + humanDueDiff.fixed.length
 
 const red = orphanDiff.added.length + nightlyDiff.added.length + elsewhereDiff.added.length + staleManual.length + defenseRed
 
@@ -728,6 +858,16 @@ if (SELFTEST) {
     ['hookActionGuards.check_story_invariants.sh', '只掛在檔案寫入上', true],
     ['hookActionGuards.synthetic-unregistered-guard.sh', '不是已註冊的 hook', true],
     ['hookActionGuards.check_escape_marker_abuse.sh', '讀了寫入的內容', true],
+    ['hookActionGuards.check_substantive_edit_approval_preflight.sh', 'approval-evidence.mjs', true],
+    ['hookActionGuards.check_tabs_content_chrome_body_double_gap.sh', '只能掛在 PreToolUse', true],
+    ['hookActionGuards.stop_self_audit.sh', '', false],
+    ['workflow:synthetic-pr-sched.yml', '有 PR 事件、但不是 PR 必過的那支', true],
+    ['check:deep-audit/synthetic-args-differ', 'PR workflow(不含 hook) 跑不到', true],
+    ['check:deep-audit/synthetic-args-deviation', '', false],
+    ['check:deep-audit/synthetic-args-alias', '', false],
+    ['check:deep-audit/synthetic-healed-deviation', '已歸位', true],
+    ['skill:synthetic-human-wrong-trigger', 'humanDue 只給人為觸發', true],
+    ['skill:synthetic-multiline-skill', '說明宣稱定期 / 自動(monthly)', true],
     ['hookActionGuards.check_solo_workflow.sh', '', false],
     ['hookActionGuards.check_main_branch_workbench.sh', '', false],
   ]
@@ -735,6 +875,8 @@ if (SELFTEST) {
     [`${SYNTHETIC_HOOK_VAR}:SYNTHETIC_GAP_MAX_PX`, thresholdDiff.added, '新增沒有出處'],
     [`${SYNTHETIC_VIA_NPM}:SYNTHETIC_GHOST_TOLERANCE_PX`, thresholdErrors, '不存在'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_WRONG_LIMIT`, thresholdErrors, '裡沒有 987654321'],
+    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_SELF_MAX`, thresholdErrors, '是程式或鎖檔'],
+    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_LOCK_MAX`, thresholdErrors, '是程式或鎖檔'],
   ]
   for (const [id, list, phrase] of thresholdExpected) {
     const pass = list.some((entry) => entry.startsWith(id) && (list === thresholdDiff.added || entry.includes(phrase)))
@@ -750,6 +892,28 @@ if (SELFTEST) {
     const pass = mustRed ? hits.some((error) => error.includes(phrase)) : hits.length === 0
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest 觸發模型 ${id}:${mustRed ? `應紅且指名「${phrase}」` : '應綠'}${pass ? '' : `,實得 ${hits.length ? hits.join(' | ') : '沒有錯誤'}`}`)
+  }
+  // 偏離名單與兩份凍結名單的「新增」(棘輪那一面)
+  const listExpected = [
+    ['check:deep-audit/synthetic-args-deviation', deviationDiff.added, '相容卻算不到接線的列 → 偏離名單'],
+    ['synthetic-decision-hook.sh', hookCopyDiff.added, 'governance-decision 的 hook 沒有 CI 那一份 → 會擋 hook 名單'],
+    ['skill:synthetic-human-nodue', humanDueDiff.added, '人為觸發列沒有 humanDue → 凍結名單'],
+  ]
+  for (const [id, list, what] of listExpected) {
+    const pass = list.includes(id)
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 名單 ${id}:${what}`)
+  }
+  const humanExpected = [
+    ['skill:synthetic-human-due', '', false],
+    ['skill:synthetic-human-ghost-path', '不存在', true],
+    ['skill:synthetic-human-bad-quote', '那一句不在', true],
+  ]
+  for (const [id, phrase, mustRed] of humanExpected) {
+    const hits = humanDueErrors.filter((error) => error.startsWith(`${id}:`))
+    const pass = mustRed ? hits.some((error) => error.includes(phrase)) : hits.length === 0 && !humanRowsWithoutDue.includes(id)
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 人為觸發 ${id}:${mustRed ? `應紅且指名「${phrase}」` : '應綠'}${pass ? '' : `,實得 ${hits.join(' | ') || '沒有錯誤'}`}`)
   }
   if (ok && red > 0) { console.log(`\n✓ selftest:${SYNTHETICS.length} 支合成腳本各自落在該在的類、${defenseExpected.length} 列觸發模型對照組兩面都對,該紅的都讓判定變紅,量具會紅也會放行`); process.exit(0) }
   console.log('\n✗ selftest:有合成腳本落錯類(或判定沒變紅)—— 這支是假綠,不能當證據'); process.exit(1)

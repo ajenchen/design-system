@@ -4,8 +4,9 @@ name: Governance harnesses(nightly)
 # PR gate (ci.yml documents that trade-off). Until now it had NO CI execution
 # lane at all, so harness-only tests could rot on main for days (2026-08-04/05
 # lean audit: three such breakages). This nightly lane bounds that rot window
-# to one day without slowing pull requests. It is not a required check and
-# never blocks the five-step release.
+# to one day without slowing pull requests. It is not a required check; one red
+# night does not block release, but 2 consecutive non-green runs with no open backlog
+# item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
 #
 # One job per part (2026-12-03, BL-055): each pairedMeta lane
 # (infra/governance/providers/harness-source-inventory.json pairedMeta.lanes) is its own job, and every

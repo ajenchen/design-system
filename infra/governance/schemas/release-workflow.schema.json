@@ -468,6 +468,17 @@
         },
         "gate": {
           "const": "user-release-consent"
+        },
+        "stops": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "defense-escalation-untracked"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "合併前停點(BL-279 rule-placement.md「觸發層級」T3):防線必處理又沒有未結待辦點名 → release:auto 不合併。判定 = scripts/lib/defense-health.mjs defenseMergeStop。"
         }
       }
     },
@@ -482,7 +493,8 @@
             "id": {
               "const": "pr-checks"
             },
-            "gate": false
+            "gate": false,
+            "stops": false
           }
         }
       ]
@@ -519,7 +531,8 @@
             "id": {
               "const": "publish"
             },
-            "gate": false
+            "gate": false,
+            "stops": false
           }
         }
       ]
@@ -535,7 +548,8 @@
             "id": {
               "const": "readback"
             },
-            "gate": false
+            "gate": false,
+            "stops": false
           }
         }
       ]
@@ -551,7 +565,8 @@
             "id": {
               "const": "consumer"
             },
-            "gate": false
+            "gate": false,
+            "stops": false
           }
         }
       ]
