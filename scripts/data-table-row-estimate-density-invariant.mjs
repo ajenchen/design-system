@@ -36,7 +36,8 @@
  *       判定表另含跟內容長那幾趟每一種紅 / 綠 / 量不到,與原始碼規則式七個突變(拿掉補發、錨點改回在 effect 裡當場算、觀察者不用 scroll 事件當下的錨點、
  *       scroll 事件不記錨點、觀察者改回「位置有沒有被動過」、scroll 事件不歸零補償旗標、scrollToFn 不記補償)都必須不成立;
  *       (a2) 機制層對照(tanstackStaleOffsetCheck,不開瀏覽器):拿 @tanstack/virtual-core 的 Virtualizer + 假捲動元素重演「補償幾波 → 換算 → 再一次列高變動」,
- *       不補發必須被蓋掉、補發必須留在換算的位置 —— 補發必要的穩定對照,守的是套件的捲動補償機制,升級套件時告訴我們洞還在不在;(c) 拿一份只有「無預覽」頁的假建置把主跑跑一次(**經符號連結叫**,同時證明
+ *       不補發必須被蓋掉、補發必須留在換算的位置 —— 補發必要的穩定對照,守的是套件的捲動補償機制,升級套件時告訴我們洞還在不在
+ *       (裝的版本自己已補洞時改在「關掉它那道判斷 = 範圍下緣的行為」上驗,並看 DS 範圍下緣:2026-12-06,見 tanstackStaleOffsetCheck 的檔頭段);(c) 拿一份只有「無預覽」頁的假建置把主跑跑一次(**經符號連結叫**,同時證明
  *       「是不是被直接執行」比真實路徑 —— lib/direct-run.mjs),必須以儀器失效的標記與 exit 2 結束。
  *       任何一項不符 → exit 1(真建置那幾趟自己量不到 → exit 2)。
  *   綠: 現況五格都等於期望值。讀數之前依序等三件事(都是畫面本身的狀態,沒有固定睡眠):畫出來的列都變成新的同一個高、
@@ -385,22 +386,41 @@ export function sourceRuleProblem(source) {
  * → 換算之後再一次列高變動(列 22,在換算後的視窗裡面,本來不該動到捲動位置)。
  * 判準:不補發那一臂最後的捲動位置 ≠ 換算的位置(洞還在),補發那一臂 = 換算的位置(補發有效)。
  * 升級套件之後「不補發」也等於換算的位置 = 洞補上了、補發可能不再必要 → 自測失敗,提醒重新評估(不是產品紅);「補發」不等於 = 修法對新版無效 → 自測失敗。
- * 回 { instrument } = 量不到(套件載不進來 / 出口變了);{ problem } = 不符;{ detail } = 符合。
+ *
+ * ── 2026-12-06 重新評估(BL-233 鎖檔升到 react-virtual 3.14.32 / virtual-core 3.19.17,上面那條絆線在合回點 CI 紅)──
+ * 每版重演(npm pack 3.13.23 → 3.19.17,本機;報告 notes/b161/reports/ci-impl.md §8):virtual-core 3.19.0 不補發 1095(被蓋掉)、
+ * **3.19.1 起**不補發 800(= 換算的位置);react-virtual 第一個帶 3.19.1 的是 **3.14.16**(TANSTACK_HOLE_CLOSED)。3.19.5 起擋法是
+ * `_awaitingCommandReadBack()`:指令寫了捲動位置、scroll 事件還沒讀回之前,resizeItem 不做捲動補償(3.19.17 dist/esm/index.js resizeItem 與
+ * `_awaitingCommandReadBack`)。DS 的範圍是 `^3.13.23`(packages/design-system/package.json)—— 範圍下緣 3.13.23 – 3.14.15 的消費端仍拿到會蓋掉換算的版本,
+ * 所以**補發留著**(在已補洞的版本上無害:補發那一臂仍 = 換算的位置)。
+ * 因此裝的版本已補洞時,本對照改成三件事都要成立:(1) 補洞的是 `_awaitingCommandReadBack`(實例上有這支、關掉它〔永遠回 false = 範圍下緣的行為〕
+ * 不補發就被蓋掉 —— 3.19.17 關掉後的數字與真的 3.13.23 逐位相同:補償後 1086 / 換算 800 / 不補發 1095 / 補發 800);(2) 關掉它時補發仍留在換算的位置
+ * (= 修法對範圍下緣有效);(3) 範圍下緣仍 < 3.14.16(= 還有消費端需要補發)。範圍下緣升到 ≥ 3.14.16 → 自測失敗,提醒拿掉補發與本對照(絆線重新上膛)。
+ * 回 { instrument } = 量不到(套件載不進來 / 出口變了 / 讀不到範圍);{ problem } = 不符;{ detail } = 符合。
  */
-export async function tanstackStaleOffsetCheck(loadCore = () => import('@tanstack/virtual-core')) {
+/** 第一個自己不會蓋掉換算的版本(2026-12-06 每版重演;見上) */
+export const TANSTACK_HOLE_CLOSED = Object.freeze({ core: '3.19.1', reactVirtual: '3.14.16' })
+/** 範圍字串的下緣(只認 `^x.y.z` / `~x.y.z` / `x.y.z`;其他形狀回 null = 量不到) */
+export function rangeFloor(range) {
+  const m = /^[\^~]?(\d+)\.(\d+)\.(\d+)$/.exec(String(range ?? '').trim())
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null
+}
+const versionAtLeast = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true }
+const readDsVirtualRange = () => JSON.parse(readFileSync(path.join(REPO, 'packages/design-system/package.json'), 'utf8')).dependencies?.['@tanstack/react-virtual']
+export async function tanstackStaleOffsetCheck(loadCore = () => import('@tanstack/virtual-core'), { dsRange = readDsVirtualRange, versionLabel } = {}) {
   let core
   try { core = await loadCore() } catch (error) { return { instrument: `載入 @tanstack/virtual-core 失敗(${String(error?.message ?? error).split('\n')[0]})` } }
   const { Virtualizer, elementScroll, observeElementOffset } = core ?? {}
   if (typeof Virtualizer !== 'function' || typeof elementScroll !== 'function' || typeof observeElementOffset !== 'function') return { instrument: '@tanstack/virtual-core 沒有 Virtualizer / elementScroll / observeElementOffset 出口(套件換了 API)' }
-  let version = '?'
-  try {
+  let version = versionLabel ?? '?'
+  if (versionLabel === undefined) try {
     const require = createRequire(import.meta.url)
     let dir = path.dirname(require.resolve('@tanstack/virtual-core'))
     for (let k = 0; k < 6 && version === '?'; k++, dir = path.dirname(dir)) {
       try { const pkg = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')); if (pkg.name === '@tanstack/virtual-core') version = pkg.version } catch { /* 往上一層找 */ }
     }
   } catch { /* 版號只拿來印 */ }
-  const scenario = (dispatch) => {
+  const scenario = (dispatch, preGuard = false) => {
     const handlers = {}
     const win = { requestAnimationFrame: () => 0, cancelAnimationFrame: () => {}, performance: { now: () => 0 }, setTimeout: () => 0, clearTimeout: () => {} }
     const el = {
@@ -414,6 +434,8 @@ export async function tanstackStaleOffsetCheck(loadCore = () => import('@tanstac
       observeElementRect: (_instance, cb) => { cb({ width: 800, height: 300 }); return () => {} },
       observeElementOffset, overscan: 5, isScrollingResetDelay: 250, useScrollendEvent: false,
     })
+    // preGuard:關掉 3.19.5 起的「等指令讀回」那道判斷 = 範圍下緣(< 3.19.1)的行為(只在裝的版本已補洞時用;見檔頭 2026-12-06 段)
+    if (preGuard) v._awaitingCommandReadBack = () => false
     v._willUpdate()
     const fireScroll = () => { if (!handlers.scroll) throw new Error('虛擬化器沒有在捲動元素上掛 scroll 監聽(observeElementOffset 換了做法)'); handlers.scroll({}) }
     v.getVirtualItems()
@@ -431,9 +453,23 @@ export async function tanstackStaleOffsetCheck(loadCore = () => import('@tanstac
   try { a = scenario(false); b = scenario(true) } catch (error) { return { instrument: `重演中斷(${String(error?.message ?? error).split('\n')[0]})` } }
   if (!(a.afterWaves > 990) || a.target === a.afterWaves) return { instrument: `重演的前提不成立(補償後 ${a.afterWaves}、換算 ${a.target}):上方列變高沒有補償、或換算沒有移動 —— 套件行為變了,對照不成立` }
   const detail = `@tanstack/virtual-core ${version}:捲到 990 → 補償後 ${a.afterWaves} → 換算 ${a.target} → 再一次列高變動後,不補發 ${a.final}、補發 ${b.final}`
-  if (a.final === a.target) return { problem: `${detail} —— 不補發也留在換算的位置:這個版本的套件已經不會蓋掉換算,補發可能不再必要,重新評估 data-table.tsx 的補發與本對照` }
   if (b.final !== b.target) return { problem: `${detail} —— 補發之後仍被蓋掉(差 ${b.final - b.target}):修法對這個版本的套件無效` }
-  return { detail }
+  if (a.final !== a.target) return { detail }
+  // 裝的版本已經不會蓋掉換算(2026-12-06 起的鎖檔):三件事都要成立,補發才該留著(見檔頭 2026-12-06 段)
+  let probe
+  try { probe = new Virtualizer({ count: 1, estimateSize: () => 40, getScrollElement: () => null, scrollToFn: elementScroll, observeElementRect: () => () => {}, observeElementOffset }) } catch (error) { return { instrument: `建不出探測用的 Virtualizer(${String(error?.message ?? error).split('\n')[0]})` } }
+  if (typeof probe._awaitingCommandReadBack !== 'function') return { problem: `${detail} —— 不補發也留在換算的位置,但補洞的不是 _awaitingCommandReadBack(這個版本沒有它):重演不出範圍下緣的洞,重新評估 data-table.tsx 的補發與本對照` }
+  let c; let d
+  try { c = scenario(false, true); d = scenario(true, true) } catch (error) { return { instrument: `重演(關掉等讀回)中斷(${String(error?.message ?? error).split('\n')[0]})` } }
+  const floorDetail = `關掉 _awaitingCommandReadBack(= 範圍下緣的行為)後不補發 ${c.final}、補發 ${d.final}`
+  if (c.final === c.target) return { problem: `${detail};${floorDetail} —— 關掉它也不會蓋掉換算:洞不是它補的,重演不出範圍下緣,重新評估` }
+  if (d.final !== d.target) return { problem: `${detail};${floorDetail} —— 在範圍下緣的行為上補發之後仍被蓋掉(差 ${d.final - d.target}):修法對範圍下緣無效` }
+  let range
+  try { range = typeof dsRange === 'function' ? dsRange() : dsRange } catch (error) { return { instrument: `讀不到 DS 的 @tanstack/react-virtual 範圍(${String(error?.message ?? error).split('\n')[0]})` } }
+  const floor = rangeFloor(range)
+  if (!floor) return { instrument: `DS 的 @tanstack/react-virtual 範圍「${range}」讀不出下緣` }
+  if (versionAtLeast(floor, TANSTACK_HOLE_CLOSED.reactVirtual.split('.').map(Number))) return { problem: `${detail};${floorDetail} —— DS 範圍 ${range} 的下緣已 ≥ ${TANSTACK_HOLE_CLOSED.reactVirtual}(virtual-core ${TANSTACK_HOLE_CLOSED.core} 起自己不蓋掉換算):消費端不會再拿到有洞的版本,拿掉 data-table.tsx 的補發與本對照` }
+  return { detail: `${detail}(這版自己不蓋掉);${floorDetail}(洞重演得出、補發有效);DS 範圍 ${range} 的下緣 < ${TANSTACK_HOLE_CLOSED.reactVirtual} → 補發留著` }
 }
 
 /** --selftest 的原始碼突變:每一個都必須讓規則式不成立 */
@@ -1054,6 +1090,14 @@ async function selftest() {
   // 機制層對照自己的對照:套件載不進來 → 量不到(不得讀成通過)
   const mechBroken = await tanstackStaleOffsetCheck(() => Promise.reject(new Error('假的:套件不存在')))
   if (!mechBroken.instrument) failures.push('機制層對照:套件載不進來時應判成量不到,實得「' + (mechBroken.problem ?? mechBroken.detail) + '」')
+  // 2026-12-06:裝的版本已補洞時,範圍下緣升到補洞版本 → 必須紅(絆線重新上膛);範圍讀不出下緣 → 量不到。裝的版本還有洞時這兩格走不到(印出來,不算)
+  if (!mech.problem && /自己不蓋掉/.test(mech.detail ?? '')) {
+    const raised = await tanstackStaleOffsetCheck(undefined, { dsRange: `^${TANSTACK_HOLE_CLOSED.reactVirtual}` })
+    if (!raised.problem?.includes('拿掉 data-table.tsx 的補發')) failures.push(`機制層對照:DS 範圍下緣升到 ${TANSTACK_HOLE_CLOSED.reactVirtual} 時應紅(拿掉補發),實得「${raised.problem ?? raised.detail ?? raised.instrument}」`)
+    const odd = await tanstackStaleOffsetCheck(undefined, { dsRange: '>=3 <4' })
+    if (!odd.instrument) failures.push(`機制層對照:範圍讀不出下緣時應判成量不到,實得「${odd.problem ?? odd.detail}」`)
+    if (raised.problem?.includes('拿掉 data-table.tsx 的補發') && odd.instrument) say(`✓ 機制層對照的絆線:範圍下緣升到 ${TANSTACK_HOLE_CLOSED.reactVirtual} → 紅(拿掉補發);讀不出下緣 → 量不到`)
+  } else say('· 機制層對照的絆線兩格沒走:裝的版本還會蓋掉換算(補發必要的那一臂已經在上面驗過)')
   const floor = staticFloorProblem()
   if (floor) return instrumentExit([floor])
   if (!staticArg) requireFreshStorybookBuild(STATIC, SOURCES)
