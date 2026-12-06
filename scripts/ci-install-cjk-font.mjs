@@ -1,12 +1,14 @@
 #!/usr/bin/env node
+// @font-independent: 這支是安裝中文字型的腳本本身(「中文字型」只出現在它印的訊息裡),不開瀏覽器、不量任何字(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * CI 的 Linux runner 補上固定版本的中文字型(BL-276,0.1.0-beta.161)。
  *
  * 為什麼:GitHub 的 ubuntu-24.04 runner 沒有任何中文字型,Chromium 把中文畫成每字約 8px 的缺字方塊(14px 字級在使用者 / 本機就是 14px)。
  * 量字幾何的瀏覽器閘因此一支一支在 CI 踩雷 —— steps-connector-geometry、overflow-reveal-selected、header-tabs-slot、searchable-menu-focus、
  * hover-reveal-no-reserve(第五次,2026-12-06 PR #187)。根治在環境:CI 跑瀏覽器閘的機器要有中文字型,跟使用者、跟視覺回歸的容器同一份。
- * 上面五支閘各自做的「幾何不靠字型」(從量到的字寬推容器寬、字寬模擬到 8px 的對照)照留:那是 M32 第四問「換一台機器還成立嗎」的證據,
- * 不再是替 CI 補洞;它們檔頭「CI 沒有中文字型」的敘述改指這支。
+ * 上面五支閘原本各自補洞(模擬 8px 字寬、撐寬 / 收窄、往格子裡插字、各自判儀器失效),2026-12-06 起收斂成同一份:量之前呼叫
+ * scripts/lib/cjk-font-probe.mjs 的 probeCjkFont,確認這一頁的中文真的由中文字型畫、每字約 1em;不成立 = 儀器失效,閘裡不再自己補。
+ * 那份確認是 M32「儀器要先有對照組」精神的延伸(前提沒成立時要紅、不是默默綠),不是 M32 第四問原文(第四問是「它在機器慢的時候還會綠嗎」)。
  *
  * 裝哪一個:fonts-wqy-zenhei 0.9.45-8(Ubuntu 24.04 noble universe)—— Playwright 1.59.1 為 ubuntu24.04 列的瀏覽器依賴
  * (node_modules/playwright-core/lib/server/registry/nativeDeps.js「ubuntu24.04-x64」的 tools)裡唯一的中文字型;

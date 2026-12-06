@@ -10,6 +10,7 @@ import { load as loadYaml } from 'js-yaml'
 import { parseWorkflowSemantics } from '../lib/workflow-trust.mjs'
 import { REBAKE_REQUEST_PATH, parseRebakeRequest } from '../../../scripts/visual-rebake-request.mjs'
 import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb } from '../../../scripts/ci-install-cjk-font.mjs'
+import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // 裝 Chromium 的那一步:Chromium + 固定版本中文字型(BL-276;scripts/ci-install-cjk-font.mjs 檔頭)。拆格 job 兩格共用這一步。
@@ -1498,4 +1499,148 @@ test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看�
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
+})
+
+// ── BL-276(0.1.0-beta.161):量字幾何的瀏覽器閘只認一份「中文由中文字型畫」的確認 ──
+// CI 裝了固定版本中文字型之後,五支原本各自補洞的閘(模擬 8px 字寬 / 撐寬 / 收窄 / 插字 / 各自判儀器失效)收斂成呼叫
+// scripts/lib/cjk-font-probe.mjs 的 probeCjkFont;前提不成立 = 儀器失效。之後新寫的瀏覽器閘只要量字幾何,就必須呼叫它,
+// 或在檔內宣告 `@font-independent: <理由>`(理由要說得出量的是什麼、為什麼不靠中文字寬)。
+const FONT_PROBE_GATES = Object.freeze([
+  'scripts/steps-connector-geometry-invariant.mjs',
+  'scripts/overflow-reveal-selected-invariant.mjs',
+  'scripts/header-tabs-slot-invariants.mjs',
+  'scripts/searchable-menu-focus-invariant.mjs',
+  'scripts/hover-reveal-no-reserve-invariant.mjs',
+])
+/** 五支閘拿掉的各自補洞:回來就紅 */
+const RETIRED_FONT_WORKAROUNDS = Object.freeze([
+  /\bforceOverflow\b/, /\bstarve\b/, /__hrEnsureCover|__hrCoverSelfCheck/, /simulate-ci-glyphs|SIMULATE_CI_GLYPHS/, /\bnarrowGlyphCss\b|\bTARGET_GLYPH_PX\b/,
+])
+/**
+ * 2026-12-06 凍結:這幾支在瀏覽器 job 量字幾何,還沒逐支判定靠不靠中文字寬(要讀每支的情境才寫得出真的理由,寫不出就是編 —— M36)。
+ * 已看出可能靠字寬的:focus-indicator-invariants 的「Tabs 溢出捲動」、datepicker 的長日期截斷、tag-overflow-room 的「+N」空位。
+ * 只准縮:改成呼叫 probeCjkFont 或寫上 @font-independent 之後從這裡拿掉(留著會紅);不准加新的(新閘一律二選一)。追蹤 = 待辦 BL-276。
+ */
+const FONT_PREMISE_UNCLASSIFIED = Object.freeze([
+  'scripts/calendar-month-invariant.mjs',
+  'scripts/data-table-invariants.mjs',
+  'scripts/data-table-link-cell-invariant.mjs',
+  'scripts/data-table-multi-sort-invariant.mjs',
+  'scripts/datepicker-range-active-underline-invariant.mjs',
+  'scripts/focus-indicator-invariants.mjs',
+  'scripts/global-body-font-invariant.mjs',
+  'scripts/overlay-footer-gutter-invariant.mjs',
+  'scripts/overlay-story-contract-invariant.mjs',
+  'scripts/reading-context-invariant.mjs',
+  'scripts/searchable-field-keys-invariant.mjs',
+  'scripts/tag-overflow-room-invariant.mjs',
+])
+const FONT_PREMISE_UNCLASSIFIED_MAX = 12
+/** 量字幾何的訊號(只看程式碼行,註解不算):量文字範圍、量字寬、單字字形、處理中文字型 */
+const TEXT_GEOMETRY_SIGNAL = /createRange\(|measureText\(|字寬|glyph|中文字型/i
+const codeOnlyLines = (src) => src.split('\n').filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line)).map((line) => line.replace(/\s\/\/.*$/, '')).join('\n')
+const callsCjkProbe = (src) => /(?:from|import\()\s*'\.\/lib\/cjk-font-probe\.mjs'/.test(src) && /\bprobeCjkFont\(/.test(codeOnlyLines(src))
+const declaresFontIndependent = (src) => /@font-independent:\s*\S.{11,}/.test(src)
+
+/** 純函式:哪些量字幾何的瀏覽器閘沒有前提(呼叫共用確認 / 宣告理由),凍結名單有沒有過期 */
+function fontPremiseProblems({ browserGates, read, pinned = FONT_PROBE_GATES, unclassified = FONT_PREMISE_UNCLASSIFIED }) {
+  const problems = []
+  for (const file of pinned) {
+    const src = read(file)
+    if (src == null) { problems.push(`${file}:檔案不見了`); continue }
+    if (!browserGates.has(file)) problems.push(`${file}:不在任何裝 Chromium 的 job 裡跑`)
+    if (!callsCjkProbe(src)) problems.push(`${file}:沒有 import scripts/lib/cjk-font-probe.mjs 並呼叫 probeCjkFont(五支閘的中文字型前提只認這一份)`)
+    if (declaresFontIndependent(src)) problems.push(`${file}:這支靠中文字寬,不得宣告 @font-independent`)
+    for (const re of RETIRED_FONT_WORKAROUNDS) if (re.test(codeOnlyLines(src))) problems.push(`${file}:拿掉的各自補洞 ${re} 回來了 —— 前提不成立要以儀器失效紅,不在閘裡自己補`)
+  }
+  for (const file of [...browserGates].sort()) {
+    if (pinned.includes(file)) continue
+    const src = read(file)
+    if (src == null || !TEXT_GEOMETRY_SIGNAL.test(codeOnlyLines(src))) continue
+    const ok = callsCjkProbe(src) || declaresFontIndependent(src)
+    if (ok && unclassified.includes(file)) problems.push(`${file}:已呼叫 probeCjkFont / 已宣告 @font-independent,從凍結名單拿掉`)
+    if (!ok && !unclassified.includes(file)) {
+      const hit = codeOnlyLines(src).match(TEXT_GEOMETRY_SIGNAL)[0]
+      problems.push(`${file}:量字幾何(${hit})卻沒有呼叫 scripts/lib/cjk-font-probe.mjs 的 probeCjkFont,也沒有在檔內宣告 \`@font-independent: <理由>\``)
+    }
+  }
+  for (const file of unclassified) {
+    const src = read(file)
+    if (src == null || !browserGates.has(file) || !TEXT_GEOMETRY_SIGNAL.test(codeOnlyLines(src))) problems.push(`${file}:凍結名單過期(檔案不見 / 不在瀏覽器 job / 不再量字),拿掉`)
+  }
+  return problems
+}
+
+/** 每個裝 Chromium 的 job 跑到的腳本(node scripts/…;npm run 別名照 package.json 展開,別名裡再 npm run 也展開) */
+function browserJobScripts() {
+  const ci = loadYaml(readWorkflow('ci.yml'))
+  const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts ?? {}
+  const out = new Set()
+  const collect = (text, seen = new Set()) => {
+    for (const m of text.matchAll(/scripts\/[\w./-]+\.mjs/g)) out.add(m[0])
+    for (const m of text.matchAll(/npm run (?:--silent )?([\w:.-]+)/g)) {
+      if (seen.has(m[1]) || !pkg[m[1]]) continue
+      seen.add(m[1])
+      collect(pkg[m[1]], seen)
+    }
+  }
+  for (const job of Object.values(ci.jobs)) {
+    const runs = (job.steps ?? []).map((step) => step.run ?? '').join('\n')
+    if (/playwright install chromium/.test(runs)) collect(runs)
+  }
+  return out
+}
+
+test('BL-276 中文字型前提:cjk-font-probe 判定表兩面', () => {
+  const ok = (fonts, widthPx, extra = {}) => judgeCjkFont({ fonts, textLength: 11, widthPx, fontSizePx: 14, ...extra })
+  const hira = [{ familyName: 'Hiragino Sans', glyphCount: 11 }]
+  assert.deepEqual(ok(hira, 154), { ok: true, family: 'Hiragino Sans', em: 1, perCharPx: 14 }, '每字 14px、字級 14 = 1em → 成立')
+  assert.match(ok(hira, 88).instrument, /0\.571em/, '每字 8px(CI 沒有中文字型時的缺字方塊)→ 儀器失效')
+  assert.equal(ok(hira, 14 * 11 * CJK_EM_RANGE.min).ok, true, '下界 0.9em 算成立')
+  assert.ok(ok(hira, 14 * 11 * 0.899).instrument, '0.899em → 儀器失效')
+  assert.ok(ok(hira, 14 * 11 * 1.2).instrument, '1.2em → 儀器失效')
+  assert.match(ok([], 154).instrument, /回空/, 'CDP 回空 = 量不到 → 儀器失效,不是綠')
+  assert.match(ok([{ familyName: 'Hiragino Sans', glyphCount: 6 }, { familyName: 'LastResort', glyphCount: 5 }], 154).instrument, /不是由同一套字型畫/, '一半字由別套字型補 → 儀器失效')
+  assert.ok(ok(hira, 0).instrument, '寬 0 → 量不到')
+  assert.ok(ok(hira, Number.NaN).instrument, '寬 NaN → 量不到')
+  assert.ok(judgeCjkFont({ fonts: hira, textLength: 0, widthPx: 154, fontSizePx: 14 }).instrument, '字數 0 → 量不到')
+  assert.match(ok(hira, 154, { expectFamily: CJK_FONT.family }).instrument, /不是 CI 寫死的/, 'CI 上不是寫死的字族 → 儀器失效')
+  assert.equal(ok([{ familyName: CJK_FONT.family, glyphCount: 11 }], 154, { expectFamily: CJK_FONT.family }).ok, true, 'CI 上是寫死的字族、字寬對 → 成立')
+  assert.equal(expectedCjkFamily({ platform: 'linux', githubActions: true }), CJK_FONT.family, 'GitHub Actions 上的 Linux 指定寫死的字族')
+  assert.equal(expectedCjkFamily({ platform: 'darwin', githubActions: false }), null, '本機不指定字族,只驗字寬')
+  assert.equal(expectedCjkFamily({ platform: 'linux', githubActions: false }), null)
+})
+
+test('BL-276 量字幾何的瀏覽器閘:呼叫 probeCjkFont 或宣告 @font-independent;五支收斂閘不得退回各自補洞', () => {
+  // 對照組(先證明該紅會紅):合成的閘與名單,每一種破法各紅在該紅處
+  const gate = 'scripts/x-invariant.mjs'
+  const probe = "import { probeCjkFont } from './lib/cjk-font-probe.mjs'\nconst r = await probeCjkFont(page)\n"
+  const measuring = 'const g = document.createRange()\n'
+  const run = (files, { pinned = [], unclassified = [] } = {}) => fontPremiseProblems({
+    browserGates: new Set(Object.keys(files)), read: (f) => files[f] ?? null, pinned, unclassified,
+  })
+  assert.equal(run({ [gate]: measuring }).length, 1, '量字幾何、沒呼叫也沒宣告 → 紅')
+  assert.match(run({ [gate]: measuring })[0], /createRange\(/, '紅的訊息指名哪一個訊號')
+  assert.deepEqual(run({ [gate]: `// @font-independent: 只取字的左緣做對齊,左緣不隨字寬變\n${measuring}` }), [], '宣告理由 → 綠')
+  assert.equal(run({ [gate]: `// @font-independent: 短\n${measuring}` }).length, 1, '理由太短 → 紅')
+  assert.deepEqual(run({ [gate]: `${probe}${measuring}` }), [], '呼叫共用確認 → 綠')
+  assert.equal(run({ [gate]: `// probeCjkFont(page)\n${measuring}` }).length, 1, '只在註解裡提到 probeCjkFont → 紅')
+  assert.deepEqual(run({ [gate]: '// 這裡註解寫了 createRange() 但程式不量字\nconst a = 1\n' }), [], '訊號只在註解裡 → 不算量字')
+  assert.equal(run({ [gate]: '' }, { pinned: [gate] }).length, 1, '五支之一沒有呼叫 probeCjkFont → 紅')
+  assert.equal(run({ [gate]: `${probe}async function forceOverflow() {}\n` }, { pinned: [gate] }).length, 1, '五支之一退回各自補洞(forceOverflow)→ 紅')
+  assert.equal(run({ [gate]: `${probe}const s = { starve: 'fit' }\n` }, { pinned: [gate] }).length, 1, '五支之一退回撐寬(starve)→ 紅')
+  assert.equal(run({ [gate]: `${probe}// @font-independent: 這支其實靠中文字寬,不得宣告\n` }, { pinned: [gate] }).length, 1, '五支之一宣告不靠字型 → 紅')
+  assert.equal(run({}, { pinned: [gate] }).length, 1, '五支之一檔案不見 → 紅')
+  assert.deepEqual(run({ [gate]: measuring }, { unclassified: [gate] }), [], '凍結名單裡、還沒判定 → 綠')
+  assert.equal(run({ [gate]: `${probe}${measuring}` }, { unclassified: [gate] }).length, 1, '凍結名單裡已經呼叫 → 紅(要從名單拿掉)')
+  assert.equal(run({ [gate]: 'const a = 1\n' }, { unclassified: [gate] }).length, 1, '凍結名單裡已經不量字 → 紅(過期)')
+  assert.equal(run({}, { unclassified: [gate] }).length, 1, '凍結名單裡的檔不見 → 紅(過期)')
+
+  // 真的 repo
+  const browserGates = browserJobScripts()
+  assert.ok(browserGates.size > 100, `從 ci.yml 推出的瀏覽器 job 腳本只有 ${browserGates.size} 支 —— 推導壞了(2026-12-06 實得 165 支上下)`)
+  const read = (file) => { try { return readFileSync(resolve(ROOT, file), 'utf8') } catch { return null } }
+  assert.deepEqual(fontPremiseProblems({ browserGates, read }), [])
+  assert.ok(FONT_PREMISE_UNCLASSIFIED.length <= FONT_PREMISE_UNCLASSIFIED_MAX, `凍結名單只准縮(上限 ${FONT_PREMISE_UNCLASSIFIED_MAX})`)
+  assert.equal(new Set(FONT_PREMISE_UNCLASSIFIED).size, FONT_PREMISE_UNCLASSIFIED.length)
 })

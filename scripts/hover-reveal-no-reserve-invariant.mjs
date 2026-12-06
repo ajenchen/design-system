@@ -20,15 +20,11 @@
 //       鈕貼著內容右緣、蓋在內容上、對第一行;把鈕藏起來截圖:鈕底下第一行那一條沒有字(淡出到透明),
 //       同一塊拿掉遮罩再截一次必須有字(儀器看得到被蓋的字;mustCover 的表面一定要有),第二行以後拿不拿掉遮罩一樣(只淡出第一行)
 //     K 鍵盤:Tab 到格裡的鈕 → 是鍵盤焦點、鈕出現、內容右緣 / 高度不變
-//   mustCover 的表面量之前先把情境做出來(幾何不靠字型,2026-12-06 PR #187 CI 紅的根因):CI 的 Linux runner 沒有中文字型,
-//     中文每字約 8px(本機 14px),範例標題在 CI 伸不到鈕底下 → 拿掉遮罩也 0% 是字(run 47604498908:單行標題格、自訂格兩顆)。
-//     同族已有 steps-connector / overflow-reveal-selected / header-tabs-slot / searchable-menu 四支。做法:第一行字的右緣離內容右緣
-//     超過 COVER_SLACK(換行的表面另要至少兩行,否則「第二行不淡出」那條量不到)就在第一行斷開的那個字插入這段字裡的中文
-//    (最多 COVER_MAX_PAD 次;不在字尾接長 —— 第一行若因放不下一個英文字而提早斷,字尾接再多也一樣,CI 實測過),
-//     仍不夠 = 儀器失效;插了幾次記在輸出的 cover 欄。每次量測先跑儀器自檢(造一個第一行提早斷的格子,必須真的卡住、而且補得滿)。
-//     `--simulate-ci-glyphs`:本機把這幾格的字距壓成每字約 8px(重現 CI),量法照舊,必須照樣綠、cover.padded > 0。
-//     2026-12-06(BL-276)起 CI 的瀏覽器 job 裝固定版本中文字型(scripts/ci-install-cjk-font.mjs,理由與版本在它檔頭),CI 字寬與本機同為一個字級;插字與 --simulate-ci-glyphs 照留
-//     (旗標名照舊:重現的是「沒有中文字型的機器」;證的是換一台字型不同的機器也成立)。
+//   中文字型(BL-276,2026-12-06):mustCover 的表面要量得到「鈕底下被蓋的字」,靠的是範例標題用真的中文字型排(每字約 1em)。
+//     PR #187 CI 紅(run 47604498908:單行標題格、自訂格兩顆「拿掉遮罩也 0% 是字」)當時 runner 沒有中文字型,中文每字約 8px,
+//     標題伸不到鈕底下;那時這支閘自己往第一行插字補滿,並加 `--simulate-ci-glyphs` 在本機重現。現在 CI 裝了寫死版本的中文字型
+//     (scripts/ci-install-cjk-font.mjs),插字、它的儀器自檢與 --simulate-ci-glyphs 都拿掉,改成量之前呼叫共用的 probeCjkFont
+//     (scripts/lib/cjk-font-probe.mjs)確認前提;前提不成立 = 儀器失效。字伸不到鈕底下仍由判定「拿掉遮罩後鈕底下也只有 0% 是字(儀器)」擋。
 // 判定是純函式 judge;`--selftest` 跑判定表(只切透明度 / 只藏不讓 / 壓字 / 鍵盤走不到 / 格內擠字 / 重新換行 / 沒遮罩 / 不在第一行 /
 // 超過兩顆 / 少一個表面,各必紅)+ 淡出寬與列 gap 的兩處寫法一致(base.css ↔ horizontal-overflow.tsx FADE_WIDTH / item-anatomy.tsx ROW_GAP)。
 // 對照組(同一份建置,在頁面上注入 CSS):
@@ -36,7 +32,7 @@
 //   `--control-squeeze`:格內出現時改回「截斷讓位」(寬回到內容寬)→ 每個格內表面的 H 都必紅(內容變窄;換行格另有列長高)。
 //   `--control-mask`:格內拿掉遮罩 → 每個 mustCover 的格內表面 H 都必紅(鈕底下看得到字)。
 //
-// Run: `node scripts/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --simulate-ci-glyphs]`(要 storybook-static)
+// Run: `node scripts/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask]`(要 storybook-static)
 //
 // @gate-contract
 //   保證: 側欄列尾 ⋯ / +(含 SidebarMenuAction showOnHover)、樹狀列尾動作、選單項列尾(AI 對話列改名 / 刪除)、DataTable 表頭 ⌄
@@ -46,7 +42,7 @@
 //       對應的每個表面必紅(證明量得到佔位、擠字、沒遮罩);meta-test scripts/test-hover-reveal-no-reserve-invariant.mjs 跑 --selftest 與現況兩面。
 //   綠: 修後建置必綠;先等 story 裡的後綴本身(openStory waitFor),量 computed 寬 / opacity 與 getBoundingClientRect、截圖比像素
 //       (hover 回饋不做過渡,兩幀後即穩態),重跑結果相同;找不到後綴 / 內容格 = 儀器失效(exit 1),不是產品裁決。
-//       mustCover 的表面字伸不到鈕底下時先在頁面上補字(不靠這台機器的字型),補不到 = 儀器失效;補字的做法每次先自檢。
+//       量之前先確認中文由真的中文字型畫(probeCjkFont),不成立 = 儀器失效;mustCover 的表面字伸不到鈕底下 = 判定裡的儀器項紅。
 
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
@@ -56,9 +52,6 @@ const TOL = 1
 
 /** 格內最多幾顆(item-anatomy.spec.md「格內滑過才出現的鈕」;一手對照 governance/planning/2026-12-06-bl251-cell-hover-actions-overlay.md) */
 const MAX_OVERLAY_ACTIONS = 2
-/** mustCover:第一行字的右緣最多離內容右緣多遠(約一個字寬;鈕最窄 24px,底下至少還有 8px 的字) */
-const COVER_SLACK = 16
-const COVER_MAX_PAD = 8
 /** 鈕底下「沒有字」的上限 / 「有字」的下限(像素比例;字是 14px 的中文 / 英文,一顆鈕 24×24 底下有字時實量 ≥ 8%) */
 const INK_GONE = 0.005
 const INK_SEEN = 0.02
@@ -244,7 +237,6 @@ if (process.argv.includes('--selftest')) { const f = selftest(); process.exit(f 
 const CONTROL = process.argv.includes('--control')
 const CONTROL_SQUEEZE = process.argv.includes('--control-squeeze')
 const CONTROL_MASK = process.argv.includes('--control-mask')
-const SIMULATE_CI_GLYPHS = process.argv.includes('--simulate-ci-glyphs')
 // 對照組:收起態改回「只切透明度」—— 寬照樣佔著(連同與內容的距離);側欄列鈕的預留一直套上;表頭修前寫法的 ⌄ 一樣佔寬
 const CONTROL_CSS = [
   '.hover-reveal-collapsed{width:auto!important;overflow:visible!important;margin-inline-end:0!important}',
@@ -260,6 +252,7 @@ const CONTROL_MASK_CSS = ':has(+ .hover-reveal-overlay){mask-image:none!importan
 
 const { startA11yStaticServer } = await import('./lib/a11y-static-server.mjs')
 const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } = await import('./lib/launch-browser.mjs')
+const { describeCjkFont, probeCjkFont } = await import('./lib/cjk-font-probe.mjs')
 const { PNG } = createRequire(join(process.cwd(), 'package.json'))('pngjs')
 const S = join(process.cwd(), 'storybook-static')
 requireStorybookBuild(join(S, 'index.json'))
@@ -282,53 +275,6 @@ window.__hrGeom = (s) => {
   if (!row || !content) return { error: !row ? '找不到後綴所在的列' : '列裡找不到撐滿的內容格(flex-grow ≥ 1)' }
   const r = s.getBoundingClientRect(); const c = content.getBoundingClientRect()
   return { sW: r.width, sL: r.left, sR: r.right, op: getComputedStyle(s).opacity, cR: c.right }
-}
-// mustCover:第一行字伸到內容右緣附近(換行的表面另要至少兩行,第二行那條才量得到)。
-// 不夠就在「第一行斷在哪個字」那裡插入這段字裡的中文(中文逐字可斷,第一行一定填到離右緣一個字以內);
-// 不在字尾接長 —— 字尾接長改不了第一行:第一行若因放不下一個英文字 / 數字而提早斷,接再多也一樣(2026-12-06 CI 實例:自訂格接 6 次仍差 34px)。
-window.__hrEnsureCover = (s, slack, maxPad, narrow, wrapped) => {
-  const content = s.previousElementSibling
-  if (!content) return { ok: false, padded: 0, gap0: null, gap: null, lines: 0, why: '鈕前面找不到內容' }
-  if (narrow) content.style.letterSpacing = '-6px'
-  const cs = getComputedStyle(content); const n = (v) => parseFloat(v) || 0
-  const right = content.getBoundingClientRect().right - n(cs.paddingRight) - n(cs.borderRightWidth)
-  const texts = []; const w = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
-  for (let t = w.nextNode(); t; t = w.nextNode()) if (t.data.trim()) texts.push(t)
-  if (!texts.length) return { ok: false, padded: 0, gap0: null, gap: null, lines: 0, why: '內容裡沒有字' }
-  const longest = texts.reduce((a, b) => (b.data.trim().length > a.data.trim().length ? b : a))
-  let filler = Array.from(longest.data).filter((ch) => /[\u3400-\u9fff\uf900-\ufaff]/.test(ch)).join('') || longest.data.replace(/\s+/g, '')
-  while (filler.length < 12) filler += filler
-  const lh = n(cs.lineHeight) || 21
-  const rectsOf = (node, a, b) => { const rg = document.createRange(); rg.setStart(node, a); rg.setEnd(node, b); return [...rg.getClientRects()].filter((r) => r.width > 0 && r.height > 0) }
-  // 只量字(不量元素框:撐滿整格的子元素會讓短字看起來伸到了右緣)
-  const measure = () => {
-    const rs = texts.flatMap((t) => rectsOf(t, 0, t.data.length))
-    if (!rs.length) return { gap: null, lines: 0, top: 0 }
-    const top = Math.min(...rs.map((r) => r.top))
-    const lines = new Set(rs.map((r) => Math.round((r.top - top) / lh))).size
-    return { gap: right - Math.max(...rs.filter((r) => r.top < top + lh / 2).map((r) => r.right)), lines, top }
-  }
-  // 第二行從 longest 的第幾個字開始(整段都在第一行 = 字尾)
-  const lineOneEnd = (top) => {
-    for (let i = 0; i < longest.data.length; i++) { const r = rectsOf(longest, i, i + 1)[0]; if (r && r.top >= top + lh / 2) return i }
-    return longest.data.length
-  }
-  const enough = (m) => m.gap !== null && m.gap <= slack && (!wrapped || m.lines >= 2)
-  let padded = 0; let m = measure(); const gap0 = m.gap
-  while (m.gap !== null && !enough(m) && padded < maxPad) { longest.insertData(lineOneEnd(m.top), filler); padded++; m = measure() }
-  const r2 = (v) => (v === null ? null : Math.round(v * 100) / 100)
-  return { ok: enough(m), padded, gap0: r2(gap0), gap: r2(m.gap), lines: m.lines }
-}
-// 儀器自檢(不靠字型):前面兩個中文、後面一個放不下任何一行的長英文字 → 第一行提早斷、右邊空一大段。
-// 必須:一開始真的卡住(gap0 > slack,否則這題是空的)、而且補得滿。
-window.__hrCoverSelfCheck = (slack, maxPad) => {
-  const host = document.createElement('div')
-  host.style.cssText = 'position:absolute;left:0;top:0;display:flex;width:160px;font-size:14px;line-height:21px'
-  host.innerHTML = '<div style="flex:1 1 auto;min-width:0;overflow-wrap:break-word">路線 ' + 'Internationalization'.repeat(3) + ' 結帳流程改版</div><span></span>'
-  document.body.appendChild(host)
-  const res = window.__hrEnsureCover(host.lastElementChild, slack, maxPad, false, true)
-  host.remove()
-  return res
 }
 window.__hrOverlay = (s) => {
   const content = s.previousElementSibling
@@ -390,7 +336,7 @@ async function overlayInk(H, wrapped) {
 
 const rows = []
 const instrument = []
-let coverSelfCheck = null
+let font = null
 try {
   for (const sf of SURFACES) {
     await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(sf.id)}&viewMode=story`, { waitFor: sf.suffix, settleFrames: 6, notFound: sv.notFound })
@@ -398,9 +344,10 @@ try {
     if (CONTROL_SQUEEZE) await pg.addStyleTag({ content: CONTROL_SQUEEZE_CSS })
     if (CONTROL_MASK) await pg.addStyleTag({ content: CONTROL_MASK_CSS })
     await pg.addScriptTag({ content: IN_PAGE })
-    if (!coverSelfCheck) {
-      coverSelfCheck = await pg.evaluate(([slack, maxPad]) => window.__hrCoverSelfCheck(slack, maxPad), [COVER_SLACK, COVER_MAX_PAD])
-      if (!(coverSelfCheck.gap0 > COVER_SLACK) || !coverSelfCheck.ok) instrument.push(`儀器自檢:第一行提早斷的格子${coverSelfCheck.gap0 > COVER_SLACK ? '補不滿' : '一開始就沒卡住(題目是空的)'}(${JSON.stringify(coverSelfCheck)})`)
+    if (!font) {
+      // 中文字型前提(BL-276;檔頭「中文字型」):前提不成立 = 儀器失效,不在這支閘裡補字
+      font = await probeCjkFont(pg)
+      if (!font.ok) { instrument.push(describeCjkFont(font)); break }
     }
     const marked = await pg.evaluate((sel) => {
       document.querySelectorAll('[data-hr-target]').forEach((e) => e.removeAttribute('data-hr-target'))
@@ -411,12 +358,6 @@ try {
       return true
     }, sf.suffix)
     if (!marked) { instrument.push(`${sf.name}:找不到後綴 ${sf.suffix}`); continue }
-    let cover = null
-    if (sf.layout === 'overlay' && sf.mustCover) {
-      cover = await pg.evaluate(([slack, maxPad, narrow, wrapped]) => window.__hrEnsureCover(document.querySelector('[data-hr-target]'), slack, maxPad, narrow, wrapped), [COVER_SLACK, COVER_MAX_PAD, SIMULATE_CI_GLYPHS, sf.wrapped === true])
-      if (!cover.ok) { instrument.push(`${sf.name}:補字 ${cover.padded} 次仍伸不到鈕底下${sf.wrapped ? '或不到兩行' : ''}(第一行右緣離內容右緣 ${cover.gap}px、${cover.lines} 行${cover.why ? `;${cover.why}` : ''})`); continue }
-      await frames()
-    }
     const geom = (fn) => pg.evaluate((f) => window[f](document.querySelector('[data-hr-target]')), fn)
     // C:指標在遠處、沒有焦點
     await pg.evaluate(() => document.activeElement?.blur?.())
@@ -450,7 +391,7 @@ try {
       return { inSuffix: true, who, keyboard: a.matches(':focus-visible') && !a.hasAttribute('data-pointer-focus'), ...window[f](s) }
     }, geomFn(sf))
     for (const [k, v] of [['C', C], ['H', H], ['K', K]]) if (v.error) instrument.push(`${sf.name} ${k}:${v.error}`)
-    rows.push({ name: sf.name, layout: sf.layout, mustCover: sf.mustCover === true, cover, C, H, K, ink })
+    rows.push({ name: sf.name, layout: sf.layout, mustCover: sf.mustCover === true, C, H, K, ink })
   }
 } catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
@@ -462,7 +403,7 @@ if (instrument.length) {
   process.exit(1)
 }
 const bad = judge(rows, NAMES)
-console.log(`儀器自檢(第一行提早斷的格子):${JSON.stringify(coverSelfCheck)}`)
+console.log(describeCjkFont(font))
 console.log(JSON.stringify(rows))
 for (const b of bad) console.log(`✗ ${b}`)
 /** 對照組:每個該紅的表面都要有指定開頭的那一條 */

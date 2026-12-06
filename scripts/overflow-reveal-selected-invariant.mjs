@@ -41,20 +41,17 @@
  *   綠: 現況建置全部格子置中或合法夾住且完整可讀、夾具 28 格全綠;同一份 storybook-static 重複跑結果恆等(輸入順序固定、等的是觸發與產品要求的位置,不數影格)。
  *   量法: 判定抽成純函式 `judge`(幾何 → 結果)與 `maskObstruction`(遮罩字串 → 兩側被淡出的寬度),selftest 判定表兩面;
  *         遮擋寬度從捲動容器實際的 mask-image 讀(不抄 primitive 的常數),箭頭用真實按鈕的 getBoundingClientRect。
- *   幾何不靠字型(2026-11-12;2026-12-06(BL-276)起 CI 的瀏覽器 job 裝固定版本中文字型(scripts/ci-install-cjk-font.mjs,理由與版本在它檔頭),CI 字寬與本機同為一個字級;
- *         overflowPlan 照留,它證的是換一台字型不同的機器也成立): 展示 story 的外框是寫死的寬度,項目多寬卻看這台機器有什麼字型 —— 當時 CI runner 沒有中文字型,
- *         Tabs 的 8 個頁籤整排塞得進 320px 外框:9126e95b 那一輪 Tabs scroll 的「點擊 / 方向鍵」因此全是夾住(什麼都沒驗到卻印 ✓),
- *         Tabs menu 則在「選單」那步找不到半露的項目而紅。現在每次開 story 歸零後先問純函式 `overflowPlan`:
- *         這一排有沒有「不是最後一項、又沒有完整可讀」的項目?有 → 照天然排版量(本機與之前完全一樣);
- *         沒有 → 把捲動容器的可視寬調成「中間那一項的中心」(從量到的項目位置算,至少放得下最寬的項目加兩側遮擋)再量,
- *         並在輸出標「自備幾何」。調完仍然沒有 = 儀器失效。
- *         selftest 兩面:把可視寬撐到「整排塞得下」/「只切到最後一項」(= CI 那一輪的兩種可能)——
- *         關掉自備幾何 → 重現當時的紅(儀器失效,訊息同 CI);開著 → 每一格都量到、全綠,而且點擊 / 方向鍵 / 選單 / 縮放都有「需要置中」的格子。
+ *   中文字型(BL-276,2026-12-06):展示 story 的外框是寫死的寬度,項目多寬看分頁字用什麼字型排。2026-11-12 當時 CI runner 沒有中文字型,
+ *         Tabs 的 8 個頁籤整排塞得進 320px 外框:9126e95b 那一輪 Tabs scroll 的「點擊 / 方向鍵」全是夾住(什麼都沒驗到卻印 ✓),
+ *         Tabs menu 則在「選單」那步找不到半露的項目而紅。那時這支閘自己補:天然排版不夠就把可視寬撐 / 切成自備幾何,selftest 另把可視寬撐成
+ *         「整排塞得下 / 只切到最後一項」重現 CI。現在 CI 裝了寫死版本的中文字型(scripts/ci-install-cjk-font.mjs),這些拿掉:
+ *         每次掃描先呼叫共用的 probeCjkFont(scripts/lib/cjk-font-probe.mjs)確認分頁字用真的中文字型排;
+ *         歸零後天然排版沒有「不是最後一項、又沒有完整可讀」的項目 = 儀器失效(story 的外框或項目改了),不再自己撐寬。
  *   自備幾何要讓每一步都有鑑別力(2026-11-12 第二次): c55c3786 在 CI runner 上自備幾何切在 136px、滑鼠點到的那一項太靠起點,
  *         縮放那一格怎麼改寬度都只能夾在起點 —— 主量測照樣綠,但「拿掉 primitive」的對照組那兩格也綠(沒捲與捲對了落進同一個判定),
  *         selftest 因此紅。現在 `overflowPlan` 挑寬度時就保證:預計點到的那一項置中後離兩端各 ≥ 8px、縮放切得出「改完仍然置中」的寬度;
  *         `resizePlan` 切不出來就回 null(不再退而回一個只能夾住的寬度)。天然排版下縮放切不出來 → 這一排改用自備幾何整圈重量;
- *         還是切不出來 = 儀器失效。selftest 多一面:「整排塞得下、自備幾何開、拿掉 primitive」Tabs 兩排每種輸入都必須紅(runner 上沒紅的那個幾何)。
+ *         還是切不出來 = 儀器失效(這一段跟字型無關,照留)。
  *
  * Run: node scripts/overflow-reveal-selected-invariant.mjs [--static=<dir>] [--dump=<檔>] [--selftest [--control-static=<修前建置>]]
  *      --dump:主跑把每一格寫成 JSON —— story 那一段「排 / 輸入 / 步驟 / 項目 / 判定 / 偏移」、夾具那一段「排 / 格 / 判定 / 偏移 / 產品呼叫次數」
@@ -69,6 +66,7 @@ import {
   StoryRenderInstrumentError,
 } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from './lib/cjk-font-probe.mjs'
 import { isDirectRun, missingBuildViaSymlinkControl } from './lib/direct-run.mjs'
 import { FixtureInstrumentError, startStorybookCssFixture } from './lib/storybook-css-fixture.mjs'
 
@@ -698,9 +696,7 @@ function revealSync(page, strip, failWith) {
 // 點擊 / 縮放那一圈已經記的格子收回,後面的方向鍵 / 選單也用同一個幾何。
 // 以下四個只給 selftest 的對照組用:
 //   only   = 只跑這幾排(STRIPS 的 key);inputs = 只跑這幾種輸入(縮放承接點擊,要一起給)
-//   starve = 開 story 歸零後先把可視寬撐成「整排塞得下」('fit')或「只切到最後一項」('last-only')—— CI 沒有中文字型時的兩種幾何
-//   selfCut= false 關掉「幾何不夠就自備」(重現修之前的行為)
-async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = console.log, only = null, inputs = INPUTS, starve = null, selfCut = true } = {}) {
+async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = console.log, only = null, inputs = INPUTS } = {}) {
   if (fresh) requireFreshStorybookBuild(staticDir, SOURCES)
   const server = await startA11yStaticServer({ rootDirectory: staticDir, defaultFile: 'iframe.html' })
   const browser = await launchBrowserOrSkip()
@@ -709,6 +705,7 @@ async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = c
   const totals = { cells: 0, nonClamped: Object.fromEntries(INPUTS.map((i) => [i, 0])) }
   const selfCuts = []
   const runs = (input) => inputs.includes(input)
+  let fontChecked = false
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     await page.addInitScript(installRevealProbeInPage)
@@ -726,17 +723,21 @@ async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = c
           await page.waitForSelector(strip.item, { state: 'visible' })
         }
         await page.waitForSelector(`[data-overflow-scroller] ${strip.item}`, { state: 'attached' })
+        if (!fontChecked) {
+          // 中文字型前提(BL-276):項目多寬看字型;前提不成立 = 儀器失效,不自己撐寬(檔頭「中文字型」)。
+          // 探針掛在 story 根節點、不掛進捲動容器:horizontal-overflow.tsx 的觀察器看捲動容器裡的 childList(:250–255),掛進去會干擾揭露的量測
+          const font = await probeCjkFont(page, { within: '#storybook-root' })
+          if (!font.ok) throw fail(strip.story, `${strip.label} ${describeCjkFont(font)}`)
+          log(`  ${describeCjkFont(font)}`)
+          fontChecked = true
+        }
         await sync.arm('載入')
         await sync.zero('歸零')
-        if (starve) {
-          const list = await page.evaluate(listInPage, [strip.scroller, strip.item])
-          const last = list[list.length - 1]
-          await setVisibleWidth(Math.round(starve === 'fit' ? last.right + 64 : last.right - 4), `對照組幾何(${starve})`)
-        }
-        if (!selfCut) return { cut: false, plan: null }
         const plan = overflowPlan(await page.evaluate(listInPage, [strip.scroller, strip.item]), { force: forced })
         if (plan.enough) return { cut: false, plan }
-        if (plan.target == null) throw fail(strip.story, `${strip.label} ${forced ? '天然排版下縮放量不到「需要置中」的格子' : '歸零後沒有可以驗的溢出'},也切不出自備幾何 —— ${plan.why}`)
+        // 天然排版不夠驗:中文字型已由 probeCjkFont 確認,剩下的原因是 story 的外框或項目改了 → 儀器失效,不自己撐寬
+        if (!forced) throw fail(strip.story, `${strip.label} 歸零後沒有可以驗的溢出(沒有「不是最後一項、又沒有完整可讀」的項目;中文字型前提已成立,是 story 的外框或項目改了)`)
+        if (plan.target == null) throw fail(strip.story, `${strip.label} 天然排版下縮放量不到「需要置中」的格子,也切不出自備幾何 —— ${plan.why}`)
         const got = await setVisibleWidth(plan.target, '自備幾何')
         if (!overflowPlan(await page.evaluate(listInPage, [strip.scroller, strip.item])).enough) throw fail(strip.story, `${strip.label} 把可視寬調成 ${plan.target}px(實得 ${got}px)之後,仍然沒有「不是最後一項、又沒有完整可讀」的項目`)
         if (!selfCuts.some((c) => c.strip === strip.key)) selfCuts.push({ strip: strip.key, label: strip.label, width: got, forced })
@@ -823,7 +824,7 @@ async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = c
             }, [strip.scroller, strip.item, clickedIndex])
             const plan = resizePlan(geo)
             if (!plan) {
-              if (selfCut && !forced && !opened.cut) {
+              if (!forced && !opened.cut) {
                 // 天然排版有溢出,但剛點的那一項太靠端點:這一格量出來只會是「夾住」,對有沒有捲沒有鑑別力 → 收回、改用自備幾何重來
                 cells.length = mark.length
                 totals.cells = mark.cells
@@ -904,7 +905,7 @@ async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = c
         }
       }
       const cut = selfCuts.find((c) => c.strip === strip.key)
-      log(`  ${strip.label}:${cells.filter((c) => c.strip === strip.key).map((c) => `${c.input}${c.ok ? '✓' : '✗'}`).join(' ')}${cut ? `  〔自備幾何:${cut.forced ? '天然排版下剛點的那一項太靠端點,縮放量不到「需要置中」的格子' : '這台機器的字寬下這一排沒有溢出到中間的項目'},可視寬改成 ${cut.width}px 再量〕` : ''}`)
+      log(`  ${strip.label}:${cells.filter((c) => c.strip === strip.key).map((c) => `${c.input}${c.ok ? '✓' : '✗'}`).join(' ')}${cut ? `  〔自備幾何:天然排版下剛點的那一項太靠端點,縮放量不到「需要置中」的格子,可視寬改成 ${cut.width}px 再量〕` : ''}`)
     }
   } finally { await browser.close(); await server.stop() }
   return { cells, totals, selfCuts }
@@ -1320,7 +1321,7 @@ async function selftest() {
   // 幾何夠不夠驗(overflowPlan):L(右緣陣列, 可視寬) 造一排等寬 40、間距 8 的項目
   const L = (n, scW, w = 40, gap = 8) => Array.from({ length: n }, (_, i) => ({ left: i * (w + gap), right: i * (w + gap) + w, scW }))
   check(overflowPlan(L(8, 200)).enough === true, '幾何:8 項、可視寬 200(第 5 項被切)→ 夠,照天然排版量')
-  check(overflowPlan(L(8, 400)).enough === false && overflowPlan(L(8, 400)).target === 164, '幾何:整排 376px 塞得進 400(CI 沒有中文字型的 Tabs)→ 不夠,可視寬改成 164(第 4 項的中心:它剛好被切一半)')
+  check(overflowPlan(L(8, 400)).enough === false && overflowPlan(L(8, 400)).target === 164, '幾何:整排 376px 塞得進 400 → 不夠(天然排版下是儀器失效;縮放那一步自備幾何時)可視寬改成 164(第 4 項的中心:它剛好被切一半)')
   check(overflowPlan(L(8, 372)).enough === false && overflowPlan(L(8, 372)).target === 164, '幾何:只切到最後一項 → 不夠(最後一項被選時本來就夾在終點,驗不到置中),一樣改成 164')
   check(overflowPlan(L(8, 371)).enough === false && overflowPlan(L(8, 345)).enough === false && overflowPlan(L(8, 343)).enough === true, '幾何:邊界 —— 倒數第二項右緣 328,可視寬 345(328 > 345−16 不成立)不夠、343 夠')
   check(overflowPlan(L(4, 1000, 120)).target === 224, '幾何:4 項 × 120px → 中間那一項的中心 188 不夠寬,下限 = 最寬的項目 120 + 兩側遮擋 96 + 8 = 224')
@@ -1420,28 +1421,7 @@ async function selftest() {
   const red = new Set(broken.cells.filter((c) => !c.ok).map((c) => `${c.strip}|${c.input}`))
   const missed = want.filter((k) => !red.has(k))
   check(missed.length === 0, `對照組(拿掉 primitive 呼叫):${want.length} 個「排 × 輸入」應紅,${want.length - missed.length} 個紅${missed.length ? `(沒紅:${missed.join(', ')})` : ''}`)
-  // 對照組(幾何不靠字型):把可視寬撐成 CI 沒有中文字型時的兩種樣子,自備幾何關 / 開各跑一次
   const quiet = { fresh: false, log: () => {} }
-  const instrumentRed = async (opts) => { try { await scanBuild(STATIC, { ...quiet, ...opts }); return null } catch (e) { if (e instanceof StoryRenderInstrumentError) return e.message; throw e } }
-  const redMenu = await instrumentRed({ only: ['tabs-menu'], inputs: ['menu'], starve: 'last-only', selfCut: false })
-  check(redMenu !== null && redMenu.includes('找不到沒有完整可讀的項目'), `對照組(只切到最後一項、自備幾何關):Tabs menu 的選單那步重現 9126e95b 在 CI 的紅${redMenu ? '' : '(沒紅)'}`)
-  const redClick = await instrumentRed({ only: ['tabs-scroll'], inputs: ['click'], starve: 'fit', selfCut: false })
-  check(redClick !== null && redClick.includes('找不到右側沒有完整可讀'), `對照組(整排塞得下、自備幾何關):Tabs scroll 的點擊找不到半露的項目 → 儀器失效${redClick ? '' : '(沒紅)'}`)
-  const lastOnly = await scanBuild(STATIC, { ...quiet, only: ['chip-menu', 'tabs-menu'], inputs: ['menu'], starve: 'last-only' })
-  const partial = lastOnly.cells.filter((c) => c.step.includes('第一個'))
-  check(lastOnly.cells.length === 4 && lastOnly.cells.every((c) => c.ok) && partial.length === 2 && partial.every((c) => c.how === 'centered') && lastOnly.selfCuts.length === 2,
-    `對照組(只切到最後一項、自備幾何開):Chip menu / Tabs menu 的選單 4 格都量到、全綠,兩格「第一個沒有完整可讀的項目」在中心(實得 ${lastOnly.cells.map((c) => `${c.strip}:${c.how}${c.ok ? '' : '✗'}`).join(' ')};自備幾何 ${lastOnly.selfCuts.length} 排)`)
-  const fit = await scanBuild(STATIC, { ...quiet, only: ['tabs-scroll', 'tabs-menu'], starve: 'fit' })
-  const fitBad = fit.cells.filter((c) => !c.ok)
-  const fitGaps = INPUTS.filter((i) => !fit.totals.nonClamped[i])
-  check(fitBad.length === 0 && fitGaps.length === 0 && fit.selfCuts.length === 2,
-    `對照組(整排塞得下、自備幾何開):Tabs scroll / Tabs menu ${fit.cells.length} 格全綠,四種輸入都有「需要置中」的格子(${INPUTS.map((i) => `${i} ${fit.totals.nonClamped[i]}`).join('、')})${fitBad.length ? `;紅:${fitBad.map((c) => c.text).join(' / ')}` : ''}${fitGaps.length ? `;沒有置中量測:${fitGaps.join('、')}` : ''}`)
-  // 同一個幾何再拿掉 primitive:Tabs 兩排每種輸入都要紅(c55c3786 在 CI runner 上 tabs-scroll|resize、tabs-menu|resize 沒紅 —— runner 的天然排版就是「整排塞得下」)
-  const fitBroken = await scanBuild(STATIC, { ...quiet, only: ['tabs-scroll', 'tabs-menu'], starve: 'fit', neutralize: 'before-action' })
-  const fitWant = STRIPS.filter((s) => s.key === 'tabs-scroll' || s.key === 'tabs-menu').flatMap((s) => INPUTS.filter((i) => i !== 'menu' || s.menu).map((i) => `${s.key}|${i}`))
-  const fitRed = new Set(fitBroken.cells.filter((c) => !c.ok).map((c) => `${c.strip}|${c.input}`))
-  const fitMissed = fitWant.filter((k) => !fitRed.has(k))
-  check(fitMissed.length === 0, `對照組(整排塞得下、自備幾何開、拿掉 primitive 呼叫):Tabs 兩排 ${fitWant.length} 個「排 × 輸入」應紅,${fitWant.length - fitMissed.length} 個紅${fitMissed.length ? `(沒紅:${fitMissed.join(', ')})` : ''}`)
   // 對照組 bias(審查 A 2026-11-14 的 b05):產品照常呼叫、也真的捲到它要求的位置,只是位置整體少 REVEAL_BIAS_PX ——
   // 「量到了而且錯」:四種輸入都要有紅、紅的都是 off-center / unreadable;儀器地板必須認得這些格是「需要置中」的量測(0 條),
   // 結論必須是產品紅(結束碼 1),不是儀器失效。Chip menu 一排就有四種輸入。
