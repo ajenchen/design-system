@@ -1391,6 +1391,163 @@ run_hook "Write" "$APP_TSX" "content" 'const Options = () => (
 );'
 expect_block "BX9. 同一行外層直排 gap-2 不借 span 的列內結構 → BLOCK"
 
+# ── BL-278(2026-12-06,workspace 0.1.0-beta.160 回報第 3 條):layoutSpace.spec.md 總原則 ③ 第 3 條「一串」——
+# 縫:元件規格沒定的預設 8(gap-2);單獨是貼著內容的面板的主內容 → tight。改前:K1 的兩行(SortableList 的 flex-col gap-2、
+# 列內 gap-2)都擋 —— 前者落在「語意清單」那一條(要 ul / role=list + li),後者落在「清單的一列」(要 li / role=listitem)。
+# chain_doc <縫的 class> <刪除鈕圖示> <map 開頭> <外層:none|plain|add>:workspace 欄位選項清單的寫法
+#(每列 = 把手 + Input + 刪除,useSortableListItem 自訂列;列是同一個檔案裡的元件)
+chain_doc() {
+  local seam="$1" icon="$2" open="$3" wrap="$4" list
+  list="    <SortableList
+      gutter=\"none\"
+      className=\"$seam\"
+      items={options.map((o) => o.id)}
+      onReorder={(next) => onChange(reorder(options, next))}
+      getItemName={(id) => options.find((o) => o.id === id)?.label}
+      itemKind=\"item\"
+    >
+      $open
+        <OptionRow key={option.id} option={option} onRename={(label) => rename(option.id, label)} onRemove={() => remove(option.id)} />
+      ))}
+    </SortableList>"
+  case "$wrap" in
+    plain) list="    <div className=\"flex flex-col gap-2\">
+$list
+    </div>" ;;
+    add) list="    <div className=\"flex flex-col gap-2\">
+$list
+      <Button variant=\"tertiary\" startIcon={Plus} onClick={add}>新增選項</Button>
+    </div>" ;;
+  esac
+  cat <<EOF_CHAIN
+import { GripVertical, Plus, Trash2 } from "lucide-react"
+import { Button, Input, ItemInlineActionButton, SortableList, dragHandleCursorClass, useSortableListItem } from "@qijenchen/design-system"
+
+function OptionRow({ option, onRename, onRemove }: OptionRowProps) {
+  const sortable = useSortableListItem(option.id)
+  return (
+    <div ref={sortable.setNodeRef} style={sortable.style} className="flex items-center gap-2">
+      <ItemInlineActionButton icon={GripVertical} aria-label={\`拖曳重排「\${option.label}」\`} className={dragHandleCursorClass} {...sortable.handleProps} />
+      <Input aria-label="選項名稱" value={option.label} onChange={(e) => onRename(e.target.value)} className="flex-1" />
+      <Button variant="text" iconOnly startIcon={$icon} aria-label={\`刪除「\${option.label}」\`} onClick={onRemove} />
+    </div>
+  )
+}
+
+export function OptionsEditor({ options, onChange }: OptionsEditorProps) {
+  return (
+$list
+  )
+}
+EOF_CHAIN
+}
+CHAIN_OPEN='{options.map((option) => ('
+# K1. workspace 的寫法 → 兩行(縫、列內)都放行
+CHAIN_WS=$(chain_doc "flex flex-col gap-2" Trash2 "$CHAIN_OPEN" none)
+run_hook "Write" "$APP_TSX" "content" "$CHAIN_WS"
+expect_silent "K1. 一串(SortableList flex-col gap-2 + 同檔元件列內 gap-2,每列帶刪除鈕)→ silent"
+# K2. 筆直接寫在 map 裡(區塊回傳)、每筆自帶框(③ 第 3 條「每筆有框」),最後一排「加一筆」→ 放行
+run_hook "Write" "$APP_TSX" "content" 'import { Plus } from "lucide-react"
+export const Contacts = ({ contacts }) => (
+  <div className="flex flex-col gap-2">
+    {contacts.map((c) => {
+      const label = `${c.name}(${c.role})`
+      return (
+        <div key={c.id} className="rounded-md border px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">{label}</div>
+      )
+    })}
+    <Button variant="tertiary" startIcon={Plus}>新增聯絡人</Button>
+  </div>
+);'
+expect_silent "K2. 每筆有框的一串 + 加一筆那排 gap-2 → silent"
+# K3. SortableList 只能放列:外面再包一層 [一串, 加一筆那排],兩層的 gap-2 都是一串的縫(加一筆那排算一筆)→ 放行
+run_hook "Write" "$APP_TSX" "content" "$(chain_doc "flex flex-col gap-2" Trash2 "$CHAIN_OPEN" add)"
+expect_silent "K3. 外層 [SortableList 一串, 加一筆] gap-2 → silent"
+# K3a.(對照)同一份拿掉加一筆那排:外層只包一個子元素、不是一串 → 外層 BLOCK(只擋外層那一行)
+run_hook "Write" "$APP_TSX" "content" "$(chain_doc "flex flex-col gap-2" Trash2 "$CHAIN_OPEN" plain)"
+expect_block "K3a. 外層只包 SortableList、沒有加一筆 → BLOCK"
+# ── 反例:不是一串的任意 gap-2 照擋 ──
+# KX1. map 出來的表單欄位(每一項各管一件事,③ 第 4 條「不算一串」;沒有框、沒有移除鈕)→ BLOCK
+run_hook "Write" "$APP_TSX" "content" 'export const Settings = ({ fields }) => (
+  <div className="flex flex-col gap-2">
+    {fields.map((f) => <Field key={f.id} label={f.label}><Input value={f.value} /></Field>)}
+  </div>
+);'
+expect_block "KX1. map 出來的表單欄位(沒有框 / 移除鈕)flex-col gap-2 → BLOCK"
+# KX2. 刪除鈕的圖示不是從 lucide-react 匯入的移除圖示(這個檔看不出它是移除鈕)→ 拿不出證據 → BLOCK
+run_hook "Write" "$APP_TSX" "content" "$(chain_doc "flex flex-col gap-2" DeleteGlyph "$CHAIN_OPEN" none)"
+expect_block "KX2. 刪除鈕的圖示認不出是移除圖示 → BLOCK"
+# KX3. 一串單獨是貼著內容的面板(SurfaceBody)的主內容:縫是 tight、不是 8(③ 第 3 條)→ gap-2 照擋
+run_hook "Write" "$APP_TSX" "content" 'import { Plus, X } from "lucide-react"
+export const Conditions = ({ rows }) => (
+  <SurfaceBody className="flex flex-col gap-[var(--layout-space-tight)]">
+    <div className="flex flex-col gap-2">
+      {rows.map((r) => <div key={r.id} className="flex items-center gap-2"><Select options={r.options} /><Button iconOnly dismiss startIcon={X} /></div>)}
+    </div>
+    <Button variant="tertiary" startIcon={Plus}>加條件</Button>
+  </SurfaceBody>
+);'
+expect_block "KX3. 面板裡單獨的一串用 gap-2(該 tight)→ BLOCK"
+# KX3b.(對照)同一份換成 tight token:縫不是寫死間距,列內 gap-2 照一串的一筆放行
+run_hook "Write" "$APP_TSX" "content" 'import { Plus, X } from "lucide-react"
+export const Conditions = ({ rows }) => (
+  <SurfaceBody className="flex flex-col gap-[var(--layout-space-tight)]">
+    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      {rows.map((r) => <div key={r.id} className="flex items-center gap-2"><Select options={r.options} /><Button iconOnly dismiss startIcon={X} /></div>)}
+    </div>
+    <Button variant="tertiary" startIcon={Plus}>加條件</Button>
+  </SurfaceBody>
+);'
+expect_silent "KX3b. 面板裡的一串用 tight token、列內 gap-2 → silent"
+# KX4. 直屬子元素不是 map 的回傳(條件產生的一筆 + 別的元素包著的 map;BL-166 記的探針同形)→ BLOCK
+run_hook "Write" "$APP_TSX" "content" 'import { X } from "lucide-react"
+export const Rows = ({ open, rows }) => (
+  <div className="flex flex-col gap-2">
+    {open && <div className="rounded border">草稿</div>}
+    <Hidden>{rows.map((r) => <div key={r.id} className="rounded border">{r.name}<Button iconOnly startIcon={X} /></div>)}</Hidden>
+  </div>
+);'
+expect_block "KX4. 子元素不是 map 的回傳 → BLOCK"
+# KX5. 兩個 map(兩種條目)並列 → 不是同一串 → BLOCK
+run_hook "Write" "$APP_TSX" "content" 'export const Mixed = ({ a, b }) => (
+  <div className="flex flex-col gap-2">
+    {a.map((x) => <div key={x.id} className="rounded border">{x.name}</div>)}
+    {b.map((y) => <div key={y.id} className="rounded border">{y.name}</div>)}
+  </div>
+);'
+expect_block "KX5. 兩個 map 並列 → BLOCK"
+# KX6. 一串的縫混了別的寫死間距(gap-2 p-4)→ 照擋(macro 不能被一串藏起來)
+run_hook "Write" "$APP_TSX" "content" "$(chain_doc "flex flex-col gap-2 p-4" Trash2 "$CHAIN_OPEN" none)"
+expect_block "KX6. 一串的縫混 p-4 → BLOCK"
+# KX7. 橫排(不是 flex-col)的 map → 不是直排的一串 → BLOCK
+run_hook "Write" "$APP_TSX" "content" "$(chain_doc "flex gap-2" Trash2 "$CHAIN_OPEN" none)"
+expect_block "KX7. 橫排的 map gap-2 → BLOCK"
+# KX8. 一般元件的根元素(沒有被任何一串 map)列內 gap-2 → 照擋(「一串的一筆」要真的是一串的筆)
+run_hook "Write" "$APP_TSX" "content" 'import { Trash2 } from "lucide-react"
+export function Toolbar() {
+  return (
+    <div className="flex items-center gap-2">
+      <Input aria-label="名稱" />
+      <Button iconOnly startIcon={Trash2} aria-label="刪除" />
+    </div>
+  )
+}'
+expect_block "KX8. 沒被任何一串 map 的元件根元素列內 gap-2 → BLOCK"
+# KX9. map 的回傳裡包了條件(元素不是回傳值本身)→ BLOCK
+run_hook "Write" "$APP_TSX" "content" "$(chain_doc "flex flex-col gap-2" Trash2 '{options.map((option) => option.visible && (' none)"
+expect_block "KX9. map 回傳值是條件運算(元素不是回傳值本身)→ BLOCK"
+# KX10. 拿掉放行:consumer corpus 的 registry 把 chain 的移除圖示換成不存在的名字 → 同一份 K1 樣本 BLOCK
+CHAIN_OFF_CORPUS="$TMP_DIR/chain-off-corpus"
+mkdir -p "$CHAIN_OFF_CORPUS/references"
+python3 - "$SCRIPT_DIR/../../../src/tokens/utility-registry.json" "$CHAIN_OFF_CORPUS/references/utility-registry.json" <<'PY2'
+import json, sys
+registry = json.load(open(sys.argv[1], encoding="utf-8"))
+registry["spacing"]["canonical_micro_geometry"]["chain"]["remove_icon_names"] = ["LaneRemoved"]
+json.dump(registry, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY2
+GOVERNANCE_CORPUS_ROOT="$CHAIN_OFF_CORPUS" run_hook "Write" "$APP_TSX" "content" "$CHAIN_WS"
+expect_block "KX10. 拿掉 chain 的移除圖示 → 同一份 K1 樣本 BLOCK"
+
 # M6. 多行 /* … */ 註解裡的 gap-2 → 放行(M1 = 行尾 //、M2 = {/* … */},這一格補第三種寫法)
 run_hook "Write" "$APP_TSX" "content" \
   '/*

@@ -61,6 +61,7 @@ expected_keys = {
     "field_group_roles",
     "field_control_elements",
     "assist_chip_row",
+    "chain",
     "title_block",
     "rationale",
     "rationale_path",
@@ -119,7 +120,7 @@ for pattern in spec_patterns:
     if not isinstance(pattern["source"], str) or not pattern["source"]:
         raise ValueError("canonical micro-geometry spec pattern source is invalid")
 
-array_keys = expected_keys - {"assist_chip_row", "title_block", "rationale", "rationale_path", "spec_registered_patterns"}
+array_keys = expected_keys - {"assist_chip_row", "chain", "title_block", "rationale", "rationale_path", "spec_registered_patterns"}
 for key in array_keys:
     value = policy[key]
     if (
@@ -156,6 +157,32 @@ if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", chip_row["item_component"]) or not re.
     r"[a-z][a-z0-9-]*", chip_row["item_variant"]
 ):
     raise ValueError("canonical micro-geometry assist_chip_row item identity is invalid")
+
+# layoutSpace.spec.md 總原則 ③ 第 3 條「一串」(2026-12-06,BL-278):判準只住規格,這裡只認寫入檢查拿得出的結構證據(見 chain.rationale)。
+chain = policy["chain"]
+CHAIN_LIST_KEYS = {
+    "seam_utilities", "remove_button_components", "remove_button_flags", "remove_icon_props", "remove_icon_names",
+    "framed_utilities", "framed_region_values", "add_row_components", "add_icon_names", "panel_body_components",
+}
+CHAIN_STR_KEYS = {"remove_icon_module", "rationale", "rationale_path"}
+if not isinstance(chain, dict) or set(chain) != CHAIN_LIST_KEYS | CHAIN_STR_KEYS:
+    raise ValueError("canonical micro-geometry chain is invalid")
+for key in CHAIN_LIST_KEYS:
+    value = chain[key]
+    if (
+        not isinstance(value, list) or not value or len(value) != len(set(value))
+        or any(not isinstance(item, str) or not item for item in value)
+    ):
+        raise ValueError(f"canonical micro-geometry chain list is invalid:{key}")
+for key in CHAIN_STR_KEYS:
+    if not isinstance(chain[key], str) or not chain[key]:
+        raise ValueError(f"canonical micro-geometry chain field is invalid:{key}")
+# 縫只有一個預設值(③ 第 3 條:元件規格沒定的 = 8);元件規格定的其他值各自是 spec_registered_patterns,不得藉這一格放寬
+if chain["seam_utilities"] != ["gap-2"]:
+    raise ValueError("canonical micro-geometry chain seam must be gap-2 only")
+for key in ("remove_button_components", "add_row_components", "panel_body_components", "remove_icon_names", "add_icon_names"):
+    if any(not re.fullmatch(r"[A-Z][A-Za-z0-9]*", item) for item in chain[key]):
+        raise ValueError(f"canonical micro-geometry chain component name is invalid:{key}")
 
 # layoutSpace.spec.md 規則 3「標題塊」(2026-11-27,H26):標題字列 → 它標示的有框內容 = 8 的三種寫法。
 title_block = policy["title_block"]
@@ -353,6 +380,21 @@ def jsx_tree(lines):
             parent = stack[-1]
             segment = text[parent["cursor"]:start]
             parent["brace"] = max(0, parent["brace"] + segment.count("{") - segment.count("}"))
+            # 子元素寫在哪一個 {…} 運算式裡(2026-12-06,BL-278):記下把層數從 0 推到 1 的那個 `{` 的位置,
+            # 判「這個元素本身是不是 .map( 的回傳」用(map_return);只另記位置,不改上面 brace / in_expr 的算法。
+            # 跑動中的狀態記在 xdepth / xopen(不能叫 expr_open:那是每個元素自己「寫在哪個運算式裡」的欄位,父元素也有一份)。
+            depth = parent.get("xdepth", 0)
+            for at in range(parent["cursor"], start):
+                ch = text[at]
+                if ch == "{":
+                    if depth == 0:
+                        parent["xopen"] = at
+                    depth += 1
+                elif ch == "}" and depth > 0:
+                    depth -= 1
+                    if depth == 0:
+                        parent["xopen"] = None
+            parent["xdepth"] = depth
             parent["cursor"] = start
             if closing:
                 for depth in range(len(stack) - 1, 0, -1):
@@ -372,6 +414,7 @@ def jsx_tree(lines):
                     "open_lines": (line_of(start), line_of(end)), "start_line": line_of(start), "end_line": line_of(end),
                     "in_expr": parent["brace"] > 0, "cursor": end + 1, "brace": 0, "self_closing": self_closing,
                     "open_end": end, "start_offset": start,
+                    "expr_open": parent.get("xopen") if parent["brace"] > 0 else None,
                 }
                 parent["children"].append(node)
                 if "<" in raw_attrs:
@@ -524,6 +567,232 @@ def is_assist_chip_row(lines, node):
     )
 
 
+# ── 一串(layoutSpace.spec.md 總原則 ③ 第 3 條;2026-12-06,BL-278,workspace 0.1.0-beta.160 回報第 3 條)──
+# 判準只住規格;這裡只認結構證據(registry chain.rationale)。每一步拿不出證據 = 不是一串 = 不放行。
+# map 的回傳:元素本身緊接在 `{xs.map((x) => (` 或 `{xs.map((x) => { …; return (` 後面(只容許中間的參數、型別與不含 JSX 的敘述)。
+# 只看「元素是不是那個 callback 的回傳值」,不看「內容裡有沒有 .map(」(BL-166 記的語意清單判法那種寬)。
+_MAP_ARROW_RE = re.compile(r"^\{\s*[^{}<]*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*(?:\(\s*)?$")
+_MAP_BLOCK_RE = re.compile(
+    r"^\{\s*[^{}<]*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*\{[^<]*?\breturn\s*(?:\(\s*)?$"
+)
+_DECL_RE = re.compile(
+    r"^(?:export[ \t]+)?(?:default[ \t]+)?(?:declare[ \t]+)?(?:async[ \t]+)?"
+    r"(?:function[ \t]*\*?[ \t]*([A-Za-z_$][\w$]*)|(?:const|let|var|class|type|interface|enum)[ \t]+([A-Za-z_$][\w$]*))",
+    re.M,
+)
+_chain_cache = {}
+chain_seams = set(chain["seam_utilities"])
+
+
+def _chain_memo(lines, name, build):
+    """同一份檔案(同一個 lines 物件)算一次;換檔就重算(只留最後一份,同 jsx_tree 的快取)。"""
+    hit = _chain_cache.get(name)
+    if hit is not None and hit[0] is lines:
+        return hit[1]
+    value = build()
+    _chain_cache[name] = (lines, value)
+    return value
+
+
+def map_return(lines, kid):
+    """這個元素本身是不是某個 `.map(` callback 的回傳值(寫在 {…} 運算式裡,運算式開頭到元素之間只有 map 的呼叫與參數)。"""
+    start = kid.get("expr_open")
+    if not kid.get("in_expr") or start is None:
+        return False
+    prefix = jsx_tree(lines)["text"][start:kid["start_offset"]]
+    return _MAP_ARROW_RE.match(prefix) is not None or _MAP_BLOCK_RE.match(prefix) is not None
+
+
+def icon_imports(lines):
+    """從 remove_icon_module(lucide-react)匯入的名字:{本地名: 原名};`import * as Icons` 記成 {"Icons.": ""}。"""
+    def build():
+        text = jsx_tree(lines)["text"]
+        module = re.escape(chain["remove_icon_module"])
+        local = {}
+        for m in re.finditer(r"\bimport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['\"]" + module + r"['\"]", text):
+            for spec in m.group(1).split(","):
+                parts = spec.strip().split()
+                if len(parts) == 1 and re.fullmatch(r"[A-Za-z_$][\w$]*", parts[0]):
+                    local[parts[0]] = parts[0]
+                elif len(parts) == 3 and parts[1] == "as" and all(re.fullmatch(r"[A-Za-z_$][\w$]*", p) for p in (parts[0], parts[2])):
+                    local[parts[2]] = parts[0]
+        for m in re.finditer(r"\bimport\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s*['\"]" + module + r"['\"]", text):
+            local[m.group(1) + "."] = ""
+        return local
+    return _chain_memo(lines, "icon_imports", build)
+
+
+def icon_original(lines, name):
+    """一個圖示名字(`Trash2` / `XIcon` / `Icons.X`)對回 lucide-react 的原名;不是從那裡匯入的 = None。"""
+    imports = icon_imports(lines)
+    if name in imports:
+        return imports[name]
+    if "." in name:
+        head, _, tail = name.rpartition(".")
+        if head + "." in imports and re.fullmatch(r"[A-Za-z_$][\w$]*", tail):
+            return tail
+    return None
+
+
+def jsx_prop_raw(node, name):
+    """參數值的原文(`{Trash2}` / `"x"`);沒寫或沒有值 = None。"""
+    raw = None
+    for key, value in jsx_attributes(node["attrs"]):
+        if key == name:
+            raw = value
+    return raw
+
+
+def has_icon(lines, node, names):
+    """這顆按鈕的圖示(remove_icon_props 的值,或它子樹裡的圖示元素)是 lucide-react 的其中一個名字。"""
+    wanted = set(names)
+    for prop in chain["remove_icon_props"]:
+        raw = jsx_prop_raw(node, prop)
+        if raw and raw[0] == "{":
+            inner = raw[1:-1].strip()
+            if re.fullmatch(r"[A-Za-z_$][\w$.]*", inner) and icon_original(lines, inner) in wanted:
+                return True
+    return any(icon_original(lines, kid["name"]) in wanted for kid in iter_subtree(node))
+
+
+def is_remove_button(lines, node):
+    if node["name"] not in chain["remove_button_components"]:
+        return False
+    if any(jsx_prop(node, flag)[0] == "true" for flag in chain["remove_button_flags"]):
+        return True
+    return has_icon(lines, node, chain["remove_icon_names"])
+
+
+def is_add_row(lines, node):
+    """「加一筆」那排(③ 第 3 條:算一筆):一顆帶加號圖示的按鈕,或只包按鈕(其中至少一顆帶加號)、自己沒有寫死間距的一層 div / span。"""
+    if node["name"] in chain["add_row_components"]:
+        return has_icon(lines, node, chain["add_icon_names"])
+    if node["name"] not in ("div", "span") or node_magic_tokens(node):
+        return False
+    kids = [kid for kid, _ in dom_children(node)]
+    return (
+        bool(kids) and all(kid["name"] in chain["add_row_components"] for kid in kids)
+        and any(has_icon(lines, kid, chain["add_icon_names"]) for kid in kids)
+    )
+
+
+def component_roots(lines):
+    """同一個檔案裡定義的元件回傳的根元素:{元件名: [元素…]}。根元素 = 檔案最外層的 JSX、緊接在 `return (` 或 `=>` 後面;
+    屬於哪個元件 = 它前面最近的一個頂格宣告(function / const …;頂格 = 行首)。認不出的不收(不放行)。"""
+    def build():
+        tree = jsx_tree(lines)
+        text = tree["text"]
+        decls = [(m.start(), m.group(1) or m.group(2)) for m in _DECL_RE.finditer(text)]
+        roots = {}
+        for node in tree["children"]:
+            before = text[:node["start_offset"]].rstrip()
+            if before.endswith("("):
+                before = before[:-1].rstrip()
+            if not (re.search(r"\breturn$", before) or before.endswith("=>")):
+                continue
+            owner = None
+            for at, name in decls:
+                if at < node["start_offset"]:
+                    owner = name
+                else:
+                    break
+            if owner and re.fullmatch(r"[A-Z][\w$]*", owner):
+                roots.setdefault(owner, []).append(node)
+        return roots
+    return _chain_memo(lines, "component_roots", build)
+
+
+def entry_targets(lines, entry):
+    """一筆的元素,加上它是同檔元件時那個元件回傳的根元素。"""
+    return [entry] + list(component_roots(lines).get(entry["name"], []))
+
+
+def is_framed(node):
+    attrs = node["attrs"]
+    return has_any_utility(attrs, chain["framed_utilities"]) or any(
+        re.search(rf"\bdata-layout-region\s*=\s*['\"]{re.escape(v)}['\"]", attrs) for v in chain["framed_region_values"]
+    )
+
+
+def entry_has_evidence(lines, entry):
+    """③ 第 3 條:每筆有框、或每筆都帶移除 / 取消這類圖示鈕。筆是同一個 map 的回傳 —— 同一份樣板,看一份就是看每一筆。"""
+    for target in entry_targets(lines, entry):
+        if is_framed(target):
+            return True
+        if any(is_remove_button(lines, node) for node in [target] + list(iter_subtree(target))):
+            return True
+    return False
+
+
+def chain_entries(lines, node, wrapper_ok=True):
+    """node 本身是一串(直排 flex + flex-col):直屬子元素全是同一個 .map( 的回傳,而且每筆拿得出有框 / 移除鈕的證據;
+    最後可以多一排「加一筆」。或 node 只包 [一串, 加一筆那排](SortableList 的列只能放在它裡面)。回傳每一筆的元素;不是 = None。
+    不看縫的值(縫另由 is_chain_seam 判)。"""
+    attrs = node["attrs"]
+    if not (has_class_attr(node) and has_utility(attrs, "flex") and has_utility(attrs, "flex-col")):
+        return None
+    kids = list(node["children"])
+    if kids and not kids[-1]["in_expr"] and is_add_row(lines, kids[-1]):
+        kids.pop()
+        if wrapper_ok and len(kids) == 1 and not kids[0]["in_expr"] and kids[0]["name"] not in FRAGMENT_NAMES:
+            inner = chain_entries(lines, kids[0], wrapper_ok=False)
+            if inner is not None:
+                return inner
+    entries, expr = [], None
+    for kid in kids:
+        if not map_return(lines, kid) or (expr is not None and kid["expr_open"] != expr):
+            return None
+        expr = kid["expr_open"]
+        entry = kid
+        if kid["name"] in FRAGMENT_NAMES:
+            inner = [k for k, _ in dom_children(kid)]
+            if len(inner) != 1:
+                return None
+            entry = inner[0]
+        entries.append(entry)
+    if not entries or not all(entry_has_evidence(lines, entry) for entry in entries):
+        return None
+    return entries
+
+
+def alone_in_panel(lines, node):
+    """一串單獨是貼著內容的面板(panel_body_components)的主內容:面板裡只有它(或只包它與加一筆那排的一層)與加一筆那排。
+    ③ 第 3 條:這時縫是 tight(隨密度),不是 8。"""
+    scope = node
+    parent = node["parent"]
+    if parent is not None and parent["name"] not in (None, *chain["panel_body_components"]):
+        others = [kid for kid, _ in dom_children(parent) if kid is not node]
+        if len(others) == 1 and is_add_row(lines, others[0]) and chain_entries(lines, parent) is not None:
+            scope = parent
+    holder = scope["parent"]
+    if holder is None or holder["name"] not in chain["panel_body_components"]:
+        return False
+    return all(is_add_row(lines, kid) for kid, _ in dom_children(holder) if kid is not scope)
+
+
+def is_chain_seam(lines, node):
+    """一串的縫 = 8(③ 第 3 條「元件規格沒定的預設」):node 是一串、寫死間距只有 gap-2、不是面板裡單獨的主內容。"""
+    return (
+        node_magic_tokens(node) == chain_seams
+        and chain_entries(lines, node) is not None
+        and not alone_in_panel(lines, node)
+    )
+
+
+def chain_entry_ids(lines):
+    """這個檔案裡每一串(不論縫寫成什麼)的每一筆:map 回傳的元素,以及它是同檔元件時那個元件回傳的根元素。"""
+    def build():
+        ids = set()
+        todo = list(jsx_tree(lines)["children"])
+        while todo:
+            node = todo.pop()
+            todo.extend(rendered_kids(node))
+            for entry in chain_entries(lines, node) or []:
+                ids.update(id(target) for target in entry_targets(lines, entry))
+        return ids
+    return _chain_memo(lines, "chain_entry_ids", build)
+
+
 def owner_is_micro(lines, node, tokens):
     """一個帶寫死間距的元素(owner)自己符合哪一條結構(gap-1 / gap-2 那幾條):
     inline item / 按鈕內部(inline-flex,或 span 自己 flex + 對齊)、role="toolbar" 的控件群、語意清單、assist chip 列、
@@ -547,6 +816,11 @@ def owner_is_micro(lines, node, tokens):
     if aligned and flex and (node["name"] in list_items or has_role(attrs, list_item_roles)):
         return True
     if set(tokens) == {"gap-2"} and is_rule5_field_row(node, 2):
+        return True
+    # 一串的縫(③ 第 3 條,預設 8)與一串的每一筆自己那一列(橫排 flex + 對齊;同上面「清單的一列」)
+    if set(tokens) <= chain_seams and is_chain_seam(lines, node):
+        return True
+    if aligned and flex and not has_utility(attrs, "flex-col") and id(node) in chain_entry_ids(lines):
         return True
     return False
 
