@@ -133,6 +133,9 @@ for (const stage of graph.stages) {
   }
 }
 const runtimeClosureByStage = new Map(runtimeClosure.map(report => [report.stageId, report]))
+// 某個 runtime 模組被哪些階段的 runtime import closure 走到(推導,不手抄;2026-12-06 BL-055 —— 見下方 consumer 控制面政策那段)
+const runtimeConsumerStages = (path) => runtimeClosure.filter(report => report.runtimeModules.includes(path)).map(report => report.stageId)
+const withRuntimeConsumers = (path, declared) => [...new Set([...declared, ...runtimeConsumerStages(path)])].sort()
 assert.deepEqual(graph.stages.find(stage => stage.id === 'control-plane').runtimeEntrypoints, [
   'packages/governance/bin/governance.mjs',
   'scripts/governance-snapshot.mjs',
@@ -563,7 +566,18 @@ assert.deepEqual(ids('scripts/lib/provider-lifecycle.mjs'), ['control-plane', 'f
 for (const providerAdapterSource of providerAdapterSchemaSources) {
   assert.deepEqual(ids(providerAdapterSource), ['control-plane', 'fork-template', 'product-template-payload', 'provider-adapters'])
 }
-assert.deepEqual(ids('scripts/lib/consumer-control-plane-policy.mjs'), ['control-plane', 'fork-template', 'product-template-payload'])
+// consumer 控制面政策模組的階段 = control-plane(觀察全部治理來源)+ 每一個 runtime import closure 走得到它的階段,
+// 由 validateRuntimeEntrypointClosure 推導、不再手抄(2026-12-06,BL-055 夜間第一次讀回:0.1.0-beta.160 讓
+// refresh-fork-launchers.mjs import 它之後 release-version / provider-adapters 也重跑,這裡的手抄清單沒跟上;這支 meta-test
+// 的紅面只在夜間跑 —— audit-gate-meta-test-coverage.baseline.json nightlyOnlyPairs —— 所以 PR 沒擋)。
+// 它是 fork / 產品範本 runtime 的一部分這件事另外釘住(推導式不能讓它悄悄掉出兩個產物)。
+{
+  const policy = 'scripts/lib/consumer-control-plane-policy.mjs'
+  assert.deepEqual(ids(policy), withRuntimeConsumers(policy, ['control-plane']))
+  for (const product of ['fork-template', 'product-template-payload']) {
+    assert.equal(runtimeConsumerStages(policy).includes(product), true, `${policy} must stay in the ${product} runtime closure`)
+  }
+}
 assert.deepEqual(ids('scripts/schemas/npm-stage-receipt.schema.json'), ['control-plane', 'fork-template', 'product-template-payload'])
 assert.deepEqual(ids('infra/governance/providers/compatibility-matrix.json'), ['control-plane', 'fork-template', 'harness-authority-bindings'])
 assert.deepEqual(ids('infra/governance/providers/certifications.json'), ['control-plane', 'fork-template'])
@@ -722,7 +736,8 @@ for (const recurringProjectionSource of [
   'infra/governance/inventory/managed-repos.json',
 ]) assert.deepEqual(
   ids(recurringProjectionSource),
-  recurringProjectionSource.startsWith('scripts/') ? ['control-plane', 'fork-template', 'product-template-payload'] : ['control-plane', 'fork-template'],
+  // runtime 模組另加 runtime closure 走得到它的階段(推導;同上方 consumer 控制面政策那段)
+  withRuntimeConsumers(recurringProjectionSource, recurringProjectionSource.startsWith('scripts/') ? ['control-plane', 'fork-template', 'product-template-payload'] : ['control-plane', 'fork-template']),
   `recurring consumer projection source must invalidate authority and fork-template:${recurringProjectionSource}`,
 )
 assert.deepEqual(

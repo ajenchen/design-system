@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
 import {
-  cpSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+  cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -12,16 +12,33 @@ import {
   providerInventorySha256,
   validateProviderLifecycleLedger,
 } from './lib/provider-lifecycle.mjs'
+import { relativeRuntimeImports, runtimeDependencyCandidates } from './lib/runtime-dependency-closure.mjs'
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..')
-const SCRIPT = join(ROOT, 'scripts/sync-version-to-all-manifests.mjs')
-const SAFETY = join(ROOT, 'scripts/refresh-fork-launchers.mjs')
-const PROVIDER_LIFECYCLE = join(ROOT, 'scripts/lib/provider-lifecycle.mjs')
-const GOVERNANCE_DEPENDENCY_BOOTSTRAP = join(ROOT, 'scripts/lib/governance-dependency-bootstrap.mjs')
-const VERIFIED_EXACT_NPM_RUNTIME = join(ROOT, 'scripts/lib/verified-exact-npm-runtime.mjs')
-const NPM_REGISTRY_MIRROR = join(ROOT, 'scripts/lib/npm-registry-mirror.mjs')
-const CLOSED_TOOL_EXECUTION_ADAPTER = join(ROOT, 'scripts/lib/closed-tool-execution.mjs')
-const CLOSED_TOOL_EXECUTION = join(ROOT, 'packages/governance/src/closed-tool-execution.mjs')
+// 夾具要複製的程式 = 兩支入口的相對 import closure(2026-12-06,BL-055 夜間第一次讀回):原本手抄 8 個模組,
+// 0.1.0-beta.160 讓 refresh-fork-launchers.mjs 多 import scripts/lib/consumer-control-plane-policy.mjs 之後夾具缺檔、
+// ERR_MODULE_NOT_FOUND;這支只在夜間 harness 跑,PR 沒擋。改由 build graph 同一支 closure 掃描器推導(M17),入口多 import 什麼就多複製什麼。
+const FIXTURE_ENTRYPOINTS = ['scripts/sync-version-to-all-manifests.mjs', 'scripts/refresh-fork-launchers.mjs']
+function fixtureRuntimeClosure(root = ROOT, entrypoints = FIXTURE_ENTRYPOINTS) {
+  const seen = new Set()
+  const queue = [...entrypoints]
+  while (queue.length) {
+    const path = queue.shift()
+    if (seen.has(path)) continue
+    seen.add(path)
+    for (const dependency of relativeRuntimeImports(readFileSync(join(root, path), 'utf8'))) {
+      const { target, candidates } = runtimeDependencyCandidates(path, dependency)
+      const resolved = candidates.find(candidate => existsSync(join(root, candidate)))
+      assert.ok(resolved, `fixture runtime closure:${path} imports ${dependency.specifier}(${target})but it does not exist`)
+      queue.push(resolved)
+    }
+  }
+  return [...seen].sort()
+}
+const FIXTURE_MODULES = fixtureRuntimeClosure()
+// 兩面對照:closure 必須含 0.1.0-beta.160 新增的那條邊(弄壞前的手抄清單就是少了它),也必須含兩支入口本身。
+assert.ok(FIXTURE_MODULES.includes('scripts/lib/consumer-control-plane-policy.mjs'), 'closure misses the refresh-fork-launchers.mjs import edge')
+for (const entrypoint of FIXTURE_ENTRYPOINTS) assert.ok(FIXTURE_MODULES.includes(entrypoint), `closure misses its own entrypoint ${entrypoint}`)
 const PROVIDER_REGISTRY = join(ROOT, 'packages/governance/canonical/providers.json')
 
 function writeJson(root, path, value, mode = 0o644) {
@@ -48,16 +65,10 @@ function publishTag(root, tag) {
 
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'governance-version-sync-'))
-  mkdirSync(join(root, 'scripts/lib'), { recursive: true })
-  cpSync(SCRIPT, join(root, 'scripts/sync-version-to-all-manifests.mjs'))
-  cpSync(SAFETY, join(root, 'scripts/refresh-fork-launchers.mjs'))
-  cpSync(PROVIDER_LIFECYCLE, join(root, 'scripts/lib/provider-lifecycle.mjs'))
-  cpSync(GOVERNANCE_DEPENDENCY_BOOTSTRAP, join(root, 'scripts/lib/governance-dependency-bootstrap.mjs'))
-  cpSync(VERIFIED_EXACT_NPM_RUNTIME, join(root, 'scripts/lib/verified-exact-npm-runtime.mjs'))
-  cpSync(NPM_REGISTRY_MIRROR, join(root, 'scripts/lib/npm-registry-mirror.mjs'))
-  cpSync(CLOSED_TOOL_EXECUTION_ADAPTER, join(root, 'scripts/lib/closed-tool-execution.mjs'))
-  mkdirSync(join(root, 'packages/governance/src'), { recursive: true })
-  cpSync(CLOSED_TOOL_EXECUTION, join(root, 'packages/governance/src/closed-tool-execution.mjs'))
+  for (const path of FIXTURE_MODULES) {
+    mkdirSync(join(root, path, '..'), { recursive: true })
+    cpSync(join(ROOT, path), join(root, path))
+  }
   writeJson(root, 'packages/design-system/package.json', { name: '@qijenchen/design-system', version: '0.1.0-beta.95' })
   writeJson(root, '.claude-plugin/plugin.json', { name: 'design-system', version: '0.1.0-beta.94' }, 0o600)
   writeJson(root, '.claude-plugin/marketplace.json', { metadata: { version: '0.1.0-beta.94' }, plugins: [{ name: 'design-system', version: '0.1.0-beta.94' }] })

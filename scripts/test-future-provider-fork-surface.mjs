@@ -814,16 +814,13 @@ try {
   )), true)
   assert.equal(noHookSurface.exclusions[0].reasonCode, 'NATIVE_HOOK_API_UNAVAILABLE')
   assert.equal(built.manifest.ciReplay.length > 0, true, 'hookless providers must not weaken mandatory static CI replay')
-  const replayContractKeys = [
-    'event',
-    'file',
-    'sourceHook',
-    'interpreter',
-    'matcher',
-    'outputMode',
-    'inputContract',
-    'transcriptRequirement',
-  ].sort()
+  // 封閉 replay 契約的欄位 = 出貨 corpus 入口 governance-check.mjs 的 replayHookKeys(它獨立出貨、不 import repo 腳本,
+  // 這裡從原始碼讀出那一份,不另抄一份;2026-12-06 BL-055 夜間第一次讀回:0.1.0-beta.160 在那邊加了 pathSuffixes,
+  // 這裡手抄的 8 個欄位沒跟上 → 夜間紅;這支只在夜間 harness 跑,PR 沒擋)。
+  const replayKeysSource = readFileSync(join(process.cwd(), 'scripts/governance-check.mjs'), 'utf8').match(/^const replayHookKeys = \[([^\]]+)\]/mu)
+  assert.ok(replayKeysSource, 'scripts/governance-check.mjs must declare const replayHookKeys = [...]')
+  const replayContractKeys = [...replayKeysSource[1].matchAll(/'([A-Za-z]+)'/gu)].map((match) => match[1]).sort()
+  assert.ok(replayContractKeys.includes('sourceHook') && replayContractKeys.includes('pathSuffixes'), `replayHookKeys parse is incomplete:${replayContractKeys.join(',')}`)
   for (const replay of built.manifest.ciReplay) {
     assert.deepEqual(
       Object.keys(replay).sort(),
