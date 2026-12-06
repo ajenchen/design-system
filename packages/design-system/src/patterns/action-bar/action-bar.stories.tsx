@@ -23,6 +23,7 @@ import {
 } from '@/design-system/components/Popover/popover'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
@@ -456,7 +457,8 @@ export const Dividers: Story = {
 /* ── 標題列:議題頁頁首(2026-12-04 BL-183)── 標題 + 業務按鈕,規則 action-bar.spec.md 七「搜尋框 / 標題」+「末端溢出的操作列」:
    ① 標題是列裡唯一可壓縮的項目:外層 flex-1 + 明確下限(TITLE_ROW_TITLE_MIN,與 TITLE_ROW_TITLE_GAP 同住 stories-helpers/scene/title-row.ts)、沒有上限 —— 拿剩下的全部寬,碰到按鈕(差一個 loose)才截斷,
       截斷才出全文(TruncatedText,同 header-canonical.stories.tsx SingleRow 與浮層標題);與按鈕的間距 = loose:ChromeHeader 的欄距 gap-2 + 標題自己補的外距。
-   ② 按鈕不靠被擠(hook 設 flex-shrink: 0);頁首本身就是 useOverflowCollapse 的容器,標題不註冊 —— hook 量的時候標題以下限計,
+   ② 按鈕不靠被擠(hook 設 flex-shrink: 0);useOverflowCollapse 的容器 = ChromeHeader 的 contentRowRef(放 children 的那一列:單列時就是頁首本身,
+      帶分頁列時是第一列 —— header-canonical.spec.md「Layer 3」,2026-12-06 BL-253),標題不註冊 —— hook 量的時候標題以下限計,
       所以按鈕在第幾階只看頁首寬,與標題長短無關;「下限 + loose + 這一階的按鈕」放不下才往下一階。
    ③ 降級照末端溢出:封存(低頻,priority 最低、不給 iconOnlyFallback)最先收進「…」;編輯 / 分享(圖示本身認得出 = 第四節脈絡無關那一類
       【AI 推導:示範】)依 priority 先只剩圖示,兩顆都只剩圖示仍放不下才收進「…」;主按鈕「指派」priority 最高、不給 → 一直留著字,最後才收。
@@ -489,11 +491,20 @@ const TITLE_ROW_WIDTHS = [
   { width: 'w-[360px]', caption: '寬 360px' },
 ]
 
+/** 頁首下的分頁(帶分頁列的標題列;只給量測用):議題頁的活動分頁 */
+interface TitleRowTab { value: string; label: string; content: string }
+const ISSUE_TITLE_ROW_TABS: TitleRowTab[] = [
+  { value: 'comments', label: '留言', content: '林思妤:Safari 17.4 重現,送出鈕按了沒有反應 · 2 小時前' },
+  { value: 'history', label: '變更紀錄', content: '陳柏宇 將狀態改為「處理中」· 昨天' },
+  { value: 'worklog', label: '工作紀錄', content: '陳柏宇 記錄 1.5 小時:重現與蒐集主控台錯誤 · 昨天' },
+]
+
 // @overlay-open-skip: 標題列的「…」只在有收起時出現,選單打開的樣子由 dropdown-menu.stories.tsx 負責;預設打開會 portal 蓋住被量的頁首。
-function TitleRow({ title, subject, actions, titleMin = TITLE_ROW_TITLE_MIN }: TitleRowSubject & { actions: TitleRowAction[]; titleMin?: string }) {
+function TitleRow({ title, subject, actions, titleMin = TITLE_ROW_TITLE_MIN, tabs }: TitleRowSubject & { actions: TitleRowAction[]; titleMin?: string; tabs?: TitleRowTab[] }) {
   const { containerRef, registerItem, registerTrigger, overflowIndices, iconOnlyIndices, overflowsAfterCollapse } = useOverflowCollapse<HTMLElement>()
-  return (
-    <ChromeHeader ref={containerRef} data-title-row="" data-title-row-overflowing={overflowsAfterCollapse ? '' : undefined}>
+  const header = (
+    <ChromeHeader contentRowRef={containerRef} data-title-row="" data-title-row-overflowing={overflowsAfterCollapse ? '' : undefined}
+      tabsSlot={tabs ? <TabsList overflow="scroll">{tabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}</TabsList> : undefined}>
       {/* 與按鈕的間距 = loose:ChromeHeader 欄距 gap-2(按鈕之間,第五節「水平間距」)+ 這裡補 loose − gap-2 */}
       <h2 data-title-row-title="" className={cn('flex-1 text-body-lg font-medium text-foreground', titleMin, TITLE_ROW_TITLE_GAP)}>
         <TruncatedText display="block">{title}</TruncatedText>
@@ -521,6 +532,18 @@ function TitleRow({ title, subject, actions, titleMin = TITLE_ROW_TITLE_MIN }: T
         </DropdownMenuContent>
       </DropdownMenu>
     </ChromeHeader>
+  )
+  if (!tabs) return header
+  // 帶分頁列:Tabs 包住頁首與內容(header-canonical.stories.tsx「含分頁列」同一個組法;TabsContent 放 ChromeHeader 之外)
+  return (
+    <Tabs defaultValue={tabs[0].value}>
+      {header}
+      {tabs.map((t) => (
+        <TabsContent key={t.value} value={t.value}>
+          <div className="px-[var(--layout-space-loose)] pb-[var(--layout-space-tight)] text-body text-fg-secondary">{t.content}</div>
+        </TabsContent>
+      ))}
+    </Tabs>
   )
 }
 
@@ -938,24 +961,26 @@ export const LabelCollapseMeasureContract: Story = {
 
 /* ── 收合量測:標題列(test-only,2026-12-04 BL-183)── 同一個 TitleRow(上方「溢出機制」的標題列),兩組按鈕各一對短 / 長標題框:
    議題頁(有低頻項,第一步是收進「…」)與專案頁首(沒有低頻項,第一步就是只剩圖示 —— 下游回報的那一型;量的時候標題若照樣撐開,
-   只有這一型會卡在只剩圖示、放寬變不回有字)。閘 scripts/action-bar-toolbar-invariant.mjs「標題列」段把框改成同一個寬、逐格量:
+   只有這一型會卡在只剩圖示、放寬變不回有字),另加帶分頁列的議題頁首(2026-12-06 BL-253:收合接在 ChromeHeader 的第一列)。閘 scripts/action-bar-toolbar-invariant.mjs「標題列」段把框改成同一個寬、逐格量:
    每組兩列按鈕在同一階、標題不比下限窄、標題右緣 = 第一顆看得見的按鈕左緣 − loose、列不溢出、按鈕不被擠、退回最後一步就放不下(縮與放兩個方向)。 */
-const TITLE_ROW_MEASURE_SETS = [
+const TITLE_ROW_MEASURE_SETS: { set: string; actions: TitleRowAction[]; short: TitleRowSubject; long: TitleRowSubject; tabs?: TitleRowTab[] }[] = [
   { set: 'issue', actions: ISSUE_TITLE_ROW_ACTIONS, short: TITLE_ROW_SHORT, long: TITLE_ROW_LONG },
   {
     set: 'project', actions: PROJECT_TITLE_ROW_ACTIONS,
     short: { title: '官網改版', subject: '官網改版' }, long: { title: '2027 年度官網全面改版與多語系上線', subject: '2027 年度官網全面改版與多語系上線' },
   },
+  // 帶分頁列的議題頁首(2026-12-06 BL-253):收合容器是第一列(contentRowRef),不是外層直向的 header;按鈕與 issue 組同一份
+  { set: 'tabs', actions: ISSUE_TITLE_ROW_ACTIONS, short: TITLE_ROW_SHORT, long: TITLE_ROW_LONG, tabs: ISSUE_TITLE_ROW_TABS },
 ]
 export const TitleRowMeasureContract: Story = {
   name: '收合量測:標題列',
   tags: ['test-only'],
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      {TITLE_ROW_MEASURE_SETS.map(({ set, actions, short, long }) => (
+      {TITLE_ROW_MEASURE_SETS.map(({ set, actions, short, long, tabs }) => (
         <Fragment key={set}>
-          <div data-title-set={set} data-title-frame="short" className="w-full"><TitleRow {...short} actions={actions} /></div>
-          <div data-title-set={set} data-title-frame="long" className="w-full"><TitleRow {...long} actions={actions} /></div>
+          <div data-title-set={set} data-title-frame="short" className="w-full"><TitleRow {...short} actions={actions} tabs={tabs} /></div>
+          <div data-title-set={set} data-title-frame="long" className="w-full"><TitleRow {...long} actions={actions} tabs={tabs} /></div>
         </Fragment>
       ))}
     </div>
@@ -971,10 +996,10 @@ export const TitleRowBreakpointMeasureContract: Story = {
   tags: ['test-only'],
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      {TITLE_ROW_MEASURE_SETS.map(({ set, actions, short, long }) => (
+      {TITLE_ROW_MEASURE_SETS.map(({ set, actions, short, long, tabs }) => (
         <Fragment key={set}>
-          <div data-title-set={set} data-title-frame="short" className="w-full"><TitleRow {...short} actions={actions} titleMin={TITLE_ROW_BREAKPOINT_MIN} /></div>
-          <div data-title-set={set} data-title-frame="long" className="w-full"><TitleRow {...long} actions={actions} titleMin={TITLE_ROW_BREAKPOINT_MIN} /></div>
+          <div data-title-set={set} data-title-frame="short" className="w-full"><TitleRow {...short} actions={actions} titleMin={TITLE_ROW_BREAKPOINT_MIN} tabs={tabs} /></div>
+          <div data-title-set={set} data-title-frame="long" className="w-full"><TitleRow {...long} actions={actions} titleMin={TITLE_ROW_BREAKPOINT_MIN} tabs={tabs} /></div>
         </Fragment>
       ))}
     </div>
