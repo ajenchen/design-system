@@ -60,6 +60,8 @@ interface CalendarMoreListProps {
   day: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** 滑鼠主鍵按下「+N」(click 之前):別一份清單開著就先關(./calendar-grid-helpers.ts closeOtherMoreList;升版回歸,理由見該處) */
+  onTriggerPress: () => void
   /**
    * 「+N」那一列:文字、讀屏名稱、第幾列(第 k 列)。null = 這一格現在放得下(清單開著時格子變高,k 重算後不再溢出)——
    * 「+N」不畫,但清單留著直到使用者關掉(Popover 根不跟著「+N」卸載;關閉時焦點改回這一天的日期停靠點)。
@@ -79,7 +81,8 @@ interface CalendarMoreListProps {
   renderRows: () => React.ReactNode
 }
 
-export function CalendarMoreList({ day, open, onOpenChange, trigger, title, closeLabel, cellWidth, maxHeight, fallbackFocus, renderRows }: CalendarMoreListProps) {
+export function CalendarMoreList({ day, open, onOpenChange, onTriggerPress, trigger, title, closeLabel, cellWidth, maxHeight, fallbackFocus, renderRows }: CalendarMoreListProps) {
+  const handleTriggerPointerDown = (e: React.PointerEvent) => { if (e.button === 0) onTriggerPress() }
   // 錨點 = 「+N」所在的那一格(不是「+N」那顆鈕;calendar.spec.md「位置 = 展開型」)。「+N」卸載後格子還在,留著上一次的格子。
   const cellRef = React.useRef<HTMLElement | null>(null)
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
@@ -113,6 +116,7 @@ export function CalendarMoreList({ day, open, onOpenChange, trigger, title, clos
             data-calendar-lane={Number.MAX_SAFE_INTEGER}
             aria-label={trigger.name}
             style={block.style}
+            onPointerDown={handleTriggerPointerDown}
             className={cn(
               'absolute z-1 flex items-start rounded-md border px-[var(--calendar-text-inset)] text-body whitespace-nowrap overflow-hidden cursor-pointer',
               'bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]',
@@ -138,6 +142,7 @@ export function CalendarMoreList({ day, open, onOpenChange, trigger, title, clos
             data-calendar-more={day}
             aria-label={trigger.name}
             style={{ gridRow: trigger.gridRow }}
+            onPointerDown={handleTriggerPointerDown}
             // 點「+N」不會變成在這天新增:月格略過落在 data-calendar-more 上的點擊(./calendar-grid-helpers.ts CALENDAR_OWN_CLICK;calendar.spec.md「命中區」)。
             // 2026-12-03 前這裡 stopPropagation —— @radix-ui/react-popover 1.3.1 起那樣會讓別的開著的浮層不關(BL-214 (B))。
             className="flex items-center w-full h-tag-md px-[var(--calendar-text-inset)] rounded-md text-body text-start text-fg-secondary whitespace-nowrap overflow-hidden cursor-pointer hover:bg-neutral-hover"

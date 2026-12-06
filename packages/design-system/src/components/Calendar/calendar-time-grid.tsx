@@ -32,7 +32,7 @@ import {
 } from './calendar-layout'
 import { CalendarMoreList } from './calendar-more-list'
 import { MonthEventPiece, type EventPieceMode } from './calendar-event-piece'
-import { CALENDAR_OWN_CLICK, cellAtPoint, nearestShownDay } from './calendar-grid-helpers'
+import { CALENDAR_OWN_CLICK, cellAtPoint, nearestShownDay, closeOtherMoreList } from './calendar-grid-helpers'
 import { DATE_BOX_LAYOUT } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -95,7 +95,8 @@ interface TimeGridViewProps {
   moreLabel: (count: number) => string
   /** 「+N」清單開在哪(Calendar 本體同一個狀態;全天列 = 那一天 yyyy-MM-dd,時間格 = 「yyyy-MM-ddTHH:mm」那一組的開始) */
   moreListKey: string | null
-  onMoreListKeyChange: (key: string | null) => void
+  /** 收更新函式(按下「+N」時 ./calendar-grid-helpers.ts closeOtherMoreList 先關別一份) */
+  onMoreListKeyChange: React.Dispatch<React.SetStateAction<string | null>>
   moreListMaxHeight?: number | string
   eventModeOf: (event: CalendarEvent) => EventPieceMode
   /** 這一筆畫出來的顏色(事件自己的 > 來源的 > blue;Calendar 本體的 eventColorOf 一支判斷) */
@@ -495,6 +496,7 @@ export function TimeGridView({
                       day={iso}
                       open={moreListKey === iso}
                       onOpenChange={(next) => onMoreListKeyChange(next ? iso : null)}
+                      onTriggerPress={() => onMoreListKeyChange(closeOtherMoreList(iso))}
                       trigger={cell.moreCount > 0 ? { text: moreLabel(cell.moreCount), name: labels.more(fullDate, cell.moreCount), gridRow: CALENDAR_ALL_DAY_MAX_ROWS } : null}
                       title={formatters.listTitle.format(day)}
                       closeLabel={labels.moreListClose}
@@ -611,6 +613,7 @@ export function TimeGridView({
                             day={key}
                             open={moreListKey === key}
                             onOpenChange={(next) => onMoreListKeyChange(next ? key : null)}
+                            onTriggerPress={() => onMoreListKeyChange(closeOtherMoreList(key))}
                             trigger={{
                               text: moreLabel(more.entries.length),
                               name: labels.more(`${formatters.fullDate.format(day)} ${timeRangeText(startDate, endDate)}`, more.entries.length),
