@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "branch": "pkg/b161",
+  "update_baseline": true,
+  "reference_ref": "",
+  "reason": "0.1.0-beta.161 合回點:BL-270 下拉箭頭線寬與依賴升版後的完整差異圖組,在釘死容器重拍成審核包,給 user 逐張看「可以改」",
+  "requestedAt": "2026-12-07T05:02:00+08:00"
+}
