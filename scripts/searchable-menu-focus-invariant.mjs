@@ -1060,8 +1060,52 @@ function controlDropTypedReserve() {
 }
 
 /**
+ * 重現「Radix 自己不擋組字 Esc」的環境(2026-12-06,BL-233 合回點)。
+ *
+ * @radix-ui/react-dismissable-layer 1.2 起,收 Esc 的 document 捕獲監聽器在呼叫 onEscapeKeyDown 之前先
+ * `if (event.isComposing || event.keyCode === 229) return`(1.2.2 dist/index.mjs:95–97);1.1.11 沒有這兩行、只看 event.key。
+ * DS 的 package.json 範圍是 ^1.1.15(popover / dialog),它們精確釘 dismissable-layer 1.1.11 —— 範圍下緣的消費端仍然只靠
+ * DS 自己那道判斷(lib/overlay-escape.ts withOverlayEscape 第一步)。換上新鎖檔後,拆掉 DS 那道判斷也不會紅(Radix 先擋了),
+ * 對照組 l 不再區分得出「DS 那道判斷有沒有作用」(CI 47655181678)。
+ *
+ * 做法:包住 document 上捕獲階段的 keydown 監聽器;組字形狀的 Esc 交給它們時,每個監聽器第一次讀 isComposing / keyCode
+ * 拿到「沒在組字」(false / 27),之後的讀取照實。Radix 的監聽器先讀這兩個欄位做判斷、再呼叫 onEscapeKeyDown —— 它的判斷
+ * 因此落空(= 1.1 的行為),而 DS 那道判斷在 onEscapeKeyDown 裡讀到的是真值。方法一律綁回原事件(preventDefault 照常作用)。
+ * 只改「交給 document 捕獲監聽器的那一份」,其他監聽器拿到原事件。
+ */
+function emulatePreGuardRadixEscape() {
+  const wrapped = new WeakMap()
+  const composingEsc = (e) => e instanceof KeyboardEvent && e.key === 'Escape' && (e.isComposing || e.keyCode === 229)
+  const hideFirstRead = (e) => {
+    const seen = new Set()
+    return new Proxy(e, {
+      get(target, prop) {
+        if ((prop === 'isComposing' || prop === 'keyCode') && !seen.has(prop)) { seen.add(prop); return prop === 'isComposing' ? false : 27 }
+        const v = Reflect.get(target, prop, target)
+        return typeof v === 'function' ? v.bind(target) : v
+      },
+    })
+  }
+  const capture = (options) => options === true || (typeof options === 'object' && options !== null && options.capture === true)
+  const add = EventTarget.prototype.addEventListener
+  const remove = EventTarget.prototype.removeEventListener
+  EventTarget.prototype.addEventListener = function addEventListener(type, listener, options) {
+    if (this === document && type === 'keydown' && capture(options) && typeof listener === 'function') {
+      let w = wrapped.get(listener)
+      if (!w) { w = function (e) { return listener.call(this, composingEsc(e) ? hideFirstRead(e) : e) }; wrapped.set(listener, w) }
+      return add.call(this, type, w, options)
+    }
+    return add.call(this, type, listener, options)
+  }
+  EventTarget.prototype.removeEventListener = function removeEventListener(type, listener, options) {
+    return remove.call(this, type, (typeof listener === 'function' && wrapped.get(listener)) || listener, options)
+  }
+}
+/**
  * l. 組字中的 Esc 被當成一般 Esc(= 2026-10-01 前:Popover / Dialog / Sheet 的 onEscapeKeyDown 沒有組字判斷,Radix 只看 `event.key`)。
  * 組字形狀的 Esc keydown 上 preventDefault 一律失效 —— 浮層那道「組字就 preventDefault、Radix 看到 defaultPrevented 就不關」等於不存在。
+ * 2026-12-06 起在 emulatePreGuardRadixEscape 的環境裡做(新版 Radix 自己會擋,不重現 1.1 就分不出 DS 那道判斷有沒有作用);
+ * 同一個環境、不拆 DS 那道判斷的乾淨對照 = CONTROLS 的 ime-escape-pre-guard-clean(必須全綠)。
  */
 function controlImeEscapeDismisses() {
   const original = Event.prototype.preventDefault
@@ -1098,7 +1142,8 @@ const CONTROLS = [
     needs: (inst) => inst?.overflowClosed?.status === 'measured' },
   { id: 'drop-typed-reserve', title: '欄位內搜尋框的量尺不算數(修前:固定 60px 下限、Tag 的可見數不扣它的位)', initScript: controlDropTypedReserve, tag: 'typed-visible', kinds: ['inline-multi'],
     needs: (inst) => !!inst?.typedVisible },
-  { id: 'ime-escape-dismiss', title: '組字中的 Esc 被當成一般 Esc(2026-10-01 前:浮層 / 對話框的 onEscapeKeyDown 沒有組字判斷)', initScript: controlImeEscapeDismisses, tag: 'ime', kinds: REQUIRED_KINDS },
+  { id: 'ime-escape-dismiss', title: '組字中的 Esc 被當成一般 Esc(2026-10-01 前:浮層 / 對話框的 onEscapeKeyDown 沒有組字判斷;在「Radix 不擋組字 Esc」的環境裡)', initScripts: [emulatePreGuardRadixEscape, controlImeEscapeDismisses], tag: 'ime', kinds: REQUIRED_KINDS },
+  { id: 'ime-escape-pre-guard-clean', title: '乾淨對照:「Radix 不擋組字 Esc」的環境、DS 那道判斷不拆 → 不得紅在 [ime](證明上一組紅是因為拆了 DS 那道判斷,不是環境本身)', initScripts: [emulatePreGuardRadixEscape], tag: 'ime', kinds: REQUIRED_KINDS, expectGreen: true },
   { id: 'unbounded-inline-track', title: '欄位內搜尋框那一格的寬沒有上限(2026-09-30 第三輪:隱含 auto 欄跟著量尺長)', initScript: controlUnboundedInlineTrack, tag: 'typed-visible', kinds: ['inline-multi'],
     needs: (inst) => !!inst?.longTyped },
 ]
@@ -1782,6 +1827,7 @@ async function measureReps(server, reps, control) {
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     if (control?.initScript) await page.addInitScript(control.initScript)
+    for (const script of control?.initScripts ?? []) await page.addInitScript(script)
     for (const rep of reps) {
       try {
         const found = await measureStory(page, server.origin, server.notFound, { id: rep.story }, { mode: 'full', hooks: control, only: rep.trigger, tally: {} })
@@ -1951,12 +1997,17 @@ async function selftest(server, stories, family, requireDirs) {
     if (v.instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:對照組「${control.title}」沒量到(不得讀成「抓到了」)——\n  ${v.instrument.join('\n  ')}`); ok = false; continue }
     for (const rep of targets) {
       const hits = v.failures.filter((f) => f.startsWith(`[${control.tag}]`) && f.includes(whereKey(rep)))
+      if (control.expectGreen) {
+        if (!hits.length) console.log(`✓ 乾淨對照「${control.title}」${where(rep)}(${dirOf[rep.story]})沒紅在 [${control.tag}]`)
+        else { ok = false; console.error(`✗ 乾淨對照「${control.title}」${where(rep)} 紅在 [${control.tag}] —— 環境本身就讓它紅,同環境那一組對照的紅不算證據:\n    ${hits.join('\n    ')}`) }
+        continue
+      }
       if (hits.length) console.log(`✓ 對照組「${control.title}」抓到 ${where(rep)}(${dirOf[rep.story]}):\n    ${hits.join('\n    ')}`)
       else { ok = false; console.error(`✗ 對照組「${control.title}」沒讓 ${where(rep)} 紅在 [${control.tag}] —— 這一型的綠燈是零證據(實得 ${JSON.stringify(v.failures)})`) }
     }
   }
   if (!ok) { console.error('❌ searchable-menu-focus selftest FAIL'); return 1 }
-  console.log(`✅ searchable-menu-focus selftest PASS(判定表 + 四型代表與直接使用者 ${requireDirs.join(' / ')}:不動頁面全綠;${CONTROLS.length} 組拆掉修法各自紅在 ${[...new Set(CONTROLS.map((c) => `[${c.tag}]`))].join(' / ')})`)
+  console.log(`✅ searchable-menu-focus selftest PASS(判定表 + 四型代表與直接使用者 ${requireDirs.join(' / ')}:不動頁面全綠;${CONTROLS.filter((c) => !c.expectGreen).length} 組拆掉修法各自紅在 ${[...new Set(CONTROLS.filter((c) => !c.expectGreen).map((c) => `[${c.tag}]`))].join(' / ')};${CONTROLS.filter((c) => c.expectGreen).length} 組乾淨對照沒紅)`)
   return 0
 }
 

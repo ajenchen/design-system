@@ -39,6 +39,15 @@
  * Shift+Tab 做一次。上限 = 圓數 + 2 下(超過就是出不去,照實紅)。每則 story 開新文件,群組之間不共用狀態。
  * 開不起來 / 找不到群組 = 儀器失效(exit 2),不是產品裁決,也不當通過。
  *
+ * ── 怎麼認「這是 RadioGroup」(2026-12-06,BL-233 合回點)──
+ *
+ * 2026-12-06 前用 role="radiogroup" 認。@radix-ui/react-toggle-group 1.2 起單選的 ToggleGroup(DS 的 SegmentedControl)也輸出
+ * role="radiogroup"(1.2.2 dist/index.mjs:28;1.1.11 是 role="group"),於是 RadioGroup 設計規格頁 inspector 那幾個分段控制被當成
+ * RadioGroup,套上 RadioGroup 的直排列距規則,紅 −28px(CI 47655181678)—— 拿 role 代替「是不是 RadioGroup」(M37)。
+ * 現在照 Radix 公開的狀態詞分:RadioGroup.Item 的 data-state 是 checked / unchecked,ToggleGroup.Item 是 on / off
+ * (兩者都是 Radix 文件寫明的樣式 API,分的是「單選圓」與「切換鈕」兩種元件,不是版面細節)。role="radiogroup" 的群組
+ * 裡的圓一個都不是這兩套狀態詞 = 認不出來是哪一種 → 儀器失效,不默默略過。
+ *
  * Run: `node scripts/radio-group-tab-stop-invariant.mjs [--selftest] [--static-dir <Storybook 建置>]`
  *      (`npm run test:radio-group-tab-stop` = 主跑 + --selftest;CI:verify-browser-field-dialog-steps)
  */
@@ -72,6 +81,10 @@ requireFreshStorybookBuild(STATIC, [
  */
 const index = JSON.parse(readFileSync(join(STATIC, 'index.json'), 'utf8'))
 const OWN = Object.values(index.entries).filter((e) => e.type === 'story' && e.id.startsWith('design-system-components-radiogroup-')).map((e) => e.id)
+/** RadioGroup 的群組(見檔頭「怎麼認」);頁面端要用時當參數傳進去 */
+const RADIO_GROUP = '[role="radiogroup"]:has([role="radio"][data-state="checked"], [role="radio"][data-state="unchecked"])'
+/** 切換鈕組(SegmentedControl 等):role="radiogroup" 但狀態詞是 on / off —— 不是本閘的量測對象 */
+const TOGGLE_GROUP = '[role="radiogroup"]:has([role="radio"][data-state="on"], [role="radio"][data-state="off"])'
 const CONSUMERS = ['design-system-components-agentpanel-展示--decision-card-open', 'design-system-components-agentpanel-展示--decision-card-optional']
 const STORIES = [...OWN, ...CONSUMERS]
 if (OWN.length < 5) { console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:index.json 只找到 ${OWN.length} 則 RadioGroup story(建置不完整?)`); process.exit(2) }
@@ -157,7 +170,7 @@ async function measureCheckboxReference() {
 /** 本則 story 的排列方向檢查(見檔頭「保證(排列方向)」);own = 是不是 RadioGroup 自己的 story(直排列距只量自己的)。 */
 async function layoutResults(id, own) {
   const results = []
-  for (const g of (await measureRows('[role="radiogroup"]', 'radio')).filter((x) => x.visible && x.rows.length >= 2)) {
+  for (const g of (await measureRows(RADIO_GROUP, 'radio')).filter((x) => x.visible && x.rows.length >= 2)) {
     const tag = `${id} 第 ${g.gi + 1} 組${g.name ? `「${g.name}」` : ''}(${g.rows.length} 個選項)`
     const r = g.rows
     if (g.orientation === 'horizontal') {
@@ -189,8 +202,8 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
 const flush = () => page.evaluate(() => new Promise((r) => setTimeout(() => setTimeout(r, 0), 0)))
 
 /** 本則 story 裡可量的群組:看得見、至少一個圓沒停用。回傳每組的圓數、已選的是第幾個、第一個可用的是第幾個。 */
-const listGroups = () => page.evaluate(() => {
-  const groups = [...document.querySelectorAll('#storybook-root [role="radiogroup"]')]
+const listGroups = () => page.evaluate((sel) => {
+  const groups = [...document.querySelectorAll(`#storybook-root ${sel}`)]
   return groups.map((g, gi) => {
     const radios = [...g.querySelectorAll('[role="radio"]')].filter((r) => r.closest('[role="radiogroup"]') === g)
     const enabled = radios.map((r, i) => (!r.disabled && r.getAttribute('aria-disabled') !== 'true' ? i : -1)).filter((i) => i >= 0)
@@ -200,12 +213,18 @@ const listGroups = () => page.evaluate(() => {
     const otherFocusables = [...g.querySelectorAll('input, textarea, select, button, a[href], [tabindex]')].filter((el) => el.getAttribute('role') !== 'radio' && !el.disabled).length
     return { gi, radios: radios.length, enabled, checked, visible, otherFocusables, name: name.slice(0, 30) }
   })
-})
+}, RADIO_GROUP)
+
+/** role="radiogroup" 但既不是 RadioGroup、也不是切換鈕組的群組數(認不出來 = 儀器失效);另回切換鈕組數(只印出,不量) */
+const classifyRadiogroups = () => page.evaluate(({ radio, toggle }) => {
+  const all = [...document.querySelectorAll('#storybook-root [role="radiogroup"]')]
+  return { unknown: all.filter((g) => !g.matches(radio) && !g.matches(toggle) && g.querySelector('[role="radio"]')).length, toggle: all.filter((g) => g.matches(toggle) && !g.matches(radio)).length }
+}, { radio: RADIO_GROUP, toggle: TOGGLE_GROUP })
 
 /** 在第 gi 組正前 / 正後插哨兵,焦點放上去;回傳是否成功。 */
-const arm = (gi, where) => page.evaluate(({ gi, where }) => {
+const arm = (gi, where) => page.evaluate(({ gi, where, sel }) => {
   for (const s of document.querySelectorAll('[data-tabstop-sentinel]')) s.remove()
-  const g = document.querySelectorAll('#storybook-root [role="radiogroup"]')[gi]
+  const g = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
   if (!g) return false
   const s = document.createElement('button')
   s.type = 'button'
@@ -214,20 +233,20 @@ const arm = (gi, where) => page.evaluate(({ gi, where }) => {
   g.parentNode.insertBefore(s, where === 'before' ? g : g.nextSibling)
   s.focus()
   return document.activeElement === s
-}, { gi, where })
+}, { gi, where, sel: RADIO_GROUP })
 
 /**
  * 焦點目前在第 gi 組的第幾個圓;不是本組的圓時 radio = -1,inGroup = 焦點仍在本組容器裡(例:決策卡單選題最後的「其他」輸入格 ——
  * 它是另一個控件、各自一個停留點,不算圓的停留點,也不算離開群組)。
  */
-const where = (gi) => page.evaluate((gi) => {
-  const g = document.querySelectorAll('#storybook-root [role="radiogroup"]')[gi]
+const where = (gi) => page.evaluate(({ gi, sel }) => {
+  const g = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
   const a = document.activeElement
   const desc = a ? `${a.tagName.toLowerCase()}${a.getAttribute('role') ? `[role=${a.getAttribute('role')}]` : ''}${a.getAttribute('data-tabstop-sentinel') ? `(${a.getAttribute('data-tabstop-sentinel')})` : ''}` : 'null'
   if (!g || !a || a.getAttribute('role') !== 'radio' || a.closest('[role="radiogroup"]') !== g) return { radio: -1, inGroup: !!(g && a && a !== g && g.contains(a)), el: desc }
   const radios = [...g.querySelectorAll('[role="radio"]')].filter((r) => r.closest('[role="radiogroup"]') === g)
   return { radio: radios.indexOf(a), inGroup: true, el: 'radio' }
-}, gi)
+}, { gi, sel: RADIO_GROUP })
 
 /** 從哨兵連按 key,記下每一下停在本組哪個圓(本組裡的其他控件照走不記),直到焦點離開本組。 */
 async function walk(gi, key, cap) {
@@ -250,6 +269,9 @@ async function runStory(id, fault) {
   // 有的 story(色彩矩陣、唯讀示範)本來就沒有可操作的 radiogroup:那則記「沒有群組」,不是失敗;
   // 但消費者 story 一定要有,而且全部加起來的群組數有下限(見主迴圈),免得整支閘量到 0 組還說通過
   await openStory(page, storyUrl(id), { settleFrames: 10, notFound: server.notFound, beforeSettle })
+  const kinds = await classifyRadiogroups()
+  if (kinds.unknown) throw new StoryRenderInstrumentError(`${id}:${kinds.unknown} 個 role="radiogroup" 的群組認不出是 RadioGroup(checked / unchecked)還是切換鈕組(on / off)—— 不能默默略過`)
+  if (kinds.toggle) togglesSkipped.set(id, kinds.toggle)
   const groups = (await listGroups()).filter((g) => g.visible && g.enabled.length > 0)
   if (!groups.length && CONSUMERS.includes(id)) throw new StoryRenderInstrumentError(`${id}:消費者 story 裡沒有看得見、可操作的 radiogroup`)
   measured.set(id, groups.length)
@@ -278,6 +300,8 @@ const runs = SELFTEST ? Object.keys(FAULTS) : [null]
 const report = []
 /** 每則 story 量到幾組(主跑時印出;總組數低於下限 = 儀器失效)。 */
 const measured = new Map()
+/** 每則 story 略過的切換鈕組(role="radiogroup"、狀態詞 on / off;主跑時印出) */
+const togglesSkipped = new Map()
 /** 下限:2026-11-05 在 52ec0b6a 建置實數 RadioGroup 自己的 story 合計 20 組;少於 15 組 = story 被改到量不到,不是通過。 */
 const MIN_GROUPS = 15
 /** 排列方向量到的橫排群組 / 直排相鄰選項對(主跑時印出;低於下限 = 儀器失效)。 */
@@ -330,6 +354,7 @@ if (SELFTEST) {
 const { results } = report[0]
 const ownGroups = OWN.reduce((n, id) => n + (measured.get(id) ?? 0), 0)
 console.log(`量到的群組:${[...measured].map(([id, n]) => `${id.replace(/^design-system-components-/, '')}=${n}`).join('、')}`)
+if (togglesSkipped.size) console.log(`略過的切換鈕組(role="radiogroup"、狀態詞 on / off,不是 RadioGroup):${[...togglesSkipped].map(([id, n]) => `${id.replace(/^design-system-components-/, '')}=${n}`).join('、')}`)
 if (ownGroups < MIN_GROUPS) {
   console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:RadioGroup 自己的 story 只量到 ${ownGroups} 組(下限 ${MIN_GROUPS})—— story 被改到量不到,不能算通過`)
   process.exit(2)

@@ -845,7 +845,11 @@ async function runRuntime({ mutateRow = null } = {}) {
       const cdp = await page.context().newCDPSession(page)
       await cdp.send('Accessibility.enable')
       const flat = (s) => String(s ?? '').replace(/\s+/g, ' ').trim()
-      const OPEN_TIP = '[data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'
+      // 開著的提示給讀屏的那一份(aria-describedby 指的就是它)= 認 role="tooltip",不認它在第幾層(2026-12-06,BL-233 合回點):
+      // react-tooltip 1.2.8 一律放在內容裡的 VisuallyHidden(內容 > [role=tooltip],dist/index.mjs:350);1.4.2 沒有 aria-label 時
+      // role / id 直接掛在內容本身(dist/index.mjs:351–352),有 aria-label 才另放 VisuallyHidden(:369)。DS 範圍 ^1.2.8 兩種都會裝到,兩種形狀都認。
+      // 只認舊形狀時 1.4.2 上等不到「提示打開」= 儀器失效(CI 47655181678 overlay story contract)。R26 突變那一份同字(MUTATIONS.R26)。
+      const OPEN_TIP = '[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'
       const ECHO_CASES = [
         ['design-system-components-infotooltip-展示--section-heading', '[data-slot="info-tooltip"]', 'same', 'InfoTooltip 展示「區塊標題旁」的 ⓘ', null],
         ['design-system-components-button-展示--icon-only', 'button[aria-label="新增"]', 'same', 'Button 展示「純圖示」的「新增」', null],
@@ -1442,7 +1446,8 @@ const MUTATIONS = {
   // R26:拿掉修法 = 回到 Radix 預設 —— 同字格寫回 aria-describedby(指到開著的提示);不同字格反過來拿掉它(= 把該念的描述一起拿掉的錯修法)
   R26: () => {
     const t = document.querySelector('[data-r26-probe]')
-    const tip = document.querySelector('[data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]')
+    // 開著的提示給讀屏的那一份:內容本身(react-tooltip 1.4 沒有 aria-label 時)或內容裡的 VisuallyHidden(1.2 / 有 aria-label),同 R26 量測的 OPEN_TIP
+    const tip = document.querySelector('[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]')
     if (!t || !tip) return
     if (t.hasAttribute('aria-describedby')) t.removeAttribute('aria-describedby')
     else t.setAttribute('aria-describedby', tip.id)

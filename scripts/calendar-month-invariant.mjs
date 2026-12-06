@@ -987,6 +987,8 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
         await frames(4); await settled()
         a2 = await alive()
       }
+      // 對照組 nestStuck:卡住的收起動畫只在這一下上(見 MUTANTS 那一列的 2026-12-06 註)
+      if (mutate?.nestStuck) await page.evaluate(() => document.documentElement.setAttribute('data-dt-nest-stuck', ''))
       await page.mouse.click(5, 5)
       if (mutate?.nestSlowClose) {
         // 對照組的另一面:舊判法(固定睡 400ms + 6 個影格,只看還在不在 DOM)在收起動畫拖長時看到兩層還在 → 這一格紅 = 延遲確實造出了「慢機器」
@@ -3681,8 +3683,12 @@ const MUTANTS = [
   { name: '收起動畫拖到 1.5 秒(慢機器):固定睡的舊判法誤紅、等元素本身的判法照樣綠', block: 'detail', expect: ['DT-nest-sleep'], expectGreen: ['DT-nest'], nestSlowClose: true,
     css: '@keyframes dtNestSlowClose { from { opacity: 1 } to { opacity: 0.99 } } [data-calendar-event-detail][data-state="closed"], [data-calendar-more-list][data-state="closed"] { animation: dtNestSlowClose 1500ms linear both !important; }' },
   // 另一面(規格核對 2026-12-02):收起動畫無限循環 = 兩層一直掛在 DOM、data-state="closed" 不卸載 → 判「沒關」(修前只看 data-state="open" 會判成關了 = 綠)
+  // 2026-12-06(BL-233 合回點):卡住只在 DT-nest「點兩層外面」那一下才上(html[data-dt-nest-stuck],DT-nest 那一格點之前才標)。
+  // @radix-ui/react-presence 1.1.12 在掛上時就記下動畫名(dist/index.mjs mountAnimationNameRef;1.1.5 收起時才用即時樣式讀),
+  // 整個 detail 區塊都卡住時,DT-esc / DT-esc-layers 的 Esc 也關不掉(留在 DOM)、DT-side-right 拿到卡住的舊詳情等不到新的一個
+  // (CI 47655181678 calendar month skeleton 0/3;本機新鎖檔重現)—— 那是突變漏到別格,不是這一格要證的事
   { name: '收起動畫無限循環(兩層一直掛在 DOM、不卸載)', block: 'detail', expect: ['DT-nest'], nestStuck: true,
-    css: '@keyframes dtNestStuck { from { opacity: 1 } to { opacity: 0.99 } } [data-calendar-event-detail][data-state="closed"], [data-calendar-more-list][data-state="closed"] { animation: dtNestStuck 1s linear infinite !important; }' },
+    css: '@keyframes dtNestStuck { from { opacity: 1 } to { opacity: 0.99 } } html[data-dt-nest-stuck] [data-calendar-event-detail][data-state="closed"], html[data-dt-nest-stuck] [data-calendar-more-list][data-state="closed"] { animation: dtNestStuck 1s linear infinite !important; }' },
   // ALLDAY-VIEW(定) 2026-11-27:排在 detail 突變的最後,既有突變的分片歸屬不動
   { name: '只能看時照樣畫全天欄', block: 'detail', expect: ['DT-allday'], alldayView: () => { const t = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="time"]'); const f = document.createElement('div'); f.setAttribute('data-calendar-detail-field', 'allDay'); t?.after(f) } },
   { name: '能編輯時全天欄不是開關(拿掉 role=switch)', block: 'detail', expect: ['DT-allday'], alldayEdit: () => document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="allDay"] [role="switch"]')?.removeAttribute('role') },

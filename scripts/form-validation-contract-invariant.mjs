@@ -63,7 +63,7 @@
  *     「專案已建立」T-create 也用,朗讀區留著上一則的字分不出來)。
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源,這裡是人讀版)──
- * errors 以物件身分 memo(RHF 原地改 errors)→ R2 / R2d-drag / R2d-later / R2d-submit / R2d-tab / R2d-touch / R4b-error / R5 / R6 / R7(+ T-update 的業務錯誤對照、T-dialog / T-sheet 的空白送出報錯);
+ * errors 以物件身分 memo(RHF 原地改 errors;2026-12-06 起在 rhfFloorEnv = RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡做,同環境不動 hook 的乾淨對照必全綠)→ R2 / R2d-drag / R2d-later / R2d-submit / R2d-tab / R2d-touch / R4b-error / R5 / R6 / R7(+ T-update 的業務錯誤對照、T-dialog / T-sheet 的空白送出報錯);
  * Escape 改回 resetField(本 hook 不 register → 無作用)→ R4a / R4b-value;
  * 焦點改回整頁 getElementsByName 第一個 → R2d-footer / R2d-submit / R2d-touch / R8 / R8b / R8c;
  * getInputProps 不掛歸屬標記(只剩 `<form>` 界定)→ R2d-footer / R8b;沒標記的元素不以 `<form>` 界定 → R8c;
@@ -134,20 +134,83 @@ const HOOK_OVERRIDE = process.argv.find((a) => a.startsWith('--hook='))?.slice('
  */
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
 
-// ─── 二十七個單一根因突變(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
+// ─── 二十七個單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
 // 錨點找不到 = 原始碼改了、突變沒套上 → 儀器失效(不得讓「沒突變」看起來像「突變也綠」)。
+
+/**
+ * 閘的環境:react-hook-form 範圍下緣(DS 範圍 ^7.80.0 的 7.80.0)的 setError / clearErrors(name)(2026-12-06,BL-233 合回點)。
+ *
+ * 為什麼要:「errors 以 RHF errors 物件身分 memo」這個舊錯只在 RHF 原地改 errors、不換物件身分時看得到。7.80.0 是這樣
+ * (dist/index.esm.mjs setError:`set(_formState.errors, name, …)` 之後直接 `_subjects.state.next({ name, errors: _formState.errors, … })`;
+ * clearErrors(name):`unset(_formState.errors, …)` 之後 next)。7.93.0 兩支都在改完之後多一行 `_formState.errors = { ..._formState.errors }`
+ * (本 repo node_modules/react-hook-form/dist/index.esm.mjs clearErrors :3268、setError :3296)—— 每次都換新物件,舊錯看不到,
+ * 突變 errors-identity-memo 在新鎖檔上一列都不紅(CI 47655181678 virtual cursor + form validation (a))。
+ * DS 的範圍下緣 7.80.0 的消費端仍拿到原地改的版本,所以 hook「每次 render 從內容重建」不是多餘的(M37:不拿「這次裝到的版本」代替「消費端會拿到的版本」)。
+ *
+ * 做法:hook 檔裡 `useForm` 之後,把這個 form 的 setError / clearErrors(帶名字)換成 7.80.0 那兩支的逐行照抄(用 RHF 公開的 get / set,
+ * 內部狀態走 control 的 _formState / _subjects / _fields)。DS 的 hook 只呼叫 setError / clearErrors(name) / reset / setValue / getValues /
+ * getFieldState / watch;七支裡只有這兩支在 7.80 → 7.93 之間改了 errors 物件身分(reset 不保留錯誤時兩版都換成 {}、保留時兩版都不換;
+ * 7.93 其餘換身分的地方 —— trigger / handleSubmit / resetField / unregister / resolver 那幾條 —— hook 都不走)。
+ * clearErrors() 不帶名字照新版原樣(hook 不這樣叫)。7.93 setError / clearErrors 另有的 cancelDelayedErrorTree / clearCustomValidity
+ * 只管 delayError 與原生驗證,hook 都沒開。
+ * 同一個環境、hook 不動的乾淨對照 = MUTANTS 的 errors-rhf-floor-clean(必須全綠)。
+ */
+function rhfFloorEnv(src) {
+  const withImport = replaceOnce(src, /import \{ useForm \} from 'react-hook-form'\n/,
+    "import { useForm, get as __rhfGet, set as __rhfSet } from 'react-hook-form'\n")
+  return replaceOnce(withImport, /\n  const owner = React\.useId\(\)\n/, `
+  // ── 閘的環境(form-validation-contract-invariant.mjs rhfFloorEnv):react-hook-form 7.80.0 的 setError / clearErrors(name)──
+  {
+    const __c = form.control as any
+    const __f = form as any
+    if (!__c.__rhfFloorEnv) {
+      __c.__rhfFloorEnv = true
+      const __unset = (object: any, path: string): void => {
+        const paths = String(path).split('.')
+        const child = paths.length === 1 ? object : __rhfGet(object, paths.slice(0, -1).join('.'))
+        if (child) delete child[paths[paths.length - 1]]
+        if (paths.length > 1 && child && typeof child === 'object' && Object.keys(child).length === 0) __unset(object, paths.slice(0, -1).join('.'))
+      }
+      __f.setError = (name: any, error: any, options: any) => {
+        const ref = (__rhfGet(__c._fields, name, { _f: {} })._f || {}).ref
+        const currentError = __rhfGet(__c._formState.errors, name) || {}
+        const { ref: _currentRef, message: _message, type: _type, ...restOfErrorTree } = currentError
+        __rhfSet(__c._formState.errors, name, { ...restOfErrorTree, ...error, ref })
+        __c._subjects.state.next({ name, errors: __c._formState.errors, isValid: false })
+        options && options.shouldFocus && ref && ref.focus && ref.focus()
+      }
+      const __clearAll = __f.clearErrors
+      __f.clearErrors = (name?: any) => {
+        if (name === undefined) return __clearAll()
+        const names: string[] = Array.isArray(name) ? name : [name]
+        names.forEach((inputName) => __unset(__c._formState.errors, inputName))
+        names.forEach((inputName) => { __c._subjects.state.next({ name: inputName, errors: __c._formState.errors }) })
+      }
+    }
+  }
+  const owner = React.useId()
+`)
+}
+
 const MUTANTS = [
   {
     id: 'errors-identity-memo',
-    what: 'errors 以 RHF errors 物件身分 memo(修正前 :147-154)',
+    what: 'errors 以 RHF errors 物件身分 memo(修正前 :147-154;在 RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡 —— 新版每次換身分看不到這個錯,見 rhfFloorEnv)',
     // T-update 的業務錯誤對照(名稱重複 → FieldError)、T-dialog / T-sheet 的空白送出報錯同樣讀 errors,同一個根因連帶紅
     expectRed: ['R2', 'R2d-drag', 'R2d-later', 'R2d-submit', 'R2d-tab', 'R2d-touch', 'R4b-error', 'R5', 'R6', 'R7', 'T-dialog', 'T-sheet', 'T-update'],
-    apply: (src) => replaceOnce(src,
+    apply: (src) => replaceOnce(rhfFloorEnv(src),
       /  const errors: Partial<Record<keyof T, string>> = \{\}\n  for \(const key of Object\.keys\(rhfErrors\)\) \{\n([\s\S]*?)\n  \}\n/,
       '  const errors = React.useMemo(() => {\n    const out: Partial<Record<keyof T, string>> = {}\n'
       + '    for (const key of Object.keys(rhfErrors)) {\n'
       + '      const msg = (rhfErrors as Record<string, { message?: string } | undefined>)[key]?.message\n'
       + '      if (msg) out[key as keyof T] = msg\n    }\n    return out\n  }, [rhfErrors])\n'),
+  },
+  {
+    id: 'errors-rhf-floor-clean',
+    what: '乾淨對照:RHF 範圍下緣 7.80 的 setError / clearErrors 環境、hook 不動 → 必須全綠(證明上一個突變紅是因為 memo,不是環境本身)',
+    clean: true,
+    expectRed: [],
+    apply: rhfFloorEnv,
   },
   {
     id: 'escape-reset-field',
@@ -1218,7 +1281,8 @@ try {
       const want = [...m.expectRed].sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
-      if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
+      if (m.clean && red.length) problems.push(`${m.id}:乾淨對照紅了 [${red.join(', ')}] —— 環境本身就讓它紅,同環境那個突變的紅不算證據`)
+      else if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
       for (const id of red) covered.add(id)
     }
     const uncovered = contractIds.filter((id) => !covered.has(id))
@@ -1228,7 +1292,7 @@ try {
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(`\n✓ selftest:${MUTANTS.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
+      console.log(`\n✓ selftest:${MUTANTS.filter((m) => !m.clean).length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠;${MUTANTS.filter((m) => m.clean).length} 個乾淨對照全綠 —— 量具會紅`)
     }
   }
 } catch (error) {

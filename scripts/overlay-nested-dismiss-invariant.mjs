@@ -79,6 +79,7 @@ import {
 } from './lib/launch-browser.mjs'
 import {
   InstrumentError,
+  POINTERDOWN_OUTSIDE_ENV,
   REPO_ROOT,
   WAIT_CAP_MS,
   bundleDsHarness,
@@ -138,9 +139,14 @@ const MUTANTS = [
     id: 'selectmenu-any-popper',
     what: 'SelectMenu 把「按在任何一個 Radix popper 殼裡」都當成不是外面(2026-05-07 → 2026-11-03 的寫法;裝著欄位的 Popover 面板也是 popper 殼)',
     file: 'components/SelectMenu/select-menu.tsx',
+    // 延到 click 才判點外的 Radix(popover 1.3 起)上,按「+N」卡片裡的 × 那一下:× 在 click 時已隨那一項移除、脫離 DOM,
+    // closest 往上找不到 popper 殼 → 被判成外面 → 選單關(K-plusn-remove 一起紅;現行的 ownTree.owns 認按下那一刻經過的元件樹,不受影響)。
+    // 本機新鎖檔實量(2026-12-06,--only):多紅的正好是 K-plusn-remove,實得 {"menu":":r2mp:","after":[":r2mq:"]}(選單換了一個)
+    versionDependent: true,
     expectRed: [
       ...SELECT_MENU_FAMILY.flatMap((c) => [`D-popover-${c}-blank`, `D-popover-${c}-next`]),
       'P-sort-blank', 'P-sort-next', 'P-filter-blank', 'P-filter-next', 'K-foreign-card',
+      ...(RADIX.deferOutside ? ['K-plusn-remove'] : []),
     ],
     apply: (src) => replaceOnce(src, SELECT_MENU_OWN, "!!(e.detail.originalEvent.target as Element | null)?.closest?.('[data-radix-popper-content-wrapper]')"),
   },
@@ -148,7 +154,9 @@ const MUTANTS = [
     id: 'selectmenu-detached-layer',
     what: 'SelectMenu 把「按在不裝著這個欄位的那一層」當成欄位自己的零件(2026-11-03 第一版 isOnDetachedLayer;同一個面板裡另一個欄位的「+N」卡也算)',
     file: 'components/SelectMenu/select-menu.tsx',
-    expectRed: ['K-foreign-card'],
+    // 延到 click 才判的 Radix 上 K-plusn-remove 一起紅(同 selectmenu-any-popper 的註:× 在判的那一刻已脫離 DOM,closest 找不到那一層)
+    versionDependent: true,
+    expectRed: ['K-foreign-card', ...(RADIX.deferOutside ? ['K-plusn-remove'] : [])],
     apply: (src) => replaceOnce(src, SELECT_MENU_OWN,
       "((t, f) => { const sel = '[data-radix-popper-content-wrapper]'; let l = t instanceof Element ? t.closest(sel) : null; if (!l) return false; " +
       'for (; l; l = l.parentElement?.closest(sel) ?? null) if (f && l.contains(f)) return false; return true })(e.detail.originalEvent.target, popupKeys.triggerRef.current)'),
@@ -164,6 +172,10 @@ const MUTANTS = [
     id: 'selectmenu-swallow-next-click',
     what: 'SelectMenu 點外關閉時把緊接著的那一下 click 吞掉(前一個關、下一格要再點一次才開 —— 本閘「一下就打開」那一半要抓的形狀)',
     file: 'components/SelectMenu/select-menu.tsx',
+    // 「緊接著的那一下」是按下當下判點外時才成立的形狀:延到 click 才判的 Radix(popover 1.3 起)在 click 冒泡到 document 時才叫 onInteractOutside,
+    // 這時掛上的 click 攔截吞到的是**再下一下**(下一個情境打開宿主那一下 → 儀器失效「popover 宿主沒有打開」,CI 47655181678 3/5)。
+    // 所以在「按下當下判」的依賴環境裡做(範圍下緣的時點;同環境乾淨基準必須全綠)
+    env: POINTERDOWN_OUTSIDE_ENV,
     expectRed: [
       ...HOSTS.flatMap((h) => SELECT_MENU_FAMILY.map((c) => `D-${h}-${c}-next`)),
       'P-sort-next', 'P-filter-next',
@@ -175,6 +187,10 @@ const MUTANTS = [
     id: 'inline-edit-pointer-any-overlay',
     what: 'InlineEdit 指標那條路把任何 popper / listbox / dialog 都當成本 edit 開的浮層(修前的寫法;裝著它的 Dialog / Popover 也算)—— focusout 那條不動',
     file: 'components/InlineEdit/inline-edit.tsx',
+    // 延到 click 才判點外的 Radix 上,指標那條拆掉,點宿主空白也照樣回檢視 → 一列都不紅(CI 47655181678 4/5;本機新鎖檔同)——
+    // 結算的是哪一條路沒有逐步量(推論:彈出層延到 click 才關,焦點先照常移走,focusout 那條先結算)。指標那條是為「按下當下判」的時點寫的
+    // (DS 範圍下緣),所以在那個依賴環境裡做:本機實量剛好紅 I-popover-blank / I-dialog-blank / I-sheet-blank,同環境乾淨基準全綠
+    env: POINTERDOWN_OUTSIDE_ENV,
     expectRed: ['I-popover-blank', 'I-dialog-blank', 'I-sheet-blank'],
     apply: (src) => replaceOnce(src, /window\.setTimeout\(\(\) => \{ if \(!finalizedRef\.current && !ownTree\.owns\(e\)\) commit\(false\) \}, 0\)/,
       `if (target.closest(${OLD_EDIT_OVERLAY})) return\n      commit(false)`),
@@ -976,8 +992,8 @@ async function runChecks(page) {
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1280, height: 960 }
 
-async function runVariant(page, label, mutate) {
-  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-nested-dismiss-harness.tsx', mutate })
+async function runVariant(page, label, mutate, depEnv) {
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-nested-dismiss-harness.tsx', mutate, depEnv })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]')
   try {
@@ -1038,6 +1054,13 @@ try {
       .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
+    // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
+    for (const env of new Set(RUN.map((m) => m.env).filter(Boolean))) {
+      const clean = await runVariant(page, `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, null, env)
+      report(clean)
+      const cleanRed = redIds(clean.checks)
+      if (cleanRed.length) problems.push(`依賴環境「${env.title}」的乾淨基準就紅(${cleanRed.join(' / ')}):在這個環境裡做的突變,紅燈無法歸因`)
+    }
     // 突變彼此獨立:分 LANES 條 lane 並行跑(第一條沿用上面那個分頁),結果依 MUTANTS 的順序回報
     const results = new Array(RUN.length)
     const lanePages = [page]
@@ -1052,7 +1075,7 @@ try {
       for (let i = next++; i < RUN.length && !laneFailure; i = next++) {
         const m = RUN[i]
         try {
-          results[i] = await runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
+          results[i] = await runVariant(lanePage, `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, mutantFor(SOURCE_ROOT, m.file, m.apply), m.env)
         } catch (error) {
           if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
           laneFailure ??= error
