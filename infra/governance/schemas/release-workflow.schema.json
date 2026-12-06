@@ -237,7 +237,8 @@
             "provider",
             "site",
             "pullRequestPattern",
-            "branchPattern"
+            "branchPattern",
+            "statusContextPattern"
           ],
           "properties": {
             "provider": {
@@ -254,6 +255,11 @@
             "branchPattern": {
               "type": "string",
               "pattern": "^https://.*\\{branchSlug\\}.*\\{site\\}.*$"
+            },
+            "statusContextPattern": {
+              "description": "BL-228:deploy preview 寫回 commit 的狀態名稱;main 上記下的待綁定同意,綁到同意當下這個狀態成功的那一版",
+              "type": "string",
+              "pattern": "^[a-z]+/\\{site\\}/[a-z-]+$"
             }
           }
         },
