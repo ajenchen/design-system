@@ -1840,6 +1840,20 @@
       "replacement": "flex-1 min-w-0",
       "change": "0.1.0-beta.160 BL-251",
       "reason": "LinkInput 檢視外殼的值那一格加 `hover-reveal-overlay-content`(格內鉛筆出現時才下遮罩淡出被蓋住的字,styles/base.css);沒滑過時沒有任何樣式,靜止畫面不變(幾何 0 / style 0 / 像素 0)。"
+    },
+    {
+      "attr": "class",
+      "pattern": "h-\\[var\\(--tag-height-(sm|md|lg)\\)\\]",
+      "replacement": "h-tag-$1",
+      "change": "0.1.0-beta.161 BL-266 Tag 盒高改直接讀 --tag-height-*",
+      "reason": "BL-266(b014cb8a)拿掉 Tailwind 轉接名 h-tag-*,Tag 的 size 改寫成 h-[var(--tag-height-sm|md|lg)](tag.tsx:53–55;合併基底 eae97767 同三行是 h-tag-sm|md|lg,同一個 --tag-height-* token,盒高不變;該 commit 在 .tsx 只換了這三種寫法)。比 class 前把候選的新寫法換回基準的 h-tag-*。2026-12-07 本機六片(基準 = eae97767 建置、候選 = aa51cf5a + radix 63e49fc8 建置)沒宣告卻有變 58 則:57 則幾何 0、style 0、像素 0,class 差的元素全是 Tag;三則 story(combobox 展示 in-data-table、datatable 展示 filter-panel-states / inline-edit)逐元素比 class 只差 -h-tag-N +h-[var(--tag-height-N)]"
+    },
+    {
+      "attr": "class",
+      "pattern": " data-\\[anchor-hidden\\]:invisible data-\\[anchor-hidden\\]:pointer-events-none data-\\[anchor-shown\\]:visible data-\\[anchor-shown\\]:pointer-events-auto",
+      "replacement": "",
+      "change": "0.1.0-beta.161 BL-233 浮層跟著錨點藏 / 顯(ANCHOR_VISIBILITY_CLASS)",
+      "reason": "ebdbdb5d(BL-233 依賴升版回歸 D5)在 Popover / Tooltip / HoverCard / DropdownMenu 的浮層外殼加 ANCHOR_VISIBILITY_CLASS(lib/overlay-anchor-visibility.ts:29–30;popover.tsx:435):只在浮層帶 data-anchor-hidden / data-anchor-shown 時才生效,靜止畫面不變。比 class 前把候選多出的這四個 class 拿掉。2026-12-07 本機六片沒宣告卻有變 58 則裡的 1 則(tokens layoutspace paginated-table-popover-probe):幾何 0、style 0、像素 0,class 差 1 處,逐元素比只多這四個 class"
     }
   ]
 }
