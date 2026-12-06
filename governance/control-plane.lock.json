@@ -10,7 +10,7 @@
   "contractDigest": "sha256:d80b855a5ac60a4408918dbcc63965be5a2a98fa1207e0d20bfc1d33cf484619",
   "files": [
     {
-      "hash": "sha256:789667a5a71b6157e33d4a8deb263e1ed9125bf225d3b7bc1245d070d15c0803",
+      "hash": "sha256:ecbb45ae85c9ab6a25b85f879180f0d748d6f7b3e672cbde05c009c99614466f",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59114,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fac429d08a03021839c315e12473c33c25f2d673dcd760bd9dbf397a2c271ebf",
+      "hash": "sha256:a5917fa0b2c684e53ab37b60fc46d1d7d8f5abdb762cfff7f25f840ac5856cf6",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141621,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:4cf4dade27e88fe80dbb9391b6a5304220d35377584590110bdbc454752cc3f6",
+  "inputDigest": "sha256:dc0408639745c9c36f1df954da1ab15069487605dbc9ace600e5db79b1402c74",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:2cb61071ff59c0774449b8b0ba7c5c9d0379c7c5b9eb771bc6b734976496df5f",
+  "snapshotDigest": "sha256:157d253467fb08e94734ffa9faddce31a6becb2ac2126286e1e32c767b567914",
   "sources": [
     {
       "hash": "sha256:4a28bf63da0d833529bd9308bb7a50643c997e74888f4f2155aadca7dd0657e8",
@@ -1254,7 +1254,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:31e9f33191e35a9c2bc9eca132f8d94e8c87ccea7a45948932b5ca4b4b0bbde7",
+      "hash": "sha256:24767a8ad0af8c6fe20eb3d5cb6ed7396e63c8a5e3fa5322cad4338d50f98dcb",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1408,12 +1408,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c6ace3e8b3ea4dfac366697667aeb498d63e456b193a224589b3b6a80df5d437",
+      "hash": "sha256:64a144da3a37612c662df08e140c89adcee70f42ea6055bf1c5ae0a433ede2d8",
       "id": "exact-codemod-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/index.mjs",
-      "size": 68542,
+      "size": 68748,
       "type": "file"
     },
     {
@@ -3629,7 +3629,7 @@
         "scripts/generated/"
       ],
       "files": 908,
-      "hash": "sha256:5e4ab324dafe5a0a89a1c50de4ccb30fab8f518c64b859fe9d2dd3ebfd78fb81",
+      "hash": "sha256:87326bb8a46e79f1fa69fa9640b2ec6c6a5377c6157f11b039c671ed95e2441c",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

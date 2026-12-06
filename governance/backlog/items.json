@@ -4998,7 +4998,8 @@
         "scripts/verify-upgrade-evidence.mjs:649 baseVulnerabilityAudit = runAuditFindingsJson(...)、:675 candidateVulnerabilityAudit = runAuditFindingsJson(...)",
         "workspace 2026-12-02 約 14:40 重現:base(main 0fb0373,overrides glob 14.0.3)外掛 0.7.0 底下 glob@14.0.3 落在 GHSA-qxr8 → 外掛、react-vite 連帶;overrides 改 14.0.6 兩筆消失(DS 存檔 consumer-feedback/2026-12-02-workspace-158-prep-questions.md「根因重現」)",
         "0.1.0-beta.160 300ae35d2:verify-upgrade-evidence.mjs 在 base npm ci 之後先跑候選同一條不帶套件的 npm install 再稽核(npm ci 照收舊鎖檔、npm install 照 overrides 重算 → 兩邊口徑不同)。npm 11.19.0 兩面:舊鎖檔 base {glob, minimatch} vs 候選 {plugin, glob} → plugin 誤擋;正規化後 base {plugin, glob} → 繼承不擋,真新引入照擋。",
-        "0.1.0-beta.160 48b2ee54f:發布前的下游升級實證改用本 commit 打包的候選 —— verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run(base = npm 上比候選舊的最新一版的 qijenchen-ds-init 專案,鎖檔經本機 TLS 假鏡像 upstreamVersions;升級交易 reconstructExpectedUpgrade({ stopAfterDependencyAudit: true }) 跑到弱點差集,判定重建鎖檔兩個 @qijenchen 套件的 integrity = 打包位元組;接在 ci.yml verify-fresh-consumer)。修前 test-verify-upgrade-evidence.mjs 只吃夾具,候選 package.json 加 minimist@0.0.8 仍 39/39 綠;修後對照組 (g) 必擋並指名 GOV-UPGRADE-DEPENDENCY-001 minimist;突變四支各紅。全鏈綠與 (g) 紅待 CI 讀回(本機沙箱不能把測試 CA 放進系統憑證庫,同 BL-220)"
+        "0.1.0-beta.160 48b2ee54f:發布前的下游升級實證改用本 commit 打包的候選 —— verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run(base = npm 上比候選舊的最新一版的 qijenchen-ds-init 專案,鎖檔經本機 TLS 假鏡像 upstreamVersions;升級交易 reconstructExpectedUpgrade({ stopAfterDependencyAudit: true }) 跑到弱點差集,判定重建鎖檔兩個 @qijenchen 套件的 integrity = 打包位元組;接在 ci.yml verify-fresh-consumer)。修前 test-verify-upgrade-evidence.mjs 只吃夾具,候選 package.json 加 minimist@0.0.8 仍 39/39 綠;修後對照組 (g) 必擋並指名 GOV-UPGRADE-DEPENDENCY-001 minimist;突變四支各紅。全鏈綠與 (g) 紅待 CI 讀回(本機沙箱不能把測試 CA 放進系統憑證庫,同 BL-220)",
+        "CI 55fb923f(PR #187,2026-12-06):Verify fresh consumer(packed release → mirror install → setup:all → build)success,同一 job 的 --upgrade-dry-run 一併通過;最終 commit 與發布後 verify-published-consumer 尚待讀回"
       ]
     },
     {
@@ -5715,7 +5716,8 @@
         "2026-12-04 依 user 新原話擴範圍(每次發版、自動、會擋):(a) 合併前 CI 用本 commit 打包的三個套件在空資料夾跑 init → 真 npm 安裝 → setup:all → build,必過才能合併(原 (a),required check);(c) 發布後 release-workflow.json readback 步驟加一個完成條件 = 從 npm registry 的 exact version 在空資料夾實跑同一段(GitHub Actions、有網路),不過 = readback 未完成、release:auto 停下照實回報,取代原 (b) 靠 workspace 手動;(d) 每天排程對 npm 上最新已發布版本跑同一段,紅了開 issue / 通知(抓發版之間才出現的安全公告擋住下游 setup:all,例 tar)。release-workflow.json 是正本,AGENTS.md「Git / release canonical」第 4 步那一格只跟著改一句,不重述。",
         "0.1.0-beta.160 5d2d783a7(+cbb529fa0 / 93365276e / caf161763 / 5bef8d39a):user 2026-12-04「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」→ 三層:(a) 合併前 verify-fresh-consumer 已在必過 Verify fan-in;(c) 發布後 verify-fresh-consumer-from-packed-release.mjs --published 從 npm exact 版號在空資料夾 init → npm 安裝 → setup:all → build + 對照組 (e) http / (f) 拿掉未到期 accepted-risk,傳播重試上限 20 分(exit 3 還沒傳播到 / 1 裝了但壞 / 2 儀器失效),新 workflow verify-published-consumer.yml;release-workflow.json readback 加 npm-exact-version-fresh-consumer + automation.publishedConsumerWorkflow,release-orchestrator 派工 + 讀回,紅 = failed fail closed;(d) 同 workflow 每日對 npm 最新發布版(latest / beta 較新者)跑,紅開 issue;release-self-audit 新必備來源 fresh-consumer。兩面:release-workflow.test.mjs BL-220 題、test-release-self-audit.mjs、變異 4 支皆紅;本機真 registry:未發布版號 exit 3、159 跑到 lock 斷言(461 筆官方、integrity 相符);真弱點資料判 159 擋 xm6h / 9hmx、160 擋 0。依據:@octorelease/npm、flaviocopes.com publish-and-verify、midnight-smoker。 | 先前 83be8c25f:scripts/verify-fresh-consumer-from-packed-release.mjs + ci.yml job verify-fresh-consumer(接進 required verify fan-in)。對照組 (a) 拿掉 round9 兩列 → not-in-allowlist(xm6h / 9hmx 兩個網址)、(b) http / (c) 帶帳密 → GOV-NPM-REGISTRY-001、(d) 竄改 tarball → SHA-512 擋。本機沙箱不能把 CA 裝進系統庫,分段實跑:lock-only 462 筆全在鏡像底下、installed check PASS、build exit 0。",
         "0.1.0-beta.160 第二輪規格核對 N13(價值閘:現在不修,今天不紅;移除最後一列那天變 ②):發布後模式的對照組 (f) 要至少一列還沒到期的 accepted-risk(scripts/verify-fresh-consumer-from-packed-release.mjs:502-503,沒有就儀器失效 exit 2);移除最後一列(例:BL-194 的 ph3c 移出、或全部列 2026-12-16 到期後更新)那天,readback 會永遠 failed、每日排程永遠紅 —— 要在移除最後一列的同一個 PR 換一個對照組(例:注入一則不在清單的弱點)",
-        "0.1.0-beta.160 55525b880:PR #187 CI run 47223041408 的 verify-fresh-consumer 在 setup:all 紅(exit 1,步驟 34 秒;job log 無現成工具可讀)。本機重現根因:鎖定安裝鏈本行程的 registry 讀取用 Node 全域 keep-alive agent,鏡像下載 npm → spawnSync npm ci(事件迴圈停住)→ 讀鏡像 /-/npm/v1/keys 拿到伺服器已關的閒置連線 → socket hang up → 改用官方公鑰,鏡像自簽的 @qijenchen 套件驗不過。修法 verifiedRegistryRequest 直連 agent: false;兩面 test-verified-exact-npm-runtime「registry reads survive a blocked event loop」(共用池對照臂必壞、被測物兩次都讀到;拿掉修法 → ECONNRESET 紅);本機模擬系統庫信任後全程過了公鑰那步(其後 sigstore DNS 是沙箱限制)。另 ef3be5c50(規格核對第二輪 N13):發布後對照組 (f) 改拿現在放行的豁免列(exposure-0 + 未到期 accepted-risk),12-16 到期後仍有 8 列(到期本身照設計讓主流程擋下,BL-193);補的是列被改判成 exposure-0 的情況，修補層升版那一種沒涵蓋(寫進 BL-194 第二步);release:auto readback 缺 run 會派、pending 會等、failed 會停下(只讀確認)。829f041cb:scripts/test-npm-registry-mirror.mjs(14 題,不設定 = 官方逐位元不變 / 設了鏡像兩面)以前只在夜間 harness,接進 verify-static「Registered test scripts nothing was running」(ci.yml:341-344);grep .github 只有 ci.yml:344,突變兩支各紅一題、還原 14/14 綠。"
+        "0.1.0-beta.160 55525b880:PR #187 CI run 47223041408 的 verify-fresh-consumer 在 setup:all 紅(exit 1,步驟 34 秒;job log 無現成工具可讀)。本機重現根因:鎖定安裝鏈本行程的 registry 讀取用 Node 全域 keep-alive agent,鏡像下載 npm → spawnSync npm ci(事件迴圈停住)→ 讀鏡像 /-/npm/v1/keys 拿到伺服器已關的閒置連線 → socket hang up → 改用官方公鑰,鏡像自簽的 @qijenchen 套件驗不過。修法 verifiedRegistryRequest 直連 agent: false;兩面 test-verified-exact-npm-runtime「registry reads survive a blocked event loop」(共用池對照臂必壞、被測物兩次都讀到;拿掉修法 → ECONNRESET 紅);本機模擬系統庫信任後全程過了公鑰那步(其後 sigstore DNS 是沙箱限制)。另 ef3be5c50(規格核對第二輪 N13):發布後對照組 (f) 改拿現在放行的豁免列(exposure-0 + 未到期 accepted-risk),12-16 到期後仍有 8 列(到期本身照設計讓主流程擋下,BL-193);補的是列被改判成 exposure-0 的情況，修補層升版那一種沒涵蓋(寫進 BL-194 第二步);release:auto readback 缺 run 會派、pending 會等、failed 會停下(只讀確認)。829f041cb:scripts/test-npm-registry-mirror.mjs(14 題,不設定 = 官方逐位元不變 / 設了鏡像兩面)以前只在夜間 harness,接進 verify-static「Registered test scripts nothing was running」(ci.yml:341-344);grep .github 只有 ci.yml:344,突變兩支各紅一題、還原 14/14 綠。",
+        "CI 55fb923f(PR #187,2026-12-06):Verify fresh consumer(packed release → mirror install → setup:all → build)success,同一 job 的 --upgrade-dry-run 一併通過;最終 commit 與發布後 verify-published-consumer 尚待讀回"
       ],
       "suggestion": "(a) 與 BL-217 同批:BL-217 (5) 的本機假鏡像同時供應本 commit 用 release 同一打包方式打出的三個套件 + 轉送官方其餘套件 → CI 新步驟在空資料夾跑解出來的 qijenchen-ds-init + 真 npm 安裝 + setup:all + build,必過才能合併(優先擴既有 test-product-template-init 所在 job,需連網的部分獨立一步);兩面對照:拿掉 round9 兩列 accepted-risk → 這步必紅、指名 not-in-allowlist。(b) 發布後:請 workspace 在空資料夾用 npm 上的 160 實跑同一段並回報原文(本機沙箱剝代理連不到 registry)。"
     },
@@ -6728,6 +6730,23 @@
         "與 AGENTS.md「自主執行 canonical」(已核准 UI/UX 實作、機械 generation/sync = AUTO)及 meta-patterns M36(b)(自家設定擋住授權內動作先解自己的鎖)衝突;AI 這次兩度把它轉成要 user 回一句話,且第一次給的句子漏了 en-us、上一輪把原因說成背景通知(猜測,讀程式後收回)",
         "2026-12-06 第三次:user 在 AI 做事中途送來「可以，en-us 和 drag-announcements 的 BL-250 讀屏文案改成乙」(點名、介面字「文案」、決定動詞「改成」都有)仍被擋 TARGET_BOUND_UI_UX_CHOICE_MISSING —— 中途訊息掛在工具結果上,approval-evidence.mjs:82 userVoiceText 對帶 sourceToolUseID 的紀錄回空字串,等於沒看到;判定改看前一則,那則有「建議」二字(:714 整則失效)。修法要加 (4):中途送來的 user 訊息照一般訊息計",
         "排 161 不排 160 的理由(AI 判斷):放行檢查跑的是主資料夾那份(my-project 在 main f7f55380a,.claude/settings.json 指 scripts/run-provider-hook.mjs),分支上改了要等合併、本機拉回才生效,排 160 不會讓這個 session 少被擋一次、只會讓發版多一輪 CI;161 第一件做,下一個 session 開場即生效,時間點相同;安全閘的放寬另開一條 PR,出事好單獨撤回"
+      ]
+    },
+    {
+      "id": "BL-275",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "③",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "fresh-consumer-mirror-without-auth",
+      "title": "發版前「全新專案經公司鏡像安裝」只測了不用登入的鏡像:要 token 的鏡像(Artifactory / Nexus 常見)沒有端到端測過 —— 0.1.0-beta.161",
+      "suggestion": "scripts/verify-fresh-consumer-from-packed-release.mjs 加一輪:假鏡像開 requireToken(scripts/lib/fake-npm-mirror.mjs 已支援、目前沒有任何測試用到),專案的 governance/npm-registry.json 用 auth.kind environment-variable 指一個環境變數名,CI 給值 → setup:all、build 必須過;對照組:不給那個環境變數 → 安裝必須以 401 失敗且指名、輸出不得出現 token 值。放同一個 verify-fresh-consumer job。",
+      "evidence": [
+        "user 2026-12-06 原話:「「用這個 commit 打包出來的三個套件，透過公司鏡像設定(CI 裡是本機假鏡像)建一個全新的產品專案。」這個就是用來測試registry的部分，對嗎」",
+        "scripts/lib/fake-npm-mirror.mjs:14 / :152 有 requireToken(401);grep scripts/*.mjs 除它自己外沒有任何呼叫端用到 requireToken",
+        "scripts/test-npm-registry-mirror.mjs:73-83 只測設定檔的 auth 參照形狀(環境變數名 / user-npmrc、不收值),沒有連到要驗證的鏡像",
+        "發布後的 verify-published-consumer 走官方 npm、不經鏡像(.github/workflows/verify-published-consumer.yml)"
       ]
     }
   ]
