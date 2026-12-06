@@ -70,7 +70,8 @@ const NPM_RUNTIME_SECONDARY_OVERLAY_SPEC = secondaryOverlaySpecFor(NPM_RUNTIME_S
 // 在**每一種政策**都接受(一般安裝、setup:all、升級交易、發版):下游 160 → 161 的升級交易跑的是下游 protected main 上 160 的程式,
 // 它的 runtime 只認 7.5.22,所以範本升 7.5.24 也不改下游釘版(verify-upgrade-evidence.mjs alignTemplateSecurityPins 的
 // certifiedRuntimePins 條件)—— 合併後下游的 setup:all 跑的是 161 的程式,必須接受 7.5.22,否則就是 round6 那句
-// GOV-NPM-RUNTIME-001。161 → 162 起由 161 的程式把 7.5.22 當成範本給過的值(NPM_RUNTIME_HISTORICAL_OVERLAY_PINS)改成範本的現行值。
+// GOV-NPM-RUNTIME-001。161 → 162 起由 161 的程式把 7.5.22 當成範本給過的值(NPM_RUNTIME_HISTORICAL_OVERLAY_PINS)改成範本的現行值,
+// 並依遷移後的樹另建 runtime 套修補層(verifiedRuntimeForInstalledTree;兩面對照在 scripts/test-verified-exact-npm-runtime.mjs)。
 // 裝上哪一版就以哪一版判:弱點判定(governance-dependency-bootstrap.mjs judgeTarAdvisory)、差集口徑
 //(npmBundledSecurityOverlaySlots)、相容探針都讀**已驗的安裝 receipt** 的 secondaryVersion,不讀這裡的現行常數。
 export const NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS = Object.freeze(['7.5.22'])
@@ -1588,4 +1589,32 @@ export function assertVerifiedExactNpmRuntimeCapability(runtime, expectedContrac
     'verified exact npm runtime security overlay is missing, stale, or substituted',
   )
   return true
+}
+
+/**
+ * 套修補層、驗修補層的 runtime 必須是由「這棵樹宣告的修補層」建的那一個(BL-194 規格核對必修 1,2026-12-06)。
+ * 升級交易先依 protected base 建 runtime(下游還釘 7.5.22 → 契約 7.5.22),範本釘版遷移把樹改成 7.5.24 之後,
+ * 拿 base 那個 runtime 套用會在稽核閉包比對擋下(installed npm audit-closure package drifted:node_modules/npm-runtime-tar-patch)。
+ * 「遷移有沒有改到 npm-runtime-*-patch」只是代理值(M37);這裡直接比性質:樹的契約身分(identityDigest)等於手上 runtime 的 →
+ * 沿用;不同 → 用 createRuntime() 依這棵樹另建一個,並驗它的能力等於樹的契約。npm 本體(版本 / 網址 / integrity)不准跟著變 ——
+ * 釘版遷移只動修補層。另建的那個由呼叫端清掉(回傳 created;沿用時是 null)。
+ */
+export async function verifiedRuntimeForInstalledTree({ treeRoot, runtime, registryPolicy, createRuntime }) {
+  const treeContract = resolveExactNpmRuntimeContract(treeRoot, { registryPolicy })
+  const current = runtime?.artifact
+  invariant(current?.securityOverlay?.identityDigest, 'verified runtime has no security overlay contract to compare with the installed tree')
+  if (treeContract.securityOverlay.identityDigest === current.securityOverlay.identityDigest) return Object.freeze({ runtime, created: null })
+  invariant(
+    treeContract.version === current.version && treeContract.resolved === current.resolved && treeContract.integrity === current.integrity,
+    'the installed tree pins a different npm than the verified runtime (a security pin migration may change only the overlay pins)',
+  )
+  invariant(typeof createRuntime === 'function', 'a runtime factory for the installed tree is required when its overlay pins differ')
+  const created = await createRuntime()
+  try {
+    assertVerifiedExactNpmRuntimeCapability(created, treeContract)
+  } catch (error) {
+    created?.cleanup?.()
+    throw error
+  }
+  return Object.freeze({ runtime: created, created })
 }

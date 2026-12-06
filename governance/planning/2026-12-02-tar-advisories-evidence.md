@@ -126,6 +126,8 @@ DS 7.5.24 鎖檔的真稽核:tar 仍 22 則(npm 內建那份鎖檔記 7.5.19,ph3
 
 12-05 之後的新通報(BL-212 (a),GitHub advisories API 依 published / updated 篩 npm 生態系,對照查詢 12-04 起回 13 則,證明查得到資料):12-05 之後新發只有 GHSA-9239(round11 已處理);12-05 之後更新的另 2 則(n8n、openlearnx)不在 DS / workspace 的依賴樹。DS 6fa5c6ff 與 workspace 74d638e 鎖檔以全新快取 `npm audit --json --package-lock-only`:各 24 筆,通報全部已知。上游(`check-tar-upstream.mjs` 實跑):tar 7.x 最新仍 7.5.24、8.x 最新 8.1.3,npm latest / next-11 仍宣告 `^7.5.22`,限期接受的 12 則修正版都在 8.x。
 
+規格核對補記(2026-12-06,BL-194 必修 1):上表「釘版對齊」只跑了純函式。整條升級交易(`scripts/verify-upgrade-evidence.mjs` `reconstructExpectedUpgrade`)的 runtime 依 protected base 建(下游 7.5.22 → 契約 7.5.22),釘版遷移到 7.5.24 並重算鎖檔之後仍拿它套修補層 → `GOV-NPM-RUNTIME-001:installed npm audit-closure package drifted:node_modules/npm-runtime-tar-patch`(核對者以真 runtime 三面實跑重現:遷移後套用擋、沒遷移過、依遷移後的 package.json 建 runtime 過)。所以上面「161 → 162 起跟上範本」在修之前不成立。修法:`scripts/lib/verified-exact-npm-runtime.mjs` `verifiedRuntimeForInstalledTree` 比遷移後的樹與手上 runtime 的契約身分,不同就依遷移後的樹另建已驗 runtime(npm 本體不准變),交易用它套修補層。兩面對照:`scripts/test-verified-exact-npm-runtime.mjs`「BL-194: after a pin migration …」(base runtime 套遷移後的樹擋、依樹另建的 7.5.24 過、沒遷移沿用;把它改成永遠沿用 → 該格紅)。整條交易(npm 上 160 → 本版候選的升級 dry-run)只在 CI 有網路的 job 跑,待讀回。
+
 ## round13(2026-12-06,user 同意延期到 2027-01-13)
 提案(協調者,逐字):「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」提案說的「那 13 則」= `TAR_ADVISORY_DISPOSITIONS` 的 12 列 accepted-risk + `TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22']` 的 ph3c。user 2026-12-06 在 DS 161 session 回(逐字,協調者轉達):「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」
 

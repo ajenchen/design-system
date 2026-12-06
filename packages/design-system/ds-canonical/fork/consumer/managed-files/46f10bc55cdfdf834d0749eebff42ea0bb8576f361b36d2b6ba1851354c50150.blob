@@ -499,7 +499,8 @@ export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
 // 歷史釘版才會被報出的列(鍵 = 歷史修補層版本;BL-194,0.1.0-beta.161)。修補層 7.5.24 真修 ph3c(範圍 >=7.0.0 <7.5.24),
 // 現行修補層上不再被報出,所以移出 TAR_ADVISORY_DISPOSITIONS;但下游 160 → 161 的升級交易跑 160 的程式、釘版留在 7.5.22,
 // 合併後 setup:all 以 161 的程式判,裝上的仍是 7.5.22 → ph3c 照樣被報出,必須照舊限期接受(同一句 user 原話、同一個到期日),
-// 否則就是升級後下游被擋(與該原話的條件「不影響下游安裝」相反)。161 → 162 由 161 的程式把釘版升到 7.5.24 之後,這一列不再被讀到。
+// 否則就是升級後下游被擋(與該原話的條件「不影響下游安裝」相反)。161 → 162 由 161 的程式把釘版升到 7.5.24(升級交易依遷移後的樹建 runtime 套修補層,
+// verify-upgrade-evidence.mjs)之後,這一列不再被讀到。
 export const TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS = Object.freeze({
   '7.5.22': Object.freeze([
     Object.freeze({ source: 1251118, url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '確保不影響下游安裝就照你建議',

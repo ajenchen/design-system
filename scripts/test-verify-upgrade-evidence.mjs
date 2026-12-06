@@ -398,7 +398,13 @@ test('protected-base reconstruction uses the independent lock-digested npm runti
   const baseTemplateRead = source.indexOf('const baseTemplateManifest = readInstalledTemplatePackageManifest(sandbox)', previousValidation)
   const pinAlignment = source.indexOf('const securityPins = alignTemplateSecurityPins({', targetInstall)
   const pinReinstall = source.indexOf("label: 'verified exact npm security pin migration", pinAlignment)
-  const overlayApply = source.indexOf('npmRuntime.applyInstalledSecurityOverlay(sandbox)', targetInstall)
+  // BL-194 規格核對必修 1(2026-12-06):套修補層的 runtime 由遷移後的樹決定 —— 釘版重算之後、套用之前,依 sandbox 另建
+  //(verifiedRuntimeForInstalledTree 比樹的契約身分;判定表與真 runtime 兩面對照在 scripts/test-verified-exact-npm-runtime.mjs)。
+  const overlayRuntimeChoice = source.indexOf('const overlay = await verifiedRuntimeForInstalledTree({', pinReinstall)
+  const overlayApply = source.indexOf('overlay.runtime.applyInstalledSecurityOverlay(sandbox)', overlayRuntimeChoice)
+  assert.doesNotMatch(source, /npmRuntime\.applyInstalledSecurityOverlay\(sandbox\)/, 'the protected-base runtime must not apply the overlay to a tree whose overlay pins the migration may have changed')
+  assert.match(source.slice(overlayRuntimeChoice, overlayApply), /treeRoot: sandbox,\s+runtime: npmRuntime,[\s\S]*createRuntime: \(\) => runtimeFactory\(\{\s+repositoryRoot: sandbox,/, 'the overlay runtime is chosen against, and built from, the migrated sandbox tree')
+  assert.match(source, /try \{ migratedNpmRuntime\?\.cleanup\?\.\(\) \} finally \{\s+try \{ npmRuntime\?\.cleanup\?\.\(\) \}/, 'both runtimes are cleaned up')
   const baseAudit = source.indexOf('const baseVulnerabilityAudit = runPolicyVulnerabilityAudit({', baseInstall)
   const signatureAudit = source.indexOf("'audit', 'signatures'", overlayApply)
   const candidateAudit = source.indexOf('const candidateVulnerabilityAudit = runPolicyVulnerabilityAudit({', signatureAudit)
@@ -414,7 +420,8 @@ test('protected-base reconstruction uses the independent lock-digested npm runti
       && baseTemplateRead < targetInstall
       && targetInstall < pinAlignment
       && pinAlignment < pinReinstall
-      && pinReinstall < overlayApply
+      && pinReinstall < overlayRuntimeChoice
+      && overlayRuntimeChoice < overlayApply
       && overlayApply < signatureAudit
       && signatureAudit < candidateAudit
       && candidateAudit < differential,

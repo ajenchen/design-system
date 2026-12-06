@@ -47,6 +47,7 @@ import {
   verifiedNpmNodeArgv,
   verifiedRegistryRequest,
   verifiedRegistryTrustAnchors,
+  verifiedRuntimeForInstalledTree,
 } from './lib/verified-exact-npm-runtime.mjs'
 import { spawnFakeNpmMirror } from './lib/fake-npm-mirror.mjs'
 import {
@@ -506,6 +507,73 @@ test('tar overlay: the historical pin 7.5.22 is accepted by the default contract
     download: async () => bytes,
     downloadSecurityOverlay: async (url) => (url === mislabeled.overlayArtifact.resolved ? overlayBytes : mislabeledBytes),
   }), /npm security overlay tar replacement package identity differs from the committed lock/)
+})
+
+// 已安裝的樹(升級交易的 sandbox 形狀):fixture repo + node_modules 裡原裝的 npm(修補前)與兩個修補層別名。
+function installedTreeFixture(bytes, { overlayBytes, secondaryOverlayBytes, secondaryOverlayVersion }) {
+  const repository = repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, secondaryOverlayVersion })
+  for (const entry of npmEntriesWithSecurityOverlayPreimage()) {
+    write(join(repository.root, 'node_modules/npm', entry.path.replace(/^package\//, '')), entry.body, entry.mode ?? 0o644)
+  }
+  write(join(repository.root, 'node_modules/npm-runtime-brace-expansion-patch/package.json'), `${JSON.stringify({ name: 'brace-expansion', version: '5.0.12' })}\n`)
+  write(join(repository.root, 'node_modules/npm-runtime-tar-patch/package.json'), `${JSON.stringify({ name: 'tar', version: secondaryOverlayVersion })}\n`)
+  return repository
+}
+
+// BL-194 規格核對必修 1(2026-12-06):升級交易的 runtime 依 protected base 建(下游還釘 7.5.22),範本釘版遷移把樹改成 7.5.24 後,
+// 拿 base 那個 runtime 套修補層必擋(A 面 = 修之前的交易);套修補層的 runtime 依遷移後的樹另建才套得上(C 面 = 修後);
+// 沒遷移時沿用、不另建(B 面)。真 prepareVerifiedExactNpmRuntime + 真 applyInstalledSecurityOverlay,三面各用新的樹。
+test('BL-194: after a pin migration the overlay is applied with a runtime verified against the migrated tree (A red / C green / B reuse)', async () => {
+  const bytes = tarball(npmEntriesWithSecurityOverlayPreimage())
+  const overlayBytes = securityOverlayArchive()
+  const tar22 = secondarySecurityOverlayArchive('7.5.22')
+  const tar24 = secondarySecurityOverlayArchive('7.5.24')
+  const prepare = (repository, secondaryBytes) => prepareVerifiedExactNpmRuntime({
+    repositoryRoot: repository.root,
+    parentDirectory: temporaryDirectory(),
+    download: async () => bytes,
+    downloadSecurityOverlay: async (url) => (url === repository.overlayArtifact.resolved ? overlayBytes : secondaryBytes),
+  })
+  const migratedTree = () => installedTreeFixture(bytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: '7.5.24' })
+  const base = repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes: tar22, secondaryOverlayVersion: '7.5.22' })
+  const baseRuntime = await prepare(base, tar22)
+  const created = []
+  try {
+    assert.equal(baseRuntime.artifact.securityOverlay.secondaryVersion, '7.5.22')
+    // A 面(修之前):base 的 7.5.22 runtime 套到遷移後的 7.5.24 樹 → 稽核閉包比對擋
+    const treeA = migratedTree()
+    assert.throws(() => baseRuntime.applyInstalledSecurityOverlay(treeA.root), /GOV-NPM-RUNTIME-001:installed npm audit-closure package drifted:node_modules\/npm-runtime-tar-patch/)
+    // C 面(修後):依遷移後的樹另建 → 套得上,receipt 是 7.5.24
+    const treeC = migratedTree()
+    const choice = await verifiedRuntimeForInstalledTree({
+      treeRoot: treeC.root,
+      runtime: baseRuntime,
+      createRuntime: async () => { const runtime = await prepare(treeC, tar24); created.push(runtime); return runtime },
+    })
+    assert.ok(choice.created && choice.runtime === choice.created && choice.runtime !== baseRuntime, '樹的修補層與手上的 runtime 不同 → 另建')
+    const receipt = choice.runtime.applyInstalledSecurityOverlay(treeC.root)
+    assert.equal(receipt.status, 'verified')
+    assert.equal(receipt.secondaryVersion, '7.5.24')
+    assert.ok(receipt.auditClosure.some((record) => record.path === 'node_modules/npm-runtime-tar-patch' && record.version === '7.5.24'))
+    // B 面(沒遷移):樹的契約 = 手上的 runtime → 沿用、不另建,照舊套得上 7.5.22
+    const treeB = installedTreeFixture(bytes, { overlayBytes, secondaryOverlayBytes: tar22, secondaryOverlayVersion: '7.5.22' })
+    const reuse = await verifiedRuntimeForInstalledTree({ treeRoot: treeB.root, runtime: baseRuntime, createRuntime: () => assert.fail('釘版沒變不得另建 runtime') })
+    assert.equal(reuse.runtime, baseRuntime)
+    assert.equal(reuse.created, null)
+    assert.equal(reuse.runtime.applyInstalledSecurityOverlay(treeB.root).secondaryVersion, '7.5.22')
+    // fail closed:另建的 runtime 能力不等於樹的契約 → 擋,並清掉它
+    let cleaned = false
+    const impostor = { cli: baseRuntime.cli, artifact: baseRuntime.artifact, toolchain: baseRuntime.toolchain, securityOverlay: baseRuntime.securityOverlay, cleanup() { cleaned = true } }
+    await assert.rejects(() => verifiedRuntimeForInstalledTree({ treeRoot: migratedTree().root, runtime: baseRuntime, createRuntime: async () => impostor }), /security overlay is missing, stale, or substituted/)
+    assert.ok(cleaned, '驗不過的另建 runtime 要清掉')
+    // fail closed:樹連 npm 本體都換了 → 擋(釘版遷移只准動修補層)
+    const otherNpmBytes = tarball([...npmEntriesWithSecurityOverlayPreimage(), { path: 'package/README.md', body: 'other npm bytes\n' }])
+    const otherNpm = repositoryFixture(otherNpmBytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: '7.5.24' })
+    await assert.rejects(() => verifiedRuntimeForInstalledTree({ treeRoot: otherNpm.root, runtime: baseRuntime, createRuntime: () => assert.fail('npm 本體不同不得另建') }), /pins a different npm than the verified runtime/)
+  } finally {
+    baseRuntime.cleanup()
+    for (const runtime of created) runtime.cleanup()
+  }
 })
 
 test('overlay downloader accepts only certified overlay tarballs before any I/O', async () => {
