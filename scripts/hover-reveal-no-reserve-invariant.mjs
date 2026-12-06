@@ -27,6 +27,8 @@
 //    (最多 COVER_MAX_PAD 次;不在字尾接長 —— 第一行若因放不下一個英文字而提早斷,字尾接再多也一樣,CI 實測過),
 //     仍不夠 = 儀器失效;插了幾次記在輸出的 cover 欄。每次量測先跑儀器自檢(造一個第一行提早斷的格子,必須真的卡住、而且補得滿)。
 //     `--simulate-ci-glyphs`:本機把這幾格的字距壓成每字約 8px(重現 CI),量法照舊,必須照樣綠、cover.padded > 0。
+//     2026-12-06(BL-276)起 CI 的瀏覽器 job 裝固定版本中文字型(scripts/ci-install-cjk-font.mjs,理由與版本在它檔頭),CI 字寬與本機同為一個字級;插字與 --simulate-ci-glyphs 照留
+//     (旗標名照舊:重現的是「沒有中文字型的機器」;證的是換一台字型不同的機器也成立)。
 // 判定是純函式 judge;`--selftest` 跑判定表(只切透明度 / 只藏不讓 / 壓字 / 鍵盤走不到 / 格內擠字 / 重新換行 / 沒遮罩 / 不在第一行 /
 // 超過兩顆 / 少一個表面,各必紅)+ 淡出寬與列 gap 的兩處寫法一致(base.css ↔ horizontal-overflow.tsx FADE_WIDTH / item-anatomy.tsx ROW_GAP)。
 // 對照組(同一份建置,在頁面上注入 CSS):

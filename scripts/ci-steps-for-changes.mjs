@@ -45,8 +45,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(join(ROOT, 'package.json'))
 const CI_WORKFLOW = '.github/workflows/ci.yml'
 
-/** 準備步驟(不是檢查):裝依賴、建置、裝瀏覽器 */
-const PREP = [/^npm run --silent setup:dependencies$/, /^npm run build:lib$/, /^npm run build-storybook$/, /^npx --no-install playwright install chromium$/]
+/** 準備步驟(不是檢查):裝依賴、建置、裝瀏覽器、裝 CI runner 的固定版本中文字型(BL-276;本機不是 Linux 時那支自己略過) */
+export const PREP = [/^npm run --silent setup:dependencies$/, /^npm run build:lib$/, /^npm run build-storybook$/, /^npx --no-install playwright install chromium$/, /^node scripts\/ci-install-cjk-font\.mjs$/]
 /** 改到這些 = 全部步驟都可能受影響(依賴、執行環境、CI 本身) */
 const GLOBAL = [/^package-lock\.json$/, /^\.node-version$/, /^scripts\/\.node-version$/]
 /** 會建 Storybook 的 job:改到這些 = 那個 job 的每一個閘步驟 */

@@ -31,7 +31,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { argProblems, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
+import { argProblems, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 let passed = 0
@@ -92,6 +92,24 @@ check(`改 ${SPEC} → 列出 ${COMMAND}`, () => {
 for (const file of ['packages/design-system/src/components/Button/button.tsx', 'packages/design-system/ds-canonical/rules/work-process.md']) {
   check(`改 ${file}(樣式外)→ 不列 ${COMMAND}`, () => assert.deepEqual(listing(file), []))
 }
+
+// (三之一)固定版本中文字型(BL-276)是準備、不是檢查:真 ci.yml 裡找得到它(量具拿得到資料),沒有任何一步的檢查指令留著它、
+// 「Chromium + 字型」那種只有準備的步驟整步不列;每個瀏覽器 job 的前置都帶它。對照組:PREP 拿掉字型那一條 → 字型行回到檢查指令裡
+const FONT_LINE = 'node scripts/ci-install-cjk-font.mjs'
+check('真 ci.yml 有固定版本中文字型那一行(量具拿得到資料)', () => assert.ok(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8').split('\n').filter((l) => l.trim() === FONT_LINE).length > 0))
+check('字型那一行不進任何一步的檢查指令、只進前置', () => {
+  assert.deepEqual(steps.filter((s) => s.commands.includes(FONT_LINE)).map((s) => s.step), [])
+  assert.ok(steps.filter((s) => s.prep.includes('npx --no-install playwright install chromium')).every((s) => s.prep.includes(FONT_LINE)))
+})
+check('對照組:PREP 少了字型那一條 → 字型行回到檢查指令裡', () => {
+  const saved = PREP.pop()
+  try {
+    const bad = ciSteps(yaml.parse(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')))
+    assert.ok(bad.some((s) => s.commands.includes(FONT_LINE)))
+  } finally {
+    PREP.push(saved)
+  }
+})
 
 // (三之二)行尾 `\` 接續的幾行是同一個指令(--run 要跑整個指令,不是碎片)
 check('commandLines:接續行併成一個指令、去空行與註解', () => assert.deepEqual(

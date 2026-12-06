@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -8,8 +9,11 @@ import { fileURLToPath } from 'node:url'
 import { load as loadYaml } from 'js-yaml'
 import { parseWorkflowSemantics } from '../lib/workflow-trust.mjs'
 import { REBAKE_REQUEST_PATH, parseRebakeRequest } from '../../../scripts/visual-rebake-request.mjs'
+import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb } from '../../../scripts/ci-install-cjk-font.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+// 裝 Chromium 的那一步:Chromium + 固定版本中文字型(BL-276;scripts/ci-install-cjk-font.mjs 檔頭)。拆格 job 兩格共用這一步。
+const CHROMIUM_INSTALL_RUN = 'npx --no-install playwright install chromium\nnode scripts/ci-install-cjk-font.mjs'
 const readWorkflow = name => readFileSync(resolve(ROOT, `.github/workflows/${name}`), 'utf8')
 
 test('CI is the only PR/push gate and stays within the fast deterministic scope', () => {
@@ -164,7 +168,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       assert.match(pkgScripts[alias], new RegExp(`node scripts/${file}\\.mjs && node scripts/${file}\\.mjs --selftest`), `${alias} 必須是「判定 && --selftest」(對照組跟著閘走)`)
       assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && new RegExp(`${alias}|${file}`).test(line)).length, 1, `ci.yml 只准一處跑 ${alias}(同一支閘一次 CI 只跑一次)`)
     }
-    assert.ok(raw.steps.some((s) => !s.if && /^npx --no-install playwright install chromium$/.test((s.run ?? '').trim())), 'Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次')
+    assert.ok(raw.steps.some((s) => !s.if && (s.run ?? '').trim() === CHROMIUM_INSTALL_RUN), 'Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次')
   }
   // 2026-11-29(BL-046):verify-browser-datatable-handles 與 verify-browser-field-dialog-steps 各拆兩格 matrix(part a / b;同 verify-browser-sweeps,
   // 不調高上限、job id 不變)。main a40acfca(run 46263205935)兩個 job 23.4 / 21.8 分 = 上限 94% / 87%;切法照逐支實測耗時、不照支數
@@ -176,7 +180,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const splitJob = (id, parts = ['a', 'b']) => {
       const raw = loadYaml(source).jobs[id]
       assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { part: parts } }, `${id} 是 ${parts.length} 格 matrix(part ${parts.join(' / ')})`)
-      assert.ok(raw.steps.some((s) => !s.if && /^npx --no-install playwright install chromium$/.test((s.run ?? '').trim())), `${id}:Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次`)
+      assert.ok(raw.steps.some((s) => !s.if && (s.run ?? '').trim() === CHROMIUM_INSTALL_RUN), `${id}:Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次`)
       const commands = Object.fromEntries(parts.map((p) => [p, []]))
       for (const step of raw.steps) {
         const part = /^matrix\.part == '([a-z])'$/.exec(step.if ?? '')?.[1]
@@ -256,16 +260,24 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       '本機的 test:overlay-footer-gutter 必須仍是兩段都跑(CI 兩格各跑一段)')
     assert.equal(pkgScripts['test:action-bar-toolbar'], 'npm run test:action-bar-toolbar-scan && npm run test:action-bar-toolbar-selftest-1 && npm run test:action-bar-toolbar-selftest-2',
       '本機的 test:action-bar-toolbar 必須仍是正常量測 + 對照組兩半全跑(CI 三格各跑一段)')
+    // 2026-12-06(BL-046,0.1.0-beta.161):verify-browser-tree-navigation(七輪 65–93% / 上限 15)同一做法拆兩格,切法照 job 日誌逐支時間戳(記在 ci.yml 該 job 檔頭):
+    // 第 a 格 TreeView 三支 + Toast 落點、第 b 格疊放順序 + Coachmark 角落 + 樣板複製品比對。對照:任一支放錯格或兩格都跑,onlyIn 指名那一支紅。
+    const treeNavigation = splitJob('verify-browser-tree-navigation')
+    for (const alias of ['tree-view-keyboard-route', 'tree-view-move-menu', 'tree-view-step-navigation', 'toast-viewport-placement']) treeNavigation.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    for (const alias of ['layer-order', 'coachmark-corner']) treeNavigation.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    treeNavigation.onlyIn(/^node scripts\/composition-fidelity-visual-diff\.mjs --selftest$/, 'b')
+    treeNavigation.onlyIn(/^node scripts\/composition-fidelity-visual-diff\.mjs \\$/, 'b')
     // 三個 job 拆完不得留下不帶 if 的閘步驟(只有 Chromium 安裝與準備步驟兩格共用):帶 run 又沒有 if 的步驟只准是準備 / 安裝
-    for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter']) {
+    for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter', 'verify-browser-tree-navigation']) {
       const shared = loadYaml(source).jobs[id].steps.filter((s) => s.run && !s.if).map((s) => s.run.trim())
-      assert.deepEqual(shared, ['npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook', 'npx --no-install playwright install chromium'], `${id}:兩格共用的步驟只有準備與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
+      assert.deepEqual(shared, ['npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook', CHROMIUM_INSTALL_RUN], `${id}:兩格共用的步驟只有準備與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
     }
   }
   // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
+  // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格七輪 92–96%、第 1–3 格 75–84%(數字與估值記在 ci.yml 該 job 檔頭)。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/4', '1/4', '2/4', '3/4'] } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6'] } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }
@@ -431,6 +443,42 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       installsChromium
         ? `${id} 裝了 Chromium 跑瀏覽器閘,必須在 job 層宣告 GOVERNANCE_BROWSER_REQUIRED: '1'(否則起不了瀏覽器會被印成 SKIPPED-ENV 當通過)`
         : `${id} 沒有裝 Chromium,不得宣告 GOVERNANCE_BROWSER_REQUIRED(那裡的判定表刻意在無瀏覽器環境跑)`)
+    // 2026-12-06(BL-276,0.1.0-beta.161):裝 Chromium 的 job 一律緊接著裝固定版本的中文字型 —— CI runner 沒有中文字型時中文每字約 8px,
+    // 量字幾何的閘一支一支各自踩雷(第五次)。根治在環境,所以從「這個 job 會不會裝 Chromium」反推(不寫死 job 名單,新拆的瀏覽器 job 漏了就紅):
+    // 每一處 Chromium 安裝的下一個指令行就是字型(在任何閘之前),一個 job 恰好一次;沒裝 Chromium 的 job 不准裝(那裡不畫字)。
+    const commandLines = commands.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+    const fontAt = commandLines.flatMap((line, i) => (/^node scripts\/ci-install-cjk-font\.mjs$/.test(line) ? [i] : []))
+    const chromiumAt = commandLines.flatMap((line, i) => (/playwright install chromium/.test(line) ? [i] : []))
+    if (installsChromium) {
+      assert.deepEqual(fontAt, chromiumAt.map((i) => i + 1), `${id}:每一處 Chromium 安裝的下一個指令行必須是 node scripts/ci-install-cjk-font.mjs(固定版本中文字型,BL-276),一個 job 恰好一次`)
+      assert.equal(fontAt.length, 1, `${id}:中文字型只裝一次`)
+    } else {
+      assert.deepEqual(fontAt, [], `${id} 沒有裝 Chromium,不得裝中文字型`)
+    }
+  }
+  assert.equal(source.split('\n').filter((line) => /^\s*node scripts\/ci-install-cjk-font\.mjs$/.test(line)).length, (source.match(/playwright install chromium/g) ?? []).length, 'ci.yml 裝中文字型的行數 = 裝 Chromium 的行數')
+  // 字型腳本本身:寫死的版本、大小、雜湊互相一致,來源網址都指同一個版本的同一個檔;判定是純函式,兩面都驗
+  {
+    assert.match(CJK_FONT.sha256, /^[0-9a-f]{64}$/)
+    assert.ok(Number.isInteger(CJK_FONT.size) && CJK_FONT.size > 0)
+    for (const url of CJK_FONT.urls) assert.ok(url.endsWith(`/${CJK_FONT.package}_${CJK_FONT.version}_all.deb`), `字型來源網址必須指寫死的版本:${url}`)
+    const bytes = Buffer.from('fonts-wqy-zenhei fixture')
+    const pinned = { ...CJK_FONT, size: bytes.length, sha256: '0'.repeat(64) }
+    const realSha = createHash('sha256').update(bytes).digest('hex')
+    assert.equal(verifyDeb(bytes, { ...pinned, sha256: realSha }).ok, true, '大小與雜湊都對上 → 通過')
+    assert.match(verifyDeb(bytes, pinned).problem, /^sha256 /, '雜湊不對 → 紅')
+    const flipped = Buffer.from(bytes); flipped[0] ^= 1
+    assert.match(verifyDeb(flipped, { ...pinned, sha256: realSha }).problem, /^sha256 /, '同樣大小、一個位元不同 → 紅')
+    assert.match(verifyDeb(bytes.subarray(1), { ...pinned, sha256: realSha }).problem, /^大小 /, '少一個位元組 → 紅')
+    assert.equal(verifyDeb(null).ok, false)
+    assert.equal(fcListHasFamily('WenQuanYi Zen Hei,文泉驛正黑,文泉驿正黑\nWenQuanYi Zen Hei Mono,文泉驛等寬正黑\n'), true)
+    assert.equal(fcListHasFamily('WenQuanYi Zen Hei Mono,文泉驛等寬正黑\n'), false, '只有等寬那一族不算')
+    assert.equal(fcListHasFamily(''), false, 'fc-list 空 = 看不到')
+    assert.equal(cjkFontDecide({ platform: 'darwin', githubActions: false, installedVersion: null }), 'skip')
+    assert.equal(cjkFontDecide({ platform: 'darwin', githubActions: true, installedVersion: null }), 'fail', 'GitHub Actions 上不是 Linux = 紅')
+    assert.equal(cjkFontDecide({ platform: 'linux', githubActions: true, installedVersion: CJK_FONT.version }), 'verify')
+    assert.equal(cjkFontDecide({ platform: 'linux', githubActions: true, installedVersion: '0.9.45-7' }), 'install', '裝的不是寫死的版本 → 照寫死的裝')
+    assert.equal(cjkFontDecide({ platform: 'linux', githubActions: true, installedVersion: null }), 'install')
   }
   // 11 → 12(2026-10-07):新增 verify-browser-searchable-fields。
   // 12 → 13(2026-10-07):新增 verify-browser-tree-navigation。

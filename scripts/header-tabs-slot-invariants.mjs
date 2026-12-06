@@ -131,6 +131,7 @@ function record(invariant, label, pass, detail = '') {
 // playwright 自帶 chromium)沒有中文字型,分頁字變成窄的缺字方塊,418px 的 header 塞得下全部分頁 → 沒有溢出、沒有遮罩,W1-連續量到的只是整條線
 // (2026-11-17 CI 807f32a8:「內容溢出 + 遮罩已掛上」等 10 秒等不到)。寬度從量到的分頁總寬算,不寫死:本機把分頁字縮成 1px 模擬缺字型,
 // 固定 220px 時 scroll 模式仍塞得下(fix/probe-overflow 實測)。不改 story 本身(基準圖不動)。
+// 2026-12-06(BL-276)起 CI 的瀏覽器 job 裝固定版本中文字型(scripts/ci-install-cjk-font.mjs,理由與版本在它檔頭),CI 字寬與本機同為一個字級;收窄照留(證的是換一台字型不同的機器也真的溢出)。
 async function forceOverflow() {
   await page.evaluate(() => {
     const header = document.querySelector('header')
