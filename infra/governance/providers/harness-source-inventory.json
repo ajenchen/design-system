@@ -368,6 +368,7 @@
         "scripts/test-data-table-sort-cycle.mjs",
         "scripts/test-date-range-format.mjs",
         "scripts/test-deep-audit-evidence-schema-parity.mjs",
+        "scripts/test-defense-health.mjs",
         "scripts/test-density-subtree-token-parity.mjs",
         "scripts/test-design-system-codemod.mjs",
         "scripts/test-deterministic-vite-output.mjs",

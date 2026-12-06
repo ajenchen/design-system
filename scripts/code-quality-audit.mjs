@@ -20,6 +20,13 @@
  * Exit codes:
  *   0 = no P0 violations
  *   1 = P0 violations present
+ *
+ * @gate-contract
+ *   保證: (PR CI 跑 --scope=all --check,BL-279)設計系統原始碼沒有新的 P0:未豁免的 any、超過 800 行過渡上限的 tsx
+ *         (凍結名單 FILE_SIZE_FROZEN 的三支只准縮)、值 import 的循環相依(import type / export type 不算,編譯後不存在)
+ *   紅: 新增一支超過 800 行的 tsx、凍結檔變長、凍結檔已縮或已移除卻沒改名單、兩個檔互相值 import → 指名該檔並 exit 1
+ *       (2026-12-06 在合成樹逐格做過:真循環紅、純型別互引不報、815 > 814 紅、縮成 958 要求改數字、不在樹上要求移除)
+ *   綠: 現況 P0 0 → exit 0;只讀檔案內容與 import 文字,行數照 wc -l 算(結尾換行不多算一行),重複跑結果相同
  */
 
 import fs from 'node:fs'

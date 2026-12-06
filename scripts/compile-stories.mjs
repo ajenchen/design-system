@@ -18,6 +18,14 @@
  * - 加 6-story A11y placeholder(對齊 2026-04-24 canonical)
  * - 加 See also cross-link section
  * - 非 zero exit 時明確錯誤訊息,供 pre-commit hook / audit skill 消費
+ *
+ * @gate-contract
+ *   保證: (PR CI 跑 --all --check --migration-debt-ratchet,BL-279)每個已遷移元件 tsx 的 *Meta 與 spec.md frontmatter 的 key 一致;
+ *         讀不懂而略過的元件只能是凍結名單 MIGRATION_DEBT 裡「還沒遷移」的那幾支(只准縮)
+ *   紅: spec / tsx key 不齊 → 指名元件 exit 1;名單拿掉一支還沒遷移的(SortableList)→ 指名「新增未遷移」紅;
+ *       名單多一支已遷移的(Button)→ 指名「已不再略過」紅;量具讀不懂同檔字面常數(Tag 的 TAG_HEIGHT_PX)→ 指名「略過原因不是遷移欠債」紅
+ *       (2026-12-06 三格逐一做過再還原)
+ *   綠: 現況 67 支一致、略過 2 支 = 凍結名單 → exit 0;不帶 --migration-debt-ratchet(hook 用)行為不變;只讀檔案,重複跑結果相同
  */
 
 import fs from 'node:fs'

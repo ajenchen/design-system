@@ -12,6 +12,14 @@
 //   exit 0 = all auto cases PASS / exit 1 = any FAIL
 //
 // CI wire(future):add to audit.yml as job step。
+//
+// @gate-contract
+//   保證: 2-scenario 架構(scenario-definition.md)的可自動驗項目全部成立:Scenario A 6 項(apps/template、workspaces、Storybook glob、
+//         治理正本與 Claude adapter、DS 依賴 '*'、approval hook 範圍)、Scenario B 7 項與鏡像 7 項(exact 版號、鏡像不含 DS 原始碼…);
+//         原本只在每週 packaging-canary 跑(BL-279 搬進 PR CI)
+//   紅: 任一項不成立 → 該項 fail_test 記下 id 與證據,結尾列出全部失敗並 exit 1(每一項都是「成立 → pass、不成立 → fail」兩條分支寫在同一處;
+//       2026-12-06 想以 apps/template DS 依賴改成 exact 版號做一次對照組,寫入被 approval preflight hook 擋下,記在 BL-279 實作報告「被擋」)
+//   綠: 現況全部 PASS → exit 0;需要 user 端設定的項目標 __MANUAL__、不算通過也不算失敗;鏡像在 mkdtemp 臨時夾建,重複跑結果相同
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync, rmSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'

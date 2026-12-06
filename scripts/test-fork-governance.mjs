@@ -9,6 +9,13 @@
 //   - 全部 hook 不得 crash(exit 127 / syntax error)
 //
 // 用法:node scripts/test-fork-governance.mjs   (CI / preflight 跑;非 0 = fail)
+//
+// @gate-contract
+//   保證: 生成給 fork 的 hook 在合成 fork(沒有 packages/design-system、DS 從 node_modules 讀)裡真的有作用:該擋的對違規樣本有反應、
+//         對乾淨樣本放行,REPLACE 的 fork-quality hook 不 brick apps/**,全部不 crash;原本只在每週 packaging-canary 跑(BL-279 搬進 PR CI)
+//   紅: 任一 hook 對違規樣本靜默 exit 0 無輸出(false-green)、對乾淨樣本擋、或 exit 127 / 語法錯 → 指名該 hook 並非 0 結束
+//       (違規 / 乾淨兩種樣本是本檔每支 hook 都跑的內建對照組)
+//   綠: 現況全部 hook 兩面都對 → exit 0(2026-12-06 本機 75 秒);夾具在 mkdtemp 臨時夾合成,重複跑結果相同
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, copyFileSync, readdirSync, lstatSync, readlinkSync, symlinkSync, cpSync, mkdtempSync, realpathSync, renameSync } from 'node:fs'
 import { createHash } from 'node:crypto'

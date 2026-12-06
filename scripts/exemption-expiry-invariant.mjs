@@ -127,8 +127,8 @@ export const REGISTRIES = [
 const ESCAPE_TOKEN = '@[a-z][a-z0-9-]*-(?:allow|exempt-next|exempt|skip|rationale|ok|unverified-blanket|unverified|customized|exception)\\b|@no-layout-family\\b'
 const ESLINT_TOKEN = 'eslint-disable(?:-next-line|-line)?\\b'
 const TS_TOKEN = '@ts-(?:ignore|expect-error|nocheck)\\b'
-// 沒有 `@` 的 allow 註解:`// code-quality-allow: long-function|dead-export|file-size …`(scripts/code-quality-audit.mjs :114、
-// hooks/check_consumer_code_quality.sh 消費)與 `// any-allow: …`(code-quality-audit.mjs :82 消費;它就是那個 `as any` 的豁免記錄)。
+// 沒有 `@` 的 allow 註解:`// code-quality-allow: long-function|dead-export|file-size …`(scripts/code-quality-audit.mjs :125、
+// hooks/check_consumer_code_quality.sh 消費)與 `// any-allow: …`(code-quality-audit.mjs :93 消費;它就是那個 `as any` 的豁免記錄)。
 const CQ_TOKEN = '(?:code-quality|any)-allow\\b'
 const CQ_RE = new RegExp(CQ_TOKEN)
 // 註解開頭:`//`、`{/*`、`/*`、`/**`、block 註解的續行 ` *`。前一個字不能是字 / `@` / `$`(排除 URL 的 `//`、識別字裡的 `*`)。

@@ -162,7 +162,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 **落地**(每處各管一件,不重寫上表):
 - 清單 = `packages/design-system/ds-canonical/references/failure-class-registry.json` 的 `defenses`:每道防線一列 `trigger` / `reason` / 成本 / `retire`(退場條件)。「有沒有真的接上」不寫,由機器從 workflows / registrations.json / package.json / 技能鏈算。
 - 機器保證 = `scripts/gate-reachability-invariant.mjs`(PR CI):宣稱與接線不符、技能說明寫了定期 / 自動卻算不到觸發、清單與實際的 workflow / 技能 / 檢查 / 發版步驟增刪改沒同步、會擋的 hook 沒有 CI 那一份 → 紅(既有欠債在凍結名單,只准縮)。
-- 自我迭代 = `npm run release:status` 的「防線健康」段(release:auto 每輪都印):該出手 vs 成功、排程連紅、假紅按病根歸族、零捕獲的退場候選(交 /knowledge-prune)、到期的 T5 技能。讀不到一律標「量不到」,不當成 0(M37 第八種形狀)。
+- 自我迭代 = `npm run release:status` 的「防線健康」段(release:auto 每輪都印):該出手 vs 成功、排程連紅、假紅按病根歸族、零捕獲的退場候選(交 /knowledge-prune)、到期的 T5 技能;job 耗時對上限沿用同一份輸出既有的「CI 時間餘裕」段(不另算第二份)。讀不到一律標「量不到」,不當成 0(M37 第八種形狀)。
 - 門檻出處:閘的門檻 / 數值讀該領域 spec / token,或在常數旁(同一行或上 3 行)寫 `@value-source: <檔>`(機器驗那個檔存在、裡面真有這個數 —— 必要條件,不是充分條件,審查仍要讀);寫不出出處的既有門檻在 `scripts/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮 —— 寫不出真出處就不編(M36)。
 
 **對照**:Google SRE《Testing for Reliability》分「每次 submit 跑的 continuous build」與「在測試沙箱外、看 production 實際設定的 configuration test / production probe」(https://sre.google/sre-book/testing-reliability/)= T4 與 T3;Chromium CQ 送出前跑可能受影響的測試,「too slow or too expensive」的只在送出後跑,且「Configurations need to catch enough failures to be worth adding to the CQ」(https://chromium.googlesource.com/chromium/src/+/HEAD/docs/infra/cq.md)= T4 的 `postSubmitWhy` 與防線健康的零捕獲退場;Backstage「The source of truth for the components in your software catalog are metadata YAML files stored in source control」(https://backstage.io/docs/features/software-catalog/)= 一張進版控的清單。
