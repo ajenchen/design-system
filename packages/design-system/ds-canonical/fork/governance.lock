@@ -1711,7 +1711,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "f37259f5c3634e6f7c6b6ab42fb8e0ed54aaa8f8c98e21aad06be8390a8aeb45",
+      "sha256": "8fa3772ab18ced76ee6a79a0669d335c7745826b7f16f4787357383b0bb95088",
       "source": null,
       "classification": null,
       "destination": null
@@ -3583,7 +3583,7 @@
     {
       "schemaVersion": 1,
       "file": "references/ds-removed-names.json",
-      "sha256": "ccad189d7cb13c50bc02e0c23d66ac063c9bd12864b5a897261c26dbbf2564df",
+      "sha256": "53369252fa46cc447e443cb99855a3287220778fe23702886d671041fda6b414",
       "source": "packages/design-system/ds-changes.json",
       "classification": null,
       "destination": null

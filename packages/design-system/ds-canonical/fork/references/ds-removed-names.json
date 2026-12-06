@@ -925,6 +925,33 @@
       "to": null,
       "do": "Tailwind 轉接名 h-tab-* 刪除(分頁高產品不讀),沒有替代;分頁高由 Tabs 的 size 決定。",
       "spec": "src/components/Tabs/tabs.spec.md「h-tab-*」"
+    },
+    {
+      "kind": "token",
+      "name": "--spacing-tag-lg",
+      "since": "0.1.0-beta.161",
+      "id": "0.1.0-beta.161/--spacing-tag-lg",
+      "to": null,
+      "do": "Tailwind 轉接名 h-tag-* 刪除(標籤盒高產品不讀),沒有替代;標籤高由 Tag 的 size 決定。",
+      "spec": "src/components/Tag/tag.spec.md「尺寸」"
+    },
+    {
+      "kind": "token",
+      "name": "--spacing-tag-md",
+      "since": "0.1.0-beta.161",
+      "id": "0.1.0-beta.161/--spacing-tag-md",
+      "to": null,
+      "do": "Tailwind 轉接名 h-tag-* 刪除(標籤盒高產品不讀),沒有替代;標籤高由 Tag 的 size 決定。",
+      "spec": "src/components/Tag/tag.spec.md「尺寸」"
+    },
+    {
+      "kind": "token",
+      "name": "--spacing-tag-sm",
+      "since": "0.1.0-beta.161",
+      "id": "0.1.0-beta.161/--spacing-tag-sm",
+      "to": null,
+      "do": "Tailwind 轉接名 h-tag-* 刪除(標籤盒高產品不讀),沒有替代;標籤高由 Tag 的 size 決定。",
+      "spec": "src/components/Tag/tag.spec.md「尺寸」"
     }
   ]
 }
