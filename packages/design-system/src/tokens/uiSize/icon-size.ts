@@ -47,6 +47,8 @@
  *
  * 詳 uiSize.spec.md「跨 regime pointer index」段。
  */
+import { ICON_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
+
 export { ICON_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
 export type { RowSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
@@ -57,8 +59,21 @@ export type { RowSize } from '@/design-system/patterns/element-anatomy/item-anat
  * 是 uiSize.spec.md「Icon 尺寸 Tier」的 carve-out:箭頭是附屬指示,比主圖示小一級(主圖示 16 / 20 照舊)。
  */
 export const DISCLOSURE_INDICATOR_SIZE = { xs: 10, sm: 10, md: 10, lg: 12 } as const satisfies Record<'xs' | 'sm' | 'md' | 'lg', number>
+
 /**
- * 下拉箭頭的線粗(實際像素)= Lucide 預設 strokeWidth 2 × 主圖示 / 24:xs / sm / md 主圖示 16 → 4/3、lg 主圖示 20 → 5/3(主圖示本身經 styles/base.css 覆寫實畫 1.17 / 1.46,箭頭略粗;BL-270 待 user 決定)。
- * 盒縮到 10 / 12 線粗不變(決策頁 C「線粗維持 1.33px(跟主圖示同粗)」「只改箭頭盒大小與顏色」,lg 依此類推 5/3)。
+ * 主圖示的線粗(Lucide 24 格座標)= `styles/base.css` 的 `.lucide[stroke-width='2'] { stroke-width: 1.75 }`(DS 全域預設;兩處同值,改一處必改另一處)。
+ * 主圖示等比縮放:實畫像素 = 1.75 / 24 × 圖示框(16 → 1.17px、20 → 1.46px)。
  */
-export const DISCLOSURE_INDICATOR_STROKE_PX = { xs: 4 / 3, sm: 4 / 3, md: 4 / 3, lg: 5 / 3 } as const satisfies Record<'xs' | 'sm' | 'md' | 'lg', number>
+const MAIN_ICON_STROKE_WIDTH = 1.75
+
+/**
+ * 下拉箭頭的線粗(實際像素)= 同尺寸旁邊主圖示的實畫線粗 = 1.75 / 24 × 主圖示框:xs / sm / md 主圖示 16 → 1.17、lg 主圖示 20 → 1.46。
+ * 箭頭盒縮到 10 / 12,線不跟著變細(Lucide `absoluteStrokeWidth`),所以每個尺寸箭頭都跟旁邊主圖示同粗
+ * (user 2026-12-06「箭頭跟旁邊主圖示同粗就沒問題」,定案乙,BL-270;0.1.0-beta.161 起。之前 4/3、5/3 是拿 Lucide 原廠 2 算的,漏了 base.css 調細成 1.75,箭頭比主圖示略粗)。
+ */
+export const DISCLOSURE_INDICATOR_STROKE_PX = {
+  xs: (MAIN_ICON_STROKE_WIDTH / 24) * ICON_SIZE.sm,
+  sm: (MAIN_ICON_STROKE_WIDTH / 24) * ICON_SIZE.sm,
+  md: (MAIN_ICON_STROKE_WIDTH / 24) * ICON_SIZE.md,
+  lg: (MAIN_ICON_STROKE_WIDTH / 24) * ICON_SIZE.lg,
+} as const satisfies Record<'xs' | 'sm' | 'md' | 'lg', number>
