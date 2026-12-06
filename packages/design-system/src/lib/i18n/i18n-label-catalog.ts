@@ -544,7 +544,7 @@ export interface I18nLabelCatalog {
     moreActions: string
     moved: (args: { label: string; targetLabel: string; position: 'after' | 'before'; index: number; count: number }) => string
     movedInside: (args: { label: string; folderLabel: string; index?: number; count?: number }) => string
-    movedOut: (args: { label: string; parentLabel: string; level: number }) => string
+    movedOut: (args: { label: string; parentLabel: string; level: number; newParentLabel: string; topLevel: boolean; index: number; count: number }) => string
     moveDown: string
     moveInside: string
     moveOut: string

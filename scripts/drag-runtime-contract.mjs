@@ -25,7 +25,8 @@
 //        第二條抓的是「說已移動但其實沒動」——受控 columnOrder 漏列某一欄時就會這樣。
 //
 //   (C2b) **拖進另一個資料夾要念那個資料夾**(2026-12-03,BL-184):TreeView 最外層的一項拖進展開的資料夾,
-//        放下句 =「已移動項目『Settings』到『Docs』,第 3 項,共 3 項」(DragOutcome.destination;tree-view.tsx treeDropDestination)。
+//        放下句 =「已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項」(DragOutcome.destination 的 `{ parent }`;tree-view.tsx treeDropDestination;
+//        2026-12-06 BL-250 乙起與鍵盤移入 / 移出、DataTable 樹狀搬移同一句 movedToParent,修前念「到『Docs』」)。
 //
 // 為什麼用「播報有沒有出現」當拖曳啟動的證明,而不用 `aria-pressed`:
 // 那個屬性在拖曳結束後就被清掉,拿它做事後斷言會量到 null 而誤判(2026-09-07 踩過)。
@@ -214,7 +215,7 @@ try {
       for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x, from.y + (to.y - from.y) * f, { steps: 4 }); await pg.waitForTimeout(70) }
       await pg.mouse.up(); await pg.waitForTimeout(300)
       const end = await live()
-      ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』,第 3 項,共 3 項'), JSON.stringify(end).slice(0, 160))
+      ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』底下」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項'), JSON.stringify(end).slice(0, 160))
     }
   }
 } catch (e) {

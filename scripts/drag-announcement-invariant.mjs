@@ -12,7 +12,7 @@
  *         HONEST:沒有真的重排(outcome = null)→「未變更順序」;移到不能放的地方 →「目前不在可放置的位置」;
  *         KEYBOARD:`keyboard` 三種 —— 'tab-list'(分頁列)與 'none'(只有指標,例:看板卡片;2026-12-05)的提起句只念放開放下、Esc 取消,
          操作說明各念自己那一段('none' 不教任何鍵);'grab'(預設)明寫與不傳同一套、加新值後舊值不變;
-         DESTINATION:放下結果帶目的地容器(`DragOutcome.destination`,看板的欄 / TreeView 移進的資料夾;BL-184)→ 放下句念「到『X』」,
+         DESTINATION:放下結果帶目的地容器(`DragOutcome.destination` 字串,看板的欄;BL-184。樹狀換了上層用 `{ parent }`,2026-12-06 BL-250 起 TreeView 也是)→ 放下句念「到『X』」,
  *         繁中預設、測試字表、DS 出貨的英文字表(`EN_US_LABELS`)三份都念。
  *   紅: 任一 DndContext 少接線、少 describe、或拿 `String(active.id)` 當名字 → 指名檔:行 exit 1;任一執行格不符 → 逐格點名 exit 1。
  *       `--selftest`:靜態合成違規逐一必須被抓到;執行面每個根因突變(修前寫法:提起 / 取消念 active.id、移過念 over.id、不讀 I18nProvider、
@@ -319,7 +319,7 @@ const ROWS = [
     (o) => o['zh-self'].live === ZH_NAMED.start],
   ['SORTABLE-PLACEMENT', '可排序清單(sortable)移過後一項念「之後」、前一項念「之前」(與方向無關;BL-171 (b),修前一律「上方」)',
     (o) => o['zh-sortable-after'].live === '移到『Globex』之後' && o['zh-sortable-before'].live === '移到『Initech』之前'],
-  ['DESTINATION', '放下結果帶目的地容器(看板的欄 / 移進的資料夾;BL-184)→ 放下句念「到『In progress』」:繁中預設、測試英文字表、DS 出貨的英文字表都念,位置照念',
+  ['DESTINATION', '放下結果帶目的地容器(看板的欄;BL-184)→ 放下句念「到『In progress』」:繁中預設、測試英文字表、DS 出貨的英文字表都念,位置照念',
     (o) => o['zh-dest-end'].live === DEST_EXPECT.zh && o['en-dest-end'].live === DEST_EXPECT.en && o['enus-dest-end'].live === DEST_EXPECT.enUs],
   ['TAB-LIST-INSTRUCTIONS', "keyboard: 'tab-list' → 操作說明念分頁列的鍵(Ctrl+Shift+Page Up / Page Down),經 I18nProvider 換英文",
     (o) => o['en-tab-list'].instructions === TAB_LIST_EXPECT.en && o['zh-tab-list'].instructions === TAB_LIST_EXPECT.zh],

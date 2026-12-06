@@ -6284,19 +6284,22 @@
       "id": "BL-250",
       "oldIds": [],
       "kind": "engineering",
-      "valueGate": "recordOnly",
-      "askUser": true,
-      "status": "open",
+      "valueGate": "③",
+      "status": "done",
       "verifiedAt": "f7f55380a",
       "rootCause": "drag-announcement-reparent-wording-split",
-      "title": "換了上層 / 資料夾的放下播報有三種字眼要不要統一:DataTable 樹狀搬移念「已移動列『X』到『Y』底下」、TreeView 指標拖進資料夾念「已移動項目『X』到『Y』」、TreeView 鍵盤移入念「已將『X』移入『Y』」",
+      "title": "換了上層 / 資料夾的放下播報原本三種字眼(DataTable 樹狀搬移「已移動列『X』到『Y』底下」、TreeView 指標拖進資料夾「已移動項目『X』到『Y』」、TreeView 鍵盤移入「已將『X』移入『Y』」)—— 0.1.0-beta.160 照乙統一成「…到『Y』底下 / 到最上層,第 n 項,共 m 項」",
       "suggestion": "合回點 6 已把兩套欄位收成 DragOutcome.destination 一個欄位(字串 / { parent }),讀屏的字照兩包原樣沒變;字眼是讀屏聽得到的內容,drag-canonical.md / tree-view.spec.md / data-table.spec.md 沒有一份規定三者要同一句,下一份決策頁問 user:甲 維持三種(表格強調「底下」、樹強調資料夾);乙 統一成一句(例「…到『Y』底下」或「…移入『Y』」),改字表預設值與 en-us,閘 drag-announcement-invariant / data-table-invariants T2 / tree-view 鍵盤重排的播報格跟著改",
       "evidence": [
         "packages/design-system/src/lib/drag-announcements.ts DRAG_ANNOUNCEMENT_DEFAULT_LABELS:moved「已移動…到『${destination}』」、movedToParent「已移動…到『${parent}』底下 / 到最上層」;packages/design-system/src/components/TreeView/tree-view.tsx DEFAULT_REORDER_ANNOUNCEMENTS「已將『X』移入『Y』」(tree-view.spec.md「鍵盤重排」SR 播報)",
         "2026-12-05 合回點 6 打包實跑(scratch ann/merged.txt):有名字的上層「已移動列『串接新版金流 API』到『Q3 付款改版』底下,第 2 項,共 3 項」;看板換欄「已移動列『P9-4』到『In progress』,第 1 項,共 2 項」—— 與 ds160 / dtint 各自原本的字逐字相同",
         "notes/b160/reports/dtint-total-review.md 2B-4:「字眼屬於讀屏聽得到的內容,收成哪一句若兩邊規格推不出唯一答案,要列進待 user」",
-        "下游 workspace 2026-12-05 也提出「換了上層的播報字眼三種要統一」(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md 最後一節「workspace → DS:表格那批」 第 10 項來源,收在最終合回點待辦草稿第 10 項);併入本項,不另開"
-      ]
+        "下游 workspace 2026-12-05 也提出「換了上層的播報字眼三種要統一」(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md 最後一節「workspace → DS:表格那批」 第 10 項來源,收在最終合回點待辦草稿第 10 項);併入本項,不另開",
+        "user 2026-12-06 對話原話:「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」(乙 = 換了上層一律念 movedToParent,不分元件、不分指標或鍵盤;同一層裡之前 / 之後的句子不動)",
+        "落地:tree-view.tsx treeDropDestination 改給 { parent }(搬到最外層給 parent: null)、DEFAULT_REORDER_ANNOUNCEMENTS 的 movedInside / movedOut 直接呼叫 DRAG_ANNOUNCEMENT_DEFAULT_LABELS.movedToParent(不另寫一份);movedOut 參數加 newParentLabel / topLevel / index / count(I18nLabelCatalog 由 scripts/i18n-label-catalog.mjs --write 重產);tree-view.spec.md「鍵盤重排」、drag-canonical.md「樹狀表格換了上層」同步",
+        "閘:scripts/tree-view-move-menu-invariant.mjs M-inside / M-out 加播報句逐字比對(期望值由故事資料推出);scripts/drag-runtime-contract.mjs C2b 改成「到『Docs』底下」"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-251",

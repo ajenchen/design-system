@@ -20,7 +20,7 @@ import { ChevronRight, MoreVertical } from 'lucide-react'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { dragSourceClass, dropIndicatorRow, dropIndicatorInside, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
-import { type DragItemInfo, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { DRAG_ANNOUNCEMENT_DEFAULT_LABELS, type DragItemInfo, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { cn } from '@/lib/utils'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -173,8 +173,12 @@ export interface TreeReorderAnnouncements {
   moved?: (args: { label: string; targetLabel: string; position: 'before' | 'after'; index: number; count: number }) => string
   /** 移入 folder 完成。folder 原本收合(children 尚未 mount)時序數不可知 → `index` / `count` 為 undefined */
   movedInside?: (args: { label: string; folderLabel: string; index?: number; count?: number }) => string
-  /** 移出到上層完成。`level` = 移動後所在層(1-based,同 aria-level 語意) */
-  movedOut?: (args: { label: string; parentLabel: string; level: number }) => string
+  /**
+   * 移出到上層完成(接在原本那個 folder 之後)。`parentLabel` = 原本那個 folder、`level` = 移動後所在層(1-based,同 aria-level 語意);
+   * `newParentLabel` = 新的上層(最外層時是空字串,`topLevel` 為 true)、`index` / `count` = 移動後在新的上層裡的 1-based 序數 / 總數
+   *(後四個 2026-12-06 BL-250 加:預設句改念「到『新的上層』底下 / 到最上層,第 n 項,共 m 項」)
+   */
+  movedOut?: (args: { label: string; parentLabel: string; level: number; newParentLabel: string; topLevel: boolean; index: number; count: number }) => string
   /** 邊界 no-op:top(已在最上方)/ bottom(已在最下方)/ not-folder(無可移入的 folder)/ root(已在最外層) */
   blocked?: (args: { reason: 'top' | 'bottom' | 'not-folder' | 'root'; label: string; targetLabel?: string }) => string
   /** sr-only 操作說明(tree 容器 `aria-describedby` 指向;僅 `draggable` 時渲染) */
@@ -205,12 +209,13 @@ const INDENT_STEP: Record<SizeKey, number> = { sm: 24, md: 24, lg: 28 }
 const DEFAULT_REORDER_ANNOUNCEMENTS: Required<TreeReorderAnnouncements> = {
   moved: ({ label, targetLabel, position, index, count }) =>
     `已將${label ? `『${label}』` : '項目'}移到${targetLabel ? `『${targetLabel}』` : '項目'}${position === 'before' ? '之前' : '之後'},第 ${index} 項,共 ${count} 項`,
+  // 換了上層(移入 / 移出)念的句子 = 指標拖曳與 DataTable 樹狀搬移的同一句(lib/drag-announcements.ts movedToParent:
+  // 「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」),不另寫一份(2026-12-06 BL-250 乙,user「可以，TreeView 和
+  // drag-announcements 的 BL-250 照乙進 160」;修前念「已將『X』移入『Y』」/「已將『X』移出到『Y』之後,第 n 層」)
   movedInside: ({ label, folderLabel, index, count }) =>
-    index !== undefined && count !== undefined
-      ? `已將${label ? `『${label}』` : '項目'}移入${folderLabel ? `『${folderLabel}』` : '資料夾'},第 ${index} 項,共 ${count} 項`
-      : `已將${label ? `『${label}』` : '項目'}移入${folderLabel ? `『${folderLabel}』` : '資料夾'}`,
-  movedOut: ({ label, parentLabel, level }) =>
-    `已將${label ? `『${label}』` : '項目'}移出到${parentLabel ? `『${parentLabel}』` : '上一層'}之後,第 ${level} 層`,
+    DRAG_ANNOUNCEMENT_DEFAULT_LABELS.movedToParent({ kind: DRAG_ANNOUNCEMENT_DEFAULT_LABELS.kindItem, name: label, parent: folderLabel || undefined, topLevel: false, position: index, count }),
+  movedOut: ({ label, newParentLabel, topLevel, index, count }) =>
+    DRAG_ANNOUNCEMENT_DEFAULT_LABELS.movedToParent({ kind: DRAG_ANNOUNCEMENT_DEFAULT_LABELS.kindItem, name: label, parent: newParentLabel || undefined, topLevel, position: index, count }),
   blocked: ({ reason, targetLabel }) => {
     switch (reason) {
       case 'top': return '已在最上方'
@@ -785,12 +790,15 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       if (targetIndex < 0) return {}
       return { position: (dt.position === 'before' ? targetIndex : targetIndex + 1) + 1, count: order.length + 1 }
     }, [expandedIds, openSiblingIds, parentIdOf])
-    // 放下到另一個資料夾時念那個資料夾的名字(`DragOutcome.destination`,2026-12-03 BL-184;鍵盤重排的「移入『X』」同一件事):
-    // 新的父項 = inside 的那個資料夾 / before・after 那一項的父項;跟原本的父項相同(同一層裡重排)或是最外層(沒有名字)→ 不給
-    const treeDropDestination = React.useCallback((sourceId: string, dt: { id: string; position: TreeDropPosition }): string | undefined => {
+    // 換了上層時念新的上層(`DragOutcome.destination` 的 `{ parent }` 寫法 → 放下句「到『X』底下 / 到最上層」,與 DataTable 樹狀搬移、
+    // 鍵盤重排的移入 / 移出同一句;2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」;
+    // 2026-12-03 BL-184 起原本給字串、念「到『X』」)。新的父項 = inside 的那個資料夾 / before・after 那一項的父項;
+    // 跟原本的父項相同(同一層裡重排)→ 不給;變成最外層 → `parent: null`(念「到最上層」)
+    const treeDropDestination = React.useCallback((sourceId: string, dt: { id: string; position: TreeDropPosition }): DragOutcome['destination'] => {
       const nextParent = dt.position === 'inside' ? dt.id : parentIdOf(dt.id)
-      if (nextParent === null || nextParent === parentIdOf(sourceId)) return undefined
-      return dragItemInfo(nextParent).name
+      if (nextParent === parentIdOf(sourceId)) return undefined
+      if (nextParent === null) return { parent: null }
+      return { parent: { name: dragItemInfo(nextParent).name } }
     }, [parentIdOf, dragItemInfo])
     // 指標拖曳的播報走 polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
     const drag = useDragAccessibility({ getOutcome: () => dragOutcomeRef.current, kind: 'item', describe: (item) => dragItemInfo(String(item.id)) })
@@ -1074,9 +1082,21 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
               run: () => {
                 const parentRow = tree.querySelector<HTMLElement>(rowSelector(parentId))
                 const level = Number(parentRow?.getAttribute('aria-level') ?? '1')
+                // 新的上層 = 原本那個 folder 的上層;搬完接在那個 folder 之後 → 序數 = folder 的序數 + 1、總數多 1(搬之前量,BL-250)
+                const newParentId = visibleItems.find((el) => el.dataset.treeId === parentId)?.dataset.treeParentId || null
+                const parentSiblings = visibleItems.filter((el) => (el.dataset.treeParentId || null) === newParentId)
+                const parentIndex = parentSiblings.findIndex((el) => el.dataset.treeId === parentId)
                 commit(parentId, 'after')
                 setReorderAnnouncement(
-                  announcements.movedOut({ label, parentLabel: getNodeLabelText(parentId), level })
+                  announcements.movedOut({
+                    label,
+                    parentLabel: getNodeLabelText(parentId),
+                    level,
+                    newParentLabel: newParentId ? getNodeLabelText(newParentId) : '',
+                    topLevel: newParentId === null,
+                    index: parentIndex + 2,
+                    count: parentSiblings.length + 1,
+                  })
                 )
               },
             }

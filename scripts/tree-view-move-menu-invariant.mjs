@@ -3,10 +3,11 @@
  * @gate-contract
  *   保證: TreeView 拖曳的點得到的替代路徑(tree-view.spec.md「點得到的替代路徑」;2026-12-04 user 定案乙,原話在該段)——
  *         列的 ⋯ 選單四個搬移項(上移 / 下移 / 移入上一個資料夾 / 移出到上一層)用**指標點選**做出來的結果,跟鍵盤按同一個鍵
- *         (Ctrl+Shift+↑ / ↓ / → / ←)的結果逐一相同(樹的結構 + 播報句),而且真的動了;做不到的項停用、帶原因,原因 = 鍵盤按同一鍵念的那一句;
+ *         (Ctrl+Shift+↑ / ↓ / → / ←)的結果逐一相同(樹的結構 + 播報句),而且真的動了;移入 / 移出的播報句逐字等於換了上層的共用句
+ *         「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」(lib/drag-announcements.ts movedToParent;2026-12-06 BL-250 乙);做不到的項停用、帶原因,原因 = 鍵盤按同一鍵念的那一句;
  *         沒有自己動作的列 DS 補一顆 ⋯,有自己 ⋯ 的列 DS 不再多補;從鍵盤操作選單搬完,焦點回到被移動那一列的 ⋯(同層搬 = 原本那顆;
  *         移出換了上層、列重掛 = 搬過去之後那一列的 ⋯);在選單項上按住拖動,不會拖起那一列(選單是 portal,按下照元件樹冒到列上)。
- *   紅: 任一項點了沒動 / 動得跟鍵盤不一樣 / 停用項沒有原因或原因跟鍵盤念的不同 / DS 該補的 ⋯ 沒補、不該補的多補 / 焦點掉到別處 /
+ *   紅: 任一項點了沒動 / 動得跟鍵盤不一樣 / 移入、移出念的不是換了上層的共用句 / 停用項沒有原因或原因跟鍵盤念的不同 / DS 該補的 ⋯ 沒補、不該補的多補 / 焦點掉到別處 /
  *       在選單項上按住拖動就拖起了列。
  *       `--selftest` 在頁面上逐一注入八種壞法(四項各自「點了沒反應」、停用項的原因被拿掉、DS 補的 ⋯ 被拿掉、
  *       選單關掉後焦點被列搶走(2026-12-04 修前的實況)、選單項上的按下轉給列(修前的實況)),
@@ -43,8 +44,10 @@ requireFreshStorybookBuild(BUILD, [
 const ITEMS = [
   { action: 'up', id: 'M-up', name: '上移', row: 'about', key: 'Control+Shift+ArrowUp' },
   { action: 'down', id: 'M-down', name: '下移', row: 'about', key: 'Control+Shift+ArrowDown' },
-  { action: 'inside', id: 'M-inside', name: '移入上一個資料夾', row: 'settings', key: 'Control+Shift+ArrowRight' },
-  { action: 'out', id: 'M-out', name: '移出到上一層', row: 'home', key: 'Control+Shift+ArrowLeft' },
+  // 換了上層的兩項另比播報句逐字:與指標拖曳、DataTable 樹狀搬移同一句(lib/drag-announcements.ts movedToParent;2026-12-06 BL-250 乙)。
+  // 期望值由故事資料推出,不是抄輸出:Docs 展開、底下 2 項 → Settings 移入後第 3 項共 3 項;Pages 在最上層第 1 項、最上層 3 項 → Home 移出後第 2 項共 4 項
+  { action: 'inside', id: 'M-inside', name: '移入上一個資料夾', row: 'settings', key: 'Control+Shift+ArrowRight', said: '已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項' },
+  { action: 'out', id: 'M-out', name: '移出到上一層', row: 'home', key: 'Control+Shift+ArrowLeft', said: '已移動項目『Home』到最上層,第 2 項,共 4 項' },
 ]
 // 停用帶原因:每一項各挑一列做不到的(原因要等於鍵盤按同一鍵念的那一句)
 const BLOCKED = [
@@ -215,8 +218,8 @@ const runOn = async (browser, breakName, only) => {
     await waitChange(DRAG, initial)
     await settle()
     const keyboard = await snapshot(DRAG)
-    ck(it.id, `${it.id} 「${it.name}」用指標點選 = 鍵盤 ${it.key} 的結果(樹的結構 + 播報),而且樹真的變了`,
-      opened && !!state && !state.disabled && state.text === it.name && !!menu && menu.rows === keyboard.rows && menu.said === keyboard.said && keyboard.rows !== initial.rows && keyboard.said !== '',
+    ck(it.id, `${it.id} 「${it.name}」用指標點選 = 鍵盤 ${it.key} 的結果(樹的結構 + 播報),而且樹真的變了${it.said ? `;播報 =「${it.said}」` : ''}`,
+      opened && !!state && !state.disabled && state.text === it.name && !!menu && menu.rows === keyboard.rows && menu.said === keyboard.said && keyboard.rows !== initial.rows && keyboard.said !== '' && (!it.said || keyboard.said === it.said),
       `選單打開=${opened} 項=${JSON.stringify(state)}\n    選單:${menu?.rows} 〔${menu?.said}〕\n    鍵盤:${keyboard.rows} 〔${keyboard.said}〕`)
   }
 
