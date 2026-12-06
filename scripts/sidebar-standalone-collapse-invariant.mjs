@@ -443,9 +443,11 @@ function railProbe({ kind, op, role }) {
       const t = document.querySelector('[data-reach-probe]')
       // 提示開著 = 觸發點 aria-describedby 指到 role="tooltip",或 Radix 寫在觸發點上的開關狀態是開、且有一份開著的提示內容
       // (說明跟觸發點的讀屏名稱同字時觸發點不掛 aria-describedby,tooltip.spec.md「A11y 預設」2026-11-28;細列列鈕就是同字)
+      // 開著的那一份提示內容認 role="tooltip",不認它在第幾層(本檔五處同字;同 overlay-story-contract-invariant.mjs OPEN_TIP):react-tooltip 1.2.8 放在內容裡的
+      // VisuallyHidden(內容 > [role=tooltip]),1.4.2 沒有 aria-label 時掛在內容本身(BL-233 升版;只認舊形狀 = 細列提示明明開著卻判成沒開,CI 47701484705)
       const id = t?.getAttribute('aria-describedby')
       const tip = (!!id && document.getElementById(id)?.getAttribute('role') === 'tooltip')
-        || (/^(delayed|instant)-open$/.test(t?.getAttribute('data-state') ?? '') && !!document.querySelector('[data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'))
+        || (/^(delayed|instant)-open$/.test(t?.getAttribute('data-state') ?? '') && !!document.querySelector('[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'))
       return { scrollTop: vp ? r2(vp.scrollTop) : null, hover: !!t?.matches(':hover'), tip, thumbHover: !!bar?.firstElementChild?.matches(':hover') }
     }
     if (!bar) return { err: '沒有直捲軸' }
@@ -495,7 +497,7 @@ function railProbe({ kind, op, role }) {
     const id = t.getAttribute('aria-describedby')
     const byId = id ? document.getElementById(id) : null
     const node = byId?.getAttribute('role') === 'tooltip' ? byId
-      : /^(delayed|instant)-open$/.test(t.getAttribute('data-state') ?? '') ? document.querySelector('[data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]') : null
+      : /^(delayed|instant)-open$/.test(t.getAttribute('data-state') ?? '') ? document.querySelector('[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]') : null
     const bubble = node ? node.closest('[data-radix-popper-content-wrapper]')?.firstElementChild : null
     if (!bubble) return { open: false }
     return { open: true, left: r2(bubble.getBoundingClientRect().left), visRight: visibleX(t).right, right: r2(t.getBoundingClientRect().right) }
@@ -532,7 +534,7 @@ function tipState({ role, open }) {
   // 開:aria-describedby 指到 role="tooltip",或(說明跟讀屏名稱同字、不掛 aria-describedby 時;tooltip.spec.md「A11y 預設」2026-11-28)
   // Radix 寫在觸發點上的開關狀態是開、且有一份開著的提示內容
   if (open) return node?.getAttribute('role') === 'tooltip'
-    || (/^(delayed|instant)-open$/.test(t?.getAttribute('data-state') ?? '') && !!document.querySelector('[data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'))
+    || (/^(delayed|instant)-open$/.test(t?.getAttribute('data-state') ?? '') && !!document.querySelector('[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'))
   return !node && !document.querySelector('[data-radix-popper-content-wrapper] [role="tooltip"]')
 }
 
@@ -735,7 +737,7 @@ async function reachCell(page, kind, prefix, shown, tooltip) {
     const hovered = await page.waitForFunction(() => !!document.querySelector('[data-reach-probe]')?.matches(':hover'), null, { timeout: 3000 }).then(() => true, () => false)
     const tipOpen = tooltip
       // 開著的判準同 railProbe 的 reachState(同字不掛 aria-describedby 時認 Radix 的開關狀態 + 開著的提示內容)
-      ? await page.waitForFunction(() => { const t = document.querySelector('[data-reach-probe]'); const id = t?.getAttribute('aria-describedby'); return (!!id && document.getElementById(id)?.getAttribute('role') === 'tooltip') || (/^(delayed|instant)-open$/.test(t?.getAttribute('data-state') ?? '') && !!document.querySelector('[data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]')) }, null, { timeout: 5000 }).then(() => true, () => false)
+      ? await page.waitForFunction(() => { const t = document.querySelector('[data-reach-probe]'); const id = t?.getAttribute('aria-describedby'); return (!!id && document.getElementById(id)?.getAttribute('role') === 'tooltip') || (/^(delayed|instant)-open$/.test(t?.getAttribute('data-state') ?? '') && !!document.querySelector('[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]')) }, null, { timeout: 5000 }).then(() => true, () => false)
       : null
     if (!hovered || tipOpen === false) ok = false
     notes.push(`指標停在軌道上(${r.cand.x}, ${r.cand.y},「${r.cand.label}」):列鈕 :hover ${hovered}${tooltip ? `、Tooltip ${tipOpen ? '開' : '沒開'}` : ''}`)
@@ -934,7 +936,7 @@ async function tabCells(page, c, prefix) {
   const maxScroll = await page.evaluate(() => window.__r3kMaxScroll)
   if (!(maxScroll > 0)) throw new RailInstrumentError(`${prefix}:Tab 途中外層捲動容器一次都沒捲(scrollLeft 最大 ${maxScroll}),這一格量不到聚焦帶來的捲動`)
   // 同字不掛 aria-describedby 時(tooltip.spec.md「A11y 預設」2026-11-28)認 Radix 的開關狀態 + 開著的提示內容
-  const isOpen = (role) => { const t = document.querySelector(`[data-rail-probe="${role}"]`); const id = t?.getAttribute('aria-describedby'); return !!t && t.getAttribute('data-state') !== 'closed' && (document.getElementById(id ?? '')?.getAttribute('role') === 'tooltip' || (/^(delayed|instant)-open$/.test(t.getAttribute('data-state') ?? '') && !!document.querySelector('[data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'))) }
+  const isOpen = (role) => { const t = document.querySelector(`[data-rail-probe="${role}"]`); const id = t?.getAttribute('aria-describedby'); return !!t && t.getAttribute('data-state') !== 'closed' && (document.getElementById(id ?? '')?.getAttribute('role') === 'tooltip' || (/^(delayed|instant)-open$/.test(t.getAttribute('data-state') ?? '') && !!document.querySelector('[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'))) }
   const opened = await page.waitForFunction(isOpen, TAB_ROLE, { timeout: 5000 }).then(() => true, () => false)
   await page.waitForTimeout(TAB_PERSIST_MS)
   const still = await page.evaluate(isOpen, TAB_ROLE)
