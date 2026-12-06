@@ -87,8 +87,8 @@ const HoverCardContent = React.forwardRef<
   // 登記進浮層疊(lib/overlay-nesting.ts):卡片是從觸發點開出來的一層 —— 觸發點住在另一層浮層裡時(清單旁的詳情裡的頭像),點卡片不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)
-  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;只露一小條也算看得到,不照 Radix 扣 collisionPadding)
-  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof HoverCardPrimitive.Content>>("hover-card", hideWhenDetached)
+  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
+  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof HoverCardPrimitive.Content>>("hover-card", hideWhenDetached, collisionPadding)
   const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
     attachAnchorVisibility(node)
     layerRef(node)

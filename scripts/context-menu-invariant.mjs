@@ -13,6 +13,11 @@
 //   S  右鍵打開後,在選單外面滾一下滾輪 → 選單關
 //   L  觸控長按(pointerType=touch,按住 800ms)→ 選單開;放開後的 click 被吞(列的 onClick 沒跑:沒有「開啟」提示);
 //      另一次按下後移動 12px(> 拖曳門檻 8)再等 800ms → 不開
+//   B  打開選單的那一下放開不選項目(context-menu.spec.md「邊界案例」;0.1.0-beta.161 依賴升版回歸,核對者重現情境):視窗底離第三個檔案列 40px,
+//      在那一列按住右鍵 → 等選單定位好(popper 外殼不再是 translate(0, -200%))→ 放開。進場動畫先**暫停在起點**(選單從起始邊滑進來 8px 的那一格),
+//      所以「放開時項目在指標底下」是固定的幾何、不看機器快慢(前提量不到 = 儀器失效,判紅不放行)。放開後:沒有任何 menuitem 收到 click、
+//      選單留著、檔案列數不變。
+//   BD 對照(按住拖選照舊):同一個位置按住右鍵,拖到「複製連結」(離按下點 ≥ 拖曳門檻)再放開 → 選了(出「已複製連結」提示、選單收起)。
 //   H  「表格列右鍵」右鍵表頭 → 不開(產品在 onContextMenu 裡 preventDefault = 這一次不開);右鍵第三列 → 選單標題「訂單 #1044」
 //   TS 「檢視分頁右鍵」合到分頁鈕上:右鍵前、選單開著時,三顆分頁的 data-state 都是 active / inactive / inactive(選中記號是 Tabs 自己的,
 //      觸發層不蓋;0.1.0-beta.158 規格核對前觸發層寫 data-state=closed,選中的「看板」變 closed、底線消失)
@@ -34,12 +39,14 @@
 // @gate-contract
 //   保證: ContextMenu 右鍵開在指標右邊 2px、上緣對齊指標並擋掉瀏覽器自己的選單;Shift+F10 開在焦點元素左下、第一項取得焦點;
 //         Esc 焦點回開啟者、Tab 走到開啟者的下一站;在選單外面滾動收起;觸控長按打開且吞掉放開後的 click、移動超過拖曳門檻不開;
-//         產品在 onContextMenu 裡 preventDefault 時不開;DS 裡沒有第二份自組的右鍵選單(onContextMenu 只住 components/ContextMenu/);
+//         產品在 onContextMenu 裡 preventDefault 時不開;打開選單的那一下放開不選項目、按住拖過門檻再放開照樣選;
+//         DS 裡沒有第二份自組的右鍵選單(onContextMenu 只住 components/ContextMenu/);
 //         合到分頁鈕上時分頁自己的 data-state 不變、觸發層不寫 data-state / data-disabled;範例的動作都另有看得見、鍵盤走得到的 ⋯;
 //         DS 裡沒有「TooltipTrigger 在外側包另一個觸發層」的寫法。
 //   紅: --selftest 判定表每一格各造一種壞掉的形狀(開在觸發元素而不是指標、沒擋瀏覽器選單、Esc 焦點掉到 body、Tab 落點不對、捲動不收、
 //       長按不開、click 沒吞、移動後仍開、表頭也開、別處又出現 onContextMenu、分頁選中記號被蓋、少了 ⋯、⋯ 與右鍵項目不同、觸發層寫 data-state、
-//       Tooltip 疊在外側)必紅;--control 在真建置上把錨點釘到 (0,0) → P / K 必紅;24a0b4ff 的建置 TS 必紅;
+//       Tooltip 疊在外側、打開選單的那一下放開選了項目、按住拖選被擋)必紅;--control 在真建置上把錨點釘到 (0,0) → P / K 必紅;24a0b4ff 的建置 TS 必紅;
+//       修前的建置(a715c2b9、0.1.0-beta.160 都是)B 必紅 —— 定位後放開就中,升版只是讓「按下立刻放開」也落在定位後;
 //       meta-test scripts/test-context-menu-invariant.mjs 兩面都跑。
 //   綠: 現行建置必綠;每個情境重開 story、先等元素本身(openStory waitFor)與選單 data-state=open 再量,長按等 800ms(> 700ms 門檻)後才判,
 //       量的是 getBoundingClientRect 的像素與 activeElement,重跑結果相同;等不到元素 = 儀器失效(exit 1),不算通過。
@@ -98,6 +105,8 @@ function scanSource(root = ROOT) {
 }
 
 // ── 判定(純函式)──
+/** --control 模式不量 B / BD(錨點釘在 (0,0),選單不在指標旁)的標記;主模式不會出現 */
+export const NOT_MEASURED = 'not-measured-in-control'
 const near = (a, b, tol) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= tol
 /** @returns {string[]} 不符的那幾條 */
 export function judge(m) {
@@ -140,6 +149,19 @@ export function judge(m) {
   if (h?.headerOpened !== false) bad.push('H 表頭右鍵(產品 preventDefault)仍打開選單')
   if (h?.rowLabel !== '訂單 #1044') bad.push(`H 右鍵第三列後選單標題「${h?.rowLabel}」≠「訂單 #1044」`)
   if (strays?.length) bad.push(`Z 自組右鍵選單(onContextMenu 不在 components/ContextMenu/):${strays.join(', ')}`)
+  const { release: b, dragSelect: d } = m
+  if (b === NOT_MEASURED && d === NOT_MEASURED) return bad // --control:錨點釘在 (0,0),選單不在指標旁,B / BD 不量
+  if (!b?.opened) bad.push('B 儀器失效:離視窗底 40px 按住右鍵,選單沒有打開並定位(量不到這一題,不放行)')
+  else if (!b.under) bad.push('B 儀器失效:放開前指標底下不是選單項目(這一題量的是「項目在指標底下時放開」)')
+  else {
+    if (b.itemClicks?.length) bad.push(`B 打開選單的那一下放開,選了「${b.itemClicks.join('/')}」(指標底下是「${b.under}」;context-menu.spec.md「邊界案例」打開選單的那一下放開,不選項目)`)
+    if (!b.openAfter) bad.push('B 打開選單的那一下放開後選單收起了(應留著)')
+    if (b.rowsAfter !== b.rowsBefore) bad.push(`B 放開後檔案列 ${b.rowsBefore} → ${b.rowsAfter}(項目的動作執行了)`)
+    if (b.openAfter && b.nextClick !== true) bad.push('B 放開後選單留著,但接著左鍵點「複製連結」沒有選(攔截沒有在那一下放開後拆掉)')
+  }
+  if (!d?.opened) bad.push('BD 儀器失效:按住右鍵沒有打開選單')
+  else if (!(d.distance >= d.threshold)) bad.push(`BD 儀器失效:拖到的項目離按下點 ${d.distance}px,不到拖曳門檻 ${d.threshold}px(量不到「拖過門檻」)`)
+  else if (!d.selected) bad.push('BD 按住右鍵拖到「複製連結」再放開沒有選(按住拖選被擋了)')
   return bad
 }
 
@@ -157,6 +179,8 @@ const GOOD = {
   triggerState: false,
   stacked: [],
   relay: { landed: '客戶訪談逐字稿.docx 的更多動作', expected: '客戶訪談逐字稿.docx 的更多動作', emptyLanded: '上傳檔案', emptyExpected: '上傳檔案' },
+  release: { opened: true, under: '刪除', itemClicks: [], openAfter: true, rowsBefore: 3, rowsAfter: 3, nextClick: true },
+  dragSelect: { opened: true, distance: 96, threshold: 8, selected: true },
 }
 const TABLE = [
   ['正確形狀', GOOD, true],
@@ -180,6 +204,13 @@ const TABLE = [
   ['Tooltip 疊在外側', { ...GOOD, stacked: ['packages/design-system/src/components/X/x.stories.tsx:9'] }, false],
   ['刪除後焦點掉到 body(沒有移除接力)', { ...GOOD, relay: { ...GOOD.relay, landed: 'BODY' } }, false],
   ['刪到清空焦點掉到 body(fallback: null、容器接不住)', { ...GOOD, relay: { ...GOOD.relay, emptyLanded: 'BODY' } }, false],
+  ['打開選單的那一下放開選了「刪除」(0.1.0-beta.161 依賴升版回歸的形狀)', { ...GOOD, release: { ...GOOD.release, itemClicks: ['刪除'], openAfter: false, rowsAfter: 2 } }, false],
+  ['打開選單的那一下放開,選單收起(沒選但也沒留著)', { ...GOOD, release: { ...GOOD.release, openAfter: false } }, false],
+  ['放開前項目不在指標底下(量不到 = 儀器失效,不放行)', { ...GOOD, release: { ...GOOD.release, under: null } }, false],
+  ['放開後接著點項目沒選(攔截沒拆)', { ...GOOD, release: { ...GOOD.release, nextClick: false } }, false],
+  ['主模式漏量 B / BD(只有一題標成不量)', { ...GOOD, release: NOT_MEASURED }, false],
+  ['按住拖選被擋(攔截不看距離)', { ...GOOD, dragSelect: { ...GOOD.dragSelect, selected: false } }, false],
+  ['拖的距離不到門檻(量不到「拖過門檻」)', { ...GOOD, dragSelect: { ...GOOD.dragSelect, distance: 5 } }, false],
 ]
 function selftest() {
   let f = 0
@@ -382,6 +413,76 @@ try {
   await open('file-list', btnSel(FILE2))
   const openAfterMove = await touch(btnSel(FILE2), { move: 12 })
   m.touch = { openAfterHold, clickRan, openAfterMove }
+
+  // B / BD:打開選單的那一下放開(對照組模式把錨點釘在 (0,0),選單不在指標旁,這兩題不量)
+  if (CONTROL) m.release = m.dragSelect = NOT_MEASURED
+  else {
+    const FILE3 = btnSel('開啟 客戶訪談逐字稿.docx')
+    const DRAG_PX = Number(readFileSync(join(ROOT, SRC, 'lib/drag-visual.ts'), 'utf8').match(/DRAG_ACTIVATION_DISTANCE_PX\s*=\s*(\d+)/)?.[1])
+    // 每次:重開 story → 視窗底離第三列中線 40px → 進場動畫暫停在起點(選單從起始邊滑進來的那一格;固定幾何,與機器速度無關)→ 在那一列按住右鍵 → 等定位
+    const pressAtBottom = async () => {
+      await open('file-list', FILE3)
+      const r0 = await rectOf(FILE3)
+      await pg.setViewportSize({ width: 1280, height: Math.round(r0.top + r0.height / 2 + 40) })
+      await pg.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))))
+      const r = await rectOf(FILE3)
+      const px = Math.round(r.left + 120), py = Math.round(r.top + r.height / 2)
+      const pause = await pg.addStyleTag({ content: '[data-radix-popper-content-wrapper], [data-radix-popper-content-wrapper] *{animation-play-state:paused!important}' })
+      await pg.evaluate(() => {
+        window.__cmItemClicks = []
+        document.addEventListener('click', (e) => { const it = e.target instanceof Element ? e.target.closest('[role^="menuitem"]') : null; if (it) window.__cmItemClicks.push((it.textContent ?? '').trim()) }, true)
+      })
+      const rowsBefore = await pg.evaluate(() => document.querySelectorAll('[data-probe="file-list"] button[aria-label^="開啟 "]').length)
+      await pg.mouse.move(px, py)
+      await pg.mouse.down({ button: 'right' })
+      // 定位好 = popper 外殼的 transform 不再是 translate(0, -200%)(Radix popper 定位前把選單藏在視窗外)
+      const opened = await pg.waitForFunction(() => {
+        const w = document.querySelector('[data-radix-popper-content-wrapper]')
+        return !!w && !!w.querySelector('[role="menuitem"]') && !!w.style.transform && !w.style.transform.includes('-200%')
+      }, null, { timeout: 3000, polling: 'raf' }).then(() => true, () => false)
+      const under = opened ? await pg.evaluate(([x, y]) => {
+        const it = document.elementFromPoint(x, y)?.closest('[role^="menuitem"]')
+        return it ? (it.textContent ?? '').trim() : null
+      }, [px, py]) : null
+      return { px, py, pause, opened, under, rowsBefore }
+    }
+    const rowCount = () => pg.evaluate(() => document.querySelectorAll('[data-probe="file-list"] button[aria-label^="開啟 "]').length)
+    const frames = (n) => pg.evaluate((k) => new Promise((res) => { const tick = (i) => (i ? requestAnimationFrame(() => tick(i - 1)) : res()); tick(k) }), n)
+
+    const copyLink = () => pg.evaluate((sel) => {
+      const it = [...document.querySelectorAll(`${sel} [role="menuitem"]`)].find((el) => (el.textContent ?? '').trim() === '複製連結')
+      const r = it?.getBoundingClientRect()
+      return r ? { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) } : null
+    }, OPEN_MENU)
+    // 選了「複製連結」= 出提示、選單收起
+    const copied = async () => (await pg.waitForFunction(() => [...document.querySelectorAll('[data-sonner-toast]')].some((t) => (t.textContent ?? '').includes('已複製連結')), null, { timeout: 1500 }).then(() => true, () => false)) && (await waitMenu(false))
+
+    // B:原地放開;選單留著的話,接著左鍵點「複製連結」要照常選(攔截只管那一下放開)
+    const b = await pressAtBottom()
+    await pg.mouse.up({ button: 'right' })
+    await b.pause.evaluate((el) => el.remove())
+    await frames(4)
+    m.release = { opened: b.opened, under: b.under, itemClicks: await pg.evaluate(() => window.__cmItemClicks), openAfter: await isOpen(), rowsBefore: b.rowsBefore, rowsAfter: await rowCount(), nextClick: null }
+    if (m.release.openAfter && (await settle())) {
+      const t = await copyLink()
+      if (t) { await pg.mouse.click(t.x, t.y); m.release.nextClick = await copied() }
+    }
+
+    // BD:按住拖到「複製連結」再放開
+    const d = await pressAtBottom()
+    const target = d.opened ? await copyLink() : null
+    let selected = false
+    if (target) {
+      await pg.mouse.move(target.x, target.y, { steps: 4 })
+      await pg.mouse.up({ button: 'right' })
+      await d.pause.evaluate((el) => el.remove())
+      selected = await copied()
+    } else {
+      await pg.mouse.up({ button: 'right' })
+    }
+    m.dragSelect = { opened: d.opened && !!target, distance: target ? Math.round(Math.hypot(target.x - d.px, target.y - d.py)) : 0, threshold: DRAG_PX, selected }
+    await pg.setViewportSize({ width: 1280, height: 800 })
+  }
 
   // H:表格 —— 表頭不開、第三列開且標題對
   await open('table-rows', '[data-probe="order-table"] [data-row-index="2"]')

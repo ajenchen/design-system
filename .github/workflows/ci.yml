@@ -2187,7 +2187,8 @@ jobs:
           # InlineEdit 傳了 renderRead 時空值照樣顯示 placeholder(BL-105;inline-edit.spec.md「空值」);--selftest 判定表(修前形狀必紅)
           npm run test:inline-edit-empty-delegated
           # 右鍵選單 ContextMenu(BL-077;context-menu.spec.md「開在哪裡」「怎麼收起」):右鍵開在指標右 2px、Shift+F10 開在焦點元素左下、
-          # Esc / Tab 焦點、外面捲動收起、觸控長按與之後的 click、產品取消、DS 沒有第二份自組右鍵選單;--selftest 判定表 + --control 錨點釘回 (0,0) 必紅
+          # Esc / Tab 焦點、外面捲動收起、觸控長按與之後的 click、產品取消、打開選單的那一下放開不選項目(按住拖選照舊;BL-233 升版回歸同族)、
+          # DS 沒有第二份自組右鍵選單;--selftest 判定表 + --control 錨點釘回 (0,0) 必紅
           npm run test:context-menu
           # 滑過才出現的列尾 ⋯ 在自己的選單開著時不消失(BL-173;inline-action.spec.md「Overlay trigger canonical」):側欄最愛、樹的列上動作;--selftest 判定表(修前形狀必紅)
           npm run test:hover-reveal-open-menu

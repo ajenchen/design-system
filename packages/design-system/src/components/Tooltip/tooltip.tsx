@@ -357,8 +357,8 @@ const TooltipContent = React.forwardRef<
     // 同值時 React 不重繪(useState 的 bail-out),所以每次都設不必先比
     setEchoed(description !== "" && description === flatText(accessibleNameOf(trigger)))
   }, [registry, setEchoed])
-  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;只露一小條也算看得到,不照 Radix 扣 collisionPadding)
-  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("tooltip", hideWhenDetached)
+  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
+  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("tooltip", hideWhenDetached, collisionPadding)
   const contentRef = React.useCallback((node: HTMLDivElement | null) => {
     contentNodeRef.current = node
     densityRef(node)

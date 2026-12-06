@@ -261,8 +261,8 @@ const DropdownMenuContent = React.forwardRef<
   // 登記進浮層疊(lib/overlay-nesting.ts):選單是從觸發鈕開出來的一層 —— 觸發鈕住在另一層浮層裡時(清單旁的詳情標題列的「⋯」),點選單不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("dropdown-menu")
   const layerRef = useOverlayLayer<React.ElementRef<typeof DropdownMenuPrimitive.Content>>(() => regionSourceNode(anchorRegistry), menuKeyboard.ref)
-  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;只露一小條也算看得到,不照 Radix 扣 collisionPadding)
-  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof DropdownMenuPrimitive.Content>>("dropdown-menu", hideWhenDetached)
+  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
+  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof DropdownMenuPrimitive.Content>>("dropdown-menu", hideWhenDetached, collisionPadding)
   const visibilityRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.Content> | null) => {
     attachAnchorVisibility(node)
     layerRef(node)

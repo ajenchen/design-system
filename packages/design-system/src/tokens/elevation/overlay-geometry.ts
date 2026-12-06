@@ -190,8 +190,9 @@ export interface OverlayClipEdges { left?: number; right?: number; top?: number;
  * 為什麼不交給 Radix 的 `hideWhenDetached`:蓋上時交給 Radix 的是「浮層左上角、高 0」的虛擬矩形(位置由 `coverAnchorPosition` 算),
  * 不是錨點;`@radix-ui/react-popper` 1.4.0 起 hide 改對裁切祖先判定,拿虛擬矩形判 → 浮層上緣高過捲動區頂端就被藏(月曆第一週「+N」清單
  * visibility:hidden,下游回報 ws-1203-1)。1.2.8 只比視窗,所以 DS 鎖的版本測不到。
- * 一般擺法(不蓋上)的錨定浮層也照這一支判(2026-12-07,`lib/overlay-anchor-visibility.ts`):Radix 的 hide 扣 `collisionPadding`,
- * 錨點只露幾 px 就被藏(1.4.1 對裁切祖先、1.2.8 對視窗);DS 只在「整個看不到」才藏。
+ * 一般擺法(不蓋上)的錨定浮層的「沒有版面 / 裁切祖先」那一關也照這一支判、不扣邊距(2026-12-07,`lib/overlay-anchor-visibility.ts`;
+ * 1.4.1 對裁切祖先扣 `collisionPadding`,錨點在捲動區裡只露幾 px 就被藏 —— 1.2.8 不看裁切祖先,照畫是修回);
+ * 視窗那一關在 `lib/overlay-anchor-visibility.ts` 另判、照 1.2.8 扣 `collisionPadding`。
  */
 export function coverAnchorHidden(anchor: OverlayRect, viewport: OverlaySize, clips: ReadonlyArray<OverlayClipEdges>): boolean {
   const right = anchor.left + anchor.width
@@ -218,6 +219,6 @@ export function coverAnchorHidden(anchor: OverlayRect, viewport: OverlaySize, cl
  *
  * 機械閘:`scripts/overlay-detached-anchor-invariant.mjs`(藏錨點後浮層不得出現在視窗左上角;對照組關掉必紅)。
  * 例外:蓋在錨點上的浮層(`coverAnchor`)不交給 Radix 判,改由 DS 對真的錨點判(上方 `coverAnchorHidden`;閘 `scripts/overlay-cover-anchor-invariant.mjs` V / D 列)。
- * 一般擺法:Radix 照判(錯位那一幀不畫的保證),DS 再對真的錨點判一次、以 DS 的結果為準(`lib/overlay-anchor-visibility.ts`;只露一小條也算看得到)。
+ * 一般擺法:Radix 照判(錯位那一幀不畫的保證),DS 再判一次、以 DS 的結果為準(`lib/overlay-anchor-visibility.ts`;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
  */
 export const OVERLAY_HIDE_WHEN_DETACHED = true

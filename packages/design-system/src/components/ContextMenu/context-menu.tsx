@@ -49,8 +49,11 @@ interface ContextMenuContextValue {
   open: boolean
   modal: boolean
   place: (AnchorPlace & { seq: number }) | null
-  openAt: (place: AnchorPlace, opener: HTMLElement | null, origin: Element | null, how: 'pointer' | 'touch' | 'keyboard') => void
+  /** `press` = 打開它的那一次按壓還沒放開時,按下的位置(放開時不選項目,見 `ignoreOpeningRelease`) */
+  openAt: (place: AnchorPlace, opener: HTMLElement | null, origin: Element | null, how: 'pointer' | 'touch' | 'keyboard', press?: { x: number; y: number }) => void
   close: (reason?: 'scroll') => void
+  /** 選單內容的根元素(ContextMenuContent 掛上時登記) */
+  contentNodeRef: React.MutableRefObject<HTMLElement | null>
   openerRef: React.MutableRefObject<HTMLElement | null>
   /** 這次是不是捲動外面收起的(收起時焦點不捲動頁面) */
   closedByScrollRef: React.MutableRefObject<boolean>
@@ -67,6 +70,36 @@ function useContextMenu(part: string): ContextMenuContextValue {
 }
 
 const connected = (el: Element | null | undefined): el is HTMLElement => el instanceof HTMLElement && el.isConnected
+
+/**
+ * 打開選單的那一次按壓,放開時不選項目(context-menu.spec.md「邊界案例」打開選單的那一下放開;2026-12-07 BL-233 依賴升版回歸同族)。
+ * macOS / Linux 的右鍵在**按下**時就派 contextmenu、觸控長按時手指還在 —— 選單打開時那一下還沒放開。Radix MenuItem 對「不是在它身上按下」的
+ * pointerup 會補一個 click(按住拖過去放開 = 選取;menu 2.1.16 / 2.2.2 dist/index.mjs 同一段 `if (!isPointerDownRef.current) click()`)。
+ * 選單進場從起始邊滑進 8px(slide-in-from-left-2,大於離指標的 OVERLAY_POINTER_OFFSET 2px)、靠視窗底時又被往上推,剛打開的幾個影格
+ * 項目就在指標底下 → 一放開就被選(實測:離視窗底 40px 右鍵,放開落在「刪除」)。popper 1.3 起錨點在掛上當下(callback ref)就回報、
+ * 選單在第一個影格就定位好,連「按下立刻放開」也中;1.2.8 錨點在 useEffect 才回報、第一個影格還藏在視窗外,但按住 30–40ms 再放開照樣中(實測,升版前就有的隱患)。
+ * 判準照「拖曳 vs 點擊」(AGENTS.md 失敗記憶索引):放開點離按下點不到拖曳門檻(`DRAG_ACTIVATION_DISTANCE_PX`)= 只是放開 →
+ * 在 document 捕捉階段 `preventDefault`,Radix 的 `composeEventHandlers` 看到 defaultPrevented 就不補 click;拖過門檻再放開 = 按住拖過去選,照 Radix。
+ * 只管落在這個選單裡的那一下放開;放開、取消、或下一次按下(Windows 的右鍵在放開後才派 contextmenu —— 那一下早就放開了,
+ * 下一次按下就是新手勢;同「吞 click 旗標由下一次 pointerdown 清」)就拆掉,不靠計時器。回傳拆掉的函式。
+ */
+function ignoreOpeningRelease(doc: Document, press: { x: number; y: number }, menu: () => Element | null): () => void {
+  const stop = () => {
+    doc.removeEventListener('pointerup', onRelease, true)
+    doc.removeEventListener('pointercancel', stop, true)
+    doc.removeEventListener('pointerdown', stop, true)
+  }
+  function onRelease(event: PointerEvent) {
+    stop()
+    const node = menu()
+    if (!node || !(event.target instanceof Node) || !node.contains(event.target)) return
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < DRAG_ACTIVATION_DISTANCE_PX) event.preventDefault()
+  }
+  doc.addEventListener('pointerup', onRelease, true)
+  doc.addEventListener('pointercancel', stop, true)
+  doc.addEventListener('pointerdown', stop, true)
+  return stop
+}
 
 // ── Root ──
 interface ContextMenuProps {
@@ -92,6 +125,9 @@ const ContextMenu = ({ children, onOpenChange, modal = false, dir }: ContextMenu
   const originRef = React.useRef<Element | null>(null)
   const closedByScrollRef = React.useRef(false)
   const openedByTouchRef = React.useRef(false)
+  const contentNodeRef = React.useRef<HTMLElement | null>(null)
+  const releaseGuardRef = React.useRef<(() => void) | null>(null)
+  React.useEffect(() => () => releaseGuardRef.current?.(), [])
   const seqRef = React.useRef(0)
   const onOpenChangeRef = React.useRef(onOpenChange)
   onOpenChangeRef.current = onOpenChange
@@ -101,10 +137,12 @@ const ContextMenu = ({ children, onOpenChange, modal = false, dir }: ContextMenu
     setOpen(next)
     onOpenChangeRef.current?.(next)
   }, [])
-  const openAt = React.useCallback<ContextMenuContextValue['openAt']>((next, opener, origin, how) => {
+  const openAt = React.useCallback<ContextMenuContextValue['openAt']>((next, opener, origin, how, press) => {
     openerRef.current = opener
     originRef.current = origin
     openedByTouchRef.current = how === 'touch'
+    releaseGuardRef.current?.()
+    releaseGuardRef.current = press ? ignoreOpeningRelease((origin ?? opener)?.ownerDocument ?? document, press, () => contentNodeRef.current) : null
     // 每次打開換一個錨點節點(key = seq):選單還開著時又在別處按右鍵,Radix 拿新節點重新定位
     seqRef.current += 1
     setPlace({ ...next, seq: seqRef.current })
@@ -121,7 +159,7 @@ const ContextMenu = ({ children, onOpenChange, modal = false, dir }: ContextMenu
   }, [])
 
   const value = React.useMemo<ContextMenuContextValue>(
-    () => ({ open, modal, place, openAt, close, openerRef, closedByScrollRef, openedByTouchRef, resolveOpener }),
+    () => ({ open, modal, place, openAt, close, contentNodeRef, openerRef, closedByScrollRef, openedByTouchRef, resolveOpener }),
     [open, modal, place, openAt, close, resolveOpener],
   )
   return (
@@ -209,7 +247,8 @@ const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerP
 
     const openAtPoint = (x: number, y: number, target: Element, region: Element, how: 'pointer' | 'touch') => {
       const opener = closestFocusableWithin(target, region) ?? activeOpener(region.ownerDocument)
-      ctx.openAt({ by: 'point', left: x, top: y, height: 0 }, opener, target, how)
+      // 帶上按下的位置:打開它的那一下放開時不選項目(ignoreOpeningRelease)
+      ctx.openAt({ by: 'point', left: x, top: y, height: 0 }, opener, target, how, { x, y })
     }
     const openAtElement = (el: HTMLElement) => ctx.openAt(elementPlace(el), el, el, 'keyboard')
 
@@ -321,11 +360,13 @@ const ContextMenuContent = React.forwardRef<React.ElementRef<typeof DropdownMenu
   ({ onCloseAutoFocus, ...props }, forwardedRef) => {
     const ctx = useContextMenu('ContextMenuContent')
     const contentRef = React.useRef<HTMLDivElement | null>(null)
+    const { contentNodeRef } = ctx
     const setRef = React.useCallback((node: HTMLDivElement | null) => {
       contentRef.current = node
+      contentNodeRef.current = node
       if (typeof forwardedRef === 'function') forwardedRef(node)
       else if (forwardedRef) forwardedRef.current = node
-    }, [forwardedRef])
+    }, [forwardedRef, contentNodeRef])
 
     // 在選單外面捲動(滾輪 / 手指拖)= 收起(Fluent 右鍵選單同一條:「only close on scroll for context」,
     // https://github.com/microsoft/fluentui/blob/0cc3a83af4754cfdf76136371b6b89ff800e1a52/packages/react-components/react-menu/library/src/components/Menu/useMenu.tsx#L375-L376;

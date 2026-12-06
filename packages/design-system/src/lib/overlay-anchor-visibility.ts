@@ -1,18 +1,24 @@
 /**
  * @internal — 「錨定浮層的錨點看不看得到」由 DS 判的唯一實作(2026-12-07;BL-233 依賴升版回歸,新項待編號)。
  *
- * 規則(`components/Popover/popover.spec.md`「錨點不在畫面上」;判準 = `tokens/elevation/overlay-geometry.ts` `coverAnchorHidden`):
- * 錨點沒有版面(0×0)、整個在視窗外,或整個在某一層裁切祖先(那一軸 overflow 不是 visible)的可見範圍外 → 浮層藏起來、點不到;
- * **只露一小條也算看得到,不扣邊距**。
+ * 規則(`components/Popover/popover.spec.md`「錨點只露一小條」):兩關,任一關看不到 → 浮層藏起來、點不到。
+ * 1. **視窗**:Radix 定位用的那個參考(`positionRectOf`)對視窗、四邊各扣這個浮層的 `collisionPadding`,任一軸整個在範圍外(含剛好貼齊)
+ *    = 看不到 —— 錨點離視窗邊只露不到 collisionPadding 就藏。= 升版前(`@radix-ui/react-popper` 1.2.8)`hideWhenDetached` 原樣:
+ *    `boundary` 預設空陣列 → 只比視窗、`padding: collisionPadding`(<https://unpkg.com/@radix-ui/react-popper@1.2.8/dist/index.mjs> 82–87、126 行;
+ *    Floating UI `hide` referenceHidden 任一邊 overflow ≥ 0 即藏,<https://floating-ui.com/docs/hide>)。
+ * 2. **裁切祖先與版面**:DS 的錨點(`anchorOf`)沒有版面(0×0),或整個在某一層裁切祖先(那一軸 overflow 不是 visible)的可見範圍外
+ *    = 看不到,**不扣邊距**(`tokens/elevation/overlay-geometry.ts` `coverAnchorHidden`)—— 錨點在捲動區裡只露一小條照畫,= 升版前
+ *    (1.2.8 不看裁切祖先);整個被捲動區裁掉才藏,= 現行鎖檔 1.4.1 的行為(1.2.8 照畫),依 `components/ContextMenu/context-menu.spec.md`
+ *    「DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處」。
  *
  * ── 為什麼不全交給 Radix 的 `hideWhenDetached` ──────────────────────────────────────────
  * Radix 的判法隨版本變,而 DS `package.json` 是 ^ 範圍,範圍下緣與最新版都會被消費端裝到:
- * - `@radix-ui/react-popper` 1.2.8:只比視窗,扣 `collisionPadding`(<https://unpkg.com/@radix-ui/react-popper@1.2.8/dist/index.mjs> `hide` 那一段)。
+ * - 1.2.8:上面第 1 關,不看裁切祖先。
  * - 1.4.1:沒指定 `collisionBoundary` 時改對「會裁切的祖先」判,一樣扣 `collisionPadding`
- *   (<https://unpkg.com/@radix-ui/react-popper@1.4.1/dist/index.mjs> 171–186 行)→ 錨點只露 6px(DS 的 collisionPadding 8)就被藏:
+ *   (<https://unpkg.com/@radix-ui/react-popper@1.4.1/dist/index.mjs> 171–186 行)→ 錨點在捲動區裡只露 6px(DS 的 collisionPadding 8)就被藏:
  *   DataTable 篩選面板在 420 寬時「Owner filter value」只露 6px 在橫向捲動區裡,人員選單 `visibility:hidden`、焦點卻已移進去。
  * 做法:Radix 照開 `hideWhenDetached`(錨點 0×0 時「錯位那一幀不畫」的保證留給它,`OVERLAY_HIDE_WHEN_DETACHED`),
- * DS 在 Radix 每次寫 popper 外殼樣式(定位 / 藏)之後、捲動與縮放視窗時,對真的錨點再判一次,結果寫在**內容根元素**:
+ * DS 在 Radix 每次寫 popper 外殼樣式(定位 / 藏)之後、捲動與縮放視窗時再判一次,結果寫在**內容根元素**:
  * `data-anchor-hidden`(DS 判看不到 → 藏)、`data-anchor-shown`(DS 判看得到但 Radix 藏了外殼 → 內容自己蓋回可見;
  * visibility / pointer-events 是繼承的,子元素寫回 visible / auto 就蓋得掉)。樣式 = `ANCHOR_VISIBILITY_CLASS`。
  * 外殼樣式由 React 在 commit 寫入,MutationObserver 的回呼在同一輪 microtask、畫面畫出來之前跑 —— 不會先閃一下 Radix 的結果。
@@ -22,12 +28,24 @@
  */
 
 import * as React from "react"
-import { coverAnchorHidden, type OverlayClipEdges } from "@/design-system/tokens/elevation/overlay-geometry"
+import { coverAnchorHidden, type OverlayClipEdges, type OverlayRect, type OverlaySize } from "@/design-system/tokens/elevation/overlay-geometry"
 import { elementOfVirtual, useOverlayAnchorRegistry, type OverlayFamily } from "@/design-system/lib/overlay-density"
 
 /** 內容根元素上的兩個記號的樣式(四個使用者的 className 都放這一串) */
 export const ANCHOR_VISIBILITY_CLASS =
   "data-[anchor-hidden]:invisible data-[anchor-hidden]:pointer-events-none data-[anchor-shown]:visible data-[anchor-shown]:pointer-events-auto"
+
+/** 浮層的 `collisionPadding`(Radix 的形狀:數字 = 四邊同值;物件 = 沒給的邊 0) */
+type CollisionPadding = number | Partial<Record<"top" | "right" | "bottom" | "left", number>>
+
+/**
+ * 第 1 關(純函式):參考矩形在視窗四邊各扣 `padding` 的範圍外 = 看不到。換算與判法照 1.2.8 原樣(dist/index.mjs 82 行把數字 / 物件換成四邊;
+ * Floating UI `hide` 的 referenceHidden:任一邊「整個在範圍外」含剛好貼齊)。
+ */
+function outsidePaddedViewport(rect: OverlayRect, viewport: OverlaySize, padding: CollisionPadding): boolean {
+  const p = typeof padding === "number" ? { top: padding, right: padding, bottom: padding, left: padding } : { top: 0, right: 0, bottom: 0, left: 0, ...padding }
+  return rect.top + rect.height <= p.top || rect.left + rect.width <= p.left || rect.top >= viewport.height - p.bottom || rect.left >= viewport.width - p.right
+}
 
 /**
  * 錨點的裁切祖先在各軸的可見範圍(給 `coverAnchorHidden`;同 floating-ui 找裁切祖先的走法,簡化成三條):
@@ -55,29 +73,60 @@ export function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
 
 type Registry = NonNullable<ReturnType<typeof useOverlayAnchorRegistry>>
 
-/** Radix 定位用的那個錨點(Anchor → virtualRef → Trigger,同 overlay-density.tsx `regionSourceNode` 的先後):當下的矩形 + 真的元素 */
+/** virtualRef 的 current 量得到就回它(Floating UI 虛擬元素只要有 getBoundingClientRect) */
+function measurableVirtual(registry: Registry): { getBoundingClientRect: () => DOMRect } | null {
+  const virtual = registry.virtualAnchor.current?.current as { getBoundingClientRect?: () => DOMRect } | null | undefined
+  return virtual && typeof virtual.getBoundingClientRect === "function" ? (virtual as { getBoundingClientRect: () => DOMRect }) : null
+}
+
+/**
+ * 第 2 關判的錨點:登記處的 anchor → virtualRef → Trigger(同 overlay-density.tsx `regionSourceNode` 的先後):當下的矩形 + 真的元素。
+ * Popover 的 anchor = PopoverAnchor,與 Radix 定位用的是同一個;**右鍵選單的 anchor = 整個觸發區**(ContextMenuTrigger 為了密度登記的),
+ * 不是 Radix 定位用的那一點(`components/ContextMenu/context-menu.tsx` `ContextMenuAnchor`:指標打開時寬高都是 0 的透明點,登記成 Trigger)——
+ * 判那一點會被「沒有版面」(0×0)判成看不到,滑鼠打開的右鍵選單就一律隱形。
+ */
 function anchorOf(registry: Registry): { rect: DOMRect; element: Element | null } | null {
   const anchor = registry.anchor.current
   if (anchor) return { rect: anchor.getBoundingClientRect(), element: anchor }
-  const virtual = registry.virtualAnchor.current?.current as { getBoundingClientRect?: () => DOMRect } | null | undefined
-  if (virtual && typeof virtual.getBoundingClientRect === "function") return { rect: virtual.getBoundingClientRect(), element: elementOfVirtual(virtual) }
+  const virtual = measurableVirtual(registry)
+  if (virtual) return { rect: virtual.getBoundingClientRect(), element: elementOfVirtual(virtual) }
   const trigger = registry.trigger.current
   return trigger ? { rect: trigger.getBoundingClientRect(), element: trigger } : null
+}
+
+/**
+ * 第 1 關判的參考 = Radix 定位用的那一個:Popover 有 PopoverAnchor 就是它(元素或 virtualRef),否則 Trigger;
+ * DropdownMenu / HoverCard / Tooltip 是 Trigger(右鍵選單的 Trigger = 按下那一點,見 `anchorOf`)。
+ */
+function positionRectOf(registry: Registry, family: OverlayFamily): DOMRect | null {
+  if (family === "popover") {
+    const anchor = registry.anchor.current
+    if (anchor) return anchor.getBoundingClientRect()
+    const virtual = measurableVirtual(registry)
+    if (virtual) return virtual.getBoundingClientRect()
+  }
+  return registry.trigger.current?.getBoundingClientRect() ?? null
 }
 
 const HIDDEN = "data-anchor-hidden"
 const SHOWN = "data-anchor-shown"
 
-function watchAnchorVisibility(node: HTMLElement, registry: Registry, enabled: () => boolean): () => void {
+interface Settings { enabled: boolean; collisionPadding: CollisionPadding }
+
+function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: OverlayFamily, settings: () => Settings): () => void {
   const parent = node.parentElement
   const wrapper = parent?.hasAttribute("data-radix-popper-content-wrapper") ? parent : null
   const view = node.ownerDocument.defaultView
   const judge = () => {
-    if (!enabled()) { node.removeAttribute(HIDDEN); node.removeAttribute(SHOWN); return }
+    const { enabled, collisionPadding } = settings()
+    if (!enabled) { node.removeAttribute(HIDDEN); node.removeAttribute(SHOWN); return }
     const anchor = anchorOf(registry)
     if (!anchor) return
     const root = node.ownerDocument.documentElement
-    const hidden = coverAnchorHidden(anchor.rect, { width: root.clientWidth, height: root.clientHeight }, anchor.element ? clipEdgesOf(anchor.element) : [])
+    const viewport = { width: root.clientWidth, height: root.clientHeight }
+    const position = positionRectOf(registry, family) ?? anchor.rect
+    const hidden = outsidePaddedViewport(position, viewport, collisionPadding)
+      || coverAnchorHidden(anchor.rect, viewport, anchor.element ? clipEdgesOf(anchor.element) : [])
     node.toggleAttribute(HIDDEN, hidden)
     node.toggleAttribute(SHOWN, !hidden && wrapper?.style.visibility === "hidden")
   }
@@ -94,14 +143,15 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, enabled: (
 }
 
 /**
- * Content 用:回傳要掛在內容根元素上的 callback ref。`enabled` = 這一刻交給 Radix 的 `hideWhenDetached`(關著 = 不判、拿掉記號)。
+ * Content 用:回傳要掛在內容根元素上的 callback ref。`enabled` = 這一刻交給 Radix 的 `hideWhenDetached`(關著 = 不判、拿掉記號);
+ * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它)。
  * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點;overlay-density.tsx `useTriggerRegionDensity` 同一段說明)—— 同一個節點不重掛觀察者;
  * 收到 null 之後節點已不在文件裡(真的卸載)才拆。
  */
-export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean): (node: T | null) => void {
+export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean, collisionPadding: CollisionPadding): (node: T | null) => void {
   const registry = useOverlayAnchorRegistry(family)
-  const enabledRef = React.useRef(enabled)
-  enabledRef.current = enabled
+  const settingsRef = React.useRef<Settings>({ enabled, collisionPadding })
+  settingsRef.current = { enabled, collisionPadding }
   const watching = React.useRef<{ node: T; stop: () => void } | null>(null)
   React.useEffect(() => () => { watching.current?.stop(); watching.current = null }, [])
   // 開著的期間改成不判(例:PopoverContent 切到 coverAnchor)→ 當下拿掉記號,不等下一次捲動 / 定位
@@ -119,6 +169,6 @@ export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily
     }
     if (watching.current?.node === node) return
     watching.current?.stop()
-    watching.current = registry ? { node, stop: watchAnchorVisibility(node, registry, () => enabledRef.current) } : null
-  }, [registry])
+    watching.current = registry ? { node, stop: watchAnchorVisibility(node, registry, family, () => settingsRef.current) } : null
+  }, [registry, family])
 }
