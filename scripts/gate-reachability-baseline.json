@@ -71,7 +71,7 @@
     "post_edit_contract_dispatcher.sh",
     "post_edit_dispatcher.sh"
   ],
-  "unsourcedThresholdsCount": 136,
+  "unsourcedThresholdsCount": 137,
   "unsourcedThresholds": [
     "action-bar-toolbar-invariant.mjs:COLLAPSE_EPS",
     "action-bar-toolbar-invariant.mjs:SCALE_MAX_EDGES",
@@ -140,6 +140,7 @@
     "header-tabs-slot-invariants.mjs:SAME_COLOR_TOLERANCE",
     "header-tabs-slot-invariants.mjs:MIN_DIVIDER_CONTRAST",
     "hover-reveal-no-reserve-invariant.mjs:MAX_OVERLAY_ACTIONS",
+    "hover-reveal-uniform-actions-invariant.mjs:MAX_INSTRUMENT_FAILURES",
     "layer-order-invariant.mjs:WAIT_MS",
     "layout-body-edges-invariant.mjs:TRIGGER_CAP",
     "layout-body-edges-invariant.mjs:CLICK_CAP",

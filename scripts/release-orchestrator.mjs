@@ -6,7 +6,7 @@ import { classifyConsentPrompt, userVoiceOfPrompt } from './lib/release-consent-
 import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
-import { formatDefenseHealthLines, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth } from './lib/defense-health.mjs'
+import { formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth } from './lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -3389,6 +3389,12 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       git: args => { const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' }); return { ok: result.status === 0, stdout: result.stdout } },
       readBacklog: () => readBacklogItems(ROOT),
       deepAuditLastAt: () => newestDeepAuditEvidence(gitCommonDir),
+      // 執行紀錄的寫入端(recordSkillRun → governance-runtime-evidence)用 --absolute-git-dir;讀同一個目錄,linked worktree 才不會讀錯地方
+      governanceHealthLastRun: () => {
+        const absolute = spawnSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: ROOT, encoding: 'utf8' })
+        if (absolute.status !== 0 || !absolute.stdout.trim()) return { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }
+        return lastSkillRun(absolute.stdout.trim(), 'governance-health')
+      },
     })
     const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')
     defenseHealthCache = complete ? { repository, at: nowMs, readout } : null

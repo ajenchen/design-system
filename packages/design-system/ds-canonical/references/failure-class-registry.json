@@ -339,10 +339,10 @@
   },
   {
    "id": "skill:governance-health",
-   "trigger": "on-demand",
-   "reason": "service",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
    "costSeconds": 900,
-   "retire": "定期計數已由 release:status 防線健康承擔;提案判斷一季沒人叫就併入 knowledge-prune"
+   "retire": "月度觸發 = release:status 防線健康「上次執行紀錄 > 30 天」;連兩季提案全被判不修(無 retire / upgrade / codify 落地)→ 併入 knowledge-prune"
   },
   {
    "id": "skill:governance-status",

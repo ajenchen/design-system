@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:904c7269a88f0ec23fd078d6d70685dcc6c3e6f578869fe74d7d72929ccb6c3d",
+      "hash": "sha256:579944f115dd353bfce05a33f0231e16fd3694d0048ca61bb7c71e1e796305a5",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:47af94983277b6b5ef9344798902f2d1f6c702e8fb62bdcb6748b84cac216a90",
+      "hash": "sha256:841ca94996222b4ff4a698a94bed8c10ab23664e0ca08976b9af0cef47eaf51c",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3085,7 +3085,7 @@
         "scripts/generated/"
       ],
       "files": 917,
-      "hash": "sha256:e3edc32e3c11e8248b3faecb92097446f135e2bbe9ffe5db59e294a068dc1692",
+      "hash": "sha256:d23f2c4d6b1c877e742060e4e21c9e9fac48f6969ec1afc86bd3575a42e5c447",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3166,12 +3166,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2c2db24e656b16bad52e67f5d5770b9092568220b85c8cc567040e68b1b84929",
+      "hash": "sha256:6b8891c801a84bf1f2cfea5e470f9cac60bc5dde84623d9eee380fc59babd344",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/release-orchestrator.mjs",
-      "size": 248904,
+      "size": 249456,
       "type": "file"
     },
     {
@@ -3483,10 +3483,10 @@
           "targetDigest": "sha256:cd705962dcc51e54df83b8902cfb44f43f641d9c10570ab70316f54e5943b5af"
         },
         {
-          "expectedTargetDigest": "sha256:d1bcdc146209caa0599b30e45e6a8817cb6b3c5f53e4b417af0756717c147498",
+          "expectedTargetDigest": "sha256:9a7af1132bb695075c3c6607374e70d048a9ad17549dcd828596845f3be1f424",
           "name": "governance-health",
-          "sourceDigest": "sha256:49bb909b0892d9c7b5295414ac47c8c5f1ace4c398a04ca930a483f363618dce",
-          "targetDigest": "sha256:d1bcdc146209caa0599b30e45e6a8817cb6b3c5f53e4b417af0756717c147498"
+          "sourceDigest": "sha256:c6f3bb8a8e1da4c72e340c3de4df219ffd3c735bf91436fe4b3d95ff64d295e5",
+          "targetDigest": "sha256:9a7af1132bb695075c3c6607374e70d048a9ad17549dcd828596845f3be1f424"
         },
         {
           "expectedTargetDigest": "sha256:86986551c1941c1f318269a86538ca9eb0b29057632670b937f121bccc7f2773",
@@ -3722,10 +3722,10 @@
           "targetDigest": "sha256:2854ffe17becbb57bf48434bbd48b853e3e5010794017e8a3defc23a34182774"
         },
         {
-          "expectedTargetDigest": "sha256:690f4c9b9bc660845aa02f898fcf2fd2c30775a2c544ebaed698b27d3d3de03e",
+          "expectedTargetDigest": "sha256:20fa47d9184ca242d80a007807afd35a57fb0f54a05fbf9f1a5c33b0abfb5b50",
           "name": "governance-health",
-          "sourceDigest": "sha256:49bb909b0892d9c7b5295414ac47c8c5f1ace4c398a04ca930a483f363618dce",
-          "targetDigest": "sha256:690f4c9b9bc660845aa02f898fcf2fd2c30775a2c544ebaed698b27d3d3de03e"
+          "sourceDigest": "sha256:c6f3bb8a8e1da4c72e340c3de4df219ffd3c735bf91436fe4b3d95ff64d295e5",
+          "targetDigest": "sha256:20fa47d9184ca242d80a007807afd35a57fb0f54a05fbf9f1a5c33b0abfb5b50"
         },
         {
           "expectedTargetDigest": "sha256:a510015f64b751556e2f06bda793fa8fc3ea4c70376d9c419df6ae91846d9d7d",

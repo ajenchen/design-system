@@ -1,6 +1,6 @@
 ---
 name: governance-health
-description: On-demand provider-neutral governance health scan(原寫 Monthly,沒有任何機械觸發;防線的機械健康讀數 —— 排程連紅、該出手 vs 成功、假紅、零捕獲 —— 由 release:status「防線健康」每輪印,本技能的 telemetry 細項只在 user 要看時叫). Reads opt-in Git-owned telemetry through the canonical runtime resolver, detects dead hooks/hot files/Meta-Pattern candidates/stale memories/pending corrections, and proposes retire or rule upgrades without mutating policy. Complement to /knowledge-prune.
+description: Monthly provider-neutral governance health scan(月度觸發 = `npm run release:status`「防線健康」:本機上次執行紀錄超過 30 天或沒有紀錄就列 🔔 到期,讀不到列量不到;判定在 `scripts/lib/defense-health.mjs` 的 dueAiSkills,跑完照 Phase 5 記一筆). Reads opt-in Git-owned telemetry through the canonical runtime resolver, detects dead hooks/hot files/Meta-Pattern candidates/stale memories/pending corrections, and proposes retire or rule upgrades without mutating policy. Complement to /knowledge-prune.
 ---
 
 # Governance Health — 持續 metric 監控 + auto-propose
@@ -9,7 +9,7 @@ description: On-demand provider-neutral governance health scan(原寫 Monthly,�
 
 ## When to run
 
-- 月度 check(預設 cadence)
+- 月度 check(預設 cadence)—— 不靠記得:`npm run release:status` / release:auto 每輪印的「防線健康」段,本機上次執行紀錄 > 30 天(或從沒記過)就列 `🔔 /governance-health:到期`(判定 `scripts/lib/defense-health.mjs` 的 `dueAiSkills`;觸發層級 T5,`rule-placement.md`「觸發層級」)
 - repository instruction 行數突增(> 100 行/month)→ trigger
 - Git-owned `hook-fires.jsonl` > 5MB → trigger
 - `/design-system-audit` Phase 4.5(Governance sprawl check)報告 sprawl 時(該 phase 只 chain `/knowledge-prune`,本 skill 由執行者接著跑)
@@ -161,6 +161,8 @@ report 是 receipt，不是 approval milestone；完成後直接 routing:
 - 新確立 monitoring rule: {...} OR "無"
 - 修完的矛盾 / user 糾正: {list}
 ```
+
+**執行紀錄(月度觸發的另一半)**:報告產出後跑 `node scripts/lib/defense-health.mjs --record-run=governance-health`,寫 `<git dir>/governance-runtime/evidence/skill-runs/governance-health.json`(只有 `skill` 與 `at`;經 `scripts/lib/governance-runtime-evidence.mjs` 的安全解析)。沒記 = 下一輪 release:status 仍列到期。這是本次執行的收據,不是 telemetry、不改任何 policy。
 
 本 skill 保持 read-only，不直接 append telemetry。`$GOVERNANCE_TELEMETRY_DIR/metric-snapshots.jsonl` 有三個寫入者(另外兩個 skill 寫的 `$GOVERNANCE_STATE_DIR/metric-snapshots.jsonl` 是同一份檔:`scripts/lib/governance-runtime-evidence.mjs` 的 `resolveProviderTelemetryStateRoot` 與 hook 的 `governance_runtime_state_dir` 都解析到 `GOVERNANCE_STATE_DIR`,沒設就是 `<real-git-dir>/governance-runtime/`),各寫各的 `tag`、欄位不一樣。本 skill 讀欄位的兩處(Phase 1、§2d)一律先用 `tag` 篩選;不分 `tag` 的讀取只有一處,是下面 R3 的 24 小時去重:
 - canonical `stop_passive_logging.sh` R3:trusted adapter 已明示 `GOVERNANCE_TELEMETRY_OPT_IN=1` 時寫 `tag:"auto-daily"` 列,欄位是 schema v3(距檔案最後一列不到 24 小時就不寫;它只讀最後一列的 `ts`,不看那列是哪個寫入者寫的):

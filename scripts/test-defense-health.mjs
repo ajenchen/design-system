@@ -2,10 +2,14 @@
 // 讀不到的一律是「量不到」,不得被讀成 0 或綠(M37 第八種形狀)。readDefenseHealth 用假的 githubBatch / git 驗
 // 「篩選寫在網址上 ≠ 回來的就是那種東西」與「0 筆 ≠ 沒有」。CI:ci.yml governance-control-plane 的 BL-279 那一步。
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import {
-  classifyShouldFire, dueAiSkills, escalateScheduledMonitors, formatDefenseHealthLines, groupFalseReds, isFixCommit,
-  openItemsMentioning, readDefenseHealth, zeroCatchCandidates,
+  classifyShouldFire, dueAiSkills, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
+  lastSkillRun, openItemsMentioning, readDefenseHealth, recordSkillRun, skillRunFile, zeroCatchCandidates,
 } from './lib/defense-health.mjs'
 
 const items = [
@@ -75,6 +79,45 @@ test('到期的 T5 技能:2 個修正 commit 沒掃 → /scan-similar-bugs 到�
   assert.equal(audit(new Date('2026-08-01T00:00:00Z'), new Date('2026-12-06T00:00:00Z')), 'due')
   assert.equal(audit(new Date('2026-11-01T00:00:00Z'), new Date('2026-12-06T00:00:00Z')), 'ok')
   assert.equal(audit(null), 'unmeasured')
+})
+
+test('/governance-health 月度觸發(BL-279 #3):紀錄 > 30 天 → 到期;30 天內 → 不到期;沒有紀錄 → 到期;紀錄壞了 → 量不到', () => {
+  const now = new Date()
+  const daysAgo = (days) => new Date(now.getTime() - days * 86400000)
+  const health = (record) => dueAiSkills({ branchCommits: [], deepAuditLastAt: now, governanceHealthLastRun: record, now })
+    .find((item) => item.skill === '/governance-health')
+  assert.equal(health({ state: 'read', at: daysAgo(GOVERNANCE_HEALTH_DUE_DAYS + 1) }).state, 'due')
+  assert.equal(health({ state: 'read', at: daysAgo(1) }).state, 'ok')
+  assert.equal(health({ state: 'none' }).state, 'due')
+  assert.equal(health({ state: 'unreadable', reason: '壞檔' }).state, 'unmeasured')
+  assert.equal(health(undefined).state, 'unmeasured')
+})
+
+test('/governance-health 執行紀錄真檔來回:記錄 → 讀到;把紀錄日期改舊 → 到期、改新 → 不到期;壞檔 → 量不到(不是到期也不是剛跑過)', async () => {
+  const repo = mkdtempSync(join(tmpdir(), 'defense-health-skill-run-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    assert.equal(spawnSync('git', ['init', '-q'], { cwd: repo }).status, 0)
+    const gitDirectory = spawnSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
+    assert.equal(lastSkillRun(gitDirectory, 'governance-health').state, 'none')
+    const file = await recordSkillRun({ repoRoot: repo, skill: 'governance-health' })
+    assert.equal(file, skillRunFile(gitDirectory, 'governance-health'))
+    const now = new Date()
+    const state = () => dueAiSkills({ branchCommits: [], deepAuditLastAt: now, governanceHealthLastRun: lastSkillRun(gitDirectory, 'governance-health'), now })
+      .find((item) => item.skill === '/governance-health').state
+    assert.equal(state(), 'ok')
+    writeFileSync(file, JSON.stringify({ skill: 'governance-health', at: new Date(now.getTime() - (GOVERNANCE_HEALTH_DUE_DAYS + 5) * 86400000).toISOString() }))
+    assert.equal(state(), 'due')
+    writeFileSync(file, JSON.stringify({ skill: 'governance-health', at: new Date(now.getTime() - 2 * 86400000).toISOString() }))
+    assert.equal(state(), 'ok')
+    writeFileSync(file, '{壞')
+    assert.equal(state(), 'unmeasured')
+    writeFileSync(file, JSON.stringify({ skill: 'knowledge-prune', at: now.toISOString() }))
+    assert.equal(state(), 'unmeasured', '別的技能的紀錄不得被當成 governance-health 跑過')
+    assert.match(readFileSync(file, 'utf8'), /knowledge-prune/)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
 })
 
 test('openItemsMentioning:只算未結(open / in-progress / blocked)', () => {

@@ -7,8 +7,9 @@
 // 只讀:每一個 GitHub 請求都是 GET。誰印:scripts/release-orchestrator.mjs printReport;誰擋:release:auto 合併前
 //(排程升級沒有任何未結待辦點名 → 不合併)。
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md(T3「連續 2 次排程沒綠」) */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
@@ -16,6 +17,10 @@ export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
 export const SCAN_SIMILAR_BUGS_FIX_COMMITS = 2
 /** 深度稽核多久沒跑就列出。AGENTS.md「# 稽核 canonical」Tier 3 寫「季度」;一季 = 90 天是 AI 換算,不是那裡寫的數字。 */
 export const DEEP_AUDIT_DUE_DAYS = 90
+/** /governance-health 多久沒跑就列出。該技能「When to run」第一條寫「月度 check(預設 cadence)」;一個月 = 30 天是 AI 換算,不是那裡寫的數字。 */
+export const GOVERNANCE_HEALTH_DUE_DAYS = 30
+/** 技能執行紀錄的住處(Git 擁有的 runtime evidence 根底下;不跟 clone 走,每台機器各自一份)。 */
+export const SKILL_RUN_RELATIVE_DIR = 'skill-runs'
 /** workflow_run 類防線「該出手 ≥ 這個次數、成功 0 次」就紅(BL-280:儀器失效重跑近 100 次 0 成功,沒人看見)。與排程升級同一個 2。 */
 export const SHOULD_FIRE_MIN = DEFENSE_ESCALATE_NON_GREEN_STREAK
 /** 零捕獲與假紅看最近幾次 PR CI。AI 推導的觀察窗,不是門檻:結果只是交給 /knowledge-prune 判的候選,不擋任何事。 */
@@ -99,7 +104,7 @@ export const isFixCommit = (subject) => /^(?:fix(?:\(|:|!|\s)|修)/i.test(String
  * 到期的 T5 技能:觸發是機械條件(rule-placement.md 觸發層級 T5),由這裡提出。
  * branchCommits = null → 量不到(讀不到 origin/main..HEAD);deepAuditLastAt = null → 量不到(本機沒有 deep audit 證據)。
  */
-export function dueAiSkills({ branchCommits, deepAuditLastAt, now = new Date() }) {
+export function dueAiSkills({ branchCommits, deepAuditLastAt, governanceHealthLastRun = { state: 'unreadable', reason: '沒有讀' }, now = new Date() }) {
   const out = []
   if (!Array.isArray(branchCommits)) {
     out.push({ skill: '/scan-similar-bugs', state: 'unmeasured', reason: '讀不到這條分支相對 origin/main 的 commit' })
@@ -118,8 +123,41 @@ export function dueAiSkills({ branchCommits, deepAuditLastAt, now = new Date() }
     const days = Math.floor((now.getTime() - deepAuditLastAt.getTime()) / 86400000)
     out.push({ skill: '/design-system-audit', state: days > DEEP_AUDIT_DUE_DAYS ? 'due' : 'ok', reason: `最後一次 deep audit 證據在 ${days} 天前(超過 ${DEEP_AUDIT_DUE_DAYS} 天列出;AGENTS.md 稽核表 Tier 3「季度」)` })
   }
+  // /governance-health(月度):紀錄由該技能 Phase 5 寫(recordSkillRun)。本機一次紀錄都沒有 = 到期(紀錄的讀法讀得到、裡面是空的,
+  // 不是「讀不到」—— 技能從沒在這台機器跑過,該提出);紀錄壞了 / 讀檔出錯 = 量不到,不當成最近跑過、也不當成到期。
+  const health = governanceHealthLastRun
+  if (health?.state === 'none') {
+    out.push({ skill: '/governance-health', state: 'due', reason: `本機沒有任何一次執行紀錄(跑完照技能 Phase 5 記一筆;每 ${GOVERNANCE_HEALTH_DUE_DAYS} 天列一次)` })
+  } else if (health?.state === 'read' && health.at instanceof Date && !Number.isNaN(health.at.getTime())) {
+    const days = Math.floor((now.getTime() - health.at.getTime()) / 86400000)
+    out.push({ skill: '/governance-health', state: days > GOVERNANCE_HEALTH_DUE_DAYS ? 'due' : 'ok', reason: `上次執行紀錄在 ${days} 天前(超過 ${GOVERNANCE_HEALTH_DUE_DAYS} 天列出;技能「月度 check」)` })
+  } else {
+    out.push({ skill: '/governance-health', state: 'unmeasured', reason: `讀不到執行紀錄(${health?.reason || '格式不對'})—— 不當成最近跑過` })
+  }
   return out
 }
+
+/** 技能執行紀錄的檔案路徑(不檢查存在)。gitDirectory = `git rev-parse --absolute-git-dir`。 */
+export function skillRunFile(gitDirectory, skill) {
+  if (!/^[a-z][a-z0-9-]*$/.test(String(skill))) throw new Error(`技能名不合法:${skill}`)
+  return join(gitDirectory, 'governance-runtime', 'evidence', SKILL_RUN_RELATIVE_DIR, `${skill}.json`)
+}
+
+/** 讀技能的上次執行紀錄 → { state: 'read', at } / { state: 'none' }(沒有紀錄)/ { state: 'unreadable', reason }。 */
+export function lastSkillRun(gitDirectory, skill) {
+  let file
+  try { file = skillRunFile(gitDirectory, skill) } catch (error) { return { state: 'unreadable', reason: error.message } }
+  if (!existsSync(file)) return { state: 'none' }
+  try {
+    const record = JSON.parse(readFileSync(file, 'utf8'))
+    const at = new Date(record?.at)
+    if (record?.skill !== skill || Number.isNaN(at.getTime())) return { state: 'unreadable', reason: `${file} 欄位不對` }
+    return { state: 'read', at }
+  } catch (error) {
+    return { state: 'unreadable', reason: `${file}:${error.message}` }
+  }
+}
+
 
 /** 印給人看的幾行(純函式)。 */
 export function formatDefenseHealthLines(health) {
@@ -170,7 +208,7 @@ const parseJson = (response) => { try { return JSON.parse(response.text) } catch
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -240,7 +278,9 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   if (log?.ok) branchCommits = String(log.stdout).split('\x1e').map((chunk) => chunk.trim()).filter(Boolean).map((chunk) => { const [subject, body] = chunk.split('\x1f'); return { subject, body } })
   let lastAudit = null
   try { lastAudit = deepAuditLastAt() } catch { lastAudit = null }
-  health.aiSkills = dueAiSkills({ branchCommits, deepAuditLastAt: lastAudit, now })
+  let healthRun
+  try { healthRun = governanceHealthLastRun() } catch (error) { healthRun = { state: 'unreadable', reason: error.message } }
+  health.aiSkills = dueAiSkills({ branchCommits, deepAuditLastAt: lastAudit, governanceHealthLastRun: healthRun, now })
   return health
 }
 
@@ -263,4 +303,28 @@ export function newestDeepAuditEvidence(gitCommonDir) {
 /** governance/backlog/items.json 的 items。讀不到 = null。 */
 export function readBacklogItems(root) {
   try { return JSON.parse(readFileSync(join(root, 'governance/backlog/items.json'), 'utf8')).items ?? null } catch { return null }
+}
+
+/**
+ * 寫技能的執行紀錄(技能跑完那一步呼叫;目前只有 /governance-health 的 Phase 5)。路徑經 governance-runtime-evidence 的
+ * 安全解析(只准寫在真實 Git 目錄的 governance-runtime/evidence 底下,拒絕 symlink / hard link)。回傳寫入的檔案路徑。
+ */
+export async function recordSkillRun({ repoRoot, skill, now = new Date() }) {
+  if (!/^[a-z][a-z0-9-]*$/.test(String(skill))) throw new Error(`技能名不合法:${skill}`)
+  const { ensureRuntimeEvidenceRoot, prepareRuntimeEvidenceFile } = await import('./governance-runtime-evidence.mjs')
+  ensureRuntimeEvidenceRoot({ repoRoot })
+  const file = prepareRuntimeEvidenceFile({ repoRoot, relativePath: `${SKILL_RUN_RELATIVE_DIR}/${skill}.json` })
+  writeFileSync(file, `${JSON.stringify({ skill, at: now.toISOString() })}\n`, { mode: 0o600 })
+  return file
+}
+
+const invokedDirectly = (() => {
+  try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)) } catch { return false }
+})()
+if (invokedDirectly) {
+  const flag = process.argv.slice(2).find((arg) => arg.startsWith('--record-run='))
+  if (!flag) { console.error('用法:node scripts/lib/defense-health.mjs --record-run=<技能名>(例:governance-health)'); process.exit(2) }
+  recordSkillRun({ repoRoot: process.cwd(), skill: flag.slice('--record-run='.length) })
+    .then((file) => console.log(`✓ 已記錄執行:${file}`))
+    .catch((error) => { console.error(`✗ 記錄失敗:${error.message}`); process.exit(1) })
 }
