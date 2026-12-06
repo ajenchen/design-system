@@ -4,12 +4,30 @@
  *   保證: 工具列在每一個寬度都照 action-bar.spec.md 第七節降級 —— 資料工具列搜尋框守住下限與上限、列不溢出;群組溢出依 priority 收、
  *         只在有收時出觸發鈕、全部放得下不收、不多收;末端溢出能只剩圖示的先收成圖示(讀屏名 = 原本的字、有 Tooltip)再收進「…」、換樣子焦點不掉;
  *         標題列:同寬下短 / 長標題的按鈕同一階、標題守住下限、在按鈕前一個 loose 才截斷、列不溢出、按鈕不被擠、縮放兩向都不多收;
- *         標題下限隨視窗斷點變時,跨過斷點(標題列寬不變)也照當下的下限收
+ *         標題下限隨視窗斷點變時,跨過斷點(標題列寬不變)也照當下的下限收;
+ *         React StrictMode(開發模式)掛載時,能只剩圖示 / 換成下拉鈕的項目與非 StrictMode 同一個結果,最後看得見的項目中途不被藏
  *   紅: --selftest 逐一弄壞:注入拿掉搜尋框下限 / 上限改回 384、改寫送到瀏覽器的 hook 程式(全部放得下也扣觸發鈕寬、拿掉群組代表、旗標永遠假、
  *       拿掉 iconOnlyFallback、收進「…」不等全部收成圖示、換樣子後不還焦點、量的時候標題照樣撐開、跨過斷點不重量)、量畫面上的寬、
- *       注入標題自帶寬(Carbon 型)/ 拿掉標題下限 / 拿掉按鈕 shrink-0 —— 每一個都必須讓它要證明的那一條至少一格紅,改到 0 處算儀器失效
+ *       注入標題自帶寬(Carbon 型)/ 拿掉標題下限 / 拿掉按鈕 shrink-0、打包前改寫 hook 原始碼(拿掉「probe 還沒畫出來不量」/ 整段改回修前)
+ *       —— 每一個都必須讓它要證明的那一條至少一格紅,改到 0 處算儀器失效
  *   綠: 現況逐 1px 掃描每一格都過、每種狀態(全部攤開 / 只出一組觸發鈕 / 收成圖示 / 收完仍放不下…)都要量到才算數,量不到記儀器失效而不是通過;
  *       開 story 等被量的元素出現且版面連續靜止 10 影格才量(不靠固定睡眠),同一份建置快照供檔
+ *
+ * 「StrictMode」段(2026-12-06 BL-277;workspace 回報:平台 dev server 開 StrictMode,820px 時「Add attachment」整顆不見,正式 build 正確收成圖示):
+ *   根因(M37):hook 量「這一顆此刻是哪一種樣子」看的是已送出的決定,不是畫面上的那一個。StrictMode 掛載時 layout effect 在 probe
+ *   (先畫另一種樣子給 hook 量)的重繪之前多跑一次 → 把有字的寬記成只剩圖示的寬 → 收成圖示省 0px → 直接收進「…」。
+ *   Storybook 建置是 production(StrictMode 的 effect 多跑一次只在開發版),所以這一段不開 story:esbuild 打包 hook 原始碼 + React 開發版 +
+ *   最小工具列(每一項兩種樣子的寬寫死在行內樣式),空白頁裡每一組 × 每個寬 × 換樣子時同一個元素 / 重掛,各掛一次非 StrictMode 與 StrictMode,
+ *   等工具列連續 5 影格不變再讀:
+ *   (M1) StrictMode 的結果(每一項有字 / 精簡 / 收起、「…」開關)= 非 StrictMode;
+ *   (M2) 非 StrictMode 的結果 = 閘自己照規格排出的那一階(strictSteps:與「收文字」段 labelSteps 同一條規則,多了換成下拉鈕那一種);
+ *   (M3) 最後看得見的項目,掛載過程中(含畫面更新前的中間狀態;MutationObserver)沒被設成 hidden 過 —— 下拉鈕那一型修前只是中途藏一格、
+ *        之後由 ResizeObserver 救回,M1 抓不到,靠這一條。
+ *   覆蓋:icon 全部有字 / 一部分只剩圖示 / 全部只剩圖示 / 收進「…」、menu 換成下拉鈕 / 換了之後再收、同一個元素與重掛兩種,少一種 = 儀器失效;
+ *   120 影格內沒靜止或沒畫出來 = 儀器失效。
+ *   對照組(--selftest 第 2 半,STRICT_PATCHES;打包前改寫 hook 原始碼,每一處必須剛好出現一次):拿掉「probe 還沒畫出來不量」→ M1 / M3 紅;
+ *   整段改回修前(量的樣子取已送出的決定 + 不等 probe 畫出來)→ M1 / M3 紅。只把「量的樣子」改回已送出的決定、保留「probe 還沒畫出來不量」:
+ *   React 18 實測 0 格紅 —— 等 probe 畫出來才量時,已送出的與畫面上的必然相同;那一行是不變式本身(量的就是畫面上的),沒有能單獨弄壞它的情境,不列對照組。
  *
  * 資料工具列(左搜尋 / 右操作)窄寬度不變條件(2026-09-16,user 抓 AgentPanel 示範的搜尋框把「新增任務」推出表格右緣)。
  *
@@ -110,6 +128,7 @@
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { build as esbuild } from 'esbuild'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from './lib/launch-browser.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -117,7 +136,7 @@ const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n
 const SELFTEST = process.argv.includes('--selftest')
 // --selftest-half=1 / 2:CI 把對照組分兩格跑(ci.yml verify-browser-agent 第 c / d 格)。起因:2026-12-05 PR run 47514808291 第 b 格
 // 這支閘一步 13 分 19 秒(正常量測 3 分 46 秒、對照組 9 分 32 秒)撞 15 分上限被取消。依同一份紀錄逐組計時切半:
-// 第 1 半 = 搜尋框兩組 + 收合 + 收文字 + 縮放(約 297 秒);第 2 半 = 標題列 + 斷點 + 會縮的子項(約 269 秒)。
+// 第 1 半 = 搜尋框兩組 + 收合 + 收文字 + 縮放(約 297 秒);第 2 半 = 標題列 + 斷點 + 會縮的子項(約 269 秒)+ StrictMode(2026-12-06 BL-277,兩組各幾秒)。
 // 不給 = 全部(本機 npm run test:action-bar-toolbar 照舊全跑)。每一組只歸一半,兩半聯集 = 全部對照組。
 const SELFTEST_HALF = arg('selftest-half', 'all')
 if (!['all', '1', '2'].includes(SELFTEST_HALF) || (SELFTEST_HALF !== 'all' && !SELFTEST)) {
@@ -1023,6 +1042,195 @@ function shrinkCoverage(cells) {
   return missing
 }
 
+// ── 「StrictMode」段(檔頭 M1–M3;2026-12-06 BL-277)──────────────────────────────────
+// Storybook 建置是 production,React StrictMode 的「掛載時 effect 多跑一次」只在開發版發生 —— 所以這一段不開 story:
+// esbuild 把 hook 原始碼 + React 開發版 + 下面這個最小工具列打包成一支 script,放進空白頁,同一組項目、同一個寬,
+// StrictMode 與非 StrictMode 各掛一次(項目換樣子時「同一個元素」與「重掛」兩種都掛:Button 只剩圖示時多包一層 Tooltip 會重掛)。
+// 每一項的寬寫死在行內樣式(兩種樣子各一個值),所以閘能自己照規格排出該是哪一階(STRICT_EXPECT),不靠 hook 的結果。
+const STRICT_HOOK = path.join(REPO, 'packages/design-system/src/hooks/use-overflow-items.ts')
+const STRICT_GAP = 8
+const STRICT_TRIGGER_W = 28
+const STRICT_ENTRY = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { useOverflowCollapse } from '@/design-system/hooks/use-overflow-items'
+function Toolbar({ items, width, remount }) {
+  const { containerRef, registerItem, registerTrigger, iconOnlyIndices, menuIndices } = useOverflowCollapse()
+  return (
+    <div ref={containerRef} style={{ display: 'flex', columnGap: ${STRICT_GAP}, width, boxSizing: 'border-box' }}>
+      {items.map((a, i) => {
+        const compact = a.fallback === 'menu' ? menuIndices.includes(i) : iconOnlyIndices.includes(i)
+        return <button key={remount ? a.id + (compact ? ':compact' : ':full') : a.id} data-strict-item={a.id} data-strict-form={compact ? 'compact' : 'full'}
+          ref={registerItem(i, { priority: a.priority, iconOnlyFallback: a.fallback === 'icon', menuFallback: a.fallback === 'menu' })}
+          style={{ width: compact ? a.compact : a.full, padding: 0, border: 0, margin: 0 }}>{a.id}</button>
+      })}
+      <button ref={registerTrigger()} data-strict-trigger="" style={{ width: ${STRICT_TRIGGER_W}, padding: 0, border: 0, margin: 0 }}>…</button>
+    </div>
+  )
+}
+window.__strictMount = (o) => {
+  const host = document.createElement('div')
+  host.setAttribute('data-strict-host', o.id)
+  document.body.appendChild(host)
+  // 中途被藏過的項目(MutationObserver 在掛載前就接上,畫面更新前的中間狀態也記得到)
+  const everHidden = new Set()
+  new MutationObserver((records) => { for (const r of records) if (r.target.hidden && r.target.dataset.strictItem) everHidden.add(r.target.dataset.strictItem) })
+    .observe(host, { subtree: true, attributes: true, attributeFilter: ['hidden'] })
+  host.__everHidden = everHidden
+  const el = <Toolbar items={o.items} width={o.width} remount={o.remount} />
+  createRoot(host).render(o.strict ? <React.StrictMode>{el}</React.StrictMode> : el)
+}
+`
+// 兩組項目:icon = 任務詳情標題下那一排(下游回報的「Add attachment」那一型:兩顆能只剩圖示 + 主按鈕);menu = 單選分段(menuFallback,同族)+ 一顆一般按鈕
+const STRICT_SETS = [
+  { set: 'icon', widths: [400, 300, 200, 150, 100], items: [
+    { id: 'attach', full: 120, compact: 28, priority: 1, fallback: 'icon' },
+    { id: 'link', full: 120, compact: 28, priority: 2, fallback: 'icon' },
+    { id: 'assign', full: 100, priority: 3, fallback: null },
+  ] },
+  { set: 'menu', widths: [300, 200, 120, 50], items: [
+    { id: 'view', full: 160, compact: 60, priority: 0, fallback: 'menu' },
+    { id: 'create', full: 100, priority: 1, fallback: null },
+  ] },
+]
+/**
+ * 閘自己照規格排出的收合步驟(action-bar.spec.md 七「末端溢出第 3、4 條的量法」「列裡有單選分段時」;與「收文字」段 labelSteps 同一條規則,
+ * 多了換成下拉鈕那一種):換樣子(只剩圖示 / 下拉鈕)排在該顆的 priority;收進「…」排在 priority —— 能只剩圖示的要等全部都只剩圖示之後;
+ * 換成下拉鈕的永遠不收進「…」。同一個位置:換樣子先、priority 小的先、排在後面的先。
+ */
+function strictSteps(items) {
+  const fb = items.map((o, i) => ({ ...o, i }))
+  const icon = fb.filter((o) => o.fallback === 'icon')
+  const lastLabel = icon.length ? Math.max(...icon.map((o) => o.priority)) : -Infinity
+  const steps = [
+    ...fb.filter((o) => o.fallback).map((o) => ({ kind: 'form', i: o.i, at: o.priority, priority: o.priority })),
+    ...fb.filter((o) => o.fallback !== 'menu').map((o) => ({ kind: 'collapse', i: o.i, at: o.fallback === 'icon' ? Math.max(o.priority, lastLabel) : o.priority, priority: o.priority })),
+  ]
+  const rank = (s) => (s.kind === 'form' ? 0 : 1)
+  return steps.sort((a, b) => a.at - b.at || rank(a) - rank(b) || a.priority - b.priority || b.i - a.i)
+}
+/** 這個寬該是哪一階:做完前 k 步(k = 0 起)第一個放得下的(k = 0 不出「…」;k ≥ 1 有收起的才出);都放不下 = 全部做完。回「項目:樣子 …開/關」 */
+function strictExpect(items, width) {
+  const steps = strictSteps(items)
+  let last = null
+  for (let k = 0; k <= steps.length; k++) {
+    const form = items.map(() => 'full')
+    for (const s of steps.slice(0, k)) form[s.i] = s.kind === 'form' ? 'compact' : 'hidden'
+    const shown = items.map((o, i) => (form[i] === 'hidden' ? 0 : form[i] === 'compact' ? o.compact : o.full)).filter((_, i) => form[i] !== 'hidden')
+    const trigger = form.includes('hidden')
+    const count = shown.length + (trigger ? 1 : 0)
+    const used = shown.reduce((s, w) => s + w, 0) + (trigger ? STRICT_TRIGGER_W : 0) + STRICT_GAP * Math.max(0, count - 1)
+    last = `${items.map((o, i) => `${o.id}:${form[i]}`).join(' ')} …${trigger ? '開' : '關'}`
+    if (used <= width + 0.01) return last
+  }
+  return last
+}
+// 頁面端:等這一個工具列連續 5 個影格不變(上限 120 影格;hook 的 ResizeObserver 回呼在畫面前跑、flushSync 定案),回最後的樣子與中途被藏過的項目
+const STRICT_SETTLE = async (id) => {
+  const host = document.querySelector(`[data-strict-host="${id}"]`)
+  const read = () => {
+    const items = Array.from(host.querySelectorAll('[data-strict-item]'))
+    const trigger = host.querySelector('[data-strict-trigger]')
+    if (!items.length || !trigger) return null
+    return `${items.map((b) => `${b.dataset.strictItem}:${b.hidden ? 'hidden' : b.dataset.strictForm}`).join(' ')} …${trigger.hidden ? '關' : '開'}`
+  }
+  let prev = null, same = 0
+  for (let f = 0; f < 120; f++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    const now = read()
+    same = now !== null && now === prev ? same + 1 : 0
+    prev = now
+    if (same >= 5) return { state: now, everHidden: [...host.__everHidden] }
+  }
+  return { unsettled: prev }
+}
+// 對照組:打包前改寫 hook 原始碼(每一處都必須剛好出現一次,否則儀器失效)
+const STRICT_SKIP_LINE = '    if (pendingProbe.current && !sameForms(renderedDecision.current, pendingProbe.current)) return null\n'
+const STRICT_PATCHES = [
+  { name: 'StrictMode:拿掉「probe 還沒畫出來不量」', expect: 'M1 / M3',
+    edits: [[STRICT_SKIP_LINE, '']] },
+  { name: 'StrictMode:改回修前(量的樣子取已送出的決定、不等 probe 畫出來)', expect: 'M1 / M3',
+    edits: [[STRICT_SKIP_LINE, ''], ['new Set([...renderedDecision.current.iconOnly, ...renderedDecision.current.menu])', 'new Set([...decisionRef.current.iconOnly, ...decisionRef.current.menu])']] },
+]
+/** 打包;patch = 對照組(null = 現況)。回 { code } 或 { instrument } */
+async function bundleStrict(patch) {
+  let edited = 0
+  try {
+    const result = await esbuild({
+      stdin: { contents: STRICT_ENTRY, resolveDir: REPO, loader: 'tsx', sourcefile: 'strict-mode-toolbar.tsx' },
+      bundle: true, format: 'iife', platform: 'browser', target: 'es2022', write: false, logLevel: 'silent', jsx: 'automatic',
+      tsconfig: path.join(REPO, 'tsconfig.app.json'),
+      // React 開發版(StrictMode 的 effect 多跑一次只在開發版)
+      define: { 'process.env.NODE_ENV': '"development"' },
+      plugins: patch ? [{
+        name: 'strict-mode-patch',
+        setup(b) {
+          b.onLoad({ filter: /hooks\/use-overflow-items\.ts$/ }, (args) => {
+            if (args.path !== STRICT_HOOK) return undefined
+            let src = fs.readFileSync(args.path, 'utf8')
+            for (const [from, to] of patch.edits) {
+              if (src.split(from).length !== 2) throw new Error(`對照組「${patch.name}」要改的片段不是剛好出現一次(原始碼改了,對照組要跟著改):${from.trim()}`)
+              src = src.split(from).join(to)
+              edited++
+            }
+            return { contents: src, loader: 'ts', resolveDir: path.dirname(args.path) }
+          })
+        },
+      }] : [],
+    })
+    if (patch && edited !== patch.edits.length) return { instrument: `對照組「${patch.name}」沒有改到 hook 原始碼(改了 ${edited} / ${patch.edits.length} 處)` }
+    return { code: result.outputFiles[0].text }
+  } catch (error) {
+    return { instrument: `esbuild 打包 hook 原始碼 + StrictMode 工具列失敗:${error.message}` }
+  }
+}
+/** 量「StrictMode」一輪(patch = 對照組;null = 現況):每一組 × 每個寬 × 同一個元素 / 重掛 × 非 StrictMode / StrictMode;回 { cells } 或 { instrument } */
+async function measureStrict(patch) {
+  const bundled = await bundleStrict(patch)
+  if (bundled.instrument) return bundled
+  await page.goto('about:blank')
+  await page.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>')
+  await page.addScriptTag({ content: bundled.code })
+  const cells = []
+  let n = 0
+  for (const { set, widths, items } of STRICT_SETS) for (const width of widths) for (const remount of [false, true]) {
+    const got = {}
+    for (const strict of [false, true]) {
+      const id = String(n++)
+      await page.evaluate((o) => window.__strictMount(o), { id, items, width, remount, strict })
+      const r = await page.evaluate(STRICT_SETTLE, id)
+      if (!r.state) return { instrument: `${set} 寬 ${width}px ${remount ? '重掛' : '同一個元素'} ${strict ? 'StrictMode' : '非 StrictMode'}:${r.unsettled === null ? '工具列沒有畫出來' : `120 影格內沒有靜止(最後 ${r.unsettled})`}` }
+      got[strict ? 'strict' : 'plain'] = r
+    }
+    const expect = strictExpect(items, width)
+    const hiddenOf = (state) => new Set(state.split(' ').filter((t) => t.endsWith(':hidden')).map((t) => t.split(':')[0]))
+    const transient = (r) => r.everHidden.filter((id) => !hiddenOf(r.state).has(id))
+    cells.push({
+      label: `${set} 寬 ${width}px ${remount ? '重掛' : '同一個元素'}`, set, expect, plain: got.plain.state, strict: got.strict.state,
+      m1: got.strict.state === got.plain.state, // M1 StrictMode 與非 StrictMode 同一個結果
+      m2: got.plain.state === expect, // M2 非 StrictMode 的結果 = 照規格排出的那一階
+      m3: transient(got.plain).length === 0 && transient(got.strict).length === 0, // M3 最後看得見的項目中途沒被藏過
+      transient: { plain: transient(got.plain), strict: transient(got.strict) },
+    })
+  }
+  return { cells }
+}
+const STRICT_CHECKS = [['m1', 'M1 StrictMode 的結果與非 StrictMode 不同'], ['m2', 'M2 非 StrictMode 的結果不是照規格排出的那一階'], ['m3', 'M3 最後看得見的項目中途被藏過']]
+const strictDetail = (c) => ` | 規格 ${c.expect} / 非 StrictMode ${c.plain} / StrictMode ${c.strict}${c.m3 ? '' : ` / 中途被藏過:非 StrictMode [${c.transient.plain.join(',')}]、StrictMode [${c.transient.strict.join(',')}]`}`
+/** 覆蓋:每一種樣子都要量到(沒量到 ≠ 沒問題) */
+function strictCoverage(cells) {
+  const missing = []
+  const has = (set, re) => cells.some((c) => c.set === set && re.test(c.expect))
+  if (!has('icon', /^(?!.*compact)(?!.*hidden)/u)) missing.push('icon 全部有字')
+  if (!has('icon', /attach:compact link:full/u)) missing.push('icon 一部分只剩圖示')
+  if (!has('icon', /attach:compact link:compact/u)) missing.push('icon 全部只剩圖示、還沒收進「…」')
+  if (!has('icon', /attach:hidden/u)) missing.push('icon 能只剩圖示的收進「…」')
+  if (!has('menu', /view:compact create:full/u)) missing.push('menu 換成下拉鈕、其他不收')
+  if (!has('menu', /create:hidden/u)) missing.push('menu 換成下拉鈕之後再收進「…」')
+  if (!cells.some((c) => /重掛/u.test(c.label)) || !cells.some((c) => /同一個元素/u.test(c.label))) missing.push('同一個元素 / 重掛兩種')
+  return missing
+}
+
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 768, height: 900 } })
 let failed = 0
 /** 沒量到的格子(story 開不起來 / 等不到工具列):儀器失效,不是產品裁決,也絕不算通過 */
@@ -1177,6 +1385,22 @@ if (SELFTEST) {
     }
     shrinkReds.push(n)
   }
+  // 「StrictMode」段的對照組(STRICT_PATCHES):打包前改寫 hook 原始碼 → 各自必有格子 M1 或 M3 紅
+  const strictReds = []
+  for (const patch of inHalf(2) ? STRICT_PATCHES : []) {
+    console.log(`— 對照組「${patch.name}」:改寫 hook 原始碼 ${patch.edits.length} 處 → 預期 ${patch.expect} 紅`)
+    const sab = await measureStrict(patch)
+    let n = 0
+    if (sab.instrument) instrumentFails.push({ cell: `[對照組:${patch.name}] 掛載`, detail: sab.instrument })
+    else {
+      for (const c of sab.cells) if (!c.m1 || !c.m3) {
+        n++
+        if (n <= 3) console.log(`  · ${c.label}:紅(對照組預期)${strictDetail(c)}`)
+      }
+      console.log(`  ${sab.cells.length} 格裡 ${n} 格 ${patch.expect} 紅`)
+    }
+    strictReds.push(n)
+  }
   // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
   let scaleReds = 0
   if (inHalf(1)) console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
@@ -1219,7 +1443,10 @@ if (SELFTEST) {
   for (const [n, s] of (inHalf(2) ? SHRINK_SABOTAGES : []).entries()) {
     console.log(shrinkReds[n] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${shrinkReds[n]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || scaleReds >= 1) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  for (const [n, patch] of (inHalf(2) ? STRICT_PATCHES : []).entries()) {
+    console.log(strictReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${strictReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
+  }
+  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || scaleReds >= 1) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const collapse = await measureCollapse(null)
@@ -1233,6 +1460,8 @@ const titleRow = await measureTitleRow(null)
 const titleBp = await measureTitleBreakpoint(null)
 // 「會縮的子項」段(檔頭 S)
 const shrinkRow = await measureShrinkRow(null)
+// 「StrictMode」段(檔頭 M1–M3;不開 story,hook 原始碼 + React 開發版)
+const strictMode = await measureStrict(null)
 await browser.close()
 await server.stop()
 // 「收合」段(檔頭 C1–C5):逐格判,只印失敗的格子與總結(掃描 600 多格)
@@ -1308,6 +1537,17 @@ else {
   if (missing.length) instrumentFails.push({ cell: '會縮的子項 覆蓋', detail: `掃描沒看到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
   rec(bad === 0, `會縮的子項:${shrinkRow.cells.length} 格(框寬 ${SHRINK_SWEEP.from}→${SHRINK_SWEEP.to}→${SHRINK_SWEEP.from}px,兩個下拉〔下限 ${shrinkRow.floors.join(' / ')}px〕+ 撐開的空白 + 兩顆能只剩圖示的按鈕,短 / 長值同寬)兩列按鈕同一階、下拉先縮到下限按鈕才收(以下限計放得下就不收、退回一步就放不下,縮放兩向)、下拉不比下限窄、沒有子項下限是 0、列不溢出、按鈕不被擠、只剩圖示的讀屏名與 Tooltip 對、旗標與量到的一致(長值下拉在縮而按鈕全有字 ${shrinkRow.cells.filter((c) => c.pairs.some((p) => p.long.k === 0 && !p.long.atSelectFloor)).length} 格、下拉在下限且按鈕已收 ${shrinkRow.cells.filter((c) => c.pairs.some((p) => p.long.k >= 1 && p.long.atSelectFloor)).length} 格)${bad ? `(${bad} 格失敗)` : ''}`)
 }
+if (strictMode.instrument) instrumentFails.push({ cell: 'StrictMode 掛載', detail: strictMode.instrument })
+else {
+  let bad = 0
+  for (const c of strictMode.cells) {
+    const problems = STRICT_CHECKS.filter(([key]) => !c[key]).map(([, msg]) => msg)
+    if (problems.length) { bad++; rec(false, `StrictMode ${c.label}:${problems.join(';')}${strictDetail(c)}`) }
+  }
+  const missing = strictCoverage(strictMode.cells)
+  if (missing.length) instrumentFails.push({ cell: 'StrictMode 覆蓋', detail: `沒量到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
+  rec(bad === 0, `StrictMode:${strictMode.cells.length} 格(${STRICT_SETS.map((s) => `${s.set} ${s.widths.join(' / ')}px`).join(';')};每格同一個元素 / 重掛)React 開發版 StrictMode 掛載的結果 = 非 StrictMode = 照規格排出的那一階,最後看得見的項目中途沒被藏過${bad ? `(${bad} 格失敗)` : ''}`)
+}
 let tight = 0, roomy = 0
 for (const c of cells) {
   if (!c.floorDefined) { rec(false, `${c.label}:搜尋框沒有明確下限(computed min-width = auto)—— 這正是修前的病 | ${c.detail}`); continue }
@@ -1334,5 +1574,5 @@ rec(cells.length + instrumentFails.length === CELLS, `取樣:${cells.length} 格
 // (5) 至少量到一格:沒有任何一格放得下上限時,「撐到上限」這一半從沒被驗過 —— 沒量到 ≠ 沒問題(M37)
 rec(roomy >= 1, `空間放得下上限 ${CAP}px 的格子量到 ${roomy} 格(至少要 1 格,(5)「撐到上限」才算驗過)`)
 if (tight) console.log(`  · ${tight} 格是空間連下限都放不下的極窄組合(只驗下限守住、不超過上限;action-bar.spec.md 七:本輪不收合搜尋框)`)
-console.log(failed || instrumentFails.length ? `✗ action-bar-toolbar ${failed} 條失敗、${instrumentFails.length} 格沒量到(SSOT:action-bar.spec.md 七「搜尋框 / 標題」「群組溢出的操作列」)` : `✅ action-bar-toolbar PASS(${cells.length} 格,上限 ${CAP}px 讀自規格;收合 ${collapse.cells?.length ?? 0} 格;收文字 ${label.cells?.length ?? 0} 格;標題列 ${titleRow.cells?.length ?? 0} 格;標題列斷點案 ${titleBp.cells?.length ?? 0} 格;會縮的子項 ${shrinkRow.cells?.length ?? 0} 格)`)
+console.log(failed || instrumentFails.length ? `✗ action-bar-toolbar ${failed} 條失敗、${instrumentFails.length} 格沒量到(SSOT:action-bar.spec.md 七「搜尋框 / 標題」「群組溢出的操作列」)` : `✅ action-bar-toolbar PASS(${cells.length} 格,上限 ${CAP}px 讀自規格;收合 ${collapse.cells?.length ?? 0} 格;收文字 ${label.cells?.length ?? 0} 格;標題列 ${titleRow.cells?.length ?? 0} 格;標題列斷點案 ${titleBp.cells?.length ?? 0} 格;會縮的子項 ${shrinkRow.cells?.length ?? 0} 格;StrictMode ${strictMode.cells?.length ?? 0} 格)`)
 process.exit(failed || instrumentFails.length ? 1 : 0)

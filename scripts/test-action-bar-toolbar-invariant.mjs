@@ -4,6 +4,7 @@
 // 注入 `[data-toolbar-search]{max-width:384px!important}`(上限改回 2026-11-26 前的 384)→ 至少一格搜尋框比規格上限寬;
 // 「收合」段(2026-11-27 H31):改寫 story 程式裡 decideCollapsedCount 的「k = 0 不算觸發鈕」守門 → 全部放得下的那一段至少一格收了 / 出了觸發鈕。
 // 「收文字」段(2026-12-01 BL-144):改寫 story 程式拿掉 iconOnlyFallback / 收進「…」不等全部收成圖示 → L2 紅;換樣子後不還焦點 → F1 紅。
+// 「StrictMode」段(2026-12-06 BL-277):打包前改寫 hook 原始碼(拿掉「probe 還沒畫出來不量」/ 整段改回修前)→ M1 / M3 紅。
 // 需要已 build 的 storybook-static(CI 的瀏覽器 job 先 build)。
 //
 // 2026-09-25:原本手寫一份「exit 2 = 沒有 storybook-static → 略過」,與 lib/gate-selftest-meta.mjs 第一版同一個病
