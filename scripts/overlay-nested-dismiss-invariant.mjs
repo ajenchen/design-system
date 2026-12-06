@@ -259,7 +259,9 @@ const MUTANTS = [
     what: 'DropdownMenuContent 不登記進浮層疊(詳情標題列「⋯」這種從詳情開出來的選單不被認成清單的子層 —— 一打開就關清單)',
     file: 'components/DropdownMenu/dropdown-menu.tsx',
     expectRed: ['N-detail-menu'],
-    apply: (src) => replaceOnce(src, /useTriggerRegionDensity\("dropdown-menu", layerRef\)/, 'useTriggerRegionDensity("dropdown-menu", menuKeyboard.ref)'),
+    // 登記那一步在 visibilityRef 裡(錨點看得到與否 + 登記進浮層疊;BL-233 D5 ebdbdb5d 起,之前是直接把 layerRef 交給 useTriggerRegionDensity):
+    // 只拿掉登記、照樣轉交鍵盤那一份 ref(= layerRef 原本會轉交的 menuKeyboard.ref),錨點看得到與否照舊
+    apply: (src) => replaceOnce(src, /    layerRef\(node\)\n  \}, \[attachAnchorVisibility, layerRef\]\)/, '    menuKeyboard.ref(node)\n  }, [attachAnchorVisibility, menuKeyboard.ref])'),
   },
   {
     id: 'coexist-any-dialog',
