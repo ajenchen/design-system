@@ -1584,6 +1584,16 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           // (Anchor-only 時 Radix 內建的 triggerRef.focus() 恆 null no-op)— 對齊 Ant RangePicker 關閉後焦點回 active 端輸入格;
           // 點外面收起不搶。還法全 DS 一支(lib/overlay-focus-return.ts:沒有觸發點 + 非 modal;2026-09-30 前這裡自己記 hasInteractedOutside)
           onCloseAutoFocus={(e) => returnFocusToOpener(e, (activeEnd === 'start' ? startBtnRef : endBtnRef).current, { noTrigger: true })}
+          // 開著時按在欄位裡(起訖兩顆鈕、外框空白處)= 換作用端,不是點外面:面板不關(date-picker.spec.md「Active-end 機制」
+          // 「點 end input → activeEnd='end' + 開 popover」、「結構」點外框開最近的那一段)。Radix popover 1.3 起點外關閉延到 click 才判
+          // (@radix-ui/react-dismissable-layer 1.2 `deferPointerDownOutside`):鈕的 onClick 先換作用端(面板本來就開著),接著延後的
+          // 「點外面」把面板關掉 = 換端變成關面板(0.1.0-beta.161 CI layout-body-edges 儀器失效;1.1.15 按下當下先關、click 再開回來,
+          // 結果是開著)。清除鈕(×)照舊:清空、面板關(與升版前同一個結果)。
+          onPointerDownOutside={(e) => {
+            const target = e.detail.originalEvent.target
+            const frame = startBtnRef.current?.closest('[data-field-mode]')
+            if (target instanceof Element && frame?.contains(target) && !target.closest('[data-field-clear]')) e.preventDefault()
+          }}
         >
           {/* a11y(2026-07-14 dim-10 修):accessible name 收斂到外層 PopoverContent(Radix 自帶
               role="dialog")— 原內層第二個 role="dialog" 移除,避免 nested dialog 且外層 dialog 無名。

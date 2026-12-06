@@ -11,7 +11,7 @@ import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointe
 import { layoutDay, type CalendarEventSegment, type CalendarLayoutPiece, type CalendarMonthLayout, type NormalizedCalendarEvent } from './calendar-layout'
 import { CalendarMoreList } from './calendar-more-list'
 import { MonthEventPiece, type EventPieceMode } from './calendar-event-piece'
-import { CALENDAR_OWN_CLICK } from './calendar-grid-helpers'
+import { CALENDAR_OWN_CLICK, closeOtherMoreList } from './calendar-grid-helpers'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
 /**
@@ -78,7 +78,8 @@ interface CalendarMonthGridProps {
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
   /** 「+N」清單開在哪一天(狀態在 Calendar 本體,理由見 calendar.tsx moreListDay) */
   moreListDay: string | null
-  setMoreListDay: (day: string | null) => void
+  /** 收更新函式(按下「+N」時 ./calendar-grid-helpers.ts closeOtherMoreList 先關別一份) */
+  setMoreListDay: React.Dispatch<React.SetStateAction<string | null>>
   moreLabel: (count: number) => string
   columnWidth: number | null
   moreListMaxHeight?: number | string
@@ -404,6 +405,7 @@ export function CalendarMonthGrid({
                             day={iso}
                             open={moreListDay === iso}
                             onOpenChange={(next) => setMoreListDay(next ? iso : null)}
+                            onTriggerPress={() => setMoreListDay(closeOtherMoreList(iso))}
                             trigger={cellLayout.moreCount > 0
                               ? { text: moreLabel(cellLayout.moreCount), name: labels.more(fullDate, cellLayout.moreCount), gridRow: monthLayout.maxRows }
                               : null}

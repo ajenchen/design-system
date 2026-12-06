@@ -95,7 +95,8 @@
  *          (header-first-gap NOT_COVERED 登記的那一格由這裡量);ML-order 清單順序 = 格內排序、格內畫出來的同一個相對順序;ML-ro 唯讀的那一筆是純文字;
  *           ML-rowh 清單每一列(全天長條 / 唯讀純文字 / 有時段)外框高 = 列高 token(--tag-height-md,浮層上量),清單行高放大到 3 倍(模擬字型上下緣較大的平台)時也一樣;
  *           ML-half 捲在頂端時可見底邊切在第 N + 1 列(N = 9)的一半(±1;訊息印各列高);ML-sticky 捲到底標題列不動、內文頂 = 標題列底;ML-bottom 捲到底最後一列 → 底 = tight;
- *           ML-outside 點清單外面關清單、焦點不被搶回「+N」。期望值由規格與 token 現算(tight 讀浮層上的 --layout-space-tight),不 import 元件常數。
+ *           ML-outside 點清單外面關清單、焦點不被搶回「+N」;ML-switch(月格)/ ML-switch-week(週檢視時間格)一份清單開著時點另一份的「+N」= 換成那一份、焦點在它裡面
+ *           (規格沒寫,期望 = 升版前鎖檔實測,BL-233 依賴升版回歸)。期望值由規格與 token 現算(tight 讀浮層上的 --layout-space-tight),不 import 元件常數。
  *         DT 事件詳情浮層(設計規格「狀態行為:事件詳情開著」「狀態行為:從清單開詳情」;calendar.spec.md「事件詳情浮層」;標準 / 寬鬆密度各一趟):
  *           DT-name 浮層名稱 = 事件標題本身(PopoverTitle 自動接 aria-labelledby);DT-head 標題列 = PopoverTitle 一行 16px 標題(--font-body-lg-size × 1.5)、
  *           上 tight 下 loose、不畫底線、版面間距大檔(兩種密度都 16 + 24 + 24)、× 原生高 = 頁面 sm 欄位高(控制項大小不跟著放大)
@@ -121,6 +122,7 @@
  *           DT-nest 點詳情裡面、點詳情裡時間欄的日期浮層,清單都不關;點兩層外面兩層都關(就緒等元素本身:該關的等它從 DOM 消失、該留的等它開著且動畫停;
  *           BL-088 兩面對照組:收起動畫拖到 1.5 秒,固定睡 400ms 的舊判法 DT-nest-sleep 紅、現行判法 DT-nest 綠 —— MUTANTS 的 expectGreen;
  *           收起動畫無限循環(一直掛在 DOM、不卸載)→ DT-nest 紅:「關了」看的是還在不在 DOM,不是 data-state)。
+ *           DT-switch-same / DT-switch 詳情開著時再點同一筆 = 留著、點另一筆 = 換成那一筆(標記跟過去、焦點在詳情裡;規格沒寫,期望 = 升版前鎖檔實測,BL-233 依賴升版回歸)。
  *           以上每格各一個對照組(MUTANTS,block 'detail');對照組沒造出它的前提(例:DT-esc4-tip 字距沒撐出截斷)= 儀器失效,不是「沒抓到」。
  *         V 週 / 日 / 議程(calendar-views.spec.md,2026-11-28 第二段第一批;區塊 views,格的定義見該區塊上方註解):V1 時間欄三塊同寬 = 8 × 2 + 最寬刻度字 + 格線
  *           (2026-11-29 起左右各 8【TIMECOL-INSET(定)】);V9 最寬刻度字離欄左 / 欄線 = 8、每個刻度字離欄線 = 8、三塊的欄線同一條 x;
@@ -1181,6 +1183,54 @@ async function openCalendarView(id, { label, theme = null, density = 'md', args 
     instrumentFails.push({ cell: label, detail: error.message })
     return false
   }
+}
+
+/**
+ * ML-switch 的量法(moreList 區塊):找一對「+N」X / Y —— 打開 X 的清單後 Y 的正中還點得到(沒被 X 的清單蓋住),
+ * 點 Y → Y 的清單開著、X 的清單已從 DOM 消失、焦點在 Y 的清單裡。找不到這樣一對 = 儀器失效(範例改了),不讀成通過。
+ */
+async function moreSwitch(cell, mutate) {
+  const listOf = (k) => `[data-calendar-more-list="${k}"]`
+  const waitListOf = (k) => page.waitForFunction((s) => {
+    const el = document.querySelector(s)
+    return Boolean(el && el.getAttribute('data-state') === 'open' && !el.getAnimations().some((a) => a.playState === 'running'))
+  }, listOf(k), { timeout: 5000 }).then(() => true, () => false)
+  const closeAll = async () => {
+    for (let i = 0; i < 3 && (await page.$('[data-calendar-more-list][data-state="open"]')); i++) { await page.keyboard.press('Escape'); await frames(6) }
+    await page.waitForFunction(() => !document.querySelector('[data-calendar-more-list]'), null, { timeout: 5000 }).catch(() => {})
+  }
+  await closeAll() // 範例的 play 可能已打開一份(「+N」清單開著)
+  if (mutate?.swallowPress) await page.evaluate(swallowPress, mutate.swallowPress)
+  const keys = await page.evaluate(() => [...document.querySelectorAll('[data-calendar-more]')].map((el) => el.getAttribute('data-calendar-more')))
+  let pair = null
+  for (const x of keys) {
+    const clicked = await page.click(`[data-calendar-more="${x}"]`, { timeout: 5000 }).then(() => true, () => false)
+    if (!clicked || !(await waitListOf(x))) { await closeAll(); continue }
+    const y = await page.evaluate((x) => {
+      for (const el of document.querySelectorAll('[data-calendar-more]')) {
+        const k = el.getAttribute('data-calendar-more'); if (k === x) continue
+        const r = el.getBoundingClientRect(), px = r.left + r.width / 2, py = r.top + r.height / 2
+        const h = document.elementFromPoint(px, py)
+        if (h && el.contains(h)) return { k, x: px, y: py }
+      }
+      return null
+    }, x)
+    if (y) { pair = { x, y }; break }
+    await closeAll()
+  }
+  if (!pair) { instrumentFails.push({ cell, detail: `${keys.length} 個「+N」,找不到「打開一份後另一份還點得到」的一對 —— 量不到換清單` }); return }
+  await page.mouse.click(pair.y.x, pair.y.y)
+  await frames(4)
+  // 該關的等它從 DOM 消失、該留的等動畫停(不固定睡)
+  await page.waitForFunction(() => ![...document.querySelectorAll('[data-calendar-more-list]')].some((el) => el.getAttribute('data-state') === 'closed' || el.getAnimations().some((a) => a.playState === 'running')), null, { timeout: 10000 }).catch(() => {})
+  await frames(4)
+  const s = await page.evaluate(({ ys, xs }) => {
+    const list = document.querySelector(ys)
+    return { open: list?.getAttribute('data-state') === 'open', otherGone: !document.querySelector(xs), focusIn: Boolean(list?.contains(document.activeElement)) }
+  }, { ys: listOf(pair.y.k), xs: listOf(pair.x) })
+  check(cell, s.open && s.otherGone && s.focusIn,
+    `${pair.x} 的清單開著時點 ${pair.y.k} 的「+N」:${pair.y.k} 清單${s.open ? '開著' : '沒開'}、${pair.x} 清單${s.otherGone ? '關了' : '還在'}、焦點${s.focusIn ? '在新清單裡' : '不在新清單裡'}(期望 = 升版前:換成那一份、焦點在它裡面)`)
+  await closeAll()
 }
 
 const BLOCKS = {
@@ -2598,6 +2648,18 @@ const BLOCKS = {
       await frames(10)
       const stolen = await page.evaluate((s) => document.activeElement === document.querySelector(s), moreSel)
       check(`ML-outside${tag}`, closedOut && !stolen, `點外面:清單${closedOut ? '關了' : '沒關'}、焦點${stolen ? '被搶回「+N」' : '沒有被搶回「+N」'}`)
+      // ML-switch / ML-switch-week(標準密度;BL-233 依賴升版回歸,新項待編號):一份「+N」清單開著時點另一份的「+N」= 換成那一份、焦點在它裡面。
+      // calendar.spec.md 沒寫這一句,期望值 = 升版前鎖檔(@radix-ui/react-popover 1.1.15)的實際行為(2026-12-07 實測)。popover 1.3 起點外關閉延到 click 才判:
+      // 沒有「按下就先關別一份」(calendar-grid-helpers.ts closeOtherMoreList)時,舊清單在新清單打開的同一刻收起、焦點還給舊「+N」,
+      // 新清單判「焦點移到外面」也關 → 兩份都不見 → 紅。月格(本範例壓矮到 480 才有兩份「+N」)與週檢視時間格各量一次(兩處各自接線)。
+      // 對照組(swallowPress):按下「+N」那一下不讓 React 收到(改從 document 補發給 Radix)→ 兩格必紅。
+      if (density === 'md' && (!mutate || mutate.swallowPress)) {
+        for (const [cell, story, squeeze, label] of [['ML-switch', STORY.moreList, 480, '「+N」清單 月格壓矮 480'], ['ML-switch-week', STORY.week, null, '週檢視「+N」']]) {
+          const opened = squeeze ? Boolean(await open(story, { label, squeeze })) : await openCalendarView(story, { label })
+          if (!opened) continue
+          await moreSwitch(cell, mutate)
+        }
+      }
     }
   },
   // 今天剛好是 1 號:Inspector 拿掉 today 參數(元件改用 new Date()),時鐘釘在 2026-07-01 上午 10 點(本機時區)。
@@ -2803,6 +2865,55 @@ const BLOCKS = {
           await page.keyboard.press('Escape'); await waitSel(detailSel, 'closed')
         }
         await page.emulateMedia({ reducedMotion: null })
+      }
+      // DT-switch-same / DT-switch(標準密度;BL-233 依賴升版回歸,新項待編號):詳情開著時再點同一筆 = 詳情留著;點另一筆 = 換成那一筆
+      // (標記移到那一段、焦點在詳情裡)。calendar.spec.md「點外面」沒寫這兩句,期望值 = 升版前鎖檔(@radix-ui/react-popover 1.1.15)的實際行為(2026-12-07 實測)。
+      // popover 1.3 起點外關閉延到 click 才判:沒有「按下就先關」(calendar-detail-state.ts pressDetailOpener)時,click 打開那一筆之後
+      // 延後的點外關閉再把它關掉 → 兩格紅。對照組(swallowPress):按下事件方塊那一下不讓 React 收到(改從 document 補發給 Radix)→ 兩格必紅。
+      if (density === 'md' && (!mutate || mutate.swallowPress)) {
+        const settled = () => page.waitForFunction((s) => {
+          const el = document.querySelector(s)
+          return !el || (el.getAttribute('data-state') === 'open' && !el.getAnimations().some((a) => a.playState === 'running'))
+        }, detailSel, { timeout: 10000 }).then(() => true, () => false)
+        const readSwitch = () => page.evaluate((s) => {
+          const d = document.querySelector(`${s}[data-state="open"]`)
+          const marked = [...document.querySelectorAll('[data-calendar-tile][data-detail-open]')].map((t) => t.getAttribute('data-calendar-event-id'))
+          return { open: Boolean(d), marked: marked.join(' / '), focusIn: Boolean(d && d.contains(document.activeElement)) }
+        }, detailSel)
+        // 點得到的點:方塊左段(最多 40)正中、命中的是方塊自己(沒被詳情蓋住);id 給 null = 「設計審查」以外的第一筆
+        const hittable = (id) => page.evaluate(({ s, id }) => {
+          for (const t of document.querySelectorAll('[data-calendar-tile][data-calendar-event-id]')) {
+            const own = t.getAttribute('data-calendar-event-id')
+            if (id ? own !== id : own === 'd1') continue
+            const r = t.getBoundingClientRect(); if (r.width < 24) continue
+            const x = r.left + Math.min(r.width / 2, 40), y = r.top + r.height / 2
+            const hit = document.elementFromPoint(x, y)
+            if (hit && t.contains(hit) && !hit.closest(s)) return { x, y, id: own, name: (t.getAttribute('aria-label') ?? '').split(',')[0] }
+          }
+          return null
+        }, { s: detailSel, id })
+        if (mutate?.swallowPress) await page.evaluate(swallowPress, mutate.swallowPress)
+        await page.click('[data-calendar-tile][data-calendar-event-id="d1"]')
+        const opened = await waitSel(detailSel, 'open')
+        const a = opened ? await hittable('d1') : null
+        if (!a) instrumentFails.push({ cell: 'DT-switch-same', detail: `詳情${opened ? '開了,但「設計審查」被詳情蓋住' : '沒打開'} —— 量不到再點同一筆` })
+        else {
+          await page.mouse.click(a.x, a.y); await frames(4); await settled(); await frames(4)
+          const s0 = await readSwitch()
+          check('DT-switch-same', s0.open && s0.marked === 'd1' && s0.focusIn,
+            `詳情開著時再點「設計審查」:詳情${s0.open ? '開著' : '關了'}、帶標記的那一段 ${s0.marked || '(無)'}、焦點${s0.focusIn ? '在詳情裡' : '不在詳情裡'}(期望 = 升版前:留著、標記 d1、焦點在詳情裡)`)
+          if (!s0.open) { await page.click('[data-calendar-tile][data-calendar-event-id="d1"]'); await waitSel(detailSel, 'open') }
+        }
+        const b = (await page.$(`${detailSel}[data-state="open"]`)) ? await hittable(null) : null
+        if (!b) instrumentFails.push({ cell: 'DT-switch', detail: '詳情沒開著,或找不到沒被詳情蓋住的另一筆 —— 量不到換一筆' })
+        else {
+          await page.mouse.click(b.x, b.y); await frames(4); await settled(); await frames(4)
+          const s1 = await readSwitch()
+          check('DT-switch', s1.open && s1.marked === b.id && s1.focusIn,
+            `詳情開著時點另一筆「${b.name}」:詳情${s1.open ? '開著' : '關了'}、帶標記的那一段 ${s1.marked || '(無)'}(應 = ${b.id})、焦點${s1.focusIn ? '在詳情裡' : '不在詳情裡'}(期望 = 升版前:換成那一筆、焦點在詳情裡)`)
+        }
+        for (let i = 0; i < 3 && (await page.$(`${detailSel}[data-state="open"]`)); i++) { await page.keyboard.press('Escape'); await frames(4) }
+        await waitSel(detailSel, 'closed')
       }
       if (density !== 'md' || mutate) continue
       // DT-commit / DT-blank(只在標準密度、正式跑):改標題 → 月格跟著換;清空提交 → 還原原值
@@ -3235,6 +3346,20 @@ const REMOUNT_WITHOUT_RESIZE_OBSERVER = async () => {
 const VIEW_SHELL_CELLS = (prefix, mode = null) => ['month', 'week', 'day', 'agenda'].flatMap((view) =>
   (mode ? [mode] : ['framed', 'flush']).flatMap((m) => ['md', 'lg'].map((density) => `${prefix}-${view}-${m}-${density}`)))
 // 每個突變:套在哪個區塊、預期哪幾格紅(其他格紅不算數,也不要求綠)
+/**
+ * 對照組 swallowPress 用(BL-233 依賴升版回歸):按下 sel 那一下不讓 React 收到 —— 視窗捕獲階段擋掉,改從 document 補發一份給 Radix 的點外判斷
+ * = 拿掉 Calendar 的「按下就先關」(calendar-detail-state.ts pressDetailOpener / calendar-grid-helpers.ts closeOtherMoreList),其餘照常
+ */
+function swallowPress(sel) {
+  addEventListener('pointerdown', (e) => {
+    if (e.__resent || !(e.target instanceof Element) || !e.target.closest(sel)) return
+    e.stopImmediatePropagation()
+    const copy = new PointerEvent('pointerdown', e)
+    copy.__resent = true
+    document.dispatchEvent(copy)
+  }, true)
+}
+
 const MUTANTS = [
   { name: '星期列搬出格陣', block: 'layout', expect: ['H1'], dom: () => { const g = document.querySelector('[role="grid"]'); const row = g?.querySelector('[role="row"]'); if (g && row) g.parentElement.insertBefore(row, g) } },
   { name: '週列高改 auto', block: 'layout', expect: ['W1'], css: '[role="grid"] [data-radix-scroll-area-viewport] > div > div { grid-template-rows: none !important; }' },
@@ -3510,6 +3635,7 @@ const MUTANTS = [
   { name: '標題列跟著捲(外殼自己捲、內文區不捲)', block: 'moreList', expect: ['ML-sticky@md', 'ML-sticky@lg'], css: '[data-calendar-more-list] { overflow-y: auto !important; } [data-calendar-more-list] [data-slot="surface-body"] { flex: none !important; overflow: visible !important; }' },
   { name: '清單底部沒有內距(最後一列貼底)', block: 'moreList', expect: ['ML-bottom@md', 'ML-bottom@lg'], css: '[data-calendar-more-list] [data-slot="surface-body"] { padding-bottom: 0 !important; }' },
   { name: '點外面關清單後焦點被搶回「+N」', block: 'moreList', expect: ['ML-outside@md', 'ML-outside@lg'], dom: () => document.addEventListener('pointerup', (e) => { if (e.target instanceof Element && e.target.closest('[data-calendar-more], [data-calendar-more-list]')) return; setTimeout(() => document.querySelector('[data-calendar-more="2026-07-22"]')?.focus(), 30) }, true) },
+  { name: '清單開著時按下另一天的「+N」不先關(只剩延到 click 的點外關閉)', block: 'moreList', expect: ['ML-switch', 'ML-switch-week'], swallowPress: '[data-calendar-more]' },
   // DT 事件詳情浮層:每一格一個退步
   { name: '詳情拿掉 aria-labelledby(浮層沒有名字)', block: 'detail', expect: ['DT-name@md', 'DT-name@lg'], detailDom: () => document.querySelector('[data-calendar-event-detail]')?.removeAttribute('aria-labelledby') },
   { name: '標題列放回 sm 欄位高的佔位(2026-11-27 前可編輯標題列的高,52 / 56)', block: 'detail', expect: ['DT-head@md', 'DT-head@lg'], css: '[data-calendar-event-detail] [data-slot="surface-header"] { --surface-chrome-slot-h: var(--field-height-sm) !important; }' },
@@ -3539,6 +3665,7 @@ const MUTANTS = [
   { name: 'Esc 關詳情後焦點不回事件', block: 'detail', expect: ['DT-esc@md', 'DT-esc@lg'], detailDom: () => document.querySelectorAll('[data-calendar-event-id]').forEach((el) => { el.focus = () => {} }) },
   { name: '從清單開時詳情沒貼著清單(往右偏 40)', block: 'detail', expect: ['DT-list'], css: '[data-calendar-event-detail] { margin-left: 40px !important; }' },
   { name: '點外面沒提交(改成按 Esc 取消編輯再關,地點沒存)', block: 'detail', expect: ['DT-outside'], outsideAsEscape: true },
+  { name: '詳情開著時按下事件不先關(只剩延到 click 的點外關閉)', block: 'detail', expect: ['DT-switch-same', 'DT-switch'], swallowPress: '[data-calendar-tile]' },
   { name: '只能看時欄位裡多一顆可點的鈕', block: 'detail', expect: ['DT-readonly'], readonlyDom: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="time"]'); const b = document.createElement('button'); b.textContent = '編輯'; f?.append(b) } },
   { name: '只能看時空的地點欄照樣列出', block: 'detail', expect: ['DT-readonly'], readonlyDom: () => { const g = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="time"]')?.parentElement; const f = document.createElement('div'); f.setAttribute('data-calendar-detail-field', 'location'); g?.append(f) } },
   { name: '還回來的焦點是看得見的焦點(先按 Shift 再交還)→ 提示照開', block: 'detail', expect: ['DT-tip'], tipFocusVisible: true },

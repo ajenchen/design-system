@@ -10,11 +10,13 @@
                               is held to must turn red on the rAF marker, with page.clock's double step as the reason
   layout/take_layout          the layout check every mark runs (filmcheck layout): at mark "clean" no error on any of
                               the designed cases of layout.html; at "broken" an error naming each defect the take added
-  readonly-*/take_layout_readonly   the layout check is read only (BL-216 (7c)), f*.jpg compared byte for byte:
-                              readonly-on = readonly-on2 (the capture repeats itself, else "same frames" proves nothing:
-                              red as a broken instrument), readonly-off (CAPTURE_LAYOUT=0) = readonly-on, and
-                              readonly-write (make_mutant.cjs layout-write) differs from readonly-off from the first mark
-                              on and not before
+  readonly-*/take_layout_readonly   the layout check is read only (BL-216 (7c)), f*.jpg compared byte for byte over
+                              four captures, the check on twice (readonly-on, -on2) and off twice (readonly-off, -off2,
+                              CAPTURE_LAYOUT=0): at every frame one with the check on is the same file as one with it
+                              off; the four are the same at every frame but at most one (the capture repeats itself,
+                              else "same frames" proves nothing: red as a broken instrument); and readonly-write
+                              (make_mutant.cjs layout-write) differs from both off captures from the first mark on and
+                              not before
 
 Direct measurements (CSS px, frames):
   caret     dark pixels in the field flip on/off: every phase 30 +/- 1 frames (Chromium 500 ms), after the click and
@@ -34,11 +36,12 @@ usage: python3 -I check_self_clocked.py <out dir of self_clocked.sh>     exit 0 
        python3 -I check_self_clocked.py --mutant <take dir>               only the mutant judgement (exit 0 = caught, 1 = not);
                                                                           scripts/tests/test_self_clocked_judge.py runs it on
                                                                           synthetic takes, both ways, without a browser
-       python3 -I check_self_clocked.py --readonly <on> <on2> <off> <write>   only the read-only judgement on four take dirs
+       python3 -I check_self_clocked.py --readonly <on> <on2> <off> <off2> <write>   the read-only judgement on five take dirs
                                                                           (exit 0 = proven, 1 = not); the same self-test runs
                                                                           it on synthetic takes, every way it can fail
 """
 import glob
+import itertools
 import json
 import os
 import subprocess
@@ -378,13 +381,45 @@ def differing(a, b, boxes=None):
     return [i for i in diff if i not in off], off, len(fa), len(fb)
 
 
-def readonly(on, on2, off, write):
-    """BL-216 (7c): the layout check only reads. The same take with the check on and off (CAPTURE_LAYOUT=0) must give
-    the same f*.jpg byte for byte. That proves something only if (a) two captures with the check on agree byte for byte
-    (else a difference could be the capture, not the check: red as a broken instrument, not as a finding), (b) the check
-    really ran at marks inside the take, and (c) a check that writes (make_mutant.cjs layout-write) is caught, for its
-    own reason: its frames differ from the first check on, never before."""
-    takes = {'on': on, 'on2': on2, 'off': off, 'write': write}
+# The capture does not always repeat a frame by itself: CI saw one frame of take_layout_readonly.cjs ([76], in its smooth
+# scroll) differ between two captures in 2 of 15 runs, with the layout check on and off alike (run 47570298403: on / on2
+# and on / off; run 47679942201: on / off while on = on2). More such frames than this in one run is a capture that does
+# not repeat itself: red as a broken instrument (fail closed past what CI has shown)
+NOT_REPEATED_MAX = 1
+RO_ON, RO_OFF = ('on', 'on2'), ('off', 'off2')
+
+
+def frame_groups(takes, n, boxes):
+    """For each of the first n frames, the captures grouped by "the same file" (byte for byte, or the video one frame
+    off): two captures share a group when a chain of same-file pairs joins them. Also the video-excused frames per pair."""
+    names = list(takes)
+    diff, video = {}, {}
+    for x, y in itertools.combinations(names, 2):
+        d, v, _, _ = differing(takes[x], takes[y], boxes)
+        diff[(x, y)], video[(x, y)] = set(d), v
+    groups = []
+    for i in range(n):
+        joined = {k: frozenset([k]) for k in names}
+        for (x, y), d in diff.items():
+            if i not in d and joined[x] != joined[y]:
+                merged = joined[x] | joined[y]
+                for k in merged:
+                    joined[k] = merged
+        groups.append(sorted({g for g in joined.values()}, key=lambda g: min(names.index(k) for k in g)))
+    return groups, video
+
+
+def readonly(on, on2, off, off2, write):
+    """BL-216 (7c): the layout check only reads. The same take is captured with the check on twice and off twice
+    (CAPTURE_LAYOUT=0); the check changes no frame when, at every frame, a capture with it on is the same f*.jpg byte for
+    byte as one with it off. That proves something only if (a) the captures repeat themselves: all four the same at every
+    frame but at most NOT_REPEATED_MAX, and a frame they do not repeat still has an on / off pair the same there (else a
+    difference could be the capture, not the check: red as a broken instrument, not as a finding), (b) the check really
+    ran at marks inside the take and ran none in the off captures, and (c) a check that writes (make_mutant.cjs
+    layout-write) is caught, for its own reason: its frames differ from both off captures from its first check on, never
+    before. A check that writes does it in both captures with the check on (the same code at the same marks), so at such
+    a frame on / on2 split from off / off2 and no on / off pair is the same: never taken for a frame not repeated."""
+    takes = {'on': on, 'on2': on2, 'off': off, 'off2': off2, 'write': write}
     metas = {}
     for k, t in takes.items():
         mp = os.path.join(t, 'meta.json')
@@ -392,35 +427,54 @@ def readonly(on, on2, off, write):
             report('FAIL', f'read only: no capture at {t} ({k}; nothing to compare is not a proof)')
             return
         metas[k] = json.load(open(mp))
-    n = len(frame_files(on))
+    names = RO_ON + RO_OFF
+    counts = {k: len(frame_files(t)) for k, t in takes.items()}
+    n = counts['on']
     lay = metas['on'].get('layout', {})
     at = sorted({c['frame'] for c in lay.get('checks', [])})
     inside = [f for f in at if 0 < f < n]
     report('ok' if inside and not lay.get('failed') and not lay.get('off') else 'FAIL',
            f'read only: the check ran inside the take, at frames {at} of {n} (could not run: {len(lay.get("failed", []))})')
-    off_lay = metas['off'].get('layout', {})
-    report('ok' if off_lay.get('off') and not off_lay.get('checks') else 'FAIL',
-           f'read only: the CAPTURE_LAYOUT=0 capture ran no check (off: {bool(off_lay.get("off"))}, checks: {len(off_lay.get("checks", []))})')
+    offs = {k: metas[k].get('layout', {}) for k in RO_OFF}
+    report('ok' if all(o.get('off') and not o.get('checks') for o in offs.values()) else 'FAIL',
+           'read only: the CAPTURE_LAYOUT=0 captures ran no check ('
+           + ', '.join(f'{k} off: {bool(o.get("off"))}, checks: {len(o.get("checks", []))}' for k, o in offs.items()) + ')')
+    same_count = len({counts[k] for k in names}) == 1
+    report('ok' if same_count else 'FAIL',
+           'read only: the four captures have the same frames (' + ', '.join(f'{k} {counts[k]}' for k in names) + ')')
     boxes = video_boxes(metas['on'])
-    d, v, a, b = differing(on, on2, boxes)
-    report('ok' if not d and a == b else 'FAIL',
-           f'read only: two captures with the check on are the same file for file ({a} and {b} frames, {len(d)} differ'
-           + (f': {d[:10]}; the capture does not repeat itself, so identical frames cannot prove the check reads only' if d else '') + ')')
-    if v:
-        report('info', f'read only: on and on2 differ only by the video one frame off at {v[:10]} (the video lock is +/- 1 frame)')
-    d, v, a, b = differing(on, off, boxes)
-    report('ok' if not d and a == b else 'FAIL',
-           f'read only: the check changes no frame, on and off the same file for file ({a} and {b} frames, {len(d)} differ'
-           + (f': {d[:10]}, the first check at frame {at[0] if at else None}' if d else '') + ')')
-    if v:
-        report('info', f'read only: on and off differ only by the video one frame off at {v[:10]} (the video lock is +/- 1 frame)')
+    groups, video = frame_groups({k: takes[k] for k in names}, min(counts[k] for k in names), boxes)
+
+    def mixed(g):
+        return any(k in g for k in RO_ON) and any(k in g for k in RO_OFF)
+
+    def show(i):
+        return f'{i} [' + ' | '.join('+'.join(sorted(g, key=names.index)) for g in groups[i]) + ']'
+
+    changed = [i for i, gs in enumerate(groups) if not any(mixed(g) for g in gs)]
+    not_repeated = [i for i, gs in enumerate(groups) if len(gs) > 1 and i not in changed]
+    repeats = len(not_repeated) <= NOT_REPEATED_MAX
+    report('ok' if repeats else 'FAIL',
+           f'read only: the captures repeat themselves, all four the same file at every frame but at most {NOT_REPEATED_MAX}'
+           f' ({len(not_repeated)} not' + (': ' + '; '.join(show(i) for i in not_repeated[:10]) if not_repeated else '')
+           + ('' if repeats else '; the capture does not repeat itself, so identical frames cannot prove the check reads only')
+           + ')')
+    report('ok' if not changed and same_count else 'FAIL',
+           f'read only: the check changes no frame, at every frame a capture with it on is the same file as one with it off'
+           f' ({len(groups)} frames, {len(changed)} not' + (': ' + '; '.join(show(i) for i in changed[:10])
+                                                           + f', the first check at frame {at[0] if at else None}' if changed else '') + ')')
+    vids = sorted({i for v in video.values() for i in v})
+    if vids:
+        report('info', f'read only: captures differ only by the video one frame off at {vids[:10]} (the video lock is +/- 1 frame)')
     w_at = sorted({c['frame'] for c in metas['write'].get('layout', {}).get('checks', [])})
-    d, _, a, b = differing(write, off, boxes)
+    d_off, _, a, b = differing(write, off, boxes)
+    d_off2, _, _, b2 = differing(write, off2, boxes)
+    d = sorted(set(d_off) & set(d_off2))
     first = w_at[0] if w_at else None
-    caught = bool(d) and a == b and first is not None and min(d) >= first
+    caught = bool(d) and a == b == b2 and first is not None and min(d) >= first
     report('ok' if caught else 'FAIL',
            f'read only: a check that writes is caught from its first run on and not before ({len(d)} of {a} frames differ from'
-           f' the capture without the check, first {min(d) if d else None}; its first check at frame {first})')
+           f' both captures without the check, first {min(d) if d else None}; its first check at frame {first})')
 
 
 def main():
@@ -428,7 +482,7 @@ def main():
         mutant(sys.argv[2])
         sys.exit(0 if results == ['ok'] else 1)
     if sys.argv[1] == '--readonly':
-        readonly(*sys.argv[2:6])
+        readonly(*sys.argv[2:7])
         sys.exit(0 if 'ok' in results and all(r in ('ok', 'info') for r in results) else 1)
     out = sys.argv[1]
     judge('fixed', os.path.join(out, 'fixed', 'take_self_clocked'), True)
@@ -440,7 +494,7 @@ def main():
     print('layout (the layout check, on a page made to overflow)')
     layout(out)
     print('read only (the layout check changes no frame)')
-    ro = [os.path.join(out, d, 'take_layout_readonly') for d in ('readonly-on', 'readonly-on2', 'readonly-off', 'readonly-write')]
+    ro = [os.path.join(out, d, 'take_layout_readonly') for d in ('readonly-on', 'readonly-on2', 'readonly-off', 'readonly-off2', 'readonly-write')]
     readonly(*ro)
     fails, notrun = results.count('FAIL'), results.count('NOT RUN')
     print(f'\n{"FAIL" if fails else "PASS"}: {fails} failed, {notrun} not run, {results.count("ok")} ok, {results.count("info")} info')

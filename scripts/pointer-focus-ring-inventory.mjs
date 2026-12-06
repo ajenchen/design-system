@@ -17,13 +17,19 @@
 //   框要真的畫出來),`--assert` 時一起跑。
 // `--emulate-tabs-mousedown-focus`:DS 本身裝的 Radix Tabs 是 1.1.13(按下時不自己聚焦),產品端照依賴範圍 ^1.1.13 裝到 1.2.1(按下時
 //   `event.currentTarget.focus()`,https://unpkg.com/@radix-ui/react-tabs@1.2.1/dist/index.mjs 第 127–130 行)—— 在頁面上 capture mousedown
-//   對分頁呼叫 focus(),重現產品端的狀況(workspace 2026-11-30 回報的就是這個)。
-// 對照組 `--selftest`:只量 Tabs / Slider、開 emulate,在量到焦點之後把 data-pointer-focus 拿掉(= 修前沒接守衛)→ 必須抓到「滑鼠點出框」。
+//   對分頁呼叫 focus(),重現產品端的狀況(workspace 2026-11-30 回報的就是這個)。0.1.0-beta.161 起 DS 鎖檔也是 1.2.2(BL-233),真的分頁
+//   按下時就會自己 focus()(node_modules/@radix-ui/react-tabs/dist/index.mjs:129);模擬留著,鎖檔退回 1.1 時照樣量得到產品端的情形。
+// `--emulate-focus-visible-option-ignored`(`--focused` / `--selftest` 自動開):Radix Slider 1.6 按下把手時呼叫
+//   `focus({ preventScroll: true, focusVisible: false })`(node_modules/@radix-ui/react-slider/dist/index.mjs:390);認得 `focusVisible` 選項的瀏覽器
+//   (MDN「`false` to prevent visible indication that the element is focused」,https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/focus)
+//   不會判 :focus-visible —— Chromium 就是,所以這裡量不到守衛的作用(2026-12-06 實量:把手 6 筆拿掉 data-pointer-focus 後 :focus-visible 仍是 false)。
+//   不認這個選項的瀏覽器照舊判成立、靠守衛擋;在頁面上把 focus() 的 focusVisible 選項拿掉,重現那種瀏覽器。
+// 對照組 `--selftest`:只量 Tabs / Slider、開兩種模擬,在量到焦點之後把 data-pointer-focus 拿掉(= 修前沒接守衛)→ 必須抓到「滑鼠點出框」。
 // 實測紀錄(2026-12-01):0.1.0-beta.157 建置 1180 則 story 全開、共 1050 次點擊(其中 715 則因種類都已點過而 0 次)→ Slider 把手 8 種 12 筆(Radix Slider 1.3 按下時自己 focus());
 //   加 emulate 後 Tabs 分頁同樣出框。CI:PR 閘只量 Tabs / Slider(`npm run test:pointer-focus-ring`,約 1 分鐘);全 DS 那一遍(同上取樣)在 focus-deep-gates.yml(約 25 分鐘)。
 //   沒量到的:浮層打開後裡面的控件、同種控件第 3 次以後的出現、每則第 9 顆以後;要擴大就調 --per-sig / --max-per-story。
 //
-// Run: `node scripts/pointer-focus-ring-inventory.mjs [--static=<dir>] [--json=<out>] [--only=<regex>] [--focused] [--assert] [--emulate-tabs-mousedown-focus] [--selftest]`
+// Run: `node scripts/pointer-focus-ring-inventory.mjs [--static=<dir>] [--json=<out>] [--only=<regex>] [--focused] [--assert] [--emulate-tabs-mousedown-focus] [--emulate-focus-visible-option-ignored] [--selftest]`
 //
 // @gate-contract
 //   保證: 滑鼠點一下不會畫出鍵盤焦點框(PR 閘量 Tabs 分頁與 Slider 把手,含產品端 Radix Tabs 1.2 按下即聚焦的情形):點前先按 Shift(= 稍早用過鍵盤),
@@ -47,6 +53,8 @@ const S = resolve(arg('static', join(process.cwd(), 'storybook-static')))
 const FOCUSED = process.argv.includes('--focused') || SELFTEST
 const ONLY = arg('only', FOCUSED ? 'components-(tabs|slider)-' : null)
 const EMULATE_TABS = process.argv.includes('--emulate-tabs-mousedown-focus') || SELFTEST
+/** 不認 focus() `focusVisible` 選項的瀏覽器(見檔頭);PR 閘(`--focused`)與對照組一律開,全 DS 那一遍由 workflow 明寫 */
+const EMULATE_FV_IGNORED = process.argv.includes('--emulate-focus-visible-option-ignored') || FOCUSED
 /** 鍵盤那一面:[story id, 要走到的控件(CSS)] —— 從 body 真按 Tab,走到第一個符合的控件時框要真的畫出來 */
 const KEYBOARD_PROBES = [
   ['design-system-components-tabs-展示--default', '[role="tab"]'],
@@ -67,6 +75,17 @@ if (EMULATE_TABS) await pg.addInitScript(() => {
     const tab = e.button === 0 && !e.ctrlKey && e.target instanceof Element ? e.target.closest('[role="tab"]:not([disabled])') : null
     if (tab instanceof HTMLElement) tab.focus()
   }, true)
+})
+// 不認 focusVisible 選項的瀏覽器(見檔頭):focus() 收到的選項拿掉 focusVisible,其餘照傳;每次導覽都裝
+if (EMULATE_FV_IGNORED) await pg.addInitScript(() => {
+  const focus = HTMLElement.prototype.focus
+  HTMLElement.prototype.focus = function (options) {
+    if (options && typeof options === 'object' && 'focusVisible' in options) {
+      const { focusVisible: _ignored, ...rest } = options
+      return focus.call(this, rest)
+    }
+    return focus.call(this, options)
+  }
 })
 
 /** 頁面端:候選控件(看得到、可點、不是文字輸入);回 [{ i, sig, label, x, y }] */

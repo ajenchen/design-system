@@ -32,6 +32,10 @@ const report404 = () => { if (server.notFound.length) console.error('同源 404:
 const SELFTEST = process.argv.includes('--selftest')
 
 const STORY_SEGMENTED = 'design-system-components-segmentedcontrol-展示--disabled-reason-probe'
+// SegmentedControl(Radix toggle-group type="single")那一組單選鈕的外框:認「裝著這些 radio 的那一組」,不認某一版的 role 字。
+// toggle-group 1.1.11(DS 範圍 ^ 的下緣)輸出 role="group"(dist/index.mjs:107),1.2.2 起單選輸出 role="radiogroup"(dist/index.mjs:28;BL-233 鎖檔升版)。
+// 只認 group 的寫法在新鎖檔上 30 秒等不到 7 顆 radio → 儀器失效(2026-12-07 本機兩趟重現)。
+const RADIO_GROUP = ':is([role="group"], [role="radiogroup"])'
 const STORY_CALENDAR = 'design-system-components-calendar-展示--views-coming-soon'
 const STORY_MENU = 'design-system-components-dropdownmenu-展示--switch-items'
 const STORY_COMMAND = 'design-system-internal-command-展示--disabled-reason-with-own-description'
@@ -135,14 +139,14 @@ async function press(page, key) {
   await page.keyboard.press(key)
   await waitForFocusStable(page, { frames: 5 })
 }
-const checkedValue = (page, groupName) => page.evaluate((g) => {
-  const group = document.querySelector(`[role="group"][aria-label="${g}"]`)
+const checkedValue = (page, groupName) => page.evaluate(([g, container]) => {
+  const group = document.querySelector(`${container}[aria-label="${g}"]`)
   const on = group?.querySelector('[role="radio"][aria-checked="true"]')
   if (!on) return null
   const clone = on.cloneNode(true)
   for (const hidden of clone.querySelectorAll('[hidden]')) hidden.remove()
   return on.getAttribute('aria-label') ?? clone.textContent?.trim()
-}, groupName)
+}, [groupName, RADIO_GROUP])
 
 async function applyMutant(page, mutant) {
   if (!mutant) return
@@ -157,7 +161,7 @@ async function runOnce(page, mutant) {
   {
     // ── SegmentedControl:文字組「清單 / 看板(停用、沒原因)/ 時間軸(停用、有原因)/ 行事曆」+ 只有圖示組「靠左 / 置中 / 靠右(停用、有原因)」──
     await openStory(page, storyUrl(STORY_SEGMENTED), {
-      waitFor: () => document.querySelectorAll('[role="group"] [role="radio"]').length === 7,
+      waitFor: (container) => document.querySelectorAll(`${container} [role="radio"]`).length === 7, waitForArg: RADIO_GROUP,
       settleFrames: 5, notFound: server.notFound,
     })
     await applyMutant(page, mutant)

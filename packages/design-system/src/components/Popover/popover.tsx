@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { Button } from "@/design-system/components/Button/button"
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, capHeight, coverAnchorHidden, coverAnchorPosition, type OverlayClipEdges } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
@@ -15,6 +15,7 @@ import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useRegisterVirtualAnchor, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
+import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 
 /**
  * Popover — Radix Popover + 設計系統 token
@@ -175,29 +176,6 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 // (Calendar 示範殼開著時點另一個事件;閘 scripts/overlay-cover-anchor-invariant.mjs M 列,對照突變 = 那個寫法)。
 type CoverAwareAnchor = { getBoundingClientRect: () => DOMRect; readonly contextElement: Element | undefined }
 type MeasurableSource = { getBoundingClientRect?: () => DOMRect }
-
-/**
- * 錨點的裁切祖先在各軸的可見範圍(給 `coverAnchorHidden`;同 floating-ui 找裁切祖先的走法,簡化成三條):
- * 那一軸 overflow 不是 visible 才算裁那一軸;絕對定位元素只被它的包含區塊(定位過的祖先)以上裁,中間的靜態祖先不算;
- * 固定定位之後不再往上(包含區塊是視窗,視窗另外判)。`body` / `html` 不算(它們的 overflow 交給視窗)。
- */
-function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
-  const view = anchor.ownerDocument.defaultView
-  if (!view) return []
-  const edges: OverlayClipEdges[] = []
-  let position = view.getComputedStyle(anchor).position
-  for (let el = anchor.parentElement; el && position !== "fixed" && el !== el.ownerDocument.body && el !== el.ownerDocument.documentElement; el = el.parentElement) {
-    const style = view.getComputedStyle(el)
-    if (position === "absolute" && style.position === "static") continue
-    position = style.position
-    const clipX = style.overflowX !== "visible"
-    const clipY = style.overflowY !== "visible"
-    if (!clipX && !clipY) continue
-    const r = el.getBoundingClientRect()
-    edges.push({ ...(clipX ? { left: r.left, right: r.right } : null), ...(clipY ? { top: r.top, bottom: r.bottom } : null) })
-  }
-  return edges
-}
 
 function coverAwareAnchorOf(source: MeasurableSource, coverContent: () => HTMLElement | null | undefined): CoverAwareAnchor {
   return {
@@ -390,16 +368,19 @@ const PopoverContent = React.forwardRef<
   const attachDroppedPress = droppedPress.attach
   const coverRef = React.useRef(coverAnchor)
   coverRef.current = coverAnchor
+  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;只露一小條也算看得到)。蓋在錨點上時不經它(上方 coverAwareAnchorOf 另判)
+  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached)
   const innerRef = React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
     attachExitFocus(node)
     attachLayer(node)
     attachDroppedPress(node)
+    attachAnchorVisibility(node)
     // 蓋在錨點上:PopoverAnchor 的虛擬錨點在定位計算的那一刻讀這個節點的尺寸(見 PopoverAnchor 上方「蓋在錨點上」)
     if (anchorRegistry) anchorRegistry.coverContent.current = node && coverRef.current ? node : null
     if (typeof ref === 'function') ref(node)
     else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-  }, [ref, attachExitFocus, attachLayer, attachDroppedPress, anchorRegistry])
+  }, [ref, attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, anchorRegistry])
   // 開發期提醒:coverAnchor 的位置由 PopoverAnchor 的虛擬錨點算,沒有它就只是一般擺法(Anchor 的登記在 layout effect,這裡讀得到)
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production' && coverAnchor && anchorRegistry && !anchorRegistry.virtualAnchor.current) {
@@ -449,7 +430,9 @@ const PopoverContent = React.forwardRef<
             coverAnchor
               ? "origin-center data-[cover-anchor-hidden]:invisible data-[cover-anchor-hidden]:pointer-events-none"
               : ["data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-                "origin-[var(--radix-popover-content-transform-origin)]"],
+                "origin-[var(--radix-popover-content-transform-origin)]",
+                // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
+                ANCHOR_VISIBILITY_CLASS],
             // width="hug":排在預設 w-72 之後、consumer className 之前(tailwind-merge 取後者;consumer 自己的 w-* 仍可蓋)
             width === "hug" && "w-auto",
             className

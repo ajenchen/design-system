@@ -54,7 +54,15 @@ export function resolveEventColor(color: CategoricalColor | undefined): Categori
 //(calendar.spec.md「renderEventTile 的鍵盤責任歸屬」);裡面才是長相。
 
 /** 一段事件可點(開事件)或唯讀(什麼都不發生)。唯讀 = readOnlyEvents 或這一筆的 readOnly,由 Calendar 本體的 eventModeOf 一支判斷。 */
-export type EventPieceMode = { readOnly: true } | { readOnly: false; onEventClick: (event: CalendarEvent, details: { anchor: HTMLElement }) => void }
+export type EventPieceMode = { readOnly: true } | {
+  readOnly: false
+  onEventClick: (event: CalendarEvent, details: { anchor: HTMLElement }) => void
+  /**
+   * 滑鼠主鍵按下這一段的那一刻(click 之前)。只有點了開內建詳情的事件有:詳情開著時按下另一筆(或同一筆),
+   * 照升版前的時序先關、click 再開(./calendar-detail-state.ts pressDetailOpener)
+   */
+  onEventPress?: (press: PointerEvent) => void
+}
 
 /**
  * 一段事件放在哪(宿主):
@@ -108,6 +116,12 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
 ) {
   // 每一段 / 每一列都帶事件 id:詳情關掉時打開它的那一段不在了(事件被移走)→ 焦點改給事件新位置的方塊(calendar.spec.md「點外面」最後一句)
   const rest = { ...restProps, 'data-calendar-event-id': event.id, 'data-detail-open': detailOpen ? '' : undefined }
+  // 可點時的按下(EventPieceMode onEventPress):呼叫端自己的 onPointerDown 照跑,主鍵才交出去
+  const onEventPress = mode.readOnly ? undefined : mode.onEventPress
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    restProps.onPointerDown?.(e)
+    if (e.button === 0) onEventPress?.(e.nativeEvent)
+  }
   // 外形 = 事件列 = Tag md(calendar.spec.md「間距」【SPACING(定)】):高 h-[var(--tag-height-md)](24)、rounded-md。
   // 斷開那一端直角【Q3(定)】:斷開 = 這一段不含事件真正的起點 / 終點(segment.isStart / isEnd 為假 —— 換週、可見範圍外、被「+N」切開、
   // 被藏起來的日子切開都是;calendar-layout.ts CalendarEventSegment 的定義)。只拿掉該端圓角,不新增箭頭等形狀。
@@ -144,6 +158,7 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
         {...rest}
         style={style}
         data-calendar-list-row=""
+        onPointerDown={handlePointerDown}
         onClick={(e) => {
           onClick?.(e)
           // anchor = 被點的那一列(calendar.spec.md「點清單裡的事件」:onEventClick 帶 { anchor } = 被點的那一列)
@@ -207,6 +222,7 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
       tabIndex={-1}
       data-calendar-tile=""
       {...escapeLayerProps(true)}
+      onPointerDown={handlePointerDown}
       onClick={(e) => {
         onClick?.(e)
         // 點事件不會變成在這天新增【Q6(定)】:格子略過落在事件上的點擊(CALENDAR_OWN_CLICK;長條的 DOM 在它這一週第一個看得見的日子,

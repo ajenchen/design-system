@@ -304,10 +304,14 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     const bar = calendarEventBar<CategoricalColor>(event.color, eventSourceOf(event))
     return { color: resolveEventColor(bar.color), onFill: bar.onFill }
   }
+  // 開內建詳情的事件多掛「按下」:詳情開著時按下另一筆照升版前的時序先關、click 再開(./calendar-detail-state.ts pressDetailOpener)。
+  // 跟著 click 的去向走(去向 = openDetail 才掛),開不開詳情仍只由下面那一處 calendarEventOpensDetail 決定
+  const withDetailPress = (mode: Extract<EventPieceMode, { readOnly: false }>): EventPieceMode =>
+    mode.onEventClick === openDetail ? { ...mode, onEventPress: pressDetailOpener } : mode
   const eventModeOf = (event: CalendarEvent): EventPieceMode =>
     calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents)
       ? { readOnly: true }
-      : { readOnly: false, onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) }
+      : withDetailPress({ readOnly: false, onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) })
   const resolvedToday = todayProp ?? new Date()
   // Controlled / uncontrolled refDate
   const [internalRef, setInternalRef] = React.useState<Date>(
@@ -450,7 +454,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const [moreListDay, setMoreListDay] = React.useState<string | null>(null)
 
   // ── 事件詳情浮層(calendar.spec.md「事件詳情浮層」;狀態住 ./calendar-detail-state.ts,外殼與欄位 ./calendar-event-detail.tsx)──
-  const { openDetail, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn } = useCalendarEventDetail({
+  const { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn } = useCalendarEventDetail({
     normalizedEvents, eventDetail, moreListDay, monthLayout, gridRef, entryDayRef, dayStopByIso,
   })
 
@@ -716,6 +720,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           readFormat={detailReadFormat}
           dateFormat={detailDateFormat}
           onClose={closeDetail}
+          isSwitchPress={isSwitchPress}
           onCloseAutoFocus={handleDetailCloseAutoFocus}
           onChange={handleDetailChange}
           onToggleAllDay={handleToggleAllDay}

@@ -42,6 +42,8 @@
  *        的 Radix 行為決定;CI verify-browser-range-latest 在範圍內最新依賴的樹上跑,同 overlay-nested-dismiss-invariant.mjs)。
  *        2026-12-05(BL-261):突變 popover-dropped-press-unguarded 拿掉 PopoverContent 補回「新版 Radix 弄丟的點外關閉」那一段 ——
  *        鎖檔的 popover 1.1.15 在按下那一刻就判完、沒有這個洞,一列都不紅;延到 click 才判的 1.3.x 上紅 A-rename / A-delete。
+ *        2026-12-07:洞還要 React 19 才出現 —— 同一份原始碼、popover 1.3.2 / dismissable-layer 1.2.2,React 19.3.1 的樹紅 [A-delete, A-rename],
+ *        只把 react / react-dom 換成 18.3.1(本 repo 鎖檔的版本)的同一棵樹一列都不紅(兩棵樹其餘套件版本逐一相同),所以該紅哪幾列看「延到 click 才判」且 React ≥ 19。
  *   node scripts/inner-click-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -64,6 +66,8 @@ if (VERSION_DEPENDENT && (!SELFTEST || SHARD)) { console.error('✗ --version-de
 const SOURCE_ROOT = resolveSourceRoot()
 /** 這棵樹的 Radix 浮層版本與 Popover 是否延到 click 才判點外(決定 popover-dropped-press-unguarded 該紅哪幾列;解析不到 = 儀器失效,見主流程) */
 const versions = radixOverlayVersions(SOURCE_ROOT)
+/** PopoverContent 補的那一下(useDroppedOutsidePress)在這棵樹上有沒有洞可補:Radix 延到 click 才判點外,而且 React ≥ 19(見檔頭 2026-12-07) */
+const DROPPED_PRESS_HOLE = versions.deferOutside === true && Number(String(versions.react ?? '').split('.')[0]) >= 19
 const VIEWPORT = { width: 1280, height: 900 }
 
 // ── 列的判定(s = 頁面快照 window.__snap())──
@@ -185,10 +189,10 @@ const MUTANTS = [
   { id: 'agent-row-no-skip', what: 'AgentPanel 歷史列選取不略過落在改名 / 刪除上的點擊', file: 'components/AgentPanel/agent-panel.tsx', expectRed: ['A-delete', 'A-rename'],
     apply: (src) => replaceOnce(src, /onSelect=\{\(\) => \{ if \(pressedRowActionRef\.current\) pressedRowActionRef\.current = false; else onSelect\(\) \}\}/, 'onSelect={onSelect}') },
   { id: 'popover-dropped-press-unguarded', what: 'PopoverContent 不補新版 Radix 弄丟的點外關閉(同一下點擊掛上蓋全頁的對話框 → 「來源」不關)', file: 'components/Popover/popover.tsx',
-    // 只有延到 click 才判點外的 Radix 分得出來:鎖檔的 popover 1.1.15 在按下那一刻就判完,同一個突變一列都不紅;
+    // 只有延到 click 才判點外的 Radix + React 19 分得出來:popover 1.1.15 在按下那一刻就判完、React 18 上 1.3.2 也不丟那一下,同一個突變一列都不紅;
     // 範圍內最新版那棵樹(scripts/ds-range-latest-root.mjs,popover 1.3.2 / dismissable-layer 1.2.2)上紅這兩列(2026-12-05 BL-261 本機實測)
     versionDependent: true,
-    expectRed: versions.deferOutside ? ['A-delete', 'A-rename'] : [],
+    expectRed: DROPPED_PRESS_HOLE ? ['A-delete', 'A-rename'] : [],
     apply: (src) => replaceOnce(src, /latest\.current\.onDropped\(press\.event\)/, 'void press') },
 ]
 
@@ -516,8 +520,8 @@ let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   const page = await (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
-  const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${versions.popover ?? '?'} / react-dismissable-layer ${versions.layer ?? '?'})`
-  if (!versions.popover || !versions.layer) throw new InstrumentError(`這棵樹解析不到 Radix 版本(popover ${versions.popover} / dismissable-layer ${versions.layer})`)
+  const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${versions.popover ?? '?'} / react-dismissable-layer ${versions.layer ?? '?'} / react ${versions.react ?? '?'})`
+  if (!versions.popover || !versions.layer || !versions.react) throw new InstrumentError(`這棵樹解析不到 Radix / React 版本(popover ${versions.popover} / dismissable-layer ${versions.layer} / react ${versions.react})`)
   if (!SELFTEST) {
     const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)
     report(result)
@@ -551,7 +555,7 @@ try {
       process.exitCode = 1
     } else {
       console.log(VERSION_DEPENDENT
-        ? `\n✓ selftest(版本相依):基準全綠,${mine.map((m) => `${m.id} 紅 [${m.expectRed.join(', ') || '無'}]`).join(';')}(這棵樹 popover ${versions.popover}、${versions.deferOutside ? '延到 click 才判點外' : '按下當下判點外'});其餘突變由完整 selftest 驗`
+        ? `\n✓ selftest(版本相依):基準全綠,${mine.map((m) => `${m.id} 紅 [${m.expectRed.join(', ') || '無'}]`).join(';')}(這棵樹 popover ${versions.popover}、${versions.deferOutside ? '延到 click 才判點外' : '按下當下判點外'}、react ${versions.react});其餘突變由完整 selftest 驗`
         : `\n✓ selftest:${mine.length} 個根因突變各自剛好紅了該紅的列(全部 ${MUTANTS.length} 個突變宣告涵蓋契約 ${Object.values(ROWS).filter((r) => !r.control).length} 條),對照列全程綠 —— 量具會紅`)
     }
   }

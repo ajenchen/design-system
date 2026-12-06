@@ -2946,8 +2946,9 @@ jobs:
       #   fixed 那一條規則必須在它身上紅,而且紅的原因是 page.clock 每 24 格的雙步(由虛擬時間決定,與機器快慢無關);
       #   版面體檢 layout(BL-216 (7c),self_clocked/layout.html):只有刻意設計的畫面時 0 個 error,頁面故意做壞後溢出 / 截斷 / 裁切 /
       #   重疊 / 破圖 / 未攔截錯誤逐一被點名(filmcheck layout exit 1);
-      #   版面體檢只讀不寫(BL-216 (7c),self_clocked/take_layout_readonly):同一個 take 體檢開兩次、關一次(CAPTURE_LAYOUT=0),
-      #   每張 f*.jpg 逐位元組相同(開兩次不同 = 量具失效,也是紅);體檢會寫畫面的突變版(make_mutant layout-write)必須從第一個 mark 起不同。
+      #   版面體檢只讀不寫(BL-216 (7c),self_clocked/take_layout_readonly):同一個 take 體檢開兩次、關兩次(CAPTURE_LAYOUT=0),
+      #   每一格都有一對開關的 f*.jpg 逐位元組相同;四份最多一格不全相同(拍攝自己重現不了第 76 格,15 次 2 次;超過一格 = 量具失效,也是紅);
+      #   體檢會寫畫面的突變版(make_mutant layout-write)必須從第一個 mark 起與兩份關著拍的都不同。
       - name: Install Chromium + pinned CJK font for the film lanes
         run: |
           npx --no-install playwright install chromium

@@ -11,7 +11,7 @@
 | 擷取之後 | `python3 scripts/filmcheck.py layout cap/out` | 產品的版面錯：文字溢出或被截、被會裁切的容器截掉、兩段文字疊在一起、破圖、空白畫面、頁面錯誤（拍攝時在每個 mark 用 DOM 唯讀檢查；capture.md 第 5 節「版面體檢」）。照 capture.md「產品的錯」在副本修好重拍。exit 2 = 有沒檢查到的時刻，不能當成通過 |
 | 擷取之後 | `python3 scripts/filmcheck.py cadence cap/out/<take>` | 產品自己會動的東西（游標、轉圈、影片、GIF）動得不規律：閃爍間隔忽長忽短或快到像在閃、轉圈每格變化量忽大忽小、動一動停幾格再動（capture.md 第 4 節） |
 | 每次改鏡頭 | `node scripts/lint.cjs --jumps out/jumps.json`，再跑 `python3 scripts/filmcheck.py jumps out/jumps.json cap/out` | 平移或縮放太快、pop、卡頓（stop-and-go，包含 scrollFx 加上鏡頭）、殘影（沒有 split 的捲動）、播放太快、該是 1 倍速卻跳格或重複、插值途中被推出邊界、太短或太長的淡入淡出；轉圈、影片、閃爍的游標在畫面上時被剪輯停住、倒退、跳格、快轉、放進 scrollFx 捲動區（live animation，見 edit.md） |
-| 改擷取工具（`capture.cjs`）後 | `bash scripts/tests/self_clocked.sh <暫存資料夾>`（要 Chromium、numpy、Pillow；影片部分要 ffmpeg） | 自己有時鐘的動畫沒鎖住：測試頁的游標、轉圈、rAF、平滑捲動、影片、iframe、shadow root 逐格量；關掉鎖定的對照組必須量出問題；拿掉一道鎖（rAF）的突變版必須在同一條規則上紅（量具自己會紅的證明）。版面體檢：測試頁先只放刻意的設計（不准報 error），再放進每一種錯（每一種都要被點名）；同一個 take 體檢開、關各拍一次，每張影格逐位元組相同（體檢只讀不寫），會寫畫面的突變版必須從第一個 mark 起不同。設計系統 repo 的 CI 每個 PR 都跑（`verify-browser-film`，連同下面幾支工具自測） |
+| 改擷取工具（`capture.cjs`）後 | `bash scripts/tests/self_clocked.sh <暫存資料夾>`（要 Chromium、numpy、Pillow；影片部分要 ffmpeg） | 自己有時鐘的動畫沒鎖住：測試頁的游標、轉圈、rAF、平滑捲動、影片、iframe、shadow root 逐格量；關掉鎖定的對照組必須量出問題；拿掉一道鎖（rAF）的突變版必須在同一條規則上紅（量具自己會紅的證明）。版面體檢：測試頁先只放刻意的設計（不准報 error），再放進每一種錯（每一種都要被點名）；同一個 take 體檢開、關各拍兩次，每一格都有一份開著拍的與一份關著拍的逐位元組相同（體檢只讀不寫；拍攝自己偶爾有一格重現不了，四份最多一格不全相同），會寫畫面的突變版必須從第一個 mark 起與兩份關著拍的都不同。設計系統 repo 的 CI 每個 PR 都跑（`verify-browser-film`，連同下面幾支工具自測） |
 | 混音 | `mix_vo.py` 內建 | 旁白重疊、間隔不足 0.15 秒、最後一句超出片尾 |
 | 修一段之後 | `bash scripts/clip.sh <開始> <結束> out/clip.mp4`，再對它跑 `motioncheck` 和 `filmcheck events` | 只看改到的那一段，不用每改一次就算全片 |
 | 交付前 | `python3 scripts/filmcheck.py video out/film.mp4 --cues out/cues.json` | 見下表 |
