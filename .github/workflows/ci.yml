@@ -3316,6 +3316,14 @@ jobs:
           # 抓到第一筆就收工。沒抓到 = exit 1;任何一則 story 沒量到 = 儀器失效 exit 1(scripts/overlay-list-as-region-invariant.mjs 檔頭)。
           node scripts/overlay-list-as-region-invariant.mjs --selftest
 
+      - name: Hover-reveal actions uniform per region (browser)
+        run: |
+          # BL-272(2026-12-06):同一區塊(同一串列 / 同一棵樹)每列滑過出現的操作要一樣,停用列例外
+          # (item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」第一段)。判定表 --selftest → 全 story 掃描(不抽樣;
+          # 本機 1245 則 377 秒、3 個瀏覽器、負載約 15)→ --control(真建置拿掉一列的操作必紅、再標停用必不紅)。
+          # 放這個 job:PR #187 上它 4.4–6.0 分(上限 25),加這一步仍在一半左右;瀏覽器由上一步裝好。
+          npm run test:hover-reveal-uniform-actions
+
   verify-browser-select-all:
     # 2026-09-17 拆出來的第八個 job。它跟 sweeps 一樣是「全 1034 支 story 掃一遍」,但**還要開面板**
     # (每支 story 逐一點開 [role=combobox] 觸發點、按一下全選、再量一次),本機實測 6.6 分鐘 ——
