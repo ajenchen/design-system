@@ -1548,6 +1548,104 @@ PY2
 GOVERNANCE_CORPUS_ROOT="$CHAIN_OFF_CORPUS" run_hook "Write" "$APP_TSX" "content" "$CHAIN_WS"
 expect_block "KX10. 拿掉 chain 的移除圖示 → 同一份 K1 樣本 BLOCK"
 
+# ── 161 規格核對必修 1:「單獨是貼著內容的面板的主內容 → tight」(③ 第 3 條)不只認父層剛好是 SurfaceBody / PopoverContent。
+# 每種寫法兩面:縫寫 gap-2 → 擋(needle = 縫那一行);同一份縫換 tight token → 放行(列內 gap-2 照一串的一筆放行)。
+# panel_doc <面板內容>:上傳管理面板的檔案列(③ 第 3 條自己舉的例),每列有框 + 移除鈕
+FILE_ROW='{files.map((f) => <div key={f.id} className="flex items-center gap-2 rounded-md border"><span className="truncate">{f.name}</span><Button variant="text" iconOnly dismiss startIcon={X} aria-label={`移除 ${f.name}`} /></div>)}'
+panel_doc() {
+  printf 'import { X } from "lucide-react"\nexport const Uploads = ({ files }) => (\n%s\n);\n' "$1"
+}
+TIGHT='gap-[var(--layout-space-tight)]'
+# KP1. Popover 的標準 body(popover.spec.md「結構化組合」:PopoverHeader + PopoverBody),一串是 PopoverBody 裡唯一的內容
+KP1=$(panel_doc "  <PopoverContent>
+    <PopoverHeader><PopoverTitle>上傳中的檔案</PopoverTitle></PopoverHeader>
+    <PopoverBody>
+      <div className=\"flex flex-col gap-2\">
+        $FILE_ROW
+      </div>
+    </PopoverBody>
+  </PopoverContent>")
+run_hook "Write" "$APP_TSX" "content" "$KP1"
+expect_block "KP1. PopoverBody 裡單獨的一串用 gap-2(該 tight)→ BLOCK" '<div className="flex flex-col gap-2">'
+run_hook "Write" "$APP_TSX" "content" "${KP1/flex flex-col gap-2/flex flex-col $TIGHT}"
+expect_silent "KP1b.(對照)同一份縫換 tight token、列內 gap-2 → silent"
+# KP2. 一串本身就是面板 body(SurfaceBody 自己直排 map,與 SurfaceHeader 同在 PopoverContent 裡)
+KP2=$(panel_doc "  <PopoverContent>
+    <SurfaceHeader><SurfaceTitle>上傳中的檔案</SurfaceTitle></SurfaceHeader>
+    <SurfaceBody className=\"flex flex-col gap-2\">
+      $FILE_ROW
+    </SurfaceBody>
+  </PopoverContent>")
+run_hook "Write" "$APP_TSX" "content" "$KP2"
+expect_block "KP2. 一串本身就是 SurfaceBody 用 gap-2 → BLOCK" '<SurfaceBody className="flex flex-col gap-2">'
+run_hook "Write" "$APP_TSX" "content" "${KP2/flex flex-col gap-2/flex flex-col $TIGHT}"
+expect_silent "KP2b.(對照)同一份縫換 tight token → silent"
+# KP3. 一串本身就是 PopoverContent
+KP3=$(panel_doc "  <PopoverContent className=\"flex flex-col gap-2\">
+    $FILE_ROW
+  </PopoverContent>")
+run_hook "Write" "$APP_TSX" "content" "$KP3"
+expect_block "KP3. 一串本身就是 PopoverContent 用 gap-2 → BLOCK" '<PopoverContent className="flex flex-col gap-2">'
+# KP4. 面板與一串之間多一層只包它的外包
+KP4=$(panel_doc "  <PopoverContent>
+    <div className=\"px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]\">
+      <div className=\"flex flex-col gap-2\">
+        $FILE_ROW
+      </div>
+    </div>
+  </PopoverContent>")
+run_hook "Write" "$APP_TSX" "content" "$KP4"
+expect_block "KP4. 面板與一串之間隔一層外包,gap-2 → BLOCK" '<div className="flex flex-col gap-2">'
+run_hook "Write" "$APP_TSX" "content" "${KP4/flex flex-col gap-2/flex flex-col $TIGHT}"
+expect_silent "KP4b.(對照)同一份縫換 tight token → silent"
+# KP5.(反向對照)面板裡除了一串還有別的內容(一行說明)→ 不是單獨的主內容 → 縫預設 8,gap-2 放行
+run_hook "Write" "$APP_TSX" "content" "$(panel_doc "  <PopoverContent>
+    <PopoverBody>
+      <p className=\"text-body-sm\">已選 3 個檔案,上傳完會通知你</p>
+      <div className=\"flex flex-col gap-2\">
+        $FILE_ROW
+      </div>
+    </PopoverBody>
+  </PopoverContent>")"
+expect_silent "KP5. 面板裡還有說明文字的一串 gap-2 → silent"
+# KP6.(反向對照)一串在面板裡一個有框的群組框中(data-table.spec.md「巢狀群組的間距」:群組框裡的條件 8)→ 不是面板的主內容 → gap-2 放行
+run_hook "Write" "$APP_TSX" "content" "$(panel_doc "  <PopoverContent>
+    <PopoverBody>
+      <div className=\"rounded-md border p-[var(--layout-space-tight)]\">
+        <div className=\"flex flex-col gap-2\">
+          $FILE_ROW
+        </div>
+      </div>
+    </PopoverBody>
+  </PopoverContent>")"
+expect_silent "KP6. 面板裡有框群組框中的一串 gap-2 → silent"
+
+# ── 161 規格核對必修 2:一個控件裡的選項(③ 第 4 條「不算一串」;radio-group.spec.md「排列方向」不要在 className 另寫 flex / gap-*)
+PLAN_CARDS='{plans.map((p) => <SelectionItem key={p.id} value={p.id} label={p.name} description={p.price} className="rounded-md border" />)}'
+# KO1. RadioGroup 自己直排 map 帶框選項卡 → 照擋(改前 BL-278 把它當一串放行)
+KO1="export const Plans = ({ plans, value, onChange }) => (
+  <RadioGroup value={value} onValueChange={onChange} className=\"flex flex-col gap-2\">
+    $PLAN_CARDS
+  </RadioGroup>
+);"
+run_hook "Write" "$APP_TSX" "content" "$KO1"
+expect_block "KO1. RadioGroup flex-col gap-2 + map 帶框選項卡 → BLOCK" 'className="flex flex-col gap-2">'
+# KO1c.(對照)同一份結構換成一般 div(不是控件的選項群組)→ 是一串,放行 —— 證明擋下的原因是選項群組
+run_hook "Write" "$APP_TSX" "content" "${KO1//RadioGroup/div}"
+expect_silent "KO1c.(對照)同結構的 div → silent"
+# KO2. role=radiogroup 手刻的選項群組 → BLOCK
+run_hook "Write" "$APP_TSX" "content" "${KO1/<RadioGroup /<div role=\"radiogroup\" }"
+expect_block "KO2. role=radiogroup 的直排 map gap-2 → BLOCK" 'className="flex flex-col gap-2">'
+# KO3. CheckboxGroup 裡再包一層直排 map(祖先是選項群組)→ BLOCK
+run_hook "Write" "$APP_TSX" "content" "export const Channels = ({ channels }) => (
+  <CheckboxGroup aria-label=\"通知管道\">
+    <div className=\"flex flex-col gap-2\">
+      {channels.map((c) => <SelectionItem key={c.id} value={c.id} label={c.name} className=\"rounded-md border\" />)}
+    </div>
+  </CheckboxGroup>
+);"
+expect_block "KO3. CheckboxGroup 裡的直排 map gap-2 → BLOCK" '<div className="flex flex-col gap-2">'
+
 # M6. 多行 /* … */ 註解裡的 gap-2 → 放行(M1 = 行尾 //、M2 = {/* … */},這一格補第三種寫法)
 run_hook "Write" "$APP_TSX" "content" \
   '/*

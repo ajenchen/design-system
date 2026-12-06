@@ -26,7 +26,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-provider-marker-regex-helper | `packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs` | `sha256:7395275574a3d3c1b65b6e6fc58aedbbd95caf157e0cd5cf07d0107a4531bd65` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:e1b26967fad39d9b7dbd4aac8eb2a568eca910cd6857e6fd1ffd4b1b99f0157b` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:aa47544dc91e0210b48265737f4a453644b67d0fa3d9952ad3d36f413e7f7b64` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:e4fd6b52fbda2d8e699c6d5a75c4a7baa1fa4d46813a77266e4d8ec6ad560249` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:15cfff124323a4ac551f60da0d3fcf91c4d431b99835e0090e72637796d9b841` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:1e33333e81d5f9f38d85db5eeb2bdc6f1a647491c067b2223b3fcca089558de6` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:736f4d8ac48f6f22ba0369bb3ffd72bb5f60473623984d8994fa065f11eff136` |
@@ -90,7 +90,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-waived-self-review-tests | `scripts/test-import-waived-self-review.mjs` | `sha256:c40f5c06ccfaafa54e6955b9c1e0eab34418760ac5e56c62b09add528b4b421b` |
 | design-system-migration-tools | `packages/design-system/tools` | `sha256:24767a8ad0af8c6fe20eb3d5cb6ed7396e63c8a5e3fa5322cad4338d50f98dcb` |
 | design-system-package-contract | `packages/design-system/package.json` | `sha256:d56b3e83fbf915e8e0abfd30f9a25573a25ae23eeba77a79b74ed75e9fbd3d42` |
-| design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:ff81e0cc9666a9d4668a161a49763bff9b97a3b3ba7e4a0077df14f96440945c` |
+| design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:d48f8e0df9706f0c0a278d0528d0aad68d99ce334ddffa72686c8b1bebbcc30b` |
 | design-system-utility-registry-schema | `packages/design-system/src/tokens/utility-registry.schema.json` | `sha256:6a729457f70d78104b3ebf09042fdbac34067b60d9645bb683bdb42400af1d0c` |
 | development-container-contract | `.devcontainer/` | `sha256:c9036a6f222838d3c7aa0a6d6a051fd0444ea0d60cf7db3e01b80265d272e586` |
 | eslint-plugin-package-contract | `packages/eslint-plugin/package.json` | `sha256:eb9ef794be8466ad96798d8e565e3807c2c23f912534c8a2ec0075160376d703` |

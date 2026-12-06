@@ -727,10 +727,15 @@ def entry_has_evidence(lines, entry):
 def chain_entries(lines, node, wrapper_ok=True):
     """node 本身是一串(直排 flex + flex-col):直屬子元素全是同一個 .map( 的回傳,而且每筆拿得出有框 / 移除鈕的證據;
     最後可以多一排「加一筆」。或 node 只包 [一串, 加一筆那排](SortableList 的列只能放在它裡面)。回傳每一筆的元素;不是 = None。
-    不看縫的值(縫另由 is_chain_seam 判)。"""
+    不看縫的值(縫另由 is_chain_seam 判)。一個控件裡的選項(③ 第 4 條「不算一串」)不是一串:元素本身或它的祖先是選項群組 → None。"""
     attrs = node["attrs"]
     if not (has_class_attr(node) and has_utility(attrs, "flex") and has_utility(attrs, "flex-col")):
         return None
+    up = node
+    while up is not None and up["name"] is not None:
+        if is_option_group(up):
+            return None
+        up = up["parent"]
     kids = list(node["children"])
     if kids and not kids[-1]["in_expr"] and is_add_row(lines, kids[-1]):
         kids.pop()
@@ -755,19 +760,32 @@ def chain_entries(lines, node, wrapper_ok=True):
     return entries
 
 
+def _within(node, top):
+    while node is not None:
+        if node is top:
+            return True
+        node = node["parent"]
+    return False
+
+
 def alone_in_panel(lines, node):
-    """一串單獨是貼著內容的面板(panel_body_components)的主內容:面板裡只有它(或只包它與加一筆那排的一層)與加一筆那排。
-    ③ 第 3 條:這時縫是 tight(隨密度),不是 8。"""
+    """一串單獨是貼著內容的面板(panel_body_components)的主內容(③ 第 3 條:面板裡只有它和加一筆那排 → 縫 tight,不是 8):
+    元素本身就是面板 body;或一路往上,每一層除了它只有加一筆那排,直到面板 body。中途碰到別的內容、有框的一層(元件自己的框,
+    例:篩選的群組框)或另一串裡的一筆(map 的回傳)就不是單獨 → False。"""
+    panels = set(chain["panel_body_components"])
+    if node["name"] in panels:
+        return True
     scope = node
-    parent = node["parent"]
-    if parent is not None and parent["name"] not in (None, *chain["panel_body_components"]):
-        others = [kid for kid, _ in dom_children(parent) if kid is not node]
-        if len(others) == 1 and is_add_row(lines, others[0]) and chain_entries(lines, parent) is not None:
-            scope = parent
-    holder = scope["parent"]
-    if holder is None or holder["name"] not in chain["panel_body_components"]:
-        return False
-    return all(is_add_row(lines, kid) for kid, _ in dom_children(holder) if kid is not scope)
+    holder = node["parent"]
+    while holder is not None and holder["name"] is not None:
+        if any(not is_add_row(lines, kid) for kid, _ in dom_children(holder) if not _within(kid, scope)):
+            return False
+        if holder["name"] in panels:
+            return True
+        if is_framed(holder) or map_return(lines, holder):
+            return False
+        scope, holder = holder, holder["parent"]
+    return False
 
 
 def is_chain_seam(lines, node):
@@ -1008,17 +1026,22 @@ def is_bordered_self(node):
     )
 
 
+def is_option_group(node):
+    """元素本身宣告是一個控件的一組選項(RadioGroup / CheckboxGroup / role=radiogroup|group;名單住 registry title_block.option_group_*)。
+    規則 3 的選項卡群組與 ③ 第 4 條「不算一串」共用這一個判定。"""
+    return node["name"] in title_block["option_group_components"] or any(
+        re.search(rf"\brole\s*=\s*['\"]{re.escape(role)}['\"]", node["attrs"]) for role in title_block["option_group_roles"]
+    )
+
+
 def is_bordered_node(node):
     """有框內容只看元素本身(規格列舉):DataTable / 搜尋列 / 工具列 / 自帶 border / bounded 邊緣標記;
     或選項卡群組 —— 元素本身宣告是一組選項(RadioGroup / CheckboxGroup / role=radiogroup|group),而且直屬子元素每一張都自帶 border。
     不從「第一個子元素有框」推:容器只是包著有框的東西,本身不是那一個有框內容。"""
     if is_bordered_self(node):
         return True
-    is_group = node["name"] in title_block["option_group_components"] or any(
-        re.search(rf"\brole\s*=\s*['\"]{re.escape(role)}['\"]", node["attrs"]) for role in title_block["option_group_roles"]
-    )
     kids = node["children"]
-    return is_group and bool(kids) and all(has_any_utility(kid["attrs"], title_block["bordered_utilities"]) for kid in kids)
+    return is_option_group(node) and bool(kids) and all(has_any_utility(kid["attrs"], title_block["bordered_utilities"]) for kid in kids)
 
 
 def title_block_node_ok(node, utility):
