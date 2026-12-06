@@ -257,10 +257,13 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
   // withTabs 已移除(2026-11-16):見上方「tabsSlot 連動」開頭
   // lockDensity 已移除(2026-11-14,AI 建議;user 沒說過要拿掉):理由見下方「不開」段(標準密度頁面差 8px,FileViewer 圖二教訓)
   leadingRail?: ReactNode         // 2026-05-21 ship per AppShell primary-header globalHeader:固定 width=sidebar-width-icon 的左 rail,內 justify-center 排列(toggle/logo 跟 sidebar 收合 icon center x 對齊)。
+  contentRowRef?: Ref<HTMLElement> // 2026-12-06 BL-253:放 children 的那一列(header content row)的元素,見下段
 >
   {children}
 </ChromeHeader>
 ```
+
+**`contentRowRef` —— 給消費端接收合的那一列**(2026-12-06 BL-253,0.1.0-beta.161;工程,下游回報「帶 tabsSlot 時第一列拿不到 ref」):三種模式都指向 children 的直接父層 —— 單列 = header 本身(與 `ref` 同一個元素)、`tabsSlot` = 第一列、`leadingRail` = rail 右邊那一格。標題列要自己收合按鈕時,把 `useOverflowCollapse` 的 `containerRef` 給它(`../action-bar/action-bar.spec.md` 七「量法」:hook 量容器寬與直接子項);`ref` 在 `tabsSlot` 模式是外層直向的 header,接上去量到的是兩列的外框。ChromeHeader 仍只負責 slot 排版、不自己收合(下方「Action loading / disabled 歸屬」同一句;行事曆工具列那種由元件自己收合的做法住在元件裡,`../../components/Calendar/calendar-toolbar-context.ts`)。命名三重 test:(1) 列的名字照抄本檔既有詞「header content row」(Rule W2 / W4),ref 參數 `<部位>Ref` 同 DataTable `apiRef`、FileUpload `openRef`;(2) 世界級把內部元素的 ref 開成 `<部位>Ref`:MUI InputBase `inputRef`「Pass a ref to the `input` element.」(<https://cdn.jsdelivr.net/npm/@mui/material@7.3.6/InputBase/InputBase.d.ts> L106–L109)、Mantine ScrollArea `viewportRef`「Assigns viewport element (scrollable container) ref」(<https://cdn.jsdelivr.net/npm/@mantine/core@7.17.8/lib/components/ScrollArea/ScrollArea.d.ts> L24–L25);(3) DS 別處沒有 `contentRow`。閘:`scripts/action-bar-toolbar-invariant.mjs`「標題列」段的 tabs 組(對照組:第一列拿不到這個 ref → 列溢出)。
 
 **不開**:`density?: 'md'|'lg'` 自由 prop(M21 違反 — 任意 density 等於 cva-on-pattern,該由 density context 決定)。原本的 `lockDensity="lg"`(fullscreen viewer escape hatch)**已移除(2026-11-14,AI 建議;user 沒說過要拿掉)**——理由:只鎖標題列會跟內容左緣不對齊,要鎖密度就鎖整塊(`density.spec.md` Anti-patterns「把 density/layout-space lock 設在 header primitive」;做法見同檔「Canonical 情境 3 — 局部覆蓋」)。2026-06-15 FileViewer 改為全 surface 繼承 page density 後就沒有 consumer。ChromeHeader 一律跟所在那一塊的密度,標題列元件上不准直接寫 `data-density` / `data-ui-size` / `data-layout-space`(閘 `scripts/overlay-density-lock-invariant.mjs` L3)。`ChromeHeader` 的抽取依據是 Sidebar 與 FileViewer 曾重複擁有同一份 header contract；目前兩者皆直接消費此 primitive，實作位置見 `sidebar.tsx` / `file-viewer.tsx`，歷史 signature 留在 git history 而非 spec。
 

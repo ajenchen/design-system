@@ -86,9 +86,10 @@
  *   換樣子後不還焦點 → F1 紅;改到 0 處 = 儀器失效。
  *
  * 「標題列」段(2026-12-04 BL-183;SSOT:action-bar.spec.md 七「搜尋框 / 標題」= 標題是列裡會撐開的可壓縮項目(先縮到下限、按鈕才收)+ 末端溢出的降級):
- *   test-only story「收合量測:標題列」兩組按鈕(data-title-set),各一對短 / 長標題框:issue = 議題頁頁首(編輯 / 分享能只剩圖示、
+ *   test-only story「收合量測:標題列」三組按鈕(data-title-set),各一對短 / 長標題框:issue = 議題頁頁首(編輯 / 分享能只剩圖示、
  *   封存是低頻項、主按鈕指派,第一步是收進「…」);project = 專案頁首(匯入 / 統計能只剩圖示、主按鈕建立任務,沒有低頻項 → 第一步就是只剩圖示,
- *   下游回報的那一型)。全部框改成同一個寬,從 TITLE_SWEEP.from 每 1px 縮到 .to、再每 1px 放回去,每一格每一組量:
+ *   下游回報的那一型);tabs = 帶分頁列的議題頁首(2026-12-06 BL-253:收合容器接在 ChromeHeader 的 contentRowRef = 第一列,按鈕同 issue;
+ *   「列」一律取標題的父層 —— 單列時就是頁首本身)。全部框改成同一個寬,從 TITLE_SWEEP.from 每 1px 縮到 .to、再每 1px 放回去,每一格每一組量:
  *   (T1) 兩列按鈕同一階:每一顆的樣子(有字 / 只剩圖示 / 收起)與「…」一模一樣 —— 按鈕在第幾階只看頁首寬,與標題長短無關;
  *   (T2) 標題寬 ≥ 下限(開 story 時讀的 computed min-width;讀不到 = 沒有明確下限,紅);
  *   (T3) 標題右緣 = 第一顆看得見的按鈕左緣 − loose(±1):拿到剩下的全部寬、碰到按鈕才截斷,不會離邊界很遠就「…」
@@ -102,7 +103,8 @@
  *   覆蓋:全部有字 / 長標題截斷而按鈕全有字 / 短標題沒截斷而按鈕已收 / 只收了低頻項 / 第一步就是只剩圖示 / 一部分只剩圖示 / 全部只剩圖示 /
  *   收進「…」/ 標題縮在下限 / 收完仍放不下 / 每一組放寬回到全部有字,少一種 = 儀器失效;框不成對或中途不見 = 儀器失效。
  *   對照組(--selftest,TITLE_SABOTAGES):標題自帶寬、不先讓(Carbon 型 flex: 0 0 auto + 上限 640)→ T1 紅;拿掉標題下限 → T2 紅;
- *   拿掉按鈕的 shrink-0 → T5 紅;改寫 hook「量之前把沒註冊的可壓縮子項 flexGrow 設 0、基準寬設 0」(= 修前:標題照樣撐開)→ T6 紅;改到 0 處 = 儀器失效。
+ *   拿掉按鈕的 shrink-0 → T5 紅;改寫 hook「量之前把沒註冊的可壓縮子項 flexGrow 設 0、基準寬設 0」(= 修前:標題照樣撐開)→ T6 紅;
+ *   改寫 ChromeHeader「帶 tabsSlot 時第一列的 ref」= null(= 修前:第一列拿不到 ref)→ tabs 組 T4 紅;改到 0 處 = 儀器失效。
  *   (S)會縮的子項(2026-12-05 BL-183 延伸;action-bar.spec.md 七「搜尋框 / 標題」第一列「可壓縮的項目」):test-only「收合量測:會縮的下拉」=
  *   任務詳情那一排(兩個 Select 各包在會縮、不撐開、宣告了下限的 div + 撐開的空白 + 兩顆能只剩圖示的按鈕 +「…」),短 / 長值兩個框同寬、
  *   框寬 SHRINK_SWEEP 縮再放逐 1px。判定與標題列同一份 judgeTitleFrame(兩個下拉合起來當可壓縮項目、空白以下限 0 計):T1 同階、T2、T4–T8;
@@ -136,7 +138,7 @@ const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n
 const SELFTEST = process.argv.includes('--selftest')
 // --selftest-half=1 / 2:CI 把對照組分兩格跑(ci.yml verify-browser-agent 第 c / d 格)。起因:2026-12-05 PR run 47514808291 第 b 格
 // 這支閘一步 13 分 19 秒(正常量測 3 分 46 秒、對照組 9 分 32 秒)撞 15 分上限被取消。依同一份紀錄逐組計時切半:
-// 第 1 半 = 搜尋框兩組 + 收合 + 收文字 + 縮放(約 297 秒);第 2 半 = 標題列 + 斷點 + 會縮的子項(約 269 秒)+ StrictMode(2026-12-06 BL-277,兩組各幾秒)。
+// 第 1 半 = 搜尋框兩組 + 收合 + 收文字 + 縮放(約 297 秒);第 2 半 = 標題列 + 斷點 + 會縮的子項(約 269 秒)+ StrictMode(2026-12-06 BL-277,兩組各幾秒)+ 標題列第五組「第一列拿不到 ref」(BL-253,一輪標題列掃描)。
 // 不給 = 全部(本機 npm run test:action-bar-toolbar 照舊全跑)。每一組只歸一半,兩半聯集 = 全部對照組。
 const SELFTEST_HALF = arg('selftest-half', 'all')
 if (!['all', '1', '2'].includes(SELFTEST_HALF) || (SELFTEST_HALF !== 'all' && !SELFTEST)) {
@@ -619,10 +621,13 @@ const SET_TITLE_FRAMES_WIDTH = async (w) => {
 const PROBE_TITLE = () => {
   const frames = {}
   for (const frame of document.querySelectorAll('[data-title-frame]')) {
-    const row = frame.querySelector('[data-title-row]')
-    const title = row?.querySelector('[data-title-row-title]')
+    // 頁首(data-title-row)與「列」分開找:列 = 標題的父層 = ChromeHeader 放 children 的那一列(單列時就是頁首本身,帶分頁列時是第一列;
+    // header-canonical.spec.md「Layer 3」contentRowRef,2026-12-06 BL-253)。旗標在頁首上
+    const header = frame.querySelector('[data-title-row]')
+    const title = header?.querySelector('[data-title-row-title]')
+    const row = title?.parentElement
     const key = `${frame.dataset.titleSet}:${frame.dataset.titleFrame}`
-    if (!row || !title) return { missing: `${key} 框裡的 data-title-row / data-title-row-title` }
+    if (!header || !title || !row) return { missing: `${key} 框裡的 data-title-row / data-title-row-title` }
     const cs = getComputedStyle(row)
     const gap = parseFloat(cs.columnGap) || 0
     const outer = (el) => { const s = getComputedStyle(el); return el.getBoundingClientRect().width + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0) }
@@ -658,7 +663,7 @@ const PROBE_TITLE = () => {
     if (trigShown) { const w = outer(trig), nat = natural(trig); if (w < nat - 0.5) squished.push(`「…」${w.toFixed(1)} < ${nat.toFixed(1)}`) }
     const first = kids.find((el) => el !== title)
     frames[key] = {
-      contentW, used, gap, loose, items, squished, flag: row.hasAttribute('data-title-row-overflowing'),
+      contentW, used, gap, loose, items, squished, flag: header.hasAttribute('data-title-row-overflowing'),
       trigger: { exists: Boolean(trig), shown: trigShown, w: trigShown ? outer(trig) : 0 },
       title: { w: T.width, right: T.right, outer: outer(title), margins: (parseFloat(ts.marginLeft) || 0) + (parseFloat(ts.marginRight) || 0),
         truncated: Boolean(text) && text.scrollWidth > text.clientWidth },
@@ -739,6 +744,11 @@ const TITLE_SABOTAGES = [
   // 修前的 hook:量的時候標題照樣撐開(撐開的那一段吃掉收成圖示省下的寬 → 只剩圖示、還沒收起任何一顆時,放寬變不回有字)
   { name: '量的時候標題照樣撐開(修前 hook)', where: 'useOverflowCollapse 量之前把沒註冊的可壓縮子項 flexGrow 設 0、基準寬設 0', red: (c) => anyFrame(c, 'minimal'), expect: 'T6',
     patch: { re: /([A-Za-z_$][\w$]*)\.style\.flexGrow="0",\1\.style\.flexBasis="0px"/g, replace: (_, el) => `${el}.style.flexGrow="",${el}.style.flexBasis=""` } },
+  // 修前的 ChromeHeader(2026-12-06 BL-253):帶 tabsSlot 時第一列沒有 ref → 消費端的收合容器拿不到元素、按鈕從不收 → tabs 組列溢出
+  { name: '帶分頁列時第一列拿不到 ref(修前 ChromeHeader)', where: 'ChromeHeader 帶 tabsSlot 時第一列的 contentRowRef', expect: 'T4(tabs 組)',
+    red: (c) => c.pairs.some((p) => p.set === 'tabs' && (!p.short.noOverflow || !p.long.noOverflow)),
+    patch: { re: /ref:[A-Za-z_$][\w$]*,className:([A-Za-z_$][\w$]*)\("flex items-center gap-2","h-\[var\(--chrome-header-height\)\]"/g,
+      replace: (_, cn) => `ref:null,className:${cn}("flex items-center gap-2","h-[var(--chrome-header-height)]"` } },
 ]
 /** 量「標題列」一輪(sabotage = null 是現況);縮(TITLE_SWEEP.from → .to)再放(.to → .from)逐 1px;回 { cells, floor } 或 { instrument } */
 async function measureTitleRow(sabotage) {
