@@ -467,9 +467,9 @@
         {
           "name": "ChipGroup chip 間距 = gap-2(8px)",
           "type": "gap",
-          "selector": "#storybook-root [role=\"group\"]",
+          "selector": "#storybook-root [role=\"toolbar\"]",
           "expected": 8,
-          "rationale": "chip.spec.md:57 逐字「各自獨立 pill,gap-2」(Chip 之所以是 Chip,就是彼此不連體)。chip.tsx 三種 layout 都寫死 gap-2;覆核實測 md/lg 皆 8px,注入 12px 紅。"
+          "rationale": "chip.spec.md:57 逐字「各自獨立 pill,gap-2」(Chip 之所以是 Chip,就是彼此不連體)。chip.tsx 三種 layout 都寫死 gap-2;覆核實測 md/lg 皆 8px,注入 12px 紅。2026-12-07(BL-233 鎖檔):@radix-ui/react-toggle-group 1.1.11 → 1.2.2 的根元素 role 由 group 改成 type=multiple 時 toolbar(dist/index.mjs:32;single 是 radiogroup),chip.spec.md「ARIA / Pattern」照繼承 Radix 預設;舊選擇器選不到 → selectorMissing,重拍 job 的穩定性那一步因此紅。改後同一個 ChipGroup 根量到 8px,注入 12px 紅。"
         }
       ]
     },
@@ -675,8 +675,8 @@
         {
           "name": "AccountMenu 標題列與選項列等高",
           "type": "equalHeight",
-          "selector": "[role=\"menu\"] [role=\"presentation\"]",
-          "rationale": "覆核實測 n=4(標題 + 3 選項)md 全 32 / lg 全 36;只給標題列加 padding-top:12px → [37.09,32,32,32] 紅,同時證實第一顆確實是 font-medium 標題列。"
+          "selector": "[role=\"menu\"] [role=\"presentation\"]:not([data-radix-scroll-area-viewport] > [role=\"presentation\"])",
+          "rationale": "覆核實測 n=4(標題 + 3 選項)md 全 32 / lg 全 36;只給標題列加 padding-top:12px → [37.09,32,32,32] 紅,同時證實第一顆確實是 font-medium 標題列。2026-12-07(BL-233 鎖檔):@radix-ui/react-scroll-area 1.2.10 → 1.4.1 給捲動區內層包裝加了 role=presentation(dist/index.mjs:208;包住整個選單,高 161),舊選擇器多選到它 → [161,32,32,32,32] 紅、重拍 job 的穩定性那一步因此紅。排除捲動區的那一層之後,1.2.10 / 1.4.1 兩版都選到同樣 4 列(全 32),標題列加 padding-top:12px 照樣 [37.09,32,32,32] 紅。"
         }
       ]
     },
