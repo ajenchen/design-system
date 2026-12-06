@@ -825,10 +825,14 @@ test('Pages deployment binds and reads back the exact Storybook source', () => {
   assert.ok(stepNames.indexOf('Refuse a stale artifact before upload') < stepNames.indexOf('Upload Pages artifact'))
 })
 
-// A26b(2026-11-17):PR 的 CI 只因 INSTRUMENT-FAIL 紅時自動重跑一次。這一條測三件事:(1) 觸發、權限與信任邊界的形狀;
+// A26b(2026-11-17):PR 的 CI 只因 INSTRUMENT-FAIL 紅時自動重跑一次。這一條測四件事:(1) 觸發、權限與信任邊界的形狀;
 // (2) fan-in 名稱與 ci.yml / required check 同一個字串(改名就紅,不讓它靜默變成「每次都擋」);
-// (3) 判定步驟與重跑步驟**原文**在夾具裡實跑(假 gh 吐 job 清單與日誌、真 jq / awk / bash),兩面都要成立 ——
-//     該重跑的(edges0 那一筆的形狀)判 true;腳本回顯裡的字面、前一步印過、逾時、產品紅、只有 fan-in 紅、日誌讀不到 → false;0 個 job → 步驟本身紅。
+// (3) 「判」是純函式:它的**原文**拿夾具檔(jobs.tsv + logs/<id>.log)跑判定表,兩面都要成立 ——
+//     該重跑的(edges0 那一筆的形狀、標記被色碼切開)判 true;腳本回顯裡的字面、前一步印過、逾時、產品紅、只有 fan-in 紅、日誌讀不到 → false;
+//     沒有 job 清單 → 步驟本身紅;
+// (4) BL-280(2026-12-06):「讀 → 判」整條接在**照真實工具行為做的**假 gh / 假 curl 上跑(那個值是誰算的一起測,M37)。
+//     舊的假 gh 不管輸出裡有沒有 ESC 都照吐,所以舊寫法 `gh api …/logs` 在這裡一直綠、在 CI 上從 2026-11-30 起 54 次全紅。
+//     現在的假 gh 照 run 47617050129 的原話拒絕輸出含 ESC 的內容;對照組:舊寫法在同一個假 gh 下紅、訊息逐字相同。
 test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟都印 INSTRUMENT-FAIL 時重跑一次,權限封閉、不跑 PR 的程式', () => {
   const source = readWorkflow('ci-instrument-rerun.yml')
   const workflow = parseWorkflowSemantics(source)
@@ -853,94 +857,206 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
     assert.ok(job.steps.every(step => step.uses === null), `${id}:不得用任何 action(包含 checkout)—— 不碰 PR 的程式`)
   }
   assert.doesNotMatch(source, /\bsecrets\.|actions\/checkout|head_sha|head_branch|pull_requests/, '不讀 secret、不簽出、不把 PR 控制的欄位帶進來')
-  // fan-in 名稱 = ci.yml `verify` 的 name = required check context(三處同一個字串)
+  // fan-in 名稱 = ci.yml `verify` 的 name = required check context(三處同一個字串);decide 只在 job 層宣告一次,「讀」「判」共用
   const ci = parseWorkflowSemantics(readWorkflow('ci.yml'))
   const desired = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8'))
-  const fanIn = raw.jobs.decide.steps[0].env.FAN_IN_JOB
+  const fanIn = raw.jobs.decide.env.FAN_IN_JOB
   assert.equal(fanIn, ci.jobs.verify.name, 'FAN_IN_JOB 必須等於 ci.yml verify 的 name')
   assert.ok(desired.profiles['design-system-authority'].requiredChecks.some(check => check.context === fanIn), 'FAN_IN_JOB 必須是 required check 的 context')
-  const decideRun = raw.jobs.decide.steps[0].run
+  // decide = 兩步:「讀」(唯一拿 token、唯一連網)→「判」(純函式,id: judge,job 的 output 來自它)
+  assert.equal(raw.jobs.decide.steps.length, 2, 'decide 只有「讀」「判」兩步')
+  const [fetchStep, judgeStep] = raw.jobs.decide.steps
+  assert.equal(judgeStep.id, 'judge')
+  assert.equal(raw.jobs.decide.outputs.rerun, '${{ steps.judge.outputs.rerun }}')
+  assert.deepEqual(Object.keys(fetchStep.env).sort(), ['GH_TOKEN', 'REPO', 'RUN_ID'])
+  assert.equal(judgeStep.env ?? null, null, '「判」不拿任何 env(token 只在「讀」)')
+  const fetchRun = fetchStep.run
+  const judgeRun = judgeStep.run
+  assert.doesNotMatch(judgeRun, /\bgh\s|\bcurl\s|GH_TOKEN|https?:\/\//, '「判」不連網、不碰 token —— 它是純函式')
+  assert.doesNotMatch(fetchRun, /\bgh api\b[^\n]*\/logs/, 'BL-280:日誌不得用 gh api 讀(每份日誌都有色碼,gh 會拒絕輸出)')
+  const curlCalls = fetchRun.split('\n').filter(line => /\bcurl\s/.test(line) && !/^\s*#/.test(line))
+  assert.equal(curlCalls.length, 1, '對照組失效:「讀」找不到讀日誌的 curl(改寫了?這條斷言要跟著改)')
+  assert.match(curlCalls[0], /\s--retry [1-9]\d*\s/, '讀日誌的 curl 必須帶 --retry')
+  assert.match(curlCalls[0], /\s--max-time [1-9]\d*\s/, '讀日誌的 curl 必須帶 --max-time')
   const rerunRun = raw.jobs.rerun.steps[0].run
   assert.ok(rerunRun.indexOf('run_attempt') >= 0 && rerunRun.indexOf('run_attempt') < rerunRun.indexOf('rerun-failed-jobs'), '按重跑之前必須再讀一次嘗試數')
 
+  const ESCAPE_REFUSAL = 'the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway'
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'ci-instrument-rerun-')))
   try {
     const bin = join(base, 'bin')
     mkdirSync(bin)
-    // 假 gh:job 清單用真 jq 套 workflow 裡的 --jq 運算式;日誌照 id 吐;run 狀態用真 jq;POST 只記帳
+    // 假 gh,照 runner 上 gh(2.97 起)的行為做:要印的內容含 ESC、又沒帶 --allow-escape-sequences → 印 run 47617050129 的原話、exit 1。
+    // job 清單用真 jq 套 workflow 裡的 --jq 運算式(gh 內建的 gojq 與 jq 對 explode / implode / @tsv 同義);日誌照 id 吐;run 狀態用真 jq;POST 只記帳
     writeFileSync(join(bin, 'gh'), [
       '#!/bin/bash',
       'echo "$*" >> "$FAKE_GH/calls"',
       '[ "$1" = api ] || exit 9; shift',
-      'expr=""; path=""; method=GET',
-      'while [ $# -gt 0 ]; do case "$1" in --paginate) ;; --jq) shift; expr="$1" ;; --method) shift; method="$1" ;; *) path="$1" ;; esac; shift; done',
+      'expr=""; path=""; method=GET; allow=0',
+      'while [ $# -gt 0 ]; do case "$1" in --paginate) ;; --allow-escape-sequences) allow=1 ;; --jq) shift; expr="$1" ;; --method) shift; method="$1" ;; *) path="$1" ;; esac; shift; done',
+      'out="$FAKE_GH/gh-out.$$"',
       'case "$method $path" in',
-      '  "GET repos/o/r/actions/runs/123/attempts/1/jobs?per_page=100") jq -r "$expr" < "$FAKE_GH/jobs.json" ;;',
-      '  "GET repos/o/r/actions/jobs/"*/logs) id="${path#repos/o/r/actions/jobs/}"; cat "$FAKE_GH/logs/${id%/logs}.log" 2>/dev/null || true ;;',
-      '  "GET repos/o/r/actions/runs/123") jq -r "$expr" < "$FAKE_GH/run.json" ;;',
-      '  "POST repos/o/r/actions/runs/123/rerun-failed-jobs") echo "{}" ;;',
+      '  "GET repos/o/r/actions/runs/123/attempts/1/jobs?per_page=100") jq -r "$expr" < "$FAKE_GH/jobs.json" > "$out" ;;',
+      '  "GET repos/o/r/actions/jobs/"*/logs) id="${path#repos/o/r/actions/jobs/}"; cat "$FAKE_GH/logs/${id%/logs}.log" > "$out" 2>/dev/null || : > "$out" ;;',
+      '  "GET repos/o/r/actions/runs/123") jq -r "$expr" < "$FAKE_GH/run.json" > "$out" ;;',
+      '  "POST repos/o/r/actions/runs/123/rerun-failed-jobs") echo "{}" > "$out" ;;',
       '  *) echo "unexpected gh $method $path" >&2; exit 9 ;;',
       'esac',
+      `if [ "$allow" = 0 ] && LC_ALL=C grep -q "$(printf '\\033')" "$out"; then echo '${ESCAPE_REFUSAL}' >&2; exit 1; fi`,
+      'cat "$out"',
+      '',
+    ].join('\n'))
+    // 假 curl:只代「讀 job 日誌」這一個端點(真 curl 原樣寫出位元組,不管色碼);有夾具 → 寫到 -o、-w 印 200;沒有 → 404。
+    // 只記「有沒有帶 Authorization」,不記 token 本身
+    writeFileSync(join(bin, 'curl'), [
+      '#!/bin/bash',
+      'out=""; fmt=""; url=""; auth=no',
+      'while [ $# -gt 0 ]; do case "$1" in -o) shift; out="$1" ;; -w) shift; fmt="$1" ;; -H) shift; case "$1" in "Authorization: Bearer "?*) auth=yes ;; esac ;; --retry|--retry-delay|--max-time) shift ;; -*) ;; *) url="$1" ;; esac; shift; done',
+      'echo "curl $url auth=$auth" >> "$FAKE_GH/calls"',
+      'case "$url" in',
+      '  https://api.github.com/repos/o/r/actions/jobs/*/logs) id="${url#https://api.github.com/repos/o/r/actions/jobs/}"; id="${id%/logs}" ;;',
+      '  *) echo "unexpected curl $url" >&2; exit 9 ;;',
+      'esac',
+      'if [ -f "$FAKE_GH/logs/$id.log" ]; then cat "$FAKE_GH/logs/$id.log" > "$out"; code=200; else echo \'{"message":"Not Found"}\' > "$out"; code=404; fi',
+      '[ "$fmt" = "%{http_code}" ] && printf "%s" "$code"',
+      'exit 0',
       '',
     ].join('\n'))
     chmodSync(join(bin, 'gh'), 0o755)
+    chmodSync(join(bin, 'curl'), 0o755)
     let n = 0
-    const runStep = (script, { jobs = [], logs = {}, run = null } = {}) => {
+    // 依序跑一個或多個步驟原文(同一個 RUNNER_TEMP / GITHUB_OUTPUT;前一步紅就停,跟 GitHub 一樣)
+    const runSteps = (scripts, { jobs = null, logs = {}, run = null, tsv = null } = {}) => {
       const dir = join(base, `case-${n++}`)
       mkdirSync(join(dir, 'logs'), { recursive: true })
-      writeFileSync(join(dir, 'jobs.json'), JSON.stringify({ total_count: jobs.length, jobs }))
+      if (jobs) writeFileSync(join(dir, 'jobs.json'), JSON.stringify({ total_count: jobs.length, jobs }))
       for (const [id, text] of Object.entries(logs)) writeFileSync(join(dir, 'logs', `${id}.log`), text)
       if (run) writeFileSync(join(dir, 'run.json'), JSON.stringify(run))
+      // 只測「判」時,直接把「讀」該寫出的檔放好(純函式的輸入)
+      if (tsv !== null) {
+        const work = join(dir, 'ci-instrument-rerun')
+        mkdirSync(join(work, 'logs'), { recursive: true })
+        writeFileSync(join(work, 'jobs.tsv'), tsv)
+        for (const [id, text] of Object.entries(logs)) writeFileSync(join(work, 'logs', `${id}.log`), text)
+      }
       writeFileSync(join(dir, 'out'), '')
-      writeFileSync(join(dir, 'step.sh'), script)
-      // 靜態的 '--' 在腳本路徑之前:bash 不再把後面當選項(-c 進不來),argv 可審查(harness-source-inventory 的 POSIX 分隔規則;同檔 :487 / :947 同寫法)
-      const r = spawnSync('bash', ['--', join(dir, 'step.sh')], {
-        encoding: 'utf8',
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GH: dir, REPO: 'o/r', RUN_ID: '123', FAN_IN_JOB: fanIn, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') },
-      })
+      let r = null
+      for (const [i, script] of scripts.entries()) {
+        writeFileSync(join(dir, `step-${i}.sh`), script)
+        // 靜態的 '--' 在腳本路徑之前:bash 不再把後面當選項(-c 進不來),argv 可審查(harness-source-inventory 的 POSIX 分隔規則;同檔 :487 / :947 同寫法)
+        r = spawnSync('bash', ['--', join(dir, `step-${i}.sh`)], {
+          encoding: 'utf8',
+          env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GH: dir, GH_TOKEN: 'fake-token-for-fixture', REPO: 'o/r', RUN_ID: '123', FAN_IN_JOB: fanIn, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') },
+        })
+        if (r.status !== 0) break
+      }
       const calls = (() => { try { return readFileSync(join(dir, 'calls'), 'utf8') } catch { return '' } })()
       return { ...r, output: readFileSync(join(dir, 'out'), 'utf8'), calls }
     }
+    const runStep = (script, opts) => runSteps([script], opts)
     const T = '2026-11-16T21:27:06.6445734Z '
-    // 一個 job 的日誌:每一步 = GitHub 回顯的 Run 區塊(腳本原文在裡面)+ 步驟自己的輸出(+ 失敗時的 exit code 行)
+    const ESC = '\u001b'
+    // 一個 job 的日誌,照真實日誌的形狀:開頭 UTF-8 BOM;每一步 = GitHub 回顯的 Run 區塊(腳本原文在裡面,每行帶 ESC[36;1m —— 所以每份日誌都含 ESC)
+    // + 步驟自己的輸出(+ 失敗時的 exit code 行)
     const step = (script, output, code = null) => [
-      `${T}##[group]Run ${script.split('\n')[0]}`, ...script.split('\n').map(line => `${T}\u001b[36;1m${line}\u001b[0m`), `${T}##[endgroup]`,
+      `${T}##[group]Run ${script.split('\n')[0]}`, ...script.split('\n').map(line => `${T}${ESC}[36;1m${line}${ESC}[0m`), `${T}##[endgroup]`,
       ...output.map(line => `${T}${line}`), ...(code === null ? [] : [`${T}##[error]Process completed with exit code ${code}.`]),
     ]
+    const logOf = (...steps) => `﻿${steps.flat().join('\n')}\n`
     const gate = 'node scripts/layout-body-edges-invariant.mjs --shard="$SHARD"\n# 儀器失效(INSTRUMENT-FAIL、exit 2)不是產品裁決'
     const instrumentOut = ['✗ INSTRUMENT-FAIL story「design-system-components-agentpanel-展示--decision-card-errors @lg」沒有量到 —— Storybook 顯示錯誤頁', '✗ layout-body-edges:儀器失效 —— 這次沒有量完(exit 2)']
+    // 同一句標記被色碼切開(閘自己上色時會長這樣):去色碼後才認得到
+    const splitColoredOut = [`${ESC}[31m✗ ${ESC}[1mINSTRUMENT${ESC}[22m-FAIL${ESC}[39m 這次沒量到 —— Storybook 起不來`]
     const productOut = ['✗ dialog @md 底 48,應 16', '✗ layout-body-edges:1084 則 story 裡有容器的底距不照規則 4']
     const job = (id, conclusion, name) => ({ id, conclusion, name })
     const ok = (id, name) => job(id, 'success', name)
     const fanInFail = job(99, 'failure', fanIn)
+    const tsvOf = (...jobs) => jobs.map(j => `${j.id}\t${j.conclusion}\t${j.name}\n`).join('')
     const verdict = (r) => r.output.trim()
-    const decideCase = (opts) => runStep(decideRun, opts)
+    const judge = (jobs, logs = {}) => runStep(judgeRun, { tsv: tsvOf(...jobs), logs })
 
-    // 該重跑:24408a62 第 0 片的形狀(失敗步驟自己印了標記;fan-in 跟著紅;其他綠)
-    const edges0 = decideCase({
-      jobs: [ok(1, 'Verify static(tsc + tests + build)'), job(2, 'failure', 'Verify browser(layout edges) (0/2)'), ok(3, 'Verify browser(layout edges) (1/2)'), fanInFail],
-      logs: { 2: [...step('npm run build-storybook', ['built']), ...step(gate, instrumentOut, 2)].join('\n') },
-    })
+    // ── (3) 「判」的判定表(純函式:輸入是檔,輸出是 rerun=)──
+    const edges0Jobs = [ok(1, 'Verify static(tsc + tests + build)'), job(2, 'failure', 'Verify browser(layout edges) (0/2)'), ok(3, 'Verify browser(layout edges) (1/2)'), fanInFail]
+    const edges0Logs = { 2: logOf(step('npm run build-storybook', ['built']), step(gate, instrumentOut, 2)) }
+    const edges0 = judge(edges0Jobs, edges0Logs)
     assert.equal(edges0.status, 0, edges0.stderr)
     assert.equal(verdict(edges0), 'rerun=true', `edges0 形狀應重跑:${edges0.stdout}`)
-    assert.match(edges0.calls, /actions\/jobs\/2\/logs/, '對照組:失敗 job 的日誌要真的被讀')
-    assert.doesNotMatch(edges0.calls, /actions\/jobs\/(1|3|99)\/logs/, '綠的 job 與 fan-in 不讀日誌')
+    // 該重跑:標記被色碼切開
+    const colored = judge([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step(gate, splitColoredOut, 2)) })
+    assert.equal(verdict(colored), 'rerun=true', `標記被色碼切開也要認得到(先去色碼再判):${colored.stdout}`)
+    // 對照組:拿掉去色碼那一行,同一份日誌就認不到 —— 證明是那一行在起作用,不是巧合
+    const stripLine = '{ gsub(esc "\\\\[[0-9;?]*[ -/]*[@-~]", ""); gsub(esc, "") }\n'
+    assert.ok(judgeRun.includes(stripLine), '對照組失效:「判」裡找不到去色碼那一行(改寫了?這條要跟著改)')
+    const noStrip = runStep(judgeRun.replace(stripLine, ''), { tsv: tsvOf(job(2, 'failure', 'A'), fanInFail), logs: { 2: logOf(step(gate, splitColoredOut, 2)) } })
+    assert.equal(verdict(noStrip), 'rerun=false', '對照組:不去色碼時被切開的標記認不到')
+    // 不該重跑:帶色碼、沒有標記(產品紅)
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step(gate, [`${ESC}[31m✗ dialog @md 底 48,應 16${ESC}[39m`], 1)) })), 'rerun=false', '帶色碼但沒有標記 = 產品紅,不重跑')
     // 不該重跑:標記只出現在 GitHub 回顯的腳本裡(產品紅)
-    const echoed = decideCase({ jobs: [job(2, 'failure', 'Verify browser(layout edges) (0/2)'), fanInFail], logs: { 2: step(gate, productOut, 1).join('\n') } })
-    assert.equal(verdict(echoed), 'rerun=false', '腳本回顯裡的 INSTRUMENT-FAIL 字面不算 —— 否則產品紅燈也會被重跑')
+    assert.equal(verdict(judge([job(2, 'failure', 'Verify browser(layout edges) (0/2)'), fanInFail], { 2: logOf(step(gate, productOut, 1)) })), 'rerun=false', '腳本回顯裡的 INSTRUMENT-FAIL 字面不算 —— 否則產品紅燈也會被重跑')
     // 不該重跑:前一步印過(A26 冷卻後重量成功),真正失敗的是後一步的產品裁決
-    const earlier = decideCase({ jobs: [job(2, 'failure', 'Verify browser(datatable perception)'), fanInFail], logs: { 2: [...step('node scripts/a.mjs', ['✗ INSTRUMENT-FAIL:第 1 輪全部作廢', '✓ 冷卻後重量通過']), ...step('node scripts/b.mjs', productOut, 1)].join('\n') } })
-    assert.equal(verdict(earlier), 'rerun=false', '標記要在失敗的那一步自己的輸出裡')
+    assert.equal(verdict(judge([job(2, 'failure', 'Verify browser(datatable perception)'), fanInFail], { 2: logOf(step('node scripts/a.mjs', ['✗ INSTRUMENT-FAIL:第 1 輪全部作廢', '✓ 冷卻後重量通過']), step('node scripts/b.mjs', productOut, 1)) })), 'rerun=false', '標記要在失敗的那一步自己的輸出裡')
+    // 不該重跑:同一步前面通過的自測行提到 INSTRUMENT-FAIL(在描述對照組),真正紅的是產品裁決 ——
+    // 真實資料試跑(2026-12-06,38 個失敗的 PR run)抓到的形狀:46650663010 / 46623005978 的 Verify static 紅在缺 @gate-contract
+    const passLines = ['  ✓ 必過 check 指向不存在的 workflow → INSTRUMENT-FAIL exit 2(有無 --check 都一樣)', `${ESC}[32m✅ consumer a11y debt list:掃描不完整 → INSTRUMENT-FAIL 且拒寫${ESC}[39m`, '✔ 判 INSTRUMENT-FAIL 的那一格 (2.1ms)', 'ok 3 - 掃描母體 0 個檔 → INSTRUMENT-FAIL']
+    const passMention = { 2: logOf(step('npm run test:release-consent', [...passLines, '  scripts/x-invariant.mjs(ci.yml 直接呼叫)—— 沒有 @gate-contract 宣告'], 1)) }
+    const staticJobs = [job(2, 'failure', 'Verify static(tsc + tests + build)'), fanInFail]
+    assert.equal(verdict(judge(staticJobs, passMention)), 'rerun=false', '通過的測試行提到 INSTRUMENT-FAIL 不算宣告 —— 否則產品紅燈也會被重跑')
+    assert.equal(verdict(judge(staticJobs, { 2: logOf(step('node scripts/gate.mjs', [...passLines, '✗ INSTRUMENT-FAIL:story 開不起來'], 2)) })), 'rerun=true', '同一步裡真正的宣告行(✗ INSTRUMENT-FAIL)照算')
+    // 對照組:拿掉「通過行不算」那一段,同一份日誌就判成該重跑 —— 證明是那一段在起作用
+    const passFilter = 'if (body !~ /^(✓|✅|✔|ok )/) hit = 1'
+    assert.ok(judgeRun.includes(passFilter), '對照組失效:「判」裡找不到「通過行不算」那一段(改寫了?這條要跟著改)')
+    assert.equal(verdict(runStep(judgeRun.replace(passFilter, 'hit = 1'), { tsv: tsvOf(...staticJobs), logs: passMention })), 'rerun=true', '對照組:不排除通過行時,舊規則會把這一筆判成該重跑')
     // 不該重跑:一個帶標記、另一個是產品紅 / 逾時(cancelled)
-    const mixed = decideCase({ jobs: [job(2, 'failure', 'A'), job(3, 'failure', 'B'), fanInFail], logs: { 2: step(gate, instrumentOut, 2).join('\n'), 3: step('node scripts/b.mjs', productOut, 1).join('\n') } })
-    assert.equal(verdict(mixed), 'rerun=false', '每一個失敗 job 都要帶標記')
-    const timedOut = decideCase({ jobs: [job(2, 'failure', 'A'), job(3, 'cancelled', 'B'), fanInFail], logs: { 2: step(gate, instrumentOut, 2).join('\n') } })
-    assert.equal(verdict(timedOut), 'rerun=false', '逾時 / 取消不是量具說它沒量到')
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), job(3, 'failure', 'B'), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)), 3: logOf(step('node scripts/b.mjs', productOut, 1)) })), 'rerun=false', '每一個失敗 job 都要帶標記')
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), job(3, 'cancelled', 'B'), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)) })), 'rerun=false', '逾時 / 取消不是量具說它沒量到')
     // 不該重跑:只有 fan-in 紅;日誌讀到 0 位元組
-    assert.equal(verdict(decideCase({ jobs: [ok(1, 'A'), fanInFail] })), 'rerun=false', '只有 fan-in 紅不重跑')
-    assert.equal(verdict(decideCase({ jobs: [job(2, 'failure', 'A'), fanInFail], logs: {} })), 'rerun=false', '日誌讀不到 = 判不了,不重跑')
-    // 查詢回 0 個 job = 量具壞了:步驟本身紅,不當成「不用重跑」
-    const none = decideCase({ jobs: [] })
+    assert.equal(verdict(judge([ok(1, 'A'), fanInFail])), 'rerun=false', '只有 fan-in 紅不重跑')
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], {})), 'rerun=false', '日誌讀不到 = 判不了,不重跑')
+    // 沒有 job 清單(「讀」沒跑完)= 判不了:步驟本身紅
+    const noList = runStep(judgeRun, { tsv: '' })
+    assert.notEqual(noList.status, 0)
+    assert.match(noList.stderr, /沒有 job 清單/)
+
+    // ── (4) 「讀 → 判」整條,接在照真實行為做的假 gh / 假 curl 上(M37:那個值是誰算的一起測)──
+    // 假工具本身的對照組:假 gh 對帶色碼的日誌照 runner 的 gh 拒絕(訊息與 run 47617050129 逐字相同),帶旗標才吐;
+    // 舊寫法(BL-280 的那一行)在這個假 gh 下紅 —— 舊的假 gh 不會,所以舊測試一直綠
+    const oldWay = runStep('set -euo pipefail\nmkdir -p "$RUNNER_TEMP/old"\ngh api "repos/$REPO/actions/jobs/2/logs" < /dev/null > "$RUNNER_TEMP/old/2.log"\necho reached\n', { logs: edges0Logs })
+    assert.notEqual(oldWay.status, 0, '對照組:舊寫法(gh api 讀日誌)在照真實行為做的假 gh 下必須紅')
+    assert.equal(oldWay.stderr.trim(), ESCAPE_REFUSAL, '對照組:紅的原因就是 run 47617050129 那句')
+    assert.doesNotMatch(oldWay.stdout, /reached/)
+    const allowed = runStep('gh api --allow-escape-sequences "repos/$REPO/actions/jobs/2/logs"\n', { logs: edges0Logs })
+    assert.equal(allowed.status, 0, allowed.stderr)
+    assert.ok(allowed.stdout.includes('INSTRUMENT-FAIL'), '假 gh 帶旗標時要照吐(否則它只是個永遠紅的假工具)')
+
+    const pipeline = (jobs, logs = {}) => runSteps([fetchRun, judgeRun], { jobs, logs })
+    const edges0Seq = pipeline(edges0Jobs, edges0Logs)
+    assert.equal(edges0Seq.status, 0, edges0Seq.stderr)
+    assert.equal(verdict(edges0Seq), 'rerun=true', `「讀 → 判」整條:edges0 形狀(帶色碼的真實日誌形狀)應重跑:${edges0Seq.stdout}${edges0Seq.stderr}`)
+    assert.match(edges0Seq.calls, /curl https:\/\/api\.github\.com\/repos\/o\/r\/actions\/jobs\/2\/logs auth=yes/, '失敗 job 的日誌要真的被讀,而且帶 token')
+    assert.doesNotMatch(edges0Seq.calls, /actions\/jobs\/(1|3|99)\/logs/, '綠的 job 與 fan-in 不讀日誌')
+    assert.doesNotMatch(edges0Seq.calls, /fake-token-for-fixture/, '呼叫紀錄不含 token')
+    const productSeq = pipeline([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step(gate, productOut, 1)) })
+    assert.equal(productSeq.status, 0, productSeq.stderr)
+    assert.equal(verdict(productSeq), 'rerun=false', '「讀 → 判」整條:產品紅不重跑')
+    // job 名稱(PR 控制)裡有 ESC / 換行:「讀」不能因此紅,名稱裡的控制字元換成「?」,一行一個 job 不被拆
+    const escName = `Verify ${ESC}[31mred${ESC}[0m\nname`
+    const escSeq = pipeline([job(2, 'failure', escName), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)) })
+    assert.equal(escSeq.status, 0, `job 名稱帶 ESC 時「讀」不得紅:${escSeq.stderr}`)
+    assert.equal(verdict(escSeq), 'rerun=true')
+    assert.match(escSeq.stdout, /「Verify \?\[31mred\?\[0m\?name」每一個失敗步驟都印了 INSTRUMENT-FAIL/)
+    // 對照組:拿掉名稱的控制字元過濾,同一筆就讓「讀」被 gh 拒絕而紅 —— 證明那段過濾在起作用
+    const sanitize = '(.name | explode | map(if . < 32 or (. >= 127 and . < 160) then 63 else . end) | implode)'
+    assert.ok(fetchRun.includes(sanitize), '對照組失效:「讀」裡找不到名稱過濾(改寫了?這條要跟著改)')
+    const unsanitized = runSteps([fetchRun.replace(sanitize, '.name'), judgeRun], { jobs: [job(2, 'failure', escName), fanInFail], logs: { 2: logOf(step(gate, instrumentOut, 2)) } })
+    assert.notEqual(unsanitized.status, 0, '對照組:不過濾名稱時 gh 拒絕輸出')
+    assert.match(unsanitized.stderr, /terminal escape sequences/)
+    // 讀不到日誌(404)= 這道防線自己壞了:「讀」紅,不默默當成「不用重跑」
+    const missingSeq = pipeline([job(2, 'failure', 'A'), fanInFail], {})
+    assert.notEqual(missingSeq.status, 0)
+    assert.match(missingSeq.stderr, /讀「A」\(job 2\)的日誌回 404 —— 判不了/)
+    assert.equal(missingSeq.output, '', '「讀」紅了,「判」不得寫出結論')
+    // 查詢回 0 個 job = 量具壞了:「讀」本身紅
+    const none = pipeline([])
     assert.notEqual(none.status, 0)
     assert.match(none.stderr, /讀到 0 個 job/)
 
