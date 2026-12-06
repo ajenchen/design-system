@@ -19,7 +19,8 @@
  * 改動前的量測(R15 `rf/tree-rerun.json`)是「工程團隊樹」從 Engineering 出發要按 **5** 下 Tab 才出得去,
  * 走過的全是 Alice、Bob 的按鈕;那個數字只有實按量得到。
  *
- * 量什麼(設計規格「狀態行為」的「工程團隊樹」:Engineering ▸ Frontend ▸ Alice / Bob,Alice、Bob 各 2 顆按鈕;
+ * 量什麼(設計規格「狀態行為」的「工程團隊樹」:Engineering ▸ Frontend ▸ Alice / Bob,四列各 2 顆按鈕「重新命名」「刪除」
+ *(2026-12-06 BL-272 起團隊列也有,同一棵樹每列滑過出現的操作一樣;之前只有 Alice、Bob 有,S1 數 4 顆);
  * 淺色與深色各跑一輪,鍵盤一律用 Playwright 的真按鍵):
  *   S1 樹裡只有一個 tabIndex ≥ 0 的元素,而且是一列;所有動作格裡的按鈕都是 -1;容器不可聚焦
  *   S2 每顆列上按鈕都有可讀名稱
@@ -170,7 +171,7 @@ const runTheme = async (theme) => {
     }
   }, TREE)
   ck(`S1${tag} 樹裡只有一個 Tab 停靠點,而且是一列;動作格按鈕全是 -1;容器不可聚焦`,
-    s.stops.length === 1 && s.stops[0].startsWith('row:') && s.actions === 4 && s.actionTabbable === 0 && s.containerTab == null,
+    s.stops.length === 1 && s.stops[0].startsWith('row:') && s.actions === 8 && s.actionTabbable === 0 && s.containerTab == null,
     `停靠點 ${JSON.stringify(s.stops)} / 按鈕 ${s.actions} 顆,可 Tab ${s.actionTabbable} / 容器 tabindex=${s.containerTab}`)
   ck(`S2${tag} 每顆列上按鈕都有可讀名稱`, s.actions > 0 && s.unnamed === 0, `${s.unnamed} 顆沒有名稱`)
 
