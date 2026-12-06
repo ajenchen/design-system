@@ -4470,7 +4470,7 @@
         }
       ],
       "rootCause": "datatable-row-height-two-modes-transition",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "f7f55380a",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
@@ -4495,7 +4495,8 @@
         "2026-12-04:Fable 5.2 唯讀核對(對象 fba9bf7e2)必修 2 條 + 出處更正 1 條做到 —— 5f3606ce1:產品宣告的額外內容接進三區等高的全量重量(extraContentKey;修前容器可長時內容消失列停在 55.59、應 40,固定高 12 列時內容出現三區 55.59 / 40 / 40;修後兩個方向 = 自然高度、三區等高);I15 加兩格 + 對照組(修前建置正好紅那兩格、指名);row-mode audit 放行那一行 + meta-test (i);規格 :148 / :394 / :717、known-defects :44 只改字;:127 擋下兩種改引 user 原話(逐字核對原始紀錄)",
         "2026-12-04:BL-168 (10)(甲)(user 2026-12-04「甲可以，確保所有這次範疇的表格修正一氣呵成且ssot且在設計上合理有邏輯沒有衝突且沒有漂移」)做到 —— DataTableCellContent 新增 avatar(AvatarData)+ description,頭像大小跟整張表的對齊(置中 = AVATAR_SIZE.block、對齊兩行字整塊 = 列中線;靠上 = inline、對齊第一行;逐列靠上不換大小;一行字恆 inline),格內 RowSizeProvider 照表格尺寸;範例「專案成員」「匯入名單預覽」頭像 24 → 32、「自動行高 × 自訂儲存格」改同一寫法畫面不變;閘 I57(判定表 13 格 + 原始碼判定表 5 格 + 登記 / 手寫掃描 + 三則範例 + 夾具 sm / md / lg × 置中(兩列逐列靠上)/ 靠上 + 對照組手寫 24 必判錯指名);BL-168 (10) 前建置與「block 判斷改成永不成立」的建置複本各自只紅該紅的幾條、指名大小與中線;規格 787 行(列重排的鍵盤一段逐字搬到 known-defects)",
         "0.1.0-beta.160 總驗必修 1(wp/dtint 1504bcd53):基準宣告同鍵 44 個各併成一筆、刪 main 沒有範例的 7 筆;以 main f7f55380a 參考建置為基準,test-data-table-baseline-invariant 六片全 exit 0(779 項:有變 268 = 宣告 268,沒宣告卻變 0、宣告了沒變 0)",
-        "2026-12-05 合回點 6(wp/merge-6):合回 ds160 後以 main f7f55380a 的參考建置跑基準閘六片 —— 第一輪「沒宣告卻有變」11 則(全是 ds160 單邊)+ 第 5 片 STALE-BUILD 沒量到;逐則對到核准後補宣告 12 則(BL-221 表頭格 7 則;BL-243 Button shrink-0 4 則,像素與幾何 0,【AI 判定】不在 notes/b160/schedule.md:67 清單;Empty 空清單 1 則 = BL-195 lucide 1.x inbox path + BL-221 + BL-243),宣告 268 → 280;補完六片全 0(m6logs/browser2 第 0–4 片、browser3 第 5 片,每片對照組都被抓到)"
+        "2026-12-05 合回點 6(wp/merge-6):合回 ds160 後以 main f7f55380a 的參考建置跑基準閘六片 —— 第一輪「沒宣告卻有變」11 則(全是 ds160 單邊)+ 第 5 片 STALE-BUILD 沒量到;逐則對到核准後補宣告 12 則(BL-221 表頭格 7 則;BL-243 Button shrink-0 4 則,像素與幾何 0,【AI 判定】不在 notes/b160/schedule.md:67 清單;Empty 空清單 1 則 = BL-195 lucide 1.x inbox path + BL-221 + BL-243),宣告 268 → 280;補完六片全 0(m6logs/browser2 第 0–4 片、browser3 第 5 片,每片對照組都被抓到)",
+        "2026-12-06 user 在對話回(逐字)「37 張基準圖可以改」:檢視頁「0.1.0-beta.160 發版前檢視(第二份)」D 組 37 張(其中「表格格內內容往下 1px」4 張 = 本項列高合成一套)以 Visual Regression run 47586789530(拍照 commit 3b4d012a)套用,apply-approved-baselines 逐張讀回 sha256 相等(收據 .git/governance-runtime/evidence/visual/baseline-apply/receipt-2026-12-06T00-50-11-999Z.json);重拍成品與 user 看過的 37 張 afterSha256 逐張相同(lucide 1.88 與窄視窗範例改動後未再變)"
       ],
       "parts": [
         {
@@ -4512,7 +4513,8 @@
         }
       ],
       "order": 16,
-      "orderReason": "你說「「表格整套升級」可能會是很久很久之後」;列高第二步因此不等 BL-011,0.1.0-beta.158 發版後接著做、原排單獨成 0.1.0-beta.159(協調者 2026-12-01 回你的排程);2026-12-02 159 範圍由 user 縮成緊急三項 → 改排 0.1.0-beta.160"
+      "orderReason": "你說「「表格整套升級」可能會是很久很久之後」;列高第二步因此不等 BL-011,0.1.0-beta.158 發版後接著做、原排單獨成 0.1.0-beta.159(協調者 2026-12-01 回你的排程);2026-12-02 159 範圍由 user 縮成緊急三項 → 改排 0.1.0-beta.160",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-170",
@@ -6273,7 +6275,8 @@
         "notes/b160/reports/cal3-review.md 第一段第 5 節 N1(實量,d67a22811 的建置、narrow-window@lg):Main 376、工具列帶 data-overflowing,最後一顆右緣在 Main 右緣內 18px —— 右側 loose 內距 24 被吃掉 6;標題下限 160 時(cal2-impl.md:125)「…」右緣超出模擬視窗約 14px,改 128 後已不再超出",
         "packages/design-system/src/components/Calendar/calendar.stories.tsx:555(合併後行號;d67a22811 為 :553)「窄視窗」範例註解仍寫「寬鬆密度細列 64 → Main 376,比工具列收完的 382 窄 6,工具列帶 data-overflowing(2026-12-04 cal2 停下點,交協調者;2026-12-05 標題下限 128 後實量仍帶)」,沒寫「…」已不再超出、只吃掉右側 6 —— 註解待更新",
         "cal2 的停下點原處:notes/b160/reports/cal2-impl.md:125(用一個 Main 最小寬兩種密度不能同時成立,範例前提「視窗 440 不出捲軸」是範例畫面,沒自己選)、cal2-review.md:300",
-        "2026-12-06 決定:160 檢視頁(第二份)A 題留言串,user 先問「調小標題最小寬度不就好了嗎？甚至更精緻的做法可能是可以根據情況不同？但這些都是消費者可以自己去客製化調整的就好了吧？」,AI 回建議丁(範例自己傳較小的標題下限),user 條件同意,逐字「確保此方式足夠通用且符合我們ds一致的設計語言就照你建議「丁」」(留言 00:01:59 發、00:02:35 編輯,編輯後版本)。條件查證:(1) AI 回覆裡「依目前檢視傳不同下限」違反 calendar.spec.md「窄寬」條「階梯只看工具列寬、與標題長短無關」(同寬切檢視會換階)→ 改成一個行事曆一個值、取提供的檢視裡必須完整的最長標題;這則只有月檢視(views 預設)→ zh-TW 月 89 → 96;(2) 同段末句「不是調下限」字面衝突 → 依 D13「越小越好、每個地方可以不同」改寫成「先看下限是不是照提供的檢視取的;已經是可接受的最小值仍放不下才是 Main 最小寬的事」【AI 推導,已向 user 說明可撤回】。落地:calendar.stories.tsx NarrowWindow titleMinWidth={96} + 說明、calendar.spec.md 標題條兩處、calendar-props.tsx titleMinWidth 註解。實量(本機建置,1280×900):寬鬆密度 Main 376、標題 122、左 24 / 右 24、不帶 data-overflowing、沒有水平捲軸;標準密度 Main 392、標題 106、「新事件」回到工具列(少收一階,AI 回覆時已預告)、左右 16"
+        "2026-12-06 決定:160 檢視頁(第二份)A 題留言串,user 先問「調小標題最小寬度不就好了嗎？甚至更精緻的做法可能是可以根據情況不同？但這些都是消費者可以自己去客製化調整的就好了吧？」,AI 回建議丁(範例自己傳較小的標題下限),user 條件同意,逐字「確保此方式足夠通用且符合我們ds一致的設計語言就照你建議「丁」」(留言 00:01:59 發、00:02:35 編輯,編輯後版本)。條件查證:(1) AI 回覆裡「依目前檢視傳不同下限」違反 calendar.spec.md「窄寬」條「階梯只看工具列寬、與標題長短無關」(同寬切檢視會換階)→ 改成一個行事曆一個值、取提供的檢視裡必須完整的最長標題;這則只有月檢視(views 預設)→ zh-TW 月 89 → 96;(2) 同段末句「不是調下限」字面衝突 → 依 D13「越小越好、每個地方可以不同」改寫成「先看下限是不是照提供的檢視取的;已經是可接受的最小值仍放不下才是 Main 最小寬的事」【AI 推導,已向 user 說明可撤回】。落地:calendar.stories.tsx NarrowWindow titleMinWidth={96} + 說明、calendar.spec.md 標題條兩處、calendar-props.tsx titleMinWidth 註解。實量(本機建置,1280×900):寬鬆密度 Main 376、標題 122、左 24 / 右 24、不帶 data-overflowing、沒有水平捲軸;標準密度 Main 392、標題 106、「新事件」回到工具列(少收一階,AI 回覆時已預告)、左右 16",
+        "2026-12-06 00:33 user 在檢視頁「0.1.0-beta.160 A 題改完實量:行事曆窄視窗」(artifact 6c2ff3b9)對規格改寫那句(「工具列收完仍放不下時,先看下限是不是照這個行事曆提供的檢視取的;已經是可接受的最小值仍放不下…是 Main 最小寬的事,不是把下限調到截掉必須完整的標題」)留言,原話「可以」→ calendar.spec.md 該句標記改成 AI 推導、user 採納"
       ],
       "doneRef": "0.1.0-beta.160"
     },
@@ -6652,6 +6655,44 @@
       "suggestion": "先查引擎在消費端用哪一份 DS 渲染產品畫面(引擎自己的 node_modules 或產品的);若是引擎自己那組 → 發版時把引擎的 DS 版本釘到當版、lucide 與 DS 的依賴同值,加一道閘比對 engine package.json 的 DS 版本 = packages/design-system/package.json 的 version(DS 版本要發布後才釘得上去,不能在發版前的 PR 裡改);9 份鏡像由 governance:generate 帶;與 BL-118(鎖檔鏡像重複警示)同一批看",
       "evidence": [
         "2026-12-06 user 問「我們目前用的Lucide icon是最新版的嗎？確保是最新版的」,DS 依賴升 ^1.88.0 時盤點同族:packages/design-system/ds-canonical/skills/product-story-film/assets/engine/package.json 的 dependencies 釘 lucide-react 0.577.0、@qijenchen/design-system 0.1.0-beta.154(另 8 份鏡像同值);references/edit.md:233 golden_check 在 DS repo 用 repo 根依賴;Film.tsx:12 `import { icons } from lucide-react` 以名字取章節圖示"
+      ]
+    },
+    {
+      "id": "BL-272",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "title": "「滑過才出現的按鈕」只適用於同一區塊每個選項滑過都出現同一組操作的情境(否則像開盲盒、甚至以為壞掉);目前只有 tree-view.spec.md「Uniform 規則」寫了,其他用到滑過才出現的地方(側欄列、選單項、AI 面板對話列)規格沒寫 —— 目標 0.1.0-beta.161",
+      "rootCause": "hover-reveal-uniform-actions-rule-only-in-tree-view",
+      "suggestion": "0.1.0-beta.161:(1) 把規則寫進 item-anatomy.spec.md「滑過才出現」那一節,判準 = 同一區塊裡每個選項滑過時出現的操作都一樣;有選項沒有那組操作(或操作不同)→ 那一區不用滑過才出現,改常駐或收進每列都有的「⋯」;停用列整列看得出停用,是否算例外列給 user 決定(product-ui-ux-decision);狀態型按鈕(例:已加星號)與觸控裝置一律常駐,寫之前再補一手來源;(2) 加一道檢查:同一區塊滑過才出現的操作組不一致就紅;(3) sidebar-action-hover-state 量測範例拆成兩串,不再示範混用",
+      "source": [
+        {
+          "date": "2026-12-06",
+          "quote": "可以列進待辦，hover才出現的東西的重點就是讓使用者很容易發現，且很快就可以學習這個pattern,因為該區塊所有選項在hover時基本上都會出現相同的內容。所以要限制的不是一律都是hover才出現或是一律都是永遠出現吧？怕的是那種某個選項可能就是本來沒有其他更多的功能，hover時也顯示不出任何東西，但其他選項可能有，這時候就會有拆盲盒的問題出現吧？甚至會讓使用者覺得壞掉為何沒出現東西吧，所以通常這種hover才出現按鈕的比較適用的情境應該是每個選項hover上去都會出現一樣的操作項目的情境吧？你可以研究一下",
+          "ref": "DS 160 session:檢視頁「0.1.0-beta.160 發版前檢視(第二份)」D 組 sidebar-action-hover-state 留言串(user 2026-12-06 00:30;前一則 user 留言與 AI 回覆在 evidence)"
+        }
+      ],
+      "order": 46,
+      "orderReason": "你 2026-12-06 在檢視頁留言要列進待辦並研究;0.1.0-beta.161 寫規格前補一手來源,停用列算不算例外列給你決定",
+      "evidence": [
+        "2026-12-06 user 在 160 檢視頁(第二份)D 組 sidebar-action-hover-state 留言(逐字):「這種hover才出現的按鈕確保有按照規格說的，建議使用在每個選項都會hover出現按鈕的情境？否則有些會出現有些不會出現的話，使用者就像在開盲盒，一開始根本不知道哪些有東西哪些沒有」。AI 查證回覆:規則只在 tree-view.spec.md「Uniform 規則」(「同類型 node 的 hover action 必須完全一致,否則 discovery 失敗」);給讀者看的範例都守得住(側欄 Favorites 每列滑過出 ⋯,已封存那列停用整組不畫);該張是 test-only 量測範例(常駐與滑過才出現各一列);AI 原建議「同一串要嘛全部滑過才出現、要嘛全部常駐」",
+        "2026-12-06 00:30 user 回(逐字):「可以列進待辦，hover才出現的東西的重點就是讓使用者很容易發現，且很快就可以學習這個pattern,因為該區塊所有選項在hover時基本上都會出現相同的內容。所以要限制的不是一律都是hover才出現或是一律都是永遠出現吧？怕的是那種某個選項可能就是本來沒有其他更多的功能，hover時也顯示不出任何東西，但其他選項可能有，這時候就會有拆盲盒的問題出現吧？甚至會讓使用者覺得壞掉為何沒出現東西吧，所以通常這種hover才出現按鈕的比較適用的情境應該是每個選項hover上去都會出現一樣的操作項目的情境吧？你可以研究一下」→ 判準從「顯示方式一致」改成「滑過時出現的操作一致」",
+        "2026-12-06 研究(AI;寫進規格前要再補一手來源):ServiceNow Horizon「Invisible controls」(https://horizon.servicenow.com/guidelines/accessibility/invisible-controls,直接讀回 403,只有搜尋摘要 = search-only confidence)摘要:列表 / 格子裡重複的操作可以滑過才出現,不重複的按鈕要常駐,狀態型按鈕(例:最愛星號)與核取方塊不要藏;KDE HIG 舊版「On-Demand Controls」搜尋摘要:只有每一項的動作都相同時才用(舊頁已轉址,現行 https://develop.kde.org/hig/displaying_content/「Lists and grids」改成更嚴:移除鈕放在項目上、要常駐不要滑過才出現);Wix Design System TableActionCell(搜尋摘要)列動作預設滑過才出現、觸控裝置一律常駐;Fluent 2 List usage(https://fluent2.microsoft.design/components/web/react/core/list/usage,WebFetch 逐字)只說次要操作可滑過或右方向鍵進入,並寫明「List items could have icon buttons or action buttons that are not on all other list items」(講格線結構,沒講滑過才出現要不要一致)。結論【AI 推導】:user 的判準(每個選項滑過出現同一組操作才用)與 ServiceNow「重複的操作」、KDE 舊版一致;觸控一律常駐、狀態型按鈕常駐是兩家都有的附帶條件"
+      ]
+    },
+    {
+      "id": "BL-273",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "valueGate": "recordOnly",
+      "title": "data-table.spec.md 合併 0.1.0-beta.160 後仍 802 行,超過基礎規格 800 行上限(stop_self_audit 每輪提醒 807/800;sidebar.spec.md 這版已減到 791)",
+      "rootCause": "foundational-spec-over-line-cap",
+      "suggestion": "下一次 /knowledge-prune 精簡 data-table.spec.md(只搬移 / 合併重複段,不改任何值與定義);不擋發版:CI 的檔案大小閘沒有紅",
+      "evidence": [
+        "2026-12-06 實量:main f7f55380a data-table.spec.md 831 行、sidebar.spec.md 816 行;pkg/b160 HEAD 802 / 791。提醒來源 = 本機主目錄 main 的檔(stop_self_audit「807/800 cap」「802/800 cap」);CI run 47585386752 / 47586796155 沒有檔案大小相關的紅。分診:不是 ①②③,記一行"
       ]
     }
   ]
