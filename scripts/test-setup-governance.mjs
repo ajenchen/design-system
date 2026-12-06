@@ -45,6 +45,8 @@ import {
   judgeTarAdvisory,
   metavulnerabilityRangeCovers,
   TAR_ADVISORY_DISPOSITIONS,
+  TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
+  tarAdvisoryDispositionsFor,
   nextPatchVersion,
   runClosedBootstrapStep,
   runVulnerabilityAuditUnderPolicy,
@@ -57,6 +59,8 @@ import {
 } from './lib/governance-dependency-bootstrap.mjs'
 import { parseAuthoritySetupArguments } from './setup-authority-governance.mjs'
 import {
+  NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS,
+  NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
   VERIFIED_NODE_TLS_TRUST_ARGS,
   verifiedNpmNodeArgv,
 } from './lib/verified-exact-npm-runtime.mjs'
@@ -75,8 +79,8 @@ const exactNpmVersion = '11.19.0'
 const exactNpmIntegrity = 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw=='
 const exactNpmOverlaySpec = 'npm:brace-expansion@5.0.12'
 const exactNpmOverlayIntegrity = 'sha512-JZyDyq3D4AUifKTPOB7DELf6XsB3WdPuNxCtob1vFXPsSXhdAiHBWJ/tJ8HAc9aH84BK+5JFZLNkJKx3G9kzQg=='
-const exactNpmSecondaryOverlaySpec = 'npm:tar@7.5.22'
-const exactNpmSecondaryOverlayIntegrity = 'sha512-MFO/QzvtAOmJbkhOaCTvbGcFN9L9b+JunIsDwaKljSOdcLMea3NJ1k9Usz/rjdfSXTq4dfzfeS7W4p4YOAAHeA=='
+const exactNpmSecondaryOverlaySpec = 'npm:tar@7.5.24'
+const exactNpmSecondaryOverlayIntegrity = 'sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w=='
 
 function sha256(value) {
   return createHash('sha256').update(value).digest('hex')
@@ -164,8 +168,8 @@ function fixture({
       },
       'node_modules/npm-runtime-tar-patch': {
         name: 'tar',
-        version: '7.5.22',
-        resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.22.tgz',
+        version: '7.5.24',
+        resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.24.tgz',
         integrity: exactNpmSecondaryOverlayIntegrity,
         dev: true,
       },
@@ -371,9 +375,9 @@ const runtimeFactory = async () => {
     auditClosure: [
       { path: 'node_modules/npm/node_modules/brace-expansion', name: 'brace-expansion', version: '5.0.12', dependency: null },
       { path: 'node_modules/npm/node_modules/minimatch', name: 'minimatch', version: '10.2.5', dependency: { name: 'brace-expansion', range: '^5.0.5' } },
-      { path: 'node_modules/npm/node_modules/tar', name: 'tar', version: '7.5.22', dependency: null },
+      { path: 'node_modules/npm/node_modules/tar', name: 'tar', version: '7.5.24', dependency: null },
       { path: 'node_modules/npm-runtime-brace-expansion-patch', name: 'brace-expansion', version: '5.0.12', dependency: null },
-      { path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: '7.5.22', dependency: null },
+      { path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: '7.5.24', dependency: null },
     ],
   }
   return {
@@ -843,13 +847,14 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     status: 'verified',
     identityDigest,
     treeDigest,
+    secondaryVersion: '7.5.24',
     auditClosureDigest: 'c'.repeat(64),
     auditClosure: [
       { path: 'node_modules/npm/node_modules/brace-expansion', name: 'brace-expansion', version: '5.0.12', dependency: null },
       { path: 'node_modules/npm/node_modules/minimatch', name: 'minimatch', version: '10.2.5', dependency: { name: 'brace-expansion', range: '^5.0.5' } },
-      { path: 'node_modules/npm/node_modules/tar', name: 'tar', version: '7.5.22', dependency: null },
+      { path: 'node_modules/npm/node_modules/tar', name: 'tar', version: '7.5.24', dependency: null },
       { path: 'node_modules/npm-runtime-brace-expansion-patch', name: 'brace-expansion', version: '5.0.12', dependency: null },
-      { path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: '7.5.22', dependency: null },
+      { path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: '7.5.24', dependency: null },
     ],
   }
   // The exact registry state served since 2026-09-29T23:44Z (three more advisories, fixed in 5.0.10–5.0.12;
@@ -1041,6 +1046,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     npmRuntime: options.npmRuntime ?? npmRuntime,
     installedOverlayReceipt: options.installedOverlayReceipt ?? installedOverlayReceipt,
     tarAdvisoryDispositions: options.tarAdvisoryDispositions ?? decidedDispositions(),
+    ...(options.tarHistoricalAdvisoryDispositions ? { tarHistoricalAdvisoryDispositions: options.tarHistoricalAdvisoryDispositions } : {}),
     ...(options.now ? { now: options.now } : {}),
   })
   const receipt = evaluate()
@@ -1074,7 +1080,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-mhqm-9wj8-w7r4']); tar.range = '<8.0.0' })).remediatedFindings.includes('tar'), '只有 1 則必須放行')
     // 放行 (4) 12-01 之前的形狀(只有 r292、節點只有 npm 內建那份):r292 不含修補層版本 = 修補層已修
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-r292-9mhp-454m']); tar.range = '<=7.5.20'; tar.isDirect = false; tar.nodes = ['node_modules/npm/node_modules/tar'] })).remediatedFindings.includes('tar'), '只剩修補層已修的 r292 必須放行')
-    // 正式常數(user 2026-12-02 原話已填、到期日 2026-12-16):到期日當天放行、隔天全部 accepted-risk 都擋(筆數由常數推導)。日期由常數自己的 expiresOn 推,不寫死。
+    // 正式常數(user 原話已填;到期日 2027-01-13,2026-12-06 由 2026-12-16 延期):到期日當天放行、隔天全部 accepted-risk 都擋(筆數由常數推導)。日期由常數自己的 expiresOn 推,不寫死。
     const prodExpiry = TAR_ADVISORY_DISPOSITIONS.find((entry) => entry.disposition === 'accepted-risk').expiresOn
     // 筆數由正式常數推導(不寫死):夾具 report 的 tar via 必須涵蓋每一則 accepted-risk,否則這格量不到新加的那幾則
     const prodAcceptedCount = TAR_ADVISORY_DISPOSITIONS.filter((entry) => entry.disposition === 'accepted-risk').length
@@ -1115,12 +1121,51 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(tarDrift((tar) => { at(tar, 'GHSA-mhqm-9wj8-w7r4').range = '>=9.0.0' })), /not-our-version:https:\/\/github\.com\/advisories\/GHSA-mhqm-9wj8-w7r4\(>=9\.0\.0\)/, '某則範圍不含我們任何版本必擋')
     // 擋 (8) finding.severity 跟它的通報對不上
     assert.throws(() => evaluate(recountedTarDrift((tar) => { tar.severity = 'moderate' })), /tar finding severity differs from its advisories/, 'tar 嚴重度與通報不符必擋')
-    // (9) ph3c 範圍含修補層 7.5.22(本版不升 7.5.24)→ 不算修補層已修,必須靠白名單(accepted-risk);r292 仍是修補層已修
+    // (9) 2026-12-06(BL-194,0.1.0-beta.161):修補層 7.5.24 真修 ph3c(範圍 >=7.0.0 <7.5.24)。判定依**實際裝上的**修補層版本:
+    //   現行 7.5.24 → ph3c 與 r292 同屬「修補層已修」,不需白名單;
+    //   歷史釘版 7.5.22(下游 160 → 161 後仍裝著)→ ph3c 打得到,只靠 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22'] 那一列放行;
+    //   兩者都不是 → 不判(uncertified-overlay / 整筆擋)。
     const ph3c = at(report.vulnerabilities.tar, 'GHSA-ph3c-p786-j4rp')
     assert.equal(ph3c.range, '>=7.0.0 <7.5.24')
-    assert.equal(metavulnerabilityRangeCovers(ph3c.range, '7.5.22'), true)
-    assert.match(judgeTarAdvisory(ph3c, { today: dayOffset(0), dispositions: TAR_ADVISORY_DISPOSITIONS.filter((entry) => !entry.url.endsWith('GHSA-ph3c-p786-j4rp')) }), /^not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-ph3c-p786-j4rp/, 'ph3c 拿出白名單必擋')
+    assert.equal(NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, '7.5.24')
+    assert.equal(metavulnerabilityRangeCovers(ph3c.range, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION), false)
+    assert.equal(judgeTarAdvisory(ph3c, { today: dayOffset(0), dispositions: [] }), null, 'ph3c 不含現行修補層 7.5.24 = 修補層已修,不需白名單')
+    assert.ok(!TAR_ADVISORY_DISPOSITIONS.some((entry) => entry.url.endsWith('GHSA-ph3c-p786-j4rp')), 'ph3c 必須移出本版逐則清單(否則發布後對照組 (f) 拿掉它也不會紅)')
     assert.equal(judgeTarAdvisory(at(report.vulnerabilities.tar, 'GHSA-r292-9mhp-454m'), { today: dayOffset(0), dispositions: [] }), null, 'r292 不含修補層版本 = 修補層已修,不需白名單')
+    assert.match(judgeTarAdvisory(ph3c, { today: dayOffset(0), overlayVersion: '7.5.22' }), /^not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-ph3c-p786-j4rp/, '歷史釘版 7.5.22 上 ph3c 打得到:只給本版清單必擋')
+    assert.equal(judgeTarAdvisory(ph3c, { today: TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22'][0].expiresOn, overlayVersion: '7.5.22', dispositions: tarAdvisoryDispositionsFor('7.5.22') }), null, '歷史釘版 7.5.22 + 歷史列:到期日當天放行')
+    assert.match(judgeTarAdvisory(ph3c, { today: dayOffset(0), overlayVersion: '7.5.21', dispositions: tarAdvisoryDispositionsFor('7.5.21') }), /^uncertified-overlay:/, '不認得的修補層版本不判')
+    assert.deepEqual(tarAdvisoryDispositionsFor(NPM_RUNTIME_SECONDARY_OVERLAY_VERSION), [...TAR_ADVISORY_DISPOSITIONS], '現行修補層只用本版清單')
+    // 整條 evaluator:依 receipt 的 secondaryVersion 判(兩面 + 不一致 / 不認得 fail closed)
+    const historicalReceipt = (tarVersion, closureVersion = tarVersion) => ({
+      ...installedOverlayReceipt,
+      secondaryVersion: tarVersion,
+      auditClosure: installedOverlayReceipt.auditClosure.map((record) => (record.name === 'tar' ? { ...record, version: closureVersion } : record)),
+    })
+    const historicalNow = new Date(`${TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22'][0].expiresOn}T12:00:00Z`)
+    assert.ok(evaluate(report, { installedOverlayReceipt: historicalReceipt('7.5.22'), tarAdvisoryDispositions: TAR_ADVISORY_DISPOSITIONS, now: historicalNow }).remediatedFindings.includes('tar'), '裝著歷史釘版 7.5.22(下游 160 → 161 後)必須放行')
+    assert.throws(() => evaluate(report, { installedOverlayReceipt: historicalReceipt('7.5.22'), tarAdvisoryDispositions: TAR_ADVISORY_DISPOSITIONS, tarHistoricalAdvisoryDispositions: {}, now: historicalNow }), (error) => (error.message.match(/not-in-allowlist:/g) || []).length === 1 && /not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-ph3c-p786-j4rp/.test(error.message), '對照:拿掉歷史列,裝著 7.5.22 必擋且只指名 ph3c')
+    assert.throws(() => evaluate(report, { installedOverlayReceipt: historicalReceipt('7.5.21') }), /cannot be judged without the verified installed tar overlay version/, '不認得的修補層版本必擋')
+    assert.throws(() => evaluate(report, { installedOverlayReceipt: historicalReceipt('7.5.24', '7.5.22') }), /cannot be judged without the verified installed tar overlay version/, 'receipt 的 secondaryVersion 與磁碟閉包不一致必擋')
+    assert.throws(() => evaluate(report, { installedOverlayReceipt: { ...installedOverlayReceipt, secondaryVersion: undefined } }), /cannot be judged without the verified installed tar overlay version/, 'receipt 缺 secondaryVersion 必擋')
+    // (10) 發布後對照組 (f) 的前提(verify-fresh-consumer-from-packed-release.mjs selectAdvisoryControlRows,BL-194 第二步選「升版時拿掉」):
+    //   本版清單每一列在現行修補層上都必須仍會被報出 —— 夾具 = 真實稽核形狀(2026-12-06 以治理版 npm 對 7.5.24 鎖檔實跑,同 22 則);
+    //   歷史列只對它的歷史版本會被報出、對現行版不會。修補層再升版時,範圍不含新版本的列沒移走 → 這格紅並指名。
+    for (const entry of TAR_ADVISORY_DISPOSITIONS) {
+      const via = report.vulnerabilities.tar.via.find((candidate) => candidate.url === entry.url)
+      assert.ok(via, `${entry.url}:夾具 tar via 必須有本版清單的每一列`)
+      assert.equal(metavulnerabilityRangeCovers(via.range, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION), true, `${entry.url}(${via.range})在現行修補層 ${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION} 上不再被報出 → 移到 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS`)
+    }
+    for (const [historicalVersion, rows] of Object.entries(TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS)) {
+      assert.ok(NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS.includes(historicalVersion) && historicalVersion !== NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, `歷史列的鍵 ${historicalVersion} 必須是 runtime 仍接受的歷史釘版`)
+      for (const entry of rows) {
+        const via = report.vulnerabilities.tar.via.find((candidate) => candidate.url === entry.url)
+        assert.ok(via && metavulnerabilityRangeCovers(via.range, historicalVersion) && !metavulnerabilityRangeCovers(via.range, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION), `${entry.url}:歷史列必須只對 ${historicalVersion} 被報出`)
+        assert.ok(entry.disposition === 'accepted-risk' && entry.userQuote.trim() && /^\d{4}-\d{2}-\d{2}$/.test(entry.expiresOn), `${entry.url}:歷史列照舊要有 user 原話與到期日`)
+      }
+    }
+    // 對照組:把一則已修的範圍放回本版清單 = 「列還在、卻不再被報出」,上一段必須抓到
+    assert.equal(metavulnerabilityRangeCovers(ph3c.range, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION), false, '對照:ph3c 若留在本版清單,上一段會在它身上紅')
     // 白名單本身的形狀:accepted-risk 都有到期日、user 原話與出處;exposure-0 都有證據
     for (const entry of TAR_ADVISORY_DISPOSITIONS) {
       assert.ok(['exposure-0', 'accepted-risk'].includes(entry.disposition) && entry.evidence && entry.mechanism, `${entry.url} 白名單列欄位不全`)

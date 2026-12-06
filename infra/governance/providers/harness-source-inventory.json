@@ -803,6 +803,7 @@
           "scripts/test-check-codex-freshness.mjs",
           "scripts/test-check-dangling-infra-ref.mjs",
           "scripts/test-check-field-cascade-resolve.mjs",
+          "scripts/test-check-lockfile-lag.mjs",
           "scripts/test-check-plugin-installed.mjs",
           "scripts/test-check-provider-neutral-ssot-residue.mjs",
           "scripts/test-check-skill-deadref.mjs",
