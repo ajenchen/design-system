@@ -1626,7 +1626,7 @@
       "status": "in-progress",
       "verifiedAt": "eae977678",
       "oldIds": [],
-      "title": "CI job 逼近時間上限:161 已拆 escape 對照組(四格 → 六格)、TreeView 鍵盤 + 步驟導覽 + Toast(拆兩格)、searchable fields(兩格 → 三格,Tag 列逐格閘加 --shard)—— 只剩 PR CI 讀回驗三者,另 layout (b) / verify-static / nested-dismiss (0/5) 各一次 ≥ 80% 待新讀回重判",
+      "title": "CI job 逼近時間上限:161 已拆 escape 對照組(四格 → 六格)、TreeView 鍵盤 + 步驟導覽 + Toast(拆兩格)、searchable fields(兩格 → 三格,Tag 列逐格閘加 --shard)、footer gutter(主跑加 --shard 分兩片,a / b 各一片)—— 只剩 PR CI 讀回驗四者,另 layout (b) / verify-static / nested-dismiss (0/5) 各一次 ≥ 80% 待新讀回重判",
       "rootCause": "ci-job-timeout-headroom",
       "valueGate": "③",
       "suggestion": "0.1.0-beta.155:照既有做法拆 matrix 分片(CIFIX2「DS-wide story sweeps」那一套,每格各自 timeout-minutes;ci-workflow-scope.test.mjs 釘結構),不調高 timeout。先拆交接點名的兩個 job(DataTable handles + dpr1、field / dialog / steps gates + changed-component visual audit);同族其餘四個以 a40acfca 那輪讀回的耗時重判,仍 ≥ 80% 的一起拆",
@@ -1649,7 +1649,8 @@
         "2026-12-06 0.1.0-beta.161 ci 包:GitHub API 讀 0.1.0-beta.160 main 47612195089 與其前六輪 PR(47613937827 / 47609331194 / 47604498908 / 47598076819 / 47590089160 / 47574204583)逐 job started_at / completed_at,以 scripts/release-orchestrator.mjs classifyCiTimeoutHeadroom 對照 ci.yml timeout-minutes:escape (0/4) 92–96%、(1/4) 78–84%、(2/4) 77–81%、(3/4) 75–81%;TreeView 65–93%(上限 15);searchable fields (b) 56–83%;各一次 ≥ 80%:layout spacing and density (b) 84%(其餘 59–69%)、verify-static 82%(其餘 23–67%)、overlay nested dismiss (0/5) 81%(其餘 69–79%)、footer gutter (a) 80%(四捨五入,未達 0.8)。DataTable pixel gates 七輪都 < 70%,從清單拿掉。協調者讀回 PR #189 47627429168:TreeView 15.3 分撞上限被取消、escape (0/4) 24.6 分(98%)、searchable (b) 16.6 分",
         "2026-12-06 已拆(上限都不動;切法照 job 日誌時間戳逐支 / 逐步實測,數字寫在 ci.yml 各 job 檔頭;wp/ci 7378f1c7 / 2cd37f51):verify-browser-escape-focus-control 四格 → 六格(71 個突變,每格 12 個 ≈ 12 分;第 0 格加基準約 4 分,估 74%);verify-browser-tree-navigation 拆 part a / b(a = TreeView 鍵盤路線 + ⋯ 搬移選單 + 步驟導覽 + Toast 落點 332–383 秒,b = 疊放順序 + Coachmark 角落 + 樣板複製品比對約 343–430 秒,估 55–67%;Chromium + 字型安裝獨立成兩格共用一步);verify-browser-searchable-fields 兩格 → 三格:scripts/tag-overflow-room-invariant.mjs 加 --shard=<k>/<n>(單位 = 一則 story 一種時序的那一趟或一段改寬,固定順序編號取模,聯集 = 整趟,一片 0 單位 = 儀器失效,--selftest 不分片),第 b 格 0/2 + --selftest、第 c 格 1/2,本機 test:tag-overflow-room 照舊整趟",
         "2026-12-06 ci-workflow-scope.test.mjs 釘結構與突變:escape 退回四格 → 紅;TreeView 疊放順序放錯格 / 樣板比對拿掉 if / 拿掉 matrix → 紅;Tag 列 1/2 放到 b、c 改跑整趟、matrix 少 c、--selftest 搬到 c、本機別名改成只跑一片 → 各紅在該紅處。另記兩個時間浪費(原因未查,未修):escape 對照組每格最後一行印完到行程結束固定空等 60 / 90 秒(47612195089 日誌 05:42:07 → 05:43:07、05:50:51 → 05:52:21);Coachmark 角落閘主跑的寬 / 窄 / Esc 三個情境之間各隔約 30 秒,--selftest 裡同樣沒注入的三個情境只隔 1–2 秒(CI 實測 276–297 秒,檔頭估「完整版約 6 秒」)",
-        "0.1.0-beta.161 ci 規格核對非必修 5(reports/ci-review.md 第 4 節;價值閘 recordOnly,讀回改實測時一併改):.github/workflows/ci.yml:1695 TreeView job 檔頭寫「估值寫『完整版約 6 秒』」,原文 :1772 是「本機…實測完整版約 6 秒」—— 改成「本機實測約 6 秒」。同報告非必修 3(searchable / TreeView 檔頭沒有字面「估」)已由 :1543、:1686 的「預估:」處理"
+        "0.1.0-beta.161 ci 規格核對非必修 5(reports/ci-review.md 第 4 節;價值閘 recordOnly,讀回改實測時一併改):.github/workflows/ci.yml:1695 TreeView job 檔頭寫「估值寫『完整版約 6 秒』」,原文 :1772 是「本機…實測完整版約 6 秒」—— 改成「本機實測約 6 秒」。同報告非必修 3(searchable / TreeView 檔頭沒有字面「估」)已由 :1543、:1686 的「預估:」處理",
+        "2026-12-07 0.1.0-beta.161 ci 包(wp/ci4 69556be0):verify-browser-footer-gutter 照 -scan / -breaks 切的兩格一重一輕 —— pkg/b161 run 47679942201 第 a 格閘那一步 582 秒(job 723 秒 = 上限 80%)、第 b 格 78 秒;run 47701484705 第 a 格撞 15 分上限被取消(那一步 725 秒未完)。判定變慢、不是卡住:同一格準備步驟慢 1.35 倍(139 → 187 秒),同一趟其他全 story 掃描步驟慢 1.29–1.34 倍(GitHub API 逐步 started_at / completed_at 對照上一輪),582 × 1.3 ≈ 757 > 725;本機同一份建置(cf9ec056)主跑 411 秒 exit 0、--selftest 16 秒、無角色列對照組 2 秒,0 則儀器失效。改法:scripts/overlay-footer-gutter-invariant.mjs 加 --shard=<k>/<n>(story 依建置清單編號 % n;只給判定那一趟,對照組 / --story / --limit / --survey 帶它 = exit 2;分到 0 則 = INSTRUMENT-FAIL),ci.yml 第 a 格 0/2 + 兩個對照組、第 b 格 1/2 + -breaks,不調高上限;本機 test:overlay-footer-gutter 照舊不分片。本機兩片 exit 0(222 / 185 秒),兩片計數相加與不分片逐項相同(story 1246、footer 168、按鈕 237、主要按鈕 footer 65、操作選取 footer 88、hug 3300、壓扁 2750、點開下拉 301 等 11 項);infra/governance/test/ci-workflow-scope.test.mjs 驗五行各在哪一格、ci.yml 只准這五行,兩面對照(兩格同一片 / 第 a 格改回不分片整趟)各自紅在 footer gutter 那一句。"
       ]
     },
     {
@@ -6018,7 +6019,10 @@
         "2026-12-06 0.1.0-beta.161 radix 包(wp/radix d4fd18bc / 15e7d682 / 7f2ee930):鎖檔照範圍重解後的三個行為回歸查證與修正 —— D1 DropdownMenu 子選單剛開時 Esc 一次全關(dismissable-layer 1.2.2 只在重繪時更新最上層,已在 DS 層轉交最上層)、D3 DatePicker.Range 開著時點另一端日曆被關(popover 1.3 點外關閉延到 click,已用 onPointerDownOutside 擋欄位外框)、D2「滑鼠點分頁出框」不是產品回歸(CI 530 紅的是 pointer-focus-ring --selftest 對照組的把手前提被 Slider 1.6.2 focusVisible:false 打破,閘已改用模擬);詳見新項 BL-298,同族未修的 Calendar 詳情換筆登記 BL-299",
         "2026-12-07 0.1.0-beta.161 radix 包(wp/radix e75165e2 / ebdbdb5d):同根因再修三項 —— Calendar 詳情與「+N」換筆(BL-299)、提示讀屏同字念兩次(BL-302,react-tooltip 1.4.2)、窄寬度錨點只露一小條時選單隱形(BL-303,react-popper 1.4.1;BL-214 的一般擺法那一型)",
         "2026-12-07 0.1.0-beta.161 radix 包規格核對修正(wp/radix a715c2b9):BL-303 視窗那一關改回升版前(扣 collisionPadding),右鍵選單判觸發區的註解與規格照實寫,閘補 3 列 + 3 個突變;非必修記 BL-304 / BL-305",
-        "2026-12-07 0.1.0-beta.161 radix 包再驗(wp/radix fe117ce2):核對者抓到的破壞性回歸 —— 靠視窗底右鍵,放開落在「刪除」並執行 —— 已在 DS 層修(打開選單的那一下放開不選項目,按住拖選照舊);根因 = popper 1.3 錨點改 callback ref → 第一格就定位 + 進場滑入蓋到指標 + Radix MenuItem 對沒在它身上按下的放開補 click;新項 BL-306"
+        "2026-12-07 0.1.0-beta.161 radix 包再驗(wp/radix fe117ce2):核對者抓到的破壞性回歸 —— 靠視窗底右鍵,放開落在「刪除」並執行 —— 已在 DS 層修(打開選單的那一下放開不選項目,按住拖選照舊);根因 = popper 1.3 錨點改 callback ref → 第一格就定位 + 進場滑入蓋到指標 + Radix MenuItem 對沒在它身上按下的放開補 click;新項 BL-306",
+        "2026-12-07 0.1.0-beta.161 vis 包(wp/vis 37b20c33):重拍 job run 47701350281(pkg/b161 e0d0b1f4)第 17 步「Instrument stability」紅的原因不是截圖不穩 —— 那一步跑一般模式的 visual-audit,結束碼含幾何 / 對比斷言(scripts/lib/visual-audit-exit-policy.mjs:20);b161 比 b160 多 2 條幾何違規,都是鎖檔換版改了 DOM:chip-展示--default 的 `#storybook-root [role=\"group\"]` 選不到(@radix-ui/react-toggle-group 1.1.11 → 1.2.2,type=multiple 的根 role 改 toolbar,dist/index.mjs:32)、accountmenu-展示--open-snapshot 的 `[role=\"menu\"] [role=\"presentation\"]` 多選到捲動區內層包裝(@radix-ui/react-scroll-area 1.2.10 → 1.4.1,dist/index.mjs:208,高 161 → [161,32,32,32,32])。b160(eae97767)同一份斷言 0 條。",
+        "2026-12-07 本機量測(同一支 visual-audit、示範圖走真站、145 場景):b161 連拍兩次 0 張不是逐位元組相同、b160 連拍兩次 0 張、b161 CPU ×4 降速再拍一次對未降速 0 張;storybook 重建兩次只有 build-info.json / project.json 不同。scripts/visual-assertions.json 兩個選擇器改指回原本量的元素(期望值與斷言類型不動):舊選擇器在 b161 紅、新選擇器綠,新選擇器注入 gap 12px → 紅、標題列 padding-top 12px → [37.09,32,32,32] 紅;照第 16 → 17 步在拋棄式複本重跑:修前斷言 16 rc=0 / 17 rc=1(幾何 2、像素超預算 0),修後 16 rc=0 / 17 rc=0(五個計數全 0、145 張 diffPixels 全 0)(reports/vis-impl.md)。",
+        "2026-12-07 b160 → b161 在 145 個 curated 場景的畫面差異(本機兩份建置各拍一次逐張比):只有 BL-270 箭頭線寬 5 張(button-state-behavior、dropdownmenu-basic / groups / item-hover / open-snapshot;各 22–38 個像素、pixelmatch 0.1 判 0);Radix 升版、radix 包修正、BL-266 Tag 高度寫法 0 張。12-03 排程紅(run 47021000950,main f7f55380)紅在第 8 步「Install and audit with the lock-verified npm runtime」,不是視覺比對(只讀 jobs API 的步驟結論,未讀日誌)。只剩:合併前在 pkg 分支重推重拍請求,讀回第 17 步綠與審核包(apply-approved-baselines.mjs 把 scripts/visual-assertions.json 算進「拍照後被改要重拍」)。"
       ]
     },
     {
@@ -7459,6 +7463,42 @@
         "根因逐影格(scratchpad probe-cm-frames.mjs,gap 40):兩版最後位置都是 translate(138px, 18px)(right-start、沒翻、被往上推);新鎖檔第一格 18ms 已定位、選單矩形 130–301 蓋到指標(進場 slide-in-from-left-2 從左 8px 滑進),pointerup 18ms 落在 menuitem「刪除」;舊鎖檔第一格 14ms 外殼還是 translate(0, -200%),32ms 才定位。讀碼:react-popper 1.2.8 dist/index.mjs:43–49 錨點在 useEffect 才回報,1.3.0 起(1.4.1 :56–70)改成 callback ref 掛上當下回報;Radix MenuItem onPointerUp `if (!isPointerDownRef.current) click()`(menu 2.1.16 dist :399 / 2.2.2 :439 相同,upstream menu.tsx#L704-L709)",
         "隱患升版前就在:舊鎖檔建置按住 30ms 再放開也選了(probe-cm-hold);AgentPanel 入口鈕(probe-fab-release.mjs,右下角,選單翻到左上):b161-ci2 立刻放開就選了「縮小按鈕」、b161-ui 按住 40ms 也選了;修後立刻放開 / 按住 40ms 都 0 次 click、選單留著",
         "閘 context-menu-invariant 新增 B / BD(進場動畫暫停在起點 = 固定幾何,與機器速度無關):修前 a715c2b9 / b161-ci2 / b161-ui 三份建置 B 都紅(放開選了「刪除」、列 3 → 2、選單收起);修後 npm run test:context-menu rc 0(B:0 次 click、選單留著、接著左鍵點「複製連結」照選;BD 按住拖 110px 到「複製連結」放開 → 選了);--selftest 31 格 rc 0;meta-test test-context-menu-invariant rc 0;CI 呼叫在 ci.yml:2188"
+      ]
+    },
+    {
+      "id": "BL-307",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "verifiedAt": "6ad9414a",
+      "rootCause": "radix-toggle-group-1-2-root-role-docs-stale",
+      "title": "SegmentedControl 規格與解剖頁仍寫根元素 role=\"group\":BL-233 鎖檔把 @radix-ui/react-toggle-group 升到 1.2.2 後,單選根元素實際是 radiogroup(本機 size-matrix 4 個根全是 radiogroup;b160 是 group)—— 已照實改寫",
+      "valueGate": "①",
+      "suggestion": "照 chip.spec.md「ARIA / Pattern:繼承 Radix 預設」的寫法改:segmented-control.spec.md:85 與 segmented-control.anatomy.stories.tsx:28、:294 的 role=\"group\" 改成照實(現行鎖檔 1.2.2 單選 = radiogroup、item = radio),或改寫成「繼承 Radix 預設」不寫死。同族:calendar-toolbar-parts-invariant.mjs:70、disabled-reason-invariant.mjs:36 已在本版跟上;scripts/visual-assertions.json 的 Chip 斷言 vis 包 37b20c33 跟上。價值閘 ①:Storybook 解剖頁讀者看得到的內容不實。",
+      "evidence": [
+        "node_modules/@radix-ui/react-toggle-group/dist/index.mjs:28 `role: \"radiogroup\"`(single)、:32 `role: \"toolbar\"`(multiple),版本 1.2.2;b160 樹(eae97767)1.1.11 dist/index.mjs:107 `role: \"group\"`",
+        "packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:85「SegmentedControl (root, role=\"group\")」;segmented-control.anatomy.stories.tsx:28「SegmentedControl(role=\"group\")」、:294「整組 role=\"group\"」",
+        "2026-12-07 vis 包實量:design-system-components-segmentedcontrol-設計規格--size-matrix 在 b161 建置 4 個根元素 role=radiogroup,在 b160 建置 4 個 role=group",
+        "2026-12-07 vis 包 wp/vis 6ad9414a(協調者判定:本版做、產品程式不改):segmented-control.spec.md:85「內部結構」與 :276「A11y 預設」照 chip.spec.md「繼承 Radix 預設」寫法改成單選根 = radiogroup、子項 = radio(1.2.2 起,dist/index.mjs:28 / :155;依賴範圍 ^1.1.11 內的 1.1.x 是 group,實測 1.1.11 :107),讀屏念法那一句加【AI 推導 2026-12-07:讀屏念法隨依賴升版改變,待 user 在 161 檢視頁確認】;segmented-control.anatomy.stories.tsx:28「元件總覽」與 :294「無障礙與鍵盤」只改文字(role 用 <code> 包,AI 推導註記寫在相鄰的 JSX 註解);同族全庫 git grep(不截斷)另兩處註解跟上:lib/focus-after-trigger.ts:124、hooks/use-overflow-items.ts:602(只改註解,兩處選擇器本來就同時認 radiogroup / group)",
+        "檢查(6ad9414a):node scripts/audit-content-quality.mjs --check rc=0;node scripts/composite-role-keyboard-invariant.mjs rc=0(對照組:文字直接寫 role=\"radiogroup\" 時本閘紅、指名 anatomy :28 / :294,改成 <code> 包後綠);node scripts/benchmark-citation-invariant.mjs rc=0;build:lib 與 ci-steps-for-changes --run 的結果見 reports/vis-impl.md §7"
+      ],
+      "doneRef": "0.1.0-beta.161"
+    },
+    {
+      "id": "BL-308",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "rebake-stability-step-verdict-includes-content-assertions",
+      "title": "重拍 job 第 17 步名叫「儀器穩定」,判定卻是一般模式的整個結束碼(含幾何 / 對比斷言、預算 0.5%),紅了之後歸因與審核包都不做,而且看不到日誌時分不出是不穩還是內容斷言 —— 0.1.0-beta.161 因此把 2 條幾何違規當成「重拍後立刻再比不穩」查了一整包",
+      "valueGate": "recordOnly",
+      "suggestion": "照 M37 把「穩定性」與「內容斷言」分成兩個判定:穩定性那一步只看 diff 預算 / diff error / render error(或照 workflow 註解「任何一張不是 0%」收緊成逐位元組),幾何 / 對比另成一步、排在審核包之後照樣讓 job 紅(判準不放寬);另讓 visual-audit 在 GitHub Actions 下對紅的類別印 `::error::` 註記(點名類別與場景),協調者不下載日誌也能從 check-runs annotations API 讀到原因。價值閘 recordOnly:這次的紅已由修選擇器解掉,沒有 user 看得到的錯;再發生時花的是診斷成本。",
+      "evidence": [
+        ".github/workflows/visual-regression.yml:294-297 第 17 步 `npm run visual-audit -- --scope=all`(一般模式);scripts/lib/visual-audit-exit-policy.mjs:20 一般模式五個計數任一 > 0 就紅(contrast / geometry / diffBudget / render / diffErrors);第 16 步(--update-baseline)照同檔 :19 只看 render error",
+        ".github/workflows/visual-regression.yml:249 註解「重拍完立刻再比一次,任何一張不是 0% 就整個 job 紅」;實際預算 scripts/visual-audit.mjs:106 PIXEL_DIFF_PCT_BUDGET = 0.5",
+        "infra/governance/test/ci-workflow-scope.test.mjs:717-723 斷言穩定性步驟用不帶 --update-baseline 的 `visual-audit -- --scope=all` 且失敗要讓 job 紅 —— 拆步驟要一起改這條",
+        "run 47701350281 jobs API:第 16 步 success、第 17 步 failure、第 18–20 步 skipped、第 21 步上傳 visual-regression-diffs;vis 包本機:b161 幾何違規 2、像素差 0"
       ]
     }
   ]
