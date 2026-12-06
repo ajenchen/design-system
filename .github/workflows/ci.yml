@@ -3878,7 +3878,8 @@ jobs:
 
       # 2026-12-06(BL-279;規則 = rule-placement.md「觸發層級」T4 與補充 1、2):只隨 commit 變的確定性檢查,原本只在
       # /design-system-audit 被叫、每週一的 packaging-canary、或寫入當下的 hook 才跑 —— 沒人叫就不跑。搬進 PR 必過;
-      # 技能讀同一個 commit 的這一步結果。清單與接線由 gate-reachability-invariant.mjs 對 failure-class-registry.json defenses 驗。
+      # 技能要看細節時讀同一個 commit 的這一步結果(deep audit runner 目前仍在本機再跑一次,改讀 CI 結果是 BL-279 剩下的一項)。
+      # 清單與接線由 gate-reachability-invariant.mjs 對 failure-class-registry.json defenses 驗。
       # 每支搬之前在 main 樹上實測綠(會紅的先判真問題 / 量具:compile-stories 讀不懂同檔字面常數、code-quality-audit 行數差一
       # 與把 import type 算成循環 —— 三個都是量具,已修;既有欠債在各自的凍結名單,只准縮)。本機秒數(負載 6–12):
       # 全樹上限表約 31 秒、compile-stories 約 2 秒、code-quality 約 5 秒、plugin 1 秒、2-scenario 4 秒、fork-governance 75 秒、setup-governance 31 秒。

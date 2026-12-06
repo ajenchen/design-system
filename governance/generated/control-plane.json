@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:a4ccb5a81a7516ca14d7990014cab498427c53f829974f1a0da76d88e1514390",
+      "hash": "sha256:47af94983277b6b5ef9344798902f2d1f6c702e8fb62bdcb6748b84cac216a90",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:7fae4c0590114a8211c6ba1a760d9e981b756e67931178b41d9ea89080c64f78",
+      "hash": "sha256:8d8b8867c098021dba9232b6bff52bc72f0f60971b912a634ad3049bf82be0ce",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3483,10 +3483,10 @@
           "targetDigest": "sha256:cd705962dcc51e54df83b8902cfb44f43f641d9c10570ab70316f54e5943b5af"
         },
         {
-          "expectedTargetDigest": "sha256:cf95ca17b48fd6c42ac7ddd82fd38874390b517b89195d3f149c1058e429547b",
+          "expectedTargetDigest": "sha256:d1bcdc146209caa0599b30e45e6a8817cb6b3c5f53e4b417af0756717c147498",
           "name": "governance-health",
-          "sourceDigest": "sha256:9d81759e931fb49e354e4fc7f7f4d38f632933f3818bee24378415b8c61dee9c",
-          "targetDigest": "sha256:cf95ca17b48fd6c42ac7ddd82fd38874390b517b89195d3f149c1058e429547b"
+          "sourceDigest": "sha256:49bb909b0892d9c7b5295414ac47c8c5f1ace4c398a04ca930a483f363618dce",
+          "targetDigest": "sha256:d1bcdc146209caa0599b30e45e6a8817cb6b3c5f53e4b417af0756717c147498"
         },
         {
           "expectedTargetDigest": "sha256:86986551c1941c1f318269a86538ca9eb0b29057632670b937f121bccc7f2773",
@@ -3722,10 +3722,10 @@
           "targetDigest": "sha256:2854ffe17becbb57bf48434bbd48b853e3e5010794017e8a3defc23a34182774"
         },
         {
-          "expectedTargetDigest": "sha256:985a7144f4ae22abccc1587d7609e2fbd9c6c07761b2095f4a6bdfa1173d523f",
+          "expectedTargetDigest": "sha256:690f4c9b9bc660845aa02f898fcf2fd2c30775a2c544ebaed698b27d3d3de03e",
           "name": "governance-health",
-          "sourceDigest": "sha256:9d81759e931fb49e354e4fc7f7f4d38f632933f3818bee24378415b8c61dee9c",
-          "targetDigest": "sha256:985a7144f4ae22abccc1587d7609e2fbd9c6c07761b2095f4a6bdfa1173d523f"
+          "sourceDigest": "sha256:49bb909b0892d9c7b5295414ac47c8c5f1ace4c398a04ca930a483f363618dce",
+          "targetDigest": "sha256:690f4c9b9bc660845aa02f898fcf2fd2c30775a2c544ebaed698b27d3d3de03e"
         },
         {
           "expectedTargetDigest": "sha256:a510015f64b751556e2f06bda793fa8fc3ea4c70376d9c419df6ae91846d9d7d",

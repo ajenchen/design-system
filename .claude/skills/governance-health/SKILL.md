@@ -1,6 +1,6 @@
 ---
 name: governance-health
-description: On-demand provider-neutral governance health scan (計數改由 release:status「防線健康」每輪印,本技能只在 user 要看細節時叫). Reads opt-in Git-owned telemetry through the canonical runtime resolver, detects dead hooks/hot files/Meta-Pattern candidates/stale memories/pending corrections, and proposes retire or rule upgrades without mutating policy. Complement to /knowledge-prune.
+description: On-demand provider-neutral governance health scan(原寫 Monthly,沒有任何機械觸發;防線的機械健康讀數 —— 排程連紅、該出手 vs 成功、假紅、零捕獲 —— 由 release:status「防線健康」每輪印,本技能的 telemetry 細項只在 user 要看時叫). Reads opt-in Git-owned telemetry through the canonical runtime resolver, detects dead hooks/hot files/Meta-Pattern candidates/stale memories/pending corrections, and proposes retire or rule upgrades without mutating policy. Complement to /knowledge-prune.
 ---
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/governance-health/SKILL.md; provider: claude; do not edit this adapter view. -->
