@@ -10,7 +10,7 @@
   "contractDigest": "sha256:d80b855a5ac60a4408918dbcc63965be5a2a98fa1207e0d20bfc1d33cf484619",
   "files": [
     {
-      "hash": "sha256:2c4f2d172301272d5627a8adc52ff55a5844a01b5124935bf5b69085b36ad0b4",
+      "hash": "sha256:b79a422b0216a07b89a4b630a3482041539ffa8fe5a779c506b3e32f287b65be",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59114,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:681ccd07b61ba3a2430fe9ed6dbcd04c7bff33fb2312b46aa15297f38c2fb383",
+      "hash": "sha256:965db371ab4d044683d54751a52b5611ad0ef79418096bd726b4f50260371c7e",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141621,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:29944dd80a79d2c407b9b12c07de5fb5c1105b2dced30027c256a2609d20700e",
+  "inputDigest": "sha256:8f615dc2802236ae79dc31af0723fb6305ae08ee282f4a43d5c53f73de288502",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:34ec7136371a9263e694fc3fe96cb28fa1044cc91f10008f903f410cd49f2d84",
+  "snapshotDigest": "sha256:a50ac6a952b4bbb7384d2a000ee9a32f6403d14ce4cfc42b67c0d2e1a6e4432d",
   "sources": [
     {
       "hash": "sha256:4a28bf63da0d833529bd9308bb7a50643c997e74888f4f2155aadca7dd0657e8",
@@ -697,7 +697,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:5abc992b6e32aedf6395c83d43c4c1b33c572dae514e4372a21104ebfdfe3189",
+      "hash": "sha256:15cfff124323a4ac551f60da0d3fcf91c4d431b99835e0090e72637796d9b841",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3629,7 +3629,7 @@
         "scripts/generated/"
       ],
       "files": 908,
-      "hash": "sha256:548170d85971fc6353ba00086496562b0fd40a57454ad3c8c5c402f39573c174",
+      "hash": "sha256:d687308ea0b31f1a2c2040c6a1054568dd052c5932716257f53faf4ad4df4cc3",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
