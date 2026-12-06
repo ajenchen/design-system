@@ -6,6 +6,8 @@
 // 跑法與判準的單一實作住 scripts/lib/gate-selftest-meta.mjs。
 // 對照組只跑第 0 片(2026-11-15):完整 --selftest 本機約 10 分鐘,夜間 harness core lane 撐不住;
 // 各片在每次 PR 的 CI(verify-browser-nested-dismiss 每一格 --shard;2026-11-24 起五格)都會跑完,這裡只需證明「量具會紅」。
+// 2026-12-06(BL-055 夜間第一次讀回):突變長到 52 個,第 0/2 片在 core lane 10 分上限被終止;改成與 CI 同切法的第 0/5 片
+// (PR run 47612195089 同一片 4.4 分)。
 import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
 
-runGateSelftestMeta('scripts/data-table-panel-reset-clear-invariant.mjs', { selftestArgs: ['--selftest', '--shard=0/2'] })
+runGateSelftestMeta('scripts/data-table-panel-reset-clear-invariant.mjs', { selftestArgs: ['--selftest', '--shard=0/5'] })

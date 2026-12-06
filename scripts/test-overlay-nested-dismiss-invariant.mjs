@@ -5,4 +5,6 @@
 // 出處:user 2026-10-30 第十五輪「篩選 / 排序面板的欄位選單點外不關、可同時開好幾個」。跑法與判準的單一實作住 scripts/lib/gate-selftest-meta.mjs。
 import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
 
-runGateSelftestMeta('scripts/overlay-nested-dismiss-invariant.mjs')
+// 夜間 meta-test 只需證明「量具會紅」:對照組只跑第 0/5 片(含基準與契約覆蓋;--lanes=2 與 CI 同)(2026-12-06,BL-055 夜間第一次讀回 —— core lane 6 分上限內跑不完不分片的 --selftest(本機 1084 秒))。
+// 其餘四片在每次 PR 的 CI(.github/workflows/ci.yml verify-browser-nested-dismiss 每一格 --shard)都會跑完;實測與預算依據見 harness-source-inventory.json 該 lane 的 memberTimeoutOverrides 與 nightly-impl 報告。
+runGateSelftestMeta('scripts/overlay-nested-dismiss-invariant.mjs', { selftestArgs: ['--selftest', '--shard=0/5', '--lanes=2'] })

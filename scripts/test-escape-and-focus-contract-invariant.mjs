@@ -18,4 +18,6 @@
 // —— 各自必須剛好紅它負責的契約列,對照列全程綠)必紅。跑法與判準的單一實作住 scripts/lib/gate-selftest-meta.mjs。
 import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
 
-runGateSelftestMeta('scripts/escape-and-focus-contract-invariant.mjs')
+// 夜間 meta-test 只需證明「量具會紅」:對照組只跑第 0/4 片(含基準與契約覆蓋)(2026-12-06,BL-055 夜間第一次讀回 —— 不分片的完整 --selftest 跑滿 33 分被終止;PR 同一 commit 分四格每格 18–23 分(run 47612195089))。
+// 其餘三片在每次 PR 的 CI(.github/workflows/ci.yml verify-browser-escape-focus-control 每一格 --shard)都會跑完;實測與預算依據見 harness-source-inventory.json 該 lane 的 memberTimeoutOverrides 與 nightly-impl 報告。
+runGateSelftestMeta('scripts/escape-and-focus-contract-invariant.mjs', { selftestArgs: ['--selftest', '--shard=0/4'] })

@@ -2303,7 +2303,9 @@ async function selftestBrowser(browser, server, ex) {
         && !shared(b).length && red(b).some((s) => s.includes(INSTRUMENT_FAIL_MARKER))
         && !shared(c).length && red(c).some((s) => s.includes(INSTRUMENT_FAIL_MARKER))
       if (!ok) problems.push(`χ:(1) Range 另一端應記成共用浮層、不紅;(2) 不是兄弟的觸發點應仍 ${INSTRUMENT_FAIL_MARKER};(3) 沒換到作用端應仍 ${INSTRUMENT_FAIL_MARKER};實得 (1) 共用 ${JSON.stringify(shared(a))} 紅 ${JSON.stringify(red(a))} / (2) 共用 ${shared(b).length} 紅 ${red(b).length} / (3) 共用 ${shared(c).length} 紅 ${red(c).length}`)
-      else out(`  ✓ χ:(1)「${shared(a)[0].trigger}」跟已展開的「${shared(a)[0].with}」共用浮層 → 只換作用端、不紅;(2) 包一層 span(不是兄弟)→ 仍 ${INSTRUMENT_FAIL_MARKER};(3) 按下被吞掉、沒換到作用端 → 仍 ${INSTRUMENT_FAIL_MARKER}`)
+      // 通過行不印儀器失效的標記字樣:meta-test(lib/gate-selftest-meta.mjs classifyGateRun)在輸出任何地方看到那個字樣就判「儀器失效」——
+      // 2026-12-06 夜間第一次讀回,這一行讓 test-layout-body-edges-invariant 對照組明明通過卻紅(BL-055;meta-test 只在夜間跑,PR 沒擋)。
+      else out(`  ✓ χ:(1)「${shared(a)[0].trigger}」跟已展開的「${shared(a)[0].with}」共用浮層 → 只換作用端、不紅;(2) 包一層 span(不是兄弟)→ 仍判儀器失效;(3) 按下被吞掉、沒換到作用端 → 仍判儀器失效`)
     }
     // α(2026-12-04,BL-183):標頭的下一塊本身也是標頭 = 疊著的另一列 chrome,不是 body。兩面:
     // (1) 現況:同一寬度上下兩列標題列 → 沒有任何一列拿 <header> 當容器、這一則不紅(修前把下面那一列當上面那一列的 body,底 -1 紅);

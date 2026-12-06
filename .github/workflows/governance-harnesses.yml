@@ -38,13 +38,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: browser-1, timeout: 158 }
-          - { part: browser-2, timeout: 150 }
-          - { part: browser-3, timeout: 154 }
-          - { part: browser-4, timeout: 140 }
-          - { part: browser-5, timeout: 140 }
-          - { part: browser-6, timeout: 163 }
-          - { part: core, timeout: 76 }
+          # 每段 = lane 預算(harness-source-inventory.json totalTimeoutMs)+ 1 分外層 + 15 分 setup;judgeNightlyHarnessMatrix 驗。
+          # 2026-12-06(BL-055 夜間第一次讀回):browser-4 原 140 < 145(lane 129 + 1 + 15);lane 預算改照實測單支預算的和重算。
+          - { part: browser-1, timeout: 171 }
+          - { part: browser-2, timeout: 167 }
+          - { part: browser-3, timeout: 169 }
+          - { part: browser-4, timeout: 169 }
+          - { part: browser-5, timeout: 162 }
+          - { part: browser-6, timeout: 177 }
+          - { part: core, timeout: 109 }
           - { part: non-meta, timeout: 226 }
     steps:
       - name: Checkout protected main

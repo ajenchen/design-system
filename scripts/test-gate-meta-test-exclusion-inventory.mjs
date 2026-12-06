@@ -9,6 +9,7 @@ import {
   GATE_META_LANE_CLEANUP_RESERVE_MS,
   gateMetaLaneCommand,
   gateMetaLaneMemberBudgets,
+  gateMetaTestRequiresStorybookBuild,
   isGateMetaLaneCommand,
   synchronizeGateMetaLaneMembers,
   validateGateMetaLanes,
@@ -186,6 +187,30 @@ try {
     /scripts\/test-z\.mjs@browser-1/,
     'the generator names a stale declared member instead of dropping it into the remainder lane',
   )
+
+  // 需要 storybook-static 的 meta-test 不得落在 storybook "absent" 的 lane(2026-12-06,BL-055 夜間 core lane 8 支放錯 lane)—— 兩面對照:
+  // 同一支 test-c 在 absent 的 core → 紅且指名「路徑@lane」;同一份宣告、需要建置的是 lane-build 裡的 test-d → 過;
+  // 產生器(synchronize)不得把需要建置、卻沒宣告的那支默默收進 remainder,而是指名它。
+  const needsBuild = (required) => ({ runnablePaths: paths, storybookRequiredPaths: required })
+  assert.throws(
+    () => validateGateMetaLanes(document2([browser(), core]), needsBuild(['scripts/test-c.mjs'])),
+    /storybook "absent" lane[^]*scripts\/test-c\.mjs@core/,
+    'a meta-test that needs storybook-static in the absent remainder lane must be named with its lane',
+  )
+  assert.doesNotThrow(
+    () => validateGateMetaLanes(document2([browser(), core]), needsBuild(['scripts/test-d.mjs'])),
+    'the same requirement inside a lane-build lane is accepted',
+  )
+  assert.throws(
+    () => synchronizeGateMetaLaneMembers(document2([browser(), lane()]), needsBuild(['scripts/test-a.mjs', 'scripts/test-c.mjs'])),
+    /scripts\/test-a\.mjs@core, scripts\/test-c\.mjs@core/,
+    'the generator names every undeclared storybook meta-test instead of parking it in the remainder lane',
+  )
+  // 判定式本身也要兩面:真 repo 裡經 runGateSelftestMeta 跑會讀 storybook-static 的閘 → 需要;純原始碼的 meta-test → 不需要;
+  // 原始碼打包進空白頁、不讀建置的瀏覽器閘(core 裡的 datepicker 那支)→ 不需要(它留在 core 是對的)。
+  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/test-coachmark-corner-invariant.mjs'), true)
+  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/test-governance-build-graph.mjs'), false)
+  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/test-datepicker-range-active-underline-invariant.mjs'), false)
 }
 
 console.log('✅ gate meta-test inventory is single-source, classified, non-inert, and execution-owner backed')

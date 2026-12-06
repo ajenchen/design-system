@@ -416,7 +416,10 @@ test('a part run executes only that part, reports the part, and never mints the 
     /not a registered part/,
   )
   assert.equal(ran, 0)
-  const cli = spawnSync(process.execPath, ['infra/governance/bin/run-harnesses.mjs', '--part=core', 'extra'], { cwd: DEFAULT_REPO_ROOT, encoding: 'utf8', timeout: 5_000 })
+  // 子行程不繼承 GOVERNANCE_HARNESS_ACTIVE:這支測試本身在 harness 裡跑(夜間)時該變數 = 1,入口會先以「巢狀執行」exit 1,
+  // 根本走不到參數檢查 —— 2026-12-06 夜間第一次讀回就是這樣紅的(本機不在 harness 裡跑,所以本機綠)。BL-055。
+  const { GOVERNANCE_HARNESS_ACTIVE: _nested, ...cliEnv } = process.env
+  const cli = spawnSync(process.execPath, ['infra/governance/bin/run-harnesses.mjs', '--part=core', 'extra'], { cwd: DEFAULT_REPO_ROOT, encoding: 'utf8', timeout: 5_000, env: cliEnv })
   assert.equal(cli.status, 2, 'the entrypoint takes at most one --part=<id>')
 })
 
