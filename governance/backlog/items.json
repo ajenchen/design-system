@@ -4947,7 +4947,7 @@
       "kind": "engineering",
       "rootCause": "sync-all-does-not-migrate-security-pins",
       "status": "in-progress",
-      "verifiedAt": "f7f55380",
+      "verifiedAt": "eae977678",
       "valueGate": "②",
       "suggestion": "升級交易把下游 package.json 的 npm-runtime-*-patch 與 overrides 對齊新版範本並重算鎖檔,用 workspace 真鎖檔端到端驗;完成後修補層升 7.5.24、ph3c 從 accepted-risk 移除。第二步(修補層升 tar)同一個 PR 要確認 verify-fresh-consumer 對照組 (f) 拿掉的列仍會被弱點檢查報出:(f) 只有在拿掉的列仍被報出時才會紅;修補層升版後若列還留在 TAR_ADVISORY_DISPOSITIONS、但已不被報出,(f) 會「應紅卻綠」(verify-fresh-consumer-from-packed-release.mjs:520),被判成「裝了但壞」。做法：升版時把不再被報出的列移出清單，或照 N13 原建議把 (f) 改成注入一則不在清單的弱點(ci2 規格核對 R2)。",
       "evidence": [
@@ -4955,7 +4955,8 @@
         "round6:修補層升 7.5.24 的 158 程式對 workspace main(7.5.22)回 GOV-NPM-RUNTIME-001:package.json must pin the exact dev-only npm security overlay aliases;156 程式通過",
         "round7:workspace / 範本 main 的 overrides(glob 14.0.3 / minimatch 11.0.4)新舊判定都擋在 glob,須下游自行升(workspace PR #48)",
         "governance/planning/2026-12-02-tar-advisories-evidence.md「為什麼本版不升 7.5.24」",
-        "0.1.0-beta.160 300ae35d2:遷移落地(alignTemplateSecurityPins 三方對照 B / C / X,修補層只移到 protected base runtime 認證的值,改了就重算鎖檔;payload 經 manifest sha256 讀)。端到端 157 → 158 真發布版:有遷移 audit 0 筆、對照 3 筆(planning 2026-12-02-tar-advisories-evidence.md round10)。160 不升 7.5.24:159 → 160 由 159 的程式執行沒有遷移,160 runtime 只認 7.5.24 會讓合併後 setup:all GOV-NPM-RUNTIME-001。"
+        "0.1.0-beta.160 300ae35d2:遷移落地(alignTemplateSecurityPins 三方對照 B / C / X,修補層只移到 protected base runtime 認證的值,改了就重算鎖檔;payload 經 manifest sha256 讀)。端到端 157 → 158 真發布版:有遷移 audit 0 筆、對照 3 筆(planning 2026-12-02-tar-advisories-evidence.md round10)。160 不升 7.5.24:159 → 160 由 159 的程式執行沒有遷移,160 runtime 只認 7.5.24 會讓合併後 setup:all GOV-NPM-RUNTIME-001。",
+        "workspace 159 → 160 升級(2026-12-06):setup:all 紅在 GOV-DEPENDENCY-BOOTSTRAP-001(minimatch GHSA-c859-jr93-m5j4 / GHSA-hqmv-qgp3-jx75,<= 11.0.7),手動加 overrides minimatch 11.0.10 後過 —— 印證 159 的程式沒有遷移(scripts/lib/governance-dependency-bootstrap.mjs:397);160 → 161 是第一次由 alignTemplateSecurityPins(scripts/verify-upgrade-evidence.mjs)執行的升級,端到端以 workspace main 74d638e 的真鎖檔驗"
       ]
     },
     {
@@ -5107,13 +5108,15 @@
       "oldIds": [],
       "kind": "consumer-report",
       "status": "open",
-      "verifiedAt": "a17339b1",
-      "title": "GOV-DS-WORKAROUND-002 可能把消費端自己工具腳本字串裡的 @ds-workaround 字樣當成標記(處理標記的工具本身必然含這個字)—— 待查證",
+      "verifiedAt": "eae977678",
+      "title": "GOV-DS-WORKAROUND-002 把提到標記名稱的任何文字(註解裡的說明、工具腳本的字串)都當成標記,格式不合就擋 —— 已確認,0.1.0-beta.161",
       "rootCause": "consumer-ds-workaround-marker-matches-tool-strings",
-      "valueGate": "recordOnly",
-      "suggestion": "查 scripts/governance-check.mjs 標記比對是否只看註解、是否需要豁免寫法;多個消費端會撞到再升級。",
+      "valueGate": "②",
+      "suggestion": "標記只認註解記號(// /* # <!-- {/* *)後面緊接的 @ds-workaround;同族一起掃其他 @ 標記的讀法(@layout-space-magic-ok、@benchmark-unverified 等)。對照組:『// @ds-workaround BL-123: 理由』照收;『// 這裡不標 @ds-workaround』與字串裡的字樣不收;格式錯的真標記照擋。",
       "evidence": [
-        "scripts/governance-check.mjs:3556 / :3564 GOV-DS-WORKAROUND-002;workspace 158 回報「我們自己的 backlog-view.mjs 字串裡出現的 @ds-workaround 字樣被當成標記」(DS 存檔 consumer-feedback/2026-12-02-workspace-158-prep-questions.md「158 升級回報」)"
+        "scripts/governance-check.mjs:3556 / :3564 GOV-DS-WORKAROUND-002;workspace 158 回報「我們自己的 backlog-view.mjs 字串裡出現的 @ds-workaround 字樣被當成標記」(DS 存檔 consumer-feedback/2026-12-02-workspace-158-prep-questions.md「158 升級回報」)",
+        "scripts/governance-check.mjs:3663 DS_WORKAROUND_MARKER = /@ds-workaround(?![\\w-])(.*)$/ 不要求位在註解開頭;:3726-3732 每行有字樣就收;:3793 格式不合 → BLOCKER(行號為 eae977678)",
+        "workspace 2026-12-06 回報第 4 條:註解說明文字「不標 @ds-workaround」被當成格式錯的標記 —— 第二個實例(存檔 consumer-feedback/2026-12-06-workspace-160-upgrade.md)"
       ]
     },
     {
@@ -5330,7 +5333,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "f7f55380",
+      "verifiedAt": "eae977678",
       "title": "tar 上游新通報:12-02 晚 GHSA-xm6h / 9hmx 與 12-05 GHSA-9239 都已逐則實跑、照 user 原話限期接受到 2026-12-16(43423d4a4、fd85a49e2);只剩:CI 讀回 setup:dependencies 綠,與 user 條件「可以正常建置不會因此被阻擋」的下游實證(workspace 升 160 後 setup:all 原文 + BL-220 全新專案實跑)",
       "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
       "valueGate": "②",
@@ -5346,7 +5349,8 @@
         "2026-12-05 pkg/b160 c3ed2c36d CI 65 個 job 停在 setup:dependencies;治理版 npm 11.19.0 以全新快取稽核 c3ed2c36d 鎖檔 24 筆(19 moderate / 5 high),第一個擋在 glob(GHSA-c6wh-w8c3-cv3g)。wp/deps 6145638a0:glob c6wh 認列(exposure 0)、minimatch overrides 升 11.0.10(GHSA-3924-r96c-gp9w),之後只剩 not-in-allowlist:https://github.com/advisories/GHSA-9239-v992-p74f(high <8.0.0)",
         "governance/planning/2026-12-02-tar-advisories-evidence.md「round11」:經 npm 11.19.0 的 pacote,tar 7.5.19 / 7.5.22 解宣告 256 MiB 的 zstd 封存峰值 349 / 345 MiB、宣告 1 GiB(32,848 B)峰值 1,153 MiB;tar 8.1.3 直解 69 MiB,但 pacote 改用 8.1.3 連正常封存都失敗;registry 讀回 2026-12-05:tar 7.x 最新 7.5.24、npm 12.2.3 / 11.21.3 仍宣告 tar ^7.5.22",
         "user 2026-12-05 原話(逐字):「同意」,回覆的提案:「tar 那則安全公告，同不同意比照前兩次，限期接受到 12/16，到期自動擋下。你回「同意」或「不同意」就好」→ wp/deps fd85a49e2:scripts/lib/governance-dependency-bootstrap.mjs TAR_ADVISORY_DISPOSITIONS 加 source 1251643 accepted-risk 列(到期 2026-12-16)+ scripts/test-setup-governance.mjs 夾具;原話出處 notes/b160/decisions-morning.md「2026-12-05 tar GHSA-9239」",
-        "範本鏡像(template/ds-product-template/package.json 全新產生鎖檔,治理版 npm 全新快取稽核)只剩 tar 一筆,正式判定同樣只擋 GHSA-9239;加入該列後放行"
+        "範本鏡像(template/ds-product-template/package.json 全新產生鎖檔,治理版 npm 全新快取稽核)只剩 tar 一筆,正式判定同樣只擋 GHSA-9239;加入該列後放行",
+        "workspace 升 160 的 setup:all 原文(2026-12-06,存檔 consumer-feedback/2026-12-06-workspace-160-upgrade.md):加 minimatch override 後 exit 0「✅ provider-neutral governance setup verified」,tar 那幾則沒有擋;PR #65 合併(main 74d638e)前 CI Verify consumer 綠 —— user 條件「可以正常建置不會因此被阻擋」的下游實證"
       ]
     },
     {
@@ -5706,7 +5710,7 @@
       "orderReason": "user 2026-12-03 在本 chat 交代;之後同一 chat 定 160 範圍「下版要把所有該做的待辦都做完，不包括那些我還沒說要開始的」",
       "rootCause": "no-prepublish-fresh-consumer-e2e",
       "status": "in-progress",
-      "verifiedAt": "f7f55380",
+      "verifiedAt": "eae977678",
       "evidence": [
         "scripts/test-product-template-init.mjs(ci.yml 約 621 行):打包 + 跑 qijenchen-ds-init + 比對檔案 + 盤點治理 corpus,但 git / npm 都是記錄呼叫的替身(PATH 只有替身、不連網)—— 沒有真安裝、沒跑依賴安全檢查、沒 build",
         "governance-harnesses.yml(夜間):只驗 DS 自己的 setup:dependencies / build:lib / harness",
@@ -5717,7 +5721,8 @@
         "0.1.0-beta.160 5d2d783a7(+cbb529fa0 / 93365276e / caf161763 / 5bef8d39a):user 2026-12-04「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」→ 三層:(a) 合併前 verify-fresh-consumer 已在必過 Verify fan-in;(c) 發布後 verify-fresh-consumer-from-packed-release.mjs --published 從 npm exact 版號在空資料夾 init → npm 安裝 → setup:all → build + 對照組 (e) http / (f) 拿掉未到期 accepted-risk,傳播重試上限 20 分(exit 3 還沒傳播到 / 1 裝了但壞 / 2 儀器失效),新 workflow verify-published-consumer.yml;release-workflow.json readback 加 npm-exact-version-fresh-consumer + automation.publishedConsumerWorkflow,release-orchestrator 派工 + 讀回,紅 = failed fail closed;(d) 同 workflow 每日對 npm 最新發布版(latest / beta 較新者)跑,紅開 issue;release-self-audit 新必備來源 fresh-consumer。兩面:release-workflow.test.mjs BL-220 題、test-release-self-audit.mjs、變異 4 支皆紅;本機真 registry:未發布版號 exit 3、159 跑到 lock 斷言(461 筆官方、integrity 相符);真弱點資料判 159 擋 xm6h / 9hmx、160 擋 0。依據:@octorelease/npm、flaviocopes.com publish-and-verify、midnight-smoker。 | 先前 83be8c25f:scripts/verify-fresh-consumer-from-packed-release.mjs + ci.yml job verify-fresh-consumer(接進 required verify fan-in)。對照組 (a) 拿掉 round9 兩列 → not-in-allowlist(xm6h / 9hmx 兩個網址)、(b) http / (c) 帶帳密 → GOV-NPM-REGISTRY-001、(d) 竄改 tarball → SHA-512 擋。本機沙箱不能把 CA 裝進系統庫,分段實跑:lock-only 462 筆全在鏡像底下、installed check PASS、build exit 0。",
         "0.1.0-beta.160 第二輪規格核對 N13(價值閘:現在不修,今天不紅;移除最後一列那天變 ②):發布後模式的對照組 (f) 要至少一列還沒到期的 accepted-risk(scripts/verify-fresh-consumer-from-packed-release.mjs:502-503,沒有就儀器失效 exit 2);移除最後一列(例:BL-194 的 ph3c 移出、或全部列 2026-12-16 到期後更新)那天,readback 會永遠 failed、每日排程永遠紅 —— 要在移除最後一列的同一個 PR 換一個對照組(例:注入一則不在清單的弱點)",
         "0.1.0-beta.160 55525b880:PR #187 CI run 47223041408 的 verify-fresh-consumer 在 setup:all 紅(exit 1,步驟 34 秒;job log 無現成工具可讀)。本機重現根因:鎖定安裝鏈本行程的 registry 讀取用 Node 全域 keep-alive agent,鏡像下載 npm → spawnSync npm ci(事件迴圈停住)→ 讀鏡像 /-/npm/v1/keys 拿到伺服器已關的閒置連線 → socket hang up → 改用官方公鑰,鏡像自簽的 @qijenchen 套件驗不過。修法 verifiedRegistryRequest 直連 agent: false;兩面 test-verified-exact-npm-runtime「registry reads survive a blocked event loop」(共用池對照臂必壞、被測物兩次都讀到;拿掉修法 → ECONNRESET 紅);本機模擬系統庫信任後全程過了公鑰那步(其後 sigstore DNS 是沙箱限制)。另 ef3be5c50(規格核對第二輪 N13):發布後對照組 (f) 改拿現在放行的豁免列(exposure-0 + 未到期 accepted-risk),12-16 到期後仍有 8 列(到期本身照設計讓主流程擋下,BL-193);補的是列被改判成 exposure-0 的情況，修補層升版那一種沒涵蓋(寫進 BL-194 第二步);release:auto readback 缺 run 會派、pending 會等、failed 會停下(只讀確認)。829f041cb:scripts/test-npm-registry-mirror.mjs(14 題,不設定 = 官方逐位元不變 / 設了鏡像兩面)以前只在夜間 harness,接進 verify-static「Registered test scripts nothing was running」(ci.yml:341-344);grep .github 只有 ci.yml:344,突變兩支各紅一題、還原 14/14 綠。",
-        "CI 55fb923f(PR #187,2026-12-06):Verify fresh consumer(packed release → mirror install → setup:all → build)success,同一 job 的 --upgrade-dry-run 一併通過;最終 commit 與發布後 verify-published-consumer 尚待讀回"
+        "CI 55fb923f(PR #187,2026-12-06):Verify fresh consumer(packed release → mirror install → setup:all → build)success,同一 job 的 --upgrade-dry-run 一併通過;最終 commit 與發布後 verify-published-consumer 尚待讀回",
+        "0.1.0-beta.160 發布後 verify-published-consumer run 47616202208 success(2026-12-06 06:05Z,readback 完成條件);剩 verify-fresh-consumer 在 main CI 綠與每日排程首跑的讀回"
       ],
       "suggestion": "(a) 與 BL-217 同批:BL-217 (5) 的本機假鏡像同時供應本 commit 用 release 同一打包方式打出的三個套件 + 轉送官方其餘套件 → CI 新步驟在空資料夾跑解出來的 qijenchen-ds-init + 真 npm 安裝 + setup:all + build,必過才能合併(優先擴既有 test-product-template-init 所在 job,需連網的部分獨立一步);兩面對照:拿掉 round9 兩列 accepted-risk → 這步必紅、指名 not-in-allowlist。(b) 發布後:請 workspace 在空資料夾用 npm 上的 160 實跑同一段並回報原文(本機沙箱剝代理連不到 registry)。"
     },
@@ -6763,6 +6768,153 @@
         "CI run 47604498908(690df745):Verify browser(focus, drag…)紅 2 項 —— 格內鉛筆(標題格,單行截斷)、格內兩顆鈕(自訂格,換行)「拿掉遮罩後鈕底下也只有 0.0% 是字」;CI 量到自訂格內容高 21(一行),本機 42(兩行)",
         "同族前四次:scripts/steps-connector-geometry-invariant.mjs:34(PR #174)、scripts/overflow-reveal-selected-invariant.mjs:44(2026-11-12)、scripts/header-tabs-slot-invariants.mjs:131、scripts/searchable-menu-focus-invariant.mjs:49(2026-11-20)",
         "本次修法(閘內接長字 + --simulate-ci-glyphs 重現):修前副本在模擬字寬下紅的兩條與 CI 逐字相同,修後綠"
+      ]
+    },
+    {
+      "id": "BL-277",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "valueGate": "①",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "overflow-collapse-rendered-form-from-committed-decision",
+      "title": "useOverflowCollapse 在 React StrictMode(開發模式)下,設了 iconOnlyFallback 的項目沒有收成只剩圖示、整顆被收掉 —— 0.1.0-beta.161",
+      "suggestion": "先在 DS 端實跑重現(目前機制是讀程式推導):該類 story 開 React StrictMode。修法:判斷「畫面上此刻畫的是哪一種樣子」改用本次 render 的 decision 狀態,不用 decisionRef(已送出的決定);probe 送出但還沒畫出來時這一輪不量、不定案、不消耗「只試一次」。menuFallback 走同一條路,一起修(M10 同族)。兩面對照組:StrictMode 下修前整顆藏(重現 workspace 回報)、修後收成只剩圖示;非 StrictMode 結果不變;接進 action-bar-toolbar-invariant(或同類閘)當一格。",
+      "evidence": [
+        "workspace 2026-12-06 回報第 2 條(逐字存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-06-workspace-160-upgrade.md):平台 dev server(StrictMode)開 #/tasks/P9/P9-1、視窗 820px,Tasks 詳情標題下的「Add attachment」不見;同一份程式的正式 build 正確收成 28px 圖示",
+        "packages/design-system/src/hooks/use-overflow-items.ts:716-728 此刻畫的樣子取自 decisionRef.current;:773-781 probe 只試一次;:826-833 無依賴、無 cleanup 的 layout effect —— StrictMode 掛載時在 probe 的重繪之前多跑一次,把有字的寬記成只剩圖示的寬 → 省 0px → 改走收進選單(M37:已送出的決定 ≠ 畫面上的樣子)",
+        "分流紀錄 tmp/wip-2026-11-25-backup/notes/b161/tt-triage-2026-12-06.json W2"
+      ]
+    },
+    {
+      "id": "BL-278",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "layout-space-checker-lags-chain-gap-rule",
+      "title": "layout-space 檢查(check_layout_space_magic_numbers.sh)沒跟上 0.1.0-beta.160 已寫入的「一串」縫規則:消費端一串項目的 flex-col gap-2 被擋,只能寫 @layout-space-magic-ok —— 0.1.0-beta.161",
+      "suggestion": "先用 workspace 的寫法(SortableList 一串 flex-col gap-2、列內 gap-2)在 hook 測試重現,定位判定落在哪一段(與 BL-166 同一個分類器)。放行規則照 layoutSpace.spec.md「總原則:一段話 + 五條」③ 第 3 條(一串:元件規格定了照元件;沒定的預設單獨是面板主內容 tight、其他 8),判準文字指向規格、不另寫一份;CI 端若共用同一判定一起改。兩面對照組:一串 gap-2 → 放行;不是一串的任意 gap-2 → 照擋。161 發布後通知 workspace 拿掉 field-settings-shared.tsx 兩行 @layout-space-magic-ok。",
+      "evidence": [
+        "workspace 2026-12-06 回報第 3 條(存檔同 BL-277):SortableList 的 flex-col gap-2 與列內 gap-2 都被擋,照檢查說明寫了 @layout-space-magic-ok",
+        "packages/design-system/ds-canonical/hooks/check_layout_space_magic_numbers.sh:197-204 放行說明只列並排欄位、Item 零件組、assist chip,沒有 160 的「一串」那一條",
+        "governance/backlog/items.json BL-260 done:0.1.0-beta.160 已把一串規則寫進 layoutSpace.spec.md;ds-changes.json 0.1.0-beta.160 該條寫「DS 畫面 0 處改變、不用改程式」—— 消費端檢查沒列入要跟著改的地方"
+      ]
+    },
+    {
+      "id": "BL-279",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "defense-trigger-model-missing",
+      "title": "防線的觸發模型:所有防線(CI job / 排程 / hook / 技能與技能內每一項檢查 / 發版步驟 / 閘)用同一張決策表定觸發方式、增刪改自動落到對的地方、量「接上了有沒有真的做成事」、每次發版自動檢討 —— 0.1.0-beta.161(排在 CI 修正與治理自鎖之後)",
+      "source": [
+        {
+          "date": "2026-12-06",
+          "quote": "還有多少是類似情況？寫了一段期間會跑但沒人觸法根本就不跑？",
+          "ref": "DS 0.1.0-beta.160 發版 session(session_01HSRtrCm2V675pFzY6jLTJT)對話"
+        },
+        {
+          "date": "2026-12-06",
+          "quote": "「這所有有些可能沒必要有些可能仍要保留是能自動被觸發檢查嗎？ 以及哪些該自動觸發哪些該人為觸發有原則規範確保這些增刪改都會落入正確的地方嗎？ 此外，由人為主動觸發的到底完整應該包括什麼？以及其中是否有些應該也是要自動觸發？有定義嗎？每次確認增刪改之後的東西是否要落入自動觸發以及是否要落入人為觸發是否有原則可以規範？確保自動落入？ 此外，上述哪些應該落入CI有原則嗎？此外，同一項領域的檢查等內容是否都要確保有足夠SSOT?這樣所有檢查等才能最新？ 上述的東西我都一竅不通，可能還有很多我沒想清楚或是沒想到的，我只是提出我的疑惑，你確保想出一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標 這些應該包括所有infra對吧？」這題是否也會看到底prune knowledge 和deep audit其中檢查哪些要放在CI?",
+          "ref": "DS 0.1.0-beta.160 發版 session(session_01HSRtrCm2V675pFzY6jLTJT)對話"
+        },
+        {
+          "date": "2026-12-06",
+          "quote": "可以這一版做嗎？確保完整完美，你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入，確保整個是有被聰明的模型驗證看過的",
+          "ref": "DS 0.1.0-beta.160 發版 session(session_01HSRtrCm2V675pFzY6jLTJT)對話"
+        }
+      ],
+      "order": 47,
+      "orderReason": "你 2026-12-06 問能不能進 160、要求做成可自動永續的最佳實務;160 當時已合併,排 161。161 內排在 CI 修正與治理自鎖之後(AI 依你同日問「關於 CI 修正相關的應該先做？」排的工程順序),拿修好的實例當資料;規格核對用 Fable 5.2",
+      "suggestion": "(1) rule-placement.md 加「觸發層級」決策表(唯一住處;依序問、第一個是就停):需要人的產品 / UI / UX 判斷 → 人為,但「需要人看」由機器偵測提出;只在發布時有意義 → 發版步驟;沒有 commit 也會變壞(上游公告、到期日、已發布產物)→ 排程,紅超過 N 天升級成必處理;確定性、防壞東西進 main → PR CI 必過(能 1 秒內在寫入當下判的另加 hook 當加速器,hook 不是信任邊界);要 AI 判斷但不需要人 → AI 執行,觸發必須是機械條件(門檻 / 計數 / 事件);以上皆否 → 不該存在或併入既有。(2) failure-class-registry.json 每道防線一列加:觸發層級、理由(決策表第幾題)、成本、退場條件;「有沒有接上」不寫,由機器從 workflows / registrations.json / package.json / 技能鏈算。(3) gate-reachability-invariant 擴到技能(description 寫了定期 / 自動卻算不到觸發 → 紅)與排程;新增 / 刪除 / 改觸發沒同步清單 → 紅。(4) 單位是每一項檢查,不是技能:deep audit 只在叫它時才跑的 5 條確定性指令(code-quality-audit、dogfood-prepublish-verify、canonical-mirror-freshness、compile-stories drift → PR CI;verify-published-deploy → 發版讀回)與 check_file_size_budget.sh(只在 hook / session_start)進 CI,技能只讀同 commit 的 CI 結果不重跑;只住 hook 的確定性檢查一律要有 CI 那一份。(5) release:status 加「防線健康」:每道防線該出手次數 vs 成功次數(成功 0 且該出手 ≥ N → 升級成必處理;第一個實例 BL-280)、job 耗時對 timeout 趨勢、假紅次數按病根歸族(例 BL-276)、排程紅天數;一段期間零捕獲且病根已被別道涵蓋 → 退場候選交 knowledge-prune。(6) 閘的門檻一律讀該領域 spec / token(清單加「數值出處」欄),沒有出處 → 紅。每一步附兩面對照組。規格核對者用 Fable 5.2(≤ 3 支:全部防線分類逐列核對、決策表本身 M10 三維、新閘對抗核對);與實作者同一家 provider,算 work-process 第 2 點規格核對,不是 Independent second opinion。設計草稿全文:tmp/wip-2026-11-25-backup/notes/b161/trigger-model-draft.md。",
+      "evidence": [
+        "盤點(2026-12-06,main eae97767):宣稱定期 / 自動的技能 13 個,真有觸發 4、只靠人叫的上層串接 5、完全沒觸發 4;排程 workflow 7 支 6 紅;Governance harnesses 自 2026-08-11 連 113 次沒綠",
+        "scripts/deep-audit-deterministic-plan.json 28 條確定性指令:23 條由每個 PR 的 CI 跑到(workflows + 可達的 npm script 鏈),5 條只在叫 deep audit 時跑",
+        "packages/design-system/ds-canonical/hooks/check_file_size_budget.sh 只在 hook / session_start 跑;data-table.spec.md 802 行(上限 800)已在 main(BL-273),每輪只有提醒",
+        ".github/workflows/ci-instrument-rerun.yml 近 100 次 0 成功(BL-280):gate-reachability 判它有接上 → 綠,只有執行結果歷史抓得到",
+        "knowledge-prune 與 deep audit 都不量 CI 耗時與假紅率:packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md:79 只管「規則已被 CI 閘涵蓋可退」;design-system-audit dim 50 / 91 不含 CI 時間",
+        "6 支排程(a11y-and-size、composition-fidelity、focus-deep-gates、governance-harnesses、packaging-canary、visual-regression)最近一次都紅在安裝依賴的弱點檢查,跑的是 160 合併前的舊 commit:例 run 47507395789「npm audit glob finding differs from the acknowledged bundled preimage」、run 47021000950「tar … not-in-allowlist GHSA-xm6h-2993-3ch9 / GHSA-9hmx-4f52-v64x」;除夜間那支(BL-055)外正本沒有任何一項在追 —— 排程紅沒人處理的實例"
+      ]
+    },
+    {
+      "id": "BL-280",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "ci-instrument-rerun-gh-log-escape-sequences",
+      "title": "CI 儀器失效自動重跑(ci-instrument-rerun.yml)近 100 次 0 成功:讀 job 日誌時 gh 拒絕輸出含色碼的內容,機制從 2026-11-30 起每次該出手都紅",
+      "suggestion": "讀日誌改用 curl(或 gh api 加 --allow-escape-sequences),去色碼後再判 INSTRUMENT-FAIL;同檔 :72 / :117 / :119 其他 gh api 呼叫一起查。兩面對照組:帶色碼、含 INSTRUMENT-FAIL 標記的日誌 → 判重跑;沒有標記 → 不重跑。修好後讀回下一次真的儀器失效時有成功重跑。這是 BL-279「防線健康」的第一個實例。",
+      "evidence": [
+        ".github/workflows/ci-instrument-rerun.yml:84 gh api \"repos/$REPO/actions/jobs/$id/logs\" 回「the response contains terminal escape sequences; pass --allow-escape-sequences」→ exit 1(run 47617050129,由 CI run 47613937827 觸發)",
+        "最近 100 次執行:54 failure + 46 skipped + 0 success(GitHub Actions 歷史,2026-12-06 讀)"
+      ]
+    },
+    {
+      "id": "BL-281",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "release-orchestrator-unread-as-absent",
+      "title": "release:auto 兩處把「讀不到」當成「沒有」:讀 PR 失敗就重推分支、開第二個 PR(160 的 #188);gh-shim 的 run list 少 displayTitle / headBranch,發布後檢查明明成功,讀回卻永遠等不到(160 空等 45 分)",
+      "suggestion": "(a) currentPullRequest 分「確定沒有」與「讀不到」:讀不到 → 有限次重試後 fail closed,不推分支、不開 PR;PR 已合併且分支已刪時以 main 讀回判這一步完成。(b) gh-shim 補欄位,並加契約測試:shim 回傳必含呼叫端 --json 要的每一欄,缺一欄就紅(同族:shim 其他子指令一併查)。兩處各附兩面對照組(拿掉欄位 / 讓讀 PR 失敗 → 必須 fail closed,不得當成沒有)。M37 第八形。",
+      "evidence": [
+        "scripts/release-orchestrator.mjs:2319 currentPullRequest 的 gh pr view 與 pr list --state all 都 allowFailure → 讀不到回 null;:3153-3156 沒有 PR 就重推並 pr create --fill。2026-12-06 05:36:58Z 實例:#187 已合併後開出 #188(head 33d605ca,tree 2b3f82da = main),被 ruleset 擋、rc=1;#188 已留言關閉、遠端分支已刪",
+        "scripts/release-orchestrator.mjs:878-888 gh-shim run list 只對應 databaseId / status / conclusion / headSha / event / createdAt / url;:2245-2252 selectPublishedConsumerRun 用 displayTitle 與 headBranch 篩 → 永遠 null;發布後檢查 run 47616202208 於 06:05 已 success,readback 仍 pending 到 45 分逾時。本機補兩欄跑完 release:auto 後已還原(未提交)",
+        "單元測試餵的是真 gh 的完整欄位,所以綠(shim 與真 gh 是兩份平行實作)"
+      ]
+    },
+    {
+      "id": "BL-282",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "session-start-sync-hands-commands-to-user",
+      "title": "SessionStart「主資料夾同步檢查」兩段都要 AI 在第一則回覆把 git 指令交給 user 跑,與 stop_self_audit.sh Mechanism 10(交出指令一律擋)正面衝突",
+      "suggestion": "(1) 主資料夾落後 main、沒有未提交改動 → AI 自己用兩樹更新同步(governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節),有未提交改動才停下;(2) 平台鎖住、AI 寫不進去的 provider view 缺檔(例 .claude/skills)→ 不交指令,改報缺哪些、canonical 在哪(packages/design-system/ds-canonical/skills/<name>),AI 需要時直接讀 canonical。兩支 hook 說法對齊,並加測試格:session_start 輸出出現「請在自己的終端機打」這類交辦句型就紅。",
+      "evidence": [
+        "packages/design-system/ds-canonical/hooks/session_start_governance_check.sh:288 主資料夾落後時「在你的第一則回覆就告訴 user:請在自己的終端機打這一行(AI 不替 user 跑…)」;:314 skip-worktree 缺檔時同樣要 user 跑 checkout-index",
+        "packages/design-system/ds-canonical/hooks/stop_self_audit.sh:622 Mechanism 10:回覆把指令交給 user 跑 → BLOCKER;governance/memory/reference_auto_mode_sandbox_boundaries.md:17 主資料夾同步用兩樹更新、不交給 user",
+        "2026-12-06 實例:照 SessionStart 交出指令 → 被 Mechanism 10 擋 → 改用兩樹更新自己做完;同日接續 session 的 SessionStart 又列 86 個缺檔(.claude/skills/consumer-feedback-triage 1、product-story-film 85)要 user 跑 checkout-index"
+      ]
+    },
+    {
+      "id": "BL-283",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "local-ci-step-runner-missing",
+      "title": "本機照 CI 跑檢查沒有正式執行器:ci-steps-for-changes.mjs 只列步驟,臨時寫的「( set -e …) && echo OK」在中間步驟失敗時仍報 OK(160 實際踩到:backlog-reconcile 失敗卻報 OK,推上去 CI 紅一輪)",
+      "suggestion": "ci-steps-for-changes.mjs 加 --run(或 --emit-runner):每一步寫成獨立腳本、用 bash -eo pipefail 跑(= CI 的 shell),逐步回 OK / FAIL 與日誌路徑,最後回失敗數;附對照組(中間失敗、最後成功 → 必報 FAIL)。這是 work-process.md 第 7 點唯一允許的流程工具,收進它、不另建。160 期間的臨時版放在 tmp/wip-2026-11-25-backup/notes/b161/local-tools/gen-runner.mjs,收進 repo 後刪。",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-160.md「第四輪 → 最後一個提交」:改用 gen-runner.mjs 每步 bash -eo pipefail;舊的 ( set -e …) && echo OK 因 bash 在 && / || 判斷裡的子 shell 會關掉 set -e 而誤報 OK",
+        "CI run 47537436424(479a36c2)Verify static 紅在 backlog-reconcile R3,本機先前報 OK"
+      ]
+    },
+    {
+      "id": "BL-284",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "spec-measured-widths-depend-on-installed-font",
+      "title": "規格裡實量的字寬只對量的那台機器的字型成立:DS 字型堆疊第一順位 Roboto 假設系統已有、不載入字型檔(例:行事曆英文日檢視標題 macOS 154px、雲端 Linux 158px)",
+      "suggestion": "不修(user 沒看到錯、CI 沒紅、沒被要求)。處理 BL-276(CI 沒中文字型)時一起看:規格寫實量值時註明量測字型與平台;要不要載入字型檔屬產品決定,另有需要再問。titleMinWidth 是下限,工具列窄到下限時才截,影響小。",
+      "evidence": [
+        "packages/design-system/src/tokens/typography/typography.css:73-77 --font-sans 第一順位 Roboto(註解「假設系統已有」),其後 -apple-system / Segoe UI / system-ui",
+        "packages/design-system/src/components/Calendar/calendar.spec.md:205 en-US 日檢視 154 是 macOS Chromium 實量",
+        "workspace 2026-12-06 回報第 6 條(存檔同 BL-277):雲端 Linux Chromium 沒有 Roboto,量到 158px"
       ]
     }
   ]

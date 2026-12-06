@@ -3660,7 +3660,22 @@ const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'w
 const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
 const DS_BACKLOG_ID = /^BL-\d{3}$/
 const DS_WORKAROUND_SOURCE = /\.(?:[cm]?[jt]sx?|mdx|css|html|sh|py)$/
-const DS_WORKAROUND_MARKER = /@ds-workaround(?![\w-])(.*)$/
+// 標記只認註解記號後面緊接的 @ds-workaround(BL-202):// /* {/* # <!-- 或區塊註解續行開頭的 *。記號在行首,或前一個字是
+// 空白 { ; , ) >(程式後面接的註解),而且記號前面同一行的引號都成對(不在字串裡)。註解說明文字提到標記名稱
+// (「這裡不標 @ds-workaround」)、字串與正則裡的字樣都不是標記;寫成標記形狀但格式不對的照樣是 GOV-DS-WORKAROUND-002。
+const DS_WORKAROUND_CONTINUATION = /^\s*\*+[ \t]*@ds-workaround(?![\w-])(.*)$/
+const DS_WORKAROUND_AFTER_OPENER = /(?:^|[\s{;,)>])(?:\/\/+|\/\*+|<!--|#)[ \t]*@ds-workaround(?![\w-])/g
+const dsWorkaroundMarkerRest = (line) => {
+  const continuation = DS_WORKAROUND_CONTINUATION.exec(line)
+  if (continuation) return continuation[1]
+  for (const opener of line.matchAll(DS_WORKAROUND_AFTER_OPENER)) {
+    const before = line.slice(0, opener.index + 1)
+    // 單引號夾在兩個字母中間是撇號(don't),不是字串的開頭或結尾
+    const unpaired = [/"/g, /`/g, /(?<!\p{L})'|'(?!\p{L})/gu].some((quote) => (before.match(quote) || []).length % 2 === 1)
+    if (!unpaired) return line.slice(opener.index + opener[0].length)
+  }
+  return null
+}
 const DS_WORKAROUND_FORM = /^\s+(BL-\d{3}):\s*(\S.*)$/
 const WAITING_ON_DS_TEXT = /等上游|等\s*DS|等設計系統|waiting (?:on|for) (?:the )?(?:upstream|design[ -]?system|DS)\b/i
 const productBacklogFile = join(repo, PRODUCT_BACKLOG_PATH)
@@ -3725,9 +3740,9 @@ for (const file of sourceFiles) {
   }
   if (!text.includes('@ds-workaround')) continue
   text.split(/\r?\n/).forEach((line, index) => {
-    const match = DS_WORKAROUND_MARKER.exec(line)
-    if (!match) return
-    const rest = match[1].split(/\*\/|-->/)[0].replace(/[\s}]+$/, '')
+    const marker = dsWorkaroundMarkerRest(line)
+    if (marker === null) return
+    const rest = marker.split(/\*\/|-->/)[0].replace(/[\s}]+$/, '')
     const form = DS_WORKAROUND_FORM.exec(rest)
     dsWorkaroundMarkers.push({ file: rel, line: index + 1, id: form ? form[1] : null, reason: form ? form[2].trim() : null })
   })

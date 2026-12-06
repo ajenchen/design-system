@@ -8,6 +8,8 @@
  *         兩個 @qijenchen 套件的 integrity 等於本 commit 打出的位元組。發布前就抓到「下游一裝就擋」(tar 公告那次 CI 全綠)。
  *   紅: 下方步驟 5 的四個對照組每次都跑、各自必紅且指名:(a) 拿掉 round9 兩列 accepted-risk → not-in-allowlist 兩個網址;
  *       (b) http:// → GOV-NPM-REGISTRY-001;(c) 網址帶帳密 → GOV-NPM-REGISTRY-001 且不印密碼;(d) 鏡像送竄改過的 tarball → SHA-512 擋。
+ *       要 token 的鏡像那一輪(BL-275)另有三個:(h1) 使用者的 npm 沒設 token 變數 → E401;(h2) setup 沒設 → GOV-NPM-REGISTRY-001 指名變數、
+ *       鏡像沒收到請求;(h3) setup 給錯值 → HTTP 401;三個都不得印出 token 值。
  *       任一對照組沒紅 = 本閘紅(exit 1);要改的列不在消費端副本、打包不是恰好一個 tgz = 儀器失效(exit 2),不讀成通過。
  *       --published=<版號>(發布後;--latest-published = npm 上最新發布的那一版(latest / beta 通道較新者)):同一段改從 npm registry 的 exact 版號建,
  *       對照組 (e) 網址改 http:// → GOV-NPM-REGISTRY-001、(f) 拿掉那一版消費端副本裡現在放行的豁免列(exposure-0 與還沒到期的
@@ -15,7 +17,8 @@
  *       --upgrade-dry-run(發布前的下游「升級」實證,BL-197):npm 上比候選舊的最新一版建出的專案 = protected base,
  *       升級交易本身(verify-upgrade-evidence.mjs reconstructExpectedUpgrade,stopAfterDependencyAudit)升到本 commit 打包的候選,
  *       跑到弱點差集為止;對照組 (g) 候選的 package.json 多一個有弱點的相依(暫存副本重打)→ GOV-UPGRADE-DEPENDENCY-001 指名它,沒紅 = exit 1。
- *   綠: 沒弄壞時主流程全過、四個對照組照預期紅、worktree 回到乾淨;鎖檔與打包位元組固定,重跑結果相同
+ *   綠: 沒弄壞時主流程全過、四個對照組照預期紅、worktree 回到乾淨;要 token 的鏡像那一輪(另一個全新專案)setup:all 與 build 通過、
+ *       鏡像紀錄 0 個 401、三個對照組照預期紅;鎖檔與打包位元組固定,重跑結果相同
  *       (上游 registry 暫時缺套件時 npm 原文照印、紅在安裝那一步,不會被讀成通過)。
  *       --published:三個套件那一版在 npm 讀得到(有上限的重試等傳播)、鎖檔兩個 @qijenchen 套件的 integrity = registry 公布的值、
  *       setup:all 與 build 通過、兩個對照組照預期紅。
@@ -50,6 +53,10 @@
  *      (b) 鏡像網址改 http:// → GOV-NPM-REGISTRY-001(連網前就擋);
  *      (c) 鏡像網址帶帳密 → GOV-NPM-REGISTRY-001,而且輸出不得出現那個密碼;
  *      (d) 同一個網址改送竄改過的 npm tarball → 以鎖檔 SHA-512 擋下;鏡像紀錄必須真的送出竄改版(儀器看得到)。
+ *   6. 要 token 的鏡像(BL-275,2026-12-06;Artifactory / Nexus 常見):另起 requireToken 的鏡像、另一個全新專案、另一份全新 npm 快取,
+ *      governance/npm-registry.json 的 auth 指名環境變數 FRESH_CONSUMER_MIRROR_TOKEN(值每次隨機;只進子行程環境與假鏡像暫存資料夾裡的 config.json),同一段 4. 走完;
+ *      鏡像紀錄沒有任何 401。對照組 (h1) 使用者的 npm 沒設變數 → E401、不寫鎖檔;(h2) setup 沒設變數 → GOV-NPM-REGISTRY-001 指名變數、
+ *      鏡像沒收到請求;(h3) setup 給錯值 → 鏡像回 401、輸出指名 HTTP 401。全部輸出不得出現 token 值。細節見 tokenMirrorRound。
  *
  * 退出碼:0 = 全綠且每個對照組照預期紅;1 = 任何一步不如預期;2 = 儀器失效(沒先 build:lib、打包不是恰好一個 tgz、憑證檔缺、
  *        對照組要改的那幾列不在消費端副本)—— 不讀成通過;3 = (--published)等複寫傳播的期限內 npm 一直讀不到那一版。
@@ -70,7 +77,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -93,6 +100,10 @@ const CONTROL_ROWS = Object.freeze([
 ])
 const BOOTSTRAP_LIB = 'scripts/lib/governance-dependency-bootstrap.mjs'
 const REGISTRY_CONFIG = 'governance/npm-registry.json'
+// BL-275:要 token 的鏡像那一輪,設定檔 auth 指名的環境變數。值每次執行隨機產生,只進子行程環境(等同 CI 注入 secret)
+// 與假鏡像暫存資料夾裡的 config.json(scripts/lib/fake-npm-mirror.mjs spawnFakeNpmMirror 把 requireToken 連同其他設定寫進去);
+// 不進消費端專案的任何檔(設定檔只寫變數名、使用者 npmrc 只寫 ${變數} 參照)、不出現在輸出;ci.yml 不需要 secret。
+const MIRROR_TOKEN_VARIABLE = 'FRESH_CONSUMER_MIRROR_TOKEN'
 const MINUTE = 60_000
 
 class InstrumentError extends Error {}
@@ -324,9 +335,95 @@ async function mainPacked(options) {
       instrument('對照組 (d) 的鏡像紀錄沒有送出竄改過的 npm tarball —— 量不到就不能說擋下了')
     }
     assertCleanWorktree(consumer, '對照組還原')
+
+    // ── 要 token 的鏡像(BL-275):另一個全新專案、另一個鏡像、另一份 npm 快取 ──
+    await tokenMirrorRound({ scratch, logDir, packed, cliInit, mirrorOptions, mirrorEnv, consumerEnv, caPath, expectRed })
   } finally {
     await mirror.stop()
     if (options.keep || failures.length) console.log(`暫存資料夾保留在 ${scratch}(logs/ 有每一步的完整輸出)`)
+  }
+}
+
+/**
+ * 要 token 的鏡像那一輪(BL-275,2026-12-06;Artifactory / Nexus 常見的形狀,user 2026-12-06 問「這個就是用來測試 registry 的部分」)。
+ * 前一輪的鏡像不用登入;這一輪另起 requireToken 的鏡像(fake-npm-mirror.mjs:沒帶 `Authorization: Bearer <token>` 一律 401),
+ * 另一個全新專案、另一份全新 npm 快取(不吃前一輪快取裡的 tarball —— 每個套件都要經這個鏡像、帶 token 拿),照 cli-init「下一步」走完:
+ *   governance/npm-registry.json 寫 auth = { kind: 'environment-variable', name: MIRROR_TOKEN_VARIABLE }(變數名進 repo,值不進);
+ *   使用者自己的 npm(建鎖檔)經使用者 npmrc 那一行的 `${變數}` 參照帶 token(npm 讀設定時展開,npmrc 裡不寫值);
+ *   setup:all 由設定檔指名的那個變數取值(scripts/lib/npm-registry-mirror.mjs resolveNpmRegistryCredential)→ build。
+ * 綠:鎖檔全在這個鏡像底下、本 commit 位元組;setup:all 與 build 通過;鏡像紀錄有公鑰 / 弱點端點 / 本 commit 套件下載,而且沒有任何 401。
+ * 對照組(同一個專案,只改環境;鏡像紀錄要看得到對照組造成的結果,量不到 = 儀器失效,不讀成通過):
+ *   (h1) 使用者的 npm 沒設那個變數 → 安裝以 401 失敗(npm E401),不寫出鎖檔;鏡像紀錄必須真的有那個 401。
+ *   (h2) setup 沒設那個變數 → GOV-NPM-REGISTRY-001 指名變數名;鏡像一個請求都沒收到(連網前就擋,不會先送一個沒帶憑證的請求)。
+ *   (h3) setup 給錯的值 → 鏡像回 401,輸出指名 HTTP 401;鏡像紀錄必須真的有那個 401。
+ *   綠面與三個對照組的輸出都不得出現 token 值(對的與錯的)。
+ * 規格(BL-275)寫「不給變數 → 安裝以 401 失敗且指名」:使用者自己的 npm 就是這樣 (h1);setup:all 更早 —— 設定檔指名的變數沒設,
+ * 在連網前就以 GOV-NPM-REGISTRY-001 停下並指名變數 (h2),401 那條路由由給錯值的 (h3) 驗。
+ */
+async function tokenMirrorRound({ scratch, logDir, packed, cliInit, mirrorOptions, mirrorEnv, consumerEnv, caPath, expectRed }) {
+  const token = `fct-${randomBytes(18).toString('hex')}`
+  const wrongToken = `fct-${randomBytes(18).toString('hex')}`
+  const consumer = join(scratch, 'consumer-token-mirror')
+  const env = { ...consumerEnv, npm_config_cache: join(scratch, 'npm-cache-token-mirror') }
+  delete env[MIRROR_TOKEN_VARIABLE]
+  const withToken = (value) => ({ ...env, [MIRROR_TOKEN_VARIABLE]: value })
+  const plainEnv = { ...env, NODE_EXTRA_CA_CERTS: caPath }
+  const leaked = (step) => [token, wrongToken].some((value) => step.output.includes(value))
+  const mirror = await spawnFakeNpmMirror({ ...mirrorOptions, requireToken: token }, { workDir: scratch, env: mirrorEnv })
+  try {
+    console.log(`· 要 token 的鏡像:${mirror.registry}(設定檔 auth = 環境變數 ${MIRROR_TOKEN_VARIABLE},值每次隨機)`)
+    const init = run('token-mirror qijenchen-ds-init', process.execPath, ['--', cliInit, consumer], { cwd: scratch, env: plainEnv, logDir })
+    if (!requireSuccess(init, '(要 token 的鏡像)解出來的 qijenchen-ds-init')) return
+    writeFileSync(join(consumer, REGISTRY_CONFIG), `${JSON.stringify({ schemaVersion: 1, registry: mirror.registry, auth: { kind: 'environment-variable', name: MIRROR_TOKEN_VARIABLE } }, null, 2)}\n`)
+    if (!requireSuccess(run('token-mirror git init', 'git', ['init', '-q'], { cwd: consumer, env, logDir }), '(要 token 的鏡像)git init')) return
+    // 使用者自己的 npm:使用者 npmrc 那一行寫變數參照(`//host/:_authToken=${變數}`),npmrc 裡不寫 token 值
+    const userNpmrc = join(scratch, 'token-mirror-user.npmrc')
+    writeFileSync(userNpmrc, `${mirror.registry.replace(/^https?:/, '')}:_authToken=\${${MIRROR_TOKEN_VARIABLE}}\n`)
+    const lockArgs = ['--', NPM_CLI, 'install', '--package-lock-only', '--no-audit', '--no-fund', `--registry=${mirror.registry}`]
+    // 對照組 (h1):忘了設變數 —— 使用者自己的 npm 安裝必須以 401 失敗、指名 401,不寫出鎖檔;鏡像紀錄必須真的有 401
+    const beforeUserUnset = mirror.requests().length
+    expectRed(run('control-h1-user-npm-token-unset', process.execPath, lockArgs, { cwd: consumer, env: { ...plainEnv, npm_config_userconfig: userNpmrc }, timeoutMs: 5 * MINUTE, logDir }),
+      `(h1) 使用者的 npm 沒設 ${MIRROR_TOKEN_VARIABLE}`, ['E401'], [token, wrongToken])
+    if (lstatSync(join(consumer, 'package-lock.json'), { throwIfNoEntry: false })) fail('對照組 (h1) 沒帶 token 卻寫出了 package-lock.json')
+    if (!mirror.requests().slice(beforeUserUnset).some((record) => record.status === 401)) {
+      instrument('對照組 (h1) 的鏡像紀錄沒有 401 —— 量不到鏡像擋下,就不能說擋下的是認證')
+    }
+    const beforeGreen = mirror.requests().length
+    const lockStep = run('token-mirror npm install --package-lock-only', process.execPath, lockArgs, {
+      cwd: consumer, env: { ...plainEnv, [MIRROR_TOKEN_VARIABLE]: token, npm_config_userconfig: userNpmrc }, timeoutMs: 15 * MINUTE, logDir,
+    })
+    if (!requireSuccess(lockStep, '(要 token 的鏡像)npm install --package-lock-only(使用者 npmrc 帶 token)')) return
+    lockAssertions(consumer, mirror.registry, packed)
+    const gitIdentity = ['-c', 'user.name=fresh-consumer', '-c', 'user.email=fresh-consumer@invalid', '-c', 'commit.gpgsign=false']
+    if (!requireSuccess(run('token-mirror git add', 'git', ['add', '-A'], { cwd: consumer, env, logDir }), '(要 token 的鏡像)git add')) return
+    if (!requireSuccess(run('token-mirror git commit', 'git', [...gitIdentity, 'commit', '-q', '-m', 'fresh consumer behind a token mirror'], { cwd: consumer, env, logDir }), '(要 token 的鏡像)git commit')) return
+    const setup = run('token-mirror npm run setup:all', process.execPath, ['--', NPM_CLI, 'run', 'setup:all'], { cwd: consumer, env: withToken(token), timeoutMs: 20 * MINUTE, logDir })
+    if (!requireSuccess(setup, `(要 token 的鏡像)npm run setup:all(憑證來自環境變數 ${MIRROR_TOKEN_VARIABLE})`)) return
+    if (!setup.output.includes('scope=local-bootstrap')) fail('(要 token 的鏡像)setup:all 結束碼 0 卻沒有印出 scope=local-bootstrap 的完成行')
+    const greenRequests = mirror.requests().slice(beforeGreen)
+    mirrorRouteAssertions(greenRequests, packed)
+    const rejected = greenRequests.filter((record) => record.status === 401)
+    if (rejected.length) fail(`(要 token 的鏡像)綠面鏡像回了 ${rejected.length} 個 401(前 3 個:${rejected.slice(0, 3).map((record) => `${record.method} ${record.path}`).join(' / ')})—— 有請求沒帶對 token`)
+    if (leaked(lockStep) || leaked(setup)) fail('(要 token 的鏡像)綠面輸出出現了 token 值')
+    const build = run('token-mirror npm run build', process.execPath, ['--', NPM_CLI, 'run', 'build'], { cwd: consumer, env: plainEnv, timeoutMs: 10 * MINUTE, logDir })
+    if (!requireSuccess(build, '(要 token 的鏡像)npm run build')) return
+    if (!lstatSync(join(consumer, 'apps/template/dist/index.html'), { throwIfNoEntry: false })?.isFile()) fail('(要 token 的鏡像)build 結束碼 0 卻沒有 apps/template/dist/index.html')
+    assertCleanWorktree(consumer, '要 token 的鏡像綠面')
+    console.log(`✓ 要 token 的鏡像:全新專案帶 token 經鏡像安裝、setup:all、build 都通過(鏡像 ${greenRequests.length} 個請求,0 個 401)`)
+
+    const dependenciesOnly = (label, stepEnv) => run(label, process.execPath, ['--', join(consumer, 'scripts/setup-governance.mjs'), '--dependencies-only', '--root', consumer], { cwd: consumer, env: stepEnv, timeoutMs: 20 * MINUTE, logDir })
+    const beforeUnset = mirror.requests().length
+    expectRed(dependenciesOnly('control-h2-setup-token-unset', env), `(h2) setup 沒設 ${MIRROR_TOKEN_VARIABLE}`, ['GOV-NPM-REGISTRY-001', MIRROR_TOKEN_VARIABLE], [token, wrongToken])
+    const unsetRequests = mirror.requests().slice(beforeUnset)
+    if (unsetRequests.length) fail(`對照組 (h2) 沒給 token 卻有 ${unsetRequests.length} 個請求送到鏡像 —— 應該在連網前就停下`)
+    const beforeWrong = mirror.requests().length
+    expectRed(dependenciesOnly('control-h3-setup-wrong-token', withToken(wrongToken)), '(h3) setup 給錯的 token', ['HTTP 401'], [token, wrongToken])
+    if (!mirror.requests().slice(beforeWrong).some((record) => record.status === 401)) {
+      instrument('對照組 (h3) 的鏡像紀錄沒有 401 —— 量不到鏡像擋下,就不能說擋下的是認證')
+    }
+    assertCleanWorktree(consumer, '要 token 的鏡像對照組')
+  } finally {
+    await mirror.stop()
   }
 }
 
@@ -372,6 +469,12 @@ export function newestFromDistTags(json) {
  * 2026-12-04(0.1.0-beta.160 規格核對第二輪 N13):以前只拿還沒到期的 accepted-risk。那幾列到期後改判 exposure-0、或修補層升版後
  * 移出,副本就一列 accepted-risk 都沒有 → 對照組做不出來 → readback 永遠 failed、每日排程永遠紅,擋住的是發版本身而不是壞掉的套件
  *(user 2026-12-04:「…且不會壞掉不會被阻擋」)。exposure-0 列也是放行列,拿掉同樣必擋,所以一併算進來。
+ * 2026-12-06(BL-194,0.1.0-beta.161 修補層升 tar 7.5.24):「拿掉必擋」的前提是每一列在副本的修補層上仍會被報出。修補層升版後
+ * 某列不再被報出(ph3c:範圍 <7.5.24)卻還留在清單,拿掉它不會擋 → 應紅卻綠。兩個做法擇一:(1) 升版時把不再被報出的列移出
+ * TAR_ADVISORY_DISPOSITIONS;(2) 對照組另外注入一則不在清單的通報。採 (1):(2) 要改寫副本的稽核輸出或造一則假通報,驗的就不是
+ * 真實的判定路徑;(1) 讓清單本身維持「只收真的會被報出的列」,而且由兩處機械守住 —— scripts/test-setup-governance.mjs 以真實稽核
+ * 形狀的夾具逐列驗「範圍涵蓋現行修補層」(PR 的 CI 跑),scripts/check-tar-upstream.mjs 每週以通報 API 的即時範圍驗同一件事
+ *(stale-accepted-row)。還裝著歷史修補層的下游需要的列住在 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,不在這裡選。
  */
 export function selectAdvisoryControlRows(rows, today) {
   return (Array.isArray(rows) ? rows : [])

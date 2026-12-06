@@ -544,7 +544,9 @@ export function collectSelfAudit({
       status: ok ? 'ok' : 'unresolved',
       detail: ok
         ? `PR #${readback.pullRequest.number} 在這個 HEAD 上必過檢查 ${checks.length} 項全綠`
-        : !readback?.pullRequest
+        : readback?.status === 'pr-unreadable'
+          ? '讀不到這條分支的 PR(重試後仍讀不到;讀不到 ≠ 沒有,BL-281)'
+          : !readback?.pullRequest
           ? '找不到這條分支的 PR'
           : !coversHead
             ? `PR head ${String(readback.pullRequest.headRefOid).slice(0, 8)} ≠ HEAD ${headSha.slice(0, 8)}(還沒推,或 PR 講的是別份內容)`

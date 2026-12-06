@@ -77,6 +77,20 @@ import {
   mainCiJobLacksVerdict,
   planProtectedMainCiRerun,
   readActionsRerunToken,
+  GH_READ_ATTEMPTS,
+  GH_READ_WAIT_MS,
+  GH_SHIM_JSON_FIELDS,
+  classifyPullRequestLookup,
+  classifyReleaseViewRead,
+  classifyRunListRead,
+  classifyTagRefRead,
+  ghShim,
+  lookupBranchPullRequest,
+  publishInputsUnreadableMessage,
+  pullRequestUnreadableMessage,
+  releasePullRequestAction,
+  retryUnreadable,
+  selectPublishedConsumerRun,
 } from '../../../scripts/release-orchestrator.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/governance-build-graph.mjs'
 
@@ -405,23 +419,27 @@ test('BL-220:readback 缺「npm 上這一版的全新專案檢查」證據 = 未
   assert.equal(verifier.newestFromDistTags('{"latest":"^1"}'), null)
   assert.equal(verifier.newestFromDistTags('not json'), null)
   // 對照組 (f):拿現在放行的豁免列(exposure-0、有原話且還沒到期的 accepted-risk);到期 / 沒原話的本來就擋,不算;
-  // 拿掉之後原始碼少的正好是那幾列
-  const today = '2026-12-04'
+  // 拿掉之後原始碼少的正好是那幾列。日期相對「現在」推導(M37 第九形:寫死的 2026-12-04 / 2026-12-16 會讓下面「本 commit 的副本」
+  // 那格量的是過去某天、不是發布後對照組 (f) 真正會用的今天);下一行守住夾具時間窗與時鐘的關係。
+  const dayOffset = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
+  const today = dayOffset(0)
+  const [future, past] = [dayOffset(12), dayOffset(-3)]
+  assert.ok(past < today && today < future && Math.abs(Date.parse(`${today}T12:00:00Z`) - Date.now()) <= 43_200_000, '夾具時間窗必須相對現在:past < today < future、today 是今天')
   const quote = '確保不影響下游安裝就照你建議'
   const rows = verifier.selectAdvisoryControlRows([
-    { source: 1, url: 'https://github.com/advisories/GHSA-aaaa', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: quote },
-    { source: 2, url: 'https://github.com/advisories/GHSA-bbbb', disposition: 'accepted-risk', expiresOn: '2026-12-01', userQuote: quote },
+    { source: 1, url: 'https://github.com/advisories/GHSA-aaaa', disposition: 'accepted-risk', expiresOn: future, userQuote: quote },
+    { source: 2, url: 'https://github.com/advisories/GHSA-bbbb', disposition: 'accepted-risk', expiresOn: past, userQuote: quote },
     { source: 3, url: 'https://github.com/advisories/GHSA-cccc', disposition: 'exposure-0' },
-    { source: 4, url: 'https://github.com/advisories/GHSA-dddd', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '' },
+    { source: 4, url: 'https://github.com/advisories/GHSA-dddd', disposition: 'accepted-risk', expiresOn: future, userQuote: '' },
     { source: 5, url: 'https://github.com/advisories/GHSA-eeee', disposition: 'unknown' },
   ], today)
   assert.deepEqual(rows.map(row => row.source), [1, 3])
   // 0.1.0-beta.160 規格核對第二輪 N13:accepted-risk 全部到期改判 exposure-0(或修補層升版後移出)那天,副本一列 accepted-risk 都沒有。
   // 以前對照組 (f) 就做不出來 → 儀器失效 → readback 永遠 failed、每日排程永遠紅(擋住的是發版,不是壞掉的套件)。
   const afterExpiry = verifier.selectAdvisoryControlRows([
-    { source: 2, url: 'https://github.com/advisories/GHSA-bbbb', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: quote },
+    { source: 2, url: 'https://github.com/advisories/GHSA-bbbb', disposition: 'accepted-risk', expiresOn: today, userQuote: quote },
     { source: 3, url: 'https://github.com/advisories/GHSA-cccc', disposition: 'exposure-0' },
-  ], '2026-12-17')
+  ], dayOffset(1))
   assert.deepEqual(afterExpiry.map(row => row.source), [3], 'accepted-risk 全部到期、只剩 exposure-0 時,對照組 (f) 仍做得出來')
   assert.deepEqual(verifier.selectAdvisoryControlRows([], today), [], '一列豁免都沒有 = 做不出來(呼叫端以儀器失效報)')
   const libText = readFileSync(resolve(ROOT, 'scripts/lib/governance-dependency-bootstrap.mjs'), 'utf8')
@@ -562,13 +580,13 @@ test('R100:版號沒升在合併前(pr-checks)就擋,與 release-self-audit 共�
   const src = readFileSync(resolve(ROOT, 'scripts/release-orchestrator.mjs'), 'utf8')
   const prBlock = src.slice(src.indexOf("if (incomplete.id === 'pr-checks')"), src.indexOf("if (incomplete.id === 'merge')"))
   assert.ok(prBlock.indexOf("incomplete.status !== 'version-not-bumped'") >= 0
-    && prBlock.indexOf("incomplete.status !== 'version-not-bumped'") < prBlock.indexOf('if (!observation.pullRequest)'),
+    && prBlock.indexOf("incomplete.status !== 'version-not-bumped'") < prBlock.indexOf("if (pullRequestAction === 'open')"),
   'runner 在推分支 / 開 PR 之前就要因版號沒升丟錯')
   assert.match(prBlock, /versionBumpMessage\(observation\.versionBump/, '丟錯訊息用共用的那一句')
   const collect = src.slice(src.indexOf('export function collectLiveObservation('), src.indexOf('export function productChangeSinceBaseline('))
   assert.match(collect, /readVersionBump\(\{ repository, version, headSha \}\)/, '讀回用共用的 readVersionBump')
-  assert.match(collect, /onProtectedMain \|\| prHeadMerged\(\{ pullRequest, headSha \}\)\s*\?\s*null/,
-    '讀回也只在真的合併前才做(在 protected main 上或 PR 已 MERGED 就不讀),與五步狀態用同一支 prHeadMerged')
+  assert.match(collect, /onProtectedMain \|\| headContentOnMain \|\| prHeadMerged\(\{ pullRequest, headSha \}\)\s*\?\s*null/,
+    '讀回也只在真的合併前才做(在 protected main 上、內容已是 main 的內容、或 PR 已 MERGED 就不讀),與五步狀態用同一支 prHeadMerged')
   const audit = readFileSync(resolve(ROOT, 'scripts/release-self-audit.mjs'), 'utf8')
   assert.match(audit, /readVersionBump\(\{ repository: workflow\.automation\.repository, version: packageVersion\(workflow\), headSha \}\)/,
     'release-self-audit 的 version-bump 用同一支讀回,不另寫判法')
@@ -2391,4 +2409,309 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
   const planAt = src.indexOf('const rerunPlan = planProtectedMainCiRerun(workflow, observation.repository, observation.protectedMainSha)')
   const abortedAt = src.indexOf('const allAborted = redRows.length > 0')
   assert.ok(planAt > 0 && abortedAt > planAt)
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BL-281(2026-12-06,0.1.0-beta.160 發版途中兩個發版程式 bug;M37 第八形「沒讀到 ≠ 沒有」)
+//   (a) 讀 PR 失敗被當成「沒有 PR」→ 重推分支、開出第二個 PR #188
+//   (b) gh-shim 的 run list 少 displayTitle / headBranch → 發布後檢查早已 success,readback 空等 45 分
+// 兩處都是「單元測試餵真 gh 的完整欄位所以綠」:這裡一律經過 ghShim 本身(假 GitHub 回應,REST 欄位名 2026-12-06 以本 repo 實際回應核對)。
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BL281_REPO = 'acme/ds'
+const restRun = (over = {}) => ({
+  id: 47616202208, name: 'Verify published consumer', display_title: 'Verify published consumer 0.1.0-beta.160',
+  head_branch: 'main', head_sha: 'e'.repeat(40), event: 'repository_dispatch', status: 'completed', conclusion: 'success',
+  run_number: 12, run_attempt: 1, run_started_at: '2026-12-06T06:00:00Z', created_at: '2026-12-06T06:00:00Z',
+  updated_at: '2026-12-06T06:05:00Z', html_url: 'https://github.com/acme/ds/actions/runs/47616202208', workflow_id: 99, ...over,
+})
+const restPull = (over = {}) => ({
+  number: 187, state: 'closed', title: 'chore(ds): sync v0.1.0-beta.160', body: `Version 0.1.0-beta.160 at ${'c'.repeat(40)}`,
+  html_url: 'https://github.com/acme/ds/pull/187', head: { ref: 'pkg/b160', sha: 'a'.repeat(40) }, base: { ref: 'main', sha: 'b'.repeat(40) },
+  merged_at: '2026-12-06T05:15:34Z', merge_commit_sha: 'c'.repeat(40), draft: false, created_at: '2026-12-05T00:00:00Z',
+  closed_at: '2026-12-06T05:15:34Z', ...over,
+})
+const openPull = (over = {}) => restPull({ state: 'open', merged_at: null, merge_commit_sha: null, closed_at: null, ...over })
+const restRelease = {
+  id: 1, tag_name: 'v0.1.0-beta.160', name: 'v0.1.0-beta.160', draft: false, prerelease: true, immutable: true,
+  published_at: '2026-12-06T06:05:16Z', created_at: '2026-12-06T06:00:00Z', html_url: 'https://github.com/acme/ds/releases/tag/v0.1.0-beta.160', target_commitish: 'main',
+}
+
+/** 假 GitHub:routes = [[正則, 回應]];回應是數字 = 那個 HTTP 失敗碼,函式 = 依呼叫次數決定。沒對到 = 404。 */
+function fakeGitHubRest(routes) {
+  const calls = []
+  const transport = (method, path) => {
+    calls.push(`${method} ${path}`)
+    for (const [pattern, reply] of routes) {
+      if (!pattern.test(path)) continue
+      const value = typeof reply === 'function' ? reply(calls.filter(call => pattern.test(call)).length) : reply
+      if (typeof value === 'number') return { code: value, ok: false, text: JSON.stringify({ message: `HTTP ${value}` }) }
+      return { code: 200, ok: true, text: JSON.stringify(value) }
+    }
+    return { code: 404, ok: false, text: '{"message":"Not Found"}' }
+  }
+  return { transport, calls, read: (args, options = {}) => ghShim(args, { ...options, transport }) }
+}
+
+/** orchestrator 原始碼裡每個 gh `--json` 呼叫點 → { shape, fields }。認不出形狀或欄位的呼叫點留 null,由測試指名(新增呼叫點不會被漏掉)。 */
+function ghJsonCallSites(source) {
+  const sites = []
+  const pattern = /'--json',\s*(?:'([^']+)'|(\w+))/g
+  for (let match = pattern.exec(source); match; match = pattern.exec(source)) {
+    const before = source.slice(Math.max(0, match.index - 400), match.index)
+    const shapes = [...before.matchAll(/\[\s*'(run|pr|release)',\s*'(list|view|checks)'/g)]
+    const shape = shapes.length ? `${shapes.at(-1)[1]} ${shapes.at(-1)[2]}` : null
+    let fields = match[1] ?? null
+    if (match[2] === 'fields') fields = buildPullRequestLookupArgs(BL281_REPO, 'x').view.at(-1) // buildPullRequestLookupArgs 的那兩個(view / allStates 同一組)
+    sites.push({ at: source.slice(0, match.index).split('\n').length, shape, fields })
+  }
+  return sites
+}
+const ORCHESTRATOR_SOURCE = readFileSync(resolve(ROOT, 'scripts/release-orchestrator.mjs'), 'utf8')
+const GH_JSON_SITES = ghJsonCallSites(ORCHESTRATOR_SOURCE)
+
+function shimArgsFor(shape, fields) {
+  const [command, sub] = shape.split(' ')
+  const positional = shape === 'pr view' ? ['pkg/b160'] : shape === 'pr checks' ? ['187'] : shape === 'release view' ? ['v0.1.0-beta.160'] : []
+  return [command, sub, ...positional, '--repo', BL281_REPO, ...(shape === 'run list' ? ['--workflow', 'verify-published-consumer.yml'] : []), '--json', fields]
+}
+const contractGitHub = () => fakeGitHubRest([
+  [/\/actions\/workflows\/[^/]+\/runs/, { workflow_runs: [restRun()] }],
+  [/\/pulls\?state=open&head=/, [openPull()]],
+  [/\/pulls\/187$/, { ...openPull(), mergeable: true, mergeable_state: 'clean', merged: false }],
+  [/\/pulls\?state=all/, [restPull()]],
+  [/\/releases\/tags\//, restRelease],
+  [/\/check-runs/, { check_runs: [{ name: 'Verify static', status: 'completed', conclusion: 'success', app: { name: 'GitHub Actions' } }] }],
+])
+/** 每個呼叫點經 shim 回來的每一列,必須恰好有呼叫端要的那幾欄、而且每欄都有值(假回應每一欄都給了)。回 [缺口]。 */
+function shimContractGaps(jsonFields = GH_SHIM_JSON_FIELDS) {
+  const gaps = []
+  for (const site of GH_JSON_SITES) {
+    const fields = site.fields.split(',')
+    let rows
+    try {
+      const out = ghShim(shimArgsFor(site.shape, site.fields), { transport: contractGitHub().transport, jsonFields })
+      rows = [JSON.parse(out.stdout)].flat()
+    } catch (error) {
+      gaps.push({ line: site.at, shape: site.shape, error: error.message })
+      continue
+    }
+    if (!rows.length) gaps.push({ line: site.at, shape: site.shape, error: 'shim 沒有回任何一列' })
+    for (const row of rows) {
+      const keys = Object.keys(row).sort()
+      if (JSON.stringify(keys) !== JSON.stringify([...fields].sort())) gaps.push({ line: site.at, shape: site.shape, keys })
+      for (const field of fields) if (row[field] === null || row[field] === undefined) gaps.push({ line: site.at, shape: site.shape, field })
+    }
+  }
+  return gaps
+}
+
+test('BL-281 (b) gh-shim 契約:原始碼裡每個 --json 呼叫點要的每一欄,shim 都回得出來(缺一欄就紅)', () => {
+  // 呼叫點從原始碼機械列出,不手寫清單 —— 新增呼叫點自動進來;認不出形狀或欄位就紅(不靜默跳過)
+  assert.ok(GH_JSON_SITES.length >= 7, `--json 呼叫點至少 7 個(PR view / list、consumer PR list、PR checks、release view、兩個 run list),實際 ${GH_JSON_SITES.length}`)
+  for (const site of GH_JSON_SITES) {
+    assert.ok(site.shape && site.fields, `第 ${site.at} 行的 --json 呼叫點認不出形狀或欄位 —— 改成字面值,或讓本測試認得它`)
+    assert.ok(Object.hasOwn(GH_SHIM_JSON_FIELDS, site.shape), `第 ${site.at} 行是 ${site.shape},gh-shim 沒有這種形狀`)
+  }
+  assert.deepEqual([...new Set(GH_JSON_SITES.map(site => site.shape))].sort(), ['pr checks', 'pr list', 'pr view', 'release view', 'run list'],
+    '同族一併查:shim 會回 JSON 的五種形狀都有呼叫點走過契約')
+  assert.deepEqual(shimContractGaps(), [], '每個呼叫點要的每一欄都在、都有值')
+
+  // 對照組 1:拿掉一欄(= 160 的 shim 少 displayTitle)→ shim 丟錯且指名那一欄;契約測試指名那個呼叫點
+  const { displayTitle: _dropped, ...runListWithout } = GH_SHIM_JSON_FIELDS['run list']
+  const without = { ...GH_SHIM_JSON_FIELDS, 'run list': runListWithout }
+  const gapsWithout = shimContractGaps(without)
+  assert.equal(gapsWithout.length, 1, `拿掉 displayTitle 只該紅一個呼叫點(發布後檢查那個),實際 ${JSON.stringify(gapsWithout)}`)
+  assert.match(gapsWithout[0].error, /displayTitle[\s\S]*run list/)
+  // 對照組 2:欄位在、但取錯 REST 欄位名 → 值是 null → 契約紅(不只看鍵在不在)
+  const wrongKey = { ...GH_SHIM_JSON_FIELDS, 'run list': { ...GH_SHIM_JSON_FIELDS['run list'], headBranch: run => run.head_ref } }
+  assert.deepEqual(shimContractGaps(wrongKey).map(gap => gap.field), ['headBranch'])
+  // 對照組 3:只回要的欄位(與真 gh 同形)—— 多回的欄位不得混進來讓呼叫端讀到沒要的東西
+  const narrow = JSON.parse(ghShim(['run', 'list', '--repo', BL281_REPO, '--workflow', 'x.yml', '--json', 'databaseId'], { transport: contractGitHub().transport }).stdout)
+  assert.deepEqual(narrow, [{ databaseId: 47616202208 }])
+  // 要了表上沒有的欄位 → 丟錯(不被 allowFailure 吞成「讀不到」)
+  assert.throws(() => ghShim(['run', 'list', '--repo', BL281_REPO, '--workflow', 'x.yml', '--json', 'databaseId,noSuchField'], { allowFailure: true, transport: contractGitHub().transport }), /noSuchField/)
+})
+
+test('BL-281 (b) 160 錨例:發布後檢查的 run 經 shim 讀得到 —— 修前那組欄位讀不到(readback 空等 45 分)', () => {
+  const site = GH_JSON_SITES.find(item => item.shape === 'run list' && item.fields.includes('displayTitle'))
+  assert.ok(site, '發布後檢查那個 run list 呼叫點要 displayTitle')
+  const github = fakeGitHubRest([[/\/actions\/workflows\/verify-published-consumer\.yml\/runs/, { workflow_runs: [restRun({ id: 47616202001, display_title: 'Verify published consumer 0.1.0-beta.159' }), restRun()] }]])
+  const rows = JSON.parse(ghShim(['run', 'list', '--repo', BL281_REPO, '--workflow', 'verify-published-consumer.yml', '--limit', '30', '--json', site.fields], { transport: github.transport }).stdout)
+  const pick = list => selectPublishedConsumerRun(list, { version: '0.1.0-beta.160', runNamePrefix: workflow.automation.publishedConsumerWorkflow.runNamePrefix, defaultBranch: 'main' })
+  assert.equal(pick(rows)?.databaseId, 47616202208, '修後:shim 的列帶 displayTitle / headBranch,選得到那一次 run')
+  // 修前的 shim 只對應這 7 欄(release-orchestrator.mjs 0.1.0-beta.160 :878-888)—— 同一份回應,選不到 → missing → readback 永遠 pending
+  const preFix = rows.map(({ databaseId, status, conclusion, headSha, event, createdAt, url }) => ({ databaseId, status, conclusion, headSha, event, createdAt, url }))
+  assert.equal(pick(preFix), null, '對照組:修前那組欄位,同一份 run 清單選不到(重現 160)')
+})
+
+test('BL-281 (a) PR 讀回三態:只有兩個查詢都明確說沒有才是「沒有」;讀不到有限次重試後回 unreadable', () => {
+  const pr = { number: 187, state: 'OPEN', headRefOid: 'a'.repeat(40) }
+  const ok = value => ({ ok: true, stdout: JSON.stringify(value), stderr: '' })
+  const fail = stderr => ({ ok: false, stdout: '', stderr })
+  const realGhNone = fail('no pull requests found for branch "pkg/b160"') // 真 gh 的原句
+  assert.equal(classifyPullRequestLookup({ view: ok(pr) }).state, 'found')
+  assert.equal(classifyPullRequestLookup({ view: realGhNone, list: ok([]) }).state, 'none')
+  assert.equal(classifyPullRequestLookup({ view: realGhNone, list: ok([{ ...pr, state: 'MERGED' }]) }).pullRequest.state, 'MERGED')
+  // 讀不到的各種樣子 —— 修前這幾格全部回 null = 「沒有 PR」→ 推分支、開 PR
+  for (const [label, input] of [
+    ['兩個都 HTTP 502', { view: fail('HTTP 502'), list: fail('HTTP 502') }],
+    ['view 說沒有、list 讀不到', { view: realGhNone, list: fail('HTTP 0') }],
+    ['view 讀不到、list 空(只有一邊說沒有)', { view: fail('HTTP 500'), list: ok([]) }],
+    ['view 回的不是 JSON', { view: { ok: true, stdout: '<html>', stderr: '' } }],
+    ['list 回的不是陣列', { view: realGhNone, list: ok({ message: 'rate limited' }) }],
+    ['view 說沒有、但沒查 list', { view: realGhNone }],
+  ]) {
+    const result = classifyPullRequestLookup(input)
+    assert.equal(result.state, 'unreadable', label)
+    assert.ok(result.detail, `${label}:要說明讀不到的是哪一個查詢`)
+  }
+
+  // 經 shim 本身(與真 gh 是兩份平行實作,這裡驗的是 shim 的字句與分類器對得上)
+  const shimLookup = (routes, retry = {}) => {
+    const github = fakeGitHubRest(routes)
+    const waits = []
+    return { result: lookupBranchPullRequest(BL281_REPO, 'pkg/b160', { read: github.read, wait: ms => waits.push(ms), ...retry }), waits, calls: github.calls }
+  }
+  const none = shimLookup([[/\/pulls\?state=open/, []], [/\/pulls\?state=all/, []]])
+  assert.deepEqual([none.result.state, none.result.attempts, none.waits.length], ['none', 1, 0], 'shim 的「沒有」句子被認成確定沒有,不重試')
+  const merged = shimLookup([[/\/pulls\?state=open/, []], [/\/pulls\?state=all/, [restPull()]]])
+  assert.deepEqual([merged.result.state, merged.result.pullRequest.state, merged.result.pullRequest.number], ['found', 'MERGED', 187])
+  const down = shimLookup([[/\/pulls/, 502]])
+  assert.equal(down.result.state, 'unreadable', '160 那一圈:兩個查詢都失敗')
+  assert.equal(down.result.attempts, GH_READ_ATTEMPTS, '有限次重試')
+  assert.deepEqual(down.waits, Array(GH_READ_ATTEMPTS - 1).fill(GH_READ_WAIT_MS))
+  assert.match(down.result.detail, /HTTP 502/)
+  assert.ok(down.calls.every(call => call.startsWith('GET ')), '讀 PR 的過程只有 GET,沒有任何寫入')
+  const detailDown = shimLookup([[/\/pulls\?state=open/, [openPull()]], [/\/pulls\/187$/, 503]])
+  assert.equal(detailDown.result.state, 'unreadable', '同族:PR 詳情讀不到不得當成 mergeable UNKNOWN')
+  const flaky = shimLookup([[/\/pulls\?state=open/, count => (count < 3 ? 502 : [openPull()])], [/\/pulls\/187$/, { ...openPull(), mergeable: true, mergeable_state: 'clean' }], [/\/pulls\?state=all/, 502]])
+  assert.deepEqual([flaky.result.state, flaky.result.attempts], ['found', 3], '暫時讀不到:重試後讀到就照常')
+  assert.equal(retryUnreadable(() => ({ state: 'unreadable' }), { attempts: 1, wait: () => assert.fail('attempts 1 不等') }).attempts, 1)
+})
+
+test('BL-281 (a) 五步狀態與 runner:讀不到 PR → fail closed(不推、不開);內容已在 main 上 → 以 main 讀回判完成', () => {
+  const head = 'a'.repeat(40)
+  const base = {
+    onProtectedMain: false,
+    branch: 'pkg/b160',
+    headSha: head,
+    versionBump: classifyVersionBump({ version: '1.2.4', publishedState: false }),
+    releaseConsent: null,
+    release: null,
+    publishRun: null,
+    npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: false })),
+    consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: false })),
+  }
+  const statuses = over => buildFiveStepStatus(workflow, { ...base, ...over }).map(step => step.status)
+  // 160 那一圈(#187 已合併、遠端分支已刪、讀 PR 失敗):修前 = blocked → runner 推分支 + pr create --fill → #188
+  const unreadable = { pullRequest: null, pullRequestLookup: 'unreadable', pullRequestLookupAttempts: 3, pullRequestLookupDetail: 'pr view:HTTP 502' }
+  assert.equal(statuses(unreadable)[0], 'pr-unreadable', '讀不到 ≠ 沒有')
+  assert.equal(releasePullRequestAction({ ...base, ...unreadable }), 'fail-closed')
+  assert.equal(statuses({ ...unreadable, versionBump: classifyVersionBump({ version: '1.2.4', publishedState: true, tagCommitSha: 'f'.repeat(40), headDigest: 'x', tagDigest: 'x' }) })[0], 'pr-unreadable',
+    '讀不到 PR 時不得改報「版號沒升」(沒有 PR 就不知道是不是已合併)')
+  assert.equal(statuses({ pullRequest: null })[0], 'pr-unreadable', '觀察裡沒有 PR 讀回 = 讀不到,不是沒有')
+  assert.equal(releasePullRequestAction({ pullRequest: null }), 'fail-closed')
+  // 另一面:確定沒有(兩個查詢都說沒有)→ blocked → 推分支、開 PR(新分支第一次跑的正常路徑)
+  assert.equal(statuses({ pullRequest: null, pullRequestLookup: 'none' })[0], 'blocked')
+  assert.equal(releasePullRequestAction({ pullRequest: null, pullRequestLookup: 'none' }), 'open')
+  assert.equal(releasePullRequestAction({ pullRequest: { number: 1 }, pullRequestLookup: 'unreadable' }), 'existing')
+  // 內容已在 main 上(head 的 tree = main 的 tree):pr-checks / merge 以 main 讀回判完成,讀不讀得到 PR 都一樣
+  assert.deepEqual(statuses({ ...unreadable, headContentOnMain: true }).slice(0, 3), ['complete', 'complete', 'ready'])
+  // 160 實況的另一個樣子:list --state all 先回的是後來被關掉的 #188(同一個 head、沒合併)—— 內容在 main 上就不看它
+  const closedDuplicate = { pullRequest: { number: 188, state: 'CLOSED', headRefOid: head, requiredChecks: [{ bucket: 'fail', state: 'FAILURE' }] }, pullRequestLookup: 'found' }
+  assert.equal(statuses(closedDuplicate)[0], 'failed', '對照:內容不在 main 上時,照舊讀那個 PR 的檢查')
+  assert.deepEqual(statuses({ ...closedDuplicate, headContentOnMain: true }).slice(0, 2), ['complete', 'complete'])
+  // 合併後又疊 commit(既有 M37 第十種錨)不受影響:內容不在 main 上 → 仍是 stale-head
+  const mergedOther = { pullRequest: { number: 144, state: 'MERGED', headRefOid: 'd'.repeat(40), requiredChecks: [] }, pullRequestLookup: 'found' }
+  assert.equal(statuses(mergedOther)[0], 'stale-head')
+  assert.equal(statuses({ ...mergedOther, headContentOnMain: false })[1], 'awaiting-consent')
+  assert.match(pullRequestUnreadableMessage({ ...base, ...unreadable }), /讀不到 pkg\/b160 的 PR[\s\S]*3 次[\s\S]*HTTP 502[\s\S]*不推分支、不開 PR/)
+
+  // runner 真的消費判定:pr-checks 那一段先問 releasePullRequestAction、讀不到就丟錯,才可能推分支 / 開 PR;舊的 `if (!observation.pullRequest)` 不得回來
+  const prBlock = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'pr-checks')"), ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'merge')"))
+  const guardAt = prBlock.indexOf('pullRequestUnreadableMessage(observation)')
+  const firstPush = prBlock.indexOf('buildBranchPushArgs(')
+  assert.ok(prBlock.includes('releasePullRequestAction(observation)') && guardAt > 0 && guardAt < firstPush, '讀不到 PR 的那一道在任何推分支之前')
+  assert.ok(!prBlock.includes('if (!observation.pullRequest)'), '修前那一行(沒有 PR 物件就推、開)不得回來')
+  const collect = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf('export function collectLiveObservation('), ORCHESTRATOR_SOURCE.indexOf('export function productChangeSinceBaseline('))
+  assert.match(collect, /lookupBranchPullRequest\(repository, branch\)/, '讀回用三態的那一支')
+  assert.match(collect, /pullRequestLookup: pullRequestLookup\.state/)
+  assert.match(collect, /headTree === mainTree/, '以 main 讀回判完成:直接量 tree')
+  assert.ok(!/ghJson\(lookup\.(view|allStates)/.test(ORCHESTRATOR_SOURCE), '修前的 ghJson(allowFailure) 讀 PR 不得回來')
+})
+
+test('BL-281 同族:發布(release / tag / 發布 run)與發布後檢查的 run 清單讀不到 → unreadable,runner 不建 tag、不派工', () => {
+  const ok = value => ({ ok: true, stdout: JSON.stringify(value), stderr: '' })
+  const fail = stderr => ({ ok: false, stdout: '', stderr })
+  assert.deepEqual(classifyRunListRead(ok([])), { state: 'read', rows: [] }, '空陣列 = 讀到了、確定沒有 run')
+  for (const input of [fail('HTTP 502'), { ok: true, stdout: '', stderr: '' }, ok({})]) assert.equal(classifyRunListRead(input).state, 'unreadable')
+  assert.equal(classifyReleaseViewRead(ok({ tagName: 'v1.2.3' })).state, 'found')
+  assert.equal(classifyReleaseViewRead(fail('HTTP 404')).state, 'none', 'shim 的 404')
+  assert.equal(classifyReleaseViewRead(fail('release not found')).state, 'none', '真 gh 的 404')
+  for (const input of [fail('HTTP 502'), fail(''), ok([])]) assert.equal(classifyReleaseViewRead(input).state, 'unreadable')
+  assert.equal(classifyTagRefRead(ok({ object: { sha: 'a'.repeat(40) } })).sha, 'a'.repeat(40))
+  assert.equal(classifyTagRefRead(fail('HTTP 404')).state, 'none')
+  assert.equal(classifyTagRefRead(fail('gh: Not Found (HTTP 404)')).state, 'none')
+  for (const input of [fail('HTTP 500'), ok({ object: {} })]) assert.equal(classifyTagRefRead(input).state, 'unreadable')
+  // 經 shim:release view 的 404 / 502 各自分得開
+  const releaseArgs = ['release', 'view', 'v1.2.3', '--repo', BL281_REPO, '--json', 'tagName,isDraft,isImmutable,isPrerelease,publishedAt,url']
+  assert.equal(classifyReleaseViewRead(fakeGitHubRest([]).read(releaseArgs, { allowFailure: true })).state, 'none')
+  assert.equal(classifyReleaseViewRead(fakeGitHubRest([[/\/releases\//, 502]]).read(releaseArgs, { allowFailure: true })).state, 'unreadable')
+  assert.equal(classifyTagRefRead(fakeGitHubRest([]).read(['api', `repos/${BL281_REPO}/git/ref/tags/v1.2.3`], { allowFailure: true })).state, 'none')
+
+  const main = 'a'.repeat(40)
+  const published = {
+    onProtectedMain: true, pullRequest: null, version: '1.2.3', tag: 'v1.2.3', repository: BL281_REPO,
+    releaseCommitSha: main, tagCommitSha: main, protectedMainSha: main,
+    release: { tagName: 'v1.2.3', isDraft: false, isImmutable: true, publishedAt: '2026-08-01T00:00:00Z' },
+    releaseReadState: 'found', tagReadState: 'found', publishRun: null, publishRunReadState: 'read',
+    npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: true })),
+    publishedConsumer: null, publishedConsumerReadState: 'read',
+    consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: true, checkReadback: { trusted: true } })),
+  }
+  const step = (over, index) => buildFiveStepStatus(workflow, { ...published, ...over })[index].status
+  const notYet = { release: null, releaseReadState: 'none', tagCommitSha: null, tagReadState: 'none' }
+  assert.equal(step(notYet, 2), 'ready', '確定沒發、讀得到 → ready(runner 去發)')
+  // 修前:release view 讀不到 = null = 「還沒發」→ ready → 對已發布的版號再派一次發布
+  assert.equal(step({ ...notYet, releaseReadState: 'unreadable' }, 2), 'unreadable')
+  // 修前:tag 讀不到 = null → 已發布的 release 被判成 stale-version(錯誤訊息叫人去 bump 版號)
+  assert.equal(step({ tagCommitSha: null, tagReadState: 'unreadable' }, 2), 'unreadable')
+  assert.equal(step({ tagCommitSha: null, tagReadState: 'none' }, 2), 'stale-version', '對照:tag 確定沒有時才輪得到 stale-version 的判斷')
+  // 修前:發布 run 讀不到 = null → 分不出「在跑」→ ready → 再派一次
+  assert.equal(step({ ...notYet, publishRunReadState: 'unreadable' }, 2), 'unreadable')
+  assert.equal(step({ publishRunReadState: 'unreadable' }, 2), 'complete', '已發布(release + tag 都讀到且是 main 的)時,發布 run 讀不讀得到不影響')
+  // 發布後檢查的 run 清單:讀不到 → unreadable(修前 = missing → 重派);讀到、確定沒有 → pending(runner 派工)
+  assert.equal(step({ publishedConsumerReadState: 'unreadable' }, 3), 'unreadable')
+  assert.equal(step({ publishedConsumerReadState: 'read' }, 3), 'pending')
+  assert.equal(step({ publishedConsumerReadState: 'read', publishedConsumer: { databaseId: 9, status: 'completed', conclusion: 'success' } }, 3), 'complete')
+  assert.match(publishInputsUnreadableMessage({ ...published, releaseReadState: 'unreadable', publishReadDetail: 'release view:HTTP 502' }), /讀不到 GitHub Release v1\.2\.3[\s\S]*HTTP 502[\s\S]*不建 tag、不派發布/)
+
+  // runner 真的消費:publish 那一段在建 tag / 派發布之前先擋 unreadable;readback 那一段在派工之前先擋,派工只在讀到了才做
+  const publishBlock = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'publish')"), ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'readback')"))
+  assert.ok(publishBlock.indexOf("incomplete.status !== 'unreadable'") > 0
+    && publishBlock.indexOf("incomplete.status !== 'unreadable'") < publishBlock.indexOf('buildPublishMutationPlan('), 'publish:讀不到的那一道在建 tag / 派發布之前')
+  const readbackBlock = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'readback')"), ORCHESTRATOR_SOURCE.indexOf('const desired = readJson(GITHUB_DESIRED_PATH)', ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'readback')")))
+  assert.ok(readbackBlock.indexOf("incomplete.status !== 'unreadable'") > 0
+    && readbackBlock.indexOf("incomplete.status !== 'unreadable'") < readbackBlock.indexOf('buildPublishedConsumerDispatch('), 'readback:讀不到的那一道在派工之前')
+  assert.match(readbackBlock, /observation\.publishedConsumerReadState === 'read'/, '派工條件要「讀到了、確定沒有」')
+  const collect = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf('export function collectLiveObservation('), ORCHESTRATOR_SOURCE.indexOf('export function productChangeSinceBaseline('))
+  for (const field of ['releaseReadState', 'tagReadState', 'publishRunReadState', 'publishedConsumerReadState']) {
+    assert.match(collect, new RegExp(`${field}:`), `讀回必須寫 ${field}(五步狀態對缺欄位照舊當讀到了,所以讀回不得漏寫)`)
+  }
+})
+
+test('BL-281 同族:shim 的 pr checks 403 退路 —— 某一輪的 jobs 讀不到,整份就是讀不到(不得只剩讀到的那幾個綠燈)', () => {
+  const routes = jobsTwo => [
+    [/\/pulls\/187$/, openPull()],
+    [/\/check-runs/, 403],
+    [/\/actions\/runs\?head_sha=/, { workflow_runs: [{ id: 1, name: 'CI' }, { id: 2, name: 'Consumer' }] }],
+    [/\/actions\/runs\/1\/jobs/, { jobs: [{ name: 'Verify static', status: 'completed', conclusion: 'success' }] }],
+    [/\/actions\/runs\/2\/jobs/, jobsTwo],
+  ]
+  const args = ['pr', 'checks', '187', '--repo', BL281_REPO, '--json', 'bucket,name,state,workflow']
+  const partial = fakeGitHubRest(routes(502)).read(args, { allowFailure: true })
+  assert.equal(partial.ok, false, '修前:回 ok + 只剩 Verify static 一列綠')
+  const whole = fakeGitHubRest(routes({ jobs: [{ name: 'Verify consumer', status: 'completed', conclusion: 'failure' }] })).read(args, { allowFailure: true })
+  assert.deepEqual(JSON.parse(whole.stdout).map(row => `${row.name}:${row.bucket}`), ['Verify static:pass', 'Verify consumer:fail'], '對照:讀齊了,紅的那一列在')
 })

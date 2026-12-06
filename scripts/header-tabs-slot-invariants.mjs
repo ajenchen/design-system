@@ -44,6 +44,7 @@
 
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from './lib/launch-browser.mjs'
+import { describeCjkFont, probeCjkFont } from './lib/cjk-font-probe.mjs'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, dirname, resolve } from 'node:path'
@@ -127,18 +128,16 @@ function record(invariant, label, pass, detail = '') {
  * 現在:Storybook 回報渲染完成 → tablist(量測前提)出現 → beforeSettle → 連續 10 影格靜止才量。
  * 等不到 → 記成儀器失效(點名 story、附 Storybook 錯誤原文與 404),回 false,該段不量。
  */
-// 溢出模式的兩則量 W1 前把 header 收窄到「全部分頁總寬的 60%」,保證真的溢出、不靠字型:CI 的 Verify browser 機器(ubuntu-24.04 +
-// playwright 自帶 chromium)沒有中文字型,分頁字變成窄的缺字方塊,418px 的 header 塞得下全部分頁 → 沒有溢出、沒有遮罩,W1-連續量到的只是整條線
-// (2026-11-17 CI 807f32a8:「內容溢出 + 遮罩已掛上」等 10 秒等不到)。寬度從量到的分頁總寬算,不寫死:本機把分頁字縮成 1px 模擬缺字型,
-// 固定 220px 時 scroll 模式仍塞得下(fix/probe-overflow 實測)。不改 story 本身(基準圖不動)。
-async function forceOverflow() {
-  await page.evaluate(() => {
-    const header = document.querySelector('header')
-    const tabs = [...document.querySelectorAll('[data-slot="tabs-list"] [role="tab"]')]
-    if (!header || tabs.length < 2) return
-    const total = tabs[tabs.length - 1].getBoundingClientRect().right - tabs[0].getBoundingClientRect().left
-    header.style.setProperty('max-width', `${Math.max(120, Math.floor(total * 0.6))}px`, 'important')
-  })
+// 中文字型前提(BL-276,2026-12-06):溢出模式的兩則要真的溢出,靠的是分頁字用真的中文字型排(每字約 1em)。
+// 2026-11-17 CI 807f32a8 當時 runner 沒有中文字型,分頁字變成窄的缺字方塊,418px 的 header 塞得下全部分頁 → 沒有溢出、沒有遮罩,
+// 「內容溢出 + 遮罩已掛上」等 10 秒等不到;那時這支閘自己把 header 收窄到分頁總寬的 60%(forceOverflow)。
+// 現在 CI 裝了寫死版本的中文字型(scripts/ci-install-cjk-font.mjs),收窄拿掉,改成量之前呼叫共用的 probeCjkFont 確認前提
+// (scripts/lib/cjk-font-probe.mjs);前提不成立 = 儀器失效,不在這支閘裡自己補。
+async function cjkFontPrecondition() {
+  if (!(await loadStory(STORIES[0].id, `${STORIES[0].label}〔中文字型前提〕`))) return
+  const r = await probeCjkFont(page, { within: '[data-slot="tabs-list"] [role="tab"]' })
+  if (r.ok) console.log(`ℹ ${describeCjkFont(r)}`)
+  else instrumentFailures.push(`✗ 中文字型前提 | ${r.instrument}`)
 }
 
 async function loadStory(id, label, { beforeSettle = null, query = '' } = {}) {
@@ -531,33 +530,29 @@ const INSET_CONTROL = {
     + '[data-slot="tabs-list"]{padding-left:var(--layout-space-loose)!important;padding-right:var(--layout-space-loose)!important}',
 }
 
+await cjkFontPrecondition()
 if (!SELFTEST) {
   for (const story of STORIES) {
     if (!(await loadStory(story.id, story.label))) continue
     await measureLayout(story)
-    // W2 / W1-寬 量的是 story 原本的寬度(上一行);W1 像素那一段才收窄
-    if (story.mode !== 'none') await forceOverflow()
     await measureBaselinePixels(story)
     if (story.mode !== 'none') await measureOverflowInset(story, '〔md〕')
   }
   // W2-溢出 寬鬆密度(loose = 24):同兩則,經 Storybook globals 換密度(preview decorator 寫 <html data-density>)
   for (const story of OVERFLOW_STORIES) {
     if (!(await loadStory(story.id, `${story.label}〔lg〕`, { query: '&globals=density:lg' }))) continue
-    await forceOverflow()
     await measureOverflowInset(story, '〔lg〕', { expectLoose: 24 })
   }
 } else {
   for (const story of OVERFLOW_STORIES) {
     if (!(await loadStory(story.id, `${story.label}${INSET_CONTROL.tag}`, { beforeSettle: (p) => p.addStyleTag({ content: INSET_CONTROL.css }) }))) continue
-    await forceOverflow()
     await measureOverflowInset(story, INSET_CONTROL.tag)
   }
   for (const control of BASELINE_CONTROLS) {
     for (const story of OVERFLOW_STORIES) {
       // 在靜止判定之前注入(beforeSettle),量的就是注入之後穩定下來的畫面
       if (!(await loadStory(story.id, `${story.label}${control.tag}`, { beforeSettle: (p) => p.addStyleTag({ content: control.css }) }))) continue
-      await forceOverflow()
-      const before = { inst: instrumentFailures.length, pass: passes.length, fail: failures.length }
+        const before = { inst: instrumentFailures.length, pass: passes.length, fail: failures.length }
       await measureBaselinePixels(story, control.tag)
       if (control.expectInstrument) {
         // 預期中的儀器失效:移到對照紀錄,不算這趟的儀器失效;同時確認它沒有留下任何綠 / 紅判定
@@ -689,7 +684,7 @@ async function measureEndSlotGeometry(tag = '') {
       const L = `Tabs×尾端插槽 ${key}${tag}`
       if (!d || d.error) { instrumentFailures.push(`✗ ${L} | W4 量測前提:${d?.error ?? '沒有量到'}`); continue }
       if (!Number.isFinite(d.loose) || d.loose <= 0) { instrumentFailures.push(`✗ ${L} | W4 量測前提:--layout-space-loose 解析不到(${d.loose})`); continue }
-      // 設計的那一格要真的是「放得下 / 放不下」—— 不是的話(例:沒有中文字型、外框太寬)量的不是要防的情境 → 儀器失效
+      // 設計的那一格要真的是「放得下 / 放不下」—— 不是的話(外框或 story 改了;中文字型另由開頭的 probeCjkFont 確認)量的不是要防的情境 → 儀器失效
       if (d.overflowGeom !== c.overflowing) { instrumentFailures.push(`✗ ${L} | W4 量測前提:這一格應${c.overflowing ? '放不下' : '放得下'},幾何量到相反`); continue }
       if (c.hasEnd && !d.endBtn) { record('W4-溢出回報', `${L} 尾端插槽有畫出來`, false, '沒有 [data-tabs-end] 裡的鈕'); continue }
       // 溢出回報

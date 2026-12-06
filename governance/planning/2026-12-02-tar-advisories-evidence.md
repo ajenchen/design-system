@@ -33,6 +33,8 @@ npm audit(治理版 npm 11.19.0,`audit --package-lock-only`,2026-12-02)對 DS / 
 
 處置的意思與判法:見 `TAR_ADVISORY_DISPOSITIONS` 上方說明。accepted-risk 的 user 原話(逐字):9 則「然後如果你確保這次發版下游依然可以正常安裝就照你建議」;ph3c「確保不影響下游安裝就照你建議」(2026-12-02 DS session);xm6h / 9hmx「可以正常建置不會因此被阻擋就照你建議」(2026-12-03 DS 160 session)。三句都是**有條件**的同意,條件的實證見「下游安裝實證」。
 
+表內「到期 2026-12-16」是當時的紀錄,照留;2026-12-06 起 accepted-risk 各列(含 9239 與 ph3c 歷史列)到期改 2027-01-13,user 原話與兩面對照見「round13」。
+
 ## GHSA-25mm
 方法:通報原文的重現程式(一個 hardlink 指向不存在目標的 512 位元組項目,經 `x({ sync: true })` 串流),對 tar 7.5.19 / 7.5.21 / 7.5.22 / 7.5.24 各跑一次,另以「正常封存」當對照組。結果:四版都卡住、對照組每版都正常結束;7.5.21 與 7.5.22 的 62 支 `.js` 逐位元組相同。npm 11.19.0 內建樹沒有任何同步串流解開(tar 套件以外 grep `UnpackSync` / `sync: true` 0 處,同一條 grep 在 tar 自己的 extract.js 抓得到)。
 
@@ -109,6 +111,37 @@ BL-194 的遷移在 160 落地:升級交易重建時,範本管的安全釘版(`o
 判定的兩面對照(`judge.mjs` / `judge-with-9239.mjs`,正式 evaluator、受測 commit 的鎖檔):c3ed2c36d 的程式 + 鎖檔 → 擋在 glob(c6wh 不認得);新程式 + c3ed2c36d 鎖檔 → 擋在 minimatch(根樹 11.0.9 被 3924 打到);新程式 + 新鎖檔 → 只剩 `not-in-allowlist:GHSA-9239`;同一份報告注入一列 9239(佔位原話,只在測試)→ 24 筆全放行;把現在設成 2026-12-17T00:00:01Z → 13 則 accepted-risk-expired。
 量具注意(M32):本機以共用的 npm 快取跑稽核,`@npmcli/metavuln-calculator` 讀到舊的計算結果,npm 那筆回 `range=''`、moderate、via 少了 glob / minimatch / tar,tar 那筆 effects 變 [](與 CI 形狀不同);換成全新的空快取目錄才回到 (B) 形狀(high、`*`、14 個名字)。本機判形狀一律用全新快取。
 
+## round12(0.1.0-beta.161:修補層升 7.5.24)
+落地(BL-194 第二步):修補層 `npm:tar@7.5.24`(真修 ph3c);7.5.22 是歷史釘版,每一種政策都接受(`scripts/lib/verified-exact-npm-runtime.mjs` `NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS`)。契約依 package.json 宣告的版本選、相容探針比契約版本;tar 逐則判定、差集 slot 都讀已驗安裝 receipt 的 `secondaryVersion`(與磁碟閉包的 npm 內建 tar 那列一致才判)。ph3c 移出 `TAR_ADVISORY_DISPOSITIONS`,同一列(原話、到期日不變)搬到 `TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22']`,只給還裝著 7.5.22 的下游。升級交易把歷史釘版當成範本給過的值(`NPM_RUNTIME_HISTORICAL_OVERLAY_PINS`),161 → 162 起跟上範本。對照組 (f) 採「升版時拿掉不再被報出的列」,由 `scripts/test-setup-governance.mjs` 的範圍檢查(PR CI)與 `scripts/check-tar-upstream.mjs` 的 `stale-accepted-row`(每週,通報 API 即時範圍)守。
+
+端到端(2026-12-06,治理版 npm 11.19.0;workspace main 74d638e 的 package.json / 鎖檔以 GitHub contents API 唯讀取回;160 程式 = eae97767):
+
+| 量什麼 | 161 程式 | 160 程式(對照) |
+|---|---|---|
+| 套修補層(`prepareVerifiedExactNpmRuntime`,鎖檔 SHA-512 + 探針) | DS 鎖檔 7.5.24 過;workspace 7.5.22 過;改釘 7.5.21 → GOV-NPM-RUNTIME-001 | DS 161 鎖檔 → GOV-NPM-RUNTIME-001;workspace 過 |
+| 釘版對齊(`alignTemplateSecurityPins`) | 161 → 162 形狀:7.5.22 → 7.5.24 | 160 → 161 實際路徑:保留 7.5.22(「does not certify」);161 → 162 形狀:永遠留在 7.5.22(「changed it」) |
+| 弱點判定(正式 evaluator、真稽核輸出) | DS 7.5.24 鎖檔 24 筆全放行;workspace + 7.5.22 receipt 24 筆全放行;拿掉歷史列 → 只擋 ph3c;12-16 23:00Z 兩邊放行,12-17 擋 12 / 13 則(workspace 多 ph3c);receipt 7.5.21 → 不判 | — |
+
+DS 7.5.24 鎖檔的真稽核:tar 仍 22 則(npm 內建那份鎖檔記 7.5.19,ph3c / r292 的範圍含它 → 判成修補層已修),本版清單 20 列的範圍全部涵蓋 7.5.24。
+
+12-05 之後的新通報(BL-212 (a),GitHub advisories API 依 published / updated 篩 npm 生態系,對照查詢 12-04 起回 13 則,證明查得到資料):12-05 之後新發只有 GHSA-9239(round11 已處理);12-05 之後更新的另 2 則(n8n、openlearnx)不在 DS / workspace 的依賴樹。DS 6fa5c6ff 與 workspace 74d638e 鎖檔以全新快取 `npm audit --json --package-lock-only`:各 24 筆,通報全部已知。上游(`check-tar-upstream.mjs` 實跑):tar 7.x 最新仍 7.5.24、8.x 最新 8.1.3,npm latest / next-11 仍宣告 `^7.5.22`,限期接受的 12 則修正版都在 8.x。
+
+規格核對補記(2026-12-06,BL-194 必修 1):上表「釘版對齊」只跑了純函式。整條升級交易(`scripts/verify-upgrade-evidence.mjs` `reconstructExpectedUpgrade`)的 runtime 依 protected base 建(下游 7.5.22 → 契約 7.5.22),釘版遷移到 7.5.24 並重算鎖檔之後仍拿它套修補層 → `GOV-NPM-RUNTIME-001:installed npm audit-closure package drifted:node_modules/npm-runtime-tar-patch`(核對者以真 runtime 三面實跑重現:遷移後套用擋、沒遷移過、依遷移後的 package.json 建 runtime 過)。所以上面「161 → 162 起跟上範本」在修之前不成立。修法:`scripts/lib/verified-exact-npm-runtime.mjs` `verifiedRuntimeForInstalledTree` 比遷移後的樹與手上 runtime 的契約身分,不同就依遷移後的樹另建已驗 runtime(npm 本體不准變),交易用它套修補層。兩面對照:`scripts/test-verified-exact-npm-runtime.mjs`「BL-194: after a pin migration …」(base runtime 套遷移後的樹擋、依樹另建的 7.5.24 過、沒遷移沿用;把它改成永遠沿用 → 該格紅)。整條交易(npm 上 160 → 本版候選的升級 dry-run)只在 CI 有網路的 job 跑,待讀回。
+
+## round13(2026-12-06,user 同意延期到 2027-01-13)
+提案(協調者,逐字):「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」提案說的「那 13 則」= `TAR_ADVISORY_DISPOSITIONS` 的 12 列 accepted-risk + `TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22']` 的 ph3c。user 2026-12-06 在 DS 161 session 回(逐字,協調者轉達):「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」
+
+落地:這 13 列 `expiresOn` 由 2026-12-16 改 2027-01-13;各列 `userQuote` 與 `quoteSource` 前段(最初接受的原話與出處)不動,延期的原話與提案接在 `quoteSource` 後段(同一句常數 `TAR_ACCEPTED_RISK_EXTENSION_2026_12_06`);exposure-0 列不動。判法不變:今天(UTC)晚於 `expiresOn` 才擋 → 2027-01-13 當天放行、2027-01-14 起擋。每週上游檢查(`check-tar-upstream.mjs`)照舊,提前 7 天警示由常數推導 → 2027-01-06 起紅;它的自測與配對 meta-test 原本寫死 2026-12-09 / 12-08 / 12-17 / 12-03,改成由常數最早到期日推導(對照:舊自測放在新常數上,紅在「離到期 7 天 → 紅:verdict」)。
+
+同族(全 repo grep `2026-12-16`,逐處判):`governance-dependency-bootstrap.mjs` 13 列到期改、前段出處裡的「限期接受到 2026-12-16」是當時提案原文照留;消費端與範本副本(fork managed-files / product-template blobs)由 `governance:generate` 重生;`release-workflow.test.mjs` 對照組 (f) 夾具寫死 2026-12-04 / 12-16 / 12-17 → 改相對現在並以一行 assert 守;發布後對照組 (a) 的 round9 兩列(xm6h / 9hmx)仍在 accepted-risk、到期同步延,不需換列;`test-setup-governance.mjs` 的日期本來就由常數或現在推導,只改註解;0.1.0-beta.158 / 160 的發版說明與本檔舊段落是歷史紀錄,不改。
+
+兩面對照(正式 evaluator,`judge.mjs`;稽核輸出與 round12 同一份:DS 鎖檔維護後 7.5.24、workspace 74d638e + 7.5.22 receipt):
+
+| 對象 | 2026-12-17T00:00:01Z | 2027-01-13T23:00Z | 2027-01-14T00:00:01Z | 延期前的程式(0efb2bfb)於 2026-12-17 |
+|---|---|---|---|---|
+| DS(修補層 7.5.24) | 放行(24 筆) | 放行 | 擋 12 則 accepted-risk-expired | 擋 12 則 |
+| 下游 7.5.22(160 → 161 之後) | 放行(24 筆) | 放行 | 擋 13 則(多 ph3c) | 擋 13 則 |
+
 ## 實跑腳本 sha256(腳本不進 repo)
 ```
 fa67163cb3e8f2324616ff58800714dbf57c1d51549d97cfc37291894e2c3f60  round3/poc.cjs
@@ -127,4 +160,9 @@ f8a6ce75c72b6a2fc1ec0232a09910336165ee7d8ed580101b7c2207cbcc09db  round11/pacote
 741da8327f7b6d584c046dc4dd8f3fe377ca687c9d0eb585b61ee6f6408255e1  round11/audit.sh
 18a5b68675230fb4632c341f99141100022dfbde91694a1cfff97bee7d86e83a  round11/judge.mjs
 792d6cbddf0f076ebf3de3b2c5640da496400135da85d3bd027aa7e4b6578847  round11/judge-with-9239.mjs
+79e00d4a34f41e4e70b08310bdad0073f629bb5343514b18546398b3abb64ab4  round12/materialize.mjs
+1dd127b9a212dff5b949c68c1461d9699328fc37cbb58703124413447fbf1c32  round12/align.mjs
+97b0a6c16d91c2cd9cc44b6b2d02c07d7900d59435431cd7cbceca0716db2b12  round12/judge.mjs
+83a39f6ece17ab31ccfa3caa1a01d22229274a4321ca6827b3d0ef1450e10dfe  round12/q.sh
+48bc189c52a232e6e5273408aad0518d4222dd29296dd8bcf6eca7e733e54a60  round12/ws.sh
 ```

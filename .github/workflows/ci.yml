@@ -342,6 +342,9 @@ jobs:
           #(上游新 7.x / 通報補列 7.x 修正 / npm 改 tar 範圍 / 到期前 7 天 → 紅;讀不到上游 → 儀器失效紅)。不連網,約 1 秒;
           # 連網的真查在 packaging-canary.yml 每週一跑。
           node scripts/test-check-tar-upstream.mjs
+          # DS 鎖檔落後的每週檢查(2026-12-06,BL-233):配對 meta-test 跑 --selftest 判定表 + 記下來的 packument 走完整 CLI
+          #(範圍內較新版發布超過 30 天 → 紅;寬限內 → 綠;讀不到 → 儀器失效紅)。不連網,約 1 秒;連網的真查在 packaging-canary.yml。
+          node scripts/test-check-lockfile-lag.mjs
           # npm registry 鏡像(2026-12-04,BL-217 / BL-220):「沒設定鏡像 = 官方、步驟逐位元不變」與「設了鏡像 = 改從鏡像、退路 / 失敗照擋」
           # 兩面的判定都在這支(14 題)。以前只登記在夜間 harness,PR 上沒有任何東西跑它,改壞鏡像或官方那條都要隔天才紅。
           # 不連網(注入的假函式 + 本機假鏡像),約 1 秒;連網的端到端在 verify-fresh-consumer job。
@@ -732,8 +735,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       # 參考建置(main)——空白那條斷言唯一不受 runner 漂移影響的形式就是「同 job 交錯比 main」。
       # 為什麼一定要:**同一份元件邏輯**(git diff 去掉註解後零差異)在 CI 上量到空白中位
@@ -977,6 +982,7 @@ jobs:
       - name: DataTable pinned wheel ratio gate (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # **釘選區的滾輪路徑**(2026-09-29,待辦總帳 OE7;09-06 覆核指出 `grep -c "mode=pinned" ci.yml` = 0,零覆蓋):
           # 滑鼠停在左釘選欄(ID / 選取框)上用滾輪捲 —— gesture / mouse 都對準中央區,走不到這條路。閘住兩件事:
           # (1) 釘選欄上的滾輪必須捲得動表格:兩容器結構靠元件轉發(data-table.tsx makeBindPinnedPanel,非 passive 滾輪監聽寫中央區 scrollTop),
@@ -1093,6 +1099,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # meta-test = 閘的現況(--shard 這一片:有變的集合 = 宣告清單這一次生效的筆數)+ --selftest(判定表每片都跑;
           # 儀器對照組 —— 自己比自己 0 則有變、注入每列 +1px / 內容下移 0.5px 每一則都判成有變 —— 只在第 0 片跑)。
           # 紅的時候:沒宣告卻有變 → 看產物裡的兩張截圖,預期的改動連同理由加進 scripts/data-table-baseline-declared.json;
@@ -1148,6 +1155,7 @@ jobs:
       - name: DataTable perception + handle gates (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 虛擬游標模態與 useFormValidation 契約兩支對照組(--selftest)2026-10-14 搬到 verify-browser-control-groups(待辦總帳 G10:本 job 最近 15 次 CI p90 23.0 分 / 上限 25)。
           # 網址欄 / 表格連結格(2026-10-13 user 拍板乙「照你建議做到完美並自行驗證到完美」,待辦總帳 Q3a–Q3f):連結只有網址文字那麼寬
           # (LinkInput 各模式 + 三則表格)、連結格四個點擊區 × 一般 / 試算表的結果、Enter / F2 進格內控件 + F2 / Esc 出格、一般模式編輯結束
@@ -1252,8 +1260,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Virtual cursor modality + form validation contract control groups (browser)
         if: matrix.part == 'a'
@@ -1340,8 +1350,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium for the browser gates
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: DataTable handle, header sort and modifier-click gates (browser)
         if: matrix.part == 'b'
@@ -1493,6 +1505,7 @@ jobs:
           }
           trap 'rc=$?; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; dpr2_notes ) || true; fi; exit "$rc"' EXIT
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           dpr2_run handle tmp/datatable-handle-2 node scripts/data-table-handle-position.mjs --dpr=2 --out=tmp/datatable-handle-2
           for peak in 1500 3000 4500; do
             dpr2_run "perception-$peak" "tmp/datatable-content-2-$peak" node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=$peak --assert=on --latency-assert=off --out=tmp/datatable-content-2-$peak
@@ -1530,13 +1543,17 @@ jobs:
     # 2026-12-01(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):pkg/b158 run 46661381967 / 46650663010
     # 本 job 20.6 / 20.7 分(上限 82–83%)。run 46661381967 逐步計時(GitHub API 步驟時間):按鍵閘 544 / PeoplePicker 單人 36 / Tag 列逐格 552 秒
     # → 第 a 格按鍵閘 + PeoplePicker(580 秒)、第 b 格 Tag 列逐格(552 秒),每格約 11–12 分。
+    # 2026-12-06(BL-046,0.1.0-beta.161)兩格 → 三格(同一做法,不調高上限):Tag 列逐格那一步跟著 story 數長(上界 208 → 356 則),
+    # 0.1.0-beta.160 main 47612195089 與其前六輪 PR 第 b 格 56–83%(整個 job 14.0–20.9 分;那一步 12.4–18.5 分,其中 --selftest 約 1 分),
+    # PR #189 47627429168 16.6 分。閘加 --shard(單位 = 一則 story 在一種時序下的那一趟或一段改寬,編號取模;腳本檔頭),
+    # 判定拆成第 b / c 兩格各一半、--selftest 跟第 b 格 → 每格約 2.5 分準備 + 7–9 分(b 再加 1 分)≈ 10–12.5 分(40–50%)。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1563,8 +1580,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Searchable field keys (browser)
         if: matrix.part == 'a'
@@ -1588,7 +1607,7 @@ jobs:
           # 一則 test-only story、7 次滑過 × 2 輪;--selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
           npm run test:people-picker-sole-person-parity
 
-      - name: Tag rows show no +N while there is room, in every painted frame (browser)
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/2 + selftest)
         if: matrix.part == 'b'
         run: |
           # 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)每一格畫出來的畫面
@@ -1598,7 +1617,15 @@ jobs:
           # 依內容寬欄位父層 192 → 400 → 120 → 400px(空間回來要放回去)。看哪些 story:import 圖走得到 OverflowTagList 的全部 story(本機 208 則)逐則開,
           # 有 Tag 列卻沒列進清單就紅。--selftest:判定表 + 在修好的建置上疊一份 RDM-101 修前畫面必紅 + 強制時序真的生效。
           # 修前 0fe34e2e 兩種時序都紅(RDM-101 / RDM-105 編輯格,一般時序另有空白格與數字錯的格)。本機主跑 2.5–3 分、selftest 6 秒。
-          npm run test:tag-overflow-room
+          # 2026-12-06 起判定分兩片(第 b 格 0/2、第 c 格 1/2,聯集 = 不分片那一趟),--selftest 只在這一格跑一次;本機 npm run test:tag-overflow-room 照舊全跑。
+          node scripts/tag-overflow-room-invariant.mjs --shard=0/2
+          node scripts/tag-overflow-room-invariant.mjs --selftest
+
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 1/2)
+        if: matrix.part == 'c'
+        run: |
+          # 同上一步的閘,判定的另一半(--shard 的切法在腳本檔頭)。
+          node scripts/tag-overflow-room-invariant.mjs --shard=1/2
 
   verify-browser-searchable-menu-focus:
     # 2026-10-14 拆自 verify-browser-searchable-fields(待辦總帳 G10;照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
@@ -1635,6 +1662,7 @@ jobs:
       - name: Searchable menu keeps focus in its search box (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 可搜尋選單開著時,滑鼠點選項 = 按 Enter(user 2026-09-30 同意,原話「其他部分我覺得”可以”」;SSOT select-menu.spec.md
           #「A11y 預設」Focus 段 +「搜尋關鍵字何時保留、何時清空」、combobox.spec.md「Tag 操作」與「邊界案例」Empty、command.spec.md「A11y 預設」)。
           # 量的(每一條點名型別 / story / 第幾個觸發點):挑選時與挑選後焦點留在搜尋框、點完打的字進得去、aria-activedescendant 指向反白那一列而且關聯得上、
@@ -1656,9 +1684,21 @@ jobs:
     # 對照組「按預算放」的先例):agent 示範那個 job(verify-browser-agent)手上沒有 CI 實測時間、上限 15 分,不往沒有證據的地方疊。
     # 2026-10-14 同理再加全 DS 疊放順序閘(test:layer-order:本機判定 + 對照組合計約 50 秒(load 約 10;load 15–27 時 1.5–3 分),CI 估 70 秒)—— 它量的也是 Toast,
     # 跟落點閘放一起;四支合計約 8 分,仍在 15 分上限內。
+    # 2026-12-06(BL-046,0.1.0-beta.161)拆兩格 matrix(part a / b;同 verify-browser-sweeps / -footer-gutter 的做法,不調高上限、job id 不變):
+    # 0.1.0-beta.160 main 47612195089 與其前六輪 PR 本 job 65–93%(整個 job 9.8–14.0 分 / 上限 15;那一步 7.9–11.8 分);
+    # PR #189 47627429168(6fa5c6ff,只改待辦)15.3 分撞上限被取消(那一步 12.5 分,Coachmark 角落跑到一半)。
+    # 逐支(job 日誌裡 npm 別名那一行的時間戳;47612195089 / 47574204583 / 47627429168):鍵盤路線 33 / 33 / 34、⋯ 搬移選單 106 / 102 / 112、步驟導覽 107 / 131 / 134、
+    # Toast 落點 98 / 66 / 103、疊放順序 60 / 55 / 124、Coachmark 角落 276 / 297 /(235 秒時被取消)秒(估值寫「完整版約 6 秒」;CI 日誌主跑的寬 / 窄 / Esc 三個情境之間各隔約 30 秒,
+    # --selftest 裡同樣沒注入的那三個情境只隔 1–2 秒,原因未查,記在 BL-046 報告)、樣板複製品比對 4–36 秒。
+    # 切法照實測耗時、不照主題:第 a 格 TreeView 三支 + Toast 落點(332–383 秒)、第 b 格疊放順序 + Coachmark 角落 + 樣板複製品比對(343–約 430 秒),
+    # 每格準備(安裝 + build:lib + storybook + Chromium)約 2.5–3 分 → 約 8–10 分(55–67%)。
     name: Verify browser(TreeView keyboard + step navigation + toast placement)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1685,9 +1725,14 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: TreeView keyboard route + step navigation + toast viewport placement + layer order (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
+
+      - name: TreeView keyboard route + move menu + step navigation + toast viewport placement (browser)
+        if: matrix.part == 'a'
+        run: |
           # TreeView 整棵樹一個 Tab 停靠點 + 列上按鈕用 → / ← 走到、Tab 一下離開(2026-09-25 待辦總帳 B9 路線乙;
           # 改動前「工程團隊樹」從 Engineering 出發要按 5 下 Tab)。真按鍵、兩個主題;--selftest 注入舊路線,S1 / T1 / R1 / V1 必紅。
           npm run test:tree-view-keyboard-route
@@ -1703,6 +1748,10 @@ jobs:
           # --selftest:靜態對照組(a6976432 的舞台落點逐條寫回,外加 className 夾帶落點 / 改成運算式)各紅在指定那一條;頁面注入 a6976432 的舞台落點,並排 / 入口鈕在家 / 捲動 / docs 頁必紅、
           # 沒有代理 / 代理浮層 / 貼邊必維持綠。
           npm run test:toast-viewport-placement
+
+      - name: Layer order + Coachmark corner (browser)
+        if: matrix.part == 'b'
+        run: |
           # 全 DS 疊放順序(user 2026-10-13 採納「所有提示都蓋在 Toast 上面,並把 Toast 和提示補進 DS 的層級表」;tokens/elevation/elevation.spec.md「疊放順序」):
           # 靜態 —— DS 每一處 z 值(utility、zIndex 物件鍵 / 簡寫 / JSX 屬性、style.zIndex、setProperty、字串與樣板裡的 CSS、沒寫 zIndex 的 <DragOverlay>)
           # 都登記在層級表、表不過期、全域列遞增、局部列的數字 ≤ 20、局部列的變數值只能是閘 D 量過的,且(表上的值)拖曳影像 > Tooltip > Toast > 並存遮罩 / 並存 modal / AI agent 浮層 / 一般 modal;
@@ -1712,17 +1761,18 @@ jobs:
           # Toast 釘回 sonner 的 999999999 時 A / B 必紅、壓到 44 時 C1 / C2 必紅、拿掉列的 isolation 時 D1–D5 必紅、本體 z 互換時 E1–E3 必紅。每一步都等元素本身(上限 30 秒)、
           # 逾時點名是哪一步並印出當下頁面狀態;量測期間用 sonner 自己的暫停條件留住 Toast(否則 4 秒自動關閉,慢的機器會變成「找不到 Toast」)。本機判定 + 對照組合計約 50 秒。
           npm run test:layer-order
-          # 2026-12-01(BL-120)Coachmark 不指定錨點 = 固定在畫面右下角(coachmark.spec.md「固定在畫面右下角(不指定錨點)」;量的也是 Toast 的落點,跟上兩支放一起):
+          # 2026-12-01(BL-120)Coachmark 不指定錨點 = 固定在畫面右下角(coachmark.spec.md「固定在畫面右下角(不指定錨點)」;量的也是 Toast 的落點。2026-12-06 起與疊放順序同在第 b 格、Toast 落點在第 a 格 —— 照實測耗時切,見 job 檔頭):
           # 靜態 —— 角落距離 / 窄視窗條件 / 熱鍵的 DS 鏡像 = sonner 建置裡的值;真建置 —— 寬 1280 / 窄 320 視窗卡片右、下 = sonner 邊距 = 同頁 Toast(窄視窗卡片寬 = 視窗 − 2 × 16)、
           # 焦點在頁面上 Esc 與點外面不關、Alt+T 跳進卡片再按進 Toast、焦點在卡片裡 Esc 關且焦點回原處、polite 播報。
           # --selftest:靜態三種壞法各紅 S1 / S2 / S3;注入離邊 32、Radix 非 modal 關閉層、吃掉熱鍵、吃掉 Esc、清掉播報字,各紅在 P1+P2 / D1 / H1 / E1 / A1。
-          # 完整版開 3 次 story + --selftest 開 9 次,共 12 次;本機(headless shell、single-process)實測完整版約 6 秒、--selftest 約 22 秒;四支合計仍在 15 分上限內。
+          # 完整版開 3 次 story + --selftest 開 9 次,共 12 次;本機(headless shell、single-process)實測完整版約 6 秒、--selftest 約 22 秒;CI 實測 276–297 秒(見 job 檔頭)。
           npm run test:coachmark-corner
 
       # 2026-10-14(SM6):產品樣板裡的 Button「純圖示」忠實複製品 vs DS 正式 story,像素 + DOM 雙軌比對。原本只在每週四的
       # Composition Fidelity 排程跑 —— 903ef551 改了 DS story 的版面、樣板複製品沒跟上,這個比對不在 PR CI 裡,合併後隔週才會紅。
-      # 指令與排程逐字相同(同一份 storybook build 已含樣板 story);本機約 5 秒,這個 job 預估 7–8 分(上限 15)。
+      # 指令與排程逐字相同(同一份 storybook build 已含樣板 story);本機約 5 秒,這個 job 預估 7–8 分(上限 15)。2026-12-06 起只在第 b 格跑(見 job 檔頭)。
       - name: Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)
+        if: matrix.part == 'b'
         run: |
           # DOM 比對以「路徑 + 同路徑第幾個」逐節點比(2026-11-04,總帳 SM6):對照組 = 同路徑三個兄弟改中間那個 / 少一個,修前兩種都量成 0。
           node scripts/composition-fidelity-visual-diff.mjs --selftest
@@ -1777,8 +1827,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium for the browser gates
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Overlay and theme invariants (browser)
         if: matrix.part == 'a'
@@ -1885,6 +1937,7 @@ jobs:
       - name: Nested overlay dismiss + spreadsheet click-outside (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 浮層裡的欄位點外關閉(2026-11-03;user 2026-10-30「篩選 / 排序面板的欄位選單點外不關、可同時開好幾個」):Popover / Dialog / Sheet ×
           # SelectMenu 家族六種 + DatePicker / TimePicker / DropdownMenu,加 DataTable 排序 / 篩選面板 —— 開著點宿主空白 → 前一個必關;點下一格 → 前一個關、
           # SelectMenu 家族一下就打開下一格(剛好 1 個、是它的);Esc 一層一層關;Combobox「+N」卡不算外面、另一個欄位的「+N」卡是外面;
@@ -1962,6 +2015,7 @@ jobs:
       - name: Source-harness gates on range-latest dependencies (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 同時跑 2 支(每支一個瀏覽器);每支上限 600 秒(逾時 = 紅,寫在 scripts/ds-range-latest-root.mjs 的 --run 說明)。
           node scripts/ds-range-latest-root.mjs --out="$RUNNER_TEMP/range-latest" --run --jobs=2
 
@@ -2023,8 +2077,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: AgentPanel family invariants + entry-button drag unit test (browser)
         if: matrix.part == 'a'
@@ -2111,6 +2167,7 @@ jobs:
       - name: Focus, drag, date picker and link input invariants (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 焦點幾何/指示/拖曳執行期/DatePicker 開啟行為/共用承擔者 —— 這幾支都要真瀏覽器,
           # 併在這一步是因為 storybook 與 chromium 已經備好,不必再裝一次。
           # 焦點幾何全掃(58 元件 × 2 主題)與「+N」溢出全寬度掃描**不在這裡** ——
@@ -2226,8 +2283,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium for the browser gates
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Field and dialog invariants (browser)
         if: matrix.part == 'a'
@@ -2335,8 +2394,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium for the browser gates
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Layout spacing and density invariants (browser)
         if: matrix.part == 'a'
@@ -2460,6 +2521,7 @@ jobs:
       - name: Horizontal overflow reveal-selected invariant (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 水平溢出「選到就露出來」(2026-11-11 user「都先B」;horizontal-overflow.spec.md):
           # story 那一段 —— Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列 × 點半露的項目 / 方向鍵 / ⌄ 選單 / 縮放,
           # 剛動到的那一項中心在容器中心 ±2px(兩端夾住另判)且完整可讀;--selftest 每種輸入前一刻吞掉 hook 的 scrollTo,17 個「排 × 輸入」必紅。
@@ -2509,6 +2571,7 @@ jobs:
       - name: DatePicker range active-end underline (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 日期區間作用端盒子(2026-11-27 RANGE-END 取代 RANGE-FOCUS-BAR 那條線;date-picker.spec.md「Active-end 機制」):Tag 內縮幾何、
           # 開著淺藍底(錯誤時錯誤淡色、高對比 Highlight)、鍵盤自己的焦點框 + 外框主色、沒有線;+ --selftest(單一根因突變各自剛好紅該紅的列,清單 = 閘檔 MUTANTS)。
           # 2026-11-17 從 verify-browser-interaction 搬到 verify-browser-horizontal-overflow:那支 job 41622d91 撞 25 分上限被取消(d23df592 已 22.9 分);
@@ -2567,6 +2630,7 @@ jobs:
       - name: Calendar month skeleton invariant (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # Calendar 月檢視骨架與間距(calendar.spec.md「工具列」「Cell 規則」「間距」「A11y 預設」;2026-11-25 月檢視重做第一包):
           # 工具列 = ChromeHeader 48 / 56、nav 名稱、星期列是格陣第一個 row(7 個 columnheader、完整星期名、列高 32)、各週等高、最後一週沒底線、
           # 日期框 4 / 4 / 24、1 號「7月1日」、事件列 24 / 列距 4 / 文字內距 8、事件列焦點框往外、axe required-children / parent 0、太矮時週列可捲(工具列與星期列不動)、
@@ -2646,6 +2710,7 @@ jobs:
       - name: Sidebar menu keyboard (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 一串 SidebarMenu = 一個 Tab 停靠點(2026-09-25 待辦總帳 B9 路線乙;「混合內容」範例由 19 站變 6 站):
           # ↑↓ 換項、→ 進列上動作鈕、← 回列、Tab 一下離開,捲動區不是停靠點。真按鍵;--selftest 造回「每項一站、沒有方向鍵」必紅。
           npm run test:sidebar-menu-keyboard
@@ -2711,8 +2776,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Agent demo gate (browser)
         if: matrix.part == 'a'
@@ -2784,6 +2851,7 @@ jobs:
       - name: Docs race, virtual cursor and Devmode gates (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # Storybook docs 生命週期競態(2026-09-10 user:「剛進 storybook 時,點進範例裡,很常會出現此時不應該出現的選單在左上角」):
           # 把 DocsRenderer chunk 延遲 3 秒、在 Docs 頁載入中點進 story → 不得留下殭屍 docs 與飄在 (0,8) 的歷史浮層;對照組把守衛關掉必須重現。
           node scripts/storybook-docs-race-invariant.mjs --selftest
@@ -2876,8 +2944,10 @@ jobs:
       #   重疊 / 破圖 / 未攔截錯誤逐一被點名(filmcheck layout exit 1);
       #   版面體檢只讀不寫(BL-216 (7c),self_clocked/take_layout_readonly):同一個 take 體檢開兩次、關一次(CAPTURE_LAYOUT=0),
       #   每張 f*.jpg 逐位元組相同(開兩次不同 = 量具失效,也是紅);體檢會寫畫面的突變版(make_mutant layout-write)必須從第一個 mark 起不同。
-      - name: Install Chromium for the film lanes
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the film lanes
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Product film skill real capture (browser)
         run: |
@@ -3004,8 +3074,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium for the browser gates
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Avatar anchor box sweep (browser)
         if: matrix.part == 'a'
@@ -3063,8 +3135,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Doc heading inventory sweep —— 說明頁標題區兩種密度判定相同、首次 = 重判、判定 → 距離(browser,全 story)
         if: matrix.part == 'a'
@@ -3134,6 +3208,7 @@ jobs:
       - name: Layout body edges sweep —— 每個容器的「最後一個東西 → 容器底」照規則 4(browser,全 story + 點開浮層)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 判法全部 import 自 header-first-gap / header-content-sides(pageKit / classifyFirst / classifyBox / bottomWant);邊緣標記 data-layout-region 與 DOM 對不上、
           # 容器宣告的種類(data-layout-body)與量到的不符也紅。例外只住 scripts/layout-body-edges-exceptions.json(只准變少,對照與 main 的分岔點 —— 所以要 fetch-depth: 0)。
           # --selftest:判定表 + 真建置(A18 那則現況綠 / 不點觸發點量不到 / 拿掉表格標記紅 / 容器不再自判紅 / 一般按鈕與選單項目開的對話框點了量得到 / 標記造假紅)。
@@ -3185,6 +3260,7 @@ jobs:
       - name: Overlay option rows leading edge (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 浮層選項清單每一列的最前緣必須對齊 header 標題(overlay-surface.spec.md 第 2 條 invariant)。
           # 2026-09-17 錨:CommandItem 是兩層,px-loose 寫在 className 會落外層與內層 px-3 相加(16+12=28),
           # 標題 17px / 勾選框 29px,而當時全 repo 沒有任何閘掃這條。
@@ -3235,6 +3311,7 @@ jobs:
       - name: Overlay option rows leading edge control group (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 對照組:把第一個帶選項清單的面板的列多推 12px(簽名同 2026-09-17 真實 bug,607 vs 595),偵測器必須判紅;
           # 抓到第一筆就收工。沒抓到 = exit 1;任何一則 story 沒量到 = 儀器失效 exit 1(scripts/overlay-list-as-region-invariant.mjs 檔頭)。
           node scripts/overlay-list-as-region-invariant.mjs --selftest
@@ -3278,6 +3355,7 @@ jobs:
       - name: Multi-select footer label/state (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 多選選單底部那顆全選按鈕的字必須跟「是不是已經全選」綁死(user 2026-09-17 拍板 A 案:
           # 三態勾選列 → SurfaceFooter + 兩態按鈕)。W3C 按鈕規範裡「標籤會變」與 aria-pressed 互斥,
           # 選了前者,標籤就是唯一的狀態出口,一脫鉤使用者沒有別的線索可以察覺。
@@ -3317,10 +3395,15 @@ jobs:
     # 2026-12-01(BL-046)改四格(同一做法,不調高上限):第 0 格多跑一趟基準(= 判定),三格時它一直是最慢的一格 —— pkg/b158 最近四輪
     # 第 0 格 20.9 / 21.8 / 20.3 / 20.9 分(上限 84–87%;那一步 1203 秒,第 1 / 2 格 985–986 秒;run 46661381967 / 46650663010 / 46639662358 / 46627922740)。
     # 估:突變那段每格 985 × 3/4 ≈ 740 秒,第 0 格再加基準約 217 秒 ≈ 957 秒 + 準備約 1 分 ≈ 17 分(68%)。
+    # 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格(同一做法,不調高上限):上面的估值沒成立 —— 突變長到 71 個後,0.1.0-beta.160 main 47612195089
+    # 與其前六輪 PR(47613937827 / 47609331194 / 47604498908 / 47598076819 / 47590089160 / 47574204583)第 0 格 92–96%(整個 job 23.5–24.0 分;
+    # 那一步 22.6–23.1 分;之後 PR #189 47627429168 24.6 分 = 98%),第 1–3 格 75–84%(那一步 18.0–19.6 分,每格 18 個突變 ≈ 每個突變 1 分)。兩格差 ≈ 4 分 = 基準那一趟。
+    # 另:最後一行印完到行程結束固定空等 60 / 90 秒(日誌時間戳 05:42:07 → 05:43:07、05:50:51 → 05:52:21),六格照樣付,估值已算進去。
+    # 估:每格 12 個突變(71 ÷ 6)≈ 12 分 + 收尾 1 分 + 準備約 1 分 ≈ 14 分(56%);第 0 格再加基準約 4 分 ≈ 18 分(74%)。
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/4', '1/4', '2/4', '3/4']
+        shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3344,6 +3427,7 @@ jobs:
       - name: Escape and focus contract — control group (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # escape-and-focus 契約的**對照組**(2026-10-01;判定 = 第 0 格的基準,2026-11-26 起只在這裡):單一根因突變(清單與個數以腳本的 MUTANTS 為準,這裡不抄數字)
           # (LinkInput 困住 Esc / 各控件不宣告 Esc 層 / 拖曳不獨占 / Combobox 丟掉表單 props / 複合欄位 blur / 選單項開的對話框不還焦點 /
           # 集合移除基準 / Enter 不 preventDefault / DatePicker 收日曆不還焦點 / Button 握著焦點轉原生 disabled / 改名空白停用 / 輸入盒焦點與接力 /
@@ -3406,8 +3490,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Field text left edge (browser)
         if: matrix.part == 'a'
@@ -3503,8 +3589,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Overlay footer gutter (browser)
         if: matrix.part == 'a'
@@ -3568,8 +3656,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)
         run: |
@@ -3658,6 +3748,8 @@ jobs:
     # 跑 setup:all 與一個依賴檢查對照組;平行跑不拉長整體 wall-clock,網路失敗也不跟靜態閘的紅混在一起。
     # 2026-12-06(BL-197)同一步再跑發布前的下游「升級」實證(--upgrade-dry-run):npm 上的上一版專案升到本 commit 打包的候選。
     # 放同一個 job:共用打包與測試 CA;這個 job 實測 2.3–3.3 分(run 47537436424 / 47528992749 / 47514808291),離上限 25 分很遠。
+    # 2026-12-06(BL-275)打包模式再多一輪「要 token 的鏡像」(另一個全新專案,設定檔 auth 指名環境變數;token 由腳本每次隨機產生、
+    # 只進子行程環境與假鏡像暫存資料夾裡的 config.json,不進專案檔、不進輸出,這裡不需要 secret)與三個認證對照組(h1–h3)。綠面那一段 CI 實測約 65 秒(run 47612195089),多一輪仍遠低於上限。
     # job 名稱不改:release-self-audit.mjs FRESH_CONSUMER_CHECK_NAME 逐字讀這個 check run。
     name: Verify fresh consumer(packed release → mirror install → setup:all → build)
     runs-on: ubuntu-24.04

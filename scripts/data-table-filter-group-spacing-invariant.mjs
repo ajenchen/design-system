@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 只取條件標籤字框的上下緣,比的是標籤與同一列控件的垂直對齊;不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @gate-contract
  *   保證: DataTable 篩選面板(與同一族的排序面板)的「標題列 → 第一個東西」、一串條目的韻律與巢狀群組的間距照 data-table.spec.md「L4 › 四、UI canonical」的「巢狀群組的間距」:

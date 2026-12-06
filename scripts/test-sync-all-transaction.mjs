@@ -400,7 +400,7 @@ fs.writeFileSync(path.join(installedMinimatch, 'index.js'), "const { expand } = 
 fs.writeFileSync(path.join(installedTar, 'package.json'), JSON.stringify({ name: 'tar', version: '7.5.19' }) + '\\n')
 for (const [directory, manifest] of [
   ['npm-runtime-brace-expansion-patch', { name: 'brace-expansion', version: '5.0.12' }],
-  ['npm-runtime-tar-patch', { name: 'tar', version: '7.5.22' }],
+  ['npm-runtime-tar-patch', { name: 'tar', version: '7.5.24' }],
 ]) {
   const target = path.join(process.cwd(), 'node_modules', directory)
   fs.mkdirSync(target, { recursive: true })
