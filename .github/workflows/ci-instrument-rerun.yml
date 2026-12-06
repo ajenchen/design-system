@@ -20,8 +20,8 @@ name: CI instrument-fail rerun
 # 而且它只拿數字 run id。不需要、也沒有 contents / pull-requests / secrets。
 #
 # 判定分兩步(BL-280,2026-12-06):「讀」只負責把 job 清單與失敗 job 的日誌原樣存成檔;「判」是純函式 —— 只讀那幾個檔、
-# 不連網、不拿 token,同一份輸入永遠同一個結論。ci-workflow-scope.test.mjs 拿「判」的原文跑判定表,再把「讀 → 判」整條
-# 接在模擬真實 gh / curl 行為的假工具上跑一次(那個值是誰算的也一起測;M37)。
+# 不連網、不拿 token,同一份輸入永遠同一個結論。infra/governance/test/ci-workflow-scope.test.mjs 拿「判」的原文跑判定表,
+# 再把「讀 → 判」整條接在模擬真實 gh / curl 行為的假工具上跑一次(那個值是誰算的也一起測;M37)。
 # 錨:gh 2.97 起拒絕輸出含終端跳脫序列的回應;每份 job 日誌都有 GitHub 回顯腳本時加的 ESC[36;1m,
 # 舊寫法 `gh api …/logs` 從 2026-11-30 起每次都在第一份日誌上 exit 1(run 47617050129;近 100 次 54 紅、0 次成功)。
 on:

@@ -25,6 +25,16 @@
  * 每次印下載與安裝各花幾秒(job 時間的影響以 CI 讀回為準)。
  *
  * 用法:node scripts/ci-install-cjk-font.mjs
+ *
+ * @gate-contract
+ *   保證: CI 跑瀏覽器閘的 Linux runner 上,fontconfig 看得到寫死版本(大小與 sha256 逐位元對上)的「WenQuanYi Zen Hei」而且涵蓋 zh-tw ——
+ *         中文用真字寬排版,與使用者、視覺回歸容器同一份字型;內容對不上、安裝失敗、裝完看不到,都不會被讀成「裝好了」。
+ *   紅: 每個來源下載到的檔大小或 sha256 都對不上、sudo dpkg -i 出現鎖以外的錯誤(鎖最多等 6 次)、fc-list :lang=zh-tw 看不到該字族
+ *         (等寬的 WenQuanYi Zen Hei Mono 不算)、在 GitHub Actions 上平台卻不是 Linux → exit 1 並指名卡在哪一關。
+ *         infra/governance/test/ci-workflow-scope.test.mjs 用合成位元組、fc-list 輸出與平台組合逐格證明 verifyDeb / fcListHasFamily / decide
+ *         該紅的紅、該綠的綠,另有突變(不比雜湊、等寬族也算、Actions 上非 Linux 也略過)各紅在該紅處。
+ *   綠: 寫死那一份下載、比對、安裝成功且 fc-list 看得到才印「✓ 中文字型 … 已裝」;已裝同一版只重驗 fontconfig。
+ *         結論只取決於檔案雜湊與 fc-list 的輸出,不看時序或睡眠,同一台機器重跑結論相同(不是抽籤)。
  */
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
