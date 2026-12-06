@@ -680,6 +680,23 @@ test('R97 CI 時間餘裕(只講不擋):matrix 每格分開算、≥ 門檻才�
   assert.doesNotMatch(runnerBlock, /invariant\([^\n]*(ciHeadroom|CiTimeoutHeadroom)/, 'runner 不得因它丟錯')
 })
 
+test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 release:auto 合併前擋;讀防線健康丟錯只變成一行量不到', async () => {
+  const { defenseHealthForReport } = await import('../../../scripts/release-orchestrator.mjs')
+  const thrown = defenseHealthForReport('acme/never-cached', { listing: { ok: true }, monitors: {} }, { read: () => { throw new Error('boom') } })
+  assert.match(thrown.error, /boom/)
+  assert.equal(thrown.schedules, null, '丟錯 = 量不到,不是「沒有升級」')
+  const src = readFileSync(resolve(ROOT, 'scripts/release-orchestrator.mjs'), 'utf8')
+  const reportBlock = src.slice(src.indexOf('function printReport('), src.indexOf('function waitForRun('))
+  assert.match(reportBlock, /defenseHealthForReport\(observation\.repository, monitors\)/)
+  assert.match(reportBlock, /formatDefenseHealthLines\(defenseHealth\)/)
+  const statusBlock = src.slice(src.indexOf('export function buildFiveStepStatus('), src.indexOf('export function listReleaseTags('))
+  assert.doesNotMatch(statusBlock, /defenseHealth/, '防線健康不進五步判定(只有 runner 合併前那一道)')
+  const runnerBlock = src.slice(src.indexOf('export function executeAutomaticRelease('), src.indexOf('function main('))
+  const mergeBlock = runnerBlock.slice(runnerBlock.indexOf("if (incomplete.id === 'merge')"), runnerBlock.indexOf("'pr', 'merge'"))
+  assert.match(mergeBlock, /report\.defenseHealth\?\.schedules\?\.blocking/, '合併前必須讀排程升級的 blocking')
+  assert.match(mergeBlock, /DEFENSE_ESCALATION_UNTRACKED/)
+})
+
 test('consumer completion requires an Actions-bound producer matching the release target', () => {
   const target = workflow.automation.consumers[1]
   const pullRequest = { headRefOid: 'a'.repeat(40), baseRefOid: 'b'.repeat(40) }

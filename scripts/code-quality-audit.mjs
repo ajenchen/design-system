@@ -36,6 +36,17 @@ const DS_ROOT = 'packages/design-system/src'
 const FILE_SIZE_BUDGET_TSX = 500
 const FILE_SIZE_TRANSITION_CAP = 800
 const FUNCTION_LENGTH_BUDGET = 80
+// 既有超過 transition cap 的 tsx = 凍結名單(鍵 = components/ 底下的相對路徑;2026-12-06 實測,`wc -l` 口徑;
+// BL-279 把 scope=all 搬進 PR CI 時記下):不得變長;縮了就把數字改成新行數,降到 cap 以下就移除 —— 名單只准縮,
+// 與實際行數不一致即 P0。與寫入當下的 hook(hooks/lib/_code_quality.sh:超過 800 行又變長才擋、沒變長列成既有)
+// 同一條政策,這裡是 CI 那一份。
+const FILE_SIZE_FROZEN = {
+  'SelectMenu/select-menu.tsx': 814,
+  'AppShell/app-shell.tsx': 847,
+  'AgentPanel/agent-panel-fab.tsx': 959,
+}
+const frozenKey = (f) => path.relative(`${DS_ROOT}/components`, f).split(path.sep).join('/')
+const seenFrozen = new Set()
 
 // ── Resolve target files ────────────────────────────────────────────────────
 
@@ -114,9 +125,24 @@ function checkFileSize(f) {
   // Exemption marker:前 20 行有 `// code-quality-allow: file-size {rationale}` → skip
   const head = content.split('\n').slice(0, 20).join('\n')
   if (/code-quality-allow:\s*file-size/i.test(head)) return
-  const lineCount = content.split('\n').length
-  if (lineCount > FILE_SIZE_TRANSITION_CAP) {
-    P0.push({ check: 'file-size', file: f, line: 1, snippet: `${lineCount} lines > ${FILE_SIZE_TRANSITION_CAP} transition cap` })
+  // `wc -l` 口徑(SKILL 表列 2):以換行結尾的檔,split 會多出最後一個空字串 —— 舊寫法把剛好 800 行的檔算成 801(量具差一)
+  const lineCount = content.split('\n').length - (content.endsWith('\n') ? 1 : 0)
+  const key = frozenKey(f)
+  const frozen = Object.hasOwn(FILE_SIZE_FROZEN, key) ? FILE_SIZE_FROZEN[key] : undefined
+  if (frozen !== undefined) seenFrozen.add(key)
+  if (lineCount > FILE_SIZE_TRANSITION_CAP && lineCount === frozen) {
+    P1.push({ check: 'file-size', file: f, line: 1, snippet: `${lineCount} lines > ${FILE_SIZE_TRANSITION_CAP} transition cap(凍結名單既有欠債,不得變長)` })
+  } else if (lineCount > FILE_SIZE_TRANSITION_CAP) {
+    P0.push({
+      check: 'file-size', file: f, line: 1,
+      snippet: frozen === undefined
+        ? `${lineCount} lines > ${FILE_SIZE_TRANSITION_CAP} transition cap`
+        : lineCount > frozen
+          ? `${lineCount} lines > 凍結值 ${frozen}(凍結名單只准縮,不得變長)`
+          : `已縮到 ${lineCount} 行(凍結值 ${frozen})—— 把 FILE_SIZE_FROZEN 的數字改成 ${lineCount}`,
+    })
+  } else if (frozen !== undefined) {
+    P0.push({ check: 'file-size', file: f, line: 1, snippet: `已降到 ${lineCount} 行(≤ cap ${FILE_SIZE_TRANSITION_CAP})—— 從 FILE_SIZE_FROZEN 移除` })
   } else if (lineCount > FILE_SIZE_BUDGET_TSX) {
     P1.push({ check: 'file-size', file: f, line: 1, snippet: `${lineCount} lines > ${FILE_SIZE_BUDGET_TSX} budget (cap ${FILE_SIZE_TRANSITION_CAP})` })
   }
@@ -248,8 +274,11 @@ function checkCircular() {
   for (const f of TARGETS) {
     const content = fs.readFileSync(f, 'utf-8')
     const deps = []
-    for (const m of content.matchAll(/from\s+['"](\.\.?\/[^'"]+)['"]/g)) {
-      let resolved = path.resolve(path.dirname(f), m[1])
+    // `import type` / `export type … from` 編譯後整句消失,不是執行期相依,不算邊
+    //(舊寫法把 Field field-context ↔ field-count、Steps steps ↔ step-status-text 兩組純型別互引報成 P0 循環 —— 量具誤報)
+    for (const m of content.matchAll(/\b(import|export)(\s+type)?\b[^'";]*?\bfrom\s+['"](\.\.?\/[^'"]+)['"]/g)) {
+      if (m[2]) continue
+      let resolved = path.resolve(path.dirname(f), m[3])
       // Try common extensions
       for (const ext of ['', '.ts', '.tsx', '/index.ts', '/index.tsx']) {
         if (fs.existsSync(resolved + ext)) { resolved = resolved + ext; break }
@@ -287,6 +316,12 @@ for (const f of TARGETS) {
 }
 checkDeadExports()
 checkCircular()
+// 全樹掃描時,凍結名單裡掃不到的檔(改名 / 搬走 / 刪掉)也要移除 —— 否則名單只會變長不會縮
+if (scope === 'all') {
+  for (const key of Object.keys(FILE_SIZE_FROZEN)) {
+    if (!seenFrozen.has(key)) P0.push({ check: 'file-size', file: `${DS_ROOT}/components/${key}`, line: 1, snippet: '凍結名單有、樹上沒有(改名 / 搬走 / 刪掉)—— 從 FILE_SIZE_FROZEN 移除' })
+  }
+}
 
 // ── Report ─────────────────────────────────────────────────────────────
 

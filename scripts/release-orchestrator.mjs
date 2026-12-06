@@ -6,6 +6,7 @@ import { classifyConsentPrompt, userVoiceOfPrompt } from './lib/release-consent-
 import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
+import { formatDefenseHealthLines, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth } from './lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -3354,6 +3355,49 @@ export function publishedBaselineRef(currentTag, tags = listReleaseTags(), hasRe
   return tags.find(tag => hasRelease(tag)) ?? null
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 防線健康(BL-279 第 5 點;規則 = rule-placement.md「觸發層級」,判定 = scripts/lib/defense-health.mjs)
+// ─────────────────────────────────────────────────────────────────────────────
+// 每輪都印:排程連續 2 次沒綠的升級(沒有未結待辦點名它 → release:auto 不合併)、workflow_run 類防線該出手 vs 成功(BL-280)、
+// 假紅按 job 歸族(BL-276)、零捕獲退場候選(交 /knowledge-prune)、到期的 T5 技能(/scan-similar-bugs、/design-system-audit)。
+
+/** 宣告 `on: workflow_run` 的 workflow 檔(機械列出;讀不到 / 解析不了的不列,由 gate-reachability 的清單比對抓「實際有、清單沒有」)。 */
+export function listWorkflowRunWorkflows({ dir = resolve(ROOT, '.github/workflows'), parseYaml = null } = {}) {
+  const parse = parseYaml || loadWorkflowYamlParser()
+  return readdirSync(dir).filter(name => /\.ya?ml$/.test(name)).sort().filter(file => {
+    try {
+      const triggers = parse(readFileSync(join(dir, file), 'utf8'))?.on
+      return Boolean(triggers && typeof triggers === 'object' && !Array.isArray(triggers) && Object.hasOwn(triggers, 'workflow_run'))
+    } catch { return false }
+  })
+}
+
+let defenseHealthCache = null
+/** printReport 用的入口:讀不到的項目各自標「量不到」;整段丟錯也只變成一行。完整讀回 10 分鐘內重用。 */
+export function defenseHealthForReport(repository, monitorsReadout, { read = readDefenseHealth, nowMs = Date.now() } = {}) {
+  if (defenseHealthCache && defenseHealthCache.repository === repository && nowMs - defenseHealthCache.at < MONITOR_CACHE_TTL_MS) {
+    return defenseHealthCache.readout
+  }
+  try {
+    const gitCommonDir = resolve(ROOT, `${spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).stdout || '.git'}`.trim())
+    const readout = read({
+      repository,
+      monitors: monitorsReadout?.listing?.ok ? monitorsReadout.monitors : null,
+      ciWorkflowFile: loadReleaseWorkflow().automation.ciWorkflow.file,
+      workflowRunFiles: listWorkflowRunWorkflows(),
+      githubBatch: paths => curlGitHubParallel(paths),
+      git: args => { const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' }); return { ok: result.status === 0, stdout: result.stdout } },
+      readBacklog: () => readBacklogItems(ROOT),
+      deepAuditLastAt: () => newestDeepAuditEvidence(gitCommonDir),
+    })
+    const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')
+    defenseHealthCache = complete ? { repository, at: nowMs, readout } : null
+    return readout
+  } catch (error) {
+    return { error: `讀防線健康時丟錯:${error instanceof Error ? error.message : error}`, schedules: null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
+  }
+}
+
 function printReport(workflow, observation, json) {
   const report = {
     schemaVersion: 1,
@@ -3379,6 +3423,9 @@ function printReport(workflow, observation, json) {
   // CI 時間餘裕:**只講不擋**(R97 根層;job 逼近 timeout-minutes 時先講出來,處理方式是拆平行、不調高上限)
   const ciHeadroom = ciTimeoutHeadroomForReport(observation.repository)
   report.ciTimeoutHeadroom = ciHeadroom
+  // 防線健康:排程升級沒人處理的那幾支在 release:auto 合併前擋(見 executeAutomaticRelease 的 merge 段),其餘只講
+  const defenseHealth = defenseHealthForReport(observation.repository, monitors)
+  report.defenseHealth = defenseHealth
   if (json) console.log(JSON.stringify(report, null, 2))
   else {
     console.log(`${observation.repository} ${observation.tag}`)
@@ -3394,6 +3441,8 @@ function printReport(workflow, observation, json) {
     for (const line of formatConsumerOwnedUpgradeLines(report.consumerOwnedUpgrades)) console.log(line)
     for (const line of formatScheduledMonitorLines(monitors)) console.log(line)
     for (const line of formatCiTimeoutHeadroomLines(ciHeadroom)) console.log(line)
+    if (defenseHealth.error) console.log(`   ⚠️ 防線健康:量不到(${defenseHealth.error})`)
+    for (const line of formatDefenseHealthLines(defenseHealth)) console.log(line)
   }
   return report
 }
@@ -3588,6 +3637,17 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
 
     if (incomplete.id === 'merge') {
       invariant(observation.pullRequest, 'merge readback is incomplete and no current-branch PR was found')
+      // BL-279(rule-placement.md「觸發層級」T3):排程連續 2 次沒綠、又沒有任何未結待辦點名它 = 沒人在處理的紅燈 —— 不合併。
+      // 量不到(待辦或排程讀不到)不擋:那一行照樣印「量不到」,不冒充「沒人處理」。
+      const untrackedEscalations = report.defenseHealth?.schedules?.blocking || []
+      if (untrackedEscalations.length) {
+        console.log(JSON.stringify({
+          status: 'DEFENSE_ESCALATION_UNTRACKED',
+          workflows: untrackedEscalations,
+          resume: '修好那支排程,或在 governance/backlog/items.json 開一項(或在既有未結項)點名那支 workflow 檔 → npm run release:auto',
+        }, null, 2))
+        return report
+      }
       if (incomplete.status === 'awaiting-consent') {
         // BL-228:user 在 main 上說的「發版」先記成待綁定;讀到這份工作唯一的 PR 後在這裡綁(綁上 → 重新讀回再判)。
         if (!pendingConsentOutcome && readPendingReleaseConsent()) {

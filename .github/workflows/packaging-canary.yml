@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   packaging-integrity:
-    name: Monitor packaging integrity(dims 84/85/86/88)
+    name: Monitor packaging integrity(dims 85/88)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -39,17 +39,9 @@ jobs:
           npm run --silent audit:workflow-security
           npm run --silent test:workflow-security
 
-      # Dim 86 — plugin manifest + symlink-vs-source 一致
-      - name: plugin structure validate
-        run: node scripts/plugin-structure-validate.mjs
-
-      # C-prime fork governance(C3 future-SSOT):classify 漏接閘 + 生成物 drift + 假 fork harness
-      - name: fork-governance corpus + harness
-        run: node scripts/test-fork-governance.mjs
-
-      # Dim 84 — mirror-build integrity + 2-scenario E2E
-      - name: 2-scenario architecture
-        run: node scripts/test-2-scenario-architecture.mjs
+      # Dim 86 plugin structure / C-prime fork governance / Dim 84 2-scenario 三支 2026-12-06 搬進 PR 必過
+      #(ci.yml governance-control-plane「Deterministic checks that used to run only in skills / weekly / hooks(BL-279)」):
+      # 只隨 commit 變的檢查不該每週才跑一次(rule-placement.md「觸發層級」T4)。
 
       # Dim 88 — infra-self ref integrity(governance docs 引用的 hook/script / CLAUDE.md section 不死)
       - name: infra-self ref integrity
