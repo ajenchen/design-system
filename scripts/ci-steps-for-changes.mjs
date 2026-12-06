@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * 改到的檔 → CI 會跑哪些步驟(BL-052,2026-12-01;工具,不是閘:不判紅綠,只列出要跑的本機指令)。
+ * 加 --run 照清單在本機實跑(BL-283,2026-12-06):這是 work-process.md 第 7 點唯一允許的流程工具,本機照 CI 跑檢查只用這個入口,不另寫執行器。
  *
  * 為什麼:work-process.md「本機檢查」要各角色「只跑改到的檔在 CI 對應的檢查」,但「對應」一直由人憑直覺判 ——
  * 0.1.0-beta.158 一天內 PR CI 紅了五次都是本機沒跑到的步驟(gate-control-group / audit-gate-meta-test-coverage /
@@ -28,11 +29,15 @@
  *   node scripts/ci-steps-for-changes.mjs --base=<a> --head=<b> 回放過去的一段(<a>...<b>,不算工作樹;量測用)
  *   node scripts/ci-steps-for-changes.mjs --files=a,b,c         直接給檔(repo 相對路徑)
  *   node scripts/ci-steps-for-changes.mjs --json                機器可讀(每一步的 job / 名稱 / 指令 / 為什麼列)
+ *   node scripts/ci-steps-for-changes.mjs --run [--job=a,b] [--log-dir=<dir>]
+ *                                                               照清單在本機實跑(BL-283;見下方 runUnits):逐步 OK / FAIL / SKIP + 日誌路徑,
+ *                                                               最後印失敗數,有失敗 exit 1。--run 可以跟 --files / --base / --head 一起用,不跟 --json 一起用
  * 印出來的「本機指令」照 CI 原文;帶 matrix 變數($SHARD 等)的行另外給一行不分片的跑法(本機一次跑完同一份判定)。
  */
-import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -114,17 +119,20 @@ export function globLiteralRegExp(glob) {
 const args = process.argv.slice(2)
 const argValue = (name) => args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) ?? null
 const JSON_OUT = args.includes('--json')
+const RUN = args.includes('--run')
 /** 參數寫法封閉(回錯誤訊息或 null):空白分隔、不認得的旗標、重複、空值都算錯 —— 寫錯時默默改用預設範圍 = 列出另一段改動的步驟 */
 export function argProblems(list) {
   const seen = new Set()
   for (const a of list) {
-    const m = /^--(base|head|files)=(.+)$/.exec(a)
-    const key = m ? m[1] : a === '--json' ? 'json' : null
-    if (!key) return `不認得的參數「${a}」(只收 --base=<ref> / --head=<ref> / --files=<a,b> / --json;值要用 = 接,不收空白分隔)`
+    const m = /^--(base|head|files|job|log-dir)=(.+)$/.exec(a)
+    const key = m ? m[1] : a === '--json' ? 'json' : a === '--run' ? 'run' : null
+    if (!key) return `不認得的參數「${a}」(只收 --base=<ref> / --head=<ref> / --files=<a,b> / --json / --run / --job=<a,b> / --log-dir=<dir>;值要用 = 接,不收空白分隔)`
     if (seen.has(key)) return `參數重複:--${key}`
     seen.add(key)
   }
   if (seen.has('files') && (seen.has('base') || seen.has('head'))) return '--files 不能跟 --base / --head 一起用'
+  if (seen.has('run') && seen.has('json')) return '--run 不能跟 --json 一起用(--json 只列、--run 實跑)'
+  for (const k of ['job', 'log-dir']) if (seen.has(k) && !seen.has('run')) return `--${k} 只能跟 --run 一起用`
   return null
 }
 /** 只能在 CI 機器上跑的行(本機沒有那個環境或權限):不進本機指令清單 */
@@ -155,6 +163,25 @@ export function changedFiles({ base = null, head = null, files = null } = {}) {
   return [...new Set([...committed, ...dirty].map((f) => f.trim()).filter(Boolean))].sort()
 }
 
+/**
+ * 步驟的 run → 一行一個指令:去頭尾空白、去空行與註解行;行尾 `\` 接續的幾行併成同一個指令(保留 `\` 與換行,bash 照樣讀)。
+ * 只拿實體行判時,接續行(例 `--ref=main \`)會被當成「找不到腳本」的獨立指令保守列出,第一行(真正的 node 腳本)反而沒被對到,
+ * --run 也只跑得到碎片(BL-283,2026-12-06 實測:Composition fidelity 那一步列出的 5 行全是接續行)。
+ */
+export function commandLines(run) {
+  if (typeof run !== 'string') return []
+  const out = []
+  let pending = null
+  for (const raw of run.split('\n')) {
+    const line = raw.trim()
+    if (pending === null && (!line || line.startsWith('#'))) continue
+    pending = pending === null ? line : `${pending}\n${line}`
+    if (!line.endsWith('\\')) { out.push(pending); pending = null }
+  }
+  if (pending !== null) out.push(pending)
+  return out
+}
+
 /** 某個版本的檔(ref = null → 工作樹);讀不到回 null */
 function readAt(ref, path) {
   if (!ref) return existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : null
@@ -171,7 +198,7 @@ export function selfChanges(files, { from, to, yaml }) {
   if (files.includes(CI_WORKFLOW)) {
     const parse = (s) => { try { return s ? yaml.parse(s) : null } catch { return null } }
     const a = parse(readAt(from, CI_WORKFLOW))?.jobs ?? {}, b = parse(readAt(to, CI_WORKFLOW))?.jobs ?? {}
-    const linesOf = (job) => (job?.steps ?? []).flatMap((s) => (typeof s.run === 'string' ? s.run.split('\n') : []).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')))
+    const linesOf = (job) => (job?.steps ?? []).flatMap((s) => commandLines(s.run))
     const envOf = (job) => JSON.stringify([job?.env, job?.['runs-on'], job?.container, job?.services])
     for (const [key, job] of Object.entries(b)) {
       const old = a[key]
@@ -180,7 +207,7 @@ export function selfChanges(files, { from, to, yaml }) {
       const matrixChanged = JSON.stringify(job.strategy ?? null) !== JSON.stringify(old.strategy ?? null)
       for (const s of job.steps ?? []) {
         const stepUsesMatrix = /\$\{\{\s*matrix\./.test(JSON.stringify(s.env ?? {}))
-        for (const line of (typeof s.run === 'string' ? s.run.split('\n') : []).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))) {
+        for (const line of commandLines(s.run)) {
           if (!before.has(line) || (matrixChanged && (stepUsesMatrix || /\$\{\{\s*matrix\.|\$SHARD|\$\{SHARD\}/.test(line)))) out.changedLines.add(`${key}\u0000${line}`)
         }
       }
@@ -283,10 +310,13 @@ export function ciSteps(doc) {
     const buildsStorybook = job?.env?.GOVERNANCE_BROWSER_REQUIRED === '1' && jobSteps.some((s) => /\bnpm run build-storybook\b/.test(s.run ?? ''))
     for (const step of jobSteps) {
       if (typeof step.run !== 'string') continue
-      const lines = step.run.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
+      const lines = commandLines(step.run)
       if (lines.length && lines.every((l) => PREP.some((re) => re.test(l)))) continue
       const commands = lines.filter((l) => !PREP.some((re) => re.test(l)))
-      steps.push({ job: jobKey, jobName: job.name ?? jobKey, matrix, if: step.if ?? null, step: step.name ?? '(沒有名字)', commands, buildsStorybook, env: step.env ?? null })
+      // workingDirectory / jobEnv / prep 給 --run 用:照 CI 的目錄與環境跑;prep = 這個 job 的準備步驟(本機要先做過)
+      const workingDirectory = step['working-directory'] ?? job?.defaults?.run?.['working-directory'] ?? null
+      const prep = [...new Set(jobSteps.flatMap((s) => commandLines(s.run).filter((l) => PREP.some((re) => re.test(l)))))]
+      steps.push({ job: jobKey, jobName: job.name ?? jobKey, matrix, if: step.if ?? null, step: step.name ?? '(沒有名字)', commands, buildsStorybook, env: step.env ?? null, jobEnv: job?.env ?? null, workingDirectory, prep })
     }
   }
   return steps
@@ -336,6 +366,84 @@ export function localCommand(line) {
   return line.replace(/\s+--shard="?\$\{?SHARD\}?"?/g, '').replace(/\s+--shard=\$\{\{[^}]*\}\}/g, '')
 }
 
+// ── --run:照清單在本機實跑(BL-283,2026-12-06)────────────────────────────
+// 每一步寫成獨立腳本、各自一個 `bash -eo pipefail` 行程(= ci.yml `defaults.run.shell: bash -eo pipefail {0}`),逐步印 OK / FAIL / SKIP 與日誌路徑,
+// 最後印失敗數,有失敗 exit 1。這是 work-process.md 第 7 點唯一允許的流程工具,本機照 CI 跑檢查只用這一個入口。
+// 為什麼不用 `( set -e …) && echo OK`:bash 規定 && / || 左邊那一段(含子 shell)裡 set -e 不生效 —— 中間一行失敗、最後一行成功就報 OK
+//(0.1.0-beta.160 實際踩到:backlog-reconcile 失敗卻報 OK,推上去 CI run 47537436424 紅一輪)。每一步一個獨立的 bash 行程,set -e 一定生效。
+// 照 CI 的地方:working-directory(job defaults / 步驟)、job 與步驟 env 的字面值、CI=true(閘在 CI 上比較嚴的分支,本機也走同一條)。
+// 不照的地方:`${{ … }}` 的 env 不帶(本機沒有那個值);matrix 變數那一段照 localCommand 拿掉(本機不分片,一次跑完同一份判定);
+// 準備步驟(裝依賴 / build:lib / build-storybook / 裝 Chromium)不跑,開頭列成「前置」要先自己做過;
+// 含「只在 CI」行(CI_ONLY)的步驟整步標 SKIP、列在最後 —— 沒驗 ≠ 過,不算進 OK,也不默默拿掉那幾行跑剩下的。
+
+/** env 裡的字面值(`${{ … }}` 的不帶) */
+export const literalEnv = (env) => Object.fromEntries(Object.entries(env ?? {}).filter(([, v]) => !/\$\{\{/.test(String(v))).map(([k, v]) => [k, String(v)]))
+
+/** plan 選出的步驟 → 執行單位(純函式:不碰檔案系統、不跑東西)。skip 有值 = 這一步不跑,理由寫在 skip */
+export function runnerUnits(picked) {
+  return picked.map((s, i) => {
+    const ciOnly = s.commands.filter((c) => CI_ONLY.test(c))
+    return {
+      index: i + 1,
+      job: s.job,
+      jobName: s.jobName,
+      step: s.step,
+      cwd: s.workingDirectory ?? null,
+      env: { CI: 'true', ...literalEnv(s.jobEnv), ...literalEnv(s.env) },
+      prep: s.prep ?? [],
+      script: `${s.commands.map(localCommand).join('\n')}\n`,
+      skip: ciOnly.length ? `含只在 CI 的行(${ciOnly[0]}${ciOnly.length > 1 ? ` 等 ${ciOnly.length} 行` : ''})` : null,
+    }
+  })
+}
+
+/** 逐一實跑執行單位;回每一步的結果(status = OK / FAIL / SKIP)。log 與腳本都寫在 logDir(每步 <序號>.sh / <序號>.log) */
+export function runUnits(units, { logDir, root = ROOT, baseEnv = process.env, print = console.log } = {}) {
+  mkdirSync(logDir, { recursive: true })
+  const results = []
+  for (const u of units) {
+    const tag = String(u.index).padStart(3, '0')
+    const scriptPath = join(logDir, `${tag}.sh`)
+    const logPath = join(logDir, `${tag}.log`)
+    const label = `[${u.index}/${units.length}] ${u.jobName} › ${u.step}`
+    writeFileSync(scriptPath, `# ${u.jobName} › ${u.step}\n${u.script}`)
+    if (u.skip) {
+      writeFileSync(logPath, `SKIP:${u.skip}\n`)
+      print(`SKIP ${label} —— ${u.skip}`)
+      results.push({ ...u, status: 'SKIP', exit: null, seconds: 0, logPath, scriptPath })
+      continue
+    }
+    const started = Date.now()
+    const fd = openSync(logPath, 'w')
+    let r
+    try {
+      // '--' 在腳本路徑之前:bash 不再把後面當選項(harness-source-inventory 的 POSIX 分隔規則)
+      r = spawnSync('bash', ['-eo', 'pipefail', '--', scriptPath], { cwd: u.cwd ? join(root, u.cwd) : root, env: { ...baseEnv, ...u.env }, stdio: ['ignore', fd, fd] })
+    } finally {
+      closeSync(fd)
+    }
+    const seconds = Number(((Date.now() - started) / 1000).toFixed(1))
+    const exit = r.error ? `spawn-error:${r.error.code ?? r.error.message}` : (r.status ?? `signal:${r.signal}`)
+    const status = exit === 0 ? 'OK' : 'FAIL'
+    print(`${status === 'OK' ? 'OK  ' : 'FAIL'} ${label}(${seconds}s,exit ${exit})日誌:${logPath}`)
+    if (status === 'FAIL') {
+      const tail = readFileSync(logPath, 'utf8').trimEnd().split('\n').slice(-5)
+      for (const line of tail) print(`       │ ${line}`)
+    }
+    results.push({ ...u, status, exit, seconds, logPath, scriptPath })
+  }
+  return results
+}
+
+/** 結果 → 結尾摘要行與 exit code(有 FAIL → 1;只有 SKIP 不算失敗,但逐步列出沒驗的) */
+export function runSummary(results) {
+  const count = (s) => results.filter((r) => r.status === s).length
+  const lines = [`DONE fails=${count('FAIL')} ok=${count('OK')} skipped=${count('SKIP')}(共 ${results.length} 步)`]
+  for (const r of results.filter((x) => x.status === 'FAIL')) lines.push(`  FAIL [${r.index}] ${r.jobName} › ${r.step} → ${r.logPath}`)
+  for (const r of results.filter((x) => x.status === 'SKIP')) lines.push(`  SKIP [${r.index}] ${r.jobName} › ${r.step}:${r.skip}(本機沒驗,只能看 CI)`)
+  return { lines, exitCode: count('FAIL') ? 1 : 0 }
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const bad = argProblems(args)
   if (bad) { console.error(`✗ ci-steps-for-changes:${bad}`); process.exit(2) }
@@ -348,7 +456,22 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const from = argValue('--files') ? null : (argValue('--base') ?? git('merge-base', head ?? 'HEAD', 'origin/main').trim())
   const self = from ? selfChanges(files, { from, to: head, yaml }) : { changedLines: new Set(), changedJobs: new Set(), changedAliases: new Set(), pkgGlobal: files.includes('package.json') }
   const result = plan(files, ciSteps(doc), self)
-  if (JSON_OUT) {
+  if (RUN) {
+    // --job 寫錯 = 0 步 = 什麼都沒驗卻像通過:不在 ci.yml 的 job 名一律報錯
+    const jobs = argValue('--job')?.split(',').map((j) => j.trim()).filter(Boolean) ?? null
+    const unknown = (jobs ?? []).filter((j) => !Object.hasOwn(doc?.jobs ?? {}, j))
+    if (unknown.length) { console.error(`✗ ci-steps-for-changes:--job 有 ci.yml 沒有的 job:${unknown.join(', ')}`); process.exit(2) }
+    const units = runnerUnits(result.picked.filter((s) => !jobs || jobs.includes(s.job)))
+    const logDir = argValue('--log-dir') ?? mkdtempSync(join(tmpdir(), 'ci-steps-run-'))
+    const dirty = git('status', '--porcelain', '--untracked-files=no').trim() !== ''
+    console.log(`改到的檔 ${files.length} 個 → 本機實跑 ${units.length} 步(CI 會跑、跟這些檔有關的${jobs ? `,限 job ${jobs.join(', ')}` : ''});HEAD ${git('rev-parse', 'HEAD').trim()}${dirty ? '(工作樹有未提交的改動)' : ''};日誌 ${logDir}`)
+    const prep = [...new Set(units.filter((u) => !u.skip).flatMap((u) => u.prep))]
+    if (prep.length) console.log(`前置(這個執行器不跑,要先做過、而且做完之後沒再改檔):${prep.join(' / ')}`)
+    if (!units.length) console.log('  (0 步 —— 沒有東西可跑;確認 --files / --base / --job。0 步不代表 CI 不會跑任何東西)')
+    const { lines, exitCode } = runSummary(runUnits(units, { logDir }))
+    for (const line of lines) console.log(line)
+    process.exitCode = exitCode
+  } else if (JSON_OUT) {
     // 不用 process.exit:stdout 是管線時大輸出會在 exit 前來不及寫完(2026-12-02 實測截斷)
     process.stdout.write(`${JSON.stringify({ files: result.files, global: result.global, steps: result.picked.map(({ job, jobName, matrix, if: cond, step, commands, allCommands, scripts, reasons }) => ({ job, jobName, matrix, if: cond, step, commands, ciOnly: commands.filter((c) => CI_ONLY.test(c)), stepCommandCount: allCommands.length, scripts, reasons })) }, null, 1)}\n`)
   } else {
@@ -372,5 +495,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`\n本機指令(去重;帶 matrix 變數的已改成不分片,「只在 CI」的行不列;shell 迴圈那幾步照上面原文整段跑):`)
     for (const l of uniq) console.log(`  ${l}`)
   }
+  if (result.picked.length) console.log('\n實跑(每步獨立 bash -eo pipefail、逐步 OK / FAIL + 日誌、最後失敗數):同樣的參數加 --run(可加 --job=<a,b> 只跑某幾個 job)')
   }
 }
