@@ -735,17 +735,17 @@ export const exceptionSelectors = (ex) => ['structural', 'exceptions', 'pending'
  * tailRun(probeContainer 量的「容器最後一塊」那一串)→ 'list' | 'series' | null。判準逐字照規格:
  *   清單(layoutSpace.spec.md 規則 2 表「unbounded region(自帶 py 的 list)」、overlay-surface.spec.md「List-as-region」三條:列貼齊容器、內容由列的內距推進)
  *     = 兩筆以上、同結構同高、列貼列(筆距 0)、每一列自己有上下內距(列裡看得見的東西離列的上 / 下緣 ≥ 1)、列貼齊容器左右(離容器內緣 ≤ 0.5)、尾端沒有別的東西。
- *   一串(總原則 ③ 第 3 條「同一種條目直排:每筆有框、或每筆都帶移除 / 取消這類圖示鈕,而且縫等寬、是鬆或緊」)
- *     = 兩筆以上、同結構同高、等距、筆距 = 容器的 tight 或 loose;每一筆是「同一種東西」:都有框(卡片、群組框)或都帶只放圖示的動作鈕(移除 / 取消);
+ *   一串(總原則 ③ 第 3 條「同一種條目直排:每筆有框、或每筆都帶移除 / 取消這類圖示鈕,縫等寬」;2026-12-06 起縫不限 tight / loose ——
+ *     縫照該條 (1):元件規格定的值(例:+N 清單 4、群組框裡 8)或預設,BL-260)
+ *     = 兩筆以上、同結構同高、等距(筆距 ≥ 1);每一筆是「同一種東西」:都有框(卡片、群組框)或都帶只放圖示的動作鈕(移除 / 取消);
  *     尾端不同結構的一排(「加一筆」)筆距相同就算最後一筆。「不算這一列」照規格:表單欄位 / 設定開關列 / 控件裡的選項(列裡有看得見的 label)→ 不算。
  * 勾選群組的選項列(CheckboxGroup)列貼列、有內距,但在容器左右內距裡面(不貼齊容器)→ 不是清單(規格「一個控件裡的選項 → element」)。
  */
-export function visualRole(v, t) {
+export function visualRole(v, _t) {
   if (!v || !(v.n >= 2)) return null
   if (v.trailing === null && Math.abs(v.gapMin) <= TOL && Math.abs(v.gapMax) <= TOL && v.padTop >= 1 && v.padBottom >= 1 && v.bleed <= TOL) return 'list'
   const even = v.gapMin >= 1 && v.gapMax - v.gapMin <= TOL && (v.trailing === null || Math.abs(v.trailing - v.gapMin) <= TOL)
-  const token = [t.tight, t.loose].some((x) => Number.isFinite(x) && Math.abs(v.gapMin - x) <= TOL)
-  if (even && token && !v.formAny && (v.framedAll || v.actionAll)) return 'series'
+  if (even && !v.formAny && (v.framedAll || v.actionAll)) return 'series'
   return null
 }
 
@@ -868,7 +868,7 @@ export const GUARDS = [
     want: { md: { bottom: 0 }, lg: { bottom: 0 } },
     source: '自帶內距的清單 → 容器底 0:layoutSpace.spec.md 規則 4 表 unbounded 列;overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」。user 2026-11-27 對這個面板問(問句,逐字):「…他不應該變吧？那種浮層內選項的layout 我們不是有定義過了嗎？」—— AI 查證:上兩條規格就是那個定義;頂由搜尋列決定,不在這一列' },
   { key: 'calendar-more-list', story: 'design-system-components-calendar-展示--launch-week', pick: { trigger: '還有', container: BODY }, want: POPOVER_MD(12, 12),
-    source: '「+N」清單:列距 4 不是版面間距 → 不算一串、上下照預設(layoutSpace.spec.md 總原則 ③ 第 3 條;列距的 user 原話在 calendar.spec.md「列距 4」;calendar-decision-ledger.spec.md:26 user 11-24 Q4 不動)' },
+    source: '「+N」清單:列距 4 是元件規格定的縫 → 一串、上下照預設 tight、不比縫窄(layoutSpace.spec.md 總原則 ③ 第 3 條;2026-12-06 前寫「4 不是版面間距 → 不算一串」,上下同值;列距的 user 原話在 calendar.spec.md「列距 4」;calendar-decision-ledger.spec.md:26 user 11-24 Q4 不動)' },
   { key: 'agent-decision-card', story: 'design-system-components-agentpanel-展示--decision-card-single', pick: { header: '公告要用哪種語氣' }, want: { md: { top: 0, bottom: 0 }, lg: { top: 0, bottom: 0 } },
     source: 'AI 面板決策卡:agent-decision-card.spec.md:11;user 2026-11-27「AI 面板的決策卡不要給我動，那就是已經定義好確認版型的東西了」' },
   { key: 'coachmark', story: 'design-system-components-coachmark-設計規格--overview', pick: { container: BODY }, want: POPOVER_MD(12, 12),
@@ -1721,7 +1721,8 @@ function selftestTable() {
     [run({ gapMin: 16, gapMax: 16, framedAll: true }), 'series', '等距 loose + 每筆有框 → 一串條目'],
     [run({ gapMin: 12, gapMax: 12, actionAll: true, trailing: 12 }), 'series', '尾端「加一筆」那一排同筆距 → 算最後一筆'],
     [run({ gapMin: 12, gapMax: 12, actionAll: true, trailing: 20 }), null, '尾端那一排筆距不同 → 不算'],
-    [run({ gapMin: 4, gapMax: 4, framedAll: true }), null, '筆距 4 不是版面間距(+N 清單的例外)→ 不由這條判'],
+    [run({ gapMin: 4, gapMax: 4, framedAll: true }), 'series', '筆距 4(元件規格定的縫,例:+N 清單)→ 也是一串(③ 第 3 條 (1),2026-12-06 前筆距要是 tight / loose 才算)'],
+    [run({ gapMin: 8, gapMax: 8, framedAll: true }), 'series', '筆距 8(沒有元件規格時跟別的內容放一起的預設)→ 一串'],
     [run({ gapMin: 12, gapMax: 16, framedAll: true }), null, '不等距 → 不算'],
     [run({ gapMin: 16, gapMax: 16, framedAll: true, formAny: true }), null, '表單欄位 / 設定列 / 選項列(列裡有看得見的 label)→ 不算一串條目'],
     [run({ gapMin: 16, gapMax: 16 }), null, '等距但每筆沒有框也沒有動作鈕(一般段落)→ 不算'],

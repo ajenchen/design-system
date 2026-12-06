@@ -170,7 +170,7 @@ export function CalendarMoreList({ day, open, onOpenChange, trigger, title, clos
         </PopoverHeader>
         {/* 左右 16 = SurfaceBody 預設;底 12 = hug 容器底 = 頂(layoutSpace.css data-layout-body="hug");頂 0 */}
         <PopoverBody className="pt-0">
-          {/* 列距 4 = 格內列距(--calendar-gap)【Q4b(定),只住 calendar.spec.md「列距 4」;4 不是版面間距 → 不算一串,上下照預設】 */}
+          {/* 列距 4 = 格內列距(--calendar-gap)【Q4b(定),只住 calendar.spec.md「列距 4」;4 = 元件定的縫,一串上下照預設、不比縫窄(layoutSpace.spec.md 總原則 ③ 第 3 條)】 */}
           <div role="list" className="flex flex-col gap-[var(--calendar-gap)]">
             {open ? renderRows() : null}
           </div>

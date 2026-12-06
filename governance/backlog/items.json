@@ -6303,7 +6303,6 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "①",
-      "askUser": true,
       "status": "open",
       "verifiedAt": "f7f55380a",
       "rootCause": "hover-reveal-suffix-reflows-wrapped-cell",
@@ -6314,7 +6313,8 @@
         "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1013「滑過才出現的列尾後綴:沒出現不佔位」:「沒出現時不佔位,內容用滿整列 / 整格;出現時內容截斷讓位」;packages/design-system/src/components/DataTable/data-table.spec.md:622「換不換行由使用端決定 … 欄定義寫 meta.wrap: true 才換行」",
         "user 2026-12-05 原話(逐字,DS 160 session,回覆甲 / 乙題):「我不喜歡乙，所以正因此原因才會有其他設計系統做出了cell hover 才出現的按鈕是不佔位置的且會有像是 tab item 溢出的那種淡出漸層讓被按鈕蓋住的文字也有淡出效果？」",
         "user 2026-12-05 原話(逐字,DS 160 session):「「換行標題格的丙」這個要做成足夠通用吧？例如可以再多一個按鈕，最多兩個按鈕之類的，以及所有hover可以出現按鈕的cell 也都應該ssot,這是這個待辦要研究的吧」",
-        "0.1.0-beta.160 研究文件 e1f479a1(四家會藏格內動作的都不擠字;一格最多兩顆);實作 patch 已備(20 檔,hover-reveal-no-reserve 閘 9 表面綠、三組對照組紅),未合進 160:子代理提交被 check_substantive_edit_approval_preflight 以 EXACT_UI_UX_TARGET_BINDING_MISSING 擋,且單行格改浮在字上會推翻 user 12-03「出現時擠字」(inline-action.spec.md 約 :87),user 12-05 兩句是問句 → 待 user 看圖決定甲(全部格)/ 乙(只換行格)。協調者 2026-12-06 實量(md):換行標題格修前滑過列高 61→82、修後 61→61;網址格修後淡出區從鈕左 16px 起,字尾距鈕 8px 也被淡出一截"
+        "0.1.0-beta.160 研究文件 e1f479a1(四家會藏格內動作的都不擠字;一格最多兩顆);實作 patch 已備(20 檔,hover-reveal-no-reserve 閘 9 表面綠、三組對照組紅),未合進 160:子代理提交被 check_substantive_edit_approval_preflight 以 EXACT_UI_UX_TARGET_BINDING_MISSING 擋,且單行格改浮在字上會推翻 user 12-03「出現時擠字」(inline-action.spec.md 約 :87),user 12-05 兩句是問句 → 待 user 看圖決定甲(全部格)/ 乙(只換行格)。協調者 2026-12-06 實量(md):換行標題格修前滑過列高 61→82、修後 61→61;網址格修後淡出區從鈕左 16px 起,字尾距鈕 8px 也被淡出一截",
+        "2026-12-06 user 在檢視頁「BL-251 表格格子裡滑過才出現的鉛筆:改動前後與兩題」(artifact dff96591,改前改後實拍:換行標題格滑過列高 61→82 / 改後 61→61)留言串 3e311471 回(逐字)「都照你建議」= 題 1 甲(單行的格也一起改成蓋在字上、字尾淡出;只限表格的格,側欄 / 樹狀列尾照舊擠字;推翻 12-03 對格子選的「出現時擠字」)、題 2 甲(表頭 ⌄ 不算格子,維持 user 2026-05-06「不顯示時不佔位…顯示時 label 截斷讓位」)。頁上寫明排 0.1.0-beta.161。實作 patch(20 檔,基底 e1f479a1)存於交接資料夾 tmp/wip-2026-11-25-backup/notes/b160/bl251-impl-uncommitted.patch,161 套到新基底後重跑 hover-reveal-no-reserve 閘與對照組、重拍基準給 user 看。"
       ]
     },
     {
@@ -6472,15 +6472,19 @@
       "oldIds": [],
       "kind": "consumer-report",
       "valueGate": "③",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380a",
       "rootCause": "layout-space-rule2-independent-vs-grouped-items",
-      "title": "layoutSpace.spec.md 規則 2「一串同樣的條目」補分界:各自獨立的條目(篩選條件、排序規則)= tight;同一個欄位的值 / 同一題的選項(有框的列)= 8;sortable-list.spec.md 自訂列那句補例子 —— 目標 0.1.0-beta.161",
+      "title": "layoutSpace.spec.md 總原則 ③ 第 3 條「一串」補縫的規則:元件規格定了照元件;沒定的預設 = 單獨是面板主內容 tight、其他 8;產品可依情境調(不比上下寬)—— 0.1.0-beta.160 寫入(原題「各自獨立 = tight / 同一個欄位的值 = 8」的分法 user 否定、作廢)",
       "suggestion": "改間距規範 = product-ui-ux-decision:先 M8 / M26 對照再問 user。DS 判例:agent-decision-card.spec.md 23–26(選項卡之間 8)、file-item.spec.md「List wrapper canonical」(rich 卡片之間 8)。",
       "evidence": [
-        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md「規則補充建議」(workspace 擁有者理由為轉述,不作核准)"
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md「規則補充建議」(workspace 擁有者理由為轉述,不作核准)",
+        "2026-12-06 決定過程(逐字):user 在 160 檢視頁(第二份)C 題留言串 c93b2205 —— 00:15「「你說:「基本上gap以8為主？但是當條目是overlay裡的主內容時，才特別把 gap 變成tight 吧？否則空間明明很大卻得鎖緊？同時也確保畫面中的韻律」」那我本來說的這段現在怎麼融進去規格？⏎⏎最終版的一氣呵成沒有漂移有脈絡乾淨簡潔且合理且各種情況都一翻兩瞪眼的原則會變怎樣」;00:46「如果是卡片確實上下用loose比較好，巢狀灰底卡片那邊主要是因為有footer，為了保持韻律，才上下用tight吧？同時也跟非巢狀時維持同一個layout 樣式，這些就是這種版面容易有不同的原因？」;對話裡「我覺得當初會做這個決定比較多還是視覺上的考量，並沒有去區分到底是否少了一部分還是少了獨立的東西，而且是否獨立還是是否是一部分也無法一翻兩瞪眼吧？…」→ AI 撤回「一部分 / 獨立」判法,留言 1eef3cde 留最終版五點;user 對話裡條件同意「你確保目前原則乾淨整潔、各種情境都一翻兩瞪眼且通用且合理且有邏輯且根據此邏輯目前所有畫面都仍能如我預期的樣子且SSOT且沒有漂移且沒有衝突，那就沒問題」;之後問「上述原則不跟160一起發？」→ 併進 160。",
+        "2026-12-06 寫入 160(AI):layoutSpace.spec.md ③ 第 3 條拆成縫 / 上下 / 左右三件事,一串的定義拿掉「縫是 tight 或 loose」(否則預設 8 的一串按定義不算一串 = 自相矛盾);③ 第 4 條「不算一串」寫明疊起來的 Alert / 標籤(第 1 條控件)與文件頁示範框(規則 3);① 卡片 ↔ 卡片那句加指向 ③ 第 3 條;規則 2 / 規則 3 的卡片與「+N」句、data-table.spec.md 群組框、agent-decision-card.spec.md 選項卡、calendar.spec.md 列距 4、calendar-more-list.tsx 註解同步改說法(值都不變);scripts/layout-body-edges-invariant.mjs visualRole 改成等距就算一串(selftest 加 4 / 8 兩格,通過)。",
+        "2026-12-06 驗證(畫面 0 處改變):① 1244 則 story 逐則量(scratchpad scan-series),106 則含直排的一串,每串的縫都說得出出處(元件規格 / 預設 tight·8 / 產品選且不比上下寬:看板 _board-layout.ts:23 照下游 Tasks);② layout-body-edges 全跑(新的一串判法)綠:1244 則、容器×密度 899 格、邊緣標記 1113 處,例外沒有過期也沒有新增(1439 秒);③ --selftest 通過(一串判法判定表含縫 4 / 8 兩格)。程式只改 calendar-more-list.tsx 一行註解。"
       ],
-      "askUser": true
+      "askUser": true,
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-261",
@@ -6665,12 +6669,17 @@
       "verifiedAt": "f7f55380a",
       "title": "「滑過才出現的按鈕」只適用於同一區塊每個選項滑過都出現同一組操作的情境(否則像開盲盒、甚至以為壞掉);目前只有 tree-view.spec.md「Uniform 規則」寫了,其他用到滑過才出現的地方(側欄列、選單項、AI 面板對話列)規格沒寫 —— 目標 0.1.0-beta.161",
       "rootCause": "hover-reveal-uniform-actions-rule-only-in-tree-view",
-      "suggestion": "0.1.0-beta.161:(1) 把規則寫進 item-anatomy.spec.md「滑過才出現」那一節,判準 = 同一區塊裡每個選項滑過時出現的操作都一樣;有選項沒有那組操作(或操作不同)→ 那一區不用滑過才出現,改常駐或收進每列都有的「⋯」;停用列整列看得出停用,是否算例外列給 user 決定(product-ui-ux-decision);狀態型按鈕(例:已加星號)與觸控裝置一律常駐,寫之前再補一手來源;(2) 加一道檢查:同一區塊滑過才出現的操作組不一致就紅;(3) sidebar-action-hover-state 量測範例拆成兩串,不再示範混用",
+      "suggestion": "0.1.0-beta.161:(1) 把規則寫進 item-anatomy.spec.md「滑過才出現」那一節,判準 = 同一區塊裡每個選項滑過時出現的操作都一樣;有選項沒有那組操作(或操作不同)→ 那一區不用滑過才出現,改常駐或收進每列都有的「⋯」;停用列算例外(user 2026-12-06 已答:整列看得出停用,頂多有停用原因的說明);狀態型按鈕(例:已加星號)與觸控裝置一律常駐,寫之前再補一手來源;(2) 加一道檢查:同一區塊滑過才出現的操作組不一致就紅;(3) sidebar-action-hover-state 量測範例拆成兩串,不再示範混用",
       "source": [
         {
           "date": "2026-12-06",
           "quote": "可以列進待辦，hover才出現的東西的重點就是讓使用者很容易發現，且很快就可以學習這個pattern,因為該區塊所有選項在hover時基本上都會出現相同的內容。所以要限制的不是一律都是hover才出現或是一律都是永遠出現吧？怕的是那種某個選項可能就是本來沒有其他更多的功能，hover時也顯示不出任何東西，但其他選項可能有，這時候就會有拆盲盒的問題出現吧？甚至會讓使用者覺得壞掉為何沒出現東西吧，所以通常這種hover才出現按鈕的比較適用的情境應該是每個選項hover上去都會出現一樣的操作項目的情境吧？你可以研究一下",
           "ref": "DS 160 session:檢視頁「0.1.0-beta.160 發版前檢視(第二份)」D 組 sidebar-action-hover-state 留言串(user 2026-12-06 00:30;前一則 user 留言與 AI 回覆在 evidence)"
+        },
+        {
+          "date": "2026-12-06",
+          "quote": "停用的列可視上就知道他沒有作用了，所以使用者也不會去預期他可能有操作，頂多預期會有禁用說明而已",
+          "ref": "DS 160 session 對話:user 回 AI 列的 161 待決題(BL-272 停用列例外)"
         }
       ],
       "order": 46,
@@ -6678,7 +6687,8 @@
       "evidence": [
         "2026-12-06 user 在 160 檢視頁(第二份)D 組 sidebar-action-hover-state 留言(逐字):「這種hover才出現的按鈕確保有按照規格說的，建議使用在每個選項都會hover出現按鈕的情境？否則有些會出現有些不會出現的話，使用者就像在開盲盒，一開始根本不知道哪些有東西哪些沒有」。AI 查證回覆:規則只在 tree-view.spec.md「Uniform 規則」(「同類型 node 的 hover action 必須完全一致,否則 discovery 失敗」);給讀者看的範例都守得住(側欄 Favorites 每列滑過出 ⋯,已封存那列停用整組不畫);該張是 test-only 量測範例(常駐與滑過才出現各一列);AI 原建議「同一串要嘛全部滑過才出現、要嘛全部常駐」",
         "2026-12-06 00:30 user 回(逐字):「可以列進待辦，hover才出現的東西的重點就是讓使用者很容易發現，且很快就可以學習這個pattern,因為該區塊所有選項在hover時基本上都會出現相同的內容。所以要限制的不是一律都是hover才出現或是一律都是永遠出現吧？怕的是那種某個選項可能就是本來沒有其他更多的功能，hover時也顯示不出任何東西，但其他選項可能有，這時候就會有拆盲盒的問題出現吧？甚至會讓使用者覺得壞掉為何沒出現東西吧，所以通常這種hover才出現按鈕的比較適用的情境應該是每個選項hover上去都會出現一樣的操作項目的情境吧？你可以研究一下」→ 判準從「顯示方式一致」改成「滑過時出現的操作一致」",
-        "2026-12-06 研究(AI;寫進規格前要再補一手來源):ServiceNow Horizon「Invisible controls」(https://horizon.servicenow.com/guidelines/accessibility/invisible-controls,直接讀回 403,只有搜尋摘要 = search-only confidence)摘要:列表 / 格子裡重複的操作可以滑過才出現,不重複的按鈕要常駐,狀態型按鈕(例:最愛星號)與核取方塊不要藏;KDE HIG 舊版「On-Demand Controls」搜尋摘要:只有每一項的動作都相同時才用(舊頁已轉址,現行 https://develop.kde.org/hig/displaying_content/「Lists and grids」改成更嚴:移除鈕放在項目上、要常駐不要滑過才出現);Wix Design System TableActionCell(搜尋摘要)列動作預設滑過才出現、觸控裝置一律常駐;Fluent 2 List usage(https://fluent2.microsoft.design/components/web/react/core/list/usage,WebFetch 逐字)只說次要操作可滑過或右方向鍵進入,並寫明「List items could have icon buttons or action buttons that are not on all other list items」(講格線結構,沒講滑過才出現要不要一致)。結論【AI 推導】:user 的判準(每個選項滑過出現同一組操作才用)與 ServiceNow「重複的操作」、KDE 舊版一致;觸控一律常駐、狀態型按鈕常駐是兩家都有的附帶條件"
+        "2026-12-06 研究(AI;寫進規格前要再補一手來源):ServiceNow Horizon「Invisible controls」(https://horizon.servicenow.com/guidelines/accessibility/invisible-controls,直接讀回 403,只有搜尋摘要 = search-only confidence)摘要:列表 / 格子裡重複的操作可以滑過才出現,不重複的按鈕要常駐,狀態型按鈕(例:最愛星號)與核取方塊不要藏;KDE HIG 舊版「On-Demand Controls」搜尋摘要:只有每一項的動作都相同時才用(舊頁已轉址,現行 https://develop.kde.org/hig/displaying_content/「Lists and grids」改成更嚴:移除鈕放在項目上、要常駐不要滑過才出現);Wix Design System TableActionCell(搜尋摘要)列動作預設滑過才出現、觸控裝置一律常駐;Fluent 2 List usage(https://fluent2.microsoft.design/components/web/react/core/list/usage,WebFetch 逐字)只說次要操作可滑過或右方向鍵進入,並寫明「List items could have icon buttons or action buttons that are not on all other list items」(講格線結構,沒講滑過才出現要不要一致)。結論【AI 推導】:user 的判準(每個選項滑過出現同一組操作才用)與 ServiceNow「重複的操作」、KDE 舊版一致;觸控一律常駐、狀態型按鈕常駐是兩家都有的附帶條件",
+        "2026-12-06 user 在對話裡回 AI 列的待決題「停用的列算不算「滑過才出現的按鈕」規則的例外」(逐字):「停用的列可視上就知道他沒有作用了，所以使用者也不會去預期他可能有操作，頂多預期會有禁用說明而已」→ 停用列是例外:整列看得出停用,滑過不出現那組操作不算開盲盒;可以有的只是停用原因的說明(寫規則時照 DS 既有「停用原因」做法,例:DataTable 列 ⋯ 選單上移 / 下移停用時的原因字)。"
       ]
     },
     {
