@@ -4,7 +4,7 @@
   "invariant": "每類被抓過的 failure class 必須終有 ship 到 consumer 的機械防線(user 2026-07-10 verbatim「建立治理的基本原則」)。status 三態:protected(已有 MECHANICAL_CONSUMER / DS_API_FIXED 防線)/ remediating(必帶 plan 指標)/ judgment(regex 不可判,必帶 auditDim 兜底)。gate = scripts/audit-failure-class-coverage.mjs --check(deep-audit dim 91 chain)。",
   "legacyProvenance": ".claude/logs/failure-class-coverage-matrix.json(2026-07-10 historical snapshot,non-authority；41-agent 對抗 workflow,每 verdict cite 驗證)",
   "addRule": "新 failure class(deep-audit / user 抓 / codex 抓)→ 本 registry 加 row;沒 row 或 status 缺 = gate 紅燈。remediation 落地後把 status 升 protected 並記 landedAt。",
-  "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導、未實測,實測讀回在 release:status 防線健康)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。"
+  "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導、未實測,實測讀回在 release:status 防線健康)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。"
  },
  "classes": [
   {
@@ -743,6 +743,39 @@
   ],
   "check_wrapper_primitive_schema_drift.sh": [
    "npm:build:lib"
+  ],
+  "governance_control_plane.sh": [
+   "scripts/governance-build-graph.mjs"
   ]
+ },
+ "hookActionGuards": {
+  "check_audit_sample_escape.sh": {
+   "kind": "action",
+   "boundary": "判的是派給子代理的 prompt(Agent / Task / Workflow 呼叫)有沒有抽樣逃生句,不進 commit;沒有伺服器端邊界,deep audit 是否完成由 verify-deep-audit-coverage 依收據驗"
+  },
+  "check_bash_command_shape.sh": {
+   "kind": "action",
+   "boundary": "判的是將要執行的 Bash 指令形狀,不進 commit;沒有伺服器端邊界(會改到 repo 的結果仍由 PR CI 判)"
+  },
+  "check_codex_brief_invariants.sh": {
+   "kind": "action",
+   "boundary": "判的是送給 peer CLI 的 brief(Bash 呼叫),不進 commit;沒有伺服器端邊界,independent review 只在明確要求時由收據驗"
+  },
+  "check_codex_collab_5step.sh": {
+   "kind": "action",
+   "boundary": "判的是 commit / 開 PR / 合併當下訊息裡的 peer 審查宣稱有沒有附必備標記(動作當下的文字),不是 repo 內容;independent review 的真偽只由 provider-review-binding 收據驗(只在明確要求時),合併由 GitHub ruleset + required checks 擋"
+  },
+  "check_main_branch_workbench.sh": {
+   "kind": "edit-context",
+   "boundary": "判的是「在 protected main 上直接編輯」這個寫入當下的分支狀態,不是內容;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR)"
+  },
+  "check_solo_workflow.sh": {
+   "kind": "action",
+   "boundary": "判的是 push / 開分支 / PR 動作;伺服器端邊界 = GitHub ruleset(main 禁 direct push)+ release:auto 的發版同意收據"
+  },
+  "check_substantive_edit_approval_preflight.sh": {
+   "kind": "edit-context",
+   "boundary": "判的是寫入當下有沒有 user 對 exact target 的核准(對話證據),不是內容;伺服器端邊界 = 合併前的發版同意(user 看過預覽說「發版」,release:auto 的 receipt)"
+  }
  }
 }

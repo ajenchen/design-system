@@ -157,7 +157,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 
 **兩條補充**(T4 的推論,不是另外的題):
 1. 確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑(深度稽核的讀法 = `run-deterministic-deep-audit.mjs --from-ci`,收據 `CI_ATTESTED`;接受規則住 `scripts/lib/deep-audit-ci-attestation.mjs` 檔頭)。
-2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。
+2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。判的是動作 / 對話 / 寫入當下狀態(指令、prompt、分支、核准證據)而不是 commit 內容的 hook,沒有可在 CI 重判的東西,改在清單 `hookActionGuards` 宣告伺服器端邊界(或明說沒有);機器驗它不是只判內容(只掛在檔案寫入上、或讀了寫入的字 → 紅)。
 
 **落地**(每處各管一件,不重寫上表):
 - 清單 = `packages/design-system/ds-canonical/references/failure-class-registry.json` 的 `defenses`:每道防線一列 `trigger` / `reason` / 成本 / `retire`(退場條件)。「有沒有真的接上」不寫,由機器從 workflows / registrations.json / package.json / 技能鏈算。

@@ -6,10 +6,11 @@
 // CI:ci.yml governance-control-plane 的 BL-279 那一步。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
+import Ajv2020 from 'ajv/dist/2020.js'
+import addFormats from 'ajv-formats'
 import {
   ciAttestableDimension, judgeCiAttestation, loadCiAttestationContext, mapPlanCommandsToCiSteps, readCiRunForHead,
 } from './lib/deep-audit-ci-attestation.mjs'
@@ -163,9 +164,6 @@ test('verify:CI_ATTESTED 收據綁 commit、step 必須真的跑那條指令;收
   assert.throws(() => validateDeterministicReceipt(receipt({}, ['node', 'scripts/run-deterministic-deep-audit.mjs', '--execute', '--dims=2']), 2, active, planState, context), /runner argv/)
   assert.throws(() => validateDeterministicReceipt(receipt(), 2, active, planState, null), /needs the repository CI context/)
 
-  const require = createRequire(resolve(ROOT, 'package.json'))
-  const Ajv2020 = require('ajv/dist/2020.js').default
-  const addFormats = require('ajv-formats').default ?? require('ajv-formats')
   const ajv = new Ajv2020({ allErrors: true, strict: false })
   addFormats(ajv)
   // 與 deep-audit-evidence-contract.mjs 的 DEEP_AUDIT_SCHEMA_PATHS 同一組(契約 schema 引用另外兩份)

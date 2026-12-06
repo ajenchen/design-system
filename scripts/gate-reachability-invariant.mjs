@@ -342,6 +342,10 @@ let registry
 try { registry = JSON.parse(read(REGISTRY)) } catch (error) { instrumentFail(`讀不出 failure-class-registry.json(${error.message})`) }
 const defenseRows = Array.isArray(registry?.defenses) ? [...registry.defenses] : instrumentFail('failure-class-registry.json 沒有 defenses 陣列 —— 觸發模型的清單不存在,不猜')
 const hookCiCopies = { ...(registry.hookCiCopies ?? {}) }
+// 判的是「動作 / 對話 / 寫入當下的狀態」、不是 commit 進去的內容的 hook(BL-279 (b)):沒有可以在 CI 重判的東西,
+// 改宣告它的伺服器端邊界(或明說沒有)。宣告住 registry.hookActionGuards;機器驗:已註冊、會擋、kind 合法、
+// kind=action 必須至少掛在一個非檔案寫入的事件上(只掛在 Edit / Write 上的 hook 判的是內容,要 CI 那一份,不得用這條豁免)。
+const hookActionGuards = { ...(registry.hookActionGuards ?? {}) }
 // 資料驅動的執行計畫:governance-build-graph.mjs 照 governance-build-graph.json 每個 stage 的 check 指令與 runtimeEntrypoints 跑
 //(上面三輪沒建模 —— 檔頭「已知近似」;2026-11-18 實測加進去名字像閘的分類一支都不變)。這裡的三輪要判「某一項檢查有沒有在 PR 跑」,
 // 例如 knowledge-prune D8 的 memory 索引一致性只經這條路在 PR 跑(validate-memory-contract.mjs),不建模就會誤報,所以建模:
@@ -423,8 +427,12 @@ try { releaseSteps = JSON.parse(read(join(ROOT, 'infra/governance/release-workfl
 let registrations
 try { registrations = JSON.parse(read(join(HOOKS_ROOT, 'registrations.json'))) } catch (error) { instrumentFail(`讀不出 hooks/registrations.json(${error.message})`) }
 const registeredHooks = new Map()
-for (const groups of Object.values(registrations.hooks ?? {})) for (const group of groups) for (const entry of group.hooks ?? []) {
-  if (entry.hook) registeredHooks.set(entry.hook, entry.outputMode ?? '')
+const hookMatchers = new Map()  // hook → [{ event, tools }]
+for (const [event, groups] of Object.entries(registrations.hooks ?? {})) for (const group of groups) for (const entry of group.hooks ?? []) {
+  if (!entry.hook) continue
+  registeredHooks.set(entry.hook, entry.outputMode ?? '')
+  if (!hookMatchers.has(entry.hook)) hookMatchers.set(entry.hook, [])
+  hookMatchers.get(entry.hook).push({ event, tools: String(group.matcher ?? '').split('|').filter(Boolean) })
 }
 const hookFiles = hookSurfaces.filter((s) => /\.(sh|py|mjs)$/.test(s.path) && !/\/(tests|retired)\//.test(s.path))
 const triggerSurfaces = new Map(hookFiles.filter((s) => registeredHooks.has(s.path.split('/').pop())).map((s) => [s.path, stripCommentOnlyLines(s.text)]))
@@ -466,6 +474,10 @@ if (SELFTEST) {
   source[SYNTHETIC_VIA_NPM] += '// @value-source: scripts/does-not-exist-anywhere.md\nconst SYNTHETIC_GHOST_TOLERANCE_PX = 3\n'
   source[SYNTHETIC_EXEC_PAIR_GATE] += '// @value-source: package.json\nconst SYNTHETIC_WRONG_LIMIT = 987654321\n'
   source[SYNTHETIC_PAIR_GATE] += 'const SYNTHETIC_OK_RATIO = 2 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md\n'
+  // hook 豁免的對照組:只掛在檔案寫入上的內容 hook 冒充 action → 紅;沒註冊的 → 紅(真資料的宣告是綠的那一面)
+  hookActionGuards['check_story_invariants.sh'] = { kind: 'action', boundary: '合成對照組:內容 hook 冒充動作守門' }
+  hookActionGuards['synthetic-unregistered-guard.sh'] = { kind: 'action', boundary: '合成對照組:沒有註冊的 hook' }
+  hookActionGuards['check_escape_marker_abuse.sh'] = { kind: 'edit-context', boundary: '合成對照組:讀內容的 hook 冒充寫入當下狀態' }
   checks['check:deep-audit/synthetic-nightly-check'] = { probe: `scripts/${SYNTHETIC_SCHEDULED_ONLY}`, lanes: reachOf(`scripts/${SYNTHETIC_SCHEDULED_ONLY}`) }
   checks['check:deep-audit/synthetic-pr-check'] = { probe: `scripts/${SYNTHETIC_PR_AND_HARNESS}`, lanes: reachOf(`scripts/${SYNTHETIC_PR_AND_HARNESS}`) }
   checks['check:deep-audit/synthetic-hook-only-check'] = { probe: `scripts/${SYNTHETIC_HOOK_VAR}`, lanes: reachOf(`scripts/${SYNTHETIC_HOOK_VAR}`) }
@@ -509,7 +521,27 @@ for (const [hook, targets] of Object.entries(hookCiCopies)) {
     if (!reach?.pr) hookCopyErrors.push(`hookCiCopies.${hook}:宣告的 CI 那一份「${target}」PR workflow 跑不到`)
   }
 }
-const hooksWithoutCiCopy = [...registeredHooks].filter(([hook, mode]) => BLOCKING_MODES.has(mode) && !(hookCiCopies[hook]?.length)).map(([hook]) => hook).sort()
+const FILE_WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit'])
+const ACTION_GUARD_KINDS = new Set(['action', 'edit-context'])
+for (const [hook, declaration] of Object.entries(hookActionGuards)) {
+  const id = `hookActionGuards.${hook}`
+  if (!registeredHooks.has(hook)) { hookCopyErrors.push(`${id}:不是已註冊的 hook`); continue }
+  if (!BLOCKING_MODES.has(registeredHooks.get(hook))) hookCopyErrors.push(`${id}:不是會擋的 hook,不需要宣告`)
+  if (hookCiCopies[hook]?.length) hookCopyErrors.push(`${id}:同時宣告了 CI 那一份,二選一`)
+  if (!ACTION_GUARD_KINDS.has(declaration?.kind)) hookCopyErrors.push(`${id}:kind 必須是 action / edit-context`)
+  if (typeof declaration?.boundary !== 'string' || declaration.boundary.trim().length < 12) hookCopyErrors.push(`${id}:boundary 要寫出伺服器端邊界(或明說沒有)`)
+  if (declaration?.kind === 'action') {
+    const actionSurface = (hookMatchers.get(hook) ?? []).some(({ event, tools }) => !['PreToolUse', 'PostToolUse'].includes(event) || tools.some((tool) => !FILE_WRITE_TOOLS.has(tool)))
+    if (!actionSurface) hookCopyErrors.push(`${id}:kind action 卻只掛在檔案寫入上 —— 判的是內容,要 CI 那一份`)
+  }
+  if (declaration?.kind === 'edit-context') {
+    // 只判寫入當下的狀態(分支 / 對話證據)、不讀寫進去的字:hook 本體(去掉註解)讀了 new_string / old_string / content 就是在判內容
+    const code = [...triggerSurfaces].find(([path]) => path.endsWith(`/${hook}`))?.[1]
+    if (code === undefined) hookCopyErrors.push(`${id}:讀不到 hook 本體,無法驗它不讀內容`)
+    else if (/\bnew_string\b|\bold_string\b|\.content\b/.test(code)) hookCopyErrors.push(`${id}:kind edit-context 卻讀了寫入的內容(new_string / old_string / content)—— 判的是內容,要 CI 那一份`)
+  }
+}
+const hooksWithoutCiCopy = [...registeredHooks].filter(([hook, mode]) => BLOCKING_MODES.has(mode) && !(hookCiCopies[hook]?.length) && !hookActionGuards[hook]).map(([hook]) => hook).sort()
 
 // ── 門檻出處(BL-279 第 6 點;rule-placement.md「觸發層級」落地「門檻出處」)──
 // 名字像閘的腳本裡,名字帶門檻字樣、值是數字字面值的常數 = 寫死的門檻。每一個要在同一行或上 3 行寫 `@value-source: <檔>`,
@@ -638,12 +670,12 @@ const hookCopyDiff = ratchet(hooksWithoutCiCopy, baseline.hooksWithoutCiCopy)
 const defenseErrors = [...defenseJudgement.errors, ...hookCopyErrors]
 console.log(`觸發模型(rule-placement.md「觸發層級」;清單 = failure-class-registry.json defenses ${defenseRows.length} 列):` +
   `實際 ${defenseInventory.length} 道防線;清單錯誤 ${defenseErrors.length} 筆;觸發暫時偏離 ${defenseJudgement.deviations.length} 列(baseline ${baseline.triggerDeviationsCount});` +
-  `會擋的 hook 還沒有 CI 那一份 ${hooksWithoutCiCopy.length} 支(baseline ${baseline.hooksWithoutCiCopyCount};已宣告 CI 那一份 ${Object.keys(hookCiCopies).length} 支)`)
+  `會擋的 hook 還沒有 CI 那一份 ${hooksWithoutCiCopy.length} 支(baseline ${baseline.hooksWithoutCiCopyCount};已宣告 CI 那一份 ${Object.keys(hookCiCopies).length} 支、動作 / 寫入當下守門 ${Object.keys(hookActionGuards).length} 支)`)
 for (const error of defenseErrors) console.log(`  ✗ ${error}`)
 for (const id of deviationDiff.added) console.log(`  ✗ 新增觸發偏離:${id} —— 先照決策表歸位;真的只能暫時偏離就 --update-baseline,讓名單的差異出現在 PR diff 裡`)
 for (const hook of hookCopyDiff.added) console.log(`  ✗ 新增會擋卻沒有 CI 那一份的 hook:${hook} —— 寫進 failure-class-registry.json hookCiCopies(PR workflow 跑得到的同一件檢查)`)
 if (deviationDiff.fixed.length) console.log(`↓ 觸發偏離已歸位 ${deviationDiff.fixed.length} 列:${deviationDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
-if (hookCopyDiff.fixed.length) console.log(`↓ 已有 CI 那一份的 hook ${hookCopyDiff.fixed.length} 支:${hookCopyDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
+if (hookCopyDiff.fixed.length) console.log(`↓ 已有 CI 那一份(或已宣告為動作 / 寫入當下守門)的 hook ${hookCopyDiff.fixed.length} 支:${hookCopyDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
 // 名單只准縮:縮了沒重記也紅(與上面三份不同 —— 那三份縮了只提醒,這兩份是新的,一開始就照 audit-gate-meta-test-coverage 的嚴格版)
 const thresholdDiff = ratchet(unsourcedThresholds, baseline.unsourcedThresholds)
 console.log(`門檻出處:名字像閘的腳本裡寫死的門檻 ${thresholdCount} 個;沒有出處 ${unsourcedThresholds.length} 個(baseline ${baseline.unsourcedThresholdsCount});出處對不上 ${thresholdErrors.length} 個`)
@@ -693,6 +725,11 @@ if (SELFTEST) {
     ['check:deep-audit/synthetic-pr-check', '', false],
     ['check:deep-audit/synthetic-hook-only-check', 'PR workflow(不含 hook) 跑不到', true],
     ['check:deep-audit/synthetic-skill-only-check', '不得只住在技能裡', true],
+    ['hookActionGuards.check_story_invariants.sh', '只掛在檔案寫入上', true],
+    ['hookActionGuards.synthetic-unregistered-guard.sh', '不是已註冊的 hook', true],
+    ['hookActionGuards.check_escape_marker_abuse.sh', '讀了寫入的內容', true],
+    ['hookActionGuards.check_solo_workflow.sh', '', false],
+    ['hookActionGuards.check_main_branch_workbench.sh', '', false],
   ]
   const thresholdExpected = [
     [`${SYNTHETIC_HOOK_VAR}:SYNTHETIC_GAP_MAX_PX`, thresholdDiff.added, '新增沒有出處'],
