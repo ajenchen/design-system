@@ -461,6 +461,11 @@ if (SELFTEST) {
     '#!/usr/bin/env bash', '# 只在註解提到 /synthetic-comment-only-skill(註解不是觸發)',
     'if [ "$N" -gt 40 ]; then echo "門檻到了:先跑 /synthetic-wired-skill"; fi', '',
   ].join('\n')))
+  // 門檻出處的對照組:沒寫出處 → 進「新增沒有出處」;出處檔不存在 / 檔裡沒有這個數 → 對不上;出處對得上 → 不出現
+  source[SYNTHETIC_HOOK_VAR] += 'const SYNTHETIC_GAP_MAX_PX = 7\n'
+  source[SYNTHETIC_VIA_NPM] += '// @value-source: scripts/does-not-exist-anywhere.md\nconst SYNTHETIC_GHOST_TOLERANCE_PX = 3\n'
+  source[SYNTHETIC_EXEC_PAIR_GATE] += '// @value-source: package.json\nconst SYNTHETIC_WRONG_LIMIT = 987654321\n'
+  source[SYNTHETIC_PAIR_GATE] += 'const SYNTHETIC_OK_RATIO = 2 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md\n'
   checks['check:deep-audit/synthetic-nightly-check'] = { probe: `scripts/${SYNTHETIC_SCHEDULED_ONLY}`, lanes: reachOf(`scripts/${SYNTHETIC_SCHEDULED_ONLY}`) }
   checks['check:deep-audit/synthetic-pr-check'] = { probe: `scripts/${SYNTHETIC_PR_AND_HARNESS}`, lanes: reachOf(`scripts/${SYNTHETIC_PR_AND_HARNESS}`) }
   checks['check:deep-audit/synthetic-hook-only-check'] = { probe: `scripts/${SYNTHETIC_HOOK_VAR}`, lanes: reachOf(`scripts/${SYNTHETIC_HOOK_VAR}`) }
@@ -506,6 +511,39 @@ for (const [hook, targets] of Object.entries(hookCiCopies)) {
 }
 const hooksWithoutCiCopy = [...registeredHooks].filter(([hook, mode]) => BLOCKING_MODES.has(mode) && !(hookCiCopies[hook]?.length)).map(([hook]) => hook).sort()
 
+// ── 門檻出處(BL-279 第 6 點;rule-placement.md「觸發層級」落地「門檻出處」)──
+// 名字像閘的腳本裡,名字帶門檻字樣、值是數字字面值的常數 = 寫死的門檻。每一個要在同一行或上 3 行寫 `@value-source: <檔>`,
+// 機器驗那個檔存在、而且裡面真有這個數(整個數字,不是某個數字的一部分);讀 spec / token 拿值的不是字面值,本來就不在這裡。
+// 寫不出出處的既有門檻進凍結名單 unsourcedThresholds,只准縮 —— 寫不出真出處就不編(M36)。
+const THRESHOLD_NAME = /(?:^|_)(?:MAX|MIN|LIMIT|BUDGET|THRESHOLD|TOLERANCE|CAP|EPS|EPSILON|MARGIN|RATIO|PCT|PERCENT|PX|MS|SECONDS|MINUTES|DAYS)(?:_|$)/
+const THRESHOLD_LINE = /^\s*(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*(-?\d[\d_]*(?:\.\d+)?)\b/
+const VALUE_SOURCE = /@value-source:\s*([^\s(),;:]+)/
+const sourceFileCache = new Map()
+const sourceHasNumber = (file, value) => {
+  if (!sourceFileCache.has(file)) sourceFileCache.set(file, existsSync(join(ROOT, file)) ? read(join(ROOT, file)) : null)
+  const text = sourceFileCache.get(file)
+  if (text === null) return null
+  return new RegExp(`(?<![\\d.])${value.replace('.', '\\.')}(?![\\d])`).test(text)
+}
+const unsourcedThresholds = []
+const thresholdErrors = []
+let thresholdCount = 0
+for (const f of scripts.filter(RATCHETED_GATE).sort()) {
+  const lines = String(source[f] ?? '').split('\n')
+  lines.forEach((line, index) => {
+    const match = THRESHOLD_LINE.exec(line)
+    if (!match || !THRESHOLD_NAME.test(match[1])) return
+    thresholdCount += 1
+    const value = match[2].replace(/_/g, '')
+    const declared = VALUE_SOURCE.exec(lines.slice(Math.max(0, index - 3), index + 1).join('\n'))?.[1]
+    const id = `${f}:${match[1]}`
+    if (!declared) { unsourcedThresholds.push(id); return }
+    const found = sourceHasNumber(declared, value)
+    if (found === null) thresholdErrors.push(`${id}:@value-source 指的 ${declared} 不存在`)
+    else if (!found) thresholdErrors.push(`${id}:@value-source 指的 ${declared} 裡沒有 ${value} 這個數 —— 出處對不上就是沒有出處`)
+  })
+}
+
 // 「刻意只手動跑」的理由帳(2026-09-27):孤兒不是只有「還沒接線」一種 —— 有的是給人看截圖的探針,CI 沒有斷言可判。
 // 那種要**寫得出原因**(引得出同一件事的 CI 閘是哪一支、這支為什麼只能人看)才准留在 baseline 裡;沒寫的一律算「待接線或退役」。
 // 重記(--update-baseline)時只保留仍是孤兒的條目;已接線的自動掉出。
@@ -536,8 +574,12 @@ if (UPDATE) {
     triggerDeviations: defenseJudgement.deviations,
     hooksWithoutCiCopyCount: hooksWithoutCiCopy.length,
     hooksWithoutCiCopy,
+    // BL-279 第 6 點:寫死、寫不出出處的門檻(只准縮;補出處 = 在常數旁寫 @value-source: <檔>)
+    unsourcedThresholdsCount: unsourcedThresholds.length,
+    unsourcedThresholds,
   }, null, 2) + '\n')
-  console.log(`baseline 已更新:${orphans.length} 支孤兒(其中 ${Object.keys(manualOnly).length} 支刻意只手動跑)、${nightlyOnly.length} 支只在夜間可達、${elsewhereOnly.length} 支只在其他非 PR 面被提到、${defenseJudgement.deviations.length} 列觸發暫時偏離、${hooksWithoutCiCopy.length} 支會擋的 hook 還沒有 CI 那一份 → ${BASELINE.replace(ROOT + '/', '')}`)
+  console.log(`baseline 已更新:${orphans.length} 支孤兒(其中 ${Object.keys(manualOnly).length} 支刻意只手動跑)、${nightlyOnly.length} 支只在夜間可達、${elsewhereOnly.length} 支只在其他非 PR 面被提到、${defenseJudgement.deviations.length} 列觸發暫時偏離、${hooksWithoutCiCopy.length} 支會擋的 hook 還沒有 CI 那一份、${unsourcedThresholds.length} 個寫死的門檻沒有出處 → ${BASELINE.replace(ROOT + '/', '')}`)
+  if (thresholdErrors.length) console.log(`⚠️  門檻出處另有 ${thresholdErrors.length} 筆對不上(baseline 不收這類,照樣會紅)`)
   if (defenseJudgement.errors.length || hookCopyErrors.length) console.log(`⚠️  觸發模型另有 ${defenseJudgement.errors.length + hookCopyErrors.length} 筆清單錯誤(baseline 不收這類,照樣會紅):跑一次判定看明細`)
   process.exit(0)
 }
@@ -545,7 +587,7 @@ if (UPDATE) {
 if (!existsSync(BASELINE)) instrumentFail(`找不到 baseline(${BASELINE})—— 先跑 --update-baseline`)
 const baseline = JSON.parse(read(BASELINE))
 // 計數與清單必須一致:手改其中一個沒改另一個,棘輪比的就不是同一份東西
-for (const [countKey, listKey] of [['count', 'orphans'], ['nightlyOnlyCount', 'nightlyOnly'], ['elsewhereOnlyCount', 'elsewhereOnly'], ['triggerDeviationsCount', 'triggerDeviations'], ['hooksWithoutCiCopyCount', 'hooksWithoutCiCopy']]) {
+for (const [countKey, listKey] of [['count', 'orphans'], ['nightlyOnlyCount', 'nightlyOnly'], ['elsewhereOnlyCount', 'elsewhereOnly'], ['triggerDeviationsCount', 'triggerDeviations'], ['hooksWithoutCiCopyCount', 'hooksWithoutCiCopy'], ['unsourcedThresholdsCount', 'unsourcedThresholds']]) {
   if (!Array.isArray(baseline[listKey]) || baseline[countKey] !== baseline[listKey].length) {
     instrumentFail(`baseline 的 ${countKey}(${JSON.stringify(baseline[countKey])})與 ${listKey} 的長度(${Array.isArray(baseline[listKey]) ? baseline[listKey].length : '不是陣列'})對不上 —— 跑 --update-baseline 重記`)
   }
@@ -603,7 +645,13 @@ for (const hook of hookCopyDiff.added) console.log(`  ✗ 新增會擋卻沒有 
 if (deviationDiff.fixed.length) console.log(`↓ 觸發偏離已歸位 ${deviationDiff.fixed.length} 列:${deviationDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
 if (hookCopyDiff.fixed.length) console.log(`↓ 已有 CI 那一份的 hook ${hookCopyDiff.fixed.length} 支:${hookCopyDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
 // 名單只准縮:縮了沒重記也紅(與上面三份不同 —— 那三份縮了只提醒,這兩份是新的,一開始就照 audit-gate-meta-test-coverage 的嚴格版)
-const defenseRed = defenseErrors.length + deviationDiff.added.length + hookCopyDiff.added.length + deviationDiff.fixed.length + hookCopyDiff.fixed.length
+const thresholdDiff = ratchet(unsourcedThresholds, baseline.unsourcedThresholds)
+console.log(`門檻出處:名字像閘的腳本裡寫死的門檻 ${thresholdCount} 個;沒有出處 ${unsourcedThresholds.length} 個(baseline ${baseline.unsourcedThresholdsCount});出處對不上 ${thresholdErrors.length} 個`)
+for (const error of thresholdErrors) console.log(`  ✗ ${error}`)
+for (const id of thresholdDiff.added) console.log(`  ✗ 新增沒有出處的門檻:${id} —— 在同一行或上 3 行寫 @value-source: <檔>(那個檔裡要真的有這個數),或改成讀 spec / token`)
+if (thresholdDiff.fixed.length) console.log(`↓ 已補出處(或已移除)的門檻 ${thresholdDiff.fixed.length} 個:${thresholdDiff.fixed.slice(0, 8).join(', ')}${thresholdDiff.fixed.length > 8 ? ' …' : ''}\n   → 跑 --update-baseline`)
+const defenseRed = defenseErrors.length + deviationDiff.added.length + hookCopyDiff.added.length + deviationDiff.fixed.length + hookCopyDiff.fixed.length +
+  thresholdErrors.length + thresholdDiff.added.length + thresholdDiff.fixed.length
 
 const red = orphanDiff.added.length + nightlyDiff.added.length + elsewhereDiff.added.length + staleManual.length + defenseRed
 
@@ -646,6 +694,20 @@ if (SELFTEST) {
     ['check:deep-audit/synthetic-hook-only-check', 'PR workflow(不含 hook) 跑不到', true],
     ['check:deep-audit/synthetic-skill-only-check', '不得只住在技能裡', true],
   ]
+  const thresholdExpected = [
+    [`${SYNTHETIC_HOOK_VAR}:SYNTHETIC_GAP_MAX_PX`, thresholdDiff.added, '新增沒有出處'],
+    [`${SYNTHETIC_VIA_NPM}:SYNTHETIC_GHOST_TOLERANCE_PX`, thresholdErrors, '不存在'],
+    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_WRONG_LIMIT`, thresholdErrors, '裡沒有 987654321'],
+  ]
+  for (const [id, list, phrase] of thresholdExpected) {
+    const pass = list.some((entry) => entry.startsWith(id) && (list === thresholdDiff.added || entry.includes(phrase)))
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 門檻出處 ${id}:應紅(${phrase})`)
+  }
+  const okId = `${SYNTHETIC_PAIR_GATE}:SYNTHETIC_OK_RATIO`
+  const okPass = !unsourcedThresholds.includes(okId) && !thresholdErrors.some((entry) => entry.startsWith(okId))
+  if (!okPass) ok = false
+  console.log(`  ${okPass ? '✓' : '✗'} selftest 門檻出處 ${okId}:出處對得上,應綠`)
   for (const [id, phrase, mustRed] of defenseExpected) {
     const hits = defenseErrors.filter((error) => error.startsWith(`${id}:`))
     const pass = mustRed ? hits.some((error) => error.includes(phrase)) : hits.length === 0
