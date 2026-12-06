@@ -6273,7 +6273,7 @@
         "notes/b160/reports/cal3-review.md 第一段第 5 節 N1(實量,d67a22811 的建置、narrow-window@lg):Main 376、工具列帶 data-overflowing,最後一顆右緣在 Main 右緣內 18px —— 右側 loose 內距 24 被吃掉 6;標題下限 160 時(cal2-impl.md:125)「…」右緣超出模擬視窗約 14px,改 128 後已不再超出",
         "packages/design-system/src/components/Calendar/calendar.stories.tsx:555(合併後行號;d67a22811 為 :553)「窄視窗」範例註解仍寫「寬鬆密度細列 64 → Main 376,比工具列收完的 382 窄 6,工具列帶 data-overflowing(2026-12-04 cal2 停下點,交協調者;2026-12-05 標題下限 128 後實量仍帶)」,沒寫「…」已不再超出、只吃掉右側 6 —— 註解待更新",
         "cal2 的停下點原處:notes/b160/reports/cal2-impl.md:125(用一個 Main 最小寬兩種密度不能同時成立,範例前提「視窗 440 不出捲軸」是範例畫面,沒自己選)、cal2-review.md:300",
-        "2026-12-06 決定:160 檢視頁(第二份)A 題留言串,user 先問「調小標題最小寬度不就好了嗎？甚至更精緻的做法可能是可以根據情況不同？但這些都是消費者可以自己去客製化調整的就好了吧？」,AI 回建議丁(範例自己傳較小的標題下限),user 條件同意,逐字「確保此方式足夠通用且符合我們ds一致的設計語言就照你建議」。條件查證:(1) AI 回覆裡「依目前檢視傳不同下限」違反 calendar.spec.md「窄寬」條「階梯只看工具列寬、與標題長短無關」(同寬切檢視會換階)→ 改成一個行事曆一個值、取提供的檢視裡必須完整的最長標題;這則只有月檢視(views 預設)→ zh-TW 月 89 → 96;(2) 同段末句「不是調下限」字面衝突 → 依 D13「越小越好、每個地方可以不同」改寫成「先看下限是不是照提供的檢視取的;已經是可接受的最小值仍放不下才是 Main 最小寬的事」【AI 推導,已向 user 說明可撤回】。落地:calendar.stories.tsx NarrowWindow titleMinWidth={96} + 說明、calendar.spec.md 標題條兩處、calendar-props.tsx titleMinWidth 註解。實量(本機建置,1280×900):寬鬆密度 Main 376、標題 122、左 24 / 右 24、不帶 data-overflowing、沒有水平捲軸;標準密度 Main 392、標題 106、「新事件」回到工具列(少收一階,AI 回覆時已預告)、左右 16"
+        "2026-12-06 決定:160 檢視頁(第二份)A 題留言串,user 先問「調小標題最小寬度不就好了嗎？甚至更精緻的做法可能是可以根據情況不同？但這些都是消費者可以自己去客製化調整的就好了吧？」,AI 回建議丁(範例自己傳較小的標題下限),user 條件同意,逐字「確保此方式足夠通用且符合我們ds一致的設計語言就照你建議「丁」」(留言 00:01:59 發、00:02:35 編輯,編輯後版本)。條件查證:(1) AI 回覆裡「依目前檢視傳不同下限」違反 calendar.spec.md「窄寬」條「階梯只看工具列寬、與標題長短無關」(同寬切檢視會換階)→ 改成一個行事曆一個值、取提供的檢視裡必須完整的最長標題;這則只有月檢視(views 預設)→ zh-TW 月 89 → 96;(2) 同段末句「不是調下限」字面衝突 → 依 D13「越小越好、每個地方可以不同」改寫成「先看下限是不是照提供的檢視取的;已經是可接受的最小值仍放不下才是 Main 最小寬的事」【AI 推導,已向 user 說明可撤回】。落地:calendar.stories.tsx NarrowWindow titleMinWidth={96} + 說明、calendar.spec.md 標題條兩處、calendar-props.tsx titleMinWidth 註解。實量(本機建置,1280×900):寬鬆密度 Main 376、標題 122、左 24 / 右 24、不帶 data-overflowing、沒有水平捲軸;標準密度 Main 392、標題 106、「新事件」回到工具列(少收一階,AI 回覆時已預告)、左右 16"
       ],
       "doneRef": "0.1.0-beta.160"
     },
@@ -6632,11 +6632,12 @@
       "status": "open",
       "verifiedAt": "f7f55380a",
       "valueGate": "recordOnly",
-      "title": "下拉箭頭實畫 1.33px、主圖示實畫 1.17px(base.css 覆寫),箭頭比主圖示略粗 —— user 2026-11-28 核准 C 時決策頁寫的「線粗維持 1.33px(跟主圖示同粗)」前提不成立;要不要改成真的同粗待 user 決定",
+      "title": "下拉箭頭實畫 1.33px、主圖示實畫 1.17px(base.css 覆寫),箭頭比主圖示略粗 —— user 2026-11-28 核准 C 時決策頁寫的「線粗維持 1.33px(跟主圖示同粗)」前提不成立;user 2026-12-06 定案乙:箭頭跟旁邊主圖示同粗,0.1.0-beta.161 做",
       "rootCause": "disclosure-arrow-stroke-premise-wrong",
       "suggestion": "列進決策頁(product-ui-ux-decision):甲 維持現況(箭頭 1.33 略粗,規格已照實改寫);乙 箭頭改 1.17 / 1.46 與主圖示真的同粗(DISCLOSURE_INDICATOR_STROKE_PX 改值,同族 Chip / TabsTrigger 箭頭一起)。附 md / lg 放大對照圖",
       "evidence": [
-        "0.1.0-beta.160 收尾查證:packages/design-system/src/styles/base.css:24 `.lucide[stroke-width='2'] { stroke-width: 1.75 }` → 主圖示 16px 實畫 1.75 × 16 / 24 = 1.17px;button.tsx 箭頭帶 absoluteStrokeWidth、DISCLOSURE_INDICATOR_STROKE_PX md 4/3 = 1.33px(tokens/uiSize/icon-size.ts:64);button.spec.md「下拉箭頭的尺寸」與 icon-size.ts 註解已改寫成實況(2026-12-06)"
+        "0.1.0-beta.160 收尾查證:packages/design-system/src/styles/base.css:24 `.lucide[stroke-width='2'] { stroke-width: 1.75 }` → 主圖示 16px 實畫 1.75 × 16 / 24 = 1.17px;button.tsx 箭頭帶 absoluteStrokeWidth、DISCLOSURE_INDICATOR_STROKE_PX md 4/3 = 1.33px(tokens/uiSize/icon-size.ts:64);button.spec.md「下拉箭頭的尺寸」與 icon-size.ts 註解已改寫成實況(2026-12-06)",
+        "2026-12-06 決定:160 檢視頁(第二份)B 題留言串,user 先問「我們不同尺寸sm,md,lg的icon都同粗嗎？還是這些不同尺寸的筆畫粗線都是直接scale?看到底怎樣，箭頭應該比照辦理吧？」;AI 查證回覆:主圖示是等比(線粗 = 圖示框 × 1.75/24,xs / sm / md 1.17、lg 1.46),箭頭的 4/3、5/3 是拿 lucide 原廠 2 算的、漏了 base.css 調細成 1.75,「比照辦理」= 乙(每個尺寸箭頭跟旁邊主圖示同粗,照原本排在 0.1.0-beta.161 做);user 回「箭頭跟旁邊主圖示同粗就沒問題」(2026-12-06 00:12)。→ 定案乙,0.1.0-beta.161 實作:DISCLOSURE_INDICATOR_STROKE_PX 改成主圖示同一條「1.75/24 × 主圖示框」(md 1.17、lg 1.46),Button / Chip / Tabs 的箭頭一起改、重拍有箭頭的基準圖給 user 看"
       ]
     },
     {

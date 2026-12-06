@@ -4,5 +4,5 @@
   "update_baseline": true,
   "reference_ref": "",
   "reason": "0.1.0-beta.160 合併前重拍 curated 基準:表格列高合成一套(BL-168)、錯誤清單、看板範例等這版改到畫面的,給 user 逐張說「可以改」;2026-12-06 lucide-react 1.88 與行事曆窄視窗範例(BL-249)改動後重拍(兩者都是拍攝依據)",
-  "requestedAt": "2026-12-06T00:12:04.883Z"
+  "requestedAt": "2026-12-06T00:14:42.625Z"
 }
