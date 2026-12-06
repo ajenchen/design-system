@@ -5,7 +5,7 @@
  *         Retire rate 的 N / M 與百分比算得對、D1–D10 每維恰好一個判定、Retired 每項附 grep、
  *         metric snapshot 那一筆是這一輪寫的(base 與 --base 同一個 commit;不比日期)且數字與報告一致、
  *         Phase 1 每個 ID 都有結局(區間內、Prune-Items 列了這個 ID 的 commit,或「沒做 + 理由」),
- *         而且每個 prune commit 都記了 Prune-Items 與 Phase0-After
+ *         而且每個 prune commit 都記了 Prune-Items 與 Phase0-After(範本寫了第四格之後的 commit 要四格:最後一格 = memory 索引條數)
  *   紅: (a)–(i) 任一項拿掉一段 —— 少一段、少一列數字、百分比算錯、某維兩個判定、Retired 某項沒附 grep、snapshot 對不上、
  *       某個 ID 沒有結局或理由寫「下次再做 / 時間不夠」、sha 不在區間、引用的 commit 的 Prune-Items 沒有這個 ID(或根本不是
  *       prune commit)、prune commit 缺 trailer、Prune-Items 不是 ID 清單,
@@ -86,6 +86,11 @@ const LEADING_SKIP = /^[\s::*`|—–-]*(?:沒做|未做|不做)(.*)$/
 const SHA_ONLY = /^[0-9a-f]{7,40}$/
 const ARROW_WITH_NUMBERS = /\d[^\n]*?(?:→|->)[^\n]*?\d/
 const PHASE0_FORMAT = /^\d[\d,]*\s*\/\s*\d[\d,]*\s*\/\s*\d[\d,]*/
+// 第四格 = memory 索引條數(session_start Check 8 的增量基準,BL-017 D8-01 修正,2026-12-07):四格都是數字、後面不得接字 ——
+// Check 8 讀第四格的寫法同樣要求整格是數字,這裡與它對齊,免得 validator 綠、hook 卻讀不出。
+const PHASE0_FORMAT_WITH_MEMORY = /^\d[\d,]*\s*\/\s*\d[\d,]*\s*\/\s*\d[\d,]*\s*\/\s*\d[\d,]*\s*$/
+// 第四格從哪個 commit 起必填:那個 commit 自己的 tree 裡,範本(TEMPLATE_PATH)已寫了這個佔位字。看內容不看日期,同 ruleInForce。
+const MEMORY_CELL_MARKER = '<memory 索引條數>'
 
 class InstrumentError extends Error {}
 
@@ -291,6 +296,17 @@ function ruleInForce(sha) {
   return inForceCache.get(sha)
 }
 
+const memoryCellCache = new Map()
+
+/** 第四格必填 = 那個 commit 自己的 tree 裡,範本已寫了 MEMORY_CELL_MARKER(範本不在那棵樹 = 還沒有這條規則)。 */
+function memoryCellInForce(sha) {
+  if (!memoryCellCache.has(sha)) {
+    const result = gitResult(['show', `${sha}:${TEMPLATE_PATH}`])
+    memoryCellCache.set(sha, result.ok && result.stdout.includes(MEMORY_CELL_MARKER))
+  }
+  return memoryCellCache.get(sha)
+}
+
 /** 不靠 git 的 trailer 解析:派工格式在 Phase0-After 與 Co-Authored-By 之間隔了空行,git 只認最後一段。 */
 function lastLine(message, key) {
   let value = null
@@ -333,8 +349,12 @@ function checkCommits(commits, { findingsPriority = new Map() } = {}) {
       if (leftover) problems.push(`${tag} 的 Prune-Items「${short(items)}」不是 ID 清單:除了 ID 與分隔符(空白、逗號、頓號、斜線)還有「${short(leftover)}」`)
     }
     const phase0 = lastLine(commit.message, 'Phase0-After')
-    if (!phase0) problems.push(`${tag} 缺 Phase0-After(<bootstrap 行數>/<hook 數>/<meta-patterns 字數>)`)
-    else if (!PHASE0_FORMAT.test(phase0)) problems.push(`${tag} 的 Phase0-After「${short(phase0)}」不是 <bootstrap 行數>/<hook 數>/<meta-patterns 字數>`)
+    const needsMemory = memoryCellInForce(commit.sha)
+    const phase0Shape = needsMemory
+      ? `<bootstrap 行數>/<hook 數>/<meta-patterns 字數>/${MEMORY_CELL_MARKER}`
+      : '<bootstrap 行數>/<hook 數>/<meta-patterns 字數>'
+    if (!phase0) problems.push(`${tag} 缺 Phase0-After(${phase0Shape})`)
+    else if (!(needsMemory ? PHASE0_FORMAT_WITH_MEMORY : PHASE0_FORMAT).test(phase0)) problems.push(`${tag} 的 Phase0-After「${short(phase0)}」不是 ${phase0Shape}`)
     const declared = /\bP2[EH]?\b/i.test(lastLine(commit.message, 'Prune-Priority') ?? '')
     const fromFindings = ids.filter((id) => /^P2/.test(findingsPriority.get(id) ?? ''))
     if ((declared || fromFindings.length) && ids.length > 1) {

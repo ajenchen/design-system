@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, resolve } from 'node:path'
@@ -29,7 +28,8 @@ const lines = content => content.length === 0 ? 0 : content.replace(/\n$/, '').s
 // memory 索引條目的數法(M17)。拿條數去比 contract.json maxIndexEntries 的呼叫端(session_start Check 8 的註解指回這裡、不重列):
 //   - CI:本檔 validateMemoryContract(無參數執行)
 //   - SessionStart Check 8:`--index-budget`(test_session_start_governance_check.sh Test 16 的 (a)(d) 兩格,換回數檔就紅)
-//   - SessionStart Check 8 的 soft 增量基準:`--index-entries-at=<commit>`(readMemoryIndexEntriesAt;Test 16 的 (g)–(j) 四格)
+//   - /knowledge-prune 的 prune commit 用 `--index-budget` 的 entries 寫 Phase0-After 第四格,SessionStart Check 8 的 soft
+//     增量基準讀那個數字(不讀樹;Test 16 的 (g)–(k) 五格,其中 (k) 是 squash 合回情境)
 //   - scripts/score-infra-best-practice.mjs D3:readMemoryIndexBudget(test-score-infra-best-practice.mjs 的 D3 那格,換回數檔就紅)
 // 另有一處數 memory、但不比上限:stop_passive_logging.sh 遙測欄位 memory_entries 數內容檔(扣 MEMORY.md / README.md);
 // 本檔 validateMemoryContract 的 inventory 檢查要求索引連結 = 內容檔,所以在 CI 綠的樹上兩者相等。
@@ -48,21 +48,6 @@ export function readMemoryIndexBudget({ root = ROOT } = {}) {
   const indexPath = resolve(directory, contract.index)
   regular(indexPath, 'memory index')
   return { entries: memoryIndexLinks(readFileSync(indexPath, 'utf8')).length, maxIndexEntries: contract.maxIndexEntries }
-}
-
-// SessionStart Check 8 的 soft 增量基準(BL-017,2026-12-06;同 Check 7 的 D6-B90 棘輪):某個 commit 樹裡的索引條數。
-// 數法同上(memoryIndexLinks);索引檔名讀現行 contract.json(檔名沒換過)。那個 commit 沒有索引檔 = 0 條;
-// commit 解不開、git 失敗 → 丟錯,呼叫端印「量不到」,不當成 0 條(M37)。
-export function readMemoryIndexEntriesAt(rev, { root = ROOT } = {}) {
-  invariant(typeof rev === 'string' && /^[0-9a-f]{7,64}$/.test(rev), `revision must be a hex commit id:${rev}`)
-  const directory = resolve(root, 'governance/memory')
-  const contract = json(resolve(directory, 'contract.json'), 'memory contract')
-  invariant(typeof contract.index === 'string' && contract.index === basename(contract.index), 'memory contract index must be a bare file name')
-  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
-  const commit = git('rev-parse', '--verify', '--quiet', `${rev}^{commit}`).trim()
-  const path = `governance/memory/${contract.index}`
-  if (git('ls-tree', '--name-only', commit, '--', path).trim() === '') return { rev: commit, entries: 0 }
-  return { rev: commit, entries: memoryIndexLinks(git('show', `${commit}:${path}`)).length }
 }
 
 export function validateMemoryContract({ root = ROOT } = {}) {
@@ -105,14 +90,7 @@ export function validateMemoryContract({ root = ROOT } = {}) {
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
 if (isMain) {
   const args = process.argv.slice(2)
-  if (args.length === 1 && args[0].startsWith('--index-entries-at=')) {
-    try {
-      console.log(JSON.stringify(readMemoryIndexEntriesAt(args[0].slice('--index-entries-at='.length))))
-    } catch (error) {
-      console.error(`Memory index entries-at FAIL: ${error.message}`)
-      process.exit(1)
-    }
-  } else if (args.length === 1 && args[0] === '--index-budget') {
+  if (args.length === 1 && args[0] === '--index-budget') {
     try {
       console.log(JSON.stringify(readMemoryIndexBudget()))
     } catch (error) {
@@ -128,7 +106,7 @@ if (isMain) {
       process.exit(1)
     }
   } else {
-    console.error('usage: node scripts/validate-memory-contract.mjs [--index-budget | --index-entries-at=<commit>]')
+    console.error('usage: node scripts/validate-memory-contract.mjs [--index-budget]')
     process.exit(2)
   }
 }

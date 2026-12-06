@@ -17,8 +17,8 @@
 #  14. 上次 prune 181 天 — BLOCKER;100 天 — 安靜(Check 2)
 #  15. 靜態:hook 裡沒有「只累加、從不讀」的變數(含合成檔對照組)
 #  16. memory 索引條數(Check 8):上限 +1 → BLOCKER;等於上限 → 不出 BLOCKER(soft 照舊);索引與檔數分開數;
-#      上限讀 contract;量具失效 → 點名「量不到」;soft 增量棘輪(BL-017):條數 = 最近 prune commit 樹裡的條數 → 靜默、
-#      多 1 → 響、shallow / 基準讀不出 → 「量不到」
+#      上限讀 contract;量具失效 → 點名「量不到」;soft 增量棘輪(BL-017):條數 = 最近 prune commit 的 Phase0-After 第四格 → 靜默、
+#      多 1 → 響、shallow / 第四格讀不出 → 「量不到」、squash 合回後同版新增 → 照響、舊的三格 → 照舊響
 #  17. 主資料夾落後遠端 main(Check 13)
 #  18. 雲端 session 把 Node 釘到 scripts/.node-version(Check 11 (f)):寫一行 / 冪等 / source 後拿到那版 / 本機不寫 / 版本不符點名 / 唯讀不寫
 #  19. 真實入口 run-provider-hook.mjs 把 CLAUDE_CODE_REMOTE / CLAUDE_ENV_FILE 交到 hook(對照組:不帶就沒有)
@@ -471,12 +471,16 @@ teardown_proj
 #   (d) 索引 MAX−3 條、MAX+2 個內容檔 → 安靜(改前數檔數會出 BLOCKER —— 這格也分得出新舊數法)
 #   (e) contract 的 maxIndexEntries 改成 10、索引 11 條 → BLOCKER「hard 10」(證明上限是讀 contract 的)
 #   (f) 有 contract、沒有 validator → PRUNE_TRIGGERS 點名「量不到」,不出 BLOCKER(量具失效不當成沒超標)
-#   soft 增量棘輪(BL-017,2026-12-06;基準 = 最近一個帶 Phase0-After 的 commit 樹裡的索引條數)。(b) 沒有 prune commit = 照舊響,是這組的對照:
-#   (g) 先一個 prune commit 樹裡 MAX−2 條、後一個 prune commit 樹裡 MAX−1 條,現在 MAX−1 條 → 靜默
+#   soft 增量棘輪(BL-017;基準 = 最近一個 prune commit 最後一行 Phase0-After 的第四格,2026-12-07 起讀訊息、不讀樹)。
+#   (b) 沒有 prune commit = 照舊響,是這組的對照:
+#   (g) 先一個 prune commit 記 MAX−2、後一個記 MAX−1,現在 MAX−1 條 → 靜默
 #       (改前 ≥ MAX−2 就響;讀到較早那個 commit 也會響 —— 這格同時證明讀的是最近那個)
-#   (h) prune commit 樹裡 MAX−1 條,現在 MAX 條 → 響,點名基準 MAX−1,不出 BLOCKER
+#   (h) prune commit 記 MAX−1,現在 MAX 條 → 響,點名基準 MAX−1,不出 BLOCKER
 #   (i) 同 (g) 的條數,但 shallow clone 看不到 prune commit → 「量不到」(量不到 ≠ 沒有變多,M37)
-#   (j) prune commit 在,validator 不認 --index-entries-at(舊版 / 壞掉)→ 「量不到」,點名讀不出
+#   (j) prune commit 在,第四格不是數字 → 「量不到」,點名第四格讀不出
+#   (k) release squash 合回:一個 commit、樹裡 MAX−1 條(整版收尾),訊息裡 prune 那段記 MAX−2 → 響,點名基準 MAX−2
+#       (0.1.0-beta.161 規格核對必修 1:改前讀那個 commit 的樹 = MAX−1,同版 prune 之後才加的條目被吃進基準 → 靜默)
+#   (l) 本規則之前的三格 prune commit(沒有第四格)、現在 MAX−1 條 → 照舊響「建議排程」(沒有基準 = 不放行)
 echo "Test 16: Check 8 counts MEMORY.md index entries against contract maxIndexEntries"
 REPO_ROOT_16="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 MAX_16=$(jq -r '.maxIndexEntries' "$REPO_ROOT_16/governance/memory/contract.json")
@@ -505,28 +509,38 @@ if printf '%s' "$MAX_16" | grep -qE '^[0-9]+$' && [ "$MAX_16" -ge 4 ]; then
     && mv "$TMP_PROJ/contract.tmp" "$TMP_PROJ/governance/memory/contract.json"
   run_hook; E_16="$EXIT|$STDOUT_TEXT"; teardown_proj
   setup_proj; memory_fixture $((MAX_16 + 1)) 0; run_hook; F_16="$EXIT|$STDOUT_TEXT"; teardown_proj
-  prune_commit_16() {  # 把目前的 governance/memory 與 scripts 一起提交成 prune commit
+  prune_commit_16() {  # 把目前的 governance/memory 與 scripts 一起提交成 prune commit;$2 = Phase0-After 第四格(空 = 舊的三格)
     git -C "$TMP_PROJ" add governance/memory scripts
     fixture_commit "prune(knowledge-prune D8-$1): fixture
 
 Prune-Items: D8-$1
-Phase0-After: 5/0/100"
+Phase0-After: 5/0/100${2:+/$2}"
   }
-  setup_proj; memory_fixture $((MAX_16 - 2)) 1; prune_commit_16 01
-  write_memory_index $((MAX_16 - 1)); prune_commit_16 02
+  setup_proj; memory_fixture $((MAX_16 - 2)) 1; prune_commit_16 01 $((MAX_16 - 2))
+  write_memory_index $((MAX_16 - 1)); prune_commit_16 02 $((MAX_16 - 1))
   run_hook; G_16="$EXIT|$STDOUT_TEXT"; teardown_proj
-  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 03
+  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 03 $((MAX_16 - 1))
   write_memory_index "$MAX_16"
   run_hook; H_16="$EXIT|$STDOUT_TEXT"; teardown_proj
-  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 04
+  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 04 $((MAX_16 - 1))
   fixture_commit "淺層邊界(標成 shallow 之後,上面的 prune commit 看不到)"
   git -C "$TMP_PROJ" rev-parse HEAD > "$(git -C "$TMP_PROJ" rev-parse --absolute-git-dir)/shallow"
   run_hook; I_16="$EXIT|$STDOUT_TEXT"; teardown_proj
-  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 05
-  printf '%s\n' "if (process.argv[2] === '--index-budget') console.log(JSON.stringify({ entries: $((MAX_16 - 1)), maxIndexEntries: ${MAX_16} }))" \
-    "else { console.error('usage: node scripts/validate-memory-contract.mjs [--index-budget]'); process.exit(2) }" \
-    > "$TMP_PROJ/scripts/validate-memory-contract.mjs"
+  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 05 "待量"
   run_hook; J_16="$EXIT|$STDOUT_TEXT"; teardown_proj
+  setup_proj; memory_fixture $((MAX_16 - 1)) 1
+  git -C "$TMP_PROJ" add governance/memory scripts
+  fixture_commit "0.1.0-beta.999:整版 squash 合回(prune 之後同版又加了一條 memory)
+
+* prune(knowledge-prune D8-06): fixture
+
+Prune-Items: D8-06
+Phase0-After: 5/0/100/$((MAX_16 - 2))
+
+* 同版別包:memory 索引加一條(沒被 prune 判過)"
+  run_hook; K_16="$EXIT|$STDOUT_TEXT"; teardown_proj
+  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 07
+  run_hook; L_16="$EXIT|$STDOUT_TEXT"; teardown_proj
   CHECK_16=""
   case "$A_16" in "0|"*BLOCKER*"Memory index entries $((MAX_16 + 1))(hard ${MAX_16} = governance/memory/contract.json maxIndexEntries"*) ;; *) CHECK_16="${CHECK_16} a" ;; esac
   case "$B_16" in *BLOCKER*) CHECK_16="${CHECK_16} b" ;; "0|"*"Memory index entries ${MAX_16}(soft $((MAX_16 - 2)) trigger"*) ;; *) CHECK_16="${CHECK_16} b" ;; esac
@@ -535,16 +549,19 @@ Phase0-After: 5/0/100"
   case "$E_16" in "0|"*BLOCKER*"Memory index entries 11(hard 10 = "*) ;; *) CHECK_16="${CHECK_16} e" ;; esac
   case "$F_16" in *BLOCKER*) CHECK_16="${CHECK_16} f" ;; "0|"*"Memory index 量不到"*) ;; *) CHECK_16="${CHECK_16} f" ;; esac
   [ "$G_16" = "0|" ] || CHECK_16="${CHECK_16} g"
-  case "$H_16" in *BLOCKER*) CHECK_16="${CHECK_16} h" ;; "0|"*"Memory index entries ${MAX_16}(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap)> 上次 prune 收尾時的 $((MAX_16 - 1)) 條"*) ;; *) CHECK_16="${CHECK_16} h" ;; esac
+  case "$H_16" in *BLOCKER*) CHECK_16="${CHECK_16} h" ;; "0|"*"Memory index entries ${MAX_16}(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap)> 上次 prune 記下的 $((MAX_16 - 1)) 條"*) ;; *) CHECK_16="${CHECK_16} h" ;; esac
   case "$I_16" in *BLOCKER*) CHECK_16="${CHECK_16} i" ;; "0|"*"Memory index entries $((MAX_16 - 1))"*"增量基準量不到"*"shallow clone"*) ;; *) CHECK_16="${CHECK_16} i" ;; esac
-  case "$J_16" in *BLOCKER*) CHECK_16="${CHECK_16} j" ;; "0|"*"Memory index entries $((MAX_16 - 1))"*"增量基準量不到"*"索引條數讀不出"*) ;; *) CHECK_16="${CHECK_16} j" ;; esac
+  case "$J_16" in *BLOCKER*) CHECK_16="${CHECK_16} j" ;; "0|"*"Memory index entries $((MAX_16 - 1))"*"增量基準量不到"*"第四格讀不出"*) ;; *) CHECK_16="${CHECK_16} j" ;; esac
+  case "$K_16" in *BLOCKER*) CHECK_16="${CHECK_16} k" ;; "0|"*"Memory index entries $((MAX_16 - 1))(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap)> 上次 prune 記下的 $((MAX_16 - 2)) 條"*) ;; *) CHECK_16="${CHECK_16} k" ;; esac
+  case "$L_16" in *BLOCKER*|*"上次 prune"*) CHECK_16="${CHECK_16} l" ;; "0|"*"Memory index entries $((MAX_16 - 1))(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap). /knowledge-prune 建議排程"*) ;; *) CHECK_16="${CHECK_16} l" ;; esac
   if [ -z "$CHECK_16" ]; then
-    echo "  PASS  Test 16 index entries vs contract cap (a)–(j)"; PASS=$((PASS+1))
+    echo "  PASS  Test 16 index entries vs contract cap (a)–(l)"; PASS=$((PASS+1))
   else
     echo "  FAIL  Test 16 failing cells:${CHECK_16}"
     echo "    a='${A_16:0:220}'"; echo "    b='${B_16:0:220}'"; echo "    c='${C_16:0:220}'"
     echo "    d='${D_16:0:220}'"; echo "    e='${E_16:0:220}'"; echo "    f='${F_16:0:220}'"
     echo "    g='${G_16:0:220}'"; echo "    h='${H_16:0:220}'"; echo "    i='${I_16:0:220}'"; echo "    j='${J_16:0:220}'"
+    echo "    k='${K_16:0:220}'"; echo "    l='${L_16:0:220}'"
     FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 16"
   fi
 else
