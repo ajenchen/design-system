@@ -148,7 +148,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 |---|---|---|
 | T1 | 需要人的產品 / UI / UX 判斷? | 人為(`human`);但「需要人看了」由機器偵測並提出(例:預覽看得見的檔變了 → 檢視頁與發版同意) |
 | T2 | 只在發布時有意義(npm 讀回、已發布的頁、下游升級)? | 發版步驟(`release`,`infra/governance/release-workflow.json`) |
-| T3 | 沒有任何 commit 也會變壞(上游公告、registry、到期日、已發布產物、下游 repo)? | 排程(`scheduled`);**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它,否則 pr-checks 擋 |
+| T3 | 沒有任何 commit 也會變壞(上游公告、registry、到期日、已發布產物、下游 repo)? | 排程(`scheduled`);**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名那支 workflow 檔,否則 release:auto 停在合併前(`DEFENSE_ESCALATION_UNTRACKED`) |
 | T4 | 確定性、不需判斷、防壞東西進 main? | PR CI 必過(`pr-ci`)。能 1 秒內在寫入當下判的另加 hook 當加速器(hook 不是信任邊界)。PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級 |
 | T5 | 要 AI 判斷、不需要人(深度稽核、相似 bug 掃描、prune、糾正整理)? | AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得 |
 | T6 | 以上皆否 | 不該存在,或併入既有一列(清單不收這一類) |
