@@ -54,7 +54,7 @@ const BUILD = resolve(ROOT, arg('static', 'storybook-static'))
 const CONCURRENCY = Math.max(1, Number(arg('concurrency', '4')))
 const ONLY = arg('only', '') ? arg('only', '').split(',').filter(Boolean) : null
 const DUMP = arg('dump', '')
-const SETTLE_FRAMES = 2
+const SETTLE_FRAMES = 10
 const MAX_INSTRUMENT_FAILURES = 25
 
 /**
