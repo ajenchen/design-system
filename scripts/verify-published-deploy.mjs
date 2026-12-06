@@ -17,6 +17,13 @@
 //   NETLIFY_LIVE_BASIC_AUTH=user:password node scripts/verify-published-deploy.mjs --live
 //   NETLIFY_PREVIEW_PASSWORD=xxx node scripts/verify-published-deploy.mjs --live # legacy dashboard gate
 //   … --live --site=<origin>   # L3 改驗別的部署(例:deploy preview,或本機起的 Storybook 建置 —— 驗 L3 本身用)
+//   node scripts/verify-published-deploy.mjs --against=latest-release   # 每日排程用(verify-published-consumer.yml)
+//
+// --against=latest-release(2026-12-06,BL-279):L2 的比對基準改成「最近一次 GitHub Release 那個 tag 的 template」,
+// 不是工作樹。鏡像只在發版時從 release tag 建(mirror-to-published-template.yml),所以發版之間 main 改了
+// template 的 .storybook/main.ts、還沒發版時,拿工作樹比必然不同 —— 那是「還沒發」,不是「鏡像壞了」;排程拿工作樹比
+// 會每天假紅到下一次發版。release tag 由 gh 讀(repo 名讀 infra/governance/release-workflow.json automation.repository);
+// 讀不到 tag 或那個 tag 的檔 = 儀器失效(紅,寫明讀不到),不退回工作樹。
 //
 // L3 開故事的等待(2026-09-25,M37):原本每則故事**開一個新分頁**(`--single-process` 沙箱下同一個瀏覽器反覆
 // newPage / close 不穩)、`goto(networkidle)` 失敗還 `.catch` 吞掉,再**固定睡 2.5 / 4 秒**當「渲染好了」的代理 ——
@@ -37,6 +44,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLISHED_REPO = 'ajenchen/ds-product-template'
 const SITE = (process.argv.find((a) => a.startsWith('--site='))?.slice('--site='.length) || 'https://ds-product-template.netlify.app').replace(/\/+$/, '')
 const WANT_LIVE = process.argv.includes('--live')
+const AGAINST = process.argv.find((a) => a.startsWith('--against='))?.slice('--against='.length) || 'worktree'
+if (!['worktree', 'latest-release'].includes(AGAINST)) { console.error(`--against 只收 worktree / latest-release(收到 ${AGAINST})`); process.exit(2) }
+const TEMPLATE_MAIN = 'template/ds-product-template/.storybook/main.ts'
 
 let failed = false
 const fail = (m) => { console.error('❌ ' + m); failed = true }
@@ -56,13 +66,25 @@ try {
 
 // ── L2 source→published 同步(.storybook/main.ts parity)─────────────────
 try {
-  const localMain = readFileSync(join(ROOT, 'template/ds-product-template/.storybook/main.ts'), 'utf8')
+  let localMain
+  let baseLabel = '本地 template'
+  if (AGAINST === 'latest-release') {
+    const sourceRepo = JSON.parse(readFileSync(join(ROOT, 'infra/governance/release-workflow.json'), 'utf8')).automation.repository
+    const tag = execSync(`gh release list --repo ${sourceRepo} --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty'`, { cwd: ROOT, encoding: 'utf8' }).trim()
+    if (!/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/.test(tag)) throw new Error(`讀不到最近一次 release 的 tag(拿到「${tag}」)—— 量不到,不退回工作樹`)
+    const sourceB64 = execSync(`gh api 'repos/${sourceRepo}/contents/${TEMPLATE_MAIN}?ref=${tag}' --jq '.content'`, { cwd: ROOT, encoding: 'utf8' }).trim()
+    if (!sourceB64) throw new Error(`讀不到 ${tag} 的 ${TEMPLATE_MAIN}`)
+    localMain = Buffer.from(sourceB64, 'base64').toString('utf8')
+    baseLabel = `${tag} 的 template`
+  } else {
+    localMain = readFileSync(join(ROOT, TEMPLATE_MAIN), 'utf8')
+  }
   const b64 = execSync(`gh api repos/${PUBLISHED_REPO}/contents/.storybook/main.ts --jq '.content'`, {
     cwd: ROOT, encoding: 'utf8',
   }).trim()
   const pubMain = Buffer.from(b64, 'base64').toString('utf8')
-  if (localMain.trim() === pubMain.trim()) ok('L2 published .storybook/main.ts === 本地 template(無 drift)')
-  else fail('L2 published .storybook/main.ts ≠ 本地 template → mirror 沒把 source 送達(跑 mirror workflow 重新同步)')
+  if (localMain.trim() === pubMain.trim()) ok(`L2 published .storybook/main.ts === ${baseLabel}(無 drift)`)
+  else fail(`L2 published .storybook/main.ts ≠ ${baseLabel} → mirror 沒把 source 送達,或範本 repo 被改過(跑 mirror workflow 重新同步)`)
 } catch (e) {
   fail(`L2 無法比對 published main.ts:${e.message.split('\n')[0]}`)
 }

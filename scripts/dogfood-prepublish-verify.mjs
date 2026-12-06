@@ -1,4 +1,15 @@
 #!/usr/bin/env node
+/**
+ * @gate-contract
+ *   保證: 本 commit 打包的 DS + storybook-config 在全新、**不鎖版**的最小專案(react@19 / vite@7 / tailwind@4)裝得起來、
+ *         vite build 過;出貨檔含 ds-canonical 與 scoped AGENTS/CLAUDE、bin qijenchen-ds-init 可執行且開出的產品 repo 釘剛打包的版號
+ *         —— 抓「裝完才發現少宣告的 peer」(beta.1–10 的 lucide-react / react-is 類)。2026-12-07 起每個 PR 在 ci.yml
+ *         verify-fresh-consumer 跑(BL-279 規格 (4);原本只在叫 deep audit 時才跑,第 87 項)。
+ *   紅: 任一步失敗即 exit 1 並印該步:Step 0 鏡像漂移 / Step 3 安裝 / 4.5 出貨清單指名缺哪個檔 / 4.6 bin 沒裝、執行失敗或釘錯版號 /
+ *       Step 5 vite build(附完整輸出)。弄壞一次看它紅的兩面對照組**還沒做**(本機 npm 封閉跑不了;接進 PR CI 時記為 BL-279 待補)。
+ *   綠: 五步都過才 exit 0。安裝刻意不鎖版、跟 registry 最新相容版走,結果會隨上游變 —— 上游 peer 變了就該紅,這正是它要抓的;
+ *       網路失敗也是 exit 1(不分「上游壞」與「連不上」,紅了先看 Step 3 輸出)。
+ */
 // dogfood-prepublish-verify.mjs — pre-publish 真實 consumer install + vite build verify
 //
 // Why: beta.1-10 連 ship 多次「裝完才發現少 transitive peer dep」class bug

@@ -380,5 +380,38 @@ echo "Test 42: trusted delete → silent"
 run_trusted "$(jq -n --arg fp "$SPEC_DIR/trusted.spec.md" '{tool_name:"Edit", tool_input:{file_path:$fp, governance_write_state:{schemaVersion:1, path:"specs/trusted.spec.md", kind:"deleted"}}}')"
 pass_if silent
 
+# Tests 43–46:全樹模式 `--check-tree`(PR CI 那一份,BL-279)。夾具 = 暫存目錄裡的獨立 git repo(只 add 不 commit;
+# ls-files 認 index),registry 仍讀本 repo 的正本。兩面:超過過渡上限 → exit 1 指名該檔;同檔加檔頭豁免 / 縮回上限內 → exit 0。
+TREE_REPO="$TMP_PROJECT/tree-fixture"
+mkdir -p "$TREE_REPO/specs" && git -C "$TREE_REPO" init -q 2>/dev/null
+run_tree() {
+  STDOUT=$(cd "$TREE_REPO" && GOVERNANCE_CORPUS_ROOT="$PROJECT_ROOT" \
+    GOVERNANCE_PROVIDER_REGISTRY=packages/governance/canonical/providers.json GOVERNANCE_READ_ONLY=1 \
+    bash "$HOOK" --check-tree < /dev/null 2>&1)
+  EXIT=$?
+}
+
+echo "Test 43: --check-tree with no tracked file under the table → exit 2(0 files measured is not 'no overrun')"
+run_tree
+pass_if blocked '一個檔都沒量到'
+
+echo "Test 44: --check-tree, a tracked spec over the transition cap → exit 1 naming it"
+spec_lines 530 > "$TREE_REPO/specs/over.spec.md"; spec_lines 120 > "$TREE_REPO/specs/fine.spec.md"
+git -C "$TREE_REPO" add specs
+run_tree
+if [ "$EXIT" = "1" ] && printf '%s' "$STDOUT" | grep -q '✗ specs/over.spec.md(spec.md):530 lines,超過過渡上限 500' \
+  && ! printf '%s' "$STDOUT" | grep -q 'fine.spec.md'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
+
+echo "Test 45 (control for 44): same file with a header @size-budget-allow → exit 0, listed as exempt"
+{ echo '# Demo'; echo '<!-- @size-budget-allow: 夾具 -->'; spec_lines 530 | tail -n +2; } > "$TREE_REPO/specs/over.spec.md"
+git -C "$TREE_REPO" add specs
+run_tree
+if [ "$EXIT" = "0" ] && printf '%s' "$STDOUT" | grep -q 'ⓘ specs/over.spec.md' && printf '%s' "$STDOUT" | grep -q '✓ 量了 2 個'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
+
+echo "Test 46 (control for 44): shrunk back under the cap → exit 0, silent about it"
+spec_lines 480 > "$TREE_REPO/specs/over.spec.md"
+run_tree
+if [ "$EXIT" = "0" ] && ! printf '%s' "$STDOUT" | grep -q 'over.spec.md'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
+
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

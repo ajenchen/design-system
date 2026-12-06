@@ -1,7 +1,9 @@
 name: Packaging canary
 
-# Scheduled/manual monitor for packaging drift between releases. It is outside
-# the required PR graph, so failures stay visible without blocking release.
+# Scheduled/manual monitor for upstream drift between releases(tar 上游修正、DS 鎖檔落後):
+# 沒有任何 commit 也會變壞的檢查才住這裡(rule-placement.md「觸發層級」T3)。It is outside
+# the required PR graph: one red run does not block release; 2 consecutive non-green runs with no open backlog
+# item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
 
 on:
   schedule:
@@ -12,50 +14,10 @@ permissions:
   contents: read
 
 jobs:
-  packaging-integrity:
-    name: Monitor packaging integrity(dims 84/85/86/88)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          persist-credentials: false
-          # ds-canonical freshness runs governance-build-graph --check, whose
-          # genesis-transition residue checker rev-parses the pinned base commit.
-          fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - name: Install and audit with the lock-verified npm runtime
-        run: npm run --silent setup:dependencies
-
-      # Dim 85 — ds-canonical npm mirror 新鮮度(== live .claude SSOT)
-      - name: ds-canonical freshness
-        run: node scripts/governance-build-graph.mjs --check
-
-      - name: Workflow trust-boundary policy
-        run: |
-          npm run --silent audit:workflow-security
-          npm run --silent test:workflow-security
-
-      # Dim 86 — plugin manifest + symlink-vs-source 一致
-      - name: plugin structure validate
-        run: node scripts/plugin-structure-validate.mjs
-
-      # C-prime fork governance(C3 future-SSOT):classify 漏接閘 + 生成物 drift + 假 fork harness
-      - name: fork-governance corpus + harness
-        run: node scripts/test-fork-governance.mjs
-
-      # Dim 84 — mirror-build integrity + 2-scenario E2E
-      - name: 2-scenario architecture
-        run: node scripts/test-2-scenario-architecture.mjs
-
-      # Dim 88 — infra-self ref integrity(governance docs 引用的 hook/script / CLAUDE.md section 不死)
-      - name: infra-self ref integrity
-        run: |
-          node scripts/check-dangling-infra-ref.mjs --check
-          node scripts/check-skill-deadref.mjs --check
+  # 2026-12-06(BL-279 (d))原本第一個 job「Monitor packaging integrity(dims 85/88)」整支退場:它剩下的四步
+  #(governance-build-graph --check、audit / test:workflow-security、check-dangling-infra-ref --check、check-skill-deadref --check)
+  # 每一條都逐字在 ci.yml verify-static 必過(job 與 step 都沒有 if、不是 matrix),而且都只隨 commit 變 —— 沒有任何 commit 時不會變壞,
+  # 每週再跑一次 = rule-placement.md「觸發層級」T6(不該存在)。本檔只留下真的會「沒 commit 也變壞」的兩支(T3:上游 / registry)。
 
   # tar 通報限期接受到 TAR_ADVISORY_DISPOSITIONS 的 expiresOn(BL-193):每週查上游有沒有可能的真修
   # (tar 新 7.x / 通報補列 7.x 修正版 / npm 改宣告別的 tar 範圍)與是否進入到期前 7 天。紅 = 要處理或讀不到上游(儀器失效),

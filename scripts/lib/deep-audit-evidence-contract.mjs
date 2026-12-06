@@ -1846,6 +1846,25 @@ function validatePayload(payload, evidenceKind, {
       nonEmptyString(payload.summary, 'deterministic unobserved payload summary')
       return
     }
+    if (payload.status === 'CI_ATTESTED') {
+      // BL-279 第 4 點:讀同一個 commit 的 PR CI 結果作證(scripts/lib/deep-audit-ci-attestation.mjs);commit 綁定由 verify-deep-audit-coverage 對 manifest 驗
+      exactKeys(payload, ['dim', 'name', 'planDigest', 'capabilities', 'commandIds', 'status', 'ci', 'observedAt', 'summary'], 'deterministic CI-attested payload')
+      if (!Number.isInteger(payload.dim)) fail('deterministic CI-attested payload dim is invalid')
+      nonEmptyString(payload.name, 'deterministic CI-attested payload name')
+      if (!SHA256.test(payload.planDigest)) fail('deterministic CI-attested payload planDigest is invalid')
+      if (!Array.isArray(payload.commandIds) || payload.commandIds.length === 0) fail('deterministic CI-attested payload commandIds are invalid')
+      exactKeys(payload.ci, ['repository', 'workflow', 'runId', 'runAttempt', 'event', 'head', 'tree', 'conclusion', 'url', 'steps'], 'deterministic CI-attested payload ci')
+      if (!GIT_OID.test(payload.ci.head) || !GIT_OID.test(payload.ci.tree)) fail('deterministic CI-attested payload commit identity is invalid')
+      if (payload.ci.head !== manifest?.head || payload.ci.tree !== manifest?.tree) fail('deterministic CI-attested payload is bound to a different commit than the frozen run')
+      if (payload.ci.conclusion !== 'success' || !Number.isInteger(payload.ci.runId) || !Number.isInteger(payload.ci.runAttempt)) fail('deterministic CI-attested payload run is not a successful CI run')
+      if (!Array.isArray(payload.ci.steps) || payload.ci.steps.length === 0) fail('deterministic CI-attested payload has no attested steps')
+      for (const commandId of payload.commandIds) {
+        if (!payload.ci.steps.some((step) => step?.commandId === commandId && step.conclusion === 'success')) fail(`deterministic CI-attested payload lacks a successful CI step for ${commandId}`)
+      }
+      validIso(payload.observedAt, 'deterministic CI-attested payload observedAt')
+      nonEmptyString(payload.summary, 'deterministic CI-attested payload summary')
+      return
+    }
     exactKeys(payload, ['dim', 'name', 'planDigest', 'capabilities', 'commandIds', 'commands', 'findings', 'summary', 'sandboxReceipt'], 'deterministic payload')
     if (!Number.isInteger(payload.dim)) fail('deterministic payload dim is invalid')
     nonEmptyString(payload.name, 'deterministic payload name')

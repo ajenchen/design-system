@@ -10,6 +10,7 @@
  *   node scripts/compile-stories.mjs <ComponentName>         # default: print to stdout
  *   node scripts/compile-stories.mjs <ComponentName> --check # drift detection(exit 1 若 spec/tsx key 不齊)
  *   node scripts/compile-stories.mjs --all                   # 全 components
+ *   node scripts/compile-stories.mjs --all --check --migration-debt-ratchet  # PR CI:另驗略過的元件正好是凍結名單(只准縮)
  *
  * Phase 4 變更 vs Phase 3:
  * - eval() → vm.runInNewContext(sandbox {}),防 arbitrary code execution
@@ -17,6 +18,14 @@
  * - 加 6-story A11y placeholder(對齊 2026-04-24 canonical)
  * - 加 See also cross-link section
  * - 非 zero exit 時明確錯誤訊息,供 pre-commit hook / audit skill 消費
+ *
+ * @gate-contract
+ *   保證: (PR CI 跑 --all --check --migration-debt-ratchet,BL-279)每個已遷移元件 tsx 的 *Meta 與 spec.md frontmatter 的 key 一致;
+ *         讀不懂而略過的元件只能是凍結名單 MIGRATION_DEBT 裡「還沒遷移」的那幾支(只准縮)
+ *   紅: spec / tsx key 不齊 → 指名元件 exit 1;名單拿掉一支還沒遷移的(SortableList)→ 指名「新增未遷移」紅;
+ *       名單多一支已遷移的(Button)→ 指名「已不再略過」紅;量具讀不懂同檔字面常數(Tag 的 TAG_HEIGHT_PX)→ 指名「略過原因不是遷移欠債」紅
+ *       (2026-12-06 三格逐一做過再還原)
+ *   綠: 現況 67 支一致、略過 2 支 = 凍結名單 → exit 0;不帶 --migration-debt-ratchet(hook 用)行為不變;只讀檔案,重複跑結果相同
  */
 
 import fs from 'node:fs'
@@ -27,6 +36,9 @@ import { globSync } from 'node:fs'
 const args = process.argv.slice(2)
 const isCheck = args.includes('--check')
 const isAll = args.includes('--all')
+const isRatchet = args.includes('--migration-debt-ratchet')
+// 還沒遷移(沒有 componentMeta / frontmatter)的元件 = 凍結名單,只准縮(2026-12-06 實測的現況;BL-279)
+const MIGRATION_DEBT = ['AgentPanel', 'SortableList']
 const componentArgs = args.filter(a => !a.startsWith('--'))
 
 if (!isAll && componentArgs.length === 0) {
@@ -38,6 +50,17 @@ const COMPONENTS_DIR = 'packages/design-system/src/components'
 
 function toKebab(name) {
   return name.replace(/[A-Z]/g, (c, i) => (i === 0 ? c.toLowerCase() : `-${c.toLowerCase()}`))
+}
+
+// componentMeta 可能引用同檔的字面常數(Tag:`sizes.sm.height: TAG_HEIGHT_PX.sm`)。空 context 求值會丟 ReferenceError,
+// 元件就被當成「略過」—— 那是量具讀不懂,不是元件沒遷移(BL-279 搬進 PR CI 前實測:Tag 因此被略過)。
+// 只收單行、本身就是純字面值的頂層常數:每個各自在空 context 求值,求得出來才放進 context;仍不給 process / require,沙箱邊界不變。
+function literalConstants(tsxContent) {
+  const context = {}
+  for (const match of tsxContent.matchAll(/^(?:export )?const ([A-Z][A-Z0-9_]*) = (.+?)(?: as const)?$/gm)) {
+    try { context[match[1]] = vm.runInNewContext(`(${match[2]})`, {}, { timeout: 50 }) } catch { /* 不是純字面值:不放 */ }
+  }
+  return context
 }
 
 function compileOne(componentName) {
@@ -79,7 +102,7 @@ function compileOne(componentName) {
   // Context = {} 空物件,無法存取 process/fs/require 等,compile-safe
   let tsxMeta
   try {
-    tsxMeta = vm.runInNewContext(`(${metaMatch[1]})`, {}, { timeout: 500 })
+    tsxMeta = vm.runInNewContext(`(${metaMatch[1]})`, literalConstants(tsxContent), { timeout: 500 })
   } catch (e) {
     return { component: componentName, skipped: true, reason: `componentMeta parse error: ${e.message}` }
   }
@@ -219,7 +242,24 @@ if (isCheck) {
     })
     process.exit(1)
   }
-  console.log(`✅ ${ok.length} component(s) canonical aligned; ${skipped.length} skipped(migration 未做)`)
+  // --migration-debt-ratchet(PR CI 用;hook 不帶,它只管 drift):略過的元件必須正好是凍結名單 —— 名單只准縮。
+  // 不是遷移欠債的略過(componentMeta 解析錯誤、spec / tsx 不見)= 量具讀不懂,一律紅,不得進名單。
+  if (isRatchet) {
+    const problems = []
+    for (const item of skipped) {
+      const debt = /未 migration/.test(item.reason)
+      if (!debt) problems.push(`${item.component}:略過原因不是遷移欠債(${item.reason})—— 修量具或元件,不得進名單`)
+      else if (!MIGRATION_DEBT.includes(item.component)) problems.push(`${item.component}:新增未遷移的元件(${item.reason})—— 補 componentMeta / frontmatter(/story-auto-compile-migrate)`)
+    }
+    for (const name of MIGRATION_DEBT) {
+      if (!skipped.some(item => item.component === name)) problems.push(`${name}:已不再略過 —— 從 scripts/compile-stories.mjs 的 MIGRATION_DEBT 移除(名單只准縮)`)
+    }
+    if (problems.length) {
+      console.error(`❌ 未遷移名單對不上(${problems.length}):\n${problems.map(line => `  - ${line}`).join('\n')}`)
+      process.exit(1)
+    }
+  }
+  console.log(`✅ ${ok.length} component(s) canonical aligned; ${skipped.length} skipped(migration 未做${isRatchet ? `,與凍結名單 ${MIGRATION_DEBT.length} 支相符` : ''})`)
   process.exit(0)
 }
 

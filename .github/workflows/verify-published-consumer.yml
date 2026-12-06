@@ -71,6 +71,40 @@ jobs:
             node scripts/verify-fresh-consumer-from-packed-release.mjs --latest-published
           fi
 
+  # 2026-12-06(BL-279;rule-placement.md「觸發層級」T3:沒有 commit 也會變壞 → 排程):範本 repo 的鏡像與已發布的
+  # .storybook/main.ts 會在本 repo 沒有任何 commit 時壞掉(鏡像 workflow 失敗、範本 repo 被改)。這一支原本只在
+  # /design-system-audit --deep 被叫時才跑(deep audit 的 published-live-deploy)。只在排程跑:發版派工時鏡像可能還在跑,會假紅;
+  # 發版當下由鏡像 workflow 自己驗 scaffold lock、第五步 consumer 要範本 main 收到 exact 版號才算完成,這裡管的是「發版之後」。
+  # L2 比對基準 = 最近一次 release tag 的 template(--against=latest-release),不是 main:發版之間 main 改了 template 不是鏡像壞。
+  # 紅了由 release:status 的排程監看列出本 job,連續 2 次沒綠升級成必處理(規則同上一節)。L3(登入後逐故事看 live 頁)要密碼,不在這裡。
+  published-template-deploy:
+    name: Published template mirror + storybook config parity(L1 + L2)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Mirror run health + published .storybook/main.ts parity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verify-published-deploy.mjs --against=latest-release
+
   report-scheduled-failure:
     name: Open or update the published-consumer issue
     needs: verify

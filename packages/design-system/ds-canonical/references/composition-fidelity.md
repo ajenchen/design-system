@@ -34,7 +34,7 @@ node scripts/composition-fidelity-visual-diff.mjs \
   --threshold-pct=0.5
 ```
 
-現行兩條執行路徑(同一份指令,只 checkout 本 repo、build 一次 storybook,樣板 story 已在同一份 build 內):(a) PR CI `.github/workflows/ci.yml` 的「Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)」步驟(2026-10-14 起);(b) `.github/workflows/composition-fidelity.yml` 每週排程 / 手動的監看(不在 required PR graph)。兩條都帶 `--require-mappings`:一組可執行的對照都沒有或標記寫壞 → exit 2(排程那支另有一步先 grep `apps/template/src` 的 `@composition-fidelity-mode`,0 命中 → exit 1);標記 regex 在 `scripts/composition-fidelity-visual-diff.mjs`(搜 `@composition-fidelity-mode`)。**build-storybook 前必先 `build:lib`**,否則 storybook-config tsc 找不到 `@qijenchen/design-system` 型別 = TS2307。現役 opt-in sentinel = `apps/template/src/CompositionFidelityReplica.stories.tsx`(Button#IconOnly 忠實複製 replica,mode pixel,經 mirror 傳播到 ds-product-template),讓 gate 名實相符。
+現行兩條執行路徑(同一份指令,只 checkout 本 repo、build 一次 storybook,樣板 story 已在同一份 build 內):(a) PR CI `.github/workflows/ci.yml` 的「Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)」步驟(2026-10-14 起);(b) `.github/workflows/composition-fidelity.yml` 手動執行(失敗時上傳差異圖;每週排程 2026-12-07 退場 —— 與 (a) 逐字重複,而這份比對只隨 commit 變)。兩條都帶 `--require-mappings`:一組可執行的對照都沒有或標記寫壞 → exit 2(排程那支另有一步先 grep `apps/template/src` 的 `@composition-fidelity-mode`,0 命中 → exit 1);標記 regex 在 `scripts/composition-fidelity-visual-diff.mjs`(搜 `@composition-fidelity-mode`)。**build-storybook 前必先 `build:lib`**,否則 storybook-config tsc 找不到 `@qijenchen/design-system` 型別 = TS2307。現役 opt-in sentinel = `apps/template/src/CompositionFidelityReplica.stories.tsx`(Button#IconOnly 忠實複製 replica,mode pixel,經 mirror 傳播到 ds-product-template),讓 gate 名實相符。
 
 ## 不該做的事
 

@@ -38,8 +38,8 @@
 | `story-auto-compile-migrate/` | 「migrate 元件到 auto-compile」/ auto-chained by audit Dim 23 | 批次加 `componentMeta` export + spec YAML frontmatter(Phase 1+2 migration) |
 
 **Governance(9)**:
-| `knowledge-prune/` | 季度 / shared instructions 超過預算 / memory index 超過預算 / audit 報 sprawl | 治理冗贅深度 prune |
-| `governance-health/` | 月度 / auto-chain by audit | continuous metric monitor + auto-propose |
+| `knowledge-prune/` | session_start:上次 prune 超過 180 天或各檔門檻到了才觸發;deep audit 收尾自動串 / shared instructions 超過預算 / memory index 超過預算 / audit 報 sprawl | 治理冗贅深度 prune |
+| `governance-health/` | 月度(`release:status`「防線健康」:本機紀錄超過 30 天列到期)| continuous metric monitor + auto-propose |
 | `propose-options/` | 給 option A/B/C 前必走 M18 自檢題(清單以 propose-options SKILL 的 Q0–Q5 為準) | M8 benchmark / M17 SSOT / Rule-of-3 / M10 下游 |
 | `scan-similar-bugs/` | 修 bug 後 M10 mechanical exhaustive scan | DS-wide 同類 bug 全清 |
 | `codify-corrections/` | user 糾正後 codify 到正確 home(memory / shared instructions / spec / hook) | 跨 home 路由 |
@@ -71,7 +71,7 @@
 2. **權限路由明確**：產品／UI／UX SSOT 真取捨設 user checkpoint；純工程／治理決策不得設 user approval checkpoint
 3. **只在特定 invoke 情境需要**(不是每 session signal)
 4. **重複使用 ≥ 3 次**(一次性任務不建 skill)
-5. **invoke trigger 明確**(frontmatter description 裡清楚列出 user 說什麼會觸發)
+5. **invoke trigger 明確**(frontmatter description 裡清楚列出 user 說什麼會觸發)。觸發層級(user 叫 / 機械條件 / 排程 / PR CI)照 `design-system-audit/references/rule-placement.md`「觸發層級」,在 `references/failure-class-registry.json` 的 `defenses` 登記一列;說明寫「定期 / 自動」卻算不到機械觸發,`scripts/gate-reachability-invariant.mjs` 會紅
 6. **provider-neutral core**；provider 專屬執行面只能是 thin adapter
 
 任一不過 → 改建 script / hook / spec / shared-governance rule,不硬塞。

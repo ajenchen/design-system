@@ -1903,6 +1903,149 @@
         }
       }
     },
+    "deterministicCiAttestedPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dim",
+        "name",
+        "planDigest",
+        "capabilities",
+        "commandIds",
+        "status",
+        "ci",
+        "observedAt",
+        "summary"
+      ],
+      "properties": {
+        "dim": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "planDigest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        },
+        "commandIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        },
+        "status": {
+          "const": "CI_ATTESTED"
+        },
+        "ci": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repository",
+            "workflow",
+            "runId",
+            "runAttempt",
+            "event",
+            "head",
+            "tree",
+            "conclusion",
+            "url",
+            "steps"
+          ],
+          "properties": {
+            "repository": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "workflow": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "runId": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "runAttempt": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "event": {
+              "enum": [
+                "pull_request",
+                "push",
+                "workflow_dispatch"
+              ]
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "tree": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "conclusion": {
+              "const": "success"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "commandId",
+                  "job",
+                  "jobName",
+                  "jobId",
+                  "step",
+                  "conclusion"
+                ],
+                "properties": {
+                  "commandId": {
+                    "$ref": "#/$defs/nonEmpty"
+                  },
+                  "job": {
+                    "$ref": "#/$defs/nonEmpty"
+                  },
+                  "jobName": {
+                    "$ref": "#/$defs/nonEmpty"
+                  },
+                  "jobId": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "step": {
+                    "$ref": "#/$defs/nonEmpty"
+                  },
+                  "conclusion": {
+                    "const": "success"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "observedAt": {
+          "$ref": "#/$defs/isoTime"
+        },
+        "summary": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
     "deterministicPayload": {
       "oneOf": [
         {
@@ -1910,6 +2053,9 @@
         },
         {
           "$ref": "#/$defs/deterministicUnobservedPayload"
+        },
+        {
+          "$ref": "#/$defs/deterministicCiAttestedPayload"
         }
       ]
     },

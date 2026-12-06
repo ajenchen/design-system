@@ -46,6 +46,93 @@ source "$(dirname "$0")/lib/_size_budget.sh" 2>/dev/null || {
 
 set -euo pipefail
 
+# ── 全樹模式(`--check-tree`;PR CI 那一份,BL-279 / rule-placement.md「觸發層級」補充 2:會擋的 hook 要有 CI 那一份)──
+# hook 擋「寫完超過過渡上限而且變長」;CI 沒有「這次寫入」可比,改驗它的結果:表上每一個檔都不在過渡上限之上,
+# 除非檔頭有 `@size-budget-allow: <理由>`。一個檔會超過,只會是有人繞過了寫入當下的 hook(或表的數字被調低)—— 都該紅。
+# 清單 = git 追蹤的每一個 *.md(spec、memory、規則檔、canonical / provider SKILL.md、instruction entry 都在裡面);
+# 每個都走同一張表(governance_size_budget)與同一個量法(governance_size_measure)。表查不到(回 1)= 不歸這張表管。
+if [ "${1:-}" = "--check-tree" ]; then
+  violations=0 checked=0
+  TREE_LIST=$(mktemp "${TMPDIR:-/tmp}/check-file-size-tree.XXXXXX") || TREE_LIST=""
+  [ -n "$TREE_LIST" ] && [ -f "$TREE_LIST" ] || { printf '✗ 量具失效:建不出暫存檔\n' >&2; exit 2; }
+  trap 'rm -f "$TREE_LIST"' EXIT
+  git ls-files -z -- '*.md' > "$TREE_LIST" || { printf '✗ 量具失效:git ls-files 失敗(不在 git 工作樹裡?)\n' >&2; exit 2; }
+  # provider 專屬的類別(instruction entry、provider skill view)要知道是哪個 provider;CI 沒有「目前的 provider」,
+  # 所以每個檔對 registry 裡每個 provider 各查一次表:任一個查得到就照那一列量;全部回 1 = 不歸這張表管;
+  # 有 provider 回 2 而且沒有任何一個查得到 = 量具壞了。
+  TREE_REGISTRY="$(governance_provider_registry_file)" || { printf '✗ 量具失效:provider registry 讀不到\n' >&2; exit 2; }
+  TREE_PROVIDERS="$(jq -r '.providers[].id' "$TREE_REGISTRY" 2>/dev/null)" || TREE_PROVIDERS=""
+  [ -n "$TREE_PROVIDERS" ] || { printf '✗ 量具失效:provider registry 沒有任何 provider\n' >&2; exit 2; }
+  # 速度:表的查法每次都重解 registry(python / jq,每個 SKILL.md 每個 provider 約 0.3 秒)。全樹模式先在本層把
+  # 「registry 讀出來的固定事實」對每個 provider 各算一次存起來,表查法裡的同名函式改讀存好的值(結果相同、算一次);
+  # 沒存到的參數組合照原函式現算。查表本身(governance_size_budget)不變,仍是唯一的判定。
+  _tree_key() { local key="_tree_memo_$*"; printf '%s' "${key//[!A-Za-z0-9_]/_}"; }
+  for _tree_fn in governance_provider_registry_file governance_canonical_relative_root governance_provider_string_field governance_provider_skill_entry_file; do
+    eval "$(declare -f "$_tree_fn" | sed "1s/^$_tree_fn /_tree_orig_$_tree_fn /")"
+    eval "$_tree_fn() {
+      local _k _v
+      _k=\"\$(_tree_key $_tree_fn \"\${GOVERNANCE_PROVIDER:-}\" \"\$@\")\"
+      eval \"_v=\\\${\$_k-__tree_unset__}\"
+      if [ \"\$_v\" = __tree_unset__ ]; then _tree_orig_$_tree_fn \"\$@\"; return; fi
+      [ \"\${_v%%:*}\" = 0 ] || return \"\${_v%%:*}\"
+      printf '%s\\n' \"\${_v#*:}\"
+    }"
+  done
+  _tree_warm() { # $1 = provider(空 = 不分 provider),其餘 = 函式與參數;在本層算,存成變數(子 shell 讀得到)
+    local provider="$1" out rc=0; shift
+    out="$(GOVERNANCE_PROVIDER="$provider" "_tree_orig_$1" "${@:2}")" || rc=$?
+    printf -v "$(_tree_key "$1" "$provider" "${@:2}")" '%s:%s' "$rc" "$out"
+  }
+  for tree_provider in "" $TREE_PROVIDERS; do
+    _tree_warm "$tree_provider" governance_provider_registry_file
+    _tree_warm "$tree_provider" governance_canonical_relative_root rules
+    _tree_warm "$tree_provider" governance_canonical_relative_root skills
+    for tree_field in instructionEntry sharedInstructionEntry skillDirectory; do _tree_warm "$tree_provider" governance_provider_string_field "$tree_field"; done
+    _tree_warm "$tree_provider" governance_provider_skill_entry_file
+  done
+  TREE_RULES_ROOT="$(governance_canonical_relative_root rules 2>/dev/null || true)"
+  while IFS= read -r -d '' rel; do
+    # 先用路徑形狀篩掉表上不可能有的檔(表的四類:spec / memory / 規則檔 / SKILL.md 與根目錄的 instruction entry),
+    # 篩不掉的才查表 —— 篩子只會多放、不會少放:真正的判定仍是 governance_size_budget。
+    case "$rel" in
+      *.spec.md|[A-Z]*.md|*/[A-Z]*.md|governance/memory/*.md) ;;  # [A-Z]*.md = SKILL.md / WORKFLOW.md 等 provider entry 與 instruction entry
+      */*) [ -n "$TREE_RULES_ROOT" ] && case "$rel" in "$TREE_RULES_ROOT"/*) false ;; *) true ;; esac && continue ;;
+      *) ;;
+    esac
+    row="" row_broken=0
+    for tree_provider in $TREE_PROVIDERS; do
+      row_rc=0
+      candidate="$(GOVERNANCE_PROVIDER="$tree_provider" governance_size_budget "$rel")" || row_rc=$?
+      if [ "$row_rc" -eq 0 ]; then row="$candidate"; break; fi
+      [ "$row_rc" -eq 1 ] || row_broken=1
+    done
+    if [ -z "$row" ]; then
+      [ "$row_broken" -eq 0 ] && continue
+      printf '✗ 量具失效:%s 的上限查不到(provider registry / memory contract 讀不到)—— 不當成沒超標\n' "$rel" >&2
+      exit 2
+    fi
+    IFS=$'\t' read -r budget transition unit label <<< "$row"
+    measured="$(governance_size_measure "$rel" "$unit")" || { printf '✗ 量具失效:量不到 %s(%s)\n' "$rel" "$unit" >&2; exit 2; }
+    amount="${measured%%$'\t'*}"
+    checked=$((checked + 1))
+    [ "$amount" -gt "$transition" ] || continue
+    if awk '/^## / { body = 1 } !body && /@size-budget-allow:[ \t]*[^ \t>*-]/ { found = 1 } END { exit(found ? 0 : 1) }' "$rel"; then
+      printf 'ⓘ %s:%s %s,超過過渡上限 %s,檔頭有 @size-budget-allow(照理由放行)\n' "$rel" "$amount" "$unit" "$transition"
+      continue
+    fi
+    printf '✗ %s(%s):%s %s,超過過渡上限 %s(預算 %s)—— 寫入當下的 hook 會擋,樹上卻已超過:刪減或合併到上限內,或在檔頭寫 @size-budget-allow: <理由>\n' \
+      "$rel" "$label" "$amount" "$unit" "$transition" "$budget"
+    violations=$((violations + 1))
+  done < "$TREE_LIST"
+  [ "$checked" -gt 0 ] || { printf '✗ 量具失效:全樹模式一個檔都沒量到(不在 git 工作樹裡?)—— 0 個不等於沒超標\n' >&2; exit 2; }
+  if [ "$violations" -gt 0 ]; then
+    printf '\n✗ %s 個檔超過過渡上限(共量 %s 個;上限表 = hooks/lib/_size_budget.sh)\n' "$violations" "$checked"
+    exit 1
+  fi
+  printf '✓ 量了 %s 個歸上限表管的檔,沒有任何一個超過過渡上限(未豁免)\n' "$checked"
+  exit 0
+fi
+
 INPUT=$(cat)
 FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // empty') || {
   printf 'file-size hook blocked: hook input is not valid JSON\n' >&2

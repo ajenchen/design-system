@@ -1,6 +1,6 @@
 ---
 name: code-quality-audit
-description: Clean code 量化稽核 — `any` 使用 / dead export / file size / long function / circular dep / magic number。補 `/design-system-audit` 只管「design canonical」的缺口。Invoke via /code-quality-audit scope=all(release / 季度)OR scope=changed(daily)OR scope=component:X(focused)。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase + `/new-component` Phase 4.5。
+description: Clean code 量化稽核 — `any` 使用 / dead export / file size / long function / circular dep / magic number。補 `/design-system-audit` 只管「design canonical」的缺口。scope=all 的確定性判定每個 PR 由 CI 跑(P0 只准縮的基準;觸發照 rule-placement.md「觸發層級」),本技能讀同一個 commit 的 CI 結果看細節、不重跑;手動 /code-quality-audit scope=changed OR scope=component:X 做聚焦檢視。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase + `/new-component` Phase 4.5。
 ---
 
 # Code Quality Audit — Clean Code 量化稽核
@@ -16,7 +16,7 @@ Scope:**tsx / ts code hygiene**,跟 design canonical 正交。
 | # | Check | Severity | 如何判定 |
 |---|-------|---------|---------|
 | 1 | `any` 使用 | P0 | grep `: any` / `as any` / `<any>` / `any[]` / `Record<X, any>`;支援 `// any-allow: {rationale}` 逃生口(同行或上一行) |
-| 2 | File size(.tsx)| P0 > 800 / P1 > 500 | `wc -l`;budget 500 / transition cap 800(tsx SSOT = `scripts/code-quality-audit.mjs:36-37` + `lib/_code_quality.sh`;`check_file_size_budget.sh` 僅管治理 md,數字精神一致非同一 policy)|
+| 2 | File size(.tsx)| P0 > 800 / P1 > 500 | `wc -l`;budget 500 / transition cap 800(tsx SSOT = `scripts/code-quality-audit.mjs:43-44` + `lib/_code_quality.sh`;`check_file_size_budget.sh` 僅管治理 md,數字精神一致非同一 policy)|
 | 3 | Long function | P1 > 80 行 | naive:`function`/`const` 宣告到 matching `}` indent 行距 |
 | 4 | Dead export | P1 | `export` 名稱在其他 src/ 檔無出現;exempt `*Props/Options/Config/Args/Context/Variants/Value` 型別 API 慣例 |
 | 5 | Circular dep | P0 | DFS import graph,找 cycle |
@@ -27,7 +27,7 @@ Scope:**tsx / ts code hygiene**,跟 design canonical 正交。
 - **Daily**:`/code-quality-audit --scope=changed`(git diff)
 - **Component ship**:`/component-quality-gate` Ship phase auto-chain
 - **New component**:`/new-component` Phase 4.5 auto-chain
-- **Release / 季度**:`/code-quality-audit --scope=all`
+- **每個 PR**:CI 跑 `code-quality-audit.mjs --scope=all --check`(ci.yml governance-control-plane 的 BL-279 那一步);沒有季度觸發
 - **Focus one component**:`/code-quality-audit --scope=component:<Name>`
 - **CI gate**:`node scripts/code-quality-audit.mjs --check`(P0 violation → exit 1)
 

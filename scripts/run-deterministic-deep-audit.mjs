@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
@@ -13,12 +13,20 @@ import {
   DETERMINISTIC_CAPABILITY_ORDER,
   NETLIFY_LIVE_UNOBSERVED_REASON,
   assertDeterministicMatrixParity,
+  canonicalDeterministicCiRunnerArgv,
   canonicalDeterministicRunnerArgv,
   canonicalDeterministicUnobservedRunnerArgv,
   deterministicCapabilitiesForDimension,
   expandDeterministicCoverage,
   loadDeterministicDeepAuditPlan,
 } from './lib/deep-audit-deterministic-plan.mjs'
+import {
+  ciAttestableDimension,
+  judgeCiAttestation,
+  loadCiAttestationContext,
+  mapPlanCommandsToCiSteps,
+  readCiRunForHead,
+} from './lib/deep-audit-ci-attestation.mjs'
 import {
   createDisposableRepositorySnapshot,
   digestRepositoryFingerprint,
@@ -48,6 +56,7 @@ export function parseDeterministicRunnerArgs(argv) {
     allowNetwork: false,
     allowPublishedRelease: false,
     recordUnobserved: null,
+    fromCi: false,
     profile: 'all',
     dims: null,
   }
@@ -58,6 +67,7 @@ export function parseDeterministicRunnerArgs(argv) {
     else if (token === '--allow-build') result.allowBuild = true
     else if (token === '--allow-network') result.allowNetwork = true
     else if (token === '--allow-published-release') result.allowPublishedRelease = true
+    else if (token === '--from-ci') result.fromCi = true
     else if (token.startsWith('--record-unobserved=')) result.recordUnobserved = token.slice('--record-unobserved='.length)
     else if (token.startsWith('--profile=')) result.profile = token.slice('--profile='.length)
     else if (token.startsWith('--dims=')) {
@@ -76,6 +86,12 @@ export function parseDeterministicRunnerArgs(argv) {
     if (result.profile !== 'all' || result.dims?.length !== 1 || result.dims[0] !== 83) {
       fail('--record-unobserved is restricted to exact --dims=83')
     }
+  }
+  if (result.fromCi) {
+    // 讀同一個 commit 的 PR CI 結果作證,不在本機重跑(BL-279 第 4 點);維度要明列,能不能作證由 ci.yml 算
+    if (result.check || result.execute || result.recordUnobserved !== null) fail('--from-ci cannot be combined with --check, --execute or --record-unobserved')
+    if (result.allowBuild || result.allowNetwork || result.allowPublishedRelease) fail('--from-ci cannot accept execution capability flags')
+    if (!result.dims?.length) fail('--from-ci requires an explicit --dims list')
   }
   if (!result.execute && (result.allowBuild || result.allowNetwork || result.allowPublishedRelease)) fail('capability flags require --execute')
   if (result.allowPublishedRelease && !result.allowNetwork) fail('--allow-published-release also requires --allow-network')
@@ -398,8 +414,127 @@ async function recordDeterministicUnobservedCore({
   }
 }
 
+/**
+ * --from-ci 的唯讀 GET。傳輸 = release:status 已在用的 curl 共用讀取(release-orchestrator.mjs curlGitHubParallel,
+ * 治理 token 讀 credential reference);不用 gh —— 本機沙箱裡 gh 的 TLS 不通(2026-12-07 規格核對 gates#1),
+ * 跑深度稽核的環境正是本機。batch 可注入(測試用);讀不到 / 不是 JSON = 丟錯,不寫半份收據。
+ */
+export function defaultGitHubGet(repository, { batch = null } = {}) {
+  return async (path) => {
+    const send = batch ?? (await import('./release-orchestrator.mjs')).curlGitHubParallel
+    const [response] = send([`repos/${repository}/${path}`])
+    if (!response?.ok) fail(`GitHub read failed for ${path}:HTTP ${response?.code ?? 0} ${String(response?.text ?? '').trim().slice(0, 300)}`)
+    try { return JSON.parse(response.text) } catch (error) { fail(`GitHub read for ${path} is not JSON:${error.message}`) }
+  }
+}
+
+function worktreeIsClean(repoRoot) {
+  const result = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: repoRoot, encoding: 'utf8' })
+  return result.status === 0 && result.stdout.trim() === ''
+}
+
+/**
+ * --from-ci:讀同一個 commit 的 PR CI 結果寫收據(status CI_ATTESTED),不在本機重跑。接受規則住
+ * scripts/lib/deep-audit-ci-attestation.mjs 檔頭;任一不成立 → 丟錯(改用 --execute 在本機跑),不寫半份收據。
+ */
+async function attestDeterministicFromCiCore({
+  repoRoot,
+  planState,
+  dimensions,
+  now = new Date(),
+  dependencies = {},
+}) {
+  const loadRun = dependencies.loadActiveRun ?? ((options) => loadActiveDeepAuditRun(options))
+  const expandCoverage = dependencies.expandCoverage ?? expandDeterministicCoverage
+  const buildEnvelope = dependencies.buildEnvelope ?? buildDeepAuditEvidenceEnvelope
+  const writeBatch = dependencies.writeBatch ?? ((options) => writeDeepAuditEvidenceEnvelopeBatch(options))
+  const loadContext = dependencies.loadCiContext ?? loadCiAttestationContext
+  const isClean = dependencies.worktreeIsClean ?? worktreeIsClean
+  const activeRun = await loadRun({ repoRoot, requireCurrent: true })
+  if (!isClean(repoRoot)) fail('--from-ci requires a clean worktree (including untracked files): CI only verified the committed HEAD')
+  const context = loadContext(repoRoot)
+  const ghGet = dependencies.ghGet ?? defaultGitHubGet(context.repository)
+  const mapping = mapPlanCommandsToCiSteps({ commands: planState.plan.commands, steps: context.steps, packageScripts: context.packageScripts })
+  const notAttestable = dimensions
+    .map((dimension) => ({ dim: dimension.dim, ...ciAttestableDimension(dimension, mapping) }))
+    .filter((item) => !item.attestable)
+  if (notAttestable.length) {
+    fail(`dimensions not run by PR CI (run them with --execute):${notAttestable.map((item) => `${item.dim}[${item.missing.join(',')}]`).join(';')}`)
+  }
+  const head = activeRun.manifest.head
+  const read = await readCiRunForHead({ ghGet, workflowFile: context.workflowFile, head })
+  if (read.error) fail(`same-commit CI result is unavailable:${read.error}`)
+  const observedAt = now.toISOString()
+  const prepared = dimensions.map((dimension) => {
+    const verdict = judgeCiAttestation({
+      dimension, mapping, run: read.run, jobs: read.jobs, jobsComplete: read.jobsComplete,
+      head, tree: activeRun.manifest.tree, workflowFile: context.workflowFile, repository: context.repository,
+    })
+    if (!verdict.ok) fail(`dim ${dimension.dim} cannot be attested by CI run ${read.run.id}:${verdict.reasons.join(';')}`)
+    const payload = {
+      dim: dimension.dim,
+      name: dimension.name,
+      planDigest: planState.planDigest,
+      capabilities: deterministicCapabilitiesForDimension(planState, dimension.dim),
+      commandIds: dimension.commandIds,
+      status: 'CI_ATTESTED',
+      ci: {
+        repository: context.repository,
+        workflow: context.workflowFile,
+        runId: read.run.id,
+        runAttempt: read.run.run_attempt ?? 1,
+        event: read.run.event,
+        head,
+        tree: activeRun.manifest.tree,
+        conclusion: read.run.conclusion,
+        url: read.run.html_url ?? null,
+        steps: verdict.steps,
+      },
+      observedAt,
+      summary: `${dimension.name}: ${dimension.commandIds.length} canonical deterministic command(s) passed in PR CI run ${read.run.id} on the same commit; not rerun locally`,
+    }
+    const coverage = expandCoverage(planState, activeRun.manifest, dimension.dim)
+    const envelope = buildEnvelope({
+      activeRun,
+      evidenceKind: 'deep-audit-deterministic',
+      producer: deepAuditEvidenceContract.genericProducer,
+      command: { argv: canonicalDeterministicCiRunnerArgv({ dims: dimensions.map((item) => item.dim) }), cwd: '.', exitCode: 0, startedAt: observedAt, finishedAt: observedAt },
+      coveragePaths: coverage.inventoryPaths,
+      payload,
+    })
+    return { dimension, envelope }
+  })
+  const batch = prepared.map((item) => ({ relativePath: `deterministic/dim-${item.dimension.dim}.json`, envelope: item.envelope }))
+  const published = await writeBatch({ repoRoot, items: batch, appendExistingCategory: true })
+  if (!published || published.count !== batch.length || !Array.isArray(published.paths) || published.paths.length !== batch.length) {
+    fail('atomic CI-attested evidence publication returned an incomplete receipt set')
+  }
+  return {
+    schemaVersion: 1,
+    evidenceKind: 'deep-audit-deterministic-run-result',
+    mode: 'from-ci',
+    planDigest: planState.planDigest,
+    commandsExecuted: 0,
+    ciRun: { id: read.run.id, head, url: read.run.html_url ?? null },
+    dimensionsReceipted: batch.length,
+    receipts: prepared.map((item, index) => ({ dim: item.dimension.dim, relativePath: batch[index].relativePath, path: published.paths[index] })),
+  }
+}
+
+/** 計畫裡哪幾維可以讀同 commit 的 PR CI 結果(--from-ci),其餘要 --execute。讀不到 ci.yml → null(不猜)。 */
+function ciAttestableDims(planState, dimensions, repoRoot) {
+  try {
+    const context = loadCiAttestationContext(repoRoot)
+    const mapping = mapPlanCommandsToCiSteps({ commands: planState.plan.commands, steps: context.steps, packageScripts: context.packageScripts })
+    return new Set(dimensions.filter((dimension) => ciAttestableDimension(dimension, mapping).attestable).map((dimension) => dimension.dim))
+  } catch {
+    return null
+  }
+}
+
 export function deterministicPlanView(planState, dimensions, args) {
   const commands = requiredCommands(planState, dimensions)
+  const ciDims = args.repoRoot ? ciAttestableDims(planState, dimensions, args.repoRoot) : null
   return {
     schemaVersion: 1,
     evidenceKind: 'deep-audit-deterministic-plan-view',
@@ -410,6 +545,7 @@ export function deterministicPlanView(planState, dimensions, args) {
       name: dimension.name,
       commandIds: dimension.commandIds,
       capabilities: deterministicCapabilitiesForDimension(planState, dimension.dim),
+      ...(ciDims ? { ciAttestable: ciDims.has(dimension.dim) } : {}),
     })),
     commands: commands.map((command) => ({
       id: command.id,
@@ -677,6 +813,24 @@ export const deterministicRunnerTestHarness = Object.freeze({
     })
     return { ...result, testPublications: publications }
   },
+  async attestFromCi(options = {}) {
+    if (!options || typeof options !== 'object' || Array.isArray(options)) fail('test options must be an object')
+    const { dependencies = {}, ...executionOptions } = options
+    if (!dependencies || typeof dependencies !== 'object' || Array.isArray(dependencies)) fail('test dependencies must be an object')
+    if (Object.hasOwn(dependencies, 'writeBatch')) fail('test harness forbids publication dependencies:writeBatch')
+    const publications = []
+    const result = await attestDeterministicFromCiCore({
+      ...executionOptions,
+      dependencies: {
+        ...dependencies,
+        writeBatch: async (value) => {
+          publications.push(value)
+          return { count: value.items.length, paths: value.items.map((item) => `memory://deterministic-test/${item.relativePath}`) }
+        },
+      },
+    })
+    return { ...result, testPublications: publications }
+  },
   async recordUnobserved(options = {}) {
     if (!options || typeof options !== 'object' || Array.isArray(options)) fail('test options must be an object')
     const { dependencies = {}, ...executionOptions } = options
@@ -719,7 +873,8 @@ export async function runDeterministicDeepAudit(argv = process.argv.slice(2), op
       args,
     })
   }
-  if (!args.execute) return deterministicPlanView(planState, dimensions, args)
+  if (args.fromCi) return attestDeterministicFromCiCore({ repoRoot, planState, dimensions })
+  if (!args.execute) return deterministicPlanView(planState, dimensions, { ...args, repoRoot })
   return executeDeterministicDeepAuditCore({ repoRoot, planState, dimensions, args })
 }
 
@@ -729,13 +884,18 @@ function printHuman(result) {
     console.log(`  ${result.receipts[0].relativePath}`)
     return
   }
+  if (result.mode === 'from-ci') {
+    console.log(`Deterministic deep-audit: ${result.dimensionsReceipted} dimension(s) attested by same-commit PR CI run ${result.ciRun.id} (not rerun)`)
+    for (const receipt of result.receipts) console.log(`  dim ${receipt.dim}: ${receipt.relativePath}`)
+    return
+  }
   if (result.mode === 'execute') {
     console.log(`Deterministic deep-audit: ${result.commandsExecuted} command(s), ${result.dimensionsReceipted} independent receipt(s)`)
     for (const receipt of result.receipts) console.log(`  dim ${receipt.dim}: ${receipt.relativePath}`)
     return
   }
   console.log(`Deterministic deep-audit ${result.mode}: ${result.selectedDimensions.length} dimension(s), execution not authorized`)
-  for (const dimension of result.selectedDimensions) console.log(`  dim ${dimension.dim}: ${dimension.commandIds.join(',')} [${dimension.capabilities.join(',')}]`)
+  for (const dimension of result.selectedDimensions) console.log(`  dim ${dimension.dim}: ${dimension.commandIds.join(',')} [${dimension.capabilities.join(',')}]${dimension.ciAttestable === true ? ' (PR CI runs it: --from-ci)' : ''}`)
 }
 
 const isMain = process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url

@@ -214,6 +214,13 @@ export function canonicalDeterministicRunnerArgv({ dims, allowBuild = false, all
   return argv
 }
 
+/** 讀同一個 commit 的 PR CI 結果作證(BL-279 第 4 點;scripts/lib/deep-audit-ci-attestation.mjs)的 canonical argv。 */
+export function canonicalDeterministicCiRunnerArgv({ dims } = {}) {
+  const normalizedDims = [...new Set((dims ?? []).map(Number))].sort((a, b) => a - b)
+  if (!normalizedDims.length || normalizedDims.some((dim) => !Number.isInteger(dim) || dim <= 0)) fail('canonical CI runner argv requires dimensions')
+  return ['node', 'scripts/run-deterministic-deep-audit.mjs', '--from-ci', `--dims=${normalizedDims.join(',')}`]
+}
+
 export function canonicalDeterministicUnobservedRunnerArgv({ dim, reasonCode } = {}) {
   if (dim !== 83 || reasonCode !== NETLIFY_LIVE_UNOBSERVED_REASON) {
     fail('canonical unobserved runner argv is restricted to the credential-gated dim 83 route')
