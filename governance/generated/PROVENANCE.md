@@ -89,7 +89,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-waived-self-review-library | `scripts/lib/waived-self-review.mjs` | `sha256:3623dc5ca9ca7674e00ca261294b8bda1cd71bb237d86d6eb487a43c02e46de7` |
 | deep-audit-waived-self-review-tests | `scripts/test-import-waived-self-review.mjs` | `sha256:c40f5c06ccfaafa54e6955b9c1e0eab34418760ac5e56c62b09add528b4b421b` |
 | design-system-migration-tools | `packages/design-system/tools` | `sha256:31e9f33191e35a9c2bc9eca132f8d94e8c87ccea7a45948932b5ca4b4b0bbde7` |
-| design-system-package-contract | `packages/design-system/package.json` | `sha256:c3d19c3295f57fe8d0c5567d4954208ba3913e54f4c9df5970c961ded56951d1` |
+| design-system-package-contract | `packages/design-system/package.json` | `sha256:d56b3e83fbf915e8e0abfd30f9a25573a25ae23eeba77a79b74ed75e9fbd3d42` |
 | design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:de08193e4196a23aff5cf6186676eed56f6f784ed371b7aeec4a61fd17a777c6` |
 | design-system-utility-registry-schema | `packages/design-system/src/tokens/utility-registry.schema.json` | `sha256:5afcf001363d86ff51456f5e49263a4ef8933470f3415bb9b281c979f94b62d1` |
 | development-container-contract | `.devcontainer/` | `sha256:c9036a6f222838d3c7aa0a6d6a051fd0444ea0d60cf7db3e01b80265d272e586` |
@@ -194,7 +194,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:cab34c633532620a9c507f49d85eabd352a7696beffd14671943b90a75e19132` |
 | governance-authority-setup-cli | `scripts/setup-authority-governance.mjs` | `sha256:2da55eac5b685319a0392941c5c7ef4c81121f5fab134c95477f4401c147c3e4` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:84d11c45bb16100433800e5efd5a48bf5d77c76f38fbf1a5bcd742e17154c1c4` |
-| governance-baseline-authority | `infra/governance/baseline/` | `sha256:ff8785cb218710f2becf398383267134d0a2c58c722332f9b8b76d68cf81e98c` |
+| governance-baseline-authority | `infra/governance/baseline/` | `sha256:787c21d3e1eb71ce19dc97e1d898004a3f9c7a26d96be6ac7efe38edce1dc11f` |
 | governance-build-graph-definition | `scripts/governance-build-graph.json` | `sha256:2827088f3b0f60699aa00503f7a2650f0c578fb42930351dd37c37a26e2e57ef` |
 | governance-build-graph-runner | `scripts/governance-build-graph.mjs` | `sha256:627b2fe3d6ed7cfff151e5738c24de58af52b1c472155d1f31ff40b61c931617` |
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:ea1104ef5d4fb9a8741ef352b95c79703db33db7fe561453d41caa649c7fdc58` |
@@ -234,7 +234,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-playwright-runtime-tests | `infra/governance/test/playwright-runtime.test.mjs` | `sha256:e0075acb7d1dc91c8b5314793d1642be0c09bea685acff50161c9cfd27d10515` |
 | governance-playwright-setup-cli | `scripts/ensure-playwright-browsers.mjs` | `sha256:b6154b316a72446434a5352fe130a79c55325cac1a0dae28b59fb219c17cc448` |
 | governance-precommit-entrypoint | `.husky/pre-commit` | `sha256:1f30cc0a2adbe919ed785e2fcb0f5c2adbf4d86fdffbde081ea67a3978b579cc` |
-| governance-root-script-registry | `package.json` | `sha256:39a8cbbee712abf2889334844ca73332d641eb5e3ef8c8169cab29b0e263d979` |
+| governance-root-script-registry | `package.json` | `sha256:607ce7817856904912d77fd212e504d1dde7359d55d9b16a15135fc7013cc674` |
 | governance-runtime-dependency-closure-library | `scripts/lib/runtime-dependency-closure.mjs` | `sha256:7b62005925db6916b43bfb7238e1cec3721848332e641ff0614f75176f621ca6` |
 | governance-runtime-ignore-policy | `infra/governance/runtime/.gitignore` | `sha256:240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d` |
 | governance-trust-registry-corpus | `infra/governance/trust/` | `sha256:7ca35caafa680838f9aac85754f08d5ac6f87192cb84157cbbfe9040e3b5ad0c` |
@@ -367,7 +367,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | workflow-identity-manager | `infra/governance/bin/sync-workflow-identities.mjs` | `sha256:8b8ffc42c6d8946981605d66d72295f3ecd702087453f1236a69bcf4c24b7a30` |
 | workflow-identity-proposal-schema | `infra/governance/schemas/workflow-identity-proposal.schema.json` | `sha256:b661ebc3db93c72357f0e73e25b63da827a5e7b1ef6c5163e8cbe12e470c2a84` |
 | workflow-static-validation-helper | `scripts/workflow-static-validation.mjs` | `sha256:8e12bf2d73fc5e1200ddc6cc8437b27433fcd71f7d85d79b56756dcaac667305` |
-| workspace-lockfile | `package-lock.json` | `sha256:b236d73fe3ca9942e2fb54aaa219d37ffb371f8749e285e97064d622970c5e80` |
+| workspace-lockfile | `package-lock.json` | `sha256:4824b0a14777c2c0079eae8fdcf685e2a9329b752b4f084d1951418573dbb470` |
 
 ## Provider skill parity
 

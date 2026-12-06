@@ -3,6 +3,6 @@
   "branch": "pkg/b160",
   "update_baseline": true,
   "reference_ref": "",
-  "reason": "0.1.0-beta.160 合併前重拍 curated 基準:表格列高合成一套(BL-168)、錯誤清單、看板範例等這版改到畫面的,給 user 逐張說「可以改」",
-  "requestedAt": "2026-12-05T21:08:58.688Z"
+  "reason": "0.1.0-beta.160 合併前重拍 curated 基準:表格列高合成一套(BL-168)、錯誤清單、看板範例等這版改到畫面的,給 user 逐張說「可以改」;2026-12-06 lucide-react 1.87 → 1.88(鎖檔是拍攝依據之一)後重拍",
+  "requestedAt": "2026-12-05T23:58:02.771Z"
 }

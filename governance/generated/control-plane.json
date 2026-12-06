@@ -718,7 +718,7 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:c3d19c3295f57fe8d0c5567d4954208ba3913e54f4c9df5970c961ded56951d1",
+      "hash": "sha256:d56b3e83fbf915e8e0abfd30f9a25573a25ae23eeba77a79b74ed75e9fbd3d42",
       "id": "design-system-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1670,7 +1670,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 241,
-      "hash": "sha256:ff8785cb218710f2becf398383267134d0a2c58c722332f9b8b76d68cf81e98c",
+      "hash": "sha256:787c21d3e1eb71ce19dc97e1d898004a3f9c7a26d96be6ac7efe38edce1dc11f",
       "id": "governance-baseline-authority",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2047,7 +2047,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:39a8cbbee712abf2889334844ca73332d641eb5e3ef8c8169cab29b0e263d979",
+      "hash": "sha256:607ce7817856904912d77fd212e504d1dde7359d55d9b16a15135fc7013cc674",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3265,7 +3265,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b236d73fe3ca9942e2fb54aaa219d37ffb371f8749e285e97064d622970c5e80",
+      "hash": "sha256:4824b0a14777c2c0079eae8fdcf685e2a9329b752b4f084d1951418573dbb470",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",

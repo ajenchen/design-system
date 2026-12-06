@@ -4902,7 +4902,8 @@
         "2026-12-02 協調者查證:packages/design-system/package.json dependencies「lucide-react\": \"^0.577.0」、根 package.json 同;DS src 166 個檔 import lucide-react;registry lucide-react dist-tags latest 1.85.0(2026-12-01)、1.x 自 1.0.0-rc.0(2026-03-20)起共 89 版",
         "user 2026-12-04 對「lucide-react 升 1.x 若有圖示被官方改稿,外觀跟著官方新版,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「圖示套件升 1.x 的圖示外觀」",
         "2026-12-04 small-ui 包(wp/small-ui 9ee5da6df):lucide-react ^0.577.0 → ^1.87.0(根與 DS package.json;鎖檔只換 lucide 一筆,合回時以 npm@11.19.0 重生);盤點 DS import 的 156 個名字只缺品牌圖示 Figma / Github(兩則範例改 PenTool / FolderGit2),7 個變別名照用,52 顆線條改稿;MessageCircleText / PersonArmsSpread / SquareDimensions 已有",
-        "product-story-film 引擎(ds-canonical/skills/product-story-film/assets/engine/package.json)仍鎖 0.577.0 —— 另一份資產,不隨 DS 相依"
+        "product-story-film 引擎(ds-canonical/skills/product-story-film/assets/engine/package.json)仍鎖 0.577.0 —— 另一份資產,不隨 DS 相依",
+        "2026-12-06 user 在 160 檢視頁(第二份)D 組 fileviewer-figma 留言,逐字:「我們目前用的Lucide icon是最新版的嗎？確保是最新版的，內容有調整我沒意見」→ npm latest = 1.88.0(2026-12-05 發布);1.87.0 → 1.88.0 套件逐檔比對:dist/esm/icons 只多 4 個新圖示(calendar-rss / camcorder / camcorder-off / image-exclamation-point)、既有圖示 0 改,Icon.mjs 只差版本註解 → 升 ^1.88.0(根與 DS package.json;鎖檔只換 lucide 一筆,npm@11.19.0 重生,integrity 與下載的套件檔 sha512 相符);鎖檔是重拍的拍攝依據(apply-approved-baselines.mjs CAPTURE_INPUTS)→ 同一個 commit 更新重拍請求檔、在新 commit 重拍"
       ],
       "doneRef": "0.1.0-beta.160"
     },
@@ -6634,6 +6635,20 @@
       "suggestion": "列進決策頁(product-ui-ux-decision):甲 維持現況(箭頭 1.33 略粗,規格已照實改寫);乙 箭頭改 1.17 / 1.46 與主圖示真的同粗(DISCLOSURE_INDICATOR_STROKE_PX 改值,同族 Chip / TabsTrigger 箭頭一起)。附 md / lg 放大對照圖",
       "evidence": [
         "0.1.0-beta.160 收尾查證:packages/design-system/src/styles/base.css:24 `.lucide[stroke-width='2'] { stroke-width: 1.75 }` → 主圖示 16px 實畫 1.75 × 16 / 24 = 1.17px;button.tsx 箭頭帶 absoluteStrokeWidth、DISCLOSURE_INDICATOR_STROKE_PX md 4/3 = 1.33px(tokens/uiSize/icon-size.ts:64);button.spec.md「下拉箭頭的尺寸」與 icon-size.ts 註解已改寫成實況(2026-12-06)"
+      ]
+    },
+    {
+      "id": "BL-271",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "f2953427",
+      "valueGate": "recordOnly",
+      "title": "影片引擎 package.json 釘 @qijenchen/design-system 0.1.0-beta.154 + lucide-react 0.577.0(exact),DS repo 的 CI 卻用 repo 根依賴(DS 工作區 + lucide ^1.88.0)跑引擎 —— 消費端裝到的與 CI 驗過的不是同一組",
+      "rootCause": "film-engine-shipped-pins-differ-from-ci-tested",
+      "suggestion": "先查引擎在消費端用哪一份 DS 渲染產品畫面(引擎自己的 node_modules 或產品的);若是引擎自己那組 → 發版時把引擎的 DS 版本釘到當版、lucide 與 DS 的依賴同值,加一道閘比對 engine package.json 的 DS 版本 = packages/design-system/package.json 的 version(DS 版本要發布後才釘得上去,不能在發版前的 PR 裡改);9 份鏡像由 governance:generate 帶;與 BL-118(鎖檔鏡像重複警示)同一批看",
+      "evidence": [
+        "2026-12-06 user 問「我們目前用的Lucide icon是最新版的嗎？確保是最新版的」,DS 依賴升 ^1.88.0 時盤點同族:packages/design-system/ds-canonical/skills/product-story-film/assets/engine/package.json 的 dependencies 釘 lucide-react 0.577.0、@qijenchen/design-system 0.1.0-beta.154(另 8 份鏡像同值);references/edit.md:233 golden_check 在 DS repo 用 repo 根依賴;Film.tsx:12 `import { icons } from lucide-react` 以名字取章節圖示"
       ]
     }
   ]
