@@ -1796,6 +1796,9 @@ u_block "18u11. node:new fs.WriteStream(受管檔)" "$S_NODE -e \"const fs=requi
 u_block "18u12. python:vars(__builtins__)['open'](受管檔,'w')" "python3 -c \"open('$TMP_DIR/u-log','w').write('y'); vars(__builtins__)['open']('$Q_F','w').write('x')\""
 u_block "18u13. sort -o <受管檔>" "sort -o $Q_F $Q_F"
 u_block "18u14. uniq 輸入 <受管檔>(第二個檔名是輸出)" "uniq README.md $Q_F"
+# 18u15–16:實作者自查(核對集以外)找到的同族 —— 白名單模組裡沒列進寫檔清單、帶檔名就寫檔的呼叫
+u_block "18u15. python:argparse.FileType('w')(受管檔)" "python3 -c \"open('$TMP_DIR/u-log','w').write('y'); import argparse; argparse.FileType('w')('$Q_F').write('x')\""
+u_block "18u16. node:process.report.writeReport(受管檔)" "$S_NODE -e \"require('fs').writeFileSync('$TMP_DIR/u-log','y'); process.report.writeReport('$Q_F')\""
 
 # 18t. BL-274(3)(1)(4)(2026-12-06):同意句 = 點名對象 + 直答;點名待辦 = 點名那筆待辦寫到的檔;中途送來的 user 訊息照計。
 #   待辦證據原例:「可以，en-us 和 drag-announcements 的 BL-250 照乙一起改」被判 UNKNOWN(同意句要同時有介面字 + 決定動詞,
