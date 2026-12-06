@@ -967,7 +967,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "ac4a92dbb94da20e78bb7e159b2f6e39982770dccc63585a59b3669cad79c0a4",
+      "sha256": "341965bb161fdb70de47628ea70f1f7ecd48d5a621e0cb43fa34c76b008b4339",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1239,7 +1239,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "fd3f614d37b2b5897e4c11ae4ec335c22c8c52b57322f6606029b24602fadaac",
+      "sha256": "fae4ab8f3b8b04cee01aee0e2902780172a60979e04376dc447182e5042df70f",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1591,7 +1591,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "cf91430fba50e571d2b72c290a0ed295c47d3559577f4cd74645d4dec11ffc97",
+      "sha256": "e31b71e37657ff339c62f79bd9b584f14c469f71bc157017cfd0e135cf5eab3f",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null
@@ -3607,7 +3607,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "de08193e4196a23aff5cf6186676eed56f6f784ed371b7aeec4a61fd17a777c6",
+      "sha256": "d48f8e0df9706f0c0a278d0528d0aad68d99ce334ddffa72686c8b1bebbcc30b",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
@@ -3615,7 +3615,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.schema.json",
-      "sha256": "5afcf001363d86ff51456f5e49263a4ef8933470f3415bb9b281c979f94b62d1",
+      "sha256": "6a729457f70d78104b3ebf09042fdbac34067b60d9645bb683bdb42400af1d0c",
       "source": "packages/design-system/src/tokens/utility-registry.schema.json",
       "classification": null,
       "destination": null

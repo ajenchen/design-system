@@ -210,7 +210,9 @@ Work that waits on a design-system fix:
   without `dsBacklog`, or another open row whose title, `blockedReason`, or `notes` say it waits on
   upstream or the design system but has no `dsBacklog`, blocks as `GOV-DS-WORKAROUND-003`.
 - Each workaround in code carries a marker on its line or the line above:
-  `// @ds-workaround BL-123: <why the workaround exists>` (`{/* … */}` in JSX, `/* … */` in CSS). A marker
+  `// @ds-workaround BL-123: <why the workaround exists>` (`{/* … */}` in JSX, `/* … */` in CSS). Only
+  `@ds-workaround` right after a comment opener (`//`, `/*`, `{/*`, `#`, `<!--`, or a block comment's leading `*`)
+  is a marker; comment prose or a string that mentions the name is not. A marker
   without an id or a reason, or whose id is not in the `dsBacklog` of an open row, blocks as
   `GOV-DS-WORKAROUND-002`.
 - The installed package's change ledger (`node_modules/@qijenchen/design-system/ds-changes.json`) records
