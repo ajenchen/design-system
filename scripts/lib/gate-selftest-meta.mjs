@@ -126,6 +126,12 @@ export function printSelftestLine(line) {
  * @param {{ baseArgs?: string[], selftestArgs?: string[] }} [options] 現況 / 對照組各自的參數
  * @returns {never} 直接 process.exit
  */
+// 判定行印在閘輸出的前後各一次:夜間 runner(scripts/run-gate-meta-tests.mjs)失敗時只留最後 12 行,判定行只印在前面就被閘的
+// 長輸出推掉 —— 2026-12-06 夜間 test-layout-body-edges-invariant 紅了卻看不到是「對照組儀器失效」(BL-055)。
+function failWith(verdictLine, text) {
+  console.error(`${verdictLine}\n${text}${text.endsWith('\n') ? '' : '\n'}↑ ${verdictLine}`)
+}
+
 export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--selftest'] } = {}) {
   const run = (args) => {
     const r = spawnSync(process.execPath, [gate, ...args], { stdio: 'pipe', encoding: 'utf8' })
@@ -154,7 +160,7 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
     fail: `✗ baseline 應該綠卻紅(exit ${base.status})${base.status === 2 ? '—— exit 2 不是略過:略過只認閘明確印出的缺前置 / 環境標記' : ''}`,
   }
   if (baseVerdict !== 'pass') {
-    console.error(`${explain[baseVerdict]}\n${base.text}`)
+    failWith(explain[baseVerdict], base.text)
     ok = false
   } else {
     console.log('✓ baseline PASS(現況乾淨)')
@@ -167,16 +173,16 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
     process.exit(ok ? 0 : 1)
   }
   if (controlVerdict === 'instrument-fail') {
-    console.error(`✗ 對照組儀器失效(exit ${control.status};輸出含 ${INSTRUMENT_FAIL_MARKER})—— 沒量到不得讀成「對照組被抓到」\n${control.text}`)
+    failWith(`✗ 對照組儀器失效(exit ${control.status};輸出含 ${INSTRUMENT_FAIL_MARKER})—— 沒量到不得讀成「對照組被抓到」`, control.text)
     ok = false
   } else if (controlVerdict === 'browser-required' || controlVerdict === 'env-required') {
-    console.error(`✗ 對照組起不了瀏覽器,而這個 lane 宣告 ${BROWSER_REQUIRED_ENV}=1(exit ${control.status})—— 不准略過\n${control.text}`)
+    failWith(`✗ 對照組起不了瀏覽器,而這個 lane 宣告 ${BROWSER_REQUIRED_ENV}=1(exit ${control.status})—— 不准略過`, control.text)
     ok = false
   } else if (controlVerdict === 'prerequisite-required') {
-    console.error(`✗ 對照組缺建置 / 建置過時,而這個 lane 宣告 ${BROWSER_REQUIRED_ENV}=1(exit ${control.status})—— 這個 job 自己會先 build,缺了就是 job 壞了,不准略過\n${control.text}`)
+    failWith(`✗ 對照組缺建置 / 建置過時,而這個 lane 宣告 ${BROWSER_REQUIRED_ENV}=1(exit ${control.status})—— 這個 job 自己會先 build,缺了就是 job 壞了,不准略過`, control.text)
     ok = false
   } else if (controlVerdict !== 'pass') {
-    console.error(`✗ 對照組沒讓閘紅 —— 這支閘的綠燈是零證據(exit ${control.status})\n${control.text}`)
+    failWith(`✗ 對照組沒讓閘紅 —— 這支閘的綠燈是零證據(exit ${control.status})`, control.text)
     ok = false
   } else {
     console.log('✓ 對照組被抓到(閘在該紅的時候會紅)')
