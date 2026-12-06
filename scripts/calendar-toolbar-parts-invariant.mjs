@@ -2,7 +2,7 @@
 /**
  * @gate-contract
  *   保證: Calendar 工具列拆成標準零件之後(BL-137,0.1.0-beta.158;calendar-parts.spec.md「工具列」),不傳 `toolbar` 的預設排法 = 拆之前的長相:
- *         TP1 工具列的直屬子項依序 = 〔nav(上一段 / 今天 / 下一段 三顆鈕)〕〔標題 h2〕〔檢視切換 role=group(views 幾項就幾顆)〕〔新事件鈕〕
+ *         TP1 工具列的直屬子項依序 = 〔nav(上一段 / 今天 / 下一段 三顆鈕)〕〔標題 h2〕〔檢視切換 role=radiogroup(views 幾項就幾顆)〕〔新事件鈕〕
  *             〔末端「…」(平常 hidden;2026-12-04 起 Calendar 一律接上)〕—— 前四項是拆零件前 calendar.tsx 工具列 JSX 的逐字形狀(842eb114),寫死在本閘、不從元件讀;
  *         TP2 用公開零件照文件的預設順序組起來(test-only「工具列零件組成預設排法」)與不傳 `toolbar`(「團隊行事曆:週檢視」)同一組資料:
  *             工具列 DOM(去掉每次產生的 id)逐字相同、每個子項的位置與大小相同(±0.5)—— 文件寫的預設排法就是真正的預設;
@@ -65,11 +65,17 @@ const PRODUCT_FIXED = ['匯出成 .ics', '行事曆設定']
 const PRODUCT_ITEM = '篩選'
 const PRODUCT_ITEM_OPTION = '只看指派給我的'
 
+/**
+ * 檢視切換(SegmentedControl = Radix ToggleGroup type="single")的 role。照 ARIA,單選的分段切換就是 radiogroup:
+ * @radix-ui/react-toggle-group 1.2 起單選輸出 role="radiogroup"(1.2.2 dist/index.mjs:28;1.1.11 是 role="group",那時本閘寫死 group,
+ * BL-233 換鎖檔後 team-week-view 30 秒等不到 → CI 47655181678 儀器失效)。工具列自己的程式沒有改,只是 Radix 換了 role。
+ */
+const VIEW_SWITCH_ROLE = 'radiogroup'
 /** 拆零件前(842eb114 calendar.tsx 工具列 JSX)的直屬子項形狀:週檢視、四種檢視全開、有「新事件」;最後一項 = 2026-12-04 起的末端「…」(平常 hidden) */
 const EXPECTED_SIGNATURE = [
   'NAV[aria-label=行事曆週導覽](BUTTON[aria-label=上一週],BUTTON{今天},BUTTON[aria-label=下一週])',
   'H2',
-  'DIV[aria-label=檢視][role=group](BUTTON{日},BUTTON{週},BUTTON{月},BUTTON{議程})',
+  `DIV[aria-label=檢視][role=${VIEW_SWITCH_ROLE}](BUTTON{日},BUTTON{週},BUTTON{月},BUTTON{議程})`,
   'BUTTON{新事件}',
   'BUTTON[aria-label=更多操作][hidden]',
 ]
@@ -86,7 +92,7 @@ const SWEEP_NARROW = 330
 
 const MUTANTS = [
   { name: '改一處預設排法:新事件搬到檢視切換前面', expect: ['TP1', 'TP2'],
-    dom: () => { const bar = document.querySelector('[data-calendar-toolbar]'); const create = [...(bar?.children ?? [])].find((el) => el.textContent?.trim() === '新事件'); const group = bar?.querySelector(':scope > [role="group"]'); if (create && group) bar.insertBefore(create, group) } },
+    dom: () => { const bar = document.querySelector('[data-calendar-toolbar]'); const create = [...(bar?.children ?? [])].find((el) => el.textContent?.trim() === '新事件'); const group = bar?.querySelector(':scope > [role="radiogroup"]'); if (create && group) bar.insertBefore(create, group) } },
   { name: '子項間距改 12', expect: ['TP2', 'TP3-gap'],
     css: '[data-calendar-toolbar] { gap: 12px !important; }' },
   { name: '標題不再撐開(右邊的零件沒有靠右)', expect: ['TP2', 'TP3-edge'],
@@ -94,7 +100,7 @@ const MUTANTS = [
   { name: '標題下限被壓成 40(hook 也以 40 計,按鈕晚收)', expect: ['NW1', 'NW6'], narrow: true,
     css: '[data-calendar-title] { min-inline-size: 40px !important; }' },
   { name: '檢視切換多出 40 的左外距(hook 量不到外距 → 該收沒收)', expect: ['NW2'], narrow: true,
-    css: '[data-calendar-toolbar] > [role="group"], [data-calendar-view-menu] { margin-inline-start: 40px !important; }' },
+    css: '[data-calendar-toolbar] > [role="radiogroup"], [data-calendar-view-menu] { margin-inline-start: 40px !important; }' },
   { name: '拿掉零件的 shrink-0(按鈕可以被擠)', expect: ['NW10'], narrow: true,
     css: '[data-calendar-toolbar] > :not([data-calendar-title]) { flex-shrink: 1 !important; }' },
   { name: '下拉選單少一項', expect: ['NW8'], menus: true,
@@ -260,7 +266,7 @@ const readToolbar = () => {
     return `${el.tagName}${attrs}${text}${el.hidden ? '[hidden]' : ''}`
   }
   const signature = [...bar.children].map((child) => {
-    if (child.tagName === 'NAV' || child.getAttribute('role') === 'group') {
+    if (child.tagName === 'NAV' || child.getAttribute('role') === 'radiogroup') { // 檢視切換(頁面端函式,讀不到 VIEW_SWITCH_ROLE;同一個值)
       const kids = [...child.querySelectorAll('button')].map(label).join(',')
       return `${label(child)}(${kids})`
     }
@@ -299,7 +305,7 @@ const sweepInPage = async ({ from, to, createText }) => {
     const visible = [...bar.children].filter(shown)
     const title = bar.querySelector('[data-calendar-title]')
     const next = visible[visible.indexOf(title) + 1]
-    const seg = bar.querySelector(':scope > [role="group"]')
+    const seg = bar.querySelector(':scope > [role="radiogroup"]')
     const menu = bar.querySelector(':scope > [data-calendar-view-menu]')
     const create = createBtn()
     const more = bar.querySelector(':scope > [data-calendar-toolbar-more]')
@@ -361,7 +367,7 @@ async function main() {
     await openStory(page, storyUrl(id), {
       waitFor: Object.values(PRODUCT_KINDS).some((k) => k.story === id)
         ? () => !!document.querySelector('[data-calendar-toolbar] [data-calendar-title]') && !!document.querySelector('[role="grid"]')
-        : () => !!document.querySelector('[data-calendar-toolbar] [role="group"]') && !!document.querySelector('[role="grid"]'),
+        : () => !!document.querySelector('[data-calendar-toolbar] [role="radiogroup"]') && !!document.querySelector('[role="grid"]'),
       settleFrames: 5, notFound: server.notFound,
       beforeSettle: async (p) => { await p.evaluate((d) => document.documentElement.setAttribute('data-density', d), density) },
     })
@@ -487,7 +493,7 @@ async function main() {
       const cs = getComputedStyle(a)
       return {
         tag: a.tagName, role: a.getAttribute('role'), checked: a.getAttribute('aria-checked'), name: a.textContent?.trim() ?? '',
-        inGroup: Boolean(a.closest('[data-calendar-toolbar] > [role="group"]')) && a.getAttribute('role') !== 'group',
+        inGroup: Boolean(a.closest('[data-calendar-toolbar] > [role="radiogroup"]')) && a.getAttribute('role') !== 'radiogroup',
         onMenuButton: Boolean(a.closest('[data-calendar-toolbar] > [data-calendar-view-menu]')),
         focusVisible: a.matches(':focus-visible'), outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth,
       }
