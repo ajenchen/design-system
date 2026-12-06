@@ -76,7 +76,8 @@ export const dsSourceDir = (root) => resolve(root, 'packages/design-system/src')
  * 照 node 解析順序往上找 node_modules/<名稱>(套件的 exports 不一定開放 package.json,不用 require.resolve),最後退到本 repo 的;
  * dismissable-layer 從 popover 自己的位置解析(巢狀安裝時不一定是頂層那一份)。`deferOutside` 量的是性質本身(popover 的發行檔有沒有
  * 傳 `deferPointerDownOutside: true`),不是拿版號推(M37)。解析不到 = null,呼叫端當儀器失效。
- * @returns {{ popover: string|null, layer: string|null, deferOutside: boolean|null }}
+ * `react` = 這棵樹從 DS 原始碼位置解析到的 react 版號(2026-12-07:inner-click-outside 的 popover-dropped-press-unguarded 只在 React 19 的樹上有洞,見該閘)。
+ * @returns {{ popover: string|null, layer: string|null, deferOutside: boolean|null, react: string|null }}
  */
 export function radixOverlayVersions(root) {
   const find = (from, name) => {
@@ -93,7 +94,7 @@ export function radixOverlayVersions(root) {
   const version = (p) => (p ? JSON.parse(readFileSync(p, 'utf8')).version : null)
   const popoverDist = popoverPkg ? join(dirname(popoverPkg), 'dist/index.mjs') : null
   const deferOutside = popoverDist && existsSync(popoverDist) ? /deferPointerDownOutside:\s*true/.test(readFileSync(popoverDist, 'utf8')) : null
-  return { popover: version(popoverPkg), layer: version(layerPkg), deferOutside }
+  return { popover: version(popoverPkg), layer: version(layerPkg), deferOutside, react: version(find(dsSourceDir(root), 'react')) }
 }
 
 /**
