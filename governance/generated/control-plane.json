@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:1aab4f390ee3b866b5a0e4895cd5b1499c080b1e2064c6c9dd26f9d3aec09d71",
+      "hash": "sha256:0d90f81fa0f9585fc0d2e4931cdbd9ea36ae40c59e7f9686e1f379295cb953c1",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3085,7 +3085,7 @@
         "scripts/generated/"
       ],
       "files": 919,
-      "hash": "sha256:d7d3fd9c2bcfa3a975b28af736f9240e5dbe547bd268532373cf9409d28abe46",
+      "hash": "sha256:4f86a94e84a766772cfc76d881304af373fd90571e9f2de88690af7aa358f89e",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3193,12 +3193,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:7603664d9b7c6f43afdf310e104d8397deda83efa38df14808e6bbf1c5d6b0e3",
+      "hash": "sha256:cdabab65c2733b3e5949bd3b9e111bbb4a70d62a47631a1de7c2d3f0bd7e9dd8",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 217433,
+      "size": 217938,
       "type": "file"
     },
     {
