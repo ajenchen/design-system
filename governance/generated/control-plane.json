@@ -1062,12 +1062,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3757ca25aaa3c6422881c6a451efdcb646a25bea1adb51202e793788cc24530e",
+      "hash": "sha256:2181e0d5fd723b8b40a5b5da396834522c9c31167a30659f8bed536cb1f3d386",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 135051,
+      "size": 136592,
       "type": "file"
     },
     {
@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:26392b1392a337816ec0662327a111e14ccf5d9541b34a594829128635c4e68b",
+      "hash": "sha256:e6ca965d80b1c3172a1fb510c83ff9c653c5a92fe06cd171a0c080b5f80de15e",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2710,7 +2710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 63,
-      "hash": "sha256:c3f72b84ee0751c79c4d30e1360cb86a8feac0b230a1d07a709fe40bc6733bc6",
+      "hash": "sha256:60f47c98bf29060351567148ae9a12fed957cefad809437fb08073051230f2f3",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3085,7 +3085,7 @@
         "scripts/generated/"
       ],
       "files": 910,
-      "hash": "sha256:ca31898ab17c4fcd844fd2bb390079111b828c883e01f3e0ae9d9e9f4a4970b8",
+      "hash": "sha256:57d77c6a2fa5c5942c0dcaea16ed7208807e0df35a369ad37e2c1857623cfe81",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3193,12 +3193,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d845a2ca357247186b656d731f61f88981e294520b39b35ac82f4b1177bc6b96",
+      "hash": "sha256:d9d82e476030a11e87aa1faf7907c067069d6121a0d26a1e9dfcc61c2c9f68a2",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 182569,
+      "size": 183149,
       "type": "file"
     },
     {

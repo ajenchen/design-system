@@ -33,6 +33,8 @@ npm audit(治理版 npm 11.19.0,`audit --package-lock-only`,2026-12-02)對 DS / 
 
 處置的意思與判法:見 `TAR_ADVISORY_DISPOSITIONS` 上方說明。accepted-risk 的 user 原話(逐字):9 則「然後如果你確保這次發版下游依然可以正常安裝就照你建議」;ph3c「確保不影響下游安裝就照你建議」(2026-12-02 DS session);xm6h / 9hmx「可以正常建置不會因此被阻擋就照你建議」(2026-12-03 DS 160 session)。三句都是**有條件**的同意,條件的實證見「下游安裝實證」。
 
+表內「到期 2026-12-16」是當時的紀錄,照留;2026-12-06 起 accepted-risk 各列(含 9239 與 ph3c 歷史列)到期改 2027-01-13,user 原話與兩面對照見「round13」。
+
 ## GHSA-25mm
 方法:通報原文的重現程式(一個 hardlink 指向不存在目標的 512 位元組項目,經 `x({ sync: true })` 串流),對 tar 7.5.19 / 7.5.21 / 7.5.22 / 7.5.24 各跑一次,另以「正常封存」當對照組。結果:四版都卡住、對照組每版都正常結束;7.5.21 與 7.5.22 的 62 支 `.js` 逐位元組相同。npm 11.19.0 內建樹沒有任何同步串流解開(tar 套件以外 grep `UnpackSync` / `sync: true` 0 處,同一條 grep 在 tar 自己的 extract.js 抓得到)。
 
@@ -123,6 +125,20 @@ BL-194 的遷移在 160 落地:升級交易重建時,範本管的安全釘版(`o
 DS 7.5.24 鎖檔的真稽核:tar 仍 22 則(npm 內建那份鎖檔記 7.5.19,ph3c / r292 的範圍含它 → 判成修補層已修),本版清單 20 列的範圍全部涵蓋 7.5.24。
 
 12-05 之後的新通報(BL-212 (a),GitHub advisories API 依 published / updated 篩 npm 生態系,對照查詢 12-04 起回 13 則,證明查得到資料):12-05 之後新發只有 GHSA-9239(round11 已處理);12-05 之後更新的另 2 則(n8n、openlearnx)不在 DS / workspace 的依賴樹。DS 6fa5c6ff 與 workspace 74d638e 鎖檔以全新快取 `npm audit --json --package-lock-only`:各 24 筆,通報全部已知。上游(`check-tar-upstream.mjs` 實跑):tar 7.x 最新仍 7.5.24、8.x 最新 8.1.3,npm latest / next-11 仍宣告 `^7.5.22`,限期接受的 12 則修正版都在 8.x。
+
+## round13(2026-12-06,user 同意延期到 2027-01-13)
+提案(協調者,逐字):「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」提案說的「那 13 則」= `TAR_ADVISORY_DISPOSITIONS` 的 12 列 accepted-risk + `TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22']` 的 ph3c。user 2026-12-06 在 DS 161 session 回(逐字,協調者轉達):「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」
+
+落地:這 13 列 `expiresOn` 由 2026-12-16 改 2027-01-13;各列 `userQuote` 與 `quoteSource` 前段(最初接受的原話與出處)不動,延期的原話與提案接在 `quoteSource` 後段(同一句常數 `TAR_ACCEPTED_RISK_EXTENSION_2026_12_06`);exposure-0 列不動。判法不變:今天(UTC)晚於 `expiresOn` 才擋 → 2027-01-13 當天放行、2027-01-14 起擋。每週上游檢查(`check-tar-upstream.mjs`)照舊,提前 7 天警示由常數推導 → 2027-01-06 起紅;它的自測與配對 meta-test 原本寫死 2026-12-09 / 12-08 / 12-17 / 12-03,改成由常數最早到期日推導(對照:舊自測放在新常數上,紅在「離到期 7 天 → 紅:verdict」)。
+
+同族(全 repo grep `2026-12-16`,逐處判):`governance-dependency-bootstrap.mjs` 13 列到期改、前段出處裡的「限期接受到 2026-12-16」是當時提案原文照留;消費端與範本副本(fork managed-files / product-template blobs)由 `governance:generate` 重生;`release-workflow.test.mjs` 對照組 (f) 夾具寫死 2026-12-04 / 12-16 / 12-17 → 改相對現在並以一行 assert 守;發布後對照組 (a) 的 round9 兩列(xm6h / 9hmx)仍在 accepted-risk、到期同步延,不需換列;`test-setup-governance.mjs` 的日期本來就由常數或現在推導,只改註解;0.1.0-beta.158 / 160 的發版說明與本檔舊段落是歷史紀錄,不改。
+
+兩面對照(正式 evaluator,`judge.mjs`;稽核輸出與 round12 同一份:DS 鎖檔維護後 7.5.24、workspace 74d638e + 7.5.22 receipt):
+
+| 對象 | 2026-12-17T00:00:01Z | 2027-01-13T23:00Z | 2027-01-14T00:00:01Z | 延期前的程式(0efb2bfb)於 2026-12-17 |
+|---|---|---|---|---|
+| DS(修補層 7.5.24) | 放行(24 筆) | 放行 | 擋 12 則 accepted-risk-expired | 擋 12 則 |
+| 下游 7.5.22(160 → 161 之後) | 放行(24 筆) | 放行 | 擋 13 則(多 ph3c) | 擋 13 則 |
 
 ## 實跑腳本 sha256(腳本不進 repo)
 ```
