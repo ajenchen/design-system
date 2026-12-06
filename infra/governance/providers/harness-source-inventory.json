@@ -367,6 +367,7 @@
         "scripts/test-data-table-range-hover.mjs",
         "scripts/test-data-table-sort-cycle.mjs",
         "scripts/test-date-range-format.mjs",
+        "scripts/test-deep-audit-ci-attestation.mjs",
         "scripts/test-deep-audit-evidence-schema-parity.mjs",
         "scripts/test-defense-health.mjs",
         "scripts/test-density-subtree-token-parity.mjs",

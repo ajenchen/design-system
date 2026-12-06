@@ -17,6 +17,7 @@ import {
   NETLIFY_LIVE_CREDENTIAL_REFERENCES,
   NETLIFY_LIVE_UNOBSERVED_REASON,
   assertDeterministicMatrixParity,
+  canonicalDeterministicCiRunnerArgv,
   canonicalDeterministicRunnerArgv,
   canonicalDeterministicUnobservedRunnerArgv,
   deterministicCapabilitiesForDimension,
@@ -24,6 +25,7 @@ import {
   loadDeterministicDeepAuditPlan,
 } from './lib/deep-audit-deterministic-plan.mjs'
 import { loadHookEvidencePlan, selectFrozenHookInventory } from './lib/hook-evidence-plan.mjs'
+import { loadCiAttestationContext, mapPlanCommandsToCiSteps } from './lib/deep-audit-ci-attestation.mjs'
 import {
   loadAuditCoverageTiers,
   loadWaivedSelfReviewBundle,
@@ -88,7 +90,42 @@ function expectedDeterministicRunner(payload, command, planState) {
   exact(command.argv, canonicalDeterministicRunnerArgv({ dims, allowBuild, allowNetwork, allowPublishedRelease }), `deterministic dim ${payload.dim} runner argv`)
 }
 
-export function validateDeterministicReceipt(envelope, dim, active, planState) {
+/**
+ * CI_ATTESTED 收據的接受規則(BL-279 第 4 點;判定式住 scripts/lib/deep-audit-ci-attestation.mjs 檔頭):
+ * 綁定稽核快照的 HEAD / tree、PR CI 檔與 repo 是 release-workflow.json 那一份、每條指令都有一個 success 的 step,
+ * 而且那個 (job, step) 照 **目前** ci.yml 真的在跑那條指令(收據不能自己宣稱一個不存在的 step)。
+ */
+function validateCiAttestedReceipt(envelope, dim, active, planState, dimension, ciContext) {
+  const payload = envelope.payload
+  if (!ciContext) fail(`deterministic dim ${dim} CI_ATTESTED receipt needs the repository CI context`)
+  const ci = payload.ci
+  if (ci.head !== active.manifest.head || ci.tree !== active.manifest.tree) fail(`deterministic dim ${dim} CI_ATTESTED receipt is bound to a different commit`)
+  if (ci.workflow !== ciContext.workflowFile || ci.repository !== ciContext.repository) fail(`deterministic dim ${dim} CI_ATTESTED receipt names a different workflow/repository`)
+  if (ci.conclusion !== 'success') fail(`deterministic dim ${dim} CI_ATTESTED run did not succeed`)
+  const mapping = mapPlanCommandsToCiSteps({ commands: planState.plan.commands, steps: ciContext.steps, packageScripts: ciContext.packageScripts })
+  for (const commandId of dimension.commandIds) {
+    const places = mapping.get(commandId) ?? []
+    if (!places.length) fail(`deterministic dim ${dim} command ${commandId} is not run by ${ciContext.workflowFile}`)
+    const attested = ci.steps.filter((step) => step.commandId === commandId)
+    if (!attested.length || attested.some((step) => step.conclusion !== 'success')) fail(`deterministic dim ${dim} command ${commandId} lacks a successful CI step`)
+    for (const step of attested) {
+      if (!places.some((place) => place.job === step.job && place.step === step.step)) fail(`deterministic dim ${dim} command ${commandId} names a CI step that does not run it:${step.job}/${step.step}`)
+    }
+    for (const place of places) {
+      if (!attested.some((step) => step.job === place.job && step.step === place.step)) fail(`deterministic dim ${dim} command ${commandId} is missing CI step ${place.job}/${place.step}`)
+    }
+  }
+  if (ci.steps.some((step) => !dimension.commandIds.includes(step.commandId))) fail(`deterministic dim ${dim} CI_ATTESTED receipt attests commands outside the dimension`)
+  const dimsArg = envelope.command.argv.find((arg) => /^--dims=/.test(arg))
+  const dims = dimsArg ? dimsArg.slice('--dims='.length).split(',').map(Number) : []
+  if (!dims.includes(dim) || dims.some((item) => !planState.dimensionByNumber.has(item))) fail(`deterministic dim ${dim} CI_ATTESTED runner dim set is invalid`)
+  exact(envelope.command.argv, canonicalDeterministicCiRunnerArgv({ dims }), `deterministic dim ${dim} CI_ATTESTED runner argv`)
+  if (envelope.command.exitCode !== 0) fail(`deterministic dim ${dim} CI_ATTESTED recorder did not complete`)
+  exact(envelope.coverage, expandDeterministicCoverage(planState, active.manifest, dim), `deterministic dim ${dim} coverage`)
+  return { status: 'CI_ATTESTED', reasonCode: null }
+}
+
+export function validateDeterministicReceipt(envelope, dim, active, planState, ciContext = null) {
   const dimension = planState.dimensionByNumber.get(dim)
   if (!dimension) fail(`deterministic dim ${dim} is absent from the canonical execution plan`)
   const payload = envelope.payload
@@ -116,6 +153,7 @@ export function validateDeterministicReceipt(envelope, dim, active, planState) {
     exact(envelope.coverage, expandDeterministicCoverage(planState, active.manifest, dim), `deterministic dim ${dim} coverage`)
     return { status: 'UNOBSERVED', reasonCode: policy.reasonCode }
   }
+  if (payload.status === 'CI_ATTESTED') return validateCiAttestedReceipt(envelope, dim, active, planState, dimension, ciContext)
   if (payload.commands.length !== dimension.commandIds.length) fail(`deterministic dim ${dim} command receipt count mismatches`)
   for (let index = 0; index < dimension.commandIds.length; index += 1) {
     const planned = planState.commandById.get(dimension.commandIds[index])
@@ -339,11 +377,15 @@ export function verifyDeepAuditCoverage({
   const waivedSelfReview = secondOpinionWaived
     ? loadWaivedSelfReviewBundle({ activeRun: active, explicitRoot, tiers })
     : null
+  let ciContext = null
+  const deterministicCiAttested = []
   for (const dim of tiers.DETERMINISTIC) {
     const envelope = readEnvelope(active, explicitRoot, `deterministic/dim-${dim}.json`)
     if (!envelope) gaps.deterministic.push(dim)
     else {
-      const validation = validateDeterministicReceipt(envelope, dim, active, planState)
+      if (envelope.payload?.status === 'CI_ATTESTED' && ciContext === null) ciContext = loadCiAttestationContext(active.repository)
+      const validation = validateDeterministicReceipt(envelope, dim, active, planState, ciContext)
+      if (validation.status === 'CI_ATTESTED') deterministicCiAttested.push({ dim, runId: envelope.payload.ci.runId })
       if (validation.status === 'UNOBSERVED') {
         deterministicUnobserved.push({
           dim,
@@ -417,6 +459,7 @@ export function verifyDeepAuditCoverage({
     gaps,
     totalGaps,
     unobserved: { deterministic: deterministicUnobserved },
+    ciAttested: { deterministic: deterministicCiAttested },
     ...compliance,
   }
 }
@@ -434,6 +477,7 @@ function printHuman(result) {
   for (const provider of Object.keys(result.gaps.componentA1b)) console.log(`A1b ${provider} gaps:${result.gaps.componentA1b[provider].join(',') || 'none'}`)
   console.log(`coverage:${result.coverageStatus}; compliance:${result.complianceStatus}; promotion:${result.promotionEligible ? 'eligible' : 'blocked'}`)
   console.log(`findings:judgment=${result.findings.judgment}, A1b=${result.findings.componentA1b}, hook-warning=${result.findings.hookWarnings}, hook-blocking=${result.findings.hookBlocking}`)
+  console.log(`CI-attested deterministic(same-commit PR CI, not rerun):${(result.ciAttested?.deterministic ?? []).map((item) => `dim-${item.dim}:run-${item.runId}`).join(',') || 'none'}`)
   console.log(`UNOBSERVED deterministic:${result.unobserved.deterministic.map((item) => `dim-${item.dim}:${item.reasonCode}`).join(',') || 'none'}`)
   console.log(`trust downgrades:dependencies=${result.trustDowngrades.untrustedDependencies}, containment=${result.trustDowngrades.unverifiedContainment}, model-coverage=${result.trustDowngrades.unverifiedModelCoverage}, deterministic-unobserved=${result.trustDowngrades.unobservedDeterministicCoverage}`)
   console.log(result.promotionEligible ? '✅ immutable run evidence is complete, clean, and promotion-eligible' : '❌ immutable run is not promotion-eligible')

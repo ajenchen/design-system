@@ -156,7 +156,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 **user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動,裡面的確定性檢查照上表各自歸位。
 
 **兩條補充**(T4 的推論,不是另外的題):
-1. 確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑。
+1. 確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑(深度稽核的讀法 = `run-deterministic-deep-audit.mjs --from-ci`,收據 `CI_ATTESTED`;接受規則住 `scripts/lib/deep-audit-ci-attestation.mjs` 檔頭)。
 2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。
 
 **落地**(每處各管一件,不重寫上表):

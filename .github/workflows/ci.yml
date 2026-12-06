@@ -3902,6 +3902,8 @@ jobs:
           node --test scripts/test-setup-governance.mjs
           # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能)
           node --test scripts/test-defense-health.mjs
+          # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點,--from-ci):對應 / 接受規則兩面、收據綁 commit、schema 形狀。約 3 秒。
+          node --test scripts/test-deep-audit-ci-attestation.mjs
 
   container-closed-git:
     name: Closed git inside the pinned Playwright container(Visual Regression 的執行環境)
