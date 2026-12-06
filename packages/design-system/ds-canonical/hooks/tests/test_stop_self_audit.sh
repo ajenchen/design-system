@@ -854,11 +854,27 @@ run_test_locales "Test 79: 「你執行下面這行」+ 不帶 ! 的程式碼區
 RSA_SRC="$TMPDIR/release-src"
 RSA_PROJECT="$TMPDIR/release-project"
 mkdir -p "$RSA_SRC/scripts/lib" "$RSA_SRC/infra/governance" "$RSA_SRC/packages/design-system/src/components/Button" "$RSA_SRC/governance"
-cp "$REPO_ROOT/scripts/release-self-audit.mjs" "$REPO_ROOT/scripts/release-orchestrator.mjs" "$RSA_SRC/scripts/"
-# release-orchestrator.mjs 的 import 鏈(d776510d7 起多了 consumer-control-plane-policy → provider-lifecycle;少一支 = 整組 rsa 測試 ERR_MODULE_NOT_FOUND)
-cp "$REPO_ROOT/scripts/lib/release-consent-language.mjs" "$REPO_ROOT/scripts/lib/release-consumer-selection.mjs" \
-  "$REPO_ROOT/scripts/lib/reader-visible-story.mjs" \
-  "$REPO_ROOT/scripts/lib/consumer-control-plane-policy.mjs" "$REPO_ROOT/scripts/lib/provider-lifecycle.mjs" "$RSA_SRC/scripts/lib/"
+# release-self-audit.mjs / release-orchestrator.mjs 與它們的靜態 import 鏈(相對路徑,遞迴)整條照抄,清單由這裡算出來、不手列:
+# 手列的清單漏過兩次,每次都是整組 rsa 測試 ERR_MODULE_NOT_FOUND(d776510d7 起多了 consumer-control-plane-policy → provider-lifecycle;
+# 2026-12-07 BL-279 起多了 lib/defense-health.mjs,CI 47701484705 hooks-linux 紅)。動態 import() 不跟(只在這組沒走到的路徑上載入)。
+node -e '
+const fs = require("fs"), path = require("path")
+const [root, dest, ...entries] = process.argv.slice(1)
+const seen = new Set(), queue = entries.map((e) => path.join(root, e))
+while (queue.length) {
+  const file = queue.pop()
+  if (seen.has(file)) continue
+  if (!fs.existsSync(file)) { console.error("rsa fixture: import 鏈裡的 " + path.relative(root, file) + " 不存在"); process.exit(1) }
+  seen.add(file)
+  for (const m of fs.readFileSync(file, "utf8").matchAll(/^\s*(?:import|export)\s+(?:[^;"\x27`]*?\sfrom\s+)?["\x27](\.{1,2}\/[^"\x27]+)["\x27]/gm)) queue.push(path.resolve(path.dirname(file), m[1]))
+}
+for (const file of seen) {
+  const rel = path.relative(root, file)
+  fs.mkdirSync(path.join(dest, path.dirname(rel)), { recursive: true })
+  fs.copyFileSync(file, path.join(dest, rel))
+}
+console.log("rsa fixture: 照抄 " + seen.size + " 個檔(" + [...seen].map((f) => path.relative(root, f)).sort().join(" ") + ")")
+' "$REPO_ROOT" "$RSA_SRC" scripts/release-self-audit.mjs scripts/release-orchestrator.mjs || { echo "  FAIL  rsa fixture: import 鏈照抄失敗"; FAIL=$((FAIL+1)); }
 cp "$REPO_ROOT/infra/governance/release-workflow.json" "$RSA_SRC/infra/governance/"
 printf 'export const Button = 1\n' > "$RSA_SRC/packages/design-system/src/components/Button/button.tsx"
 printf '# rules\n' > "$RSA_SRC/governance/rules.md"
