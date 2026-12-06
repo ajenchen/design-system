@@ -11,6 +11,7 @@ import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tok
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
+import { ANCHOR_VISIBILITY_CLASS, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 
 /**
@@ -86,8 +87,14 @@ const HoverCardContent = React.forwardRef<
   // 登記進浮層疊(lib/overlay-nesting.ts):卡片是從觸發點開出來的一層 —— 觸發點住在另一層浮層裡時(清單旁的詳情裡的頭像),點卡片不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)
+  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;只露一小條也算看得到,不照 Radix 扣 collisionPadding)
+  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof HoverCardPrimitive.Content>>("hover-card", hideWhenDetached)
+  const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
+    attachAnchorVisibility(node)
+    layerRef(node)
+  }, [attachAnchorVisibility, layerRef])
   // 觸發點那一區的兩軸檔位(不鎖任何一軸;稽核 R7-04 甲:照 density.spec.md 預設「繼承」,只是來源從整頁改成觸發點那一區)
-  const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("hover-card", layerRef)
+  const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("hover-card", visibilityRef)
   return (
   // HoverCardPrimitive.Portal(2026-04-23):把 Content 搬到 `document.body`。
   // 不 Portal 時 Content 會 DOM-nested 在 trigger subtree,如 trigger 位於 OverflowIndicator
@@ -122,6 +129,8 @@ const HoverCardContent = React.forwardRef<
         "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2",
         "data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
         "origin-[var(--radix-hover-card-content-transform-origin)]",
+        // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
+        ANCHOR_VISIBILITY_CLASS,
         className,
       )}
       // 高度上限 = capHeight(可用高, maxHeight)(與 Popover / DropdownMenu / Dialog 同一條公式);consumer 的 style 最後展開,仍可蓋

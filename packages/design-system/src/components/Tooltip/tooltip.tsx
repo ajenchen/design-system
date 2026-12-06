@@ -1,5 +1,6 @@
 import * as React from "react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
+import { Slot } from "@radix-ui/react-slot"
 
 import { cn } from "@/lib/utils"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED } from "@/design-system/tokens/elevation/overlay-geometry"
@@ -7,6 +8,7 @@ import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_SKIP_MS } from "@/design-system/tok
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
+import { ANCHOR_VISIBILITY_CLASS, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 
 // 2026-05-18 ship per user 拍板 #3A:Tooltip Provider 預設 delayDuration 對齊 motion token SSOT。
 // Radix 預設 700ms 偏保守(MUI 預設 100ms、Atlassian 300ms、Material Components Web 500ms),DS 統一用(來源:https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Tooltip/Tooltip.js#L247 https://cdn.jsdelivr.net/npm/@atlaskit/tooltip@24.4.3/dist/es2019/tooltip.js https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-tooltip/constants.ts#L42-L43)
@@ -69,9 +71,14 @@ const FocusScrollGuardContext = React.createContext<React.MutableRefObject<Focus
 // ── 說明跟觸發點的讀屏名稱同字時不掛描述(2026-11-28,tooltip.spec.md「A11y 預設」)──
 // Radix 在提示開著時一律替觸發點掛 aria-describedby = 提示的 id(本 repo 鎖的 react-tooltip 1.2.8 dist/index.mjs:180,寫在 consumer props 之前)。
 // 圖示鈕(aria-label = 提示字)、InfoTooltip(aria-label = 說明)這類觸發點,讀屏會先念名稱、再把同一句當描述念一次。
-// 做法:提示內容掛上去的那一刻(與內容換字時),拿 Radix 放在內容裡給讀屏的那份(`role="tooltip"` 的節點)比觸發點的讀屏名稱;
+// 做法:提示內容掛上去的那一刻(與內容換字時),拿 Radix 給讀屏的那份(`role="tooltip"` 的節點)比觸發點的讀屏名稱;
 // 同字 → 觸發點不掛;不同字(截斷字的全文 vs 欄位名稱、有補充的說明)照 Radix 掛。consumer 自己傳的 aria-describedby 一律照留。
 // 判不出來(找不到觸發點 / 內容節點)= 照 Radix 掛 —— 錯也只錯在「多念一次」,不會把該念的描述拿掉。
+// Radix 兩種形狀都認(DS package.json 是 ^ 範圍,範圍下緣 1.2.8 與 1.4.2 都會被消費端裝到;BL-233 依賴升版回歸,新項待編號):
+// - 給讀屏的那份:1.2.8 一律是內容裡的 VisuallyHidden(dist/index.mjs:350);1.4.2 沒有 aria-label 時 role / id 掛在內容本身(:351–352),
+//   有 aria-label 才是 VisuallyHidden(:369)→ 先看內容本身是不是 role="tooltip",不是再找子層(TooltipContent compareWithTriggerName)。
+// - 拿掉描述:1.2.8 把 aria-describedby 寫在 consumer props 之前,傳 undefined 就蓋得掉;1.4.2 先把它從 props 拿走、打開時自己接上提示 id
+//   (:172 / :187 concatAriaDescribedby)→ props 蓋不掉,改在「Radix 交給元素的 props」那一層換掉(TriggerElement)。
 type DescriptionEcho = { echoed: boolean; setEchoed: (echoed: boolean) => void }
 const TooltipDescriptionEchoContext = React.createContext<DescriptionEcho | null>(null)
 
@@ -257,22 +264,36 @@ export function markFocusAsHover(event: React.FocusEvent<HTMLElement>) {
   hoverFocusEvents.add(event.nativeEvent)
 }
 
+/**
+ * 觸發點的元素本身:收 Radix Trigger 交下來的全部 props(Radix 以 asChild 交給這一層),原樣畫成 consumer 的子元素(asChild)或 `<button>`
+ * (同 Radix Primitive.button)。`describedBy` 有給 = 說明跟名稱同字:aria-describedby 換成 consumer 自己傳的那份(沒傳 = 不掛)——
+ * 只有這一層看得到 Radix 最後算出的值(react-tooltip 1.4.2 在 props 之外自己接上提示 id;見檔上方「說明跟觸發點的讀屏名稱同字時不掛描述」)。
+ */
+const TriggerElement = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean; describedBy?: { value: string | undefined } }
+>(({ asChild, describedBy, ...props }, ref) => {
+  const Comp = asChild ? Slot : "button"
+  return <Comp ref={ref} {...props} {...(describedBy ? { "aria-describedby": describedBy.value } : null)} />
+})
+TriggerElement.displayName = "TooltipTriggerElement"
+
 /** Radix Trigger + 記下「誰、何時被聚焦」(給上方的聚焦捲動判準用)+ 程式搬來的焦點不開提示;其餘行為與 props 原樣交給 Radix。 */
 const TooltipTrigger = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Trigger>
->(({ onFocus, onBlur, onPointerMove, ...props }, ref) => {
+>(({ onFocus, onBlur, onPointerMove, asChild, children, ...props }, ref) => {
   const guardRef = React.useContext(FocusScrollGuardContext)
   const descriptionEcho = React.useContext(TooltipDescriptionEchoContext)
   const suppressed = React.useContext(TooltipSuppressedContext)
   const composedRef = useRegisterOverlayNode("tooltip", "trigger", ref)
-  // 說明跟名稱同字 → 蓋掉 Radix 的 aria-describedby(Radix 寫在 consumer props 之前,明寫 undefined 就蓋得掉);consumer 自己傳的照留
-  const omitDescribedBy = descriptionEcho?.echoed === true && !("aria-describedby" in props)
+  // 說明跟名稱同字 → 觸發點的 aria-describedby 只留 consumer 自己傳的(沒傳 = 不掛),拿掉 Radix 接上的提示 id(TriggerElement)
+  const describedBy = descriptionEcho?.echoed === true ? { value: props["aria-describedby"] } : undefined
   return (
     <TooltipPrimitive.Trigger
       ref={composedRef}
       {...props}
-      {...(omitDescribedBy ? { "aria-describedby": undefined } : null)}
+      asChild
       onPointerMove={(event) => {
         onPointerMove?.(event)
         // 壓住不開的提示:滑過不排開啟計時器(不經 Provider、不派送 tooltip.open,見上方 TooltipSuppressedContext)
@@ -301,7 +322,9 @@ const TooltipTrigger = React.forwardRef<
         onBlur?.(event)
         if (guardRef) guardRef.current = null
       }}
-    />
+    >
+      <TriggerElement asChild={asChild} describedBy={describedBy}>{children}</TriggerElement>
+    </TooltipPrimitive.Trigger>
   )
 })
 TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
@@ -326,18 +349,22 @@ const TooltipContent = React.forwardRef<
     const node = contentNodeRef.current
     const trigger = registry?.trigger.current
     if (!setEchoed || !node || !trigger) return
-    // Radix 放在內容裡給讀屏的那一份(aria-describedby 指的就是它;children 或 Content 的 aria-label)
-    const forScreenReader = node.querySelector(':scope > [role="tooltip"]')
+    // Radix 給讀屏的那一份(aria-describedby 指的就是它;children 或 Content 的 aria-label):
+    // 1.4.2 沒有 aria-label 時就是內容本身,其餘(1.2.8、1.4.2 有 aria-label)是內容裡的 VisuallyHidden(見檔上方同名段落)
+    const forScreenReader = node.getAttribute("role") === "tooltip" ? node : node.querySelector(':scope > [role="tooltip"]')
     if (!forScreenReader) return
     const description = flatText(forScreenReader.textContent ?? "")
     // 同值時 React 不重繪(useState 的 bail-out),所以每次都設不必先比
     setEchoed(description !== "" && description === flatText(accessibleNameOf(trigger)))
   }, [registry, setEchoed])
+  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;只露一小條也算看得到,不照 Radix 扣 collisionPadding)
+  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("tooltip", hideWhenDetached)
   const contentRef = React.useCallback((node: HTMLDivElement | null) => {
     contentNodeRef.current = node
     densityRef(node)
+    attachAnchorVisibility(node)
     if (node) compareWithTriggerName()
-  }, [densityRef, compareWithTriggerName])
+  }, [densityRef, attachAnchorVisibility, compareWithTriggerName])
   React.useLayoutEffect(compareWithTriggerName)
   const isEmptyContent =
     children == null ||
@@ -392,6 +419,8 @@ const TooltipContent = React.forwardRef<
         "not-data-[state=closed]:fade-in-0 not-data-[state=closed]:zoom-in-95 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
         "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
         "origin-[var(--radix-tooltip-content-transform-origin)]",
+        // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
+        ANCHOR_VISIBILITY_CLASS,
         className
       )}
       style={{ boxShadow: 'var(--elevation-200)', ...style }}
