@@ -599,7 +599,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
         if (refocus.current.get(index) === el) refocus.current.delete(index)
         const hadFocus = refocus.current.has(index)
         if (refocus.current.delete(index) && el.isConnected && !el.hidden) el.focus({ preventScroll: true })
-        // 新的那一顆是複合元件(下拉鈕換回分段:分段的外框是 role="group"、本身 tabindex="0" 的 div)→ 焦點不能停在外框
+        // 新的那一顆是複合元件(下拉鈕換回分段:分段的外框是 role="radiogroup"(Radix toggle-group 1.2.2 起;1.1.x 是 group)、本身 tabindex="0" 的 div)→ 焦點不能停在外框
         //(看不到焦點框、方向鍵沒反應、Tab 整組跳過;2026-12-04 cal2 核對必修 F),交給裡面的項目:
         // 焦點停在外框本身、或根本不在新元素裡,都接力。重掛當下群組的項目還沒登記(停靠點全是 -1、外框自己的「聚焦就轉給選中項」
         // 不會發生),所以由這裡直接找:這裡只找「新元素裡由 roving tabindex 管的項目」與每一項的狀態,

@@ -121,7 +121,7 @@ export function tabStopFromTrigger(trigger: HTMLElement, backward: boolean, excl
 const OPEN_FOCUS_CONTROLS = ['input', 'textarea', 'select', 'button', '[role="combobox"]']
 
 /**
- * roving 複合元件(Radix roving focus:RadioGroup = `radiogroup` 裡的 `radio`、SegmentedControl = toggle-group 的 `group` 裡的 `radio`、
+ * roving 複合元件(Radix roving focus:RadioGroup = `radiogroup` 裡的 `radio`、SegmentedControl = toggle-group 的 `radiogroup` 裡的 `radio`(`@radix-ui/react-toggle-group` 1.2.2 起;1.1.x 的根是 `group`,所以根仍認 `group`)、
  * Tabs = `tablist` 裡的 `tab`)的項目與根。這類群組還沒被聚焦過時**每一項都是 tabindex=-1**(`@radix-ui/react-roving-focus` 項目
  * `tabIndex: isCurrentTabStop ? 0 : -1`,初始沒有 current),Tab 路上那一站是群組根(根 `tabIndex` 0,聚焦根時 Radix 把焦點轉給選中的那一項)——
  * 逐項看 tabindex 會把整組當成不在 Tab 路上(2026-12-05 b160 misc 規格核對 M1)。只認明寫 `role` 的項目:原生 `<input type="radio">` 照 `isTabbableElement` 的同名規則。
