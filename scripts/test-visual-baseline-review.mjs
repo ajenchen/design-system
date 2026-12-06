@@ -22,6 +22,7 @@ import {
   stableStringify,
 } from '../packages/design-system/tools/shared/safe-filesystem.mjs'
 import { emptyScopeVerdict, visualAuditExitCode } from './lib/visual-audit-exit-policy.mjs'
+import { ANNOTATION_LIMIT, escapeWorkflowCommandData, formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems } from './lib/visual-audit-annotations.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -416,4 +417,51 @@ test('visual-audit 0 個 scenario:只有 scope=changed 放行,其餘儀器失效
   assert.equal(emptyScopeVerdict({ scope: 'whatever' }).exitCode, 1, '未知 scope 退回 all,0 個同樣紅')
   assert.equal(emptyScopeVerdict({ scope: 'changed', urls: 'http://x' }).exitCode, 1, '--urls 優先於 scope,給了卻 0 個 = 解析壞了')
   assert.match(emptyScopeVerdict({ scope: 'all' }).reason, /什麼都沒截/)
+})
+
+// 2026-12-07(0.1.0-beta.161 vis2):重拍 job 第 17 步紅兩次,check-run 註解只有「exit code 1」。GitHub Actions 下 visual-audit
+// 把讓結束碼變 1 的每一項印成 `::error title=visual-audit::<名稱> <種類> <數字>`(lib/visual-audit-annotations.mjs)。
+// 不變式:指名項數 = 結束碼政策看的那幾個計數相加(所以「有指名 ⇔ 結束碼 1」);重拍模式只指名 render error。
+test('visual-audit 指名行:項數 = 結束碼看的計數;重拍模式只指名 render error;上限 20 行 + 彙總;跳脫', () => {
+  const results = [
+    { id: 'chip-展示--default', geometryViolations: [{ assertion: 'ChipGroup chip 間距 = gap-2(8px)', type: 'selectorMissing', selector: '#storybook-root [role="group"]', error: 'gap: 選不到任何元素' }] },
+    { id: 'accountmenu-展示--open-snapshot', geometryViolations: [{ assertion: 'AccountMenu 標題列與選項列等高', type: 'equalHeight', matched: 5, expected: 161, actual: [161, 32, 32, 32, 32] }] },
+    { id: 'button-展示--default', contrast: { violations: [{ ratio: 3.98, threshold: 4.5 }] }, diff: { diffPixels: 812, total: 100000, pct: 0.812, exceedBudget: true } },
+    { id: 'tag-展示--default', diff: { error: 'dimension mismatch(current 800×600 vs baseline 800×612)' } },
+    { id: 'dialog-展示--open', error: 'story 404', instrumentKind: 'navigation' },
+    { id: 'clean', geometryViolations: [], contrast: { violations: [] }, diff: { diffPixels: 0, total: 1, pct: 0, exceedBudget: false } },
+  ]
+  const counts = { contrastViolations: 1, geometryViolations: 2, diffBudgetBreached: 1, renderErrors: 1, diffErrors: 1 }
+  const items = visualAuditFailureItems(results, { budgetPct: 0.5 })
+  assert.equal(items.length, Object.values(counts).reduce((a, b) => a + b, 0), '一般模式:指名項數 = 五個計數相加')
+  assert.equal(visualAuditExitCode(counts), 1)
+  const lines = formatVisualAuditAnnotations(items)
+  assert.ok(lines.every((l) => l.startsWith('::error title=visual-audit::')))
+  assert.ok(lines.some((l) => l.includes('chip-展示--default ChipGroup chip 間距 = gap-2(8px) geometry:selectorMissing matched=0')), lines.join('\n'))
+  assert.ok(lines.some((l) => l.includes('geometry:equalHeight actual=[161,32,32,32,32] expected=161')), lines.join('\n'))
+  assert.ok(lines.some((l) => l.includes('button-展示--default pixel-diff 0.81%25 > 0.5%25 diffPixels=812')), '% 要跳脫成 %25')
+  assert.ok(lines.some((l) => l.includes('contrast ratio=3.98 threshold=4.5')))
+  assert.ok(lines.some((l) => l.includes('tag-展示--default diff-error 800×600 vs 800×612')))
+  assert.ok(lines.some((l) => l.includes('dialog-展示--open render-error navigation')))
+  // 重拍模式:結束碼只看 render error → 只指名它
+  const rebake = visualAuditFailureItems(results, { updateBaseline: true, budgetPct: 0.5 })
+  assert.deepEqual(rebake.map((i) => i.kind), ['render-error'])
+  assert.equal(visualAuditExitCode({ ...counts, updateBaseline: true }), 1)
+  // 全乾淨:0 項 ⇔ 結束碼 0(兩種模式)
+  assert.equal(visualAuditFailureItems([results[5]], { budgetPct: 0.5 }).length, 0)
+  assert.equal(visualAuditExitCode({ contrastViolations: 0, geometryViolations: 0, diffBudgetBreached: 0, renderErrors: 0, diffErrors: 0 }), 0)
+  assert.equal(visualAuditFailureItems(results.slice(0, 4), { updateBaseline: true, budgetPct: 0.5 }).length, 0, '重拍模式沒有 render error → 0 項(結束碼 0)')
+  // 上限:25 項 → 20 行指名 + 1 行彙總
+  const many = Array.from({ length: 25 }, (_, i) => ({ name: `s${i}`, kind: 'pixel-diff', value: '1% > 0.5%' }))
+  const capped = formatVisualAuditAnnotations(many)
+  assert.equal(capped.length, ANNOTATION_LIMIT + 1)
+  assert.match(capped.at(-1), /另有 5 項未逐行列出\(共 25 項/)
+  assert.equal(formatVisualAuditAnnotations(many.slice(0, 20)).length, 20, '剛好 20 項不加彙總行')
+  // 換行與 % 跳脫(一行不得被拆成兩行指名)
+  assert.equal(escapeWorkflowCommandData('a%b\r\nc'), 'a%25b%0D%0Ac')
+  assert.match(formatInstrumentFailureAnnotation('first line\nsecond'), /^::error title=visual-audit::instrument-fail first line$/)
+  // 只在 GitHub Actions 下印
+  assert.equal(inGitHubActions({ GITHUB_ACTIONS: 'true' }), true)
+  assert.equal(inGitHubActions({}), false)
+  assert.equal(inGitHubActions({ GITHUB_ACTIONS: '1' }), false, 'GitHub 設的是字串 true;其他值不算')
 })
