@@ -537,7 +537,7 @@ export const NarrowWindow: Story = {
     docs: {
       description: {
         story:
-          '專案的行事曆頁,瀏覽器視窗拉窄到 440、跟會議記錄並排(分割畫面):左側 Menu 收成細列,月曆照樣佔滿主區、貼邊不加框。容器變窄時只縮內容、不換版面(桌機 RWD):欄寬 ≤ 60 時星期縮成一個字(「日」「一」)、每月 1 號只顯示「1」、有時段的事件拿掉開始時間(只留色條與標題,例:7/27 的上線前審查);斷點看的是月曆自己的欄寬,不是視窗寬。讀屏名稱不受影響(仍念完整日期與事件的開始時間)。',
+          '專案的行事曆頁,瀏覽器視窗拉窄到 440、跟會議記錄並排(分割畫面):左側 Menu 收成細列,月曆照樣佔滿主區、貼邊不加框。容器變窄時只縮內容、不換版面(桌機 RWD):欄寬 ≤ 60 時星期縮成一個字(「日」「一」)、每月 1 號只顯示「1」、有時段的事件拿掉開始時間(只留色條與標題,例:7/27 的上線前審查);斷點看的是月曆自己的欄寬,不是視窗寬。讀屏名稱不受影響(仍念完整日期與事件的開始時間)。這個行事曆只有月檢視,標題最長「2026年10月」,所以產品把標題的最小寬度從預設 128 調成 96(取必須完整顯示的最長標題,一個行事曆一個值),寬鬆密度下工具列也放得下。',
       },
     },
   },
@@ -552,11 +552,13 @@ export const NarrowWindow: Story = {
     ]
     // 視窗 440:細列 48 之後主區 392,月曆欄寬 = 392 ÷ 7 = 56 ≤ 60 → 窄(2026-11-28 實量 56.0);工具列的「2026年7月」仍放得下
     // Main 最小寬照舊 360(Main 360 + 細列 48 ≤ 440,這個產品允許視窗窄到跟別的視窗並排、不出水平捲軸;app-shell.spec.md §8 消費者指引)。
-    // 寬鬆密度細列 64 → Main 376,比工具列收完的 382 窄 6,工具列帶 data-overflowing(2026-12-04 cal2 停下點,交協調者;2026-12-05 標題下限 128 後實量仍帶)
+    // 標題下限 96(0.1.0-beta.160 BL-249 丁,user 2026-12-06 條件同意「確保此方式足夠通用且符合我們ds一致的設計語言就照你建議」):
+    // 只有月檢視(views 預設)→ 必須完整的最長標題 = zh-TW 月 89(calendar.spec.md「工具列」標題條實量)→ Tailwind 刻度 96。
+    // 一個行事曆一個值、不隨目前檢視切換:階梯只看工具列寬(同檔「窄寬」條)。預設 128 時寬鬆密度細列 64 → Main 376 比工具列收完的 382 窄 6、右邊被吃成 18。
     return (
       <CalendarPage frameWidth={440} mainMinWidth={360}>
         {(portalContainer) => (
-          <CalendarDemo flush defaultReferenceDate={now} today={now} events={events} locale={LOCALE} portalContainer={portalContainer} />
+          <CalendarDemo flush defaultReferenceDate={now} today={now} events={events} locale={LOCALE} titleMinWidth={96} portalContainer={portalContainer} />
         )}
       </CalendarPage>
     )
