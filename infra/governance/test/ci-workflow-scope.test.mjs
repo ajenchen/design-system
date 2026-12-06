@@ -234,9 +234,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     controlGroups.onlyIn(/^node scripts\/virtual-cursor-modality-invariant\.mjs --selftest$/, 'a')
     controlGroups.onlyIn(/^node scripts\/form-validation-contract-invariant\.mjs --selftest$/, 'a')
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
-    const searchable = splitJob('verify-browser-searchable-fields')
+    // 2026-12-06(BL-046,0.1.0-beta.161)兩格 → 三格:Tag 列逐格閘加 --shard,判定一半在 b、一半在 c,--selftest 跟 b(實測與切法記在 ci.yml 該 job 檔頭)。
+    // 對照:任一片放錯格、兩格跑同一片、某一格改跑不分片的整趟,各自紅在這裡;本機的 test:tag-overflow-room 必須仍是整趟 + --selftest。
+    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c'])
     for (const alias of ['searchable-field-keys', 'people-picker-sole-person-parity']) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
-    searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
+    searchable.onlyIn(/^node scripts\/tag-overflow-room-invariant\.mjs --shard=0\/2$/, 'b')
+    searchable.onlyIn(/^node scripts\/tag-overflow-room-invariant\.mjs --selftest$/, 'b')
+    searchable.onlyIn(/^node scripts\/tag-overflow-room-invariant\.mjs --shard=1\/2$/, 'c')
+    assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
+      ['node scripts/tag-overflow-room-invariant.mjs --shard=0/2', 'node scripts/tag-overflow-room-invariant.mjs --selftest', 'node scripts/tag-overflow-room-invariant.mjs --shard=1/2'],
+      'ci.yml 只准這三行跑 Tag 列逐格閘(兩片判定的聯集 = 整趟、--selftest 一次;不准另有不分片的整趟或 npm run test:tag-overflow-room)')
+    assert.equal(JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:tag-overflow-room'], 'node scripts/tag-overflow-room-invariant.mjs && node scripts/tag-overflow-room-invariant.mjs --selftest',
+      '本機的 test:tag-overflow-room 必須仍是不分片的整趟 + --selftest')
     // 2026-12-03(BL-046 第三輪):verify-browser-agent(最近四輪 74–98%)與 verify-browser-doc-headings(64–94%)同一做法拆兩格(實測與切法記在 ci.yml 各 job 檔頭)
     // 2026-12-05:verify-browser-agent 第 b 格 15 分撞上限(資料工具列一支 13 分 19 秒,對照組佔 9 分 32 秒)→ 照實測改四格:
     // 資料工具列的正常量測在 b、對照組兩半在 c / d(--selftest-half;本機 test:action-bar-toolbar 必須仍三段全跑)
@@ -260,7 +269,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       '本機的 test:overlay-footer-gutter 必須仍是兩段都跑(CI 兩格各跑一段)')
     assert.equal(pkgScripts['test:action-bar-toolbar'], 'npm run test:action-bar-toolbar-scan && npm run test:action-bar-toolbar-selftest-1 && npm run test:action-bar-toolbar-selftest-2',
       '本機的 test:action-bar-toolbar 必須仍是正常量測 + 對照組兩半全跑(CI 三格各跑一段)')
-    // 2026-12-06(BL-046,0.1.0-beta.161):verify-browser-tree-navigation(七輪 65–93% / 上限 15)同一做法拆兩格,切法照 job 日誌逐支時間戳(記在 ci.yml 該 job 檔頭):
+    // 2026-12-06(BL-046,0.1.0-beta.161):verify-browser-tree-navigation(七輪 65–93% / 上限 15,PR #189 47627429168 15.3 分撞上限被取消)同一做法拆兩格,切法照 job 日誌逐支時間戳(記在 ci.yml 該 job 檔頭):
     // 第 a 格 TreeView 三支 + Toast 落點、第 b 格疊放順序 + Coachmark 角落 + 樣板複製品比對。對照:任一支放錯格或兩格都跑,onlyIn 指名那一支紅。
     const treeNavigation = splitJob('verify-browser-tree-navigation')
     for (const alias of ['tree-view-keyboard-route', 'tree-view-move-menu', 'tree-view-step-navigation', 'toast-viewport-placement']) treeNavigation.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
@@ -274,7 +283,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     }
   }
   // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
-  // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格七輪 92–96%、第 1–3 格 75–84%(數字與估值記在 ci.yml 該 job 檔頭)。
+  // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格八輪 92–98%、第 1–3 格 75–84%(數字與估值記在 ci.yml 該 job 檔頭)。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
     assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6'] } })

@@ -38,7 +38,13 @@
  *     (複製「+N」那一格、把字改成「+(收起數 − 1)」再量 —— 數字的字寬不一樣,不能拿現在這個數字代替)。只在狀態變了時記一筆。
  *   - 強制時序:MessageChannel 的 postMessage 改成 queueMicrotask(與調查用的 fast-machine.js 同一招),從文件一開始到結束都生效。
  *
- * 用法:node scripts/tag-overflow-room-invariant.mjs [--build=storybook-static] [--selftest] [--only=normal|forced]
+ * 用法:node scripts/tag-overflow-room-invariant.mjs [--build=storybook-static] [--selftest] [--only=normal|forced] [--shard=<k>/<n>]
+ *
+ * `--shard=<k>/<n>`(2026-12-06,BL-046):判定那一趟只跑第 k 片(CI matrix 平行;不分片本機照舊全跑)。
+ *   一個「單位」= 一則 story 在一種時序下的那一趟(含 ROADMAP 的兩格點擊),或改容器寬的一段(寬度掃描 / 縮放中決定 / 依內容寬來回);
+ *   單位依固定順序編號(一般時序的上界 → 三段改寬 → 強制時序的清單),編號 % n === k 的歸這一片 —— n 片的聯集 = 不分片那一趟,互不重疊。
+ *   清單完整性逐則判(上界裡每一則恰好在某一片開過一次;有 Tag 列卻不在清單 / 清單裡的沒有 Tag 列,在開它的那一片紅)。
+ *   一片分到 0 個單位 = 儀器失效。--selftest 不分片(CI 只在其中一片跑)。
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -51,6 +57,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
 const ONLY = arg('only', '')
+const SHARD = (() => {
+  const raw = arg('shard', null)
+  if (raw === null) return null
+  const m = /^(\d+)\/(\d+)$/.exec(raw)
+  if (!m || !(Number(m[2]) >= 1) || !(Number(m[1]) < Number(m[2]))) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
+  if (SELFTEST) { console.error('✗ --shard 只給判定那一趟用;--selftest 不分片'); process.exit(2) }
+  return { k: Number(m[1]), n: Number(m[2]) }
+})()
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
 /** 空位要比下一顆多出這麼多才算「放得下」(px):只吃次像素,不吃真的版面差 */
 const ROOM_TOLERANCE_PX = 0.5
@@ -505,13 +519,20 @@ async function run({ build }) {
   const browser = await launchBrowser()
   const findings = []
   const lines = []
+  // 分片:每個單位依固定順序編號,編號 % n === k 的歸這一片(見檔頭 --shard)
+  let unit = -1
+  let ran = 0
+  const mine = () => { unit += 1; const yes = !SHARD || unit % SHARD.n === SHARD.k; if (yes) ran += 1; return yes }
   try {
     const page = await newPage(browser)
     for (const order of ORDERS) {
       // 一般時序:上界裡每一則都開、逐格判,順便點名成員;強制時序:只重跑成員(STORIES,上面已驗它等於成員)
       const ids = order === 'normal' ? [ROADMAP, ...candidates.filter((id) => id !== ROADMAP)] : STORIES
       const members = []
+      let opened = 0
       for (const id of ids) {
+        if (!mine()) continue
+        opened += 1
         const url = storyUrl(server.origin, id, order)
         await openAndSettle(page, url, id, server.notFound)
         const label = `[${order}] ${id.replace(/^design-system-components-/, '')}`
@@ -536,11 +557,11 @@ async function run({ build }) {
       }
       if (order === 'normal') {
         const unlisted = members.filter((id) => !STORIES.includes(id)).length
-        lines.push(`  ${unlisted ? '✗' : '✓'} [normal] import 圖上界 ${candidates.length} 則 story 全開過:${members.length} 則有單行 Tag 列(清單 ${STORIES.length} 則${unlisted ? `,漏了 ${unlisted} 則` : ''})`)
+        lines.push(`  ${unlisted ? '✗' : '✓'} [normal] import 圖上界 ${candidates.length} 則 story ${SHARD ? `中這一片開了 ${opened} 則` : '全開過'}:${members.length} 則有單行 Tag 列(清單 ${STORIES.length} 則${unlisted ? `,漏了 ${unlisted} 則` : ''})`)
       }
       // 改容器寬的兩段:決定只由 ResizeObserver → flushSync 這條路做,與 React 排程訊息無關,所以只跑一般時序
       if (order !== 'normal') continue
-      {
+      if (mine()) {
         const label = `[normal] 寬度掃描 ${SWEEP.label}`
         await openAndSettle(page, storyUrl(server.origin, SWEEP.story, order), SWEEP.story, server.notFound)
         const widths = []
@@ -553,7 +574,7 @@ async function run({ build }) {
         findings.push(...r.findings)
         lines.push(`  ${r.findings.length ? '✗' : '✓'} ${label}:${SWEEP.from} → ${SWEEP.to} → ${SWEEP.from}px、每 ${SWEEP.step}px 一步,${r.frames} 格、${r.records} 筆變化`)
       }
-      {
+      if (mine()) {
         const label = `[normal] 縮放中決定 ${SWEEP.label}`
         await openAndSettle(page, storyUrl(server.origin, SWEEP.story, order), SWEEP.story, server.notFound)
         const r = await page.evaluate(SCALE_PROBE, { field: SWEEP.label, from: Math.round(SWEEP.from), to: Math.round(SWEEP.to) })
@@ -563,7 +584,7 @@ async function run({ build }) {
         for (const x of diff) findings.push(`${label}:容器 ${x.w}px 不縮放顯示「${x.plain}」、祖先 scale(.95) 中決定後顯示「${x.scaled}」(量法受縮放影響;lib/layout-box.ts)`)
         lines.push(`  ${diff.length ? '✗' : '✓'} ${label}:${r.edges.length} 個門檻、${r.rows.length} 個寬,祖先縮放中決定與不縮放相同`)
       }
-      {
+      if (mine()) {
         const label = `[normal] 依內容寬父層來回 ${HUG_RESIZE.label}`
         await openAndSettle(page, storyUrl(server.origin, HUG_RESIZE.story, order), HUG_RESIZE.story, server.notFound)
         const r = await resizeRow(page, { label, field: HUG_RESIZE.label, widths: HUG_RESIZE.widths, holdFrames: SETTLE_FRAMES, order })
@@ -577,6 +598,8 @@ async function run({ build }) {
     await browser.close()
     await server.stop?.()
   }
+  if (SHARD && !ran) throw new InstrumentError(`--shard=${SHARD.k}/${SHARD.n} 這一片分到 0 個單位(共 ${unit + 1} 個)—— 不得讀成通過`)
+  if (SHARD) lines.push(`  · 分片 ${SHARD.k}/${SHARD.n}:這一片跑了 ${ran} / ${unit + 1} 個單位(其餘在 CI 同一個 matrix 的另一格)`)
   return { findings, lines }
 }
 
@@ -699,7 +722,7 @@ try {
       if (findings.length > 60) console.log(`  …另 ${findings.length - 60} 筆`)
       process.exit(1)
     }
-    console.log(`\n✓ ${ORDERS.join(' / ')} 時序、上界內全部 story(清單 ${STORIES.length} 則有 Tag 列)與兩段改寬的每一格畫面都沒有「還有空位卻顯示 +N」`)
+    console.log(`\n✓ ${SHARD ? `第 ${SHARD.k + 1} / ${SHARD.n} 片:` : ''}${ORDERS.join(' / ')} 時序、上界內${SHARD ? '分到這一片的' : '全部'} story(清單 ${STORIES.length} 則有 Tag 列)與${SHARD ? '分到這一片的' : '兩段'}改寬的每一格畫面都沒有「還有空位卻顯示 +N」`)
   }
 } catch (error) {
   if (error instanceof InstrumentError) {

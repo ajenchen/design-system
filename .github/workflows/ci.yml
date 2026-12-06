@@ -1540,13 +1540,17 @@ jobs:
     # 2026-12-01(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):pkg/b158 run 46661381967 / 46650663010
     # 本 job 20.6 / 20.7 分(上限 82–83%)。run 46661381967 逐步計時(GitHub API 步驟時間):按鍵閘 544 / PeoplePicker 單人 36 / Tag 列逐格 552 秒
     # → 第 a 格按鍵閘 + PeoplePicker(580 秒)、第 b 格 Tag 列逐格(552 秒),每格約 11–12 分。
+    # 2026-12-06(BL-046,0.1.0-beta.161)兩格 → 三格(同一做法,不調高上限):Tag 列逐格那一步跟著 story 數長(上界 208 → 356 則),
+    # 0.1.0-beta.160 main 47612195089 與其前六輪 PR 第 b 格 56–83%(整個 job 14.0–20.9 分;那一步 12.4–18.5 分,其中 --selftest 約 1 分),
+    # PR #189 47627429168 16.6 分。閘加 --shard(單位 = 一則 story 在一種時序下的那一趟或一段改寬,編號取模;腳本檔頭),
+    # 判定拆成第 b / c 兩格各一半、--selftest 跟第 b 格 → 每格約 2.5 分準備 + 7–9 分(b 再加 1 分)≈ 10–12.5 分(40–50%)。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1600,7 +1604,7 @@ jobs:
           # 一則 test-only story、7 次滑過 × 2 輪;--selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
           npm run test:people-picker-sole-person-parity
 
-      - name: Tag rows show no +N while there is room, in every painted frame (browser)
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/2 + selftest)
         if: matrix.part == 'b'
         run: |
           # 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)每一格畫出來的畫面
@@ -1610,7 +1614,15 @@ jobs:
           # 依內容寬欄位父層 192 → 400 → 120 → 400px(空間回來要放回去)。看哪些 story:import 圖走得到 OverflowTagList 的全部 story(本機 208 則)逐則開,
           # 有 Tag 列卻沒列進清單就紅。--selftest:判定表 + 在修好的建置上疊一份 RDM-101 修前畫面必紅 + 強制時序真的生效。
           # 修前 0fe34e2e 兩種時序都紅(RDM-101 / RDM-105 編輯格,一般時序另有空白格與數字錯的格)。本機主跑 2.5–3 分、selftest 6 秒。
-          npm run test:tag-overflow-room
+          # 2026-12-06 起判定分兩片(第 b 格 0/2、第 c 格 1/2,聯集 = 不分片那一趟),--selftest 只在這一格跑一次;本機 npm run test:tag-overflow-room 照舊全跑。
+          node scripts/tag-overflow-room-invariant.mjs --shard=0/2
+          node scripts/tag-overflow-room-invariant.mjs --selftest
+
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 1/2)
+        if: matrix.part == 'c'
+        run: |
+          # 同上一步的閘,判定的另一半(--shard 的切法在腳本檔頭)。
+          node scripts/tag-overflow-room-invariant.mjs --shard=1/2
 
   verify-browser-searchable-menu-focus:
     # 2026-10-14 拆自 verify-browser-searchable-fields(待辦總帳 G10;照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
@@ -1670,12 +1682,13 @@ jobs:
     # 2026-10-14 同理再加全 DS 疊放順序閘(test:layer-order:本機判定 + 對照組合計約 50 秒(load 約 10;load 15–27 時 1.5–3 分),CI 估 70 秒)—— 它量的也是 Toast,
     # 跟落點閘放一起;四支合計約 8 分,仍在 15 分上限內。
     # 2026-12-06(BL-046,0.1.0-beta.161)拆兩格 matrix(part a / b;同 verify-browser-sweeps / -footer-gutter 的做法,不調高上限、job id 不變):
-    # 0.1.0-beta.160 main 47612195089 與其前六輪 PR 本 job 65–93%(整個 job 9.8–14.0 分 / 上限 15;那一步 7.9–11.8 分)。
-    # 逐支(job 日誌裡 npm 別名那一行的時間戳;47612195089 / 47574204583):鍵盤路線 33 / 33、⋯ 搬移選單 106 / 102、步驟導覽 107 / 131、Toast 落點 98 / 66、
-    # 疊放順序 60 / 55、Coachmark 角落 276 / 297 秒(估值寫「完整版約 6 秒」;CI 日誌主跑的寬 / 窄 / Esc 三個情境之間各隔約 30 秒,
+    # 0.1.0-beta.160 main 47612195089 與其前六輪 PR 本 job 65–93%(整個 job 9.8–14.0 分 / 上限 15;那一步 7.9–11.8 分);
+    # PR #189 47627429168(6fa5c6ff,只改待辦)15.3 分撞上限被取消(那一步 12.5 分,Coachmark 角落跑到一半)。
+    # 逐支(job 日誌裡 npm 別名那一行的時間戳;47612195089 / 47574204583 / 47627429168):鍵盤路線 33 / 33 / 34、⋯ 搬移選單 106 / 102 / 112、步驟導覽 107 / 131 / 134、
+    # Toast 落點 98 / 66 / 103、疊放順序 60 / 55 / 124、Coachmark 角落 276 / 297 /(235 秒時被取消)秒(估值寫「完整版約 6 秒」;CI 日誌主跑的寬 / 窄 / Esc 三個情境之間各隔約 30 秒,
     # --selftest 裡同樣沒注入的那三個情境只隔 1–2 秒,原因未查,記在 BL-046 報告)、樣板複製品比對 4–36 秒。
-    # 切法照實測耗時、不照主題:第 a 格 TreeView 三支 + Toast 落點(332–344 秒)、第 b 格疊放順序 + Coachmark 角落 + 樣板複製品比對(343–352 秒),
-    # 每格準備(安裝 + build:lib + storybook + Chromium)約 2.5 分 → 約 8–9 分(55–60%)。
+    # 切法照實測耗時、不照主題:第 a 格 TreeView 三支 + Toast 落點(332–383 秒)、第 b 格疊放順序 + Coachmark 角落 + 樣板複製品比對(343–約 430 秒),
+    # 每格準備(安裝 + build:lib + storybook + Chromium)約 2.5–3 分 → 約 8–10 分(55–67%)。
     name: Verify browser(TreeView keyboard + step navigation + toast placement)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -3381,7 +3394,7 @@ jobs:
     # 估:突變那段每格 985 × 3/4 ≈ 740 秒,第 0 格再加基準約 217 秒 ≈ 957 秒 + 準備約 1 分 ≈ 17 分(68%)。
     # 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格(同一做法,不調高上限):上面的估值沒成立 —— 突變長到 71 個後,0.1.0-beta.160 main 47612195089
     # 與其前六輪 PR(47613937827 / 47609331194 / 47604498908 / 47598076819 / 47590089160 / 47574204583)第 0 格 92–96%(整個 job 23.5–24.0 分;
-    # 那一步 22.6–23.1 分),第 1–3 格 75–84%(那一步 18.0–19.6 分,每格 18 個突變 ≈ 每個突變 1 分)。兩格差 ≈ 4 分 = 基準那一趟。
+    # 那一步 22.6–23.1 分;之後 PR #189 47627429168 24.6 分 = 98%),第 1–3 格 75–84%(那一步 18.0–19.6 分,每格 18 個突變 ≈ 每個突變 1 分)。兩格差 ≈ 4 分 = 基準那一趟。
     # 另:最後一行印完到行程結束固定空等 60 / 90 秒(日誌時間戳 05:42:07 → 05:43:07、05:50:51 → 05:52:21),六格照樣付,估值已算進去。
     # 估:每格 12 個突變(71 ÷ 6)≈ 12 分 + 收尾 1 分 + 準備約 1 分 ≈ 14 分(56%);第 0 格再加基準約 4 分 ≈ 18 分(74%)。
     strategy:
