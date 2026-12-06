@@ -169,7 +169,7 @@
    "id": "workflow:focus-deep-gates.yml",
    "trigger": "scheduled",
    "reason": "T4",
-   "postSubmitWhy": "全 DS 掃描(焦點幾何 58 元件 × 2 主題 + 對照組;「+N」溢出 107 story 探測)合計約 7.5 分,PR 閘 verify job 釘 15 分(ci-workflow-scope.test.mjs),2026-09-08 塞進去撞過兩次逾時(檔頭 :3-15)。PR 上只跑改到的元件、不是必過",
+   "postSubmitWhy": "全 DS 掃描(焦點幾何 58 元件 × 2 主題 + 對照組;「+N」溢出 107 story 探測)合計約 7.5 分,PR 閘 verify job 釘 15 分(infra/governance/test/ci-workflow-scope.test.mjs),2026-09-08 塞進去撞過兩次逾時(檔頭 :3-15)。PR 上只跑改到的元件、不是必過",
    "retire": "改動範圍沒碰到焦點 / 浮層元件時整段略過;全矩陣部分若連續一季零捕獲且 ci.yml 已守同一組元件 → 併入 ci.yml"
   },
   {
@@ -202,7 +202,7 @@
    "id": "workflow:visual-regression.yml",
    "trigger": "scheduled",
    "reason": "T4",
-   "deviation": "不是預算理由:最近一次綠(run 45620659255,2026-11-25,124 個情境)實測 6.0 分,PR 預算裝得下(60 是 timeout);不進 PR 是因為最近 8 次 7 紅(基準圖漂移,重拍後接受新圖 = 產品語意決策,ci-workflow-scope.test.mjs),直接進 PR 會讓每個 PR 紅。歸位:基準圖重拍並經拍板、連 2 次綠後搬進 ci.yml",
+   "deviation": "不是預算理由:最近一次綠(run 45620659255,2026-11-25,124 個情境)實測 6.0 分,PR 預算裝得下(60 是 timeout);不進 PR 是因為最近 8 次 7 紅(基準圖漂移,重拍後接受新圖 = 產品語意決策,infra/governance/test/ci-workflow-scope.test.mjs),直接進 PR 會讓每個 PR 紅。歸位:基準圖重拍並經拍板、連 2 次綠後搬進 ci.yml",
    "retire": "像素基準改由 PR CI 分片比對、且一季零捕獲 → 退場"
   },
   {
