@@ -21,8 +21,10 @@
 #  17. 主資料夾落後遠端 main(Check 13)
 #  18. 雲端 session 把 Node 釘到 scripts/.node-version(Check 11 (f)):寫一行 / 冪等 / source 後拿到那版 / 本機不寫 / 版本不符點名 / 唯讀不寫
 #  19. 真實入口 run-provider-hook.mjs 把 CLAUDE_CODE_REMOTE / CLAUDE_ENV_FILE 交到 hook(對照組:不帶就沒有)
-#  20. 標了略過寫入、硬碟上卻沒有的檔(Check 14,BL-206):在 → 安靜;不在 → 點名資料夾 + 那一行;照那一行跑 → 補回、
-#      有改動的檔不被覆寫、再開場安靜;沒標略過寫入的缺檔不歸這格;sparse checkout 不適用
+#  20. 標了略過寫入、硬碟上卻沒有的檔(Check 14,BL-206):在 → 安靜;不在 → 點名資料夾 + 每組正本位置(BL-282:不交指令);
+#      補回之後再開場安靜;沒標略過寫入的缺檔不歸這格;sparse checkout 不適用
+#  21. 交辦句型(BL-282):判準讀 stop_self_audit.sh Mechanism 10 的同一份定義;改前的兩段開場說法必中(對照組),
+#      Test 17 / 20 的開場輸出一律不中
 #  (原 Test 5 fire-weighted gap 與 Test 10 的 benchmark fetch 那格,隨 Check 5 / Check 4 刪除而刪除,2026-11-18)
 
 set -u
@@ -36,6 +38,19 @@ HOOK="$SCRIPT_DIR/../session_start_governance_check.sh"
 [ -x "$HOOK" ] || { echo "FATAL: hook not executable"; exit 1; }
 
 PASS=0; FAIL=0; FAILED=""
+
+# BL-282(2026-12-06):開場輸出不得出現交辦句型。判準不另寫一份 —— 直接讀 stop_self_audit.sh Mechanism 10 的定義行
+#(同一份字串;兩支 hook 說法對齊)。讀不到任何一個 → Test 21 紅,不當成「沒有交辦」。
+HANDOFF_DEFS=$(grep -E '^[[:space:]]*(HANDOFF_CMD_REF|HANDOFF_CMD_HEAD|STRONG_HANDOFF_RE|WEAK_HANDOFF_RE|DIRECT_KEY_HEAD|DIRECT_HANDOFF_RE)=' \
+  "$SCRIPT_DIR/../stop_self_audit.sh" 2>/dev/null || true)
+HANDOFF_CMD_REF=""; HANDOFF_CMD_HEAD=""; STRONG_HANDOFF_RE=""; WEAK_HANDOFF_RE=""; DIRECT_KEY_HEAD=""; DIRECT_HANDOFF_RE=""
+eval "$HANDOFF_DEFS"
+handoff_phrase_in() { # $1 = 開場輸出的 JSON 或純文字;回 0 = 含交辦句型
+  local text
+  text=$(printf '%s' "$1" | jq -r '.governanceContext.message // empty' 2>/dev/null || true)
+  [ -n "$text" ] || text="$1"
+  LC_ALL=C grep -qE "(${STRONG_HANDOFF_RE})|(${WEAK_HANDOFF_RE})|(${DIRECT_HANDOFF_RE})" <<< "$text"
+}
 
 setup_proj() {
   TMP_PROJ=$(mktemp -d)
@@ -560,8 +575,11 @@ test17_round() {
   [ -z "$fx" ] || cells="${cells} fixture(${fx# })"
   [ "$a" = "0|" ] || cells="${cells} a"
   [ "$b" = "0|" ] || cells="${cells} b"
-  case "$c" in "0|"*"主資料夾沒有包含 GitHub 最新的 main"*"遠端 main 有本機還沒抓下來的 commit"*"git fetch origin && git switch main && git pull --ff-only"*) ;; *) cells="${cells} c" ;; esac
-  case "$d" in "0|"*"落後 1 個 commit"*"第一則回覆"*) ;; *) cells="${cells} d" ;; esac
+  case "$c" in "0|"*"主資料夾沒有包含 GitHub 最新的 main"*"遠端 main 有本機還沒抓下來的 commit"*"兩樹更新"*"有未提交改動"*) ;; *) cells="${cells} c" ;; esac
+  case "$d" in "0|"*"落後 1 個 commit"*"不把 git 指令交給 user"*) ;; *) cells="${cells} d" ;; esac
+  # BL-282:落後時的說法不得是交辦(改前「請在自己的終端機打這一行」→ c / d 必中)
+  handoff_phrase_in "${c#*|}" && cells="${cells} c(handoff)"
+  handoff_phrase_in "${d#*|}" && cells="${cells} d(handoff)"
   # (e)(f) 的本機分支跟 origin/main 可能分叉,Check 9 照舊會出它自己的提示;這裡只看 Check 13 的兩種字樣。
   case "$e" in "0|"*"主資料夾沒有包含"*|"0|"*"量不到"*) cells="${cells} e" ;; "0|"*) ;; *) cells="${cells} e" ;; esac
   case "$f" in "0|"*"主資料夾沒有包含"*) cells="${cells} f" ;; "0|"*"落後 GitHub main 這次量不到"*) ;; *) cells="${cells} f" ;; esac
@@ -692,8 +710,9 @@ else
 fi
 
 # Test 20:Check 14 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔(2026-12-03,BL-206)。
-#   (a) 標了、檔在 → 安靜;(b) 一整個技能資料夾不在硬碟上 + 另一個技能只缺一個檔 → FIRST_REPLY 點名兩組與缺幾檔、附那一行;
-#   (c) 照輸出的那一行跑(真的執行)→ 缺的檔補回、內容等於 index,另一個技能裡有本機改動的檔不被覆寫;再開場 → 安靜;
+#   (a) 標了、檔在 → 安靜;(b) 一整個技能資料夾不在硬碟上 + 另一個技能只缺一個檔 → FIRST_REPLY 點名兩組、缺幾檔、每組正本位置
+#       (有 ds-canonical 正本的指正本,沒有的指 owner 分類表);(c) BL-282:不交指令(沒有 checkout-index 那一行、交辦判準不中);
+#       檔補回之後再開場 → 安靜;
 #   (d) 沒標略過寫入的檔不在硬碟上(git status 會報)→ 不歸這格;(e) sparse checkout(略過寫入是刻意的)→ 不適用。
 echo "Test 20: Check 14 skip-worktree files missing on disk"
 CHECK_20=""
@@ -705,6 +724,8 @@ printf 'ref\n' > "$TMP_PROJ/.claude/skills/story-film/references/shot-list.md"
 printf 'triage\n' > "$TMP_PROJ/.claude/skills/triage/SKILL.md"
 printf 'notes\n' > "$TMP_PROJ/.claude/skills/triage/notes.md"
 printf 'plain\n' > "$TMP_PROJ/plain.md"
+mkdir -p "$TMP_PROJ/packages/design-system/ds-canonical/skills/story-film"
+printf 'film\n' > "$TMP_PROJ/packages/design-system/ds-canonical/skills/story-film/SKILL.md"
 git -C "$TMP_PROJ" add -A && git -C "$TMP_PROJ" "${GIT_20[@]}" commit -q -m skills || CHECK_20="${CHECK_20} fixture(commit)"
 git -C "$TMP_PROJ" ls-files -z -- .claude/skills | xargs -0 git -C "$TMP_PROJ" update-index --skip-worktree -- \
   || CHECK_20="${CHECK_20} fixture(skip-worktree)"
@@ -720,21 +741,18 @@ printf 'local edit\n' >> "$TMP_PROJ/.claude/skills/triage/SKILL.md"
 run_hook
 B_20="$EXIT|$STDOUT_TEXT"
 case "$B_20" in
-  "0|"*"有 3 個檔在 git 裡、標了略過寫入"*".claude/skills/story-film(缺 2 檔)"*".claude/skills/triage(缺 1 檔)"*"第一則回覆"*"git checkout-index -q --ignore-skip-worktree-bits --"*) ;;
+  "0|"*"有 3 個檔在 git 裡、標了略過寫入"*".claude/skills/story-film(缺 2 檔;正本 packages/design-system/ds-canonical/skills/story-film)"*".claude/skills/triage(缺 1 檔;正本:查 infra/governance/protected-root-classification.json 的 owner)"*"直接讀上面列的正本"*) ;;
   *) CHECK_20="${CHECK_20} b" ;;
 esac
-CMD_20=$(printf '%s\n' "$STDOUT_TEXT" | jq -r '.governanceContext.message' 2>/dev/null | grep -E '^    cd ".*git checkout-index' | sed 's/^    //' || true)
-if [ -z "$CMD_20" ]; then
-  CHECK_20="${CHECK_20} c(no-command)"
-else
-  bash -c "$CMD_20" >/dev/null 2>&1 || true
-  [ "$(cat "$TMP_PROJ/.claude/skills/story-film/SKILL.md" 2>/dev/null)" = film ] || CHECK_20="${CHECK_20} c(film-not-restored)"
-  [ "$(cat "$TMP_PROJ/.claude/skills/story-film/references/shot-list.md" 2>/dev/null)" = ref ] || CHECK_20="${CHECK_20} c(ref-not-restored)"
-  [ "$(cat "$TMP_PROJ/.claude/skills/triage/notes.md" 2>/dev/null)" = notes ] || CHECK_20="${CHECK_20} c(notes-not-restored)"
-  [ "$(tail -1 "$TMP_PROJ/.claude/skills/triage/SKILL.md" 2>/dev/null)" = "local edit" ] || CHECK_20="${CHECK_20} c(local-edit-overwritten)"
-  run_hook
-  case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} c(still-reported)" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} c(exit=$EXIT)" ;; esac
-fi
+# (c) BL-282:不交指令 —— 改前這裡有一行 `cd … && git ls-files … | xargs -0 git checkout-index …` 要 user 在自己的終端機打
+case "$B_20" in *"checkout-index"*|*"終端機"*) CHECK_20="${CHECK_20} c(command)" ;; esac
+handoff_phrase_in "${B_20#*|}" && CHECK_20="${CHECK_20} c(handoff)"
+# 已在硬碟上的檔(triage/SKILL.md 有本機改動)checkout-index 不帶 -f 會略過並回非零 —— 只看缺的檔有沒有補回
+git -C "$TMP_PROJ" ls-files -z -- .claude/skills | xargs -0 git -C "$TMP_PROJ" checkout-index -q --ignore-skip-worktree-bits -- >/dev/null 2>&1 || true
+[ "$(cat "$TMP_PROJ/.claude/skills/story-film/SKILL.md" 2>/dev/null)" = film ] || CHECK_20="${CHECK_20} fixture(film-not-restored)"
+[ "$(cat "$TMP_PROJ/.claude/skills/triage/notes.md" 2>/dev/null)" = notes ] || CHECK_20="${CHECK_20} fixture(notes-not-restored)"
+run_hook
+case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} c(still-reported)" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} c(exit=$EXIT)" ;; esac
 mv "$TMP_PROJ/plain.md" "$PARK_20/" || CHECK_20="${CHECK_20} fixture(mv-plain)"
 run_hook
 case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} d" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} d(exit=$EXIT)" ;; esac
@@ -754,6 +772,27 @@ else
   echo "  FAIL  Test 20 failing cells:${CHECK_20}"
   [ -n "${B_20:-}" ] && echo "    b='${B_20:0:600}'"
   FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 20"
+fi
+
+# Test 21:交辦句型判準(BL-282)。判準本身要先證明會紅:讀得到 Mechanism 10 的六個定義、改前兩段開場說法必中、
+#   改後的說法不中;Test 17 / 20 拿同一支 handoff_phrase_in 驗真實開場輸出。
+echo "Test 21: session-start wording never hands commands to the user (Mechanism 10 detector)"
+CHECK_21=""
+for var_21 in HANDOFF_CMD_REF HANDOFF_CMD_HEAD STRONG_HANDOFF_RE WEAK_HANDOFF_RE DIRECT_KEY_HEAD DIRECT_HANDOFF_RE; do
+  [ -n "${!var_21}" ] || CHECK_21="${CHECK_21} missing(${var_21})"
+done
+OLD_13_21='在你的第一則回覆就告訴 user:請在自己的終端機打這一行(AI 不替 user 跑;有未提交改動時 switch 會拒絕,先跟 user 確認怎麼處理,不要丟棄):'
+OLD_14_21='原因是平台沙箱鎖住這些路徑,AI 寫不進去(不解鎖、不換路繞)。在你的第一則回覆就告訴 user:請在自己的終端機打這一行(只補寫缺的檔,已在硬碟上的不動):'
+handoff_phrase_in "$OLD_13_21" || CHECK_21="${CHECK_21} control(old-check13-not-caught)"
+handoff_phrase_in "$OLD_14_21" || CHECK_21="${CHECK_21} control(old-check14-not-caught)"
+NEW_21=$(grep -E '由 AI 自己同步|不把指令交給 user' "$HOOK" || true)
+[ -n "$NEW_21" ] || CHECK_21="${CHECK_21} new-wording-missing"
+handoff_phrase_in "$NEW_21" && CHECK_21="${CHECK_21} new-wording-caught"
+if [ -z "$CHECK_21" ]; then
+  echo "  PASS  Test 21 handoff detector loads from stop_self_audit.sh, catches the old wording, passes the new"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 21 failing cells:${CHECK_21}"
+  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 21"
 fi
 
 echo ""

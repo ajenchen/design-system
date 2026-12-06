@@ -264,8 +264,10 @@ fi
 
 # Check 13: 主資料夾落後遠端 main(2026-11-21 PROC-H,CG0-BEHIND-CHECK)
 # 11-17 對 user 的承諾:「之後我會讓開場檢查自動提醒落後幾版,不會每次另外麻煩你」(session 96d711a5 01:53:14);
-# 交接 logs/efficiency/synthesis.md F0 第 4 點:比對主資料夾 HEAD 和 `git ls-remote origin refs/heads/main`,落後就要 AI
-# 在第一則回覆告訴 user 要打的那一行。hook 都從主資料夾跑,主資料夾沒同步 = 新的 hook / 規則全都沒生效(根因 1)。
+# 交接 logs/efficiency/synthesis.md F0 第 4 點:比對主資料夾 HEAD 和 `git ls-remote origin refs/heads/main`。hook 都從主資料夾跑,
+# 主資料夾沒同步 = 新的 hook / 規則全都沒生效(根因 1)。
+# BL-282(2026-12-06):原本要 AI 在第一則回覆把 git 指令交給 user 打,與 stop_self_audit.sh Mechanism 10(交出 git / npm /
+# node / sh 指令一律擋)正面衝突 —— 照開場提示做就被 Stop 擋。現在:AI 自己用兩樹更新同步(memory 第一節),有未提交改動才停下。
 # 兩面:HEAD 已包含遠端 main(同一個 commit,或在它之上)→ 不提醒;沒包含 → 提醒;量不到 → 印「量不到」,不當同步(M37)。
 # 這是唯一會連網的 Check:perl alarm 限 5 秒,GIT_TERMINAL_PROMPT=0 不讓 git 卡在帳密提示。
 FIRST_REPLY=""
@@ -285,7 +287,7 @@ if git -C "$PROJECT_DIR" remote get-url origin >/dev/null 2>&1; then
     else
       BEHIND_TEXT="遠端 main 有本機還沒抓下來的 commit"
     fi
-    FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾沒有包含 GitHub 最新的 main(本機 HEAD ${LOCAL_HEAD:0:8},遠端 main ${REMOTE_MAIN:0:8},${BEHIND_TEXT})。新的 hook 與規則要等主資料夾同步才生效。\n  在你的第一則回覆就告訴 user:請在自己的終端機打這一行(AI 不替 user 跑;有未提交改動時 switch 會拒絕,先跟 user 確認怎麼處理,不要丟棄):\n    cd \"${PROJECT_DIR}\" && git fetch origin && git switch main && git pull --ff-only"
+    FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾沒有包含 GitHub 最新的 main(本機 HEAD ${LOCAL_HEAD:0:8},遠端 main ${REMOTE_MAIN:0:8},${BEHIND_TEXT})。新的 hook 與規則要等主資料夾同步才生效。\n  由 AI 自己同步,不把 git 指令交給 user(stop_self_audit.sh Mechanism 10):主資料夾沒有未提交改動 → 照 governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節的兩樹更新同步到遠端 main(平台鎖住的路徑只改 index);有未提交改動 → 不丟棄,先停下,在回覆列出是哪些改動、由 user 決定怎麼處理;被分類器擋下 → 停在該處,在回覆寫明擋在哪一步(M36(b''))。"
   fi
 fi
 
@@ -294,8 +296,10 @@ fi
 # 切分支時新技能寫不進去、只能標 skip-worktree;git status 對這種檔不報刪除 → 0.1.0-beta.157 / 158 新增的兩個技能資料夾
 # 缺了兩版沒人發現(user 2026-12-02「為何npm 目前安裝最新版的地方找不到做影片的skill?」)。
 # 直接量那個性質(M37):index 標 skip-worktree 的每一個檔,硬碟上在不在 —— 不是數資料夾、也不是只看 .claude/skills。
-# sparse checkout 的 skip-worktree 是刻意不放 → 不適用。AI 不解平台鎖、不換路繞 → FIRST_REPLY 給 user 自己終端機打的那一行:
-# checkout-index 不帶 -f,只寫回缺的檔,已在硬碟上的(含有改動的)一律略過。git ls-files 量不到 → 不輸出(這一格不是同步判斷)。
+# sparse checkout 的 skip-worktree 是刻意不放 → 不適用。git ls-files 量不到 → 不輸出(這一格不是同步判斷)。
+# BL-282(2026-12-06):原本給一行 checkout-index 要 user 在自己的終端機打,與 stop_self_audit.sh Mechanism 10 衝突。缺的是生成的
+# provider view(平台鎖住、AI 寫不進),正本在 repo 裡:改成點名缺哪些 + 每組的正本位置(.claude/<類>/<名稱> →
+# packages/design-system/ds-canonical/<類>/<名稱>,不在就指 owner 分類表),AI 需要時直接讀正本;不交指令、不解鎖、不換路繞。
 SPARSE_14=$(git -C "$PROJECT_DIR" config --bool core.sparseCheckout 2>/dev/null || true)
 if [ "$SPARSE_14" != "true" ] && SKIP_MISSING_14=$(git -C "$PROJECT_DIR" ls-files -v -z 2>/dev/null \
   | while IFS= read -r -d '' entry; do
@@ -307,11 +311,19 @@ if [ "$SPARSE_14" != "true" ] && SKIP_MISSING_14=$(git -C "$PROJECT_DIR" ls-file
   # 依前三層路徑分組(.claude/skills/<名稱>;較淺的檔照原路徑),每組附缺幾個檔
   GROUPS_14=$(printf '%s\n' "$SKIP_MISSING_14" \
     | awk -F/ '{ n = (NF > 3 ? 3 : NF); out = $1; for (i = 2; i <= n; i++) out = out "/" $i; print out }' \
-    | sort | uniq -c | awk '{ c = $1; $1 = ""; sub(/^ /, ""); printf "    %s(缺 %d 檔)\n", $0, c }')
-  GROUP_ARGS_14=$(printf '%s\n' "$SKIP_MISSING_14" \
-    | awk -F/ '{ n = (NF > 3 ? 3 : NF); out = $1; for (i = 2; i <= n; i++) out = out "/" $i; print out }' \
-    | sort -u | awk '{ gsub(/"/, "\\\""); printf " \"%s\"", $0 }')
-  FIRST_REPLY="${FIRST_REPLY}\n- 有 ${MISSING_COUNT_14} 個檔在 git 裡、標了略過寫入(skip-worktree),硬碟上卻沒有 —— git status 不會報,在這個資料夾開的 session 看不到它們(例:技能):\n${GROUPS_14}\n  原因是平台沙箱鎖住這些路徑,AI 寫不進去(不解鎖、不換路繞)。在你的第一則回覆就告訴 user:請在自己的終端機打這一行(只補寫缺的檔,已在硬碟上的不動):\n    cd \"${PROJECT_DIR}\" && git ls-files -z --${GROUP_ARGS_14} | xargs -0 git checkout-index -q --ignore-skip-worktree-bits --"
+    | sort | uniq -c | while read -r count_14 group_14; do
+        canon_14=""
+        case "$group_14" in
+          (.claude/*/*) [ -e "$PROJECT_DIR/packages/design-system/ds-canonical/${group_14#.claude/}" ] \
+            && canon_14="packages/design-system/ds-canonical/${group_14#.claude/}" ;;
+        esac
+        if [ -n "$canon_14" ]; then
+          printf '    %s(缺 %d 檔;正本 %s)\n' "$group_14" "$count_14" "$canon_14"
+        else
+          printf '    %s(缺 %d 檔;正本:查 infra/governance/protected-root-classification.json 的 owner)\n' "$group_14" "$count_14"
+        fi
+      done)
+  FIRST_REPLY="${FIRST_REPLY}\n- 有 ${MISSING_COUNT_14} 個檔在 git 裡、標了略過寫入(skip-worktree),硬碟上卻沒有 —— git status 不會報,在這個資料夾開的 session 看不到它們(例:技能):\n${GROUPS_14}\n  原因是平台沙箱鎖住這些路徑,AI 寫不進去:不解鎖、不換路繞,也不把指令交給 user(stop_self_audit.sh Mechanism 10)。它們是生成的 provider view,需要時直接讀上面列的正本;在回覆照實說缺哪些、正本在哪。"
 fi
 
 # Check 11: Cross-repo env smoke(2026-05-30 — NON-BLOCKING:只進 PRUNE_TRIGGERS soft channel,
