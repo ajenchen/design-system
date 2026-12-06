@@ -121,6 +121,32 @@ export const POINTERDOWN_OUTSIDE_ENV = Object.freeze({
 })
 
 /**
+ * 依賴環境:**Popover 不把自己登記成外層 FocusScope 的分支**(2026-12-07,BL-233 合回點)。
+ * @radix-ui/react-popover 1.3 起內容掛上時呼叫 `useFocusScopeBranch(contentNode)`(1.3.2 dist/index.mjs:257),登記進外層 Dialog 提供的分支表
+ * (dialog 1.3.2 dist/index.mjs:42 `useFocusScopeBranchRegistry()`;focus-scope 1.3.2 dist/index.mjs:33–37 的 isTargetInScope 認分支)。
+ * popover / dialog 1.1.15(DS 範圍 `^1.1.15` 的下緣)與 focus-scope 1.1.7 沒有分支,外層 FocusScope 只認 container.contains;
+ * 消費端兩個套件各自照 ^ 範圍解,任一個停在 1.1.x 就沒有這條連結(2026-12-07 實測:只把 dialog 或只把 popover 換成 1.1.15 的發行檔,
+ * escape-and-focus-contract 的 return-focus-defer-parked 都剛好紅 F-select-pick-in-dialog;只換 presence / dismissable-layer 不紅)。
+ * 拿掉這一行 = 重現沒有連結的那種樹。用法與乾淨基準同 POINTERDOWN_OUTSIDE_ENV。
+ * 這棵樹的 popover 發行檔沒有 `useFocusScopeBranch(`(= 範圍下緣那種樹)→ 照原樣;有卻不是剛好一處 `useFocusScopeBranch(contentNode);` → 儀器失效。
+ */
+export const FOCUS_SCOPE_BRANCH_FLOOR_ENV = Object.freeze({
+  id: 'popover-not-focus-scope-branch',
+  title: 'Popover 不登記成外層 FocusScope 的分支(Radix popover / dialog 1.3 以前;DS 範圍下緣)',
+  filter: /[\\/]node_modules[\\/]@radix-ui[\\/]react-popover[\\/]dist[\\/]index\.mjs$/,
+  apply(src, path) {
+    const call = 'useFocusScopeBranch(contentNode);'
+    const hits = src.split(call).length - 1
+    if (hits === 0) {
+      if (src.includes('useFocusScopeBranch(')) throw new InstrumentError(`${path}:有 useFocusScopeBranch( 卻不是 \`${call}\` —— 套件改了寫法,環境重現不了`)
+      return src
+    }
+    if (hits !== 1) throw new InstrumentError(`${path}:\`${call}\` 出現 ${hits} 次(應剛好 1 次)—— 環境重現不了`)
+    return src.replace(call, '')
+  },
+})
+
+/**
  * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV }} options
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
  * @returns {Promise<string>} 打包好的 IIFE 原始碼

@@ -179,6 +179,7 @@ import {
 import {
   InstrumentError,
   POINTERDOWN_OUTSIDE_ENV,
+  FOCUS_SCOPE_BRANCH_FLOOR_ENV,
   REPO_ROOT,
   WAIT_CAP_MS,
   bundleDsHarness,
@@ -667,6 +668,11 @@ const MUTANTS = [
     id: 'return-focus-defer-parked',
     what: '焦點停在包著開啟者的外殼上時,鍵盤收起仍交給 Radix 預設(它把停上去那一下當成互動過外面,不還)',
     file: 'lib/overlay-focus-return.ts',
+    // 2026-12-07(BL-233 合回點):鎖檔升到 popover / dialog 1.3.2 後這個突變一列都不紅 —— 1.3 起 Popover 把自己登記成外層 Dialog FocusScope 的分支。
+    // 逐套件換發行檔量過:只換 dialog 或只換 popover 成 1.1.15 → 剛好紅這一列;只換 presence 1.1.5 / dismissable-layer 1.1.11、或點外改按下當下判 → 不紅。
+    // DS 範圍 ^1.1.15 的消費端任一個停在 1.1.x 就沒有這條連結,DS 這道「停在外殼上不交給 Radix」仍有作用 → 留著,對照組在沒有連結的環境裡做
+    //(同環境乾淨基準必須全綠)
+    env: FOCUS_SCOPE_BRANCH_FLOOR_ENV,
     expectRed: ['F-select-pick-in-dialog'],
     apply: (src) => replaceOnce(src, /if \(!noTrigger && !pointerInside && !parkedOnShell\) return/, 'if (!noTrigger && !pointerInside) return'),
   },
