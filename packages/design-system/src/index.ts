@@ -282,6 +282,7 @@ export type {
   DataTableLabels,
   DataTablePaginationOptions,
   DataTableProps,
+  DataTableRowMoveAction,
   DataTableRowMovePosition,
   DataTableSelection,
   DataTableSortManagerLabels,

@@ -5446,6 +5446,9 @@ for (const [label, r, c, kind] of [
  *   T13 指標放開在這張表、判斷回呼擋下的列上 → onRowDropRejected(來源, 那一列)一次(產品提示出現、指名那一列);
  *       放開在表格外、原位、按 Esc 取消 → 不呼叫(三個對照組)。弄壞兩面(不呼叫 / 亂呼叫)在 ㉘ (n)(o)
  *   T14 getRowName:提起的播報與「移到…」的「上層」下拉念產品給的名字(工作項目編號);沒傳的表念標題欄(對照組)。弄壞的那一面在 ㉘ (p)
+ *   T15 rowMoveActions(BL-257 (e);同 TreeView moveActions):量測頁的 moveMenu 參數(網址 &args=moveMenu:<名>)切換 ——
+ *       預設 ⋯ 依序上移 / 下移 / 移到…(對照組);['move-to'] 只剩移到…、把手照舊;['move-to', 'up', 'down'] 照陣列順序;
+ *       [] 每一列都沒有 DS 補的 ⋯、把手照舊。頁面 data-move-menu 回報拿到的參數,拿錯 = 儀器失效。弄壞的那一面在 ㉘ (q)(r)
  * story:展示「任務與子任務 × 搬移」(兩層規則)/ test-only「任務與子任務 × 搬移:不限層級(量測頁)」「…:虛擬捲動 + 釘選欄(量測頁)」「…:產品規則(量測頁)」/ 既有「巢狀列 × 拖曳重排」(沒開 enableSubRowDrag)。
  * 順序一律讀 data-sortable-row-id;層級讀標題字的左緣(縮排 = 使用者看得到的層級)。等元素一律 waitForSelector / settleAfterInteraction,不用固定睡眠。 */
 {
@@ -6133,8 +6136,53 @@ for (const [label, r, c, kind] of [
     return { ok: /^已提起列『串接新版金流 API』/.test(picked ?? ''), detail: `提起播報「${picked}」` }
   })
 
-  console.log('\n--- T0–T14 樹狀搬移、點得到的替代路徑、把手只在滑過時出現、產品自己的規則 ---')
-  console.log([...passes, ...failures].filter((l) => / T(1[0-4]|[0-9P]) \| /.test(l)).join('\n'))
+  // T15(BL-257 (e)):rowMoveActions —— 量測頁 moveMenu 參數切換列 ⋯ 放哪幾項;頁面 data-move-menu 回報實際拿到的參數(拿錯 = 儀器失效,不是元件錯)
+  const t15Load = async (tag, menu) => {
+    await loadStory(`${tUrl(T_RULES, tag)}${menu ? `&args=moveMenu:${menu}` : ''}`, T_READY)
+    const got = await page.evaluate(() => document.querySelector('[data-move-menu]')?.getAttribute('data-move-menu') ?? null)
+    return got === (menu ?? 'all') ? null : `量測頁拿到的 moveMenu 是 ${got}(要 ${menu ?? 'all'};網址參數沒有生效)`
+  }
+  // 打開那一列的 ⋯、讀搬移項(只等選單本身,不等搬移項 —— 弄壞時項目可能一個都沒有,要量得到「沒有」而不是逾時)
+  const t15Items = async (id) => {
+    const btn = await page.waitForSelector(`[data-data-table-outer] [role="row"][data-sortable-row-id="${id}"] [data-row-move-menu]`, { state: 'visible', timeout: 5000 })
+    await btn.hover(); await btn.click()
+    await page.waitForSelector('[role="menu"]', { state: 'visible', timeout: 5000 })
+    await settleAfterInteraction(page)
+    const kinds = (await tMenuItems()).map((i) => i.kind)
+    await page.keyboard.press('Escape'); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }).catch(() => null)
+    return kinds
+  }
+  const t15Handle = async (id) => {
+    const r = tRow(await tState(), id)
+    if (!r) return null
+    await tHover(r)
+    return !!(await page.waitForSelector(`[data-hover-row-index="${r.idx}"]`, { state: 'visible', timeout: 5000 }).catch(() => null))
+  }
+  await tRun('T15', '對照組|預設(不傳 rowMoveActions):「串接新版金流 API」的 ⋯ 依序是上移、下移、移到…', async () => {
+    const bad = await t15Load('T15all'); if (bad) return { instrument: bad }
+    const kinds = await t15Items('SHOP-103')
+    return { ok: J(kinds) === J(['up', 'down', 'move-to']), detail: `⋯ 裡 ${kinds.join(' / ') || '沒有搬移項'}` }
+  })
+  await tRun('T15', "rowMoveActions={['move-to']}:⋯ 只剩「移到…」;把手照舊", async () => {
+    const bad = await t15Load('T15only', 'move-to-only'); if (bad) return { instrument: bad }
+    const h = await t15Handle('SHOP-103'); if (h == null) return { instrument: '找不到 SHOP-103' }
+    const kinds = await t15Items('SHOP-103')
+    return { ok: h && J(kinds) === J(['move-to']), detail: `把手 ${h ? '有' : '沒有'};⋯ 裡 ${kinds.join(' / ') || '沒有搬移項'}` }
+  })
+  await tRun('T15', "rowMoveActions={['move-to', 'up', 'down']}:⋯ 照陣列的順序", async () => {
+    const bad = await t15Load('T15order', 'move-to-first'); if (bad) return { instrument: bad }
+    const kinds = await t15Items('SHOP-103')
+    return { ok: J(kinds) === J(['move-to', 'up', 'down']), detail: `⋯ 裡 ${kinds.join(' / ') || '沒有搬移項'}` }
+  })
+  await tRun('T15', 'rowMoveActions={[]}:每一列都沒有 DS 補的 ⋯;把手照舊', async () => {
+    const bad = await t15Load('T15none', 'none'); if (bad) return { instrument: bad }
+    const h = await t15Handle('SHOP-103'); if (h == null) return { instrument: '找不到 SHOP-103' }
+    const menus = await tMenuRows()
+    return { ok: h && menus.length === 0, detail: `把手 ${h ? '有' : '沒有'};有 ⋯ 的列 ${menus.join(' ') || '沒有'}` }
+  })
+
+  console.log('\n--- T0–T15 樹狀搬移、點得到的替代路徑、把手只在滑過時出現、產品自己的規則 ---')
+  console.log([...passes, ...failures].filter((l) => / T(1[0-5]|[0-9P]) \| /.test(l)).join('\n'))
 }
 // I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)
 console.log('\n--- I14 每一格第一行同一條線 / I1-4 進編輯第一行不位移 ---')

@@ -250,7 +250,7 @@ try {
     if (hits) { writeFileSync(p, text.replace(BLOCKED_RE, '$1[inert]$1')); blockedHits += hits }
   }
   if (blockedHits === 0) { console.error('✗ 建置裡找不到把手「被浮層擋住」的選擇器 [inert],[aria-hidden="true"](改名或改寫法了?)—— ㉘ (h) 打不到,meta-test 無效'); process.exit(1) }
-  // ㉘ (l)–(p)(2026-12-06,T11–T14;BL-257 產品自己的規則):建置複本的 JS 裡改壞,但改壞的那段只在網址帶指定的 bl084=<趟名> 時生效
+  // ㉘ (l)–(r)(2026-12-06,T11–T15;BL-257 產品自己的規則):建置複本的 JS 裡改壞,但改壞的那段只在網址帶指定的 bl084=<趟名> 時生效
   //   (同一則量測頁的其他趟、對照組不受影響)。每一項打中 0 處 = meta-test 無效。
   //   (l) T11:rowCanDrag 一律可以 = getRowCanDrag 不看 → 鎖定的列有把手、有 ⋯
   //   (m) T12ok / T12fail / T12drag:寫回回呼的結果不看、當下就算寫進去了(= 修前)→ 成功那趟念「已移動」時順序還沒換、失敗兩趟念了「已移動」
@@ -258,7 +258,9 @@ try {
   //   (o) T13out / T13home:沒有落點的放開一律呼叫(不管指標底下是不是被擋的列)→ 表格外、原位放開也跳提示
   //   (o2) T13esc:Esc 取消改走放下那條路 → 停在被擋的位置按 Esc 也跳提示
   //   (p) T14:getRowName 不看 = 列名只認標題欄 → 提起念標題、「上層」下拉列標題
-  const q28 = (tags) => `/bl084=(${tags})(&|$)/.test(decodeURIComponent(location.search))`
+  //   (q) T15only / T15order:rowMoveActions 不看 = 一律上移、下移、移到…(= 修前)→ 只留「移到…」與換順序兩趟都紅
+  //   (r) T15none:一項都不放時 DS 照樣補 ⋯ → 每一列冒出空的 ⋯
+  const q28 =(tags) => `/bl084=(${tags})(&|$)/.test(decodeURIComponent(location.search))`
   const ID = '[A-Za-z_$][\\w$]*'
   const BL257_PATCHES = [
     ['(l)', new RegExp(`return!!(${ID})&&(${ID})\\(\\1\\.original\\)\\}`, 'g'), (_, row, fn) => `return(${q28('T11')})||!!${row}&&${fn}(${row}.original)}`],
@@ -267,6 +269,9 @@ try {
     ['(o)', new RegExp(`!(${ID})&&(${ID})==="row"&&(${ID})!=null&&`, 'g'), (_, over, type, rej) => `!${over}&&${type}==="row"&&(${rej}!=null||${q28('T13out|T13home')})&&`],
     ['(o2)', new RegExp(`onDragCancel:(${ID}),onDragEnd:(${ID})`, 'g'), (_, cancel, end) => `onDragCancel:(${q28('T13esc')}?${end}:${cancel}),onDragEnd:${end}`],
     ['(p)', new RegExp(`(${ID})&&(${ID})\\?\\2\\(\\1\\.original\\):void 0`, 'g'), (_, row, fn) => `${row}&&${fn}&&!(${q28('T14')})?${fn}(${row}.original):void 0`],
+    ['(q)', new RegExp(`\\[\\.\\.\\.new Set\\((${ID})\\.split\\(" "\\)\\.filter\\(Boolean\\)\\)\\]\\.filter\\((${ID})=>\\2!=="move-to"`, 'g'),
+      (_, key, a) => `[...new Set(((${q28('T15only|T15order')})?"up down move-to":${key}).split(" ").filter(Boolean))].filter(${a}=>${a}!=="move-to"`],
+    ['(r)', new RegExp(`\\?\\?\\((${ID})&&(${ID})\\.length>0\\?(${ID}):void 0\\)`, 'g'), (_, on, list, auto) => `??(${on}&&(${list}.length>0||${q28('T15none')})?${auto}:void 0)`],
   ]
   const bl257Hits = Object.fromEntries(BL257_PATCHES.map(([k]) => [k, 0]))
   for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
@@ -281,7 +286,7 @@ try {
   }
   const bl257Miss = Object.entries(bl257Hits).filter(([, n]) => n === 0).map(([k]) => k)
   if (bl257Miss.length) { console.error(`✗ 建置裡找不到 ㉘ ${bl257Miss.join(' ')} 要改壞的那段(壓縮後的寫法變了?)—— meta-test 無效`); process.exit(1) }
-  console.log(`  ㉘ (l)–(p) 打中:${Object.entries(bl257Hits).map(([k, n]) => `${k} ${n} 處`).join('、')}`)
+  console.log(`  ㉘ (l)–(r) 打中:${Object.entries(bl257Hits).map(([k, n]) => `${k} ${n} 處`).join('、')}`)
   const INJECT_28 = '<script>(function(){var q=decodeURIComponent(location.search);'
     + 'var ghost=function(){return[].some.call(document.querySelectorAll("[aria-hidden=\\"true\\"]"),function(el){return el.querySelector(":scope > [role=\\"row\\"]")&&!el.closest("[data-data-table-outer]")})};'
     + 'if(/bl084=T1on(&|$)/.test(q)){var s=document.createElement("style");s.textContent="[data-hover-row-index]{display:none!important}";document.head.appendChild(s)}'
@@ -424,12 +429,15 @@ try {
       ['T13 | 對照組|同一列拖起來在原位', '(o) 沒有落點一律呼叫'],
       ['T13 | 對照組|同一列拖到被擋的位置後按 Esc', '(o2) Esc 走放下那條路'],
       ['T14 | getRowName', '(p) getRowName 不看'],
+      ["T15 | rowMoveActions={['move-to']}", '(q) rowMoveActions 不看'],
+      ["T15 | rowMoveActions={['move-to', 'up', 'down']}", '(q) rowMoveActions 不看'],
+      ['T15 | rowMoveActions={[]}', '(r) 一項都不放也補 ⋯'],
     ]) {
       const r = red(p)
       if (r.length !== 1) miss.push(`「${p}…」${why}後沒有紅(找到 ${r.length} 行)`)
       else if (r[0].includes('儀器失效')) miss.push(`「${p}…」${why}後紅在儀器失效,不能算被抓`)
     }
-    for (const p of ['T0 | ', 'TP | ', 'T2 | 對照組', 'T3 | ', 'T4 | 對照組', 'T5 | 對照組', 'T7 | DS 自動補的 ⋯', 'T8 | 對照組', 'T10 | 對照組', 'T11 | 對照組', 'T11 | 鎖定的列照樣', 'T14 | 對照組']) {
+    for (const p of ['T0 | ', 'TP | ', 'T2 | 對照組', 'T3 | ', 'T4 | 對照組', 'T5 | 對照組', 'T7 | DS 自動補的 ⋯', 'T8 | 對照組', 'T10 | 對照組', 'T11 | 對照組', 'T11 | 鎖定的列照樣', 'T14 | 對照組', 'T15 | 對照組']) {
       if (red(p).length || !lines.some((l) => l.startsWith(`✓ ${p}`))) miss.push(`「${p}…」不是全綠(注入只打指定的那一趟,這幾條不該受影響)`)
     }
     // T10 的紅要指名是鍵盤焦點(帶出 / 留住把手),不是別的原因讓把手出現
@@ -438,7 +446,7 @@ try {
       if (r.length === 1 && !r[0].includes(name)) miss.push(`「${p}…」紅了但沒有指名「${name}」`)
     }
     if (miss.length) { console.error('✗ ㉘ 樹狀搬移與替代路徑:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
-    else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手 / T9 虛擬捲動中段與左右釘選欄 / T10 鍵盤焦點帶出把手 / T11 鎖定的列 / T12 寫回結果三趟 / T13 被擋與三個不該呼叫的放開 / T14 列名都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 / T10 / T11 / T14 的對照組、T7 自動 ⋯、T11 鎖定的列當落點照綠')
+    else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手 / T9 虛擬捲動中段與左右釘選欄 / T10 鍵盤焦點帶出把手 / T11 鎖定的列 / T12 寫回結果三趟 / T13 被擋與三個不該呼叫的放開 / T14 列名 / T15 搬移項三趟都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 / T10 / T11 / T14 / T15 的對照組、T7 自動 ⋯、T11 鎖定的列當落點照綠')
   }
   // ㉙ 的判定(獨立一段):影子列當作沒帶 data-row-hug-divider 後,I50 拖曳影子 sm / lg(沒傳 x)兩組紅在「影子比被拖那一列高 1px」、不是儀器失效
   {

@@ -70,10 +70,10 @@ import { fitPinnedLeft } from './lib/pinned-fit'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { relayFocusFromDetachingRow } from './data-table-removal-focus'
-import { ROW_TREE_ROOT, buildRowTree, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
+import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
 
-export type { DataTableRowMovePosition } from './lib/row-move'
+export type { DataTableRowMoveAction, DataTableRowMovePosition } from './lib/row-move'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
@@ -523,6 +523,12 @@ export interface DataTableProps<TData>
    * `targetId` = 放開時指標底下那一列。放在原位、表頭、表格外或按 Esc 取消不算(那些是取消,不是被擋)。2026-12-06 BL-257 (c)。
    */
   onRowDropRejected?: (sourceId: string, targetId: string) => void
+  /**
+   * 列 ⋯ 選單裡放哪幾個搬移項、什麼順序:DS 自動補的 ⋯ 與產品 ⋯ 裡的 `DataTableRowMoveItems` 都照它。
+   * 預設 `['up', 'down', 'move-to']`(「移到…」只有樹狀模式 `onRowMove` 才有,只傳 `onRowReorder` 時略過);`[]` = 都不放、DS 也不補 ⋯。
+   * 只管選單:把手與指標拖曳照舊。拿掉之後,這張表拖曳的點得到的替代路徑由產品自己負責(DS 不強制;同 TreeView `moveActions`)。2026-12-06 BL-257 (e)。
+   */
+  rowMoveActions?: readonly DataTableRowMoveAction[]
   /**
    * DataTable 主體的字(Partial,與 `DATA_TABLE_DEFAULT_LABELS` 合併;沒給的字串鍵再看 I18nProvider 的 `data-table` 那一組,函式鍵只經這裡):
    * 列拖曳把手的讀屏名與排序中的停用提示(2026-11-26 起,workspace F 組 F3)、表頭 ⌄ 欄位選單的項目與讀屏名、排序的順位描述與播報句
@@ -2009,6 +2015,7 @@ function DataTableInner<TData>(
     canDropRow,
     onRowMove,
     onRowDropRejected,
+    rowMoveActions: rowMoveActionsProp = DEFAULT_ROW_MOVE_ACTIONS,
     labels: labelsProp,
     enableColumnResize = false,
     onColumnResize,
@@ -2032,7 +2039,14 @@ function DataTableInner<TData>(
   // 沒傳 rowActions → DS 自動補一顆只有搬移項的 ⋯(模組層常數,身分穩定:rowActions 輸出快取以函式身分判斷);傳了 → 產品在自己的 ⋯ 裡放 DataTableRowMoveItems
   const treeMove = enableRowDrag && !!onRowMove
   const rowMoveEnabled = enableRowDrag && (!!onRowReorder || !!onRowMove)
-  const rowActions = rowActionsProp ?? (rowMoveEnabled ? autoRowMoveActions : undefined)
+  // 選單放哪幾項(BL-257 (e);同 TreeView moveActions):「移到…」只有樹狀模式;重複的只留第一個。以內容當依據 —— 產品每次畫傳新的陣列字面值也不重算
+  const rowMoveActionsKey = rowMoveActionsProp.join(' ')
+  const rowMoveActions = React.useMemo(
+    () => [...new Set(rowMoveActionsKey.split(' ').filter(Boolean) as DataTableRowMoveAction[])].filter((action) => action !== 'move-to' || treeMove),
+    [rowMoveActionsKey, treeMove],
+  )
+  // 一項都不放 = DS 不補 ⋯(空選單沒有意義;同 TreeView `moveActions={[]}`)
+  const rowActions = rowActionsProp ?? (rowMoveEnabled && rowMoveActions.length > 0 ? autoRowMoveActions : undefined)
   // 主體的字:prop → I18nProvider `data-table` → DS 預設(lib/i18n/README.md「Fallback chain」;DataTableLabels 註解;函式鍵同一條路,BL-086)
   const { t } = useI18n()
   const tableLabels = React.useMemo<DataTableLabels>(() => resolveDataTableLabels(labelsProp, t), [labelsProp, t])
@@ -4229,11 +4243,13 @@ function DataTableInner<TData>(
     }
     return {
       canMove,
+      actions: rowMoveActions,
       labels: { rowMoreActions: tableLabels.rowMoreActions, moveRowUp: tableLabels.moveRowUp, moveRowDown: tableLabels.moveRowDown, moveRowTo: tableLabels.moveRowTo },
       itemsFor: (id) => {
         if (!canMove(id)) return null
         const items = { up: step(id, 'up'), down: step(id, 'down') }
-        if (!treeMove) return items
+        // 沒放「移到…」就不掃可放的上層(要走過整棵樹)
+        if (!treeMove || !rowMoveActions.includes('move-to')) return items
         const moveTo = dragDisabled
           ? off(tableLabels.moveRowSorted)
           : rowMoveParentCandidates(rowTree, allRowIds, id, judgeRowMove).length === 0
@@ -4242,7 +4258,7 @@ function DataTableInner<TData>(
         return { ...items, moveTo }
       },
     }
-  }, [rowMoveEnabled, treeMove, enableSubRowDrag, rowCanDrag, dragDisabled, rowTree, allRowIds, judgeRowMove, commitRowMove, tableLabels])
+  }, [rowMoveEnabled, treeMove, enableSubRowDrag, rowCanDrag, dragDisabled, rowTree, allRowIds, judgeRowMove, commitRowMove, tableLabels, rowMoveActions])
 
   // active drag state(state for invalid signal re-render;ref for fast lookup in collisionDetection)
 
