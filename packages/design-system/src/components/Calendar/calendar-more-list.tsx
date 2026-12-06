@@ -120,13 +120,13 @@ export function CalendarMoreList({ day, open, onOpenChange, trigger, title, clos
               'data-[state=open]:text-primary-hover data-[state=open]:border-primary-hover',
             )}
           >
-            <span className="flex items-center h-tag-md">{trigger.text}</span>
+            <span className="flex items-center h-[var(--tag-height-md)]">{trigger.text}</span>
           </button>
         </PopoverTrigger>
       )}
       {trigger && !block && 'gridRow' in trigger && (
         <PopoverTrigger asChild>
-          {/* 「+N」= 原生 <button>(calendar.spec.md「每格筆數與「+N」」「+N」那一列):佔第 k 列、與事件列同高(h-tag-md)、左右內距 8(--calendar-text-inset)、
+          {/* 「+N」= 原生 <button>(calendar.spec.md「每格筆數與「+N」」「+N」那一列):佔第 k 列、與事件列同高(h-[var(--tag-height-md)])、左右內距 8(--calendar-text-inset)、
               rounded-md、靜止透明、滑過 --neutral-hover(透明底的配對,color.spec.md「Hover 換色配對總則」;瞬間切換)、手形、字色 text-fg-secondary、
               字級同事件列 text-body【C3、C6;內距、字色、字級為 AI 推導】。aria-haspopup / aria-expanded 由 Radix Trigger 給。
               tabIndex -1:格陣只有一個 Tab 停靠點(同事件方塊),經格內導覽(F2 → 方向鍵)走到,排在這一天的事件之後。
@@ -140,7 +140,7 @@ export function CalendarMoreList({ day, open, onOpenChange, trigger, title, clos
             style={{ gridRow: trigger.gridRow }}
             // 點「+N」不會變成在這天新增:月格略過落在 data-calendar-more 上的點擊(./calendar-grid-helpers.ts CALENDAR_OWN_CLICK;calendar.spec.md「命中區」)。
             // 2026-12-03 前這裡 stopPropagation —— @radix-ui/react-popover 1.3.1 起那樣會讓別的開著的浮層不關(BL-214 (B))。
-            className="flex items-center w-full h-tag-md px-[var(--calendar-text-inset)] rounded-md text-body text-start text-fg-secondary whitespace-nowrap overflow-hidden cursor-pointer hover:bg-neutral-hover"
+            className="flex items-center w-full h-[var(--tag-height-md)] px-[var(--calendar-text-inset)] rounded-md text-body text-start text-fg-secondary whitespace-nowrap overflow-hidden cursor-pointer hover:bg-neutral-hover"
           >
             {trigger.text}
           </button>

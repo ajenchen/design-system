@@ -7,9 +7,11 @@
    名字與值都沒變;產品經對外彙總檔 styles/tokens.css 拿到,不用改任何一行。
    每一檔的值與理由 → tag.spec.md「尺寸」。
 
-   讀者:Tag 自己的 cva(h-tag-sm / h-tag-md / h-tag-lg,經下方 @theme inline 轉接名)、
+   讀者(都直接讀 --tag-height-N N∈{sm,md,lg},不經轉接名):Tag 自己的 cva、
    Field/field-wrapper.tsx 的 fieldTagInsetX / fieldTagInsetY(輸入框替裡面的標籤算四邊等距內距)、
-   Calendar 的事件列 / 日期框 /「+N」列 / 星期列內容盒(h-tag-md / min-w-tag-md;列高單位 = Tag md 盒高,calendar.spec.md「間距」)。
+   Calendar 的事件列 / 日期框 /「+N」列 / 星期列內容盒(md 的高與最小寬;列高單位 = Tag md 盒高,calendar.spec.md「間距」)、
+   DatePicker.Range 的作用端盒子(高)。
+   沒有 Tailwind 轉接名:分類表 product: no 的值不開(token-system.spec.md「擺放」);h-tag-* 2026-12-06 刪除(0.1.0-beta.161,BL-266)。
    程式對照常數 = tag.tsx TAG_HEIGHT_PX(遮罩與截斷量測要用數字算);兩邊相等由 scripts/token-twin-invariant.mjs
    靜態鎖住(住處從分類表讀),畫出來的高度由 scripts/tag-field-vertical-inset.mjs I7 在瀏覽器量。
 
@@ -23,11 +25,4 @@
   --tag-height-sm: 1.25rem;     /* 20px */
   --tag-height-md: 1.5rem;      /* 24px */
   --tag-height-lg: 1.5rem;      /* 24px — md alias(子元件補齊原則) */
-}
-
-/* Tailwind 轉接名:讓 h-tag-sm / h-tag-md / h-tag-lg 這類樣式類別可用(跟著本尊住;轉接名本身不登記) */
-@theme inline {
-  --spacing-tag-sm: var(--tag-height-sm);
-  --spacing-tag-md: var(--tag-height-md);
-  --spacing-tag-lg: var(--tag-height-lg);
 }

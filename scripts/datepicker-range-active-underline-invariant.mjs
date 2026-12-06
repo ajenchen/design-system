@@ -106,7 +106,7 @@ const replaceAll = (src, pattern, replacement, want) => {
 const BOX_ANCHOR = /const RANGE_END_BOX = 'rounded-md focus-visible:focus-ring-inset /
 const FILL_ANCHOR = /error \? 'data-\[active-end=true\]:bg-error-subtle' : 'data-\[active-end=true\]:bg-primary-subtle'/g
 const FORCED_ANCHOR = / forced-colors:data-\[active-end=true\]:forced-color-adjust-none forced-colors:data-\[active-end=true\]:bg-\[color:Highlight\] forced-colors:data-\[active-end=true\]:text-\[color:HighlightText\]'/
-const HEIGHT_ANCHOR = /const RANGE_END_HEIGHT = \{ sm: 'h-tag-sm', md: 'h-tag-md', lg: 'h-tag-lg' \} as const/
+const HEIGHT_ANCHOR = /const RANGE_END_HEIGHT = \{ sm: 'h-\[var\(--tag-height-sm\)\]', md: 'h-\[var\(--tag-height-md\)\]', lg: 'h-\[var\(--tag-height-lg\)\]' \} as const/
 const TEXT_CLASS_ANCHOR = /const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'/
 const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
 /** Range 外框那一處(12 格縮排;單日 DatePicker 那一處縮排不同,不會命中) */

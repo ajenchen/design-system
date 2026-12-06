@@ -1094,7 +1094,7 @@ const RANGE_END_INSET = {
   md: '[--range-end-inset:calc((var(--field-height-md)_-_2_*_var(--field-border-width)_-_var(--tag-height-md))_/_2)]',
   lg: '[--range-end-inset:calc((var(--field-height-lg)_-_2_*_var(--field-border-width)_-_var(--tag-height-lg))_/_2)]',
 } as const
-const RANGE_END_HEIGHT = { sm: 'h-tag-sm', md: 'h-tag-md', lg: 'h-tag-lg' } as const
+const RANGE_END_HEIGHT = { sm: 'h-[var(--tag-height-sm)]', md: 'h-[var(--tag-height-md)]', lg: 'h-[var(--tag-height-lg)]' } as const
 const RANGE_END_BOX = 'rounded-md focus-visible:focus-ring-inset forced-colors:data-[active-end=true]:forced-color-adjust-none forced-colors:data-[active-end=true]:bg-[color:Highlight] forced-colors:data-[active-end=true]:text-[color:HighlightText]'
 const RANGE_END_BOX_START = '-ml-[calc(var(--field-px)_-_var(--range-end-inset))] pl-[calc(var(--field-px)_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))]'
 const RANGE_END_BOX_END = '-ml-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pl-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))]'

@@ -41,11 +41,11 @@ const sampleEvents: CalendarEvent[] = [
 // 規格頁的可點範例也給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),與展示頁同一個示範殼。
 
 // class 說明字串拆成片段再接起來:讀者看得到 {color} 佔位,Tailwind 掃描原始碼時也不會撿到一個不合法的任意值 class。
-// 事件列 = Tag md(calendar.spec.md「間距」):高 h-tag-md 24、text-body 14px font-normal;字左緣 8(兩種長相同一條線)
+// 事件列 = Tag md(calendar.spec.md「間距」):高 h-[var(--tag-height-md)] 24、text-body 14px font-normal;字左緣 8(兩種長相同一條線)
 // 長條(全天 / 跨日):文字內距 8 = 外層 4 + 文字 4(兩層都讀 --calendar-gap)
 const BAR_EVENT_CLASS_GUIDE = [
   'bg-[var(--color-', '{color}', '-1)] · text-[var(--color-', '{color}',
-  '-7)] · rounded-md · h-tag-md · 外層 px-[var(--calendar-gap)] + 文字 px-[var(--calendar-gap)] · text-body · font-normal · truncate',
+  '-7)] · rounded-md · h-[var(--tag-height-md)] · 外層 px-[var(--calendar-gap)] + 文字 px-[var(--calendar-gap)] · text-body · font-normal · truncate',
 ].join('')
 // 有時段:透明列 + 色條(寬 --calendar-accent-w 2、離列左 / 上 / 下各 --calendar-accent-inset 2、高 = 列高 − 4、rounded-sm;與有底色長相的來源色條同一套【BAR-2PX(定)】)+ 間隔 4 + 時間 + 標題
 const TIMED_EVENT_CLASS_GUIDE = [
@@ -256,7 +256,7 @@ export const ColorMatrix: Story = {
                 </tr>
                 <tr>
                   <Td>星期列</Td>
-                  <Td mono>role=row(格陣第一列)· columnheader p-[var(--calendar-gap)] · 內容 h-tag-md · text-body font-medium text-fg-secondary · 無底色 · 只畫底線 border-b border-divider</Td>
+                  <Td mono>role=row(格陣第一列)· columnheader p-[var(--calendar-gap)] · 內容 h-[var(--tag-height-md)] · text-body font-medium text-fg-secondary · 無底色 · 只畫底線 border-b border-divider</Td>
                   <Td>列高 32 = 4 + 24 + 4(與日期列同一個列高單位);看得見的字「週日」,讀屏名稱「星期日」</Td>
                 </tr>
                 <tr>
@@ -266,12 +266,12 @@ export const ColorMatrix: Story = {
                 </tr>
                 <tr>
                   <Td>日期框</Td>
-                  <Td mono>h-tag-md · min-w-tag-md · rounded-full · text-body · font-medium(左上)</Td>
+                  <Td mono>h-[var(--tag-height-md)] · min-w-[var(--tag-height-md)] · rounded-full · text-body · font-medium(左上)</Td>
                   <Td>左上角,高 24(= 一列的高)、離格頂 4、離格左 4;每月 1 號顯示「7月1日」(Intl month short + day),其他日子只寫數字</Td>
                 </tr>
                 <tr>
                   <Td>今天(日期數字)</Td>
-                  <Td mono>bg-info · text-on-emphasis · rounded-full · h-tag-md min-w-tag-md · px-[var(--calendar-text-inset)] · text-body font-medium</Td>
+                  <Td mono>bg-info · text-on-emphasis · rounded-full · h-[var(--tag-height-md)] min-w-[var(--tag-height-md)] · px-[var(--calendar-text-inset)] · text-body font-medium</Td>
                   <Td>info 實心底,高 24;比 24 寬(今天、「7月1日」)時左右內距 8 = 4 + 4;今天剛好是 1 號時實心底包住整段字</Td>
                 </tr>
                 <tr>
@@ -296,12 +296,12 @@ export const ColorMatrix: Story = {
                 </tr>
                 <tr>
                   <Td>週數欄(showWeekNumbers)</Td>
-                  <Td mono>寬 calc(2 × var(--calendar-gap) + var(--tag-height-md) + var(--calendar-grid-line)) · p-[var(--calendar-gap)] · 週數框 h-tag-md min-w-tag-md(同日期框)· text-body font-normal text-fg-secondary tabular-nums</Td>
+                  <Td mono>寬 calc(2 × var(--calendar-gap) + var(--tag-height-md) + var(--calendar-grid-line)) · p-[var(--calendar-gap)] · 週數框 h-[var(--tag-height-md)] min-w-[var(--tag-height-md)](同日期框)· text-body font-normal text-fg-secondary tabular-nums</Td>
                   <Td>左側獨立窄欄,與日期格同一套:格子內距 4、週數放在與日期框同一個 24 寬的框裡置中,欄寬 = 4 + 24 + 4 + 格線 1 = 33,週數與日期數字離格線同一套算法;欄頭「週」上下左右置中,跟著星期列不畫底色;格線同日期格。週數格是 rowheader;沒開週檢視時不是操作目標,開了週檢視裡面的週數是按鈕(點整格或按 Enter 切到那一週的週檢視),不另畫滑過樣式</Td>
                 </tr>
                 <tr>
                   <Td>載入中(loading)</Td>
-                  <Td mono>Skeleton · h-tag-md · w-full · aria-hidden;格陣 aria-busy</Td>
+                  <Td mono>Skeleton · h-[var(--tag-height-md)] · w-full · aria-hidden;格陣 aria-busy</Td>
                   <Td>每格事件區換成一條與事件列同高的骨架,不畫事件與「+N」;日期數字照畫、仍可點空白新增</Td>
                 </tr>
                 <tr>
@@ -354,7 +354,7 @@ export const ColorMatrix: Story = {
                 </tr>
                 <tr>
                   <Td>放不下的格</Td>
-                  <Td mono>「+N」原生按鈕 · 第 k 列 · h-tag-md · px-[var(--calendar-text-inset)] · rounded-md · text-body · text-fg-secondary · hover:bg-neutral-hover · cursor-pointer</Td>
+                  <Td mono>「+N」原生按鈕 · 第 k 列 · h-[var(--tag-height-md)] · px-[var(--calendar-text-inset)] · rounded-md · text-body · text-fg-secondary · hover:bg-neutral-hover · cursor-pointer</Td>
                   <Td>每格放幾列(k)依格高;放不下時最後一列換成「+N」(N = 這一格沒畫出來的筆數,看車道不看筆數),與事件列同高 24。點它以那一格為中心展開當天全部事件,不會在這天新增;鍵盤從日期按 F2 進格,方向鍵走到「+N」(排在這一天的事件之後)再按 Enter</Td>
                 </tr>
               </tbody>

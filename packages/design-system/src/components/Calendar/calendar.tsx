@@ -91,7 +91,7 @@ import { AgendaView } from './calendar-agenda'
  * - patterns: [action-bar(工具列排法:標題在左、按鈕靠右;action-bar.spec.md:109 / :121), element-anatomy/truncated-text]
  *   (工具列在格子區的框外、一列 sm 控件,同 DataTable 表格上方的工具列 —— layoutSpace.spec.md「標題塊」預設尺寸「表格上方的搜尋列 / 工具列 sm」;
  *   2026-11-27 前是框裡的 ChromeHeader 固定高 48 / 56,calendar.spec.md「外殼」)
- * - tokens: [--layout-space-tight(工具列 → 格子區)/ --layout-space-loose(貼邊擺法時工具列左右內距), --tag-height-md(h-tag-md / min-w-tag-md), --divider, --info, --neutral-hover,
+ * - tokens: [--layout-space-tight(工具列 → 格子區)/ --layout-space-loose(貼邊擺法時工具列左右內距), --tag-height-md(h-[var(--tag-height-md)] / min-w-[var(--tag-height-md)]), --divider, --info, --neutral-hover,
  *   --fg-secondary / --foreground(有時段事件的時間 / 標題【TIMECOLOR(定)】;星期列的字 = --fg-secondary、不畫底色【WEEKDAY-HEAD-PLAIN(定)】), --calendar-accent-w / --calendar-accent-inset(色條寬 2、離方塊左 / 上 / 下 2,calendar-geometry.ts【BAR-2PX(定)】), --radius-sm(色條圓頭,radius.css 短邊 ≤ 10px),
  *   categorical-color.ts(長條 CAT_EVENT / 唯讀 CAT_SUBTLE / 色條 CAT_ACCENT;neutral CAT_EVENT_NEUTRAL)]
  * - 幾何常數: ./calendar-geometry.ts(格內所有空隙、文字內距、色條寬、格最小高、週數欄寬、窄寬度門檻、每格列數 k 的算式、跨日長條的寬;元件內變數 --calendar-*)

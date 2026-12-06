@@ -108,7 +108,7 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
 ) {
   // 每一段 / 每一列都帶事件 id:詳情關掉時打開它的那一段不在了(事件被移走)→ 焦點改給事件新位置的方塊(calendar.spec.md「點外面」最後一句)
   const rest = { ...restProps, 'data-calendar-event-id': event.id, 'data-detail-open': detailOpen ? '' : undefined }
-  // 外形 = 事件列 = Tag md(calendar.spec.md「間距」【SPACING(定)】):高 h-tag-md(24)、rounded-md。
+  // 外形 = 事件列 = Tag md(calendar.spec.md「間距」【SPACING(定)】):高 h-[var(--tag-height-md)](24)、rounded-md。
   // 斷開那一端直角【Q3(定)】:斷開 = 這一段不含事件真正的起點 / 終點(segment.isStart / isEnd 為假 —— 換週、可見範圍外、被「+N」切開、
   // 被藏起來的日子切開都是;calendar-layout.ts CalendarEventSegment 的定義)。只拿掉該端圓角,不新增箭頭等形狀。
   // relative:長條畫過後面幾格,後面的格子是它的兄弟、DOM 順序在後 —— 不定位時後畫的格子(含滑過底)會蓋在長條上、點擊也落到格子
@@ -117,7 +117,7 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
   // z-1:後面的格子(同一層的定位元素、DOM 在後)不會蓋住從前面格子畫下來的方塊。
   const isTime = placement?.kind === 'time'
   const shape = cn(
-    isTime ? 'absolute z-1 rounded-md' : 'relative h-tag-md rounded-md',
+    isTime ? 'absolute z-1 rounded-md' : 'relative h-[var(--tag-height-md)] rounded-md',
     !segment.isStart && (isTime ? 'rounded-t-none' : 'rounded-s-none'),
     !segment.isEnd && (isTime ? 'rounded-b-none' : 'rounded-e-none'),
     // 不透明的格子底 = Calendar 根節點的 --surface 疊在頁面底 --canvas 上(兩層背景:surface 是圖層、canvas 是底色)。
@@ -152,7 +152,7 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
         aria-label={name}
         // 焦點框往內(focus-canonical.md「問題二」:淨空 < 4 → 往內):清單只有內文區會捲,標題列在捲動區外、底部內距捲到底才看得到,
         // 第一列(鍵盤打開清單時焦點落在它)貼著捲動區頂邊 → 淨空 0;往外畫的話上緣被捲動區裁掉(2026-11-27 R8 實量:上緣 0 px 可見)
-        // block:列的外框高 = h-tag-md,與字型無關(calendar.spec.md「「+N」清單浮層」高度與捲動的半列原則以列高 24 算)。<button> 預設 inline-block,
+        // block:列的外框高 = h-[var(--tag-height-md)],與字型無關(calendar.spec.md「「+N」清單浮層」高度與捲動的半列原則以列高 24 算)。<button> 預設 inline-block,
         // 放在 listitem 裡會坐在一行文字的基線上,listitem 高 = max(24, 按鈕基線以上 + 那一行字型的下緣),下緣大的字型把每列撐高 ——
         // 2026-11-26 Linux CI 每個有時段列 25(色條是空 span,按鈕基線落在色條底),9 列累積 7px,最後一列切在 5 不是 12(calendar-month ML-rowh / ML-half)。
         // 唯讀列是 div,本來就是 block。
@@ -174,7 +174,7 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
     }
     : {
       ...rest,
-      // 車道 = 事件區第幾列(事件區是 grid、列高 h-tag-md、列距 --calendar-gap),寬 = 這一段畫過的格數
+      // 車道 = 事件區第幾列(事件區是 grid、列高 h-[var(--tag-height-md)]、列距 --calendar-gap),寬 = 這一段畫過的格數
       style: { ...style, gridRow: placement.lane + 1, width: placement.width },
       'data-calendar-covers': placement.covers,
       'data-calendar-lane': placement.lane,
@@ -321,12 +321,12 @@ export function MonthEventPiece({
       : (mode.readOnly ? CAT_SUBTLE[color] : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color]))
     const lines = block.lines === 2 ? (
       <>
-        <div className="flex items-center h-tag-md"><span ref={truncationRef} className="min-w-0 truncate">{event.title}</span></div>
+        <div className="flex items-center h-[var(--tag-height-md)]"><span ref={truncationRef} className="min-w-0 truncate">{event.title}</span></div>
         <div data-calendar-time="" className="truncate">{block.rangeText}</div>
       </>
     ) : block.lines === 1 ? (
       // 字列 24 高、但不超過方塊:半小時方塊只有 24 − 2 − 1 = 21 高,固定 24 會讓字偏下 1.5(2026-11-29 user 審核頁問「是否因為格子太小導致…文字…偏下」)
-      <div className="flex items-center h-tag-md max-h-full">
+      <div className="flex items-center h-[var(--tag-height-md)] max-h-full">
         <span ref={truncationRef} className="min-w-0 truncate">{event.title}<span data-calendar-time="" className="ms-[var(--calendar-gap)]">{block.startText}</span></span>
       </div>
     ) : null

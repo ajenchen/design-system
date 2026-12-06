@@ -106,7 +106,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 |-------|-----|------|
 | `--field-px` | 0.75rem (12px) | form-context field 左右內距 SSOT;固定不隨 size / density |
 
-**Tag 盒高**:標籤高 `--tag-height-*` 是 Tag 自己的值(元件的值),2026-11-11 搬到 `components/Tag/tag.css`(user 2026-11-10 token「2甲」第二批;名字與值都沒變)。每一檔的值、Tailwind `h-tag-*` 寫法、讀者與程式對照常數 → `components/Tag/tag.spec.md`「尺寸」;分類與住處 → `tokens/token-registry.json`。本檔不再重述。
+**Tag 盒高**:標籤高 `--tag-height-*` 是 Tag 自己的值(元件的值),2026-11-11 搬到 `components/Tag/tag.css`(user 2026-11-10 token「2甲」第二批;名字與值都沒變)。每一檔的值、讀者與程式對照常數 → `components/Tag/tag.spec.md`「尺寸」(沒有 Tailwind 轉接名,`h-tag-*` 2026-12-06 刪除);分類與住處 → `tokens/token-registry.json`。本檔不再重述。
 
 **消費者**:`Input` / `NumberInput` / `Select` / `Combobox` / `DatePicker` / `TimePicker` / `LinkInput` / `Textarea`(經 `fieldWrapperStyles` cva `px-[var(--field-px)]`)+ `PeoplePicker`(form-context inject `!px-[var(--field-px)]`)+ tag 模式右緣 re-assert(`paddingRight: var(--field-px)`,Select / Combobox readonly + edit)。
 
@@ -487,7 +487,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
 ## Tailwind Bridge
 
-透過 `@theme inline` 橋接到 Tailwind spacing(元件的值的轉接名跟著本尊住主人的樣式檔,例:`h-table-row-*` 在 `components/DataTable/data-table.css`、`h-tag-*` 在 `components/Tag/tag.css`)。本檔共用刻度有轉接名的是 `h-field-*` 與 `h-tree-indent-*`(產品可讀,整組開)。哪些值開轉接名的規則住 `tokens/token-system.spec.md`「擺放」;分頁高 `h-tab-*` 2026-11-15 刪除(分頁高是 Tabs 自己的值、產品不讀,轉接名不該對外開,見 `components/Tabs/tabs.spec.md`「Size」):
+透過 `@theme inline` 橋接到 Tailwind spacing(元件的值的轉接名跟著本尊住主人的樣式檔,例:`h-table-row-*` 在 `components/DataTable/data-table.css`)。本檔共用刻度有轉接名的是 `h-field-*` 與 `h-tree-indent-*`(產品可讀,整組開)。哪些值開轉接名的規則住 `tokens/token-system.spec.md`「擺放」;分頁高 `h-tab-*` 2026-11-15 刪除(分頁高是 Tabs 自己的值、產品不讀,轉接名不該對外開,見 `components/Tabs/tabs.spec.md`「Size」),標籤高 `h-tag-*` 2026-12-06 刪除(同理,見 `components/Tag/tag.spec.md`「尺寸」):
 
 ```tsx
 <div className="h-field-md" />       /* = var(--field-height-md) */

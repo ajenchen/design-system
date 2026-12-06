@@ -177,7 +177,7 @@
   --spacing-field-md:    var(--field-height-md);
   --spacing-field-lg:    var(--field-height-lg);
   /* h-table-row-* 的轉接名跟著本尊住 components/DataTable/data-table.css */
-  /* h-tag-* 的轉接名跟著本尊住 components/Tag/tag.css */
+  /* 標籤高沒有轉接名(product: no;h-tag-* 2026-12-06 刪除,components/Tag/tag.spec.md「尺寸」) */
   --spacing-tree-indent-sm: var(--tree-indent-sm);
   --spacing-tree-indent-md: var(--tree-indent-md);
   --spacing-tree-indent-lg: var(--tree-indent-lg);

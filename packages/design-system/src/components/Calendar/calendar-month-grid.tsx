@@ -17,7 +17,7 @@ import type { CalendarEvent, CalendarLabels } from './calendar-props'
 /**
  * ── 消費的 SSOT ──(與 calendar.tsx 檔頭同一份,這裡只列本檔用到的)
  * - components: [ScrollArea(週列捲動區), Skeleton(載入中每格一條,skeleton.spec.md:64、:86-87), Popover(「+N」清單,經 ./calendar-more-list.tsx)]
- * - tokens: --tag-height-md(h-tag-md / min-w-tag-md:日期框、事件列高), --divider(格線), --info + --on-emphasis(今天), --fg-secondary(星期列、週數),
+ * - tokens: --tag-height-md(h-[var(--tag-height-md)] / min-w-[var(--tag-height-md)]:日期框、事件列高), --divider(格線), --info + --on-emphasis(今天), --fg-secondary(星期列、週數),
  *   --fg-muted(非當月的日期), --calendar-gap / --calendar-text-inset / --calendar-cell-min-h / --calendar-week-number-w(calendar-geometry.ts 元件內變數)
  * - 版面: ./calendar-layout.ts(layoutMonth 的結果由本體算好交進來;「+N」清單的一天 layoutDay)
  * - lib: lib/pointer-press.ts(pressLandedInDom / pressLandedOnInner:只認格內空白的點擊)
@@ -29,7 +29,7 @@ import type { CalendarEvent, CalendarLabels } from './calendar-props'
  * 日期框與週數框共用的盒:高 = 列高單位、寬至少列高單位(24 × 24 起,--tag-height-md),內容上下左右置中
  *(calendar.spec.md「間距」日期框列;週數框同此【WEEKNUM-BOX(定)】)。兩邊讀同一個字串 → 週數框與日期框不會各長各的。
  */
-export const DATE_BOX_LAYOUT = 'inline-flex items-center justify-center h-tag-md min-w-tag-md'
+export const DATE_BOX_LAYOUT = 'inline-flex items-center justify-center h-[var(--tag-height-md)] min-w-[var(--tag-height-md)]'
 
 interface CalendarMonthGridProps {
   gridRef: React.MutableRefObject<HTMLDivElement | null>
@@ -112,7 +112,7 @@ export function CalendarMonthGrid({
         {/* 星期列:不畫底色、字 text-fg-secondary text-body font-medium、置中、不畫直線、底線保留(calendar.spec.md「Cell 規則」星期列條
             【WEEKDAY-HEAD-PLAIN(定)】,2026-11-29 user「圖可以」;取代 bg-muted 灰底【總帳更正 #9】與 text-foreground【P6、總帳更正 #6】)。
             內距【AI 推導】:左右 = 格子內距、上下讓列高 = 4 + 列高單位 24 + 4 = 32
-            (與日期列同一個列高單位;內容盒 h-tag-md 置中,所以列高不跟字型行高走)。2026-11-25 前寫死 px-2 py-1.5(列高 33)。
+            (與日期列同一個列高單位;內容盒 h-[var(--tag-height-md)] 置中,所以列高不跟字型行高走)。2026-11-25 前寫死 px-2 py-1.5(列高 33)。
             看得見的字 = Intl weekday short(「週日」),窄的時候 narrow(「日」,calendar.spec.md「窄寬度」);讀屏名稱 = long(「星期日」)。
             欄由 gridTemplateColumns 給(週數欄 + 看得見的日子;與下方週列同一個字串)。容器 text-body 是 1dbaa68af 為了讓週數欄寬的 `ch` 在兩個格陣
             解析成同一個字級加的;2026-11-26 起欄寬改讀 --tag-height-md、不再用 ch【WEEKNUM-BOX(定)】,這兩個 text-body 沒有拿掉 —— 格內沒自帶字級的元素
@@ -122,7 +122,7 @@ export function CalendarMonthGrid({
             // 週數欄欄頭「週」(labels.weekNumberHeader):一般字重、fg-secondary、上下左右置中(calendar.spec.md「Cell 規則」週數欄【Q10b(定)】);
             // 跟著星期列不畫底色【WEEKDAY-HEAD-PLAIN(定)】。名稱由文字來(不另掛 aria-label)。
             <div role="columnheader" className="flex items-center justify-center p-[var(--calendar-gap)] text-body font-normal text-fg-secondary">
-              <span className="flex items-center h-tag-md">{labels.weekNumberHeader}</span>
+              <span className="flex items-center h-[var(--tag-height-md)]">{labels.weekNumberHeader}</span>
             </div>
           )}
           {weekdays.map((weekday) => (
@@ -132,7 +132,7 @@ export function CalendarMonthGrid({
               aria-label={weekday.long}
               className="flex justify-center p-[var(--calendar-gap)] text-body text-fg-secondary font-medium"
             >
-              <span className="flex items-center h-tag-md">{narrow ? weekday.narrow : weekday.short}</span>
+              <span className="flex items-center h-[var(--tag-height-md)]">{narrow ? weekday.narrow : weekday.short}</span>
             </div>
           ))}
         </div>
@@ -240,7 +240,7 @@ export function CalendarMonthGrid({
                     onFocus: () => setFocusedDateState(date),
                   }
                   const dayNumberClass = cn(
-                    // 日期框 = 一列的高(h-tag-md 24,與事件列同一個列高單位;calendar.spec.md「間距」日期框列),左上【C10(改)】。
+                    // 日期框 = 一列的高(h-[var(--tag-height-md)] 24,與事件列同一個列高單位;calendar.spec.md「間距」日期框列),左上【C10(改)】。
                     // 焦點框往外(= 不寫):日期框離格頂 4、格左 4,下方是 4 的列距 → 四周最小淨空 4.00 = canonical「算放得下」。
                     DATE_BOX_LAYOUT,
                     'rounded-full text-body font-medium',
@@ -368,9 +368,9 @@ export function CalendarMonthGrid({
                         }}
                       >
                         {/* 載入中:事件區換成一條與事件列同高的骨架(calendar.spec.md「狀態與邊界案例」載入中【Q11(定);一條是 AI 推導】),
-                            不畫事件與「+N」。形狀對齊事件列(高 h-tag-md、rounded-md,skeleton.spec.md:64);aria-hidden(同檔 :86-87),
+                            不畫事件與「+N」。形狀對齊事件列(高 h-[var(--tag-height-md)]、rounded-md,skeleton.spec.md:64);aria-hidden(同檔 :86-87),
                             格陣另帶 aria-busy。點空白新增、鍵盤走格不受影響(格子與日期鈕照畫)。 */}
-                        {loading ? <Skeleton aria-hidden className="h-tag-md w-full" /> : <>
+                        {loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
                         {ownPieces.map((piece) => {
                           const { event } = piece.entry
                           // 長相由版面的 kind 決定(長條 / 有時段);這裡決定顏色(事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue)、時間與名稱、可點 / 唯讀(eventModeOf),

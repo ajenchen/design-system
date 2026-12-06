@@ -442,7 +442,7 @@ export function TimeGridView({
       {/* 全天列(D6):同月格長條、車道、上限 3 列(放不下第 3 列換「+N」);在捲動區外、不捲(D23) */}
       <div role="row" className="grid shrink-0 border-b border-divider text-body" style={{ gridTemplateColumns }}>
         <div role="rowheader" className="flex flex-col items-end px-[var(--calendar-text-inset)] py-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary">
-          <span className="flex items-center h-tag-md whitespace-nowrap">{labels.allDay}</span>
+          <span className="flex items-center h-[var(--tag-height-md)] whitespace-nowrap">{labels.allDay}</span>
           <TimeColumnSizer texts={sizerTexts} />
         </div>
         {days.map((day, col) => {
@@ -467,7 +467,7 @@ export function TimeGridView({
                 className="grid gap-y-[var(--calendar-gap)] shrink-0"
                 style={{ gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: `repeat(${rowsShown}, var(--tag-height-md))` }}
               >
-                {loading ? <Skeleton aria-hidden className="h-tag-md w-full" /> : <>
+                {loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
                   {ownPieces.map((piece) => {
                     const { time, name } = barText(piece.entry, piece.segment, true)
                     return (
@@ -537,7 +537,7 @@ export function TimeGridView({
                   aria-label={timeFormat.format(slotStart(days[0] ?? new Date(todayMs), slot))}
                   className="flex flex-col items-end px-[var(--calendar-text-inset)] pt-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary"
                 >
-                  {slot % 2 === 0 && <span aria-hidden className="flex items-center h-tag-md whitespace-nowrap">{hourLabels[slot / 2]}</span>}
+                  {slot % 2 === 0 && <span aria-hidden className="flex items-center h-[var(--tag-height-md)] whitespace-nowrap">{hourLabels[slot / 2]}</span>}
                   {slot === 0 && <TimeColumnSizer texts={sizerTexts} />}
                 </div>
                 {days.map((day, col) => {

@@ -47,12 +47,12 @@ const tagVariants = cva(
         ...CAT_SUBTLE,
       },
       size: {
-        // 高度走 utility bridge h-tag-*(= --tag-height-*,本資料夾 tag.css @theme inline;token-system.spec.md 規則 3,
-        // 同 Field 的 h-field-* idiom;分類表登記 product: no,轉接名只給 DS 內部這裡用,規則見 token-system.spec.md「擺放」)。
+        // 高度直接讀 --tag-height-N N∈{sm,md,lg}(本資料夾 tag.css;同 Tabs 直接讀 --tab-height-N)。分類表登記 product: no,
+        // 所以不開 Tailwind 轉接名 h-tag-*(2026-12-06 0.1.0-beta.161 刪除,BL-266;規則見 token-system.spec.md「擺放」)。
         // Tag 盒高唯一住所 = 該 token;JS 側 = TAG_HEIGHT_PX。
-        sm: "h-tag-sm px-1 text-caption font-medium",
-        md: "h-tag-md px-1 text-body font-normal",
-        lg: "h-tag-lg px-1 text-body font-normal",
+        sm: "h-[var(--tag-height-sm)] px-1 text-caption font-medium",
+        md: "h-[var(--tag-height-md)] px-1 text-body font-normal",
+        lg: "h-[var(--tag-height-lg)] px-1 text-body font-normal",
       },
     },
     defaultVariants: {
