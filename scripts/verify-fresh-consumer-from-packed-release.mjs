@@ -54,7 +54,7 @@
  *      (c) 鏡像網址帶帳密 → GOV-NPM-REGISTRY-001,而且輸出不得出現那個密碼;
  *      (d) 同一個網址改送竄改過的 npm tarball → 以鎖檔 SHA-512 擋下;鏡像紀錄必須真的送出竄改版(儀器看得到)。
  *   6. 要 token 的鏡像(BL-275,2026-12-06;Artifactory / Nexus 常見):另起 requireToken 的鏡像、另一個全新專案、另一份全新 npm 快取,
- *      governance/npm-registry.json 的 auth 指名環境變數 FRESH_CONSUMER_MIRROR_TOKEN(值每次隨機、只在子行程環境),同一段 4. 走完;
+ *      governance/npm-registry.json 的 auth 指名環境變數 FRESH_CONSUMER_MIRROR_TOKEN(值每次隨機;只進子行程環境與假鏡像暫存資料夾裡的 config.json),同一段 4. 走完;
  *      鏡像紀錄沒有任何 401。對照組 (h1) 使用者的 npm 沒設變數 → E401、不寫鎖檔;(h2) setup 沒設變數 → GOV-NPM-REGISTRY-001 指名變數、
  *      鏡像沒收到請求;(h3) setup 給錯值 → 鏡像回 401、輸出指名 HTTP 401。全部輸出不得出現 token 值。細節見 tokenMirrorRound。
  *
@@ -100,8 +100,9 @@ const CONTROL_ROWS = Object.freeze([
 ])
 const BOOTSTRAP_LIB = 'scripts/lib/governance-dependency-bootstrap.mjs'
 const REGISTRY_CONFIG = 'governance/npm-registry.json'
-// BL-275:要 token 的鏡像那一輪,設定檔 auth 指名的環境變數。值每次執行隨機產生、只放進子行程環境(等同 CI 注入 secret),
-// 不寫進任何檔、不出現在輸出;ci.yml 不需要 secret。
+// BL-275:要 token 的鏡像那一輪,設定檔 auth 指名的環境變數。值每次執行隨機產生,只進子行程環境(等同 CI 注入 secret)
+// 與假鏡像暫存資料夾裡的 config.json(scripts/lib/fake-npm-mirror.mjs spawnFakeNpmMirror 把 requireToken 連同其他設定寫進去);
+// 不進消費端專案的任何檔(設定檔只寫變數名、使用者 npmrc 只寫 ${變數} 參照)、不出現在輸出;ci.yml 不需要 secret。
 const MIRROR_TOKEN_VARIABLE = 'FRESH_CONSUMER_MIRROR_TOKEN'
 const MINUTE = 60_000
 
@@ -348,7 +349,7 @@ async function mainPacked(options) {
  * 前一輪的鏡像不用登入;這一輪另起 requireToken 的鏡像(fake-npm-mirror.mjs:沒帶 `Authorization: Bearer <token>` 一律 401),
  * 另一個全新專案、另一份全新 npm 快取(不吃前一輪快取裡的 tarball —— 每個套件都要經這個鏡像、帶 token 拿),照 cli-init「下一步」走完:
  *   governance/npm-registry.json 寫 auth = { kind: 'environment-variable', name: MIRROR_TOKEN_VARIABLE }(變數名進 repo,值不進);
- *   使用者自己的 npm(建鎖檔)經使用者 npmrc 那一行的 `${變數}` 參照帶 token(npm 讀設定時展開,值不落地);
+ *   使用者自己的 npm(建鎖檔)經使用者 npmrc 那一行的 `${變數}` 參照帶 token(npm 讀設定時展開,npmrc 裡不寫值);
  *   setup:all 由設定檔指名的那個變數取值(scripts/lib/npm-registry-mirror.mjs resolveNpmRegistryCredential)→ build。
  * 綠:鎖檔全在這個鏡像底下、本 commit 位元組;setup:all 與 build 通過;鏡像紀錄有公鑰 / 弱點端點 / 本 commit 套件下載,而且沒有任何 401。
  * 對照組(同一個專案,只改環境;鏡像紀錄要看得到對照組造成的結果,量不到 = 儀器失效,不讀成通過):
@@ -375,7 +376,7 @@ async function tokenMirrorRound({ scratch, logDir, packed, cliInit, mirrorOption
     if (!requireSuccess(init, '(要 token 的鏡像)解出來的 qijenchen-ds-init')) return
     writeFileSync(join(consumer, REGISTRY_CONFIG), `${JSON.stringify({ schemaVersion: 1, registry: mirror.registry, auth: { kind: 'environment-variable', name: MIRROR_TOKEN_VARIABLE } }, null, 2)}\n`)
     if (!requireSuccess(run('token-mirror git init', 'git', ['init', '-q'], { cwd: consumer, env, logDir }), '(要 token 的鏡像)git init')) return
-    // 使用者自己的 npm:使用者 npmrc 那一行寫變數參照(`//host/:_authToken=${變數}`),token 值不寫進任何檔
+    // 使用者自己的 npm:使用者 npmrc 那一行寫變數參照(`//host/:_authToken=${變數}`),npmrc 裡不寫 token 值
     const userNpmrc = join(scratch, 'token-mirror-user.npmrc')
     writeFileSync(userNpmrc, `${mirror.registry.replace(/^https?:/, '')}:_authToken=\${${MIRROR_TOKEN_VARIABLE}}\n`)
     const lockArgs = ['--', NPM_CLI, 'install', '--package-lock-only', '--no-audit', '--no-fund', `--registry=${mirror.registry}`]
