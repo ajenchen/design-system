@@ -5612,7 +5612,8 @@
         "ade64bcf3 (7c) 體檢只讀不寫由 CI 證明:self_clocked.sh 用 take_layout_readonly(index.html 全部在動、7 個 mark(另加結尾一次體檢))體檢開兩次、關一次、會寫畫面的突變版(make_mutant.cjs layout-write)各拍一次,check_self_clocked.py --readonly 逐檔比 f*.jpg(開 = 開才算量具可用;開 = 關;突變版從第一個 mark 起不同而之前相同);test_self_clocked_judge.py 9 種合成情境(1 綠 8 紅)本機 ALL OK,判定的兩種突變都被抓到",
         "ade64bcf3 golden 不跨監督邊界接進 CI:golden_check.sh 讓基準 f7f55380a 與這個 checkout 的引擎都用 repo 根的 node_modules(golden_prepare.sh GOLDEN_DEPS;@fontsource 的 @import 兩邊一樣拿掉),golden_engine.sh 改成逐像素比,再跑對照組(畫面移 1px 必須被判成不同)。本機證明根相依撐得起兩邊:原樣 build 因 @fontsource 解析不到而 rc 1;拿掉後 vite build 兩邊 rc 0(React 18.3.1、CSS 相同);vite dev 兩邊 20 / 25 個模組全 200;React 18 SSR 每 10 格 368 格 0 個 console 錯誤、新舊標記相同(對照組 1px → 21 格不同)。真定格要 Chromium,在 CI",
         "2026-12-04 PR #187 verify-browser-film 首跑在實拍那步 5.3 分 exit 143,之後 golden 等步驟全 skipped(runner 端異常終止，同 BL-114 這一筆);驗收「第一次自動檢查跑完」未達成。ci3 a3529bbbf 只加資源量具，判讀法見 ci3-impl.md 1-5。",
-        "2026-12-06 0.1.0-beta.161 協調者讀回:驗收第一件達成 —— verify-browser-film 五輪 CI(同 BL-114 這一版的那一筆:PR #187 run 47598076819 / 47604498908 / 47609331194 / 47613937827、main run 47612195089)全綠,「Product film skill real capture (browser)」(含版面體檢只讀:同一個 take 體檢開兩次、關一次,影格逐位元組相同)與「Product film engine golden (pixel for pixel …)」每輪 success。剩驗收兩件都要 workspace(已認可成片重拍比對、MNP 片走到風格定格與素材審查表)"
+        "2026-12-06 0.1.0-beta.161 協調者讀回:驗收第一件達成 —— verify-browser-film 五輪 CI(同 BL-114 這一版的那一筆:PR #187 run 47598076819 / 47604498908 / 47609331194 / 47613937827、main run 47612195089)全綠,「Product film skill real capture (browser)」(含版面體檢只讀:同一個 take 體檢開兩次、關一次,影格逐位元組相同)與「Product film engine golden (pixel for pixel …)」每輪 success。剩驗收兩件都要 workspace(已認可成片重拍比對、MNP 片走到風格定格與素材審查表)",
+        "2026-12-07 0.1.0-beta.161 ci 包(wp/ci3 1b4c2f5f):驗收第一件「拍攝時的版面檢查不改畫面」的 CI 偶發紅 —— film 15 次紅 2 次,都在 take_layout_readonly 第 76 格(平滑捲動段):47570298403(舊鎖檔)開 / 開2 與開 / 關都差在 [76],47679942201 開 = 開2、開 / 關差在 [76];拍攝自己重現不了那一格,體檢開、關都發生過,不是體檢改了畫面。判定改為體檢開、關各拍兩次(self_clocked.sh 加 readonly-off2;check_self_clocked.py readonly()):每一格都要有一份開著拍的與一份關著拍的逐位元組相同(體檢寫畫面時兩份開著拍的都寫,只寫一格也紅);四份不全相同的格最多 1 格(超過 = 量具失效,紅);寫畫面的突變從第一次體檢起與兩份關著拍的都不同、之前都相同。兩面對照(test_self_clocked_judge.py,合成影格、只看檔案內容,與機器速度無關,26 格判定表):單獨一份在一格不同(開 / 開2 / 關 / 關2 各一格,含體檢前那一段)、兩份同樣不同而仍有一對開關相同 → exit 0;體檢只寫一格、從第一次體檢起寫、一格沒重現又寫在別格 / 同一格、拍攝連 5 格不重現、同一份兩格、兩份各一格 → exit 1;判定本身的四個突變(拿掉 1 格上限 / 不判改畫面 / 退回四份逐位元組全等 / 寫畫面突變只比一份關著拍的)各被抓到。看不出的一型:只在一份開著拍的單獨一格寫畫面、其餘三份相同(與拍攝自己重現不了一格同形)。真拍只在 CI(本機沙箱起不了 capture.cjs 的 Chromium、沒有 ffmpeg),PR CI 讀回 verify-browser-film 綠才算"
       ]
     },
     {
@@ -6013,7 +6014,11 @@
         "scripts/ds-range-latest-root.mjs:62 RANGE_LATEST_LANE 只收用 scripts/lib/ds-source-harness.mjs 的閘;:82 等 NOT_IN_LANE 列出要 storybook 建置的閘(例 section-gap-invariant.mjs)不在 lane → storybook 型閘只在鎖檔版上跑",
         "四家一手(2026-12-04 讀):MUI renovate.json:5-7 lockFileMaintenance \"* 0-4 1 * *\"(mui/material-ui@16cbd02);Chakra renovate.json:4、:11-14 每週一 minor / patch 自動合併(chakra-ui/chakra-ui@d8d067d);Radix Themes CI pnpm install --frozen-lockfile、repo 內無 Renovate / Dependabot(radix-ui/themes@1faff10 .github/actions/ci-setup/action.yml:19);Atlaskit CI 不公開。全文見 BL-214 evidence 同日那條",
         "2026-12-06 0.1.0-beta.161 鎖檔維護(wp/deps 653153ad):治理版 npm 11.19.0 `npm update --ignore-scripts`(不加 --package-lock-only:只改鎖檔時 npm 內建子套件 143 筆整批消失);782 → 771 筆、版本變動 229;DS dependencies 27 個往前(@radix-ui/react-popover 1.1.15 → 1.3.2 等)。量具維持原版本:playwright 1.59.1(CI 容器映像 tag)、axe-core 4.11.3 / @axe-core/playwright 4.11.2、pixelmatch 7.1.0;esbuild 留 0.25.12 / 0.28.1(0.28.2 attestation 端點回非 JSON)。供應鏈閘:npm audit signatures exit 0(620 / 306)、全新快取 npm audit 24 筆 evaluator PASS、npm ls exit 0、鎖檔 idempotent。證據 governance/planning/2026-12-06-lockfile-maintenance-evidence.md",
-        "機制(wp/deps 653153ad + 0efb2bfb):scripts/check-lockfile-lag.mjs(只讀;DS dependencies 範圍內較新版發布 > 30 天 → exit 1、讀不到 → exit 2)接 .github/workflows/packaging-canary.yml:79-94 每週一 job lockfile-lag;配對 meta-test scripts/test-check-lockfile-lag.mjs 接 .github/workflows/ci.yml:345-347;紅燈由 release:status 排程監看印出(scripts/release-orchestrator.mjs listScheduledWorkflows / scheduledMonitorsForReport)。不採會開 PR / 推分支的排程(AGENTS.md「# Git / release canonical」)、不採發版前硬擋(排程監看只講不擋)。兩面:真 registry 維護前鎖檔 exit 1(27 個落後)、維護後 exit 0;meta-test 突變永遠不報 → 紅、還原 → 綠"
+        "機制(wp/deps 653153ad + 0efb2bfb):scripts/check-lockfile-lag.mjs(只讀;DS dependencies 範圍內較新版發布 > 30 天 → exit 1、讀不到 → exit 2)接 .github/workflows/packaging-canary.yml:79-94 每週一 job lockfile-lag;配對 meta-test scripts/test-check-lockfile-lag.mjs 接 .github/workflows/ci.yml:345-347;紅燈由 release:status 排程監看印出(scripts/release-orchestrator.mjs listScheduledWorkflows / scheduledMonitorsForReport)。不採會開 PR / 推分支的排程(AGENTS.md「# Git / release canonical」)、不採發版前硬擋(排程監看只講不擋)。兩面:真 registry 維護前鎖檔 exit 1(27 個落後)、維護後 exit 0;meta-test 突變永遠不報 → 紅、還原 → 綠",
+        "2026-12-06 0.1.0-beta.161 radix 包(wp/radix d4fd18bc / 15e7d682 / 7f2ee930):鎖檔照範圍重解後的三個行為回歸查證與修正 —— D1 DropdownMenu 子選單剛開時 Esc 一次全關(dismissable-layer 1.2.2 只在重繪時更新最上層,已在 DS 層轉交最上層)、D3 DatePicker.Range 開著時點另一端日曆被關(popover 1.3 點外關閉延到 click,已用 onPointerDownOutside 擋欄位外框)、D2「滑鼠點分頁出框」不是產品回歸(CI 530 紅的是 pointer-focus-ring --selftest 對照組的把手前提被 Slider 1.6.2 focusVisible:false 打破,閘已改用模擬);詳見新項 BL-298,同族未修的 Calendar 詳情換筆登記 BL-299",
+        "2026-12-07 0.1.0-beta.161 radix 包(wp/radix e75165e2 / ebdbdb5d):同根因再修三項 —— Calendar 詳情與「+N」換筆(BL-299)、提示讀屏同字念兩次(BL-302,react-tooltip 1.4.2)、窄寬度錨點只露一小條時選單隱形(BL-303,react-popper 1.4.1;BL-214 的一般擺法那一型)",
+        "2026-12-07 0.1.0-beta.161 radix 包規格核對修正(wp/radix a715c2b9):BL-303 視窗那一關改回升版前(扣 collisionPadding),右鍵選單判觸發區的註解與規格照實寫,閘補 3 列 + 3 個突變;非必修記 BL-304 / BL-305",
+        "2026-12-07 0.1.0-beta.161 radix 包再驗(wp/radix fe117ce2):核對者抓到的破壞性回歸 —— 靠視窗底右鍵,放開落在「刪除」並執行 —— 已在 DS 層修(打開選單的那一下放開不選項目,按住拖選照舊);根因 = popper 1.3 錨點改 callback ref → 第一格就定位 + 進場滑入蓋到指標 + Radix MenuItem 對沒在它身上按下的放開補 click;新項 BL-306"
       ]
     },
     {
@@ -7308,6 +7313,153 @@
         }
       ],
       "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-298",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "status": "done",
+      "doneRef": "0.1.0-beta.161",
+      "verifiedAt": "eae977678",
+      "rootCause": "radix-dismissable-layer-1-2-escape-and-deferred-outside-dismiss",
+      "title": "BL-233 鎖檔升版後的行為回歸:子選單剛開時 Esc 一次全關(D1)、日期區間開著時點另一端日曆被關(D3);D2「滑鼠點分頁出框」查明不是產品回歸,是對照組的把手前提被 Slider 1.6 打破",
+      "suggestion": "修(①,消費端看得到;TT 現行鎖檔 dropdown-menu 2.2.1 / popover 1.3.1 已在範圍內)。保留新版依賴,DS 修回規格行為;不改規格。",
+      "evidence": [
+        "2026-12-06 0.1.0-beta.161 radix 包(wp/radix 15e7d682)D1:@radix-ui/react-dismissable-layer 1.2.2 只有「上一次重繪時是最上層」的那一層在 document 掛 Esc 監聽(dist/index.mjs:90、:104-110;1.1 是按下當下比 layers.size),新的一層掛上後下面幾層要等 dismissableLayer.update 觸發的重繪才拿掉監聽,這段空檔的 Esc 先進下面幾層(根收到 → 整棵關)。修:packages/design-system/src/components/DropdownMenu/dropdown-menu-keyboard.ts:69 escapeLayers、:84 topMenuLayer、:104 routeEscapeToTopLayer、:117 useMenuEscapeLayer、:307 根 / :364 子選單的 onEscapeKeyDown;dropdown-menu.tsx:256、:259、:300、:322、:339。規格 dropdown-menu.spec.md:191 鍵盤表 Esc 列、ds-canonical/references/keyboard-model-canonical.md:308-310",
+        "2026-12-06 D1 兩面:閘 scripts/dropdown-menu-keyboard-invariant.mjs:275 新增 R 格(同一個工作裡送 → 開第三層、第三層一進 DOM 就送 Esc);同一段送鍵邏輯的探針對新鎖檔、DS 未修的建置(398f16c1)6/6 剩 0 層、焦點「更多動作」,修後 6/6 剩 2 層、焦點「行動 App 改版」;原 E 案真按鍵探針修前 2/8 錯、修後 0/16;閘主跑 exit 0、--selftest exit 0(R 格對照組判紅)、判定表 55 格 exit 0(皆在 15e7d682 的樹)",
+        "2026-12-06 radix 包(d4fd18bc)D2:CI 530 的「Tabs 3 則 story 6 筆」是 --selftest 拿掉守衛後的對照組輸出(npm script 先跑 selftest、&& 之後的 --assert 沒跑到);新鎖檔本機 --assert --focused 有 / 沒有 --emulate-tabs-mousedown-focus 都 0 筆。真正紅的是對照組把手那一半:Radix Slider 1.6.2 按下把手 focus({ focusVisible: false })(dist/index.mjs:390),Chromium 認這個選項。修閘:scripts/pointer-focus-ring-inventory.mjs:22-27、:57、:80 新增 --emulate-focus-visible-option-ignored(--focused / --selftest 自動開);.github/workflows/focus-deep-gates.yml:219 全 DS 那一遍明寫同一旗標。兩面:修前 --selftest exit 1(分頁 true / 把手 false),修後 exit 0;--assert --focused --emulate-tabs-mousedown-focus 0 筆 exit 0",
+        "2026-12-06 radix 包(7f2ee930)D3:@radix-ui/react-popover 1.3 點外關閉延到 click 才判(dismissable-layer 1.2 deferPointerDownOutside),端點鈕的 onClick 先換作用端、延後的「點外面」再把日曆關掉。修:packages/design-system/src/components/DatePicker/date-picker.tsx:1592 區間 PopoverContent onPointerDownOutside(按在欄位外框裡、不在清除鈕上 → 不關)。規格 date-picker.spec.md「Active-end 機制」點 start / end input 列、「結構」點外框開最近那一段。兩面:layout-body-edges --only=DatePicker 30 則,修前建置(398f16c1)exit 2、5 個區間 story INSTRUMENT-FAIL,修後 exit 0;探針點另一端 / 作用端 / 外框右側空白 → 日曆仍開、作用端正確,點外面 → 關"
+      ]
+    },
+    {
+      "id": "BL-299",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "status": "done",
+      "verifiedAt": "eae977678",
+      "rootCause": "popover-1-3-deferred-dismiss-closes-retargeted-calendar-detail",
+      "title": "Calendar 事件詳情開著時點另一個事件,詳情直接關掉;「+N」清單開著時點另一天的「+N」,兩份都關掉(升版前都是換成那一筆 / 那一天):popover 1.3 點外關閉延到 click,點擊先換成那一筆,接著延後的「點外面」把它關掉",
+      "suggestion": "已修(0.1.0-beta.161 radix 包 e75165e2):詳情 —— 事件方塊按下那一刻記下這一下(calendar-detail-state.ts pressDetailOpener / isSwitchPress),詳情的 onPointerDownOutside 認出是同一下就不關(calendar-event-detail.tsx PopoverContent),click 照舊換成那一筆;「+N」—— 按下另一天的「+N」那一刻先關開著的那一份(calendar-grid-helpers.ts closeOtherMoreList、calendar-more-list.tsx onTriggerPress),click 再開新的,避開「舊清單歸還焦點到舊 +N → 新清單判焦點移出而關」的連鎖。換筆後焦點與編輯中欄位照升版前實測:焦點進新詳情「編輯 標題」/ 新清單第一列;正在改的標題先提交到原本那一筆。calendar.spec.md 沒有換筆的明文,舊行為 = spec「點外面」關閉 + click 開新的,無衝突。",
+      "evidence": [
+        "2026-12-06 radix 包探針(scratchpad probe-cal.mjs,story calendar-展示--team-calendar):點「設計審查」開詳情 → 再點「衝刺規劃會議」;新鎖檔建置(d4fd18bc 起)詳情 0 個開著;舊鎖檔建置(b161-ui 5d21f997,popover 1.1.15)詳情換成「衝刺規劃會議」、焦點在詳情裡「編輯 標題」",
+        "calendar.spec.md 沒有「詳情開著時點另一個事件」的明文(git grep 另一筆 / 開著時點 0 筆);升版前行為是關了再開的副作用,換筆後焦點落點要在修的時候一起定",
+        "2026-12-07 修正 e75165e2:閘 scripts/calendar-month-invariant.mjs 新增 DT-switch-same / DT-switch(detail 區)、ML-switch / ML-switch-week(moreList 區)與兩個根因突變(按下不先關);三方對照:舊鎖檔建置 4 格全綠、新鎖檔修前建置 4 格全紅(0 儀器失效)、修後 4 格全綠;detail 區 48 格、moreList 區 34 格 PASS;--selftest --block=moreList rc 0",
+        "探針(scratchpad probe-cal2.mjs S1–S7 / probe-cal3.mjs 編輯中提交):修後與舊鎖檔建置在 S1–S5 一致(焦點落點、清單換天),S6 / S7 不變;編輯中標題草稿三個建置都提交到原本那一筆"
+      ],
+      "doneRef": "0.1.0-beta.161"
+    },
+    {
+      "id": "BL-300",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "dismissable-layer-1-2-stale-escape-listener-window",
+      "title": "浮層疊浮層時,新的一層剛掛上的空檔裡按 Esc 會被下面幾層接走(dismissable-layer 1.2 只在重繪時更新誰是最上層);DropdownMenu 已修,其他疊法(對話框裡的 Popover / Select、Tooltip 疊在選單上…)與三處「Radix 只讓最上層處理 Esc」的機制說明尚未跟上",
+      "suggestion": "不修(非 ①②③:沒有使用者回報、沒有閘紅、沒被要求;空檔只在新的一層掛上後到下面幾層重繪前,本機實量 30ms 內)。下次動到浮層 Esc 時一起看:通用做法 = lib/overlay-nesting.ts 已有的開啟序號 + 同 dropdown-menu-keyboard.ts routeEscapeToTopLayer 的轉交;同時更正 keyboard-model-canonical.md:325、overlay-surface.spec.md:454、overlay-nesting.ts 檔頭「Esc 一次一層不在這裡」那句的機制描述(規則本身不變)。",
+      "evidence": [
+        "node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:90 isHighestLayer 在重繪時算、:104-110 只有它掛 document keydown 監聽、:139-143 下面幾層靠 dismissableLayer.update 事件 force 重繪",
+        "2026-12-06 radix 包探針:DropdownMenu 第三層一開就按 Esc 8 次錯 2 次、等 30ms 再按 8 次錯 0 次(修前建置);CDP 讀 document keydown capture 監聽數,三層開著時 base 3 → 6(下面幾層的監聽都還在)"
+      ]
+    },
+    {
+      "id": "BL-301",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "datepicker-range-frame-press-programmatic-focus-inherits-focus-visible",
+      "title": "DatePicker 區間:先用過鍵盤後,滑鼠點外框空白處,被程式聚焦的那一端畫出鍵盤焦點框(BL-106 同族;升版前同一情境框畫在日曆的「上一個月」)",
+      "suggestion": "不修(非 ①②③,不是這次升版造成:舊鎖檔建置同一情境也畫框,只是畫在別的元素)。下次動 pointer-focus-guard 或區間外框時一起看:外框的 onMouseDown 程式聚焦端點前標記成指標聚焦(lib/pointer-focus-guard.ts 同一機制)。",
+      "evidence": [
+        "2026-12-06 radix 包探針(probe-d3.mjs,story datepicker-展示--range-popover-open,story 開場焦點在日曆裡且 :focus-visible):點外框右側空白 → 焦點「結束日期」:focus-visible、outline solid 2px;舊鎖檔建置同一點 → 焦點「上一個月」:focus-visible、outline solid 2px",
+        "date-picker.tsx:1495-1506 外框 onMouseDown preventDefault 後 (which === 'start' ? startBtnRef : endBtnRef).current?.focus()"
+      ]
+    },
+    {
+      "id": "BL-302",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "status": "done",
+      "doneRef": "0.1.0-beta.161",
+      "verifiedAt": "eae977678",
+      "rootCause": "react-tooltip-1-4-describedby-concat-and-role-on-content",
+      "title": "提示字與觸發點讀屏名稱同字時讀屏念兩次(InfoTooltip「區塊標題旁」ⓘ、Button 純圖示「新增」、SegmentedControl 純圖示「靠左」):react-tooltip 1.4.2 沒給 aria-label 時 role=\"tooltip\" 掛在內容本身、觸發點把 aria-describedby 與提示 id 串起來,DS「同字不掛描述」找不到讀屏那份也蓋不掉描述",
+      "suggestion": "已修(0.1.0-beta.161 radix 包 ebdbdb5d):tooltip.tsx compareWithTriggerName 兩種形狀都認;TriggerElement 在 Radix 觸發點(asChild Slot)底下多包一層,同字時最後寫回 consumer 自己的 aria-describedby(沒有就拿掉),不同字照 Radix 的值。規格 tooltip.spec.md「A11y 預設」補 1.4.2 出處。",
+      "evidence": [
+        "ci-impl.md 8.3:@radix-ui/react-tooltip 1.4.2 dist/index.mjs:351–352(role / id 在內容本身)、:172 / :187 / :505–514(concatAriaDescribedby);overlay-story-contract R26 在 ci2 修好前提(2fdb8a89)後只紅三格同字",
+        "兩面對照 node scripts/overlay-story-contract-invariant.mjs --build=<建置>:新鎖檔修前建置(b161-ci2 398f16c1)rc 1、R26 紅 3 格;修後建置 rc 0 全綠;舊鎖檔建置(b161-ui 5d21f997)rc 0",
+        "M11 Button 純圖示「新增」:鍵盤聚焦開提示、:focus-visible 在、讀屏名稱「新增」描述空(修前描述「新增」);Esc 關、焦點留原處;滑過開;:active 照舊"
+      ]
+    },
+    {
+      "id": "BL-303",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "status": "done",
+      "doneRef": "0.1.0-beta.161",
+      "verifiedAt": "eae977678",
+      "rootCause": "react-popper-1-4-hide-deducts-collision-padding-against-clipping-ancestors",
+      "title": "窄寬度下錨點只露一小條時,錨定浮層整個隱形但焦點已移進去(DataTable 篩選面板 420 寬「Owner filter value」只露 6px → 人員選單 visibility:hidden):react-popper 1.4.1 hide 對裁切祖先判且扣 collisionPadding 8",
+      "suggestion": "已修(0.1.0-beta.161 radix 包 ebdbdb5d,規格核對修正 a715c2b9):新 lib/overlay-anchor-visibility.ts(@internal)由 DS 再判、結果寫在內容根元素 data-anchor-hidden / data-anchor-shown、蓋過 Radix 寫在外殼的 visibility。兩關:① 視窗 —— Radix 定位用的那一個(PopoverAnchor / Trigger;右鍵選單 = 按下那一點)對視窗扣 collisionPadding,= 升版前 popper 1.2.8 原樣(離視窗邊只露不到 8px 照舊藏);② 裁切祖先與版面 —— 登記處的 anchor(右鍵選單 = 整個觸發區)用 overlay-geometry.ts coverAnchorHidden、不扣邊距:捲動區裡只露一小條照畫(修回)、整個被裁掉或沒有版面才藏(= 現行鎖檔 1.4.1,依 context-menu.spec.md「怎麼收起」既有一句)。接上 PopoverContent(不蓋上時)/ DropdownMenuContent(含 ContextMenuContent)/ HoverCardContent / TooltipContent;子選單沒開 hideWhenDetached,不受影響。BL-214(蓋在錨點上那一型)已於 2026-12-03 由 DS 判、狀態不變;本項是同根因的一般擺法那一型。",
+      "evidence": [
+        "ci-impl.md 8.3:@radix-ui/react-popper 1.4.1 dist/index.mjs:171–186;deep overflow-indicator-containment 篩選面板 @420 新鎖檔 3/3 儀器失效(play 拋錯)、舊鎖檔 3/3 過",
+        "兩面對照:node scripts/overlay-cover-anchor-invariant.mjs --root=b161-ci2(修前樹,popper 1.4.1)rc 1 只紅 P-plain-sliver;修後 rc 0(30 條);--selftest rc 0(11 個突變,新增 plain-hide-radix-judges / plain-ds-never-hides)",
+        "deep node scripts/overflow-indicator-containment.mjs:修前建置 rc 2(篩選面板 @420 play 拋錯 = 儀器失效);修後建置連跑 3 次 rc 0(342 次載入)。probe-d5 篩選面板 play @420 / 560 / 1440 各 3/3 過(修前 @420 0/3);probe-d5b:觸發點只露 6px,修前外殼與內容都 hidden、焦點不在選單,修後外殼 hidden(Radix)、內容 visible(data-anchor-shown)、焦點在選單裡",
+        "規格核對修正 a715c2b9(radix-review.md 必修 1、2):第一版視窗那一關也不扣邊距 = 新主張(升版前與修前都藏,核對者 probe-viewport-sliver / probe-contextmenu-edge 三建置實測)→ 改回升版前;閘 overlay-cover-anchor 新增 P-plain-viewport-sliver / P-context-pointer / P-context-viewport-edge 與 3 個突變(plain-viewport-no-padding / plain-viewport-judges-region / plain-judges-position-point)。兩面對照:--root=b161-ci2(新鎖檔修前)rc 1 只紅 P-plain-sliver;--root=63e49fc8 內容(第一版)rc 1 紅 P-plain-viewport-sliver / P-context-viewport-edge;修後 rc 0(33 條);--selftest rc 0(14 個突變)"
+      ]
+    },
+    {
+      "id": "BL-304",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "no-ci-lane-on-range-floor-radix-popper",
+      "title": "錨定浮層「錨點看不看得到」在 DS 依賴範圍下緣(@radix-ui/react-popper 1.2.8)上沒有機械面:閘 overlay-cover-anchor 的 plain-hide-radix-judges 突變只在 popper ≥1.4 的樹會紅,「1.2.8 下 DS 結果相同」只靠讀碼",
+      "suggestion": "不修(非 ①②③:現行鎖檔 1.4.1 上閘有效、CI 綠、沒有使用者回報、沒被要求)。下次加「範圍下緣依賴」那一道 CI(同 scripts/ds-range-latest-root.mjs 的做法、換成下緣)時一起接上。",
+      "evidence": [
+        "radix-review.md §4 非必修 2;scripts/overlay-cover-anchor-invariant.mjs plain-hide-radix-judges 突變註解「依賴版本:鎖檔(範圍內最新)的 popper ≥ 1.4 才紅」"
+      ]
+    },
+    {
+      "id": "BL-305",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "context-menu-reopen-then-outside-click-timing",
+      "title": "右鍵選單開著時在另一列按右鍵、緊接著左鍵點外面,偶爾不關(選單留著、焦點已離開);BL-077 右鍵選單同族",
+      "suggestion": "不修(非 ①②③:升版前就有、三份建置都出現過、時序造成、樣本小,不能歸到本包)。下次動 ContextMenu 收起邏輯時用同一序列多跑幾輪找根因。",
+      "evidence": [
+        "radix-review.md §4 非必修 3:probe-contextmenu-reopen / probe-cm-bc2 兩種序列合計 升版前 1/16、修前 1/17、HEAD 2/18(HEAD 的 2 次連續發生;03:35 同序列各 5 次三份建置全關)"
+      ]
+    },
+    {
+      "id": "BL-306",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "status": "done",
+      "doneRef": "0.1.0-beta.161",
+      "verifiedAt": "eae977678",
+      "rootCause": "react-popper-1-3-anchor-callback-ref-positions-first-frame-menu-slides-under-held-pointer",
+      "title": "靠視窗底或右下角按右鍵,放開時落在選單項目上就直接執行(檔案列放開落在「刪除」→ 刪掉那一列;AgentPanel 入口鈕放開落在「縮小按鈕」):打開選單的那一下按壓被 Radix MenuItem 當成按住拖選、補了 click",
+      "suggestion": "已修(0.1.0-beta.161 radix 包 fe117ce2):ContextMenu 打開時帶上按下的位置,放開點離它不到拖曳門檻(lib/drag-visual.ts DRAG_ACTIVATION_DISTANCE_PX)且落在選單裡 → document 捕捉階段 preventDefault,Radix 的 composeEventHandlers 就不補 click;放開、取消或下一次按下就拆掉(Windows 右鍵放開後才打開,不受影響)。按住拖過門檻再放開照樣選。context-menu.spec.md「邊界案例」補「打開選單的那一下放開,不選項目」。同族逐一判定:DropdownMenu(觸發鈕按下就開)選單開在觸發鈕外、進場只滑到觸發鈕邊上,探針 0 格蓋到指標;子選單靠滑過打開、沒有按著的鍵;Select / Combobox / SelectMenu / Popover 放開後才開;Menubar 沒裝 —— 都不受影響。升版前(popper 1.2.8)就有隱患:按住 30–40ms 再放開照樣中。",
+      "evidence": [
+        "radix-review.md「再驗」(39–46 行):核對者 probe-cm-bottom-log2,離視窗底約 40px 右鍵,a715c2b9 與 b161-ci2 都 3/3:放開落在「刪除」→ isTrusted:false 的 click → 選單 27ms 關掉並刪除;b161-ui(0.1.0-beta.160 舊鎖檔)放開落在列上、選單留著",
+        "根因逐影格(scratchpad probe-cm-frames.mjs,gap 40):兩版最後位置都是 translate(138px, 18px)(right-start、沒翻、被往上推);新鎖檔第一格 18ms 已定位、選單矩形 130–301 蓋到指標(進場 slide-in-from-left-2 從左 8px 滑進),pointerup 18ms 落在 menuitem「刪除」;舊鎖檔第一格 14ms 外殼還是 translate(0, -200%),32ms 才定位。讀碼:react-popper 1.2.8 dist/index.mjs:43–49 錨點在 useEffect 才回報,1.3.0 起(1.4.1 :56–70)改成 callback ref 掛上當下回報;Radix MenuItem onPointerUp `if (!isPointerDownRef.current) click()`(menu 2.1.16 dist :399 / 2.2.2 :439 相同,upstream menu.tsx#L704-L709)",
+        "隱患升版前就在:舊鎖檔建置按住 30ms 再放開也選了(probe-cm-hold);AgentPanel 入口鈕(probe-fab-release.mjs,右下角,選單翻到左上):b161-ci2 立刻放開就選了「縮小按鈕」、b161-ui 按住 40ms 也選了;修後立刻放開 / 按住 40ms 都 0 次 click、選單留著",
+        "閘 context-menu-invariant 新增 B / BD(進場動畫暫停在起點 = 固定幾何,與機器速度無關):修前 a715c2b9 / b161-ci2 / b161-ui 三份建置 B 都紅(放開選了「刪除」、列 3 → 2、選單收起);修後 npm run test:context-menu rc 0(B:0 次 click、選單留著、接著左鍵點「複製連結」照選;BD 按住拖 110px 到「複製連結」放開 → 選了);--selftest 31 格 rc 0;meta-test test-context-menu-invariant rc 0;CI 呼叫在 ci.yml:2188"
+      ]
     }
   ]
 }
