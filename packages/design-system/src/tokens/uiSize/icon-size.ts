@@ -61,7 +61,7 @@ export type { RowSize } from '@/design-system/patterns/element-anatomy/item-anat
 export const DISCLOSURE_INDICATOR_SIZE = { xs: 10, sm: 10, md: 10, lg: 12 } as const satisfies Record<'xs' | 'sm' | 'md' | 'lg', number>
 
 /**
- * 主圖示的線粗(Lucide 24 格座標)= `styles/base.css` 的 `.lucide[stroke-width='2'] { stroke-width: 1.75 }`(DS 全域預設;兩處同值,改一處必改另一處)。
+ * 主圖示的線粗(Lucide 24 格座標)= `styles/base.css` 的 `.lucide[stroke-width='2'] { stroke-width: 1.75 }`(DS 全域預設;兩處同值,由 `scripts/token-twin-invariant.mjs` 比對,只改一邊 CI 紅)。
  * 主圖示等比縮放:實畫像素 = 1.75 / 24 × 圖示框(16 → 1.17px、20 → 1.46px)。
  */
 const MAIN_ICON_STROKE_WIDTH = 1.75

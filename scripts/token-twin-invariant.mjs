@@ -6,7 +6,9 @@
  *         `--tree-indent-{sm,md,lg}` ↔ `INDENT_STEP`(components/TreeView/tree-view.tsx)、
  *         `--tag-height-{sm,md,lg}` ↔ `TAG_HEIGHT_PX`(components/Tag/tag.tsx)—— 後兩組 2026-11-11 加(token 分類落地計畫檢查 8)、
  *         `--chrome-header-avatar-size` ↔ `CHROME_HEADER_AVATAR_PX`(patterns/header-canonical/chrome-header-avatar.ts,2026-11-15);
- *         另有同檔 CSS 對 CSS 一組(`--color-white` / `--color-black` 在 tokens/color/primitives.css 的兩份,2026-11-15)。
+ *         另有同檔 CSS 對 CSS 一組(`--color-white` / `--color-black` 在 tokens/color/primitives.css 的兩份,2026-11-15);
+ *         與選擇器宣告對程式常數一組(styles/base.css `.lucide[stroke-width='2'] { stroke-width }` ↔ tokens/uiSize/icon-size.ts
+ *         `MAIN_ICON_STROKE_WIDTH`:主圖示線粗,下拉箭頭線粗照它算;2026-12-06 BL-270 規格核對 M1)。
  *   紅: 任一對值不相等 → 印出那一對、兩邊的值與檔案,exit 1;CSS 端**每一個**宣告(預設值與密度段的重設)都要等於程式常數,
  *       任一處不等就紅;任一邊讀不到(檔案不在、宣告被改名、分類表查不到住處)也是紅(儀器失效不當通過)。
  *   綠: 每一對兩邊都讀得到且相等。純靜態讀檔,結果不隨時間 / 機器變。
@@ -65,6 +67,48 @@ export const CSS_TWINS = [
   { css: 'packages/design-system/src/tokens/color/primitives.css', cssVar: '--color-white', min: 2 },
   { css: 'packages/design-system/src/tokens/color/primitives.css', cssVar: '--color-black', min: 2 },
 ]
+
+/**
+ * 選擇器宣告 ↔ 程式常數(2026-12-06,BL-270 規格核對 M1):值寫在某個選擇器的一條宣告裡(不是 CSS 自訂屬性),程式又要拿同一個數算東西。
+ * `.lucide[stroke-width='2'] { stroke-width: 1.75 }` 是全 DS 主圖示的線粗;Pill 家族下拉箭頭的線粗由 `MAIN_ICON_STROKE_WIDTH` 推
+ *(跟旁邊主圖示同粗,user 2026-12-06「箭頭跟旁邊主圖示同粗就沒問題」)—— 只改一邊,箭頭就靜默跟主圖示不同粗(BL-270 的根因)。
+ * CSS 端讀**每一個**同選擇器區塊(去掉註解、選擇器逐字比對)裡的那條宣告,至少一份、每份都要等於常數;常數收 `[export] const NAME = 數字`。
+ */
+export const RULE_TWINS = [
+  { css: 'packages/design-system/src/styles/base.css', selector: ".lucide[stroke-width='2']", prop: 'stroke-width', ts: 'packages/design-system/src/tokens/uiSize/icon-size.ts', tsConst: 'MAIN_ICON_STROKE_WIDTH' },
+]
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** 讀 CSS 裡每一個 `<selector> { … <prop>: <數字>; … }` 區塊的數字(去掉註解),照出現順序。 */
+export function readCssRuleNumbers(text, selector, prop) {
+  const src = text.replace(/\/\*[\s\S]*?\*\//g, ' ')
+  const out = []
+  for (const m of src.matchAll(new RegExp(`(?:^|[}\\s,;])${escapeRe(selector)}\\s*\\{([^}]*)\\}`, 'g'))) {
+    const d = m[1].match(new RegExp(`(?<![\\w-])${escapeRe(prop)}\\s*:\\s*(-?\\d+(?:\\.\\d+)?)\\s*(?:;|$)`))
+    if (d) out.push(Number(d[1]))
+  }
+  return out
+}
+/** 讀 TS 裡 `[export] const NAME[: number] = <數字>`(本檔內部常數也收);讀不到回 null。 */
+export function readTsConstNumber(text, tsConst) {
+  const m = text.match(new RegExp(`(?:export\\s+)?const\\s+${tsConst}\\s*(?::\\s*number\\s*)?=\\s*(-?\\d+(?:\\.\\d+)?)\\b`))
+  return m ? Number(m[1]) : null
+}
+/** 判定選擇器宣告 ↔ 程式常數(純函式):任一邊讀不到 = 儀器失效,也列進 problems。 */
+export function judgeRuleTwins(twins, readText) {
+  const problems = []
+  for (const t of twins) {
+    const cssText = readText(t.css), tsText = readText(t.ts)
+    const vals = cssText == null ? [] : readCssRuleNumbers(cssText, t.selector, t.prop)
+    const want = tsText == null ? null : readTsConstNumber(tsText, t.tsConst)
+    if (!vals.length) { problems.push(`INSTRUMENT-FAIL 讀不到 ${t.css} 的 ${t.selector} { ${t.prop} }(檔案不在、選擇器或宣告被改)`); continue }
+    if (want == null) { problems.push(`INSTRUMENT-FAIL 讀不到 ${t.ts} 的 ${t.tsConst}(檔案不在或宣告被改)`); continue }
+    vals.forEach((v, i) => {
+      if (v !== want) problems.push(`${t.selector} { ${t.prop} } 第 ${i + 1} 份 = ${v}(${t.css})≠ ${t.tsConst} = ${want}(${t.ts})—— 兩邊要一起改`)
+    })
+  }
+  return { ok: problems.length === 0, problems }
+}
+
 /** 讀 CSS 裡某名字每一個宣告的值字串(去掉註解、壓空白),照出現順序。 */
 export function readCssValuesAll(text, cssVar) {
   const src = text.replace(/\/\*[\s\S]*?\*\//g, ' ')
@@ -208,6 +252,26 @@ function selftest() {
     ['注入:CSS 對 CSS 檔案不在 → 紅', {}, false],
   ]
   let ok = true
+  // 選擇器宣告 ↔ 程式常數(2026-12-06,BL-270 規格核對 M1)。夾具用自己的名字;不等的值用 replace 造,原始碼裡不出現「同名 = 別的值」
+  const ruleCss = "/* 說明 */\n.fx-icon[data-w='2'] {\n  stroke-width: 1.75;\n}\n"
+  const ruleTs = 'const FIXTURE_STROKE = 1.75\n'
+  const ruleTwins = [{ css: 'r.css', selector: ".fx-icon[data-w='2']", prop: 'stroke-width', ts: 'r.ts', tsConst: 'FIXTURE_STROKE' }]
+  const ruleCases = [
+    ['選擇器宣告:兩邊相等 → 綠', { 'r.css': ruleCss, 'r.ts': ruleTs }, true],
+    ['選擇器宣告:常數有 export 也讀得到 → 綠', { 'r.css': ruleCss, 'r.ts': `export ${ruleTs}` }, true],
+    ['注入:CSS 改值、常數不動 → 紅', { 'r.css': ruleCss.replace('1.75;', '1.5;'), 'r.ts': ruleTs }, false],
+    ['注入:常數改值、CSS 不動 → 紅', { 'r.css': ruleCss, 'r.ts': ruleTs.replace('1.75', '2') }, false],
+    ['注入:同選擇器第二個區塊寫別的值 → 紅', { 'r.css': `${ruleCss}${ruleCss.replace('1.75;', '1.5;')}`, 'r.ts': ruleTs }, false],
+    ['注入:選擇器改名(讀不到)→ 紅(儀器失效)', { 'r.css': ruleCss.replace("[data-w='2']", "[data-w='3']"), 'r.ts': ruleTs }, false],
+    ['注入:宣告只剩在註解裡 → 紅(註解不算宣告)', { 'r.css': `/* ${ruleCss.replace('/* 說明 */', '')} */`, 'r.ts': ruleTs }, false],
+    ['注入:TS 檔不在 → 紅', { 'r.css': ruleCss }, false],
+  ]
+  for (const [name, files, expectGreen] of ruleCases) {
+    const r = judgeRuleTwins(ruleTwins, (f) => files[f] ?? null)
+    const pass = r.ok === expectGreen
+    console.log(`${pass ? '✓' : '✗'} selftest ${name}${pass ? '' : ` —— 實得 ${r.ok ? '綠' : '紅'}:${r.problems.join(' / ')}`}`)
+    if (!pass) ok = false
+  }
   for (const [name, files, expectGreen] of cssTwinCases) {
     const r = judgeCssTwins(cssTwins, (f) => files[f] ?? null)
     const pass = r.ok === expectGreen
@@ -240,9 +304,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   const pairs = withCssHomes(TWIN_PAIRS, read(REGISTRY_PATH) ?? '')
   const r = judge(pairs, read)
   const rc = judgeCssTwins(CSS_TWINS, read)
+  const rr = judgeRuleTwins(RULE_TWINS, read)
   for (const p of pairs) console.log(`  ${p.cssVar ?? Object.values(p.cssVars).join(' / ')}(${p.css ?? '分類表查不到住處'})↔ ${p.tsConst}`)
   for (const t of CSS_TWINS) console.log(`  ${t.cssVar}(${t.css})每一份宣告 ↔ 彼此`)
-  const problems = [...r.problems, ...rc.problems]
+  for (const t of RULE_TWINS) console.log(`  ${t.selector} { ${t.prop} }(${t.css})↔ ${t.tsConst}(${t.ts})`)
+  const problems = [...r.problems, ...rc.problems, ...rr.problems]
   if (problems.length) { for (const m of problems) console.error(`✗ token-twin | ${m}`); process.exit(1) }
-  console.log(`✅ token-twin PASS(${TWIN_PAIRS.length} 對 CSS / JS 雙生 token 相等;${CSS_TWINS.length} 組同檔 CSS 雙份一字不差)`)
+  console.log(`✅ token-twin PASS(${TWIN_PAIRS.length} 對 CSS / JS 雙生 token 相等;${CSS_TWINS.length} 組同檔 CSS 雙份一字不差;${RULE_TWINS.length} 組選擇器宣告 ↔ 程式常數相等)`)
 }
