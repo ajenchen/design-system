@@ -55,6 +55,7 @@ import {
 } from './lib/npm-registry-mirror.mjs'
 import {
   NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
+  NPM_RUNTIME_HISTORICAL_OVERLAY_PINS,
   assertVerifiedExactNpmRuntimeCapability,
   prepareVerifiedExactNpmRuntime,
   reportGovernanceProxyNoticesOnce,
@@ -124,6 +125,9 @@ const exactKeys = (value, keys, label) => {
 // 範本不再給、X 等於 B → 移除。其餘(consumer 自己改過、自己刪過、或 base 太舊沒有範本 payload 判不出)一律保留並印一行 INFO。
 // 修補層釘版另加一條:C 必須是 protected base 的 runtime 認證的那一份(NPM_RUNTIME_CERTIFIED_OVERLAY_PINS)才改 ——
 // 交易裡套修補層、驗修補層的是 base 的 runtime,它不認得的版本裝上去只會在下一步失敗;保留下游原值,由新版的 runtime 接受。
+// 修補層釘版的「範本給的值」不只 B:以前的範本給過、本版 runtime 仍接受的歷史釘版(NPM_RUNTIME_HISTORICAL_OVERLAY_PINS)也算
+//(2026-12-06,BL-194 0.1.0-beta.161):160 → 161 由 160 的程式執行、釘版留在 7.5.22(上一條),161 → 162 時 B = 161 範本的
+// 7.5.24 ≠ X,只看 B 會把 7.5.22 誤判成「consumer 自己改過」而永遠不跟範本升。
 // 改了任何一項就用候選同一條 install 指令重算鎖檔,之後才套修補層、跑簽章與差集稽核 —— 稽核的是遷移後真正會合進去的那棵樹。
 const PRODUCT_TEMPLATE_PAYLOAD = join('node_modules', '@qijenchen', 'design-system', 'product-template')
 const NPM_RUNTIME_PIN = /^npm-runtime-[a-z0-9-]+-patch$/
@@ -145,7 +149,13 @@ export function readInstalledTemplatePackageManifest(root) {
 }
 
 /** 純函式:回 { manifest(新物件), changes:[{field,key,from,to}], notes:[字串] }。判定表在 scripts/test-verify-upgrade-evidence.mjs。 */
-export function alignTemplateSecurityPins({ consumer, baseTemplate = null, candidateTemplate, certifiedRuntimePins = NPM_RUNTIME_CERTIFIED_OVERLAY_PINS }) {
+export function alignTemplateSecurityPins({
+  consumer,
+  baseTemplate = null,
+  candidateTemplate,
+  certifiedRuntimePins = NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
+  historicalRuntimePins = NPM_RUNTIME_HISTORICAL_OVERLAY_PINS,
+}) {
   const manifest = structuredClone(consumer)
   const changes = []
   const notes = []
@@ -176,9 +186,11 @@ export function alignTemplateSecurityPins({ consumer, baseTemplate = null, candi
         }
         continue
       }
+      const historicalTemplateValue = runtimePin && current !== undefined
+        && (Object.hasOwn(historicalRuntimePins, key) ? historicalRuntimePins[key] : []).some((value) => sameManifestValue(current, value))
       const adopt = current === undefined
         ? (!baseTemplate || previous === undefined)
-        : (Boolean(baseTemplate) && previous !== undefined && sameManifestValue(current, previous))
+        : historicalTemplateValue || (Boolean(baseTemplate) && previous !== undefined && sameManifestValue(current, previous))
       if (!adopt) {
         const reason = current === undefined
           ? 'this repository removed it after the previous template set it'

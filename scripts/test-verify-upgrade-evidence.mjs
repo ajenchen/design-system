@@ -40,7 +40,14 @@ import {
   diffAuditFindings,
   parseAuditFindings,
 } from './lib/governance-dependency-bootstrap.mjs'
-import { resolveExactNpmRuntimeContract } from './lib/verified-exact-npm-runtime.mjs'
+import {
+  NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
+  NPM_RUNTIME_HISTORICAL_OVERLAY_PINS,
+  NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS,
+  NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
+  npmBundledSecurityOverlaySlots,
+  resolveExactNpmRuntimeContract,
+} from './lib/verified-exact-npm-runtime.mjs'
 import {
   REVIEWED_CONTROL_PLANE_UPDATE_COMMAND,
   REVIEWED_CONTROL_PLANE_UPDATE_ROUTE,
@@ -539,6 +546,42 @@ test('BL-194: npm-runtime overlay pins move only to a spec the protected-base ru
   assert.equal(retired.manifest.devDependencies['npm-runtime-tar-patch'], 'npm:tar@7.5.22')
 })
 
+// 2026-12-06(BL-194,0.1.0-beta.161):160 → 161 由 160 的程式執行(上一格 held),下游釘版停在 7.5.22。161 → 162 時
+// B = 161 範本的 7.5.24 ≠ X = 7.5.22;只看 B 會把它誤判成「consumer 自己改過」而永遠不跟範本升。歷史釘版
+//(NPM_RUNTIME_HISTORICAL_OVERLAY_PINS)也算範本給過的值 → 跟上;base runtime 不認得目標值時照舊保留。
+test('BL-194: a historical template overlay pin follows the target template on the next upgrade', () => {
+  const nextTar = { ...RUNTIME_PINS, 'npm-runtime-tar-patch': 'npm:tar@7.5.24' }
+  const historical = { 'npm-runtime-tar-patch': ['npm:tar@7.5.22'] }
+  const consumer = { devDependencies: { ...RUNTIME_PINS }, overrides: {} }
+  const base161 = templateManifest({}, nextTar)
+  const candidate162 = templateManifest({}, nextTar)
+  // 綠:161 → 162(base 161 runtime 認證 7.5.24)→ 7.5.22 升 7.5.24,changes 逐字
+  const migrated = alignTemplateSecurityPins({ consumer, baseTemplate: base161, candidateTemplate: candidate162, certifiedRuntimePins: nextTar, historicalRuntimePins: historical })
+  assert.equal(migrated.manifest.devDependencies['npm-runtime-tar-patch'], 'npm:tar@7.5.24')
+  assert.deepEqual(migrated.changes, [{ field: 'devDependencies', key: 'npm-runtime-tar-patch', from: 'npm:tar@7.5.22', to: 'npm:tar@7.5.24' }])
+  // 對照(修之前的行為):沒有歷史釘版清單 → 卡在 7.5.22、理由是「consumer 改過」
+  const stuck = alignTemplateSecurityPins({ consumer, baseTemplate: base161, candidateTemplate: candidate162, certifiedRuntimePins: nextTar, historicalRuntimePins: {} })
+  assert.equal(stuck.manifest.devDependencies['npm-runtime-tar-patch'], 'npm:tar@7.5.22')
+  assert.ok(stuck.notes.some((note) => note.includes('changed it from the template value')))
+  // consumer 自己的值(不是任何範本給過的)→ 照舊保留
+  const own = alignTemplateSecurityPins({ consumer: { devDependencies: { ...RUNTIME_PINS, 'npm-runtime-tar-patch': 'npm:tar@7.5.23' }, overrides: {} }, baseTemplate: base161, candidateTemplate: candidate162, certifiedRuntimePins: nextTar, historicalRuntimePins: historical })
+  assert.equal(own.manifest.devDependencies['npm-runtime-tar-patch'], 'npm:tar@7.5.23')
+  // 歷史釘版、但 base runtime 不認證目標值 → 仍保留(認證檢查不因歷史釘版而放寬)
+  const uncertified = alignTemplateSecurityPins({ consumer, baseTemplate: base161, candidateTemplate: candidate162, certifiedRuntimePins: RUNTIME_PINS, historicalRuntimePins: historical })
+  assert.equal(uncertified.manifest.devDependencies['npm-runtime-tar-patch'], 'npm:tar@7.5.22')
+  assert.ok(uncertified.notes.some((note) => note.includes('does not certify')))
+  // 歷史釘版只適用修補層釘版,不外溢到 overrides
+  const overridesOnly = alignTemplateSecurityPins({ consumer: { devDependencies: { ...nextTar }, overrides: { glob: '14.0.3' } }, baseTemplate: templateManifest({ glob: '14.0.6' }, nextTar), candidateTemplate: templateManifest({ glob: '14.0.7' }, nextTar), certifiedRuntimePins: nextTar, historicalRuntimePins: { glob: ['14.0.3'] } })
+  assert.equal(overridesOnly.manifest.overrides.glob, '14.0.3')
+  // 正式常數:本版認證 = 現行修補層;歷史釘版 = runtime 仍接受的歷史版本,兩者不重疊
+  assert.equal(NPM_RUNTIME_CERTIFIED_OVERLAY_PINS['npm-runtime-tar-patch'], `npm:tar@${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION}`)
+  assert.deepEqual(NPM_RUNTIME_HISTORICAL_OVERLAY_PINS['npm-runtime-tar-patch'], NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS.map((version) => `npm:tar@${version}`))
+  assert.ok(!NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS.includes(NPM_RUNTIME_SECONDARY_OVERLAY_VERSION))
+  // 正式預設值走同一條路(不注入):161 範本 → 下一版範本、釘版 7.5.22 → 跟上現行
+  const productionDefaults = alignTemplateSecurityPins({ consumer, baseTemplate: templateManifest({}, NPM_RUNTIME_CERTIFIED_OVERLAY_PINS), candidateTemplate: templateManifest({}, NPM_RUNTIME_CERTIFIED_OVERLAY_PINS) })
+  assert.equal(productionDefaults.manifest.devDependencies['npm-runtime-tar-patch'], NPM_RUNTIME_CERTIFIED_OVERLAY_PINS['npm-runtime-tar-patch'])
+})
+
 test('BL-194: the installed product-template package.json is read through its content digest', () => {
   const root = mkdtempSync(join(tmpdir(), 'bl194-payload-'))
   try {
@@ -673,9 +716,15 @@ test('upgrade differential still blocks what the overlay does not cover', () => 
     { ...installedOverlayReceipt, status: 'applied' },
     { ...installedOverlayReceipt, version: '5.0.9' },
     { ...installedOverlayReceipt, secondaryPackage: 'lodash', secondaryTarget: 'node_modules/lodash' },
+    { ...installedOverlayReceipt, secondaryVersion: '7.5.21' },
     null,
   ]) {
     assert.throws(() => diffAuditFindings(lockedOverlayBase(), pristineCandidate(), { installedOverlayReceipt: receipt }), /GOV-NPM-RUNTIME-001:npm bundled security overlay slots require the verified installed receipt of the current overlay/)
+  }
+  // BL-194:tar slot 的版本 = receipt 實際裝上的修補層(現行或歷史釘版),不是本版常數
+  for (const tarVersion of [NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, ...NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS]) {
+    const tarSlot = npmBundledSecurityOverlaySlots({ ...installedOverlayReceipt, secondaryVersion: tarVersion }).find((slot) => slot.package === 'tar')
+    assert.equal(tarSlot.version, tarVersion, `tar slot 必須是裝上的 ${tarVersion}`)
   }
 })
 

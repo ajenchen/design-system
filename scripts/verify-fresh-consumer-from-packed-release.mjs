@@ -372,6 +372,12 @@ export function newestFromDistTags(json) {
  * 2026-12-04(0.1.0-beta.160 規格核對第二輪 N13):以前只拿還沒到期的 accepted-risk。那幾列到期後改判 exposure-0、或修補層升版後
  * 移出,副本就一列 accepted-risk 都沒有 → 對照組做不出來 → readback 永遠 failed、每日排程永遠紅,擋住的是發版本身而不是壞掉的套件
  *(user 2026-12-04:「…且不會壞掉不會被阻擋」)。exposure-0 列也是放行列,拿掉同樣必擋,所以一併算進來。
+ * 2026-12-06(BL-194,0.1.0-beta.161 修補層升 tar 7.5.24):「拿掉必擋」的前提是每一列在副本的修補層上仍會被報出。修補層升版後
+ * 某列不再被報出(ph3c:範圍 <7.5.24)卻還留在清單,拿掉它不會擋 → 應紅卻綠。兩個做法擇一:(1) 升版時把不再被報出的列移出
+ * TAR_ADVISORY_DISPOSITIONS;(2) 對照組另外注入一則不在清單的通報。採 (1):(2) 要改寫副本的稽核輸出或造一則假通報,驗的就不是
+ * 真實的判定路徑;(1) 讓清單本身維持「只收真的會被報出的列」,而且由兩處機械守住 —— scripts/test-setup-governance.mjs 以真實稽核
+ * 形狀的夾具逐列驗「範圍涵蓋現行修補層」(PR 的 CI 跑),scripts/check-tar-upstream.mjs 每週以通報 API 的即時範圍驗同一件事
+ *(stale-accepted-row)。還裝著歷史修補層的下游需要的列住在 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,不在這裡選。
  */
 export function selectAdvisoryControlRows(rows, today) {
   return (Array.isArray(rows) ? rows : [])

@@ -109,6 +109,21 @@ BL-194 的遷移在 160 落地:升級交易重建時,範本管的安全釘版(`o
 判定的兩面對照(`judge.mjs` / `judge-with-9239.mjs`,正式 evaluator、受測 commit 的鎖檔):c3ed2c36d 的程式 + 鎖檔 → 擋在 glob(c6wh 不認得);新程式 + c3ed2c36d 鎖檔 → 擋在 minimatch(根樹 11.0.9 被 3924 打到);新程式 + 新鎖檔 → 只剩 `not-in-allowlist:GHSA-9239`;同一份報告注入一列 9239(佔位原話,只在測試)→ 24 筆全放行;把現在設成 2026-12-17T00:00:01Z → 13 則 accepted-risk-expired。
 量具注意(M32):本機以共用的 npm 快取跑稽核,`@npmcli/metavuln-calculator` 讀到舊的計算結果,npm 那筆回 `range=''`、moderate、via 少了 glob / minimatch / tar,tar 那筆 effects 變 [](與 CI 形狀不同);換成全新的空快取目錄才回到 (B) 形狀(high、`*`、14 個名字)。本機判形狀一律用全新快取。
 
+## round12(0.1.0-beta.161:修補層升 7.5.24)
+落地(BL-194 第二步):修補層 `npm:tar@7.5.24`(真修 ph3c);7.5.22 是歷史釘版,每一種政策都接受(`scripts/lib/verified-exact-npm-runtime.mjs` `NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS`)。契約依 package.json 宣告的版本選、相容探針比契約版本;tar 逐則判定、差集 slot 都讀已驗安裝 receipt 的 `secondaryVersion`(與磁碟閉包的 npm 內建 tar 那列一致才判)。ph3c 移出 `TAR_ADVISORY_DISPOSITIONS`,同一列(原話、到期日不變)搬到 `TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22']`,只給還裝著 7.5.22 的下游。升級交易把歷史釘版當成範本給過的值(`NPM_RUNTIME_HISTORICAL_OVERLAY_PINS`),161 → 162 起跟上範本。對照組 (f) 採「升版時拿掉不再被報出的列」,由 `scripts/test-setup-governance.mjs` 的範圍檢查(PR CI)與 `scripts/check-tar-upstream.mjs` 的 `stale-accepted-row`(每週,通報 API 即時範圍)守。
+
+端到端(2026-12-06,治理版 npm 11.19.0;workspace main 74d638e 的 package.json / 鎖檔以 GitHub contents API 唯讀取回;160 程式 = eae97767):
+
+| 量什麼 | 161 程式 | 160 程式(對照) |
+|---|---|---|
+| 套修補層(`prepareVerifiedExactNpmRuntime`,鎖檔 SHA-512 + 探針) | DS 鎖檔 7.5.24 過;workspace 7.5.22 過;改釘 7.5.21 → GOV-NPM-RUNTIME-001 | DS 161 鎖檔 → GOV-NPM-RUNTIME-001;workspace 過 |
+| 釘版對齊(`alignTemplateSecurityPins`) | 161 → 162 形狀:7.5.22 → 7.5.24 | 160 → 161 實際路徑:保留 7.5.22(「does not certify」);161 → 162 形狀:永遠留在 7.5.22(「changed it」) |
+| 弱點判定(正式 evaluator、真稽核輸出) | DS 7.5.24 鎖檔 24 筆全放行;workspace + 7.5.22 receipt 24 筆全放行;拿掉歷史列 → 只擋 ph3c;12-16 23:00Z 兩邊放行,12-17 擋 12 / 13 則(workspace 多 ph3c);receipt 7.5.21 → 不判 | — |
+
+DS 7.5.24 鎖檔的真稽核:tar 仍 22 則(npm 內建那份鎖檔記 7.5.19,ph3c / r292 的範圍含它 → 判成修補層已修),本版清單 20 列的範圍全部涵蓋 7.5.24。
+
+12-05 之後的新通報(BL-212 (a),GitHub advisories API 依 published / updated 篩 npm 生態系,對照查詢 12-04 起回 13 則,證明查得到資料):12-05 之後新發只有 GHSA-9239(round11 已處理);12-05 之後更新的另 2 則(n8n、openlearnx)不在 DS / workspace 的依賴樹。DS 6fa5c6ff 與 workspace 74d638e 鎖檔以全新快取 `npm audit --json --package-lock-only`:各 24 筆,通報全部已知。上游(`check-tar-upstream.mjs` 實跑):tar 7.x 最新仍 7.5.24、8.x 最新 8.1.3,npm latest / next-11 仍宣告 `^7.5.22`,限期接受的 12 則修正版都在 8.x。
+
 ## 實跑腳本 sha256(腳本不進 repo)
 ```
 fa67163cb3e8f2324616ff58800714dbf57c1d51549d97cfc37291894e2c3f60  round3/poc.cjs
@@ -127,4 +142,9 @@ f8a6ce75c72b6a2fc1ec0232a09910336165ee7d8ed580101b7c2207cbcc09db  round11/pacote
 741da8327f7b6d584c046dc4dd8f3fe377ca687c9d0eb585b61ee6f6408255e1  round11/audit.sh
 18a5b68675230fb4632c341f99141100022dfbde91694a1cfff97bee7d86e83a  round11/judge.mjs
 792d6cbddf0f076ebf3de3b2c5640da496400135da85d3bd027aa7e4b6578847  round11/judge-with-9239.mjs
+79e00d4a34f41e4e70b08310bdad0073f629bb5343514b18546398b3abb64ab4  round12/materialize.mjs
+1dd127b9a212dff5b949c68c1461d9699328fc37cbb58703124413447fbf1c32  round12/align.mjs
+97b0a6c16d91c2cd9cc44b6b2d02c07d7900d59435431cd7cbceca0716db2b12  round12/judge.mjs
+83a39f6ece17ab31ccfa3caa1a01d22229274a4321ca6827b3d0ef1450e10dfe  round12/q.sh
+48bc189c52a232e6e5273408aad0518d4222dd29296dd8bcf6eca7e733e54a60  round12/ws.sh
 ```

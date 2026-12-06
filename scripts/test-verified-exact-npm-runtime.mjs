@@ -180,11 +180,11 @@ function securityOverlayArchive() {
   ])
 }
 
-function secondarySecurityOverlayArchive() {
+function secondarySecurityOverlayArchive(tarVersion = '7.5.24') {
   return tarball([
     {
       path: 'package/package.json',
-      body: `${JSON.stringify({ name: 'tar', version: '7.5.22' })}\n`,
+      body: `${JSON.stringify({ name: 'tar', version: tarVersion })}\n`,
     },
   ])
 }
@@ -197,7 +197,7 @@ function artifact(bytes, artifactVersion = version) {
   })
 }
 
-function repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, overlayVersion = '5.0.12' } = {}) {
+function repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, overlayVersion = '5.0.12', secondaryOverlayVersion = '7.5.24' } = {}) {
   const root = join(temporaryDirectory(), 'consumer')
   const npmArtifact = artifact(bytes)
   const overlayArtifact = overlayBytes
@@ -211,15 +211,15 @@ function repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, overlay
   const secondaryOverlayArtifact = secondaryOverlayBytes
     ? {
         name: 'tar',
-        version: '7.5.22',
-        resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.22.tgz',
+        version: secondaryOverlayVersion,
+        resolved: `https://registry.npmjs.org/tar/-/tar-${secondaryOverlayVersion}.tgz`,
         integrity: `sha512-${createHash('sha512').update(secondaryOverlayBytes).digest('base64')}`,
       }
     : null
   const devDependencies = {
     npm: version,
     ...(overlayArtifact ? { 'npm-runtime-brace-expansion-patch': `npm:brace-expansion@${overlayVersion}` } : {}),
-    ...(secondaryOverlayArtifact ? { 'npm-runtime-tar-patch': 'npm:tar@7.5.22' } : {}),
+    ...(secondaryOverlayArtifact ? { 'npm-runtime-tar-patch': `npm:tar@${secondaryOverlayVersion}` } : {}),
   }
   write(join(root, 'package.json'), `${JSON.stringify({ name: 'consumer', version: '0.0.0', devDependencies }, null, 2)}\n`)
   write(join(root, 'package-lock.json'), `${JSON.stringify({
@@ -309,7 +309,7 @@ test('prepare downloads only the canonical lock URL and ignores perfect-looking 
     )
     assert.equal(
       JSON.parse(readFileSync(join(runtime.packageRoot, 'node_modules/tar/package.json'), 'utf8')).version,
-      '7.5.22',
+      '7.5.24',
     )
     assert.notEqual(runtime.cli, join(repository.root, 'node_modules/npm/bin/npm-cli.js'))
     assert.equal(existsSync(poisonMarker), false)
@@ -457,15 +457,55 @@ test('download retry: timed-out attempts are retried with backoff, contract fail
 // 2026-09-30:渲染用參考樹(舊 commit)可用歷史認證修補層 5.0.9;預設合約(一般安裝 / 發版 / consumer 同步)不行。兩面對照。
 test('historically certified overlay is accepted only when the caller opts in for a render-only reference tree', () => {
   const bytes = tarball(npmEntriesWithSecurityOverlayPreimage())
-  const historical = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.9'), secondaryOverlayBytes: Buffer.from('tar-7.5.22'), overlayVersion: '5.0.9' })
+  const historical = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.9'), secondaryOverlayBytes: Buffer.from('tar-7.5.24'), overlayVersion: '5.0.9' })
   assert.throws(() => resolveExactNpmRuntimeContract(historical.root), /must pin the exact dev-only npm security overlay aliases/, 'default contract must reject the superseded overlay')
   const contract = resolveExactNpmRuntimeContract(historical.root, { historicalOverlay: true })
   assert.equal(contract.securityOverlay.version, '5.0.9')
   assert.equal(contract.securityOverlay.resolved, 'https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.9.tgz')
-  const uncertified = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.7'), secondaryOverlayBytes: Buffer.from('tar-7.5.22'), overlayVersion: '5.0.7' })
+  const uncertified = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.7'), secondaryOverlayBytes: Buffer.from('tar-7.5.24'), overlayVersion: '5.0.7' })
   assert.throws(() => resolveExactNpmRuntimeContract(uncertified.root, { historicalOverlay: true }), /must pin the exact dev-only npm security overlay aliases/, 'an overlay version that was never certified stays rejected')
-  const current = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from('tar-7.5.22') })
+  const current = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from('tar-7.5.24') })
   assert.equal(resolveExactNpmRuntimeContract(current.root, { historicalOverlay: true }).securityOverlay.version, '5.0.12', 'opting in never replaces the current overlay')
+})
+
+// 2026-12-06(BL-194,0.1.0-beta.161):tar 修補層升 7.5.24;7.5.22 是歷史釘版(下游 160 → 161 由 160 的程式執行,釘版停在 7.5.22),
+// 每一種政策都接受 —— 不必 opt-in,否則升級後下游 setup:all 立刻 GOV-NPM-RUNTIME-001。從沒認證過的版本照舊拒。兩面對照 + 探針依契約版本。
+test('tar overlay: the historical pin 7.5.22 is accepted by the default contract, an uncertified one is not', async () => {
+  const bytes = tarball(npmEntriesWithSecurityOverlayPreimage())
+  const historicalTar = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from('tar-7.5.22'), secondaryOverlayVersion: '7.5.22' })
+  const contract = resolveExactNpmRuntimeContract(historicalTar.root)
+  assert.equal(contract.securityOverlay.secondaryVersion, '7.5.22')
+  assert.equal(contract.securityOverlay.secondaryResolved, 'https://registry.npmjs.org/tar/-/tar-7.5.22.tgz')
+  assert.equal(resolveExactNpmRuntimeContract(repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from('tar-7.5.24') }).root).securityOverlay.secondaryVersion, '7.5.24')
+  for (const tarVersion of ['7.5.21', '7.5.23', '7.5.25']) {
+    const uncertifiedTar = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from(`tar-${tarVersion}`), secondaryOverlayVersion: tarVersion })
+    assert.throws(() => resolveExactNpmRuntimeContract(uncertifiedTar.root), /must pin the exact dev-only npm security overlay aliases/, `tar ${tarVersion} 從沒認證過,必擋`)
+  }
+  // 端到端:歷史釘版照樣套得上(探針比的是契約版本),磁碟上是 7.5.22
+  const overlayBytes = securityOverlayArchive()
+  const secondaryOverlayBytes = secondarySecurityOverlayArchive('7.5.22')
+  const repository = repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, secondaryOverlayVersion: '7.5.22' })
+  const runtime = await prepareVerifiedExactNpmRuntime({
+    repositoryRoot: repository.root,
+    parentDirectory: temporaryDirectory(),
+    download: async () => bytes,
+    downloadSecurityOverlay: async (url) => (url === repository.overlayArtifact.resolved ? overlayBytes : secondaryOverlayBytes),
+  })
+  try {
+    assert.equal(runtime.securityOverlay.secondaryVersion, '7.5.22')
+    assert.equal(JSON.parse(readFileSync(join(runtime.packageRoot, 'node_modules/tar/package.json'), 'utf8')).version, '7.5.22')
+  } finally {
+    runtime.cleanup()
+  }
+  // 對照:契約是 7.5.22、但封存裡的 tar 自稱 7.5.24 → 套用前的身分比對就擋(上一段的 7.5.22 能過,證明探針比的是契約版本、不是寫死的值)
+  const mislabeledBytes = secondarySecurityOverlayArchive('7.5.24')
+  const mislabeled = repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes: mislabeledBytes, secondaryOverlayVersion: '7.5.22' })
+  await assert.rejects(() => prepareVerifiedExactNpmRuntime({
+    repositoryRoot: mislabeled.root,
+    parentDirectory: temporaryDirectory(),
+    download: async () => bytes,
+    downloadSecurityOverlay: async (url) => (url === mislabeled.overlayArtifact.resolved ? overlayBytes : mislabeledBytes),
+  }), /npm security overlay tar replacement package identity differs from the committed lock/)
 })
 
 test('overlay downloader accepts only certified overlay tarballs before any I/O', async () => {

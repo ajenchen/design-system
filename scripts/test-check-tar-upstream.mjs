@@ -7,8 +7,9 @@
  * @gate-contract
  *   保證: 每週上游檢查(check-tar-upstream.mjs)對每一種它該抓的上游變化真的會紅、對基準狀態真的會綠 ——
  *         排程只每週跑一次、平常沒人看,checker 若退化成永遠綠,要等 12-16 限期過了才會發現
- *   紅: checker 的 selftest 失敗;基準狀態不是 0;注入「tar 出新的 7.x / 通報列出 7.x 修正版 / npm 宣告的 tar 範圍變了 /
- *       離到期 7 天內」任一種卻沒結束碼 1 或沒點名該處;上游讀不到卻不是 2;還原基準後不是 0 —— 任一格不符即 exit 1 並指名
+ *   紅: checker 的 selftest 失敗;基準狀態不是 0;注入「tar 出新的 7.x / 通報列出 7.x 修正版 / 通報的修正版已不高於現行修補層
+ *       (stale-accepted-row,BL-194)/ npm 宣告的 tar 範圍變了 / 離到期 7 天內」任一種卻沒結束碼 1 或沒點名該處;上游讀不到卻不是 2;
+ *       還原基準後不是 0 —— 任一格不符即 exit 1 並指名
  *   綠: 上面每一格都照預期;輸入全是寫死的暫存 JSON + 固定 --today,不連網、不看時鐘,重跑結果不變
  */
 import { spawnSync } from 'node:child_process'
@@ -17,20 +18,18 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { TAR_ADVISORY_DISPOSITIONS } from './lib/governance-dependency-bootstrap.mjs'
+import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from './lib/verified-exact-npm-runtime.mjs'
 
 const REPO = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const CHECKER = resolve(REPO, 'scripts/check-tar-upstream.mjs')
 const ghsaOf = (url) => /GHSA-[\w-]+$/u.exec(String(url || ''))?.[0] || null
 const accepted = TAR_ADVISORY_DISPOSITIONS.filter((entry) => entry.disposition === 'accepted-risk')
 
-// 2026-12-03 讀回的上游狀態(與 checker 的 TAR_UPSTREAM_BASELINE 同一天)
+// 2026-12-06 讀回的上游狀態(與 checker 的 TAR_UPSTREAM_BASELINE 同一天;限期接受的 12 則修正版都在 8.x)
 const baseline = () => ({
-  tarVersions: ['7.5.18', '7.5.22', '7.5.23', '7.5.24', '8.0.0', '8.0.5', '8.1.0'],
+  tarVersions: ['7.5.18', '7.5.22', '7.5.23', '7.5.24', '8.0.0', '8.0.5', '8.1.0', '8.1.3'],
   npmTarRanges: { latest: '^7.5.22', 'next-11': '^7.5.22' },
-  advisories: Object.fromEntries(accepted.map((entry) => {
-    const ghsa = ghsaOf(entry.url)
-    return [ghsa, ghsa === 'GHSA-ph3c-p786-j4rp' ? [{ range: '>= 7.0.0, < 7.5.24', fix: '7.5.24' }] : [{ range: '< 8.0.2', fix: '8.0.2' }]]
-  })),
+  advisories: Object.fromEntries(accepted.map((entry) => [ghsaOf(entry.url), [{ range: '< 8.0.2', fix: '8.0.2' }]])),
 })
 
 const dir = mkdtempSync(join(tmpdir(), 'tar-upstream-meta-'))
@@ -54,8 +53,11 @@ try {
   run('注入:tar 出 7.5.25 → 紅', { ...baseline(), tarVersions: [...baseline().tarVersions, '7.5.25'] }, '2026-12-03', 1, 'new-tar-7x')
   run('注入:npm latest 改宣告 ^8.0.5 → 紅', { ...baseline(), npmTarRanges: { latest: '^8.0.5', 'next-11': '^7.5.22' } }, '2026-12-03', 1, 'npm-tar-range-changed')
   const backport = baseline()
-  backport.advisories[ghsaOf(accepted.find((entry) => ghsaOf(entry.url) !== 'GHSA-ph3c-p786-j4rp').url)] = [{ range: '< 7.5.26', fix: '7.5.26' }]
+  backport.advisories[ghsaOf(accepted[0].url)] = [{ range: '< 7.5.26', fix: '7.5.26' }]
   run('注入:限期接受的通報補列 7.x 修正版 → 紅', backport, '2026-12-03', 1, 'advisory-7x-fix')
+  const staleRow = baseline()
+  staleRow.advisories[ghsaOf(accepted[0].url)] = [{ range: `< ${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION}`, fix: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION }]
+  run('注入:限期接受的通報改列修正版 = 現行修補層(該列不再被報出)→ 紅', staleRow, '2026-12-03', 1, 'stale-accepted-row')
   const earliest = accepted.map((entry) => entry.expiresOn).sort()[0]
   const daysBefore = (n) => new Date(Date.parse(`${earliest}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10)
   run('注入:離最早到期 7 天 → 紅', baseline(), daysBefore(7), 1, 'expiring')
@@ -70,4 +72,4 @@ if (failures) {
   console.error(`✗ test-check-tar-upstream:${failures} 格不符`)
   process.exit(1)
 }
-console.log('✓ test-check-tar-upstream:基準綠、五種注入各自紅(含讀不到 → 儀器失效)、還原再綠')
+console.log('✓ test-check-tar-upstream:基準綠、六種注入各自紅(含讀不到 → 儀器失效)、還原再綠')
