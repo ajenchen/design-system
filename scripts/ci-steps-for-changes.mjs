@@ -367,7 +367,7 @@ export function localCommand(line) {
 }
 
 // ── --run:照清單在本機實跑(BL-283,2026-12-06)────────────────────────────
-// 每一步寫成獨立腳本、各自一個 `bash -eo pipefail` 行程(= ci.yml `defaults.run.shell: bash -eo pipefail {0}`),逐步印 OK / FAIL / SKIP 與日誌路徑,
+// 每一步寫成獨立腳本、各自一個 `bash -eo pipefail` 行程(= ci.yml 預設 shell 的 bash 旗標;ci.yml 經 scripts/ci-tail-keep-annotations.mjs --shell 用同一組 -eo pipefail 跑,只多了失敗時補註解),逐步印 OK / FAIL / SKIP 與日誌路徑,
 // 最後印失敗數,有失敗 exit 1。這是 work-process.md 第 7 點唯一允許的流程工具,本機照 CI 跑檢查只用這一個入口。
 // 為什麼不用 `( set -e …) && echo OK`:bash 規定 && / || 左邊那一段(含子 shell)裡 set -e 不生效 —— 中間一行失敗、最後一行成功就報 OK
 //(0.1.0-beta.160 實際踩到:backlog-reconcile 失敗卻報 OK,推上去 CI run 47537436424 紅一輪)。每一步一個獨立的 bash 行程,set -e 一定生效。
