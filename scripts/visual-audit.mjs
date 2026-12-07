@@ -96,6 +96,7 @@ import {
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { createRenderHealthMonitor } from './lib/storybook-render-health.mjs'
 import { visualAuditExitCode, emptyScopeVerdict } from './lib/visual-audit-exit-policy.mjs'
+import { formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems } from './lib/visual-audit-annotations.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = join(__dirname, '..')
@@ -193,6 +194,7 @@ try {
   })
 } catch (err) {
   console.error(`[visual-audit] FATAL: scripts/visual-assertions.json 讀取/契約驗證失敗(${err.message})— fail-closed,不做內建 fallback`)
+  if (inGitHubActions()) console.log(formatInstrumentFailureAnnotation(`visual-assertions.json 讀取/契約驗證失敗:${err.message}`))
   process.exit(1)
 }
 
@@ -730,6 +732,7 @@ async function main() {
     const empty = emptyScopeVerdict({ scope: SCOPE, urls: URLS })
     if (empty.exitCode) console.error(`[visual-audit] ✗ ${INSTRUMENT_FAIL_MARKER} ${empty.reason}`)
     else console.log(`[visual-audit] ${empty.reason}`)
+    if (empty.exitCode && inGitHubActions()) console.log(formatInstrumentFailureAnnotation(empty.reason))
     process.exitCode = empty.exitCode
     return
   }
@@ -757,6 +760,7 @@ async function main() {
     const ready = await waitForStorybook(storybookUrl, 5_000)
     if (!ready) {
       console.error(`[visual-audit] storybook 未跑(${storybookUrl})。加 --auto-start / --static 或傳 --storybook-url`)
+      if (inGitHubActions()) console.log(formatInstrumentFailureAnnotation(`storybook 未跑(${storybookUrl})`))
       process.exitCode = 1
       return
     }
@@ -889,6 +893,11 @@ async function main() {
     renderErrors: totalRenderErrors,
     diffErrors: totalDiffErrors,
   })
+  // 2026-12-07:GitHub Actions 下把讓結束碼變 1 的每一項印成 check-run annotation(判準不變,只是指名;
+  // 不變式「有指名行 ⇔ 結束碼 1」的判定表在 test-visual-baseline-review.mjs)。workflow 用 ci-tail-keep-annotations.mjs 保住這幾行。
+  if (inGitHubActions()) {
+    for (const line of formatVisualAuditAnnotations(visualAuditFailureItems(results, { updateBaseline: UPDATE_BASELINE, budgetPct: PIXEL_DIFF_PCT_BUDGET }))) console.log(line)
+  }
 }
 
 main().catch(async (err) => {
@@ -897,5 +906,6 @@ main().catch(async (err) => {
   } catch {}
   await stopStorybook()
   console.error(err)
+  if (inGitHubActions()) console.log(formatInstrumentFailureAnnotation(err?.message ?? err))
   process.exitCode = 1
 })

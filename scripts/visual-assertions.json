@@ -467,9 +467,9 @@
         {
           "name": "ChipGroup chip 間距 = gap-2(8px)",
           "type": "gap",
-          "selector": "#storybook-root [role=\"group\"]",
+          "selector": "#storybook-root [role=\"toolbar\"]",
           "expected": 8,
-          "rationale": "chip.spec.md:57 逐字「各自獨立 pill,gap-2」(Chip 之所以是 Chip,就是彼此不連體)。chip.tsx 三種 layout 都寫死 gap-2;覆核實測 md/lg 皆 8px,注入 12px 紅。"
+          "rationale": "chip.spec.md:57 逐字「各自獨立 pill,gap-2」(Chip 之所以是 Chip,就是彼此不連體)。chip.tsx 三種 layout 都寫死 gap-2;覆核實測 md/lg 皆 8px,注入 12px 紅。2026-12-07(BL-233 鎖檔):@radix-ui/react-toggle-group 1.1.11 → 1.2.2 的根元素 role 由 group 改成 type=multiple 時 toolbar(dist/index.mjs:32;single 是 radiogroup),chip.spec.md「ARIA / Pattern」照繼承 Radix 預設;舊選擇器選不到 → selectorMissing,重拍 job 第 17 步因此紅(run 47701350281;合回 5555f083 時衝突取了另一邊沒改這條的版本,run 47713406771 再紅一次)。改後同一個 ChipGroup 根量到 8px,注入 12px 紅。"
         }
       ]
     },

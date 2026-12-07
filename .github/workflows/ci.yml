@@ -4028,6 +4028,11 @@ jobs:
       - name: Reference-tree scenario filter selftest
         run: node scripts/visual-manifest-intersect.mjs --selftest
 
+      # 2026-12-07(0.1.0-beta.161):Visual Regression 四處 visual-audit 的輸出改接這支取代 `tail`,
+      # 指名行(::error)不被截掉 → check-run annotation 讀得到是哪個場景 / 斷言;對照組在這裡跑
+      - name: Annotation-keeping tail selftest
+        run: node scripts/ci-tail-keep-annotations.mjs --selftest
+
       # 2026-10-14(待辦總帳 R3):PR 分支自己重拍的那條路(Visual Regression 的 push 觸發)用到的三支,在同一個映像裡先過對照組 ——
       # 那條 workflow 只在分支推送改到重拍請求檔、而且 rebake-gate 判定是給這條分支的請求時才重拍,不在 PR 閘裡驗,
       # 壞掉要等真的請求重拍才紅(#288 / #289 同一種病)。

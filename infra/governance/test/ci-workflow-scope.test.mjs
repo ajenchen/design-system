@@ -361,6 +361,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   assert.match(source, /node scripts\/visual-baseline-diff-report\.mjs --selftest/)
   // run #297:參考樹場景過濾腳本的對照組也在同一個容器 job 跑(它在 Visual Regression 裡是重拍前的必經一步)
   assert.match(source, /node scripts\/visual-manifest-intersect\.mjs --selftest/, '過濾腳本的對照組必須在 PR 階段的容器 job 跑')
+  // 2026-12-07:Visual Regression 的 visual-audit 輸出改接 ci-tail-keep-annotations.mjs(保住 ::error 指名行),它的對照組也在這裡跑
+  assert.match(source, /node scripts\/ci-tail-keep-annotations\.mjs --selftest/, '保住指名行的 tail 的對照組必須在 PR 階段的容器 job 跑')
   assert.doesNotMatch(source, /^\s*lfs:\s*true\b/m, '容器裡沒有 git-lfs(#288)')
   // 同日第二次:映像沒有 jq,治理的依賴安裝走 closed 工具組缺一就停(PR #152 第一次跑就死在這裡)。
   // 補直譯器那一步兩支 workflow 必須逐字相同、而且都排在安裝依賴之前 —— 否則 PR 閘測的又是另一個環境。
@@ -731,6 +733,11 @@ test('visual-regression 的渲染器釘死在與 lock 相同版本的 Playwright
   assert.match(stability, /visual-audit -- --scope=all\s*2>&1/, '穩定性步驟必須用**不帶** --update-baseline 的比對')
   assert.doesNotMatch(stability, /--update-baseline/, '穩定性步驟不得再寫 baseline')
   assert.doesNotMatch(stability, /continue-on-error|\|\| true/, '穩定性步驟失敗必須讓 job 紅(不穩的儀器不得產生 baseline)')
+  // 2026-12-07(0.1.0-beta.161):第 17 步紅兩次、check-run 註解只有「exit code 1」—— 指名行(::error)被 `| tail -12` 截掉。
+  // 四處 visual-audit 一律接 ci-tail-keep-annotations.mjs(結束碼仍由 pipefail 帶出上游的),不得退回裸 tail。
+  assert.match(stability, /visual-audit -- --scope=all 2>&1 \| node scripts\/ci-tail-keep-annotations\.mjs \d+/, '穩定性步驟的輸出要接保住指名行的 tail')
+  assert.doesNotMatch(source, /visual-audit[^\n]*\|\s*tail\b/, 'visual-audit 的輸出不得再接裸 tail(會吃掉 ::error 指名行)')
+  assert.equal((source.match(/visual-audit[^\n]*2>&1 \| node [^\n]*ci-tail-keep-annotations\.mjs"? \d+/g) ?? []).length, 4, '週跑、參考樹重拍、重拍、穩定性四處都接 ci-tail-keep-annotations.mjs')
   const attribute = source.slice(attributeIdx, source.indexOf('name: Upload recaptured baselines'))
   assert.match(attribute, /visual-baseline-diff-report\.mjs --selftest/, '歸因腳本要先跑自己的對照組')
   assert.match(attribute, /--old-dir "\$RUNNER_TEMP\/reference-baseline"/, '歸因必須比對「參考 commit 在同一個容器重拍」的圖')

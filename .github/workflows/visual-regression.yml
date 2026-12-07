@@ -242,7 +242,7 @@ jobs:
         if: ${{ env.UPDATE_BASELINE != 'true' }}
         run: |
           # Auto-start storybook static server inside visual-audit.mjs
-          npm run visual-audit -- --scope=all 2>&1 | tail -40
+          npm run visual-audit -- --scope=all 2>&1 | node scripts/ci-tail-keep-annotations.mjs 40
 
       # ── 手動重拍 baseline(update_baseline)──────────────────────────────────────────────
       # 「新拍的圖」不等於「對的圖」,重拍要證三件事(2026-09-22):
@@ -283,19 +283,19 @@ jobs:
           # 條件成立,整條紅。「HEAD 有、參考沒有」是正常的產品演進不是儀器壞掉:參考樹只拍它自己有的場景(用它建好的
           # storybook-static/index.json 過濾今天的清單),差集由歸因報告標 new-scenario。index 空或過濾後一則不剩會拒絕。
           node "$GITHUB_WORKSPACE/scripts/visual-manifest-intersect.mjs" --index storybook-static/index.json --manifest scripts/visual-assertions.json --out scripts/visual-assertions.json
-          node scripts/visual-audit.mjs --static --scope=all --update-baseline 2>&1 | tail -40
+          node scripts/visual-audit.mjs --static --scope=all --update-baseline 2>&1 | node "$GITHUB_WORKSPACE/scripts/ci-tail-keep-annotations.mjs" 40
           mkdir -p "$RUNNER_TEMP/reference-baseline"
           cp infra/governance/baseline/visual/curated/*.png "$RUNNER_TEMP/reference-baseline/"
           echo "reference baseline: $(ls "$RUNNER_TEMP/reference-baseline" | wc -l) files"
       - name: Recapture curated baselines(update_baseline)
         if: ${{ env.UPDATE_BASELINE == 'true' }}
         run: |
-          npm run visual-audit -- --scope=all --update-baseline 2>&1 | tail -20
+          npm run visual-audit -- --scope=all --update-baseline 2>&1 | node scripts/ci-tail-keep-annotations.mjs 20
       - name: Instrument stability —— re-diff right after recapture must be clean
         if: ${{ env.UPDATE_BASELINE == 'true' }}
         run: |
           # 剛寫入的 baseline vs 立刻再拍一次:必須 0 張超標,否則渲染器仍在浮動,這批 baseline 不可信
-          npm run visual-audit -- --scope=all 2>&1 | tail -12
+          npm run visual-audit -- --scope=all 2>&1 | node scripts/ci-tail-keep-annotations.mjs 12
       - name: Attribute recaptured baselines against the reference(same renderer)
         id: attribution
         if: ${{ env.UPDATE_BASELINE == 'true' }}
