@@ -1020,7 +1020,7 @@
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
    "sha": "20fe662b674a",
-   "reason": "決策頁只放「要你決定 / 要你看」的內容篩選要讀語意,沒有確定性條件(ask-route.mjs 只認頁名,不判內容)"
+   "reason": "決策頁只放「要你決定 / 要你看」的內容篩選要讀語意,沒有確定性條件(packages/design-system/ds-canonical/hooks/lib/ask-route.mjs 只認頁名,不判內容)"
   }
  ]
 }
