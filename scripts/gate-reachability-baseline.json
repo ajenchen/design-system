@@ -34,10 +34,8 @@
     "workflow:a11y-and-size.yml",
     "workflow:visual-regression.yml"
   ],
-  "hooksWithoutCiCopyCount": 1,
-  "hooksWithoutCiCopy": [
-    "check_propose_discipline.sh"
-  ],
+  "hooksWithoutCiCopyCount": 0,
+  "hooksWithoutCiCopy": [],
   "humanRowsWithoutDueCount": 19,
   "humanRowsWithoutDue": [
     "skill:bug-fix-rhythm",

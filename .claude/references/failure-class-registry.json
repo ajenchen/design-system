@@ -830,6 +830,9 @@
   "check_pattern_invariants.sh": [
    "scripts/hook-ci-replay-invariant.mjs"
   ],
+  "check_propose_discipline.sh": [
+   "scripts/propose-discipline-ci-invariant.mjs"
+  ],
   "check_sidebar_avatar_canonical.sh": [
    "scripts/hook-ci-replay-invariant.mjs"
   ],

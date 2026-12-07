@@ -22,10 +22,17 @@
  * 以 PreToolUse Write 重播;寫入當下一定有一個「正在寫的 provider」,CI 不知道是誰,所以對 providers.json 每個 provider 各跑一次、任一紅就紅。
  * 新檔模式的紅不進基準(新增的檔沒有既有欠債)。
  *
- * ── 耗時(2026-12-07 本機實測,8 核、其他代理同時在跑)──
- * 全樹一般模式:29 支 × 2810 檔 → 執行 28256 次、預篩跳過 56044 次、並行 7、1797 秒;那段時間 load average 由 10 升到 100 以上,
- * 子行程平均 444 ms(高度超賣;單支 bash + jq hook 不搶 CPU 時約數十 ms)。CI 分三片平行(ci.yml hooks-ci-replay matrix),
- * 每片約 9.4k 次;CI 倍數沒量過,第一次讀回時以 job log 的秒數校正分片數。新檔模式:HEAD~32 的 18 個新增檔 × 3 provider = 117 次、61 秒(與「每檔 × 有 PreToolUse Write 註冊且副檔名在範圍內的 hook」逐一算出的 39 × 3 相符)。
+ * ── 耗時與分片(2026-12-07 量測;CI 數字讀自下列 run 的 job 起訖時間)──
+ * 每次子行程 CPU(user+sys)227–241 ms、牆鐘 107–142 ms(本機 --concurrency=3 仿 4 vCPU runner,三片 1/100 各一次)。
+ * 全樹一般模式 29 支 × 2810 檔 → 約 28.3k 次(本機整樹三片合計 28276 次)。三片時每片約 9.4k 次 ÷ 3 個 worker
+ * ≈ 6–8 分(Linux 起子行程若比本機沙箱便宜 2 倍)到 16.8 分(與本機同價)—— 上端超過 job 上限 15 分,
+ * 所以分六片(ci.yml hooks-ci-replay matrix):每片約 4.7k 次 ≈ 3–8.4 分 + 安裝依賴 < 1 分(PR run 47133567850 讀回 24 秒)。
+ * PR 牆鐘不由最長 job 決定,由排隊決定:讀回 PR run 47133567850 牆鐘 30.4 分 > 最長 job 19.7 分(+10.6 分才開始)、
+ * main run 47612195089 37.1 分 > 23.9 分(+12.9 分),有效並行約 22 → 本 job 合計 job·分(約 25–51)÷ 22
+ * ≈ 牆鐘多 1.2–2.3 分(六片比三片多 3 次安裝,約 +0.1 分),< 3 分,不照 T4(rule-placement.md:152)改排程。
+ * 第一次 CI 讀回任一片 > 12 分 → 再加片(用 job 起訖時間校正,不靠本機推估)。
+ * 新檔模式只在第 0 片跑:HEAD~32 的 18 個新增檔 × 3 provider = 117 次、61 秒(與「每檔 × 有 PreToolUse Write 註冊且副檔名在範圍內的 hook」
+ * 逐一算出的 39 × 3 相符)。
  *
  * ── 跟消費端重播一致的部分(改一處看兩處:scripts/governance-check.mjs replayInvocation / interpretReplayResult)──
  * - payload:hook_event_name / tool_name(matcher 裡第一個 Write / Edit / MultiEdit)/ tool_input 帶整份檔(content = new_string = 檔案全文)/

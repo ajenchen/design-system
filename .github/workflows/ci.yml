@@ -3877,15 +3877,16 @@ jobs:
     # 對 DS 樹每個已追蹤檔跑 failure-class-registry.json hookCiCopies 宣告「CI 那一份 = hook-ci-replay-invariant.mjs」的 hook;
     # 既有違規凍結在 scripts/hook-ci-replay-baseline.json(逐格逐行指紋,只准縮)。PR 新增的檔另以「新檔」重播(--added-since),
     # 只判新建檔的規則(檔頭宣告 / home charter / 新元件抽象)才有 CI 那一份。
-    # 平行 job、分片:本機量測與分片數的換算寫在 scripts/hook-ci-replay-invariant.mjs 檔頭「耗時」;PR 牆鐘由最長的瀏覽器 job 決定,
-    # 本 job 不在最長路徑上。新檔模式只在第 1 片跑。
+    # 分片與 T4:每次 hook 子行程約 230 ms(CPU),六片每片約 4.7k 次 ≈ 3–8.4 分(三片時上端 16.8 分 > 上限 15,所以六片)。
+    # PR 牆鐘由排隊決定(PR run 47133567850:牆鐘 30.4 分 > 最長 job 19.7 分;有效並行約 22),本 job 讓牆鐘多約 1.2–2.3 分 < 3 分,
+    # 不照 T4 改排程;換算寫在 scripts/hook-ci-replay-invariant.mjs 檔頭「耗時與分片」。新檔模式與 r3 的 CI 那一份只在第 0 片跑。
     name: Hook CI replay(${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/3', '1/3', '2/3']
+        shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6']
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -3917,6 +3918,16 @@ jobs:
         run: |
           node scripts/hook-ci-replay-invariant.mjs --selftest
           node scripts/hook-ci-replay-invariant.mjs --shard="$REPLAY_SHARD" --added-since="$REPLAY_ADDED_SINCE"
+
+      # check_propose_discipline.sh r3(規劃 / 報告 / 交接 md 裡請 user 拍板要附出處)的 CI 那一份:PR 改到的這類 md,
+      # 以 base..HEAD 加進去的行當「這一輪寫入」合成 Stop 輸入,hook 本體原樣判(BL-279;r1 / r2 判回覆文字,不進 commit)。
+      - name: Replay propose-discipline r3 over PR planning docs(BL-279)
+        if: matrix.shard == '0/6'
+        env:
+          REPLAY_ADDED_SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          node scripts/propose-discipline-ci-invariant.mjs --selftest
+          node scripts/propose-discipline-ci-invariant.mjs --base="$REPLAY_ADDED_SINCE"
 
   governance-control-plane:
     name: Governance control plane(套件測試 + provider-neutral 殘留)

@@ -889,6 +889,7 @@
           "scripts/test-owner-claims-invariant.mjs",
           "scripts/test-produce-hook-enforced-evidence.mjs",
           "scripts/test-product-template-scaffold-lock.mjs",
+          "scripts/test-propose-discipline-ci-invariant.mjs",
           "scripts/test-propose-provider-cli-package-content.mjs",
           "scripts/test-provider-view-group-reachability-invariant.mjs",
           "scripts/test-public-surface-invariant.mjs",
