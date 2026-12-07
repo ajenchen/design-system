@@ -2,10 +2,11 @@
 # 給 user 的檢視頁發布前檢查(PreToolUse:claude-artifacts 的 publish_version / publish_files / edit_version;Claude Docs 的 batch / update / create)。
 #
 # 起因(2026-12-07,DS 0.1.0-beta.161;user 原話逐字):「確認有按照工作規範確保不需要我看的就不要給我看？包括肉眼看不出來的差距
-# 或是說明頁上非元件也非真實範例的內容等等？不該給我看的應該工作規範都有講？」—— 協調者手寫的 161 檢視頁草稿放了 8 項,照
-# propose-options SKILL「給 user 的決策頁」重篩後 0 項該放;這條規則原本只靠 AI 自律。
+# 或是說明頁上非元件也非真實範例的內容等等？不該給我看的應該工作規範都有講？」—— 協調者手寫的 161 檢視頁草稿放了 8 項,
+# 放什麼、不放什麼只靠 AI 照 propose-options SKILL「給 user 的決策頁」自律重篩,沒有機械面。
 #
 # 規則正本:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」(本檔不重述)。
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「手寫的頁發布時被 hook `check_review_page_publish.sh` 擋」 sha:983bec7bc7c2
 # 候選與分類:scripts/user-review-page.mjs(PR 差異 → 候選 → 帳本 reviewPage 理由驗過才不上頁 → 產生頁面骨架 + manifest)。
 # 本 hook 只做寫入當下的加速(rule-placement.md T4;判的是發布動作,不是 commit 內容 → failure-class-registry.json hookActionGuards):
 #   - 頁面帶機器標記 → 項目 id ⊆ manifest 的給看集合、骨架沒被改(AI 只能改 ai-note 區塊)、head 沒過期;不符 → 擋並指名
