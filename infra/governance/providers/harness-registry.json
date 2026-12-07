@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "ea60f54ce69aae824dd1a7d05e6550277390be33e9a63a2af98cbac5d749e093",
+    "sha256": "c7c78a7b32ee1e9056f2cb4210cf4574c8a0dec19638e2396347bf534e62b3be",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {

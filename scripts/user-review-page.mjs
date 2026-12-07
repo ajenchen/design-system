@@ -5,7 +5,9 @@
  *        (改到預覽看得見的檔、*.spec.md 意思有變的段落、視覺基準圖),每個候選對到變更帳本涵蓋它的條目;條目的 reviewPage 欄寫了
  *        排除理由、而且理由機器驗得過才不上頁,驗不過或沒寫 → 一定上頁。頁面由本檔產生,AI 只補 ai-note 區塊的說明
  *   紅: --check:帳本「下一版」那一節的 reviewPage 欄形狀不對(ledger.mjs reviewPageProblems)→ exit 1;--verify-page 頁面多放項目 /
- *       骨架被改 / head 過期 → exit 1;--selftest 對照組:每一種理由各拿掉一次 / 改壞一次 → 該候選被逼上頁
+ *       骨架被改 / head 過期 /「要你看」有同機量測差異的項目頁上沒有它的前後圖、沒有圖的沒寫「沒有圖:<理由>」、有「要你看」卻沒有可用的
+ *       同機量測 / 樣式不支援深色(淺色 / 深色 / 未設三種)→ exit 1;--selftest 對照組:每一種理由各拿掉一次 / 改壞一次 → 該候選被逼上頁;
+ *       圖拿掉 → 紅、補回 → 綠;深色樣式拿掉 → 紅
  *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
  *
  * 規則正本(本檔只照做,不重述):
@@ -13,6 +15,7 @@
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:7d590f3b5120
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:7d590f3b5120
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:7d590f3b5120
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:7d590f3b5120
  * 決策題只從待辦正本出(governance/backlog/README.md「決策頁只從正本出題」;那份不是 canonical 檔,不寫成 @implements)。
  *
  * 排除理由(帳本條目的 reviewPage 欄;形狀由 packages/design-system/tools/changes/ledger.mjs 的 reviewPageProblems 驗,寫法見
@@ -42,11 +45,15 @@
  *   node scripts/user-review-page.mjs --measure --static-dir=<storybook-static> --out=<目錄>   同機量測一份建置(tag 與 head 各跑一次)
  *   node scripts/user-review-page.mjs [--base=<ref>] [--head=<ref>] [--ledger=<草稿>] [--same-machine=<目錄>] [--json]
  *                                                                               候選與分類(預設 base = 上一個發布 tag、head = HEAD)
- *   node scripts/user-review-page.mjs --page --out=<html> [--preview=<網址>]    產生頁面骨架(只放給看的項目 + 正本的決策題)並寫 manifest
+ *   node scripts/user-review-page.mjs --page --out=<html> --same-machine=<目錄> [--preview=<網址>]
+ *                                                                               產生頁面骨架(只放給看的項目 + 正本的決策題)並寫 manifest;
+ *                                                                               「要你看」每一項由產生器自己從同機量測放前後圖(pageFigures:
+ *                                                                               超過門檻的場景,裁出變了的那塊、data: URI 內嵌、圖說寫場景與差異 %),
+ *                                                                               量不到 / 都在門檻內的寫一行「沒有圖:<機器理由>」
  *   node scripts/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期
  *   node scripts/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
  *   node scripts/user-review-page.mjs --selftest
- *   node scripts/user-review-page.mjs --page --out=<html> --images=<json>       {"<項目 id>": [{ "src", "caption" }]} 圖只能這樣放進骨架(ai-note 不准放圖)
+ *   node scripts/user-review-page.mjs --page --out=<html> --images=<json>       {"<項目 id>": [{ "src", "caption" }]} 補充的圖只能這樣放進骨架(ai-note 不准放圖)
  * 寫入當下另有 check_review_page_publish.sh(發布前同一套判定,hooks/lib/review-page-guard.mjs)。
  * 受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create。
  * 不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛)、推播(只帶一句話與連結)、upload_asset 上傳的素材
@@ -73,7 +80,7 @@ import {
   LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, REVIEW_PAGE_SKIPS, ledgerShapeProblems, parseSpecRef, pathCovers, reviewPageProblems,
 } from '../packages/design-system/tools/changes/ledger.mjs'
 import {
-  MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, emptyAiNotes, pageProblems, parseMarker, skeletonDigest,
+  MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, emptyAiNotes, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
 } from '../packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -371,20 +378,28 @@ export function shotsFor(path, shots) {
   return curated
 }
 
-/** 肉眼看不出:機器自己量 —— 讀同機量測的兩份 PNG(上一個發布 tag 的建置 ↔ head 的建置)算像素差,門檻與分類只住 visual-baseline-diff-report.mjs。 */
-function verifyImperceptible(candidate, ctx) {
+/**
+ * 同機量測裡「上一個發布 tag」與「head」那兩份(imperceptible 驗證與檢視頁放圖共用同一支):
+ * 回 { base, head } 或 { problem }(沒有量測 / 沒拍 tag / head 那份過期 / 儀器不同 —— 量不到不當成沒有)。
+ */
+export function measurementPair(ctx) {
   const sm = ctx.sameMachine
-  if (!sm) return { ok: false, detail: '沒有同機量測(--measure 拍上一個發布 tag 與 head 的建置,再帶 --same-machine=<目錄>)—— 量不到不當成看不出' }
+  if (!sm) return { problem: '沒有同機量測(--measure 拍上一個發布 tag 與 head 的建置,再帶 --same-machine=<目錄>)—— 量不到不當成看不出' }
   const base = sm.records.find((r) => r.commit === ctx.baseCommit)
-  if (!base) return { ok: false, detail: `同機量測裡沒有上一個發布 tag(${ctx.baseCommit.slice(0, 12)})的建置` }
+  if (!base) return { problem: `同機量測裡沒有上一個發布 tag(${ctx.baseCommit.slice(0, 12)})的建置` }
   const head = sm.records.find((r) => r.commit === ctx.headCommit)
     ?? sm.records.filter((r) => r !== base).find((r) => ctx.renderingChangesBetween(r.commit, ctx.headCommit)?.length === 0)
   if (!head) {
     const near = sm.records.filter((r) => r !== base).map((r) => [r, ctx.renderingChangesBetween(r.commit, ctx.headCommit)]).filter(([, ch]) => ch)
     const hint = near.length ? `;${near[0][0].commit.slice(0, 12)} 那一份之後又改了 ${near[0][1].length} 個會進建置的檔(例 ${near[0][1][0]})` : ''
-    return { ok: false, detail: `同機量測裡沒有 head(${ctx.headCommit.slice(0, 12)})的建置${hint} —— 要重拍` }
+    return { problem: `同機量測裡沒有 head(${ctx.headCommit.slice(0, 12)})的建置${hint} —— 要重拍` }
   }
-  if (base.instrument !== head.instrument) return { ok: false, detail: `兩份量測用的儀器不同(visual-audit / 斷言檔 / scripts/lib 指紋 ${base.instrument.slice(0, 8)} ≠ ${head.instrument.slice(0, 8)})—— 不是同一支儀器` }
+  if (base.instrument !== head.instrument) return { problem: `兩份量測用的儀器不同(visual-audit / 斷言檔 / scripts/lib 指紋 ${base.instrument.slice(0, 8)} ≠ ${head.instrument.slice(0, 8)})—— 不是同一支儀器` }
+  return { base, head }
+}
+
+/** 一個候選在這對量測裡量哪幾張(curated + 那份量測的補拍;共用層扣掉範例檔這版自己改了的場景)。回 { shots, attributed } */
+export function candidateShots(candidate, ctx, head) {
   const all = [...ctx.shots(), ...ctx.extraShots(head)]
   let shots = shotsFor(candidate.path, all)
   let attributed = 0
@@ -395,6 +410,15 @@ function verifyImperceptible(candidate, ctx) {
     shots = shots.filter((s) => !ctx.changedStories.has(s.story))
     attributed = before - shots.length
   }
+  return { shots, attributed }
+}
+
+/** 肉眼看不出:機器自己量 —— 讀同機量測的兩份 PNG(上一個發布 tag 的建置 ↔ head 的建置)算像素差,門檻與分類只住 visual-baseline-diff-report.mjs。 */
+function verifyImperceptible(candidate, ctx) {
+  const pair = measurementPair(ctx)
+  if (pair.problem) return { ok: false, detail: pair.problem }
+  const { base, head } = pair
+  const { shots, attributed } = candidateShots(candidate, ctx, head)
   if (!shots.length) return { ok: false, detail: `沒有 curated 場景拍到 ${candidate.path}(scripts/visual-assertions.json + story title 對不到)—— 量不到不當成看不出` }
   let worst = 0
   for (const { file } of shots) {
@@ -407,11 +431,122 @@ function verifyImperceptible(candidate, ctx) {
   return { ok: true, detail: `同機量測 ${base.commit.slice(0, 8)}(上一個發布 tag)↔ ${head.commit.slice(0, 8)}:${shots.length} 張都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%;PIXEL_DIFF_PCT_BUDGET,pixelmatch 0.1,與 visual-audit.mjs 同一個)${attributed ? `;另 ${attributed} 張的範例檔這版自己改了,不算共用層的證據` : ''}` }
 }
 
-/** 兩張 PNG(Buffer)的像素差,分類照 classifyDiff。 */
+/** 兩張 PNG(Buffer)的像素差,分類照 classifyDiff;box = pixelmatch 判成差異的像素外框(放圖時裁出變了的那塊用)。 */
 export function pngDiffOf(baseBuf, headBuf) {
   if (!baseBuf || !headBuf) return null
-  const c = classifyDiff(PngImage.sync.read(baseBuf), PngImage.sync.read(headBuf))
-  return { rebaked: !baseBuf.equals(headBuf), verdict: c.verdict, pct: c.pct, diffPixels: c.diffPixels }
+  const a = PngImage.sync.read(baseBuf)
+  const c = classifyDiff(a, PngImage.sync.read(headBuf))
+  return { rebaked: !baseBuf.equals(headBuf), verdict: c.verdict, pct: c.pct, diffPixels: c.diffPixels, width: a.width, height: a.height, box: c.diff && c.diffPixels ? changedBox(c.diff) : null }
+}
+
+/** pixelmatch 差異圖裡標成差異色(預設 255,0,0;沒變的像素畫成灰階、反鋸齒畫成黃)的像素外框 { x, y, w, h };沒有 → null。 */
+export function changedBox(diff) {
+  const { width, data } = diff
+  let x0 = Infinity
+  let y0 = Infinity
+  let x1 = -1
+  let y1 = -1
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] !== 255 || data[i + 1] !== 0 || data[i + 2] !== 0) continue
+    const p = i / 4
+    const x = p % width
+    const y = (p - x) / width
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    if (y > y1) y1 = y
+  }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }
+}
+
+/** 裁切框:變了的外框四周留白 pad、至少 minW × minH(看得出在畫面哪裡),夾在圖內;裁完仍佔整張一半以上 → 整張。 */
+export function cropBox(box, width, height, { pad = 32, minW = 360, minH = 200 } = {}) {
+  if (!box) return { x: 0, y: 0, w: width, h: height }
+  const grow = (start, size, min, limit) => {
+    let a = start - pad
+    let b = start + size + pad
+    if (b - a < min) { const extra = (min - (b - a)) / 2; a -= Math.ceil(extra); b += Math.floor(extra) }
+    if (a < 0) { b -= a; a = 0 }
+    if (b > limit) { a -= b - limit; b = limit }
+    return [Math.max(0, a), Math.min(limit, b)]
+  }
+  const [x, x2] = grow(box.x, box.w, minW, width)
+  const [y, y2] = grow(box.y, box.h, minH, height)
+  return (x2 - x) * (y2 - y) > width * height / 2 ? { x: 0, y: 0, w: width, h: height } : { x, y, w: x2 - x, h: y2 - y }
+}
+
+/** 從 PNG(Buffer)裁出 { x, y, w, h },回 PNG Buffer。 */
+export function cropPng(buf, { x, y, w, h }) {
+  const src = PngImage.sync.read(buf)
+  if (x === 0 && y === 0 && w === src.width && h === src.height) return buf
+  const out = new PngImage({ width: w, height: h })
+  PngImage.bitblt(src, out, x, y, w, h, 0, 0)
+  return PngImage.sync.write(out)
+}
+
+/**
+ * 「要你看」每一項的前後圖(SKILL「給 user 的決策頁」:需要 user 用眼睛判斷的東西放前後圖;每張「之後」圖附量到的數字):
+ * 該項每個候選量的場景(candidateShots,與 imperceptible 同一套)在同機量測裡超過門檻 / 尺寸不同的,放上一個發布 tag 與 head 兩張
+ *(data: URI 內嵌,裁出變了的那塊);量不到 / 都在門檻內 → 一行機器理由「沒有圖:…」。
+ * 一頁的圖有上限(guard 的 REVIEW_PAGE_MAX_DATA_URIS / MAX_BYTES):先讓每一項都有第一張,再輪流補到每項 FIGURES_PER_ITEM 張,其餘列檔名。
+ * 回 { figures: { [id]: { measured, shots, omitted, none } }, sameMachine: { base, head } | { problem } | null }
+ */
+export const FIGURES_PER_ITEM = 4
+export function pageFigures(items, ctx, { maxDataUris = REVIEW_PAGE_MAX_DATA_URIS - 1, maxBytes = Math.floor(REVIEW_PAGE_MAX_BYTES * 0.85) } = {}) {
+  const figures = {}
+  if (!ctx.sameMachine) {
+    for (const item of items) figures[item.id] = { measured: [], shots: [], omitted: [], none: '沒有圖:沒有同機量測(--measure 拍上一個發布 tag 與 head 的建置,產生頁面時帶 --same-machine=<目錄>)—— 量不到不當成沒有' }
+    return { figures, sameMachine: null }
+  }
+  const pair = measurementPair(ctx)
+  if (pair.problem) {
+    for (const item of items) figures[item.id] = { measured: [], shots: [], omitted: [], none: `沒有圖:${pair.problem}` }
+    return { figures, sameMachine: { problem: pair.problem } }
+  }
+  const { base, head } = pair
+  const queue = []
+  for (const item of items) {
+    const seen = new Map()
+    for (const c of item.candidates) for (const s of candidateShots(c, ctx, head).shots) if (!seen.has(s.file)) seen.set(s.file, s)
+    const shots = [...seen.values()]
+    const judged = shots.map((s) => ({ ...s, d: ctx.diffShot(base, head, s.file) }))
+    const unmeasured = judged.filter((s) => !s.d).map((s) => s.file)
+    const measured = judged.filter((s) => s.d && (s.d.verdict === 'content-change' || s.d.verdict === 'dimension-mismatch'))
+      .sort((a, b) => (b.d.pct ?? Infinity) - (a.d.pct ?? Infinity))
+    const lost = unmeasured.length ? `另 ${unmeasured.length} 張在量測裡缺圖或 sha256 不符(量不到):${unmeasured.join('、')}` : ''
+    let none = null
+    if (!shots.length) none = `沒有圖:沒有量測場景拍到 ${item.candidates.map((c) => c.path).filter((p, i, a) => a.indexOf(p) === i).join('、')}(scripts/visual-assertions.json 的場景與補拍都對不到)—— 量不到,看預覽站`
+    else if (!measured.length) {
+      const worst = Math.max(0, ...judged.filter((s) => s.d).map((s) => s.d.pct ?? 0))
+      const within = judged.length - unmeasured.length
+      none = within
+        ? `沒有圖:量到的 ${within} 張場景前後差異都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%)—— 改動不在這些靜態畫面上(互動 / 行為),看預覽站${lost ? `;${lost}` : ''}`
+        : `沒有圖:${lost}`
+    }
+    figures[item.id] = { measured: measured.map((s) => s.file), shots: [], omitted: [], none }
+    measured.forEach((s, rank) => queue.push({ id: item.id, rank, s }))
+  }
+  // 先每項第一張,再第二張…(同一輪照項目順序);超過每項上限或整頁上限的列進 omitted
+  queue.sort((a, b) => a.rank - b.rank)
+  let uris = 0
+  let bytes = 0
+  for (const { id, rank, s } of queue) {
+    const f = figures[id]
+    if (rank >= FIGURES_PER_ITEM) { f.omitted.push(s.file); continue }
+    const box = s.d.verdict === 'dimension-mismatch' ? null : cropBox(s.d.box, s.d.width, s.d.height)
+    const pic = (rec) => { const buf = rec.read(s.file); const b = box ? cropPng(buf, box) : buf; return `data:image/png;base64,${b.toString('base64')}` }
+    const before = pic(base)
+    const after = pic(head)
+    if (uris + 2 > maxDataUris || bytes + before.length + after.length > maxBytes) {
+      if (!f.shots.length) throw new Error(`頁面放不下「${id}」的第一張前後圖(已放 ${uris} 個 data: URI、${bytes} bytes)—— 量到差異的項目一定要有圖,調整 FIGURES_PER_ITEM 或裁切`)
+      f.omitted.push(s.file)
+      continue
+    }
+    uris += 2
+    bytes += before.length + after.length
+    f.shots.push({ file: s.file, scene: s.id, verdict: s.d.verdict, pct: s.d.pct, width: s.d.width, height: s.d.height, box, before, after })
+  }
+  return { figures, sameMachine: { base: base.commit, head: head.commit } }
 }
 /** 同一對量測、同一張圖只算一次(一個場景常被好幾個候選共用)。 */
 export function makeShotDiffer() {
@@ -653,12 +788,53 @@ export function classify({ candidates, rows, ctx }) {
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const note = (id, hint) => `<div class="note"><!--ai-note:${id}--><p class="hint">${esc(hint)}</p><!--/ai-note:${id}--></div>`
 
-/** 產生頁面(純函式)。回 { html, ids, skeletonDigest } —— html 的標記已帶 digest。 */
-export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {} }) {
+/**
+ * 骨架樣式:淺色 / 深色 / 未設(跟系統)三種都讀得清楚 —— artifact 檢視器在根元素設 data-theme="dark" / "light" 或不設
+ *(2026-12-07 user 原話「為什麼檢視頁不支援 dark mode？root cause?」:舊骨架寫死淺色字色與框線)。色值只住這兩組變數,
+ * 規則一律 var();guard 的 themeProblems 驗頁面帶齊三種情況、沒有寫死色值;selftest 驗每組字色對底色 ≥ 4.5:1。
+ */
+export const PAGE_PALETTE = Object.freeze({
+  light: Object.freeze({ bg: '#ffffff', fg: '#1f2328', muted: '#59636e', border: '#d0d7de', link: '#0969da', surface: '#f6f8fa' }),
+  dark: Object.freeze({ bg: '#0d1117', fg: '#e6edf3', muted: '#9198a1', border: '#3d444d', link: '#4493f8', surface: '#151b23' }),
+})
+const vars = (p) => Object.entries(p).map(([k, v]) => `--${k}:${v}`).join(';')
+export const PAGE_STYLE = [
+  `:root{color-scheme:light dark;${vars(PAGE_PALETTE.light)}}`,
+  `@media (prefers-color-scheme:dark){:root:not([data-theme=light]){${vars(PAGE_PALETTE.dark)}}}`,
+  `:root[data-theme=dark]{color-scheme:dark;${vars(PAGE_PALETTE.dark)}}`,
+  `:root[data-theme=light]{color-scheme:light;${vars(PAGE_PALETTE.light)}}`,
+  'body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;background:var(--bg);color:var(--fg)}',
+  'a{color:var(--link)}section{border:1px solid var(--border);border-radius:8px;padding:1rem;margin:1rem 0}dt{font-weight:600;margin-top:.5rem}.hint{color:var(--muted)}',
+  '.shot{margin:1rem 0}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;margin:0}.pair img{display:block;max-width:100%;border:1px solid var(--border);border-radius:4px;background:var(--surface)}',
+  'figcaption{color:var(--muted);font-size:13px;margin-top:.25rem}.no-figure{color:var(--muted)}',
+].join('')
+
+/** 一項的量測圖(pageFigures 算的):前後兩張 + 場景名與量到的差異 %;沒有 → 一行機器理由。 */
+function measuredFigures(f, sameMachine) {
+  if (!f) return ''
+  const shots = (f.shots ?? []).map((s) => {
+    const what = s.verdict === 'dimension-mismatch' ? '前後尺寸不同(量不到百分比,整張放)' : `像素差 ${s.pct}% > 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(pixelmatch 0.1,同 visual-audit.mjs)`
+    const crop = s.box && (s.box.w !== s.width || s.box.h !== s.height) ? `;裁出變了的區塊 x${s.box.x} y${s.box.y} ${s.box.w}×${s.box.h}(整張 ${s.width}×${s.height})` : ''
+    return `<figure class="shot" data-review-shot="${esc(s.file)}">
+<div class="pair"><div><p class="hint">之前(${esc(String(sameMachine?.base ?? '').slice(0, 8))} 建置)</p><img src="${s.before}" alt="之前:${esc(s.scene)}"></div><div><p class="hint">之後(${esc(String(sameMachine?.head ?? '').slice(0, 8))} 建置)</p><img src="${s.after}" alt="之後:${esc(s.scene)}"></div></div>
+<figcaption>場景 ${esc(s.scene)}:${esc(what)}${esc(crop)}</figcaption>
+</figure>`
+  })
+  if (f.omitted?.length) shots.push(`<p class="hint" data-omitted-shots>另 ${f.omitted.length} 張也超過門檻,沒放圖(每項最多 ${FIGURES_PER_ITEM} 張、整頁 data: URI 與大小上限):${esc(f.omitted.join('、'))}</p>`)
+  if (f.none) shots.push(`<p class="no-figure" data-no-figure>${esc(f.none)}</p>`)
+  return shots.join('\n')
+}
+
+/**
+ * 產生頁面(純函式)。回 { html, ids, skeletonDigest, manifest } —— html 的標記已帶 digest;manifest = 驗頁要的部分(CLI 另補 base / version / pageSha256)。
+ * figures / sameMachine = pageFigures 的結果;沒給 → 每一項寫「沒有圖:沒有同機量測」、manifest.sameMachine = null(驗頁紅:量不到不當成沒有)。
+ */
+export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null }) {
   const ids = [...items.map((i) => i.id), ...decisions.map((d) => d.id)]
   // 圖只能經產生器放進骨架(ai-note 不准放圖):只收給看項目的 id,其餘一律拒絕
   const stray = Object.keys(images).filter((id) => !ids.includes(id))
   if (stray.length) throw new Error(`--images 有不在給看集合的項目:${stray.join('、')}`)
+  const fig = figures ?? pageFigures(items, { sameMachine: null }).figures
   const figs = (id) => (images[id] ?? []).map((im) => `<figure><img src="${esc(im.src)}" alt="${esc(im.caption ?? '')}" style="max-width:100%"><figcaption>${esc(im.caption ?? '')}</figcaption></figure>`).join('\n')
   const look = items.map((item) => {
     const es = (item.rows ?? []).map((r) => r.entry ?? {})
@@ -674,8 +850,9 @@ export function renderPage({ version, base, head, repo, items, decisions, settle
 <dt>規格出處</dt><dd>${specs.length ? specs.map(esc).join('<br>') : '—'}</dd>
 <dt>為什麼要你看</dt><dd>${item.reasons.map(esc).join('<br>')}</dd>
 </dl>
+${measuredFigures(fig[item.id], sameMachine)}
 ${figs(item.id)}
-${note(item.id, '改前 / 改後各是什麼(附量到的數字對規則,【AI 推導】註明出處)')}
+${note(item.id, '改前 / 改後各是什麼(每張「之後」圖附量到的數字對規則,【AI 推導】註明出處)')}
 </section>`
   }).join('\n')
   const decide = decisions.map((d) => `<section ${'data-review-item'}="${esc(d.id)}">
@@ -696,7 +873,7 @@ ${note(d.id, '選項(附原話、前後圖;先過 Sub-rule 6 四道篩)')}
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="ds-review-page" content="${REVIEW_PAGE_FORMAT};repo=${esc(repo)};head=${esc(head)};digest=">
 <title>${esc(version)} 檢視頁</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1f2328}section{border:1px solid #d0d7de;border-radius:8px;padding:1rem;margin:1rem 0}dt{font-weight:600;margin-top:.5rem}.hint{color:#59636e}</style>
+<style>${PAGE_STYLE}</style>
 </head><body>
 <h1>${esc(version)} 檢視頁</h1>
 <p>差異範圍:${esc(base)} → ${esc(head.slice(0, 12))}。項目由 scripts/user-review-page.mjs 從差異算出,只放排除理由驗不過或沒寫的項目。</p>
@@ -711,7 +888,8 @@ ${empty ? '<p>這一版沒有要你看或決定的項目;看過預覽站沒問�
 `
   const digest = skeletonDigest(draft)
   const html = draft.replace(';digest=">', `;digest=${digest}">`)
-  return { html, ids, skeletonDigest: digest }
+  const lookFigures = Object.fromEntries(items.map((i) => [i.id, { measured: fig[i.id]?.measured ?? [], shown: (fig[i.id]?.shots ?? []).map((s) => s.file), none: fig[i.id]?.none ?? null }]))
+  return { html, ids, skeletonDigest: digest, manifest: { head, ids, look: items.map((i) => i.id), figures: lookFigures, sameMachine, skeletonDigest: digest } }
 }
 
 // ── git / 執行面 ─────────────────────────────────────────────────────────────────
@@ -793,7 +971,7 @@ export function run({ base = null, head = 'HEAD', ledgerFile = null, sameMachine
   const result = classify({ candidates, rows, ctx })
   const decisions = decisionCandidates(ctx.backlogDoc)
   const settled = result.settled.map((id) => ctx.backlog.get(id)).filter(Boolean)
-  return { base: baseRef, head: headSha, version, ledger, section, rows, ...result, settled, decisions }
+  return { base: baseRef, head: headSha, version, ledger, section, rows, ...result, settled, decisions, ctx }
 }
 
 function manifestFile() {
@@ -1070,8 +1248,9 @@ function selftest() {
   })
   t('頁面:骨架 digest 自洽;多放項目 / 改骨架 / head 過期 → 驗頁紅;只改 ai-note → 綠', () => {
     const { items } = classify({ candidates: cands, rows: rowsWith(undefined), ctx: ctx() })
-    const page = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items, decisions: [], preview: '' })
-    const manifest = { head: 'c'.repeat(40), skeletonDigest: page.skeletonDigest, ids: page.ids }
+    const sm = pageFigures(items, ctx())
+    const page = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items, decisions: [], preview: '', ...sm })
+    const { manifest } = page
     eq(pageProblems(page.html, manifest, { currentHead: 'c'.repeat(40) }), [], '原樣')
     const noted = page.html.replace(/(<!--ai-note:9\.9\.9\/x-->)[\s\S]*?(<!--\/ai-note:9\.9\.9\/x-->)/, '$1<p>改前 24、改後 28</p>$2')
     eq(pageProblems(noted, manifest, { currentHead: 'c'.repeat(40) }), [], '只補說明')
@@ -1087,11 +1266,93 @@ function selftest() {
     if (!pageProblems(withImg, manifest, { currentHead: 'c'.repeat(40) }).some((p) => p.includes('圖或連結'))) throw new Error('ai-note 放圖沒紅')
     const withLink = page.html.replace(/(<!--ai-note:9\.9\.9\/x-->)[\s\S]*?(<!--\/ai-note:9\.9\.9\/x-->)/, '$1<p>見 https://x/y</p>$2')
     if (!pageProblems(withLink, manifest, { currentHead: 'c'.repeat(40) }).some((p) => p.includes('圖或連結'))) throw new Error('ai-note 放連結沒紅')
-    const imgPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items, decisions: [], preview: '', images: { '9.9.9/x': [{ src: 'https://x/after.png', caption: '改後高 28' }] } })
-    eq(pageProblems(imgPage.html, { ...manifest, skeletonDigest: imgPage.skeletonDigest }, { currentHead: 'c'.repeat(40) }), [], '經產生器放的圖')
+    const imgPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items, decisions: [], preview: '', images: { '9.9.9/x': [{ src: 'https://x/after.png', caption: '改後高 28' }] }, ...sm })
+    eq(pageProblems(imgPage.html, imgPage.manifest, { currentHead: 'c'.repeat(40) }), [], '經產生器放的圖')
     let threw = false
     try { renderPage({ version: '9.9.9', base: 'v', head: 'c'.repeat(40), repo: '/r', items, decisions: [], preview: '', images: { '9.9.9/zz': [{ src: 'a.png' }] } }) } catch { threw = true }
     if (!threw) throw new Error('--images 收了不在給看集合的 id')
+  })
+  t('「要你看」的圖:量到差異 → 產生器自己放前後圖;拿掉圖 → 紅、補回 → 綠;沒圖要寫理由;沒有同機量測 → 紅;深色樣式拿掉 → 紅', () => {
+    const HEAD40 = 'c'.repeat(40)
+    const probs = (pg, m = pg.manifest) => pageProblems(pg.html, m, { currentHead: HEAD40 })
+    const render = (items, over = {}) => renderPage({ version: '9.9.9', base: 'v9.9.8', head: HEAD40, repo: '/r', items, decisions: [], preview: '', ...over })
+    const over = ctx({ sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(201))] } })
+    const { items } = classify({ candidates: cands, rows: rowsWith(undefined), ctx: over })
+    const sm = pageFigures(items, over)
+    const f = sm.figures['9.9.9/x']
+    eq([f.measured, f.shots.map((s) => s.file), f.none], [['x.png'], ['x.png'], null], '超過門檻的場景放圖')
+    eq([f.shots[0].before.startsWith('data:image/png;base64,'), f.shots[0].after.startsWith('data:image/png;base64,'), f.shots[0].pct], [true, true, 0.502], '前後兩張內嵌、差異 %')
+    const page = render(items, sm)
+    eq(probs(page), [], '有圖 → 綠')
+    eq(/<figcaption>場景 design-system-components-x--a:像素差 0\.502%/.test(page.html), true, '圖說寫場景名與差異 %')
+    // 拿掉圖(產生器退化:量到差異卻沒放)→ 紅並指名;手動從頁上刪 → 也紅;補回 → 綠
+    const noFig = render(items, { ...sm, figures: { '9.9.9/x': { ...f, shots: [] } } })
+    const p1 = probs(noFig)
+    if (!p1.some((p) => p.includes('9.9.9/x') && p.includes('頁上沒有它的前後圖'))) throw new Error(`拿掉圖沒紅:${p1}`)
+    const cut = page.html.replace(/<figure class="shot"[\s\S]*?<\/figure>/, '')
+    if (!pageProblems(cut, page.manifest, { currentHead: HEAD40 }).some((p) => p.includes('頁上沒有它的前後圖'))) throw new Error('從頁上刪圖沒紅')
+    const oneImg = page.html.replace(/(<figure class="shot"[\s\S]*?)<img src="data:[^"]+"[^>]*>/, '$1')
+    if (!pageProblems(oneImg, page.manifest, { currentHead: HEAD40 }).some((p) => p.includes('頁上沒有它的前後圖'))) throw new Error('只剩一張沒紅')
+    eq(probs(render(items, sm)), [], '補回 → 綠')
+    // 都在門檻內 → 一行「沒有圖:<理由>」;拿掉那一行 → 紅
+    const within = pageFigures(items, ctx())
+    eq(within.figures['9.9.9/x'].none.startsWith('沒有圖:量到的 1 張場景前後差異都 ≤ 門檻'), true, '門檻內的理由')
+    eq(probs(render(items, within)), [], '沒圖但有理由 → 綠')
+    const noReason = render(items, { ...within, figures: { '9.9.9/x': { ...within.figures['9.9.9/x'], none: null } } })
+    if (!probs(noReason).some((p) => p.includes('沒寫機器理由'))) throw new Error('沒圖也沒理由沒紅')
+    eq(pageFigures(items, ctx({ shots: () => [] })).figures['9.9.9/x'].none.startsWith('沒有圖:沒有量測場景拍到'), true, '沒有場景的理由')
+    // 沒有同機量測 / 量測不能用 → 紅(量不到不當成沒有);沒有「要你看」→ 不要求
+    if (!probs(render(items)).some((p) => p.includes('沒帶 --same-machine'))) throw new Error('沒有同機量測沒紅')
+    const stale = pageFigures(items, ctx({ sameMachine: { records: [rec(HEAD_SHA, img(0))] } }))
+    if (!probs(render(items, stale)).some((p) => p.includes('沒有上一個發布 tag'))) throw new Error('量測不能用沒紅')
+    eq(probs(render([])), [], '沒有要你看 → 不要求量測')
+    // 舊 manifest(沒有 look / figures)→ 紅
+    if (!probs(page, { head: HEAD40, skeletonDigest: page.skeletonDigest, ids: page.ids }).some((p) => p.includes('舊版產生器'))) throw new Error('舊 manifest 沒紅')
+    // 每項先放第一張、每項最多 FIGURES_PER_ITEM 張、整頁上限;放不下第一張 → 丟出
+    const Y = 'packages/design-system/src/components/Y'
+    const many = Array.from({ length: FIGURES_PER_ITEM + 2 }, (_, i) => ({ file: `x${i}.png`, id: `x--s${i}`, dir: 'packages/design-system/src/components/X', story: null }))
+    const shotsAll = [...many, { file: 'y.png', id: 'y--s', dir: Y, story: null }]
+    const recAll = (commit, n) => ({ commit, instrument: 'i'.repeat(64), read: (fl) => (shotsAll.some((s) => s.file === fl) ? img(n) : null) })
+    const cMany = ctx({ shots: () => shotsAll, sameMachine: { records: [recAll(BASE_SHA, 0), recAll(HEAD_SHA, 300)] } })
+    const two = [{ id: 'A', candidates: [{ path: TSX }] }, { id: 'B', candidates: [{ path: `${Y}/y.tsx` }] }]
+    const capped = pageFigures(two, cMany)
+    eq([capped.figures.A.shots.length, capped.figures.A.omitted.length, capped.figures.B.shots.length], [FIGURES_PER_ITEM, 2, 1], '每項上限')
+    const tight = pageFigures(two, cMany, { maxDataUris: 4 })
+    eq([tight.figures.A.shots.length, tight.figures.B.shots.length, tight.figures.A.omitted.length], [1, 1, FIGURES_PER_ITEM + 1], '整頁上限:每項先有第一張')
+    let threw = false
+    try { pageFigures(two, cMany, { maxDataUris: 2 }) } catch { threw = true }
+    eq(threw, true, '放不下某一項的第一張 → 丟出')
+    // 裁出變了的那塊:pixelmatch 差異框 + 留白,夾在圖內;太大 → 整張
+    const square = () => { const p = new PngImage({ width: 1000, height: 800 }); p.data.fill(255); for (let y = 120; y < 130; y++) for (let x = 100; x < 110; x++) { const k = (y * 1000 + x) * 4; p.data[k] = p.data[k + 1] = p.data[k + 2] = 0 } return PngImage.sync.write(p) }
+    const blank = (() => { const p = new PngImage({ width: 1000, height: 800 }); p.data.fill(255); return PngImage.sync.write(p) })()
+    const d = pngDiffOf(blank, square())
+    eq(d.box, { x: 100, y: 120, w: 10, h: 10 }, '差異框')
+    const cb = cropBox(d.box, 1000, 800)
+    eq(cb.x <= 100 && cb.y <= 120 && cb.x + cb.w >= 110 && cb.y + cb.h >= 130 && cb.w === 360 && cb.h === 200, true, `裁切框含差異框、最小 360×200(${JSON.stringify(cb)})`)
+    const cropped = PngImage.sync.read(cropPng(square(), cb))
+    eq([cropped.width, cropped.height], [360, 200], '裁出來的尺寸')
+    eq(cropBox({ x: 0, y: 0, w: 900, h: 700 }, 1000, 800), { x: 0, y: 0, w: 1000, h: 800 }, '變了大半張 → 整張')
+    // 深色:骨架樣式帶齊淺色 / 深色 / 未設;拿掉任何一條或寫死色值 → 紅(重算 digest 模擬產生器退化,不是骨架被改)
+    const restyle = (css) => {
+      const html0 = page.html.replace(`<style>${PAGE_STYLE}</style>`, `<style>${css}</style>`).replace(/;digest=[0-9a-f]+"/, ';digest="')
+      const dg = skeletonDigest(html0)
+      return { html: html0.replace(';digest="', `;digest=${dg}"`), manifest: { ...page.manifest, skeletonDigest: dg } }
+    }
+    eq(themeProblems(page.html), [], '產生器的樣式')
+    if (!probs(restyle('body{font:15px/1.6 system-ui;color:#1f2328}section{border:1px solid #d0d7de}')).some((p) => p.includes('不支援深色'))) throw new Error('舊的寫死淺色樣式沒紅')
+    for (const [cut2, what] of [[/@media \(prefers-color-scheme:dark\)\{[^{}]*\{[^{}]*\}\}/, 'prefers-color-scheme'], [/:root\[data-theme=dark\]\{[^}]*\}/, 'data-theme=dark'], [/:root\[data-theme=light\]\{[^}]*\}/, 'data-theme=light'], [/color-scheme:light dark;/, 'light dark']]) {
+      const pg = restyle(PAGE_STYLE.replace(cut2, ''))
+      if (!probs(pg).some((p) => p.includes('不支援深色') && p.includes(what))) throw new Error(`拿掉 ${what} 沒紅`)
+    }
+    if (!probs(restyle(PAGE_STYLE.replace('color:var(--fg)', 'color:#1f2328'))).some((p) => p.includes('寫死色值'))) throw new Error('寫死字色沒紅')
+    // 對比:每組字色 / 連結 / 次要字對底色 ≥ 4.5:1(WCAG 1.4.3)
+    const lum = (hex) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] }
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
+    for (const [mode, p] of Object.entries(PAGE_PALETTE)) for (const k of ['fg', 'muted', 'link']) if (ratio(p[k], p.bg) < 4.5) throw new Error(`${mode} ${k} 對比 ${ratio(p[k], p.bg).toFixed(2)} < 4.5`)
+    // 大小與內嵌圖數上限
+    eq(sizeProblems(`<img src="data:x">`.repeat(REVIEW_PAGE_MAX_DATA_URIS)), [], '49 個 data: URI')
+    eq(sizeProblems(`<img src="data:x">`.repeat(REVIEW_PAGE_MAX_DATA_URIS + 1)).length, 1, '50 個 data: URI')
+    eq(sizeProblems('x'.repeat(REVIEW_PAGE_MAX_BYTES + 1)).length, 1, '超過 4 MiB')
   })
   t('帳本形狀:reviewPage 欄寫錯 → ledgerShapeProblems 紅', () => {
     const bad = [
@@ -1145,13 +1406,16 @@ if (isMain) {
     if (args.includes('--page')) {
       const out = opt('out')
       if (!out) throw new Error('--page 要給 --out=<html 路徑>')
-      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: r.decisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {} })
+      // 「要你看」每一項的前後圖由產生器自己從同機量測放(--images 只是補充);沒帶 --same-machine → 每項寫「沒有圖:沒有同機量測」,驗頁紅
+      const { figures, sameMachine } = pageFigures(r.items, r.ctx)
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: r.decisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}, figures, sameMachine })
       writeFileSync(out, page.html)
       const file = manifestFile()
       mkdirSync(dirname(file), { recursive: true })
-      writeFileSync(file, `${JSON.stringify({ schemaVersion: 1, format: REVIEW_PAGE_FORMAT, base: r.base, head: r.head, version: r.version, ids: page.ids, skeletonDigest: page.skeletonDigest, pageSha256: createHash('sha256').update(page.html).digest('hex') }, null, 2)}\n`)
+      writeFileSync(file, `${JSON.stringify({ schemaVersion: 1, format: REVIEW_PAGE_FORMAT, base: r.base, version: r.version, ...page.manifest, pageSha256: createHash('sha256').update(page.html).digest('hex') }, null, 2)}\n`)
       printTable(r)
-      console.log(`頁面:${out}(${page.ids.length} 項);manifest:${file}`)
+      for (const [id, f] of Object.entries(figures)) console.log(`圖\t${id}:${f.shots.length ? `${f.shots.length} 張前後圖(${f.shots.map((s) => `${s.file} ${s.pct ?? '尺寸不同'}%`).join('、')})` : f.none}${f.omitted.length ? `;另 ${f.omitted.length} 張沒放` : ''}`)
+      console.log(`頁面:${out}(${page.ids.length} 項,${Buffer.byteLength(page.html)} bytes);manifest:${file}`)
       process.exit(0)
     }
     if (args.includes('--json')) { console.log(JSON.stringify({ base: r.base, head: r.head, version: r.version, candidates: r.candidates, items: r.items.map((i) => ({ id: i.id, reasons: i.reasons, candidates: i.candidates.map((c) => c.id) })), decisions: r.decisions.map((d) => d.id), settled: r.settled.map((d) => d.id) }, null, 2)); process.exit(0) }
