@@ -1391,6 +1391,13 @@
         "rejects": "只屬於單一 session 的筆記"
       },
       {
+        "path": "governance/merge-points",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "合回點實測帳本 ledger.json(work-process.md「合回點」;只由 scripts/agent-token-readback.mjs --record 追加,讀者 = scripts/lib/defense-health.mjs)",
+        "rejects": "手寫或手改的實測、其他帳本與追蹤清單(待辦只住 governance/backlog)、規則正文"
+      },
+      {
         "path": "governance/planning",
         "kind": "directory",
         "category": "governance",
