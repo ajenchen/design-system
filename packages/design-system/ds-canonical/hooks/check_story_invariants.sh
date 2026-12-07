@@ -112,6 +112,8 @@ esac
 
 # Common filters
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 照它只對 .stories.tsx 啟動子行程)
+# @replay-path-suffixes: .stories.tsx
 case "$FILE_PATH" in *.stories.tsx) ;; *) exit 0 ;; esac
 
 CANONICAL_REFERENCE_ROOT="$(governance_canonical_root references 2>/dev/null)" || {
