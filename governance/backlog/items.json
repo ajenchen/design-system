@@ -9126,6 +9126,36 @@
         "template/ds-product-template/governance/lock.json requiredScripts:typecheck = tsc -b"
       ],
       "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-344",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "range-latest-audit-signatures-transient-key-miss",
+      "valueGate": "②",
+      "title": "「Verify browser(range-latest dependencies)」的 npm audit signatures 偶發紅:EMISSINGSIGNATUREKEY「@radix-ui/react-separator@1.2.2 has attestations but no corresponding public key(s) can be found」—— 同版本上一輪(feae0836)綠、本機 npm 11.9.0 與 11.19.0 都驗過(8 個套件簽章與發布證明全過),是 runner 當下取金鑰失敗",
+      "suggestion": "供應鏈閘不放寬(真警報要照擋):只對 EMISSINGSIGNATUREKEY / 取金鑰網路錯這一類先重試一次(隔幾秒、同版本),重試仍紅才判紅;並把結果分成「簽章不符(真紅)」與「拿不到金鑰(儀器失效)」兩種訊息。先查 npm audit signatures 取 keys 的端點與快取行為,附兩面對照組(假造缺金鑰會重試後綠、假造簽章不符照紅)",
+      "evidence": [
+        "0.1.0-beta.161 第 23 輪 CI(HEAD 9ecb3caa,只改待辦)check run 146665980740 失敗;第 22 輪(feae0836)同 job 綠",
+        "本機 2026-12-07 重現:同一組 @radix-ui/react-separator@1.2.2 + react 19,npm audit signatures exit 0(npm 11.9.0 與 npx npm@11.19.0)",
+        "上游發布時間 1.2.2 = 2026-12-06T22:38:44Z(早於兩輪 CI)"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-345",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "datatable-scroll-perception-control-group-flaky",
+      "valueGate": "②",
+      "title": "「Verify browser(DataTable perception gates)」的對照組偶發沒紅:test-data-table-scroll-perception.mjs:320「對照組(--sabotage=on)跑完了卻沒紅 —— 偵測器失效(exit 0,期望 1)」—— 只改待辦的提交上發生,上一輪同 job 綠",
+      "suggestion": "先找 --sabotage=on 在 runner 上沒造成可量到退步的條件(機器快到弄壞後仍在預算內?重試把弄壞的那次作廢?),讓弄壞的幅度與機器速度無關(M32 第四問);修完用同一 runner 連跑多次證明對照組恆紅",
+      "evidence": [
+        "0.1.0-beta.161 第 23 輪 CI(HEAD 9ecb3caa)check run 146665980116 失敗;第 22 輪(feae0836)同 job 綠;兩輪之間只改 governance/backlog"
+      ],
+      "verifiedAt": "eae977678"
     }
   ]
 }
