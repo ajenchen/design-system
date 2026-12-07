@@ -33,7 +33,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const POLICY_PATH = resolve(SCRIPT_DIR, '../packages/design-system/ds-canonical/references/repository-hygiene-policy.json')
 const CLASSIFICATION_RELATIVE_PATH = 'infra/governance/protected-root-classification.json'
-/** 「快到期」的提醒窗(只印、不紅)。@value-source: scripts/exemption-expiry-invariant.mjs DUE_SOON_DAYS */
+/** 「快到期」的提醒窗(只印、不紅)。@value-source: packages/design-system/ds-canonical/references/repository-hygiene.md(「到期前 30 天起」) */
 const IA_DUE_SOON_DAYS = 30
 
 function indexHoldsDeclaredSymlink(root, path, declaredTarget) {
@@ -161,6 +161,7 @@ function makeProtectedClassifier(entries) {
   }
 }
 
+// @value-source: packages/design-system/ds-canonical/references/repository-hygiene.md(「只讀 4 MiB 以下的文字檔」)
 const TEXT_LIMIT_BYTES = 4 * 1024 * 1024
 const PATH_TOKEN = /[A-Za-z0-9_@.\-/一-鿿]+/g
 const RELATIVE_SPECIFIER = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+|@import\s+(?:url\()?)['"](\.{1,2}\/[^'"\n]+)['"]/g

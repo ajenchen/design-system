@@ -69,6 +69,8 @@ README:第二層有一半是生成視圖 / provider 目錄,放不了手寫 READM
 - R7:一區裡同時有生成物與正本 / 手寫檔 = 混住,必須登記(kind=mixed)。
 - R8:charter 的 `review`、findings 的 `expiresOn`、重複群組的 `reviewBy` 日期一到就紅 —— 留下的每一筆都有
   讀者,不是凍結名單。`--now=YYYY-MM-DD` 釘住今天(配對測試證明過期判定只看日期);`--list` 逐筆列出。
+- 引用索引只讀 4 MiB 以下的文字檔(更大的是資料或產物,不當引用來源)。
+- 到期前 30 天起在 release:status 列為快到期(只印、不紅;同 exemption-expiry 的提醒窗)。
 - 數量(未分類 / 孤兒 / 混住 / 重複 / 工作樹未追蹤 / 到期)印在 `npm run release:status` 防線健康,
   發現鍵 `defense-health/repository-ia/<規則>:<對象>`。
 
