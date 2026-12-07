@@ -25,7 +25,7 @@ export const GOVERNANCE_HEALTH_DUE_DAYS = 30
 export const SKILL_RUN_RELATIVE_DIR = 'skill-runs'
 /** workflow_run 類防線「該出手 ≥ 這個次數、成功 0 次」就紅(BL-280:儀器失效重跑近 100 次 0 成功,沒人看見)。與排程升級同一個 2。 */
 export const SHOULD_FIRE_MIN = DEFENSE_ESCALATE_NON_GREEN_STREAK
-/** 零捕獲與假紅看最近幾次 PR CI。AI 推導的觀察窗,不是門檻:結果只是交給 /knowledge-prune 判的候選,不擋任何事。 */
+/** 零捕獲與假紅看最近幾次 PR CI。AI 推導的觀察窗,不是門檻:退不退場交給 /knowledge-prune 判;有候選而沒有未結待辦點名它的鍵 → 合併前停(defenseFindings,BL-313)。 */
 export const CI_HISTORY_WINDOW = 50
 
 const OPEN_STATUSES = new Set(['open', 'in-progress', 'blocked'])
@@ -41,7 +41,7 @@ export function openItemsMentioning(backlogItems, needle) {
 /**
  * 排程升級(T3):連續沒綠 ≥ 2 次 → 必處理;有未結待辦點名那支 workflow 檔 = 有人在處理,否則 blocking。
  * monitors = release-orchestrator readScheduledMonitors 的 monitors 值(每支 { file, name, verdict, kind, nonGreenStreak, nonGreenStreakIsLowerBound })。
- * backlogItems = null 代表讀不到待辦 —— 升級照列,但「有沒有人在處理」量不到,不擋也不說沒人處理。
+ * backlogItems = null 代表讀不到待辦 —— 升級照列,這裡不說沒人處理;是否停由 defenseFindings / defenseMergeStop 判(讀不到 = 停,BL-313)。
  */
 export function escalateScheduledMonitors({ monitors, backlogItems, threshold = DEFENSE_ESCALATE_NON_GREEN_STREAK }) {
   const escalated = []
@@ -245,7 +245,7 @@ export function groupFalseReds({ attempts, backlogItems }) {
 
 /**
  * 零捕獲的退場候選:最近 CI_HISTORY_WINDOW 次 PR CI 裡,最後結論仍是失敗的那幾次(真的擋下過東西)一次都沒失敗過的 job。
- * universe = 最近一次跑完的 job 名;failedRuns = [{ runId, failedJobs }]。只是候選 —— 交給 /knowledge-prune 判,不擋。
+ * universe = 最近一次跑完的 job 名;failedRuns = [{ runId, failedJobs }]。只是候選 —— 退不退場交給 /knowledge-prune 判;沒有未結待辦點名就合併前停(defenseFindings)。
  */
 export function zeroCatchCandidates({ universe, failedRuns }) {
   const caught = new Set((failedRuns || []).flatMap((run) => run.failedJobs || []))
@@ -412,7 +412,7 @@ export function formatDefenseHealthLines(health) {
   const zero = health?.zeroCatch
   if (!zero?.ok) lines.push(`   ⚠️ 零捕獲退場候選:量不到(${zero?.reason || '沒有讀回'})`)
   else {
-    lines.push(`   ⓘ 零捕獲退場候選(最近 ${zero.window} 次 PR CI 有 ${zero.failedRuns} 次失敗,下列 job 一次都沒擋過;交 /knowledge-prune 判,不擋):${zero.candidates.length} 個` +
+    lines.push(`   ⓘ 零捕獲退場候選(最近 ${zero.window} 次 PR CI 有 ${zero.failedRuns} 次失敗,下列 job 一次都沒擋過;退不退場交 /knowledge-prune 判,有候選而沒有未結待辦點名 → 合併前停):${zero.candidates.length} 個` +
       (zero.candidates.length ? `,例 ${zero.candidates.slice(0, 6).join('、')}${zero.candidates.length > 6 ? ' …' : ''}` : ''))
   }
   for (const item of health?.aiSkills || []) {
