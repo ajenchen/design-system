@@ -65,6 +65,14 @@
         ]
       },
       {
+        "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
+        "sha256": "99b8df8ac58b3db7b00adb105db0734b83b2f33e67b68db558f64a941fa82847",
+        "consumers": [
+          "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
+        ]
+      },
+      {
         "path": "packages/design-system/ds-canonical/hooks/lib/spec-default-alignment.mjs",
         "sha256": "13d95ff2fb89ea9d36806d9002c3c046db736d2713e575b95bb963a82c568158",
         "consumers": [
@@ -220,6 +228,7 @@
         "packages/design-system/ds-canonical/hooks/tests/test_check_propose_discipline.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_propose_plain_chinese.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_propose_without_benchmark.sh",
+        "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_sidebar_avatar_canonical.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_solo_workflow.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_spec_class_drift.sh",

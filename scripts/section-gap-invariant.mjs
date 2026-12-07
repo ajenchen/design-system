@@ -85,7 +85,7 @@ import {
 } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import {
-  DOC_HEADING_SETTLE_FRAMES, HEADING_ZONE_SELECTOR, findHeadingZone, installResizeLoopRecorder, installResizeLoopRecorderInPage, listHeadingZonesAfterSettle, listHeadingZonesInPage,
+  DOC_HEADING_GAP_TOL_PX, DOC_HEADING_SETTLE_FRAMES, HEADING_ZONE_SELECTOR, findHeadingZone, installResizeLoopRecorder, installResizeLoopRecorderInPage, listHeadingZonesAfterSettle, listHeadingZonesInPage,
   provokeResizeLoop, readResizeLoopErrors, revealHeadingZones,
 } from './lib/doc-heading-zones.mjs'
 import { bundleDsHarness, compileDsCss, InstrumentError, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
@@ -96,7 +96,8 @@ const SOURCE_ROOT = resolveSourceRoot()
 const staticArg = process.argv.find((a) => a.startsWith('--static='))
 const STATIC = path.resolve(staticArg ? staticArg.slice('--static='.length) : path.join(REPO, 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
-const TOL = 0.6
+// 量到的間距與規則值的容許差(subpixel)只住 lib/doc-heading-zones.mjs 那一份(同一個理由,BL-279 同值只留一份)
+const TOL = DOC_HEADING_GAP_TOL_PX
 const DENSITIES = ['md', 'lg']
 /** 表單 / 分隔線 / FileViewer 資訊面板:被量的元素出現之後再等這麼多格靜止才量。 */
 const SECTION_GAP_SETTLE_FRAMES = 5

@@ -94,6 +94,7 @@ export const HEAD_BOUND_SOURCES = Object.freeze(['git-worktree', 'pr-checks', 'v
 export const FRESH_CONSUMER_CHECK_NAME = 'Verify fresh consumer(packed release → mirror install → setup:all → build)'
 export const BLOCK_MARKER = 'RELEASE-SELF-AUDIT BLOCKER'
 const MAX_RECORD_BYTES = 1024 * 1024
+// @value-role: output-cap — 證據裡最多列幾條路徑 / check(其餘只算數量),不影響判定
 const MAX_LISTED_PATHS = 200
 const USER_VERBATIM_2026_11_17 = '你他媽確定沒有遺漏或亂做其他東西了齁？不要每次我還要再三詢問你你他媽才會知道自己錯在哪'
 

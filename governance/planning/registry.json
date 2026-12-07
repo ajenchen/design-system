@@ -381,6 +381,12 @@
       "reason": "Measured-cost evidence behind the merge-point sentence changed in packages/design-system/ds-canonical/rules/work-process.md v11 (the per-merge-point measurement now has a writer, scripts/agent-token-readback.mjs, a home, governance/merge-points/ledger.json, and a reader, release:status defense health that checks that every merge commit on the branch falls inside the coverage of one entry, one entry per merge point = one merge, push and CI readback): re-reading the local transcripts of the 0.1.0-beta.161 session up to 2026-12-07T02:42:22Z with the corrected attribution rules showed 51 subagents in 23 package groups; 4 of the 12 groups with numeric budgets exceeded them and none of it had been read back. Reference only; the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-07-threshold-source-measurements.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for backlog BL-279 remainder (2) (0.1.0-beta.161 trig2c): re-runnable curl measurement of the demo image hosts (picsum maximum edge 5000, pravatar size cap 1000 and ?img= range 1..70) that the @value-source declarations of scripts/lib/launch-browser.mjs and scripts/demo-people-roster-invariant.mjs point to."
+    },
+    {
       "path": "governance/planning/2026-12-07-trig2b-trigger-measurements.md",
       "status": "reference",
       "executable": false,

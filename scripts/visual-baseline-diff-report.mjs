@@ -43,10 +43,11 @@ import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import pixelmatch from 'pixelmatch'
 import { runClosedGit } from '../packages/governance/src/closed-tool-execution.mjs'
+import { PIXEL_DIFF_PCT_BUDGET } from './lib/visual-audit-exit-policy.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:本 repo 路徑含中文,pathname 會留著百分號編碼(2026-09-22 實測 ENOENT)
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
-const CURATED = 'infra/governance/baseline/visual/curated'
+export const CURATED = 'infra/governance/baseline/visual/curated'
 const ARGS = process.argv.slice(2)
 const arg = (flag, fallback = null) => { const i = ARGS.indexOf(flag); return i >= 0 ? ARGS[i + 1] : fallback }
 const SELFTEST = ARGS.includes('--selftest')
@@ -55,7 +56,8 @@ const OUT = arg('--out', join(ROOT, '.git/governance-runtime/evidence/visual/bas
 const NEW_DIR = arg('--new-dir', null)
 const OLD_DIR = arg('--old-dir', null)
 const SINCE_REF = arg('--since-ref', null)
-export const PIXEL_DIFF_PCT_BUDGET = 0.5 // 與 scripts/visual-audit.mjs 同一個門檻,不另訂(審核包 visual-baseline-review-package.mjs 也從這裡讀)
+// 預算只住 lib/visual-audit-exit-policy.mjs(與 visual-audit.mjs 同一份);這裡轉出,審核包 visual-baseline-review-package.mjs 照舊從這裡讀
+export { PIXEL_DIFF_PCT_BUDGET }
 const PIXELMATCH_THRESHOLD = 0.1
 /**
  * 不得直接接受的分類(SSOT):正式跑出現任一種即 exit 1;審核包與 apply-approved-baselines.mjs 也從這裡讀,不另抄一份。
@@ -128,7 +130,12 @@ export function slugifyStoryTitle(title) {
 export function buildStoryTitleIndex(storyFiles) {
   const index = new Map()
   for (const { path, source } of storyFiles) {
-    const m = /title:\s*['"`]([^'"`]+)['"`]/u.exec(source)
+    // 從 meta 起算(const meta … = / export default {):範例裡的 toast({ title: '…' }) 寫在 meta 前面時,
+    // 檔裡第一個 title: 不是 Storybook 標題(2026-12-07 實測 4 檔:DataTable / Dialog / Accordion 原則 / Empty 規格)
+    const anchor = /(?:const\s+meta\b[^=]*=|export\s+default\s*\{)/u.exec(source)
+    const re = /title:\s*['"`]([^'"`]+)['"`]/gu
+    re.lastIndex = anchor ? anchor.index : 0
+    const m = re.exec(source)
     if (!m) continue
     const dir = path.replace(/\/[^/]+\.stories\.tsx$/u, '')
     index.set(slugifyStoryTitle(m[1]), dir)
@@ -173,11 +180,13 @@ function selftest() {
     { path: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx', source: "const meta = { title: 'Design System/Patterns/Item Anatomy' }" },
     { path: 'packages/design-system/src/components/Select/select.stories.tsx', source: "title: 'Design System/Components/Select/展示'" },
     { path: 'packages/design-system/src/internal/SelectMenu/select-menu.stories.tsx', source: "title: 'Design System/Internal/SelectMenu/展示'" },
+    { path: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', source: "toast({ title: `已複製 SKU ${sku}` })\nconst meta: Meta<typeof DataTable> = { title: 'Design System/Components/DataTable/展示' }" },
   ])
   const cases = [
     ['design-system-components-fileviewer-展示--open-snapshot', 'packages/design-system/src/components/FileViewer'],
     ['design-system-patterns-item-anatomy--inline-action-hover-state', 'packages/design-system/src/patterns/element-anatomy'],
     ['design-system-components-select-展示--modes', 'packages/design-system/src/components/Select'],
+    ['design-system-components-datatable-展示--pinned-columns', 'packages/design-system/src/components/DataTable'],
     ['design-system-components-selectmenu-展示--x', null],
     ['design-system-components-doesnotexist-展示--x', null],
   ]

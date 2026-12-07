@@ -37,7 +37,7 @@ import { settleAfterInteraction, StoryRenderInstrumentError } from './launch-bro
 /** 三種共用元件的標記選擇器(打亂與列舉共用這一份)。 */
 export const HEADING_ZONE_SELECTOR = '[data-spec-heading],[data-spec-desc],[data-example-section]'
 
-/** 標題區底 → 內容頂 與規則值的容許差(subpixel;與 scripts/section-gap-invariant.mjs 的 TOL 同一個理由)。 */
+/** 標題區底 → 內容頂、區段之間 與規則值的容許差(subpixel)。scripts/section-gap-invariant.mjs 的 TOL 也讀這一份(同一個理由,不另寫)。 */
 export const DOC_HEADING_GAP_TOL_PX = 0.6
 
 /** 重畫之後等「沒有 pending」的上限 —— 只是「等不到」的天花板,成功由訊號本身決定(放寬不會造成假綠)。 */

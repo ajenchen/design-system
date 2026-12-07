@@ -69,7 +69,7 @@
     },
     {
       "id": "compile-stories",
-      "argv": ["node", "scripts/compile-stories.mjs", "--all", "--check"],
+      "argv": ["node", "scripts/compile-stories.mjs", "--all", "--check", "--migration-debt-ratchet"],
       "cwd": ".",
       "outputRoots": [],
       "capabilities": ["local"],

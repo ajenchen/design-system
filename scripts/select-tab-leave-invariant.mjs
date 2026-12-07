@@ -37,6 +37,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER, settleAfterInteraction, waitForFocusStable } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { WAIT_CAP_MS } from './lib/ds-source-harness.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -46,8 +47,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const SETTLE_FRAMES = 10
 /** 負向主張(「沒被搶回觸發欄位」)的觀測窗:焦點連續幾個影格不動。Radix 的搶焦點在卸載後的 setTimeout 0,一格之內就看得到 */
 const STABLE_FRAMES = 10
-/** 等證據的天花板(不是「已發生」的代理):超過就是儀器失效 */
-const WAIT_CAP_MS = 10_000
+// 等證據的天花板 WAIT_CAP_MS 只住 lib/ds-source-harness.mjs(同名同義,另 10 支閘也讀那一份;上方 import)
 
 requireStorybookBuild(join(BUILD, 'index.json'))
 

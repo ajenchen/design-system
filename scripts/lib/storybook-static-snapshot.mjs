@@ -42,6 +42,7 @@ const MARKER = 'build-info.json'
 const SNAPSHOT_PREFIX = 'storybook-static-snapshot-'
 const INSTRUMENT_FAIL = 'INSTRUMENT-FAIL'
 // 建置不完整時訊息裡最多點名幾個檔(其餘只給數量)
+// @value-role: output-cap — 建置不完整時訊息最多點名幾個檔(其餘只給數量),不影響判定
 const MAX_NAMED_FILES = 8
 // 正常結束、丟例外都會在 exit 時刪快照;只有被 SIGKILL / 逾時強制中止的那一次會留下(每份約 16MB)。
 // 下一次建快照時順手清掉「超過這個年紀」的殘留 —— 年紀取得夠長,不會刪到別人正在用的那份

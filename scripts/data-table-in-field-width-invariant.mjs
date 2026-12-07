@@ -39,6 +39,7 @@ const SUM_TOL_PX = 1
 
 export const FIXTURE_STORY = 'design-system-components-datatable-展示--in-field-width-contract'
 export const DIALOG_STORY = 'design-system-components-dialog-展示--resize-while-open'
+// @value-role: fixture — 夾具 consumer-width 那格寫的 w-80 換成 px;值跟著夾具走,容差另有 EDGE_TOL_PX
 const CONSUMER_WIDTH_PX = 320 // 夾具 consumer-width 那格的 `w-80`
 /** 對照組注入的樣式(修前:控件列裡的表格依內容寬);以 data-gate-control 標記,量之前先確認它真的在頁面上 */
 const CONTROL_MARK = 'data-table-in-field-width'
