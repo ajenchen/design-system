@@ -25,7 +25,7 @@
  * ── 耗時(2026-12-07 本機實測,8 核、其他代理同時在跑)──
  * 全樹一般模式:29 支 × 2810 檔 → 執行 28256 次、預篩跳過 56044 次、並行 7、1797 秒;那段時間 load average 由 10 升到 100 以上,
  * 子行程平均 444 ms(高度超賣;單支 bash + jq hook 不搶 CPU 時約數十 ms)。CI 分三片平行(ci.yml hooks-ci-replay matrix),
- * 每片約 9.4k 次;CI 倍數沒量過,第一次讀回時以 job log 的秒數校正分片數。新檔模式:16 個新增檔 × 3 provider = 390 次、50 秒(HEAD~30)。
+ * 每片約 9.4k 次;CI 倍數沒量過,第一次讀回時以 job log 的秒數校正分片數。新檔模式:HEAD~32 的 18 個新增檔 × 3 provider = 117 次、61 秒(與「每檔 × 有 PreToolUse Write 註冊且副檔名在範圍內的 hook」逐一算出的 39 × 3 相符)。
  *
  * ── 跟消費端重播一致的部分(改一處看兩處:scripts/governance-check.mjs replayInvocation / interpretReplayResult)──
  * - payload:hook_event_name / tool_name(matcher 裡第一個 Write / Edit / MultiEdit)/ tool_input 帶整份檔(content = new_string = 檔案全文)/
@@ -43,7 +43,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -351,6 +351,8 @@ export async function replayAddedFiles({ root, hooks, base, concurrency }) {
   const tree = join(holder, 'tree')
   const made = spawnSync('git', ['worktree', 'add', '--detach', '--quiet', tree, 'HEAD'], { cwd: root, encoding: 'utf8' })
   if (made.status !== 0) { rmSync(holder, { recursive: true, force: true }); instrument(`git worktree add 失敗:${made.stderr}`) }
+  // 依賴不在 git 裡:worktree 沒有 node_modules,會 import 套件的 hook 在那裡會判成儀器失效;借用同一份已安裝的依賴(一般模式用的也是它)。
+  if (existsSync(join(root, 'node_modules'))) symlinkSync(join(root, 'node_modules'), join(tree, 'node_modules'))
   try {
     for (const file of added) {
       const body = readFileSync(join(root, file), 'utf8')
