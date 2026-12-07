@@ -1552,6 +1552,8 @@ if (SELFTEST) {
   const recordRed = infraErrors.filter((error) => error.startsWith('凍結名單 scripts/synthetic-frozen-baseline.json#record'))
   const realFrozenRed = infraErrors.filter((error) => error.startsWith('凍結名單') && !error.includes('synthetic-frozen-baseline.json') && !error.includes('synthetic-shrink-'))
   const declaredConstRed = infraErrors.filter((error) => error.startsWith('凍結名單 scripts/synthetic-shrink-declared.mjs#PENDING') || error.startsWith('凍結名單 scripts/synthetic-shrink-declared.mjs:'))
+  const pendingLength = locateList('scripts/synthetic-shrink-declared.mjs#PENDING', frozenSynthetic.get('scripts/synthetic-shrink-declared.mjs')).length
+  if (pendingLength !== 2) declaredConstRed.push(`長度實得 ${pendingLength},應為 2`)
   if (recordRed.length || realFrozenRed.length || declaredConstRed.length) ok = false
   console.log(`  ${declaredConstRed.length ? '✗' : '✓'} selftest 凍結名單:程式碼常數的名單有宣告、量得到長度(2 筆)→ 綠(應綠)${declaredConstRed.length ? `,實得 ${declaredConstRed.join(' | ')}` : ''}`)
   // 通用讀者「真的讀」:真的 defense-health.mjs → 讀;把接進防線健康的那一行拿掉(只剩函式定義)→ 不讀
