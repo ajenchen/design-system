@@ -709,6 +709,9 @@ for (const path of unregisteredTopLevel) infraErrors.push(`hook ${path}:在 hook
 const harnessText = harnessSurfaces.filter((surface) => !surface.path.startsWith('synthetic-')).map((surface) => surface.text).join('\n')
 const pairFiles = new Set(pairs.map(({ file }) => file))
 const nightlyTestVia = (file) => (harnessText.includes(`scripts/${file}`) ? 'harness' : pairFiles.has(file) ? 'gate-meta' : 'scheduled-workflow')
+// 只在其他非 PR 面被提到的 test-(技能文件 / 註解 / 發布或手動 workflow):沒有任何逐列清單收它 → 紅(現況 0 支;要嘛接 PR、要嘛進夜間)
+const elsewhereTests = [...byClass.elsewhere.filter((file) => file.startsWith('test-') && !SYNTHETICS.includes(file)), ...(SELFTEST ? ['test-synthetic-elsewhere-only.mjs'] : [])]
+for (const file of elsewhereTests) infraErrors.push(`scripts/${file}:test- 腳本只在其他非 PR 面被提到(技能文件 / 註解 / 發布或手動 workflow),沒有逐列清單收它 —— 接上 PR(ci.yml)或夜間(harness inventory 會把它列進 nightlyTests)`)
 const nightlyTestsActual = byClass.nightly.filter((file) => file.startsWith('test-') && !SYNTHETICS.includes(file)).sort()
 const nightlyGroups = registry.nightlyTests?.groups
 if (!nightlyGroups || typeof nightlyGroups !== 'object') infraErrors.push('failure-class-registry.json 沒有 nightlyTests.groups —— 只在夜間的 test- 腳本沒有逐支列')
@@ -867,9 +870,9 @@ console.log(`掃描 ${scripts.length} 支 scripts/*.mjs;寬口徑(CI workflow �
 console.log(`workflow 分 lane:PR ${Object.keys(workflowsIn('pr')).sort().join(' ')} | 只有排程 ${Object.keys(workflowsIn('scheduled')).sort().join(' ')} | 其他 ${Object.keys(workflowsIn('other')).length} 支`)
 console.log(`名字像閘/測試的 ${gateLike.length} 支,分四類:`)
 console.log(`  PR 可達:${byClass.pr.length} 支`)
-console.log(`  只在夜間可達:${byClass.nightly.length} 支 —— 名字像閘的 ${nightlyOnly.length} 支棘輪(baseline ${baseline.nightlyOnlyCount});test- 開頭 ${tests(byClass.nightly)} 支只列數`)
+console.log(`  只在夜間可達:${byClass.nightly.length} 支 —— 名字像閘的 ${nightlyOnly.length} 支棘輪(baseline ${baseline.nightlyOnlyCount});test- 開頭 ${tests(byClass.nightly)} 支逐支列在 failure-class-registry.json nightlyTests(對不上就紅)`)
 for (const f of nightlyOnly) console.log(`    · scripts/${f}`)
-console.log(`  只在其他非 PR 面被提到(技能文件 / 註解 / 發布或手動 workflow):${byClass.elsewhere.length} 支 —— 名字像閘的 ${elsewhereOnly.length} 支棘輪(baseline ${baseline.elsewhereOnlyCount});test- 開頭 ${tests(byClass.elsewhere)} 支只列數`)
+console.log(`  只在其他非 PR 面被提到(技能文件 / 註解 / 發布或手動 workflow):${byClass.elsewhere.length} 支 —— 名字像閘的 ${elsewhereOnly.length} 支棘輪(baseline ${baseline.elsewhereOnlyCount});test- 開頭 ${tests(byClass.elsewhere)} 支(nightlyTests 只收只在夜間跑的;這一類出現 test- 要接上 PR 或夜間)`)
 for (const f of elsewhereOnly) console.log(`    · scripts/${f}`)
 console.log(`  沒人呼叫(孤兒):${orphans.length} 支(baseline ${baseline.count};其中刻意只手動跑、理由已記 ${Object.keys(manualOnly).length - staleManual.length} 支)`)
 for (const [f, why] of Object.entries(manualOnly)) if (orphans.includes(f)) console.log(`    · 刻意只手動跑:scripts/${f} —— ${why}`)
@@ -1019,6 +1022,7 @@ if (SELFTEST) {
     [`nightlyTests:scripts/${firstNightly}`, '清單沒有'],
     ['nightlyTests.groups.harness:scripts/test-synthetic-ghost-nightly.mjs', '已不是只在夜間跑'],
     [`hook 共用檔 ${HOOKS_REL}lib/_synthetic_orphan_shared.sh`, '沒有任何已註冊的 hook'],
+    ['scripts/test-synthetic-elsewhere-only.mjs', '只在其他非 PR 面被提到'],
   ]
   for (const [prefix, phrase] of infraExpected) {
     const pass = Boolean(firstNightly) && infraErrors.some((error) => error.startsWith(prefix) && error.includes(phrase))
