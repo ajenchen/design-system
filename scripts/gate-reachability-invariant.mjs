@@ -117,7 +117,7 @@ import {
   stripCodeCommentLines,
 } from './lib/workflow-invocation-surface.mjs'
 import { judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from './lib/defense-trigger-model.mjs'
-import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, declarationHome, declarationsAt, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, ruleCoverage, judgeDue, sectionOf, verifyDeclarations } from './lib/implements-trace.mjs'
+import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, declarationHome, declarationsAt, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, ruleCoverage, judgeDue, ownSection, sectionOf, verifyDeclarations } from './lib/implements-trace.mjs'
 import { spawnSync } from 'node:child_process'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -800,8 +800,8 @@ const textOnlyRules = Array.isArray(registry.textOnlyRules) ? [...registry.textO
 if (SELFTEST) {
   // 合成規則檔:第一、二條有宣告實作;第五條列 textOnly(sha 對)→ 不紅;第三條兩者皆無 → 紅;第四條 textOnly 的 sha 舊了 → 紅;
   // 第二條有實作卻也列 textOnly → 自相矛盾,紅
-  textOnlyRules.push({ ref: `${TRACE_RULES}#第五條`, sha: hashSection(sectionOf(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第五條')), reason: '合成對照組:只有文字、沒有機械面的一條' })
-  textOnlyRules.push({ ref: `${TRACE_RULES}#第二條`, sha: hashSection(sectionOf(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第二條')), reason: '合成對照組:明明有實作卻列成只有文字' })
+  textOnlyRules.push({ ref: `${TRACE_RULES}#第五條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第五條')), reason: '合成對照組:只有文字、沒有機械面的一條' })
+  textOnlyRules.push({ ref: `${TRACE_RULES}#第二條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第二條')), reason: '合成對照組:明明有實作卻列成只有文字' })
   textOnlyRules.push({ ref: `${TRACE_RULES}#第四條`, sha: '000000000000', reason: '合成對照組:列的時候的雜湊已經舊了' })
 }
 const textOnlyErrors = []
@@ -815,7 +815,8 @@ for (const entry of textOnlyRules) {
   // 同一段(段落文字相同,不論定位怎麼寫)已有宣告實作 → 自相矛盾
   const implementers = [...traceJudgement.byRef].filter(([declRef]) => declRef.startsWith(`${file}#`) && sectionOf(readCanonical(file), file, declRef.slice(file.length + 1)) === section).flatMap(([, programs]) => programs)
   if (implementers.length) textOnlyErrors.push(`textOnlyRules ${ref}:已有程式宣告實作這一段(${implementers.join('、')}),不是「只有文字」—— 拿掉這筆`)
-  if (entry.sha !== hashSection(section)) textOnlyErrors.push(`textOnlyRules ${ref}:這段改過了(目前雜湊 ${hashSection(section)})—— 重新判它是不是仍只有文字;仍是就更新 sha,有了可判的條件就寫實作`)
+  const own = ownSection(readCanonical(file), file, ref.slice(cut + 1))
+  if (entry.sha !== hashSection(own)) textOnlyErrors.push(`textOnlyRules ${ref}:這段改過了(目前雜湊 ${hashSection(own)})—— 重新判它是不是仍只有文字;仍是就更新 sha,有了可判的條件就寫實作`)
 }
 const ruleFiles = SELFTEST ? [...RULE_FILES, { file: TRACE_RULES }] : RULE_FILES
 const coverage = ruleCoverage(ruleFiles, readCanonical, new Set([...traceJudgement.byRef.keys(), ...textOnlyRules.map((entry) => String(entry?.ref ?? ''))]))

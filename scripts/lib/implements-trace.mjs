@@ -264,6 +264,21 @@ export function judgeQuoteChanges(changed) {
 }
 
 /**
+ * textOnlyRules 綁的「單位自己的文字」:標題 = 標題行到下一個任何級標題(扣掉 M-rule 列,列是自己的單位);
+ * 其餘定位(標記 / M-rule 列 / JSON)= sectionOf。不綁整棵子樹:子段改了不該讓「上層只有文字」那筆跟著重判。
+ */
+export function ownSection(text, file, anchor) {
+  if (!/\.md$/.test(file)) return sectionOf(text, file, anchor)
+  const range = markdownRange(text, anchor)
+  if (!range) return null
+  if (range.kind !== 'heading') return sectionOf(text, file, anchor)
+  const outline = markdownOutline(text)
+  const heading = outline.headings.find((h) => h.start === range.start)
+  const rowLines = new Set(outline.rows.map((r) => r.start))
+  return outline.lines.slice(heading.start, heading.ownEnd).filter((line, k) => !rowLines.has(heading.start + k)).join('\n')
+}
+
+/**
  * (h)反方向:規則檔每一段的覆蓋。單位 = 標題自己的文字(到下一個任何級的標題,扣掉 M-rule 列)、每一列 M-rule。
  * 標題單位由「宣告 / textOnly 指到它或它的上層標題」覆蓋;M-rule 列只由指到那一列的覆蓋(上層標題不代表每一條 M-rule 都有實作)。
  * @param {{ file: string, section?: string }[]} ruleFiles
