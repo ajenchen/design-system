@@ -180,10 +180,14 @@ export function dueAiSkills({ branchCommits, deepAuditLastAt, governanceHealthLa
 export function dueHumanReviews({ rows = [], branchChanges, lastRun }) {
   const out = []
   for (const row of rows) {
-    const due = row?.humanDue
+    const own = row?.humanDue
+    // chained:沿用 parent 的路徑條件、比自己的執行紀錄(parent 是機械觸發 / 不在 rows 裡 = 跟著 parent 跑,這裡不另提);
+    // requested:只在 user 要求時跑,沒有檔案改動可比 → 不提(gate-reachability 驗它只給 on-demand / service)
+    const parent = own?.when === 'chained' ? rows.find((candidate) => candidate?.id === own.parent) : null
+    const due = parent ? { ...parent.humanDue, source: own.source } : own
     if (!due || !Array.isArray(due.paths)) continue
     const skill = String(row.id).replace(/^[a-z-]+:/, '')
-    const where = `${due.source?.file}「${due.source?.quote}」`
+    const where = `${due.source?.file}「${due.source?.quote}」${parent ? `(跟著 ${parent.id} 的條件)` : ''}`
     if (!Array.isArray(branchChanges)) { out.push({ id: row.id, skill, state: 'unmeasured', reason: '讀不到這條分支的改動(git log origin/main..HEAD)—— 不當成沒碰到', files: [] }); continue }
     const touches = (file) => (due.when === 'added' ? file.status === 'A' : true)
       && due.paths.some((prefix) => file.path === prefix || file.path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))

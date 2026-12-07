@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:24e949c8fa1a952b0fac5002bfe04adc2f02f157c9f9ae791eada395a6b969e3",
+      "hash": "sha256:9817c7b1aa1356ed10545b7d222f08a5ade1c250c386f78b169af5332d69ba83",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:5063939a9a48a069db8d4494598bdf752a0a274b12983ff7e112a63cbc74612a",
+      "hash": "sha256:93fe431b964c67aebc3fa468d6cb3553e94ee348b03040ca8d2a876bb2bf1ca6",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1566,12 +1566,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a920947737d689006869cb494870168854c5db157453ae04b27c4248b21cfb06",
+      "hash": "sha256:b0e44fcace88f3261802a4810337a046de5ffeb1fa448d91fe3662eb08b5600a",
       "id": "gate-meta-test-inventory-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/gate-meta-test-inventory.mjs",
-      "size": 24930,
+      "size": 25132,
       "type": "file"
     },
     {
@@ -1620,12 +1620,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5f403db0db88d9b2c30221c23d6217c535ea9bd78c7c1ace67ddbcfd4fc48023",
+      "hash": "sha256:e3206f42ddeaa3936338e1b01128caddbcfcd8bcc8abd022f3c047a2ee729f65",
       "id": "github-mutation-boundary-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/github-mutation-boundary.mjs",
-      "size": 27541,
+      "size": 27866,
       "type": "file"
     },
     {
@@ -2709,8 +2709,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 63,
-      "hash": "sha256:c1c4b43205adca3bcc35c7c61fd6a9764196c0b77a127d1db92323b0e43ecb21",
+      "files": 64,
+      "hash": "sha256:29efcea6e8c8515187d27a06d00328fad47b7cd3953df2325453e3696c145558",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3085,7 +3085,7 @@
         "scripts/generated/"
       ],
       "files": 921,
-      "hash": "sha256:f9c0b5845977330a96636aa87af2af4e3fa3860221456ef9f7bdd3cf3e1896c9",
+      "hash": "sha256:650a9ff613f61b0787211caa3c0e6294b8fbd1ea7567da1ec503d1cbbc1faef1",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3471,10 +3471,10 @@
           "targetDigest": "sha256:c428d63fe97668299bdf5228bb81f8995e3c2db152171913c9518c24a3c6ad5c"
         },
         {
-          "expectedTargetDigest": "sha256:d3e640a3072ff4fa617422a9485df13416a2b90a374025a999352f18c4ad9106",
+          "expectedTargetDigest": "sha256:496fea64e2a2529af66d41b11a8071a51712bf79e14f834bb9c6bd6f0e951b86",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:8d10872f5d3e019f3fb170fd06ba140565af03f303f8f88bce33039686edec54",
-          "targetDigest": "sha256:d3e640a3072ff4fa617422a9485df13416a2b90a374025a999352f18c4ad9106"
+          "sourceDigest": "sha256:ae299d220e442947b7b3d1b319a0708d67802df521e67d494c2804a24ccf68f1",
+          "targetDigest": "sha256:496fea64e2a2529af66d41b11a8071a51712bf79e14f834bb9c6bd6f0e951b86"
         },
         {
           "expectedTargetDigest": "sha256:cd705962dcc51e54df83b8902cfb44f43f641d9c10570ab70316f54e5943b5af",
@@ -3710,10 +3710,10 @@
           "targetDigest": "sha256:722c0fb193a521dede37cbff809de500a3bd94b1ecb616621cd9a12fe511aafc"
         },
         {
-          "expectedTargetDigest": "sha256:4a0ac1646e9de2581851f05c1f96401f7238a35058e91aeb9662c3e02625f07d",
+          "expectedTargetDigest": "sha256:2051ad4426bdc608bcb82cb20ba58932e8b5dee3019962ac60561396e17c2521",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:8d10872f5d3e019f3fb170fd06ba140565af03f303f8f88bce33039686edec54",
-          "targetDigest": "sha256:4a0ac1646e9de2581851f05c1f96401f7238a35058e91aeb9662c3e02625f07d"
+          "sourceDigest": "sha256:ae299d220e442947b7b3d1b319a0708d67802df521e67d494c2804a24ccf68f1",
+          "targetDigest": "sha256:2051ad4426bdc608bcb82cb20ba58932e8b5dee3019962ac60561396e17c2521"
         },
         {
           "expectedTargetDigest": "sha256:2854ffe17becbb57bf48434bbd48b853e3e5010794017e8a3defc23a34182774",

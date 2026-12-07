@@ -46,6 +46,7 @@ const ROOT = rootIndex === -1 ? process.cwd() : path.resolve(process.argv[rootIn
 const errors = []
 const A = path.join(ROOT, 'AGENTS.md')
 const C = path.join(ROOT, 'CLAUDE.md')
+// @value-source: AGENTS.md(檔頭:整條鏈必守預設 32KiB)
 const CODEX_PROJECT_DOC_MAX_BYTES = 32 * 1024
 const PACKAGE_AGENTS_SOURCE = path.join(ROOT, 'scripts/package-role-sources/AGENTS.package.md')
 const PACKAGE_CLAUDE_SOURCE = path.join(ROOT, 'scripts/package-role-sources/CLAUDE.package.md')

@@ -189,6 +189,13 @@
    "id": "workflow:composition-fidelity.yml",
    "trigger": "on-demand",
    "reason": "service",
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": ".github/workflows/composition-fidelity.yml",
+     "quote": "PR 那一步失敗時不上傳差異圖,要看圖在這裡按一次"
+    }
+   },
    "retire": "PR CI 那一步(ci.yml「Composition fidelity」)失敗時也上傳差異圖後退場;排程那份 2026-12-07 已退場(與 PR CI 逐字重複 = T6)"
   },
   {
@@ -245,12 +252,26 @@
    "id": "workflow:changeset-version.yml",
    "trigger": "on-demand",
    "reason": "service",
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": ".github/workflows/changeset-version.yml",
+     "quote": "Maintainer 明確 dispatch"
+    }
+   },
    "retire": "版號改由 release:auto 自動處理、一季沒人手動派工時退場"
   },
   {
    "id": "workflow:story-screenshots.yml",
-   "trigger": "human",
-   "reason": "T1",
+   "trigger": "on-demand",
+   "reason": "service",
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": ".github/workflows/story-screenshots.yml",
+     "quote": "本機 sandbox 無法啟動瀏覽器時用"
+    }
+   },
    "retire": "截圖檢視改由檢視頁自動產生時退場"
   },
   {
@@ -288,6 +309,14 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 300,
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:component-quality-gate",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md",
+     "quote": "`/component-quality-gate` Ship phase + `/new-component` Phase 4.5"
+    }
+   },
    "retire": "確定性部分已在 PR CI(check:deep-audit/code-quality);技能只剩細看報告,一季沒人叫就退場"
   },
   {
@@ -295,6 +324,13 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 3600,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/codex-collab/SKILL.md",
+     "quote": "use when a second opinion or adversarial comparison is required"
+    }
+   },
    "retire": "跨 provider 協作改由 independent-review 一支承擔時退場"
   },
   {
@@ -306,9 +342,16 @@
   },
   {
    "id": "skill:codify-principle",
-   "trigger": "human",
-   "reason": "T1",
+   "trigger": "on-demand",
+   "reason": "service",
    "costSeconds": 1800,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/codify-principle/SKILL.md",
+     "quote": "Invoke when user says「我想加一條設計原則 X」「新原則 Y」(user 主動叫"
+    }
+   },
    "retire": "新設計原則的落地全由 ensure-canonical 承擔時併入"
   },
   {
@@ -343,6 +386,13 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 14400,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md",
+     "quote": "Use only when the task or deliverable explicitly requests independent review"
+    }
+   },
    "retire": "跨 provider 深度稽核不再被要求時退場"
   },
   {
@@ -350,6 +400,13 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 3600,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md",
+     "quote": "Invoke via /delivery-handoff when user says「要交付」「handoff」「交付文件」"
+    }
+   },
    "retire": "交付包改由 storybook 自動產生時退場"
   },
   {
@@ -378,6 +435,13 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 120,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/governance-status/SKILL.md",
+     "quote": "Use when asked for governance status"
+    }
+   },
    "retire": "治理狀態全部由 governance:check 輸出時退場"
   },
   {
@@ -385,6 +449,13 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 3600,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/independent-review/SKILL.md",
+     "quote": "Use only when the task or deliverable explicitly requests independent review"
+    }
+   },
    "retire": "不再要求跨 provider 第二意見時退場"
   },
   {
@@ -399,6 +470,19 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 7200,
+   "humanDue": {
+    "when": "added",
+    "paths": [
+     "packages/design-system/src/components/"
+    ],
+    "endsWith": [
+     ".spec.md"
+    ],
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/new-component/SKILL.md",
+     "quote": "or is about to `mkdir packages/design-system/src/components/Xyz`"
+    }
+   },
    "retire": "新元件流程併入 component-quality-gate 時退場"
   },
   {
@@ -406,6 +490,14 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 1800,
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:component-quality-gate",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md",
+     "quote": "auto-invoked by `/component-quality-gate` Phase 4.5 (advanced mode)"
+    }
+   },
    "retire": "效能指標全部有確定性量具進 CI 時退場"
   },
   {
@@ -413,6 +505,13 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 7200,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/product-story-film/SKILL.md",
+     "quote": "使用者說要做宣傳影片、產品影片、介紹片、形象片"
+    }
+   },
    "retire": "不再製作產品影片時退場"
   },
   {
@@ -447,6 +546,13 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 7200,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/prototype/SKILL.md",
+     "quote": "Invoke via /prototype ONLY when user explicitly uses the words"
+    }
+   },
    "retire": "產品不再需要比稿式原型(一季沒人叫)時退場"
   },
   {
@@ -461,6 +567,14 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 1800,
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:design-system-audit",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md",
+     "quote": "auto-chained by /design-system-audit Dim 23 when un-migrated components found"
+    }
+   },
    "retire": "全部元件完成 componentMeta 遷移(compile-stories 0 略過)後退場"
   },
   {
@@ -475,6 +589,14 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 1800,
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:component-quality-gate",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/ux-audit/SKILL.md",
+     "quote": "auto-invoked by `/component-quality-gate` Phase 4.5 (advanced mode)"
+    }
+   },
    "retire": "鍵盤 / 焦點 / ARIA 全部有瀏覽器閘時退場"
   },
   {

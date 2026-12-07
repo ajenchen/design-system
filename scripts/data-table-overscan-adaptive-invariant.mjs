@@ -60,6 +60,7 @@ const BUILD = arg('build', join(REPO, 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const AG_GRID_ROW_BUFFER = 10
 const MIN_OVERSCAN = 5
+// @value-source: governance/planning/2026-09-06-focus-and-drag-remediation.md(長工界線 50ms = W3C Long Tasks API 逐字)
 const LONG_TASK_MS = 50
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 

@@ -295,6 +295,7 @@ export function classifyImageFailure(url, context = {}) {
 // ── 示範圖主機的真站行為模型(2026-10-14 以 curl 逐一實測;改模型前先實測,不准推定)──────────────────────────────
 // 本機合成圖的尺寸上限(記憶體):picsum 真站接受到 5000(5000 → 200、5001 → 400),4001–5000 真站有圖但本機不合成 → 照常走網路
 const DEMO_IMAGE_MAX_EDGE = 4000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md(picsum /5000 → 5000 × 5000、/5001 → 400)
 const PICSUM_MAX_EDGE = 5000
 const routeMissing = (why) => Object.freeze({ kind: 'missing', why })
 const routeImage = (width, height) => Object.freeze({ kind: 'image', width, height })
@@ -330,6 +331,7 @@ function picsumRoute(url) {
 }
 // i.pravatar.cc(實測):/<S> → S×S 正方形,S > 1000 或 S = 0 一律 1000×1000(/1001、/2000、/0 皆 1000×1000);
 // 它對任何路徑都回圖(/、/abc、/128/128 皆 200),所以沒有 missing;不是單一數字段的形狀不在模型裡 → 照常走網路
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md(pravatar 要 1001 回 1000 × 1000)
 const PRAVATAR_MAX_EDGE = 1000
 function pravatarRoute(url) {
   const parts = url.pathname.split('/').filter(Boolean)

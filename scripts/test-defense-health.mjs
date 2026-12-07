@@ -207,6 +207,21 @@ test('人為觸發的「該由人看」(dueHumanReviews):碰到宣告的路徑�
   assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: null, lastRun: none })[0].state, 'unmeasured')
   assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: () => ({ state: 'unreadable', reason: '壞檔' }) })[0].state, 'unmeasured')
   assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: () => { throw new Error('EACCES') } })[0].state, 'unmeasured')
+  // chained:沿用 parent 的路徑條件、比自己的執行紀錄(parent 自己跑過不算 child 跑過);parent 不在 rows(機械觸發)→ 不另提
+  //(BL-279 0.1.0-beta.161 trig2c:humanRowsWithoutDue 收掉時加的兩種寫法)
+  const child = { id: 'skill:ux-audit', humanDue: { when: 'chained', parent: 'skill:component-quality-gate', source: { file: 'x/SKILL.md', quote: 'auto-invoked by `/component-quality-gate` Phase 4.5' } } }
+  const lastRunOf = (skill) => (skill === 'component-quality-gate' ? { state: 'read', at: at('2026-12-07T00:00:00Z') } : { state: 'none' })
+  const chainedOut = dueHumanReviews({ rows: [gate, child], branchChanges: changes, lastRun: lastRunOf })
+  assert.deepEqual(chainedOut.map((item) => [item.skill, item.state]), [['component-quality-gate', 'ok'], ['ux-audit', 'due']], 'child 比自己的紀錄,不吃 parent 的')
+  assert.deepEqual(chainedOut[1].files, ['fixture/components/Rating/rating.spec.md'], 'child 沿用 parent 的 added + endsWith')
+  assert.match(chainedOut[1].reason, /跟著 skill:component-quality-gate 的條件/)
+  assert.deepEqual(dueHumanReviews({ rows: [gate, child], branchChanges: edits, lastRun: none }), [], 'parent 條件不成立 → child 也不列')
+  const orphanChild = { ...child, humanDue: { ...child.humanDue, parent: 'skill:design-system-audit' } }
+  assert.deepEqual(dueHumanReviews({ rows: [orphanChild], branchChanges: changes, lastRun: none }), [], 'parent 是機械觸發(不在人為列裡)→ 跟著 parent 跑,不另提')
+  // requested:只在 user 要求時跑,沒有檔案改動可比 → 不提(也不量不到)
+  const service = { id: 'skill:prototype', humanDue: { when: 'requested', source: { file: 'x/SKILL.md', quote: 'Invoke via /prototype ONLY when user explicitly uses the words' } } }
+  assert.deepEqual(dueHumanReviews({ rows: [service], branchChanges: changes, lastRun: none }), [])
+  assert.deepEqual(dueHumanReviews({ rows: [service], branchChanges: null, lastRun: none }), [], 'requested 不靠分支改動,讀不到分支也不列')
   // 印出來:👀 + 記錄指令;不擋(不進 defenseMergeStop)
   const lines = formatDefenseHealthLines({ schedules: null, shouldFire: [], humanReviews: out, humanRowsDeclared: 2 }).join('\n')
   assert.match(lines, /👀 \/component-quality-gate:該由人看\(不擋\).*rating\.spec\.md.*--record-run=component-quality-gate/)

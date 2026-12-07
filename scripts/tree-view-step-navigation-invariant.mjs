@@ -63,6 +63,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const FIXTURE = 'design-system-components-treeview-展示--step-navigation-contract'
 const SHOWCASE = 'design-system-components-treeview-展示--stepper'
 /** 連點保護的時間窗(tree-step-navigation.ts STEP_REPEAT_CLICK_WINDOW_MS)。每個手勢之前與上一下點擊隔開超過它,手勢彼此不會被當成同一串 */
+// @value-source: packages/design-system/src/components/TreeView/tree-view.spec.md(連點保護:離上一下不到 500 毫秒)
 const WINDOW_MS = 500
 
 requireFreshStorybookBuild(BUILD, [

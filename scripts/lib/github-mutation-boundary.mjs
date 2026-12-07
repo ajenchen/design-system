@@ -6,7 +6,9 @@ export const GITHUB_MUTATION_BOUNDARY_CONTRACT_PATH = 'infra/governance/provider
 export const GITHUB_API_VERSION = '2022-11-28'
 export const EMPTY_BYPASS_ACTORS_SHA256 = '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
 export const NULL_ENVIRONMENT_POLICY_SHA256 = '74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b'
+// @value-source: infra/governance/providers/github-mutation-boundary-contract.json(freshnessPolicy.maximumObservationAgeSeconds;本檔 :136 逐值比對契約)
 export const GITHUB_MUTATION_BOUNDARY_MAXIMUM_OBSERVATION_AGE_SECONDS = 3600
+// @value-source: infra/governance/providers/github-mutation-boundary-contract.json(freshnessPolicy.minimumRemainingValiditySeconds;本檔 :137 逐值比對契約)
 export const GITHUB_MUTATION_BOUNDARY_MINIMUM_REMAINING_VALIDITY_SECONDS = 300
 
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/

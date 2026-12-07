@@ -237,6 +237,7 @@ export const GATE_META_LANE_OUTER_RESERVE_MS = 60_000
 const LANE_ID = /^[a-z][a-z0-9-]*$/
 const META_TEST_PATH = /^scripts\/test-[A-Za-z0-9._-]+\.mjs$/
 const MIN_BUDGET_MS = 1_000
+// @value-source: infra/governance/schemas/harness-registry.schema.json(timeoutMs maximum 21600000;harness 那一列 = lane 預算 + 外層保留,infra/governance/lib/harness-registry.mjs 逐值比對)
 const MAX_LANE_TOTAL_MS = 21_600_000 - GATE_META_LANE_OUTER_RESERVE_MS
 
 function laneFail(message) {

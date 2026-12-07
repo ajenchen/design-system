@@ -94,11 +94,14 @@ const SOURCES = [
 // 中心偏離容許值 = horizontal-overflow.spec.md「閘」句的「容器中心 ±2px」(唯一一份規範數字)。原名 TOLERANCE 與
 // switch-thumb-ring-invariant.mjs 的 TOLERANCE = 8 撞名被 named-constant-drift 抓到 —— 那支的 8 是截圖每通道色差(/255),
 // 與這裡的像素距離無關、不是同一個值的兩份,改名分開(2026-11-12)。
+// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md(「閘」:容器中心 ±2px)
 const CENTER_TOLERANCE_PX = 2
 // 兩側遮擋最寬的估值(scroll 模式:箭頭 32 + 淡出 16)。只用在「還沒量之前」要先估的兩處 —— 找右側半露的項目、
 // 自備幾何的可視寬下限;判定用的遮擋寬度一律從實際的 mask-image 讀(maskObstruction),不用這個數字。
+// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md(「遮擋」:scroll 模式 48px)
 const WIDEST_OBSTRUCTION_PX = 48
 // menu 模式右側淡出的寬度:項目右緣超過「可視寬 − 這個值」= 沒有完整可讀
+// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md(「遮擋」:menu 模式 16px)
 const MENU_FADE_PX = 16
 // 「不是兩端夾住」的餘量:置中所需的 scrollLeft 離兩端至少這麼遠,這一格才算量到「真的在中心」。
 // 必須 > CENTER_TOLERANCE_PX:這樣拿掉 primitive(scrollLeft 留在 0)時,項目中心離容器中心至少這麼遠 → 對照組必紅。

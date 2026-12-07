@@ -51,6 +51,7 @@ import { createRequire } from 'node:module'
 const TOL = 1
 
 /** 格內最多幾顆(item-anatomy.spec.md「格內滑過才出現的鈕」;一手對照 governance/planning/2026-12-06-bl251-cell-hover-actions-overlay.md) */
+// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md(「格內滑過才出現的鈕」:一格最多兩顆)
 const MAX_OVERLAY_ACTIONS = 2
 /** 鈕底下「沒有字」的上限 / 「有字」的下限(像素比例;字是 14px 的中文 / 英文,一顆鈕 24×24 底下有字時實量 ≥ 8%) */
 const INK_GONE = 0.005

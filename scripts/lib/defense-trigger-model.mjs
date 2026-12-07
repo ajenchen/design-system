@@ -136,20 +136,46 @@ export function validateDefenseRow(row) {
     errors.push(`${tag}:implementedBy 必須是路徑字串陣列`)
   }
   // 人為觸發的到期條件(T1「需要人看由機器偵測提出」;判定 = scripts/lib/defense-health.mjs dueHumanReviews)。
-  // 路徑存在、出處那一句真的在那個檔裡,由呼叫端(gate-reachability)讀檔驗。
+  // 三種寫法(rule-placement.md「觸發層級」落地「人為觸發的到期條件」):
+  //   added / changed —— 自己的路徑條件;chained —— 跟著 parent 那一列(parent 是人為觸發就沿用它的路徑條件,是機械觸發就跟著它跑);
+  //   requested —— 只給 user 主動叫的服務(on-demand / service):觸發是對話裡的要求,沒有檔案改動可偵測,出處要是它自己檔裡寫著「何時叫」的那一句。
+  // 路徑存在、出處那一句真的在那個檔裡、parent 存在、出處是自己的檔,由呼叫端(gate-reachability)讀檔驗。
   if (row.humanDue !== undefined) {
     const due = row.humanDue
     const strings = (value) => Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string' && item.trim() && !item.includes('..'))
     if (!['human', 'on-demand'].includes(row.trigger)) errors.push(`${tag}:humanDue 只給人為觸發(human)/ user 主動叫(on-demand)的列`)
     if (!due || typeof due !== 'object' || Array.isArray(due)) errors.push(`${tag}:humanDue 必須是 object`)
     else {
-      if (!['added', 'changed'].includes(due.when)) errors.push(`${tag}:humanDue.when 必須是 added(只算新增的檔)/ changed`)
-      if (!strings(due.paths)) errors.push(`${tag}:humanDue.paths 必須是非空的路徑前綴陣列`)
-      if (due.endsWith !== undefined && !strings(due.endsWith)) errors.push(`${tag}:humanDue.endsWith 必須是非空的副檔名陣列`)
+      if (!HUMAN_DUE_WHEN.includes(due.when)) errors.push(`${tag}:humanDue.when 必須是 added(只算新增的檔)/ changed / chained(跟著 parent)/ requested(只在 user 要求時)`)
+      if (['added', 'changed'].includes(due.when)) {
+        if (!strings(due.paths)) errors.push(`${tag}:humanDue.paths 必須是非空的路徑前綴陣列`)
+        if (due.endsWith !== undefined && !strings(due.endsWith)) errors.push(`${tag}:humanDue.endsWith 必須是非空的副檔名陣列`)
+      } else if (due.paths !== undefined || due.endsWith !== undefined) {
+        errors.push(`${tag}:humanDue.when = ${due.when} 不得另寫 paths / endsWith(條件不是自己的路徑;要路徑條件就寫 added / changed)`)
+      }
+      if (due.when === 'chained' && !hasText(due.parent, 3)) errors.push(`${tag}:humanDue.when = chained 要寫 parent(清單裡那一列的 id,例 skill:component-quality-gate)`)
+      if (due.when !== 'chained' && due.parent !== undefined) errors.push(`${tag}:humanDue.parent 只給 when = chained`)
+      if (due.when === 'requested' && !(row.trigger === 'on-demand' && row.reason === 'service')) {
+        errors.push(`${tag}:humanDue.when = requested 只給 user 主動叫的服務(trigger on-demand + reason service)—— 人為觸發(T1)的列是防線,到期要由機器偵測(rule-placement.md「觸發層級」T1)`)
+      }
       if (!hasText(due.source?.file, 3) || !hasText(due.source?.quote, 8)) errors.push(`${tag}:humanDue.source 要寫 { file, quote } —— 寫著「什麼時候該跑」的那一句(逐字)`)
     }
   }
   return errors
+}
+
+/** humanDue.when 的四種值(見 validateRow 註解)。 */
+export const HUMAN_DUE_WHEN = ['added', 'changed', 'chained', 'requested']
+/** humanDue.when = chained 時 parent 可以是哪些觸發:人為觸發(沿用它的路徑條件)或機械觸發(跟著它跑)。on-demand 的 parent 自己就只在被叫時跑,不算到期條件。 */
+export const HUMAN_DUE_CHAIN_PARENT_TRIGGERS = ['human', 'ai-mechanical', 'pr-ci', 'scheduled', 'release']
+
+/** 清單列自己的檔(技能 → canonical SKILL.md、workflow → .github/workflows/<檔>);其他種類 = null。 */
+export function defenseRowOwnFile(id) {
+  const skill = /^skill:([a-z0-9-]+)$/.exec(String(id))
+  if (skill) return `packages/design-system/ds-canonical/skills/${skill[1]}/SKILL.md`
+  const workflow = /^workflow:([A-Za-z0-9._-]+\.ya?ml)$/.exec(String(id))
+  if (workflow) return `.github/workflows/${workflow[1]}`
+  return null
 }
 
 const TRIGGER_LANE = { 'pr-ci': 'pr', scheduled: 'scheduled', release: 'release' }

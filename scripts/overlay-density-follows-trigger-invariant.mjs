@@ -68,6 +68,7 @@ const TIER_NAME = { md: '標準', lg: '寬鬆' }
 const OVERLAY_DENSITY_TOLERANCE_PX = 0.5
 // density.spec.md 情境 1 表 Popover 列(:68):鎖 data-layout-space="md";md 的 --layout-space-loose = 16(tokens/layoutSpace/layoutSpace.css)。
 // 這個數字過時(md 的 loose 改了)由 assertPassFloors 以「儀器失效」指出,不會被說成產品紅。
+// @value-source: packages/design-system/src/tokens/layoutSpace/layoutSpace.css(md 的 --layout-space-loose 16px)
 const POPOVER_LOCKED_LOOSE_PX = 16
 // 以下三個只是「等不到」的天花板,不是判準:成功一律由元素本身出現 / 版面靜止決定
 const OVERLAY_STEP_TIMEOUT_MS = 15000

@@ -42,8 +42,12 @@ const STATIC = resolve(ROOT, process.argv.find((a) => a.startsWith('--static='))
 const BASE_CSS = 'packages/design-system/src/styles/base.css'
 const TYPOGRAPHY_CSS = 'packages/design-system/src/tokens/typography/typography.css'
 /** typography.spec.md Token 表 `text-body` 那一列(14px / 1.5)。token 改值時規格、這裡、帳本一起改。 */
+// @value-source: packages/design-system/src/tokens/typography/typography.spec.md(Token 表 text-body 列:14px)
 const EXPECT_FONT_PX = 14
-const EXPECT_LINE_PX = 21
+// @value-source: packages/design-system/src/tokens/typography/typography.spec.md(Token 表 text-body 列:行高 1.5)
+const EXPECT_LINE_HEIGHT_RATIO = 1.5
+// 行高 px = 字級 × 行高倍數(14 × 1.5 = 21);兩個數都讀規格那一列,不另寫一個 21
+const EXPECT_LINE_PX = EXPECT_FONT_PX * EXPECT_LINE_HEIGHT_RATIO
 /** B1 / B2 量「繼承」用的 A/B 字級:任何一個不會跟 DS 字級撞的值 */
 const PROBE_PX = 20
 const NO_INHERITED = 'B1 一段繼承整頁預設的浮層內文都沒量到 —— 等於沒驗(範例都改成自帶字級了?換一則有沒帶 class 內文的浮層範例)'

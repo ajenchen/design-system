@@ -54,8 +54,11 @@ const STATIC = path.resolve(staticArg ? staticArg.slice('--static='.length) : pa
 const STORY = 'design-system-components-steps-設計規格--size-matrix'
 // 與 steps.tsx 的 CONNECTOR_MIN_VERTICAL_PX / CONNECTOR_MIN_HORIZONTAL_PX / CONNECTOR_GAP_PX 同值
 //(規格數字住 steps.spec.md「Connector 幾何」:線最短 = 一個步間距,垂直 pb-6 = 24、水平 gap-3 = 12)
+// @value-source: packages/design-system/src/components/Steps/steps.spec.md(「Connector 幾何」:垂直 24)
 export const V_MIN_LINE_PX = 24
+// @value-source: packages/design-system/src/components/Steps/steps.spec.md(「Connector 幾何」:水平 12)
 export const H_MIN_LINE_PX = 12
+// @value-source: packages/design-system/src/components/Steps/steps.spec.md(「Connector 幾何」:圓到線的縫兩端各 8px)
 export const GAP_PX = 8
 const TOL = 0.6
 

@@ -38,7 +38,9 @@ const CARD = `${SRC}/stories-helpers/scene/person-card.tsx`
  * 2026-11-11 r3 審查:原本只掃 apps/template/src(「範本不帶第三方照片網址」拿一個資料夾當代理,M37),ds-canonical/templates 不在範圍。
  */
 const TEMPLATES = ['apps/template/src', 'packages/design-system/ds-canonical/templates']
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md(pravatar ?img=70 → 200、?img=71 → 404)
 const MAX_IMG = 70
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md(pravatar 要 1001 回 1000 × 1000)
 const MAX_PX = 1000
 
 /** 檔案縮圖(不是人員頭像):只查網址形狀與不合格的臉。 */

@@ -45,15 +45,19 @@ export const TAG_FILE = 'packages/design-system/src/components/Tag/tag.tsx'
 export const UTILITY_REGISTRY = 'packages/design-system/src/tokens/utility-registry.json'
 export const CATEGORICAL_FILE = 'packages/design-system/src/tokens/categorical-color.ts'
 /** calendar.spec.md「間距」:格內所有空隙 = 4 */
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md(「間距」:格內所有空隙 = 4)
 export const SPEC_GAP_PX = 4
 /** calendar.spec.md「事件的兩種長相」色條【BAR-2PX(定)】:色條寬 2、離方塊左 / 上 / 下 2(兩者合起來佔 Tag 的「Tag px」那 4) */
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md(「色條的幾何」BAR-2PX:寬 2)
 export const SPEC_ACCENT_PX = 2
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md(BAR-2PX:離方塊左 / 上 / 下各 2)
 export const SPEC_ACCENT_INSET_PX = 2
 /** 色條的 class 一律讀這個元件內變數(值 = calendar-geometry.ts CALENDAR_ACCENT_WIDTH_PX) */
 export const ACCENT_WIDTH_CLASS = 'w-[var(--calendar-accent-w)]'
 /** 類別色表的色條只給顏色:每個 class 都是背景色 `bg-[var(--color-…)]` */
 const COLOR_ONLY_CLASS = /^bg-\[var\(--color-[a-z0-9-]+\)\]$/
 /** 格線 = Tailwind `border` 預設寬 1px(calendar.spec.md「每一週等高」格最小高算式的「格線」) */
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md(「間距」:格線 1)
 export const SPEC_GRID_LINE_PX = 1
 
 // ── class token 判定 ───────────────────────────────────────────────────────────

@@ -367,6 +367,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence home for backlog BL-233 (0.1.0-beta.161): the first DS lockfile maintenance (npm update without --package-lock-only, held measurement tools and renderer, esbuild 0.28.2 attestation failure), and the two-sided control of the weekly read-only scripts/check-lockfile-lag.mjs."
+    },
+    {
+      "path": "governance/planning/2026-12-07-threshold-source-measurements.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for backlog BL-279 remainder (2) (0.1.0-beta.161 trig2c): re-runnable curl measurement of the demo image hosts (picsum maximum edge 5000, pravatar size cap 1000 and ?img= range 1..70) that the @value-source declarations of scripts/lib/launch-browser.mjs and scripts/demo-people-roster-invariant.mjs point to."
     }
   ]
 }
