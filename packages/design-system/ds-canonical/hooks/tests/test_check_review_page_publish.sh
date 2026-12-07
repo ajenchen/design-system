@@ -2,7 +2,8 @@
 # Tests for check_review_page_publish.sh(PreToolUse:claude-artifacts publish_version / publish_files / edit_version)
 #
 # 兩面對照:機器產生的頁原樣 / 只補 ai-note → 放行;多放一項 / 改骨架 / head 過期 / 手寫的檢視頁(含確認頁、發版前檢視)/
-# ai-note 放圖 / edit_version 改檢視頁 / 參數形狀不認得 / Claude Docs 寫檢視頁 → 擋(exit 2)並指名;不是檢視頁的頁、Docs 一般文件、別的工具 → 放行。
+# ai-note 放圖 / edit_version 改檢視頁 / 參數形狀不認得 / Claude Docs 寫檢視頁 / 樣式不支援深色 / 量到差異的項目頁上沒有前後圖 /
+# 沒圖也沒寫理由 → 擋(exit 2)並指名;不是檢視頁的頁、Docs 一般文件、別的工具、量到差異且有前後圖 → 放行。
 # 夾具:臨時 git repo + renderPage 格式的頁(指紋由 guard 的 digest 模式算)。
 
 set -u
@@ -32,6 +33,7 @@ cat > "$PAGE" <<HTML
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="ds-review-page" content="v1;repo=$FX;head=$HEAD_SHA;digest=">
 <title>9.9.9 檢視頁</title>
+<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{color:var(--fg);background:var(--bg)}</style>
 </head><body>
 <h1>9.9.9 檢視頁</h1>
 <h2>要你決定</h2>
@@ -40,6 +42,7 @@ cat > "$PAGE" <<HTML
 <section data-review-item="9.9.9/x">
 <h3>Tag 高度</h3>
 <dl><dt>在哪</dt><dd>packages/design-system/src/components/Tag/tag.tsx</dd></dl>
+<p class="no-figure" data-no-figure>沒有圖:量到的 1 張場景前後差異都 ≤ 門檻 0.5%(最大 0.1%)</p>
 <div class="note"><!--ai-note:9.9.9/x--><p class="hint">改前 / 改後各是什麼</p><!--/ai-note:9.9.9/x--></div>
 </section>
 </body></html>
@@ -49,7 +52,18 @@ if [ -z "$DIGEST" ]; then echo "FATAL: 夾具頁指紋算不出"; exit 1; fi
 sed -i.bak "s/;digest=\">/;digest=$DIGEST\">/" "$PAGE"
 MANIFEST_DIR="$(git -C "$FX" rev-parse --path-format=absolute --git-common-dir)/governance-runtime/review-page"
 mkdir -p "$MANIFEST_DIR"
-jq -n --arg h "$HEAD_SHA" --arg d "$DIGEST" '{schemaVersion: 1, head: $h, ids: ["9.9.9/x"], skeletonDigest: $d}' > "$MANIFEST_DIR/manifest.json"
+# manifest 照產生器寫的欄位:look = 「要你看」的 id;figures[id] = { measured: 同機量測超過門檻的場景, shown: 產生器放上的, none: 沒有圖的機器理由 }
+write_manifest() { # $1 = 指紋;$2 = figures JSON
+  jq -n --arg h "$HEAD_SHA" --arg d "$1" --argjson f "$2" '{schemaVersion: 1, head: $h, ids: ["9.9.9/x"], look: ["9.9.9/x"], figures: $f, sameMachine: {base: ("b" * 40), head: ("e" * 40)}, skeletonDigest: $d}' > "$MANIFEST_DIR/manifest.json"
+}
+NO_FIG='{"9.9.9/x": {"measured": [], "shown": [], "none": "沒有圖:量到的 1 張場景前後差異都 ≤ 門檻 0.5%(最大 0.1%)"}}'
+write_manifest "$DIGEST" "$NO_FIG"
+# 換一份頁(模擬產生器退化後出的頁):清掉標記裡的 digest、重算、寫回 → 骨架自洽,只靠圖 / 樣式判定擋
+restamp() { # $1 = 頁面內容
+  printf '%s' "$1" | sed -E 's/;digest=[0-9a-f]*">/;digest=">/' > "$WORK/alt.html"
+  ALT_DIGEST=$(node -- "$GUARD" digest "$WORK/alt.html")
+  sed -i.bak "s/;digest=\">/;digest=$ALT_DIGEST\">/" "$WORK/alt.html"
+}
 
 run_hook() {
   local tool="$1"; local input_json="$2"
@@ -98,6 +112,24 @@ run_hook mcp__claude_ai_Claude_Docs__batch "$(jq -n '{container: {kind: "project
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.161 發版前檢視"}')"; expect_block "Claude Docs 寫發版前檢視" "Claude Docs"
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "行事曆月檢視的欄寬筆記"}')"; expect_pass "Claude Docs 寫 DS 詞「月檢視」不誤擋"
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "季度目標:三項成果"}')"; expect_pass "Claude Docs 一般文件"
+echo "== 圖與深色"
+FIG_JSON='{"9.9.9/x": {"measured": ["x.png"], "shown": ["x.png"], "none": null}}'
+B64="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+FIGURE="<figure class=\"shot\" data-review-shot=\"x.png\"><div class=\"pair\"><img src=\"data:image/png;base64,$B64\" alt=\"之前\"><img src=\"data:image/png;base64,$B64\" alt=\"之後\"></div><figcaption>場景 x:像素差 0.8%</figcaption></figure>"
+NO_LINE=$(printf '%s' "$ORIG" | sed 's#<p class="no-figure" data-no-figure>[^<]*</p>##')
+restamp "${NO_LINE/<div class=\"note\">/$FIGURE
+<div class=\"note\">}"; write_manifest "$ALT_DIGEST" "$FIG_JSON"
+publish_content "$(cat "$WORK/alt.html")"; expect_pass "量到差異、頁上有前後圖"
+restamp "$NO_LINE"; write_manifest "$ALT_DIGEST" "$FIG_JSON"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "量到差異、頁上沒有前後圖(指名 id)" "「9.9.9/x」同機量測有 1 張場景超過門檻"
+restamp "$NO_LINE"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "沒圖也沒寫「沒有圖:」理由" "沒寫機器理由"
+LIGHT_ONLY=$(printf '%s' "$ORIG" | sed 's#<style>.*</style>#<style>body{color:\#1f2328}section{border:1px solid \#d0d7de}</style>#')
+restamp "$LIGHT_ONLY"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "樣式寫死淺色(不支援深色)" "不支援深色"
+write_manifest "$DIGEST" "$NO_FIG"
+publish_content "$NOTED"; expect_pass "還原 manifest 後原頁照樣放行"
+
 git -C "$FX" -c user.email=t@t -c user.name=t commit -q --allow-empty -m later
 publish_content "$NOTED"; expect_block "head 過期(之後又有 commit)" "重新產生"
 

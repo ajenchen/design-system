@@ -2,10 +2,12 @@
 //
 // 規則正本:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」(本檔只做判定,不重述)。
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已定案、只知會、過程紀錄一律不放。」 sha:7d590f3b5120
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)」 sha:7d590f3b5120
 //
 // 兩個呼叫端讀同一支:
-//   - scripts/user-review-page.mjs —— 產生頁面骨架(只放「給看」的項目)、寫 manifest、--verify-page 驗頁
-//   - check_review_page_publish.sh(PreToolUse,發布當下)—— 頁面裡的項目 id ⊆ manifest 的給看集合、骨架沒被改、ai-note 區塊裡沒有圖或連結;
+//   - scripts/user-review-page.mjs —— 產生頁面骨架(只放「給看」的項目,有量測差異的項目自己放前後圖)、寫 manifest、--verify-page 驗頁
+//   - check_review_page_publish.sh(PreToolUse,發布當下)—— 頁面裡的項目 id ⊆ manifest 的給看集合、骨架沒被改、ai-note 區塊裡沒有圖或連結、
+//     「要你看」有同機量測差異的項目頁上有它的前後圖(沒有圖的寫一行機器理由)、樣式支援淺色 / 深色 / 未設、頁面大小與內嵌圖數在上限內;
 //     沒有機器標記卻像檢視頁的頁 → 擋(手寫的檢視頁就是 2026-12-07 那次放了 8 項不該放的來源)。給 user 看的頁一律要帶標記,
 //     「像不像檢視頁」只是沒帶標記時的攔截網,所以寧寬勿窄(錯擋 = 改由產生器出頁,不會漏給)。
 //   受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create。
@@ -40,6 +42,21 @@ export const AI_NOTE_MEDIA = /<\s*(?:img|a|iframe|video|audio|picture|source|svg
 export const PUBLISH_TOOLS = Object.freeze(['mcp__claude-artifacts__publish_version', 'mcp__claude-artifacts__publish_files', 'mcp__claude-artifacts__edit_version'])
 /** Claude Docs 的寫入工具:文件不能當檢視頁(檢視頁只准由產生器出、以 artifact 發布),像檢視頁 → 擋。 */
 export const DOCS_TOOLS = Object.freeze(['mcp__claude_ai_Claude_Docs__batch', 'mcp__claude_ai_Claude_Docs__update', 'mcp__claude_ai_Claude_Docs__create'])
+
+/** 一頁的上限:整份 ≤ 4 MiB、內嵌圖(data: URI)少於 50 個(產生器放圖時照這兩個數字收,驗頁再擋一次)。 */
+export const REVIEW_PAGE_MAX_BYTES = 4 * 1024 * 1024
+export const REVIEW_PAGE_MAX_DATA_URIS = 49
+/**
+ * 深色支援(2026-12-07 user 原話「為什麼檢視頁不支援 dark mode？root cause?」—— 舊骨架寫死淺色):artifact 檢視器在根元素設
+ * data-theme="dark" / "light" 或不設,三種都要讀得清楚。頁面 <style> 要帶齊下列四條,而且字色 / 底色 / 框線不准寫死色值(只准在 --變數 定義)。
+ */
+export const REVIEW_PAGE_THEME = Object.freeze([
+  [/color-scheme\s*:\s*light\s+dark/, 'color-scheme: light dark(未設 data-theme 時跟系統)'],
+  [/prefers-color-scheme\s*:\s*dark/, '@media (prefers-color-scheme: dark) 的深色變數'],
+  [/:root\[data-theme=["']?dark["']?\]/, ':root[data-theme=dark] 的深色變數'],
+  [/:root\[data-theme=["']?light["']?\]/, ':root[data-theme=light] 的淺色變數(系統深色、檢視器指定淺色時)'],
+])
+const HARDCODED_COLOR = /(?<![-\w])(?:color|background(?:-color)?|border(?:-[a-z]+)?|outline(?:-color)?|fill|stroke)\s*:[^;}]*(?:#[0-9a-f]{3,8}\b|rgba?\(|hsla?\()/i
 
 const NOTE_BLOCK = /<!--ai-note:([^>]+?)-->[\s\S]*?<!--\/ai-note:\1-->/g
 const NOTE_BODY = /<!--ai-note:([^>]+?)-->([\s\S]*?)<!--\/ai-note:\1-->/g
@@ -92,7 +109,78 @@ export function pageProblems(html, manifest, { currentHead = null } = {}) {
     const hit = AI_NOTE_MEDIA.exec(body)
     if (hit) problems.push(`ai-note:${id} 區塊裡有圖或連結(「${hit[0]}」)—— 說明區塊只准放字;圖與連結由產生器放進骨架(--images / --preview)`)
   }
+  problems.push(...themeProblems(html), ...figureProblems(html, manifest), ...sizeProblems(html))
   return problems
+}
+
+/** 純函式:頁面樣式有沒有支援淺色 / 深色 / 未設三種(REVIEW_PAGE_THEME),有沒有寫死色值。 */
+export function themeProblems(html) {
+  const css = [...String(html).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n')
+  const out = REVIEW_PAGE_THEME.filter(([re]) => !re.test(css)).map(([, what]) => `頁面樣式不支援深色:缺 ${what} —— artifact 檢視器在根元素設 data-theme=dark / light 或不設,三種都要讀得清楚(產生器 PAGE_STYLE)`)
+  const hard = HARDCODED_COLOR.exec(css)
+  if (hard) out.push(`頁面樣式寫死色值(「${hard[0].slice(0, 60)}」)—— 深色下讀不清楚;色值只准定義在 --變數,規則用 var()`)
+  if (/\sstyle="[^"]*(?:#[0-9a-f]{3,8}\b|rgba?\()/i.test(emptyAiNotes(html))) out.push('頁面元素的 style 屬性寫死色值 —— 深色下讀不清楚')
+  return out
+}
+
+const escAttr = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+/** 頁面裡某一項的 <section>(ai-note 先清空,說明區塊的字不算)。 */
+function sectionOf(html, id) {
+  const page = emptyAiNotes(html)
+  const start = page.indexOf(`<section ${REVIEW_ITEM_ATTR}="${escAttr(id)}"`)
+  if (start < 0) return null
+  const end = page.indexOf('</section>', start)
+  return page.slice(start, end < 0 ? page.length : end)
+}
+/** 一項 section 裡帶前後兩張內嵌圖的量測圖(<figure data-review-shot="檔名"> 裡至少兩個 data:image/png 的 <img>)。 */
+export function shotsOnPage(section) {
+  const out = new Set()
+  for (const m of String(section ?? '').matchAll(/<figure\b[^>]*\bdata-review-shot="([^"]+)"[^>]*>([\s\S]*?)<\/figure>/g)) {
+    if ((m[2].match(/<img\b[^>]*\bsrc="data:image\/png;base64,[A-Za-z0-9+/=]{16,}"/g) ?? []).length >= 2) out.add(m[1])
+  }
+  return out
+}
+
+/**
+ * 純函式:「要你看」的圖(SKILL「給 user 的決策頁」:需要 user 用眼睛判斷的東西放前後圖)。manifest 由產生器寫:
+ *   look = 「要你看」的 id;figures[id] = { measured: 同機量測超過門檻的場景檔, shown: 產生器放上的, none: 沒有圖的機器理由 };
+ *   sameMachine = { base, head } | { problem } | null。
+ * 紅:manifest 沒有這幾欄(舊產生器)/ 有「要你看」卻沒有可用的同機量測(量不到不當成沒有)/ 有量測差異的項目頁上沒有它的前後圖 /
+ *     產生器放上的圖被拿掉 / 沒有圖卻沒寫「沒有圖:<理由>」/ 頁面少了某一項。
+ */
+export function figureProblems(html, manifest) {
+  if (!manifest) return []
+  if (!Array.isArray(manifest.look) || !manifest.figures || typeof manifest.figures !== 'object') return ['manifest 沒有「要你看」的圖清單(look / figures)—— 舊版產生器寫的,重新產生(node scripts/user-review-page.mjs --page --same-machine=<目錄>)']
+  const out = []
+  if (manifest.look.length && !manifest.sameMachine?.base) {
+    out.push(`有 ${manifest.look.length} 項「要你看」卻沒有可用的同機量測(${manifest.sameMachine?.problem ?? '產生頁面時沒帶 --same-machine'})—— 量不到哪幾項要放前後圖,不當成沒有;--measure 拍上一個發布 tag 與 head 後帶 --same-machine 重新產生`)
+  }
+  for (const id of manifest.look) {
+    const f = manifest.figures[id]
+    const section = sectionOf(html, id)
+    if (!section) { out.push(`頁面少了「要你看」的「${id}」`); continue }
+    if (!f || !Array.isArray(f.measured)) { out.push(`manifest 沒記「${id}」的圖 —— 重新產生`); continue }
+    const onPage = shotsOnPage(section)
+    if (f.measured.length) {
+      const hit = f.measured.filter((file) => onPage.has(file))
+      if (!hit.length) out.push(`「${id}」同機量測有 ${f.measured.length} 張場景超過門檻(${f.measured.slice(0, 3).join('、')}${f.measured.length > 3 ? ' …' : ''}),頁上沒有它的前後圖`)
+      const lost = (f.shown ?? []).filter((file) => !onPage.has(file))
+      if (hit.length && lost.length) out.push(`「${id}」產生器放的前後圖被拿掉:${lost.join('、')}`)
+    } else if (!/<[^>]+\bdata-no-figure\b[^>]*>\s*沒有圖:[^<]+/.test(section) || typeof f.none !== 'string' || !f.none.startsWith('沒有圖:')) {
+      out.push(`「${id}」沒有前後圖,也沒寫機器理由「沒有圖:…」`)
+    }
+  }
+  return out
+}
+
+/** 純函式:頁面大小與內嵌圖數(REVIEW_PAGE_MAX_BYTES / REVIEW_PAGE_MAX_DATA_URIS)。 */
+export function sizeProblems(html) {
+  const out = []
+  const bytes = Buffer.byteLength(String(html))
+  if (bytes > REVIEW_PAGE_MAX_BYTES) out.push(`頁面 ${bytes} bytes > 上限 ${REVIEW_PAGE_MAX_BYTES}`)
+  const uris = (String(html).match(/\bsrc="data:/g) ?? []).length
+  if (uris > REVIEW_PAGE_MAX_DATA_URIS) out.push(`頁面內嵌圖 ${uris} 個 > 上限 ${REVIEW_PAGE_MAX_DATA_URIS}`)
+  return out
 }
 
 /**
