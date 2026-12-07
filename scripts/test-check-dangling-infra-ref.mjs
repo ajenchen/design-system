@@ -4,9 +4,10 @@
 // @gate-contract
 //   保證: check-dangling-infra-ref 在該紅的時候會紅、該綠的時候會綠,掃描本身壞掉時報儀器失效,而且呼叫端 repo 本身目前沒有懸空的 infra 引用
 //   紅: 隔離夾具裡注入不存在的 hook 名、裸 .mjs 檔名指到 scripts / hooks / 根目錄以外(檔名開頭像不像 infra 都一樣)、完整路徑指到不存在的檔、
-//       workflow 呼叫不存在的 .mjs(檔名開頭是不是 check / build 都一樣)→ 閘必須 exit 非 0;
-//       宣告要掃的目錄有檔卻 0 份收進來、整個根目錄 0 份文件 → 閘必須以 INSTRUMENT-FAIL 紅;任何一面沒照預期,本測試就紅並指名是哪一面
-//   綠: 呼叫端 repo 與只有一份乾淨文件的夾具必須 exit 0;「完整路徑、檔案在」「workflow 帶簽出前綴、檔案在」必須 exit 0
+//       workflow 呼叫不存在的 .mjs(檔名開頭是不是 check / build 都一樣)、步驟 working-directory 底下退錯層數 / 沒有工作目錄卻 `../` 跑出根 /
+//       裸路徑相對工作目錄不在 → 閘必須 exit 非 0;
+//       宣告要掃的目錄有檔卻 0 份收進來、整個根目錄 0 份文件、job 層 defaults.run.working-directory → 閘必須以 INSTRUMENT-FAIL 紅;任何一面沒照預期,本測試就紅並指名是哪一面
+//   綠: 呼叫端 repo 與只有一份乾淨文件的夾具必須 exit 0;「完整路徑、檔案在」「workflow 帶簽出前綴、檔案在」「working-directory 底下退對層數、檔案在」必須 exit 0
 //       (證明閘沒有變成一律紅,也沒有把前綴寫法當成不存在);全程只寫隔離暫存目錄、repo 零寫入,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -100,6 +101,16 @@ try {
     ['(e1) workflow 經 $GITHUB_WORKSPACE/ 呼叫存在的腳本', job('      - run: node "$GITHUB_WORKSPACE/scripts/release-meta-probe.mjs"\n'), 'green'],
     ['(e2) workflow 經自己宣告的簽出 path(trusted/)呼叫存在的腳本', job(`${checkoutTrusted}      - run: node trusted/scripts/release-meta-probe.mjs\n`), 'green'],
     ['(e3) 簽出 path 沒宣告 → trusted/ 不得被當成前綴拿掉', job('      - run: node trusted/scripts/release-meta-probe.mjs\n'), 'red'],
+    // 2026-12-07(0.1.0-beta.161 annot 規格核對必修 1):步驟的 working-directory。修前 (w1) 紅(假紅)、(w3) 綠(巧合:候選目錄 scripts
+    // + '../scripts/x' 剛好對回 scripts/x)、(w2)(w5) 綠(沒照工作目錄解)、(w7) 綠(job 層工作目錄被無視)—— 舊閘跑這七面實得 5 面不符
+    //(2026-12-07 以 fb52c5bd 的閘實跑);(w4)(w6) 新舊都綠,守「修了不要把對的弄紅」
+    ['(w1) working-directory apps/template 的步驟用 ../../scripts/ 退回根、檔案在', job('      - name: Build\n        working-directory: apps/template\n        shell: node ../../scripts/release-meta-probe.mjs --shell {0}\n        run: npm run build\n'), 'green'],
+    ['(w2) 同一步退錯層數(../scripts/ = apps/scripts/)', job('      - name: Build\n        working-directory: apps/template\n        shell: node ../scripts/release-meta-probe.mjs --shell {0}\n        run: npm run build\n'), 'red'],
+    ['(w3) 沒有 working-directory 卻寫 ../scripts/(跑出簽出根)', job('      - run: node ../scripts/release-meta-probe.mjs\n'), 'red'],
+    ['(w4) working-directory 是自己宣告的簽出 path(reference)、../scripts/ 退回根', job('      - uses: actions/checkout@0000000000000000000000000000000000000000\n        with:\n          path: reference\n      - name: Recapture\n        working-directory: reference\n        run: |\n          node ../scripts/release-meta-probe.mjs\n          node scripts/release-meta-probe.mjs\n'), 'green'],
+    ['(w5) 裸路徑也相對於工作目錄(apps/template/scripts/ 不在)', job('      - name: Build\n        working-directory: apps/template\n        run: node scripts/release-meta-probe.mjs\n'), 'red'],
+    ['(w6) 工作目錄只管它那一步:下一步沒有 working-directory、步驟之間的註解照根讀', job('      - name: Build\n        working-directory: apps/template\n        run: npm run build\n      # 下一步跑 scripts/release-meta-probe.mjs\n      - run: node scripts/release-meta-probe.mjs\n'), 'green'],
+    ['(w7) job 層 defaults.run.working-directory → 判不了,儀器失效', 'name: Probe\non: push\njobs:\n  probe:\n    runs-on: ubuntu-24.04\n    defaults:\n      run:\n        working-directory: apps\n    steps:\n      - run: node scripts/release-meta-probe.mjs\n', 'instrument-fail'],
   ]
   for (const [label, body, expect] of workflowFaces) {
     writeFileSync(workflow, body)

@@ -1662,3 +1662,111 @@ test('BL-276 量字幾何的瀏覽器閘:呼叫 probeCjkFont 或宣告 @font-ind
   assert.ok(FONT_PREMISE_UNCLASSIFIED.length <= FONT_PREMISE_UNCLASSIFIED_MAX, `凍結名單只准縮(上限 ${FONT_PREMISE_UNCLASSIFIED_MAX})`)
   assert.equal(new Set(FONT_PREMISE_UNCLASSIFIED).size, FONT_PREMISE_UNCLASSIFIED.length)
 })
+
+// 2026-12-07(0.1.0-beta.161 annot):CI run 47726911462 的 DataTable fast-scroll 那步紅,check-run 只有「Process completed with
+// exit code 1」、日誌不准下載 → 根因查不到。改成 workflow 預設 shell 走 scripts/ci-tail-keep-annotations.mjs --shell:
+// 任何步驟失敗、自己又沒印 ::error 時,輸出最後幾行自動變成註解(檔頭「shell 模式」有依據與邊界)。
+// 這裡守「每一步真的都走得到它」:腳本要在 repo 根才找得到(簽出之前 / 只簽子目錄 / 稀疏簽出 / working-directory 都會斷)。
+const ANNOTATE_SCRIPT = 'scripts/ci-tail-keep-annotations.mjs'
+const ANNOTATE_SHELL = `node ${ANNOTATE_SCRIPT} --shell {0}`
+const PLAIN_SHELL = 'bash -eo pipefail {0}'
+// 前 6 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);後 2 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
+const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'composition-fidelity.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml']
+// 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
+const PLAIN_SHELL_JOBS = { 'ci.yml': ['verify', 'verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'] }
+
+function annotateShellProblems(file, doc, plainJobs = []) {
+  const problems = []
+  const isCheckout = (step) => String(step.uses ?? '').startsWith('actions/checkout@')
+  if (doc.defaults?.run?.shell !== ANNOTATE_SHELL) problems.push(`${file}:workflow 預設 shell 不是「${ANNOTATE_SHELL}」`)
+  for (const [id, job] of Object.entries(doc.jobs ?? {})) {
+    if (job.uses) continue
+    const steps = job.steps ?? []
+    const jobShell = job.defaults?.run?.shell
+    if (plainJobs.includes(id)) {
+      if (jobShell !== PLAIN_SHELL) problems.push(`${file} ${id}:列在退回名單,job 層 shell 必須是「${PLAIN_SHELL}」`)
+      const root = steps.find((step) => isCheckout(step) && !step.with?.path)
+      const sparse = root?.with?.['sparse-checkout']
+      if (root && !(typeof sparse === 'string' && !sparse.split('\n').includes(ANNOTATE_SCRIPT))) problems.push(`${file} ${id}:已經簽到含腳本的 repo 根,不該退回 bash —— 從退回名單拿掉`)
+      continue
+    }
+    if (jobShell !== undefined) problems.push(`${file} ${id}:job 層 shell「${jobShell}」蓋掉了註解 shell(要退回就列進退回名單並在 job 寫理由)`)
+    const firstCheckout = steps.findIndex(isCheckout)
+    const first = steps[firstCheckout]
+    if (firstCheckout < 0 || first.with?.path || first.with?.['sparse-checkout']) problems.push(`${file} ${id}:第一個 checkout 沒有簽完整的 repo 根,${ANNOTATE_SCRIPT} 不在`)
+    steps.forEach((step, index) => {
+      if (typeof step.run !== 'string') return
+      const label = `${file} ${id}「${step.name ?? `第 ${index + 1} 步`}」`
+      if (firstCheckout < 0 || index < firstCheckout) { problems.push(`${label}:在簽出之前跑,${ANNOTATE_SCRIPT} 還不存在`); return }
+      const depth = step['working-directory'] ? String(step['working-directory']).split('/').filter((part) => part && part !== '.').length : 0
+      const expected = `node ${'../'.repeat(depth)}${ANNOTATE_SCRIPT} --shell {0}`
+      const shell = step.shell ?? ANNOTATE_SHELL
+      if (shell !== expected) problems.push(`${label}:shell 是「${shell}」,應為「${expected}」`)
+    })
+  }
+  return problems
+}
+
+test('任何 CI 步驟失敗都留下 check-run 註解:預設 shell 是 ci-tail-keep-annotations --shell,每一步都走得到它,退回 bash 的 job 理由仍成立', () => {
+  // 對照組:每一種會讓腳本找不到 / 被蓋掉的形狀都必須紅,乾淨的必須綠
+  const clean = () => ({
+    defaults: { run: { shell: ANNOTATE_SHELL } },
+    jobs: { gate: { steps: [{ uses: 'actions/checkout@x' }, { name: 'a', run: 'echo a' }, { name: 'b', 'working-directory': 'apps/template', shell: `node ../../${ANNOTATE_SCRIPT} --shell {0}`, run: 'npm run build' }] } },
+  })
+  assert.deepEqual(annotateShellProblems('w.yml', clean()), [], '乾淨的形狀必須綠')
+  const mutate = (fn, plain = []) => { const doc = clean(); fn(doc); return annotateShellProblems('w.yml', doc, plain) }
+  assert.match(mutate((d) => { d.defaults.run.shell = PLAIN_SHELL }).join('\n'), /workflow 預設 shell/, '預設退回 bash → 紅')
+  assert.match(mutate((d) => { d.jobs.gate.steps.unshift({ name: 'early', run: 'echo early' }) }).join('\n'), /early」:在簽出之前跑/, '簽出前的 run 步驟 → 紅')
+  assert.match(mutate((d) => { delete d.jobs.gate.steps[2].shell }).join('\n'), /「b」:shell 是/, 'working-directory 沒自帶退回 repo 根的路徑 → 紅')
+  assert.match(mutate((d) => { d.jobs.gate.steps[2].shell = `node ../${ANNOTATE_SCRIPT} --shell {0}` }).join('\n'), /「b」:shell 是/, '退回層數算錯 → 紅')
+  assert.match(mutate((d) => { d.jobs.gate.defaults = { run: { shell: PLAIN_SHELL } } }).join('\n'), /job 層 shell/, '沒列名就在 job 層退回 bash → 紅')
+  assert.match(mutate((d) => { d.jobs.gate.steps[0].with = { path: 'trusted' } }).join('\n'), /第一個 checkout 沒有簽完整的 repo 根/, '只簽子目錄 → 紅')
+  assert.match(mutate((d) => { d.jobs.gate.steps[0].with = { 'sparse-checkout': 'a.json\n' } }).join('\n'), /第一個 checkout 沒有簽完整的 repo 根/, '稀疏簽出 → 紅')
+  assert.match(mutate((d) => { d.jobs.gate.defaults = { run: { shell: PLAIN_SHELL } } }, ['gate']).join('\n'), /不該退回 bash/, '列在退回名單但其實簽到 repo 根 → 紅(名單過期)')
+  assert.deepEqual(mutate((d) => { d.jobs.gate.defaults = { run: { shell: PLAIN_SHELL } }; d.jobs.gate.steps[0].with = { path: 'trusted' } }, ['gate']), [], '列名 + 理由成立 → 綠')
+
+  // 真的 repo
+  for (const file of ANNOTATED_WORKFLOWS) {
+    assert.deepEqual(annotateShellProblems(file, loadYaml(readWorkflow(file)), PLAIN_SHELL_JOBS[file] ?? []), [], file)
+  }
+  for (const [file, jobs] of Object.entries(PLAIN_SHELL_JOBS)) {
+    const doc = loadYaml(readWorkflow(file))
+    for (const id of jobs) assert.ok(doc.jobs[id], `退回名單的 ${file} ${id} 已不存在 —— 從名單拿掉`)
+  }
+  // 其他 workflow 用到註解 shell 就得進上面的逐 job 判定(否則半套:有的 job 簽不到腳本也不會紅)
+  for (const file of readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => name.endsWith('.yml'))) {
+    if (!ANNOTATED_WORKFLOWS.includes(file)) assert.ok(!readWorkflow(file).includes(`${ANNOTATE_SCRIPT} --shell`), `${file} 用了註解 shell,要加進 ANNOTATED_WORKFLOWS`)
+  }
+
+  // 照 runner 的呼叫方式實跑 workflow 裡寫的 shell 字串(ScriptHandler.cs:第一個空白前是指令、`string.Format(argFormat, 腳本路徑)`),
+  // 工作目錄 = repo 根與 apps/template 兩種;失敗 → 結束碼原樣 + 一行註解,成功 → 0 + 沒有註解
+  const ci = loadYaml(readWorkflow('ci.yml'))
+  const templateStep = ci.jobs['verify-static'].steps.find((step) => step['working-directory'] === 'apps/template')
+  const dir = mkdtempSync(join(tmpdir(), 'ci-annotate-shell-'))
+  try {
+    for (const [shell, cwd] of [[ci.defaults.run.shell, ROOT], [templateStep.shell, resolve(ROOT, 'apps/template')]]) {
+      const command = shell.split(/\s+/)[0]
+      const argFormat = shell.slice(command.length).trimStart()
+      assert.equal(command, 'node')
+      assert.ok(argFormat.includes('{0}') && !/[{}]/.test(argFormat.replace('{0}', '')), `${shell}:string.Format 只准有 {0}`)
+      const [relative, ...rest] = argFormat.split(/\s+/)
+      assert.deepEqual(rest, ['--shell', '{0}'])
+      assert.equal(resolve(cwd, relative), resolve(ROOT, ANNOTATE_SCRIPT), `${shell} 從 ${cwd} 解不到 repo 根的腳本`)
+      for (const [name, body, code] of [['fail', 'echo "fast-scroll ratio 0.42 < 0.5"\nexit 3\n', 3], ['ok', 'echo fine\n', 0]]) {
+        const script = join(dir, name)
+        writeFileSync(script, body)
+        const env = { ...process.env, GITHUB_JOB: 'verify-browser-datatable', GITHUB_ACTION: '__run_9' }
+        // argv 用字面(harness 來源政策要求 node 的腳本運算元可審;上一行已斷言 workflow 字串解出來就是這兩種之一)
+        const r = relative === ANNOTATE_SCRIPT
+          ? spawnSync(process.execPath, ['scripts/ci-tail-keep-annotations.mjs', '--shell', script], { cwd, encoding: 'utf8', env })
+          : spawnSync(process.execPath, ['../../scripts/ci-tail-keep-annotations.mjs', '--shell', script], { cwd, encoding: 'utf8', env })
+        const notes = r.stdout.split('\n').filter((line) => line.startsWith('::error'))
+        assert.equal(r.status, code, `${shell} @ ${cwd} ${name}:結束碼要原樣(${r.stderr})`)
+        assert.equal(notes.length, code === 0 ? 0 : 1, `${shell} @ ${cwd} ${name}:註解數`)
+        if (code) assert.match(notes[0], /^::error title=verify-browser-datatable\/__run_9 echo "fast-scroll ratio 0\.42 < 0\.5"::結束碼 3;.*%0Afast-scroll ratio 0\.42 < 0\.5$/)
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
