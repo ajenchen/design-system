@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#框怎麼畫 「| 線 | `outline: 2px solid var(--ring)`;填色元素上 `outline: 1px solid var(--on-emphasis)` |」 sha:a879c79fdef7
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」 sha:6f89cfc998c1
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點框「只有三種幾何」不變條件(靜態掃描)
 // ═══════════════════════════════════════════════════════════════════════════

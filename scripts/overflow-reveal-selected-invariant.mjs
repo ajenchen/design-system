@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「水平溢出那一排「使用者剛動到的那一項」一律**置中**,兩端到底時**夾住**(不留空白)」 sha:fea39c8f93e7
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。」 sha:fea39c8f93e7
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**只捲這個容器**(`scrollTo`),不用 `scrollIntoView`」 sha:fea39c8f93e7
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」 sha:fea39c8f93e7
  * @gate-contract
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
  *         horizontal-overflow.spec.md「選到就露出來」對齊 B(user 2026-11-11「都先B」):四種輸入

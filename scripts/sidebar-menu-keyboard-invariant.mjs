@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#鍵盤:一串 「落在上次離開時那一項;沒停過 → 當前頁(`aria-current="page"`)那一項;都沒有 → 第一個可用項」 sha:07c60789baac
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#鍵盤:一串 「上 / 下一項、第一 / 最後一項;不繞回,跳過 `disabled` 與看不見的列」 sha:07c60789baac
  * @gate-contract
  *   保證: 側欄每一串看得見的 SidebarMenu 在 Tab 路上剛好一站、捲動區與列上的動作鈕不在 Tab 路上,
  *         串內 ↑↓ / Home End / → ← 照 sidebar.spec.md「鍵盤:一串 SidebarMenu = 一個 Tab 停靠點」的按鍵表走。

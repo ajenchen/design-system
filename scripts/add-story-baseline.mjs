@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「標 `// @story-baseline: <path>#<StoryName>` 在 stories.tsx 檔頭」 sha:208d1cfe642d
  * add-story-baseline.mjs — Auto-add @story-baseline cite markers to stories wrapping primitives
  *
  * 2026-05-23 Decision 6 autonomous(per user verbatim「決策六,這種東西到底為什麼要我決策?

@@ -1,4 +1,5 @@
 #!/usr/bin/env sh
+# @implements AGENTS.md#本專案 AI 治理核心 「不得手改 build graph 宣告的 generated outputs」 sha:546c6e389690
 # One validated build graph owns source closure, generator order, managed outputs and staging for
 # release-version surfaces, provider adapters, fork/template views, and governance/generated +
 # control-plane.lock. Its unstaged-source guard runs before every generator, so a partially staged

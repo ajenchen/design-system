@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「**按著修飾鍵點(Shift / ⌘ / Ctrl+點擊)也是滑鼠點**,單獨按下的修飾鍵不算鍵盤操作」 sha:9e16c5f7d9ca
+ * @implements packages/design-system/ds-canonical/references/focus-canonical.md#框怎麼畫 「瀏覽器 `:focus-visible`,**只修正瀏覽器跟本規則不一樣的地方**(第一個:單獨按下的修飾鍵不算鍵盤操作)」 sha:a879c79fdef7
  * @gate-contract
  *   保證: 按著修飾鍵點下去之後不畫焦點框(focus-canonical.md「按鈕不屬於例外列」+「什麼時候畫(真焦點)」;lib/pointer-focus-guard.ts)——
  *        DataTable 專案排程(roadmap-all-in-one)的三種「修飾鍵+點擊」控件:排序區(Shift+點擊加進多重排序)、列勾選框與表格根節點

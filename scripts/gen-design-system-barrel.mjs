@@ -1,4 +1,5 @@
 /**
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical 「internal 元件/pattern **不進** `packages/design-system/src/index.ts`」 sha:736c48b8992c
  * @gate-contract
  *   保證: root barrel(packages/design-system/src/index.ts)恆等於本產生器的輸出 —— 公開元件 / pattern 具名出口,internal 單元、
  *         `<camel>Meta`、標 @internal 的符號一律不進 root front-door;tokens / hooks / lib 這些 `export *` 來源同樣遵守 @internal

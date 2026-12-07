@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 4.5 「formal run 準備必顯式帶 `--second-opinion-waiver user`，把 exact one-run authority 固定進 immutable manifest」 sha:477498a919b6
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { prepareDeepAuditRun, stableStringify } from './lib/deep-audit-evidence-contract.mjs'

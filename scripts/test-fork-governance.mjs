@@ -10,6 +10,7 @@
 //
 // 用法:node scripts/test-fork-governance.mjs   (CI / preflight 跑;非 0 = fail)
 //
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「fork 後 fork user 在自己獨立環境下仍能如預期運行」 sha:921321c025de
 // @gate-contract
 //   保證: 生成給 fork 的 hook 在合成 fork(沒有 packages/design-system、DS 從 node_modules 讀)裡真的有作用:該擋的對違規樣本有反應、
 //         對乾淨樣本放行,REPLACE 的 fork-quality hook 不 brick apps/**,全部不 crash;原本只在每週 packaging-canary 跑(BL-279 搬進 PR CI)

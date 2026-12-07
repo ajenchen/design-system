@@ -1,4 +1,10 @@
 #!/bin/bash
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「寫 spec / tsx 含「Ant / Material / Polaris / Atlassian / Carbon / shadcn / Radix」等 world-class DS claim,必同段附」 sha:4469b00436be
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**Component specs 是 zero evidence-debt scope**:`components/**/*.spec.md` 禁止 `@benchmark-unverified` / `@benchmark-unverified-blanket` / `@benchmark-citation-allow`」 sha:4469b00436be
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**逐家比對**:段裡每個被提到的名稱都要有自己的來源(2026-11-16)」 sha:4469b00436be
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「任何文件/回覆標「user 拍板」「你最早的決定」「已拍板」,**必須當場引得出 user 的原話**」 sha:85332b8248b2
 set -uo pipefail
 # PreToolUse hook:阻止「沒 source citation 的 world-class benchmark claim」(對齊 M22)。
 #

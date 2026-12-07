@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#選中項的字 = 那一頁標頭的字 「側欄選中項的字 = 那一頁頁面標頭(`PageHeader` / ChromeHeader 的標題)的字,**同字**」 sha:b1aef6cd8f28
  * @gate-contract
  *   保證: DS 範例裡每一個「側欄有選中項 + 頁面標頭」的畫面,側欄選中項的字 = 頁面標頭標題的字(同字;
  *         packages/design-system/src/components/Sidebar/sidebar.spec.md「選中項的字 = 那一頁標頭的字」)。

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Switch/switch.spec.md#結構 「**thumb 外圈恆等於 track —— 用幾何保證,不用「調成同色」保證」 sha:546a1159655f
  * 「靜止時同色的一對顏色,hover 之後必須還是同色」全 DS 掃描(2026-09-11)
  *
  * user 截圖回報:Switch hover 時白色圓浮出一圈灰邊。根因(switch.tsx `SwitchPrimitives.Thumb` 的 className 修前)——

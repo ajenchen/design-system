@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「指標底下那一列永遠有 hover 反應」 sha:c57f63f6a053
  * 列 hover 反應延遲(2026-09-11;user:「連 hover table row 的反應都是延遲很久」)
  *
  * **為什麼要新的儀器**:既有的閘量的全是捲動(空白帶、殼幀、內容延遲)。hover 的反應速度**一條都沒量**,

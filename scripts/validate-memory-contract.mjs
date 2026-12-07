@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M14 「memory 索引上限 = `governance/memory/contract.json` 的 `maxIndexEntries`」 sha:025e5ffdc52f
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, resolve } from 'node:path'

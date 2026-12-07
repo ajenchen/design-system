@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手(hover 中或淡出中)**立即**隱藏(不淡出、不跟列走),直到指標座標真的改變才依 hover 重新顯示(150ms 淡入照舊)。」 sha:051b988ae84a
 // R17: compare portal geometry, fading ghosts, row identity, and hover mutations.
 // 2026-09-10 捲動閂鎖(data-table.spec.md「捲動與可視帶」):
 //   --hover=stationary(預設):指標不動的捲動 → 第一個 scroll 事件之後不得有任何 opacity>0 的把手(殘影 = 0);

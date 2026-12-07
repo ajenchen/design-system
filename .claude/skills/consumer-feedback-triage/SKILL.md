@@ -4,6 +4,8 @@ description: 收到下游 / 消費者(產品 repo、範本、其他 session)對�
 ---
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- @implements AGENTS.md#遇不確定時的協議 「**grep 既有**(30 秒)→ **讀近親 spec.md** → **仍有真選擇才停下問** user」 sha:e11a3b349b28 -->
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**不得用問 user 代替工程判斷**」 sha:bf5d58ccf74c -->
 
 # Consumer Feedback Triage — 下游回報收件分流
 

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#滑過才出現的列尾後綴 「收起 = 寬 0 + 透明 + 裁掉,節點留在版面與焦點順序裡(鍵盤 Tab 得到、Tab 到就出現」 sha:fd79fa0965da
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「DS 非 story 原始碼不得出現「不能滑過的裝置」的媒體條件(`(hover: none)` / `(any-hover: none)` / 同一條件的否定寫法,大小寫不分;註解裡提到不算)」 sha:7d6a32b1113f
  * test-hover-revealed-affordances.mjs — hover-reveal 可見性 gating 的機械防線。
  *
  * @gate-contract

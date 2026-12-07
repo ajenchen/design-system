@@ -2,6 +2,7 @@
 name: story-auto-compile-migrate
 description: Batch-migrate design system components to Story Auto-Compile Phase 1+2 structure (tsx `componentMeta` export + spec.md YAML frontmatter). Mechanical steps auto (parse cva → generate componentMeta / infer sizes from cva / extract 禁止事項 from spec). Judgment fills use existing canonical evidence plus the highest certified capability; independent review is added only when the task or deliverable explicitly requires it, and only a genuine product/UI/UX SSOT tradeoff stops. Invoke via /story-auto-compile-migrate when user says「migrate 元件到 auto-compile / phase 4 migration / 把 X 元件加 componentMeta」OR auto-chained by /design-system-audit Dim 23 when un-migrated components found.
 ---
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**改一處必看三處**——code / spec / story 三方聯動」 sha:bf5d58ccf74c -->
 
 # Story Auto-Compile Migrate — 批次將元件移到 Phase 1+2 結構
 

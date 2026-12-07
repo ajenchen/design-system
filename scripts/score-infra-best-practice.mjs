@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「每 turn 跑 score → < 80 / regression ≥ 5 log to `score-history.jsonl`」 sha:10b802102ea9
 // Compute provider-neutral governance infra best-practice score (0-100).
 // This command is a pure observer: callers own any runtime history it feeds.
 //

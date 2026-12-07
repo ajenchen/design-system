@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#Git / release canonical 「**1 chat = 1 working branch + 1 PR**;protected `main` + required CI 不可繞過。」 sha:37f18f7b15fa
 /**
  * Read-only GitHub branch-policy observer. `--check` fails closed on transport,
  * authority, schema, integration-resolution, or exact desired-state drift.

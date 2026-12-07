@@ -1,3 +1,4 @@
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」 sha:0bdeb2e485e5
 name: Story Screenshots
 
 # Dispatch-only 工具 lane:對指定 story id 產出 PNG artifact(M13 screenshot verify

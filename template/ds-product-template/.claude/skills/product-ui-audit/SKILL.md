@@ -6,6 +6,8 @@ description: Audit product / consumer UI code (非 design-system 本身) against
 <!-- _generated: canonical provider skill projection; source: skills/product-ui-audit/SKILL.md; provider: claude; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
+<!-- @implements AGENTS.md#稽核 canonical 「| 1 Stakeholder-gate(強制)| 新元件 merge / prototype / demo | artifact-scoped | `/component-quality-gate` / `/prototype` P3.5 / `/product-ui-audit` P5 |」 sha:899ed713ee1e -->
+<!-- @implements AGENTS.md#稽核 canonical 「**Stakeholder-visible artifact**(prototype / 元件 merge / 產品 demo)**必過 code + visual 雙層 audit**(搭配 M6+M10)」 sha:899ed713ee1e -->
 
 # Product UI Audit Workflow
 

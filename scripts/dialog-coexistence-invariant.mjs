@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。」 sha:fb5a5ca9e53f
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#動畫 「**Canonical = 從中心淡入 + 輕微縮放,不位移**」 sha:0f8eb31ba829
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「讀者看的 story 一律按了才開(不寫 `defaultOpen`、`open={true}`、`useState(true)` 餵 `open`」 sha:c08f40f0198a
  * Dialog 契約閘(2026-09-08 並存 + 2026-09-09 進場第一幀 / docs 隔離)
  *
  * ── A/B/G 並存契約(2026-09-08)──

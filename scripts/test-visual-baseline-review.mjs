@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:7190341b0a95
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=evidence-provenance-and-parity 「unsigned approval, cross-repository replay, arbitrary callbacks, policy/issuer/image substitution, links, contention and partial publication fail closed」 sha:0221508a8027
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=evidence-provenance-and-parity 「this tool version rejects every managed-broker activation attempt until canonical signed broker/model-authority receipt validators are reused」 sha:0221508a8027
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { generateKeyPairSync, sign } from 'node:crypto'

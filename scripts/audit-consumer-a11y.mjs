@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」 sha:921321c025de
 // audit-consumer-a11y.mjs — Phase 5 consumer-side a11y check on built apps
 //
 // 在 consumer repo CI 跑(audit.yml 後 build step):

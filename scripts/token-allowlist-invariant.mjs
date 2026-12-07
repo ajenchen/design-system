@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「下表是圓角的唯一來源」 sha:cbecdd8433f9
+ * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**分類表只有一份,給機器讀;其他文件只指過去。**」 sha:599719e64484
  * @gate-contract
  *   保證: 每一類 token 的允許集合只有一個來源 —— 該類規格裡框起來的那一段(scripts/lib/token-allow-sets.mjs 讀);
  *         寫入當下的 hook 讀的 utility-registry.json、隨 npm 出貨的 fork 副本、CSS 宣告、Tailwind 預設刻度都跟它一致,

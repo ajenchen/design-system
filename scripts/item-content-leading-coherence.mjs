@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「| **Label 行高** | `leading-compact` (1.3) | 預設 (1.5) |」 sha:4be3016d6ce5
 // item-content-leading-coherence — 防 Notice 類「reading gap token + compact 行高」off-grid 偏移復發
 //
 // 不變式(2026-06-15 user 拍板,根治 Notice off-grid 偏移):

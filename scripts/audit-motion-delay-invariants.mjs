@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/motion/motion.spec.md#消費者 「- 任何 future overlay hover consumer 必 import `tokens/motion/motion.ts` 的常數(per M17 SSOT 必可傳播;值只住那裡)」 sha:5488b8f90a5f
+// @implements packages/design-system/src/tokens/motion/motion.spec.md#三層 tier 系統 「> **2026-11-15 起這三個值只住程式常數** `tokens/motion/motion.ts`」 sha:97706ec97898
 /**
  * Motion hover-delay invariants(2026-06-11,user verbatim「確保有SSOT且未來不會再偏移」)
  *

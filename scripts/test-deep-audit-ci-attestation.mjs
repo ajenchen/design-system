@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#When to run 「PR CI 已跑過的維度用 `run-deterministic-deep-audit.mjs --from-ci` 讀同一個 commit 的 CI 結果、不在本機重跑」 sha:29945ec3f06a
 // 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點)的判定表與兩面對照:scripts/lib/deep-audit-ci-attestation.mjs 的
 // 對應 / 接受規則、scripts/run-deterministic-deep-audit.mjs --from-ci 的收據、scripts/verify-deep-audit-coverage.mjs 的驗收、
 // scripts/schemas/deep-audit-evidence-contract.schema.json 的收據形狀。每一格都是兩面:該接受的接受、該擋的擋並指名原因 ——

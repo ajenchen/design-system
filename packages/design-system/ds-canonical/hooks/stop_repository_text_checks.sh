@@ -1,6 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 # Stop: repository text checks → one provider-neutral governance-context message.
+# @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「`scripts/audit-content-quality.mjs --check` 由 current required CI / deterministic audit chain fail closed；Stop hook 每 turn跑相關檢查僅報告時不得冒充 CI。」 sha:f20e8f8df795
 #
 # 2026-11-17 /knowledge-prune:原 stop_audit_content_quality.sh 與 stop_extract_canonical_rules.sh 合併
 # (兩支逐行同構、同一個 Stop 群組、outputMode 同為 governance-context、fork 分類同為 DROP、共用一份

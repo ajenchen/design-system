@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#點得到的替代路徑 「開了 `draggable` 且有 `onDragEnd` 時,列的 ⋯ 選單有四個搬移項,**與上表鍵盤重排四個鍵是同一支判斷**」 sha:2426b9be37a2
  * @gate-contract
  *   保證: TreeView 拖曳的點得到的替代路徑(tree-view.spec.md「點得到的替代路徑」;2026-12-04 user 定案乙,原話在該段)——
  *         列的 ⋯ 選單四個搬移項(上移 / 下移 / 移入上一個資料夾 / 移出到上一層)用**指標點選**做出來的結果,跟鍵盤按同一個鍵

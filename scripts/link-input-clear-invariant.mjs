@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#可清除 「**何時出現**:只在編輯模式的**打字狀態**(上方「Input 狀態」:正在編輯、無值、網址不合法)、**框裡有字**時,輸入框右側出現清除 ×;空白的框沒有。」 sha:ff38ee949bf7
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#可清除 「**按下**:清掉打的字(草稿)與紅框,**焦點留在輸入框**;**不**當場提交、不呼叫 `onChange`。**按下會送出 `input` 事件,跟原生輸入框清空一樣**」 sha:ff38ee949bf7
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#可清除 「**之後照既有規則結算**(上方「驗證」):離開欄位或 Enter —— 空白 = 清值(`onChange('')`)、合法 = 提交、不合法 = 紅框;Esc = 還原原值」 sha:ff38ee949bf7
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「打字狀態開了 `clearable`、框裡有字:Tab 依序停在輸入框與清除 ×(Enter / Space 清草稿、焦點回輸入框;Esc 同輸入框還原);兩者之間移動不結算」 sha:a0ba9263e532
  * @gate-contract
  *   保證: LinkInput `clearable`(link-input.spec.md「驗證」段「可清除(clearable)」,2026-11-21,user 2026-11-19 拍板提案 A)在真瀏覽器裡 ——
  *     C1 清除 × 只在打字狀態、框裡有字時出現:連結狀態沒有(只有 Pencil)、空白框沒有(夾具裡沒碰過的空白欄位;展示頁 2026-11-23 起不另放空白那則)、

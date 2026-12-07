@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Textarea/textarea.spec.md#Rows / 高度控制 「**`height="fill"`(撐滿;2026-12-01 BL-154 甲)**:放在 flex 直欄裡時,框長到撐滿那一欄剩下的高度。」 sha:fa5e201463d0
  * @gate-contract
  *   保證: Textarea `height="fill"`(textarea.spec.md「Rows / 高度控制」;2026-12-01 BL-154 甲,user 2026-12-01「…然後決策頁其他的部分照你建議」=
  *         研究建議甲「Textarea 加 height="fill"」)在 `height="fill"` 對話框裡、主體寫 flex flex-col 時(批次匯入成員:上面角色、下面名單框):

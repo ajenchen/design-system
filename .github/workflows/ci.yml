@@ -1,3 +1,5 @@
+# @implements AGENTS.md#Git / release canonical 「protected `main` + required CI 不可繞過」 sha:37f18f7b15fa
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:2c04a8e8738e
 name: CI
 
 on:

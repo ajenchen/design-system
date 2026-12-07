@@ -88,6 +88,9 @@
  *   node scripts/token-creation-invariant.mjs --selftest   對照組:每一條各自注入違規、確認紅的是它而且指名;每條也有一筆該綠的
  *   node scripts/token-creation-invariant.mjs --inventory  列出需要登記的名字、它對到的列、宣告處與讀者資料夾(搬家時用)
  * 純讀檔比對,不開瀏覽器、不量時間;機器快慢不影響結果。
+ * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**主人決定三件事:住處、名字開頭、說明它的規格。**」 sha:599719e64484
+ * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「新名字先登記才放行(閘 C1、C2)。」 sha:599719e64484
+ * @implements packages/design-system/src/tokens/token-system.spec.md#擺放 「**原料、共用刻度**:`tokens/<類別>/`。」 sha:f7ba7833ff27
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, posix } from 'node:path'

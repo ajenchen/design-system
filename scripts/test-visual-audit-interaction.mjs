@@ -1,3 +1,4 @@
+// @implements packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#當前覆蓋 vs Gap 「`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`」 sha:01cd6cf06597
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import test from 'node:test'

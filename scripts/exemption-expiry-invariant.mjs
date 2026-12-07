@@ -100,7 +100,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:20 「上次 prune 超過 180 天」
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:23 「上次 prune 超過 180 天」
 export const REVIEW_AFTER_DAYS = 180
 export const DUE_SOON_DAYS = 30
 export const BASELINE = join(REPO, 'scripts/exemption-expiry-baseline.json')
@@ -129,8 +129,8 @@ export const REGISTRIES = [
 const ESCAPE_TOKEN = '@[a-z][a-z0-9-]*-(?:allow|exempt-next|exempt|skip|rationale|ok|unverified-blanket|unverified|customized|exception)\\b|@no-layout-family\\b'
 const ESLINT_TOKEN = 'eslint-disable(?:-next-line|-line)?\\b'
 const TS_TOKEN = '@ts-(?:ignore|expect-error|nocheck)\\b'
-// 沒有 `@` 的 allow 註解:`// code-quality-allow: long-function|dead-export|file-size …`(scripts/code-quality-audit.mjs :125、
-// hooks/check_consumer_code_quality.sh 消費)與 `// any-allow: …`(code-quality-audit.mjs :93 消費;它就是那個 `as any` 的豁免記錄)。
+// 沒有 `@` 的 allow 註解:`// code-quality-allow: long-function|dead-export|file-size …`(scripts/code-quality-audit.mjs :127、
+// hooks/check_consumer_code_quality.sh 消費)與 `// any-allow: …`(code-quality-audit.mjs :95 消費;它就是那個 `as any` 的豁免記錄)。
 const CQ_TOKEN = '(?:code-quality|any)-allow\\b'
 const CQ_RE = new RegExp(CQ_TOKEN)
 // 註解開頭:`//`、`{/*`、`/*`、`/**`、block 註解的續行 ` *`。前一個字不能是字 / `@` / `$`(排除 URL 的 `//`、識別字裡的 `*`)。

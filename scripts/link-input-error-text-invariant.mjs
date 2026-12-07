@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#錯誤說明 「**何時出現**:LinkInput 自己驗出不合法時(上方第 1、3 點:離開欄位 / Enter 結算出來的),框下一行」 sha:94cd15577376
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#字數計數 「**位置**:畫在 Field **說明那一行的右端** —— 說明在左、計數靠右;說明換行時計數停在第一行的右端。**沒有說明時那一行只有計數**(一樣靠右)。」 sha:8592dfd52b67
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#字數計數 「**上限** = 控件的原生 `maxLength`(不另開數字參數,命名照 HTML)。」 sha:8592dfd52b67
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「**Focus 中不顯示錯誤**——即使輸入內容不合法,focus 狀態不驗證、不顯示 error」 sha:d20cd77adc76
  * @gate-contract
  *   保證: LinkInput 網址不合法時自帶一行錯誤說明(link-input.spec.md「驗證」段「錯誤說明」,2026-11-22,user 11-22 確認頁拍板丙)在真瀏覽器裡 ——
  *     E1 單獨用:打不是網址的字、Tab 離開 → 框下一行預設說明(FieldError:role="alert")、離框下緣 4px(欄位放在 gap 16 的 flex 直欄裡也是 4px,

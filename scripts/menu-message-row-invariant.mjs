@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「選單裡不是選項的列一律走 MenuItem 的列幾何」 sha:13efe300b0ba
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「**md 浮層高 = 8 + 32 + 8 = 48px,與 1 筆結果等高**」 value:GROUP_PAD sha:13efe300b0ba
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「**沒有任何最小高度**」 sha:13efe300b0ba
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「非互動:`role="presentation"` + `pointer-events-none`;次要色 `text-fg-muted`」 sha:13efe300b0ba
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Loading 「**只在選單內**:清單裡沒有任何可顯示的選項時,Empty 槽渲 `<CommandLoading label={loadingText} />`」 sha:6b3fe6d6bf7e
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Suggestions 「**預設版型 = 一個群組 + 標題「建議」**(`suggestionsLabel`,可覆寫)」 sha:8d888f3a77c9
  * 選單訊息列閘(2026-09-08 user 拍板;2026-09-09 user 拍板改版:兩個字兩件事 / 遠端清舊清單 / 建議群組)
  *
  * 共識:選單(SelectMenu / Command / Select / Combobox / PeoplePicker)裡「不是選項的列」一律走 MenuItem 的列幾何 ——
