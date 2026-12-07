@@ -7582,7 +7582,7 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G1 (a)–(f) 與 4.1 第 4、5、7、8、9、13、15 列:六包做完後仍有 9 條路用舊規則檢查",
         "scripts/apply-approved-baselines.mjs:14 引 AGENTS.md:146 時漏了「／UI／UX 語意」,實作比規範窄,沒有任何機器抓到(BL-310 的根因)"
       ],
-      "verifiedAt": "fb52c5bd"
+      "verifiedAt": "eae97767"
     },
     {
       "id": "BL-312",
@@ -7605,7 +7605,7 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G4 (b)–(g) 與 4.4 第 6、7、10 點",
         "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:152–159 只有文字"
       ],
-      "verifiedAt": "fb52c5bd"
+      "verifiedAt": "eae97767"
     },
     {
       "id": "BL-313",
@@ -7628,7 +7628,7 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G3 與 4.2",
         "packages/design-system/ds-canonical/references/failure-class-registry.json:7「目前沒有任何實測讀回」;packages/design-system/ds-canonical/rules/work-process.md「合回點」每個合回點記一次實測,沒有寫入者"
       ],
-      "verifiedAt": "fb52c5bd"
+      "verifiedAt": "eae97767"
     },
     {
       "id": "BL-314",
@@ -7651,7 +7651,24 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G2 與 4.4 第 5 點",
         "tmp/wip-2026-11-25-backup/notes/b161/trigger-model-draft.md:40–42 把「同一項領域的檢查等內容是否都要確保有足夠SSOT?這樣所有檢查等才能最新？」縮成「門檻數字讀 spec / token」;reports/trig-review-table.md:169 覆蓋表拿 AI 的對照當基準"
       ],
-      "verifiedAt": "fb52c5bd"
+      "verifiedAt": "eae97767"
+    },
+    {
+      "id": "BL-315",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "repo-information-architecture-unchecked",
+      "title": "整個 repo 的資訊架構(檔案歸類、住處、多餘、好不好找)沒有一道從整體檢查的閘:現有的只管局部(治理根目錄封閉分類 90 列、元件資料夾命名、懸空引用、孤兒 token、稽核 Dim 19 住處名稱對範圍);scripts/ 一層平放 922 個檔",
+      "valueGate": "③",
+      "suggestion": "分兩段。0.1.0-beta.161 做檢查(不搬檔):(1) 全 repo 每個第一、二層資料夾都要有 charter(收什麼 / 不收什麼)並被封閉分類,未分類的路徑紅(把 infra/governance/protected-root-classification.json 的做法擴到全 repo,不另開第二份);(2) 每個檔要嘛被某個執行面 / 文件 / 匯出引用,要嘛標明用途,孤兒列出;(3) 同內容重複檔、生成物與正本混住、未追蹤雜物列出 —— 列出的每一筆都要有到期日或處理,不做成沒有讀者的凍結名單。0.1.0-beta.162 做搬檔:(4) scripts/ 依 charter 分子資料夾(閘 / 測試 / 工具 / 產生器),路徑改動同 PR 改完所有呼叫點;161 的 scripts/ charter 寫明「暫時一層平放,0.1.0-beta.162 依 BL-315 分類」並帶到期日。每一步兩面對照、PR CI 必過。",
+      "evidence": [
+        "user 2026-12-07 在 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)問:「此外，好奇我們有任何東西是在用來檢查整個資料夾的乾淨以及整齊嗎？包括所有檔案的歸類以及其住處也就是整個資訊架構是否乾淨俐落以讓資料夾和檔案都是適得其所且乾淨不多餘，整個資訊架構都是有效率容易查找看懂的設計。好奇我們是否有此類東西的檢查。」(問句,不是交代;協調者判它是 user 在意的品質面,列 ③,排 0.1.0-beta.162)",
+        "現有局部檢查:infra/governance/protected-root-classification.json(90 列,只管治理根目錄);scripts/naming-structure-invariant.mjs(元件資料夾命名);scripts/check-dangling-infra-ref.mjs、check-skill-deadref.mjs、audit-spec-deadlinks.mjs(懸空引用);scripts/audit-orphan-tokens.mjs;packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md:641 Dim 19(住處名稱對範圍,稽核時跑)",
+        "git ls-files | cut -d/ -f1 | sort | uniq -c:scripts 922、.claude 711、infra 430、template 285;scripts/ 沒有子資料夾分類",
+        "2026-12-07 協調者排程(工程判斷):搬 scripts/ 900 多個檔會與 161 進行中 9 包(幾乎都改 scripts/*)全面衝突,只能排在全部合回之後,多一到兩輪 CI;檢查本身不搬檔、可與其他包並行收尾,所以 161 做 (1)–(3)、162 做 (4)"
+      ],
+      "verifiedAt": "eae97767"
     }
   ]
 }

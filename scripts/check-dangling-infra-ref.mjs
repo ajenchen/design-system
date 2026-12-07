@@ -21,7 +21,7 @@
 //       meta-test 的「完整路徑、檔案在 → 綠」「workflow 帶簽出前綴、檔案在 → 綠」兩面證明綠不是靠略過
 //       (2026-10-14 前帶目錄的引用與整個 .github/workflows 都是被略過的)
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, posix, resolve } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 
 const rootIndex = process.argv.indexOf('--root')
@@ -172,6 +172,14 @@ function workflowCheckoutPaths(f, text) {
     return null
   }
   const paths = new Set()
+  // workflow / job 層的 defaults.run.working-directory 會改變底下每一步的工作目錄,但這裡是逐行掃、對不到行屬於哪個 job
+  // → 判不了相對路徑,照實報儀器失效(2026-12-07 盤點:repo 裡 0 處;真有人用時再把它接進 workflowLineWorkingDirs)
+  const layered = [['workflow', doc?.defaults], ...Object.entries(doc?.jobs ?? {}).map(([id, job]) => [`job ${id}`, job?.defaults])]
+    .filter(([, defaults]) => defaults?.run?.['working-directory'] !== undefined)
+  if (layered.length) {
+    instrumentFailures.push(`${f}:${layered.map(([where]) => where).join('、')} 有 defaults.run.working-directory,逐行掃描對不到步驟的工作目錄,判不了相對路徑`)
+    return null
+  }
   for (const job of Object.values(doc?.jobs ?? {})) {
     for (const step of job?.steps ?? []) {
       if (typeof step?.uses === 'string' && step.uses.startsWith('actions/checkout@') && typeof step.with?.path === 'string') {
@@ -184,7 +192,50 @@ function workflowCheckoutPaths(f, text) {
 const normalizeWorkflowLine = (line) => line
   .replace(/\$\{\{\s*github\.workspace\s*\}\}|\$\{GITHUB_WORKSPACE\}|\$GITHUB_WORKSPACE\b/g, 'GITHUB_WORKSPACE')
   .replace(/\$\{\{\s*runner\.temp\s*\}\}|\$\{RUNNER_TEMP\}|\$RUNNER_TEMP\b/g, 'RUNNER_TEMP')
-function workflowRefToRepoPath(name, checkoutPaths) {
+// ── 步驟的 working-directory(2026-12-07,0.1.0-beta.161 annot 規格核對必修 1)──
+// GitHub 在步驟的 working-directory 底下跑 run 與自訂 shell(actions/runner ScriptHandler.cs:
+// `workingDirectory = Path.Combine(workspaceDir, workingDirectory ?? string.Empty);`),那一步裡的相對路徑相對於它、不是 repo 根。
+// 舊判法不看它:ci.yml apps/template 那步的 `node ../../scripts/ci-tail-keep-annotations.mjs` 假紅;visual-regression.yml
+// reference 那步的 `../scripts/…` 綠只是巧合(resolvesOnDisk 拿 scripts 當候選目錄,join('scripts', '../scripts/x') 剛好回到 scripts/x)。
+// 逐行標出所在步驟的 working-directory:步驟 = `steps:` 底下同縮排的 `- ` 項目,到下一個同縮排項目或縮排更淺的行為止;
+// 只標到步驟最後一個非註解行(步驟之間的註解屬於下一步的說明,不屬於上一步)。
+function workflowLineWorkingDirs(lines) {
+  const dirs = new Array(lines.length).fill(null)
+  const indentOf = (line) => line.length - line.trimStart().length
+  const isContent = (line) => line.trim() !== '' && !line.trimStart().startsWith('#')
+  for (let i = 0; i < lines.length; i += 1) {
+    const head = /^(\s*)steps:\s*$/.exec(lines[i])
+    if (!head) continue
+    let itemIndent = null
+    let start = null
+    let last = null
+    const close = () => {
+      if (start === null) return
+      const key = new RegExp(`^ {${itemIndent}}(?:- |  )working-directory:\\s*['"]?([^'"#\\s]+)`)
+      const dir = lines.slice(start, last + 1).map((line) => key.exec(line)?.[1]).find(Boolean)
+      if (dir) for (let k = start; k <= last; k += 1) dirs[k] = dir.replace(/^\.\//, '').replace(/\/+$/, '')
+    }
+    let j = i + 1
+    for (; j < lines.length; j += 1) {
+      const line = lines[j]
+      if (!isContent(line)) continue
+      const indent = indentOf(line)
+      const item = line.trimStart().startsWith('- ')
+      if (itemIndent === null) {
+        if (!item || indent < head[1].length) break
+        itemIndent = indent
+      }
+      if (indent < itemIndent || (indent === itemIndent && !item)) break
+      if (indent === itemIndent) { close(); start = j }
+      last = j
+    }
+    close()
+    i = j - 1
+  }
+  return dirs
+}
+
+function workflowRefToRepoPath(name, checkoutPaths, workingDirectory = null) {
   const underCheckout = (rest) => checkoutPaths.find((p) => rest.startsWith(`${p}/`))
   let rest = name
   if (rest.startsWith('GITHUB_WORKSPACE/')) rest = rest.slice('GITHUB_WORKSPACE/'.length)
@@ -192,6 +243,10 @@ function workflowRefToRepoPath(name, checkoutPaths) {
     const afterTemp = rest.slice('RUNNER_TEMP/'.length)
     if (!underCheckout(afterTemp)) return name
     rest = afterTemp
+  } else if (workingDirectory || rest.split('/').includes('..') || rest.startsWith('./')) {
+    // 相對路徑:相對於步驟的工作目錄(沒有 working-directory = 主簽出的根)。跑出根的留著 `..`,呼叫端判懸空
+    rest = posix.normalize(posix.join(workingDirectory ?? '.', rest))
+    if (rest === '..' || rest.startsWith('../')) return rest
   }
   const p = underCheckout(rest)
   return p ? rest.slice(p.length + 1) : rest
@@ -219,7 +274,9 @@ for (const f of files) {
   const checkoutPaths = workflow ? workflowCheckoutPaths(f, text) : []
   if (!checkoutPaths) continue
   if (workflow) workflowCount++
-  text.split('\n').forEach((raw, i) => {
+  const lines = text.split('\n')
+  const lineWorkingDirs = workflow ? workflowLineWorkingDirs(lines) : []
+  lines.forEach((raw, i) => {
     const full = workflow ? normalizeWorkflowLine(raw) : raw
     // 第三方網址裡的路徑(unpkg 的 react-stately@3.51.0/dist/….mjs 等 benchmark 一手原文)不是本 repo 的檔:先拿掉;
     // 指回本 repo 的網址(ajenchen/design-system)照掃 —— 那種網址真的會指到被刪掉的腳本。同一行單獨提到、且正好是
@@ -230,8 +287,11 @@ for (const f of files) {
     const refs = [...line.matchAll(HOOK_RE), ...line.matchAll(MJS_RE)].map((m) => m[1]).filter((n) => !foreignBasenames.has(n))
     for (const name of refs) {
       if (BUILD_ARTIFACT.test(name)) continue
-      const target = workflow ? workflowRefToRepoPath(name, checkoutPaths) : name
-      if (resolvesOnDisk(target)) continue
+      // 註解行是寫給人看的說明,路徑照 repo 根讀;只有指令行(run / shell / env 值)相對於步驟的工作目錄
+      const workingDirectory = workflow && !raw.trimStart().startsWith('#') ? lineWorkingDirs[i] : null
+      const target = workflow ? workflowRefToRepoPath(name, checkoutPaths, workingDirectory) : name
+      // 解析後還帶 `..` = 跑出簽出根,一律懸空(不給 resolvesOnDisk 的候選目錄 join 巧合對回去)
+      if (!(workflow && target.split('/').includes('..')) && resolvesOnDisk(target)) continue
       const key = `${f}:${i + 1}:${name}`
       if (seen.has(key)) continue
       seen.add(key)

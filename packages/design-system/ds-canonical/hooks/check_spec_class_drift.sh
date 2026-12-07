@@ -56,6 +56,10 @@ case "${TOOL:-}" in
   *) exit 0 ;;
 esac
 
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
+# 下一行的範圍包含下面原本的判斷,不改行為)
+# @replay-path-suffixes: .spec.md
+case "$FILE_PATH" in *.spec.md) ;; *) exit 0 ;; esac
 case "${FILE_PATH:-}" in
   */packages/design-system/src/components/*/[a-z-]*.spec.md) ;;
   *) exit 0 ;;

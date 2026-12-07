@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// @gate-contract(2026-12-07 BL-279 trig2b:從夜間 harness 接進 PR CI governance-control-plane)
+//   保證: audit-hook-quality(knowledge-prune 的 hook 訊雜比報告)讀到 fire log 之後判得對 —— 全盲(沒有紀錄)不提名退役、
+//         dispatcher 活著而子規則零筆照樣提名、註冊清單對不上才紅、閘失敗時不留下 evidence 目錄
+//   紅: 判準純函式(Part B)或閘對它的消費(Part C)被改壞、夾具 repo 的註冊清單對不上卻沒紅(Part D)→ assert 丟錯、exit 1 並印出是哪一部分
+//   綠: 判準與接線都對時 exit 0;夾具 log 與夾具 repo 固定,真實 runtime 報告開頭存一份、結尾還原,不連網,重跑結果相同
 // meta-test for audit-hook-quality(PNG P4.3 gate-meta-test 家族)。每一部分都兩面:該紅的會紅、該綠的會綠。
 //
 // 2026-09-24 加 Part B / Part C:只證明「log 檔不見時閘會死」證明不了閘**讀到 log 之後判得對不對**。

@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// @gate-contract(2026-12-07 BL-279 trig2b:從夜間 harness 接進 PR CI governance-control-plane;CI_ATTESTED 收據的驗收不在這支,由 test-deep-audit-ci-attestation.mjs 守)
+//   保證: deep audit 的證據契約與完成驗收擋得住偽造:凍結的 HEAD / tree / inventory、作者身分綁定、獨佔寫入、過期 / 混跑 / 假覆蓋、
+//         連結與舊平面 JSON 下毒都 fail closed,完整且真實的證據才算完成
+//   紅: 任一種攻擊樣本(偽造 provider 身分、混跑、半批寫入、hardlink / symlink、過期工作樹…)被接受 → 斷言失敗、exit 1 並印出該格
+//   綠: 合法的證據被接受、exit 0;全部在 mkdtemp 夾具 repo 裡跑,不連網,重跑結果相同
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {

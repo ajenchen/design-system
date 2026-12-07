@@ -43,7 +43,8 @@ on:
   #     reason / requestedAt,由 scripts/visual-rebake-request.mjs 驗證後寫進 GITHUB_ENV(見下方 job env 的優先序說明);
   #     拍的樹永遠是被推上去的那個 commit。
   #   · 信任與 repository_dispatch 同一層:能推分支的人本來就有 contents 寫入權;permissions 仍只有 contents: read,沒有 secret。
-  #   · 套用:審核包 → user 逐張「可以改」→ scripts/apply-approved-baselines.mjs(只換核准且 sha256 對得上的那幾張)。
+  #   · 套用:審核包 → 核准清單 → scripts/apply-approved-baselines.mjs(只換核准且 sha256 對得上的那幾張)。核准兩種:user 逐張說「可以改」,
+  #     或已拍板的 UI/UX 決定造成、歸因只來自該決定 commit 的圖(BL-310,AI 依決定套用;驗不過的照舊逐張給 user)。
   push:
     branches-ignore: [main]
     paths:
@@ -63,9 +64,14 @@ concurrency:
   group: ${{ github.event_name == 'push' && format('visual-regression-push-{0}', github.ref) || format('visual-regression-{0}-{1}', github.event_name, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
+# 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot):步驟仍照
+# `bash --noprofile --norc -eo pipefail` 跑(與原本的 `bash -eo pipefail {0}` 等價)、輸出原樣、結束碼原樣;
+# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」。退回 bash 的 job 各自寫明理由
+#(簽出前就有 run 步驟 / 沒簽到 repo 根);有 working-directory 的步驟自帶往上退回 repo 根的路徑。
+# 由 infra/governance/test/ci-workflow-scope.test.mjs「任何 CI 步驟失敗都留下 check-run 註解」逐 job 斷言。
 defaults:
   run:
-    shell: bash -eo pipefail {0}
+    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
   # push 觸發只代表「可能有請求」;這個輕量 job 判定這次推送是不是給**這條分支**的重拍請求(見檔頭 push 的說明)。
@@ -75,6 +81,10 @@ jobs:
   rebake-gate:
     name: Rebake request gate(只在 push)
     if: ${{ github.event_name == 'push' }}
+    # 稀疏簽出只拿三個檔(下方),註解 shell 的腳本不在裡面 → 退回原本的 bash(檔頭 defaults 註解)
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -126,7 +136,7 @@ jobs:
       REFERENCE_REF: ${{ inputs.reference_ref || github.event.client_payload.reference_ref || '' }}
       # 要拍的樹:按鈕 / API 沒給就是觸發當下的 commit(github.sha;排程與空 payload 都落到這裡 = 拍預設分支)
       TARGET_REF: ${{ inputs.target_ref || github.event.client_payload.target_ref || github.sha }}
-    timeout-minutes: 60  # ~124 curated scenarios × screenshot + diff;update_baseline 時多一次參考 commit 的建置與重拍
+    timeout-minutes: 90  # ~124 curated scenarios × screenshot + diff;update_baseline 時多一次參考 commit 的建置與重拍;另加主題 × 密度矩陣 580 張(本機 997 秒,2026-12-07)
 
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -138,6 +148,8 @@ jobs:
           # 2026-09-23 run #294:歸因要跑 `git log <reference>..HEAD -- <元件目錄>`,淺層簽出(預設 depth 1)沒有那段歷史。
           fetch-depth: 0
           # 拍 TARGET_REF 那棵樹(分支或 commit;預設 = 觸發當下的 commit)。歸因區間仍是 REFERENCE_REF..HEAD,HEAD 就是它。
+          # 這棵樹的 scripts/ci-tail-keep-annotations.mjs 也是本 job 每一步的 shell(檔頭 defaults):要拍的樹得是 0.1.0-beta.161
+          # 以後的 —— 與下方 visual-audit 輸出接 ci-tail-keep-annotations 的前提相同(更舊的樹本來就跑不過那幾步)。
           ref: ${{ env.TARGET_REF }}
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -230,6 +242,7 @@ jobs:
         run: npm run build:lib 2>&1 | tail -10
 
       - name: Build Storybook
+        id: build-storybook
         run: npm run build-storybook 2>&1 | tail -5
 
       # 分隔線幾何是「算出來幾 px」的不變式:class 完全相同也可能算出不同長度
@@ -243,6 +256,14 @@ jobs:
         run: |
           # Auto-start storybook static server inside visual-audit.mjs
           npm run visual-audit -- --scope=all 2>&1 | node scripts/ci-tail-keep-annotations.mjs 40
+
+      # 深度稽核 dim 51「Theme-density visual matrix」:計畫 visual-theme-density-matrix 那一行逐字照跑(2026-12-07 BL-279 trig2b)。
+      # PR 裝不下(本機 997 秒;PR 只准 --scope=changed 一種形狀,infra/governance/test/ci-workflow-scope.test.mjs ALLOWED_VISUAL_AUDIT)→ 照 rule-placement.md T4
+      # 改排程跑同一份、紅照 T3 升級。矩陣模式寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell)。
+      # 跟上一步的像素比對互不連坐:上一步紅了這一步照跑(兩個不同的訊號),Storybook 沒建好才不跑。
+      - name: Theme × density matrix(deep audit dim 51)
+        if: ${{ !cancelled() && env.UPDATE_BASELINE != 'true' && steps.build-storybook.outcome == 'success' }}
+        run: node scripts/visual-audit.mjs --static --scope=all --matrix=theme-density
 
       # ── 手動重拍 baseline(update_baseline)──────────────────────────────────────────────
       # 「新拍的圖」不等於「對的圖」,重拍要證三件事(2026-09-22):
@@ -261,6 +282,8 @@ jobs:
       - name: Recapture the reference commit in the same container
         if: ${{ env.UPDATE_BASELINE == 'true' }}
         working-directory: reference
+        # 參考樹是較舊的 release、沒有這支腳本;用要拍那棵樹(repo 根)的,路徑往上退一層(同下方 $GITHUB_WORKSPACE/scripts/…)
+        shell: node ../scripts/ci-tail-keep-annotations.mjs --shell {0}
         run: |
           # 2026-09-23 run #291:參考樹用它自己八月的治理程式裝依賴,撞到之後才登記的弱點(baseline-browser-mapping
           # 2.10.43)照設計 fail closed —— 歷史樹永遠無法滿足今天的弱點資料庫。改用 HEAD 的治理程式對參考樹安裝

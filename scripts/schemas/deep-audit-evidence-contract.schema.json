@@ -1956,6 +1956,7 @@
             "event",
             "head",
             "tree",
+            "treeBinding",
             "conclusion",
             "url",
             "steps"
@@ -1989,6 +1990,39 @@
             "tree": {
               "type": "string",
               "pattern": "^[0-9a-f]{40}$"
+            },
+            "treeBinding": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "head-checkout"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "base"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "pull-request-base-ancestor"
+                    },
+                    "base": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{40}$"
+                    }
+                  }
+                }
+              ]
             },
             "conclusion": {
               "const": "success"
