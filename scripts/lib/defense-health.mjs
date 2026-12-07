@@ -24,15 +24,19 @@
 //
 // 規則出處(段落改一字 → 紅,lib/implements-trace.mjs)。值綁句子:有 @value-source 的常數(下方 DEFENSE_ESCALATE_NON_GREEN_STREAK /
 // SCAN_SIMILAR_BUGS_FIX_COMMITS)不再寫 value:,一個常數一種標記;SHOULD_FIRE_MIN 是別名、@value-source 掃不到,留 value:
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:85ce19b729ff
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN sha:85ce19b729ff
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:2c04a8e8738e
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN sha:2c04a8e8738e
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:0a4aecf49523
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
 import { debtIdsOf, judgeDue } from './implements-debt.mjs'
+import { formatFailureClassCoverageLines } from './failure-class-coverage.mjs'
+// release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
+export { readFailureClassCoverage } from './failure-class-coverage.mjs'
 
 /** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:151 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)」 */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
@@ -641,6 +645,7 @@ export function formatDefenseHealthLines(health) {
     lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 未結項的 evidence 加一條整條等於下列鍵的字串(寫在 title / 敘述裡、只寫檔名都不算)' : ''}`)
     for (const item of untracked) lines.push(`      ${item.key}:${item.detail}${item.trackedBy === null ? '(待辦讀不到)' : ''}`)
   }
+
   const debt = health?.implementsDue
   if (!Array.isArray(debt)) lines.push('   🚫 規則出處欠債到期:量不到(scripts/gate-reachability-baseline.json 讀不到;鍵 defense-health/unmeasured/implements-due)')
   else if (!debt.length) lines.push('   ⓘ 規則出處欠債到期:沒有過期的(名單與到期日 = scripts/gate-reachability-baseline.json implementsDue)')
@@ -649,6 +654,8 @@ export function formatDefenseHealthLines(health) {
       : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : `沒有未結待辦的 evidence 有一條整條等於「${item.key}」—— release:auto 不合併;補宣告 / 判完那份規則檔,或在未結待辦的 evidence 寫那一條鍵`
     lines.push(`   ${item.trackedBy?.length ? '🔴' : '🚫'} 規則出處欠債 ${item.id} 到期日 ${item.expires} 已過:${tracked}`)
   }
+  // 品質 = 失效類別 × 抓它的儀器 × 紅燈證明(G8;算法 = lib/failure-class-coverage.mjs,release-orchestrator 讀進 health.failureClasses)
+  lines.push(...formatFailureClassCoverageLines(health?.failureClasses))
   return lines
 }
 

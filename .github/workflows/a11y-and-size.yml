@@ -1,4 +1,4 @@
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:85ce19b729ff
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:2c04a8e8738e
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`」 sha:921321c025de
 name: Bundle Size
 

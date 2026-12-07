@@ -7,7 +7,7 @@
  * defense-health.mjs implementsDueFindings(過期又沒人點名 → 合併前停)。
  */
 
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」 sha:85ce19b729ff
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」 sha:2c04a8e8738e
 /** 到期日最晚離今天幾天。 */
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:168 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」
 export const IMPLEMENTS_DUE_HORIZON_DAYS = 90

@@ -2,7 +2,7 @@
 name: product-story-film
 description: 用產品 repo 跑起來的真實介面，做出有故事、打中痛點、能和 Notion、Figma、Slack、ClickUp、Jira、Facebook、Instagram 的官方影片比肩的產品宣傳片（約 60 秒，含旁白、配樂、可開關字幕）。使用者說要做宣傳影片、產品影片、介紹片、形象片、launch／promo／teaser／trailer video、「把這個情境拍成影片」、「做一支像 Notion 那樣的片」時使用；修改這類影片（「30 秒那裡不順」「旁白聽起來像別的字」「換一個情境再做一支」）、或替成片做逐格驗收時也使用。不適用：調整介面元件本身的動畫或互動、為 bug 錄螢幕、PR 用的短 GIF、剪輯實拍影片。
 ---
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:85ce19b729ff -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:2c04a8e8738e -->
 
 # 產品故事影片
 

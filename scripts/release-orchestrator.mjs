@@ -7,7 +7,7 @@ import { classifyConsentPrompt, userVoiceOfPrompt } from './lib/release-consent-
 import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
-import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger } from './lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from './lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -3488,6 +3488,8 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       // 資訊架構(BL-315):未分類 / 孤兒 / 混住 / 重複 / 未追蹤 / 到期的數量,讀法 = 跑 repository-hygiene-invariant --json
       readRepositoryIa: () => readRepositoryIaViaGate(ROOT),
     })
+    // 失效類別 × 儀器 × 紅燈證明(G8):本機讀 registry 與證明檔就算得出,不連網
+    readout.failureClasses = readFailureClassCoverage(ROOT)
     const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')
     defenseHealthCache = complete ? { repository, at: nowMs, readout } : null
     return readout

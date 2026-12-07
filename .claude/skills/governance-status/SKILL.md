@@ -5,7 +5,7 @@ description: Fast, provider-neutral governance health check for this repository.
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/governance-status/SKILL.md; provider: claude; do not edit this adapter view. -->
 <!-- @implements AGENTS.md#本專案 AI 治理核心 「不得手改 build graph 宣告的 generated outputs(`.claude` provider views、`.agents/**`、`.codex/**`、`generated/**`);完成後跑 `npm run governance:generate` 與 `npm run governance:check`」 sha:546c6e389690 -->
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:85ce19b729ff -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:2c04a8e8738e -->
 
 # Governance status
 

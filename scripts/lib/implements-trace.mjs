@@ -410,6 +410,10 @@ export function declarationHome(id, { planCommands = {}, packageScripts = {}, re
   let m
   if ((m = /^workflow:(.+)$/.exec(id))) return { kind: 'file', path: `.github/workflows/${m[1]}` }
   if ((m = /^skill:(.+)$/.exec(id))) return { kind: 'file', path: `${SKILLS_DIR}/${m[1]}/SKILL.md` }
+  // lists 包新種類(0.1.0-beta.161):hook / husky / check:gate 都有自己的檔,宣告寫在檔頭;protection / consumer / adapter 沒有單一檔,宣告寫在列上
+  if ((m = /^hook:(.+)$/.exec(id))) return { kind: 'file', path: `${HOOKS_DIR}/${m[1]}` }
+  if ((m = /^husky:(.+)$/.exec(id))) return { kind: 'file', path: `.husky/${m[1]}` }
+  if ((m = /^check:gate\/(.+)$/.exec(id))) return { kind: 'file', path: `scripts/${m[1]}.mjs` }
   if ((m = /^check:knowledge-prune\/(D\d+)$/.exec(id))) {
     const path = KP_FILES.find((file) => new RegExp(`^#### ${m[1]} —`, 'm').test(readText(file) ?? '')) ?? KP_FILES[0]
     return { kind: 'section', path, anchor: `${m[1]} —` }
