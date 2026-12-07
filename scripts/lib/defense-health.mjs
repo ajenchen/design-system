@@ -26,6 +26,9 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { formatFailureClassCoverageLines } from './failure-class-coverage.mjs'
+// release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
+export { readFailureClassCoverage } from './failure-class-coverage.mjs'
 
 /** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:151 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)」 */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
@@ -609,6 +612,8 @@ export function formatDefenseHealthLines(health) {
     lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 未結項的 evidence 加一條整條等於下列鍵的字串(寫在 title / 敘述裡、只寫檔名都不算)' : ''}`)
     for (const item of untracked) lines.push(`      ${item.key}:${item.detail}${item.trackedBy === null ? '(待辦讀不到)' : ''}`)
   }
+  // 品質 = 失效類別 × 抓它的儀器 × 紅燈證明(G8;算法 = lib/failure-class-coverage.mjs,release-orchestrator 讀進 health.failureClasses)
+  lines.push(...formatFailureClassCoverageLines(health?.failureClasses))
   return lines
 }
 

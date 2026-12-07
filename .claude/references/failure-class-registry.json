@@ -4,7 +4,9 @@
   "invariant": "每類被抓過的 failure class 必須終有 ship 到 consumer 的機械防線(user 2026-07-10 verbatim「建立治理的基本原則」)。status 三態:protected(已有 MECHANICAL_CONSUMER / DS_API_FIXED 防線)/ remediating(必帶 plan 指標)/ judgment(regex 不可判,必帶 auditDim 兜底)。gate = scripts/audit-failure-class-coverage.mjs --check(deep-audit dim 91 chain)。",
   "legacyProvenance": ".claude/logs/failure-class-coverage-matrix.json(2026-07-10 historical snapshot,non-authority；41-agent 對抗 workflow,每 verdict cite 驗證)",
   "addRule": "新 failure class(deep-audit / user 抓 / codex 抓)→ 本 registry 加 row;沒 row 或 status 缺 = gate 紅燈。remediation 落地後把 status 升 protected 並記 landedAt。",
-  "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導;技能一次執行的實測可由 scripts/agent-token-readback.mjs --skills 從本機對話紀錄的 attributionSkill 讀回(Claude Code 的紀錄欄位;清單值不自動回寫)—— 防線健康只量 CI job 耗時)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。 human / on-demand 列另寫 humanDue(什麼改動之後該由人看 + 出處那一句,release:status 防線健康提出;還寫不出的在 gate-reachability baseline humanRowsWithoutDue 只准縮)。"
+  "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導;技能一次執行的實測可由 scripts/agent-token-readback.mjs --skills 從本機對話紀錄的 attributionSkill 讀回(Claude Code 的紀錄欄位;清單值不自動回寫)—— 防線健康只量 CI job 耗時)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。 human / on-demand 列另寫 humanDue(什麼改動之後該由人看 + 出處那一句,release:status 防線健康提出;還寫不出的在 gate-reachability baseline humanRowsWithoutDue 只准縮)。",
+  "classDefenseRule": "classes ↔ defenses 由欄位相連(2026-12-07 G8):defenses[].catches = 這道防線抓哪幾類;每一類的防線由它反算(note 只是說明,機器不讀)。protected 至少一道有紅燈證明(配對 meta-test / --selftest / hook 測試)的防線,judgment 至少一道防線(通常是跑 auditDim 的稽核技能);算法 = scripts/lib/failure-class-coverage.mjs,閘 = scripts/audit-failure-class-coverage.mjs(PR CI),表的數字印在 release:status 防線健康。",
+  "infraRule": "「所有 infra」逐項列(2026-12-07 G6;範圍 = rule-placement.md「觸發層級」):defenses 另收 hook:<每支已註冊的 hook>、husky:<.husky 每支>、protection:<desired/github.json 每個 profile>、consumer:<managed-repos 的消費 repo / 出貨給消費端的產生檢視>、adapter:<providers.json 會產生檢視的 provider>;nightlyTests 逐支列只在夜間跑的 test- 腳本。應有集合由 scripts/gate-reachability-invariant.mjs 從 git ls-files 與宣告檔算,多一個少一個都紅並指名;hook 共用檔不列,但要被某支已註冊的 hook 遞移用到。"
  },
  "classes": [
   {
@@ -415,7 +417,10 @@
    "trigger": "ai-mechanical",
    "reason": "T5",
    "costSeconds": 14400,
-   "retire": "全部面向都有確定性指令進 PR CI 時,深度稽核只剩判斷題;判斷題一季零發現 → 拉長週期"
+   "retire": "全部面向都有確定性指令進 PR CI 時,深度稽核只剩判斷題;判斷題一季零發現 → 拉長週期",
+   "catches": [
+    "spacing-tier-semantic"
+   ]
   },
   {
    "id": "skill:ensure-canonical",
@@ -521,7 +526,15 @@
      "quote": "User 說「audit 這個 UI」"
     }
    },
-   "retire": "產品 repo 的 DS 用法全部有確定性閘時退場"
+   "retire": "產品 repo 的 DS 用法全部有確定性閘時退場",
+   "catches": [
+    "handcraft-header-tabs",
+    "spacing-tier-semantic",
+    "avatar-anatomy-misuse",
+    "datatable-density-structure",
+    "always-edit-cell",
+    "field-width-misuse"
+   ]
   },
   {
    "id": "skill:propose-options",
@@ -845,7 +858,10 @@
     "scripts/benchmark-citation-invariant.mjs"
    ],
    "costSeconds": 60,
-   "retire": "benchmark 引用改由規格模板強制時退場"
+   "retire": "benchmark 引用改由規格模板強制時退場",
+   "catches": [
+    "component-spec-benchmark-evidence-debt"
+   ]
   },
   {
    "id": "check:knowledge-prune/D10",
@@ -892,6 +908,513 @@
    "reason": "T2",
    "costSeconds": 1800,
    "retire": "下游改成自己拉版本時退場"
+  },
+  {
+   "id": "hook:auto_regen_ds_barrel.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "barrel 改成不需要產生(或產生器退場)時退;PR 上的同步檢查是 ci.yml 跑 gen-design-system-barrel.mjs 後 git diff",
+   "implementedBy": [
+    "scripts/gen-design-system-barrel.mjs"
+   ],
+   "catches": [
+    "export-chain-break"
+   ]
+  },
+  {
+   "id": "hook:block_prototype_imports.py",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_audit_post_report_validator.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_audit_sample_escape.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_bash_command_shape.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_benchmark_citation.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "component-spec-benchmark-evidence-debt"
+   ]
+  },
+  {
+   "id": "hook:check_canonical_propagation.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_codex_brief_invariants.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_codex_collab_5step.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_consumer_app_invariants.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "handcraft-mini-table",
+    "handcraft-menu-item-row",
+    "contrast-pair-violation",
+    "handcraft-form-validation",
+    "selectmenu-direct-use",
+    "search-action-position",
+    "dialog-chrome-double-x",
+    "field-width-misuse",
+    "handcraft-section-header",
+    "separator-geometry",
+    "count-label-concat",
+    "two-pane-dialog",
+    "handcraft-link-underline"
+   ]
+  },
+  {
+   "id": "hook:check_consumer_code_quality.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_datatable_invariants.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "規則改由會擋的閘(有 CI 那一份)守,或零捕獲且病根已被 data-table-invariants 涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_ds_anchor_preflight.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_dynamic_tailwind_class.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_escape_marker_abuse.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_field_family_invariants.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_file_size_budget.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_full_story_visual_interaction_sweep.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_item_list_gap.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_layout_space_magic_numbers.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "phantom-layout-token",
+    "handcraft-mini-table",
+    "spacing-tier-semantic",
+    "separator-geometry"
+   ]
+  },
+  {
+   "id": "hook:check_main_branch_workbench.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_naming_and_abstraction.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_opacity_token_usage.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "phantom-layout-token"
+   ]
+  },
+  {
+   "id": "hook:check_overlay_open_focus_escape_probe.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_pattern_invariants.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_propose_discipline.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_propose_without_benchmark.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "M26 改由會擋的機制守、或零捕獲時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_review_page_publish.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_sidebar_avatar_canonical.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_solo_workflow.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_spec_class_drift.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_ssot_header_declaration.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_story_determinism.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_story_invariants.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "always-edit-cell"
+   ]
+  },
+  {
+   "id": "hook:check_storybook_addon_packaging.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_substantive_edit_approval_preflight.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "核准改由伺服器端可驗的收據(PR 上可重判)取代時退;在那之前它是寫入前唯一一道「產品 / UI / UX 真取捨要 user 對 exact target 說可」的機械面"
+  },
+  {
+   "id": "hook:check_tabs_content_chrome_body_double_gap.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "handcraft-header-tabs"
+   ]
+  },
+  {
+   "id": "hook:check_tailwind_wildcard_in_docs.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_wrapper_primitive_schema_drift.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:chrome_header_dispatcher.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:enforce_home_charter.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:governance_control_plane.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:inject_deploy_url_after_push.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "預覽連結改由 release:status / 發版步驟直接印出、不需要 AI 轉述時退"
+  },
+  {
+   "id": "hook:inject_pending_self_audit.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "M20 的自我稽核分數不再寫(stop_passive_logging R5 退場)時一起退"
+  },
+  {
+   "id": "hook:log_governance_fires.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "/governance-health 不再讀 hook 觸發紀錄(遙測)時一起退"
+  },
+  {
+   "id": "hook:post_edit_contract_dispatcher.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:post_edit_dispatcher.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:record_release_consent.sh",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "發版同意改由別的機制落地收據(release:consent 手動入口仍在)時退;它是 AGENTS.md「# Git / release canonical」1.5 的收據寫入者"
+  },
+  {
+   "id": "hook:session_start_governance_check.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "它注入的到期 / 門檻提醒全部改由 release:status 防線健康提出時退"
+  },
+  {
+   "id": "hook:stop_passive_logging.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "M20 的分數紀錄與遙測退場時一起退"
+  },
+  {
+   "id": "hook:stop_repository_text_checks.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "PR 上的 test:content-quality(audit-content-quality.mjs --check)退場時一起退;Stop 這一份只是回合結束前的加速提醒",
+   "implementedBy": [
+    "scripts/audit-content-quality.mjs"
+   ]
+  },
+  {
+   "id": "hook:stop_self_audit.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "check:gate/header-tabs-slot-invariants",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "tabsSlot W2 的 data-slot 契約改由型別或元件結構保證、不再可能被中間 wrapper 斷鏈時退",
+   "implementedBy": [
+    "scripts/header-tabs-slot-invariants.mjs"
+   ],
+   "catches": [
+    "arbitrary-variant-contract-broken-by-wrapper"
+   ]
+  },
+  {
+   "id": "husky:pre-commit",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "commit 前這一份只是本機加速器(可 --no-verify 跳過,不是信任邊界);PR 上同一件事的那幾支退場時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs",
+    "scripts/data-table-invariants.mjs"
+   ]
+  },
+  {
+   "id": "protection:design-system-authority",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "GitHub 端設定改由每次合併前的必過檢查讀回比對(或 GitHub 本身鎖住不可改)時改歸那一層",
+   "implementedBy": [
+    "scripts/check-branch-protection.mjs --check"
+   ],
+   "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「design-system-authority」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠"
+  },
+  {
+   "id": "protection:product-consumer",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "GitHub 端設定改由每次合併前的必過檢查讀回比對(或 GitHub 本身鎖住不可改)時改歸那一層",
+   "implementedBy": [
+    "scripts/check-branch-protection.mjs --check"
+   ],
+   "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「product-consumer」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠"
+  },
+  {
+   "id": "protection:published-template",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "GitHub 端設定改由每次合併前的必過檢查讀回比對(或 GitHub 本身鎖住不可改)時改歸那一層",
+   "implementedBy": [
+    "scripts/check-branch-protection.mjs --check"
+   ],
+   "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「published-template」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠"
+  },
+  {
+   "id": "consumer:ds-product-template",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "這個 repo 從 infra/governance/inventory/managed-repos.json 退出管理時一起退",
+   "implementedBy": [
+    "scripts/release-orchestrator.mjs"
+   ]
+  },
+  {
+   "id": "consumer:workspace",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "這個 repo 從 infra/governance/inventory/managed-repos.json 退出管理時一起退",
+   "implementedBy": [
+    "scripts/release-orchestrator.mjs"
+   ]
+  },
+  {
+   "id": "consumer:ds-fork-view",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ]
+  },
+  {
+   "id": "consumer:ds-product-template-payload",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ]
+  },
+  {
+   "id": "consumer:template-claude-commands",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ]
+  },
+  {
+   "id": "consumer:template-claude-agents",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ]
+  },
+  {
+   "id": "consumer:template-claude-hooks-tombstone",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ]
+  },
+  {
+   "id": "consumer:template-governance-view",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ]
+  },
+  {
+   "id": "consumer:template-provider-cli-toolchain-schema-view",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ]
+  },
+  {
+   "id": "adapter:claude",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "providers.json 拿掉這個 provider(或 adapter.generate 改 false)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs",
+    "scripts/provider-view-group-reachability-invariant.mjs"
+   ]
+  },
+  {
+   "id": "adapter:codex",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "providers.json 拿掉這個 provider(或 adapter.generate 改 false)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs",
+    "scripts/provider-view-group-reachability-invariant.mjs"
+   ]
   }
  ],
  "hookCiCopies": {
@@ -1031,6 +1554,241 @@
   "stop_self_audit.sh": {
    "kind": "action",
    "boundary": "判的是這一回合的回覆文字與對話紀錄(Stop,decision: block 讓回合不結束),不進 commit;沒有伺服器端邊界"
+  }
+ },
+ "nightlyTests": {
+  "note": "只在夜間跑的 test- 腳本逐支列(G6;原本 gate-reachability 只印數)。應有集合 = scripts/gate-reachability-invariant.mjs 算出的「只在夜間可達、test- 開頭」;每支歸一個 via(harness / gate-meta / scheduled-workflow),members 與算出來的逐支相同,多一支、少一支、via 不符都紅並指名。",
+  "groups": {
+   "harness": {
+    "trigger": "scheduled",
+    "reason": "T4",
+    "postSubmitWhy": "整套 governance harness(13 個領域)放在 PR 上會超出 PR 預算:governance-harnesses.yml 檔頭記 2026-11-30 前所有 lane 循序跑在一個 355 分鐘的 job、貼著 GitHub 360 分鐘上限;ci.yml 記這個取捨(deliberately kept out of the PR gate)",
+    "retire": "單支接進 PR 執行面(PR 一輪算得到)就自動離開這份名單;整組退場條件 = 夜間 harness 不再存在",
+    "members": [
+     "test-a11y-corpus-invariant.mjs",
+     "test-action-bar-toolbar-invariant.mjs",
+     "test-action-row-order-invariant.mjs",
+     "test-agent-decision-card-clear-invariant.mjs",
+     "test-agent-decision-card-option-press-invariant.mjs",
+     "test-agent-decision-card-validation-invariant.mjs",
+     "test-agent-fab-drag-click-invariant.mjs",
+     "test-agent-fab-hit-area-invariant.mjs",
+     "test-agent-logo-brand-scale-invariant.mjs",
+     "test-agent-logo-continuity-invariant.mjs",
+     "test-agent-message-overflow-invariant.mjs",
+     "test-agent-panel-dismissable-layer-invariant.mjs",
+     "test-agent-panel-fixed-anatomy-invariant.mjs",
+     "test-agent-url-registry-demo-invariant.mjs",
+     "test-anatomy-chip-palette-invariant.mjs",
+     "test-app-shell-aside-footer-invariant.mjs",
+     "test-app-shell-first-mount-width-invariant.mjs",
+     "test-app-shell-layout-invariant.mjs",
+     "test-audit-a11y.mjs",
+     "test-audit-content-quality.mjs",
+     "test-audit-preflight.mjs",
+     "test-audit-story-quality.mjs",
+     "test-audit-workflow-security.mjs",
+     "test-authority-decision-evidence.mjs",
+     "test-avatar-anchor-box-invariant.mjs",
+     "test-benchmark-citation-invariant.mjs",
+     "test-build-fork-filesystem-safety.mjs",
+     "test-button-variant-invariant.mjs",
+     "test-calc-self-audit-baseline.mjs",
+     "test-calendar-month-invariant.mjs",
+     "test-calendar-outside-dismiss-invariant.mjs",
+     "test-calendar-render-contract-invariant.mjs",
+     "test-calendar-side-column-align-invariant.mjs",
+     "test-calendar-toolbar-parts-invariant.mjs",
+     "test-canonical-path-containment.mjs",
+     "test-check-agents-bootstrap.mjs",
+     "test-check-bundle-size.mjs",
+     "test-closed-git-foreign-owner-invariant.mjs",
+     "test-coachmark-corner-invariant.mjs",
+     "test-code-pointer-liveness-invariant.mjs",
+     "test-codex-run-guarded.mjs",
+     "test-color-scheme-invariant.mjs",
+     "test-combobox-single-path-invariant.mjs",
+     "test-compat-policy-invariant.mjs",
+     "test-composite-role-keyboard-invariant.mjs",
+     "test-consumer-governance.mjs",
+     "test-consumer-source-harness.mjs",
+     "test-context-menu-invariant.mjs",
+     "test-data-table-click-outside-invariant.mjs",
+     "test-data-table-column-divider-invariant.mjs",
+     "test-data-table-column-sorting-invariant.mjs",
+     "test-data-table-filter-group-spacing-invariant.mjs",
+     "test-data-table-handle-clip-invariant.mjs",
+     "test-data-table-handle-layer-invariant.mjs",
+     "test-data-table-header-scroll-sync.mjs",
+     "test-data-table-hover-exclusivity-invariant.mjs",
+     "test-data-table-in-field-width-invariant.mjs",
+     "test-data-table-invariants.mjs",
+     "test-data-table-link-cell-invariant.mjs",
+     "test-data-table-multi-sort-invariant.mjs",
+     "test-data-table-overscan-adaptive-invariant.mjs",
+     "test-data-table-panel-reset-clear-invariant.mjs",
+     "test-data-table-pinned-resize-invariant.mjs",
+     "test-data-table-row-cache-deps-invariant.mjs",
+     "test-data-table-row-estimate-density-invariant.mjs",
+     "test-data-table-row-under-pointer-invariant.mjs",
+     "test-data-table-tree-view-doc-invariant.mjs",
+     "test-date-grid-header-invariant.mjs",
+     "test-datepicker-range-active-underline-invariant.mjs",
+     "test-deep-audit-evidence-schema-parity.mjs",
+     "test-demo-people-roster-invariant.mjs",
+     "test-design-system-codemod.mjs",
+     "test-dialog-coexist-scroll-lock-invariant.mjs",
+     "test-dialog-coexistence-invariant.mjs",
+     "test-dialog-height-invariant.mjs",
+     "test-dialog-width-invariant.mjs",
+     "test-disabled-reason-invariant.mjs",
+     "test-doc-heading-inventory-invariant.mjs",
+     "test-drag-announcement-invariant.mjs",
+     "test-escape-and-focus-contract-invariant.mjs",
+     "test-field-label-binding-invariant.mjs",
+     "test-field-open-border-invariant.mjs",
+     "test-field-text-left-edge-invariant.mjs",
+     "test-field-view-font-size-invariant.mjs",
+     "test-field-view-typography-invariant.mjs",
+     "test-focus-geometry-invariant.mjs",
+     "test-focus-indicator-invariants.mjs",
+     "test-fork-story-invariants-override.mjs",
+     "test-form-example-card-invariant.mjs",
+     "test-form-gap-token-invariant.mjs",
+     "test-form-validation-contract-invariant.mjs",
+     "test-future-provider-fork-surface.mjs",
+     "test-gate-control-group-invariant.mjs",
+     "test-gate-meta-test-exclusion-inventory.mjs",
+     "test-gate-reachability-invariant.mjs",
+     "test-global-body-font-invariant.mjs",
+     "test-governance-baseline-mirrors.mjs",
+     "test-governance-build-graph-transaction.mjs",
+     "test-governance-build-graph.mjs",
+     "test-governance-protected-roots.mjs",
+     "test-governance-runtime-evidence.mjs",
+     "test-governance-visual-baselines.mjs",
+     "test-header-content-sides-invariant.mjs",
+     "test-header-first-gap-invariant.mjs",
+     "test-header-tabs-slot-invariants.mjs",
+     "test-hook-ci-replay-invariant.mjs",
+     "test-hook-citation-liveness-invariant.mjs",
+     "test-hook-test-fixture-guard-invariant.mjs",
+     "test-hover-color-pair-invariant.mjs",
+     "test-hover-instant-invariant.mjs",
+     "test-hover-own-pair-invariant.mjs",
+     "test-hover-reveal-no-reserve-invariant.mjs",
+     "test-hover-reveal-open-menu-invariant.mjs",
+     "test-hover-reveal-uniform-actions-invariant.mjs",
+     "test-inline-action-hand-craft-invariant.mjs",
+     "test-inline-edit-empty-delegated-invariant.mjs",
+     "test-inner-click-outside-dismiss-invariant.mjs",
+     "test-install-candidate-dependencies.mjs",
+     "test-instruction-mirror-safety.mjs",
+     "test-interaction-ladder-invariant.mjs",
+     "test-item-content-leading-coherence.mjs",
+     "test-layer-order-invariant.mjs",
+     "test-layout-body-edges-invariant.mjs",
+     "test-layout-space-story-coherence.mjs",
+     "test-link-input-clear-invariant.mjs",
+     "test-link-input-error-text-invariant.mjs",
+     "test-menu-message-row-invariant.mjs",
+     "test-mirror-run-artifact-identity.mjs",
+     "test-modifier-click-focus-invariant.mjs",
+     "test-named-constant-drift-invariant.mjs",
+     "test-naming-structure-invariant.mjs",
+     "test-native-custom-renderer-parity.mjs",
+     "test-node-version-ssot-invariant.mjs",
+     "test-overflow-reveal-selected-invariant.mjs",
+     "test-overlay-cover-anchor-invariant.mjs",
+     "test-overlay-density-follows-trigger-invariant.mjs",
+     "test-overlay-density-lock-invariant.mjs",
+     "test-overlay-detached-anchor-invariant.mjs",
+     "test-overlay-footer-gutter-invariant.mjs",
+     "test-overlay-header-actions-invariant.mjs",
+     "test-overlay-header-title-area-invariant.mjs",
+     "test-overlay-height-cap-invariant.mjs",
+     "test-overlay-height-ssot-invariant.mjs",
+     "test-overlay-list-as-region-invariant.mjs",
+     "test-overlay-nested-dismiss-invariant.mjs",
+     "test-overlay-shortcut-scope-invariant.mjs",
+     "test-overlay-story-contract-invariant.mjs",
+     "test-owner-claims-invariant.mjs",
+     "test-pagination-narrow-ladder-invariant.mjs",
+     "test-people-picker-sole-person-parity-invariant.mjs",
+     "test-plugin-alias-contract.mjs",
+     "test-pointer-focus-ring-inventory.mjs",
+     "test-product-template-scaffold-lock.mjs",
+     "test-propose-discipline-ci-invariant.mjs",
+     "test-propose-provider-cli-package-content.mjs",
+     "test-provider-lifecycle.mjs",
+     "test-provider-review-binding.mjs",
+     "test-provider-view-group-reachability-invariant.mjs",
+     "test-public-surface-invariant.mjs",
+     "test-radio-group-tab-stop-invariant.mjs",
+     "test-radius-usage-invariant.mjs",
+     "test-reading-context-invariant.mjs",
+     "test-readonly-focus-pointer-invariant.mjs",
+     "test-release-bom.mjs",
+     "test-release-finalizer-mirror-handoff.mjs",
+     "test-release-notes-coverage-invariant.mjs",
+     "test-review-capability-selection.mjs",
+     "test-row-suffix-first-line-invariant.mjs",
+     "test-rsync-checksum-invariant.mjs",
+     "test-run-gate-meta-tests-isolation.mjs",
+     "test-score-infra-best-practice.mjs",
+     "test-scroll-area-tab-stop-invariant.mjs",
+     "test-searchable-field-keys-invariant.mjs",
+     "test-searchable-menu-focus-invariant.mjs",
+     "test-section-gap-invariant.mjs",
+     "test-select-all-footer-invariant.mjs",
+     "test-select-tab-leave-invariant.mjs",
+     "test-setup-governance-hooks.mjs",
+     "test-setup-provider-cli-toolchain.mjs",
+     "test-setup-workspace.mjs",
+     "test-sidebar-handle-scrollbar-hit-invariant.mjs",
+     "test-sidebar-label-matches-header-invariant.mjs",
+     "test-sidebar-main-follows-selection-invariant.mjs",
+     "test-sidebar-menu-keyboard-invariant.mjs",
+     "test-sidebar-standalone-collapse-invariant.mjs",
+     "test-sizing-props-invariant.mjs",
+     "test-skipped-release-upgrade.mjs",
+     "test-sortable-list-invariant.mjs",
+     "test-steps-connector-geometry-invariant.mjs",
+     "test-steps-content-follows-current-invariant.mjs",
+     "test-story-demo-focus-invariant.mjs",
+     "test-story-determinism-invariant.mjs",
+     "test-story-helper-duplication-invariant.mjs",
+     "test-story-layer-drift-invariant.mjs",
+     "test-storybook-docs-race-invariant.mjs",
+     "test-storybook-test-only-semantics.mjs",
+     "test-switch-thumb-ring-invariant.mjs",
+     "test-sync-all-transaction.mjs",
+     "test-sync-atomicity.mjs",
+     "test-sync-ds-canonical-recovery.mjs",
+     "test-sync-memory.mjs",
+     "test-sync-plugin-aliases.mjs",
+     "test-sync-version-safety.mjs",
+     "test-tabs-reorder-invariant.mjs",
+     "test-tag-overflow-room-invariant.mjs",
+     "test-textarea-fill-height-invariant.mjs",
+     "test-toast-viewport-placement-invariant.mjs",
+     "test-token-allowlist-invariant.mjs",
+     "test-token-creation-invariant.mjs",
+     "test-tree-view-keyboard-route-invariant.mjs",
+     "test-tree-view-move-menu-invariant.mjs",
+     "test-tree-view-step-navigation-invariant.mjs",
+     "test-tutorial-page-invariant.mjs",
+     "test-unrestricted-option-invariant.mjs",
+     "test-upgrade-provenance-shape.mjs",
+     "test-verify-mirror-evidence.mjs",
+     "test-verify-mirror-release.mjs",
+     "test-virtual-cursor-modality-invariant.mjs",
+     "test-visual-audit-interaction.mjs",
+     "test-visual-audit.mjs",
+     "test-visual-baseline-review.mjs",
+     "test-work-process-ssot-invariant.mjs"
+    ]
+   }
   }
  }
 }
