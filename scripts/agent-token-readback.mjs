@@ -35,8 +35,13 @@
 //   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
 //   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。
 //   技能一次執行的花費:node scripts/agent-token-readback.mjs --session=<…> --skills
-// 誰讀合回點紀錄:scripts/lib/defense-health.mjs(release:status 防線健康印趨勢;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠,
-// 沒有未結待辦點名它的鍵 → release:auto 合併前停)。
+// 誰讀合回點紀錄(work-process.md「合回點」指到這裡;規則正本仍是那一句「每個合回點記一次實測」):scripts/lib/defense-health.mjs
+// classifyMergePoints,`npm run release:status` 防線健康印趨勢(一筆一點)。下列各算一項發現,沒有未結待辦的 evidence 有一條整條等於
+// 它的鍵 → release:auto 合併前停:
+//   - 有合回 merge commit 不在任何一筆的 covers 裡 / 這一版沒有任何一筆 / 讀不到 ledger 或分支 → defense-health/unmeasured/merge-points/<讀數>
+//    (讀數 = 最新一個沒被涵蓋的 merge commit 前 12 碼 / version-<版號> / 讀不到時帶 HEAD;點名之後又缺,讀數變了、再停);
+//   - 最新一筆有包超預算 → defense-health/merge-point/over-budget;最新一筆有包量不到 → defense-health/unmeasured/merge-point;
+//   - 必修數連續上升 → defense-health/merge-point/required-fixes-rising;CI 第一次讀回連續沒綠 → defense-health/merge-point/ci-first-red。
 
 import { spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
