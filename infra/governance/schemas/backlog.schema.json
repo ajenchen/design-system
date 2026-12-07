@@ -42,28 +42,8 @@
         "anchor": { "type": "string", "minLength": 4 }
       }
     },
-    "coverageRow": {
+    "coverageState": {
       "type": "object",
-      "additionalProperties": false,
-      "required": ["source", "sentence", "state"],
-      "properties": {
-        "source": { "type": "integer", "minimum": 0 },
-        "sentence": { "type": "string", "minLength": 1 },
-        "state": { "enum": ["landed", "out-of-scope", "pending-merge", "open"] },
-        "landed": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/landing" } },
-        "planned": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 4 } },
-        "to": { "type": "string", "pattern": "^BL-\\d{3}$" },
-        "reason": { "type": "string", "minLength": 4 },
-        "review": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["verdict", "by"],
-          "properties": {
-            "verdict": { "enum": ["做到", "漏做", "做錯", "做多"] },
-            "by": { "type": "string", "minLength": 4 }
-          }
-        }
-      },
       "allOf": [
         {
           "if": { "properties": { "state": { "const": "landed" } } },
@@ -80,6 +60,52 @@
         {
           "if": { "properties": { "state": { "const": "open" } } },
           "then": { "not": { "anyOf": [{ "required": ["landed"] }, { "required": ["planned"] }, { "required": ["to"] }] } }
+        }
+      ]
+    },
+    "coveragePart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "state"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "state": { "enum": ["landed", "out-of-scope", "pending-merge", "open"] },
+        "landed": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/landing" } },
+        "planned": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 4 } },
+        "to": { "type": "string", "pattern": "^BL-\\d{3}$" },
+        "reason": { "type": "string", "minLength": 4 }
+      },
+      "$ref": "#/$defs/coverageState"
+    },
+    "coverageRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "sentence", "state"],
+      "properties": {
+        "source": { "type": "integer", "minimum": 0 },
+        "sentence": { "type": "string", "minLength": 1 },
+        "state": { "enum": ["landed", "out-of-scope", "pending-merge", "open", "split"] },
+        "landed": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/landing" } },
+        "planned": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 4 } },
+        "to": { "type": "string", "pattern": "^BL-\\d{3}$" },
+        "reason": { "type": "string", "minLength": 4 },
+        "parts": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/coveragePart" } },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["verdict", "by"],
+          "properties": {
+            "verdict": { "enum": ["做到", "漏做", "做錯", "做多"] },
+            "by": { "type": "string", "minLength": 4 }
+          }
+        }
+      },
+      "allOf": [
+        { "$ref": "#/$defs/coverageState" },
+        {
+          "if": { "properties": { "state": { "const": "split" } } },
+          "then": { "required": ["parts"], "not": { "anyOf": [{ "required": ["landed"] }, { "required": ["planned"] }, { "required": ["to"] }] } },
+          "else": { "not": { "required": ["parts"] } }
         }
       ]
     },

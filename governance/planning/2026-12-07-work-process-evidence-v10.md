@@ -1,7 +1,7 @@
 <!-- Authority/status: governance/planning/registry.json -->
 # 多包 / 多步工作流程 v10 的證據(2026-12-07)
 
-> 用途:`packages/design-system/ds-canonical/rules/work-process.md` v10 第 2 點(核對基準 = 待辦原話逐字 + 逐句覆蓋表,報告第一張表逐列判定)與「適用」那一句(派工單只引待辦編號與 `--brief` 輸出)的出處。只當出處,不是規則;流程只住在那一檔,覆蓋表的欄位與檢查住 `governance/backlog/README.md` 第 11 條與 `scripts/backlog.mjs`。
+> 用途:`packages/design-system/ds-canonical/rules/work-process.md` v10 第 1 點(規格 = `node scripts/backlog.mjs --brief <編號>` 的輸出,派工單只引編號)與第 2 點(user 類的報告第一張表 = 逐句覆蓋表逐列判定,協調者寫回 `review`)的出處。只當出處,不是規則;流程只住在那一檔,覆蓋表的欄位與檢查住 `governance/backlog/README.md` 第 11 條與 `scripts/backlog.mjs`。
 > 證據類別:同任務對照 —— 同一項待辦(BL-279)的同一份 user 原話,兩次規格核對各用一種基準。待辦:BL-314。
 
 ## 1. 兩次核對
@@ -49,7 +49,8 @@ A 的漏法跟縮窄的源頭同型:A 的基準欄就是 AI 改寫過的句子,�
 
 ## 4. v10 改了什麼、為什麼這樣改
 
-- 第 2 點:核對基準改成待辦原話逐字 + 逐句覆蓋表(`governance/backlog/items.json` 的 `quoteCoverage`),報告第一張表逐列判定。對到上表:A 若用逐句表當第一張表,第 3、12、14、15、16 句每一句都會有一列,不會整句消失。
-- 判定寫回待辦各列的 `review`,`done` 的項每一列都要「做到」才過 `scripts/backlog.mjs --check`(CI 的 `governance:check` 跑)。派工單與核對報告都在 gitignored 的交接夾、CI 看不到;寫回正本的逐列判定是唯一 CI 驗得到「核對是照原話逐句做的」的地方。
-- 「適用」:派工單只引待辦編號與 `--brief` 輸出。本批的派工單(`reports/coverage-review.md` G2:交接夾 17 個 brief 檔、0 支閘)與 BL-279 的設計草稿都是摘要,本次的縮窄就發生在這一站。
+- 第 1 點:該包規格 = `node scripts/backlog.mjs --brief <編號>` 的輸出(user 類印原話逐字 + 逐句覆蓋表;engineering / consumer-report 沒有 `source`,印該項全文),派工單只引編號、不另寫摘要。本批的派工單(`reports/coverage-review.md` G2:交接夾 17 個 brief 檔、0 支閘)與 BL-279 的設計草稿都是摘要,本次的縮窄就發生在這一站。
+- 第 2 點:基準同第 1 點;user 類的報告第一張表 = 逐句覆蓋表(`governance/backlog/items.json` 的 `quoteCoverage`)逐列判定,協調者寫回各列 `review`。對到上表:A 若用逐句表當第一張表,第 3、12、14、15、16 句每一句都會有一列,不會整句消失。
+- **機器驗得到的與靠人的**(細目住 `governance/backlog/README.md` 第 11 條):CI(`governance:check` 跑 `scripts/backlog.mjs --check`)只驗正本 —— 句子齊、逐字、照順序,落地處與錨點在 repo 裡,去處接得住,分段沒漏字,`done` 的 user 類項每一列有「做到」。派工單有沒有只引編號(交接夾在 `tmp/`,CI 看不到)靠協調者;報告第一張表有沒有逐句判靠核對者;`review` 是不是照報告寫(`by` 是自由文字)靠協調者。寫回正本的逐列判定是 CI 唯一看得到「做完時每一句都有交代、有人簽了判定」的地方 —— 它證明的是有交代、有簽名,不是核對真的做了。
+- 第一版(規格核對前)兩句寫成對所有待辦都成立,實際只對 user 類做得到:未結 113 項裡 user 類 16、engineering 93、consumer-report 4(`reports/src-review.md` 必修 3),`--brief` 對 engineering 項結束碼 1。修正:`--brief` 對非 user 類印全文,第 2 點的第一張表限定 user 類;同時把細節從每次載入的本檔搬到 README 第 11 條(開場固定載入上限,`scripts/check-agents-bootstrap.mjs` A6)。
 - 沒有選的做法:檢查派工單本文「有沒有另寫規格」—— 派工單在 gitignored 的交接夾(CI 看不到),而「另寫規格」與「寫環境、交件格式」用文字分不開,做成閘只會假紅或被繞過;所以閘放在 CI 看得到、而且縮窄最後一定會露出來的那一站(做完時每一句都要有落地處與核對判定)。
