@@ -42,7 +42,7 @@
       "description": "BL-315: whole-repository closed area classification (first level + second-level directories) with charters; read by scripts/repository-hygiene-invariant.mjs.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["note", "categories", "conventions", "areas", "findings"],
+      "required": ["note", "categories", "conventions", "ledgers", "areas", "findings"],
       "properties": {
         "note": { "type": "string", "minLength": 8 },
         "categories": {
@@ -59,6 +59,18 @@
             "properties": {
               "glob": { "type": "string", "minLength": 1 },
               "purpose": { "type": "string", "minLength": 4 }
+            }
+          }
+        },
+        "ledgers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "reason"],
+            "properties": {
+              "path": { "$ref": "#/$defs/path" },
+              "reason": { "type": "string", "minLength": 8 }
             }
           }
         },

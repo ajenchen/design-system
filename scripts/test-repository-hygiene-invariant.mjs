@@ -9,14 +9,16 @@
 //   紅: 任一斷言不成立 → 丟例外,exit 非 0
 //         資訊架構(BL-315):同一輪再寫一個沒分類的頂層資料夾與一個沒人引用的 docs 檔 → 閘非 0,而且逐條指名 R1 暫存檔 / R4 重複群組 /
 //         R5 未分類路徑 / R6 孤兒;--now 釘在最早到期日當天 → 非 0 並指名 R8 過期(scripts/ charter 2027-01-31),前一天 → 0
-//         (證明過期判定只看日期、不看今天幾號);夾具 repo 沒有分類檔 → 印「資訊架構:略過」,不冒充跑過
+//         (證明過期判定只看日期、不看今天幾號);夾具 repo 沒有分類檔 → 印「資訊架構:略過」,不冒充跑過;
+//         同一輪:孤兒路徑寫進待辦生成頁(登記帳)仍被指名、寫進一般文件就不算孤兒;經 tsconfig 別名匯入的檔不算孤兒、
+//         同類沒人匯入的檔被指名;一個資料夾直接放上限 + 1 個檔 → R9 指名(待辦生成頁在 finally 逐位元寫回)
 //   綠: 都照預期時 exit 0 並印出 ✅;寫進 repo 的檔在 finally 刪掉、夾具在 finally 刪掉(開始前那些路徑已存在就拒跑),
 //       判定表用固定時鐘,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { topLevelPurposesFromAreas, validateFutureReservedEntries } from './repository-hygiene-invariant.mjs'
+import { MAX_DIRECT_FILES, topLevelPurposesFromAreas, validateFutureReservedEntries } from './repository-hygiene-invariant.mjs'
 
 const runFull = (...extra) => spawnSync(process.execPath, ['--', 'scripts/repository-hygiene-invariant.mjs', '--profile=authority', '--check', ...extra], {
   encoding: 'utf8',
@@ -67,7 +69,16 @@ const unclassifiedDir = 'ia-meta-unclassified-home'
 const unclassifiedFile = `${unclassifiedDir}/notes.md`
 // 檔名在執行時才組出來:寫成字面值,本檔就成了「提到它的檔」,孤兒判定會被本檔自己騙過(引用索引讀全 repo,本檔也在內)
 const orphanFile = ['docs', `ia-meta-orphan-${process.pid}.md`].join('/')
-for (const path of [transient, duplicateA, duplicateB, unclassifiedDir, orphanFile]) {
+// 必修修正(規格核對 2026-12-07):登記帳提到不算引用、tsconfig 別名匯入算引用、擠成一層要紅 —— 各自兩面
+const ledgerView = 'governance/backlog/user-view.md'
+const mentioned = ['docs', `ia-meta-mentioned-${process.pid}.md`].join('/')
+const mentioner = ['docs', `ia-meta-mentioner-${process.pid}.md`].join('/')
+const aliasTarget = ['src', `ia-meta-alias-target-${process.pid}.ts`].join('/')
+const aliasLonely = ['src', `ia-meta-alias-lonely-${process.pid}.ts`].join('/')
+const aliasImporter = ['scripts', `ia-meta-alias-importer-${process.pid}.mjs`].join('/')
+const crowdedDir = ['docs', `ia-meta-crowded-${process.pid}`].join('/')
+const named = (stderr, rule, path) => new RegExp(`${rule} ${path.replace(/[.]/g, '\\.')}: `).test(stderr)
+for (const path of [transient, duplicateA, duplicateB, unclassifiedDir, orphanFile, mentioned, mentioner, aliasTarget, aliasLonely, aliasImporter, crowdedDir]) {
   if (existsSync(path)) throw new Error(`refusing to overwrite meta-test path:${path}`)
 }
 
@@ -104,8 +115,20 @@ for (const missingField of ['owner', 'purpose', 'activationCondition', 'lifecycl
 }
 
 // 一輪寫進四種違規(每跑一次全 repo 引用索引約數秒,合成一輪省 CI 時間),每一種都必須被指名
+const ledgerViewBytes = readFileSync(ledgerView)
 try {
   writeFileSync(transient, 'temporary meta-test artifact\n')
+  // 登記帳那一面:孤兒的完整路徑寫進待辦生成頁(ledger)→ 仍是孤兒;引用那一面:寫進一般文件 → 不是孤兒
+  writeFileSync(ledgerView, Buffer.concat([ledgerViewBytes, Buffer.from(`\n- ${orphanFile}\n`)]))
+  writeFileSync(mentioned, '# mentioned by an ordinary document\n')
+  writeFileSync(mentioner, `# points at ${mentioned}\n`)
+  // 別名那一面:經 tsconfig.app.json 的 @/* 匯入 → 不是孤兒;沒人匯入的同類檔 → 孤兒
+  writeFileSync(aliasTarget, 'export const iaMetaAliasTarget = 1\n')
+  writeFileSync(aliasLonely, 'export const iaMetaAliasLonely = 1\n')
+  writeFileSync(aliasImporter, `import { iaMetaAliasTarget } from '@/${aliasTarget.slice('src/'.length, -'.ts'.length)}'\nconsole.log(iaMetaAliasTarget)\n`)
+  // 擠成一層:一個資料夾直接放上限 + 1 個內容各不相同的檔 → R9
+  mkdirSync(crowdedDir)
+  for (let index = 0; index <= MAX_DIRECT_FILES; index += 1) writeFileSync(`${crowdedDir}/note-${index}.md`, `# crowded note ${index}\n`)
   writeFileSync(duplicateA, 'paired undeclared duplicate\n')
   writeFileSync(duplicateB, 'paired undeclared duplicate\n')
   mkdirSync(unclassifiedDir)
@@ -119,7 +142,16 @@ try {
     ['R5 unclassified', /R5 ia-meta-unclassified-home: unclassified repository path/],
     ['R6 orphan', new RegExp(`R6 ${orphanFile.replace(/[.]/g, '\\.')}: orphan`)],
   ]) if (!pattern.test(result.stderr)) throw new Error(`${rule} was not named:\n${result.stderr}`)
+  for (const [label, ok] of [
+    ['ledger mention must not count as a reference', named(result.stderr, 'R6', orphanFile)],
+    ['ordinary document mention counts as a reference', !named(result.stderr, 'R6', mentioned) && named(result.stderr, 'R6', mentioner)],
+    ['tsconfig alias import counts as a reference', !named(result.stderr, 'R6', aliasTarget) && named(result.stderr, 'R6', aliasLonely) && named(result.stderr, 'R6', aliasImporter)],
+    ['crowded folder is named', named(result.stderr, 'R9', crowdedDir)],
+  ]) if (!ok) throw new Error(`${label}:\n${result.stderr.slice(0, 4000)}`)
 } finally {
+  writeFileSync(ledgerView, ledgerViewBytes)
+  for (const path of [mentioned, mentioner, aliasTarget, aliasLonely, aliasImporter]) rmSync(path, { force: true })
+  rmSync(crowdedDir, { recursive: true, force: true })
   rmSync(transient, { force: true })
   rmSync(duplicateA, { force: true })
   rmSync(duplicateB, { force: true })
@@ -162,4 +194,4 @@ for (const fixtureCase of [
     rmSync(fixture, { recursive: true, force: true })
   }
 }
-console.log('✅ repository hygiene paired mutation PASS(transient + duplicate + unclassified + orphan named; lapsed dates named, day before passes; future-reserved four-field/lifecycle fail closed; restore PASS)')
+console.log('✅ repository hygiene paired mutation PASS(transient + duplicate + unclassified + orphan + crowded named; ledger mention stays orphan, document mention and tsconfig alias import count as references; lapsed dates named, day before passes; future-reserved four-field/lifecycle fail closed; restore PASS)')

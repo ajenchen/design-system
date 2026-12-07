@@ -18,10 +18,12 @@
 //         類別),頂層用途(R2)也從這裡讀,不另一份(R5);每個檔要嘛被別的檔引用(完整路徑 / 路徑尾段 / 唯一檔名 / 相對 import)、
 //         要嘛是 build graph 的生成物、要嘛被慣例或該區 charter 的 purposeGlobs 寫明用途,其餘 = 孤兒,必須登記在 findings(R6);
 //         一區裡同時有生成物與正本 / 未保護的手寫檔 = 混住,必須登記(R7);內容雜湊相同的檔以分類檔判生成物後掃描,群組要宣告(R4);
-//         charter 的 review、findings 的 expiresOn、重複群組的 reviewBy 日期一到就紅(R8)—— 留下的每一筆都有讀者
+//         charter 的 review、findings 的 expiresOn、重複群組的 reviewBy 日期一到就紅(R8)—— 留下的每一筆都有讀者;
+//         一個資料夾直接放的非生成檔超過 MAX_DIRECT_FILES 只准是帶 review 的 charter 區(R9,「容易查找」唯一的機械面)
 //   紅: 未分類的路徑 / 沒對到任何路徑的 charter / 沒登記的孤兒或混住 / 已不成立的登記 / 過期 → 逐條指名並 exit 1
 //   綠: 全部成立;--now=YYYY-MM-DD 釘住今天(配對測試用來證明「過期會紅」與時鐘無關),不帶 = 真實時鐘(到期要複查,同 future-reserved)
-//   被引用的判定只讀「正本或未保護」的檔(non-authority-exclusion 的證據紀錄 / 封存、分類檔自己的 findings 不算引用)。
+//   被引用的判定只讀「正本或未保護」的檔(non-authority-exclusion 的證據紀錄 / 封存、分類檔自己與 ledgers 列的待辦帳不算引用);
+//   import 解析相對路徑與 tsconfig*.json 的 paths 別名(讀設定,不寫死)。
 //   數量印在 `npm run release:status` 防線健康(scripts/lib/defense-health.mjs formatRepositoryIaLines)。
 
 import { execFileSync } from 'node:child_process'
@@ -161,17 +163,94 @@ function makeProtectedClassifier(entries) {
   }
 }
 
+// @value-source: packages/design-system/ds-canonical/references/repository-hygiene.md(「一個資料夾直接放的非生成檔超過 200 個」)
+export const MAX_DIRECT_FILES = 200
 // @value-source: packages/design-system/ds-canonical/references/repository-hygiene.md(「只讀 4 MiB 以下的文字檔」)
 const TEXT_LIMIT_BYTES = 4 * 1024 * 1024
 const PATH_TOKEN = /[A-Za-z0-9_@.\-/一-鿿]+/g
-const RELATIVE_SPECIFIER = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+|@import\s+(?:url\()?)['"](\.{1,2}\/[^'"\n]+)['"]/g
+const MODULE_SPECIFIER = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+|@import\s+(?:url\()?)['"]([^'"\n]+)['"]/g
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.css', '/index.ts', '/index.tsx', '/index.js', '/index.mjs']
+const TSCONFIG_NAME = /(?:^|\/)tsconfig[^/]*\.json$/
+
+/** tsconfig 是 JSONC:去掉註解與尾逗號(字串裡的 `/*` —— 例如 "@/design-system/*" —— 不當註解)。純函式。 */
+function parseJsonc(text) {
+  let out = ''
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index]
+    if (char === '"') {
+      let end = index + 1
+      while (end < text.length && text[end] !== '"') end += text[end] === '\\' ? 2 : 1
+      out += text.slice(index, end + 1)
+      index = end
+    } else if (char === '/' && text[index + 1] === '/') {
+      while (index < text.length && text[index] !== '\n') index += 1
+      out += '\n'
+    } else if (char === '/' && text[index + 1] === '*') {
+      const end = text.indexOf('*/', index + 2)
+      index = end === -1 ? text.length : end + 1
+    } else out += char
+  }
+  return JSON.parse(out.replace(/,(\s*[}\]])/g, '$1'))
+}
+
+/**
+ * 路徑別名:讀 repo 裡每一份 tsconfig*.json 的 compilerOptions.paths(含相對 extends 繼承;baseUrl 相對於寫它的那份檔)。
+ * Vite 別名必須與它一致型別檢查才過,所以不另讀 vite.config.ts。回傳 [{ dir, patterns: [{ prefix, wildcard, targets }] }]。
+ */
+function loadPathAliases(root, present) {
+  const configs = new Map()
+  const load = (path, depth = 0) => {
+    if (configs.has(path)) return configs.get(path)
+    let config = null
+    try {
+      const json = parseJsonc(readFileSync(join(root, path), 'utf8'))
+      const options = json?.compilerOptions ?? {}
+      const dir = posix.dirname(path) === '.' ? '' : posix.dirname(path)
+      let inherited = null
+      if (typeof json?.extends === 'string' && json.extends.startsWith('.') && depth < 8) {
+        inherited = load(posix.normalize(posix.join(dir, json.extends.endsWith('.json') ? json.extends : `${json.extends}.json`)), depth + 1)
+      }
+      const base = typeof options.baseUrl === 'string' ? posix.normalize(posix.join(dir, options.baseUrl)) : inherited?.base ?? dir
+      const paths = options.paths && typeof options.paths === 'object'
+        ? Object.entries(options.paths).map(([pattern, targets]) => ({
+          prefix: pattern.replace(/\*$/, ''), wildcard: pattern.endsWith('*'),
+          targets: (Array.isArray(targets) ? targets : []).map((target) => posix.normalize(posix.join(base, target)).replace(/^\.\/?/, '')),
+        }))
+        : inherited?.paths ?? []
+      config = { base, paths }
+    } catch { config = null }
+    configs.set(path, config)
+    return config
+  }
+  return present.filter((path) => TSCONFIG_NAME.test(path)).map((path) => {
+    const config = load(path)
+    return { dir: posix.dirname(path) === '.' ? '' : posix.dirname(path), patterns: (config?.paths ?? []).sort((a, b) => b.prefix.length - a.prefix.length) }
+  }).filter((entry) => entry.patterns.length)
+}
+
+/** 一個模組指定字 → repo 裡的實檔(相對路徑,或 importer 所在資料夾以上任一份 tsconfig 的別名)。 */
+function resolveSpecifier(importer, specifier, presentSet, aliases) {
+  const resolveBase = (base) => RESOLVE_SUFFIXES.map((suffix) => base + suffix).find((candidate) => presentSet.has(candidate))
+  if (specifier.startsWith('./') || specifier.startsWith('../')) return resolveBase(posix.normalize(posix.join(posix.dirname(importer), specifier)))
+  for (const { dir, patterns } of aliases) {
+    if (dir && !importer.startsWith(`${dir}/`)) continue
+    for (const { prefix, wildcard, targets } of patterns) {
+      if (wildcard ? !specifier.startsWith(prefix) : specifier !== prefix) continue
+      const rest = wildcard ? specifier.slice(prefix.length) : ''
+      for (const target of targets) {
+        const hit = resolveBase(wildcard ? target.replace(/\*$/, rest) : target)
+        if (hit) return hit
+      }
+    }
+  }
+  return undefined
+}
 
 /**
  * 引用索引:每個「像路徑」的字(含 / 或 .)與它在每個 / 之後的尾段 → 出現在哪個檔(超過一個檔記成多個)。
  * 只讀 readers(由呼叫端決定誰的提及算引用);相對 import 另外解析到實檔。
  */
-function buildReferenceIndex({ root, readers, presentSet }) {
+function buildReferenceIndex({ root, readers, presentSet, aliases = [] }) {
   const owners = new Map()
   const imported = new Set()
   const add = (key, owner) => {
@@ -190,9 +269,8 @@ function buildReferenceIndex({ root, readers, presentSet }) {
     if (buffer.includes(0)) continue
     const text = buffer.toString('utf8')
     if (/\.(?:m?[jt]sx?|cjs|css)$/.test(reader)) {
-      for (const match of text.matchAll(RELATIVE_SPECIFIER)) {
-        const base = posix.normalize(posix.join(posix.dirname(reader), match[1]))
-        const hit = RESOLVE_SUFFIXES.map((suffix) => base + suffix).find((candidate) => presentSet.has(candidate))
+      for (const match of text.matchAll(MODULE_SPECIFIER)) {
+        const hit = resolveSpecifier(reader, match[1], presentSet, aliases)
         if (hit && hit !== reader) imported.add(hit)
       }
     }
@@ -209,7 +287,7 @@ function buildReferenceIndex({ root, readers, presentSet }) {
   return { owners, imported }
 }
 
-/** 一個檔有沒有被別的檔引用:完整路徑、至少兩段的路徑尾段、全 repo 唯一的檔名、或相對 import 解析到它。純函式。 */
+/** 一個檔有沒有被別的檔引用:完整路徑、至少兩段的路徑尾段、全 repo 唯一的檔名、或 import(相對路徑 / tsconfig 別名)解析到它。純函式。 */
 function isReferenced(path, { owners, imported }, basenameCount) {
   if (imported.has(path)) return true
   const parts = path.split('/')
@@ -226,7 +304,7 @@ function isReferenced(path, { owners, imported }, basenameCount) {
 const dateOf = (value) => Date.parse(`${value}T00:00:00Z`)
 
 /**
- * 資訊架構判定(R5 封閉分類 / R6 孤兒 / R7 混住 / R8 到期)。present = 工作樹裡實際存在的路徑(追蹤 + 未追蹤未忽略)。
+ * 資訊架構判定(R5 封閉分類 / R6 孤兒 / R7 混住 / R8 到期 / R9 擠成一層)。present = 工作樹裡實際存在的路徑(追蹤 + 未追蹤未忽略)。
  * 回傳 { violations, summary };summary 給 release:status 印數量。
  */
 function auditInformationArchitecture({ root, present, areasDoc, classify, untracked = [], now = new Date(), referenceIndex = null }) {
@@ -269,8 +347,11 @@ function auditInformationArchitecture({ root, present, areasDoc, classify, untra
   for (const area of areas) for (const entry of area.purposeGlobs || []) {
     if (!entry.glob.startsWith(`${area.path}/`)) violations.push({ rule: 'R6', path: area.path, message: `purposeGlobs must stay inside its own area:${entry.glob}` })
   }
-  const readers = present.filter((path) => path !== CLASSIFICATION_RELATIVE_PATH && ['canonical-source', 'unprotected', 'generated-output'].includes(classify(path)))
-  const index = referenceIndex ?? buildReferenceIndex({ root, readers, presentSet })
+  // 登記帳(分類檔自己、ledgers 列的待辦正本與它的生成頁):提到一條路徑是在記帳,不是在用它 —— 不算引用(M37:被提到 ≠ 被使用)
+  const ledgers = new Set([CLASSIFICATION_RELATIVE_PATH, ...(areasDoc.ledgers || []).map((ledger) => ledger.path)])
+  for (const ledger of areasDoc.ledgers || []) if (!presentSet.has(ledger.path)) violations.push({ rule: 'R6', path: ledger.path, message: 'declared ledger is missing(從 repositoryAreas.ledgers 拿掉或改路徑)' })
+  const readers = present.filter((path) => !ledgers.has(path) && ['canonical-source', 'unprotected', 'generated-output'].includes(classify(path)))
+  const index = referenceIndex ?? buildReferenceIndex({ root, readers, presentSet, aliases: loadPathAliases(root, present) })
   const basenameCount = new Map()
   for (const path of present) { const name = basename(path); basenameCount.set(name, (basenameCount.get(name) || 0) + 1) }
   const orphans = []
@@ -282,6 +363,18 @@ function auditInformationArchitecture({ root, present, areasDoc, classify, untra
     // 根目錄的檔自己就有一筆 charter(kind=file)= 用途已寫明(工具依慣例讀,如 components.json 由 shadcn CLI 讀)
     if (byPath.get(path)?.kind === 'file' || conventionRes.some((re) => re.test(path)) || purposeRes.some((entry) => entry.re.test(path))) { coveredByPurpose += 1; continue }
     orphans.push(path)
+  }
+
+  // R9 擠成一層:一個資料夾直接放的非生成檔超過上限 → 不好找;只准是帶 review 到期日的 charter 區(現行唯一 = scripts/,0.1.0-beta.162 分子資料夾)
+  const directCounts = new Map()
+  for (const path of present) {
+    if (classify(path) === 'generated-output') continue
+    const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.'
+    directCounts.set(dir, (directCounts.get(dir) || 0) + 1)
+  }
+  const crowded = [...directCounts].filter(([dir, count]) => dir !== '.' && count > MAX_DIRECT_FILES).map(([dir, count]) => ({ dir, count })).sort((a, b) => b.count - a.count)
+  for (const { dir, count } of crowded) {
+    if (!byPath.get(dir)?.review) violations.push({ rule: 'R9', path: dir, message: `${count} files directly in one folder (> ${MAX_DIRECT_FILES}): split it into sub-folders by charter, or give its charter a review date while the split is pending` })
   }
 
   // R7 混住:一區裡同時有生成物與正本 / 未保護的手寫檔
@@ -341,10 +434,11 @@ function auditInformationArchitecture({ root, present, areasDoc, classify, untra
       mixed: mixed.length,
       mixedListed: mixed.length - unlistedMixed.length,
       untracked: untracked.length,
+      crowded: crowded.length,
       expired: expired.length,
       dueSoon: dueSoon.length,
       nearestExpiry: nearest,
-      lists: { orphans, mixed, untracked, expired, dueSoon, unclassified: [...unclassified].sort() },
+      lists: { orphans, mixed, untracked, expired, dueSoon, unclassified: [...unclassified].sort(), crowded: crowded.map(({ dir, count }) => `${dir} ${count}`) },
     },
   }
 }
@@ -626,7 +720,7 @@ export function auditRepositoryHygiene({ root, profileName, policy, informationA
 function formatIaSummary(summary) {
   if (!summary) return '資訊架構:略過(--root 底下沒有 infra/governance/protected-root-classification.json —— 夾具 repo;頂層用途借本 repo 的 charter)'
   return `資訊架構:charter ${summary.areas} 區、未分類 ${summary.unclassified};孤兒 ${summary.orphans}(已登記到期日 ${summary.orphansListed};charter / 慣例寫明用途而沒被引用的 ${summary.orphansCoveredByPurpose};生成物歸 build graph ${summary.generatedOwned});` +
-    `混住 ${summary.mixed}(已登記 ${summary.mixedListed});重複群組 ${summary.duplicateGroups}(已宣告 ${summary.declaredDuplicateGroups});工作樹未追蹤 ${summary.untracked};` +
+    `混住 ${summary.mixed}(已登記 ${summary.mixedListed});擠成一層 ${summary.crowded};重複群組 ${summary.duplicateGroups}(已宣告 ${summary.declaredDuplicateGroups});工作樹未追蹤 ${summary.untracked};` +
     `過期 ${summary.expired}、${IA_DUE_SOON_DAYS} 天內到期 ${summary.dueSoon}${summary.nearestExpiry ? `,最近到期 ${summary.nearestExpiry}` : ''}`
 }
 

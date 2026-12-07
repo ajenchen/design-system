@@ -247,7 +247,7 @@ export function lastSkillRun(gitDirectory, skill) {
 export const REPOSITORY_IA_DISCOVERY_KIND = 'repository-ia'
 
 /**
- * 跑 repository-hygiene-invariant 的 --json 拿資訊架構數量(只讀;BL-315 (4)「數量印在 release:status」)。
+ * 跑 repository-hygiene-invariant 的 --json 拿資訊架構數量(只讀;0.1.0-beta.161 派工第 4 點要把數量印在 release:status 防線健康,不是 BL-315 原文)。
  * 讀不到 / 不是 JSON / 沒有 informationArchitecture 段 = { error },不當成 0。spawn 可注入(測試用)。
  */
 export function readRepositoryIaViaGate(root, { spawn = spawnSync } = {}) {
@@ -272,7 +272,7 @@ export function formatRepositoryIaLines(ia) {
   if (!ia) return []
   if (ia.error) return [`   ⚠️ 資訊架構(BL-315):量不到(${ia.error})`]
   const mark = ia.violations ? '🔴' : ia.dueSoon ? '🔔' : 'ⓘ'
-  const lines = [`   ${mark} 資訊架構(BL-315):charter ${ia.areas} 區、未分類 ${ia.unclassified};孤兒 ${ia.orphans}(已登記到期日 ${ia.orphansListed});混住 ${ia.mixed}(已登記 ${ia.mixedListed});` +
+  const lines = [`   ${mark} 資訊架構(BL-315):charter ${ia.areas} 區、未分類 ${ia.unclassified};孤兒 ${ia.orphans}(已登記到期日 ${ia.orphansListed});混住 ${ia.mixed}(已登記 ${ia.mixedListed});${ia.crowded === undefined ? "" : `擠成一層 ${ia.crowded};`}` +
     `重複群組 ${ia.duplicateGroups}(已宣告 ${ia.declaredDuplicateGroups});工作樹未追蹤 ${ia.untracked};過期 ${ia.expired}、30 天內到期 ${ia.dueSoon}${ia.nearestExpiry ? `(最近 ${ia.nearestExpiry})` : ''}` +
     (ia.violations ? ` —— ${ia.violations} 條違規,PR CI 會紅(node scripts/repository-hygiene-invariant.mjs --check --list)` : '')]
   const discoveries = Array.isArray(ia.discoveries) ? ia.discoveries : []

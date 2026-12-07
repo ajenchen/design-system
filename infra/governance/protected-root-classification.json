@@ -964,6 +964,16 @@
         "purpose": "TypeScript 依 tsconfig include 自動載入的宣告"
       }
     ],
+    "ledgers": [
+      {
+        "path": "governance/backlog/items.json",
+        "reason": "待辦正本:提到路徑是在記「要處理什麼」,不是在用那個檔(否則登記一筆孤兒就讓它變成不是孤兒)"
+      },
+      {
+        "path": "governance/backlog/user-view.md",
+        "reason": "待辦正本的生成檢視頁,同上"
+      }
+    ],
     "areas": [
       {
         "path": ".agents",
@@ -1559,10 +1569,9 @@
         "paths": [
           ".claude/baselines/a11y-baseline.json",
           "infra/governance/schemas/fleet-recovery-authorization.schema.json",
-          "infra/governance/schemas/governance-completion-readiness.schema.json",
-          "packages/design-system/src/stories-helpers/data/order-table.ts"
+          "infra/governance/schemas/governance-completion-readiness.schema.json"
         ],
-        "disposition": "舊基線複本(現行正本 infra/governance/baseline/a11y-baseline.json)、已退場儀式的 schema、沒有 story 匯入的範例資料:建議刪除(BL-315 證據列出),刪除前沒有讀者",
+        "disposition": "舊基線複本(現行正本 infra/governance/baseline/a11y-baseline.json,scripts/audit-a11y.mjs 讀那一份)、沒有任何程式讀的兩份 schema:建議刪除(BL-315 證據列出),刪除前沒有讀者",
         "expiresOn": "2027-01-31"
       },
       {
