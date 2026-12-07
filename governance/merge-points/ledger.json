@@ -2,5 +2,400 @@
   "schemaVersion": 1,
   "about": "合回點實測紀錄(work-process.md「合回點」;BL-313)。寫入者:scripts/agent-token-readback.mjs --record(token / 牆鐘 / 預算 / 技能一次執行由本機對話紀錄讀出;必修數與 CI 第一次讀回由協調者合回步驟帶參數)。一筆 = 一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次(可合回好幾包;CI 紅修正再推仍是同一筆),帶 head(推到 PR、CI 讀回的 commit)與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,寫入者從 git 算)。讀者:scripts/lib/defense-health.mjs classifyMergePoints(release:status 印趨勢,一筆一點;這條分支上每一個合回 merge commit 都要落在一筆的 covers 裡、分支上有合回時這一版至少一筆,缺了 = 量不到,鍵帶讀數;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠 —— 沒有未結待辦點名它的鍵 → release:auto 合併前停)。trackFrom = 起算點(那個 commit 和它之前的合回點不算;ledger 建立前的合回點沒有辦法記),只在建立 ledger 的那次合回設一次。只能由腳本追加,不手改。",
   "trackFrom": null,
-  "merges": []
+  "merges": [
+    {
+      "id": "b161-final",
+      "at": "2026-12-07T09:01:55.395Z",
+      "version": "0.1.0-beta.161",
+      "head": "483f6c2ec20d5becda997190aff2505b3de4e786",
+      "covers": [
+        "6872966d52699e06892bed8492f4bd3c8c9315af",
+        "4c300e503ba0bb0361c8a314adb8ac0ce508d9e6",
+        "ce582829f300525e41d99023c9aeb1ae528ee4a8",
+        "265cd35f20edcf38ee192420718815ec81015969",
+        "aea11c9e0012086c5a3bd9869c30847dd8cd2d94",
+        "cffe73fd44b192c972e790e228310a57caeabc23",
+        "b4565c2640ee86a736bafced938de75947e448b7",
+        "fc65d4b437e856815e4d89030d51353592632ede",
+        "09ac5356db0133c0f5ef7a9fb67cd33d89ec6aa4",
+        "7a4c7c81fcaf7870e6acd7d3bf6d2536b31cef8f",
+        "cbd80d2ecea2325dffadee13c166578abd5ffac6",
+        "b329893d0749b157c2174c658c8a3d185f1de508",
+        "aa51cf5ad30dcecad97c5178eee0ecae2af58bbb",
+        "54d503e37d2eb484b80bfc37623737871f83e1f3",
+        "d8ef7f26a86c64ed7efa844f605d043ca6a6acfa",
+        "257d300980d39910c96d8c36236d687b0d89f2e2",
+        "4d8902381385c08e7fdd15c6e3f0df681a8fbe6e",
+        "f40ea633107a865ec0912a5796c2615fb9392000",
+        "de9439e10123108d2136022fd2372fd5bce38f68",
+        "5555f0834d23ae2687540370e1cc219f337c35eb",
+        "2c1310d7efb1fe3c1838b4ee8b53216c71a03c41",
+        "80023e655c3aa282f00fc3058fcfeded73461915",
+        "da2ac7d4d145bf378dd661e74aa9dd5f303ab732",
+        "3cd415693fa35b0a7fe492ebc8eb3cc33844a511",
+        "860273fb06240a2f261c76886acd46374e5b3266",
+        "fff45413d8a159e9f09875ca7aea6f5ad53a31ce",
+        "1890f67c5c6153b37b5a725badb8faa0033ff7d2",
+        "204a1c73c064197f600a5f9601560205ca92a49a",
+        "6147d776185cd8551a1d4466a6f63e5ae08e4ab8",
+        "6e19f31de018b5f576d969bf91ad9e263eccfc3d",
+        "efd7bf3283f7b5d8051f5b5d6b01f26f9c00cb2a",
+        "4568d49fa326f2af52a1b42c3caed8228facdf3f",
+        "9486c259a0387532500b5ae58790fd67229c6d10",
+        "2cbabc73c3b027992d9d9b7c7785dbddff1f3158",
+        "20a840f09c637c2cfdf23a42059d35ca9a66b1fb",
+        "5107adf9a82f293ec0639151c0696e1755afa70c",
+        "d8428d100ffc5fd0e42809aa15e79702bd0aa3aa",
+        "b2164863075e7f5ecadf77867c5dfdf1d38fc255",
+        "e4d8e64b4f1ae36d4c1d4d42142171224a8a0a69",
+        "60b8c319a3b48d5371cea34bd024870b3bfef0cc",
+        "c3dd38fe8e22103d1ab353e2ec1552deab7b9557",
+        "e31384f124e0c232b4ae54fec9bc559ded77e832",
+        "0277460bf8f9bf7894d9f5b0e41fa0131e85137a",
+        "27b5b088017f6039bd167aa2604bd552aa10a068",
+        "9db37b02fac4e1a189344095f75cca53ce3c0617",
+        "3aa3496ff0a04ea9b83a8a42df13f2df341046a0",
+        "352a670ea9048fca0327c6b847d353a88b8b5681",
+        "59fd5196cdfb83ea122c3e5b347a08f64607dc4b",
+        "ed2560e6676e45c59ea216601eda5a9a5412f72e",
+        "cfe886bb6bedf8c51f34992e25e8b564df03a98b",
+        "5c5ad28ce33e467e8dea54cfeaaafaa0f5bdefeb",
+        "868fe4585e6bb6f13c8e35688bcd5acacb083adb",
+        "c8e0722656ff9d467d0c553c0127c64522677325",
+        "2b44f18f243b0987d6d188f53eaadf3c29a89a0b",
+        "517fb8904a89c7bec50aa1a1e183df3174972944",
+        "0d0dee65c41ed99d6a443b48caef1059dbc1b75c",
+        "edc64ebdc601732cfc1b369ce5d65273d6e21a16",
+        "25d035ee8a55683ccccc5af7ad716e49749e469e",
+        "4fcdc58935f5e38eba0b490c16ffa235b3b0a0f1",
+        "483f6c2ec20d5becda997190aff2505b3de4e786"
+      ],
+      "packages": [
+        {
+          "name": "page",
+          "agents": [
+            "a7f72a5214250231a",
+            "a9138530345572e52"
+          ],
+          "tokens": {
+            "input": 176,
+            "output": 83159,
+            "cacheRead": 24439622,
+            "cacheWrite": 680129,
+            "total": 25203086,
+            "fresh": 763464
+          },
+          "wallMinutes": 32.11,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 723822,
+              "total": 23868683
+            },
+            "review": {
+              "fresh": 39642,
+              "total": 1334403
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 723822,
+            "readOnly": 39642
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": null,
+            "metric": "fresh",
+            "wallMinutes": null
+          },
+          "over": [],
+          "unmeasured": [
+            "tokens",
+            "wall"
+          ],
+          "requiredFixes": 2
+        },
+        {
+          "name": "trace",
+          "agents": [
+            "a03d51b83375d8d41",
+            "ab160eca4149d77e9"
+          ],
+          "tokens": {
+            "input": 242,
+            "output": 108724,
+            "cacheRead": 34811783,
+            "cacheWrite": 519703,
+            "total": 35440452,
+            "fresh": 628669
+          },
+          "wallMinutes": 25.4,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 407642,
+              "total": 28056763
+            },
+            "review": {
+              "fresh": 221027,
+              "total": 7383689
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 407642,
+            "readOnly": 221027
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": null,
+            "metric": "fresh",
+            "wallMinutes": null
+          },
+          "over": [],
+          "unmeasured": [
+            "tokens",
+            "wall"
+          ],
+          "requiredFixes": 4
+        },
+        {
+          "name": "cost",
+          "agents": [
+            "a215c9fe7ac248b64"
+          ],
+          "tokens": {
+            "input": 66,
+            "output": 21372,
+            "cacheRead": 9581549,
+            "cacheWrite": 335912,
+            "total": 9938899,
+            "fresh": 357350
+          },
+          "wallMinutes": 30.7,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 357350,
+              "total": 9938899
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 357350,
+            "readOnly": 0
+          },
+          "budget": {
+            "agents": 1,
+            "tokens": 1200000,
+            "metric": "fresh",
+            "wallMinutes": 120
+          },
+          "over": [],
+          "unmeasured": [],
+          "requiredFixes": 2
+        },
+        {
+          "name": "lists",
+          "agents": [
+            "a23578a022b715766",
+            "a47c87fd14ca427d6"
+          ],
+          "tokens": {
+            "input": 588,
+            "output": 254453,
+            "cacheRead": 71758587,
+            "cacheWrite": 1874841,
+            "total": 73888469,
+            "fresh": 2129882
+          },
+          "wallMinutes": 87.22,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 942599,
+              "total": 52953894
+            },
+            "review": {
+              "fresh": 1187283,
+              "total": 20934575
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 2129882,
+            "readOnly": 0
+          },
+          "budget": {
+            "agents": 2,
+            "tokens": 1200000,
+            "metric": "fresh",
+            "wallMinutes": 140
+          },
+          "over": [
+            "tokens"
+          ],
+          "unmeasured": [],
+          "requiredFixes": 5
+        },
+        {
+          "name": "share2",
+          "agents": [
+            "aef4798928fba3eff"
+          ],
+          "tokens": {
+            "input": 198,
+            "output": 118377,
+            "cacheRead": 20200871,
+            "cacheWrite": 497767,
+            "total": 20817213,
+            "fresh": 616342
+          },
+          "wallMinutes": 21.84,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 616342,
+              "total": 20817213
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 616342,
+            "readOnly": 0
+          },
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "rangefix",
+          "agents": [
+            "a2f3879c04721c5c3",
+            "afcb4d4b904023e85"
+          ],
+          "tokens": {
+            "input": 180,
+            "output": 77226,
+            "cacheRead": 12067411,
+            "cacheWrite": 323614,
+            "total": 12468431,
+            "fresh": 401020
+          },
+          "wallMinutes": 117.25,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 268163,
+              "total": 9704559
+            },
+            "review": {
+              "fresh": 132857,
+              "total": 2763872
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 401020,
+            "readOnly": 0
+          },
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "ddfix",
+          "agents": [
+            "a05f2a2579db42b2b",
+            "afc31bc68b82485ec"
+          ],
+          "tokens": {
+            "input": 276,
+            "output": 127036,
+            "cacheRead": 24974306,
+            "cacheWrite": 458990,
+            "total": 25560608,
+            "fresh": 586302
+          },
+          "wallMinutes": 44.79,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 375653,
+              "total": 20234628
+            },
+            "review": {
+              "fresh": 210649,
+              "total": 5325980
+            }
+          },
+          "split": {
+            "product": 375653,
+            "tool": 210649,
+            "readOnly": 0
+          },
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 1
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 262,
+          "output": 91670,
+          "cacheRead": 35039432,
+          "cacheWrite": 306489,
+          "total": 35437853,
+          "fresh": 398421
+        },
+        "since": "2026-12-07T06:40:00Z",
+        "until": null
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "ci": {
+        "runId": "47770594392",
+        "firstReadback": "failure",
+        "rounds": 3
+      }
+    }
+  ]
 }
