@@ -396,6 +396,97 @@
         "firstReadback": "failure",
         "rounds": 3
       }
+    },
+    {
+      "id": "b161-pagefix",
+      "at": "2026-12-07T11:58:25.772Z",
+      "version": "0.1.0-beta.161",
+      "head": "f352571255e8486bac72b635f6b26332d67c170b",
+      "covers": [
+        "f352571255e8486bac72b635f6b26332d67c170b"
+      ],
+      "packages": [
+        {
+          "name": "pagefix",
+          "agents": [
+            "a077e52e6ec342ebb",
+            "adf61ae87eb400137"
+          ],
+          "tokens": {
+            "input": 236,
+            "output": 106407,
+            "cacheRead": 21421075,
+            "cacheWrite": 413722,
+            "total": 21941440,
+            "fresh": 520365
+          },
+          "wallMinutes": 33.5,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 362195,
+              "total": 19001220
+            },
+            "review": {
+              "fresh": 158170,
+              "total": 2940220
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 520365,
+            "readOnly": 0
+          },
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 2608,
+          "output": 929778,
+          "cacheRead": 320771034,
+          "cacheWrite": 2918218,
+          "total": 324621638,
+          "fresh": 3850604
+        },
+        "since": null,
+        "until": null
+      },
+      "coordinatorAgents": [
+        "a05f2a2579db42b2b",
+        "a0f8a31802ae7db2f",
+        "a2990df9b05b2d9ff",
+        "a2f3879c04721c5c3",
+        "a8ce269b804bd0ff1",
+        "a921c3dd631f3da64",
+        "aef4798928fba3eff",
+        "af6cbecaad44e3fe4",
+        "afc31bc68b82485ec",
+        "afcb4d4b904023e85",
+        "aff9a77c7c07afe80"
+      ],
+      "skills": [
+        {
+          "skill": "ensure-canonical",
+          "at": "2026-12-07T01:34:23.396Z",
+          "fresh": 247536,
+          "total": 8572365,
+          "seconds": 1119
+        }
+      ],
+      "ci": {
+        "runId": "47801658351",
+        "firstReadback": "failure",
+        "rounds": 1
+      }
     }
   ]
 }

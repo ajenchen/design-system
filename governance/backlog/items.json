@@ -8887,6 +8887,105 @@
         "分診:不是 user 看得到的錯、CI 不紅、user 沒要求;161 收尾時 user 額度剩約 4%,協調者判記追蹤、照實告知 user(不宣稱已跑)"
       ],
       "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-328",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "review-page-presentation-not-in-generator",
+      "title": "檢視頁改由機器產生後,白話、附圖、深色、手機版面這些呈現規則沒搬進產生器,頁面檢查只驗項目集合:手機以桌面寬度縮小顯示、長路徑不換行,機器寫的字 68 行有 35 行帶工程術語",
+      "valueGate": "③",
+      "suggestion": "骨架加 viewport 與長字換行;機器字改人話,路徑與編號收進每項最後的「出處」摺疊段;--verify-page 與 guard 加兩道擋(沒 viewport 紅;出處段以外出現術語清單的字紅),各附兩面 selftest;機器只管放哪些項目",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 10 行(161 收尾時的原文):**162 第一件(user 12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」)**:檢視頁 (1) 沒有 viewport meta → 手機以桌面寬度縮小顯示,長路徑也不換行;(2) 產生器寫死的字 68 行有 35 行帶工程術語(檔案路徑、noVisibleChange[19] 這類編號、curated 場景、story title、visual-assertions.json、pixelmatch),AI 填的說明也夾 Radix / test-only / 中繼資料出口。待做:骨架加 viewport 與長字換行;機器字改人話,路徑與編號收進每項最後的「出處」摺疊段;--verify-page 與 guard 加兩道擋(沒 viewport 紅;出處段以外出現術語清單的字紅),各附兩面 selftest。同族:12-07 深色 / 附圖兩缺陷(規則有寫、頁面檢查沒擋)。",
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 11 行(161 收尾時的原文):**上一條的根因(user 12-07「這些反而以前都更有按照工作規範，反而現在變得差勁很多，是要倒吃甘蔗嗎？」)**:退步起點是本 session 的 3ab4dcf4(2026-12-07,檢視頁改由機器算候選並產生骨架,AI 只准填 ai-note)與 258109c2(ai-note 不准放圖與連結)。以前 AI 照 propose-options 手寫整頁(白話、附圖、版面);改機器後「放哪些項目」變準了,但呈現規則(白話、深色、附圖、手機版面)沒有一起搬進產生器,頁面檢查也只驗項目集合。162 修法:機器只管「放哪些項目」,呈現規則全部搬進產生器並由頁面檢查擋。"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-329",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "review-page-static-shots-miss-interaction",
+      "title": "檢視頁的前後圖與「肉眼看不出」排除都只靠靜態截圖:滑過 / 點擊才出現的改動(BL-272 團隊列滑過多兩顆鈕)拍不到,自動放的圖只拍到說明文字;只在滑過時有變的項目會被誤判成看不出而排除",
+      "valueGate": "③",
+      "suggestion": "同機量測記下元件根節點的框,判差異框有沒有碰到元件;範例檔改到元件、差異只在說明文字時照實標「靜態圖拍不到」並上頁;用 story 的 play 或既有閘的操作拍狀態圖",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 13 行(161 收尾時的原文):**162 待辦草稿 4(user 12-07 問「有變的，你都會直接給我圖片，對嗎」)**:檢視頁的圖與「肉眼看不出」排除都只靠靜態截圖 —— 滑過 / 互動才出現的改動(BL-272 團隊列滑過多兩顆鈕)靜態圖拍不到,自動放的那對圖只拍到說明文字;反過來,只在滑過時有變的項目會被靜態量測判成看不出而排除(M37:沒拍到 ≠ 沒變)。161 逐項查過 8 個靠同機量測排除的項目(--spacing-tag-* 三個、Button 下拉箭頭線粗、ChromeHeader.contentRowRef、noVisibleChange[7]/[17]/[19]),都不是滑過才出現的改動。待做:產生器與分類對「互動 / 滑過狀態」要有量具(用 story 的 play 或既有閘的操作拍狀態圖),量不到就上頁並標「靜態圖拍不到」。"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-330",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "stop-hook-literal-match-false-blocks",
+      "title": "結束前檢查只比對字面,本 session 擋下 53 次(推播 17、該不該問 19、沒附出處 6、分類器 5、白話 4、發版自我稽核 2):把 user 問句重述成標題被當成請 user 決定、描述用的「強制」被當成規範宣稱",
+      "valueGate": "③",
+      "suggestion": "逐次判真擋 / 誤擋(證據 = session 紀錄的 Stop hook feedback),誤擋的照 knowledge-prune「只移除有證據的噪音」修判定;推播漏叫是 AI 自己漏",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 12 行(161 收尾時的原文):**162 待辦草稿 5(user 12-07「為何現在任務處理的感覺比還沒做這項 ci 等優化之前還要差勁？是會倒吃甘蔗嗎？」)**:本 session 結束檢查擋下 51 次 —— 推播通知 17、該不該問 17、沒附出處 6、分類器擋下沒報 5、白話中文 4、發版自我稽核 2(數法:session jsonl 的 Stop hook feedback 標題計數)。每次擋 = 多一輪回覆的時間與額度。待做:逐次判真擋 / 誤擋(已知誤擋形狀:把 user 的問句當標題重述被當成「請 user 決定」、「強制檢查」等描述字被當成規範宣稱、發版自我稽核讀主資料夾不讀發版複本),誤擋的照 knowledge-prune「只移除有證據的噪音」修判定;推播漏叫是 AI 自己漏,不是檢查的錯。"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-331",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "prompt-nudges-answer-before-verify",
+      "title": "兩條提醒一起把 AI 推向「沒查證先下結論、查完再補一段」:check_propose_without_benchmark.sh:21、:70(問句 → 先回一句再查)與 stop_self_audit.sh:636(開頭沒表態就警告);加上 AI 回答後原地等背景工作、回來重述",
+      "valueGate": "③",
+      "suggestion": "兩條提醒改成「答得出的直接答;要查的先說一句怎麼查、查完一次答」;把「回答後原地等背景工作」列入結束前檢查",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 9 行(161 收尾時的原文):**162 待辦草稿 6(user 12-07「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？為何不能有效率地一次給我最正確的答案不要囉嗦？」「Root cause是什麼？」)**:兩條提醒一起把 AI 推向「沒查證先下結論」—— check_propose_without_benchmark.sh:21–23、:70(問句 → 先回一句再查)與 stop_self_audit.sh:636(開頭 400 字沒表態就警告)。前者允許只說「怎麼查」,AI 卻選了先給結論;後者沒有「需要查證的題目先查再答」的例外。加上 AI 回答後用 Yield 原地等 CI、回來重述。待做:兩條提醒改成「答得出的直接答;要查的先說一句怎麼查、查完一次答」,並把「回答後原地等背景工作」列入 stop 檢查。"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-332",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "release-self-audit-hook-reads-main-folder",
+      "title": "發版自我稽核的結束前檢查(stop_self_audit.sh Mechanism 12)讀主資料夾的紀錄,不讀實際發版的複本,161 在複本已歸零仍被擋兩次",
+      "valueGate": "recordOnly",
+      "suggestion": "Mechanism 12 改讀「這次要發的那條分支所在的 git 目錄」的紀錄(或由 release:status 指出),附兩面測試",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 17 行(161 收尾時的原文):**162 待辦草稿(還沒進正本;進正本會改 HEAD、讓 161 的自我稽核與 CI 失效,所以 161 發布後在 162 分支登記)**:Stop hook Mechanism 12(stop_self_audit.sh → release-self-audit.mjs stop-check)只讀**主資料夾**的 .git 紀錄;發版在 clone(/private/tmp/claude-501/ds161)做時,clone 的紀錄零未解(d3173d3e)也會被判「紀錄不成立」(讀到主資料夾 160 的舊紀錄 HEAD 3f8ae07f / 主資料夾 HEAD eae97767)→ 擋下向 user 要同意。與 BL-228(主資料夾說同意改記待綁定)同族:stop-check 要能認出這個 session 正在發版的工作複本(M37:「session 所在的 repo」≠「要發版的 repo」)。161 照 hook 指示撤回已送出的請求、不換說法繞過。"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-333",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "session-start-hands-command-to-user",
+      "title": "開場檢查(session_start 主資料夾同步檢查)叫 AI 把 git 指令交給 user 跑,與 Mechanism 10(禁把 git / npm / node / sh 指令交給 user)衝突",
+      "valueGate": "recordOnly",
+      "suggestion": "開場檢查改成只告訴 AI 缺哪些檔、由 AI 用不碰被鎖路徑的方法補,或只報缺、不給指令;兩支一起改並附對照測試",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 16 行(161 收尾時的原文):**162 待辦草稿 2(還沒進正本,理由同上)**:開場檢查(session_start「主資料夾同步檢查」)叫 AI 把 `git ls-files … | xargs git checkout-index` 交給 user 跑,與 stop_self_audit Mechanism 10(git 指令一律不交給 user)互相矛盾 —— 161 照了開場那則、被 Mechanism 10 擋下後撤回。缺的是主資料夾 .claude/skills 下 86 個檔(consumer-feedback-triage 1 個 15KB、product-story-film 85 個共 785KB;沙箱 denyWithinAllow 鎖 = 平台邊界)。待做:(a) 開場檢查改成不交指令、改列「AI 用不碰鎖路徑的等價機制補」或照實記缺;(b) 試 harness 檔案工具(Write)能否寫入該路徑(161 沒試:785KB 經對話內容不划算);(c) 缺這兩個技能只影響在主資料夾開的 session 找不到它們,不影響發版。"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-334",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "m10-retraction-not-exempt",
+      "title": "Mechanism 10 的撤回豁免字表沒有「收回」,撤回先前交給 user 的指令時引用原句也會被擋",
+      "valueGate": "recordOnly",
+      "suggestion": "豁免字表加「收回 / 撤回」並附測試;或改判「這則回覆是否在請 user 執行」而不是字面出現指令",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 15 行(161 收尾時的原文):**162 待辦草稿 3**:Mechanism 10 的撤回豁免字表(不用 / 不必 / 不再請你…)沒有「收回」,161 寫「收回剛才請你在終端機跑那一行指令」也命中 WEAK「在終端機跑」→ 再擋一次;撤回句要嘛加進豁免字表(附兩面測試),要嘛照實接受並在 hook 訊息提示撤回寫法。"
+      ],
+      "verifiedAt": "eae977678"
     }
   ]
 }
