@@ -135,7 +135,8 @@ if [ "$REVIEW_MODE" = required ]; then
 fi
 
 # ─ Validator A: NO-SAMPLE ─────────────────────────────────────────────────
-if grep -qE 'sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|sampled components' "$FILE_PATH" 2>/dev/null; then
+# 清單 = design-system-audit/SKILL.md「禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」」全部 + sampled top / too many to scan;與 stop_self_audit.sh SAMPLE_RE 同一組(2026-12-07 BL-311 對齊,原本少後三項)
+if grep -qE 'sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|sampled components|sample evidence allowed|heavy agent needed|full sweep deferred|too many to scan' "$FILE_PATH" 2>/dev/null; then
   WARNINGS="${WARNINGS}\n  ❌ [A] NO-SAMPLE violation:report 含 sample subset keyword,違反 audit-full-sweep canonical(governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md「Sub-rule 1 — NO-SAMPLE 全盤掃」)"
 fi
 

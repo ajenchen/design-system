@@ -13,7 +13,8 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 - `provider-identity`: Treat historical provider names as provenance labels, never as the current runtime identity.
 - `provider-surface-path`: Resolve legacy repository paths through generated views while treating ds-canonical as the semantic owner.
-<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「列 option / 建議前必 inline 跑 **Q0 Pre-ASK self-verify problem 真存在**」 sha:a28c8c52cdff -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「列 option / 建議前必 inline 跑 **Q0 Pre-ASK self-verify problem 真存在**」 sha:943affd3da2a -->
+<!-- @implements-reviewed 2026-12-07: M18 的 M21 子規則後綴清單補上「Rich / Variant)」,對齊 check_naming_and_abstraction.sh D.1 早就有的 Variant(規格核對必修 4:程式與規則不一致);本技能宣告的是 Q0 那一句,後綴清單不在 Q0 判準裡,Q0 步驟不用改 -->
 <!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「提建議也算定 pattern,給 option 必對照 DS canonical + ≥3 家世界級,**禁憑印象列部分家**」 sha:bf5d58ccf74c -->
 <!-- @implements AGENTS.md#自主執行 canonical 「**Propose 前自驗**:propose／列 option／宣稱發現「問題」前照 `propose-options` SKILL Q0(M18)」 sha:303cd4a664a8 -->
 

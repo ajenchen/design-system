@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」 sha:37f18f7b15fa
+ * @implements AGENTS.md#Git / release canonical 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 必須重新確認**」 sha:37f18f7b15fa
  * @gate-contract
  *   保證: 發版同意閘真的會擋 —— 沒有有效同意時 merge 停在 awaiting-consent;而**有**同意時
  *         不會因為換了 commit 或換了分支就失效(那正是 user 被迫重講「發版」的原因)

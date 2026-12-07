@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「**洞的形狀一律一筆畫**(2026-12-03,BL-215):外框與所有洞連成一圈(沿左緣、經零寬水平縫進出每個洞,`../../lib/overlay-mask-geometry.ts` `keyholeClipPath`)」 sha:fb5a5ca9e53f
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「不寫成「外框一段、每個洞各一段、全部直線」的多段 path」 sha:fb5a5ca9e53f
  * @gate-contract
  *   保證: 並存遮罩(`lib/overlay-coexistence.ts` `CoexistenceMask`)的形狀只從 `lib/overlay-mask-geometry.ts` 算,而且
  *         (1) 挖洞的 clip-path 一律一筆畫(單一子路徑),不是「兩段以上、全部只有直線」的 path —— 下游 owner 的 Chrome 156 畫不對那一種

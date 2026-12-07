@@ -1,6 +1,6 @@
 #!/bin/bash
 # stop_passive_logging.sh — Cluster B partial merge(2026-05-10,extended 2026-05-13)
-#
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「Stop hook `rule_infra_best_practice_score`(R5 in `stop_passive_logging.sh`,2026-05-13 folded from retired `stop_meta_self_audit.sh`)每 turn 跑 score → < 80 / regression ≥ 5 log to `score-history.jsonl`」 sha:10b802102ea9
 # Per codex mega review Q-16 + Layer A own scope decision:
 #   Merges 5 stop hooks into 1 mega dispatcher with 5 internal functions:
 #     R1 tsc_sanity(原 lib/stop_tsc_sanity.sh)— 2026-10-07 退役,原因見下方 R1 段

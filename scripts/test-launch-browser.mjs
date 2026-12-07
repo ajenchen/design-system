@@ -17,6 +17,7 @@
  *
  *   node scripts/test-launch-browser.mjs               # 驗目前的 lib
  *   node scripts/test-launch-browser.mjs --lib=<path>  # 拿另一份 launch-browser 跑同一張判定表(對照組:弄壞的副本必紅)
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'

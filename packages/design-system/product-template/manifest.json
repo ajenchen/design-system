@@ -505,7 +505,7 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "e7baea05fffb7a74a6d3dc195b838911b2b93910e5a8d01b3b16b5994f948462",
+      "sha256": "965480ab5726f2fc1970ac381cde41734037b91354b2c45d658462920a9dfca8",
       "mode": "644"
     },
     {
@@ -1085,7 +1085,7 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "33a427855ad341399cb7469e1131475df92c353e7c977a4ea9059ed49f26f6fd",
+      "sha256": "e12b0e39bef7e140babffd6c6253ad4f984347229ff780bdfc099ee8a788fae8",
       "mode": "644"
     },
     {
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "1994b6c595e2d82b4529386e1b1800f47a439705af56682193e4f87dc29f49c5",
+      "sha256": "84624e95e6ba309613aee1b7b07cb0b146b4dc6ad58bdca4c98e6f984b1bddf1",
       "mode": "644"
     },
     {
@@ -1495,12 +1495,12 @@
     },
     {
       "path": "scripts/create-app.mjs",
-      "sha256": "5389d831cf272ca49998f623d6a08c06bf99d6f33f43f3eebdac136b26253f6b",
+      "sha256": "411662f9199126f627d925f074bbb48b5c25c336c31661290efa36bbb0be1e1d",
       "mode": "644"
     },
     {
       "path": "scripts/deploy-url.mjs",
-      "sha256": "d3a4983ad896071dca70c94549649bf60037f6994be88da3a0ce99575dee2a47",
+      "sha256": "bf6b97c3f30c7983043c5e8f7de5e185a866c1eea7c6309393ba984473cc5515",
       "mode": "755"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "3656ff22ef06b3354e306047b00d1aa63c1e7cfb9bad9d38ab9e0dbc87dc1981",
+      "sha256": "e80b8dba1496300070c6a49282caf43313e1768b113305a5922b3e4b2740342f",
       "mode": "644"
     },
     {
@@ -1585,7 +1585,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "f95b58a6977a6cf3ab19a70d27068e3b291e378a31db5967074cc1e6424a38f7",
+      "sha256": "4ff0c2f9355b322127b5d37f54fd09f92fbc062724b574731561e016da9858d7",
       "mode": "644"
     },
     {
@@ -1620,27 +1620,27 @@
     },
     {
       "path": "scripts/setup-governance.mjs",
-      "sha256": "b09b871bfaf4c1ef8daa6005035bd44a566311f4bb17d6ef22df296c29f7a37b",
+      "sha256": "352b4500fcae5e4e9d4435ac643f5b9ad8014d4627f22f4295b437563c4b531e",
       "mode": "644"
     },
     {
       "path": "scripts/setup-netlify-access.mjs",
-      "sha256": "c9d22c2befd0133edce35e03089b958495110eb49e6601d5254e978e7bbd172d",
+      "sha256": "f315efd19f7c745206af89c05702e10597376b05b83ede5f31457ea30a4b9a0e",
       "mode": "755"
     },
     {
       "path": "scripts/setup-provider-cli-toolchain.mjs",
-      "sha256": "4441d1147ce6e14db5f4213925254e86542e35c45bcf1d33ff81a43fba379a73",
+      "sha256": "28ad7a6316bb6d632941432c0365bd8de4892fbbb4e3fefecec99efbfe5ffdc6",
       "mode": "644"
     },
     {
       "path": "scripts/setup-workspace.mjs",
-      "sha256": "c566101c4d0e461c0cbd056a909cdf113817b441bbc4faa9ca44a647248f6a47",
+      "sha256": "c637614e6fe92614ce4a3ca5e75b31a26192436c2f4675bfff831cbbe1343389",
       "mode": "644"
     },
     {
       "path": "scripts/sync-all.mjs",
-      "sha256": "3d0f4d9e7782b49b20aa5d0110cf8353d472190ee82b41d3475bcf4e3a6371d9",
+      "sha256": "ebeadea1587e2221b4cf421030effbad46437a715a482032fc5b11f70a7bade3",
       "mode": "644"
     },
     {
@@ -1655,7 +1655,7 @@
     },
     {
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "sha256": "51bc151448acd2896607c1aafe9c6580ef54959c5c65c967c296d47f14a9e43e",
+      "sha256": "b25f0d11ab761fb15f4e0b08f5e0a20a1589c434c76d491e82caa265d912cd9c",
       "mode": "644"
     },
     {

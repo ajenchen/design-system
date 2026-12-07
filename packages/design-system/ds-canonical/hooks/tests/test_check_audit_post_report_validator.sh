@@ -194,6 +194,21 @@ run_hook "$TMPDIR_TEST/governance/memory/project_audit_progress.md" "Write"
 # stdout should be silent (TRIGGER_PRUNE=0)
 expect_silent "4. valid file no prune trigger → silent stdout"
 
+# 4b. 2026-12-07 BL-311:Validator A 清單對齊 design-system-audit/SKILL.md「禁含」全部項目(原本少 full sweep deferred 等三項)
+cat > "$TMPDIR_TEST/governance/memory/project_audit_progress.md" <<'EOF'
+# Audit progress
+Dim 1: pass
+Dim 25: full sweep deferred
+EOF
+run_hook "$TMPDIR_TEST/governance/memory/project_audit_progress.md" "Write"
+expect_stdout_contains "4b. SKILL 清單的 full sweep deferred → Validator A NO-SAMPLE" "NO-SAMPLE violation"
+cat > "$TMPDIR_TEST/governance/memory/project_audit_progress.md" <<'EOF'
+# Audit progress
+Dim 1: pass
+Dim 2: pass
+Dim 3: pass
+EOF
+
 # 5. judgment dim(dim 99 PURE-JUDGMENT)缺 `## 99.` prompt → Validator C CRITICAL → exit 2 真 block
 #    (2026-05-31:原測 additionalContext soft;改測 set-membership C + exit-2 block)
 mkdir -p "$TMPDIR_TEST/.claude/skills/design-system-audit/references" "$TMPDIR_TEST/generated/governance"

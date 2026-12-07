@@ -2,6 +2,8 @@
 // Playwright 啟動參數的單一來源
 // ═══════════════════════════════════════════════════════════════════════════
 //
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設 false,畫面照常、play 沒跑;閘 = `scripts/lib/launch-browser.mjs` openStory 的渲染錯誤帳本(render-errored)。」 sha:c12074f12bd1
+//
 // **為什麼有這個檔**(2026-09-07):
 // 全 repo 有 20 支以上的腳本各自寫 `chromium.launch({ headless: true })`,
 // 而本 repo 的沙箱**少了 `--single-process --no-sandbox` 就起不了 Chromium**。

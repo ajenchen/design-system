@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「循環**兩態** —— 點已排序的欄只在升冪 ↔ 降冪之間切,點表頭永遠不會變成沒排序」 sha:7d6a32b1113f
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「判定唯一住所 `lib/sort-cycle.ts` `nextSorting`(表頭點擊、Enter / Space、Shift 版、⌄ 選單三項全部呼叫這一支)」 sha:7d6a32b1113f
  * @gate-contract
  *   保證: DataTable 表頭排序的判定(components/DataTable/lib/sort-cycle.ts `nextSorting`)對每一種狀態轉移都回
  *        data-table.spec.md「Multi-sort header」列寫的那個結果(user 2026-11-11 R16 定案):

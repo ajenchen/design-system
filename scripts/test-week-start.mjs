@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#週起始日 「有傳 `weekStartsOn`(0 = 週日 … 6 = 週六)就用;沒傳時拿 `locale` 的語系代碼(語系字串本身,或 date-fns 語系物件的 `code`)問 CLDR」 sha:ce8a2484b1a0
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#週起始日 「唯一實作 `../../lib/date-locale.ts` `resolveWeekStartsOn`」 sha:ce8a2484b1a0
  * @gate-contract
  *   保證: 「這個語系的一週從哪天開始」只有一條規則(lib/date-locale.ts `resolveWeekStartsOn`;user 2026-11-24 選「跟語系的 CLDR (Recommended)」):
  *        有傳 weekStartsOn 就用它,沒傳時語系 → CLDR —— 先 Intl.Locale `getWeekInfo()`(舊版的 `weekInfo` 屬性也認),沒有就查內建 CLDR 表,

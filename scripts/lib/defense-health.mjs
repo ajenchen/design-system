@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { debtIdsOf, judgeDue } from './implements-trace.mjs'
 
 /** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md(T3「連續 2 次排程沒綠」) */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
@@ -78,6 +79,35 @@ export function classifyShouldFire({ file, runs, min = SHOULD_FIRE_MIN }) {
   return { file, verdict, shouldFire: shouldFire.length, success, seen: completed.length }
 }
 
+/**
+ * 點名:未結待辦(open / in-progress / blocked)的 evidence 裡有一條**整條**(去頭尾空白)等於鍵。純函式。
+ * 與 cost 包(BL-313)同名同義:合回時兩份逐字相同,留一份。
+ */
+export function openItemsNaming(backlogItems, key) {
+  if (!Array.isArray(backlogItems) || !key) return []
+  return backlogItems.filter((item) => OPEN_STATUSES.has(item?.status) && Array.isArray(item.evidence) && item.evidence.some((entry) => typeof entry === 'string' && entry.trim() === key)).map((item) => item.id)
+}
+
+/** 鍵的寫法:defense-health/<種類>/<對象>(與 cost 包 FINDING_KEY_PREFIX 同一格式)。 */
+export const IMPLEMENTS_DUE_KEY_PREFIX = 'defense-health/implements-due/'
+const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+
+/**
+ * 規則出處欠債過期(BL-311;2026-12-07 規格核對必修 3):scripts/gate-reachability-baseline.json 各份帶到期日名單
+ * (implementsMissing / gatesWithoutImplements / ruleCoveragePending / copiedValues,id 清單 = implements-trace.mjs debtIdsOf)
+ * 過了到期日的每一筆 → 一項發現,鍵 = defense-health/implements-due/<id>;沒有未結待辦的 evidence 有一條整條等於鍵 → 合併前停。
+ * 「點名」只認整條鍵(不認提到檔名),所以拿一項提到 packaging-canary.yml 的舊待辦擋不住。baseline 讀不到 = null(量不到,不擋、照實印)。
+ * 純函式;today = YYYY-MM-DD。
+ */
+export function implementsDueFindings({ baseline, today, backlogItems }) {
+  if (!baseline || typeof baseline !== 'object') return null
+  const { expired } = judgeDue({ ids: debtIdsOf(baseline), due: baseline.implementsDue ?? {}, today })
+  return expired.map(({ id, expires }) => {
+    const key = `${IMPLEMENTS_DUE_KEY_PREFIX}${id}`
+    return { id, expires, key, trackedBy: backlogItems ? openItemsNaming(backlogItems, key) : null }
+  })
+}
+
 /** 合併前停點在 release-workflow.json 合併那一步登記的名字(stops)。 */
 export const DEFENSE_MERGE_STOP = 'defense-escalation-untracked'
 
@@ -87,13 +117,15 @@ export const DEFENSE_MERGE_STOP = 'defense-escalation-untracked'
  * 那一行照樣印量不到,不冒充「沒人處理」。純函式;release-orchestrator 合併前呼叫它,判定表在 test-defense-health.mjs。
  */
 export function defenseMergeStop(health) {
-  if (!health || typeof health !== 'object' || health.error) return { stop: false, workflows: [], schedules: [], neverSucceeded: [] }
+  if (!health || typeof health !== 'object' || health.error) return { stop: false, workflows: [], schedules: [], neverSucceeded: [], implementsDue: [] }
   const schedules = Array.isArray(health.schedules?.blocking) ? health.schedules.blocking : []
   const neverSucceeded = (Array.isArray(health.shouldFire) ? health.shouldFire : [])
     .filter((item) => item?.verdict === 'never-succeeded' && Array.isArray(item.trackedBy) && !item.trackedBy.length)
     .map((item) => item.file)
-  const workflows = [...new Set([...schedules, ...neverSucceeded])].sort()
-  return { stop: workflows.length > 0, workflows, schedules, neverSucceeded }
+  const implementsDue = (Array.isArray(health.implementsDue) ? health.implementsDue : [])
+    .filter((item) => Array.isArray(item?.trackedBy) && !item.trackedBy.length).map((item) => item.key)
+  const workflows = [...new Set([...schedules, ...neverSucceeded, ...implementsDue])].sort()
+  return { stop: workflows.length > 0, workflows, schedules, neverSucceeded, implementsDue }
 }
 
 /**
@@ -337,6 +369,14 @@ export function formatDefenseHealthLines(health) {
     const mark = item.state === 'due' ? '👀' : item.state === 'unmeasured' ? '⚠️' : 'ⓘ'
     lines.push(`   ${mark} /${item.skill}:${item.state === 'due' ? `該由人看(不擋)—— ${item.reason};看完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : item.state === 'unmeasured' ? `量不到 —— ${item.reason}` : item.reason}`)
   }
+  const debt = health?.implementsDue
+  if (!Array.isArray(debt)) lines.push('   ⚠️ 規則出處欠債到期:量不到(scripts/gate-reachability-baseline.json 讀不到)')
+  else if (!debt.length) lines.push('   ⓘ 規則出處欠債到期:沒有過期的(名單與到期日 = scripts/gate-reachability-baseline.json implementsDue)')
+  for (const item of debt || []) {
+    const tracked = item.trackedBy === null ? '待辦讀不到,量不到有沒有人在處理'
+      : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : `沒有未結待辦的 evidence 有一條整條等於「${item.key}」—— release:auto 不合併;補宣告 / 判完那份規則檔,或在未結待辦的 evidence 寫那一條鍵`
+    lines.push(`   ${item.trackedBy && !item.trackedBy.length ? '🚫' : '🔴'} 規則出處欠債 ${item.id} 到期日 ${item.expires} 已過:${tracked}`)
+  }
   return lines
 }
 
@@ -347,7 +387,7 @@ const parseJson = (response) => { try { return JSON.parse(response.text) } catch
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'gate-reachability-baseline.json'), 'utf8')), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -426,6 +466,9 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.humanRowsDeclared = humanRows.length
   health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun })
   try { health.repositoryIa = readRepositoryIa() } catch (error) { health.repositoryIa = { error: error instanceof Error ? error.message : String(error) } }
+  let debtBaseline = null
+  try { debtBaseline = readImplementsDebt() } catch { debtBaseline = null }
+  health.implementsDue = implementsDueFindings({ baseline: debtBaseline, today: now.toISOString().slice(0, 10), backlogItems })
   return health
 }
 

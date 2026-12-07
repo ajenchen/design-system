@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#五、分隔線規則 「**落點歸屬（誰放這條線）**：由 DS 元件自動放，consumer 零自刻。」 sha:28eaa73c2bb1
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「內縮 8px,不短於地板 16px,垂直置中」 sha:3e3b9b6e0abe
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「**禁**:`h-full` / 手寫任何高度 class / 單側 margin / 用 `<Separator>` 畫 action region 群組線。」 sha:3e3b9b6e0abe
  * @gate-contract
  *   保證: action region 分隔線的結構契約 —— 兩個基座(浮層標題列 / Notice)有條件地自動放 ButtonDivider、共用基座的消費端不再自刻、
  *         不手刻分隔線、線長由「該列最高元件 − inset」公式算出、inset 只在 button-group.tsx 宣告一次且 = 0.5rem(8px)

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit:hook-quality`(有可信 telemetry 時才判 fire 活性/假死；缺資料 = unobserved)」 sha:ecee93290e15
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit:hook-quality`(有可信 telemetry 時才判 fire 活性/假死；缺資料 = unobserved)」 sha:f836f1d3c682
+// @implements-reviewed 2026-12-07: 覆蓋表 rules/*.md 那一列改寫成實況:「規則出處反方向」取代 extract-canonical-rules;本程式宣告的是 registered hooks 那一列,判定不用改
 /**
  * audit-hook-quality.mjs — Per-hook signal-to-noise audit(NOT retire decision)
  *

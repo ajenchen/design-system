@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「捲動區完整在裁切框內、捲軸外側一半的像素真的是捲軸、slot 縮 1–3px 後不溢出」 sha:07c7d4203cb2
  * @gate-contract
  *   保證: 每支 DataTable story 裡每個有溢出的捲動區,在 Windows 傳統捲軸幾何下完整落在每層裁切祖先內、捲軸沒被蓋住、外側半條像素是捲軸色;
  *         而且每則 story 量到的捲動區不少於覆蓋清單 scripts/data-table-scrollbar-visibility-inventory.json(由本閘從建置量出來寫入)

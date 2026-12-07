@@ -1,3 +1,4 @@
+// @implements AGENTS.md#Git / release canonical 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:37f18f7b15fa
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

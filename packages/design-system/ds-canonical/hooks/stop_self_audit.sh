@@ -377,7 +377,8 @@ if [ "$PEER_CONTEXT_PRESENT" = "1" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRAN
     # 設計決策(token 換 / hover behavior / spec L4 改寫 / state machine)= substantive。
     # 2026-05-15 NO-SAMPLE detection(audit-full-sweep canonical):
     # 偵測 sub-agent prompt 含 sample subset keyword + `/design-system-audit --deep` context
-    SAMPLE_RE='sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|too many to scan|sampled components'
+    # 清單 = design-system-audit/SKILL.md「禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」」全部 + sampled top / too many to scan;與 check_audit_post_report_validator.sh Validator A 同一組(2026-12-07 BL-311 對齊,原本少後三項)
+    SAMPLE_RE='sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|sampled components|sample evidence allowed|heavy agent needed|full sweep deferred|too many to scan'
     DEEP_AUDIT_RE='/design-system-audit.*--deep|design-system-audit --deep'
     HAS_SAMPLE=$(grep -cE "$SAMPLE_RE" <<< "$THIS_TURN_FULL" 2>/dev/null)
     HAS_DEEP=$(grep -cE "$DEEP_AUDIT_RE" <<< "$THIS_TURN_FULL" 2>/dev/null)

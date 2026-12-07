@@ -8,6 +8,7 @@
  *       修前的 HEAD 版(只驗標記)對「清單裡的 chunk 被截成 0 位元組」照樣放行
  *   綠: 全部用本機造的小型建置夾具、以注入的複製函式確定性地走到「複製途中被重建」那一枝;截斷 / 刪檔 / 衝突副本都是對夾具直接下手,
  *        清單由真正的 gen-build-info.mjs(--dir 指向夾具)產生,不依賴時序或真實建置,重複跑結果相同
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95
  */
 // meta-test for lib/storybook-static-snapshot.mjs —— 兩面對照:該拒絕時拒絕(以「儀器失效」的名義),
 // 該放行時放行,而且放行後的快照真的與原目錄脫鉤(原目錄被清空/重建,快照不動)。

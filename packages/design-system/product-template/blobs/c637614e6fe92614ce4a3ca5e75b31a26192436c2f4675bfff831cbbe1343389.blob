@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「npm run setup:all(依 lock 安裝、驗簽、執行 hooks-off check，並建立受控 peer CLI)」 sha:480ed6c4c496
 
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'

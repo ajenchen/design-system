@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit-gate-meta-test-coverage --check`(發現數 = paired owner 數、zero debt;另逐組量紅面在哪個執行面跑 —— pr = required check 的 workflow / nightly = 排程與 harness lane / none,nightly 名單只准變短、none 必須 0)」 sha:ecee93290e15
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit-gate-meta-test-coverage --check`(發現數 = paired owner 數、zero debt;另逐組量紅面在哪個執行面跑 —— pr = required check 的 workflow / nightly = 排程與 harness lane / none,nightly 名單只准變短、none 必須 0)」 sha:f836f1d3c682
+// @implements-reviewed 2026-12-07: 覆蓋表 rules/*.md 那一列改寫成實況:「規則出處反方向」取代 extract-canonical-rules;本程式宣告的是 gate meta-test 那一句,在別列,判定不用改
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:b69ee50bf9fc
 /**
  * @gate-contract

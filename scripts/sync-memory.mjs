@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 6 — Memory 「各 provider 可載入由 `npm run sync-memory` 產生的可刪除 discovery cache」 sha:6ce779cded6a
  * Materialize committed provider-neutral memory SSOT into Claude's optional home cache.
  * Repository content is the only authority; home state can never write back.
  */

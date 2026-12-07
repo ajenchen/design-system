@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#本專案 AI 治理核心 「不得手改 build graph 宣告的 generated outputs」 sha:546c6e389690
 // Legacy filename, provider-neutral implementation. Canonical content lives under
 // packages/design-system/ds-canonical; every provider surface is a deterministic adapter view.
 

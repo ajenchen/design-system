@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit-hook-test-coverage --check`(BLOCKER hook 必有 test)」 sha:ecee93290e15
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit-hook-test-coverage --check`(BLOCKER hook 必有 test)」 sha:f836f1d3c682
+// @implements-reviewed 2026-12-07: 覆蓋表 rules/*.md 那一列改寫成實況:「規則出處反方向」取代 extract-canonical-rules;本程式宣告的是 registered hooks 那一列,判定不用改
 // task#5 prevention — BLOCKER hook 必有 test 覆蓋（2026-05-30）。
 //
 // 為何存在：laziness-hunt 抓到 ~22 個 hook 無對應 test_<name>.sh。含 BLOCKER 邏輯（exit 2 / deny /

@@ -8,6 +8,7 @@
  * 但腳本並不知道,它只是剛好猜對。**「看不到」不等於「通過」。**
  *
  * 本表把四種情況釘死,其中「兩邊都讀不到 → 必須拒絕」就是當時會放行的那格。
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:7190341b0a95
  */
 import { mergeEvidenceVerdict, requiredContextsFrom } from './consumer-pr-merge.mjs'
 

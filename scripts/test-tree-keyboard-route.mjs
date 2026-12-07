@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤導覽 「| `→` | 收著的資料夾 → 展開(焦點不動);已展開的資料夾或葉節點 → 進**這一列**的第一顆按鈕;沒有按鈕 → 不動 |」 sha:31f1d0c4255f
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤導覽 「| `Tab` / `Shift+Tab` | **一下就離開整棵樹**(別列、本列的按鈕都不在 Tab 路上) |」 sha:31f1d0c4255f
  * @gate-contract
  *   保證: TreeView 的鍵盤路線(共用判定 lib/roving-list-keyboard.ts `resolveRovingKey`,以樹的輸入形狀呼叫)對每一種狀態都回
  *        tree-view.spec.md「鍵盤導覽」表寫的那個動作:列上 ↑↓ 換列、Home/End 首尾;→ 收著的資料夾先展開、展開的資料夾或葉節點

@@ -33,7 +33,7 @@
  *   node scripts/lib/implements-trace.mjs --due [--now=YYYY-MM-DD]          名單到期日(排程 packaging-canary.yml;只用 node 內建)
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './direct-run.mjs'
@@ -59,6 +59,25 @@ export const RULE_FILES = [
   { file: 'packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md' },
   { file: 'packages/design-system/ds-canonical/skills/propose-options/SKILL.md', section: '回覆與決策頁紀律' },
 ]
+
+/**
+ * 反方向要查的規則檔 = RULE_FILES(寫死的骨幹)∪ 從目錄算出來的四族(2026-12-07 規格核對必修 2:新增一份規則檔要自動進來,不靠清單):
+ *   rules/*.md、references/ 裡 rules 檔的正文(spec-rules.md / ui-dev-rules.md,rules 檔只指過去)、skills/<名>/SKILL.md、任何 *.spec.md(packages/design-system/src)。
+ * 既有、還沒逐段判完的檔由呼叫端的帶到期日名單擋著(gate-reachability-baseline.json ruleCoveragePending + implementsDue);名單外的檔 = 新增 → 照常判。
+ * @param {string} root
+ * @param {(dir: string) => string[]} [listFiles] 回傳 dir 底下(遞迴)的相對路徑;selftest 注入
+ */
+export function discoverRuleFiles(root, listFiles = (dir) => { try { return readdirSync(join(root, dir), { recursive: true }).map(String) } catch { return [] } }) {
+  const found = new Set(RULE_FILES.filter((entry) => !entry.section).map((entry) => entry.file))
+  const out = [...RULE_FILES]
+  const add = (file) => { if (!found.has(file)) { found.add(file); out.push({ file }) } }
+  const DSC = 'packages/design-system/ds-canonical'
+  for (const f of listFiles(`${DSC}/rules`).filter((f) => /^[^/]+\.md$/.test(f)).sort()) add(`${DSC}/rules/${f}`)
+  for (const f of listFiles(`${DSC}/references`).filter((f) => /^[^/]+-rules\.md$/.test(f)).sort()) add(`${DSC}/references/${f}`)
+  for (const f of listFiles(`${DSC}/skills`).filter((f) => /^[^/]+\/SKILL\.md$/.test(f)).sort()) add(`${DSC}/skills/${f}`)
+  for (const f of listFiles('packages/design-system/src').filter((f) => /\.spec\.md$/.test(f) && !f.includes('node_modules')).sort()) add(`packages/design-system/src/${f}`)
+  return out
+}
 
 const DECL = /@implements\s+([^\s#「]+)#([^「\n]+?)\s*「(.*)」(?:\s+value:([A-Za-z_$][\w$]*))?(?:\s+sha:([0-9a-f]{12}))?/
 const REVIEWED = /@implements-reviewed\s+(\d{4}-\d{2}-\d{2})\s*[:：]\s*(\S.*)$/
@@ -181,7 +200,19 @@ export function constantValue(text, name) {
   return value && /^-?\d/.test(value) ? value.replace(/_/g, '') : null
 }
 // 獨立數字:前後不接英數字(「T3」「v2」「beta.161」裡的數字不是規則的值)
-const hasNumber = (text, value) => new RegExp(`(?<![\\w.])${value.replace('.', '\\.')}(?![\\w]|\\.\\d)`).test(String(text ?? ''))
+// 「這個數在不在這一句裡」只有這一支(與 trig2c 包 gate 的 quoteHasValue 逐字同義;合回時 gate 改 import 這支,不留兩份 —— 規格核對 §5):
+// 前面不接英數字或小數點(T3、v2、beta.161 裡的數字不算)、後面不接數字或小數(1.25 裡沒有 1;單位字可以緊接,50ms、32KiB);
+// 0–10 的整數也認中文數字(「連續兩次」)。分工:@implements … value: 綁 canonical 規則段裡的值(同時綁整段);
+// @value-source 綁門檻的值寫在哪一句(出處可以是實測紀錄 / schema / token 檔)。同一個常數只留一種標記。
+const CJK_NUMERAL = '零〇一二兩三四五六七八九十百千萬'
+const CJK_DIGIT = ['零〇', '一', '二兩', '三', '四', '五', '六', '七', '八', '九', '十']
+export const quoteHasValue = (quote, value) => {
+  const text = String(quote ?? '')
+  if (new RegExp(`(?<![\\w.])${String(value).replace('.', '\\.')}(?!\\d|\\.\\d)`).test(text)) return true
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 0 && n <= 10 && new RegExp(`(?<![${CJK_NUMERAL}])[${CJK_DIGIT[n]}](?![${CJK_NUMERAL}])`).test(text)
+}
+const hasNumber = (text, value) => quoteHasValue(text, value)
 
 /**
  * (a)(e)判一組程式的宣告。
@@ -227,21 +258,54 @@ export function verifyDeclarations(programs, readCanonical) {
   return { errors, byRef, staleSections: [...stale.values()] }
 }
 
-/** 程式的「判定」部分:去掉註解行與宣告行(只改註解 / 引文 / 雜湊不算改了判定)。 */
+/** 行尾註解:`//`(js)或 `#`(sh / py)前面是行首或空白才算(`https://`、`${#x}`、`$#` 不算)。字串裡的「 // 」會被當註解剝掉 —— 只會讓「改了」少算,不會讓沒改算成改了。 */
+const trailingComment = (line, kind) => (kind === 'js' ? line.replace(/(^|\s)\/\/.*$/, '$1') : kind === 'md' ? line.replace(/<!--.*?-->/g, '') : line.replace(/(^|\s)#.*$/, '$1'))
+
+/**
+ * 程式的「判定」部分:去掉註解行、宣告行、行尾註解、空行,再去掉所有空白。
+ * 只動空白 / 空行 / 註解 / 引文 / 雜湊 → 結果不變(2026-12-07 規格核對必修 1:多一個空行、行尾多一個空白、
+ * 行尾註解改字、配對測試多一行註解,舊判法都當成「改了判定」放行)。
+ */
 export function logicOf(text, kind) {
-  const lines = String(text ?? '').split('\n')
-  if (kind === 'md') return lines.filter((line) => !line.includes('@implements')).join('\n')
   if (kind === 'json') return ''
-  return lines.filter((line) => !commentLine(line, kind) && !line.includes('@implements')).join('\n')
+  const lines = String(text ?? '').split('\n')
+  const kept = kind === 'md'
+    ? lines.filter((line) => !line.includes('@implements'))
+    : lines.filter((line) => !commentLine(line, kind) && !line.includes('@implements'))
+  return squash(kept.map((line) => trailingComment(line, kind)).join('\n'))
+}
+
+/** reviewed 理由裡的「」引文。 */
+const quotesIn = (reason) => [...String(reason ?? '').matchAll(/「([^「」]+)」/g)].map((m) => squash(m[1])).filter(Boolean)
+
+/**
+ * reviewed 理由有沒有「引得出那段改了什麼」:
+ * - 段落在這個 PR 變了 → 理由裡至少一段「」引文只出現在新版或只出現在舊版(= 指得出改動那一處);
+ * - 段落沒變(只是宣告改指同段另一句)→ 理由裡至少一段「」引文逐字在該段裡。
+ * 只寫「看過了」「不用改」這類沒有引文的理由一律不算。
+ */
+export function reasonCitesChange(reason, before, after) {
+  const b = squash(before)
+  const a = squash(after)
+  const quotes = quotesIn(reason)
+  if (b === a) return quotes.some((q) => a.includes(q))
+  return quotes.some((q) => a.includes(q) !== b.includes(q))
 }
 
 /**
- * (d)PR 裡宣告(引文 / sha / 值 / 段落)變了的程式,判定 / 測試 / reviewed 理由至少要動一樣。
- * @param {{ program, kind, base: string|null, head: string|null, testChanged: boolean }[]} changed
+ * (d)PR 裡宣告動到的程式,判定 / 配對測試要有實質改動,或寫出引得出改動的 reviewed 理由。
+ * 觸發(任一):
+ *   ① 前後都有的段落,宣告(引文 / sha / 值)變了(含只重蓋 sha);
+ *   ② 宣告改指別段(舊段拿掉、新段加上);
+ *   ③ 舊版宣告的段落在這個 PR 變了,程式卻把那條宣告拿掉(用刪宣告躲規則變更)。
+ * 放行(任一):判定的實質內容變了(logicOf)/ 配對測試的實質內容變了(同一把尺)/ 每個觸發的段落都有一則新的
+ *   `@implements-reviewed` 理由引得出改動(reasonCitesChange)。
+ * @param {{ program, kind, base: string|null, head: string|null, testKind?: string, testBase?: string|null, testHead?: string|null,
+ *   sectionsOf?: (ref: string) => { before: string|null, after: string|null } }[]} changed
  */
 export function judgeQuoteChanges(changed) {
   const out = []
-  for (const { program, kind, base, head, testChanged } of changed) {
+  for (const { program, kind, base, head, testKind = 'js', testBase = null, testHead = null, sectionsOf = () => ({ before: null, after: null }) } of changed) {
     if (base === null || head === null) continue
     const before = parseImplements(base, kind)
     const after = parseImplements(head, kind)
@@ -252,14 +316,22 @@ export function judgeQuoteChanges(changed) {
     }
     const b = keysOf(before.decls)
     const a = keysOf(after.decls)
+    const sectionChanged = (ref) => { const { before: sb, after: sa } = sectionsOf(ref); return sb !== null && squash(sb) !== squash(sa ?? '') }
     const refs = [...a.keys()].filter((ref) => b.has(ref) && ([...a.get(ref)].some((q) => !b.get(ref).has(q)) || [...b.get(ref)].some((q) => !a.get(ref).has(q))))
-    const renamed = [...b.keys()].filter((ref) => !a.has(ref)).length && [...a.keys()].filter((ref) => !b.has(ref)).length
-    if (!refs.length && !renamed) continue
+    const dropped = [...b.keys()].filter((ref) => !a.has(ref))
+    const droppedOnChange = dropped.filter(sectionChanged)
+    const renamed = dropped.length && [...a.keys()].filter((ref) => !b.has(ref)).length
+    if (!refs.length && !renamed && !droppedOnChange.length) continue
     const logicChanged = kind !== 'json' && logicOf(base, kind) !== logicOf(head, kind)
-    const newReview = after.reviewed.some((line) => !before.reviewed.includes(line))
-    if (logicChanged || testChanged || newReview) continue
-    const which = refs.length ? refs : ['(段落改指他處)']
-    out.push({ program, refs: which, message: `${program}:${which.join('、')} 的宣告(引文 / 段落雜湊 / 值)在這個 PR 改了,但判定(去掉註解的程式碼)、配對測試、新的 @implements-reviewed 理由都沒有變 —— 不准只重蓋宣告;改判定或測試證明新規則的意思,或同處寫「@implements-reviewed <日期>: <為什麼新規則下判定不用改>」` })
+    const testChanged = testBase !== testHead && logicOf(testBase ?? '', testKind) !== logicOf(testHead ?? '', testKind)
+    if (logicChanged || testChanged) continue
+    const newReasons = after.reviewed.filter((line) => !before.reviewed.includes(line)).map((line) => line.replace(/^\d{4}-\d{2}-\d{2}:\s*/, ''))
+    const triggered = [...new Set([...refs, ...droppedOnChange, ...(renamed && !refs.length && !droppedOnChange.length ? dropped : [])])]
+    const uncited = triggered.filter((ref) => { const { before: sb, after: sa } = sectionsOf(ref); return !newReasons.some((reason) => reasonCitesChange(reason, sb ?? '', sa ?? sb ?? '')) })
+    if (!uncited.length) continue
+    const which = uncited.length ? uncited : ['(段落改指他處)']
+    const how = newReasons.length ? '有新的 @implements-reviewed,但理由裡沒有一段「」引文指得出那段改了什麼(段落變了:引只在新版或只在舊版的字;段落沒變:引該段裡的原句)' : '判定、配對測試都沒有實質改動(只動空白 / 空行 / 註解不算),也沒有新的 @implements-reviewed 理由'
+    out.push({ program, refs: which, message: `${program}:${which.join('、')} 的宣告在這個 PR 改了${droppedOnChange.some((ref) => which.includes(ref)) ? '(或在規則改了的同時被拿掉)' : ''} —— ${how}。不准只重蓋 / 拿掉宣告;改判定或測試證明新規則的意思,或同處寫「@implements-reviewed <日期>: <理由,用「」引出那段改了的字>」` })
   }
   return out
 }
@@ -329,6 +401,14 @@ export function ruleCoverage(ruleFiles, read, coveredRefs, textOnlyRefs = new Se
  */
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」 value:IMPLEMENTS_DUE_HORIZON_DAYS sha:bf73e540dd62
 export const IMPLEMENTS_DUE_HORIZON_DAYS = 90
+/** 帶到期日的欠債名單的全部 id(gate 的 PR 判定、排程 --due、release:status 防線健康讀同一份,不各自拼)。 */
+export const DEBT_LISTS = ['implementsMissing', 'gatesWithoutImplements', 'ruleCoveragePending', 'copiedValues']
+export const debtIdsOf = (baseline) => [
+  ...(baseline?.implementsMissing ?? []),
+  ...(baseline?.gatesWithoutImplements ?? []),
+  ...(baseline?.ruleCoveragePending ?? []).map((file) => `coverage:${file}`),
+  ...(baseline?.copiedValues ?? []).map((id) => `copied:${id}`),
+]
 export function judgeDue({ ids, due = {}, today, horizonDays = IMPLEMENTS_DUE_HORIZON_DAYS }) {
   const out = { missing: [], beyond: [], expired: [] }
   const limit = new Date(Date.parse(`${today}T00:00:00Z`) + horizonDays * 86400000).toISOString().slice(0, 10)
@@ -432,7 +512,7 @@ if (isDirectRun(import.meta.url)) {
   if (process.argv.includes('--due')) {
     const base = JSON.parse(readFileSync(join(ROOT, 'scripts', 'gate-reachability-baseline.json'), 'utf8'))
     const today = arg('now') ?? new Date().toISOString().slice(0, 10)
-    const ids = [...(base.implementsMissing ?? []), ...(base.gatesWithoutImplements ?? [])]
+    const ids = debtIdsOf(base)
     const { missing, expired } = judgeDue({ ids, due: base.implementsDue, today })
     console.log(`規則出處欠債到期(${today}):名單 ${ids.length} 筆;過期 ${expired.length} 筆;沒寫到期日 ${missing.length} 筆`)
     for (const { id, expires } of expired) console.log(`  ✗ ${id}:到期日 ${expires} 已過 —— 補 @implements 宣告,或照 rule-placement.md「觸發層級」T6 退場 / 併入既有一列`)

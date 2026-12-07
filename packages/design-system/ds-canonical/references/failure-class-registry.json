@@ -1027,11 +1027,6 @@
    "reason": "載入範圍說明與指向 /story-writing;實際範圍由同檔 frontmatter paths 決定"
   },
   {
-   "ref": "packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑(10.x)",
-   "sha": "c12074f12bd1",
-   "reason": "版號以根 package.json 為準(本段明說不寫數字);退場套件不在 package.json,匯入了在建置時就失敗 —— 沒有獨立的判定程式"
-  },
-  {
    "ref": "packages/design-system/ds-canonical/rules/self-verify.md#Self-verify canonical(path-scoped)",
    "sha": "2204997658ee",
    "reason": "載入範圍與這份規則存在的理由,沒有可判定的條件"
@@ -1110,11 +1105,6 @@
    "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Shared bootstrap vs canonical Skill 的 signal-to-noise 原則",
    "sha": "7bb520c8712e",
    "reason": "開場檔放什麼的取捨原則;開場檔的大小上限另由 check-agents-bootstrap.mjs A6 管,這段本身是判斷型"
-  },
-  {
-   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
-   "sha": "20fe662b674a",
-   "reason": "決策頁只放「要你決定 / 要你看」的內容篩選要讀語意,沒有確定性條件(packages/design-system/ds-canonical/hooks/lib/ask-route.mjs 只認頁名,不判內容)"
   }
  ]
 }

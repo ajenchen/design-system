@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「import `@qijenchen/design-system/src/**` 或 `/dist/**`」 sha:480ed6c4c496
 // scripts/lint-ds-internal-imports.mjs — guard against importing DS internal paths
 //
 // Rule: consumer apps should only import from public DS surface:

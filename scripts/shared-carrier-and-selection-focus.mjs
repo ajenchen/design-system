@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「面板關著、鍵盤 Tab 到一端:那一顆畫自己的焦點框 `focus-visible:focus-ring-inset`」 sha:d96d0d7116d4
  * 兩題的真瀏覽器取證(2026-09-08):
  *
  * H2c — DatePicker 範圍模式的起訖兩顆 button 罩在同一圈欄位邊框裡。

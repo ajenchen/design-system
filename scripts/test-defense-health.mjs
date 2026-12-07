@@ -1,6 +1,9 @@
 // scripts/lib/defense-health.mjs 的判定表(BL-279 第 5 點「防線健康」)。每一格都是兩面:該紅 / 該列的要指名,該綠的不得出現;
 // 讀不到的一律是「量不到」,不得被讀成 0 或綠(M37 第八種形狀)。readDefenseHealth 用假的 githubBatch / git 驗
 // 「篩選寫在網址上 ≠ 回來的就是那種東西」與「0 筆 ≠ 沒有」。CI:ci.yml governance-control-plane 的 BL-279 那一步。
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:bf73e540dd62
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:bf73e540dd62
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:0a4aecf49523
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -10,7 +13,7 @@ import test from 'node:test'
 import {
   classifyShouldFire, defenseMergeStop, dueAiSkills, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, newestDeepAuditEvidence, openItemsMentioning, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
-  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries,
+  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, openItemsNaming,
 } from './lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
 
@@ -55,7 +58,7 @@ test('該出手 vs 成功(BL-280 形狀):該出手 ≥ 2、成功 0 → never-su
 test('合併前停點(defenseMergeStop):排程升級沒人點名 / 從沒成功過沒人點名 → 停並指名;有人點名、量不到、讀不到 → 不停', () => {
   const never = (file, trackedBy) => ({ file, verdict: 'never-succeeded', shouldFire: 53, success: 0, seen: 60, trackedBy })
   const stop = (health) => defenseMergeStop(health)
-  assert.deepEqual(stop({ schedules: { blocking: ['a11y-and-size.yml'] }, shouldFire: [] }), { stop: true, workflows: ['a11y-and-size.yml'], schedules: ['a11y-and-size.yml'], neverSucceeded: [] })
+  assert.deepEqual(stop({ schedules: { blocking: ['a11y-and-size.yml'] }, shouldFire: [] }), { stop: true, workflows: ['a11y-and-size.yml'], schedules: ['a11y-and-size.yml'], neverSucceeded: [], implementsDue: [] })
   assert.deepEqual(stop({ schedules: { blocking: [] }, shouldFire: [never('ci-instrument-rerun.yml', [])] }).workflows, ['ci-instrument-rerun.yml'])
   assert.equal(stop({ schedules: { blocking: [] }, shouldFire: [never('ci-instrument-rerun.yml', ['BL-280'])] }).stop, false, '有未結待辦點名 = 處理中,不停')
   assert.equal(stop({ schedules: { blocking: [] }, shouldFire: [never('ci-instrument-rerun.yml', null)] }).stop, false, '待辦讀不到 = 量不到有沒有人處理,不停也不說沒人處理')
@@ -67,6 +70,41 @@ test('合併前停點(defenseMergeStop):排程升級沒人點名 / 從沒成功�
   // 印出來的那一行要講清楚會擋
   assert.match(formatDefenseHealthLines({ schedules: null, shouldFire: [never('ci-instrument-rerun.yml', [])] }).join('\n'), /🚫 ci-instrument-rerun\.yml 該出手 53 次、成功 0 次.*release:auto 不合併/)
   assert.match(formatDefenseHealthLines({ schedules: null, shouldFire: [never('ci-instrument-rerun.yml', ['BL-280'])] }).join('\n'), /🔴 ci-instrument-rerun\.yml .*處理中:BL-280/)
+})
+
+test('規則出處欠債過期 → 合併前停(BL-311 必修 3):鍵 defense-health/implements-due/<id>,只認未結待辦 evidence 整條等於鍵', () => {
+  const baseline = {
+    implementsMissing: ['hook:a.sh'], gatesWithoutImplements: ['b-invariant.mjs'], ruleCoveragePending: ['packages/x/y.spec.md'], copiedValues: ['scripts/c.mjs'],
+    implementsDue: {
+      'hook:a.sh': { expires: '2027-01-31', why: '合成:一月底到期的那一筆' },
+      'b-invariant.mjs': { expires: '2027-02-28', why: '合成:二月底到期的那一筆' },
+      'coverage:packages/x/y.spec.md': { expires: '2027-01-31', why: '合成:規格檔還沒逐段判完' },
+      'copied:scripts/c.mjs': { expires: '2027-01-31', why: '合成:抄了一份的常數' },
+    },
+  }
+  const backlog = [
+    { id: 'BL-9', status: 'open', title: '提到 packaging-canary.yml 與 hook:a.sh 的舊待辦', evidence: ['packaging-canary.yml 每週紅', 'hook:a.sh 還沒宣告'] },
+    { id: 'BL-10', status: 'in-progress', evidence: ['defense-health/implements-due/coverage:packages/x/y.spec.md'] },
+    { id: 'BL-11', status: 'done', evidence: ['defense-health/implements-due/copied:scripts/c.mjs'] },
+  ]
+  assert.deepEqual(implementsDueFindings({ baseline, today: '2027-01-31', backlogItems: backlog }), [], '到期日當天不算過期')
+  const found = implementsDueFindings({ baseline, today: '2027-02-01', backlogItems: backlog })
+  assert.deepEqual(found.map((f) => f.key), ['defense-health/implements-due/hook:a.sh', 'defense-health/implements-due/coverage:packages/x/y.spec.md', 'defense-health/implements-due/copied:scripts/c.mjs'])
+  assert.deepEqual(found.map((f) => f.trackedBy), [[], ['BL-10'], []], '只提到檔名 / id 不算點名;done 的不算')
+  const stop = defenseMergeStop({ schedules: { blocking: [] }, shouldFire: [], implementsDue: found })
+  assert.equal(stop.stop, true)
+  assert.deepEqual(stop.implementsDue, ['defense-health/implements-due/copied:scripts/c.mjs', 'defense-health/implements-due/hook:a.sh'].sort((a, b) => found.findIndex((f) => f.key === a) - found.findIndex((f) => f.key === b)))
+  assert.ok(stop.workflows.includes('defense-health/implements-due/hook:a.sh'))
+  assert.equal(defenseMergeStop({ schedules: { blocking: [] }, shouldFire: [], implementsDue: found.map((f) => ({ ...f, trackedBy: ['BL-12'] })) }).stop, false, '每一筆都有人點名 → 不停')
+  assert.equal(defenseMergeStop({ schedules: { blocking: [] }, shouldFire: [], implementsDue: found.map((f) => ({ ...f, trackedBy: null })) }).stop, false, '待辦讀不到 → 量不到,不停')
+  assert.equal(implementsDueFindings({ baseline: null, today: '2027-02-01', backlogItems: backlog }), null, 'baseline 讀不到 = null(量不到)')
+  assert.match(formatDefenseHealthLines({ schedules: null, implementsDue: found }).join('\n'), /🚫 規則出處欠債 hook:a\.sh 到期日 2027-01-31 已過.*release:auto 不合併/)
+  assert.match(formatDefenseHealthLines({ schedules: null, implementsDue: null }).join('\n'), /規則出處欠債到期:量不到/)
+  assert.deepEqual(openItemsNaming(backlog, 'defense-health/implements-due/coverage:packages/x/y.spec.md'), ['BL-10'])
+  // 真的 baseline 今天讀得到、而且每一筆都有到期日(讀不到會被當量不到放行 —— 這一格證明儀器拿得到資料)
+  const real = JSON.parse(readFileSync(new URL('./gate-reachability-baseline.json', import.meta.url), 'utf8'))
+  assert.ok(Array.isArray(implementsDueFindings({ baseline: real, today: '2026-12-07', backlogItems: [] })))
+  assert.ok(implementsDueFindings({ baseline: real, today: '2099-01-01', backlogItems: [] }).length > 0, '遠未來每一筆都過期 —— 名單真的被讀到')
 })
 
 test('合併前停點的停點登記在機器正本:release-workflow.json 合併那一步 stops 有它、release-orchestrator 呼叫 defenseMergeStop', () => {
