@@ -10,24 +10,30 @@
  *   1. 每 class 必有 status ∈ {protected, remediating, judgment}
  *   2. remediating 必帶 plan(具體指標,禁空泛)
  *   3. judgment 必帶 auditDim(regex 不可判 → audit dim 兜底,不可裸放)
- *   4. protected 必帶 note(> 10 字的防線 cite);缺 = 違規(2026-11-20 照程式更正:原寫「建議帶、缺只 warn」,程式其實記成違規)
+ *   4. 類別 ↔ 防線由欄位相連(2026-12-07 G8,取代「protected 必帶 note > 10 字」):每道防線在 defenses[].catches 宣告它抓哪幾類,
+ *      每一類的防線由這個欄位反算(note 只是說明,機器不讀)。protected 至少一道有紅燈證明的防線(配對 meta-test / --selftest / hook 測試),
+ *      judgment 至少一道防線;catches 指到不存在的類 = 違規。算法唯一住處 = scripts/lib/failure-class-coverage.mjs。
+ *      刪一道防線讓某個 protected 類變成 0 道會紅的防線 → 違規並指名那一類。
  *   5. registry 本身必存在且 ≥ 1 class(防「刪 registry 繞閘」)
  *
  * 用法:
  *   node scripts/audit-failure-class-coverage.mjs          # report
  *   node scripts/audit-failure-class-coverage.mjs --check  # exit 1 on violation(preflight / dim 91)
+ *   node scripts/audit-failure-class-coverage.mjs --table  # 另印「失效類別 × 儀器 × 紅燈證明」逐類表
  *
  * @gate-contract
  *   保證: canonical registry packages/design-system/ds-canonical/references/failure-class-registry.json 存在、是單一 regular file、
  *         JSON 可解析、至少一類;每一類有不重複的 id / name,status ∈ {protected, remediating, judgment},
- *         remediating 帶具體 plan、judgment 帶 auditDim、protected 帶具體 note
+ *         remediating 帶具體 plan、judgment 帶 auditDim 且至少一道防線的 catches 列它、protected 至少一道有紅燈證明的防線的 catches 列它
  *   紅: --check 下任一條不成立 → 逐類列出「❌ 違規」並 exit 1;registry 不存在、是 symlink / hard link、或解析不了 → 不論有沒有 --check 都 exit 1;
- *       配對測試在隔離夾具裡把 status 改成 bogus、或把 registry 換成指到外面的 symlink,本閘都必須紅
+ *       配對測試在隔離夾具裡把 status 改成 bogus、把 registry 換成指到外面的 symlink、刪掉某個 protected 類唯一一道會紅的防線、
+ *       把那道防線的紅燈證明檔拿掉、catches 寫一個不存在的類、judgment 類沒有任何防線列它,本閘都必須紅並指名
  *   綠: 現行 registry 全部合格時 exit 0 並印出各 status 的類數;只讀這一個檔,不讀時間,重複跑結果相同
  */
 
 import fs from 'node:fs'
 import path from 'node:path'
+import { computeFailureClassCoverage } from './lib/failure-class-coverage.mjs'
 
 function valueOf(flag) {
   const index = process.argv.indexOf(flag)
@@ -102,19 +108,30 @@ for (const c of classes) {
   if (c.status === 'judgment' && !(c.auditDim && String(c.auditDim).trim())) {
     errors.push(`${tag}: judgment 必帶 auditDim 兜底(regex 不可判 ≠ 可裸放)`)
   }
-  if (c.status === 'protected' && !(typeof c.note === 'string' && c.note.trim().length > 10)) {
-    errors.push(`${tag}: protected 必帶具體 note(防線 cite)`)
-  }
 }
+
+// 類別 ↔ 防線(G8):每一類的防線由 defenses[].catches 反算,紅燈證明讀 --root 底下的檔(配對 meta-test / --selftest / hook 測試)
+const coverage = computeFailureClassCoverage(reg, {
+  exists: (relative) => fs.existsSync(path.resolve(ROOT, relative)),
+  read: (relative) => { try { return fs.readFileSync(path.resolve(ROOT, relative), 'utf8') } catch { return null } },
+})
+errors.push(...coverage.errors)
 
 console.log('=== Failure-class coverage(dim 91)===')
 console.log(`classes: ${classes.length} — protected ${counts.protected} / remediating ${counts.remediating} / judgment ${counts.judgment}`)
+const t = coverage.totals
+console.log(`品質 = 失效類別 × 儀器 × 紅燈證明:protected ${t.protected} 類裡 ${t.protectedProven} 類有會紅的防線;judgment ${t.judgment} 類(AI 稽核兜底,另有機械半邊 ${t.judgmentProven} 類);宣告 catches 的防線 ${t.defensesDeclaringCatches} 道、有紅燈證明 ${t.provenDefenses} 道`)
+if (process.argv.includes('--table')) {
+  for (const row of coverage.rows) {
+    console.log(`  ${row.id}(${row.status}):防線 ${row.defenses.length} 道 ${row.defenses.join('、') || '—'};紅燈證明 ${row.proven.length} 道 ${row.proven.map((proof) => `${proof.id}[${proof.via}: ${proof.evidence}]`).join('、') || '—'}`)
+  }
+}
 if (warns.length) warns.forEach((w) => console.log(`  ⚠️  ${w}`))
 if (errors.length) {
   console.error('\n❌ 違規:')
   errors.forEach((e) => console.error(`  - ${e}`))
   if (CHECK) process.exit(1)
 } else {
-  console.log('✅ 每類病根都有防線 / 具體 plan / audit-dim 兜底')
+  console.log('✅ 每類病根都有防線(protected 有紅燈證明)/ 具體 plan / audit-dim 兜底')
 }
 process.exit(0)

@@ -8449,6 +8449,45 @@
         "2026-12-07 協調者排程(工程判斷):搬 scripts/ 900 多個檔會與 161 進行中 9 包(幾乎都改 scripts/*)全面衝突,只能排在全部合回之後,多一到兩輪 CI;檢查本身不搬檔、可與其他包並行收尾,所以 161 做 (1)–(3)、162 做 (4)"
       ],
       "verifiedAt": "eae97767"
+    },
+    {
+      "id": "BL-316",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "eae977678",
+      "rootCause": "data-table-undraggable-row-handle-blind-box",
+      "title": "表格列「不能搬」改成 B:滑過出停用的拖曳把手、滑上去說明原因;⋯ 選單的上移 / 下移 / 移到…照樣列出、停用、帶同一句原因(把 data-table.spec.md:661「getRowCanDrag 回 false 的列不列搬移項」改成與 tree-view.spec.md:476 一致)—— user 2026-12-07 定案(目標 0.1.0-beta.162;BL-257 (a) 衍生)",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "可以照你建議，但是b其實也是可以在選單出現移動的選項同時 disable並在hover選原因吧？所以沒啥代價？",
+          "ref": "DS 0.1.0-beta.161 對話(回 BL-316 決策題;「可以照你建議」= 核准推薦的 B。後半句與「所以沒啥代價？」是問句,由協調者以既有 DS 規範查證回答 —— dropdown-menu.spec.md:235 disabledReason、tree-view.spec.md:476 移動選單停用項一律帶原因 —— 不升格成 user 拍板)"
+        }
+      ],
+      "order": 53,
+      "orderReason": "你 2026-12-07 回 BL-316「可以照你建議」;161 已出貨的是 A(不能搬的列不出把手),162 改成 B,⋯ 選單一起照列、停用、帶原因",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "可以照你建議，但是b其實也是可以在選單出現移動的選項同時 disable並在hover選原因吧？",
+          "state": "open",
+          "reason": "0.1.0-beta.162 實作:DataTable 把手停用 + 滑過原因(同 data-table.spec.md:656 排序中的畫法);⋯ 選單搬移項照列、停用、帶同一句原因(data-table.spec.md:661 改成與 tree-view.spec.md:476 一致);產品要給原因的字,getRowCanDrag 只回能不能搬 → 新參數(工程)"
+        },
+        {
+          "source": 0,
+          "sentence": "所以沒啥代價？",
+          "state": "open",
+          "reason": "問句;協調者以既有規範回答(dropdown-menu.spec.md:235 disabledReason:方向鍵停得到、停到出原因、讀屏念;tree-view.spec.md:476)。剩手機點一下看原因 = 全 DS 共同,併 BL-006。隨第 1 句一起在 162 落地"
+        }
+      ],
+      "evidence": [
+        "世界級對照(7 家一手來源):tmp/wip-2026-11-25-backup/notes/b161/reports/bl257-benchmark.md 第 2、4、5 節 —— 不出可用把手也不附原因 7 家一致(A 1、留位置不畫 4、灰掉不說原因 2),停用 + 說明原因 0 家;同為「把手不常駐 + 逐列不能搬」的只有 Adobe Spectrum,整列停用",
+        "協調者判定上頁(2026-12-07):DS 的把手滑過才出現(data-table.spec.md:650「只在滑過時出現,鍵盤焦點不帶出」、:652「真實移動才顯」;協調者原引 :651 是合回前行號),getRowCanDrag 回 false 的列滑過什麼都不出、外觀跟一般列一樣(data-table.spec.md:660)= user 2026-12-06 說的拆盲盒情境(item-anatomy.spec.md:1006 原話;該條範圍寫列尾後綴 :1009,套到把手屬 M8 外推,所以問、不自行套用);停用列例外 item-anatomy.spec.md:1007",
+        "現況:data-table.spec.md:656 排序中 → 把手停用 + Tooltip;:661「停用一律帶原因」講的是 ⋯ 選單的搬移項",
+        "2026-12-07 核對者 page-review.md 12.4 修題:A / B 各補我們自己的先例(子列沒開 / 排序中,同在 data-table.spec.md:656);B 的代價寫全(:650 鍵盤到不了把手、:661 ⋯ 選單不列這幾列的搬移項,原因只有滑鼠看得到);題目收成「要不要套用 12-06 的擔心」並寫明世界級是 A;A 行拿掉 Adobe(它不能搬的列是整列停用 = C)",
+        "2026-12-07 user 回覆後協調者改題為已定案:askUser 拿掉、kind 改 user-directed(定案待做,不再進決策題)、目標 0.1.0-beta.162"
+      ]
     }
   ]
 }
