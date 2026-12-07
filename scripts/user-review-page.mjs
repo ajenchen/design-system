@@ -9,10 +9,10 @@
  *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
  *
  * 規則正本(本檔只照做,不重述):
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:983bec7bc7c2
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:983bec7bc7c2
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:983bec7bc7c2
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:983bec7bc7c2
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:7d590f3b5120
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:7d590f3b5120
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:7d590f3b5120
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:7d590f3b5120
  * 決策題只從待辦正本出(governance/backlog/README.md「決策頁只從正本出題」;那份不是 canonical 檔,不寫成 @implements)。
  *
  * 排除理由(帳本條目的 reviewPage 欄;形狀由 packages/design-system/tools/changes/ledger.mjs 的 reviewPageProblems 驗,寫法見

@@ -241,6 +241,30 @@ const near = (a, b) => Math.abs(a - b) <= GEOMETRY_ASSERTION_TOLERANCE_PX
  * @param {{ elements: unknown[], expected?: string|null }} measured  readGeometryInPage 的回傳
  * @returns {object[]} 違規清單(空 = 通過)
  */
+/**
+ * 矩陣模式(--matrix=theme-density)每一格要驗哪些斷言(2026-12-07 BL-279 trig2b 規格核對必修 2)。純函式。
+ * 斷言帶寫死的期望值(`expected`)時,那個值是照場景自己那一格寫的:場景自己的 globals,沒寫就是 Storybook 的初始值
+ * (STORYBOOK_INITIAL_GLOBALS = packages/storybook-config/preview.tsx sharedInitialGlobals;test-visual-audit.mjs 逐字核對兩邊一致)。
+ *   - color 的期望值隨主題變 → 只在主題相同的格子驗(例:contextmenu-view-tabs 選中字色 #262626 是淺色值,深色格量到 #ffffff 不是回歸);
+ *   - gap / padding4Sided 的期望 px 隨密度變 → 只在密度相同的格子驗(例:field-vertical 欄位間距 16 是 md 值,lg 格量到 24 不是回歸);
+ *   - 沒有寫死值的(equalHeight、sharesRow、只比四邊相等的 padding4Sided)每一格都驗。
+ * 舊版每一格都套同一個寫死值,2026-12-07 本機矩陣 10 筆幾何違規全是這個量具錯。回傳 { applied, skipped }(skipped 寫進 report、不靜默)。
+ */
+export const STORYBOOK_INITIAL_GLOBALS = Object.freeze({ theme: 'light', density: 'md' })
+export function assertionsForMatrixCell(scenario, cell) {
+  const assertions = scenario?.assertions ?? []
+  if (!cell) return { applied: assertions, skipped: [] }
+  const own = { ...STORYBOOK_INITIAL_GLOBALS, ...(scenario?.globals ?? {}) }
+  const applied = []
+  const skipped = []
+  for (const assertion of assertions) {
+    const axis = assertion.expected === undefined ? null : assertion.type === 'color' ? 'theme' : 'density'
+    if (axis === null || cell[axis] === own[axis]) applied.push(assertion)
+    else skipped.push({ assertion: assertion.name, axis, writtenFor: own[axis], cell: cell[axis] })
+  }
+  return { applied, skipped }
+}
+
 export function judgeGeometryAssertion(assertion, measured) {
   const a = assertion
   const elements = Array.isArray(measured?.elements) ? measured.elements : null

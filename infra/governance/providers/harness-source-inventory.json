@@ -66,7 +66,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "84222724448c0f605966d243498e6447b36f7097c43f8148c059aaa578c27b43",
+        "sha256": "99b8df8ac58b3db7b00adb105db0734b83b2f33e67b68db558f64a941fa82847",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -866,6 +866,7 @@
           "scripts/test-gate-reachability-invariant.mjs",
           "scripts/test-gen-design-system-barrel.mjs",
           "scripts/test-governance-build-graph.mjs",
+          "scripts/test-hook-ci-replay-invariant.mjs",
           "scripts/test-hook-citation-liveness-invariant.mjs",
           "scripts/test-hook-test-fixture-guard-invariant.mjs",
           "scripts/test-hover-instant-invariant.mjs",
@@ -897,6 +898,7 @@
           "scripts/test-owner-claims-invariant.mjs",
           "scripts/test-produce-hook-enforced-evidence.mjs",
           "scripts/test-product-template-scaffold-lock.mjs",
+          "scripts/test-propose-discipline-ci-invariant.mjs",
           "scripts/test-propose-provider-cli-package-content.mjs",
           "scripts/test-provider-view-group-reachability-invariant.mjs",
           "scripts/test-public-surface-invariant.mjs",

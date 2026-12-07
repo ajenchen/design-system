@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// @gate-contract(2026-12-07 BL-279 trig2b:--check 這一行接進 ci.yml governance-control-plane,與深度稽核計畫 canonical-mirror-freshness 逐字相同)
+//   保證: ds-canonical 是唯一正本 —— .claude / .agents 等 provider view 與兩份 package 範圍說明,和用 ds-canonical 重新產生的結果逐位元相同(0 drift)
+//   紅: 手改任一份產生出來的 view、或改了正本沒重產 → --check 印「provider adapter post-check drift:<檔>:content」並 exit 1
+//       (對照:2026-12-07 在 .claude/references/failure-class-registry.json 尾端加一個空白 → 紅並指名該檔;還原後 cmp 相同、重跑綠)
+//   綠: 正本與 view 一致時 exit 0、印 0 drift;只讀檔比內容,不看時鐘、不連網,重跑結果相同
 // Provider-neutral canonical sync. packages/design-system/ds-canonical is the only owner;
 // .claude/**, .agents/**, and native hook configs are deterministic adapter views.
 

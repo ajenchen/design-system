@@ -1,7 +1,7 @@
 // 給 user 的檢視頁(決策頁 / 查證頁 / 研究頁 / 基準圖審核頁)的「頁面 ↔ 機器算出的給看集合」判定 —— 唯一實作。
 //
 // 規則正本:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」(本檔只做判定,不重述)。
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已定案、只知會、過程紀錄一律不放。」 sha:983bec7bc7c2
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已定案、只知會、過程紀錄一律不放。」 sha:7d590f3b5120
 //
 // 兩個呼叫端讀同一支:
 //   - scripts/user-review-page.mjs —— 產生頁面骨架(只放「給看」的項目)、寫 manifest、--verify-page 驗頁

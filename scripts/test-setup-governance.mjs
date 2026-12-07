@@ -17,7 +17,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import test from 'node:test'
+import test, { after, afterEach } from 'node:test'
 import {
   SETUP_GOVERNANCE_EXACT_NPM_VERSION,
   SETUP_GOVERNANCE_MINIMUM_NODE_VERSION,
@@ -31,6 +31,14 @@ import {
 } from './setup-governance.mjs'
 import { buildCorpus } from './build-fork-governance.mjs'
 import { mergeRequiredPackageScripts } from './refresh-fork-launchers.mjs'
+
+// 至少跑完一題的守門(2026-12-07 BL-279 trig2b 規格核對必修 3):深度稽核計畫 consumer-setup-governance 的完成條件是「ℹ pass ≥ 1」,
+// node --test 遇到 0 題(全被 skip / --test-name-pattern 濾光)仍結束碼 0。這裡讓 0 題 = 失敗,於是「結束碼 0 ⇒ 至少一題跑完且全過」,
+// --from-ci 才能只憑 CI 的結束碼替它作證(scripts/lib/deep-audit-ci-attestation.mjs EXIT_IMPLIES_COMPLETION)。
+let completedTests = 0
+afterEach(() => { completedTests += 1 })
+// node --test 下 after 斷言失敗就非零結束;直接 node 跑這支時 after 失敗不改結束碼,所以另外設 exitCode(兩種跑法都紅)
+after(() => { if (completedTests === 0) process.exitCode = 1; assert.ok(completedTests > 0, 'test-setup-governance:0 題跑完 —— 結束碼 0 不得代表「ℹ pass ≥ 1」') })
 import {
   PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR,
   PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_COMMAND,

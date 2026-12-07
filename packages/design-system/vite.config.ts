@@ -21,8 +21,8 @@ const componentEntries = Object.fromEntries(
 )
 
 // 2026-07-14 API 策展 A(tokens/* exports 收窄至 dist 編譯品):token JS mirrors 也要 explicit
-// entries — 純 re-export facade(如 tokens/uiSize/icon-size.ts 只轉出口 element-anatomy 的
-// ICON_SIZE)非 entry 時會被 rollup 收合省略 → dist/tokens/uiSize/icon-size.js 不存在 →
+// entries — 純 re-export facade(只轉出口別處宣告值的 token 模組;tokens/uiSize/icon-size.ts 2026-07-14 時是這種,
+// 0.1.0-beta.161 起改由它自己宣告 ICON_SIZE)非 entry 時會被 rollup 收合省略 → dist/tokens/uiSize/icon-size.js 不存在 →
 // package.json `./tokens/*` → dist 映射 ERR_MODULE_NOT_FOUND。entry 化保證每個 token 模組
 // 都有對應 dist chunk(對齊 componentEntries 同款理由)。
 const tokenEntries = Object.fromEntries(
