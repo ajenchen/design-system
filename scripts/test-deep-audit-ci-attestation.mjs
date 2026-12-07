@@ -404,22 +404,23 @@ test('compile-stories 棘輪:計畫指令(= PR CI 那一行)結束碼 0 ⇒ 計�
       ? `export const ${kebab}Meta = {\n  component: '${name}',\n  family: 'self-contained',\n  variants: {},\n  sizes: {},\n  states: ['default'],\n  tokens: { bg: [] },\n} as const\n`
       : `export function ${name}() { return null }\n`)
   }
-  const run = (argv) => {
-    const result = spawnSync(process.execPath, [resolve(ROOT, argv[1]), ...argv.slice(2)], { cwd: root, encoding: 'utf8' })
-    return { exitCode: result.status, signal: result.signal, error: result.error ?? null, stdout: result.stdout, stderr: result.stderr }
-  }
+  // 子行程 argv 寫成字面陣列(harness-source-inventory 只收看得出來的 argv);下一行斷言它就是計畫那一條,兩邊不得各寫各的
+  const compileStories = resolve(ROOT, 'scripts/compile-stories.mjs')
+  const settle = (result) => ({ exitCode: result.status, signal: result.signal, error: result.error ?? null, stdout: result.stdout, stderr: result.stderr })
+  const runPlanned = () => settle(spawnSync(process.execPath, ['--', compileStories, '--all', '--check', '--migration-debt-ratchet'], { cwd: root, encoding: 'utf8' }))
+  const runWithoutRatchet = () => settle(spawnSync(process.execPath, ['--', compileStories, '--all', '--check'], { cwd: root, encoding: 'utf8' }))
   try {
-    assert.deepEqual(plan.argv.slice(0, 2), ['node', 'scripts/compile-stories.mjs'])
+    assert.deepEqual(plan.argv, ['node', 'scripts/compile-stories.mjs', '--all', '--check', '--migration-debt-ratchet'], '計畫指令變了:這題實跑的字面 argv 要跟著改')
     component('Alpha', true)
-    const clean = run(plan.argv)
+    const clean = runPlanned()
     assert.equal(clean.exitCode, 0, `全部已遷移卻非零結束:${clean.stderr}`)
     assert.equal(validateDeterministicCommandCompletion(plan, clean), true, '結束碼 0 但計畫完成條件不成立 = 出處表那一列是錯的')
     component('Beta', false)
-    const debt = run(plan.argv)
+    const debt = runPlanned()
     assert.notEqual(debt.exitCode, 0, '有一支沒遷移、棘輪卻結束碼 0 —— 結束碼 0 不再蘊含 0 略過')
     assert.match(debt.stderr, /Beta:新增未遷移的元件/, '棘輪沒有指名略過的元件')
     // 對照組:不帶棘輪(舊計畫指令)同一棵樹結束碼 0,但計畫判準拒絕 —— 這就是計畫指令必須帶 --migration-debt-ratchet 的原因
-    const withoutRatchet = run(plan.argv.filter((arg) => arg !== '--migration-debt-ratchet'))
+    const withoutRatchet = runWithoutRatchet()
     assert.equal(withoutRatchet.exitCode, 0)
     assert.throws(() => validateDeterministicCommandCompletion(plan, withoutRatchet), /matched rejected infrastructure output/)
   } finally {
