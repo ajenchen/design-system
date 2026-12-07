@@ -2204,7 +2204,7 @@
   },
   "scripts/gate-reachability-baseline.json#implementsDue": {
    "kind": "record",
-   "why": "上面幾份規則出處欠債每一筆的到期日與理由(implements-debt.mjs judgeDue 讀),是到期紀錄,不是另一份名單"
+   "why": "上面幾份規則出處欠債每一筆的到期日與理由(scripts/lib/implements-debt.mjs judgeDue 讀),是到期紀錄,不是另一份名單"
   },
   "scripts/gate-reachability-baseline.json#implementsMissing": {
    "kind": "shrink-only",

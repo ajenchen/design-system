@@ -9,7 +9,7 @@
 
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」 sha:c0774092f2c7
 /** 到期日最晚離今天幾天。 */
-// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:169 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」
 export const IMPLEMENTS_DUE_HORIZON_DAYS = 90
 
 /** 帶到期日的欠債名單的全部 id(gate 的 PR 判定、排程 --due、release:status 防線健康讀同一份,不各自拼)。 */
