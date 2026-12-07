@@ -86,6 +86,7 @@ import {
   waitForFocusStable,
 } from './lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { MAX_INSTRUMENT_FAILURES } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { describeCjkFont, probeCjkFont } from './lib/cjk-font-probe.mjs'
 import { isImeComposing } from '../packages/design-system/src/lib/ime-composition.ts'
 
@@ -97,7 +98,6 @@ const SELFTEST = process.argv.includes('--selftest')
 // 做法與 select-all-footer-invariant.mjs 同一條(每條車道各開一個瀏覽器、各自認領下一則 story)。
 const LANES = Math.max(1, Number(arg('lanes', '4')) || 1)
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
-const MAX_INSTRUMENT_FAILURES = 25 // 同上
 /** 遠端搜尋 / 選項載入中:等 aria-busy 解除的天花板(story 的假延遲最長 1500ms;成功由訊號本身決定,不是這個數)。 */
 const BUSY_CAP_MS = 6000
 /** 「+N」浮出清單(HoverCard,開啟延遲 MOTION_DELAY_PLAIN_MS = 500ms)出現的天花板;成功由卡片裡的 × 真的出現決定,不是這個數。 */

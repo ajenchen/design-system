@@ -286,22 +286,6 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 900,
-   "humanDue": {
-    "when": "changed",
-    "paths": [
-     "AGENTS.md",
-     "packages/design-system/ds-canonical/rules/",
-     "packages/design-system/ds-canonical/skills/",
-     "packages/design-system/ds-canonical/hooks/",
-     "packages/design-system/ds-canonical/references/",
-     "packages/governance/canonical/",
-     "infra/governance/"
-    ],
-    "source": {
-     "file": "packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md",
-     "quote": "use after material canonical edits"
-    }
-   },
    "retire": "治理改動的規格核對全由 work-process 第 2 點承擔時退場"
   },
   {
@@ -471,16 +455,10 @@
    "reason": "service",
    "costSeconds": 7200,
    "humanDue": {
-    "when": "added",
-    "paths": [
-     "packages/design-system/src/components/"
-    ],
-    "endsWith": [
-     ".spec.md"
-    ],
+    "when": "requested",
     "source": {
      "file": "packages/design-system/ds-canonical/skills/new-component/SKILL.md",
-     "quote": "or is about to `mkdir packages/design-system/src/components/Xyz`"
+     "quote": "Invoke when user says「我要做新元件 X」"
     }
    },
    "retire": "新元件流程併入 component-quality-gate 時退場"
@@ -520,16 +498,10 @@
    "reason": "service",
    "costSeconds": 1800,
    "humanDue": {
-    "when": "changed",
-    "paths": [
-     "apps/"
-    ],
-    "endsWith": [
-     ".tsx"
-    ],
+    "when": "requested",
     "source": {
-     "file": "AGENTS.md",
-     "quote": "`/prototype` P3.5 / `/product-ui-audit` P5"
+     "file": "packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md",
+     "quote": "User 說「audit 這個 UI」"
     }
    },
    "retire": "產品 repo 的 DS 用法全部有確定性閘時退場"
@@ -604,7 +576,15 @@
    "trigger": "human",
    "reason": "T1",
    "costSeconds": 1800,
-   "retire": "像素比對全部由 visual-regression 自動承擔、user 截圖一季沒有時退場"
+   "retire": "像素比對全部由 visual-regression 自動承擔、user 截圖一季沒有時退場",
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:component-quality-gate",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/visual-audit/SKILL.md",
+     "quote": "`/component-quality-gate` Ship phase"
+    }
+   }
   },
   {
    "id": "check:deep-audit/spec-deadlinks",

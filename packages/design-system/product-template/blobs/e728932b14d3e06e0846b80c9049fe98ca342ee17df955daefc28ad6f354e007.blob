@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "3176e7f1e284f7895b1d1826ead9f0cb494880f130404c0d0ab30746a6e42e94",
+    "forkCorpusLockSha256": "9dd5fc04a6f86fbd57297bfafbea9fab781d870c911f92f119eaf1446d6c1ad5",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "746fc80c14aa0222dccd7a95f5ad0ce75521fd1b739e694d831ecb782866178e",
@@ -116,11 +116,11 @@
       "scripts/lib/consumer-output-roots.mjs": "11db69d1383dd2b86838648a38978a019a341d14f56e4c958632664f8fac4709",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/governance-dependency-bootstrap.mjs": "7a4a79c1e9dbe9eb6c342c3d91de113980b38112c190d1c48b22bc48fa84e485",
-      "scripts/lib/launch-browser.mjs": "c1dd9c0728395219cb9f64633b07e96625916402eda930a3fbae899cd8fa2858",
+      "scripts/lib/launch-browser.mjs": "c1ef5617d4eeb9e8eb8878e34b70fc8fb6e8df89058c70fce2903341749548ea",
       "scripts/lib/npm-registry-mirror.mjs": "33006d8fade916016647437729b60d62f7641c5e88ced327b401518715391317",
       "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
       "scripts/lib/storybook-render-health.mjs": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",
-      "scripts/lib/storybook-static-snapshot.mjs": "a6ed23c4285d57ded8b4943d276cb2b71bc1a545ab867b80c06eda7d59ea48b9",
+      "scripts/lib/storybook-static-snapshot.mjs": "dc01361bbc81c075ea256bd7707de657364fbf06d898ab45589b27c020c49f54",
       "scripts/lib/verified-exact-npm-runtime.mjs": "714cffc22825517d8ff6569ea0dfd80ecd2a4300dcc9a8a14229e06c1427e56a",
       "scripts/lib/workspace-post-create.mjs": "f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d",
       "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",

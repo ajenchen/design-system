@@ -1405,7 +1405,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "1dd99866840bf6fdf0b0b475c775c1b169bc32fa8fae83020506c6e803e67a1d",
+      "sha256": "e728932b14d3e06e0846b80c9049fe98ca342ee17df955daefc28ad6f354e007",
       "mode": "644"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "c1dd9c0728395219cb9f64633b07e96625916402eda930a3fbae899cd8fa2858",
+      "sha256": "c1ef5617d4eeb9e8eb8878e34b70fc8fb6e8df89058c70fce2903341749548ea",
       "mode": "644"
     },
     {
@@ -1565,7 +1565,7 @@
     },
     {
       "path": "scripts/lib/storybook-static-snapshot.mjs",
-      "sha256": "a6ed23c4285d57ded8b4943d276cb2b71bc1a545ab867b80c06eda7d59ea48b9",
+      "sha256": "dc01361bbc81c075ea256bd7707de657364fbf06d898ab45589b27c020c49f54",
       "mode": "644"
     },
     {

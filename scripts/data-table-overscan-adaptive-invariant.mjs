@@ -59,8 +59,9 @@ const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n
 const BUILD = arg('build', join(REPO, 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const AG_GRID_ROW_BUFFER = 10
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md(調整表 2× 以上那一列:5(下限))
 const MIN_OVERSCAN = 5
-// @value-source: governance/planning/2026-09-06-focus-and-drag-remediation.md(長工界線 50ms = W3C Long Tasks API 逐字)
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md(「Long Tasks API 的 50ms 界線」)
 const LONG_TASK_MS = 50
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 

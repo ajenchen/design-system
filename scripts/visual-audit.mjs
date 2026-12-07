@@ -95,7 +95,7 @@ import {
 } from './lib/visual-audit-geometry.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { createRenderHealthMonitor } from './lib/storybook-render-health.mjs'
-import { visualAuditExitCode, emptyScopeVerdict } from './lib/visual-audit-exit-policy.mjs'
+import { visualAuditExitCode, emptyScopeVerdict, PIXEL_DIFF_PCT_BUDGET } from './lib/visual-audit-exit-policy.mjs'
 import { formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems } from './lib/visual-audit-annotations.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -103,8 +103,8 @@ const PROJECT_ROOT = join(__dirname, '..')
 const OUT_DIR = ensureRuntimeEvidenceDirectory({ repoRoot: PROJECT_ROOT, relativePath: 'visual/visual-audit' })
 const ASSERTIONS_PATH = join(PROJECT_ROOT, 'scripts/visual-assertions.json')
 const DEFAULT_STORYBOOK_URL = 'http://127.0.0.1:6006'
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md(pixelmatch 7.1.0 預設 threshold = 0.1;這裡寫出來是為了比對報告印得出用的值,不是另訂)
 const PIXEL_DIFF_THRESHOLD = 0.1 // pixelmatch threshold (0=strict, 1=loose)
-const PIXEL_DIFF_PCT_BUDGET = 0.5 // flag scenario if > 0.5% pixels differ from baseline
 
 // ── Args parse(支援 --flag 和 --key=value)─────────────────────────────────
 const ARG_LIST = process.argv.slice(2)

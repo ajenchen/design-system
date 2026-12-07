@@ -99,6 +99,7 @@ import {
   resolveWorkflowInvocationSurface,
   stripCodeCommentLines,
 } from './lib/workflow-invocation-surface.mjs'
+import { VALUE_ROLE_KINDS } from './lib/defense-health.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from './lib/defense-trigger-model.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -506,6 +507,11 @@ if (SELFTEST) {
   source[SYNTHETIC_HOOK_VAR] += 'const SYNTHETIC_RELAXED_MAX = 2500 // 凍結時是 25\n'
   // 借用:上一個常數那一行的出處不算下一個常數的出處(下一行的 B 沒寫 → 新增沒有出處)
   source[SYNTHETIC_PAIR_GATE] += 'const SYNTHETIC_LENDER_RATIO = 2 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md\nconst SYNTHETIC_BORROWER_RATIO = 2\n'
+  // N3 @value-role 對照組:有類別有理由 → 不進凍結名單、記進 valueRoles;空理由 / 不認得的類別 → 紅;隔著宣告式不得借上一個常數的標記
+  source[SYNTHETIC_PAIR_GATE] += '// @value-role: fixture — 造情境用的夾具寬度,改它不會放寬判定\nconst SYNTHETIC_FIXTURE_PX = 240\n'
+  source[SYNTHETIC_PAIR_GATE] += 'const SYNTHETIC_EMPTY_ROLE_PX = 9 // @value-role: output-cap —\n'
+  source[SYNTHETIC_PAIR_GATE] += 'const SYNTHETIC_BAD_ROLE_MS = 5 // @value-role: loose-criterion — 想把判準標成不是判準\n'
+  source[SYNTHETIC_PAIR_GATE] += '// @value-role: control-injection — 對照組注入的延遲\nconst SYNTHETIC_ROLE_LENDER_MS = 40\nconst SYNTHETIC_ROLE_BORROWER_MS = 41\n'
   // hook 豁免的對照組:只掛在檔案寫入上的內容 hook 冒充 action → 紅;沒註冊的 → 紅(真資料的宣告是綠的那一面)
   hookActionGuards['check_story_invariants.sh'] = { kind: 'action', boundary: '合成對照組:內容 hook 冒充動作守門' }
   hookActionGuards['synthetic-unregistered-guard.sh'] = { kind: 'action', boundary: '合成對照組:沒有註冊的 hook' }
@@ -697,6 +703,7 @@ for (const row of defenseRows) {
 }
 humanRowsWithoutDue.sort()
 if (!/export function dueHumanReviews\b/.test(read(join(ROOT, DEFENSE_HEALTH_LIB)))) instrumentFail(`${DEFENSE_HEALTH_LIB} 沒有 dueHumanReviews —— humanDue 沒有人讀,宣告了也不會提出`)
+if (!/thresholdLedger:\s*\(\)\s*=>\s*readThresholdLedger\(/.test(source[RELEASE_ORCHESTRATOR] ?? '')) instrumentFail(`${RELEASE_ORCHESTRATOR} 沒有把門檻名單(含 @value-role 標記數)交給防線健康(thresholdLedger: () => readThresholdLedger(…))`)
 if (!/humanRows:\s*readHumanDueRows\(\)/.test(source[RELEASE_ORCHESTRATOR] ?? '')) instrumentFail(`${RELEASE_ORCHESTRATOR} 沒有把清單的 humanDue 列交給防線健康(humanRows: readHumanDueRows())`)
 
 // ── 門檻出處(BL-279 第 6 點;rule-placement.md「觸發層級」落地「門檻出處」)──
@@ -712,6 +719,14 @@ const thresholdExpression = (line) => line.replace(/^[^=]*=\s*/, '').replace(/\s
 // 凍結名單一筆 = 「id=值」;id 本身不含 =
 const splitThresholdEntry = (entry) => { const at = String(entry).indexOf('='); return at < 0 ? { id: String(entry), value: null } : { id: entry.slice(0, at), value: entry.slice(at + 1) } }
 const VALUE_SOURCE = /@value-source:\s*([^\s(),;:]+)/
+// 名字被掃到、但不是通過與否判準的常數(造情境的夾具尺寸 / 對照組注入量 / 輸出上限):逐行標 `@value-role: <類> — <理由>`
+//(user 2026-05-27 認可的「P0 + 逐行 escape 註解」做法,governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md;
+// 0.1.0-beta.161 trig2c 規格核對 N3)。位置規則同 @value-source(同一行或上 3 行、不得隔著別的宣告式借用);
+// 類別只准三種、理由不得空 —— 寫錯就紅。標了的不進 unsourcedThresholds,改記 valueRoles(同樣進 baseline,PR diff 看得到;
+// 數量印在 release:status 防線健康)。判準不放寬:真正的判準照樣要 @value-source 或留在凍結名單。
+// 類別清單只住 lib/defense-health.mjs 的 VALUE_ROLE_KINDS(防線健康分類計數讀同一份)
+const VALUE_ROLE = /@value-role:\s*([A-Za-z-]*)\s*(?:—|--?|:)?\s*(.*)$/
+const valueRoleReason = (raw) => String(raw ?? '').replace(/\*\/\s*$/, '').trim()
 const sourceFileCache = new Map()
 const sourceHasNumber = (file, value) => {
   if (!sourceFileCache.has(file)) sourceFileCache.set(file, existsSync(join(ROOT, file)) ? read(join(ROOT, file)) : null)
@@ -720,6 +735,7 @@ const sourceHasNumber = (file, value) => {
   return new RegExp(`(?<![\\d.])${value.replace('.', '\\.')}(?![\\d])`).test(text)
 }
 const unsourcedThresholds = []
+const valueRoles = []
 const thresholdErrors = []
 let thresholdCount = 0
 const thresholdScan = [
@@ -746,7 +762,22 @@ for (const [f, text] of thresholdScan) {
       }
     }
     const id = `${f}:${match[1]}`
-    if (!declared) { unsourcedThresholds.push(`${id}=${thresholdExpression(line)}`); return }
+    if (!declared) {
+      let role = VALUE_ROLE.exec(line)
+      if (!role) {
+        for (let above = index - 1; above >= Math.max(0, index - 3); above -= 1) {
+          if (DECLARATION.test(lines[above])) break
+          const hit = VALUE_ROLE.exec(lines[above])
+          if (hit) { role = hit; break }
+        }
+      }
+      if (!role) { unsourcedThresholds.push(`${id}=${thresholdExpression(line)}`); return }
+      const [, kind, reason] = role
+      if (!VALUE_ROLE_KINDS.includes(kind)) { thresholdErrors.push(`${id}:@value-role 的類別「${kind}」不認得 —— 只准 ${VALUE_ROLE_KINDS.join(' / ')}`); return }
+      if (!valueRoleReason(reason)) { thresholdErrors.push(`${id}:@value-role: ${kind} 沒寫理由 —— 標記必須帶理由(${kind} — <為什麼它不是通過與否的判準>)`); return }
+      valueRoles.push(`${id}=${kind}`)
+      return
+    }
     const found = sourceHasNumber(declared, value)
     if (found === null) { thresholdErrors.push(`${id}:@value-source 指的 ${declared} 不存在`); return }
     // 出處要是該領域的 spec / token / 規則文件:程式本身(scripts/ 底下任何一支,含這支自己)與鎖檔裡「剛好有這個數」不算出處
@@ -795,6 +826,9 @@ if (UPDATE) {
     // 每筆「檔:常數=值」(scripts/lib 的檔前綴 lib/);值改了就不是這一筆 → 紅(BL-279 剩餘 (6))
     unsourcedThresholdsCount: unsourcedThresholds.length,
     unsourcedThresholds,
+    // N3:標了 @value-role(不是判準)的常數「檔:常數=類別」—— 跟著原始碼重記,PR diff 看得到新增的標記;數量印在防線健康
+    valueRolesCount: valueRoles.length,
+    valueRoles,
   }, null, 2) + '\n')
   console.log(`baseline 已更新:${orphans.length} 支孤兒(其中 ${Object.keys(manualOnly).length} 支刻意只手動跑)、${nightlyOnly.length} 支只在夜間可達、${elsewhereOnly.length} 支只在其他非 PR 面被提到、${defenseJudgement.deviations.length} 列觸發暫時偏離、${hooksWithoutCiCopy.length} 支會擋的 hook 還沒有 CI 那一份、${unsourcedThresholds.length} 個寫死的門檻沒有出處 → ${BASELINE.replace(ROOT + '/', '')}`)
   if (thresholdErrors.length) console.log(`⚠️  門檻出處另有 ${thresholdErrors.length} 筆對不上(baseline 不收這類,照樣會紅)`)
@@ -884,9 +918,15 @@ console.log(`門檻出處:名字像閘的腳本(含 scripts/lib)裡寫死的門�
 for (const error of thresholdErrors) console.log(`  ✗ ${error}`)
 for (const { id, from, to } of thresholdDiff.changed) console.log(`  ✗ 凍結名單裡沒有出處的門檻改了值:${id}(baseline ${from} → 現在 ${to})—— 凍結的是當初那個值;改值就要寫出處(@value-source: <檔>,那個檔裡要真的有新值),或改回原值`)
 for (const id of thresholdDiff.added) console.log(`  ✗ 新增沒有出處的門檻:${id} —— 在同一行或上 3 行寫 @value-source: <檔>(那個檔裡要真的有這個數),或改成讀 spec / token`)
+// N3:@value-role 標記清單跟著原始碼重記(新增 / 拿掉都要 --update-baseline,讓標記的增減出現在 PR diff;防線健康印的數量 = 這一份)
+const recordedRoles = new Set(baseline.valueRoles ?? [])
+const valueRoleDiff = { added: valueRoles.filter((entry) => !recordedRoles.has(entry)), removed: [...recordedRoles].filter((entry) => !valueRoles.includes(entry)) }
+console.log(`門檻標了不是判準(@value-role):${valueRoles.length} 個(${VALUE_ROLE_KINDS.map((kind) => `${kind} ${valueRoles.filter((entry) => entry.endsWith(`=${kind}`)).length}`).join(' / ')};baseline ${baseline.valueRolesCount ?? 0})`)
+for (const entry of valueRoleDiff.added) console.log(`  ✗ 新增 @value-role 標記:${entry} —— 確認它真的不是通過與否的判準,再 --update-baseline,讓標記出現在 PR diff 裡`)
+for (const entry of valueRoleDiff.removed) console.log(`  ✗ baseline 記的 @value-role 標記已不在原始碼:${entry} —— 跑 --update-baseline`)
 if (thresholdDiff.fixed.length) console.log(`↓ 已補出處(或已移除)的門檻 ${thresholdDiff.fixed.length} 個:${thresholdDiff.fixed.slice(0, 8).join(', ')}${thresholdDiff.fixed.length > 8 ? ' …' : ''}\n   → 跑 --update-baseline`)
 const defenseRed = defenseErrors.length + deviationDiff.added.length + hookCopyDiff.added.length + deviationDiff.fixed.length + hookCopyDiff.fixed.length +
-  thresholdErrors.length + thresholdDiff.changed.length + thresholdDiff.added.length + thresholdDiff.fixed.length + humanDueErrors.length + humanDueDiff.added.length + humanDueDiff.fixed.length
+  thresholdErrors.length + thresholdDiff.changed.length + thresholdDiff.added.length + thresholdDiff.fixed.length + valueRoleDiff.added.length + valueRoleDiff.removed.length + humanDueErrors.length + humanDueDiff.added.length + humanDueDiff.fixed.length
 
 const red = orphanDiff.added.length + nightlyDiff.added.length + elsewhereDiff.added.length + staleManual.length + defenseRed
 
@@ -960,6 +1000,21 @@ if (SELFTEST) {
     const pass = list.some((entry) => entry.startsWith(id) && (list === thresholdDiff.added || entry.includes(phrase)))
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest 門檻出處 ${id}:應紅(${phrase})`)
+  }
+  for (const [id, list, phrase] of [
+    [`${SYNTHETIC_PAIR_GATE}:SYNTHETIC_EMPTY_ROLE_PX`, thresholdErrors, '沒寫理由'],
+    [`${SYNTHETIC_PAIR_GATE}:SYNTHETIC_BAD_ROLE_MS`, thresholdErrors, '不認得'],
+    [`${SYNTHETIC_PAIR_GATE}:SYNTHETIC_ROLE_BORROWER_MS=41`, thresholdDiff.added, '新增沒有出處(不得借上一個常數的 @value-role)'],
+  ]) {
+    const pass = list.some((entry) => entry.startsWith(id) && (list === thresholdDiff.added || entry.includes(phrase)))
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest @value-role ${id}:應紅(${phrase})`)
+  }
+  for (const [id, kind] of [[`${SYNTHETIC_PAIR_GATE}:SYNTHETIC_FIXTURE_PX`, 'fixture'], [`${SYNTHETIC_PAIR_GATE}:SYNTHETIC_ROLE_LENDER_MS`, 'control-injection']]) {
+    const pass = valueRoles.includes(`${id}=${kind}`) && valueRoleDiff.added.includes(`${id}=${kind}`)
+      && !unsourcedThresholds.some((entry) => splitThresholdEntry(entry).id === id) && !thresholdErrors.some((entry) => entry.startsWith(`${id}:`))
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest @value-role ${id}:有類別有理由 → 不進凍結名單、記成 ${kind}(baseline 沒記 → 要 --update-baseline)`)
   }
   const relaxedId = `${SYNTHETIC_HOOK_VAR}:SYNTHETIC_RELAXED_MAX`
   const relaxedPass = thresholdDiff.changed.some((item) => item.id === relaxedId && item.from === '25' && item.to === '2500') && !thresholdDiff.added.some((entry) => entry.startsWith(`${relaxedId}=`))

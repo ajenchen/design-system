@@ -79,6 +79,13 @@ export const MISSING_BUILD_MARKER = 'MISSING-BUILD'
 export const STALE_BUILD_MARKER = 'STALE-BUILD'
 export const INSTRUMENT_FAIL_MARKER = 'INSTRUMENT-FAIL'
 
+/**
+ * 等 story 各段訊號(渲染完成 / waitFor / 請求結束)的預設天花板。成功一律由訊號本身決定,天花板只在訊號永遠不來時才用到
+ * (放寬不會造成假綠,只讓慢的機器多等一會兒;M32 第四題)。要跟 openStory 同一個上限的閘 import 這一份,不另寫 30 秒
+ * (0.1.0-beta.161 trig2c,BL-279:同值只留一份)。
+ */
+export const STORY_WAIT_CAP_MS = 30_000
+
 // **必需瀏覽器的 lane**(2026-09-25):CI 的瀏覽器 job 裝好 Chromium 就是為了跑這些閘,在那裡起不了瀏覽器
 // 不是「環境沒有瀏覽器」而是「這個 job 壞了」—— 印 SKIPPED-ENV、exit 0 等於整批閘靜默通過(M37)。
 // 這些 job 在 job 層宣告 `GOVERNANCE_BROWSER_REQUIRED: '1'`(.github/workflows/ci.yml;
@@ -693,7 +700,7 @@ async function settleImagesAndFrames(target, { images, ledger, origin, imagesTim
  * @returns {Promise<{ checked: number, loaded: number, deterministicFailures: {url:string,why:string}[], settle: object|null }>}
  */
 export async function waitForImages(target, options = {}) {
-  const { ledger = null, timeoutMs = 30_000, settleFrames = 10, settleTimeoutMs = 10_000, pendingTimers = false, url = '' } = options
+  const { ledger = null, timeoutMs = STORY_WAIT_CAP_MS, settleFrames = 10, settleTimeoutMs = 10_000, pendingTimers = false, url = '' } = options
   if (!target || typeof target.evaluate !== 'function') throw new TypeError('waitForImages:target 必須是 Playwright 的 Page 或 Frame')
   if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) throw new TypeError(`waitForImages:timeoutMs 必須是正整數,實得 ${JSON.stringify(timeoutMs)}`)
   if (!Number.isInteger(settleFrames) || settleFrames < 0) throw new TypeError(`waitForImages:settleFrames 必須是 ≥ 0 的整數,實得 ${JSON.stringify(settleFrames)}`)
@@ -1365,7 +1372,7 @@ function docsRenderState({ docsId }) {
  * @returns {Promise<{ docsId: string, ms: number }>}
  */
 export async function waitForDocsRender(target, options = {}) {
-  const { docsId = null, timeoutMs = 30_000, settleFrames = 0, url = '', notFound = null } = options
+  const { docsId = null, timeoutMs = STORY_WAIT_CAP_MS, settleFrames = 0, url = '', notFound = null } = options
   if (!target || typeof target.waitForFunction !== 'function' || typeof target.evaluate !== 'function') {
     throw new TypeError('waitForDocsRender:target 必須是 Playwright 的 Page 或 Frame')
   }
@@ -1459,7 +1466,7 @@ async function awaitStorybookRender(target, storyId, { timeoutMs, finished, inst
  * @returns {Promise<{ storyId: string, phase: string, ms: number }>}
  */
 export async function waitForStoryRender(target, options = {}) {
-  const { storyId, url = '', timeoutMs = 30_000, finishedPhases = ['finished'], notFound = null } = options
+  const { storyId, url = '', timeoutMs = STORY_WAIT_CAP_MS, finishedPhases = ['finished'], notFound = null } = options
   if (!target || typeof target.waitForFunction !== 'function' || typeof target.evaluate !== 'function') {
     throw new TypeError('waitForStoryRender:target 必須是 Playwright 的 Page 或 Frame')
   }
@@ -1515,7 +1522,7 @@ export async function openStory(page, url, options = {}) {
     settleFrames = 0, probe = null, probeArg = null,
     requireRenderFinished = true, health = true, fonts = true, requestsSettled = false,
     beforeSettle = null, previewFrame = null, storybook = previewFrame ? true : isStorybookIframe(url), notFound = null,
-    timeoutMs = 30_000, navigationTimeoutMs = 60_000, settleTimeoutMs = 10_000,
+    timeoutMs = STORY_WAIT_CAP_MS, navigationTimeoutMs = 60_000, settleTimeoutMs = 10_000,
     images = true, imagesTimeoutMs = timeoutMs, demoImages = 'local', pendingTimers = false,
     storybookHighlight = false,
     // previewFrame 模式預設 30 秒(render-health 的上限):管理介面與 preview 同源、共用同一條主執行緒,story finished 之後

@@ -73,6 +73,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, ownSurfacePosition, parkPointer, StoryRenderInstrumentError, requireStorybookBuild, settleAfterInteraction } from './lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -89,11 +90,8 @@ const INVENTORY = join(ROOT, 'scripts/select-all-footer-inventory.json')
 const COVERAGE_CONTROL_SAMPLES = 2
 // 覆蓋對照組的破壞開關:網址帶這個參數時,初始化腳本把 footer 的 data-slot 記號拿掉(PROBE 認不出全選 footer)。只在這個網址生效
 const BREAK_PARAM = 'g13break=1'
-const EDGE_TOLERANCE_PX = 1
 // 開 story 後要求版面連續靜止幾個影格才開始找觸發點(量的是幾何:要等排版與進場動畫跑完)
 const SETTLE_FRAMES = 10
-// 儀器失效累積到這麼多支就停掃:那時建置整體壞了(例如預覽腳本缺檔),每支都要等到逾時,掃完 1000 多支沒有意義
-const MAX_INSTRUMENT_FAILURES = 25
 
 requireStorybookBuild(join(BUILD, 'index.json'))
 

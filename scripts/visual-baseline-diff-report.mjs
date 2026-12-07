@@ -42,6 +42,7 @@ import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import pixelmatch from 'pixelmatch'
 import { runClosedGit } from '../packages/governance/src/closed-tool-execution.mjs'
+import { PIXEL_DIFF_PCT_BUDGET } from './lib/visual-audit-exit-policy.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:本 repo 路徑含中文,pathname 會留著百分號編碼(2026-09-22 實測 ENOENT)
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -54,7 +55,8 @@ const OUT = arg('--out', join(ROOT, '.git/governance-runtime/evidence/visual/bas
 const NEW_DIR = arg('--new-dir', null)
 const OLD_DIR = arg('--old-dir', null)
 const SINCE_REF = arg('--since-ref', null)
-export const PIXEL_DIFF_PCT_BUDGET = 0.5 // 與 scripts/visual-audit.mjs 同一個門檻,不另訂(審核包 visual-baseline-review-package.mjs 也從這裡讀)
+// 預算只住 lib/visual-audit-exit-policy.mjs(與 visual-audit.mjs 同一份);這裡轉出,審核包 visual-baseline-review-package.mjs 照舊從這裡讀
+export { PIXEL_DIFF_PCT_BUDGET }
 const PIXELMATCH_THRESHOLD = 0.1
 /**
  * 不得直接接受的分類(SSOT):正式跑出現任一種即 exit 1;審核包與 apply-approved-baselines.mjs 也從這裡讀,不另抄一份。

@@ -117,6 +117,7 @@ const REVEAL_TRIGGER_CAP_MS = 5000
 const REVEAL_ARRIVE_CAP_MS = 6000
 // selftest 對照組 bias:產品要求的揭露位置整體少這麼多(審查 A 2026-11-14 b05 用的 40)。要遠大於 CENTER_TOLERANCE_PX 與
 // CLAMP_MARGIN_PX,偏完的格才一定判 off-center / unreadable,不會落回容差內
+// @value-role: control-injection — selftest 對照組把揭露位置整體少這麼多,要遠大於容差才一定判紅
 const REVEAL_BIAS_PX = 40
 
 // ── 受測的五排 ─────────────────────────────────────────────────────────────
@@ -945,7 +946,9 @@ const REVEAL_FIXTURE_ITEMS = 12
 const REVEAL_FIXTURE_MID = 5 // 一開始選在第 6 項(中間)
 const REVEAL_FIXTURE_LAST = REVEAL_FIXTURE_ITEMS - 1
 // 「容器變窄」一律變窄(最大捲動量只會變大,瀏覽器不會把位置夾回 —— 夾回有 scroll 事件、沒有 scrollend)
+// @value-role: fixture — 「容器變窄」情境縮的量,是造情境的輸入
 const REVEAL_SHRINK_PX = 32
+// @value-role: fixture — 使用者滾輪情境的捲動量,是造情境的輸入
 const REVEAL_WHEEL_DELTA_PX = 150
 // 「位置沒動」的容許值(捲過不搶回)
 const HELD_TOLERANCE_PX = 1

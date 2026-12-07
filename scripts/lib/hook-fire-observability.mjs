@@ -32,6 +32,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md(D 維度表 Hook 那一列:6 月 0 fire;分類窗 6 個月)
 export const DEFAULT_WINDOW_MS = 6 * 30 * 24 * 60 * 60 * 1000
 /** 全部 hook 合起來超過這麼久沒有任何一筆 = 記錄器已經停了,不是大家都沒 fire。 */
 export const DEFAULT_LIVE_TOLERANCE_MS = 7 * 24 * 60 * 60 * 1000

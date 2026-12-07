@@ -13,6 +13,7 @@
 // 與 calendar stories 釘的 2026-07-15 一致。
 // 一個 page 只能裝一次(裝兩次 delta 會疊加);換 story 的導覽沿用同一份 init script。
 
+// @value-role: fixture — 量測頁釘的日期(與 calendar stories 釘的 2026-07-15 一致),是造情境的輸入
 export const SHIFTED_DATE_TARGET_MS = 1784080800000
 
 export async function installShiftedDate(page) {

@@ -339,6 +339,7 @@ const SWEEP_SAMPLES = 6
 const MOUNT_SCALE = 0.95
 const MOUNT_SCALE_COL = NARROW_MAX + 2
 /** S5 的情境:把根節點壓到這個高度,週列一定落在最小高(工具列 + 星期列 + 5 × 61 遠大於它) */
+// @value-role: fixture — S5 情境把根節點壓到的高度(要讓週列一定落在最小高),是造情境的輸入
 const SQUEEZE_PX = 240
 /**
  * 每格放得下幾列 k(calendar.spec.md「每格筆數與「+N」」算式,照規格逐字寫、不 import 元件的 calendarRowsThatFit):
