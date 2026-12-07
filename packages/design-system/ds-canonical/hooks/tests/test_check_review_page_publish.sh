@@ -1,17 +1,15 @@
 #!/bin/bash
 # Tests for check_review_page_publish.sh(PreToolUse:claude-artifacts publish_version / publish_files / edit_version)
 #
-# 兩面對照:機器產生的頁原樣 / 只補 ai-note → 放行;多放一項 / 改骨架 / head 過期 / 手寫的檢視頁 / edit_version 改檢視頁 /
-# 參數形狀不認得 → 擋(exit 2)並指名;不是檢視頁的頁、別的工具 → 靜默放行。
-# 夾具:臨時 git repo + 由 scripts/user-review-page.mjs 的 renderPage 產生的頁(與正式產生器同一支)。
+# 兩面對照:機器產生的頁原樣 / 只補 ai-note → 放行;多放一項 / 改骨架 / head 過期 / 手寫的檢視頁(含確認頁、發版前檢視)/
+# ai-note 放圖 / edit_version 改檢視頁 / 參數形狀不認得 / Claude Docs 寫檢視頁 → 擋(exit 2)並指名;不是檢視頁的頁、Docs 一般文件、別的工具 → 放行。
+# 夾具:臨時 git repo + renderPage 格式的頁(指紋由 guard 的 digest 模式算)。
 
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_review_page_publish.sh"
 GUARD="$SCRIPT_DIR/../lib/review-page-guard.mjs"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
-GEN="$REPO_ROOT/scripts/user-review-page.mjs"
 
 if [ ! -f "$HOOK" ]; then echo "FATAL: hook not found: $HOOK"; exit 1; fi
 
@@ -28,18 +26,30 @@ FX="$WORK/repo"
 mkdir -p "$FX" && git -C "$FX" init -q && git -C "$FX" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
 HEAD_SHA=$(git -C "$FX" rev-parse HEAD)
 PAGE="$WORK/page.html"
-FX="$FX" HEAD_SHA="$HEAD_SHA" PAGE="$PAGE" GEN="$GEN" GUARD="$GUARD" node --input-type=module -e '
-const { renderPage } = await import(process.env.GEN)
-const { manifestPath } = await import(process.env.GUARD)
-const { mkdirSync, writeFileSync } = await import("node:fs")
-const { dirname } = await import("node:path")
-const items = [{ id: "9.9.9/x", row: { entry: { target: "Tag 高度", note: "高 24 改 28。", spec: "src/a.spec.md「尺寸」" } }, candidates: [{ type: "file", path: "packages/design-system/src/components/Tag/tag.tsx" }], reasons: ["條目沒有 reviewPage 排除理由"] }]
-const page = renderPage({ version: "9.9.9", base: "v9.9.8", head: process.env.HEAD_SHA, repo: process.env.FX, items, decisions: [], preview: "" })
-writeFileSync(process.env.PAGE, page.html)
-const m = manifestPath(process.env.FX)
-mkdirSync(dirname(m), { recursive: true })
-writeFileSync(m, JSON.stringify({ schemaVersion: 1, head: process.env.HEAD_SHA, ids: page.ids, skeletonDigest: page.skeletonDigest }))
-' || { echo "FATAL: 夾具頁產生失敗"; exit 1; }
+# 夾具頁照 scripts/user-review-page.mjs renderPage 的格式(標記 + data-review-item + ai-note);指紋用 guard 的 digest 模式算(同一支算法)
+cat > "$PAGE" <<HTML
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="ds-review-page" content="v1;repo=$FX;head=$HEAD_SHA;digest=">
+<title>9.9.9 檢視頁</title>
+</head><body>
+<h1>9.9.9 檢視頁</h1>
+<h2>要你決定</h2>
+<p>沒有。</p>
+<h2>要你看</h2>
+<section data-review-item="9.9.9/x">
+<h3>Tag 高度</h3>
+<dl><dt>在哪</dt><dd>packages/design-system/src/components/Tag/tag.tsx</dd></dl>
+<div class="note"><!--ai-note:9.9.9/x--><p class="hint">改前 / 改後各是什麼</p><!--/ai-note:9.9.9/x--></div>
+</section>
+</body></html>
+HTML
+DIGEST=$(node -- "$GUARD" digest "$PAGE")
+if [ -z "$DIGEST" ]; then echo "FATAL: 夾具頁指紋算不出"; exit 1; fi
+sed -i.bak "s/;digest=\">/;digest=$DIGEST\">/" "$PAGE"
+MANIFEST_DIR="$(git -C "$FX" rev-parse --path-format=absolute --git-common-dir)/governance-runtime/review-page"
+mkdir -p "$MANIFEST_DIR"
+jq -n --arg h "$HEAD_SHA" --arg d "$DIGEST" '{schemaVersion: 1, head: $h, ids: ["9.9.9/x"], skeletonDigest: $d}' > "$MANIFEST_DIR/manifest.json"
 
 run_hook() {
   local tool="$1"; local input_json="$2"
@@ -70,7 +80,7 @@ echo "== 放行"
 publish_content "$ORIG"; expect_pass "產生器原樣的頁"
 NOTED=$(printf '%s' "$ORIG" | sed 's#<!--ai-note:9.9.9/x--><p class="hint">[^<]*</p><!--/ai-note:9.9.9/x-->#<!--ai-note:9.9.9/x--><p>改前高 24、改後 28(量到 28 = 規則 md 28)</p><!--/ai-note:9.9.9/x-->#')
 publish_content "$NOTED"; expect_pass "只補 ai-note 說明"
-run_hook mcp__claude-artifacts__publish_version "$(jq -n '{title: "行事曆月檢視原型", content: "<!DOCTYPE html><h1>月檢視</h1>"}')"; expect_pass "不是檢視頁的頁"
+run_hook mcp__claude-artifacts__publish_version "$(jq -n '{title: "行事曆月檢視原型", content: "<!DOCTYPE html><h1>月檢視 / 週檢視</h1>"}')"; expect_pass "不是檢視頁的頁(DS 詞「月檢視」不誤擋)"
 run_hook Bash '{"command":"echo 檢視頁"}'; expect_pass "別的工具"
 run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$PAGE" '{title: "161", files: [{as: "index.html", path: $p}]}')"; expect_pass "publish_files 指到產生器的頁"
 
@@ -80,6 +90,13 @@ publish_content "${NOTED/<h2>要你看<\/h2>/<h2>要你看</h2><p>另外補充 S
 publish_content "<!DOCTYPE html><title>161 檢視頁</title><h2>要你看</h2><p>BL-270 五張基準</p>"; expect_block "手寫的檢視頁" "不是機器產生的檢視頁"
 run_hook mcp__claude-artifacts__edit_version "$(jq -n '{slug: "s", base_version: "v", edits: [{old_text: "a", new_text: "<section data-review-item=\"9.9.9/z\">"}]}')"; expect_block "edit_version 改檢視頁" "edit_version"
 run_hook mcp__claude-artifacts__publish_version '{"title":"161"}'; expect_block "參數形狀不認得" "review-page-guard.mjs"
+publish_content "$(printf '%s' "$ORIG" | sed 's#<p class="hint">[^<]*</p>#<img src="https://x/after.png">#')"; expect_block "ai-note 放圖" "圖或連結"
+publish_content "<!DOCTYPE html><title>0.1.0-beta.160 發版前檢視(第二份)</title><p>B 題</p>"; expect_block "發版前檢視(沒帶標記)" "不是機器產生的檢視頁"
+publish_content "<!DOCTYPE html><h1>確認頁</h1>"; expect_block "確認頁(沒帶標記)" "不是機器產生的檢視頁"
+run_hook mcp__claude_ai_Claude_Docs__batch "$(jq -n '{container: {kind: "project", create: {name: "161 要你看的項目", doc: {markdown: "# 要你看"}}}, batch: []}')"; expect_block "Claude Docs 寫檢視頁" "Claude Docs"
+run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.161 發版前檢視"}')"; expect_block "Claude Docs 寫發版前檢視" "Claude Docs"
+run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "行事曆月檢視的欄寬筆記"}')"; expect_pass "Claude Docs 寫 DS 詞「月檢視」不誤擋"
+run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "季度目標:三項成果"}')"; expect_pass "Claude Docs 一般文件"
 git -C "$FX" -c user.email=t@t -c user.name=t commit -q --allow-empty -m later
 publish_content "$NOTED"; expect_block "head 過期(之後又有 commit)" "重新產生"
 

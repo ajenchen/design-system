@@ -1,5 +1,5 @@
 #!/bin/bash
-# 給 user 的檢視頁發布前檢查(PreToolUse:claude-artifacts 的 publish_version / publish_files / edit_version)。
+# 給 user 的檢視頁發布前檢查(PreToolUse:claude-artifacts 的 publish_version / publish_files / edit_version;Claude Docs 的 batch / update / create)。
 #
 # 起因(2026-12-07,DS 0.1.0-beta.161;user 原話逐字):「確認有按照工作規範確保不需要我看的就不要給我看？包括肉眼看不出來的差距
 # 或是說明頁上非元件也非真實範例的內容等等？不該給我看的應該工作規範都有講？」—— 協調者手寫的 161 檢視頁草稿放了 8 項,照
@@ -9,11 +9,14 @@
 # 候選與分類:scripts/user-review-page.mjs(PR 差異 → 候選 → 帳本 reviewPage 理由驗過才不上頁 → 產生頁面骨架 + manifest)。
 # 本 hook 只做寫入當下的加速(rule-placement.md T4;判的是發布動作,不是 commit 內容 → failure-class-registry.json hookActionGuards):
 #   - 頁面帶機器標記 → 項目 id ⊆ manifest 的給看集合、骨架沒被改(AI 只能改 ai-note 區塊)、head 沒過期;不符 → 擋並指名
-#   - 沒有機器標記卻寫著檢視頁 / 決策頁 / 審核頁 / 查證頁 / 對照頁 / 研究頁 / 要你看 / 要你決定 → 擋(手寫的檢視頁)
+#   - ai-note 區塊裡有圖 / 連結 / 內嵌框 → 擋(圖與連結只能由產生器放進骨架)
+#   - 沒有機器標記卻像檢視頁(檢視 / 確認頁 / 總覽頁 / 發版前 / 拍板 / 要你看 / 基準圖…,字表在 lib)→ 擋(手寫的檢視頁)
+#   - Claude Docs 寫入像檢視頁的內容 → 擋(檢視頁只准由產生器出、以 artifact 發布)
 #   - edit_version 改到檢視頁 → 擋(局部改判不到整頁的項目集合;改完重產生、整頁發布)
 #   - 工具參數形狀不認得 → 擋並指名要改 lib/review-page-guard.mjs(量不到不當成通過)
 # 判定只住 lib/review-page-guard.mjs(與 scripts/user-review-page.mjs --verify-page 同一支)。
-# 豁免:沒有。不是檢視頁的頁不會寫那些字;要寫就照實由產生器出頁。
+# 豁免:沒有。字表寧寬勿窄,錯擋的代價是改由產生器出頁。
+# 不受保護的路(hook 掛不上或判不到內容):聊天回覆裡的圖與連結、推播、upload_asset 上傳的素材 —— 照實列在 scripts/user-review-page.mjs 檔頭。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -23,6 +26,7 @@ INPUT=$(cat)
 TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null)
 case "${TOOL:-}" in
   mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version) ;;
+  mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create) ;;
   *) exit 0 ;;
 esac
 

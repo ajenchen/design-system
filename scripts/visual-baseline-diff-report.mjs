@@ -45,7 +45,7 @@ import { runClosedGit } from '../packages/governance/src/closed-tool-execution.m
 
 // 用 fileURLToPath,不用 URL.pathname:本 repo 路徑含中文,pathname 會留著百分號編碼(2026-09-22 實測 ENOENT)
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
-const CURATED = 'infra/governance/baseline/visual/curated'
+export const CURATED = 'infra/governance/baseline/visual/curated'
 const ARGS = process.argv.slice(2)
 const arg = (flag, fallback = null) => { const i = ARGS.indexOf(flag); return i >= 0 ? ARGS[i + 1] : fallback }
 const SELFTEST = ARGS.includes('--selftest')

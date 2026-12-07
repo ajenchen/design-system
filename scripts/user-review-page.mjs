@@ -9,21 +9,29 @@
  *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
  *
  * 規則正本(本檔只照做,不重述):
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁:開新頁,只放「要你決定」與「要你看」(原 Sub-rule 7) "「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目"
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁:開新頁,只放「要你決定」與「要你看」(原 Sub-rule 7) "畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放"
- * @implements governance/backlog/README.md#規則(`scripts/backlog.mjs --check` 守,在 `npm run governance:check` 裡跑) "**決策頁只從正本出題**"
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」
+ * 決策題只從待辦正本出(governance/backlog/README.md「決策頁只從正本出題」;那份不是 canonical 檔,不寫成 @implements)。
  *
  * 排除理由(帳本條目的 reviewPage 欄;形狀由 packages/design-system/tools/changes/ledger.mjs 的 reviewPageProblems 驗,寫法見
  * ds-canonical/references/props-naming.md「發版說明的登記規則」第 6 條),每一種怎麼驗:
  *   spec-restored  { skip, spec: "<repo 路徑>.spec.md:<行>" }   照舊規則修的錯:那一行所在的段落(空行分段)在上一個發布 tag 逐字存在
  *                  rule?: "<規則句>"                          (那一段這版補過說明時)改驗:規則句逐字在那一行、也逐字在上一個發布 tag 的同一檔
- *   decided        { skip, backlog: "BL-###", quote }           user 已拍板:待辦正本那一項 done,quote 逐字出現在它的 source[].quote,
- *                                                               或 evidence 裡「user …「quote」」那一句
+ *   decided        { skip, backlog: "BL-###", quote, seen }     user 已拍板、而且看過成品:待辦正本那一項 done;quote 逐字、完整子句出現在它的
+ *                                                               source[].quote 或 evidence 裡 user 的引號內,而且不是問句(引文後面接問號也算,
+ *                                                               scripts/lib/user-verbatim.mjs,與 apply-approved-baselines.mjs 同一支);seen = user
+ *                                                               看過改動後畫面時說的原話(同一項、出處指向頁面或預覽、日期晚於改到該檔的最後一個
+ *                                                               commit;同一天要有時刻)—— 已拍板 ≠ 看過成品(SKILL 第 4 點)
  *   docs-only      { skip }                                     說明頁(非元件非範例):每個候選檔都是 *.anatomy / *.principles.stories.tsx /
- *                                                               *.mdx,改動的行沒有元件標籤(<大寫開頭>);或只動了 test-only 範例
- *   imperceptible  { skip, measure: { what, before, after, unit, how }, backlog?, quote? }
- *                                                               肉眼看不出:有量測數字;before ≠ after 時另要 backlog + quote 驗得過 decided,
- *                                                               而且改到這個檔的每個 commit 訊息都寫著那個 BL(歸因只來自已拍板的 commit)
+ *                                                               *.mdx,改動的行不在元件標籤裡(<大寫開頭 … > 整段,含多行標籤只改屬性的那一行);
+ *                                                               或只動了 test-only 範例
+ *   imperceptible  { skip }                                     肉眼看不出:機器自己重量,不收 AI 填的數字 —— 基準圖候選比上一個發布 tag 與 head
+ *                                                               的像素差;程式 / 規格候選找拍到它所在元件的基準圖(scripts/visual-assertions.json +
+ *                                                               story title 對元件目錄),每張都要這版重拍過且像素差 ≤ 門檻;門檻 = scripts/
+ *                                                               visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET(與 visual-audit.mjs 同一個,
+ *                                                               「同渲染器下的殘餘噪音」)。沒有基準圖、這版沒重拍、超過門檻 → 上頁
  *   text-only      { skip }                                     只改註解:每個候選檔拿掉註解後跟上一個發布 tag 逐字相同(規格段落不適用 ——
  *                                                               規格的字就是內容,字變了 = 意思可能變,改列決策題)
  *
@@ -33,17 +41,25 @@
  *   node scripts/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期
  *   node scripts/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
  *   node scripts/user-review-page.mjs --selftest
- * 寫入當下另有 check_review_page_publish.sh(發布 artifact 前同一套判定,hooks/lib/review-page-guard.mjs)。
+ *   node scripts/user-review-page.mjs --page --out=<html> --images=<json>       {"<項目 id>": [{ "src", "caption" }]} 圖只能這樣放進骨架(ai-note 不准放圖)
+ * 寫入當下另有 check_review_page_publish.sh(發布前同一套判定,hooks/lib/review-page-guard.mjs)。
+ * 受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create。
+ * 不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛)、推播(只帶一句話與連結)、upload_asset 上傳的素材
+ * (只是圖檔,要進頁面仍得經產生器的 --images)、Netlify 預覽連結本身(那是產品,不是檢視頁)。hook 只在 Claude Code 生效,且要合進 main、
+ * 主資料夾同步之後才生效;其他 provider 與這之前發的頁不受它保護。
  */
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PRODUCT_VISIBLE } from './release-orchestrator.mjs'
 import { lastReleaseTag, resolveCurrentVersion } from './public-surface-invariant.mjs'
 import { decisionCandidates } from './backlog.mjs'
 import { mayContainTestOnlyStory, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
+import { isQuestionInContext, verbatimOnRecord } from './lib/user-verbatim.mjs'
+import { CURATED, PIXEL_DIFF_PCT_BUDGET, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
+import { PNG as PngImage } from 'pngjs'
 import {
   LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, REVIEW_PAGE_SKIPS, ledgerShapeProblems, parseSpecRef, pathCovers, reviewPageProblems,
 } from '../packages/design-system/tools/changes/ledger.mjs'
@@ -229,26 +245,16 @@ export function verifyReason(reviewPage, candidate, ctx) {
     if (!paragraphs(base).some((p) => normalizeProse(p) === norm)) return { ok: false, detail: `${reviewPage.spec} 所在的段落這一版改過 —— 不是照舊規則` }
     return { ok: true, detail: `${reviewPage.spec} 段落相對上一個發布 tag 未變` }
   }
-  if (kind === 'decided') return verifyDecided(reviewPage, ctx)
+  if (kind === 'decided') return verifyDecided(reviewPage, candidate, ctx)
   if (kind === 'docs-only') {
     if (candidate.type !== 'file') return { ok: false, detail: 'docs-only 只用在範例檔' }
     if (STORY.test(candidate.path) && !readerVisibleChanged(ctx.readBase(candidate.path), ctx.readHead(candidate.path), candidate.path)) return { ok: true, detail: '只動 test-only 範例' }
     if (!DOCS_PAGE.test(candidate.path)) return { ok: false, detail: `${candidate.path} 不是說明頁(*.anatomy / *.principles.stories.tsx / *.mdx)` }
-    const touched = changedLines(ctx.readBase(candidate.path), ctx.readHead(candidate.path)).filter((l) => COMPONENT_TAG.test(stripComments(l)))
-    if (touched.length) return { ok: false, detail: `改到元件標籤的行(範例本身變了):${touched[0].trim().slice(0, 80)}` }
-    return { ok: true, detail: '說明頁、改動的行沒有元件標籤' }
+    const touched = componentLinesTouched(ctx.readBase(candidate.path), ctx.readHead(candidate.path))
+    if (touched.length) return { ok: false, detail: `改到元件標籤或它的屬性(範例本身變了):${touched[0].trim().slice(0, 80)}` }
+    return { ok: true, detail: '說明頁、改動的行都不在元件標籤裡' }
   }
-  if (kind === 'imperceptible') {
-    const { before, after } = reviewPage.measure
-    if (before === after) return { ok: true, detail: `量到前後相同(${reviewPage.measure.what}:${before}${reviewPage.measure.unit})` }
-    const decided = verifyDecided(reviewPage, ctx)
-    if (!decided.ok) return { ok: false, detail: `量到有差(${before} → ${after}${reviewPage.measure.unit}),歸因要綁已拍板的待辦:${decided.detail}` }
-    const commits = ctx.commitsTouching(candidate.path)
-    if (!commits.length) return { ok: false, detail: `找不到改到 ${candidate.path} 的 commit(量不到不當成只有已拍板的那一個)` }
-    const other = commits.filter((c) => !c.message.includes(reviewPage.backlog))
-    if (other.length) return { ok: false, detail: `改到 ${candidate.path} 的 commit 不只 ${reviewPage.backlog}:${other.map((c) => c.sha.slice(0, 8)).join('、')}` }
-    return { ok: true, detail: `量到 ${before} → ${after}${reviewPage.measure.unit},改到的 ${commits.length} 個 commit 都歸 ${reviewPage.backlog}(已拍板)` }
-  }
+  if (kind === 'imperceptible') return verifyImperceptible(candidate, ctx)
   if (kind === 'text-only') {
     if (candidate.type !== 'file') return { ok: false, detail: '規格與基準圖的字就是內容,text-only 只用在程式 / 範例檔(字的意思變了改列決策題)' }
     const css = /\.css$/.test(candidate.path)
@@ -262,20 +268,112 @@ export function verifyReason(reviewPage, candidate, ctx) {
   return { ok: false, detail: `不認得的理由 ${kind}` }
 }
 
-function verifyDecided(reviewPage, ctx) {
+/** seen 那則原話的出處要指向 user 看的頁面或預覽(網址,或寫明是哪一頁)。 */
+const PAGE_REF = /https?:\/\/|檢視頁|發版前檢視|確認頁|總覽頁|預覽|審核頁|查證頁|對照頁|研究頁|deploy-preview|artifact/i
+function placeOf(item, found) {
+  if (found.kind === 'source') {
+    const s = item.source[found.index]
+    return { date: typeof s.date === 'string' ? s.date : null, text: `${s.ref ?? ''}` }
+  }
+  const e = item.evidence[found.index]
+  return { date: (/^(\d{4}-\d{2}-\d{2})/.exec(e) ?? [])[1] ?? null, text: e }
+}
+
+function verifyDecided(reviewPage, candidate, ctx) {
   const item = ctx.backlog.get(reviewPage.backlog)
   if (!item) return { ok: false, detail: `待辦正本沒有 ${reviewPage.backlog}` }
   if (item.status !== 'done') return { ok: false, detail: `${reviewPage.backlog} 狀態是 ${item.status},不是 done` }
-  const q = reviewPage.quote
-  const inSource = (item.source ?? []).some((s) => typeof s?.quote === 'string' && s.quote.includes(q))
-  const inEvidence = (item.evidence ?? []).some((e) => {
-    if (typeof e !== 'string') return false
-    const k = e.indexOf(`「${q}」`)
-    return k >= 0 && /user/i.test(e.slice(0, k))
-  })
-  return inSource || inEvidence
-    ? { ok: true, detail: `${reviewPage.backlog} done,user 原話在案(${inSource ? 'source' : 'evidence'})` }
-    : { ok: false, detail: `${reviewPage.backlog} 的 source / evidence 找不到 user 原話「${q}」` }
+  const said = verbatimOnRecord(item, reviewPage.quote)
+  if (!said.ok) return { ok: false, detail: `${reviewPage.backlog}:${said.reason}` }
+  if (isQuestionInContext(said.text, reviewPage.quote)) return { ok: false, detail: `${reviewPage.backlog} 的原話「${reviewPage.quote.slice(0, 30)}…」是問句(句中或緊接著有問句標記)—— 問句 ≠ 拍板(M36)` }
+  // 已拍板 ≠ 看過成品(propose-options SKILL 第 4 點):要有 user 看過改動後畫面時的原話,而且那時改動已經在
+  if (typeof reviewPage.seen !== 'string') return { ok: false, detail: `${reviewPage.backlog} 已拍板,但沒有 user 看過成品的證據(seen:user 看改動後畫面 / 預覽時說的原話)—— 已拍板 ≠ 看過成品` }
+  const saw = verbatimOnRecord(item, reviewPage.seen)
+  if (!saw.ok) return { ok: false, detail: `seen:${saw.reason}` }
+  const place = placeOf(item, saw)
+  if (!PAGE_REF.test(place.text)) return { ok: false, detail: `seen 那則原話(${saw.where})的出處沒有指向頁面或預覽(網址,或寫明哪一頁)` }
+  if (!place.date) return { ok: false, detail: `seen 那則原話(${saw.where})沒有日期,證不了 user 看的時候改動已經在` }
+  const commits = ctx.commitsTouching(candidate.path)
+  if (!commits.length) return { ok: false, detail: `找不到改到 ${candidate.path} 的 commit(量不到不當成沒有)` }
+  const last = commits.map((c) => c.date).sort().pop()
+  const [lastDay, lastTime] = String(last).split('T')
+  if (place.date < lastDay) return { ok: false, detail: `user 看的時候(${place.date})這個改動還沒做完(改到 ${candidate.path} 的最後一個 commit 在 ${last})—— 沒看過成品` }
+  if (place.date === lastDay) {
+    const tm = /(\d{1,2}):(\d{2})/.exec(place.text.slice(place.text.indexOf(place.date) + 10))
+    const seenTime = tm ? `${tm[1].padStart(2, '0')}:${tm[2]}` : null
+    if (!seenTime || seenTime < lastTime) return { ok: false, detail: `user 看的那天(${place.date})也是最後一個改動 commit 的日子(${last}),${seenTime ? `${seenTime} 早於它` : '原話沒有時刻'} —— 證不了看過成品` }
+  }
+  return { ok: true, detail: `${reviewPage.backlog} done,原話在案(${said.where})、不是問句;user ${place.date} 看過頁面 / 預覽(${saw.where}),晚於最後一個改動 ${last}` }
+}
+
+/** 肉眼看不出:機器重量(像素差),門檻與分類只住 visual-baseline-diff-report.mjs。 */
+function verifyImperceptible(candidate, ctx) {
+  const shots = candidate.type === 'baseline' ? [candidate.path] : ctx.baselinesFor(candidate.path)
+  if (!shots.length) return { ok: false, detail: `沒有基準圖拍到 ${candidate.path} 所在的元件(scripts/visual-assertions.json 對不到)—— 量不到不當成看不出` }
+  const parts = []
+  for (const shot of shots) {
+    const d = ctx.pngDiff(shot)
+    const name = shot.split('/').pop()
+    if (!d) return { ok: false, detail: `${name} 在上一個發布 tag 或 head 沒有,量不到` }
+    if (!d.rebaked) return { ok: false, detail: `${name} 這版沒重拍(與上一個發布 tag 同一張),量不到改動後的畫面` }
+    if (d.verdict === 'dimension-mismatch') return { ok: false, detail: `${name} 前後尺寸不同,量不到` }
+    if (d.verdict === 'content-change') return { ok: false, detail: `${name} 像素差 ${d.pct}% > 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(scripts/visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET)` }
+    parts.push(`${name} ${d.pct}%`)
+  }
+  return { ok: true, detail: `機器重量 ${parts.join('、')} ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(PIXEL_DIFF_PCT_BUDGET,與 visual-audit.mjs 同一個;SKILL 第 5 點「由 AI 逐張自查」那一類)` }
+}
+
+/** 兩張 PNG(Buffer)的像素差,分類照 classifyDiff。 */
+export function pngDiffOf(baseBuf, headBuf) {
+  if (!baseBuf || !headBuf) return null
+  const c = classifyDiff(PngImage.sync.read(baseBuf), PngImage.sync.read(headBuf))
+  return { rebaked: !baseBuf.equals(headBuf), verdict: c.verdict, pct: c.pct }
+}
+
+/**
+ * 一段 JSX / mdx 裡落在元件標籤(<大寫開頭 … > 或 </大寫開頭>,含跨行的屬性)裡的行號(0 起算)。
+ * 大括號裡的 > 與字串裡的字不算結束;泛型(useState<Foo>)會被當成標籤 —— 多算只會多給看,不會漏。
+ */
+export function componentTagLineSet(text) {
+  const s = String(text ?? '')
+  const lines = new Set()
+  let line = 0
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    if (ch === '\n') { line++; continue }
+    if (ch !== '<') continue
+    const k = s[i + 1] === '/' ? i + 2 : i + 1
+    if (!/[A-Z]/.test(s[k] ?? '')) continue
+    const startLine = line
+    let depth = 0
+    let quote = null
+    let j = k
+    for (; j < s.length; j++) {
+      const c = s[j]
+      if (c === '\n') line++
+      if (quote) { if (c === '\\') { if (s[j + 1] === '\n') line++; j++ } else if (c === quote) quote = null; continue }
+      if (c === '"' || c === "'" || c === '`') quote = c
+      else if (c === '{') depth++
+      else if (c === '}') depth--
+      else if (c === '>' && depth <= 0) break
+    }
+    for (let n = startLine; n <= line; n++) lines.add(n)
+    i = j
+  }
+  return lines
+}
+
+/** 改動的行(刪掉的看舊檔、加上的看新檔)裡,落在元件標籤裡的那幾行。 */
+export function componentLinesTouched(baseText, headText) {
+  const a = String(baseText ?? '').split('\n')
+  const b = String(headText ?? '').split('\n')
+  const { removed, added } = changedLineIndices(a, b)
+  const aTags = componentTagLineSet(baseText)
+  const bTags = componentTagLineSet(headText)
+  return [
+    ...removed.filter((i) => aTags.has(i) || COMPONENT_TAG.test(stripComments(a[i]))).map((i) => a[i]),
+    ...added.filter((i) => bTags.has(i) || COMPONENT_TAG.test(stripComments(b[i]))).map((i) => b[i]),
+  ]
 }
 
 /** 規格候選那一段裡,上一個發布 tag 的同一檔沒有(正規化後)的行(清單項、表格列、長段落在 markdown 裡各是一行) */
@@ -285,22 +383,30 @@ export function changedParagraphs(candidate, ctx) {
   return lines(candidate.body).filter((l) => !before.has(normalizeProse(l)))
 }
 
-/** 兩份文字之間增刪的行(行為單位的最長共同子序列;檔案很大時退成整檔都算改過)。 */
-export function changedLines(a, b) {
-  const x = String(a ?? '').split('\n')
-  const y = String(b ?? '').split('\n')
-  if (x.length * y.length > 4e7) return [...x, ...y]
+/** 兩份行陣列之間刪掉(舊檔行號)與加上(新檔行號)的行(行為單位的最長共同子序列;檔案很大時退成整檔都算改過)。 */
+export function changedLineIndices(x, y) {
   const n = x.length
   const m = y.length
+  if (n * m > 4e7) return { removed: x.map((_, i) => i), added: y.map((_, j) => j) }
   const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1))
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = x[i] === y[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1])
-  const out = []
+  const removed = []
+  const added = []
   let i = 0
   let j = 0
   while (i < n && j < m) {
-    if (x[i] === y[j]) { i++; j++ } else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push(x[i++]) } else { out.push(y[j++]) }
+    if (x[i] === y[j]) { i++; j++ } else if (dp[i + 1][j] >= dp[i][j + 1]) { removed.push(i++) } else { added.push(j++) }
   }
-  return [...out, ...x.slice(i), ...y.slice(j)]
+  while (i < n) removed.push(i++)
+  while (j < m) added.push(j++)
+  return { removed, added }
+}
+/** 兩份文字之間增刪的行(內容)。 */
+export function changedLines(a, b) {
+  const x = String(a ?? '').split('\n')
+  const y = String(b ?? '').split('\n')
+  const { removed, added } = changedLineIndices(x, y)
+  return [...removed.map((i) => x[i]), ...added.map((j) => y[j])]
 }
 
 // ── 分類 ─────────────────────────────────────────────────────────────────────────
@@ -337,8 +443,12 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const note = (id, hint) => `<div class="note"><!--ai-note:${id}--><p class="hint">${esc(hint)}</p><!--/ai-note:${id}--></div>`
 
 /** 產生頁面(純函式)。回 { html, ids, skeletonDigest } —— html 的標記已帶 digest。 */
-export function renderPage({ version, base, head, repo, items, decisions, preview }) {
+export function renderPage({ version, base, head, repo, items, decisions, preview, images = {} }) {
   const ids = [...items.map((i) => i.id), ...decisions.map((d) => d.id)]
+  // 圖只能經產生器放進骨架(ai-note 不准放圖):只收給看項目的 id,其餘一律拒絕
+  const stray = Object.keys(images).filter((id) => !ids.includes(id))
+  if (stray.length) throw new Error(`--images 有不在給看集合的項目:${stray.join('、')}`)
+  const figs = (id) => (images[id] ?? []).map((im) => `<figure><img src="${esc(im.src)}" alt="${esc(im.caption ?? '')}" style="max-width:100%"><figcaption>${esc(im.caption ?? '')}</figcaption></figure>`).join('\n')
   const look = items.map((item) => {
     const e = item.row?.entry ?? {}
     const where = item.candidates.map((c) => (c.type === 'spec' ? `${c.path}「${c.section.replace(/^#+\s*/, '')}」` : c.path))
@@ -350,6 +460,7 @@ export function renderPage({ version, base, head, repo, items, decisions, previe
 <dt>規格出處</dt><dd>${esc(e.spec ?? '—')}</dd>
 <dt>為什麼要你看</dt><dd>${item.reasons.map(esc).join('<br>')}</dd>
 </dl>
+${figs(item.id)}
 ${note(item.id, '改前 / 改後各是什麼(附量到的數字對規則,【AI 推導】註明出處)')}
 </section>`
   }).join('\n')
@@ -357,6 +468,7 @@ ${note(item.id, '改前 / 改後各是什麼(附量到的數字對規則,【AI �
 <h3>${esc(d.title)}</h3>
 <dl><dt>待辦</dt><dd>${esc(d.id)}(${esc(d.kind)}${d.askUser ? ',askUser' : ''})</dd>
 <dt>user 原話</dt><dd>${(d.source ?? []).map((s) => `${esc(s.date)}「${esc(s.quote)}」`).join('<br>') || '—'}</dd></dl>
+${figs(d.id)}
 ${note(d.id, '選項(附原話、前後圖;先過 Sub-rule 6 四道篩)')}
 </section>`).join('\n')
   const empty = !items.length && !decisions.length
@@ -392,8 +504,13 @@ const showAt = (ref) => (path) => {
   const r = git(['show', `${ref}:${path}`])
   return r.status === 0 ? r.stdout : null
 }
+const bufferAt = (ref) => (path) => {
+  const r = spawnSync('git', ['show', `${ref}:${path}`], { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 })
+  return r.status === 0 ? r.stdout : null
+}
 
 export function buildContext({ base, head }) {
+  let shots = null
   const backlogDoc = JSON.parse(showAt(head)(BACKLOG_PATH) ?? 'null')
   if (!backlogDoc?.items?.length) throw new Error(`${head}:${BACKLOG_PATH} 讀不到待辦(量不到不當成沒有)`)
   return {
@@ -401,8 +518,20 @@ export function buildContext({ base, head }) {
     readHead: showAt(head),
     backlog: new Map(backlogDoc.items.map((i) => [i.id, i])),
     backlogDoc,
-    commitsTouching: (path) => mustGit(['log', '--no-merges', '--format=%H%x00%B%x1e', `${base}..${head}`, '--', path], 'commit 歸因')
-      .split('\x1e').map((s) => s.trim()).filter(Boolean).map((s) => { const [sha, message = ''] = s.split('\0'); return { sha, message } }),
+    commitsTouching: (path) => mustGit(['log', '--no-merges', '--date=format:%Y-%m-%dT%H:%M', '--format=%H%x00%cd%x00%B%x1e', `${base}..${head}`, '--', path], 'commit 歸因')
+      .split('\x1e').map((s) => s.trim()).filter(Boolean).map((s) => { const [sha, date, message = ''] = s.split('\0'); return { sha, date, message } }),
+    baselinesFor: (path) => loadShots().filter((x) => x.dir && path.startsWith(`${x.dir}/`)).map((x) => x.file),
+    pngDiff: (path) => pngDiffOf(bufferAt(base)(path), bufferAt(head)(path)),
+  }
+  // 基準圖 ↔ 元件目錄(只在要驗 imperceptible 時才讀;對照表與 visual-baseline-diff-report.mjs 同一支)
+  function loadShots() {
+    if (shots) return shots
+    const scenarios = JSON.parse(showAt(head)('scripts/visual-assertions.json') ?? 'null')?.scenarios
+    if (!Array.isArray(scenarios)) throw new Error(`${head}:scripts/visual-assertions.json 讀不到(量不到不當成沒有)`)
+    const storyPaths = mustGit(['ls-tree', '-r', '--name-only', head, '--', `${PKG}/src`], 'story 清單').split('\n').filter((p) => /\.stories\.tsx$/.test(p))
+    const index = buildStoryTitleIndex(storyPaths.map((p) => ({ path: p, source: showAt(head)(p) ?? '' })))
+    shots = scenarios.map((x) => ({ file: `${CURATED}/${x.file}`, dir: componentDirForStoryId(x.id, index) }))
+    return shots
   }
 }
 
@@ -444,7 +573,7 @@ function printTable(r) {
 // ── selftest(兩面對照:每一種理由各成立一次、各被拿掉 / 改壞一次)──────────────────────
 function selftest() {
   // 夾具待辦編號用拼的:原始碼裡寫成字面 BL 編號會被 backlog.mjs --check 當成指向待辦正本的引用
-  const [B1, B2, B3] = [901, 902, 903].map((n) => `BL-${n}`)
+  const [B1, B2, B3, B4] = [901, 902, 903, 904].map((n) => `BL-${n}`)
   const results = []
   const t = (name, fn) => { try { fn(); results.push([name, true]) } catch (e) { results.push([name, false, e.message]) } }
   const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg}:期望 ${JSON.stringify(b)},實得 ${JSON.stringify(a)}`) }
@@ -463,15 +592,21 @@ function selftest() {
     [ANAT]: 'export const A = () => <p>新說明</p>\n',
   }
   const backlog = new Map([
-    [B1, { id: B1, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了' }], evidence: [] }],
+    [B1, { id: B1, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了', ref: '對話' }],
+      evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x 第 2 項:user 回「28 看起來對了」(10:30)'] }],
     [B2, { id: B2, status: 'done', evidence: ['2026-12-06 決定:user 回「箭頭跟旁邊主圖示同粗就沒問題」(00:12)'] }],
     [B3, { id: B3, status: 'in-progress', source: [{ quote: '高度改成 28 就對了' }] }],
+    [B4, { id: B4, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了吧？你再研究一下', ref: '對話' }],
+      evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x:user 回「28 看起來對了」'] }],
   ])
+  const OK_SHOT = { rebaked: true, verdict: 'within-budget', pct: 0.2 }
   const ctx = (over = {}) => ({
     readBase: (p) => baseFiles[p] ?? null,
     readHead: (p) => headFiles[p] ?? null,
     backlog,
-    commitsTouching: () => [{ sha: 'a'.repeat(40), message: `箭頭線粗(${B2})` }],
+    commitsTouching: () => [{ sha: 'a'.repeat(40), date: '2026-12-07T15:00', message: `箭頭線粗(${B2})` }],
+    baselinesFor: (p) => (p === TSX ? [PNG] : []),
+    pngDiff: () => OK_SHOT,
     ...over,
   })
   const changed = [SPEC_PATH, TSX, ANAT, PNG, 'scripts/x.mjs']
@@ -507,13 +642,21 @@ function selftest() {
     eq(run('\n高 28;Esc 只關最內層。\n', rp), 'skip', '含規則句')
     eq(run('\n高 28,另外新規定:按兩下全關。\n', rp), 'show', '新段落沒指回')
     eq(run('\n高 28,照「鍵盤」同一套。【AI 推導 2026-12-07】\n', rp), 'show', 'AI 推導')
-    eq(run('\n高 28,照「鍵盤」同一套。【AI 推導 2026-12-07】\n', { skip: 'decided', backlog: B1, quote: '高度改成 28 就對了' }), 'skip', 'user 拍板的 AI 推導')
+    eq(run('\n高 28,照「鍵盤」同一套。【AI 推導 2026-12-07】\n', { skip: 'decided', backlog: B1, quote: '高度改成 28 就對了', seen: '28 看起來對了' }), 'skip', 'user 拍板且看過的 AI 推導')
   })
-  t('(b) decided:done + 原話在 source → 不上頁;不是 done / 原話對不上 → 上頁', () => {
-    eq(verdicts({ skip: 'decided', backlog: B1, quote: '高度改成 28 就對了' }).spec, 'skip', 'source')
-    eq(verdicts({ skip: 'decided', backlog: B2, quote: '箭頭跟旁邊主圖示同粗就沒問題' }).spec, 'skip', 'evidence')
-    eq(verdicts({ skip: 'decided', backlog: B3, quote: '高度改成 28 就對了' }).spec, 'show', 'in-progress')
-    eq(verdicts({ skip: 'decided', backlog: B1, quote: '高度改成 30 就對了' }).spec, 'show', '原話不符')
+  t('(b) decided:done + 原話在案 + 不是問句 + 看過成品 → 不上頁;缺任一 → 上頁', () => {
+    const ok = { skip: 'decided', backlog: B1, quote: '高度改成 28 就對了', seen: '28 看起來對了' }
+    eq(verdicts(ok).spec, 'skip', '拍板 + 看過')
+    eq(verdicts({ ...ok, seen: undefined }).spec, 'show', '已拍板 ≠ 看過成品')
+    eq(verdicts(ok, ctx({ commitsTouching: () => [{ sha: 'b'.repeat(40), date: '2026-12-09T09:00', message: 'x' }] })).spec, 'show', '看過之後又改了')
+    eq(verdicts(ok, ctx({ commitsTouching: () => [{ sha: 'b'.repeat(40), date: '2026-12-08T09:00', message: 'x' }] })).spec, 'skip', '同一天、看的時刻較晚')
+    eq(verdicts(ok, ctx({ commitsTouching: () => [{ sha: 'b'.repeat(40), date: '2026-12-08T11:00', message: 'x' }] })).spec, 'show', '同一天、看的時刻較早')
+    eq(verdicts({ ...ok, backlog: B4, quote: '高度改成 28 就對了吧' }).spec, 'show', '引文截掉問號仍是問句')
+    eq(verdicts({ ...ok, backlog: B4, quote: '高度改成 28 就對了吧' }, ctx({ commitsTouching: () => [{ sha: 'b'.repeat(40), date: '2026-12-01T09:00', message: 'x' }] })).spec, 'show', '問句,看過也不算拍板')
+    eq(verdicts({ ...ok, backlog: B3 }).spec, 'show', 'in-progress')
+    eq(verdicts({ ...ok, quote: '高度改成 30 就對了' }).spec, 'show', '原話不符')
+    eq(verdicts({ ...ok, quote: '改成 28 就對了' }).spec, 'show', '半句(不是完整子句)')
+    eq(verdicts({ ...ok, seen: '高度改成 28 就對了' }).spec, 'show', 'seen 的出處沒指向頁面或預覽')
   })
   t('(c) docs-only:說明頁只改字 → 不上頁;改到元件標籤 / 不是說明頁 → 上頁', () => {
     eq(verdicts({ skip: 'docs-only' }).tsx, 'show', 'x.tsx 不是說明頁')
@@ -522,15 +665,29 @@ function selftest() {
     eq(only.verdict, 'skip', '說明頁')
     const comp = { ...headFiles, [ANAT]: 'export const A = () => <Button size="lg">新說明</Button>\n' }
     eq(classify({ candidates: cands.filter((c) => c.path === ANAT), rows: rowsWith({ skip: 'docs-only' }), ctx: ctx({ readHead: (p) => comp[p] ?? null }) }).candidates[0].verdict, 'show', '元件標籤')
+    // 反例(核對 G4 (f)):多行 JSX 只改屬性那一行(size="md" → "lg"),那一行沒有標籤,仍是元件改動
+    const multi = (size, text) => `export const A = () => (\n  <div>\n    <Button\n      variant="primary"\n      size="${size}"\n    >\n      送出\n    </Button>\n    <p>${text}</p>\n  </div>\n)\n`
+    const docsVerdict = (b, h) => classify({ candidates: [{ id: `file:${ANAT}`, type: 'file', path: ANAT }], rows: rowsWith({ skip: 'docs-only' }), ctx: ctx({ readBase: () => b, readHead: () => h }) }).candidates[0].verdict
+    eq(docsVerdict(multi('md', '舊說明'), multi('lg', '舊說明')), 'show', '多行標籤只改屬性行')
+    eq(docsVerdict(multi('md', '舊說明'), multi('md', '新說明')), 'skip', '只改說明文字')
+    eq(docsVerdict(multi('md', '舊說明'), multi('md', '舊說明').replace('      size="md"\n', '      size="md"\n      disabled\n')), 'show', '多行標籤只加一行屬性')
+    eq(docsVerdict(multi('md', '舊說明').replace('      size="md"\n', '      size="md"\n      disabled\n'), multi('md', '舊說明')), 'show', '多行標籤只刪一行屬性')
+    eq(componentTagLineSet('<Button\n  size="lg"\n  onClick={() => a > b}\n>\n  x\n</Button>').has(2), true, '大括號裡的 > 不算標籤結束')
   })
-  t('(d) imperceptible:量到相同 → 不上頁;有差且只歸已拍板 → 不上頁;有別的 commit / 待辦沒拍板 → 上頁', () => {
-    const m = (before, after) => ({ what: '箭頭線粗', before, after, unit: 'px', how: 'getComputedStyle 量 61 則 story' })
-    eq(verdicts({ skip: 'imperceptible', measure: m(24, 24) }).png, 'skip', '相同')
-    eq(verdicts({ skip: 'imperceptible', measure: m(1.333, 1.167), backlog: B2, quote: '箭頭跟旁邊主圖示同粗就沒問題' }).png, 'skip', '歸已拍板')
-    eq(verdicts({ skip: 'imperceptible', measure: m(1.333, 1.167), backlog: B2, quote: '箭頭跟旁邊主圖示同粗就沒問題' },
-      ctx({ commitsTouching: () => [{ sha: 'a'.repeat(40), message: B2 }, { sha: 'b'.repeat(40), message: '順手改間距' }] })).png, 'show', '別的 commit')
-    eq(verdicts({ skip: 'imperceptible', measure: m(1.333, 1.167), backlog: B3, quote: '高度改成 28 就對了' }).png, 'show', '沒拍板')
-    eq(verdicts({ skip: 'imperceptible', measure: m(1.333, 1.167) }).png, 'show', '有差卻沒寫待辦')
+  t('(d) imperceptible:機器重量 ≤ 門檻 → 不上頁(不用綁決定);超過 / 沒重拍 / 沒有基準圖 / 尺寸不同 → 上頁', () => {
+    const rp = { skip: 'imperceptible' }
+    eq(verdicts(rp).png, 'skip', '基準圖 ≤ 門檻')
+    eq(verdicts(rp).tsx, 'skip', '元件的基準圖重拍過且 ≤ 門檻')
+    eq(verdicts(rp, ctx({ pngDiff: () => ({ rebaked: true, verdict: 'content-change', pct: 1.2 }) })).png, 'show', '超過門檻')
+    eq(verdicts(rp, ctx({ pngDiff: () => ({ rebaked: false, verdict: 'identical', pct: 0 }) })).tsx, 'show', '這版沒重拍 = 量不到')
+    eq(verdicts(rp, ctx({ baselinesFor: () => [] })).tsx, 'show', '沒有基準圖拍到它')
+    eq(verdicts(rp, ctx({ pngDiff: () => ({ rebaked: true, verdict: 'dimension-mismatch', pct: null }) })).png, 'show', '尺寸不同')
+    eq(verdicts(rp, ctx({ pngDiff: () => null })).png, 'show', '讀不到圖')
+    // 門檻接線:真的 PNG 走 classifyDiff(200×200,0.5% = 200 像素)
+    const img = (n) => { const p = new PngImage({ width: 200, height: 200 }); p.data.fill(255); for (let i = 0; i < n; i++) { const k = i * 4; p.data[k] = p.data[k + 1] = p.data[k + 2] = 0 } return PngImage.sync.write(p) }
+    eq(pngDiffOf(img(0), img(199)).verdict, 'within-budget', '199 像素')
+    eq(pngDiffOf(img(0), img(201)).verdict, 'content-change', '201 像素')
+    eq(pngDiffOf(img(0), img(0)).rebaked, false, '同一張 = 沒重拍')
   })
   t('(e) text-only:只改註解 → 不上頁;程式字串改了 / 規格段落 → 上頁', () => {
     eq(verdicts({ skip: 'text-only' }).anat, 'show', '說明頁改了 JSX 字 → 不是只改註解')
@@ -568,14 +725,25 @@ function selftest() {
     if (!pageProblems(noted.replace('<h2>要你看</h2>', '<h2>要你看</h2><p>另外補充一項</p>'), manifest, { currentHead: 'c'.repeat(40) }).some((p) => p.includes('骨架'))) throw new Error('骨架外加字沒紅')
     eq(emptyAiNotes(noted), emptyAiNotes(page.html), 'emptyAiNotes')
     eq(parseMarker(page.html).digest, page.skeletonDigest, 'marker digest')
+    // ai-note 裡放圖 / 連結 → 紅;圖只能經 --images 進骨架,而且只收給看的 id
+    const withImg = page.html.replace(/(<!--ai-note:9\.9\.9\/x-->)[\s\S]*?(<!--\/ai-note:9\.9\.9\/x-->)/, '$1<img src="https://x/y.png">$2')
+    if (!pageProblems(withImg, manifest, { currentHead: 'c'.repeat(40) }).some((p) => p.includes('圖或連結'))) throw new Error('ai-note 放圖沒紅')
+    const withLink = page.html.replace(/(<!--ai-note:9\.9\.9\/x-->)[\s\S]*?(<!--\/ai-note:9\.9\.9\/x-->)/, '$1<p>見 https://x/y</p>$2')
+    if (!pageProblems(withLink, manifest, { currentHead: 'c'.repeat(40) }).some((p) => p.includes('圖或連結'))) throw new Error('ai-note 放連結沒紅')
+    const imgPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items, decisions: [], preview: '', images: { '9.9.9/x': [{ src: 'https://x/after.png', caption: '改後高 28' }] } })
+    eq(pageProblems(imgPage.html, { ...manifest, skeletonDigest: imgPage.skeletonDigest }, { currentHead: 'c'.repeat(40) }), [], '經產生器放的圖')
+    let threw = false
+    try { renderPage({ version: '9.9.9', base: 'v', head: 'c'.repeat(40), repo: '/r', items, decisions: [], preview: '', images: { '9.9.9/zz': [{ src: 'a.png' }] } }) } catch { threw = true }
+    if (!threw) throw new Error('--images 收了不在給看集合的 id')
   })
   t('帳本形狀:reviewPage 欄寫錯 → ledgerShapeProblems 紅', () => {
     const bad = [
       { skip: 'nope' }, { skip: 'spec-restored', spec: 'x.md' }, { skip: 'decided', backlog: 'BL-1', quote: '好' },
-      { skip: 'imperceptible', measure: { what: 'a', before: 'x', after: 1, unit: 'px', how: 'b' } }, { skip: 'text-only', extra: 1 },
+      { skip: 'imperceptible', measure: { what: 'a', before: 1, after: 1, unit: 'px', how: 'b' } }, { skip: 'text-only', extra: 1 },
+      { skip: 'decided', backlog: B1, quote: '高度改成 28', seen: 3 },
     ]
     for (const rp of bad) if (!reviewPageProblems(rp, 'r').length) throw new Error(`沒擋:${JSON.stringify(rp)}`)
-    for (const rp of [{ skip: 'text-only' }, { skip: 'decided', backlog: B1, quote: '高度改成 28' }]) eq(reviewPageProblems(rp, 'r'), [], JSON.stringify(rp))
+    for (const rp of [{ skip: 'text-only' }, { skip: 'imperceptible' }, { skip: 'decided', backlog: B1, quote: '高度改成 28' }, { skip: 'decided', backlog: B1, quote: '高度改成 28', seen: '28 看起來對了' }]) eq(reviewPageProblems(rp, 'r'), [], JSON.stringify(rp))
     eq(REVIEW_PAGE_SKIPS.length, 5, '五種理由')
     const ledger = { releases: { '9.9.9': { changes: [], updated: [{ id: '9.9.9/x', target: 't', note: '一句。', spec: 'src/a.spec.md「b」', paths: ['a/b/c.tsx'], reviewPage: { skip: 'nope' } }] } } }
     if (!ledgerShapeProblems(ledger).some((p) => p.includes('reviewPage'))) throw new Error('ledgerShapeProblems 沒驗 reviewPage')
@@ -587,7 +755,8 @@ function selftest() {
 }
 
 // ── CLI ──────────────────────────────────────────────────────────────────────────
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+// 比 realpath 不比字面路徑:經 symlink(macOS /tmp → /private/tmp)呼叫時字面不等,main 會靜默不跑、結束碼 0 —— 那是假綠
+const isMain = (() => { try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)) } catch { return false } })()
 if (isMain) {
   const args = process.argv.slice(2)
   const opt = (name) => { const a = args.find((x) => x.startsWith(`--${name}=`)); return a ? a.slice(name.length + 3) : null }
@@ -614,7 +783,7 @@ if (isMain) {
     if (args.includes('--page')) {
       const out = opt('out')
       if (!out) throw new Error('--page 要給 --out=<html 路徑>')
-      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: r.decisions, preview: opt('preview') ?? '' })
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: r.decisions, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {} })
       writeFileSync(out, page.html)
       const file = manifestFile()
       mkdirSync(dirname(file), { recursive: true })

@@ -1,12 +1,15 @@
 // 給 user 的檢視頁(決策頁 / 查證頁 / 研究頁 / 基準圖審核頁)的「頁面 ↔ 機器算出的給看集合」判定 —— 唯一實作。
 //
 // 規則正本:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」(本檔只做判定,不重述)。
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁:開新頁,只放「要你決定」與「要你看」(原 Sub-rule 7) "已定案、只知會、過程紀錄一律不放。"
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已定案、只知會、過程紀錄一律不放。」
 //
 // 兩個呼叫端讀同一支:
 //   - scripts/user-review-page.mjs —— 產生頁面骨架(只放「給看」的項目)、寫 manifest、--verify-page 驗頁
-//   - check_review_page_publish.sh(PreToolUse,發布 artifact 當下)—— 頁面裡的項目 id ⊆ manifest 的給看集合、骨架沒被改,
-//     沒有機器標記卻寫著檢視頁字樣的頁 → 擋(手寫的檢視頁就是 2026-12-07 那次放了 8 項不該放的來源)
+//   - check_review_page_publish.sh(PreToolUse,發布當下)—— 頁面裡的項目 id ⊆ manifest 的給看集合、骨架沒被改、ai-note 區塊裡沒有圖或連結;
+//     沒有機器標記卻像檢視頁的頁 → 擋(手寫的檢視頁就是 2026-12-07 那次放了 8 項不該放的來源)。給 user 看的頁一律要帶標記,
+//     「像不像檢視頁」只是沒帶標記時的攔截網,所以寧寬勿窄(錯擋 = 改由產生器出頁,不會漏給)。
+//   受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create。
+//   不受保護(hook 掛不上或判不到內容):聊天回覆裡的圖與連結、推播、上傳素材(upload_asset)、Netlify 預覽連結本身 —— 見 scripts/user-review-page.mjs 檔頭。
 //
 // 頁面格式(由 scripts/user-review-page.mjs 產生,AI 只准改 ai-note 區塊裡的字):
 //   <meta name="ds-review-page" content="v1;repo=<絕對路徑>;head=<40 碼 sha>;digest=<sha256>">
@@ -17,7 +20,7 @@
 
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -25,12 +28,21 @@ export const REVIEW_PAGE_MARKER = 'ds-review-page'
 export const REVIEW_PAGE_FORMAT = 'v1'
 export const REVIEW_ITEM_ATTR = 'data-review-item'
 export const MANIFEST_RELATIVE = 'governance-runtime/review-page/manifest.json'
-/** 寫著這些字的頁 = 給 user 看 / 拍板的頁(propose-options「給 user 的決策頁」第 4、5 點列的那幾種)。 */
-export const REVIEW_PAGE_WORDS = /檢視頁|決策頁|審核頁|查證頁|對照頁|研究頁|要你決定|要你看|給你看|請你看|基準圖審核/
+/**
+ * 沒帶標記時「像給 user 看 / 拍板的頁」的字(propose-options「給 user 的決策頁」第 4、5 點列的那幾種,加上 SKILL:153 自己用的
+ * 確認頁 / 總覽頁、0.1.0-beta.160 那一頁的標題「發版前檢視」)。寧寬勿窄:錯擋的代價是改由產生器出頁。
+ * 不收單獨的「檢視」:DS 自己的詞「月檢視 / 週檢視」(Calendar)會被誤擋;收「檢視頁 / 發版前檢視 / 給你檢視 / 請你檢視 / 要你檢視」。
+ */
+export const REVIEW_PAGE_WORDS = /檢視頁|發版前檢視|給你檢視|請你檢視|要你檢視|審視|決策頁|審核|查證|核對頁|對照頁|研究頁|確認頁|總覽頁|發版前|拍板|要你決定|要你看|要你確認|給你看|給你確認|請你看|請你確認|請確認|基準圖|可以改|改前改後|前後對照/
+/** ai-note 區塊裡不准出現的東西:圖、連結、內嵌框、媒體(圖與連結只能由產生器放進骨架:--images / --preview)。 */
+export const AI_NOTE_MEDIA = /<\s*(?:img|a|iframe|video|audio|picture|source|svg|object|embed|link|image|use)\b|\b(?:href|src|srcset|poster|data)\s*=|url\s*\(|https?:\/\/|data:[a-z]+\//i
 /** 本 hook 判的發布工具;參數形狀照 claude-artifacts 的工具說明(publish_version.content / publish_files.files[].path / edit_version.edits[].new_text)。 */
 export const PUBLISH_TOOLS = Object.freeze(['mcp__claude-artifacts__publish_version', 'mcp__claude-artifacts__publish_files', 'mcp__claude-artifacts__edit_version'])
+/** Claude Docs 的寫入工具:文件不能當檢視頁(檢視頁只准由產生器出、以 artifact 發布),像檢視頁 → 擋。 */
+export const DOCS_TOOLS = Object.freeze(['mcp__claude_ai_Claude_Docs__batch', 'mcp__claude_ai_Claude_Docs__update', 'mcp__claude_ai_Claude_Docs__create'])
 
 const NOTE_BLOCK = /<!--ai-note:([^>]+?)-->[\s\S]*?<!--\/ai-note:\1-->/g
+const NOTE_BODY = /<!--ai-note:([^>]+?)-->([\s\S]*?)<!--\/ai-note:\1-->/g
 const sha256 = (text) => createHash('sha256').update(text).digest('hex')
 
 /** 把每個 ai-note 區塊的內容清空(保留開關兩個記號)。 */
@@ -76,6 +88,10 @@ export function pageProblems(html, manifest, { currentHead = null } = {}) {
   const allowed = new Set(manifest.ids ?? [])
   const extra = pageItemIds(html).filter((id) => !allowed.has(id))
   if (extra.length) problems.push(`頁面多放了機器沒算進「給看」的項目:${[...new Set(extra)].join('、')}`)
+  for (const [, id, body] of String(html).matchAll(NOTE_BODY)) {
+    const hit = AI_NOTE_MEDIA.exec(body)
+    if (hit) problems.push(`ai-note:${id} 區塊裡有圖或連結(「${hit[0]}」)—— 說明區塊只准放字;圖與連結由產生器放進骨架(--images / --preview)`)
+  }
   return problems
 }
 
@@ -118,7 +134,22 @@ export function publishedTexts(toolName, input, readFile) {
  * 純函式:發布動作要不要擋。回 { block: bool, message }。
  * deps = { readFile(path), readManifest(repo) → manifest|null, headOf(repo) → sha|null }
  */
+/** 取出 tool_input 裡所有字串(Claude Docs 的參數是巢狀的區塊 / markdown,形狀不固定 —— 全部字串都看)。 */
+export function allStrings(value, out = []) {
+  if (typeof value === 'string') out.push(value)
+  else if (Array.isArray(value)) for (const v of value) allStrings(v, out)
+  else if (value && typeof value === 'object') for (const v of Object.values(value)) allStrings(v, out)
+  return out
+}
+
 export function guardDecision(toolName, input, deps) {
+  if (DOCS_TOOLS.includes(toolName)) {
+    if (!input || typeof input !== 'object') return { block: true, message: `檢視頁發布檢查判不到 ${toolName} 的內容(tool_input 不是物件)—— 改 review-page-guard.mjs 的 guardDecision` }
+    const all = allStrings(input).join('\n')
+    const hit = all.match(REVIEW_PAGE_WORDS) ?? (all.includes(REVIEW_ITEM_ATTR) || all.includes('<!--ai-note:') ? [REVIEW_ITEM_ATTR] : null)
+    if (!hit) return { block: false, message: '' }
+    return { block: true, message: `Claude Docs 文件寫著「${hit[0]}」—— 給 user 看 / 拍板的內容不放 Docs:一律由 node scripts/user-review-page.mjs --page 產生、以 artifact 整頁發布(項目由機器從 PR 差異算,排除理由要驗得過)。規則正本 propose-options SKILL「給 user 的決策頁」。` }
+  }
   if (!PUBLISH_TOOLS.includes(toolName)) return { block: false, message: '' }
   const { texts, unknownShape } = publishedTexts(toolName, input, deps.readFile)
   // 參數形狀不認得 = 判不到這一頁是不是檢視頁;量不到不當成沒有(M37 第八種形狀)→ 擋並指名要改的地方
@@ -169,7 +200,13 @@ const defaultDeps = {
   headOf: (repo) => git(repo, ['rev-parse', 'HEAD']),
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+// 比 realpath 不比字面路徑:經 symlink(macOS /tmp → /private/tmp)呼叫時字面不等,main 會靜默不跑、結束碼 0 —— 那是假綠
+const isMain = (() => { try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)) } catch { return false } })()
+// digest <html>:印出骨架指紋(hook 測試用它組夾具頁,不另抄一份算法)
+if (isMain && process.argv[2] === 'digest') {
+  process.stdout.write(`${skeletonDigest(readFileSync(process.argv[3], 'utf8'))}\n`)
+  process.exit(0)
+}
 if (isMain && process.argv[2] === 'hook') {
   let payload
   try { payload = JSON.parse(readFileSync(0, 'utf8')) } catch (e) {

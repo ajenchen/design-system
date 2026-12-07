@@ -46,12 +46,12 @@ const EXEMPTION_KEYS = new Set(['paths', 'exports', 'reason', 'backlog', 'review
 export const REVIEW_PAGE_SKIPS = Object.freeze(['spec-restored', 'decided', 'docs-only', 'imperceptible', 'text-only'])
 const REVIEW_PAGE_KEYS = Object.freeze({
   'spec-restored': ['skip', 'spec', 'rule'],
-  decided: ['skip', 'backlog', 'quote'],
+  decided: ['skip', 'backlog', 'quote', 'seen'],
   'docs-only': ['skip'],
-  imperceptible: ['skip', 'measure', 'backlog', 'quote'],
+  // 肉眼看不出由 scripts/user-review-page.mjs 自己重量(像素差對門檻),不收 AI 填的數字
+  imperceptible: ['skip'],
   'text-only': ['skip'],
 })
-const MEASURE_KEYS = ['what', 'before', 'after', 'unit', 'how']
 /** DS 待辦正本(governance/backlog/items.json)的編號形狀;帳本的 backlog 只收這種 */
 export const BACKLOG_ID = /^BL-\d{3}$/
 const SECTION_KEYS = new Set(['changes', 'errata', ...Object.keys(LEDGER_NOTE_KINDS), 'noVisibleChange'])
@@ -165,19 +165,10 @@ export function reviewPageProblems(rp, where) {
   const text = (v, min = 1) => typeof v === 'string' && v.trim().length >= min
   if (rp.skip === 'spec-restored' && !(text(rp.spec) && /^[^\s:]+\.spec\.md:[1-9]\d*$/.test(rp.spec))) problems.push(`${where}:reviewPage.spec 要寫成「<repo 路徑>.spec.md:<行>」(那條沒變的規則)`)
   if (rp.rule !== undefined && !text(rp.rule, 8)) problems.push(`${where}:reviewPage.rule 要是那一行裡規則句的逐字片段(至少 8 個字;那一段這版補過說明時用)`)
-  const needsDecision = rp.skip === 'decided' || (rp.skip === 'imperceptible' && (rp.backlog !== undefined || rp.quote !== undefined || rp.measure?.before !== rp.measure?.after))
-  if (needsDecision) {
+  if (rp.skip === 'decided') {
     if (!(typeof rp.backlog === 'string' && BACKLOG_ID.test(rp.backlog))) problems.push(`${where}:reviewPage.backlog 要是一個 BL-###(user 拍板的那一項)`)
-    if (!text(rp.quote, 6)) problems.push(`${where}:reviewPage.quote 要是 user 原話的逐字片段(至少 6 個字,要在那一項的 source 或 evidence 裡)`)
-  }
-  if (rp.skip === 'imperceptible') {
-    const m = rp.measure
-    if (!m || typeof m !== 'object' || Array.isArray(m)) problems.push(`${where}:reviewPage.measure 要是 { ${MEASURE_KEYS.join(', ')} }`)
-    else {
-      for (const k of Object.keys(m)) if (!MEASURE_KEYS.includes(k)) problems.push(`${where}:reviewPage.measure 不認得欄位「${k}」`)
-      for (const k of ['before', 'after']) if (typeof m[k] !== 'number' || !Number.isFinite(m[k])) problems.push(`${where}:reviewPage.measure.${k} 要是量到的數字`)
-      for (const k of ['what', 'unit', 'how']) if (!text(m[k])) problems.push(`${where}:reviewPage.measure.${k} 空白(量什麼 / 單位 / 怎麼量的)`)
-    }
+    if (!text(rp.quote, 6)) problems.push(`${where}:reviewPage.quote 要是 user 原話的逐字完整子句(至少 6 個字,要在那一項的 source 或 evidence 裡)`)
+    if (rp.seen !== undefined && !text(rp.seen, 2)) problems.push(`${where}:reviewPage.seen 要是 user 看過成品時說的原話(逐字,在同一項的 source 或 evidence 裡)`)
   }
   return problems
 }
