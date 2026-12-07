@@ -194,13 +194,18 @@ test('readDefenseHealth(BL-313 接線):合回點紀錄、凍結名單(git show o
     if (args[0] === 'log' && args[1] === '-1') return { ok: true, stdout: `合回 ${args[3].slice(0, 1)} 包\n` }
     return { ok: true, stdout: '' }
   }
-  const recorded = { schemaVersion: 1, merges: [{ id: 'm1', at: '2026-12-07T00:00:00Z', version: '0.1.0-beta.161', merge: B, packages: [], ci: { runId: '1', firstReadback: 'success' } }] }
-  const wired = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitMerges, readFrozenList: () => head, readMergeLedger: () => recorded, version: '0.1.0-beta.161' })
-  assert.match(wired.mergePoints.reason, /第 1 個合回點 aaaaaaaa「合回 a 包」沒有紀錄/, 'A 沒有紀錄;B 的第二個 parent 在 origin/main 上(把 main 合進來)不算')
-  const wiredOk = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitMerges, readFrozenList: () => head, readMergeLedger: () => ({ ...recorded, merges: [...recorded.merges, { ...recorded.merges[0], id: 'm2', merge: A }] }), version: '0.1.0-beta.161' })
-  assert.equal(wiredOk.mergePoints.ok, true, '對照組:A 也記了')
-  const wrongVersion = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitMerges, readFrozenList: () => head, readMergeLedger: () => ({ ...recorded, merges: [...recorded.merges, { ...recorded.merges[0], id: 'm2', merge: A }] }), version: '0.1.0-beta.162' })
+  const entryOf = (merge) => ({ id: `m-${merge.slice(0, 1)}`, at: '2026-12-07T00:00:00Z', version: '0.1.0-beta.161', merge, packages: [], ci: { runId: '1', firstReadback: 'success' } })
+  const wired = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitMerges, readFrozenList: () => head, readMergeLedger: () => ({ schemaVersion: 1, merges: [entryOf('f'.repeat(40))] }), version: '0.1.0-beta.161' })
+  assert.match(wired.mergePoints.reason, /第 1 個合回點 aaaaaaaa「合回 a 包」沒有紀錄/, 'A 沒有紀錄')
+  assert.doesNotMatch(wired.mergePoints.reason, /bbbbbbbb/, 'B 的第二個 parent 在 origin/main 上(把 main 合進來)不算合回點')
+  const wiredOk = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitMerges, readFrozenList: () => head, readMergeLedger: () => ({ schemaVersion: 1, merges: [entryOf(A)] }), version: '0.1.0-beta.161' })
+  assert.equal(wiredOk.mergePoints.ok, true, '對照組:A 記了;B 不是合回點,不必記')
+  const wrongVersion = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitMerges, readFrozenList: () => head, readMergeLedger: () => ({ schemaVersion: 1, merges: [entryOf(A)] }), version: '0.1.0-beta.162' })
   assert.match(wrongVersion.mergePoints.reason, /這一版 0\.1\.0-beta\.162/, '版號接得進來')
+  // 顯示用的 trackedBy 跟停點同一個判法:BL-1 的 title 提到 governance-harnesses.yml,舊判法算「處理中」,停點不算 —— 兩邊要一致
+  const shown = readDefenseHealth({ ...base, monitors: { a: monitor('governance-harnesses.yml', 114) }, workflowRunFiles: [], githubBatch: batch, git: gitMerges, readFrozenList: () => head, readMergeLedger: () => ({ schemaVersion: 1, merges: [entryOf(A)] }), version: '0.1.0-beta.161' })
+  assert.deepEqual(shown.schedules.escalated[0].trackedBy, [], '排程那一行不再說「處理中:BL-1」')
+  assert.match(formatDefenseHealthLines(shown).join('\n'), /🚫 排程 governance-harnesses\.yml/)
 })
 
 test('合併前停點的停點登記在機器正本:release-workflow.json 合併那一步 stops 有它、release-orchestrator 呼叫 defenseMergeStop', () => {

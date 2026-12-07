@@ -116,6 +116,8 @@ test('readAgent:真檔(含 meta.json)讀出包名、預算、判定;0 則回覆�
     assert.equal(agent.budget.tokens, 1200000)
     assert.deepEqual(agent.judgement.over, [])
     assert.equal(agent.wallMinutes, 10)
+    const before = await readAgent(file, { until: '2026-12-07T01:00:00.000Z' })
+    assert.deepEqual([before.outsideWindow, before.error], [true, undefined], '時間窗外才有回覆 = 不屬於這一段,不是讀不到')
     const empty = join(dir, 'agent-y.jsonl')
     writeFileSync(empty, promptLine('包名 y'))
     assert.match((await readAgent(empty)).error, /0 則回覆/)
