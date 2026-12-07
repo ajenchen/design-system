@@ -11,6 +11,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { formatFailureClassCoverageLines } from './failure-class-coverage.mjs'
 
 /** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md(T3「連續 2 次排程沒綠」) */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
@@ -292,6 +293,8 @@ export function formatDefenseHealthLines(health) {
     const mark = item.state === 'due' ? '👀' : item.state === 'unmeasured' ? '⚠️' : 'ⓘ'
     lines.push(`   ${mark} /${item.skill}:${item.state === 'due' ? `該由人看(不擋)—— ${item.reason};看完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : item.state === 'unmeasured' ? `量不到 —— ${item.reason}` : item.reason}`)
   }
+  // 品質 = 失效類別 × 抓它的儀器 × 紅燈證明(G8;算法 = lib/failure-class-coverage.mjs,release-orchestrator 讀進 health.failureClasses)
+  lines.push(...formatFailureClassCoverageLines(health?.failureClasses))
   return lines
 }
 

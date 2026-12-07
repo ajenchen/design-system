@@ -87,6 +87,7 @@
  *   node scripts/gate-reachability-invariant.mjs --selftest    對照組(注入合成腳本,逐支驗它落在哪一類)
  */
 import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseWorkflowSemantics } from '../infra/governance/lib/workflow-trust.mjs'
@@ -99,7 +100,7 @@ import {
   resolveWorkflowInvocationSurface,
   stripCodeCommentLines,
 } from './lib/workflow-invocation-surface.mjs'
-import { judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from './lib/defense-trigger-model.mjs'
+import { isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from './lib/defense-trigger-model.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -435,7 +436,7 @@ const commandLanes = (argv) => {
 }
 const checks = Object.fromEntries((plan.commands ?? []).map((command) => {
   const argv = command.argv ?? []
-  return [`check:deep-audit/${command.id}`, { probe: probeOf(argv), lanes: commandLanes(argv) ?? { pr: false, scheduled: false, release: false } }]
+  return [`check:deep-audit/${command.id}`, { probe: probeOf(argv), lanes: commandLanes(argv) ?? { pr: false, scheduled: false, release: false }, exact: argv[0] === 'node' && argv.slice(2).some((token) => token.startsWith('--')) }]
 }))
 const kpTexts = [join(SKILLS_ROOT, 'knowledge-prune/SKILL.md'), join(SKILLS_ROOT, 'knowledge-prune/references/prune-dimensions-d5-d10.md')].map(read).join('\n')
 const kpDims = [...new Set([...kpTexts.matchAll(/^#### D(\d+) —/gm)].map((match) => Number(match[1])))].sort((a, b) => a - b)
@@ -556,41 +557,19 @@ if (SELFTEST) {
   )
   // Stop 回 decision: block 的 hook(governance-decision)也是會擋的:沒有 CI 那一份、也沒宣告守門 → 進「新增」
   registeredHooks.set('synthetic-decision-hook.sh', 'governance-decision')
+  // G6 / G8 第 3 點的對照組(期望值寫死):有 CI 那一份的 hook 宣告成 ai-mechanical → 紅;動作守門宣告成 pr-ci → 紅;
+  // 實際有的 provider adapter 清單沒有 → 紅;宣稱排程、PR 必過的那支卻跑同一條帶參數的指令 → 紅「性質變了」
+  const hookRow = (hook) => defenseRows.find((item) => item?.id === `hook:${hook}`)
+  if (hookRow('check_item_list_gap.sh')) Object.assign(hookRow('check_item_list_gap.sh'), { trigger: 'ai-mechanical', reason: 'T5' })
+  if (hookRow('check_solo_workflow.sh')) Object.assign(hookRow('check_solo_workflow.sh'), { trigger: 'pr-ci', reason: 'T4' })
+  defenseRows.splice(defenseRows.findIndex((item) => item?.id === 'adapter:codex'), 1)
+  checks['check:deep-audit/synthetic-moved-to-pr'] = { probe: probeOf(viaAlias), lanes: commandLanes(viaAlias), exact: true }
+  defenseRows.push(row('check:deep-audit/synthetic-moved-to-pr', 'scheduled', 'T4', { postSubmitWhy: '合成對照組:說 PR 裝不下,其實 PR 已經在跑同一條指令' }))
+  // 只在夜間的 test- 名單:拿掉一支真的 + 多一支不存在的 → 各自紅
+  const harnessGroup = registry.nightlyTests?.groups?.harness
+  if (harnessGroup?.members?.length) harnessGroup.members = [...harnessGroup.members.slice(1), 'test-synthetic-ghost-nightly.mjs']
 }
-const skillsWiring = Object.fromEntries(Object.entries(skillTexts).map(([name, text]) => [name, skillWiring(name, text)]))
-const defenseInventory = [
-  ...Object.keys(workflows).map((name) => `workflow:${name}`),
-  ...Object.keys(skillTexts).map((name) => `skill:${name}`),
-  ...Object.keys(checks),
-  ...kpDims.map((dim) => `check:knowledge-prune/D${dim}`),
-  ...releaseSteps.map((id) => `release-step:${id}`),
-]
-// PR 必過的那支 workflow(release-workflow.json automation.ciWorkflow);讀不到 = 量具失效,不當成「全部都必過」
-const requiredPrWorkflows = (() => {
-  try {
-    const file = JSON.parse(read(join(ROOT, 'infra/governance/release-workflow.json'))).automation?.ciWorkflow?.file
-    if (typeof file !== 'string' || !workflows[file]) instrumentFail(`release-workflow.json automation.ciWorkflow.file(${file})不是存在的 workflow`)
-    return [file]
-  } catch (error) { instrumentFail(`讀不出 release-workflow.json 的 PR 必過 workflow(${error.message})`) }
-})()
-const defenseJudgement = judgeDefenses({
-  rows: defenseRows, inventory: defenseInventory, workflowEvents, skills: skillsWiring, checks, reachOf, requiredPrWorkflows,
-  knowledgePruneTriggered: (skillsWiring['knowledge-prune']?.triggers.length ?? 0) > 0,
-})
-// 會擋的 hook(outputMode blocking / governance-context-or-block)裡的確定性檢查要有 CI 那一份(rule-placement.md 觸發層級補充 2)。
-// 宣告住 registry.hookCiCopies(hook → 守同一件事的 CI 指令);機器驗那條指令真的在 PR workflow 跑。還沒有的在凍結名單,只准縮。
-// 會擋的輸出模式:blocking / governance-context-or-block(exit 2)與 governance-decision(Stop 回 decision: block,讓回合不結束;
-// 2026-12-07 規格核對:原本漏了這一種,stop_self_audit.sh 不在任何一份名單)。與 scripts/audit-coverage-matrix.mjs 的可擋模式同一組。
 const BLOCKING_MODES = new Set(['blocking', 'governance-context-or-block', 'governance-decision'])
-const hookCopyErrors = []
-for (const [hook, targets] of Object.entries(hookCiCopies)) {
-  if (!registeredHooks.has(hook)) { hookCopyErrors.push(`hookCiCopies.${hook}:不是已註冊的 hook`); continue }
-  for (const target of Array.isArray(targets) ? targets : []) {
-    const reach = reachOf(target)
-    if (!reach?.pr) hookCopyErrors.push(`hookCiCopies.${hook}:宣告的 CI 那一份「${target}」PR workflow 跑不到`)
-  }
-}
-const FILE_WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit'])
 /** 一支 hook 與它遞移 source / 呼叫到的 hooks 檔(去掉註解);找不到本體 = null。 */
 const hookClosure = (hook) => {
   const start = hookFiles.find((s) => s.path.endsWith(`/${hook}`))
@@ -606,6 +585,94 @@ const hookClosure = (hook) => {
   }
   return closure
 }
+const skillsWiring = Object.fromEntries(Object.entries(skillTexts).map(([name, text]) => [name, skillWiring(name, text)]))
+// ── 「所有 infra」逐項列(G6;rule-placement.md「觸發層級」範圍)──
+// 應有集合一律由 git ls-files 與宣告檔算(不手寫):已註冊的 hook、.husky、desired/github.json 的 profile、
+// managed-repos.json 的消費 repo 與出貨給消費端的產生檢視、providers.json 會產生檢視的 provider。清單少一個 → 「實際有、清單沒有」紅並指名。
+const gitFiles = (() => {
+  try { return execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean) }
+  catch (error) { instrumentFail(`git ls-files 失敗(${String(error?.message ?? error).split('\n')[0]})—— 應有集合算不出來,不猜`) }
+})()
+if (!gitFiles.length) instrumentFail('git ls-files 回 0 個檔 —— 證明不了拿得到資料(M32),不當成「沒有 infra」')
+const HOOKS_REL = 'packages/design-system/ds-canonical/hooks/'
+const readJsonOrFail = (rel) => { try { return JSON.parse(read(join(ROOT, rel))) } catch (error) { return instrumentFail(`讀不出 ${rel}(${error.message})`) } }
+const huskyFiles = gitFiles.filter((p) => p.startsWith('.husky/') && !p.startsWith('.husky/_/')).map((p) => p.slice('.husky/'.length))
+const desiredGithub = readJsonOrFail('infra/governance/desired/github.json')
+const protectionProfiles = Object.keys(desiredGithub.profiles ?? {})
+if (!protectionProfiles.length) instrumentFail('infra/governance/desired/github.json 沒有任何 profile —— GitHub 端保護設定的應有集合算不出來')
+const managedRepos = readJsonOrFail('infra/governance/inventory/managed-repos.json')
+const consumerRepos = (managedRepos.repositories ?? []).filter((repo) => repo?.role && repo.role !== 'authority').map((repo) => repo.id)
+const classification = readJsonOrFail('infra/governance/protected-root-classification.json')
+// 出貨給消費端的產生檢視:protected-root-classification 的 generated-output 裡,路徑在消費端那幾棵樹(fork 檢視 / product-template 酬載 / template 鏡像)
+const CONSUMER_VIEW = /^(?:packages\/design-system\/ds-canonical\/fork(?:\/|$)|packages\/design-system\/product-template(?:\/|$)|template\/)/
+const consumerViews = (classification.entries ?? []).filter((entry) => entry?.classification === 'generated-output' && CONSUMER_VIEW.test(String(entry.path))).map((entry) => entry.id)
+const providerRegistry = readJsonOrFail(classification.providerRegistryPath || 'packages/governance/canonical/providers.json')
+const adapterProviders = (providerRegistry.providers ?? []).filter((provider) => provider?.adapter?.generate === true).map((provider) => provider.id)
+if (!adapterProviders.length) instrumentFail('providers.json 沒有任何 adapter.generate = true 的 provider —— provider adapter 的應有集合算不出來')
+// hook 的事實(給 judgeDefenses 比宣告 vs 實際):會不會擋、有沒有 CI 那一份、是不是動作守門
+const hookFacts = Object.fromEntries([...registeredHooks].map(([hook, mode]) => [hook, {
+  mode, blocking: BLOCKING_MODES.has(mode), ciCopy: Boolean(hookCiCopies[hook]?.length), guard: Boolean(hookActionGuards[hook]),
+  events: [...new Set((hookMatchers.get(hook) ?? []).map(({ event }) => event))],
+}]))
+// 共用檔怎麼算:hooks 底下沒有註冊的 .sh / .py / .mjs(頂層 `_*.sh`、lib/*)不單獨列清單,但必須被某支已註冊 hook 遞移用到
+//(同 triggerSurfaces 的展開法:本體與它 source / 呼叫到的 hooks 檔);沒人用 = 孤兒共用檔,紅並指名。
+const trackedHookFiles = gitFiles.filter((p) => p.startsWith(HOOKS_REL) && /\.(sh|py|mjs)$/.test(p) && !/\/(tests|retired)\//.test(p))
+// 展開用 git ls-files 的全部 hook 程式檔(含 .py;上面 hookFiles 只收 SURFACE_EXT,.py 不在裡面),去掉註解行再比對檔名
+const trackedHookCode = new Map(trackedHookFiles.map((p) => [p, stripCommentOnlyLines(read(join(ROOT, p)))]))
+const registeredClosure = new Set(trackedHookFiles.filter((p) => registeredHooks.has(p.split('/').pop())))
+for (let grew = true; grew;) {
+  grew = false
+  for (const p of trackedHookFiles) {
+    if (registeredClosure.has(p)) continue
+    const base = p.split('/').pop()
+    if ([...registeredClosure].some((user) => trackedHookCode.get(user)?.includes(base))) { registeredClosure.add(p); grew = true }
+  }
+}
+if (SELFTEST) trackedHookFiles.push(`${HOOKS_REL}lib/_synthetic_orphan_shared.sh`)
+const sharedHookFiles = trackedHookFiles.filter((p) => !registeredHooks.has(p.split('/').pop()))
+const orphanSharedHookFiles = sharedHookFiles.filter((p) => !registeredClosure.has(p)).sort()
+const unregisteredTopLevel = trackedHookFiles.filter((p) => !p.slice(HOOKS_REL.length).includes('/') && !registeredHooks.has(p.split('/').pop()) && !p.split('/').pop().startsWith('_'))
+const defenseInventory = [
+  ...Object.keys(workflows).map((name) => `workflow:${name}`),
+  ...Object.keys(skillTexts).map((name) => `skill:${name}`),
+  ...Object.keys(checks),
+  ...kpDims.map((dim) => `check:knowledge-prune/D${dim}`),
+  ...releaseSteps.map((id) => `release-step:${id}`),
+  ...[...registeredHooks.keys()].map((hook) => `hook:${hook}`),
+  ...huskyFiles.map((file) => `husky:${file}`),
+  ...protectionProfiles.map((profile) => `protection:${profile}`),
+  ...consumerRepos.map((id) => `consumer:${id}`),
+  ...consumerViews.map((id) => `consumer:${id}`),
+  ...adapterProviders.map((id) => `adapter:${id}`),
+  // 閘腳本不逐支列(接線由上面三輪守);只為了「抓哪一類失效」(catches)才登記的閘一列 check:gate/<檔名去 .mjs>,實際有 = 那支腳本在
+  ...defenseRows.filter((row) => /^check:gate\/[\w.-]+$/.test(String(row?.id)) && scripts.includes(`${row.id.slice('check:gate/'.length)}.mjs`)).map((row) => row.id),
+]
+// PR 必過的那支 workflow(release-workflow.json automation.ciWorkflow);讀不到 = 量具失效,不當成「全部都必過」
+const requiredPrWorkflows = (() => {
+  try {
+    const file = JSON.parse(read(join(ROOT, 'infra/governance/release-workflow.json'))).automation?.ciWorkflow?.file
+    if (typeof file !== 'string' || !workflows[file]) instrumentFail(`release-workflow.json automation.ciWorkflow.file(${file})不是存在的 workflow`)
+    return [file]
+  } catch (error) { instrumentFail(`讀不出 release-workflow.json 的 PR 必過 workflow(${error.message})`) }
+})()
+const defenseJudgement = judgeDefenses({
+  rows: defenseRows, inventory: defenseInventory, workflowEvents, skills: skillsWiring, checks, reachOf, requiredPrWorkflows,
+  knowledgePruneTriggered: (skillsWiring['knowledge-prune']?.triggers.length ?? 0) > 0,
+  hooks: hookFacts,
+})
+// 會擋的 hook(outputMode blocking / governance-context-or-block)裡的確定性檢查要有 CI 那一份(rule-placement.md 觸發層級補充 2)。
+// 宣告住 registry.hookCiCopies(hook → 守同一件事的 CI 指令);機器驗那條指令真的在 PR workflow 跑。還沒有的在凍結名單,只准縮。
+// 會擋的輸出模式:blocking / governance-context-or-block(exit 2)與 governance-decision(Stop 回 decision: block,讓回合不結束;
+// 2026-12-07 規格核對:原本漏了這一種,stop_self_audit.sh 不在任何一份名單)。與 scripts/audit-coverage-matrix.mjs 的可擋模式同一組。
+const hookCopyErrors = []
+for (const [hook, targets] of Object.entries(hookCiCopies)) {
+  if (!registeredHooks.has(hook)) { hookCopyErrors.push(`hookCiCopies.${hook}:不是已註冊的 hook`); continue }
+  for (const target of Array.isArray(targets) ? targets : []) {
+    const reach = reachOf(target)
+    if (!reach?.pr) hookCopyErrors.push(`hookCiCopies.${hook}:宣告的 CI 那一份「${target}」PR workflow 跑不到`)
+  }
+}
+const FILE_WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit'])
 const ACTION_GUARD_KINDS = new Set(['action', 'edit-context'])
 for (const [hook, declaration] of Object.entries(hookActionGuards)) {
   const id = `hookActionGuards.${hook}`
@@ -631,6 +698,40 @@ for (const [hook, declaration] of Object.entries(hookActionGuards)) {
       const readers = [...closure].filter(([, code]) => /\bnew_string\b|\bold_string\b|\.content\b/.test(code)).map(([path]) => path.split('/').pop())
       if (readers.length) hookCopyErrors.push(`${id}:kind edit-context 卻讀了寫入的內容(new_string / old_string / content,在 ${readers.join('、')})—— 判的是內容,要 CI 那一份`)
     }
+  }
+}
+// ── 「所有 infra」的其餘兩類(G6):hook 共用檔、只在夜間的 test- 腳本 ──
+const infraErrors = []
+for (const path of orphanSharedHookFiles) infraErrors.push(`hook 共用檔 ${path}:沒有任何已註冊的 hook 遞移用到它(共用檔算在用它的 hook 底下;沒人用 = 孤兒,接上或退役)`)
+for (const path of unregisteredTopLevel) infraErrors.push(`hook ${path}:在 hooks 頂層、沒有註冊、也不是 _ 開頭的共用檔 —— 註冊它(並在清單加 hook: 列)或移走`)
+// 只在夜間的 test- 腳本逐支列(原本只印數):每支歸一個 via —— harness(夜間 harness inventory 點名)/ gate-meta(run-gate-meta-tests.mjs 探索到的配對,
+// 那支執行器 PR 不可達)/ scheduled-workflow(其餘:排程 workflow 跑到);清單 nightlyTests.groups.<via>.members 要與算出來的逐支相同。
+const harnessText = harnessSurfaces.filter((surface) => !surface.path.startsWith('synthetic-')).map((surface) => surface.text).join('\n')
+const pairFiles = new Set(pairs.map(({ file }) => file))
+const nightlyTestVia = (file) => (harnessText.includes(`scripts/${file}`) ? 'harness' : pairFiles.has(file) ? 'gate-meta' : 'scheduled-workflow')
+const nightlyTestsActual = byClass.nightly.filter((file) => file.startsWith('test-') && !SYNTHETICS.includes(file)).sort()
+const nightlyGroups = registry.nightlyTests?.groups
+if (!nightlyGroups || typeof nightlyGroups !== 'object') infraErrors.push('failure-class-registry.json 沒有 nightlyTests.groups —— 只在夜間的 test- 腳本沒有逐支列')
+else {
+  const declaredVia = new Map()
+  for (const [via, group] of Object.entries(nightlyGroups)) {
+    const tag = `nightlyTests.groups.${via}`
+    if (!['harness', 'gate-meta', 'scheduled-workflow'].includes(via)) infraErrors.push(`${tag}:via 只能是 harness / gate-meta / scheduled-workflow`)
+    const asRow = { id: `check:${via}`, trigger: group?.trigger, reason: group?.reason, retire: group?.retire, postSubmitWhy: group?.postSubmitWhy }
+    if (group?.trigger !== 'scheduled' || !isCompatible(asRow)) infraErrors.push(`${tag}:只在夜間跑的測試要宣告 scheduled + 理由(T4 要寫 postSubmitWhy:PR 為什麼裝不下;T3 = 沒 commit 也會變壞)`)
+    if (!(typeof group?.retire === 'string' && group.retire.trim().length >= 10)) infraErrors.push(`${tag}:retire(退場 / 歸位條件)必須寫得出條件`)
+    for (const member of Array.isArray(group?.members) ? group.members : []) {
+      if (declaredVia.has(member)) infraErrors.push(`${tag}:${member} 重複(也在 ${declaredVia.get(member)})`)
+      declaredVia.set(member, via)
+    }
+  }
+  for (const file of nightlyTestsActual) {
+    const via = nightlyTestVia(file)
+    if (!declaredVia.has(file)) infraErrors.push(`nightlyTests:scripts/${file} 只在夜間跑(${via}),清單沒有 —— 加進 nightlyTests.groups.${via}.members,或接進 PR 執行面`)
+    else if (declaredVia.get(file) !== via) infraErrors.push(`nightlyTests:scripts/${file} 清單寫 ${declaredVia.get(file)},實際由 ${via} 跑 —— 改了跑法沒同步`)
+  }
+  for (const [file, via] of declaredVia) {
+    if (!nightlyTestsActual.includes(file)) infraErrors.push(`nightlyTests.groups.${via}:scripts/${file} 已不是只在夜間跑(${scripts.includes(file) ? `現在是 ${classOf(file)}` : '檔案不在了'})—— 從清單移除`)
   }
 }
 const hooksWithoutCiCopy = [...registeredHooks].filter(([hook, mode]) => BLOCKING_MODES.has(mode) && !(hookCiCopies[hook]?.length) && !hookActionGuards[hook]).map(([hook]) => hook).sort()
@@ -793,7 +894,7 @@ for (const f of elsewhereDiff.added) console.log(`  ✗ 新增只在其他面被
 const deviationDiff = ratchet(defenseJudgement.deviations, baseline.triggerDeviations)
 const hookCopyDiff = ratchet(hooksWithoutCiCopy, baseline.hooksWithoutCiCopy)
 const humanDueDiff = ratchet(humanRowsWithoutDue, baseline.humanRowsWithoutDue)
-const defenseErrors = [...defenseJudgement.errors, ...hookCopyErrors]
+const defenseErrors = [...defenseJudgement.errors, ...hookCopyErrors, ...infraErrors]
 console.log(`觸發模型(rule-placement.md「觸發層級」;清單 = failure-class-registry.json defenses ${defenseRows.length} 列):` +
   `實際 ${defenseInventory.length} 道防線;清單錯誤 ${defenseErrors.length} 筆;觸發暫時偏離 ${defenseJudgement.deviations.length} 列(baseline ${baseline.triggerDeviationsCount});` +
   `會擋的 hook 還沒有 CI 那一份 ${hooksWithoutCiCopy.length} 支(baseline ${baseline.hooksWithoutCiCopyCount};已宣告 CI 那一份 ${Object.keys(hookCiCopies).length} 支、動作 / 寫入當下守門 ${Object.keys(hookActionGuards).length} 支)`)
@@ -870,6 +971,14 @@ if (SELFTEST) {
     ['skill:synthetic-multiline-skill', '說明宣稱定期 / 自動(monthly)', true],
     ['hookActionGuards.check_solo_workflow.sh', '', false],
     ['hookActionGuards.check_main_branch_workbench.sh', '', false],
+    ['hook:check_item_list_gap.sh', '只能宣告 pr-ci', true],
+    ['hook:check_solo_workflow.sh', '不得宣告 pr-ci', true],
+    ['hook:synthetic-decision-hook.sh', '實際有、清單沒有', true],
+    ['adapter:codex', '實際有、清單沒有', true],
+    ['check:deep-audit/synthetic-moved-to-pr', '性質變了', true],
+    ['hook:check_layout_space_magic_numbers.sh', '', false],
+    ['adapter:claude', '', false],
+    ['husky:pre-commit', '', false],
   ]
   const thresholdExpected = [
     [`${SYNTHETIC_HOOK_VAR}:SYNTHETIC_GAP_MAX_PX`, thresholdDiff.added, '新增沒有出處'],
@@ -904,6 +1013,21 @@ if (SELFTEST) {
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest 名單 ${id}:${what}`)
   }
+  // G6 名單的兩面(期望值寫死):拿掉的那支真的只在夜間跑 → 紅「清單沒有」;不存在的那支 → 紅「已不是只在夜間跑」;沒人用的共用檔 → 紅
+  const firstNightly = [...(registry.nightlyTests?.groups?.harness?.members ?? [])].length ? nightlyTestsActual.find((file) => !registry.nightlyTests.groups.harness.members.includes(file)) : null
+  const infraExpected = [
+    [`nightlyTests:scripts/${firstNightly}`, '清單沒有'],
+    ['nightlyTests.groups.harness:scripts/test-synthetic-ghost-nightly.mjs', '已不是只在夜間跑'],
+    [`hook 共用檔 ${HOOKS_REL}lib/_synthetic_orphan_shared.sh`, '沒有任何已註冊的 hook'],
+  ]
+  for (const [prefix, phrase] of infraExpected) {
+    const pass = Boolean(firstNightly) && infraErrors.some((error) => error.startsWith(prefix) && error.includes(phrase))
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 所有 infra ${prefix}:應紅(${phrase})`)
+  }
+  const realSharedRed = infraErrors.filter((error) => error.startsWith('hook 共用檔') && !error.includes('_synthetic_orphan_shared.sh'))
+  if (realSharedRed.length) ok = false
+  console.log(`  ${realSharedRed.length ? '✗' : '✓'} selftest 所有 infra:真的共用檔都有已註冊 hook 用到(應綠)${realSharedRed.length ? `,實得 ${realSharedRed.join(' | ')}` : ''}`)
   const humanExpected = [
     ['skill:synthetic-human-due', '', false],
     ['skill:synthetic-human-ghost-path', '不存在', true],

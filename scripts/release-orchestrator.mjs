@@ -7,6 +7,7 @@ import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
 import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth } from './lib/defense-health.mjs'
+import { readFailureClassCoverage } from './lib/failure-class-coverage.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -3475,6 +3476,8 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       humanRows: readHumanDueRows(),
       skillLastRun: skill => (absoluteGitDir ? lastSkillRun(absoluteGitDir, skill) : { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }),
     })
+    // 失效類別 × 儀器 × 紅燈證明(G8):本機讀 registry 與證明檔就算得出,不連網
+    readout.failureClasses = readFailureClassCoverage(ROOT)
     const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')
     defenseHealthCache = complete ? { repository, at: nowMs, readout } : null
     return readout

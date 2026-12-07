@@ -140,7 +140,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 上面 Level 1–9 管「規則住哪」;本節管「檢查什麼時候跑、由誰觸發」。兩軸獨立,新增 / 刪除 / 改任何防線兩題都要答。
 來源:user 2026-12-06 連問(逐字在 `governance/backlog/items.json` BL-279 的 source)。別處(skills/README、knowledge-prune、design-system-audit、failure-class-registry)只放指向,不重寫題目。
 
-**範圍**:所有防線 —— CI job / 排程 workflow / hook / 技能 / 技能裡的**每一項檢查**(deep audit 每條確定性指令、knowledge-prune 每個維度)/ 發版步驟 / 閘腳本。單位是每一項檢查,不是技能。
+**範圍**:所有防線 = 所有 infra —— CI job / 排程 workflow / hook(會擋、不會擋都算;共用檔算在用它的 hook 底下)/ 技能 / 技能裡的**每一項檢查**(deep audit 每條確定性指令、knowledge-prune 每個維度)/ 發版步驟 / 閘腳本(含只在夜間跑的 `test-` 腳本)/ `.husky` / GitHub 端保護設定(ruleset、required check)/ 消費端治理(template、fork 檢視、workspace 裝的那一版)/ provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)。單位是每一項檢查,不是技能。
 
 **決策表**(依序問,第一個「是」就停;括號是清單 `trigger` 的值):
 
@@ -160,7 +160,8 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。判的是動作 / 對話 / 寫入當下狀態(指令、prompt、分支、核准證據)而不是 commit 內容的 hook,沒有可在 CI 重判的東西,改在清單 `hookActionGuards` 宣告伺服器端邊界(或明說沒有);機器驗它不是只判內容(只掛在檔案寫入上、或讀了寫入的字 → 紅)。
 
 **落地**(每處各管一件,不重寫上表):
-- 清單 = `packages/design-system/ds-canonical/references/failure-class-registry.json` 的 `defenses`:workflow / 技能 / deep audit 每條確定性指令 / knowledge-prune 每個維度 / 發版步驟,每道一列 `trigger` / `reason` / 成本 / `retire`(退場條件)。範圍裡另外三種不逐列:會擋的 hook 走同一檔的 `hookCiCopies` / `hookActionGuards`(補充 2),CI job 與閘腳本的接線由 `scripts/gate-reachability-invariant.mjs` 的孤兒 / 只在夜間 / 只在其他面三份名單守。「有沒有真的接上」不寫,由機器從 workflows / registrations.json / package.json / 技能鏈算。`deviation` = 暫時偏離(reason 與 trigger 不相容;或相容、但宣稱的觸發算不到接線),寫原因與何時歸位,進凍結名單只准縮。
+- 清單 = `packages/design-system/ds-canonical/references/failure-class-registry.json` 的 `defenses`:workflow / 技能 / deep audit 每條確定性指令 / knowledge-prune 每個維度 / 發版步驟 / 每支已註冊的 hook / `.husky` 每支 / GitHub 端每個保護 profile / 每個消費 repo 與出貨給消費端的產生檢視 / 每個會產生檢視的 provider,每道一列 `trigger` / `reason` / 成本 / `retire`(退場條件);應有集合由 git ls-files 與宣告檔(registrations.json、`infra/governance/desired/github.json`、`infra/governance/inventory/managed-repos.json`、`infra/governance/protected-root-classification.json`、`packages/governance/canonical/providers.json`)算,少一個就紅並指名。會擋的 hook 另在同一檔的 `hookCiCopies` / `hookActionGuards` 宣告 CI 那一份或伺服器端邊界(補充 2);只在夜間跑的 `test-` 腳本逐支列在同一檔的 `nightlyTests`;其餘閘腳本的接線由 `scripts/gate-reachability-invariant.mjs` 的孤兒 / 只在夜間 / 只在其他面三份名單守。
+- 類別 ↔ 防線:每道防線用 `catches` 宣告它抓哪幾類失效(同一檔的 `classes`);每一類的防線由這個欄位反算,不讀說明散文。protected 類至少一道有紅燈證明(配對 meta-test / `--selftest` / hook 測試)的防線,刪一道讓某類變 0 → 紅並指名那一類(`scripts/audit-failure-class-coverage.mjs`,算法 `scripts/lib/failure-class-coverage.mjs`);這張「失效類別 × 儀器 × 紅燈證明」表的數字印在防線健康。宣告的觸發與實際被誰呼叫(workflow `on:`、hook 的註冊與會不會擋、指令在哪一輪跑)不一致就紅,含反方向:宣稱排程 / 發版、PR 必過的那支卻已跑同一條帶參數的指令 → 性質變了,要換層。「有沒有真的接上」不寫,由機器從 workflows / registrations.json / package.json / 技能鏈算。`deviation` = 暫時偏離(reason 與 trigger 不相容;或相容、但宣稱的觸發算不到接線),寫原因與何時歸位,進凍結名單只准縮。
 - 人為觸發的到期條件(T1「需要人看了由機器偵測並提出」)= `human` / `on-demand` 列的 `humanDue`(什麼改動之後該由人看:路徑前綴 + 新增或改動 + 寫著「什麼時候該跑」的那一句出處);防線健康印「👀 該由人看」(不擋),看完記一筆執行紀錄(`node scripts/lib/defense-health.mjs --record-run=<技能>`)。還寫不出條件的列在 `scripts/gate-reachability-baseline.json` 的 `humanRowsWithoutDue`,只准縮 —— 寫不出出處就不編(M36)。
 - 機器保證 = `scripts/gate-reachability-invariant.mjs`(PR CI):宣稱與接線不符(帶參數的指令要整條指令連參數都在執行面上)、技能說明寫了定期 / 自動卻算不到觸發、清單與實際的 workflow / 技能 / 檢查 / 發版步驟增刪改沒同步、會擋的 hook 沒有 CI 那一份 → 紅(既有欠債在凍結名單,只准縮)。
 - 自我迭代 = `npm run release:status` 的「防線健康」段(release:auto 每輪都印):該出手 vs 成功(該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點;停點登記在 `release-workflow.json` 合併那一步的 `stops`)、排程連紅、假紅按病根歸族、零捕獲的退場候選(交 /knowledge-prune)、到期的 T5 技能;job 耗時對上限沿用同一份輸出既有的「CI 時間餘裕」段(不另算第二份;它同時印 main 最近 10 輪的多輪耗時趨勢:曾 ≥ 80% 或照斜率會在 10 輪內碰到上限的 job,`scripts/release-orchestrator.mjs` 的 `classifyCiDurationTrend`)。讀不到一律標「量不到」,不當成 0(M37 第八種形狀)。
