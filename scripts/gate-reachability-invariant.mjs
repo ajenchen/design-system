@@ -118,6 +118,7 @@ import {
   stripCodeCommentLines,
 } from './lib/workflow-invocation-surface.mjs'
 import { VALUE_ROLE_KINDS } from './lib/defense-health.mjs'
+import { FROZEN_LIST_DUE_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, judgeFrozenLists } from './lib/frozen-list-due.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from './lib/defense-trigger-model.mjs'
 import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, debtIdsOf, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, ruleCoverage, judgeDue, ownSection, sectionOf, verifyDeclarations } from './lib/implements-trace.mjs'
 import { spawnSync } from 'node:child_process'
@@ -805,6 +806,38 @@ else {
     if (!nightlyTestsActual.includes(file)) infraErrors.push(`nightlyTests.groups.${via}:scripts/${file} 已不是只在夜間跑(${scripts.includes(file) ? `現在是 ${classOf(file)}` : '檔案不在了'})—— 從清單移除`)
   }
 }
+// ── 凍結名單的到期日與讀者(G5;BL-279「凍結名單被當成終點」;判定 = lib/frozen-list-due.mjs)──
+// 應有集合 = git 追蹤的 *baseline* / *waiver* / *allowlist* / *exemption* JSON 的每個頂層欄位;每一份都要在 registry frozenListDue 宣告。
+// 讀者「真的讀」:通用讀者 defense-health.mjs 要真的呼叫 frozenListDueFindings;其他讀者的程式碼(去掉註解行)要寫到那個檔名。
+const frozenUnits = []
+for (const file of frozenListFiles(gitFiles)) {
+  let json
+  try { json = JSON.parse(readFileSync(join(ROOT, file), 'utf8')) } catch (error) { instrumentFail(`讀不出凍結名單檔 ${file}(${error.message})`) }
+  frozenUnits.push(...frozenListUnits(file, json))
+}
+if (!frozenUnits.length) instrumentFail('一份凍結名單都沒找到 —— 檔名規則或 git ls-files 壞了(沒量到 ≠ 沒有名單)')
+const frozenDeclared = structuredClone(registry[FROZEN_LIST_DUE_KEY] ?? {})
+if (SELFTEST) {
+  // G5 對照組(期望值寫死):實際多一份沒宣告 → 紅;宣告了、實際沒有 → 紅;shrink-only 沒寫到期日 / 讀者沒讀它 / 到期超過 90 天 → 各紅;
+  // record 有理由 → 綠
+  frozenUnits.push('scripts/synthetic-frozen-baseline.json#undeclared', 'scripts/synthetic-frozen-baseline.json#noDue', 'scripts/synthetic-frozen-baseline.json#deafReader', 'scripts/synthetic-frozen-baseline.json#far', 'scripts/synthetic-frozen-baseline.json#record')
+  const reader = { path: GENERIC_READER, does: '合成:印長度與到期日,過期停' }
+  Object.assign(frozenDeclared, {
+    'scripts/synthetic-frozen-baseline.json#ghost': { kind: 'record', why: '合成:實際已經沒有這一份' },
+    'scripts/synthetic-frozen-baseline.json#noDue': { kind: 'shrink-only', reader },
+    'scripts/synthetic-frozen-baseline.json#deafReader': { kind: 'shrink-only', expires: new Date().toISOString().slice(0, 10), why: '合成:讀者沒有讀它', reader: { path: 'scripts/gate-reachability-baseline.json', does: '合成:這個檔沒寫到合成名單的檔名' } },
+    'scripts/synthetic-frozen-baseline.json#far': { kind: 'shrink-only', expires: '2099-01-01', why: '合成:到期日離今天太遠的一份名單', reader },
+    'scripts/synthetic-frozen-baseline.json#record': { kind: 'record', why: '合成:量測紀錄,不是名單' },
+  })
+}
+const frozenReaderReads = (id, reader) => {
+  if (!gitFiles.includes(reader.path)) return false
+  const code = stripCommentOnlyLines(readFileSync(join(ROOT, reader.path), 'utf8'))
+  if (reader.path === GENERIC_READER) return /\bfrozenListDueFindings\s*\(/.test(code)
+  return code.includes(id.split('#')[0].split('/').pop())
+}
+const frozenJudgement = judgeFrozenLists({ units: frozenUnits, declared: frozenDeclared, today: new Date().toISOString().slice(0, 10), readerReads: frozenReaderReads })
+for (const error of frozenJudgement.errors) infraErrors.push(`凍結名單 ${error}`)
 const hooksWithoutCiCopy = [...registeredHooks].filter(([hook, mode]) => BLOCKING_MODES.has(mode) && !(hookCiCopies[hook]?.length) && !hookActionGuards[hook]).map(([hook]) => hook).sort()
 
 // ── 人為觸發的到期條件(BL-279 規格 (1);rule-placement.md「觸發層級」T1「需要人看了由機器偵測並提出」)──
@@ -1273,6 +1306,7 @@ for (const hook of hookCopyDiff.added) console.log(`  ✗ 新增會擋卻沒有 
 if (deviationDiff.fixed.length) console.log(`↓ 觸發偏離已歸位 ${deviationDiff.fixed.length} 列:${deviationDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
 if (hookCopyDiff.fixed.length) console.log(`↓ 已有 CI 那一份(或已宣告為動作 / 寫入當下守門)的 hook ${hookCopyDiff.fixed.length} 支:${hookCopyDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
 console.log(`人為觸發的到期條件(humanDue):human / on-demand ${humanRowsWithoutDue.length + defenseRows.filter((row) => row?.humanDue && ['human', 'on-demand'].includes(row.trigger)).length} 列,已宣告 ${defenseRows.filter((row) => row?.humanDue).length} 列;還沒有 ${humanRowsWithoutDue.length} 列(baseline ${baseline.humanRowsWithoutDueCount});宣告錯誤 ${humanDueErrors.length} 筆`)
+console.log(`凍結名單(只准縮的名單 / baseline / 豁免清單;G5):從 repo 算出 ${frozenUnits.length} 份,shrink-only ${frozenJudgement.shrinkOnly.length} 份要有到期日與讀者;宣告錯誤 ${frozenJudgement.errors.length} 筆(宣告 = failure-class-registry.json frozenListDue)`)
 for (const error of humanDueErrors) console.log(`  ✗ ${error}`)
 for (const id of humanDueDiff.added) console.log(`  ✗ 新增沒有到期條件的人為觸發列:${id} —— 寫 humanDue(什麼改動之後該由人看 + 出處那一句),或 --update-baseline 讓名單的差異出現在 PR diff 裡`)
 if (humanDueDiff.fixed.length) console.log(`↓ 已宣告到期條件(或已移除)的人為觸發列 ${humanDueDiff.fixed.length} 列:${humanDueDiff.fixed.join(', ')}\n   → 跑 --update-baseline`)
@@ -1469,12 +1503,21 @@ if (SELFTEST) {
     ['nightlyTests.groups.harness:scripts/test-synthetic-ghost-nightly.mjs', '已不是只在夜間跑'],
     [`hook 共用檔 ${HOOKS_REL}lib/_synthetic_orphan_shared.sh`, '沒有任何已註冊的 hook'],
     ['scripts/test-synthetic-elsewhere-only.mjs', '只在其他非 PR 面被提到'],
+    ['凍結名單 scripts/synthetic-frozen-baseline.json#undeclared', '實際有、宣告沒有'],
+    ['凍結名單 scripts/synthetic-frozen-baseline.json#ghost', '宣告有、實際沒有'],
+    ['凍結名單 scripts/synthetic-frozen-baseline.json#noDue', '要寫到期日'],
+    ['凍結名單 scripts/synthetic-frozen-baseline.json#deafReader', '沒有讀它'],
+    ['凍結名單 scripts/synthetic-frozen-baseline.json#far', '超過 90 天'],
   ]
   for (const [prefix, phrase] of infraExpected) {
     const pass = Boolean(firstNightly) && infraErrors.some((error) => error.startsWith(prefix) && error.includes(phrase))
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest 所有 infra ${prefix}:應紅(${phrase})`)
   }
+  const recordRed = infraErrors.filter((error) => error.startsWith('凍結名單 scripts/synthetic-frozen-baseline.json#record'))
+  const realFrozenRed = infraErrors.filter((error) => error.startsWith('凍結名單') && !error.includes('synthetic-frozen-baseline.json'))
+  if (recordRed.length || realFrozenRed.length) ok = false
+  console.log(`  ${recordRed.length || realFrozenRed.length ? '✗' : '✓'} selftest 凍結名單:有理由的 record 與真的每一份宣告都綠(應綠)${recordRed.length || realFrozenRed.length ? `,實得 ${[...recordRed, ...realFrozenRed].join(' | ')}` : ''}`)
   const realSharedRed = infraErrors.filter((error) => error.startsWith('hook 共用檔') && !error.includes('_synthetic_orphan_shared.sh'))
   if (realSharedRed.length) ok = false
   console.log(`  ${realSharedRed.length ? '✗' : '✓'} selftest 所有 infra:真的共用檔都有已註冊 hook 用到(應綠)${realSharedRed.length ? `,實得 ${realSharedRed.join(' | ')}` : ''}`)

@@ -14,7 +14,7 @@ import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
   readThresholdLedger,
-  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings,
+  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
 } from './lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
 
@@ -629,4 +629,37 @@ test('資訊架構:readDefenseHealth 注入的讀法丟錯 → 量不到,不讓�
   })
   assert.deepEqual(health.repositoryIa, { error: '讀不到分類檔' })
   assert.match(formatDefenseHealthLines(health).join('\n'), /資訊架構\(BL-315\):量不到\(讀不到分類檔\)/)
+})
+
+test('凍結名單到期 → 合併前停(G5):只看 shrink-only、到期日當天不算過期、鍵 defense-health/frozen-list-due/<檔>#<欄位>;registry 讀不到 = 量不到', () => {
+  const reader = { path: 'scripts/lib/defense-health.mjs', does: '合成:印長度與到期日,過期停' }
+  const registry = { frozenListDue: {
+    'scripts/x-baseline.json#debt': { kind: 'shrink-only', expires: '2027-03-07', why: '合成:三月初到期的名單', reader },
+    'scripts/x-baseline.json#later': { kind: 'shrink-only', expires: '2027-06-01', why: '合成:六月才到期的名單', reader },
+    'scripts/x-baseline.json#totals': { kind: 'record', why: '合成:合計,不是名單' },
+  } }
+  const K = 'defense-health/frozen-list-due/scripts/x-baseline.json#debt'
+  assert.deepEqual(frozenListDueFindings({ registry, today: '2027-03-07', backlogItems: [] }).expired, [], '到期日當天不算過期')
+  const found = frozenListDueFindings({ registry, today: '2027-03-08', backlogItems: [] })
+  assert.equal(found.total, 2, 'record 不算一份只准縮的名單')
+  assert.deepEqual(found.expired.map((item) => item.key), [K], '只有過期的那一份;還沒到期與 record 不列')
+  const ours = (frozenListDue, items = []) => defenseFindings({ frozenListDue }, items).filter((item) => item.kind === 'frozen-list-due' || item.key === 'defense-health/unmeasured/frozen-list-due')
+  assert.equal(defenseMergeStop({ findings: ours(found) }).stop, true, '過期又沒人點名 → 停')
+  assert.deepEqual(defenseMergeStop({ findings: ours(found) }).findings.map((item) => item.key), [K])
+  const named = frozenListDueFindings({ registry, today: '2027-03-08', backlogItems: [{ id: 'BL-20', status: 'open', evidence: [K] }] })
+  assert.equal(defenseMergeStop({ findings: ours(named, [{ id: 'BL-20', status: 'open', evidence: [K] }]) }).stop, false, '未結待辦整條點名 → 不停')
+  assert.equal(frozenListDueFindings({ registry: null, today: '2027-03-08', backlogItems: [] }), null)
+  assert.deepEqual(ours(null).map((item) => item.key), ['defense-health/unmeasured/frozen-list-due'], 'registry 讀不到 → 量不到(不是 0 份)')
+  assert.match(formatDefenseHealthLines({ schedules: null, frozenListDue: found }).join('\n'), /🚫 凍結名單到期:只准縮的名單 2 份,過期 1 份/)
+  assert.match(formatDefenseHealthLines({ schedules: null, frozenListDue: null }).join('\n'), /凍結名單到期:量不到/)
+})
+
+test('失效類別的發現收進合併前停點(G8 接 cost 的 defenseFindings):protected 類沒有會紅的防線 → 停並指名;都有證明 → 沒有這種發現;表讀不到 → 量不到', () => {
+  const coverage = (proven) => ({ rows: [{ id: 'cls-a', status: 'protected', defenses: ['check:x'], proven: proven ? [{ id: 'check:x', via: 'selftest', evidence: 'scripts/x.mjs --selftest' }] : [] }, { id: 'cls-j', status: 'judgment', defenses: ['skill:y'], proven: [] }], errors: [], totals: {} })
+  const ours = (failureClasses) => defenseFindings({ failureClasses }, []).filter((item) => item.kind === 'failure-class' || item.key === 'defense-health/unmeasured/failure-classes')
+  assert.deepEqual(ours(coverage(false)).map((item) => item.key), ['defense-health/failure-class/cls-a'], 'protected 沒證明 → 一項;judgment 不要求證明')
+  assert.equal(defenseMergeStop({ findings: ours(coverage(false)) }).stop, true)
+  assert.deepEqual(ours(coverage(true)), [], '都有證明 → 沒有這種發現')
+  assert.deepEqual(ours({ error: '讀不到 registry' }).map((item) => item.key), ['defense-health/unmeasured/failure-classes'])
+  assert.deepEqual(defenseFindings({}, []).filter((item) => item.key.includes('failure-class')), [], '沒讀這一段(undefined)不憑空生出發現')
 })

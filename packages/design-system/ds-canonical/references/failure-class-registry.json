@@ -6,7 +6,8 @@
   "addRule": "新 failure class(deep-audit / user 抓 / codex 抓)→ 本 registry 加 row;沒 row 或 status 缺 = gate 紅燈。remediation 落地後把 status 升 protected 並記 landedAt。",
   "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導;技能一次執行的實測可由 scripts/agent-token-readback.mjs --skills 從本機對話紀錄的 attributionSkill 讀回(Claude Code 的紀錄欄位;清單值不自動回寫)—— 防線健康只量 CI job 耗時)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。 human / on-demand 列另寫 humanDue(什麼改動之後該由人看 + 出處那一句,release:status 防線健康提出;還寫不出的在 gate-reachability baseline humanRowsWithoutDue 只准縮)。",
   "classDefenseRule": "classes ↔ defenses 由欄位相連(2026-12-07 G8):defenses[].catches = 這道防線抓哪幾類;每一類的防線由它反算(note 只是說明,機器不讀)。protected 至少一道有紅燈證明(配對 meta-test / --selftest / hook 測試)的防線,judgment 至少一道防線(通常是跑 auditDim 的稽核技能);算法 = scripts/lib/failure-class-coverage.mjs,閘 = scripts/audit-failure-class-coverage.mjs(PR CI),表的數字印在 release:status 防線健康。",
-  "infraRule": "「所有 infra」逐項列(2026-12-07 G6;範圍 = rule-placement.md「觸發層級」):defenses 另收 hook:<每支已註冊的 hook>、husky:<.husky 每支>、protection:<desired/github.json 每個 profile>、consumer:<managed-repos 的消費 repo / 出貨給消費端的產生檢視>、adapter:<providers.json 會產生檢視的 provider>;nightlyTests 逐支列只在夜間跑的 test- 腳本。應有集合由 scripts/gate-reachability-invariant.mjs 從 git ls-files 與宣告檔算,多一個少一個都紅並指名;hook 共用檔不列,但要被某支已註冊的 hook 遞移用到。"
+  "infraRule": "「所有 infra」逐項列(2026-12-07 G6;範圍 = rule-placement.md「觸發層級」):defenses 另收 hook:<每支已註冊的 hook>、husky:<.husky 每支>、protection:<desired/github.json 每個 profile>、consumer:<managed-repos 的消費 repo / 出貨給消費端的產生檢視>、adapter:<providers.json 會產生檢視的 provider>;nightlyTests 逐支列只在夜間跑的 test- 腳本。應有集合由 scripts/gate-reachability-invariant.mjs 從 git ls-files 與宣告檔算,多一個少一個都紅並指名;hook 共用檔不列,但要被某支已註冊的 hook 遞移用到。",
+  "frozenListRule": "凍結名單的到期與讀者(2026-12-07 G5):每一份「只准縮」的名單 / baseline / 豁免清單在 frozenListDue 宣告 kind;shrink-only 要 expires(≤ 90 天)、why、reader { path, does };不是名單的欄位宣告 record 與理由。應有集合由 scripts/lib/frozen-list-due.mjs 從 git 追蹤的 *baseline* / *waiver* / *allowlist* / *exemption* JSON 的頂層欄位算,scripts/gate-reachability-invariant.mjs(PR CI)比對,沒宣告就紅並指名;過期由 release:status 防線健康進合併前停點。"
  },
  "classes": [
   {
@@ -2029,5 +2030,296 @@
    "sha": "7bb520c8712e",
    "reason": "開場檔放什麼的取捨原則;開場檔的大小上限另由 check-agents-bootstrap.mjs A6 管,這段本身是判斷型"
   }
- ]
+ ],
+ "frozenListDue": {
+  "infra/governance/baseline/a11y-baseline.json#fingerprints": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "axe 既有違規的指紋(verify-browser-a11y 對照,新增的違規紅);既有的逐一修掉才能刪;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "infra/governance/baseline/visual/targeted/cell-picker-offset/baseline-pre-d-path-impl.json#pickers": {
+   "kind": "record",
+   "why": "Cell Indicator D 路徑實作前的量測擷取(probe-cell-picker-geometry.mjs 的輸出),是一次性的紀錄,不是只准縮的名單"
+  },
+  "infra/governance/baseline/visual/targeted/cell-picker-offset/baseline-pre-d-path-impl.json#viewport": {
+   "kind": "record",
+   "why": "同一份量測擷取的視窗設定,紀錄,不是名單"
+  },
+  "infra/governance/visual-baseline-review-policy.json#human": {
+   "kind": "record",
+   "why": "視覺基準圖審查政策的設定(誰能核准),不是欠債名單"
+  },
+  "infra/governance/visual-baseline-review-policy.json#managedBroker": {
+   "kind": "record",
+   "why": "視覺基準圖審查政策的設定(代理簽章),不是欠債名單"
+  },
+  "infra/governance/waivers.json#waivers": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "治理豁免清單(每筆自帶 schema 的到期欄);目前 0 筆,新增要有人讀;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "packages/design-system/ds-canonical/references/story-baseline-registry.json#components": {
+   "kind": "record",
+   "why": "每個元件的完整佈局 production canonical story 登記(M23(d) 抄 archetype 用),是登記表,不是欠債名單"
+  },
+  "packages/design-system/ds-canonical/templates/a11y-debt-baseline.json#entries": {
+   "kind": "record",
+   "why": "出貨給消費端的 a11y 欠債基準樣板;名單屬於消費端,到期與讀者由消費端的 governance:check 管"
+  },
+  "packages/design-system/ds-canonical/templates/a11y-debt-baseline.json#registrations": {
+   "kind": "record",
+   "why": "同一份消費端樣板的登記欄,名單屬於消費端"
+  },
+  "scripts/audit-gate-meta-test-coverage.baseline.json#debtReasons": {
+   "kind": "record",
+   "why": "knownDebt 每筆的理由(跟著 knownDebt 一起增減),本身不是另一份名單"
+  },
+  "scripts/audit-gate-meta-test-coverage.baseline.json#knownDebt": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "配對 meta-test 缺漏的既有欠債(檔頭寫明 zero-debt,目前 0 筆);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/audit-gate-meta-test-coverage.baseline.json#redSurface": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "紅面只在排程跑的配對(nightlyOnlyPairs,只准變短):要接進 PR 或說清楚為什麼只能排程;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/audit-orphan-tokens.baseline.json#tokens": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "structural-keep 的孤兒 token(audit-orphan-tokens.mjs 的豁免;依 tokens/orphan-tokens.spec.md);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/benchmark-citation-baseline.json#files": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "世界級對照段缺逐家一手來源的既有段數(benchmark-citation-invariant 棘輪,只准往下);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/content-quality-backtick-baseline.json#files": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "非教學頁 story 畫面上的 Markdown 反引號既有字樣數(audit-content-quality Check 4f 棘輪);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/data-table-baseline-declared.json#entries": {
+   "kind": "record",
+   "why": "DataTable 像素基準的宣告(data-table-baseline-invariant 的輸入),不是欠債名單"
+  },
+  "scripts/data-table-baseline-declared.json#rewrites": {
+   "kind": "record",
+   "why": "DataTable 像素基準的改寫紀錄,不是欠債名單"
+  },
+  "scripts/exemption-expiry-baseline.json#byKind": {
+   "kind": "record",
+   "why": "entries 的分類計數(由 entries 算出),不是另一份名單"
+  },
+  "scripts/exemption-expiry-baseline.json#entries": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "已知無主 / 過期的豁免標記(exemption-expiry-invariant 棘輪):補日期或指標、或拿掉豁免;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-control-group-baseline.json#gates": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "進 required CI 但還沒宣告 @gate-contract 的閘(棘輪,逐步補);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#copiedValues": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "抄值欠債(trace;每筆另有 implementsDue 到期日);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#elsewhereOnly": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "名字像閘、只在其他非 PR 面被提到的腳本(目前 0 支);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#gatesWithoutImplements": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "必須宣告規則出處卻還沒宣告的腳本(trace;每筆另有 implementsDue 到期日);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#hooksWithoutCiCopy": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "會擋卻沒有 CI 那一份的 hook(目前 0 支);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#humanRowsWithoutDue": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "人為觸發列還寫不出到期條件的(寫不出出處就不編,M36);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#implementsDue": {
+   "kind": "record",
+   "why": "上面幾份規則出處欠債每一筆的到期日與理由(implements-debt.mjs judgeDue 讀),是到期紀錄,不是另一份名單"
+  },
+  "scripts/gate-reachability-baseline.json#implementsMissing": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "清單列 / 會擋的 hook 還沒宣告規則出處的(trace;每筆另有 implementsDue 到期日);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#manualOnly": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "刻意只手動跑的孤兒與理由(豁免清單):有 CI 等價物或退役就移除;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#nightlyOnly": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "名字像閘、只在夜間跑得到的腳本(PR 上不會因它變紅);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#orphans": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "沒有任何執行面呼叫的閘 / 測試腳本:接線或退役;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#ruleCoveragePending": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "規則檔還沒有實作宣告也沒列 textOnlyRules 的段(trace;每筆另有 implementsDue 到期日);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#triggerDeviations": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "觸發宣告與決策表不符、或宣稱的觸發算不到接線的防線(每列帶 deviation 寫歸位做法);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#unsourcedThresholds": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "名字像閘的腳本裡還寫不出出處的門檻(寫不出真出處不編,M36);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#valueRoles": {
+   "kind": "record",
+   "why": "已標 @value-role(控制組 / 夾具 / 量具)的常數,是分類紀錄,不是欠債名單"
+  },
+  "scripts/hook-ci-replay-baseline.json#cells": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "會擋的 hook 在 CI 重播時既有的違規格(hook × 事件 × 檔的指紋,只准縮);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/hook-ci-replay-baseline.json#texts": {
+   "kind": "record",
+   "why": "cells 每格的原文(檔頭寫明只給人讀),跟著 cells 增減"
+  },
+  "scripts/hover-own-pair-baseline.json#entries": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "hover-own-pair-invariant 的已知命中(pending / unreachable / documented 三種,新增一律紅);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/story-helper-duplication-baseline.json#groups": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "story 檔之間逐字相同的頂層宣告(棘輪,收斂另排);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/story-layer-drift-baseline.json#files": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "story 漂移每檔每條規則的既有命中數(棘輪,只准往下);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/story-layer-drift-baseline.json#rules": {
+   "kind": "record",
+   "why": "story 漂移閘的規則清單(設定),不是欠債名單"
+  },
+  "scripts/story-layer-drift-baseline.json#totals": {
+   "kind": "record",
+   "why": "files 的合計(由 files 算出),不是另一份名單"
+  }
+ }
 }
