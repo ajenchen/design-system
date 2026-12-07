@@ -278,7 +278,8 @@ function auditInformationArchitecture({ root, present, areasDoc, classify, untra
   for (const path of present) {
     if (classify(path) === 'generated-output') { generatedOwned += 1; continue }
     if (isReferenced(path, index, basenameCount)) continue
-    if (conventionRes.some((re) => re.test(path)) || purposeRes.some((entry) => entry.re.test(path))) { coveredByPurpose += 1; continue }
+    // 根目錄的檔自己就有一筆 charter(kind=file)= 用途已寫明(工具依慣例讀,如 components.json 由 shadcn CLI 讀)
+    if (byPath.get(path)?.kind === 'file' || conventionRes.some((re) => re.test(path)) || purposeRes.some((entry) => entry.re.test(path))) { coveredByPurpose += 1; continue }
     orphans.push(path)
   }
 
