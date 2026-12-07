@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#區間預覽 「| 正在選結束日,開始日已選 | d ≥ 開始日 | [開始日, d] |」 sha:a4f08510e47c
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#區間預覽 「比較只看日,端點帶時間也一樣。」 sha:a4f08510e47c
  * @gate-contract
  *   保證: DatePicker.Range 的「區間預覽」判定(computeRangePreview / rangePreviewModifiers)對每一種狀態都回
  *        date-picker.spec.md「區間預覽」規則表寫的那個區間:選結束日 → [開始日, 停留日]、選開始日 → [停留日, 結束日]、

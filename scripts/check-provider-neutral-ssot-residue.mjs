@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#治理 canonical 「Provider views 只作 discovery/delivery,不得反向成為 semantic owner。」 sha:5b250d674330
 /**
  * Fail-closed guard for the remaining high-risk SSOT authority surfaces.
  *

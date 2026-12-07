@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「by 自動 mirror workflow auto-generate from DS repo」 sha:480ed6c4c496
 // scripts/build-published-template-mirror.mjs — Build published `ds-product-template` repo content from DS repo
 //
 // Per 2026-05-29 monorepo 2-scenario architecture(codex r5 synthesize verdict):

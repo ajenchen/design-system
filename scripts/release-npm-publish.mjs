@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements infra/governance/release-workflow.json#steps.id=publish 「npm-publish-success」 sha:b07e5f5bdaee
 // Publish the exact release train directly through npm Trusted Publishing, then read it back.
 
 import { execFileSync } from 'node:child_process'

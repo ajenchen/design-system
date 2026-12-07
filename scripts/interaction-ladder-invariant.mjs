@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「**互動階梯(2026-09-07 起單調遞增,處處不撞)**」 sha:f671eec6925f
+ * @implements packages/design-system/src/tokens/color/color.spec.md#Hover 換色配對總則 「換成**它自己的配對** —— 同一條色階的下一階」 sha:3df0b4f6c1de
  * @gate-contract
  *   保證: semantic.css 裡每一個 `-hover` token 都跟它的靜止底(與 `-active`,若有)組成一條階梯,兩個主題各驗一次:
  *         同一條階梯的狀態兩兩相異;中性階梯單調遞增、而且 hover 恰好是靜止底的下一階;切換鈕的「未按下 / 已按下」兩條階梯彼此不撞

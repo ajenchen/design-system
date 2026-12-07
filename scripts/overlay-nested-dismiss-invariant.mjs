@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「浮層疊浮層時點外面與 Esc 一樣一層一層關」 sha:d90629eb3dd4
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」 sha:aba48c6a383c
  * @gate-contract
  *   保證: 欄位的彈出層(Select / 可搜尋的 Select / Combobox 兩種搜尋位置 / PeoplePicker 單選與多選 / DatePicker / TimePicker / DropdownMenu)
  *        放在**另一個浮層裡**(Popover 面板、Dialog、Sheet;DataTable 的排序面板與篩選面板)時,「點外面關閉」照樣成立 ——

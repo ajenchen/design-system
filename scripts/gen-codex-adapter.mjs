@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#本專案 AI 治理核心 「不得手改 build graph 宣告的 generated outputs」 sha:546c6e389690
 // Legacy filename, provider-neutral implementation. Canonical content lives under
 // packages/design-system/ds-canonical; every provider surface is a deterministic adapter view.
 
@@ -525,7 +526,9 @@ function semanticFiles(skillRoot) {
 function maskDeclaredIdentifiers(content, identifiers) {
   let masked = content
   for (const identifier of identifiers) masked = masked.split(identifier).join('')
-  return masked
+  // 規則出處宣告(HTML 註解裡的 at-implements 行,rule-placement.md「觸發層級」落地「規則出處」)是指向 repo 檔案的機器中介資料,
+  // 不是技能對某個 provider 的假設 —— AGENTS.md 是 provider-neutral 的開放標準檔名。整行換成空字串(行號不動),不算洩漏。
+  return masked.replace(/<!--[ \t]*@implements(?:-reviewed)?\b[^\n]*?-->/g, '')
 }
 
 function lineAt(content, index) {

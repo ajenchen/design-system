@@ -79,6 +79,10 @@ expect_block "5. sampled components → block" "AUDIT NO-SAMPLE ESCAPE CLAUSE BL
 run_hook "Agent" "audit sweep all 53 dim, heavy agent needed for Dim 25"
 expect_block "6. heavy agent needed → block" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
 
+# 6b. 2026-12-07 BL-311:SKILL「禁含」清單的 subset 單字(原本只認 representative subset)→ BLOCK;第 3 題(沒有 subset)照舊 silent
+run_hook "Agent" "audit Dim 12 DS-wide, scan a subset of components"
+expect_block "6b. bare subset → block" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
+
 # 7. Escape allowlist → silent
 run_hook "Agent" "// @audit-sample-allow: rare integration test scope
 audit Dim 99 sample top 3"

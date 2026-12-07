@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#Connector 幾何 「**圓到線的縫兩端各 8px**,兩端對稱。」 sha:998421a160c7
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#Connector 幾何 「**線最短 = 一個步間距(「線至少一個步間距」),長度不隨說明文字有無變動**。」 sha:998421a160c7
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#水平版步驟名放不下 「水平版步驟名放不下 → 單行截斷,截斷才顯提示;直式折行」 sha:3bd54979be5c
  * @gate-contract
  *   保證: (一)垂直:Steps 垂直排列、**沒有說明文字**時,三個尺寸的連接線都符合 `steps.spec.md`「Connector 幾何」——
  *         線高 ≥ 24px(地板,MUI StepConnector vertical minHeight 24),圓到線的縫兩端各 8px(對稱),而且線長不是「列高的餘數」。

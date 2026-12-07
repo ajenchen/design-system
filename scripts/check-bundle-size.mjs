@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%。」 sha:921321c025de
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「已建成:兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`」 sha:921321c025de
 /**
  * @gate-contract
  *   保證: DS 的兩種體積上限住在同一份檔(packages/design-system/bundle-budget.json),由同一支程式重設:

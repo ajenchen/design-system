@@ -1,4 +1,7 @@
 #!/bin/bash
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements AGENTS.md#治理 canonical 「**行數預算**(數值不在本檔重述):各檔上限 = `check_file_size_budget.sh` 的 case 表」 sha:5b250d674330
 set -uo pipefail
 # PreToolUse Edit/Write/MultiEdit: per-file size budgets for governance files(行數或字數)。
 #

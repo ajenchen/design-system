@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 3 「「一格版面間距」的門檻是固定值、不跟密度走」 sha:797a368beb57
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 3 「兩塊以上 → loose(md、lg 相同)」 sha:797a368beb57
  * @gate-contract
  *   保證: 說明頁(設計原則頁、展示頁、設計規格頁)**每一個**標題區 —— 建置裡全部 story 逐則開、不抽樣 —— 「標題底下幾塊」的判定:
  *         A1 標準密度(md)與寬鬆密度(lg)判得一樣。依據 packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:182

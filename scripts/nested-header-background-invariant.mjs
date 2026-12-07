@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#6. Background ownership 「**核心原則**:Header 自身**不該畫 bg**。bg 永遠屬於「header 所在 surface 層」的職責。」 sha:a4faf2b16834
+ * @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#6. Background ownership 「**transparent**(不傳 bg className,繼承 parent)」 sha:a4faf2b16834
+ * @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#6. Background ownership 「**Overlay header**(Dialog / Sheet / Popover)| **transparent**」 sha:a4faf2b16834
  * nested-header-background-invariant — 設計系統元件裡的巢狀標頭不自畫底色
  *
  * @gate-contract

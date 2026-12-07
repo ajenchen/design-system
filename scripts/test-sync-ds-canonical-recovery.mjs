@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#本專案 AI 治理核心 「**治理／infra 改動只改 canonical owner**,不得手改 build graph 宣告的 generated outputs」 sha:546c6e389690
 // Destructive recovery/idempotence meta-test, isolated in a disposable repository fixture.
 // packages/design-system/ds-canonical is authoritative; only generated provider views are
 // corrupted. The real repository and its dirty worktree are fingerprinted, never rewritten.

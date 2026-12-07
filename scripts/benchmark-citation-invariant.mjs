@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**Benchmark claim 必附 inline source citation**(不可憑印象)」 sha:4469b00436be
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**Component specs 是 zero evidence-debt scope**:`components/**/*.spec.md` 禁止 `@benchmark-unverified` / `@benchmark-unverified-blanket` / `@benchmark-citation-allow`」 sha:4469b00436be
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**逐家比對**:段裡每個被提到的名稱都要有自己的來源」 sha:4469b00436be
 /**
  * @gate-contract
  *   保證: packages/design-system/src 底下每一支 *.spec.md 與 *.tsx(整檔,不只這次改到的字)裡的世界級對照宣稱,

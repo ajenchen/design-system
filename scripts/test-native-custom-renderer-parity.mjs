@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Select/select.spec.md#顯示模式 「**Root invariant:display-layer renderer props 必雙分支(Custom/Native)同消費;新增 renderer-affecting prop 必同步 NativeSelect。**」 sha:d305f906b43c
  * test-native-custom-renderer-parity.mjs — 觸控(native)分支與桌機(custom)分支的
  * display-layer prop 同步契約的機械強制。
  *

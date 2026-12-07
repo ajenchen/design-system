@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「Harness registry 從 checker inventory + execution owner 即時重算；任一 test 改成 external-only 就立即產生 gap 並 fail closed，不靠人工維護總數。」 sha:f836f1d3c682
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fake-green-ratchet 「former browser, build, registry and model gaps use closed fixtures while retaining their live E2E or external-readback owners」 sha:8e8c2feb89e1
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

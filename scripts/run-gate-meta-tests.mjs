@@ -24,6 +24,7 @@
  * 快照裡的 storybook-static 只有一個建置者:`storybook: "lane-build"` 的 lane 在跑任何成員前先 build
  * (build:lib + build-storybook),並宣告 GOVERNANCE_BROWSER_REQUIRED=1。`storybook: "absent"` 的 lane 保證沒有建置;
  * 在那裡印「缺 storybook-static」的 meta-test 是放錯 lane,判紅並指名(不再計成 pass 的略過)。
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:b69ee50bf9fc
  */
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'

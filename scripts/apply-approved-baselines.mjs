@@ -16,6 +16,8 @@
  *       決定路只由那則決定的 commit 改出來的圖照樣套用(版號升級只動 workspace 版號的鎖檔不算依賴變動),收據記決定出處;
  *       判定只比 sha256 與 git 樹,不碰網路、不依機器速度,重跑結果相同(meta-test 的「合格 → 只換兩張」面)
  *
+ * @implements AGENTS.md#自主執行 canonical 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。」 sha:303cd4a664a8
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已拍板決定造成、歸因只來自該決定 commit 的圖,AI 依決定自動套用,不放進審核頁」 sha:7d590f3b5120
  * 把核准過的重拍圖套進 curated 基準(2026-10-14,待辦總帳 R3;2026-12-07 BL-310 加「已拍板決定」那一路)。
  *
  * AGENTS.md「Visual baseline」:user 對 exact image set／UI／UX 語意說「可以改」即拍板,agent 自動套用,禁再要求核准或簽章。

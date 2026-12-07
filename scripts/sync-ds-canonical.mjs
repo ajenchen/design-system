@@ -6,6 +6,7 @@
 //   綠: 正本與 view 一致時 exit 0、印 0 drift;只讀檔比內容,不看時鐘、不連網,重跑結果相同
 // Provider-neutral canonical sync. packages/design-system/ds-canonical is the only owner;
 // .claude/**, .agents/**, and native hook configs are deterministic adapter views.
+// @implements AGENTS.md#本專案 AI 治理核心 「**治理／infra 改動只改 canonical owner**,不得手改 build graph 宣告的 generated outputs」 sha:546c6e389690
 
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

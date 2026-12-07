@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「`scripts/deploy-url.mjs` 存在 + executable + 輸出 production 或 preview URL JSON」 sha:921321c025de
  * deploy-url.mjs — output Netlify deploy URL for current git branch
  *
  * Per user verbatim 2026-05-26:「完成部署之後都應該自動回吐部署的連結,每次必定自動回」

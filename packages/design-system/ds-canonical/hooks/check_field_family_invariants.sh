@@ -34,6 +34,12 @@
 #   A.6: `// @empty-display-allow: <reason>`
 #   (2026-11-27 r72:A.1 / A.3 / A.4 / A.5 / A.6 的豁免一律要「冒號 + 理由」才算 —— 以前檔內只要出現標記字串就放行,
 #    空理由、只在說明文字裡提到標記名也過;A.2 本來就要理由。理由必填、空理由照擋)
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M24 「元件在 disabled state 時,內部所有文字載體(label / value / placeholder / icon)統一切 disabled token(`text-fg-disabled` neutral-6)」 sha:25b0dba689a5
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M4 「Group 必建自己的 Context 告訴 items「你在 group 裡」」 sha:7bf6f4ac31d9
+# @implements packages/design-system/src/components/Field/field.spec.md#Field state machine 「**自己的浮層開著(無 error)**:焦點留在欄位裡或已搬進浮層都算;滑過也不變 | `--primary`(= 聚焦的框)」 sha:d2a15e698432
+# @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值 「空值符號 = **半形 hyphen `-`(U+002D)**,**非**全形 em dash `—`(U+2014)」 sha:061d1cd3e147
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

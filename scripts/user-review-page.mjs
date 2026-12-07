@@ -66,7 +66,7 @@ import { PRODUCT_VISIBLE } from './release-orchestrator.mjs'
 import { lastReleaseTag, resolveCurrentVersion } from './public-surface-invariant.mjs'
 import { decisionCandidates } from './backlog.mjs'
 import { mayContainTestOnlyStory, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
-import { isQuestionInContext, verbatimOnRecord } from './lib/user-verbatim.mjs'
+import { isQuestion, isQuestionInContext, verbatimOnRecord } from './lib/user-verbatim.mjs'
 import { PIXEL_DIFF_PCT_BUDGET, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
 import { PNG as PngImage } from 'pngjs'
 import {
@@ -255,11 +255,15 @@ export function verifyReason(reviewPage, candidate, ctx) {
   }
   if (kind === 'decided') return verifyDecided(reviewPage, candidate, ctx)
   if (kind === 'asked') {
-    // 不是排除:這條改動改由待辦正本那一題決策題代表,頁面「要你決定」一定出現它(decisionCandidates 同一支),「要你看」不重出
-    const item = ctx.backlog.get(reviewPage.backlog)
-    if (!item) return { ok: false, detail: `待辦正本沒有 ${reviewPage.backlog}` }
-    if (!decisionCandidates({ items: [item] }).length) return { ok: false, detail: `${reviewPage.backlog} 不在頁面的決策題裡(要 open / in-progress、不是 userHold、kind user-decision 或 askUser)—— 沒有題目代表它就照常上頁` }
-    return { ok: true, detail: `改由決策題 ${reviewPage.backlog} 代表(頁面「要你決定」)` }
+    // 不是排除:這條改動改由待辦正本那一項代表,「要你看」不重出 —— 還在問 → 頁面「要你決定」(decisionCandidates 同一支);
+    // user 已答、下一版做 → 頁面「已定案、下一版做」一行(userAnswer)。兩種都不是 → 沒有東西代表它,照常上頁
+    const id = reviewPage.backlog
+    const item = ctx.backlog.get(id)
+    if (!item) return { ok: false, detail: `待辦正本沒有 ${id}` }
+    if (decisionCandidates({ items: [item] }).length) return { ok: true, detail: `改由決策題 ${id} 代表(頁面「要你決定」)` }
+    const answer = userAnswer(item)
+    if (answer) return { ok: true, settled: id, detail: `${id} user 已答(${answer.date ?? '日期未寫'}「${answer.quote.slice(0, 30)}…」),下一版做(頁面「已定案、下一版做」)` }
+    return { ok: false, detail: `${id} 不是決策題(open / in-progress、不是 userHold、user-decision 或 askUser),也不是 user 已答的未結 user 類待辦(source 要有一則不全是問句的原話)—— 沒有東西代表它就照常上頁` }
   }
   if (kind === 'docs-only') {
     if (candidate.type !== 'file') return { ok: false, detail: 'docs-only 只用在範例檔' }
@@ -292,6 +296,20 @@ function placeOf(item, found) {
   }
   const e = item.evidence[found.index]
   return { date: (/^(\d{4}-\d{2}-\d{2})/.exec(e) ?? [])[1] ?? null, text: e }
+}
+
+/**
+ * user 已答、還沒做完的 user 類待辦:回最後一則「不全是問句」的 source(原話整則只有問句 = 還沒答,問句 ≠ 定案,M36)。
+ * 判問句只用 lib/user-verbatim.mjs 的 isQuestion,逐個子句判(句末與逗號、分號後斷):
+ * 「可以照你建議，但是…吧？」的「可以照你建議，」不是問句 → 算答了;「這樣可以嗎？」整則是問句 → 不算。
+ */
+const ANSWERED_KINDS = new Set(['user-directed', 'user-decision'])
+const UNFINISHED = new Set(['open', 'in-progress', 'blocked'])
+export function userAnswer(item) {
+  if (!item || !ANSWERED_KINDS.has(item.kind) || !UNFINISHED.has(item.status) || item.userHold) return null
+  const answers = (Array.isArray(item.source) ? item.source : []).filter((x) => typeof x?.quote === 'string'
+    && x.quote.split(/(?<=[，,；;。！!？?\n])/u).some((clause) => clause.trim() && !isQuestion(clause)))
+  return answers.length ? answers[answers.length - 1] : null
 }
 
 function verifyDecided(reviewPage, candidate, ctx) {
@@ -626,7 +644,9 @@ export function classify({ candidates, rows, ctx }) {
       if (!item.reasons.includes(k.detail)) item.reasons.push(k.detail)
     }
   }
-  return { candidates: judged, items: [...items.values()] }
+  // 已定案、下一版做:asked 驗過、由 user 已答的待辦代表的(頁面一行一項)
+  const settled = [...new Set(judged.flatMap((c) => c.checks.filter((k) => k.ok && k.settled).map((k) => k.settled)))]
+  return { candidates: judged, items: [...items.values()], settled }
 }
 
 // ── 頁面 ─────────────────────────────────────────────────────────────────────────
@@ -634,7 +654,7 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const note = (id, hint) => `<div class="note"><!--ai-note:${id}--><p class="hint">${esc(hint)}</p><!--/ai-note:${id}--></div>`
 
 /** 產生頁面(純函式)。回 { html, ids, skeletonDigest } —— html 的標記已帶 digest。 */
-export function renderPage({ version, base, head, repo, items, decisions, preview, images = {} }) {
+export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {} }) {
   const ids = [...items.map((i) => i.id), ...decisions.map((d) => d.id)]
   // 圖只能經產生器放進骨架(ai-note 不准放圖):只收給看項目的 id,其餘一律拒絕
   const stray = Object.keys(images).filter((id) => !ids.includes(id))
@@ -665,6 +685,12 @@ ${note(item.id, '改前 / 改後各是什麼(附量到的數字對規則,【AI �
 ${figs(d.id)}
 ${note(d.id, '選項(附原話、前後圖;先過 Sub-rule 6 四道篩)')}
 </section>`).join('\n')
+  // 已定案、下一版做:每項一行 = 標題 + user 原話逐字 + 目標版(待辦標題裡的「目標 x.y.z」;沒寫照實寫)
+  const done = settled.map((d) => {
+    const answer = userAnswer(d)
+    const target = /目標\s*(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/.exec(d.title ?? '')?.[1]
+    return `<li data-settled-item="${esc(d.id)}">${esc(d.id)} ${esc(d.title)} —— user ${esc(answer?.date ?? '')}「${esc(answer?.quote ?? '')}」—— 目標版:${esc(target ?? '待辦標題沒寫')}</li>`
+  }).join('\n')
   const empty = !items.length && !decisions.length
   const draft = `<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
@@ -679,6 +705,7 @@ ${preview ? `<p>預覽站:<a href="${esc(preview)}">${esc(preview)}</a></p>` : '
 ${decide || '<p>沒有。</p>'}
 <h2>要你看</h2>
 ${look || '<p>沒有。</p>'}
+${done ? `<h2>已定案、下一版做</h2>\n<p>這一版的相關改動不再列進「要你看」:你已經答過,改由下列待辦在下一版做。</p>\n<ul>\n${done}\n</ul>` : ''}
 ${empty ? '<p>這一版沒有要你看或決定的項目;看過預覽站沒問題,說「發版」即可。</p>' : ''}
 </body></html>
 `
@@ -765,7 +792,8 @@ export function run({ base = null, head = 'HEAD', ledgerFile = null, sameMachine
   const candidates = computeCandidates({ changedFiles, readBase: ctx.readBase, readHead: ctx.readHead })
   const result = classify({ candidates, rows, ctx })
   const decisions = decisionCandidates(ctx.backlogDoc)
-  return { base: baseRef, head: headSha, version, ledger, section, rows, ...result, decisions }
+  const settled = result.settled.map((id) => ctx.backlog.get(id)).filter(Boolean)
+  return { base: baseRef, head: headSha, version, ledger, section, rows, ...result, settled, decisions }
 }
 
 function manifestFile() {
@@ -779,13 +807,13 @@ function printTable(r) {
     console.log(`${c.verdict === 'show' ? '給看' : '不給'}\t${c.id}`)
     for (const k of c.checks) console.log(`\t${k.ok ? '✔' : '✘'} ${k.row ?? '(沒有條目)'}:${k.detail}`)
   }
-  console.log(`候選 ${r.candidates.length} 個;給看 ${r.items.length} 項(${r.candidates.filter((c) => c.verdict === 'show').length} 個候選);決策題 ${r.decisions.length} 項(backlog.mjs --decisions)`)
+  console.log(`候選 ${r.candidates.length} 個;給看 ${r.items.length} 項(${r.candidates.filter((c) => c.verdict === 'show').length} 個候選);決策題 ${r.decisions.length} 項(backlog.mjs --decisions);已定案、下一版做 ${r.settled.length} 項`)
 }
 
 // ── selftest(兩面對照:每一種理由各成立一次、各被拿掉 / 改壞一次)──────────────────────
 function selftest() {
   // 夾具待辦編號用拼的:原始碼裡寫成字面 BL 編號會被 backlog.mjs --check 當成指向待辦正本的引用
-  const [B1, B2, B3, B4, B5, B6, B7] = [901, 902, 903, 904, 905, 906, 907].map((n) => `BL-${n}`)
+  const [B1, B2, B3, B4, B5, B6, B7, B8, B9] = [901, 902, 903, 904, 905, 906, 907, 908, 909].map((n) => `BL-${n}`)
   const results = []
   const t = (name, fn) => { try { fn(); results.push([name, true]) } catch (e) { results.push([name, false, e.message]) } }
   const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg}:期望 ${JSON.stringify(b)},實得 ${JSON.stringify(a)}`) }
@@ -810,6 +838,8 @@ function selftest() {
     [B3, { id: B3, status: 'in-progress', source: [{ quote: '高度改成 28 就對了' }] }],
     [B5, { id: B5, status: 'open', kind: 'engineering', askUser: true, title: '不能搬的列:不出把手 vs 停用把手帶原因', source: [{ date: '2026-12-06', quote: '高度改成 28 就對了', ref: '對話' }] }],
     [B6, { id: B6, status: 'open', kind: 'engineering', title: '還沒決定要不要問' }],
+    [B8, { id: B8, status: 'open', kind: 'user-directed', title: '不能搬的列改成停用把手帶原因(目標 9.9.10)', source: [{ date: '2026-12-07', quote: '可以照你建議，但是b其實也是可以在選單出現移動的選項同時 disable並在hover選原因吧？所以沒啥代價？', ref: '對話' }] }],
+    [B9, { id: B9, status: 'open', kind: 'user-directed', title: '只有問句', source: [{ date: '2026-12-07', quote: '這樣會不會像壞掉？選單也要停用嗎？', ref: '對話' }] }],
     [B4, { id: B4, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了吧？你再研究一下', ref: '對話' }],
       evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x:user 回「28 看起來對了」'] }],
   ])
@@ -888,7 +918,7 @@ function selftest() {
     eq(/沒有 user 看過成品的證據/.test(why({ ...ok, seen: undefined })), true, '理由:沒有 seen')
     eq(/^.*seen:/.test(why({ ...ok, seen: '我從來沒說過這句話' })), true, '理由:seen 不在案')
   })
-  t('asked:改由決策題代表 → 不在「要你看」(含【AI 推導】的規格段);題目不在決策題裡 → 上頁', () => {
+  t('asked:改由決策題或 user 已答的待辦代表 → 不在「要你看」(含【AI 推導】的規格段);都不是 → 上頁', () => {
     eq(verdicts({ skip: 'asked', backlog: B5 }).tsx, 'skip', '決策題代表')
     eq(verdicts({ skip: 'asked', backlog: B6 }).tsx, 'show', '不是決策題')
     eq(verdicts({ skip: 'asked', backlog: B1 }).tsx, 'show', 'done 的不是決策題')
@@ -896,6 +926,18 @@ function selftest() {
     const specCand = [{ id: 's', type: 'spec', path: SPEC_PATH, section: '## 尺寸', body: '\n高 28。【AI 推導 2026-12-07】\n', baseBody: '\n高 24。\n' }]
     eq(classify({ candidates: specCand, rows: rowsWith({ skip: 'asked', backlog: B5 }, [SPEC_PATH]), ctx: ctx() }).candidates[0].verdict, 'skip', 'AI 推導的規格段改成問 user')
     eq(reviewPageProblems({ skip: 'asked' }, 'r').length > 0, true, '沒有 backlog')
+    // user 已答、下一版做:原話有一個子句不是問句 → 不上「要你看」,列進「已定案」;原話拿掉 / 整則問句 / 做完 / 暫緩 → 上頁
+    eq(verdicts({ skip: 'asked', backlog: B8 }).tsx, 'skip', 'user 已答(「可以照你建議，」不是問句)')
+    eq(classify({ candidates: cands, rows: rowsWith({ skip: 'asked', backlog: B8 }), ctx: ctx() }).settled, [B8], '列進已定案')
+    eq(verdicts({ skip: 'asked', backlog: B9 }).tsx, 'show', '原話整則是問句')
+    const without = (over) => ctx({ backlog: new Map([...backlog, [B8, { ...backlog.get(B8), ...over }]]) })
+    eq(verdicts({ skip: 'asked', backlog: B8 }, without({ source: [] })).tsx, 'show', '原話拿掉')
+    eq(verdicts({ skip: 'asked', backlog: B8 }, without({ status: 'done' })).tsx, 'show', '做完的不是下一版做')
+    eq(verdicts({ skip: 'asked', backlog: B8 }, without({ userHold: { date: '2026-12-07', quote: '先不做' } })).tsx, 'show', '暫緩的')
+    eq(verdicts({ skip: 'asked', backlog: B8 }, without({ kind: 'engineering' })).tsx, 'show', '不是 user 類')
+    const settledPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [], settled: [backlog.get(B8)], preview: '' }).html
+    eq(settledPage.includes('<h2>已定案、下一版做</h2>') && settledPage.includes('「可以照你建議，但是b其實也是可以在選單出現移動的選項同時 disable並在hover選原因吧？所以沒啥代價？」') && settledPage.includes('目標版:9.9.10'), true, '頁面一行:標題 + 原話逐字 + 目標版')
+    eq(renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [], preview: '' }).html.includes('已定案'), false, '沒有已定案就不出這一區')
     eq(reviewPageProblems({ skip: 'asked', backlog: B5, quote: 'x' }, 'r').length > 0, true, '多欄位')
   })
   t('(c) docs-only:說明頁只改字 → 不上頁;改到元件標籤 / 不是說明頁 → 上頁', () => {
@@ -1103,7 +1145,7 @@ if (isMain) {
     if (args.includes('--page')) {
       const out = opt('out')
       if (!out) throw new Error('--page 要給 --out=<html 路徑>')
-      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: r.decisions, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {} })
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: r.decisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {} })
       writeFileSync(out, page.html)
       const file = manifestFile()
       mkdirSync(dirname(file), { recursive: true })
@@ -1112,7 +1154,7 @@ if (isMain) {
       console.log(`頁面:${out}(${page.ids.length} 項);manifest:${file}`)
       process.exit(0)
     }
-    if (args.includes('--json')) { console.log(JSON.stringify({ base: r.base, head: r.head, version: r.version, candidates: r.candidates, items: r.items.map((i) => ({ id: i.id, reasons: i.reasons, candidates: i.candidates.map((c) => c.id) })) }, null, 2)); process.exit(0) }
+    if (args.includes('--json')) { console.log(JSON.stringify({ base: r.base, head: r.head, version: r.version, candidates: r.candidates, items: r.items.map((i) => ({ id: i.id, reasons: i.reasons, candidates: i.candidates.map((c) => c.id) })), decisions: r.decisions.map((d) => d.id), settled: r.settled.map((d) => d.id) }, null, 2)); process.exit(0) }
     printTable(r)
   } catch (e) {
     console.error(`INSTRUMENT-FAIL user-review-page:${e.message}`)

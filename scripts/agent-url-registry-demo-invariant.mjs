@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。」 sha:fb5a5ca9e53f
 // @font-independent: Range 只取分頁 / 標題 / 連結 / 表頭字的左緣做左緣對齊;字靠左排,左緣不隨字寬變;版面寬度是寫死的視窗寬(1440 / 1180 / 900),不靠字撐,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * Agent 整頁示範閘(story `AgentPanel/展示/UrlRegistryDemo`)—— 2026-09-09 重寫(舞台改 AppShell 主內容 + 浮層收成入口鈕)

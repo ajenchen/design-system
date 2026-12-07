@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#canonical-decision-authority 「user 只拍板產品／UI／UX SSOT 真取捨及可感知／產品語意變更」 sha:36610fbebfe3
+// @implements AGENTS.md#canonical-decision-authority 「僅 login/MFA/OAuth/owner/billing、缺 credential reference」 sha:36610fbebfe3
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'

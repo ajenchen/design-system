@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#固定在畫面右下角 「不傳 `children`(錨點)時,卡片固定在畫面右下角。」 sha:80a408930d40
+// @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#固定在畫面右下角 「只改下面三點(位置、⌥T、Esc),其餘不動。」 sha:80a408930d40
 /**
  * @gate-contract
  *   保證: Coachmark 不指定錨點時「固定在畫面右下角」的三點(packages/design-system/src/components/Coachmark/coachmark.spec.md

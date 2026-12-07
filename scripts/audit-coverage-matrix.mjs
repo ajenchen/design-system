@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit-coverage-matrix --check`(每 dim 的 tier/mechanism 封閉分類、deterministic plan 與 active hook edge 綁定)」 sha:f836f1d3c682
+// @implements-reviewed 2026-12-07: 覆蓋表 rules/*.md 那一列改寫成實況:「規則出處反方向」取代 extract-canonical-rules(它的來源清單不含 rules/*.md);本程式宣告的是 dim tier 那一句,在別列,判定不用改
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「每 dim 必 **DS-wide ALL components**(60+ 元件全掃),不 sample subset」 sha:7c53d307c3b7
 /**
  * audit-coverage-matrix.mjs — Per-dim deterministic script coverage matrix
  *

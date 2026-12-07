@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「sidebar 與 Autodocs 教學內容排除，但仍保留在 story index、direct URL、a11y/interaction runner」 sha:546a6bd720de
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「禁止用 `!autodocs` 代替，也禁止再加 `!dev` / `!test` 把 probe 從 index 或測試面移除」 sha:546a6bd720de
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「讓誤差被下一欄吸收、上限 ±0.5px 不累積,餘數補給最後一欄;撞到 `maxSize` 的欄先凍結再重分配」 sha:291cc320bad6
 // `distributeColumnWidths` 純函式單測 —— 補上「凍結 → 重分配」這條路徑的 runtime 證據。
 //
 // 為什麼需要:I11 / I11b 跑的 story 沒有任何 `meta.maxWidth`,所以撞上限後凍結、重分配剩餘空間

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「兩者出自同一個 mirror 產生器,同版本逐位元相同」 sha:480ed6c4c496
 // scripts/build-product-template-payload.mjs — 把「GitHub 範本 repo」的同一份內容打進 npm 套件(產品範本 payload)
 //
 // 產品 repo 有兩個入口,拿到的檔案必須逐位元相同(路徑、內容、執行權限):

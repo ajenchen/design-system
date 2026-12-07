@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#Independent second opinion 「**Binding 不可用 → 只把該 claim 標 `REVIEW-BLOCKED`,不阻擋其他事**」 sha:892c341a1cd9
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-adaptive-independent-review 「Registered providers resolve the highest policy-eligible certified capability through the provider, capability, certification and invocation registries」 sha:d9dc2fe59557
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import {

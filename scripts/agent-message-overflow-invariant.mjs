@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「**長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」」 sha:6a1612129ca6
+// @implements packages/design-system/src/components/Chip/chip.spec.md#長標籤 「標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤」 sha:66a62e694f2b
+// @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#iconOnly 是 group-level，不是 item-level 「包了 tooltip,選中樣式仍照「狀態」:選中那顆 `data-state="on"`、字與框 = primary」 sha:79592dddb051
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentMessage 長網址 / 長字串不撐破泡泡,附件長檔名截斷 + Tooltip;包在 Tooltip 裡的切換項目選中記號不被蓋掉(BL-146,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════

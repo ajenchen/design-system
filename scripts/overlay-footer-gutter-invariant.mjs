@@ -91,6 +91,9 @@
  *      `--shard=<k>/<n>`(2026-12-07,BL-046):判定那一趟只掃第 k 片 —— story 依建置清單順序編號,編號 % n === k 的歸這一片
  *      (CI matrix 平行,n 片的聯集 = 全掃;本機不分片照舊全掃)。只給判定那一趟用:對照組(--selftest / --selftest-crash)、
  *      --story、--limit、--survey 不分片。三個「全掃卻沒量到 = 不是通過」的地板每一片各自套(分到的那一片沒量到就紅)。
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#底部區域 「**`SurfaceFooter` 的左右內距要對齊誰:對齊「這個浮層的內容左邊界」**」 sha:a6096d7b6e81
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceFooter 「**按鈕照內容寬、不撐滿**」 sha:09abe9a9400c
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceFooter 「主要按鈕(提交)是最右一顆、貼 footer 內容右緣」 sha:09abe9a9400c
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

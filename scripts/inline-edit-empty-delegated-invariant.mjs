@@ -13,6 +13,7 @@
 //
 // Run: `node scripts/inline-edit-empty-delegated-invariant.mjs [--selftest]`(要 storybook-static)
 //
+// @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#空值 「`value` 為空字串 / null(或空陣列)時,view 態顯示 `placeholder`(若有)+ `text-fg-muted`;無 placeholder 則空白。**傳了 `renderRead` 也一樣**:空值不呼叫 `renderRead`,照這一條畫」 sha:4702d80040a3
 // @gate-contract
 //   保證: InlineEdit 傳了 renderRead 時,空值的 view 態照樣顯示 placeholder(看得到的字 = placeholder、掛 data-empty、字色 = --fg-muted、
 //         不呼叫 renderRead);有值時照常委派(畫出 Tag、不掛 data-empty)。字色與同頁 --fg-muted 探針比,不寫死色值。

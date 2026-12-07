@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#教學框的間距與標題 「**教學頁的版面只有一個住所** `src/stories-helpers/examples/tutorial-page.tsx`」 sha:9b73b828467e
+ * @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#教學框的間距與標題 「**規則 ↔ 規則 = 段落 ↔ 段落 = `--layout-space-loose` × 2**」 sha:9b73b828467e
  * @gate-contract
  *   保證: DS 的教學頁(全部 *.principles.stories.tsx,以及 Patterns 文件頁裡用到教學框的 story 檔)的段落 / 規則版面只來自
  *         stories-helpers/examples/tutorial-page.tsx(user 2026-10-07「第一題照你建議」= 建議 ②:規則之間 = 段落之間 = loose × 2、

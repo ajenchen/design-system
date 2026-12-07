@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-readback」 sha:adbe21f60090
 // Read back the exact three-package release train and Trusted Publishing provenance.
 
 import { resolve } from 'node:path'

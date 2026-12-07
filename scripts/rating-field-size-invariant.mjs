@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「**元件只有內容高,列高交給所在的列**(同裸 Switch / 裸 Checkbox)」 sha:542ea08d152b
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#Size 「都不吃 `--field-height-*` 容器」 sha:542ea08d152b
  * @gate-contract
  *   保證: Rating 的尺寸模型逐字符合 rating.spec.md「Size」——(1) 元件只有內容高:根節點**沒有** `h-field-*` / `min-h-field-*` 容器 class,
  *         列高交給所在的列(Field 槽 / 表格 / 列);(2) 尺寸解析序:consumer 明傳 size 最優先 → Field 明確指定的 size → 表格 surface size →

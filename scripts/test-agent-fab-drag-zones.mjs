@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「**指標 x 夾在舞台內再判區(超出右緣讀作右緣;y 不夾)**」 sha:3a4d7bd2a230
 // AgentFab 拖曳磁吸純函式單測 —— 守「拖過視窗右緣、y 在帶內,仍算貼邊」
 // (agent-panel-fab.spec.md「區域 → 落點表」;user 2026-09-04 回報「拖到最右邊放開卻飛回家」)。
 //

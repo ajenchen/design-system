@@ -12,6 +12,8 @@ description: Create-phase workflow for building a new design-system component fr
 This canonical workflow contains a committed inventory of legacy assumptions. Resolve them exactly as follows; an unavailable resolution or inventory drift is `ADAPTER-BLOCKED`:
 
 - `provider-surface-path`: Resolve legacy repository paths through generated views while treating ds-canonical as the semantic owner.
+<!-- @implements AGENTS.md#任務導航表 「**新增元件** | canonical `rules/ui-development.md`「建立 UI 前必讀 / shadcn 元件規範」+ `rules/spec-rules.md` → `/component-quality-gate`」 sha:da382abb6be4 -->
+<!-- @implements AGENTS.md#4-Family Layout Model 「**每元件 spec 第一段必聲明 Layout Family**」 sha:71c327058bb5 -->
 
 # New Component 建立流程(create-phase workflow)
 

@@ -4,6 +4,8 @@ description: UX behavior audit for design-system components and product UI. Chec
 ---
 
 <!-- _generated: canonical provider skill projection; source: skills/ux-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- @implements AGENTS.md#稽核 canonical 「D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢」 sha:899ed713ee1e -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M11 「改完 UI 後 present 前必親自走 7 題 self-test(static / hover / focus-visible / active / keyboard / 範例真實性 / CSS 對稱)」 sha:34854b79c351 -->
 
 # UX Audit — UX 行為稽核
 

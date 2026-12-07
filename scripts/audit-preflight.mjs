@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 0.5 — Preflight 全面盤查 「3. **Coverage matrix**:每原則 → audit dim 對應(N 對應 / NO COVER gap)」 sha:3eee63e99b9c
 /**
  * audit-preflight.mjs — DS audit 全面盤查 preflight(2026-05-15 user directive)
  *

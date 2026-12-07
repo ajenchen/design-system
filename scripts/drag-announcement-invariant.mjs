@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」 sha:ec297f4eaf51
+ * @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「呼叫端傳種類(`'row' | 'column' | 'sort' | 'item' | 'tab'`,產品自己的種類傳 `{ text }`),不傳寫死的字。」 sha:ec297f4eaf51
  * @gate-contract
  *   保證: (靜態)DS 原始碼每個 `<DndContext` 都把 `useDragAccessibility` 的 `accessibility` 整份交給 dnd-kit、渲染 `{<x>.liveRegion}`、
  *         設了 `sensors`,而且有傳 `describe`(念名稱與位置),拖曳結果的名字不拿 dnd-kit 的 id 充數;

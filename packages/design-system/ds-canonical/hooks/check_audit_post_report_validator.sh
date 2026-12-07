@@ -16,6 +16,10 @@
 #       progress artifact 缺 receipt 才 emit recovery context 進下一 turn
 #
 # 對應 SKILL.md `/design-system-audit` Phase 4.5 機械化 trigger(2026-05-17 加)。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 4.5 「回執缺席時 final report 必須 fail closed，不得把 recovery trigger 當作已完成」 sha:477498a919b6
 
 HOOK_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || {
   printf 'GOVERNANCE_INTEGRITY: audit validator hook directory is unavailable\n' >&2
@@ -131,7 +135,8 @@ if [ "$REVIEW_MODE" = required ]; then
 fi
 
 # ─ Validator A: NO-SAMPLE ─────────────────────────────────────────────────
-if grep -qE 'sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|sampled components' "$FILE_PATH" 2>/dev/null; then
+# 清單 = design-system-audit/SKILL.md「禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」」全部 + sampled top / too many to scan;與 stop_self_audit.sh SAMPLE_RE 同一組(2026-12-07 BL-311 對齊,原本少後三項)
+if grep -qE 'sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|sampled components|sample evidence allowed|heavy agent needed|full sweep deferred|too many to scan' "$FILE_PATH" 2>/dev/null; then
   WARNINGS="${WARNINGS}\n  ❌ [A] NO-SAMPLE violation:report 含 sample subset keyword,違反 audit-full-sweep canonical(governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md「Sub-rule 1 — NO-SAMPLE 全盤掃」)"
 fi
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「唯讀診斷、Dashboard/manual、exit 2 fail-closed」 sha:480ed6c4c496
 
 // Netlify onboarding is deliberately Dashboard-only while the reviewed CLI candidate is blocked.
 // This executable is the enforcement SSOT copied into every published product template: it never

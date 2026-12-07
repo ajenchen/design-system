@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md#Story Auto-Compile 「`compile-stories.mjs` 只在 stdout 編譯 canonical rows並驗 drift」 sha:dad08de70a68
 /**
  * Story Auto-Compile — Phase 4(2026-04-24)
  *
