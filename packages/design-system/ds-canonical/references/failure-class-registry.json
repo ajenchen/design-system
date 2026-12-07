@@ -4,7 +4,7 @@
   "invariant": "每類被抓過的 failure class 必須終有 ship 到 consumer 的機械防線(user 2026-07-10 verbatim「建立治理的基本原則」)。status 三態:protected(已有 MECHANICAL_CONSUMER / DS_API_FIXED 防線)/ remediating(必帶 plan 指標)/ judgment(regex 不可判,必帶 auditDim 兜底)。gate = scripts/audit-failure-class-coverage.mjs --check(deep-audit dim 91 chain)。",
   "legacyProvenance": ".claude/logs/failure-class-coverage-matrix.json(2026-07-10 historical snapshot,non-authority；41-agent 對抗 workflow,每 verdict cite 驗證)",
   "addRule": "新 failure class(deep-audit / user 抓 / codex 抓)→ 本 registry 加 row;沒 row 或 status 缺 = gate 紅燈。remediation 落地後把 status 升 protected 並記 landedAt。",
-  "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導、目前沒有任何實測讀回 —— 防線健康只量 CI job 耗時)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。 human / on-demand 列另寫 humanDue(什麼改動之後該由人看 + 出處那一句,release:status 防線健康提出;還寫不出的在 gate-reachability baseline humanRowsWithoutDue 只准縮)。",
+  "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導;技能一次執行的實測可由 scripts/agent-token-readback.mjs --skills 從本機對話紀錄的 attributionSkill 讀回(Claude Code 的紀錄欄位;清單值不自動回寫)—— 防線健康只量 CI job 耗時)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。 human / on-demand 列另寫 humanDue(什麼改動之後該由人看 + 出處那一句,release:status 防線健康提出;還寫不出的在 gate-reachability baseline humanRowsWithoutDue 只准縮)。",
   "classDefenseRule": "classes ↔ defenses 由欄位相連(2026-12-07 G8):defenses[].catches = 這道防線抓哪幾類;每一類的防線由它反算(note 只是說明,機器不讀)。protected 至少一道有紅燈證明(配對 meta-test / --selftest / hook 測試)的防線,judgment 至少一道防線(通常是跑 auditDim 的稽核技能);算法 = scripts/lib/failure-class-coverage.mjs,閘 = scripts/audit-failure-class-coverage.mjs(PR CI),表的數字印在 release:status 防線健康。",
   "infraRule": "「所有 infra」逐項列(2026-12-07 G6;範圍 = rule-placement.md「觸發層級」):defenses 另收 hook:<每支已註冊的 hook>、husky:<.husky 每支>、protection:<desired/github.json 每個 profile>、consumer:<managed-repos 的消費 repo / 出貨給消費端的產生檢視>、adapter:<providers.json 會產生檢視的 provider>;nightlyTests 逐支列只在夜間跑的 test- 腳本。應有集合由 scripts/gate-reachability-invariant.mjs 從 git ls-files 與宣告檔算,多一個少一個都紅並指名;hook 共用檔不列,但要被某支已註冊的 hook 遞移用到。"
  },
@@ -1105,6 +1105,12 @@
    "retire": "M26 改由會擋的機制守、或零捕獲時,交 /knowledge-prune 判退"
   },
   {
+   "id": "hook:check_review_page_publish.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
    "id": "hook:check_sidebar_avatar_canonical.sh",
    "trigger": "pr-ci",
    "reason": "T4",
@@ -1532,6 +1538,10 @@
   "check_main_branch_workbench.sh": {
    "kind": "edit-context",
    "boundary": "判的是「在 protected main 上直接編輯」這個寫入當下的分支狀態,不是內容;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR)"
+  },
+  "check_review_page_publish.sh": {
+   "kind": "action",
+   "boundary": "判的是發布 artifact 當下的頁面內容(claude-artifacts 工具參數),不進 commit;沒有伺服器端邊界。候選與排除理由的確定性部分由 PR CI 的 node scripts/user-review-page.mjs --check(帳本 reviewPage 形狀)與 --selftest 守"
   },
   "check_solo_workflow.sh": {
    "kind": "action",

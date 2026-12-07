@@ -53,7 +53,8 @@ export const SHARD_PARTITIONS = Object.freeze({
  * 或下面當機類以外的 rejectOutputPatterns —— 結束碼 0 不等於完成,只有 EXIT_IMPLIES_COMPLETION 寫出「結束碼 0 ⇒ 輸出條件成立」的出處
  *(讀程式讀到的那一句,test-deep-audit-ci-attestation.mjs 驗那一句還在檔裡)才算;否則那條指令不能由 CI 作證(本機 --execute)。
  * 2026-12-07 trig2b 發現:compile-stories 的計畫拒絕任何 skipped(遷移欠債 = 發現),PR CI 跑 --migration-debt-ratchet、skipped 等於凍結名單就
- * 結束碼 0 —— 兩條是不同的判準,不得互相作證;consumer-setup-governance 的「ℹ pass ≥ 1」在 node --test 0 題時仍是結束碼 0。
+ * 結束碼 0 —— 當時名單有兩支,兩條是不同的判準,不得互相作證(0.1.0-beta.161 meta 名單清空、計畫指令改成 CI 那一行,才進出處表,見表內該列);
+ * consumer-setup-governance 的「ℹ pass ≥ 1」在 node --test 0 題時仍是結束碼 0。
  * 當機類 = node / npm 未捕捉時一定非零結束的那幾種訊息(未捕捉的 import / 語法 / 參照錯誤、npm 錯誤、npx 找不到執行檔)。
  */
 export const CRASH_OUTPUT_PATTERNS = Object.freeze(['Cannot find module', 'SyntaxError', 'ReferenceError', 'npm ERR!', 'could not determine executable'])
@@ -66,6 +67,10 @@ export const EXIT_IMPLIES_COMPLETION = Object.freeze({
   'failure-class-coverage': { file: 'scripts/audit-failure-class-coverage.mjs', quotes: ["errors.push('registry 空", 'if (CHECK) process.exit(1)'], why: 'registry 空是 errors 的一筆,--check 下有 errors 就 exit 1' },
   'consumer-setup-governance': { file: 'scripts/test-setup-governance.mjs', quotes: ['afterEach(() => { completedTests += 1 })', 'if (completedTests === 0) process.exitCode = 1', "assert.ok(completedTests > 0, 'test-setup-governance:0 題跑完"], why: '0 題跑完時 after 斷言失敗、node --test 非零結束;結束碼 0 ⇒ 至少一題跑完且全過 ⇒ ℹ pass ≥ 1(2026-12-07 規格核對必修 3)' },
   'data-table-row-mode': { file: 'scripts/audit-data-table-row-mode-ssot.mjs', quotes: ['if (instrumentFail) process.exit(1)'], why: '量具讀不到要掃的檔 → instrumentFail → exit 1;計畫的「anchor not found」整個 scripts/ 沒有程式印(2026-12-07 git grep 只有計畫本身)' },
+  // 0.1.0-beta.161 meta:計畫指令改成與 PR CI 逐字相同(帶 --migration-debt-ratchet)、凍結名單清空後,棘輪的結束碼 0 才蘊含計畫的完成條件。
+  // 「名單空」是這條蘊含的前提(名單有 N 支時結束碼 0 照樣印「; N skipped」)—— 引句 `const MIGRATION_DEBT = []` 把前提釘住:名單一加回,
+  // test-deep-audit-ci-attestation.mjs 的出處檢查就紅;同檔另有一題實跑假元件樹,證明「有任何略過 ⇒ 結束碼非零」的紅面。
+  'compile-stories': { file: 'scripts/compile-stories.mjs', quotes: ['const MIGRATION_DEBT = []', 'if (ok.length === 0) {', "if (!debt) problems.push(", 'else if (!MIGRATION_DEBT.includes(item.component)) problems.push(', 'if (problems.length) {'], why: '--check 下 0 支一致 → exit 1、任何 drift → exit 1;--migration-debt-ratchet 下每一支略過的元件都成為一筆 problem(不是遷移欠債 → problem;是欠債但不在名單 → problem,名單是空的所以一律是),有 problem 就 exit 1;能走到 exit 0 只剩「≥ 1 支一致、0 drift、0 略過」,那一步無條件印「✅ N component(s) canonical aligned; 0 skipped」(N ≥ 1)= 計畫的 minimumOutputMatches 成立、rejectOutputPatterns 都不中;當機類一律非零結束' },
 })
 
 /** 計畫指令的完成條件是不是「結束碼 0 就成立」(接受規則 7)。純函式。 */

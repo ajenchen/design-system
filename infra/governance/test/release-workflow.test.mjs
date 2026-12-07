@@ -756,7 +756,7 @@ test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 
   assert.equal(thrown.schedules, null, '丟錯 = 量不到,不是「沒有升級」')
   const src = readFileSync(resolve(ROOT, 'scripts/release-orchestrator.mjs'), 'utf8')
   const reportBlock = src.slice(src.indexOf('function printReport('), src.indexOf('function waitForRun('))
-  assert.match(reportBlock, /defenseHealthForReport\(observation\.repository, monitors\)/)
+  assert.match(reportBlock, /defenseHealthForReport\(observation\.repository, monitors, \{ ciHeadroom, version: observation\.version \}\)/, 'CI 時間餘裕交給防線健康(BL-313:每一項發現都要有人點名)')
   assert.match(reportBlock, /formatDefenseHealthLines\(defenseHealth\)/)
   const statusBlock = src.slice(src.indexOf('export function buildFiveStepStatus('), src.indexOf('export function listReleaseTags('))
   assert.doesNotMatch(statusBlock, /defenseHealth/, '防線健康不進五步判定(只有 runner 合併前那一道)')
@@ -767,6 +767,13 @@ test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 
   assert.match(mergeBlock, /stops\?\.includes\(DEFENSE_MERGE_STOP\)/, '合併前必須讀機器正本登記的停點')
   assert.match(mergeBlock, /defenseMergeStop\(report\.defenseHealth\)/, '合併前必須呼叫 defenseMergeStop')
   assert.match(mergeBlock, /DEFENSE_ESCALATION_UNTRACKED/)
+  // BL-279 (8)(2026-12-07 規格核對再驗 D6):只比對上面三串字時,把 `if (mergeStop.stop) {` 改成 `if (false) {` 測試照樣綠。
+  // 釘住行為本身:stop 為真 → 印 DEFENSE_ESCALATION_UNTRACKED 並 return report(不往下走到同意 / 合併),而且這一段在同意判定之前。
+  const stopAt = mergeBlock.indexOf('if (mergeStop.stop) {')
+  assert.ok(stopAt >= 0, '合併前停點必須是 if (mergeStop.stop) { … }(條件寫死成別的 = 停點失效)')
+  const stopBody = mergeBlock.slice(stopAt, mergeBlock.indexOf('\n      }\n', stopAt) + 8)
+  assert.match(stopBody, /^if \(mergeStop\.stop\) \{\n\s+console\.log\(JSON\.stringify\(\{\n\s+status: 'DEFENSE_ESCALATION_UNTRACKED',[\s\S]*\n\s+return report\n\s+\}$/, 'stop 為真時要印 DEFENSE_ESCALATION_UNTRACKED 並 return report')
+  assert.ok(stopAt < mergeBlock.indexOf("incomplete.status === 'awaiting-consent'"), '停點要在發版同意判定之前(同意不能蓋過沒人處理的紅燈)')
   assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked'])
 })
 

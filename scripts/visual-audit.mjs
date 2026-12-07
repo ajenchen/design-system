@@ -51,6 +51,8 @@
  *   --scope=component:NAME          單一元件全 story(e.g. component:DatePicker)
  *   --scope=all                     full DS-wide(release / token 大改 / 季度健檢)
  *   --urls=<csv>                    跑外部 URL(產品 app route,非 Storybook)
+ *   --extra-scenarios=<json>        另加幾則 Storybook story([{ id, file }],只拍圖、沒有斷言;給 user-review-page.mjs --measure
+ *                                   補拍沒有 curated 場景的範例檔。走同一條 Storybook 渲染與穩定截圖路徑,不改 curated 清單與基準圖)
  *
  * ── 使用 ──
  *   npm run visual-audit               # 自動啟 storybook + 跑 Layer A + 關閉(headless)
@@ -730,7 +732,9 @@ async function main() {
 
   // Scope resolution 先做:scope=changed 的 base 解析錯(或沒改到任何元件)要在建 / 開 Storybook 之前就有裁決,
   // 不依賴 storybook-static 存不存在(2026-09-29;CLI 對照組在 scripts/test-visual-audit.mjs)。
-  const scopedScenarios = filterScenarios(ASSERTIONS.scenarios)
+  const extraScenarios = ARGS_KV['--extra-scenarios'] ? JSON.parse(readFileSync(ARGS_KV['--extra-scenarios'], 'utf8')).map(({ id, file }) => ({ id, file })) : []
+  if (extraScenarios.some((x) => typeof x.id !== 'string' || !/^[^/\\]+\.png$/.test(x.file ?? ''))) throw new Error('--extra-scenarios 每則要有 id 與 <名>.png')
+  const scopedScenarios = [...filterScenarios(ASSERTIONS.scenarios), ...extraScenarios]
   if (scopedScenarios.length === 0) {
     // 0 個 scenario:只有 scope=changed 可以合法地不適用,其餘是儀器失效(lib/visual-audit-exit-policy.mjs,2026-09-25 待辦總帳 C5)
     const empty = emptyScopeVerdict({ scope: SCOPE, urls: URLS })

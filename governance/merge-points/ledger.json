@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "about": "合回點實測紀錄(work-process.md「合回點」;BL-313)。寫入者:scripts/agent-token-readback.mjs --record(token / 牆鐘 / 預算 / 技能一次執行由本機對話紀錄讀出;必修數與 CI 第一次讀回由協調者合回步驟帶參數)。一筆 = 一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次(可合回好幾包;CI 紅修正再推仍是同一筆),帶 head(推到 PR、CI 讀回的 commit)與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,寫入者從 git 算)。讀者:scripts/lib/defense-health.mjs classifyMergePoints(release:status 印趨勢,一筆一點;這條分支上每一個合回 merge commit 都要落在一筆的 covers 裡、分支上有合回時這一版至少一筆,缺了 = 量不到,鍵帶讀數;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠 —— 沒有未結待辦點名它的鍵 → release:auto 合併前停)。trackFrom = 起算點(那個 commit 和它之前的合回點不算;ledger 建立前的合回點沒有辦法記),只在建立 ledger 的那次合回設一次。只能由腳本追加,不手改。",
+  "trackFrom": null,
+  "merges": []
+}

@@ -72,7 +72,7 @@ test('execution plan exactly closes the 27 deterministic matrix dimensions and c
   assertDeterministicMatrixParity(state, { repoRoot: ROOT })
   assert.deepEqual([...state.dimensionByNumber.keys()].sort((a, b) => a - b), EXPECTED_DIMS)
   assert.deepEqual(state.commandById.get('code-quality').argv, ['node', 'scripts/code-quality-audit.mjs', '--scope=all', '--check'])
-  assert.deepEqual(state.commandById.get('compile-stories').argv, ['node', 'scripts/compile-stories.mjs', '--all', '--check'])
+  assert.deepEqual(state.commandById.get('compile-stories').argv, ['node', 'scripts/compile-stories.mjs', '--all', '--check', '--migration-debt-ratchet'])
   assert.deepEqual(state.dimensionByNumber.get(14).commandIds, ['naming-structure', 'repository-hygiene'])
   assert.deepEqual(state.commandById.get('repository-hygiene').argv, ['node', 'scripts/repository-hygiene-invariant.mjs', '--profile=authority', '--check'])
   assert.deepEqual(state.commandById.get('visual-theme-density-matrix').argv, ['node', 'scripts/visual-audit.mjs', '--static', '--scope=all', '--matrix=theme-density'])

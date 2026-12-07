@@ -160,6 +160,7 @@
     "test:owner-claims": "node scripts/owner-claims-invariant.mjs && node scripts/owner-claims-invariant.mjs --selftest",
     "test:public-surface": "node scripts/public-surface-invariant.mjs && node scripts/public-surface-invariant.mjs --selftest",
     "test:release-notes-coverage": "node scripts/release-notes-coverage-invariant.mjs && node scripts/release-notes-coverage-invariant.mjs --selftest",
+    "test:review-page": "node scripts/user-review-page.mjs --selftest && node scripts/user-review-page.mjs --check",
     "test:compat-policy": "node scripts/compat-policy-invariant.mjs && node scripts/compat-policy-invariant.mjs --selftest",
     "test:token-allowlist": "node scripts/token-allowlist-invariant.mjs && node scripts/token-allowlist-invariant.mjs --selftest",
     "test:radius-usage": "node scripts/radius-usage-invariant.mjs && node scripts/radius-usage-invariant.mjs --selftest",
