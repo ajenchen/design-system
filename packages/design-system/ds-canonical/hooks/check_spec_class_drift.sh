@@ -30,6 +30,9 @@
 # 判的是「這次寫進去的文字」(NEW_CONTENT),不是 lib/_added_lines.sh 的「新增行」:那支 helper 要讀寫完的檔,
 #   只能在 PostToolUse 用;本 hook 是 PreToolUse(寫入前擋),檔還沒寫,能看的只有寫入內容與磁碟原檔。
 #   Write 送整份檔 → 檔內既有的「固定 h-NN」也會被判(整檔寫入 = 這次寫進去的全部內容,本來就該對)。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「**Code-to-spec reverse drift check**(2026-05-17 user 抓 Phase 1 漏抓 FileViewer h-14 spec drift,新加 dim)」 sha:921321c025de
 
 HOOK_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || {
   printf 'GOVERNANCE_INTEGRITY: spec-class hook directory is unavailable\n' >&2

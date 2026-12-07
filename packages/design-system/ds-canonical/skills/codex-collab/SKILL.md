@@ -2,6 +2,9 @@
 name: codex-collab
 description: Provider-neutral workflow for evidence-complete collaboration with a genuinely independent peer; use when a second opinion or adversarial comparison is required.
 ---
+<!-- @implements AGENTS.md#Independent second opinion 「**只有 task／deliverable 明確要求時才啟動**」 sha:892c341a1cd9 -->
+<!-- @implements AGENTS.md#Independent second opinion 「禁同一 agent 假扮另一 provider」 sha:892c341a1cd9 -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M31 「啟動後 primary author 先完成獨立 Phase A，再由 resolver 選出不同 provider、不同 context、read-only、已認證的 peer」 sha:93d0c754eb00 -->
 
 # Cross-provider collaboration workflow
 

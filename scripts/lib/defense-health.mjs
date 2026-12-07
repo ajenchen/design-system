@@ -7,6 +7,11 @@
 // 只讀:每一個 GitHub 請求都是 GET。誰印:scripts/release-orchestrator.mjs printReport;誰擋:release:auto 合併前
 //(排程升級、或 workflow_run 類防線從沒成功過,又沒有任何未結待辦點名 → 不合併;判定 = defenseMergeStop,停點登記在
 // infra/governance/release-workflow.json 合併那一步的 stops)。
+//
+// 規則的值直接綁規則那一段(value: 的常數值必須以獨立數字出現在引文裡;段落改一字 → 紅,lib/implements-trace.mjs):
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 value:DEFENSE_ESCALATE_NON_GREEN_STREAK sha:bf73e540dd62
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN sha:bf73e540dd62
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 value:SCAN_SIMILAR_BUGS_FIX_COMMITS sha:0a4aecf49523
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

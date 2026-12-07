@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」 sha:291cc320bad6
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta

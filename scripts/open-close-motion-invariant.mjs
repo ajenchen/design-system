@@ -1,5 +1,10 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:ce6bdc6611c5
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:ce6bdc6611c5
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」 sha:7f7ca0354293
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「外框在 `--motion-duration-surface` 250ms 內從舊寬滑到新寬,曲線 `--motion-easing-standard`(兩頭緩:開始慢、中間快、結束慢),中心不動、左右同時長 / 收。只宣告在 `motion-safe:` 底下」 sha:9cb50cb863e6
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「寬度不另外過渡(打開時不會從 0 寬長出來)」 sha:9cb50cb863e6
  * @gate-contract
  *   保證: 全 DS 由 data-state 驅動的開合動畫(浮層進出場:Tooltip / Popover / HoverCard / DropdownMenu 含子選單 / Dialog / Sheet / FileViewer
  *         的遮罩與本體;原地展開收合:TreeView / Accordion / AgentPanel 思考塊)—— (E) 收起動畫跑完的那一刻,收起後的樣子由 CSS 撐住:

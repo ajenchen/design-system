@@ -1,3 +1,5 @@
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)?」 sha:bf73e540dd62
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名那支 workflow 檔,否則 release:auto 停在合併前(`DEFENSE_ESCALATION_UNTRACKED`)」 sha:bf73e540dd62
 name: Packaging canary
 
 # Scheduled/manual monitor for upstream drift between releases(tar 上游修正、DS 鎖檔落後):
@@ -54,3 +56,21 @@ jobs:
           node-version-file: .node-version
       - name: DS dependencies in the lockfile vs range-latest on the registry
         run: node scripts/check-lockfile-lag.mjs
+
+  # 規則出處欠債的到期日(BL-311):scripts/gate-reachability-baseline.json 的 implementsMissing / gatesWithoutImplements
+  # 每一筆在 implementsDue 帶到期日;過期 = 該補 @implements 或照 rule-placement.md「觸發層級」T6 退場 / 併入。
+  # 到期日是「沒有任何 commit 也會變壞」(T3),所以住排程、不住 PR CI(PR CI 只驗有沒有寫、離今天 ≤ 90 天;
+  # 同 exemption-expiry-invariant.mjs 不接 PR CI 的理由:無關的 PR 不因日曆變紅)。
+  implements-due:
+    name: Rule-provenance debt due dates(BL-311)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - name: implementsDue vs today
+        run: node scripts/lib/implements-trace.mjs --due

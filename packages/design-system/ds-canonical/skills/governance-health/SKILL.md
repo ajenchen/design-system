@@ -2,6 +2,8 @@
 name: governance-health
 description: Monthly provider-neutral governance health scan(月度觸發 = `npm run release:status`「防線健康」:本機上次執行紀錄超過 30 天或沒有紀錄就列 🔔 到期,讀不到列量不到;判定在 `scripts/lib/defense-health.mjs` 的 dueAiSkills,跑完照 Phase 5 記一筆). Reads opt-in Git-owned telemetry through the canonical runtime resolver, detects dead hooks/hot files/Meta-Pattern candidates/stale memories/pending corrections, and proposes retire or rule upgrades without mutating policy. Complement to /knowledge-prune.
 ---
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得」 sha:bf73e540dd62 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:bf73e540dd62 -->
 
 # Governance Health — 持續 metric 監控 + auto-propose
 

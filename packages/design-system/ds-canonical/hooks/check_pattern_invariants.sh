@@ -31,6 +31,13 @@
 #   C.6: `// @token-state-allow: <reason>`(any line)
 #   (2026-11-27 r72:C.1 / C.2 / C.4 / C.5 / C.6 / C.7 的豁免一律要「冒號 + 理由」才算 —— 以前檔內只要出現標記字串就放行,
 #    空理由、只在說明文字裡提到標記名也過;C.3 本來就要冒號。理由必填、空理由照擋)
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M25 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」 sha:800c70fa9f47
+# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#多個 Inline Action 並排 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」 sha:9f3590c4b270
+# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
+# @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
+# @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

@@ -7,6 +7,11 @@
 #   1. consumer code quality — unchanged scope: apps/*/src/**/*.[cm]?[jt]sx?
 #   2. DS removed / renamed names (lib/_ds_removed_names.sh) — code = (apps/<app>/)src/**/*.[cm]?[jt]sx? or .css,
 #      doc = docs/**/*.md or governance/overlay.md; node_modules / dist excluded; names only from the corpus.
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)」 sha:7e3afe9d5fa3
+# @implements node_modules/@qijenchen/design-system/src/components/AppShell/app-shell.spec.md#帳號入口(Account entry) 「**Rule:帳號入口只能出現一次**(視覺 SSOT,同 WorkspaceBrand)」 sha:d867267bb1f0
+# @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」 sha:bfdef1483333
 
 set -uo pipefail
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire

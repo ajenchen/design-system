@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#一個項目只有一個指示器 「**「指示器」不限於框。** 底色深一階、邊框變色、選取框、外描邊 —— 都算。」 sha:cd8a1aea8bf6
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「**判準只有一題:它是不是插入點控件?不是 → 畫框。**」 sha:9e16c5f7d9ca
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」 sha:6f89cfc998c1
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點指示器不變條件(跨元件)
 // ═══════════════════════════════════════════════════════════════════════════

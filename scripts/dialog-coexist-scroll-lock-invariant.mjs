@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「並存時**舞台鎖捲動**(它對宿主其餘部分仍然是 modal),**常駐區自己的捲動照常**。」 sha:fb5a5ca9e53f
  * @gate-contract
  *   保證: Dialog 與常駐區並存(`persistentElements`)時,**舞台鎖捲動、常駐區自己的捲動照常**;沒傳 persistentElements 的一般 modal
  *         照舊鎖(dialog.spec.md「並存」→「捲動」;待辦總帳 OE13,user 2026-09-29 原話「第二題照你建議」—— 建議由 AI 提出、user 採納)。

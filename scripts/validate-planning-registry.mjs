@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 9 「`governance/planning/registry.json` 是 inventory／status／executable contract；只有 `active + executable` 可驅動續作」 sha:2d6d61d01b58
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

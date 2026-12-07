@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit-coverage-matrix --check`(每 dim 的 tier/mechanism 封閉分類、deterministic plan 與 active hook edge 綁定)」 sha:ecee93290e15
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「每 dim 必 **DS-wide ALL components**(60+ 元件全掃),不 sample subset」 sha:7c53d307c3b7
 /**
  * audit-coverage-matrix.mjs — Per-dim deterministic script coverage matrix
  *

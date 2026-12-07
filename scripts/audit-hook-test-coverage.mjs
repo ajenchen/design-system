@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit-hook-test-coverage --check`(BLOCKER hook 必有 test)」 sha:ecee93290e15
 // task#5 prevention — BLOCKER hook 必有 test 覆蓋（2026-05-30）。
 //
 // 為何存在：laziness-hunt 抓到 ~22 個 hook 無對應 test_<name>.sh。含 BLOCKER 邏輯（exit 2 / deny /

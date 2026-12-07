@@ -1,3 +1,5 @@
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級」 sha:bf73e540dd62
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名那支 workflow 檔,否則 release:auto 停在合併前(`DEFENSE_ESCALATION_UNTRACKED`)」 sha:bf73e540dd62
 name: Governance harnesses(nightly)
 
 # The full 13-domain governance harness suite is deliberately kept out of the

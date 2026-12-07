@@ -1,3 +1,5 @@
+# @implements AGENTS.md#Git / release canonical 「讀回 GitHub Release」 sha:37f18f7b15fa
+# @implements infra/governance/release-workflow.json#steps.id=readback.completion 「github-release-immutable」 sha:2ca5da0a683f
 name: Release Recover
 
 # Completes the GitHub Release ceremony for a release whose npm publish already

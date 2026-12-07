@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group A — Correctness 「**SSOT dead link** | `xxx.spec.md「HEADING」` pointers that don't resolve to a real heading」 sha:27f5b5409b72
 // Dim 2 deterministic backstop — SSOT 死連結偵測（2026-05-30 從誤分 PURE-JUDGMENT 修正）。
 //
 // 為何存在：dim 2「SSOT dead link」原被歸 PURE-JUDGMENT「sub-agent must DS-wide 全掃 spec.md

@@ -2,6 +2,9 @@
 name: independent-review
 description: Obtain a provider-adaptive, read-only second opinion on product-repository changes from a distinct provider. Use only when the task or deliverable explicitly requests independent review of a product, design-system-consumption, exact-package-upgrade, or canary conclusion; materiality alone does not trigger it.
 ---
+<!-- @implements AGENTS.md#Independent second opinion 「**只有 task／deliverable 明確要求時才啟動**」 sha:892c341a1cd9 -->
+<!-- @implements AGENTS.md#Independent second opinion 「**Binding 不可用 → 只把該 claim 標 `REVIEW-BLOCKED`,不阻擋其他事**」 sha:892c341a1cd9 -->
+<!-- @implements AGENTS.md#Independent second opinion 「禁同一 agent 假扮另一 provider」 sha:892c341a1cd9 -->
 
 # Independent product review
 

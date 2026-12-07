@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8」 sha:7f19a451c22a
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」 sha:acb50d29f904
  * @gate-contract
  *   保證: `PopoverContent coverAnchor`(蓋在錨點上 / 展開型;`packages/design-system/src/components/Popover/popover.spec.md`「蓋在錨點上(展開型)」)
  *         的浮層,畫面上:

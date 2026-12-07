@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/density/density.spec.md#浮層跟觸發點 「**小浮層跟觸發它的那一區;蓋住整頁的浮層跟整頁。**」 sha:64a6080a8376
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M3 「**禁用 `data-density` master switch 鎖浮層**」 sha:4f147c0eb99b
  * @gate-contract
  *   保證: 從「密度和整頁不同的區塊」打開的小浮層,用觸發點那一區的密度。
  *        (user 2026-11-11 決策頁「浮層密度」答「跟按鈕」—— 記在 tokens/density/density.spec.md:55;「哪幾種浮層、各自鎖不鎖」是同檔 :66-71 那張表。

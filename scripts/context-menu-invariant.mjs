@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#禁止事項 「- ❌ 動作**只**放在右鍵裡 —— 觸控、鍵盤、不知道有右鍵的人都找不到;同一組動作另有看得到的入口」 sha:23d173f110d2
+// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#邊界案例 「- **打開選單的那一下放開,不選項目**」 sha:93f668254ed0
+// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#怎麼收起 「同 DropdownMenu「鍵盤操作」與「A11y 預設」(`Esc` 只關最內層、`Tab` 收起全部並往下走、選了項目收起、點外面收起)」 sha:1616c6b6d5a7
 // ═══════════════════════════════════════════════════════════════════════════
 // 右鍵選單 ContextMenu(BL-077,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════

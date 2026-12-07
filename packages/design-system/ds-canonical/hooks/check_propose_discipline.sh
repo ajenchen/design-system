@@ -9,6 +9,9 @@
 #   r3_planning_doc_cite = 原 check_propose_pre_grep_verify.sh(PreToolUse 只寫 stderr、exit 0,模型看不到)併入,
 #   改成 Stop 端會擋;改了什麼、為什麼,寫在 r3 函式上方。
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「propose 給 user 拍板前必 grep DS-wide + Read 相關 spec.md + Read consumer usage 確認 problem 真存在」 sha:a28c8c52cdff
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 「本回合 / 這一則回覆從 transcript 哪一行開始」只在這支 helper 判(2026-11-21,工作包 E7;與 stop_self_audit.sh 共用)。

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/orphan-tokens.spec.md#退場流程 「(二)只有以下全部成立才 retire(原參考檔「Retire criteria 真實 strict」):真實 0 consumer + 不是產品可讀 + 不落任何保留類別」 sha:c6100cdb362a
 // audit-orphan-tokens.mjs — D4 SSOT orphan token detector(2026-05-21 codify per user verbatim
 // 「決策四你他媽仔細給我確認到底該retire的是否真的該retire還是應該結構性保留，請全盤檢查，然後
 // 確認之後請下次不要再煩我，尤其是Palette tier」+「都給我做到好」)。

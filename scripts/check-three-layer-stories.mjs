@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer 「**Component → 三層**(展示/設計規格/設計原則)」 sha:a90615965ba0
 /**
  * check-three-layer-stories.mjs — Deterministic 三層 stories 存在性閘(2026-07-16)。
  *

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit-gate-meta-test-coverage --check`(發現數 = paired owner 數、zero debt;另逐組量紅面在哪個執行面跑 —— pr = required check 的 workflow / nightly = 排程與 harness lane / none,nightly 名單只准變短、none 必須 0)」 sha:ecee93290e15
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:b69ee50bf9fc
 /**
  * @gate-contract
  *   保證: (1) 每一支 checker gate 都有一支 `scripts/test-<閘名>.mjs`,證明它「在該紅的時候會紅」(zero debt);

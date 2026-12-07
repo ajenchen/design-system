@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#負向鐵律 「這是本家族**唯一的單向門** —— 一旦哪天有人把面板包進 `DismissableLayer`(或任何自帶 dismiss 的 Radix primitive:`Popover.Content` / `DropdownMenu.Content` / `Dialog.Content` / `HoverCard.Content`),上表會同時失效,而且**是靜默失效**」 sha:afd3d37a7bb2
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel × DismissableLayer 負向鐵律
 // ═══════════════════════════════════════════════════════════════════════════

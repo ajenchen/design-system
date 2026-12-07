@@ -554,13 +554,21 @@
    "id": "check:deep-audit/build-library",
    "trigger": "pr-ci",
    "reason": "T4",
-   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
+   "implements": [
+    "@implements AGENTS.md#失敗記憶索引 「型別以 `npm run build:lib` 為準,runtime 需 storybook」 sha:b4d9572b8afb",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:bf73e540dd62"
+   ]
   },
   {
    "id": "check:deep-audit/build-storybook",
    "trigger": "pr-ci",
    "reason": "T4",
-   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
+   "implements": [
+    "@implements AGENTS.md#失敗記憶索引 「型別以 `npm run build:lib` 為準,runtime 需 storybook」 sha:b4d9572b8afb",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:bf73e540dd62"
+   ]
   },
   {
    "id": "check:deep-audit/a11y-all-stories",
@@ -572,7 +580,10 @@
    "id": "check:deep-audit/build-production-app",
    "trigger": "pr-ci",
    "reason": "T4",
-   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:921321c025de"
+   ]
   },
   {
    "id": "check:deep-audit/visual-theme-density-matrix",
@@ -601,7 +612,10 @@
     "scripts/test-setup-governance.mjs",
     "scripts/test-verified-exact-npm-runtime.mjs"
    ],
-   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Fork fresh/cached checkout 必顯式跑公開入口 `npm run setup:all`:先依 committed exact package/lock 安裝、驗簽並執行 role hard gate」 sha:921321c025de"
+   ]
   },
   {
    "id": "check:deep-audit/two-scenario-architecture",
@@ -644,7 +658,11 @@
    "trigger": "scheduled",
    "reason": "T4",
    "deviation": "跟 workflow:a11y-and-size.yml 同一件事:應進 PR CI,目前紅、nightly 包在修預算;修綠後移進 ci.yml、本列改 pr-ci",
-   "retire": "移進 PR CI 後改 pr-ci"
+   "retire": "移進 PR CI 後改 pr-ci",
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%」 sha:921321c025de",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:921321c025de"
+   ]
   },
   {
    "id": "check:deep-audit/published-live-deploy",
@@ -744,35 +762,52 @@
    "trigger": "release",
    "reason": "T2",
    "costSeconds": 1800,
-   "retire": "release-workflow.json 換掉這一步時跟著改"
+   "retire": "release-workflow.json 換掉這一步時跟著改",
+   "implements": [
+    "@implements AGENTS.md#Git / release canonical 「編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved」 sha:37f18f7b15fa",
+    "@implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「version-bumped-before-merge」 sha:b07426b73a3d"
+   ]
   },
   {
    "id": "release-step:merge",
    "trigger": "release",
    "reason": "T2",
    "costSeconds": 60,
-   "retire": "release-workflow.json 換掉這一步時跟著改"
+   "retire": "release-workflow.json 換掉這一步時跟著改",
+   "implements": [
+    "@implements AGENTS.md#Git / release canonical 「有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main」 sha:37f18f7b15fa",
+    "@implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:37f18f7b15fa"
+   ]
   },
   {
    "id": "release-step:publish",
    "trigger": "release",
    "reason": "T2",
    "costSeconds": 1800,
-   "retire": "release-workflow.json 換掉這一步時跟著改"
+   "retire": "release-workflow.json 換掉這一步時跟著改",
+   "implements": [
+    "@implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:37f18f7b15fa"
+   ]
   },
   {
    "id": "release-step:readback",
    "trigger": "release",
    "reason": "T2",
    "costSeconds": 1200,
-   "retire": "release-workflow.json 換掉這一步時跟著改"
+   "retire": "release-workflow.json 換掉這一步時跟著改",
+   "implements": [
+    "@implements AGENTS.md#Git / release canonical 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」 sha:37f18f7b15fa"
+   ]
   },
   {
    "id": "release-step:consumer",
    "trigger": "release",
    "reason": "T2",
    "costSeconds": 1800,
-   "retire": "下游改成自己拉版本時退場"
+   "retire": "下游改成自己拉版本時退場",
+   "implements": [
+    "@implements AGENTS.md#Git / release canonical 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:37f18f7b15fa"
+   ]
   }
  ],
  "hookCiCopies": {
@@ -815,5 +850,177 @@
    "kind": "action",
    "boundary": "判的是這一回合的回覆文字與對話紀錄(Stop,decision: block 讓回合不結束),不進 commit;沒有伺服器端邊界"
   }
- }
+ },
+ "textOnlyRules": [
+  {
+   "ref": "AGENTS.md#專案 Stack",
+   "sha": "b3a1b02efa47",
+   "reason": "導航:技術棧說明與指向 tokens README,沒有可判定的條件(stack 本身由 package.json / 建置決定)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#與失敗記憶索引的關係",
+   "sha": "42c3376b26fa",
+   "reason": "說明 meta-principle 與 historical-bugs.md 的分工並指路,沒有可判定的條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M2",
+   "sha": "384d7e1ff0ed",
+   "reason": "要求消費第三方元件前先實測 rendered DOM / 寫 3 行 POC;判斷要讀該 lib 的實際行為,是作者的工作順序,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M5",
+   "sha": "4e1580450032",
+   "reason": "要求 spec 寫明 state 疊加組合;寫齊與否要讀 spec 的語意判斷,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M6",
+   "sha": "f95ce12f04c8",
+   "reason": "stakeholder-visible 產出出稿前跑進階稽核;「是不是給 stakeholder 看」是人的判斷(rule-placement.md 觸發層級 T1),由 /component-quality-gate 等技能流程執行"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M7",
+   "sha": "cddc32ac4718",
+   "reason": "寫完新 protocol / hook 時反向對照既有 M-rule 的作者自檢;M34 的三欄表是提案當下的人工產出,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M8",
+   "sha": "ad14d204fcef",
+   "reason": "訂 cross-component canonical 前的 benchmark 研究要求;M22 的引用閘只管寫下的引用,不判研究做了沒有,這段沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M9",
+   "sha": "cbb19e29be6c",
+   "reason": "predicate / decision tree present 前的 4 題自測,判斷型,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M12",
+   "sha": "e994d39306f3",
+   "reason": "binary strict rule 與 bug fix 前的 benchmark + root invariant 三題自測,判斷型,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/spec-rules.md#Spec 規則(path-scoped)",
+   "sha": "7b3c33789ed7",
+   "reason": "載入範圍說明;實際範圍由同檔 frontmatter paths 決定(governance build graph 原樣投影到 provider view),這句只是給讀者的說明"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/spec-rules.md#SSOT + 邊界案例覆蓋 + 職責分離",
+   "sha": "11808208b281",
+   "reason": "只放指向 references/spec-rules.md 的一行,本段沒有自己的條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#UI 開發 + Tailwind + Token + Props 命名規則(path-scoped)",
+   "sha": "1c34e21fa96b",
+   "reason": "載入範圍說明;實際範圍由同檔 frontmatter paths 決定,這句只是給讀者的說明"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#建立 UI 前必讀",
+   "sha": "a72eb75e48eb",
+   "reason": "建 UI 前的閱讀清單與自我檢查(該讀哪些 spec、先找既有 primitive);個別手刻樣式由各自的閘管,這段本身是閱讀順序,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#Token 命名 4 條硬規則",
+   "sha": "e4d7e4cbbc09",
+   "reason": "token 命名判斷(籠統 / 孤立 / 自創縮寫 / 語義混色名)要讀名字的語意,沒有確定性條件;「禁 primitive 色名作 utility」住 Tailwind 5 條核心,由 check_naming_and_abstraction.sh 管"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#shadcn 元件規範",
+   "sha": "c6721295f8e3",
+   "reason": "結構 idiom 與 cva / Provider 的判斷(Context 是行為狀態還是全域外觀配置)要讀語意,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/story-rules.md#Story 規則(path-scoped)",
+   "sha": "11a33099f52c",
+   "reason": "載入範圍說明與指向 /story-writing;實際範圍由同檔 frontmatter paths 決定"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑(10.x)",
+   "sha": "c12074f12bd1",
+   "reason": "版號以根 package.json 為準(本段明說不寫數字);退場套件不在 package.json,匯入了在建置時就失敗 —— 沒有獨立的判定程式"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/self-verify.md#Self-verify canonical(path-scoped)",
+   "sha": "d3ae867a1ec1",
+   "reason": "載入範圍與這份規則存在的理由,沒有可判定的條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/self-verify.md#強制 trigger condition(滿足任一 → 整 4 階段必跑)",
+   "sha": "ab595b044176",
+   "reason": "什麼改動要走 4 階段自驗的範圍清單;4 階段本身是作者紀律,各階段的機械面列在同檔 Mechanical enforcement(那段有宣告實作)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/self-verify.md#例外 escape(明寫,**不**靠記憶)",
+   "sha": "9ef2c0658a3e",
+   "reason": "可以少跑哪些階段的例外清單,判斷型,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則分層（Level 1–9）— 唯一 taxonomy owner",
+   "sha": "47b5b678bafb",
+   "reason": "home taxonomy 的總述;規則放哪裡是審查判斷(M7 / knowledge-prune),沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 1 — `packages/design-system/ds-canonical/rules/` + `references/`",
+   "sha": "e2fb52d0adf3",
+   "reason": "這個 home 收什麼的定義與判斷法;放對與否是審查判斷,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 2 — 元件 `spec.md`",
+   "sha": "7a2b70c3dcd3",
+   "reason": "這個 home 收什麼的定義與判斷法;放對與否是審查判斷,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 3 — Pattern `spec.md`",
+   "sha": "fe29e0ce9a88",
+   "reason": "這個 home 收什麼的定義與判斷法;放對與否是審查判斷,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 4 — Code",
+   "sha": "ada7ce1759a1",
+   "reason": "這個 home 收什麼的定義與判斷法;放對與否是審查判斷,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 5 — Skill",
+   "sha": "4aab006f8c08",
+   "reason": "這個 home 收什麼的定義與判斷法;技能的觸發由同檔「觸發層級」管(那段有宣告實作)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 7 — Hook",
+   "sha": "cdee798d13dc",
+   "reason": "這個 home 收什麼的定義與判斷法;hook 的 CI 那一份由同檔「觸發層級」補充 2 管(那段有宣告實作)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 8 — Command workflow",
+   "sha": "e20c4dd0ac1c",
+   "reason": "相容層的說明(居民 0、新單步 action 改做 skill);目前沒有閘擋新增 command 檔"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#當前 skill 生態",
+   "sha": "c9abef65097c",
+   "reason": "代表性技能清單,本段明說完整 inventory 以 skills/README.md 為準;沒有可判定的條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#放哪裡 decision flowchart",
+   "sha": "c48290a937c3",
+   "reason": "規則放哪裡的決策流程,判斷型,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#歷史案例:正確 vs 錯誤放置",
+   "sha": "716d931490eb",
+   "reason": "歷史案例,供稽核回顧,不是現行條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#已知但未採納的 Claude Code adapter 能力",
+   "sha": "4966a9529c80",
+   "reason": "未採納能力的紀錄,不是現行條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Shared bootstrap vs canonical Skill 的 signal-to-noise 原則",
+   "sha": "7bb520c8712e",
+   "reason": "開場檔放什麼的取捨原則;開場檔的大小上限另由 check-agents-bootstrap.mjs A6 管,這段本身是判斷型"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "20fe662b674a",
+   "reason": "決策頁只放「要你決定 / 要你看」的內容篩選要讀語意,沒有確定性條件(ask-route.mjs 只認頁名,不判內容)"
+  }
+ ]
 }

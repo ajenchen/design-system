@@ -2,29 +2,38 @@
 /**
  * 規則出處(`@implements`)—— 判定的唯一實作(純函式 + 讀檔;呼叫端 = scripts/gate-reachability-invariant.mjs,PR CI 必過)。
  *
- * 規則住 packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md「觸發層級」落地「規則出處」;
- * 本檔只把它翻成機器判得出的幾條,不重寫規則。
- *
- * 為什麼要有這支(user 2026-05-27「那為何不全部 ssot 都要強制吻合?」、2026-12-07「不管是過去還是未來都應該要確保SSOT?…最佳實務是什麼?」):
- * 既有機器保證的是**內容** SSOT(生成副本、計數、spec 值 ↔ 程式值),沒有保證「規則文字 ↔ 實作它的程式」。
+ * 規則住 packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md「觸發層級」落地「規則出處」
+ * (user 原話逐字在 governance/backlog/items.json BL-311 的 source);本檔只把它翻成機器判得出的幾條,不重寫規則。
  * 錨例 BL-310:scripts/apply-approved-baselines.mjs 引 AGENTS.md「Visual baseline」時漏了「／UI／UX 語意」,實作比規範窄,沒有任何機器抓到。
  *
- * 宣告(寫在程式的註解行;.md 寫在 HTML 註解;清單列寫在 `implements` 字串陣列):
- *   @implements <canonical 檔>#<段標題開頭 | 標記名 | JSON 路徑> 「<該規則的逐字引文(一段子字串即可)>」
- *   @implements-reviewed <YYYY-MM-DD>: <引文改了、為什麼新規則下判定不用改>
+ * 宣告格式(唯一一種;寫在程式的註解行,.md 寫在 HTML 註解,清單列寫在 `implements` 字串陣列;引號一律用「」):
+ *   @implements <canonical 檔>#<段落定位> 「<逐字引文>」 [value:<常數名>] sha:<段落雜湊 12 碼>
+ *   @implements-reviewed <YYYY-MM-DD>: <段落 / 引文改了,為什麼新規則下判定不用改>
+ *   段落定位 = 標記名(`<!-- 名:start -->`)/ M-rule 列(`M23`,表格第一格是 **M23** 的那一列)/ 標題開頭(到下一個同級以上標題)/ JSON 點分路徑(`k=v` 選陣列項)。
+ *   引文只用來定位(必須逐字在該段裡);**綁的是整段**:sha = 該段去掉空白後的 sha256 前 12 碼。
+ *   value:<常數名> = 程式裡那個常數的值必須以獨立數字出現在引文裡(「程式的值 = 規則的值」)。
  * canonical = AGENTS.md、ds-canonical/rules|references|skills、*.spec.md、infra/governance 的 JSON contract(CANONICAL_PATTERNS)。
  *
- * 機器判:
- *   (a) 引文逐字(空白不計)出現在該檔、該段目前的內容裡;對不上 → 紅,並列出**所有**宣告同一段的程式(改規則的人一次看到全部要跟著改的)。
- *   (b) 防線(failure-class-registry.json defenses 每一列、registrations.json 每支會擋的 hook、名字像閘的 scripts)沒有宣告 → 進名單(呼叫端棘輪)。
- *   (c) 引文是不是截斷到改了意思 —— 機器只保證逐字存在,意思由審查讀。
- *   (d) PR 裡某支程式的引文變了,同一個 PR 必須同時改到它的判定(去掉註解的程式碼)或它的測試,否則同處要有新的 `@implements-reviewed`;
- *       都沒有 → 紅(不准只改引文讓它「對得上」)。
- *   另外:PR 改到某個 canonical 段落(即使引文仍對得上)→ 列出宣告該段的程式,給審查讀。
+ * 機器判(全部擋,沒有只印不擋的路徑):
+ *   (a) 段落找得到、引文逐字在段裡、sha 等於該段目前的雜湊;段落任何一字變了 → 宣告該段的實作**一起紅**(訊息列出全部)。
+ *   (b) 防線(清單每一列、會擋的 hook、名字像閘的腳本)沒有宣告 → 進名單(只准縮);每筆要有 90 天內的到期日與理由(PR CI),
+ *       過期由排程紅(`--due`;到期日是 rule-placement.md T3「沒有任何 commit 也會變壞」,無關的 PR 不因日曆變紅)。
+ *   (c) 引文的意思由審查讀;機器保證「整段沒變」。
+ *   (d) PR 裡某支程式的宣告(引文 / sha / 值)變了 → 同一個 PR 必須改到它的判定(去掉註解的程式碼)或配對測試,
+ *       或同處有新的 `@implements-reviewed`;都沒有 → 紅(重蓋 sha 不算「看過」)。
+ *   (e) value:<常數名> 的值對不上引文裡的數字 → 紅。
+ *   (h) 反方向:規則檔(RULE_FILES)的每一段(標題自己的文字、每一列 M-rule)要嘛有宣告實作它(或它的上層標題),
+ *       要嘛列在 failure-class-registry.json `textOnlyRules`(「只有文字、沒有機械面」+ 理由 + sha);兩者皆無 → 紅。
  *
- * 單獨查「誰實作這條規則」:node scripts/lib/implements-trace.mjs --who=<canonical 檔>[#<段>]
+ * 指令:
+ *   node scripts/lib/implements-trace.mjs --who=<canonical 檔>[#<段>]     誰實作這條規則
+ *   node scripts/lib/implements-trace.mjs --check-files=<檔>,<檔>          寫宣告時快速自驗(判定以 gate-reachability-invariant.mjs 為準)
+ *   node scripts/lib/implements-trace.mjs --stamp-files=<檔>,<檔>          把宣告的 sha 蓋成該段目前的雜湊(引文必須已在段裡;
+ *                                                                          重蓋之後 PR 仍要有判定 / 測試 / reviewed 其一,見 (d))
+ *   node scripts/lib/implements-trace.mjs --due [--now=YYYY-MM-DD]          名單到期日(排程 packaging-canary.yml;只用 node 內建)
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './direct-run.mjs'
@@ -37,12 +46,24 @@ export const CANONICAL_PATTERNS = [
   /^infra\/governance\/[^\0]+\.json$/,
 ]
 export const isCanonicalPath = (path) => CANONICAL_PATTERNS.some((pattern) => pattern.test(path))
-/** 引文去掉空白後至少幾個字(太短的引文什麼都證明不了)。 */
-export const MIN_QUOTE_CHARS = 10
 
-const DECL = /@implements\s+([^\s#「]+)#([^「\n]+?)\s*「(.*)」/
+/** 反方向(h)要逐段數的規則檔;section = 只數那一段(含子段)。 */
+export const RULE_FILES = [
+  { file: 'AGENTS.md' },
+  { file: 'packages/design-system/ds-canonical/rules/meta-patterns.md' },
+  { file: 'packages/design-system/ds-canonical/rules/work-process.md' },
+  { file: 'packages/design-system/ds-canonical/rules/spec-rules.md' },
+  { file: 'packages/design-system/ds-canonical/rules/ui-development.md' },
+  { file: 'packages/design-system/ds-canonical/rules/story-rules.md' },
+  { file: 'packages/design-system/ds-canonical/rules/self-verify.md' },
+  { file: 'packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md' },
+  { file: 'packages/design-system/ds-canonical/skills/propose-options/SKILL.md', section: '回覆與決策頁紀律' },
+]
+
+const DECL = /@implements\s+([^\s#「]+)#([^「\n]+?)\s*「(.*)」(?:\s+value:([A-Za-z_$][\w$]*))?(?:\s+sha:([0-9a-f]{12}))?/
 const REVIEWED = /@implements-reviewed\s+(\d{4}-\d{2}-\d{2})\s*[:：]\s*(\S.*)$/
 export const squash = (text) => String(text ?? '').replace(/\s+/g, '')
+export const hashSection = (section) => createHash('sha256').update(squash(section)).digest('hex').slice(0, 12)
 
 /** 一行是不是註解行(只有註解行裡的宣告算數;程式字串裡的範例、夾具不算)。 */
 const commentLine = (line, kind) => {
@@ -56,7 +77,7 @@ export const kindOf = (path) => (/\.(?:mjs|cjs|js|ts)$/.test(path) ? 'js' : /\.m
 
 /**
  * 讀出一段文字裡的宣告。
- * @returns {{ decls: {file:string, anchor:string, quote:string, ref:string, line:number}[], reviewed: string[] }}
+ * @returns {{ decls: {file, anchor, quote, value, sha, ref, line}[], reviewed: string[] }}
  */
 export function parseImplements(text, kind = 'js') {
   const decls = []
@@ -64,41 +85,63 @@ export function parseImplements(text, kind = 'js') {
   String(text ?? '').split('\n').forEach((line, index) => {
     if (!line.includes('@implements') || !commentLine(line, kind)) return
     const r = REVIEWED.exec(line)
-    if (r) { reviewed.push(`${r[1]}: ${r[2].replace(/\s*(?:-->|\*\/)\s*$/, '').trim()}`); return }
+    if (r) { reviewed.push(`${r[1]}: ${r[2].replace(/\s*(?:-->|\*\/|",?)\s*$/, '').trim()}`); return }
     const m = DECL.exec(line)
     if (!m) return
-    const [, file, anchorRaw, quote] = m
+    const [, file, anchorRaw, quote, value, sha] = m
     const anchor = anchorRaw.trim()
-    decls.push({ file, anchor, quote, ref: `${file}#${anchor}`, line: index + 1 })
+    decls.push({ file, anchor, quote, value: value ?? null, sha: sha ?? null, ref: `${file}#${anchor}`, line: index + 1 })
   })
   return { decls, reviewed }
 }
 
-/** 一個 markdown 檔裡 anchor 指的那一段:`<!-- name:start -->…<!-- name:end -->` 標記,或「標題開頭 = anchor」的那個標題到下一個同級以上標題。 */
-export function markdownSection(text, anchor) {
-  const src = String(text ?? '')
-  const start = src.indexOf(`<!-- ${anchor}:start -->`)
-  if (start >= 0) {
-    const end = src.indexOf(`<!-- ${anchor}:end -->`, start)
-    return end >= 0 ? src.slice(start, end) : null
-  }
-  const lines = src.split('\n')
-  const want = squash(anchor)
+const ROW_ID = /^\|\s*\*\*(M\d+)\*\*\s*\|/
+/** markdown 的標題 / M-rule 列大綱(略過程式碼框裡的)。 */
+export function markdownOutline(text) {
+  const lines = String(text ?? '').split('\n')
+  const headings = []
+  const rows = []
   let fence = false
-  let from = -1
-  let level = 0
-  for (let i = 0; i < lines.length; i += 1) {
-    if (/^\s*(?:```|~~~)/.test(lines[i])) { fence = !fence; continue }
-    if (fence) continue
-    const h = /^(#{1,6})\s+(.*)$/.exec(lines[i])
-    if (!h) continue
-    if (from >= 0 && h[1].length <= level) return lines.slice(from, i).join('\n')
-    if (from < 0 && want && squash(h[2]).startsWith(want)) { from = i; level = h[1].length }
+  lines.forEach((line, i) => {
+    if (/^\s*(?:```|~~~)/.test(line)) { fence = !fence; return }
+    if (fence) return
+    const h = /^(#{1,6})\s+(.*)$/.exec(line)
+    if (h) { headings.push({ level: h[1].length, title: h[2], start: i }); return }
+    const r = ROW_ID.exec(line)
+    if (r) rows.push({ id: r[1], start: i, end: i + 1 })
+  })
+  for (let k = 0; k < headings.length; k += 1) {
+    const h = headings[k]
+    h.ownEnd = k + 1 < headings.length ? headings[k + 1].start : lines.length
+    const next = headings.slice(k + 1).find((x) => x.level <= h.level)
+    h.end = next ? next.start : lines.length
   }
-  return from >= 0 ? lines.slice(from).join('\n') : null
+  return { lines, headings, rows }
 }
 
-/** JSON 檔裡 anchor(`a.b.k=v.c`;`k=v` 選陣列裡 k 等於 v 的那一項)底下所有字串值,以 \0 隔開(引文不得跨兩個值)。 */
+/** anchor 在 markdown 裡指的行範圍 [start, end):標記 → M-rule 列 → 標題開頭(到下一個同級以上標題)。 */
+export function markdownRange(text, anchor) {
+  const src = String(text ?? '')
+  const lines = src.split('\n')
+  const startMarker = lines.findIndex((line) => line.includes(`<!-- ${anchor}:start -->`))
+  if (startMarker >= 0) {
+    const endMarker = lines.findIndex((line, i) => i > startMarker && line.includes(`<!-- ${anchor}:end -->`))
+    return endMarker >= 0 ? { start: startMarker, end: endMarker, kind: 'marker' } : null
+  }
+  const outline = markdownOutline(src)
+  const row = outline.rows.find((r) => r.id === anchor.trim())
+  if (row) return { start: row.start, end: row.end, kind: 'row' }
+  const want = squash(anchor)
+  const heading = want && outline.headings.find((h) => squash(h.title).startsWith(want))
+  return heading ? { start: heading.start, end: heading.end, kind: 'heading' } : null
+}
+
+export function markdownSection(text, anchor) {
+  const range = markdownRange(text, anchor)
+  return range ? String(text).split('\n').slice(range.start, range.end).join('\n') : null
+}
+
+/** JSON 檔裡 anchor(`a.b.k=v.c`)底下所有字串值與鍵,以 \0 隔開(引文不得跨兩個值)。 */
 export function jsonSection(text, anchor) {
   let node
   try { node = JSON.parse(text) } catch { return null }
@@ -114,6 +157,7 @@ export function jsonSection(text, anchor) {
     if (typeof value === 'string') out.push(value)
     else if (Array.isArray(value)) value.forEach(visit)
     else if (value && typeof value === 'object') for (const [key, child] of Object.entries(value)) { out.push(key); visit(child) }
+    else if (value !== null && value !== undefined) out.push(String(value))
   }
   visit(node)
   return out.join('\0')
@@ -126,38 +170,63 @@ export function sectionOf(text, file, anchor) {
 }
 
 /** 引文是否逐字(空白不計)在段落裡;JSON 段落以 \0 分隔各值,引文不得跨值。 */
-export const quoteInSection = (section, quote) => section.split('\0').some((part) => squash(part).includes(squash(quote)))
+export const quoteInSection = (section, quote) => squash(quote).length > 0 && section.split('\0').some((part) => squash(part).includes(squash(quote)))
+
+/** 程式裡常數的值:`const NAME = 2` / `NAME=2`(sh);值是另一個常數名就在同檔再找一層。 */
+export function constantValue(text, name) {
+  const src = String(text ?? '')
+  const pick = (id) => new RegExp(`(?:^|[\\s;{(])(?:export\\s+)?(?:const|let|var|readonly)?\\s*${id}\\s*=\\s*(-?\\d[\\d_]*(?:\\.\\d+)?|[A-Za-z_$][\\w$]*)\\b`, 'm').exec(src)?.[1]
+  let value = pick(name)
+  if (value && /^[A-Za-z_$]/.test(value)) value = pick(value)
+  return value && /^-?\d/.test(value) ? value.replace(/_/g, '') : null
+}
+const hasNumber = (text, value) => new RegExp(`(?<![\\d.])${value.replace('.', '\\.')}(?![\\d])`).test(String(text ?? ''))
 
 /**
- * (a)判一組程式的宣告。
- * @param {{ program: string, decls: ReturnType<typeof parseImplements>['decls'] }[]} programs
+ * (a)(e)判一組程式的宣告。
+ * @param {{ program: string, decls: object[], text?: string }[]} programs   text = 程式原文(value: 用)
  * @param {(path: string) => string|null} readCanonical
+ * @returns {{ errors: {program, ref, message}[], byRef: Map<string,string[]>, staleSections: {ref, programs, now}[] }}
  */
 export function verifyDeclarations(programs, readCanonical) {
   const byRef = new Map()
   for (const { program, decls } of programs) for (const d of decls) {
     if (!byRef.has(d.ref)) byRef.set(d.ref, [])
-    byRef.get(d.ref).push(program)
+    if (!byRef.get(d.ref).includes(program)) byRef.get(d.ref).push(program)
   }
   const errors = []
+  const stale = new Map()
   const cache = new Map()
   const read = (file) => { if (!cache.has(file)) cache.set(file, readCanonical(file)); return cache.get(file) }
-  for (const { program, decls } of programs) for (const d of decls) {
+  const all = (ref) => (byRef.get(ref) ?? []).join('、')
+  for (const { program, decls, text: programText } of programs) for (const d of decls) {
     const where = `${program}:${d.line ?? '?'}`
-    const others = (byRef.get(d.ref) ?? []).filter((p) => p !== program)
-    const tail = others.length ? `;同一段的其他實作:${[...new Set(others)].join('、')}` : ''
+    if (d.file === program || program.startsWith(`${d.file}#`)) { errors.push({ program, ref: d.ref, message: `${where} 引的是自己 —— 程式引自己的文字證明不了它實作哪條規則,改引上游的 canonical` }); continue }
     if (!isCanonicalPath(d.file)) { errors.push({ program, ref: d.ref, message: `${where} @implements 指的 ${d.file} 不是 canonical 檔(AGENTS.md / ds-canonical rules|references|skills / *.spec.md / infra/governance 的 JSON)` }); continue }
     const text = read(d.file)
-    if (text === null) { errors.push({ program, ref: d.ref, message: `${where} @implements 指的 ${d.file} 不存在${tail}` }); continue }
+    if (text === null) { errors.push({ program, ref: d.ref, message: `${where} @implements 指的 ${d.file} 不存在;宣告這段的全部實作:${all(d.ref)}` }); continue }
     const section = sectionOf(text, d.file, d.anchor)
-    if (section === null) { errors.push({ program, ref: d.ref, message: `${where} 在 ${d.file} 找不到段落「${d.anchor}」(標題改名 / 搬家沒同步)${tail}` }); continue }
-    if (squash(d.quote).length < MIN_QUOTE_CHARS) { errors.push({ program, ref: d.ref, message: `${where} 引文去掉空白不到 ${MIN_QUOTE_CHARS} 個字 —— 太短的引文證明不了它實作哪條規則` }); continue }
-    if (!quoteInSection(section, d.quote)) errors.push({ program, ref: d.ref, message: `${where} 引文「${d.quote}」不在 ${d.ref} 目前的內容裡 —— 規則改了,實作要跟著看${tail}` })
+    if (section === null) { errors.push({ program, ref: d.ref, message: `${where} 在 ${d.file} 找不到段落「${d.anchor}」(標題改名 / 搬家沒同步);宣告這段的全部實作:${all(d.ref)}` }); continue }
+    if (!quoteInSection(section, d.quote)) { errors.push({ program, ref: d.ref, message: `${where} 引文「${d.quote}」不在 ${d.ref} 目前的內容裡 —— 規則改了;宣告這段的全部實作:${all(d.ref)}` }); continue }
+    const now = hashSection(section)
+    if (!d.sha) errors.push({ program, ref: d.ref, message: `${where} 宣告沒有 sha(段落雜湊)—— 跑 node scripts/lib/implements-trace.mjs --stamp-files=${program.split('#')[0]} 蓋上目前的 ${now}` })
+    else if (d.sha !== now) {
+      if (!stale.has(d.ref)) stale.set(d.ref, { ref: d.ref, now, programs: [] })
+      stale.get(d.ref).programs.push(where)
+    }
+    if (d.value) {
+      const value = constantValue(programText, d.value)
+      if (value === null) errors.push({ program, ref: d.ref, message: `${where} value:${d.value} 在程式裡找不到數字常數 —— 讀不到程式的值就比不了規則的值` })
+      else if (!hasNumber(d.quote, value)) errors.push({ program, ref: d.ref, message: `${where} 程式的 ${d.value} = ${value},但規則引文「${d.quote}」裡沒有這個數 —— 程式的值 ≠ 規則的值` })
+    }
   }
-  return { errors, byRef }
+  for (const { ref, now, programs: list } of stale.values()) {
+    errors.push({ program: list[0].split(':')[0], ref, message: `規則段落 ${ref} 變了(目前雜湊 ${now})—— 宣告這段的實作一起紅:${list.join('、')}。每支:同一個 PR 改判定或配對測試證明新規則的意思,或寫 @implements-reviewed <日期>: <理由>;再 --stamp-files 蓋新雜湊` })
+  }
+  return { errors, byRef, staleSections: [...stale.values()] }
 }
 
-/** 程式的「判定」部分:去掉註解行與宣告行(只改註解 / 引文不算改了判定)。 */
+/** 程式的「判定」部分:去掉註解行與宣告行(只改註解 / 引文 / 雜湊不算改了判定)。 */
 export function logicOf(text, kind) {
   const lines = String(text ?? '').split('\n')
   if (kind === 'md') return lines.filter((line) => !line.includes('@implements')).join('\n')
@@ -166,10 +235,8 @@ export function logicOf(text, kind) {
 }
 
 /**
- * (d)PR 裡引文變了的程式,判定 / 測試 / reviewed 理由至少要動一樣。
- * @param {{ program: string, kind: string, base: string|null, head: string|null, testChanged: boolean }[]} changed
- *   base / head:該程式(或清單列的 JSON 字串)在合併基底 / 目前的原文;testChanged:配對測試在這個 PR 有改
- * @returns {{ program: string, refs: string[], message: string }[]}
+ * (d)PR 裡宣告(引文 / sha / 值 / 段落)變了的程式,判定 / 測試 / reviewed 理由至少要動一樣。
+ * @param {{ program, kind, base: string|null, head: string|null, testChanged: boolean }[]} changed
  */
 export function judgeQuoteChanges(changed) {
   const out = []
@@ -177,55 +244,93 @@ export function judgeQuoteChanges(changed) {
     if (base === null || head === null) continue
     const before = parseImplements(base, kind)
     const after = parseImplements(head, kind)
-    const quotesOf = (decls) => {
+    const keysOf = (decls) => {
       const map = new Map()
-      for (const d of decls) { if (!map.has(d.ref)) map.set(d.ref, new Set()); map.get(d.ref).add(squash(d.quote)) }
+      for (const d of decls) { if (!map.has(d.ref)) map.set(d.ref, new Set()); map.get(d.ref).add(`${squash(d.quote)}\0${d.value ?? ''}\0${d.sha ?? ''}`) }
       return map
     }
-    const b = quotesOf(before.decls)
-    const a = quotesOf(after.decls)
+    const b = keysOf(before.decls)
+    const a = keysOf(after.decls)
     const refs = [...a.keys()].filter((ref) => b.has(ref) && ([...a.get(ref)].some((q) => !b.get(ref).has(q)) || [...b.get(ref)].some((q) => !a.get(ref).has(q))))
-    // 段落改名(同一支程式舊段落的宣告消失、換成新段落)也算引文變了
     const renamed = [...b.keys()].filter((ref) => !a.has(ref)).length && [...a.keys()].filter((ref) => !b.has(ref)).length
     if (!refs.length && !renamed) continue
     const logicChanged = kind !== 'json' && logicOf(base, kind) !== logicOf(head, kind)
     const newReview = after.reviewed.some((line) => !before.reviewed.includes(line))
     if (logicChanged || testChanged || newReview) continue
     const which = refs.length ? refs : ['(段落改指他處)']
-    out.push({ program, refs: which, message: `${program}:${which.join('、')} 的引文在這個 PR 改了,但判定(去掉註解的程式碼)、配對測試、新的 @implements-reviewed 理由都沒有變 —— 不准只改引文;改判定或測試證明新規則的意思,或同處寫「@implements-reviewed <日期>: <為什麼新規則下判定不用改>」` })
+    out.push({ program, refs: which, message: `${program}:${which.join('、')} 的宣告(引文 / 段落雜湊 / 值)在這個 PR 改了,但判定(去掉註解的程式碼)、配對測試、新的 @implements-reviewed 理由都沒有變 —— 不准只重蓋宣告;改判定或測試證明新規則的意思,或同處寫「@implements-reviewed <日期>: <為什麼新規則下判定不用改>」` })
   }
   return out
 }
 
 /**
- * PR 改到的 canonical 段落 → 宣告該段的程式(引文仍對得上也列,給審查讀)。
- * @param {Map<string,string[]>} byRef  ref → 程式
- * @param {(path:string)=>string|null} readBase  合併基底的 canonical 原文
- * @param {(path:string)=>string|null} readHead
- * @param {Set<string>} changedFiles
+ * (h)反方向:規則檔每一段的覆蓋。單位 = 標題自己的文字(到下一個任何級的標題,扣掉 M-rule 列)、每一列 M-rule。
+ * 標題單位由「宣告 / textOnly 指到它或它的上層標題」覆蓋;M-rule 列只由指到那一列的覆蓋(上層標題不代表每一條 M-rule 都有實作)。
+ * @param {{ file: string, section?: string }[]} ruleFiles
+ * @param {(path:string)=>string|null} read
+ * @param {Set<string>} coveredRefs  宣告與 textOnly 的 ref(`檔#定位`)
+ * @returns {{ units: {ref, file, kind}[], uncovered: string[] }}
  */
-export function changedSections(byRef, readBase, readHead, changedFiles) {
-  const out = []
-  for (const [ref, programs] of byRef) {
-    const cut = ref.indexOf('#')
-    const file = ref.slice(0, cut)
-    const anchor = ref.slice(cut + 1)
-    if (!changedFiles.has(file)) continue
-    const before = sectionOf(readBase(file), file, anchor)
-    const after = sectionOf(readHead(file), file, anchor)
-    if (before !== after) out.push({ ref, programs: [...new Set(programs)].sort() })
+export function ruleCoverage(ruleFiles, read, coveredRefs) {
+  const units = []
+  const uncovered = []
+  for (const { file, section } of ruleFiles) {
+    const text = read(file)
+    if (text === null) { uncovered.push(`${file}(檔案不存在)`); continue }
+    const outline = markdownOutline(text)
+    const scope = section ? markdownRange(text, section) : { start: 0, end: outline.lines.length }
+    if (!scope) { uncovered.push(`${file}#${section}(段落不存在)`); continue }
+    const ranges = [...coveredRefs].filter((ref) => ref.startsWith(`${file}#`)).map((ref) => ({ ref, range: markdownRange(text, ref.slice(file.length + 1)) })).filter((x) => x.range)
+    const rowLines = new Set(outline.rows.map((r) => r.start))
+    for (const h of outline.headings) {
+      if (h.start < scope.start || h.start >= scope.end) continue
+      const own = outline.lines.slice(h.start + 1, h.ownEnd).filter((line, i) => !rowLines.has(h.start + 1 + i))
+      if (!own.some((line) => line.trim() && !/^\s*<!--.*-->\s*$/.test(line))) continue
+      const ref = `${file}#${h.title.trim()}`
+      units.push({ ref, file, kind: 'heading' })
+      const covered = ranges.some(({ range }) => range.kind !== 'row' && range.start <= h.start && h.ownEnd <= range.end)
+      if (!covered) uncovered.push(ref)
+    }
+    for (const r of outline.rows) {
+      if (r.start < scope.start || r.start >= scope.end) continue
+      const ref = `${file}#${r.id}`
+      units.push({ ref, file, kind: 'row' })
+      if (!ranges.some(({ range }) => range.kind === 'row' && range.start === r.start)) uncovered.push(ref)
+    }
   }
-  return out.sort((x, y) => x.ref.localeCompare(y.ref))
+  return { units, uncovered }
 }
 
 // ── 防線 → 宣告住哪(failure-class-registry.json defenses 的每一種 id)──
+/**
+ * 兩份欠債名單(implementsMissing / gatesWithoutImplements)每一筆的到期日(baseline implementsDue:{ id: { expires, why } })。
+ * - missing:沒寫、日期格式錯、why 不到 10 個字 → PR CI 紅(與日曆無關)
+ * - beyond:到期日離 today 超過 horizonDays → PR CI 紅(只在寫的當下可能紅:日子往後走只會變綠,不會讓無關的 PR 變紅)
+ * - expired:到期日 < today → 排程紅(`--due`,packaging-canary.yml;rule-placement.md T3「到期日」→ 排程,
+ *   與 exemption-expiry-invariant.mjs「不接 PR CI」同一個理由:無關的 PR 不因日曆變紅)
+ */
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」 value:IMPLEMENTS_DUE_HORIZON_DAYS sha:bf73e540dd62
+export const IMPLEMENTS_DUE_HORIZON_DAYS = 90
+export function judgeDue({ ids, due = {}, today, horizonDays = IMPLEMENTS_DUE_HORIZON_DAYS }) {
+  const out = { missing: [], beyond: [], expired: [] }
+  const limit = new Date(Date.parse(`${today}T00:00:00Z`) + horizonDays * 86400000).toISOString().slice(0, 10)
+  for (const id of ids) {
+    const entry = due[id]
+    const expires = String(entry?.expires ?? '')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expires) || Number.isNaN(Date.parse(expires)) || typeof entry?.why !== 'string' || entry.why.trim().length < 10) out.missing.push(id)
+    else if (expires > limit) out.beyond.push({ id, expires, limit })
+    else if (expires < today) out.expired.push({ id, expires })
+  }
+  return out
+}
+
 export const SKILLS_DIR = 'packages/design-system/ds-canonical/skills'
 export const HOOKS_DIR = 'packages/design-system/ds-canonical/hooks'
 export const KP_FILES = [`${SKILLS_DIR}/knowledge-prune/SKILL.md`, `${SKILLS_DIR}/knowledge-prune/references/prune-dimensions-d5-d10.md`]
 
 /**
- * 一列防線的宣告住處:{ kind:'file', path } 或 { kind:'section', path, anchor }(knowledge-prune 維度那一段)或 { kind:'row' }(清單列自己的 implements)。
- * deep audit 的指令:`node scripts/x.mjs …` → 那支腳本;`npm run <別名>` 且別名第一段是 `node scripts/x.mjs` → 那支腳本;其他(建置、npx)→ 清單列。
+ * 一列防線的宣告住處:{ kind:'file', path } / { kind:'section', path, anchor }(knowledge-prune 維度那一段)/ { kind:'row' }(清單列自己的 implements)。
+ * deep audit 的指令:`node scripts/x.mjs …` → 那支腳本;`npm run <別名>` 且整條就是一支 `node scripts/x.mjs` → 那支腳本;其他(建置、npx、串多支)→ 清單列。
  */
 export function declarationHome(id, { planCommands = {}, packageScripts = {}, readText = () => null } = {}) {
   let m
@@ -240,8 +345,8 @@ export function declarationHome(id, { planCommands = {}, packageScripts = {}, re
     if (argv[0] === 'node' && /^scripts\/[^/]+\.mjs$/.test(argv[1] ?? '')) return { kind: 'file', path: argv[1] }
     if (argv[0] === 'npm' && argv[1] === 'run') {
       const alias = argv.slice(2).find((token) => !token.startsWith('-'))
-      const first = /^node\s+(?:--test\s+)?(scripts\/[^\s/]+\.mjs)/.exec(String(packageScripts[alias] ?? ''))?.[1]
-      if (first) return { kind: 'file', path: first }
+      const only = /^node\s+(?:--test\s+)?(scripts\/[^\s/]+\.mjs)(?:\s+--\S+)*$/.exec(String(packageScripts[alias] ?? '').trim())?.[1]
+      if (only) return { kind: 'file', path: only }
     }
     return { kind: 'row' }
   }
@@ -257,32 +362,74 @@ export function declarationsAt(home, { readText, row }) {
   return parseImplements(text, kindOf(home.path))
 }
 
-// ── CLI:誰實作這條規則 ──
+/** 把一段原文裡每個宣告的 sha 蓋成該段目前的雜湊(引文不在段裡的不動,回報)。 */
+export function stampText(text, kind, readCanonical) {
+  const problems = []
+  let changed = 0
+  const out = String(text).split('\n').map((line) => {
+    if (!line.includes('@implements') || !commentLine(line, kind)) return line
+    const m = DECL.exec(line)
+    if (!m) return line
+    const [whole, file, anchorRaw, quote] = m
+    const section = sectionOf(readCanonical(file), file, anchorRaw.trim())
+    if (section === null || !quoteInSection(section, quote)) { problems.push(`${file}#${anchorRaw.trim()}「${quote.slice(0, 30)}」`); return line }
+    const sha = hashSection(section)
+    const next = / sha:[0-9a-f]{12}/.test(whole) ? whole.replace(/ sha:[0-9a-f]{12}/, ` sha:${sha}`) : `${whole} sha:${sha}`
+    if (next !== whole) changed += 1
+    return line.replace(whole, next)
+  })
+  return { text: out.join('\n'), changed, problems }
+}
+
+// ── CLI ──
 if (isDirectRun(import.meta.url)) {
   const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
-  const who = process.argv.find((arg) => arg.startsWith('--who='))?.slice('--who='.length)
-  if (!who) { console.error('用法:node scripts/lib/implements-trace.mjs --who=<canonical 檔>[#<段>]'); process.exit(2) }
-  const { readdirSync, statSync } = await import('node:fs')
-  const walk = (dir, out = []) => {
-    let names; try { names = readdirSync(join(ROOT, dir)) } catch { return out }
-    for (const name of names) {
-      if (name === 'node_modules' || name === '.git' || name === 'retired' || name === 'tests') continue
-      const rel = `${dir}/${name}`
-      if (statSync(join(ROOT, rel)).isDirectory()) walk(rel, out)
-      else out.push(rel)
+  const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
+  const readCanonical = (path) => (existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : null)
+  const stampFiles = arg('stamp-files')
+  if (stampFiles) {
+    let problems = 0
+    for (const file of stampFiles.split(',').filter(Boolean)) {
+      const text = readCanonical(file)
+      if (text === null) { console.log(`✗ ${file} 不存在`); problems += 1; continue }
+      const result = stampText(text, kindOf(file), readCanonical)
+      if (result.changed) writeFileSync(join(ROOT, file), result.text)
+      console.log(`${result.problems.length ? '✗' : '·'} ${file}:蓋了 ${result.changed} 處${result.problems.length ? `;引文不在段裡、沒蓋:${result.problems.join(' | ')}` : ''}`)
+      problems += result.problems.length
     }
-    return out
+    process.exit(problems ? 1 : 0)
   }
-  const files = [...walk('scripts'), ...walk(HOOKS_DIR), ...walk(SKILLS_DIR).filter((f) => /\/SKILL\.md$/.test(f) || KP_FILES.includes(f)), ...walk('.github/workflows')]
+  const checkFiles = arg('check-files')
+  if (checkFiles) {
+    const programs = checkFiles.split(',').filter(Boolean).map((file) => {
+      const text = readCanonical(file) ?? ''
+      return { program: file, text, decls: parseImplements(text, kindOf(file)).decls }
+    })
+    const { errors } = verifyDeclarations(programs, readCanonical)
+    for (const p of programs) console.log(`${p.decls.length ? '·' : '∅'} ${p.program}:${p.decls.length} 處宣告`)
+    for (const e of errors) console.log(`✗ ${e.message}`)
+    process.exit(errors.length ? 1 : 0)
+  }
+  // --due:兩份規則出處欠債名單的到期日,真實時鐘(排程 packaging-canary.yml 跑;只用 node 內建,不需 npm ci)。--now=YYYY-MM-DD 釘住今天
+  if (process.argv.includes('--due')) {
+    const base = JSON.parse(readFileSync(join(ROOT, 'scripts', 'gate-reachability-baseline.json'), 'utf8'))
+    const today = arg('now') ?? new Date().toISOString().slice(0, 10)
+    const ids = [...(base.implementsMissing ?? []), ...(base.gatesWithoutImplements ?? [])]
+    const { missing, expired } = judgeDue({ ids, due: base.implementsDue, today })
+    console.log(`規則出處欠債到期(${today}):名單 ${ids.length} 筆;過期 ${expired.length} 筆;沒寫到期日 ${missing.length} 筆`)
+    for (const { id, expires } of expired) console.log(`  ✗ ${id}:到期日 ${expires} 已過 —— 補 @implements 宣告,或照 rule-placement.md「觸發層級」T6 退場 / 併入既有一列`)
+    for (const id of missing) console.log(`  ✗ ${id}:沒有到期日與清不掉的理由(scripts/gate-reachability-baseline.json implementsDue)`)
+    process.exit(expired.length + missing.length ? 1 : 0)
+  }
+  const who = arg('who')
+  if (!who) { console.error('用法:node scripts/lib/implements-trace.mjs --who=<canonical 檔>[#<段>] | --check-files=<檔>,… | --stamp-files=<檔>,… | --due [--now=YYYY-MM-DD]'); process.exit(2) }
+  const { execFileSync } = await import('node:child_process')
+  const files = execFileSync('git', ['grep', '-l', '@implements', '--', 'scripts', HOOKS_DIR, SKILLS_DIR, '.github/workflows', 'packages/design-system/ds-canonical/references/failure-class-registry.json'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
   const hits = []
   for (const file of files) {
-    if (!/\.(?:mjs|sh|py|md|ya?ml)$/.test(file)) continue
-    const text = readFileSync(join(ROOT, file), 'utf8')
-    for (const d of parseImplements(text, kindOf(file)).decls) if (who.includes('#') ? d.ref === who : d.file === who) hits.push(`${file}:${d.line}  ${d.ref}「${d.quote}」`)
-  }
-  const registry = JSON.parse(readFileSync(join(ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8'))
-  for (const row of registry.defenses ?? []) for (const d of parseImplements((row.implements ?? []).join('\n'), 'json').decls) {
-    if (who.includes('#') ? d.ref === who : d.file === who) hits.push(`failure-class-registry.json ${row.id}  ${d.ref}「${d.quote}」`)
+    for (const d of parseImplements(readFileSync(join(ROOT, file), 'utf8'), kindOf(file)).decls) {
+      if (who.includes('#') ? d.ref === who : d.file === who) hits.push(`${file}:${d.line}  ${d.ref}「${d.quote}」${d.value ? ` value:${d.value}` : ''}`)
+    }
   }
   console.log(hits.length ? hits.join('\n') : `(沒有程式宣告實作 ${who})`)
   console.log(`共 ${hits.length} 處`)

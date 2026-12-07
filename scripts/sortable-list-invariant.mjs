@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#禁止事項 「在本元件外再包一層 `DndContext` / `SortableContext`,或自己 import `@dnd-kit` 組同一種清單 —— 用本元件。」 sha:e466538c15f9
  * @gate-contract
  *   保證: (靜態)面板裡的可排序清單只有一份實作 —— `components/SortableList/sortable-list.tsx`(BL-078,0.1.0-beta.160):
  *         R1 DS 原始碼與 apps 裡,除了它與水平的分頁列(`components/Tabs/tabs-reorder.tsx`),沒有任何檔自己從 `@dnd-kit/sortable`

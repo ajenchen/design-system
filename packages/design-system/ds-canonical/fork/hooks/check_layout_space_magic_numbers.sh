@@ -13,6 +13,10 @@
 #
 # PostToolUse Edit/Write detect magic Tailwind spacing → P0 BLOCKER exit 2
 # 強制改 token OR 加 `// @layout-space-magic-ok: <rationale>` escape comment(per-line)。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**;**不是所有 px 都該 token 化**」 sha:65327002a949
+# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**完全遵循 `layoutSpace.spec.md` 既有 6 條規則 + 親疏 3 級**」 sha:e97bc717959c
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {

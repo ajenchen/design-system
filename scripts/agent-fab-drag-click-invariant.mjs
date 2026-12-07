@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「**拖曳(≥ 8px)放開不得開面板,且不得依賴事件時序**」 sha:3a4d7bd2a230
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「瀏覽器對同一顆鈕補發的 click 由旗標吞掉,旗標只在**下一次 pointerdown** 才清、不用計時器」 sha:3a4d7bd2a230
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「鍵盤合成的 click(detail 0)不吞」 sha:3a4d7bd2a230
 /**
  * AgentFab 拖曳 ≠ 點擊不變條件(2026-09-16,user:「拖拉 agent panel 的 fab 很容易一不小心就開啟 panel,但我明明就只是要移動它而已」)。
  *

@@ -16,6 +16,10 @@
 #       progress artifact 缺 receipt 才 emit recovery context 進下一 turn
 #
 # 對應 SKILL.md `/design-system-audit` Phase 4.5 機械化 trigger(2026-05-17 加)。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 4.5 「回執缺席時 final report 必須 fail closed，不得把 recovery trigger 當作已完成」 sha:477498a919b6
 
 HOOK_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || {
   printf 'GOVERNANCE_INTEGRITY: audit validator hook directory is unavailable\n' >&2

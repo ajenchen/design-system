@@ -2,6 +2,9 @@
 # PreToolUse feedback gate: never use protected main/master as an editing workbench.
 # Remote GitHub rulesets are the hard authority; this local hook catches the mistake earlier.
 # SSOT: AGENTS.md # Git / release canonical + governance/memory/feedback_solo_dev_workflow.md
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements AGENTS.md#Git / release canonical 「**1 chat = 1 working branch + 1 PR**;protected `main` + required CI 不可繞過」 sha:37f18f7b15fa
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 set -uo pipefail

@@ -4,6 +4,8 @@ description: Guide for writing Storybook stories (.stories.tsx / .principles.sto
 ---
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/story-writing/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「**Earn-existence 2 test**:(a) 教別 story 沒教的原則?(b) 移除後 spec 理解 degrade?兩題皆 NO → retire」 sha:208d1cfe642d -->
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**範例必真實業務場景**——Jira / Stripe / Notion / Figma 可辨識情境」 sha:bf5d58ccf74c -->
 
 # Story Writing
 

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「story/anatomy/a11y/spec 的**文字宣稱 ≠ code 真實**」 sha:b69ee50bf9fc
+ * @implements AGENTS.md#命名與語言一致性 「**語言一致性**:spec.md 繁中(技術術語保留英)/ code identifier 英 / 單一檔案不中英夾雜」 sha:f71db62955c0
  * @gate-contract
  *   保證: DataTable / TreeView 的規格、程式註解與 story 不再出現 r1b(2026-10-21)抓到的八種「文件說的跟程式不一樣」:
  *         P1(指向 data-table.tsx / tree-view.tsx 的行號指標)2026-11-04 收進 owner-claims C6(d)(`scripts/owner-claims-invariant.mjs`

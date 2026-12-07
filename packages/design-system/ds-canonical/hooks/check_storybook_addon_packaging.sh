@@ -8,6 +8,10 @@
 #   改擋 .cjs preset 與 ESM 裡未定義的 CJS 全域(函式名 / 訊息標題 / escape 標記沿用,證據見 feedback_storybook_addon_preset_esm.md)
 # 原檔 → packages/design-system/ds-canonical/hooks/retired/2026-06-11-prune-merge/
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「addon 主檔(`.storybook/addons/*/` + `packages/storybook-config/addons/*/`)import `./utils/*` 等 relative subdir 但對應 dir 沒一起 ship」 sha:921321c025de
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「**Storybook addon preset 必為合法 ESM**」 sha:921321c025de
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

@@ -10,6 +10,11 @@
 #   - stories / test / index.ts 豁免
 #   - escape:內容含 `@ssot-header-exempt: <rationale>`(audit 可追)
 # P0 BLOCKER(user 2026-05-27「SSOT canonical 必 P0」doctrine)。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/references/ssot-consultation.md#強制 Checklist 「新元件 / 新 feature 的 tsx 開頭**必須**有註解段落」 sha:e1a263043014
+# @implements AGENTS.md#SSOT 消費 canonical 「新元件 tsx 檔頭「── 消費的 SSOT ──」段」 sha:37cc9c1b5511
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M1 「強制跑 `# SSOT 消費 canonical` 清單,沒列出 = 自創」 sha:cf9e3c0146fa
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

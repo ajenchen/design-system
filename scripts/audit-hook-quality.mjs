@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`audit:hook-quality`(有可信 telemetry 時才判 fire 活性/假死；缺資料 = unobserved)」 sha:ecee93290e15
 /**
  * audit-hook-quality.mjs — Per-hook signal-to-noise audit(NOT retire decision)
  *

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/density/density.spec.md#Canonical 情境 1 「**禁用 `data-density` master switch 鎖浮層**」 sha:2ce527563336
+ * @implements packages/design-system/src/tokens/density/density.spec.md#Anti-patterns 「**用 `data-density` master switch 鎖浮層**(連 ui-size 一起鎖 → 內部控件 / 選單 item 對不上觸發點)」 sha:f51aefd88f6a
  * @gate-contract
  *   保證: 密度只有規格允許的那幾種寫法(tokens/density/density.spec.md 情境 1「浮層跟觸發點」表 + Anti-patterns):
  *     L1 任何浮層內容根元素(*Content / *SubContent)不准寫 data-density(總開關鎖法,規格 Anti-patterns 禁止);

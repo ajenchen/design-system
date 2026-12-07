@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#Nav button canonical 「年月標題**靠左**(左緣 = 第一欄日期格左緣);‹ › **兩顆相鄰一起靠右**(右緣 = 最後一欄日期格右緣),兩顆之間 `gap-2`(8)。Tab 順序 = 看到的順序(標題 → ‹ → ›)。」 sha:4cbe72d93889
  * @gate-contract
  *   保證: DateGrid 月曆標頭的排法(2026-12-04 D16;date-grid.spec.md「Nav button canonical」標頭排法表),兩種密度(md / lg)都量:
  *         單月(「單日 — 生日 / 到期日」)——

@@ -1,3 +1,5 @@
+# @implements AGENTS.md#canonical-decision-authority 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章」 sha:36610fbebfe3
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名那支 workflow 檔,否則 release:auto 停在合併前(`DEFENSE_ESCALATION_UNTRACKED`)」 sha:bf73e540dd62
 name: Visual Regression
 
 # Scheduled/manual monitor for curated Ubuntu pixel baselines. It is not a

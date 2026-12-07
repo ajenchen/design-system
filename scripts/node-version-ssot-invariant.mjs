@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements infra/governance/protected-root-classification.json#entries.id=root-node-version 「Canonical Node.js version read by every workflow setup-node step, the dev container, and Netlify」 sha:0e5969612003
  * Node 版本唯一出處閘(2026-11-28,0.1.0-beta.153,TRACKER R96)
  *
  * @gate-contract

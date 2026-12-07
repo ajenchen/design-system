@@ -19,6 +19,11 @@
 #   E.2: 檔頭 5 行 `// @l3-import-allow: <reason>`
 #   E.3: spec 檔頭(第一個 `## ` 標題之前)寫 `<!-- @spec-impl-allow: <reason> -->`(舊寫法 `// @spec-impl-allow: <reason>` 照認;
 #        Write 看寫入內容的檔頭,Edit / MultiEdit 看磁碟上原檔的檔頭)
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#Canonical naming 「`Forbidden*` / `Donts` / `Pitfalls` / `Prohibitions` / `NonGoals` / `VisualDonts` | **`WhenNotToUse`**」 sha:f9334387ec2d
+# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「視覺一致性 by consumer — 但 **app-code 不可直接 import L3 primitive**」 sha:9bf1d19d62aa
+# @implements AGENTS.md#每次任務前的 6 條 mindset 「**改一處必看三處**——code / spec / story 三方聯動。改 cva `defaultVariants`／variant／token 前先 grep 該元件所有檔案,一次改完。」 sha:bf5d58ccf74c
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

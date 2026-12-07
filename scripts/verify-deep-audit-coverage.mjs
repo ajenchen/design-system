@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Completion gate for one immutable, Git-owned deep-audit run.  Flat legacy
 // JSON/logs are intentionally never upgraded or inferred as evidence.
+// @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
 
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, relative, resolve, sep } from 'node:path'

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#9. Phase B 進度 「**整套逐字照 AG Grid advancedFilter**(缺口最少、同樣是「欄位 / 運算子 / 值」小寫片語),AG Grid 沒有的兩個鍵由 DS 照同一種小寫片語自補、逐個標「AG Grid 沒有,DS 自己的字」:`operatorHasAllOf`「is all of」、`operatorIsRelative`「is within」」 sha:ee68951f276a
  * @gate-contract
  *   保證: DS 提供的英文字表 `EN_US_LABELS`(packages/design-system/src/lib/i18n/en-us.ts,BL-128,0.1.0-beta.158)是一份**真的能用**的英文語系:
  *         (C) 涵蓋 —— 原始碼裡每一個可換的鍵(scripts/lib/i18n-catalog.mjs 由 t() / resolveI18nLabels / useI18nLabels 機械讀出,與 `I18nLabelCatalog` 同一份)

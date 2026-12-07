@@ -1,4 +1,8 @@
 #!/bin/bash
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M28 「鐵律:1 chat(session)= 1 working branch + 1 PR」 sha:b196eaed9f7b
+# @implements AGENTS.md#Git / release canonical 「**禁止**:direct push main / 同 chat 多 branch 或多 PR」 sha:37f18f7b15fa
 set -uo pipefail
 # PreToolUse hook: enforce protected-main solo-work canonical (M28)
 # SSOT: governance/memory/feedback_solo_dev_workflow.md + AGENTS.md # Git / release canonical
