@@ -43,7 +43,8 @@ on:
   #     reason / requestedAt,由 scripts/visual-rebake-request.mjs 驗證後寫進 GITHUB_ENV(見下方 job env 的優先序說明);
   #     拍的樹永遠是被推上去的那個 commit。
   #   · 信任與 repository_dispatch 同一層:能推分支的人本來就有 contents 寫入權;permissions 仍只有 contents: read,沒有 secret。
-  #   · 套用:審核包 → user 逐張「可以改」→ scripts/apply-approved-baselines.mjs(只換核准且 sha256 對得上的那幾張)。
+  #   · 套用:審核包 → 核准清單 → scripts/apply-approved-baselines.mjs(只換核准且 sha256 對得上的那幾張)。核准兩種:user 逐張說「可以改」,
+  #     或已拍板的 UI/UX 決定造成、歸因只來自該決定 commit 的圖(BL-310,AI 依決定套用;驗不過的照舊逐張給 user)。
   push:
     branches-ignore: [main]
     paths:

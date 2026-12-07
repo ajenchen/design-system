@@ -4037,7 +4037,8 @@ jobs:
       # 那條 workflow 只在分支推送改到重拍請求檔、而且 rebake-gate 判定是給這條分支的請求時才重拍,不在 PR 閘裡驗,
       # 壞掉要等真的請求重拍才紅(#288 / #289 同一種病)。
       #   請求檔解析與閘(壞形狀一律拒、分支不符 / 已刪除 → 略過、GITHUB_ENV 只寫兩行)/ 審核包(相對已提交基準逐張判 + 版面)/
-      #   套用腳本(只換 user 說「可以改」且 sha256 對得上的那幾張;隔離 git 夾具逐面驗,任一面壞 curated/ 零變動)
+      #   套用腳本(只換核准且 sha256 對得上的那幾張:user 逐張說「可以改」,或已拍板決定造成、歸因只來自該決定 commit 的圖(BL-310);
+      #   隔離 git 夾具逐面驗,任一面壞 curated/ 零變動)
       - name: Rebake request + review package + apply-approved selftests
         run: |
           node scripts/visual-rebake-request.mjs --selftest
