@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @gate-contract
- *   保證: 重拍後交給 user 逐張拍板的審核包,對每一則精選場景都列出它相對**已提交基準**(git HEAD 的那張)的狀態
+ *   保證: 重拍後交給核准(user 逐張拍板,或已拍板決定那一路由 AI 依決定套用)的審核包,對每一則精選場景都列出它相對**已提交基準**(git HEAD 的那張)的狀態
  *        (unchanged / pixel-identical / changed / added),每張 changed / added 都附 before / after / diff 與前後 sha256,
  *        而且 manifest 寫的 afterSha256 就是 new/ 與 changes/ 裡那張圖的位元組 —— user 看到的圖就是之後會被套用的圖
  *   紅: --selftest:像素相同但位元組不同 → 必判 pixel-identical(不送審);改一個像素 → 必判 changed 且 exactChangedPixels = 1;
@@ -26,7 +26,8 @@
  *   attribution/                   visual-baseline-diff-report.mjs 的輸出原樣(report.json / summary.md / *.diff.png)
  * 只有 changed / added 會進 changes/ 並可被核准;unchanged 與 pixel-identical(位元組不同、像素全同)不需要換。
  *
- * 套用:scripts/apply-approved-baselines.mjs(只換 user 逐張說「可以改」、且 sha256 對得上的那幾張)。
+ * 套用:scripts/apply-approved-baselines.mjs(只換核准、且 sha256 對得上的那幾張:user 逐張說「可以改」,或已拍板的 UI/UX 決定
+ * 造成、歸因只來自該決定 commit 的圖 —— BL-310)。
  *
  * 用法(workflow 內,重拍 + 歸因之後):
  *   node scripts/visual-baseline-review-package.mjs --attribution <歸因輸出目錄> --out <審核包目錄>
@@ -241,7 +242,7 @@ function renderReadme(manifest) {
     '- `changes/<主檔名>/diff.png`:逐像素差異(紅 = 有變;尺寸不同時沒有)',
     '- `attribution/`:同渲染器歸因(參考 commit 重拍 vs 這次重拍;`scripts/visual-baseline-diff-report.mjs`)',
     '',
-    '只有下表的圖可以被核准;核准綁的是 after 的 sha256(user 看到的那張),套用用 `scripts/apply-approved-baselines.mjs`。',
+    '只有下表的圖可以被核准;核准綁的是 after 的 sha256(核准清單寫的那張),套用用 `scripts/apply-approved-baselines.mjs`(user 逐張說「可以改」,或已拍板決定造成、歸因只來自該決定 commit 的圖)。',
     '',
     '| 狀態 | 圖 | 變動像素(%) | 感知差異% | 歸因 | after sha256 |',
     '|---|---|---|---|---|---|',

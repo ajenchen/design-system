@@ -61,6 +61,16 @@ const PIXELMATCH_THRESHOLD = 0.1
  * suspicious / unmapped 是「原因還沒查出來」—— 查出原因並記下來之前不接受;dimension-mismatch / missing-new 是量不到。
  */
 export const BLOCKING_VERDICTS = Object.freeze(['suspicious', 'unmapped', 'dimension-mismatch', 'missing-new'])
+/**
+ * 共用層:歸因報告每張圖的 sharedLayerCommits 從這幾個目錄算(SSOT);apply-approved-baselines.mjs 的「已拍板決定」
+ * 核准路用同一份重算、比對歸因範圍,不另抄一份(BL-310)。
+ */
+export const SHARED_LAYER_DIRS = Object.freeze([
+  'packages/design-system/src/tokens',
+  'packages/design-system/src/patterns',
+  'packages/design-system/src/lib',
+  'packages/design-system/src/stories-helpers',
+])
 
 // 2026-09-23 run #294:裸 git 在 Playwright 容器裡撞「dubious ownership」—— actions/checkout 把 safe.directory 寫進
 // **暫時的** HOME,後面的步驟看不到;closed git 已把「呼叫端指名的 cwd」列成 safe.directory(closed-tool-execution.mjs),
@@ -171,7 +181,7 @@ function main() {
     const baselineDate = SINCE_REF ? null : (git(['log', '-1', '--format=%ad', '--date=short', OLD_REF, '--', rel]).trim() || null)
     const range = SINCE_REF ? [`${SINCE_REF}..HEAD`] : (baselineDate ? [`--since=${baselineDate}`] : [])
     const componentCommits = dir ? git(['log', '--oneline', ...range, '--', dir]).trim().split('\n').filter(Boolean) : []
-    const sharedCommits = git(['log', '--oneline', ...range, '--', 'packages/design-system/src/tokens', 'packages/design-system/src/patterns', 'packages/design-system/src/lib', 'packages/design-system/src/stories-helpers']).trim().split('\n').filter(Boolean)
+    const sharedCommits = git(['log', '--oneline', ...range, '--', ...SHARED_LAYER_DIRS]).trim().split('\n').filter(Boolean)
     let verdict = c.verdict
     if (c.verdict === 'content-change') verdict = !dir ? 'unmapped' : componentCommits.length ? 'approved-change-candidate' : 'suspicious'
     if (c.diff && c.verdict !== 'identical') writeFileSync(join(OUT, `${scenario.file.replace(/\.png$/, '')}.diff.png`), PNG.sync.write(c.diff))
