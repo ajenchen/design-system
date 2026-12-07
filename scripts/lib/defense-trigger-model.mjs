@@ -236,6 +236,9 @@ export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, 
     const wiredDeviation = typeof row.deviation === 'string' && isCompatible(row)
     if (wiredDeviation && row.deviation.trim().length < 20) errors.push(`${id}:deviation 必須寫得出原因與何時歸位(≥ 20 字)`)
     const before = errors.length
+    // 「性質變了、該換層」(G8 第 3 點)不是接線偏離:帶 deviation 的列也照樣紅,不收進凍結名單(2026-12-07 規格核對必修 2:
+    // 原本跟接線錯誤一起被下面的 wiredDeviation 收成「仍偏離」,protection:* 的指令搬進 PR 也不紅)
+    const changed = []
     const [kind, name] = [idKind(id), id.slice(id.indexOf(':') + 1)]
     if (kind === 'workflow') {
       const requiredOnPr = !Array.isArray(requiredPrWorkflows) || requiredPrWorkflows.includes(name)
@@ -279,7 +282,7 @@ export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, 
         // spawn / import 它(2026-12-07 實測 release-orchestrator.mjs),不代表這一項檢查在 PR 上跑,拿來指控是 M37。
         const exact = targets.filter(({ path }) => /\s/.test(path) || (command && path === command.probe && command.exact))
         if (lane !== 'pr' && exact.length && exact.length === targets.length && exact.every(({ reach }) => reach?.pr)) {
-          errors.push(`${id}:宣稱 ${row.trigger},但 PR 必過的 workflow 已經每個 PR 都跑 ${targets.map(({ path }) => path).join('、')} —— 性質變了:改 pr-ci(T4),拿掉 postSubmitWhy`)
+          changed.push(`${id}:宣稱 ${row.trigger},但 PR 必過的 workflow 已經每個 PR 都跑 ${targets.map(({ path }) => path).join('、')} —— 性質變了:改 pr-ci(T4),拿掉 postSubmitWhy${typeof row.deviation === 'string' ? ' 與 deviation' : ''}`)
         }
       }
       if (!command && row.trigger === 'ai-mechanical' && !knowledgePruneTriggered) {
@@ -293,7 +296,7 @@ export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, 
       // 會擋、宣告成動作守門 → 沒有 CI 那一份,不得宣告 pr-ci;不會擋 → 宣告 pr-ci 要寫 implementedBy 且 PR workflow 跑得到。
       const fact = hooks[name]
       if (!fact) errors.push(`${id}:不是已註冊的 hook(registrations.json 沒有它)`)
-      else if (fact.ciCopy && row.trigger !== 'pr-ci') errors.push(`${id}:會擋且有 CI 那一份(hookCiCopies),只能宣告 pr-ci(T4 的寫入當下加速器),實得 ${row.trigger} —— 性質變了沒同步`)
+      else if (fact.ciCopy && row.trigger !== 'pr-ci') changed.push(`${id}:會擋且有 CI 那一份(hookCiCopies),只能宣告 pr-ci(T4 的寫入當下加速器),實得 ${row.trigger} —— 性質變了沒同步`)
       else if (fact.guard && row.trigger === 'pr-ci') errors.push(`${id}:宣告成動作 / 寫入當下守門(hookActionGuards),沒有 CI 那一份,不得宣告 pr-ci`)
       else if (!fact.blocking && row.trigger === 'pr-ci') {
         const targets = (row.implementedBy || []).map((path) => ({ path, reach: reachOf(path) }))
@@ -305,6 +308,7 @@ export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, 
       if (errors.length === before) errors.push(`${id}:宣稱的觸發已算得到接線,不該再帶 deviation —— 已歸位,拿掉它,凍結名單會跟著縮`)
       else { errors.length = before; deviations.push(id) }
     }
+    errors.push(...changed)
   }
   for (const id of inventory) if (!seen.has(id)) errors.push(`${id}:實際有、清單沒有(新增沒有照決策表登記)`)
   return { errors, deviations: deviations.sort() }

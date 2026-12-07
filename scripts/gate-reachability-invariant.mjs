@@ -591,6 +591,9 @@ if (SELFTEST) {
   defenseRows.splice(defenseRows.findIndex((item) => item?.id === 'adapter:codex'), 1)
   checks['check:deep-audit/synthetic-moved-to-pr'] = { probe: probeOf(viaAlias), lanes: commandLanes(viaAlias), exact: true }
   defenseRows.push(row('check:deep-audit/synthetic-moved-to-pr', 'scheduled', 'T4', { postSubmitWhy: '合成對照組:說 PR 裝不下,其實 PR 已經在跑同一條指令' }))
+  // 帶 deviation 的列(宣稱排程、排程跑不到 → 偏離)指令搬進 PR → 仍要紅「性質變了」,不得被收成「仍偏離」(規格核對必修 2)
+  checks['check:deep-audit/synthetic-deviation-moved-to-pr'] = { probe: probeOf(viaAlias), lanes: commandLanes(viaAlias), exact: true }
+  defenseRows.push(row('check:deep-audit/synthetic-deviation-moved-to-pr', 'scheduled', 'T3', { deviation: '合成對照組:宣稱排程卻沒有任何排程跑它,現在 PR 必過的那支已經跑同一條指令' }))
   // 只在夜間的 test- 名單:拿掉一支真的 + 多一支不存在的 → 各自紅
   const harnessGroup = registry.nightlyTests?.groups?.harness
   if (harnessGroup?.members?.length) harnessGroup.members = [...harnessGroup.members.slice(1), 'test-synthetic-ghost-nightly.mjs']
@@ -1143,6 +1146,7 @@ if (SELFTEST) {
     ['hook:synthetic-decision-hook.sh', '實際有、清單沒有', true],
     ['adapter:codex', '實際有、清單沒有', true],
     ['check:deep-audit/synthetic-moved-to-pr', '性質變了', true],
+    ['check:deep-audit/synthetic-deviation-moved-to-pr', '性質變了', true],
     ['hook:check_layout_space_magic_numbers.sh', '', false],
     ['adapter:claude', '', false],
     ['husky:pre-commit', '', false],
