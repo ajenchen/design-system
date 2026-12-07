@@ -8,18 +8,23 @@
 //(排程升級、或 workflow_run 類防線從沒成功過,又沒有任何未結待辦點名 → 不合併;判定 = defenseMergeStop,停點登記在
 // infra/governance/release-workflow.json 合併那一步的 stops)。
 
+import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { formatFailureClassCoverageLines } from './failure-class-coverage.mjs'
+// release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
+export { readFailureClassCoverage } from './failure-class-coverage.mjs'
 
-/** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md(T3「連續 2 次排程沒綠」) */
+/** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:151 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)」 */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
-/** 分支上幾個修正 commit 沒做相似 bug 掃描就列出 /scan-similar-bugs。@value-source: packages/design-system/ds-canonical/rules/meta-patterns.md(M10「session ≥2 fix commits」) */
+/** 分支上幾個修正 commit 沒做相似 bug 掃描就列出 /scan-similar-bugs。@value-source: packages/design-system/ds-canonical/rules/meta-patterns.md:33 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 */
 export const SCAN_SIMILAR_BUGS_FIX_COMMITS = 2
-/** 深度稽核多久沒跑就列出。AGENTS.md「# 稽核 canonical」Tier 3 寫「季度」;一季 = 90 天是 AI 換算,不是那裡寫的數字。 */
+/** 深度稽核多久沒跑就列出(AGENTS.md Tier 3「季度」由技能寫成 90 天;改值改技能那一句,這裡跟著)。 */
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md:33 「最後一次 deep audit 證據超過 90 天」
 export const DEEP_AUDIT_DUE_DAYS = 90
-/** /governance-health 多久沒跑就列出。該技能「When to run」第一條寫「月度 check(預設 cadence)」;一個月 = 30 天是 AI 換算,不是那裡寫的數字。 */
+/** /governance-health 多久沒跑就列出(技能「When to run」第一條的月度 check 寫成 > 30 天;改值改技能那一句,這裡跟著)。 */
+// @value-source: packages/design-system/ds-canonical/skills/governance-health/SKILL.md:12 「本機上次執行紀錄 > 30 天(或從沒記過)就列 `🔔 /governance-health:到期`」
 export const GOVERNANCE_HEALTH_DUE_DAYS = 30
 /** 技能執行紀錄的住處(Git 擁有的 runtime evidence 根底下;不跟 clone 走,每個 clone / worktree 的 git 目錄各自一份 —— 新 clone 沒有紀錄 = 到期)。 */
 export const SKILL_RUN_RELATIVE_DIR = 'skill-runs'
@@ -174,6 +179,8 @@ export function dueAiSkills({ branchCommits, deepAuditLastAt, governanceHealthLa
  * 證據 = 這條分支(origin/main..HEAD)碰到那些路徑的 commit(added 只算新增的檔)vs 那支技能最後一次執行紀錄(lastSkillRun;
  * 跑完 `node scripts/lib/defense-health.mjs --record-run=<技能名>`)。
  *   有碰到、而且碰到之後沒有執行紀錄 → due(印「👀 該由人看」,不擋:看不看、怎麼看是人的判斷)
+ *   chained 列(AI 執行、被 parent 串起來的稽核)的結果帶 chainedTo = parent 技能名,印的時候併進 parent 那一行寫「連帶該跑」,
+ *   不另印「該由人看」(user 2026-12-07「確保不需要我看的就不要給我看」;0.1.0-beta.161 trig2c 規格核對 N5)
  *   有碰到、執行紀錄晚於最後一個碰到的 commit → ok;沒碰到 → 不列
  *   分支讀不到 / 紀錄壞了 → unmeasured(量不到,不當成沒到期)
  * rows = 帶 humanDue 的清單列;branchChanges = [{ at: Date, files: [{ status, path }] }] 或 null;lastRun(skill) → lastSkillRun 的回傳。純函式。
@@ -181,11 +188,16 @@ export function dueAiSkills({ branchCommits, deepAuditLastAt, governanceHealthLa
 export function dueHumanReviews({ rows = [], branchChanges, lastRun }) {
   const out = []
   for (const row of rows) {
-    const due = row?.humanDue
+    const own = row?.humanDue
+    // chained:沿用 parent 的路徑條件、比自己的執行紀錄(parent 是機械觸發 / 不在 rows 裡 = 跟著 parent 跑,這裡不另提);
+    // requested:只在 user 要求時跑,沒有檔案改動可比 → 不提(gate-reachability 驗它只給 on-demand / service)
+    const parent = own?.when === 'chained' ? rows.find((candidate) => candidate?.id === own.parent) : null
+    const due = parent ? { ...parent.humanDue, source: own.source } : own
     if (!due || !Array.isArray(due.paths)) continue
     const skill = String(row.id).replace(/^[a-z-]+:/, '')
-    const where = `${due.source?.file}「${due.source?.quote}」`
-    if (!Array.isArray(branchChanges)) { out.push({ id: row.id, skill, state: 'unmeasured', reason: '讀不到這條分支的改動(git log origin/main..HEAD)—— 不當成沒碰到', files: [] }); continue }
+    const chained = parent ? { chainedTo: String(parent.id).replace(/^[a-z-]+:/, '') } : own?.runBy === 'ai' ? { runBy: 'ai' } : {}
+    const where = `${due.source?.file}「${due.source?.quote}」${parent ? `(跟著 ${parent.id} 的條件)` : ''}`
+    if (!Array.isArray(branchChanges)) { out.push({ id: row.id, skill, ...chained, state: 'unmeasured', reason: '讀不到這條分支的改動(git log origin/main..HEAD)—— 不當成沒碰到', files: [] }); continue }
     const touches = (file) => (due.when === 'added' ? file.status === 'A' : true)
       && due.paths.some((prefix) => file.path === prefix || file.path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))
       && (!Array.isArray(due.endsWith) || due.endsWith.some((suffix) => file.path.endsWith(suffix)))
@@ -197,14 +209,30 @@ export function dueHumanReviews({ rows = [], branchChanges, lastRun }) {
     try { record = lastRun(skill) } catch (error) { record = { state: 'unreadable', reason: error.message } }
     const sample = `${files.slice(0, 3).join('、')}${files.length > 3 ? ` 等 ${files.length} 個檔` : ''}`
     if (record?.state === 'read' && record.at instanceof Date && !Number.isNaN(record.at.getTime())) {
-      out.push({ id: row.id, skill, state: record.at >= latest ? 'ok' : 'due', files, reason: record.at >= latest ? `上次執行紀錄晚於這條分支最後一次碰到 ${sample}` : `這條分支在上次執行紀錄之後又${due.when === 'added' ? '新增' : '改'}了 ${sample}(出處 ${where})` })
+      out.push({ id: row.id, skill, ...chained, state: record.at >= latest ? 'ok' : 'due', files, reason: record.at >= latest ? `上次執行紀錄晚於這條分支最後一次碰到 ${sample}` : `這條分支在上次執行紀錄之後又${due.when === 'added' ? '新增' : '改'}了 ${sample}(出處 ${where})` })
     } else if (record?.state === 'none') {
-      out.push({ id: row.id, skill, state: 'due', files, reason: `這條分支${due.when === 'added' ? '新增' : '改'}了 ${sample},本機沒有執行紀錄(出處 ${where})` })
+      out.push({ id: row.id, skill, ...chained, state: 'due', files, reason: `這條分支${due.when === 'added' ? '新增' : '改'}了 ${sample},本機沒有執行紀錄(出處 ${where})` })
     } else {
-      out.push({ id: row.id, skill, state: 'unmeasured', files, reason: `讀不到執行紀錄(${record?.reason || '格式不對'})—— 不當成看過了` })
+      out.push({ id: row.id, skill, ...chained, state: 'unmeasured', files, reason: `讀不到執行紀錄(${record?.reason || '格式不對'})—— 不當成看過了` })
     }
   }
   return out
+}
+
+/**
+ * 門檻名單(gate-reachability baseline;BL-279 第 6 點)的摘要:沒有出處的門檻幾個、標了不是判準(@value-role)的幾個、各類幾個。
+ * 標記數印在防線健康(0.1.0-beta.161 trig2c 規格核對 N3:逐行 escape 的數量要看得到,才看得出有沒有被拿來躲判準)。
+ * 讀不到 / 格式不對 → unreadable(量不到,不當成 0)。root = repo 根目錄。
+ */
+export const VALUE_ROLE_KINDS = ['fixture', 'control-injection', 'output-cap']
+export function readThresholdLedger(root) {
+  let baseline
+  try { baseline = JSON.parse(readFileSync(join(root, 'scripts', 'gate-reachability-baseline.json'), 'utf8')) } catch (error) { return { state: 'unreadable', reason: `讀不到 scripts/gate-reachability-baseline.json(${error.message})` } }
+  const unsourced = baseline?.unsourcedThresholds
+  const roles = baseline?.valueRoles
+  if (!Array.isArray(unsourced) || !Array.isArray(roles)) return { state: 'unreadable', reason: 'baseline 沒有 unsourcedThresholds / valueRoles 陣列' }
+  const byKind = Object.fromEntries(VALUE_ROLE_KINDS.map((kind) => [kind, roles.filter((entry) => String(entry).endsWith(`=${kind}`)).length]))
+  return { state: 'read', unsourced: unsourced.length, roles: roles.length, byKind }
 }
 
 /** git log --format=%x1e%cI --name-status 的輸出 → [{ at, files: [{ status, path }] }];讀不出時間的 commit 讓整份變 null(量不到)。純函式。 */
@@ -242,6 +270,44 @@ export function lastSkillRun(gitDirectory, skill) {
   }
 }
 
+
+/** 資訊架構(BL-315)發現鍵的種類段:defense-health/<種類>/<對象>。 */
+export const REPOSITORY_IA_DISCOVERY_KIND = 'repository-ia'
+
+/**
+ * 跑 repository-hygiene-invariant 的 --json 拿資訊架構數量(只讀;0.1.0-beta.161 派工第 4 點要把數量印在 release:status 防線健康,不是 BL-315 原文)。
+ * 讀不到 / 不是 JSON / 沒有 informationArchitecture 段 = { error },不當成 0。spawn 可注入(測試用)。
+ */
+export function readRepositoryIaViaGate(root, { spawn = spawnSync } = {}) {
+  const run = spawn(process.execPath, ['--', 'scripts/repository-hygiene-invariant.mjs', '--profile=authority', '--json'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 120_000 })
+  let parsed = null
+  try { parsed = JSON.parse(run?.stdout ?? '') } catch { parsed = null }
+  const ia = parsed?.informationArchitecture
+  if (!ia || typeof ia !== 'object') return { error: `跑 repository-hygiene-invariant --json 沒有拿到資訊架構段(exit ${run?.status ?? '?'}${run?.stderr ? `:${String(run.stderr).trim().split('\n')[0]}` : ''})` }
+  const violations = Array.isArray(parsed.violations) ? parsed.violations : []
+  return { ...ia, violations: violations.length, discoveries: repositoryIaDiscoveries(violations, ia) }
+}
+
+/** 違規與快到期 → 發現鍵(defense-health/repository-ia/<規則>:<對象>)。純函式。 */
+export function repositoryIaDiscoveries(violations, ia) {
+  const keys = (violations || []).map((violation) => `defense-health/${REPOSITORY_IA_DISCOVERY_KIND}/${violation.rule}:${violation.path}`)
+  for (const item of ia?.lists?.dueSoon || []) keys.push(`defense-health/${REPOSITORY_IA_DISCOVERY_KIND}/due-soon:${item.id}`)
+  return [...new Set(keys)]
+}
+
+/** 資訊架構那一段(純函式);ia = readRepositoryIaViaGate 的回傳。 */
+export function formatRepositoryIaLines(ia) {
+  if (!ia) return []
+  if (ia.error) return [`   ⚠️ 資訊架構(BL-315):量不到(${ia.error})`]
+  const mark = ia.violations ? '🔴' : ia.dueSoon ? '🔔' : 'ⓘ'
+  const lines = [`   ${mark} 資訊架構(BL-315):charter ${ia.areas} 區、未分類 ${ia.unclassified};孤兒 ${ia.orphans}(已登記到期日 ${ia.orphansListed});混住 ${ia.mixed}(已登記 ${ia.mixedListed});${ia.crowded === undefined ? "" : `擠成一層 ${ia.crowded};`}` +
+    `重複群組 ${ia.duplicateGroups}(已宣告 ${ia.declaredDuplicateGroups});工作樹未追蹤 ${ia.untracked};過期 ${ia.expired}、30 天內到期 ${ia.dueSoon}${ia.nearestExpiry ? `(最近 ${ia.nearestExpiry})` : ''}` +
+    (ia.violations ? ` —— ${ia.violations} 條違規,PR CI 會紅(node scripts/repository-hygiene-invariant.mjs --check --list)` : '')]
+  const discoveries = Array.isArray(ia.discoveries) ? ia.discoveries : []
+  for (const key of discoveries.slice(0, 8)) lines.push(`      ${key}`)
+  if (discoveries.length > 8) lines.push(`      …另 ${discoveries.length - 8} 個(--json 看全部)`)
+  return lines
+}
 
 /** 印給人看的幾行(純函式)。 */
 export function formatDefenseHealthLines(health) {
@@ -286,12 +352,34 @@ export function formatDefenseHealthLines(health) {
     const mark = item.state === 'due' ? '🔔' : item.state === 'unmeasured' ? '⚠️' : 'ⓘ'
     lines.push(`   ${mark} ${item.skill}:${item.state === 'due' ? '到期 —— 這一批收尾前跑一次。' : item.state === 'unmeasured' ? '量不到 —— ' : ''}${item.reason}`)
   }
+  const ledger = health?.thresholds
+  if (ledger?.state === 'read') lines.push(`   ⓘ 門檻出處:沒有出處的 ${ledger.unsourced} 個(凍結名單,只准縮);標了不是判準(@value-role)的 ${ledger.roles} 個(${VALUE_ROLE_KINDS.map((kind) => `${kind} ${ledger.byKind?.[kind] ?? 0}`).join(' / ')})`)
+  else if (ledger) lines.push(`   ⚠️ 門檻出處:量不到(${ledger.reason || '沒有讀回'})`)
+  lines.push(...formatRepositoryIaLines(health?.repositoryIa))
   const human = health?.humanReviews
   if (!Array.isArray(human)) lines.push('   ⚠️ 人為觸發(該由人看):量不到(沒有讀回)')
   else if (!human.length) lines.push(`   ⓘ 人為觸發(該由人看):宣告了到期條件的 ${health.humanRowsDeclared ?? '?'} 列,這條分支都沒碰到`)
+  // chained 列是 AI 執行的稽核:併進 parent 那一行寫「連帶該跑」,不另印「該由人看」(N5);parent 不在這份結果裡時自己一行、字樣仍是「該跑」
+  const parents = new Set((human || []).filter((item) => !item.chainedTo && item.runBy !== 'ai').map((item) => item.skill))
+  const followers = (parent) => (human || []).filter((item) => item.chainedTo === parent && item.state !== 'ok')
+  const followText = (items) => items.map((item) => `/${item.skill}${item.state === 'unmeasured' ? '(紀錄量不到)' : ''}`).join('、')
   for (const item of human || []) {
+    if (item.chainedTo && parents.has(item.chainedTo)) continue
+    if (item.runBy === 'ai') {
+      // 路徑條件成立、由 AI 跑的列(humanDue.runBy = 'ai'):印「該跑」,不印「該由人看」
+      if (item.state === 'ok') { lines.push(`   ⓘ /${item.skill}:${item.reason}`); continue }
+      lines.push(`   ${item.state === 'due' ? '🔧' : '⚠️'} /${item.skill}:${item.state === 'due' ? `該跑(AI 執行,不擋)—— ${item.reason};跑完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : `量不到 —— ${item.reason}`}`)
+      continue
+    }
+    if (item.chainedTo) {
+      if (item.state === 'ok') continue
+      lines.push(`   ${item.state === 'due' ? '🔧' : '⚠️'} /${item.skill}:${item.state === 'due' ? `該跑(AI 執行,不擋;跟著 /${item.chainedTo})—— ${item.reason};跑完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : `量不到 —— ${item.reason}`}`)
+      continue
+    }
     const mark = item.state === 'due' ? '👀' : item.state === 'unmeasured' ? '⚠️' : 'ⓘ'
-    lines.push(`   ${mark} /${item.skill}:${item.state === 'due' ? `該由人看(不擋)—— ${item.reason};看完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : item.state === 'unmeasured' ? `量不到 —— ${item.reason}` : item.reason}`)
+    const chain = followers(item.skill)
+    const tail = chain.length ? `;連帶該跑(AI 執行,不需人看,跑完各記 --record-run=<名>):${followText(chain)}` : ''
+    lines.push(`   ${mark} /${item.skill}:${item.state === 'due' ? `該由人看(不擋)—— ${item.reason};看完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : item.state === 'unmeasured' ? `量不到 —— ${item.reason}` : item.reason}${tail}`)
   }
   // 品質 = 失效類別 × 抓它的儀器 × 紅燈證明(G8;算法 = lib/failure-class-coverage.mjs,release-orchestrator 讀進 health.failureClasses)
   lines.push(...formatFailureClassCoverageLines(health?.failureClasses))
@@ -305,7 +393,7 @@ const parseJson = (response) => { try { return JSON.parse(response.text) } catch
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -383,6 +471,8 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   const changes = git(['log', '--format=%x1e%cI', '--name-status', 'origin/main..HEAD'])
   health.humanRowsDeclared = humanRows.length
   health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun })
+  try { health.thresholds = thresholdLedger() } catch (error) { health.thresholds = { state: 'unreadable', reason: error.message } }
+  try { health.repositoryIa = readRepositoryIa() } catch (error) { health.repositoryIa = { error: error instanceof Error ? error.message : String(error) } }
   return health
 }
 

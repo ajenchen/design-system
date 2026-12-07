@@ -88,7 +88,7 @@ jobs:
               reason="這次沒改到 packages/design-system/src/ 底下任何檔案(改到的 $(printf '%s\n' "$changed" | grep -c . || true) 個檔全在 DS 原始碼之外)"
             elif [ -n "$shared_changed" ]; then
               scope=all
-              reason="改到元件目錄以外的 DS 原始碼(影響面不可分割,等同全掃):$(printf '%s\n' "$shared_changed" | head -5 | tr '\n' ' ')"
+              reason="改到元件目錄以外的 DS 原始碼(影響面不可分割,等同全掃):$(printf '%s\n' "$shared_changed" | sed -n 1,5p | tr '\n' ' ')"
             else
               scope=changed
               for c in $components; do focus_args="$focus_args --component $c"; done

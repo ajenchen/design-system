@@ -12,6 +12,7 @@ import {
 } from "@/design-system/components/Tooltip/tooltip"
 import { useTruncated } from "@/design-system/hooks/use-truncated"
 import { fieldRowPaddingY } from "@/design-system/components/Field/field-wrapper"
+import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size"
 
 // ── InlineActionConfig ─────────────────────────────────────────────────────
 // 宣告式 API:consumer 只宣告 intent,host 根據 size tier 自動渲染。
@@ -43,16 +44,19 @@ export interface InlineActionConfig {
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
-/** Row primitive 的 size 變體,對齊 `--field-height-*` token family */
-export type RowSize = "sm" | "md" | "lg"
+/** Row primitive 的 size 變體(宣告住 `tokens/uiSize/icon-size.ts`,與 `ICON_SIZE` 同處;本檔 re-export 同一個型別) */
+export type { RowSize } from "@/design-system/tokens/uiSize/icon-size"
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
 /**
  * Icon 尺寸(px)per row size。
  *
- * - sm / md: 16px(標準 row icon)
- * - lg: 20px(對齊 text-body-lg 的視覺重量)
+ * 宣告住 token 層 `tokens/uiSize/icon-size.ts`(值與 tier 說明在那裡;規格 uiSize.spec.md「Icon 尺寸 Tier」段),
+ * 本檔 re-export 同一個 binding,row primitive 照舊從這裡 import(0.1.0-beta.161 起;之前宣告在本檔)。
+ *
+ * 宣告不放回本檔:icon-size.ts 頂層要讀它(`DISCLOSURE_INDICATOR_STROKE_PX`),放回來會讓
+ * 只 import Button 的下游打包連帶打進整個本檔(Avatar → HoverCard → Radix HoverCard…)。
  *
  * **用法**:透過 Lucide icon 的 `size` prop 直接傳入,不要用 CSS `[&>svg]:size-*`
  * selector——當 icon 被包在 `<ItemPrefix>` 的 `h-[1lh]` wrapper 內時,
@@ -65,11 +69,7 @@ export type RowSize = "sm" | "md" | "lg"
  * <MyLucideIcon size={iconPx} />
  * ```
  */
-export const ICON_SIZE: Record<RowSize, number> = {
-  sm: 16,
-  md: 16,
-  lg: 20,
-}
+export { ICON_SIZE } from "@/design-system/tokens/uiSize/icon-size"
 
 /**
  * Avatar 尺寸(px)per row size,分 inline / block 兩種模式。

@@ -1771,3 +1771,30 @@ test('任何 CI 步驟失敗都留下 check-run 註解:預設 shell 是 ci-tail-
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('每個 workflow 的 run 步驟都在 pipefail 下跑:管線不准接會提早關閉讀端的 grep -q / grep -m / head(上游被 SIGPIPE 切斷 = 整步誤紅)', () => {
+  // 0.1.0-beta.161(2026-12-07 CI run 47753480027):verify-browser-film「Provide ffmpeg…」的
+  // `ffmpeg -encoders | grep -q libvpx` 在 grep 找到後先關閉讀端,ffmpeg 再寫就被 SIGPIPE 切斷(結束碼 141),
+  // pipefail 下整條管線算失敗 → 印「ffmpeg without libvpx」誤紅,連帶 golden 步驟沒有瀏覽器。之前 14 輪綠是時序剛好。
+  // 改法:讀完整份輸入的寫法(grep 不帶 -q 再丟到 /dev/null、sed -n 1,Np)。只量 run 區塊,註解不算。
+  const PREMATURE_READER = /\|\s*(?:grep\s+(?:-[A-Za-z]*[qm][A-Za-z]*|--quiet|--max-count)\b|head\b)/
+  const offenders = []
+  for (const name of readdirSync(resolve(ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f))) {
+    const doc = loadYaml(readWorkflow(name))
+    for (const [jobId, job] of Object.entries(doc?.jobs ?? {})) {
+      for (const step of job?.steps ?? []) {
+        if (typeof step?.run !== 'string') continue
+        step.run.split('\n').forEach((line, i) => {
+          if (/^\s*#/.test(line)) return
+          if (PREMATURE_READER.test(line)) offenders.push(`${name} ${jobId}「${step.name ?? '(未命名)'}」第 ${i + 1} 行:${line.trim()}`)
+        })
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `pipefail 下會被 SIGPIPE 誤紅的管線:\n${offenders.join('\n')}`)
+  // 對照組:判式本身要抓得到這次的原句,也要放過改好的寫法
+  assert.ok(PREMATURE_READER.test('ffmpeg -hide_banner -encoders | grep -q libvpx || exit 1'))
+  assert.ok(PREMATURE_READER.test('ls -t x | grep -v y | head -n 1'))
+  assert.ok(!PREMATURE_READER.test('ffmpeg -hide_banner -encoders | grep libvpx >/dev/null || exit 1'))
+  assert.ok(!PREMATURE_READER.test("grep -E '^FAIL' check.log | sed -n 1,9p"))
+})

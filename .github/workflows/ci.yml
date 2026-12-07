@@ -152,6 +152,10 @@ jobs:
           # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 6 組(每種壞法都要紅),約 1 秒。
           node scripts/backlog-reconcile.mjs --selftest
           node scripts/backlog-reconcile.mjs auto
+          # 待辦正本自己的對照組(2026-12-07,BL-314;第 8 / 10 / 11 條的判定表):--check 早在 governance:check 跑,--selftest 之前沒有任何執行面呼叫它。
+          # 第 11 條「原話逐句覆蓋」:切句判定表 + 合成正本每種壞法各一格必紅(少句 / 併句 / 換字 / 落地檔不在 / 錨點對不上 / 做完卻有未落地或缺核對判定 / 去處不存在)
+          # + 真實正本拿掉一列必紅並點名該項。純靜態,約 2 秒。
+          node scripts/backlog.mjs --selftest
           # 對外彙總檔 styles/tokens.css 檔頭寫「自動產生、禁止手改」,產生器檔頭也寫「--check 在 CI 跑」—— 2026-11-11 盤點兩者都不是真的:
           # 沒有任何 workflow / npm script 呼叫它,彙總檔被手加兩行(Tabs / Sidebar)、產生器輸出與提交的檔不同,零訊號。
           # 上面 C6 只管「元件樣式檔有進彙總檔或被程式匯入」,不管彙總檔是不是產生器的輸出(重跑會不會改樣式載入順序)。
@@ -537,6 +541,9 @@ jobs:
           node scripts/test-nested-header-background-invariant.mjs
           # 工作樹沒有暫存殘留、頂層目錄都有宣告用途、symlink 只有宣告過的、相同內容的檔有宣告(repository-hygiene-policy.json);
           # future-reserved 的複查日期一到就紅(現行唯一一筆是 2027-02-20),這是那條規則的用意 —— 2026-11-02 那次到期時它只在夜間跑,PR 沒擋(A121-F8)。
+          # BL-315 資訊架構(同一支閘):全 repo 第一、二層封閉分類與 charter(protected-root-classification.json repositoryAreas)、孤兒 / 混住
+          # 登記帳、重複群組複查日;未分類 / 沒登記 / 過期都紅並指名(scripts/ charter 2027-01-31 到期 = 0.1.0-beta.162 分子資料夾)。
+          # 配對測試一輪合成未分類 + 孤兒 + 重複 + 暫存、--now 釘到期日兩面;全 repo 引用索引讓這兩行合計多約 25 秒 CPU(本機量)。
           node scripts/repository-hygiene-invariant.mjs --profile=authority --check
           node scripts/test-repository-hygiene-invariant.mjs
           # 四個狀態元件的進度 / 步驟填色用 --info,不混 --primary(color.spec.md「Status」段)。
@@ -2934,7 +2941,7 @@ jobs:
             command -v "$tool" >/dev/null || { echo "missing film tool: $tool" >&2; exit 1; }
           done
           python3 -I -c 'import numpy, PIL; print("numpy", numpy.__version__, "Pillow", PIL.__version__)'
-          ffmpeg -hide_banner -encoders | grep -q libvpx || { echo "ffmpeg without libvpx: the self_clocked video cannot be made" >&2; exit 1; }
+          ffmpeg -hide_banner -encoders | grep libvpx >/dev/null || { echo "ffmpeg without libvpx: the self_clocked video cannot be made" >&2; exit 1; }
 
       # 不開瀏覽器、但要 numpy / Pillow / ffmpeg 的自測(每支都用合成影格或合成影片造已知的問題,證明該紅的會紅、乾淨的會綠):
       #   filmcheck(成片驗收:突跳 / 閃爍 / 黑畫面 / 響度 / 字幕軌)、jumps(原地淡入淡出的長度級距)、motioncheck(動→停→再動)、
@@ -2985,7 +2992,7 @@ jobs:
             sample() {
               disk=$(df -Pm "$RUNNER_TEMP" 2>/dev/null | awk 'NR==2{print $4}')
               mem=$(free -m 2>/dev/null | awk '/^Mem:/{print $7}')
-              seg=$(ls -t "$FILM_OUT"/*.log 2>/dev/null | grep -v '/server\.log$' | head -n 1)
+              seg=$(ls -t "$FILM_OUT"/*.log 2>/dev/null | grep -v '/server\.log$' | sed -n 1p)
               seg=$(basename "${seg:-none.log}" .log)
               frames=0; [ -d "$FILM_OUT/$seg" ] && frames=$(find "$FILM_OUT/$seg" -name '*.jpg' 2>/dev/null | wc -l | tr -d ' ')
               line="t=+$(( $(date +%s) - start ))s 段=$seg 影格=$frames 磁碟可用=${disk:-?}MB 記憶體可用=${mem:-?}MB"
@@ -3019,7 +3026,7 @@ jobs:
           # 每步 error annotation 上限 10;% 照 workflow command 規則跳脫)。沒有 check.log = 判定沒跑到,也照實說。只讀、不改結束碼。
           film_judge_notes() {
             if [ ! -f "$FILM_OUT/check.log" ]; then echo "::error title=film 判定::沒有 check.log(判定沒跑到:拍攝那幾段先停了)"; return 0; fi
-            grep -E '^ *(FAIL|NOT RUN) ' "$FILM_OUT/check.log" | head -n 9 | sed -e 's/%/%25/g' -e 's/^ *//' -e 's/^/::error title=film 判定::/'
+            grep -E '^ *(FAIL|NOT RUN) ' "$FILM_OUT/check.log" | sed -n 1,9p | sed -e 's/%/%25/g' -e 's/^ *//' -e 's/^/::error title=film 判定::/'
             tail -n 1 "$FILM_OUT/check.log" | sed -e 's/%/%25/g' -e 's/^/::error title=film 判定 總結::/'
           }
           trap 'rc=$?; kill -USR1 "$FILM_PROBE_PID" 2>/dev/null || true; wait "$FILM_PROBE_PID" 2>/dev/null || true; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; film_judge_notes ) || true; fi; exit "$rc"' EXIT

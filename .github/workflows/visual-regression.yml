@@ -328,7 +328,7 @@ jobs:
             --old-dir "$RUNNER_TEMP/reference-baseline" \
             --since-ref "$REFERENCE_REF" \
             --out .git/governance-runtime/evidence/visual/baseline-diff
-          cat .git/governance-runtime/evidence/visual/baseline-diff/summary.md | head -60
+          sed -n 1,60p .git/governance-runtime/evidence/visual/baseline-diff/summary.md
       # 審核包(2026-10-14 R3):user 拍板的對象是「已提交的基準 → 新圖」,不是「參考 commit 重拍 → 新圖」。
       # 歸因(上一步)回答「為什麼變」;這一步回答「換下去會變哪幾張」,逐張附 before / after / diff 與前後 sha256。
       # 歸因紅了(suspicious / unmapped …)也照樣建包上傳 —— 否則 user 連要查哪幾張都看不到;job 仍然是紅的,

@@ -12,6 +12,7 @@
 // 不變式(判定表在 scripts/test-visual-baseline-review.mjs):「有指名行」⇔「結束碼 1」,而且指名行數 = 結束碼看的那幾個計數相加
 // (超過上限時 = 列出的 + 彙總行裡的「另有 N 項」)。只在環境變數 GITHUB_ACTIONS=true 時印(本機輸出不變)。
 
+// @value-role: output-cap — 最多印幾行指名行(超過的併成「另有 N 項」),結束碼不看它
 export const ANNOTATION_LIMIT = 20
 
 /** GitHub workflow command 的資料段要跳脫 % \r \n(否則一行會被拆開或吃掉) */

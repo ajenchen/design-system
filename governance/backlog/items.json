@@ -216,7 +216,57 @@
         "date": "2026-12-05",
         "quote": "這可以放入暫緩等我說開始才開始",
         "ref": "DS 對話 2026-12-05 夜(session_01HSRtrCm2V675pFzY6jLTJT;user 引協調者那句「BL-004 行事曆剩下三件:拖選新增、顯示用時區、時間格跨天拖(這件先做研究)。」後回覆)"
-      }
+      },
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "規格一次定四種，實作分兩段 (Recommended)",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 1,
+          "sentence": "Calendar 完整的功能包括各種視角等",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 2,
+          "sentence": "關於 calendar 後續，其他維度的檢視是否完全都可以按照目前月份檢視的設計語言合理且一致的推導出來？",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 2,
+          "sentence": "然後議程檢視是否可以直接先用表格來放就好？",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 3,
+          "sentence": "照你建議",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 4,
+          "sentence": "行事曆我覺得基本上可以照你建議，但是第三題我可以明白邏輯，但是樣式還沒確定吧？",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 4,
+          "sentence": "你畫的圖感覺很不切實際",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 5,
+          "sentence": "這可以放入暫緩等我說開始才開始",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        }
+      ]
     },
     {
       "id": "BL-005",
@@ -324,7 +374,39 @@
         "2026-12-06 0.1.0-beta.161 ui 包 d4da64ba(BL-272 收尾):「滑過才出現的操作一致」判準在觸控上不另寫特例,item-anatomy.spec.md:1009「範圍」指向本項(styles/base.css 的 hover: 變體那段);BL-272 suggestion 原本的「觸控裝置一律常駐」是 AI 研究寫的句子,以本項 user 2026-09-26 原話「全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」為準。本項狀態與剩下的事不變。"
       ],
       "order": 5,
-      "orderReason": "你說「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」;起點是 R94 根因方案:兩個源頭各在共用層改一次、不逐元件、約 7 處"
+      "orderReason": "你說「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」;起點是 R94 根因方案:兩個源頭各在共用層改一次、不逐元件、約 7 處",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "先維持，很多都是手機不會出現的功能，且如果真的要解也完全不想動desktop web 的所有元件，反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 1,
+          "sentence": "「全面讓手機也有hover事件」這個工很大嗎？",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 1,
+          "sentence": "我以為只是移除禁止這個行為而已",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 2,
+          "sentence": "你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 3,
+          "sentence": "手機上hover的行為調整",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        }
+      ]
     },
     {
       "id": "BL-007",
@@ -359,7 +441,15 @@
       "order": 6,
       "orderReason": "你說「到時候有時間再統一出一個 rich text toolbar就好」;不擋其他項",
       "suggestion": "結論更新(workspace 轉述 user 2026-11-28 決定,逐字 tmp/wip-2026-11-25-backup/notes/decisions/ws-richtext-editor-proposal-2026-11-28.md 末段):workspace 在 apps/platform-ui 孵化(先文件 / 表單編輯器,Tasks、MNP 換上;聊天輸入框排後),編輯核心選型動工前把結論與依據傳 DS;穩定後交 DS,過 component-quality-gate 升格。DS 這邊:給硬性限制(正本路徑,見回 tt 的訊息)、工具列 (a)(b) 結論照通知、交接時審。工具列決策:(b) 已定 10px 同色 / lg 12(BL-043);(a) 決策頁 https://claude.ai/artifact/PAzW5MQGsV2EtrDaNCnw6a。",
-      "blockedReason": "等 workspace 孵化完成交接:workspace 在 apps/platform-ui 照 DS 標準先做,穩定後交 DS 升格(workspace 轉述 user 2026-11-28 決定);DS 端不另做一套"
+      "blockedReason": "等 workspace 孵化完成交接:workspace 在 apps/platform-ui 照 DS 標準先做,穩定後交 DS 升格(workspace 轉述 user 2026-11-28 決定);DS 端不另做一套",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "到時候有時間再統一出一個 rich text toolbar就好",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        }
+      ]
     },
     {
       "id": "BL-008",
@@ -395,7 +485,15 @@
       ],
       "order": 7,
       "orderReason": "你說「這題先放在 backlog 之後再做」;開工時研究要重做(舊研究已遺失)",
-      "suggestion": "user 提起再開工。開工時(原文 tmp/wip-2026-11-25-backup/notes/migration/ws-split-button-triage.json 的 scopeAdd.BL-008,2026-12-01 補回;舊版此欄搬遷時被轉成「[object Object]」):(1) user 08-26 三句原話(問句、非核准)在 tmp/wip-2026-10-13/t10-reanswer/q4-ssot/data/user-corpus.jsonl:1801-1803,樣式矩陣是 user 提問中的想法、未定案;(2) 研究涵蓋工具列圖示型、text variant 的 split(無框時兩半的接縫,action-bar.spec.md:293 把 split 歸「控件內部接縫」);(3) 文字色 / 螢光筆鈕要不要 split 是開工時才問的題(世界級不一致;2026-12-01 研究已留檔 research-158-decisions-visual-2026-12-01.md 第 3 題);(4) 鍵盤與停靠點(APG 沒有 split pattern、WinUI ToggleSplitButton)待研究;(5) Atlassian 準則可直接沿用:「Don't include the default action as one of the dropdown menu items.」「Try to keep the number of dropdown menus items to a minimum (fewer than six)」「Avoid using split buttons in mobile experiences.」"
+      "suggestion": "user 提起再開工。開工時(原文 tmp/wip-2026-11-25-backup/notes/migration/ws-split-button-triage.json 的 scopeAdd.BL-008,2026-12-01 補回;舊版此欄搬遷時被轉成「[object Object]」):(1) user 08-26 三句原話(問句、非核准)在 tmp/wip-2026-10-13/t10-reanswer/q4-ssot/data/user-corpus.jsonl:1801-1803,樣式矩陣是 user 提問中的想法、未定案;(2) 研究涵蓋工具列圖示型、text variant 的 split(無框時兩半的接縫,action-bar.spec.md:293 把 split 歸「控件內部接縫」);(3) 文字色 / 螢光筆鈕要不要 split 是開工時才問的題(世界級不一致;2026-12-01 研究已留檔 research-158-decisions-visual-2026-12-01.md 第 3 題);(4) 鍵盤與停靠點(APG 沒有 split pattern、WinUI ToggleSplitButton)待研究;(5) Atlassian 準則可直接沿用:「Don't include the default action as one of the dropdown menu items.」「Try to keep the number of dropdown menus items to a minimum (fewer than six)」「Avoid using split buttons in mobile experiences.」",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "這題先放在 backlog 之後再做",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        }
+      ]
     },
     {
       "id": "BL-009",
@@ -427,7 +525,15 @@
         "quote": "這版不做,維持待辦 (Recommended)",
         "ref": "2026-12-03 DS 160 session(AskUserQuestion 回覆;交接 tmp/wip-2026-11-25-backup/notes/b160/schedule.md);問題逐字「BL-009:AI 面板和畫面上其他浮層(例如對話框)之間的鍵盤切換。程式註解記你 2026-09-07 把它定為待辦(overlay-coexistence.ts:22)。這版要做嗎?」"
       },
-      "blockedReason": "user 2026-12-03 選「這版不做,維持待辦」(userHold);2026-09-07 user 已裁示鍵盤往返為 backlog(overlay-coexistence.ts:22)"
+      "blockedReason": "user 2026-12-03 選「這版不做,維持待辦」(userHold);2026-09-07 user 已裁示鍵盤往返為 backlog(overlay-coexistence.ts:22)",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "若鍵盤的設計和成本負擔很大也可以拆為 backlog,agent 鍵盤的互動很次要,我已經講過了",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        }
+      ]
     },
     {
       "id": "BL-010",
@@ -464,7 +570,15 @@
         "0.1.0-beta.160 37d9823f7(backlog --check 時機保留閘 timingHoldWithoutUserHold):本項 userHold(user 2026-11-26「先不決定,之後再說」)是閘的真實正本對照之一 —— 全部拿掉 userHold 時只命中 BL-010 / BL-011;本項狀態不變、仍 blocked"
       ],
       "order": 9,
-      "orderReason": "你說「先不決定,之後再說」;放在最後、不主動問"
+      "orderReason": "你說「先不決定,之後再說」;放在最後、不主動問",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "先不決定,之後再說",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        }
+      ]
     },
     {
       "id": "BL-011",
@@ -529,7 +643,63 @@
         "quote": "是同一個，你到底做到什麼地步？快做完了？距離做完還要多久？如果還要很久就暫緩",
         "ref": "本 chat 2026-12-04(160 範圍誤收 BL-011 的更正);先前原話見 source 2026-09-05「等到目前的問題都修正完成之後才會開始考慮升級方案的進行」、2026-11-17「現在還不是時機吧？等你把所有該做的任務都做完再說吧？」"
       },
-      "blockedReason": "user 說開始才開始(source 2026-09-05 / 2026-11-17 原話;2026-12-04 確認同一件事後「如果還要很久就暫緩」)。0.1.0-beta.160 誤收:範圍篩選只看 userHold 欄位,本項的「等 user 說開始」只寫在 source 原話與 evidence,沒有 userHold → 被當成可做(M37 以欄位代替性質)。已做的部分保留當日後起點,不刪"
+      "blockedReason": "user 說開始才開始(source 2026-09-05 / 2026-11-17 原話;2026-12-04 確認同一件事後「如果還要很久就暫緩」)。0.1.0-beta.160 誤收:範圍篩選只看 userHold 欄位,本項的「等 user 說開始」只寫在 source 原話與 evidence,沒有 userHold → 被當成可做(M37 以欄位代替性質)。已做的部分保留當日後起點,不刪",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "…甚至是可以考慮追上最新版本的 ag grid吧?…",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 1,
+          "sentence": "…並仔細研究 ag grid 的最新版和 TanStack的最新版,然後仔細評估我們若要升版到底應該以誰為標竿…",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 2,
+          "sentence": "關於升級的部分我則要一次就到位的方案，請勿給我拆階段，且做完就是完美包括所有都是最新的，包括tanStack 的套件所有該更新的都要一起更新，應該是基於這個概念給我方案，等到目前的問題都修正完成之後才會開始考慮升級方案的進行",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 3,
+          "sentence": "先不上啊，之前不是說表格更新有很多任務要一起規劃？",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 3,
+          "sentence": "包括所有我們有用的套件都要更新並重新對標最新版的 ag grid 然後把整個架構更新包括捲動的機制與設計，反正要全部對標才符合我們之前定義的修改標準吧？",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 3,
+          "sentence": "因為這樣有問題才有東西可以查證啊，我記得上述這些本來就有記載吧？",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 3,
+          "sentence": "所以現在還不是時機吧？",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 3,
+          "sentence": "等你把所有該做的任務都做完再說吧？",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        },
+        {
+          "source": 4,
+          "sentence": "table 框架更新並對齊最新版 ag grid",
+          "state": "open",
+          "reason": "暫緩中(見 blockedReason / userHold),還沒逐句對落地處"
+        }
+      ]
     },
     {
       "id": "BL-012",
@@ -3196,7 +3366,58 @@
         "2026-12-04 PR #187 verify-browser-film 首跑：實拍那步 5.3 分 exit 143(SIGTERM;步驟本身沒有送 SIGTERM 的程式),job 共 8 分(上限 25)、同 run 其他 job 照常跑完、連 if: always() 上傳與 Post 步驟都 skipped → 不是逾時也不是取消，最像 runner 端異常終止，成因未知;本機沙箱起不了 Chromium 無法重現。ci3 a3529bbbf 在實拍那步加背景資源量具(每 25 秒取樣磁碟 / 記憶體可用量與拍攝段，最多 8+1 筆 ::notice,不改拍攝與結束碼;本機自測結束碼 0 / 1 / 143 保住、三突變皆紅),下一次 CI 照 ci3-impl.md 1-5 判讀表讀 annotation。「第一次跑完確認全綠」未達成。",
         "2026-12-06 0.1.0-beta.161 協調者讀回(share 包以 GitHub API actions/runs/<run>/jobs 複查):verify-browser-film 在 PR #187 四輪(run 47598076819 / 47604498908 / 47609331194 / 47613937827)與 main eae977678 的 run 47612195089 都 success,13 步沒有一步失敗或略過;整個 job 8.7–11.1 分(上限 25),實拍那步 312–407 秒、引擎 golden 69–87 秒、媒體自測 59–85 秒 →「第一次跑完確認全綠」達成。.github/workflows/ci.yml verify-browser-film 檔頭的牆鐘估值(合計約 15–23 分)改成這組實測(0.1.0-beta.161 share 包)"
       ],
-      "doneRef": "0.1.0-beta.161"
+      "doneRef": "0.1.0-beta.161",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "另外，發現只要遇到產品本身會隨著時間動來動去的地方，例如轉圈的動畫, focus 時會閃爍的游標，動畫在影片中就會變得非常奇怪,看起來很像是壞掉的樣子",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/capture.md:103",
+              "anchor": "照真實時間跑的動畫，在片子裡會忽快忽慢"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與這兩項的實作;Fable 5.2 claude-fable-5-2,2026-12-07):逐列對原話讀落地處原文、實作與 CI 接線,依據見 tmp/wip-2026-11-25-backup/notes/b161/reports/share-drafts/review-bl114-bl272.json"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "然後主要要把我回報的問題修好，產品本身會閃或是轉動或是動的地方在影片中的動畫也應該如平常一樣正常不要看起來像壞掉",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/SKILL.md:128",
+              "anchor": "產品自己會閃、會轉、會動的東西"
+            },
+            {
+              "at": ".github/workflows/ci.yml:2901",
+              "anchor": "產品宣傳影片技能(packages/design-system/ds-canonical/skills/product-story-film)的常駐閘"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與這兩項的實作;Fable 5.2 claude-fable-5-2,2026-12-07):逐列對原話讀落地處原文、實作與 CI 接線,依據見 tmp/wip-2026-11-25-backup/notes/b161/reports/share-drafts/review-bl114-bl272.json"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "還在等的轉圈我覺得完全沒問題沒毛病，那就是一個自然現象",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/product-story-film/references/capture.md:115",
+              "anchor": "等待中的轉圈出不出現，照產品原本的行為，不要為了影片去改它"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與這兩項的實作;Fable 5.2 claude-fable-5-2,2026-12-07):逐列對原話讀落地處原文、實作與 CI 接線,依據見 tmp/wip-2026-11-25-backup/notes/b161/reports/share-drafts/review-bl114-bl272.json"
+          }
+        }
+      ]
     },
     {
       "id": "BL-115",
@@ -4970,7 +5191,27 @@
         "0.1.0-beta.161 deps 規格核對非必修(reports/deps-review.md 第 4 節 N1–N6;價值閘 recordOnly:①②③ 皆非,核對者原判「記錄、不修」,協調者 share 第二輪判記追蹤;ds161 d8ef7f26 重核):N1 stale-accepted-row 只看限期接受列(scripts/check-tar-upstream.mjs:95 迴圈只跑 accepted),scripts/lib/governance-dependency-bootstrap.mjs:398-402 註解寫「每一列」,8 列 exposure-0 只靠靜態夾具守;N2 發布後對照組 (f) 用「至少一則被指名、而且都在拿掉的列裡」判紅(scripts/verify-fresh-consumer-from-packed-release.mjs:636-640),單一過時列抓不到;N3 receipt 與閉包一致比的是同一個契約值的兩份複本(governance-dependency-bootstrap.mjs:1049-1051),加固:同時要求 installedOverlayReceipt.secondaryVersion 等於 npmRuntime.securityOverlay.secondaryVersion;N4 7.5.22「每一種政策都接受」也包含 DS 根目錄 package.json(範本有 scripts/test-setup-governance.mjs:534-541 守,根目錄沒有);N5 test-setup-governance.mjs:925 夾具註解仍寫「修補層 7.5.22」;N6 同檔 :1167-1168 的「對照」是常數斷言、不是突變,下次升修補層這一格不會自己證明該紅會紅"
       ],
       "order": 25,
-      "orderReason": "你 2026-12-02 同意限期接受到 2026-12-16(條件:下游照樣能裝,已實證),2026-12-06 同意延到 2027-01-13;到期日前必須處理,否則閘自動擋"
+      "orderReason": "你 2026-12-02 同意限期接受到 2026-12-16(條件:下游照樣能裝,已實證),2026-12-06 同意延到 2027-01-13;到期日前必須處理,否則閘自動擋",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "然後如果你確保這次發版下游依然可以正常安裝就照你建議",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 1,
+          "sentence": "確保不影響下游安裝就照你建議",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 2,
+          "sentence": "我同意「我建議:161 把期限延到 2027/1/13(四週)。」",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        }
+      ]
     },
     {
       "id": "BL-194",
@@ -5615,6 +5856,56 @@
         "2026-12-04 PR #187 verify-browser-film 首跑在實拍那步 5.3 分 exit 143,之後 golden 等步驟全 skipped(runner 端異常終止，同 BL-114 這一筆);驗收「第一次自動檢查跑完」未達成。ci3 a3529bbbf 只加資源量具，判讀法見 ci3-impl.md 1-5。",
         "2026-12-06 0.1.0-beta.161 協調者讀回:驗收第一件達成 —— verify-browser-film 五輪 CI(同 BL-114 這一版的那一筆:PR #187 run 47598076819 / 47604498908 / 47609331194 / 47613937827、main run 47612195089)全綠,「Product film skill real capture (browser)」(含版面體檢只讀:同一個 take 體檢開兩次、關一次,影格逐位元組相同)與「Product film engine golden (pixel for pixel …)」每輪 success。剩驗收兩件都要 workspace(已認可成片重拍比對、MNP 片走到風格定格與素材審查表)",
         "2026-12-07 0.1.0-beta.161 ci 包(wp/ci3 1b4c2f5f):驗收第一件「拍攝時的版面檢查不改畫面」的 CI 偶發紅 —— film 15 次紅 2 次,都在 take_layout_readonly 第 76 格(平滑捲動段):47570298403(舊鎖檔)開 / 開2 與開 / 關都差在 [76],47679942201 開 = 開2、開 / 關差在 [76];拍攝自己重現不了那一格,體檢開、關都發生過,不是體檢改了畫面。判定改為體檢開、關各拍兩次(self_clocked.sh 加 readonly-off2;check_self_clocked.py readonly()):每一格都要有一份開著拍的與一份關著拍的逐位元組相同(體檢寫畫面時兩份開著拍的都寫,只寫一格也紅);四份不全相同的格最多 1 格(超過 = 量具失效,紅);寫畫面的突變從第一次體檢起與兩份關著拍的都不同、之前都相同。兩面對照(test_self_clocked_judge.py,合成影格、只看檔案內容,與機器速度無關,26 格判定表):單獨一份在一格不同(開 / 開2 / 關 / 關2 各一格,含體檢前那一段)、兩份同樣不同而仍有一對開關相同 → exit 0;體檢只寫一格、從第一次體檢起寫、一格沒重現又寫在別格 / 同一格、拍攝連 5 格不重現、同一份兩格、兩份各一格 → exit 1;判定本身的四個突變(拿掉 1 格上限 / 不判改畫面 / 退回四份逐位元組全等 / 寫畫面突變只比一份關著拍的)各被抓到。看不出的一型:只在一份開著拍的單獨一格寫畫面、其餘三份相同(與拍攝自己重現不了一格同形)。真拍只在 CI(本機沙箱起不了 capture.cjs 的 Chromium、沒有 ffmpeg),PR CI 讀回 verify-browser-film 綠才算"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "這個技能是可能套用在各種產品上的啊 其實整個 skill 都應該要確保是足夠通用的吧？",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 0,
+          "sentence": "跨產品都能根據情境自適應做出最完美的影片才對",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 1,
+          "sentence": "確保他研究出整個是通用的技能 但該維持的品質依然要維持 確保好的地方不會被改壞 確保整個影片依然可以如期絲滑,順暢,流暢 主要的問題應該就只有內容而已？",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 2,
+          "sentence": "此外原本的做影片 skill 會主動發現產品本身可能有一些 bug 或是跑版或是爆版",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 2,
+          "sentence": "然後主動自動在副本裡面修正並確保每個畫面看起來都合理且正常",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 2,
+          "sentence": "且可以完全表達影片想傳達的畫面看不出有任何 bug 或是破版或是奇怪的地方",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 3,
+          "sentence": "我覺得要確保種品質保障要維持甚至精益求精？",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 3,
+          "sentence": "然後依然要可以自己先讀懂產品到底在幹嘛？",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        }
       ]
     },
     {
@@ -5774,7 +6065,21 @@
         "0.1.0-beta.160 發布後 verify-published-consumer run 47616202208 success(2026-12-06 06:05Z,readback 完成條件);剩 verify-fresh-consumer 在 main CI 綠與每日排程首跑的讀回",
         "2026-12-06 0.1.0-beta.161 協調者讀回(share 包以 GitHub API 複查):main eae977678 的 CI run 47612195089,job 145964152197「Verify fresh consumer(packed release → mirror install → setup:all → build)」success(4.0 分)→ verify-fresh-consumer 在 main CI 綠。剩每日排程首跑:.github/workflows/verify-published-consumer.yml:27 cron '41 2 * * *'(2026-12-07 02:41 UTC 之後)"
       ],
-      "suggestion": "(a) 與 BL-217 同批:BL-217 (5) 的本機假鏡像同時供應本 commit 用 release 同一打包方式打出的三個套件 + 轉送官方其餘套件 → CI 新步驟在空資料夾跑解出來的 qijenchen-ds-init + 真 npm 安裝 + setup:all + build,必過才能合併(優先擴既有 test-product-template-init 所在 job,需連網的部分獨立一步);兩面對照:拿掉 round9 兩列 accepted-risk → 這步必紅、指名 not-in-allowlist。(b) 發布後:請 workspace 在空資料夾用 npm 上的 160 實跑同一段並回報原文(本機沙箱剝代理連不到 registry)。"
+      "suggestion": "(a) 與 BL-217 同批:BL-217 (5) 的本機假鏡像同時供應本 commit 用 release 同一打包方式打出的三個套件 + 轉送官方其餘套件 → CI 新步驟在空資料夾跑解出來的 qijenchen-ds-init + 真 npm 安裝 + setup:all + build,必過才能合併(優先擴既有 test-product-template-init 所在 job,需連網的部分獨立一步);兩面對照:拿掉 round9 兩列 accepted-risk → 這步必紅、指名 not-in-allowlist。(b) 發布後:請 workspace 在空資料夾用 npm 上的 160 實跑同一段並回報原文(本機沙箱剝代理連不到 registry)。",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "要確保 npm package 也能正常建置等價環境",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        },
+        {
+          "source": 1,
+          "sentence": "此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋",
+          "state": "open",
+          "reason": "161 src 包只對 161 動到的項;這一項還沒逐句對落地處(合回時協調者可補)"
+        }
+      ]
     },
     {
       "id": "BL-221",
@@ -6784,7 +7089,107 @@
         "2026-12-06 0.1.0-beta.161 ui 包 5d21f997:判準寫進 item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位(2026-12-03)」第一段(:1005–1011;一手:KDE 介面準則 On-Demand Controls 轉址前最後一版 raw 第 30–31 行「Only use on-demand controls, if the actions are the same for each item.」、Notion 側欄說明、Atlassian side-nav-items actionsOnHover「They will not be rendered when the menu item is disabled.」);tree-view.spec.md:416「Uniform 規則」改成指向該段,shortcut 從「同 type 一致」改成「每一列都有才放列上,否則收進 ⋯」。閘 scripts/hover-reveal-uniform-actions-invariant.mjs(CI ci.yml:3242,job verify-browser-overlay-rows-control;meta-test scripts/test-hover-reveal-uniform-actions-invariant.mjs 在 gate-meta core lane):全 1245 則 story 不抽樣,判 menu-item 3 區、tree-item 7 區;修前建置(058858a2)紅 8 筆(TreeView 列上的操作 3 片葉子少 ＋、鍵盤契約 3 筆、狀態行為的團隊列 2 筆),修後 0 筆;--control 4 則 story 拿掉一列的操作各紅 1 筆、再標停用 0 筆。違反已依規格修:TreeView「列上的操作」每一列都有「新增頁面」、anatomy「狀態行為」團隊列也有改名 / 刪除(4bb8671f 鍵盤路線閘 S1 按鈕數 4 → 8)。sidebar-action-hover-state 不用改:兩列滑過出現的都是 ⋯(一列常駐、一列滑過),閘判同一組。",
         "2026-12-06 收尾(d4da64ba;協調者依 user 已決與既有規則判定,不是 user 拍板):(1) 觸控 = 維持 BL-006:user 2026-09-26 原話「全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」(styles/base.css:111-120);本項 suggestion 的「觸控裝置一律常駐」是 AI 研究寫的句子、不是 user 原話,由 BL-006 的 user 原話取代(M36:不得把 AI 句當 user 決定),規格只指向 BL-006 / base.css、不寫觸控特例。(2) DataTable 格內滑過才出現的鈕與表頭 ⌄ 不在本條範圍【AI 推導(M8),非 user 決定】:本項範圍原文列的是側欄列、選單項、AI 面板對話列,外推到格 / 表頭是新主張(meta-patterns M8「跨類別外推本身就是新主張」),要另做世界級對照;改成「每格都有」會改到 user 2026-11-06「照①乙②b」定的唯讀網址格(data-table.stories.tsx:1075、:1517)。item-anatomy.spec.md:1009「範圍」寫明;閘 EXCLUDED_GROUPS 明列排除 cell / column-header(只量、不判),judgeInScope 是唯一篩選處,--selftest 兩面(同一個開盲盒形狀在列尾必紅、在格 / 表頭必不紅;突變「不篩」→ selftest exit 1、突變「全篩」→ exit 1)。畫面 0 變化。"
       ],
-      "doneRef": "0.1.0-beta.161"
+      "doneRef": "0.1.0-beta.161",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "可以列進待辦，hover才出現的東西的重點就是讓使用者很容易發現，且很快就可以學習這個pattern,因為該區塊所有選項在hover時基本上都會出現相同的內容。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1005",
+              "anchor": "**同一區塊裡每個選項滑過時出現的操作都一樣**,才用滑過才出現"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與這兩項的實作;Fable 5.2 claude-fable-5-2,2026-12-07):逐列對原話讀落地處原文、實作與 CI 接線,依據見 tmp/wip-2026-11-25-backup/notes/b161/reports/share-drafts/review-bl114-bl272.json"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "所以要限制的不是一律都是hover才出現或是一律都是永遠出現吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1005",
+              "anchor": "要限制的不是一律都是hover才出現或是一律都是永遠出現吧？"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與這兩項的實作;Fable 5.2 claude-fable-5-2,2026-12-07):逐列對原話讀落地處原文、實作與 CI 接線,依據見 tmp/wip-2026-11-25-backup/notes/b161/reports/share-drafts/review-bl114-bl272.json"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "怕的是那種某個選項可能就是本來沒有其他更多的功能，hover時也顯示不出任何東西，但其他選項可能有，這時候就會有拆盲盒的問題出現吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1006",
+              "anchor": "這時候就會有拆盲盒的問題出現吧？"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1006",
+              "anchor": "那一區不用滑過才出現"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與這兩項的實作;Fable 5.2 claude-fable-5-2,2026-12-07):逐列對原話讀落地處原文、實作與 CI 接線,依據見 tmp/wip-2026-11-25-backup/notes/b161/reports/share-drafts/review-bl114-bl272.json"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "甚至會讓使用者覺得壞掉為何沒出現東西吧，所以通常這種hover才出現按鈕的比較適用的情境應該是每個選項hover上去都會出現一樣的操作項目的情境吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1006",
+              "anchor": "甚至會讓使用者覺得壞掉為何沒出現東西吧"
+            },
+            {
+              "at": "scripts/hover-reveal-uniform-actions-invariant.mjs:3",
+              "anchor": "滑過才出現的操作:同一區塊每個選項滑過時出現的操作都一樣"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與這兩項的實作;Fable 5.2 claude-fable-5-2,2026-12-07):逐列對原話讀落地處原文、實作與 CI 接線,依據見 tmp/wip-2026-11-25-backup/notes/b161/reports/share-drafts/review-bl114-bl272.json"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "你可以研究一下",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1006",
+              "anchor": "Only use on-demand controls, if the actions are the same for each item."
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與這兩項的實作;Fable 5.2 claude-fable-5-2,2026-12-07):逐列對原話讀落地處原文、實作與 CI 接線,依據見 tmp/wip-2026-11-25-backup/notes/b161/reports/share-drafts/review-bl114-bl272.json"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "停用的列可視上就知道他沒有作用了，所以使用者也不會去預期他可能有操作，頂多預期會有禁用說明而已",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1007",
+              "anchor": "**停用列例外**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與這兩項的實作;Fable 5.2 claude-fable-5-2,2026-12-07):逐列對原話讀落地處原文、實作與 CI 接線,依據見 tmp/wip-2026-11-25-backup/notes/b161/reports/share-drafts/review-bl114-bl272.json"
+          }
+        }
+      ]
     },
     {
       "id": "BL-273",
@@ -6970,6 +7375,166 @@
         "規格核對非必修(recordOnly,同上)—— T5 到期與防線健康的判定:trig-review-classify.md N4 + trig-review-gates.md 非必修 4(技能執行紀錄住各 clone 的 .git:scripts/lib/defense-health.mjs:23 註解已改成「每個 clone 各一份」,行為仍是新 clone 一律到期、/design-system-audit 沒證據 = 量不到 → 實際是每個新 clone 一次、不是每月;同目的的 knowledge-prune 讀 git log 會跟著 clone 走);trig-review-table.md N7(T5 四種觸發只有 release:status 不分 provider,它只管 3 支)、N8(到期只印不擋,也沒有到期多久沒跑就升級);trig-review-gates.md 非必修 10(排程升級算次數不算天數:每週排程各紅 1 次已紅 2–6 天仍不升級)、11(假紅只認同一個 run 重跑才綠,defense-health.mjs:332;同內容另起一個 run 才綠的看不到)、12 + trig-fix-review.md R4(「有人在處理」= 未結待辦整筆文字含檔名,defense-health.mjs:35;本項只在證據提到 a11y-and-size.yml / ci-instrument-rerun.yml / focus-deep-gates.yml 也算處理中 —— focus-deep-gates.yml 那次排程紅在「Install and audit with the lock-verified npm runtime」,目前沒有一項待辦真的在處理它)",
         "規格核對非必修(recordOnly,同上)—— 閘與測試沒釘住:trig-review-gates.md 非必修 5(排程升級剛好 2 次的邊界、判定與驗收的 repository 比對、驗收「每個對應位置都要有證明」:突變 DH1 / CA8 / VF3 / VF4 仍綠)、6(selftest 沒有「新增會擋的 hook」「CI 那一份 PR 跑不到」兩列)、13(同一支 hook 多筆註冊只取最後一筆 outputMode:scripts/gate-reachability-invariant.mjs:452,目前沒有這種);trig-fix-review.md R1(讀取端到純函式的接線沒被測試釘住:defense-health.mjs:317 不算 trackedBy、待辦讀不到當成沒人點名、scripts/release-orchestrator.mjs:3472 不接 deep audit 讀法 —— 突變 D7b / D7c / D10b 仍綠;核對者建議與上面 D6 一起加斷言)、gates 非必修 3 + R2(守門宣告的機器放行:kind: action 可被掛在 Stop 的內容 hook 冒充,全宣告成 edit-context / action 會放行 3 支;名單只准縮、偷宣告會出現在 PR diff)、R3(閘的「PR 一輪」仍含非必過的 focus-deep-gates.yml,目前 0 列靠它)",
         "規格核對非必修(recordOnly,同上)—— deep audit 讀 CI(--from-ci):trig-review-classify.md N9 + trig-review-gates.md 非必修 7(對應要整行相等或 npm 別名,28 條裡 11 條對不上,build-library / build-storybook / a11y / visual / composition 這些貴的維度仍在本機重跑)、8(pull_request 事件 CI 跑的是合併後的樹,head_sha 相同不保證 CI 驗的是稽核那棵樹;scripts/lib/deep-audit-ci-attestation.mjs:74 只比 head_sha、不看 event)、9(CI_ATTESTED 收據驗收不回 GitHub 重讀,runId 與 step 結論是收據自述;與本機執行收據同一個信任模型,照實標示)"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "還有多少是類似情況？",
+          "state": "open",
+          "reason": "「類似情況」= 寫了會跑卻沒人觸發的防線:孤兒 3、只在夜間 9 → trig2b 收到 0(預定,scripts/gate-reachability-baseline.json);test- 開頭只在夜間的 228 支只列數、名單沒有到期(coverage-review G5),沒有包處理 —— 合回後仍是未落地,不能整句改成已落地"
+        },
+        {
+          "source": 0,
+          "sentence": "寫了一段期間會跑但沒人觸法根本就不跑？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:165",
+              "anchor": "技能說明寫了定期 / 自動卻算不到觸發"
+            }
+          ]
+        },
+        {
+          "source": 1,
+          "sentence": "「這所有有些可能沒必要有些可能仍要保留是能自動被觸發檢查嗎？",
+          "state": "open",
+          "reason": "「這所有」= 每一種防線:PR CI job 的零捕獲退場候選 → cost 包閉合(預定,scripts/lib/defense-health.mjs:要嘛有待辦點名、要嘛停);技能、hook、排程、閘腳本沒有同樣的讀數(coverage-review B2),沒有包處理 —— 合回後仍是未落地"
+        },
+        {
+          "source": 1,
+          "sentence": "以及哪些該自動觸發哪些該人為觸發有原則規範確保這些增刪改都會落入正確的地方嗎？",
+          "state": "open",
+          "reason": "決策表 T1–T6 已落地(rule-placement.md「觸發層級」),新增會紅;「刪」與「改」沒有判(coverage-review G8),沒有包處理"
+        },
+        {
+          "source": 1,
+          "sentence": "此外，由人為主動觸發的到底完整應該包括什麼？",
+          "state": "pending-merge",
+          "planned": [
+            "scripts/gate-reachability-baseline.json(trig2c:humanRowsWithoutDue 19 → 3)"
+          ],
+          "reason": "HEAD:人為 / on-demand 列與 humanDue(rule-placement.md 補充);到期條件還沒寫完"
+        },
+        {
+          "source": 1,
+          "sentence": "以及其中是否有些應該也是要自動觸發？",
+          "state": "open",
+          "reason": "trig2c 讓列離開名單的依據是各技能自己的說明文字(requested),回答的是「現在怎麼觸發」,沒回答「其中是否有些應該也要自動」(coverage-review B4)"
+        },
+        {
+          "source": 1,
+          "sentence": "有定義嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:149",
+              "anchor": "需要人的產品 / UI / UX 判斷"
+            }
+          ]
+        },
+        {
+          "source": 1,
+          "sentence": "每次確認增刪改之後的東西是否要落入自動觸發以及是否要落入人為觸發是否有原則可以規範？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:138",
+              "anchor": "觸發層級:每一道防線什麼時候跑、誰叫它跑"
+            }
+          ]
+        },
+        {
+          "source": 1,
+          "sentence": "確保自動落入？",
+          "state": "open",
+          "reason": "新增沒同步會紅(rule-placement.md「機器保證」);刪除與修改沒有被機器逼著過決策表(coverage-review G8),沒有包處理"
+        },
+        {
+          "source": 1,
+          "sentence": "此外，上述哪些應該落入CI有原則嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:152",
+              "anchor": "確定性、不需判斷、防壞東西進 main"
+            }
+          ]
+        },
+        {
+          "source": 1,
+          "sentence": "此外，同一項領域的檢查等內容是否都要確保有足夠SSOT?",
+          "state": "out-of-scope",
+          "to": "BL-311",
+          "reason": "「規則改了,實作它的檢查跟著改」同一根因由 BL-311 承接(user 2026-12-07 三則同題);本項只收門檻出處那一段"
+        },
+        {
+          "source": 1,
+          "sentence": "這樣所有檢查等才能最新？",
+          "state": "out-of-scope",
+          "to": "BL-311",
+          "reason": "同上一句"
+        },
+        {
+          "source": 1,
+          "sentence": "上述的東西我都一竅不通，可能還有很多我沒想清楚或是沒想到的，我只是提出我的疑惑，你確保想出一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標 這些應該包括所有infra對吧？」",
+          "state": "split",
+          "parts": [
+            {
+              "text": "上述的東西我都一竅不通，可能還有很多我沒想清楚或是沒想到的，我只是提出我的疑惑，你確保想出一個可以自動永續發展",
+              "state": "out-of-scope",
+              "to": "BL-314",
+              "reason": "coverage-review B7 / G2(排名第 1):範圍不以 user 列出的題目為界,AI 由目標往下拆、拆的結果對得回每一句原話 —— 原話逐句覆蓋由 BL-314 承接"
+            },
+            {
+              "text": "且確保SSOT的最佳實務",
+              "state": "out-of-scope",
+              "to": "BL-311",
+              "reason": "規則 ↔ 檢查的 SSOT 與最佳實務對照由 BL-311 承接(trace 包)"
+            },
+            {
+              "text": "並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token",
+              "state": "out-of-scope",
+              "to": "BL-313",
+              "reason": "coverage-review B8 / G3:同一段原話是 BL-313 的 source,逐段表在 BL-313"
+            },
+            {
+              "text": "且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標",
+              "state": "out-of-scope",
+              "to": "BL-313",
+              "reason": "coverage-review B9 / G3:同上"
+            },
+            {
+              "text": "這些應該包括所有infra對吧？」",
+              "state": "open",
+              "reason": "coverage-review B10 / G6:會擋的 hook 31 支補 CI 那一份 → trig2a(預定);其餘 infra 逐項列得出,沒有包處理"
+            }
+          ]
+        },
+        {
+          "source": 1,
+          "sentence": "這題是否也會看到底prune knowledge 和deep audit其中檢查哪些要放在CI?",
+          "state": "pending-merge",
+          "planned": [
+            "failure-class-registry.json(trig2b:觸發偏離 5 列)"
+          ],
+          "reason": "HEAD 已逐條分類:packages/design-system/ds-canonical/references/failure-class-registry.json 的 check:deep-audit/* 與 check:knowledge-prune/D1–D10;偏離 5 列 trig2b 處理中"
+        },
+        {
+          "source": 2,
+          "sentence": "可以這一版做嗎？",
+          "state": "pending-merge",
+          "planned": [
+            "scripts/release-orchestrator.mjs、infra/governance/test/release-workflow.test.mjs(cost 包:title (8) 三條)",
+            "trig2b(title (8) 第四條 visual-regression 偏離理由)"
+          ],
+          "reason": "title (8)「本版不修」四條是 AI 的價值閘判定,不是 user 的話(coverage-review G7);161 已排進 cost 包與 trig2b"
+        },
+        {
+          "source": 2,
+          "sentence": "確保完整完美，你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入，確保整個是有被聰明的模型驗證看過的",
+          "state": "open",
+          "reason": "逐段:「確保完整完美」= 這一版收完、沒有下一版再做(coverage-review B12 / G7),title (8) 四條排進 cost 與 trig2b(預定)、(9) 只記的那一批仍是 AI 判的這一版不做;「評估 fable 5.2 在最需要的地方加入」161 由協調者派 Fable 做規格核對,紀錄只在 tmp/ 交接夾、repo 裡沒有落地處;「確保整個有被聰明的模型驗證看過」只有做完的 user 類項逐列 review.by 記核對者與模型(本包),engineering / consumer-report 項沒有這個欄位、161 多數的包屬這兩類 —— 三段都沒有完整落地"
+        }
       ]
     },
     {
@@ -7544,7 +8109,43 @@
         "BL-270:user 2026-12-06 00:12「箭頭跟旁邊主圖示同粗就沒問題」= UI/UX 語意已拍板;5 張基準的差異原尺寸肉眼幾乎看不出(ui-impl.md:51)",
         "scripts/apply-approved-baselines.mjs:4「只有 user 逐張說了「可以改」…才會被寫進 curated/」、:14 引 AGENTS.md 時只寫 exact image set"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "eae977678",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "確認有按照工作規範確保不需要我看的就不要給我看？",
+          "state": "pending-merge",
+          "planned": [
+            "scripts/apply-approved-baselines.mjs(bl310:綁已拍板 UI/UX 決定的核准)",
+            "scripts/user-review-page.mjs(page:給看集合由差異算、排除理由機器驗)"
+          ],
+          "reason": "HEAD 只有文字規範(propose-options SKILL「給 user 的決策頁」)"
+        },
+        {
+          "source": 0,
+          "sentence": "包括肉眼看不出來的差距或是說明頁上非元件也非真實範例的內容等等？",
+          "state": "pending-merge",
+          "planned": [
+            "scripts/user-review-page.mjs(page:imperceptible / docs-only 兩種排除理由)"
+          ],
+          "reason": "coverage-review G4 (e)(f):肉眼看不出的門檻是 AI 自填、說明頁裡的真元件只改屬性行會被判成說明文字,合回前要對"
+        },
+        {
+          "source": 0,
+          "sentence": "不該給我看的應該工作規範都有講？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:156",
+              "anchor": "「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:159",
+              "anchor": "基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "BL-311",
@@ -7582,7 +8183,82 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G1 (a)–(f) 與 4.1 第 4、5、7、8、9、13、15 列:六包做完後仍有 9 條路用舊規則檢查",
         "scripts/apply-approved-baselines.mjs:14 引 AGENTS.md:146 時漏了「／UI／UX 語意」,實作比規範窄,沒有任何機器抓到(BL-310 的根因)"
       ],
-      "verifiedAt": "eae97767"
+      "verifiedAt": "eae97767",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "此外，當我調整了某些工作規範或原則等，是否所有該連動更新的地方都會自動更新？",
+          "state": "pending-merge",
+          "planned": [
+            "scripts/lib/implements-trace.mjs(trace:實作者宣告規則段落、規則改了實作者一起紅)"
+          ],
+          "reason": "coverage-review 4.1:六包做完後仍有 9 條路會用舊的"
+        },
+        {
+          "source": 0,
+          "sentence": "因為SSOT?",
+          "state": "pending-merge",
+          "planned": [
+            "scripts/lib/implements-trace.mjs(trace)"
+          ],
+          "reason": "同上一句"
+        },
+        {
+          "source": 1,
+          "sentence": "但是我整個任務不就交待過要SSOT嗎？",
+          "state": "pending-merge",
+          "planned": [
+            "scripts/lib/implements-trace.mjs(trace)"
+          ],
+          "reason": "交代過的 SSOT 這一段(規則 ↔ 檢查)由 trace 落地;原話被整理縮窄的那一段在 BL-314"
+        },
+        {
+          "source": 1,
+          "sentence": "不管是過去還是未來都應該要確保SSOT?",
+          "state": "open",
+          "reason": "未來 = 新增必過(trace 的宣告閘);過去 = 凍結名單只准縮、沒有到期與讀者(coverage-review G5),沒有包處理"
+        },
+        {
+          "source": 1,
+          "sentence": "還是你認為有更好的實務方式？",
+          "state": "pending-merge",
+          "planned": [
+            "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md(trace:規則出處與世界級對照)"
+          ],
+          "reason": "coverage-review G1 (f):對照指的「檢查直接讀同一份」只有門檻那一條有做"
+        },
+        {
+          "source": 1,
+          "sentence": "最佳實務是什麼？",
+          "state": "pending-merge",
+          "planned": [
+            "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md(trace)"
+          ],
+          "reason": "同上一句"
+        },
+        {
+          "source": 1,
+          "sentence": "之前交代過你的你是忘記了還是做去別的地方？",
+          "state": "out-of-scope",
+          "to": "BL-314",
+          "reason": "「做去別的地方」= 原話在待辦、草稿、派工單之間被縮窄,根因由 BL-314 承接"
+        },
+        {
+          "source": 2,
+          "sentence": "重點就是要確保我改過原則或工作規範等SSOT,相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧？",
+          "state": "pending-merge",
+          "planned": [
+            "scripts/lib/implements-trace.mjs(trace)"
+          ],
+          "reason": "coverage-review G1 (a)–(e)"
+        },
+        {
+          "source": 3,
+          "sentence": "那為何不全部 ssot 都要強制吻合?",
+          "state": "open",
+          "reason": "「全部」:新宣告的規則 ↔ 檢查必吻合 → trace(預定,scripts/lib/implements-trace.mjs);凍結名單裡的舊項每一筆都是不強制(coverage-review G5、4.4 第 1 點),沒有包處理(同表第 4 列)—— 合回後仍是未落地"
+        }
+      ]
     },
     {
       "id": "BL-312",
@@ -7605,7 +8281,19 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G4 (b)–(g) 與 4.4 第 6、7、10 點",
         "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:152–159 只有文字"
       ],
-      "verifiedAt": "eae97767"
+      "verifiedAt": "eae97767",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "所以這整個都確保之後才不會發生剛剛那個問題，就是不該給我看的圖卻還要拿給我看？",
+          "state": "pending-merge",
+          "planned": [
+            "scripts/user-review-page.mjs、packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs(page)",
+            "scripts/apply-approved-baselines.mjs(bl310)"
+          ],
+          "reason": "coverage-review G4:六包後仍有七條路會漏"
+        }
+      ]
     },
     {
       "id": "BL-313",
@@ -7628,7 +8316,51 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G3 與 4.2",
         "packages/design-system/ds-canonical/references/failure-class-registry.json:7「目前沒有任何實測讀回」;packages/design-system/ds-canonical/rules/work-process.md「合回點」每個合回點記一次實測,沒有寫入者"
       ],
-      "verifiedAt": "eae97767"
+      "verifiedAt": "eae97767",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "「確保做完會是一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」理想是這樣？",
+          "state": "split",
+          "parts": [
+            {
+              "text": "確保做完會是一個可以自動永續發展",
+              "state": "pending-merge",
+              "planned": [
+                "scripts/lib/defense-health.mjs 的發現閉合(cost 包)"
+              ],
+              "reason": "coverage-review B9:量 → 判 → 改 → 再量的迴圈自己會轉;同第 5 段"
+            },
+            {
+              "text": "且確保SSOT的最佳實務",
+              "state": "out-of-scope",
+              "to": "BL-311",
+              "reason": "規則 ↔ 檢查的 SSOT 與最佳實務對照由 BL-311 承接(trace 包)"
+            },
+            {
+              "text": "並確保所有都是以確保產出品質如期完美完整為前提之下",
+              "state": "open",
+              "reason": "coverage-review B8:品質(失效類別 × 儀器 × 紅燈證明)與如期(次數 × 單次牆鐘)要有實測讀數;cost 包只做 token 與合回點紀錄,這一段沒有包處理"
+            },
+            {
+              "text": "盡可能地加速且最有效率且不浪費token",
+              "state": "pending-merge",
+              "planned": [
+                "cost 包:讀本機對話紀錄 usage 的 token 讀回腳本、governance/ 下的合回點實測紀錄檔"
+              ],
+              "reason": "coverage-review G3、4.2"
+            },
+            {
+              "text": "且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」理想是這樣？",
+              "state": "pending-merge",
+              "planned": [
+                "scripts/lib/defense-health.mjs 的發現閉合(cost 包)"
+              ],
+              "reason": "coverage-review B9 / G3、4.2"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "BL-314",
@@ -7651,7 +8383,55 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G2 與 4.4 第 5 點",
         "tmp/wip-2026-11-25-backup/notes/b161/trigger-model-draft.md:40–42 把「同一項領域的檢查等內容是否都要確保有足夠SSOT?這樣所有檢查等才能最新？」縮成「門檻數字讀 spec / token」;reports/trig-review-table.md:169 覆蓋表拿 AI 的對照當基準"
       ],
-      "verifiedAt": "eae97767"
+      "verifiedAt": "eae97767",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "其實這次的任務我本身就有要求要SSOT，我甚至忘記我5/27有提過類似要求，我是昨天的時候跟 AI 講了以下原話，接著AI把他整理進去了待辦，所以可能是AI沒有強調到SSOT?",
+          "state": "split",
+          "parts": [
+            {
+              "text": "其實這次的任務我本身就有要求要SSOT，我甚至忘記我5/27有提過類似要求，我是昨天的時候跟 AI 講了以下原話",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "governance/backlog/README.md:28",
+                  "anchor": "**user 類的原話逐句覆蓋**"
+                },
+                {
+                  "at": "scripts/backlog.mjs:175",
+                  "anchor": "export function quoteCoverageProblems"
+                }
+              ],
+              "reason": "user 講過的原話以 source 逐字為準、每一句列進覆蓋表(README 第 11 條的錨就是這一句)"
+            },
+            {
+              "text": "接著AI把他整理進去了待辦",
+              "state": "open",
+              "reason": "原話進正本(user 說的話有沒有逐字進 source)沒有任何機械面;161 沒有包處理(本項 title 剩餘 (1),價值閘 ③ → 要做)"
+            },
+            {
+              "text": "所以可能是AI沒有強調到SSOT?",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/rules/work-process.md:14",
+                  "anchor": "照該包規格(= `node scripts/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)"
+                },
+                {
+                  "at": "packages/design-system/ds-canonical/rules/work-process.md:16",
+                  "anchor": "user 類的報告第一張表 = 逐句覆蓋表逐列判定"
+                },
+                {
+                  "at": "packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md:46",
+                  "anchor": "只是索引,不是基準"
+                }
+              ],
+              "reason": "AI 的整理不再是基準:規格 = 原話逐字 + 逐句覆蓋表,核對逐句判定,ensure-canonical 的 Rule 降為索引"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "BL-315",

@@ -5,6 +5,13 @@
 // **必然**而不是訊號;contrast / geometry 是內容稽核,週跑(enforce 模式)本來就會再量一次。重拍唯一不能吞的是
 // render error(story 404 / Storybook error display):壞掉的畫面不能被寫成 baseline。run #293(2026-09-23)就是
 // 舊版把「對 7/28 baseline 破預算」也算失敗,參考 commit 的重拍寫完 baseline 卻 exit 1。
+/**
+ * 像素比對預算:與 baseline 不同的像素超過這個百分比,這個 scenario 算「破預算」(上面 diffBudgetBreached 的計數)。
+ * 只住這裡:visual-audit.mjs 與 visual-baseline-diff-report.mjs(審核包 visual-baseline-review-package.mjs 經它)都 import 這一份
+ * (0.1.0-beta.161 trig2c,BL-279:原本兩份同值同義)。
+ */
+export const PIXEL_DIFF_PCT_BUDGET = 0.5
+
 export function visualAuditExitCode({
   updateBaseline = false,
   contrastViolations = 0,

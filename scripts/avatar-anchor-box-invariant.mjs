@@ -34,6 +34,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from './lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { MAX_INSTRUMENT_FAILURES } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 
@@ -49,11 +50,10 @@ const LIMIT = Number(arg('limit', '0'))
 const INVENTORY = join(ROOT, 'scripts/avatar-anchor-box-inventory.json')
 // selftest 覆蓋對照組抽幾則(清單排序後取前 N 則;一則就足以證明比對分得開,兩則防單一則剛好失效)
 const COVERAGE_CONTROL_SAMPLES = 2
+// @value-source: packages/design-system/src/components/Avatar/avatar.spec.md:131 「外框 box 與內層 `[data-avatar-size]` box 的差需 ≤ 0.5px」
 const BOX_TOLERANCE_PX = 0.5
 // 開 story 後要求版面連續靜止幾個影格才量外框(量的是幾何:要等排版、量寬後重畫與進場動畫跑完)
 const SETTLE_FRAMES = 10
-// 儀器失效累積到這麼多支就停掃:那時建置整體壞了(例如預覽腳本缺檔),每支都要等到逾時,掃完 1000 多支沒有意義
-const MAX_INSTRUMENT_FAILURES = 25
 
 requireStorybookBuild(join(BUILD, 'index.json'))
 
