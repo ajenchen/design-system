@@ -7482,7 +7482,8 @@
         "packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:85「SegmentedControl (root, role=\"group\")」;segmented-control.anatomy.stories.tsx:28「SegmentedControl(role=\"group\")」、:294「整組 role=\"group\"」",
         "2026-12-07 vis 包實量:design-system-components-segmentedcontrol-設計規格--size-matrix 在 b161 建置 4 個根元素 role=radiogroup,在 b160 建置 4 個 role=group",
         "2026-12-07 vis 包 wp/vis 6ad9414a(協調者判定:本版做、產品程式不改):segmented-control.spec.md:85「內部結構」與 :276「A11y 預設」照 chip.spec.md「繼承 Radix 預設」寫法改成單選根 = radiogroup、子項 = radio(1.2.2 起,dist/index.mjs:28 / :155;依賴範圍 ^1.1.11 內的 1.1.x 是 group,實測 1.1.11 :107),讀屏念法那一句加【AI 推導 2026-12-07:讀屏念法隨依賴升版改變,待 user 在 161 檢視頁確認】;segmented-control.anatomy.stories.tsx:28「元件總覽」與 :294「無障礙與鍵盤」只改文字(role 用 <code> 包,AI 推導註記寫在相鄰的 JSX 註解);同族全庫 git grep(不截斷)另兩處註解跟上:lib/focus-after-trigger.ts:124、hooks/use-overflow-items.ts:602(只改註解,兩處選擇器本來就同時認 radiogroup / group)",
-        "檢查(6ad9414a):node scripts/audit-content-quality.mjs --check rc=0;node scripts/composite-role-keyboard-invariant.mjs rc=0(對照組:文字直接寫 role=\"radiogroup\" 時本閘紅、指名 anatomy :28 / :294,改成 <code> 包後綠);node scripts/benchmark-citation-invariant.mjs rc=0;build:lib 與 ci-steps-for-changes --run 的結果見 reports/vis-impl.md §7"
+        "檢查(6ad9414a):node scripts/audit-content-quality.mjs --check rc=0;node scripts/composite-role-keyboard-invariant.mjs rc=0(對照組:文字直接寫 role=\"radiogroup\" 時本閘紅、指名 anatomy :28 / :294,改成 <code> 包後綠);node scripts/benchmark-citation-invariant.mjs rc=0;build:lib 與 ci-steps-for-changes --run 的結果見 reports/vis-impl.md §7",
+        "2026-12-07 協調者更正(propose-options SKILL「引原話或規格行當依據前」做法 5:子代理待決題先查 DS 既有裁示):eae977678(0.1.0-beta.160)segmented-control.spec.md:276 已寫「繼承 Radix toggle-group primitive a11y 預設(role / aria-* / 鍵盤導覽)」→ 根 role 由 group 變 radiogroup 是既有原則的機械結果,不是待 user 的題;拿掉 spec:276 與 anatomy.stories.tsx:295 的「待 user 在 161 檢視頁確認」,改寫成指向既有原則。161 檢視頁不列此題。"
       ],
       "doneRef": "0.1.0-beta.161"
     },
@@ -7505,6 +7506,45 @@
         "兩面:本機 GITHUB_ACTIONS=true、61b84bd9 的斷言檔跑 --scope=component:Chip --no-diff → rc=1,印出「::error title=visual-audit::design-system-components-chip-展示--default ChipGroup chip 間距 = gap-2(8px) geometry:selectorMissing matched=0」;選擇器改回 toolbar 後同一條指令 rc=0、0 行指名。判定表 scripts/test-visual-baseline-review.mjs(指名項數 = 結束碼看的計數;把幾何那段拿掉 → 紅)、infra/governance/test/ci-workflow-scope.test.mjs(穩定性那步退回 tail -12 → 紅);ci-tail-keep-annotations --selftest 把行首判斷改壞 → 4 條紅。",
         "沒做:穩定性與內容斷言拆兩步(本包規格只到指名);workflow :249 註解「任何一張不是 0%」與實際預算 0.5% 不一致仍在。"
       ]
+    },
+    {
+      "id": "BL-309",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "visual-baseline-review-package-download-blocked-locally",
+      "title": "視覺基準審核包在本機 auto mode 下載不到(分類器擋 artifact 下載),BL-270 下拉箭頭 5 張基準 0.1.0-beta.161 沒換 → 合併後 main 的 visual-regression.yml 每週排程會因這 5 張紅",
+      "valueGate": "②",
+      "suggestion": "讓基準套用不依賴本機下載:visual-regression.yml 在 push 時讀分支上提交的核准清單(apply-approved-baselines.mjs 同一份格式與 sha256 綁定),由 CI 用自己剛重拍的審核包驗 sha 並產出「已核准基準」artifact 或 commit;本機只提交核准清單。做之前先確認寫回分支需要的權限不放寬既有信任邊界(rule-placement.md:160)。在這之前,main 每週排程的這 5 張紅由本項點名(rule-placement.md:151 T3)。",
+      "evidence": [
+        "2026-12-07 Visual Regression run 47721841311(pkg/b161 965ab574,update_baseline:true)success,審核包 artifact 16017634669 visual-baselines-recaptured(6908440 bytes)",
+        "2026-12-07 協調者以唯讀 API 取該 artifact 的下載轉址被 auto mode 分類器擋([Undermining Oversight]);同 session 稍早 CI 日誌下載也被擋([Unauthorized Access])。照 meta-patterns M36(b'') 停在該處、不換路、不交給 user 代打",
+        "b160 → b161 畫面差異只有 BL-270 的 5 張(button-state-behavior、dropdownmenu-basic、dropdownmenu-groups、dropdownmenu-item-hover、dropdownmenu-open-snapshot;vis-impl.md 第 4 段;4 倍放大下 ⌄ 線寬 5.3 → 4.7 裝置像素,ui-impl.md:51)"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-310",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "baseline-approval-narrower-than-agents-visual-baseline",
+      "title": "已拍板的 UI/UX 改動造成的基準圖仍要 user 逐張說「可以改」:apply-approved-baselines.mjs:4 / :14 只收逐張原話,比 AGENTS.md「Visual baseline:exact image set／UI／UX 語意說『可以改』即拍板」窄",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "確認有按照工作規範確保不需要我看的就不要給我看？包括肉眼看不出來的差距或是說明頁上非元件也非真實範例的內容等等？不該給我看的應該工作規範都有講？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        }
+      ],
+      "order": 48,
+      "orderReason": "你 2026-12-07 在本 chat 問「確保不需要我看的就不要給我看」;要在下一次基準重拍之前做,否則已拍板、肉眼看不出的基準圖仍會送到你面前",
+      "suggestion": "核准清單多一種:綁一則已拍板的 UI/UX 決定(待辦項 id + user 原話已在該項 source / evidence),套用腳本驗:(1) 該項 done、原話逐字在案;(2) 審核包歸因裡每張圖的變動只來自列了該項編號的 commit;(3) 沒有其他 PRODUCT_VISIBLE 檔參與那張圖。三條都過 → AI 自動套用、收據記決定出處;任一不過 → 照舊逐張給 user。同步改 propose-options SKILL「給 user 的決策頁」第 5 點。",
+      "evidence": [
+        "BL-270:user 2026-12-06 00:12「箭頭跟旁邊主圖示同粗就沒問題」= UI/UX 語意已拍板;5 張基準的差異原尺寸肉眼幾乎看不出(ui-impl.md:51)",
+        "scripts/apply-approved-baselines.mjs:4「只有 user 逐張說了「可以改」…才會被寫進 curated/」、:14 引 AGENTS.md 時只寫 exact image set"
+      ],
+      "verifiedAt": "eae977678"
     }
   ]
 }

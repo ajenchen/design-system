@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "branch": "pkg/b161",
-  "update_baseline": true,
-  "reference_ref": "",
-  "reason": "0.1.0-beta.161 合回點(第三次):補回合併時被蓋掉的 Chip 斷言選擇器、visual-audit 在 CI 逐項指名後重拍,BL-270 下拉箭頭線寬圖組拍成審核包給 user 逐張看「可以改」",
-  "requestedAt": "2026-12-07T08:20:23+08:00"
-}
