@@ -1,5 +1,12 @@
 #!/usr/bin/env node
 /**
+ * @gate-contract
+ *   保證: Visual Regression 裡 visual-audit 的 `::error` / `::warning` / `::notice` 指名行一行都不被截掉(GitHub 才變得成
+ *        check-run annotation),其餘輸出照 `tail -N` 只留最後 N 行;本身結束碼恆 0,上游結束碼由 pipefail 帶出。
+ *   紅: --selftest 對照組:同一份輸入真的 `tail -12` 會吃掉第一行指名(條件重現);本腳本少保一行指名、指名重複、
+ *        其餘行不是最後 N 行、N 不合法沒丟錯、CLI 沒保住指名,任一條即 exit 1(把行首判斷改壞 → 4 條紅)。
+ *   綠: 純函式 + CLI 兩面,同一份固定輸入,無時鐘、無取樣、無網路。
+ *
  * `tail -N` 的替代:GitHub workflow command(`::error` / `::warning` / `::notice` 開頭的行)一到就照原樣印,
  * 其餘的行只留最後 N 行、結束時才印。結束碼恆 0 —— 上游的結束碼由 workflow 預設的 `bash -eo pipefail` 帶出。
  *
