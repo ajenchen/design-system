@@ -7582,7 +7582,7 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G1 (a)–(f) 與 4.1 第 4、5、7、8、9、13、15 列:六包做完後仍有 9 條路用舊規則檢查",
         "scripts/apply-approved-baselines.mjs:14 引 AGENTS.md:146 時漏了「／UI／UX 語意」,實作比規範窄,沒有任何機器抓到(BL-310 的根因)"
       ],
-      "verifiedAt": "fb52c5bd"
+      "verifiedAt": "eae97767"
     },
     {
       "id": "BL-312",
@@ -7605,7 +7605,7 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G4 (b)–(g) 與 4.4 第 6、7、10 點",
         "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:152–159 只有文字"
       ],
-      "verifiedAt": "fb52c5bd"
+      "verifiedAt": "eae97767"
     },
     {
       "id": "BL-313",
@@ -7628,7 +7628,7 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G3 與 4.2",
         "packages/design-system/ds-canonical/references/failure-class-registry.json:7「目前沒有任何實測讀回」;packages/design-system/ds-canonical/rules/work-process.md「合回點」每個合回點記一次實測,沒有寫入者"
       ],
-      "verifiedAt": "fb52c5bd"
+      "verifiedAt": "eae97767"
     },
     {
       "id": "BL-314",
@@ -7651,7 +7651,7 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G2 與 4.4 第 5 點",
         "tmp/wip-2026-11-25-backup/notes/b161/trigger-model-draft.md:40–42 把「同一項領域的檢查等內容是否都要確保有足夠SSOT?這樣所有檢查等才能最新？」縮成「門檻數字讀 spec / token」;reports/trig-review-table.md:169 覆蓋表拿 AI 的對照當基準"
       ],
-      "verifiedAt": "fb52c5bd"
+      "verifiedAt": "eae97767"
     },
     {
       "id": "BL-315",
@@ -7668,7 +7668,7 @@
         "git ls-files | cut -d/ -f1 | sort | uniq -c:scripts 922、.claude 711、infra 430、template 285;scripts/ 沒有子資料夾分類",
         "2026-12-07 協調者排程(工程判斷):搬 scripts/ 900 多個檔會與 161 進行中 9 包(幾乎都改 scripts/*)全面衝突,只能排在全部合回之後,多一到兩輪 CI;檢查本身不搬檔、可與其他包並行收尾,所以 161 做 (1)–(3)、162 做 (4)"
       ],
-      "verifiedAt": "2f5c12c7"
+      "verifiedAt": "eae97767"
     }
   ]
 }
