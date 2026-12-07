@@ -89,6 +89,7 @@ test('合併前停點(defenseMergeStop,BL-313):每一種發現 —— 沒人點�
     assert.deepEqual(out.findings.map((item) => item.key), [key], `${name}:停的時候指名那一個鍵`)
     assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', evidence: [`處理中:${key}`] }]).stop, false, `${name}:未結待辦逐字寫了鍵 → 不停`)
     assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'done', evidence: [key] }]).stop, true, `${name}:已完成的待辦不算`)
+    assert.equal(stopOf(health, [...items, { id: 'BL-8', status: 'open', evidence: ['defense-health/other/kind-x'] }]).stop, true, `${name}:寫的是別的鍵不算(鍵逐字比,不認同前綴)`)
     assert.equal(stopOf(health, null).stop, true, `${name}:待辦讀不到 → 停`)
     assert.match(formatDefenseHealthLines({ ...health, findings: defenseFindings(health, items) }).join('\n'), new RegExp(`🚫 發現 1 項[\\s\\S]*${key.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`), `${name}:印出來的那一行指名鍵、講清楚會擋`)
   }
