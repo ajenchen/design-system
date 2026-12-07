@@ -57,13 +57,13 @@ import {
   StoryRenderInstrumentError,
 } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
-const EDGE_TOLERANCE_PX = 1
 
 export const STORIES = Object.freeze({
   select: 'design-system-components-select-展示--searchable',

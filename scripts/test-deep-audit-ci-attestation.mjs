@@ -6,7 +6,8 @@
 // CI:ci.yml governance-control-plane 的 BL-279 那一步。
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
@@ -17,7 +18,7 @@ import {
 } from './lib/deep-audit-ci-attestation.mjs'
 import { captureDeepAuditSnapshot, ciTreeBindingMatchesEvent } from './lib/deep-audit-evidence-contract.mjs'
 import { canonicalDeterministicCiRunnerArgv, expandDeterministicCoverage, loadDeterministicDeepAuditPlan } from './lib/deep-audit-deterministic-plan.mjs'
-import { defaultGitHubGet, deterministicRunnerTestHarness, parseDeterministicRunnerArgs } from './run-deterministic-deep-audit.mjs'
+import { defaultGitHubGet, deterministicRunnerTestHarness, parseDeterministicRunnerArgs, validateDeterministicCommandCompletion } from './run-deterministic-deep-audit.mjs'
 import { validateDeterministicReceipt } from './verify-deep-audit-coverage.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -362,10 +363,12 @@ test('接受規則 7:CI 讀回只有結束碼 —— 計畫完成條件看輸出
   assert.equal(map(command('x', rejectsSkipped)), 0, '拒絕 skipped(遷移欠債):CI 的棘輪結束碼 0 仍可能有 skipped')
   assert.equal(map(command('repository-hygiene', needsOutput)), 1, '出處表寫了「結束碼 0 ⇒ 印 PASS」的才算')
   assert.equal(exitCodeImpliesCompletion(command('x', { ...crashOnly, acceptedExitCodes: [0, 1] })), false, '計畫接受非零結束碼 = CI 的 success 對不上')
-  // 真計畫:compile-stories 的完成條件拒絕 skipped、不在出處表 → 不得由 CI 作證;consumer-setup-governance 的「ℹ pass ≥ 1」由測試檔的
-  // 0 題守門給了出處(2026-12-07 規格核對必修 3)→ 可以
+  // 真計畫:compile-stories 的完成條件拒絕 skipped;0.1.0-beta.161 meta 凍結名單清空、計畫指令帶 --migration-debt-ratchet(與 PR CI 逐字相同)
+  // 後,棘輪結束碼 0 ⇒ 0 略過且 ≥ 1 支一致,出處表有它 → 可以(紅面見下一題「compile-stories 棘輪」);consumer-setup-governance 的「ℹ pass ≥ 1」
+  // 由測試檔的 0 題守門給了出處(2026-12-07 規格核對必修 3)→ 可以
   const planState = loadDeterministicDeepAuditPlan({ repoRoot: ROOT })
-  assert.equal(exitCodeImpliesCompletion(planState.commandById.get('compile-stories')), false)
+  assert.equal(exitCodeImpliesCompletion(planState.commandById.get('compile-stories')), true)
+  assert.ok(planState.commandById.get('compile-stories').argv.includes('--migration-debt-ratchet'), 'compile-stories 的計畫指令不帶棘輪 = 結束碼 0 不蘊含 0 略過')
   assert.equal(exitCodeImpliesCompletion(planState.commandById.get('consumer-setup-governance')), true)
   // 守門真的會擋(不只引句在):把題目全濾掉 → 結束碼非零並指名;這就是「結束碼 0 ⇒ ℹ pass ≥ 1」的紅面
   // 子行程不帶 NODE_TEST_CONTEXT(否則它把結果回報給外層 runner、自己結束碼 0);兩種跑法(node --test / 直接 node)守門都設 exitCode
@@ -384,6 +387,44 @@ test('接受規則 7:CI 讀回只有結束碼 —— 計畫完成條件看輸出
     assert.ok(ranText.includes(evidence.file) || ranText.includes(evidence.file.replace(/^scripts\//, '')), `${id} 的出處檔 ${evidence.file} 不是那條指令跑的腳本`)
     const text = readFileSync(resolve(ROOT, evidence.file), 'utf8')
     for (const quote of evidence.quotes) assert.ok(text.includes(quote), `${id}:${evidence.file} 裡沒有「${quote}」—— 出處對不上就是沒有出處`)
+  }
+})
+
+test('compile-stories 棘輪:計畫指令(= PR CI 那一行)結束碼 0 ⇒ 計畫完成條件成立;有任何略過 ⇒ 結束碼非零(兩面,假元件樹實跑)', () => {
+  // 出處表的引句只證明那幾句還在;這題實跑同一支腳本,證明蘊含本身(0.1.0-beta.161 meta)。compile-stories 以 cwd 相對路徑讀元件,
+  // 所以在暫存目錄造一棵只有假元件的樹:Alpha 已遷移(componentMeta + frontmatter)、Beta 沒有 componentMeta(遷移欠債)。
+  const plan = loadDeterministicDeepAuditPlan({ repoRoot: ROOT }).commandById.get('compile-stories')
+  const root = mkdtempSync(resolve(tmpdir(), 'compile-stories-ratchet-'))
+  const component = (name, withMeta) => {
+    const folder = resolve(root, 'packages/design-system/src/components', name)
+    const kebab = name.toLowerCase()
+    mkdirSync(folder, { recursive: true })
+    writeFileSync(resolve(folder, `${kebab}.spec.md`), `---\ncomponent: ${name}\nfamily: self-contained\nvariants: {}\nsizes: {}\n---\n\n# ${name}\n`)
+    writeFileSync(resolve(folder, `${kebab}.tsx`), withMeta
+      ? `export const ${kebab}Meta = {\n  component: '${name}',\n  family: 'self-contained',\n  variants: {},\n  sizes: {},\n  states: ['default'],\n  tokens: { bg: [] },\n} as const\n`
+      : `export function ${name}() { return null }\n`)
+  }
+  // 子行程 argv 寫成字面陣列(harness-source-inventory 只收看得出來的 argv);下一行斷言它就是計畫那一條,兩邊不得各寫各的
+  const compileStories = resolve(ROOT, 'scripts/compile-stories.mjs')
+  const settle = (result) => ({ exitCode: result.status, signal: result.signal, error: result.error ?? null, stdout: result.stdout, stderr: result.stderr })
+  const runPlanned = () => settle(spawnSync(process.execPath, ['--', compileStories, '--all', '--check', '--migration-debt-ratchet'], { cwd: root, encoding: 'utf8' }))
+  const runWithoutRatchet = () => settle(spawnSync(process.execPath, ['--', compileStories, '--all', '--check'], { cwd: root, encoding: 'utf8' }))
+  try {
+    assert.deepEqual(plan.argv, ['node', 'scripts/compile-stories.mjs', '--all', '--check', '--migration-debt-ratchet'], '計畫指令變了:這題實跑的字面 argv 要跟著改')
+    component('Alpha', true)
+    const clean = runPlanned()
+    assert.equal(clean.exitCode, 0, `全部已遷移卻非零結束:${clean.stderr}`)
+    assert.equal(validateDeterministicCommandCompletion(plan, clean), true, '結束碼 0 但計畫完成條件不成立 = 出處表那一列是錯的')
+    component('Beta', false)
+    const debt = runPlanned()
+    assert.notEqual(debt.exitCode, 0, '有一支沒遷移、棘輪卻結束碼 0 —— 結束碼 0 不再蘊含 0 略過')
+    assert.match(debt.stderr, /Beta:新增未遷移的元件/, '棘輪沒有指名略過的元件')
+    // 對照組:不帶棘輪(舊計畫指令)同一棵樹結束碼 0,但計畫判準拒絕 —— 這就是計畫指令必須帶 --migration-debt-ratchet 的原因
+    const withoutRatchet = runWithoutRatchet()
+    assert.equal(withoutRatchet.exitCode, 0)
+    assert.throws(() => validateDeterministicCommandCompletion(plan, withoutRatchet), /matched rejected infrastructure output/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
 

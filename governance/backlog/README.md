@@ -25,6 +25,16 @@
 
 10. **做完的對到變更帳本**(`scripts/backlog.mjs --check` 與 `--selftest` 守;寫法:`packages/design-system/ds-canonical/references/props-naming.md`「解掉的待辦編號」):`done` 且 `doneRef` 是版號的項,`packages/design-system/ds-changes.json` 那一版要有條目帶 `backlog: ["BL-編號"]` 寫到它(那一節已發布 → 下一版用勘誤補登),或那一版或之後的 `noVisibleChange` 寫 `{ backlog, reason }`(沒有畫面 / API 變化);帳本寫到的編號必須是 `done`、版本對得上。產品端的 `governance:check` 拿這份對照擋還留著的暫時做法(`// @ds-workaround BL-編號: 理由`)與還在等的列。錨(2026-12-01,BL-066):workspace 回報 0.1.0-beta.151 / 153 已修的事,下游的列與暫時做法到 157 才發現 —— 帳本整份只出現一次待辦編號。
 
+11. **user 類的原話逐句覆蓋**(`quoteCoverage`;`scripts/backlog.mjs --check` 與 `--selftest` 守):`user-directed` / `user-decision` 的 `source` 每一句逐字、照順序列成一列 —— 不准併句、拆句、換字。切句照 `scripts/backlog.mjs` 的 `splitSentences`(Unicode UAX #29 句界的子集:句末問號 / 驚嘆號 / 句號與換行 `⏎` 之後斷,半形句點不斷;出處與唯一的偏離寫在函式上方)。每一列標一種狀態:`landed`(落地處 `檔:行` + 錨點逐字片段,錨點要在那個檔裡;`tmp/` 交接夾不算落地處)、`out-of-scope`(理由 + 去處 BL 編號:要存在、不是自己、沒有 dropped)、`pending-merge`(落在還沒合回的包,`planned` 寫預定檔)、`open`(還沒對到落地處)、`split`(見下)。每一種狀態都可以帶 `reason`,`--brief` 一律印出。
+    - **一句有幾個要求,每一個都有落地處或去處,才能標 `landed` / `out-of-scope`**;只做到一部分就分段:`split` + `parts`(每段 = 這一句的逐字片段 + 自己的狀態,照順序、不重疊,段與段之間只准剩標點與空白 —— 機器驗得到漏了哪一段)。沒有包處理的那一段照實標 `open`、理由寫「沒有包處理」,不得併進別段的 `pending-merge`,合回時才不會整句被改成已落地。
+    - 未結項:表要在、句子要齊,`landed`(含分段)要驗得過,其餘可以是 `pending-merge` / `open`。
+    - `done`(與沒有 `userHold` 的 `dropped`):每一列(與每一段)都要 `landed` 或 `out-of-scope`,而且每一列有規格核對的判定 `review: { verdict: "做到", by: "<核對報告 / 模型>" }`。
+    - **核對怎麼用這張表**(`packages/design-system/ds-canonical/rules/work-process.md` 第 1、2 點):規格基準 = `--brief` 的輸出(user 類:原話逐字 + 本表;其餘類:該項全文),不得只用派工單、title / suggestion 或任何 AI 摘要 —— 摘要會把原話縮窄,實作與核對都跟著窄。核對報告第一張表 = 本表逐列判定(一句一列,不併句、不換字),再判派工單其餘項目;協調者照報告寫回各列 `review`(`by` 記核對報告與模型)。
+    - **哪些是機器驗、哪些靠人**:CI(`governance:check` 的 backlog 一段)驗得到 —— 句子齊、逐字、照順序;落地處的檔在 repo 追蹤、錨點在檔裡、行號在檔內;去處存在且沒 dropped;分段沒漏字;做完的項沒有待合回 / 未落地、每一列有「做到」。驗不到、靠人 —— 派工單有沒有只引編號(派工單在 `tmp/`,靠協調者);核對報告有沒有逐句判(靠核對者);`review` 是不是照報告寫(`by` 是自由文字,靠協調者);錨點那一段是不是真的做到那一句(靠核對者);user 說的話有沒有逐字進 `source`(靠登記的人,見 BL-314)。
+    - 不需要表的:engineering / consumer-report、`0.1.0-beta.161` 以前做完的歷史項(doneRef 是 commit 的歷史項逐項列在 `HISTORICAL_COMMIT_DONE`)、user 說不做的(`dropped` + `userHold`)。
+    - 加新項、補一則原話:`node scripts/backlog.mjs --scaffold BL-xxx` 印出逐字句子(已有的列保留狀態)。派工單只寫 BL 編號並附 `node scripts/backlog.mjs --brief BL-xxx` 的輸出(任何一類都印得出),不另寫規格摘要。
+    - 錨(2026-12-07,BL-314):BL-279 的原話「此外，同一項領域的檢查等內容是否都要確保有足夠SSOT?這樣所有檢查等才能最新？」被設計草稿縮成「門檻數字讀 spec / token」,規格核對又拿 AI 的對照表當基準,縮窄一路沒人抓到。user:「其實這次的任務我本身就有要求要SSOT，我甚至忘記我5/27有提過類似要求，我是昨天的時候跟 AI 講了以下原話，接著AI把他整理進去了待辦，所以可能是AI沒有強調到SSOT?」
+
 ## 怎麼加一項
 
-取下一個號(`BL-` + 三位數,不重用)、照 schema 填、`rootCause` 先在現有未結項裡找 —— 找到就併進那一項(舊編號加進 `oldIds`),找不到才新開。改完 `npm run governance:generate`,再 `npm run governance:check`。
+取下一個號(`BL-` + 三位數,不重用)、照 schema 填(user 類的 `quoteCoverage` 用 `--scaffold` 產生,見第 11 條)、`rootCause` 先在現有未結項裡找 —— 找到就併進那一項(舊編號加進 `oldIds`),找不到才新開。改完 `npm run governance:generate`,再 `npm run governance:check`。

@@ -1,0 +1,216 @@
+// scripts/agent-token-readback.mjs 的判定表(BL-313:合回點實測的寫入者)。夾具照 Claude Code 對話紀錄的真形狀(2026-12-07 讀 0.1.0-beta.161
+// 子代理紀錄的欄位:type / timestamp / message.id / message.usage.{input_tokens,output_tokens,cache_read_input_tokens,cache_creation_input_tokens};
+// 同一則回覆每個內容區塊一行、usage 重複)。每一格兩面:該算的算到、該去重的只算一次、讀不到的是「量不到」不是 0。
+// 另驗 repo 裡真的 governance/merge-points/ledger.json 形狀對(讀者 defense-health.mjs classifyMergePoints 讀同一份)。CI:ci.yml BL-279 那一步。
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import {
+  buildMergeEntry, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
+} from './agent-token-readback.mjs'
+
+const usageLine = (id, at, usage, extra = {}) => JSON.stringify({
+  type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: usage[0], output_tokens: usage[1], cache_read_input_tokens: usage[2], cache_creation_input_tokens: usage[3], service_tier: 'standard' } }, ...extra,
+})
+const promptLine = (text, at = '2026-12-07T02:00:00.000Z') => JSON.stringify({ type: 'user', timestamp: at, message: { role: 'user', content: text } })
+const BUDGET = '派工預算:代理 1 個、花費 1.2M token、牆鐘 120 分鐘;重步驟前 `uptime`,> 12 先等。'
+
+test('parseTranscriptLine:助手回覆帶 usage → usage;派工 prompt(字串或純文字區塊)→ prompt;壞行 → null', () => {
+  const usage = parseTranscriptLine(usageLine('msg_1', '2026-12-07T02:01:00.000Z', [2, 203, 13393, 57846]))
+  assert.deepEqual(usage.usage, { input: 2, output: 203, cacheRead: 13393, cacheWrite: 57846 })
+  assert.equal(usage.id, 'msg_1')
+  assert.equal(parseTranscriptLine(promptLine('你是實作者')).text, '你是實作者')
+  assert.equal(parseTranscriptLine(JSON.stringify({ type: 'user', timestamp: '2026-12-07T02:00:00Z', message: { role: 'user', content: [{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }] } })).text, 'a\nb')
+  assert.equal(parseTranscriptLine(JSON.stringify({ type: 'user', timestamp: '2026-12-07T02:00:00Z', message: { role: 'user', content: [{ type: 'tool_result', content: 'x' }] } })).kind, 'time', '工具結果不是派工 prompt')
+  assert.equal(parseTranscriptLine('{壞'), null)
+  assert.equal(parseTranscriptLine(JSON.stringify({ type: 'assistant', message: { id: 'x' } })), null, '沒有 usage、沒有時間 → null')
+})
+
+test('累加:同一則回覆分好幾行(同 id)只算一次、取最後一行;牆鐘 = 第一筆到最後一筆;since / until 篩回覆時間', () => {
+  const acc = createUsageAccumulator()
+  for (const line of [
+    promptLine(BUDGET, '2026-12-07T02:00:00.000Z'),
+    usageLine('msg_1', '2026-12-07T02:01:00.000Z', [2, 100, 1000, 50]),
+    usageLine('msg_1', '2026-12-07T02:01:01.000Z', [2, 203, 1000, 50]),
+    usageLine('msg_2', '2026-12-07T02:30:00.000Z', [1, 10, 2000, 0]),
+  ]) acc.add(parseTranscriptLine(line))
+  const out = acc.result()
+  assert.equal(out.replies, 2, '兩則回覆,不是三行')
+  assert.deepEqual(out.tokens, { input: 3, output: 213, cacheRead: 3000, cacheWrite: 50, total: 3266, fresh: 266 })
+  assert.equal(out.wallMinutes, 30)
+  assert.equal(out.prompt, BUDGET, '第一則 user 訊息 = 派工 prompt')
+  const windowed = createUsageAccumulator({ since: '2026-12-07T02:10:00.000Z' })
+  for (const line of [usageLine('msg_1', '2026-12-07T02:01:00.000Z', [2, 100, 1000, 50]), usageLine('msg_2', '2026-12-07T02:30:00.000Z', [1, 10, 2000, 0])]) windowed.add(parseTranscriptLine(line))
+  assert.equal(windowed.result().replies, 1, 'since 之前的回覆不算')
+})
+
+test('派工預算行:代理 / 花費(K、M、萬)/ 牆鐘(分、小時);「四項合計」改比較口徑;不是 token 數 → 量不到;沒有那一行 → null', () => {
+  assert.deepEqual(parseBudgetLine(`前文\n${BUDGET}\n後文`), { agents: 1, tokens: 1200000, metric: 'fresh', wallMinutes: 120, raw: BUDGET })
+  assert.equal(parseBudgetLine('派工預算:代理 2 個、花費 4M token(四項合計)、牆鐘 2 小時').metric, 'total')
+  assert.equal(parseBudgetLine('派工預算:代理 2 個、花費 4M token(四項合計)、牆鐘 2 小時').wallMinutes, 120)
+  assert.equal(parseBudgetLine('派工預算:代理 1 個、花費 500K token、牆鐘 70 分鐘').tokens, 500000)
+  assert.equal(parseBudgetLine('派工預算:代理 2 個、花費 1 包額度、牆鐘 30 分鐘').tokens, null, 'hooks/tests 的範例寫法:花費不是 token 數')
+  assert.equal(parseBudgetLine('沒有預算'), null)
+})
+
+test('預算對實際:預設比新處理的(不含快取讀取);四項合計口徑比 total;超 / 沒超 / 量不到 三面', () => {
+  const tokens = { input: 1, output: 100, cacheRead: 5_000_000, cacheWrite: 199, total: 5_000_300, fresh: 300 }
+  assert.deepEqual(judgeBudget({ budget: { tokens: 1000, metric: 'fresh', wallMinutes: 60 }, tokens, wallMinutes: 30 }).over, [], '新處理的 300 < 1000')
+  assert.deepEqual(judgeBudget({ budget: { tokens: 1000, metric: 'total', wallMinutes: 60 }, tokens, wallMinutes: 90 }).over, ['tokens', 'wall'])
+  assert.deepEqual(judgeBudget({ budget: { tokens: 200, metric: 'fresh', wallMinutes: 60 }, tokens, wallMinutes: 60 }).over, ['tokens'], '剛好等於上限不算超')
+  assert.deepEqual(judgeBudget({ budget: { tokens: null, metric: 'fresh', wallMinutes: null }, tokens, wallMinutes: 30 }).unmeasured, ['tokens', 'wall'])
+  assert.deepEqual(judgeBudget({ budget: null, tokens, wallMinutes: 30 }).unmeasured, ['budget'], '沒有預算行 = 量不到,不當成沒超')
+})
+
+test('包名:prompt 開頭(包名 X /「X」包 / X 包的…)→ fork 跟父代理 → 說明;認不出 → null(不猜);prompt 後文提到別包不算', () => {
+  const name = (...args) => packageOf(...args).name
+  assert.deepEqual(packageOf('你是 0.1.0-beta.161 的實作者,包名 cost。先讀', 'cost: token readback'), { name: 'cost', source: 'prompt' })
+  assert.equal(name('你是 DS 0.1.0-beta.161「trig」包(BL-279 防線的觸發模型)的規格核對者之一', 'trig review: decision table M10'), 'trig')
+  assert.equal(name('你是 0.1.0-beta.161 trig2c 包的規格核對者(packages/…)', ''), 'trig2c')
+  assert.equal(name('', 'trig review: decision table M10'), 'trig', '說明「X review: …」')
+  assert.equal(name('', 'radix regression fix implementer'), 'radix')
+  assert.equal(name('', 'nightly schedule-red implementer'), 'nightly')
+  assert.equal(name('', 'trig2b: deep audit triggers'), 'trig2b')
+  assert.equal(name('', 'cgov package spec reviewer'), 'cgov')
+  assert.equal(name('', 'Spec review of bl310 package'), 'bl310')
+  assert.equal(name('', 'Fable spec review of trig2c'), 'trig2c')
+  assert.deepEqual(packageOf('This session is being continued from a previous conversation', 'Investigate tooltip and filter-panel failures', 'ci'), { name: 'ci', source: 'parent' }, 'fork 跟父代理')
+  assert.equal(name('', 'Investigate tooltip and filter-panel failures'), null)
+  assert.equal(name('Question: for a single-select segmented control …', 'Benchmark segmented control root role'), null)
+  assert.equal(name('你是規格核對者', 'Fable coverage audit vs user verbatim'), null)
+  assert.equal(name(`你是核對者。${'背景說明。'.repeat(150)}src 包也在改,包名 src`, ''), null, '開頭 600 字以外提到的包不算')
+  assert.equal(roleOf('ui package implementer', ''), 'implement')
+  assert.equal(roleOf('ui package spec reviewer', ''), 'review')
+  assert.equal(roleOf('trig review: adversarial gates', ''), 'review')
+  assert.equal(roleOf('src: verbatim-to-review chain gate', '你是 0.1.0-beta.161 的實作者,包名 src。'), 'implement', '說明裡的 to-review 不是核對')
+  assert.equal(roleOf('trig2b: deep audit triggers', '你是 0.1.0-beta.161 的實作者,包名 trig2b(BL-279 …)'), 'implement', 'prompt 的「實作者」先於說明的 audit')
+  assert.equal(roleOf('trig fix re-verification', '你是 DS 0.1.0-beta.161「trig」包的必修修正再驗者'), 'review')
+  assert.equal(roleOf('cost: token readback', '你是 0.1.0-beta.161 cost 包的規格核對者'), 'review', 'prompt 的「核對者」先於說明')
+  assert.equal(roleOf('Investigate tooltip and filter-panel failures', 'This session is being continued', 'review'), 'review', 'fork 跟父代理的角色')
+})
+
+test('產品類 / 工具類 / 只讀:寫過 PRODUCT_VISIBLE 的檔 = 產品類(絕對路徑逐段剝前綴);同一則回覆分行寫的檔都收', async () => {
+  const { PRODUCT_VISIBLE } = await import('./release-orchestrator.mjs')
+  const productFile = ['/private/tmp/claude-501/b161-ui', 'packages', 'design-system', 'src', 'components', 'Button', 'button.tsx'].join('/')
+  assert.equal(categoryOf([productFile], PRODUCT_VISIBLE), 'product')
+  assert.equal(categoryOf(['/private/tmp/claude-501/b161-cost/scripts/lib/defense-health.mjs'], PRODUCT_VISIBLE), 'tool')
+  assert.equal(categoryOf([], PRODUCT_VISIBLE), 'read-only')
+  const acc = createUsageAccumulator()
+  const edit = (id, path) => JSON.stringify({ type: 'assistant', timestamp: '2026-12-07T02:01:00.000Z', message: { id, role: 'assistant', usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }, content: [{ type: 'tool_use', name: 'Edit', input: { file_path: path } }] } })
+  acc.add(parseTranscriptLine(edit('m1', '/x/scripts/a.mjs')))
+  acc.add(parseTranscriptLine(edit('m1', productFile)))
+  assert.deepEqual(acc.result().touched, [productFile, '/x/scripts/a.mjs'].sort(), '同一則回覆的兩行各寫一個檔,兩個都收(去重只管 usage)')
+})
+
+test('readAgent:真檔(含 meta.json)讀出包名、預算、判定;0 則回覆帶 usage → 標錯誤(量不到),不是 0', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'token-readback-'))
+  try {
+    const file = join(dir, 'agent-x.jsonl')
+    writeFileSync(file, [promptLine(`你是實作者,包名 cost。\n${BUDGET}`), usageLine('m1', '2026-12-07T02:10:00.000Z', [10, 1000, 900000, 2000]), usageLine('m1', '2026-12-07T02:10:00.000Z', [10, 1000, 900000, 2000])].join('\n'))
+    writeFileSync(join(dir, 'agent-x.meta.json'), JSON.stringify({ description: 'cost: token readback and closure' }))
+    const agent = await readAgent(file)
+    assert.equal(agent.package, 'cost')
+    assert.equal(agent.tokens.fresh, 3010)
+    assert.equal(agent.budget.tokens, 1200000)
+    assert.deepEqual(agent.judgement.over, [])
+    assert.equal(agent.wallMinutes, 10)
+    const before = await readAgent(file, { until: '2026-12-07T01:00:00.000Z' })
+    assert.deepEqual([before.outsideWindow, before.error], [true, undefined], '時間窗外才有回覆 = 不屬於這一段,不是讀不到')
+    const empty = join(dir, 'agent-y.jsonl')
+    writeFileSync(empty, promptLine('包名 y'))
+    assert.match((await readAgent(empty)).error, /0 則回覆/)
+    assert.match((await readAgent(join(dir, 'missing.jsonl'))).error, /讀不到/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('跨檔去重:fork 帶著父代理的歷史(同一批 id)只算一次、歸先讀的父代理;牆鐘只算 fork 自己的回覆;包與角色跟父代理', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'token-readback-fork-'))
+  try {
+    const parent = join(dir, 'agent-p1.jsonl')
+    const fork = join(dir, 'agent-f1.jsonl')
+    writeFileSync(parent, [promptLine(`你是 DS 0.1.0-beta.161 的「ci」包實作者。\n${BUDGET}`), usageLine('m1', '2026-12-07T01:00:00.000Z', [1, 10, 100, 1000]), usageLine('m2', '2026-12-07T01:30:00.000Z', [1, 10, 100, 1000])].join('\n'))
+    writeFileSync(join(dir, 'agent-p1.meta.json'), JSON.stringify({ description: 'ci package implementer', spawnDepth: 1 }))
+    writeFileSync(fork, [promptLine('This session is being continued', '2026-12-07T01:00:00.000Z'), usageLine('m1', '2026-12-07T01:00:00.000Z', [1, 10, 100, 1000]), usageLine('m2', '2026-12-07T01:30:00.000Z', [1, 10, 100, 1000]),
+      usageLine('f1', '2026-12-07T02:00:00.000Z', [2, 20, 200, 2000]), usageLine('f2', '2026-12-07T02:12:00.000Z', [2, 20, 200, 2000])].join('\n'))
+    writeFileSync(join(dir, 'agent-f1.meta.json'), JSON.stringify({ description: 'Investigate tooltip failures', parentAgentId: 'p1', spawnDepth: 2 }))
+    const claimed = new Set()
+    const parents = new Map()
+    const p = await readAgent(parent, {}, [], { claimed, parents })
+    parents.set(p.id, { package: p.package, role: p.role })
+    const f = await readAgent(fork, {}, [], { claimed, parents })
+    assert.equal(p.tokens.fresh, 2022)
+    assert.deepEqual([f.replies, f.inherited, f.tokens.fresh], [2, 2, 4044], 'fork 只算自己的 f1、f2;m1、m2 歸父代理')
+    assert.equal(f.wallMinutes, 12, '牆鐘只算 fork 自己的回覆(抄來的歷史時間是父代理的)')
+    assert.deepEqual([f.package, f.packageSource, f.role], ['ci', 'parent', 'implement'])
+    const alone = await readAgent(fork)
+    assert.equal(alone.tokens.fresh, 2022 + 4044, '對照組:不共用已見 id → 重複計')
+    const group = groupByPackage([p, f])[0]
+    assert.equal(group.budget.tokens, 1200000, 'fork 花父代理那份預算,不因為 fork 沒有預算行就變量不到')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('技能一次執行(attributionSkill):連續同一個值 = 一次;中間斷開 = 兩次;子代理落在那次執行裡併入,落不進自己算一次', () => {
+  const acc = createUsageAccumulator()
+  const line = (id, at, skill) => usageLine(id, at, [1, 10, 100, 1000], skill ? { attributionSkill: skill } : {})
+  for (const raw of [line('a', '2026-12-07T01:00:00.000Z', 'ensure-canonical'), line('b', '2026-12-07T01:10:00.000Z', 'ensure-canonical'), line('c', '2026-12-07T01:20:00.000Z', null), line('d', '2026-12-07T01:30:00.000Z', 'ensure-canonical'), line('e', '2026-12-07T01:40:00.000Z', 'scan-similar-bugs')]) acc.add(parseTranscriptLine(raw))
+  const runs = acc.result().skillRuns
+  assert.deepEqual(runs.map((run) => [run.skill, run.replies, run.wallMinutes, run.tokens.fresh]), [['ensure-canonical', 2, 10, 2022], ['ensure-canonical', 1, 0, 1011], ['scan-similar-bugs', 1, 0, 1011]])
+  const sub = { skill: 'ensure-canonical', firstAt: '2026-12-07T01:05:00.000Z', lastAt: '2026-12-07T01:06:00.000Z', wallMinutes: 1, tokens: { input: 0, output: 5, cacheRead: 50, cacheWrite: 5 }, agent: 'a2990df9', isMain: false }
+  const late = { ...sub, firstAt: '2026-12-07T03:00:00.000Z', agent: 'late' }
+  const executions = skillExecutions([...runs.map((run) => ({ ...run, agent: 'main', isMain: true })), sub, late], { 'ensure-canonical': 1800 })
+  assert.equal(executions.length, 4)
+  assert.deepEqual([executions[0].fresh, executions[0].agents, executions[0].seconds, executions[0].estimateSeconds], [2022 + 10, ['main', 'a2990df9'], 600, 1800], '途中派出的子代理併入那一次')
+  assert.deepEqual(executions[3].agents, ['late'], '落不進任何一次的子代理自己算一次')
+  assert.equal(executions[2].estimateSeconds, null, '清單沒有估計 → null,不當成 0')
+})
+
+test('依包彙總(判定):token 相加比相加的預算;牆鐘取最早到最晚比相加的預算;缺一支預算 → 量不到', () => {
+  const agent = (id, pkg, fresh, budget, firstAt, lastAt, role = 'implement') => ({ id, package: pkg, role, budget, tokens: { input: 0, output: fresh, cacheRead: 10, cacheWrite: 0, total: fresh + 10, fresh }, firstAt, lastAt })
+  const groups = groupByPackage([
+    agent('a1', 'ui', 200, { tokens: 150, metric: 'fresh', wallMinutes: 30 }, '2026-12-07T01:00:00Z', '2026-12-07T01:30:00Z'),
+    agent('a2', 'ui', 100, { tokens: 150, metric: 'fresh', wallMinutes: 30 }, '2026-12-07T02:00:00Z', '2026-12-07T02:20:00Z', 'review'),
+    agent('b1', 'gov', 100, null, '2026-12-07T01:00:00Z', '2026-12-07T01:10:00Z'),
+    agent('b2', 'gov', 100, { tokens: 500, metric: 'fresh', wallMinutes: 60 }, '2026-12-07T01:00:00Z', '2026-12-07T01:10:00Z'),
+  ])
+  const ui = groups.find((group) => group.name === 'ui')
+  assert.deepEqual([ui.tokens.fresh, ui.wallMinutes, ui.budget.tokens, ui.budget.wallMinutes, ui.roles.implement, ui.roles.review], [300, 80, 300, 60, 1, 1])
+  assert.deepEqual(ui.judgement.over, ['wall'], 'token 300 = 預算 300 不算超;牆鐘 80 > 60')
+  assert.deepEqual(ui.perRole, { implement: { fresh: 200, total: 210 }, review: { fresh: 100, total: 110 } }, '次數 × 單次:實作與核對各自的花費')
+  assert.deepEqual(ui.split, { product: 0, tool: 0, readOnly: 300 }, '夾具沒寫 category → 只讀')
+  const gov = groups.find((group) => group.name === 'gov')
+  assert.equal(gov.budget.tokens, null)
+  assert.deepEqual(gov.judgement.unmeasured, ['tokens', 'wall'])
+})
+
+test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量不到;必修數沒帶 → 形狀錯(不寫);CI 結論要是 GitHub 的值', () => {
+  const groups = [{ name: 'cost', agents: ['a'], errors: [], tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }, wallMinutes: 30, budget: { tokens: 100, metric: 'fresh', wallMinutes: 60 }, judgement: { over: [], unmeasured: [] } }]
+  const { entry, missing } = buildMergeEntry({ id: 'b161-r3', at: '2026-12-07T03:00:00Z', version: '0.1.0-beta.161', groups, packageNames: ['cost', 'src'], requiredFixes: { cost: 0, src: 2 }, ciRunId: '47700000000', ciFirst: 'failure', ciRounds: 3, head: 'e'.repeat(40), covers: ['a'.repeat(40), 'b'.repeat(40)] })
+  assert.equal(entry.ci.rounds, 3, 'CI 到綠的輪數(次數 × 單次的「次數」)')
+  assert.deepEqual(missing, ['src'])
+  assert.equal(entry.packages[1].tokens, null)
+  assert.deepEqual(entry.packages[1].unmeasured, ['transcript'])
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
+  const noHead = buildMergeEntry({ id: 'z', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: { cost: 0 }, ciRunId: '1', ciFirst: 'success' }).entry
+  const noHeadErrors = validateLedger({ schemaVersion: 1, merges: [noHead] }).join('\n')
+  assert.match(noHeadErrors, /head 要是這個合回點推到 PR、CI 讀回的 commit/, '沒有 head → 不寫')
+  assert.match(noHeadErrors, /covers 要是至少一個 40 碼 merge commit/, '沒有涵蓋任何合回 → 不是合回點,不寫')
+  // 一筆 = 一個合回點:同一個 head 兩筆、同一個 merge commit 記兩次 → 不寫
+  const second = (overrides) => ({ ...entry, id: 'b161-r4', ...overrides })
+  assert.match(validateLedger({ schemaVersion: 1, merges: [entry, second({ covers: ['c'.repeat(40)] })] }).join('\n'), /head 與前面一筆相同/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [entry, second({ head: 'f'.repeat(40), covers: ['b'.repeat(40), 'c'.repeat(40)] })] }).join('\n'), /bbbbbbbb 已經記在前面一筆/)
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry, second({ head: 'f'.repeat(40), covers: ['c'.repeat(40)] })] }), [], '對照組:第二個合回點涵蓋新的 merge commit')
+  assert.match(validateLedger({ schemaVersion: 1, trackFrom: 'HEAD', merges: [] }).join('\n'), /trackFrom/)
+  const noFixes = buildMergeEntry({ id: 'x', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: {}, ciRunId: '1', ciFirst: 'success', head: 'e'.repeat(40), covers: ['a'.repeat(40)] }).entry
+  assert.match(validateLedger({ schemaVersion: 1, merges: [noFixes] }).join('\n'), /requiredFixes/)
+  const badCi = buildMergeEntry({ id: 'y', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: { cost: 0 }, ciRunId: '1', ciFirst: 'green', head: 'e'.repeat(40), covers: ['a'.repeat(40)] }).entry
+  assert.match(validateLedger({ schemaVersion: 1, merges: [badCi] }).join('\n'), /firstReadback/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [entry, entry] }).join('\n'), /重複/)
+  assert.deepEqual(validateLedger({ merges: [] }), ['不是 { schemaVersion: 1, merges: [] }'])
+})
+
+test('repo 裡真的合回點紀錄形狀對(寫入者與讀者共用這一份)', () => {
+  const ledger = JSON.parse(readFileSync(new URL(`../${LEDGER_PATH}`, import.meta.url), 'utf8'))
+  assert.deepEqual(validateLedger(ledger), [])
+})

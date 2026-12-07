@@ -24,6 +24,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER } from './lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { MAX_INSTRUMENT_FAILURES } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { AllowSetError, parseRadiusScale } from './lib/token-allow-sets.mjs'
 import { RULE_TEXT, entryMatch, judgeRadius } from './lib/radius-usage.mjs'
 
@@ -42,7 +43,6 @@ const GLOBALS = 'theme:light;density:md'
 // 判定讀的是計算後的 border-radius 值(動畫不改它);進場縮放只會讓 R1 量到較小的短邊 → 少報,不會誤紅。
 // 所以只等 3 個靜止影格(a11y 掃描要等 10,因為它量顏色對比會被淡入動畫影響);1084 則 story 的總時間在 CI 有上限
 const RADIUS_USAGE_SETTLE_FRAMES = 3
-const MAX_INSTRUMENT_FAILURES = 25
 
 class InstrumentError extends Error {}
 const fail = (msg) => { console.log(`✗ ${INSTRUMENT_FAIL_MARKER} ${msg}`); process.exit(2) }

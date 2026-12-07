@@ -58,6 +58,7 @@ const SOURCE_ROOT = resolveSourceRoot()
 /** 規格值:field-controls.spec.md「(e) View typography canonical」 */
 const SPEC_PX = { sm: 14, md: 14, lg: 16 }
 /** 故意與任何規格值都不同的外層字級 —— 「繼承外層」在這裡一定看得見 */
+// @value-role: fixture — 故意與任何規格字級都不同的外層字級,讓「繼承外層」看得見;規格值另讀 SPEC_PX
 const SENTINEL_PX = 23
 /** 字形框高度與參考 span 的容許差(像素) */
 const HEIGHT_TOLERANCE_PX = 0.5

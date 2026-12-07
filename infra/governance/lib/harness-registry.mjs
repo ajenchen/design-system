@@ -1152,7 +1152,7 @@ export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT
   invariant(JSON.stringify(overrideKeys) === JSON.stringify([...overrideKeys].sort()), 'Harness timeout overrides must be sorted by exact argv')
   for (const suite of inventory.suites) {
     const timeout = timeoutByCommand.get(commandKey(harnessSuiteCommand(suite.id)))
-    invariant(Number.isInteger(timeout) && timeout === suite.totalTimeoutMs + 60_000, `Harness suite outer process-group deadline must equal its source-inventory deadline plus 60 seconds:${suite.id}`)
+    invariant(Number.isInteger(timeout) && timeout === suite.totalTimeoutMs + GATE_META_LANE_OUTER_RESERVE_MS, `Harness suite outer process-group deadline must equal its source-inventory deadline plus ${GATE_META_LANE_OUTER_RESERVE_MS / 1000} seconds:${suite.id}`)
   }
   // 每個 gate meta-test lane 的外層上限 = lane 自己的 totalTimeoutMs + 60 秒(與 suite 同一條規則):
   // runner 在 lane 預算內自己收尾並點名,外層砍殺永遠不會先到(2026-10-14,SM2)。

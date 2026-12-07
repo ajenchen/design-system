@@ -118,7 +118,8 @@ for (const f of fires) {
 }
 
 // 3. Compute 6-month window
-const SIX_MO_MS = 6 * 30 * 24 * 60 * 60 * 1000
+// 分類窗只住 lib/hook-fire-observability.mjs 的 DEFAULT_WINDOW_MS(上方已 import;不另寫一份)
+const SIX_MO_MS = DEFAULT_WINDOW_MS
 const NOW = Date.now()
 const SIX_MO_CUTOFF = new Date(NOW - SIX_MO_MS).toISOString()
 // 每個名字窗內幾筆,算一次:子規則的分類要用到叫它的 dispatcher 自己的窗內筆數(M32:這個值是誰算的也要測)

@@ -287,3 +287,25 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
   },
 )
 SortableListItem.displayName = 'SortableListItem'
+
+/**
+ * Story auto-compile 中繼資料(scripts/compile-stories.mjs 讀;建置 / 稽核用的說明,元件本身不讀它,畫面與行為不受影響)。
+ * 值全部取自 sortable-list.spec.md 與本檔,key 與 spec frontmatter 對齊(variants / sizes 皆空)。
+ */
+export const sortableListMeta = {
+  component: 'SortableList',
+  family: 1, // 對齊 sortable-list.spec.md frontmatter family: 1(列 = MenuItem md,item-anatomy Family 1)
+  variants: {},
+  sizes: {}, // 列固定 md,沒有 size 參數(spec frontmatter `sizes: {}` 與其註解)
+  // 列的長相全部來自 MenuItem md(spec「結構」),狀態詞同 menuItemMeta:
+  // hover / selected 只在可點的列(onSelect + selectLabel;spec「參數」可點 / 不能點是兩種列);
+  // focus-visible = 可點的列鍵盤控件聚焦時框畫在整列(本檔 focus-ring-inset),把手與後綴各畫自己的框(spec「行為」焦點框);
+  // disabled = 鎖定的列(locked:名稱停用色 text-fg-disabled、不能拖;spec「結構」鎖定的列)。
+  // 拖曳中來源半透(--opacity-disabled,經 dragSourceStyle)不另列狀態詞,同 treeViewMeta(會拖的樹也不列)。
+  states: ['default', 'hover', 'selected', 'focus-visible', 'disabled'],
+  tokens: {
+    bg: [], // 列的滑過 / 選中底色由 MenuItem 畫(menuItemMeta.tokens.bg)
+    fg: ['text-fg-disabled', 'text-fg-muted'],
+    ring: ['focus-ring-inset'],
+  },
+} as const

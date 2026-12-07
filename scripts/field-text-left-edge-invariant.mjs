@@ -94,6 +94,7 @@ import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild } from './lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as TOLERANCE_PX } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -103,7 +104,6 @@ const WRITE_INVENTORY = process.argv.includes('--write-inventory')
 const ONLY = arg('only', '')
 const LIMIT = Number(arg('limit', '0'))
 const LANES = Number(arg('lanes', '4'))
-const TOLERANCE_PX = 1
 // 覆蓋清單:每則 story 量到幾個受管欄位(由 --write-inventory 從建置量出來寫入;取代原本手寫的地板 MIN_FIELDS = 40)
 const INVENTORY = join(ROOT, 'scripts/field-text-left-edge-inventory.json')
 const INVENTORY_REL = relative(ROOT, INVENTORY)
@@ -111,8 +111,6 @@ const INVENTORY_REL = relative(ROOT, INVENTORY)
 const CONTROL_STORIES = 8
 // 開 story 後要求版面連續靜止幾個影格才量(量的是幾何:要等排版、量寬後重畫與進場動畫跑完)
 const SETTLE_FRAMES = 10
-// 儀器失效累積到這麼多支就停掃:那時建置整體壞了(例如預覽腳本缺檔),每支都要等到逾時,掃完 1000 多支沒有意義
-const MAX_INSTRUMENT_FAILURES = 25
 
 if (WRITE_INVENTORY && (SELFTEST || ONLY || LIMIT)) {
   console.error('✗ --write-inventory 只能全掃(不能搭 --selftest / --only / --limit):清單要記的是整份建置')
