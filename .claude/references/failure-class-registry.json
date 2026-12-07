@@ -899,7 +899,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/spec-rules.md#Spec 規則(path-scoped)",
-   "sha": "7b3c33789ed7",
+   "sha": "87bc3d4a3bc7",
    "reason": "載入範圍說明;實際範圍由同檔 frontmatter paths 決定(governance build graph 原樣投影到 provider view),這句只是給讀者的說明"
   },
   {
@@ -909,7 +909,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/ui-development.md#UI 開發 + Tailwind + Token + Props 命名規則(path-scoped)",
-   "sha": "1c34e21fa96b",
+   "sha": "d43630471d11",
    "reason": "載入範圍說明;實際範圍由同檔 frontmatter paths 決定,這句只是給讀者的說明"
   },
   {
@@ -929,7 +929,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/story-rules.md#Story 規則(path-scoped)",
-   "sha": "11a33099f52c",
+   "sha": "03c9089531ac",
    "reason": "載入範圍說明與指向 /story-writing;實際範圍由同檔 frontmatter paths 決定"
   },
   {
@@ -939,7 +939,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/self-verify.md#Self-verify canonical(path-scoped)",
-   "sha": "d3ae867a1ec1",
+   "sha": "2204997658ee",
    "reason": "載入範圍與這份規則存在的理由,沒有可判定的條件"
   },
   {
@@ -954,7 +954,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則分層（Level 1–9）— 唯一 taxonomy owner",
-   "sha": "47b5b678bafb",
+   "sha": "bfd187ddf743",
    "reason": "home taxonomy 的總述;規則放哪裡是審查判斷(M7 / knowledge-prune),沒有確定性條件"
   },
   {
