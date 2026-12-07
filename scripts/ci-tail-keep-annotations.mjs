@@ -106,10 +106,13 @@ export const escapeProperty = (text) => escapeData(text).replace(/:/g, '%3A').re
 const unescapeData = (text) => text.replace(/%0D/g, '\r').replace(/%0A/g, '\n').replace(/%25/g, '%')
 const unescapeProperty = (text) => text.replace(/%0D/g, '\r').replace(/%0A/g, '\n').replace(/%3A/g, ':').replace(/%2C/g, ',').replace(/%25/g, '%')
 
+// 色碼:CSI 序列與殘留的 ESC(與 ci-instrument-rerun.yml 判定 awk 同一條規則);ESC 由字元碼組出,不在原始碼裡寫控制字元
+const ESC = String.fromCharCode(27)
+const ANSI_CSI = new RegExp(`${ESC}\\[[0-9;?]*[ -/]*[@-~]`, 'g')
+
 /** 一行輸出 → 放進註解的樣子;workflow command 行(`::` 開頭)回 null 不放 */
 export function cleanLine(raw) {
-  // eslint-disable-next-line no-control-regex
-  const plain = String(raw).replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\u001b/g, '')
+  const plain = String(raw).replace(ANSI_CSI, '').split(ESC).join('')
   // 進度列用 \r 覆寫同一行:只留終端最後看得到的那段
   const shown = plain.split('\r').filter((part) => part !== '').at(-1) ?? ''
   if (shown.trimStart().startsWith('::')) return null
