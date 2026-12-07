@@ -6,7 +6,7 @@
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
-      "hookRegistrations": "sha256:d4f4ff7e146bd7c66f41a7dd03e801e1a3d55316b3badadebfade290fdd517af",
+      "hookRegistrations": "sha256:e2488060250b60041bc0d9f8733bf565f440fd6ced8bbfe8414d183ec5281cda",
       "providerRegistry": "sha256:7cdd905e2ea802981de19d6c48cf5c8f9fc3680e2f7acb7682e2ab58da61eadf",
       "coverageSchema": "sha256:7320ac4cf37a731f1e79428bad46561e285a491460c3daf16b9bb42bdd1765a4"
     }
@@ -24,8 +24,8 @@
       "hookEnforcement": "native-feedback-plus-ci",
       "projectionStatus": "complete-projection",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 53,
-      "projectedCount": 53,
+      "canonicalRegistrationCount": 54,
+      "projectedCount": 54,
       "excludedCount": 0,
       "projected": [
         {
@@ -87,6 +87,21 @@
           "requirements": [],
           "nativeEvent": "PreToolUse",
           "projectedMatcher": "Agent|Task|Workflow",
+          "nativeCoverage": "projected",
+          "certificationImpact": "runtime-certification-required"
+        },
+        {
+          "event": "PreToolUse",
+          "canonicalMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version",
+          "hook": "check_review_page_publish.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "blocking",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeEvent": "PreToolUse",
+          "projectedMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -838,8 +853,8 @@
       "hookEnforcement": "native-feedback-plus-ci",
       "projectionStatus": "partial-projection",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 53,
-      "projectedCount": 50,
+      "canonicalRegistrationCount": 54,
+      "projectedCount": 51,
       "excludedCount": 3,
       "projected": [
         {
@@ -886,6 +901,21 @@
           "requirements": [],
           "nativeEvent": "PreToolUse",
           "projectedMatcher": "Agent|Task|Workflow",
+          "nativeCoverage": "projected",
+          "certificationImpact": "runtime-certification-required"
+        },
+        {
+          "event": "PreToolUse",
+          "canonicalMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version",
+          "hook": "check_review_page_publish.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "blocking",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeEvent": "PreToolUse",
+          "projectedMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -1674,9 +1704,9 @@
       "hookEnforcement": "ci-only",
       "projectionStatus": "unavailable",
       "certificationClaim": "projection-only-not-runtime-certified",
-      "canonicalRegistrationCount": 53,
+      "canonicalRegistrationCount": 54,
       "projectedCount": 0,
-      "excludedCount": 53,
+      "excludedCount": 54,
       "projected": [],
       "excluded": [
         {
@@ -1742,6 +1772,24 @@
           "kind": "hook",
           "runtime": "bash",
           "outputMode": "governance-context-or-block",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "requirements": [],
+          "nativeCoverage": "gap",
+          "reasonCode": "NATIVE_HOOK_API_UNAVAILABLE",
+          "detail": "This runtime has no declared native hook surface; hook-independent governance checks remain authoritative.",
+          "certificationImpact": "not-certified",
+          "authoritativeFallback": {
+            "status": "none"
+          }
+        },
+        {
+          "event": "PreToolUse",
+          "canonicalMatcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version",
+          "hook": "check_review_page_publish.sh",
+          "kind": "hook",
+          "runtime": "bash",
+          "outputMode": "blocking",
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "requirements": [],

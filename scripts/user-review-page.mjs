@@ -1,0 +1,632 @@
+#!/usr/bin/env node
+/**
+ * @gate-contract
+ *   保證: 給 user 的檢視頁(決策頁 / 查證頁 / 研究頁 / 基準圖審核頁)只放機器算出的「給看」項目:候選由 PR 對上一個發布 tag 的差異算
+ *        (改到預覽看得見的檔、*.spec.md 意思有變的段落、視覺基準圖),每個候選對到變更帳本涵蓋它的條目;條目的 reviewPage 欄寫了
+ *        排除理由、而且理由機器驗得過才不上頁,驗不過或沒寫 → 一定上頁。頁面由本檔產生,AI 只補 ai-note 區塊的說明
+ *   紅: --check:帳本「下一版」那一節的 reviewPage 欄形狀不對(ledger.mjs reviewPageProblems)→ exit 1;--verify-page 頁面多放項目 /
+ *       骨架被改 / head 過期 → exit 1;--selftest 對照組:每一種理由各拿掉一次 / 改壞一次 → 該候選被逼上頁
+ *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
+ *
+ * 規則正本(本檔只照做,不重述):
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁:開新頁,只放「要你決定」與「要你看」(原 Sub-rule 7) "「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目"
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁:開新頁,只放「要你決定」與「要你看」(原 Sub-rule 7) "畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放"
+ * @implements governance/backlog/README.md#規則(`scripts/backlog.mjs --check` 守,在 `npm run governance:check` 裡跑) "**決策頁只從正本出題**"
+ *
+ * 排除理由(帳本條目的 reviewPage 欄;形狀由 packages/design-system/tools/changes/ledger.mjs 的 reviewPageProblems 驗,寫法見
+ * ds-canonical/references/props-naming.md「發版說明的登記規則」第 6 條),每一種怎麼驗:
+ *   spec-restored  { skip, spec: "<repo 路徑>.spec.md:<行>" }   照舊規則修的錯:那一行所在的段落(空行分段)在上一個發布 tag 逐字存在
+ *                  rule?: "<規則句>"                          (那一段這版補過說明時)改驗:規則句逐字在那一行、也逐字在上一個發布 tag 的同一檔
+ *   decided        { skip, backlog: "BL-###", quote }           user 已拍板:待辦正本那一項 done,quote 逐字出現在它的 source[].quote,
+ *                                                               或 evidence 裡「user …「quote」」那一句
+ *   docs-only      { skip }                                     說明頁(非元件非範例):每個候選檔都是 *.anatomy / *.principles.stories.tsx /
+ *                                                               *.mdx,改動的行沒有元件標籤(<大寫開頭>);或只動了 test-only 範例
+ *   imperceptible  { skip, measure: { what, before, after, unit, how }, backlog?, quote? }
+ *                                                               肉眼看不出:有量測數字;before ≠ after 時另要 backlog + quote 驗得過 decided,
+ *                                                               而且改到這個檔的每個 commit 訊息都寫著那個 BL(歸因只來自已拍板的 commit)
+ *   text-only      { skip }                                     只改註解:每個候選檔拿掉註解後跟上一個發布 tag 逐字相同(規格段落不適用 ——
+ *                                                               規格的字就是內容,字變了 = 意思可能變,改列決策題)
+ *
+ * 用法:
+ *   node scripts/user-review-page.mjs [--base=<ref>] [--head=<ref>] [--ledger=<草稿>] [--json]   候選與分類(預設 base = 上一個發布 tag、head = HEAD)
+ *   node scripts/user-review-page.mjs --page --out=<html> [--preview=<網址>]    產生頁面骨架(只放給看的項目 + 正本的決策題)並寫 manifest
+ *   node scripts/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期
+ *   node scripts/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
+ *   node scripts/user-review-page.mjs --selftest
+ * 寫入當下另有 check_review_page_publish.sh(發布 artifact 前同一套判定,hooks/lib/review-page-guard.mjs)。
+ */
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { PRODUCT_VISIBLE } from './release-orchestrator.mjs'
+import { lastReleaseTag, resolveCurrentVersion } from './public-surface-invariant.mjs'
+import { decisionCandidates } from './backlog.mjs'
+import { mayContainTestOnlyStory, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
+import {
+  LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, REVIEW_PAGE_SKIPS, ledgerShapeProblems, parseSpecRef, pathCovers, reviewPageProblems,
+} from '../packages/design-system/tools/changes/ledger.mjs'
+import {
+  MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, emptyAiNotes, pageProblems, parseMarker, skeletonDigest,
+} from '../packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const PKG = 'packages/design-system'
+const BACKLOG_PATH = 'governance/backlog/items.json'
+export const BASELINE = /^infra\/governance\/baseline\/visual\/.*\.png$/
+const SPEC = /\.spec\.md$/
+const STORY = /\.stories\.(tsx?|jsx?)$/
+const DOCS_PAGE = /\.(anatomy|principles)\.stories\.(tsx?|jsx?)$|\.mdx$/
+const COMPONENT_TAG = /<\/?[A-Z][A-Za-z0-9_.]*[\s/>]/
+
+// ── 文字工具(純函式)──────────────────────────────────────────────────────────────
+/** 規格字的正規化:行號引用(檔名:行 / #L行)與空白不算意思;其餘一字不差。 */
+export function normalizeProse(text) {
+  return String(text)
+    .replace(/(\.[A-Za-z]+):\d+(?:\s*[-–]\s*\d+)?/g, '$1:N')
+    .replace(/#L\d+(?:-L?\d+)?/g, '#L')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** spec.md 依標題切段(程式碼框裡的 # 不算標題);自動維護的「被引用」段不算內容。 */
+export function specSections(text) {
+  const out = []
+  let cur = { heading: '(檔頭)', start: 1, lines: [] }
+  let fence = false
+  String(text).split('\n').forEach((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence
+    if (!fence && /^#{1,6}\s/.test(line)) { out.push(cur); cur = { heading: line.trim(), start: i + 1, lines: [] } } else cur.lines.push(line)
+  })
+  out.push(cur)
+  return out.filter((s) => !/auto-maintained/.test(s.heading)).map((s) => ({ heading: s.heading, start: s.start, body: s.lines.join('\n') }))
+}
+
+/** base → head 意思有變的段落:[{ heading, start(head 行號;刪掉的段 = null), removed }] */
+export function changedSpecSections(baseText, headText) {
+  const key = (sections) => {
+    const seen = new Map()
+    return sections.map((s) => { const n = (seen.get(s.heading) ?? 0) + 1; seen.set(s.heading, n); return { ...s, key: `${s.heading}#${n}`, norm: normalizeProse(s.body) } })
+  }
+  const before = new Map(key(specSections(baseText ?? '')).map((s) => [s.key, s]))
+  const after = key(specSections(headText ?? ''))
+  const out = []
+  for (const s of after) if (before.get(s.key)?.norm !== s.norm) out.push({ heading: s.heading, start: s.start, removed: false, body: s.body, baseBody: before.get(s.key)?.body ?? '' })
+  const afterKeys = new Set(after.map((s) => s.key))
+  for (const [k, s] of before) if (!afterKeys.has(k)) out.push({ heading: s.heading, start: null, removed: true, body: '', baseBody: s.body })
+  return out
+}
+
+/** 某一行所在的段落(空行分段)。 */
+export function paragraphAt(text, line) {
+  const lines = String(text).split('\n')
+  if (!Number.isInteger(line) || line < 1 || line > lines.length || !lines[line - 1].trim()) return null
+  let a = line - 1
+  let b = line - 1
+  while (a > 0 && lines[a - 1].trim()) a--
+  while (b < lines.length - 1 && lines[b + 1].trim()) b++
+  return lines.slice(a, b + 1).join('\n')
+}
+export const paragraphs = (text) => String(text).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+
+/** 拿掉 JS / TS / CSS 註解(字串裡的 // 與 /* 不算),空白併成一格。看不懂的寫法兩邊同樣處理,判不準時只會判成「有改」(上頁)。 */
+export function stripComments(src, { css = false } = {}) {
+  const s = String(src)
+  let out = ''
+  let i = 0
+  while (i < s.length) {
+    const c = s[i]
+    const d = s[i + 1]
+    if (c === '/' && d === '*') { const j = s.indexOf('*/', i + 2); i = j < 0 ? s.length : j + 2; out += ' '; continue }
+    if (!css && c === '/' && d === '/') { const j = s.indexOf('\n', i); i = j < 0 ? s.length : j; continue }
+    if (c === '"' || c === "'" || (!css && c === '`')) {
+      let j = i + 1
+      while (j < s.length && s[j] !== c && !(s[j] === '\n' && c !== '`')) j += s[j] === '\\' ? 2 : 1
+      out += s.slice(i, j + 1)
+      i = j + 1
+      continue
+    }
+    out += c
+    i++
+  }
+  return out.replace(/\s+/g, ' ').trim()
+}
+
+// ── 候選(純函式)────────────────────────────────────────────────────────────────
+/**
+ * changedFiles = base → head 不同的檔;readBase / readHead(path) 回文字或 null(不存在)。
+ * 回 [{ id, type: 'file' | 'spec' | 'baseline', path, section?, start? }]
+ */
+export function computeCandidates({ changedFiles, readBase, readHead, patterns = PRODUCT_VISIBLE }) {
+  const out = []
+  for (const path of [...new Set(changedFiles)].sort()) {
+    if (BASELINE.test(path)) { out.push({ id: `baseline:${path}`, type: 'baseline', path }); continue }
+    if (SPEC.test(path)) {
+      for (const s of changedSpecSections(readBase(path), readHead(path))) out.push({ id: `spec:${path}#${s.heading}`, type: 'spec', path, section: s.heading, start: s.start, removed: s.removed, body: s.body, baseBody: s.baseBody })
+      continue
+    }
+    if (!patterns.some((re) => re.test(path))) continue
+    if (STORY.test(path) && !readerVisibleChanged(readBase(path), readHead(path), path)) continue
+    out.push({ id: `file:${path}`, type: 'file', path })
+  }
+  return out
+}
+
+/** story 檔讀者看得到的部分有沒有變(test-only 範例不算;同 release-orchestrator 產品指紋的 reader-visible-stories-v1)。 */
+export function readerVisibleChanged(baseText, headText, path) {
+  const view = (text) => {
+    if (text === null || text === undefined) return null
+    if (!mayContainTestOnlyStory(text)) return text
+    const v = readerVisibleStorySource(text, path)
+    if (!v) return text // 解析不了 → 照整檔比(判不準只會多上頁)
+    return v.hidden ? '' : v.source
+  }
+  return view(baseText) !== view(headText)
+}
+
+// ── 帳本條目 ↔ 候選 ──────────────────────────────────────────────────────────────
+/** 一節裡每一條:{ id, kind, entry }(noVisibleChange 沒有 id,用位置當 id) */
+export function sectionEntries(section, version) {
+  const rows = []
+  for (const e of section.changes ?? []) rows.push({ id: e.id, kind: 'changes', entry: e })
+  for (const kind of Object.keys(LEDGER_NOTE_KINDS)) for (const e of section[kind] ?? []) rows.push({ id: e.id, kind, entry: e })
+  ;(section.noVisibleChange ?? []).forEach((e, i) => rows.push({ id: `${version}/noVisibleChange[${i}]`, kind: 'noVisibleChange', entry: e }))
+  return rows
+}
+
+/** 涵蓋候選的條目:paths 涵蓋那個檔;規格段落另認 spec 欄指到同一檔、段名是那一段的標題或寫在那一段裡(粗體小標)的條目。 */
+export function coveringRows(candidate, rows) {
+  return rows.filter(({ entry }) => {
+    if ((entry.paths ?? []).some((p) => pathCovers(p, candidate.path))) return true
+    if (candidate.type !== 'spec') return false
+    const ref = parseSpecRef(entry.spec)
+    return Boolean(ref && `${PKG}/${ref.path}` === candidate.path && (candidate.section.includes(ref.section) || String(candidate.body ?? '').includes(ref.section)))
+  })
+}
+
+// ── 理由驗證(純函式;ctx 提供讀檔與 git 查詢)──────────────────────────────────────
+/**
+ * ctx = { readBase(path), readHead(path), backlog: Map<id, item>, commitsTouching(path) → [{ sha, message }] }
+ * 回 { ok, detail }
+ */
+export function verifyReason(reviewPage, candidate, ctx) {
+  if (!reviewPage) return { ok: false, detail: '條目沒有 reviewPage 排除理由' }
+  const shape = reviewPageProblems(reviewPage, 'reviewPage')
+  if (shape.length) return { ok: false, detail: shape.join(';') }
+  const kind = reviewPage.skip
+  if (candidate.type === 'spec' && kind !== 'decided') {
+    // 規格段落本身就是內容:這一段這版多了【AI 推導】= 新推出的規則,只有 user 拍板(decided)能排除
+    const marks = (t) => String(t ?? '').split('【AI 推導').length - 1
+    if (marks(candidate.body) > marks(candidate.baseBody)) {
+      const line = changedParagraphs(candidate, ctx).find((p) => p.includes('【AI 推導')) ?? ''
+      return { ok: false, detail: `這一段這版多了【AI 推導】(新推出的規則,不是照舊):${line.slice(0, 60)}…` }
+    }
+  }
+  if (kind === 'spec-restored') {
+    const m = /^(.+\.spec\.md):(\d+)$/.exec(reviewPage.spec)
+    const head = ctx.readHead(m[1])
+    if (head === null) return { ok: false, detail: `${m[1]} 在 head 不存在` }
+    const para = paragraphAt(head, Number(m[2]))
+    if (!para) return { ok: false, detail: `${reviewPage.spec} 是空行或超出檔尾` }
+    const base = ctx.readBase(m[1])
+    if (base === null) return { ok: false, detail: `${m[1]} 在上一個發布 tag 不存在 —— 新規格不是「修回」` }
+    if (candidate.type === 'spec') {
+      // 規格段落的改動:引的規則要在同一份規格,而且改動的每一段都要含那句規則、或用「段名」指回規則所在的那一段
+      if (m[1] !== candidate.path) return { ok: false, detail: `規格段落的改動要引同一份規格(${candidate.path})裡沒變的規則` }
+      const ruleSection = specSections(head).filter((x) => x.start <= Number(m[2])).pop()
+      const pointer = `「${String(ruleSection?.heading ?? '').replace(/^#+\s*/, '').replace(/[(（].*$/, '').trim()}」`
+      const loose = changedParagraphs(candidate, ctx).filter((p) => !(reviewPage.rule && p.includes(reviewPage.rule)) && !p.includes(pointer))
+      if (loose.length) return { ok: false, detail: `改動的段落沒有那句規則、也沒指回 ${pointer}:${loose[0].slice(0, 60)}…` }
+    }
+    if (reviewPage.rule !== undefined) {
+      // 那一段這版補了說明(例:依賴版本註記),但規則句本身沒變:規則句要逐字在那一行、也逐字在上一個發布 tag 的同一檔
+      if (!String(head.split('\n')[Number(m[2]) - 1]).includes(reviewPage.rule)) return { ok: false, detail: `${reviewPage.spec} 那一行沒有規則句「${reviewPage.rule.slice(0, 40)}」` }
+      if (!base.includes(reviewPage.rule)) return { ok: false, detail: `規則句「${reviewPage.rule.slice(0, 40)}」上一個發布 tag 沒有 —— 這版新寫的規則不是「修回」` }
+      return { ok: true, detail: `${reviewPage.spec} 的規則句相對上一個發布 tag 未變` }
+    }
+    const norm = normalizeProse(para)
+    if (!paragraphs(base).some((p) => normalizeProse(p) === norm)) return { ok: false, detail: `${reviewPage.spec} 所在的段落這一版改過 —— 不是照舊規則` }
+    return { ok: true, detail: `${reviewPage.spec} 段落相對上一個發布 tag 未變` }
+  }
+  if (kind === 'decided') return verifyDecided(reviewPage, ctx)
+  if (kind === 'docs-only') {
+    if (candidate.type !== 'file') return { ok: false, detail: 'docs-only 只用在範例檔' }
+    if (STORY.test(candidate.path) && !readerVisibleChanged(ctx.readBase(candidate.path), ctx.readHead(candidate.path), candidate.path)) return { ok: true, detail: '只動 test-only 範例' }
+    if (!DOCS_PAGE.test(candidate.path)) return { ok: false, detail: `${candidate.path} 不是說明頁(*.anatomy / *.principles.stories.tsx / *.mdx)` }
+    const touched = changedLines(ctx.readBase(candidate.path), ctx.readHead(candidate.path)).filter((l) => COMPONENT_TAG.test(stripComments(l)))
+    if (touched.length) return { ok: false, detail: `改到元件標籤的行(範例本身變了):${touched[0].trim().slice(0, 80)}` }
+    return { ok: true, detail: '說明頁、改動的行沒有元件標籤' }
+  }
+  if (kind === 'imperceptible') {
+    const { before, after } = reviewPage.measure
+    if (before === after) return { ok: true, detail: `量到前後相同(${reviewPage.measure.what}:${before}${reviewPage.measure.unit})` }
+    const decided = verifyDecided(reviewPage, ctx)
+    if (!decided.ok) return { ok: false, detail: `量到有差(${before} → ${after}${reviewPage.measure.unit}),歸因要綁已拍板的待辦:${decided.detail}` }
+    const commits = ctx.commitsTouching(candidate.path)
+    if (!commits.length) return { ok: false, detail: `找不到改到 ${candidate.path} 的 commit(量不到不當成只有已拍板的那一個)` }
+    const other = commits.filter((c) => !c.message.includes(reviewPage.backlog))
+    if (other.length) return { ok: false, detail: `改到 ${candidate.path} 的 commit 不只 ${reviewPage.backlog}:${other.map((c) => c.sha.slice(0, 8)).join('、')}` }
+    return { ok: true, detail: `量到 ${before} → ${after}${reviewPage.measure.unit},改到的 ${commits.length} 個 commit 都歸 ${reviewPage.backlog}(已拍板)` }
+  }
+  if (kind === 'text-only') {
+    if (candidate.type !== 'file') return { ok: false, detail: '規格與基準圖的字就是內容,text-only 只用在程式 / 範例檔(字的意思變了改列決策題)' }
+    const css = /\.css$/.test(candidate.path)
+    const a = ctx.readBase(candidate.path)
+    const b = ctx.readHead(candidate.path)
+    if (a === null || b === null) return { ok: false, detail: '新增或刪除的檔不是只改註解' }
+    return stripComments(a, { css }) === stripComments(b, { css })
+      ? { ok: true, detail: '拿掉註解後與上一個發布 tag 相同' }
+      : { ok: false, detail: '拿掉註解後仍有差異(程式或字串改了)' }
+  }
+  return { ok: false, detail: `不認得的理由 ${kind}` }
+}
+
+function verifyDecided(reviewPage, ctx) {
+  const item = ctx.backlog.get(reviewPage.backlog)
+  if (!item) return { ok: false, detail: `待辦正本沒有 ${reviewPage.backlog}` }
+  if (item.status !== 'done') return { ok: false, detail: `${reviewPage.backlog} 狀態是 ${item.status},不是 done` }
+  const q = reviewPage.quote
+  const inSource = (item.source ?? []).some((s) => typeof s?.quote === 'string' && s.quote.includes(q))
+  const inEvidence = (item.evidence ?? []).some((e) => {
+    if (typeof e !== 'string') return false
+    const k = e.indexOf(`「${q}」`)
+    return k >= 0 && /user/i.test(e.slice(0, k))
+  })
+  return inSource || inEvidence
+    ? { ok: true, detail: `${reviewPage.backlog} done,user 原話在案(${inSource ? 'source' : 'evidence'})` }
+    : { ok: false, detail: `${reviewPage.backlog} 的 source / evidence 找不到 user 原話「${q}」` }
+}
+
+/** 規格候選那一段裡,上一個發布 tag 的同一檔沒有(正規化後)的行(清單項、表格列、長段落在 markdown 裡各是一行) */
+export function changedParagraphs(candidate, ctx) {
+  const lines = (t) => String(t ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+  const before = new Set(lines(ctx.readBase(candidate.path)).map(normalizeProse))
+  return lines(candidate.body).filter((l) => !before.has(normalizeProse(l)))
+}
+
+/** 兩份文字之間增刪的行(行為單位的最長共同子序列;檔案很大時退成整檔都算改過)。 */
+export function changedLines(a, b) {
+  const x = String(a ?? '').split('\n')
+  const y = String(b ?? '').split('\n')
+  if (x.length * y.length > 4e7) return [...x, ...y]
+  const n = x.length
+  const m = y.length
+  const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1))
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = x[i] === y[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1])
+  const out = []
+  let i = 0
+  let j = 0
+  while (i < n && j < m) {
+    if (x[i] === y[j]) { i++; j++ } else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push(x[i++]) } else { out.push(y[j++]) }
+  }
+  return [...out, ...x.slice(i), ...y.slice(j)]
+}
+
+// ── 分類 ─────────────────────────────────────────────────────────────────────────
+/**
+ * 每個候選:涵蓋它的每一條都要有驗得過的理由才不上頁(一個檔可能有好幾件事,每一件都要能排除)。
+ * 回 { candidates: [{ ...candidate, verdict: 'show' | 'skip', checks: [{ row, ok, detail }] }], items: [給看的頁面項目] }
+ */
+export function classify({ candidates, rows, ctx }) {
+  const judged = candidates.map((c) => {
+    const cover = coveringRows(c, rows)
+    if (!cover.length) return { ...c, verdict: 'show', checks: [{ row: null, ok: false, detail: '帳本沒有條目涵蓋它(漏登記,先補帳本)' }] }
+    const checks = cover.map((row) => ({ row: row.id, kind: row.entry.reviewPage?.skip, ...verifyReason(row.entry.reviewPage, c, ctx) }))
+    // 一個檔同時被「只改註解」的條目與改程式的條目涵蓋:程式差異已由另一條驗過的理由交代,只改註解那一條不再要求整檔只差註解
+    const otherVerified = (k) => checks.some((x) => x !== k && x.ok && x.kind && x.kind !== 'text-only')
+    for (const k of checks) if (!k.ok && k.kind === 'text-only' && /拿掉註解後仍有差異/.test(k.detail) && otherVerified(k)) Object.assign(k, { ok: true, detail: '程式差異由同一檔另一條已驗過的理由涵蓋;本條只改註解' })
+    return { ...c, verdict: checks.every((k) => k.ok) ? 'skip' : 'show', checks }
+  })
+  const items = new Map()
+  for (const c of judged.filter((x) => x.verdict === 'show')) {
+    const failing = c.checks.filter((k) => !k.ok)
+    for (const k of failing) {
+      const id = k.row ?? c.id
+      if (!items.has(id)) items.set(id, { id, row: rows.find((r) => r.id === k.row) ?? null, candidates: [], reasons: [] })
+      const item = items.get(id)
+      item.candidates.push(c)
+      if (!item.reasons.includes(k.detail)) item.reasons.push(k.detail)
+    }
+  }
+  return { candidates: judged, items: [...items.values()] }
+}
+
+// ── 頁面 ─────────────────────────────────────────────────────────────────────────
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const note = (id, hint) => `<div class="note"><!--ai-note:${id}--><p class="hint">${esc(hint)}</p><!--/ai-note:${id}--></div>`
+
+/** 產生頁面(純函式)。回 { html, ids, skeletonDigest } —— html 的標記已帶 digest。 */
+export function renderPage({ version, base, head, repo, items, decisions, preview }) {
+  const ids = [...items.map((i) => i.id), ...decisions.map((d) => d.id)]
+  const look = items.map((item) => {
+    const e = item.row?.entry ?? {}
+    const where = item.candidates.map((c) => (c.type === 'spec' ? `${c.path}「${c.section.replace(/^#+\s*/, '')}」` : c.path))
+    return `<section ${'data-review-item'}="${esc(item.id)}">
+<h3>${esc(e.target ?? item.id)}</h3>
+<dl>
+<dt>在哪</dt><dd>${where.map(esc).join('<br>')}</dd>
+<dt>為什麼改</dt><dd>${esc(e.note ?? e.do ?? e.reason ?? '帳本沒有條目涵蓋它')}${e.backlog ? `(${esc(e.backlog.join('、'))})` : ''}</dd>
+<dt>規格出處</dt><dd>${esc(e.spec ?? '—')}</dd>
+<dt>為什麼要你看</dt><dd>${item.reasons.map(esc).join('<br>')}</dd>
+</dl>
+${note(item.id, '改前 / 改後各是什麼(附量到的數字對規則,【AI 推導】註明出處)')}
+</section>`
+  }).join('\n')
+  const decide = decisions.map((d) => `<section ${'data-review-item'}="${esc(d.id)}">
+<h3>${esc(d.title)}</h3>
+<dl><dt>待辦</dt><dd>${esc(d.id)}(${esc(d.kind)}${d.askUser ? ',askUser' : ''})</dd>
+<dt>user 原話</dt><dd>${(d.source ?? []).map((s) => `${esc(s.date)}「${esc(s.quote)}」`).join('<br>') || '—'}</dd></dl>
+${note(d.id, '選項(附原話、前後圖;先過 Sub-rule 6 四道篩)')}
+</section>`).join('\n')
+  const empty = !items.length && !decisions.length
+  const draft = `<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="ds-review-page" content="${REVIEW_PAGE_FORMAT};repo=${esc(repo)};head=${esc(head)};digest=">
+<title>${esc(version)} 檢視頁</title>
+<style>body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1f2328}section{border:1px solid #d0d7de;border-radius:8px;padding:1rem;margin:1rem 0}dt{font-weight:600;margin-top:.5rem}.hint{color:#59636e}</style>
+</head><body>
+<h1>${esc(version)} 檢視頁</h1>
+<p>差異範圍:${esc(base)} → ${esc(head.slice(0, 12))}。項目由 scripts/user-review-page.mjs 從差異算出,只放排除理由驗不過或沒寫的項目。</p>
+${preview ? `<p>預覽站:<a href="${esc(preview)}">${esc(preview)}</a></p>` : ''}
+<h2>要你決定</h2>
+${decide || '<p>沒有。</p>'}
+<h2>要你看</h2>
+${look || '<p>沒有。</p>'}
+${empty ? '<p>這一版沒有要你看或決定的項目;看過預覽站沒問題,說「發版」即可。</p>' : ''}
+</body></html>
+`
+  const digest = skeletonDigest(draft)
+  const html = draft.replace(';digest=">', `;digest=${digest}">`)
+  return { html, ids, skeletonDigest: digest }
+}
+
+// ── git / 執行面 ─────────────────────────────────────────────────────────────────
+const git = (args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+function mustGit(args, what) {
+  const r = git(args)
+  if (r.status !== 0) throw new Error(`${what} 失敗(git ${args.join(' ')}):${String(r.stderr).trim().slice(0, 200)}`)
+  return r.stdout
+}
+const showAt = (ref) => (path) => {
+  const r = git(['show', `${ref}:${path}`])
+  return r.status === 0 ? r.stdout : null
+}
+
+export function buildContext({ base, head }) {
+  const backlogDoc = JSON.parse(showAt(head)(BACKLOG_PATH) ?? 'null')
+  if (!backlogDoc?.items?.length) throw new Error(`${head}:${BACKLOG_PATH} 讀不到待辦(量不到不當成沒有)`)
+  return {
+    readBase: showAt(base),
+    readHead: showAt(head),
+    backlog: new Map(backlogDoc.items.map((i) => [i.id, i])),
+    backlogDoc,
+    commitsTouching: (path) => mustGit(['log', '--no-merges', '--format=%H%x00%B%x1e', `${base}..${head}`, '--', path], 'commit 歸因')
+      .split('\x1e').map((s) => s.trim()).filter(Boolean).map((s) => { const [sha, message = ''] = s.split('\0'); return { sha, message } }),
+  }
+}
+
+export function run({ base = null, head = 'HEAD', ledgerFile = null } = {}) {
+  const headSha = mustGit(['rev-parse', head], 'head').trim()
+  const baseRef = base ?? lastReleaseTag(headSha)
+  if (!baseRef) throw new Error('找不到上一個發布的 tag(v*)—— CI 要 fetch-depth: 0 帶 tag;沒比到不是通過')
+  const changedFiles = mustGit(['diff', '--name-only', '--no-renames', '-z', baseRef, headSha, '--'], '差異').split('\0').filter(Boolean)
+  // --ledger=<檔>:合回前試算(把帳本草稿寫在別處,不動 repo 裡的帳本);預設讀 head 那一份
+  const ledgerText = ledgerFile ? readFileSync(ledgerFile, 'utf8') : showAt(headSha)(LEDGER_REPO_PATH)
+  if (ledgerText === null) throw new Error(`${LEDGER_REPO_PATH} 讀不到`)
+  const ledger = JSON.parse(ledgerText)
+  const pkgVersion = JSON.parse(showAt(headSha)(`${PKG}/package.json`)).version
+  const baseVersion = (lastReleaseTag(baseRef) ?? baseRef).replace(/^v/, '')
+  const { version } = resolveCurrentVersion({ ledger, baseVersion, pkgVersion })
+  const section = ledger.releases[version] ?? {}
+  const rows = sectionEntries(section, version)
+  const ctx = buildContext({ base: baseRef, head: headSha })
+  const candidates = computeCandidates({ changedFiles, readBase: ctx.readBase, readHead: ctx.readHead })
+  const result = classify({ candidates, rows, ctx })
+  const decisions = decisionCandidates(ctx.backlogDoc)
+  return { base: baseRef, head: headSha, version, ledger, section, rows, ...result, decisions }
+}
+
+function manifestFile() {
+  const common = mustGit(['rev-parse', '--path-format=absolute', '--git-common-dir'], 'git-common-dir').trim()
+  return join(common, MANIFEST_RELATIVE)
+}
+
+function printTable(r) {
+  console.log(`檢視頁候選:${r.base} → ${r.head.slice(0, 12)}(帳本 ${r.version} 節)`)
+  for (const c of r.candidates) {
+    console.log(`${c.verdict === 'show' ? '給看' : '不給'}\t${c.id}`)
+    for (const k of c.checks) console.log(`\t${k.ok ? '✔' : '✘'} ${k.row ?? '(沒有條目)'}:${k.detail}`)
+  }
+  console.log(`候選 ${r.candidates.length} 個;給看 ${r.items.length} 項(${r.candidates.filter((c) => c.verdict === 'show').length} 個候選);決策題 ${r.decisions.length} 項(backlog.mjs --decisions)`)
+}
+
+// ── selftest(兩面對照:每一種理由各成立一次、各被拿掉 / 改壞一次)──────────────────────
+function selftest() {
+  // 夾具待辦編號用拼的:原始碼裡寫成字面 BL 編號會被 backlog.mjs --check 當成指向待辦正本的引用
+  const [B1, B2, B3] = [901, 902, 903].map((n) => `BL-${n}`)
+  const results = []
+  const t = (name, fn) => { try { fn(); results.push([name, true]) } catch (e) { results.push([name, false, e.message]) } }
+  const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg}:期望 ${JSON.stringify(b)},實得 ${JSON.stringify(a)}`) }
+  const SPEC_PATH = 'packages/design-system/src/components/X/x.spec.md'
+  const TSX = 'packages/design-system/src/components/X/x.tsx'
+  const ANAT = 'packages/design-system/src/components/X/x.anatomy.stories.tsx'
+  const PNG = 'infra/governance/baseline/visual/curated/x.png'
+  const baseFiles = {
+    [SPEC_PATH]: '# X\n\n## 鍵盤\n\n按 Esc 只關最內層。\n\n## 尺寸\n\n高 24。\n',
+    [TSX]: 'export const a = 1 // 舊註解\n',
+    [ANAT]: 'export const A = () => <p>舊說明</p>\n',
+  }
+  const headFiles = {
+    [SPEC_PATH]: '# X\n\n## 鍵盤\n\n按 Esc 只關最內層。\n\n## 尺寸\n\n高 28。\n',
+    [TSX]: 'export const a = 1 // 新註解\n',
+    [ANAT]: 'export const A = () => <p>新說明</p>\n',
+  }
+  const backlog = new Map([
+    [B1, { id: B1, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了' }], evidence: [] }],
+    [B2, { id: B2, status: 'done', evidence: ['2026-12-06 決定:user 回「箭頭跟旁邊主圖示同粗就沒問題」(00:12)'] }],
+    [B3, { id: B3, status: 'in-progress', source: [{ quote: '高度改成 28 就對了' }] }],
+  ])
+  const ctx = (over = {}) => ({
+    readBase: (p) => baseFiles[p] ?? null,
+    readHead: (p) => headFiles[p] ?? null,
+    backlog,
+    commitsTouching: () => [{ sha: 'a'.repeat(40), message: `箭頭線粗(${B2})` }],
+    ...over,
+  })
+  const changed = [SPEC_PATH, TSX, ANAT, PNG, 'scripts/x.mjs']
+  const cands = computeCandidates({ changedFiles: changed, readBase: (p) => baseFiles[p] ?? null, readHead: (p) => headFiles[p] ?? null })
+
+  t('候選:改到的規格段落(只「尺寸」那段)、預覽看得見的檔、基準圖;腳本不算', () => {
+    eq(cands.map((c) => c.id).sort(), [`baseline:${PNG}`, `file:${ANAT}`, `file:${TSX}`, `spec:${SPEC_PATH}### 尺寸`].sort(), '候選')
+  })
+  t('規格只改行號引用 / 空白 → 不是候選', () => {
+    eq(changedSpecSections('## a\n\n見 x.tsx:12。\n', '## a\n\n見  x.tsx:18。\n'), [], '行號')
+    eq(changedSpecSections('## a\n\n高 24。\n', '## a\n\n高 28。\n').length, 1, '字變了')
+  })
+  const rowsWith = (rp, paths = [SPEC_PATH, TSX, ANAT, PNG]) => [{ id: '9.9.9/x', kind: 'updated', entry: { id: '9.9.9/x', paths, reviewPage: rp } }]
+  const label = { [SPEC_PATH]: 'spec', [TSX]: 'tsx', [ANAT]: 'anat', [PNG]: 'png' }
+  const verdicts = (rp, c = ctx()) => Object.fromEntries(classify({ candidates: cands, rows: rowsWith(rp), ctx: c }).candidates.map((x) => [label[x.path], x.verdict]))
+
+  t('沒有理由 → 全部上頁;沒有條目涵蓋 → 上頁', () => {
+    eq(Object.values(verdicts(undefined)).sort(), ['show', 'show', 'show', 'show'], '無理由')
+    eq(classify({ candidates: cands, rows: [], ctx: ctx() }).items.length, 4, '無條目')
+  })
+  t('(a) spec-restored:引的段落未變 → 不上頁;引的段落這版改過 → 上頁', () => {
+    eq(verdicts({ skip: 'spec-restored', spec: `${SPEC_PATH}:5` }).tsx, 'skip', '鍵盤段未變')
+    eq(verdicts({ skip: 'spec-restored', spec: `${SPEC_PATH}:9` }).tsx, 'show', '尺寸段改過')
+    eq(verdicts({ skip: 'spec-restored', spec: `${SPEC_PATH}:4` }).tsx, 'show', '空行')
+    eq(verdicts({ skip: 'spec-restored', spec: `${SPEC_PATH}:9`, rule: '高 28。' }).tsx, 'show', '規則句這版才有')
+    eq(verdicts({ skip: 'spec-restored', spec: `${SPEC_PATH}:5`, rule: 'Esc 只關最內層' }).tsx, 'skip', '規則句未變')
+  })
+  t('規格段落:引同檔的規則句 / 指回規則段 → 不上頁;新段落沒指回 / 有【AI 推導】→ 上頁', () => {
+    const specCand = (body) => [{ id: 's', type: 'spec', path: SPEC_PATH, section: '## 尺寸', body, baseBody: '\n高 24。\n' }]
+    const run = (body, rp) => classify({ candidates: specCand(body), rows: rowsWith(rp, [SPEC_PATH]), ctx: ctx() }).candidates[0].verdict
+    const rp = { skip: 'spec-restored', spec: `${SPEC_PATH}:5`, rule: 'Esc 只關最內層' }
+    eq(run('\n高 28,照「鍵盤」同一套。\n', { skip: 'spec-restored', spec: `${SPEC_PATH}:5` }), 'skip', '指回規則段')
+    eq(run('\n高 28;Esc 只關最內層。\n', rp), 'skip', '含規則句')
+    eq(run('\n高 28,另外新規定:按兩下全關。\n', rp), 'show', '新段落沒指回')
+    eq(run('\n高 28,照「鍵盤」同一套。【AI 推導 2026-12-07】\n', rp), 'show', 'AI 推導')
+    eq(run('\n高 28,照「鍵盤」同一套。【AI 推導 2026-12-07】\n', { skip: 'decided', backlog: B1, quote: '高度改成 28 就對了' }), 'skip', 'user 拍板的 AI 推導')
+  })
+  t('(b) decided:done + 原話在 source → 不上頁;不是 done / 原話對不上 → 上頁', () => {
+    eq(verdicts({ skip: 'decided', backlog: B1, quote: '高度改成 28 就對了' }).spec, 'skip', 'source')
+    eq(verdicts({ skip: 'decided', backlog: B2, quote: '箭頭跟旁邊主圖示同粗就沒問題' }).spec, 'skip', 'evidence')
+    eq(verdicts({ skip: 'decided', backlog: B3, quote: '高度改成 28 就對了' }).spec, 'show', 'in-progress')
+    eq(verdicts({ skip: 'decided', backlog: B1, quote: '高度改成 30 就對了' }).spec, 'show', '原話不符')
+  })
+  t('(c) docs-only:說明頁只改字 → 不上頁;改到元件標籤 / 不是說明頁 → 上頁', () => {
+    eq(verdicts({ skip: 'docs-only' }).tsx, 'show', 'x.tsx 不是說明頁')
+    eq(verdicts({ skip: 'docs-only' }).anat, 'skip', '說明頁只改字')
+    const only = classify({ candidates: cands.filter((c) => c.path === ANAT), rows: rowsWith({ skip: 'docs-only' }), ctx: ctx() }).candidates[0]
+    eq(only.verdict, 'skip', '說明頁')
+    const comp = { ...headFiles, [ANAT]: 'export const A = () => <Button size="lg">新說明</Button>\n' }
+    eq(classify({ candidates: cands.filter((c) => c.path === ANAT), rows: rowsWith({ skip: 'docs-only' }), ctx: ctx({ readHead: (p) => comp[p] ?? null }) }).candidates[0].verdict, 'show', '元件標籤')
+  })
+  t('(d) imperceptible:量到相同 → 不上頁;有差且只歸已拍板 → 不上頁;有別的 commit / 待辦沒拍板 → 上頁', () => {
+    const m = (before, after) => ({ what: '箭頭線粗', before, after, unit: 'px', how: 'getComputedStyle 量 61 則 story' })
+    eq(verdicts({ skip: 'imperceptible', measure: m(24, 24) }).png, 'skip', '相同')
+    eq(verdicts({ skip: 'imperceptible', measure: m(1.333, 1.167), backlog: B2, quote: '箭頭跟旁邊主圖示同粗就沒問題' }).png, 'skip', '歸已拍板')
+    eq(verdicts({ skip: 'imperceptible', measure: m(1.333, 1.167), backlog: B2, quote: '箭頭跟旁邊主圖示同粗就沒問題' },
+      ctx({ commitsTouching: () => [{ sha: 'a'.repeat(40), message: B2 }, { sha: 'b'.repeat(40), message: '順手改間距' }] })).png, 'show', '別的 commit')
+    eq(verdicts({ skip: 'imperceptible', measure: m(1.333, 1.167), backlog: B3, quote: '高度改成 28 就對了' }).png, 'show', '沒拍板')
+    eq(verdicts({ skip: 'imperceptible', measure: m(1.333, 1.167) }).png, 'show', '有差卻沒寫待辦')
+  })
+  t('(e) text-only:只改註解 → 不上頁;程式字串改了 / 規格段落 → 上頁', () => {
+    eq(verdicts({ skip: 'text-only' }).anat, 'show', '說明頁改了 JSX 字 → 不是只改註解')
+    eq(verdicts({ skip: 'text-only' }).tsx, 'skip', '只改註解')
+    const tsxOnly = classify({ candidates: cands.filter((c) => c.path === TSX), rows: rowsWith({ skip: 'text-only' }), ctx: ctx() }).candidates[0]
+    eq(tsxOnly.verdict, 'skip', '只改註解')
+    eq(verdicts({ skip: 'text-only' }).spec, 'show', '規格')
+    eq(stripComments("const u = 'https://x.y/z' /* a */ // b"), stripComments("const u = 'https://x.y/z' /* c */ // d"), '字串裡的 // 不是註解')
+  })
+  t('只改註解的條目 + 改程式且驗得過的條目涵蓋同一檔 → 不上頁;改程式那條沒理由 → 上頁', () => {
+    const codeChanged = { ...headFiles, [TSX]: 'export const a = 2 // 新註解\n' }
+    const c2 = ctx({ readHead: (p) => codeChanged[p] ?? null })
+    const tsxCand = cands.filter((c) => c.path === TSX)
+    const textOnly = { id: '9.9.9/c', kind: 'noVisibleChange', entry: { paths: [TSX], reviewPage: { skip: 'text-only' } } }
+    const code = (rp) => ({ id: '9.9.9/d', kind: 'updated', entry: { id: '9.9.9/d', paths: [TSX], reviewPage: rp } })
+    eq(classify({ candidates: tsxCand, rows: [textOnly], ctx: c2 }).candidates[0].verdict, 'show', '只有只改註解那條,程式卻改了')
+    eq(classify({ candidates: tsxCand, rows: [textOnly, code({ skip: 'spec-restored', spec: `${SPEC_PATH}:5` })], ctx: c2 }).candidates[0].verdict, 'skip', '另一條驗過')
+    eq(classify({ candidates: tsxCand, rows: [textOnly, code(undefined)], ctx: c2 }).candidates[0].verdict, 'show', '另一條沒理由')
+  })
+  t('一個檔被兩條涵蓋:一條驗得過、一條沒理由 → 上頁', () => {
+    const rows = [...rowsWith({ skip: 'text-only' }, [TSX]), { id: '9.9.9/y', kind: 'updated', entry: { id: '9.9.9/y', paths: [TSX] } }]
+    eq(classify({ candidates: cands.filter((c) => c.path === TSX), rows, ctx: ctx() }).candidates[0].verdict, 'show', '兩條')
+  })
+  t('頁面:骨架 digest 自洽;多放項目 / 改骨架 / head 過期 → 驗頁紅;只改 ai-note → 綠', () => {
+    const { items } = classify({ candidates: cands, rows: rowsWith(undefined), ctx: ctx() })
+    const page = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items, decisions: [], preview: '' })
+    const manifest = { head: 'c'.repeat(40), skeletonDigest: page.skeletonDigest, ids: page.ids }
+    eq(pageProblems(page.html, manifest, { currentHead: 'c'.repeat(40) }), [], '原樣')
+    const noted = page.html.replace(/(<!--ai-note:9\.9\.9\/x-->)[\s\S]*?(<!--\/ai-note:9\.9\.9\/x-->)/, '$1<p>改前 24、改後 28</p>$2')
+    eq(pageProblems(noted, manifest, { currentHead: 'c'.repeat(40) }), [], '只補說明')
+    const extra = noted.replace('</body>', '<section data-review-item="9.9.9/z"><h3>手加的</h3></section></body>')
+    const p1 = pageProblems(extra, manifest, { currentHead: 'c'.repeat(40) })
+    if (!p1.some((p) => p.includes('9.9.9/z')) || !p1.some((p) => p.includes('骨架'))) throw new Error(`多放項目沒被指名:${p1}`)
+    if (!pageProblems(noted, manifest, { currentHead: 'd'.repeat(40) }).some((p) => p.includes('重新產生'))) throw new Error('head 過期沒紅')
+    if (!pageProblems(noted.replace('<h2>要你看</h2>', '<h2>要你看</h2><p>另外補充一項</p>'), manifest, { currentHead: 'c'.repeat(40) }).some((p) => p.includes('骨架'))) throw new Error('骨架外加字沒紅')
+    eq(emptyAiNotes(noted), emptyAiNotes(page.html), 'emptyAiNotes')
+    eq(parseMarker(page.html).digest, page.skeletonDigest, 'marker digest')
+  })
+  t('帳本形狀:reviewPage 欄寫錯 → ledgerShapeProblems 紅', () => {
+    const bad = [
+      { skip: 'nope' }, { skip: 'spec-restored', spec: 'x.md' }, { skip: 'decided', backlog: 'BL-1', quote: '好' },
+      { skip: 'imperceptible', measure: { what: 'a', before: 'x', after: 1, unit: 'px', how: 'b' } }, { skip: 'text-only', extra: 1 },
+    ]
+    for (const rp of bad) if (!reviewPageProblems(rp, 'r').length) throw new Error(`沒擋:${JSON.stringify(rp)}`)
+    for (const rp of [{ skip: 'text-only' }, { skip: 'decided', backlog: B1, quote: '高度改成 28' }]) eq(reviewPageProblems(rp, 'r'), [], JSON.stringify(rp))
+    eq(REVIEW_PAGE_SKIPS.length, 5, '五種理由')
+    const ledger = { releases: { '9.9.9': { changes: [], updated: [{ id: '9.9.9/x', target: 't', note: '一句。', spec: 'src/a.spec.md「b」', paths: ['a/b/c.tsx'], reviewPage: { skip: 'nope' } }] } } }
+    if (!ledgerShapeProblems(ledger).some((p) => p.includes('reviewPage'))) throw new Error('ledgerShapeProblems 沒驗 reviewPage')
+  })
+  const failed = results.filter((r) => !r[1])
+  for (const [name, ok, msg] of results) console.log(`${ok ? '✔' : '✘'} ${name}${ok ? '' : `\n    ${msg}`}`)
+  console.log(`\n═══ user-review-page selftest ${results.length - failed.length}/${results.length} PASS ═══`)
+  return failed.length === 0
+}
+
+// ── CLI ──────────────────────────────────────────────────────────────────────────
+const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+if (isMain) {
+  const args = process.argv.slice(2)
+  const opt = (name) => { const a = args.find((x) => x.startsWith(`--${name}=`)); return a ? a.slice(name.length + 3) : null }
+  try {
+    if (args.includes('--selftest')) process.exit(selftest() ? 0 : 1)
+    if (opt('verify-page')) {
+      const html = readFileSync(opt('verify-page'), 'utf8')
+      const file = manifestFile()
+      const manifest = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+      const problems = pageProblems(html, manifest, { currentHead: mustGit(['rev-parse', 'HEAD'], 'HEAD').trim() })
+      for (const p of problems) console.error(`✘ ${p}`)
+      if (problems.length) process.exit(1)
+      console.log('✔ 頁面項目 ⊆ 給看集合、骨架未改、head 未過期')
+      process.exit(0)
+    }
+    const r = run({ base: opt('base'), head: opt('head') ?? 'HEAD', ledgerFile: opt('ledger') })
+    if (args.includes('--check')) {
+      const problems = []
+      for (const { id, entry } of r.rows) if (entry.reviewPage !== undefined) problems.push(...reviewPageProblems(entry.reviewPage, id))
+      printTable(r)
+      for (const p of problems) console.error(`✘ 帳本 reviewPage:${p}`)
+      process.exit(problems.length ? 1 : 0)
+    }
+    if (args.includes('--page')) {
+      const out = opt('out')
+      if (!out) throw new Error('--page 要給 --out=<html 路徑>')
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: r.decisions, preview: opt('preview') ?? '' })
+      writeFileSync(out, page.html)
+      const file = manifestFile()
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, `${JSON.stringify({ schemaVersion: 1, format: REVIEW_PAGE_FORMAT, base: r.base, head: r.head, version: r.version, ids: page.ids, skeletonDigest: page.skeletonDigest, pageSha256: createHash('sha256').update(page.html).digest('hex') }, null, 2)}\n`)
+      printTable(r)
+      console.log(`頁面:${out}(${page.ids.length} 項);manifest:${file}`)
+      process.exit(0)
+    }
+    if (args.includes('--json')) { console.log(JSON.stringify({ base: r.base, head: r.head, version: r.version, candidates: r.candidates, items: r.items.map((i) => ({ id: i.id, reasons: i.reasons, candidates: i.candidates.map((c) => c.id) })) }, null, 2)); process.exit(0) }
+    printTable(r)
+  } catch (e) {
+    console.error(`INSTRUMENT-FAIL user-review-page:${e.message}`)
+    process.exit(2)
+  }
+}

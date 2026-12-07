@@ -13,6 +13,7 @@
 //   - scripts/build-fork-governance.mjs —— 消費端 hook 的「曾刪除或改名的名字」名單(removedNamesDocument → fork references/ds-removed-names.json)
 //   - ds-canonical/hooks/lib/_ds_removed_names.sh —— DS 作者 repo 裡由 CLI `removed-names` 當場投影同一份名單
 //   - scripts/backlog.mjs —— 待辦正本 done 項(doneRef = 版號)↔ 帳本 backlog 的對應(backlogMentions)
+//   - scripts/user-review-page.mjs —— 給 user 的檢視頁:條目的 reviewPage(不上頁的理由)形狀由 reviewPageProblems 驗,理由真偽由該檔對 git / 待辦正本驗
 //   - scripts/governance-check.mjs(產品端 governance:check)—— 以同一套讀法(內嵌,檢查器不載入受管以外的程式)算出已裝版本解掉的編號,
 //     擋產品還留著的 `@ds-workaround BL-###` 暫時做法與等上游的待辦列
 // 本檔只准用 node 內建模組:Release 的 publish job 沒有 npm install,消費端的升版指令也不該多帶依賴。
@@ -28,15 +29,29 @@ export const LEDGER_CHANGES = Object.freeze(['removed', 'renamed', 'required', '
 /** 這幾種 change 一定對到比對閘偵測到的差異(寫了卻沒發生 = 紅);behavior / rule 是機器看不到、由作者登記的 */
 export const LEDGER_DETECTED_CHANGES = Object.freeze(['removed', 'renamed', 'required', 'narrowed', 'default'])
 export const LEDGER_FIX_OPS = Object.freeze(['rename-prop', 'rename-export', 'rename-token', 'add-column-meta'])
-const ENTRY_KEYS = new Set(['id', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'paths', 'backlog'])
+const ENTRY_KEYS = new Set(['id', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'paths', 'backlog', 'reviewPage'])
 const ERRATUM_KEYS = new Set(['supersedes', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'backlog'])
 /** 發版說明的「新增」「行為與畫面變更」兩類(鍵 → 段名);破壞性變更仍是 changes。renderer 依序產生 新增 / 行為與畫面變更 / 破壞性變更 */
 export const LEDGER_NOTE_KINDS = Object.freeze({ added: '新增', updated: '行為與畫面變更' })
 export const RELEASE_NOTE_HEADINGS = Object.freeze([LEDGER_NOTE_KINDS.added, LEDGER_NOTE_KINDS.updated, '破壞性變更'])
 /** 「解掉的待辦」段名:這一節有任何 backlog 登記(條目、noVisibleChange、勘誤補登)才出這一段,接在三段之後 */
 export const RELEASE_NOTE_BACKLOG_HEADING = '解掉的待辦'
-const NOTE_KEYS = Object.freeze({ added: new Set(['id', 'target', 'note', 'spec', 'paths', 'exports', 'backlog']), updated: new Set(['id', 'target', 'note', 'spec', 'paths', 'backlog']) })
-const EXEMPTION_KEYS = new Set(['paths', 'exports', 'reason', 'backlog'])
+const NOTE_KEYS = Object.freeze({ added: new Set(['id', 'target', 'note', 'spec', 'paths', 'exports', 'backlog', 'reviewPage']), updated: new Set(['id', 'target', 'note', 'spec', 'paths', 'backlog', 'reviewPage']) })
+const EXEMPTION_KEYS = new Set(['paths', 'exports', 'reason', 'backlog', 'reviewPage'])
+/**
+ * 條目的 reviewPage = 這一條涵蓋的改動「不上給 user 的檢視頁」的理由(DS 作者端用;消費端升版不讀)。只有這五種,每種要帶的欄位固定;
+ * 理由對不對(段落有沒有變、待辦是不是 done、原話在不在、只改註解)由 scripts/user-review-page.mjs 對著 git 與待辦正本驗,這裡只驗形狀。
+ * 寫法與時點:ds-canonical/references/props-naming.md「發版說明的登記規則」第 6 條。
+ */
+export const REVIEW_PAGE_SKIPS = Object.freeze(['spec-restored', 'decided', 'docs-only', 'imperceptible', 'text-only'])
+const REVIEW_PAGE_KEYS = Object.freeze({
+  'spec-restored': ['skip', 'spec', 'rule'],
+  decided: ['skip', 'backlog', 'quote'],
+  'docs-only': ['skip'],
+  imperceptible: ['skip', 'measure', 'backlog', 'quote'],
+  'text-only': ['skip'],
+})
+const MEASURE_KEYS = ['what', 'before', 'after', 'unit', 'how']
 /** DS 待辦正本(governance/backlog/items.json)的編號形狀;帳本的 backlog 只收這種 */
 export const BACKLOG_ID = /^BL-\d{3}$/
 const SECTION_KEYS = new Set(['changes', 'errata', ...Object.keys(LEDGER_NOTE_KINDS), 'noVisibleChange'])
@@ -140,6 +155,33 @@ function backlogFieldProblems(list, where) {
   return problems
 }
 
+/** reviewPage 欄的形狀(回 problems)。 */
+export function reviewPageProblems(rp, where) {
+  if (!rp || typeof rp !== 'object' || Array.isArray(rp)) return [`${where}:reviewPage 要是 { skip: ${REVIEW_PAGE_SKIPS.join(' | ')}, … }`]
+  if (!REVIEW_PAGE_SKIPS.includes(rp.skip)) return [`${where}:reviewPage.skip「${rp.skip}」不在 ${REVIEW_PAGE_SKIPS.join(' / ')}`]
+  const problems = []
+  const allowed = REVIEW_PAGE_KEYS[rp.skip]
+  for (const k of Object.keys(rp)) if (!allowed.includes(k)) problems.push(`${where}:reviewPage(${rp.skip})不認得欄位「${k}」(只有 ${allowed.join(' / ')})`)
+  const text = (v, min = 1) => typeof v === 'string' && v.trim().length >= min
+  if (rp.skip === 'spec-restored' && !(text(rp.spec) && /^[^\s:]+\.spec\.md:[1-9]\d*$/.test(rp.spec))) problems.push(`${where}:reviewPage.spec 要寫成「<repo 路徑>.spec.md:<行>」(那條沒變的規則)`)
+  if (rp.rule !== undefined && !text(rp.rule, 8)) problems.push(`${where}:reviewPage.rule 要是那一行裡規則句的逐字片段(至少 8 個字;那一段這版補過說明時用)`)
+  const needsDecision = rp.skip === 'decided' || (rp.skip === 'imperceptible' && (rp.backlog !== undefined || rp.quote !== undefined || rp.measure?.before !== rp.measure?.after))
+  if (needsDecision) {
+    if (!(typeof rp.backlog === 'string' && BACKLOG_ID.test(rp.backlog))) problems.push(`${where}:reviewPage.backlog 要是一個 BL-###(user 拍板的那一項)`)
+    if (!text(rp.quote, 6)) problems.push(`${where}:reviewPage.quote 要是 user 原話的逐字片段(至少 6 個字,要在那一項的 source 或 evidence 裡)`)
+  }
+  if (rp.skip === 'imperceptible') {
+    const m = rp.measure
+    if (!m || typeof m !== 'object' || Array.isArray(m)) problems.push(`${where}:reviewPage.measure 要是 { ${MEASURE_KEYS.join(', ')} }`)
+    else {
+      for (const k of Object.keys(m)) if (!MEASURE_KEYS.includes(k)) problems.push(`${where}:reviewPage.measure 不認得欄位「${k}」`)
+      for (const k of ['before', 'after']) if (typeof m[k] !== 'number' || !Number.isFinite(m[k])) problems.push(`${where}:reviewPage.measure.${k} 要是量到的數字`)
+      for (const k of ['what', 'unit', 'how']) if (!text(m[k])) problems.push(`${where}:reviewPage.measure.${k} 空白(量什麼 / 單位 / 怎麼量的)`)
+    }
+  }
+  return problems
+}
+
 function entryShapeProblems(e, where, { erratum = false } = {}) {
   const problems = []
   if (!e || typeof e !== 'object' || Array.isArray(e)) return [`${where}:不是物件`]
@@ -161,6 +203,7 @@ function entryShapeProblems(e, where, { erratum = false } = {}) {
   if (has('spec') && !/^[^「」\s]+「[^「」]+」$/.test(e.spec.trim())) problems.push(`${where}:spec 要寫成「出貨檔路徑「段名」」(例 src/components/Dialog/dialog.spec.md「寬度檔位」)`)
   if (e.fix !== undefined) problems.push(...fixProblems(e.fix, where))
   if (!erratum && e.paths !== undefined) problems.push(...pathsProblems(e.paths, where))
+  if (!erratum && e.reviewPage !== undefined) problems.push(...reviewPageProblems(e.reviewPage, where))
   return problems
 }
 
@@ -204,13 +247,14 @@ function noteShapeProblems(e, where, kind) {
   problems.push(...pathsProblems(e.paths, where))
   if (e.exports !== undefined && (!Array.isArray(e.exports) || !e.exports.length || !e.exports.every((x) => typeof x === 'string' && x.trim()))) problems.push(`${where}:exports 要是非空的名字陣列(出口名或 ./子路徑)`)
   if (e.backlog !== undefined) problems.push(...backlogFieldProblems(e.backlog, where))
+  if (e.reviewPage !== undefined) problems.push(...reviewPageProblems(e.reviewPage, where))
   return problems
 }
 
 function exemptionShapeProblems(e, where) {
   if (!e || typeof e !== 'object' || Array.isArray(e)) return [`${where}:不是物件`]
   const problems = []
-  for (const k of Object.keys(e)) if (!EXEMPTION_KEYS.has(k)) problems.push(`${where}:不認得欄位「${k}」(noVisibleChange 只有 paths / exports / reason / backlog)`)
+  for (const k of Object.keys(e)) if (!EXEMPTION_KEYS.has(k)) problems.push(`${where}:不認得欄位「${k}」(noVisibleChange 只有 paths / exports / reason / backlog / reviewPage)`)
   if (typeof e.reason !== 'string' || !e.reason.trim()) problems.push(`${where}:reason 空白 —— 「無使用者可見變化」一定要寫理由`)
   else {
     const n = sentenceCount(e.reason)
@@ -221,6 +265,7 @@ function exemptionShapeProblems(e, where) {
   if (e.backlog !== undefined) problems.push(...backlogFieldProblems(e.backlog, where))
   if (e.paths !== undefined) problems.push(...pathsProblems(e.paths, where))
   if (e.exports !== undefined && (!Array.isArray(e.exports) || !e.exports.length || !e.exports.every((x) => typeof x === 'string' && x.trim()))) problems.push(`${where}:exports 要是非空的名字陣列(出口名或 ./子路徑)`)
+  if (e.reviewPage !== undefined) problems.push(...reviewPageProblems(e.reviewPage, where))
   return problems
 }
 

@@ -510,6 +510,10 @@
       ],
       "note": "2026-07-03 entry add per audit-preflight gap:dim 74 overlay probe 直接對應"
     },
+    "review_page_publish": {
+      "dims": [],
+      "note": "2026-12-07 ship(governance-only,非元件):PreToolUse claude-artifacts publish_version / publish_files / edit_version —— 給 user 的檢視頁只准由 scripts/user-review-page.mjs 產生,項目 ⊆ 機器算出的給看集合(propose-options SKILL「給 user 的決策頁」;user 2026-12-07「確認有按照工作規範確保不需要我看的就不要給我看？」)"
+    },
     "propose_discipline": {
       "dims": [],
       "note": "2026-07-03 entry add per audit-preflight gap:Stop hook runtime 紀律(中文人話 + cite);governance-only"

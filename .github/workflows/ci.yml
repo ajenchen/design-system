@@ -259,6 +259,11 @@ jobs:
           # renderer 產生的說明要過發版端同一支讀回驗收。登記規則 ds-canonical/references/props-naming.md「相容政策」。
           # 對照組在 --selftest(合成資料逐條各紅一面 + beta.148 → beta.149 真實資料照新規則全紅)。純靜態 + git 讀 tag,約 10 秒。
           npm run test:release-notes-coverage
+          # 給 user 的檢視頁(2026-12-07,user:「確認有按照工作規範確保不需要我看的就不要給我看？」):跟上一個發布 tag 比,改到的 PRODUCT_VISIBLE 檔、
+          # 意思改了的 *.spec.md 段落、基準圖 → 候選;帳本條目的 reviewPage 理由(規格照舊 / 已拍板 / 說明頁 / 量不出差 / 只改註解)機器驗得過才不上頁。
+          # 這一步守帳本 reviewPage 欄的形狀 + 判定的兩面對照(--selftest);頁面本身由 hook check_review_page_publish.sh 在發布當下比 manifest。
+          # 規則正本 ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」。純靜態 + git 讀 tag,約 10 秒。
+          npm run test:review-page
           # 相容政策(2026-11-15,user:「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」;規則 ds-canonical/references/props-naming.md「相容政策」,
           # 版本判斷 scripts/lib/compat-policy.mjs):0.x / 預發布版 DS 原始碼不得有 @deprecated、不得拿「向後相容 / 保留一版」當理由。
           # 修前的樹:NC1 14 筆 @deprecated、NC2 77 行。對照組在 --selftest(含 beta.148 真實原始碼)。純靜態,約 3 秒。

@@ -807,6 +807,10 @@
    "kind": "edit-context",
    "boundary": "判的是「在 protected main 上直接編輯」這個寫入當下的分支狀態,不是內容;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR)"
   },
+  "check_review_page_publish.sh": {
+   "kind": "action",
+   "boundary": "判的是發布 artifact 當下的頁面內容(claude-artifacts 工具參數),不進 commit;沒有伺服器端邊界。候選與排除理由的確定性部分由 PR CI 的 node scripts/user-review-page.mjs --check(帳本 reviewPage 形狀)與 --selftest 守"
+  },
   "check_solo_workflow.sh": {
    "kind": "action",
    "boundary": "判的是 push / 開分支 / PR 動作;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR + required checks);發版同意收據是本機檔(.git/governance-runtime/release-consent),由本機 release:auto 檢查,不是伺服器端"

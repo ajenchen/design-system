@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "counts": {
-    "hooks": 51,
+    "hooks": 52,
     "mRules": 31,
     "auditDims": 91,
     "auditDimMin": 1,
@@ -70,6 +70,7 @@
     "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh",
     "packages/design-system/ds-canonical/hooks/check_propose_discipline.sh",
     "packages/design-system/ds-canonical/hooks/check_propose_without_benchmark.sh",
+    "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
     "packages/design-system/ds-canonical/hooks/check_sidebar_avatar_canonical.sh",
     "packages/design-system/ds-canonical/hooks/check_solo_workflow.sh",
     "packages/design-system/ds-canonical/hooks/check_spec_class_drift.sh",

@@ -220,6 +220,7 @@
         "packages/design-system/ds-canonical/hooks/tests/test_check_propose_discipline.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_propose_plain_chinese.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_propose_without_benchmark.sh",
+        "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_sidebar_avatar_canonical.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_solo_workflow.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_spec_class_drift.sh",

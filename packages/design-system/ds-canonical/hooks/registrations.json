@@ -48,6 +48,17 @@
         ]
       },
       {
+        "matcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version",
+        "hooks": [
+          {
+            "kind": "hook",
+            "hook": "check_review_page_publish.sh",
+            "runtime": "bash",
+            "outputMode": "blocking"
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
