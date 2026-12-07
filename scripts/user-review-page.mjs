@@ -318,7 +318,7 @@ function verifyImperceptible(candidate, ctx) {
     if (!d.rebaked) return { ok: false, detail: `${name} 這版沒重拍(與上一個發布 tag 同一張),量不到改動後的畫面` }
     if (d.verdict === 'dimension-mismatch') return { ok: false, detail: `${name} 前後尺寸不同,量不到` }
     if (d.verdict === 'content-change') return { ok: false, detail: `${name} 像素差 ${d.pct}% > 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(scripts/visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET)` }
-    parts.push(`${name} ${d.pct}%`)
+    parts.push(`${name} ${d.diffPixels ?? '?'} 個像素(${d.pct}%)`)
   }
   return { ok: true, detail: `機器重量 ${parts.join('、')} ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(PIXEL_DIFF_PCT_BUDGET,與 visual-audit.mjs 同一個;SKILL 第 5 點「由 AI 逐張自查」那一類)` }
 }
@@ -327,7 +327,7 @@ function verifyImperceptible(candidate, ctx) {
 export function pngDiffOf(baseBuf, headBuf) {
   if (!baseBuf || !headBuf) return null
   const c = classifyDiff(PngImage.sync.read(baseBuf), PngImage.sync.read(headBuf))
-  return { rebaked: !baseBuf.equals(headBuf), verdict: c.verdict, pct: c.pct }
+  return { rebaked: !baseBuf.equals(headBuf), verdict: c.verdict, pct: c.pct, diffPixels: c.diffPixels }
 }
 
 /**
