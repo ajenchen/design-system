@@ -4,7 +4,7 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 ---
 <!-- @implements AGENTS.md#治理 canonical 「**Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 `/knowledge-prune`)」 sha:5b250d674330 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M14 「**Governance auto-trigger**:`session_start_governance_check.sh` 檢查 hook / memory / AGENTS.md / 上次 prune 達標 → 自動 inject /knowledge-prune directive」 sha:025e5ffdc52f -->
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:2c04a8e8738e -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:c0774092f2c7 -->
 
 # Knowledge Prune — 治理反膨脹 skill
 
@@ -82,7 +82,7 @@ Example violations(historic — 2026-05-22 prune verify 後均已收斂為 point
 **Output**:duplicate cluster 清單 + 建議 SSOT home。
 
 #### D2 — Dead & stale(fire / edit recency)
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:2c04a8e8738e -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:c0774092f2c7 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95 -->
 
 - **Dead hooks**:跑 `npm run audit:hook-quality`(= `scripts/audit-hook-quality.mjs`,讀 Git-owned provider telemetry `${GOVERNANCE_STATE_DIR}/hook-fires-per-hook.jsonl`,產 report → `<absolute-git-dir>/governance-runtime/evidence/audit/hook-quality-report.json`:每支 hook 的 `fires6mo` / `firePerDay` / `classification`(hot / warm / cool / dead / not-instrumented / dispatched / orphan / unknown)/ `retireCandidate`)。6 月 0 fire 的 hook 名 → retire 提名(report 已標 `dead`)

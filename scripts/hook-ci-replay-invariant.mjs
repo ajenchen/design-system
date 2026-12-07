@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。」 sha:2c04a8e8738e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。」 sha:c0774092f2c7
  * @gate-contract
  *   保證: failure-class-registry.json hookCiCopies 宣告「CI 那一份 = 本腳本」的每一支會擋的 hook,在 PR CI 以寫入當下同一支
  *         hook、同一份輸入合約(與消費端 governance-check.mjs 的 CI 重播逐欄相同的 payload / 環境 / 結果判讀)對 DS 樹每個

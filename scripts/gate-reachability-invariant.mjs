@@ -92,11 +92,11 @@
  *   綠: selftest 注入合成 canonical 與合成程式,逐字對得上 / 改引文那句 / 改同段另一句 / 雜湊舊了 / value 漂移 / 反方向 / 到期日 /
  *       只改宣告 / 段落改名 / 名單進出,期望值寫死,兩面都驗;另拿真檔 defense-health.mjs 驗「連續 2 次」改成 3 必紅
  *
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:2c04a8e8738e
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:2c04a8e8738e
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:2c04a8e8738e
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:2c04a8e8738e
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「寫不出出處的既有門檻在 `scripts/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮」 sha:2c04a8e8738e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:c0774092f2c7
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:c0774092f2c7
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:c0774092f2c7
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:c0774092f2c7
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「寫不出出處的既有門檻在 `scripts/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮」 sha:c0774092f2c7
  *
  * 用法:
  *   node scripts/gate-reachability-invariant.mjs              判定

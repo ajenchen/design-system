@@ -690,7 +690,7 @@
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
     "@implements AGENTS.md#失敗記憶索引 「型別以 `npm run build:lib` 為準,runtime 需 storybook」 sha:b4d9572b8afb",
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:c0774092f2c7"
    ]
   },
   {
@@ -700,7 +700,7 @@
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
     "@implements AGENTS.md#失敗記憶索引 「型別以 `npm run build:lib` 為準,runtime 需 storybook」 sha:b4d9572b8afb",
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1331,7 +1331,7 @@
    ],
    "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「design-system-authority」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1344,7 +1344,7 @@
    ],
    "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「product-consumer」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1357,7 +1357,7 @@
    ],
    "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「published-template」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1369,7 +1369,7 @@
     "scripts/release-orchestrator.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1381,7 +1381,7 @@
     "scripts/release-orchestrator.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1393,7 +1393,7 @@
     "scripts/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1405,7 +1405,7 @@
     "scripts/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1417,7 +1417,7 @@
     "scripts/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1429,7 +1429,7 @@
     "scripts/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1441,7 +1441,7 @@
     "scripts/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1453,7 +1453,7 @@
     "scripts/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1465,7 +1465,7 @@
     "scripts/governance-build-graph.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1478,7 +1478,7 @@
     "scripts/provider-view-group-reachability-invariant.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:c0774092f2c7"
    ]
   },
   {
@@ -1491,7 +1491,7 @@
     "scripts/provider-view-group-reachability-invariant.mjs"
    ],
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:2c04a8e8738e"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:c0774092f2c7"
    ]
   }
  ],

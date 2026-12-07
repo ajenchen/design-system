@@ -25,7 +25,7 @@ Example:
 **Output**:per (spec, code) drift entry + 對應 commit hash 追溯 last alignment 時點
 
 #### D6 — Hook-fire health(log-driven)— 2026-05-17 加
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:2c04a8e8738e -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:c0774092f2c7 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95 -->
 
 讀 `${GOVERNANCE_STATE_DIR}/hook-fires-per-hook.jsonl`,3 大病徵:
@@ -36,7 +36,7 @@ Example:
 **Output**:dead retire list + hot tune list + toggle re-design list
 
 #### D7 — Skill-invoke health(log-driven)— 2026-05-17 加
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:2c04a8e8738e -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:c0774092f2c7 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95 -->
 
 讀 `${GOVERNANCE_STATE_DIR}/skill-invokes.jsonl`,2 大病徵:
