@@ -732,7 +732,7 @@ const addProgram = (program, parsed, text = '') => { if (!traceSeen.has(program)
 const sourceOf = (f) => (f === SELF ? read(join(ROOT, 'scripts', SELF)) : source[f] ?? '')
 const traceRowText = new Map()  // 清單列 id → 宣告原文(selftest 也走這裡)
 const TRACE_RULES = 'packages/design-system/ds-canonical/rules/synthetic-trace.md'
-const TRACE_RULES_TEXT = '# 合成規則\n\n## 第一條(確定性檢查)\n\n確定性檢查一律進 PR 必過,不得只住在技能裡。連續 2 次排程沒綠就升級。\n\n## 第二條\n\n引文對不上目前的規則就紅,並列出同一段的所有實作。\n' +
+const TRACE_RULES_TEXT = '# 合成規則\n\n## 第一條(確定性檢查)\n\n確定性檢查一律進 PR 必過,不得只住在技能裡。連續 2 次排程沒綠就升級。照 T3 升級的另一句。\n\n## 第二條\n\n引文對不上目前的規則就紅,並列出同一段的所有實作。\n' +
   '\n## 第三條\n\n沒有人實作、也沒列只有文字的一條規則。\n\n## 第四條\n\n只有文字的一條規則,後來改了一個字。\n\n## 第五條\n\n只有文字、也照實列了只有文字的一條規則。\n'
 // 合成宣告:sha 預設蓋成該段目前的雜湊(讀 selftest 的合成 canonical 或真檔);sha 參數給定時用給定的(過期雜湊的對照組)
 const traceDecl = (anchor, quote, file = TRACE_RULES, extra = '', sha = null) =>
@@ -752,6 +752,8 @@ if (SELFTEST) {
     'scripts/synthetic-trace-stale.mjs': traceDecl('第二條', '引文對不上目前的規則就紅', TRACE_RULES, '', '111111111111'),
     'scripts/synthetic-trace-value-ok.mjs': `${traceDecl('第一條', '連續 2 次排程沒綠就升級', TRACE_RULES, ' value:SYNTHETIC_STREAK')}\nexport const SYNTHETIC_STREAK = 2\n`,
     'scripts/synthetic-trace-value-drift.mjs': `${traceDecl('第一條', '連續 2 次排程沒綠就升級', TRACE_RULES, ' value:SYNTHETIC_STREAK')}\nexport const SYNTHETIC_STREAK = 3\n`,
+    // 引文裡的 3 只出現在代號「T3」裡,不是規則的值 —— 必須仍判「程式的值 ≠ 規則的值」(走一遍規則變更時抓到的假綠)
+    'scripts/synthetic-trace-value-in-name.mjs': `${traceDecl('第一條', '照 T3 升級的另一句', TRACE_RULES, ' value:SYNTHETIC_STREAK')}\nexport const SYNTHETIC_STREAK = 3\n`,
   }
   for (const [program, text] of Object.entries(synthetic)) addProgram(program, parseImplements(text, 'js'), text)
   // 名字像閘的合成腳本:一支有宣告(不進名單)、其餘沒有(進名單的「新增」)
@@ -1127,6 +1129,7 @@ if (SELFTEST) {
     ['scripts/synthetic-trace-wrongsection.mjs', '不在', true],
     ['scripts/synthetic-trace-value-ok.mjs', '', false],
     ['scripts/synthetic-trace-value-drift.mjs', '程式的值 ≠ 規則的值', true],
+    ['scripts/synthetic-trace-value-in-name.mjs', '程式的值 ≠ 規則的值', true],
   ]
   for (const [program, phrase, mustRed] of traceExpected) {
     const hits = traceHits(program)

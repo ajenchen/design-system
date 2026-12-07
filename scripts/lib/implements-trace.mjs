@@ -180,7 +180,8 @@ export function constantValue(text, name) {
   if (value && /^[A-Za-z_$]/.test(value)) value = pick(value)
   return value && /^-?\d/.test(value) ? value.replace(/_/g, '') : null
 }
-const hasNumber = (text, value) => new RegExp(`(?<![\\d.])${value.replace('.', '\\.')}(?![\\d])`).test(String(text ?? ''))
+// 獨立數字:前後不接英數字(「T3」「v2」「beta.161」裡的數字不是規則的值)
+const hasNumber = (text, value) => new RegExp(`(?<![\\w.])${value.replace('.', '\\.')}(?![\\w]|\\.\\d)`).test(String(text ?? ''))
 
 /**
  * (a)(e)判一組程式的宣告。
