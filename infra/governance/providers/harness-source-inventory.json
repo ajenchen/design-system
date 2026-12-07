@@ -65,6 +65,14 @@
         ]
       },
       {
+        "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
+        "sha256": "739a5f8d2ef62fb48e4c97a6761d6526946a7f463a18ce7feba5a9fa80bd356e",
+        "consumers": [
+          "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
+        ]
+      },
+      {
         "path": "packages/design-system/ds-canonical/hooks/lib/spec-default-alignment.mjs",
         "sha256": "13d95ff2fb89ea9d36806d9002c3c046db736d2713e575b95bb963a82c568158",
         "consumers": [
