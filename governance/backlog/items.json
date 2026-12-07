@@ -9076,6 +9076,52 @@
         "check-runs:f3525712 90 個(產品類 76 / 約 871 機器分鐘;治理類約 14 / 約 42 機器分鐘);1fc18be7(只改待辦)90 個、48a360de(只改待辦)89 個"
       ],
       "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-341",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "no-top-down-goal-coverage",
+      "valueGate": "③",
+      "title": "user 的目標沒有由上往下拆過一次:161 的治理配套是一件件補(由下往上),不合理處(CI 全套重跑、規則連動漏改到就判、治理花費無上限、誤擋無統計)都要 user 追問才查出;也沒有任何機制定期做這件事",
+      "suggestion": "162 開工第一件、先於任何新建:照 meta-patterns M10 自檢第 3 維,把目標原話拆成量得到的組成(時間 / token / 品質 / 不遺漏 / 自我迭代 / SSOT),每塊列「現有手段 + 證據 + 缺口」,最大的沒手段的塊排第一,做成一張 user 看得懂的表給 user 看;之後每版發版前 release:status 印這張表的缺口數(只准縮),新增缺口要點名",
+      "evidence": [
+        "user 2026-12-07「為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？到底是否又有一堆你漏掉的地方？到底何時你才真的能有完整的配套來符合我預期的目標？ 此外，圖一，就下游產品來說，檢查這幾個是合理的？到底應該要檢查什麼最有效率？」",
+        "目標原話(12-06,12-07 01:30 引):「你確保想出一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」",
+        "161 對話:BL-330、BL-335、BL-336、BL-338、BL-339、BL-340 都是 user 追問後才查出"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-342",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "consumer-upgrade-checks-miss-behavior",
+      "valueGate": "③",
+      "title": "下游產品升版 PR 的 6 項檢查(鎖版安裝 / 治理 / 型別 / 不准用內部檔 / 建置 / 無障礙)不驗畫面與操作:設計系統升版造成的行為改變(161 的 7 個 Radix 退步就是這類)在產品裡壞了也會綠",
+      "suggestion": "範本加兩項、由上游管理:(1) 產品主流程冒煙測試 —— 每個 app 列 3–5 條真實操作(開頁、點主要按鈕、開選單按 Esc、拖一列),升版前後都要過;(2) 關鍵頁前後截圖 —— 只在升版 PR 拍,差異附在 PR 給產品負責人看(同檢視頁附圖原則)。設計系統層的 76 個瀏覽器檢查不搬到下游(元件由設計系統驗,產品驗自己的組合與流程)",
+      "evidence": [
+        "user 2026-12-07「為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？到底是否又有一堆你漏掉的地方？到底何時你才真的能有完整的配套來符合我預期的目標？ 此外，圖一，就下游產品來說，檢查這幾個是合理的？到底應該要檢查什麼最有效率？」",
+        "ajenchen/ds-product-template 與 ajenchen/workspace 的 .github/workflows/audit.yml(blob 6ef81758,兩邊相同)只有 6 個 step"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-343",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "consumer-typecheck-coverage-unverified",
+      "valueGate": "recordOnly",
+      "title": "下游的型別檢查是 tsc -b,有沒有真的檢查到產品程式碼沒驗證過:設計系統本身的 tsc -b 在 composite 設定下檢查 0 個設計系統原始碼檔(AGENTS.md 失敗記憶索引),下游可能有同樣的陷阱",
+      "suggestion": "在範本與 workspace 各跑一次 --listFilesOnly 數實際檢查的檔;0 或漏掉 apps → 改成能證明有檢查到的指令,附對照組(故意放一個型別錯,確認會紅)",
+      "evidence": [
+        "user 2026-12-07「為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？到底是否又有一堆你漏掉的地方？到底何時你才真的能有完整的配套來符合我預期的目標？ 此外，圖一，就下游產品來說，檢查這幾個是合理的？到底應該要檢查什麼最有效率？」",
+        "template/ds-product-template/governance/lock.json requiredScripts:typecheck = tsc -b"
+      ],
+      "verifiedAt": "eae977678"
     }
   ]
 }
