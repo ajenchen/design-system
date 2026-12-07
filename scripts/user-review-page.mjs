@@ -219,8 +219,8 @@ export function verifyReason(reviewPage, candidate, ctx) {
   const shape = reviewPageProblems(reviewPage, 'reviewPage')
   if (shape.length) return { ok: false, detail: shape.join(';') }
   const kind = reviewPage.skip
-  if (candidate.type === 'spec' && kind !== 'decided') {
-    // 規格段落本身就是內容:這一段這版多了【AI 推導】= 新推出的規則,只有 user 拍板(decided)能排除
+  if (candidate.type === 'spec' && kind !== 'decided' && kind !== 'asked') {
+    // 規格段落本身就是內容:這一段這版多了【AI 推導】= 新推出的規則,只有 user 拍板(decided)或改成問 user 的一題(asked)能排除
     const marks = (t) => String(t ?? '').split('【AI 推導').length - 1
     if (marks(candidate.body) > marks(candidate.baseBody)) {
       const line = changedParagraphs(candidate, ctx).find((p) => p.includes('【AI 推導')) ?? ''
@@ -254,6 +254,13 @@ export function verifyReason(reviewPage, candidate, ctx) {
     return { ok: true, detail: `${reviewPage.spec} 段落相對上一個發布 tag 未變` }
   }
   if (kind === 'decided') return verifyDecided(reviewPage, candidate, ctx)
+  if (kind === 'asked') {
+    // 不是排除:這條改動改由待辦正本那一題決策題代表,頁面「要你決定」一定出現它(decisionCandidates 同一支),「要你看」不重出
+    const item = ctx.backlog.get(reviewPage.backlog)
+    if (!item) return { ok: false, detail: `待辦正本沒有 ${reviewPage.backlog}` }
+    if (!decisionCandidates({ items: [item] }).length) return { ok: false, detail: `${reviewPage.backlog} 不在頁面的決策題裡(要 open / in-progress、不是 userHold、kind user-decision 或 askUser)—— 沒有題目代表它就照常上頁` }
+    return { ok: true, detail: `改由決策題 ${reviewPage.backlog} 代表(頁面「要你決定」)` }
+  }
   if (kind === 'docs-only') {
     if (candidate.type !== 'file') return { ok: false, detail: 'docs-only 只用在範例檔' }
     if (STORY.test(candidate.path) && !readerVisibleChanged(ctx.readBase(candidate.path), ctx.readHead(candidate.path), candidate.path)) return { ok: true, detail: '只動 test-only 範例' }
@@ -355,7 +362,7 @@ function verifyImperceptible(candidate, ctx) {
     return { ok: false, detail: `同機量測裡沒有 head(${ctx.headCommit.slice(0, 12)})的建置${hint} —— 要重拍` }
   }
   if (base.instrument !== head.instrument) return { ok: false, detail: `兩份量測用的儀器不同(visual-audit / 斷言檔 / scripts/lib 指紋 ${base.instrument.slice(0, 8)} ≠ ${head.instrument.slice(0, 8)})—— 不是同一支儀器` }
-  const all = ctx.shots()
+  const all = [...ctx.shots(), ...ctx.extraShots(head)]
   let shots = shotsFor(candidate.path, all)
   let attributed = 0
   if (shots === all) {
@@ -403,7 +410,7 @@ export function loadSameMachine(dir) {
       throw new Error(`${file} 不是 ${SAME_MACHINE_FORMAT}(或子目錄名 ≠ commit)`)
     }
     records.push({
-      commit: m.commit, instrument: m.instrument,
+      commit: m.commit, instrument: m.instrument, extras: m.extras ?? {},
       read: (shot) => {
         const want = m.shots[shot]
         const p = join(dir, name, shot)
@@ -414,6 +421,25 @@ export function loadSameMachine(dir) {
     })
   }
   return { records }
+}
+
+/**
+ * 補拍:上一個發布 tag 以來讀者看得到的部分改了的範例檔(computeCandidates 的範例檔候選),沒有任何 curated 場景拍到的,
+ * 拍那個檔裡讀者看得到的每一則 story(取這份建置的 index.json;標 test-only 的不拍)。差異以本 repo 的 HEAD 算 —— tag 與 head
+ * 兩次量測用同一個 HEAD,補拍的檔相同;某一則只在一邊的建置有 → 另一邊缺圖 = 量不到。
+ */
+function extraStoriesFor(staticDir) {
+  const headSha = mustGit(['rev-parse', 'HEAD'], 'HEAD').trim()
+  const tag = lastReleaseTag(headSha)
+  if (!tag) throw new Error('找不到上一個發布的 tag(v*)—— 算不出要補拍哪些範例檔')
+  const changedFiles = mustGit(['diff', '--name-only', '--no-renames', '-z', tag, headSha, '--'], '差異').split('\0').filter(Boolean)
+  const stories = computeCandidates({ changedFiles, readBase: showAt(tag), readHead: showAt(headSha) }).filter((c) => c.type === 'file' && STORY.test(c.path)).map((c) => c.path)
+  const { curated } = shotMapAt(headSha)
+  const uncovered = new Set(stories.filter((p) => !curated.some((s) => s.story === p)))
+  const entries = Object.values(JSON.parse(readFileSync(join(staticDir, 'index.json'), 'utf8')).entries ?? {})
+  return entries
+    .filter((e) => e.type === 'story' && !(e.tags ?? []).includes('test-only') && uncovered.has(String(e.importPath ?? '').replace(/^\.\//, '')))
+    .map((e) => ({ id: e.id, file: `extra--${e.id.replace(/[^A-Za-z0-9_-]/g, (ch) => `_${ch.codePointAt(0).toString(16)}`)}.png` }))
 }
 
 /** 儀器指紋:visual-audit.mjs + 斷言檔 + scripts/lib 全部 .mjs(任何一支變了 = 不同儀器;多算只會讓排除驗不過,不會漏給)。 */
@@ -434,13 +460,16 @@ async function measure({ staticDir, outDir }) {
   if (!/^[0-9a-f]{40}$/.test(info.commit ?? '')) throw new Error(`${staticDir}/build-info.json 沒有 40 碼 commit —— 證不了這份建置是哪個 commit`)
   if (verifyBuildManifest(staticDir, info.manifest).status !== 'verified') throw new Error(`${staticDir}/build-info.json 沒有檔案清單 —— 證不了建置完整`)
   const scenarios = JSON.parse(readFileSync(join(ROOT, 'scripts/visual-assertions.json'), 'utf8')).scenarios
+  const extras = extraStoriesFor(staticDir)
+  const extraFile = join(mkdtempSync(join(tmpdir(), 'review-page-extra-')), 'extra.json')
+  writeFileSync(extraFile, JSON.stringify(extras))
   const evidence = ensureRuntimeEvidenceDirectory({ repoRoot: ROOT, relativePath: 'visual/visual-audit' })
   const server = await startA11yStaticServer({ rootDirectory: staticDir, defaultFile: 'iframe.html' })
   const started = Date.now()
   let code
   try {
     code = await new Promise((done) => {
-      const child = spawn(process.execPath, [join(ROOT, 'scripts/visual-audit.mjs'), `--storybook-url=${server.origin}`, '--scope=all', '--no-a11y', '--no-diff'], { cwd: ROOT, stdio: 'inherit' })
+      const child = spawn(process.execPath, [join(ROOT, 'scripts/visual-audit.mjs'), `--storybook-url=${server.origin}`, '--scope=all', '--no-a11y', '--no-diff', `--extra-scenarios=${extraFile}`], { cwd: ROOT, stdio: 'inherit' })
       child.on('close', done)
     })
   } finally { await server.stop() }
@@ -450,15 +479,15 @@ async function measure({ staticDir, outDir }) {
   mkdirSync(target, { recursive: true })
   const shots = {}
   const missing = []
-  for (const { file } of scenarios) {
+  for (const { file } of [...scenarios, ...extras]) {
     const p = join(evidence, file)
     if (!existsSync(p) || statSync(p).mtimeMs < started) { missing.push(file); continue }
     copyFileSync(p, join(target, file))
     shots[file] = createHash('sha256').update(readFileSync(p)).digest('hex')
   }
-  const record = { format: SAME_MACHINE_FORMAT, commit: info.commit, version: info.version ?? null, buildManifestSha256: info.manifest.sha256, capturedAt: new Date().toISOString(), instrument: instrumentDigest(), visualAuditExit: code, renderErrors: report.totalRenderErrors ?? null, shots, missing }
+  const record = { format: SAME_MACHINE_FORMAT, commit: info.commit, version: info.version ?? null, buildManifestSha256: info.manifest.sha256, capturedAt: new Date().toISOString(), instrument: instrumentDigest(), visualAuditExit: code, renderErrors: report.totalRenderErrors ?? null, extras: Object.fromEntries(extras.map((x) => [x.file, x.id])), shots, missing }
   writeFileSync(join(target, 'measure.json'), `${JSON.stringify(record, null, 2)}\n`)
-  console.log(`同機量測:${info.commit.slice(0, 12)} 拍到 ${Object.keys(shots).length} 張、缺 ${missing.length} 張 → ${target}`)
+  console.log(`同機量測:${info.commit.slice(0, 12)}(curated ${scenarios.length} + 補拍 ${extras.length})拍到 ${Object.keys(shots).length} 張、缺 ${missing.length} 張 → ${target}`)
 }
 
 /**
@@ -496,13 +525,16 @@ export function componentTagLineSet(text, docHelpers = new Set()) {
 }
 
 /**
- * 說明頁排版用的標籤名:從 stories-helpers/ 匯入的(H3 / Desc / Td / Th / StoryLink …)是說明頁的版面,不是元件也不是範例
- *(user 原話「說明頁上非元件也非真實範例的內容」);它們裡面包的 DS 元件標籤照樣算元件。
+ * 說明頁排版用的標籤名:只收說明頁版面模組匯入的(anatomy-utils 的 H3 / Desc / Td / Th、example-captions、tutorial-page 的
+ * StoryLink / ExampleSection …)—— 說明頁的版面,不是元件也不是範例(user 原話「說明頁上非元件也非真實範例的內容」);
+ * 它們裡面包的 DS 元件標籤照樣算元件。stories-helpers 的 scene/(DemoConversation、DataToolbar …)與 examples/demo-actions
+ *(DemoToggle、ConfirmDelete …)是真實範例的場景元件,不收(收了會把範例改動當成說明、少給;規格核對 N8)。
  */
+export const DOC_LAYOUT_MODULES = /(^|\/)stories-helpers\/(anatomy\/[^/'"]+|examples\/(example-captions|tutorial-page))(\.tsx?)?$/
 export function docHelperNames(text) {
   const names = new Set()
   for (const m of String(text ?? '').matchAll(/import\s+(?:type\s+)?([^;]*?)\s+from\s+['"]([^'"]+)['"]/g)) {
-    if (!/(^|\/)stories-helpers\//.test(m[2])) continue
+    if (!DOC_LAYOUT_MODULES.test(m[2])) continue
     const clause = m[1]
     const named = /\{([^}]*)\}/.exec(clause)
     for (const part of named ? named[1].split(',') : []) { const id = part.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop()?.trim(); if (id) names.add(id) }
@@ -680,22 +712,33 @@ export function buildContext({ base, head, sameMachineDir = null }) {
       return r.status === 0 ? renderingChanges(r.stdout.split('\0').filter(Boolean)) : null
     },
     shots: loadShots,
+    extraShots,
     diffShot: makeShotDiffer(),
     changedStories: new Set(mustGit(['diff', '--name-only', '--no-renames', '-z', base, head, '--'], '差異').split('\0').filter((p) => STORY.test(p))),
   }
   // curated 場景 ↔ 元件目錄 / 範例檔(只在要驗 imperceptible 時才讀;title 對照與 visual-baseline-diff-report.mjs 同一支)
   function loadShots() {
-    if (shots) return shots
-    const scenarios = JSON.parse(showAt(head)('scripts/visual-assertions.json') ?? 'null')?.scenarios
-    if (!Array.isArray(scenarios)) throw new Error(`${head}:scripts/visual-assertions.json 讀不到(量不到不當成沒有)`)
-    const storyPaths = mustGit(['ls-tree', '-r', '--name-only', head, '--', `${PKG}/src`], 'story 清單').split('\n').filter((p) => /\.stories\.tsx$/.test(p))
-    const files = storyPaths.map((p) => ({ path: p, source: showAt(head)(p) ?? '' }))
-    const dirIndex = buildStoryTitleIndex(files)
-    // 同一支 title 解析,值換成檔路徑(buildStoryTitleIndex 單檔呼叫拿到該檔的 slug)
-    const fileIndex = new Map(files.flatMap((f) => [...buildStoryTitleIndex([f]).keys()].map((slug) => [slug, f.path])))
-    shots = scenarios.map((x) => ({ file: x.file, id: x.id, dir: componentDirForStoryId(x.id, dirIndex), story: componentDirForStoryId(x.id, fileIndex) }))
-    return shots
+    if (!shots) shots = shotMapAt(head)
+    return shots.curated
   }
+  // 量測補拍的場景(那份量測自己記的 extras:{ 檔名: story id }),對應方式與 curated 同一支
+  function extraShots(record) {
+    if (!shots) shots = shotMapAt(head)
+    return Object.entries(record.extras ?? {}).map(([file, id]) => shots.shot({ file, id }))
+  }
+}
+
+/** curated 場景 ↔ 元件目錄 / 範例檔(title 對照與 visual-baseline-diff-report.mjs 同一支)。 */
+function shotMapAt(head) {
+  const scenarios = JSON.parse(showAt(head)('scripts/visual-assertions.json') ?? 'null')?.scenarios
+  if (!Array.isArray(scenarios)) throw new Error(`${head}:scripts/visual-assertions.json 讀不到(量不到不當成沒有)`)
+  const storyPaths = mustGit(['ls-tree', '-r', '--name-only', head, '--', `${PKG}/src`], 'story 清單').split('\n').filter((p) => /\.stories\.tsx$/.test(p))
+  const files = storyPaths.map((p) => ({ path: p, source: showAt(head)(p) ?? '' }))
+  const dirIndex = buildStoryTitleIndex(files)
+  // 同一支 title 解析,值換成檔路徑(buildStoryTitleIndex 單檔呼叫拿到該檔的 slug)
+  const fileIndex = new Map(files.flatMap((f) => [...buildStoryTitleIndex([f]).keys()].map((slug) => [slug, f.path])))
+  const shot = (x) => ({ file: x.file, id: x.id, dir: componentDirForStoryId(x.id, dirIndex), story: componentDirForStoryId(x.id, fileIndex) })
+  return { curated: scenarios.map(shot), shot }
 }
 
 export function run({ base = null, head = 'HEAD', ledgerFile = null, sameMachineDir = null } = {}) {
@@ -736,7 +779,7 @@ function printTable(r) {
 // ── selftest(兩面對照:每一種理由各成立一次、各被拿掉 / 改壞一次)──────────────────────
 function selftest() {
   // 夾具待辦編號用拼的:原始碼裡寫成字面 BL 編號會被 backlog.mjs --check 當成指向待辦正本的引用
-  const [B1, B2, B3, B4] = [901, 902, 903, 904].map((n) => `BL-${n}`)
+  const [B1, B2, B3, B4, B5, B6, B7] = [901, 902, 903, 904, 905, 906, 907].map((n) => `BL-${n}`)
   const results = []
   const t = (name, fn) => { try { fn(); results.push([name, true]) } catch (e) { results.push([name, false, e.message]) } }
   const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg}:期望 ${JSON.stringify(b)},實得 ${JSON.stringify(a)}`) }
@@ -759,6 +802,8 @@ function selftest() {
       evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x 第 2 項:user 回「28 看起來對了」(10:30)', '2026-12-08 對話:user 說「這個高度我同意」(10:00)'] }],
     [B2, { id: B2, status: 'done', evidence: ['2026-12-06 決定:user 回「箭頭跟旁邊主圖示同粗就沒問題」(00:12)'] }],
     [B3, { id: B3, status: 'in-progress', source: [{ quote: '高度改成 28 就對了' }] }],
+    [B5, { id: B5, status: 'open', kind: 'engineering', askUser: true, title: '不能搬的列:不出把手 vs 停用把手帶原因', source: [{ date: '2026-12-06', quote: '高度改成 28 就對了', ref: '對話' }] }],
+    [B6, { id: B6, status: 'open', kind: 'engineering', title: '還沒決定要不要問' }],
     [B4, { id: B4, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了吧？你再研究一下', ref: '對話' }],
       evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x:user 回「28 看起來對了」'] }],
   ])
@@ -777,6 +822,7 @@ function selftest() {
     sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(150))] },
     renderingChangesBetween: () => [],
     shots: () => SHOTS,
+    extraShots: (r) => Object.entries(r.extras ?? {}).map(([file, id]) => ({ file, id, dir: 'packages/design-system/src/components/X', story: ANAT })),
     diffShot: makeShotDiffer(),
     changedStories: new Set(),
     ...over,
@@ -836,6 +882,16 @@ function selftest() {
     eq(/沒有 user 看過成品的證據/.test(why({ ...ok, seen: undefined })), true, '理由:沒有 seen')
     eq(/^.*seen:/.test(why({ ...ok, seen: '我從來沒說過這句話' })), true, '理由:seen 不在案')
   })
+  t('asked:改由決策題代表 → 不在「要你看」(含【AI 推導】的規格段);題目不在決策題裡 → 上頁', () => {
+    eq(verdicts({ skip: 'asked', backlog: B5 }).tsx, 'skip', '決策題代表')
+    eq(verdicts({ skip: 'asked', backlog: B6 }).tsx, 'show', '不是決策題')
+    eq(verdicts({ skip: 'asked', backlog: B1 }).tsx, 'show', 'done 的不是決策題')
+    eq(verdicts({ skip: 'asked', backlog: B7 }).tsx, 'show', '正本沒有')
+    const specCand = [{ id: 's', type: 'spec', path: SPEC_PATH, section: '## 尺寸', body: '\n高 28。【AI 推導 2026-12-07】\n', baseBody: '\n高 24。\n' }]
+    eq(classify({ candidates: specCand, rows: rowsWith({ skip: 'asked', backlog: B5 }, [SPEC_PATH]), ctx: ctx() }).candidates[0].verdict, 'skip', 'AI 推導的規格段改成問 user')
+    eq(reviewPageProblems({ skip: 'asked' }, 'r').length > 0, true, '沒有 backlog')
+    eq(reviewPageProblems({ skip: 'asked', backlog: B5, quote: 'x' }, 'r').length > 0, true, '多欄位')
+  })
   t('(c) docs-only:說明頁只改字 → 不上頁;改到元件標籤 / 不是說明頁 → 上頁', () => {
     eq(verdicts({ skip: 'docs-only' }).tsx, 'show', 'x.tsx 不是說明頁')
     eq(verdicts({ skip: 'docs-only' }).anat, 'skip', '說明頁只改字')
@@ -857,6 +913,11 @@ function selftest() {
     eq(docsVerdict(helperPage('<Cell mono>h-tag-md · rounded-full</Cell>'), helperPage('<Cell mono>h-[var(--tag-height-md)] · rounded-full</Cell>')), 'skip', '說明表格的字')
     eq(docsVerdict(helperPage('<Cell><Button size="md">送出</Button></Cell>'), helperPage('<Cell><Button size="lg">送出</Button></Cell>')), 'show', '說明表格裡包的元件改了')
     eq(docsVerdict(helperPage('<Cell mono>h-tag-md</Cell>', './local-cell'), helperPage('<Cell mono>h-[var(--tag-height-md)]</Cell>', './local-cell')), 'show', '不是 stories-helpers 匯入的標籤 = 元件')
+    // N8:stories-helpers/scene 與 examples/demo-actions 是真實範例的場景元件 → 換參數算範例改動;tutorial-page 的版面標籤不算
+    const scene = (from, a) => `import { DemoConversation as Cell } from '${from}'\nexport const A = () => (\n  <div>\n    <Cell messages={${a}} />\n  </div>\n)\n`
+    eq(docsVerdict(scene('@/design-system/stories-helpers/scene/agent-demo', 'a'), scene('@/design-system/stories-helpers/scene/agent-demo', 'b')), 'show', 'scene 場景元件換參數')
+    eq(docsVerdict(scene('@/design-system/stories-helpers/examples/demo-actions', 'a'), scene('@/design-system/stories-helpers/examples/demo-actions', 'b')), 'show', 'demo-actions 場景元件換參數')
+    eq(docsVerdict(scene('@/design-system/stories-helpers/examples/tutorial-page', 'a'), scene('@/design-system/stories-helpers/examples/tutorial-page', 'b')), 'skip', 'tutorial-page 版面標籤換參數')
   })
   t('(d) imperceptible:同機量測 tag ↔ head 每張 ≤ 門檻 → 不上頁;超過 / 沒量測 / 沒拍 tag / head 那份過期 / 儀器不同 / 缺圖 / 沒場景 / 尺寸不同 → 上頁', () => {
     const rp = { skip: 'imperceptible' }
@@ -880,6 +941,14 @@ function selftest() {
     eq(verdicts(rp, ctx({ shots: () => [] })).tsx, 'show', '沒有場景拍到它')
     eq(verdicts(rp, ctx({ sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(0, 100))] } })).tsx, 'show', '尺寸不同')
     eq(verdicts(rp).anat, 'show', '範例檔只看從它出的場景;這支說明頁沒有場景')
+    // 補拍:沒有 curated 場景的範例檔,量測補拍它的 story(記在那份量測的 extras)→ 量得到
+    const withExtra = (headN) => ({ records: [
+      { ...rec(BASE_SHA, img(0)), extras: { 'extra--a.png': 'x-anat--a' }, read: (f) => (f === 'x.png' || f === 'extra--a.png' ? img(0) : null) },
+      { ...rec(HEAD_SHA, img(0)), extras: { 'extra--a.png': 'x-anat--a' }, read: (f) => (f === 'x.png' ? img(0) : f === 'extra--a.png' ? img(headN) : null) },
+    ] })
+    eq(verdicts(rp, ctx({ sameMachine: withExtra(0) })).anat, 'skip', '補拍的 story 沒變')
+    eq(verdicts(rp, ctx({ sameMachine: withExtra(201) })).anat, 'show', '補拍的 story 超過門檻')
+    eq(verdicts(rp, ctx({ sameMachine: { records: [{ ...rec(BASE_SHA, img(0)), extras: {} }, { ...rec(HEAD_SHA, img(0)), extras: { 'extra--a.png': 'x-anat--a' } }] } })).anat, 'show', '補拍的只有 head 那份有 = 缺圖')
     // 每個候選量哪幾張
     const all = [...SHOTS, { file: 'y.png', id: 'y', dir: 'packages/design-system/src/components/Y', story: 'packages/design-system/src/components/Y/y.stories.tsx' }]
     eq(shotsFor(TSX, all).map((s) => s.file), ['x.png'], '元件目錄')
@@ -908,6 +977,8 @@ function selftest() {
     eq(loaded.records.find((r) => r.commit === HEAD_SHA).read('x.png'), null, '圖被換掉(sha256 不符)= 量不到')
     write(HEAD_SHA, img(100))
     eq(verdicts(rp, ctx({ sameMachine: loadSameMachine(dir) })).tsx, 'skip', '讀進來的量測:100 像素')
+    write(HEAD_SHA, img(100), { extras: { 'extra--a.png': 'x-anat--a' } })
+    eq(loadSameMachine(dir).records.find((r) => r.commit === HEAD_SHA).extras, { 'extra--a.png': 'x-anat--a' }, '補拍清單跟著量測讀進來')
     write(OLD_SHA, img(0), { commit: HEAD_SHA })
     let threw = false
     try { loadSameMachine(dir) } catch { threw = true }
@@ -981,7 +1052,7 @@ function selftest() {
     ]
     for (const rp of bad) if (!reviewPageProblems(rp, 'r').length) throw new Error(`沒擋:${JSON.stringify(rp)}`)
     for (const rp of [{ skip: 'text-only' }, { skip: 'imperceptible' }, { skip: 'decided', backlog: B1, quote: '高度改成 28' }, { skip: 'decided', backlog: B1, quote: '高度改成 28', seen: '28 看起來對了' }]) eq(reviewPageProblems(rp, 'r'), [], JSON.stringify(rp))
-    eq(REVIEW_PAGE_SKIPS.length, 5, '五種理由')
+    eq(REVIEW_PAGE_SKIPS.length, 6, '六種理由')
     const ledger = { releases: { '9.9.9': { changes: [], updated: [{ id: '9.9.9/x', target: 't', note: '一句。', spec: 'src/a.spec.md「b」', paths: ['a/b/c.tsx'], reviewPage: { skip: 'nope' } }] } } }
     if (!ledgerShapeProblems(ledger).some((p) => p.includes('reviewPage'))) throw new Error('ledgerShapeProblems 沒驗 reviewPage')
   })

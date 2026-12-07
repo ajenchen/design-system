@@ -39,14 +39,16 @@ export const RELEASE_NOTE_BACKLOG_HEADING = '解掉的待辦'
 const NOTE_KEYS = Object.freeze({ added: new Set(['id', 'target', 'note', 'spec', 'paths', 'exports', 'backlog', 'reviewPage']), updated: new Set(['id', 'target', 'note', 'spec', 'paths', 'backlog', 'reviewPage']) })
 const EXEMPTION_KEYS = new Set(['paths', 'exports', 'reason', 'backlog', 'reviewPage'])
 /**
- * 條目的 reviewPage = 這一條涵蓋的改動「不上給 user 的檢視頁」的理由(DS 作者端用;消費端升版不讀)。只有這五種,每種要帶的欄位固定;
+ * 條目的 reviewPage = 這一條涵蓋的改動「不上給 user 的檢視頁」的理由(DS 作者端用;消費端升版不讀)。只有這六種,每種要帶的欄位固定;
  * 理由對不對(段落有沒有變、待辦是不是 done、原話在不在、只改註解)由 scripts/user-review-page.mjs 對著 git 與待辦正本驗,這裡只驗形狀。
  * 寫法與時點:ds-canonical/references/props-naming.md「發版說明的登記規則」第 6 條。
  */
-export const REVIEW_PAGE_SKIPS = Object.freeze(['spec-restored', 'decided', 'docs-only', 'imperceptible', 'text-only'])
+export const REVIEW_PAGE_SKIPS = Object.freeze(['spec-restored', 'decided', 'asked', 'docs-only', 'imperceptible', 'text-only'])
 const REVIEW_PAGE_KEYS = Object.freeze({
   'spec-restored': ['skip', 'spec', 'rule'],
   decided: ['skip', 'backlog', 'quote', 'seen'],
+  // 改成問 user 的一題:這條的改動由待辦正本那一題決策題代表(頁面的「要你決定」),不再在「要你看」重出
+  asked: ['skip', 'backlog'],
   'docs-only': ['skip'],
   // 肉眼看不出由 scripts/user-review-page.mjs 自己重量(像素差對門檻),不收 AI 填的數字
   imperceptible: ['skip'],
@@ -165,6 +167,7 @@ export function reviewPageProblems(rp, where) {
   const text = (v, min = 1) => typeof v === 'string' && v.trim().length >= min
   if (rp.skip === 'spec-restored' && !(text(rp.spec) && /^[^\s:]+\.spec\.md:[1-9]\d*$/.test(rp.spec))) problems.push(`${where}:reviewPage.spec 要寫成「<repo 路徑>.spec.md:<行>」(那條沒變的規則)`)
   if (rp.rule !== undefined && !text(rp.rule, 8)) problems.push(`${where}:reviewPage.rule 要是那一行裡規則句的逐字片段(至少 8 個字;那一段這版補過說明時用)`)
+  if (rp.skip === 'asked' && !(typeof rp.backlog === 'string' && BACKLOG_ID.test(rp.backlog))) problems.push(`${where}:reviewPage.backlog 要是一個 BL-###(代表這條改動的那一題決策題)`)
   if (rp.skip === 'decided') {
     if (!(typeof rp.backlog === 'string' && BACKLOG_ID.test(rp.backlog))) problems.push(`${where}:reviewPage.backlog 要是一個 BL-###(user 拍板的那一項)`)
     if (!text(rp.quote, 6)) problems.push(`${where}:reviewPage.quote 要是 user 原話的逐字完整子句(至少 6 個字,要在那一項的 source 或 evidence 裡)`)
