@@ -341,11 +341,16 @@ export const renderingChanges = (paths) => paths.filter((p) => !NON_RENDERING.so
  * 元件 / pattern 目錄裡的檔 = 這個目錄的場景;其餘(tokens / styles / lib / hooks / 套件入口 / .storybook / storybook-config)
  * 是共用層 = 全部場景。元件檔只量自己目錄的場景:被別的元件引用時,別的元件的畫面不在這個候選的量測裡(寫明,不假裝有)。
  */
+const COMPONENT_FILE = /^packages\/[^/]+\/src\/(components|patterns)\//
+/** 共用層 = 不是基準圖、不是範例檔、不在單一元件 / 樣式目錄下(token、全域 css、lib …):量全部 curated 場景。 */
+export const isSharedLayer = (path) => !BASELINE.test(path) && !STORY.test(path) && !COMPONENT_FILE.test(path)
 export function shotsFor(path, shots) {
   if (BASELINE.test(path)) { const f = path.split('/').pop(); return shots.filter((s) => s.file === f) }
   if (STORY.test(path)) return shots.filter((s) => s.story === path)
-  if (/^packages\/[^/]+\/src\/(components|patterns)\//.test(path)) return shots.filter((s) => s.dir && path.startsWith(`${s.dir}/`))
-  return shots
+  // 補拍(extra)只為量那支範例檔自己:它的檔這版本來就改了,差異歸它,不拿來判元件檔或共用層
+  const curated = shots.filter((s) => !s.extra)
+  if (COMPONENT_FILE.test(path)) return curated.filter((s) => s.dir && path.startsWith(`${s.dir}/`))
+  return curated
 }
 
 /** 肉眼看不出:機器自己量 —— 讀同機量測的兩份 PNG(上一個發布 tag 的建置 ↔ head 的建置)算像素差,門檻與分類只住 visual-baseline-diff-report.mjs。 */
@@ -365,11 +370,12 @@ function verifyImperceptible(candidate, ctx) {
   const all = [...ctx.shots(), ...ctx.extraShots(head)]
   let shots = shotsFor(candidate.path, all)
   let attributed = 0
-  if (shots === all) {
+  if (isSharedLayer(candidate.path)) {
     // 共用層量全部場景,但範例檔本身這版也改了的場景,畫面差歸那個範例檔自己的條目(它另有候選、另驗理由),不算共用層的
     // (2026-12-07 161 實算:segmented-control 解剖頁改字 4.1%,把 base.css / uiSize.css 全卡住)。歸給別人的場景不算進這裡的證據。
-    shots = all.filter((s) => !ctx.changedStories.has(s.story))
-    attributed = all.length - shots.length
+    const before = shots.length
+    shots = shots.filter((s) => !ctx.changedStories.has(s.story))
+    attributed = before - shots.length
   }
   if (!shots.length) return { ok: false, detail: `沒有 curated 場景拍到 ${candidate.path}(scripts/visual-assertions.json + story title 對不到)—— 量不到不當成看不出` }
   let worst = 0
@@ -724,7 +730,7 @@ export function buildContext({ base, head, sameMachineDir = null }) {
   // 量測補拍的場景(那份量測自己記的 extras:{ 檔名: story id }),對應方式與 curated 同一支
   function extraShots(record) {
     if (!shots) shots = shotMapAt(head)
-    return Object.entries(record.extras ?? {}).map(([file, id]) => shots.shot({ file, id }))
+    return Object.entries(record.extras ?? {}).map(([file, id]) => ({ ...shots.shot({ file, id }), extra: true }))
   }
 }
 
@@ -822,7 +828,7 @@ function selftest() {
     sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(150))] },
     renderingChangesBetween: () => [],
     shots: () => SHOTS,
-    extraShots: (r) => Object.entries(r.extras ?? {}).map(([file, id]) => ({ file, id, dir: 'packages/design-system/src/components/X', story: ANAT })),
+    extraShots: (r) => Object.entries(r.extras ?? {}).map(([file, id]) => ({ file, id, dir: 'packages/design-system/src/components/X', story: ANAT, extra: true })),
     diffShot: makeShotDiffer(),
     changedStories: new Set(),
     ...over,
@@ -948,6 +954,7 @@ function selftest() {
     ] })
     eq(verdicts(rp, ctx({ sameMachine: withExtra(0) })).anat, 'skip', '補拍的 story 沒變')
     eq(verdicts(rp, ctx({ sameMachine: withExtra(201) })).anat, 'show', '補拍的 story 超過門檻')
+    eq(verdicts(rp, ctx({ sameMachine: withExtra(201) })).tsx, 'skip', '補拍只量範例檔自己;元件檔照 curated 場景')
     eq(verdicts(rp, ctx({ sameMachine: { records: [{ ...rec(BASE_SHA, img(0)), extras: {} }, { ...rec(HEAD_SHA, img(0)), extras: { 'extra--a.png': 'x-anat--a' } }] } })).anat, 'show', '補拍的只有 head 那份有 = 缺圖')
     // 每個候選量哪幾張
     const all = [...SHOTS, { file: 'y.png', id: 'y', dir: 'packages/design-system/src/components/Y', story: 'packages/design-system/src/components/Y/y.stories.tsx' }]
