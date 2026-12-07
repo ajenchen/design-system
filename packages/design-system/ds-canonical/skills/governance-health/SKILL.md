@@ -2,8 +2,9 @@
 name: governance-health
 description: Monthly provider-neutral governance health scan(月度觸發 = `npm run release:status`「防線健康」:本機上次執行紀錄超過 30 天或沒有紀錄就列 🔔 到期,讀不到列量不到;判定在 `scripts/lib/defense-health.mjs` 的 dueAiSkills,跑完照 Phase 5 記一筆). Reads opt-in Git-owned telemetry through the canonical runtime resolver, detects dead hooks/hot files/Meta-Pattern candidates/stale memories/pending corrections, and proposes retire or rule upgrades without mutating policy. Complement to /knowledge-prune.
 ---
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得」 sha:c0774092f2c7 -->
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:c0774092f2c7 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得」 sha:f8f952edefa6 -->
+<!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠這支技能執行,本技能宣告的觸發那一層沒變,判定不用改 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:f8f952edefa6 -->
 
 # Governance Health — 持續 metric 監控 + auto-propose
 

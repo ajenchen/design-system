@@ -1,5 +1,6 @@
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)?」 sha:c0774092f2c7
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:c0774092f2c7
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)?」 sha:f8f952edefa6
+# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);過期不走本檔的排程紅(走防線健康合併前停點,排程紅另記追蹤),本檔宣告的排程那一層沒變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:f8f952edefa6
 name: Packaging canary
 
 # Scheduled/manual monitor for upstream drift between releases(tar 上游修正、DS 鎖檔落後):

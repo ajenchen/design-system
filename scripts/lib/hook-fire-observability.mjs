@@ -32,7 +32,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:91 「累積滿一個分類窗(6 個月)之後再跑」
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:93 「累積滿一個分類窗(6 個月)之後再跑」
 export const DEFAULT_WINDOW_MS = 6 * 30 * 24 * 60 * 60 * 1000
 /** 全部 hook 合起來超過這麼久沒有任何一筆 = 記錄器已經停了,不是大家都沒 fire。 */
 export const DEFAULT_LIVE_TOLERANCE_MS = 7 * 24 * 60 * 60 * 1000

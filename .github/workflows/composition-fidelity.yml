@@ -1,6 +1,7 @@
 # @implements packages/design-system/ds-canonical/references/composition-fidelity.md#層 3 用法 「兩條都帶 `--require-mappings`:一組可執行的對照都沒有或標記寫壞 → exit 2」 sha:82bbed1ddad0
 # @implements packages/design-system/ds-canonical/references/composition-fidelity.md#機制三層 「僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity」 sha:9be604612254
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:c0774092f2c7
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 sha:f8f952edefa6
+# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
 name: Composition Fidelity (DS canonical vs product pilot)
 
 # Manual tool comparing the canonical DS and product pilot, with diff images uploaded on failure.

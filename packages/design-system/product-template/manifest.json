@@ -15,12 +15,12 @@
     },
     {
       "path": ".agents/skills/code-quality-audit/SKILL.md",
-      "sha256": "5beece405a085bf8a4833a071e12ebeb10be3f5996ff25c32020e1963afb1cdc",
+      "sha256": "1f6b9fd3576ceb7f164020618dd20516edda2d612723eb930c612a7eba0a33b5",
       "mode": "644"
     },
     {
       "path": ".agents/skills/delivery-handoff/SKILL.md",
-      "sha256": "b1b877e78cd281071d5adc1a355a0ae7f233783e2829ee296833b4edf12a55c8",
+      "sha256": "94e17cbfc755b4acd840d9f7c91c9b6c3fb3e283c18411772f518b4d67854bca",
       "mode": "644"
     },
     {
@@ -55,12 +55,12 @@
     },
     {
       "path": ".agents/skills/performance-audit/SKILL.md",
-      "sha256": "e4a83d07e224957419b28479eb46889af8d99ffb64426a94e2b4b8ada4fa38b4",
+      "sha256": "83405e4afbe59e2f5c4ff8bb4b593e6ea7dba5cb6b99f057379c5decda0e61c1",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-story-film/SKILL.md",
-      "sha256": "8e4e2262bee2f14ab726e6b5ce46367034c19803470d7cdb073fed51748242ea",
+      "sha256": "0ed922b34939f561f7aa1fc411d27a4d712c1ab443f26913e317b659fc77aa66",
       "mode": "644"
     },
     {
@@ -595,12 +595,12 @@
     },
     {
       "path": ".claude/skills/code-quality-audit/SKILL.md",
-      "sha256": "028135428fa98564b2379aa995671dcbafef98d0151a685ba9f36cefae4b1df0",
+      "sha256": "a7bd3b16919d5e8348d3f9eb0b1463f6d1c0e2dbe03e5aab342f92092fe99c3d",
       "mode": "644"
     },
     {
       "path": ".claude/skills/delivery-handoff/SKILL.md",
-      "sha256": "e7b55ae2327036c3cf4bb60ee5d2acff51ac43f0fbefb03a79e4a9af6b78d9a0",
+      "sha256": "d89f81e9b171935997e67ac0233c0ed58ada4971eae113b1273d37ef3b656d59",
       "mode": "644"
     },
     {
@@ -635,12 +635,12 @@
     },
     {
       "path": ".claude/skills/performance-audit/SKILL.md",
-      "sha256": "c65c4c81cd77730a723d933675a414dcf0ed3f8a385395e61b94f57e580848d9",
+      "sha256": "1c51871287e79364ae19d84c960388a3ab367b27a49342539f437fd51c076e7c",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-story-film/SKILL.md",
-      "sha256": "733035e51ab51da9a1c3ad03161853422afae698ec09e90d99996d512756b7d9",
+      "sha256": "d97febed4f965aaa78ca34e41bbaaef0273a0dc74b58f53103b4ca14d45561b7",
       "mode": "644"
     },
     {
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "58dc2cdc1886bf5cf9767c631148fc72961d51e5e67ac07422a8d044cbbe2fe4",
+      "sha256": "f75e02c7b5816053274a99e9ffb463c1e0c296f107667a01e95b643a3c7c1dd2",
       "mode": "644"
     },
     {
