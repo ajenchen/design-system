@@ -9061,6 +9061,21 @@
         "161 對話:對照 user 目標「所有相關檢查、技能、hook、產生物、檢視頁篩選都用新的」逐項查,技能這一項沒有量測"
       ],
       "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-340",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "pr-ci-runs-full-suite-for-any-change",
+      "valueGate": "recordOnly",
+      "title": "PR CI 不論改了什麼都跑全套 89–90 個 job(產品類瀏覽器檢查約 76 個、約 871 機器分鐘):161 收尾只改待辦 JSON 的提交(1fc18be7、48a360de)也整套重跑,每次多等約 35 分鐘、runner 排隊(48a360de 推上去時 46 個 queued)",
+      "suggestion": "照改到的檔選 job(同 scripts/ci-steps-for-changes.mjs 的對照,本機已在用):只改待辦 / 交接 / 說明文字的提交只跑治理類;產品原始碼與範例改到才跑對應的瀏覽器檢查;合併前最後一個 commit 與 nightly 照跑全套(work-process.md「合回點」全套只在 CI 的保證不變)。先量:近 20 個 PR 提交改到的檔類型 × 實際需要的 job",
+      "evidence": [
+        "user 2026-12-07「好奇ds有那麼多ci是合理的嗎？主因是因為AI無法時時刻刻都按照規範所以才需要每個規則都有機械閘才能確保產出？」",
+        "check-runs:f3525712 90 個(產品類 76 / 約 871 機器分鐘;治理類約 14 / 約 42 機器分鐘);1fc18be7(只改待辦)90 個、48a360de(只改待辦)89 個"
+      ],
+      "verifiedAt": "eae977678"
     }
   ]
 }
