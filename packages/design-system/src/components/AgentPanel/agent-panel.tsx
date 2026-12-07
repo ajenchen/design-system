@@ -2233,6 +2233,30 @@ const AgentDecisionSummary = React.forwardRef<HTMLDivElement, AgentDecisionSumma
 )
 AgentDecisionSummary.displayName = 'AgentDecisionSummary'
 
+/**
+ * Story auto-compile 中繼資料(scripts/compile-stories.mjs 讀;建置 / 稽核用的說明,元件本身不讀它,畫面與行為不受影響)。
+ * 值全部取自 agent-panel.spec.md 與本檔,key 與 spec frontmatter 對齊(variants / sizes 皆空)。
+ */
+export const agentPanelMeta = {
+  component: 'AgentPanel',
+  family: 'self-contained', // 對齊 agent-panel.spec.md frontmatter(容器家族;各子元件按其節消費對應 anatomy)
+  // 家族沒有視覺 variant / size 軸(spec「邊界案例 scope」hasVariants=false / hasSizes=false;面板寬是連續值,經 widthRange / width / defaultWidth)
+  variants: {},
+  sizes: {},
+  // 只列本檔自己寫出樣式的狀態;內嵌 Button / Chip / CommandItem / MenuItem 的停用、按壓、選中屬各自的 meta(同 sidebarMeta 註解的慣例)。
+  // hover = 思考塊標題換色、決策選項卡邊框、其他訊息的工具列滑過浮出;checked = 決策選項選定(data-[state=checked]);
+  // loading = 代理回覆中(思考塊微光 agent-shimmer、歷史列 CircularProgress;spec「Loading / 無障礙預設」);
+  // focus-visible = 工具列鍵盤聚焦浮出(has-[:focus-visible]);焦點框吃 styles/base.css 全域規則,本檔不寫 ring。
+  // 思考塊展開不另列(同 accordionMeta 不列 open)。
+  states: ['default', 'hover', 'checked', 'loading', 'focus-visible'],
+  tokens: {
+    bg: ['bg-primary-hover', 'bg-secondary', 'bg-surface', 'bg-surface-raised', 'bg-transparent'],
+    fg: ['text-fg-muted', 'text-fg-secondary', 'text-foreground', 'text-primary', 'text-primary-hover'],
+    border: ['border-border', 'border-border-hover', 'border-divider', 'border-primary-hover'],
+    ring: [],
+  },
+} as const
+
 export {
   AgentPanel,
   AgentPanelHeader,
