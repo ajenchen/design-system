@@ -63,9 +63,14 @@ concurrency:
   group: ${{ github.event_name == 'push' && format('visual-regression-push-{0}', github.ref) || format('visual-regression-{0}-{1}', github.event_name, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
+# 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot):步驟仍照
+# `bash --noprofile --norc -eo pipefail` 跑(與原本的 `bash -eo pipefail {0}` 等價)、輸出原樣、結束碼原樣;
+# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」。退回 bash 的 job 各自寫明理由
+#(簽出前就有 run 步驟 / 沒簽到 repo 根);有 working-directory 的步驟自帶往上退回 repo 根的路徑。
+# 由 infra/governance/test/ci-workflow-scope.test.mjs「任何 CI 步驟失敗都留下 check-run 註解」逐 job 斷言。
 defaults:
   run:
-    shell: bash -eo pipefail {0}
+    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
   # push 觸發只代表「可能有請求」;這個輕量 job 判定這次推送是不是給**這條分支**的重拍請求(見檔頭 push 的說明)。
@@ -75,6 +80,10 @@ jobs:
   rebake-gate:
     name: Rebake request gate(只在 push)
     if: ${{ github.event_name == 'push' }}
+    # 稀疏簽出只拿三個檔(下方),註解 shell 的腳本不在裡面 → 退回原本的 bash(檔頭 defaults 註解)
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -138,6 +147,8 @@ jobs:
           # 2026-09-23 run #294:歸因要跑 `git log <reference>..HEAD -- <元件目錄>`,淺層簽出(預設 depth 1)沒有那段歷史。
           fetch-depth: 0
           # 拍 TARGET_REF 那棵樹(分支或 commit;預設 = 觸發當下的 commit)。歸因區間仍是 REFERENCE_REF..HEAD,HEAD 就是它。
+          # 這棵樹的 scripts/ci-tail-keep-annotations.mjs 也是本 job 每一步的 shell(檔頭 defaults):要拍的樹得是 0.1.0-beta.161
+          # 以後的 —— 與下方 visual-audit 輸出接 ci-tail-keep-annotations 的前提相同(更舊的樹本來就跑不過那幾步)。
           ref: ${{ env.TARGET_REF }}
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -261,6 +272,8 @@ jobs:
       - name: Recapture the reference commit in the same container
         if: ${{ env.UPDATE_BASELINE == 'true' }}
         working-directory: reference
+        # 參考樹是較舊的 release、沒有這支腳本;用要拍那棵樹(repo 根)的,路徑往上退一層(同下方 $GITHUB_WORKSPACE/scripts/…)
+        shell: node ../scripts/ci-tail-keep-annotations.mjs --shell {0}
         run: |
           # 2026-09-23 run #291:參考樹用它自己八月的治理程式裝依賴,撞到之後才登記的弱點(baseline-browser-mapping
           # 2.10.43)照設計 fail closed —— 歷史樹永遠無法滿足今天的弱點資料庫。改用 HEAD 的治理程式對參考樹安裝
