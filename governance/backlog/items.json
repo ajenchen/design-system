@@ -1823,7 +1823,9 @@
         "2026-12-07 0.1.0-beta.161 ci 包(wp/ci4 69556be0):verify-browser-footer-gutter 照 -scan / -breaks 切的兩格一重一輕 —— pkg/b161 run 47679942201 第 a 格閘那一步 582 秒(job 723 秒 = 上限 80%)、第 b 格 78 秒;run 47701484705 第 a 格撞 15 分上限被取消(那一步 725 秒未完)。判定變慢、不是卡住:同一格準備步驟慢 1.35 倍(139 → 187 秒),同一趟其他全 story 掃描步驟慢 1.29–1.34 倍(GitHub API 逐步 started_at / completed_at 對照上一輪),582 × 1.3 ≈ 757 > 725;本機同一份建置(cf9ec056)主跑 411 秒 exit 0、--selftest 16 秒、無角色列對照組 2 秒,0 則儀器失效。改法:scripts/overlay-footer-gutter-invariant.mjs 加 --shard=<k>/<n>(story 依建置清單編號 % n;只給判定那一趟,對照組 / --story / --limit / --survey 帶它 = exit 2;分到 0 則 = INSTRUMENT-FAIL),ci.yml 第 a 格 0/2 + 兩個對照組、第 b 格 1/2 + -breaks,不調高上限;本機 test:overlay-footer-gutter 照舊不分片。本機兩片 exit 0(222 / 185 秒),兩片計數相加與不分片逐項相同(story 1246、footer 168、按鈕 237、主要按鈕 footer 65、操作選取 footer 88、hug 3300、壓扁 2750、點開下拉 301 等 11 項);infra/governance/test/ci-workflow-scope.test.mjs 驗五行各在哪一格、ci.yml 只准這五行,兩面對照(兩格同一片 / 第 a 格改回不分片整趟)各自紅在 footer gutter 那一句。",
         "defense-health/ci-headroom/22",
         "0.1.0-beta.161 release:status(e052aa75):main 最新一輪(run 47612195089)5 個 job 用到 timeout-minutes 的 80% 以上,近幾輪趨勢共 18(e052aa75 首次讀)→ 22(同日重讀)個 job 曾逼近或照斜率 10 輪內碰到上限;讀數隨 main 新的一輪變動;161 已拆的(trig2a 分片、nightly 預算 / 分片)合併後先讀回 main 一輪",
-        "PR CI 第 12 輪 run 47778372805(4fcdc589)jobs API 讀回 started / completed:escape and focus contract control group 0–5/6 = 16.9 / 16.2 / 12.4 / 13.3 / 15.9 / 12.4 分(上限 25);TreeView keyboard + step navigation + toast placement (a)(b) = 6.7 / 8.3 分(上限 15);searchable field keys + tag overflow room (a)(b)(c) = 13.2 / 11.3 / 9.9 分(上限 25);overlay footer gutter (a)(b) = 7.3 / 8.3 分(上限 15);全部 success,最高 68%"
+        "PR CI 第 12 輪 run 47778372805(4fcdc589)jobs API 讀回 started / completed:escape and focus contract control group 0–5/6 = 16.9 / 16.2 / 12.4 / 13.3 / 15.9 / 12.4 分(上限 25);TreeView keyboard + step navigation + toast placement (a)(b) = 6.7 / 8.3 分(上限 15);searchable field keys + tag overflow room (a)(b)(c) = 13.2 / 11.3 / 9.9 分(上限 25);overlay footer gutter (a)(b) = 7.3 / 8.3 分(上限 15);全部 success,最高 68%",
+        "defense-health/ci-headroom/18",
+        "0.1.0-beta.161 收尾 release:status(HEAD feae0836):protected main 最新一輪 CI 有 18 個 job 逼近或會碰到 timeout(例 escape 對照組 (0/4)、TreeView 鍵盤 + 步驟導覽 + Toast、searchable field keys);鍵依 main 而定,161 合併前不變"
       ]
     },
     {
@@ -7826,7 +7828,9 @@
       "evidence": [
         "scripts/install-candidate-dependencies.mjs:83 resolveExactNpmRuntimeContract(trustedRoot)、:91 runtimeFactory({ repositoryRoot: trustedRoot, … })、:98 runtime.applyInstalledSecurityOverlay(candidate) —— runtime 依 base 建、套在候選樹;與 BL-194 規格核對必修 1 修在 verify-upgrade-evidence 的是同一個形狀(建 runtime 的根 ≠ 套用的樹),deps 實作報告 notes/b161/reports/deps-impl.md:45 已判同族、協調者定記追蹤不動",
         ".github/workflows/ci.yml:4007-4008 這個 job「不進 `verify` fan-in(跟 anchor 一樣是提示性,不是 required check)」",
-        "PR #189 run 47655181678(head aea11c9e0)job 146099881522 第 7 步「Install and audit candidate with the protected-base lock-bound npm runtime」failure,日誌第 325 行「❌ candidate dependency verification failed:GOV-NPM-RUNTIME-001:installed npm audit-closure package drifted:node_modules/npm-runtime-tar-patch」(跑的是 main 160 的程式:runtime 7.5.22 套候選 7.5.24 的樹)"
+        "PR #189 run 47655181678(head aea11c9e0)job 146099881522 第 7 步「Install and audit candidate with the protected-base lock-bound npm runtime」failure,日誌第 325 行「❌ candidate dependency verification failed:GOV-NPM-RUNTIME-001:installed npm audit-closure package drifted:node_modules/npm-runtime-tar-patch」(跑的是 main 160 的程式:runtime 7.5.22 套候選 7.5.24 的樹)",
+        "defense-health/merge-point/ci-first-red",
+        "0.1.0-beta.161 收尾 release:status(HEAD feae0836):合回點 CI 第一次讀回連續 2 個沒綠(failure → failure),兩次唯一的紅都是本項的「Verify authority candidate without credentials」(設計上在 PR 會紅,第 16 輪 run 47801658351、第 22 輪 89 項中唯一紅)"
       ],
       "verifiedAt": "eae977678"
     },
