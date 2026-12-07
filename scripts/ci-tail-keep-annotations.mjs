@@ -41,8 +41,12 @@
  *     runner:`if (exitCode != 0)` → `ExecutionContext.Error($"Process completed with exit code {exitCode}.");`
  *     —— 所以本腳本的結束碼 = bash 的結束碼(被訊號殺掉時照 bash 慣例回 128 + 訊號編號)。
  *   - bash 旗標(同頁 shell 表):`bash` 列是 `bash --noprofile --norc -eo pipefail {0}`;不指定 shell 時是 `bash -e {0}`
- *     (沒有 pipefail)。本 repo 套用的 6 支 workflow 原本就是 `defaults.run.shell: bash -eo pipefail {0}`;非互動、非登入的
- *     `bash <檔案>` 不讀 profile 也不讀 rc,`--noprofile --norc` 兩者等價 —— 換成本腳本,步驟語意一個位元都不變。
+ *     (沒有 pipefail)。本 repo 套用 8 支 workflow(名單 = infra/governance/test/ci-workflow-scope.test.mjs ANNOTATED_WORKFLOWS):
+ *     其中 6 支(ci / focus-deep-gates / story-screenshots / composition-fidelity / a11y-and-size / visual-regression)原本就是
+ *     `defaults.run.shell: bash -eo pipefail {0}`,非互動、非登入的 `bash <檔案>` 不讀 profile 也不讀 rc,`--noprofile --norc`
+ *     兩者等價 —— 這 6 支換成本腳本,bash 的跑法不變;另 2 支(governance-harnesses / packaging-canary)原本沒寫 shell(`bash -e`),
+ *     換成本腳本**多了 pipefail**。2026-12-07 逐步看過這 2 支的 7 個 run 步驟:每步都是單一 `npm run …` / `node scripts/….mjs`
+ *     指令,沒有管線、沒有 `&`,加 pipefail 不改結果(npm script 裡的管線由 npm 另起 `sh -c` 跑,不受這層旗標影響)。
  *   - workflow command 走 stdout(https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands):
  *     "these commands are then sent to the runner over `stdout`." —— 註解印在 stdout。
  *     runner 認 command 前先去掉行首空白(actions/runner src/Runner.Common/ActionCommand.cs TryParseV2):
@@ -61,7 +65,8 @@
  *
  * 已知邊界:(a) 步驟用 `::stop-commands::` 停了指令又沒恢復就結束,runner 不會處理本腳本那一行(等同現況:只有 exit code);
  * (b) 步驟在背景留下活過步驟的行程時,bash 結束後最多等 DRAIN_MS 讓管線讀完就收尾,不讓背景行程把步驟卡住
- * (2026-12-07 盤點:套用的 6 支 workflow 裡兩處 `&` 都在同一步內 kill / wait 收掉);(c) 機密值由 runner 在 log 與註解兩處都遮
+ * (2026-12-07 盤點:套用的 8 支 workflow 裡只有 ci.yml 兩步用 `&` —— proxy parity probe 那步由 EXIT trap kill、
+ * film 實拍那步的 probe 子行程由 trap kill -USR1 + wait,其內的 `sleep &` 當場 wait —— 都在同一步內收掉);(c) 機密值由 runner 在 log 與註解兩處都遮
  * (ExecutionContext.cs `issue.Message = HostContext.SecretMasker.MaskSecrets(issue.Message);`),`::add-mask::` 等指令行不放進註解。
  *
  * --selftest:兩種模式的對照組(見上方「紅」)。
