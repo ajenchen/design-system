@@ -139,9 +139,8 @@ export function expectedCoverageRows(item) {
 export const COVERAGE_FROM_VERSION = '0.1.0-beta.161'
 // doneRef 寫 commit(不是版號)的歷史項:版號比不出先後,逐項列出、附理由;只收本規則生效前就做完的,新項不得加進來。
 export const HISTORICAL_COMMIT_DONE = new Map([
-  ['BL-001', 'doneRef 3f49fd18 是 0.1.0-beta.155 合回前的分支 commit(squash 後 main 查不到),原話 2026-11-27 / 28,早於本規則'],
+  ['BL-001', 'doneRef 3f49fd18 是分支 commit(squash 合併後 main 查不到),原話 2026-11-27 / 28,早於本規則'],
 ])
-export const COVERAGE_STATES = ['landed', 'out-of-scope', 'pending-merge', 'open']
 const LANDING_AT_RE = /^([^\s:]+):(\d+)(?:[–-](\d+))?$/
 
 /**
