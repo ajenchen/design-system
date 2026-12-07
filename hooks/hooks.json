@@ -273,7 +273,7 @@
         ]
       },
       {
-        "matcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version",
+        "matcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create",
         "hooks": [
           {
             "type": "command",
@@ -355,7 +355,7 @@
               "--group",
               "3",
               "--group-id",
-              "gde1b05d044addb00",
+              "g9b38d5bf18f70410",
               "--target-role",
               "ds-author"
             ]

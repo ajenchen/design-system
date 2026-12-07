@@ -7545,6 +7545,113 @@
         "scripts/apply-approved-baselines.mjs:4「只有 user 逐張說了「可以改」…才會被寫進 curated/」、:14 引 AGENTS.md 時只寫 exact image set"
       ],
       "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-311",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "rule-text-change-not-propagated-to-implementing-checks",
+      "title": "user 改了原則 / 工作規範 / 規格之後,實作它的檢查、技能、hook、測試夾具不會跟著改:規則 ↔ 檢查之間只有「內容層」(生成副本、計數、work-process 重述)有機械面,規則文字本身改了沒有任何檢查會紅",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "此外，當我調整了某些工作規範或原則等，是否所有該連動更新的地方都會自動更新？因為SSOT?",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        },
+        {
+          "date": "2026-12-07",
+          "quote": "但是我整個任務不就交待過要SSOT嗎？不管是過去還是未來都應該要確保SSOT?還是你認為有更好的實務方式？最佳實務是什麼？之前交代過你的你是忘記了還是做去別的地方？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        },
+        {
+          "date": "2026-12-07",
+          "quote": "重點就是要確保我改過原則或工作規範等SSOT,相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        },
+        {
+          "date": "2026-05-27",
+          "quote": "那為何不全部 ssot 都要強制吻合?",
+          "ref": "governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md"
+        }
+      ],
+      "order": 49,
+      "orderReason": "你 2026-12-07 在本 chat 連問三次「改了規則,檢查會不會還用舊的」;0.1.0-beta.161 這一版做完(你 12-06 問「可以這一版做嗎？確保完整完美」)",
+      "suggestion": "每支實作規則的程式(閘、會擋的 hook、技能的確定性指令)宣告它實作哪一段規則;綁的是**整段的內容雜湊**而不是自挑的一小段引文(段落任何一字改了,所有實作者一起紅,要改邏輯 / 測試或寫理由並重新綁定);反方向也要有:每一段規則要嘛有實作者、要嘛明寫「只有文字、沒有機械面」與理由;規則裡的數值 / 清單 / 名稱由程式直接讀正本。",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G1 (a)–(f) 與 4.1 第 4、5、7、8、9、13、15 列:六包做完後仍有 9 條路用舊規則檢查",
+        "scripts/apply-approved-baselines.mjs:14 引 AGENTS.md:146 時漏了「／UI／UX 語意」,實作比規範窄,沒有任何機器抓到(BL-310 的根因)"
+      ],
+      "verifiedAt": "fb52c5bd"
+    },
+    {
+      "id": "BL-312",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "user-review-page-filter-ai-discipline-only",
+      "title": "給 user 看的檢視頁放什麼只靠 AI 自律:propose-options SKILL「給 user 的決策頁」(:152–159)沒有任何機械面,161 草稿放了 8 項、照規範重篩後一項都不該放",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "所以這整個都確保之後才不會發生剛剛那個問題，就是不該給我看的圖卻還要拿給我看？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        }
+      ],
+      "order": 50,
+      "orderReason": "你 2026-12-07 在本 chat 問;161 的檢視頁要用這一版做出來的篩選產生",
+      "suggestion": "候選由機器從 PR 對 main 的差異算;排除理由必須機器驗得過;頁面骨架由腳本產生;發布前檢查頁面項目 ⊆ 給看集合。",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G4 (b)–(g) 與 4.4 第 6、7、10 點",
+        "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:152–159 只有文字"
+      ],
+      "verifiedAt": "fb52c5bd"
+    },
+    {
+      "id": "BL-313",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "token-and-self-iteration-unmeasured",
+      "title": "「不浪費 token」與「自我迭代」零量具:讀 token 的程式 0 支、合回點實測沒有欄位 / 寫入者 / 讀者、預算沒有讀回、防線健康的發現只有兩種會停",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "「確保做完會是一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」理想是這樣？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        }
+      ],
+      "order": 51,
+      "orderReason": "你 2026-12-07 在本 chat 確認這是目標;0.1.0-beta.161 這一版做完",
+      "suggestion": "讀本機對話紀錄的 usage 欄位,每個合回點記一次各包實際 token / 牆鐘 / 必修數 / CI 第一次讀回;預算對實際有讀回與超支動作;防線健康的發現自動開待辦或停下,不只印。",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G3 與 4.2",
+        "packages/design-system/ds-canonical/references/failure-class-registry.json:7「目前沒有任何實測讀回」;packages/design-system/ds-canonical/rules/work-process.md「合回點」每個合回點記一次實測,沒有寫入者"
+      ],
+      "verifiedAt": "fb52c5bd"
+    },
+    {
+      "id": "BL-314",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "user-verbatim-narrowed-between-source-and-review",
+      "title": "user 原話 → 待辦正本 → 規格 → 派工單 → 核對基準這一整段沒有機械面:AI 整理會把原話縮窄,核對又拿 AI 的整理當基準,縮窄沒人抓到",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "其實這次的任務我本身就有要求要SSOT，我甚至忘記我5/27有提過類似要求，我是昨天的時候跟 AI 講了以下原話，接著AI把他整理進去了待辦，所以可能是AI沒有強調到SSOT?",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        }
+      ],
+      "order": 52,
+      "orderReason": "你 2026-12-07 指出 BL-279 的原話被 AI 整理縮窄;這是其他缺口漏出來的源頭,0.1.0-beta.161 這一版做完",
+      "suggestion": "user 類待辦加「原話逐句覆蓋」欄:source 每一句逐字對到落地處(檔:行)或寫明不在範圍的理由,機器驗每一句都有對到、對到的路徑存在;規格核對以 source 與這張表為基準(work-process 第 2 點)。",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G2 與 4.4 第 5 點",
+        "tmp/wip-2026-11-25-backup/notes/b161/trigger-model-draft.md:40–42 把「同一項領域的檢查等內容是否都要確保有足夠SSOT?這樣所有檢查等才能最新？」縮成「門檻數字讀 spec / token」;reports/trig-review-table.md:169 覆蓋表拿 AI 的對照當基準"
+      ],
+      "verifiedAt": "fb52c5bd"
     }
   ]
 }
