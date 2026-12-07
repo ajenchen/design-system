@@ -1670,7 +1670,8 @@ test('BL-276 量字幾何的瀏覽器閘:呼叫 probeCjkFont 或宣告 @font-ind
 const ANNOTATE_SCRIPT = 'scripts/ci-tail-keep-annotations.mjs'
 const ANNOTATE_SHELL = `node ${ANNOTATE_SCRIPT} --shell {0}`
 const PLAIN_SHELL = 'bash -eo pipefail {0}'
-const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'composition-fidelity.yml', 'a11y-and-size.yml', 'visual-regression.yml']
+// 前 6 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);後 2 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
+const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'composition-fidelity.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml']
 // 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
 const PLAIN_SHELL_JOBS = { 'ci.yml': ['verify', 'verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'] }
 
