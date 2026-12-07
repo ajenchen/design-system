@@ -113,6 +113,27 @@ function routeEscapeToTopLayer(keyboard: DropdownMenuKeyboard | null, self: Elem
   return true
 }
 
+/**
+ * Esc 一次只關最內層(B10)的另一個保險:**沒有任何一層接到**的 Esc,由此刻真正的最上層處理。回傳 true = 已處理。
+ * 為什麼要有:`@radix-ui/react-dismissable-layer` 1.2 起每一層只在「上一次重繪時是最上層」才在 document 上掛 Esc 監聽
+ * (node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:90、:104-110)。最上層卸載時(減少動態下子選單用 ← 收起 =
+ * 當下卸載,沒有收合動畫),下面那一層要等 `dismissableLayer.update` 排進下一個工作的重繪、再跑完 effect 才掛回監聽;
+ * 這段空檔裡按下的 Esc 沒有任何一層收到 → 選單不關(0.1.0-beta.161 CI 開合動畫閘 R0「關閉之後 8 秒內目標仍開著」,
+ * 第 8 / 11 輪紅、第 7 / 9 輪綠:那一格 ← 與 Esc 背靠背送進來)。1.1 的監聽一直掛著、按下當下才比層數,沒有這段空檔。
+ * 判「沒有任何一層接到」:Radix 的監聽掛在 document 的 capture 階段,一定比冒泡到選單內容的 React onKeyDown 先跑;
+ * 接到的那一層不論關或不關都會 preventDefault(Radix 自己關 / DS 的 routeEscapeToTopLayer、closeLevel / consumer 擋下不關),
+ * 所以冒泡到這裡還沒被 preventDefault = 沒有任何一層接到。輸入法組字中的 Esc 與 Radix 一樣不算。
+ */
+function recoverUnhandledEscape(keyboard: DropdownMenuKeyboard | null, event: KeyboardEvent): boolean {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return false
+  if (!keyboard || routedEscapes.has(event)) return false
+  const top = topMenuLayer(keyboard)
+  if (!top) return false
+  routedEscapes.add(event)
+  top.layer.escape(event)
+  return true
+}
+
 /** 內容根元素的 callback ref 用:掛上時把這一層登記進整棵選單,卸載時拿掉 */
 function useMenuEscapeLayer(keyboard: DropdownMenuKeyboard | null, escape: (event: KeyboardEvent) => void) {
   const latest = React.useRef(escape)
@@ -299,9 +320,11 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   )
   return {
     ref: setRef,
+    // 子選單的按鍵也經 React 樹冒泡到這裡(子選單 Portal 在根內容的 React 子樹裡),所以「沒有任何一層接到的 Esc」只在根補一次
     onKeyDown: (event: React.KeyboardEvent<T>) => {
       onKeyDown?.(event)
       handleMenuTab(event, keyboard)
+      recoverUnhandledEscape(keyboard, event.nativeEvent)
     },
     // 根不是此刻的最上層(子選單剛開、Radix 還沒拿掉根的監聽)→ 交給最上層;是 → 照舊交給 consumer,再由 Radix 預設關整棵
     onEscapeKeyDown: (event: KeyboardEvent) => {
