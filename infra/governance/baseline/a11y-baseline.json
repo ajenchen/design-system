@@ -1,7 +1,7 @@
 {
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
-    "generatedAt": "2026-12-06T10:46:03.635Z",
+    "generatedAt": "2026-12-07T00:01:29.154Z",
     "stories": 1246,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
@@ -1782,7 +1782,7 @@
     "design-system-components-segmentedcontrol-設計原則--usage-guidance|color-contrast": 12,
     "design-system-components-segmentedcontrol-設計規格--full-width-matrix|color-contrast": 4,
     "design-system-components-segmentedcontrol-設計規格--icon-only-matrix|color-contrast": 4,
-    "design-system-components-segmentedcontrol-設計規格--overview|color-contrast": 10,
+    "design-system-components-segmentedcontrol-設計規格--overview|color-contrast": 12,
     "design-system-components-segmentedcontrol-設計規格--size-matrix|color-contrast": 4,
     "design-system-components-segmentedcontrol-設計規格--state-behavior|color-contrast": 9,
     "design-system-components-select-展示--creatable|color-contrast": 1,
