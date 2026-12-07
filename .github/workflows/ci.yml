@@ -716,6 +716,12 @@ jobs:
         shell: node ../../scripts/ci-tail-keep-annotations.mjs --shell {0}
         run: npm run build
 
+      # 根目錄的正式建置(tsc -b && vite build;deep audit 確定性計畫 build-production-app,cwd .)。清單 failure-class-registry.json
+      # 宣告它 pr-ci(T4:確定性、防壞東西進 main),但 2026-12-07 之前 PR 只跑上面 apps/template 底下同名的 build,根目錄這一份只在排程
+      # a11y-and-size.yml 跑 —— 宣告不實(BL-279 (8),規格核對再驗 3.5)。照決策表補 PR 端;tsc -b 上一步已跑過,這裡是增量。
+      - name: Build the root production app (deep audit build-production-app)
+        run: npm run --silent build
+
   # The governance hooks are shell, and until now nothing ever executed them on Linux — they were
   # only ever run on the maintainer's macOS. That is how BSD-only `stat -c` / `date -d` fallbacks
   # reached cloud sessions, where they silently returned 0 and made every staleness window look
@@ -4022,8 +4028,12 @@ jobs:
           node scripts/test-fork-governance.mjs
           npm run --silent test:setup-governance
           node scripts/sync-ds-canonical.mjs --check
-          # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能)
+          # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能;BL-313 起每一種發現
+          # 沒有未結待辦點名它的鍵 → 合併前停、合回點趨勢、凍結名單變長)
           node --test scripts/test-defense-health.mjs
+          # 合回點實測的寫入者(BL-313;work-process.md「合回點」):讀本機對話紀錄的 usage(同一則回覆去重)、派工預算行、預算對實際、
+          # ledger 形狀。CI 沒有對話紀錄,這裡只跑夾具判定表 + 真 ledger 檔的形狀。約 1 秒。
+          node --test scripts/test-agent-token-readback.mjs
           # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點,--from-ci):對應 / 接受規則兩面、收據綁 commit / 綁被驗的那棵樹、schema 形狀。約 3 秒。
           node --test scripts/test-deep-audit-ci-attestation.mjs
           # 2026-12-07(BL-279 trig2b,凍結名單 nightlyOnly 9 支收掉 8 支):下面幾支是那 8 支的配對 meta-test,以前只在夜間 harness(run-gate-meta-tests)跑,

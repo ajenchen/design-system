@@ -6,7 +6,7 @@ import { classifyConsentPrompt, userVoiceOfPrompt } from './lib/release-consent-
 import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
-import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth, readRepositoryIaViaGate, readThresholdLedger } from './lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger } from './lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -1632,7 +1632,8 @@ function declaredPreviousReleaseVersion() {
 
 /**
  * 排程型監看**某一次跑**的結論,三值:'green' / 'red' / 'unknown'(classifyScheduledMonitor 用它判最新跑完的那一次)。
- * 只講、不擋:preview / canary / 排程監看依 canonical 一律 non-blocking。它存在的理由是
+ * 單次紅只講、不擋(preview / canary 依 canonical 一律 non-blocking);排程連續 2 次沒綠又沒有未結待辦點名 → release:auto 合併前停
+ *(防線健康 defenseMergeStop,rule-placement.md「觸發層級」T3)。它存在的理由是
  * 2026-09-22 抓到視覺回歸週跑**連紅六週沒人看見**(只排程、不進 PR)—— 紅燈沒有觀眾等於沒有燈。
  * 「讀不到」與「紅」分開講(M37 第八種形狀)。
  */
@@ -2205,7 +2206,8 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
 let scheduledMonitorCache = null
 
 /**
- * printReport 用的入口:**只講不擋** —— 讀監看的任何失敗都只變成一行儀器失效,不得讓 status / auto 丟錯。
+ * printReport 用的入口:讀監看的任何失敗都只變成一行儀器失效,不得讓 status / auto 丟錯(讀不到在防線健康是一項「量不到」的發現,
+ * 沒有未結待辦點名就合併前停 —— BL-313)。
  * 同一個行程 10 分鐘內重用上一次的結果(release:auto 每輪都印報告)。**不完整的結果不快取**:丟錯、清單不完整、
  * 這一輪有請求因傳輸 / 伺服器暫時性問題沒讀到、或任何一支是「查詢失敗 / 證明不了 / 讀不到 workflow 狀態」——
  * 否則一次斷網會讓接下來 10 分鐘每一輪都印同一份「讀不到」。
@@ -2238,7 +2240,7 @@ export function formatScheduledMonitorLines(readout) {
   const monitors = Object.values(readout?.monitors || {})
   const tally = { green: 0, red: 0, unknown: 0 }
   for (const item of monitors) tally[Object.hasOwn(tally, item.verdict) ? item.verdict : 'unknown'] += 1
-  const lines = [`   排程監看(不擋發布;清單由 .github/workflows 裡宣告 schedule 的 workflow 機械列出,共 ${monitors.length} 支):` +
+  const lines = [`   排程監看(紅一次不擋;連續 2 次沒綠又沒有未結待辦點名 → release:auto 合併前停,見下方防線健康;清單由 .github/workflows 裡宣告 schedule 的 workflow 機械列出,共 ${monitors.length} 支):` +
     `🔴 ${tally.red} 紅 · ⚠️ ${tally.unknown} 不明 · ⓘ ${tally.green} 綠`]
   if (!listing.ok) lines.push(`   ⚠️ 監看清單不完整(量具):${listing.reason}`)
   else if (!monitors.length) lines.push(`   ⓘ 掃了 ${listing.scanned} 支 workflow,沒有任何一支宣告 schedule(原文也沒有 cron:)`)
@@ -2255,7 +2257,7 @@ export function formatScheduledMonitorLines(readout) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CI 時間餘裕(2026-11-28 R97 根層,只講不擋 —— 與上面的排程監看同一種做法)
+// CI 時間餘裕(2026-11-28 R97 根層;列出的 job 是防線健康的一項發現,沒有未結待辦的 evidence 有一條整條等於 defense-health/ci-headroom/<job 數> 就合併前停,BL-313)
 // ─────────────────────────────────────────────────────────────────────────────
 // 錨:0.1.0-beta.152 發布兩次停住,都是 CI 瀏覽器 job 撞 timeout-minutes 25 被取消(escape-and-focus (0/2) 在 main 66c5139c
 // 25.2 分;layout spacing and density 在 PR #178 25 分)。兩個 job 早就長期貼在上限(21–24.5 分),同族還有 layout body edges (1/2)
@@ -2321,7 +2323,7 @@ export function classifyCiTimeoutHeadroom({ runJobs = [], ciJobs = [], threshold
 
 /**
  * 多輪耗時趨勢看 main 最近幾輪跑完的 CI(BL-279 (c))。這是觀察窗,不是門檻:AI 推導(一輪 PR 合併約一輪 main CI,
- * 10 輪約一到兩週的合併量),只列不擋;判「會不會碰到上限」用的仍是同一份 timeout-minutes 與 CI_TIMEOUT_HEADROOM_THRESHOLD。
+ * 10 輪約一到兩週的合併量);判「會不會碰到上限」用的仍是同一份 timeout-minutes 與 CI_TIMEOUT_HEADROOM_THRESHOLD。列出的 job 交防線健康(BL-313)。
  */
 export const CI_DURATION_TREND_RUNS = 10
 
@@ -2419,7 +2421,7 @@ export function readCiTimeoutHeadroom(repository, {
 }
 
 let ciHeadroomCache = null
-/** printReport 用的入口:只講不擋 —— 任何失敗都變成一行「讀不到」。完整讀回 10 分鐘內重用(release:auto 每輪都印)。 */
+/** printReport 用的入口:任何失敗都變成一行「讀不到」(不丟錯;防線健康把它當一項量不到的發現)。完整讀回 10 分鐘內重用(release:auto 每輪都印)。 */
 export function ciTimeoutHeadroomForReport(repository, { read = repo => readCiTimeoutHeadroom(repo, { githubBatch: paths => curlGitHubParallel(paths) }), nowMs = Date.now() } = {}) {
   if (ciHeadroomCache && ciHeadroomCache.repository === repository && nowMs - ciHeadroomCache.at < MONITOR_CACHE_TTL_MS) {
     return ciHeadroomCache.readout
@@ -2437,7 +2439,7 @@ export function ciTimeoutHeadroomForReport(repository, { read = repo => readCiTi
 export function formatCiTimeoutHeadroomLines(readout) {
   const percent = ratio => `${Math.round(ratio * 100)}%`
   const threshold = readout?.threshold ?? CI_TIMEOUT_HEADROOM_THRESHOLD
-  const head = `   CI 時間餘裕(不擋發布;protected main 最新一輪跑完的 CI,每個 job 含 matrix 每格,用到 timeout-minutes 的 ${percent(threshold)} 以上就列)`
+  const head = `   CI 時間餘裕(列出的 job 要有未結待辦的 evidence 寫一條整條等於 defense-health/ci-headroom/<job 數> 的鍵,否則 release:auto 合併前停,見下方防線健康;protected main 最新一輪跑完的 CI,每個 job 含 matrix 每格,用到 timeout-minutes 的 ${percent(threshold)} 以上就列)`
   if (!readout?.ok) {
     return [head, `   ⚠️ 讀不到:${readout?.reason || '沒有讀回'} —— 讀不到不代表沒有 job 逼近上限`]
   }
@@ -3451,7 +3453,7 @@ function readHumanDueRows() {
   return registry.defenses.filter(row => row?.humanDue)
 }
 
-export function defenseHealthForReport(repository, monitorsReadout, { read = readDefenseHealth, nowMs = Date.now() } = {}) {
+export function defenseHealthForReport(repository, monitorsReadout, { read = readDefenseHealth, nowMs = Date.now(), ciHeadroom, version = null } = {}) {
   if (defenseHealthCache && defenseHealthCache.repository === repository && nowMs - defenseHealthCache.at < MONITOR_CACHE_TTL_MS) {
     return defenseHealthCache.readout
   }
@@ -3474,6 +3476,12 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       // 人為觸發列的到期條件(清單 humanDue;BL-279 規格 (1)「需要人看由機器偵測提出」)
       humanRows: readHumanDueRows(),
       skillLastRun: skill => (absoluteGitDir ? lastSkillRun(absoluteGitDir, skill) : { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }),
+      // BL-313:合回點趨勢(governance/merge-points/ledger.json)、凍結名單變長(比 origin/main)、CI 時間餘裕 —— 每一項發現都要有人點名
+      readMergeLedger: () => readMergePointLedger(ROOT),
+      readFrozenList: file => JSON.parse(readFileSync(resolve(ROOT, file), 'utf8')),
+      ciHeadroom,
+      // 每個合回點都要有一筆:這一版的版號 + 這條分支上的合回 merge commit(defense-health classifyMergePoints)
+      version,
       // 門檻名單摘要(含 @value-role 標記數;gate-reachability baseline)
       thresholdLedger: () => readThresholdLedger(ROOT),
       // 資訊架構(BL-315):未分類 / 孤兒 / 混住 / 重複 / 未追蹤 / 到期的數量,讀法 = 跑 repository-hygiene-invariant --json
@@ -3509,11 +3517,12 @@ function printReport(workflow, observation, json) {
   const monitors = scheduledMonitorsForReport(observation.repository)
   report.scheduledMonitors = monitors.monitors
   report.scheduledMonitorListing = { ...monitors.listing, control: monitors.control, transientFailures: monitors.transientFailures ?? null }
-  // CI 時間餘裕:**只講不擋**(R97 根層;job 逼近 timeout-minutes 時先講出來,處理方式是拆平行、不調高上限)
+  // CI 時間餘裕(R97 根層;job 逼近 timeout-minutes 時先講出來,處理方式是拆平行、不調高上限)。列出的 job 是防線健康的一項發現(BL-313)
   const ciHeadroom = ciTimeoutHeadroomForReport(observation.repository)
   report.ciTimeoutHeadroom = ciHeadroom
-  // 防線健康:排程升級沒人處理的那幾支在 release:auto 合併前擋(見 executeAutomaticRelease 的 merge 段),其餘只講
-  const defenseHealth = defenseHealthForReport(observation.repository, monitors)
+  // 防線健康:每一項發現(排程升級、從沒成功過、量不到、假紅、零捕獲、技能到期、該由人看、凍結名單變長、合回點趨勢、CI 時間餘裕)
+  // 沒有未結待辦點名它的鍵 → release:auto 合併前擋(見 executeAutomaticRelease 的 merge 段)
+  const defenseHealth = defenseHealthForReport(observation.repository, monitors, { ciHeadroom, version: observation.version })
   report.defenseHealth = defenseHealth
   if (json) console.log(JSON.stringify(report, null, 2))
   else {
@@ -3726,16 +3735,17 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
 
     if (incomplete.id === 'merge') {
       invariant(observation.pullRequest, 'merge readback is incomplete and no current-branch PR was found')
-      // BL-279(rule-placement.md「觸發層級」T3 + 規格 (5)):排程連續 2 次沒綠、或 workflow_run 類防線該出手 ≥ 2 次成功 0 次,
-      // 又沒有任何未結待辦點名它 = 沒人在處理的紅燈 —— 不合併。停點登記在 release-workflow.json 合併那一步的 stops(機器正本);
-      // 判定 = defenseMergeStop(純函式,判定表在 test-defense-health.mjs)。量不到(待辦或排程讀不到)不擋:那一行照樣印「量不到」。
+      // BL-279(rule-placement.md「觸發層級」T3 + 規格 (5))+ BL-313 閉合:防線健康的每一項發現(排程連續 2 次沒綠、workflow_run 類從沒成功過、
+      // 量不到、假紅、零捕獲、技能到期、該由人看、凍結名單變長、合回點趨勢、CI 時間餘裕)沒有未結待辦點名它的鍵 = 沒人在處理 —— 不合併。
+      // 停點登記在 release-workflow.json 合併那一步的 stops(機器正本);判定 = defenseMergeStop(純函式,判定表在 test-defense-health.mjs)。
       const mergeStop = workflow.steps.find(step => step.id === 'merge')?.stops?.includes(DEFENSE_MERGE_STOP)
         ? defenseMergeStop(report.defenseHealth) : { stop: false, workflows: [] }
       if (mergeStop.stop) {
         console.log(JSON.stringify({
           status: 'DEFENSE_ESCALATION_UNTRACKED',
           workflows: mergeStop.workflows,
-          resume: '修好那支排程,或在 governance/backlog/items.json 開一項(或在既有未結項)點名那支 workflow 檔 → npm run release:auto',
+          findings: mergeStop.findings.map(item => ({ key: item.key, detail: item.detail })),
+          resume: '修好那一項,或在 governance/backlog/items.json 開一項(或在既有未結項)的 evidence 加一條「整條等於」上面 key 的字串(只寫 workflow 檔名 / job 名、寫在 title 或敘述裡、多一個字少一個字都不算;鍵帶讀數的,讀數變了要重寫)→ npm run release:auto',
         }, null, 2))
         return report
       }

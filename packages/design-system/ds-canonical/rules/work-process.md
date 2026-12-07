@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v10(2026-12-07)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v11(2026-12-07)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -40,7 +40,7 @@
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
-每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果。這是「迭代」要附的證據來源。
+每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果(怎麼記、住哪、誰讀、何時停:`scripts/agent-token-readback.mjs` 檔頭)。這是「迭代」要附的證據來源。
 
 收尾給 user 看或決定的頁照 `governance/memory/feedback_propose_discipline.md` Sub-rule 7 篩;每項先寫出它改的 UI/UX 規格 檔:行(或範例本身的畫面變化),寫不出就 AI 自查。
 
@@ -74,3 +74,4 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 | v8 | 2026-11-29 | 合回點:推最後一輪前清 pr-checks;依據段精簡 | `governance/planning/2026-11-29-work-process-evidence-v8.md` |
 | v9 | 2026-12-02 | 本機檢查由 ci-steps-for-changes 列;第 7 點除外 | `governance/planning/2026-12-02-work-process-evidence-v9.md` |
 | v10 | 2026-12-07 | 規格 = --brief 輸出,派工單只引編號;報告第一張表逐句判定 | `governance/planning/2026-12-07-work-process-evidence-v10.md` |
+| v11 | 2026-12-07 | 合回點實測指向寫入者檔頭 | `governance/planning/2026-12-07-work-process-evidence-v11.md` |
