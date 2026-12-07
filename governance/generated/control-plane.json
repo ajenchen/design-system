@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:7bc4a2254111084091d93f2e6960258b7bc902d9d5c2d6fe06c69c9ac7045bd0",
+      "hash": "sha256:2db13fd0eabb385d0775ebfe7353d2e6ed464aca007a17c03cae63adb2a1f0a7",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -710,7 +710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:40f3786576b242304588392fa050b4d3c9dae7e53a0012985e24cf0f78476f0b",
+      "hash": "sha256:6e336a7a60b95f4fcd7055af3ffd43ed7530445f7a6445aa9ccd565a8327b53d",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2919,12 +2919,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e160853f72a6699b2cfed194e99936a13905938e35b0d10cb835faf767b7af9e",
+      "hash": "sha256:1812800ae7f0e6903082b4101446e957f7c97a382d18fa83bc3b4261c6a3deb3",
       "id": "release-github-release-breaking-notes",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "size": 43578,
+      "size": 43753,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 932,
-      "hash": "sha256:4a6dc3368b86c9a6b8d84b11f42b9efac26792edf5e8ab664affee6b45fb86e7",
+      "hash": "sha256:588d8e371c9e8aa5e62e6f5740c5803fd323435a82f1eb4a073ee08ffbb634df",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
