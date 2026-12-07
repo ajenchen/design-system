@@ -9,6 +9,8 @@
 //   node scripts/backlog.mjs --generate   驗證正本 → 寫 governance/backlog/user-view.md
 //   node scripts/backlog.mjs --check      驗證正本 + 單一住處防線 + 視圖是否最新(governance:check)
 //   node scripts/backlog.mjs --selftest   對照組:真實內容要綠、每一種弄壞都要紅
+//   node scripts/backlog.mjs --scaffold BL-xxx   印出該項「原話逐句覆蓋」的列(切句照 splitSentences;已有的列保留狀態)
+//   node scripts/backlog.mjs --brief BL-xxx [BL-yyy …]   印出派工 / 核對用的原話逐字與逐句覆蓋表(派工單引這份,不另寫規格摘要)
 // 有 verifyCmd 的項可由 scripts/verify-backlog.mjs 直接重跑(OPEN / RESOLVED)。
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -85,6 +87,170 @@ export function timingHoldWithoutUserHold(item) {
     if (match) return { where: `evidence[${index}]`, text: clip(evidence[index], match) }
   }
   return null
+}
+
+// ── 原話逐句覆蓋(README 第 11 條;BL-314,2026-12-07)──────────────────────────────────────────────────────
+// 起因:BL-279 的原話「同一項領域的檢查等內容是否都要確保有足夠SSOT?這樣所有檢查等才能最新？」被 AI 的設計草稿縮成
+// 「門檻數字讀 spec / token」,規格核對又拿 AI 的對照表當基準,縮窄一路沒人抓到(user 2026-12-07:「所以可能是AI沒有強調到SSOT?」)。
+// 這一道讓 user 類待辦的原話每一句都逐字列進表、各自對到落地處或寫明去處;做完的每一句都要有落地處與核對判定。
+//
+// 切句規則 = Unicode UAX #29「Sentence Boundaries」的子集(https://www.unicode.org/reports/tr29/#Sentence_Boundaries):
+//   STerm(句末問號 / 驚嘆號 / 句號,全形與半形)之後斷,緊接的 STerm 與 Close(右引號 / 右括號)併進同一句(SB9–SB11);
+//   段落分隔之後斷(SB4;待辦原話裡換行寫成「⏎」,見 README 錨);ATerm(半形句點)不斷 —— 版號 0.1.0、縮寫會被誤斷。
+//   其餘(逗號、頓號、空白)不斷:user 用空白隔開的兩段話算同一句,AI 不得自行拆或併。
+//   唯一偏離 UAX #29 的一處:只有標點、沒有任何文字的片段(例:記錄時標示刪節的「…」)併進前一句,不自成一列。
+const SENTENCE_TERMINATORS = new Set(['。', '！', '？', '!', '?', '｡', '‼', '⁇', '⁈', '⁉'])
+const SENTENCE_CLOSERS = new Set(['」', '』', '）', ')', ']', '】', '〕', '》', '〉', '"', "'", '”', '’'])
+const PARAGRAPH_SEPARATORS = new Set(['\n', '\r', '⏎', '\u2029'])
+
+/** 純函式:把一則原話切成句子(逐字子字串,只去掉句子前後的空白與段落分隔符)。 */
+export function splitSentences(quote) {
+  const sentences = []
+  const chars = [...quote]
+  let current = ''
+  let previousEndedAtTerminator = false
+  // atTerminator:這一段是在句末符號後斷的(下一段緊接在它後面,中間沒有被丟掉的段落分隔符,才能逐字接回前一句)
+  const push = (atTerminator) => {
+    const raw = current
+    const text = raw.trim()
+    current = ''
+    if (text && !/[\p{L}\p{N}]/u.test(text) && sentences.length && previousEndedAtTerminator) sentences[sentences.length - 1] += raw.trimEnd()
+    else if (text) sentences.push(text)
+    previousEndedAtTerminator = atTerminator
+  }
+  for (let index = 0; index < chars.length; index += 1) {
+    const char = chars[index]
+    if (PARAGRAPH_SEPARATORS.has(char)) { push(false); continue }
+    current += char
+    if (!SENTENCE_TERMINATORS.has(char)) continue
+    while (index + 1 < chars.length && (SENTENCE_TERMINATORS.has(chars[index + 1]) || SENTENCE_CLOSERS.has(chars[index + 1]))) current += chars[++index]
+    push(true)
+  }
+  push(false)
+  return sentences
+}
+
+/** 一項的原話應有的列(source 序號 + 逐字句子),照原話順序。 */
+export function expectedCoverageRows(item) {
+  return (item.source || []).flatMap((source, index) => splitSentences(source.quote).map(sentence => ({ source: index, sentence })))
+}
+
+// 本規則從這一版起生效:更早做完的 user 類項(doneRef 是更早的版號)是歷史,不回頭補表。
+export const COVERAGE_FROM_VERSION = '0.1.0-beta.161'
+// doneRef 寫 commit(不是版號)的歷史項:版號比不出先後,逐項列出、附理由;只收本規則生效前就做完的,新項不得加進來。
+export const HISTORICAL_COMMIT_DONE = new Map([
+  ['BL-001', 'doneRef 3f49fd18 是 0.1.0-beta.155 合回前的分支 commit(squash 後 main 查不到),原話 2026-11-27 / 28,早於本規則'],
+])
+export const COVERAGE_STATES = ['landed', 'out-of-scope', 'pending-merge', 'open']
+const LANDING_AT_RE = /^([^\s:]+):(\d+)(?:[–-](\d+))?$/
+
+/**
+ * 這一項要不要有覆蓋表、要多齊:
+ *   'none'   不是 user 類;或本規則生效前做完的歷史項;或 user 說不做的(dropped + userHold)
+ *   'closed' done、或沒有 userHold 的 dropped(AI 收掉 user 交代的項,每一句都要交代去處)—— 每一句都要落地或有去處,而且每一列有核對判定「做到」
+ *   'open'   open / in-progress / blocked —— 表要在、句子要齊;已落地的列要驗得過,其餘可以是「待合回」或「未落地」
+ */
+export function coverageRequirement(item) {
+  if (!USER_KINDS.has(item.kind)) return 'none'
+  if (item.status === 'dropped') return item.userHold ? 'none' : 'closed'
+  if (item.status !== 'done') return 'open'
+  if (VERSION_REF.test(item.doneRef ?? '')) return compareVersions(item.doneRef, COVERAGE_FROM_VERSION) < 0 ? 'none' : 'closed'
+  return HISTORICAL_COMMIT_DONE.has(item.id) ? 'none' : 'closed'
+}
+
+/**
+ * 原話逐句覆蓋的問題清單(空 = 符合)。
+ * files:Map<repo 相對路徑, () => 檔案文字>(只收 git 追蹤或未忽略的檔;tmp/ 交接夾不算落地處)。
+ */
+export function quoteCoverageProblems(doc, files) {
+  const errors = []
+  const items = new Map(doc.items.map(item => [item.id, item]))
+  const textCache = new Map()
+  const textOf = (path) => {
+    if (!files.has(path)) return null
+    if (!textCache.has(path)) textCache.set(path, files.get(path)())
+    return textCache.get(path)
+  }
+  for (const item of doc.items) {
+    const requirement = coverageRequirement(item)
+    const rows = item.quoteCoverage
+    if (!rows) {
+      if (requirement !== 'none') fail(errors, `${item.id}: 缺 quoteCoverage(原話逐句覆蓋,README 第 11 條)—— 跑 node scripts/backlog.mjs --scaffold ${item.id} 取得逐字句子,每一句對到落地處(檔:行 + 錨點)或寫明去處`)
+      continue
+    }
+    if (!USER_KINDS.has(item.kind)) { fail(errors, `${item.id}: quoteCoverage 只給 user 類(user-directed / user-decision)`); continue }
+    const expected = expectedCoverageRows(item)
+    const length = Math.max(expected.length, rows.length)
+    let sentencesMatch = true
+    for (let index = 0; index < length; index += 1) {
+      const want = expected[index]
+      const got = rows[index]
+      if (want && got && want.source === got.source && want.sentence === got.sentence) continue
+      sentencesMatch = false
+      if (!got) fail(errors, `${item.id}: 原話 source[${want.source}] 的「${want.sentence}」沒有列進 quoteCoverage(第 ${index + 1} 列起缺)`)
+      else if (!want) fail(errors, `${item.id}: quoteCoverage 第 ${index + 1} 列「${got.sentence}」不是原話的句子(多出來的列)`)
+      else fail(errors, `${item.id}: quoteCoverage 第 ${index + 1} 列應為 source[${want.source}]「${want.sentence}」,實際 source[${got.source}]「${got.sentence}」—— 句子要逐字、照順序,不得合併、拆開或換字(切句規則見 scripts/backlog.mjs splitSentences)`)
+      break
+    }
+    if (!sentencesMatch) continue
+    rows.forEach((row, index) => {
+      const at = `${item.id}: quoteCoverage 第 ${index + 1} 列「${row.sentence.length > 24 ? `${row.sentence.slice(0, 24)}…` : row.sentence}」`
+      if (row.state === 'landed') {
+        for (const landing of row.landed) {
+          const match = LANDING_AT_RE.exec(landing.at)
+          if (!match) { fail(errors, `${at} 落地處「${landing.at}」格式要是 檔:行 或 檔:行–行`); continue }
+          const [, path, first, last] = match
+          const text = textOf(path)
+          if (text === null) { fail(errors, `${at} 落地處 ${path} 不在 repo 追蹤的檔裡(交接夾 tmp/ 不算落地處)`); continue }
+          const lineCount = text.split('\n').length
+          if (Number(last ?? first) > lineCount || Number(first) < 1) fail(errors, `${at} 落地處 ${landing.at} 超出檔案行數(${lineCount} 行)`)
+          if (!text.includes(landing.anchor)) fail(errors, `${at} 錨點「${landing.anchor}」不在 ${path} 裡 —— 落地的內容被改掉或刪掉了,重新對到落地處`)
+        }
+      } else if (row.state === 'out-of-scope') {
+        const target = items.get(row.to)
+        if (!target) fail(errors, `${at} 去處 ${row.to} 不存在`)
+        else if (row.to === item.id) fail(errors, `${at} 去處不能是自己`)
+        else if (target.status === 'dropped') fail(errors, `${at} 去處 ${row.to} 已 dropped —— 這一句就沒有任何地方接住`)
+      } else if (requirement === 'closed') {
+        fail(errors, `${at} 狀態「${row.state}」—— ${item.status} 的項每一句都要已落地(landed)或寫明去處(out-of-scope);「待合回」與「未落地」只准出現在未結項`)
+      }
+      if (requirement === 'closed' && row.review?.verdict !== '做到') {
+        fail(errors, `${at} 沒有核對判定「做到」(review)—— ${item.status} 的項每一句都要經規格核對逐列判定(rules/work-process.md 第 2 點:核對報告第一張表 = 本表逐列判定)`)
+      }
+    })
+  }
+  return errors
+}
+
+/** --scaffold:照原話重算句子,已有同一句(同 source、同字)的列保留原狀態,其餘新列標 open。 */
+export function scaffoldCoverage(item) {
+  const existing = new Map((item.quoteCoverage || []).map(row => [`${row.source}|${row.sentence}`, row]))
+  return expectedCoverageRows(item).map(row => existing.get(`${row.source}|${row.sentence}`) ?? { ...row, state: 'open' })
+}
+
+const COVERAGE_STATE_LABEL = { landed: '已落地', 'out-of-scope': '不在本項', 'pending-merge': '待合回', open: '還沒對到落地處' }
+
+/** --brief:派工 / 核對用的原話與逐句覆蓋表(markdown)。核對者把最後兩欄填上,就是核對報告的第一張表。 */
+export function renderBrief(item) {
+  const sources = (item.source || []).map((source, index) => `- source[${index}](${source.date},${source.ref}):「${source.quote}」`)
+  const rows = scaffoldCoverage(item).map((row, index) => {
+    const where = row.state === 'landed' ? row.landed.map(landing => `${landing.at}「${landing.anchor}」`).join('、')
+      : row.state === 'out-of-scope' ? `→ ${row.to}:${row.reason}`
+        : row.state === 'pending-merge' ? `(預定)${(row.planned || []).join('、')}` : (row.reason ?? '')
+    return `| ${index + 1} | source[${row.source}] | ${escapeCell(row.sentence)} | ${COVERAGE_STATE_LABEL[row.state]} | ${escapeCell(where)} | ${row.review ? escapeCell(`${row.review.verdict}(${row.review.by})`) : ''} | |`
+  })
+  return [
+    `## ${item.id}(${item.kind},${item.status})`,
+    '',
+    '規格基準 = 下面的原話逐字 + 逐句覆蓋表;title / suggestion / 派工摘要都是 AI 的整理,不是基準(rules/work-process.md 第 2 點)。',
+    '',
+    ...sources,
+    '',
+    '| # | 出處 | 原話(逐字) | 狀態 | 落地處 / 去處 | 核對判定 | 檔:行 |',
+    '|---|---|---|---|---|---|---|',
+    ...rows,
+    '',
+  ].join('\n')
 }
 
 export function validateBacklog(doc, schema) {
@@ -304,6 +470,8 @@ function repositorySnapshot(root) {
   return { files, registry }
 }
 
+const fileReaders = (files) => new Map(files.map(file => [file.path, () => file.text]))
+
 export function checkRepository(root = ROOT) {
   const doc = readJson(root, ITEMS_PATH)
   const schema = readJson(root, SCHEMA_PATH)
@@ -312,6 +480,7 @@ export function checkRepository(root = ROOT) {
   const { files, registry } = repositorySnapshot(root)
   errors.push(...scanSingleHome({ files, registry, knownIds: new Set(doc.items.map(item => item.id)) }))
   errors.push(...ledgerBacklogProblems(doc, readJson(root, LEDGER_REPO_PATH)))
+  errors.push(...quoteCoverageProblems(doc, fileReaders(files)))
   let view = ''
   try { view = readFileSync(resolve(root, VIEW_PATH), 'utf8') } catch { /* 缺檔 = 過期 */ }
   if (view !== renderUserView(doc)) fail(errors, `${VIEW_PATH} 不是最新:跑 npm run governance:generate`)
@@ -496,6 +665,83 @@ function selftest(root = ROOT) {
       expect('弄壞:帳本登記解掉的項在正本改回未結', delta(ledgerBacklogProblems(reopened, ledger)), true)
     }
   }
+  // README 第 11 條:原話逐句覆蓋(BL-314)。切句判定表 + 合成正本兩面對照 + 真實正本兩面對照。
+  {
+    const splitTable = [
+      ['兩個全形問號', '還有多少是類似情況？寫了一段期間會跑但沒人觸法根本就不跑？', ['還有多少是類似情況？', '寫了一段期間會跑但沒人觸法根本就不跑？']],
+      ['半形句點不斷(版號)', '版號 0.1.0-beta.161 要做完。', ['版號 0.1.0-beta.161 要做完。']],
+      ['半形問號、驚嘆號都斷', '要SSOT? 對! 好。', ['要SSOT?', '對!', '好。']],
+      ['右引號併進前一句', '「確保這些嗎？」這題是否也要放在CI?', ['「確保這些嗎？」', '這題是否也要放在CI?']],
+      ['連續句末符號算同一句', '真的嗎？！那就做', ['真的嗎？！', '那就做']],
+      ['⏎(原訊息換行)斷', '先列進待辦⏎真的要我看的才給我看', ['先列進待辦', '真的要我看的才給我看']],
+      ['逗號與空白不斷', '永遠符合目標 這些應該包括所有infra對吧，是嗎', ['永遠符合目標 這些應該包括所有infra對吧，是嗎']],
+      ['只有刪節號的片段併進前一句(逐字含中間空白)', '…追上最新版本的 ag grid吧? …', ['…追上最新版本的 ag grid吧? …']],
+    ]
+    for (const [label, quote, want] of splitTable) {
+      const got = splitSentences(quote)
+      // 逐字:每一句都是原話的子字串,而且接起來只少了空白與段落分隔符(沒有丟字、沒有換字)
+      const ok = JSON.stringify(got) === JSON.stringify(want) && got.every(sentence => quote.includes(sentence))
+        && got.join('').replace(/\s/g, '') === quote.replace(/[\s⏎\u2029]/g, '')
+      results.push(ok)
+      console.log(`${ok ? 'PASS' : 'FAIL'}  切句判定表:${label} → ${JSON.stringify(got)}`)
+    }
+    // 合成編號用組字串拼(寫死會被本檔自己的單一住處防線當成「指向不存在的待辦」)
+    const fakeId = (n) => ['BL', n].join('-')
+    const files = new Map([['docs/rule.md', () => '第一行\n規則:每一句都要有落地處\n第三行']])
+    const quote = '第一句要做。第二句也要做？「第三句」嗎？」接著⏎換行後一句'
+    const reviewed = { verdict: '做到', by: 'selftest(合成)' }
+    const landedRows = splitSentences(quote).map(sentence => ({ source: 0, sentence, state: 'landed', landed: [{ at: 'docs/rule.md:2', anchor: '每一句都要有落地處' }], review: reviewed }))
+    const userItem = (over) => ({ id: fakeId('900'), oldIds: [], title: '合成 user 項', kind: 'user-directed', rootCause: 'selftest-root-900', status: 'done', doneRef: COVERAGE_FROM_VERSION, order: 900, orderReason: '合成夾具', source: [{ date: '2026-12-07', quote, ref: 'selftest' }], quoteCoverage: landedRows, ...over })
+    const other = { id: fakeId('901'), oldIds: [], title: '合成去處', kind: 'engineering', rootCause: 'selftest-root-901', status: 'open', verifiedAt: 'abcdef1', evidence: ['合成夾具'], valueGate: '③', suggestion: '合成夾具' }
+    const dropped = { id: fakeId('902'), oldIds: [], title: '合成已不做', kind: 'engineering', rootCause: 'selftest-root-902', status: 'dropped', droppedReason: '合成夾具', valueGate: 'recordOnly', suggestion: '合成夾具' }
+    const covered = (item) => quoteCoverageProblems({ items: [item, other, dropped] }, files)
+    const rowsWith = (index, over) => landedRows.map((row, i) => (i === index ? { ...over(row) } : row))
+    expect('對照:做完、每一句都落地且核對「做到」', covered(userItem({})), false)
+    expect('對照:合成項過得了 schema', validateBacklog({ ...doc, items: [...doc.items, userItem({})] }, schema).filter(error => error.includes('/items/')), false)
+    expect('弄壞:少列一句', covered(userItem({ quoteCoverage: landedRows.slice(0, -1) })), true)
+    expect('弄壞:兩句併成一列', covered(userItem({ quoteCoverage: [{ ...landedRows[0], sentence: landedRows[0].sentence + landedRows[1].sentence }, ...landedRows.slice(2)] })), true)
+    expect('弄壞:句子換一個字', covered(userItem({ quoteCoverage: rowsWith(1, row => ({ ...row, sentence: row.sentence.replace('也', '都') })) })), true)
+    expect('弄壞:原話新增一則、表沒跟上', covered(userItem({ source: [{ date: '2026-12-07', quote, ref: 'selftest' }, { date: '2026-12-08', quote: '再加一句。', ref: 'selftest' }] })), true)
+    expect('弄壞:落地處的檔不存在(或在 tmp/ 交接夾)', covered(userItem({ quoteCoverage: rowsWith(0, row => ({ ...row, landed: [{ at: 'tmp/notes/brief.md:2', anchor: '每一句都要有落地處' }] })) })), true)
+    expect('弄壞:錨點不在落地檔裡', covered(userItem({ quoteCoverage: rowsWith(0, row => ({ ...row, landed: [{ at: 'docs/rule.md:2', anchor: '規則被改掉了' }] })) })), true)
+    expect('弄壞:落地行號超出檔案', covered(userItem({ quoteCoverage: rowsWith(0, row => ({ ...row, landed: [{ at: 'docs/rule.md:40', anchor: '每一句都要有落地處' }] })) })), true)
+    expect('弄壞:做完的項有一句「未落地」', covered(userItem({ quoteCoverage: rowsWith(2, row => ({ source: row.source, sentence: row.sentence, state: 'open', review: reviewed })) })), true)
+    expect('弄壞:做完的項有一句「待合回」', covered(userItem({ quoteCoverage: rowsWith(2, row => ({ source: row.source, sentence: row.sentence, state: 'pending-merge', planned: ['scripts/x.mjs'], review: reviewed })) })), true)
+    expect('對照:進行中的項有「未落地」與「待合回」', covered(userItem({ status: 'in-progress', doneRef: undefined, quoteCoverage: rowsWith(2, row => ({ source: row.source, sentence: row.sentence, state: 'pending-merge', planned: ['scripts/x.mjs'] })).map((row, i) => (i === 3 ? { source: row.source, sentence: row.sentence, state: 'open' } : row)) })), false)
+    expect('弄壞:進行中的項「已落地」那列錨點對不上(已落地的部分必齊)', covered(userItem({ status: 'in-progress', doneRef: undefined, quoteCoverage: rowsWith(0, row => ({ ...row, landed: [{ at: 'docs/rule.md:2', anchor: '不存在的錨點' }] })) })), true)
+    expect('弄壞:做完的項有一句沒有核對判定', covered(userItem({ quoteCoverage: rowsWith(1, ({ review: _review, ...row }) => row) })), true)
+    expect('弄壞:做完的項有一句核對判定「漏做」', covered(userItem({ quoteCoverage: rowsWith(1, row => ({ ...row, review: { verdict: '漏做', by: 'selftest' } })) })), true)
+    const outOfScope = (to) => rowsWith(4, row => ({ source: row.source, sentence: row.sentence, state: 'out-of-scope', to, reason: '這一句屬另一個根因', review: reviewed }))
+    expect('對照:不在本項範圍、去處存在', covered(userItem({ quoteCoverage: outOfScope(fakeId('901')) })), false)
+    expect('弄壞:去處編號不存在', covered(userItem({ quoteCoverage: outOfScope(fakeId('999')) })), true)
+    expect('弄壞:去處已 dropped', covered(userItem({ quoteCoverage: outOfScope(fakeId('902')) })), true)
+    expect('弄壞:去處是自己', covered(userItem({ quoteCoverage: outOfScope(fakeId('900')) })), true)
+    const bare = (over) => { const { quoteCoverage: _rows, ...item } = userItem(over); return item }
+    expect('弄壞:未結的 user 類項沒有表', covered(bare({ status: 'open', doneRef: undefined })), true)
+    expect(`弄壞:${COVERAGE_FROM_VERSION} 做完的 user 類項沒有表`, covered(bare({})), true)
+    expect('對照:更早版本做完的歷史項沒有表', covered(bare({ doneRef: '0.1.0-beta.160' })), false)
+    expect('弄壞:doneRef 是 commit、不在歷史名單、沒有表', covered(bare({ doneRef: 'abcdef1' })), true)
+    expect('對照:doneRef 是 commit 的歷史項(HISTORICAL_COMMIT_DONE)沒有表', covered(bare({ id: [...HISTORICAL_COMMIT_DONE.keys()][0], doneRef: 'abcdef1' })), false)
+    expect('弄壞:AI 收掉(dropped、沒有 userHold)的 user 類項沒有表', covered(bare({ status: 'dropped', doneRef: undefined, droppedReason: '合成夾具' })), true)
+    expect('對照:user 說不做(dropped + userHold)的項沒有表', covered(bare({ status: 'dropped', doneRef: undefined, droppedReason: '合成夾具', userHold: { date: '2026-12-07', quote: '不用做', ref: 'selftest' } })), false)
+    expect('弄壞:schema —「已落地」卻沒有落地處', validateBacklog({ ...doc, items: [...doc.items, userItem({ quoteCoverage: rowsWith(0, ({ landed: _landed, ...row }) => row) })] }, schema), true)
+    // 真實正本:拿掉某一項的最後一列 → 紅且點名它;做完的項把一列的核對判定拿掉 → 紅
+    const repoFiles = fileReaders(snapshot.files)
+    const realBase = quoteCoverageProblems(doc, repoFiles)
+    expect('原樣:原話逐句覆蓋(真實正本)', realBase, null)
+    const probe = doc.items.find(item => coverageRequirement(item) !== 'none' && item.quoteCoverage?.length)
+    const closedProbe = doc.items.find(item => coverageRequirement(item) === 'closed' && item.quoteCoverage?.length)
+    if (!probe || !closedProbe) { results.push(false); console.log('FAIL  原話逐句覆蓋真實對照:正本裡找不到有表的 user 類項(儀器失效:沒有樣本)') } else {
+      const cut = clone(); cut.items.find(item => item.id === probe.id).quoteCoverage.pop()
+      const cutErrors = quoteCoverageProblems(cut, repoFiles).filter(error => !realBase.includes(error))
+      results.push(cutErrors.some(error => error.startsWith(`${probe.id}: `)))
+      console.log(`${cutErrors.length ? 'PASS' : 'FAIL'}  弄壞:${probe.id} 拿掉最後一列 → ${cutErrors.length ? `紅(${cutErrors[0].slice(0, 80)}…)` : '綠'}`)
+      const unreviewed = clone(); delete unreviewed.items.find(item => item.id === closedProbe.id).quoteCoverage[0].review
+      const unreviewedErrors = quoteCoverageProblems(unreviewed, repoFiles).filter(error => !realBase.includes(error))
+      results.push(unreviewedErrors.some(error => error.startsWith(`${closedProbe.id}: `)))
+      console.log(`${unreviewedErrors.length ? 'PASS' : 'FAIL'}  弄壞:${closedProbe.id}(${closedProbe.status})第 1 列拿掉核對判定 → ${unreviewedErrors.length ? '紅' : '綠'}`)
+    }
+  }
   const failed = results.filter(ok => !ok).length
   console.log(`\n═══ backlog selftest ${results.length - failed}/${results.length} PASS ═══`)
   return failed === 0
@@ -519,6 +765,16 @@ if (isMain) {
       console.log('Backlog PASS: 正本、單一住處、視圖皆一致')
     } else if (mode === '--selftest') {
       if (!selftest(root)) process.exit(1)
+    } else if (mode === '--scaffold' || mode === '--brief') {
+      const doc = readJson(root, ITEMS_PATH)
+      const ids = process.argv.slice(3).filter(arg => /^BL-\d{3}$/.test(arg))
+      if (!ids.length) throw new Error(`${mode} 要給至少一個 BL 編號`)
+      for (const id of ids) {
+        const item = doc.items.find(entry => entry.id === id)
+        if (!item) throw new Error(`${id} 不在 ${ITEMS_PATH}`)
+        if (!USER_KINDS.has(item.kind)) throw new Error(`${id} 是 ${item.kind},原話逐句覆蓋只給 user 類`)
+        console.log(mode === '--scaffold' ? JSON.stringify(scaffoldCoverage(item), null, 2) : renderBrief(item))
+      }
     } else if (mode === '--decisions') {
       const doc = readJson(root, ITEMS_PATH)
       const errors = validateBacklog(doc, readJson(root, SCHEMA_PATH))
@@ -529,7 +785,7 @@ if (isMain) {
       // 出題前先對一次:下面這些是 user 說過不用管 / 已定案的事,新題目碰到同一件事就不要出(README 第 8 條)
       for (const item of doc.items.filter(entry => entry.userHold)) console.log(`不得再問\t${item.id}\t${item.rootCause}\t「${item.userHold.quote.slice(0, 40)}」`)
     } else {
-      console.error('用法: node scripts/backlog.mjs --generate|--check|--selftest|--decisions [--root <dir>]')
+      console.error('用法: node scripts/backlog.mjs --generate|--check|--selftest|--decisions|--scaffold BL-xxx|--brief BL-xxx … [--root <dir>]')
       process.exit(2)
     }
   } catch (error) {
