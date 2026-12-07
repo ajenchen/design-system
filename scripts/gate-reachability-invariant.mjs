@@ -1373,7 +1373,9 @@ console.log(`規則出處(@implements;rule-placement.md「觸發層級」落地�
 for (const error of traceErrors) console.log(`  ✗ ${error}`)
 for (const error of traceDiff.quoteErrors) console.log(`  ✗ ${error}`)
 for (const error of textOnlyErrors) console.log(`  ✗ ${error}`)
-console.log(`  反方向:規則檔 ${ruleFiles.length} 份、${coverage.units.length} 段(標題自己的文字 + 每一列 M-rule);有實作或列「只有文字」${coverage.units.length - coverage.uncovered.length} 段;textOnlyRules ${textOnlyRules.length} 筆`)
+console.log(`  反方向:規則檔 ${ruleFiles.length} 份、${coverage.units.length} 段(標題自己的文字 + 每一列 M-rule);有實作或列「只有文字」${coverage.units.length - uncoveredAll.length} 段;還沒逐段判(在下一行名單內,沒有實作宣告)${uncoveredAll.length - coverage.uncovered.length} 段;textOnlyRules ${textOnlyRules.length} 筆`)
+// ↑ 2026-12-07(0.1.0-beta.161):原本印 units − coverage.uncovered,而 coverage.uncovered 已濾掉名單內未判的檔(:1154),
+//   於是 2262 段沒判過的也被印成「有實作」(M37:沒判 ≠ 有覆蓋)。改成兩個數分開印;判紅綠的邏輯沒變。
 if (ruleCoverageNowClean.length) console.log(`↓ 反方向已判完、可移出 ruleCoveragePending 的規則檔 ${ruleCoverageNowClean.length} 份:${ruleCoverageNowClean.slice(0, 6).join(', ')}${ruleCoverageNowClean.length > 6 ? ' …' : ''} → 跑 --update-baseline`)
 console.log(`  反方向名單:既有規則檔還沒逐段判完 ${[...ruleCoveragePendingListed].filter((f) => !f.includes('/Synthetic/')).length} 份(帶到期日,id = coverage:<檔>);名單外的檔(含新增)照常判`)
 for (const ref of coverage.uncovered) console.log(`  ✗ 規則段落沒有任何實作、也沒列「只有文字、沒有機械面」:${ref} —— 寫實作並宣告 @implements,或在 failure-class-registry.json textOnlyRules 加 { ref, sha, reason }`)
