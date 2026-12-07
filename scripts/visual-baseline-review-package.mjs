@@ -182,6 +182,9 @@ function writeReviewPackage({ scenarios, readCommitted, readNew, committedFiles,
       attribution: {
         verdict: a.verdict,
         pct: a.pct ?? null,
+        exactChangedPixels: a.exactChangedPixels ?? null, // 參考重拍 → 新圖 逐像素變動數(門檻 0)
+        oldRgbaSha256: a.oldRgbaSha256 ?? null, //           參考重拍圖的像素指紋(BL-310 決定路比「已提交基準 = 參考重拍」)
+        newRgbaSha256: a.newRgbaSha256 ?? null, //           歸因比的新圖的像素指紋(BL-310 決定路比「= 審核包的新圖」)
         componentDir: a.componentDir ?? null,
         componentCommits: a.componentCommits ?? [],
         sharedLayerCommits: a.sharedLayerCommits ?? [],

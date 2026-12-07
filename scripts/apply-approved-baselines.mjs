@@ -3,13 +3,14 @@
  * @gate-contract
  *   保證: 只有兩種新圖會被寫進 curated/,而且 sha256 都與核准清單寫的那張完全相同:
  *        (1) user 逐張說了「可以改」的那張;
- *        (2) 一則已拍板的 UI/UX 決定(待辦項 done、user 原話逐字在該項 source / evidence)造成的那張 —— 審核包歸因裡它的變動
+ *        (2) 一則已拍板的 UI/UX 決定(待辦項 done、user 原話逐字在該項 source)造成的那張 —— 審核包歸因裡它的變動
  *            只來自訊息列了該項編號的 commit,拍照區間裡也沒有別的 commit 改過決定畫面的檔(BL-310)。
  *        沒被核准的、核准的不是這張的、審核後已提交基準或「拍的那棵樹的預覽內容」又變了的、歸因原因沒查出來的 —— 一張都不動
  *   紅: scripts/test-apply-approved-baselines.mjs 在隔離的 git 夾具裡逐面驗:不認得的檔名 / after sha256 對不上 / 審核包裡的圖被換過 /
  *       審核後已提交基準又變了 / 核准沒有變動的圖 / 原話是問句、否定或沒有「可以改」/ 時間沒有時區或在未來 / suspicious 沒寫原因 /
  *       拍完之後預覽看得見的檔又改了(已提交或工作區)/ 重複條目 / 一批裡混一筆壞的;決定路另驗:區間裡混一個沒列編號、改了決定畫面
- *       的檔的 commit(歸因範圍內或外)/ 依賴版本變了 / 待辦項不是 done / 原話不在案 / 原話是問句 / 歸因判 identical / 已提交基準
+ *       的檔的 commit(歸因範圍內或外)/ 依賴版本變了 / 待辦項不是 done / 原話不在 source(含只在 evidence 引號裡)/ 原話是問句 /
+ *       參考重拍 → 新圖 逐像素沒變 / 已提交基準
  *       落後參考樹 / 歸因與本機 git 或 manifest 對不上 → 全部拒絕(exit 1)、指名是哪一張哪一條,且 curated/ 一個位元組都不動
  *   綠: 合格核准只換被核准的那幾張、寫完逐張讀回 sha256 相等、未核准的圖位元組不變;--dry-run 什麼都不寫;
  *       決定路只由那則決定的 commit 改出來的圖照樣套用(版號升級只動 workspace 版號的鎖檔不算依賴變動),收據記決定出處;
@@ -40,17 +41,20 @@
  *       { "file": "dropdownmenu-basic.png",                       ← 第二種:綁一則已拍板的 UI/UX 決定(沒有 userVerbatim / approvedAt)
  *         "reviewedAfterSha256": "<審核包這張的 afterSha256>",
  *         "reviewedBeforeSha256": "<審核包這張的 beforeSha256;新增場景為 null>",
- *         "decision": { "backlogId": "BL-270", "userVerbatim": "<user 拍板那句,逐字,與待辦項 source / evidence 裡的一字不差>" } } ] }
+ *         "decision": { "backlogId": "BL-270", "userVerbatim": "<user 拍板那句,逐字,與待辦項 source[].quote 裡的一字不差>" } } ] }
  *   --dry-run          只驗證、印出會換哪幾張,不寫任何檔
  *
  * 「已拍板決定」那一路(BL-310)多驗三件事,任一不過 → 拒絕並指名原因,那張照舊要 user 逐張說「可以改」:
- *   (a) 決定在案:git HEAD 的 governance/backlog/items.json 裡該項 status = done;原話逐字是該項 source[].quote 的一個完整子句,
- *       或 evidence 裡「user …「原話」」那種引號內的一個完整子句(前後是標點或頭尾,不收半句 —— 「不可以改」不能截成「可以改」);
- *       原話是問句不算(M36:問句 ≠ 同意)
+ *   (a) 決定在案:git HEAD 的 governance/backlog/items.json 裡該項 status = done;原話逐字是該項 source[].quote 的一個完整子句
+ *      (前後是標點或頭尾,不收半句 —— 「不可以改」不能截成「可以改」)。只認 source:evidence 是 AI 寫的查證紀錄,裡面的引號
+ *       可能是決策頁文字、AI 推導或 user 否決的提案,一律不算原話。原話或它所在的那則 source 是問句不算(M36:問句 ≠ 同意)
  *   (b) 這張的變動只來自那則決定:審核包 attribution/report.json(visual-baseline-diff-report.mjs 的輸出)這一列必須與 manifest 相同、
- *       與本機 git 在同一區間(歸因參考 commit..拍照 commit)算出的 commit 相同;歸因判 approved-change-candidate 或 within-budget
- *      (identical = 參考樹重拍與新圖一樣,變動不是區間內的 commit 造成的;其餘量不到或原因不明);審核包的前後差異(已提交基準 → 新圖)
- *       與歸因的差異(參考重拍 → 新圖)感知差異% 相同 —— 不同代表已提交基準本身落後參考樹,那一段不是這個決定造成的;
+ *       與本機 git 在同一區間(歸因參考 commit..拍照 commit)算出的 commit 相同;歸因判 identical / within-budget /
+ *       approved-change-candidate(identical 只是感知門檻 0.1 下 0 個像素,肉眼看不出的決定改動 —— 例如 BL-270 線粗 —— 就落在這格;
+ *       new-scenario 沒有參考可比,其餘量不到或原因不明);參考重拍 → 新圖 逐像素(門檻 0)至少變了一個像素(歸因列 exactChangedPixels,
+ *       而且歸因比的新圖就是審核包這張新圖:像素指紋 newRgbaSha256 = changes/<主檔名>/after.png);
+ *       已提交基準(審核包 changes/<主檔名>/before.png)與參考重拍逐像素相同(像素指紋 = 歸因列 oldRgbaSha256)—— 不同代表已提交
+ *       基準本身落後參考樹(門檻下的落後也算),那一段不是這個決定造成的;
  *       區間裡改到這張歸因範圍(元件目錄 + 共用層 SHARED_LAYER_DIRS)內決定畫面的檔的 commit 全部列了該項編號,而且至少一個
  *   (c) 歸因範圍外也沒有別的決定畫面的檔參與:區間裡沒有任何沒列該項編號的 commit 改過 PRODUCT_VISIBLE 的檔、vite 設定或
  *       第三方依賴版本(package-lock.json 的 node_modules/ 條目;只改 workspace 自己版號的升版 commit 不算)。歸因報告沒有逐張的
@@ -86,7 +90,7 @@ import { runClosedGit } from '../packages/governance/src/closed-tool-execution.m
 import { prepareVisualBaselineFile, resolveVisualBaselinePath } from './lib/governance-visual-baselines.mjs'
 import { prepareRuntimeEvidenceFile } from './lib/governance-runtime-evidence.mjs'
 import { PRODUCT_VISIBLE } from './release-orchestrator.mjs'
-import { SHARED_LAYER_DIRS } from './visual-baseline-diff-report.mjs'
+import { SHARED_LAYER_DIRS, rgbaDigest } from './visual-baseline-diff-report.mjs'
 import {
   APPROVABLE_STATUSES,
   BLOCKING_VERDICTS,
@@ -109,18 +113,18 @@ const DECISION_REQUIRED = Object.freeze(['backlogId', 'userVerbatim'])
 export const BACKLOG_PATH = 'governance/backlog/items.json'
 const BACKLOG_ID = /^BL-\d+$/
 /**
- * 決定路只收這兩種歸因:approved-change-candidate(超過門檻、元件有 commit)與 within-budget(有差異、在門檻內 —— 線粗這類小改動
- * 多半落在這一格)。identical = 參考樹重拍就已經是這張,變動不是區間內的 commit 造成的(多半是已提交基準落後);
- * new-scenario 沒有參考可比;BLOCKING_VERDICTS 是量不到或原因不明。這幾種都要 user 看。
+ * 決定路收這三種歸因:identical(感知門檻 0.1 下 0 個像素 —— 不等於逐像素相同;BL-270 線粗這類肉眼看不出的改動實測落在這一格)、
+ * within-budget(門檻內)、approved-change-candidate(超過門檻、元件有 commit)。「逐像素有沒有變」另由歸因列的
+ * exactChangedPixels(門檻 0)判,不看這個分類。new-scenario 沒有參考可比;BLOCKING_VERDICTS 是量不到或原因不明 —— 都要 user 看。
  */
-export const DECISION_VERDICTS = Object.freeze(['approved-change-candidate', 'within-budget'])
+export const DECISION_VERDICTS = Object.freeze(['identical', 'within-budget', 'approved-change-candidate'])
 const LOCKFILE = 'package-lock.json'
 /**
  * 決定路的「決定畫面的檔」:PRODUCT_VISIBLE(SSOT)+ Storybook 建置時載入的 vite 設定(根目錄與套件的 vite.config.*,
  * PRODUCT_VISIBLE 沒涵蓋)。package-lock.json 另判(lockDependenciesChanged:只看第三方依賴條目)。
  * 不含 scripts/visual-assertions.json 與截圖程式:歸因那一步把今天的這兩份蓋進參考樹(visual-regression.yml「Recapture the
  * reference commit」),兩次重拍用同一份,它們的改動不會出現在「參考重拍 → 新圖」的差異裡;已提交基準與參考樹之間的落差另由
- * 「感知差異% 相同」那一條擋。
+ * 「已提交基準與參考重拍逐像素相同」那一條擋。
  */
 export const DECISION_WINDOW_INPUTS = Object.freeze([
   ...PRODUCT_VISIBLE,
@@ -210,58 +214,50 @@ export function affirmativeApproval(verbatim) {
   return { ok: false, reason: `沒有一處肯定的「${APPROVAL_PHRASE}」(${reasons.join(';')})—— 問句與否定不算核准(M36)` }
 }
 
-/** 「…」引號裡的內容(可巢狀:外層與內層各算一段)。 */
-function quoteSpans(text) {
-  const spans = []
-  const open = []
-  for (let i = 0; i < text.length; i += 1) {
-    if (text[i] === '「') open.push(i)
-    else if (text[i] === '」' && open.length) spans.push({ start: open.pop() + 1, end: i })
-  }
-  return spans
-}
-
 /** 子句邊界:標點、空白、引號、括號。原話必須是一個(或數個)完整子句,不收半句。 */
 const CLAUSE_EDGE = /[\s,，。.;；:：!！?？、「」『』()（）]/u
-function clauseBounded(text, needle) {
+function clauseMatches(text, needle) {
+  const found = []
   for (let i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + 1)) {
     const before = i === 0 ? '' : text[i - 1]
     const after = text[i + needle.length] ?? ''
     const startOk = before === '' || CLAUSE_EDGE.test(before) || CLAUSE_EDGE.test(needle[0])
     const endOk = after === '' || CLAUSE_EDGE.test(after) || CLAUSE_EDGE.test(needle[needle.length - 1])
-    if (startOk && endOk) return true
+    if (startOk && endOk) found.push(i)
   }
-  return false
+  return found
 }
 
-/** evidence 裡的引號要是 user 說的:同一句裡、「 前面 40 個字內要有「user」(待辦正本記原話的寫法:「user 回「…」」「user 2026-12-06 00:12「…」」)。 */
-const USER_MARK = /user/i
-const SENTENCE_END = /[。;；\n]/u
-function userQuoteSpans(text) {
-  return quoteSpans(text).filter(({ start }) => {
-    const lead = text.slice(Math.max(0, start - 1 - 40), start - 1)
-    const sameSentence = lead.split(SENTENCE_END).pop()
-    return USER_MARK.test(sameSentence)
-  }).map(({ start, end }) => text.slice(start, end))
+/** 原話所在的那一句(到句末標點為止,含問號):「…就沒問題,對吧？」裡的「…就沒問題」整句是在問,不算拍板。 */
+const SENTENCE_TERMINATOR = /[。！!？?\n]/u
+function sentenceAround(text, start, end) {
+  let from = start
+  while (from > 0 && !SENTENCE_TERMINATOR.test(text[from - 1])) from -= 1
+  let to = end
+  while (to < text.length && !SENTENCE_TERMINATOR.test(text[to])) to += 1
+  return text.slice(from, Math.min(text.length, to + 1))
 }
 
 /**
- * 原話在不在待辦項的紀錄裡(BL-310 (a)):逐字、完整子句,出現在 source[].quote(整段都是 user 原話)
- * 或 evidence 裡 user 的引號內。回傳 { ok, where }(where = 'source[0].quote' / 'evidence[1]')。
+ * 原話在不在待辦項的紀錄裡(BL-310 (a)):只認該項 source 陣列 —— 待辦正本記 user 逐字原話的欄位
+ *(governance/backlog/README.md 第 3 條:source = 逐字原話 + 日期 + 出處)。原話必須是某一則 source[].quote 的完整子句
+ *(前後是標點或頭尾,不收半句 ——「不可以改」不能截成「可以改」),而且它所在的那一句不是問句(「…就沒問題,對吧？」裡的
+ * 「…就沒問題」不算拍板,M36)。evidence 是 AI 寫的查證紀錄,裡面的引號可能是決策頁的 AI 文字、AI 推導或 user 否決的提案
+ *(規格核對 BL-015 evidence 真例),一律不算 user 原話。回傳 { ok, where }(where = 'source[0].quote')。
  */
 export function verbatimOnRecord(item, verbatim) {
   if (typeof verbatim !== 'string' || !verbatim.trim()) return { ok: false, reason: '原話是空的' }
-  const places = []
-  ;(Array.isArray(item?.source) ? item.source : []).forEach((source, index) => {
-    if (typeof source?.quote === 'string') places.push({ where: `source[${index}].quote`, texts: [source.quote] })
-  })
-  ;(Array.isArray(item?.evidence) ? item.evidence : []).forEach((text, index) => {
-    if (typeof text === 'string') places.push({ where: `evidence[${index}]`, texts: userQuoteSpans(text) })
-  })
-  for (const place of places) {
-    if (place.texts.some((text) => clauseBounded(text, verbatim))) return { ok: true, where: place.where }
+  const sources = Array.isArray(item?.source) ? item.source : []
+  let questionAt = null
+  for (const [index, source] of sources.entries()) {
+    if (typeof source?.quote !== 'string') continue
+    for (const at of clauseMatches(source.quote, verbatim)) {
+      if (!isQuestion(sentenceAround(source.quote, at, at + verbatim.length))) return { ok: true, where: `source[${index}].quote` }
+      questionAt ??= index
+    }
   }
-  return { ok: false, reason: '原話不在該項的 source[].quote 或 evidence 的 user 引號裡(要逐字、完整子句;半句或 AI 轉述不算)' }
+  if (questionAt !== null) return { ok: false, reason: `原話在 source[${questionAt}].quote 裡所在的那一句是問句,不算拍板(M36:問句 ≠ 同意)` }
+  return { ok: false, reason: '原話不在該項 source[].quote 裡(只認 source 的逐字原話、完整子句;evidence 的引文、半句、AI 轉述都不算)' }
 }
 
 /** 決定那句是不是問句(與「可以改」那一路同一份問句標記;寧可錯擋,錯擋只是改回逐張給 user 看)。 */
@@ -384,7 +380,7 @@ const commitList = (commits) => commits.map((commit) => `${commit.sha.slice(0, 8
 /**
  * 決定路的一張圖(BL-310 (a)(b)(c))。不過的每一條都推進 errors、指名原因;全過回傳收據要記的決定出處。
  */
-function checkDecisionEntry({ repoRoot, label, entry, image, manifest, context, errors }) {
+function checkDecisionEntry({ repoRoot, packageDir, label, entry, image, manifest, context, errors }) {
   const fail = (message) => errors.push(`${label}:${message} → 這張照舊要 user 逐張說「${APPROVAL_PHRASE}」`)
   if (!exactKeys(entry.decision, DECISION_REQUIRED, [], `${label} 的 decision`, errors)) return null
   const { backlogId, userVerbatim } = entry.decision
@@ -411,16 +407,44 @@ function checkDecisionEntry({ repoRoot, label, entry, image, manifest, context, 
   const mine = image.attribution || {}
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
   if (!same(row.verdict, mine.verdict) || !same(row.pct, mine.pct) || !same(row.componentDir, mine.componentDir)
+    || !same(row.exactChangedPixels, mine.exactChangedPixels) || !same(row.oldRgbaSha256, mine.oldRgbaSha256) || !same(row.newRgbaSha256, mine.newRgbaSha256)
     || !same(row.componentCommits ?? [], mine.componentCommits) || !same(row.sharedLayerCommits ?? [], mine.sharedLayerCommits)) {
     fail('審核包的 attribution/report.json 與 manifest 這一張的歸因對不上(包被換過)')
     return null
   }
   if (!DECISION_VERDICTS.includes(row.verdict)) {
-    fail(`歸因判 ${row.verdict}:決定路只收 ${DECISION_VERDICTS.join(' / ')}(identical = 參考樹重拍就是這張、變動不是區間內的 commit 造成的;其餘沒有參考可比或量不到)`)
+    fail(`歸因判 ${row.verdict}:決定路只收 ${DECISION_VERDICTS.join(' / ')}(new-scenario 沒有參考可比;其餘量不到或原因不明)`)
     return null
   }
-  if (typeof image.perceptualPct !== 'number' || image.perceptualPct !== row.pct) {
-    fail(`審核包的差異(已提交基準 → 新圖)${image.perceptualPct}% ≠ 歸因的差異(參考重拍 → 新圖)${row.pct}%:已提交基準本身落後參考樹,那一段不是這個決定造成的`)
+  // 逐像素有變:參考重拍 → 新圖 門檻 0 的變動像素數 > 0(identical 只代表感知門檻下 0,不代表沒變)
+  if (!Number.isInteger(row.exactChangedPixels) || row.exactChangedPixels <= 0) {
+    fail(`歸因列的逐像素變動數(參考重拍 → 新圖,門檻 0)是 ${JSON.stringify(row.exactChangedPixels ?? null)}:區間內的 commit 沒有改出任何像素(或舊版歸因沒有這一欄),證不出這張的變動是這個決定造成的`)
+    ok = false
+  }
+  // 直接比像素指紋(M37:不拿感知差異% 當代理):
+  //   歸因比的新圖 = 審核包的新圖(changes/<主檔名>/after.png,先驗它就是 manifest 的 afterSha256)—— 逐像素變動數才是這張的;
+  //   已提交基準(changes/<主檔名>/before.png,先驗它就是 beforeSha256)= 參考重拍 —— 已提交基準沒落後參考樹
+  const pictureDigest = (name, expected) => {
+    const path = join(packageDir, 'changes', reviewStem(image.file), name)
+    if (!existsSync(path)) return null
+    const bytes = readFileSync(path)
+    if (sha256(bytes) !== expected) return null
+    try { return rgbaDigest(PNG.sync.read(bytes)) } catch { return null }
+  }
+  const freshDigest = pictureDigest('after.png', image.afterSha256)
+  const committedDigest = pictureDigest('before.png', image.beforeSha256)
+  if (!SHA256.test(row.newRgbaSha256 || '') || !freshDigest || freshDigest !== row.newRgbaSha256) {
+    fail('歸因比的新圖不是審核包這張新圖(像素指紋 newRgbaSha256 缺或對不上):逐像素變動數講的不是這張')
+    ok = false
+  }
+  if (!SHA256.test(row.oldRgbaSha256 || '')) {
+    fail('歸因列沒有參考重拍圖的像素指紋 oldRgbaSha256(舊版歸因):比不了已提交基準有沒有落後參考樹')
+    ok = false
+  } else if (!committedDigest) {
+    fail(`審核包缺 changes/${reviewStem(image.file)}/before.png 或它不是 manifest 的舊圖:比不了已提交基準有沒有落後參考樹`)
+    ok = false
+  } else if (committedDigest !== row.oldRgbaSha256) {
+    fail('已提交基準與參考重拍不是逐像素相同:已提交基準本身落後參考樹,那一段不是這個決定造成的(門檻下的落後也算)')
     ok = false
   }
   const componentDir = row.componentDir ?? null
@@ -527,7 +551,7 @@ export function planApprovedBaselines({ repoRoot, packageDir, approvals, now = n
     let decision = null
     if (byDecision) {
       context ??= decisionContext(repoRoot, packageDir, manifest)
-      decision = checkDecisionEntry({ repoRoot, label, entry, image, manifest, context, errors })
+      decision = checkDecisionEntry({ repoRoot, packageDir, label, entry, image, manifest, context, errors })
     } else {
       const approval = affirmativeApproval(entry.userVerbatim)
       if (!approval.ok) errors.push(`${label}:${approval.reason}`)

@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import { ApprovalRefused, affirmativeApproval, applyApprovedBaselines, captureProgramClosure, isQuestion, listsBacklogId, lockDependencyEntries, verbatimOnRecord } from './apply-approved-baselines.mjs'
 import { buildReviewPackage, compareToCommitted, sha256 } from './visual-baseline-review-package.mjs'
+import { classifyDiff, exactChangedPixels, rgbaDigest } from './visual-baseline-diff-report.mjs'
 
 const CURATED = 'infra/governance/baseline/visual/curated'
 const hermetic = (home) => ({ ...process.env, HOME: home, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', LC_ALL: 'C', GIT_AUTHOR_NAME: 'f', GIT_AUTHOR_EMAIL: 'f@example.invalid', GIT_COMMITTER_NAME: 'f', GIT_COMMITTER_EMAIL: 'f@example.invalid' })
@@ -222,8 +223,9 @@ try {
   const DECIDED = '箭頭跟旁邊主圖示同粗就沒問題'
   const decidedItem = (patch = {}) => ({
     id: 'BL-270', status: 'done', doneRef: '0.1.0-beta.161', title: '下拉箭頭跟主圖示同粗',
+    source: [{ date: '2026-12-06', quote: `看過查證了。${DECIDED}。`, ref: '對話 2026-12-06 00:12' }],
     evidence: [
-      `2026-12-06 決定:user 先問「我們不同尺寸的icon都同粗嗎？」;AI 查證後 user 回「${DECIDED}」(2026-12-06 00:12)。規格 button.spec.md「下拉箭頭的尺寸」同步`,
+      '2026-12-06 決定:user 先問「我們不同尺寸的icon都同粗嗎？」;決策頁寫「下拉箭頭線粗維持 1.33px」;規格 button.spec.md「下拉箭頭的尺寸」同步',
     ],
     ...patch,
   })
@@ -231,8 +233,12 @@ try {
   const dFresh = { 'a.png': dCommitted['a.png'], 'x.png': png(ink(4)), 'v.png': png(ink(5)) }
   const dScenarios = [['a', X_DIR], ['x', X_DIR], ['v', Y_DIR]].map(([stem]) => ({ id: `design-system-components-${stem}--x`, file: `${stem}.png` }))
   const dDirs = { 'a.png': X_DIR, 'x.png': X_DIR, 'v.png': Y_DIR }
-  const xPct = compareToCommitted(dCommitted['x.png'], dFresh['x.png']).perceptualPct
-  const decisionFixture = ({ inject = [], item = decidedItem(), decisionTouches = X_DIR, sharedDecisionCommit = true, rowPatch = {}, verdicts: verdictPatch = {} } = {}) => {
+  // 肉眼看不出的變動:一個像素只差 8/255 —— pixelmatch 0.1 判 0(歸因 identical),逐像素是 1
+  const faint = (base, at = 200) => (p) => { base?.(p); p.data[at * 4] = 247 }
+  const decisionFixture = ({ inject = [], item = decidedItem(), decisionTouches = X_DIR, sharedDecisionCommit = true, rowPatch = {}, verdicts: verdictPatch = {}, fresh: freshPatch = {}, referenceShot = {} } = {}) => {
+    // fresh = 拍照 commit 的新圖;referenceShot = 參考 commit 重拍(預設 = 已提交基準,即已提交基準沒落後參考樹)
+    const freshOf = { ...dFresh, ...freshPatch }
+    const referenceOf = { ...dCommitted, ...referenceShot }
     const repo = join(base, `drepo-${++counter}`)
     mkdirSync(repo)
     gitIn(repo, ['init', '-q'])
@@ -270,9 +276,11 @@ try {
     const report = {
       oldSource: 'reference', sinceRef: reference, counts: {},
       scenarios: dScenarios.map((s) => {
-        const verdict = verdictPatch[s.file] ?? (s.file === 'a.png' ? 'identical' : s.file === 'x.png' ? 'within-budget' : 'approved-change-candidate')
-        const pct = s.file === 'x.png' ? xPct : (s.file === 'a.png' ? 0 : compareToCommitted(dCommitted[s.file], dFresh[s.file]).perceptualPct)
-        return { file: s.file, id: s.id, verdict, pct, componentDir: dDirs[s.file], componentCommits: oneline([dDirs[s.file]]), sharedLayerCommits: oneline(SHARED), ...(rowPatch[s.file] || {}) }
+        // 與 visual-baseline-diff-report.mjs 同一套量法:參考重拍 → 新圖
+        const oldPng = PNG.sync.read(referenceOf[s.file]), newPng = PNG.sync.read(freshOf[s.file])
+        const measured = classifyDiff(oldPng, newPng)
+        const verdict = verdictPatch[s.file] ?? (measured.verdict === 'content-change' ? 'approved-change-candidate' : measured.verdict)
+        return { file: s.file, id: s.id, verdict, pct: measured.pct, exactChangedPixels: exactChangedPixels(oldPng, newPng), oldRgbaSha256: rgbaDigest(oldPng), newRgbaSha256: rgbaDigest(newPng), componentDir: dDirs[s.file], componentCommits: oneline([dDirs[s.file]]), sharedLayerCommits: oneline(SHARED), ...(rowPatch[s.file] || {}) }
       }),
     }
     for (const row of report.scenarios) report.counts[row.verdict] = (report.counts[row.verdict] || 0) + 1
@@ -283,14 +291,14 @@ try {
     const manifest = buildReviewPackage({
       scenarios: dScenarios,
       readCommitted: (file) => dCommitted[file] ?? null,
-      readNew: (file) => dFresh[file] ?? null,
+      readNew: (file) => freshOf[file] ?? null,
       committedFiles: Object.keys(dCommitted),
       attribution: { dir: attributionDir, report },
       source: { repository: 'owner/repo', runId: '2', runAttempt: '1', event: 'push', ref: 'refs/heads/fix/x', commit, referenceRef: reference, request: null },
       outDir: packageDir,
       generatedAt: '2026-12-07T00:00:00.000Z',
     })
-    return { repo, packageDir, manifest, reference, commit }
+    return { repo, packageDir, manifest, reference, commit, report }
   }
   const step = (message, fn) => Object.assign(fn, { message })
   const decisionEntry = (manifest, file, decision = {}) => ({
@@ -330,16 +338,29 @@ try {
     assert.equal(x.userVerbatim, DECIDED)
     assert.equal(x.approvedAt, null)
     assert.equal(x.decision.backlogId, 'BL-270')
-    assert.equal(x.decision.verbatimFoundIn, 'governance/backlog/items.json BL-270.evidence[0]')
+    assert.equal(x.decision.verbatimFoundIn, 'governance/backlog/items.json BL-270.source[0].quote')
     assert.equal(x.decision.referenceCommit, ctx.reference)
     assert.deepEqual(x.decision.commits.map((c) => c.subject), ['主圖示線粗常數', 'BL-270 下拉箭頭線粗改成跟旁邊主圖示同粗'], '兩個決定的 commit 都記(編號只在內文的那個也算)')
     assert.equal(v.approvedBy, 'user-verbatim')
     assert.equal(v.decision, null)
   })
-  face('合格(決定路):原話取自 source[].quote 的一個完整子句', () => {
-    const ctx = decisionFixture({ item: decidedItem({ evidence: [], source: [{ date: '2026-12-06', quote: `好,${DECIDED},照乙做`, ref: '對話' }] }) })
+  face('合格(決定路):原話取自第二則 source[].quote 句中的一個完整子句', () => {
+    const ctx = decisionFixture({ item: decidedItem({ evidence: [], source: [{ date: '2026-12-05', quote: '我先看看', ref: '對話' }, { date: '2026-12-06', quote: `好,${DECIDED},照乙做`, ref: '對話' }] }) })
     const result = applyApprovedBaselines({ repoRoot: ctx.repo, packageDir: ctx.packageDir, approvals: approvals(decisionEntry(ctx.manifest, 'x.png')), now })
-    assert.equal(result.receipt.applied[0].decision.verbatimFoundIn, 'governance/backlog/items.json BL-270.source[0].quote')
+    assert.equal(result.receipt.applied[0].decision.verbatimFoundIn, 'governance/backlog/items.json BL-270.source[1].quote')
+  })
+  face('合格(決定路):肉眼看不出的決定改動(歸因 identical = 感知門檻下 0、逐像素有變)→ 套用(規格核對必修 1)', () => {
+    const faintX = png(faint(ink(1)))
+    const ctx = decisionFixture({ fresh: { 'x.png': faintX } })
+    const image = imageOf(ctx.manifest, 'x.png')
+    const row = ctx.report.scenarios.find((candidate) => candidate.file === 'x.png')
+    assert.equal(image.status, 'changed', '審核包逐像素比:有變')
+    assert.equal(image.perceptualPct, 0, '感知差異 0')
+    assert.equal(row.verdict, 'identical', '歸因判 identical(對照組:確實落在必修 1 那一格)')
+    assert.equal(row.exactChangedPixels, 1)
+    const result = applyApprovedBaselines({ repoRoot: ctx.repo, packageDir: ctx.packageDir, approvals: approvals(decisionEntry(ctx.manifest, 'x.png')), now })
+    assert.equal(sha256(readFileSync(join(ctx.repo, CURATED, 'x.png'))), sha256(faintX))
+    assert.equal(result.receipt.applied[0].approvedBy, 'decision')
   })
 
   dRefused('區間裡混一個沒列編號、改了同一個元件的 commit(歸因範圍內)', { fixture: { inject: [step('X 另一個修正', (repo) => write(repo, `${X_DIR}/x.tsx`, 'export const STROKE_FROM_DECISION = 7 / 6\nexport const OTHER = 1\n'))] } }, /歸因範圍內還有沒列 BL-270 的 commit.*X 另一個修正.*x\.tsx/)
@@ -349,23 +370,30 @@ try {
   dRefused('待辦項不是 done', { fixture: { item: decidedItem({ status: 'in-progress' }) } }, /BL-270 狀態是 in-progress,不是 done/)
   dRefused('原話不在案(AI 轉述,不是逐字)', { approvals: (m) => approvals(decisionEntry(m, 'x.png', { userVerbatim: '箭頭跟主圖示一樣粗就好' })) }, /原話不在該項/)
   dRefused('原話是從一句話裡截出來的半句', { approvals: (m) => approvals(decisionEntry(m, 'x.png', { userVerbatim: '同粗就沒問題' })) }, /原話不在該項/)
-  dRefused('原話在 evidence 的引號裡,但那個引號不是 user 說的(規格段名)', { approvals: (m) => approvals(decisionEntry(m, 'x.png', { userVerbatim: '下拉箭頭的尺寸' })) }, /原話不在該項/)
-  dRefused('原話是問句(即使逐字在案)', { approvals: (m) => approvals(decisionEntry(m, 'x.png', { userVerbatim: '我們不同尺寸的icon都同粗嗎？' })) }, /是問句,不算拍板/)
+  dRefused('原話只在 evidence 的引號裡(決策頁的 AI 文字)', { approvals: (m) => approvals(decisionEntry(m, 'x.png', { userVerbatim: '下拉箭頭線粗維持 1.33px' })) }, /原話不在該項 source/)
+  dRefused('原話只在 evidence 的「user 回「…」」裡(evidence 是 AI 寫的紀錄,一律不算原話)', { fixture: { item: decidedItem({ source: [], evidence: [`user 回「${DECIDED}」`] }) } }, /原話不在該項 source/)
+  dRefused('原話是問句(即使逐字在 source)', { fixture: { item: decidedItem({ source: [{ date: '2026-12-06', quote: '我們不同尺寸的icon都同粗嗎？', ref: '對話' }] }) }, approvals: (m) => approvals(decisionEntry(m, 'x.png', { userVerbatim: '我們不同尺寸的icon都同粗嗎？' })) }, /是問句,不算拍板/)
+  dRefused('原話本身不是問句,但它在 source 裡所在的那一句是(「…,對吧？」)', { fixture: { item: decidedItem({ source: [{ date: '2026-12-06', quote: `${DECIDED},對吧？`, ref: '對話' }] }) } }, /所在的那一句是問句/)
   // 不存在的編號用拼接寫:字面的三位數編號會被 scripts/backlog.mjs 的單一住處掃描當成「指向不存在的待辦」
   const missingId = ['BL', '999'].join('-')
   dRefused('待辦正本裡沒有這一項', { approvals: (m) => approvals(decisionEntry(m, 'x.png', { backlogId: missingId })) }, new RegExp(`沒有 ${missingId}`))
   dRefused('決定的 commit 沒碰這張的歸因範圍(改的是別的元件)', { fixture: { decisionTouches: Y_DIR, sharedDecisionCommit: false } }, /證不出這張的變動是這個決定造成的/)
-  dRefused('歸因判 identical(參考樹重拍就是這張,變動不在區間內)', { fixture: { verdicts: { 'x.png': 'identical' } } }, /歸因判 identical/)
+  dRefused('參考重拍 → 新圖 逐像素沒變(變動不是區間內的 commit 造成的)', { fixture: { referenceShot: { 'x.png': dFresh['x.png'] } } }, /逐像素變動數.*是 0/)
+  dRefused('舊版歸因列沒有逐像素欄位', { fixture: { rowPatch: { 'x.png': { exactChangedPixels: undefined, oldRgbaSha256: undefined, newRgbaSha256: undefined } } } }, /逐像素變動數.*是 null/)
+  dRefused('歸因比的新圖不是審核包這張新圖', { fixture: { rowPatch: { 'x.png': { newRgbaSha256: rgbaDigest(PNG.sync.read(dFresh['v.png'])) } } } }, /歸因比的新圖不是審核包這張新圖/)
   dRefused('歸因判 suspicious 不收(決定路不吃 attributionCause)', { fixture: { verdicts: { 'x.png': 'suspicious' } } }, /歸因判 suspicious/)
-  dRefused('已提交基準落後參考樹(審核包差異 ≠ 歸因差異)', { fixture: { rowPatch: { 'x.png': { pct: 0.2 } } } }, /已提交基準本身落後參考樹/)
+  dRefused('已提交基準落後參考樹', { fixture: { referenceShot: { 'x.png': png(ink(9)) } } }, /已提交基準與參考重拍不是逐像素相同/)
+  dRefused('已提交基準只在感知門檻下落後參考樹(感知差異% 兩邊相等也擋)', { fixture: { referenceShot: { 'x.png': png(faint(ink(1))) } } }, /已提交基準與參考重拍不是逐像素相同/)
   dRefused('審核包的 attribution/report.json 被換過(與 manifest 對不上)', {
     fixture: {},
     approvals: (m) => {
-      // 下載後只改報告、不改 manifest:把 x 的結論改成 approved-change-candidate
+      // 下載後只改報告、不改 manifest:把 x 的結論改成另一種決定路收的(夾具量出來的是 approved-change-candidate)
       const reportPath = join(base, `dattr-${counter}`, 'report.json')
       const packaged = join(base, `dpkg-${counter}`, 'attribution', 'report.json')
       const report = JSON.parse(readFileSync(reportPath, 'utf8'))
-      report.scenarios.find((row) => row.file === 'x.png').verdict = 'approved-change-candidate'
+      const row = report.scenarios.find((candidate) => candidate.file === 'x.png')
+      assert.equal(row.verdict, 'approved-change-candidate', '對照組:竄改前後的值要不同')
+      row.verdict = 'within-budget'
       writeFileSync(packaged, JSON.stringify(report))
       return approvals(decisionEntry(m, 'x.png'))
     },
@@ -374,15 +402,28 @@ try {
   dRefused('一筆同時帶 decision 與 userVerbatim(兩種核准混用)', { approvals: (m) => approvals({ ...decisionEntry(m, 'x.png'), userVerbatim: '可以改' }) }, /不認得的欄位:userVerbatim/)
   refused('拍照後提交了路徑含非 ASCII 的預覽可見檔(git 預設會把路徑加引號跳脫)', { mutate: (ctx) => { write(ctx.repo, 'packages/design-system/src/components/X/範例.tsx', 'export const Y = 1\n'); gitIn(ctx.repo, ['add', '-A']); gitIn(ctx.repo, ['commit', '-q', '-m', 'unicode path']) }, approvals: (m) => approvals(entry(m, 'b.png')) }, /決定畫面的檔已提交了變動.*範例\.tsx/)
 
-  face('決定路判定表:原話在案(完整子句 / user 引號)、編號比對、鎖檔只看第三方條目、問句', () => {
+  face('決定路判定表:原話在案(只認 source、完整子句、所在句非問句)、感知差異% 對照組、編號比對、鎖檔只看第三方條目、問句', () => {
     const item = decidedItem()
     assert.equal(verbatimOnRecord(item, DECIDED).ok, true)
     for (const no of ['同粗就沒問題', '箭頭跟旁邊主圖示同粗', '下拉箭頭的尺寸', '', '箭頭跟旁邊主圖示同粗就沒問題啦']) assert.equal(verbatimOnRecord(item, no).ok, false, no)
     assert.equal(verbatimOnRecord({ source: [{ quote: '不可以改' }] }, '可以改').ok, false, '「不可以改」不能截成「可以改」')
     assert.equal(verbatimOnRecord({ source: [{ quote: '可以改' }] }, '可以改').ok, true)
-    assert.equal(verbatimOnRecord({ evidence: ['AI 建議「可以改」'] }, '可以改').ok, false, 'evidence 裡不是 user 的引號不算')
-    assert.equal(verbatimOnRecord({ evidence: ['user 2026-12-06 00:12「可以改」'] }, '可以改').ok, true)
-    assert.equal(verbatimOnRecord({ evidence: ['user 先問了一題。後來 AI 寫「可以改」'] }, '可以改').ok, false, 'user 字樣在前一句,不算這個引號')
+    // evidence 是 AI 寫的紀錄:任何寫法的引號都不算 user 原話(規格核對必修 2 的探針原句 + BL-015 evidence 真例的寫法)
+    for (const [text, quoted] of [
+      ['AI 建議「可以改」', '可以改'],
+      ['user 2026-12-06 00:12「可以改」', '可以改'],
+      ['user 回「可以改」', '可以改'],
+      ['user 2026-11-28 核准 C 時決策頁寫的「線粗維持 1.33px(跟主圖示同粗)」', '線粗維持 1.33px(跟主圖示同粗)'],
+      ['AI 回 user「箭頭改成跟主圖示同粗」', '箭頭改成跟主圖示同粗'],
+      ['user 不同意「把箭頭改細」', '把箭頭改細'],
+      ['user 2026-11-29 深夜對 H7 AI 推導「按鈕不能中鍵開新分頁」', '按鈕不能中鍵開新分頁'],
+    ]) assert.equal(verbatimOnRecord({ status: 'done', evidence: [text] }, quoted).ok, false, `evidence 不算原話:${text}`)
+    assert.equal(verbatimOnRecord({ source: [{ quote: `${DECIDED},對吧？` }] }, DECIDED).ok, false, '所在那一句是問句')
+    assert.equal(verbatimOnRecord({ source: [{ quote: `這是什麼？${DECIDED}。` }] }, DECIDED).ok, true, '別句的問號不連坐')
+    // 感知差異% 是代理(M37):已提交基準在門檻下落後參考樹時,兩邊的感知差異% 相等 —— 舊判法會放行,所以改成直接比像素指紋
+    const lagging = png(faint(ink(1)))
+    assert.equal(compareToCommitted(dCommitted['x.png'], dFresh['x.png']).perceptualPct, compareToCommitted(lagging, dFresh['x.png']).perceptualPct, '對照組:門檻下的落後,感知差異% 相等')
+    assert.notEqual(rgbaDigest(PNG.sync.read(dCommitted['x.png'])), rgbaDigest(PNG.sync.read(lagging)), '像素指紋分得出')
     assert.equal(listsBacklogId('合回 ui 包(BL-270 下拉箭頭、BL-272)', 'BL-270'), true)
     assert.equal(listsBacklogId('x\n\n規格核對 M1(BL-270)', 'BL-270'), true)
     for (const no of ['BL-2701 別的', 'BL-27 別的', 'XBL-270', 'BL-NEW-270', '']) assert.equal(listsBacklogId(no, 'BL-270'), false, no)
