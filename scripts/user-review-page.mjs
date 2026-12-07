@@ -25,18 +25,23 @@
  *                                                               看過改動後畫面時說的原話(同一項、出處指向頁面或預覽、日期晚於改到該檔的最後一個
  *                                                               commit;同一天要有時刻)—— 已拍板 ≠ 看過成品(SKILL 第 4 點)
  *   docs-only      { skip }                                     說明頁(非元件非範例):每個候選檔都是 *.anatomy / *.principles.stories.tsx /
- *                                                               *.mdx,改動的行不在元件標籤裡(<大寫開頭 … > 整段,含多行標籤只改屬性的那一行);
+ *                                                               *.mdx,改動的行不在元件標籤裡(<大寫開頭 … > 整段,含多行標籤只改屬性的那一行;
+ *                                                               從 stories-helpers/ 匯入的說明排版標籤 Td / H3 … 不算元件,它包的 DS 元件照算);
  *                                                               或只動了 test-only 範例
- *   imperceptible  { skip }                                     肉眼看不出:機器自己重量,不收 AI 填的數字 —— 基準圖候選比上一個發布 tag 與 head
- *                                                               的像素差;程式 / 規格候選找拍到它所在元件的基準圖(scripts/visual-assertions.json +
- *                                                               story title 對元件目錄),每張都要這版重拍過且像素差 ≤ 門檻;門檻 = scripts/
- *                                                               visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET(與 visual-audit.mjs 同一個,
- *                                                               「同渲染器下的殘餘噪音」)。沒有基準圖、這版沒重拍、超過門檻 → 上頁
+ *   imperceptible  { skip }                                     肉眼看不出:機器自己量,不收 AI 填的數字 —— 讀同機量測(--measure:同一台機器、
+ *                                                               同一支 visual-audit 拍上一個發布 tag 與 head 的 Storybook 建置,commit 取建置自己的
+ *                                                               build-info.json)兩份 PNG 算像素差。量哪幾張見 shotsFor(元件目錄 / 範例檔自己的場景,
+ *                                                               共用層全部場景);head 那份可以早於 head,但中間只准改不進建置的檔(NON_RENDERING)。
+ *                                                               門檻 = scripts/visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET 0.5%、pixelmatch 0.1
+ *                                                               (與 visual-audit.mjs 同一個,「同渲染器下的殘餘噪音」)。沒有量測、沒拍 tag、head 那份
+ *                                                               過期、兩份儀器不同、缺圖、沒有場景拍到它、超過門檻 → 上頁
  *   text-only      { skip }                                     只改註解:每個候選檔拿掉註解後跟上一個發布 tag 逐字相同(規格段落不適用 ——
  *                                                               規格的字就是內容,字變了 = 意思可能變,改列決策題)
  *
  * 用法:
- *   node scripts/user-review-page.mjs [--base=<ref>] [--head=<ref>] [--ledger=<草稿>] [--json]   候選與分類(預設 base = 上一個發布 tag、head = HEAD)
+ *   node scripts/user-review-page.mjs --measure --static-dir=<storybook-static> --out=<目錄>   同機量測一份建置(tag 與 head 各跑一次)
+ *   node scripts/user-review-page.mjs [--base=<ref>] [--head=<ref>] [--ledger=<草稿>] [--same-machine=<目錄>] [--json]
+ *                                                                               候選與分類(預設 base = 上一個發布 tag、head = HEAD)
  *   node scripts/user-review-page.mjs --page --out=<html> [--preview=<網址>]    產生頁面骨架(只放給看的項目 + 正本的決策題)並寫 manifest
  *   node scripts/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期
  *   node scripts/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
@@ -48,17 +53,21 @@
  * (只是圖檔,要進頁面仍得經產生器的 --images)、Netlify 預覽連結本身(那是產品,不是檢視頁)。hook 只在 Claude Code 生效,且要合進 main、
  * 主資料夾同步之後才生效;其他 provider 與這之前發的頁不受它保護。
  */
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync, realpathSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { ensureRuntimeEvidenceDirectory } from './lib/governance-runtime-evidence.mjs'
+import { verifyBuildManifest } from './lib/storybook-static-snapshot.mjs'
 import { PRODUCT_VISIBLE } from './release-orchestrator.mjs'
 import { lastReleaseTag, resolveCurrentVersion } from './public-surface-invariant.mjs'
 import { decisionCandidates } from './backlog.mjs'
 import { mayContainTestOnlyStory, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
 import { isQuestionInContext, verbatimOnRecord } from './lib/user-verbatim.mjs'
-import { CURATED, PIXEL_DIFF_PCT_BUDGET, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
+import { PIXEL_DIFF_PCT_BUDGET, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
 import { PNG as PngImage } from 'pngjs'
 import {
   LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, REVIEW_PAGE_SKIPS, ledgerShapeProblems, parseSpecRef, pathCovers, reviewPageProblems,
@@ -74,7 +83,6 @@ export const BASELINE = /^infra\/governance\/baseline\/visual\/.*\.png$/
 const SPEC = /\.spec\.md$/
 const STORY = /\.stories\.(tsx?|jsx?)$/
 const DOCS_PAGE = /\.(anatomy|principles)\.stories\.(tsx?|jsx?)$|\.mdx$/
-const COMPONENT_TAG = /<\/?[A-Z][A-Za-z0-9_.]*[\s/>]/
 
 // ── 文字工具(純函式)──────────────────────────────────────────────────────────────
 /** 規格字的正規化:行號引用(檔名:行 / #L行)與空白不算意思;其餘一字不差。 */
@@ -306,21 +314,58 @@ function verifyDecided(reviewPage, candidate, ctx) {
   return { ok: true, detail: `${reviewPage.backlog} done,原話在案(${said.where})、不是問句;user ${place.date} 看過頁面 / 預覽(${saw.where}),晚於最後一個改動 ${last}` }
 }
 
-/** 肉眼看不出:機器重量(像素差),門檻與分類只住 visual-baseline-diff-report.mjs。 */
+// ── 同機量測(SKILL 第 5 點「用同一台機器拍 main 與 PR 頭比對」)───────────────────────────────
+/** --measure 寫、imperceptible 讀的格式。一份量測 = 一個建置(build-info.json 的 commit)用同一支儀器拍的全部 curated 場景。 */
+export const SAME_MACHINE_FORMAT = 'review-page-same-machine-v1'
+/**
+ * 不進 Storybook 建置的路徑:量測那一份的 commit 與 head 之間只差這些 → 那份量測仍是 head 的畫面(例:量完才補帳本 reviewPage)。
+ * 其餘一律要重拍(含 package-lock / package.json / 建置設定 —— 依賴升版不動原始碼也會改畫面)。.md 不進建置(.mdx 才進;
+ * 2026-12-07 grep 原始碼、.storybook、storybook-config 沒有 import .md 的);ds-canonical / tools / scripts 只被治理與閘讀。
+ */
+export const NON_RENDERING = [
+  /^governance\//, /^infra\//, /^\.github\//, /^scripts\//, /^generated\//, /^tmp\//, /^\.claude\//, /^\.agents\//, /^\.codex\//,
+  /^packages\/design-system\/ds-changes\.json$/, /^packages\/design-system\/ds-canonical\//, /^packages\/design-system\/tools\//,
+  /\.md$/,
+]
+export const renderingChanges = (paths) => paths.filter((p) => !NON_RENDERING.some((re) => re.test(p)))
+
+/**
+ * 一個候選要量哪幾張(curated 場景 { file, id, dir, story }):基準圖 = 同一個場景;範例檔 = 從這個檔出的場景;
+ * 元件 / pattern 目錄裡的檔 = 這個目錄的場景;其餘(tokens / styles / lib / hooks / 套件入口 / .storybook / storybook-config)
+ * 是共用層 = 全部場景。元件檔只量自己目錄的場景:被別的元件引用時,別的元件的畫面不在這個候選的量測裡(寫明,不假裝有)。
+ */
+export function shotsFor(path, shots) {
+  if (BASELINE.test(path)) { const f = path.split('/').pop(); return shots.filter((s) => s.file === f) }
+  if (STORY.test(path)) return shots.filter((s) => s.story === path)
+  if (/^packages\/[^/]+\/src\/(components|patterns)\//.test(path)) return shots.filter((s) => s.dir && path.startsWith(`${s.dir}/`))
+  return shots
+}
+
+/** 肉眼看不出:機器自己量 —— 讀同機量測的兩份 PNG(上一個發布 tag 的建置 ↔ head 的建置)算像素差,門檻與分類只住 visual-baseline-diff-report.mjs。 */
 function verifyImperceptible(candidate, ctx) {
-  const shots = candidate.type === 'baseline' ? [candidate.path] : ctx.baselinesFor(candidate.path)
-  if (!shots.length) return { ok: false, detail: `沒有基準圖拍到 ${candidate.path} 所在的元件(scripts/visual-assertions.json 對不到)—— 量不到不當成看不出` }
-  const parts = []
-  for (const shot of shots) {
-    const d = ctx.pngDiff(shot)
-    const name = shot.split('/').pop()
-    if (!d) return { ok: false, detail: `${name} 在上一個發布 tag 或 head 沒有,量不到` }
-    if (!d.rebaked) return { ok: false, detail: `${name} 這版沒重拍(與上一個發布 tag 同一張),量不到改動後的畫面` }
-    if (d.verdict === 'dimension-mismatch') return { ok: false, detail: `${name} 前後尺寸不同,量不到` }
-    if (d.verdict === 'content-change') return { ok: false, detail: `${name} 像素差 ${d.pct}% > 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(scripts/visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET)` }
-    parts.push(`${name} ${d.diffPixels ?? '?'} 個像素(${d.pct}%)`)
+  const sm = ctx.sameMachine
+  if (!sm) return { ok: false, detail: '沒有同機量測(--measure 拍上一個發布 tag 與 head 的建置,再帶 --same-machine=<目錄>)—— 量不到不當成看不出' }
+  const base = sm.records.find((r) => r.commit === ctx.baseCommit)
+  if (!base) return { ok: false, detail: `同機量測裡沒有上一個發布 tag(${ctx.baseCommit.slice(0, 12)})的建置` }
+  const head = sm.records.find((r) => r.commit === ctx.headCommit)
+    ?? sm.records.filter((r) => r !== base).find((r) => ctx.renderingChangesBetween(r.commit, ctx.headCommit)?.length === 0)
+  if (!head) {
+    const near = sm.records.filter((r) => r !== base).map((r) => [r, ctx.renderingChangesBetween(r.commit, ctx.headCommit)]).filter(([, ch]) => ch)
+    const hint = near.length ? `;${near[0][0].commit.slice(0, 12)} 那一份之後又改了 ${near[0][1].length} 個會進建置的檔(例 ${near[0][1][0]})` : ''
+    return { ok: false, detail: `同機量測裡沒有 head(${ctx.headCommit.slice(0, 12)})的建置${hint} —— 要重拍` }
   }
-  return { ok: true, detail: `機器重量 ${parts.join('、')} ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(PIXEL_DIFF_PCT_BUDGET,與 visual-audit.mjs 同一個;SKILL 第 5 點「由 AI 逐張自查」那一類)` }
+  if (base.instrument !== head.instrument) return { ok: false, detail: `兩份量測用的儀器不同(visual-audit / 斷言檔 / scripts/lib 指紋 ${base.instrument.slice(0, 8)} ≠ ${head.instrument.slice(0, 8)})—— 不是同一支儀器` }
+  const shots = shotsFor(candidate.path, ctx.shots())
+  if (!shots.length) return { ok: false, detail: `沒有 curated 場景拍到 ${candidate.path}(scripts/visual-assertions.json + story title 對不到)—— 量不到不當成看不出` }
+  let worst = 0
+  for (const { file } of shots) {
+    const d = ctx.diffShot(base, head, file)
+    if (!d) return { ok: false, detail: `${file} 在其中一份量測裡沒有,或檔案與量測紀錄的 sha256 不符 —— 量不到` }
+    if (d.verdict === 'dimension-mismatch') return { ok: false, detail: `${file} 前後尺寸不同,量不到` }
+    if (d.verdict === 'content-change') return { ok: false, detail: `${file} 像素差 ${d.pct}% > 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(scripts/visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET)` }
+    worst = Math.max(worst, d.pct ?? 0)
+  }
+  return { ok: true, detail: `同機量測 ${base.commit.slice(0, 8)}(上一個發布 tag)↔ ${head.commit.slice(0, 8)}:${shots.length} 張都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%;PIXEL_DIFF_PCT_BUDGET,pixelmatch 0.1,與 visual-audit.mjs 同一個)` }
 }
 
 /** 兩張 PNG(Buffer)的像素差,分類照 classifyDiff。 */
@@ -329,12 +374,90 @@ export function pngDiffOf(baseBuf, headBuf) {
   const c = classifyDiff(PngImage.sync.read(baseBuf), PngImage.sync.read(headBuf))
   return { rebaked: !baseBuf.equals(headBuf), verdict: c.verdict, pct: c.pct, diffPixels: c.diffPixels }
 }
+/** 同一對量測、同一張圖只算一次(一個場景常被好幾個候選共用)。 */
+export function makeShotDiffer() {
+  const cache = new Map()
+  return (base, head, file) => {
+    const key = `${base.commit}:${head.commit}:${file}`
+    if (!cache.has(key)) cache.set(key, pngDiffOf(base.read(file), head.read(file)))
+    return cache.get(key)
+  }
+}
+
+/** 讀 --measure 寫的目錄:每個子目錄一份 measure.json;read(file) 核對 sha256,不符 / 沒有 → null(量不到)。 */
+export function loadSameMachine(dir) {
+  const records = []
+  for (const name of readdirSync(dir)) {
+    const file = join(dir, name, 'measure.json')
+    if (!existsSync(file)) continue
+    const m = JSON.parse(readFileSync(file, 'utf8'))
+    if (m.format !== SAME_MACHINE_FORMAT || !/^[0-9a-f]{40}$/.test(m.commit ?? '') || m.commit !== name || typeof m.instrument !== 'string' || !m.shots || typeof m.shots !== 'object') {
+      throw new Error(`${file} 不是 ${SAME_MACHINE_FORMAT}(或子目錄名 ≠ commit)`)
+    }
+    records.push({
+      commit: m.commit, instrument: m.instrument,
+      read: (shot) => {
+        const want = m.shots[shot]
+        const p = join(dir, name, shot)
+        if (!want || !existsSync(p)) return null
+        const buf = readFileSync(p)
+        return createHash('sha256').update(buf).digest('hex') === want ? buf : null
+      },
+    })
+  }
+  return { records }
+}
+
+/** 儀器指紋:visual-audit.mjs + 斷言檔 + scripts/lib 全部 .mjs(任何一支變了 = 不同儀器;多算只會讓排除驗不過,不會漏給)。 */
+function instrumentDigest() {
+  const files = ['scripts/visual-audit.mjs', 'scripts/visual-assertions.json', ...readdirSync(join(ROOT, 'scripts/lib')).filter((f) => f.endsWith('.mjs')).sort().map((f) => `scripts/lib/${f}`)]
+  const h = createHash('sha256')
+  for (const f of files) h.update(`${f}\0${createHash('sha256').update(readFileSync(join(ROOT, f))).digest('hex')}\n`)
+  return h.digest('hex')
+}
+
+/**
+ * --measure --static-dir=<storybook-static> --out=<目錄>:用本 repo 的 visual-audit 拍那份建置的全部 curated 場景,
+ * 存成 <out>/<commit>/(commit 取建置自己寫的 build-info.json,檔案清單先核對過 —— 不收人填的 commit)。
+ * 上一個發布 tag 與 head 各拍一次(同一台機器、同一支儀器),頁面產生時以 --same-machine=<out> 讀。
+ */
+async function measure({ staticDir, outDir }) {
+  const info = JSON.parse(readFileSync(join(staticDir, 'build-info.json'), 'utf8'))
+  if (!/^[0-9a-f]{40}$/.test(info.commit ?? '')) throw new Error(`${staticDir}/build-info.json 沒有 40 碼 commit —— 證不了這份建置是哪個 commit`)
+  if (verifyBuildManifest(staticDir, info.manifest).status !== 'verified') throw new Error(`${staticDir}/build-info.json 沒有檔案清單 —— 證不了建置完整`)
+  const scenarios = JSON.parse(readFileSync(join(ROOT, 'scripts/visual-assertions.json'), 'utf8')).scenarios
+  const evidence = ensureRuntimeEvidenceDirectory({ repoRoot: ROOT, relativePath: 'visual/visual-audit' })
+  const server = await startA11yStaticServer({ rootDirectory: staticDir, defaultFile: 'iframe.html' })
+  const started = Date.now()
+  let code
+  try {
+    code = await new Promise((done) => {
+      const child = spawn(process.execPath, [join(ROOT, 'scripts/visual-audit.mjs'), `--storybook-url=${server.origin}`, '--scope=all', '--no-a11y', '--no-diff'], { cwd: ROOT, stdio: 'inherit' })
+      child.on('close', done)
+    })
+  } finally { await server.stop() }
+  const report = JSON.parse(readFileSync(join(evidence, 'report.json'), 'utf8'))
+  if (Date.parse(report.generatedAt) < started) throw new Error(`visual-audit 沒寫出這一次的 report.json(結束碼 ${code})—— 拍到的不是這份建置`)
+  const target = join(outDir, info.commit)
+  mkdirSync(target, { recursive: true })
+  const shots = {}
+  const missing = []
+  for (const { file } of scenarios) {
+    const p = join(evidence, file)
+    if (!existsSync(p) || statSync(p).mtimeMs < started) { missing.push(file); continue }
+    copyFileSync(p, join(target, file))
+    shots[file] = createHash('sha256').update(readFileSync(p)).digest('hex')
+  }
+  const record = { format: SAME_MACHINE_FORMAT, commit: info.commit, version: info.version ?? null, buildManifestSha256: info.manifest.sha256, capturedAt: new Date().toISOString(), instrument: instrumentDigest(), visualAuditExit: code, renderErrors: report.totalRenderErrors ?? null, shots, missing }
+  writeFileSync(join(target, 'measure.json'), `${JSON.stringify(record, null, 2)}\n`)
+  console.log(`同機量測:${info.commit.slice(0, 12)} 拍到 ${Object.keys(shots).length} 張、缺 ${missing.length} 張 → ${target}`)
+}
 
 /**
  * 一段 JSX / mdx 裡落在元件標籤(<大寫開頭 … > 或 </大寫開頭>,含跨行的屬性)裡的行號(0 起算)。
  * 大括號裡的 > 與字串裡的字不算結束;泛型(useState<Foo>)會被當成標籤 —— 多算只會多給看,不會漏。
  */
-export function componentTagLineSet(text) {
+export function componentTagLineSet(text, docHelpers = new Set()) {
   const s = String(text ?? '')
   const lines = new Set()
   let line = 0
@@ -344,6 +467,7 @@ export function componentTagLineSet(text) {
     if (ch !== '<') continue
     const k = s[i + 1] === '/' ? i + 2 : i + 1
     if (!/[A-Z]/.test(s[k] ?? '')) continue
+    const helper = docHelpers.has((/^[A-Za-z0-9_]+/.exec(s.slice(k)) ?? [''])[0])
     const startLine = line
     let depth = 0
     let quote = null
@@ -357,23 +481,39 @@ export function componentTagLineSet(text) {
       else if (c === '}') depth--
       else if (c === '>' && depth <= 0) break
     }
-    for (let n = startLine; n <= line; n++) lines.add(n)
+    if (!helper) for (let n = startLine; n <= line; n++) lines.add(n)
     i = j
   }
   return lines
 }
 
-/** 改動的行(刪掉的看舊檔、加上的看新檔)裡,落在元件標籤裡的那幾行。 */
+/**
+ * 說明頁排版用的標籤名:從 stories-helpers/ 匯入的(H3 / Desc / Td / Th / StoryLink …)是說明頁的版面,不是元件也不是範例
+ *(user 原話「說明頁上非元件也非真實範例的內容」);它們裡面包的 DS 元件標籤照樣算元件。
+ */
+export function docHelperNames(text) {
+  const names = new Set()
+  for (const m of String(text ?? '').matchAll(/import\s+(?:type\s+)?([^;]*?)\s+from\s+['"]([^'"]+)['"]/g)) {
+    if (!/(^|\/)stories-helpers\//.test(m[2])) continue
+    const clause = m[1]
+    const named = /\{([^}]*)\}/.exec(clause)
+    for (const part of named ? named[1].split(',') : []) { const id = part.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop()?.trim(); if (id) names.add(id) }
+    const def = /^([A-Za-z_$][\w$]*)/.exec(clause.trim())
+    if (def && !clause.trim().startsWith('{')) names.add(def[1])
+  }
+  return names
+}
+
+/** 改動的行(刪掉的看舊檔、加上的看新檔)裡,落在元件標籤裡的那幾行(說明頁排版標籤不算,見 docHelperNames)。 */
 export function componentLinesTouched(baseText, headText) {
   const a = String(baseText ?? '').split('\n')
   const b = String(headText ?? '').split('\n')
   const { removed, added } = changedLineIndices(a, b)
-  const aTags = componentTagLineSet(baseText)
-  const bTags = componentTagLineSet(headText)
-  return [
-    ...removed.filter((i) => aTags.has(i) || COMPONENT_TAG.test(stripComments(a[i]))).map((i) => a[i]),
-    ...added.filter((i) => bTags.has(i) || COMPONENT_TAG.test(stripComments(b[i]))).map((i) => b[i]),
-  ]
+  const helpers = new Set([...docHelperNames(baseText), ...docHelperNames(headText)])
+  const aTags = componentTagLineSet(baseText, helpers)
+  const bTags = componentTagLineSet(headText, helpers)
+  // 舊版另有一道「這一行字面上有 <大寫…」的備援;componentTagLineSet 掃每一個 < 已涵蓋,備援的突變存活(2026-12-07)= 死碼,拿掉
+  return [...removed.filter((i) => aTags.has(i)).map((i) => a[i]), ...added.filter((i) => bTags.has(i)).map((i) => b[i])]
 }
 
 /** 規格候選那一段裡,上一個發布 tag 的同一檔沒有(正規化後)的行(清單項、表格列、長段落在 markdown 裡各是一行) */
@@ -419,19 +559,24 @@ export function classify({ candidates, rows, ctx }) {
     const cover = coveringRows(c, rows)
     if (!cover.length) return { ...c, verdict: 'show', checks: [{ row: null, ok: false, detail: '帳本沒有條目涵蓋它(漏登記,先補帳本)' }] }
     const checks = cover.map((row) => ({ row: row.id, kind: row.entry.reviewPage?.skip, ...verifyReason(row.entry.reviewPage, c, ctx) }))
-    // 一個檔同時被「只改註解」的條目與改程式的條目涵蓋:程式差異已由另一條驗過的理由交代,只改註解那一條不再要求整檔只差註解
-    const otherVerified = (k) => checks.some((x) => x !== k && x.ok && x.kind && x.kind !== 'text-only')
-    for (const k of checks) if (!k.ok && k.kind === 'text-only' && /拿掉註解後仍有差異/.test(k.detail) && otherVerified(k)) Object.assign(k, { ok: true, detail: '程式差異由同一檔另一條已驗過的理由涵蓋;本條只改註解' })
+    // 一個檔同時被「只改註解」的條目與改程式的條目涵蓋:程式差異歸改程式那一條交代(它驗得過才不上頁、驗不過由它上頁),
+    // 只改註解那一條不再要求整檔只差註解 —— 不然同一個檔會在「只改註解」那一項再出現一次(同一件事第二次出現)
+    const otherCovers = (k) => checks.some((x) => x !== k && x.row && x.kind !== 'text-only')
+    for (const k of checks) if (!k.ok && k.kind === 'text-only' && /拿掉註解後仍有差異/.test(k.detail) && otherCovers(k)) Object.assign(k, { ok: true, detail: '程式差異歸同一檔另一條條目(由那一條決定上不上頁);本條只改註解' })
     return { ...c, verdict: checks.every((k) => k.ok) ? 'skip' : 'show', checks }
   })
+  // 頁面項目 = 一件事:同一個待辦編號(條目的 backlog)的條目併成一項(SKILL 第 4 點「同一件事第二次出現的一律不放」);沒登記待辦的條目各自一項
+  const groupOf = (row) => (row?.entry?.backlog?.length ? [...row.entry.backlog].sort().join('+') : null)
   const items = new Map()
   for (const c of judged.filter((x) => x.verdict === 'show')) {
     const failing = c.checks.filter((k) => !k.ok)
     for (const k of failing) {
-      const id = k.row ?? c.id
-      if (!items.has(id)) items.set(id, { id, row: rows.find((r) => r.id === k.row) ?? null, candidates: [], reasons: [] })
+      const row = rows.find((r) => r.id === k.row) ?? null
+      const id = groupOf(row) ?? k.row ?? c.id
+      if (!items.has(id)) items.set(id, { id, rows: [], candidates: [], reasons: [] })
       const item = items.get(id)
-      item.candidates.push(c)
+      if (row && !item.rows.includes(row)) item.rows.push(row)
+      if (!item.candidates.includes(c)) item.candidates.push(c)
       if (!item.reasons.includes(k.detail)) item.reasons.push(k.detail)
     }
   }
@@ -450,14 +595,17 @@ export function renderPage({ version, base, head, repo, items, decisions, previe
   if (stray.length) throw new Error(`--images 有不在給看集合的項目:${stray.join('、')}`)
   const figs = (id) => (images[id] ?? []).map((im) => `<figure><img src="${esc(im.src)}" alt="${esc(im.caption ?? '')}" style="max-width:100%"><figcaption>${esc(im.caption ?? '')}</figcaption></figure>`).join('\n')
   const look = items.map((item) => {
-    const e = item.row?.entry ?? {}
+    const es = (item.rows ?? []).map((r) => r.entry ?? {})
     const where = item.candidates.map((c) => (c.type === 'spec' ? `${c.path}「${c.section.replace(/^#+\s*/, '')}」` : c.path))
+    const backlog = [...new Set(es.flatMap((e) => e.backlog ?? []))]
+    const title = es.map((e) => e.target).filter(Boolean)
+    const specs = [...new Set(es.map((e) => e.spec).filter(Boolean))]
     return `<section ${'data-review-item'}="${esc(item.id)}">
-<h3>${esc(e.target ?? item.id)}</h3>
+<h3>${esc(title.length ? title.join('、') : item.id)}</h3>
 <dl>
 <dt>在哪</dt><dd>${where.map(esc).join('<br>')}</dd>
-<dt>為什麼改</dt><dd>${esc(e.note ?? e.do ?? e.reason ?? '帳本沒有條目涵蓋它')}${e.backlog ? `(${esc(e.backlog.join('、'))})` : ''}</dd>
-<dt>規格出處</dt><dd>${esc(e.spec ?? '—')}</dd>
+<dt>為什麼改</dt><dd>${es.length ? es.map((e) => esc(e.note ?? e.do ?? e.reason ?? '')).join('<br>') : '帳本沒有條目涵蓋它'}${backlog.length ? `(${esc(backlog.join('、'))})` : ''}</dd>
+<dt>規格出處</dt><dd>${specs.length ? specs.map(esc).join('<br>') : '—'}</dd>
 <dt>為什麼要你看</dt><dd>${item.reasons.map(esc).join('<br>')}</dd>
 </dl>
 ${figs(item.id)}
@@ -504,12 +652,7 @@ const showAt = (ref) => (path) => {
   const r = git(['show', `${ref}:${path}`])
   return r.status === 0 ? r.stdout : null
 }
-const bufferAt = (ref) => (path) => {
-  const r = spawnSync('git', ['show', `${ref}:${path}`], { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 })
-  return r.status === 0 ? r.stdout : null
-}
-
-export function buildContext({ base, head }) {
+export function buildContext({ base, head, sameMachineDir = null }) {
   let shots = null
   const backlogDoc = JSON.parse(showAt(head)(BACKLOG_PATH) ?? 'null')
   if (!backlogDoc?.items?.length) throw new Error(`${head}:${BACKLOG_PATH} 讀不到待辦(量不到不當成沒有)`)
@@ -520,22 +663,33 @@ export function buildContext({ base, head }) {
     backlogDoc,
     commitsTouching: (path) => mustGit(['log', '--no-merges', '--date=format:%Y-%m-%dT%H:%M', '--format=%H%x00%cd%x00%B%x1e', `${base}..${head}`, '--', path], 'commit 歸因')
       .split('\x1e').map((s) => s.trim()).filter(Boolean).map((s) => { const [sha, date, message = ''] = s.split('\0'); return { sha, date, message } }),
-    baselinesFor: (path) => loadShots().filter((x) => x.dir && path.startsWith(`${x.dir}/`)).map((x) => x.file),
-    pngDiff: (path) => pngDiffOf(bufferAt(base)(path), bufferAt(head)(path)),
+    baseCommit: mustGit(['rev-parse', `${base}^{commit}`], 'base commit').trim(),
+    headCommit: mustGit(['rev-parse', `${head}^{commit}`], 'head commit').trim(),
+    sameMachine: sameMachineDir ? loadSameMachine(sameMachineDir) : null,
+    // 量測那一份與 head 之間改到、會進建置的檔;commit 不在這個 repo → null(量不到)
+    renderingChangesBetween: (from, to) => {
+      const r = git(['diff', '--name-only', '--no-renames', '-z', from, to, '--'])
+      return r.status === 0 ? renderingChanges(r.stdout.split('\0').filter(Boolean)) : null
+    },
+    shots: loadShots,
+    diffShot: makeShotDiffer(),
   }
-  // 基準圖 ↔ 元件目錄(只在要驗 imperceptible 時才讀;對照表與 visual-baseline-diff-report.mjs 同一支)
+  // curated 場景 ↔ 元件目錄 / 範例檔(只在要驗 imperceptible 時才讀;title 對照與 visual-baseline-diff-report.mjs 同一支)
   function loadShots() {
     if (shots) return shots
     const scenarios = JSON.parse(showAt(head)('scripts/visual-assertions.json') ?? 'null')?.scenarios
     if (!Array.isArray(scenarios)) throw new Error(`${head}:scripts/visual-assertions.json 讀不到(量不到不當成沒有)`)
     const storyPaths = mustGit(['ls-tree', '-r', '--name-only', head, '--', `${PKG}/src`], 'story 清單').split('\n').filter((p) => /\.stories\.tsx$/.test(p))
-    const index = buildStoryTitleIndex(storyPaths.map((p) => ({ path: p, source: showAt(head)(p) ?? '' })))
-    shots = scenarios.map((x) => ({ file: `${CURATED}/${x.file}`, dir: componentDirForStoryId(x.id, index) }))
+    const files = storyPaths.map((p) => ({ path: p, source: showAt(head)(p) ?? '' }))
+    const dirIndex = buildStoryTitleIndex(files)
+    // 同一支 title 解析,值換成檔路徑(buildStoryTitleIndex 單檔呼叫拿到該檔的 slug)
+    const fileIndex = new Map(files.flatMap((f) => [...buildStoryTitleIndex([f]).keys()].map((slug) => [slug, f.path])))
+    shots = scenarios.map((x) => ({ file: x.file, id: x.id, dir: componentDirForStoryId(x.id, dirIndex), story: componentDirForStoryId(x.id, fileIndex) }))
     return shots
   }
 }
 
-export function run({ base = null, head = 'HEAD', ledgerFile = null } = {}) {
+export function run({ base = null, head = 'HEAD', ledgerFile = null, sameMachineDir = null } = {}) {
   const headSha = mustGit(['rev-parse', head], 'head').trim()
   const baseRef = base ?? lastReleaseTag(headSha)
   if (!baseRef) throw new Error('找不到上一個發布的 tag(v*)—— CI 要 fetch-depth: 0 帶 tag;沒比到不是通過')
@@ -549,7 +703,7 @@ export function run({ base = null, head = 'HEAD', ledgerFile = null } = {}) {
   const { version } = resolveCurrentVersion({ ledger, baseVersion, pkgVersion })
   const section = ledger.releases[version] ?? {}
   const rows = sectionEntries(section, version)
-  const ctx = buildContext({ base: baseRef, head: headSha })
+  const ctx = buildContext({ base: baseRef, head: headSha, sameMachineDir })
   const candidates = computeCandidates({ changedFiles, readBase: ctx.readBase, readHead: ctx.readHead })
   const result = classify({ candidates, rows, ctx })
   const decisions = decisionCandidates(ctx.backlogDoc)
@@ -599,14 +753,22 @@ function selftest() {
     [B4, { id: B4, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了吧？你再研究一下', ref: '對話' }],
       evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x:user 回「28 看起來對了」'] }],
   ])
-  const OK_SHOT = { rebaked: true, verdict: 'within-budget', pct: 0.2 }
+  // 同機量測夾具:200×200 白圖塗黑 n 個像素(門檻 0.5% = 200 像素)
+  const img = (n, size = 200) => { const p = new PngImage({ width: size, height: size }); p.data.fill(255); for (let i = 0; i < n; i++) { const k = i * 4; p.data[k] = p.data[k + 1] = p.data[k + 2] = 0 } return PngImage.sync.write(p) }
+  const [BASE_SHA, HEAD_SHA, OLD_SHA] = ['b', 'e', 'f'].map((ch) => ch.repeat(40))
+  const rec = (commit, buf, instrument = 'i'.repeat(64)) => ({ commit, instrument, read: (f) => (f === 'x.png' ? buf : null) })
+  const SHOTS = [{ file: 'x.png', id: 'design-system-components-x--a', dir: 'packages/design-system/src/components/X', story: 'packages/design-system/src/components/X/x.stories.tsx' }]
   const ctx = (over = {}) => ({
     readBase: (p) => baseFiles[p] ?? null,
     readHead: (p) => headFiles[p] ?? null,
     backlog,
     commitsTouching: () => [{ sha: 'a'.repeat(40), date: '2026-12-07T15:00', message: `箭頭線粗(${B2})` }],
-    baselinesFor: (p) => (p === TSX ? [PNG] : []),
-    pngDiff: () => OK_SHOT,
+    baseCommit: BASE_SHA,
+    headCommit: HEAD_SHA,
+    sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(150))] },
+    renderingChangesBetween: () => [],
+    shots: () => SHOTS,
+    diffShot: makeShotDiffer(),
     ...over,
   })
   const changed = [SPEC_PATH, TSX, ANAT, PNG, 'scripts/x.mjs']
@@ -679,21 +841,71 @@ function selftest() {
     eq(docsVerdict(multi('md', '舊說明'), multi('md', '舊說明').replace('      size="md"\n', '      size="md"\n      disabled\n')), 'show', '多行標籤只加一行屬性')
     eq(docsVerdict(multi('md', '舊說明').replace('      size="md"\n', '      size="md"\n      disabled\n'), multi('md', '舊說明')), 'show', '多行標籤只刪一行屬性')
     eq(componentTagLineSet('<Button\n  size="lg"\n  onClick={() => a > b}\n>\n  x\n</Button>').has(2), true, '大括號裡的 > 不算標籤結束')
+    // 說明頁排版標籤(從 stories-helpers/ 匯入的 Td 等)裡的字 = 說明文字;它包的 DS 元件仍算元件;同名但不是從 stories-helpers 匯入 → 算元件
+    const helperPage = (cell, from = '@/design-system/stories-helpers/anatomy/anatomy-utils') => `import { H3, Td as Cell } from '${from}'\nimport { Button } from '@/design-system/components/Button'\nexport const A = () => (\n  <table><tbody><tr>\n    ${cell}\n  </tr></tbody></table>\n)\n`
+    eq([...docHelperNames(helperPage('')).values()].sort(), ['Cell', 'H3'], 'stories-helpers 匯入名(含 as)')
+    eq(docsVerdict(helperPage('<Cell mono>h-tag-md · rounded-full</Cell>'), helperPage('<Cell mono>h-[var(--tag-height-md)] · rounded-full</Cell>')), 'skip', '說明表格的字')
+    eq(docsVerdict(helperPage('<Cell><Button size="md">送出</Button></Cell>'), helperPage('<Cell><Button size="lg">送出</Button></Cell>')), 'show', '說明表格裡包的元件改了')
+    eq(docsVerdict(helperPage('<Cell mono>h-tag-md</Cell>', './local-cell'), helperPage('<Cell mono>h-[var(--tag-height-md)]</Cell>', './local-cell')), 'show', '不是 stories-helpers 匯入的標籤 = 元件')
   })
-  t('(d) imperceptible:機器重量 ≤ 門檻 → 不上頁(不用綁決定);超過 / 沒重拍 / 沒有基準圖 / 尺寸不同 → 上頁', () => {
+  t('(d) imperceptible:同機量測 tag ↔ head 每張 ≤ 門檻 → 不上頁;超過 / 沒量測 / 沒拍 tag / head 那份過期 / 儀器不同 / 缺圖 / 沒場景 / 尺寸不同 → 上頁', () => {
     const rp = { skip: 'imperceptible' }
-    eq(verdicts(rp).png, 'skip', '基準圖 ≤ 門檻')
-    eq(verdicts(rp).tsx, 'skip', '元件的基準圖重拍過且 ≤ 門檻')
-    eq(verdicts(rp, ctx({ pngDiff: () => ({ rebaked: true, verdict: 'content-change', pct: 1.2 }) })).png, 'show', '超過門檻')
-    eq(verdicts(rp, ctx({ pngDiff: () => ({ rebaked: false, verdict: 'identical', pct: 0 }) })).tsx, 'show', '這版沒重拍 = 量不到')
-    eq(verdicts(rp, ctx({ baselinesFor: () => [] })).tsx, 'show', '沒有基準圖拍到它')
-    eq(verdicts(rp, ctx({ pngDiff: () => ({ rebaked: true, verdict: 'dimension-mismatch', pct: null }) })).png, 'show', '尺寸不同')
-    eq(verdicts(rp, ctx({ pngDiff: () => null })).png, 'show', '讀不到圖')
-    // 門檻接線:真的 PNG 走 classifyDiff(200×200,0.5% = 200 像素)
-    const img = (n) => { const p = new PngImage({ width: 200, height: 200 }); p.data.fill(255); for (let i = 0; i < n; i++) { const k = i * 4; p.data[k] = p.data[k + 1] = p.data[k + 2] = 0 } return PngImage.sync.write(p) }
+    const why = (c, path = TSX) => classify({ candidates: cands.filter((x) => x.path === path), rows: rowsWith(rp), ctx: c }).candidates[0].checks[0].detail
+    eq(verdicts(rp).png, 'skip', '基準圖的場景 150 像素(0.375%)')
+    eq(verdicts(rp).tsx, 'skip', '元件目錄的場景 ≤ 門檻')
+    eq(verdicts(rp, ctx({ sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(199))] } })).tsx, 'skip', '199 像素')
+    eq(verdicts(rp, ctx({ sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(201))] } })).tsx, 'show', '201 像素 > 門檻')
+    eq(/門檻/.test(why(ctx({ sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(201))] } }))), true, '理由:超過門檻')
+    eq(verdicts(rp, ctx({ sameMachine: null })).tsx, 'show', '沒有同機量測')
+    eq(/沒有同機量測/.test(why(ctx({ sameMachine: null }))), true, '理由:沒有量測')
+    eq(verdicts(rp, ctx({ sameMachine: { records: [rec(HEAD_SHA, img(0))] } })).tsx, 'show', '沒拍上一個發布 tag')
+    eq(/沒有上一個發布 tag/.test(why(ctx({ sameMachine: { records: [rec(HEAD_SHA, img(0))] } }))), true, '理由:沒拍 tag')
+    const older = { records: [rec(BASE_SHA, img(0)), rec(OLD_SHA, img(0))] }
+    eq(verdicts(rp, ctx({ sameMachine: older, renderingChangesBetween: () => [] })).tsx, 'skip', '量測那份之後只改了不進建置的檔(帳本)')
+    eq(verdicts(rp, ctx({ sameMachine: older, renderingChangesBetween: () => ['packages/design-system/src/components/X/x.tsx'] })).tsx, 'show', '量測那份之後又改了會進建置的檔')
+    eq(/要重拍/.test(why(ctx({ sameMachine: older, renderingChangesBetween: () => ['package-lock.json'] }))), true, '理由:要重拍')
+    eq(verdicts(rp, ctx({ sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(0), 'j'.repeat(64))] } })).tsx, 'show', '儀器不同')
+    eq(/儀器不同/.test(why(ctx({ sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(0), 'j'.repeat(64))] } }))), true, '理由:儀器不同')
+    eq(verdicts(rp, ctx({ sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, null)] } })).tsx, 'show', 'head 那份缺圖 / sha256 不符')
+    eq(verdicts(rp, ctx({ shots: () => [] })).tsx, 'show', '沒有場景拍到它')
+    eq(verdicts(rp, ctx({ sameMachine: { records: [rec(BASE_SHA, img(0)), rec(HEAD_SHA, img(0, 100))] } })).tsx, 'show', '尺寸不同')
+    eq(verdicts(rp).anat, 'show', '範例檔只看從它出的場景;這支說明頁沒有場景')
+    // 每個候選量哪幾張
+    const all = [...SHOTS, { file: 'y.png', id: 'y', dir: 'packages/design-system/src/components/Y', story: 'packages/design-system/src/components/Y/y.stories.tsx' }]
+    eq(shotsFor(TSX, all).map((s) => s.file), ['x.png'], '元件目錄')
+    eq(shotsFor('packages/design-system/src/components/Y/y.stories.tsx', all).map((s) => s.file), ['y.png'], '範例檔')
+    eq(shotsFor('packages/design-system/src/tokens/uiSize/uiSize.css', all).length, 2, '共用層 = 全部')
+    eq(shotsFor(PNG, all).map((s) => s.file), ['x.png'], '基準圖 = 同一個場景')
+    eq(renderingChanges(['packages/design-system/ds-changes.json', 'governance/backlog/items.json', 'scripts/x.mjs', 'packages/design-system/src/components/X/x.spec.md']), [], '不進建置')
+    eq(renderingChanges(['package-lock.json', 'packages/design-system/src/components/X/x.tsx', '.storybook/preview.tsx']).length, 3, '進建置')
+    // 讀量測目錄:sha256 核對;子目錄名 ≠ commit / 格式不對 → 丟出(不當成沒有)
+    const dir = mkdtempSync(join(tmpdir(), 'review-page-sm-'))
+    const write = (commit, buf, over = {}) => { mkdirSync(join(dir, commit), { recursive: true }); writeFileSync(join(dir, commit, 'x.png'), buf); writeFileSync(join(dir, commit, 'measure.json'), JSON.stringify({ format: SAME_MACHINE_FORMAT, commit, instrument: 'i'.repeat(64), shots: { 'x.png': createHash('sha256').update(buf).digest('hex') }, ...over })) }
+    write(BASE_SHA, img(0))
+    write(HEAD_SHA, img(201))
+    const loaded = loadSameMachine(dir)
+    eq(verdicts(rp, ctx({ sameMachine: loaded })).tsx, 'show', '讀進來的量測:201 像素')
+    writeFileSync(join(dir, HEAD_SHA, 'x.png'), img(100))
+    eq(loaded.records.find((r) => r.commit === HEAD_SHA).read('x.png'), null, '圖被換掉(sha256 不符)= 量不到')
+    write(HEAD_SHA, img(100))
+    eq(verdicts(rp, ctx({ sameMachine: loadSameMachine(dir) })).tsx, 'skip', '讀進來的量測:100 像素')
+    write(OLD_SHA, img(0), { commit: HEAD_SHA })
+    let threw = false
+    try { loadSameMachine(dir) } catch { threw = true }
+    eq(threw, true, '子目錄名 ≠ commit')
+    // 門檻接線:真的 PNG 走 classifyDiff
     eq(pngDiffOf(img(0), img(199)).verdict, 'within-budget', '199 像素')
     eq(pngDiffOf(img(0), img(201)).verdict, 'content-change', '201 像素')
-    eq(pngDiffOf(img(0), img(0)).rebaked, false, '同一張 = 沒重拍')
+  })
+  t('頁面項目 = 一件事:同一個待辦的條目併成一項;只改註解那條不因同檔另一條的程式差異再出一項', () => {
+    const row = (id, paths, backlog) => ({ id, kind: 'updated', entry: { id, target: id, paths, ...(backlog ? { backlog } : {}) } })
+    const both = classify({ candidates: cands, rows: [row('9.9.9/a', [SPEC_PATH], [B1]), row('9.9.9/b', [TSX, ANAT], [B1]), row('9.9.9/c', [PNG])], ctx: ctx() }).items
+    eq(both.map((i) => i.id).sort(), ['9.9.9/c', B1].sort(), '同一個待辦併成一項')
+    eq(both.find((i) => i.id === B1).rows.map((r) => r.id).sort(), ['9.9.9/a', '9.9.9/b'], '兩條條目都在那一項')
+    const codeChanged = { ...headFiles, [TSX]: 'export const a = 2 // 新註解\n' }
+    const textOnly = { id: '9.9.9/t', kind: 'noVisibleChange', entry: { paths: [TSX], reviewPage: { skip: 'text-only' } } }
+    const r = classify({ candidates: cands.filter((c) => c.path === TSX), rows: [textOnly, row('9.9.9/d', [TSX], [B2])], ctx: ctx({ readHead: (p) => codeChanged[p] ?? null }) })
+    eq(r.items.map((i) => i.id), [B2], '程式差異只出在改程式那一項')
   })
   t('(e) text-only:只改註解 → 不上頁;程式字串改了 / 規格段落 → 上頁', () => {
     eq(verdicts({ skip: 'text-only' }).anat, 'show', '說明頁改了 JSX 字 → 不是只改註解')
@@ -768,6 +980,11 @@ if (isMain) {
   const opt = (name) => { const a = args.find((x) => x.startsWith(`--${name}=`)); return a ? a.slice(name.length + 3) : null }
   try {
     if (args.includes('--selftest')) process.exit(selftest() ? 0 : 1)
+    if (args.includes('--measure')) {
+      if (!opt('static-dir') || !opt('out')) throw new Error('--measure 要給 --static-dir=<storybook-static> --out=<目錄>')
+      await measure({ staticDir: resolve(opt('static-dir')), outDir: resolve(opt('out')) })
+      process.exit(0)
+    }
     if (opt('verify-page')) {
       const html = readFileSync(opt('verify-page'), 'utf8')
       const file = manifestFile()
@@ -778,7 +995,7 @@ if (isMain) {
       console.log('✔ 頁面項目 ⊆ 給看集合、骨架未改、head 未過期')
       process.exit(0)
     }
-    const r = run({ base: opt('base'), head: opt('head') ?? 'HEAD', ledgerFile: opt('ledger') })
+    const r = run({ base: opt('base'), head: opt('head') ?? 'HEAD', ledgerFile: opt('ledger'), sameMachineDir: opt('same-machine') ? resolve(opt('same-machine')) : null })
     if (args.includes('--check')) {
       const problems = []
       for (const { id, entry } of r.rows) if (entry.reviewPage !== undefined) problems.push(...reviewPageProblems(entry.reviewPage, id))
