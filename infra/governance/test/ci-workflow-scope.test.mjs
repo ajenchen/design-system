@@ -1749,10 +1749,17 @@ test('任何 CI 步驟失敗都留下 check-run 註解:預設 shell 是 ci-tail-
       const argFormat = shell.slice(command.length).trimStart()
       assert.equal(command, 'node')
       assert.ok(argFormat.includes('{0}') && !/[{}]/.test(argFormat.replace('{0}', '')), `${shell}:string.Format 只准有 {0}`)
+      const [relative, ...rest] = argFormat.split(/\s+/)
+      assert.deepEqual(rest, ['--shell', '{0}'])
+      assert.equal(resolve(cwd, relative), resolve(ROOT, ANNOTATE_SCRIPT), `${shell} 從 ${cwd} 解不到 repo 根的腳本`)
       for (const [name, body, code] of [['fail', 'echo "fast-scroll ratio 0.42 < 0.5"\nexit 3\n', 3], ['ok', 'echo fine\n', 0]]) {
         const script = join(dir, name)
         writeFileSync(script, body)
-        const r = spawnSync(process.execPath, argFormat.replace('{0}', script).split(/\s+/), { cwd, encoding: 'utf8', env: { ...process.env, GITHUB_JOB: 'verify-browser-datatable', GITHUB_ACTION: '__run_9' } })
+        const env = { ...process.env, GITHUB_JOB: 'verify-browser-datatable', GITHUB_ACTION: '__run_9' }
+        // argv 用字面(harness 來源政策要求 node 的腳本運算元可審;上一行已斷言 workflow 字串解出來就是這兩種之一)
+        const r = relative === ANNOTATE_SCRIPT
+          ? spawnSync(process.execPath, ['scripts/ci-tail-keep-annotations.mjs', '--shell', script], { cwd, encoding: 'utf8', env })
+          : spawnSync(process.execPath, ['../../scripts/ci-tail-keep-annotations.mjs', '--shell', script], { cwd, encoding: 'utf8', env })
         const notes = r.stdout.split('\n').filter((line) => line.startsWith('::error'))
         assert.equal(r.status, code, `${shell} @ ${cwd} ${name}:結束碼要原樣(${r.stderr})`)
         assert.equal(notes.length, code === 0 ? 0 : 1, `${shell} @ ${cwd} ${name}:註解數`)
