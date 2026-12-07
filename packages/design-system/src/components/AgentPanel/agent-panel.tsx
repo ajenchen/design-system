@@ -1429,7 +1429,7 @@ function PromptAttachmentRow({
     // 鍵盤停在 Tag / +N 時焦點框下緣被切掉(列底沒有內距)—— focus-canonical.md「框怎麼畫」:預設往外、四邊完整(SH-clip)。
     // 同 Combobox 單行 Tag 列的 `tagRowOverflowClass`(combobox.tsx:同一份 OverflowTagList、同一個理由;`clip` 不建捲動容器,
     // 不可改成 overflow-x-hidden —— 單軸 hidden 會把另一軸算成 auto)。
-    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:281「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
+    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:284「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
     <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center gap-1 overflow-x-clip px-1 pt-1')}>
       <OverflowTagList
         items={items}
@@ -1529,7 +1529,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
             // @disabled-color-allow: 這個輸入盒沒有 disabled 狀態,placeholder 的 muted 不會跟 disabled 疊在一起(M24 管的是 disabled 元件內的字)——
             // textarea(本檔 :1454)不帶 disabled;props(:1330 AgentPromptInputProps 只繼承 div 的 HTMLAttributes)沒有 disabled 可傳;
             // 外框寫死 fieldChromeVariants({ mode: 'edit' })(:1442);代理進行中(busy,:1337)只把送出鈕換成停止,輸入框照常可打字。
-            // 規格 agent-panel.spec.md:275 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
+            // 規格 agent-panel.spec.md:278 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
             // 照同族 `textarea.tsx#textareaVariants`(K10 那一行)的寫法補 disabled 時 placeholder 換 fg-disabled 的覆寫,並拿掉這段豁免。
             'placeholder:text-fg-muted',
             'field-sizing-content max-h-40',
@@ -2232,6 +2232,30 @@ const AgentDecisionSummary = React.forwardRef<HTMLDivElement, AgentDecisionSumma
   ),
 )
 AgentDecisionSummary.displayName = 'AgentDecisionSummary'
+
+/**
+ * Story auto-compile 中繼資料(scripts/compile-stories.mjs 讀;建置 / 稽核用的說明,元件本身不讀它,畫面與行為不受影響)。
+ * 值全部取自 agent-panel.spec.md 與本檔,key 與 spec frontmatter 對齊(variants / sizes 皆空)。
+ */
+export const agentPanelMeta = {
+  component: 'AgentPanel',
+  family: 'self-contained', // 對齊 agent-panel.spec.md frontmatter(容器家族;各子元件按其節消費對應 anatomy)
+  // 家族沒有視覺 variant / size 軸(spec「邊界案例 scope」hasVariants=false / hasSizes=false;面板寬是連續值,經 widthRange / width / defaultWidth)
+  variants: {},
+  sizes: {},
+  // 只列本檔自己寫出樣式的狀態;內嵌 Button / Chip / CommandItem / MenuItem 的停用、按壓、選中屬各自的 meta(同 sidebarMeta 註解的慣例)。
+  // hover = 思考塊標題換色、決策選項卡邊框、其他訊息的工具列滑過浮出;checked = 決策選項選定(data-[state=checked]);
+  // loading = 代理回覆中(思考塊微光 agent-shimmer、歷史列 CircularProgress;spec「Loading / 無障礙預設」);
+  // focus-visible = 工具列鍵盤聚焦浮出(has-[:focus-visible]);焦點框吃 styles/base.css 全域規則,本檔不寫 ring。
+  // 思考塊展開不另列(同 accordionMeta 不列 open)。
+  states: ['default', 'hover', 'checked', 'loading', 'focus-visible'],
+  tokens: {
+    bg: ['bg-primary-hover', 'bg-secondary', 'bg-surface', 'bg-surface-raised', 'bg-transparent'],
+    fg: ['text-fg-muted', 'text-fg-secondary', 'text-foreground', 'text-primary', 'text-primary-hover'],
+    border: ['border-border', 'border-border-hover', 'border-divider', 'border-primary-hover'],
+    ring: [],
+  },
+} as const
 
 export {
   AgentPanel,

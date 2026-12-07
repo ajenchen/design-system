@@ -65,11 +65,11 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-ci-observation-schema | `scripts/schemas/ci-evidence-observation.schema.json` | `sha256:770f54aecf0426a7dfce16b326c151a6b16f14015d138ac7323d552e9b367e70` |
 | deep-audit-coverage-tests | `scripts/test-verify-deep-audit-coverage.mjs` | `sha256:964c7225e6f23d9c3f719f340784a8272599b2329dd96cd0a568109646929d6d` |
 | deep-audit-coverage-verifier | `scripts/verify-deep-audit-coverage.mjs` | `sha256:18569e85faac9fcd8bfbc065941d3a18f3d07b41f603c19a346e8c3d42279c59` |
-| deep-audit-deterministic-plan | `scripts/deep-audit-deterministic-plan.json` | `sha256:1fb471dec6c67c676887166bb54f745ceb417c02e85940d257ae0a9735da4127` |
+| deep-audit-deterministic-plan | `scripts/deep-audit-deterministic-plan.json` | `sha256:b11d99beb6ba52e7299211042f8abf7d111ab117af4f0ebaa3a6e6b7046caf92` |
 | deep-audit-deterministic-plan-library | `scripts/lib/deep-audit-deterministic-plan.mjs` | `sha256:8be77c2434904ba5c004509be903051e8e4da9d51a6a9ba370d18d159140c470` |
 | deep-audit-deterministic-plan-schema | `scripts/schemas/deep-audit-deterministic-plan.schema.json` | `sha256:f9bba1dc63dc13b631b04b426f65e4a6e94851ba6ca378173d371d08647d39a0` |
 | deep-audit-deterministic-runner | `scripts/run-deterministic-deep-audit.mjs` | `sha256:9a9f13bd3830408d4d4a37be86377af6a15bdc8dcd75a60d5fb64efc598540ad` |
-| deep-audit-deterministic-tests | `scripts/test-run-deterministic-deep-audit.mjs` | `sha256:4745d1cb81c936b71a0e53664a3bd45abb5f75505dd8c2648b129edd5a75e9c0` |
+| deep-audit-deterministic-tests | `scripts/test-run-deterministic-deep-audit.mjs` | `sha256:2d06f8c8e49569b5345c79842122bf6e5493e9637a718552199e4a120b5410b1` |
 | deep-audit-evidence-contract | `scripts/lib/deep-audit-evidence-contract.mjs` | `sha256:fd6ade6f4df7c49012f8bd1fcf05bd7df9eb16a4decc8e1b2d540417199b6c02` |
 | deep-audit-evidence-contract-schema | `scripts/schemas/deep-audit-evidence-contract.schema.json` | `sha256:ffbd93d25060af6ba9fdf38f5667cd00c31dd3b200e2292b2e69d6a39e4de92c` |
 | deep-audit-evidence-schema-parity-tests | `scripts/test-deep-audit-evidence-schema-parity.mjs` | `sha256:68d4797da5a4e07b169d804a748801c9a03e33b139e87439b76f06414a87dfea` |
@@ -347,7 +347,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:bec15522198917143e7e1b97d8aedc7817dbf11b51ec1e4f511869ea2afd259d` |
 | release-workflow-security-auditor | `scripts/audit-workflow-security.mjs` | `sha256:59796be137f9ed5dc540f758f16b2324fd6d351c278314fac5f48ae19f5928f4` |
 | release-workflow-security-tests | `scripts/test-workflow-security.mjs` | `sha256:5445035dc2e015c6651d4450eddb5e0d58b46207328565b514add9cbe16cc8ba` |
-| repository-automation-corpus | `scripts` | `sha256:535506e4f5e1befdd36c9e027355c93e3e6b62d5f59a6eff965f7a5223a96e15` |
+| repository-automation-corpus | `scripts` | `sha256:2b5139639002160b4f23467db91f14c00b296628d6ab867f8803b97011594924` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

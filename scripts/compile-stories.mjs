@@ -21,11 +21,11 @@
  *
  * @gate-contract
  *   保證: (PR CI 跑 --all --check --migration-debt-ratchet,BL-279)每個已遷移元件 tsx 的 *Meta 與 spec.md frontmatter 的 key 一致;
- *         讀不懂而略過的元件只能是凍結名單 MIGRATION_DEBT 裡「還沒遷移」的那幾支(只准縮)
- *   紅: spec / tsx key 不齊 → 指名元件 exit 1;名單拿掉一支還沒遷移的(SortableList)→ 指名「新增未遷移」紅;
+ *         讀不懂而略過的元件只能是凍結名單 MIGRATION_DEBT 裡「還沒遷移」的那幾支(只准縮;2026-12-07 起名單是空的 = 一支都不准略過)
+ *   紅: spec / tsx key 不齊 → 指名元件 exit 1;元件少了 componentMeta(拿掉 sortableListMeta)→ 指名 SortableList「新增未遷移」紅;
  *       名單多一支已遷移的(Button)→ 指名「已不再略過」紅;量具讀不懂同檔字面常數(Tag 的 TAG_HEIGHT_PX)→ 指名「略過原因不是遷移欠債」紅
- *       (2026-12-06 三格逐一做過再還原)
- *   綠: 現況 67 支一致、略過 2 支 = 凍結名單 → exit 0;不帶 --migration-debt-ratchet(hook 用)行為不變;只讀檔案,重複跑結果相同
+ *       (2026-12-06 三格逐一做過再還原;2026-12-07 名單清空後前兩格重做一次)
+ *   綠: 現況 69 支一致、略過 0 支(名單空)→ exit 0;不帶 --migration-debt-ratchet(hook 用)行為不變;只讀檔案,重複跑結果相同
  */
 
 import fs from 'node:fs'
@@ -37,8 +37,9 @@ const args = process.argv.slice(2)
 const isCheck = args.includes('--check')
 const isAll = args.includes('--all')
 const isRatchet = args.includes('--migration-debt-ratchet')
-// 還沒遷移(沒有 componentMeta / frontmatter)的元件 = 凍結名單,只准縮(2026-12-06 實測的現況;BL-279)
-const MIGRATION_DEBT = ['AgentPanel', 'SortableList']
+// 還沒遷移(沒有 componentMeta / frontmatter)的元件 = 凍結名單,只准縮(BL-279)。2026-12-06 實測是 AgentPanel、SortableList 兩支;
+// 0.1.0-beta.161 兩支補上 componentMeta 後清空 —— 之後任何元件被略過都紅,不得再加回名單(新元件照 /story-auto-compile-migrate 補)
+const MIGRATION_DEBT = []
 const componentArgs = args.filter(a => !a.startsWith('--'))
 
 if (!isAll && componentArgs.length === 0) {

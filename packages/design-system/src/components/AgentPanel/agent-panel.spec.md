@@ -1,6 +1,9 @@
 ---
 component: AgentPanel
 family: self-contained
+variants: {}
+sizes: {}
+# variants / sizes 皆空 —— 家族沒有視覺 variant / size 軸(本檔「邊界案例 scope」hasVariants=false / hasSizes=false)
 traits:
   - hasInteractiveStates
   - isStructural
