@@ -373,6 +373,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence home for backlog BL-279 remainder (2) (0.1.0-beta.161 trig2c): re-runnable curl measurement of the demo image hosts (picsum maximum edge 5000, pravatar size cap 1000 and ?img= range 1..70) that the @value-source declarations of scripts/lib/launch-browser.mjs and scripts/demo-people-roster-invariant.mjs point to."
+    },
+    {
+      "path": "governance/planning/2026-12-07-trig2b-trigger-measurements.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for backlog BL-279 trig2b (0.1.0-beta.161): local timings and CI API readbacks (no logs) behind the deep-audit --from-ci mapping, the tree-binding rule 6 and exit-code rule 7, the failure-class-registry deviation / postSubmitWhy texts for bundle-size, a11y-and-size, visual-regression and the theme-density matrix, the nightly-only meta-tests wired into PR CI, and the two-sided mutation table."
     }
   ]
 }

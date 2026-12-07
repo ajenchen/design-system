@@ -292,7 +292,7 @@ export const Accessibility = {
       <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
         <p><b>ARIA / Pattern</b>:繼承 Radix toggle-group primitive 的無障礙預設——整組 <code>role="radiogroup"</code>,每個 item <code>role="radio"</code>(type="single" 互斥選一,<code>aria-checked</code> 標選中),鍵盤導覽由 primitive 處理。整組的 role 隨 Radix 版本:@radix-ui/react-toggle-group 1.2.2 起是 <code>radiogroup</code>,1.1.x 是 <code>group</code>。詳 <a href="https://www.radix-ui.com/primitives/docs/components/toggle-group#accessibility" target="_blank" rel="noopener noreferrer">Radix Accessibility docs</a>。</p>
-        {/* 【AI 推導 2026-12-07:讀屏念法隨依賴升版改變,待 user 在 161 檢視頁確認】依據:1.2.2 dist/index.mjs:28(radiogroup)/ :155(radio);1.1.11 dist/index.mjs:107(group)。規格 segmented-control.spec.md「A11y 預設」同句 */}
+        {/* 根的 role 隨 Radix 版本變,是規格「繼承 Radix 預設」原則的直接結果(0.1.0-beta.160 起既有)。依據:1.2.2 dist/index.mjs:28(radiogroup)/ :155(radio);1.1.11 dist/index.mjs:107(group)。規格 segmented-control.spec.md「A11y 預設」同句 */}
         <p><b>Keyboard 行為</b>:</p>
         <ul className="list-disc pl-5 space-y-1">
           <li>Tab — 進入整組(只有一個 tab 停留點,落在選中項;沒選就落在上次 focus 過的 item,初次進入才是第一項)</li>

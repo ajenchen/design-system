@@ -7482,7 +7482,8 @@
         "packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:85「SegmentedControl (root, role=\"group\")」;segmented-control.anatomy.stories.tsx:28「SegmentedControl(role=\"group\")」、:294「整組 role=\"group\"」",
         "2026-12-07 vis 包實量:design-system-components-segmentedcontrol-設計規格--size-matrix 在 b161 建置 4 個根元素 role=radiogroup,在 b160 建置 4 個 role=group",
         "2026-12-07 vis 包 wp/vis 6ad9414a(協調者判定:本版做、產品程式不改):segmented-control.spec.md:85「內部結構」與 :276「A11y 預設」照 chip.spec.md「繼承 Radix 預設」寫法改成單選根 = radiogroup、子項 = radio(1.2.2 起,dist/index.mjs:28 / :155;依賴範圍 ^1.1.11 內的 1.1.x 是 group,實測 1.1.11 :107),讀屏念法那一句加【AI 推導 2026-12-07:讀屏念法隨依賴升版改變,待 user 在 161 檢視頁確認】;segmented-control.anatomy.stories.tsx:28「元件總覽」與 :294「無障礙與鍵盤」只改文字(role 用 <code> 包,AI 推導註記寫在相鄰的 JSX 註解);同族全庫 git grep(不截斷)另兩處註解跟上:lib/focus-after-trigger.ts:124、hooks/use-overflow-items.ts:602(只改註解,兩處選擇器本來就同時認 radiogroup / group)",
-        "檢查(6ad9414a):node scripts/audit-content-quality.mjs --check rc=0;node scripts/composite-role-keyboard-invariant.mjs rc=0(對照組:文字直接寫 role=\"radiogroup\" 時本閘紅、指名 anatomy :28 / :294,改成 <code> 包後綠);node scripts/benchmark-citation-invariant.mjs rc=0;build:lib 與 ci-steps-for-changes --run 的結果見 reports/vis-impl.md §7"
+        "檢查(6ad9414a):node scripts/audit-content-quality.mjs --check rc=0;node scripts/composite-role-keyboard-invariant.mjs rc=0(對照組:文字直接寫 role=\"radiogroup\" 時本閘紅、指名 anatomy :28 / :294,改成 <code> 包後綠);node scripts/benchmark-citation-invariant.mjs rc=0;build:lib 與 ci-steps-for-changes --run 的結果見 reports/vis-impl.md §7",
+        "2026-12-07 協調者更正(propose-options SKILL「引原話或規格行當依據前」做法 5:子代理待決題先查 DS 既有裁示):eae977678(0.1.0-beta.160)segmented-control.spec.md:276 已寫「繼承 Radix toggle-group primitive a11y 預設(role / aria-* / 鍵盤導覽)」→ 根 role 由 group 變 radiogroup 是既有原則的機械結果,不是待 user 的題;拿掉 spec:276 與 anatomy.stories.tsx:295 的「待 user 在 161 檢視頁確認」,改寫成指向既有原則。161 檢視頁不列此題。"
       ],
       "doneRef": "0.1.0-beta.161"
     },
@@ -7505,6 +7506,169 @@
         "兩面:本機 GITHUB_ACTIONS=true、61b84bd9 的斷言檔跑 --scope=component:Chip --no-diff → rc=1,印出「::error title=visual-audit::design-system-components-chip-展示--default ChipGroup chip 間距 = gap-2(8px) geometry:selectorMissing matched=0」;選擇器改回 toolbar 後同一條指令 rc=0、0 行指名。判定表 scripts/test-visual-baseline-review.mjs(指名項數 = 結束碼看的計數;把幾何那段拿掉 → 紅)、infra/governance/test/ci-workflow-scope.test.mjs(穩定性那步退回 tail -12 → 紅);ci-tail-keep-annotations --selftest 把行首判斷改壞 → 4 條紅。",
         "沒做:穩定性與內容斷言拆兩步(本包規格只到指名);workflow :249 註解「任何一張不是 0%」與實際預算 0.5% 不一致仍在。"
       ]
+    },
+    {
+      "id": "BL-309",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "visual-baseline-review-package-download-blocked-locally",
+      "title": "視覺基準審核包在本機 auto mode 下載不到(分類器擋 artifact 下載),BL-270 下拉箭頭 5 張基準 0.1.0-beta.161 沒換 → 合併後 main 的 visual-regression.yml 每週排程會因這 5 張紅",
+      "valueGate": "②",
+      "suggestion": "讓基準套用不依賴本機下載:visual-regression.yml 在 push 時讀分支上提交的核准清單(apply-approved-baselines.mjs 同一份格式與 sha256 綁定),由 CI 用自己剛重拍的審核包驗 sha 並產出「已核准基準」artifact 或 commit;本機只提交核准清單。做之前先確認寫回分支需要的權限不放寬既有信任邊界(rule-placement.md:160)。在這之前,main 每週排程的這 5 張紅由本項點名(rule-placement.md:151 T3)。",
+      "evidence": [
+        "2026-12-07 Visual Regression run 47721841311(pkg/b161 965ab574,update_baseline:true)success,審核包 artifact 16017634669 visual-baselines-recaptured(6908440 bytes)",
+        "2026-12-07 協調者以唯讀 API 取該 artifact 的下載轉址被 auto mode 分類器擋([Undermining Oversight]);同 session 稍早 CI 日誌下載也被擋([Unauthorized Access])。照 meta-patterns M36(b'') 停在該處、不換路、不交給 user 代打",
+        "b160 → b161 畫面差異只有 BL-270 的 5 張(button-state-behavior、dropdownmenu-basic、dropdownmenu-groups、dropdownmenu-item-hover、dropdownmenu-open-snapshot;vis-impl.md 第 4 段;4 倍放大下 ⌄ 線寬 5.3 → 4.7 裝置像素,ui-impl.md:51)"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-310",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "baseline-approval-narrower-than-agents-visual-baseline",
+      "title": "已拍板的 UI/UX 改動造成的基準圖仍要 user 逐張說「可以改」:apply-approved-baselines.mjs:4 / :14 只收逐張原話,比 AGENTS.md「Visual baseline:exact image set／UI／UX 語意說『可以改』即拍板」窄",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "確認有按照工作規範確保不需要我看的就不要給我看？包括肉眼看不出來的差距或是說明頁上非元件也非真實範例的內容等等？不該給我看的應該工作規範都有講？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        }
+      ],
+      "order": 48,
+      "orderReason": "你 2026-12-07 在本 chat 問「確保不需要我看的就不要給我看」;要在下一次基準重拍之前做,否則已拍板、肉眼看不出的基準圖仍會送到你面前",
+      "suggestion": "核准清單多一種:綁一則已拍板的 UI/UX 決定(待辦項 id + user 原話已在該項 source / evidence),套用腳本驗:(1) 該項 done、原話逐字在案;(2) 審核包歸因裡每張圖的變動只來自列了該項編號的 commit;(3) 沒有其他 PRODUCT_VISIBLE 檔參與那張圖。三條都過 → AI 自動套用、收據記決定出處;任一不過 → 照舊逐張給 user。同步改 propose-options SKILL「給 user 的決策頁」第 5 點。",
+      "evidence": [
+        "BL-270:user 2026-12-06 00:12「箭頭跟旁邊主圖示同粗就沒問題」= UI/UX 語意已拍板;5 張基準的差異原尺寸肉眼幾乎看不出(ui-impl.md:51)",
+        "scripts/apply-approved-baselines.mjs:4「只有 user 逐張說了「可以改」…才會被寫進 curated/」、:14 引 AGENTS.md 時只寫 exact image set"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-311",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "rule-text-change-not-propagated-to-implementing-checks",
+      "title": "user 改了原則 / 工作規範 / 規格之後,實作它的檢查、技能、hook、測試夾具不會跟著改:規則 ↔ 檢查之間只有「內容層」(生成副本、計數、work-process 重述)有機械面,規則文字本身改了沒有任何檢查會紅",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "此外，當我調整了某些工作規範或原則等，是否所有該連動更新的地方都會自動更新？因為SSOT?",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        },
+        {
+          "date": "2026-12-07",
+          "quote": "但是我整個任務不就交待過要SSOT嗎？不管是過去還是未來都應該要確保SSOT?還是你認為有更好的實務方式？最佳實務是什麼？之前交代過你的你是忘記了還是做去別的地方？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        },
+        {
+          "date": "2026-12-07",
+          "quote": "重點就是要確保我改過原則或工作規範等SSOT,相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        },
+        {
+          "date": "2026-05-27",
+          "quote": "那為何不全部 ssot 都要強制吻合?",
+          "ref": "governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md"
+        }
+      ],
+      "order": 49,
+      "orderReason": "你 2026-12-07 在本 chat 連問三次「改了規則,檢查會不會還用舊的」;0.1.0-beta.161 這一版做完(你 12-06 問「可以這一版做嗎？確保完整完美」)",
+      "suggestion": "每支實作規則的程式(閘、會擋的 hook、技能的確定性指令)宣告它實作哪一段規則;綁的是**整段的內容雜湊**而不是自挑的一小段引文(段落任何一字改了,所有實作者一起紅,要改邏輯 / 測試或寫理由並重新綁定);反方向也要有:每一段規則要嘛有實作者、要嘛明寫「只有文字、沒有機械面」與理由;規則裡的數值 / 清單 / 名稱由程式直接讀正本。",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G1 (a)–(f) 與 4.1 第 4、5、7、8、9、13、15 列:六包做完後仍有 9 條路用舊規則檢查",
+        "scripts/apply-approved-baselines.mjs:14 引 AGENTS.md:146 時漏了「／UI／UX 語意」,實作比規範窄,沒有任何機器抓到(BL-310 的根因)"
+      ],
+      "verifiedAt": "eae97767"
+    },
+    {
+      "id": "BL-312",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "user-review-page-filter-ai-discipline-only",
+      "title": "給 user 看的檢視頁放什麼只靠 AI 自律:propose-options SKILL「給 user 的決策頁」(:152–159)沒有任何機械面,161 草稿放了 8 項、照規範重篩後一項都不該放",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "所以這整個都確保之後才不會發生剛剛那個問題，就是不該給我看的圖卻還要拿給我看？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        }
+      ],
+      "order": 50,
+      "orderReason": "你 2026-12-07 在本 chat 問;161 的檢視頁要用這一版做出來的篩選產生",
+      "suggestion": "候選由機器從 PR 對 main 的差異算;排除理由必須機器驗得過;頁面骨架由腳本產生;發布前檢查頁面項目 ⊆ 給看集合。",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G4 (b)–(g) 與 4.4 第 6、7、10 點",
+        "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:152–159 只有文字"
+      ],
+      "verifiedAt": "eae97767"
+    },
+    {
+      "id": "BL-313",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "token-and-self-iteration-unmeasured",
+      "title": "「不浪費 token」與「自我迭代」零量具:讀 token 的程式 0 支、合回點實測沒有欄位 / 寫入者 / 讀者、預算沒有讀回、防線健康的發現只有兩種會停",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "「確保做完會是一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」理想是這樣？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        }
+      ],
+      "order": 51,
+      "orderReason": "你 2026-12-07 在本 chat 確認這是目標;0.1.0-beta.161 這一版做完",
+      "suggestion": "讀本機對話紀錄的 usage 欄位,每個合回點記一次各包實際 token / 牆鐘 / 必修數 / CI 第一次讀回;預算對實際有讀回與超支動作;防線健康的發現自動開待辦或停下,不只印。",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G3 與 4.2",
+        "packages/design-system/ds-canonical/references/failure-class-registry.json:7「目前沒有任何實測讀回」;packages/design-system/ds-canonical/rules/work-process.md「合回點」每個合回點記一次實測,沒有寫入者"
+      ],
+      "verifiedAt": "eae97767"
+    },
+    {
+      "id": "BL-314",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "user-verbatim-narrowed-between-source-and-review",
+      "title": "user 原話 → 待辦正本 → 規格 → 派工單 → 核對基準這一整段沒有機械面:AI 整理會把原話縮窄,核對又拿 AI 的整理當基準,縮窄沒人抓到",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "其實這次的任務我本身就有要求要SSOT，我甚至忘記我5/27有提過類似要求，我是昨天的時候跟 AI 講了以下原話，接著AI把他整理進去了待辦，所以可能是AI沒有強調到SSOT?",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        }
+      ],
+      "order": 52,
+      "orderReason": "你 2026-12-07 指出 BL-279 的原話被 AI 整理縮窄;這是其他缺口漏出來的源頭,0.1.0-beta.161 這一版做完",
+      "suggestion": "user 類待辦加「原話逐句覆蓋」欄:source 每一句逐字對到落地處(檔:行)或寫明不在範圍的理由,機器驗每一句都有對到、對到的路徑存在;規格核對以 source 與這張表為基準(work-process 第 2 點)。",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G2 與 4.4 第 5 點",
+        "tmp/wip-2026-11-25-backup/notes/b161/trigger-model-draft.md:40–42 把「同一項領域的檢查等內容是否都要確保有足夠SSOT?這樣所有檢查等才能最新？」縮成「門檻數字讀 spec / token」;reports/trig-review-table.md:169 覆蓋表拿 AI 的對照當基準"
+      ],
+      "verifiedAt": "eae97767"
+    },
+    {
+      "id": "BL-315",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "repo-information-architecture-unchecked",
+      "title": "整個 repo 的資訊架構(檔案歸類、住處、多餘、好不好找)沒有一道從整體檢查的閘:現有的只管局部(治理根目錄封閉分類 90 列、元件資料夾命名、懸空引用、孤兒 token、稽核 Dim 19 住處名稱對範圍);scripts/ 一層平放 922 個檔",
+      "valueGate": "③",
+      "suggestion": "分兩段。0.1.0-beta.161 做檢查(不搬檔):(1) 全 repo 每個第一、二層資料夾都要有 charter(收什麼 / 不收什麼)並被封閉分類,未分類的路徑紅(把 infra/governance/protected-root-classification.json 的做法擴到全 repo,不另開第二份);(2) 每個檔要嘛被某個執行面 / 文件 / 匯出引用,要嘛標明用途,孤兒列出;(3) 同內容重複檔、生成物與正本混住、未追蹤雜物列出 —— 列出的每一筆都要有到期日或處理,不做成沒有讀者的凍結名單。0.1.0-beta.162 做搬檔:(4) scripts/ 依 charter 分子資料夾(閘 / 測試 / 工具 / 產生器),路徑改動同 PR 改完所有呼叫點;161 的 scripts/ charter 寫明「暫時一層平放,0.1.0-beta.162 依 BL-315 分類」並帶到期日。每一步兩面對照、PR CI 必過。",
+      "evidence": [
+        "user 2026-12-07 在 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)問:「此外，好奇我們有任何東西是在用來檢查整個資料夾的乾淨以及整齊嗎？包括所有檔案的歸類以及其住處也就是整個資訊架構是否乾淨俐落以讓資料夾和檔案都是適得其所且乾淨不多餘，整個資訊架構都是有效率容易查找看懂的設計。好奇我們是否有此類東西的檢查。」(問句,不是交代;協調者判它是 user 在意的品質面,列 ③,排 0.1.0-beta.162)",
+        "現有局部檢查:infra/governance/protected-root-classification.json(90 列,只管治理根目錄);scripts/naming-structure-invariant.mjs(元件資料夾命名);scripts/check-dangling-infra-ref.mjs、check-skill-deadref.mjs、audit-spec-deadlinks.mjs(懸空引用);scripts/audit-orphan-tokens.mjs;packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md:641 Dim 19(住處名稱對範圍,稽核時跑)",
+        "git ls-files | cut -d/ -f1 | sort | uniq -c:scripts 922、.claude 711、infra 430、template 285;scripts/ 沒有子資料夾分類",
+        "2026-12-07 協調者排程(工程判斷):搬 scripts/ 900 多個檔會與 161 進行中 9 包(幾乎都改 scripts/*)全面衝突,只能排在全部合回之後,多一到兩輪 CI;檢查本身不搬檔、可與其他包並行收尾,所以 161 做 (1)–(3)、162 做 (4)"
+      ],
+      "verifiedAt": "eae97767"
     }
   ]
 }

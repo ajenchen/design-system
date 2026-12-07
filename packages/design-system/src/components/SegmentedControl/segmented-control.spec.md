@@ -273,7 +273,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 ## A11y 預設
 
-**ARIA / Pattern**:繼承 Radix `toggle-group` primitive a11y 預設(role / aria-* / 鍵盤導覽)。單選根 = `radiogroup`、子項 = `radio`(`aria-checked` 標選中)—— `@radix-ui/react-toggle-group` 1.2.2 起如此(`dist/index.mjs:28` / `:155`);依賴範圍 `^1.1.11` 內的 1.1.x 根是 `group`(實測 1.1.11 `dist/index.mjs:107`),子項同為 `radio`【AI 推導 2026-12-07:讀屏念法隨依賴升版改變,待 user 在 161 檢視頁確認】。詳 [Radix Accessibility docs](https://www.radix-ui.com/primitives/docs/components/toggle-group#accessibility)。
+**ARIA / Pattern**:繼承 Radix `toggle-group` primitive a11y 預設(role / aria-* / 鍵盤導覽)。單選根 = `radiogroup`、子項 = `radio`(`aria-checked` 標選中)—— `@radix-ui/react-toggle-group` 1.2.2 起如此(`dist/index.mjs:28` / `:155`);依賴範圍 `^1.1.11` 內的 1.1.x 根是 `group`(實測 1.1.11 `dist/index.mjs:107`),子項同為 `radio`。根的 role 隨 Radix 版本變,是本句「繼承 Radix 預設」的直接結果(0.1.0-beta.160 起本句已是這條原則),不另裁示。詳 [Radix Accessibility docs](https://www.radix-ui.com/primitives/docs/components/toggle-group#accessibility)。
 
 **Keyboard 行為**:
 

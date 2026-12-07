@@ -2305,7 +2305,19 @@ if (event === 'PostToolUse' && ['Agent', 'Task', 'Workflow'].includes(tool)) {
     normalizedBase.tool_response = input.tool_response
   } else if (input.tool_response && typeof input.tool_response === 'object' && !Array.isArray(input.tool_response)) {
     const response = {}
-    copyOptionalString(response, 'content', input.tool_response.content)
+    // 0.1.0-beta.161(2026-12-07 實測):Claude Code 的 Agent 回傳 content 改成內容區塊陣列
+    // [{ type: 'text', text }],原本只收字串 → 整批 hook 跳過(check_audit_sample_escape 的子代理輸出檢查等於沒做)。
+    // 陣列只取 text 區塊接成一段字串;text 區塊的 text 不是字串仍照舊擋(形狀不明不猜)。
+    const content = Array.isArray(input.tool_response.content)
+      ? input.tool_response.content
+        .filter((block) => block && typeof block === 'object' && block.type === 'text')
+        .map((block) => {
+          if (typeof block.text !== 'string') fail('provider hook adapter blocked:content text block must be a string')
+          return block.text
+        })
+        .join('\n')
+      : input.tool_response.content
+    copyOptionalString(response, 'content', content)
     if (Object.keys(response).length) normalizedBase.tool_response = response
   }
 }

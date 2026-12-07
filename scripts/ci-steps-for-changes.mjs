@@ -301,7 +301,9 @@ export const footprintHit = (file, fp) => {
 }
 
 // ── ci.yml → 步驟 ──────────────────────────────────────────────────────────
-export function ciSteps(doc) {
+// keepPrep:準備步驟(build:lib / build-storybook …)也列、指令不濾 —— 深度稽核讀 CI 結果時那幾條本身就是計畫裡的指令
+//(scripts/lib/deep-audit-ci-attestation.mjs;本機 --run 清單不要它們,預設照舊濾掉)
+export function ciSteps(doc, { keepPrep = false } = {}) {
   const steps = []
   for (const [jobKey, job] of Object.entries(doc?.jobs ?? {})) {
     const matrix = job?.strategy?.matrix ?? null
@@ -311,8 +313,8 @@ export function ciSteps(doc) {
     for (const step of jobSteps) {
       if (typeof step.run !== 'string') continue
       const lines = commandLines(step.run)
-      if (lines.length && lines.every((l) => PREP.some((re) => re.test(l)))) continue
-      const commands = lines.filter((l) => !PREP.some((re) => re.test(l)))
+      if (!keepPrep && lines.length && lines.every((l) => PREP.some((re) => re.test(l)))) continue
+      const commands = keepPrep ? lines : lines.filter((l) => !PREP.some((re) => re.test(l)))
       // workingDirectory / jobEnv / prep 給 --run 用:照 CI 的目錄與環境跑;prep = 這個 job 的準備步驟(本機要先做過)
       const workingDirectory = step['working-directory'] ?? job?.defaults?.run?.['working-directory'] ?? null
       const prep = [...new Set(jobSteps.flatMap((s) => commandLines(s.run).filter((l) => PREP.some((re) => re.test(l)))))]
@@ -367,7 +369,7 @@ export function localCommand(line) {
 }
 
 // ── --run:照清單在本機實跑(BL-283,2026-12-06)────────────────────────────
-// 每一步寫成獨立腳本、各自一個 `bash -eo pipefail` 行程(= ci.yml `defaults.run.shell: bash -eo pipefail {0}`),逐步印 OK / FAIL / SKIP 與日誌路徑,
+// 每一步寫成獨立腳本、各自一個 `bash -eo pipefail` 行程(= ci.yml 預設 shell 的 bash 旗標;ci.yml 經 scripts/ci-tail-keep-annotations.mjs --shell 用同一組 -eo pipefail 跑,只多了失敗時補註解),逐步印 OK / FAIL / SKIP 與日誌路徑,
 // 最後印失敗數,有失敗 exit 1。這是 work-process.md 第 7 點唯一允許的流程工具,本機照 CI 跑檢查只用這一個入口。
 // 為什麼不用 `( set -e …) && echo OK`:bash 規定 && / || 左邊那一段(含子 shell)裡 set -e 不生效 —— 中間一行失敗、最後一行成功就報 OK
 //(0.1.0-beta.160 實際踩到:backlog-reconcile 失敗卻報 OK,推上去 CI run 47537436424 紅一輪)。每一步一個獨立的 bash 行程,set -e 一定生效。

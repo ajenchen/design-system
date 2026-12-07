@@ -8,6 +8,7 @@
 //(排程升級、或 workflow_run 類防線從沒成功過,又沒有任何未結待辦點名 → 不合併;判定 = defenseMergeStop,停點登記在
 // infra/governance/release-workflow.json 合併那一步的 stops)。
 
+import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -267,6 +268,44 @@ export function lastSkillRun(gitDirectory, skill) {
 }
 
 
+/** 資訊架構(BL-315)發現鍵的種類段:defense-health/<種類>/<對象>。 */
+export const REPOSITORY_IA_DISCOVERY_KIND = 'repository-ia'
+
+/**
+ * 跑 repository-hygiene-invariant 的 --json 拿資訊架構數量(只讀;0.1.0-beta.161 派工第 4 點要把數量印在 release:status 防線健康,不是 BL-315 原文)。
+ * 讀不到 / 不是 JSON / 沒有 informationArchitecture 段 = { error },不當成 0。spawn 可注入(測試用)。
+ */
+export function readRepositoryIaViaGate(root, { spawn = spawnSync } = {}) {
+  const run = spawn(process.execPath, ['--', 'scripts/repository-hygiene-invariant.mjs', '--profile=authority', '--json'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 120_000 })
+  let parsed = null
+  try { parsed = JSON.parse(run?.stdout ?? '') } catch { parsed = null }
+  const ia = parsed?.informationArchitecture
+  if (!ia || typeof ia !== 'object') return { error: `跑 repository-hygiene-invariant --json 沒有拿到資訊架構段(exit ${run?.status ?? '?'}${run?.stderr ? `:${String(run.stderr).trim().split('\n')[0]}` : ''})` }
+  const violations = Array.isArray(parsed.violations) ? parsed.violations : []
+  return { ...ia, violations: violations.length, discoveries: repositoryIaDiscoveries(violations, ia) }
+}
+
+/** 違規與快到期 → 發現鍵(defense-health/repository-ia/<規則>:<對象>)。純函式。 */
+export function repositoryIaDiscoveries(violations, ia) {
+  const keys = (violations || []).map((violation) => `defense-health/${REPOSITORY_IA_DISCOVERY_KIND}/${violation.rule}:${violation.path}`)
+  for (const item of ia?.lists?.dueSoon || []) keys.push(`defense-health/${REPOSITORY_IA_DISCOVERY_KIND}/due-soon:${item.id}`)
+  return [...new Set(keys)]
+}
+
+/** 資訊架構那一段(純函式);ia = readRepositoryIaViaGate 的回傳。 */
+export function formatRepositoryIaLines(ia) {
+  if (!ia) return []
+  if (ia.error) return [`   ⚠️ 資訊架構(BL-315):量不到(${ia.error})`]
+  const mark = ia.violations ? '🔴' : ia.dueSoon ? '🔔' : 'ⓘ'
+  const lines = [`   ${mark} 資訊架構(BL-315):charter ${ia.areas} 區、未分類 ${ia.unclassified};孤兒 ${ia.orphans}(已登記到期日 ${ia.orphansListed});混住 ${ia.mixed}(已登記 ${ia.mixedListed});${ia.crowded === undefined ? "" : `擠成一層 ${ia.crowded};`}` +
+    `重複群組 ${ia.duplicateGroups}(已宣告 ${ia.declaredDuplicateGroups});工作樹未追蹤 ${ia.untracked};過期 ${ia.expired}、30 天內到期 ${ia.dueSoon}${ia.nearestExpiry ? `(最近 ${ia.nearestExpiry})` : ''}` +
+    (ia.violations ? ` —— ${ia.violations} 條違規,PR CI 會紅(node scripts/repository-hygiene-invariant.mjs --check --list)` : '')]
+  const discoveries = Array.isArray(ia.discoveries) ? ia.discoveries : []
+  for (const key of discoveries.slice(0, 8)) lines.push(`      ${key}`)
+  if (discoveries.length > 8) lines.push(`      …另 ${discoveries.length - 8} 個(--json 看全部)`)
+  return lines
+}
+
 /** 印給人看的幾行(純函式)。 */
 export function formatDefenseHealthLines(health) {
   const lines = ['   防線健康(規則 = rule-placement.md「觸發層級」;讀不到標「量不到」,不當成 0)']
@@ -313,6 +352,7 @@ export function formatDefenseHealthLines(health) {
   const ledger = health?.thresholds
   if (ledger?.state === 'read') lines.push(`   ⓘ 門檻出處:沒有出處的 ${ledger.unsourced} 個(凍結名單,只准縮);標了不是判準(@value-role)的 ${ledger.roles} 個(${VALUE_ROLE_KINDS.map((kind) => `${kind} ${ledger.byKind?.[kind] ?? 0}`).join(' / ')})`)
   else if (ledger) lines.push(`   ⚠️ 門檻出處:量不到(${ledger.reason || '沒有讀回'})`)
+  lines.push(...formatRepositoryIaLines(health?.repositoryIa))
   const human = health?.humanReviews
   if (!Array.isArray(human)) lines.push('   ⚠️ 人為觸發(該由人看):量不到(沒有讀回)')
   else if (!human.length) lines.push(`   ⓘ 人為觸發(該由人看):宣告了到期條件的 ${health.humanRowsDeclared ?? '?'} 列,這條分支都沒碰到`)
@@ -348,7 +388,7 @@ const parseJson = (response) => { try { return JSON.parse(response.text) } catch
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -427,6 +467,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.humanRowsDeclared = humanRows.length
   health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun })
   try { health.thresholds = thresholdLedger() } catch (error) { health.thresholds = { state: 'unreadable', reason: error.message } }
+  try { health.repositoryIa = readRepositoryIa() } catch (error) { health.repositoryIa = { error: error instanceof Error ? error.message : String(error) } }
   return health
 }
 

@@ -35,6 +35,7 @@
  *      [--new-dir <dir>] [--selftest]
  *   沒給 --old-dir 時退回 git <old-ref>(預設 HEAD)的 curated 圖 —— 只適合「同渲染器」的情況(例如重拍後驗證穩定性)。
  */
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -63,6 +64,16 @@ const PIXELMATCH_THRESHOLD = 0.1
  * suspicious / unmapped 是「原因還沒查出來」—— 查出原因並記下來之前不接受;dimension-mismatch / missing-new 是量不到。
  */
 export const BLOCKING_VERDICTS = Object.freeze(['suspicious', 'unmapped', 'dimension-mismatch', 'missing-new'])
+/**
+ * 共用層:歸因報告每張圖的 sharedLayerCommits 從這幾個目錄算(SSOT);apply-approved-baselines.mjs 的「已拍板決定」
+ * 核准路用同一份重算、比對歸因範圍,不另抄一份(BL-310)。
+ */
+export const SHARED_LAYER_DIRS = Object.freeze([
+  'packages/design-system/src/tokens',
+  'packages/design-system/src/patterns',
+  'packages/design-system/src/lib',
+  'packages/design-system/src/stories-helpers',
+])
 
 // 2026-09-23 run #294:裸 git 在 Playwright 容器裡撞「dubious ownership」—— actions/checkout 把 safe.directory 寫進
 // **暫時的** HOME,後面的步驟看不到;closed git 已把「呼叫端指名的 cwd」列成 safe.directory(closed-tool-execution.mjs),
@@ -75,6 +86,25 @@ const closedGit = (args, output) => {
 }
 const git = (args) => closedGit(args, 'capture')
 const gitBuffer = (args) => closedGit(args, 'buffer')
+
+/**
+ * 解碼後的像素指紋:sha256(寬 x 高 + RGBA)。位元組不同、像素全同的兩張(重新編碼)指紋相同。
+ * 歸因報告每列記參考重拍與新圖的指紋(oldRgbaSha256 / newRgbaSha256),apply-approved-baselines.mjs 的「已拍板決定」那一路拿它直接比
+ * 「已提交基準 = 參考重拍」「歸因比的新圖 = 審核包的新圖」—— 感知差異% 在門檻下兩邊都是 0,比不出落後(BL-310 規格核對必修 1)。
+ */
+export function rgbaDigest(png) {
+  return createHash('sha256').update(`${png.width}x${png.height}\n`).update(png.data).digest('hex')
+}
+
+/** 逐像素(門檻 0、RGBA 全比)不同的像素數;尺寸不同回 null。identical 是感知門檻下 0 個,不等於這裡是 0。 */
+export function exactChangedPixels(oldPng, newPng) {
+  if (oldPng.width !== newPng.width || oldPng.height !== newPng.height) return null
+  let changed = 0
+  for (let i = 0; i < oldPng.data.length; i += 4) {
+    if (oldPng.data[i] !== newPng.data[i] || oldPng.data[i + 1] !== newPng.data[i + 1] || oldPng.data[i + 2] !== newPng.data[i + 2] || oldPng.data[i + 3] !== newPng.data[i + 3]) changed += 1
+  }
+  return changed
+}
 
 /** 純函式:兩張同尺寸 PNG 的差異比例與分類(不含 git,好測)。同渲染器前提下,> 門檻 = 內容變了。 */
 export function classifyDiff(oldPng, newPng, budget = PIXEL_DIFF_PCT_BUDGET) {
@@ -132,6 +162,12 @@ function selftest() {
   if (u.verdict !== 'within-budget' || u.pct > 0.5) throw new Error(`selftest:199 像素應 within-budget,得到 ${u.verdict} ${u.pct}%`)
   if (o.verdict !== 'content-change' || o.pct <= 0.5) throw new Error(`selftest:201 像素應 content-change,得到 ${o.verdict} ${o.pct}%`)
   if (classifyDiff(base, mk()).verdict !== 'identical') throw new Error('selftest:相同圖應判 identical')
+  // 感知門檻下 0 ≠ 逐像素 0:一個像素只差 8/255,pixelmatch 0.1 判 identical,逐像素數必須是 1、指紋必須不同
+  const faint = mk((p) => { p.data[0] = 247 })
+  if (classifyDiff(base, faint).verdict !== 'identical') throw new Error('selftest:8/255 的單一像素應落在感知門檻下(identical)—— 對照組失效')
+  if (exactChangedPixels(base, faint) !== 1) throw new Error(`selftest:逐像素應數到 1,得到 ${exactChangedPixels(base, faint)}`)
+  if (rgbaDigest(base) === rgbaDigest(faint) || rgbaDigest(base) !== rgbaDigest(mk())) throw new Error('selftest:像素指紋應分得出 faint、認得出相同圖')
+  if (exactChangedPixels(base, new PNG({ width: 10, height: 10 })) !== null) throw new Error('selftest:尺寸不同的逐像素數應為 null')
   if (classifyDiff(base, new PNG({ width: 10, height: 10 })).verdict !== 'dimension-mismatch') throw new Error('selftest:尺寸不同應判 mismatch')
   // title → 目錄:精確、最長前綴、對不到回 null
   const index = buildStoryTitleIndex([
@@ -148,7 +184,7 @@ function selftest() {
     ['design-system-components-doesnotexist-展示--x', null],
   ]
   for (const [id, want] of cases) { const got = componentDirForStoryId(id, index); if (got !== want) throw new Error(`selftest:${id} 應對到 ${want},得到 ${got}`) }
-  console.log('✓ visual-baseline-diff-report selftest:門檻兩面(199/201 像素) / identical / mismatch / title 對應五面')
+  console.log('✓ visual-baseline-diff-report selftest:門檻兩面(199/201 像素) / identical / mismatch / 門檻下有變 ≠ 逐像素相同(逐像素數 + 指紋)/ title 對應五面')
 }
 
 function main() {
@@ -173,11 +209,12 @@ function main() {
     const baselineDate = SINCE_REF ? null : (git(['log', '-1', '--format=%ad', '--date=short', OLD_REF, '--', rel]).trim() || null)
     const range = SINCE_REF ? [`${SINCE_REF}..HEAD`] : (baselineDate ? [`--since=${baselineDate}`] : [])
     const componentCommits = dir ? git(['log', '--oneline', ...range, '--', dir]).trim().split('\n').filter(Boolean) : []
-    const sharedCommits = git(['log', '--oneline', ...range, '--', 'packages/design-system/src/tokens', 'packages/design-system/src/patterns', 'packages/design-system/src/lib', 'packages/design-system/src/stories-helpers']).trim().split('\n').filter(Boolean)
+    const sharedCommits = git(['log', '--oneline', ...range, '--', ...SHARED_LAYER_DIRS]).trim().split('\n').filter(Boolean)
     let verdict = c.verdict
     if (c.verdict === 'content-change') verdict = !dir ? 'unmapped' : componentCommits.length ? 'approved-change-candidate' : 'suspicious'
     if (c.diff && c.verdict !== 'identical') writeFileSync(join(OUT, `${scenario.file.replace(/\.png$/, '')}.diff.png`), PNG.sync.write(c.diff))
-    rows.push({ file: scenario.file, id: scenario.id, verdict, pct: c.pct, componentDir: dir, sinceRef: SINCE_REF, baselineDate, componentCommits: componentCommits.slice(0, 8), sharedLayerCommits: sharedCommits.slice(0, 8) })
+    // exactChangedPixels / oldRgbaSha256:感知門檻下判 identical 的列也記逐像素變動數與參考圖指紋(BL-310 決定路要分出「門檻下有變」與「逐像素相同」)
+    rows.push({ file: scenario.file, id: scenario.id, verdict, pct: c.pct, exactChangedPixels: exactChangedPixels(oldPng, newPng), oldRgbaSha256: rgbaDigest(oldPng), newRgbaSha256: rgbaDigest(newPng), componentDir: dir, sinceRef: SINCE_REF, baselineDate, componentCommits: componentCommits.slice(0, 8), sharedLayerCommits: sharedCommits.slice(0, 8) })
   }
   const counts = rows.reduce((acc, r) => { acc[r.verdict] = (acc[r.verdict] || 0) + 1; return acc }, {})
   const report = { generatedAt: new Date().toISOString(), oldSource: OLD_DIR || OLD_REF, sinceRef: SINCE_REF, budgetPct: PIXEL_DIFF_PCT_BUDGET, counts, scenarios: rows }

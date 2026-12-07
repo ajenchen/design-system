@@ -6,7 +6,7 @@ import { classifyConsentPrompt, userVoiceOfPrompt } from './lib/release-consent-
 import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
-import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth, readThresholdLedger } from './lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth, readRepositoryIaViaGate, readThresholdLedger } from './lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -3476,6 +3476,8 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       skillLastRun: skill => (absoluteGitDir ? lastSkillRun(absoluteGitDir, skill) : { state: 'unreadable', reason: 'git rev-parse --absolute-git-dir 失敗' }),
       // 門檻名單摘要(含 @value-role 標記數;gate-reachability baseline)
       thresholdLedger: () => readThresholdLedger(ROOT),
+      // 資訊架構(BL-315):未分類 / 孤兒 / 混住 / 重複 / 未追蹤 / 到期的數量,讀法 = 跑 repository-hygiene-invariant --json
+      readRepositoryIa: () => readRepositoryIaViaGate(ROOT),
     })
     const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')
     defenseHealthCache = complete ? { repository, at: nowMs, readout } : null

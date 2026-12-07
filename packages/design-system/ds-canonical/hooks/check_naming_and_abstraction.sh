@@ -40,6 +40,11 @@ NEW_CONTENT=$(echo "$INPUT" | jq -r '
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
 
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
+# 下一行 = D.1(components 主檔 .tsx / .spec.md)/ D.2(*.stories.tsx)/ D.3(*.tsx)三段範圍的聯集,不改行為
+# @replay-path-suffixes: .tsx .spec.md
+case "$FILE_PATH" in *.tsx|*.spec.md) ;; *) exit 0 ;; esac
+
 WORST=0
 CONTEXT_MESSAGE=""
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }

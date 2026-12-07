@@ -1,23 +1,81 @@
 #!/usr/bin/env node
 /**
  * @gate-contract
- *   保證: Visual Regression 裡 visual-audit 的 `::error` / `::warning` / `::notice` 指名行一行都不被截掉(GitHub 才變得成
- *        check-run annotation),其餘輸出照 `tail -N` 只留最後 N 行;本身結束碼恆 0,上游結束碼由 pipefail 帶出。
- *   紅: --selftest 對照組:同一份輸入真的 `tail -12` 會吃掉第一行指名(條件重現);本腳本少保一行指名、指名重複、
- *        其餘行不是最後 N 行、N 不合法沒丟錯、CLI 沒保住指名,任一條即 exit 1(把行首判斷改壞 → 4 條紅)。
- *   綠: 純函式 + CLI 兩面,同一份固定輸入,無時鐘、無取樣、無網路。
+ *   保證: (1) 濾器模式:Visual Regression 裡 visual-audit 的 `::error` / `::warning` / `::notice` 指名行一行都不被截掉
+ *        (GitHub 才變得成 check-run annotation),其餘輸出照 `tail -N` 只留最後 N 行;本身結束碼恆 0,上游結束碼由 pipefail 帶出。
+ *        (2) shell 模式(workflow 的預設 shell):步驟照 `bash --noprofile --norc -eo pipefail` 跑、輸出原樣即時轉出、結束碼原樣回傳;
+ *        結束碼非 0 而且這一步自己沒印過 `::error` 時,多印一行 `::error`,內容是輸出的最後幾行(放得進 runner 單則上限 4096 字)。
+ *   紅: --selftest 對照組:同一份輸入真的 `tail -12` 會吃掉第一行指名、`bash -e`(不帶 pipefail)會讓 `false | true` 過、
+ *        不自己裁長度時 runner 從頭截 4096 字會切掉最後一行(三個條件都先重現);本腳本少保一行指名、指名重複、其餘行不是最後 N 行、
+ *        N 不合法沒丟錯、CLI 沒保住指名;shell 模式失敗沒註解 / 註解不是最後幾行 / 結束碼沒原樣回傳 / 成功也印註解 /
+ *        已有 `::error` 還重複 / pipefail 沒生效 / 註解超過 4096 字 / 跳脫錯 / 沒換行就接在半行後面,任一條即 exit 1。
+ *   綠: 純函式 + CLI 兩面,同一份固定輸入(暫存目錄裡的固定腳本),無時鐘、無取樣、無網路。
  *
+ * ── 濾器模式 ──
  * `tail -N` 的替代:GitHub workflow command(`::error` / `::warning` / `::notice` 開頭的行)一到就照原樣印,
- * 其餘的行只留最後 N 行、結束時才印。結束碼恆 0 —— 上游的結束碼由 workflow 預設的 `bash -eo pipefail` 帶出。
- *
+ * 其餘的行只留最後 N 行、結束時才印。結束碼恆 0 —— 上游的結束碼由 workflow 預設的 `-o pipefail` 帶出。
  * 為什麼(2026-12-07,0.1.0-beta.161 vis2 包):Visual Regression 把 visual-audit 的輸出接 `2>&1 | tail -12`,
  * 第 17 步紅了兩次,check-run 註解只有「exit code 1」。visual-audit 在 GitHub Actions 下會把每個失敗項印成
  * `::error title=visual-audit::…`(scripts/lib/visual-audit-annotations.mjs),但那幾行不在最後 12 行就被 tail 吃掉,
  * GitHub 根本看不到。用法:`<指令> 2>&1 | node scripts/ci-tail-keep-annotations.mjs 12`。
  *
- * --selftest:對照組(同一份輸入,tail 會吃掉指名行、本腳本保住;其餘行只留最後 N 行;指名行不重複)。
+ * ── shell 模式 ──
+ * 用法(workflow):`defaults: run: shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}`
+ * (步驟有 working-directory 時,路徑要往上退回 repo 根:`node ../../scripts/ci-tail-keep-annotations.mjs --shell {0}`)。
+ * 為什麼(2026-12-07,0.1.0-beta.161 annot 包):CI run 47726911462 的「DataTable fast-scroll ratio gates (browser)」紅,
+ * check-run 註解只有「Process completed with exit code 1」、output.summary 為 null,而協調者不得下載日誌 —— 根因完全查不到。
+ * 濾器模式只救得了本來就印 `::error` 的步驟;大多數閘失敗時不印。所以把「失敗時把最後幾行變成註解」做在 shell 這一層,
+ * 每一步都自動有,不靠每支閘自己記得印。
+ *
+ * 依據(逐字;出處 2026-12-07 讀):
+ *   - 自訂 shell(https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#custom-shell):
+ *     "You can set the `shell` value to a template string using `command [options] {0} [more_options]`."
+ *     "GitHub interprets the first whitespace-delimited word of the string as the command,"
+ *     "and inserts the file name for the temporary script at `{0}`."
+ *     runner 實作(actions/runner src/Runner.Worker/Handlers/ScriptHandler.cs):
+ *     `var arguments = string.Format(argFormat, resolvedScriptPath);` —— 所以 shell 字串裡除了 `{0}` 不得有其他大括號;
+ *     `var fileName = isContainerStepHost ? shellCommand : commandPath;` —— 容器 job 用容器裡的 `node`。
+ *   - 結束碼(同頁 "Exit codes and error action preference"):
+ *     "`sh`-like shells exit with the exit code of the last command executed in a script,"
+ *     "The runner will report the status of the step as fail/succeed based on this exit code."
+ *     runner:`if (exitCode != 0)` → `ExecutionContext.Error($"Process completed with exit code {exitCode}.");`
+ *     —— 所以本腳本的結束碼 = bash 的結束碼(被訊號殺掉時照 bash 慣例回 128 + 訊號編號)。
+ *   - bash 旗標(同頁 shell 表):`bash` 列是 `bash --noprofile --norc -eo pipefail {0}`;不指定 shell 時是 `bash -e {0}`
+ *     (沒有 pipefail)。本 repo 套用 8 支 workflow(名單 = infra/governance/test/ci-workflow-scope.test.mjs ANNOTATED_WORKFLOWS):
+ *     其中 6 支(ci / focus-deep-gates / story-screenshots / composition-fidelity / a11y-and-size / visual-regression)原本就是
+ *     `defaults.run.shell: bash -eo pipefail {0}`,非互動、非登入的 `bash <檔案>` 不讀 profile 也不讀 rc,`--noprofile --norc`
+ *     兩者等價 —— 這 6 支換成本腳本,bash 的跑法不變;另 2 支(governance-harnesses / packaging-canary)原本沒寫 shell(`bash -e`),
+ *     換成本腳本**多了 pipefail**。2026-12-07 逐步看過這 2 支的 7 個 run 步驟:每步都是單一 `npm run …` / `node scripts/….mjs`
+ *     指令,沒有管線、沒有 `&`,加 pipefail 不改結果(npm script 裡的管線由 npm 另起 `sh -c` 跑,不受這層旗標影響)。
+ *   - workflow command 走 stdout(https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands):
+ *     "these commands are then sent to the runner over `stdout`." —— 註解印在 stdout。
+ *     runner 認 command 前先去掉行首空白(actions/runner src/Runner.Common/ActionCommand.cs TryParseV2):
+ *     "// the message needs to start with the keyword after trim leading space." —— 判「已印過 ::error」也先 trimStart。
+ *     資料跳脫 `%`→`%25`、`\r`→`%0D`、`\n`→`%0A`;屬性另加 `:`→`%3A`、`,`→`%2C`(同檔 _escapeDataMappings / _escapePropertyMappings)。
+ *   - 長度與則數:runner `private const int _maxIssueMessageLength = 4096;`,超過 `issue.Message = issue.Message[.._maxIssueMessageLength];`
+ *     —— 從**頭**留 4096 字,最後幾行(最重要)會被切掉,所以本腳本自己由尾往前挑、整則不超過 4096;
+ *     `_maxCountPerIssueType = 10`(每步每種最多 10 則)、toolkit docs/problem-matchers.md:
+ *     "10 warning annotations, 10 error annotations, and 10 notice annotations per step" /
+ *     "50 annotations per job (sum of annotations from all the steps)" —— 本腳本每步最多加 1 則。
+ *     標題:REST checks "The title that represents the annotation. The maximum size is 255 characters." —— 標題裁到 200 字。
+ *   - 步驟名:預設環境變數裡沒有步驟名或 job 顯示名(https://docs.github.com/en/actions/reference/workflows-and-actions/variables):
+ *     GITHUB_JOB "The job_id of the current job."、GITHUB_ACTION "GitHub removes special characters, and uses the name `__run`
+ *     when the current step runs a script without an `id`." —— 標題 = `<job_id>/<步驟 id>`;沒有 id 的步驟用
+ *     `<job_id>/__run_N <腳本第一個非註解行>`。註解本身掛在該 job 的 check run 上(check run 名 = job 顯示名)。
+ *
+ * 已知邊界:(a) 步驟用 `::stop-commands::` 停了指令又沒恢復就結束,runner 不會處理本腳本那一行(等同現況:只有 exit code);
+ * (b) 步驟在背景留下活過步驟的行程時,bash 結束後最多等 DRAIN_MS 讓管線讀完就收尾,不讓背景行程把步驟卡住
+ * (2026-12-07 盤點:套用的 8 支 workflow 裡只有 ci.yml 兩步用 `&` —— proxy parity probe 那步由 EXIT trap kill、
+ * film 實拍那步的 probe 子行程由 trap kill -USR1 + wait,其內的 `sleep &` 當場 wait —— 都在同一步內收掉);(c) 機密值由 runner 在 log 與註解兩處都遮
+ * (ExecutionContext.cs `issue.Message = HostContext.SecretMasker.MaskSecrets(issue.Message);`),`::add-mask::` 等指令行不放進註解。
+ *
+ * --selftest:兩種模式的對照組(見上方「紅」)。
  */
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { constants as osConstants, tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { StringDecoder } from 'node:string_decoder'
 import { fileURLToPath } from 'node:url'
 
 export const WORKFLOW_COMMAND = /^::(error|warning|notice)( [^:]*)?::/
@@ -31,9 +89,160 @@ export function keepAnnotationsTail(lines, n) {
   return [...commands, ...(n === 0 ? [] : rest.slice(-n))]
 }
 
+// ── shell 模式 ──
+/** 與 GitHub `shell: bash` 相同的旗標(檔頭「bash 旗標」) */
+export const SHELL_ARGS = Object.freeze(['--noprofile', '--norc', '-eo', 'pipefail'])
+/** runner 單則註解訊息上限(ExecutionContext.cs _maxIssueMessageLength),以 UTF-16 字元數計,與 JS string length 同單位 */
+export const ANNOTATION_MESSAGE_LIMIT = 4096
+/** REST checks annotation title 上限 255;留餘裕裁到 200 */
+export const ANNOTATION_TITLE_LIMIT = 200
+/** 註解最多放幾行(放得下的前提下);單行最長幾字(超過截斷加 …,避免一行 JSON 吃光整則) */
+export const TAIL_LINE_LIMIT = 40
+export const LINE_CHAR_LIMIT = 400
+/** runner 會當成 error 指令的行(先 trimStart,同 TryParseV2) */
+export const RUNNER_ERROR_COMMAND = /^::error(?:[ \t][^\n]*)?::/
+const RING_LIMIT = 200
+const RAW_LINE_LIMIT = 4096
+const DRAIN_MS = 2000
+
+const clip = (text, limit) => (text.length > limit ? `${text.slice(0, limit - 1)}…` : text)
+export const escapeData = (text) => String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
+export const escapeProperty = (text) => escapeData(text).replace(/:/g, '%3A').replace(/,/g, '%2C')
+const unescapeData = (text) => text.replace(/%0D/g, '\r').replace(/%0A/g, '\n').replace(/%25/g, '%')
+const unescapeProperty = (text) => text.replace(/%0D/g, '\r').replace(/%0A/g, '\n').replace(/%3A/g, ':').replace(/%2C/g, ',').replace(/%25/g, '%')
+
+// 色碼:CSI 序列與殘留的 ESC(與 ci-instrument-rerun.yml 判定 awk 同一條規則);ESC 由字元碼組出,不在原始碼裡寫控制字元
+const ESC = String.fromCharCode(27)
+const ANSI_CSI = new RegExp(`${ESC}\\[[0-9;?]*[ -/]*[@-~]`, 'g')
+
+/** 一行輸出 → 放進註解的樣子;workflow command 行(`::` 開頭)回 null 不放 */
+export function cleanLine(raw) {
+  const plain = String(raw).replace(ANSI_CSI, '').split(ESC).join('')
+  // 進度列用 \r 覆寫同一行:只留終端最後看得到的那段
+  const shown = plain.split('\r').filter((part) => part !== '').at(-1) ?? ''
+  if (shown.trimStart().startsWith('::')) return null
+  return clip(shown.trimEnd(), LINE_CHAR_LIMIT)
+}
+
+/** 純函式:標題 `<job_id>/<步驟 id>`,沒有 id 時 `<job_id>/__run_N <腳本第一個非註解行>` */
+export function stepTitle({ job, action, script }) {
+  const first = String(script ?? '').split('\n').map((line) => line.trim()).find((line) => line !== '' && !line.startsWith('#')) ?? ''
+  const step = action && !action.startsWith('__') ? action : [action || '__run', clip(first, 120)].filter(Boolean).join(' ')
+  return clip(`${job || 'job'}/${step}`, ANNOTATION_TITLE_LIMIT)
+}
+
+/**
+ * 純函式:步驟結束 → 要補印的那一行 `::error`(不用補回 null)。
+ * lines = 原始輸出的最後若干行(stdout / stderr 依到達順序);sawError = 這一步自己印過 runner 認得的 `::error`。
+ */
+export function failureAnnotation({ exitCode, lines, title, sawError }) {
+  if (exitCode === 0 || sawError) return null
+  const kept = []
+  for (const raw of lines) {
+    const line = cleanLine(raw)
+    if (line !== null) kept.push(line)
+  }
+  while (kept.length && kept.at(-1).trim() === '') kept.pop()
+  const header = (count) => `結束碼 ${exitCode};以下是這一步輸出的最後 ${count} 行(ci-tail-keep-annotations --shell 代印,全文在該步驟日誌)`
+  const budget = ANNOTATION_MESSAGE_LIMIT - header(TAIL_LINE_LIMIT).length - 1
+  const picked = []
+  let size = 0
+  for (let i = kept.length - 1; i >= 0 && picked.length < TAIL_LINE_LIMIT; i -= 1) {
+    const add = kept[i].length + (picked.length ? 1 : 0)
+    if (size + add > budget) break
+    picked.unshift(kept[i])
+    size += add
+  }
+  const message = picked.length ? `${header(picked.length)}\n${picked.join('\n')}` : `結束碼 ${exitCode};這一步沒有任何輸出`
+  return `::error title=${escapeProperty(title)}::${escapeData(message)}`
+}
+
+/** 跑一個步驟腳本;回傳結束碼(Promise)。輸出原樣轉出,失敗時在 stdout 補一行註解。 */
+export function runShell(scriptPath, { env = process.env, bash = 'bash' } = {}) {
+  let script = ''
+  try { script = readFileSync(scriptPath, 'utf8') } catch { /* 讀不到就由 bash 自己報錯 */ }
+  const title = stepTitle({ job: env.GITHUB_JOB, action: env.GITHUB_ACTION, script })
+  const ring = []
+  let sawError = false
+  let stdoutAtLineStart = true
+  const push = (line) => {
+    if (RUNNER_ERROR_COMMAND.test(line.trimStart())) sawError = true
+    ring.push(line.length > RAW_LINE_LIMIT ? line.slice(0, RAW_LINE_LIMIT) : line)
+    if (ring.length > RING_LIMIT) ring.shift()
+  }
+  const lineSplitter = () => {
+    const decoder = new StringDecoder('utf8')
+    let partial = ''
+    return {
+      feed(chunk) {
+        partial += decoder.write(chunk)
+        const parts = partial.split('\n')
+        partial = parts.pop()
+        for (const part of parts) push(part)
+        if (partial.length > RAW_LINE_LIMIT * 4) { push(partial); partial = '' }
+      },
+      end() {
+        partial += decoder.end()
+        if (partial) push(partial)
+        partial = ''
+      },
+    }
+  }
+  return new Promise((resolve) => {
+    const child = spawn(bash, [...SHELL_ARGS, scriptPath], { stdio: ['inherit', 'pipe', 'pipe'], env })
+    const out = lineSplitter()
+    const err = lineSplitter()
+    child.stdout.on('data', (chunk) => {
+      process.stdout.write(chunk)
+      stdoutAtLineStart = chunk[chunk.length - 1] === 0x0a
+      out.feed(chunk)
+    })
+    child.stderr.on('data', (chunk) => {
+      process.stderr.write(chunk)
+      err.feed(chunk)
+    })
+    const relays = ['SIGINT', 'SIGTERM'].map((signal) => {
+      const relay = () => { try { child.kill(signal) } catch { /* 已結束 */ } }
+      process.on(signal, relay)
+      return [signal, relay]
+    })
+    let exitInfo = null
+    let drainTimer = null
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      if (drainTimer) clearTimeout(drainTimer)
+      for (const [signal, relay] of relays) process.off(signal, relay)
+      out.end()
+      err.end()
+      const { code, signal } = exitInfo
+      const exitCode = code ?? 128 + (osConstants.signals[signal] ?? 0)
+      const annotation = failureAnnotation({ exitCode, lines: ring, title, sawError })
+      if (annotation) process.stdout.write(`${stdoutAtLineStart ? '' : '\n'}${annotation}\n`)
+      resolve(exitCode)
+    }
+    child.on('error', (error) => {
+      // 起不了 bash(找不到執行檔等):照 shell 慣例 127,原因進註解
+      const line = `ci-tail-keep-annotations:起不了 ${bash}:${error.message}`
+      process.stderr.write(`${line}\n`)
+      push(line)
+      exitInfo = { code: 127, signal: null }
+      finish()
+    })
+    child.on('exit', (code, signal) => {
+      exitInfo = { code, signal }
+      // 管線通常緊接著關;背景行程還握著管線時最多等 DRAIN_MS(檔頭已知邊界 (b))
+      drainTimer = setTimeout(() => { child.stdout.destroy(); child.stderr.destroy(); finish() }, DRAIN_MS)
+    })
+    child.on('close', () => { if (exitInfo) finish() })
+  })
+}
+
 function selftest() {
   const problems = []
-  const check = (label, ok, detail = '') => { if (!ok) problems.push(`${label}${detail ? `:${detail}` : ''}`) }
+  const check = (label, ok, detail = '') => { if (!ok) problems.push(`${label}${detail ? `:${JSON.stringify(String(detail).slice(0, 200))}` : ''}`) }
+  // ── 濾器模式 ──
   const log = [
     '[visual-audit] 稽核 a',
     '::error title=visual-audit::chip-展示--default ChipGroup chip 間距 geometry:selectorMissing matched=0',
@@ -57,18 +266,99 @@ function selftest() {
   // CLI 兩面:stdin → stdout
   const cli = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '12'], { input: log.join('\n') + '\n', encoding: 'utf8' })
   check('CLI 結束碼 0 且保住指名', cli.status === 0 && cli.stdout.includes('selectorMissing') && cli.stdout.trim().split('\n').length === 14, cli.stderr || cli.stdout.slice(0, 120))
+
+  // ── shell 模式(純函式)──
+  const parse = (line) => {
+    const match = /^::error title=([^:]*)::(.*)$/.exec(line ?? '')
+    return match ? { title: unescapeProperty(match[1]), message: unescapeData(match[2]) } : null
+  }
+  check('成功不出註解', failureAnnotation({ exitCode: 0, lines: ['x'], title: 't', sawError: false }) === null)
+  check('已印過 ::error 不重複', failureAnnotation({ exitCode: 1, lines: ['x'], title: 't', sawError: true }) === null)
+  check('runner 認行首空白後的 ::error(TryParseV2 trimStart)', RUNNER_ERROR_COMMAND.test('  ::error::x'.trimStart()) && RUNNER_ERROR_COMMAND.test('::error title=a::b'))
+  check('不是 ::error 指令的不算', !RUNNER_ERROR_COMMAND.test('x ::error::y') && !RUNNER_ERROR_COMMAND.test('::errorfoo::y') && !RUNNER_ERROR_COMMAND.test('::warning::y'))
+  // 長度:對照組 —— 不自己裁,runner 從頭留 4096 字會切掉最後一行(條件真的重現)
+  const long = Array.from({ length: 300 }, (_, i) => `${String(i).padStart(3, '0')} ${'量'.repeat(240)}`)
+  const naive = `結束碼 1\n${long.join('\n')}`
+  check('對照組:不裁時 runner 截 4096 字切掉最後一行', naive.length > ANNOTATION_MESSAGE_LIMIT && !naive.slice(0, ANNOTATION_MESSAGE_LIMIT).includes(long.at(-1)))
+  const longNote = parse(failureAnnotation({ exitCode: 1, lines: long, title: 'j/s', sawError: false }))
+  check('裁過後整則 ≤ 4096 字', longNote && longNote.message.length <= ANNOTATION_MESSAGE_LIMIT, longNote?.message.length)
+  check('裁過後最後一行還在、是由尾往前挑', longNote && longNote.message.endsWith(long.at(-1)) && longNote.message.includes(long.at(-2)) && !longNote.message.includes(long[0]))
+  const manyShort = parse(failureAnnotation({ exitCode: 2, lines: Array.from({ length: 100 }, (_, i) => `l${i}`), title: 'j/s', sawError: false }))
+  check(`短行最多 ${TAIL_LINE_LIMIT} 行`, manyShort && manyShort.message.split('\n').length === TAIL_LINE_LIMIT + 1 && manyShort.message.endsWith('l99') && manyShort.message.includes(`\nl${100 - TAIL_LINE_LIMIT}\n`))
+  check('單行過長截斷', cleanLine('x'.repeat(5000)).length === LINE_CHAR_LIMIT)
+  const escaped = failureAnnotation({ exitCode: 1, lines: ['100% done', 'step 1\rstep 2', '\u001b[31m紅字\u001b[0m', '::add-mask::s3cret', '::notice::n'], title: 'job/a:b,c', sawError: false })
+  const escapedNote = parse(escaped)
+  check('註解是一行(沒有裸 \\n / \\r)', !/[\r\n]/.test(escaped))
+  check('標題跳脫來回一致', escapedNote?.title === 'job/a:b,c', escapedNote?.title)
+  check('內文跳脫來回一致、去色碼、\\r 只留最後一段、指令行不放', escapedNote && escapedNote.message.endsWith('\n100% done\nstep 2\n紅字') && !escapedNote.message.includes('s3cret') && !escapedNote.message.includes('::notice'), escapedNote?.message)
+  check('沒有輸出也照實說', parse(failureAnnotation({ exitCode: 5, lines: ['', '::endgroup::'], title: 'j/s', sawError: false }))?.message === '結束碼 5;這一步沒有任何輸出')
+  check('標題:有 id 用 id', stepTitle({ job: 'verify-browser-x', action: 'gate', script: 'echo a' }) === 'verify-browser-x/gate')
+  check('標題:沒有 id 用 __run_N + 第一個非註解行', stepTitle({ job: 'verify-browser-x', action: '__run_7', script: '\n  # 量測\n\nnode scripts/x.mjs --check\n' }) === 'verify-browser-x/__run_7 node scripts/x.mjs --check')
+
+  // ── shell 模式(CLI,與 workflow 同一條呼叫形狀:node <本檔> --shell <暫存腳本>)──
+  const dir = mkdtempSync(join(tmpdir(), 'ci-tail-keep-annotations-'))
+  try {
+    const env = { ...process.env, GITHUB_JOB: 'verify-browser-x', GITHUB_ACTION: '__run_7' }
+    const run = (name, body, extraEnv = {}) => {
+      const file = join(dir, name)
+      writeFileSync(file, body)
+      const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--shell', file], { env: { ...env, ...extraEnv }, encoding: 'utf8' })
+      const notes = r.stdout.split('\n').filter((line) => line.startsWith('::error'))
+      return { ...r, notes, file }
+    }
+    const fail = run('fail', '# DataTable fast-scroll\nfor ((i=1; i<=60; i++)); do echo "line $i"; done\necho "boom on stderr" >&2\nexit 3\n')
+    check('失敗:結束碼原樣回傳', fail.status === 3, fail.status)
+    check('失敗:輸出原樣轉出', fail.stdout.includes('line 1\nline 2\n') && fail.stdout.includes('line 60\n') && fail.stderr.includes('boom on stderr'))
+    check('失敗:剛好一則註解', fail.notes.length === 1, fail.stdout.slice(-300))
+    const failNote = parse(fail.notes[0])
+    // stdout / stderr 是兩條管線,同一輪讀到時誰先進來不保證 → 比「集合 + stdout 那幾行的順序」,不比 stderr 插在哪
+    const expectedStdout = Array.from({ length: TAIL_LINE_LIMIT - 1 }, (_, i) => `line ${60 - TAIL_LINE_LIMIT + 2 + i}`)
+    const noteLines = failNote ? failNote.message.split('\n').slice(1) : []
+    check('失敗:註解內容 = 最後幾行(含 stderr)', noteLines.length === TAIL_LINE_LIMIT && noteLines.includes('boom on stderr') && JSON.stringify(noteLines.filter((line) => line.startsWith('line '))) === JSON.stringify(expectedStdout), failNote?.message.slice(0, 200))
+    check('失敗:標題 = job/__run_N + 第一行', failNote?.title === 'verify-browser-x/__run_7 for ((i=1; i<=60; i++)); do echo "line $i"; done', failNote?.title)
+    const ok = run('ok', 'echo fine\n')
+    check('成功:結束碼 0、沒有註解', ok.status === 0 && ok.notes.length === 0 && ok.stdout === 'fine\n', ok.stdout)
+    const named = run('named', 'echo "::error title=gate::already named"\nexit 1\n')
+    check('已有 ::error:不重複', named.status === 1 && named.notes.length === 1 && named.notes[0].includes('already named'), named.stdout)
+    const indented = run('indented', 'echo "   ::error::indented"\nexit 1\n')
+    check('已有行首空白的 ::error:不重複', indented.status === 1 && indented.notes.length === 0, indented.stdout)
+    const pipe = run('pipe', 'false | true\necho after-pipe\n')
+    check('pipefail 生效:`false | true` 仍失敗、後面不跑、有註解', pipe.status === 1 && !pipe.stdout.includes('after-pipe') && pipe.notes.length === 1, pipe.stdout)
+    const control = spawnSync('bash', ['-e', pipe.file], { encoding: 'utf8' })
+    check('對照組:不帶 pipefail 的 bash -e 讓 `false | true` 過', control.status === 0 && control.stdout.includes('after-pipe'), control.status)
+    const partial = run('partial', "printf 'no newline at end'\nexit 1\n")
+    check('半行結尾:註解另起一行', partial.status === 1 && partial.stdout.includes('no newline at end\n::error title='), partial.stdout)
+    const killed = run('killed', 'echo before-kill\nkill -TERM $$\n')
+    check('被訊號殺掉:回 128+15、有註解', killed.status === 143 && killed.notes.length === 1 && parse(killed.notes[0])?.message.includes('結束碼 143'), `${killed.status} ${killed.stdout}`)
+    const withId = run('with-id', 'exit 4\n', { GITHUB_ACTION: 'gate' })
+    check('有步驟 id:標題用 id、沒有輸出照實說', withId.status === 4 && parse(withId.notes[0])?.title === 'verify-browser-x/gate' && parse(withId.notes[0])?.message === '結束碼 4;這一步沒有任何輸出', withId.stdout)
+    const usage = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--shell'], { encoding: 'utf8' })
+    check('--shell 沒給檔案:exit 2', usage.status === 2, usage.status)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
   if (problems.length) {
     console.error(`✗ ci-tail-keep-annotations selftest:${problems.length} 條失敗`)
     for (const p of problems) console.error(`  - ${p}`)
     process.exit(1)
   }
-  console.log('✓ ci-tail-keep-annotations selftest:對照組(tail -12 吃掉指名行)重現、本腳本保住且不重複、其餘照 tail,CLI 兩面')
+  console.log('✓ ci-tail-keep-annotations selftest:濾器模式(對照組 tail -12 吃掉指名行)與 shell 模式(對照組 bash -e 放過 false|true、runner 從頭截 4096 字切掉最後一行)兩面,純函式 + CLI')
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const arg = process.argv[2]
   if (arg === '--selftest') selftest()
-  else {
+  else if (arg === '--shell') {
+    const scriptPath = process.argv[3]
+    if (!scriptPath) {
+      console.error('ci-tail-keep-annotations:用法 shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}(少了腳本路徑)')
+      process.exit(2)
+    }
+    runShell(scriptPath).then((code) => {
+      // 等前面轉出的輸出都寫完再結束(macOS 的管線是非同步寫)
+      process.stderr.write('', () => process.stdout.write('', () => process.exit(code)))
+    })
+  } else {
     const n = Number(arg)
     let buffered = ''
     const rest = []

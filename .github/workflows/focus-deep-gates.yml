@@ -23,9 +23,14 @@ on:
 permissions:
   contents: read
 
+# 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot):步驟仍照
+# `bash --noprofile --norc -eo pipefail` 跑(與原本的 `bash -eo pipefail {0}` 等價)、輸出原樣、結束碼原樣;
+# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」。退回 bash 的 job 各自寫明理由
+#(簽出前就有 run 步驟 / 沒簽到 repo 根);有 working-directory 的步驟自帶往上退回 repo 根的路徑。
+# 由 infra/governance/test/ci-workflow-scope.test.mjs「任何 CI 步驟失敗都留下 check-run 註解」逐 job 斷言。
 defaults:
   run:
-    shell: bash -eo pipefail {0}
+    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
   focus-deep-gates:
@@ -83,7 +88,7 @@ jobs:
               reason="這次沒改到 packages/design-system/src/ 底下任何檔案(改到的 $(printf '%s\n' "$changed" | grep -c . || true) 個檔全在 DS 原始碼之外)"
             elif [ -n "$shared_changed" ]; then
               scope=all
-              reason="改到元件目錄以外的 DS 原始碼(影響面不可分割,等同全掃):$(printf '%s\n' "$shared_changed" | head -5 | tr '\n' ' ')"
+              reason="改到元件目錄以外的 DS 原始碼(影響面不可分割,等同全掃):$(printf '%s\n' "$shared_changed" | sed -n 1,5p | tr '\n' ' ')"
             else
               scope=changed
               for c in $components; do focus_args="$focus_args --component $c"; done

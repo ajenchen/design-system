@@ -24,10 +24,13 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { exitOnBrowserLaunchFailure, launchBrowser } from './lib/launch-browser.mjs'
 import {
+  STORYBOOK_INITIAL_GLOBALS,
+  assertionsForMatrixCell,
   judgeGeometryAssertion,
   normalizeGeometryAssertion,
   normalizeScenarioGlobals,
@@ -128,6 +131,28 @@ ok(judge(rowA, { elements: [{ peers: 3, sameRow: 0, top: 64, bottom: 88 }] })[0]
 ok(/找不到任何 peers/.test(judge(rowA, { elements: [{ peers: 0, sameRow: 0, top: 0, bottom: 24 }] })[0]?.error ?? ''), '找不到 peers → 紅(量不到不算通過)')
 ok(judge(rowA, { elements: [{ peers: 2, sameRow: 1, top: 0, bottom: 24 }, { peers: 2, sameRow: 0, top: 30, bottom: 54 }] })[0]?.index === 1, '兩個欄位只有第二個單獨一列 → 紅且點名 index 1')
 throwsContract(() => judge(rowA, { elements: [{ peers: '2' }] }), /sharesRow readings must be/, 'sharesRow 讀值形狀不對 → throw')
+
+// ── 4b. 矩陣模式每一格驗哪些斷言(2026-12-07 BL-279 trig2b 必修 2)───────────────
+console.log('── 矩陣模式:寫死值只在它寫給的那一格驗 ──')
+{
+  const gap16 = { name: 'gap md', type: 'gap', selector: 'a', expected: 16 }
+  const fg = { name: 'fg light', type: 'color', selector: 'a', property: 'color', expected: '#262626' }
+  const pad = { name: 'pad sym', type: 'padding4Sided', selector: 'a', symmetric: 'all' }
+  const rel = { name: 'eq', type: 'equalHeight', selector: 'a' }
+  const names = (r) => r.applied.map((a) => a.name).join(',')
+  const scenario = { assertions: [gap16, fg, pad, rel] }
+  ok(names(assertionsForMatrixCell(scenario, null)) === 'gap md,fg light,pad sym,eq', '非矩陣:全部照驗')
+  ok(names(assertionsForMatrixCell(scenario, { theme: 'light', density: 'md' })) === 'gap md,fg light,pad sym,eq', '場景自己那一格(初始 light / md):全部照驗')
+  ok(names(assertionsForMatrixCell(scenario, { theme: 'light', density: 'lg' })) === 'fg light,pad sym,eq', 'lg 格:px 寫死值(md 的 16)不驗,顏色 / 相對斷言照驗(field-vertical 量到 24 的形狀)')
+  ok(names(assertionsForMatrixCell(scenario, { theme: 'dark', density: 'md' })) === 'gap md,pad sym,eq', '深色格:顏色寫死值(淺色 #262626)不驗,px / 相對斷言照驗(contextmenu-view-tabs 量到 #ffffff 的形狀)')
+  const dark = assertionsForMatrixCell({ globals: { theme: 'dark' }, assertions: [gap16, fg] }, { theme: 'dark', density: 'lg' })
+  ok(names(dark) === 'fg light' && dark.skipped[0]?.axis === 'density' && dark.skipped[0]?.writtenFor === 'md', '深色版場景(globals theme:dark):深色格驗顏色、lg 格略過 px 並記下寫給 md')
+  ok(assertionsForMatrixCell(scenario, { theme: 'dark', density: 'lg' }).skipped.length === 2, '略過的寫進 skipped(report 點名,不靜默)')
+  const previewText = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../packages/storybook-config/preview.tsx'), 'utf8')
+  const auditText = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'visual-audit.mjs'), 'utf8')
+  ok(auditText.includes('assertionsForMatrixCell(scenario, opts.matrixCell)') && auditText.includes('runGeometryAssertions(page, cellAssertions.applied)') && !auditText.includes('runGeometryAssertions(page, scenario.assertions)'), '接線:visual-audit.mjs 每一格只跑篩過的斷言(不是另一份平行判法)')
+  ok(previewText.includes(`theme: '${STORYBOOK_INITIAL_GLOBALS.theme}',\n  density: '${STORYBOOK_INITIAL_GLOBALS.density}',`), 'STORYBOOK_INITIAL_GLOBALS 與 preview.tsx sharedInitialGlobals 逐字一致')
+}
 
 // ── 5. 瀏覽器:讀值本身(合成 DOM,與 story 無關)────────────────────────────
 console.log('── 瀏覽器讀值(合成 DOM)──')
