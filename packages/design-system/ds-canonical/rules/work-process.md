@@ -11,9 +11,9 @@
 
 ## 每一包
 
-1. **實作**:一位實作者照該包規格與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。
+1. **實作**:一位實作者照該包規格(= `node scripts/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。
 2. **審查(規格核對)**:一位沒參與實作的審查者只做兩件事 ——
-   - 規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;
+   - 規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定,協調者寫回 `review`(`governance/backlog/README.md` 第 11 條);
    - 跑改到的檔在 CI 對應的檢查,附指令與結果;實作者同一個 commit 有紀錄的引用、不重跑,只跑缺紀錄、commit 不符、與自己判「做錯」有關的。
 
    這是規格核對,不是 AGENTS.md「Independent second opinion」;不得記成 independent review,也不得當成它的收據。
@@ -73,4 +73,5 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 | v7 | 2026-11-28 | 「適用」:交接夾不另列待辦 | `governance/planning/2026-11-28-work-process-evidence-v7.md` |
 | v8 | 2026-11-29 | 合回點:推最後一輪前清 pr-checks;依據段精簡 | `governance/planning/2026-11-29-work-process-evidence-v8.md` |
 | v9 | 2026-12-02 | 本機檢查由 ci-steps-for-changes 列;第 7 點除外 | `governance/planning/2026-12-02-work-process-evidence-v9.md` |
+| v10 | 2026-12-07 | 規格 = --brief 輸出,派工單只引編號;報告第一張表逐句判定 | `governance/planning/2026-12-07-work-process-evidence-v10.md` |
 | v11 | 2026-12-07 | 合回點實測指向寫入者檔頭 | `governance/planning/2026-12-07-work-process-evidence-v11.md` |
