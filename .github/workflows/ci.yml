@@ -525,6 +525,9 @@ jobs:
           node scripts/test-nested-header-background-invariant.mjs
           # 工作樹沒有暫存殘留、頂層目錄都有宣告用途、symlink 只有宣告過的、相同內容的檔有宣告(repository-hygiene-policy.json);
           # future-reserved 的複查日期一到就紅(現行唯一一筆是 2027-02-20),這是那條規則的用意 —— 2026-11-02 那次到期時它只在夜間跑,PR 沒擋(A121-F8)。
+          # BL-315 資訊架構(同一支閘):全 repo 第一、二層封閉分類與 charter(protected-root-classification.json repositoryAreas)、孤兒 / 混住
+          # 登記帳、重複群組複查日;未分類 / 沒登記 / 過期都紅並指名(scripts/ charter 2027-01-31 到期 = 0.1.0-beta.162 分子資料夾)。
+          # 配對測試一輪合成未分類 + 孤兒 + 重複 + 暫存、--now 釘到期日兩面;全 repo 引用索引讓這兩行合計多約 25 秒 CPU(本機量)。
           node scripts/repository-hygiene-invariant.mjs --profile=authority --check
           node scripts/test-repository-hygiene-invariant.mjs
           # 四個狀態元件的進度 / 步驟填色用 --info,不混 --primary(color.spec.md「Status」段)。

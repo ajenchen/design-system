@@ -44,13 +44,33 @@ renewed with evidence, activated, or removed.
 and exception SSOT. `node scripts/repository-hygiene-invariant.mjs --profile=authority --check`
 enforces (rule ids as reported by the script):
 
-- R2: every top-level home has a declared purpose;
+- R2: every top-level home has a declared purpose(authority profile 的頂層用途只住
+  `infra/governance/protected-root-classification.json` 的 `repositoryAreas`,政策檔不再寫第二份);
 - R1: temporary/editor/OS artifacts are not repository content;
 - R3: every tracked symlink and target is declared;
 - R4: exact-content duplicates outside generated/fixture/baseline/archive homes are rejected unless
-  a narrow path-set exception has a reason.
+  a narrow path-set exception has a reason(authority:生成物由分類檔判,不再用寬的路徑前綴整片略過;
+  每一組宣告都帶 `reviewBy`,日期一到就紅,已不再重複的宣告也紅).
 - every future-reserved prefix satisfies the four-field contract, has a present canonical owner,
   and has not crossed its review/expiry date.
+
+### Information architecture(BL-315,authority profile)
+
+全 repo 的封閉分類與 charter 只住 `infra/governance/protected-root-classification.json` 的
+`repositoryAreas`(與 protected roots 同一份檔,不另開第二份分類)。charter 寫在那裡、不寫在各資料夾
+README:第二層有一半是生成視圖 / provider 目錄,放不了手寫 README,而且閘要讀得到。同一支閘再加:
+
+- R5:每個第一層(資料夾與檔)與第二層資料夾都有一筆 charter(收什麼 / 不收什麼 / 類別);未分類的路徑、
+  對不到任何路徑的 charter 都紅並指名。
+- R6:每個檔要嘛被別的正本 / 手寫檔引用(完整路徑、路徑尾段、全 repo 唯一的檔名、相對 import),要嘛是
+  build graph 的生成物,要嘛被 `conventions` 或該區 charter 的 `purposeGlobs` 寫明用途;其餘是孤兒,
+  必須登記在 `findings`(kind=orphan,附處理方式與 `expiresOn`)。證據紀錄 / 封存(non-authority)與分類檔
+  自己的 findings 不算引用。已不再是孤兒的登記也紅。
+- R7:一區裡同時有生成物與正本 / 手寫檔 = 混住,必須登記(kind=mixed)。
+- R8:charter 的 `review`、findings 的 `expiresOn`、重複群組的 `reviewBy` 日期一到就紅 —— 留下的每一筆都有
+  讀者,不是凍結名單。`--now=YYYY-MM-DD` 釘住今天(配對測試證明過期判定只看日期);`--list` 逐筆列出。
+- 數量(未分類 / 孤兒 / 混住 / 重複 / 工作樹未追蹤 / 到期)印在 `npm run release:status` 防線健康,
+  發現鍵 `defense-health/repository-ia/<規則>:<對象>`。
 
 Exceptions must be path-bound and explain the retained role. Blanket filename or directory
 exceptions are forbidden. Future-reserved declarations are narrow classification exemptions, not
