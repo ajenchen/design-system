@@ -2937,7 +2937,7 @@ jobs:
             command -v "$tool" >/dev/null || { echo "missing film tool: $tool" >&2; exit 1; }
           done
           python3 -I -c 'import numpy, PIL; print("numpy", numpy.__version__, "Pillow", PIL.__version__)'
-          ffmpeg -hide_banner -encoders | grep -q libvpx || { echo "ffmpeg without libvpx: the self_clocked video cannot be made" >&2; exit 1; }
+          ffmpeg -hide_banner -encoders | grep libvpx >/dev/null || { echo "ffmpeg without libvpx: the self_clocked video cannot be made" >&2; exit 1; }
 
       # 不開瀏覽器、但要 numpy / Pillow / ffmpeg 的自測(每支都用合成影格或合成影片造已知的問題,證明該紅的會紅、乾淨的會綠):
       #   filmcheck(成片驗收:突跳 / 閃爍 / 黑畫面 / 響度 / 字幕軌)、jumps(原地淡入淡出的長度級距)、motioncheck(動→停→再動)、
@@ -2988,7 +2988,7 @@ jobs:
             sample() {
               disk=$(df -Pm "$RUNNER_TEMP" 2>/dev/null | awk 'NR==2{print $4}')
               mem=$(free -m 2>/dev/null | awk '/^Mem:/{print $7}')
-              seg=$(ls -t "$FILM_OUT"/*.log 2>/dev/null | grep -v '/server\.log$' | head -n 1)
+              seg=$(ls -t "$FILM_OUT"/*.log 2>/dev/null | grep -v '/server\.log$' | sed -n 1p)
               seg=$(basename "${seg:-none.log}" .log)
               frames=0; [ -d "$FILM_OUT/$seg" ] && frames=$(find "$FILM_OUT/$seg" -name '*.jpg' 2>/dev/null | wc -l | tr -d ' ')
               line="t=+$(( $(date +%s) - start ))s 段=$seg 影格=$frames 磁碟可用=${disk:-?}MB 記憶體可用=${mem:-?}MB"
@@ -3022,7 +3022,7 @@ jobs:
           # 每步 error annotation 上限 10;% 照 workflow command 規則跳脫)。沒有 check.log = 判定沒跑到,也照實說。只讀、不改結束碼。
           film_judge_notes() {
             if [ ! -f "$FILM_OUT/check.log" ]; then echo "::error title=film 判定::沒有 check.log(判定沒跑到:拍攝那幾段先停了)"; return 0; fi
-            grep -E '^ *(FAIL|NOT RUN) ' "$FILM_OUT/check.log" | head -n 9 | sed -e 's/%/%25/g' -e 's/^ *//' -e 's/^/::error title=film 判定::/'
+            grep -E '^ *(FAIL|NOT RUN) ' "$FILM_OUT/check.log" | sed -n 1,9p | sed -e 's/%/%25/g' -e 's/^ *//' -e 's/^/::error title=film 判定::/'
             tail -n 1 "$FILM_OUT/check.log" | sed -e 's/%/%25/g' -e 's/^/::error title=film 判定 總結::/'
           }
           trap 'rc=$?; kill -USR1 "$FILM_PROBE_PID" 2>/dev/null || true; wait "$FILM_PROBE_PID" 2>/dev/null || true; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; film_judge_notes ) || true; fi; exit "$rc"' EXIT

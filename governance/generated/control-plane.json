@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:9aaf76f85c9a649705746cd4d001b7c0b2636cdb36e4bd832e704df2d544182c",
+      "hash": "sha256:2ebfaabb0102a019885ec0e9a3f4580ccecbb27e8ee08a88eeadc9a396b415af",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:db7dcc95418e1093abb04cb03a3bd9ff847e80c595e5f318a04eeeb7bf73ec16",
+      "hash": "sha256:952694718c168e50057bee406f1b94704b4dec9a8f5ef5cfb4c561210a82e769",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:4dfaade0f28faa82c3739d00418da5464fe13c4a92f3bf98012e416ff96886ed",
+      "hash": "sha256:4a56dfcd6f3e6c95f24dfa2a4a70253d9062d1fa56531497b1a93c1927646dcc",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3471,10 +3471,10 @@
           "targetDigest": "sha256:c428d63fe97668299bdf5228bb81f8995e3c2db152171913c9518c24a3c6ad5c"
         },
         {
-          "expectedTargetDigest": "sha256:d3e640a3072ff4fa617422a9485df13416a2b90a374025a999352f18c4ad9106",
+          "expectedTargetDigest": "sha256:6aaa7e90d2be389c000bf014b7df15af53721a09f513af08bd35c3caa4f838f1",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:8d10872f5d3e019f3fb170fd06ba140565af03f303f8f88bce33039686edec54",
-          "targetDigest": "sha256:d3e640a3072ff4fa617422a9485df13416a2b90a374025a999352f18c4ad9106"
+          "sourceDigest": "sha256:ba4061a60c0c379d0442b4588da954b0200e47f5423ceb64b480f7a8a1e5a7e2",
+          "targetDigest": "sha256:6aaa7e90d2be389c000bf014b7df15af53721a09f513af08bd35c3caa4f838f1"
         },
         {
           "expectedTargetDigest": "sha256:cd705962dcc51e54df83b8902cfb44f43f641d9c10570ab70316f54e5943b5af",
@@ -3710,10 +3710,10 @@
           "targetDigest": "sha256:722c0fb193a521dede37cbff809de500a3bd94b1ecb616621cd9a12fe511aafc"
         },
         {
-          "expectedTargetDigest": "sha256:4a0ac1646e9de2581851f05c1f96401f7238a35058e91aeb9662c3e02625f07d",
+          "expectedTargetDigest": "sha256:f1621f9a17d0d602397140a96b61731b0a3d2940c6e7d3526daeb208bc6faa14",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:8d10872f5d3e019f3fb170fd06ba140565af03f303f8f88bce33039686edec54",
-          "targetDigest": "sha256:4a0ac1646e9de2581851f05c1f96401f7238a35058e91aeb9662c3e02625f07d"
+          "sourceDigest": "sha256:ba4061a60c0c379d0442b4588da954b0200e47f5423ceb64b480f7a8a1e5a7e2",
+          "targetDigest": "sha256:f1621f9a17d0d602397140a96b61731b0a3d2940c6e7d3526daeb208bc6faa14"
         },
         {
           "expectedTargetDigest": "sha256:2854ffe17becbb57bf48434bbd48b853e3e5010794017e8a3defc23a34182774",
