@@ -54,14 +54,14 @@ const FIXTURE_SOURCE = 'scripts/test-fixtures/overlay-height-cap/fixture.tsx'
 const VIEWPORT = { width: 1280, height: 600 }
 /** 規格值(command.spec.md「清單捲動上限(半列原則)」:N = 9、群組上內距 8、標準密度 md 列高 32)—— 刻意不 import 元件常數 */
 const LIST_ROWS = 9
-// @value-source: packages/design-system/src/tokens/elevation/overlay-geometry.ts(OVERLAY_LIST_ROWS 註解:群組上內距 8)
+// @value-source: packages/design-system/src/tokens/elevation/overlay-geometry.ts:128 「群組上內距 8 都算在內」
 const LIST_TOP_PAD_PX = 8
-// @value-source: packages/design-system/src/tokens/elevation/overlay-geometry.ts(OVERLAY_LIST_ROWS 註解:單行列高 32)
+// @value-source: packages/design-system/src/tokens/elevation/overlay-geometry.ts:128 「單行列高 32:N = 8 → 280、N = 9 → 312,取 9(差 12)」
 const LIST_ROW_PX = 32
 const LIST_CAP_PX = LIST_TOP_PAD_PX + LIST_ROW_PX * (LIST_ROWS + 0.5)
 /** 兩行列(選項帶說明):N = 5、列高 = 32 + 標籤與說明間距 2 + 說明一行 12 × 1.3 = 49.6 */
 const DESCRIBED_ROWS = 5
-// @value-source: packages/design-system/src/tokens/elevation/overlay-geometry.ts(OVERLAY_LIST_ROWS 註解:兩行列高 49.6)
+// @value-source: packages/design-system/src/tokens/elevation/overlay-geometry.ts:128 「兩行列高 49.6:N = 5 → 280.8、N = 6 → 330.4,取 5(差 19.2)」
 const DESCRIBED_ROW_PX = 49.6
 const DESCRIBED_CAP_PX = LIST_TOP_PAD_PX + DESCRIBED_ROW_PX * (DESCRIBED_ROWS + 0.5)
 

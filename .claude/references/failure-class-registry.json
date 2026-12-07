@@ -286,7 +286,24 @@
    "trigger": "on-demand",
    "reason": "service",
    "costSeconds": 900,
-   "retire": "治理改動的規格核對全由 work-process 第 2 點承擔時退場"
+   "retire": "治理改動的規格核對全由 work-process 第 2 點承擔時退場",
+   "humanDue": {
+    "when": "changed",
+    "runBy": "ai",
+    "paths": [
+     "AGENTS.md",
+     "packages/design-system/ds-canonical/rules/",
+     "packages/design-system/ds-canonical/skills/",
+     "packages/design-system/ds-canonical/hooks/",
+     "packages/design-system/ds-canonical/references/",
+     "packages/governance/canonical/",
+     "infra/governance/"
+    ],
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md",
+     "quote": "use after material canonical edits"
+    }
+   }
   },
   {
    "id": "skill:code-quality-audit",

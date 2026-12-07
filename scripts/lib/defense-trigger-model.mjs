@@ -155,6 +155,12 @@ export function validateDefenseRow(row) {
       }
       if (due.when === 'chained' && !hasText(due.parent, 3)) errors.push(`${tag}:humanDue.when = chained 要寫 parent(清單裡那一列的 id,例 skill:component-quality-gate)`)
       if (due.when !== 'chained' && due.parent !== undefined) errors.push(`${tag}:humanDue.parent 只給 when = chained`)
+      // runBy: 'ai' —— 路徑條件成立時由 AI 跑(例:改治理 canonical 檔之後的唯讀審查),防線健康印「該跑」、不印「該由人看」
+      //(user 2026-12-07「確保不需要我看的就不要給我看」;0.1.0-beta.161 trig2c,canonical-reviewer)。只給 added / changed,
+      // 出處要是自己檔裡寫著「何時跑」的那一句(呼叫端驗)
+      if (due.runBy !== undefined && (due.runBy !== 'ai' || !['added', 'changed'].includes(due.when))) {
+        errors.push(`${tag}:humanDue.runBy 只能是 'ai',而且只給 when = added / changed(chained 本來就是 AI 跑、requested 不列到期)`)
+      }
       if (due.when === 'requested' && !(row.trigger === 'on-demand' && row.reason === 'service')) {
         errors.push(`${tag}:humanDue.when = requested 只給 user 主動叫的服務(trigger on-demand + reason service)—— 人為觸發(T1)的列是防線,到期要由機器偵測(rule-placement.md「觸發層級」T1)`)
       }

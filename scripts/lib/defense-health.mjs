@@ -12,15 +12,15 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFil
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md(T3「連續 2 次排程沒綠」) */
+/** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:151 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)」 */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
-/** 分支上幾個修正 commit 沒做相似 bug 掃描就列出 /scan-similar-bugs。@value-source: packages/design-system/ds-canonical/rules/meta-patterns.md(M10「session ≥2 fix commits」) */
+/** 分支上幾個修正 commit 沒做相似 bug 掃描就列出 /scan-similar-bugs。@value-source: packages/design-system/ds-canonical/rules/meta-patterns.md:33 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 */
 export const SCAN_SIMILAR_BUGS_FIX_COMMITS = 2
 /** 深度稽核多久沒跑就列出(AGENTS.md Tier 3「季度」由技能寫成 90 天;改值改技能那一句,這裡跟著)。 */
-// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md(機械觸發:最後一次 deep audit 證據超過 90 天)
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md:33 「最後一次 deep audit 證據超過 90 天」
 export const DEEP_AUDIT_DUE_DAYS = 90
 /** /governance-health 多久沒跑就列出(技能「When to run」第一條的月度 check 寫成 > 30 天;改值改技能那一句,這裡跟著)。 */
-// @value-source: packages/design-system/ds-canonical/skills/governance-health/SKILL.md(When to run:本機上次執行紀錄 > 30 天)
+// @value-source: packages/design-system/ds-canonical/skills/governance-health/SKILL.md:12 「本機上次執行紀錄 > 30 天(或從沒記過)就列 `🔔 /governance-health:到期`」
 export const GOVERNANCE_HEALTH_DUE_DAYS = 30
 /** 技能執行紀錄的住處(Git 擁有的 runtime evidence 根底下;不跟 clone 走,每個 clone / worktree 的 git 目錄各自一份 —— 新 clone 沒有紀錄 = 到期)。 */
 export const SKILL_RUN_RELATIVE_DIR = 'skill-runs'
@@ -191,7 +191,7 @@ export function dueHumanReviews({ rows = [], branchChanges, lastRun }) {
     const due = parent ? { ...parent.humanDue, source: own.source } : own
     if (!due || !Array.isArray(due.paths)) continue
     const skill = String(row.id).replace(/^[a-z-]+:/, '')
-    const chained = parent ? { chainedTo: String(parent.id).replace(/^[a-z-]+:/, '') } : {}
+    const chained = parent ? { chainedTo: String(parent.id).replace(/^[a-z-]+:/, '') } : own?.runBy === 'ai' ? { runBy: 'ai' } : {}
     const where = `${due.source?.file}「${due.source?.quote}」${parent ? `(跟著 ${parent.id} 的條件)` : ''}`
     if (!Array.isArray(branchChanges)) { out.push({ id: row.id, skill, ...chained, state: 'unmeasured', reason: '讀不到這條分支的改動(git log origin/main..HEAD)—— 不當成沒碰到', files: [] }); continue }
     const touches = (file) => (due.when === 'added' ? file.status === 'A' : true)
@@ -317,11 +317,17 @@ export function formatDefenseHealthLines(health) {
   if (!Array.isArray(human)) lines.push('   ⚠️ 人為觸發(該由人看):量不到(沒有讀回)')
   else if (!human.length) lines.push(`   ⓘ 人為觸發(該由人看):宣告了到期條件的 ${health.humanRowsDeclared ?? '?'} 列,這條分支都沒碰到`)
   // chained 列是 AI 執行的稽核:併進 parent 那一行寫「連帶該跑」,不另印「該由人看」(N5);parent 不在這份結果裡時自己一行、字樣仍是「該跑」
-  const parents = new Set((human || []).filter((item) => !item.chainedTo).map((item) => item.skill))
+  const parents = new Set((human || []).filter((item) => !item.chainedTo && item.runBy !== 'ai').map((item) => item.skill))
   const followers = (parent) => (human || []).filter((item) => item.chainedTo === parent && item.state !== 'ok')
   const followText = (items) => items.map((item) => `/${item.skill}${item.state === 'unmeasured' ? '(紀錄量不到)' : ''}`).join('、')
   for (const item of human || []) {
     if (item.chainedTo && parents.has(item.chainedTo)) continue
+    if (item.runBy === 'ai') {
+      // 路徑條件成立、由 AI 跑的列(humanDue.runBy = 'ai'):印「該跑」,不印「該由人看」
+      if (item.state === 'ok') { lines.push(`   ⓘ /${item.skill}:${item.reason}`); continue }
+      lines.push(`   ${item.state === 'due' ? '🔧' : '⚠️'} /${item.skill}:${item.state === 'due' ? `該跑(AI 執行,不擋)—— ${item.reason};跑完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : `量不到 —— ${item.reason}`}`)
+      continue
+    }
     if (item.chainedTo) {
       if (item.state === 'ok') continue
       lines.push(`   ${item.state === 'due' ? '🔧' : '⚠️'} /${item.skill}:${item.state === 'due' ? `該跑(AI 執行,不擋;跟著 /${item.chainedTo})—— ${item.reason};跑完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : `量不到 —— ${item.reason}`}`)

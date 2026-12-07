@@ -50,7 +50,7 @@ const LIMIT = Number(arg('limit', '0'))
 const INVENTORY = join(ROOT, 'scripts/avatar-anchor-box-inventory.json')
 // selftest 覆蓋對照組抽幾則(清單排序後取前 N 則;一則就足以證明比對分得開,兩則防單一則剛好失效)
 const COVERAGE_CONTROL_SAMPLES = 2
-// @value-source: packages/design-system/src/components/Avatar/avatar.spec.md(外框 = 可見圓:外框 box 與內層 box 的差需 ≤ 0.5px)
+// @value-source: packages/design-system/src/components/Avatar/avatar.spec.md:131 「外框 box 與內層 `[data-avatar-size]` box 的差需 ≤ 0.5px」
 const BOX_TOLERANCE_PX = 0.5
 // 開 story 後要求版面連續靜止幾個影格才量外框(量的是幾何:要等排版、量寬後重畫與進場動畫跑完)
 const SETTLE_FRAMES = 10

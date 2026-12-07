@@ -104,6 +104,8 @@ import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, judgeDefenses, ment
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SELFTEST = process.argv.includes('--selftest')
+// selftest 的合成出處檔(@value-source 的句子對照組;只在 --selftest 填)
+const syntheticSourceTexts = {}
 const UPDATE = process.argv.includes('--update-baseline')
 const BASELINE = join(ROOT, 'scripts', 'gate-reachability-baseline.json')
 const GATE_LIKE = /invariant|probe|audit|check|^test-|gate/
@@ -493,20 +495,30 @@ if (SELFTEST) {
   ].join('\n')))
   // 門檻出處的對照組:沒寫出處 → 進「新增沒有出處」;出處檔不存在 / 檔裡沒有這個數 → 對不上;出處對得上 → 不出現
   source[SYNTHETIC_HOOK_VAR] += 'const SYNTHETIC_GAP_MAX_PX = 7\n'
-  source[SYNTHETIC_VIA_NPM] += '// @value-source: scripts/does-not-exist-anywhere.md\nconst SYNTHETIC_GHOST_TOLERANCE_PX = 3\n'
-  source[SYNTHETIC_EXEC_PAIR_GATE] += '// @value-source: package.json\nconst SYNTHETIC_WRONG_LIMIT = 987654321\n'
+  // 合成出處檔:第 1 行是規格「改過」的那一句(1.25 → 1.35,規格核對的同一個例子)、第 2–3 行同一句寫兩次、第 4 行中文數字
+  syntheticSourceTexts['synthetic/value-source-spec.md'] = '對參考建置的比值門檻 1.35,底下的跑間雜訊另量。\n同一句:上限 3 次。\n同一句:上限 3 次。\n一格最多兩顆,第三顆起收進選單。\n格線寬 2。\n'
+  const SYN_SPEC = 'synthetic/value-source-spec.md'
+  source[SYNTHETIC_VIA_NPM] += '// @value-source: scripts/does-not-exist-anywhere.md:1 「上限 3」\nconst SYNTHETIC_GHOST_TOLERANCE_PX = 3\n'
+  source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:5 「格線寬 2。」\nconst SYNTHETIC_WRONG_LIMIT = 987654321\n`
+  // 句子改了(1.25 → 1.35)→ 紅並指名;同一句兩次 → 紅;只寫檔名(舊寫法)→ 紅;中文數字「兩」= 2 → 綠
+  source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:1 「對參考建置的比值門檻 1.25,底下的跑間雜訊另量。」\nconst SYNTHETIC_STALE_RATIO = 1.25\n`
+  source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:2 「同一句:上限 3 次。」\nconst SYNTHETIC_DUP_LIMIT = 3\n`
+  source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}\nconst SYNTHETIC_FILE_ONLY_MAX = 2\n`
+  source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:4 「一格最多兩顆」\nconst SYNTHETIC_CJK_MAX = 2\n`
+  // 名字不像門檻(沒有 MAX / LIMIT…)但寫了出處 → 照樣驗那一句(句子改了照樣紅);沒寫出處 → 不算門檻、不進名單
+  source[SYNTHETIC_EXEC_PAIR_GATE] += `// @value-source: ${SYN_SPEC}:1 「對參考建置的比值門檻 1.25,底下的跑間雜訊另量。」\nconst SYNTHETIC_STALE_STREAK = 1.25\nconst SYNTHETIC_PLAIN_STREAK = 7\n`
   // 出處指向程式自己 / 鎖檔(裡面剛好有這個數)→ 不算出處
-  source[SYNTHETIC_EXEC_PAIR_GATE] += '// @value-source: scripts/gate-reachability-invariant.mjs\nconst SYNTHETIC_SELF_MAX = 987654321\n' // 存在、而且裡面真有這個數(就是這一行)
-  source[SYNTHETIC_EXEC_PAIR_GATE] += '// @value-source: package-lock.json\nconst SYNTHETIC_LOCK_MAX = 1\n'
+  source[SYNTHETIC_EXEC_PAIR_GATE] += '// @value-source: scripts/gate-reachability-invariant.mjs:1 「SYNTHETIC_SELF_MAX = 987654321」\nconst SYNTHETIC_SELF_MAX = 987654321\n' // 存在、而且裡面真有這個數(就是這一行)
+  source[SYNTHETIC_EXEC_PAIR_GATE] += '// @value-source: package-lock.json:1 「"lockfileVersion"」\nconst SYNTHETIC_LOCK_MAX = 1\n'
   // 多行說明(YAML 區塊寫法)裡的定期宣稱也要讀得到
   skillTexts['synthetic-multiline-skill'] = '---\nname: synthetic-multiline-skill\ndescription: >\n  Sweeps the design system\n  monthly for drift.\n---\n'
-  source[SYNTHETIC_PAIR_GATE] += 'const SYNTHETIC_OK_RATIO = 2 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md\n'
+  source[SYNTHETIC_PAIR_GATE] += `const SYNTHETIC_OK_RATIO = 2 // @value-source: ${SYN_SPEC}:5 「格線寬 2。」\n`
   // scripts/lib 也在掃描範圍:沒出處 → 新增(id 前綴 lib/);有出處 → 綠。凍結名單裡 25 的那一筆原始碼改成 2500 → 「值改了」(下方注入 baseline)
   libSource['synthetic-lib-policy.mjs'] = 'export const SYNTHETIC_LIB_LIMIT = 9\n'
-  libSource['synthetic-lib-sourced.mjs'] = '// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md(T3 連續 2 次)\nexport const SYNTHETIC_LIB_OK_RATIO = 2\n'
+  libSource['synthetic-lib-sourced.mjs'] = `// @value-source: ${SYN_SPEC}:5 「格線寬 2。」\nexport const SYNTHETIC_LIB_OK_RATIO = 2\n`
   source[SYNTHETIC_HOOK_VAR] += 'const SYNTHETIC_RELAXED_MAX = 2500 // 凍結時是 25\n'
   // 借用:上一個常數那一行的出處不算下一個常數的出處(下一行的 B 沒寫 → 新增沒有出處)
-  source[SYNTHETIC_PAIR_GATE] += 'const SYNTHETIC_LENDER_RATIO = 2 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md\nconst SYNTHETIC_BORROWER_RATIO = 2\n'
+  source[SYNTHETIC_PAIR_GATE] += `const SYNTHETIC_LENDER_RATIO = 2 // @value-source: ${SYN_SPEC}:5 「格線寬 2。」\nconst SYNTHETIC_BORROWER_RATIO = 2\n`
   // N3 @value-role 對照組:有類別有理由 → 不進凍結名單、記進 valueRoles;空理由 / 不認得的類別 → 紅;隔著宣告式不得借上一個常數的標記
   source[SYNTHETIC_PAIR_GATE] += '// @value-role: fixture — 造情境用的夾具寬度,改它不會放寬判定\nconst SYNTHETIC_FIXTURE_PX = 240\n'
   source[SYNTHETIC_PAIR_GATE] += 'const SYNTHETIC_EMPTY_ROLE_PX = 9 // @value-role: output-cap —\n'
@@ -573,7 +585,7 @@ if (SELFTEST) {
   // humanDue 的 chained / requested(0.1.0-beta.161 trig2c):出處要是自己的檔、chained 的 parent 要在清單裡且有條件可跟、
   // requested 只給 on-demand / service。兩面:對得上 → 綠;各種寫錯 → 各自指名
   const ownSkill = (name) => `packages/design-system/ds-canonical/skills/${name}/SKILL.md`
-  for (const name of ['synthetic-requested-ok', 'synthetic-chained-ok', 'synthetic-requested-on-human', 'synthetic-requested-foreign', 'synthetic-chained-ghost', 'synthetic-chained-no-mention', 'synthetic-chained-to-service']) {
+  for (const name of ['synthetic-requested-ok', 'synthetic-chained-ok', 'synthetic-requested-on-human', 'synthetic-requested-foreign', 'synthetic-chained-ghost', 'synthetic-chained-no-mention', 'synthetic-chained-to-service', 'synthetic-runby-ai-ok', 'synthetic-runby-chained', 'synthetic-runby-foreign']) {
     skillTexts[name] = `---\nname: ${name}\ndescription: Invoke when asked.\n---\nOnly when the user asks for it. Runs after /synthetic-human-due finds work. Also runs after /synthetic-requested-ok.\n`
   }
   const chainQuote = (name) => ({ file: ownSkill(name), quote: 'Runs after /synthetic-human-due finds work' })
@@ -585,6 +597,10 @@ if (SELFTEST) {
     row('skill:synthetic-chained-ghost', 'on-demand', 'service', { humanDue: { when: 'chained', parent: 'skill:synthetic-does-not-exist', source: { file: ownSkill('synthetic-chained-ghost'), quote: 'Runs after /synthetic-does-not-exist' } } }),
     row('skill:synthetic-chained-no-mention', 'on-demand', 'service', { humanDue: { when: 'chained', parent: 'skill:synthetic-human-due', source: { file: ownSkill('synthetic-chained-no-mention'), quote: 'Only when the user asks for it' } } }),
     row('skill:synthetic-chained-to-service', 'on-demand', 'service', { humanDue: { when: 'chained', parent: 'skill:synthetic-requested-ok', source: { file: ownSkill('synthetic-chained-to-service'), quote: 'Also runs after /synthetic-requested-ok' } } }),
+    // runBy: 'ai'(路徑條件成立時 AI 跑、不印「該由人看」):對得上 → 綠;掛在 chained → 紅;出處不是自己的檔 → 紅
+    row('skill:synthetic-runby-ai-ok', 'on-demand', 'service', { humanDue: { when: 'changed', runBy: 'ai', paths: ['scripts/'], source: { file: ownSkill('synthetic-runby-ai-ok'), quote: 'Only when the user asks for it' } } }),
+    row('skill:synthetic-runby-chained', 'on-demand', 'service', { humanDue: { when: 'chained', runBy: 'ai', parent: 'skill:synthetic-human-due', source: chainQuote('synthetic-runby-chained') } }),
+    row('skill:synthetic-runby-foreign', 'on-demand', 'service', { humanDue: { when: 'changed', runBy: 'ai', paths: ['scripts/'], source: quote } }),
   )
 }
 const skillsWiring = Object.fromEntries(Object.entries(skillTexts).map(([name, text]) => [name, skillWiring(name, text)]))
@@ -679,7 +695,8 @@ for (const row of defenseRows) {
     if (typeof path === 'string' && !existsSync(join(ROOT, path))) humanDueErrors.push(`${row.id}:humanDue.paths 的 ${path} 不存在(改名 / 搬家沒同步,條件永遠不會成立)`)
   }
   // chained / requested:出處要是這一列自己的檔(它自己寫著何時被叫 / 被誰串);chained 的 parent 要在清單裡、而且本身有到期條件或機械觸發
-  if (due.when === 'chained' || due.when === 'requested') {
+  // runBy: 'ai'(路徑條件成立時由 AI 跑)同理:出處要是它自己檔裡「何時跑」的那一句
+  if (due.when === 'chained' || due.when === 'requested' || due.runBy === 'ai') {
     const own = defenseRowOwnFile(row.id)
     if (!own) humanDueErrors.push(`${row.id}:humanDue.when = ${due.when} 只給技能 / workflow 的列(要讀得到它自己的檔)`)
     else if (due.source?.file !== own) humanDueErrors.push(`${row.id}:humanDue.source.file 要是這一列自己的檔 ${own}(它自己寫著何時被叫的那一句),實得 ${due.source?.file}`)
@@ -707,8 +724,8 @@ if (!/thresholdLedger:\s*\(\)\s*=>\s*readThresholdLedger\(/.test(source[RELEASE_
 if (!/humanRows:\s*readHumanDueRows\(\)/.test(source[RELEASE_ORCHESTRATOR] ?? '')) instrumentFail(`${RELEASE_ORCHESTRATOR} 沒有把清單的 humanDue 列交給防線健康(humanRows: readHumanDueRows())`)
 
 // ── 門檻出處(BL-279 第 6 點;rule-placement.md「觸發層級」落地「門檻出處」)──
-// 名字像閘的腳本裡,名字帶門檻字樣、值是數字字面值的常數 = 寫死的門檻。每一個要在同一行或上 3 行寫 `@value-source: <檔>`,
-// 機器驗那個檔存在、而且裡面真有這個數(整個數字,不是某個數字的一部分);讀 spec / token 拿值的不是字面值,本來就不在這裡。
+// 名字像閘的腳本裡,名字帶門檻字樣、值是數字字面值的常數 = 寫死的門檻。每一個要在同一行或上 3 行寫
+// `@value-source: <檔>:<行> 「<該句逐字>」`(連「那一句」一起記;下方 VALUE_SOURCE 段);讀 spec / token 拿值的不是字面值,本來就不在這裡。
 // 寫不出出處的既有門檻進凍結名單 unsourcedThresholds,只准縮 —— 寫不出真出處就不編(M36)。
 // 範圍(0.1.0-beta.161 trig2c,BL-279 剩餘 (2)(6)):名字像閘的 scripts/*.mjs + scripts/lib 每一支(id 前綴 lib/);
 // 凍結名單記「id=值」(等號右邊整個算式,空白壓成一格)—— 已列的門檻改了值(例 25 → 2500)就不是當初凍結的那一個,照樣紅。
@@ -718,7 +735,23 @@ const THRESHOLD_LINE = /^\s*(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*(-?\d[
 const thresholdExpression = (line) => line.replace(/^[^=]*=\s*/, '').replace(/\s*\/\/.*$/, '').replace(/\s*;\s*$/, '').replace(/\s+/g, ' ').trim()
 // 凍結名單一筆 = 「id=值」;id 本身不含 =
 const splitThresholdEntry = (entry) => { const at = String(entry).indexOf('='); return at < 0 ? { id: String(entry), value: null } : { id: entry.slice(0, at), value: entry.slice(at + 1) } }
-const VALUE_SOURCE = /@value-source:\s*([^\s(),;:]+)/
+// @value-source 連「那一句」一起記(0.1.0-beta.161 trig2c 價值閘 ③;user 2026-12-07「我改過原則或工作規範等SSOT,相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧？」):
+//   寫法 `@value-source: <檔>:<行> 「<該句逐字>」`。機器驗:(1) 檔存在、不是程式 / 鎖檔;(2) 該句逐字(去掉空白比,換行不算)在檔裡**恰好一次**;
+//   (3) 該句裡有這個值(獨立數字;0–10 的整數也認中文數字,例「一格最多兩顆」)。句子改了(例規格把 1.25 改成 1.35)→ (2) 紅並指名常數:
+//   照新那一句改閘的值,或更新出處。行號只供人定位、閘不比(規格上方增刪行不該讓閘紅)。只寫檔名的舊寫法 → 紅:
+//   「檔裡剛好有這個數」不等於規則寫著這個值(規格核對實測:同檔 1.25 出現 5 次,改掉出處那一句閘仍綠;42 個出處只有 7 個的值在檔裡只出現一次)。
+//   分工(合回時注意):b161-trace 包的 `@implements`(scripts/lib/implements-trace.mjs)綁「防線實作哪條 canonical 規則」的整段雜湊,
+//   只收 canonical 檔;本標記綁「門檻的值寫在哪一句」,出處可以是實測紀錄 / schema / token 檔。兩邊的「去空白逐字比」同義;
+//   獨立數字判定不同:本標記允許單位緊接在數字後(1.5px、50ms、32KiB),`@implements` 的 value: 不允許 —— 合併成同一支前先對齊這一點。
+const VALUE_SOURCE = /@value-source:\s*([^\s(),;:「]+)(?::(\d+))?\s*(?:「(.*)」)?/
+const CJK_NUMERAL = '零〇一二兩三四五六七八九十百千萬'
+const CJK_DIGIT = ['零〇', '一', '二兩', '三', '四', '五', '六', '七', '八', '九', '十']
+// 該句裡有沒有這個值:前面不接英數字或小數點(T3、v2、beta.161 裡的數字不算)、後面不接數字或小數(1.25 裡沒有 1,單位字可以緊接)
+const quoteHasValue = (quote, value) => {
+  if (new RegExp(`(?<![\\w.])${value.replace('.', '\\.')}(?!\\d|\\.\\d)`).test(quote)) return true
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 0 && n <= 10 && new RegExp(`(?<![${CJK_NUMERAL}])[${CJK_DIGIT[n]}](?![${CJK_NUMERAL}])`).test(quote)
+}
 // 名字被掃到、但不是通過與否判準的常數(造情境的夾具尺寸 / 對照組注入量 / 輸出上限):逐行標 `@value-role: <類> — <理由>`
 //(user 2026-05-27 認可的「P0 + 逐行 escape 註解」做法,governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md;
 // 0.1.0-beta.161 trig2c 規格核對 N3)。位置規則同 @value-source(同一行或上 3 行、不得隔著別的宣告式借用);
@@ -727,13 +760,12 @@ const VALUE_SOURCE = /@value-source:\s*([^\s(),;:]+)/
 // 類別清單只住 lib/defense-health.mjs 的 VALUE_ROLE_KINDS(防線健康分類計數讀同一份)
 const VALUE_ROLE = /@value-role:\s*([A-Za-z-]*)\s*(?:—|--?|:)?\s*(.*)$/
 const valueRoleReason = (raw) => String(raw ?? '').replace(/\*\/\s*$/, '').trim()
-const sourceFileCache = new Map()
-const sourceHasNumber = (file, value) => {
+const sourceFileCache = new Map(Object.entries(syntheticSourceTexts))
+const sourceText = (file) => {
   if (!sourceFileCache.has(file)) sourceFileCache.set(file, existsSync(join(ROOT, file)) ? read(join(ROOT, file)) : null)
-  const text = sourceFileCache.get(file)
-  if (text === null) return null
-  return new RegExp(`(?<![\\d.])${value.replace('.', '\\.')}(?![\\d])`).test(text)
+  return sourceFileCache.get(file)
 }
+const squashSpace = (text) => String(text ?? '').replace(/\s+/g, '')
 const unsourcedThresholds = []
 const valueRoles = []
 const thresholdErrors = []
@@ -746,21 +778,26 @@ for (const [f, text] of thresholdScan) {
   const lines = String(text ?? '').split('\n')
   lines.forEach((line, index) => {
     const match = THRESHOLD_LINE.exec(line)
-    if (!match || !THRESHOLD_NAME.test(match[1])) return
-    thresholdCount += 1
+    if (!match) return
+    // 名字不像門檻、但寫了 @value-source 的常數(例 DEFENSE_ESCALATE_NON_GREEN_STREAK)也驗那一句 —— 宣告了出處就要對得上;
+    // 只是不算進門檻數、沒寫出處也不進凍結名單
+    const named = THRESHOLD_NAME.test(match[1])
+    if (named) thresholdCount += 1
     const value = match[2].replace(/_/g, '')
     // 同一行或上 3 行裡離常數最近的那一個宣告(不是第一個:相鄰兩個常數各自宣告時不得互相借用)。
     // 上面的宣告與常數之間不得隔著另一個宣告式(const / let / var),宣告本身也不得寫在別的宣告式那一行 ——
     // 否則沒寫出處的常數會借到上一個常數的出處(0.1.0-beta.161 trig2c 補出處時發現的借用路徑)
     const DECLARATION = /^\s*(?:export\s+)?(?:const|let|var)\s/
-    let declared = VALUE_SOURCE.exec(line)?.[1]
-    if (!declared) {
+    let sourceHit = VALUE_SOURCE.exec(line)
+    if (!sourceHit) {
       for (let above = index - 1; above >= Math.max(0, index - 3); above -= 1) {
         if (DECLARATION.test(lines[above])) break
         const hit = VALUE_SOURCE.exec(lines[above])
-        if (hit) { declared = hit[1]; break }
+        if (hit) { sourceHit = hit; break }
       }
     }
+    const [, declared, declaredLine, quote] = sourceHit ?? []
+    if (!named && !declared) return
     const id = `${f}:${match[1]}`
     if (!declared) {
       let role = VALUE_ROLE.exec(line)
@@ -778,14 +815,23 @@ for (const [f, text] of thresholdScan) {
       valueRoles.push(`${id}=${kind}`)
       return
     }
-    const found = sourceHasNumber(declared, value)
-    if (found === null) { thresholdErrors.push(`${id}:@value-source 指的 ${declared} 不存在`); return }
+    const text = sourceText(declared)
+    if (text === null) { thresholdErrors.push(`${id}:@value-source 指的 ${declared} 不存在`); return }
     // 出處要是該領域的 spec / token / 規則文件:程式本身(scripts/ 底下任何一支,含這支自己)與鎖檔裡「剛好有這個數」不算出處
     //(2026-12-07 規格核對 gates N1:寫自己或 package-lock.json 就過)
     if (/^scripts\//.test(declared) || /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock)$/.test(declared)) {
       thresholdErrors.push(`${id}:@value-source 指的 ${declared} 是程式或鎖檔,不是出處 —— 指向寫著這個值的 spec / token / 規則文件`); return
     }
-    else if (!found) thresholdErrors.push(`${id}:@value-source 指的 ${declared} 裡沒有 ${value} 這個數 —— 出處對不上就是沒有出處`)
+    if (!declaredLine || !squashSpace(quote)) {
+      thresholdErrors.push(`${id}:@value-source 只寫了檔(${declared}),沒連那一句 —— 寫成 @value-source: ${declared}:<行> 「<該句逐字>」;只比「檔裡有這個數」時,規格改了那一句閘仍綠`); return
+    }
+    const count = squashSpace(text).split(squashSpace(quote)).length - 1
+    if (count === 0) {
+      const now = String(text).split('\n')[Number(declaredLine) - 1]
+      thresholdErrors.push(`${id}:@value-source 那一句不在 ${declared} 裡了:「${quote}」—— 規格改了:照新那一句改閘的值,或更新出處(第 ${declaredLine} 行現在是「${String(now ?? '(超出檔尾)').trim().slice(0, 120)}」)`); return
+    }
+    if (count > 1) { thresholdErrors.push(`${id}:@value-source 那一句在 ${declared} 出現 ${count} 次,定位不到是哪一句 —— 引長一點`); return }
+    if (!quoteHasValue(quote, value)) thresholdErrors.push(`${id}:@value-source 那一句裡沒有 ${value} 這個數:「${quote}」—— 程式的值 ≠ 出處那一句的值`)
   })
 }
 
@@ -822,7 +868,7 @@ if (UPDATE) {
     // BL-279 規格 (1):human / on-demand 列還沒有到期條件(humanDue)的(只准縮)
     humanRowsWithoutDueCount: humanRowsWithoutDue.length,
     humanRowsWithoutDue,
-    // BL-279 第 6 點:寫死、寫不出出處的門檻(只准縮;補出處 = 在常數旁寫 @value-source: <檔>)。
+    // BL-279 第 6 點:寫死、寫不出出處的門檻(只准縮;補出處 = 在常數旁寫 @value-source: <檔>:<行> 「<該句逐字>」)。
     // 每筆「檔:常數=值」(scripts/lib 的檔前綴 lib/);值改了就不是這一筆 → 紅(BL-279 剩餘 (6))
     unsourcedThresholdsCount: unsourcedThresholds.length,
     unsourcedThresholds,
@@ -916,8 +962,8 @@ const thresholdDiff = {
 }
 console.log(`門檻出處:名字像閘的腳本(含 scripts/lib)裡寫死的門檻 ${thresholdCount} 個;沒有出處 ${unsourcedThresholds.length} 個(baseline ${baseline.unsourcedThresholdsCount});出處對不上 ${thresholdErrors.length} 個`)
 for (const error of thresholdErrors) console.log(`  ✗ ${error}`)
-for (const { id, from, to } of thresholdDiff.changed) console.log(`  ✗ 凍結名單裡沒有出處的門檻改了值:${id}(baseline ${from} → 現在 ${to})—— 凍結的是當初那個值;改值就要寫出處(@value-source: <檔>,那個檔裡要真的有新值),或改回原值`)
-for (const id of thresholdDiff.added) console.log(`  ✗ 新增沒有出處的門檻:${id} —— 在同一行或上 3 行寫 @value-source: <檔>(那個檔裡要真的有這個數),或改成讀 spec / token`)
+for (const { id, from, to } of thresholdDiff.changed) console.log(`  ✗ 凍結名單裡沒有出處的門檻改了值:${id}(baseline ${from} → 現在 ${to})—— 凍結的是當初那個值;改值就要寫出處(@value-source: <檔>:<行> 「<寫著新值的那一句>」),或改回原值`)
+for (const id of thresholdDiff.added) console.log(`  ✗ 新增沒有出處的門檻:${id} —— 在同一行或上 3 行寫 @value-source: <檔>:<行> 「<寫著這個值的那一句,逐字>」,或改成讀 spec / token`)
 // N3:@value-role 標記清單跟著原始碼重記(新增 / 拿掉都要 --update-baseline,讓標記的增減出現在 PR diff;防線健康印的數量 = 這一份)
 const recordedRoles = new Set(baseline.valueRoles ?? [])
 const valueRoleDiff = { added: valueRoles.filter((entry) => !recordedRoles.has(entry)), removed: [...recordedRoles].filter((entry) => !valueRoles.includes(entry)) }
@@ -983,6 +1029,8 @@ if (SELFTEST) {
     ['skill:synthetic-requested-on-human', 'requested 只給 user 主動叫的服務', true],
     ['skill:synthetic-requested-ok', '', false],
     ['skill:synthetic-chained-ok', '', false],
+    ['skill:synthetic-runby-ai-ok', '', false],
+    ['skill:synthetic-runby-chained', 'runBy 只能是', true],
     ['skill:synthetic-multiline-skill', '說明宣稱定期 / 自動(monthly)', true],
     ['hookActionGuards.check_solo_workflow.sh', '', false],
     ['hookActionGuards.check_main_branch_workbench.sh', '', false],
@@ -990,7 +1038,11 @@ if (SELFTEST) {
   const thresholdExpected = [
     [`${SYNTHETIC_HOOK_VAR}:SYNTHETIC_GAP_MAX_PX`, thresholdDiff.added, '新增沒有出處'],
     [`${SYNTHETIC_VIA_NPM}:SYNTHETIC_GHOST_TOLERANCE_PX`, thresholdErrors, '不存在'],
-    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_WRONG_LIMIT`, thresholdErrors, '裡沒有 987654321'],
+    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_WRONG_LIMIT`, thresholdErrors, '那一句裡沒有 987654321'],
+    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_STALE_RATIO`, thresholdErrors, '那一句不在 synthetic/value-source-spec.md 裡了'],
+    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_DUP_LIMIT`, thresholdErrors, '出現 2 次'],
+    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_FILE_ONLY_MAX`, thresholdErrors, '沒連那一句'],
+    [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_STALE_STREAK`, thresholdErrors, '那一句不在 synthetic/value-source-spec.md 裡了'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_SELF_MAX`, thresholdErrors, '是程式或鎖檔'],
     [`${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_LOCK_MAX`, thresholdErrors, '是程式或鎖檔'],
   ]
@@ -1016,11 +1068,15 @@ if (SELFTEST) {
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest @value-role ${id}:有類別有理由 → 不進凍結名單、記成 ${kind}(baseline 沒記 → 要 --update-baseline)`)
   }
+  const plainId = `${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_PLAIN_STREAK`
+  const plainPass = !unsourcedThresholds.some((entry) => entry.startsWith(`${plainId}=`)) && !thresholdErrors.some((entry) => entry.startsWith(`${plainId}:`))
+  if (!plainPass) ok = false
+  console.log(`  ${plainPass ? '✓' : '✗'} selftest 門檻出處 ${plainId}:名字不像門檻、沒寫出處 → 不進名單也不紅`)
   const relaxedId = `${SYNTHETIC_HOOK_VAR}:SYNTHETIC_RELAXED_MAX`
   const relaxedPass = thresholdDiff.changed.some((item) => item.id === relaxedId && item.from === '25' && item.to === '2500') && !thresholdDiff.added.some((entry) => entry.startsWith(`${relaxedId}=`))
   if (!relaxedPass) ok = false
   console.log(`  ${relaxedPass ? '✓' : '✗'} selftest 門檻出處 ${relaxedId}:凍結名單記 25、原始碼放寬成 2500,應紅(值改了,不是新增)`)
-  for (const okId of [`${SYNTHETIC_PAIR_GATE}:SYNTHETIC_OK_RATIO`, `${SYNTHETIC_PAIR_GATE}:SYNTHETIC_LENDER_RATIO`, 'lib/synthetic-lib-sourced.mjs:SYNTHETIC_LIB_OK_RATIO']) {
+  for (const okId of [`${SYNTHETIC_PAIR_GATE}:SYNTHETIC_OK_RATIO`, `${SYNTHETIC_PAIR_GATE}:SYNTHETIC_LENDER_RATIO`, 'lib/synthetic-lib-sourced.mjs:SYNTHETIC_LIB_OK_RATIO', `${SYNTHETIC_EXEC_PAIR_GATE}:SYNTHETIC_CJK_MAX`]) {
     const okPass = !unsourcedThresholds.some((entry) => splitThresholdEntry(entry).id === okId) && !thresholdErrors.some((entry) => entry.startsWith(okId))
     if (!okPass) ok = false
     console.log(`  ${okPass ? '✓' : '✗'} selftest 門檻出處 ${okId}:出處對得上,應綠`)
@@ -1052,6 +1108,8 @@ if (SELFTEST) {
     ['skill:synthetic-chained-ghost', '不在清單裡', true],
     ['skill:synthetic-chained-no-mention', '沒有提到 /synthetic-human-due', true],
     ['skill:synthetic-chained-to-service', 'trigger 是 on-demand', true],
+    ['skill:synthetic-runby-ai-ok', '', false],
+    ['skill:synthetic-runby-foreign', '要是這一列自己的檔', true],
   ]
   for (const [id, phrase, mustRed] of humanExpected) {
     const hits = humanDueErrors.filter((error) => error.startsWith(`${id}:`))

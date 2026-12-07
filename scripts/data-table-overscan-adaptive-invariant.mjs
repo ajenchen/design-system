@@ -59,9 +59,9 @@ const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n
 const BUILD = arg('build', join(REPO, 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const AG_GRID_ROW_BUFFER = 10
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md(調整表 2× 以上那一列:5(下限))
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:49 「| 2× 以上 | 負值 | **5**(下限) |」
 const MIN_OVERSCAN = 5
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md(「Long Tasks API 的 50ms 界線」)
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:28 「要求它留在 **Long Tasks API 的 50ms 界線**內」
 const LONG_TASK_MS = 50
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 

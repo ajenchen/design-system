@@ -100,7 +100,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md(When to run:上次 prune 超過 180 天)
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:20 「上次 prune 超過 180 天」
 export const REVIEW_AFTER_DAYS = 180
 export const DUE_SOON_DAYS = 30
 export const BASELINE = join(REPO, 'scripts/exemption-expiry-baseline.json')

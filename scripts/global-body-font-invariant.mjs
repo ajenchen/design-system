@@ -42,9 +42,9 @@ const STATIC = resolve(ROOT, process.argv.find((a) => a.startsWith('--static='))
 const BASE_CSS = 'packages/design-system/src/styles/base.css'
 const TYPOGRAPHY_CSS = 'packages/design-system/src/tokens/typography/typography.css'
 /** typography.spec.md Token 表 `text-body` 那一列(14px / 1.5)。token 改值時規格、這裡、帳本一起改。 */
-// @value-source: packages/design-system/src/tokens/typography/typography.spec.md(Token 表 text-body 列:14px)
+// @value-source: packages/design-system/src/tokens/typography/typography.spec.md:44 「| `text-body`    | 14px      | 1.5         | ★ 主要內文基準 |」
 const EXPECT_FONT_PX = 14
-// @value-source: packages/design-system/src/tokens/typography/typography.spec.md(Token 表 text-body 列:行高 1.5)
+// @value-source: packages/design-system/src/tokens/typography/typography.spec.md:44 「| `text-body`    | 14px      | 1.5         | ★ 主要內文基準 |」
 const EXPECT_LINE_HEIGHT_RATIO = 1.5
 // 行高 px = 字級 × 行高倍數(14 × 1.5 = 21);兩個數都讀規格那一列,不另寫一個 21
 const EXPECT_LINE_PX = EXPECT_FONT_PX * EXPECT_LINE_HEIGHT_RATIO

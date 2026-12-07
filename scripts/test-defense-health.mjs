@@ -229,6 +229,16 @@ test('人為觸發的「該由人看」(dueHumanReviews):碰到宣告的路徑�
   assert.match(formatDefenseHealthLines({ schedules: null, humanReviews: [chainedOut[1]], humanRowsDeclared: 1 }).join('\n'), /🔧 \/ux-audit:該跑\(AI 執行,不擋;跟著 \/component-quality-gate\)/)
   const orphanChild = { ...child, humanDue: { ...child.humanDue, parent: 'skill:design-system-audit' } }
   assert.deepEqual(dueHumanReviews({ rows: [orphanChild], branchChanges: changes, lastRun: none }), [], 'parent 是機械觸發(不在人為列裡)→ 跟著 parent 跑,不另提')
+  // runBy: 'ai'(0.1.0-beta.161 trig2c 價值閘 ③;canonical-reviewer「use after material canonical edits」):路徑條件照常算,
+  // 但印「🔧 該跑(AI 執行)」,不印「👀 該由人看」;跑過 → ⓘ;讀不到 → 量不到
+  const aiReviewer = { ...reviewer, humanDue: { ...reviewer.humanDue, runBy: 'ai' } }
+  const aiOut = dueHumanReviews({ rows: [aiReviewer], branchChanges: changes, lastRun: none })
+  assert.deepEqual(aiOut.map((item) => [item.skill, item.state, item.runBy]), [['canonical-reviewer', 'due', 'ai']])
+  const aiLines = formatDefenseHealthLines({ schedules: null, humanReviews: aiOut, humanRowsDeclared: 1 }).join('\n')
+  assert.match(aiLines, /🔧 \/canonical-reviewer:該跑\(AI 執行,不擋\).*work-process\.md.*--record-run=canonical-reviewer/)
+  assert.doesNotMatch(aiLines, /canonical-reviewer:該由人看/, 'runBy ai 不印成「該由人看」')
+  assert.match(formatDefenseHealthLines({ schedules: null, humanReviews: dueHumanReviews({ rows: [aiReviewer], branchChanges: changes, lastRun: ran('2026-12-06T01:00:00Z') }), humanRowsDeclared: 1 }).join('\n'), /ⓘ \/canonical-reviewer:上次執行紀錄晚於/)
+  assert.match(formatDefenseHealthLines({ schedules: null, humanReviews: dueHumanReviews({ rows: [aiReviewer], branchChanges: null, lastRun: none }), humanRowsDeclared: 1 }).join('\n'), /⚠️ \/canonical-reviewer:量不到/)
   // requested:只在 user 要求時跑,沒有檔案改動可比 → 不提(也不量不到)
   const service = { id: 'skill:prototype', humanDue: { when: 'requested', source: { file: 'x/SKILL.md', quote: 'Invoke via /prototype ONLY when user explicitly uses the words' } } }
   assert.deepEqual(dueHumanReviews({ rows: [service], branchChanges: changes, lastRun: none }), [])

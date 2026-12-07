@@ -103,7 +103,7 @@ const PROJECT_ROOT = join(__dirname, '..')
 const OUT_DIR = ensureRuntimeEvidenceDirectory({ repoRoot: PROJECT_ROOT, relativePath: 'visual/visual-audit' })
 const ASSERTIONS_PATH = join(PROJECT_ROOT, 'scripts/visual-assertions.json')
 const DEFAULT_STORYBOOK_URL = 'http://127.0.0.1:6006'
-// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md(pixelmatch 7.1.0 預設 threshold = 0.1;這裡寫出來是為了比對報告印得出用的值,不是另訂)
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md:69 「裝到的 7.1.0 預設 `threshold = 0.1`」 —— 這裡寫出來是為了比對報告印得出用的值,不是另訂
 const PIXEL_DIFF_THRESHOLD = 0.1 // pixelmatch threshold (0=strict, 1=loose)
 
 // ── Args parse(支援 --flag 和 --key=value)─────────────────────────────────

@@ -68,13 +68,12 @@
     "post_edit_contract_dispatcher.sh",
     "post_edit_dispatcher.sh"
   ],
-  "humanRowsWithoutDueCount": 3,
+  "humanRowsWithoutDueCount": 2,
   "humanRowsWithoutDue": [
     "skill:bug-fix-rhythm",
-    "skill:canonical-reviewer",
     "skill:story-writing"
   ],
-  "unsourcedThresholdsCount": 118,
+  "unsourcedThresholdsCount": 116,
   "unsourcedThresholds": [
     "action-bar-toolbar-invariant.mjs:COLLAPSE_EPS=0.5",
     "action-bar-toolbar-invariant.mjs:SCALE_MAX_EDGES=8",
@@ -165,8 +164,6 @@
     "lib/fast-scroll-gate-policy.mjs:MIN_SCROLL_COVERAGE=0.8",
     "lib/gate-meta-test-inventory.mjs:GATE_META_LANE_CLEANUP_RESERVE_MS=120_000",
     "lib/gate-meta-test-inventory.mjs:GATE_META_LANE_OUTER_RESERVE_MS=60_000",
-    "lib/governance-dependency-bootstrap.mjs:GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT=3",
-    "lib/governance-dependency-bootstrap.mjs:GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS=2_000",
     "lib/hook-fire-observability.mjs:DEFAULT_LIVE_TOLERANCE_MS=7 * 24 * 60 * 60 * 1000",
     "lib/hover-latency-policy.mjs:MIN_USABLE_SAMPLES=5",
     "lib/hover-latency-policy.mjs:STREAM_STALL_MS=500",
