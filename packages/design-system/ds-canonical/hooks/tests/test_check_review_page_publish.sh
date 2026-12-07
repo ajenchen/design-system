@@ -71,7 +71,7 @@ expect_pass() {
 expect_block() {
   local name="$1"; local needle="$2"
   if [ "$EXIT" = "2" ] && printf '%s' "$STDERR_TEXT" | grep -qF -- "$needle"; then echo "  PASS  $name"; PASS=$((PASS+1)); else
-    echo "  FAIL  $name (expected block naming「$needle」, exit=$EXIT)"; echo "$STDERR_TEXT" | sed 's/^/    /'; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $name"; fi
+    echo "  FAIL  $name (expected block naming「${needle}」, exit=${EXIT})"; echo "$STDERR_TEXT" | sed 's/^/    /'; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $name"; fi
 }
 
 set -e
@@ -91,8 +91,9 @@ publish_content "<!DOCTYPE html><title>161 檢視頁</title><h2>要你看</h2><p
 run_hook mcp__claude-artifacts__edit_version "$(jq -n '{slug: "s", base_version: "v", edits: [{old_text: "a", new_text: "<section data-review-item=\"9.9.9/z\">"}]}')"; expect_block "edit_version 改檢視頁" "edit_version"
 run_hook mcp__claude-artifacts__publish_version '{"title":"161"}'; expect_block "參數形狀不認得" "review-page-guard.mjs"
 publish_content "$(printf '%s' "$ORIG" | sed 's#<p class="hint">[^<]*</p>#<img src="https://x/after.png">#')"; expect_block "ai-note 放圖" "圖或連結"
-publish_content "<!DOCTYPE html><title>0.1.0-beta.160 發版前檢視(第二份)</title><p>B 題</p>"; expect_block "發版前檢視(沒帶標記)" "不是機器產生的檢視頁"
-publish_content "<!DOCTYPE html><h1>確認頁</h1>"; expect_block "確認頁(沒帶標記)" "不是機器產生的檢視頁"
+# 這兩面的 artifact 標題用中性字,只靠內文那個詞擋(publish_content 的標題「161 檢視頁」自己就會命中,測不到內文的詞)
+run_hook mcp__claude-artifacts__publish_version "$(jq -n '{title: "0.1.0-beta.160", content: "<!DOCTYPE html><title>0.1.0-beta.160 發版前檢視(第二份)</title><p>B 題</p>"}')"; expect_block "發版前檢視(沒帶標記)" "不是機器產生的檢視頁"
+run_hook mcp__claude-artifacts__publish_version "$(jq -n '{title: "0.1.0-beta.161", content: "<!DOCTYPE html><h1>確認頁</h1>"}')"; expect_block "確認頁(沒帶標記)" "不是機器產生的檢視頁"
 run_hook mcp__claude_ai_Claude_Docs__batch "$(jq -n '{container: {kind: "project", create: {name: "161 要你看的項目", doc: {markdown: "# 要你看"}}}, batch: []}')"; expect_block "Claude Docs 寫檢視頁" "Claude Docs"
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.161 發版前檢視"}')"; expect_block "Claude Docs 寫發版前檢視" "Claude Docs"
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "行事曆月檢視的欄寬筆記"}')"; expect_pass "Claude Docs 寫 DS 詞「月檢視」不誤擋"
