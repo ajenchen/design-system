@@ -10,7 +10,7 @@
   "contractDigest": "sha256:9e705472eb7c984e9f8b53f57115f71bd2a3c5acb431c6f163f07767cbc47994",
   "files": [
     {
-      "hash": "sha256:9588387095aa1c99af0f6c1d44cde88e381af3ce8e656ae00c70eb53e3e26506",
+      "hash": "sha256:209bffb64ea049fdcd9517757f10b98cd523af1b1711e455576d6c072a969d74",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59258,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:992504b9b3c7555407225b41aa7a63eeda8edb4cacc195d7ff1b72833b9c9073",
+      "hash": "sha256:ebea080e4d9fc329ee7ccc20d0c3f3b7fe75a40fef03e510907fb7de5d00974a",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141972,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:d10230978106213423e0c132de6ab63a8449579532cf4d00282942846671fac0",
+  "inputDigest": "sha256:515e32747fcae6950495b068f313b10473b8ae77a210f5bbf5746ac7b73fa691",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:85aaa94d6a47d7bbe6794632f1195fb8762bdedc3d6e235506da31acd17d1aa0",
+  "snapshotDigest": "sha256:a964e9c05d5d84d9e881fcaa9bbdacae9cec5d7dcb2155fb7a99e0a95482c425",
   "sources": [
     {
       "hash": "sha256:64e7c95812dcf4be27ff810cf5876f2c9b9d0febea7e231b7f5bd18f98265b20",
@@ -686,7 +686,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 226,
-      "hash": "sha256:72f2215608c78e142ee63fa69fb273070bdeb361227c0acd1bf530cbbe575c42",
+      "hash": "sha256:8013072e356b611f6266d5af2fa7a26127fb42a30a92ce28d386b2f4b2c93795",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3040,12 +3040,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:600e30a1e1136add7c76dcf8934dcb6b392147fb941a78023e0f23d32c35cf43",
+      "hash": "sha256:2b294d57dae025d8072e93dce2644ea3c959d36016ce2e54d7e7b3a2d014b6c8",
       "id": "protected-root-classification-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/protected-root-classification.json",
-      "size": 56376,
+      "size": 56807,
       "type": "file"
     },
     {
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 935,
-      "hash": "sha256:36ab7b2df27a11a828b42358620a9c5807561d1ea729184e3a8395281038ac0a",
+      "hash": "sha256:2a23e3e87ab418ddd3fe4b5ef5d571cc58f8b352e42ca29d27641133a24fe55b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

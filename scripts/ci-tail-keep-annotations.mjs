@@ -4,11 +4,11 @@
  *   保證: (1) 濾器模式:Visual Regression 裡 visual-audit 的 `::error` / `::warning` / `::notice` 指名行一行都不被截掉
  *        (GitHub 才變得成 check-run annotation),其餘輸出照 `tail -N` 只留最後 N 行;本身結束碼恆 0,上游結束碼由 pipefail 帶出。
  *        (2) shell 模式(workflow 的預設 shell):步驟照 `bash --noprofile --norc -eo pipefail` 跑、輸出原樣即時轉出、結束碼原樣回傳;
- *        結束碼非 0 而且這一步自己沒印過 `::error` 時,多印一行 `::error`,內容是輸出的最後幾行(放得進 runner 單則上限 4096 字)。
+ *        結束碼非 0 而且這一步自己沒印過 `::error` 時,多印一行 `::error`,內容是輸出的最後幾行(整則 UTF-8 不超過 4096 位元組 —— GitHub 存註解時依位元組截斷,見「長度與則數」)。
  *   紅: --selftest 對照組:同一份輸入真的 `tail -12` 會吃掉第一行指名、`bash -e`(不帶 pipefail)會讓 `false | true` 過、
- *        不自己裁長度時 runner 從頭截 4096 字會切掉最後一行(三個條件都先重現);本腳本少保一行指名、指名重複、其餘行不是最後 N 行、
+ *        不自己裁長度時 runner 從頭截 4096 字會切掉最後一行、以 UTF-16 字元數裁(修前寫法)時 GitHub 依 4096 位元組截掉最後一行(四個條件都先重現);本腳本少保一行指名、指名重複、其餘行不是最後 N 行、
  *        N 不合法沒丟錯、CLI 沒保住指名;shell 模式失敗沒註解 / 註解不是最後幾行 / 結束碼沒原樣回傳 / 成功也印註解 /
- *        已有 `::error` 還重複 / pipefail 沒生效 / 註解超過 4096 字 / 跳脫錯 / 沒換行就接在半行後面,任一條即 exit 1。
+ *        已有 `::error` 還重複 / pipefail 沒生效 / 註解超過 4096 位元組 / 標頭寫的行數 ≠ 實際行數 / 跳脫錯 / 沒換行就接在半行後面,任一條即 exit 1。
  *   綠: 純函式 + CLI 兩面,同一份固定輸入(暫存目錄裡的固定腳本),無時鐘、無取樣、無網路。
  *
  * ── 濾器模式 ──
@@ -53,7 +53,13 @@
  *     "// the message needs to start with the keyword after trim leading space." —— 判「已印過 ::error」也先 trimStart。
  *     資料跳脫 `%`→`%25`、`\r`→`%0D`、`\n`→`%0A`;屬性另加 `:`→`%3A`、`,`→`%2C`(同檔 _escapeDataMappings / _escapePropertyMappings)。
  *   - 長度與則數:runner `private const int _maxIssueMessageLength = 4096;`,超過 `issue.Message = issue.Message[.._maxIssueMessageLength];`
- *     —— 從**頭**留 4096 字,最後幾行(最重要)會被切掉,所以本腳本自己由尾往前挑、整則不超過 4096;
+ *     —— 從**頭**留 4096 字,最後幾行(最重要)會被切掉,所以本腳本自己由尾往前挑;
+ *     **GitHub 存下來的註解另以 UTF-8 位元組截在 4096**(2026-12-07 讀回四則實測,check-runs/<id>/annotations:
+ *     146411445722 / 146439219791 / 146439220076 / 146452563114 字元數 2430 / 2310 / 2558 / 2310、位元組 4096 / 4098 / 4096 / 4098,
+ *     4098 = 截在 4096 時切到半個字、剩下的 1 位元組被換成 U+FFFD(3 位元組)—— 四則的標頭都寫「最後 39 / 40 行」,實際只到第 22–26 行)。
+ *     Playwright 的進度列(■ U+25A0)、閘的 ✓ / ✗ 與中文每字 3 位元組,以字元數裁時整則約 6–7 千位元組,失敗那幾行全在被截的後半 ——
+ *     0.1.0-beta.161 第 7–9 輪 verify-browser-range-latest 與第 8 輪 overlay (b) 的註解因此「看不到錯誤行」。
+ *     所以本腳本以 UTF-8 位元組數為單位由尾往前挑、整則不超過 4096 位元組(位元組數 ≥ UTF-16 字元數,runner 的字元上限一併守住);
  *     `_maxCountPerIssueType = 10`(每步每種最多 10 則)、toolkit docs/problem-matchers.md:
  *     "10 warning annotations, 10 error annotations, and 10 notice annotations per step" /
  *     "50 annotations per job (sum of annotations from all the steps)" —— 本腳本每步最多加 1 則。
@@ -92,8 +98,10 @@ export function keepAnnotationsTail(lines, n) {
 // ── shell 模式 ──
 /** 與 GitHub `shell: bash` 相同的旗標(檔頭「bash 旗標」) */
 export const SHELL_ARGS = Object.freeze(['--noprofile', '--norc', '-eo', 'pipefail'])
-/** runner 單則註解訊息上限(ExecutionContext.cs _maxIssueMessageLength),以 UTF-16 字元數計,與 JS string length 同單位 */
+/** 單則註解訊息上限,以 UTF-8 位元組計(GitHub 存註解時依位元組截斷,檔頭「長度與則數」;runner 的 _maxIssueMessageLength 4096 是字元,位元組上限較嚴) */
 export const ANNOTATION_MESSAGE_LIMIT = 4096
+/** 量長度的單位(與 ANNOTATION_MESSAGE_LIMIT 同單位) */
+export const messageBytes = (text) => Buffer.byteLength(String(text), 'utf8')
 /** REST checks annotation title 上限 255;留餘裕裁到 200 */
 export const ANNOTATION_TITLE_LIMIT = 200
 /** 註解最多放幾行(放得下的前提下);單行最長幾字(超過截斷加 …,避免一行 JSON 吃光整則) */
@@ -134,8 +142,9 @@ export function stepTitle({ job, action, script }) {
 /**
  * 純函式:步驟結束 → 要補印的那一行 `::error`(不用補回 null)。
  * lines = 原始輸出的最後若干行(stdout / stderr 依到達順序);sawError = 這一步自己印過 runner 認得的 `::error`。
+ * measure = 量長度的函式(預設 UTF-8 位元組;只給 --selftest 傳入修前的 UTF-16 字元數重現對照組)。
  */
-export function failureAnnotation({ exitCode, lines, title, sawError }) {
+export function failureAnnotation({ exitCode, lines, title, sawError, measure = messageBytes }) {
   if (exitCode === 0 || sawError) return null
   const kept = []
   for (const raw of lines) {
@@ -144,11 +153,11 @@ export function failureAnnotation({ exitCode, lines, title, sawError }) {
   }
   while (kept.length && kept.at(-1).trim() === '') kept.pop()
   const header = (count) => `結束碼 ${exitCode};以下是這一步輸出的最後 ${count} 行(ci-tail-keep-annotations --shell 代印,全文在該步驟日誌)`
-  const budget = ANNOTATION_MESSAGE_LIMIT - header(TAIL_LINE_LIMIT).length - 1
+  const budget = ANNOTATION_MESSAGE_LIMIT - measure(header(TAIL_LINE_LIMIT)) - 1
   const picked = []
   let size = 0
   for (let i = kept.length - 1; i >= 0 && picked.length < TAIL_LINE_LIMIT; i -= 1) {
-    const add = kept[i].length + (picked.length ? 1 : 0)
+    const add = measure(kept[i]) + (picked.length ? 1 : 0)
     if (size + add > budget) break
     picked.unshift(kept[i])
     size += add
@@ -281,8 +290,25 @@ function selftest() {
   const naive = `結束碼 1\n${long.join('\n')}`
   check('對照組:不裁時 runner 截 4096 字切掉最後一行', naive.length > ANNOTATION_MESSAGE_LIMIT && !naive.slice(0, ANNOTATION_MESSAGE_LIMIT).includes(long.at(-1)))
   const longNote = parse(failureAnnotation({ exitCode: 1, lines: long, title: 'j/s', sawError: false }))
-  check('裁過後整則 ≤ 4096 字', longNote && longNote.message.length <= ANNOTATION_MESSAGE_LIMIT, longNote?.message.length)
+  check('裁過後整則 ≤ 4096 位元組(也就 ≤ 4096 字)', longNote && messageBytes(longNote.message) <= ANNOTATION_MESSAGE_LIMIT && longNote.message.length <= ANNOTATION_MESSAGE_LIMIT, messageBytes(longNote?.message ?? ''))
   check('裁過後最後一行還在、是由尾往前挑', longNote && longNote.message.endsWith(long.at(-1)) && longNote.message.includes(long.at(-2)) && !longNote.message.includes(long[0]))
+  // 位元組:GitHub 存註解時依 UTF-8 位元組截在 4096(檔頭「長度與則數」;切到半個字時 Node 與 GitHub 一樣補 U+FFFD)。
+  // 固定輸入 = 0.1.0-beta.161 第 9 輪 verify-browser-range-latest 的形狀:Playwright 非 TTY 進度列(■ 每字 3 位元組)之後才是錯誤行
+  const githubStored = (message) => Buffer.from(message, 'utf8').subarray(0, ANNOTATION_MESSAGE_LIMIT).toString('utf8')
+  const bar = (row, size) => `|${'\u25A0'.repeat(row * 8)}${' '.repeat((10 - row) * 8)}| ${String(row * 10).padStart(3)}% of ${size}`
+  const lastLine = '  - select-tab-leave-invariant.mjs 用到 ds-source-harness、卻不在 RANGE_LATEST_LANE 也不在 NOT_IN_LANE(新閘要歸類)'
+  const progressLog = [
+    ...['170.4 MiB', '2.3 MiB', '112 MiB'].flatMap((size) => [`Downloading ${size}`, ...Array.from({ length: 11 }, (_, row) => bar(row, size)), `downloaded ${size}`]),
+    '✓ 中文字型 fonts-wqy-zenhei 0.9.45-8 已裝',
+    '✗ 範圍內最新依賴 lane 的歸類不全:',
+    lastLine,
+  ]
+  const claimed = (message) => Number(/最後 (\d+) 行/.exec(message)?.[1])
+  // 對照組:修前以 UTF-16 字元數裁 —— 字元數在 4096 內、位元組超過,GitHub 截完最後一行不見、標頭行數對不上(第 9 輪的註解就是這樣)
+  const byChars = parse(failureAnnotation({ exitCode: 1, lines: progressLog, title: 'j/s', sawError: false, measure: (text) => text.length }))
+  check('對照組:以字元數裁時字元 ≤ 4096、位元組 > 4096,GitHub 存下來的看不到最後一行', byChars && byChars.message.length <= ANNOTATION_MESSAGE_LIMIT && messageBytes(byChars.message) > ANNOTATION_MESSAGE_LIMIT && !githubStored(byChars.message).includes(lastLine) && githubStored(byChars.message).split('\n').length - 1 < claimed(byChars.message), byChars && `${byChars.message.length} 字 / ${messageBytes(byChars.message)} 位元組`)
+  const byBytes = parse(failureAnnotation({ exitCode: 1, lines: progressLog, title: 'j/s', sawError: false }))
+  check('位元組:整則 ≤ 4096 位元組、GitHub 存下來的 = 原文、最後一行在、標頭行數 = 實際行數', byBytes && messageBytes(byBytes.message) <= ANNOTATION_MESSAGE_LIMIT && githubStored(byBytes.message) === byBytes.message && byBytes.message.endsWith(`\n${lastLine}`) && byBytes.message.split('\n').length - 1 === claimed(byBytes.message), byBytes && `${messageBytes(byBytes.message)} 位元組`)
   const manyShort = parse(failureAnnotation({ exitCode: 2, lines: Array.from({ length: 100 }, (_, i) => `l${i}`), title: 'j/s', sawError: false }))
   check(`短行最多 ${TAIL_LINE_LIMIT} 行`, manyShort && manyShort.message.split('\n').length === TAIL_LINE_LIMIT + 1 && manyShort.message.endsWith('l99') && manyShort.message.includes(`\nl${100 - TAIL_LINE_LIMIT}\n`))
   check('單行過長截斷', cleanLine('x'.repeat(5000)).length === LINE_CHAR_LIMIT)
@@ -332,6 +358,11 @@ function selftest() {
     check('被訊號殺掉:回 128+15、有註解', killed.status === 143 && killed.notes.length === 1 && parse(killed.notes[0])?.message.includes('結束碼 143'), `${killed.status} ${killed.stdout}`)
     const withId = run('with-id', 'exit 4\n', { GITHUB_ACTION: 'gate' })
     check('有步驟 id:標題用 id、沒有輸出照實說', withId.status === 4 && parse(withId.notes[0])?.title === 'verify-browser-x/gate' && parse(withId.notes[0])?.message === '結束碼 4;這一步沒有任何輸出', withId.stdout)
+    // CLI:同一個形狀(進度列 → stderr 的錯誤行)經 shell 模式,註解整則 ≤ 4096 位元組、結尾是錯誤行
+    const progress = run('progress', `cat <<'LOG'\n${progressLog.slice(0, -2).join('\n')}\nLOG\necho '${progressLog.at(-2)}' >&2\necho '${lastLine}' >&2\nexit 1\n`)
+    const progressNote = parse(progress.notes[0])
+    // stdout / stderr 兩條管線的到達順序不保證(同上)→ 比「錯誤行在註解裡」,不比它是不是最後一行
+    check('CLI 進度列:註解 ≤ 4096 位元組、GitHub 存下來的 = 原文、stderr 的錯誤行在註解裡', progress.status === 1 && progress.stdout.includes(bar(10, '112 MiB')) && progressNote && messageBytes(progressNote.message) <= ANNOTATION_MESSAGE_LIMIT && githubStored(progressNote.message) === progressNote.message && progressNote.message.includes(`\n${lastLine}`), progressNote ? messageBytes(progressNote.message) : progress.stdout.slice(-300))
     const usage = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--shell'], { encoding: 'utf8' })
     check('--shell 沒給檔案:exit 2', usage.status === 2, usage.status)
   } finally {
@@ -342,7 +373,7 @@ function selftest() {
     for (const p of problems) console.error(`  - ${p}`)
     process.exit(1)
   }
-  console.log('✓ ci-tail-keep-annotations selftest:濾器模式(對照組 tail -12 吃掉指名行)與 shell 模式(對照組 bash -e 放過 false|true、runner 從頭截 4096 字切掉最後一行)兩面,純函式 + CLI')
+  console.log('✓ ci-tail-keep-annotations selftest:濾器模式(對照組 tail -12 吃掉指名行)與 shell 模式(對照組 bash -e 放過 false|true、runner 從頭截 4096 字切掉最後一行、以字元數裁時 GitHub 依 4096 位元組截掉最後一行)兩面,純函式 + CLI')
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
