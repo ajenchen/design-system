@@ -40,7 +40,7 @@
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
-每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果 —— 寫入 = `node scripts/agent-token-readback.mjs --record=<合回點代號>`(各包 token、牆鐘、預算對實際由本機對話紀錄讀出;必修數與 CI 第一次讀回由協調者帶參數;每一筆帶合回的 merge commit),住 `governance/merge-points/ledger.json`;讀者 = `npm run release:status` 防線健康(合回的 merge commit 沒有紀錄、超預算、必修數連續上升、CI 第一次讀回連續沒綠,沒有未結待辦點名 → 合併前停)。這是「迭代」要附的證據來源。
+每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果 —— 寫入 = `node scripts/agent-token-readback.mjs --record=<合回點代號>`(各包 token、牆鐘、預算對實際由本機對話紀錄讀出;必修數與 CI 第一次讀回由協調者帶參數),住 `governance/merge-points/ledger.json`;一個合回點 = 合回 → 推送 → 讀回 CI 一次,記一筆(可合回好幾包,CI 紅修正再推仍是同一筆;一筆帶推送的 head 與它涵蓋的合回 merge commit);讀者 = `npm run release:status` 防線健康(有合回 merge commit 不在任何一筆的涵蓋裡、超預算、必修數連續上升、CI 第一次讀回連續沒綠,沒有未結待辦點名 → 合併前停)。這是「迭代」要附的證據來源。
 
 收尾給 user 看或決定的頁照 `governance/memory/feedback_propose_discipline.md` Sub-rule 7 篩;每項先寫出它改的 UI/UX 規格 檔:行(或範例本身的畫面變化),寫不出就 AI 自查。
 

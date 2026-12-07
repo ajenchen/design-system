@@ -186,18 +186,25 @@ test('依包彙總(判定):token 相加比相加的預算;牆鐘取最早到最�
 
 test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量不到;必修數沒帶 → 形狀錯(不寫);CI 結論要是 GitHub 的值', () => {
   const groups = [{ name: 'cost', agents: ['a'], errors: [], tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }, wallMinutes: 30, budget: { tokens: 100, metric: 'fresh', wallMinutes: 60 }, judgement: { over: [], unmeasured: [] } }]
-  const { entry, missing } = buildMergeEntry({ id: 'b161-r3', at: '2026-12-07T03:00:00Z', version: '0.1.0-beta.161', groups, packageNames: ['cost', 'src'], requiredFixes: { cost: 0, src: 2 }, ciRunId: '47700000000', ciFirst: 'failure', ciRounds: 3, merge: 'e'.repeat(40) })
+  const { entry, missing } = buildMergeEntry({ id: 'b161-r3', at: '2026-12-07T03:00:00Z', version: '0.1.0-beta.161', groups, packageNames: ['cost', 'src'], requiredFixes: { cost: 0, src: 2 }, ciRunId: '47700000000', ciFirst: 'failure', ciRounds: 3, head: 'e'.repeat(40), covers: ['a'.repeat(40), 'b'.repeat(40)] })
   assert.equal(entry.ci.rounds, 3, 'CI 到綠的輪數(次數 × 單次的「次數」)')
   assert.deepEqual(missing, ['src'])
   assert.equal(entry.packages[1].tokens, null)
   assert.deepEqual(entry.packages[1].unmeasured, ['transcript'])
   assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry] }), [])
-  const noMerge = buildMergeEntry({ id: 'z', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: { cost: 0 }, ciRunId: '1', ciFirst: 'success' }).entry
-  assert.match(validateLedger({ schemaVersion: 1, merges: [noMerge] }).join('\n'), /merge 要是合回的 merge commit/, '沒有 merge commit → 讀者對不上每個合回點,不寫')
+  const noHead = buildMergeEntry({ id: 'z', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: { cost: 0 }, ciRunId: '1', ciFirst: 'success' }).entry
+  const noHeadErrors = validateLedger({ schemaVersion: 1, merges: [noHead] }).join('\n')
+  assert.match(noHeadErrors, /head 要是這個合回點推到 PR、CI 讀回的 commit/, '沒有 head → 不寫')
+  assert.match(noHeadErrors, /covers 要是至少一個 40 碼 merge commit/, '沒有涵蓋任何合回 → 不是合回點,不寫')
+  // 一筆 = 一個合回點:同一個 head 兩筆、同一個 merge commit 記兩次 → 不寫
+  const second = (overrides) => ({ ...entry, id: 'b161-r4', ...overrides })
+  assert.match(validateLedger({ schemaVersion: 1, merges: [entry, second({ covers: ['c'.repeat(40)] })] }).join('\n'), /head 與前面一筆相同/)
+  assert.match(validateLedger({ schemaVersion: 1, merges: [entry, second({ head: 'f'.repeat(40), covers: ['b'.repeat(40), 'c'.repeat(40)] })] }).join('\n'), /bbbbbbbb 已經記在前面一筆/)
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [entry, second({ head: 'f'.repeat(40), covers: ['c'.repeat(40)] })] }), [], '對照組:第二個合回點涵蓋新的 merge commit')
   assert.match(validateLedger({ schemaVersion: 1, trackFrom: 'HEAD', merges: [] }).join('\n'), /trackFrom/)
-  const noFixes = buildMergeEntry({ id: 'x', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: {}, ciRunId: '1', ciFirst: 'success', merge: 'e'.repeat(40) }).entry
+  const noFixes = buildMergeEntry({ id: 'x', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: {}, ciRunId: '1', ciFirst: 'success', head: 'e'.repeat(40), covers: ['a'.repeat(40)] }).entry
   assert.match(validateLedger({ schemaVersion: 1, merges: [noFixes] }).join('\n'), /requiredFixes/)
-  const badCi = buildMergeEntry({ id: 'y', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: { cost: 0 }, ciRunId: '1', ciFirst: 'green', merge: 'e'.repeat(40) }).entry
+  const badCi = buildMergeEntry({ id: 'y', at: '2026-12-07T03:00:00Z', groups, packageNames: ['cost'], requiredFixes: { cost: 0 }, ciRunId: '1', ciFirst: 'green', head: 'e'.repeat(40), covers: ['a'.repeat(40)] }).entry
   assert.match(validateLedger({ schemaVersion: 1, merges: [badCi] }).join('\n'), /firstReadback/)
   assert.match(validateLedger({ schemaVersion: 1, merges: [entry, entry] }).join('\n'), /重複/)
   assert.deepEqual(validateLedger({ merges: [] }), ['不是 { schemaVersion: 1, merges: [] }'])

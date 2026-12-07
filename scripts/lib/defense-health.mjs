@@ -9,6 +9,18 @@
 // CI 第一次讀回連續沒綠、每個合回點有沒有紀錄、CI 時間餘裕)都要有一項未結待辦的 evidence 有一條整條等於它的鍵,否則不合併
 // (BL-313 閉合;點名 = openItemsNaming;判定 = defenseFindings + defenseMergeStop,
 // 停點登記在 infra/governance/release-workflow.json 合併那一步的 stops)。規則正本仍是 rule-placement.md「觸發層級」。
+//
+// 合回點紀錄的 M37 三問(classifyMergePoints / mergePointCovers;2026-12-07 再驗 B):
+// (1) 要保證的性質(work-process.md「合回點」逐字):「每個合回點記一次實測」。一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次:
+//     一次可以合回好幾包;CI 紅修正後再推仍是同一個合回點(輪數記在 ci.rounds)。merge commit 不是合回點。
+// (2) 實際拿來判的值:ledger 一筆 = 一個合回點,帶 head(推到 PR、CI 讀回的那個 commit)與 covers(上一筆之後到 head 為止,這條分支上
+//     合回別的分支的 merge commit;寫入者 scripts/agent-token-readback.mjs --record 從 git 算,不由人填)。讀者驗:這條分支
+//     (origin/main..HEAD、trackFrom 之後、第二個 parent 不在 origin/main 上)每一個合回 merge commit 恰好落在一筆的 covers 裡、
+//     每一筆至少涵蓋一個、同一個 merge commit 不記兩次;這一版至少一筆。趨勢一筆算一點 = 一個合回點。
+// (3) 兩者何時分開:(a) 兩個合回點只記成一筆(推兩次、讀兩次 CI、只記最後一次)—— git 看不出推過幾次,讀者抓不到;
+//     (b) 合回不用 merge commit(cherry-pick / rebase / fast-forward)—— 分支上沒有東西可對,讀者看不到那個合回點;
+//     (c) head 記了但沒推、CI 沒讀它 —— 讀者不讀 GitHub,ci.runId 只驗是數字。三種都要協調者照 work-process 記才成立。
+//     缺紀錄的發現鍵帶讀數(最新一個沒被涵蓋的 merge commit / 這一版版號 / 讀不到時帶 HEAD):點名一次之後再缺,讀數就變、再停一次。
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -52,7 +64,9 @@ export function openItemsNaming(backlogItems, key) {
 }
 
 /**
- * 排程升級(T3):連續沒綠 ≥ 2 次 → 必處理;有未結待辦點名那支 workflow 檔 = 有人在處理,否則 blocking。
+ * 排程升級(T3):連續沒綠 ≥ 2 次 → 必處理。這裡的 trackedBy(提到 workflow 檔名的未結待辦)只是舊的顯示欄位,
+ * readDefenseHealth 最後會改成停點的判法:未結待辦的 evidence 有一條整條等於 `defense-health/schedule/<檔名>` 才算有人在處理
+ *(openItemsNaming;只寫檔名、寫在 title 或敘述裡都不算),否則 release:auto 合併前停。
  * monitors = release-orchestrator readScheduledMonitors 的 monitors 值(每支 { file, name, verdict, kind, nonGreenStreak, nonGreenStreakIsLowerBound })。
  * backlogItems = null 代表讀不到待辦 —— 升級照列,這裡不說沒人處理;是否停由 defenseFindings / defenseMergeStop 判(讀不到 = 停,BL-313)。
  */
@@ -101,18 +115,38 @@ export const FROZEN_LIST_FILES = ['scripts/gate-reachability-baseline.json']
  * 發現:最新一個合回點有包超預算 → over-budget;有包預算或花費讀不到 → unmeasured;各合回點必修數合計最近 3 點連續上升
  * → required-fixes-rising;CI 第一次讀回連續 DEFENSE_ESCALATE_NON_GREEN_STREAK 次沒綠 → ci-first-red(與排程升級同一個「連續 2 次」,
  * 出處 rule-placement.md T3;「3 點 = 連續上升兩次」是同一個 2 的 AI 換算)。0 筆 = 量不到(證明不了有在記)。
+ * 一筆 = 一個合回點(檔頭「合回點紀錄的 M37 三問」);branchMerges = branchMergeCommits 的結果(讀不到 = null);head = HEAD 的 sha。
+ * 缺紀錄時回 reading(鍵 defense-health/unmeasured/merge-points/<reading> 的讀數):最新一個沒被涵蓋的 merge commit、這一版版號、
+ * 讀不到時帶 HEAD —— 點名一次之後再缺,讀數就變、再停一次(2026-12-07 再驗 B:不帶讀數的鍵點一次就永遠不停)。
  */
-export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREEN_STREAK, version = null, branchMerges = null } = {}) {
-  if (!ledger || typeof ledger !== 'object' || !Array.isArray(ledger.merges)) return { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}`, findings: [], trend: [] }
-  // 每個合回點都要有一筆(「ledger 不是空的」≠「這個合回點有記」,M37):這條分支上每一個合回的 merge commit 都要有一筆 merge 等於它;
-  // 讀不到分支上的 merge commit = 量不到。另外這一版(release:status 的版號)至少要有一筆。
-  const recorded = new Set(ledger.merges.map((merge) => merge?.merge).filter(Boolean))
+export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREEN_STREAK, version = null, branchMerges = null, head = null } = {}) {
+  const atHead = head ? `@${String(head).slice(0, 12)}` : ''
+  if (!ledger || typeof ledger !== 'object' || !Array.isArray(ledger.merges)) return { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}`, reading: `ledger-unreadable${atHead}`, findings: [], trend: [] }
+  // 每個合回點都要有一筆(「ledger 不是空的」≠「這個合回點有記」;「merge commit 有一筆」≠「合回點有一筆」,M37):
+  // 這條分支上每一個合回 merge commit 恰好落在一筆的 covers 裡;每一筆至少涵蓋一個;讀不到分支 = 量不到。這一版至少一筆。
   const gaps = []
-  if (branchMerges === null) gaps.push('讀不到這條分支的合回 merge commit,證明不了每個合回點都有紀錄')
-  else for (const [index, merge] of branchMerges.entries()) if (!recorded.has(merge.sha)) gaps.push(`第 ${index + 1} 個合回點 ${merge.sha.slice(0, 8)}「${String(merge.subject || '').slice(0, 40)}」沒有紀錄`)
-  if (version && !ledger.merges.some((merge) => merge?.version === version)) gaps.push(`這一版 ${version} 沒有任何合回點紀錄`)
-  if (!ledger.merges.length) gaps.unshift(`${MERGE_POINT_LEDGER} 0 筆`)
-  if (gaps.length) return { ok: false, reason: `${gaps.join(';')}(work-process.md「合回點」:每個合回點記一次)`, findings: [], trend: [] }
+  const readings = []
+  const owner = new Map()
+  ledger.merges.forEach((entry, index) => {
+    const covers = Array.isArray(entry?.covers) ? entry.covers : []
+    if (!covers.length) { gaps.push(`第 ${index + 1} 筆「${entry?.id ?? '?'}」沒有涵蓋任何合回 merge commit(一筆 = 一個合回點)`); readings.push(`no-covers-${index + 1}`) }
+    for (const sha of covers) {
+      if (owner.has(sha)) { gaps.push(`${String(sha).slice(0, 8)} 同時記在第 ${owner.get(sha) + 1} 筆與第 ${index + 1} 筆(同一個合回點記了兩次)`); readings.push(`twice-${String(sha).slice(0, 12)}`) }
+      else owner.set(sha, index)
+    }
+  })
+  if (branchMerges === null) { gaps.push('讀不到這條分支的合回 merge commit,證明不了每個合回點都有紀錄'); readings.push(`branch-unreadable${atHead}`) }
+  else {
+    const uncovered = branchMerges.filter((merge) => !owner.has(merge.sha))
+    if (uncovered.length) {
+      const shown = uncovered.slice(-5).map((merge) => `${merge.sha.slice(0, 8)}「${String(merge.subject || '').slice(0, 40)}」`).join('、')
+      gaps.push(`${uncovered.length} 個合回 merge commit 不在任何一筆的涵蓋範圍${uncovered.length > 5 ? '(列最新 5 個)' : ''}:${shown} —— 合回、推送、讀回 CI 之後沒記`)
+      readings.push(uncovered[uncovered.length - 1].sha.slice(0, 12))
+    }
+  }
+  if (version && !ledger.merges.some((merge) => merge?.version === version)) { gaps.push(`這一版 ${version} 沒有任何合回點紀錄`); readings.push(`version-${version}`) }
+  if (!ledger.merges.length) { gaps.unshift(`${MERGE_POINT_LEDGER} 0 筆`); if (!readings.length) readings.push(`empty${atHead}`) }
+  if (gaps.length) return { ok: false, reason: `${gaps.join(';')}(work-process.md「合回點」:每個合回點記一次)`, reading: readings.join('+'), findings: [], trend: [] }
   const sumOf = (merge, pick) => { const values = (merge.packages || []).map(pick); return values.every(Number.isFinite) ? values.reduce((a, b) => a + b, 0) : null }
   const trend = ledger.merges.map((merge) => ({
     id: merge.id, at: merge.at,
@@ -141,6 +175,17 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
 }
 
 /**
+ * 新的一個合回點涵蓋哪些 merge commit(純函式;寫入者用)。reachable = branchMergeCommits(git, trackFrom, head) 的結果
+ *(head 之前、這條分支上的合回 merge commit);已經在前面任何一筆 covers 裡的不算。空陣列 = 這個 head 沒有帶進新的合回,
+ * 不是新的合回點(CI 紅修正再推是同一個合回點,輪數用 --ci-rounds)。reachable = null(讀不到)→ null。
+ */
+export function mergePointCovers(ledger, reachable) {
+  if (!Array.isArray(reachable)) return null
+  const covered = new Set((ledger?.merges || []).flatMap((entry) => (Array.isArray(entry?.covers) ? entry.covers : [])))
+  return reachable.map((merge) => merge.sha).filter((sha) => !covered.has(sha))
+}
+
+/**
  * 凍結名單變長(純函式)。base / head = 同一份名單檔在 origin/main 與這條分支的解析結果(讀不到 = null)。
  * 每個陣列欄位比長度、物件欄位比 key 數;head 比 base 多 = 一項發現(名單「只准縮」由閘守新增,但同一個 PR 一起改名單檔就過得了閘 ——
  * 2026-12-07 目標覆蓋核對 G5:門檻名單 137 → 163、trace 新增兩份,沒有任何讀者)。
@@ -161,7 +206,7 @@ export function frozenListGrowth({ file, base, head }) {
 /**
  * 防線健康的每一項發現 → { kind, key, detail, trackedBy }(純函式;BL-313 閉合)。trackedBy = 未結待辦的 evidence 裡有一條整條等於鍵的
  * id 陣列(openItemsNaming;舊的「提到檔名 / job 名就算」已撤,2026-12-07);待辦讀不到 = null。defenseMergeStop 依它判停。
- * 鍵的寫法:defense-health/<種類>/<對象>。一整批的發現鍵帶讀數(零捕獲 /<候選數>、CI 時間餘裕 /<job 數>、凍結名單 /<名單>/<長度>):
+ * 鍵的寫法:defense-health/<種類>/<對象>。一整批的發現鍵帶讀數(零捕獲 /<候選數>、CI 時間餘裕 /<job 數>、凍結名單 /<名單>/<長度>、合回點缺紀錄 /<classifyMergePoints 的 reading>):
  * 讀數一變,舊的點名就對不上、再停一次 —— 這就是點名的到期(沒有讀數的鍵點一次就永遠不停,2026-12-07 規格核對非必修 1)。
  */
 export function defenseFindings(health, backlogItems) {
@@ -202,7 +247,7 @@ export function defenseFindings(health, backlogItems) {
       for (const item of list.grew || []) push('list-growth', `${FINDING_KEY_PREFIX}list-growth/${item.list}/${item.now}`, `凍結名單 ${item.file} 的 ${item.list} 變長:${item.before} → ${item.now}`)
     }
     const merges = health.mergePoints
-    if (!merges?.ok) push('unmeasured', U('merge-points'), merges?.reason || '合回點紀錄沒有讀回')
+    if (!merges?.ok) push('unmeasured', U(`merge-points/${merges?.reading || 'unread'}`), merges?.reason || '合回點紀錄沒有讀回')
     for (const item of merges?.findings || []) push(item.kind, item.key, item.detail)
     const headroom = health.ciHeadroom
     if (headroom !== undefined) {
@@ -246,7 +291,8 @@ export function readMergePointLedger(root) {
 
 /**
  * 假紅按病根歸族(BL-276):同一個 run 重跑後綠了 = 前一次失敗的 job 是假紅(同一份內容、沒改東西就過)。
- * 族 = job 名;有未結待辦點名那個 job 名就歸到那一項,沒有 = 未歸族(要開一項或併入既有一族)。
+ * 族 = job 名;trackedBy(提到那個 job 名的未結待辦)只是顯示欄位,readDefenseHealth 最後改成停點的判法:evidence 有一條整條等於
+ * defense-health/false-red/<job 名> 才算有人在處理(openItemsNaming),沒有 = 未歸族(要開一項或併入既有一族)。
  * attempts = [{ runId, attempt, url, failedJobs: [名] }]。純函式。
  */
 export function groupFalseReds({ attempts, backlogItems }) {
@@ -464,7 +510,7 @@ export function formatDefenseHealthLines(health) {
   else {
     const untracked = findings.filter((item) => !(Array.isArray(item.trackedBy) && item.trackedBy.length))
     const tracked = findings.length - untracked.length
-    lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 的未結項寫進下列鍵(逐字)' : ''}`)
+    lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 未結項的 evidence 加一條整條等於下列鍵的字串(寫在 title / 敘述裡、只寫檔名都不算)' : ''}`)
     for (const item of untracked) lines.push(`      ${item.key}:${item.detail}${item.trackedBy === null ? '(待辦讀不到)' : ''}`)
   }
   return lines
@@ -566,7 +612,8 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   })
   let ledger = null
   try { ledger = readMergeLedger() } catch { ledger = null }
-  health.mergePoints = classifyMergePoints(ledger, { version, branchMerges: branchMergeCommits(git, ledger?.trackFrom ?? null) })
+  const headSha = git(['rev-parse', 'HEAD'])
+  health.mergePoints = classifyMergePoints(ledger, { version, branchMerges: branchMergeCommits(git, ledger?.trackFrom ?? null), head: headSha?.ok ? headSha.stdout.trim() || null : null })
   if (ciHeadroom !== undefined) health.ciHeadroom = ciHeadroom
   health.findings = defenseFindings(health, backlogItems)
   // 顯示用的舊欄位跟停點同一個判法(避免「處理中:BL-x」與停點列出同一項並存)
@@ -578,11 +625,12 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
 }
 
 /**
- * 這條分支上合回別的分支的 merge commit(origin/main..HEAD 裡第二個 parent 不在 origin/main 上的;依時間由舊到新)。
+ * 這條分支上合回別的分支的 merge commit(origin/main..<tip> 裡第二個 parent 不在 origin/main 上的;依時間由舊到新)。
  * trackFrom = ledger 的起算點:它和它之前的 merge 不算(ledger 建立前的合回點沒有辦法記)。git 失敗 = null(量不到)。
+ * 讀者用 tip = HEAD;寫入者(agent-token-readback.mjs --record)用 tip = 這個合回點推到 PR 的 head,再交給 mergePointCovers。
  */
-export function branchMergeCommits(git, trackFrom = null) {
-  const list = git(['rev-list', '--merges', '--reverse', '--parents', 'origin/main..HEAD'])
+export function branchMergeCommits(git, trackFrom = null, tip = 'HEAD') {
+  const list = git(['rev-list', '--merges', '--reverse', '--parents', `origin/main..${tip}`])
   if (!list?.ok) return null
   const merges = []
   for (const line of list.stdout.split('\n').filter(Boolean)) {

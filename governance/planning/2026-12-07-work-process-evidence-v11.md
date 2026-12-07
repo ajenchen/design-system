@@ -51,10 +51,11 @@
 
 - **寫入者**:`scripts/agent-token-readback.mjs`。
   - 讀本機對話紀錄。`--record` 把一個合回點寫進 `governance/merge-points/ledger.json`;必修數與 CI 第一次讀回由協調者帶參數。
-  - 每一筆要帶合回的 merge commit,讀者靠它核對每個合回點都有一筆。
+  - 一筆 = 一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次(可合回好幾包;CI 紅修正再推仍是同一筆)。一筆帶推送的 head 與 covers(上一筆之後到 head 為止的合回 merge commit,從 git 算);head 之前沒有新的合回就不寫。
+  - 為什麼不是「一個 merge commit 一筆」:ds161 分支到 1890f67c 有 26 個合回 merge commit,PR 上讀回的 CI run 推送 6 次帶進新的合回(另 1 次推送沒有新的合回)。照推送重建 6 筆,26 個都落在某一筆的涵蓋裡;照「每個 merge commit 一筆」同一份紀錄會報 22 個沒有紀錄。
   - 時間窗內認不出包的代理不指定就不寫。
 - **讀者**:`scripts/lib/defense-health.mjs` 的 `classifyMergePoints`,結果在 `release:status` 防線健康裡印成趨勢。下列情況各算一項發現;某項發現沒有未結待辦點名它的鍵,`release:auto` 就在合併前停:
-  - 這條分支上有合回的 merge commit 沒有紀錄;
+  - 這條分支上有合回 merge commit 不在任何一筆的涵蓋裡(鍵帶讀數:最新一個沒被涵蓋的 merge commit;點名之後又缺,讀數變了、再停);
   - 這一版沒有任何紀錄;
   - 最新一點超預算;
   - 必修數連續上升;

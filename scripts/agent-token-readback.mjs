@@ -30,7 +30,10 @@
 //   合回點記一筆(寫 governance/merge-points/ledger.json;協調者合回步驟補必修數與 CI 第一次讀回):
 //   node scripts/agent-token-readback.mjs --session=<…> --record=<合回點代號> --version=<版號> \
 //     --packages=<包,包> --required-fixes=<包:數,包:數> --ci-run=<run id> --ci-first=<success|failure|…> [--ci-rounds=<到綠的 CI 輪數>]
-//     [--merge=<合回的 merge commit;省略 = HEAD,HEAD 不是 merge commit 就不寫>] [--assign=<代理 id 前綴>:<包名|coordinator>,…] [--since=<ISO>]
+//     [--head=<這個合回點推到 PR、CI 讀回的 commit;省略 = HEAD>] [--assign=<代理 id 前綴>:<包名|coordinator>,…] [--since=<ISO>]
+//   一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次,記一筆(可合回好幾包;CI 紅修正再推仍是同一筆,輪數用 --ci-rounds)。
+//   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
+//   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。
 //   技能一次執行的花費:node scripts/agent-token-readback.mjs --session=<…> --skills
 // 誰讀合回點紀錄:scripts/lib/defense-health.mjs(release:status 防線健康印趨勢;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠,
 // 沒有未結待辦點名它的鍵 → release:auto 合併前停)。
@@ -40,6 +43,7 @@ import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, 
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
+import { branchMergeCommits, mergePointCovers } from './lib/defense-health.mjs'
 
 export const LEDGER_PATH = 'governance/merge-points/ledger.json'
 export const TOKEN_FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite']
@@ -336,13 +340,22 @@ export function validateLedger(ledger) {
   if (!ledger || typeof ledger !== 'object' || ledger.schemaVersion !== 1 || !Array.isArray(ledger.merges)) return ['不是 { schemaVersion: 1, merges: [] }']
   if (ledger.trackFrom !== undefined && ledger.trackFrom !== null && !/^[0-9a-f]{40}$/.test(String(ledger.trackFrom))) errors.push('trackFrom 要是 40 碼 commit 或 null')
   const ids = new Set()
+  const heads = new Set()
+  const covered = new Set()
   ledger.merges.forEach((merge, index) => {
     const where = `merges[${index}]`
     if (typeof merge?.id !== 'string' || !merge.id) errors.push(`${where}.id 要是非空字串`)
     else if (ids.has(merge.id)) errors.push(`${where}.id「${merge.id}」重複`)
     else ids.add(merge.id)
     if (Number.isNaN(Date.parse(merge?.at))) errors.push(`${where}.at 不是時間`)
-    if (!/^[0-9a-f]{40}$/.test(String(merge?.merge ?? ''))) errors.push(`${where}.merge 要是合回的 merge commit(40 碼)—— 讀者靠它對「每個合回點都有一筆」`)
+    if (!/^[0-9a-f]{40}$/.test(String(merge?.head ?? ''))) errors.push(`${where}.head 要是這個合回點推到 PR、CI 讀回的 commit(40 碼)`)
+    else if (heads.has(merge.head)) errors.push(`${where}.head 與前面一筆相同(同一個合回點只記一筆)`)
+    else heads.add(merge.head)
+    if (!Array.isArray(merge?.covers) || !merge.covers.length || !merge.covers.every((sha) => /^[0-9a-f]{40}$/.test(String(sha)))) errors.push(`${where}.covers 要是至少一個 40 碼 merge commit(這個合回點帶進的合回;讀者靠它對每個合回點都有一筆)`)
+    for (const sha of Array.isArray(merge?.covers) ? merge.covers : []) {
+      if (covered.has(sha)) errors.push(`${where}.covers 的 ${String(sha).slice(0, 8)} 已經記在前面一筆(同一個合回點記兩次)`)
+      covered.add(sha)
+    }
     if (!Array.isArray(merge?.packages) || !merge.packages.length) errors.push(`${where}.packages 要至少一包`)
     for (const [offset, pkg] of (merge?.packages ?? []).entries()) {
       const at = `${where}.packages[${offset}]`
@@ -358,7 +371,7 @@ export function validateLedger(ledger) {
 }
 
 /** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }。 */
-export function buildMergeEntry({ id, at, version, merge = null, groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, coordinator, coordinatorAgents = [], skills = [] }) {
+export function buildMergeEntry({ id, at, version, head = null, covers = [], groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, coordinator, coordinatorAgents = [], skills = [] }) {
   const missing = packageNames.filter((name) => !groups.some((group) => group.name === name))
   const packages = packageNames.map((name) => {
     const group = groups.find((item) => item.name === name)
@@ -377,7 +390,7 @@ export function buildMergeEntry({ id, at, version, merge = null, groups, package
       requiredFixes: Number.isInteger(fixes) ? fixes : null,
     }
   })
-  return { entry: { id, at, version: version ?? null, merge: merge ?? null, packages, coordinator: coordinator ?? null, coordinatorAgents, skills, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null } }, missing }
+  return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], packages, coordinator: coordinator ?? null, coordinatorAgents, skills, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null } }, missing }
 }
 
 const fmt = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
@@ -474,13 +487,18 @@ async function main() {
       for (const agent of unattributed) console.error(`  ${agent.id.slice(0, 8)} 「${agent.description ?? '沒有說明'}」新處理 ${fmt(agent.tokens?.fresh)}`)
       process.exit(1)
     }
-    const headIsMerge = (() => { const out = spawnSync('git', ['rev-list', '--parents', '-n', '1', 'HEAD'], { encoding: 'utf8' }); const parts = out.status === 0 ? out.stdout.trim().split(/\s+/) : []; return parts.length > 2 ? parts[0] : null })()
-    const mergeSha = args.merge ? spawnSync('git', ['rev-parse', '--verify', `${args.merge}^{commit}`], { encoding: 'utf8' }).stdout.trim() || null : headIsMerge
-    if (!mergeSha) { console.error('✗ 合回點紀錄不寫:HEAD 不是 merge commit,也沒有 --merge=<合回的 merge commit>(讀者靠它對每個合回點都有一筆)'); process.exit(1) }
+    // 一筆 = 一個合回點:head = 推到 PR、CI 讀回的 commit;covers = head 之前還沒被任何一筆涵蓋的合回 merge commit(從 git 算)
+    const git = (gitArgs) => { const out = spawnSync('git', gitArgs, { encoding: 'utf8' }); return { ok: out.status === 0, stdout: out.stdout || '' } }
+    const headRead = git(['rev-parse', '--verify', `${args.head || 'HEAD'}^{commit}`])
+    const headSha = headRead.ok ? headRead.stdout.trim() || null : null
+    if (!headSha) { console.error(`✗ 合回點紀錄不寫:讀不到 --head=${args.head || 'HEAD'} 這個 commit`); process.exit(1) }
     const ledgerFile = resolve(args.ledger || LEDGER_PATH)
     const ledger = JSON.parse(readFileSync(ledgerFile, 'utf8'))
+    const covers = mergePointCovers(ledger, branchMergeCommits(git, ledger.trackFrom ?? null, headSha))
+    if (covers === null) { console.error('✗ 合回點紀錄不寫:讀不到 origin/main..head 的 merge commit(要有 origin/main)'); process.exit(1) }
+    if (!covers.length) { console.error(`✗ 合回點紀錄不寫:${headSha.slice(0, 8)} 之前沒有還沒記的合回 merge commit —— 不是新的合回點(同一個合回點只記一筆;CI 紅修正再推用 --ci-rounds)`); process.exit(1) }
     const { entry, missing } = buildMergeEntry({
-      id: String(args.record), at: new Date().toISOString(), version: args.version || null, merge: mergeSha, groups, packageNames, requiredFixes,
+      id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, groups, packageNames, requiredFixes,
       ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']),
       coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until } : null, coordinatorAgents,
       skills: executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds })),
@@ -489,7 +507,7 @@ async function main() {
     const errors = validateLedger(next)
     if (errors.length) { console.error(`✗ 合回點紀錄不寫:\n  ${errors.join('\n  ')}`); process.exit(1) }
     writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
-    console.log(`✓ 已記一筆合回點「${entry.id}」(merge ${mergeSha.slice(0, 8)})到 ${ledgerFile}${missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
+    console.log(`✓ 已記一筆合回點「${entry.id}」(head ${headSha.slice(0, 8)},涵蓋 ${covers.length} 個合回 merge commit)到 ${ledgerFile}${missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
   }
   if (args.json) console.log(JSON.stringify({ agents, packages: groups, coordinator, skills: executions }, null, 2))
   else { printTable(agents, groups, coordinator); if (args.skills) printSkills(executions) }
