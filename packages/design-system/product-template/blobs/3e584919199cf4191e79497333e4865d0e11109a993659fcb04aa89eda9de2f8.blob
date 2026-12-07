@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "557b824933477a7b21f1822e95f1b0857714bbfc6f1b8833af9ea34e297a7e29",
+    "forkCorpusLockSha256": "8c0267144300f91cbb161473eaa6563c6099c19e690b451e95dbd4ace62f587b",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "746fc80c14aa0222dccd7a95f5ad0ce75521fd1b739e694d831ecb782866178e",
@@ -53,13 +53,13 @@
       "claude": {
         "instructionSha256": "6b7a991ec643aea50295b80a16d29cd1cf3a4079ad41c07c2326a809ccf10f23",
         "hookSha256": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1",
-        "skillsSha256": "6906222e597f13d8ed88742ce17f0b0cf511e6444d4473849988eb45cf74049e",
+        "skillsSha256": "81f9a03db80481ef3e7b64a44dc4bfe6d28dcd6fadb23ccd6e813c433e43d5ec",
         "treeDigests": {}
       },
       "codex": {
         "instructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
         "hookSha256": "6755f942cf921bc5e205a3a2ae88295297056459bc2207b1d2c495f14ac456a7",
-        "skillsSha256": "9ce442b1939f50d9e4f9b051ed6a6867ab45adef029af29298fea92d816c49b1",
+        "skillsSha256": "7d61797c6ec6729bc6d9a69c44e67e2f379c9e962e2d708afdd5f9997ea57c23",
         "treeDigests": {}
       },
       "generic": {
@@ -74,7 +74,7 @@
     },
     "governanceCheckSha256": "9f528aec330dcb5db62f7c8e5493faf6f6910456ccb87f31e6486a52d4d53c46",
     "utilityRegistrySha256": "d48f8e0df9706f0c0a278d0528d0aad68d99ce334ddffa72686c8b1bebbcc30b",
-    "sharedSkillsSha256": "5fbd28c085530b7052f1e389cd31211284bf6cdb382410f9a38e94242f5142d6",
+    "sharedSkillsSha256": "fb97f480ae14892f2667115176988f6d8bb0ba866251161dbdde9a6a6245588e",
     "sharedSkillCount": 12,
     "requiredScripts": {
       "audit:a11y": "node scripts/audit-consumer-a11y.mjs",
@@ -115,12 +115,12 @@
       "scripts/lib/consumer-control-plane-policy.mjs": "1ba3db5800c08bd1c01487881d4b333935bef401637a7a1358cf4d4726f1d90a",
       "scripts/lib/consumer-output-roots.mjs": "11db69d1383dd2b86838648a38978a019a341d14f56e4c958632664f8fac4709",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
-      "scripts/lib/governance-dependency-bootstrap.mjs": "7a4a79c1e9dbe9eb6c342c3d91de113980b38112c190d1c48b22bc48fa84e485",
-      "scripts/lib/launch-browser.mjs": "e80b8dba1496300070c6a49282caf43313e1768b113305a5922b3e4b2740342f",
+      "scripts/lib/governance-dependency-bootstrap.mjs": "d46d3003bd7ae1540310ef4b322d377836b6767dd1aad865711cefe227144d4a",
+      "scripts/lib/launch-browser.mjs": "5ebc0faf1f65c49db2fd560d41b2356ed80600e346990a03bdc6af42185d20ee",
       "scripts/lib/npm-registry-mirror.mjs": "33006d8fade916016647437729b60d62f7641c5e88ced327b401518715391317",
       "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
       "scripts/lib/storybook-render-health.mjs": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",
-      "scripts/lib/storybook-static-snapshot.mjs": "a6ed23c4285d57ded8b4943d276cb2b71bc1a545ab867b80c06eda7d59ea48b9",
+      "scripts/lib/storybook-static-snapshot.mjs": "dc01361bbc81c075ea256bd7707de657364fbf06d898ab45589b27c020c49f54",
       "scripts/lib/verified-exact-npm-runtime.mjs": "714cffc22825517d8ff6569ea0dfd80ecd2a4300dcc9a8a14229e06c1427e56a",
       "scripts/lib/workspace-post-create.mjs": "f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d",
       "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",

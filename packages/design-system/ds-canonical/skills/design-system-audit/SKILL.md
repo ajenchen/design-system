@@ -5,7 +5,7 @@ description: Systematic audit of this design system for world-class quality. Run
 <!-- @implements AGENTS.md#稽核 canonical 「| 3 Periodic deep | release / token 大改 / 季度 | full DS | `/design-system-audit --deep` |」 sha:899ed713ee1e -->
 <!-- @implements AGENTS.md#稽核 canonical 「**Consistency 類稽核必 Phase 0 全掃再判**」 sha:899ed713ee1e -->
 <!-- @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板;**禁**途中逐元件問」 sha:899ed713ee1e -->
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得」 sha:bf73e540dd62 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得」 sha:85ce19b729ff -->
 
 # Design System Audit (Groups A–Q + Future-proof preflight; dim count canonical per `dispatch-audit-dims.mjs` SSOT — 下游寫死的 dim 數由 `sync-governance-counters.mjs --check` 比對實數)
 

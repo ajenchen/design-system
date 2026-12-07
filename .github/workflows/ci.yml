@@ -1,5 +1,5 @@
 # @implements AGENTS.md#Git / release canonical 「protected `main` + required CI 不可繞過」 sha:37f18f7b15fa
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:bf73e540dd62
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:85ce19b729ff
 name: CI
 
 on:
@@ -154,6 +154,10 @@ jobs:
           # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 6 組(每種壞法都要紅),約 1 秒。
           node scripts/backlog-reconcile.mjs --selftest
           node scripts/backlog-reconcile.mjs auto
+          # 待辦正本自己的對照組(2026-12-07,BL-314;第 8 / 10 / 11 條的判定表):--check 早在 governance:check 跑,--selftest 之前沒有任何執行面呼叫它。
+          # 第 11 條「原話逐句覆蓋」:切句判定表 + 合成正本每種壞法各一格必紅(少句 / 併句 / 換字 / 落地檔不在 / 錨點對不上 / 做完卻有未落地或缺核對判定 / 去處不存在)
+          # + 真實正本拿掉一列必紅並點名該項。純靜態,約 2 秒。
+          node scripts/backlog.mjs --selftest
           # 對外彙總檔 styles/tokens.css 檔頭寫「自動產生、禁止手改」,產生器檔頭也寫「--check 在 CI 跑」—— 2026-11-11 盤點兩者都不是真的:
           # 沒有任何 workflow / npm script 呼叫它,彙總檔被手加兩行(Tabs / Sidebar)、產生器輸出與提交的檔不同,零訊號。
           # 上面 C6 只管「元件樣式檔有進彙總檔或被程式匯入」,不管彙總檔是不是產生器的輸出(重跑會不會改樣式載入順序)。
@@ -273,6 +277,11 @@ jobs:
           # renderer 產生的說明要過發版端同一支讀回驗收。登記規則 ds-canonical/references/props-naming.md「相容政策」。
           # 對照組在 --selftest(合成資料逐條各紅一面 + beta.148 → beta.149 真實資料照新規則全紅)。純靜態 + git 讀 tag,約 10 秒。
           npm run test:release-notes-coverage
+          # 給 user 的檢視頁(2026-12-07,user:「確認有按照工作規範確保不需要我看的就不要給我看？」):跟上一個發布 tag 比,改到的 PRODUCT_VISIBLE 檔、
+          # 意思改了的 *.spec.md 段落、基準圖 → 候選;帳本條目的 reviewPage 理由(規格照舊 / 已拍板 / 說明頁 / 量不出差 / 只改註解)機器驗得過才不上頁。
+          # 這一步守帳本 reviewPage 欄的形狀 + 判定的兩面對照(--selftest);頁面本身由 hook check_review_page_publish.sh 在發布當下比 manifest。
+          # 規則正本 ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」。純靜態 + git 讀 tag,約 10 秒。
+          npm run test:review-page
           # 相容政策(2026-11-15,user:「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」;規則 ds-canonical/references/props-naming.md「相容政策」,
           # 版本判斷 scripts/lib/compat-policy.mjs):0.x / 預發布版 DS 原始碼不得有 @deprecated、不得拿「向後相容 / 保留一版」當理由。
           # 修前的樹:NC1 14 筆 @deprecated、NC2 77 行。對照組在 --selftest(含 beta.148 真實原始碼)。純靜態,約 3 秒。
@@ -708,6 +717,12 @@ jobs:
         # 步驟的工作目錄是 apps/template,註解 shell 的路徑往上退兩層回 repo 根(檔頭 defaults 註解)
         shell: node ../../scripts/ci-tail-keep-annotations.mjs --shell {0}
         run: npm run build
+
+      # 根目錄的正式建置(tsc -b && vite build;deep audit 確定性計畫 build-production-app,cwd .)。清單 failure-class-registry.json
+      # 宣告它 pr-ci(T4:確定性、防壞東西進 main),但 2026-12-07 之前 PR 只跑上面 apps/template 底下同名的 build,根目錄這一份只在排程
+      # a11y-and-size.yml 跑 —— 宣告不實(BL-279 (8),規格核對再驗 3.5)。照決策表補 PR 端;tsc -b 上一步已跑過,這裡是增量。
+      - name: Build the root production app (deep audit build-production-app)
+        run: npm run --silent build
 
   # The governance hooks are shell, and until now nothing ever executed them on Linux — they were
   # only ever run on the maintainer's macOS. That is how BSD-only `stat -c` / `date -d` fallbacks
@@ -4015,8 +4030,12 @@ jobs:
           node scripts/test-fork-governance.mjs
           npm run --silent test:setup-governance
           node scripts/sync-ds-canonical.mjs --check
-          # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能)
+          # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能;BL-313 起每一種發現
+          # 沒有未結待辦點名它的鍵 → 合併前停、合回點趨勢、凍結名單變長)
           node --test scripts/test-defense-health.mjs
+          # 合回點實測的寫入者(BL-313;work-process.md「合回點」):讀本機對話紀錄的 usage(同一則回覆去重)、派工預算行、預算對實際、
+          # ledger 形狀。CI 沒有對話紀錄,這裡只跑夾具判定表 + 真 ledger 檔的形狀。約 1 秒。
+          node --test scripts/test-agent-token-readback.mjs
           # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點,--from-ci):對應 / 接受規則兩面、收據綁 commit / 綁被驗的那棵樹、schema 形狀。約 3 秒。
           node --test scripts/test-deep-audit-ci-attestation.mjs
           # 2026-12-07(BL-279 trig2b,凍結名單 nightlyOnly 9 支收掉 8 支):下面幾支是那 8 支的配對 meta-test,以前只在夜間 harness(run-gate-meta-tests)跑,

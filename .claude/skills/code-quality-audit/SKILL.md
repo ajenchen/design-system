@@ -5,7 +5,7 @@ description: Clean code 量化稽核 — `any` 使用 / dead export / file size 
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md; provider: claude; do not edit this adapter view. -->
 <!-- @implements AGENTS.md#元件完成 + Exploration 「merge 前 invoke `/component-quality-gate`(35 項 + visual + clean-code 三層)」 sha:3b1de36a379b -->
-<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:bf73e540dd62 -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:85ce19b729ff -->
 
 # Code Quality Audit — Clean Code 量化稽核
 

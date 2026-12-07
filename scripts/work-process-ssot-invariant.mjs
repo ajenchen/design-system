@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:5a2b26622718
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:d5bf24f03e24
  * @implements packages/design-system/ds-canonical/rules/work-process.md#迭代 「本檔每次載入、啟動面都指向、別處不重述、已退場說法不回流、引用路徑存在、「依據」段的數字在證據檔逐字出現。」 sha:75b37d83d257
  * @gate-contract
  *   保證: 多包 / 多步工作流程只有一個住處 packages/design-system/ds-canonical/rules/work-process.md,而且它每次對話都載入

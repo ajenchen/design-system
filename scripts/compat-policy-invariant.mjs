@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**規則**(哪一種政策由 `packages/design-system/package.json` 的 `version` 決定;機器判斷只住 `scripts/lib/compat-policy.mjs`,閘都讀它)」 sha:fc904843f154
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**」 sha:fc904843f154
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**規則**(哪一種政策由 `packages/design-system/package.json` 的 `version` 決定;機器判斷只住 `scripts/lib/compat-policy.mjs`,閘都讀它)」 sha:dbbb8f756be5
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**」 sha:dbbb8f756be5
 /**
  * @gate-contract
  *   保證: 相容政策(`packages/design-system/ds-canonical/references/props-naming.md`「相容政策」;版本判斷的唯一實作

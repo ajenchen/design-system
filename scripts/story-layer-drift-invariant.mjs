@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit Button 狀態 「**新建**(Create) | **不看填了沒、填對沒,一律 enabled**」 sha:859facb25fdc
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「是「並列/區塊/chrome/header→content/content→action 的 macro 結構間距、規則說該縮放」→ 用 token」 sha:65327002a949
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「是「並列/區塊/chrome/header→content/content→action 的 macro 結構間距、規則說該縮放」→ 用 token」 sha:f99b58b39c0a
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx` |」 sha:3a21a9234e8e
  * @gate-contract
  *   保證: DS 的 story 三層(展示 / 設計規格 / 設計原則,不含 test-only 夾具)不會「新增」四種範例層漂移 ——

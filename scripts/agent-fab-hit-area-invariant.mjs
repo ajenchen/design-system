@@ -80,6 +80,7 @@ const record = (id, label, pass, detail = '') =>
 const SELFTEST = process.argv.includes('--selftest')
 const SCAN_PAD = 24
 /** 形狀外仍可點的容差(px):瀏覽器對圓角的命中測試有抗鋸齒,次像素溢出不算違規。 */
+// @value-source: packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md:80 「只容 1.5px 次像素,再多就是隱形帶」
 const EDGE_TOLERANCE = 1.5
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })

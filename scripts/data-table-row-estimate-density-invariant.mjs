@@ -140,6 +140,7 @@ const PIN_FIXTURE = { ...HUG_FIXTURE, cols: ['c_span', 't_wrap', 't_number'], pi
 const FIX_FIXTURE = { ...HUG_FIXTURE, hug: false }
 const HUG_ROW = '[data-data-table-outer] [role="row"][data-index]'
 /** 切之前把表身捲到哪裡(px) */
+// @value-role: fixture — 切密度前把表身捲到的位置,是造情境的輸入
 const HUG_SCROLL_TOP_PX = 900
 /** 列內位置與「露出比例 × 新列高」的容許差(px) */
 const HUG_INROW_TOLERANCE_PX = 2
@@ -167,6 +168,7 @@ const HUG_TRIPS = [
   ...['S-fix', 'S-hug'].flatMap((cell) => DIRECTIONS.map(([from, to, dir]) => ({ id: `${cell} ${dir}(同任務程式捲動再切密度)`, cell, from, to, readNow: false, progScroll: true }))),
 ]
 /** 同任務程式捲動那幾趟:最後一次 scroll 事件之後、同一個任務裡把表身再程式捲多少(px;要讓頂端那一列換人,才分得出切完回到哪一列) */
+// @value-role: fixture — 同任務程式捲動再捲的量(要讓頂端那一列換人),是造情境的輸入
 const HUG_PROG_SCROLL_PX = 300
 const HUG_IDS = HUG_TRIPS.map((t) => t.id)
 

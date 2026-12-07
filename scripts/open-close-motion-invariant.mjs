@@ -75,10 +75,12 @@ const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const ONLY = arg('only', '')
 // 收尾晚到多久:200ms ≈ 12 格(rAF 16.7ms)。research 的對照組用 50ms 已重現 4 格整段長回來;這裡取寬,讓「至少取到一格」在慢機器上也成立。
+// @value-role: control-injection — 注入的收尾晚到量(重現長回來的情境,取寬讓慢機器也至少取到一格),不是判定門檻
 const HANDOFF_DELAY_MS = 200
 // 「計時器晚到」那幾格(enter case 的 lateTimers):同一次事件派送裡排下的第 n 個同長(≥ 100ms)計時器晚 (n − 1) × 這麼多毫秒才跑。
 // 40ms ≈ 2.4 格:夠外層提示繪製並掛上監聽(實驗 tmp/bl076:120ms 時 4/4 次外層開了又被關),又短到「開著」可能一格都沒被輪詢看到 ——
 // 兩種都必須判成產品紅,不是儀器失效(下方 N0)。
+// @value-role: control-injection — 注入的計時器晚到量(lateTimers 情境),兩種結果都必須判成產品紅,不是判定門檻
 const LATE_TIMER_MS = 40
 const DS = 'packages/design-system/src'
 

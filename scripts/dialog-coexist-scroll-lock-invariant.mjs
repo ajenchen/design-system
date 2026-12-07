@@ -37,6 +37,7 @@ const MODAL_STORY = 'design-system-components-dialog-展示--open-snapshot'
 /** 每次合成滾輪的 deltaY(px)。 */
 export const WHEEL_DELTA = 300
 /** 撐高量(px):把舞台 / 文件撐到一定可捲。 */
+// @value-role: fixture — 把舞台 / 文件撐到一定可捲的撐高量,是造情境的輸入
 const TALL_PX = 3000
 /** scrollTop 連續靜止幾個影格才讀(與其他瀏覽器閘同量級)。 */
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)

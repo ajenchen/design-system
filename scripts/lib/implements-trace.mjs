@@ -202,8 +202,9 @@ export function constantValue(text, name) {
 // 獨立數字:前後不接英數字(「T3」「v2」「beta.161」裡的數字不是規則的值)
 // 「這個數在不在這一句裡」只有這一支(與 trig2c 包 gate 的 quoteHasValue 逐字同義;合回時 gate 改 import 這支,不留兩份 —— 規格核對 §5):
 // 前面不接英數字或小數點(T3、v2、beta.161 裡的數字不算)、後面不接數字或小數(1.25 裡沒有 1;單位字可以緊接,50ms、32KiB);
-// 0–10 的整數也認中文數字(「連續兩次」)。分工:@implements … value: 綁 canonical 規則段裡的值(同時綁整段);
-// @value-source 綁門檻的值寫在哪一句(出處可以是實測紀錄 / schema / token 檔)。同一個常數只留一種標記。
+// 0–10 的整數也認中文數字(「連續兩次」)。gate 的 @value-source 判定 import 這一支(0.1.0-beta.161 合回時併成一份)。
+// 分工:@implements 綁「程式實作哪一段」(整段雜湊);常數的值綁句子一律優先 @value-source(gate 驗那一句逐字在檔裡恰好一次、句裡有這個數,
+// 規則檔、實測紀錄、schema、token 都可以);value: 只留給 @value-source 掃不到的常數(例:值是別名運算式的 SHOULD_FIRE_MIN)。同一個常數只留一種標記。
 const CJK_NUMERAL = '零〇一二兩三四五六七八九十百千萬'
 const CJK_DIGIT = ['零〇', '一', '二兩', '三', '四', '五', '六', '七', '八', '九', '十']
 export const quoteHasValue = (quote, value) => {
@@ -391,37 +392,12 @@ export function ruleCoverage(ruleFiles, read, coveredRefs, textOnlyRefs = new Se
   return { units, uncovered }
 }
 
-// ── 防線 → 宣告住哪(failure-class-registry.json defenses 的每一種 id)──
-/**
- * 兩份欠債名單(implementsMissing / gatesWithoutImplements)每一筆的到期日(baseline implementsDue:{ id: { expires, why } })。
- * - missing:沒寫、日期格式錯、why 不到 10 個字 → PR CI 紅(與日曆無關)
- * - beyond:到期日離 today 超過 horizonDays → PR CI 紅(只在寫的當下可能紅:日子往後走只會變綠,不會讓無關的 PR 變紅)
- * - expired:到期日 < today → 排程紅(`--due`,packaging-canary.yml;rule-placement.md T3「到期日」→ 排程,
- *   與 exemption-expiry-invariant.mjs「不接 PR CI」同一個理由:無關的 PR 不因日曆變紅)
- */
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」 value:IMPLEMENTS_DUE_HORIZON_DAYS sha:bf73e540dd62
-export const IMPLEMENTS_DUE_HORIZON_DAYS = 90
-/** 帶到期日的欠債名單的全部 id(gate 的 PR 判定、排程 --due、release:status 防線健康讀同一份,不各自拼)。 */
-export const DEBT_LISTS = ['implementsMissing', 'gatesWithoutImplements', 'ruleCoveragePending', 'copiedValues']
-export const debtIdsOf = (baseline) => [
-  ...(baseline?.implementsMissing ?? []),
-  ...(baseline?.gatesWithoutImplements ?? []),
-  ...(baseline?.ruleCoveragePending ?? []).map((file) => `coverage:${file}`),
-  ...(baseline?.copiedValues ?? []).map((id) => `copied:${id}`),
-]
-export function judgeDue({ ids, due = {}, today, horizonDays = IMPLEMENTS_DUE_HORIZON_DAYS }) {
-  const out = { missing: [], beyond: [], expired: [] }
-  const limit = new Date(Date.parse(`${today}T00:00:00Z`) + horizonDays * 86400000).toISOString().slice(0, 10)
-  for (const id of ids) {
-    const entry = due[id]
-    const expires = String(entry?.expires ?? '')
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(expires) || Number.isNaN(Date.parse(expires)) || typeof entry?.why !== 'string' || entry.why.trim().length < 10) out.missing.push(id)
-    else if (expires > limit) out.beyond.push({ id, expires, limit })
-    else if (expires < today) out.expired.push({ id, expires })
-  }
-  return out
-}
+// 欠債名單的 id 與到期判定住 implements-debt.mjs(純函式、零 import:defense-health.mjs 要它,但不能經過本檔的
+// direct-run.mjs → launch-browser.mjs → playwright;test_stop_self_audit.sh 照抄 import 鏈到沒有 node_modules 的暫存夾)。這裡原樣轉出。
+export { DEBT_LISTS, IMPLEMENTS_DUE_HORIZON_DAYS, debtIdsOf, judgeDue } from './implements-debt.mjs'
+import { IMPLEMENTS_DUE_HORIZON_DAYS, debtIdsOf, judgeDue } from './implements-debt.mjs'
 
+// ── 防線 → 宣告住哪(failure-class-registry.json defenses 的每一種 id)──
 export const SKILLS_DIR = 'packages/design-system/ds-canonical/skills'
 export const HOOKS_DIR = 'packages/design-system/ds-canonical/hooks'
 export const KP_FILES = [`${SKILLS_DIR}/knowledge-prune/SKILL.md`, `${SKILLS_DIR}/knowledge-prune/references/prune-dimensions-d5-d10.md`]
