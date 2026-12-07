@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「| 1 | `any` 使用 | P0 | grep `: any` / `as any` / `<any>` / `any[]` / `Record<X, any>`;支援 `// any-allow: {rationale}` 逃生口(同行或上一行)」 sha:bfdef1483333
+// @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「| 2 | File size(.tsx)| P0 > 800 / P1 > 500 |」 sha:bfdef1483333
 /**
  * Code quality audit — scans packages/design-system/src/ (and optionally src/) for code
  * hygiene violations that are orthogonal to design canonical audits.

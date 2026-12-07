@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#2. AgentPanelHeader 「**固定 anatomy 恆渲染**:標題觸發、新對話 +、關閉 × 不因缺 callback 而消失」 sha:2cedc1b52add
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「`+`(`onAddAttachment` 必填)恆渲染」 sha:ec29d120aecb
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**禁以「callback 有無」當渲染閘**」 sha:c611805bd874
 // agent-panel-fixed-anatomy-invariant — 防「固定 anatomy 因缺 callback 而消失」復發
 //
 // 不變式(2026-09-02;user 抓「有的面板沒有 +/×/chevron/加附件」根因=以 callback 有無決定渲染):

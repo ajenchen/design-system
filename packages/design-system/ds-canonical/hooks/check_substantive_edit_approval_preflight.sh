@@ -15,6 +15,9 @@
 # - AI inline self-statement = discipline(M31 Layer A/C marker + 本 hook context)
 #
 # 對齊:AGENTS.md `# 稽核 canonical` Audit-vs-execute 分權 + M31 Layer A/C + 原 M32(f) ship gate(現住 AGENTS.md `# 稽核 canonical`)。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements AGENTS.md#canonical-decision-authority 「核准 = user 在對話中對 **exact target + choice** 說可」 sha:36610fbebfe3
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {

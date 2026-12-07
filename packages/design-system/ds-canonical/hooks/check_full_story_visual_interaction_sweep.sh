@@ -13,6 +13,11 @@
 # Verifies storyResults.length === manifest.totalStories(動態讀 manifest)— block if sample.
 #
 # Escape: report frontmatter `"_sampling_allowed": "<rationale>"`(極罕見).
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「每 dim 必 **DS-wide ALL components**(60+ 元件全掃),不 sample subset」 sha:7c53d307c3b7
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Audit report JSON `storyResults.length === manifest.totalStories`(動態讀 `ds-story-manifest.json`,禁 hardcode 數字」 sha:921321c025de
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {

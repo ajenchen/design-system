@@ -8,6 +8,19 @@
 #   r4_app_story_title = 原 check_consumer_app_story_title.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
 # 原檔 → packages/design-system/ds-canonical/hooks/retired/2026-06-11-prune-merge/
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:32e59bcb8797
+# @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
+# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:1aa75fb68066
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」 sha:3e3b9b6e0abe
+# @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」 sha:0caba9cfe7f6
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}`」 sha:546a6bd720de
+# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height」 sha:7dabef4767ab
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」 sha:7fc9a87ce698
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」 sha:7fc9a87ce698
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#Search 的角色判斷 「過濾當前視圖的資料 | **業務** | Data table / Kanban / list 的搜尋框，和 filter / sort / group 同類」 sha:a8cc45f5c93a
+# @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」 sha:823163ebc07d
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 共用註解遮罩(2026-11-27 r72:r3 的 C24 / C25 對遮掉註解後的內容判,註解裡引用的範例碼不算;豁免標記照舊對原文判)

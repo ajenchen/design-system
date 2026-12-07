@@ -23,8 +23,15 @@ export const REASON_TRIGGERS = {
   service: ['on-demand'],
 }
 export const REASONS = Object.keys(REASON_TRIGGERS)
-/** 清單 id 的種類前綴;種類決定機器去哪裡算接線。 */
-export const KINDS = ['workflow', 'skill', 'check', 'release-step']
+/**
+ * 清單 id 的種類前綴;種類決定機器去哪裡算接線。後五種是 2026-12-07 G6「所有 infra 逐項列」補的(rule-placement.md「觸發層級」範圍):
+ * hook = 每一支已註冊的 hook(會擋、不會擋都列;共用檔不列,由呼叫端驗它被某支已註冊的 hook 用到)/ husky = .husky 底下的 git hook /
+ * protection = infra/governance/desired/github.json 每個 profile 的 GitHub 端保護設定 / consumer = 消費端治理(managed-repos 的消費 repo
+ * 與出貨給消費端的產生檢視)/ adapter = providers.json 會產生檢視的 provider。實際有哪些由呼叫端從 git ls-files 與那幾份宣告檔算。
+ */
+export const KINDS = ['workflow', 'skill', 'check', 'release-step', 'hook', 'husky', 'protection', 'consumer', 'adapter']
+/** 用 implementedBy 驗接線的種類(宣稱 pr-ci / scheduled / release,implementedBy 的每一支都要在那一輪跑得到)。 */
+const WIRED_BY_IMPLEMENTERS = new Set(['check', 'husky', 'protection', 'consumer', 'adapter'])
 
 /**
  * 一支 workflow 的 `on:` 事件 → 清單可以宣告的觸發層級。
@@ -135,6 +142,10 @@ export function validateDefenseRow(row) {
   if (row.implementedBy !== undefined && !(Array.isArray(row.implementedBy) && row.implementedBy.every((item) => typeof item === 'string' && item))) {
     errors.push(`${tag}:implementedBy 必須是路徑字串陣列`)
   }
+  // 這道防線抓哪幾類失效(G8;classes[].id)。類別存不存在、每一類有沒有會紅的防線由 lib/failure-class-coverage.mjs 判
+  if (row.catches !== undefined && !(Array.isArray(row.catches) && row.catches.length > 0 && row.catches.every((item) => typeof item === 'string' && item.trim()))) {
+    errors.push(`${tag}:catches 必須是非空的失效類別 id 陣列`)
+  }
   // 人為觸發的到期條件(T1「需要人看由機器偵測提出」;判定 = scripts/lib/defense-health.mjs dueHumanReviews)。
   // 三種寫法(rule-placement.md「觸發層級」落地「人為觸發的到期條件」):
   //   added / changed —— 自己的路徑條件;chained —— 跟著 parent 那一列(parent 是人為觸發就沿用它的路徑條件,是機械觸發就跟著它跑);
@@ -206,7 +217,7 @@ const TRIGGER_LANE = { 'pr-ci': 'pr', scheduled: 'scheduled', release: 'release'
  * deviation 兩種:(1) reason 與 trigger 不相容(暫時偏離決策表);(2) 相容、但宣稱的觸發算不到接線(例:計畫指令的參數在任何執行面都沒人跑)。
  * 兩種都進凍結名單。(2) 的列一旦算得到接線 → 紅「已歸位,拿掉 deviation」,名單跟著縮。
  */
-export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, skills = {}, checks = {}, reachOf = () => null, knowledgePruneTriggered = false, requiredPrWorkflows = null } = {}) {
+export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, skills = {}, checks = {}, reachOf = () => null, knowledgePruneTriggered = false, requiredPrWorkflows = null, hooks = {} } = {}) {
   const errors = []
   const deviations = []
   const seen = new Set()
@@ -225,6 +236,9 @@ export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, 
     const wiredDeviation = typeof row.deviation === 'string' && isCompatible(row)
     if (wiredDeviation && row.deviation.trim().length < 20) errors.push(`${id}:deviation 必須寫得出原因與何時歸位(≥ 20 字)`)
     const before = errors.length
+    // 「性質變了、該換層」(G8 第 3 點)不是接線偏離:帶 deviation 的列也照樣紅,不收進凍結名單(2026-12-07 規格核對必修 2:
+    // 原本跟接線錯誤一起被下面的 wiredDeviation 收成「仍偏離」,protection:* 的指令搬進 PR 也不紅)
+    const changed = []
     const [kind, name] = [idKind(id), id.slice(id.indexOf(':') + 1)]
     if (kind === 'workflow') {
       const requiredOnPr = !Array.isArray(requiredPrWorkflows) || requiredPrWorkflows.includes(name)
@@ -246,9 +260,13 @@ export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, 
       for (const parent of skill.claims.chains) {
         if (!skill.chainParents[parent]) errors.push(`${id}:說明寫被 /${parent} 串接,但 ${parent} 的 SKILL.md 沒有提到 ${name}(串接不存在,或上層技能不存在)`)
       }
-    } else if (kind === 'check') {
+      // 反方向(清單說 user 叫才跑、hook 卻提到它)不判:技能的「觸發」只算得到「程式碼裡提到 /<技能>」,2026-12-07 實測 4 筆
+      //(_code_quality.sh、inject_pending_self_audit.sh、_story_compile_drift.sh、check_story_invariants.sh)全是訊息裡的指向文字、不是叫它跑 ——
+      // 拿「提到」當「呼叫」去指控是 M37;要判得先有「叫它跑」的機器可讀寫法。
+    } else if (WIRED_BY_IMPLEMENTERS.has(kind)) {
       const lane = TRIGGER_LANE[row.trigger]
       const command = checks[id]
+      if (kind !== 'check' && !lane) errors.push(`${id}:${kind} 只能宣告 pr-ci / scheduled / release(由 implementedBy 驗接線),實得 ${row.trigger}`)
       if (command && !lane) {
         errors.push(`${id}:確定性指令不得只住在技能裡(${row.trigger})—— 進 PR CI / 發版步驟 / 排程(rule-placement.md 觸發層級補充 1)`)
       }
@@ -259,17 +277,38 @@ export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, 
           if (!reach) errors.push(`${id}:implementedBy 的 ${path} 不存在或認不得`)
           else if (!reach[lane]) errors.push(`${id}:宣稱 ${row.trigger},但 ${lane === 'pr' ? 'PR workflow(不含 hook)' : lane === 'scheduled' ? '排程 workflow / 夜間 harness' : '發版 workflow / release-orchestrator'} 跑不到 ${path}`)
         }
+        // 反方向(G8 第 3 點「性質變了、該換層沒人判」):宣稱排程 / 發版,PR 必過的那支卻已經每個 PR 都跑**同一條指令(連參數)** ——
+        // 搬進 PR 之後清單沒跟著改(postSubmitWhy「PR 裝不下」不再成立)。只認帶參數的整條指令:只寫腳本路徑時,PR 可達常常是它的測試
+        // spawn / import 它(2026-12-07 實測 release-orchestrator.mjs),不代表這一項檢查在 PR 上跑,拿來指控是 M37。
+        const exact = targets.filter(({ path }) => /\s/.test(path) || (command && path === command.probe && command.exact))
+        if (lane !== 'pr' && exact.length && exact.length === targets.length && exact.every(({ reach }) => reach?.pr)) {
+          changed.push(`${id}:宣稱 ${row.trigger},但 PR 必過的 workflow 已經每個 PR 都跑 ${targets.map(({ path }) => path).join('、')} —— 性質變了:改 pr-ci(T4),拿掉 postSubmitWhy${typeof row.deviation === 'string' ? ' 與 deviation' : ''}`)
+        }
       }
       if (!command && row.trigger === 'ai-mechanical' && !knowledgePruneTriggered) {
         errors.push(`${id}:宣稱 ai-mechanical,但 knowledge-prune 本身算不到機械觸發`)
       }
     } else if (kind === 'release-step' && row.trigger !== 'release') {
       errors.push(`${id}:發版步驟只能是 release`)
+    } else if (kind === 'hook') {
+      // 宣告 vs 實際(registrations.json 的 outputMode / 掛的事件 + 清單的 hookCiCopies / hookActionGuards),G8 第 3 點:
+      // 會擋又有 CI 那一份 → 它是那份 PR 檢查的寫入當下加速器(T4,rule-placement.md 觸發層級補充 2),只能宣告 pr-ci;
+      // 會擋、宣告成動作守門 → 沒有 CI 那一份,不得宣告 pr-ci;不會擋 → 宣告 pr-ci 要寫 implementedBy 且 PR workflow 跑得到。
+      const fact = hooks[name]
+      if (!fact) errors.push(`${id}:不是已註冊的 hook(registrations.json 沒有它)`)
+      else if (fact.ciCopy && row.trigger !== 'pr-ci') changed.push(`${id}:會擋且有 CI 那一份(hookCiCopies),只能宣告 pr-ci(T4 的寫入當下加速器),實得 ${row.trigger} —— 性質變了沒同步`)
+      else if (fact.guard && row.trigger === 'pr-ci') errors.push(`${id}:宣告成動作 / 寫入當下守門(hookActionGuards),沒有 CI 那一份,不得宣告 pr-ci`)
+      else if (!fact.blocking && row.trigger === 'pr-ci') {
+        const targets = (row.implementedBy || []).map((path) => ({ path, reach: reachOf(path) }))
+        if (!targets.length) errors.push(`${id}:不會擋的 hook 宣告 pr-ci 要寫 implementedBy(PR 上守同一件事的那一支)`)
+        for (const { path, reach } of targets) if (!reach?.pr) errors.push(`${id}:implementedBy 的 ${path} PR workflow(不含 hook)跑不到`)
+      } else if (fact.blocking && !fact.ciCopy && !fact.guard) errors.push(`${id}:會擋卻既沒有 CI 那一份也沒宣告動作守門`)
     }
     if (wiredDeviation) {
       if (errors.length === before) errors.push(`${id}:宣稱的觸發已算得到接線,不該再帶 deviation —— 已歸位,拿掉它,凍結名單會跟著縮`)
       else { errors.length = before; deviations.push(id) }
     }
+    errors.push(...changed)
   }
   for (const id of inventory) if (!seen.has(id)) errors.push(`${id}:實際有、清單沒有(新增沒有照決策表登記)`)
   return { errors, deviations: deviations.sort() }

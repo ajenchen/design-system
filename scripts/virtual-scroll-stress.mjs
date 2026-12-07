@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的**」 sha:c57f63f6a053
  * 虛擬捲動壓力測試(2026-09-08 建)
  *
  * 由來:user 報過「50 筆虛擬表捲一捲就會出錯」(總帳 E1)。三種假設都複現不出 ——

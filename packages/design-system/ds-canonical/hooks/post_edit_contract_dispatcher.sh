@@ -21,6 +21,12 @@
 #   - helper 缺失 / 被換成 symlink / 不是一般檔、exit 0 卻寫 stderr 或 stdout 不是單一 PostToolUse context、
 #     exit 2 卻寫 stdout 或沒寫原因或帶 integrity 標記、回傳 0 / 2 / 70 以外的 exit code
 #     → 一律當量具壞了:stderr 印 GOVERNANCE_INTEGRITY,exit 70(fail closed,不讀成通過)。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#Trigger display SSOT canonical table 「**改 PeoplePicker 視覺前必查本表,動 trigger render / placeholder / overflowShape / tagWrapperClassName 前先 cite 對應 row。**」 sha:03e37f68619f
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「Audit 必驗 `rect.top / .left / .height` numeric pixel」 sha:b69ee50bf9fc
+# @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「**(b) Placeholder vocabulary**(3 props 對 3 UI state,**不可混用**)」 sha:e6bc13fa767e
+# @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「rich display(avatar+name/icon+label)元件**必**提供 consumer renderer slot,**view/readonly/disabled/edit** 4 mode 共享同一 renderer(禁 edit-only)」 sha:e6bc13fa767e
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

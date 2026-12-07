@@ -1,4 +1,10 @@
 #!/bin/bash
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#UI 開發 4 條核心 「必用 design tokens(屬於既有刻度的色 / 字 / 間距 / 圓角禁硬寫」 sha:24626e7e4e6c
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 `shadow-sm/md/lg` / `text-xs/sm/base` / 硬寫色值**」 sha:7e3afe9d5fa3
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)」 sha:7e3afe9d5fa3
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)」 sha:7e3afe9d5fa3
 set -uo pipefail
 # Tailwind token registry enforcement hook(2026-05-18 升級 per audit Dim 47 + codex P1-5):
 #   原 hook 名 `check_opacity_token_usage.sh`(keep filename for settings.json registration),

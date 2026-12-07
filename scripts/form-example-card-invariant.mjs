@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:a25cbc0fd260
  * @gate-contract
  *   保證: 表單範例(Field 展示「表單驗證」兩張、Rating「包在 Field 內」、Select 設計原則「隨 form 送出」)放在卡片裡,
  *         卡片四邊 = loose(同 Checkbox 設計原則「使用指引」裡的卡片:四邊框線、四邊 loose 內距;圓角本閘不量,照 radius.spec.md),

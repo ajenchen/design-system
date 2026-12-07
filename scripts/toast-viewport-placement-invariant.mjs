@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#落點 「Toast 一律以整個視窗為準(套件預設角落),不為側欄、面板、入口鈕或輸入框避讓〔UD-H31〕。」 sha:dd13fcc4ca84
  * @gate-contract
  *   保證: Toast 一律以整個視窗為準(套件預設角落),不為側欄、面板、入口鈕或輸入框避讓 —— toast.spec.md「落點」。
  *        (1) 靜態:DS 原始碼(packages/design-system/src)沒有任何地方算或傳 Toast 的落點 ——

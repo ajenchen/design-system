@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「整組只佔一個 Tab 停留點,方向鍵在選項間移動」 sha:792184f1f5f3
+ * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`horizontal` | `flex flex-wrap gap-4` | 短 label 並排(Email / Push / SMS)」 sha:86f1cef69faa
  * @gate-contract
  *   保證: 每一個可操作的 RadioGroup(role="radiogroup",至少一個圓沒停用)整組只佔一個 Tab 停留點 ——
  *        從群組前一格按 Tab 只停一次就離開、從後一格按 Shift+Tab 也只停一次就離開;停的那一個是已選的圓,

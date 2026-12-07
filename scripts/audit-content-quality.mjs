@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Autodocs component 導讀必寫**:reader-facing、非 anatomy 的 meta 只要標」 sha:546a6bd720de
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「reader-facing 的 scenario 不得標 `test-only`。」 sha:546a6bd720de
+// @implements packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md#為什麼強制 `name:` 覆寫 「- **不加序號**(2026-04-26 起 user 反饋):序號無價值且容易跳號」 sha:806317b027f5
 // Periodic content-quality audit for Storybook stories.
 /**
  * @gate-contract

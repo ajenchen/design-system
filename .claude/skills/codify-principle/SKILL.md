@@ -4,6 +4,8 @@ description: User 提出新設計原則 → auto 5-layer artifact generation pip
 ---
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/codify-principle/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M14 「每次 canonical / 設計決策 / 新 rule 結論時必執行 5-layer pipeline ≥ 3 層落地」 sha:025e5ffdc52f -->
+<!-- @implements AGENTS.md#治理 canonical 「**加規則前必過 3 題**:(1) 既有 Meta-Pattern／近親 spec／canonical chapter 命中 → append pointer 不新寫」 sha:5b250d674330 -->
 
 # Codify Principle Skill — 原則 → 5-layer artifacts auto-generator
 

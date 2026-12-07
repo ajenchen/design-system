@@ -2,6 +2,8 @@
 name: bug-fix-rhythm
 description: Batch-end-verify rhythm + parallel tool batch + user-listed N-rule MUST-ALL + claim runtime verify. Invoke when entering multi-fix session 或 user 列 numbered rules. Replaces M32(c)(d)(h1)(h2) sub-invariants(2026-05-12 split per Knowledge-Prune Checkpoint 2)。
 ---
+<!-- @implements AGENTS.md#稽核 canonical 「**Surgical scope**(batch fix + 最後一次 pixel-quantified verify,不開 audit report)」 sha:899ed713ee1e -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「**Corollary**:user 指定「所有 X 都要 Y」,同 session 全部做完 + 建 hook 防線」 sha:0bdeb2e485e5 -->
 
 # /bug-fix-rhythm — 多 fix session 的 rhythm canonical
 

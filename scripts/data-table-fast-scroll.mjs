@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」 sha:c57f63f6a053
  * @gate-contract
  *   保證: 快速捲動時使用者看得到的畫面不會塌(中央區不出現空白帶、列殼會補齊),
  *         以及相對 main 沒有真實的效能回歸

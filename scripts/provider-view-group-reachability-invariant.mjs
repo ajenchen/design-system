@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「寫完任一閘立刻問**四**題 —— 「弄壞它會紅嗎(跑一次)」「誰呼叫它(grep CI)」」 sha:b69ee50bf9fc
  * @gate-contract
  *   保證: 每個 provider 的產生檢視,都派工得到**該 provider 適用的**每一個 hook 群組;沒有派工入口的群組等於整群 hook 從未被呼叫
  *   紅: 從任一 provider 檢視刪掉最後一群的派工命令(或把某群的 --group 序號改掉)→ 本閘必須指名該 event/群組序號與該群的 hook 名單並紅;

@@ -25,6 +25,8 @@
  *
  * 對照組 `--selftest`:掃描清單裡加一個**合成檔**,內容是一行不帶 `--checksum` 的 `rsync -a`;
  * 必須紅,而且紅的必須是那個合成檔(只看「有沒有紅」會被任何誤判矇混過去)。
+ * @implements AGENTS.md#失敗記憶索引 「工具靜默陷阱:`rsync -a` 等長同秒跳過」 sha:b4d9572b8afb
+ * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫」 sha:b4d9572b8afb
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'

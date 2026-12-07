@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#禁止事項 「- ❌ 格內不寫死尺寸(`p-1.5` / `gap-0.5` / `min-h-28` 這類)—— 一律從「間距」表的 token / 元件規格推」 sha:6976e833c709
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「**格內所有空隙 = 4,事件列 = Tag md**」 sha:4622d77f199e
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「數值的唯一住處是 `calendar-geometry.ts`(列高 24 = Tag md 盒高,與 `../Tag/tag.tsx` 的 `TAG_HEIGHT_PX.md` 同值」 sha:4622d77f199e
 /**
  * @gate-contract
  *   保證: Calendar 元件檔(components/Calendar/*.tsx,不含 *.stories.tsx 與 `_` 開頭的示範殼)的 class 字串裡,內距 / 外距 / 間距 /

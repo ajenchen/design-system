@@ -1,5 +1,8 @@
 #!/bin/bash
 # check_datatable_invariants.sh — DataTable invariants multi-rule
+# @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**不用 TanStack `size`** — DS 內 `size` 既定為 `'sm'|'md'|'lg'` density(49+ 處),避 namespace 衝突。」 sha:291cc320bad6
+# @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**必填 `getRowId`**」 sha:051b988ae84a
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「外部 framework prop name(TanStack `size` / Radix `disabled` / dnd-kit attrs 等)跟 DS 既有 prop 同字不同義 → wrap-and-rename」 sha:c611805bd874
 #
 # 2026-06-11 prune merge:r2 = 原 check_data_table_size_num_to_meta_width.sh
 # (TanStack size:number → meta.width wrap,M23(c) anchor;規則逐字搬入)。

@@ -1,5 +1,7 @@
 #!/bin/bash
 # record_release_consent.sh — UserPromptSubmit:user 在對話說「發版」→ 落地發版同意 receipt
+# @implements AGENTS.md#Git / release canonical 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:37f18f7b15fa
+# @implements AGENTS.md#Git / release canonical 「問句／否定不算同意」 sha:37f18f7b15fa
 #
 # Why(2026-09-02 user verbatim):「按照我們規定的工作流程應該是你要先把我們討論的東西部署到 netlify,
 # 等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main 同時更新 GitHub 上的 storybook 並發版到 NPM」

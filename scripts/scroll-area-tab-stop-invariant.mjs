@@ -17,6 +17,8 @@
 //
 // Run: `node scripts/scroll-area-tab-stop-invariant.mjs`(要 storybook-static);`--selftest`
 //
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**內容真的放不下(任一軸捲得動,差 1px 以內當放得下)才**在 Viewport 加 `tabIndex={0}`」 sha:88549d0916f9
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**放得下時不掛 tabindex、不多一個 Tab 停點**」 sha:88549d0916f9
 // @gate-contract
 //   保證: ScrollArea 的捲動區只有內容放不下(任一軸真的捲得動,scroll distance > 1px)時才是 Tab 停點 —— 放得下的對話框 / 側邊面板 /
 //         AgentPanel 新對話 / FileViewer 不多一站;放不下的「長內容」對話框主體仍是停點(鍵盤捲得到)。量的是 viewport 的 tabindex 與捲動距離本身,不讀 class。

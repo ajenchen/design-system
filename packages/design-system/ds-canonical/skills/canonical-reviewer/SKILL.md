@@ -2,6 +2,8 @@
 name: canonical-reviewer
 description: Provider-neutral read-only review of governance changes; use after material canonical edits or when SSOT ownership and downstream propagation must be verified.
 ---
+<!-- @implements AGENTS.md#本專案 AI 治理核心 「**治理／infra 改動只改 canonical owner**,不得手改 build graph 宣告的 generated outputs」 sha:546c6e389690 -->
+<!-- @implements AGENTS.md#Independent second opinion 「判準 = 同一份 rubric(`audit-prompts.md`);author ≠ reviewer」 sha:892c341a1cd9 -->
 
 # Canonical read-only review workflow
 

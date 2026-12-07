@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「「+N」不出容器,只數畫出來的「+N」,看不見的量尺不算」 sha:b39a184e6e67
  * 「+N」溢出指示器不得溢出容器(2026-09-08 建)
  *
  * 由來:user 截圖抓到 Reviewers 的「+2」跑出容器(總帳 E2)。量測基準已修

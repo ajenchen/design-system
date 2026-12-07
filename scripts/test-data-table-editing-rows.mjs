@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「找編輯列用格鍵的反函式精確比 `lib/editing-rows.ts` `editingRowIndexesOf`,不用前綴代理」 sha:f1e9153ee5d5
  * @gate-contract
  *   保證: DataTable「哪幾列正在編輯」(components/DataTable/lib/editing-rows.ts `editingRowIndexesOf`)是格鍵 `cellEditId` 的
  *        **反函式精確比**:前綴 `${rowId}__` 之後剩下的必須正好是一個存在的欄 id;列 id 含 `__` 時不會把別列配進來;

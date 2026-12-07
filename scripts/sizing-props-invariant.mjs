@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#尺寸參數 「寬度一律叫 width,可以填 "fill"(撐滿)、"hug"(跟內容)或數字;高度同理;上下限叫 minWidth / maxWidth;大小檔位叫 size。」 sha:3bc2f41607cf
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「禁 `fullWidth` / `block` / `autoWidth` 這類同義名」 sha:f0aad585a986
  * @gate-contract
  *   保證: 尺寸參數只有一套名字(`ds-canonical/references/props-naming.md`「尺寸參數」,user 2026-11-11「尺寸:甲」)——
  *         撐滿 / 跟內容只叫 `width="fill"` / `width="hug"`,`size` 只當檔位,欄位家族不漏 HTML 原生 width / height,

@@ -47,7 +47,8 @@ export const REVIEW_PAGE_SKIPS = Object.freeze(['spec-restored', 'decided', 'ask
 const REVIEW_PAGE_KEYS = Object.freeze({
   'spec-restored': ['skip', 'spec', 'rule'],
   decided: ['skip', 'backlog', 'quote', 'seen'],
-  // 改成問 user 的一題:這條的改動由待辦正本那一題決策題代表(頁面的「要你決定」),不再在「要你看」重出
+  // 這條的改動由待辦正本那一項代表,不再在「要你看」重出:還在問 → 決策題(頁面「要你決定」);user 已答、還沒做完的 user 類待辦
+  // → 頁面「已定案、下一版做」一行(驗法 scripts/user-review-page.mjs userAnswer)
   asked: ['skip', 'backlog'],
   'docs-only': ['skip'],
   // 肉眼看不出由 scripts/user-review-page.mjs 自己重量(像素差對門檻),不收 AI 填的數字
@@ -167,7 +168,7 @@ export function reviewPageProblems(rp, where) {
   const text = (v, min = 1) => typeof v === 'string' && v.trim().length >= min
   if (rp.skip === 'spec-restored' && !(text(rp.spec) && /^[^\s:]+\.spec\.md:[1-9]\d*$/.test(rp.spec))) problems.push(`${where}:reviewPage.spec 要寫成「<repo 路徑>.spec.md:<行>」(那條沒變的規則)`)
   if (rp.rule !== undefined && !text(rp.rule, 8)) problems.push(`${where}:reviewPage.rule 要是那一行裡規則句的逐字片段(至少 8 個字;那一段這版補過說明時用)`)
-  if (rp.skip === 'asked' && !(typeof rp.backlog === 'string' && BACKLOG_ID.test(rp.backlog))) problems.push(`${where}:reviewPage.backlog 要是一個 BL-###(代表這條改動的那一題決策題)`)
+  if (rp.skip === 'asked' && !(typeof rp.backlog === 'string' && BACKLOG_ID.test(rp.backlog))) problems.push(`${where}:reviewPage.backlog 要是一個 BL-###(代表這條改動的那一題決策題,或 user 已答、下一版做的那一項)`)
   if (rp.skip === 'decided') {
     if (!(typeof rp.backlog === 'string' && BACKLOG_ID.test(rp.backlog))) problems.push(`${where}:reviewPage.backlog 要是一個 BL-###(user 拍板的那一項)`)
     if (!text(rp.quote, 6)) problems.push(`${where}:reviewPage.quote 要是 user 原話的逐字完整子句(至少 6 個字,要在那一項的 source 或 evidence 裡)`)

@@ -81,12 +81,30 @@
  *       只在手動 workflow / 只在 hook 的註解、echo 字串、夾具寫檔 → 其他。
  *       每一支都必須落在它該在的那一類、而且該紅的那幾支要真的讓判定變紅,任一支落錯就是量具壞了
  *
+ * **規則出處(@implements,2026-12-07)**:同一份防線清單再加一問「它實作哪條 canonical 規則」—— 宣告、逐字比對、只改引文的判法
+ * 住 lib/implements-trace.mjs 檔頭;規則住 rule-placement.md「觸發層級」落地「規則出處」。選這支而不另開閘:它已經是「防線清單 ↔ 實際」
+ * 的唯一判定者(清單列、會擋的 hook、閘腳本三種對象都在這裡算出來),門檻出處(@value-source)也住這裡,規則出處是同一族。
+ *   紅: 宣告的段落找不到 / 引文不在那一段 / 段落雜湊 sha 與目前內容不符(規則那一段改了任何一個字;訊息列出同一段的所有實作)/
+ *       value: 常數的值不在引文裡 / PR 裡宣告(引文、值、雜湊、段落)改了、判定 / 配對測試 / 新的 @implements-reviewed 都沒有 /
+ *       規則檔(lib RULE_FILES)有一段沒有實作也沒列 textOnlyRules / textOnlyRules 那段改過了 /
+ *       新增沒有宣告的防線 / 閘(兩份凍結名單只准縮)/ 名單裡的一筆沒有到期日或到期日超過 90 天;CI 找不到合併基底 = 量具失效
+ *       (過期本身不在 PR CI 紅:到期日是 T3,排程 packaging-canary.yml 跑 `node scripts/lib/implements-trace.mjs --due`)
+ *   綠: selftest 注入合成 canonical 與合成程式,逐字對得上 / 改引文那句 / 改同段另一句 / 雜湊舊了 / value 漂移 / 反方向 / 到期日 /
+ *       只改宣告 / 段落改名 / 名單進出,期望值寫死,兩面都驗;另拿真檔 defense-health.mjs 驗「連續 2 次」改成 3 必紅
+ *
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:2c04a8e8738e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:2c04a8e8738e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:2c04a8e8738e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:2c04a8e8738e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「寫不出出處的既有門檻在 `scripts/gate-reachability-baseline.json` 的 `unsourcedThresholds` 只准縮」 sha:2c04a8e8738e
+ *
  * 用法:
  *   node scripts/gate-reachability-invariant.mjs              判定
  *   node scripts/gate-reachability-invariant.mjs --update-baseline   接好線之後重記
  *   node scripts/gate-reachability-invariant.mjs --selftest    對照組(注入合成腳本,逐支驗它落在哪一類)
  */
 import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseWorkflowSemantics } from '../infra/governance/lib/workflow-trust.mjs'
@@ -100,7 +118,9 @@ import {
   stripCodeCommentLines,
 } from './lib/workflow-invocation-surface.mjs'
 import { VALUE_ROLE_KINDS } from './lib/defense-health.mjs'
-import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from './lib/defense-trigger-model.mjs'
+import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from './lib/defense-trigger-model.mjs'
+import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, debtIdsOf, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, ruleCoverage, judgeDue, ownSection, sectionOf, verifyDeclarations } from './lib/implements-trace.mjs'
+import { spawnSync } from 'node:child_process'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -261,7 +281,7 @@ if (SELFTEST) {
   pairGateOf.set(SYNTHETIC_PAIR_TEST, SYNTHETIC_PAIR_GATE)
   pairGateOf.set(SYNTHETIC_EXEC_PAIR_TEST, SYNTHETIC_EXEC_PAIR_GATE)
   // PR caller:前四行只「提到」(assert 期望值 / 夾具 package.json / 訊息 / 讀原文,形狀照抄真實的
-  // test-run-deterministic-deep-audit.mjs:77 與 check-provider-neutral-ssot-residue.mjs:318),後面才真的跑探索者 B
+  // test-run-deterministic-deep-audit.mjs:77 與 check-provider-neutral-ssot-residue.mjs:319),後面才真的跑探索者 B
   source[SYNTHETIC_PR_CALLER] = [
     `assert.deepEqual(plan.argv, ['node', 'scripts/${SYNTHETIC_ASSERT_ONLY}', '--check'])`,
     `const fixture = { scripts: { 'x:check': 'node scripts/${SYNTHETIC_ASSERT_ONLY}' } }`,
@@ -440,7 +460,7 @@ const commandLanes = (argv) => {
 }
 const checks = Object.fromEntries((plan.commands ?? []).map((command) => {
   const argv = command.argv ?? []
-  return [`check:deep-audit/${command.id}`, { probe: probeOf(argv), lanes: commandLanes(argv) ?? { pr: false, scheduled: false, release: false } }]
+  return [`check:deep-audit/${command.id}`, { probe: probeOf(argv), lanes: commandLanes(argv) ?? { pr: false, scheduled: false, release: false }, exact: argv[0] === 'node' && argv.slice(2).some((token) => token.startsWith('--')) }]
 }))
 const kpTexts = [join(SKILLS_ROOT, 'knowledge-prune/SKILL.md'), join(SKILLS_ROOT, 'knowledge-prune/references/prune-dimensions-d5-d10.md')].map(read).join('\n')
 const kpDims = [...new Set([...kpTexts.matchAll(/^#### D(\d+) —/gm)].map((match) => Number(match[1])))].sort((a, b) => a - b)
@@ -582,6 +602,20 @@ if (SELFTEST) {
   )
   // Stop 回 decision: block 的 hook(governance-decision)也是會擋的:沒有 CI 那一份、也沒宣告守門 → 進「新增」
   registeredHooks.set('synthetic-decision-hook.sh', 'governance-decision')
+  // G6 / G8 第 3 點的對照組(期望值寫死):有 CI 那一份的 hook 宣告成 ai-mechanical → 紅;動作守門宣告成 pr-ci → 紅;
+  // 實際有的 provider adapter 清單沒有 → 紅;宣稱排程、PR 必過的那支卻跑同一條帶參數的指令 → 紅「性質變了」
+  const hookRow = (hook) => defenseRows.find((item) => item?.id === `hook:${hook}`)
+  if (hookRow('check_item_list_gap.sh')) Object.assign(hookRow('check_item_list_gap.sh'), { trigger: 'ai-mechanical', reason: 'T5' })
+  if (hookRow('check_solo_workflow.sh')) Object.assign(hookRow('check_solo_workflow.sh'), { trigger: 'pr-ci', reason: 'T4' })
+  defenseRows.splice(defenseRows.findIndex((item) => item?.id === 'adapter:codex'), 1)
+  checks['check:deep-audit/synthetic-moved-to-pr'] = { probe: probeOf(viaAlias), lanes: commandLanes(viaAlias), exact: true }
+  defenseRows.push(row('check:deep-audit/synthetic-moved-to-pr', 'scheduled', 'T4', { postSubmitWhy: '合成對照組:說 PR 裝不下,其實 PR 已經在跑同一條指令' }))
+  // 帶 deviation 的列(宣稱排程、排程跑不到 → 偏離)指令搬進 PR → 仍要紅「性質變了」,不得被收成「仍偏離」(規格核對必修 2)
+  checks['check:deep-audit/synthetic-deviation-moved-to-pr'] = { probe: probeOf(viaAlias), lanes: commandLanes(viaAlias), exact: true }
+  defenseRows.push(row('check:deep-audit/synthetic-deviation-moved-to-pr', 'scheduled', 'T3', { deviation: '合成對照組:宣稱排程卻沒有任何排程跑它,現在 PR 必過的那支已經跑同一條指令' }))
+  // 只在夜間的 test- 名單:拿掉一支真的 + 多一支不存在的 → 各自紅
+  const harnessGroup = registry.nightlyTests?.groups?.harness
+  if (harnessGroup?.members?.length) harnessGroup.members = [...harnessGroup.members.slice(1), 'test-synthetic-ghost-nightly.mjs']
   // humanDue 的 chained / requested(0.1.0-beta.161 trig2c):出處要是自己的檔、chained 的 parent 要在清單裡且有條件可跟、
   // requested 只給 on-demand / service。兩面:對得上 → 綠;各種寫錯 → 各自指名
   const ownSkill = (name) => `packages/design-system/ds-canonical/skills/${name}/SKILL.md`
@@ -603,40 +637,7 @@ if (SELFTEST) {
     row('skill:synthetic-runby-foreign', 'on-demand', 'service', { humanDue: { when: 'changed', runBy: 'ai', paths: ['scripts/'], source: quote } }),
   )
 }
-const skillsWiring = Object.fromEntries(Object.entries(skillTexts).map(([name, text]) => [name, skillWiring(name, text)]))
-const defenseInventory = [
-  ...Object.keys(workflows).map((name) => `workflow:${name}`),
-  ...Object.keys(skillTexts).map((name) => `skill:${name}`),
-  ...Object.keys(checks),
-  ...kpDims.map((dim) => `check:knowledge-prune/D${dim}`),
-  ...releaseSteps.map((id) => `release-step:${id}`),
-]
-// PR 必過的那支 workflow(release-workflow.json automation.ciWorkflow);讀不到 = 量具失效,不當成「全部都必過」
-const requiredPrWorkflows = (() => {
-  try {
-    const file = JSON.parse(read(join(ROOT, 'infra/governance/release-workflow.json'))).automation?.ciWorkflow?.file
-    if (typeof file !== 'string' || !workflows[file]) instrumentFail(`release-workflow.json automation.ciWorkflow.file(${file})不是存在的 workflow`)
-    return [file]
-  } catch (error) { instrumentFail(`讀不出 release-workflow.json 的 PR 必過 workflow(${error.message})`) }
-})()
-const defenseJudgement = judgeDefenses({
-  rows: defenseRows, inventory: defenseInventory, workflowEvents, skills: skillsWiring, checks, reachOf, requiredPrWorkflows,
-  knowledgePruneTriggered: (skillsWiring['knowledge-prune']?.triggers.length ?? 0) > 0,
-})
-// 會擋的 hook(outputMode blocking / governance-context-or-block)裡的確定性檢查要有 CI 那一份(rule-placement.md 觸發層級補充 2)。
-// 宣告住 registry.hookCiCopies(hook → 守同一件事的 CI 指令);機器驗那條指令真的在 PR workflow 跑。還沒有的在凍結名單,只准縮。
-// 會擋的輸出模式:blocking / governance-context-or-block(exit 2)與 governance-decision(Stop 回 decision: block,讓回合不結束;
-// 2026-12-07 規格核對:原本漏了這一種,stop_self_audit.sh 不在任何一份名單)。與 scripts/audit-coverage-matrix.mjs 的可擋模式同一組。
 const BLOCKING_MODES = new Set(['blocking', 'governance-context-or-block', 'governance-decision'])
-const hookCopyErrors = []
-for (const [hook, targets] of Object.entries(hookCiCopies)) {
-  if (!registeredHooks.has(hook)) { hookCopyErrors.push(`hookCiCopies.${hook}:不是已註冊的 hook`); continue }
-  for (const target of Array.isArray(targets) ? targets : []) {
-    const reach = reachOf(target)
-    if (!reach?.pr) hookCopyErrors.push(`hookCiCopies.${hook}:宣告的 CI 那一份「${target}」PR workflow 跑不到`)
-  }
-}
-const FILE_WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit'])
 /** 一支 hook 與它遞移 source / 呼叫到的 hooks 檔(去掉註解);找不到本體 = null。 */
 const hookClosure = (hook) => {
   const start = hookFiles.find((s) => s.path.endsWith(`/${hook}`))
@@ -652,6 +653,94 @@ const hookClosure = (hook) => {
   }
   return closure
 }
+const skillsWiring = Object.fromEntries(Object.entries(skillTexts).map(([name, text]) => [name, skillWiring(name, text)]))
+// ── 「所有 infra」逐項列(G6;rule-placement.md「觸發層級」範圍)──
+// 應有集合一律由 git ls-files 與宣告檔算(不手寫):已註冊的 hook、.husky、desired/github.json 的 profile、
+// managed-repos.json 的消費 repo 與出貨給消費端的產生檢視、providers.json 會產生檢視的 provider。清單少一個 → 「實際有、清單沒有」紅並指名。
+const gitFiles = (() => {
+  try { return execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean) }
+  catch (error) { instrumentFail(`git ls-files 失敗(${String(error?.message ?? error).split('\n')[0]})—— 應有集合算不出來,不猜`) }
+})()
+if (!gitFiles.length) instrumentFail('git ls-files 回 0 個檔 —— 證明不了拿得到資料(M32),不當成「沒有 infra」')
+const HOOKS_REL = 'packages/design-system/ds-canonical/hooks/'
+const readJsonOrFail = (rel) => { try { return JSON.parse(read(join(ROOT, rel))) } catch (error) { return instrumentFail(`讀不出 ${rel}(${error.message})`) } }
+const huskyFiles = gitFiles.filter((p) => p.startsWith('.husky/') && !p.startsWith('.husky/_/')).map((p) => p.slice('.husky/'.length))
+const desiredGithub = readJsonOrFail('infra/governance/desired/github.json')
+const protectionProfiles = Object.keys(desiredGithub.profiles ?? {})
+if (!protectionProfiles.length) instrumentFail('infra/governance/desired/github.json 沒有任何 profile —— GitHub 端保護設定的應有集合算不出來')
+const managedRepos = readJsonOrFail('infra/governance/inventory/managed-repos.json')
+const consumerRepos = (managedRepos.repositories ?? []).filter((repo) => repo?.role && repo.role !== 'authority').map((repo) => repo.id)
+const classification = readJsonOrFail('infra/governance/protected-root-classification.json')
+// 出貨給消費端的產生檢視:protected-root-classification 的 generated-output 裡,路徑在消費端那幾棵樹(fork 檢視 / product-template 酬載 / template 鏡像)
+const CONSUMER_VIEW = /^(?:packages\/design-system\/ds-canonical\/fork(?:\/|$)|packages\/design-system\/product-template(?:\/|$)|template\/)/
+const consumerViews = (classification.entries ?? []).filter((entry) => entry?.classification === 'generated-output' && CONSUMER_VIEW.test(String(entry.path))).map((entry) => entry.id)
+const providerRegistry = readJsonOrFail(classification.providerRegistryPath || 'packages/governance/canonical/providers.json')
+const adapterProviders = (providerRegistry.providers ?? []).filter((provider) => provider?.adapter?.generate === true).map((provider) => provider.id)
+if (!adapterProviders.length) instrumentFail('providers.json 沒有任何 adapter.generate = true 的 provider —— provider adapter 的應有集合算不出來')
+// hook 的事實(給 judgeDefenses 比宣告 vs 實際):會不會擋、有沒有 CI 那一份、是不是動作守門
+const hookFacts = Object.fromEntries([...registeredHooks].map(([hook, mode]) => [hook, {
+  mode, blocking: BLOCKING_MODES.has(mode), ciCopy: Boolean(hookCiCopies[hook]?.length), guard: Boolean(hookActionGuards[hook]),
+  events: [...new Set((hookMatchers.get(hook) ?? []).map(({ event }) => event))],
+}]))
+// 共用檔怎麼算:hooks 底下沒有註冊的 .sh / .py / .mjs(頂層 `_*.sh`、lib/*)不單獨列清單,但必須被某支已註冊 hook 遞移用到
+//(同 triggerSurfaces 的展開法:本體與它 source / 呼叫到的 hooks 檔);沒人用 = 孤兒共用檔,紅並指名。
+const trackedHookFiles = gitFiles.filter((p) => p.startsWith(HOOKS_REL) && /\.(sh|py|mjs)$/.test(p) && !/\/(tests|retired)\//.test(p))
+// 展開用 git ls-files 的全部 hook 程式檔(含 .py;上面 hookFiles 只收 SURFACE_EXT,.py 不在裡面),去掉註解行再比對檔名
+const trackedHookCode = new Map(trackedHookFiles.map((p) => [p, stripCommentOnlyLines(read(join(ROOT, p)))]))
+const registeredClosure = new Set(trackedHookFiles.filter((p) => registeredHooks.has(p.split('/').pop())))
+for (let grew = true; grew;) {
+  grew = false
+  for (const p of trackedHookFiles) {
+    if (registeredClosure.has(p)) continue
+    const base = p.split('/').pop()
+    if ([...registeredClosure].some((user) => trackedHookCode.get(user)?.includes(base))) { registeredClosure.add(p); grew = true }
+  }
+}
+if (SELFTEST) trackedHookFiles.push(`${HOOKS_REL}lib/_synthetic_orphan_shared.sh`)
+const sharedHookFiles = trackedHookFiles.filter((p) => !registeredHooks.has(p.split('/').pop()))
+const orphanSharedHookFiles = sharedHookFiles.filter((p) => !registeredClosure.has(p)).sort()
+const unregisteredTopLevel = trackedHookFiles.filter((p) => !p.slice(HOOKS_REL.length).includes('/') && !registeredHooks.has(p.split('/').pop()) && !p.split('/').pop().startsWith('_'))
+const defenseInventory = [
+  ...Object.keys(workflows).map((name) => `workflow:${name}`),
+  ...Object.keys(skillTexts).map((name) => `skill:${name}`),
+  ...Object.keys(checks),
+  ...kpDims.map((dim) => `check:knowledge-prune/D${dim}`),
+  ...releaseSteps.map((id) => `release-step:${id}`),
+  ...[...registeredHooks.keys()].map((hook) => `hook:${hook}`),
+  ...huskyFiles.map((file) => `husky:${file}`),
+  ...protectionProfiles.map((profile) => `protection:${profile}`),
+  ...consumerRepos.map((id) => `consumer:${id}`),
+  ...consumerViews.map((id) => `consumer:${id}`),
+  ...adapterProviders.map((id) => `adapter:${id}`),
+  // 閘腳本不逐支列(接線由上面三輪守);只為了「抓哪一類失效」(catches)才登記的閘一列 check:gate/<檔名去 .mjs>,實際有 = 那支腳本在
+  ...defenseRows.filter((row) => /^check:gate\/[\w.-]+$/.test(String(row?.id)) && scripts.includes(`${row.id.slice('check:gate/'.length)}.mjs`)).map((row) => row.id),
+]
+// PR 必過的那支 workflow(release-workflow.json automation.ciWorkflow);讀不到 = 量具失效,不當成「全部都必過」
+const requiredPrWorkflows = (() => {
+  try {
+    const file = JSON.parse(read(join(ROOT, 'infra/governance/release-workflow.json'))).automation?.ciWorkflow?.file
+    if (typeof file !== 'string' || !workflows[file]) instrumentFail(`release-workflow.json automation.ciWorkflow.file(${file})不是存在的 workflow`)
+    return [file]
+  } catch (error) { instrumentFail(`讀不出 release-workflow.json 的 PR 必過 workflow(${error.message})`) }
+})()
+const defenseJudgement = judgeDefenses({
+  rows: defenseRows, inventory: defenseInventory, workflowEvents, skills: skillsWiring, checks, reachOf, requiredPrWorkflows,
+  knowledgePruneTriggered: (skillsWiring['knowledge-prune']?.triggers.length ?? 0) > 0,
+  hooks: hookFacts,
+})
+// 會擋的 hook(outputMode blocking / governance-context-or-block)裡的確定性檢查要有 CI 那一份(rule-placement.md 觸發層級補充 2)。
+// 宣告住 registry.hookCiCopies(hook → 守同一件事的 CI 指令);機器驗那條指令真的在 PR workflow 跑。還沒有的在凍結名單,只准縮。
+// 會擋的輸出模式:blocking / governance-context-or-block(exit 2)與 governance-decision(Stop 回 decision: block,讓回合不結束;
+// 2026-12-07 規格核對:原本漏了這一種,stop_self_audit.sh 不在任何一份名單)。與 scripts/audit-coverage-matrix.mjs 的可擋模式同一組。
+const hookCopyErrors = []
+for (const [hook, targets] of Object.entries(hookCiCopies)) {
+  if (!registeredHooks.has(hook)) { hookCopyErrors.push(`hookCiCopies.${hook}:不是已註冊的 hook`); continue }
+  for (const target of Array.isArray(targets) ? targets : []) {
+    const reach = reachOf(target)
+    if (!reach?.pr) hookCopyErrors.push(`hookCiCopies.${hook}:宣告的 CI 那一份「${target}」PR workflow 跑不到`)
+  }
+}
+const FILE_WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit'])
 const ACTION_GUARD_KINDS = new Set(['action', 'edit-context'])
 for (const [hook, declaration] of Object.entries(hookActionGuards)) {
   const id = `hookActionGuards.${hook}`
@@ -677,6 +766,43 @@ for (const [hook, declaration] of Object.entries(hookActionGuards)) {
       const readers = [...closure].filter(([, code]) => /\bnew_string\b|\bold_string\b|\.content\b/.test(code)).map(([path]) => path.split('/').pop())
       if (readers.length) hookCopyErrors.push(`${id}:kind edit-context 卻讀了寫入的內容(new_string / old_string / content,在 ${readers.join('、')})—— 判的是內容,要 CI 那一份`)
     }
+  }
+}
+// ── 「所有 infra」的其餘兩類(G6):hook 共用檔、只在夜間的 test- 腳本 ──
+const infraErrors = []
+for (const path of orphanSharedHookFiles) infraErrors.push(`hook 共用檔 ${path}:沒有任何已註冊的 hook 遞移用到它(共用檔算在用它的 hook 底下;沒人用 = 孤兒,接上或退役)`)
+for (const path of unregisteredTopLevel) infraErrors.push(`hook ${path}:在 hooks 頂層、沒有註冊、也不是 _ 開頭的共用檔 —— 註冊它(並在清單加 hook: 列)或移走`)
+// 只在夜間的 test- 腳本逐支列(原本只印數):每支歸一個 via —— harness(夜間 harness inventory 點名)/ gate-meta(run-gate-meta-tests.mjs 探索到的配對,
+// 那支執行器 PR 不可達)/ scheduled-workflow(其餘:排程 workflow 跑到);清單 nightlyTests.groups.<via>.members 要與算出來的逐支相同。
+const harnessText = harnessSurfaces.filter((surface) => !surface.path.startsWith('synthetic-')).map((surface) => surface.text).join('\n')
+const pairFiles = new Set(pairs.map(({ file }) => file))
+const nightlyTestVia = (file) => (harnessText.includes(`scripts/${file}`) ? 'harness' : pairFiles.has(file) ? 'gate-meta' : 'scheduled-workflow')
+// 只在其他非 PR 面被提到的 test-(技能文件 / 註解 / 發布或手動 workflow):沒有任何逐列清單收它 → 紅(現況 0 支;要嘛接 PR、要嘛進夜間)
+const elsewhereTests = [...byClass.elsewhere.filter((file) => file.startsWith('test-') && !SYNTHETICS.includes(file)), ...(SELFTEST ? ['test-synthetic-elsewhere-only.mjs'] : [])]
+for (const file of elsewhereTests) infraErrors.push(`scripts/${file}:test- 腳本只在其他非 PR 面被提到(技能文件 / 註解 / 發布或手動 workflow),沒有逐列清單收它 —— 接上 PR(ci.yml)或夜間(harness inventory 會把它列進 nightlyTests)`)
+const nightlyTestsActual = byClass.nightly.filter((file) => file.startsWith('test-') && !SYNTHETICS.includes(file)).sort()
+const nightlyGroups = registry.nightlyTests?.groups
+if (!nightlyGroups || typeof nightlyGroups !== 'object') infraErrors.push('failure-class-registry.json 沒有 nightlyTests.groups —— 只在夜間的 test- 腳本沒有逐支列')
+else {
+  const declaredVia = new Map()
+  for (const [via, group] of Object.entries(nightlyGroups)) {
+    const tag = `nightlyTests.groups.${via}`
+    if (!['harness', 'gate-meta', 'scheduled-workflow'].includes(via)) infraErrors.push(`${tag}:via 只能是 harness / gate-meta / scheduled-workflow`)
+    const asRow = { id: `check:${via}`, trigger: group?.trigger, reason: group?.reason, retire: group?.retire, postSubmitWhy: group?.postSubmitWhy }
+    if (group?.trigger !== 'scheduled' || !isCompatible(asRow)) infraErrors.push(`${tag}:只在夜間跑的測試要宣告 scheduled + 理由(T4 要寫 postSubmitWhy:PR 為什麼裝不下;T3 = 沒 commit 也會變壞)`)
+    if (!(typeof group?.retire === 'string' && group.retire.trim().length >= 10)) infraErrors.push(`${tag}:retire(退場 / 歸位條件)必須寫得出條件`)
+    for (const member of Array.isArray(group?.members) ? group.members : []) {
+      if (declaredVia.has(member)) infraErrors.push(`${tag}:${member} 重複(也在 ${declaredVia.get(member)})`)
+      declaredVia.set(member, via)
+    }
+  }
+  for (const file of nightlyTestsActual) {
+    const via = nightlyTestVia(file)
+    if (!declaredVia.has(file)) infraErrors.push(`nightlyTests:scripts/${file} 只在夜間跑(${via}),清單沒有 —— 加進 nightlyTests.groups.${via}.members,或接進 PR 執行面`)
+    else if (declaredVia.get(file) !== via) infraErrors.push(`nightlyTests:scripts/${file} 清單寫 ${declaredVia.get(file)},實際由 ${via} 跑 —— 改了跑法沒同步`)
+  }
+  for (const [file, via] of declaredVia) {
+    if (!nightlyTestsActual.includes(file)) infraErrors.push(`nightlyTests.groups.${via}:scripts/${file} 已不是只在夜間跑(${scripts.includes(file) ? `現在是 ${classOf(file)}` : '檔案不在了'})—— 從清單移除`)
   }
 }
 const hooksWithoutCiCopy = [...registeredHooks].filter(([hook, mode]) => BLOCKING_MODES.has(mode) && !(hookCiCopies[hook]?.length) && !hookActionGuards[hook]).map(([hook]) => hook).sort()
@@ -742,16 +868,8 @@ const splitThresholdEntry = (entry) => { const at = String(entry).indexOf('='); 
 //   「檔裡剛好有這個數」不等於規則寫著這個值(規格核對實測:同檔 1.25 出現 5 次,改掉出處那一句閘仍綠;42 個出處只有 7 個的值在檔裡只出現一次)。
 //   分工(合回時注意):b161-trace 包的 `@implements`(scripts/lib/implements-trace.mjs)綁「防線實作哪條 canonical 規則」的整段雜湊,
 //   只收 canonical 檔;本標記綁「門檻的值寫在哪一句」,出處可以是實測紀錄 / schema / token 檔。兩邊的「去空白逐字比」同義;
-//   獨立數字判定不同:本標記允許單位緊接在數字後(1.5px、50ms、32KiB),`@implements` 的 value: 不允許 —— 合併成同一支前先對齊這一點。
+//   獨立數字判定只有一支:lib/implements-trace.mjs 的 quoteHasValue(本標記與 `@implements` 的 value: 同一支,單位字可以緊接在數字後)。
 const VALUE_SOURCE = /@value-source:\s*([^\s(),;:「]+)(?::(\d+))?\s*(?:「(.*)」)?/
-const CJK_NUMERAL = '零〇一二兩三四五六七八九十百千萬'
-const CJK_DIGIT = ['零〇', '一', '二兩', '三', '四', '五', '六', '七', '八', '九', '十']
-// 該句裡有沒有這個值:前面不接英數字或小數點(T3、v2、beta.161 裡的數字不算)、後面不接數字或小數(1.25 裡沒有 1,單位字可以緊接)
-const quoteHasValue = (quote, value) => {
-  if (new RegExp(`(?<![\\w.])${value.replace('.', '\\.')}(?!\\d|\\.\\d)`).test(quote)) return true
-  const n = Number(value)
-  return Number.isInteger(n) && n >= 0 && n <= 10 && new RegExp(`(?<![${CJK_NUMERAL}])[${CJK_DIGIT[n]}](?![${CJK_NUMERAL}])`).test(quote)
-}
 // 名字被掃到、但不是通過與否判準的常數(造情境的夾具尺寸 / 對照組注入量 / 輸出上限):逐行標 `@value-role: <類> — <理由>`
 //(user 2026-05-27 認可的「P0 + 逐行 escape 註解」做法,governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md;
 // 0.1.0-beta.161 trig2c 規格核對 N3)。位置規則同 @value-source(同一行或上 3 行、不得隔著別的宣告式借用);
@@ -835,6 +953,203 @@ for (const [f, text] of thresholdScan) {
   })
 }
 
+// ── 規則出處(`@implements`;rule-placement.md「觸發層級」落地「規則出處」;判定表住 lib/implements-trace.mjs)──
+// 每道防線(清單每一列、會擋的 hook、名字像閘的腳本)宣告它實作哪條 canonical 規則 + 逐字引文;引文對不上目前的 canonical → 紅,
+// 列出同一段的所有實作。沒有宣告的進兩份凍結名單(只准縮,與門檻出處同一個嚴格版)。PR 裡引文變了卻沒動判定 / 測試 / reviewed 理由 → 紅。
+const planCommands = Object.fromEntries((plan.commands ?? []).map((command) => [command.id, command.argv ?? []]))
+const readRepoText = (path) => (existsSync(join(ROOT, path)) ? read(join(ROOT, path)) : null)
+const traceCanonicalOverride = new Map() // selftest 注入的合成 canonical 原文
+const readCanonical = (path) => (traceCanonicalOverride.has(path) ? traceCanonicalOverride.get(path) : readRepoText(path))
+const tracePrograms = []        // { program, decls, reviewed }
+const implementsMissing = []    // 清單列 / 會擋的 hook 沒有宣告
+const gatesWithoutImplements = [] // 必須宣告的腳本沒有宣告(PR / 排程 / 發版實際呼叫的,扣掉配對測試;名字像閘的照舊)
+const traceSeen = new Set()
+const addProgram = (program, parsed, text = '') => { if (!traceSeen.has(program)) { traceSeen.add(program); tracePrograms.push({ program, text, ...parsed }) } }
+const sourceOf = (f) => (f === SELF ? read(join(ROOT, 'scripts', SELF)) : source[f] ?? '')
+const traceRowText = new Map()  // 清單列 id → 宣告原文(selftest 也走這裡)
+const TRACE_RULES = 'packages/design-system/ds-canonical/rules/synthetic-trace.md'
+const TRACE_RULES_TEXT = '# 合成規則\n\n## 第一條(確定性檢查)\n\n確定性檢查一律進 PR 必過,不得只住在技能裡。連續 2 次排程沒綠就升級。照 T3 升級的另一句。\n\n## 第二條\n\n引文對不上目前的規則就紅,並列出同一段的所有實作。\n' +
+  '\n## 第三條\n\n沒有人實作、也沒列只有文字的一條規則。\n\n## 第四條\n\n只有文字的一條規則,後來改了一個字。\n\n## 第五條\n\n只有文字、也照實列了只有文字的一條規則。\n\n### 第五條之一\n\n上層列了只有文字,底下新增的這一段沒有任何一種。\n'
+// 合成宣告:sha 預設蓋成該段目前的雜湊(讀 selftest 的合成 canonical 或真檔);sha 參數給定時用給定的(過期雜湊的對照組)
+const traceDecl = (anchor, quote, file = TRACE_RULES, extra = '', sha = null) =>
+  `// @implements ${file}#${anchor} 「${quote}」${extra} sha:${sha ?? hashSection(sectionOf(readCanonical(file), file, anchor) ?? '')}`
+if (SELFTEST) {
+  // 對照組(期望值由情境寫死):合成 canonical + 合成程式;另有一支指向真的 AGENTS.md(證明真檔那條路也通)
+  traceCanonicalOverride.set(TRACE_RULES, TRACE_RULES_TEXT)
+  const synthetic = {
+    'scripts/synthetic-trace-ok.mjs': traceDecl('第一條', '確定性檢查一律進 PR 必過'),
+    'scripts/synthetic-trace-ok-2.mjs': traceDecl('第一條', 'PR 必過,不得只住在技能裡。'),
+    'scripts/synthetic-trace-typo.mjs': traceDecl('第一條', '確定性檢查一律進 PR 必過,不得只主在技能裡'),
+    'scripts/synthetic-trace-noncanon.mjs': traceDecl('x', '確定性檢查一律進 PR 必過', 'scripts/gate-reachability-invariant.mjs'),
+    'scripts/synthetic-trace-noanchor.mjs': traceDecl('第九條', '確定性檢查一律進 PR 必過'),
+    'scripts/synthetic-trace-wrongsection.mjs': traceDecl('第二條', '確定性檢查一律進 PR 必過'),
+    'scripts/synthetic-trace-real.mjs': traceDecl('Git / release canonical', '**1 chat = 1 working branch + 1 PR**', 'AGENTS.md'),
+    'scripts/synthetic-trace-string-only.mjs': `const example = '${traceDecl('第九條', '程式字串裡的範例不算宣告')}'`,
+    'scripts/synthetic-trace-stale.mjs': traceDecl('第二條', '引文對不上目前的規則就紅', TRACE_RULES, '', '111111111111'),
+    'scripts/synthetic-trace-value-ok.mjs': `${traceDecl('第一條', '連續 2 次排程沒綠就升級', TRACE_RULES, ' value:SYNTHETIC_STREAK')}\nexport const SYNTHETIC_STREAK = 2\n`,
+    'scripts/synthetic-trace-value-drift.mjs': `${traceDecl('第一條', '連續 2 次排程沒綠就升級', TRACE_RULES, ' value:SYNTHETIC_STREAK')}\nexport const SYNTHETIC_STREAK = 3\n`,
+    // 引文裡的 3 只出現在代號「T3」裡,不是規則的值 —— 必須仍判「程式的值 ≠ 規則的值」(走一遍規則變更時抓到的假綠)
+    'scripts/synthetic-trace-value-in-name.mjs': `${traceDecl('第一條', '照 T3 升級的另一句', TRACE_RULES, ' value:SYNTHETIC_STREAK')}\nexport const SYNTHETIC_STREAK = 3\n`,
+  }
+  for (const [program, text] of Object.entries(synthetic)) addProgram(program, parseImplements(text, 'js'), text)
+  // 名字像閘的合成腳本:一支有宣告(不進名單)、其餘沒有(進名單的「新增」)
+  source[SYNTHETIC_VIA_NPM] += `${traceDecl('第二條', '引文對不上目前的規則就紅')}\n`
+  // 清單列:宣告住在列上(release-step / npm 建置類)—— 有宣告的一列不進名單、沒有的進
+  const rowWith = defenseRows.find((row) => row.id === 'check:deep-audit/synthetic-args-alias')
+  if (rowWith) rowWith.implements = [traceDecl('第二條', '並列出同一段的所有實作').replace(/^\/\/ /, '')]
+  // 會擋的 hook:一支有宣告(合成原文)、synthetic-decision-hook.sh(上面註冊、檔案不存在)沒有
+  registeredHooks.set('synthetic-traced-hook.sh', 'blocking')
+  // lists 包新種類(必修:新加一列不宣告 → 紅):consumer 列宣告住列上,沒寫 → 進名單;寫了 → 不進;
+  // hook: 列交給 hook 迴圈(同一支不推兩次)
+  defenseRows.push({ id: 'consumer:synthetic-no-implements', trigger: 'release', reason: 'T2' })
+  defenseRows.push({ id: 'consumer:synthetic-with-implements', trigger: 'release', reason: 'T2', implements: [traceDecl('第二條', '並列出同一段的所有實作').replace(/^\/\/ /, '')] })
+  defenseRows.push({ id: 'hook:synthetic-traced-hook.sh', trigger: 'hook', reason: 'T1' })
+  traceCanonicalOverride.set('packages/design-system/ds-canonical/hooks/synthetic-traced-hook.sh', `#!/bin/bash\n${traceDecl('第一條', '確定性檢查一律進 PR 必過').replace(/^\/\//, '#')}\n`)
+}
+for (const row of defenseRows) {
+  // hook:<名> 列交給下面的 hook 迴圈(同一個 id 只判一次;登記了的 hook 在那裡照執行面判)
+  if (row.id.startsWith('hook:') && registeredHooks.has(row.id.slice(5))) continue
+  const home = declarationHome(row.id, { planCommands, packageScripts, readText: readRepoText })
+  const parsed = home.kind === 'file' && /^scripts\/[^/]+\.mjs$/.test(home.path) && (home.path.slice(8) in source || home.path.slice(8) === SELF)
+    ? parseImplements(sourceOf(home.path.slice(8)), 'js')
+    : declarationsAt(home, { readText: readRepoText, row })
+  const program = home.kind === 'row' ? `failure-class-registry.json ${row.id}` : home.kind === 'section' ? `${home.path}#${home.anchor}` : home.path
+  if (home.kind === 'row') traceRowText.set(row.id, (row.implements ?? []).join('\n'))
+  addProgram(program, parsed, home.kind === 'file' ? (/^scripts\/[^/]+\.mjs$/.test(home.path) ? sourceOf(home.path.slice(8)) : readRepoText(home.path) ?? '') : '')
+  if (!parsed.decls.length) implementsMissing.push(row.id)
+}
+// hook 也照執行面:登記在 registrations.json 的每一支(會擋的、只提示的都算;提示文字一樣是規則的重述,規則改了它也要跟著變 —— 必修 2 / coverage 4.1 第 13 列)
+const registeredHookNames = [...registeredHooks.keys()].sort()
+const blockingHookCount = [...registeredHooks.values()].filter((mode) => BLOCKING_MODES.has(mode)).length
+for (const hook of registeredHookNames) {
+  const path = `${HOOKS_ROOT.replace(ROOT + '/', '')}/${hook}`
+  const text = traceCanonicalOverride.has(path) ? traceCanonicalOverride.get(path) : readRepoText(path)
+  const parsed = parseImplements(text ?? '', kindOf(path))
+  addProgram(path, parsed, text ?? '')
+  if (!parsed.decls.length) implementsMissing.push(`hook:${hook}`)
+}
+// 「必須宣告」的腳本由執行面算,不靠檔名(2026-12-07 規格核對必修 2):PR CI / 排程 / 發版步驟 / hook 實際會跑到的
+// scripts/*.mjs(三輪 ROUNDS 的可達集合,與上面「孤兒 / 只在夜間」同一份列舉),扣掉配對測試(pairGateOf:它驗的是配對的閘,
+// 規則出處由那支閘宣告)。名字像閘、卻沒有執行面的(孤兒 / 只手動)照舊也要宣告 —— 兩個條件取聯集,只會變嚴。
+const executedScripts = new Set(Object.values(ROUNDS).flatMap((round) => [...round.reachable]))
+const mustDeclareScript = (f) => (executedScripts.has(f) && !(pairGateOf.has(f) && scripts.includes(pairGateOf.get(f)))) || RATCHETED_GATE(f)
+for (const f of [...scripts.filter(mustDeclareScript), ...(mustDeclareScript(SELF) ? [SELF] : [])].sort()) {
+  const parsed = parseImplements(sourceOf(f), 'js')
+  addProgram(`scripts/${f}`, parsed, sourceOf(f))
+  if (!parsed.decls.length) gatesWithoutImplements.push(f)
+}
+// 不在三份名單裡、但寫了宣告的程式(非閘名的腳本、scripts/lib、其他 hook、workflow、技能):宣告了就照樣驗逐字
+for (const f of scripts) addProgram(`scripts/${f}`, parseImplements(sourceOf(f), 'js'), sourceOf(f))
+for (const f of readdirSync(join(ROOT, 'scripts/lib')).filter((name) => name.endsWith('.mjs'))) addProgram(`scripts/lib/${f}`, parseImplements(read(join(ROOT, 'scripts/lib', f)), 'js'), read(join(ROOT, 'scripts/lib', f)))
+for (const s of hookFiles) addProgram(s.path, parseImplements(s.text, kindOf(s.path)), s.text)
+for (const name of Object.keys(workflows)) addProgram(`.github/workflows/${name}`, parseImplements(workflows[name], 'sh'))
+for (const name of Object.keys(skillTexts)) addProgram(`${SKILLS_ROOT.replace(ROOT + '/', '')}/${name}/SKILL.md`, parseImplements(skillTexts[name], 'md'))
+implementsMissing.sort()
+const traceJudgement = verifyDeclarations(tracePrograms.filter((p) => p.decls.length), readCanonical)
+const traceErrors = traceJudgement.errors.map((error) => error.message)
+// (h)反方向:規則檔(lib RULE_FILES)每一段要嘛有宣告實作它,要嘛在 failure-class-registry.json textOnlyRules 明寫「只有文字、沒有機械面」+ 理由 + sha
+const textOnlyRules = Array.isArray(registry.textOnlyRules) ? [...registry.textOnlyRules] : []
+if (SELFTEST) {
+  // 合成規則檔:第一、二條有宣告實作;第五條列 textOnly(sha 對)→ 不紅;第三條兩者皆無 → 紅;第四條 textOnly 的 sha 舊了 → 紅;
+  // 第二條有實作卻也列 textOnly → 自相矛盾,紅
+  textOnlyRules.push({ ref: `${TRACE_RULES}#第五條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第五條')), reason: '合成對照組:只有文字、沒有機械面的一條' })
+  textOnlyRules.push({ ref: `${TRACE_RULES}#第二條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第二條')), reason: '合成對照組:明明有實作卻列成只有文字' })
+  textOnlyRules.push({ ref: `${TRACE_RULES}#第四條`, sha: '000000000000', reason: '合成對照組:列的時候的雜湊已經舊了' })
+}
+const textOnlyErrors = []
+for (const entry of textOnlyRules) {
+  const ref = String(entry?.ref ?? '')
+  const cut = ref.indexOf('#')
+  const file = ref.slice(0, cut)
+  const section = cut > 0 ? sectionOf(readCanonical(file), file, ref.slice(cut + 1)) : null
+  if (section === null) { textOnlyErrors.push(`textOnlyRules ${ref}:找不到這一段`); continue }
+  if (typeof entry.reason !== 'string' || entry.reason.trim().length < 10) textOnlyErrors.push(`textOnlyRules ${ref}:reason 要寫出為什麼這段只有文字、沒有機械面`)
+  // 同一段(段落文字相同,不論定位怎麼寫)已有宣告實作 → 自相矛盾
+  const implementers = [...traceJudgement.byRef].filter(([declRef]) => declRef.startsWith(`${file}#`) && sectionOf(readCanonical(file), file, declRef.slice(file.length + 1)) === section).flatMap(([, programs]) => programs)
+  if (implementers.length) textOnlyErrors.push(`textOnlyRules ${ref}:已有程式宣告實作這一段(${implementers.join('、')}),不是「只有文字」—— 拿掉這筆`)
+  const own = ownSection(readCanonical(file), file, ref.slice(cut + 1))
+  if (entry.sha !== hashSection(own)) textOnlyErrors.push(`textOnlyRules ${ref}:這段改過了(目前雜湊 ${hashSection(own)})—— 重新判它是不是仍只有文字;仍是就更新 sha,有了可判的條件就寫實作`)
+}
+// 規則檔 = RULE_FILES ∪ 目錄算出來的四族(rules / rules 正文 / SKILL / spec;lib discoverRuleFiles)。新增的檔自動進來;
+// 既有、還沒逐段判完的檔列在 baseline ruleCoveragePending(帶到期日,id = coverage:<檔>),名單外的檔照常判(必修 2)。
+const SYNTHETIC_NEW_RULE_FILE = 'packages/design-system/ds-canonical/rules/synthetic-new-rule.md'
+const SYNTHETIC_PENDING_RULE_FILE = 'packages/design-system/src/components/Synthetic/synthetic-pending.spec.md'
+if (SELFTEST) {
+  traceCanonicalOverride.set(SYNTHETIC_NEW_RULE_FILE, '# 新增的規則檔\n\n## 新規則\n\n新增一份規則檔,沒有人實作。\n')
+  traceCanonicalOverride.set(SYNTHETIC_PENDING_RULE_FILE, '# 既有規格\n\n## 還沒判完的一段\n\n列在帶到期日名單裡的既有規格。\n')
+}
+const discoveredRuleFiles = discoverRuleFiles(ROOT, SELFTEST
+  ? (dir) => { const real = (() => { try { return readdirSync(join(ROOT, dir), { recursive: true }).map(String) } catch { return [] } })(); return dir.endsWith('/rules') ? [...real, 'synthetic-new-rule.md'] : dir === 'packages/design-system/src' ? [...real, 'components/Synthetic/synthetic-pending.spec.md'] : real }
+  : undefined)
+const ruleFiles = SELFTEST ? [...discoveredRuleFiles, { file: TRACE_RULES }] : discoveredRuleFiles
+const coverageAll = ruleCoverage(ruleFiles, readCanonical, new Set(traceJudgement.byRef.keys()), new Set(textOnlyRules.map((entry) => String(entry?.ref ?? ''))))
+const traceBaselineJson = existsSync(BASELINE) ? JSON.parse(read(BASELINE)) : {}
+const ruleCoveragePendingListed = new Set([...(traceBaselineJson.ruleCoveragePending ?? []), ...(SELFTEST ? [SYNTHETIC_PENDING_RULE_FILE] : [])])
+const fileOfRef = (ref) => ref.slice(0, ref.indexOf('#'))
+const uncoveredAll = [...new Set(coverageAll.uncovered)]
+const coverage = { units: [...new Set(coverageAll.units)], uncovered: uncoveredAll.filter((ref) => !ruleCoveragePendingListed.has(fileOfRef(ref))) }
+// 目前仍有沒著落段落的檔(--update-baseline 寫回;只會留下還沒判完的)
+const ruleCoveragePending = [...new Set(uncoveredAll.map(fileOfRef))].filter((file) => !file.includes('/synthetic-')).sort()
+const ruleCoverageNowClean = [...ruleCoveragePendingListed].filter((file) => !ruleCoveragePending.includes(file) && !file.includes('/Synthetic/'))
+// (d)PR 裡宣告變了卻沒動判定 / 測試 / reviewed:跟合併基底比(story-layer-drift-invariant.mjs 的 resolveBase,同一條規則不另寫)。
+// CI 找不到 base = 量具失效(沒比到不是通過);本機找不到只印「量不到」,判定交給 CI。
+const traceDiff = { status: 'skipped', quoteErrors: [] }
+if (!SELFTEST && !UPDATE) {
+  const git = (args) => { const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { ok: r.status === 0, out: r.stdout ?? '', err: r.stderr ?? '' } }
+  let mergeBase = null
+  try {
+    const { resolveBase } = await import('./story-layer-drift-invariant.mjs')
+    mergeBase = resolveBase(ROOT, process.argv.slice(2), process.env).mergeBase
+  } catch (error) {
+    if (process.env.CI) instrumentFail(`規則出處的 PR 比對找不到合併基底(${String(error?.message ?? error).split('\n')[0]})—— 沒比到不是通過`)
+    traceDiff.status = `量不到(${String(error?.message ?? error).split('\n')[0].slice(0, 120)})`
+  }
+  if (mergeBase) {
+    const names = git(['diff', '--name-only', mergeBase])
+    if (!names.ok) instrumentFail(`git diff --name-only ${mergeBase} 失敗:${names.err.trim().slice(0, 160)}`)
+    const changedFiles = new Set(names.out.split('\n').filter(Boolean))
+    const atBase = (path) => { const r = git(['show', `${mergeBase}:${path}`]); return r.ok ? r.out : null }
+    const changed = []
+    // 段落在合併基底 / 現在的原文(reviewed 理由要引得出改了什麼;宣告被拿掉時要知道那段有沒有變)
+    const sectionCache = new Map()
+    const sectionsOf = (ref) => {
+      if (!sectionCache.has(ref)) {
+        const at = ref.indexOf('#')
+        const file = ref.slice(0, at)
+        const anchor = ref.slice(at + 1)
+        const baseText = atBase(file)
+        const headText = readCanonical(file)
+        sectionCache.set(ref, { before: baseText === null ? null : sectionOf(baseText, file, anchor) ?? null, after: headText === null ? null : sectionOf(headText, file, anchor) ?? null })
+      }
+      return sectionCache.get(ref)
+    }
+    for (const { program } of tracePrograms) {
+      if (program.startsWith('failure-class-registry.json ')) continue
+      const path = program.includes('#') ? program.slice(0, program.indexOf('#')) : program
+      if (!changedFiles.has(path)) continue
+      const sectionAnchor = program.includes('#') ? program.slice(program.indexOf('#') + 1) : null
+      const pick = (text) => (text === null ? null : sectionAnchor ? markdownSection(text, sectionAnchor) ?? '' : text)
+      const test = /^scripts\/([^/]+\.mjs)$/.exec(path)?.[1]
+      const hook = /hooks\/([^/]+)\.(?:sh|py)$/.exec(path)?.[1]
+      const testPath = test ? `scripts/test-${test}` : hook ? `${HOOKS_ROOT.replace(ROOT + '/', '')}/tests/test_${hook}.sh` : null
+      const testTouched = Boolean(testPath && changedFiles.has(testPath))
+      changed.push({ program, kind: kindOf(path), base: pick(atBase(path)), head: pick(readRepoText(path)), testKind: testPath ? kindOf(testPath) : 'js',
+        testBase: testTouched ? atBase(testPath) : null, testHead: testTouched ? readRepoText(testPath) : null, sectionsOf })
+    }
+    const registryPath = REGISTRY.replace(ROOT + '/', '')
+    if (changedFiles.has(registryPath)) {
+      let baseRows = []
+      try { baseRows = JSON.parse(atBase(registryPath) ?? '{}').defenses ?? [] } catch { instrumentFail('讀不出合併基底的 failure-class-registry.json') }
+      for (const row of baseRows) {
+        if (!traceRowText.has(row.id)) continue
+        changed.push({ program: `failure-class-registry.json ${row.id}`, kind: 'json', base: (row.implements ?? []).join('\n'), head: traceRowText.get(row.id), sectionsOf })
+      }
+    }
+    traceDiff.quoteErrors = judgeQuoteChanges(changed).map((entry) => entry.message)
+    traceDiff.status = `合併基底 ${mergeBase.slice(0, 9)};改到 ${changedFiles.size} 個檔`
+  }
+}
+
 // 「刻意只手動跑」的理由帳(2026-09-27):孤兒不是只有「還沒接線」一種 —— 有的是給人看截圖的探針,CI 沒有斷言可判。
 // 那種要**寫得出原因**(引得出同一件事的 CI 閘是哪一支、這支為什麼只能人看)才准留在 baseline 裡;沒寫的一律算「待接線或退役」。
 // 重記(--update-baseline)時只保留仍是孤兒的條目;已接線的自動掉出。
@@ -848,7 +1163,8 @@ const readManualOnly = (json) => {
 
 if (UPDATE) {
   if (SELFTEST) instrumentFail('--selftest 與 --update-baseline 不能一起用(會把合成腳本寫進 baseline)')
-  const previous = existsSync(BASELINE) ? readManualOnly(JSON.parse(read(BASELINE))) : {}
+  const previousBaseline = existsSync(BASELINE) ? JSON.parse(read(BASELINE)) : {}
+  const previous = existsSync(BASELINE) ? readManualOnly(previousBaseline) : {}
   const manualOnly = Object.fromEntries(Object.entries(previous).filter(([f]) => orphans.includes(f)))
   writeFileSync(BASELINE, JSON.stringify({
     note: '寫了閘就要有人跑它。orphans 記的是「目前沒有任何執行面會呼叫」的閘/測試腳本;nightlyOnly 記的是名字像閘(不含 test- 開頭)、只在夜間 harness / 只有 schedule 的 workflow 跑得到、PR 上沒有任何東西會因為它變紅的腳本(PR 會跑的腳本只在 assert / 資料 / 訊息裡提到它不算 PR 跑它,只認 spawn / exec / import 等執行形狀);elsewhereOnly 記的是只在技能文件 / 註解 / 腳本裡提到但不跑 / 發布或手動 workflow 被提到的。三份清單的數字都只准往下 —— 新增任一類都會讓 gate-reachability-invariant.mjs 變紅。清掉之後(接進 PR 執行面或退役)跑 --update-baseline 重記。manualOnly:刻意只手動跑的那幾支孤兒,每支都要寫得出原因(同一件事的 CI 閘是哪一支、為什麼只能人看);沒寫的算待接線或退役。',
@@ -872,12 +1188,25 @@ if (UPDATE) {
     // 每筆「檔:常數=值」(scripts/lib 的檔前綴 lib/);值改了就不是這一筆 → 紅(BL-279 剩餘 (6))
     unsourcedThresholdsCount: unsourcedThresholds.length,
     unsourcedThresholds,
+    // 規則出處(@implements):清單列 / 會擋的 hook 沒有宣告的、必須宣告的腳本(執行面算)沒有宣告的(只准縮;補 = 在程式寫 @implements + 逐字引文,寫不出規則依據照 T6 判)
+    implementsMissingCount: implementsMissing.length,
+    implementsMissing,
+    gatesWithoutImplementsCount: gatesWithoutImplements.length,
+    gatesWithoutImplements,
+    // 反方向:既有規則檔還沒逐段判完的(只准縮;新檔不准進來 —— 新檔一出現就照常判,要進名單得在 PR diff 裡手寫並帶到期日)
+    ruleCoveragePendingCount: ruleCoveragePending.filter((file) => ruleCoveragePendingListed.has(file)).length,
+    ruleCoveragePending: ruleCoveragePending.filter((file) => ruleCoveragePendingListed.has(file)),
+    copiedValuesCount: (previousBaseline.copiedValues ?? []).length,
+    copiedValues: previousBaseline.copiedValues ?? [],
+    // 上面各份名單每一筆的到期日與清不掉的理由(過期 / 沒寫 → 紅;重記時只留仍在名單上的)
+    implementsDue: Object.fromEntries(Object.entries(previousBaseline.implementsDue ?? {}).filter(([id]) => debtIdsOf({ implementsMissing, gatesWithoutImplements, ruleCoveragePending: ruleCoveragePending.filter((file) => ruleCoveragePendingListed.has(file)), copiedValues: previousBaseline.copiedValues ?? [] }).includes(id))),
     // N3:標了 @value-role(不是判準)的常數「檔:常數=類別」—— 跟著原始碼重記,PR diff 看得到新增的標記;數量印在防線健康
     valueRolesCount: valueRoles.length,
     valueRoles,
   }, null, 2) + '\n')
-  console.log(`baseline 已更新:${orphans.length} 支孤兒(其中 ${Object.keys(manualOnly).length} 支刻意只手動跑)、${nightlyOnly.length} 支只在夜間可達、${elsewhereOnly.length} 支只在其他非 PR 面被提到、${defenseJudgement.deviations.length} 列觸發暫時偏離、${hooksWithoutCiCopy.length} 支會擋的 hook 還沒有 CI 那一份、${unsourcedThresholds.length} 個寫死的門檻沒有出處 → ${BASELINE.replace(ROOT + '/', '')}`)
+  console.log(`baseline 已更新:${orphans.length} 支孤兒(其中 ${Object.keys(manualOnly).length} 支刻意只手動跑)、${nightlyOnly.length} 支只在夜間可達、${elsewhereOnly.length} 支只在其他非 PR 面被提到、${defenseJudgement.deviations.length} 列觸發暫時偏離、${hooksWithoutCiCopy.length} 支會擋的 hook 還沒有 CI 那一份、${unsourcedThresholds.length} 個寫死的門檻沒有出處、${implementsMissing.length} 道防線 / 會擋的 hook 與 ${gatesWithoutImplements.length} 支閘沒有規則出處 → ${BASELINE.replace(ROOT + '/', '')}`)
   if (thresholdErrors.length) console.log(`⚠️  門檻出處另有 ${thresholdErrors.length} 筆對不上(baseline 不收這類,照樣會紅)`)
+  if (traceErrors.length) console.log(`⚠️  規則出處另有 ${traceErrors.length} 筆引文對不上(baseline 不收這類,照樣會紅)`)
   if (defenseJudgement.errors.length || hookCopyErrors.length) console.log(`⚠️  觸發模型另有 ${defenseJudgement.errors.length + hookCopyErrors.length} 筆清單錯誤(baseline 不收這類,照樣會紅):跑一次判定看明細`)
   process.exit(0)
 }
@@ -885,7 +1214,7 @@ if (UPDATE) {
 if (!existsSync(BASELINE)) instrumentFail(`找不到 baseline(${BASELINE})—— 先跑 --update-baseline`)
 const baseline = JSON.parse(read(BASELINE))
 // 計數與清單必須一致:手改其中一個沒改另一個,棘輪比的就不是同一份東西
-for (const [countKey, listKey] of [['count', 'orphans'], ['nightlyOnlyCount', 'nightlyOnly'], ['elsewhereOnlyCount', 'elsewhereOnly'], ['triggerDeviationsCount', 'triggerDeviations'], ['hooksWithoutCiCopyCount', 'hooksWithoutCiCopy'], ['humanRowsWithoutDueCount', 'humanRowsWithoutDue'], ['unsourcedThresholdsCount', 'unsourcedThresholds']]) {
+for (const [countKey, listKey] of [['count', 'orphans'], ['nightlyOnlyCount', 'nightlyOnly'], ['elsewhereOnlyCount', 'elsewhereOnly'], ['triggerDeviationsCount', 'triggerDeviations'], ['hooksWithoutCiCopyCount', 'hooksWithoutCiCopy'], ['humanRowsWithoutDueCount', 'humanRowsWithoutDue'], ['unsourcedThresholdsCount', 'unsourcedThresholds'], ['implementsMissingCount', 'implementsMissing'], ['gatesWithoutImplementsCount', 'gatesWithoutImplements']]) {
   if (!Array.isArray(baseline[listKey]) || baseline[countKey] !== baseline[listKey].length) {
     instrumentFail(`baseline 的 ${countKey}(${JSON.stringify(baseline[countKey])})與 ${listKey} 的長度(${Array.isArray(baseline[listKey]) ? baseline[listKey].length : '不是陣列'})對不上 —— 跑 --update-baseline 重記`)
   }
@@ -907,9 +1236,9 @@ console.log(`掃描 ${scripts.length} 支 scripts/*.mjs;寬口徑(CI workflow �
 console.log(`workflow 分 lane:PR ${Object.keys(workflowsIn('pr')).sort().join(' ')} | 只有排程 ${Object.keys(workflowsIn('scheduled')).sort().join(' ')} | 其他 ${Object.keys(workflowsIn('other')).length} 支`)
 console.log(`名字像閘/測試的 ${gateLike.length} 支,分四類:`)
 console.log(`  PR 可達:${byClass.pr.length} 支`)
-console.log(`  只在夜間可達:${byClass.nightly.length} 支 —— 名字像閘的 ${nightlyOnly.length} 支棘輪(baseline ${baseline.nightlyOnlyCount});test- 開頭 ${tests(byClass.nightly)} 支只列數`)
+console.log(`  只在夜間可達:${byClass.nightly.length} 支 —— 名字像閘的 ${nightlyOnly.length} 支棘輪(baseline ${baseline.nightlyOnlyCount});test- 開頭 ${tests(byClass.nightly)} 支逐支列在 failure-class-registry.json nightlyTests(對不上就紅)`)
 for (const f of nightlyOnly) console.log(`    · scripts/${f}`)
-console.log(`  只在其他非 PR 面被提到(技能文件 / 註解 / 發布或手動 workflow):${byClass.elsewhere.length} 支 —— 名字像閘的 ${elsewhereOnly.length} 支棘輪(baseline ${baseline.elsewhereOnlyCount});test- 開頭 ${tests(byClass.elsewhere)} 支只列數`)
+console.log(`  只在其他非 PR 面被提到(技能文件 / 註解 / 發布或手動 workflow):${byClass.elsewhere.length} 支 —— 名字像閘的 ${elsewhereOnly.length} 支棘輪(baseline ${baseline.elsewhereOnlyCount});test- 開頭 ${tests(byClass.elsewhere)} 支(nightlyTests 只收只在夜間跑的;這一類出現 test- 要接上 PR 或夜間)`)
 for (const f of elsewhereOnly) console.log(`    · scripts/${f}`)
 console.log(`  沒人呼叫(孤兒):${orphans.length} 支(baseline ${baseline.count};其中刻意只手動跑、理由已記 ${Object.keys(manualOnly).length - staleManual.length} 支)`)
 for (const [f, why] of Object.entries(manualOnly)) if (orphans.includes(f)) console.log(`    · 刻意只手動跑:scripts/${f} —— ${why}`)
@@ -934,7 +1263,7 @@ for (const f of elsewhereDiff.added) console.log(`  ✗ 新增只在其他面被
 const deviationDiff = ratchet(defenseJudgement.deviations, baseline.triggerDeviations)
 const hookCopyDiff = ratchet(hooksWithoutCiCopy, baseline.hooksWithoutCiCopy)
 const humanDueDiff = ratchet(humanRowsWithoutDue, baseline.humanRowsWithoutDue)
-const defenseErrors = [...defenseJudgement.errors, ...hookCopyErrors]
+const defenseErrors = [...defenseJudgement.errors, ...hookCopyErrors, ...infraErrors]
 console.log(`觸發模型(rule-placement.md「觸發層級」;清單 = failure-class-registry.json defenses ${defenseRows.length} 列):` +
   `實際 ${defenseInventory.length} 道防線;清單錯誤 ${defenseErrors.length} 筆;觸發暫時偏離 ${defenseJudgement.deviations.length} 列(baseline ${baseline.triggerDeviationsCount});` +
   `會擋的 hook 還沒有 CI 那一份 ${hooksWithoutCiCopy.length} 支(baseline ${baseline.hooksWithoutCiCopyCount};已宣告 CI 那一份 ${Object.keys(hookCiCopies).length} 支、動作 / 寫入當下守門 ${Object.keys(hookActionGuards).length} 支)`)
@@ -971,7 +1300,33 @@ console.log(`門檻標了不是判準(@value-role):${valueRoles.length} 個(${VA
 for (const entry of valueRoleDiff.added) console.log(`  ✗ 新增 @value-role 標記:${entry} —— 確認它真的不是通過與否的判準,再 --update-baseline,讓標記出現在 PR diff 裡`)
 for (const entry of valueRoleDiff.removed) console.log(`  ✗ baseline 記的 @value-role 標記已不在原始碼:${entry} —— 跑 --update-baseline`)
 if (thresholdDiff.fixed.length) console.log(`↓ 已補出處(或已移除)的門檻 ${thresholdDiff.fixed.length} 個:${thresholdDiff.fixed.slice(0, 8).join(', ')}${thresholdDiff.fixed.length > 8 ? ' …' : ''}\n   → 跑 --update-baseline`)
-const defenseRed = defenseErrors.length + deviationDiff.added.length + hookCopyDiff.added.length + deviationDiff.fixed.length + hookCopyDiff.fixed.length +
+// 規則出處(@implements)
+const implementsDiff = ratchet(implementsMissing, baseline.implementsMissing)
+const gateImplementsDiff = ratchet(gatesWithoutImplements, baseline.gatesWithoutImplements)
+console.log(`規則出處(@implements;rule-placement.md「觸發層級」落地「規則出處」):宣告 ${tracePrograms.reduce((n, p) => n + p.decls.length, 0)} 處、${traceJudgement.byRef.size} 段規則;引文對不上 ${traceErrors.length} 筆;` +
+  `防線 / 會擋的 hook 沒有宣告 ${implementsMissing.length} 道(baseline ${baseline.implementsMissingCount});必須宣告的腳本(執行面實際呼叫 + 名字像閘)沒有宣告 ${gatesWithoutImplements.length} 支(baseline ${baseline.gatesWithoutImplementsCount});PR 比對:${traceDiff.status}`)
+for (const error of traceErrors) console.log(`  ✗ ${error}`)
+for (const error of traceDiff.quoteErrors) console.log(`  ✗ ${error}`)
+for (const error of textOnlyErrors) console.log(`  ✗ ${error}`)
+console.log(`  反方向:規則檔 ${ruleFiles.length} 份、${coverage.units.length} 段(標題自己的文字 + 每一列 M-rule);有實作或列「只有文字」${coverage.units.length - coverage.uncovered.length} 段;textOnlyRules ${textOnlyRules.length} 筆`)
+if (ruleCoverageNowClean.length) console.log(`↓ 反方向已判完、可移出 ruleCoveragePending 的規則檔 ${ruleCoverageNowClean.length} 份:${ruleCoverageNowClean.slice(0, 6).join(', ')}${ruleCoverageNowClean.length > 6 ? ' …' : ''} → 跑 --update-baseline`)
+console.log(`  反方向名單:既有規則檔還沒逐段判完 ${[...ruleCoveragePendingListed].filter((f) => !f.includes('/Synthetic/')).length} 份(帶到期日,id = coverage:<檔>);名單外的檔(含新增)照常判`)
+for (const ref of coverage.uncovered) console.log(`  ✗ 規則段落沒有任何實作、也沒列「只有文字、沒有機械面」:${ref} —— 寫實作並宣告 @implements,或在 failure-class-registry.json textOnlyRules 加 { ref, sha, reason }`)
+// 兩份名單的每一筆都要有到期日(baseline implementsDue;照 exemption-expiry-invariant.mjs 的「例外要有鐘」),過期或沒寫 → 紅
+const implementsDue = { ...(baseline.implementsDue ?? {}), ...(SELFTEST ? { [SYNTHETIC]: { expires: '2099-01-01', why: '合成對照組:到期日離今天太遠' }, 'check:deep-audit/synthetic-args-differ': { expires: '2000-01-01', why: '合成對照組:到期日已過' } } : {}) }
+const todayIso = new Date().toISOString().slice(0, 10)
+const due = judgeDue({ ids: debtIdsOf({ implementsMissing, gatesWithoutImplements, ruleCoveragePending: [...ruleCoveragePendingListed], copiedValues: baseline.copiedValues ?? [] }), due: implementsDue, today: todayIso })
+const dueErrors = [
+  ...due.missing.map((id) => `${id}:沒有規則出處,也沒有到期日與清不掉的理由(baseline implementsDue)`),
+  ...due.beyond.map(({ id, expires, limit }) => `${id}:到期日 ${expires} 超過 ${IMPLEMENTS_DUE_HORIZON_DAYS} 天(最晚 ${limit})—— 名單是要清的,不是停車場`),
+]
+if (due.expired.length) console.log(`  ⓘ 規則出處欠債已過到期日 ${due.expired.length} 筆(PR CI 不因日曆變紅;排程 packaging-canary.yml 的 node scripts/lib/implements-trace.mjs --due 會紅):${due.expired.map(({ id }) => id).join('、')}`)
+for (const error of dueErrors) console.log(`  ✗ ${error}`)
+for (const id of implementsDiff.added) console.log(`  ✗ 新增沒有規則出處的防線:${id} —— 在它的宣告處寫 @implements <canonical 檔>#<段> 「逐字引文」(寫不出規則依據 = 照 T6 退場或併入既有)`)
+for (const f of gateImplementsDiff.added) console.log(`  ✗ 新增沒有規則出處的閘:scripts/${f} —— 檔頭寫 @implements <canonical 檔>#<段> 「逐字引文」`)
+if (implementsDiff.fixed.length || gateImplementsDiff.fixed.length) console.log(`↓ 已補規則出處(或已移除)${implementsDiff.fixed.length + gateImplementsDiff.fixed.length} 筆:${[...implementsDiff.fixed, ...gateImplementsDiff.fixed].slice(0, 8).join(', ')}${implementsDiff.fixed.length + gateImplementsDiff.fixed.length > 8 ? ' …' : ''}\n   → 跑 --update-baseline`)
+const traceRed = traceErrors.length + traceDiff.quoteErrors.length + textOnlyErrors.length + coverage.uncovered.length + dueErrors.length + implementsDiff.added.length + implementsDiff.fixed.length + gateImplementsDiff.added.length + gateImplementsDiff.fixed.length
+const defenseRed = traceRed + defenseErrors.length + deviationDiff.added.length + hookCopyDiff.added.length + deviationDiff.fixed.length + hookCopyDiff.fixed.length +
   thresholdErrors.length + thresholdDiff.changed.length + thresholdDiff.added.length + thresholdDiff.fixed.length + valueRoleDiff.added.length + valueRoleDiff.removed.length + humanDueErrors.length + humanDueDiff.added.length + humanDueDiff.fixed.length
 
 const red = orphanDiff.added.length + nightlyDiff.added.length + elsewhereDiff.added.length + staleManual.length + defenseRed
@@ -1034,6 +1389,15 @@ if (SELFTEST) {
     ['skill:synthetic-multiline-skill', '說明宣稱定期 / 自動(monthly)', true],
     ['hookActionGuards.check_solo_workflow.sh', '', false],
     ['hookActionGuards.check_main_branch_workbench.sh', '', false],
+    ['hook:check_item_list_gap.sh', '只能宣告 pr-ci', true],
+    ['hook:check_solo_workflow.sh', '不得宣告 pr-ci', true],
+    ['hook:synthetic-decision-hook.sh', '實際有、清單沒有', true],
+    ['adapter:codex', '實際有、清單沒有', true],
+    ['check:deep-audit/synthetic-moved-to-pr', '性質變了', true],
+    ['check:deep-audit/synthetic-deviation-moved-to-pr', '性質變了', true],
+    ['hook:check_layout_space_magic_numbers.sh', '', false],
+    ['adapter:claude', '', false],
+    ['husky:pre-commit', '', false],
   ]
   const thresholdExpected = [
     [`${SYNTHETIC_HOOK_VAR}:SYNTHETIC_GAP_MAX_PX`, thresholdDiff.added, '新增沒有出處'],
@@ -1098,6 +1462,22 @@ if (SELFTEST) {
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest 名單 ${id}:${what}`)
   }
+  // G6 名單的兩面(期望值寫死):拿掉的那支真的只在夜間跑 → 紅「清單沒有」;不存在的那支 → 紅「已不是只在夜間跑」;沒人用的共用檔 → 紅
+  const firstNightly = [...(registry.nightlyTests?.groups?.harness?.members ?? [])].length ? nightlyTestsActual.find((file) => !registry.nightlyTests.groups.harness.members.includes(file)) : null
+  const infraExpected = [
+    [`nightlyTests:scripts/${firstNightly}`, '清單沒有'],
+    ['nightlyTests.groups.harness:scripts/test-synthetic-ghost-nightly.mjs', '已不是只在夜間跑'],
+    [`hook 共用檔 ${HOOKS_REL}lib/_synthetic_orphan_shared.sh`, '沒有任何已註冊的 hook'],
+    ['scripts/test-synthetic-elsewhere-only.mjs', '只在其他非 PR 面被提到'],
+  ]
+  for (const [prefix, phrase] of infraExpected) {
+    const pass = Boolean(firstNightly) && infraErrors.some((error) => error.startsWith(prefix) && error.includes(phrase))
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 所有 infra ${prefix}:應紅(${phrase})`)
+  }
+  const realSharedRed = infraErrors.filter((error) => error.startsWith('hook 共用檔') && !error.includes('_synthetic_orphan_shared.sh'))
+  if (realSharedRed.length) ok = false
+  console.log(`  ${realSharedRed.length ? '✗' : '✓'} selftest 所有 infra:真的共用檔都有已註冊 hook 用到(應綠)${realSharedRed.length ? `,實得 ${realSharedRed.join(' | ')}` : ''}`)
   const humanExpected = [
     ['skill:synthetic-human-due', '', false],
     ['skill:synthetic-human-ghost-path', '不存在', true],
@@ -1117,6 +1497,154 @@ if (SELFTEST) {
     if (!pass) ok = false
     console.log(`  ${pass ? '✓' : '✗'} selftest 人為觸發 ${id}:${mustRed ? `應紅且指名「${phrase}」` : '應綠'}${pass ? '' : `,實得 ${hits.join(' | ') || '沒有錯誤'}`}`)
   }
+  // 規則出處(@implements)對照組:引文逐字 / 防線名單 / 改規則列出全部實作 / PR 裡只改引文
+  const traceHits = (program) => traceErrors.filter((error) => error.startsWith(`${program}:`))
+  const traceExpected = [
+    ['scripts/synthetic-trace-ok.mjs', '', false],
+    ['scripts/synthetic-trace-ok-2.mjs', '', false],
+    ['scripts/synthetic-trace-real.mjs', '', false],
+    ['scripts/synthetic-trace-typo.mjs', '不在', true],
+    ['scripts/synthetic-trace-typo.mjs', 'synthetic-trace-ok.mjs、scripts/synthetic-trace-ok-2.mjs', true],
+    ['scripts/synthetic-trace-noncanon.mjs', '不是 canonical 檔', true],
+    ['scripts/synthetic-trace-noanchor.mjs', '找不到段落', true],
+    ['scripts/synthetic-trace-wrongsection.mjs', '不在', true],
+    ['scripts/synthetic-trace-value-ok.mjs', '', false],
+    ['scripts/synthetic-trace-value-drift.mjs', '程式的值 ≠ 規則的值', true],
+    ['scripts/synthetic-trace-value-in-name.mjs', '程式的值 ≠ 規則的值', true],
+  ]
+  for (const [program, phrase, mustRed] of traceExpected) {
+    const hits = traceHits(program)
+    const pass = mustRed ? hits.some((error) => error.includes(phrase)) : hits.length === 0
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 規則出處 ${program}:${mustRed ? `應紅且指名「${phrase}」` : '應綠'}${pass ? '' : `,實得 ${hits.join(' | ') || '沒有錯誤'}`}`)
+  }
+  const stringOnly = tracePrograms.find((p) => p.program === 'scripts/synthetic-trace-string-only.mjs')
+  const stringPass = stringOnly && stringOnly.decls.length === 0
+  if (!stringPass) ok = false
+  console.log(`  ${stringPass ? '✓' : '✗'} selftest 規則出處:程式字串裡的範例不算宣告`)
+  const listTrace = [
+    [SYNTHETIC, gateImplementsDiff.added, true, '名字像閘、沒有宣告 → 新增'],
+    [SYNTHETIC_VIA_NPM, gatesWithoutImplements, false, '名字像閘、有宣告 → 不在名單'],
+    ['check:deep-audit/synthetic-args-differ', implementsDiff.added, true, '清單列沒有宣告 → 新增'],
+    ['check:deep-audit/synthetic-args-alias', implementsMissing, false, '清單列自帶宣告 → 不在名單'],
+    ['hook:synthetic-decision-hook.sh', implementsDiff.added, true, '會擋的 hook 沒有宣告 → 新增'],
+    ['hook:synthetic-traced-hook.sh', implementsMissing, false, '會擋的 hook 有宣告 → 不在名單'],
+  ]
+  for (const [id, list, mustIn, what] of listTrace) {
+    const pass = list.includes(id) === mustIn
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 規則出處名單 ${id}:${what}`)
+  }
+  // 改規則那一面(綁整段):第一條改了引文那一句 / 改了同段另一句(引文都還在)→ 宣告第一條的都紅、訊息列出全部;第二條的不受影響
+  const ruleDecls = [
+    { program: 'a.mjs', decls: parseImplements(traceDecl('第一條', '確定性檢查一律進 PR 必過,不得只住在技能裡'), 'js').decls },
+    { program: 'b.mjs', decls: parseImplements(traceDecl('第一條', 'PR 必過,不得只住在技能裡'), 'js').decls },
+    { program: 'c.mjs', decls: parseImplements(traceDecl('第二條', '引文對不上目前的規則就紅'), 'js').decls },
+  ]
+  for (const [label, edited] of [
+    ['改了引文那一句', TRACE_RULES_TEXT.replace('確定性檢查一律進 PR 必過,不得只住在技能裡。', '確定性檢查一律進 PR 必過;技能只讀 CI 的結果。')],
+    ['改了同段另一句(引文都還在)', TRACE_RULES_TEXT.replace('連續 2 次排程沒綠就升級。', '連續 3 次排程沒綠就升級。')],
+  ]) {
+    const errors = verifyDeclarations(ruleDecls, (path) => (path === TRACE_RULES ? edited : null)).errors
+    const mentions = (name) => errors.some((e) => e.message.includes(name))
+    const pass = mentions('a.mjs') && mentions('b.mjs') && !errors.some((e) => e.ref.endsWith('#第二條'))
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 規則出處:第一條${label} → 實作那段的 a / b 都紅;第二條不受影響${pass ? '' : `,實得 ${errors.map((e) => e.message).join(' | ')}`}`)
+  }
+  // 過期雜湊:引文還在、段落雜湊舊了 → 紅且指名
+  const stalePass = traceErrors.some((e) => e.includes('規則段落') && e.includes('synthetic-trace-stale.mjs'))
+  if (!stalePass) ok = false
+  console.log(`  ${stalePass ? '✓' : '✗'} selftest 規則出處:段落雜湊舊了(引文還在)→ 紅`)
+  // lists 包新種類兩面:沒宣告的 consumer 列 → 進名單(紅);有宣告的 → 不進;registered 的 hook: 列只由 hook 迴圈判、名單裡不重複;
+  // declarationHome 把 hook / husky / check:gate 指到檔
+  const homeOf = (id) => declarationHome(id, {})
+  const listsPass = implementsMissing.includes('consumer:synthetic-no-implements') && !implementsMissing.includes('consumer:synthetic-with-implements') &&
+    implementsMissing.filter((id) => id === 'hook:synthetic-traced-hook.sh').length === 0 &&
+    homeOf('hook:check_x.sh').path === 'packages/design-system/ds-canonical/hooks/check_x.sh' && homeOf('husky:pre-commit').path === '.husky/pre-commit' &&
+    homeOf('check:gate/header-tabs-slot-invariants').path === 'scripts/header-tabs-slot-invariants.mjs' && homeOf('protection:x').kind === 'row'
+  if (!listsPass) ok = false
+  console.log(`  ${listsPass ? '✓' : '✗'} selftest 規則出處(清單新種類):consumer 列沒宣告 → 進名單;有宣告 → 不進;hook: 列不重複推;hook / husky / check:gate 指到檔`)
+  // G1 (d) 的對照組(真檔):rule-placement.md「連續 2 次排程沒綠」改成 3 → defense-health.mjs 的 value 宣告必紅;不改 → 綠
+  const healthPath = 'scripts/lib/defense-health.mjs'
+  const healthText = read(join(ROOT, healthPath))
+  const healthDecls = parseImplements(healthText, 'js').decls
+  const RP = 'packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md'
+  const asIs = verifyDeclarations([{ program: healthPath, text: healthText, decls: healthDecls }], readCanonical).errors
+  const bumped = verifyDeclarations([{ program: healthPath, text: healthText, decls: healthDecls }], (path) => (path === RP ? readCanonical(RP).replace('連續 2 次排程沒綠', '連續 3 次排程沒綠') : readCanonical(path))).errors
+  const valuePass = healthDecls.some((d) => d.value) && asIs.length === 0 && bumped.some((e) => e.message.includes(healthPath))
+  if (!valuePass) ok = false
+  console.log(`  ${valuePass ? '✓' : '✗'} selftest 規則的值(真檔):rule-placement「連續 2 次」照舊 → 綠;改成 3 → ${healthPath} 紅${valuePass ? '' : `,實得 照舊 ${asIs.length} 筆 / 改 3 後 ${bumped.length} 筆`}`)
+  // 反方向:第三條沒人實作也沒列只有文字 → 紅;第一條(有實作)/ 第二條(textOnly)不紅;第四條 textOnly 的 sha 舊了 → 紅
+  const coveragePass = coverage.uncovered.includes(`${TRACE_RULES}#第三條`) && coverage.uncovered.includes(`${TRACE_RULES}#第五條之一`) && !coverage.uncovered.some((ref) => /#第[一二四五]條$/.test(ref) && ref.startsWith(TRACE_RULES)) &&
+    textOnlyErrors.some((e) => e.includes('#第四條') && e.includes('改過了')) && textOnlyErrors.some((e) => e.includes('#第二條') && e.includes('不是「只有文字」')) &&
+    !textOnlyErrors.some((e) => e.includes('#第五條'))
+  if (!coveragePass) ok = false
+  console.log(`  ${coveragePass ? '✓' : '✗'} selftest 反方向:沒實作也沒列只有文字的段 → 紅;有實作 / 照實列了的不紅;只有文字的段改過 → 紅;有實作卻列只有文字 → 紅;上層列了只有文字、底下新增一段 → 紅`)
+  // 必修 2 兩個集合由執行面 / 目錄算:新增的規則檔(合成 rules/synthetic-new-rule.md)自動進反方向 → 紅;列在帶到期日名單的既有檔 → 不紅;
+  // 名字不像閘、但 PR CI 直接呼叫的腳本要宣告;配對測試不必;名字像閘的照舊要
+  const setsPass = discoveredRuleFiles.some((entry) => entry.file === SYNTHETIC_NEW_RULE_FILE) &&
+    coverage.uncovered.includes(`${SYNTHETIC_NEW_RULE_FILE}#新規則`) && !coverage.uncovered.some((ref) => ref.startsWith(SYNTHETIC_PENDING_RULE_FILE)) &&
+    uncoveredAll.some((ref) => ref.startsWith(SYNTHETIC_PENDING_RULE_FILE)) &&
+    discoveredRuleFiles.some((entry) => /\/skills\/[^/]+\/SKILL\.md$/.test(entry.file)) && discoveredRuleFiles.some((entry) => entry.file.endsWith('.spec.md')) &&
+    (!scripts.includes('data-table-fast-scroll.mjs') || (mustDeclareScript('data-table-fast-scroll.mjs') && !RATCHETED_GATE('data-table-fast-scroll.mjs'))) &&
+    (!scripts.includes('test-gate-reachability-invariant.mjs') || !mustDeclareScript('test-gate-reachability-invariant.mjs')) &&
+    mustDeclareScript(SYNTHETIC) && registeredHookNames.length > blockingHookCount
+  if (!setsPass) ok = false
+  console.log(`  ${setsPass ? '✓' : '✗'} selftest 必須宣告 / 規則檔兩個集合:新增 rules/*.md → 進反方向並紅;名單裡的既有檔 → 不紅;CI 直接呼叫、名字不像閘的腳本 → 要宣告;配對測試 → 不必;只提示的 hook 也要宣告`)
+  // 名單到期日:有、未過期 → 不紅;過期 → 紅;沒寫 → 紅
+  // 合成名單:2099 → PR CI 紅(太遠);2000 → PR CI 不紅、--due 紅(過期);沒寫 → PR CI 紅;今天 + 30 天 → 兩邊都不紅(日期相對今天推導,M37 第九種形狀)
+  const soon = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+  const dueProbe = judgeDue({ ids: ['far', 'past', 'none', 'soon'], due: { far: { expires: '2099-01-01', why: '合成:離今天太遠的到期日' }, past: { expires: '2000-01-01', why: '合成:已經過期的到期日' }, soon: { expires: soon, why: '合成:三十天後才到期的一筆' } }, today: todayIso })
+  const duePass = dueErrors.some((e) => e.startsWith(`${SYNTHETIC}:`) && e.includes('超過')) && !dueErrors.some((e) => e.startsWith('check:deep-audit/synthetic-args-differ:')) &&
+    due.expired.some(({ id }) => id === 'check:deep-audit/synthetic-args-differ') && dueErrors.some((e) => e.startsWith('hook:synthetic-decision-hook.sh:') && e.includes('沒有到期日')) &&
+    JSON.stringify(dueProbe) === JSON.stringify({ missing: ['none'], beyond: [{ id: 'far', expires: '2099-01-01', limit: dueProbe.beyond[0]?.limit }], expired: [{ id: 'past', expires: '2000-01-01' }] })
+  if (!duePass) ok = false
+  console.log(`  ${duePass ? '✓' : '✗'} selftest 名單到期日:太遠 / 沒寫 → PR CI 紅;過期 → 只有排程 --due 紅;三十天後 → 不紅`)
+  // PR 裡宣告動了(d):判定 / 配對測試要有**實質**改動,或 reviewed 理由引得出那段改了什麼(期望值寫死;必修 1 的繞法逐格列)
+  const before = `${traceDecl('第一條', '確定性檢查一律進 PR 必過')}\n${traceDecl('第二條', '引文對不上目前的規則就紅')}\nconst LIMIT = 1\n`
+  const quoteOnly = before.replace('一律進 PR 必過」', '一律進 PR 必過,不得只住在技能裡」')
+  const restamped = before.replace(/(第一條 「[^」]+」 sha:)[0-9a-f]{12}/, '$1222222222222')
+  const firstNow = sectionOf(TRACE_RULES_TEXT, TRACE_RULES, '第一條')
+  const firstChanged = firstNow.replace('連續 2 次', '連續 3 次')
+  const unchangedSections = (ref) => { const text = sectionOf(TRACE_RULES_TEXT, TRACE_RULES, ref.slice(ref.indexOf('#') + 1)); return { before: text, after: text } }
+  const firstSectionChanged = (ref) => (ref.endsWith('#第一條') ? { before: firstNow, after: firstChanged } : unchangedSections(ref))
+  const testBase = "import assert from 'node:assert'\nassert.equal(LIMIT, 1)\n"
+  const reviewed = (reason) => `// @implements-reviewed 2026-12-07: ${reason}\n`
+  const quoteCases = [
+    ['只改引文(段落沒變)', { base: before, head: quoteOnly }, true],
+    ['只改引文 + 改註解', { base: before, head: quoteOnly.replace('const LIMIT', '// 說明改了\nconst LIMIT') }, true],
+    ['引文 + 判定', { base: before, head: quoteOnly.replace('LIMIT = 1', 'LIMIT = 2') }, false],
+    ['引文 + 配對測試實質改動', { base: before, head: quoteOnly, testBase, testHead: testBase.replace('LIMIT, 1', 'LIMIT, 2') }, false],
+    ['引文 + 配對測試只多一行註解', { base: before, head: quoteOnly, testBase, testHead: `// 註解\n${testBase}` }, true],
+    ['引文 + 配對測試只多一個空行', { base: before, head: quoteOnly, testBase, testHead: `\n${testBase}` }, true],
+    ['引文 + reviewed 引該段原句', { base: before, head: `${reviewed('改指同段的「不得只住在技能裡」那一句,判定本來就只看 PR')}${quoteOnly}` }, false],
+    ['引文 + reviewed 沒有引文', { base: before, head: `${reviewed('看過了,新規則下判定不用改,維持原樣即可')}${quoteOnly}` }, true],
+    ['引文沒變、只改判定', { base: before, head: before.replace('LIMIT = 1', 'LIMIT = 2') }, false],
+    ['段落改名、其他沒動', { base: before, head: before.replace('#第一條', '#第三條') }, true],
+    ['規則改了、只重蓋雜湊', { base: before, head: restamped, sectionsOf: firstSectionChanged }, true],
+    ['規則改了、重蓋 + 程式只多一個空行', { base: before, head: restamped.replace('const LIMIT', '\nconst LIMIT'), sectionsOf: firstSectionChanged }, true],
+    ['規則改了、重蓋 + 行尾多一個空白', { base: before, head: restamped.replace('LIMIT = 1', 'LIMIT = 1 '), sectionsOf: firstSectionChanged }, true],
+    ['規則改了、重蓋 + 行尾註解改字', { base: `${before.replace('LIMIT = 1', 'LIMIT = 1 // 上限')}`, head: restamped.replace('LIMIT = 1', 'LIMIT = 1 // 上限改說法'), sectionsOf: firstSectionChanged }, true],
+    ['規則改了、重蓋 + 改一行判定', { base: before, head: restamped.replace('LIMIT = 1', 'LIMIT = 3'), sectionsOf: firstSectionChanged }, false],
+    ['規則改了、重蓋 + reviewed 引到改動的字', { base: before, head: `${reviewed('段落把「連續 3 次」寫進升級條件,本程式只判 PR 必過,不讀次數')}${restamped}`, sectionsOf: firstSectionChanged }, false],
+    ['規則改了、重蓋 + reviewed 只引兩版都有的字', { base: before, head: `${reviewed('「確定性檢查一律進 PR 必過」這句沒變,判定不用改')}${restamped}`, sectionsOf: firstSectionChanged }, true],
+    ['規則改了、把那條宣告拿掉(程式還留別條)', { base: before, head: before.replace(/^.*第一條.*\n/m, ''), sectionsOf: firstSectionChanged }, true],
+    ['規則改了、拿掉宣告 + 改判定', { base: before, head: before.replace(/^.*第一條.*\n/m, '').replace('LIMIT = 1', 'LIMIT = 3'), sectionsOf: firstSectionChanged }, false],
+    ['規則沒變、拿掉一條宣告', { base: before, head: before.replace(/^.*第一條.*\n/m, '') }, false],
+  ]
+  for (const [label, input, mustRed] of quoteCases) {
+    const got = judgeQuoteChanges([{ program: 'synthetic.mjs', kind: 'js', sectionsOf: unchangedSections, ...input }]).length > 0
+    const pass = got === mustRed
+    if (!pass) ok = false
+    console.log(`  ${pass ? '✓' : '✗'} selftest 宣告動了(d)「${label}」:${mustRed ? '應紅' : '應綠'}`)
+  }
+  const rowBase = traceDecl('第二條', '引文對不上目前的規則就紅').replace(/^\/\/ /, '')
+  const rowHead = traceDecl('第二條', '並列出同一段的所有實作').replace(/^\/\/ /, '')
+  const rowJudge = (head) => judgeQuoteChanges([{ program: 'row', kind: 'json', base: rowBase, head, sectionsOf: unchangedSections }]).length
+  const rowPass = rowJudge(rowHead) === 1 && rowJudge(`${rowHead}\n@implements-reviewed 2026-12-07: 規則只是補一句列出實作`) === 1 &&
+    rowJudge(`${rowHead}\n@implements-reviewed 2026-12-07: 改指同段「並列出同一段的所有實作」那半句,清單列本來就列全部`) === 0
+  if (!rowPass) ok = false
+  console.log(`  ${rowPass ? '✓' : '✗'} selftest 宣告動了(d)清單列:沒 reviewed / 理由沒有引文 → 紅、理由引得出該段原句 → 綠`)
   if (ok && red > 0) { console.log(`\n✓ selftest:${SYNTHETICS.length} 支合成腳本各自落在該在的類、${defenseExpected.length} 列觸發模型對照組兩面都對,該紅的都讓判定變紅,量具會紅也會放行`); process.exit(0) }
   console.log('\n✗ selftest:有合成腳本落錯類(或判定沒變紅)—— 這支是假綠,不能當證據'); process.exit(1)
 }

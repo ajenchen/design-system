@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version」 sha:37f18f7b15fa
+// @implements infra/governance/release-workflow.json#steps.id=publish 「npm-publish-success」 sha:b07e5f5bdaee
+// @implements infra/governance/release-workflow.json#steps.id=readback 「github-release-readback」 sha:adbe21f60090
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'

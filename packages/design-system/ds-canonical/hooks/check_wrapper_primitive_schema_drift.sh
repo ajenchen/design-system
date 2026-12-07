@@ -1,4 +1,7 @@
 #!/bin/bash
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M30 「**Wrapper-vs-primitive schema unify invariant — wrapper API option / config schema 必 `extends` primitive SSOT,且 wrapper 內部轉換 mapping 必 forward 全 primitive surface field**」 sha:b8b2fa4fdaea
 set -uo pipefail
 # M30 機械強制:wrapper-vs-primitive schema unify invariant。
 #

@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「可壓縮的項目一律**先縮到下限,操作群的按鈕才收**;按鈕收到第幾階只看列寬,與項目內容(標題、下拉的值)長短無關」 sha:0d8ff607e7cb
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**全部放得下時不出觸發鈕、不替它留位**」 sha:0d8ff607e7cb
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」」 sha:0d8ff607e7cb
 /**
  * @gate-contract
  *   保證: 工具列在每一個寬度都照 action-bar.spec.md 第七節降級 —— 資料工具列搜尋框守住下限與上限、列不溢出;群組溢出依 priority 收、

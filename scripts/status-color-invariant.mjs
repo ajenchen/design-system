@@ -11,6 +11,7 @@
 // 對齊 feedback_ssot_mechanical_p0_not_p1_warn(SSOT canonical = P0 機械強制 with per-line escape)。
 // Run: `node scripts/status-color-invariant.mjs`(deterministic audit chain)。fail → exit 1。
 //
+// @implements packages/design-system/src/tokens/color/color.spec.md#Status 「一律使用 status 色系，絕不混入 `--primary`」 sha:d37948a08f88
 // @gate-contract
 //   保證: ProgressBar / CircularProgress / Steps / Calendar 四個檔的每一行(註解行也算)都沒有 --primary 家族的狀態填色寫法
 //         (bg- / text- / border- / ring-primary、var(--primary…)、--primary-hover / --primary-active);寫了 status-color-allow: 的行除外

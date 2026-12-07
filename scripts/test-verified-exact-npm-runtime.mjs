@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fresh-install-and-setup 「Installed governance runs from an exact lockfile-bound npm runtime instead of an ambient package copy.」 sha:6210ab1990f1
 
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'

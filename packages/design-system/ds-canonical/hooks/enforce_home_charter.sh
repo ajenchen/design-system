@@ -4,6 +4,9 @@
 #
 # Silent on pass(2026-04-26 noise reduction):only fire if charter README
 # missing OR file-name pattern violates dir convention(no charter inject).
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements AGENTS.md#任務導航表 「`packages/design-system/ds-canonical/{skills,hooks,commands}/README.md` charter」 sha:da382abb6be4
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {

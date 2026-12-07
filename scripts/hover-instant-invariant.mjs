@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡 「不寫任何會把該屬性一起過渡的宣告:`transition-colors`、`transition-opacity`、`transition-all`、不帶後綴的 `transition`、列出該屬性的 `transition-[…]`;ring 另含 `transition-shadow`。」 sha:09542d30132a
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡 「**唯一的例外(已登記)**:Checkbox、Radio(RadioGroupItem)與 Switch 保留 `transition-colors`」 sha:09542d30132a
  * @gate-contract
  *   保證: DS 原始碼(.tsx 與 .ts,不含 story)裡,同一個 class 宣告單位(一個 cn()/cva()/clsx() 呼叫、一個 *className 屬性、
  *         一個 class 值的 const / 物件屬性、或一段單獨的字串)不會同時有「hover 驅動的顏色 / 外框 / 顯隱變化」與

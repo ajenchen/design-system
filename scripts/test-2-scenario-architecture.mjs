@@ -13,6 +13,8 @@
 //
 // CI wire(future):add to audit.yml as job step。
 //
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario A(6 cases 「Workspace link resolution(apps/template DS dep `*` → packages/design-system local)」 sha:b04eb26f0b3d
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B(7 cases 「Mirror artifact npm deps exact `X.Y.Z`(not range/tag/workspace `*`)」 sha:f1f9a936b66a
 // @gate-contract
 //   保證: 2-scenario 架構(scenario-definition.md)的可自動驗項目全部成立:Scenario A 6 項(apps/template、workspaces、Storybook glob、
 //         治理正本與 Claude adapter、DS 依賴 '*'、approval hook 範圍)、Scenario B 7 項與鏡像 7 項(exact 版號、鏡像不含 DS 原始碼…);

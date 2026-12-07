@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#資料語意【AI 推導,除非另標】 「- **`end` 一律不含**:全天與有時段都一樣,與 iCalendar 相同」 sha:a352e02d4c88
 /**
  * @gate-contract
  *   保證: Calendar 的原始碼在 Node 端渲染(esbuild 打包 + react-dom/server;process.env.NODE_ENV 定成 'development',開發期警告打開)時:

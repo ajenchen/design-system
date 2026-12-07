@@ -1,3 +1,6 @@
+# @implements AGENTS.md#Git / release canonical 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」 sha:37f18f7b15fa
+# @implements infra/governance/release-workflow.json#steps.id=readback.completion 「npm-exact-version-fresh-consumer」 sha:2ca5da0a683f
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)?」 sha:2c04a8e8738e
 name: Verify published consumer
 run-name: Verify published consumer ${{ inputs.version || github.event.client_payload.version || 'newest (scheduled)' }}
 

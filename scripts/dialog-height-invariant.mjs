@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#高度 「上限   = maxHeight 有值 ? min(可用高, maxHeight) : 可用高」 sha:1f6023434afd
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#高度 「**判準是時間維度,不是當下看起來有幾行**:從開啟到關閉,內容高度會不會因為使用者的操作與互動而改變?」 sha:1f6023434afd
  * Dialog 高度不變式(2026-09-11)
  *
  * user 逐字:「基本上都會有一個小於視窗高度的最大高度,可由消費者定義,預設最大高度會是視窗高度減去其上下 padding,
