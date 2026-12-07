@@ -1820,7 +1820,9 @@
         "2026-12-06 已拆(上限都不動;切法照 job 日誌時間戳逐支 / 逐步實測,數字寫在 ci.yml 各 job 檔頭;wp/ci 7378f1c7 / 2cd37f51):verify-browser-escape-focus-control 四格 → 六格(71 個突變,每格 12 個 ≈ 12 分;第 0 格加基準約 4 分,估 74%);verify-browser-tree-navigation 拆 part a / b(a = TreeView 鍵盤路線 + ⋯ 搬移選單 + 步驟導覽 + Toast 落點 332–383 秒,b = 疊放順序 + Coachmark 角落 + 樣板複製品比對約 343–430 秒,估 55–67%;Chromium + 字型安裝獨立成兩格共用一步);verify-browser-searchable-fields 兩格 → 三格:scripts/tag-overflow-room-invariant.mjs 加 --shard=<k>/<n>(單位 = 一則 story 一種時序的那一趟或一段改寬,固定順序編號取模,聯集 = 整趟,一片 0 單位 = 儀器失效,--selftest 不分片),第 b 格 0/2 + --selftest、第 c 格 1/2,本機 test:tag-overflow-room 照舊整趟",
         "2026-12-06 ci-workflow-scope.test.mjs 釘結構與突變:escape 退回四格 → 紅;TreeView 疊放順序放錯格 / 樣板比對拿掉 if / 拿掉 matrix → 紅;Tag 列 1/2 放到 b、c 改跑整趟、matrix 少 c、--selftest 搬到 c、本機別名改成只跑一片 → 各紅在該紅處。另記兩個時間浪費(原因未查,未修):escape 對照組每格最後一行印完到行程結束固定空等 60 / 90 秒(47612195089 日誌 05:42:07 → 05:43:07、05:50:51 → 05:52:21);Coachmark 角落閘主跑的寬 / 窄 / Esc 三個情境之間各隔約 30 秒,--selftest 裡同樣沒注入的三個情境只隔 1–2 秒(CI 實測 276–297 秒,檔頭估「完整版約 6 秒」)",
         "0.1.0-beta.161 ci 規格核對非必修 5(reports/ci-review.md 第 4 節;價值閘 recordOnly,讀回改實測時一併改):.github/workflows/ci.yml:1695 TreeView job 檔頭寫「估值寫『完整版約 6 秒』」,原文 :1772 是「本機…實測完整版約 6 秒」—— 改成「本機實測約 6 秒」。同報告非必修 3(searchable / TreeView 檔頭沒有字面「估」)已由 :1543、:1686 的「預估:」處理",
-        "2026-12-07 0.1.0-beta.161 ci 包(wp/ci4 69556be0):verify-browser-footer-gutter 照 -scan / -breaks 切的兩格一重一輕 —— pkg/b161 run 47679942201 第 a 格閘那一步 582 秒(job 723 秒 = 上限 80%)、第 b 格 78 秒;run 47701484705 第 a 格撞 15 分上限被取消(那一步 725 秒未完)。判定變慢、不是卡住:同一格準備步驟慢 1.35 倍(139 → 187 秒),同一趟其他全 story 掃描步驟慢 1.29–1.34 倍(GitHub API 逐步 started_at / completed_at 對照上一輪),582 × 1.3 ≈ 757 > 725;本機同一份建置(cf9ec056)主跑 411 秒 exit 0、--selftest 16 秒、無角色列對照組 2 秒,0 則儀器失效。改法:scripts/overlay-footer-gutter-invariant.mjs 加 --shard=<k>/<n>(story 依建置清單編號 % n;只給判定那一趟,對照組 / --story / --limit / --survey 帶它 = exit 2;分到 0 則 = INSTRUMENT-FAIL),ci.yml 第 a 格 0/2 + 兩個對照組、第 b 格 1/2 + -breaks,不調高上限;本機 test:overlay-footer-gutter 照舊不分片。本機兩片 exit 0(222 / 185 秒),兩片計數相加與不分片逐項相同(story 1246、footer 168、按鈕 237、主要按鈕 footer 65、操作選取 footer 88、hug 3300、壓扁 2750、點開下拉 301 等 11 項);infra/governance/test/ci-workflow-scope.test.mjs 驗五行各在哪一格、ci.yml 只准這五行,兩面對照(兩格同一片 / 第 a 格改回不分片整趟)各自紅在 footer gutter 那一句。"
+        "2026-12-07 0.1.0-beta.161 ci 包(wp/ci4 69556be0):verify-browser-footer-gutter 照 -scan / -breaks 切的兩格一重一輕 —— pkg/b161 run 47679942201 第 a 格閘那一步 582 秒(job 723 秒 = 上限 80%)、第 b 格 78 秒;run 47701484705 第 a 格撞 15 分上限被取消(那一步 725 秒未完)。判定變慢、不是卡住:同一格準備步驟慢 1.35 倍(139 → 187 秒),同一趟其他全 story 掃描步驟慢 1.29–1.34 倍(GitHub API 逐步 started_at / completed_at 對照上一輪),582 × 1.3 ≈ 757 > 725;本機同一份建置(cf9ec056)主跑 411 秒 exit 0、--selftest 16 秒、無角色列對照組 2 秒,0 則儀器失效。改法:scripts/overlay-footer-gutter-invariant.mjs 加 --shard=<k>/<n>(story 依建置清單編號 % n;只給判定那一趟,對照組 / --story / --limit / --survey 帶它 = exit 2;分到 0 則 = INSTRUMENT-FAIL),ci.yml 第 a 格 0/2 + 兩個對照組、第 b 格 1/2 + -breaks,不調高上限;本機 test:overlay-footer-gutter 照舊不分片。本機兩片 exit 0(222 / 185 秒),兩片計數相加與不分片逐項相同(story 1246、footer 168、按鈕 237、主要按鈕 footer 65、操作選取 footer 88、hug 3300、壓扁 2750、點開下拉 301 等 11 項);infra/governance/test/ci-workflow-scope.test.mjs 驗五行各在哪一格、ci.yml 只准這五行,兩面對照(兩格同一片 / 第 a 格改回不分片整趟)各自紅在 footer gutter 那一句。",
+        "defense-health/ci-headroom/22",
+        "0.1.0-beta.161 release:status(e052aa75):main 最新一輪(run 47612195089)5 個 job 用到 timeout-minutes 的 80% 以上,近幾輪趨勢共 18(e052aa75 首次讀)→ 22(同日重讀)個 job 曾逼近或照斜率 10 輪內碰到上限;讀數隨 main 新的一輪變動;161 已拆的(trig2a 分片、nightly 預算 / 分片)合併後先讀回 main 一輪"
       ]
     },
     {
@@ -1991,7 +1993,9 @@
         "預算照 PR run 47612195089(同 commit eae97767)實測 × 1.5;分片的閘夜間只跑與 PR 同切法的第 0 片(escape 0/6〔合回 BL-046 六格後;第 0/6 格那一步 963 秒,run 47655181678 job 146099881558 → 預算 ceil((3.7 + 16.05) × 1.5) = 30 分〕、calendar-month 0/3、nested-dismiss 0/5、panel-reset-clear 0/5、action-bar 第 1 半);逐支判定表見 notes/b161/reports/nightly-impl.md 第 1 段 A3",
         "lane 預算 = 單支預算的和 + 建置 + 清理(HEAD 時 browser-1 已是 147 分 > 142,被矩陣那條斷言擋在前面沒顯示);harness-registry.test 接進 PR Focused governance and release SSOT checks",
         "根因未明 2 支(不得用未證實的說法當根因):form-gap-token(browser-1)baseline PASS 後 --selftest 跑滿 7m 被終止(log-146064849364.txt:950-952),PR 同 commit 整支 269 秒;tree-view-step-navigation(browser-3)跑 63 秒後 launchBrowser 時 Chromium SIGSEGV(log-146064849595.txt:964-966),PR 107 秒綠,runner 只留最後 12 行、看不到是哪個 fixture。兩支都緊接前一支 ⏱ 終止,但「孤兒 Chromium」假說被規格核對反證:照 runner 兩種終止法 Chromium 1 秒內自行結束(本機 macOS),7 次 ⏱ 之後 5 次下一支正常;SIGSEGV 在 7 個 job 日誌只此 1 筆。讀回時要抓:這兩支是否重現、是否仍緊接 ⏱(BL-292 升級條件)",
-        "2026-12-07 0.1.0-beta.161 annot 包(wp/annot 757640ea):governance-harnesses.yml 的 defaults.run.shell 改成 scripts/ci-tail-keep-annotations.mjs --shell —— 步驟非 0 且自己沒印 ::error 時,輸出最後幾行(≤ 4096 字)自動變成 check-run 註解,夜間讀回不再只有「Process completed with exit code 1」。原本沒寫 shell(bash -e),五步都是單一指令、沒有管線,加 pipefail 不改結果。"
+        "2026-12-07 0.1.0-beta.161 annot 包(wp/annot 757640ea):governance-harnesses.yml 的 defaults.run.shell 改成 scripts/ci-tail-keep-annotations.mjs --shell —— 步驟非 0 且自己沒印 ::error 時,輸出最後幾行(≤ 4096 字)自動變成 check-run 註解,夜間讀回不再只有「Process completed with exit code 1」。原本沒寫 shell(bash -e),五步都是單一指令、沒有管線,加 pipefail 不改結果。",
+        "defense-health/schedule/governance-harnesses.yml",
+        "0.1.0-beta.161 release:status(e052aa75):排程 governance-harnesses.yml 在 main 上連續 114 次沒綠;161 nightly 包的根因修正合併前不會在 main 排程生效,合併後讀回下一次排程"
       ]
     },
     {
@@ -7414,7 +7418,12 @@
         "2026-12-07 lists 包 G5 兩面:gate --selftest 凍結名單 12 格(應紅 9:沒宣告 / 宣告了實際沒有 / 沒到期日 / 讀者沒讀 / 超過 90 天 / 新檔寫了只准縮沒交代 / 量不到長度 / 交代的檔已不寫 / 已交代檔多一個常數;應綠 3:程式碼常數名單量得到 2 筆 / 讀者真檔讀、拿掉呼叫只剩定義不讀 / record 與真的每一份);test-defense-health 30 pass(凍結名單到期與逐份長度、失效類別停點、readDefenseHealth 實際順序);突變:拿掉 readDefenseHealth 讀失效類別那一行 → test 紅;拿掉 defense-health 呼叫 frozenListDueFindings 的那一行 → 主判定 38 筆「沒有讀它」、selftest 紅、test 紅;真樹:i18n-label-catalog.mjs 加「只准縮」常數 → 沒交代 + 沒宣告各紅,code-quality-audit.mjs 多一個常數 → 紅,token-registry.json known 多一個欄位 → 紅,hover-own-pair-baseline.json 多一個欄位 / 拿掉一份到期日 → 各紅;還原後綠。gate --base=edc64ebd 0 筆。",
         "2026-12-07 lists 包接上 G8 留下的一行(wp/lists 28f8c918;核對指出到不了停點後修於 9d185f2c):readDefenseHealth 在算 findings 之前讀失效類別(release-orchestrator 改成注入 readFailureClasses)→ protected 類沒有會紅的防線 = defense-health/failure-class/<類> 進合併前停點;讀不到 → defense-health/unmeasured/failure-classes。",
         "2026-12-07 追蹤 N-G1(lists G5 核對):trace 的 PR 比對(gate-reachability-invariant 規則出處 (d))只對 origin/main 的合併基底;同一條發版分支上規則段改了、宣告只重蓋 sha,CI 看不到(lists 第一次就是這樣過的)。協調者已在合回點改用 --base=<合入前的 pkg/b161> 跑;機器面(CI 對發版分支上的每個合回點自動比)未做。",
-        "2026-12-07 追蹤 N-G2(lists G5 核對):凍結名單過期只停 release:status 的合併前停點,沒有像規則出處欠債(implements-trace.mjs --due,packaging-canary.yml)那樣的排程紅;rule-placement.md 那一條與 T3 寫法不一致。另:39 份 shrink-only 到期日同一天(2027-03-07),到期那天會一次停。"
+        "2026-12-07 追蹤 N-G2(lists G5 核對):凍結名單過期只停 release:status 的合併前停點,沒有像規則出處欠債(implements-trace.mjs --due,packaging-canary.yml)那樣的排程紅;rule-placement.md 那一條與 T3 寫法不一致。另:39 份 shrink-only 到期日同一天(2027-03-07),到期那天會一次停。",
+        "defense-health/list-growth/humanRowsWithoutDue/2",
+        "defense-health/list-growth/unsourcedThresholds/116",
+        "defense-health/list-growth/valueRoles/19",
+        "defense-health/list-growth/copiedValues/67",
+        "0.1.0-beta.161 release:status(e052aa75):gate-reachability-baseline.json 的 humanRowsWithoutDue / unsourcedThresholds / valueRoles / copiedValues 是本版新建的凍結名單,main 上沒有(0 → N 是首次量化),只准縮、到期 2027-03-07(failure-class-registry.json frozenListDue)"
       ],
       "quoteCoverage": [
         {
@@ -7593,7 +7602,9 @@
         "2026-12-06 0.1.0-beta.161 ci 包(wp/ci 21d4aa84):.github/workflows/ci-instrument-rerun.yml decide job 拆兩步 —— 「Fetch attempt-1 jobs and the logs of the failed ones」(:56;job 清單用 gh api --jq 把名字裡的控制字元換成 ?、寫成 jobs.tsv,0 個 job = 紅;每份失敗 job 的日誌改用 curl --retry 3 --max-time 120 原樣存檔、非 200 = 紅,302 換主機不帶 Authorization)與純函式「Judge whether every failing step printed INSTRUMENT-FAIL」(:85,id judge;只讀 jobs.tsv 與 logs/<id>.log,awk 程式 failing-steps.awk 先剝 ANSI 色碼(sprintf(\"%c\",27) 動態 regex,BSD awk 本機實跑;runner 上是 gawk,由 PR CI verify-static 的 ci-workflow-scope.test.mjs 實跑;mawk 沒實跑過(ci-review.md 非必修 1 改正))、跳過 ##[group] 指令回顯、通過行(✓ / ✅ / ✔ / ok)提到 INSTRUMENT-FAIL 不算標記,輸出 rerun=true|false)。:117 / :119 兩處 gh api 只取 run 狀態與 POST,不會碰到色碼,維持原樣",
         "2026-12-06 兩面對照(infra/governance/test/ci-workflow-scope.test.mjs「CI instrument-fail rerun」test):假 gh 照 gh ≥ 2.97 真實行為遇色碼拒絕輸出(訊息逐字),假 curl 記錄是否帶 token;判定表 12 格(帶色碼 + 標記 → true;帶色碼沒標記 / 只有指令回顯 / 標記在更早步驟 / 通過行提到 / 混合 / cancelled / 只有 fan-in / 缺日誌 → false;沒有 job 清單 → 紅);突變:拿掉剝色碼那行、拿掉通過行過濾、改回 gh api 讀日誌(紅且訊息逐字)、拿掉名字消毒,各紅在該紅處",
         "2026-12-06 真資料乾跑:最近 38 次真實紅的 PR run 逐一抓清單與日誌(真 curl,經 blob 主機)→ 抓取 0 次紅;修前判定(通過行也算)有 2 次誤判重跑,加通過行過濾後只剩 run 46678251714 = rerun=true(真的每個失敗步驟都印 INSTRUMENT-FAIL),其餘 37 次 false。給 BL-279:判定位置 = ci-instrument-rerun.yml decide job 的 judge 步驟(awk 程式 failing-steps.awk),測試在 ci-workflow-scope.test.mjs 同名 test;觀察:確定性的 INSTRUMENT-FAIL(例「突變錨點命中 N 次」)照契約會白重跑一次",
-        "2026-12-06 BL-279 防線健康的第一個實例讀回(修好前的 main):ci-instrument-rerun.yml 該出手 53 次、成功 0 次 → release:status 印「這道防線從沒成功過」;ci 包的修正合併後由同一段(scripts/lib/defense-health.mjs classifyShouldFire)讀回驗"
+        "2026-12-06 BL-279 防線健康的第一個實例讀回(修好前的 main):ci-instrument-rerun.yml 該出手 53 次、成功 0 次 → release:status 印「這道防線從沒成功過」;ci 包的修正合併後由同一段(scripts/lib/defense-health.mjs classifyShouldFire)讀回驗",
+        "defense-health/never-succeeded/ci-instrument-rerun.yml",
+        "0.1.0-beta.161 release:status(e052aa75):ci-instrument-rerun.yml 最近 100 次觸發該出手 54 次、成功 0 次 —— main 上跑的是 161 修正前的版本;合併後下一次真的儀器失效紅時讀回"
       ]
     },
     {
@@ -7765,7 +7776,9 @@
         "run 47634963801(main eae97767 排程 Monitor bundle size drift):Calendar 167.75 kB > 上限 167.2(log-146035860391.txt)",
         "packages/design-system/bundle-budget.json sizeLimit:158/159 上限 158.7(11-28 設),160 12-03 重設 167.2,之後 160 其餘合回再長(AI 推導:main 為 squash,12-03 之後的中間 commit 讀不到;nightly-review.md 非必修 N4 要求標出處等級)→ 超 549 B",
         ".github/workflows/ci.yml verify-static 只跑 npm run --silent check:bundle-size(原始 byte);npx size-limit 只在 .github/workflows/a11y-and-size.yml 排程",
-        "0.1.0-beta.161 nightly 包 f2d45bf1:ds161(deps 合回後)本機實測 Calendar 174.0、Button 37.6、DataTable 252.4、FileViewer 115.3、Chart 98.9、AppShell 51.1、Dialog 60.2 kB 超舊上限,照程序 --init --section=size-limit 重設"
+        "0.1.0-beta.161 nightly 包 f2d45bf1:ds161(deps 合回後)本機實測 Calendar 174.0、Button 37.6、DataTable 252.4、FileViewer 115.3、Chart 98.9、AppShell 51.1、Dialog 60.2 kB 超舊上限,照程序 --init --section=size-limit 重設",
+        "defense-health/schedule/a11y-and-size.yml",
+        "0.1.0-beta.161 release:status(e052aa75):排程 a11y-and-size.yml 在 main 上連續至少 5 次沒綠(擋在 Run size-limit);161 已照程序重設上限,合併後讀回下一次排程"
       ]
     },
     {
@@ -8261,7 +8274,12 @@
         "欠債名單 implementsMissing 126 → 4、gatesWithoutImplements 233 → 25,每筆在 scripts/gate-reachability-baseline.json implementsDue 帶到期日(2027-01-31 / 2027-02-28)與清不掉的理由;過期由排程 packaging-canary.yml `node scripts/lib/implements-trace.mjs --due` 紅(--now=2027-03-01 → exit 1、29 筆過期;今天 → exit 0)",
         "走一遍規則變更(reports/trace-impl.md「user 改規則時會發生什麼」)抓到兩個假綠並修掉:textOnly 綁整棵子樹(上層「只有文字」被子段牽動)、value 的獨立數字把「T3」裡的 3 當成規則值;並揭露 defense-health.mjs SHOULD_FIRE_MIN 是 DEFENSE_ESCALATE_NON_GREEN_STREAK 的別名 —— 兩條規則被綁成同一個數",
         "必修修正(規格核對 trace-review.md,2026-12-07):重新綁定只動空白 / 註解不再放行(logicOf 去掉整行與行尾註解、全部空白;reviewed 理由要用「」引出段落改了的字);必須宣告的集合改由執行面算,規則檔改由目錄算(143 份、2777 段;新檔自動進反方向);到期接上 release:status 合併前停點(defense-health/implements-due/<id>);抄值 67 支進 repo 名單帶到期日與改法;M21 後綴清單與 hook 對齊(+Variant)、三份 NO-SAMPLE 關鍵字清單補齊 SKILL「禁含」每一項;governance-audit-coverage.md rules/*.md 那一列改寫成實況",
-        "2026-12-07 lists 包(wp/lists ca30d63d):失效類別 ↔ 防線改由欄位相連(failure-class-registry.json defenses[].catches;算法 scripts/lib/failure-class-coverage.mjs)—— 刪一道防線讓某個 protected 類變 0 道會紅的防線、或拿掉它的紅燈證明檔,PR CI(audit-failure-class-coverage.mjs --check)紅並指名那一類;原本靠 note 散文 > 10 字,改了防線沒有任何東西會紅。"
+        "2026-12-07 lists 包(wp/lists ca30d63d):失效類別 ↔ 防線改由欄位相連(failure-class-registry.json defenses[].catches;算法 scripts/lib/failure-class-coverage.mjs)—— 刪一道防線讓某個 protected 類變 0 道會紅的防線、或拿掉它的紅燈證明檔,PR CI(audit-failure-class-coverage.mjs --check)紅並指名那一類;原本靠 note 散文 > 10 字,改了防線沒有任何東西會紅。",
+        "defense-health/list-growth/implementsMissing/4",
+        "defense-health/list-growth/gatesWithoutImplements/107",
+        "defense-health/list-growth/ruleCoveragePending/132",
+        "defense-health/list-growth/implementsDue/310",
+        "0.1.0-beta.161 release:status(e052aa75):trace 新建的四份凍結名單(implementsMissing / gatesWithoutImplements / ruleCoveragePending / implementsDue),main 上沒有(0 → N 是首次量化的規則 ↔ 檢查欠債),只准縮、到期 2027-03-07"
       ],
       "verifiedAt": "eae977678",
       "quoteCoverage": [
@@ -8510,7 +8528,12 @@
         "防線健康閉合:每一種發現有一個鍵(defense-health/ 開頭,種類 / 對象;一整批的帶讀數),點名 = 未結待辦的 evidence 有一條整條等於鍵(openItemsNaming);敘述或 title 提到、前綴相撞、舊的檔名 / job 名提到都不算;讀不到待辦也停。判定表 scripts/test-defense-health.mjs 22 題(16 種發現逐種八面:沒人點名停並指名鍵 / 整條鍵不停 / 頭尾空白與 blocked / 敘述提到仍停 / title 提到仍停 / 前綴相撞仍停 / 已完成不算 / 待辦讀不到停),突變 22 種各自紅",
         "證據檔 governance/planning/2026-12-07-work-process-evidence-v11.md 照修正後的歸屬重讀同一時間窗(到 2026-12-07T02:42:22Z):51 支子代理、23 組,有數字預算的 12 組裡 4 組超(cgov 牆鐘、radix token + 牆鐘、share 牆鐘、vis 牆鐘;第一版的 5 組含歸屬錯誤),認不出包 3 支佔 1.7%,牆鐘含暫停;work-process.md v11「合回點」與 rule-placement.md「觸發層級」閉合同步",
         "追蹤(2026-12-07 cost 再驗 2 C1,價值閘:不是 user 看得到的錯 / CI 紅 / user 要求 → 不修):release:auto 停點的 resume 指示文字沒有測試守,改回舊句 release-workflow.test 與 test-defense-health 都仍綠",
-        "追蹤(2026-12-07 cost 再驗 2 C3,價值閘同上 → 不修):ledger 的 trackFrom 沒有對照組(拿掉或改成「有設就全排除」測試仍綠),「只設一次」只有 ledger.json 的說明文字,validateLedger 只驗格式"
+        "追蹤(2026-12-07 cost 再驗 2 C3,價值閘同上 → 不修):ledger 的 trackFrom 沒有對照組(拿掉或改成「有設就全排除」測試仍綠),「只設一次」只有 ledger.json 的說明文字,validateLedger 只驗格式",
+        "defense-health/merge-point/over-budget",
+        "defense-health/unmeasured/merge-point",
+        "0.1.0-beta.161 合回點 b161-final(governance/merge-points/ledger.json):lists 新處理 token 2,129,882 超過派工預算 1,200,000;page / trace 的派工預算行量不到,share2 / rangefix / ddfix 沒寫預算行(協調者派工時預算寫在提示末段,讀回認不出這種寫法)",
+        "defense-health/unmeasured/zero-catch",
+        "0.1.0-beta.161 release:status(e052aa75):零捕獲讀不到最近一次綠的 PR CI job 清單。原因沒查;本 PR 每輪 CI 的特權驗證器 job 照 BL-293 恆紅、整輪結論不會是 success,可能是原因之一(未證實)"
       ],
       "verifiedAt": "eae977678",
       "quoteCoverage": [
@@ -8841,6 +8864,25 @@
       "evidence": [
         "scripts/user-review-page.mjs:52「不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛)」;packages/design-system/ds-canonical/hooks/stop_self_audit.sh:77 LAST_ASSISTANT=$(jq -r '.last_assistant_message // \"\"' …)、:641 Mechanism 10",
         "share2 合回點 BL-312 逐句覆蓋表核對時發現(規格核對者判 BL-312 五列做到,這一條是非必修)"
+      ],
+      "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-327",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "release-time-skill-runs-missing",
+      "title": "0.1.0-beta.161 合併前有四個技能沒有執行證據:/scan-similar-bugs(這條分支 77 個修正 commit 沒有相似 bug 掃描紀錄)、/canonical-reviewer(改了 133 個治理檔)、/governance-health(本機沒有任何一次紀錄)、/design-system-audit(本機沒有 deep audit 證據)",
+      "valueGate": "recordOnly",
+      "suggestion": "162 開工第一批:(1) /scan-similar-bugs 範圍 = 0.1.0-beta.161 的修正 commit,結果寫進 commit 的 Similar-Bugs-Scan 行;(2) /canonical-reviewer 審 161 改的治理檔;(3) /governance-health 照技能 Phase 5 記一筆;(4) deep audit 照技能觸發條件判是否到期。跑完把對應鍵從 evidence 移掉。",
+      "evidence": [
+        "defense-health/skill-due/scan-similar-bugs",
+        "defense-health/skill-due/canonical-reviewer",
+        "defense-health/skill-due/governance-health",
+        "defense-health/unmeasured/design-system-audit",
+        "0.1.0-beta.161 release:status(e052aa75)防線健康列出;各包實作者與規格核對者在包內做過同族盤點(M10 同族全修),但沒有 batch-end 的全庫掃描,也沒有獨立 context 的治理審查紀錄",
+        "分診:不是 user 看得到的錯、CI 不紅、user 沒要求;161 收尾時 user 額度剩約 4%,協調者判記追蹤、照實告知 user(不宣稱已跑)"
       ],
       "verifiedAt": "eae977678"
     }
