@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:adbe21f60090
  * scripts/verify-fresh-consumer-from-packed-release.mjs — 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,與 BL-217 (5) 同批)
  *
  * @gate-contract

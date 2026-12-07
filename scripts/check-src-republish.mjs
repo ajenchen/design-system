@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「version-bumped-before-merge」 sha:b07426b73a3d
 // check-src-republish.mjs — 機械閘:DS src 改了但版本沒 bump → BLOCK(防 ship stale)
 //
 // 2026-06-08 補(user 質問「ds push main → template 自動同步」鏈最弱的非機械環節):

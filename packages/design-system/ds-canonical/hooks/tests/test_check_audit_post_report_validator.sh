@@ -194,6 +194,38 @@ run_hook "$TMPDIR_TEST/governance/memory/project_audit_progress.md" "Write"
 # stdout should be silent (TRIGGER_PRUNE=0)
 expect_silent "4. valid file no prune trigger → silent stdout"
 
+# 4b. 2026-12-07 BL-311:Validator A 清單對齊 design-system-audit/SKILL.md「禁含」全部項目(原本少 full sweep deferred 等三項)。
+#     Validator A 只把字寫進 WARNINGS;WARNINGS 只有在 TRIGGER_PRUNE=1 時才隨 governanceContext 印到 stdout(第 4 題驗的是沒開時要安靜),
+#     所以 fixture 帶一個會開 TRIGGER_PRUNE 的非 critical 條件(Validator D:src 裡有 @benchmark-unverified-blanket),再看 stdout。
+#     4c 對照組:同一個 fixture 拿掉關鍵字 → stdout 照樣印(prune 有開),但沒有 NO-SAMPLE violation —— 證明 4b 綠是因為清單認得那個詞。
+mkdir -p "$TMPDIR_TEST/packages/design-system/src"
+printf '// @benchmark-unverified-blanket 4b fixture\n' > "$TMPDIR_TEST/packages/design-system/src/bench-debt-fixture.tsx"
+cat > "$TMPDIR_TEST/governance/memory/project_audit_progress.md" <<'EOF'
+# Audit progress
+Dim 1: pass
+Dim 25: full sweep deferred
+EOF
+run_hook "$TMPDIR_TEST/governance/memory/project_audit_progress.md" "Write"
+expect_stdout_contains "4b. SKILL 清單的 full sweep deferred → Validator A NO-SAMPLE(隨 prune context 印出)" "NO-SAMPLE violation"
+cat > "$TMPDIR_TEST/governance/memory/project_audit_progress.md" <<'EOF'
+# Audit progress
+Dim 1: pass
+Dim 25: pass
+EOF
+run_hook "$TMPDIR_TEST/governance/memory/project_audit_progress.md" "Write"
+if [ "$EXIT" = "0" ] && echo "$STDOUT_TEXT" | grep -qF "Benchmark cite debt" && ! echo "$STDOUT_TEXT" | grep -qF "NO-SAMPLE violation"; then
+  echo "  PASS  4c. 對照組:沒有關鍵字 → prune context 照印、沒有 NO-SAMPLE violation"; PASS=$((PASS+1))
+else
+  echo "  FAIL  4c. 對照組(exit=$EXIT;stdout 要有 Benchmark cite debt、不得有 NO-SAMPLE violation)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 4c"
+fi
+rm -f "$TMPDIR_TEST/packages/design-system/src/bench-debt-fixture.tsx"
+cat > "$TMPDIR_TEST/governance/memory/project_audit_progress.md" <<'EOF'
+# Audit progress
+Dim 1: pass
+Dim 2: pass
+Dim 3: pass
+EOF
+
 # 5. judgment dim(dim 99 PURE-JUDGMENT)缺 `## 99.` prompt → Validator C CRITICAL → exit 2 真 block
 #    (2026-05-31:原測 additionalContext soft;改測 set-membership C + exit-2 block)
 mkdir -p "$TMPDIR_TEST/.claude/skills/design-system-audit/references" "$TMPDIR_TEST/generated/governance"

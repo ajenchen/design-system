@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「全 DS **唯一一張**層級表(SSOT):`packages/design-system/src/` 裡每一處 `z-*` utility、`zIndex`、`z-index` 都登記在這裡」 sha:6f909bfc3d2c
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列的**數字**值 ≤ 20(變數值見下兩條);全域列逐列遞增、每列一個值。」 sha:6f909bfc3d2c
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列用**變數**(值由項目數決定、沒有上限)時,那一列必須自成疊放脈絡(`isolate`)把它圈住」 sha:6f909bfc3d2c
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「與 Toast 重疊時,提示在上、整塊看得到」 sha:bbada863d381
  * @gate-contract
  *   保證: 全 DS 只有一張疊放順序表(tokens/elevation/elevation.spec.md「疊放順序」),而且程式與它一致、真的照它疊:
  *        S(靜態)packages/design-system/src 每一處 z 值都登記在表上(值 + 成員檔)—— `z-*` utility、`zIndex` 物件鍵 / 簡寫 / JSX 屬性、

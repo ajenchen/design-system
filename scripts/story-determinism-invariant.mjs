@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/references/composition-fidelity.md#不該做的事 「baseline story 用 `Math.random()` 等非確定性產值(render 不可重現 → 任何 diff 都是 noise)」 sha:6ee9456b4e72
  * @gate-contract
  *   保證: DS 的 story(packages/design-system/src/**\/*.stories.tsx、stories-helpers、apps/template 的 story)渲染出來的內容每次載入都一樣 ——
  *         不呼叫亂數(Math.random / crypto.randomUUID / crypto.getRandomValues)產生畫面上的資料;範例資料用決定性的產生器。

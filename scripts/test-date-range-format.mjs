@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#區間檢視合併 「合併時拿 `formatRangeToParts` 的每一段,選項要求兩位數的月 / 日若被寫成一位數就前面補 0 再接起來」 sha:6577ce59dfe1
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#格式化 「數字日期一律兩位數月日,不給補零開關」 sha:729fa0a82015
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「上下午的字從 Intl `formatToParts` 反推、不寫死任何語言」 sha:e50e81b11ff9
  * @gate-contract
  *   保證: DatePicker 的日期時間文字只有一份判定(packages/design-system/src/components/DatePicker/range-format.ts),而且照
  *        date-picker.spec.md「區間檢視合併(formatRange)」「格式化」「Typed input」與 DATE-TIME(定)2026-11-26

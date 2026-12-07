@@ -4,6 +4,7 @@ description: Batch-migrate design system components to Story Auto-Compile Phase 
 ---
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**改一處必看三處**——code / spec / story 三方聯動」 sha:bf5d58ccf74c -->
 
 # Story Auto-Compile Migrate — 批次將元件移到 Phase 1+2 結構
 

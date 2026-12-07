@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」 sha:ec297f4eaf51
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」 sha:ec297f4eaf51
 // ═══════════════════════════════════════════════════════════════════════════
 // 拖曳的執行期契約 —— 真滑鼠、真播報
 // ═══════════════════════════════════════════════════════════════════════════

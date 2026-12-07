@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Field/field.spec.md#Field state machine SSOT 「**欄位自己的浮層開著 = 維持聚焦的框**」 sha:d2a15e698432
+ * @implements packages/design-system/src/components/Field/field.spec.md#Field state machine SSOT 「優先序:錯誤 > 自己的浮層開著 = 聚焦 > 滑過 > 預設」 sha:d2a15e698432
  * @gate-contract
  *   保證: 欄位自己的浮層開著時,外框**畫出來的顏色**就是它聚焦時的顏色 —— 一般欄位 = --primary、驗證錯誤的欄位 = --error(不是 error-hover);
  *        而且只認欄位**自己的**浮層(規則住 field.spec.md「Field state machine」表,2026-11-12 AI 建議、user 採納,原話「我覺得可以照你建議」;

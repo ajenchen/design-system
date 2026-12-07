@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements AGENTS.md#稽核 canonical 「git diff + direct consumer | `visual-audit --scope=changed`(default)」 sha:899ed713ee1e
  * @gate-contract
  *   保證: PR 改到的每個元件,其 `scripts/visual-assertions.json` 場景在真瀏覽器裡渲染成功(play() 不丟例外),
  *         且掛在場景上的幾何 / 顏色斷言(equalHeight / padding4Sided / gap / color;判定住 lib/visual-audit-geometry.mjs)

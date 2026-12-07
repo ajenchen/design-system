@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md#Exact user-waiver route 「the importer binds it to the exact run/manifest/Git/inventory/rubric/provider identities」 sha:6e30d00cf6a0
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { stableStringify } from './lib/deep-audit-evidence-contract.mjs'

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(d) 新閘 `grep -rl <name> .github` 回 0 = 從沒被 CI 呼叫」 sha:b69ee50bf9fc
 /**
  * @gate-contract
  *   保證: (1) 每一支註冊成 `test:*` / `check:*` 的 npm script 都有某個 workflow 觸達得到(直接、經 scripts 檔名、或經已觸達 script 的指令字串遞迴);

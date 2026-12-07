@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「Shift+點 = 從起點延伸區間(藍框留在起點)」 sha:f91a62394b72
 /**
  * @gate-contract
  *   保證: DataTable 試算表模式(`spreadsheetMode`)的「點外清除」認的是**這一張表**:滑鼠按在本表以外 —— 頁面空白、同一頁的另一張試算表、

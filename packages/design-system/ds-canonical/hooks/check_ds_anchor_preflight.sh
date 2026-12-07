@@ -26,6 +26,10 @@
 # 對齊 meta-patterns.md M29 「視覺/結構 propose 前必 grep DS spec.md 找 owner SSOT(M29)— 出 3-column 表」+
 # `packages/design-system/ds-canonical/rules/self-verify.md` Pre-edit phase
 # 「M29 3-column owner table」。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M29 「**DS Anchor Preflight invariant — 視覺 / 結構 propose 前必 grep `*.spec.md` 找 owner SSOT**」 sha:a3580ab6d746
+# @implements AGENTS.md#每次任務前的 6 條 mindset 「**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**」 sha:bf5d58ccf74c
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {

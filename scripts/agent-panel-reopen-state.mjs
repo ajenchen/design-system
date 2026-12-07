@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#關閉不等於卸載 「但捲到哪、展開了哪些、面板內部的狀態全部留著」 sha:aa8f5a8a7fc1
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「間距、項目符號、引用線由代理那一側給,產品不自己加。」 sha:6a1612129ca6
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「我方氣泡不套這組(使用者打的字照原樣顯示)」 sha:6a1612129ca6
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)

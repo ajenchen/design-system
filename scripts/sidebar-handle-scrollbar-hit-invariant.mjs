@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/references/hit-area-canonical.md#唯一例外 「外擴**不得蓋住別的可點目標**。」 sha:60be3ab52808
+ * @implements packages/design-system/ds-canonical/references/hit-area-canonical.md#外擴的硬限制 「**不得蓋住別人的把手**:反過來也成立 —— 鄰居不得蓋住外擴出去的那一截。」 sha:6a152a83d531
  * @gate-contract
  *   保證: AppShell 側欄展開時,右緣「調整選單寬度」把手與側欄直捲軸搶同一段像素的地方,由捲軸收
  *        (`ds-canonical/references/hit-area-canonical.md`「例外的四個條件」第 4 條「外擴不得蓋住別的可點目標」與

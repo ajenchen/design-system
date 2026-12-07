@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-lifecycle-onboarding 「Unknown or partial providers fail ADAPTER-BLOCKED instead of inheriting Claude or Codex semantics.」 sha:4ca3f9f6593e
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'

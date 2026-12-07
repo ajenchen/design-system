@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「遞迴改 copied apps 內所有 `*.stories.{tsx,ts,mdx}` 的 `title: 'Apps/template/...'` → `Apps/<new-name>/...`」 sha:546a6bd720de
 // scripts/create-app.mjs — bootstrap a new product app from apps/template/
 //
 // Usage: npm run create-app <kebab-case-name>

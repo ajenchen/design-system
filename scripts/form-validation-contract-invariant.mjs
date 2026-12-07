@@ -1,5 +1,12 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「1. **Focus 中不顯示錯誤**——即使輸入內容不合法,focus 狀態不驗證、不顯示 error」 sha:d20cd77adc76
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「2. **Blur 時驗證**——使用者離開 field 後才顯示 error」 sha:d20cd77adc76
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「4. **Escape 取消**——回復原值，不觸發驗證。」 sha:d20cd77adc76
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「5. **開始編輯時立即清除 error**——不論新輸入合法與否,只要欄位被編輯就移除 error 視覺」 sha:d20cd77adc76
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「6. **Blur 時重新驗證**——離開欄位後重新判斷,如仍不合法則再次顯示 error」 sha:d20cd77adc76
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「7. **Submit 驗證全部**——點擊 submit 時對所有欄位執行驗證(不依賴個別 field 的 blur 狀態)。」 sha:6032ee7b175d
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位」 sha:6032ee7b175d
  * @gate-contract
  *   保證: useFormValidation(packages/design-system/src/components/Field/use-form-validation.ts)真的照
  *        form-validation.spec.md 的規則 1 / 2 / 4 / 5 / 6 / 7 / 8 動作 —— 用真鍵盤、真滑鼠、觸控在欄位同名的幾張表單上逐條走

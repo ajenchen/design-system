@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-lifecycle-onboarding 「A new provider must join the canonical registry, compatibility inventory, generated surfaces and certification ledger coherently.」 sha:4ca3f9f6593e
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-lifecycle-onboarding 「Reserved provider namespaces and lifecycle transition capabilities reject forged or broadened changes.」 sha:4ca3f9f6593e
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'

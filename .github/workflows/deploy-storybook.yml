@@ -1,3 +1,5 @@
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「只在發布時有意義(npm 讀回、發布當下那一版的頁、下游升級)?」 sha:2c04a8e8738e
+# @implements infra/governance/release-workflow.json#releaseConsent.userVerbatim 「主動說要發版,你才會 push 到 GitHub main 同時更新 GitHub 上的 storybook 並發版到 NPM」 sha:179f7f9f67b4
 name: Deploy Storybook
 
 # workflow_run loads this file from the protected default branch. PR and manual

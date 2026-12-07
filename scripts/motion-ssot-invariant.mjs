@@ -1,5 +1,10 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「由 Radix `data-state`(open / closed)驅動的開合動畫,只有三份 SSOT 可以宣告」 sha:ce6bdc6611c5
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:ce6bdc6611c5
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:ce6bdc6611c5
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」 sha:7f7ca0354293
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:側欄收合 「**規則**:在畫面上開始、也在畫面上結束的尺寸變化,一律吃上一段那一顆兩頭緩曲線 `--motion-easing-standard`(開始慢、中間快、結束慢),時長照各自原本的值不變;只宣告在 `motion-safe:` 底下」 sha:b9176e9e2e66
  * @gate-contract
  *   保證: 全 DS 的開合動畫(data-state 驅動的浮層進出場與原地展開收合)只由 tokens/motion 底下的 SSOT 宣告,而且
  *         (M1)任何會提高權重的變體(data-[state=…]、group-*、aria-*、hover、[&…] 等)上的 animate-* 都包在 motion-safe: 底下

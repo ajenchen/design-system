@@ -21,6 +21,8 @@
 //
 // Run: `node scripts/tabs-reorder-invariant.mjs [--selftest]`(要 storybook-static)
 //
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#拖曳排序 「**順序由產品持有**:放下且順序真的變了才呼叫 `onReorder(values)`」 sha:592df34e8cfa
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#拖曳排序 「**選填開關、預設不開**:不傳 `enableReorder` = 不能拖」 sha:592df34e8cfa
 // @gate-contract
 //   保證: TabsList 開了 enableReorder 的分頁列,指標拖曳與鍵盤(Ctrl+Shift+Page Up / Page Down 每按一下移一格)都能把分頁搬到別的位置
 //         (onReorder 收到新順序)、點一下不移動只切分頁、Enter / 空白鍵照舊是分頁的啟用鍵(兩種 activationMode 同一組鍵,不被拖曳吃掉)、

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Switch/switch.spec.md#結構 「**thumb 外圈恆等於 track —— 用幾何保證,不用「調成同色」保證(2026-09-11 root-layer 改寫)**」 sha:546a1159655f
  * @gate-contract
  *   保證: 掃到的每個 Switch,thumb 外圈的像素 = 同一列 track 裸露處的顏色(light / dark × hover / 不 hover),unchecked + enabled 的白色圓直徑
  *         符合 switch.spec.md 尺寸表;而且覆蓋清單(scripts/switch-thumb-ring-inventory.json,由本閘 --write-inventory 全掃量出)裡每一則 story

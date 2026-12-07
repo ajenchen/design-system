@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/references/naming-conventions.md#檔案 / 資料夾 「| 元件資料夾 | PascalCase | `Button/`、`DatePicker/`、`NumberInput/` |」 sha:c743653cf739
+ * @implements packages/design-system/ds-canonical/references/naming-conventions.md#檔案 / 資料夾 「| 元件檔案 | kebab-case | `button.tsx`、`date-picker.tsx`、`number-input.tsx` |」 sha:c743653cf739
+ * @implements packages/design-system/ds-canonical/references/naming-conventions.md#檔案 / 資料夾 「| Demo / non-export helper 檔 | `_` prefix + kebab-case」 sha:c743653cf739
  * @gate-contract
  *   保證: 元件資料夾與主檔的命名結構一致(資料夾 PascalCase / 檔名 kebab-case / 主檔名對應資料夾名)。
  *   紅: 非 PascalCase 的資料夾、或缺對應主檔 → 列出並 exit 1(--selftest 以合成的 dataGrid /

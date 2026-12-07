@@ -2,6 +2,9 @@
 name: knowledge-prune
 description: Prune governance sprawl across provider-neutral instructions / specs / skills / hooks / memory / settings. Finds duplicate rules (Rule-of-3), dead hooks from the Git-owned provider telemetry state, stale memories, over-concrete bug case studies that should abstract to meta, and contradictions across homes. Enforces per-file budgets and quantifies quarterly retire rate without forcing deletion. Invoke when session_start says the last prune is > 180 days old or governance exceeds its documented budgets(both are session_start checks), or when release:status lists zero-catch retirement candidates. Auto-chained by /design-system-audit --deep Phase 4.5.
 ---
+<!-- @implements AGENTS.md#治理 canonical 「**Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 `/knowledge-prune`)」 sha:5b250d674330 -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M14 「**Governance auto-trigger**:`session_start_governance_check.sh` 檢查 hook / memory / AGENTS.md / 上次 prune 達標 → 自動 inject /knowledge-prune directive」 sha:025e5ffdc52f -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:2c04a8e8738e -->
 
 # Knowledge Prune — 治理反膨脹 skill
 
@@ -67,6 +70,7 @@ memory files      N              per-file ≤100
 依維度分 sub-agent 並行跑(D5–D10 細節在 references/prune-dimensions-d5-d10.md);**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
 
 #### D1 — Duplicate across homes(Rule-of-3)
+<!-- @implements AGENTS.md#治理 canonical 「(2) **Rule-of-3**:同概念 ≥ 3 處 → 選 SSOT 其他 pointer」 sha:5b250d674330 -->
 
 Scan:同概念(同 keyword / 同 canonical)出現在 ≥ 3 個不同 home 寫完整 rule?
 
@@ -78,6 +82,8 @@ Example violations(historic — 2026-05-22 prune verify 後均已收斂為 point
 **Output**:duplicate cluster 清單 + 建議 SSOT home。
 
 #### D2 — Dead & stale(fire / edit recency)
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:2c04a8e8738e -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95 -->
 
 - **Dead hooks**:跑 `npm run audit:hook-quality`(= `scripts/audit-hook-quality.mjs`,讀 Git-owned provider telemetry `${GOVERNANCE_STATE_DIR}/hook-fires-per-hook.jsonl`,產 report → `<absolute-git-dir>/governance-runtime/evidence/audit/hook-quality-report.json`:每支 hook 的 `fires6mo` / `firePerDay` / `classification`(hot / warm / cool / dead / not-instrumented / dispatched / orphan / unknown)/ `retireCandidate`)。6 月 0 fire 的 hook 名 → retire 提名(report 已標 `dead`)
   - **⚠️ 先決條件:遙測預設是關的,關著的時候這一維產不出任何東西。** `packages/design-system/ds-canonical/hooks/_log-fire.sh` 開頭是 `[ "${GOVERNANCE_TELEMETRY_OPT_IN:-0}" = "1" ] || return 1`,而 `infra/governance/lib/managed-host-assurance.mjs:1620` 與 `scripts/governance-check.mjs` 的 CI 重播子行程環境明寫 `'0'` —— 也就是說**一般情況下沒有任何 hook 在寫這份 log**,零筆是預設狀態不是觀察結果。
@@ -92,6 +98,8 @@ Example violations(historic — 2026-05-22 prune verify 後均已收斂為 point
 **Output**:retire 候選 + rationale(`fire=0 / last_edit=2025-10 / 被 M14 吸收`)
 
 #### D3 — Over-concrete case studies
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#判斷 meta-principle 是否漏寫的 test 「**先評估 meta-merge 既有 M-rule(velocity ≤ 3/quarter,單 M-rule 必吸收 ≥ 3 prior bugs)**」 sha:124491dcee50 -->
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「同類 bug 反覆糾正 = meta 層沒抓住」 sha:bf5d58ccf74c -->
 
 Scan:Meta-Pattern / spec / memory 條目是「單次 bug 敘述」而非「meta 抽象」?
 
@@ -104,6 +112,8 @@ Example:
 帶 `@watch` 的 M-rule 去留(升 sharp keep / 降級)用 references/prune-dimensions-d5-d10.md「D3 補充 — @watch 判法」數證據。
 
 #### D4 — Cross-home contradiction
+<!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#核心原則 「編輯 spec 必交叉比對相關 spec + Storybook,確認無矛盾 / 術語一致 / 無重複」 sha:6901b638ceaa -->
+<!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#核心原則 「與既有 spec 有邏輯衝突 / 概念混淆 → 主動提出討論,不默默改 / 不迴避」 sha:6901b638ceaa -->
 
 Scan:`AGENTS.md` canonical vs spec.md vs skill reference 描述同概念時**語義衝突**(非表達差異)?
 

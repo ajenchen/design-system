@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**模型**(user 2026-12-01 定,BL-159):每一列的高 = 取大者(**標準列高 x**, 內容 + 由 x 推出的上下內距)」 sha:62709eafceca
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**會長高的範圍決定對齊的單位**(0.1.0-beta.160 BL-168 (8)(9)):整欄都可能長高(上面兩種)→ 整張表照第一行規則,只看欄定義;只有某些列在某些時候會長高 → 只有那一列照第一行規則(內容齊頂、多的往下長;勾選框、列尾操作、展開箭頭在第一行槽,拖曳把手照「Row drag」在列中心),其他列照整張表的對齊、完全不動」 sha:62709eafceca
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「每一格、列尾操作、浮層編輯器的對齊只讀 `resolveRowVerticalAlign`」 sha:62709eafceca
 // audit-data-table-row-mode-ssot.mjs — DataTable 列高只有一套、每一格讀自己那一列的對齊
 //
 // 0.1.0-beta.160(BL-168 (3)(7),規劃檔 governance/planning/2026-12-01-datatable-row-height.md 5.6 (3a)(7)):

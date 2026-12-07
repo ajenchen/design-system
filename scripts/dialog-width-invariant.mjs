@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#寬度檔位 「檔位與數字都是**最大寬** —— 實際寬 = min(檔位或數字, 所在區塊寬 − 2 × `--layout-space-viewport-inset`(48))。窄了往內縮、四邊至少 48;**沒有下限**」 sha:e4bfd9e1566a
  * @gate-contract
  *   保證: DialogContent 的寬度照 `components/Dialog/dialog.spec.md`「寬度檔位」走(2026-11-15 A18;user 2026-11-11「對話框寬:訂檔位」,
  *         定義 = AI 建議、user 2026-11-15「其他的部分照你建議我沒有意見」採納):

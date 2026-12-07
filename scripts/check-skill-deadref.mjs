@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q — Fork-shipped packaging integrity 「`node scripts/check-skill-deadref.mjs --check`(禁 provider instruction 的 brittle line ref」 sha:4e766328325a
 // check-skill-deadref.mjs — provider-view cross-ref integrity lint(2026-05-30 ship;precise form)
 //
 // Why: 2026-05-30 抓出 skill/reference 引用「CLAUDE.md「<section>」」但該 section 已改名/刪除

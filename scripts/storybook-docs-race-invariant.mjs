@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Storybook docs 生命週期競態閘(2026-09-10;user:「剛進 storybook 時,點進範例裡,很常會出現此時不應該出現的選單在左上角…重新整理又會變正常」)
- *
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「觸發點被藏起來(`display:none` 祖先 / keep-mounted 收起 / 隱藏的 docs 分頁 / 虛擬捲動回收)或卸載時,**浮層不得被畫出來**」 sha:dfb975578eb7
  * 根因(Storybook 8.6.18,`@storybook/core/dist/preview-api/index.js:4985-5000`;10.6.9 同一段在 `storybook/dist/preview/runtime.js` 36454-36472,形狀不變):`CsfDocsRender.renderToElement` 先 `await` DocsRenderer chunk、
  * `DocsRenderer.render` 再 `await` @mdx-js/react chunk,兩段 await 之後都不再檢查這次 render 是否已被 teardown;teardownRender 要等第一段 await
  * 之後才掛上,所以 user 在 Docs 頁載入中點進 story 時 teardown 根本沒東西可取消 → docs 在 `#storybook-docs[hidden]` 裡渲染成殭屍,

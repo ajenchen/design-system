@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#滑過才出現的列尾後綴 「**同一區塊裡每個選項滑過時出現的操作都一樣**,才用滑過才出現。」 sha:fd79fa0965da
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#滑過才出現的列尾後綴 「**停用列例外**:停用的列滑過不出那組操作,不算違反」 sha:fd79fa0965da
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的操作:同一區塊每個選項滑過時出現的操作都一樣(BL-272,2026-12-06)
 // ═══════════════════════════════════════════════════════════════════════════

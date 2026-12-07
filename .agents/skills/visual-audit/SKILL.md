@@ -12,6 +12,8 @@ description: Pixel-level visual audit for design-system components based on user
 This canonical workflow contains a committed inventory of legacy assumptions. Resolve them exactly as follows; an unavailable resolution or inventory drift is `ADAPTER-BLOCKED`:
 
 - `provider-surface-path`: Resolve legacy repository paths through generated views while treating ds-canonical as the semantic owner.
+<!-- @implements AGENTS.md#稽核 canonical 「| 2 Daily dev | bug / refactor / 文字改 | git diff + direct consumer | `visual-audit --scope=changed`(default) |」 sha:899ed713ee1e -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」 sha:0bdeb2e485e5 -->
 
 # Visual Audit — screenshot-based pixel-level 稽核
 

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「兩顆按鈕是兩件事、兩個位置。「恢復預設」= 回到**產品存的那一份**」 sha:9e13ae994ddc
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「「清除全部」= 清掉全部條件(篩選回到 `createEmptyFilterTree(mode)`、排序回到 `[]`),「加篩選 / 加排序」那一排**靠最右**(左右兩端對齊,右緣貼 SurfaceBody 內距右緣)」 sha:9e13ae994ddc
  * @gate-contract
  *   保證: DataTable 排序面板(`DataTableSortManager`)與篩選面板(`DataTableFilterPanel`)的「恢復預設」與「清除全部」照
  *        `packages/design-system/src/components/DataTable/data-table.spec.md` L4「Header 恢復預設 / 清除全部」:

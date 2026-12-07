@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#Independent second opinion 「**Binding 不可用 → 只把該 claim 標 `REVIEW-BLOCKED`,不阻擋其他事**」 sha:892c341a1cd9
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-adaptive-independent-review 「Unknown providers and author/peer collisions fail REVIEW-BLOCKED or ADAPTER-BLOCKED.」 sha:d9dc2fe59557
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'

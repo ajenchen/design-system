@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「**不畫外框**;指示 = **邊框轉主色 1px**(長相與可編輯的同一個欄位一樣),**只在鍵盤聚焦時畫 —— 滑鼠點不變**」 sha:9e16c5f7d9ca
  * @gate-contract
  *   保證: 唯讀欄位滑鼠點**不變**、鍵盤進來才出 1px 主色邊框(focus-canonical.md 規則二「唯讀的 Field 控件」列;
  *        field-controls.spec.md「Focus 行為」readonly 段;user 2026-11-11 逐字「確認 polaris真的就是這樣的話那就照你建議」)——

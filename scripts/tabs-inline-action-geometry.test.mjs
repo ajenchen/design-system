@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「trigger 完全不相交時不 render action；部分相交時僅在 canonical trailing action slot 完整可見才 render。**禁 clamp** action 到 viewport 內」 sha:04c2e916c4b1
 // Focused product-geometry unit test; Storybook interaction coverage owns browser integration.
 
 import assert from 'node:assert/strict'

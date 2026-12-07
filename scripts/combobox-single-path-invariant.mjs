@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/Combobox/combobox.spec.md#單一路徑（不分裝置） 「Combobox **只有一條實作**」 sha:bc5156470072
 /**
  * 不變式:**Combobox 只有一條路徑 —— 觸控裝置看到的跟桌機完全一樣。**
  *

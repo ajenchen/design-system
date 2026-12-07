@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫、mktemp 後驗非空」 sha:b4d9572b8afb
  * @gate-contract
  *   保證: hook 測試(packages/design-system/ds-canonical/hooks/tests/*.sh)裡每一個 `mktemp -d` 都存進變數,
  *         而且緊接著的下一個敘述就驗「非空、而且是目錄」,驗不過就 exit 整支測試 —— 空字串永遠沒有機會被拿去 cd / git init / rm

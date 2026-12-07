@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q 「provider plugin manifests valid」 sha:4e766328325a
 // plugin-structure-validate.mjs — Phase 5 Claude plugin structure E2E check
 //
 // Validates plugin distribution structure(per Anthropic plugin spec)before publish:

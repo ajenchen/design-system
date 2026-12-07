@@ -6,6 +6,9 @@ description: Build UI prototypes / MVPs via a structured UX workflow — benchma
 <!-- _generated: canonical provider skill projection; source: skills/prototype/SKILL.md; provider: claude; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
+<!-- @implements AGENTS.md#稽核 canonical 「**Stakeholder-visible artifact**(prototype / 元件 merge / 產品 demo)**必過 code + visual 雙層 audit**(搭配 M6+M10)」 sha:899ed713ee1e -->
+<!-- @implements AGENTS.md#元件完成 + Exploration 「比稿 `src/explorations/`(`*.v1.stories.tsx` + `notes.md`,定案才升級 patterns/ 或 components/)」 sha:3b1de36a379b -->
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「每個設計決策都要能回答「Polaris / Material / Atlassian / Ant / Carbon / Apple HIG 怎麼做?」」 sha:bf5d58ccf74c -->
 
 # Prototype Workflow
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2 「**最多穿過四層**沒有標記、也不是巢狀容器的包層」 sha:ea537b78f217
  * @gate-contract
  *   保證: packages/design-system/src/tokens/layoutSpace/layoutSpace.css 裡「容器自己判上下內距」的七組 :has() 選擇器
  *         (底 bounded → loose、底 unbounded → 0、底 control-row → tight(BL-081 後面接 footer;BL-082 起不論接不接 footer)、頂 unbounded → 0、

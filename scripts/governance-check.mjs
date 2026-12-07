@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」 sha:546c6e389690
 // Provider-neutral consumer hard gate. Read-only by construction: no install, repair, refresh,
 // registry lookup, or generated-file write. `--content-debt-proposal` only computes the next
 // content-debt baseline (record / prune) or the complete per-finding listing (list) into the JSON

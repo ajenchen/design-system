@@ -1,4 +1,8 @@
 #!/bin/bash
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M31 「(4)每個 finding 都附 owner path/精確證據/reasoning，未證實即撤回」 sha:93d0c754eb00
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M31 「(5)closed synthesis 比較兩份 content-addressed artifact，agree 時補齊缺漏，disagree 時以 canonical evidence 較強者勝」 sha:93d0c754eb00
 set -uo pipefail
 # M31 機械強制:Adversarial dual-track 5-step canonical — author / independent peer 每次 collab 必走完整
 # 5-step(各自熟讀 / 各自驗證 / 各自視覺稽核 / cite-based propose / 整合完美版本)。

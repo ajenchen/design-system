@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`scrollbar-color` 重設回 `auto`,所以 Chrome / Edge 的捲軸配色**完全由 `color-scheme` 決定**。」 sha:1aa4c141d087
 /**
  * `color-scheme` 必須跟著 theme 走(2026-09-12)
  *

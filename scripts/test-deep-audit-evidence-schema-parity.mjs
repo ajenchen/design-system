@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=evidence-provenance-and-parity 「Deterministic, hook, model, CI and provider-runtime evidence share closed schema and immutable subject bindings」 sha:0221508a8027
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'

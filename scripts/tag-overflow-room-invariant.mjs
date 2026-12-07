@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「以量測為基礎:計算可用寬度,依序放入 Tag,放不下的隱藏。**每一個輸入都量真的,不猜**」 sha:b39a184e6e67
  * @gate-contract
  *   保證: 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯態、PeoplePicker 標籤模式、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)
  *        **每一格畫出來的畫面**都不會「還有空位卻顯示 +N」,也不會畫出數字對不上的樣子(看得見的 Tag + N ≠ 總數、Tag 全收了卻沒有 +N)——

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「DataTable 列拖曳把手(`z-20`,`position: fixed`,portal 到表格旁的浮層宿主」 sha:6f909bfc3d2c
 // ═══════════════════════════════════════════════════════════════════════════
 // DataTable 列拖曳把手的層級:在表格內容之上、在並存遮罩之下(BL-099,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════

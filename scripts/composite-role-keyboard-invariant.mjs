@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤 「**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**」 sha:141ba1cd59bc
 /**
  * @gate-contract
  *   保證: 任何宣告 composite 角色(grid/listbox/tree/tablist/menu/menubar/radiogroup/treegrid)的檔案,同檔案裡拿得出方向鍵或焦點管理的證據;拿不出來就是對輔助科技的空頭承諾
