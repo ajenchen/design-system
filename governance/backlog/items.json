@@ -6022,7 +6022,9 @@
         "2026-12-07 0.1.0-beta.161 radix 包再驗(wp/radix fe117ce2):核對者抓到的破壞性回歸 —— 靠視窗底右鍵,放開落在「刪除」並執行 —— 已在 DS 層修(打開選單的那一下放開不選項目,按住拖選照舊);根因 = popper 1.3 錨點改 callback ref → 第一格就定位 + 進場滑入蓋到指標 + Radix MenuItem 對沒在它身上按下的放開補 click;新項 BL-306",
         "2026-12-07 0.1.0-beta.161 vis 包(wp/vis 37b20c33):重拍 job run 47701350281(pkg/b161 e0d0b1f4)第 17 步「Instrument stability」紅的原因不是截圖不穩 —— 那一步跑一般模式的 visual-audit,結束碼含幾何 / 對比斷言(scripts/lib/visual-audit-exit-policy.mjs:20);b161 比 b160 多 2 條幾何違規,都是鎖檔換版改了 DOM:chip-展示--default 的 `#storybook-root [role=\"group\"]` 選不到(@radix-ui/react-toggle-group 1.1.11 → 1.2.2,type=multiple 的根 role 改 toolbar,dist/index.mjs:32)、accountmenu-展示--open-snapshot 的 `[role=\"menu\"] [role=\"presentation\"]` 多選到捲動區內層包裝(@radix-ui/react-scroll-area 1.2.10 → 1.4.1,dist/index.mjs:208,高 161 → [161,32,32,32,32])。b160(eae97767)同一份斷言 0 條。",
         "2026-12-07 本機量測(同一支 visual-audit、示範圖走真站、145 場景):b161 連拍兩次 0 張不是逐位元組相同、b160 連拍兩次 0 張、b161 CPU ×4 降速再拍一次對未降速 0 張;storybook 重建兩次只有 build-info.json / project.json 不同。scripts/visual-assertions.json 兩個選擇器改指回原本量的元素(期望值與斷言類型不動):舊選擇器在 b161 紅、新選擇器綠,新選擇器注入 gap 12px → 紅、標題列 padding-top 12px → [37.09,32,32,32] 紅;照第 16 → 17 步在拋棄式複本重跑:修前斷言 16 rc=0 / 17 rc=1(幾何 2、像素超預算 0),修後 16 rc=0 / 17 rc=0(五個計數全 0、145 張 diffPixels 全 0)(reports/vis-impl.md)。",
-        "2026-12-07 b160 → b161 在 145 個 curated 場景的畫面差異(本機兩份建置各拍一次逐張比):只有 BL-270 箭頭線寬 5 張(button-state-behavior、dropdownmenu-basic / groups / item-hover / open-snapshot;各 22–38 個像素、pixelmatch 0.1 判 0);Radix 升版、radix 包修正、BL-266 Tag 高度寫法 0 張。12-03 排程紅(run 47021000950,main f7f55380)紅在第 8 步「Install and audit with the lock-verified npm runtime」,不是視覺比對(只讀 jobs API 的步驟結論,未讀日誌)。只剩:合併前在 pkg 分支重推重拍請求,讀回第 17 步綠與審核包(apply-approved-baselines.mjs 把 scripts/visual-assertions.json 算進「拍照後被改要重拍」)。"
+        "2026-12-07 b160 → b161 在 145 個 curated 場景的畫面差異(本機兩份建置各拍一次逐張比):只有 BL-270 箭頭線寬 5 張(button-state-behavior、dropdownmenu-basic / groups / item-hover / open-snapshot;各 22–38 個像素、pixelmatch 0.1 判 0);Radix 升版、radix 包修正、BL-266 Tag 高度寫法 0 張。12-03 排程紅(run 47021000950,main f7f55380)紅在第 8 步「Install and audit with the lock-verified npm runtime」,不是視覺比對(只讀 jobs API 的步驟結論,未讀日誌)。只剩:合併前在 pkg 分支重推重拍請求,讀回第 17 步綠與審核包(apply-approved-baselines.mjs 把 scripts/visual-assertions.json 算進「拍照後被改要重拍」)。",
+        "2026-12-07 0.1.0-beta.161 vis2 包(wp/vis2 8fc563c5):第二次重拍 run 47713406771(pkg/b161 61b84bd9)第 17 步再紅的原因 = 合回 5555f083 時 scripts/visual-assertions.json 衝突取了另一包的版本,那份只改了 AccountMenu 等高那條(選擇器 :not([data-radix-scroll-area-viewport] > *),與 vis 包等價),Chip 間距那條仍是 #storybook-root [role=\"group\"] —— toggle-group 1.2.2 多選根是 toolbar → selectorMissing。本機照第 16 → 17 步在 61b84bd9 重跑:16 rc=0、17 rc=1,幾何違規 1(就是這條)、對比 / render / diff error 0、像素 145 張 diffPixels 全 0;8fc563c5 把選擇器改回 [role=\"toolbar\"] 後(判準與期望值不動),同一個 Chip 場景 rc=0。",
+        "同包 M32 第四問(機器慢時還綠嗎):CDP Emulation.setCPUThrottlingRate 4×(對照組:同一段 JS 2e7 迴圈 19ms → 76ms → 18ms,節流真的掛上;跑時每頁 74–126ms)在 8fc563c5 照第 16 → 17 步跑:16 rc=0、17 兩次結果見 reports/vis-impl.md §8.3。"
       ]
     },
     {
@@ -7488,17 +7490,20 @@
       "id": "BL-308",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "verifiedAt": "eae977678",
       "rootCause": "rebake-stability-step-verdict-includes-content-assertions",
-      "title": "重拍 job 第 17 步名叫「儀器穩定」,判定卻是一般模式的整個結束碼(含幾何 / 對比斷言、預算 0.5%),紅了之後歸因與審核包都不做,而且看不到日誌時分不出是不穩還是內容斷言 —— 0.1.0-beta.161 因此把 2 條幾何違規當成「重拍後立刻再比不穩」查了一整包",
+      "title": "只剩:把重拍 job 第 17 步「儀器穩定」的判定拆成穩定性(diff 預算 / diff error / render error)與內容斷言(幾何 / 對比,排在審核包之後照樣讓 job 紅)兩步 —— 指名那一半已做(0.1.0-beta.161 vis2:visual-audit 在 GitHub Actions 下逐項印 ::error,workflow 不再用 tail 截掉)",
       "valueGate": "recordOnly",
       "suggestion": "照 M37 把「穩定性」與「內容斷言」分成兩個判定:穩定性那一步只看 diff 預算 / diff error / render error(或照 workflow 註解「任何一張不是 0%」收緊成逐位元組),幾何 / 對比另成一步、排在審核包之後照樣讓 job 紅(判準不放寬);另讓 visual-audit 在 GitHub Actions 下對紅的類別印 `::error::` 註記(點名類別與場景),協調者不下載日誌也能從 check-runs annotations API 讀到原因。價值閘 recordOnly:這次的紅已由修選擇器解掉,沒有 user 看得到的錯;再發生時花的是診斷成本。",
       "evidence": [
         ".github/workflows/visual-regression.yml:294-297 第 17 步 `npm run visual-audit -- --scope=all`(一般模式);scripts/lib/visual-audit-exit-policy.mjs:20 一般模式五個計數任一 > 0 就紅(contrast / geometry / diffBudget / render / diffErrors);第 16 步(--update-baseline)照同檔 :19 只看 render error",
         ".github/workflows/visual-regression.yml:249 註解「重拍完立刻再比一次,任何一張不是 0% 就整個 job 紅」;實際預算 scripts/visual-audit.mjs:106 PIXEL_DIFF_PCT_BUDGET = 0.5",
         "infra/governance/test/ci-workflow-scope.test.mjs:717-723 斷言穩定性步驟用不帶 --update-baseline 的 `visual-audit -- --scope=all` 且失敗要讓 job 紅 —— 拆步驟要一起改這條",
-        "run 47701350281 jobs API:第 16 步 success、第 17 步 failure、第 18–20 步 skipped、第 21 步上傳 visual-regression-diffs;vis 包本機:b161 幾何違規 2、像素差 0"
+        "run 47701350281 jobs API:第 16 步 success、第 17 步 failure、第 18–20 步 skipped、第 21 步上傳 visual-regression-diffs;vis 包本機:b161 幾何違規 2、像素差 0",
+        "2026-12-07 0.1.0-beta.161 vis2 包(wp/vis2 8fc563c5、f107c30a):scripts/lib/visual-audit-annotations.mjs(新)把讓結束碼變 1 的每一項印成 `::error title=visual-audit::<名稱> <種類> <數字>`(上限 20 行 + 彙總;重拍模式只指名 render error,照 lib/visual-audit-exit-policy.mjs 同一張表,判準一字不改),visual-audit.mjs 只在 GITHUB_ACTIONS=true 時印,0 個場景 / 斷言檔壞 / Storybook 沒起來 / 例外也各印一行 instrument-fail;scripts/ci-tail-keep-annotations.mjs(新,@gate-contract)取代 visual-regression.yml 四處 `| tail -N`(原本會把指名行截掉),selftest 進 ci.yml 容器 job。",
+        "兩面:本機 GITHUB_ACTIONS=true、61b84bd9 的斷言檔跑 --scope=component:Chip --no-diff → rc=1,印出「::error title=visual-audit::design-system-components-chip-展示--default ChipGroup chip 間距 = gap-2(8px) geometry:selectorMissing matched=0」;選擇器改回 toolbar 後同一條指令 rc=0、0 行指名。判定表 scripts/test-visual-baseline-review.mjs(指名項數 = 結束碼看的計數;把幾何那段拿掉 → 紅)、infra/governance/test/ci-workflow-scope.test.mjs(穩定性那步退回 tail -12 → 紅);ci-tail-keep-annotations --selftest 把行首判斷改壞 → 4 條紅。",
+        "沒做:穩定性與內容斷言拆兩步(本包規格只到指名);workflow :249 註解「任何一張不是 0%」與實際預算 0.5% 不一致仍在。"
       ]
     }
   ]
