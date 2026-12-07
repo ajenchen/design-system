@@ -35,7 +35,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const POLICY_PATH = resolve(SCRIPT_DIR, '../packages/design-system/ds-canonical/references/repository-hygiene-policy.json')
 const CLASSIFICATION_RELATIVE_PATH = 'infra/governance/protected-root-classification.json'
-/** 「快到期」的提醒窗(只印、不紅)。@value-source: packages/design-system/ds-canonical/references/repository-hygiene.md(「到期前 30 天起」) */
+/** 「快到期」的提醒窗(只印、不紅)。@value-source: packages/design-system/ds-canonical/references/repository-hygiene.md:79 「到期前 30 天起在 release:status 列為快到期」 */
 const IA_DUE_SOON_DAYS = 30
 
 function indexHoldsDeclaredSymlink(root, path, declaredTarget) {
@@ -163,9 +163,9 @@ function makeProtectedClassifier(entries) {
   }
 }
 
-// @value-source: packages/design-system/ds-canonical/references/repository-hygiene.md(「一個資料夾直接放的非生成檔超過 200 個」)
+// @value-source: packages/design-system/ds-canonical/references/repository-hygiene.md:75 「一個資料夾直接放的非生成檔超過 200 個就紅」
 export const MAX_DIRECT_FILES = 200
-// @value-source: packages/design-system/ds-canonical/references/repository-hygiene.md(「只讀 4 MiB 以下的文字檔」)
+// @value-source: packages/design-system/ds-canonical/references/repository-hygiene.md:78 「引用索引只讀 4 MiB 以下的文字檔」
 const TEXT_LIMIT_BYTES = 4 * 1024 * 1024
 const PATH_TOKEN = /[A-Za-z0-9_@.\-/一-鿿]+/g
 const MODULE_SPECIFIER = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+|@import\s+(?:url\()?)['"]([^'"\n]+)['"]/g

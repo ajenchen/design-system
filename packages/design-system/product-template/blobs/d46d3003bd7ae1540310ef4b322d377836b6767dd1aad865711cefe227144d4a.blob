@@ -4,6 +4,8 @@ import { lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
+  NPM_RUNTIME_DOWNLOAD_BACKOFF_MS,
+  NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT,
   NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS,
   NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS,
   NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION,
@@ -1137,8 +1139,10 @@ export function evaluateVerifiedHighVulnerabilityAudit({
 // 才有新的一輪)。只對「advisory 端點的暫時性網路錯誤」重試,上限 3 次、退避 2s/4s;真正的漏洞發現、格式錯誤、
 // spawn 錯誤一律不重試;用盡仍 fail closed,訊息帶 attempts。判定抽成純函式 `isTransientAdvisoryEndpointFailure`,
 // 測試兩面對照(該重試的一筆、不該重試的一筆)。
-export const GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT = 3
-export const GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS = 2_000
+// 上限與退避只住 verified-exact-npm-runtime.mjs 的下載重試那一份(那邊旁註:與 09-24 npm audit 的 ECONNRESET 同一族;
+// 0.1.0-beta.161 trig2c,BL-279 同值只留一份)。依賴邊本來就在(上方 import),不是新的
+export const GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT = NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT
+export const GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS = NPM_RUNTIME_DOWNLOAD_BACKOFF_MS
 const TRANSIENT_ADVISORY_REASON = /ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|socket hang up|network timeout|\b50[234]\b/i
 export function isTransientAdvisoryEndpointFailure(error) {
   const text = String(error?.message || '')

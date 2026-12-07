@@ -39,12 +39,12 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
-const EDGE_TOLERANCE_PX = 1
 // 開啟 story 後要求版面連續靜止幾個影格才量(C 段量左緣幾何;D / E 段的選單是 defaultOpen,要等開啟動畫跑完)
 const SETTLE_FRAMES = 10
 // 開著的下拉面板(D / E 兩則 story 是 defaultOpen:等的是面板本身,不是「根節點有東西」)

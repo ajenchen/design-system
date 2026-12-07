@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
-  classifyShouldFire, defenseMergeStop, dueAiSkills, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
+  classifyShouldFire, defenseMergeStop, dueAiSkills, dueHumanReviews, readThresholdLedger, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, newestDeepAuditEvidence, openItemsMentioning, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries,
 } from './lib/defense-health.mjs'
@@ -208,6 +208,42 @@ test('人為觸發的「該由人看」(dueHumanReviews):碰到宣告的路徑�
   assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: null, lastRun: none })[0].state, 'unmeasured')
   assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: () => ({ state: 'unreadable', reason: '壞檔' }) })[0].state, 'unmeasured')
   assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: () => { throw new Error('EACCES') } })[0].state, 'unmeasured')
+  // chained:沿用 parent 的路徑條件、比自己的執行紀錄(parent 自己跑過不算 child 跑過);parent 不在 rows(機械觸發)→ 不另提
+  //(BL-279 0.1.0-beta.161 trig2c:humanRowsWithoutDue 收掉時加的兩種寫法)
+  const child = { id: 'skill:ux-audit', humanDue: { when: 'chained', parent: 'skill:component-quality-gate', source: { file: 'x/SKILL.md', quote: 'auto-invoked by `/component-quality-gate` Phase 4.5' } } }
+  const lastRunOf = (skill) => (skill === 'component-quality-gate' ? { state: 'read', at: at('2026-12-07T00:00:00Z') } : { state: 'none' })
+  const chainedOut = dueHumanReviews({ rows: [gate, child], branchChanges: changes, lastRun: lastRunOf })
+  assert.deepEqual(chainedOut.map((item) => [item.skill, item.state]), [['component-quality-gate', 'ok'], ['ux-audit', 'due']], 'child 比自己的紀錄,不吃 parent 的')
+  assert.deepEqual(chainedOut[1].files, ['fixture/components/Rating/rating.spec.md'], 'child 沿用 parent 的 added + endsWith')
+  assert.match(chainedOut[1].reason, /跟著 skill:component-quality-gate 的條件/)
+  assert.deepEqual(dueHumanReviews({ rows: [gate, child], branchChanges: edits, lastRun: none }), [], 'parent 條件不成立 → child 也不列')
+  // N5(0.1.0-beta.161 trig2c 規格核對;user 2026-12-07「確保不需要我看的就不要給我看」):chained 是 AI 執行的稽核,
+  // 併進 parent 那一行寫「連帶該跑」,不另印「該由人看」;child 跑過就不再出現;parent 不在結果裡時自己一行、字樣「該跑」
+  assert.equal(chainedOut[1].chainedTo, 'component-quality-gate')
+  const bothDue = formatDefenseHealthLines({ schedules: null, humanReviews: dueHumanReviews({ rows: [gate, child], branchChanges: changes, lastRun: none }), humanRowsDeclared: 2 }).join('\n')
+  assert.match(bothDue, /👀 \/component-quality-gate:該由人看\(不擋\).*連帶該跑.*\/ux-audit/)
+  assert.doesNotMatch(bothDue, /\/ux-audit:該由人看/, 'chained 列不印成「該由人看」')
+  assert.equal(bothDue.split('\n').filter((line) => line.includes('/ux-audit')).length, 1, 'child 併在 parent 那一行,不另起一行')
+  assert.match(formatDefenseHealthLines({ schedules: null, humanReviews: chainedOut, humanRowsDeclared: 2 }).join('\n'), /ⓘ \/component-quality-gate:.*連帶該跑.*\/ux-audit/, 'parent 跑過、child 沒跑 → parent 那一行仍帶連帶該跑')
+  const allRan = dueHumanReviews({ rows: [gate, child], branchChanges: changes, lastRun: () => ({ state: 'read', at: at('2026-12-08T00:00:00Z') }) })
+  assert.doesNotMatch(formatDefenseHealthLines({ schedules: null, humanReviews: allRan, humanRowsDeclared: 2 }).join('\n'), /ux-audit/, 'child 跑過 → 不再出現')
+  assert.match(formatDefenseHealthLines({ schedules: null, humanReviews: [chainedOut[1]], humanRowsDeclared: 1 }).join('\n'), /🔧 \/ux-audit:該跑\(AI 執行,不擋;跟著 \/component-quality-gate\)/)
+  const orphanChild = { ...child, humanDue: { ...child.humanDue, parent: 'skill:design-system-audit' } }
+  assert.deepEqual(dueHumanReviews({ rows: [orphanChild], branchChanges: changes, lastRun: none }), [], 'parent 是機械觸發(不在人為列裡)→ 跟著 parent 跑,不另提')
+  // runBy: 'ai'(0.1.0-beta.161 trig2c 價值閘 ③;canonical-reviewer「use after material canonical edits」):路徑條件照常算,
+  // 但印「🔧 該跑(AI 執行)」,不印「👀 該由人看」;跑過 → ⓘ;讀不到 → 量不到
+  const aiReviewer = { ...reviewer, humanDue: { ...reviewer.humanDue, runBy: 'ai' } }
+  const aiOut = dueHumanReviews({ rows: [aiReviewer], branchChanges: changes, lastRun: none })
+  assert.deepEqual(aiOut.map((item) => [item.skill, item.state, item.runBy]), [['canonical-reviewer', 'due', 'ai']])
+  const aiLines = formatDefenseHealthLines({ schedules: null, humanReviews: aiOut, humanRowsDeclared: 1 }).join('\n')
+  assert.match(aiLines, /🔧 \/canonical-reviewer:該跑\(AI 執行,不擋\).*work-process\.md.*--record-run=canonical-reviewer/)
+  assert.doesNotMatch(aiLines, /canonical-reviewer:該由人看/, 'runBy ai 不印成「該由人看」')
+  assert.match(formatDefenseHealthLines({ schedules: null, humanReviews: dueHumanReviews({ rows: [aiReviewer], branchChanges: changes, lastRun: ran('2026-12-06T01:00:00Z') }), humanRowsDeclared: 1 }).join('\n'), /ⓘ \/canonical-reviewer:上次執行紀錄晚於/)
+  assert.match(formatDefenseHealthLines({ schedules: null, humanReviews: dueHumanReviews({ rows: [aiReviewer], branchChanges: null, lastRun: none }), humanRowsDeclared: 1 }).join('\n'), /⚠️ \/canonical-reviewer:量不到/)
+  // requested:只在 user 要求時跑,沒有檔案改動可比 → 不提(也不量不到)
+  const service = { id: 'skill:prototype', humanDue: { when: 'requested', source: { file: 'x/SKILL.md', quote: 'Invoke via /prototype ONLY when user explicitly uses the words' } } }
+  assert.deepEqual(dueHumanReviews({ rows: [service], branchChanges: changes, lastRun: none }), [])
+  assert.deepEqual(dueHumanReviews({ rows: [service], branchChanges: null, lastRun: none }), [], 'requested 不靠分支改動,讀不到分支也不列')
   // 印出來:👀 + 記錄指令;不擋(不進 defenseMergeStop)
   const lines = formatDefenseHealthLines({ schedules: null, shouldFire: [], humanReviews: out, humanRowsDeclared: 2 }).join('\n')
   assert.match(lines, /👀 \/component-quality-gate:該由人看\(不擋\).*rating\.spec\.md.*--record-run=component-quality-gate/)
@@ -311,6 +347,22 @@ test('readDefenseHealth:重跑才綠的前一次失敗 job 歸族;job 清單不�
     ]),
   })
   assert.equal(partial.falseReds.ok, false)
+})
+
+test('門檻名單摘要(readThresholdLedger):沒有出處幾個、@value-role 標記幾個各類幾個;讀不到 → 量不到(0.1.0-beta.161 trig2c N3)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'threshold-ledger-'))
+  try {
+    assert.equal(readThresholdLedger(root).state, 'unreadable', '沒有 baseline → 量不到,不當成 0')
+    mkdirSync(join(root, 'scripts'))
+    writeFileSync(join(root, 'scripts', 'gate-reachability-baseline.json'), JSON.stringify({ unsourcedThresholds: ['a.mjs:X_MAX=1'] }))
+    assert.equal(readThresholdLedger(root).state, 'unreadable', '沒有 valueRoles 陣列 → 量不到')
+    writeFileSync(join(root, 'scripts', 'gate-reachability-baseline.json'), JSON.stringify({ unsourcedThresholds: ['a.mjs:X_MAX=1', 'b.mjs:Y_MS=2'], valueRoles: ['c.mjs:W_PX=fixture', 'd.mjs:Z_MS=control-injection', 'e.mjs:V_PX=fixture'] }))
+    const ledger = readThresholdLedger(root)
+    assert.deepEqual(ledger, { state: 'read', unsourced: 2, roles: 3, byKind: { fixture: 2, 'control-injection': 1, 'output-cap': 0 } })
+    const lines = formatDefenseHealthLines({ schedules: null, thresholds: ledger }).join('\n')
+    assert.match(lines, /門檻出處:沒有出處的 2 個.*@value-role\)的 3 個\(fixture 2 \/ control-injection 1 \/ output-cap 0\)/)
+    assert.match(formatDefenseHealthLines({ schedules: null, thresholds: { state: 'unreadable', reason: '壞檔' } }).join('\n'), /⚠️ 門檻出處:量不到\(壞檔\)/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 test('資訊架構(BL-315):讀不到 = 量不到(不當成 0);有違規 = 🔴 並逐條給發現鍵;全綠只印數量;快到期 = 🔔', () => {
