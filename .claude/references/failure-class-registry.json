@@ -182,7 +182,7 @@
    "id": "workflow:a11y-and-size.yml",
    "trigger": "scheduled",
    "reason": "T4",
-   "deviation": "bundle size 只隨 commit 變,照決策表應是 T4 PR CI;目前紅(Calendar 超出預算,nightly 包在改 bundle-budget.json),不得帶紅進 CI —— 修綠後移進 ci.yml、本列改 pr-ci、凍結名單跟著縮",
+   "deviation": "bundle size 只隨 commit 變,照決策表是 T4 PR CI,而且裝得下(2026-11-30 綠的那趟 run 46404587184:build:lib 14 秒、build 3 秒、size-limit 2 秒;PR verify-static 已跑 build:lib 與 build,接上只多 size-limit)。不進 PR 只因為紅:2026-12-07 本機在 80023e65 跑 npx --no-install size-limit 結束碼 1 —— Button 超 6.88 kB、AppShell 超 4.16 kB、Dialog 超 2.83 kB(上限來源 bundle-budget.json sizeLimit 段;實測 governance/planning/2026-12-07-trig2b-trigger-measurements.md);排程最近 6 趟 5 紅(12-06 紅在 Run size-limit;12-01 / 12-02 / 12-04 / 12-05 紅在安裝依賴,步驟結論讀 API,日誌未讀)。超標是 161 的工程回歸、不是產品取捨:BL-270(058858a2)讓 tokens/uiSize/icon-size.ts 在模組層從 item-anatomy 取 ICON_SIZE,Button / Dialog / AppShell 因此把 item-anatomy → Avatar → HoverCard → Radix hover-card 一起打包(2026-12-07 trig2b 規格核對 esbuild 歸因;把那個取值換成常數三項都回到預算內);修法在 packages/design-system/src(畫面不變),交協調者排。不得帶紅進 CI、也不放寬上限 —— 修綠後把 size-limit 接進 ci.yml verify-static 的 build 之後、本列改 pr-ci、凍結名單跟著縮",
    "retire": "size-limit 移進 PR CI 後本 workflow 刪除"
   },
   {
@@ -202,7 +202,7 @@
    "id": "workflow:visual-regression.yml",
    "trigger": "scheduled",
    "reason": "T4",
-   "deviation": "不是預算理由:最近一次綠(run 45620659255,2026-11-25,124 個情境)實測 6.0 分,PR 預算裝得下(60 是 timeout);不進 PR 是因為最近 8 次 7 紅(基準圖漂移,重拍後接受新圖 = 產品語意決策,infra/governance/test/ci-workflow-scope.test.mjs),直接進 PR 會讓每個 PR 紅。歸位:基準圖重拍並經拍板、連 2 次綠後搬進 ci.yml",
+   "deviation": "不是預算理由:最近一次綠(run 45620659255,2026-11-25)整支 6.0 分,另開平行 job 不拉長 PR 牆鐘(2026-12-07 main run 47612195089 最長的 job 1432 秒,規格核對讀回)。不進 PR 是因為排程不穩:最近 10 次排程 9 紅,紅的步驟(API 步驟結論,日誌未讀):「Resolve reference ref」6 次(09-30 – 11-04)、安裝依賴 2 次(11-18 run 44298850362、12-03 run 47021000950)、像素比對 1 次(11-11 run 43009579040)—— 舊寫的「8 次 7 紅是基準圖漂移」不實,像素比對本身只紅過 1 次;比對紅時接受新圖要 user 對圖組說可以改(AGENTS.md「Visual baseline」)。歸位:安裝那一步的儀器失效先修、排程連 2 次綠後搬進 ci.yml(釘死容器的 job,同 container-closed-git)",
    "retire": "像素基準改由 PR CI 分片比對、且一季零捕獲 → 退場"
   },
   {
@@ -576,9 +576,9 @@
   },
   {
    "id": "check:deep-audit/visual-theme-density-matrix",
-   "trigger": "pr-ci",
+   "trigger": "scheduled",
    "reason": "T4",
-   "deviation": "計畫指令 visual-audit.mjs --static --scope=all --matrix=theme-density 沒有任何執行面在跑(PR 跑的是 --scope=changed --no-diff --no-a11y,不是同一件事);全 story × 主題 × 密度的截圖矩陣耗時沒量過。歸位:量過耗時後接進 ci.yml(裝不下就排程 + postSubmitWhy)",
+   "postSubmitWhy": "PR 預算裝不下:2026-12-07 本機在 80023e65 跑計畫那一行實測 997 秒(145 個情境 × 4 格 = 580 張,負載 9 → 66;governance/planning/2026-12-07-trig2b-trigger-measurements.md),是 PR 那一種視覺稽核形狀的十倍以上;PR 只准 --scope=changed --no-diff --no-a11y 一種形狀(infra/governance/test/ci-workflow-scope.test.mjs 的 ALLOWED_VISUAL_AUDIT)",
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
   },
   {
@@ -643,7 +643,7 @@
    "id": "check:deep-audit/bundle-size",
    "trigger": "scheduled",
    "reason": "T4",
-   "deviation": "跟 workflow:a11y-and-size.yml 同一件事:應進 PR CI,目前紅、nightly 包在修預算;修綠後移進 ci.yml、本列改 pr-ci",
+   "deviation": "跟 workflow:a11y-and-size.yml 同一件事(原因、實測、歸位條件寫在那一列):成本裝得下 PR,只因 size-limit 目前紅(Button / AppShell / Dialog 超預算)不得帶紅進 CI;修綠後把計畫指令 npx --no-install size-limit 逐字接進 ci.yml、本列改 pr-ci",
    "retire": "移進 PR CI 後改 pr-ci"
   },
   {
@@ -776,14 +776,104 @@
   }
  ],
  "hookCiCopies": {
+  "block_prototype_imports.py": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_audit_post_report_validator.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
   "check_benchmark_citation.sh": [
    "scripts/benchmark-citation-invariant.mjs"
+  ],
+  "check_canonical_propagation.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_consumer_app_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_consumer_code_quality.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_ds_anchor_preflight.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_dynamic_tailwind_class.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_escape_marker_abuse.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_field_family_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
   ],
   "check_file_size_budget.sh": [
    "packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree"
   ],
+  "check_full_story_visual_interaction_sweep.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_item_list_gap.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_layout_space_magic_numbers.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_naming_and_abstraction.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_opacity_token_usage.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_overlay_open_focus_escape_probe.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_pattern_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_propose_discipline.sh": [
+   "scripts/propose-discipline-ci-invariant.mjs"
+  ],
+  "check_sidebar_avatar_canonical.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_spec_class_drift.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_ssot_header_declaration.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_story_determinism.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_story_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_storybook_addon_packaging.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_tabs_content_chrome_body_double_gap.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_tailwind_wildcard_in_docs.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_wrapper_primitive_schema_drift.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "chrome_header_dispatcher.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "enforce_home_charter.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
   "governance_control_plane.sh": [
    "scripts/governance-build-graph.mjs"
+  ],
+  "post_edit_contract_dispatcher.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "post_edit_dispatcher.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
   ]
  },
  "hookActionGuards": {
@@ -810,6 +900,10 @@
   "check_solo_workflow.sh": {
    "kind": "action",
    "boundary": "判的是 push / 開分支 / PR 動作;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR + required checks);發版同意收據是本機檔(.git/governance-runtime/release-consent),由本機 release:auto 檢查,不是伺服器端"
+  },
+  "check_substantive_edit_approval_preflight.sh": {
+   "kind": "action",
+   "boundary": "判的是這次寫入 / Bash 寫檔有沒有 user 對 exact target + choice 的核准(對話紀錄裡的同意句),核准是對話裡的事實、不進 commit,CI 無從重判;寫入內容只用來分「工程 remediation / 產品 UI 真取捨」。沒有伺服器端邊界;合併前最接近的是發版同意(user 看過預覽說「發版」,本機收據 .git/governance-runtime/release-consent,不是伺服器端)"
   },
   "stop_self_audit.sh": {
    "kind": "action",

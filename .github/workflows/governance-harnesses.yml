@@ -30,6 +30,14 @@ concurrency:
   group: ${{ github.repository }}-governance-harnesses
   cancel-in-progress: false
 
+# 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot;同 ci.yml 檔頭 defaults,
+# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」)。原本沒寫 shell(= `bash -e {0}`,不帶 pipefail);
+# 這支每一步都是單一指令、沒有管線,加上 pipefail 不改任何一步的結果(2026-12-07 逐步查過)。BL-055 讀回時 annotation 只有
+# 「Process completed with exit code 1」、指不出哪支 harness —— 這一層補上。
+defaults:
+  run:
+    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
+
 jobs:
   all-harness:
     name: All-Harness(${{ matrix.part }})

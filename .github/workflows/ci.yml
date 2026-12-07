@@ -14,9 +14,14 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot):步驟仍照
+# `bash --noprofile --norc -eo pipefail` 跑(與原本的 `bash -eo pipefail {0}` 等價)、輸出原樣、結束碼原樣;
+# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」。退回 bash 的 job 各自寫明理由
+#(簽出前就有 run 步驟 / 沒簽到 repo 根);有 working-directory 的步驟自帶往上退回 repo 根的路徑。
+# 由 infra/governance/test/ci-workflow-scope.test.mjs「任何 CI 步驟失敗都留下 check-run 註解」逐 job 斷言。
 defaults:
   run:
-    shell: bash -eo pipefail {0}
+    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
   verify-static:
@@ -49,6 +54,13 @@ jobs:
           # stories 的型別檢查:tsconfig.stories.json 註解宣稱「CI gate 強制」,但 2026-09-08 盤點 grep 全 workflow 為 0 —— 本 PR 自己寫壞的
           # 4 個 story 型別錯就是這樣溜過的(agent-panel logoState / dialog 缺 Story 型別)。
           npm run typecheck:stories
+
+      # 2026-12-07(BL-279 trig2b):根目錄的 production build(tsc -b && vite build)原本只在排程 a11y-and-size.yml 跑 —— 深度稽核 dim 50 的
+      # build-production-app 宣稱 PR CI,PR 卻只跑 apps/template 底下的 build(規格核對再驗 3.5)。只隨 commit 變的確定性檢查(rule-placement.md
+      # 「觸發層級」T4),本機 8 秒(上一步 tsc -b 已建好增量,這裡實際多的是 vite build);指令與 scripts/deep-audit-deterministic-plan.json 的
+      # build-production-app 逐字相同,深度稽核 --from-ci 讀這一步的結果、不在本機重跑。
+      - name: Root production app build
+        run: npm run --silent build
 
       - name: Verify the shipped Storybook manifest
         run: |
@@ -525,6 +537,9 @@ jobs:
           node scripts/test-nested-header-background-invariant.mjs
           # 工作樹沒有暫存殘留、頂層目錄都有宣告用途、symlink 只有宣告過的、相同內容的檔有宣告(repository-hygiene-policy.json);
           # future-reserved 的複查日期一到就紅(現行唯一一筆是 2027-02-20),這是那條規則的用意 —— 2026-11-02 那次到期時它只在夜間跑,PR 沒擋(A121-F8)。
+          # BL-315 資訊架構(同一支閘):全 repo 第一、二層封閉分類與 charter(protected-root-classification.json repositoryAreas)、孤兒 / 混住
+          # 登記帳、重複群組複查日;未分類 / 沒登記 / 過期都紅並指名(scripts/ charter 2027-01-31 到期 = 0.1.0-beta.162 分子資料夾)。
+          # 配對測試一輪合成未分類 + 孤兒 + 重複 + 暫存、--now 釘到期日兩面;全 repo 引用索引讓這兩行合計多約 25 秒 CPU(本機量)。
           node scripts/repository-hygiene-invariant.mjs --profile=authority --check
           node scripts/test-repository-hygiene-invariant.mjs
           # 四個狀態元件的進度 / 步驟填色用 --info,不混 --primary(color.spec.md「Status」段)。
@@ -551,10 +566,11 @@ jobs:
           node scripts/test-exemption-expiry-invariant.mjs
           # 同一份「只在夜間可達」清單裡刻意沒接的(2026-11-20 逐支在 HEAD 上跑過;接紅閘等於讓每個 PR 一起紅,所以紅的先留在夜間、原因記在這裡):
           #   要瀏覽器 —— audit-consumer-a11y 的真瀏覽器對照(audit-a11y 2026-11-26 已接進 verify-browser-a11y;它的欠債清單判定表 2026-11-30 起在上面
-          #     「Registered test scripts nothing was running」跑 --decision-table)。要網路或本機環境 —— check-branch-protection(GitHub API)、check-src-republish(npm registry)、
-          #     check-codex-freshness(讀寫本機 ~/.codex 設定)。
-          #   工具 / 報告,不是閘 —— audit-hook-quality(寫 runtime 報告)、consolidate-audit-material、dispatch-audit-dims、prepare-deep-audit-run、
-          #     run-gate-meta-tests(夜間執行器本身);governance-check 是裝在 consumer repo 的閘,check-plugin-installed 是 consumer 安裝後的提示。
+          #     「Registered test scripts nothing was running」跑 --decision-table)。要網路或本機環境的真查 —— check-branch-protection(GitHub API)、
+          #     check-src-republish(npm registry)、check-codex-freshness(讀寫本機 ~/.codex 設定)—— 仍不在 PR;
+          #   工具 / 報告 —— audit-hook-quality、consolidate-audit-material、dispatch-audit-dims、prepare-deep-audit-run、run-gate-meta-tests、check-plugin-installed。
+          #   2026-12-07(BL-279 trig2b):上面兩類九支裡,除了 run-gate-meta-tests(夜間執行器本身)以外八支的配對 meta-test(不連網、注入假函式 / 本機夾具)改在 governance-control-plane 的
+          #   「Deterministic checks that used to run only in skills / weekly / hooks」每個 PR 跑,改壞它們的判法 PR 上就紅。
           #   audit-coverage-matrix 的主判定本來就在下面「Focused governance…」那一步經 governance-build-graph --check
           #     → generate-governance-metadata.mjs 跑(gate-reachability 看不到資料驅動的呼叫)。
 
@@ -687,6 +703,8 @@ jobs:
 
       - name: Build React 19 consumer template
         working-directory: apps/template
+        # 步驟的工作目錄是 apps/template,註解 shell 的路徑往上退兩層回 repo 根(檔頭 defaults 註解)
+        shell: node ../../scripts/ci-tail-keep-annotations.mjs --shell {0}
         run: npm run build
 
       # 根目錄的正式建置(tsc -b && vite build;deep audit 確定性計畫 build-production-app,cwd .)。清單 failure-class-registry.json
@@ -2925,7 +2943,7 @@ jobs:
             command -v "$tool" >/dev/null || { echo "missing film tool: $tool" >&2; exit 1; }
           done
           python3 -I -c 'import numpy, PIL; print("numpy", numpy.__version__, "Pillow", PIL.__version__)'
-          ffmpeg -hide_banner -encoders | grep -q libvpx || { echo "ffmpeg without libvpx: the self_clocked video cannot be made" >&2; exit 1; }
+          ffmpeg -hide_banner -encoders | grep libvpx >/dev/null || { echo "ffmpeg without libvpx: the self_clocked video cannot be made" >&2; exit 1; }
 
       # 不開瀏覽器、但要 numpy / Pillow / ffmpeg 的自測(每支都用合成影格或合成影片造已知的問題,證明該紅的會紅、乾淨的會綠):
       #   filmcheck(成片驗收:突跳 / 閃爍 / 黑畫面 / 響度 / 字幕軌)、jumps(原地淡入淡出的長度級距)、motioncheck(動→停→再動)、
@@ -2976,7 +2994,7 @@ jobs:
             sample() {
               disk=$(df -Pm "$RUNNER_TEMP" 2>/dev/null | awk 'NR==2{print $4}')
               mem=$(free -m 2>/dev/null | awk '/^Mem:/{print $7}')
-              seg=$(ls -t "$FILM_OUT"/*.log 2>/dev/null | grep -v '/server\.log$' | head -n 1)
+              seg=$(ls -t "$FILM_OUT"/*.log 2>/dev/null | grep -v '/server\.log$' | sed -n 1p)
               seg=$(basename "${seg:-none.log}" .log)
               frames=0; [ -d "$FILM_OUT/$seg" ] && frames=$(find "$FILM_OUT/$seg" -name '*.jpg' 2>/dev/null | wc -l | tr -d ' ')
               line="t=+$(( $(date +%s) - start ))s 段=$seg 影格=$frames 磁碟可用=${disk:-?}MB 記憶體可用=${mem:-?}MB"
@@ -3010,7 +3028,7 @@ jobs:
           # 每步 error annotation 上限 10;% 照 workflow command 規則跳脫)。沒有 check.log = 判定沒跑到,也照實說。只讀、不改結束碼。
           film_judge_notes() {
             if [ ! -f "$FILM_OUT/check.log" ]; then echo "::error title=film 判定::沒有 check.log(判定沒跑到:拍攝那幾段先停了)"; return 0; fi
-            grep -E '^ *(FAIL|NOT RUN) ' "$FILM_OUT/check.log" | head -n 9 | sed -e 's/%/%25/g' -e 's/^ *//' -e 's/^/::error title=film 判定::/'
+            grep -E '^ *(FAIL|NOT RUN) ' "$FILM_OUT/check.log" | sed -n 1,9p | sed -e 's/%/%25/g' -e 's/^ *//' -e 's/^/::error title=film 判定::/'
             tail -n 1 "$FILM_OUT/check.log" | sed -e 's/%/%25/g' -e 's/^/::error title=film 判定 總結::/'
           }
           trap 'rc=$?; kill -USR1 "$FILM_PROBE_PID" 2>/dev/null || true; wait "$FILM_PROBE_PID" 2>/dev/null || true; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; film_judge_notes ) || true; fi; exit "$rc"' EXIT
@@ -3727,7 +3745,11 @@ jobs:
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, governance-control-plane, container-closed-git, verify-fresh-consumer]
+    # 這個 job 不簽出 repo(只讀 needs 結果),註解 shell 的腳本不存在 → 退回原本的 bash(檔頭 defaults 註解)
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer]
     if: always()
     steps:
       - name: Every verify job must have succeeded
@@ -3768,12 +3790,13 @@ jobs:
           BROWSER_CALENDAR_MONTH: ${{ needs.verify-browser-calendar-month.result }}
           BROWSER_FILM: ${{ needs.verify-browser-film.result }}
           HOOKS_LINUX: ${{ needs.hooks-linux.result }}
+          HOOKS_CI_REPLAY: ${{ needs.hooks-ci-replay.result }}
           GOV_CONTROL_PLANE: ${{ needs.governance-control-plane.result }}
           CONTAINER_CLOSED_GIT: ${{ needs.container-closed-git.result }}
           FRESH_CONSUMER: ${{ needs.verify-fresh-consumer.result }}
         run: |
-          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-baseline=$BROWSER_DT_BASELINE verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH verify-browser-film=$BROWSER_FILM hooks-linux=$HOOKS_LINUX governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER"
-          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT_BASELINE" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$BROWSER_FILM" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ]
+          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-baseline=$BROWSER_DT_BASELINE verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH verify-browser-film=$BROWSER_FILM hooks-linux=$HOOKS_LINUX hooks-ci-replay=$HOOKS_CI_REPLAY governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER"
+          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT_BASELINE" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$BROWSER_FILM" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$HOOKS_CI_REPLAY" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ]
 
   verify-fresh-consumer:
     # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」;
@@ -3815,7 +3838,6 @@ jobs:
         run: node scripts/dogfood-prepublish-verify.mjs
 
       - name: Fresh consumer and upgrade dry-run from the packed release train through a local TLS npm mirror (networked)
-        shell: bash
         run: |
           set -euo pipefail
           # 本機假鏡像(scripts/lib/fake-npm-mirror.mjs)供應本 commit 打出的三個套件、其餘轉送 registry.npmjs.org。
@@ -3876,6 +3898,64 @@ jobs:
       - name: Run the canonical hook test suite
         run: npm run hooks:test
 
+  hooks-ci-replay:
+    # 2026-12-07(BL-279;rule-placement.md「觸發層級」補充 2:hook 不是信任邊界):會擋的 hook 只在 AI 寫入當下跑,
+    # 這個 job 在每個 PR 以寫入當下同一支 hook、同一套重播(payload / 環境 / 判讀與消費端 scripts/governance-check.mjs 逐欄相同)
+    # 對 DS 樹每個已追蹤檔跑 failure-class-registry.json hookCiCopies 宣告「CI 那一份 = hook-ci-replay-invariant.mjs」的 hook;
+    # 既有違規凍結在 scripts/hook-ci-replay-baseline.json(逐格逐行指紋,只准縮)。PR 新增的檔另以「新檔」重播(--added-since),
+    # 只判新建檔的規則(檔頭宣告 / home charter / 新元件抽象)才有 CI 那一份。
+    # 分片與 T4:每次 hook 子行程約 230 ms(CPU),六片每片約 4.7k 次 ≈ 3–8.4 分(三片時上端 16.8 分 > 上限 15,所以六片)。
+    # PR 牆鐘由排隊決定(PR run 47133567850:牆鐘 30.4 分 > 最長 job 19.7 分;有效並行約 22),本 job 讓牆鐘多約 1.2–2.3 分 < 3 分,
+    # 不照 T4 改排程;換算寫在 scripts/hook-ci-replay-invariant.mjs 檔頭「耗時與分片」。新檔模式與 r3 的 CI 那一份只在第 0 片跑。
+    name: Hook CI replay(${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6']
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          # 新檔模式要讀 PR 的 base commit(git diff --diff-filter=A <base> HEAD)
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      # 與 hooks-linux 同一句:hook 呼叫這些直譯器,缺了會變成看不出原因的 hook 失敗(重播判成儀器失效)。
+      - name: Assert hook interpreters are present
+        run: |
+          for tool in bash jq git node python3 perl; do
+            command -v "$tool" >/dev/null || { echo "missing hook interpreter: $tool" >&2; exit 1; }
+          done
+
+      - name: Replay blocking hooks over the DS tree(BL-279)
+        env:
+          REPLAY_SHARD: ${{ matrix.shard }}
+          REPLAY_ADDED_SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          node scripts/hook-ci-replay-invariant.mjs --selftest
+          node scripts/hook-ci-replay-invariant.mjs --shard="$REPLAY_SHARD" --added-since="$REPLAY_ADDED_SINCE"
+
+      # check_propose_discipline.sh r3(規劃 / 報告 / 交接 md 裡請 user 拍板要附出處)的 CI 那一份:PR 改到的這類 md,
+      # 以 base..HEAD 加進去的行當「這一輪寫入」合成 Stop 輸入,hook 本體原樣判(BL-279;r1 / r2 判回覆文字,不進 commit)。
+      - name: Replay propose-discipline r3 over PR planning docs(BL-279)
+        if: matrix.shard == '0/6'
+        env:
+          REPLAY_ADDED_SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          node scripts/propose-discipline-ci-invariant.mjs --selftest
+          node scripts/propose-discipline-ci-invariant.mjs --base="$REPLAY_ADDED_SINCE"
+
   governance-control-plane:
     name: Governance control plane(套件測試 + provider-neutral 殘留)
     runs-on: ubuntu-24.04
@@ -3924,6 +4004,11 @@ jobs:
       # 每支搬之前在 main 樹上實測綠(會紅的先判真問題 / 量具:compile-stories 讀不懂同檔字面常數、code-quality-audit 行數差一
       # 與把 import type 算成循環 —— 三個都是量具,已修;既有欠債在各自的凍結名單,只准縮)。本機秒數(負載 6–12):
       # 全樹上限表約 31 秒、compile-stories 約 2 秒、code-quality 約 5 秒、plugin 1 秒、2-scenario 4 秒、fork-governance 75 秒、setup-governance 31 秒。
+      # 2026-12-07(trig2b):最後一行 sync-ds-canonical.mjs --check 與深度稽核計畫 canonical-mirror-freshness 逐字相同(--from-ci 要整行相等才讀得到;
+      # 本機 2 秒)。governance-build-graph --check 的 provider-adapters 階段也跑它,但那一步的成功不是「這條指令」的讀回。
+      # setup-governance 改成計畫 consumer-setup-governance 那一行(npm 別名,兩檔都跑):計畫還要「ℹ pass ≥ 1」,CI 讀回只有結束碼 ——
+      # test-setup-governance.mjs 加了 0 題守門(0 題跑完 = 失敗),結束碼 0 ⇒ 至少一題跑完且全過,出處登記在 scripts/lib/deep-audit-ci-attestation.mjs
+      # EXIT_IMPLIES_COMPLETION(接受規則 7;2026-12-07 規格核對必修 3)。
       - name: Deterministic checks that used to run only in skills / weekly / hooks(BL-279)
         run: |
           bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null
@@ -3932,15 +4017,32 @@ jobs:
           node scripts/plugin-structure-validate.mjs
           node scripts/test-2-scenario-architecture.mjs
           node scripts/test-fork-governance.mjs
-          node --test scripts/test-setup-governance.mjs
+          npm run --silent test:setup-governance
+          node scripts/sync-ds-canonical.mjs --check
           # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能;BL-313 起每一種發現
           # 沒有未結待辦點名它的鍵 → 合併前停、合回點趨勢、凍結名單變長)
           node --test scripts/test-defense-health.mjs
           # 合回點實測的寫入者(BL-313;work-process.md「合回點」):讀本機對話紀錄的 usage(同一則回覆去重)、派工預算行、預算對實際、
           # ledger 形狀。CI 沒有對話紀錄,這裡只跑夾具判定表 + 真 ledger 檔的形狀。約 1 秒。
           node --test scripts/test-agent-token-readback.mjs
-          # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點,--from-ci):對應 / 接受規則兩面、收據綁 commit、schema 形狀。約 3 秒。
+          # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點,--from-ci):對應 / 接受規則兩面、收據綁 commit / 綁被驗的那棵樹、schema 形狀。約 3 秒。
           node --test scripts/test-deep-audit-ci-attestation.mjs
+          # 2026-12-07(BL-279 trig2b,凍結名單 nightlyOnly 9 支收掉 8 支):下面幾支是那 8 支的配對 meta-test,以前只在夜間 harness(run-gate-meta-tests)跑,
+          # 改壞它們要隔天才紅。全部不連網(注入的假函式 / 本機夾具),本機秒數(負載 45–88):hook-quality 4、branch-protection 1、
+          # codex-freshness 7 + 0、plugin-installed 0、src-republish 1、neutral-audit-evidence 3(consolidate-audit-material / dispatch-audit-dims)、
+          # verify-deep-audit-coverage 32(prepare-deep-audit-run;CI_ATTESTED 的驗收由上面 test-deep-audit-ci-attestation 守)。run-gate-meta-tests 的隔離測試刻意不接:
+          # gate-reachability 把「執行器可達」當成「它探索到的每支 meta-test 都可達」,PR 跑隔離測試 ≠ PR 跑整條夜間 lane(M37),接了會把全部
+          # 夜間 meta-test 誤算成 PR 可達。這個 job 不在 PR 關鍵路徑上
+          #(2026-12-07 main run 47612195089:本 job 205 秒、verify-static 600 秒)。三支的真查(GitHub API / npm registry / 本機 ~/.codex)仍不在 PR,
+          # 理由在 verify-static「Static gates that used to run only nightly」那一段的註解。
+          node scripts/test-audit-hook-quality.mjs
+          node scripts/test-check-branch-protection.mjs
+          node scripts/test-check-codex-freshness.mjs
+          node scripts/test-check-codex-freshness-authorization.mjs
+          node scripts/test-check-plugin-installed.mjs
+          node scripts/test-check-src-republish.mjs
+          node scripts/test-neutral-audit-evidence.mjs
+          node scripts/test-verify-deep-audit-coverage.mjs
 
   container-closed-git:
     name: Closed git inside the pinned Playwright container(Visual Regression 的執行環境)
@@ -4047,7 +4149,8 @@ jobs:
       # 那條 workflow 只在分支推送改到重拍請求檔、而且 rebake-gate 判定是給這條分支的請求時才重拍,不在 PR 閘裡驗,
       # 壞掉要等真的請求重拍才紅(#288 / #289 同一種病)。
       #   請求檔解析與閘(壞形狀一律拒、分支不符 / 已刪除 → 略過、GITHUB_ENV 只寫兩行)/ 審核包(相對已提交基準逐張判 + 版面)/
-      #   套用腳本(只換 user 說「可以改」且 sha256 對得上的那幾張;隔離 git 夾具逐面驗,任一面壞 curated/ 零變動)
+      #   套用腳本(只換核准且 sha256 對得上的那幾張:user 逐張說「可以改」,或已拍板決定造成、歸因只來自該決定 commit 的圖(BL-310);
+      #   隔離 git 夾具逐面驗,任一面壞 curated/ 零變動)
       - name: Rebake request + review package + apply-approved selftests
         run: |
           node scripts/visual-rebake-request.mjs --selftest
@@ -4067,6 +4170,11 @@ jobs:
     # 放進必過會把修它的 PR 也鎖死(2026-09-29 OE6 的同一種自鎖,見下方安裝步驟的政策名)。
     name: Verify authority candidate without credentials
     if: github.event_name == 'pull_request'
+    # 兩份簽出都放在子目錄(trusted / candidate),repo 根沒有 scripts/;而 candidate 是不受信任的資料,不得執行它的任何腳本,
+    # trusted 是 base,本 PR 之前的 base 也沒有這支 → 退回原本的 bash(檔頭 defaults 註解)
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

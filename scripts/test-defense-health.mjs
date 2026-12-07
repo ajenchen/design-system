@@ -10,6 +10,7 @@ import test from 'node:test'
 import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
+  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries,
 } from './lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
 
@@ -486,4 +487,35 @@ test('readDefenseHealth:重跑才綠的前一次失敗 job 歸族;job 清單不�
     ]),
   })
   assert.equal(partial.falseReds.ok, false)
+})
+
+test('資訊架構(BL-315):讀不到 = 量不到(不當成 0);有違規 = 🔴 並逐條給發現鍵;全綠只印數量;快到期 = 🔔', () => {
+  const unreadable = readRepositoryIaViaGate('/nonexistent', { spawn: () => ({ status: 1, stdout: '', stderr: 'boom' }) })
+  assert.match(unreadable.error, /沒有拿到資訊架構段.*boom/)
+  assert.match(formatRepositoryIaLines(unreadable).join('\n'), /資訊架構\(BL-315\):量不到/)
+  const summary = { areas: 73, unclassified: 1, orphans: 2, orphansListed: 1, mixed: 3, mixedListed: 3, crowded: 1, duplicateGroups: 5, declaredDuplicateGroups: 5, untracked: 0, expired: 0, dueSoon: 1, nearestExpiry: '2027-01-31', lists: { dueSoon: [{ id: 'area:scripts', date: '2027-01-31' }] } }
+  const violations = [{ rule: 'R5', path: 'stray-home', message: 'unclassified' }, { rule: 'R6', path: 'scripts/x.mjs', message: 'orphan' }]
+  const red = readRepositoryIaViaGate('/repo', { spawn: () => ({ status: 1, stdout: JSON.stringify({ informationArchitecture: summary, violations }) }) })
+  assert.equal(red.violations, 2)
+  assert.deepEqual(red.discoveries, ['defense-health/repository-ia/R5:stray-home', 'defense-health/repository-ia/R6:scripts/x.mjs', 'defense-health/repository-ia/due-soon:area:scripts'])
+  const redLines = formatRepositoryIaLines(red).join('\n')
+  assert.match(redLines, /🔴 資訊架構.*未分類 1.*孤兒 2\(已登記到期日 1\).*2 條違規,PR CI 會紅/)
+  assert.match(redLines, /defense-health\/repository-ia\/R5:stray-home/)
+  assert.match(redLines, /擠成一層 1;/)
+  const green = { ...summary, unclassified: 0, orphans: 1, orphansListed: 1, dueSoon: 0, lists: { dueSoon: [] }, violations: 0, discoveries: repositoryIaDiscoveries([], { lists: { dueSoon: [] } }) }
+  const greenLines = formatRepositoryIaLines(green)
+  assert.equal(greenLines.length, 1)
+  assert.match(greenLines[0], /^ {3}ⓘ 資訊架構.*最近 2027-01-31/)
+  assert.match(formatRepositoryIaLines({ ...green, dueSoon: 1 })[0], /🔔/)
+  assert.deepEqual(formatRepositoryIaLines(undefined), [])
+})
+
+test('資訊架構:readDefenseHealth 注入的讀法丟錯 → 量不到,不讓整段防線健康丟錯', () => {
+  const health = readDefenseHealth({
+    repository: 'o/r', monitors: null, githubBatch: (paths) => paths.map(() => ({ ok: false, code: 0, text: '' })),
+    git: () => ({ ok: false, stdout: '' }), readBacklog: () => null, deepAuditLastAt: () => null,
+    readRepositoryIa: () => { throw new Error('讀不到分類檔') },
+  })
+  assert.deepEqual(health.repositoryIa, { error: '讀不到分類檔' })
+  assert.match(formatDefenseHealthLines(health).join('\n'), /資訊架構\(BL-315\):量不到\(讀不到分類檔\)/)
 })

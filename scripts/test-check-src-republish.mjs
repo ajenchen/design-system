@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// @gate-contract(2026-12-07 BL-279 trig2b:從夜間 harness 接進 PR CI governance-control-plane;連 npm registry 的真查仍不在 PR)
+//   保證: check-src-republish 的判定 —— npm 出貨面改了但版號沒升(或倒退)就擋、讀不到已發布基準(傳輸 / tag)一律擋、
+//         沒有出貨面改動或已升版才放行 —— 在隔離的 git 夾具裡成立,而且呼叫端 repo 一個位元都不變
+//   紅: 夾具裡出貨面改了沒升版卻沒 exit 1、基準讀不到卻放行、降版沒擋、或呼叫端 repo 的 HEAD / status 變了 → 斷言失敗、exit 1
+//   綠: 各格照預期、exit 0;registry 讀回是注入的假函式,PATH / NODE_OPTIONS 下毒也被忽略,不連網,重跑結果相同
 // Meta-test for check-src-republish.mjs.
 //
 // Safety invariant: the probe repository is always an isolated mkdtemp fixture.

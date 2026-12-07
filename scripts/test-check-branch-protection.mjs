@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// @gate-contract(2026-12-07 BL-279 trig2b:從夜間 harness 接進 PR CI governance-control-plane;真查 GitHub 的 --check 仍不在 PR)
+//   保證: check-branch-protection 的判定對 infra/governance/desired/github.json 的期望狀態判得對 —— 受管規則集、App 身分、
+//         Actions 權限、environment 政策任一項漂移或讀不到都 fail closed,完全一致才放行
+//   紅: 以期望狀態造出的觀測值注入漂移(必過檢查名單、Unicode 檢查名、規則集欄位…)卻被判成一致 → assert 丟錯、exit 1
+//   綠: 觀測值與期望一致的那幾格判一致、exit 0;觀測值全是注入的物件,不呼叫 GitHub API,重跑結果相同
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {

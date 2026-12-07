@@ -41,7 +41,7 @@ function Region({ tier }: { tier: Tier }) {
   const [due, setDue] = React.useState('2026-11-21')
   return (
     <section data-odt-region={tier} data-density={tier} style={regionStyle}>
-      <p style={{ margin: 0, fontSize: 12 }}>{tier === 'md' ? '標準密度區塊' : '寬鬆密度區塊'}</p>
+      <p style={{ margin: 0, fontSize: 12 }}>{tier === 'md' ? '標準密度區塊' : '寬鬆密度區塊'}</p>{/* @token-registry-ok: 夾具不在 Tailwind @source 範圍(檔頭第 19 行),版面只能寫行內樣式;這行是區塊標籤,不是 DS 元件表面 */}
       <div data-odt-kind="dropdown">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

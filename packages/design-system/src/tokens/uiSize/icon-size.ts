@@ -1,17 +1,17 @@
 /**
- * Icon Size SSOT — cross-domain re-export entry
+ * Icon Size SSOT — token 層宣告
  *
- * Owner:`packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:67` `ICON_SIZE`
+ * Owner:本檔 `ICON_SIZE`(`patterns/element-anatomy/item-anatomy.tsx` 照舊 export 同一個 binding,row primitive 的 import 路徑不變)
  * Spec:`packages/design-system/src/tokens/uiSize/uiSize.spec.md` 「Icon Size Tier」段
  *
- * ── 為什麼 re-export 不直接動 owner ──
- * `ICON_SIZE` const codified in `item-anatomy.tsx` 是 row primitive SSOT(MenuItem / TreeView /
- * Sidebar / DropdownMenu / SelectionItem / Item-anatomy 等 row-based primitives 消費)。
- *
- * Form control(Button / Input / Combobox / DatePicker / Tabs / Select / SegmentedControl 等)
- * 不該 cross-domain import patterns/element-anatomy(會造成 components→patterns 反向 dependency
- * 增加 cycle 風險)。透過 `tokens/uiSize/` 作 token home 是 cross-domain SSOT 的慣例(token 是 DS
- * 內最底層,所有 layer 都可 consume 不違反 dependency direction)。
+ * ── 為什麼宣告住 token 層 ──
+ * Row primitive(MenuItem / TreeView / Sidebar / DropdownMenu / SelectionItem / Item-anatomy 等)與
+ * form control(Button / Input / Combobox / DatePicker / Tabs / Select / SegmentedControl 等)消費同一個 tier。
+ * Form control 不該 cross-domain import patterns/element-anatomy(components→patterns 反向 dependency);
+ * `tokens/uiSize/` 作 token home 是 cross-domain SSOT 的慣例(token 是 DS 內最底層,所有 layer 都可 consume 不違反 dependency direction)。
+ * 所以本檔**不 import patterns / components**(`RowSize` 型別也宣告在這裡,item-anatomy re-export):0.1.0-beta.161 前宣告住 item-anatomy、
+ * 本檔 re-export,頂層 `DISCLOSURE_INDICATOR_STROKE_PX` 一讀 `ICON_SIZE`,只 import Button 的下游打包就連帶打進整個 item-anatomy
+ * (Avatar → HoverCard → Radix HoverCard…;排程 size-limit 的 Button 項因此超標)。
  *
  * ── Tier ──
  * `field-height-xs / sm / md` → icon **16px**
@@ -47,10 +47,24 @@
  *
  * 詳 uiSize.spec.md「跨 regime pointer index」段。
  */
-import { ICON_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
+/** Row primitive 的 size 變體,對齊 `--field-height-*` token family(`patterns/element-anatomy/item-anatomy.tsx` re-export 同一個型別) */
+export type RowSize = 'sm' | 'md' | 'lg'
 
-export { ICON_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
-export type { RowSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
+/**
+ * Icon 尺寸(px)per row size。
+ *
+ * - sm / md: 16px(標準 row icon)
+ * - lg: 20px(對齊 text-body-lg 的視覺重量)
+ *
+ * **用法**:透過 Lucide icon 的 `size` prop 直接傳入,不要用 CSS `[&>svg]:size-*`
+ * selector——當 icon 被包在 `<ItemPrefix>` 的 `h-[1lh]` wrapper 內時,
+ * `>` 直接子選擇器會失效,Lucide icon 會 fallback 到預設 24px。
+ */
+export const ICON_SIZE: Record<RowSize, number> = {
+  sm: 16,
+  md: 16,
+  lg: 20,
+}
 
 /**
  * Pill 家族(Button / Chip / TabsTrigger)後綴的**下拉箭頭**盒大小(px):xs / sm / md 10、lg 12;
