@@ -426,3 +426,27 @@ test('normalization rejects path, edit, and operation amplification inside bound
   )
   assert.equal(checkpoints > 4, true, 'bounded loops must expose deadline checkpoints')
 })
+
+// 0.1.0-beta.161(2026-12-07):Claude Code 的 Agent 回傳 content 實測已是內容區塊陣列;入口原本只收字串,
+// 陣列一來整批 hook 跳過(子代理輸出的抽樣自白檢查等於沒做)。兩面:陣列與字串同判、乾淨的陣列放行、壞區塊照擋。
+test('Agent PostToolUse content blocks reach the same hook verdict as a string', () => {
+  const runner = resolve(authorityRoot, 'scripts/run-provider-hook.mjs')
+  const admission = 'DS-wide audit done. I used sample-based scan of 5 components, sample evidence attached.'
+  const run = (content) => spawnSync(process.execPath, ['--', runner, '--provider', 'claude', '--hook', 'check_audit_sample_escape.sh'], {
+    cwd: authorityRoot,
+    env: { ...process.env, GOVERNANCE_PROJECT_DIR: authorityRoot, GOVERNANCE_READ_ONLY: '1' },
+    input: `${JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_input: { prompt: 'x' }, tool_response: { content } })}\n`,
+    encoding: 'utf8',
+  })
+  for (const content of [admission, [{ type: 'text', text: admission }], [{ type: 'image' }, { type: 'text', text: 'DS-wide audit done.' }, { type: 'text', text: 'sample evidence attached.' }]]) {
+    const result = run(content)
+    assert.equal(result.status, 2, `${JSON.stringify(content)}:${result.stdout}${result.stderr}`)
+    assert.match(result.stderr, /AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER/)
+  }
+  const clean = run([{ type: 'text', text: 'DS-wide audit done. Every component scanned.' }])
+  assert.equal(clean.status, 0, clean.stderr)
+  assert.doesNotMatch(`${clean.stdout}${clean.stderr}`, /整批沒有執行|adapter blocked/)
+  const malformed = run([{ type: 'text', text: 42 }])
+  assert.notEqual(malformed.status, 0)
+  assert.match(malformed.stderr, /content text block must be a string/)
+})
