@@ -88,6 +88,7 @@ import {
   normalizeVisualInteraction,
 } from './lib/visual-audit-interaction.mjs'
 import {
+  assertionsForMatrixCell,
   judgeGeometryAssertion,
   normalizeGeometryAssertion,
   normalizeScenarioGlobals,
@@ -498,7 +499,9 @@ async function auditScenario(browser, scenario, opts = {}) {
     await page.screenshot({ path: screenshotPath, fullPage: false })
 
     const contrast = await scanContrast(page)
-    const geometry = await runGeometryAssertions(page, scenario.assertions)
+    // 矩陣模式:寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell);其他格略過的寫進 report
+    const cellAssertions = assertionsForMatrixCell(scenario, opts.matrixCell)
+    const geometry = await runGeometryAssertions(page, cellAssertions.applied)
 
     // ── axe-core a11y scan(2026-04-25,補 WCAG floor canonical 自動化)──
     // Canonical ladder(`# 稽核 canonical` 節)排序 WCAG 為 mechanical floor,但允許
@@ -580,6 +583,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       images,
       contrast,
       geometryViolations: geometry,
+      ...(cellAssertions.skipped.length ? { matrixSkippedAssertions: cellAssertions.skipped } : {}),
       a11yViolations,
       diff,
     }

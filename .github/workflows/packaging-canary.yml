@@ -15,6 +15,13 @@ on:
 permissions:
   contents: read
 
+# 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot;同 ci.yml 檔頭 defaults,
+# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」)。原本沒寫 shell(= `bash -e {0}`);
+# 兩個 job 各一步、單一 node 指令、沒有管線,加上 pipefail 不改結果。
+defaults:
+  run:
+    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
+
 jobs:
   # 2026-12-06(BL-279 (d))原本第一個 job「Monitor packaging integrity(dims 85/88)」整支退場:它剩下的四步
   #(governance-build-graph --check、audit / test:workflow-security、check-dangling-infra-ref --check、check-skill-deadref --check)
