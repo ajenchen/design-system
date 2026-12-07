@@ -792,6 +792,7 @@
           "scripts/test-agent-logo-brand-scale-invariant.mjs",
           "scripts/test-agent-panel-dismissable-layer-invariant.mjs",
           "scripts/test-agent-panel-fixed-anatomy-invariant.mjs",
+          "scripts/test-agent-token-readback.mjs",
           "scripts/test-anatomy-chip-palette-invariant.mjs",
           "scripts/test-apply-approved-baselines.mjs",
           "scripts/test-audit-a11y.mjs",

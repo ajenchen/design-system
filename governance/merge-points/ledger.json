@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "about": "合回點實測紀錄(work-process.md「合回點」;BL-313)。寫入者:scripts/agent-token-readback.mjs --record(token / 牆鐘 / 預算由本機對話紀錄讀出;必修數與 CI 第一次讀回由協調者合回步驟帶參數)。讀者:scripts/lib/defense-health.mjs classifyMergePoints(release:status 印趨勢;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠沒有未結待辦點名 → release:auto 合併前停)。只能由腳本追加,不手改。",
+  "merges": []
+}

@@ -4,9 +4,10 @@
 // 「觸發層級」一節;本檔只把它算出來。讀不到一律標「量不到」,不當成 0、不當成綠(M37 第八種形狀:沒觀察到 ≠ 沒發生)。
 //
 // 本檔分兩層:純函式(判定,test-defense-health.mjs 用判定表測)與 readDefenseHealth(讀 GitHub / git / 本機,注入式)。
-// 只讀:每一個 GitHub 請求都是 GET。誰印:scripts/release-orchestrator.mjs printReport;誰擋:release:auto 合併前
-//(排程升級、或 workflow_run 類防線從沒成功過,又沒有任何未結待辦點名 → 不合併;判定 = defenseMergeStop,停點登記在
-// infra/governance/release-workflow.json 合併那一步的 stops)。
+// 只讀:每一個 GitHub 請求都是 GET。誰印:scripts/release-orchestrator.mjs printReport;誰擋:release:auto 合併前 ——
+// 每一種發現(排程升級、從沒成功過、量不到、假紅、零捕獲退場候選、技能到期、該由人看、凍結名單變長、合回點超預算 / 必修數連續上升 /
+// CI 第一次讀回連續沒綠、CI 時間餘裕)都要有一項未結待辦點名它的鍵,否則不合併(BL-313 閉合;判定 = defenseFindings + defenseMergeStop,
+// 停點登記在 infra/governance/release-workflow.json 合併那一步的 stops)。規則正本仍是 rule-placement.md「觸發層級」。
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -75,19 +76,151 @@ export function classifyShouldFire({ file, runs, min = SHOULD_FIRE_MIN }) {
 /** 合併前停點在 release-workflow.json 合併那一步登記的名字(stops)。 */
 export const DEFENSE_MERGE_STOP = 'defense-escalation-untracked'
 
+/** 發現的鍵的前綴:未結待辦寫進這個鍵(整段逐字)= 有人在處理那一項發現。鍵逐字比對,不認近似字(避免「整筆文字碰巧提到檔名就算處理中」)。 */
+export const FINDING_KEY_PREFIX = 'defense-health/'
+/** 合回點紀錄(寫入者 = scripts/agent-token-readback.mjs --record,協調者合回步驟補必修數與 CI 第一次讀回)。 */
+export const MERGE_POINT_LEDGER = 'governance/merge-points/ledger.json'
+/** 凍結名單(只准縮;scripts/gate-reachability-invariant.mjs 寫)。這裡比 origin/main 那一份,名單變長 = 一項發現。 */
+export const FROZEN_LIST_FILES = ['scripts/gate-reachability-baseline.json']
+
 /**
- * 合併前要不要停(rule-placement.md「觸發層級」T3 的「升級成必處理」;BL-279 規格 (5)「成功 0 且該出手 ≥ N → 升級成必處理」走同一套):
- * 必處理、而且沒有任何未結待辦點名那支 workflow 檔 → 停。量不到(整段讀不到、待辦讀不到 = trackedBy null)不停 ——
- * 那一行照樣印量不到,不冒充「沒人處理」。純函式;release-orchestrator 合併前呼叫它,判定表在 test-defense-health.mjs。
+ * 合回點趨勢(純函式;BL-313)。ledger = governance/merge-points/ledger.json 解析後的物件,讀不到 = null。
+ * 發現:最新一個合回點有包超預算 → over-budget;有包預算或花費讀不到 → unmeasured;各合回點必修數合計最近 3 點連續上升
+ * → required-fixes-rising;CI 第一次讀回連續 DEFENSE_ESCALATE_NON_GREEN_STREAK 次沒綠 → ci-first-red(與排程升級同一個「連續 2 次」,
+ * 出處 rule-placement.md T3;「3 點 = 連續上升兩次」是同一個 2 的 AI 換算)。0 筆 = 量不到(證明不了有在記)。
+ */
+export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREEN_STREAK } = {}) {
+  if (!ledger || typeof ledger !== 'object' || !Array.isArray(ledger.merges)) return { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}`, findings: [], trend: [] }
+  if (!ledger.merges.length) return { ok: false, reason: `${MERGE_POINT_LEDGER} 0 筆 —— 證明不了合回點有在記(work-process.md「合回點」)`, findings: [], trend: [] }
+  const sumOf = (merge, pick) => { const values = (merge.packages || []).map(pick); return values.every(Number.isFinite) ? values.reduce((a, b) => a + b, 0) : null }
+  const trend = ledger.merges.map((merge) => ({
+    id: merge.id, at: merge.at,
+    fresh: sumOf(merge, (pkg) => (pkg.tokens ? pkg.tokens.input + pkg.tokens.output + pkg.tokens.cacheWrite : NaN)),
+    total: sumOf(merge, (pkg) => (pkg.tokens ? pkg.tokens.input + pkg.tokens.output + pkg.tokens.cacheRead + pkg.tokens.cacheWrite : NaN)),
+    requiredFixes: sumOf(merge, (pkg) => (Number.isInteger(pkg.requiredFixes) ? pkg.requiredFixes : NaN)),
+    ciFirst: merge.ci?.firstReadback ?? null, runId: merge.ci?.runId ?? null, ciRounds: Number.isInteger(merge.ci?.rounds) ? merge.ci.rounds : null,
+    // 4.2「浪費的分類」:新處理的 token 裡產品類(寫過預覽看得見的檔)的比例 —— 只是讀數,沒有目標值,不是發現
+    productShare: (() => { const split = sumOf(merge, (pkg) => (pkg.split ? pkg.split.product : NaN)); const all = sumOf(merge, (pkg) => (pkg.split ? pkg.split.product + pkg.split.tool + pkg.split.readOnly : NaN)); return Number.isFinite(split) && all > 0 ? Math.round((split / all) * 1000) / 10 : null })(),
+  }))
+  const latest = ledger.merges[ledger.merges.length - 1]
+  const findings = []
+  const over = (latest.packages || []).filter((pkg) => Array.isArray(pkg.over) && pkg.over.length)
+  if (over.length) findings.push({ kind: 'merge-point', key: `${FINDING_KEY_PREFIX}merge-point/over-budget`, detail: `合回點「${latest.id}」超預算:${over.map((pkg) => `${pkg.name}(${pkg.over.join('、')})`).join('、')}` })
+  const blind = (latest.packages || []).filter((pkg) => !pkg.tokens || (Array.isArray(pkg.unmeasured) && pkg.unmeasured.length) || !Number.isInteger(pkg.requiredFixes))
+  if (blind.length) findings.push({ kind: 'unmeasured', key: `${FINDING_KEY_PREFIX}unmeasured/merge-point`, detail: `合回點「${latest.id}」量不到:${blind.map((pkg) => `${pkg.name}(${[...(pkg.unmeasured || []), ...(pkg.tokens ? [] : ['tokens']), ...(Number.isInteger(pkg.requiredFixes) ? [] : ['requiredFixes'])].join('、')})`).join('、')}` })
+  const lastFixes = trend.slice(-(streak + 1)).map((point) => point.requiredFixes)
+  if (lastFixes.length === streak + 1 && lastFixes.every(Number.isFinite) && lastFixes.every((value, index) => index === 0 || value > lastFixes[index - 1])) {
+    findings.push({ kind: 'merge-point', key: `${FINDING_KEY_PREFIX}merge-point/required-fixes-rising`, detail: `必修數最近 ${streak + 1} 個合回點連續上升:${lastFixes.join(' → ')}` })
+  }
+  const lastCi = trend.slice(-streak).map((point) => point.ciFirst)
+  if (lastCi.length === streak && lastCi.every((value) => value !== 'success')) {
+    findings.push({ kind: 'merge-point', key: `${FINDING_KEY_PREFIX}merge-point/ci-first-red`, detail: `CI 第一次讀回連續 ${streak} 個合回點沒綠:${lastCi.join(' → ')}` })
+  }
+  return { ok: true, findings, trend: trend.slice(-5) }
+}
+
+/**
+ * 凍結名單變長(純函式)。base / head = 同一份名單檔在 origin/main 與這條分支的解析結果(讀不到 = null)。
+ * 每個陣列欄位比長度、物件欄位比 key 數;head 比 base 多 = 一項發現(名單「只准縮」由閘守新增,但同一個 PR 一起改名單檔就過得了閘 ——
+ * 2026-12-07 目標覆蓋核對 G5:門檻名單 137 → 163、trace 新增兩份,沒有任何讀者)。
+ */
+export function frozenListGrowth({ file, base, head }) {
+  if (!base || !head || typeof base !== 'object' || typeof head !== 'object') return { ok: false, reason: `讀不到 ${file} 在 origin/main 或這條分支的內容`, grew: [] }
+  const size = (value) => (Array.isArray(value) ? value.length : value && typeof value === 'object' ? Object.keys(value).length : null)
+  const grew = []
+  for (const [name, value] of Object.entries(head)) {
+    const now = size(value)
+    if (now === null) continue
+    const before = size(base[name]) ?? 0
+    if (now > before) grew.push({ file, list: name, before, now })
+  }
+  return { ok: true, grew }
+}
+
+/**
+ * 防線健康的每一項發現 → { kind, key, detail, trackedBy }(純函式;BL-313 閉合)。trackedBy = 未結待辦裡寫了那個鍵(或舊的點名寫法:
+ * 排程 / workflow_run 的檔名、假紅的 job 名)的 id 陣列;待辦讀不到 = null。defenseMergeStop 依它判停。
+ * 鍵的寫法:defense-health/<種類>/<對象>;零捕獲退場候選與 CI 時間餘裕是一整批交 /knowledge-prune 或拆 job 處理,鍵只到種類
+ *(候選每次 PR CI 的觀察窗一移就換,逐 job 點名會每輪重開 —— AI 推導的粒度)。
+ */
+export function defenseFindings(health, backlogItems) {
+  const findings = []
+  const push = (kind, key, detail, legacyNeedle = null) => findings.push({ kind, key, detail, legacyNeedle })
+  const U = (subject) => `${FINDING_KEY_PREFIX}unmeasured/${subject}`
+  if (!health || typeof health !== 'object') { push('unmeasured', U('all'), '防線健康整段沒有讀回') }
+  else {
+    if (health.error) push('unmeasured', U('all'), health.error)
+    const schedules = health.schedules
+    if (!schedules) push('unmeasured', U('schedules'), '排程監看沒有讀回')
+    else {
+      for (const item of schedules.escalated || []) push('schedule-escalated', `${FINDING_KEY_PREFIX}schedule/${item.file}`, `排程 ${item.file} 連續${item.lowerBound ? '至少' : ''} ${item.streak} 次沒綠`, item.file)
+      for (const item of schedules.unmeasured || []) push('unmeasured', U(item.file), `排程 ${item.file}:${item.reason}`)
+    }
+    for (const item of health.shouldFire || []) {
+      if (item.verdict === 'never-succeeded') push('never-succeeded', `${FINDING_KEY_PREFIX}never-succeeded/${item.file}`, `${item.file} 該出手 ${item.shouldFire} 次、成功 0 次`, item.file)
+      else if (item.verdict === 'unmeasured') push('unmeasured', U(item.file), `${item.file} 該出手 vs 成功:${item.reason || '讀不到'}`)
+    }
+    if (!health.falseReds?.ok) push('unmeasured', U('false-reds'), `假紅:${health.falseReds?.reason || '沒有讀回'}`)
+    else for (const family of health.falseReds.families || []) push('false-red', `${FINDING_KEY_PREFIX}false-red/${family.job.replace(/\s*\(\d+\/\d+\)$/, '')}`, `假紅 ${family.job}:${family.count} 次`, family.job.replace(/\s*\(\d+\/\d+\)$/, ''))
+    if (!health.zeroCatch?.ok) push('unmeasured', U('zero-catch'), `零捕獲:${health.zeroCatch?.reason || '沒有讀回'}`)
+    else if (health.zeroCatch.candidates?.length) push('zero-catch', `${FINDING_KEY_PREFIX}zero-catch`, `零捕獲退場候選 ${health.zeroCatch.candidates.length} 個(交 /knowledge-prune 判)`)
+    for (const item of health.aiSkills || []) {
+      const skill = String(item.skill).replace(/^\//, '')
+      if (item.state === 'due') push('skill-due', `${FINDING_KEY_PREFIX}skill-due/${skill}`, `/${skill} 到期:${item.reason}`)
+      else if (item.state === 'unmeasured') push('unmeasured', U(skill), `/${skill}:${item.reason}`)
+    }
+    if (!Array.isArray(health.humanReviews)) push('unmeasured', U('human-reviews'), '人為觸發(該由人看)沒有讀回')
+    for (const item of health.humanReviews || []) {
+      if (item.state === 'due') push('human-due', `${FINDING_KEY_PREFIX}human-due/${item.skill}`, `/${item.skill} 該由人看:${item.reason}`)
+      else if (item.state === 'unmeasured') push('unmeasured', U(`human/${item.skill}`), `/${item.skill}:${item.reason}`)
+    }
+    const lists = health.frozenLists
+    if (!Array.isArray(lists)) push('unmeasured', U('frozen-lists'), '凍結名單沒有讀回')
+    for (const list of lists || []) {
+      if (!list.ok) push('unmeasured', U('frozen-lists'), list.reason)
+      for (const item of list.grew || []) push('list-growth', `${FINDING_KEY_PREFIX}list-growth/${item.list}`, `凍結名單 ${item.file} 的 ${item.list} 變長:${item.before} → ${item.now}`)
+    }
+    const merges = health.mergePoints
+    if (!merges?.ok) push('unmeasured', U('merge-points'), merges?.reason || '合回點紀錄沒有讀回')
+    for (const item of merges?.findings || []) push(item.kind, item.key, item.detail)
+    const headroom = health.ciHeadroom
+    if (headroom !== undefined) {
+      if (!headroom?.ok) push('unmeasured', U('ci-headroom'), `CI 時間餘裕:${headroom?.reason || '沒有讀回'}`)
+      else {
+        const names = [...new Set([...(headroom.near || []).map((job) => job.name), ...(headroom.trend?.flagged || []).map((job) => job.name)])]
+        if (names.length) push('ci-headroom', `${FINDING_KEY_PREFIX}ci-headroom`, `CI 時間餘裕 ${names.length} 個 job 逼近或會碰到 timeout(例 ${names.slice(0, 3).join('、')})`)
+      }
+    }
+  }
+  const seen = new Set()
+  return findings.filter((item) => (seen.has(item.key) ? false : seen.add(item.key))).map(({ legacyNeedle, ...item }) => ({
+    ...item,
+    trackedBy: Array.isArray(backlogItems) ? [...new Set([...openItemsMentioning(backlogItems, item.key), ...(legacyNeedle ? openItemsMentioning(backlogItems, legacyNeedle) : [])])].sort() : null,
+  }))
+}
+
+/**
+ * 合併前要不要停(rule-placement.md「觸發層級」:T3「升級成必處理」+ 防線健康的每一種發現都要有人點名;BL-279 (5) / BL-313):
+ * health.findings(defenseFindings 的結果)裡任何一項沒有未結待辦點名(trackedBy 是空陣列)→ 停並列出鍵;待辦讀不到(trackedBy null)
+ * 也停 —— 證明不了有人在處理,不放行(2026-12-07 起;之前「量不到不停」讓量不到、假紅、零捕獲、技能到期、該由人看全部只印)。
+ * 沒有 findings 欄位(舊形狀的呼叫)= 防線健康沒有完整讀回 → 停。純函式;release-orchestrator 合併前呼叫它,判定表在 test-defense-health.mjs。
+ * 回傳的 workflows / schedules / neverSucceeded 是給人看的舊欄位(排程與 workflow_run 兩種),findings 是全部未點名的發現。
  */
 export function defenseMergeStop(health) {
-  if (!health || typeof health !== 'object' || health.error) return { stop: false, workflows: [], schedules: [], neverSucceeded: [] }
-  const schedules = Array.isArray(health.schedules?.blocking) ? health.schedules.blocking : []
-  const neverSucceeded = (Array.isArray(health.shouldFire) ? health.shouldFire : [])
-    .filter((item) => item?.verdict === 'never-succeeded' && Array.isArray(item.trackedBy) && !item.trackedBy.length)
-    .map((item) => item.file)
-  const workflows = [...new Set([...schedules, ...neverSucceeded])].sort()
-  return { stop: workflows.length > 0, workflows, schedules, neverSucceeded }
+  if (!health || typeof health !== 'object' || !Array.isArray(health.findings)) {
+    const reason = health?.error || '防線健康沒有完整讀回(沒有 findings)'
+    return { stop: true, workflows: [], schedules: [], neverSucceeded: [], findings: [{ kind: 'unmeasured', key: `${FINDING_KEY_PREFIX}unmeasured/all`, detail: reason, trackedBy: null }] }
+  }
+  const untracked = health.findings.filter((item) => !(Array.isArray(item.trackedBy) && item.trackedBy.length))
+  const fileOf = (item) => item.key.slice(item.key.indexOf('/', FINDING_KEY_PREFIX.length) + 1)
+  const schedules = untracked.filter((item) => item.kind === 'schedule-escalated').map(fileOf).sort()
+  const neverSucceeded = untracked.filter((item) => item.kind === 'never-succeeded').map(fileOf).sort()
+  return { stop: untracked.length > 0, workflows: [...new Set([...schedules, ...neverSucceeded])].sort(), schedules, neverSucceeded, findings: untracked }
+}
+
+/** 合回點紀錄;讀不到 = null。 */
+export function readMergePointLedger(root) {
+  try { return JSON.parse(readFileSync(join(root, MERGE_POINT_LEDGER), 'utf8')) } catch { return null }
 }
 
 /**
@@ -172,7 +305,8 @@ export function dueAiSkills({ branchCommits, deepAuditLastAt, governanceHealthLa
  * 清單列的 `humanDue` = { when: 'added' | 'changed', paths: [路徑前綴…], endsWith?: [副檔名…], source: { file, quote } }(出處 = 寫著「什麼時候該跑」的那一句)。
  * 證據 = 這條分支(origin/main..HEAD)碰到那些路徑的 commit(added 只算新增的檔)vs 那支技能最後一次執行紀錄(lastSkillRun;
  * 跑完 `node scripts/lib/defense-health.mjs --record-run=<技能名>`)。
- *   有碰到、而且碰到之後沒有執行紀錄 → due(印「👀 該由人看」,不擋:看不看、怎麼看是人的判斷)
+ *   有碰到、而且碰到之後沒有執行紀錄 → due(印「👀 該由人看」;看不看、怎麼看是人的判斷,但這一項發現要有未結待辦點名或執行紀錄,
+ *   否則 release:auto 合併前停 —— defenseFindings / defenseMergeStop,BL-313)
  *   有碰到、執行紀錄晚於最後一個碰到的 commit → ok;沒碰到 → 不列
  *   分支讀不到 / 紀錄壞了 → unmeasured(量不到,不當成沒到期)
  * rows = 帶 humanDue 的清單列;branchChanges = [{ at: Date, files: [{ status, path }] }] 或 null;lastRun(skill) → lastSkillRun 的回傳。純函式。
@@ -250,7 +384,7 @@ export function formatDefenseHealthLines(health) {
   else {
     if (!schedule.escalated.length) lines.push(`   ⓘ 排程升級:沒有連續 ${DEFENSE_ESCALATE_NON_GREEN_STREAK} 次以上沒綠的排程`)
     for (const item of schedule.escalated) {
-      const tracked = item.trackedBy === null ? '待辦讀不到,量不到有沒有人在處理'
+      const tracked = !Array.isArray(item.trackedBy) ? '待辦讀不到,量不到有沒有人在處理'
         : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : '沒有任何未結待辦點名它 —— release:auto 不合併,先開一項待辦(點名這支 workflow 檔)或修好'
       lines.push(`   ${item.trackedBy && !item.trackedBy.length ? '🚫' : '🔴'} 排程 ${item.file} 連續${item.lowerBound ? '至少' : ''} ${item.streak} 次沒綠(必處理):${tracked}`)
     }
@@ -272,7 +406,7 @@ export function formatDefenseHealthLines(health) {
   else {
     lines.push(`   ⚠️ 假紅(同一份內容重跑才綠;最近 ${falseReds.window} 次綠的 PR CI)按 job 歸族:`)
     for (const family of falseReds.families) {
-      lines.push(`      ${family.job}:${family.count} 次 —— ${family.trackedBy === null ? '待辦讀不到' : family.trackedBy.length ? `歸 ${family.trackedBy.join('、')}` : '未歸族(開一項待辦或併入既有一族)'}`)
+      lines.push(`      ${family.job}:${family.count} 次 —— ${!Array.isArray(family.trackedBy) ? '待辦讀不到' : family.trackedBy.length ? `歸 ${family.trackedBy.join('、')}` : '未歸族(開一項待辦或併入既有一族)'}`)
     }
   }
   const zero = health?.zeroCatch
@@ -290,7 +424,27 @@ export function formatDefenseHealthLines(health) {
   else if (!human.length) lines.push(`   ⓘ 人為觸發(該由人看):宣告了到期條件的 ${health.humanRowsDeclared ?? '?'} 列,這條分支都沒碰到`)
   for (const item of human || []) {
     const mark = item.state === 'due' ? '👀' : item.state === 'unmeasured' ? '⚠️' : 'ⓘ'
-    lines.push(`   ${mark} /${item.skill}:${item.state === 'due' ? `該由人看(不擋)—— ${item.reason};看完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : item.state === 'unmeasured' ? `量不到 —— ${item.reason}` : item.reason}`)
+    lines.push(`   ${mark} /${item.skill}:${item.state === 'due' ? `該由人看 —— ${item.reason};看完 node scripts/lib/defense-health.mjs --record-run=${item.skill}` : item.state === 'unmeasured' ? `量不到 —— ${item.reason}` : item.reason}`)
+  }
+  for (const list of health?.frozenLists || []) {
+    if (!list.ok) lines.push(`   ⚠️ 凍結名單:量不到(${list.reason})`)
+    else if (!list.grew.length) lines.push(`   ⓘ 凍結名單 ${list.file}:沒有一份比 origin/main 長`)
+    for (const item of list.grew || []) lines.push(`   🔴 凍結名單 ${item.file} 的 ${item.list}:${item.before} → ${item.now}(變長)`)
+  }
+  const merges = health?.mergePoints
+  if (!merges?.ok) lines.push(`   ⚠️ 合回點趨勢:量不到(${merges?.reason || '沒有讀回'})`)
+  else {
+    const fmt = (value) => (Number.isFinite(value) ? value.toLocaleString('en-US') : '量不到')
+    lines.push(`   ⓘ 合回點趨勢(${MERGE_POINT_LEDGER},最近 ${merges.trend.length} 個;token = 新處理的 / 四項合計):` +
+      merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${point.ciRounds === null ? '' : `(到綠 ${point.ciRounds} 輪)`}`).join(' → '))
+  }
+  const findings = Array.isArray(health?.findings) ? health.findings : null
+  if (!findings) lines.push('   🚫 發現清單:沒有讀回 —— release:auto 不合併(證明不了每一項發現都有人點名)')
+  else {
+    const untracked = findings.filter((item) => !(Array.isArray(item.trackedBy) && item.trackedBy.length))
+    const tracked = findings.length - untracked.length
+    lines.push(`   ${untracked.length ? '🚫' : 'ⓘ'} 發現 ${findings.length} 項:有未結待辦點名 ${tracked} 項、沒有 ${untracked.length} 項${untracked.length ? ' —— release:auto 不合併;修好,或在 governance/backlog/items.json 的未結項寫進下列鍵(逐字)' : ''}`)
+    for (const item of untracked) lines.push(`      ${item.key}:${item.detail}${item.trackedBy === null ? '(待辦讀不到)' : ''}`)
   }
   return lines
 }
@@ -302,7 +456,7 @@ const parseJson = (response) => { try { return JSON.parse(response.text) } catch
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, ciHeadroom, now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -380,6 +534,20 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   const changes = git(['log', '--format=%x1e%cI', '--name-status', 'origin/main..HEAD'])
   health.humanRowsDeclared = humanRows.length
   health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun })
+  // 凍結名單:這條分支那一份 vs origin/main 那一份(git show;讀不到 = 量不到)
+  health.frozenLists = FROZEN_LIST_FILES.map((file) => {
+    const baseText = git(['show', `origin/main:${file}`])
+    let base = null
+    let head = null
+    try { base = baseText?.ok ? JSON.parse(baseText.stdout) : null } catch { base = null }
+    try { head = readFrozenList(file) } catch { head = null }
+    return frozenListGrowth({ file, base, head })
+  })
+  let ledger = null
+  try { ledger = readMergeLedger() } catch { ledger = null }
+  health.mergePoints = classifyMergePoints(ledger)
+  if (ciHeadroom !== undefined) health.ciHeadroom = ciHeadroom
+  health.findings = defenseFindings(health, backlogItems)
   return health
 }
 

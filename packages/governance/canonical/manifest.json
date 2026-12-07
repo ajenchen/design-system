@@ -71,6 +71,12 @@
       "required": true
     },
     {
+      "id": "provider-neutral-merge-point-ledger",
+      "ownerRepo": "design-system",
+      "path": "governance/merge-points",
+      "required": true
+    },
+    {
       "id": "governance-audit-coverage-metadata",
       "ownerRepo": "design-system",
       "path": "generated/governance/audit-coverage-matrix.json",

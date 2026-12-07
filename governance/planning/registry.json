@@ -367,6 +367,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence home for backlog BL-233 (0.1.0-beta.161): the first DS lockfile maintenance (npm update without --package-lock-only, held measurement tools and renderer, esbuild 0.28.2 attestation failure), and the two-sided control of the weekly read-only scripts/check-lockfile-lag.mjs."
+    },
+    {
+      "path": "governance/planning/2026-12-07-work-process-evidence-v11.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured-cost evidence behind the merge-point sentence changed in packages/design-system/ds-canonical/rules/work-process.md v11 (the per-merge-point measurement now has a writer, scripts/agent-token-readback.mjs, a home, governance/merge-points/ledger.json, and a reader, release:status defense health): reading the local transcripts of the 0.1.0-beta.161 session showed 51 subagents in 23 package groups, 12 with numeric budgets of which 5 were over and none read back at the time; provenance only, the rule itself lives in that file."
     }
   ]
 }

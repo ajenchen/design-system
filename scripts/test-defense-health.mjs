@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
-  classifyShouldFire, defenseMergeStop, dueAiSkills, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
+  classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, newestDeepAuditEvidence, openItemsMentioning, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
 } from './lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
@@ -29,7 +29,7 @@ test('排程升級:連續 2 次沒綠、沒有未結待辦點名 → blocking �
   assert.deepEqual(out.escalated.map((item) => [item.file, item.trackedBy]), [['a11y-and-size.yml', []], ['governance-harnesses.yml', ['BL-1']]])
 })
 
-test('排程升級:量不到的監看列成量不到、不升級也不放行成綠;待辦讀不到 → 不擋(量不到有沒有人處理)', () => {
+test('排程升級:量不到的監看列成量不到、不升級也不放行成綠;待辦讀不到 → blocking 不列(合併前停不停由 defenseMergeStop 判:待辦讀不到也停)', () => {
   const out = escalateScheduledMonitors({
     monitors: { a: monitor('a11y-and-size.yml', 3), q: { file: 'packaging-canary.yml', kind: 'query-failed', detail: 'HTTP 502' } },
     backlogItems: null,
@@ -51,21 +51,109 @@ test('該出手 vs 成功(BL-280 形狀):該出手 ≥ 2、成功 0 → never-su
   assert.equal(classifyShouldFire({ file: 'x.yml', runs: [] }).verdict, 'unmeasured')
 })
 
-test('合併前停點(defenseMergeStop):排程升級沒人點名 / 從沒成功過沒人點名 → 停並指名;有人點名、量不到、讀不到 → 不停', () => {
-  const never = (file, trackedBy) => ({ file, verdict: 'never-succeeded', shouldFire: 53, success: 0, seen: 60, trackedBy })
-  const stop = (health) => defenseMergeStop(health)
-  assert.deepEqual(stop({ schedules: { blocking: ['a11y-and-size.yml'] }, shouldFire: [] }), { stop: true, workflows: ['a11y-and-size.yml'], schedules: ['a11y-and-size.yml'], neverSucceeded: [] })
-  assert.deepEqual(stop({ schedules: { blocking: [] }, shouldFire: [never('ci-instrument-rerun.yml', [])] }).workflows, ['ci-instrument-rerun.yml'])
-  assert.equal(stop({ schedules: { blocking: [] }, shouldFire: [never('ci-instrument-rerun.yml', ['BL-280'])] }).stop, false, '有未結待辦點名 = 處理中,不停')
-  assert.equal(stop({ schedules: { blocking: [] }, shouldFire: [never('ci-instrument-rerun.yml', null)] }).stop, false, '待辦讀不到 = 量不到有沒有人處理,不停也不說沒人處理')
-  assert.equal(stop({ schedules: { blocking: [] }, shouldFire: [{ file: 'x.yml', verdict: 'unmeasured' }, { file: 'y.yml', verdict: 'ok', trackedBy: [] }] }).stop, false)
-  assert.equal(stop({ schedules: null, shouldFire: [] }).stop, false)
-  assert.equal(stop(null).stop, false)
-  assert.equal(stop({ error: '讀防線健康時丟錯' }).stop, false)
-  assert.deepEqual(stop({ schedules: { blocking: ['b.yml', 'a.yml'] }, shouldFire: [never('a.yml', [])] }).workflows, ['a.yml', 'b.yml'], '去重、排序')
+// BL-313 閉合:防線健康的每一種發現要嘛有未結待辦逐字寫了它的鍵、要嘛 release:auto 合併前停。判定表逐種兩面:沒人點名 → 停並指名那個鍵;
+// 未結待辦寫了鍵 → 不停;已完成的待辦不算;待辦讀不到 → 停(證明不了有人處理)。
+const fullHealth = (extra = {}) => ({
+  schedules: { escalated: [], unmeasured: [], blocking: [] }, shouldFire: [], falseReds: { ok: true, window: 3, families: [] },
+  zeroCatch: { ok: true, window: 3, failedRuns: 0, candidates: [] }, aiSkills: [], humanReviews: [], frozenLists: [{ ok: true, file: 'f.json', grew: [] }],
+  mergePoints: { ok: true, findings: [], trend: [] }, ...extra,
+})
+const stopOf = (health, backlog = items) => defenseMergeStop({ ...health, findings: defenseFindings(health, backlog) })
+const never = (file, trackedBy) => ({ file, verdict: 'never-succeeded', shouldFire: 53, success: 0, seen: 60, trackedBy })
+const FINDING_CASES = [
+  ['排程升級', { schedules: { escalated: [{ file: 'a11y-and-size.yml', name: 'a', streak: 5, lowerBound: false, trackedBy: [] }], unmeasured: [], blocking: ['a11y-and-size.yml'] } }, 'defense-health/schedule/a11y-and-size.yml'],
+  ['從沒成功過', { shouldFire: [never('ci-instrument-rerun.yml', [])] }, 'defense-health/never-succeeded/ci-instrument-rerun.yml'],
+  ['量不到(workflow_run)', { shouldFire: [{ file: 'x.yml', verdict: 'unmeasured', reason: 'HTTP 502' }] }, 'defense-health/unmeasured/x.yml'],
+  ['量不到(排程)', { schedules: { escalated: [], unmeasured: [{ file: 'packaging-canary.yml', reason: 'HTTP 502' }], blocking: [] } }, 'defense-health/unmeasured/packaging-canary.yml'],
+  ['量不到(假紅)', { falseReds: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/false-reds'],
+  ['假紅', { falseReds: { ok: true, window: 3, families: [{ job: 'Lint (0/2)', count: 2, runs: [] }] } }, 'defense-health/false-red/Lint'],
+  ['零捕獲退場候選', { zeroCatch: { ok: true, window: 3, failedRuns: 1, candidates: ['Docs'] } }, 'defense-health/zero-catch'],
+  ['技能到期', { aiSkills: [{ skill: '/governance-health', state: 'due', reason: '31 天前' }] }, 'defense-health/skill-due/governance-health'],
+  ['量不到(技能)', { aiSkills: [{ skill: '/design-system-audit', state: 'unmeasured', reason: '本機沒有證據' }] }, 'defense-health/unmeasured/design-system-audit'],
+  ['該由人看', { humanReviews: [{ id: 'skill:canonical-reviewer', skill: 'canonical-reviewer', state: 'due', reason: '改了 AGENTS.md', files: [] }] }, 'defense-health/human-due/canonical-reviewer'],
+  ['凍結名單變長', { frozenLists: [{ ok: true, file: 'f.json', grew: [{ file: 'f.json', list: 'unsourcedThresholds', before: 137, now: 163 }] }] }, 'defense-health/list-growth/unsourcedThresholds'],
+  ['量不到(凍結名單)', { frozenLists: [{ ok: false, reason: '讀不到 origin/main', grew: [] }] }, 'defense-health/unmeasured/frozen-lists'],
+  ['合回點超預算', { mergePoints: { ok: true, trend: [], findings: [{ kind: 'merge-point', key: 'defense-health/merge-point/over-budget', detail: 'x' }] } }, 'defense-health/merge-point/over-budget'],
+  ['量不到(合回點)', { mergePoints: { ok: false, reason: '0 筆', findings: [], trend: [] } }, 'defense-health/unmeasured/merge-points'],
+  ['CI 時間餘裕', { ciHeadroom: { ok: true, near: [{ name: 'Verify static' }], trend: { flagged: [] } } }, 'defense-health/ci-headroom'],
+  ['量不到(CI 時間餘裕)', { ciHeadroom: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/ci-headroom'],
+]
+
+test('合併前停點(defenseMergeStop,BL-313):每一種發現 —— 沒人點名 → 停並指名鍵;未結待辦逐字寫了鍵 → 不停;已完成的不算;待辦讀不到 → 停', () => {
+  assert.equal(stopOf(fullHealth()).stop, false, '對照組:沒有任何發現 → 不停')
+  assert.deepEqual(defenseFindings(fullHealth(), items), [])
+  for (const [name, extra, key] of FINDING_CASES) {
+    const health = fullHealth(extra)
+    const out = stopOf(health)
+    assert.equal(out.stop, true, `${name}:沒人點名 → 停`)
+    assert.deepEqual(out.findings.map((item) => item.key), [key], `${name}:停的時候指名那一個鍵`)
+    assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', evidence: [`處理中:${key}`] }]).stop, false, `${name}:未結待辦逐字寫了鍵 → 不停`)
+    assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'done', evidence: [key] }]).stop, true, `${name}:已完成的待辦不算`)
+    assert.equal(stopOf(health, null).stop, true, `${name}:待辦讀不到 → 停`)
+    assert.match(formatDefenseHealthLines({ ...health, findings: defenseFindings(health, items) }).join('\n'), new RegExp(`🚫 發現 1 項[\\s\\S]*${key.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`), `${name}:印出來的那一行指名鍵、講清楚會擋`)
+  }
+  // 舊的點名寫法仍認(排程 / workflow_run 的檔名、假紅的 job 名):既有待辦不必改寫
+  assert.equal(stopOf(fullHealth({ schedules: { escalated: [{ file: 'governance-harnesses.yml', streak: 114 }], unmeasured: [], blocking: [] } })).stop, false, 'BL-1 點名了 governance-harnesses.yml')
+  assert.equal(stopOf(fullHealth({ falseReds: { ok: true, window: 3, families: [{ job: 'Verify browser(escape-and-focus) (1/2)', count: 1 }] } })).stop, false, 'BL-3 點名了 job 名')
+  // 沒有 findings(舊形狀)/ 整段丟錯 / null → 停:證明不了每一項發現都有人點名
+  assert.equal(defenseMergeStop({ schedules: { blocking: [] }, shouldFire: [] }).stop, true)
+  assert.equal(defenseMergeStop({ error: '讀防線健康時丟錯' }).stop, true)
+  assert.equal(defenseMergeStop(null).stop, true)
+  assert.match(defenseMergeStop({ error: '讀防線健康時丟錯' }).findings[0].detail, /丟錯/)
+  // 舊欄位(給人看):排程與從沒成功過的檔名,去重、排序
+  const both = stopOf(fullHealth({ schedules: { escalated: [{ file: 'b.yml', streak: 2 }, { file: 'a.yml', streak: 2 }], unmeasured: [], blocking: ['b.yml', 'a.yml'] }, shouldFire: [never('a.yml', [])] }))
+  assert.deepEqual(both.workflows, ['a.yml', 'b.yml'])
+  assert.deepEqual(both.schedules, ['a.yml', 'b.yml'])
+  assert.deepEqual(both.neverSucceeded, ['a.yml'])
   // 印出來的那一行要講清楚會擋
   assert.match(formatDefenseHealthLines({ schedules: null, shouldFire: [never('ci-instrument-rerun.yml', [])] }).join('\n'), /🚫 ci-instrument-rerun\.yml 該出手 53 次、成功 0 次.*release:auto 不合併/)
   assert.match(formatDefenseHealthLines({ schedules: null, shouldFire: [never('ci-instrument-rerun.yml', ['BL-280'])] }).join('\n'), /🔴 ci-instrument-rerun\.yml .*處理中:BL-280/)
+})
+
+test('合回點趨勢(classifyMergePoints):0 筆 / 讀不到 → 量不到;最新一點超預算;必修數連續上升兩次;CI 第一次讀回連續 2 次沒綠', () => {
+  const pkg = (name, extra = {}) => ({ name, tokens: { input: 1, output: 2, cacheRead: 100, cacheWrite: 3 }, over: [], unmeasured: [], requiredFixes: 0, ...extra })
+  const merge = (id, packages, ci = 'success') => ({ id, at: '2026-12-07T00:00:00Z', packages, ci: { runId: '1', firstReadback: ci } })
+  assert.equal(classifyMergePoints(null).ok, false)
+  assert.match(classifyMergePoints({ schemaVersion: 1, merges: [] }).reason, /0 筆/)
+  const keys = (merges) => classifyMergePoints({ schemaVersion: 1, merges }).findings.map((item) => item.key)
+  assert.deepEqual(keys([merge('m1', [pkg('a')])]), [], '對照組:沒超、有量到、綠')
+  assert.deepEqual(keys([merge('m1', [pkg('a', { over: ['tokens'] })])]), ['defense-health/merge-point/over-budget'])
+  assert.deepEqual(keys([merge('m1', [pkg('a', { over: ['tokens'] })]), merge('m2', [pkg('a')])]), [], '只看最新一點的超預算')
+  assert.deepEqual(keys([merge('m1', [pkg('a', { unmeasured: ['budget'] })])]), ['defense-health/unmeasured/merge-point'])
+  assert.deepEqual(keys([merge('m1', [pkg('a', { requiredFixes: null })])]), ['defense-health/unmeasured/merge-point'])
+  const fixes = (...counts) => counts.map((count, index) => merge(`m${index}`, [pkg('a', { requiredFixes: count })]))
+  assert.deepEqual(keys(fixes(1, 2, 3)), ['defense-health/merge-point/required-fixes-rising'])
+  assert.deepEqual(keys(fixes(1, 3, 2)), [], '升了又降 ≠ 連續上升')
+  assert.deepEqual(keys(fixes(2, 2, 3)), [], '持平不算上升')
+  assert.deepEqual(keys(fixes(2, 3)), [], '只有兩點 = 只上升一次')
+  assert.deepEqual(keys([merge('m1', [pkg('a')], 'failure'), merge('m2', [pkg('a')], 'failure')]), ['defense-health/merge-point/ci-first-red'])
+  assert.deepEqual(keys([merge('m1', [pkg('a')], 'failure'), merge('m2', [pkg('a')], 'success')]), [], '最新一次綠 → 不算連續')
+  assert.deepEqual(keys([merge('m1', [pkg('a')], 'failure')]), [], '只有一次紅')
+  const trend = classifyMergePoints({ schemaVersion: 1, merges: [merge('m1', [pkg('a'), pkg('b')])] }).trend[0]
+  assert.deepEqual([trend.fresh, trend.total, trend.requiredFixes], [12, 212, 0], '新處理的 = input + output + 快取寫入;四項合計含快取讀取')
+})
+
+test('凍結名單變長(frozenListGrowth):陣列比長度、物件比 key 數;新出現的名單從 0 算;讀不到 → 量不到', () => {
+  const base = { note: 'x', count: 3, orphans: ['a'], manualOnly: { a: 1 }, unsourcedThresholds: ['t1', 't2'] }
+  assert.deepEqual(frozenListGrowth({ file: 'f.json', base, head: base }).grew, [], '對照組:一樣長')
+  assert.deepEqual(frozenListGrowth({ file: 'f.json', base, head: { ...base, unsourcedThresholds: ['t1'] } }).grew, [], '變短不算')
+  assert.deepEqual(frozenListGrowth({ file: 'f.json', base, head: { ...base, unsourcedThresholds: ['t1', 't2', 't3'], manualOnly: { a: 1, b: 2 }, implementsMissing: ['x'] } }).grew.map((item) => `${item.list} ${item.before}→${item.now}`),
+    ['manualOnly 1→2', 'unsourcedThresholds 2→3', 'implementsMissing 0→1'])
+  assert.equal(frozenListGrowth({ file: 'f.json', base: null, head: base }).ok, false)
+})
+
+test('readDefenseHealth(BL-313 接線):合回點紀錄、凍結名單(git show origin/main)、CI 時間餘裕都進 findings;每一項帶 trackedBy', () => {
+  const batch = fakeBatch([[/ci\.yml\/runs/, { workflow_runs: [] }]])
+  const head = { unsourcedThresholds: ['t1', 't2'] }
+  const git = (args) => (args[0] === 'show' ? { ok: true, stdout: JSON.stringify({ unsourcedThresholds: ['t1'] }) } : { ok: true, stdout: '' })
+  const health = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git, readFrozenList: () => head, readMergeLedger: () => ({ schemaVersion: 1, merges: [] }), ciHeadroom: { ok: true, near: [], trend: { flagged: [{ name: 'Verify static' }] } } })
+  const keys = health.findings.map((item) => item.key)
+  for (const key of ['defense-health/list-growth/unsourcedThresholds', 'defense-health/unmeasured/merge-points', 'defense-health/ci-headroom', 'defense-health/unmeasured/false-reds']) assert.ok(keys.includes(key), `findings 有 ${key}`)
+  assert.ok(health.findings.every((item) => Array.isArray(item.trackedBy)))
+  assert.equal(defenseMergeStop(health).stop, true)
+  const noOrigin = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: (args) => (args[0] === 'show' ? { ok: false, stdout: '' } : { ok: true, stdout: '' }), readFrozenList: () => head })
+  assert.ok(noOrigin.findings.some((item) => item.key === 'defense-health/unmeasured/frozen-lists'), 'origin/main 讀不到 → 量不到,不當成沒變長')
+  assert.equal(noOrigin.ciHeadroom, undefined, '沒注入 CI 時間餘裕 → 不列(release:status 一律注入)')
 })
 
 test('合併前停點的停點登記在機器正本:release-workflow.json 合併那一步 stops 有它、release-orchestrator 呼叫 defenseMergeStop', () => {
@@ -207,10 +295,11 @@ test('人為觸發的「該由人看」(dueHumanReviews):碰到宣告的路徑�
   assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: null, lastRun: none })[0].state, 'unmeasured')
   assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: () => ({ state: 'unreadable', reason: '壞檔' }) })[0].state, 'unmeasured')
   assert.equal(dueHumanReviews({ rows: [reviewer], branchChanges: changes, lastRun: () => { throw new Error('EACCES') } })[0].state, 'unmeasured')
-  // 印出來:👀 + 記錄指令;不擋(不進 defenseMergeStop)
+  // 印出來:👀 + 記錄指令;這一項發現進 defenseFindings(沒有未結待辦點名、也沒有執行紀錄 → 合併前停,BL-313)
   const lines = formatDefenseHealthLines({ schedules: null, shouldFire: [], humanReviews: out, humanRowsDeclared: 2 }).join('\n')
-  assert.match(lines, /👀 \/component-quality-gate:該由人看\(不擋\).*rating\.spec\.md.*--record-run=component-quality-gate/)
-  assert.equal(defenseMergeStop({ schedules: { blocking: [] }, shouldFire: [], humanReviews: out }).stop, false)
+  assert.match(lines, /👀 \/component-quality-gate:該由人看 —— .*rating\.spec\.md.*--record-run=component-quality-gate/)
+  const humanHealth = fullHealth({ humanReviews: out })
+  assert.deepEqual(defenseMergeStop({ ...humanHealth, findings: defenseFindings(humanHealth, items) }).findings.map((item) => item.key), ['defense-health/human-due/component-quality-gate', 'defense-health/human-due/canonical-reviewer'], 'due 的每一列沒人點名 → 停並逐列指名')
   assert.match(formatDefenseHealthLines({ schedules: null, humanReviews: [], humanRowsDeclared: 3 }).join('\n'), /宣告了到期條件的 3 列,這條分支都沒碰到/)
   assert.match(formatDefenseHealthLines({ schedules: null }).join('\n'), /人為觸發\(該由人看\):量不到/)
 })
