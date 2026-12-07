@@ -355,7 +355,15 @@ function verifyImperceptible(candidate, ctx) {
     return { ok: false, detail: `同機量測裡沒有 head(${ctx.headCommit.slice(0, 12)})的建置${hint} —— 要重拍` }
   }
   if (base.instrument !== head.instrument) return { ok: false, detail: `兩份量測用的儀器不同(visual-audit / 斷言檔 / scripts/lib 指紋 ${base.instrument.slice(0, 8)} ≠ ${head.instrument.slice(0, 8)})—— 不是同一支儀器` }
-  const shots = shotsFor(candidate.path, ctx.shots())
+  const all = ctx.shots()
+  let shots = shotsFor(candidate.path, all)
+  let attributed = 0
+  if (shots === all) {
+    // 共用層量全部場景,但範例檔本身這版也改了的場景,畫面差歸那個範例檔自己的條目(它另有候選、另驗理由),不算共用層的
+    // (2026-12-07 161 實算:segmented-control 解剖頁改字 4.1%,把 base.css / uiSize.css 全卡住)。歸給別人的場景不算進這裡的證據。
+    shots = all.filter((s) => !ctx.changedStories.has(s.story))
+    attributed = all.length - shots.length
+  }
   if (!shots.length) return { ok: false, detail: `沒有 curated 場景拍到 ${candidate.path}(scripts/visual-assertions.json + story title 對不到)—— 量不到不當成看不出` }
   let worst = 0
   for (const { file } of shots) {
@@ -365,7 +373,7 @@ function verifyImperceptible(candidate, ctx) {
     if (d.verdict === 'content-change') return { ok: false, detail: `${file} 像素差 ${d.pct}% > 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(scripts/visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET)` }
     worst = Math.max(worst, d.pct ?? 0)
   }
-  return { ok: true, detail: `同機量測 ${base.commit.slice(0, 8)}(上一個發布 tag)↔ ${head.commit.slice(0, 8)}:${shots.length} 張都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%;PIXEL_DIFF_PCT_BUDGET,pixelmatch 0.1,與 visual-audit.mjs 同一個)` }
+  return { ok: true, detail: `同機量測 ${base.commit.slice(0, 8)}(上一個發布 tag)↔ ${head.commit.slice(0, 8)}:${shots.length} 張都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%;PIXEL_DIFF_PCT_BUDGET,pixelmatch 0.1,與 visual-audit.mjs 同一個)${attributed ? `;另 ${attributed} 張的範例檔這版自己改了,不算共用層的證據` : ''}` }
 }
 
 /** 兩張 PNG(Buffer)的像素差,分類照 classifyDiff。 */
@@ -673,6 +681,7 @@ export function buildContext({ base, head, sameMachineDir = null }) {
     },
     shots: loadShots,
     diffShot: makeShotDiffer(),
+    changedStories: new Set(mustGit(['diff', '--name-only', '--no-renames', '-z', base, head, '--'], '差異').split('\0').filter((p) => STORY.test(p))),
   }
   // curated 場景 ↔ 元件目錄 / 範例檔(只在要驗 imperceptible 時才讀;title 對照與 visual-baseline-diff-report.mjs 同一支)
   function loadShots() {
@@ -769,6 +778,7 @@ function selftest() {
     renderingChangesBetween: () => [],
     shots: () => SHOTS,
     diffShot: makeShotDiffer(),
+    changedStories: new Set(),
     ...over,
   })
   const changed = [SPEC_PATH, TSX, ANAT, PNG, 'scripts/x.mjs']
@@ -876,6 +886,15 @@ function selftest() {
     eq(shotsFor('packages/design-system/src/components/Y/y.stories.tsx', all).map((s) => s.file), ['y.png'], '範例檔')
     eq(shotsFor('packages/design-system/src/tokens/uiSize/uiSize.css', all).length, 2, '共用層 = 全部')
     eq(shotsFor(PNG, all).map((s) => s.file), ['x.png'], '基準圖 = 同一個場景')
+    // 共用層:範例檔這版自己改了的場景歸它自己的條目;沒改的場景照樣要 ≤ 門檻
+    const CSS = { id: 'css', type: 'file', path: 'packages/design-system/src/styles/base.css' }
+    const Y_STORY = 'packages/design-system/src/components/Y/y.stories.tsx'
+    const two = [...SHOTS, { file: 'y.png', id: 'y', dir: 'packages/design-system/src/components/Y', story: Y_STORY }]
+    const rec2 = (commit, x, y) => ({ commit, instrument: 'i'.repeat(64), read: (f) => ({ 'x.png': x, 'y.png': y })[f] ?? null })
+    const shared = (x, changed) => classify({ candidates: [CSS], rows: rowsWith(rp, [CSS.path]), ctx: ctx({ shots: () => two, changedStories: new Set(changed), sameMachine: { records: [rec2(BASE_SHA, img(0), img(0)), rec2(HEAD_SHA, img(x), img(900))] } }) }).candidates[0].verdict
+    eq(shared(0, []), 'show', '共用層:y 場景 900 像素、y 的範例檔沒改 → 上頁')
+    eq(shared(0, [Y_STORY]), 'skip', '共用層:y 的範例檔這版自己改了 → 歸它;x 沒差')
+    eq(shared(201, [Y_STORY]), 'show', '共用層:歸掉 y 之後 x 仍超過門檻')
     eq(renderingChanges(['packages/design-system/ds-changes.json', 'governance/backlog/items.json', 'scripts/x.mjs', 'packages/design-system/src/components/X/x.spec.md']), [], '不進建置')
     eq(renderingChanges(['package-lock.json', 'packages/design-system/src/components/X/x.tsx', '.storybook/preview.tsx']).length, 3, '進建置')
     // 讀量測目錄:sha256 核對;子目錄名 ≠ commit / 格式不對 → 丟出(不當成沒有)
