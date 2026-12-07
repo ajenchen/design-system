@@ -1,8 +1,8 @@
 // scripts/lib/defense-health.mjs 的判定表(BL-279 第 5 點「防線健康」)。每一格都是兩面:該紅 / 該列的要指名,該綠的不得出現;
 // 讀不到的一律是「量不到」,不得被讀成 0 或綠(M37 第八種形狀)。readDefenseHealth 用假的 githubBatch / git 驗
 // 「篩選寫在網址上 ≠ 回來的就是那種東西」與「0 筆 ≠ 沒有」。CI:ci.yml governance-control-plane 的 BL-279 那一步。
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:2c04a8e8738e
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:2c04a8e8738e
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:f8f952edefa6
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 sha:f8f952edefa6
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:0a4aecf49523
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -14,7 +14,7 @@ import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
   readThresholdLedger,
-  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings,
+  formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
 } from './lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
 
@@ -629,4 +629,68 @@ test('資訊架構:readDefenseHealth 注入的讀法丟錯 → 量不到,不讓�
   })
   assert.deepEqual(health.repositoryIa, { error: '讀不到分類檔' })
   assert.match(formatDefenseHealthLines(health).join('\n'), /資訊架構\(BL-315\):量不到\(讀不到分類檔\)/)
+})
+
+test('凍結名單到期 → 合併前停(G5):只看 shrink-only、到期日當天不算過期、鍵 defense-health/frozen-list-due/<檔>#<欄位>;registry 讀不到 = 量不到', () => {
+  const reader = { path: 'scripts/lib/defense-health.mjs', does: '合成:印長度與到期日,過期停' }
+  const registry = { frozenListDue: {
+    'scripts/x-baseline.json#debt': { kind: 'shrink-only', expires: '2027-03-07', why: '合成:三月初到期的名單', reader },
+    'scripts/x-baseline.json#later': { kind: 'shrink-only', expires: '2027-06-01', why: '合成:六月才到期的名單', reader },
+    'scripts/x-baseline.json#totals': { kind: 'record', why: '合成:合計,不是名單' },
+  } }
+  const K = 'defense-health/frozen-list-due/scripts/x-baseline.json#debt'
+  assert.deepEqual(frozenListDueFindings({ registry, today: '2027-03-07', backlogItems: [] }).expired, [], '到期日當天不算過期')
+  const texts = { 'scripts/x-baseline.json': JSON.stringify({ debt: ['a', 'b', 'c'], later: { k1: 1 }, totals: { n: 3 } }) }
+  const found = frozenListDueFindings({ registry, today: '2027-03-08', backlogItems: [], readText: (file) => texts[file] })
+  assert.equal(found.total, 2, 'record 不算一份只准縮的名單')
+  assert.deepEqual(found.lists.map((item) => `${item.id}=${item.length}@${item.expires}`), ['scripts/x-baseline.json#debt=3@2027-03-07', 'scripts/x-baseline.json#later=1@2027-06-01'], '逐份量長度(陣列算元素、物件算鍵)')
+  assert.deepEqual(found.unmeasured, [])
+  const blind = frozenListDueFindings({ registry, today: '2027-03-01', backlogItems: [], readText: () => { throw new Error('讀不到') } })
+  assert.deepEqual(blind.unmeasured, ['scripts/x-baseline.json#debt', 'scripts/x-baseline.json#later'], '檔讀不到 → 長度量不到,不當 0')
+  assert.deepEqual(defenseFindings({ frozenListDue: blind }, []).map((item) => item.key).filter((key) => key.includes('frozen-list-')), ['defense-health/unmeasured/frozen-list-length'])
+  assert.deepEqual(found.expired.map((item) => item.key), [K], '只有過期的那一份;還沒到期與 record 不列')
+  const ours = (frozenListDue, items = []) => defenseFindings({ frozenListDue }, items).filter((item) => item.kind === 'frozen-list-due' || item.key === 'defense-health/unmeasured/frozen-list-due')
+  assert.equal(defenseMergeStop({ findings: ours(found) }).stop, true, '過期又沒人點名 → 停')
+  assert.deepEqual(defenseMergeStop({ findings: ours(found) }).findings.map((item) => item.key), [K])
+  const named = frozenListDueFindings({ registry, today: '2027-03-08', backlogItems: [{ id: 'BL-20', status: 'open', evidence: [K] }] })
+  assert.equal(defenseMergeStop({ findings: ours(named, [{ id: 'BL-20', status: 'open', evidence: [K] }]) }).stop, false, '未結待辦整條點名 → 不停')
+  assert.equal(frozenListDueFindings({ registry: null, today: '2027-03-08', backlogItems: [] }), null)
+  assert.deepEqual(ours(null).map((item) => item.key), ['defense-health/unmeasured/frozen-list-due'], 'registry 讀不到 → 量不到(不是 0 份)')
+  const printed = formatDefenseHealthLines({ schedules: null, frozenListDue: found }).join('\n')
+  assert.match(printed, /🚫 凍結名單到期:只准縮的名單 2 份,過期 1 份/)
+  assert.match(printed, /scripts\/x-baseline\.json#debt:3 筆,到期 2027-03-07/, '逐份印長度與到期日')
+  assert.match(printed, /scripts\/x-baseline\.json#later:1 筆,到期 2027-06-01/)
+  assert.match(formatDefenseHealthLines({ schedules: null, frozenListDue: blind }).join('\n'), /#debt:長度量不到,到期 2027-03-07/)
+  assert.match(formatDefenseHealthLines({ schedules: null, frozenListDue: null }).join('\n'), /凍結名單到期:量不到/)
+})
+
+test('失效類別的發現收進合併前停點(G8 接 cost 的 defenseFindings):protected 類沒有會紅的防線 → 停並指名;都有證明 → 沒有這種發現;表讀不到 → 量不到', () => {
+  const coverage = (proven) => ({ rows: [{ id: 'cls-a', status: 'protected', defenses: ['check:x'], proven: proven ? [{ id: 'check:x', via: 'selftest', evidence: 'scripts/x.mjs --selftest' }] : [] }, { id: 'cls-j', status: 'judgment', defenses: ['skill:y'], proven: [] }], errors: [], totals: {} })
+  const ours = (failureClasses) => defenseFindings({ failureClasses }, []).filter((item) => item.kind === 'failure-class' || item.key === 'defense-health/unmeasured/failure-classes')
+  assert.deepEqual(ours(coverage(false)).map((item) => item.key), ['defense-health/failure-class/cls-a'], 'protected 沒證明 → 一項;judgment 不要求證明')
+  assert.equal(defenseMergeStop({ findings: ours(coverage(false)) }).stop, true)
+  assert.deepEqual(ours(coverage(true)), [], '都有證明 → 沒有這種發現')
+  assert.deepEqual(ours({ error: '讀不到 registry' }).map((item) => item.key), ['defense-health/unmeasured/failure-classes'])
+  assert.deepEqual(defenseFindings({}, []).filter((item) => item.key.includes('failure-class')), [], '沒讀這一段(undefined)不憑空生出發現')
+})
+
+test('readDefenseHealth 實際順序(G5 / G8):失效類別與凍結名單在算 findings 之前讀進來 → 進得了合併前停點;逐份印長度與到期日', () => {
+  const batch = fakeBatch([[/ci\.yml\/runs/, { workflow_runs: [] }]])
+  const git = () => ({ ok: true, stdout: '' })
+  const coverage = { rows: [{ id: 'cls-a', status: 'protected', defenses: ['check:x'], proven: [] }], errors: [], totals: {} }
+  const registry = { frozenListDue: { 'scripts/x-baseline.json#debt': { kind: 'shrink-only', expires: '2027-03-07', why: '合成:三月初到期的名單', reader: { path: 'scripts/lib/defense-health.mjs', does: '合成:印長度與到期日' } } } }
+  const texts = { 'scripts/x-baseline.json': JSON.stringify({ debt: ['a', 'b', 'c'] }) }
+  const read = (overrides = {}) => readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git, readFailureClasses: () => coverage, readFailureRegistry: () => registry, readRepoText: (file) => texts[file], now: new Date('2027-03-08T00:00:00Z'), ...overrides })
+  const health = read()
+  const stop = defenseMergeStop(health)
+  assert.equal(stop.stop, true)
+  const stopKeys = stop.findings.map((item) => item.key)
+  assert.ok(stopKeys.includes('defense-health/failure-class/cls-a'), `失效類別的發現在停點裡(實得 ${stopKeys.join(' | ')})`)
+  assert.ok(stopKeys.includes('defense-health/frozen-list-due/scripts/x-baseline.json#debt'), '過期的凍結名單在停點裡')
+  assert.deepEqual(health.frozenListDue.lists, [{ id: 'scripts/x-baseline.json#debt', expires: '2027-03-07', length: 3 }])
+  assert.match(formatDefenseHealthLines(health).join('\n'), /scripts\/x-baseline\.json#debt:3 筆,到期 2027-03-07/)
+  const proven = read({ readFailureClasses: () => ({ ...coverage, rows: [{ ...coverage.rows[0], proven: [{ id: 'check:x', via: 'selftest', evidence: 'x' }] }] }) })
+  assert.ok(!proven.findings.some((item) => item.key.startsWith('defense-health/failure-class/')), '都有證明 → 停點裡沒有失效類別')
+  const broken = read({ readFailureClasses: () => { throw new Error('讀不到 registry') } })
+  assert.ok(broken.findings.some((item) => item.key === 'defense-health/unmeasured/failure-classes'), '讀失效類別丟錯 → 量不到,照樣點名')
 })

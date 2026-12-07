@@ -1,6 +1,7 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「**指控一個不存在的問題,比沉默更貴**」 sha:b69ee50bf9fc
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:2c04a8e8738e
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:f8f952edefa6
+# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
 name: CI instrument-fail rerun
 
 # A26b(2026-11-17):PR 上的 CI 因「儀器失效」(INSTRUMENT-FAIL —— 量具這次沒量到,不是產品裁決)偶發變紅時,把失敗的 job 自動重跑一次。

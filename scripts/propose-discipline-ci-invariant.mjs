@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。」 sha:2c04a8e8738e
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。」 sha:f8f952edefa6
+ * @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本程式執行,本程式宣告的那一層沒變,判定不用改
  * @gate-contract
  *   保證: check_propose_discipline.sh 的 r3(規劃 / 報告 / 交接文件裡請 user 拍板,這次寫進去的內容要有可查證的出處)在 PR CI
  *         有一份:對這個 PR 新增 / 改動的 md(任一層目錄名以 planning / report / handoff 開頭,與 hook 同一個判定),

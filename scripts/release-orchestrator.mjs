@@ -3487,9 +3487,9 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       thresholdLedger: () => readThresholdLedger(ROOT),
       // 資訊架構(BL-315):未分類 / 孤兒 / 混住 / 重複 / 未追蹤 / 到期的數量,讀法 = 跑 repository-hygiene-invariant --json
       readRepositoryIa: () => readRepositoryIaViaGate(ROOT),
+      // 失效類別 × 儀器 × 紅燈證明(G8):本機讀 registry 與證明檔就算得出,不連網;readDefenseHealth 在算停點之前讀,發現才進得了合併前停點
+      readFailureClasses: () => readFailureClassCoverage(ROOT),
     })
-    // 失效類別 × 儀器 × 紅燈證明(G8):本機讀 registry 與證明檔就算得出,不連網
-    readout.failureClasses = readFailureClassCoverage(ROOT)
     const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')
     defenseHealthCache = complete ? { repository, at: nowMs, readout } : null
     return readout

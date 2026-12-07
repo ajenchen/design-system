@@ -7,9 +7,10 @@
  * defense-health.mjs implementsDueFindings(過期又沒人點名 → 合併前停)。
  */
 
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」 sha:2c04a8e8738e
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」 sha:f8f952edefa6
+// @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);那條的到期日直接沿用本檔 judgeDue 與 90 天上限(lib/frozen-list-due.mjs 匯入),本檔判定不用改
 /** 到期日最晚離今天幾天。 */
-// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:169 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170 「每筆在 `implementsDue` 帶 90 天內的到期日與清不掉的理由」
 export const IMPLEMENTS_DUE_HORIZON_DAYS = 90
 
 /** 帶到期日的欠債名單的全部 id(gate 的 PR 判定、排程 --due、release:status 防線健康讀同一份,不各自拼)。 */

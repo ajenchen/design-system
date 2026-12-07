@@ -24,8 +24,8 @@
 //
 // 規則出處(段落改一字 → 紅,lib/implements-trace.mjs)。值綁句子:有 @value-source 的常數(下方 DEFENSE_ESCALATE_NON_GREEN_STREAK /
 // SCAN_SIMILAR_BUGS_FIX_COMMITS)不再寫 value:,一個常數一種標記;SHOULD_FIRE_MIN 是別名、@value-source 掃不到,留 value:
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:2c04a8e8738e
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN sha:2c04a8e8738e
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」 sha:f8f952edefa6
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN sha:f8f952edefa6
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 sha:0a4aecf49523
 
 import { spawnSync } from 'node:child_process'
@@ -34,7 +34,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { debtIdsOf, judgeDue } from './implements-debt.mjs'
-import { formatFailureClassCoverageLines } from './failure-class-coverage.mjs'
+import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
+import { FROZEN_LIST_DUE_KEY, locateList, splitListId } from './frozen-list-due.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
 
@@ -43,10 +44,10 @@ export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
 /** 分支上幾個修正 commit 沒做相似 bug 掃描就列出 /scan-similar-bugs。@value-source: packages/design-system/ds-canonical/rules/meta-patterns.md:33 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 */
 export const SCAN_SIMILAR_BUGS_FIX_COMMITS = 2
 /** 深度稽核多久沒跑就列出(AGENTS.md Tier 3「季度」由技能寫成 90 天;改值改技能那一句,這裡跟著)。 */
-// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md:37 「最後一次 deep audit 證據超過 90 天」
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md:38 「最後一次 deep audit 證據超過 90 天」
 export const DEEP_AUDIT_DUE_DAYS = 90
 /** /governance-health 多久沒跑就列出(技能「When to run」第一條的月度 check 寫成 > 30 天;改值改技能那一句,這裡跟著)。 */
-// @value-source: packages/design-system/ds-canonical/skills/governance-health/SKILL.md:14 「本機上次執行紀錄 > 30 天(或從沒記過)就列 `🔔 /governance-health:到期`」
+// @value-source: packages/design-system/ds-canonical/skills/governance-health/SKILL.md:15 「本機上次執行紀錄 > 30 天(或從沒記過)就列 `🔔 /governance-health:到期`」
 export const GOVERNANCE_HEALTH_DUE_DAYS = 30
 /** 技能執行紀錄的住處(Git 擁有的 runtime evidence 根底下;不跟 clone 走,每個 clone / worktree 的 git 目錄各自一份 —— 新 clone 沒有紀錄 = 到期)。 */
 export const SKILL_RUN_RELATIVE_DIR = 'skill-runs'
@@ -132,6 +133,29 @@ export function implementsDueFindings({ baseline, today, backlogItems }) {
     const key = `${IMPLEMENTS_DUE_KEY_PREFIX}${id}`
     return { id, expires, key, trackedBy: backlogItems ? openItemsNaming(backlogItems, key) : null }
   })
+}
+
+export const FROZEN_LIST_DUE_KEY_PREFIX = 'defense-health/frozen-list-due/'
+/**
+ * 凍結名單到期(G5;BL-279「凍結名單被當成終點」):failure-class-registry.json frozenListDue 裡 shrink-only 的每一份,過了到期日 → 一項發現,
+ * 鍵 = defense-health/frozen-list-due/<檔>#<欄位>;沒有未結待辦的 evidence 有一條整條等於鍵 → 合併前停(與規則出處欠債同一個停點)。
+ * 這裡是各份名單的通用讀者(宣告與「讀者真的讀」的驗法 = lib/frozen-list-due.mjs + gate-reachability-invariant.mjs)。
+ * registry 讀不到 = null → defenseFindings 記成量不到 defense-health/unmeasured/frozen-list-due。
+ * 每一份的長度:readText(檔) 讀那個檔、lib/frozen-list-due.mjs locateList 數筆數 → lists[{ id, expires, length }](release:status 逐份印);
+ * 量不到(length null)的列進 unmeasured → 一項量不到的發現(不當 0)。純函式(讀檔由呼叫端注入);today = YYYY-MM-DD。
+ */
+export function frozenListDueFindings({ registry, today, backlogItems, readText = () => null }) {
+  if (!registry || typeof registry !== 'object') return null
+  const declared = registry[FROZEN_LIST_DUE_KEY] ?? {}
+  const ids = Object.keys(declared).filter((id) => declared[id]?.kind === 'shrink-only').sort()
+  const { expired } = judgeDue({ ids, due: declared, today })
+  const texts = new Map()
+  const textOf = (file) => { if (!texts.has(file)) { let text = null; try { text = readText(file) } catch { text = null } texts.set(file, text ?? null) } return texts.get(file) }
+  const lists = ids.map((id) => ({ id, expires: declared[id]?.expires ?? null, length: locateList(id, textOf(splitListId(id).file)).length }))
+  return { total: ids.length, lists, unmeasured: lists.filter((item) => item.length === null).map((item) => item.id), expired: expired.map(({ id, expires }) => {
+    const key = `${FROZEN_LIST_DUE_KEY_PREFIX}${id}`
+    return { id, expires, key, reader: declared[id]?.reader?.path ?? null, trackedBy: backlogItems ? openItemsNaming(backlogItems, key) : null }
+  }) }
 }
 
 /** 合併前停點在 release-workflow.json 合併那一步登記的名字(stops)。 */
@@ -297,6 +321,16 @@ export function defenseFindings(health, backlogItems) {
       if (!Array.isArray(health.implementsDue)) push('unmeasured', U('implements-due'), '規則出處欠債名單(scripts/gate-reachability-baseline.json)沒有讀回')
       else for (const item of health.implementsDue) push('implements-due', item.key, `規則出處欠債 ${item.id} 到期日 ${item.expires} 已過`)
     }
+    // 凍結名單到期(G5):registry 讀不到(null)= 量不到,同樣要點名
+    if (health.frozenListDue !== undefined) {
+      if (!health.frozenListDue) push('unmeasured', U('frozen-list-due'), '凍結名單的到期宣告(failure-class-registry.json frozenListDue)沒有讀回')
+      else {
+        for (const item of health.frozenListDue.expired) push('frozen-list-due', item.key, `凍結名單 ${item.id} 到期日 ${item.expires} 已過(還沒清完也沒寫新理由延期)`)
+        if (health.frozenListDue.unmeasured?.length) push('unmeasured', U('frozen-list-length'), `凍結名單量不到長度:${health.frozenListDue.unmeasured.join('、')}`)
+      }
+    }
+    // 失效類別 × 儀器(G8):protected 類沒有會紅的防線、或整張表讀不到(鍵 = lib/failure-class-coverage.mjs failureClassFindings)
+    if (health.failureClasses !== undefined) for (const item of failureClassFindings(health.failureClasses)) push(item.kind, item.key, item.detail)
     const headroom = health.ciHeadroom
     if (headroom !== undefined) {
       if (!headroom?.ok) push('unmeasured', U('ci-headroom'), `CI 時間餘裕:${headroom?.reason || '沒有讀回'}`)
@@ -654,7 +688,13 @@ export function formatDefenseHealthLines(health) {
       : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : `沒有未結待辦的 evidence 有一條整條等於「${item.key}」—— release:auto 不合併;補宣告 / 判完那份規則檔,或在未結待辦的 evidence 寫那一條鍵`
     lines.push(`   ${item.trackedBy?.length ? '🔴' : '🚫'} 規則出處欠債 ${item.id} 到期日 ${item.expires} 已過:${tracked}`)
   }
-  // 品質 = 失效類別 × 抓它的儀器 × 紅燈證明(G8;算法 = lib/failure-class-coverage.mjs,release-orchestrator 讀進 health.failureClasses)
+  const frozenDue = health?.frozenListDue
+  if (frozenDue === null) lines.push('   🚫 凍結名單到期:量不到(failure-class-registry.json frozenListDue 讀不到;鍵 defense-health/unmeasured/frozen-list-due)')
+  else if (frozenDue) lines.push(`   ${frozenDue.expired.length ? '🚫' : 'ⓘ'} 凍結名單到期:只准縮的名單 ${frozenDue.total} 份,過期 ${frozenDue.expired.length} 份(宣告 = failure-class-registry.json frozenListDue;過期又沒人點名 → release:auto 不合併)`)
+  // 逐份印長度與到期日(讀者說明寫的那件事;只准縮 = 這個數字只該變小,到期日前要清完或寫新理由延期)
+  for (const item of frozenDue?.lists || []) lines.push(`      · ${item.id}:${item.length === null ? '長度量不到' : `${item.length} 筆`},到期 ${item.expires ?? '(沒寫)'}`)
+  for (const item of frozenDue?.expired || []) lines.push(`      🚫 ${item.key}:到期日 ${item.expires} 已過${item.trackedBy?.length ? `,處理中:${item.trackedBy.join('、')}` : ''}`)
+  // 品質 = 失效類別 × 抓它的儀器 × 紅燈證明(G8;算法 = lib/failure-class-coverage.mjs,readDefenseHealth 在算 findings 之前讀進 health.failureClasses)
   lines.push(...formatFailureClassCoverageLines(health?.failureClasses))
   return lines
 }
@@ -666,7 +706,7 @@ const parseJson = (response) => { try { return JSON.parse(response.text) } catch
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'gate-reachability-baseline.json'), 'utf8')), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -762,6 +802,11 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   let debtBaseline = null
   try { debtBaseline = readImplementsDebt() } catch { debtBaseline = null }
   health.implementsDue = implementsDueFindings({ baseline: debtBaseline, today: now.toISOString().slice(0, 10), backlogItems })
+  let failureRegistry = null
+  try { failureRegistry = readFailureRegistry() } catch { failureRegistry = null }
+  health.frozenListDue = frozenListDueFindings({ registry: failureRegistry, today: now.toISOString().slice(0, 10), backlogItems, readText: readRepoText })
+  // 失效類別 × 儀器(G8)要在算 findings 之前讀進來,停點(defenseMergeStop 只讀 health.findings)才收得到
+  try { health.failureClasses = readFailureClasses() } catch (error) { health.failureClasses = { error: error instanceof Error ? error.message : String(error) } }
   health.findings = defenseFindings(health, backlogItems)
   // 顯示用的舊欄位跟停點同一個判法(避免「處理中:BL-x」與停點列出同一項並存)
   const trackedOf = (key) => health.findings.find((item) => item.key === key)?.trackedBy ?? (Array.isArray(backlogItems) ? [] : null)
