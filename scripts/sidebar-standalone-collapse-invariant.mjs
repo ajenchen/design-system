@@ -110,9 +110,9 @@ const SETTLE_FRAMES = 10
 // 浮層與觸發元件的間距 SSOT(tokens/elevation/overlay-geometry.ts);讀原始碼,不在閘裡另寫一份 8
 const OVERLAY_SIDE_OFFSET = Number(/export const OVERLAY_SIDE_OFFSET = (\d+)/.exec(readFileSync(join(ROOT, 'packages/design-system/src/tokens/elevation/overlay-geometry.ts'), 'utf8'))?.[1])
 if (!Number.isFinite(OVERLAY_SIDE_OFFSET)) { console.error('✗ 讀不到 OVERLAY_SIDE_OFFSET(overlay-geometry.ts)—— 儀器失效'); process.exit(1) }
-// R8 用:每個 size 畫出來的圖示寬 SSOT(patterns/element-anatomy/item-anatomy.tsx 的 ICON_SIZE);讀原始碼,不在閘裡另寫一份 16 / 16 / 20
-const ICON_SIZE = Object.fromEntries([...(/export const ICON_SIZE: Record<RowSize, number> = \{([^}]*)\}/.exec(readFileSync(join(ROOT, 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx'), 'utf8'))?.[1] ?? '').matchAll(/\b(sm|md|lg):\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]))
-if (!['sm', 'md', 'lg'].every((k) => Number.isFinite(ICON_SIZE[k]))) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:讀不到 ICON_SIZE 的 sm / md / lg(item-anatomy.tsx)`); process.exit(1) }
+// R8 用:每個 size 畫出來的圖示寬 SSOT(tokens/uiSize/icon-size.ts 的 ICON_SIZE;item-anatomy.tsx re-export 同一個);讀原始碼,不在閘裡另寫一份 16 / 16 / 20
+const ICON_SIZE = Object.fromEntries([...(/export const ICON_SIZE: Record<RowSize, number> = \{([^}]*)\}/.exec(readFileSync(join(ROOT, 'packages/design-system/src/tokens/uiSize/icon-size.ts'), 'utf8'))?.[1] ?? '').matchAll(/\b(sm|md|lg):\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]))
+if (!['sm', 'md', 'lg'].every((k) => Number.isFinite(ICON_SIZE[k]))) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:讀不到 ICON_SIZE 的 sm / md / lg(tokens/uiSize/icon-size.ts)`); process.exit(1) }
 // R8d 用:細列寬四格數字的 SSOT = sidebar.spec.md「尺寸規範」`--sidebar-width-icon` 那一列(「標準密度 × sm / md = 2×16+16 = 48、…」;
 // 密度的叫法照 density.spec.md:標準密度 = md、寬鬆密度 = lg);
 // 讀規格,不在閘裡另寫一份 48 / 52 / 64 / 68。key = `<密度 md|lg>/<size sm|md|lg>`;同一格讀到兩個不同的數字、或缺任何一格 = 儀器失效(規格的寫法變了,先修這裡)
