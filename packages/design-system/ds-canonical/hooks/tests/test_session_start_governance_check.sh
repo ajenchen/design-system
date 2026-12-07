@@ -17,12 +17,15 @@
 #  14. 上次 prune 181 天 — BLOCKER;100 天 — 安靜(Check 2)
 #  15. 靜態:hook 裡沒有「只累加、從不讀」的變數(含合成檔對照組)
 #  16. memory 索引條數(Check 8):上限 +1 → BLOCKER;等於上限 → 不出 BLOCKER(soft 照舊);索引與檔數分開數;
-#      上限讀 contract;量具失效 → 點名「量不到」
+#      上限讀 contract;量具失效 → 點名「量不到」;soft 增量棘輪(BL-017):條數 = 最近 prune commit 的 Phase0-After 第四格 → 靜默、
+#      多 1 → 響、shallow / 第四格讀不出 → 「量不到」、squash 合回後同版新增 → 照響、舊的三格 → 照舊響
 #  17. 主資料夾落後遠端 main(Check 13)
 #  18. 雲端 session 把 Node 釘到 scripts/.node-version(Check 11 (f)):寫一行 / 冪等 / source 後拿到那版 / 本機不寫 / 版本不符點名 / 唯讀不寫
 #  19. 真實入口 run-provider-hook.mjs 把 CLAUDE_CODE_REMOTE / CLAUDE_ENV_FILE 交到 hook(對照組:不帶就沒有)
-#  20. 標了略過寫入、硬碟上卻沒有的檔(Check 14,BL-206):在 → 安靜;不在 → 點名資料夾 + 那一行;照那一行跑 → 補回、
-#      有改動的檔不被覆寫、再開場安靜;沒標略過寫入的缺檔不歸這格;sparse checkout 不適用
+#  20. 標了略過寫入、硬碟上卻沒有的檔(Check 14,BL-206):在 → 安靜;不在 → 點名資料夾 + 每組正本位置(BL-282:不交指令);
+#      補回之後再開場安靜;沒標略過寫入的缺檔不歸這格;sparse checkout 不適用
+#  21. 交辦句型(BL-282):判準讀 stop_self_audit.sh Mechanism 10 的同一份定義;改前的兩段開場說法必中(對照組),
+#      Test 17 / 20 的開場輸出一律不中
 #  (原 Test 5 fire-weighted gap 與 Test 10 的 benchmark fetch 那格,隨 Check 5 / Check 4 刪除而刪除,2026-11-18)
 
 set -u
@@ -36,6 +39,19 @@ HOOK="$SCRIPT_DIR/../session_start_governance_check.sh"
 [ -x "$HOOK" ] || { echo "FATAL: hook not executable"; exit 1; }
 
 PASS=0; FAIL=0; FAILED=""
+
+# BL-282(2026-12-06):開場輸出不得出現交辦句型。判準不另寫一份 —— 直接讀 stop_self_audit.sh Mechanism 10 的定義行
+#(同一份字串;兩支 hook 說法對齊)。讀不到任何一個 → Test 21 紅,不當成「沒有交辦」。
+HANDOFF_DEFS=$(grep -E '^[[:space:]]*(HANDOFF_CMD_REF|HANDOFF_CMD_HEAD|STRONG_HANDOFF_RE|WEAK_HANDOFF_RE|DIRECT_KEY_HEAD|DIRECT_HANDOFF_RE)=' \
+  "$SCRIPT_DIR/../stop_self_audit.sh" 2>/dev/null || true)
+HANDOFF_CMD_REF=""; HANDOFF_CMD_HEAD=""; STRONG_HANDOFF_RE=""; WEAK_HANDOFF_RE=""; DIRECT_KEY_HEAD=""; DIRECT_HANDOFF_RE=""
+eval "$HANDOFF_DEFS"
+handoff_phrase_in() { # $1 = 開場輸出的 JSON 或純文字;回 0 = 含交辦句型
+  local text
+  text=$(printf '%s' "$1" | jq -r '.governanceContext.message // empty' 2>/dev/null || true)
+  [ -n "$text" ] || text="$1"
+  LC_ALL=C grep -qE "(${STRONG_HANDOFF_RE})|(${WEAK_HANDOFF_RE})|(${DIRECT_HANDOFF_RE})" <<< "$text"
+}
 
 setup_proj() {
   TMP_PROJ=$(mktemp -d)
@@ -455,6 +471,16 @@ teardown_proj
 #   (d) 索引 MAX−3 條、MAX+2 個內容檔 → 安靜(改前數檔數會出 BLOCKER —— 這格也分得出新舊數法)
 #   (e) contract 的 maxIndexEntries 改成 10、索引 11 條 → BLOCKER「hard 10」(證明上限是讀 contract 的)
 #   (f) 有 contract、沒有 validator → PRUNE_TRIGGERS 點名「量不到」,不出 BLOCKER(量具失效不當成沒超標)
+#   soft 增量棘輪(BL-017;基準 = 最近一個 prune commit 最後一行 Phase0-After 的第四格,2026-12-07 起讀訊息、不讀樹)。
+#   (b) 沒有 prune commit = 照舊響,是這組的對照:
+#   (g) 先一個 prune commit 記 MAX−2、後一個記 MAX−1,現在 MAX−1 條 → 靜默
+#       (改前 ≥ MAX−2 就響;讀到較早那個 commit 也會響 —— 這格同時證明讀的是最近那個)
+#   (h) prune commit 記 MAX−1,現在 MAX 條 → 響,點名基準 MAX−1,不出 BLOCKER
+#   (i) 同 (g) 的條數,但 shallow clone 看不到 prune commit → 「量不到」(量不到 ≠ 沒有變多,M37)
+#   (j) prune commit 在,第四格不是數字 → 「量不到」,點名第四格讀不出
+#   (k) release squash 合回:一個 commit、樹裡 MAX−1 條(整版收尾),訊息裡 prune 那段記 MAX−2 → 響,點名基準 MAX−2
+#       (0.1.0-beta.161 規格核對必修 1:改前讀那個 commit 的樹 = MAX−1,同版 prune 之後才加的條目被吃進基準 → 靜默)
+#   (l) 本規則之前的三格 prune commit(沒有第四格)、現在 MAX−1 條 → 照舊響「建議排程」(沒有基準 = 不放行)
 echo "Test 16: Check 8 counts MEMORY.md index entries against contract maxIndexEntries"
 REPO_ROOT_16="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 MAX_16=$(jq -r '.maxIndexEntries' "$REPO_ROOT_16/governance/memory/contract.json")
@@ -483,6 +509,38 @@ if printf '%s' "$MAX_16" | grep -qE '^[0-9]+$' && [ "$MAX_16" -ge 4 ]; then
     && mv "$TMP_PROJ/contract.tmp" "$TMP_PROJ/governance/memory/contract.json"
   run_hook; E_16="$EXIT|$STDOUT_TEXT"; teardown_proj
   setup_proj; memory_fixture $((MAX_16 + 1)) 0; run_hook; F_16="$EXIT|$STDOUT_TEXT"; teardown_proj
+  prune_commit_16() {  # 把目前的 governance/memory 與 scripts 一起提交成 prune commit;$2 = Phase0-After 第四格(空 = 舊的三格)
+    git -C "$TMP_PROJ" add governance/memory scripts
+    fixture_commit "prune(knowledge-prune D8-$1): fixture
+
+Prune-Items: D8-$1
+Phase0-After: 5/0/100${2:+/$2}"
+  }
+  setup_proj; memory_fixture $((MAX_16 - 2)) 1; prune_commit_16 01 $((MAX_16 - 2))
+  write_memory_index $((MAX_16 - 1)); prune_commit_16 02 $((MAX_16 - 1))
+  run_hook; G_16="$EXIT|$STDOUT_TEXT"; teardown_proj
+  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 03 $((MAX_16 - 1))
+  write_memory_index "$MAX_16"
+  run_hook; H_16="$EXIT|$STDOUT_TEXT"; teardown_proj
+  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 04 $((MAX_16 - 1))
+  fixture_commit "淺層邊界(標成 shallow 之後,上面的 prune commit 看不到)"
+  git -C "$TMP_PROJ" rev-parse HEAD > "$(git -C "$TMP_PROJ" rev-parse --absolute-git-dir)/shallow"
+  run_hook; I_16="$EXIT|$STDOUT_TEXT"; teardown_proj
+  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 05 "待量"
+  run_hook; J_16="$EXIT|$STDOUT_TEXT"; teardown_proj
+  setup_proj; memory_fixture $((MAX_16 - 1)) 1
+  git -C "$TMP_PROJ" add governance/memory scripts
+  fixture_commit "0.1.0-beta.999:整版 squash 合回(prune 之後同版又加了一條 memory)
+
+* prune(knowledge-prune D8-06): fixture
+
+Prune-Items: D8-06
+Phase0-After: 5/0/100/$((MAX_16 - 2))
+
+* 同版別包:memory 索引加一條(沒被 prune 判過)"
+  run_hook; K_16="$EXIT|$STDOUT_TEXT"; teardown_proj
+  setup_proj; memory_fixture $((MAX_16 - 1)) 1; prune_commit_16 07
+  run_hook; L_16="$EXIT|$STDOUT_TEXT"; teardown_proj
   CHECK_16=""
   case "$A_16" in "0|"*BLOCKER*"Memory index entries $((MAX_16 + 1))(hard ${MAX_16} = governance/memory/contract.json maxIndexEntries"*) ;; *) CHECK_16="${CHECK_16} a" ;; esac
   case "$B_16" in *BLOCKER*) CHECK_16="${CHECK_16} b" ;; "0|"*"Memory index entries ${MAX_16}(soft $((MAX_16 - 2)) trigger"*) ;; *) CHECK_16="${CHECK_16} b" ;; esac
@@ -490,12 +548,20 @@ if printf '%s' "$MAX_16" | grep -qE '^[0-9]+$' && [ "$MAX_16" -ge 4 ]; then
   [ "$D_16" = "0|" ] || CHECK_16="${CHECK_16} d"
   case "$E_16" in "0|"*BLOCKER*"Memory index entries 11(hard 10 = "*) ;; *) CHECK_16="${CHECK_16} e" ;; esac
   case "$F_16" in *BLOCKER*) CHECK_16="${CHECK_16} f" ;; "0|"*"Memory index 量不到"*) ;; *) CHECK_16="${CHECK_16} f" ;; esac
+  [ "$G_16" = "0|" ] || CHECK_16="${CHECK_16} g"
+  case "$H_16" in *BLOCKER*) CHECK_16="${CHECK_16} h" ;; "0|"*"Memory index entries ${MAX_16}(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap)> 上次 prune 記下的 $((MAX_16 - 1)) 條"*) ;; *) CHECK_16="${CHECK_16} h" ;; esac
+  case "$I_16" in *BLOCKER*) CHECK_16="${CHECK_16} i" ;; "0|"*"Memory index entries $((MAX_16 - 1))"*"增量基準量不到"*"shallow clone"*) ;; *) CHECK_16="${CHECK_16} i" ;; esac
+  case "$J_16" in *BLOCKER*) CHECK_16="${CHECK_16} j" ;; "0|"*"Memory index entries $((MAX_16 - 1))"*"增量基準量不到"*"第四格讀不出"*) ;; *) CHECK_16="${CHECK_16} j" ;; esac
+  case "$K_16" in *BLOCKER*) CHECK_16="${CHECK_16} k" ;; "0|"*"Memory index entries $((MAX_16 - 1))(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap)> 上次 prune 記下的 $((MAX_16 - 2)) 條"*) ;; *) CHECK_16="${CHECK_16} k" ;; esac
+  case "$L_16" in *BLOCKER*|*"上次 prune"*) CHECK_16="${CHECK_16} l" ;; "0|"*"Memory index entries $((MAX_16 - 1))(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap). /knowledge-prune 建議排程"*) ;; *) CHECK_16="${CHECK_16} l" ;; esac
   if [ -z "$CHECK_16" ]; then
-    echo "  PASS  Test 16 index entries vs contract cap (a)–(f)"; PASS=$((PASS+1))
+    echo "  PASS  Test 16 index entries vs contract cap (a)–(l)"; PASS=$((PASS+1))
   else
     echo "  FAIL  Test 16 failing cells:${CHECK_16}"
     echo "    a='${A_16:0:220}'"; echo "    b='${B_16:0:220}'"; echo "    c='${C_16:0:220}'"
     echo "    d='${D_16:0:220}'"; echo "    e='${E_16:0:220}'"; echo "    f='${F_16:0:220}'"
+    echo "    g='${G_16:0:220}'"; echo "    h='${H_16:0:220}'"; echo "    i='${I_16:0:220}'"; echo "    j='${J_16:0:220}'"
+    echo "    k='${K_16:0:220}'"; echo "    l='${L_16:0:220}'"
     FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 16"
   fi
 else
@@ -560,8 +626,11 @@ test17_round() {
   [ -z "$fx" ] || cells="${cells} fixture(${fx# })"
   [ "$a" = "0|" ] || cells="${cells} a"
   [ "$b" = "0|" ] || cells="${cells} b"
-  case "$c" in "0|"*"主資料夾沒有包含 GitHub 最新的 main"*"遠端 main 有本機還沒抓下來的 commit"*"git fetch origin && git switch main && git pull --ff-only"*) ;; *) cells="${cells} c" ;; esac
-  case "$d" in "0|"*"落後 1 個 commit"*"第一則回覆"*) ;; *) cells="${cells} d" ;; esac
+  case "$c" in "0|"*"主資料夾沒有包含 GitHub 最新的 main"*"遠端 main 有本機還沒抓下來的 commit"*"兩樹更新"*"有未提交改動"*) ;; *) cells="${cells} c" ;; esac
+  case "$d" in "0|"*"落後 1 個 commit"*"不把 git 指令交給 user"*) ;; *) cells="${cells} d" ;; esac
+  # BL-282:落後時的說法不得是交辦(改前「請在自己的終端機打這一行」→ c / d 必中)
+  handoff_phrase_in "${c#*|}" && cells="${cells} c(handoff)"
+  handoff_phrase_in "${d#*|}" && cells="${cells} d(handoff)"
   # (e)(f) 的本機分支跟 origin/main 可能分叉,Check 9 照舊會出它自己的提示;這裡只看 Check 13 的兩種字樣。
   case "$e" in "0|"*"主資料夾沒有包含"*|"0|"*"量不到"*) cells="${cells} e" ;; "0|"*) ;; *) cells="${cells} e" ;; esac
   case "$f" in "0|"*"主資料夾沒有包含"*) cells="${cells} f" ;; "0|"*"落後 GitHub main 這次量不到"*) ;; *) cells="${cells} f" ;; esac
@@ -692,8 +761,9 @@ else
 fi
 
 # Test 20:Check 14 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔(2026-12-03,BL-206)。
-#   (a) 標了、檔在 → 安靜;(b) 一整個技能資料夾不在硬碟上 + 另一個技能只缺一個檔 → FIRST_REPLY 點名兩組與缺幾檔、附那一行;
-#   (c) 照輸出的那一行跑(真的執行)→ 缺的檔補回、內容等於 index,另一個技能裡有本機改動的檔不被覆寫;再開場 → 安靜;
+#   (a) 標了、檔在 → 安靜;(b) 一整個技能資料夾不在硬碟上 + 另一個技能只缺一個檔 → FIRST_REPLY 點名兩組、缺幾檔、每組正本位置
+#       (有 ds-canonical 正本的指正本,沒有的指 owner 分類表);(c) BL-282:不交指令(沒有 checkout-index 那一行、交辦判準不中);
+#       檔補回之後再開場 → 安靜;
 #   (d) 沒標略過寫入的檔不在硬碟上(git status 會報)→ 不歸這格;(e) sparse checkout(略過寫入是刻意的)→ 不適用。
 echo "Test 20: Check 14 skip-worktree files missing on disk"
 CHECK_20=""
@@ -705,6 +775,8 @@ printf 'ref\n' > "$TMP_PROJ/.claude/skills/story-film/references/shot-list.md"
 printf 'triage\n' > "$TMP_PROJ/.claude/skills/triage/SKILL.md"
 printf 'notes\n' > "$TMP_PROJ/.claude/skills/triage/notes.md"
 printf 'plain\n' > "$TMP_PROJ/plain.md"
+mkdir -p "$TMP_PROJ/packages/design-system/ds-canonical/skills/story-film"
+printf 'film\n' > "$TMP_PROJ/packages/design-system/ds-canonical/skills/story-film/SKILL.md"
 git -C "$TMP_PROJ" add -A && git -C "$TMP_PROJ" "${GIT_20[@]}" commit -q -m skills || CHECK_20="${CHECK_20} fixture(commit)"
 git -C "$TMP_PROJ" ls-files -z -- .claude/skills | xargs -0 git -C "$TMP_PROJ" update-index --skip-worktree -- \
   || CHECK_20="${CHECK_20} fixture(skip-worktree)"
@@ -720,21 +792,18 @@ printf 'local edit\n' >> "$TMP_PROJ/.claude/skills/triage/SKILL.md"
 run_hook
 B_20="$EXIT|$STDOUT_TEXT"
 case "$B_20" in
-  "0|"*"有 3 個檔在 git 裡、標了略過寫入"*".claude/skills/story-film(缺 2 檔)"*".claude/skills/triage(缺 1 檔)"*"第一則回覆"*"git checkout-index -q --ignore-skip-worktree-bits --"*) ;;
+  "0|"*"有 3 個檔在 git 裡、標了略過寫入"*".claude/skills/story-film(缺 2 檔;正本 packages/design-system/ds-canonical/skills/story-film)"*".claude/skills/triage(缺 1 檔;正本:查 infra/governance/protected-root-classification.json 的 owner)"*"直接讀上面列的正本"*) ;;
   *) CHECK_20="${CHECK_20} b" ;;
 esac
-CMD_20=$(printf '%s\n' "$STDOUT_TEXT" | jq -r '.governanceContext.message' 2>/dev/null | grep -E '^    cd ".*git checkout-index' | sed 's/^    //' || true)
-if [ -z "$CMD_20" ]; then
-  CHECK_20="${CHECK_20} c(no-command)"
-else
-  bash -c "$CMD_20" >/dev/null 2>&1 || true
-  [ "$(cat "$TMP_PROJ/.claude/skills/story-film/SKILL.md" 2>/dev/null)" = film ] || CHECK_20="${CHECK_20} c(film-not-restored)"
-  [ "$(cat "$TMP_PROJ/.claude/skills/story-film/references/shot-list.md" 2>/dev/null)" = ref ] || CHECK_20="${CHECK_20} c(ref-not-restored)"
-  [ "$(cat "$TMP_PROJ/.claude/skills/triage/notes.md" 2>/dev/null)" = notes ] || CHECK_20="${CHECK_20} c(notes-not-restored)"
-  [ "$(tail -1 "$TMP_PROJ/.claude/skills/triage/SKILL.md" 2>/dev/null)" = "local edit" ] || CHECK_20="${CHECK_20} c(local-edit-overwritten)"
-  run_hook
-  case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} c(still-reported)" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} c(exit=$EXIT)" ;; esac
-fi
+# (c) BL-282:不交指令 —— 改前這裡有一行 `cd … && git ls-files … | xargs -0 git checkout-index …` 要 user 在自己的終端機打
+case "$B_20" in *"checkout-index"*|*"終端機"*) CHECK_20="${CHECK_20} c(command)" ;; esac
+handoff_phrase_in "${B_20#*|}" && CHECK_20="${CHECK_20} c(handoff)"
+# 已在硬碟上的檔(triage/SKILL.md 有本機改動)checkout-index 不帶 -f 會略過並回非零 —— 只看缺的檔有沒有補回
+git -C "$TMP_PROJ" ls-files -z -- .claude/skills | xargs -0 git -C "$TMP_PROJ" checkout-index -q --ignore-skip-worktree-bits -- >/dev/null 2>&1 || true
+[ "$(cat "$TMP_PROJ/.claude/skills/story-film/SKILL.md" 2>/dev/null)" = film ] || CHECK_20="${CHECK_20} fixture(film-not-restored)"
+[ "$(cat "$TMP_PROJ/.claude/skills/triage/notes.md" 2>/dev/null)" = notes ] || CHECK_20="${CHECK_20} fixture(notes-not-restored)"
+run_hook
+case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} c(still-reported)" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} c(exit=$EXIT)" ;; esac
 mv "$TMP_PROJ/plain.md" "$PARK_20/" || CHECK_20="${CHECK_20} fixture(mv-plain)"
 run_hook
 case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} d" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} d(exit=$EXIT)" ;; esac
@@ -754,6 +823,34 @@ else
   echo "  FAIL  Test 20 failing cells:${CHECK_20}"
   [ -n "${B_20:-}" ] && echo "    b='${B_20:0:600}'"
   FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 20"
+fi
+
+# Test 21:交辦句型判準(BL-282)。判準本身要先證明會紅:讀得到 Mechanism 10 的六個定義、改前兩段開場說法必中、
+#   改後的說法不中;Test 17 / 20 拿同一支 handoff_phrase_in 驗真實開場輸出。
+echo "Test 21: session-start wording never hands commands to the user (Mechanism 10 detector)"
+CHECK_21=""
+for var_21 in HANDOFF_CMD_REF HANDOFF_CMD_HEAD STRONG_HANDOFF_RE WEAK_HANDOFF_RE DIRECT_KEY_HEAD DIRECT_HANDOFF_RE; do
+  [ -n "${!var_21}" ] || CHECK_21="${CHECK_21} missing(${var_21})"
+done
+OLD_13_21='在你的第一則回覆就告訴 user:請在自己的終端機打這一行(AI 不替 user 跑;有未提交改動時 switch 會拒絕,先跟 user 確認怎麼處理,不要丟棄):'
+OLD_14_21='原因是平台沙箱鎖住這些路徑,AI 寫不進去(不解鎖、不換路繞)。在你的第一則回覆就告訴 user:請在自己的終端機打這一行(只補寫缺的檔,已在硬碟上的不動):'
+handoff_phrase_in "$OLD_13_21" || CHECK_21="${CHECK_21} control(old-check13-not-caught)"
+handoff_phrase_in "$OLD_14_21" || CHECK_21="${CHECK_21} control(old-check14-not-caught)"
+NEW_21=$(grep -E '由 AI 自己同步|不把指令交給 user' "$HOOK" || true)
+[ -n "$NEW_21" ] || CHECK_21="${CHECK_21} new-wording-missing"
+handoff_phrase_in "$NEW_21" && CHECK_21="${CHECK_21} new-wording-caught"
+# 檔頭「Checks + thresholds」索引(AGENTS.md「# 治理 canonical」指它為門檻 SSOT)的 Check 13 / 14 兩列要跟行為同一個說法
+#(BL-282 規格核對 M5:改了行為、檔頭還寫「user 在自己終端機打的那一行」)
+HEADER_21=$(sed -n '/^#   13\. /,/^#   單檔行數上限/p' "$HOOK")
+[ -n "$HEADER_21" ] || CHECK_21="${CHECK_21} header-index-missing"
+printf '%s' "$HEADER_21" | grep -q '終端機' && CHECK_21="${CHECK_21} header-still-hands-command"
+printf '%s' "$HEADER_21" | grep -q '兩樹更新' || CHECK_21="${CHECK_21} header-check13-stale"
+printf '%s' "$HEADER_21" | grep -q '不交指令' || CHECK_21="${CHECK_21} header-check14-stale"
+if [ -z "$CHECK_21" ]; then
+  echo "  PASS  Test 21 handoff detector loads from stop_self_audit.sh, catches the old wording, passes the new"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 21 failing cells:${CHECK_21}"
+  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 21"
 fi
 
 echo ""

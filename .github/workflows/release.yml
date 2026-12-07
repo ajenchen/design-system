@@ -1,3 +1,5 @@
+# @implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:37f18f7b15fa
+# @implements infra/governance/release-workflow.json#steps.id=publish.completion 「npm-publish-success」 sha:364bb24ce196
 name: Release
 
 # The privileged workflow is always loaded from protected default. The dispatch tag is

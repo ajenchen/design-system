@@ -4,6 +4,9 @@ description: Build UI prototypes / MVPs via a structured UX workflow — benchma
 ---
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/prototype/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- @implements AGENTS.md#稽核 canonical 「**Stakeholder-visible artifact**(prototype / 元件 merge / 產品 demo)**必過 code + visual 雙層 audit**(搭配 M6+M10)」 sha:899ed713ee1e -->
+<!-- @implements AGENTS.md#元件完成 + Exploration 「比稿 `src/explorations/`(`*.v1.stories.tsx` + `notes.md`,定案才升級 patterns/ 或 components/)」 sha:3b1de36a379b -->
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「每個設計決策都要能回答「Polaris / Material / Atlassian / Ant / Carbon / Apple HIG 怎麼做?」」 sha:bf5d58ccf74c -->
 
 # Prototype Workflow
 

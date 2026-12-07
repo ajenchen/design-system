@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#示範 = 滑鼠使用者 「我不要用滑鼠看範例結果直接就看到鍵盤焦點,我當下明明就沒有用鍵盤操作」 sha:ed1012341203
  * @gate-contract
  *   保證: 每一支 story 載入(含 play)之後,若沒有宣告 `parameters.demoFocus = 'keep'`,畫面上不會留著一個被瀏覽器判成
  *        鍵盤焦點(`:focus-visible`)而且真的畫出 outline 的元素 —— 示範 = 滑鼠使用者(user 2026-09-23:「我不要用滑鼠看

@@ -16,6 +16,12 @@
 #
 # Each helper:reads stdin INPUT,jq-parses tool_input.file_path,scope-filters。
 # 本 dispatcher 把同一 stdin pipe 給 4 helpers 依序跑，不 aggregate stdout。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#禁止事項 「❌ Hardcode `h-16` / `h-14` / `h-12` 自寫 chrome header 高度 — 必 `--chrome-header-height`」 sha:09b4f8cd2db1
+# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#primary-header = primary-sidebar 「`primary-header` mode = `primary-sidebar` mode 的所有東西 + **額外一條 global header 在頂**」 sha:0190c28128f6
+# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#tabsSlot 連動 「Tabs 進 header 只有一條路:`tabsSlot`」 sha:00d034599221
+# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 1 「`--tab-height-lg`(同檔「衍生值」段 `var(--chrome-header-height)`,2026-11-15 起)」 sha:04198b326582
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

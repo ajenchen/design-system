@@ -27,6 +27,8 @@
  *
  *   node scripts/test-gate-selftest-meta.mjs                # 驗目前的 lib
  *   node scripts/test-gate-selftest-meta.mjs --lib=<path>   # 拿另一份 lib 跑同一張判定表(對照組:舊版必紅)
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:b69ee50bf9fc
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -190,6 +192,10 @@ const CASES = [
    { baseCode: 0, baseOut: '✅ PASS', selfCode: 0, selfOut: '✗ INSTRUMENT-FAIL story「x」沒有量到' },
    (r) => r.status === 1 && /對照組儀器失效/.test(r.out),
    '沒量到的對照組不是「如預期紅」'],
+  ['紅的判定行在輸出最後一行重述(夜間 runner 失敗時只留最後 12 行)',
+   { baseCode: 0, baseOut: '✅ PASS', selfCode: 0, selfOut: `${Array.from({ length: 30 }, (_, i) => `  ✓ 第 ${i} 列`).join('\n')}\n  ✓ χ:… → 仍 INSTRUMENT-FAIL` },
+   (r) => r.status === 1 && /^↑ ✗ 對照組儀器失效/u.test(r.out.trimEnd().split('\n').at(-1)),
+   '2026-12-06 夜間 test-layout-body-edges-invariant:判定行只印在閘的長輸出前面,runner 留下的 12 行全是閘的 ✓,看不出為什麼紅(BL-055)'],
   ['現況 / 對照組參數照呼叫端指定轉交(avatar-anchor-box 的 --limit)',
    { baseCode: 0, baseOut: '✅ PASS', selfCode: 0, selfOut: '✓ selftest', requireArg: '--limit=1' },
    (r) => r.status === 0 && /baseline PASS/.test(r.out) && /對照組被抓到/.test(r.out),

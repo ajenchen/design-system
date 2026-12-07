@@ -4,6 +4,8 @@
 // 注入 `[data-toolbar-search]{max-width:384px!important}`(上限改回 2026-11-26 前的 384)→ 至少一格搜尋框比規格上限寬;
 // 「收合」段(2026-11-27 H31):改寫 story 程式裡 decideCollapsedCount 的「k = 0 不算觸發鈕」守門 → 全部放得下的那一段至少一格收了 / 出了觸發鈕。
 // 「收文字」段(2026-12-01 BL-144):改寫 story 程式拿掉 iconOnlyFallback / 收進「…」不等全部收成圖示 → L2 紅;換樣子後不還焦點 → F1 紅。
+// 「StrictMode」段(2026-12-06 BL-277):打包前改寫 hook 原始碼(拿掉「probe 還沒畫出來不量」/ 整段改回修前)→ M1 / M3 紅。
+// 「標題列」段的 tabs 組(2026-12-06 BL-253):改寫 ChromeHeader 帶 tabsSlot 時第一列的 ref = null(修前)→ tabs 組 T4 紅。
 // 需要已 build 的 storybook-static(CI 的瀏覽器 job 先 build)。
 //
 // 2026-09-25:原本手寫一份「exit 2 = 沒有 storybook-static → 略過」,與 lib/gate-selftest-meta.mjs 第一版同一個病
@@ -11,4 +13,6 @@
 // MISSING-BUILD / STALE-BUILD / SKIPPED-ENV 標記,INSTRUMENT-FAIL 一律紅。
 import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
 
-runGateSelftestMeta('scripts/action-bar-toolbar-invariant.mjs')
+// 夜間 meta-test 只需證明「量具會紅」:對照組只跑第 1 半(--selftest-half=1)(2026-12-06,BL-055 夜間第一次讀回 —— 現況 + 兩半對照組在 6 分上限被終止;PR 同一 commit 現況 238 秒、兩半 308 / 275 秒(run 47612195089))。
+// 其餘第 2 半在每次 PR 的 CI(.github/workflows/ci.yml verify-browser-agent 第 d 格 test:action-bar-toolbar-selftest-2)都會跑完;實測與預算依據見 harness-source-inventory.json 該 lane 的 memberTimeoutOverrides 與 nightly-impl 報告。
+runGateSelftestMeta('scripts/action-bar-toolbar-invariant.mjs', { selftestArgs: ['--selftest', '--selftest-half=1'] })

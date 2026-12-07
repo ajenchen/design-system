@@ -1,5 +1,7 @@
 #!/bin/bash
 # record_release_consent.sh — UserPromptSubmit:user 在對話說「發版」→ 落地發版同意 receipt
+# @implements AGENTS.md#Git / release canonical 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:37f18f7b15fa
+# @implements AGENTS.md#Git / release canonical 「問句／否定不算同意」 sha:37f18f7b15fa
 #
 # Why(2026-09-02 user verbatim):「按照我們規定的工作流程應該是你要先把我們討論的東西部署到 netlify,
 # 等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main 同時更新 GitHub 上的 storybook 並發版到 NPM」
@@ -25,6 +27,12 @@
 # {"governanceContext":{"hookEventName":"UserPromptSubmit","message":…}} 物件。原本直接 echo 中文提示,入口判
 # PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0(提示沒送到、這次檢查記成沒做)—— 只在 prompt 有發版字眼時才會
 # 印東西,所以看起來是「間歇」發生(BL-130:跨 session 訊息提到發版時)。收據本身照常落地,壞的只有提示。
+#
+# ── main 上記「待綁定」(BL-228,2026-12-06)────────────────────────────────────
+# session 專案停在 main、工作在暫存副本時,user 就是在 main 上說「發版」。原本在 main 上一律拒收,1.5 的自動落地在
+# 這個流程下永遠走不到(BL-130 的結案讀回也因此不可能成立)。現在:main 上判成同意 → orchestrator 記 pending.json
+#(不寫 current.json,待綁定本身不覆蓋任何內容);release:auto 讀到這份工作唯一的 PR 時,綁到 user 說「發版」當下
+# 那條預覽顯示的那一版(綁的仍是產品內容指紋)。判準、撤回、問句 / 條件不落地與工作分支上完全相同。
 #
 # ── 代理訊息 / 背景通知不算 user 說的(BL-014)──────────────────────────────────
 # 判準 CLI 先剝掉 release-workflow.json nonUserFrames / nonUserPreambles 列的框(task-notification、跨 session 訊息、
@@ -84,7 +92,13 @@ case "$KIND" in
     ;;
   consent)
     if [ "$BRANCH" = "main" ]; then
-      emit "⚠️ 目前在 main,發版同意只在工作分支上記錄;請先切到工作分支。"
+      OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch main --source hook-user-prompt 2>&1 || echo "")
+      if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_PENDING; then
+        DIR="${GOVERNANCE_RELEASE_CONSENT_DIR:-$REPO_ROOT/.git/governance-runtime/release-consent}"
+        emit "✅ 已記下發版同意(待綁定):目前在 main,還不知道你看的是哪一條預覽。release:auto 讀到這份工作唯一的 PR 時,綁到你說「發版」當下那條預覽顯示的那一版(綁內容指紋;之後內容變了仍要重新確認)。收據在 $DIR/pending.json;在別的資料夾跑 release:auto 時以 GOVERNANCE_RELEASE_CONSENT_DIR 指向這個目錄。"
+      else
+        emit "⚠️ 判為同意但待綁定落地失敗,未記錄 —— 請看:$(printf '%s' "$OUT" | tail -1)"
+      fi
       exit 0
     fi
     # --source hook-user-prompt:這一句是 user 當場打進對話的,不是 agent 事後宣稱的。

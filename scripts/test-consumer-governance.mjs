@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」 sha:546c6e389690
 // Clean-room positive/negative fixtures for scripts/governance-check.mjs.
 
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -1038,6 +1039,22 @@ try {
       || greenWorkaround.report.evidence?.dsWorkarounds?.waitingOnDesignSystem !== 1
     ) throw new Error(`a registered workaround for an unresolved design-system id must pass:${greenWorkaround.status}\n${JSON.stringify(greenWorkaround.report.diagnostics)}\n${JSON.stringify(greenWorkaround.report.evidence?.dsWorkarounds)}`)
     console.log(`✅ positive: a workaround marked @ds-workaround ${waitingId} with its waiting-upstream row passes while the installed ledger has not resolved it`)
+
+    // (BL-202)標記只認註解記號後面緊接的 @ds-workaround:註解說明文字提到標記名稱、工具腳本字串裡的字樣都不是標記
+    // (以前三行都會被當成格式錯的標記 → GOV-DS-WORKAROUND-002);同檔真的標記照收,格式錯的真標記照擋見下面 (b)。
+    writeWorkaround([
+      '// 這裡不標 @ds-workaround:分頁列的高度是規格寫的,不是暫時做法',
+      "export const markerName = '@ds-workaround'",
+      'export const markerHint = "write // @ds-workaround BL-123: why"',
+      `export const footerPadding = 12 // @ds-workaround ${waitingId}: 分頁列下方多一行空白,先自己收掉`,
+    ])
+    const mentionsOnly = runCheck()
+    if (
+      mentionsOnly.status !== 0
+      || mentionsOnly.report.diagnostics.some((d) => /^GOV-(?:DS-WORKAROUND|BACKLOG)-/.test(d.ruleId))
+      || mentionsOnly.report.evidence?.dsWorkarounds?.markers?.length !== 1
+    ) throw new Error(`mentions of @ds-workaround in comment prose or strings must not count as markers:${mentionsOnly.status}\n${JSON.stringify(mentionsOnly.report.diagnostics)}\n${JSON.stringify(mentionsOnly.report.evidence?.dsWorkarounds)}`)
+    console.log('✅ positive: comment prose and strings that mention @ds-workaround are not markers; the real marker on the same file still counts')
 
     // (a) 帳本已解掉的編號還留在標記與未結列上 → GOV-DS-WORKAROUND-001,指名 檔:行 與列
     writeBacklog([waitingRow('ORD-1', [resolvedId])])

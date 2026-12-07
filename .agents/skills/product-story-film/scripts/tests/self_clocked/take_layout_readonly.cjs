@@ -2,9 +2,10 @@
 // index.html with everything on it moving (caret, CSS and SMIL spinners, the rAF marker, the video, the iframe and
 // closed shadow root, a smooth scroll), a mark every few frames, some awaited and some not (a take may do either), the
 // first one only after 10 frames, so the frames before it show that two runs agree without any check in between.
-// self_clocked.sh captures it with the check on (twice), with CAPTURE_LAYOUT=0, and with a capture.cjs copy whose
-// check writes to the page (make_mutant.cjs layout-write); check_self_clocked.py compares the f*.jpg byte for byte,
-// except a frame where only the video is one frame off (inside the box recorded below; check_self_clocked.py video_frame_off).
+// self_clocked.sh captures it with the check on (twice), with CAPTURE_LAYOUT=0 (twice), and with a capture.cjs copy whose
+// check writes to the page (make_mutant.cjs layout-write); check_self_clocked.py compares the f*.jpg byte for byte (at
+// every frame an on / off pair the same; the four the same at every frame but at most one, CI frame 76), except a frame
+// where only the video is one frame off (inside the box recorded below; check_self_clocked.py video_frame_off).
 module.exports = {
   config: { base: process.env.BASE_URL || 'http://127.0.0.1:5199/', view: { width: 1440, height: 810 } },
   async run(c) {

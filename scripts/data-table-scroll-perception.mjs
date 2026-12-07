@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「零骨架;內容延遲 p95 ≤ 兩幀(門檻 = max(34ms, 2 × 該機器截圖幀距的中位數))且單列最長 ≤ 3 倍門檻」 sha:c57f63f6a053
 // Sample actual PNG content availability during native inertial scroll inputs.
 //
 // 開 story 的等待(2026-09-25,M37):原本是 goto(load) + 等 [data-datatable-hscroll] 出現 + **固定睡 1800ms** 當

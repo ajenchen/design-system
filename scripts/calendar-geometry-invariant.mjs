@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#禁止事項 「- ❌ 格內不寫死尺寸(`p-1.5` / `gap-0.5` / `min-h-28` 這類)—— 一律從「間距」表的 token / 元件規格推」 sha:6976e833c709
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「**格內所有空隙 = 4,事件列 = Tag md**」 sha:4622d77f199e
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「數值的唯一住處是 `calendar-geometry.ts`(列高 24 = Tag md 盒高,與 `../Tag/tag.tsx` 的 `TAG_HEIGHT_PX.md` 同值」 sha:4622d77f199e
 /**
  * @gate-contract
  *   保證: Calendar 元件檔(components/Calendar/*.tsx,不含 *.stories.tsx 與 `_` 開頭的示範殼)的 class 字串裡,內距 / 外距 / 間距 /
@@ -45,15 +48,19 @@ export const TAG_FILE = 'packages/design-system/src/components/Tag/tag.tsx'
 export const UTILITY_REGISTRY = 'packages/design-system/src/tokens/utility-registry.json'
 export const CATEGORICAL_FILE = 'packages/design-system/src/tokens/categorical-color.ts'
 /** calendar.spec.md「間距」:格內所有空隙 = 4 */
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md:257 「**格內所有空隙 = 4,事件列 = Tag md**」
 export const SPEC_GAP_PX = 4
 /** calendar.spec.md「事件的兩種長相」色條【BAR-2PX(定)】:色條寬 2、離方塊左 / 上 / 下 2(兩者合起來佔 Tag 的「Tag px」那 4) */
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md:297 「寬 2(`--calendar-accent-w`)」
 export const SPEC_ACCENT_PX = 2
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md:297 「離方塊左 / 上 / 下各 2(`--calendar-accent-inset`)」
 export const SPEC_ACCENT_INSET_PX = 2
 /** 色條的 class 一律讀這個元件內變數(值 = calendar-geometry.ts CALENDAR_ACCENT_WIDTH_PX) */
 export const ACCENT_WIDTH_CLASS = 'w-[var(--calendar-accent-w)]'
 /** 類別色表的色條只給顏色:每個 class 都是背景色 `bg-[var(--color-…)]` */
 const COLOR_ONLY_CLASS = /^bg-\[var\(--color-[a-z0-9-]+\)\]$/
 /** 格線 = Tailwind `border` 預設寬 1px(calendar.spec.md「每一週等高」格最小高算式的「格線」) */
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md:273 「空隙 4、文字內距 8、格線 1、格最小高 61」
 export const SPEC_GRID_LINE_PX = 1
 
 // ── class token 判定 ───────────────────────────────────────────────────────────

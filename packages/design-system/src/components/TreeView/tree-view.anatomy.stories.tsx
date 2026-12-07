@@ -410,6 +410,13 @@ export const StateBehavior: Story = {
 }
 
 interface TeamMember { id: string; label: string }
+/** 工程團隊樹的一列:團隊(有 children)或人 */
+interface TeamNode extends TeamMember { children?: TeamNode[] }
+const mapTeam = (list: TeamNode[], fn: (n: TeamNode) => TeamNode): TeamNode[] =>
+  list.map((n) => fn(n.children ? { ...n, children: mapTeam(n.children, fn) } : n))
+/** 刪掉一列(團隊連同底下的成員) */
+const dropTeamNode = (list: TeamNode[], id: string): TeamNode[] =>
+  list.filter((n) => n.id !== id).map((n) => (n.children ? { ...n, children: dropTeamNode(n.children, id) } : n))
 
 /** 改名對話框的表單:每次打開以那一列現在的名字起算(key = 成員 id,換人就重建)。寫法同 Dialog 展示「表單」:useFormValidation、沒有 <form>、送出成功 Toast 再關 */
 function RenameMemberForm({ member, onSave }: { member: TeamMember; onSave: (label: string) => void }) {
@@ -450,19 +457,39 @@ function RenameMemberForm({ member, onSave }: { member: TeamMember; onSave: (lab
  *  每列「重新命名」「刪除」;列上打字跳位 b / a / f / e),不改。 */
 function StateBehaviorDemo() {
   const [selected, setSelected] = React.useState<Set<string>>(new Set(['resume']))
-  const [members, setMembers] = React.useState<TeamMember[]>([
-    { id: 'alice', label: 'Alice' },
-    { id: 'bob', label: 'Bob' },
+  // 團隊與成員同一份資料:每一列(團隊或人)滑過都出同一組「重新命名」「刪除」
+  //(同一區塊每列滑過出現的操作一樣 = item-anatomy.spec.md「滑過才出現的列尾後綴」第一段,BL-272;2026-12-06 前只有人有、團隊列滑過什麼都沒有)
+  const [team, setTeam] = React.useState<TeamNode[]>([
+    { id: 'eng', label: 'Engineering', children: [
+      { id: 'frontend', label: 'Frontend', children: [
+        { id: 'alice', label: 'Alice' },
+        { id: 'bob', label: 'Bob' },
+      ] },
+    ] },
   ])
   const [renaming, setRenaming] = React.useState<TeamMember | null>(null)
   const [renameOpen, setRenameOpen] = React.useState(false)
   const openRename = (m: TeamMember) => { setRenaming(m); setRenameOpen(true) }
   const saveRename = (label: string) => {
     if (!renaming) return
-    setMembers((list) => list.map((x) => (x.id === renaming.id ? { ...x, label } : x)))
+    setTeam((list) => mapTeam(list, (x) => (x.id === renaming.id ? { ...x, label } : x)))
     toast({ variant: 'success', title: '名稱已更新' })
     setRenameOpen(false)
   }
+  const renderTeam = (list: TeamNode[]): React.ReactNode => list.map((n) => (
+    <TreeItem
+      key={n.id}
+      id={n.id}
+      label={n.label}
+      icon={n.children ? Users : User}
+      inlineActions={[
+        { icon: Pencil, label: '重新命名', onClick: () => openRename(n) },
+        { icon: Trash2, label: '刪除', onClick: () => setTeam((all) => dropTeamNode(all, n.id)) },
+      ]}
+    >
+      {n.children ? renderTeam(n.children) : undefined}
+    </TreeItem>
+  ))
   return (
     <>
     {/* Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個);放在版面容器外,不佔間距 */}
@@ -488,28 +515,13 @@ function StateBehaviorDemo() {
         <H3>列上的動作(suffix)</H3>
         <Desc>
           滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時,suffix 顯示列上的動作(重新命名、刪除等);其他時候隱藏。
-          這裡的「重新命名」打開改名對話框,「刪除」把那個人從樹上拿掉。
+          這裡每一列(團隊或人)都有「重新命名」「刪除」:「重新命名」打開改名對話框,「刪除」把那一列從樹上拿掉(團隊連同底下的成員)。
           鍵盤:↑↓ 換列、→ 進這一列的按鈕、← 回到列;Tab 一下就離開整棵樹 —— 別列的按鈕不在 Tab 路上
           (2026-09-25 前,這棵樹從 Engineering 出發要按 5 下 Tab 才出得去,走過的全是 Alice、Bob 的按鈕)。
         </Desc>
         <div className="border border-border rounded-md p-4 max-w-md">
           <TreeView aria-label="工程團隊樹" defaultExpandedIds={['eng', 'frontend']}>
-            <TreeItem id="eng" label="Engineering" icon={Users}>
-              <TreeItem id="frontend" label="Frontend" icon={Users}>
-                {members.map((m) => (
-                  <TreeItem
-                    key={m.id}
-                    id={m.id}
-                    label={m.label}
-                    icon={User}
-                    inlineActions={[
-                      { icon: Pencil, label: '重新命名', onClick: () => openRename(m) },
-                      { icon: Trash2, label: '刪除', onClick: () => setMembers((list) => list.filter((x) => x.id !== m.id)) },
-                    ]}
-                  />
-                ))}
-              </TreeItem>
-            </TreeItem>
+            {renderTeam(team)}
           </TreeView>
         </div>
         <Dialog open={renameOpen} onOpenChange={setRenameOpen}>

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2」 sha:d96d0d7116d4
  * @gate-contract
  *   保證: `DatePicker.Range` 起訖兩顆按鈕「現在在選哪一端」的作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;
  *        取代 2026-11-26 RANGE-FOCUS-BAR 那條線)**畫出來**是:
@@ -106,7 +107,7 @@ const replaceAll = (src, pattern, replacement, want) => {
 const BOX_ANCHOR = /const RANGE_END_BOX = 'rounded-md focus-visible:focus-ring-inset /
 const FILL_ANCHOR = /error \? 'data-\[active-end=true\]:bg-error-subtle' : 'data-\[active-end=true\]:bg-primary-subtle'/g
 const FORCED_ANCHOR = / forced-colors:data-\[active-end=true\]:forced-color-adjust-none forced-colors:data-\[active-end=true\]:bg-\[color:Highlight\] forced-colors:data-\[active-end=true\]:text-\[color:HighlightText\]'/
-const HEIGHT_ANCHOR = /const RANGE_END_HEIGHT = \{ sm: 'h-tag-sm', md: 'h-tag-md', lg: 'h-tag-lg' \} as const/
+const HEIGHT_ANCHOR = /const RANGE_END_HEIGHT = \{ sm: 'h-\[var\(--tag-height-sm\)\]', md: 'h-\[var\(--tag-height-md\)\]', lg: 'h-\[var\(--tag-height-lg\)\]' \} as const/
 const TEXT_CLASS_ANCHOR = /const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'/
 const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
 /** Range 外框那一處(12 格縮排;單日 DatePicker 那一處縮排不同,不會命中) */

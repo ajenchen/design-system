@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/color/color.spec.md#`--on-emphasis` / `--on-emphasis-dark` 配對:飽和 / 填色底的對比文字 「**實心底字色原則**:step-6 實心底上,白字對比**不低於綠色** → `--on-emphasis`;低於綠色 → `--on-emphasis-dark`;淺色、深色兩個模式各自比。」 sha:9a6594da80bd
 /**
  * @gate-contract
  *   保證: 12 色相的 categorical map 名實一致、無漏色相、引用的 token 都存在;實心底字色照「實心底字色原則」分桶

@@ -1,6 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 # UserPromptSubmit hook: 把上 turn Stop hook 累積的 warnings inject 到 next turn additionalContext.
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「next-turn UserPromptSubmit `inject_pending_self_audit.sh` 注入 BLOCKER prompt」 sha:10b802102ea9
 #
 # 修補 known issue:Stop hook silent-log 沒 inject → AI 看不到 self-audit warnings → reactive 模式持續。
 # 對齊 canonical meta-patterns M14 / M20「auto-inject corrective prompt」原意。

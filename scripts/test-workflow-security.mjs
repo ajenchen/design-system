@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain 「Release BOM, workflow identity and finalization receipts are closed and digest-bound.」 sha:a3af38958cea
 import assert from 'node:assert/strict'
 import {
   existsSync,

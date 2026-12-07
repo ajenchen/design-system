@@ -642,7 +642,7 @@ export const WithCheckboxKeyboardContract: Story = {
 /** 鍵盤路線夾具用的樹:按鈕執行後把動作寫在下方讀數,play 用它驗證「Enter 執行按鈕自己的動作、焦點留在按鈕」。只在 test-only 那一則用 */
 const RowActionsContractTree = () => {
   const [lastAction, setLastAction] = React.useState<string | null>(null)
-  // 資料夾:⋯ + ＋;檔案:⋯(tree-view.spec.md「Uniform 規則」:⋯ 全部都有、＋ 同類型統一)
+  // 每一列都是 ⋯ + ＋(item-anatomy.spec.md「滑過才出現的列尾後綴」第一段:同一區塊每列滑過出現的操作一樣;BL-272)
   const more = (name: string) => ({ icon: MoreVertical, label: '更多操作', onClick: () => setLastAction(`更多操作 —「${name}」`) })
   const add = (name: string) => ({ icon: Plus, label: '新增頁面', onClick: () => setLastAction(`新增頁面 —「${name}」`) })
   return (
@@ -653,13 +653,13 @@ const RowActionsContractTree = () => {
       <div className="w-[320px] border border-divider rounded-md bg-surface overflow-hidden py-2">
         <TreeView aria-label="產品文件" defaultExpandedIds={['requirements']} defaultSelectedIds={['checkout-prd']}>
           <TreeItem id="requirements" icon={Folder} label="產品需求" inlineActions={[more('產品需求'), add('產品需求')]}>
-            <TreeItem id="roadmap" icon={FileText} label="2026 Q4 路線圖" inlineActions={[more('2026 Q4 路線圖')]} />
-            <TreeItem id="checkout-prd" icon={FileText} label="付款流程改版 PRD" inlineActions={[more('付款流程改版 PRD')]} />
+            <TreeItem id="roadmap" icon={FileText} label="2026 Q4 路線圖" inlineActions={[more('2026 Q4 路線圖'), add('2026 Q4 路線圖')]} />
+            <TreeItem id="checkout-prd" icon={FileText} label="付款流程改版 PRD" inlineActions={[more('付款流程改版 PRD'), add('付款流程改版 PRD')]} />
           </TreeItem>
           <TreeItem id="design" icon={Folder} label="設計交付" inlineActions={[more('設計交付'), add('設計交付')]}>
-            <TreeItem id="component-spec" icon={FileText} label="元件規格" inlineActions={[more('元件規格')]} />
+            <TreeItem id="component-spec" icon={FileText} label="元件規格" inlineActions={[more('元件規格'), add('元件規格')]} />
           </TreeItem>
-          <TreeItem id="meeting-notes" icon={FileText} label="週會紀錄" inlineActions={[more('週會紀錄')]} />
+          <TreeItem id="meeting-notes" icon={FileText} label="週會紀錄" inlineActions={[more('週會紀錄'), add('週會紀錄')]} />
         </TreeView>
       </div>
       <p className="text-caption text-fg-muted" aria-live="polite">
@@ -717,15 +717,17 @@ export const RowActionsKeyboardContract: Story = {
     await userEvent.tab({ shift: true })
     await expect(row('checkout-prd')).toHaveFocus()
 
-    // 3. 葉節點:→ 進這一列唯一的按鈕,再 → 不動;Enter 執行按鈕自己的動作、焦點留在按鈕;Tab 一下離開
-    const [prdMore] = actionsOf('checkout-prd')
+    // 3. 葉節點:→ 進這一列第一顆按鈕、→ 第二顆,最後一顆再 → 不動;Enter 執行按鈕自己的動作、焦點留在按鈕;Tab 一下離開
+    const [prdMore, prdAdd] = actionsOf('checkout-prd')
     await userEvent.keyboard('{ArrowRight}')
     await expect(prdMore).toHaveFocus()
     await userEvent.keyboard('{ArrowRight}')
-    await expect(prdMore).toHaveFocus()
+    await expect(prdAdd).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(prdAdd).toHaveFocus()
     await userEvent.keyboard('{Enter}')
-    await expect(canvas.getByText('最近一次動作:更多操作 —「付款流程改版 PRD」')).toBeInTheDocument()
-    await expect(prdMore).toHaveFocus()
+    await expect(canvas.getByText('最近一次動作:新增頁面 —「付款流程改版 PRD」')).toBeInTheDocument()
+    await expect(prdAdd).toHaveFocus()
     await userEvent.tab()
     await expect(after).toHaveFocus()
 
@@ -761,17 +763,21 @@ export const RowActionsKeyboardContract: Story = {
 }
 
 // ── 列上的動作(讀者看的版本)────────────────────────────────────────────
-// 知識庫的文件樹:每一列的「更多操作」打開選單(複製連結 / 建立副本),資料夾的「新增頁面」在底下加一頁並展開。
+// 知識庫的文件樹:每一列的「更多操作」打開選單(複製連結 / 建立副本),「新增頁面」在這一頁底下加一頁並展開 —— 每一列都有這兩顆
+//(同一區塊每列滑過出現的操作一樣 = item-anatomy.spec.md「滑過才出現的列尾後綴」第一段,BL-272;Notion 側欄任何一頁都能再放子頁:
+// 「if you hover over any existing page in your sidebar, you'll see a `+` appear. Click that to add a page nested inside that page.」
+// https://www.notion.com/help/navigate-with-the-sidebar )。
 // 平常隱藏、滑過或鍵盤焦點在這一列時出現;鍵盤路線見 docs 說明,自動驗證在 test-only「列上的動作 — 鍵盤路線」。
 // 「更多操作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton + overlayTrigger,
 // 同 Breadcrumb 折疊 ⋯ / DataTable 欄位選單),圖示、尺寸、滑過底色與 inlineActions 那顆同一個 primitive。
-interface DocNode { id: string; label: string; children?: DocNode[] }
+// folder = 這一列是資料夾(圖示);頁面加了子頁仍是頁面圖示,只多出展開箭頭
+interface DocNode { id: string; label: string; folder?: boolean; children?: DocNode[] }
 const DOC_TREE_SEED: DocNode[] = [
-  { id: 'requirements', label: '產品需求', children: [
+  { id: 'requirements', label: '產品需求', folder: true, children: [
     { id: 'roadmap', label: '2026 Q4 路線圖' },
     { id: 'checkout-prd', label: '付款流程改版 PRD' },
   ] },
-  { id: 'design', label: '設計交付', children: [{ id: 'component-spec', label: '元件規格' }] },
+  { id: 'design', label: '設計交付', folder: true, children: [{ id: 'component-spec', label: '元件規格' }] },
   { id: 'meeting-notes', label: '週會紀錄' },
 ]
 const insertAfter = (nodes: DocNode[], id: string, node: DocNode): DocNode[] =>
@@ -779,7 +785,7 @@ const insertAfter = (nodes: DocNode[], id: string, node: DocNode): DocNode[] =>
 const appendChild = (nodes: DocNode[], id: string, node: DocNode): DocNode[] =>
   nodes.map((n) => (n.id === id ? { ...n, children: [...(n.children ?? []), node] } : n.children ? { ...n, children: appendChild(n.children, id, node) } : n))
 
-function DocRowActions({ node, onDuplicate, onAddPage }: { node: DocNode; onDuplicate: () => void; onAddPage?: () => void }) {
+function DocRowActions({ node, onDuplicate, onAddPage }: { node: DocNode; onDuplicate: () => void; onAddPage: () => void }) {
   const copyLink = async () => {
     const url = `https://wiki.example.com/docs/${node.id}`
     try {
@@ -807,7 +813,7 @@ function DocRowActions({ node, onDuplicate, onAddPage }: { node: DocNode; onDupl
           <DropdownMenuItem startIcon={Copy} onClick={onDuplicate}>建立副本</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {onAddPage && <ItemInlineAction action={{ icon: Plus, label: '新增頁面', onClick: onAddPage }} />}
+      <ItemInlineAction action={{ icon: Plus, label: '新增頁面', onClick: onAddPage }} />
     </>
   )
 }
@@ -820,18 +826,18 @@ const RowActionsTree = () => {
     counter.current += 1
     setNodes((prev) => insertAfter(prev, node.id, { id: `${node.id}-copy-${counter.current}`, label: `${node.label}(副本)` }))
   }
-  const addPage = (folder: DocNode) => {
+  const addPage = (parent: DocNode) => {
     counter.current += 1
-    setNodes((prev) => appendChild(prev, folder.id, { id: `${folder.id}-page-${counter.current}`, label: '未命名頁面' }))
-    setExpanded((prev) => new Set(prev).add(folder.id))
+    setNodes((prev) => appendChild(prev, parent.id, { id: `${parent.id}-page-${counter.current}`, label: '未命名頁面' }))
+    setExpanded((prev) => new Set(prev).add(parent.id))
   }
   const renderDocs = (list: DocNode[]): React.ReactNode => list.map((n) => (
     <TreeItem
       key={n.id}
       id={n.id}
-      icon={n.children ? Folder : FileText}
+      icon={n.folder ? Folder : FileText}
       label={n.label}
-      inlineActionsSlot={<DocRowActions node={n} onDuplicate={() => duplicate(n)} onAddPage={n.children ? () => addPage(n) : undefined} />}
+      inlineActionsSlot={<DocRowActions node={n} onDuplicate={() => duplicate(n)} onAddPage={() => addPage(n)} />}
     >
       {n.children ? renderDocs(n.children) : undefined}
     </TreeItem>
@@ -855,7 +861,7 @@ export const RowActions: Story = {
     docs: {
       description: {
         story:
-          '每一列的「更多操作」打開選單(複製連結 / 建立副本),資料夾的「新增頁面」在底下加一頁。兩顆平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
+          '每一列的「更多操作」打開選單(複製連結 / 建立副本),「新增頁面」在這一頁底下加一頁。每一列都有這兩顆,平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
           '鍵盤:Tab 進到樹(落在選中的那一列)→ ↑↓ 換列 → → 進這一列的按鈕,→ / ← 在按鈕之間走,第一顆再按 ← 回到列;' +
           '收著的資料夾按 → 先展開,已展開的資料夾再按 → 才進按鈕。不論停在列上或按鈕上,Tab 一下就離開整棵樹 —— 別列的按鈕不在 Tab 路上。',
       },

@@ -615,7 +615,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
-            {/* 下拉箭頭:xs/sm/md 10、lg 12,線粗 1.33 / lg 1.67(不隨盒變細;主圖示經 base.css 覆寫實畫 1.17 / 1.46,BL-270)、跟字同色(button.spec.md「下拉箭頭的尺寸」;BL-043,user 2026-11-28 核准 C) */}
+            {/* 下拉箭頭:xs/sm/md 10、lg 12,線粗 = 旁邊主圖示的實畫線粗 1.17 / lg 1.46(不隨盒變細;BL-270,user 2026-12-06 定案乙)、跟字同色(button.spec.md「下拉箭頭的尺寸」;BL-043,user 2026-11-28 核准 C) */}
             {EndIcon && <EndIcon size={DISCLOSURE_INDICATOR_SIZE[resolvedSize]} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX[resolvedSize]} absoluteStrokeWidth aria-hidden />}
           </span>
         )}

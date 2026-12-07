@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// @gate-contract(2026-12-07 BL-279 trig2b:從夜間 harness 接進 PR CI governance-control-plane)
+//   保證: check-plugin-installed(消費端 postinstall 提示,恆 exit 0)真的依「治理本體 manifest 在不在」切換兩種輸出,不是永遠印同一段
+//   紅: 在暫存 cwd 造 / 不造 node_modules/@qijenchen/design-system/ds-canonical/fork/manifest.json,輸出沒有跟著翻轉(detection 被拿掉)→ 斷言失敗、exit 1
+//   綠: 兩個分支各印各的、exit 0;只在 mkdtemp cwd 造檔,不動 repo 與 node_modules,重跑結果相同
 // meta-test for check-plugin-installed — 注入 detection state → gate 分支必翻轉 → 還原(PNG P4.3 gate-meta-test 家族)
 //
 // ⚠️ 本 gate 是 notice-only postinstall script:**永遠 exit 0**(見 check-plugin-installed.mjs

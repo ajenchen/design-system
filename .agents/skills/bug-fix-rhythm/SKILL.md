@@ -13,6 +13,8 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 - `provider-identity`: Treat historical provider names as provenance labels, never as the current runtime identity.
 - `provider-surface-path`: Resolve legacy repository paths through generated views while treating ds-canonical as the semantic owner.
+<!-- @implements AGENTS.md#稽核 canonical 「**Surgical scope**(batch fix + 最後一次 pixel-quantified verify,不開 audit report)」 sha:899ed713ee1e -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「**Corollary**:user 指定「所有 X 都要 Y」,同 session 全部做完 + 建 hook 防線」 sha:0bdeb2e485e5 -->
 
 # /bug-fix-rhythm — 多 fix session 的 rhythm canonical
 

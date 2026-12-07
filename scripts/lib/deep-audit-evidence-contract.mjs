@@ -1812,6 +1812,19 @@ function validateCiTrustReceipt(receipt, { manifest, manifestSha256, repoRoot, n
   if (subjects.size < policy.completionAttestationQuorum) fail('CI trust receipt quorum is not independent across issuer subjects')
 }
 
+/**
+ * CI_ATTESTED 收據的事件與綁定方式對得上嗎(scripts/lib/deep-audit-ci-attestation.mjs 接受規則 6)。純函式;契約層與
+ * verify-deep-audit-coverage.mjs 共用這一支(同一件事不寫兩份)。push / workflow_dispatch 簽出的就是 head → 只能是 head-checkout;
+ * pull_request 簽出合併結果 → 只能是 pull-request-base-ancestor 且帶 40 碼 base(祖先關係由驗收端在本機重量);其他事件一律不收。
+ */
+export function ciTreeBindingMatchesEvent(ci) {
+  const binding = ci?.treeBinding
+  if (!binding || typeof binding !== 'object') return false
+  if (['push', 'workflow_dispatch'].includes(ci.event)) return binding.kind === 'head-checkout' && Object.keys(binding).length === 1
+  if (ci.event === 'pull_request') return binding.kind === 'pull-request-base-ancestor' && GIT_OID.test(String(binding.base)) && Object.keys(binding).length === 2
+  return false
+}
+
 function validatePayload(payload, evidenceKind, {
   coverage,
   manifest,
@@ -1844,6 +1857,27 @@ function validatePayload(payload, evidenceKind, {
       if (!SHA256.test(payload.planDigest)) fail('deterministic unobserved payload planDigest is invalid')
       validIso(payload.observedAt, 'deterministic unobserved payload observedAt')
       nonEmptyString(payload.summary, 'deterministic unobserved payload summary')
+      return
+    }
+    if (payload.status === 'CI_ATTESTED') {
+      // BL-279 第 4 點:讀同一個 commit 的 PR CI 結果作證(scripts/lib/deep-audit-ci-attestation.mjs);commit 綁定由 verify-deep-audit-coverage 對 manifest 驗
+      exactKeys(payload, ['dim', 'name', 'planDigest', 'capabilities', 'commandIds', 'status', 'ci', 'observedAt', 'summary'], 'deterministic CI-attested payload')
+      if (!Number.isInteger(payload.dim)) fail('deterministic CI-attested payload dim is invalid')
+      nonEmptyString(payload.name, 'deterministic CI-attested payload name')
+      if (!SHA256.test(payload.planDigest)) fail('deterministic CI-attested payload planDigest is invalid')
+      if (!Array.isArray(payload.commandIds) || payload.commandIds.length === 0) fail('deterministic CI-attested payload commandIds are invalid')
+      exactKeys(payload.ci, ['repository', 'workflow', 'runId', 'runAttempt', 'event', 'head', 'tree', 'treeBinding', 'conclusion', 'url', 'steps'], 'deterministic CI-attested payload ci')
+      if (!GIT_OID.test(payload.ci.head) || !GIT_OID.test(payload.ci.tree)) fail('deterministic CI-attested payload commit identity is invalid')
+      // CI 驗的那棵樹 = 稽核的樹(scripts/lib/deep-audit-ci-attestation.mjs 接受規則 6):事件與綁定方式要對得上
+      if (!ciTreeBindingMatchesEvent(payload.ci)) fail(`deterministic CI-attested payload tree binding does not prove CI verified the audited tree (event ${payload.ci.event})`)
+      if (payload.ci.head !== manifest?.head || payload.ci.tree !== manifest?.tree) fail('deterministic CI-attested payload is bound to a different commit than the frozen run')
+      if (payload.ci.conclusion !== 'success' || !Number.isInteger(payload.ci.runId) || !Number.isInteger(payload.ci.runAttempt)) fail('deterministic CI-attested payload run is not a successful CI run')
+      if (!Array.isArray(payload.ci.steps) || payload.ci.steps.length === 0) fail('deterministic CI-attested payload has no attested steps')
+      for (const commandId of payload.commandIds) {
+        if (!payload.ci.steps.some((step) => step?.commandId === commandId && step.conclusion === 'success')) fail(`deterministic CI-attested payload lacks a successful CI step for ${commandId}`)
+      }
+      validIso(payload.observedAt, 'deterministic CI-attested payload observedAt')
+      nonEmptyString(payload.summary, 'deterministic CI-attested payload summary')
       return
     }
     exactKeys(payload, ['dim', 'name', 'planDigest', 'capabilities', 'commandIds', 'commands', 'findings', 'summary', 'sandboxReceipt'], 'deterministic payload')

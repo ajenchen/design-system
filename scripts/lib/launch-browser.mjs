@@ -2,6 +2,8 @@
 // Playwright 啟動參數的單一來源
 // ═══════════════════════════════════════════════════════════════════════════
 //
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設 false,畫面照常、play 沒跑;閘 = `scripts/lib/launch-browser.mjs` openStory 的渲染錯誤帳本(render-errored)。」 sha:c12074f12bd1
+//
 // **為什麼有這個檔**(2026-09-07):
 // 全 repo 有 20 支以上的腳本各自寫 `chromium.launch({ headless: true })`,
 // 而本 repo 的沙箱**少了 `--single-process --no-sandbox` 就起不了 Chromium**。
@@ -78,6 +80,13 @@ export const BROWSER_REQUIRED_MARKER = 'BROWSER-REQUIRED'
 export const MISSING_BUILD_MARKER = 'MISSING-BUILD'
 export const STALE_BUILD_MARKER = 'STALE-BUILD'
 export const INSTRUMENT_FAIL_MARKER = 'INSTRUMENT-FAIL'
+
+/**
+ * 等 story 各段訊號(渲染完成 / waitFor / 請求結束)的預設天花板。成功一律由訊號本身決定,天花板只在訊號永遠不來時才用到
+ * (放寬不會造成假綠,只讓慢的機器多等一會兒;M32 第四題)。要跟 openStory 同一個上限的閘 import 這一份,不另寫 30 秒
+ * (0.1.0-beta.161 trig2c,BL-279:同值只留一份)。
+ */
+export const STORY_WAIT_CAP_MS = 30_000
 
 // **必需瀏覽器的 lane**(2026-09-25):CI 的瀏覽器 job 裝好 Chromium 就是為了跑這些閘,在那裡起不了瀏覽器
 // 不是「環境沒有瀏覽器」而是「這個 job 壞了」—— 印 SKIPPED-ENV、exit 0 等於整批閘靜默通過(M37)。
@@ -295,6 +304,7 @@ export function classifyImageFailure(url, context = {}) {
 // ── 示範圖主機的真站行為模型(2026-10-14 以 curl 逐一實測;改模型前先實測,不准推定)──────────────────────────────
 // 本機合成圖的尺寸上限(記憶體):picsum 真站接受到 5000(5000 → 200、5001 → 400),4001–5000 真站有圖但本機不合成 → 照常走網路
 const DEMO_IMAGE_MAX_EDGE = 4000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md:46 「**picsum 最大邊長 = 5000**:`/5000` 轉址一次後回 5000 × 5000 的圖;`/5001` 直接回 400。」
 const PICSUM_MAX_EDGE = 5000
 const routeMissing = (why) => Object.freeze({ kind: 'missing', why })
 const routeImage = (width, height) => Object.freeze({ kind: 'image', width, height })
@@ -330,6 +340,7 @@ function picsumRoute(url) {
 }
 // i.pravatar.cc(實測):/<S> → S×S 正方形,S > 1000 或 S = 0 一律 1000×1000(/1001、/2000、/0 皆 1000×1000);
 // 它對任何路徑都回圖(/、/abc、/128/128 皆 200),所以沒有 missing;不是單一數字段的形狀不在模型裡 → 照常走網路
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md:47 「**pravatar 尺寸上限 = 1000**:要 1001 回的是 1000 × 1000」
 const PRAVATAR_MAX_EDGE = 1000
 function pravatarRoute(url) {
   const parts = url.pathname.split('/').filter(Boolean)
@@ -691,7 +702,7 @@ async function settleImagesAndFrames(target, { images, ledger, origin, imagesTim
  * @returns {Promise<{ checked: number, loaded: number, deterministicFailures: {url:string,why:string}[], settle: object|null }>}
  */
 export async function waitForImages(target, options = {}) {
-  const { ledger = null, timeoutMs = 30_000, settleFrames = 10, settleTimeoutMs = 10_000, pendingTimers = false, url = '' } = options
+  const { ledger = null, timeoutMs = STORY_WAIT_CAP_MS, settleFrames = 10, settleTimeoutMs = 10_000, pendingTimers = false, url = '' } = options
   if (!target || typeof target.evaluate !== 'function') throw new TypeError('waitForImages:target 必須是 Playwright 的 Page 或 Frame')
   if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) throw new TypeError(`waitForImages:timeoutMs 必須是正整數,實得 ${JSON.stringify(timeoutMs)}`)
   if (!Number.isInteger(settleFrames) || settleFrames < 0) throw new TypeError(`waitForImages:settleFrames 必須是 ≥ 0 的整數,實得 ${JSON.stringify(settleFrames)}`)
@@ -1363,7 +1374,7 @@ function docsRenderState({ docsId }) {
  * @returns {Promise<{ docsId: string, ms: number }>}
  */
 export async function waitForDocsRender(target, options = {}) {
-  const { docsId = null, timeoutMs = 30_000, settleFrames = 0, url = '', notFound = null } = options
+  const { docsId = null, timeoutMs = STORY_WAIT_CAP_MS, settleFrames = 0, url = '', notFound = null } = options
   if (!target || typeof target.waitForFunction !== 'function' || typeof target.evaluate !== 'function') {
     throw new TypeError('waitForDocsRender:target 必須是 Playwright 的 Page 或 Frame')
   }
@@ -1457,7 +1468,7 @@ async function awaitStorybookRender(target, storyId, { timeoutMs, finished, inst
  * @returns {Promise<{ storyId: string, phase: string, ms: number }>}
  */
 export async function waitForStoryRender(target, options = {}) {
-  const { storyId, url = '', timeoutMs = 30_000, finishedPhases = ['finished'], notFound = null } = options
+  const { storyId, url = '', timeoutMs = STORY_WAIT_CAP_MS, finishedPhases = ['finished'], notFound = null } = options
   if (!target || typeof target.waitForFunction !== 'function' || typeof target.evaluate !== 'function') {
     throw new TypeError('waitForStoryRender:target 必須是 Playwright 的 Page 或 Frame')
   }
@@ -1513,7 +1524,7 @@ export async function openStory(page, url, options = {}) {
     settleFrames = 0, probe = null, probeArg = null,
     requireRenderFinished = true, health = true, fonts = true, requestsSettled = false,
     beforeSettle = null, previewFrame = null, storybook = previewFrame ? true : isStorybookIframe(url), notFound = null,
-    timeoutMs = 30_000, navigationTimeoutMs = 60_000, settleTimeoutMs = 10_000,
+    timeoutMs = STORY_WAIT_CAP_MS, navigationTimeoutMs = 60_000, settleTimeoutMs = 10_000,
     images = true, imagesTimeoutMs = timeoutMs, demoImages = 'local', pendingTimers = false,
     storybookHighlight = false,
     // previewFrame 模式預設 30 秒(render-health 的上限):管理介面與 preview 同源、共用同一條主執行緒,story finished 之後

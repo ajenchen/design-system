@@ -1,5 +1,8 @@
 #!/usr/bin/env node
+// @font-independent: Range 只取欄位裡第一段看得見的字的左緣,比的是左緣 = 邊框 + --field-px;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Select 顯示模式 「Placeholder/空值狀態使用 fieldWrapper 的標準 `--field-px`(`px-[var(--field-px)]`)padding，確保文字與邊框有足夠間距。」 sha:0dc36384e0f5
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Field 框架地圖 「**左內距與左邊框歸 0** → 值的第一個可見元素齊控件左緣 = 標籤左緣」 sha:b01f0728b57e
  * @gate-contract
  *   保證: Field control 裡第一段看得見的字,左緣落在「邊框 + --field-px」(field-controls.spec.md「Select 顯示模式」;純顯示 view × default 是 0,見同檔「軸一 view mode」),而且每一則 story 量到的受管欄位個數不少於覆蓋清單記的數
  *   紅: 把受管欄位的左內距推 6px 必須紅;在欄位最前面塞一個畫得出來的小方塊、讓欄位被當成「前面有東西」而不量,覆蓋清單必須點名掉了的 story 並紅
@@ -93,6 +96,7 @@ import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild } from './lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as TOLERANCE_PX } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -102,7 +106,6 @@ const WRITE_INVENTORY = process.argv.includes('--write-inventory')
 const ONLY = arg('only', '')
 const LIMIT = Number(arg('limit', '0'))
 const LANES = Number(arg('lanes', '4'))
-const TOLERANCE_PX = 1
 // 覆蓋清單:每則 story 量到幾個受管欄位(由 --write-inventory 從建置量出來寫入;取代原本手寫的地板 MIN_FIELDS = 40)
 const INVENTORY = join(ROOT, 'scripts/field-text-left-edge-inventory.json')
 const INVENTORY_REL = relative(ROOT, INVENTORY)
@@ -110,8 +113,6 @@ const INVENTORY_REL = relative(ROOT, INVENTORY)
 const CONTROL_STORIES = 8
 // 開 story 後要求版面連續靜止幾個影格才量(量的是幾何:要等排版、量寬後重畫與進場動畫跑完)
 const SETTLE_FRAMES = 10
-// 儀器失效累積到這麼多支就停掃:那時建置整體壞了(例如預覽腳本缺檔),每支都要等到逾時,掃完 1000 多支沒有意義
-const MAX_INSTRUMENT_FAILURES = 25
 
 if (WRITE_INVENTORY && (SELFTEST || ONLY || LIMIT)) {
   console.error('✗ --write-inventory 只能全掃(不能搭 --selftest / --only / --limit):清單要記的是整份建置')

@@ -14,6 +14,7 @@ git log --since=<起算日> -F --grep=<M-ID> --format='%h %s'
 - `-F` 是子字串比對:`M2` 也會命中 `M20`–`M29`;命中的 commit 要逐筆讀過,才判「升 sharp keep」或「降級」。
 
 #### D5 — Canonical drift(spec vs code 語義漂移)— 2026-05-17 加
+<!-- @implements AGENTS.md#每次任務前的 6 條 mindset 「**改一處必看三處**——code / spec / story 三方聯動」 sha:bf5d58ccf74c -->
 
 Scan:`*.spec.md` 寫的 canonical vs `*.tsx` 實際 code 行為衝突 / spec 寫禁止但 code 仍用 / spec 升級但 code 沒跟。
 
@@ -24,6 +25,9 @@ Example:
 **Output**:per (spec, code) drift entry + 對應 commit hash 追溯 last alignment 時點
 
 #### D6 — Hook-fire health(log-driven)— 2026-05-17 加
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:f8f952edefa6 -->
+<!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);到期日的 90 天上限說成與季檢同節奏是 AI 推導,清名單不靠本技能,本技能宣告的觸發那一層沒變,判定不用改 -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95 -->
 
 讀 `${GOVERNANCE_STATE_DIR}/hook-fires-per-hook.jsonl`,3 大病徵:
 - **Dead**:6 月 0 fire(retire 候選,per `# Retire rules` Hook 規則)。**前提:`audit:hook-quality` 報告的 `summary.observation.blind` 必須是 false**;全盲時零筆不是證據,不得提名(SKILL.md D2),改用本檔末「遙測全盲時的靜態退場判準」
@@ -33,6 +37,9 @@ Example:
 **Output**:dead retire list + hot tune list + toggle re-design list
 
 #### D7 — Skill-invoke health(log-driven)— 2026-05-17 加
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「零捕獲的退場候選(交 /knowledge-prune)」 sha:f8f952edefa6 -->
+<!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);到期日的 90 天上限說成與季檢同節奏是 AI 推導,清名單不靠本技能,本技能宣告的觸發那一層沒變,判定不用改 -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95 -->
 
 讀 `${GOVERNANCE_STATE_DIR}/skill-invokes.jsonl`,2 大病徵:
 - **Unused**:3 月 0 invoke(除 rare-event skill 如 delivery-handoff)。前提:`skill-invokes.jsonl` 要開遙測才寫、收不到 slash 呼叫;log 不存在或沒涵蓋 3 個月 = 全盲,不提名
@@ -41,6 +48,9 @@ Example:
 **Output**:retire list + merge candidate list
 
 #### D8 — Memory recency / orphan— 2026-05-17 加
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 6 — Memory 「`governance/memory/MEMORY.md` 是 index authority」 sha:6ce779cded6a -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 6 — Memory 「**判斷法**:這是「會變化的狀態」還是「固定的規則」? state → memory;rule → canonical rule/spec/skill」 sha:6ce779cded6a -->
+<!-- @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#搬動規則的雙向處理 「**規則有家、也有路標**,不可只搬走不留索引」 sha:9563670cb46e -->
 
 Scan repository authority `governance/memory/*.md`(禁止以 `~/.claude/**` 或 provider cache 當 authority):
 - 6 月無 git log 變動 + **現況已不符** + 不在 `governance/memory/MEMORY.md` index head = stale candidate(per SKILL.md `# Retire rules` Memory file 列)
@@ -51,6 +61,8 @@ Scan repository authority `governance/memory/*.md`(禁止以 `~/.claude/**` 或 
 **Output**:stale / orphan / broken pointer 3-class list
 
 #### D9 — Benchmark / citation debt(2026-05-17 加,對應 M22)
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「寫 spec / tsx 含「Ant / Material / Polaris / Atlassian / Carbon / shadcn / Radix」等 world-class DS claim,必同段附」 sha:4469b00436be -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M22 「**Component specs 是 zero evidence-debt scope**」 sha:4469b00436be -->
 
 Scan 全 repo:
 - `@benchmark-unverified-blanket` marker(per file retraction;codify 後該 backfill cite 變 verified)
@@ -61,6 +73,8 @@ Scan 全 repo:
 **Output**:per (file, claim) cite debt entry + 建議 WebFetch 補 source
 
 #### D10 — Verification artifact rot(2026-05-17 加,對應 M32)
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「Audit 必驗 `rect.top / .left / .height` numeric pixel,**不**可只驗 `getAttribute('data-state')` / `class.includes(...)` = false-positive trap(DOM-pass ≠ visual-pass)」 sha:b69ee50bf9fc -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:b69ee50bf9fc -->
 
 Scan 全 audit / test infra:
 - audit script 只驗 `getAttribute(...)` / `class.includes(...)` 不驗 `getBoundingClientRect()` numeric(pixel-quantified 缺)

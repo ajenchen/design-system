@@ -88,11 +88,18 @@
  *      `--selftest --break=stretch|align|selection` 對照組:按鈕撐滿 / footer 靠左排 / 操作選取搬到右邊,必須只紅對應那一格。
  *      `--selftest --break=squeeze` 對照組:hug 按鈕改回可收縮,必須只紅「hug 按鈕不被擠」。
  *      `--selftest-crash [--limit=3]` 對照組:上面 A / B 兩面(沒給 --limit 時取前 3 則)。
+ *      `--shard=<k>/<n>`(2026-12-07,BL-046):判定那一趟只掃第 k 片 —— story 依建置清單順序編號,編號 % n === k 的歸這一片
+ *      (CI matrix 平行,n 片的聯集 = 全掃;本機不分片照舊全掃)。只給判定那一趟用:對照組(--selftest / --selftest-crash)、
+ *      --story、--limit、--survey 不分片。三個「全掃卻沒量到 = 不是通過」的地板每一片各自套(分到的那一片沒量到就紅)。
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#底部區域 「**`SurfaceFooter` 的左右內距要對齊誰:對齊「這個浮層的內容左邊界」**」 sha:a6096d7b6e81
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceFooter 「**按鈕照內容寬、不撐滿**」 sha:09abe9a9400c
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceFooter 「主要按鈕(提交)是最右一顆、貼 footer 內容右緣」 sha:09abe9a9400c
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, ownSurfacePosition, parkPointer, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER } from './lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { GEOMETRY_TOLERANCE_PX as TOLERANCE_PX } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -108,7 +115,14 @@ const LIMIT = Number(arg('limit', SELFTEST_CRASH ? '3' : '0'))
 //(2026-11-15:「無角色列」那條路要有自己的對照組 —— 一般 --selftest 抓到第一筆就收工,不保證走過它)
 const ONLY_STORY = arg('story', '')
 const EXPECT_REF = arg('expect-ref', '')
-const TOLERANCE_PX = 1
+const SHARD = (() => {
+  const raw = arg('shard', null)
+  if (raw === null) return null
+  const m = /^(\d+)\/(\d+)$/.exec(raw)
+  if (!m || !(Number(m[2]) >= 1) || !(Number(m[1]) < Number(m[2]))) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
+  if (SELFTEST || SELFTEST_CRASH || SURVEY || ONLY_STORY || LIMIT) { console.error('✗ --shard 只給判定那一趟用;對照組、--story、--limit、--survey 不分片'); process.exit(2) }
+  return { k: Number(m[1]), n: Number(m[2]) }
+})()
 // hug 按鈕「內容超出」的容差:子節點邊緣與內容盒邊緣都是小數像素,同寬時差在 0.5 以內(檔頭「順帶擋第二件事」)
 const HUG_OVERFLOW_TOLERANCE_PX = 0.5
 // 開 story 後要求版面連續靜止幾個影格才量 footer 左緣(量的是幾何,要等排版與進場動畫跑完)
@@ -125,6 +139,12 @@ if (ONLY_STORY) {
   stories = stories.filter((s) => s.id === ONLY_STORY)
   // 清單裡沒有這一則 = 什麼都沒量(改名 / 刪掉),不是通過
   if (!stories.length) { console.error(`✗ --story=${ONLY_STORY} 不在這份建置的 story 清單裡 —— 對照組沒有對象`); process.exit(1) }
+}
+const ALL_STORIES = stories.length
+if (SHARD) {
+  stories = stories.filter((_, i) => i % SHARD.n === SHARD.k)
+  // 分到 0 則 = 這一片什麼都沒掃,不是通過
+  if (!stories.length) { console.error(`${INSTRUMENT_FAIL_MARKER} --shard=${SHARD.k}/${SHARD.n} 這一片分到 0 則 story(共 ${ALL_STORIES} 則)—— 不得讀成通過`); process.exit(1) }
 }
 
 /**
@@ -585,7 +605,7 @@ try {
   await Promise.race([server.stop(), new Promise((r) => setTimeout(r, 3_000).unref?.())]).catch(() => null)
 }
 
-console.log(`\n掃描 ${scanned} 支 story(不抽樣),儀器失效(沒量到)${instrumentFailures.length} 支`)
+console.log(`\n掃描 ${scanned} 支 story(不抽樣${SHARD ? `;分片 ${SHARD.k}/${SHARD.n}:全部 ${ALL_STORIES} 支中分到這一片的 ${stories.length} 支,其餘在 CI 同一個 matrix 的另一格` : ''}),儀器失效(沒量到)${instrumentFailures.length} 支`)
 console.log(`量到可見的 footer:${footersChecked} 個(其中 ${noRef} 個上方沒有可對齊的東西,左緣那格略過);footer 按鈕 ${buttonsChecked} 顆`)
 console.log(`hug 按鈕:量到 ${hugButtonsChecked} 次(每次開啟 / 點開下拉各算一次),其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁量過`)
 console.log(`點開下拉並等到靜止:${triggersOpened} 次(停用 / 唯讀而不點:${triggersInert} 個;被前一個互動收掉:${triggersGone} 個;被遮罩蓋住而略過:${triggersCovered} 個)`)
@@ -694,6 +714,6 @@ if (bad.length) {
   if (bad.length > 30) console.error(`  …另外 ${bad.length - 30} 筆`)
   process.exit(1)
 }
-console.log(`✓ 全部 footer 的左緣都對齊它上方那疊東西;${buttonsChecked} 顆 footer 按鈕都不撐滿、${primaryFooters} 個有主要按鈕的 footer 主要按鈕都在最右且貼右緣、${selectionFooters} 個有操作選取按鈕的 footer 操作選取都在左;${hugButtonsChecked} 次看得見的 hug 按鈕內容都不超出按鈕、其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁後寬不變`)
+console.log(`✓ ${SHARD ? `第 ${SHARD.k + 1} / ${SHARD.n} 片:` : ''}全部 footer 的左緣都對齊它上方那疊東西;${buttonsChecked} 顆 footer 按鈕都不撐滿、${primaryFooters} 個有主要按鈕的 footer 主要按鈕都在最右且貼右緣、${selectionFooters} 個有操作選取按鈕的 footer 操作選取都在左;${hugButtonsChecked} 次看得見的 hug 按鈕內容都不超出按鈕、其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁後寬不變`)
 // 明確結束:不靠事件迴圈自己排空(同 select-all-footer-invariant.mjs 結尾)。
 process.exit(0)

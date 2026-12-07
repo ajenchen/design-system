@@ -1,3 +1,6 @@
+# @implements AGENTS.md#Git / release canonical 「protected `main` + required CI 不可繞過」 sha:37f18f7b15fa
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:f8f952edefa6
+# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);PR 判定就在本檔已跑的 test:gate-reachability,本檔宣告的 PR CI 必過那一層沒變,判定不用改
 name: CI
 
 on:
@@ -14,9 +17,14 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot):步驟仍照
+# `bash --noprofile --norc -eo pipefail` 跑(與原本的 `bash -eo pipefail {0}` 等價)、輸出原樣、結束碼原樣;
+# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」。退回 bash 的 job 各自寫明理由
+#(簽出前就有 run 步驟 / 沒簽到 repo 根);有 working-directory 的步驟自帶往上退回 repo 根的路徑。
+# 由 infra/governance/test/ci-workflow-scope.test.mjs「任何 CI 步驟失敗都留下 check-run 註解」逐 job 斷言。
 defaults:
   run:
-    shell: bash -eo pipefail {0}
+    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
   verify-static:
@@ -49,6 +57,13 @@ jobs:
           # stories 的型別檢查:tsconfig.stories.json 註解宣稱「CI gate 強制」,但 2026-09-08 盤點 grep 全 workflow 為 0 —— 本 PR 自己寫壞的
           # 4 個 story 型別錯就是這樣溜過的(agent-panel logoState / dialog 缺 Story 型別)。
           npm run typecheck:stories
+
+      # 2026-12-07(BL-279 trig2b):根目錄的 production build(tsc -b && vite build)原本只在排程 a11y-and-size.yml 跑 —— 深度稽核 dim 50 的
+      # build-production-app 宣稱 PR CI,PR 卻只跑 apps/template 底下的 build(規格核對再驗 3.5)。只隨 commit 變的確定性檢查(rule-placement.md
+      # 「觸發層級」T4),本機 8 秒(上一步 tsc -b 已建好增量,這裡實際多的是 vite build);指令與 scripts/deep-audit-deterministic-plan.json 的
+      # build-production-app 逐字相同,深度稽核 --from-ci 讀這一步的結果、不在本機重跑。
+      - name: Root production app build
+        run: npm run --silent build
 
       - name: Verify the shipped Storybook manifest
         run: |
@@ -140,6 +155,10 @@ jobs:
           # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 6 組(每種壞法都要紅),約 1 秒。
           node scripts/backlog-reconcile.mjs --selftest
           node scripts/backlog-reconcile.mjs auto
+          # 待辦正本自己的對照組(2026-12-07,BL-314;第 8 / 10 / 11 條的判定表):--check 早在 governance:check 跑,--selftest 之前沒有任何執行面呼叫它。
+          # 第 11 條「原話逐句覆蓋」:切句判定表 + 合成正本每種壞法各一格必紅(少句 / 併句 / 換字 / 落地檔不在 / 錨點對不上 / 做完卻有未落地或缺核對判定 / 去處不存在)
+          # + 真實正本拿掉一列必紅並點名該項。純靜態,約 2 秒。
+          node scripts/backlog.mjs --selftest
           # 對外彙總檔 styles/tokens.css 檔頭寫「自動產生、禁止手改」,產生器檔頭也寫「--check 在 CI 跑」—— 2026-11-11 盤點兩者都不是真的:
           # 沒有任何 workflow / npm script 呼叫它,彙總檔被手加兩行(Tabs / Sidebar)、產生器輸出與提交的檔不同,零訊號。
           # 上面 C6 只管「元件樣式檔有進彙總檔或被程式匯入」,不管彙總檔是不是產生器的輸出(重跑會不會改樣式載入順序)。
@@ -259,6 +278,11 @@ jobs:
           # renderer 產生的說明要過發版端同一支讀回驗收。登記規則 ds-canonical/references/props-naming.md「相容政策」。
           # 對照組在 --selftest(合成資料逐條各紅一面 + beta.148 → beta.149 真實資料照新規則全紅)。純靜態 + git 讀 tag,約 10 秒。
           npm run test:release-notes-coverage
+          # 給 user 的檢視頁(2026-12-07,user:「確認有按照工作規範確保不需要我看的就不要給我看？」):跟上一個發布 tag 比,改到的 PRODUCT_VISIBLE 檔、
+          # 意思改了的 *.spec.md 段落、基準圖 → 候選;帳本條目的 reviewPage 理由(規格照舊 / 已拍板 / 說明頁 / 量不出差 / 只改註解)機器驗得過才不上頁。
+          # 這一步守帳本 reviewPage 欄的形狀 + 判定的兩面對照(--selftest);頁面本身由 hook check_review_page_publish.sh 在發布當下比 manifest。
+          # 規則正本 ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」。純靜態 + git 讀 tag,約 10 秒。
+          npm run test:review-page
           # 相容政策(2026-11-15,user:「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」;規則 ds-canonical/references/props-naming.md「相容政策」,
           # 版本判斷 scripts/lib/compat-policy.mjs):0.x / 預發布版 DS 原始碼不得有 @deprecated、不得拿「向後相容 / 保留一版」當理由。
           # 修前的樹:NC1 14 筆 @deprecated、NC2 77 行。對照組在 --selftest(含 beta.148 真實原始碼)。純靜態,約 3 秒。
@@ -342,6 +366,9 @@ jobs:
           #(上游新 7.x / 通報補列 7.x 修正 / npm 改 tar 範圍 / 到期前 7 天 → 紅;讀不到上游 → 儀器失效紅)。不連網,約 1 秒;
           # 連網的真查在 packaging-canary.yml 每週一跑。
           node scripts/test-check-tar-upstream.mjs
+          # DS 鎖檔落後的每週檢查(2026-12-06,BL-233):配對 meta-test 跑 --selftest 判定表 + 記下來的 packument 走完整 CLI
+          #(範圍內較新版發布超過 30 天 → 紅;寬限內 → 綠;讀不到 → 儀器失效紅)。不連網,約 1 秒;連網的真查在 packaging-canary.yml。
+          node scripts/test-check-lockfile-lag.mjs
           # npm registry 鏡像(2026-12-04,BL-217 / BL-220):「沒設定鏡像 = 官方、步驟逐位元不變」與「設了鏡像 = 改從鏡像、退路 / 失敗照擋」
           # 兩面的判定都在這支(14 題)。以前只登記在夜間 harness,PR 上沒有任何東西跑它,改壞鏡像或官方那條都要隔天才紅。
           # 不連網(注入的假函式 + 本機假鏡像),約 1 秒;連網的端到端在 verify-fresh-consumer job。
@@ -459,7 +486,7 @@ jobs:
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_init_project.sh "$RUNNER_TEMP"
 
       # 2026-11-20(knowledge-prune WP-21):下面這些閘原本只有夜間 governance-harnesses.yml 經各自的配對 meta-test 在跑 ——
-      # 那條 lane「is not a required check and never blocks the five-step release」(governance-harnesses.yml 檔頭),
+      # 那條 lane 不是 required check(governance-harnesses.yml 檔頭;單晚紅不擋發版,連 2 次沒綠又沒人點名才在合併前停),
       # PR 上沒有任何東西會因為它們變紅(gate-reachability 的「只在夜間可達」清單)。挑出不開瀏覽器、主判定不寫檔、
       # 在當下 HEAD 上主判定與紅面都綠的接進來:每支先跑主判定(紅了直接印出違規在哪),再跑它的紅面
       # (配對 meta-test 或 --selftest,證明它在該紅的時候會紅)。
@@ -522,6 +549,9 @@ jobs:
           node scripts/test-nested-header-background-invariant.mjs
           # 工作樹沒有暫存殘留、頂層目錄都有宣告用途、symlink 只有宣告過的、相同內容的檔有宣告(repository-hygiene-policy.json);
           # future-reserved 的複查日期一到就紅(現行唯一一筆是 2027-02-20),這是那條規則的用意 —— 2026-11-02 那次到期時它只在夜間跑,PR 沒擋(A121-F8)。
+          # BL-315 資訊架構(同一支閘):全 repo 第一、二層封閉分類與 charter(protected-root-classification.json repositoryAreas)、孤兒 / 混住
+          # 登記帳、重複群組複查日;未分類 / 沒登記 / 過期都紅並指名(scripts/ charter 2027-01-31 到期 = 0.1.0-beta.162 分子資料夾)。
+          # 配對測試一輪合成未分類 + 孤兒 + 重複 + 暫存、--now 釘到期日兩面;全 repo 引用索引讓這兩行合計多約 25 秒 CPU(本機量)。
           node scripts/repository-hygiene-invariant.mjs --profile=authority --check
           node scripts/test-repository-hygiene-invariant.mjs
           # 四個狀態元件的進度 / 步驟填色用 --info,不混 --primary(color.spec.md「Status」段)。
@@ -548,10 +578,11 @@ jobs:
           node scripts/test-exemption-expiry-invariant.mjs
           # 同一份「只在夜間可達」清單裡刻意沒接的(2026-11-20 逐支在 HEAD 上跑過;接紅閘等於讓每個 PR 一起紅,所以紅的先留在夜間、原因記在這裡):
           #   要瀏覽器 —— audit-consumer-a11y 的真瀏覽器對照(audit-a11y 2026-11-26 已接進 verify-browser-a11y;它的欠債清單判定表 2026-11-30 起在上面
-          #     「Registered test scripts nothing was running」跑 --decision-table)。要網路或本機環境 —— check-branch-protection(GitHub API)、check-src-republish(npm registry)、
-          #     check-codex-freshness(讀寫本機 ~/.codex 設定)。
-          #   工具 / 報告,不是閘 —— audit-hook-quality(寫 runtime 報告)、consolidate-audit-material、dispatch-audit-dims、prepare-deep-audit-run、
-          #     run-gate-meta-tests(夜間執行器本身);governance-check 是裝在 consumer repo 的閘,check-plugin-installed 是 consumer 安裝後的提示。
+          #     「Registered test scripts nothing was running」跑 --decision-table)。要網路或本機環境的真查 —— check-branch-protection(GitHub API)、
+          #     check-src-republish(npm registry)、check-codex-freshness(讀寫本機 ~/.codex 設定)—— 仍不在 PR;
+          #   工具 / 報告 —— audit-hook-quality、consolidate-audit-material、dispatch-audit-dims、prepare-deep-audit-run、run-gate-meta-tests、check-plugin-installed。
+          #   2026-12-07(BL-279 trig2b):上面兩類九支裡,除了 run-gate-meta-tests(夜間執行器本身)以外八支的配對 meta-test(不連網、注入假函式 / 本機夾具)改在 governance-control-plane 的
+          #   「Deterministic checks that used to run only in skills / weekly / hooks」每個 PR 跑,改壞它們的判法 PR 上就紅。
           #   audit-coverage-matrix 的主判定本來就在下面「Focused governance…」那一步經 governance-build-graph --check
           #     → generate-governance-metadata.mjs 跑(gate-reachability 看不到資料驅動的呼叫)。
 
@@ -615,6 +646,10 @@ jobs:
       - name: Focused governance and release SSOT checks
         run: |
           node --test infra/governance/test/ci-workflow-scope.test.mjs
+          # Harness 登記與夜間分段的一致性(2026-12-06,BL-055 夜間第一次讀回):lane 預算 = 單支預算的和 + 建置 + 清理、登記的外層上限
+          # = lane 預算 + 60 秒、governance-harnesses.yml 每段上限 ≥ 外層 + 15。以前只在夜間 non-meta 段跑 → 0.1.0-beta.160 加了 lane
+          # 成員 / 預算沒同步 workflow,合併後夜間才紅。純靜態,本機約 12 秒。
+          node --test infra/governance/test/harness-registry.test.mjs
           # workflow 信任邊界(2026-12-04,BL-230):以前 PR 上只有 anchor 拿 **main 那份**程式稽核候選;anchor 退役、搬進下面的
           # verify-authority-candidate(提示性)之後,候選**自己這份**規則也在必過的這裡跑 —— 刪掉那個 job 或改壞它的形狀(WF-BASE-VERIFIER)、
           # 重新加回 pull_request_target(GitHub 對公開 repo 預設擋,只會 startup_failure)在這裡就紅。兩支合計不到 1 秒,純靜態。
@@ -680,7 +715,15 @@ jobs:
 
       - name: Build React 19 consumer template
         working-directory: apps/template
+        # 步驟的工作目錄是 apps/template,註解 shell 的路徑往上退兩層回 repo 根(檔頭 defaults 註解)
+        shell: node ../../scripts/ci-tail-keep-annotations.mjs --shell {0}
         run: npm run build
+
+      # 根目錄的正式建置(tsc -b && vite build;deep audit 確定性計畫 build-production-app,cwd .)。清單 failure-class-registry.json
+      # 宣告它 pr-ci(T4:確定性、防壞東西進 main),但 2026-12-07 之前 PR 只跑上面 apps/template 底下同名的 build,根目錄這一份只在排程
+      # a11y-and-size.yml 跑 —— 宣告不實(BL-279 (8),規格核對再驗 3.5)。照決策表補 PR 端;tsc -b 上一步已跑過,這裡是增量。
+      - name: Build the root production app (deep audit build-production-app)
+        run: npm run --silent build
 
   # The governance hooks are shell, and until now nothing ever executed them on Linux — they were
   # only ever run on the maintainer's macOS. That is how BSD-only `stat -c` / `date -d` fallbacks
@@ -732,8 +775,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       # 參考建置(main)——空白那條斷言唯一不受 runner 漂移影響的形式就是「同 job 交錯比 main」。
       # 為什麼一定要:**同一份元件邏輯**(git diff 去掉註解後零差異)在 CI 上量到空白中位
@@ -977,6 +1022,7 @@ jobs:
       - name: DataTable pinned wheel ratio gate (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # **釘選區的滾輪路徑**(2026-09-29,待辦總帳 OE7;09-06 覆核指出 `grep -c "mode=pinned" ci.yml` = 0,零覆蓋):
           # 滑鼠停在左釘選欄(ID / 選取框)上用滾輪捲 —— gesture / mouse 都對準中央區,走不到這條路。閘住兩件事:
           # (1) 釘選欄上的滾輪必須捲得動表格:兩容器結構靠元件轉發(data-table.tsx makeBindPinnedPanel,非 passive 滾輪監聽寫中央區 scrollTop),
@@ -1093,6 +1139,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # meta-test = 閘的現況(--shard 這一片:有變的集合 = 宣告清單這一次生效的筆數)+ --selftest(判定表每片都跑;
           # 儀器對照組 —— 自己比自己 0 則有變、注入每列 +1px / 內容下移 0.5px 每一則都判成有變 —— 只在第 0 片跑)。
           # 紅的時候:沒宣告卻有變 → 看產物裡的兩張截圖,預期的改動連同理由加進 scripts/data-table-baseline-declared.json;
@@ -1148,6 +1195,7 @@ jobs:
       - name: DataTable perception + handle gates (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 虛擬游標模態與 useFormValidation 契約兩支對照組(--selftest)2026-10-14 搬到 verify-browser-control-groups(待辦總帳 G10:本 job 最近 15 次 CI p90 23.0 分 / 上限 25)。
           # 網址欄 / 表格連結格(2026-10-13 user 拍板乙「照你建議做到完美並自行驗證到完美」,待辦總帳 Q3a–Q3f):連結只有網址文字那麼寬
           # (LinkInput 各模式 + 三則表格)、連結格四個點擊區 × 一般 / 試算表的結果、Enter / F2 進格內控件 + F2 / Esc 出格、一般模式編輯結束
@@ -1252,8 +1300,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Virtual cursor modality + form validation contract control groups (browser)
         if: matrix.part == 'a'
@@ -1340,8 +1390,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium for the browser gates
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: DataTable handle, header sort and modifier-click gates (browser)
         if: matrix.part == 'b'
@@ -1493,6 +1545,7 @@ jobs:
           }
           trap 'rc=$?; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; dpr2_notes ) || true; fi; exit "$rc"' EXIT
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           dpr2_run handle tmp/datatable-handle-2 node scripts/data-table-handle-position.mjs --dpr=2 --out=tmp/datatable-handle-2
           for peak in 1500 3000 4500; do
             dpr2_run "perception-$peak" "tmp/datatable-content-2-$peak" node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=$peak --assert=on --latency-assert=off --out=tmp/datatable-content-2-$peak
@@ -1530,13 +1583,17 @@ jobs:
     # 2026-12-01(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):pkg/b158 run 46661381967 / 46650663010
     # 本 job 20.6 / 20.7 分(上限 82–83%)。run 46661381967 逐步計時(GitHub API 步驟時間):按鍵閘 544 / PeoplePicker 單人 36 / Tag 列逐格 552 秒
     # → 第 a 格按鍵閘 + PeoplePicker(580 秒)、第 b 格 Tag 列逐格(552 秒),每格約 11–12 分。
+    # 2026-12-06(BL-046,0.1.0-beta.161)兩格 → 三格(同一做法,不調高上限):Tag 列逐格那一步跟著 story 數長(上界 208 → 356 則),
+    # 0.1.0-beta.160 main 47612195089 與其前六輪 PR 第 b 格 56–83%(整個 job 14.0–20.9 分;那一步 12.4–18.5 分,其中 --selftest 約 1 分),
+    # PR #189 47627429168 16.6 分。閘加 --shard(單位 = 一則 story 在一種時序下的那一趟或一段改寬,編號取模;腳本檔頭),
+    # 判定拆成第 b / c 兩格各一半、--selftest 跟第 b 格 → 每格約 2.5 分準備 + 7–9 分(b 再加 1 分)≈ 10–12.5 分(40–50%)。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1563,8 +1620,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Searchable field keys (browser)
         if: matrix.part == 'a'
@@ -1588,7 +1647,7 @@ jobs:
           # 一則 test-only story、7 次滑過 × 2 輪;--selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
           npm run test:people-picker-sole-person-parity
 
-      - name: Tag rows show no +N while there is room, in every painted frame (browser)
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 0/2 + selftest)
         if: matrix.part == 'b'
         run: |
           # 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)每一格畫出來的畫面
@@ -1598,7 +1657,15 @@ jobs:
           # 依內容寬欄位父層 192 → 400 → 120 → 400px(空間回來要放回去)。看哪些 story:import 圖走得到 OverflowTagList 的全部 story(本機 208 則)逐則開,
           # 有 Tag 列卻沒列進清單就紅。--selftest:判定表 + 在修好的建置上疊一份 RDM-101 修前畫面必紅 + 強制時序真的生效。
           # 修前 0fe34e2e 兩種時序都紅(RDM-101 / RDM-105 編輯格,一般時序另有空白格與數字錯的格)。本機主跑 2.5–3 分、selftest 6 秒。
-          npm run test:tag-overflow-room
+          # 2026-12-06 起判定分兩片(第 b 格 0/2、第 c 格 1/2,聯集 = 不分片那一趟),--selftest 只在這一格跑一次;本機 npm run test:tag-overflow-room 照舊全跑。
+          node scripts/tag-overflow-room-invariant.mjs --shard=0/2
+          node scripts/tag-overflow-room-invariant.mjs --selftest
+
+      - name: Tag rows show no +N while there is room, in every painted frame (browser, shard 1/2)
+        if: matrix.part == 'c'
+        run: |
+          # 同上一步的閘,判定的另一半(--shard 的切法在腳本檔頭)。
+          node scripts/tag-overflow-room-invariant.mjs --shard=1/2
 
   verify-browser-searchable-menu-focus:
     # 2026-10-14 拆自 verify-browser-searchable-fields(待辦總帳 G10;照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
@@ -1635,6 +1702,7 @@ jobs:
       - name: Searchable menu keeps focus in its search box (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 可搜尋選單開著時,滑鼠點選項 = 按 Enter(user 2026-09-30 同意,原話「其他部分我覺得”可以”」;SSOT select-menu.spec.md
           #「A11y 預設」Focus 段 +「搜尋關鍵字何時保留、何時清空」、combobox.spec.md「Tag 操作」與「邊界案例」Empty、command.spec.md「A11y 預設」)。
           # 量的(每一條點名型別 / story / 第幾個觸發點):挑選時與挑選後焦點留在搜尋框、點完打的字進得去、aria-activedescendant 指向反白那一列而且關聯得上、
@@ -1656,9 +1724,21 @@ jobs:
     # 對照組「按預算放」的先例):agent 示範那個 job(verify-browser-agent)手上沒有 CI 實測時間、上限 15 分,不往沒有證據的地方疊。
     # 2026-10-14 同理再加全 DS 疊放順序閘(test:layer-order:本機判定 + 對照組合計約 50 秒(load 約 10;load 15–27 時 1.5–3 分),CI 估 70 秒)—— 它量的也是 Toast,
     # 跟落點閘放一起;四支合計約 8 分,仍在 15 分上限內。
+    # 2026-12-06(BL-046,0.1.0-beta.161)拆兩格 matrix(part a / b;同 verify-browser-sweeps / -footer-gutter 的做法,不調高上限、job id 不變):
+    # 0.1.0-beta.160 main 47612195089 與其前六輪 PR 本 job 65–93%(整個 job 9.8–14.0 分 / 上限 15;那一步 7.9–11.8 分);
+    # PR #189 47627429168(6fa5c6ff,只改待辦)15.3 分撞上限被取消(那一步 12.5 分,Coachmark 角落跑到一半)。
+    # 逐支(job 日誌裡 npm 別名那一行的時間戳;47612195089 / 47574204583 / 47627429168):鍵盤路線 33 / 33 / 34、⋯ 搬移選單 106 / 102 / 112、步驟導覽 107 / 131 / 134、
+    # Toast 落點 98 / 66 / 103、疊放順序 60 / 55 / 124、Coachmark 角落 276 / 297 /(235 秒時被取消)秒(估值寫「完整版約 6 秒」;CI 日誌主跑的寬 / 窄 / Esc 三個情境之間各隔約 30 秒,
+    # --selftest 裡同樣沒注入的那三個情境只隔 1–2 秒,原因未查,記在 BL-046 報告)、樣板複製品比對 4–36 秒。
+    # 切法照實測耗時、不照主題:第 a 格 TreeView 三支 + Toast 落點(332–383 秒)、第 b 格疊放順序 + Coachmark 角落 + 樣板複製品比對(343–約 430 秒),
+    # 每格準備(安裝 + build:lib + storybook + Chromium)約 2.5–3 分 → 約 8–10 分(55–67%)。
     name: Verify browser(TreeView keyboard + step navigation + toast placement)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1685,9 +1765,14 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: TreeView keyboard route + step navigation + toast viewport placement + layer order (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
+
+      - name: TreeView keyboard route + move menu + step navigation + toast viewport placement (browser)
+        if: matrix.part == 'a'
+        run: |
           # TreeView 整棵樹一個 Tab 停靠點 + 列上按鈕用 → / ← 走到、Tab 一下離開(2026-09-25 待辦總帳 B9 路線乙;
           # 改動前「工程團隊樹」從 Engineering 出發要按 5 下 Tab)。真按鍵、兩個主題;--selftest 注入舊路線,S1 / T1 / R1 / V1 必紅。
           npm run test:tree-view-keyboard-route
@@ -1703,6 +1788,10 @@ jobs:
           # --selftest:靜態對照組(a6976432 的舞台落點逐條寫回,外加 className 夾帶落點 / 改成運算式)各紅在指定那一條;頁面注入 a6976432 的舞台落點,並排 / 入口鈕在家 / 捲動 / docs 頁必紅、
           # 沒有代理 / 代理浮層 / 貼邊必維持綠。
           npm run test:toast-viewport-placement
+
+      - name: Layer order + Coachmark corner (browser)
+        if: matrix.part == 'b'
+        run: |
           # 全 DS 疊放順序(user 2026-10-13 採納「所有提示都蓋在 Toast 上面,並把 Toast 和提示補進 DS 的層級表」;tokens/elevation/elevation.spec.md「疊放順序」):
           # 靜態 —— DS 每一處 z 值(utility、zIndex 物件鍵 / 簡寫 / JSX 屬性、style.zIndex、setProperty、字串與樣板裡的 CSS、沒寫 zIndex 的 <DragOverlay>)
           # 都登記在層級表、表不過期、全域列遞增、局部列的數字 ≤ 20、局部列的變數值只能是閘 D 量過的,且(表上的值)拖曳影像 > Tooltip > Toast > 並存遮罩 / 並存 modal / AI agent 浮層 / 一般 modal;
@@ -1712,17 +1801,18 @@ jobs:
           # Toast 釘回 sonner 的 999999999 時 A / B 必紅、壓到 44 時 C1 / C2 必紅、拿掉列的 isolation 時 D1–D5 必紅、本體 z 互換時 E1–E3 必紅。每一步都等元素本身(上限 30 秒)、
           # 逾時點名是哪一步並印出當下頁面狀態;量測期間用 sonner 自己的暫停條件留住 Toast(否則 4 秒自動關閉,慢的機器會變成「找不到 Toast」)。本機判定 + 對照組合計約 50 秒。
           npm run test:layer-order
-          # 2026-12-01(BL-120)Coachmark 不指定錨點 = 固定在畫面右下角(coachmark.spec.md「固定在畫面右下角(不指定錨點)」;量的也是 Toast 的落點,跟上兩支放一起):
+          # 2026-12-01(BL-120)Coachmark 不指定錨點 = 固定在畫面右下角(coachmark.spec.md「固定在畫面右下角(不指定錨點)」;量的也是 Toast 的落點。2026-12-06 起與疊放順序同在第 b 格、Toast 落點在第 a 格 —— 照實測耗時切,見 job 檔頭):
           # 靜態 —— 角落距離 / 窄視窗條件 / 熱鍵的 DS 鏡像 = sonner 建置裡的值;真建置 —— 寬 1280 / 窄 320 視窗卡片右、下 = sonner 邊距 = 同頁 Toast(窄視窗卡片寬 = 視窗 − 2 × 16)、
           # 焦點在頁面上 Esc 與點外面不關、Alt+T 跳進卡片再按進 Toast、焦點在卡片裡 Esc 關且焦點回原處、polite 播報。
           # --selftest:靜態三種壞法各紅 S1 / S2 / S3;注入離邊 32、Radix 非 modal 關閉層、吃掉熱鍵、吃掉 Esc、清掉播報字,各紅在 P1+P2 / D1 / H1 / E1 / A1。
-          # 完整版開 3 次 story + --selftest 開 9 次,共 12 次;本機(headless shell、single-process)實測完整版約 6 秒、--selftest 約 22 秒;四支合計仍在 15 分上限內。
+          # 完整版開 3 次 story + --selftest 開 9 次,共 12 次;本機(headless shell、single-process)實測完整版約 6 秒、--selftest 約 22 秒;CI 實測 276–297 秒(見 job 檔頭)。
           npm run test:coachmark-corner
 
       # 2026-10-14(SM6):產品樣板裡的 Button「純圖示」忠實複製品 vs DS 正式 story,像素 + DOM 雙軌比對。原本只在每週四的
       # Composition Fidelity 排程跑 —— 903ef551 改了 DS story 的版面、樣板複製品沒跟上,這個比對不在 PR CI 裡,合併後隔週才會紅。
-      # 指令與排程逐字相同(同一份 storybook build 已含樣板 story);本機約 5 秒,這個 job 預估 7–8 分(上限 15)。
+      # 指令與 composition-fidelity.yml(2026-12-07 起只剩手動,排程退場)逐字相同(同一份 storybook build 已含樣板 story);本機約 5 秒,這個 job 預估 7–8 分(上限 15)。2026-12-06 起只在第 b 格跑(見 job 檔頭)。
       - name: Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)
+        if: matrix.part == 'b'
         run: |
           # DOM 比對以「路徑 + 同路徑第幾個」逐節點比(2026-11-04,總帳 SM6):對照組 = 同路徑三個兄弟改中間那個 / 少一個,修前兩種都量成 0。
           node scripts/composition-fidelity-visual-diff.mjs --selftest
@@ -1777,8 +1867,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium for the browser gates
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Overlay and theme invariants (browser)
         if: matrix.part == 'a'
@@ -1885,6 +1977,7 @@ jobs:
       - name: Nested overlay dismiss + spreadsheet click-outside (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 浮層裡的欄位點外關閉(2026-11-03;user 2026-10-30「篩選 / 排序面板的欄位選單點外不關、可同時開好幾個」):Popover / Dialog / Sheet ×
           # SelectMenu 家族六種 + DatePicker / TimePicker / DropdownMenu,加 DataTable 排序 / 篩選面板 —— 開著點宿主空白 → 前一個必關;點下一格 → 前一個關、
           # SelectMenu 家族一下就打開下一格(剛好 1 個、是它的);Esc 一層一層關;Combobox「+N」卡不算外面、另一個欄位的「+N」卡是外面;
@@ -1962,6 +2055,7 @@ jobs:
       - name: Source-harness gates on range-latest dependencies (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 同時跑 2 支(每支一個瀏覽器);每支上限 600 秒(逾時 = 紅,寫在 scripts/ds-range-latest-root.mjs 的 --run 說明)。
           node scripts/ds-range-latest-root.mjs --out="$RUNNER_TEMP/range-latest" --run --jobs=2
 
@@ -2023,8 +2117,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: AgentPanel family invariants + entry-button drag unit test (browser)
         if: matrix.part == 'a'
@@ -2111,6 +2207,7 @@ jobs:
       - name: Focus, drag, date picker and link input invariants (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 焦點幾何/指示/拖曳執行期/DatePicker 開啟行為/共用承擔者 —— 這幾支都要真瀏覽器,
           # 併在這一步是因為 storybook 與 chromium 已經備好,不必再裝一次。
           # 焦點幾何全掃(58 元件 × 2 主題)與「+N」溢出全寬度掃描**不在這裡** ——
@@ -2126,7 +2223,8 @@ jobs:
           # InlineEdit 傳了 renderRead 時空值照樣顯示 placeholder(BL-105;inline-edit.spec.md「空值」);--selftest 判定表(修前形狀必紅)
           npm run test:inline-edit-empty-delegated
           # 右鍵選單 ContextMenu(BL-077;context-menu.spec.md「開在哪裡」「怎麼收起」):右鍵開在指標右 2px、Shift+F10 開在焦點元素左下、
-          # Esc / Tab 焦點、外面捲動收起、觸控長按與之後的 click、產品取消、DS 沒有第二份自組右鍵選單;--selftest 判定表 + --control 錨點釘回 (0,0) 必紅
+          # Esc / Tab 焦點、外面捲動收起、觸控長按與之後的 click、產品取消、打開選單的那一下放開不選項目(按住拖選照舊;BL-233 升版回歸同族)、
+          # DS 沒有第二份自組右鍵選單;--selftest 判定表 + --control 錨點釘回 (0,0) 必紅
           npm run test:context-menu
           # 滑過才出現的列尾 ⋯ 在自己的選單開著時不消失(BL-173;inline-action.spec.md「Overlay trigger canonical」):側欄最愛、樹的列上動作;--selftest 判定表(修前形狀必紅)
           npm run test:hover-reveal-open-menu
@@ -2226,8 +2324,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium for the browser gates
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Field and dialog invariants (browser)
         if: matrix.part == 'a'
@@ -2335,8 +2435,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium for the browser gates
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Layout spacing and density invariants (browser)
         if: matrix.part == 'a'
@@ -2460,6 +2562,7 @@ jobs:
       - name: Horizontal overflow reveal-selected invariant (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 水平溢出「選到就露出來」(2026-11-11 user「都先B」;horizontal-overflow.spec.md):
           # story 那一段 —— Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列 × 點半露的項目 / 方向鍵 / ⌄ 選單 / 縮放,
           # 剛動到的那一項中心在容器中心 ±2px(兩端夾住另判)且完整可讀;--selftest 每種輸入前一刻吞掉 hook 的 scrollTo,17 個「排 × 輸入」必紅。
@@ -2509,6 +2612,7 @@ jobs:
       - name: DatePicker range active-end underline (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 日期區間作用端盒子(2026-11-27 RANGE-END 取代 RANGE-FOCUS-BAR 那條線;date-picker.spec.md「Active-end 機制」):Tag 內縮幾何、
           # 開著淺藍底(錯誤時錯誤淡色、高對比 Highlight)、鍵盤自己的焦點框 + 外框主色、沒有線;+ --selftest(單一根因突變各自剛好紅該紅的列,清單 = 閘檔 MUTANTS)。
           # 2026-11-17 從 verify-browser-interaction 搬到 verify-browser-horizontal-overflow:那支 job 41622d91 撞 25 分上限被取消(d23df592 已 22.9 分);
@@ -2567,6 +2671,7 @@ jobs:
       - name: Calendar month skeleton invariant (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # Calendar 月檢視骨架與間距(calendar.spec.md「工具列」「Cell 規則」「間距」「A11y 預設」;2026-11-25 月檢視重做第一包):
           # 工具列 = ChromeHeader 48 / 56、nav 名稱、星期列是格陣第一個 row(7 個 columnheader、完整星期名、列高 32)、各週等高、最後一週沒底線、
           # 日期框 4 / 4 / 24、1 號「7月1日」、事件列 24 / 列距 4 / 文字內距 8、事件列焦點框往外、axe required-children / parent 0、太矮時週列可捲(工具列與星期列不動)、
@@ -2646,6 +2751,7 @@ jobs:
       - name: Sidebar menu keyboard (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 一串 SidebarMenu = 一個 Tab 停靠點(2026-09-25 待辦總帳 B9 路線乙;「混合內容」範例由 19 站變 6 站):
           # ↑↓ 換項、→ 進列上動作鈕、← 回列、Tab 一下離開,捲動區不是停靠點。真按鍵;--selftest 造回「每項一站、沒有方向鍵」必紅。
           npm run test:sidebar-menu-keyboard
@@ -2711,8 +2817,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Agent demo gate (browser)
         if: matrix.part == 'a'
@@ -2784,6 +2892,7 @@ jobs:
       - name: Docs race, virtual cursor and Devmode gates (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # Storybook docs 生命週期競態(2026-09-10 user:「剛進 storybook 時,點進範例裡,很常會出現此時不應該出現的選單在左上角」):
           # 把 DocsRenderer chunk 延遲 3 秒、在 Docs 頁載入中點進 story → 不得留下殭屍 docs 與飄在 (0,8) 的歷史浮層;對照組把守衛關掉必須重現。
           node scripts/storybook-docs-race-invariant.mjs --selftest
@@ -2810,10 +2919,10 @@ jobs:
     # 為什麼自己一個 job:要多裝 ffmpeg 與 Python 套件、要 Chromium,但不要 build:lib / Storybook(不讀 DS 建置);
     # 放進 verify-static 會把 apt 安裝與 3 倍解析度實拍(約 1600 張 4320×2430 影格)疊進一個 15 分上限、已經很滿的 job。
     # 相依:ffmpeg、python3-numpy、python3-pil 從 Ubuntu 簽章過的套件庫裝(同 container-closed-git 的 apt 做法;不從 PyPI 裝,
-    # 沒有新的未鎖版本來源)。牆鐘(估,首次 CI 讀回後改成實測):準備約 3 分(簽出 / Node / 安裝 / apt / Chromium)、
-    # 不開瀏覽器的自測約 1.5 分(本機 67 秒)、實拍四段 + 突變一段約 1600 張 3 倍影格 + 判定,約 6–12 分、
-    # 版面體檢只讀的四段 1 倍實拍(各 88 格)約 1 分、引擎 golden(兩次準備 + 新舊各 30 張定格 + 直式 4 張 + 對照組 2×3 張)約 3–5 分
-    # → 合計約 15–23 分,上限 25(讀回若逼近上限,golden 那一步整步搬成自己的 job,照 verify-browser-sweeps 拆 job 的先例)。
+    # 沒有新的未鎖版本來源)。牆鐘(實測,0.1.0-beta.160 的 PR #187 四輪 run 47598076819 / 47604498908 / 47609331194 / 47613937827
+    # 與 main run 47612195089,BL-114):整個 job 8.7–11.1 分;不開瀏覽器的自測 59–85 秒、實拍(四段 + 突變一段 + 版面體檢只讀)312–407 秒、
+    # 引擎 golden 69–87 秒,其餘(簽出 / Node / 安裝 / apt / Chromium)約 1.5 分(161 起 Chromium 那一步多裝固定版本中文字型,BL-276)
+    # → 上限 25 約用到 35–44%(讀回若逼近上限,golden 那一步整步搬成自己的 job,照 verify-browser-sweeps 拆 job 的先例)。
     name: Verify browser(product film skill real capture + media self-tests)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -2846,7 +2955,7 @@ jobs:
             command -v "$tool" >/dev/null || { echo "missing film tool: $tool" >&2; exit 1; }
           done
           python3 -I -c 'import numpy, PIL; print("numpy", numpy.__version__, "Pillow", PIL.__version__)'
-          ffmpeg -hide_banner -encoders | grep -q libvpx || { echo "ffmpeg without libvpx: the self_clocked video cannot be made" >&2; exit 1; }
+          ffmpeg -hide_banner -encoders | grep libvpx >/dev/null || { echo "ffmpeg without libvpx: the self_clocked video cannot be made" >&2; exit 1; }
 
       # 不開瀏覽器、但要 numpy / Pillow / ffmpeg 的自測(每支都用合成影格或合成影片造已知的問題,證明該紅的會紅、乾淨的會綠):
       #   filmcheck(成片驗收:突跳 / 閃爍 / 黑畫面 / 響度 / 字幕軌)、jumps(原地淡入淡出的長度級距)、motioncheck(動→停→再動)、
@@ -2874,10 +2983,13 @@ jobs:
       #   fixed 那一條規則必須在它身上紅,而且紅的原因是 page.clock 每 24 格的雙步(由虛擬時間決定,與機器快慢無關);
       #   版面體檢 layout(BL-216 (7c),self_clocked/layout.html):只有刻意設計的畫面時 0 個 error,頁面故意做壞後溢出 / 截斷 / 裁切 /
       #   重疊 / 破圖 / 未攔截錯誤逐一被點名(filmcheck layout exit 1);
-      #   版面體檢只讀不寫(BL-216 (7c),self_clocked/take_layout_readonly):同一個 take 體檢開兩次、關一次(CAPTURE_LAYOUT=0),
-      #   每張 f*.jpg 逐位元組相同(開兩次不同 = 量具失效,也是紅);體檢會寫畫面的突變版(make_mutant layout-write)必須從第一個 mark 起不同。
-      - name: Install Chromium for the film lanes
-        run: npx --no-install playwright install chromium
+      #   版面體檢只讀不寫(BL-216 (7c),self_clocked/take_layout_readonly):同一個 take 體檢開兩次、關兩次(CAPTURE_LAYOUT=0),
+      #   每一格都有一對開關的 f*.jpg 逐位元組相同;四份最多一格不全相同(拍攝自己重現不了第 76 格,15 次 2 次;超過一格 = 量具失效,也是紅);
+      #   體檢會寫畫面的突變版(make_mutant layout-write)必須從第一個 mark 起與兩份關著拍的都不同。
+      - name: Install Chromium + pinned CJK font for the film lanes
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Product film skill real capture (browser)
         run: |
@@ -2894,7 +3006,7 @@ jobs:
             sample() {
               disk=$(df -Pm "$RUNNER_TEMP" 2>/dev/null | awk 'NR==2{print $4}')
               mem=$(free -m 2>/dev/null | awk '/^Mem:/{print $7}')
-              seg=$(ls -t "$FILM_OUT"/*.log 2>/dev/null | grep -v '/server\.log$' | head -n 1)
+              seg=$(ls -t "$FILM_OUT"/*.log 2>/dev/null | grep -v '/server\.log$' | sed -n 1p)
               seg=$(basename "${seg:-none.log}" .log)
               frames=0; [ -d "$FILM_OUT/$seg" ] && frames=$(find "$FILM_OUT/$seg" -name '*.jpg' 2>/dev/null | wc -l | tr -d ' ')
               line="t=+$(( $(date +%s) - start ))s 段=$seg 影格=$frames 磁碟可用=${disk:-?}MB 記憶體可用=${mem:-?}MB"
@@ -2928,7 +3040,7 @@ jobs:
           # 每步 error annotation 上限 10;% 照 workflow command 規則跳脫)。沒有 check.log = 判定沒跑到,也照實說。只讀、不改結束碼。
           film_judge_notes() {
             if [ ! -f "$FILM_OUT/check.log" ]; then echo "::error title=film 判定::沒有 check.log(判定沒跑到:拍攝那幾段先停了)"; return 0; fi
-            grep -E '^ *(FAIL|NOT RUN) ' "$FILM_OUT/check.log" | head -n 9 | sed -e 's/%/%25/g' -e 's/^ *//' -e 's/^/::error title=film 判定::/'
+            grep -E '^ *(FAIL|NOT RUN) ' "$FILM_OUT/check.log" | sed -n 1,9p | sed -e 's/%/%25/g' -e 's/^ *//' -e 's/^/::error title=film 判定::/'
             tail -n 1 "$FILM_OUT/check.log" | sed -e 's/%/%25/g' -e 's/^/::error title=film 判定 總結::/'
           }
           trap 'rc=$?; kill -USR1 "$FILM_PROBE_PID" 2>/dev/null || true; wait "$FILM_PROBE_PID" 2>/dev/null || true; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; film_judge_notes ) || true; fi; exit "$rc"' EXIT
@@ -3004,8 +3116,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium for the browser gates
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Avatar anchor box sweep (browser)
         if: matrix.part == 'a'
@@ -3063,8 +3177,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Doc heading inventory sweep —— 說明頁標題區兩種密度判定相同、首次 = 重判、判定 → 距離(browser,全 story)
         if: matrix.part == 'a'
@@ -3134,6 +3250,7 @@ jobs:
       - name: Layout body edges sweep —— 每個容器的「最後一個東西 → 容器底」照規則 4(browser,全 story + 點開浮層)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 判法全部 import 自 header-first-gap / header-content-sides(pageKit / classifyFirst / classifyBox / bottomWant);邊緣標記 data-layout-region 與 DOM 對不上、
           # 容器宣告的種類(data-layout-body)與量到的不符也紅。例外只住 scripts/layout-body-edges-exceptions.json(只准變少,對照與 main 的分岔點 —— 所以要 fetch-depth: 0)。
           # --selftest:判定表 + 真建置(A18 那則現況綠 / 不點觸發點量不到 / 拿掉表格標記紅 / 容器不再自判紅 / 一般按鈕與選單項目開的對話框點了量得到 / 標記造假紅)。
@@ -3185,6 +3302,7 @@ jobs:
       - name: Overlay option rows leading edge (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 浮層選項清單每一列的最前緣必須對齊 header 標題(overlay-surface.spec.md 第 2 條 invariant)。
           # 2026-09-17 錨:CommandItem 是兩層,px-loose 寫在 className 會落外層與內層 px-3 相加(16+12=28),
           # 標題 17px / 勾選框 29px,而當時全 repo 沒有任何閘掃這條。
@@ -3235,9 +3353,18 @@ jobs:
       - name: Overlay option rows leading edge control group (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 對照組:把第一個帶選項清單的面板的列多推 12px(簽名同 2026-09-17 真實 bug,607 vs 595),偵測器必須判紅;
           # 抓到第一筆就收工。沒抓到 = exit 1;任何一則 story 沒量到 = 儀器失效 exit 1(scripts/overlay-list-as-region-invariant.mjs 檔頭)。
           node scripts/overlay-list-as-region-invariant.mjs --selftest
+
+      - name: Hover-reveal actions uniform per region (browser)
+        run: |
+          # BL-272(2026-12-06):同一區塊(同一串列 / 同一棵樹)每列滑過出現的操作要一樣,停用列例外
+          # (item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」第一段)。判定表 --selftest → 全 story 掃描(不抽樣;
+          # 本機 1245 則 377 秒、3 個瀏覽器、負載約 15)→ --control(真建置拿掉一列的操作必紅、再標停用必不紅)。
+          # 放這個 job:PR #187 上它 4.4–6.0 分(上限 25),加這一步仍在一半左右;瀏覽器由上一步裝好。
+          npm run test:hover-reveal-uniform-actions
 
   verify-browser-select-all:
     # 2026-09-17 拆出來的第八個 job。它跟 sweeps 一樣是「全 1034 支 story 掃一遍」,但**還要開面板**
@@ -3278,6 +3405,7 @@ jobs:
       - name: Multi-select footer label/state (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # 多選選單底部那顆全選按鈕的字必須跟「是不是已經全選」綁死(user 2026-09-17 拍板 A 案:
           # 三態勾選列 → SurfaceFooter + 兩態按鈕)。W3C 按鈕規範裡「標籤會變」與 aria-pressed 互斥,
           # 選了前者,標籤就是唯一的狀態出口,一脫鉤使用者沒有別的線索可以察覺。
@@ -3317,10 +3445,15 @@ jobs:
     # 2026-12-01(BL-046)改四格(同一做法,不調高上限):第 0 格多跑一趟基準(= 判定),三格時它一直是最慢的一格 —— pkg/b158 最近四輪
     # 第 0 格 20.9 / 21.8 / 20.3 / 20.9 分(上限 84–87%;那一步 1203 秒,第 1 / 2 格 985–986 秒;run 46661381967 / 46650663010 / 46639662358 / 46627922740)。
     # 估:突變那段每格 985 × 3/4 ≈ 740 秒,第 0 格再加基準約 217 秒 ≈ 957 秒 + 準備約 1 分 ≈ 17 分(68%)。
+    # 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格(同一做法,不調高上限):上面的估值沒成立 —— 突變長到 71 個後,0.1.0-beta.160 main 47612195089
+    # 與其前六輪 PR(47613937827 / 47609331194 / 47604498908 / 47598076819 / 47590089160 / 47574204583)第 0 格 92–96%(整個 job 23.5–24.0 分;
+    # 那一步 22.6–23.1 分;之後 PR #189 47627429168 24.6 分 = 98%),第 1–3 格 75–84%(那一步 18.0–19.6 分,每格 18 個突變 ≈ 每個突變 1 分)。兩格差 ≈ 4 分 = 基準那一趟。
+    # 另:最後一行印完到行程結束固定空等 60 / 90 秒(日誌時間戳 05:42:07 → 05:43:07、05:50:51 → 05:52:21),六格照樣付,估值已算進去。
+    # 估:每格 12 個突變(71 ÷ 6)≈ 12 分 + 收尾 1 分 + 準備約 1 分 ≈ 14 分(56%);第 0 格再加基準約 4 分 ≈ 18 分(74%)。
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/4', '1/4', '2/4', '3/4']
+        shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3344,6 +3477,7 @@ jobs:
       - name: Escape and focus contract — control group (browser)
         run: |
           npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
           # escape-and-focus 契約的**對照組**(2026-10-01;判定 = 第 0 格的基準,2026-11-26 起只在這裡):單一根因突變(清單與個數以腳本的 MUTANTS 為準,這裡不抄數字)
           # (LinkInput 困住 Esc / 各控件不宣告 Esc 層 / 拖曳不獨占 / Combobox 丟掉表單 props / 複合欄位 blur / 選單項開的對話框不還焦點 /
           # 集合移除基準 / Enter 不 preventDefault / DatePicker 收日曆不還焦點 / Button 握著焦點轉原生 disabled / 改名空白停用 / 輸入盒焦點與接力 /
@@ -3406,8 +3540,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Field text left edge (browser)
         if: matrix.part == 'a'
@@ -3470,6 +3606,12 @@ jobs:
     # 47102166830 / 47094658424、main 46884480200)本 job 9.6–13.0 分 = 上限 64–87%(三輪 ≥ 82%),閘那一步 7.8–10.7 分。
     # 那一步是五趟全 story 掃描(主跑、--selftest、三種 --break)加兩次小跑;package.json 把同一串拆成 -scan(主跑 + 兩種 selftest)
     # 與 -breaks(三種 --break + --selftest-crash),本機 test:overlay-footer-gutter 仍是兩段接著跑。第 a 格 -scan、第 b 格 -breaks。
+    # 2026-12-07(BL-046,0.1.0-beta.161):照上面那樣切,兩格一重一輕 —— pkg/b161 run 47679942201 第 a 格閘那一步 582 秒(job 723 秒 = 上限 80%)、
+    # 第 b 格 78 秒;run 47701484705 第 a 格撞 15 分上限被取消(那一步跑了 725 秒還沒完)。不是卡住:同一格的準備步驟一起慢了 1.35 倍
+    #(139 → 187 秒;build-storybook 60 → 78、安裝 32 → 42),同一趟其他全 story 掃描的步驟慢到 1.29–1.34 倍,582 × 1.3 ≈ 757 > 725;
+    # 本機同一份建置主跑 411 秒 exit 0、兩個對照組 16 + 2 秒。重量幾乎全在主跑(--selftest 只掃有 footer 的那幾十則、--break 同),
+    # 所以改成主跑分兩片(--shard,閘檔頭;story 依建置清單編號 % 2,兩片聯集 = 全掃):第 a 格 0/2 + 兩個對照組、第 b 格 1/2 + -breaks。
+    # 本機實測記在 BL-046(ci 包報告 §12);本機 test:overlay-footer-gutter 仍是不分片的整趟。
     name: Verify browser(overlay footer gutter)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -3503,8 +3645,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Overlay footer gutter (browser)
         if: matrix.part == 'a'
@@ -3513,7 +3657,16 @@ jobs:
           #(選單→列、一般浮層→body/標題、日曆→第一格;欄位置中的挑選面板沒有可對齊對象,
           # 只檢查內距是既有 token)。量的是像素不是 class 字串;對照組把每個 footer 推 7px,這支必須紅。
           # 2026-10-14 從 verify-browser-field-edges 拆成自己的 job(待辦總帳 G10):本步 CI 實測 p50 377 / p90 390 秒。
-          npm run test:overlay-footer-gutter-scan
+          # 2026-12-07 主跑分兩片(job 檔頭):這一格跑第 0 片 + 兩個對照組(推 7px、「無角色列」那條參照),第 1 片在第 b 格。
+          node scripts/overlay-footer-gutter-invariant.mjs --shard=0/2
+          node scripts/overlay-footer-gutter-invariant.mjs --selftest
+          node scripts/overlay-footer-gutter-invariant.mjs --selftest --story=design-system-components-datatable-展示--column-visibility-panel-states --expect-ref=無角色列
+
+      - name: Overlay footer gutter, second shard (browser)
+        if: matrix.part == 'b'
+        run: |
+          # 主跑的第 1 片(第 0 片在第 a 格;job 檔頭 2026-12-07)。
+          node scripts/overlay-footer-gutter-invariant.mjs --shard=1/2
 
       - name: Overlay footer gutter break control groups (browser)
         if: matrix.part == 'b'
@@ -3568,8 +3721,10 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Install Chromium
-        run: npx --no-install playwright install chromium
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
 
       - name: Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)
         run: |
@@ -3602,7 +3757,11 @@ jobs:
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, governance-control-plane, container-closed-git, verify-fresh-consumer]
+    # 這個 job 不簽出 repo(只讀 needs 結果),註解 shell 的腳本不存在 → 退回原本的 bash(檔頭 defaults 註解)
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer]
     if: always()
     steps:
       - name: Every verify job must have succeeded
@@ -3643,12 +3802,13 @@ jobs:
           BROWSER_CALENDAR_MONTH: ${{ needs.verify-browser-calendar-month.result }}
           BROWSER_FILM: ${{ needs.verify-browser-film.result }}
           HOOKS_LINUX: ${{ needs.hooks-linux.result }}
+          HOOKS_CI_REPLAY: ${{ needs.hooks-ci-replay.result }}
           GOV_CONTROL_PLANE: ${{ needs.governance-control-plane.result }}
           CONTAINER_CLOSED_GIT: ${{ needs.container-closed-git.result }}
           FRESH_CONSUMER: ${{ needs.verify-fresh-consumer.result }}
         run: |
-          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-baseline=$BROWSER_DT_BASELINE verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH verify-browser-film=$BROWSER_FILM hooks-linux=$HOOKS_LINUX governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER"
-          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT_BASELINE" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$BROWSER_FILM" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ]
+          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-baseline=$BROWSER_DT_BASELINE verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH verify-browser-film=$BROWSER_FILM hooks-linux=$HOOKS_LINUX hooks-ci-replay=$HOOKS_CI_REPLAY governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER"
+          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT_BASELINE" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$BROWSER_FILM" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$HOOKS_CI_REPLAY" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ]
 
   verify-fresh-consumer:
     # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」;
@@ -3658,6 +3818,8 @@ jobs:
     # 跑 setup:all 與一個依賴檢查對照組;平行跑不拉長整體 wall-clock,網路失敗也不跟靜態閘的紅混在一起。
     # 2026-12-06(BL-197)同一步再跑發布前的下游「升級」實證(--upgrade-dry-run):npm 上的上一版專案升到本 commit 打包的候選。
     # 放同一個 job:共用打包與測試 CA;這個 job 實測 2.3–3.3 分(run 47537436424 / 47528992749 / 47514808291),離上限 25 分很遠。
+    # 2026-12-06(BL-275)打包模式再多一輪「要 token 的鏡像」(另一個全新專案,設定檔 auth 指名環境變數;token 由腳本每次隨機產生、
+    # 只進子行程環境與假鏡像暫存資料夾裡的 config.json,不進專案檔、不進輸出,這裡不需要 secret)與三個認證對照組(h1–h3)。綠面那一段 CI 實測約 65 秒(run 47612195089),多一輪仍遠低於上限。
     # job 名稱不改:release-self-audit.mjs FRESH_CONSUMER_CHECK_NAME 逐字讀這個 check run。
     name: Verify fresh consumer(packed release → mirror install → setup:all → build)
     runs-on: ubuntu-24.04
@@ -3681,8 +3843,13 @@ jobs:
       - name: Build publishable libraries and declarations
         run: npm run build:lib
 
+      # 2026-12-07(BL-279 規格 (4);規格核對 classify M4):deep audit 第 87 項的 dogfood 原本只在叫 deep audit 時才跑。它與下一步
+      # 不等價(多 Step 0 鏡像漂移、4.5 出貨檔清單、4.6 bin、最小專案「不鎖版」安裝 react@19 / vite@7 → 抓漏宣告的 peer),
+      # 所以接進 PR 必過,不拿下一步代替。直連 registry.npmjs.org(本機沙箱 npm 封閉,第一次實測結果只在 CI 讀得到)。
+      - name: Dogfood prepublish(packed DS → fresh unpinned consumer install → vite build)
+        run: node scripts/dogfood-prepublish-verify.mjs
+
       - name: Fresh consumer and upgrade dry-run from the packed release train through a local TLS npm mirror (networked)
-        shell: bash
         run: |
           set -euo pipefail
           # 本機假鏡像(scripts/lib/fake-npm-mirror.mjs)供應本 commit 打出的三個套件、其餘轉送 registry.npmjs.org。
@@ -3743,6 +3910,64 @@ jobs:
       - name: Run the canonical hook test suite
         run: npm run hooks:test
 
+  hooks-ci-replay:
+    # 2026-12-07(BL-279;rule-placement.md「觸發層級」補充 2:hook 不是信任邊界):會擋的 hook 只在 AI 寫入當下跑,
+    # 這個 job 在每個 PR 以寫入當下同一支 hook、同一套重播(payload / 環境 / 判讀與消費端 scripts/governance-check.mjs 逐欄相同)
+    # 對 DS 樹每個已追蹤檔跑 failure-class-registry.json hookCiCopies 宣告「CI 那一份 = hook-ci-replay-invariant.mjs」的 hook;
+    # 既有違規凍結在 scripts/hook-ci-replay-baseline.json(逐格逐行指紋,只准縮)。PR 新增的檔另以「新檔」重播(--added-since),
+    # 只判新建檔的規則(檔頭宣告 / home charter / 新元件抽象)才有 CI 那一份。
+    # 分片與 T4:每次 hook 子行程約 230 ms(CPU),六片每片約 4.7k 次 ≈ 3–8.4 分(三片時上端 16.8 分 > 上限 15,所以六片)。
+    # PR 牆鐘由排隊決定(PR run 47133567850:牆鐘 30.4 分 > 最長 job 19.7 分;有效並行約 22),本 job 讓牆鐘多約 1.2–2.3 分 < 3 分,
+    # 不照 T4 改排程;換算寫在 scripts/hook-ci-replay-invariant.mjs 檔頭「耗時與分片」。新檔模式與 r3 的 CI 那一份只在第 0 片跑。
+    name: Hook CI replay(${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6']
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          # 新檔模式要讀 PR 的 base commit(git diff --diff-filter=A <base> HEAD)
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      # 與 hooks-linux 同一句:hook 呼叫這些直譯器,缺了會變成看不出原因的 hook 失敗(重播判成儀器失效)。
+      - name: Assert hook interpreters are present
+        run: |
+          for tool in bash jq git node python3 perl; do
+            command -v "$tool" >/dev/null || { echo "missing hook interpreter: $tool" >&2; exit 1; }
+          done
+
+      - name: Replay blocking hooks over the DS tree(BL-279)
+        env:
+          REPLAY_SHARD: ${{ matrix.shard }}
+          REPLAY_ADDED_SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          node scripts/hook-ci-replay-invariant.mjs --selftest
+          node scripts/hook-ci-replay-invariant.mjs --shard="$REPLAY_SHARD" --added-since="$REPLAY_ADDED_SINCE"
+
+      # check_propose_discipline.sh r3(規劃 / 報告 / 交接 md 裡請 user 拍板要附出處)的 CI 那一份:PR 改到的這類 md,
+      # 以 base..HEAD 加進去的行當「這一輪寫入」合成 Stop 輸入,hook 本體原樣判(BL-279;r1 / r2 判回覆文字,不進 commit)。
+      - name: Replay propose-discipline r3 over PR planning docs(BL-279)
+        if: matrix.shard == '0/6'
+        env:
+          REPLAY_ADDED_SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          node scripts/propose-discipline-ci-invariant.mjs --selftest
+          node scripts/propose-discipline-ci-invariant.mjs --base="$REPLAY_ADDED_SINCE"
+
   governance-control-plane:
     name: Governance control plane(套件測試 + provider-neutral 殘留)
     runs-on: ubuntu-24.04
@@ -3783,6 +4008,53 @@ jobs:
           # 本機主判定約 13 秒;紅面約 66 秒(注入真孤兒 / 只被自訂屬性讀的名字 / 拿掉分類表一類,各自必紅)。
           node scripts/audit-orphan-tokens.mjs --check
           node scripts/test-audit-orphan-tokens.mjs
+
+      # 2026-12-06(BL-279;規則 = rule-placement.md「觸發層級」T4 與補充 1、2):只隨 commit 變的確定性檢查,原本只在
+      # /design-system-audit 被叫、每週一的 packaging-canary、或寫入當下的 hook 才跑 —— 沒人叫就不跑。搬進 PR 必過;
+      # 技能要看細節時讀同一個 commit 的這一步結果(deep audit:run-deterministic-deep-audit.mjs --from-ci 寫 CI_ATTESTED 收據、不在本機重跑)。
+      # 清單與接線由 gate-reachability-invariant.mjs 對 failure-class-registry.json defenses 驗。
+      # 每支搬之前在 main 樹上實測綠(會紅的先判真問題 / 量具:compile-stories 讀不懂同檔字面常數、code-quality-audit 行數差一
+      # 與把 import type 算成循環 —— 三個都是量具,已修;既有欠債在各自的凍結名單,只准縮)。本機秒數(負載 6–12):
+      # 全樹上限表約 31 秒、compile-stories 約 2 秒、code-quality 約 5 秒、plugin 1 秒、2-scenario 4 秒、fork-governance 75 秒、setup-governance 31 秒。
+      # 2026-12-07(trig2b):最後一行 sync-ds-canonical.mjs --check 與深度稽核計畫 canonical-mirror-freshness 逐字相同(--from-ci 要整行相等才讀得到;
+      # 本機 2 秒)。governance-build-graph --check 的 provider-adapters 階段也跑它,但那一步的成功不是「這條指令」的讀回。
+      # setup-governance 改成計畫 consumer-setup-governance 那一行(npm 別名,兩檔都跑):計畫還要「ℹ pass ≥ 1」,CI 讀回只有結束碼 ——
+      # test-setup-governance.mjs 加了 0 題守門(0 題跑完 = 失敗),結束碼 0 ⇒ 至少一題跑完且全過,出處登記在 scripts/lib/deep-audit-ci-attestation.mjs
+      # EXIT_IMPLIES_COMPLETION(接受規則 7;2026-12-07 規格核對必修 3)。
+      - name: Deterministic checks that used to run only in skills / weekly / hooks(BL-279)
+        run: |
+          bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null
+          node scripts/compile-stories.mjs --all --check --migration-debt-ratchet
+          node scripts/code-quality-audit.mjs --scope=all --check
+          node scripts/plugin-structure-validate.mjs
+          node scripts/test-2-scenario-architecture.mjs
+          node scripts/test-fork-governance.mjs
+          npm run --silent test:setup-governance
+          node scripts/sync-ds-canonical.mjs --check
+          # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能;BL-313 起每一種發現
+          # 沒有未結待辦點名它的鍵 → 合併前停、合回點趨勢、凍結名單變長)
+          node --test scripts/test-defense-health.mjs
+          # 合回點實測的寫入者(BL-313;work-process.md「合回點」):讀本機對話紀錄的 usage(同一則回覆去重)、派工預算行、預算對實際、
+          # ledger 形狀。CI 沒有對話紀錄,這裡只跑夾具判定表 + 真 ledger 檔的形狀。約 1 秒。
+          node --test scripts/test-agent-token-readback.mjs
+          # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點,--from-ci):對應 / 接受規則兩面、收據綁 commit / 綁被驗的那棵樹、schema 形狀。約 3 秒。
+          node --test scripts/test-deep-audit-ci-attestation.mjs
+          # 2026-12-07(BL-279 trig2b,凍結名單 nightlyOnly 9 支收掉 8 支):下面幾支是那 8 支的配對 meta-test,以前只在夜間 harness(run-gate-meta-tests)跑,
+          # 改壞它們要隔天才紅。全部不連網(注入的假函式 / 本機夾具),本機秒數(負載 45–88):hook-quality 4、branch-protection 1、
+          # codex-freshness 7 + 0、plugin-installed 0、src-republish 1、neutral-audit-evidence 3(consolidate-audit-material / dispatch-audit-dims)、
+          # verify-deep-audit-coverage 32(prepare-deep-audit-run;CI_ATTESTED 的驗收由上面 test-deep-audit-ci-attestation 守)。run-gate-meta-tests 的隔離測試刻意不接:
+          # gate-reachability 把「執行器可達」當成「它探索到的每支 meta-test 都可達」,PR 跑隔離測試 ≠ PR 跑整條夜間 lane(M37),接了會把全部
+          # 夜間 meta-test 誤算成 PR 可達。這個 job 不在 PR 關鍵路徑上
+          #(2026-12-07 main run 47612195089:本 job 205 秒、verify-static 600 秒)。三支的真查(GitHub API / npm registry / 本機 ~/.codex)仍不在 PR,
+          # 理由在 verify-static「Static gates that used to run only nightly」那一段的註解。
+          node scripts/test-audit-hook-quality.mjs
+          node scripts/test-check-branch-protection.mjs
+          node scripts/test-check-codex-freshness.mjs
+          node scripts/test-check-codex-freshness-authorization.mjs
+          node scripts/test-check-plugin-installed.mjs
+          node scripts/test-check-src-republish.mjs
+          node scripts/test-neutral-audit-evidence.mjs
+          node scripts/test-verify-deep-audit-coverage.mjs
 
   container-closed-git:
     name: Closed git inside the pinned Playwright container(Visual Regression 的執行環境)
@@ -3880,11 +4152,17 @@ jobs:
       - name: Reference-tree scenario filter selftest
         run: node scripts/visual-manifest-intersect.mjs --selftest
 
+      # 2026-12-07(0.1.0-beta.161):Visual Regression 四處 visual-audit 的輸出改接這支取代 `tail`,
+      # 指名行(::error)不被截掉 → check-run annotation 讀得到是哪個場景 / 斷言;對照組在這裡跑
+      - name: Annotation-keeping tail selftest
+        run: node scripts/ci-tail-keep-annotations.mjs --selftest
+
       # 2026-10-14(待辦總帳 R3):PR 分支自己重拍的那條路(Visual Regression 的 push 觸發)用到的三支,在同一個映像裡先過對照組 ——
       # 那條 workflow 只在分支推送改到重拍請求檔、而且 rebake-gate 判定是給這條分支的請求時才重拍,不在 PR 閘裡驗,
       # 壞掉要等真的請求重拍才紅(#288 / #289 同一種病)。
       #   請求檔解析與閘(壞形狀一律拒、分支不符 / 已刪除 → 略過、GITHUB_ENV 只寫兩行)/ 審核包(相對已提交基準逐張判 + 版面)/
-      #   套用腳本(只換 user 說「可以改」且 sha256 對得上的那幾張;隔離 git 夾具逐面驗,任一面壞 curated/ 零變動)
+      #   套用腳本(只換核准且 sha256 對得上的那幾張:user 逐張說「可以改」,或已拍板決定造成、歸因只來自該決定 commit 的圖(BL-310);
+      #   隔離 git 夾具逐面驗,任一面壞 curated/ 零變動)
       - name: Rebake request + review package + apply-approved selftests
         run: |
           node scripts/visual-rebake-request.mjs --selftest
@@ -3904,6 +4182,11 @@ jobs:
     # 放進必過會把修它的 PR 也鎖死(2026-09-29 OE6 的同一種自鎖,見下方安裝步驟的政策名)。
     name: Verify authority candidate without credentials
     if: github.event_name == 'pull_request'
+    # 兩份簽出都放在子目錄(trusted / candidate),repo 根沒有 scripts/;而 candidate 是不受信任的資料,不得執行它的任何腳本,
+    # trusted 是 base,本 PR 之前的 base 也沒有這支 → 退回原本的 bash(檔頭 defaults 註解)
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

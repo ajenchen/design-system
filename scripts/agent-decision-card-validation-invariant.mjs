@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「「下一題」/「送出」恆可按(新建表單,`../Field/form-validation.spec.md`「Submit Button 狀態」),只在按下時驗這一題」 sha:752f31e7e515
+// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「`FieldError` 放在最後一張選項卡之後,**距離 = 卡間距 8**」 sha:752f31e7e515
+// @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「焦點移到第一個出錯的控件(沒選 → 第一個圓 / 方框,「其他」→ 輸入格並帶錯誤框」 sha:752f31e7e515
 /**
  * @gate-contract
  *   保證: AgentDecisionCard 的「下一題 / 送出」恆可按(沒選、「其他」文字空白時都不停用);按下時這一題沒過 →

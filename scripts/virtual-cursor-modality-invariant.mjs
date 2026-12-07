@@ -49,6 +49,8 @@
  * 各段以「前提」紅(讀起來像產品壞了),而 TreeView 段連前提都沒有 —— 找不到列就**整段靜靜跳過**,全綠(M37:沒量到被當成沒這回事)。
  * 現在任何一則開不起來 = 儀器失效:點名 story、附同源 404、exit 2 —— 不是產品裁決,`--selftest` 下也不算「對照組如預期紅」。
  * TreeView 段原本用 id 前綴挑到的是 `…-展示--docs`(docs 項目不是 story,沒有 story 的渲染完成訊號),改挑 type = story 的第一則。
+ * @implements packages/design-system/ds-canonical/references/focus-canonical.md#一句話 「**會搶反白的浮層選單(cmdk / Radix Menu)裡,反白就是唯一的游標:滑鼠與鍵盤搶的是同一個東西,誰最後搬動它就用誰的畫法」 sha:158f2ecf146c
+ * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「游標長什麼樣 —— 一律畫框,不上底色」 sha:9e16c5f7d9ca
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'

@@ -91,7 +91,7 @@ export function AgendaView({ days, events, locale, labels, listName, framed, loa
                   </span>
                   <div role="list" className="flex flex-col gap-[var(--calendar-gap)] min-w-0">
                     {loading ? (
-                      <div role="listitem"><Skeleton aria-hidden className="h-tag-md w-full" /></div>
+                      <div role="listitem"><Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /></div>
                     ) : rows.map(({ entry, segment }) => {
                       const { time, name } = rowText(entry)
                       return (

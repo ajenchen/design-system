@@ -1,11 +1,13 @@
 ---
 name: scan-similar-bugs
-description: Auto-invoke after fix commits — extracts root-cause anti-pattern, greps DS-wide for same pattern, runs visual verify, batches related fixes. Closes M10 mechanical gap. Invoke via /scan-similar-bugs.
+description: Run at batch end when release:status lists it under 防線健康(≥ 2 fix commits on the branch without a scan) — extracts root-cause anti-pattern, greps DS-wide for same pattern, runs visual verify, batches related fixes. Closes M10 mechanical gap. Invoke via /scan-similar-bugs.
 ---
 
 <!-- _generated: canonical provider skill projection; source: skills/scan-similar-bugs/SKILL.md; provider: claude; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs` grep DS-wide」 sha:0a4aecf49523 -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M10 「修任一條有同族的缺陷時,**必當場列出同族全部呼叫點逐一判定**,不得只改觸發的那一個」 sha:0a4aecf49523 -->
 
 # /scan-similar-bugs — Fix-time DS-wide Exhaustive Scan
 
@@ -26,7 +28,7 @@ description: Auto-invoke after fix commits — extracts root-cause anti-pattern,
 **強制(auto-chain)— batch-end only**(2026-05-12 重構,per independent review):
 - multi-issue session 結束後**一次**(不是每 fix 一次)
 - session 內 ≥ 2 fix commit 觸發批次 root-pattern scan
-- **沒有任何 hook 會提醒**「fix commit 之後漏跑本 skill」—— 靠 batch-end 自律(session_start 原本的 Check 6 結果只寫進從不輸出的提醒變數,2026-11-18 刪除)
+- 機械觸發 = `run the product-specific release:status check only when package.json defines it`(release:auto 每輪都印)的「防線健康」:這條分支 ≥ 2 個修正 commit(標題任一處含「修」或 fix 這個字)、又沒有任何 commit 訊息有獨立一行 `Similar-Bugs-Scan: <範圍與結果>` → 列成到期(判定在 `scripts/lib/defense-health.mjs` 的 `isFixCommit` / `recordsSimilarBugsScan`,觸發層級 T5 見 `design-system-audit/references/rule-placement.md`「觸發層級」)。跑完在 commit 訊息加那一行,它就不再列;只在訊息裡提到技能名不算。(session_start 原本的 Check 6 結果只寫進從不輸出的提醒變數,2026-11-18 刪除)
 
 **手動 invoke**:
 - user 明言「掃同類 bug / 看其他元件有沒有 / 全 DS scan」
@@ -171,7 +173,7 @@ N 個 candidate 的修法 scope由 agent 依 frozen scope、canonical、tests �
 | `/design-system-audit` | full-dim batch audit | 本 skill 抓不到的 architectural pattern audit 補位 |
 | `/visual-audit` | 單次視覺對齊 | Phase 3 verify 用 |
 | `/scan-similar-bugs`(本) | **batch-end root-pattern grep + verify** | M10 mechanical 落地 |
-| `/knowledge-prune` | 季度 governance prune | 不重複 |
+| `/knowledge-prune` | governance prune(session_start:上次 prune 超過 180 天或各檔門檻到了才觸發) | 不重複 |
 | the installed immutable governance checker E.2(hook;原 check_l3_primitive_import.sh folded 折入,P0 BLOCK) | L3 primitive import 違規 | 即時 detect,本 skill 是 batch retro scan |
 | the installed immutable governance checker(retired 2026-06 → canonical the installed immutable governance checker history;新 file / M-row 治理由 the installed immutable governance checker + the installed immutable governance checker 現役防線接手)| 新 file / M-row | 不重複 |
 

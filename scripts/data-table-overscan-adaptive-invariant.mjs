@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「要求它留在 **Long Tasks API 的 50ms 界線**內」 sha:edadcba14fd0
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「overscan = clamp(⌊(50 − fixedCost − 視窗列數 × costPerRow) ÷ (2 × costPerRow)⌋, consumer overscan, 10)」 sha:edadcba14fd0
  * 預掛緩衝必須隨機器能力自適應(2026-09-12)
  *
  * ## 背景
@@ -59,7 +61,9 @@ const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n
 const BUILD = arg('build', join(REPO, 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const AG_GRID_ROW_BUFFER = 10
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:49 「| 2× 以上 | 負值 | **5**(下限) |」
 const MIN_OVERSCAN = 5
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:28 「要求它留在 **Long Tasks API 的 50ms 界線**內」
 const LONG_TASK_MS = 50
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 

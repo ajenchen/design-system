@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 3 「「一格版面間距」的門檻是固定值、不跟密度走」 sha:797a368beb57
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 3 「兩塊以上 → loose(md、lg 相同)」 sha:797a368beb57
  * @gate-contract
  *   保證: 說明頁(設計原則頁、展示頁、設計規格頁)**每一個**標題區 —— 建置裡全部 story 逐則開、不抽樣 —— 「標題底下幾塊」的判定:
  *         A1 標準密度(md)與寬鬆密度(lg)判得一樣。依據 packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:182
@@ -318,11 +320,13 @@ const CONTROL_STORY = 'design-system-components-avatar-設計原則--usage-guida
 const CONTROL_TITLE = 'Avatar 代表身份'
 const ALPHA_CSS = 'html:not([data-density="lg"]) { --layout-space-tight: 8px !important; }'
 const BETA_CSS = 'html { --layout-space-tight: 8px !important; }'
+// @value-role: control-injection — γ 對照組注入的位移(把第二塊往下推),驗閘抓得到「每格正好差這麼多」
 const GAMMA_PUSH_PX = 4
 const GAMMA_CSS = `[data-example-section] > :nth-child(2) { margin-top: ${GAMMA_PUSH_PX}px !important; }`
 /** δ(A4):ExampleStack 的段落標題 + 有自帶標題的區塊;把段落標題下方拉近 = 修前寫法(標題 → 第一塊 16、塊之間 32)。 */
 const A4_STORY = 'design-system-components-radiogroup-設計規格--state-behavior'
 const A4_TITLE = '狀態行為'
+// @value-role: control-injection — δ 對照組注入的位移(把段落標題下方拉近 = 修前寫法),驗閘抓得到
 const DELTA_PULL_PX = 16
 const DELTA_CSS = `[data-example-stack] > [data-example-section]:first-child { margin-bottom: -${DELTA_PULL_PX}px !important; }`
 

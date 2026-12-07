@@ -149,6 +149,11 @@ interface CalendarEventDetailPopoverProps<E> {
   /** 時間欄的日期段寫法(函式)= Calendar `eventDateFormat.format`,平常與編輯中都傳給 DatePicker.Range `format`;undefined = 日期段照 readFormat(BL-095) */
   dateFormat?: (date: Date) => string
   onClose: () => void
+  /**
+   * 這一下「點外面」是不是「按下另一筆事件換詳情」的那一下(./calendar-detail-state.ts isSwitchPress):是 → 不關。
+   * 按下那一刻詳情已先關、click 已打開那一筆;Radix 延到 click 才判的點外關閉會再關一次,這裡擋掉
+   */
+  isSwitchPress: (press: Event) => boolean
   onCloseAutoFocus: (event: Event) => void
   /** 這一欄改了:交回當下最新的那一筆 + 改到的欄位 */
   onChange: (patch: CalendarEventPatch) => void
@@ -157,7 +162,7 @@ interface CalendarEventDetailPopoverProps<E> {
 }
 
 export function CalendarEventDetailPopover<E>({
-  entry, anchor, detail, labels, locale, weekStartsOn, readFormat, dateFormat, onClose, onCloseAutoFocus, onChange, onToggleAllDay,
+  entry, anchor, detail, labels, locale, weekStartsOn, readFormat, dateFormat, onClose, isSwitchPress, onCloseAutoFocus, onChange, onToggleAllDay,
 }: CalendarEventDetailPopoverProps<E>) {
   // 錨點每次換成新物件(Radix 才重算位置);ref 的 current 讀當下那一個
   const anchorRef = React.useRef<CalendarDetailAnchor | null>(anchor)
@@ -182,6 +187,8 @@ export function CalendarEventDetailPopover<E>({
           // 寬:Popover 預設 288 放不下時間欄編輯中的 DatePicker.Range showTime(實量見 calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX)
           width={CALENDAR_EVENT_DETAIL_WIDTH_PX}
           onCloseAutoFocus={onCloseAutoFocus}
+          // 按下另一筆事件換詳情:按下那一刻已先關、click 已打開那一筆,延到 click 才判的點外關閉不再關它(isSwitchPress,升版回歸)
+          onPointerDownOutside={(e) => { if (isSwitchPress(e.detail.originalEvent)) e.preventDefault() }}
         >
           {/* 事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列;只寫在本元件,不改 Popover / overlay-surface 通則 ——
               user 2026-11-27「…如果要客製化的部分是很niche的，其實用不著推回主幹吧？」):
@@ -222,7 +229,7 @@ const isEditableOf = <E,>(detail: CalendarEventDetail<E>, entry: CalendarEventDe
  * 「全天」是自己一個 Field、Switch 直接切換【Q5(定)】,只能看時不畫【ALLDAY-VIEW(定)】。可改時第一欄是「標題」,只能看時不列【DT-TITLE(定)】。
  * 只能看時空欄位不列【AI 推導】。
  */
-function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readFormat, dateFormat, onChange, onToggleAllDay }: Omit<CalendarEventDetailPopoverProps<E>, 'anchor' | 'onClose' | 'onCloseAutoFocus'> & { entry: CalendarEventDetailEntry<E> }) {
+function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readFormat, dateFormat, onChange, onToggleAllDay }: Omit<CalendarEventDetailPopoverProps<E>, 'anchor' | 'onClose' | 'isSwitchPress' | 'onCloseAutoFocus'> & { entry: CalendarEventDetailEntry<E> }) {
   const editable = isEditableOf(detail, entry)
   const { event, allDay, range } = entry
   const showTime = !allDay

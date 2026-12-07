@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「SurfaceHeader 排成〔操作 …〕〔分隔線〕〔×〕,兩者都有時**自動**放分隔線、只有一方時不放」 sha:7d0866eb7567
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**禁以「callback 有無」當渲染閘**」 sha:c611805bd874
  * @gate-contract
  *   保證: 浮層標題列(SurfaceHeader 家族:Dialog / Sheet / Popover / DataTable 狀態面板 …)的右側按鈕位照
  *         `patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」右側按鈕位:consumer 只傳按鈕(`actions`)與 ×(`dismiss`),
@@ -201,6 +203,7 @@ export function judgeProbe(p) {
 // 2026-11-11 前從 uiSize.css 的兩顆分隔線 token 量;token「3全收」把它收回成 ButtonDivider 的元件內變數,
 // 頁面上不再有全系統的名字可量 —— 這裡改用規格值,元件那一份由 scripts/test-action-divider-placement.mjs 鎖住 = 0.5rem
 // (CI verify-static 必跑,含 --selftest 對照組;2026-11-11 前它只在夜間 harness 跑,這句話當時沒有合併前的執行面)。
+// @value-source: packages/design-system/src/patterns/action-bar/action-bar.spec.md:292 「線長 = 所在那一列「最高元件」的高度 − 內縮 8px」
 const DIVIDER_INSET_PX = 8
 
 function measurePage(insetPx) {

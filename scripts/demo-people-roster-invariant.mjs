@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M17 「**SSOT 必可傳播**(非僅 markdown)。同值 / 同公式 hard-code 在 3+ consumer = 必抽成 token / primitive / utility class」 sha:679d34fde362
  * @gate-contract
  *   保證: 全 DS 範例(story / stories-helpers / _demo 檔,含 Avatar 元件自己的頁)裡的人員照片只走照片名冊 stories-helpers/data/people.ts:網址形狀固定為 /<px≤1000>?img=<n>、名冊不引用不合格的臉、同一支檔裡不同人不共用臉、範例只用名冊裡有的名字;consumer 範本(apps/template/src 與其 canonical 副本 ds-canonical/templates)不帶第三方照片網址
  *   紅: 名冊把任一人改成 DEMO_FACE_UNUSABLE 裡的臉、任一 story 寫回 `https://i.pravatar.cc/48?u=…` 字串、同一支檔放兩個同臉的人、或 demoPersonPhoto 傳名冊沒有的名字 → 本閘指名檔案與人名並紅(selftest 逐條合成驗)
@@ -38,7 +39,9 @@ const CARD = `${SRC}/stories-helpers/scene/person-card.tsx`
  * 2026-11-11 r3 審查:原本只掃 apps/template/src(「範本不帶第三方照片網址」拿一個資料夾當代理,M37),ds-canonical/templates 不在範圍。
  */
 const TEMPLATES = ['apps/template/src', 'packages/design-system/ds-canonical/templates']
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md:48 「**pravatar `?img=` 上限 = 70**:`?img=70` 回 200 的 48 × 48 圖,`?img=71` 回 404。」
 const MAX_IMG = 70
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md:47 「**pravatar 尺寸上限 = 1000**:要 1001 回的是 1000 × 1000」
 const MAX_PX = 1000
 
 /** 檔案縮圖(不是人員頭像):只查網址形狀與不合格的臉。 */

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
+// @font-independent: Range 只取值文字字形框的高度,跟同一段字放進參考 span 量到的高度比(兩邊同一套字型、同一段字),判的是字級;不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)」 sha:e6bc13fa767e
  * @gate-contract
  *   保證: Field 家族裡有 `showDisplayEndIcon` 的六個元件(Select / Combobox / DatePicker / TimePicker / LinkInput / PeoplePicker),
  *        在 `<Field mode="view">` 裡,`showDisplayEndIcon` 兩值 × sm / md / lg × 有值 / 空值,值文字的字級**等於規格值**:
@@ -57,6 +59,7 @@ const SOURCE_ROOT = resolveSourceRoot()
 /** 規格值:field-controls.spec.md「(e) View typography canonical」 */
 const SPEC_PX = { sm: 14, md: 14, lg: 16 }
 /** 故意與任何規格值都不同的外層字級 —— 「繼承外層」在這裡一定看得見 */
+// @value-role: fixture — 故意與任何規格字級都不同的外層字級,讓「繼承外層」看得見;規格值另讀 SPEC_PX
 const SENTINEL_PX = 23
 /** 字形框高度與參考 span 的容許差(像素) */
 const HEIGHT_TOLERANCE_PX = 0.5

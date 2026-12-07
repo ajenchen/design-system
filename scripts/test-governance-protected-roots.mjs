@@ -1,3 +1,4 @@
+// @implements AGENTS.md#本專案 AI 治理核心 「owner/output/non-authority 邊界由 `infra/governance/protected-root-classification.json` 封閉,新路徑未分類即失敗」 sha:546c6e389690
 import assert from 'node:assert/strict'
 import { chmodSync, linkSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

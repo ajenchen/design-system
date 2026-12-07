@@ -1,11 +1,15 @@
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級」 sha:f8f952edefa6
+# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:f8f952edefa6
 name: Governance harnesses(nightly)
 
 # The full 13-domain governance harness suite is deliberately kept out of the
 # PR gate (ci.yml documents that trade-off). Until now it had NO CI execution
 # lane at all, so harness-only tests could rot on main for days (2026-08-04/05
 # lean audit: three such breakages). This nightly lane bounds that rot window
-# to one day without slowing pull requests. It is not a required check and
-# never blocks the five-step release.
+# to one day without slowing pull requests. It is not a required check; one red
+# night does not block release, but 2 consecutive non-green runs with no open backlog
+# item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
 #
 # One job per part (2026-12-03, BL-055): each pairedMeta lane
 # (infra/governance/providers/harness-source-inventory.json pairedMeta.lanes) is its own job, and every
@@ -29,6 +33,14 @@ concurrency:
   group: ${{ github.repository }}-governance-harnesses
   cancel-in-progress: false
 
+# 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot;同 ci.yml 檔頭 defaults,
+# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」)。原本沒寫 shell(= `bash -e {0}`,不帶 pipefail);
+# 這支每一步都是單一指令、沒有管線,加上 pipefail 不改任何一步的結果(2026-12-07 逐步查過)。BL-055 讀回時 annotation 只有
+# 「Process completed with exit code 1」、指不出哪支 harness —— 這一層補上。
+defaults:
+  run:
+    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
+
 jobs:
   all-harness:
     name: All-Harness(${{ matrix.part }})
@@ -38,13 +50,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: browser-1, timeout: 158 }
-          - { part: browser-2, timeout: 150 }
-          - { part: browser-3, timeout: 154 }
-          - { part: browser-4, timeout: 140 }
-          - { part: browser-5, timeout: 140 }
-          - { part: browser-6, timeout: 163 }
-          - { part: core, timeout: 76 }
+          # 每段 = lane 預算(harness-source-inventory.json totalTimeoutMs)+ 1 分外層 + 15 分 setup;judgeNightlyHarnessMatrix 驗。
+          # 2026-12-06(BL-055 夜間第一次讀回):browser-4 原 140 < 145(lane 129 + 1 + 15);lane 預算改照實測單支預算的和重算。
+          - { part: browser-1, timeout: 160 }
+          - { part: browser-2, timeout: 167 }
+          - { part: browser-3, timeout: 169 }
+          - { part: browser-4, timeout: 169 }
+          - { part: browser-5, timeout: 162 }
+          - { part: browser-6, timeout: 177 }
+          - { part: core, timeout: 109 }
           - { part: non-meta, timeout: 226 }
     steps:
       - name: Checkout protected main

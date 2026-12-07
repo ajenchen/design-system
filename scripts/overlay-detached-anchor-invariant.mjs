@@ -19,6 +19,7 @@
  * 現在開不起來 → INSTRUMENT-FAIL 點名情境與 story、列同源 404,不是產品裁決,也絕不算通過。
  * tooltip 開好了沒也改等訊號本身(浮層掛上且已定位),等不到就判「前提不成立」—— A / B 在 tooltip 沒開時會空轉成綠。
  * 用法：node scripts/overlay-detached-anchor-invariant.mjs [--static=<dir>] [--selftest]
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「觸發點被藏起來(`display:none` 祖先 / keep-mounted 收起 / 隱藏的 docs 分頁 / 虛擬捲動回收)或卸載時,**浮層不得被畫出來**」 sha:dfb975578eb7
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,7 +48,9 @@ const SAMPLER = (ms) => new Promise((done) => {
       const inner = w.querySelector('[role="tooltip"],[data-radix-popper-content-wrapper] > *') || w
       const ics = getComputedStyle(inner)
       const r = (inner === w ? w : inner).getBoundingClientRect()
-      const visible = cs.visibility !== 'hidden' && ics.visibility !== 'hidden' && parseFloat(ics.opacity || '1') > 0.01 && r.width > 0 && r.height > 0
+      // 看不看得到量內容自己的 computed visibility(visibility 會繼承,外殼藏了內容就是 hidden;DS 在內容上蓋回 visible 時以內容為準 ——
+      // lib/overlay-anchor-visibility.ts data-anchor-shown,2026-12-07)。外殼的值另記在 wrapperVisibility,只供診斷。
+      const visible = ics.visibility !== 'hidden' && parseFloat(ics.opacity || '1') > 0.01 && r.width > 0 && r.height > 0
       return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), visible, transform: w.style.transform || getComputedStyle(w).transform, wrapperVisibility: cs.visibility }
     })
     frames.push({ t: Math.round(performance.now() - t0), seen })

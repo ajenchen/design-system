@@ -24,22 +24,22 @@
  * domcontentloaded + 等根節點有子元素(等不到還 `.catch` 吞掉)+ 固定睡 140ms —— 那種寫法在 play 還沒把面板點開、
  * 或縮放進場動畫還在跑時就量,「沒看到面板」被讀成「沒有要量的東西」。原本任何一則載入失敗只記進「載入失敗 N 支」、
  * 照樣 exit 0;現在逐則點名、附同源 404 帳本,兩種跑法都 exit 1(不用 exit 2:gate-selftest-meta 在 2026-09-25 修正前把 2 讀成「略過」)。
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**列的最前緣對齊 header title**:item 的 padding-box 左緣 = chrome `px-loose` 起點 = header title 左緣 X 軸對齊。」 sha:36dbf7177b42
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**對齊的是列的前緣,不是文字** —— 列有前綴(勾選框 / icon / 頭像)時,文字自然被前綴推開,那是對的。」 sha:36dbf7177b42
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from './lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const LIMIT = Number(arg('limit', '0'))
-const EDGE_TOLERANCE_PX = 1
 // 開 story 後要求版面連續靜止幾個影格才量(量的是幾何:要等排版與浮層進場動畫跑完)
 const SETTLE_FRAMES = 10
-// 儀器失效累積到這麼多支就停掃:那時建置整體壞了(例如預覽腳本缺檔),每支都要等到逾時,掃完 1000 多支沒有意義
-const MAX_INSTRUMENT_FAILURES = 25
 
 requireStorybookBuild(join(BUILD, 'index.json'))
 

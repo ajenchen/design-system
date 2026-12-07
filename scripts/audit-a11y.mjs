@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「headless axe 對每 story 跑 wcag2a/wcag2aa 含 color-contrast AA + baseline-diff gate)」 sha:921321c025de
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」 sha:921321c025de
 /**
  * audit-a11y.mjs — Run axe-core against every Storybook story headlessly
  *

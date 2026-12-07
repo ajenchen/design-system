@@ -925,5 +925,698 @@
       "allowAbsent": false,
       "reason": "Canonical staged-release operating procedure."
     }
-  ]
+  ],
+  "repositoryAreas": {
+    "note": "BL-315(0.1.0-beta.161):全 repo 第一層(資料夾與檔)、第二層資料夾的封閉分類與 charter(收什麼 / 不收什麼)。誰讀:scripts/repository-hygiene-invariant.mjs R2(頂層用途)與 R5–R8;規則 = packages/design-system/ds-canonical/references/repository-hygiene.md「Information architecture」。charter 住這裡、不住各資料夾 README:生成視圖與 provider 目錄放不了手寫 README,而且閘要讀得到。",
+    "categories": {
+      "product-source": "設計系統與產品的原始碼、套件與建置設定(使用者最終拿到的東西從這裡來)",
+      "product-distribution": "發給下游的範本與第一方 consumer app",
+      "automation": "閘、測試、工具、產生器與它們的夾具",
+      "governance": "治理正本、待辦、記憶、規劃、control plane 與它們的生成投影",
+      "provider-view": "給各家 AI 工具讀的生成視圖、設定與相容入口",
+      "ci-environment": "CI、開發容器、git hook 等執行環境設定",
+      "documentation": "給人讀的文件",
+      "root-config": "repo 根的工具設定與 manifest"
+    },
+    "conventions": [
+      {
+        "glob": "**/*.stories.tsx",
+        "purpose": "Storybook 依 glob 探索(.storybook/main.ts 的 stories)"
+      },
+      {
+        "glob": "**/*.stories.mdx",
+        "purpose": "Storybook 依 glob 探索(.storybook/main.ts 的 stories)"
+      },
+      {
+        "glob": "**/README.md",
+        "purpose": "資料夾說明的通用慣例(人讀入口;npm 套件頁也讀)"
+      },
+      {
+        "glob": "**/.gitignore",
+        "purpose": "Git 自動讀"
+      },
+      {
+        "glob": "**/*.d.ts",
+        "purpose": "TypeScript 依 tsconfig include 自動載入的宣告"
+      },
+      {
+        "glob": "**/*.d.mts",
+        "purpose": "TypeScript 依 tsconfig include 自動載入的宣告"
+      }
+    ],
+    "ledgers": [
+      {
+        "path": "governance/backlog/items.json",
+        "reason": "待辦正本:提到路徑是在記「要處理什麼」,不是在用那個檔(否則登記一筆孤兒就讓它變成不是孤兒)"
+      },
+      {
+        "path": "governance/backlog/user-view.md",
+        "reason": "待辦正本的生成檢視頁,同上"
+      }
+    ],
+    "areas": [
+      {
+        "path": ".agents",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Codex 讀的技能視圖(build graph 從 ds-canonical/skills 生成)",
+        "rejects": "手寫內容、任何正本;改內容改 ds-canonical 再 governance:generate"
+      },
+      {
+        "path": ".changeset",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "future-reserved:Changesets 設定與說明(選用的版本撰寫面,不在標準五步發版圖上;owner = infra/governance/release-workflow.json)",
+        "rejects": "本機產生的 changeset 帳本、任何會被發版流程當輸入的檔"
+      },
+      {
+        "path": ".claude",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Claude Code 的生成視圖(rules / skills / references / agents)、Claude 本機保留的任務證據與小型輔助檔",
+        "rejects": "正本(正本住 ds-canonical / governance / infra)、新的暫存檔、設定以外的手寫規則"
+      },
+      {
+        "path": ".claude-plugin",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Claude plugin 與 marketplace manifest",
+        "rejects": "plugin 以外的設定、任何 Critical 治理(plugin 只是 optional adapter)"
+      },
+      {
+        "path": ".codex",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Codex 的 hook 設定入口",
+        "rejects": "規則正文、技能內容"
+      },
+      {
+        "path": ".devcontainer",
+        "kind": "directory",
+        "category": "ci-environment",
+        "accepts": "可攜開發容器設定與建立後腳本",
+        "rejects": "產品原始碼、CI workflow"
+      },
+      {
+        "path": ".github",
+        "kind": "directory",
+        "category": "ci-environment",
+        "accepts": "GitHub workflows 與 repo 層政策",
+        "rejects": "可在本機跑的閘本體(閘住 scripts/,workflow 只呼叫)"
+      },
+      {
+        "path": ".husky",
+        "kind": "directory",
+        "category": "ci-environment",
+        "accepts": "本機 git hook 入口(pre-commit)",
+        "rejects": "hook 邏輯本體(住 ds-canonical/hooks)"
+      },
+      {
+        "path": ".storybook",
+        "kind": "directory",
+        "category": "product-source",
+        "accepts": "Storybook 宿主設定(main / preview)",
+        "rejects": "元件與 story 本體(住 packages/*/src、apps)"
+      },
+      {
+        "path": "apps",
+        "kind": "directory",
+        "category": "product-distribution",
+        "accepts": "第一方 consumer app(dogfood 範本 app)",
+        "rejects": "設計系統元件本體、治理檔"
+      },
+      {
+        "path": "docs",
+        "kind": "directory",
+        "category": "documentation",
+        "accepts": "給人讀、沒有更好住處的 repo 層文件(發版手冊、Figma Make 設定)",
+        "rejects": "元件規格(住 *.spec.md)、治理規則(住 ds-canonical)、規劃紀錄(住 governance/planning)"
+      },
+      {
+        "path": "generated",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "提交進 repo 的生成治理視圖(build graph 產出)",
+        "rejects": "手寫檔;任何不由 build graph 產生的內容"
+      },
+      {
+        "path": "governance",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "治理狀態:待辦、記憶、規劃、退役封存、control plane 鎖與生成投影",
+        "rejects": "程式碼、閘本體、元件規格"
+      },
+      {
+        "path": "hooks",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "provider hook 相容入口(hooks.json 與指向 ds-canonical/hooks 的 symlink)",
+        "rejects": "hook 邏輯本體"
+      },
+      {
+        "path": "infra",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "共用治理 control plane(infra/governance)",
+        "rejects": "產品原始碼、一次性工具"
+      },
+      {
+        "path": "packages",
+        "kind": "directory",
+        "category": "product-source",
+        "accepts": "workspace 套件:設計系統、ESLint plugin、治理套件、Storybook 設定",
+        "rejects": "套件以外的 repo 工具與治理狀態"
+      },
+      {
+        "path": "scripts",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "閘、測試、工具、產生器與它們的夾具 / schema / lib",
+        "rejects": "產品原始碼、治理正文、一次性輸出與報告(輸出寫 tmp/ 或 runtime 證據根)",
+        "review": {
+          "date": "2027-01-31",
+          "note": "暫時一層平放,0.1.0-beta.162 依 BL-315 分子資料夾(閘 / 測試 / 工具 / 產生器)"
+        }
+      },
+      {
+        "path": "src",
+        "kind": "directory",
+        "category": "product-source",
+        "accepts": "根目錄 demo app 的進入點與全域樣式",
+        "rejects": "元件本體(住 packages/design-system/src)"
+      },
+      {
+        "path": "template",
+        "kind": "directory",
+        "category": "product-distribution",
+        "accepts": "發給下游的產品範本投影(ds-product-template)與它的說明",
+        "rejects": "設計系統原始碼、本 repo 專用的治理狀態"
+      },
+      {
+        "path": ".gitignore",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "Git 忽略規則"
+      },
+      {
+        "path": ".node-version",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "設計系統自身 workflow、開發容器與 Netlify 建置共用的 Node 版本(node-version-ssot)"
+      },
+      {
+        "path": ".npmrc",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "npm 政策"
+      },
+      {
+        "path": ".size-limit.mjs",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "由 packages/design-system/bundle-budget.json 推導的 size-limit 設定(check:bundle-size 驗它沒漂)"
+      },
+      {
+        "path": "AGENTS.md",
+        "kind": "file",
+        "category": "governance",
+        "accepts": "provider-neutral 的 agent bootstrap"
+      },
+      {
+        "path": "CLAUDE.md",
+        "kind": "file",
+        "category": "provider-view",
+        "accepts": "Claude 的 import 殼(@AGENTS.md)與 adapter 機制說明"
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "kind": "file",
+        "category": "documentation",
+        "accepts": "貢獻者指南"
+      },
+      {
+        "path": "components.json",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "shadcn 元件工具設定"
+      },
+      {
+        "path": "eslint.config.mjs",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "react-hooks 閘的 ESLint flat config"
+      },
+      {
+        "path": "index.html",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "根 demo app 的 Vite 入口頁"
+      },
+      {
+        "path": "netlify.toml",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "Netlify 部署設定"
+      },
+      {
+        "path": "package-lock.json",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "npm 精確相依鎖"
+      },
+      {
+        "path": "package.json",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "workspace manifest 與 npm scripts"
+      },
+      {
+        "path": "skills",
+        "kind": "file",
+        "category": "provider-view",
+        "accepts": "指向 .claude/skills 的相容 symlink"
+      },
+      {
+        "path": "snapshots-baseline",
+        "kind": "file",
+        "category": "governance",
+        "accepts": "指向 infra/governance/baseline/visual/curated 的相容 symlink"
+      },
+      {
+        "path": "tsconfig.app.json",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "根 app 的 TypeScript 設定"
+      },
+      {
+        "path": "tsconfig.json",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "workspace TypeScript 設定"
+      },
+      {
+        "path": "tsconfig.node.json",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "Node / 工具的 TypeScript 設定"
+      },
+      {
+        "path": "vite.config.ts",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "根 app 的 Vite 設定"
+      },
+      {
+        "path": ".agents/skills",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Codex 技能視圖(每個技能一個資料夾,provider 依 SKILL.md 慣例探索)",
+        "rejects": "手寫內容"
+      },
+      {
+        "path": ".claude/agents",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Claude 子代理定義(生成視圖)",
+        "rejects": "手寫子代理;改 canonical 再生成"
+      },
+      {
+        "path": ".claude/baselines",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Claude 本機保留的 a11y 基線檔",
+        "rejects": "新的基線(基線正本住 infra/governance/baseline)"
+      },
+      {
+        "path": ".claude/benchmarks",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "世界級設計系統原始碼抓取腳本與說明(抓下來的內容被 .gitignore 擋)",
+        "rejects": "抓下來的第三方原始碼"
+      },
+      {
+        "path": ".claude/logs",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "已結束任務的證據紀錄(依任務資料夾命名的 JSON / MD),供稽核追溯",
+        "rejects": "進行中的暫存、會被程式讀的設定、新任務的紀錄(新證據寫 runtime 證據根)",
+        "purposeGlobs": [
+          {
+            "glob": ".claude/logs/**",
+            "purpose": "任務證據紀錄:用途寫在本 charter,沒有程式或文件引用是常態"
+          }
+        ],
+        "review": {
+          "date": "2027-06-05",
+          "note": "502 個追蹤中的證據紀錄、大多沒有任何地方引用;到期前判斷搬 governance/archive、壓成摘要或刪除"
+        }
+      },
+      {
+        "path": ".claude/references",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Claude 讀的 references 視圖(從 ds-canonical/references 生成)",
+        "rejects": "手寫內容"
+      },
+      {
+        "path": ".claude/rules",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Claude 依 paths 自動載入的規則視圖(從 ds-canonical/rules 生成)",
+        "rejects": "手寫規則"
+      },
+      {
+        "path": ".claude/scratch",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "舊 session 的暫存(codex brief、重現紀錄)",
+        "rejects": "任何新檔(暫存寫 tmp/ 或 $TMPDIR)",
+        "review": {
+          "date": "2027-01-31",
+          "note": "追蹤中的暫存檔,建議整個刪除(交協調者);到期前處理"
+        }
+      },
+      {
+        "path": ".claude/scripts",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Claude 本機自我稽核基線的計算腳本",
+        "rejects": "一般 repo 工具(住 scripts/)"
+      },
+      {
+        "path": ".claude/snapshots",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "舊的視覺稽核報告快照",
+        "rejects": "新快照(視覺基線住 infra/governance/baseline)"
+      },
+      {
+        "path": ".claude/tracker",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "M22 引用待補清單",
+        "rejects": "待辦(待辦只住 governance/backlog/items.json)",
+        "review": {
+          "date": "2027-01-31",
+          "note": "與「待辦只住 governance/backlog」衝突的舊追蹤檔;到期前併入待辦正本或刪除"
+        }
+      },
+      {
+        "path": ".claude/skills",
+        "kind": "directory",
+        "category": "provider-view",
+        "accepts": "Claude 技能視圖(從 ds-canonical/skills 生成)",
+        "rejects": "手寫技能"
+      },
+      {
+        "path": ".github/workflows",
+        "kind": "directory",
+        "category": "ci-environment",
+        "accepts": "GitHub Actions workflow",
+        "rejects": "可在本機跑的閘本體"
+      },
+      {
+        "path": "apps/template",
+        "kind": "directory",
+        "category": "product-distribution",
+        "accepts": "第一方範本 app(product seed,原樣複製進產品範本)",
+        "rejects": "設計系統元件本體"
+      },
+      {
+        "path": "generated/governance",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "build graph 產生的治理計數、覆蓋矩陣與 runtime validator",
+        "rejects": "手寫的檔案;改內容改上游正本再 governance:generate"
+      },
+      {
+        "path": "governance/archive",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "退役的記憶、規劃與段落封存",
+        "rejects": "現行規則、會被程式讀的設定",
+        "purposeGlobs": [
+          {
+            "glob": "governance/archive/**",
+            "purpose": "退役封存:保留歷史,沒有引用是常態"
+          }
+        ]
+      },
+      {
+        "path": "governance/backlog",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "待辦正本 items.json、規則 README 與生成的 user-view.md",
+        "rejects": "其他追蹤清單"
+      },
+      {
+        "path": "governance/benchmarks",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "世界級對照的抓取腳本與說明",
+        "rejects": "抓下來的第三方原始碼"
+      },
+      {
+        "path": "governance/generated",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "build graph 產生的治理投影",
+        "rejects": "手寫的檔案;改內容改上游正本再 governance:generate"
+      },
+      {
+        "path": "governance/memory",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "跨 provider 的記憶正本(home cache 由它 sync 出去)",
+        "rejects": "只屬於單一 session 的筆記"
+      },
+      {
+        "path": "governance/merge-points",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "合回點實測帳本 ledger.json(work-process.md「合回點」;只由 scripts/agent-token-readback.mjs --record 追加,讀者 = scripts/lib/defense-health.mjs)",
+        "rejects": "手寫或手改的實測、其他帳本與追蹤清單(待辦只住 governance/backlog)、規則正文"
+      },
+      {
+        "path": "governance/planning",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "規劃與證據紀錄(登記在 registry.json)",
+        "rejects": "待辦(只住 backlog)、規則正文"
+      },
+      {
+        "path": "infra/governance",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "control plane:政策 JSON、schema、lib、測試與夾具、視覺基線",
+        "rejects": "產品原始碼、一次性工具",
+        "purposeGlobs": [
+          {
+            "glob": "infra/governance/test/fixtures/**",
+            "purpose": "infra/governance/test/*.test.mjs 以資料夾為單位載入的夾具"
+          }
+        ]
+      },
+      {
+        "path": "packages/design-system",
+        "kind": "directory",
+        "category": "product-source",
+        "accepts": "設計系統套件:src(元件 / patterns / tokens)、ds-canonical(規則 / 技能 / hooks / 範本)、建置設定與生成的產品範本 payload",
+        "rejects": "本 repo 專用的治理狀態、一次性工具",
+        "purposeGlobs": [
+          {
+            "glob": "packages/design-system/ds-canonical/hooks/tests/fixtures/**",
+            "purpose": "hook 測試以資料夾為單位載入的夾具"
+          },
+          {
+            "glob": "packages/design-system/ds-canonical/hooks/retired/**",
+            "purpose": "退役 hook 的原文保留(retired/ 慣例),沒有呼叫是常態"
+          },
+          {
+            "glob": "packages/design-system/src/components/*/index.ts",
+            "purpose": "package.json exports「./components/*」的公開子路徑入口(scripts/gen-component-indexes.mjs 產生)"
+          },
+          {
+            "glob": "packages/design-system/src/patterns/*/index.ts",
+            "purpose": "package.json exports「./patterns/*」的公開子路徑入口(scripts/gen-component-indexes.mjs 產生)"
+          }
+        ]
+      },
+      {
+        "path": "packages/eslint-plugin",
+        "kind": "directory",
+        "category": "product-source",
+        "accepts": "ESLint plugin 套件(規則、測試、說明)",
+        "rejects": "設計系統元件本體",
+        "purposeGlobs": [
+          {
+            "glob": "packages/eslint-plugin/tests/*.test.js",
+            "purpose": "package.json test script `node --test \"tests/*.test.js\"` 以 glob 載入"
+          }
+        ]
+      },
+      {
+        "path": "packages/governance",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "治理套件:canonical manifest、providers、lib 與測試",
+        "rejects": "產品原始碼",
+        "purposeGlobs": [
+          {
+            "glob": "packages/governance/test/fixtures/**",
+            "purpose": "治理套件測試以資料夾為單位載入的夾具"
+          }
+        ]
+      },
+      {
+        "path": "packages/storybook-config",
+        "kind": "directory",
+        "category": "product-source",
+        "accepts": "共用 Storybook preset / preview / addon 套件",
+        "rejects": "元件本體"
+      },
+      {
+        "path": "scripts/.gate-bundles",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "閘的打包說明(打包產物被 .gitignore 擋)",
+        "rejects": "打包產物"
+      },
+      {
+        "path": "scripts/fork-hook-overrides",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "產品 fork 專用的 hook 覆寫來源",
+        "rejects": "設計系統 repo 自己的 hook"
+      },
+      {
+        "path": "scripts/fork-role-sources",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "產品 fork 的 AGENTS / CLAUDE 角色來源",
+        "rejects": "設計系統 repo 自己的 bootstrap"
+      },
+      {
+        "path": "scripts/lib",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "閘與工具共用的模組",
+        "rejects": "可直接執行的閘本體(住 scripts/ 一層,0.1.0-beta.162 起依 BL-315 分子資料夾)"
+      },
+      {
+        "path": "scripts/package-role-sources",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "設計系統套件內 AGENTS / CLAUDE 角色來源",
+        "rejects": "產品 fork 的角色來源"
+      },
+      {
+        "path": "scripts/schemas",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "腳本讀寫的 JSON schema",
+        "rejects": "治理政策 schema(住 infra/governance/schemas)"
+      },
+      {
+        "path": "scripts/test-fixtures",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "腳本測試的夾具",
+        "rejects": "正式資料",
+        "purposeGlobs": [
+          {
+            "glob": "scripts/test-fixtures/**",
+            "purpose": "腳本測試以資料夾為單位載入的夾具"
+          }
+        ]
+      },
+      {
+        "path": "scripts/user-probe",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "貼進 DevTools Console 的現場量測片段(人手動貼,沒有程式呼叫)",
+        "rejects": "會被 CI 執行的閘",
+        "purposeGlobs": [
+          {
+            "glob": "scripts/user-probe/*.js",
+            "purpose": "人手動貼進 DevTools 的量測片段:用途寫在本 charter"
+          }
+        ]
+      },
+      {
+        "path": "template/ds-product-template",
+        "kind": "directory",
+        "category": "product-distribution",
+        "accepts": "發給下游的產品範本(正本部分 + 生成的治理 / provider 視圖)",
+        "rejects": "設計系統原始碼"
+      }
+    ],
+    "findings": [
+      {
+        "id": "scripts-unreferenced-tools",
+        "kind": "orphan",
+        "paths": [
+          "scripts/branch-cleanup.mjs",
+          "scripts/consumer-pr-open.mjs",
+          "scripts/consumer-run-approve.mjs",
+          "scripts/data-table-hover-follow.mjs",
+          "scripts/enable-agent-push.mjs",
+          "scripts/gen-codex-a1b-brief.mjs",
+          "scripts/migrate-stories-meta-width.py",
+          "scripts/release-published-integrity.mjs",
+          "scripts/run-codex-judgment-autoresume.sh",
+          "scripts/run-codex-phaseB-autoresume.sh"
+        ],
+        "disposition": "沒有任何執行面、文件或匯出提到的 scripts/ 工具。0.1.0-beta.162 依 BL-315 分子資料夾時逐支決定:接進執行面、在新子資料夾 charter 寫明用途,或刪除(建議刪除清單見 BL-315 證據)",
+        "expiresOn": "2027-01-31"
+      },
+      {
+        "id": "retired-or-stale-copies",
+        "kind": "orphan",
+        "paths": [
+          ".claude/baselines/a11y-baseline.json",
+          "infra/governance/schemas/fleet-recovery-authorization.schema.json",
+          "infra/governance/schemas/governance-completion-readiness.schema.json"
+        ],
+        "disposition": "舊基線複本(現行正本 infra/governance/baseline/a11y-baseline.json,scripts/audit-a11y.mjs 讀那一份)、沒有任何程式讀的兩份 schema:建議刪除(BL-315 證據列出),刪除前沒有讀者",
+        "expiresOn": "2027-01-31"
+      },
+      {
+        "id": "fork-template-readme-name",
+        "kind": "orphan",
+        "paths": [
+          "packages/design-system/ds-canonical/templates/_README.md"
+        ],
+        "disposition": "fork-template 階段整個資料夾複製的說明檔,檔名不是 README.md 慣例所以沒被認出;到期前改名 README.md 或併進 ds-canonical 的說明",
+        "expiresOn": "2027-01-31"
+      },
+      {
+        "id": "backlog-user-view-beside-source",
+        "kind": "mixed",
+        "paths": [
+          "governance/backlog"
+        ],
+        "disposition": "user-view.md 是 items.json 的生成檢視頁,刻意放在正本旁邊讓人找得到(governance/backlog/README.md);到期前複查是否改住 governance/generated",
+        "expiresOn": "2027-06-05"
+      },
+      {
+        "id": "ds-package-generated-payloads",
+        "kind": "mixed",
+        "paths": [
+          "packages/design-system"
+        ],
+        "disposition": "套件根的 AGENTS.md / CLAUDE.md(provider 依慣例在套件根找)、product-template payload 與 ds-canonical/fork 視圖要隨 npm 套件出貨,只能住在套件裡;到期前複查能否收進單一 generated 子資料夾",
+        "expiresOn": "2027-06-05"
+      },
+      {
+        "id": "product-template-projection",
+        "kind": "mixed",
+        "paths": [
+          "template/ds-product-template"
+        ],
+        "disposition": "產品範本本身就是投影:正本 seed + 生成的治理 / provider 視圖一起發給下游;到期前複查分界是否仍由 protected-root 分類逐路徑封閉",
+        "expiresOn": "2027-06-05"
+      }
+    ]
+  }
 }

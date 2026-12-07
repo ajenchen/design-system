@@ -1,6 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 # SessionStart hook:governance hygiene 超標時,把提示注入 session context,讓當下的 provider 先處理。
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M14 「**Governance auto-trigger**:`session_start_governance_check.sh` 檢查 hook / memory / AGENTS.md / 上次 prune 達標 → 自動 inject /knowledge-prune directive」 sha:025e5ffdc52f
 #
 # Why: M10 — silent tech debt violates。開場檔總行數超過 800、上次 /knowledge-prune 超過 180 天、
 # 待處理的 user-corrections 超過 40 筆…… → 要在 session 開始時就知道,不是等東西壞了才發現。
@@ -18,18 +19,21 @@ set -uo pipefail
 #    3. 待處理 user-corrections > 40 筆 → BLOCKER
 #    7. hook 數 > 60 → BLOCKER;> 上次有證據的 prune 收尾時的 hook 數(最近一個 prune commit 的 Phase0-After 第二格)→ PRUNE_TRIGGERS;
 #       hook 數或基準量不到(hook 根目錄不存在、shallow clone 看不到、格式壞、git 讀不到)→ PRUNE_TRIGGERS 印「量不到」
-#    8. MEMORY.md 索引條數 > contract.json 的 maxIndexEntries → BLOCKER;≥ 上限 − 2 → PRUNE_TRIGGERS
+#    8. MEMORY.md 索引條數 > contract.json 的 maxIndexEntries → BLOCKER;≥ 上限 − 2 且 > 上次 prune 記下的條數(最近一個
+#       prune commit 最後一行 Phase0-After 的第四格)→ PRUNE_TRIGGERS;那一行沒有第四格、或完整歷史沒有 prune commit → 只看
+#       ≥ 上限 − 2;基準量不到(shallow 看不到、git 讀不到、第四格不是數字)→ 印「量不到」
 #       (數法與上限都在 scripts/validate-memory-contract.mjs,和 CI 同一個函式)
 #    9. provider 分支 > 1(本機、遠端各算)、本機 main 與 origin/main 分叉 → PRUNE_TRIGGERS
 #   10. sync-governance-counters 抓到寫死數字漂移 → PRUNE_TRIGGERS
 #   12. provider 檢視有 hook 群組沒有派工入口 → PRUNE_TRIGGERS
 #   11. 環境健檢(plugin 完整性 / node / peer CLI / consumer 安裝 / 長駐 bypass env / 雲端 session 的 Node 沒釘上)→ PRUNE_TRIGGERS;
 #       雲端 session 另有一個動作:把 scripts/.node-version 那版 Node 的 bin 前插進 session 環境檔(見 Check 11 (f))
-#   13. 主資料夾 HEAD 沒包含遠端 main(git ls-remote origin refs/heads/main,逾時 5 秒)→ FIRST_REPLY:要 AI 在第一則
-#       回覆告訴 user 在自己終端機打的那一行;量不到(網路不通、逾時、origin 讀不到或沒有 main)→ FIRST_REPLY 印「量不到」,不當成已同步;
-#       沒設 origin 的 repo(測試 fixture、還沒推過的新專案)不適用、不輸出。
-#   14. 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔 → FIRST_REPLY:點名缺的資料夾,附 user 在自己終端機打的那一行
-#       (只補寫缺的檔);sparse checkout(缺是刻意的)不適用;git ls-files 量不到不輸出。
+#   13. 主資料夾 HEAD 沒包含遠端 main(git ls-remote origin refs/heads/main,逾時 5 秒)→ FIRST_REPLY:由 AI 自己用兩樹更新
+#       同步(reference_auto_mode_sandbox_boundaries.md 第一節);有未提交改動 → 不丟棄、先停下列出;不把指令交給 user
+#       (stop_self_audit.sh Mechanism 10,BL-282);量不到(網路不通、逾時、origin 讀不到或沒有 main)→ FIRST_REPLY 印「量不到」,
+#       不當成已同步;沒設 origin 的 repo(測試 fixture、還沒推過的新專案)不適用、不輸出。
+#   14. 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔 → FIRST_REPLY:點名缺的資料夾、各缺幾檔與每組正本位置,不交指令
+#       (BL-282);sparse checkout(缺是刻意的)不適用;git ls-files 量不到不輸出。
 #   單檔行數上限(AGENTS.md、CLAUDE.md、SKILL、spec、memory 各檔)不在本檔:SSOT 是 check_file_size_budget.sh
 #   的 case 表(寫入當下判:寫完超過 transition cap 而且這次變長就擋,其餘只提醒)。
 
@@ -136,6 +140,22 @@ fi
 #   量不到不當成沒超標(M37):hook 根目錄不存在、shallow clone 看不到 prune commit、最後一行格式壞、git log 失敗 → 印「量不到」;
 #   完整歷史裡從沒有 prune commit(新專案、測試 fixture)、不是 git repo、還沒有 commit = 沒有基準可比,soft 不適用,hard cap 照判。
 PRUNE_TRIGGERS=""
+# 「最近一個 prune commit」的最後一行 Phase0-After(Check 7 讀第二格 hook 數、Check 8 讀第四格 memory 索引條數;
+# 兩個 Check 共用這一份讀法)。設 PHASE0_LINE(空 = 完整歷史裡沒有 prune commit)與 PHASE0_PROBLEM(非空 = 量不到)。
+PRUNE_COMMIT_GREP='^Phase0-After:[[:space:]]*[0-9]'
+read_last_phase0() {
+  PHASE0_LINE=""; PHASE0_PROBLEM=""
+  local msg
+  if msg=$(git -C "$PROJECT_DIR" log -1 --format=%B --grep="$PRUNE_COMMIT_GREP" 2>/dev/null); then
+    if [ -n "$msg" ]; then
+      PHASE0_LINE=$(printf '%s\n' "$msg" | grep -E '^Phase0-After:' | tail -n 1)
+    elif [ "$(git -C "$PROJECT_DIR" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
+      PHASE0_PROBLEM="shallow clone 看不到最近一個 prune commit(git fetch --unshallow 後重開 session 才量得到)"
+    fi
+  else
+    PHASE0_PROBLEM="git log 讀不到 commit 歷史"
+  fi
+}
 case "$CANONICAL_HOOK_ROOT" in ""|/*|*..*) CANONICAL_HOOK_ROOT="packages/design-system/ds-canonical/hooks" ;; esac
 HOOKS_DIR="$PROJECT_DIR/$CANONICAL_HOOK_ROOT"
 HOOK_COUNT=""
@@ -155,17 +175,13 @@ if [ "$HOOK_COUNT" -gt 60 ]; then
 elif [ "$HOOK_COUNT" -ne 0 ] && git -C "$PROJECT_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1; then
   # 不是 git repo、或還沒有任何 commit = 沒有歷史可讀,soft 不適用(hard cap 已在上面判)
   HOOK_BASELINE=""; HOOK_BASELINE_PROBLEM=""
-  if PHASE0_MSG=$(git -C "$PROJECT_DIR" log -1 --format=%B --grep='^Phase0-After:[[:space:]]*[0-9]' 2>/dev/null); then
-    if [ -n "$PHASE0_MSG" ]; then
-      PHASE0_LINE=$(printf '%s\n' "$PHASE0_MSG" | grep -E '^Phase0-After:' | tail -n 1)
-      HOOK_BASELINE=$(printf '%s\n' "$PHASE0_LINE" \
-        | sed -nE 's#^Phase0-After:[[:space:]]*[0-9][0-9,]*[[:space:]]*/[[:space:]]*([0-9][0-9,]*)[[:space:]]*/[[:space:]]*[0-9][0-9,]*.*$#\1#p' | tr -d ',')
-      [ -n "$HOOK_BASELINE" ] || HOOK_BASELINE_PROBLEM="最近一個 prune commit 的最後一行 Phase0-After 讀不出 hook 數(${PHASE0_LINE:0:60})"
-    elif [ "$(git -C "$PROJECT_DIR" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
-      HOOK_BASELINE_PROBLEM="shallow clone 看不到最近一個 prune commit(git fetch --unshallow 後重開 session 才量得到)"
-    fi
-  else
-    HOOK_BASELINE_PROBLEM="git log 讀不到 commit 歷史"
+  read_last_phase0
+  if [ -n "$PHASE0_PROBLEM" ]; then
+    HOOK_BASELINE_PROBLEM="$PHASE0_PROBLEM"
+  elif [ -n "$PHASE0_LINE" ]; then
+    HOOK_BASELINE=$(printf '%s\n' "$PHASE0_LINE" \
+      | sed -nE 's#^Phase0-After:[[:space:]]*[0-9][0-9,]*[[:space:]]*/[[:space:]]*([0-9][0-9,]*)[[:space:]]*/[[:space:]]*[0-9][0-9,]*.*$#\1#p' | tr -d ',')
+    [ -n "$HOOK_BASELINE" ] || HOOK_BASELINE_PROBLEM="最近一個 prune commit 的最後一行 Phase0-After 讀不出 hook 數(${PHASE0_LINE:0:60})"
   fi
   if [ -n "$HOOK_BASELINE_PROBLEM" ]; then
     PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Hook count ${HOOK_COUNT}:增量基準量不到 —— ${HOOK_BASELINE_PROBLEM};量不到 ≠ 沒有變多,先修好量具再判斷。"
@@ -174,13 +190,23 @@ elif [ "$HOOK_COUNT" -ne 0 ] && git -C "$PROJECT_DIR" rev-parse -q --verify HEAD
   fi
 fi
 
-# Check 8: memory 索引條數(> 上限 → BLOCKER;≥ 上限 − 2 → PRUNE_TRIGGERS)
+# Check 8: memory 索引條數(> 上限 → BLOCKER;≥ 上限 − 2 且比上次 prune 記下的條數多 → PRUNE_TRIGGERS)
 # 只數 committed 的 governance/memory(provider-neutral SSOT);home 底下的快取不影響判定。
 # 數法與上限都住在 scripts/validate-memory-contract.mjs。CI 用它的 validateMemoryContract 判紅;這裡叫同一支的
 # --index-budget —— 同一個 memoryIndexLinks 數 MEMORY.md 的索引條目,上限讀 contract.json 的 maxIndexEntries。
 # 還有誰用同一個函式,清單只寫在該檔 memoryIndexLinks 上方(本檔不重列)。
 # 本檔不另寫數法(M17)。改前數的是 governance/memory 的 .md 檔數,和 CI 判的不是同一個東西(2026-11-18 改)。
 # soft = 上限 − 2:改前寫死 18 / 20,現在跟著 contract 的上限走,數值不變。
+# soft 再加增量棘輪(BL-017,2026-12-06;同 Check 7 的 D6-B90):基準 = 最近一個 prune commit 最後一行 Phase0-After 的第四格
+#   (<bootstrap 行數>/<hook 數>/<meta-patterns 字數>/<memory 索引條數>;/knowledge-prune 在 prune commit 改完後用
+#   validate-memory-contract.mjs --index-budget 量、寫進訊息,本檔只讀不寫)。為什麼要棘輪:0.1.0-beta.160 的 /knowledge-prune
+#   逐筆判過 19 條沒有重複、沒有過期(D8-B01 / B02),≥ 18 的固定門檻之後每個 session 都響、沒有訊號;棘輪只在 prune 之後又多了才響。
+#   為什麼讀訊息、不讀那個 commit 的樹:release 用 squash 合回,squash commit 的樹是整版收尾的樹,同一版在 prune 之後才加、
+#   沒被 prune 判過的條目會被吃進基準(0.1.0-beta.161 規格核對必修 1,探針兩面);訊息裡的數字是 prune 當下量的,squash 後照樣
+#   是那個值 —— 與 Check 7 讀第二格同理。
+#   那一行沒有第四格(本規則之前的 prune commit)/ 完整歷史沒有 prune commit / 不是 git repo / 還沒有 commit = 沒有基準,照舊只看
+#   ≥ 上限 − 2(會響,不會漏)。基準量不到(shallow clone 看不到 prune commit、git log 失敗、第四格不是數字)→ 印「量不到」(M37)。
+#   仍會放行的(棘輪本性,Check 7 同):條數不變的替換(判過的刪一條、沒判過的加一條);prune commit 自己記錯數字(validator 只驗格式)。
 # 沒有 contract.json = 這個專案沒有 memory 契約,本 Check 不適用;node 不在 PATH 由 Check 11 報。
 # 量不到(腳本缺、輸出不是預期的 JSON)不得當成「沒超標」:進 PRUNE_TRIGGERS 點名量具失效(M37 第八種形狀)。
 MEMORY_CONTRACT="$PROJECT_DIR/governance/memory/contract.json"
@@ -194,7 +220,28 @@ if [ -f "$MEMORY_CONTRACT" ] && command -v node >/dev/null 2>&1; then
     if [ "$MEM_ENTRIES" -gt "$MEM_MAX" ]; then
       BLOCKERS="${BLOCKERS}\n- Memory index entries ${MEM_ENTRIES}(hard ${MEM_MAX} = governance/memory/contract.json maxIndexEntries;CI 的 validate-memory-contract 會紅). /knowledge-prune REQUIRED FIRST ACTION."
     elif [ "$MEM_ENTRIES" -ge $((MEM_MAX - 2)) ]; then
-      PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Memory index entries ${MEM_ENTRIES}(soft $((MEM_MAX - 2)) trigger,${MEM_MAX} = hard cap). /knowledge-prune 建議排程."
+      MEM_BASELINE=""; MEM_BASELINE_PROBLEM=""
+      if git -C "$PROJECT_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+        read_last_phase0
+        if [ -n "$PHASE0_PROBLEM" ]; then
+          MEM_BASELINE_PROBLEM="$PHASE0_PROBLEM"
+        elif [ -n "$PHASE0_LINE" ]; then
+          # 第四格:前三格照 Check 7 的寫法,後面接「/」才算有第四格(三格的舊 commit → 沒有基準)
+          MEM_CELL4=$(printf '%s\n' "$PHASE0_LINE" \
+            | sed -nE 's#^Phase0-After:[[:space:]]*[0-9][0-9,]*[[:space:]]*/[[:space:]]*[0-9][0-9,]*[[:space:]]*/[[:space:]]*[0-9][0-9,]*[[:space:]]*/(.*)$#\1#p')
+          if [ -n "$MEM_CELL4" ]; then
+            MEM_BASELINE=$(printf '%s\n' "$MEM_CELL4" | sed -nE 's#^[[:space:]]*([0-9][0-9,]*)[[:space:]]*$#\1#p' | tr -d ',')
+            [ -n "$MEM_BASELINE" ] || MEM_BASELINE_PROBLEM="最近一個 prune commit 的最後一行 Phase0-After 第四格讀不出 memory 索引條數(${PHASE0_LINE:0:80})"
+          fi
+        fi
+      fi
+      if [ -n "$MEM_BASELINE_PROBLEM" ]; then
+        PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Memory index entries ${MEM_ENTRIES}(soft $((MEM_MAX - 2)) trigger,${MEM_MAX} = hard cap):增量基準量不到 —— ${MEM_BASELINE_PROBLEM};量不到 ≠ 沒有變多,先修好量具再判斷。"
+      elif [ -z "$MEM_BASELINE" ]; then
+        PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Memory index entries ${MEM_ENTRIES}(soft $((MEM_MAX - 2)) trigger,${MEM_MAX} = hard cap). /knowledge-prune 建議排程."
+      elif [ "$MEM_ENTRIES" -gt "$MEM_BASELINE" ]; then
+        PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Memory index entries ${MEM_ENTRIES}(soft $((MEM_MAX - 2)) trigger,${MEM_MAX} = hard cap)> 上次 prune 記下的 ${MEM_BASELINE} 條(最近一個 prune commit 最後一行 Phase0-After 的第四格). /knowledge-prune 評估新增的那幾條."
+      fi
     fi
   else
     MEM_BUDGET_FIRST=$(printf '%s\n' "$MEM_BUDGET_OUT" | sed -n '1p' | cut -c1-160)
@@ -264,8 +311,10 @@ fi
 
 # Check 13: 主資料夾落後遠端 main(2026-11-21 PROC-H,CG0-BEHIND-CHECK)
 # 11-17 對 user 的承諾:「之後我會讓開場檢查自動提醒落後幾版,不會每次另外麻煩你」(session 96d711a5 01:53:14);
-# 交接 logs/efficiency/synthesis.md F0 第 4 點:比對主資料夾 HEAD 和 `git ls-remote origin refs/heads/main`,落後就要 AI
-# 在第一則回覆告訴 user 要打的那一行。hook 都從主資料夾跑,主資料夾沒同步 = 新的 hook / 規則全都沒生效(根因 1)。
+# 交接 logs/efficiency/synthesis.md F0 第 4 點:比對主資料夾 HEAD 和 `git ls-remote origin refs/heads/main`。hook 都從主資料夾跑,
+# 主資料夾沒同步 = 新的 hook / 規則全都沒生效(根因 1)。
+# BL-282(2026-12-06):原本要 AI 在第一則回覆把 git 指令交給 user 打,與 stop_self_audit.sh Mechanism 10(交出 git / npm /
+# node / sh 指令一律擋)正面衝突 —— 照開場提示做就被 Stop 擋。現在:AI 自己用兩樹更新同步(memory 第一節),有未提交改動才停下。
 # 兩面:HEAD 已包含遠端 main(同一個 commit,或在它之上)→ 不提醒;沒包含 → 提醒;量不到 → 印「量不到」,不當同步(M37)。
 # 這是唯一會連網的 Check:perl alarm 限 5 秒,GIT_TERMINAL_PROMPT=0 不讓 git 卡在帳密提示。
 FIRST_REPLY=""
@@ -285,7 +334,7 @@ if git -C "$PROJECT_DIR" remote get-url origin >/dev/null 2>&1; then
     else
       BEHIND_TEXT="遠端 main 有本機還沒抓下來的 commit"
     fi
-    FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾沒有包含 GitHub 最新的 main(本機 HEAD ${LOCAL_HEAD:0:8},遠端 main ${REMOTE_MAIN:0:8},${BEHIND_TEXT})。新的 hook 與規則要等主資料夾同步才生效。\n  在你的第一則回覆就告訴 user:請在自己的終端機打這一行(AI 不替 user 跑;有未提交改動時 switch 會拒絕,先跟 user 確認怎麼處理,不要丟棄):\n    cd \"${PROJECT_DIR}\" && git fetch origin && git switch main && git pull --ff-only"
+    FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾沒有包含 GitHub 最新的 main(本機 HEAD ${LOCAL_HEAD:0:8},遠端 main ${REMOTE_MAIN:0:8},${BEHIND_TEXT})。新的 hook 與規則要等主資料夾同步才生效。\n  由 AI 自己同步,不把 git 指令交給 user(stop_self_audit.sh Mechanism 10):主資料夾沒有未提交改動 → 照 governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節的兩樹更新同步到遠端 main(平台鎖住的路徑只改 index);有未提交改動 → 不丟棄,先停下,在回覆列出是哪些改動、由 user 決定怎麼處理;被分類器擋下 → 停在該處,在回覆寫明擋在哪一步(M36(b''))。"
   fi
 fi
 
@@ -294,8 +343,10 @@ fi
 # 切分支時新技能寫不進去、只能標 skip-worktree;git status 對這種檔不報刪除 → 0.1.0-beta.157 / 158 新增的兩個技能資料夾
 # 缺了兩版沒人發現(user 2026-12-02「為何npm 目前安裝最新版的地方找不到做影片的skill?」)。
 # 直接量那個性質(M37):index 標 skip-worktree 的每一個檔,硬碟上在不在 —— 不是數資料夾、也不是只看 .claude/skills。
-# sparse checkout 的 skip-worktree 是刻意不放 → 不適用。AI 不解平台鎖、不換路繞 → FIRST_REPLY 給 user 自己終端機打的那一行:
-# checkout-index 不帶 -f,只寫回缺的檔,已在硬碟上的(含有改動的)一律略過。git ls-files 量不到 → 不輸出(這一格不是同步判斷)。
+# sparse checkout 的 skip-worktree 是刻意不放 → 不適用。git ls-files 量不到 → 不輸出(這一格不是同步判斷)。
+# BL-282(2026-12-06):原本給一行 checkout-index 要 user 在自己的終端機打,與 stop_self_audit.sh Mechanism 10 衝突。缺的是生成的
+# provider view(平台鎖住、AI 寫不進),正本在 repo 裡:改成點名缺哪些 + 每組的正本位置(.claude/<類>/<名稱> →
+# packages/design-system/ds-canonical/<類>/<名稱>,不在就指 owner 分類表),AI 需要時直接讀正本;不交指令、不解鎖、不換路繞。
 SPARSE_14=$(git -C "$PROJECT_DIR" config --bool core.sparseCheckout 2>/dev/null || true)
 if [ "$SPARSE_14" != "true" ] && SKIP_MISSING_14=$(git -C "$PROJECT_DIR" ls-files -v -z 2>/dev/null \
   | while IFS= read -r -d '' entry; do
@@ -307,11 +358,19 @@ if [ "$SPARSE_14" != "true" ] && SKIP_MISSING_14=$(git -C "$PROJECT_DIR" ls-file
   # 依前三層路徑分組(.claude/skills/<名稱>;較淺的檔照原路徑),每組附缺幾個檔
   GROUPS_14=$(printf '%s\n' "$SKIP_MISSING_14" \
     | awk -F/ '{ n = (NF > 3 ? 3 : NF); out = $1; for (i = 2; i <= n; i++) out = out "/" $i; print out }' \
-    | sort | uniq -c | awk '{ c = $1; $1 = ""; sub(/^ /, ""); printf "    %s(缺 %d 檔)\n", $0, c }')
-  GROUP_ARGS_14=$(printf '%s\n' "$SKIP_MISSING_14" \
-    | awk -F/ '{ n = (NF > 3 ? 3 : NF); out = $1; for (i = 2; i <= n; i++) out = out "/" $i; print out }' \
-    | sort -u | awk '{ gsub(/"/, "\\\""); printf " \"%s\"", $0 }')
-  FIRST_REPLY="${FIRST_REPLY}\n- 有 ${MISSING_COUNT_14} 個檔在 git 裡、標了略過寫入(skip-worktree),硬碟上卻沒有 —— git status 不會報,在這個資料夾開的 session 看不到它們(例:技能):\n${GROUPS_14}\n  原因是平台沙箱鎖住這些路徑,AI 寫不進去(不解鎖、不換路繞)。在你的第一則回覆就告訴 user:請在自己的終端機打這一行(只補寫缺的檔,已在硬碟上的不動):\n    cd \"${PROJECT_DIR}\" && git ls-files -z --${GROUP_ARGS_14} | xargs -0 git checkout-index -q --ignore-skip-worktree-bits --"
+    | sort | uniq -c | while read -r count_14 group_14; do
+        canon_14=""
+        case "$group_14" in
+          (.claude/*/*) [ -e "$PROJECT_DIR/packages/design-system/ds-canonical/${group_14#.claude/}" ] \
+            && canon_14="packages/design-system/ds-canonical/${group_14#.claude/}" ;;
+        esac
+        if [ -n "$canon_14" ]; then
+          printf '    %s(缺 %d 檔;正本 %s)\n' "$group_14" "$count_14" "$canon_14"
+        else
+          printf '    %s(缺 %d 檔;正本:查 infra/governance/protected-root-classification.json 的 owner)\n' "$group_14" "$count_14"
+        fi
+      done)
+  FIRST_REPLY="${FIRST_REPLY}\n- 有 ${MISSING_COUNT_14} 個檔在 git 裡、標了略過寫入(skip-worktree),硬碟上卻沒有 —— git status 不會報,在這個資料夾開的 session 看不到它們(例:技能):\n${GROUPS_14}\n  原因是平台沙箱鎖住這些路徑,AI 寫不進去:不解鎖、不換路繞,也不把指令交給 user(stop_self_audit.sh Mechanism 10)。它們是生成的 provider view,需要時直接讀上面列的正本;在回覆照實說缺哪些、正本在哪。"
 fi
 
 # Check 11: Cross-repo env smoke(2026-05-30 — NON-BLOCKING:只進 PRUNE_TRIGGERS soft channel,

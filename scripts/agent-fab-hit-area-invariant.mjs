@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「**命中區 = 可視形狀本身**」 sha:3a4d7bd2a230
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「看得到的每一點都點得到、點得到的每一點都看得到、會出 tooltip 的範圍就是這一塊」 sha:3a4d7bd2a230
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「未設 `disableHoverableContent` 時,游標離開鈕、穿過那 8px 空隙移向 tooltip 的期間 tooltip 不關」 sha:3a4d7bd2a230
 // AgentFab 命中區不變條件 —— 守「看得到就點得到,且點得到不代表要長出捲軸」。
 //
 //   (H1) **可視形狀內的每一點都點得到**(2026-09-04 user 拍板原話:
@@ -77,6 +80,7 @@ const record = (id, label, pass, detail = '') =>
 const SELFTEST = process.argv.includes('--selftest')
 const SCAN_PAD = 24
 /** 形狀外仍可點的容差(px):瀏覽器對圓角的命中測試有抗鋸齒,次像素溢出不算違規。 */
+// @value-source: packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md:80 「只容 1.5px 次像素,再多就是隱形帶」
 const EDGE_TOLERANCE = 1.5
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })

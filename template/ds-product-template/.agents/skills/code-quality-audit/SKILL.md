@@ -1,11 +1,14 @@
 ---
 name: code-quality-audit
-description: Clean code 量化稽核 — `any` 使用 / dead export / file size / long function / circular dep / magic number。補 `/design-system-audit` 只管「design canonical」的缺口。Invoke via /code-quality-audit scope=all(release / 季度)OR scope=changed(daily)OR scope=component:X(focused)。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase + `/new-component` Phase 4.5。
+description: Clean code 量化稽核 — `any` 使用 / dead export / file size / long function / circular dep / magic number。補 `/design-system-audit` 只管「design canonical」的缺口。scope=all 的確定性判定每個 PR 由 CI 跑(P0 只准縮的基準;觸發照 rule-placement.md「觸發層級」),本技能讀同一個 commit 的 CI 結果看細節、不重跑;手動 /code-quality-audit scope=changed OR scope=component:X 做聚焦檢視。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase + `/new-component` Phase 4.5。
 ---
 
 <!-- _generated: canonical provider skill projection; source: skills/code-quality-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
+<!-- @implements AGENTS.md#元件完成 + Exploration 「merge 前 invoke `/component-quality-gate`(35 項 + visual + clean-code 三層)」 sha:3b1de36a379b -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:f8f952edefa6 -->
+<!-- @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠這支技能執行,本技能宣告的觸發那一層沒變,判定不用改 -->
 
 # Code Quality Audit — Clean Code 量化稽核
 
@@ -31,7 +34,7 @@ Scope:**tsx / ts code hygiene**,跟 design canonical 正交。
 - **Daily**:`/code-quality-audit --scope=changed`(git diff)
 - **Component ship**:`/component-quality-gate` Ship phase auto-chain
 - **New component**:`/new-component` Phase 4.5 auto-chain
-- **Release / 季度**:`/code-quality-audit --scope=all`
+- **每個 PR**:CI 跑 `code-quality-audit.mjs --scope=all --check`(ci.yml governance-control-plane 的 BL-279 那一步);沒有季度觸發
 - **Focus one component**:`/code-quality-audit --scope=component:<Name>`
 - **CI gate**:`npm run typecheck && npm run build && npm run governance:check`(P0 violation → exit 1)
 

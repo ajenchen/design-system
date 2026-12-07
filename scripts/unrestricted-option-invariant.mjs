@@ -34,17 +34,20 @@
  * 全部「選單沒開」而紅 —— 一般模式把儀器問題報成產品問題,**--selftest 更糟:沒渲染的那幾組被算成「弄壞後有抓到」**,
  * 對照組就這樣假綠。現在等不到一律丟 StoryRenderInstrumentError,點名 story、附同源 404,兩種模式都 exit 1。
  * 刻意不用 exit 2:lib/gate-selftest-meta.mjs 在 2026-09-25 修正前把 exit 2 讀成「起不了環境 → 略過」,用 2 等於讓 meta-test 把沒量到吞掉。
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md#位置與結構 「`CommandGroup` 包成**清單的第一組**;分隔線由 `CommandGroup` 自己的規則畫在**下一組的頂端**」 sha:3024737146cc
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md#互斥(三條) 「勾「不限」→ 清掉所有一般選項(值只剩「不限」)」 sha:8733d48f4617
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md#互斥(三條) 「取消「不限」→ 回到**未選**(不還原上一批)」 sha:8733d48f4617
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
-const EDGE_TOLERANCE_PX = 1
 // 開啟 story 後要求版面連續靜止幾個影格才量(C 段量左緣幾何;D / E 段的選單是 defaultOpen,要等開啟動畫跑完)
 const SETTLE_FRAMES = 10
 // 開著的下拉面板(D / E 兩則 story 是 defaultOpen:等的是面板本身,不是「根節點有東西」)

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#格式化 「**只換日期段**:收到那一天的 `Date`、回日期段的字;`showTime` 的時間段、日期與時間之間的字、Range 合併顯示的區間連接字照 `locale` 交給 Intl」 sha:729fa0a82015
  * @gate-contract
  *   保證: 英文介面 + 平台日期寫法(產品給日期段寫法函式 `DateFormatOptions.format`,BL-095)時,DS 畫出來的日期字**沒有任何中文**,
  *         而且日期段是那支函式寫的字、其餘(時間段、日期與時間之間的字、區間連接字)照 `locale` —— date-picker.spec.md「格式化」日期段寫法(函式)、

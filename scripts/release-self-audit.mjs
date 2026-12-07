@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:10b802102ea9
  * @gate-contract
  *   保證: AI 向 user 要發版同意之前,手上有一份「機器可讀項目自我稽核」紀錄,而且這份紀錄
  *         (a) 綁的是現在這一份:產品指紋 = 現在 HEAD 的產品指紋(preview-binding),工作樹與 CI 讀回量的是現在的 HEAD
@@ -94,6 +95,7 @@ export const HEAD_BOUND_SOURCES = Object.freeze(['git-worktree', 'pr-checks', 'v
 export const FRESH_CONSUMER_CHECK_NAME = 'Verify fresh consumer(packed release → mirror install → setup:all → build)'
 export const BLOCK_MARKER = 'RELEASE-SELF-AUDIT BLOCKER'
 const MAX_RECORD_BYTES = 1024 * 1024
+// @value-role: output-cap — 證據裡最多列幾條路徑 / check(其餘只算數量),不影響判定
 const MAX_LISTED_PATHS = 200
 const USER_VERBATIM_2026_11_17 = '你他媽確定沒有遺漏或亂做其他東西了齁？不要每次我還要再三詢問你你他媽才會知道自己錯在哪'
 
@@ -544,7 +546,9 @@ export function collectSelfAudit({
       status: ok ? 'ok' : 'unresolved',
       detail: ok
         ? `PR #${readback.pullRequest.number} 在這個 HEAD 上必過檢查 ${checks.length} 項全綠`
-        : !readback?.pullRequest
+        : readback?.status === 'pr-unreadable'
+          ? '讀不到這條分支的 PR(重試後仍讀不到;讀不到 ≠ 沒有,BL-281)'
+          : !readback?.pullRequest
           ? '找不到這條分支的 PR'
           : !coversHead
             ? `PR head ${String(readback.pullRequest.headRefOid).slice(0, 8)} ≠ HEAD ${headSha.slice(0, 8)}(還沒推,或 PR 講的是別份內容)`

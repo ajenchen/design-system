@@ -24,6 +24,9 @@
 #
 # 已知範圍:deny 清單本身只能表達 glob;`git checkout README.md`(不帶 `--`)跟切分支同形,兩邊都分不出 → 放行
 #(判定表 P16 照實列)。不收 Read / Edit 等其他工具(deny 的 Read(...) 規則由 provider 自己比)。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements AGENTS.md#失敗記憶索引 「zsh 當 sh 寫(`$V` 不拆字、`echo ====` 吃掉後面每一行、萬用字元沒匹配整行不跑)」 sha:b4d9572b8afb
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

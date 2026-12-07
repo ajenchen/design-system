@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/color/color.spec.md#文字 / Icon 層級 「**主要文字實色、次要以下 alpha**」 sha:eda9d5d289bb
+ * @implements packages/design-system/src/tokens/color/color.spec.md#文字 / Icon 層級 「`text-fg-secondary` / `text-fg-muted` / `text-fg-disabled` 照舊用 neutral alpha token」 sha:eda9d5d289bb
  * @gate-contract
  *   保證: 主要文字色 --foreground 在每個主題、每種巢狀主題邊界都不透明(不透明度 = 1),而且畫在該處主題底色(--canvas)上
  *         跟 neutral-9(改前的值)同一個顏色;次要 / 弱化 / 停用(--fg-secondary / --fg-muted / --fg-disabled)仍是半透明(< 1)。

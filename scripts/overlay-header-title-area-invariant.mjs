@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「佔位 = 標題一行高(`CHROME_UNBOUNDED_SLOT` 把 × 縮成標題行高、`[data-dismiss]` 靠上),小標、說明出現與否都不移動;沒有小標時 × 中線 = 標題中線」 sha:7d0866eb7567
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader 「選填,放標題上方;一行(截斷規則同標題);`text-caption font-medium text-fg-secondary`(12px / 500)」 sha:7d0866eb7567
  * @gate-contract
  *   保證: 浮層標題區(SurfaceHeader)照 `patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」的結構:
  *         (1) **×** 固定在 header 頂部、佔位 = 標題一行高 —— × 中線離 header 內容區上緣 = 標題行高 / 2;

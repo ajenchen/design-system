@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q 「provider plugin manifests valid」 sha:4e766328325a
 // plugin-structure-validate.mjs — Phase 5 Claude plugin structure E2E check
 //
 // Validates plugin distribution structure(per Anthropic plugin spec)before publish:
@@ -10,6 +11,13 @@
 //   5. hooks.json paths use ${CLAUDE_PLUGIN_ROOT}(consumer can install via /plugin marketplace add)
 //
 // Fail = block release(plugin broken for consumer install)。
+//
+// @gate-contract
+//   保證: Claude plugin 發行結構(marketplace.json / plugin.json schema、plugin-aliases.json 每個 alias 指得到、hooks.json 與
+//         hooks/scripts 連結、路徑用 ${CLAUDE_PLUGIN_ROOT})在 PR 就是可安裝的;原本只在每週 packaging-canary 跑(BL-279 搬進 PR CI)
+//   紅: 任一項不成立 → 印「✗ <項目>: <原因>」並 exit 1(2026-12-06 對照組:拿掉 marketplace.json 的 name → exit 1
+//       指名「marketplace.json missing `name`」,還原後 exit 0)
+//   綠: 現況全部 ✓ → exit 0;只讀 repo 內的檔與產生器輸出,不連網,重複跑結果相同
 
 import { readFileSync, existsSync, lstatSync } from 'node:fs'
 import { join, resolve } from 'node:path'

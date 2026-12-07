@@ -15,6 +15,10 @@
 # Empty-content rendered in sweep,user 2026-05-27 抓「overlay 沒彈出」7-bug 錨點).
 #
 # Scope: consumer storybook + DS canonical anatomy/principles stories.
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M15 「任何 stakeholder-facing flow 必含 OpenSnapshot 類 stories(`defaultOpen` / `useState(true)` / `play()`)。禁留「需真人點擊才能看到的 state」未截圖」 sha:553a3ab100ba
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Consumer story 用 Tooltip / Popover / Dialog / Sheet / DropdownMenu / HoverCard Trigger 必含 `defaultOpen` OR `open={true}` OR `play()` interaction click」 sha:921321c025de
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -36,6 +40,10 @@ esac
 
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'overlay-open path extraction failed'
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
+# 下一行與下面原本的判斷同一個範圍,不改行為)
+# @replay-path-suffixes: .stories.tsx
+case "$FILE" in *.stories.tsx) ;; *) exit 0 ;; esac
 if ! governance_hook_grep_q 'overlay-open scope matcher failed' "$FILE" -qE '\.stories\.tsx$'; then exit 0; fi
 
 CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \

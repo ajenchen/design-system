@@ -18,6 +18,12 @@
 #   D.1: 檔頭 10 行內 `// @separate-component-rationale: <world-class refs + 3-test 通過理由>`
 #   D.2: (無 allowlist,但若 file 沒 title namespace 自動 skip)
 #   D.3: 行尾 `// @primitive-color-allow: <reason>` OR 檔頭 `// primitive-color-allow-blanket`
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「**新元件 / 新 sub-component 抽象前必過 prop variant test**」 sha:943affd3da2a
+# @implements-reviewed 2026-12-07: M18 的 M21 子規則後綴清單補上「Rich / Variant)」,對齊 check_naming_and_abstraction.sh D.1 早就有的 Variant(規格核對必修 4:程式與規則不一致);這次是規則追上 hook,D.1 的 SFX 清單(10 個)現在與規則逐字同一組,判定不用改
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)— 依用途選語意色;也不要換成 `bg-[var(--color-blue-6)]` 讀原料」 sha:7e3afe9d5fa3
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive 「storybook title `Design System/Internal/<Name>/...` OR `Design System/Internal Patterns/<Name>`」 sha:736c48b8992c
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -39,6 +45,11 @@ NEW_CONTENT=$(echo "$INPUT" | jq -r '
 ' 2>/dev/null || echo "")
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
+
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
+# 下一行 = D.1(components 主檔 .tsx / .spec.md)/ D.2(*.stories.tsx)/ D.3(*.tsx)三段範圍的聯集,不改行為
+# @replay-path-suffixes: .tsx .spec.md
+case "$FILE_PATH" in *.tsx|*.spec.md) ;; *) exit 0 ;; esac
 
 WORST=0
 CONTEXT_MESSAGE=""

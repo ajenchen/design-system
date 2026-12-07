@@ -9,6 +9,7 @@
  * 作法對齊既有的 scripts/test-fast-scroll-gate-policy.mjs。
  *
  *   node scripts/test-hover-latency-policy.mjs
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:7190341b0a95
  */
 import { readFileSync } from 'node:fs'
 import { countCallSites } from './lib/gate-reachability.mjs'

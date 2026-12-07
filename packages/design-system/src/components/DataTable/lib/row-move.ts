@@ -10,6 +10,15 @@
 /** 搬到目標列的哪裡:之前 / 之後(同一層)/ 放進去(成為它的最後一個子列) */
 export type DataTableRowMovePosition = 'before' | 'after' | 'inside'
 
+/**
+ * 列 ⋯ 選單裡的一個搬移項:上移 / 下移 / 移到…(「移到…」只有樹狀模式才有)。DataTable `rowMoveActions` 陣列的元素
+ * (2026-12-06,BL-257 (e);同 TreeView `TreeMoveAction`,值 = 選單項的 `data-row-move-item`)。
+ */
+export type DataTableRowMoveAction = 'up' | 'down' | 'move-to'
+
+/** 預設全放,順序 = 選單原本的順序(上移、下移、移到…) */
+export const DEFAULT_ROW_MOVE_ACTIONS: readonly DataTableRowMoveAction[] = ['up', 'down', 'move-to']
+
 /** 最上層的上層(表格沒有一列是它) */
 export const ROW_TREE_ROOT = ''
 

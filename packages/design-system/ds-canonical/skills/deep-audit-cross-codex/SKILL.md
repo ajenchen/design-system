@@ -2,6 +2,9 @@
 name: deep-audit-cross-codex
 description: Provider-neutral workflow for two isolated no-sample audits under one inventory and rubric. Use only when the task or deliverable explicitly requests independent review; material governance, release, or design-system scope alone does not trigger it.
 ---
+<!-- @implements AGENTS.md#Independent second opinion 「**只有 task／deliverable 明確要求時才啟動**」 sha:892c341a1cd9 -->
+<!-- @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板;**禁**途中逐元件問」 sha:899ed713ee1e -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M31 「啟動後 primary author 先完成獨立 Phase A，再由 resolver 選出不同 provider、不同 context、read-only、已認證的 peer」 sha:93d0c754eb00 -->
 
 # Cross-provider deep-audit workflow
 

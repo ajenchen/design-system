@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「依 lock 安裝、驗簽、執行 hooks-off check」 sha:480ed6c4c496
 // Fresh consumer bootstrap shared by local shells and hosted setup-script environments.
 // It installs only the committed lock, authenticates registry signatures, then executes the
 // exact installed provider-neutral checker with native hooks disabled. SessionStart never calls it.

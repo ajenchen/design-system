@@ -378,6 +378,21 @@
         "rationale": "一排 assist chip(訊息附件以外)= 會換行的語意清單(ul/ol 同時寫 role=\"list\",每顆包 li),間距 4 與 AgentMessage 附件列同值。只認這一個結構:手刻 div、沒寫 role=\"list\"、間距不是 gap-1、清單裡有非 assist 的 Chip,一律照擋。",
         "rationale_path": "packages/design-system/src/components/Chip/chip.spec.md「一排 assist chip(訊息附件以外)」; packages/design-system/src/components/AgentPanel/agent-panel.spec.md「4. AgentMessage(訊息)」附件列"
       },
+      "chain": {
+        "seam_utilities": ["gap-2"],
+        "remove_button_components": ["Button", "ItemInlineActionButton"],
+        "remove_button_flags": ["dismiss"],
+        "remove_icon_props": ["startIcon", "icon"],
+        "remove_icon_module": "lucide-react",
+        "remove_icon_names": ["X", "XIcon", "LucideX", "Trash", "TrashIcon", "LucideTrash", "Trash2", "Trash2Icon", "LucideTrash2", "CircleX", "CircleXIcon", "LucideCircleX", "XCircle", "XCircleIcon", "LucideXCircle"],
+        "framed_utilities": ["border"],
+        "framed_region_values": ["bounded"],
+        "add_row_components": ["Button"],
+        "add_icon_names": ["Plus", "PlusIcon", "LucidePlus", "CirclePlus", "CirclePlusIcon", "LucideCirclePlus", "PlusCircle", "PlusCircleIcon", "LucidePlusCircle"],
+        "panel_body_components": ["SurfaceBody", "PopoverContent", "PopoverBody"],
+        "rationale": "一串的判準(什麼算一串、縫用多少、什麼不算)只住規格(rationale_path),本格只列寫入檢查拿得出的結構證據:帶 gap-2 的元素本身直排(flex + flex-col)、寫死間距只有 gap-2;直屬子元素全是同一個 .map( 的回傳(元素本身就是回傳值),最後可以多一個不是 map 產生的「加一筆」那排(add_row_components 帶 remove_icon_module 匯入的 add_icon_names 圖示,或一層只包 add_row_components、其中至少一顆是加一筆的 div / span);或直屬子元素剛好是 [一串, 加一筆那排](SortableList 的列只能放在它裡面)。每一筆要拿得出「有框或帶移除鈕」的證據:筆本身帶 framed_utilities / data-layout-region=framed_region_values,或筆的子樹裡有 remove_button_components 帶 remove_button_flags,或 remove_icon_props 的值 / 子元素是從 remove_icon_module 匯入的 remove_icon_names;筆是同一個檔案裡定義的元件時看那個元件回傳的元素。一串單獨是 panel_body_components 的主內容時縫是 tight、不是 8,不放行:元素本身就是 panel_body_components,或一路往上每一層除了它只有加一筆那排、直到 panel_body_components(中途碰到別的內容、有框的一層或另一串裡的一筆就不算單獨)。元素本身或它的祖先是一個控件的選項群組(title_block 的 option_group_components / option_group_roles)不是一串。一串的每一筆(map 回傳的元素,或同檔元件回傳的根元素)自己橫排 flex + 對齊時,列內 gap-1 / gap-2 同清單的一列。拿不出上述結構證據(筆是別的檔的元件、圖示從別處匯入、兩個 map、混了別的元素)一律照擋。",
+        "rationale_path": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md 總原則 ③ 第 3 條「一串」(縫:元件規格沒定的預設 8;單獨是貼著內容的面板的主內容 → tight)、第 4 條「不算一串」"
+      },
       "title_block": {
         "spacing_utilities": ["gap-2", "mt-2", "mb-2"],
         "heading_elements": ["h2", "h3", "h4", "h5", "h6"],
@@ -403,7 +418,7 @@
         "rationale": "標題塊 = 標題字列 → 它一對一標示、自己有框、外面沒有文字標籤的內容,固定 8。只認三種寫法:兩者同包一層 flex flex-col gap-2(直屬子元素剛好是 [標題 / 標題列, 有框內容])、標題(或標題列)上的 mb-2 + 緊接的下一個兄弟是有框內容、有框內容上的 mt-2 + 緊接的上一個兄弟是標題(或標題列);同一對只能由一邊給(mb-2 的下一個兄弟不得再帶 mt-2,反之亦然)。標題 = h2–h6 或 text-h2–text-h6。標題列採白名單:直屬子元素剛好一個標題,其餘只准無框的 Button(照 Button 自己的解析規則 button.tsx:`dismiss` → text;寫了 variant 照寫的,只認字面值 \"text\" / \"link\";沒寫 variant 時 `iconOnly` → text、其餘 → tertiary = 有框)、ⓘ 元件 InfoTooltip、<a>,以及只包這些的 span / Tooltip 外層;標題列裡可以再有一層不帶框的 div / span 分組(例:左群「標題 + ⓘ」、右群無框鈕),組裡的子元素同樣只准標題與上述准放物、全列合計剛好一個標題 —— 其他任何元素(段落、清單、輸入控件、Chip、有框按鈕…)都讓那一列不算字(有框按鈕的標題列算有框控件列 → tight)。標題列自己的 gap-1 / gap-2(flex + 對齊,不是 flex-col)是列內微距(標題 ↔ ⓘ 4px,info-tooltip.spec.md「與旁邊文字的距離」)。有框內容只看元素本身:DataTable(bordered={false} 除外)、Input(搜尋列)、Calendar(flush 貼邊除外;不貼邊時格子區有框)、role=toolbar / search、自己帶 border、data-layout-region=\"bounded\";開關外框的參數寫成運算式(不是字面 true / false)時無法證明有框,照擋;選項卡群組 = 元素本身是 RadioGroup / CheckboxGroup 或 role=radiogroup / group,而且直屬子元素每一張都自己帶 border。同一行混入別的寫死間距、或不是 8,一律照擋(標題與有框內容只看結構上相鄰,不看相隔幾行)。",
         "rationale_path": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md 規則 3「標題塊(標題 + 它標示的有框內容)」"
       },
-      "rationale": "gap-1/2 只在 JSX 結構證據(帶這個間距的元素自己的開標籤、直屬子元素、子樹與祖先鏈;不看往下 / 往上幾行、不借同一行別的元素)可機械證明為 inline item/control、semantic homogeneous list、toolbar、layoutSpace rule-5 grouped horizontal fields(結構:帶間距的元素本身是欄位群組、直屬子元素至少兩個是欄位或包著欄位)、或一排 assist chip(assist_chip_row)時是固定 micro geometry;只有 inline-flex 的 class 字串(含 const 字串)直接看 class。一般 flex/grid/section gap-1/2 仍屬 macro 候選並阻擋；同行混入 p-/m-/space-* magic 也不能被 micro 證據隱藏。",
+      "rationale": "gap-1/2 只在 JSX 結構證據(帶這個間距的元素自己的開標籤、直屬子元素、子樹與祖先鏈;不看往下 / 往上幾行、不借同一行別的元素)可機械證明為 inline item/control、semantic homogeneous list、toolbar、layoutSpace rule-5 grouped horizontal fields(結構:帶間距的元素本身是欄位群組、直屬子元素至少兩個是欄位或包著欄位)、一排 assist chip(assist_chip_row)、或 layoutSpace 總原則 ③ 第 3 條的一串(chain:縫 gap-2 與每一筆自己那一列)時是固定 micro geometry;只有 inline-flex 的 class 字串(含 const 字串)直接看 class。一般 flex/grid/section gap-1/2 仍屬 macro 候選並阻擋；同行混入 p-/m-/space-* magic 也不能被 micro 證據隱藏。",
       "rationale_path": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md L240-249,L265-284;packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md L869-900; packages/design-system/src/components/Button/button.spec.md L87-122; packages/design-system/src/components/Chip/chip.spec.md「一排 assist chip(訊息附件以外)」",
       "spec_registered_patterns": [
         {

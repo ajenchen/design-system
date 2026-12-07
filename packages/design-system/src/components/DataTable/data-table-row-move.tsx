@@ -9,8 +9,9 @@ import { RowMoveMenuItems, useRowMoveItems } from './data-table-row-move-dialog'
  * 列的搬移項 —— 「上移 / 下移」,樹狀模式(`onRowMove`)另有「移到…」(開對話框選上層與位置)。
  *
  * 放進產品自己 `rowActions` 裡的 ⋯ `DropdownMenuContent`;自己知道是哪一列、每一項能不能用(停用時帶原因),不用傳參數。
+ * 放哪幾項、什麼順序照 DataTable `rowMoveActions`(預設全放;同 TreeView `moveActions` 之於 `TreeItemMoveItems`)。
  * 拖曳的單指標替代路徑(WCAG 2.2 2.5.7):開了 `enableRowDrag` 又傳了 `rowActions` 時,⋯ 選單裡要放它;沒傳 `rowActions` 時 DS 自動補一顆只有這幾項的 ⋯。
- * 這一列不能搬(子列但沒開 `enableSubRowDrag`、表格沒開列拖曳或沒有寫回回呼)→ 什麼都不畫。
+ * 這一列不能搬(子列但沒開 `enableSubRowDrag`、產品的 `getRowCanDrag` 回 false、表格沒開列拖曳或沒有寫回回呼)或 `rowMoveActions={[]}` → 什麼都不畫。
  *
  * ```tsx
  * rowActions={(task) => (
@@ -28,5 +29,5 @@ import { RowMoveMenuItems, useRowMoveItems } from './data-table-row-move-dialog'
 export function DataTableRowMoveItems() {
   const resolved = useRowMoveItems()
   if (!resolved) return null
-  return <RowMoveMenuItems items={resolved.items} labels={resolved.labels} />
+  return <RowMoveMenuItems items={resolved.items} labels={resolved.labels} actions={resolved.actions} />
 }

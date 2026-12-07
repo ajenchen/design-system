@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements AGENTS.md#本專案 AI 治理核心 「**巢狀 instruction 只准補充 scope,不得複製本檔**:Codex 由 repo root→cwd 合併 `AGENTS.md`,**整條鏈必守預設 32KiB**(超過會靜默截斷」 sha:546c6e389690
+// @implements AGENTS.md#Rule Index 「Rule Index(編對應檔案前必先讀)」 sha:9920ec32f630
 /**
  * @gate-contract
  *   保證: AGENTS.md / CLAUDE.md 的 bootstrap 結構完整 —— A1 root→最深 package scope 的指令鏈 ≤ 32KiB(Codex 靜默截斷上限)、
@@ -46,6 +48,7 @@ const ROOT = rootIndex === -1 ? process.cwd() : path.resolve(process.argv[rootIn
 const errors = []
 const A = path.join(ROOT, 'AGENTS.md')
 const C = path.join(ROOT, 'CLAUDE.md')
+// @value-source: AGENTS.md:6 「**整條鏈必守預設 32KiB**」
 const CODEX_PROJECT_DOC_MAX_BYTES = 32 * 1024
 const PACKAGE_AGENTS_SOURCE = path.join(ROOT, 'scripts/package-role-sources/AGENTS.package.md')
 const PACKAGE_CLAUDE_SOURCE = path.join(ROOT, 'scripts/package-role-sources/CLAUDE.package.md')

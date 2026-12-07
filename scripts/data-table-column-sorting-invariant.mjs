@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「**Column type 是資料行為的預設合約。** 指定 type 自動獲得對齊 / 渲染 / 排序 / 篩選行為」 sha:c7a4f4e908b5
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「| select / multiSelect | **選項順序**(欄的 `meta.options` 陣列順序 = 下拉選單裡的順序」 sha:c7a4f4e908b5
 /**
  * @gate-contract
  *   保證: DataTable 頁面上**真的**照欄型排序(components/DataTable/lib/column-sorting.ts;data-table.spec.md「七、Column Type」排序表)——

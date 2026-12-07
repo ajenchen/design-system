@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:d90629eb3dd4
  * @gate-contract
  *   保證: 消費端照 DS `package.json` 的範圍(不用鎖檔)第一次安裝會拿到的依賴版本上,RANGE_LATEST_LANE 的每支瀏覽器閘都綠 ——
  *        也就是「DS 測的版本 = 消費端拿到的版本」(BL-214 (C));lane 涵蓋每一支用 ds-source-harness 的閘(新閘沒歸類就紅),
@@ -80,6 +81,9 @@ export const RANGE_LATEST_LANE = [
 export const NOT_IN_LANE = {
   'ds-range-latest-root.mjs': '本檔(造樹與跑 lane 的工具,不是閘)',
   'section-gap-invariant.mjs': '要 storybook 建置(讀 storybook-static/index.json 找範例),不是只讀原始碼就能量的閘',
+  // 2026-12-07(0.1.0-beta.161 rangefix):BL-279(9c640cfc)把等證據的天花板 WAIT_CAP_MS 收成只住 ds-source-harness 一份,這支因此 import 它 ——
+  // 沒歸類 → CI 第 8、9 輪 verify-browser-range-latest 在造樹前就紅(註解被 GitHub 依位元組截斷,錯誤行看不到;經過見 ci-tail-keep-annotations.mjs 檔頭)
+  'select-tab-leave-invariant.mjs': '要 storybook 建置(--build 預設 storybook-static,開範例量 Tab 走法);從 ds-source-harness 只借常數 WAIT_CAP_MS,不打包原始碼、不認 --root',
 }
 
 /** lane 歸類的問題(空陣列 = 齊全) */

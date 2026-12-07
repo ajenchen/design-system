@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「兩者出自同一個 mirror 產生器,同版本逐位元相同(`package-lock.json` 除外)」 sha:480ed6c4c496
  * test-product-template-init.mjs — 產品 repo 兩個入口的等價閘(clean-room 差分比對)
  *
  * @gate-contract

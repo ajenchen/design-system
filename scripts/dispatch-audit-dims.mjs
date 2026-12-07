@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Design System Audit 「本檔 = N-dim **registry SSOT**(N 以 `node scripts/dispatch-audit-dims.mjs` 輸出為準,禁 hardcode」 sha:1f4541a06db2
 // dispatch-audit-dims.mjs — Mechanical auto-generate audit dim dispatch list from SKILL.md SSOT
 //
 // 2026-05-23 ship per user verbatim「這些所有infra的增刪改,在我叫你deep audit cross codex時,你應該也會自動叫他按照最新增刪改的稽核流程進行稽核才對吧」

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`run-gate-meta-tests.mjs`(一次性 disposable snapshot 內執行 paired mutation tests)」 sha:f836f1d3c682
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fake-green-ratchet 「Gate meta-tests execute in a disposable snapshot whose caller bytes, modes, types and Git state are fingerprinted before and after.」 sha:8e8c2feb89e1
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {

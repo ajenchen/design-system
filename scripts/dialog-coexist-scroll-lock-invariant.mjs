@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「並存時**舞台鎖捲動**(它對宿主其餘部分仍然是 modal),**常駐區自己的捲動照常**。」 sha:fb5a5ca9e53f
  * @gate-contract
  *   保證: Dialog 與常駐區並存(`persistentElements`)時,**舞台鎖捲動、常駐區自己的捲動照常**;沒傳 persistentElements 的一般 modal
  *         照舊鎖(dialog.spec.md「並存」→「捲動」;待辦總帳 OE13,user 2026-09-29 原話「第二題照你建議」—— 建議由 AI 提出、user 採納)。
@@ -36,6 +37,7 @@ const MODAL_STORY = 'design-system-components-dialog-展示--open-snapshot'
 /** 每次合成滾輪的 deltaY(px)。 */
 export const WHEEL_DELTA = 300
 /** 撐高量(px):把舞台 / 文件撐到一定可捲。 */
+// @value-role: fixture — 把舞台 / 文件撐到一定可捲的撐高量,是造情境的輸入
 const TALL_PX = 3000
 /** scrollTop 連續靜止幾個影格才讀(與其他瀏覽器閘同量級)。 */
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)

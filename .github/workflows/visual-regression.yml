@@ -1,8 +1,12 @@
+# @implements AGENTS.md#canonical-decision-authority 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章」 sha:36610fbebfe3
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:f8f952edefa6
+# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
 name: Visual Regression
 
 # Scheduled/manual monitor for curated Ubuntu pixel baselines. It is not a
-# required PR check, so a truthful red result does not block the five-step
-# release path. Non-main branches can also request a rebake with their own
+# required PR check: one red run does not block the five-step release path; 2 consecutive
+# non-green runs with no open backlog item naming this file stop release:auto before merge
+# (BL-279 rule-placement.md「觸發層級」T3). Non-main branches can also request a rebake with their own
 # copy of this file by changing the rebake request (see the push trigger).
 
 on:
@@ -42,7 +46,8 @@ on:
   #     reason / requestedAt,由 scripts/visual-rebake-request.mjs 驗證後寫進 GITHUB_ENV(見下方 job env 的優先序說明);
   #     拍的樹永遠是被推上去的那個 commit。
   #   · 信任與 repository_dispatch 同一層:能推分支的人本來就有 contents 寫入權;permissions 仍只有 contents: read,沒有 secret。
-  #   · 套用:審核包 → user 逐張「可以改」→ scripts/apply-approved-baselines.mjs(只換核准且 sha256 對得上的那幾張)。
+  #   · 套用:審核包 → 核准清單 → scripts/apply-approved-baselines.mjs(只換核准且 sha256 對得上的那幾張)。核准兩種:user 逐張說「可以改」,
+  #     或已拍板的 UI/UX 決定造成、歸因只來自該決定 commit 的圖(BL-310,AI 依決定套用;驗不過的照舊逐張給 user)。
   push:
     branches-ignore: [main]
     paths:
@@ -62,9 +67,14 @@ concurrency:
   group: ${{ github.event_name == 'push' && format('visual-regression-push-{0}', github.ref) || format('visual-regression-{0}-{1}', github.event_name, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
+# 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot):步驟仍照
+# `bash --noprofile --norc -eo pipefail` 跑(與原本的 `bash -eo pipefail {0}` 等價)、輸出原樣、結束碼原樣;
+# 依據與邊界見 scripts/ci-tail-keep-annotations.mjs 檔頭「shell 模式」。退回 bash 的 job 各自寫明理由
+#(簽出前就有 run 步驟 / 沒簽到 repo 根);有 working-directory 的步驟自帶往上退回 repo 根的路徑。
+# 由 infra/governance/test/ci-workflow-scope.test.mjs「任何 CI 步驟失敗都留下 check-run 註解」逐 job 斷言。
 defaults:
   run:
-    shell: bash -eo pipefail {0}
+    shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
   # push 觸發只代表「可能有請求」;這個輕量 job 判定這次推送是不是給**這條分支**的重拍請求(見檔頭 push 的說明)。
@@ -74,6 +84,10 @@ jobs:
   rebake-gate:
     name: Rebake request gate(只在 push)
     if: ${{ github.event_name == 'push' }}
+    # 稀疏簽出只拿三個檔(下方),註解 shell 的腳本不在裡面 → 退回原本的 bash(檔頭 defaults 註解)
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -125,7 +139,7 @@ jobs:
       REFERENCE_REF: ${{ inputs.reference_ref || github.event.client_payload.reference_ref || '' }}
       # 要拍的樹:按鈕 / API 沒給就是觸發當下的 commit(github.sha;排程與空 payload 都落到這裡 = 拍預設分支)
       TARGET_REF: ${{ inputs.target_ref || github.event.client_payload.target_ref || github.sha }}
-    timeout-minutes: 60  # ~124 curated scenarios × screenshot + diff;update_baseline 時多一次參考 commit 的建置與重拍
+    timeout-minutes: 90  # ~124 curated scenarios × screenshot + diff;update_baseline 時多一次參考 commit 的建置與重拍;另加主題 × 密度矩陣 580 張(本機 997 秒,2026-12-07)
 
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -137,6 +151,8 @@ jobs:
           # 2026-09-23 run #294:歸因要跑 `git log <reference>..HEAD -- <元件目錄>`,淺層簽出(預設 depth 1)沒有那段歷史。
           fetch-depth: 0
           # 拍 TARGET_REF 那棵樹(分支或 commit;預設 = 觸發當下的 commit)。歸因區間仍是 REFERENCE_REF..HEAD,HEAD 就是它。
+          # 這棵樹的 scripts/ci-tail-keep-annotations.mjs 也是本 job 每一步的 shell(檔頭 defaults):要拍的樹得是 0.1.0-beta.161
+          # 以後的 —— 與下方 visual-audit 輸出接 ci-tail-keep-annotations 的前提相同(更舊的樹本來就跑不過那幾步)。
           ref: ${{ env.TARGET_REF }}
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -229,6 +245,7 @@ jobs:
         run: npm run build:lib 2>&1 | tail -10
 
       - name: Build Storybook
+        id: build-storybook
         run: npm run build-storybook 2>&1 | tail -5
 
       # 分隔線幾何是「算出來幾 px」的不變式:class 完全相同也可能算出不同長度
@@ -241,7 +258,15 @@ jobs:
         if: ${{ env.UPDATE_BASELINE != 'true' }}
         run: |
           # Auto-start storybook static server inside visual-audit.mjs
-          npm run visual-audit -- --scope=all 2>&1 | tail -40
+          npm run visual-audit -- --scope=all 2>&1 | node scripts/ci-tail-keep-annotations.mjs 40
+
+      # 深度稽核 dim 51「Theme-density visual matrix」:計畫 visual-theme-density-matrix 那一行逐字照跑(2026-12-07 BL-279 trig2b)。
+      # PR 裝不下(本機 997 秒;PR 只准 --scope=changed 一種形狀,infra/governance/test/ci-workflow-scope.test.mjs ALLOWED_VISUAL_AUDIT)→ 照 rule-placement.md T4
+      # 改排程跑同一份、紅照 T3 升級。矩陣模式寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell)。
+      # 跟上一步的像素比對互不連坐:上一步紅了這一步照跑(兩個不同的訊號),Storybook 沒建好才不跑。
+      - name: Theme × density matrix(deep audit dim 51)
+        if: ${{ !cancelled() && env.UPDATE_BASELINE != 'true' && steps.build-storybook.outcome == 'success' }}
+        run: node scripts/visual-audit.mjs --static --scope=all --matrix=theme-density
 
       # ── 手動重拍 baseline(update_baseline)──────────────────────────────────────────────
       # 「新拍的圖」不等於「對的圖」,重拍要證三件事(2026-09-22):
@@ -260,6 +285,8 @@ jobs:
       - name: Recapture the reference commit in the same container
         if: ${{ env.UPDATE_BASELINE == 'true' }}
         working-directory: reference
+        # 參考樹是較舊的 release、沒有這支腳本;用要拍那棵樹(repo 根)的,路徑往上退一層(同下方 $GITHUB_WORKSPACE/scripts/…)
+        shell: node ../scripts/ci-tail-keep-annotations.mjs --shell {0}
         run: |
           # 2026-09-23 run #291:參考樹用它自己八月的治理程式裝依賴,撞到之後才登記的弱點(baseline-browser-mapping
           # 2.10.43)照設計 fail closed —— 歷史樹永遠無法滿足今天的弱點資料庫。改用 HEAD 的治理程式對參考樹安裝
@@ -282,19 +309,19 @@ jobs:
           # 條件成立,整條紅。「HEAD 有、參考沒有」是正常的產品演進不是儀器壞掉:參考樹只拍它自己有的場景(用它建好的
           # storybook-static/index.json 過濾今天的清單),差集由歸因報告標 new-scenario。index 空或過濾後一則不剩會拒絕。
           node "$GITHUB_WORKSPACE/scripts/visual-manifest-intersect.mjs" --index storybook-static/index.json --manifest scripts/visual-assertions.json --out scripts/visual-assertions.json
-          node scripts/visual-audit.mjs --static --scope=all --update-baseline 2>&1 | tail -40
+          node scripts/visual-audit.mjs --static --scope=all --update-baseline 2>&1 | node "$GITHUB_WORKSPACE/scripts/ci-tail-keep-annotations.mjs" 40
           mkdir -p "$RUNNER_TEMP/reference-baseline"
           cp infra/governance/baseline/visual/curated/*.png "$RUNNER_TEMP/reference-baseline/"
           echo "reference baseline: $(ls "$RUNNER_TEMP/reference-baseline" | wc -l) files"
       - name: Recapture curated baselines(update_baseline)
         if: ${{ env.UPDATE_BASELINE == 'true' }}
         run: |
-          npm run visual-audit -- --scope=all --update-baseline 2>&1 | tail -20
+          npm run visual-audit -- --scope=all --update-baseline 2>&1 | node scripts/ci-tail-keep-annotations.mjs 20
       - name: Instrument stability —— re-diff right after recapture must be clean
         if: ${{ env.UPDATE_BASELINE == 'true' }}
         run: |
           # 剛寫入的 baseline vs 立刻再拍一次:必須 0 張超標,否則渲染器仍在浮動,這批 baseline 不可信
-          npm run visual-audit -- --scope=all 2>&1 | tail -12
+          npm run visual-audit -- --scope=all 2>&1 | node scripts/ci-tail-keep-annotations.mjs 12
       - name: Attribute recaptured baselines against the reference(same renderer)
         id: attribution
         if: ${{ env.UPDATE_BASELINE == 'true' }}
@@ -304,7 +331,7 @@ jobs:
             --old-dir "$RUNNER_TEMP/reference-baseline" \
             --since-ref "$REFERENCE_REF" \
             --out .git/governance-runtime/evidence/visual/baseline-diff
-          cat .git/governance-runtime/evidence/visual/baseline-diff/summary.md | head -60
+          sed -n 1,60p .git/governance-runtime/evidence/visual/baseline-diff/summary.md
       # 審核包(2026-10-14 R3):user 拍板的對象是「已提交的基準 → 新圖」,不是「參考 commit 重拍 → 新圖」。
       # 歸因(上一步)回答「為什麼變」;這一步回答「換下去會變哪幾張」,逐張附 before / after / diff 與前後 sha256。
       # 歸因紅了(suspicious / unmapped …)也照樣建包上傳 —— 否則 user 連要查哪幾張都看不到;job 仍然是紅的,

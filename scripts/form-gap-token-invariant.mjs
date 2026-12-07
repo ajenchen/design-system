@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Field/field-group.spec.md#FieldGroup — 多 Field 垂直堆疊 「**欄位垂直間距 = `--layout-space-loose`,不開放 per-instance 選檔。**」 sha:36aaa983b79a
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#親疏 3 級 「| **跨範疇 + parallel / independent** | form fields stack(parallel inputs)」 sha:aad55ee70adc
  * 表單欄位垂直間距 = `--layout-space-loose`,不開放逐一選檔(2026-09-12;出處 = AI 建議、user 採納,
  * user 當天原話「照你建議並確保整個 ds 都有 ssot,不要有任何偏移」—— `components/Field/field-group.spec.md`「欄位垂直間距」的出處更正)
  *

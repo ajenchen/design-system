@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#二、標準結構 「**對齊方向的決定**：操作列有標題時，標題在左、按鈕靠右（最常見）。操作列沒有標題時，按鈕靠左」 sha:31b999703c18
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「先對所有可見業務按鈕做全局排序：`primary > secondary > tertiary > text`；靠右對齊時 primary 在業務層最右，靠左對齊時 primary 在業務層最左」 sha:3ce3bf188f18
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「同 variant 內，danger 排在非 danger 之後（遠離主要焦點）」 sha:3ce3bf188f18
+// @implements packages/design-system/src/components/Button/button.spec.md#垂直排列 「**最希望被點擊的按鈕放最上方**——視覺動線由上往下。」 sha:4baed58fa866
 /**
  * @gate-contract
  *   保證: DS 裡每一列按鈕(stories / 元件原始碼 / 範本裡的 ButtonGroup、手寫 flex 按鈕列、Dialog / Sheet / Popover / Surface footer、

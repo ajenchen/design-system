@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#連點保護 「點列的文字時,這一下若是**同一列的連點**,只處理選取(冪等)、**不開合**」 sha:abb1815f80b7
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#步驟導覽樹 「`Enter` / `空白鍵` = **到那一步**(選取),永遠不開合」 sha:3d3d804386fb
  * @gate-contract
  *   保證: 真的 DS TreeView 步驟導覽樹(storybook-static 的 test-only「步驟導覽契約夾具」與展示層「步驟引導」),用真滑鼠、真觸控、真鍵盤量:
  *        點沒有自己頁面的大步驟的文字 → 到第一個子步驟並只展開、焦點跟過去(A2),在捲動框裡也捲到看得到;什麼都不會變 → 開合(D);
@@ -63,6 +65,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const FIXTURE = 'design-system-components-treeview-展示--step-navigation-contract'
 const SHOWCASE = 'design-system-components-treeview-展示--stepper'
 /** 連點保護的時間窗(tree-step-navigation.ts STEP_REPEAT_CLICK_WINDOW_MS)。每個手勢之前與上一下點擊隔開超過它,手勢彼此不會被當成同一串 */
+// @value-source: packages/design-system/src/components/TreeView/tree-view.spec.md:204 「離上一下不到 **500 毫秒**(`STEP_REPEAT_CLICK_WINDOW_MS`)」
 const WINDOW_MS = 500
 
 requireFreshStorybookBuild(BUILD, [

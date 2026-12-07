@@ -160,7 +160,11 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    TreeView 指標放下與鍵盤移入 / 移出(`Cmd/Ctrl+Shift+→ / ←`、列 ⋯ 的搬移項)都念 `movedToParent`;修前 TreeView 指標念「到『X』」、
    鍵盤念「已將『X』移入『Y』」「已將『X』移出到『Y』之後,第 n 層」,同一件事三種講法。同一層裡重排的句子(之前 / 之後)不變。
    一個欄位兩種寫法、沒有第二個欄位(2026-12-05 合回點 6 收斂:兩包各自加了一套,改成同一個 `destination`;讀屏聽到的字兩邊都沒變)。
-   閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id / 落點是自己不念 / 之前之後 / 目的地容器,突變對照組)。
+   **寫回要等結果**(2026-12-06,BL-257 (b)【AI 推導,工程】):產品的寫回回呼回 Promise 時,呼叫端的 `getOutcome` 回 `'pending'` —— 放下那一刻不念
+   (`createDragAnnouncements().onDragEnd` 回 `undefined`,同 `onDragOver` 回 `undefined` = 不念),polite 區域留著前一句;結果出來呼叫端念:
+   寫進去了 `announceMoved(outcome)`(與同步放下同一句)、沒寫進去 `announceUnchanged()`(「未變更順序」)。沒寫進去 = 回 `false`、Promise 解成 `false`
+   或被拒絕(DataTable `onRowMove` / `onRowReorder`,`../../src/components/DataTable/data-table.spec.md` Row drag「產品自己的規則」)。
+   閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id / 落點是自己不念 / 之前之後 / 目的地容器 / 寫回要等結果,突變對照組)。
 
 ## Collision canonical
 

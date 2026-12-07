@@ -1,9 +1,11 @@
 ---
 name: codify-principle
-description: User 提出新設計原則 → auto 5-layer artifact generation pipeline。將原則文字自動轉化為 SSOT canonical text + hook scaffold + audit dim + scaffold update + memory entry,依 rule-placement Level 1–9 taxonomy 放入正確 home。對齊 M14 + M19。Invoke when user says「我想加一條設計原則 X」「新原則 Y」「ensure X always」OR auto-recognize trigger phrase。本 skill 把 reactive markdown rule 升級成 proactive principle-to-artifact generator。
+description: User 提出新設計原則 → auto 5-layer artifact generation pipeline。將原則文字自動轉化為 SSOT canonical text + hook scaffold + audit dim + scaffold update + memory entry,依 rule-placement Level 1–9 taxonomy 放入正確 home。對齊 M14 + M19。Invoke when user says「我想加一條設計原則 X」「新原則 Y」(user 主動叫;「確保 / ensure」這類字樣的機械觸發歸 /ensure-canonical)。本 skill 把 reactive markdown rule 升級成 proactive principle-to-artifact generator。
 ---
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/codify-principle/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M14 「每次 canonical / 設計決策 / 新 rule 結論時必執行 5-layer pipeline ≥ 3 層落地」 sha:025e5ffdc52f -->
+<!-- @implements AGENTS.md#治理 canonical 「**加規則前必過 3 題**:(1) 既有 Meta-Pattern／近親 spec／canonical chapter 命中 → append pointer 不新寫」 sha:5b250d674330 -->
 
 # Codify Principle Skill — 原則 → 5-layer artifacts auto-generator
 

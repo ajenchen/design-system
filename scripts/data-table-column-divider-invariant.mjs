@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#五、Header vs Body 的視覺區隔 「| Header 分隔線 | 僅 header 區域（上下留 padding） | 一般非 frozen 欄位之間 |」 sha:9ec7164f1dd9
 /**
  * @gate-contract
  *   保證: 表格裡每一條「一般非 frozen 欄邊界」的表頭短線,長度與垂直位置彼此完全一致;任何一條缺席或長度不同就紅。

@@ -248,6 +248,7 @@
             "field_group_roles",
             "field_control_elements",
             "assist_chip_row",
+            "chain",
             "title_block",
             "rationale",
             "rationale_path",
@@ -307,6 +308,40 @@
                 "wrap_utilities": { "$ref": "#/$defs/tokenArray" },
                 "item_component": { "$ref": "#/$defs/nonEmptyString" },
                 "item_variant": { "$ref": "#/$defs/nonEmptyString" },
+                "rationale": { "$ref": "#/$defs/nonEmptyString" },
+                "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
+              }
+            },
+            "chain": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seam_utilities",
+                "remove_button_components",
+                "remove_button_flags",
+                "remove_icon_props",
+                "remove_icon_module",
+                "remove_icon_names",
+                "framed_utilities",
+                "framed_region_values",
+                "add_row_components",
+                "add_icon_names",
+                "panel_body_components",
+                "rationale",
+                "rationale_path"
+              ],
+              "properties": {
+                "seam_utilities": { "$ref": "#/$defs/tokenArray" },
+                "remove_button_components": { "$ref": "#/$defs/tokenArray" },
+                "remove_button_flags": { "$ref": "#/$defs/tokenArray" },
+                "remove_icon_props": { "$ref": "#/$defs/tokenArray" },
+                "remove_icon_module": { "$ref": "#/$defs/nonEmptyString" },
+                "remove_icon_names": { "$ref": "#/$defs/tokenArray" },
+                "framed_utilities": { "$ref": "#/$defs/tokenArray" },
+                "framed_region_values": { "$ref": "#/$defs/tokenArray" },
+                "add_row_components": { "$ref": "#/$defs/tokenArray" },
+                "add_icon_names": { "$ref": "#/$defs/tokenArray" },
+                "panel_body_components": { "$ref": "#/$defs/tokenArray" },
                 "rationale": { "$ref": "#/$defs/nonEmptyString" },
                 "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
               }

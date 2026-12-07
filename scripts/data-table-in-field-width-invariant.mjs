@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十之一、放進 Field 「在 Field 裡**寬 = 控件列寬**、與上下的輸入框同寬,欄寬再照「六之二」長滿;產品不用寫 `w-full`。consumer 的 `className` 照樣蓋得過(要窄就寫寬度)。不在 Field 裡不受影響。」 sha:92d5b9f92d3e
  * @gate-contract
  *   保證: DataTable 放進 Field 當控件時是整塊控件,**表格最外層的寬 = Field 控件列的寬**(與上下的輸入框同寬),欄寬再長滿
  *         (data-table.spec.md「十之一、放進 Field」;field.spec.md「Control area:Inline vs Block」;BL-123)。
@@ -39,6 +40,7 @@ const SUM_TOL_PX = 1
 
 export const FIXTURE_STORY = 'design-system-components-datatable-展示--in-field-width-contract'
 export const DIALOG_STORY = 'design-system-components-dialog-展示--resize-while-open'
+// @value-role: fixture — 夾具 consumer-width 那格寫的 w-80 換成 px;值跟著夾具走,容差另有 EDGE_TOL_PX
 const CONSUMER_WIDTH_PX = 320 // 夾具 consumer-width 那格的 `w-80`
 /** 對照組注入的樣式(修前:控件列裡的表格依內容寬);以 data-gate-control 標記,量之前先確認它真的在頁面上 */
 const CONTROL_MARK = 'data-table-in-field-width'

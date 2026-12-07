@@ -1,4 +1,5 @@
 /**
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical 「internal 元件/pattern **不進** `packages/design-system/src/index.ts`」 sha:736c48b8992c
  * @gate-contract
  *   保證: root barrel(packages/design-system/src/index.ts)恆等於本產生器的輸出 —— 公開元件 / pattern 具名出口,internal 單元、
  *         `<camel>Meta`、標 @internal 的符號一律不進 root front-door;tokens / hooks / lib 這些 `export *` 來源同樣遵守 @internal
@@ -75,7 +76,7 @@ function pascalToKebab(name) {
 
 /** memo: absPath → Map<name, { kind: 'value'|'type', origin: '<declFile>#<name>' }>
  *  origin = 宣告點 identity — 同一 declaration 多路徑 re-export(如 ICON_SIZE 由
- *  patterns/element-anatomy 宣告、tokens/uiSize/icon-size.ts mirror)不是碰撞;
+ *  tokens/uiSize/icon-size.ts 宣告、patterns/element-anatomy re-export)不是碰撞;
  *  不同宣告同名才是(fail-loud)。對齊 ES module spec「star-export 同 binding 不 ambiguous」。*/
 const moduleExportsCache = new Map()
 /** 檔頭標模組層 @internal 的檔(absPath);供輸出註解分辨「模組層」與「每個出口各自標」 */
@@ -315,8 +316,8 @@ function hasInternalMarker(dirPath) {
 
 // 全 barrel 名字碰撞防線(named re-export 下,跨 module 同名不同宣告 = tsc 重複 export 錯;
 // 舊 `export *` 語義是「二義名靜默雙雙消失」— 收窄後改 fail-loud,API 消失必須被看見)。
-// 同 origin(同一 declaration 多路徑 re-export,如 ICON_SIZE/RowSize 由 element-anatomy 宣告、
-// tokens/uiSize/icon-size.ts mirror)= 合法,不算碰撞(ES spec:same binding 不 ambiguous)。
+// 同 origin(同一 declaration 多路徑 re-export,如 ICON_SIZE/RowSize 由 tokens/uiSize/icon-size.ts 宣告、
+// patterns/element-anatomy re-export)= 合法,不算碰撞(ES spec:same binding 不 ambiguous)。
 const nameOwner = new Map() // name → { ownerLabel, origin }
 const collisions = []
 function registerStarNames(entries, ownerLabel) {

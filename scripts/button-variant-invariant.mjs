@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `primary` + `danger` | **立即且不可逆**」 sha:ab81c12b435d
+// @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認」 sha:ab81c12b435d
+// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」 sha:cba0ebee242e
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed |」 sha:3ce3bf188f18
 /**
  * @gate-contract
  *   保證: 全 DS 的 <Button> 照 button.spec.md / action-bar.spec.md 選變體 —— R1 danger 必附 explicit variant;R2 / R3 對話框類 footer 的動作鈕

@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「全 DS **唯一一張**層級表(SSOT):`packages/design-system/src/` 裡每一處 `z-*` utility、`zIndex`、`z-index` 都登記在這裡」 sha:6f909bfc3d2c
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列的**數字**值 ≤ 20(變數值見下兩條);全域列逐列遞增、每列一個值。」 sha:6f909bfc3d2c
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列用**變數**(值由項目數決定、沒有上限)時,那一列必須自成疊放脈絡(`isolate`)把它圈住」 sha:6f909bfc3d2c
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「與 Toast 重疊時,提示在上、整塊看得到」 sha:bbada863d381
  * @gate-contract
  *   保證: 全 DS 只有一張疊放順序表(tokens/elevation/elevation.spec.md「疊放順序」),而且程式與它一致、真的照它疊:
  *        S(靜態)packages/design-system/src 每一處 z 值都登記在表上(值 + 成員檔)—— `z-*` utility、`zIndex` 物件鍵 / 簡寫 / JSX 屬性、
@@ -346,7 +350,7 @@ if (STATIC_ONLY || (!SELFTEST && failed > 0) || (SELFTEST && (redBy['S-ctl'] || 
 // ── R 真建置 ───────────────────────────────────────────────────────────────
 const { startA11yStaticServer } = await import('./lib/a11y-static-server.mjs')
 const { startDialogCoexistenceFixture, FixtureInstrumentError } = await import('./lib/dialog-coexistence-fixture.mjs')
-const { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } = await import('./lib/launch-browser.mjs')
+const { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, settleAfterInteraction, STORY_WAIT_CAP_MS, StoryRenderInstrumentError } = await import('./lib/launch-browser.mjs')
 
 const root = path.resolve(REPO, arg('static', 'storybook-static'))
 requireFreshStorybookBuild(root, [
@@ -393,11 +397,11 @@ const CONTROL_Z = { old: '999999999', low: '44' }
 /** 只在量的那一刻:讓 Toast 與提示吃指標(modal 開著時 body 是 pointer-events:none),不碰 z-index / 位置 */
 const HIT_CSS = '[data-sonner-toaster],[data-sonner-toaster] *,[data-radix-popper-content-wrapper],[data-radix-popper-content-wrapper] *{pointer-events:auto!important}'
 /**
- * 每一個等待的天花板(30 秒 = openStory 每段等待的預設)。成功與否一律由**元素本身**決定(Toast 出現、提示出現、Dialog 卸載、
+ * 每一個等待的天花板(= openStory 每段等待的預設,只讀 lib/launch-browser.mjs 的 STORY_WAIT_CAP_MS 那一份)。成功與否一律由**元素本身**決定(Toast 出現、提示出現、Dialog 卸載、
  * 面板換成浮層、sonner 的暫停旗標、版面連續 10 個影格靜止),天花板只在訊號永遠不來時才用得到 —— 放寬不會造成假綠,
  * 只讓慢的機器多等一會兒(M32 第四題:機器慢不能讓閘紅)。
  */
-const WAIT_MS = 30_000
+const WAIT_MS = STORY_WAIT_CAP_MS
 /** 重現慢機器:`--cpu-throttle=N`(CDP Emulation.setCPUThrottlingRate;4–6 約等於 GitHub ubuntu runner)。預設 1 = 不降速 */
 const CPU_THROTTLE = Number(arg('cpu-throttle', 1))
 

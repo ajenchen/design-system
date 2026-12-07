@@ -275,7 +275,7 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 
 `endIcon` 不應放動詞性圖示（如 Download、Trash2），否則使用者會誤以為右側有獨立的第二個操作。按下去不開下一層(直接執行)的鈕不放箭頭(例:ProfileCard 語音通話直接撥出,BL-044)。
 
-**下拉箭頭的尺寸**(user 2026-11-28「箭頭尺寸那題確認過可以符合我們ds一致的設計語言且不違背世界級的設計就照你建議」,核准 C;BL-043):箭頭盒 xs / sm / md **10px**、lg **12px**(主圖示 16 / 20 不變,箭頭 ÷ 主圖示 0.625 / 0.6,在研究查證的比例範圍 0.42–0.625 內;研究原文與逐家出處同上列);線粗不隨箭頭盒變細:xs / sm / md 1.33px、lg 1.67px(= Lucide 預設 2 / 24 × 主圖示 16 / 20;Lucide `absoluteStrokeWidth`)。決策頁 C 寫「線粗維持 1.33px(跟主圖示同粗)」,但主圖示經 `styles/base.css` `.lucide[stroke-width='2']` 覆寫成 1.75,實畫 1.17 / 1.46px —— 箭頭比主圖示略粗,「同粗」前提不成立(2026-12-06 knowledge-prune 查證,要不要改成真的同粗待 user 決定,見 governance/backlog/items.json BL-270);顏色跟字同色(不調淡 —— item-anatomy.spec.md「Icon 色彩原則」的 `fg-muted` 只管選單列與欄位)。主圖示、字、內距、間距不動。常數 `tokens/uiSize/icon-size.ts` `DISCLOSURE_INDICATOR_SIZE` / `DISCLOSURE_INDICATOR_STROKE_PX`;Chip(固定 sm → 10)與 TabsTrigger(endIcon 是箭頭時)同一套。
+**下拉箭頭的尺寸**(user 2026-11-28「箭頭尺寸那題確認過可以符合我們ds一致的設計語言且不違背世界級的設計就照你建議」,核准 C;BL-043):箭頭盒 xs / sm / md **10px**、lg **12px**(主圖示 16 / 20 不變,箭頭 ÷ 主圖示 0.625 / 0.6,在研究查證的比例範圍 0.42–0.625 內;研究原文與逐家出處同上列);**線粗 = 旁邊主圖示的實畫線粗**,不隨箭頭盒變細:xs / sm / md 1.17px、lg 1.46px(= 主圖示的線粗 1.75 / 24 × 主圖示 16 / 20 —— 主圖示經 `styles/base.css` `.lucide[stroke-width='2']` 從 Lucide 原廠 2 調細成 1.75、等比縮放;箭頭用 Lucide `absoluteStrokeWidth` 鎖同一個像素值)。出處:user 2026-12-06「箭頭跟旁邊主圖示同粗就沒問題」(定案乙,BL-270;0.1.0-beta.154–160 是 1.33 / 1.67px,當時拿原廠 2 算、漏了 base.css 調細,箭頭比主圖示略粗);顏色跟字同色(不調淡 —— item-anatomy.spec.md「Icon 色彩原則」的 `fg-muted` 只管選單列與欄位)。主圖示、字、內距、間距不動。常數 `tokens/uiSize/icon-size.ts` `DISCLOSURE_INDICATOR_SIZE` / `DISCLOSURE_INDICATOR_STROKE_PX`;Chip(固定 sm → 10)與 TabsTrigger(endIcon 是箭頭時)同一套。
 
 ### 溢出選單
 

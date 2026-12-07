@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// @gate-contract(2026-12-07 BL-279 trig2b:從夜間 harness 接進 PR CI governance-control-plane;讀寫本機 ~/.codex 的真查仍不在 PR)
+//   保證: check-codex-freshness 在封閉的 CLI / 設定 / 證據傳輸下抓得到 Codex 本機轉接設定的漂移,而且還原乾淨
+//   紅: 在暫存 HOME 的 .codex/config.toml 與證據檔注入漂移(配對突變)卻沒被抓到、或還原後不一致 → assert 丟錯、exit 1
+//   綠: 未注入時判一致、exit 0;全部在 mkdtemp 夾具裡跑(HOME 指向夾具),不碰使用者的 ~/.codex、不連網,重跑結果相同
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import {

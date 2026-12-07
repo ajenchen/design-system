@@ -41,6 +41,9 @@
 #   2. Scope 擴 DS source(packages/design-system/src tsx/ts):原整段 skip 讓 DS 內 marker 不受 justification
 #      約束;現 DS 跑 justification gate 但跳過 ≥3/≥5 數量 gate(DS 有大量 legit exception 避免誤殺）。
 #   3. MARKER_RE 廣化(M7/M34 broad):@<x>-allow 家族用廣義 regex 自動納管,免 enum drift。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「空理由在任何數量都擋;consumer 每檔 ≥3 種 / ≥5 個、每個 apps/<name> 10 個 = 超過額度」 sha:921321c025de
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {

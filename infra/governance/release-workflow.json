@@ -46,7 +46,10 @@
         "protected-main-merge",
         "protected-main-readback"
       ],
-      "gate": "user-release-consent"
+      "gate": "user-release-consent",
+      "stops": [
+        "defense-escalation-untracked"
+      ]
     },
     {
       "id": "publish",
@@ -169,7 +172,8 @@
       "provider": "netlify",
       "site": "ajenchen-design-system",
       "pullRequestPattern": "https://deploy-preview-{number}--{site}.netlify.app/",
-      "branchPattern": "https://{branchSlug}--{site}.netlify.app/"
+      "branchPattern": "https://{branchSlug}--{site}.netlify.app/",
+      "statusContextPattern": "netlify/{site}/deploy-preview"
     }
   },
   "releaseConsent": {

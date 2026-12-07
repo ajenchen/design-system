@@ -4,7 +4,8 @@
  *   保證: knowledge-prune 收尾驗證器 validate-knowledge-prune-run.mjs 真的會因為報告缺段、缺數字、Prune-Items 對不上而紅,
  *         而且段名是從 Phase 5 報告範本讀的,不是寫死在驗證器裡(2026-11-18 合回第一波時接進 PR 必過 CI,原本只在夜間 harness);
  *         --commits-only 的標記與 auto(2026-11-20 WP-21,ci.yml 每支 PR 跑 `--commits-only auto`)也照宣告運作 ——
- *         標記是 HEAD 的祖先時只檢查標記之後的 commit,不是祖先時照原區間檢查、不報錯;auto 的 base 依 CI / GITHUB_BASE_REF 取
+ *         標記是 HEAD 的祖先時只檢查標記之後的 commit,不是祖先時照原區間檢查、不報錯;auto 的 base 依 CI / GITHUB_BASE_REF 取;
+ *         Phase0-After 第四格(memory 索引條數,2026-12-07 BL-017 D8-01)在 tree 裡的範本寫了佔位字之後必填、四格後面不得接字
  *   紅: (a)–(i) 每一項各拿掉一段 → 驗證器 exit 1 並點名缺的那一段 / ID / commit;範本段名改掉 → 原本齊全的報告紅在新段名;
  *       同一個區間拿掉標記 → 紅在標記之前那一則壞訊息;標記之後的壞訊息、旁支標記(不在祖先鏈)下的壞訊息 → 照樣紅;
  *       auto 在 PR 形狀與 CI push 形狀下遇到不合格的 prune commit → 紅,找不到 base → exit 2;
@@ -14,9 +15,9 @@
  *   不保證(已知放行漏洞,WP-02 反駁者探針有跑、沒列入必修,至今未修;要不要修由排程決定 —— 下面每條都對過 validate-knowledge-prune-run.mjs 現行程式):
  *     P5 理由寫「省工」「context budget」會被放行(BANNED_REASONS 只有「下次再做 / 時間不夠 / 下個 session」三句,:78);
  *     P7「Phase0-After: 203/58/31983 待量」這種數字後面接了字也會被放行(PHASE0_FORMAT 沒有結尾錨點,:88);
- *     P8「沒做 —— 無」被當成有理由(只檢查拿掉標點後是不是空的,「無」一個字就過,:535);
- *     P10「Retired」段的項目數沒有和 Retire rate 的 N 比對(只擋「一項都沒列、N 卻 > 0」,:464)。
- *     另有一個誤紅風險 P9:已經做完的那一列,描述裡只要出現「下次再做」字樣就紅(禁用語對每一列整行比對,:544)。本測試的紅面不涵蓋這五格。
+ *     P8「沒做 —— 無」被當成有理由(只檢查拿掉標點後是不是空的,「無」一個字就過,:555);
+ *     P10「Retired」段的項目數沒有和 Retire rate 的 N 比對(只擋「一項都沒列、N 卻 > 0」,:484)。
+ *     另有一個誤紅風險 P9:已經做完的那一列,描述裡只要出現「下次再做」字樣就紅(禁用語對每一列整行比對,:564)。本測試的紅面不涵蓋這五格。
  *
  * meta-test for validate-knowledge-prune-run.mjs —— 兩面對照組:
  *   綠面:同一份齊全的 fixture(報告 + findings + snapshot + 一個拋棄式 git repo)必須 exit 0,而且印得出它真的讀到了資料
@@ -376,6 +377,21 @@ try {
     expectRed('fix(knowledge-prune …) 只有 Prune-Items、缺 Phase0-After', run(scoped.root, ['--commits-only', `${scoped.shas[0]}..HEAD`]), 'i', [short(scoped.shas.at(-1)), 'Phase0-After'])
     const badFormat = makeRepo('i-format', [...BASE_COMMITS, { files: { 'docs/e.md': 'e\n' }, message: 'prune(knowledge-prune D9-01): 數字沒量\n\nPrune-Items: D9-01\nPhase0-After: 待量\n' }])
     expectRed('Phase0-After 不是三個數字', run(badFormat.root, ['--commits-only', `${badFormat.shas[0]}..HEAD`]), 'i', ['Phase0-After', '待量'])
+    // 第四格(memory 索引條數,session_start Check 8 的基準):那個 commit 的 tree 裡範本寫了佔位字之後才必填。
+    // 用真範本(同一個佔位字串從正本讀,換掉就讓下面「三格紅」那格失敗);BASE_COMMITS 的三格 commit 沒有範本 → 照三格驗(上面各綠格)。
+    const templateText = readFileSync(TEMPLATE, 'utf8')
+    if (!templateText.includes('<memory 索引條數>')) throw new Error('對照組沒改到東西:正本範本沒有「<memory 索引條數>」')
+    const TEMPLATE_IN_REPO = 'packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md'
+    const withMemoryCell = (name, phase0) => makeRepo(name, [...BASE_COMMITS, {
+      files: { [TEMPLATE_IN_REPO]: templateText, 'docs/e.md': 'e\n' },
+      message: `prune(knowledge-prune D8-01): memory 基準\n\nPrune-Items: D8-01\nPhase0-After: ${phase0}\n`,
+    }])
+    const threeCells = withMemoryCell('i-memory-3', '203/58/31983')
+    expectRed('範本寫了第四格之後,Phase0-After 只有三格', run(threeCells.root, ['--commits-only', `${threeCells.shas[0]}..HEAD`]), 'i', [short(threeCells.shas.at(-1)), '<memory 索引條數>'])
+    const trailing = withMemoryCell('i-memory-trailing', '203/58/31983/19 待量')
+    expectRed('第四格後面接了字(Check 8 讀不出)', run(trailing.root, ['--commits-only', `${trailing.shas[0]}..HEAD`]), 'i', [short(trailing.shas.at(-1)), '19 待量'])
+    const fourCells = withMemoryCell('i-memory-4', '203/58/31,983/19')
+    expectGreen('範本寫了第四格之後,四格都是數字', run(fourCells.root, ['--commits-only', `${fourCells.shas[0]}..HEAD`]), ['✅ (i)'])
     const p2Declared = makeRepo('i-p2', [...BASE_COMMITS, {
       files: { 'docs/e.md': 'e\n' },
       message: PRUNE_MESSAGE('prune(knowledge-prune D9-01 D9-02): 兩個 P2 塞進同一個 commit', 'D9-01, D9-02', 'Prune-Priority: P2E\n'),

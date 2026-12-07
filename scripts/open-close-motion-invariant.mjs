@@ -1,5 +1,10 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:ce6bdc6611c5
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:ce6bdc6611c5
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」 sha:7f7ca0354293
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「外框在 `--motion-duration-surface` 250ms 內從舊寬滑到新寬,曲線 `--motion-easing-standard`(兩頭緩:開始慢、中間快、結束慢),中心不動、左右同時長 / 收。只宣告在 `motion-safe:` 底下」 sha:9cb50cb863e6
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「寬度不另外過渡(打開時不會從 0 寬長出來)」 sha:9cb50cb863e6
  * @gate-contract
  *   保證: 全 DS 由 data-state 驅動的開合動畫(浮層進出場:Tooltip / Popover / HoverCard / DropdownMenu 含子選單 / Dialog / Sheet / FileViewer
  *         的遮罩與本體;原地展開收合:TreeView / Accordion / AgentPanel 思考塊)—— (E) 收起動畫跑完的那一刻,收起後的樣子由 CSS 撐住:
@@ -70,10 +75,12 @@ const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const ONLY = arg('only', '')
 // 收尾晚到多久:200ms ≈ 12 格(rAF 16.7ms)。research 的對照組用 50ms 已重現 4 格整段長回來;這裡取寬,讓「至少取到一格」在慢機器上也成立。
+// @value-role: control-injection — 注入的收尾晚到量(重現長回來的情境,取寬讓慢機器也至少取到一格),不是判定門檻
 const HANDOFF_DELAY_MS = 200
 // 「計時器晚到」那幾格(enter case 的 lateTimers):同一次事件派送裡排下的第 n 個同長(≥ 100ms)計時器晚 (n − 1) × 這麼多毫秒才跑。
 // 40ms ≈ 2.4 格:夠外層提示繪製並掛上監聽(實驗 tmp/bl076:120ms 時 4/4 次外層開了又被關),又短到「開著」可能一格都沒被輪詢看到 ——
 // 兩種都必須判成產品紅,不是儀器失效(下方 N0)。
+// @value-role: control-injection — 注入的計時器晚到量(lateTimers 情境),兩種結果都必須判成產品紅,不是判定門檻
 const LATE_TIMER_MS = 40
 const DS = 'packages/design-system/src'
 
@@ -114,10 +121,13 @@ const MEMBERS = [
   },
   {
     key: 'AgentPanel 思考塊', story: 'design-system-components-agentpanel-設計規格--state-behavior',
-    target: 'div[data-state] > button[aria-controls][aria-expanded] ~ [data-state]', exits: 1,
+    // 認觸發鈕只用 aria-expanded(收合 / 展開的語意本身)。2026-12-06 前多要求 [aria-controls]:@radix-ui/react-collapsible 1.2 起
+    // 觸發鈕只在打開時才給 aria-controls(1.2.2 dist/index.mjs:66;1.1.12 永遠給),收起後選擇器對不到 → 收起動畫被記成「已卸載」、
+    // 重開等不到(CI 47655181678,BL-233 換鎖檔)。那是拿「指向內容的屬性」代替「這是收合鈕」(M37)。
+    target: 'div[data-state] > button[aria-expanded] ~ [data-state]', exits: 1,
     prepare: null, chevron: true, // 「思考中」那一塊預設展開
-    close: async (p) => (await tagChevron(p, p.locator('button[aria-controls][aria-expanded="true"]', { hasText: '思考' }).first())).click(),
-    reopen: async (p) => (await tagChevron(p, p.locator('button[aria-controls][aria-expanded="false"]', { hasText: '思考' }).first())).click(),
+    close: async (p) => (await tagChevron(p, p.locator('button[aria-expanded="true"]', { hasText: '思考' }).first())).click(),
+    reopen: async (p) => (await tagChevron(p, p.locator('button[aria-expanded="false"]', { hasText: '思考' }).first())).click(),
   },
   {
     key: 'Dialog', story: 'design-system-components-dialog-展示--default', target: PORTALED, exits: 2,

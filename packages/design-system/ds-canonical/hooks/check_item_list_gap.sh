@@ -34,6 +34,9 @@
 # Exit:0 放行;2 擋(stderr 說明);70 量具本身壞了(parser / proposed state / 輸入)—— 不等於「沒違規」。
 # 依據:governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md(SSOT 必擋 + 逐行豁免;
 #       偵測不準就換確定性的量法)—— D4-02。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/src/components/FileItem/file-item.spec.md#List wrapper canonical 「**規則:gap 由「item 視覺密度」決定** —— rich form(有邊框 card)`gap-2`(8px,邊框不相黏);compact form `gap-1`(4px);`surface=upload-manager`(兩 mode)`gap-0`」 sha:ceff49600221
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {

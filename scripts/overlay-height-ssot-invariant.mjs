@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#浮層高度上限 「全 DS 只有一條公式 `capHeight(可用高, maxHeight)`:有 `maxHeight` 取兩者小的、沒有就是可用高 —— 使用端**只能往更矮調**,傳再大也不超出可用高」 sha:ca1d78f16557
  * @gate-contract
  *   保證: 浮層高度上限只有一份(`packages/design-system/src/tokens/elevation/elevation.spec.md`「浮層高度上限」;
  *         常數與公式住 `tokens/elevation/overlay-geometry.ts`:OVERLAY_AVAILABLE_HEIGHT / MODAL_AVAILABLE_HEIGHT / capHeight / OVERLAY_LIST_MAX_HEIGHT):

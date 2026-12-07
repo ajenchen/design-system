@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#disabled 「有原因的停用項:**方向鍵停得到、Enter / 空白 / 點擊不切換、值不變**;**滑過與聚焦出 Tooltip 說原因**」 sha:33f741548a79
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#邊界案例 「有原因的停用項:**鍵盤停得到、不能執行**」 sha:488876feec6b
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「↑ / ↓ / Home / End 停得到、Enter 不選;游標停到(鍵盤)立即、滑過照 Tooltip 延遲,原因出在選項右側、不蓋其他選項」 sha:74fd53a2a0c7
+ * @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#檢視先開一種 「停用的項目照畫在檢視切換裡、不能切過去;有原因的方向鍵停得到、滑過與聚焦出 Tooltip(上方)、讀屏念得到原因」 sha:74cd9492386b
  * @gate-contract
  *   保證: 「停用、但說明原因」的項目(`disabled` + `disabledReason`)在真瀏覽器裡照規格運作 —— SegmentedControl(BL-096,
  *         segmented-control.spec.md「狀態 › disabled」)、Calendar 檢視切換的停用項(calendar-parts.spec.md「檢視先開一種」)、
@@ -32,6 +36,10 @@ const report404 = () => { if (server.notFound.length) console.error('同源 404:
 const SELFTEST = process.argv.includes('--selftest')
 
 const STORY_SEGMENTED = 'design-system-components-segmentedcontrol-展示--disabled-reason-probe'
+// SegmentedControl(Radix toggle-group type="single")那一組單選鈕的外框:認「裝著這些 radio 的那一組」,不認某一版的 role 字。
+// toggle-group 1.1.11(DS 範圍 ^ 的下緣)輸出 role="group"(dist/index.mjs:107),1.2.2 起單選輸出 role="radiogroup"(dist/index.mjs:28;BL-233 鎖檔升版)。
+// 只認 group 的寫法在新鎖檔上 30 秒等不到 7 顆 radio → 儀器失效(2026-12-07 本機兩趟重現)。
+const RADIO_GROUP = ':is([role="group"], [role="radiogroup"])'
 const STORY_CALENDAR = 'design-system-components-calendar-展示--views-coming-soon'
 const STORY_MENU = 'design-system-components-dropdownmenu-展示--switch-items'
 const STORY_COMMAND = 'design-system-internal-command-展示--disabled-reason-with-own-description'
@@ -135,14 +143,14 @@ async function press(page, key) {
   await page.keyboard.press(key)
   await waitForFocusStable(page, { frames: 5 })
 }
-const checkedValue = (page, groupName) => page.evaluate((g) => {
-  const group = document.querySelector(`[role="group"][aria-label="${g}"]`)
+const checkedValue = (page, groupName) => page.evaluate(([g, container]) => {
+  const group = document.querySelector(`${container}[aria-label="${g}"]`)
   const on = group?.querySelector('[role="radio"][aria-checked="true"]')
   if (!on) return null
   const clone = on.cloneNode(true)
   for (const hidden of clone.querySelectorAll('[hidden]')) hidden.remove()
   return on.getAttribute('aria-label') ?? clone.textContent?.trim()
-}, groupName)
+}, [groupName, RADIO_GROUP])
 
 async function applyMutant(page, mutant) {
   if (!mutant) return
@@ -157,7 +165,7 @@ async function runOnce(page, mutant) {
   {
     // ── SegmentedControl:文字組「清單 / 看板(停用、沒原因)/ 時間軸(停用、有原因)/ 行事曆」+ 只有圖示組「靠左 / 置中 / 靠右(停用、有原因)」──
     await openStory(page, storyUrl(STORY_SEGMENTED), {
-      waitFor: () => document.querySelectorAll('[role="group"] [role="radio"]').length === 7,
+      waitFor: (container) => document.querySelectorAll(`${container} [role="radio"]`).length === 7, waitForArg: RADIO_GROUP,
       settleFrames: 5, notFound: server.notFound,
     })
     await applyMutant(page, mutant)

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements AGENTS.md#自主執行 canonical 「**SSOT auto-sync invariant**:跨 file 數字禁 hardcode 多處」 sha:303cd4a664a8
  * 同名數值常數不得在不同檔案有不同值(2026-09-12)
  *
  * ## 為什麼需要

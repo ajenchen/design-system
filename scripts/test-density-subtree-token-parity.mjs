@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/density/density.spec.md#Canonical 情境 3 「**保證:區塊裡每一顆 token = 整頁直接設成那個密度的值**」 sha:33a56a244d7c
+ * @implements packages/design-system/src/tokens/density/density.spec.md#同一個元素帶兩種屬性 「**明寫的單軸屬性勝過 `data-density`**」 sha:40ce8907bcbb
  * @gate-contract
  *   保證: 一塊用 data-density / data-ui-size / data-layout-space 換了密度的區塊,裡面每一顆 token 的值
  *        = 整頁直接設成那個密度時的值(逐 token 相等)。兩個方向都驗:寬鬆密度頁面裡鎖回標準密度、標準密度頁面裡局部放大。

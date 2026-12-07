@@ -218,8 +218,12 @@ const textOf = (value: unknown) => (typeof value === 'string' && value !== '' ? 
 const nameOf = (info: DragItemInfo | undefined) => textOf(info?.name)
 
 export interface DragAnnouncementArgs {
-  /** 讀取「這一趟到底有沒有 commit」。由呼叫端在自己的 onDragEnd 內設定。 */
-  getOutcome: () => DragOutcome | null
+  /**
+   * 讀取「這一趟到底有沒有 commit」。由呼叫端在自己的 onDragEnd 內設定。
+   * `'pending'` = 寫回還沒有結果(產品的寫回回呼回了 Promise):放下那一刻不念,結果出來後呼叫端用 `announceMoved` / `announceUnchanged` 念
+   * (2026-12-06 BL-257 (b),DataTable `onRowMove` / `onRowReorder`)。
+   */
+  getOutcome: () => DragOutcome | null | 'pending'
   /**
    * 被拖曳者的種類,用於 onDragStart / onDragCancel 的措辭。
    *
@@ -305,6 +309,8 @@ export function createDragAnnouncements({ getOutcome, kind, describe, sortable =
     },
     onDragEnd: () => {
       const outcome = getOutcome()
+      // 寫回還沒有結果 → 這一刻不念(undefined;呼叫端結果出來再念)
+      if (outcome === 'pending') return undefined
       // **關鍵**:沒 commit 就誠實說沒變,不能沿用 dnd-kit 的「已放到 X」。
       if (!outcome) return labels.unchanged
       return movedText(outcome, labels)
@@ -360,6 +366,11 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
    * 例:分頁列 Ctrl+Shift+Page Up / Page Down(`keyboard: 'tab-list'`)。
    */
   announceMoved: (outcome: DragOutcome) => void
+  /**
+   * 念「未變更順序」(放下後同一句;寫進同一個 polite 區域)。給寫回回呼回報失敗時用:非同步的結果出來、或選單搬移沒寫進去
+   * (2026-12-06 BL-257 (b),DataTable `onRowMove` / `onRowReorder`)。
+   */
+  announceUnchanged: () => void
 } {
   const [text, setText] = React.useState('')
   const [dragging, setDragging] = React.useState(false)
@@ -381,7 +392,8 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
       onDragStart: (e) => { setDragging(true); return speak(inner().onDragStart(e)) },
       // 回傳 undefined 的那一則(落點 = 自己)不寫 —— 區域裡留著提起句
       onDragOver: (e) => { const s = inner().onDragOver(e); return s === undefined ? '' : speak(s) },
-      onDragEnd: () => { setDragging(false); return speak(inner().onDragEnd()) },
+      // 回傳 undefined 的那一則(寫回還沒有結果)不寫 —— 結果出來由呼叫端 announceMoved / announceUnchanged 念
+      onDragEnd: () => { setDragging(false); const s = inner().onDragEnd(); return s === undefined ? '' : speak(s) },
       onDragCancel: (e) => { setDragging(false); return speak(inner().onDragCancel(e)) },
     }
   }, [])
@@ -404,5 +416,6 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
     [dragging],
   )
   const announceMoved = React.useCallback((outcome: DragOutcome) => { setText(movedText(outcome, labelsRef.current)) }, [])
-  return { accessibility, liveRegion, escapeLayer, dragging, announceMoved }
+  const announceUnchanged = React.useCallback(() => { setText(labelsRef.current.unchanged) }, [])
+  return { accessibility, liveRegion, escapeLayer, dragging, announceMoved, announceUnchanged }
 }

@@ -1,5 +1,9 @@
 #!/usr/bin/env node
+// @font-independent: Range 只取條件標籤字框的上下緣,比的是標籤與同一列控件的垂直對齊;不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「面板標題列 → 標題列底下第一個東西 = SurfaceBody 的上內距 = **`--layout-space-tight`**(標準密度 12 / 寬鬆密度 16)」 sha:9e13ae994ddc
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「框裡四段(框頂到第一條、條件之間、最後一條到「加入巢狀篩選」、那一排到框底)都是 8,上下一樣」 sha:9e13ae994ddc
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「群組 ↔ 群組 = SurfaceBody 的塊距 `--layout-space-tight`」 sha:9e13ae994ddc
  * @gate-contract
  *   保證: DataTable 篩選面板(與同一族的排序面板)的「標題列 → 第一個東西」、一串條目的韻律與巢狀群組的間距照 data-table.spec.md「L4 › 四、UI canonical」的「巢狀群組的間距」:
  *           T  巢狀面板(`mode="nested"`)標題列底 → 第一個灰底群組頂 = 面板 body 讀到的 --layout-space-tight

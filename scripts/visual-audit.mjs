@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements AGENTS.md#稽核 canonical 「git diff + direct consumer | `visual-audit --scope=changed`(default)」 sha:899ed713ee1e
  * @gate-contract
  *   保證: PR 改到的每個元件,其 `scripts/visual-assertions.json` 場景在真瀏覽器裡渲染成功(play() 不丟例外),
  *         且掛在場景上的幾何 / 顏色斷言(equalHeight / padding4Sided / gap / color;判定住 lib/visual-audit-geometry.mjs)
@@ -51,6 +52,8 @@
  *   --scope=component:NAME          單一元件全 story(e.g. component:DatePicker)
  *   --scope=all                     full DS-wide(release / token 大改 / 季度健檢)
  *   --urls=<csv>                    跑外部 URL(產品 app route,非 Storybook)
+ *   --extra-scenarios=<json>        另加幾則 Storybook story([{ id, file }],只拍圖、沒有斷言;給 user-review-page.mjs --measure
+ *                                   補拍沒有 curated 場景的範例檔。走同一條 Storybook 渲染與穩定截圖路徑,不改 curated 清單與基準圖)
  *
  * ── 使用 ──
  *   npm run visual-audit               # 自動啟 storybook + 跑 Layer A + 關閉(headless)
@@ -87,6 +90,7 @@ import {
   normalizeVisualInteraction,
 } from './lib/visual-audit-interaction.mjs'
 import {
+  assertionsForMatrixCell,
   judgeGeometryAssertion,
   normalizeGeometryAssertion,
   normalizeScenarioGlobals,
@@ -95,15 +99,16 @@ import {
 } from './lib/visual-audit-geometry.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { createRenderHealthMonitor } from './lib/storybook-render-health.mjs'
-import { visualAuditExitCode, emptyScopeVerdict } from './lib/visual-audit-exit-policy.mjs'
+import { visualAuditExitCode, emptyScopeVerdict, PIXEL_DIFF_PCT_BUDGET } from './lib/visual-audit-exit-policy.mjs'
+import { formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems } from './lib/visual-audit-annotations.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = join(__dirname, '..')
 const OUT_DIR = ensureRuntimeEvidenceDirectory({ repoRoot: PROJECT_ROOT, relativePath: 'visual/visual-audit' })
 const ASSERTIONS_PATH = join(PROJECT_ROOT, 'scripts/visual-assertions.json')
 const DEFAULT_STORYBOOK_URL = 'http://127.0.0.1:6006'
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md:69 「裝到的 7.1.0 預設 `threshold = 0.1`」 —— 這裡寫出來是為了比對報告印得出用的值,不是另訂
 const PIXEL_DIFF_THRESHOLD = 0.1 // pixelmatch threshold (0=strict, 1=loose)
-const PIXEL_DIFF_PCT_BUDGET = 0.5 // flag scenario if > 0.5% pixels differ from baseline
 
 // ── Args parse(支援 --flag 和 --key=value)─────────────────────────────────
 const ARG_LIST = process.argv.slice(2)
@@ -193,6 +198,7 @@ try {
   })
 } catch (err) {
   console.error(`[visual-audit] FATAL: scripts/visual-assertions.json 讀取/契約驗證失敗(${err.message})— fail-closed,不做內建 fallback`)
+  if (inGitHubActions()) console.log(formatInstrumentFailureAnnotation(`visual-assertions.json 讀取/契約驗證失敗:${err.message}`))
   process.exit(1)
 }
 
@@ -495,7 +501,9 @@ async function auditScenario(browser, scenario, opts = {}) {
     await page.screenshot({ path: screenshotPath, fullPage: false })
 
     const contrast = await scanContrast(page)
-    const geometry = await runGeometryAssertions(page, scenario.assertions)
+    // 矩陣模式:寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell);其他格略過的寫進 report
+    const cellAssertions = assertionsForMatrixCell(scenario, opts.matrixCell)
+    const geometry = await runGeometryAssertions(page, cellAssertions.applied)
 
     // ── axe-core a11y scan(2026-04-25,補 WCAG floor canonical 自動化)──
     // Canonical ladder(`# 稽核 canonical` 節)排序 WCAG 為 mechanical floor,但允許
@@ -577,6 +585,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       images,
       contrast,
       geometryViolations: geometry,
+      ...(cellAssertions.skipped.length ? { matrixSkippedAssertions: cellAssertions.skipped } : {}),
       a11yViolations,
       diff,
     }
@@ -724,12 +733,15 @@ async function main() {
 
   // Scope resolution 先做:scope=changed 的 base 解析錯(或沒改到任何元件)要在建 / 開 Storybook 之前就有裁決,
   // 不依賴 storybook-static 存不存在(2026-09-29;CLI 對照組在 scripts/test-visual-audit.mjs)。
-  const scopedScenarios = filterScenarios(ASSERTIONS.scenarios)
+  const extraScenarios = ARGS_KV['--extra-scenarios'] ? JSON.parse(readFileSync(ARGS_KV['--extra-scenarios'], 'utf8')).map(({ id, file }) => ({ id, file })) : []
+  if (extraScenarios.some((x) => typeof x.id !== 'string' || !/^[^/\\]+\.png$/.test(x.file ?? ''))) throw new Error('--extra-scenarios 每則要有 id 與 <名>.png')
+  const scopedScenarios = [...filterScenarios(ASSERTIONS.scenarios), ...extraScenarios]
   if (scopedScenarios.length === 0) {
     // 0 個 scenario:只有 scope=changed 可以合法地不適用,其餘是儀器失效(lib/visual-audit-exit-policy.mjs,2026-09-25 待辦總帳 C5)
     const empty = emptyScopeVerdict({ scope: SCOPE, urls: URLS })
     if (empty.exitCode) console.error(`[visual-audit] ✗ ${INSTRUMENT_FAIL_MARKER} ${empty.reason}`)
     else console.log(`[visual-audit] ${empty.reason}`)
+    if (empty.exitCode && inGitHubActions()) console.log(formatInstrumentFailureAnnotation(empty.reason))
     process.exitCode = empty.exitCode
     return
   }
@@ -757,6 +769,7 @@ async function main() {
     const ready = await waitForStorybook(storybookUrl, 5_000)
     if (!ready) {
       console.error(`[visual-audit] storybook 未跑(${storybookUrl})。加 --auto-start / --static 或傳 --storybook-url`)
+      if (inGitHubActions()) console.log(formatInstrumentFailureAnnotation(`storybook 未跑(${storybookUrl})`))
       process.exitCode = 1
       return
     }
@@ -889,6 +902,11 @@ async function main() {
     renderErrors: totalRenderErrors,
     diffErrors: totalDiffErrors,
   })
+  // 2026-12-07:GitHub Actions 下把讓結束碼變 1 的每一項印成 check-run annotation(判準不變,只是指名;
+  // 不變式「有指名行 ⇔ 結束碼 1」的判定表在 test-visual-baseline-review.mjs)。workflow 用 ci-tail-keep-annotations.mjs 保住這幾行。
+  if (inGitHubActions()) {
+    for (const line of formatVisualAuditAnnotations(visualAuditFailureItems(results, { updateBaseline: UPDATE_BASELINE, budgetPct: PIXEL_DIFF_PCT_BUDGET }))) console.log(line)
+  }
 }
 
 main().catch(async (err) => {
@@ -897,5 +915,6 @@ main().catch(async (err) => {
   } catch {}
   await stopStorybook()
   console.error(err)
+  if (inGitHubActions()) console.log(formatInstrumentFailureAnnotation(err?.message ?? err))
   process.exitCode = 1
 })

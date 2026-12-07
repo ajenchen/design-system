@@ -92,13 +92,31 @@ export interface ChromeHeaderProps
    * 與 tabsSlot 互斥(tabsSlot 啟動 column mode,本 prop 不生效)。
    */
   leadingRail?: React.ReactNode
+  /**
+   * 放 children 的那一列(header content row)的元素(2026-12-06 BL-253,0.1.0-beta.161)。
+   * 三種模式都指向 children 的直接父層:單列 = header 本身(與 `ref` 同一個元素);tabsSlot = 第一列;leadingRail = rail 右邊那一格。
+   * 用途:標題列要接 `useOverflowCollapse` 時把它的 `containerRef` 給這裡(action-bar.spec.md 七「量法」;hook 量容器的寬與直接子項)——
+   * 帶 tabsSlot 時 `ref` 是外層直向的 header,不是按鈕所在的那一列。命名與三重 test → header-canonical.spec.md「Layer 3」。
+   */
+  contentRowRef?: React.Ref<HTMLElement>
+}
+
+/** 把元素交給一個 ref(物件或函式;LinkInput setRef idiom,link-input.tsx#setRef) */
+function assignRef<T>(ref: React.Ref<T> | undefined, el: T | null) {
+  if (typeof ref === 'function') ref(el)
+  else if (ref) (ref as React.MutableRefObject<T | null>).current = el
 }
 
 export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
   (
-    { className, tabsSlot, leadingRail, children, ...props },
+    { className, tabsSlot, leadingRail, contentRowRef, children, ...props },
     ref,
   ) => {
+    // 單列模式 header 本身就是 content row:兩個 ref 都指向它(hook 一律呼叫,Rules of Hooks)
+    const singleRowRef = React.useCallback((el: HTMLElement | null) => {
+      assignRef(ref, el)
+      assignRef(contentRowRef, el)
+    }, [ref, contentRowRef])
     // Column mode(tabsSlot 提供時)— per W2 + W4
     // 2026-05-20:`<div>` → `<header>`(HTML5 sectional content 允許 multiple `<header>`,
     // page-level / sectional 都 a11y safe;統一 element contract 消除「何時用 header / 何時用 div」
@@ -112,6 +130,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
         >
           {/* Row 1:header content(固定高度,跟 single-row 模式同 visual)*/}
           <div
+            ref={contentRowRef as React.Ref<HTMLDivElement>}
             className={cn(
               'flex items-center gap-2',
               'h-[var(--chrome-header-height)]',
@@ -158,7 +177,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
             {leadingRail}
           </div>
           {/* Main:flex-1 + px-loose(沿用 header 既有左右 padding canonical)+ gap-2 */}
-          <div className="flex flex-1 items-center gap-2 min-w-0 px-[var(--layout-space-loose)]">
+          <div ref={contentRowRef as React.Ref<HTMLDivElement>} className="flex flex-1 items-center gap-2 min-w-0 px-[var(--layout-space-loose)]">
             {children}
           </div>
         </header>
@@ -168,7 +187,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     // Single-row(預設):沒有 tabsSlot = 沒有 tabs,header 自畫 border-b(W1)
     return (
       <header
-        ref={ref}
+        ref={singleRowRef}
         className={cn(
           'flex items-center gap-2 shrink-0',
           'h-[var(--chrome-header-height)]',

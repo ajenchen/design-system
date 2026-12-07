@@ -14,6 +14,8 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - `provider-surface-path`: Resolve legacy repository paths through generated views while treating ds-canonical as the semantic owner.
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
+<!-- @implements AGENTS.md#稽核 canonical 「| 2 Daily dev | bug / refactor / 文字改 | git diff + direct consumer | `visual-audit --scope=changed`(default) |」 sha:899ed713ee1e -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」 sha:0bdeb2e485e5 -->
 
 # Visual Audit — screenshot-based pixel-level 稽核
 

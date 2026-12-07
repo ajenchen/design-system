@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/tokens/typography/typography.spec.md#整頁預設字級 「**整頁預設字級 = `text-body`**:`../../styles/base.css` 的 `body` 規則寫 `font-size: var(--font-body-size)` 與 `line-height: 1.5`」 sha:1a0071b6db61
+ * @implements packages/design-system/src/tokens/typography/typography.spec.md#整頁預設字級 「**唯一住處就是那條規則**:DS 的元件外殼與浮層不另設「這一區的預設字級」」 sha:1a0071b6db61
  * @gate-contract
  *   保證: 整頁預設字級只有一個住處,而且就是 `text-body`(`packages/design-system/src/tokens/typography/typography.spec.md`「整頁預設字級」);
  *         浮層經 Portal 掛到 body 底下,沒自己設字級的內文吃到它,外殼不另設(`patterns/overlay-surface/overlay-surface.spec.md`「SurfaceBody」)。
@@ -42,9 +44,14 @@ const STATIC = resolve(ROOT, process.argv.find((a) => a.startsWith('--static='))
 const BASE_CSS = 'packages/design-system/src/styles/base.css'
 const TYPOGRAPHY_CSS = 'packages/design-system/src/tokens/typography/typography.css'
 /** typography.spec.md Token 表 `text-body` 那一列(14px / 1.5)。token 改值時規格、這裡、帳本一起改。 */
+// @value-source: packages/design-system/src/tokens/typography/typography.spec.md:44 「| `text-body`    | 14px      | 1.5         | ★ 主要內文基準 |」
 const EXPECT_FONT_PX = 14
-const EXPECT_LINE_PX = 21
+// @value-source: packages/design-system/src/tokens/typography/typography.spec.md:44 「| `text-body`    | 14px      | 1.5         | ★ 主要內文基準 |」
+const EXPECT_LINE_HEIGHT_RATIO = 1.5
+// 行高 px = 字級 × 行高倍數(14 × 1.5 = 21);兩個數都讀規格那一列,不另寫一個 21
+const EXPECT_LINE_PX = EXPECT_FONT_PX * EXPECT_LINE_HEIGHT_RATIO
 /** B1 / B2 量「繼承」用的 A/B 字級:任何一個不會跟 DS 字級撞的值 */
+// @value-role: fixture — B1 / B2 量「繼承」用的 A/B 字級,只要不撞 DS 字級;規格值另讀 EXPECT_FONT_PX
 const PROBE_PX = 20
 const NO_INHERITED = 'B1 一段繼承整頁預設的浮層內文都沒量到 —— 等於沒驗(範例都改成自帶字級了?換一則有沒帶 class 內文的浮層範例)'
 

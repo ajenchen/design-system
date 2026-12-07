@@ -4,6 +4,9 @@ import { lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
+  NPM_RUNTIME_DOWNLOAD_BACKOFF_MS,
+  NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT,
+  NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS,
   NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS,
   NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION,
   NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
@@ -382,24 +385,28 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 // 清單逐字相等」—— 上游 12-01T19:27Z 起一連發了 19 則、還在改範圍,同一時間不同機器(CDN)回的子集與合併出來的 range 都不同
 //(CI 7cb1e0a0:6 則 / <=7.5.24;CI b0e75479:6 則 / <=8.0.1;本機:19 則),整筆比對追不上。判法(assertRemediatedFinding 的 tar 分支):
 //   1. 節點 / isDirect / effects 照 tarFindingOnOurNodes 的性質判(兩個已知節點的非空子集,不列舉形狀)。
-//   2. finding.range 要涵蓋我們節點上的版本(修補層 NPM_RUNTIME_SECONDARY_OVERLAY_VERSION;內建那份鎖檔記原裝
-//      NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION 或修補層版本)—— 否則報告講的不是我們這兩份;range 字串本身不比。
+//   2. finding.range 要涵蓋我們節點上的版本(修補層 = **實際裝上的**修補層版本,由已驗的安裝 receipt 的 secondaryVersion 給;
+//      內建那份鎖檔記原裝 NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION 或修補層版本)—— 否則報告講的不是我們這兩份;range 字串本身不比。
 //   3. 每一則 via 都必須是通報物件(字串 = 經由別的套件,不該出現在 tar 這筆),而且:
-//      - 範圍不含修補層版本(只因鎖檔記原裝才報;磁碟上是修補層)→ 修補層已修,不需白名單(r292、ph3c);
-//      - 否則必須在 TAR_ADVISORY_DISPOSITIONS,source / url / 嚴重度逐字相符,並依 disposition:
+//      - 範圍不含修補層版本(只因鎖檔記原裝才報;磁碟上是修補層)→ 修補層已修,不需白名單(r292;修補層 7.5.24 起 ph3c 也是);
+//      - 否則必須在 tarAdvisoryDispositionsFor(裝上的修補層版本) 回的清單裡(TAR_ADVISORY_DISPOSITIONS,加上該版若是歷史釘版
+//        才有的 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS),source / url / 嚴重度逐字相符,並依 disposition:
 //          exposure-0    逐則實跑過、npm 11.19.0 的用法打不到(證據寫在該列);
 //          accepted-risk 實跑打得到 pacote 那條路、本版沒有可用的修正版;必須有 user 原話(userQuote 非空)且今天 ≤ expiresOn(以呼叫時的
 //                        「現在」判),兩者缺一 → 擋。原話只能由 user 給,AI 不得代填。
 //      不在白名單的新的一則一律擋:先照 round3 / round4 的方式逐則實跑,再決定放哪一類。
 //   4. finding.severity = via 裡最高的嚴重度(CDN 只回子集時跟著變)。
-// 修補層本版維持 7.5.22:升 7.5.24(真修 GHSA-ph3c)會讓既有下游裝不起來 —— 158 的契約檢查對 workspace(7.5.22)回
-// GOV-NPM-RUNTIME-001(round6 實跑)。160 起升級交易會把範本管的安全釘版對齊目標版範本(BL-194,verify-upgrade-evidence.mjs
-// alignTemplateSecurityPins),但 consumer 升級跑的是它 protected main 上的程式,所以 159 → 160 還沒有遷移;161 升 7.5.24 時
-// 要同時接受 7.5.22 為歷史釘版(round10)。ph3c 暫列 accepted-risk。
+// 修補層 0.1.0-beta.161 起 7.5.24(BL-194;真修 GHSA-ph3c),7.5.22 是歷史釘版(verified-exact-npm-runtime.mjs
+// NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS,理由寫在那裡:下游 160 → 161 由 160 的程式執行,釘版停在 7.5.22)。
+// TAR_ADVISORY_DISPOSITIONS 只收「對現行修補層仍會被報出」的列 —— 每一列的範圍都必須涵蓋現行修補層版本(scripts/test-setup-governance.mjs
+// 以真實稽核形狀的夾具逐列驗);修補層升版後不再被報出的列移到 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS、掛在仍會被報出的那個
+// 歷史版本底下。發布後的對照組 (f)(verify-fresh-consumer-from-packed-release.mjs selectAdvisoryControlRows)只拿本清單的放行列,
+// 所以拿掉的每一列在現行修補層上都會被報出 —— 不會出現「列還在、但已不被報出」而應紅卻綠(BL-194 第二步)。
 // tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
 // 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。
-// accepted-risk:user 2026-12-02(10 則)與 2026-12-03(xm6h / 9hmx,待辦 BL-212)的原話見各列 userQuote / quoteSource(都是有條件的同意);
-// 到期 2026-12-16 自動擋(待辦 BL-193)。
+// accepted-risk:user 2026-12-02(10 則)、2026-12-03(xm6h / 9hmx,待辦 BL-212)與 2026-12-05(9239)的原話見各列 userQuote /
+// quoteSource 前段(都是有條件的同意);到期 2027-01-13 自動擋(待辦 BL-193)。原本到期 2026-12-16,2026-12-06 user 同意延四週,
+// 延期的原話接在每列 quoteSource 後段(TAR_ACCEPTED_RISK_EXTENSION_2026_12_06),舊原話與出處照舊不動。
 const TAR_OVERLAY_ALIAS_NODE = `node_modules/${NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS}`
 const TAR_BUNDLED_NODE = 'node_modules/npm/node_modules/tar'
 const TAR_KNOWN_NODES = Object.freeze([TAR_OVERLAY_ALIAS_NODE, TAR_BUNDLED_NODE])
@@ -414,6 +421,9 @@ function tarFindingOnOurNodes(finding) {
   if (!effects || !(exactArray(effects, []) || exactArray(effects, ['npm']))) return false
   return !nodes.includes(TAR_BUNDLED_NODE) || exactArray(effects, ['npm'])
 }
+// 2026-12-06 延期(DS 0.1.0-beta.161 session,協調者轉達 user 原話;提案說「那 13 則」= 本版清單 12 列 accepted-risk + 歷史清單 7.5.22 的 ph3c):
+// 到期由 2026-12-16 改 2027-01-13。這一句接在那 13 列 quoteSource 的後段;前段是最初接受時的原話與出處,不改。
+const TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 = ';2026-12-06 DS 161 session 到期由 2026-12-16 延到 2027-01-13:user 原話「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」,回覆提案「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」;兩面對照見 governance/planning/2026-12-02-tar-advisories-evidence.md「round13(2026-12-06,user 同意延期到 2027-01-13)」'
 export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
   Object.freeze({ source: 1251052, url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', disposition: 'exposure-0',
     mechanism: 'UnpackSync 遇到失敗項目串流永不結束(只在 x({ sync: true }) 不帶 file / new UnpackSync())',
@@ -439,70 +449,88 @@ export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
   Object.freeze({ source: 1251106, url: 'https://github.com/advisories/GHSA-3wwj-8j6r-q339', severity: 'high', disposition: 'exposure-0',
     mechanism: '`sub/up->..` 之後 `esc->sub/up/..` 逃出解開目錄',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
-  Object.freeze({ source: 1251107, url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+  Object.freeze({ source: 1251107, url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: 'linkpath 是自己路徑上下層時路徑保留佇列互等,非同步解開永久卡住(PAX linkpath 可掛在一般檔上)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251113, url: 'https://github.com/advisories/GHSA-p96f-8xj2-g85p', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+  Object.freeze({ source: 1251113, url: 'https://github.com/advisories/GHSA-p96f-8xj2-g85p', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: '連續 PAX 標頭把項目藏在中繼資料裡,node-tar 會解出別的工具看不到的檔',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251114, url: 'https://github.com/advisories/GHSA-mpg7-vg3p-wc3m', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+  Object.freeze({ source: 1251114, url: 'https://github.com/advisories/GHSA-mpg7-vg3p-wc3m', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: 'PAX 值夾換行可偽造 path / size / linkpath',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251111, url: 'https://github.com/advisories/GHSA-rgjp-p5j7-w36x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+  Object.freeze({ source: 1251111, url: 'https://github.com/advisories/GHSA-rgjp-p5j7-w36x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: 'PAX 以換行切分、不依長度,可注入任意欄位',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251112, url: 'https://github.com/advisories/GHSA-qv2w-fc3h-pm27', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+  Object.freeze({ source: 1251112, url: 'https://github.com/advisories/GHSA-qv2w-fc3h-pm27', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: '中繼項目套用 PAX size,框架判讀與其他工具不同',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251110, url: 'https://github.com/advisories/GHSA-wpwg-r92p-fjjh', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+  Object.freeze({ source: 1251110, url: 'https://github.com/advisories/GHSA-wpwg-r92p-fjjh', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: '名稱 NUL 截斷不完整,非同步解開程序崩潰',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251116, url: 'https://github.com/advisories/GHSA-7c32-79xj-j3jp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+  Object.freeze({ source: 1251116, url: 'https://github.com/advisories/GHSA-7c32-79xj-j3jp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: '路徑保留記帳讓小封存吃光記憶體或 CPU(修正在 8.0.2)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251115, url: 'https://github.com/advisories/GHSA-ffhw-4r4q-5cwv', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+  Object.freeze({ source: 1251115, url: 'https://github.com/advisories/GHSA-ffhw-4r4q-5cwv', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: '全域 PAX 把 linkpath 注入每個項目(餵給 7c32 那條保留路徑)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251117, url: 'https://github.com/advisories/GHSA-72fp-85cc-g945', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+  Object.freeze({ source: 1251117, url: 'https://github.com/advisories/GHSA-72fp-85cc-g945', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: '沒有原生 zstd 的 Node 遇 4 位元組 zstd 魔術字程序崩潰(我們的 Node 24.14.0 有原生 zstd)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251118, url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '確保不影響下游安裝就照你建議',
-    quoteSource: '2026-12-02 DS session,回覆協調者:ph3c 要不要也限期接受到 12/16;條件「不影響下游安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
-    mechanism: 'PAX size=Infinity 讓後面的項目消失 / 重新打包時拋錯(修正在 7.5.24;本版修補層因下游遷移問題維持 7.5.22)',
-    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」與「為什麼本版不升 7.5.24」' }),
-  Object.freeze({ source: 1251319, url: 'https://github.com/advisories/GHSA-xm6h-2993-3ch9', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '可以正常建置不會因此被阻擋就照你建議',
-    quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」',
+  Object.freeze({ source: 1251319, url: 'https://github.com/advisories/GHSA-xm6h-2993-3ch9', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '可以正常建置不會因此被阻擋就照你建議',
+    quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: 'linkpath 段數不受 maxDepth 限制,PathReservations.getDirs() 平方級展開 → 無法攔截的 OOM(PAX linkpath 掛一般檔即可經 pacote 進保留路徑)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' }),
-  Object.freeze({ source: 1251320, url: 'https://github.com/advisories/GHSA-9hmx-4f52-v64x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '可以正常建置不會因此被阻擋就照你建議',
-    quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」',
+  Object.freeze({ source: 1251320, url: 'https://github.com/advisories/GHSA-9hmx-4f52-v64x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '可以正常建置不會因此被阻擋就照你建議',
+    quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: '比例上限內的解壓輸出無背壓緩衝、零長度項目無上限排隊 → 小封存吃光記憶體',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' }),
-  Object.freeze({ source: 1251643, url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '同意',
-    quoteSource: '2026-12-05 DS 160 session;回覆提案「tar 那則安全公告，同不同意比照前兩次，限期接受到 12/16，到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round11」',
+  Object.freeze({ source: 1251643, url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '同意',
+    quoteSource: '2026-12-05 DS 160 session;回覆提案「tar 那則安全公告，同不同意比照前兩次，限期接受到 12/16，到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round11」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: 'zstd / brotli 解壓在比例守門之前就把整段輸出配置進記憶體(tar 7.x 以魔術字自動辨識 zstd)→ 小封存吃到宣告大小的記憶體',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round11(2026-12-05,GHSA-9239:打得到 pacote,user 同意限期接受)」' }),
 ])
+// 歷史釘版才會被報出的列(鍵 = 歷史修補層版本;BL-194,0.1.0-beta.161)。修補層 7.5.24 真修 ph3c(範圍 >=7.0.0 <7.5.24),
+// 現行修補層上不再被報出,所以移出 TAR_ADVISORY_DISPOSITIONS;但下游 160 → 161 的升級交易跑 160 的程式、釘版留在 7.5.22,
+// 合併後 setup:all 以 161 的程式判,裝上的仍是 7.5.22 → ph3c 照樣被報出,必須照舊限期接受(同一句 user 原話、同一個到期日),
+// 否則就是升級後下游被擋(與該原話的條件「不影響下游安裝」相反)。161 → 162 由 161 的程式把釘版升到 7.5.24(升級交易依遷移後的樹建 runtime 套修補層,
+// verify-upgrade-evidence.mjs)之後,這一列不再被讀到。
+export const TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS = Object.freeze({
+  '7.5.22': Object.freeze([
+    Object.freeze({ source: 1251118, url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '確保不影響下游安裝就照你建議',
+      quoteSource: '2026-12-02 DS session,回覆協調者:ph3c 要不要也限期接受到 12/16;條件「不影響下游安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+      mechanism: 'PAX size=Infinity 讓後面的項目消失 / 重新打包時拋錯(修正在 7.5.24;現行修補層 7.5.24 已修,本列只給仍裝著歷史修補層 7.5.22 的下游)',
+      evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」與「round12(0.1.0-beta.161:修補層升 7.5.24)」' }),
+  ]),
+})
+/** 純函式:裝上的修補層版本適用的逐則清單 = 本版清單 + 該版若是歷史釘版才有的列(兩份都可注入,只給測試)。 */
+export function tarAdvisoryDispositionsFor(overlayVersion, {
+  dispositions = TAR_ADVISORY_DISPOSITIONS,
+  historical = TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
+} = {}) {
+  return [...dispositions, ...(Object.hasOwn(historical, overlayVersion) ? historical[overlayVersion] : [])]
+}
 const ADVISORY_SEVERITY_RANK = Object.freeze({ info: 0, low: 1, moderate: 2, high: 3, critical: 4 })
 const rangeCoversOrStrict = (range, version) => {
   try { return metavulnerabilityRangeCovers(range, version) } catch { return true }
 }
 
-// 純函式:一則 tar 通報的判定。today = 'YYYY-MM-DD'(呼叫端由「現在」算,不寫死)。回 null = 通過,否則回擋下的理由。
-export function judgeTarAdvisory(via, { today, dispositions = TAR_ADVISORY_DISPOSITIONS } = {}) {
+// 純函式:一則 tar 通報的判定。today = 'YYYY-MM-DD'(呼叫端由「現在」算,不寫死);overlayVersion = 實際裝上的修補層版本
+//(呼叫端由已驗的安裝 receipt 取,預設現行版)。回 null = 通過,否則回擋下的理由。
+export function judgeTarAdvisory(via, { today, dispositions = TAR_ADVISORY_DISPOSITIONS, overlayVersion = NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } = {}) {
   if (!via || typeof via !== 'object') return `indirect-via:${String(via)}`
   const url = typeof via.url === 'string' ? via.url : `source:${via.source}`
   if (via.name !== 'tar' || via.dependency !== 'tar' || typeof via.range !== 'string' || !via.range.trim()) return `malformed:${url}`
-  const coversOverlay = rangeCoversOrStrict(via.range, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
+  if (!NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS.includes(overlayVersion)) return `uncertified-overlay:${url}(${String(overlayVersion)})`
+  const coversOverlay = rangeCoversOrStrict(via.range, overlayVersion)
   const coversReplaced = rangeCoversOrStrict(via.range, NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION)
   if (!coversOverlay && !coversReplaced) return `not-our-version:${url}(${via.range})`
   if (!coversOverlay) return null
@@ -926,7 +954,9 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
         && finding.via.length > 0,
       `npm audit tar finding is not on the verified overlay nodes(${shape})`,
     )
-    const overlayVersion = NPM_RUNTIME_SECONDARY_OVERLAY_VERSION
+    // 修補層版本 = 實際裝上的那一份(evaluateVerifiedHighVulnerabilityAudit 由已驗的安裝 receipt 取;BL-194)。
+    const overlayVersion = context.tarOverlayVersion
+    invariant(NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS.includes(overlayVersion), `npm audit tar finding cannot be judged without the verified installed tar overlay version(${shape})`)
     invariant(
       typeof finding.range === 'string'
         && (!finding.nodes.includes(TAR_OVERLAY_ALIAS_NODE) || rangeCoversOrStrict(finding.range, overlayVersion))
@@ -935,7 +965,8 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
           || rangeCoversOrStrict(finding.range, overlayVersion)),
       `npm audit tar finding range does not cover the tar versions on our nodes(${shape})`,
     )
-    const blocked = finding.via.map((via) => judgeTarAdvisory(via, { today: context.today, dispositions: context.tarAdvisoryDispositions })).filter(Boolean)
+    const dispositions = tarAdvisoryDispositionsFor(overlayVersion, { dispositions: context.tarAdvisoryDispositions, historical: context.tarHistoricalAdvisoryDispositions })
+    const blocked = finding.via.map((via) => judgeTarAdvisory(via, { today: context.today, dispositions, overlayVersion })).filter(Boolean)
     invariant(blocked.length === 0, `npm audit tar finding has advisories that are not verified:${blocked.join('; ')}(${shape})`)
     const highest = Math.max(...finding.via.map((via) => ADVISORY_SEVERITY_RANK[via.severity] ?? -1))
     invariant(ADVISORY_SEVERITY_RANK[finding.severity] === highest, `npm audit tar finding severity differs from its advisories(${shape})`)
@@ -1008,8 +1039,10 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   npmRuntime,
   installedOverlayReceipt,
   now = new Date(),
-  // 只給測試注入(例:暫填 user 原話、到期日相對於 now);正式呼叫端一律用預設的 TAR_ADVISORY_DISPOSITIONS。
+  // 只給測試注入(例:暫填 user 原話、到期日相對於 now);正式呼叫端一律用預設的 TAR_ADVISORY_DISPOSITIONS
+  // 與 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS。
   tarAdvisoryDispositions = TAR_ADVISORY_DISPOSITIONS,
+  tarHistoricalAdvisoryDispositions = TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
 } = {}) {
   invariant(now instanceof Date && !Number.isNaN(now.getTime()), 'npm audit evaluator needs a valid clock')
   const today = now.toISOString().slice(0, 10)
@@ -1022,6 +1055,16 @@ export function evaluateVerifiedHighVulnerabilityAudit({
       && Array.isArray(installedOverlayReceipt.auditClosure),
     'npm audit cannot use the overlay evaluator without matching runtime and installed-tree receipts',
   )
+  // BL-194:tar 逐則判定依**實際裝上的**修補層版本(現行 7.5.24 或歷史釘版 7.5.22)。來源 = 已驗的安裝 receipt:
+  // secondaryVersion(verifyAppliedNpmRuntimeSecurityOverlay 讀磁碟比對過)與 auditClosure 裡 npm 內建 tar 那一列
+  //(verifyInstalledNpmAuditClosure 逐檔讀磁碟)必須一致,而且是本版接受的版本;缺任一項 → null,
+  // 報告裡一出現 tar 那筆就不判(assertRemediatedFinding 的 tar 分支 fail closed);沒有 tar 那筆的報告用不到它。
+  const bundledTarRecord = installedOverlayReceipt.auditClosure.find((record) => record?.path === TAR_BUNDLED_NODE)
+  const tarOverlayVersion = NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS.includes(installedOverlayReceipt.secondaryVersion)
+    && bundledTarRecord?.name === 'tar'
+    && bundledTarRecord.version === installedOverlayReceipt.secondaryVersion
+    ? installedOverlayReceipt.secondaryVersion
+    : null
   invariant(exitStatus === 0 || exitStatus === 1, `npm audit returned an invalid exit status:${String(exitStatus)}`)
   let report
   try { report = JSON.parse(String(stdout || '')) } catch {
@@ -1061,7 +1104,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     if (finding?.severity === 'high') counted.high += 1
     else if (finding?.severity === 'moderate') counted.moderate += 1
     else continue
-    assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions })
+    assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion })
     remediated.push(name)
   }
   invariant(
@@ -1096,8 +1139,10 @@ export function evaluateVerifiedHighVulnerabilityAudit({
 // 才有新的一輪)。只對「advisory 端點的暫時性網路錯誤」重試,上限 3 次、退避 2s/4s;真正的漏洞發現、格式錯誤、
 // spawn 錯誤一律不重試;用盡仍 fail closed,訊息帶 attempts。判定抽成純函式 `isTransientAdvisoryEndpointFailure`,
 // 測試兩面對照(該重試的一筆、不該重試的一筆)。
-export const GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT = 3
-export const GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS = 2_000
+// 上限與退避只住 verified-exact-npm-runtime.mjs 的下載重試那一份(那邊旁註:與 09-24 npm audit 的 ECONNRESET 同一族;
+// 0.1.0-beta.161 trig2c,BL-279 同值只留一份)。依賴邊本來就在(上方 import),不是新的
+export const GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT = NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT
+export const GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS = NPM_RUNTIME_DOWNLOAD_BACKOFF_MS
 const TRANSIENT_ADVISORY_REASON = /ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|socket hang up|network timeout|\b50[234]\b/i
 export function isTransientAdvisoryEndpointFailure(error) {
   const text = String(error?.message || '')

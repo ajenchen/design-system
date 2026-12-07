@@ -174,6 +174,23 @@ else
   assert "15. 經正式入口:registrations.json 找不到本 hook 的 UserPromptSubmit 群組" 1
 fi
 
+# 16. 在 main 上(BL-228,2026-12-06):session 專案停在 main、工作在暫存副本時,user 就是在 main 上說「發版」。
+#     改前一律印「目前在 main…請先切到工作分支」、什麼都不記(16a/16b 改前紅)。現在記待綁定 pending.json,
+#     **不寫 current.json**(待綁定本身不覆蓋任何內容);問句 / 條件 / 否定與工作分支上同一套判準(16c–16f 改前改後都綠)。
+PENDING="$GOVERNANCE_RELEASE_CONSENT_DIR/pending.json"
+rm -f "$FILE" "$PENDING"
+git switch -q -C main
+run "發版" >/dev/null; check "16a. main 上「發版」→ 記待綁定 pending.json" yes "$PENDING"
+check "16a'. main 上「發版」→ 不寫 current.json(待綁定不覆蓋任何內容)" no "$FILE"
+run "發版" 2>/dev/null | envelope_ok "待綁定"; assert "16b. main 上落地待綁定的提示是合格外殼、說明待綁定" $?
+rm -f "$PENDING"
+run "要不要發版?" >/dev/null; check "16c. main 上問句 → 不記待綁定" no "$PENDING"
+run "等我看完預覽再發版" >/dev/null; check "16d. main 上條件句 → 不記待綁定" no "$PENDING"
+run "$CROSS" >/dev/null; check "16e. main 上跨 session 訊息轉述發版 → 不記待綁定" no "$PENDING"
+run "發版" >/dev/null; check "16f. 前置:main 上「發版」→ 待綁定(下一格才不是空跑)" yes "$PENDING"
+run "先不要發版" >/dev/null; check "16f. main 上「先不要發版」→ 撤回待綁定" no "$PENDING"
+git switch -q claude/another-branch
+
 # 12. **隔離對照**:整支測試跑完,真 repo 的同意收據必須完全沒被動過
 REAL_AFTER=$(real_fingerprint)
 [ "$REAL_BEFORE" = "$REAL_AFTER" ]; assert "12. 測試全程沒有動到真 repo 的同意收據" $?

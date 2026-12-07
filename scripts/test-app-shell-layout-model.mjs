@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#版面規則 「**本節是 AppShell 四區版面的唯一住所**(2026-10-14)。可執行版本 = `./layout-model.ts`」 sha:b05943c79444
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#11. 算例 「| 1100,最小 600 / 300 / 300,AI agent 開著時打開 Right | 合計 1200 > 1100 → 關閉 AI agent |」 sha:ddcabd21ef30
  * @gate-contract
  *   保證: AppShell 四區版面模型(packages/design-system/src/components/AppShell/layout-model.ts)對 user 2026-10-14 規格寫的每一個數字例子、
  *        10-14 第二則核准的每一條(寬度紀錄、關閉的 Menu 一按出浮層、浮層收回暫藏、浮層 Esc、點連結收起、細列、浮層可疊、沒有固定門檻),

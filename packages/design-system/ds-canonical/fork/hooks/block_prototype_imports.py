@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements AGENTS.md#元件完成 + Exploration 「正式 `packages/design-system/src/`,比稿 `src/explorations/`(`*.v1.stories.tsx` + `notes.md`,定案才升級 patterns/ 或 components/)」 sha:3b1de36a379b
 import json
 import hashlib
 import os

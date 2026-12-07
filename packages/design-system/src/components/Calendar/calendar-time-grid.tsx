@@ -32,7 +32,7 @@ import {
 } from './calendar-layout'
 import { CalendarMoreList } from './calendar-more-list'
 import { MonthEventPiece, type EventPieceMode } from './calendar-event-piece'
-import { CALENDAR_OWN_CLICK, cellAtPoint, nearestShownDay } from './calendar-grid-helpers'
+import { CALENDAR_OWN_CLICK, cellAtPoint, nearestShownDay, closeOtherMoreList } from './calendar-grid-helpers'
 import { DATE_BOX_LAYOUT } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -95,7 +95,8 @@ interface TimeGridViewProps {
   moreLabel: (count: number) => string
   /** 「+N」清單開在哪(Calendar 本體同一個狀態;全天列 = 那一天 yyyy-MM-dd,時間格 = 「yyyy-MM-ddTHH:mm」那一組的開始) */
   moreListKey: string | null
-  onMoreListKeyChange: (key: string | null) => void
+  /** 收更新函式(按下「+N」時 ./calendar-grid-helpers.ts closeOtherMoreList 先關別一份) */
+  onMoreListKeyChange: React.Dispatch<React.SetStateAction<string | null>>
   moreListMaxHeight?: number | string
   eventModeOf: (event: CalendarEvent) => EventPieceMode
   /** 這一筆畫出來的顏色(事件自己的 > 來源的 > blue;Calendar 本體的 eventColorOf 一支判斷) */
@@ -442,7 +443,7 @@ export function TimeGridView({
       {/* 全天列(D6):同月格長條、車道、上限 3 列(放不下第 3 列換「+N」);在捲動區外、不捲(D23) */}
       <div role="row" className="grid shrink-0 border-b border-divider text-body" style={{ gridTemplateColumns }}>
         <div role="rowheader" className="flex flex-col items-end px-[var(--calendar-text-inset)] py-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary">
-          <span className="flex items-center h-tag-md whitespace-nowrap">{labels.allDay}</span>
+          <span className="flex items-center h-[var(--tag-height-md)] whitespace-nowrap">{labels.allDay}</span>
           <TimeColumnSizer texts={sizerTexts} />
         </div>
         {days.map((day, col) => {
@@ -467,7 +468,7 @@ export function TimeGridView({
                 className="grid gap-y-[var(--calendar-gap)] shrink-0"
                 style={{ gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: `repeat(${rowsShown}, var(--tag-height-md))` }}
               >
-                {loading ? <Skeleton aria-hidden className="h-tag-md w-full" /> : <>
+                {loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
                   {ownPieces.map((piece) => {
                     const { time, name } = barText(piece.entry, piece.segment, true)
                     return (
@@ -495,6 +496,7 @@ export function TimeGridView({
                       day={iso}
                       open={moreListKey === iso}
                       onOpenChange={(next) => onMoreListKeyChange(next ? iso : null)}
+                      onTriggerPress={() => onMoreListKeyChange(closeOtherMoreList(iso))}
                       trigger={cell.moreCount > 0 ? { text: moreLabel(cell.moreCount), name: labels.more(fullDate, cell.moreCount), gridRow: CALENDAR_ALL_DAY_MAX_ROWS } : null}
                       title={formatters.listTitle.format(day)}
                       closeLabel={labels.moreListClose}
@@ -537,7 +539,7 @@ export function TimeGridView({
                   aria-label={timeFormat.format(slotStart(days[0] ?? new Date(todayMs), slot))}
                   className="flex flex-col items-end px-[var(--calendar-text-inset)] pt-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary"
                 >
-                  {slot % 2 === 0 && <span aria-hidden className="flex items-center h-tag-md whitespace-nowrap">{hourLabels[slot / 2]}</span>}
+                  {slot % 2 === 0 && <span aria-hidden className="flex items-center h-[var(--tag-height-md)] whitespace-nowrap">{hourLabels[slot / 2]}</span>}
                   {slot === 0 && <TimeColumnSizer texts={sizerTexts} />}
                 </div>
                 {days.map((day, col) => {
@@ -611,6 +613,7 @@ export function TimeGridView({
                             day={key}
                             open={moreListKey === key}
                             onOpenChange={(next) => onMoreListKeyChange(next ? key : null)}
+                            onTriggerPress={() => onMoreListKeyChange(closeOtherMoreList(key))}
                             trigger={{
                               text: moreLabel(more.entries.length),
                               name: labels.more(`${formatters.fullDate.format(day)} ${timeRangeText(startDate, endDate)}`, more.entries.length),

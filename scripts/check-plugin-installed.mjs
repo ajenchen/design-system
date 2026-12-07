@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B — Fork published template repo 「**Governance 取得**:Day-0 committed provider views + exact npm `ds-canonical/fork` payload。SessionStart 只做 read-only verification，不安裝、不解析 dist-tag、不改 workspace。」 sha:480ed6c4c496
 /**
  * check-plugin-installed.mjs — postinstall governance-presence notice(provider-neutral)
  *

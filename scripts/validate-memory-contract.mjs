@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M14 「memory 索引上限 = `governance/memory/contract.json` 的 `maxIndexEntries`」 sha:025e5ffdc52f
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, resolve } from 'node:path'
@@ -28,6 +29,8 @@ const lines = content => content.length === 0 ? 0 : content.replace(/\n$/, '').s
 // memory 索引條目的數法(M17)。拿條數去比 contract.json maxIndexEntries 的呼叫端(session_start Check 8 的註解指回這裡、不重列):
 //   - CI:本檔 validateMemoryContract(無參數執行)
 //   - SessionStart Check 8:`--index-budget`(test_session_start_governance_check.sh Test 16 的 (a)(d) 兩格,換回數檔就紅)
+//   - /knowledge-prune 的 prune commit 用 `--index-budget` 的 entries 寫 Phase0-After 第四格,SessionStart Check 8 的 soft
+//     增量基準讀那個數字(不讀樹;Test 16 的 (g)–(k) 五格,其中 (k) 是 squash 合回情境)
 //   - scripts/score-infra-best-practice.mjs D3:readMemoryIndexBudget(test-score-infra-best-practice.mjs 的 D3 那格,換回數檔就紅)
 // 另有一處數 memory、但不比上限:stop_passive_logging.sh 遙測欄位 memory_entries 數內容檔(扣 MEMORY.md / README.md);
 // 本檔 validateMemoryContract 的 inventory 檢查要求索引連結 = 內容檔,所以在 CI 綠的樹上兩者相等。

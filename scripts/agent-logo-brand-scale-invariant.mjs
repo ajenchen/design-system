@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#動畫的值 「**逐階取自自家 primitives.css light 色階**」 sha:39a77f33a11f
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#動畫的值 「資產內嵌 light 數值而非 var(),每個常數行尾 `// = --color-xxx-N`」 sha:39a77f33a11f
 // agent-logo-brand-scale-invariant — 守「標誌色永遠等於自家色階」(2026-09-02 user:「所有顏色都要根據我們的設計語言調整」)
 //
 //   1) 解析 primitives.css light 段的 `--color-<hue>-6` 基準 + `oklch(from var(...) calc(...) calc(...) h)` 公式,重算 1–10 階

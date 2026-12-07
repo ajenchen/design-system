@@ -17,6 +17,7 @@ import ts from 'typescript'
 import {
   createGateMetaTestInventory,
   gateMetaLaneCommand,
+  gateMetaStorybookRequiredPaths,
   validateGateMetaLanes,
 } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
 import { compareUtf8Bytes } from './common.mjs'
@@ -2322,7 +2323,10 @@ export function validateHarnessSourceInventory(inventory, {
   //(scripts/lib/gate-meta-test-inventory.mjs validateGateMetaLanes),這裡不另寫。
   const expectedPaired = canonicalGateMeta.runnable.map(({ file }) => `scripts/${file}`).sort(compareUtf8Bytes)
   try {
-    validateGateMetaLanes(inventory.pairedMeta, { runnablePaths: expectedPaired })
+    validateGateMetaLanes(inventory.pairedMeta, {
+      runnablePaths: expectedPaired,
+      storybookRequiredPaths: gateMetaStorybookRequiredPaths(canonicalRepoRoot(repoRoot), expectedPaired),
+    })
   } catch (error) {
     throw new Error(`Harness paired-meta lanes differ from the canonical gate-meta inventory:${error.message}`, { cause: error })
   }

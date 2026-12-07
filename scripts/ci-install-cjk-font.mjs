@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+// @font-independent: 這支是安裝中文字型的腳本本身(「中文字型」只出現在它印的訊息裡),不開瀏覽器、不量任何字(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
+/**
+ * CI 的 Linux runner 補上固定版本的中文字型(BL-276,0.1.0-beta.161)。
+ *
+ * 為什麼:GitHub 的 ubuntu-24.04 runner 沒有任何中文字型,Chromium 把中文畫成每字約 8px 的缺字方塊(14px 字級在使用者 / 本機就是 14px)。
+ * 量字幾何的瀏覽器閘因此一支一支在 CI 踩雷 —— steps-connector-geometry、overflow-reveal-selected、header-tabs-slot、searchable-menu-focus、
+ * hover-reveal-no-reserve(第五次,2026-12-06 PR #187)。根治在環境:CI 跑瀏覽器閘的機器要有中文字型,跟使用者、跟視覺回歸的容器同一份。
+ * 上面五支閘原本各自補洞(模擬 8px 字寬、撐寬 / 收窄、往格子裡插字、各自判儀器失效),2026-12-06 起收斂成同一份:量之前呼叫
+ * scripts/lib/cjk-font-probe.mjs 的 probeCjkFont,確認這一頁的中文真的由中文字型畫、每字約 1em;不成立 = 儀器失效,閘裡不再自己補。
+ * 那份確認是 M32「儀器要先有對照組」精神的延伸(前提沒成立時要紅、不是默默綠),不是 M32 第四問原文(第四問是「它在機器慢的時候還會綠嗎」)。
+ *
+ * 裝哪一個:fonts-wqy-zenhei 0.9.45-8(Ubuntu 24.04 noble universe)—— Playwright 1.59.1 為 ubuntu24.04 列的瀏覽器依賴
+ * (node_modules/playwright-core/lib/server/registry/nativeDeps.js「ubuntu24.04-x64」的 tools)裡唯一的中文字型;
+ * 視覺回歸用的容器 mcr.microsoft.com/playwright:v1.59.1-noble 就是照那張清單裝好的。CI 的瀏覽器 job 與它對齊,
+ * 基準圖(infra/governance/baseline/visual/** 只在那個容器拍、比)不受影響。
+ *
+ * 怎麼裝(供應鏈):不跑 apt-get update、不從套件庫解析版本 —— 下載寫死版本的 .deb,大小與 sha256 逐位元比對
+ * (值取自 Launchpad 該版本 binaryFileUrls 公布的 size / sha256,2026-12-06 讀;本機下載的同一檔案 shasum 相同),
+ * 對上才 `sudo dpkg -i`(依賴只有 fontconfig,runner 已有;與容器裝進去的檔案、fontconfig 設定逐字相同)。
+ * 換版本 = 改 PINNED 的版本、大小、雜湊三個值,不會被套件庫靜默換掉。
+ * 裝完用 fc-list 確認 fontconfig 看得到「WenQuanYi Zen Hei」而且涵蓋 zh-tw;看不到 = 紅(不讀成裝好了)。
+ *
+ * 誰跑:ci.yml 每個裝 Chromium 的 job,緊接在 `npx --no-install playwright install chromium` 下一行
+ * (infra/governance/test/ci-workflow-scope.test.mjs 釘:裝 Chromium 的 job 都要有、而且就在下一行;沒裝 Chromium 的 job 不准有)。
+ * 本機(不是 Linux)印一行略過、結束碼 0 —— 本機字型由作業系統提供;在 GitHub Actions 上卻不是 Linux = 紅。
+ * 每次印下載與安裝各花幾秒(job 時間的影響以 CI 讀回為準)。
+ *
+ * 用法:node scripts/ci-install-cjk-font.mjs
+ *
+ * @gate-contract
+ *   保證: CI 跑瀏覽器閘的 Linux runner 上,fontconfig 看得到寫死版本(大小與 sha256 逐位元對上)的「WenQuanYi Zen Hei」而且涵蓋 zh-tw ——
+ *         中文用真字寬排版,與使用者、視覺回歸容器同一份字型;內容對不上、安裝失敗、裝完看不到,都不會被讀成「裝好了」。
+ *   紅: 每個來源下載到的檔大小或 sha256 都對不上、sudo dpkg -i 出現鎖以外的錯誤(鎖最多等 6 次)、fc-list :lang=zh-tw 看不到該字族
+ *         (等寬的 WenQuanYi Zen Hei Mono 不算)、在 GitHub Actions 上平台卻不是 Linux → exit 1 並指名卡在哪一關。
+ *         infra/governance/test/ci-workflow-scope.test.mjs 用合成位元組、fc-list 輸出與平台組合逐格證明 verifyDeb / fcListHasFamily / decide
+ *         該紅的紅、該綠的綠,另有突變(不比雜湊、等寬族也算、Actions 上非 Linux 也略過)各紅在該紅處。
+ *   綠: 寫死那一份下載、比對、安裝成功且 fc-list 看得到才印「✓ 中文字型 … 已裝」;已裝同一版只重驗 fontconfig。
+ *         結論只取決於檔案雜湊與 fc-list 的輸出,不看時序或睡眠,同一台機器重跑結論相同(不是抽籤)。
+ */
+import { createHash } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+export const PINNED = Object.freeze({
+  package: 'fonts-wqy-zenhei',
+  version: '0.9.45-8',
+  size: 7471624,
+  sha256: '496969d65dc5664a3291e678d5cbef6815dc308ee5bf37b656c00af2cb490410',
+  family: 'WenQuanYi Zen Hei',
+  lang: 'zh-tw',
+  // 先走 runner 自己 apt 設定的 Azure 鏡像(同一個資料中心),再退到 Launchpad;來源只影響快慢,內容一律逐位元比對雜湊
+  urls: Object.freeze([
+    'http://azure.archive.ubuntu.com/ubuntu/pool/universe/f/fonts-wqy-zenhei/fonts-wqy-zenhei_0.9.45-8_all.deb',
+    'https://launchpad.net/ubuntu/+archive/primary/+files/fonts-wqy-zenhei_0.9.45-8_all.deb',
+  ]),
+})
+
+/** 下載到的位元組是不是寫死的那一份:大小、sha256 都要對上 */
+export function verifyDeb(bytes, pinned = PINNED) {
+  if (!bytes || typeof bytes.length !== 'number') return { ok: false, problem: '沒有拿到檔案內容' }
+  if (bytes.length !== pinned.size) return { ok: false, problem: `大小 ${bytes.length} ≠ 寫死的 ${pinned.size}` }
+  const sha256 = createHash('sha256').update(bytes).digest('hex')
+  if (sha256 !== pinned.sha256) return { ok: false, problem: `sha256 ${sha256} ≠ 寫死的 ${pinned.sha256}` }
+  return { ok: true, problem: null }
+}
+
+/** `fc-list :lang=<lang> family` 的輸出裡有沒有這個字族(一行可能是「英文名,中文名」以逗號分隔) */
+export function fcListHasFamily(output, family = PINNED.family) {
+  return String(output ?? '').split('\n').some((line) => line.split(',').map((name) => name.trim()).includes(family))
+}
+
+/**
+ * 這台機器要做什麼:
+ *   - 不是 Linux、也不在 GitHub Actions → 'skip'(本機字型由作業系統提供)
+ *   - 不是 Linux、卻在 GitHub Actions → 'fail'(CI 的瀏覽器 job 一律 ubuntu;換了平台就要重想這支)
+ *   - Linux 而且已裝寫死的版本 → 'verify'(不重裝,只確認 fontconfig 看得到)
+ *   - 其餘 → 'install'
+ */
+export function decide({ platform, githubActions, installedVersion }, pinned = PINNED) {
+  if (platform !== 'linux') return githubActions ? 'fail' : 'skip'
+  return installedVersion === pinned.version ? 'verify' : 'install'
+}
+
+const seconds = (since) => ((Date.now() - since) / 1000).toFixed(1)
+
+async function download(pinned) {
+  const problems = []
+  for (const url of pinned.urls) {
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(120_000) })
+        if (!res.ok) { problems.push(`${url} 第 ${attempt} 次:HTTP ${res.status}`); continue }
+        const bytes = Buffer.from(await res.arrayBuffer())
+        const check = verifyDeb(bytes, pinned)
+        // 內容不對不重試同一個來源(不是網路抖動),換下一個來源;全部不對 = 紅
+        if (!check.ok) { problems.push(`${url}:${check.problem}`); break }
+        return { bytes, url }
+      } catch (error) {
+        problems.push(`${url} 第 ${attempt} 次:${error.message}`)
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2000 * attempt))
+    }
+  }
+  throw new Error(`下載不到內容對得上的 ${pinned.package} ${pinned.version}:\n  ${problems.join('\n  ')}`)
+}
+
+function dpkgInstall(file) {
+  // runner 開機時偶爾有別的 dpkg / apt 握著鎖:只對「鎖」重試,其他錯誤直接紅
+  for (let attempt = 1; attempt <= 6; attempt += 1) {
+    const r = spawnSync('sudo', ['dpkg', '-i', file], { encoding: 'utf8' })
+    if (r.status === 0) return
+    const out = `${r.stdout ?? ''}${r.stderr ?? ''}`
+    if (!/lock/i.test(out) || attempt === 6) throw new Error(`sudo dpkg -i 結束碼 ${r.status ?? r.signal}:\n${out.trim()}`)
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000)
+  }
+}
+
+function installedVersion(pinned) {
+  const r = spawnSync('dpkg-query', ['-W', '-f=${Status}|${Version}', pinned.package], { encoding: 'utf8' })
+  if (r.status !== 0) return null
+  const [status, version] = r.stdout.split('|')
+  return /install ok installed/.test(status) ? version : null
+}
+
+function verifyFontconfig(pinned) {
+  const r = spawnSync('fc-list', [`:lang=${pinned.lang}`, 'family'], { encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`fc-list 結束碼 ${r.status ?? r.signal}:${(r.stderr ?? '').trim()}`)
+  if (!fcListHasFamily(r.stdout, pinned.family)) {
+    throw new Error(`裝完 fontconfig 仍看不到涵蓋 ${pinned.lang} 的「${pinned.family}」(fc-list :lang=${pinned.lang} family 回:${r.stdout.trim() || '(空)'})`)
+  }
+}
+
+async function main() {
+  const started = Date.now()
+  const pinned = PINNED
+  const action = decide({ platform: process.platform, githubActions: process.env.GITHUB_ACTIONS === 'true', installedVersion: process.platform === 'linux' ? installedVersion(pinned) : null }, pinned)
+  if (action === 'skip') {
+    console.log(`· 中文字型:這台是 ${process.platform},不是 CI 的 Linux runner —— 略過(本機字型由作業系統提供)`)
+    return
+  }
+  if (action === 'fail') throw new Error(`在 GitHub Actions 上、平台卻是 ${process.platform}:這支只為 ubuntu runner 補中文字型,換平台要重想`)
+  if (action === 'verify') {
+    verifyFontconfig(pinned)
+    console.log(`✓ 中文字型 ${pinned.package} ${pinned.version} 已在這台機器上,fontconfig 看得到「${pinned.family}」(${seconds(started)} 秒)`)
+    return
+  }
+  const { bytes, url } = await download(pinned)
+  const downloaded = Date.now()
+  const file = join(mkdtempSync(join(tmpdir(), 'cjk-font-')), `${pinned.package}_${pinned.version}_all.deb`)
+  writeFileSync(file, bytes)
+  dpkgInstall(file)
+  verifyFontconfig(pinned)
+  console.log(`✓ 中文字型 ${pinned.package} ${pinned.version} 已裝(sha256 ${pinned.sha256.slice(0, 12)}… 對上;來源 ${new URL(url).host};下載 ${((downloaded - started) / 1000).toFixed(1)} 秒、安裝與確認 ${seconds(downloaded)} 秒)`)
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main().catch((error) => {
+    console.error(`✗ 中文字型沒裝成:${error.message}`)
+    process.exit(1)
+  })
+}

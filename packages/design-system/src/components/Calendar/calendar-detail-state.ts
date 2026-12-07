@@ -101,6 +101,20 @@ export function useCalendarEventDetail({
     }
   }, [detailTarget, detailNormalized, moreListDay, monthLayout, gridRef])
   const closeDetail = () => setDetailTarget(null)
+  // 詳情開著時按下另一筆(或同一筆)事件 = 換成那一筆:照升版前的時序,**按下那一刻先關、click 再由 openDetail 打開**(BL-233 升版回歸,新項待編號)。
+  //   為什麼要自己關:@radix-ui/react-popover 1.3 起點外關閉延到 click 才判(dismissable-layer 1.2 deferPointerDownOutside),
+  //   事件的 onClick 先把詳情換成那一筆、延後的「點外面」再把它關掉 → 詳情直接消失。鎖檔的 popover 1.1.15 在按下那一刻就關、click 再開,
+  //   結果是換成那一筆;收起動畫中被重新打開由 lib/overlay-focus-return.ts useExitStartFocusReturn 重跑開啟落點 → 焦點進新詳情第一欄。
+  //   calendar.spec.md 沒寫「詳情開著時點另一個事件」,行為以升版前實測為準(2026-12-07 radix 包,舊鎖檔建置 5d21f997 與新鎖檔建置逐格對照)。
+  //   延後的那一下由 isSwitchPress 認出來(同一個 pointerdown 物件)、詳情的 onPointerDownOutside 擋掉,不關剛打開的那一筆。
+  // 只有點了開內建詳情的事件掛這一支(calendar.tsx eventModeOf);交給 onEventClick 的、唯讀的照 Radix(click 先跑、之後關詳情,結果同升版前)。
+  const switchPressRef = React.useRef<PointerEvent | null>(null)
+  const pressDetailOpener = (press: PointerEvent) => {
+    if (!detailTarget) return
+    switchPressRef.current = press
+    setDetailTarget(null)
+  }
+  const isSwitchPress = (press: Event) => press === switchPressRef.current
   // 焦點歸還(calendar.spec.md「事件詳情浮層」Esc / 點外面):回打開它的那一列 / 那一段;它不在了 → 事件新位置的方塊,再不在 → 原日期的停靠點。
   // 指標在外面關的不搶焦點(returnFocusToOpener 的非 modal 規則)。
   const handleDetailCloseAutoFocus = (e: Event) => {
@@ -128,5 +142,5 @@ export function useCalendarEventDetail({
   }
   const detailOpenIn = (host: 'grid' | 'list', id: string) => detailTarget !== null && detailTarget.host === host && detailTarget.eventId === id
 
-  return { openDetail, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn }
+  return { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn }
 }

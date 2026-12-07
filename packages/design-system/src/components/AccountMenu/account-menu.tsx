@@ -129,7 +129,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
     const triggerAriaLabel = triggerAriaLabelProp ?? t('account-menu', 'triggerAriaLabel', '帳號與設定')
     const avatar = user.avatar ?? {}
     // trigger className 不重列 DropdownMenuTrigger 自帶的 class —— 2026-09-07 刪:與 DropdownMenuTrigger 自帶的
-    // dropdown-menu.tsx:122 逐字相同,經 Radix Slot(asChild)併到同一顆按鈕上 = 同一份宣告掛兩次
+    // dropdown-menu.tsx#DropdownMenuTrigger 逐字相同,經 Radix Slot(asChild)併到同一顆按鈕上 = 同一份宣告掛兩次
     return (
       <DropdownMenu open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger asChild>

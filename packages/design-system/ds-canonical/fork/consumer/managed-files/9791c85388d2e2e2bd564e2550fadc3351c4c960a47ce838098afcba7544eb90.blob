@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements infra/governance/consumer-upgrade-protocol.json#lockProjection 「protected-base-disposable-reconstruction」 sha:f4cca277e485
 
 // Protected-base verifier for credential-free consumer upgrades.
 //
@@ -55,12 +56,14 @@ import {
 } from './lib/npm-registry-mirror.mjs'
 import {
   NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
+  NPM_RUNTIME_HISTORICAL_OVERLAY_PINS,
   assertVerifiedExactNpmRuntimeCapability,
   prepareVerifiedExactNpmRuntime,
   reportGovernanceProxyNoticesOnce,
   resolveExactNpmRuntimeContract,
   resolveGovernanceProxyForwarding,
   verifiedNpmNodeArgv,
+  verifiedRuntimeForInstalledTree,
 } from './lib/verified-exact-npm-runtime.mjs'
 import {
   REVIEWED_CONTROL_PLANE_UPDATE_ROUTE,
@@ -122,9 +125,15 @@ const exactKeys = (value, keys, label) => {
 //   X = consumer 現在的值
 // X 等於 C → 不動;X 等於 B(consumer 沒改過範本給的值)→ 改成 C;consumer 沒有、範本也從沒給過 → 補上 C;
 // 範本不再給、X 等於 B → 移除。其餘(consumer 自己改過、自己刪過、或 base 太舊沒有範本 payload 判不出)一律保留並印一行 INFO。
-// 修補層釘版另加一條:C 必須是 protected base 的 runtime 認證的那一份(NPM_RUNTIME_CERTIFIED_OVERLAY_PINS)才改 ——
-// 交易裡套修補層、驗修補層的是 base 的 runtime,它不認得的版本裝上去只會在下一步失敗;保留下游原值,由新版的 runtime 接受。
-// 改了任何一項就用候選同一條 install 指令重算鎖檔,之後才套修補層、跑簽章與差集稽核 —— 稽核的是遷移後真正會合進去的那棵樹。
+// 修補層釘版另加一條:C 必須是執行交易的這份程式認證的那一份(NPM_RUNTIME_CERTIFIED_OVERLAY_PINS)才改 ——
+// 遷移後套修補層、驗修補層的 runtime 依遷移後的樹另建(verifiedRuntimeForInstalledTree),它只認得本程式認證的版本,
+// 不認得的裝上去只會在建 runtime 時失敗;保留下游原值,由新版的程式接受。
+// 修補層釘版的「範本給的值」不只 B:以前的範本給過、本版 runtime 仍接受的歷史釘版(NPM_RUNTIME_HISTORICAL_OVERLAY_PINS)也算
+//(2026-12-06,BL-194 0.1.0-beta.161):160 → 161 由 160 的程式執行、釘版留在 7.5.22(上一條),161 → 162 時 B = 161 範本的
+// 7.5.24 ≠ X,只看 B 會把 7.5.22 誤判成「consumer 自己改過」而永遠不跟範本升。
+// 改了任何一項就用候選同一條 install 指令重算鎖檔,之後才套修補層、跑簽章與差集稽核 —— 稽核的是遷移後真正會合進去的那棵樹;
+// 套修補層的 runtime 也依遷移後的樹建(verifiedRuntimeForInstalledTree;BL-194 規格核對必修 1:原本沿用 base 的 runtime,
+// 下游 7.5.22 遷到 7.5.24 那一步會擋在 GOV-NPM-RUNTIME-001,161 → 162 根本跟不上)。
 const PRODUCT_TEMPLATE_PAYLOAD = join('node_modules', '@qijenchen', 'design-system', 'product-template')
 const NPM_RUNTIME_PIN = /^npm-runtime-[a-z0-9-]+-patch$/
 const sameManifestValue = (left, right) => JSON.stringify(left) === JSON.stringify(right)
@@ -145,7 +154,13 @@ export function readInstalledTemplatePackageManifest(root) {
 }
 
 /** 純函式:回 { manifest(新物件), changes:[{field,key,from,to}], notes:[字串] }。判定表在 scripts/test-verify-upgrade-evidence.mjs。 */
-export function alignTemplateSecurityPins({ consumer, baseTemplate = null, candidateTemplate, certifiedRuntimePins = NPM_RUNTIME_CERTIFIED_OVERLAY_PINS }) {
+export function alignTemplateSecurityPins({
+  consumer,
+  baseTemplate = null,
+  candidateTemplate,
+  certifiedRuntimePins = NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
+  historicalRuntimePins = NPM_RUNTIME_HISTORICAL_OVERLAY_PINS,
+}) {
   const manifest = structuredClone(consumer)
   const changes = []
   const notes = []
@@ -176,9 +191,11 @@ export function alignTemplateSecurityPins({ consumer, baseTemplate = null, candi
         }
         continue
       }
+      const historicalTemplateValue = runtimePin && current !== undefined
+        && (Object.hasOwn(historicalRuntimePins, key) ? historicalRuntimePins[key] : []).some((value) => sameManifestValue(current, value))
       const adopt = current === undefined
         ? (!baseTemplate || previous === undefined)
-        : (Boolean(baseTemplate) && previous !== undefined && sameManifestValue(current, previous))
+        : historicalTemplateValue || (Boolean(baseTemplate) && previous !== undefined && sameManifestValue(current, previous))
       if (!adopt) {
         const reason = current === undefined
           ? 'this repository removed it after the previous template set it'
@@ -728,6 +745,7 @@ export async function reconstructExpectedUpgrade({
   const temporaryRoot = realpathSync(mkdtempSync(join(tmpdir(), 'governance-upgrade-reconstruct-')))
   const sandbox = join(temporaryRoot, 'repository')
   let npmRuntime = null
+  let migratedNpmRuntime = null
   try {
     prepareSandboxFromProtectedBase(repo, sandbox, expectedBaseSha)
     assertNoRootNpmShrinkwrap(sandbox, { errorPrefix: 'GOV-UPGRADE-LOCK-001' })
@@ -808,7 +826,23 @@ export async function reconstructExpectedUpgrade({
         `--registry=${registry}`,
       ]), { cwd: sandbox, env: npmEnv, label: 'verified exact npm security pin migration (recompute the lock after aligning the template-managed pins)' })
     }
-    const installedOverlayReceipt = npmRuntime.applyInstalledSecurityOverlay(sandbox)
+    // 套修補層的 runtime 由遷移後的這棵樹決定(BL-194 規格核對必修 1):釘版沒變 → 沿用 base 的 runtime;
+    // 釘版遷移改了修補層(下游 7.5.22 → 範本 7.5.24)→ 依 sandbox 的 package.json + 重算的鎖檔另建一個已驗 runtime。
+    // 只換「套用 / 驗證修補層」這一步;兩邊的稽核照舊用同一個 verified npm(cli),口徑不變。
+    const overlay = await verifiedRuntimeForInstalledTree({
+      treeRoot: sandbox,
+      runtime: npmRuntime,
+      registryPolicy,
+      createRuntime: () => runtimeFactory({
+        repositoryRoot: sandbox,
+        parentDirectory: temporaryRoot,
+        env: npmEnv,
+        ...(registryPolicy.mirror ? { registryPolicy, registryCredential } : {}),
+      }),
+    })
+    migratedNpmRuntime = overlay.created
+    if (migratedNpmRuntime) console.error(`INFO: security pins: the npm security overlay is applied with a runtime verified against the migrated tree (secondary ${migratedNpmRuntime.artifact.securityOverlay.secondaryVersion})`)
+    const installedOverlayReceipt = overlay.runtime.applyInstalledSecurityOverlay(sandbox)
     // 鏡像沒轉送公鑰端點時改以官方公鑰驗 registry 簽章與 attestation(兩件都驗,與 npm audit signatures 相同;
     // governance-dependency-bootstrap.mjs「鏡像的唯讀端點」),結果同一個形狀。
     const { result: auditReport } = await runPolicyRegistrySignatureAudit({
@@ -913,7 +947,9 @@ export async function reconstructExpectedUpgrade({
       treeSha256: stagedTree(sandbox),
     }
   } finally {
-    try { npmRuntime?.cleanup?.() } finally { rmSync(temporaryRoot, { recursive: true, force: true }) }
+    try { migratedNpmRuntime?.cleanup?.() } finally {
+      try { npmRuntime?.cleanup?.() } finally { rmSync(temporaryRoot, { recursive: true, force: true }) }
+    }
   }
 }
 

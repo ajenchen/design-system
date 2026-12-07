@@ -413,11 +413,11 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 
 **出現是瞬間的、不淡入**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到滑過才出現的按鈕,user:「確定這樣才是一致設計語言就做」)。出現規則只住 `ItemSuffix` 的 `hoverReveal`(`../../patterns/element-anatomy/item-anatomy.tsx`),SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」。
 
-**Uniform 規則**:同類型 node 的 hover action 必須完全一致,否則 discovery 失敗。
+**Uniform 規則**:同一棵樹每一列滑過出現的操作都一樣(停用列例外、狀態型按鈕常駐;判準與出處只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」第一段,2026-12-06 BL-272 起取代原本的「同類型 node 一致」)。樹這邊的落地:
 - **⋯ (more menu)**:所有 node 統一有,menu 內容由 consumer 依 node type 動態(rename / delete / duplicate)。開了拖曳時 ⋯ 裡另有搬移項,沒有自己動作的列由 DS 補 ⋯(見「點得到的替代路徑」)
-- **1 個 shortcut**(如 ＋ add child):只支援的 type 有,但同 type 統一(所有 folder 都有 ＋)
+- **1 個 shortcut**(如 ＋ 新增子頁):每一列都有才放在列上,只有某些 type 能用 → 收進 ⋯(2026-12-06 前是「只支援的 type 有,但同 type 統一」,資料夾有 ＋、檔案沒有 = 同一棵樹滑過有的列多一顆)
 - **最多 2 個 hover action**(⋯ 必有 + 最多 1 shortcut),超過 → 全塞 ⋯ menu
-- **狀態 toggle**(visibility eye / lock):永遠可見(顯示當前 state 不是 action;hover 才看到失去意義),不放 `actions` slot
+- **狀態 toggle**(visibility eye / lock):永遠可見,不放 `actions` slot(理由同上述 item-anatomy 那一段「狀態型按鈕一律常駐」)
 
 ### Inline action 視覺 + API
 

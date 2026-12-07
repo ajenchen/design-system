@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements AGENTS.md#失敗記憶索引 「DS css 不在 tokens.css aggregator 也沒被 tsx import = orphan」 sha:b4d9572b8afb
  * @gate-contract
  *   保證: 提交的對外彙總檔 styles/tokens.css 逐字等於產生器從現在的樹算出來的內容 —— 檔頭寫「自動產生、禁止手改」這句話是真的
  *   紅: 手加 / 手刪一行 @import、或新增一個沒被元件程式匯入的元件樣式檔卻沒重跑產生器 → --check 印 DRIFT 並 exit 1;

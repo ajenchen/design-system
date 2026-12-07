@@ -3,7 +3,11 @@
   "owner": "packages/design-system/ds-canonical/references/failure-class-registry.json",
   "invariant": "每類被抓過的 failure class 必須終有 ship 到 consumer 的機械防線(user 2026-07-10 verbatim「建立治理的基本原則」)。status 三態:protected(已有 MECHANICAL_CONSUMER / DS_API_FIXED 防線)/ remediating(必帶 plan 指標)/ judgment(regex 不可判,必帶 auditDim 兜底)。gate = scripts/audit-failure-class-coverage.mjs --check(deep-audit dim 91 chain)。",
   "legacyProvenance": ".claude/logs/failure-class-coverage-matrix.json(2026-07-10 historical snapshot,non-authority；41-agent 對抗 workflow,每 verdict cite 驗證)",
-  "addRule": "新 failure class(deep-audit / user 抓 / codex 抓)→ 本 registry 加 row;沒 row 或 status 缺 = gate 紅燈。remediation 落地後把 status 升 protected 並記 landedAt。"
+  "addRule": "新 failure class(deep-audit / user 抓 / codex 抓)→ 本 registry 加 row;沒 row 或 status 缺 = gate 紅燈。remediation 落地後把 status 升 protected 並記 landedAt。",
+  "defenseRule": "defenses = 每一道防線一列(BL-279):trigger / reason(rule-placement.md「觸發層級」T1–T5,或 user 主動叫的 service)/ retire(退場條件)/ costSeconds(機器讀不出的才寫;技能與維度的秒數是粗估,AI 推導;技能一次執行的實測可由 scripts/agent-token-readback.mjs --skills 從本機對話紀錄的 attributionSkill 讀回(Claude Code 的紀錄欄位;清單值不自動回寫)—— 防線健康只量 CI job 耗時)。「有沒有接上」不寫,由 scripts/gate-reachability-invariant.mjs 從 workflows / registrations.json / package.json / 技能鏈算;清單與實際的 workflow / 技能 / deep audit 指令 / knowledge-prune 維度 / 發版步驟一一對應,增刪改沒同步就紅。implementedBy = 這一項由哪幾支腳本守(機器驗它們真的在宣稱的那條執行面跑)。hookCiCopies = 會擋的 hook → 守同一件事的 CI 指令。hookActionGuards = 判動作 / 寫入當下狀態、不判 commit 內容的 hook → kind(action / edit-context)+ boundary(伺服器端邊界或明說沒有),機器驗不是冒充(規則在 rule-placement.md「觸發層級」補充 2)。 human / on-demand 列另寫 humanDue(什麼改動之後該由人看 + 出處那一句,release:status 防線健康提出;還寫不出的在 gate-reachability baseline humanRowsWithoutDue 只准縮)。",
+  "classDefenseRule": "classes ↔ defenses 由欄位相連(2026-12-07 G8):defenses[].catches = 這道防線抓哪幾類;每一類的防線由它反算(note 只是說明,機器不讀)。protected 至少一道有紅燈證明(配對 meta-test / --selftest / hook 測試)的防線,judgment 至少一道防線(通常是跑 auditDim 的稽核技能);算法 = scripts/lib/failure-class-coverage.mjs,閘 = scripts/audit-failure-class-coverage.mjs(PR CI),表的數字印在 release:status 防線健康。",
+  "infraRule": "「所有 infra」逐項列(2026-12-07 G6;範圍 = rule-placement.md「觸發層級」):defenses 另收 hook:<每支已註冊的 hook>、husky:<.husky 每支>、protection:<desired/github.json 每個 profile>、consumer:<managed-repos 的消費 repo / 出貨給消費端的產生檢視>、adapter:<providers.json 會產生檢視的 provider>;nightlyTests 逐支列只在夜間跑的 test- 腳本。應有集合由 scripts/gate-reachability-invariant.mjs 從 git ls-files 與宣告檔算,多一個少一個都紅並指名;hook 共用檔不列,但要被某支已註冊的 hook 遞移用到。",
+  "frozenListRule": "凍結名單的到期與讀者(2026-12-07 G5):每一份「只准縮」的名單 / baseline / 豁免清單在 frozenListDue 宣告 kind;shrink-only 要 expires(≤ 90 天)、why、reader { path, does };不是名單的宣告 record 與理由。應有集合由 scripts/lib/frozen-list-due.mjs 從 repo 算,兩條路:① git 追蹤的 *baseline* / *waiver* / *allowlist* / *exemption(s)* JSON 的頂層欄位;② 寫了「只准縮 / 只能變短 / 棘輪 / ratchet」的每一支程式或 JSON 都要交代 —— 住著已宣告的名單,或在 frozenListSources 寫 lists(它管的名單 id,可以是 JSON 點路徑或程式碼常數)/ why(為什麼不是名單)。scripts/gate-reachability-invariant.mjs(PR CI)比對,沒宣告 / 沒交代 / 量不到長度就紅並指名;release:status 防線健康逐份印長度與到期日,過期進合併前停點。"
  },
  "classes": [
   {
@@ -156,5 +160,2561 @@
    "landedAt": "2026-08-02",
    "note": "beta.107 清零 components/**/*.spec.md 的 @benchmark-unverified debt；check_benchmark_citation.sh 在 PreToolUse 禁止 component spec 新增逐句／blanket／citation-allow escape，外部 claim 必附 direct inline evidence，否則改寫成 DS-internal rationale"
   }
- ]
+ ],
+ "defenses": [
+  {
+   "id": "workflow:ci.yml",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "永不退場:它是 PR 必過面本身;個別 job 的去留由防線健康的零捕獲名單交 /knowledge-prune 判"
+  },
+  {
+   "id": "workflow:focus-deep-gates.yml",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "postSubmitWhy": "全 DS 掃描(焦點幾何 58 元件 × 2 主題 + 對照組;「+N」溢出 107 story 探測)合計約 7.5 分,PR 閘 verify job 釘 15 分(infra/governance/test/ci-workflow-scope.test.mjs),2026-09-08 塞進去撞過兩次逾時(檔頭 :3-15)。PR 上只跑改到的元件、不是必過",
+   "retire": "改動範圍沒碰到焦點 / 浮層元件時整段略過;全矩陣部分若連續一季零捕獲且 ci.yml 已守同一組元件 → 併入 ci.yml"
+  },
+  {
+   "id": "workflow:ci-instrument-rerun.yml",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "量具失效(INSTRUMENT-FAIL)在 CI 歸零一季、防線健康連續一季零出手 → 退場"
+  },
+  {
+   "id": "workflow:a11y-and-size.yml",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "deviation": "bundle size 只隨 commit 變,照決策表是 T4 PR CI,而且裝得下(2026-11-30 綠的那趟 run 46404587184:build:lib 14 秒、build 3 秒、size-limit 2 秒;PR verify-static 已跑 build:lib 與 build,接上只多 size-limit)。不進 PR 只因為紅:2026-12-07 本機在 80023e65 跑 npx --no-install size-limit 結束碼 1 —— Button 超 6.88 kB、AppShell 超 4.16 kB、Dialog 超 2.83 kB(上限來源 bundle-budget.json sizeLimit 段;實測 governance/planning/2026-12-07-trig2b-trigger-measurements.md);排程最近 6 趟 5 紅(12-06 紅在 Run size-limit;12-01 / 12-02 / 12-04 / 12-05 紅在安裝依賴,步驟結論讀 API,日誌未讀)。超標是 161 的工程回歸、不是產品取捨:BL-270(058858a2)讓 tokens/uiSize/icon-size.ts 在模組層從 item-anatomy 取 ICON_SIZE,Button / Dialog / AppShell 因此把 item-anatomy → Avatar → HoverCard → Radix hover-card 一起打包(2026-12-07 trig2b 規格核對 esbuild 歸因;把那個取值換成常數三項都回到預算內);修法在 packages/design-system/src(畫面不變),交協調者排。不得帶紅進 CI、也不放寬上限 —— 修綠後把 size-limit 接進 ci.yml verify-static 的 build 之後、本列改 pr-ci、凍結名單跟著縮",
+   "retire": "size-limit 移進 PR CI 後本 workflow 刪除"
+  },
+  {
+   "id": "workflow:composition-fidelity.yml",
+   "trigger": "on-demand",
+   "reason": "service",
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": ".github/workflows/composition-fidelity.yml",
+     "quote": "PR 那一步失敗時不上傳差異圖,要看圖在這裡按一次"
+    }
+   },
+   "retire": "PR CI 那一步(ci.yml「Composition fidelity」)失敗時也上傳差異圖後退場;排程那份 2026-12-07 已退場(與 PR CI 逐字重複 = T6)"
+  },
+  {
+   "id": "workflow:governance-harnesses.yml",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "postSubmitWhy": "全部 gate meta-test 分 8 段 matrix,合計數小時,PR 預算裝不下(BL-055)",
+   "retire": "harness 成員逐支搬進 PR CI(gate-reachability 的只在夜間名單)清空後退場"
+  },
+  {
+   "id": "workflow:visual-regression.yml",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "deviation": "不是預算理由:最近一次綠(run 45620659255,2026-11-25)整支 6.0 分,另開平行 job 不拉長 PR 牆鐘(2026-12-07 main run 47612195089 最長的 job 1432 秒,規格核對讀回)。不進 PR 是因為排程不穩:最近 10 次排程 9 紅,紅的步驟(API 步驟結論,日誌未讀):「Resolve reference ref」6 次(09-30 – 11-04)、安裝依賴 2 次(11-18 run 44298850362、12-03 run 47021000950)、像素比對 1 次(11-11 run 43009579040)—— 舊寫的「8 次 7 紅是基準圖漂移」不實,像素比對本身只紅過 1 次;比對紅時接受新圖要 user 對圖組說可以改(AGENTS.md「Visual baseline」)。歸位:安裝那一步的儀器失效先修、排程連 2 次綠後搬進 ci.yml(釘死容器的 job,同 container-closed-git)",
+   "retire": "像素基準改由 PR CI 分片比對、且一季零捕獲 → 退場"
+  },
+  {
+   "id": "workflow:packaging-canary.yml",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "tar 限期接受結束(上游修好或改走別的 runtime)且鎖檔落後檢查併入依賴自動更新後退場"
+  },
+  {
+   "id": "workflow:verify-published-consumer.yml",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "npm 上已發布版本的全新專案檢查改由下游自己的排程承擔時退場"
+  },
+  {
+   "id": "workflow:release.yml",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "發版改用別的機制(release-workflow.json 換 publish 步驟)時退場"
+  },
+  {
+   "id": "workflow:release-recover.yml",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "發布資產不再需要事後補件(release.yml 一次成功率一季 100%)時退場"
+  },
+  {
+   "id": "workflow:mirror-to-published-template.yml",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "範本 repo 不再由本 repo 鏡像(改成 npm 安裝)時退場"
+  },
+  {
+   "id": "workflow:deploy-storybook.yml",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "Storybook 不再發布到 GitHub Pages 時退場"
+  },
+  {
+   "id": "workflow:changeset-version.yml",
+   "trigger": "on-demand",
+   "reason": "service",
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": ".github/workflows/changeset-version.yml",
+     "quote": "Maintainer 明確 dispatch"
+    }
+   },
+   "retire": "版號改由 release:auto 自動處理、一季沒人手動派工時退場"
+  },
+  {
+   "id": "workflow:story-screenshots.yml",
+   "trigger": "on-demand",
+   "reason": "service",
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": ".github/workflows/story-screenshots.yml",
+     "quote": "本機 sandbox 無法啟動瀏覽器時用"
+    }
+   },
+   "retire": "截圖檢視改由檢視頁自動產生時退場"
+  },
+  {
+   "id": "skill:bug-fix-rhythm",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 600,
+   "retire": "多修並行的節奏併入 work-process.md 後退場"
+  },
+  {
+   "id": "skill:canonical-reviewer",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 900,
+   "retire": "治理改動的規格核對全由 work-process 第 2 點承擔時退場",
+   "humanDue": {
+    "when": "changed",
+    "runBy": "ai",
+    "paths": [
+     "AGENTS.md",
+     "packages/design-system/ds-canonical/rules/",
+     "packages/design-system/ds-canonical/skills/",
+     "packages/design-system/ds-canonical/hooks/",
+     "packages/design-system/ds-canonical/references/",
+     "packages/governance/canonical/",
+     "infra/governance/"
+    ],
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md",
+     "quote": "use after material canonical edits"
+    }
+   }
+  },
+  {
+   "id": "skill:code-quality-audit",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 300,
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:component-quality-gate",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md",
+     "quote": "`/component-quality-gate` Ship phase + `/new-component` Phase 4.5"
+    }
+   },
+   "retire": "確定性部分已在 PR CI(check:deep-audit/code-quality);技能只剩細看報告,一季沒人叫就退場"
+  },
+  {
+   "id": "skill:codex-collab",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 3600,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/codex-collab/SKILL.md",
+     "quote": "use when a second opinion or adversarial comparison is required"
+    }
+   },
+   "retire": "跨 provider 協作改由 independent-review 一支承擔時退場"
+  },
+  {
+   "id": "skill:codify-corrections",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "糾正紀錄改成即時落地、session_start 門檻一季未觸發時退場"
+  },
+  {
+   "id": "skill:codify-principle",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1800,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/codify-principle/SKILL.md",
+     "quote": "Invoke when user says「我想加一條設計原則 X」「新原則 Y」(user 主動叫"
+    }
+   },
+   "retire": "新設計原則的落地全由 ensure-canonical 承擔時併入"
+  },
+  {
+   "id": "skill:component-quality-gate",
+   "trigger": "human",
+   "reason": "T1",
+   "costSeconds": 3600,
+   "humanDue": {
+    "when": "added",
+    "paths": [
+     "packages/design-system/src/components/"
+    ],
+    "endsWith": [
+     ".spec.md"
+    ],
+    "source": {
+     "file": "AGENTS.md",
+     "quote": "merge 前 invoke `/component-quality-gate`"
+    }
+   },
+   "retire": "新元件合併前的檢查全部進 PR CI、只剩檢視頁的人看時退場"
+  },
+  {
+   "id": "skill:consumer-feedback-triage",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "下游回報改走 issue 範本與自動分流時退場"
+  },
+  {
+   "id": "skill:deep-audit-cross-codex",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 14400,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md",
+     "quote": "Use only when the task or deliverable explicitly requests independent review"
+    }
+   },
+   "retire": "跨 provider 深度稽核不再被要求時退場"
+  },
+  {
+   "id": "skill:delivery-handoff",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 3600,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md",
+     "quote": "Invoke via /delivery-handoff when user says「要交付」「handoff」「交付文件」"
+    }
+   },
+   "retire": "交付包改由 storybook 自動產生時退場"
+  },
+  {
+   "id": "skill:design-system-audit",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 14400,
+   "retire": "全部面向都有確定性指令進 PR CI 時,深度稽核只剩判斷題;判斷題一季零發現 → 拉長週期",
+   "catches": [
+    "spacing-tier-semantic"
+   ]
+  },
+  {
+   "id": "skill:ensure-canonical",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "觸發字樣一季未出現、或全部規則都已有機械面時退場"
+  },
+  {
+   "id": "skill:governance-health",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 900,
+   "retire": "月度觸發 = release:status 防線健康「上次執行紀錄 > 30 天」;連兩季提案全被判不修(無 retire / upgrade / codify 落地)→ 併入 knowledge-prune"
+  },
+  {
+   "id": "skill:governance-status",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 120,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/governance-status/SKILL.md",
+     "quote": "Use when asked for governance status"
+    }
+   },
+   "retire": "治理狀態全部由 governance:check 輸出時退場"
+  },
+  {
+   "id": "skill:independent-review",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 3600,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/independent-review/SKILL.md",
+     "quote": "Use only when the task or deliverable explicitly requests independent review"
+    }
+   },
+   "retire": "不再要求跨 provider 第二意見時退場"
+  },
+  {
+   "id": "skill:knowledge-prune",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 7200,
+   "retire": "預算與門檻一季都沒碰到、且零捕獲名單空時拉長週期"
+  },
+  {
+   "id": "skill:new-component",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 7200,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/new-component/SKILL.md",
+     "quote": "Invoke when user says「我要做新元件 X」"
+    }
+   },
+   "retire": "新元件流程併入 component-quality-gate 時退場"
+  },
+  {
+   "id": "skill:performance-audit",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1800,
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:component-quality-gate",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/performance-audit/SKILL.md",
+     "quote": "auto-invoked by `/component-quality-gate` Phase 4.5 (advanced mode)"
+    }
+   },
+   "retire": "效能指標全部有確定性量具進 CI 時退場"
+  },
+  {
+   "id": "skill:product-story-film",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 7200,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/product-story-film/SKILL.md",
+     "quote": "使用者說要做宣傳影片、產品影片、介紹片、形象片"
+    }
+   },
+   "retire": "不再製作產品影片時退場"
+  },
+  {
+   "id": "skill:product-ui-audit",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1800,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md",
+     "quote": "User 說「audit 這個 UI」"
+    }
+   },
+   "retire": "產品 repo 的 DS 用法全部有確定性閘時退場",
+   "catches": [
+    "handcraft-header-tabs",
+    "spacing-tier-semantic",
+    "avatar-anatomy-misuse",
+    "datatable-density-structure",
+    "always-edit-cell",
+    "field-width-misuse"
+   ]
+  },
+  {
+   "id": "skill:propose-options",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 300,
+   "retire": "提案自檢全部由 Stop / UserPromptSubmit 機械檢查承擔、技能只剩說明時併入"
+  },
+  {
+   "id": "skill:prototype",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 7200,
+   "humanDue": {
+    "when": "requested",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/prototype/SKILL.md",
+     "quote": "Invoke via /prototype ONLY when user explicitly uses the words"
+    }
+   },
+   "retire": "產品不再需要比稿式原型(一季沒人叫)時退場"
+  },
+  {
+   "id": "skill:scan-similar-bugs",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1200,
+   "retire": "同族全修改由確定性閘承擔、一季零發現時退場"
+  },
+  {
+   "id": "skill:story-auto-compile-migrate",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1800,
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:design-system-audit",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md",
+     "quote": "auto-chained by /design-system-audit Dim 23 when un-migrated components found"
+    }
+   },
+   "retire": "全部元件完成 componentMeta 遷移(compile-stories 0 略過)後退場"
+  },
+  {
+   "id": "skill:story-writing",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1200,
+   "retire": "範例準則全部有確定性閘時退場"
+  },
+  {
+   "id": "skill:ux-audit",
+   "trigger": "on-demand",
+   "reason": "service",
+   "costSeconds": 1800,
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:component-quality-gate",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/ux-audit/SKILL.md",
+     "quote": "auto-invoked by `/component-quality-gate` Phase 4.5 (advanced mode)"
+    }
+   },
+   "retire": "鍵盤 / 焦點 / ARIA 全部有瀏覽器閘時退場"
+  },
+  {
+   "id": "skill:visual-audit",
+   "trigger": "human",
+   "reason": "T1",
+   "costSeconds": 1800,
+   "retire": "像素比對全部由 visual-regression 自動承擔、user 截圖一季沒有時退場",
+   "humanDue": {
+    "when": "chained",
+    "parent": "skill:component-quality-gate",
+    "source": {
+     "file": "packages/design-system/ds-canonical/skills/visual-audit/SKILL.md",
+     "quote": "`/component-quality-gate` Ship phase"
+    }
+   }
+  },
+  {
+   "id": "check:deep-audit/spec-deadlinks",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/reciprocal-pointers",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/orphan-tokens",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/naming-structure",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/repository-hygiene",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/content-quality",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/layout-family-frontmatter",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/compile-stories",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/code-quality",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/data-table-row-mode",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/story-quality",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/build-library",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
+   "implements": [
+    "@implements AGENTS.md#失敗記憶索引 「型別以 `npm run build:lib` 為準,runtime 需 storybook」 sha:b4d9572b8afb",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "check:deep-audit/build-storybook",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
+   "implements": [
+    "@implements AGENTS.md#失敗記憶索引 「型別以 `npm run build:lib` 為準,runtime 需 storybook」 sha:b4d9572b8afb",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟;技能只讀 CI 在同一個 commit 的結果,不重跑」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "check:deep-audit/a11y-all-stories",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/build-production-app",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:921321c025de"
+   ]
+  },
+  {
+   "id": "check:deep-audit/visual-theme-density-matrix",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "postSubmitWhy": "PR 預算裝不下:2026-12-07 本機在 80023e65 跑計畫那一行實測 997 秒(145 個情境 × 4 格 = 580 張,負載 9 → 66;governance/planning/2026-12-07-trig2b-trigger-measurements.md),是 PR 那一種視覺稽核形狀的十倍以上;PR 只准 --scope=changed --no-diff --no-a11y 一種形狀(infra/governance/test/ci-workflow-scope.test.mjs 的 ALLOWED_VISUAL_AUDIT)",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/composition-fidelity",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/fork-governance-harness",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/consumer-setup-governance",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "implementedBy": [
+    "scripts/test-setup-governance.mjs",
+    "scripts/test-verified-exact-npm-runtime.mjs"
+   ],
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Fork fresh/cached checkout 必顯式跑公開入口 `npm run setup:all`:先依 committed exact package/lock 安裝、驗簽並執行 role hard gate」 sha:921321c025de"
+   ]
+  },
+  {
+   "id": "check:deep-audit/two-scenario-architecture",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/canonical-mirror-freshness",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/plugin-structure",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/dangling-infrastructure-references",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/skill-dead-references",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/failure-class-coverage",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除"
+  },
+  {
+   "id": "check:deep-audit/bundle-size",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "deviation": "跟 workflow:a11y-and-size.yml 同一件事(原因、實測、歸位條件寫在那一列):成本裝得下 PR,只因 size-limit 目前紅(Button / AppShell / Dialog 超預算)不得帶紅進 CI;修綠後把計畫指令 npx --no-install size-limit 逐字接進 ci.yml、本列改 pr-ci",
+   "retire": "移進 PR CI 後改 pr-ci",
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%」 sha:921321c025de",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:921321c025de"
+   ]
+  },
+  {
+   "id": "check:deep-audit/published-live-deploy",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "deviation": "規格 (4) 寫發版讀回;改落點:L1 + L2 在 verify-published-consumer.yml 排程跑 --against=latest-release(發版當下由 mirror-to-published-template.yml 驗 scaffold lock、第 5 步範本 main 收到 exact 版號才算完成)。計畫指令的 --live(L3,登入看 live 頁)要 NETLIFY_LIVE_BASIC_AUTH 密碼(人才有),只在本機 deep audit 跑。歸位:密碼進 Secret Manager 引用後接進排程",
+   "retire": "範本 repo 不再由本 repo 鏡像時移除"
+  },
+  {
+   "id": "check:deep-audit/dogfood-prepublish",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "verify-fresh-consumer 退場時一起退"
+  },
+  {
+   "id": "check:knowledge-prune/D1",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "重複判斷全由確定性閘(code-pointer / spec-deadlinks)承擔時退場"
+  },
+  {
+   "id": "check:knowledge-prune/D2",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 900,
+   "retire": "hook / 技能改用 CI 歷史量捕獲數、遙測退場時併入防線健康"
+  },
+  {
+   "id": "check:knowledge-prune/D3",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "M-rule 欄位上限與歷史搬遷全由確定性閘承擔時退場"
+  },
+  {
+   "id": "check:knowledge-prune/D4",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 1800,
+   "retire": "跨住處矛盾有確定性比對時退場"
+  },
+  {
+   "id": "check:knowledge-prune/D5",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 3600,
+   "retire": "規格與程式的對照全由 compile-stories / token-twin 類閘承擔時退場"
+  },
+  {
+   "id": "check:knowledge-prune/D6",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 600,
+   "retire": "CI 閘的捕獲數已由 release:status 防線健康讀 Actions 歷史;hook 部分要遙測,遙測退場時併入"
+  },
+  {
+   "id": "check:knowledge-prune/D7",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "costSeconds": 600,
+   "retire": "技能用量改由防線健康量時併入"
+  },
+  {
+   "id": "check:knowledge-prune/D8",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "implementedBy": [
+    "scripts/validate-memory-contract.mjs"
+   ],
+   "costSeconds": 60,
+   "retire": "memory 合約改版時跟著改"
+  },
+  {
+   "id": "check:knowledge-prune/D9",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "implementedBy": [
+    "scripts/benchmark-citation-invariant.mjs"
+   ],
+   "costSeconds": 60,
+   "retire": "benchmark 引用改由規格模板強制時退場",
+   "catches": [
+    "component-spec-benchmark-evidence-debt"
+   ]
+  },
+  {
+   "id": "check:knowledge-prune/D10",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "implementedBy": [
+    "scripts/gate-reachability-invariant.mjs",
+    "scripts/audit-gate-meta-test-coverage.mjs"
+   ],
+   "costSeconds": 120,
+   "retire": "閘的可達性與對照組由更上層的量具承擔時退場"
+  },
+  {
+   "id": "release-step:pr-checks",
+   "trigger": "release",
+   "reason": "T2",
+   "costSeconds": 1800,
+   "retire": "release-workflow.json 換掉這一步時跟著改",
+   "implements": [
+    "@implements AGENTS.md#Git / release canonical 「編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved」 sha:37f18f7b15fa",
+    "@implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「version-bumped-before-merge」 sha:b07426b73a3d"
+   ]
+  },
+  {
+   "id": "release-step:merge",
+   "trigger": "release",
+   "reason": "T2",
+   "costSeconds": 60,
+   "retire": "release-workflow.json 換掉這一步時跟著改",
+   "implements": [
+    "@implements AGENTS.md#Git / release canonical 「有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main」 sha:37f18f7b15fa",
+    "@implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:37f18f7b15fa"
+   ]
+  },
+  {
+   "id": "release-step:publish",
+   "trigger": "release",
+   "reason": "T2",
+   "costSeconds": 1800,
+   "retire": "release-workflow.json 換掉這一步時跟著改",
+   "implements": [
+    "@implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:37f18f7b15fa"
+   ]
+  },
+  {
+   "id": "release-step:readback",
+   "trigger": "release",
+   "reason": "T2",
+   "costSeconds": 1200,
+   "retire": "release-workflow.json 換掉這一步時跟著改",
+   "implements": [
+    "@implements AGENTS.md#Git / release canonical 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」 sha:37f18f7b15fa"
+   ]
+  },
+  {
+   "id": "release-step:consumer",
+   "trigger": "release",
+   "reason": "T2",
+   "costSeconds": 1800,
+   "retire": "下游改成自己拉版本時退場",
+   "implements": [
+    "@implements AGENTS.md#Git / release canonical 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:37f18f7b15fa"
+   ]
+  },
+  {
+   "id": "hook:auto_regen_ds_barrel.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "barrel 改成不需要產生(或產生器退場)時退;PR 上的同步檢查是 ci.yml 跑 gen-design-system-barrel.mjs 後 git diff",
+   "implementedBy": [
+    "scripts/gen-design-system-barrel.mjs"
+   ],
+   "catches": [
+    "export-chain-break"
+   ]
+  },
+  {
+   "id": "hook:block_prototype_imports.py",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_audit_post_report_validator.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_audit_sample_escape.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_bash_command_shape.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_benchmark_citation.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "component-spec-benchmark-evidence-debt"
+   ]
+  },
+  {
+   "id": "hook:check_canonical_propagation.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_codex_brief_invariants.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_codex_collab_5step.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_consumer_app_invariants.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "handcraft-mini-table",
+    "handcraft-menu-item-row",
+    "contrast-pair-violation",
+    "handcraft-form-validation",
+    "selectmenu-direct-use",
+    "search-action-position",
+    "dialog-chrome-double-x",
+    "field-width-misuse",
+    "handcraft-section-header",
+    "separator-geometry",
+    "count-label-concat",
+    "two-pane-dialog",
+    "handcraft-link-underline"
+   ]
+  },
+  {
+   "id": "hook:check_consumer_code_quality.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_datatable_invariants.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "規則改由會擋的閘(有 CI 那一份)守,或零捕獲且病根已被 data-table-invariants 涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_ds_anchor_preflight.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_dynamic_tailwind_class.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_escape_marker_abuse.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_field_family_invariants.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_file_size_budget.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_full_story_visual_interaction_sweep.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_item_list_gap.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_layout_space_magic_numbers.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "phantom-layout-token",
+    "handcraft-mini-table",
+    "spacing-tier-semantic",
+    "separator-geometry"
+   ]
+  },
+  {
+   "id": "hook:check_main_branch_workbench.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_naming_and_abstraction.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_opacity_token_usage.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "phantom-layout-token"
+   ]
+  },
+  {
+   "id": "hook:check_overlay_open_focus_escape_probe.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_pattern_invariants.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_propose_discipline.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_propose_without_benchmark.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "M26 改由會擋的機制守、或零捕獲時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_review_page_publish.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_sidebar_avatar_canonical.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_solo_workflow.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "hook:check_spec_class_drift.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_ssot_header_declaration.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_story_determinism.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_story_invariants.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "always-edit-cell"
+   ]
+  },
+  {
+   "id": "hook:check_storybook_addon_packaging.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_substantive_edit_approval_preflight.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "核准改由伺服器端可驗的收據(PR 上可重判)取代時退;在那之前它是寫入前唯一一道「產品 / UI / UX 真取捨要 user 對 exact target 說可」的機械面"
+  },
+  {
+   "id": "hook:check_tabs_content_chrome_body_double_gap.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界",
+   "catches": [
+    "handcraft-header-tabs"
+   ]
+  },
+  {
+   "id": "hook:check_tailwind_wildcard_in_docs.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:check_wrapper_primitive_schema_drift.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:chrome_header_dispatcher.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:enforce_home_charter.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:governance_control_plane.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:inject_deploy_url_after_push.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "預覽連結改由 release:status / 發版步驟直接印出、不需要 AI 轉述時退"
+  },
+  {
+   "id": "hook:inject_pending_self_audit.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "M20 的自我稽核分數不再寫(stop_passive_logging R5 退場)時一起退"
+  },
+  {
+   "id": "hook:log_governance_fires.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "/governance-health 不再讀 hook 觸發紀錄(遙測)時一起退"
+  },
+  {
+   "id": "hook:post_edit_contract_dispatcher.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:post_edit_dispatcher.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "CI 那一份(hookCiCopies)退場或併入別處時一起退;hook 只是寫入當下的加速器,不是信任邊界"
+  },
+  {
+   "id": "hook:record_release_consent.sh",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "發版同意改由別的機制落地收據(release:consent 手動入口仍在)時退;它是 AGENTS.md「# Git / release canonical」1.5 的收據寫入者"
+  },
+  {
+   "id": "hook:session_start_governance_check.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "它注入的到期 / 門檻提醒全部改由 release:status 防線健康提出時退"
+  },
+  {
+   "id": "hook:stop_passive_logging.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "M20 的分數紀錄與遙測退場時一起退"
+  },
+  {
+   "id": "hook:stop_repository_text_checks.sh",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "PR 上的 test:content-quality(audit-content-quality.mjs --check)退場時一起退;Stop 這一份只是回合結束前的加速提醒",
+   "implementedBy": [
+    "scripts/audit-content-quality.mjs"
+   ]
+  },
+  {
+   "id": "hook:stop_self_audit.sh",
+   "trigger": "ai-mechanical",
+   "reason": "T5",
+   "retire": "判的那個動作有了伺服器端邊界能完整取代(例:ruleset / required check),或防線健康零捕獲且病根已被別道涵蓋時,交 /knowledge-prune 判退"
+  },
+  {
+   "id": "check:gate/header-tabs-slot-invariants",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "tabsSlot W2 的 data-slot 契約改由型別或元件結構保證、不再可能被中間 wrapper 斷鏈時退",
+   "implementedBy": [
+    "scripts/header-tabs-slot-invariants.mjs"
+   ],
+   "catches": [
+    "arbitrary-variant-contract-broken-by-wrapper"
+   ]
+  },
+  {
+   "id": "husky:pre-commit",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "commit 前這一份只是本機加速器(可 --no-verify 跳過,不是信任邊界);PR 上同一件事的那幾支退場時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs",
+    "scripts/data-table-invariants.mjs"
+   ]
+  },
+  {
+   "id": "protection:design-system-authority",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "GitHub 端設定改由每次合併前的必過檢查讀回比對(或 GitHub 本身鎖住不可改)時改歸那一層",
+   "implementedBy": [
+    "scripts/check-branch-protection.mjs --check"
+   ],
+   "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「design-system-authority」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "protection:product-consumer",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "GitHub 端設定改由每次合併前的必過檢查讀回比對(或 GitHub 本身鎖住不可改)時改歸那一層",
+   "implementedBy": [
+    "scripts/check-branch-protection.mjs --check"
+   ],
+   "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「product-consumer」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "protection:published-template",
+   "trigger": "scheduled",
+   "reason": "T3",
+   "retire": "GitHub 端設定改由每次合併前的必過檢查讀回比對(或 GitHub 本身鎖住不可改)時改歸那一層",
+   "implementedBy": [
+    "scripts/check-branch-protection.mjs --check"
+   ],
+   "deviation": "GitHub 端的 ruleset / required check / 環境設定不經 commit 也會被改(T3),但 live 比對 desired/github.json「published-template」的 check-branch-protection.mjs --check 目前沒有任何排程或發版步驟在跑(只有不連網的配對測試在 PR);歸位 = 排程 workflow 帶唯讀 token 跑它、連 2 次綠",
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「GitHub 端保護設定(ruleset、required check)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "consumer:ds-product-template",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "這個 repo 從 infra/governance/inventory/managed-repos.json 退出管理時一起退",
+   "implementedBy": [
+    "scripts/release-orchestrator.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "consumer:workspace",
+   "trigger": "release",
+   "reason": "T2",
+   "retire": "這個 repo 從 infra/governance/inventory/managed-repos.json 退出管理時一起退",
+   "implementedBy": [
+    "scripts/release-orchestrator.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "consumer:ds-fork-view",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "consumer:ds-product-template-payload",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "consumer:template-claude-commands",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "consumer:template-claude-agents",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "consumer:template-claude-hooks-tombstone",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "consumer:template-governance-view",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "consumer:template-provider-cli-toolchain-schema-view",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "這份檢視不再出貨給消費端(protected-root-classification.json 拿掉這個 generated-output)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「消費端治理(template、fork 檢視、workspace 裝的那一版)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "adapter:claude",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "providers.json 拿掉這個 provider(或 adapter.generate 改 false)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs",
+    "scripts/provider-view-group-reachability-invariant.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  },
+  {
+   "id": "adapter:codex",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "providers.json 拿掉這個 provider(或 adapter.generate 改 false)時一起退",
+   "implementedBy": [
+    "scripts/governance-build-graph.mjs",
+    "scripts/provider-view-group-reachability-invariant.mjs"
+   ],
+   "implements": [
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「provider adapter(`packages/governance/canonical/providers.json` 會產生檢視的每個 provider 的產生檢視)」 sha:f8f952edefa6",
+    "@implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);它管名單的到期與讀者,不改這一列防線的觸發,判定不用改"
+   ]
+  }
+ ],
+ "hookCiCopies": {
+  "block_prototype_imports.py": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_audit_post_report_validator.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_benchmark_citation.sh": [
+   "scripts/benchmark-citation-invariant.mjs"
+  ],
+  "check_canonical_propagation.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_consumer_app_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_consumer_code_quality.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_ds_anchor_preflight.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_dynamic_tailwind_class.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_escape_marker_abuse.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_field_family_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_file_size_budget.sh": [
+   "packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree"
+  ],
+  "check_full_story_visual_interaction_sweep.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_item_list_gap.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_layout_space_magic_numbers.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_naming_and_abstraction.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_opacity_token_usage.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_overlay_open_focus_escape_probe.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_pattern_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_propose_discipline.sh": [
+   "scripts/propose-discipline-ci-invariant.mjs"
+  ],
+  "check_sidebar_avatar_canonical.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_spec_class_drift.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_ssot_header_declaration.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_story_determinism.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_story_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_storybook_addon_packaging.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_tabs_content_chrome_body_double_gap.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_tailwind_wildcard_in_docs.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_wrapper_primitive_schema_drift.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "chrome_header_dispatcher.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "enforce_home_charter.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "governance_control_plane.sh": [
+   "scripts/governance-build-graph.mjs"
+  ],
+  "post_edit_contract_dispatcher.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "post_edit_dispatcher.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ]
+ },
+ "hookActionGuards": {
+  "check_audit_sample_escape.sh": {
+   "kind": "action",
+   "boundary": "判的是派給子代理的 prompt(Agent / Task / Workflow 呼叫)有沒有抽樣逃生句,不進 commit;沒有伺服器端邊界,deep audit 是否完成由 verify-deep-audit-coverage 依收據驗"
+  },
+  "check_bash_command_shape.sh": {
+   "kind": "action",
+   "boundary": "判的是將要執行的 Bash 指令形狀,不進 commit;沒有伺服器端邊界(會改到 repo 的結果仍由 PR CI 判)"
+  },
+  "check_codex_brief_invariants.sh": {
+   "kind": "action",
+   "boundary": "判的是送給 peer CLI 的 brief(Bash 呼叫),不進 commit;沒有伺服器端邊界,independent review 只在明確要求時由收據驗"
+  },
+  "check_codex_collab_5step.sh": {
+   "kind": "action",
+   "boundary": "判的是 commit / 開 PR / 合併當下訊息裡的 peer 審查宣稱有沒有附必備標記(動作當下的文字),不是 repo 內容;independent review 的真偽只由 provider-review-binding 收據驗(只在明確要求時),合併由 GitHub ruleset + required checks 擋"
+  },
+  "check_main_branch_workbench.sh": {
+   "kind": "edit-context",
+   "boundary": "判的是「在 protected main 上直接編輯」這個寫入當下的分支狀態,不是內容;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR)"
+  },
+  "check_review_page_publish.sh": {
+   "kind": "action",
+   "boundary": "判的是發布 artifact 當下的頁面內容(claude-artifacts 工具參數),不進 commit;沒有伺服器端邊界。候選與排除理由的確定性部分由 PR CI 的 node scripts/user-review-page.mjs --check(帳本 reviewPage 形狀)與 --selftest 守"
+  },
+  "check_solo_workflow.sh": {
+   "kind": "action",
+   "boundary": "判的是 push / 開分支 / PR 動作;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR + required checks);發版同意收據是本機檔(.git/governance-runtime/release-consent),由本機 release:auto 檢查,不是伺服器端"
+  },
+  "check_substantive_edit_approval_preflight.sh": {
+   "kind": "action",
+   "boundary": "判的是這次寫入 / Bash 寫檔有沒有 user 對 exact target + choice 的核准(對話紀錄裡的同意句),核准是對話裡的事實、不進 commit,CI 無從重判;寫入內容只用來分「工程 remediation / 產品 UI 真取捨」。沒有伺服器端邊界;合併前最接近的是發版同意(user 看過預覽說「發版」,本機收據 .git/governance-runtime/release-consent,不是伺服器端)"
+  },
+  "stop_self_audit.sh": {
+   "kind": "action",
+   "boundary": "判的是這一回合的回覆文字與對話紀錄(Stop,decision: block 讓回合不結束),不進 commit;沒有伺服器端邊界"
+  }
+ },
+ "nightlyTests": {
+  "note": "只在夜間跑的 test- 腳本逐支列(G6;原本 gate-reachability 只印數)。應有集合 = scripts/gate-reachability-invariant.mjs 算出的「只在夜間可達、test- 開頭」;每支歸一個 via(harness / gate-meta / scheduled-workflow),members 與算出來的逐支相同,多一支、少一支、via 不符都紅並指名。",
+  "groups": {
+   "harness": {
+    "trigger": "scheduled",
+    "reason": "T4",
+    "postSubmitWhy": "整套 governance harness(13 個領域)放在 PR 上會超出 PR 預算:governance-harnesses.yml 檔頭記 2026-11-30 前所有 lane 循序跑在一個 355 分鐘的 job、貼著 GitHub 360 分鐘上限;ci.yml 記這個取捨(deliberately kept out of the PR gate)",
+    "retire": "單支接進 PR 執行面(PR 一輪算得到)就自動離開這份名單;整組退場條件 = 夜間 harness 不再存在",
+    "members": [
+     "test-a11y-corpus-invariant.mjs",
+     "test-action-bar-toolbar-invariant.mjs",
+     "test-action-row-order-invariant.mjs",
+     "test-agent-decision-card-clear-invariant.mjs",
+     "test-agent-decision-card-option-press-invariant.mjs",
+     "test-agent-decision-card-validation-invariant.mjs",
+     "test-agent-fab-drag-click-invariant.mjs",
+     "test-agent-fab-hit-area-invariant.mjs",
+     "test-agent-logo-brand-scale-invariant.mjs",
+     "test-agent-logo-continuity-invariant.mjs",
+     "test-agent-message-overflow-invariant.mjs",
+     "test-agent-panel-dismissable-layer-invariant.mjs",
+     "test-agent-panel-fixed-anatomy-invariant.mjs",
+     "test-agent-url-registry-demo-invariant.mjs",
+     "test-anatomy-chip-palette-invariant.mjs",
+     "test-app-shell-aside-footer-invariant.mjs",
+     "test-app-shell-first-mount-width-invariant.mjs",
+     "test-app-shell-layout-invariant.mjs",
+     "test-audit-a11y.mjs",
+     "test-audit-content-quality.mjs",
+     "test-audit-preflight.mjs",
+     "test-audit-story-quality.mjs",
+     "test-audit-workflow-security.mjs",
+     "test-authority-decision-evidence.mjs",
+     "test-avatar-anchor-box-invariant.mjs",
+     "test-benchmark-citation-invariant.mjs",
+     "test-build-fork-filesystem-safety.mjs",
+     "test-button-variant-invariant.mjs",
+     "test-calc-self-audit-baseline.mjs",
+     "test-calendar-month-invariant.mjs",
+     "test-calendar-outside-dismiss-invariant.mjs",
+     "test-calendar-render-contract-invariant.mjs",
+     "test-calendar-side-column-align-invariant.mjs",
+     "test-calendar-toolbar-parts-invariant.mjs",
+     "test-canonical-path-containment.mjs",
+     "test-check-agents-bootstrap.mjs",
+     "test-check-bundle-size.mjs",
+     "test-closed-git-foreign-owner-invariant.mjs",
+     "test-coachmark-corner-invariant.mjs",
+     "test-code-pointer-liveness-invariant.mjs",
+     "test-codex-run-guarded.mjs",
+     "test-color-scheme-invariant.mjs",
+     "test-combobox-single-path-invariant.mjs",
+     "test-compat-policy-invariant.mjs",
+     "test-composite-role-keyboard-invariant.mjs",
+     "test-consumer-governance.mjs",
+     "test-consumer-source-harness.mjs",
+     "test-context-menu-invariant.mjs",
+     "test-data-table-click-outside-invariant.mjs",
+     "test-data-table-column-divider-invariant.mjs",
+     "test-data-table-column-sorting-invariant.mjs",
+     "test-data-table-filter-group-spacing-invariant.mjs",
+     "test-data-table-handle-clip-invariant.mjs",
+     "test-data-table-handle-layer-invariant.mjs",
+     "test-data-table-header-scroll-sync.mjs",
+     "test-data-table-hover-exclusivity-invariant.mjs",
+     "test-data-table-in-field-width-invariant.mjs",
+     "test-data-table-invariants.mjs",
+     "test-data-table-link-cell-invariant.mjs",
+     "test-data-table-multi-sort-invariant.mjs",
+     "test-data-table-overscan-adaptive-invariant.mjs",
+     "test-data-table-panel-reset-clear-invariant.mjs",
+     "test-data-table-pinned-resize-invariant.mjs",
+     "test-data-table-row-cache-deps-invariant.mjs",
+     "test-data-table-row-estimate-density-invariant.mjs",
+     "test-data-table-row-under-pointer-invariant.mjs",
+     "test-data-table-tree-view-doc-invariant.mjs",
+     "test-date-grid-header-invariant.mjs",
+     "test-datepicker-range-active-underline-invariant.mjs",
+     "test-deep-audit-evidence-schema-parity.mjs",
+     "test-demo-people-roster-invariant.mjs",
+     "test-design-system-codemod.mjs",
+     "test-dialog-coexist-scroll-lock-invariant.mjs",
+     "test-dialog-coexistence-invariant.mjs",
+     "test-dialog-height-invariant.mjs",
+     "test-dialog-width-invariant.mjs",
+     "test-disabled-reason-invariant.mjs",
+     "test-doc-heading-inventory-invariant.mjs",
+     "test-drag-announcement-invariant.mjs",
+     "test-escape-and-focus-contract-invariant.mjs",
+     "test-field-label-binding-invariant.mjs",
+     "test-field-open-border-invariant.mjs",
+     "test-field-text-left-edge-invariant.mjs",
+     "test-field-view-font-size-invariant.mjs",
+     "test-field-view-typography-invariant.mjs",
+     "test-focus-geometry-invariant.mjs",
+     "test-focus-indicator-invariants.mjs",
+     "test-fork-story-invariants-override.mjs",
+     "test-form-example-card-invariant.mjs",
+     "test-form-gap-token-invariant.mjs",
+     "test-form-validation-contract-invariant.mjs",
+     "test-future-provider-fork-surface.mjs",
+     "test-gate-control-group-invariant.mjs",
+     "test-gate-meta-test-exclusion-inventory.mjs",
+     "test-gate-reachability-invariant.mjs",
+     "test-global-body-font-invariant.mjs",
+     "test-governance-baseline-mirrors.mjs",
+     "test-governance-build-graph-transaction.mjs",
+     "test-governance-build-graph.mjs",
+     "test-governance-protected-roots.mjs",
+     "test-governance-runtime-evidence.mjs",
+     "test-governance-visual-baselines.mjs",
+     "test-header-content-sides-invariant.mjs",
+     "test-header-first-gap-invariant.mjs",
+     "test-header-tabs-slot-invariants.mjs",
+     "test-hook-ci-replay-invariant.mjs",
+     "test-hook-citation-liveness-invariant.mjs",
+     "test-hook-test-fixture-guard-invariant.mjs",
+     "test-hover-color-pair-invariant.mjs",
+     "test-hover-instant-invariant.mjs",
+     "test-hover-own-pair-invariant.mjs",
+     "test-hover-reveal-no-reserve-invariant.mjs",
+     "test-hover-reveal-open-menu-invariant.mjs",
+     "test-hover-reveal-uniform-actions-invariant.mjs",
+     "test-inline-action-hand-craft-invariant.mjs",
+     "test-inline-edit-empty-delegated-invariant.mjs",
+     "test-inner-click-outside-dismiss-invariant.mjs",
+     "test-install-candidate-dependencies.mjs",
+     "test-instruction-mirror-safety.mjs",
+     "test-interaction-ladder-invariant.mjs",
+     "test-item-content-leading-coherence.mjs",
+     "test-layer-order-invariant.mjs",
+     "test-layout-body-edges-invariant.mjs",
+     "test-layout-space-story-coherence.mjs",
+     "test-link-input-clear-invariant.mjs",
+     "test-link-input-error-text-invariant.mjs",
+     "test-menu-message-row-invariant.mjs",
+     "test-mirror-run-artifact-identity.mjs",
+     "test-modifier-click-focus-invariant.mjs",
+     "test-named-constant-drift-invariant.mjs",
+     "test-naming-structure-invariant.mjs",
+     "test-native-custom-renderer-parity.mjs",
+     "test-node-version-ssot-invariant.mjs",
+     "test-overflow-reveal-selected-invariant.mjs",
+     "test-overlay-cover-anchor-invariant.mjs",
+     "test-overlay-density-follows-trigger-invariant.mjs",
+     "test-overlay-density-lock-invariant.mjs",
+     "test-overlay-detached-anchor-invariant.mjs",
+     "test-overlay-footer-gutter-invariant.mjs",
+     "test-overlay-header-actions-invariant.mjs",
+     "test-overlay-header-title-area-invariant.mjs",
+     "test-overlay-height-cap-invariant.mjs",
+     "test-overlay-height-ssot-invariant.mjs",
+     "test-overlay-list-as-region-invariant.mjs",
+     "test-overlay-nested-dismiss-invariant.mjs",
+     "test-overlay-shortcut-scope-invariant.mjs",
+     "test-overlay-story-contract-invariant.mjs",
+     "test-owner-claims-invariant.mjs",
+     "test-pagination-narrow-ladder-invariant.mjs",
+     "test-people-picker-sole-person-parity-invariant.mjs",
+     "test-plugin-alias-contract.mjs",
+     "test-pointer-focus-ring-inventory.mjs",
+     "test-product-template-scaffold-lock.mjs",
+     "test-propose-discipline-ci-invariant.mjs",
+     "test-propose-provider-cli-package-content.mjs",
+     "test-provider-lifecycle.mjs",
+     "test-provider-review-binding.mjs",
+     "test-provider-view-group-reachability-invariant.mjs",
+     "test-public-surface-invariant.mjs",
+     "test-radio-group-tab-stop-invariant.mjs",
+     "test-radius-usage-invariant.mjs",
+     "test-reading-context-invariant.mjs",
+     "test-readonly-focus-pointer-invariant.mjs",
+     "test-release-bom.mjs",
+     "test-release-finalizer-mirror-handoff.mjs",
+     "test-release-notes-coverage-invariant.mjs",
+     "test-review-capability-selection.mjs",
+     "test-row-suffix-first-line-invariant.mjs",
+     "test-rsync-checksum-invariant.mjs",
+     "test-run-gate-meta-tests-isolation.mjs",
+     "test-score-infra-best-practice.mjs",
+     "test-scroll-area-tab-stop-invariant.mjs",
+     "test-searchable-field-keys-invariant.mjs",
+     "test-searchable-menu-focus-invariant.mjs",
+     "test-section-gap-invariant.mjs",
+     "test-select-all-footer-invariant.mjs",
+     "test-select-tab-leave-invariant.mjs",
+     "test-setup-governance-hooks.mjs",
+     "test-setup-provider-cli-toolchain.mjs",
+     "test-setup-workspace.mjs",
+     "test-sidebar-handle-scrollbar-hit-invariant.mjs",
+     "test-sidebar-label-matches-header-invariant.mjs",
+     "test-sidebar-main-follows-selection-invariant.mjs",
+     "test-sidebar-menu-keyboard-invariant.mjs",
+     "test-sidebar-standalone-collapse-invariant.mjs",
+     "test-sizing-props-invariant.mjs",
+     "test-skipped-release-upgrade.mjs",
+     "test-sortable-list-invariant.mjs",
+     "test-steps-connector-geometry-invariant.mjs",
+     "test-steps-content-follows-current-invariant.mjs",
+     "test-story-demo-focus-invariant.mjs",
+     "test-story-determinism-invariant.mjs",
+     "test-story-helper-duplication-invariant.mjs",
+     "test-story-layer-drift-invariant.mjs",
+     "test-storybook-docs-race-invariant.mjs",
+     "test-storybook-test-only-semantics.mjs",
+     "test-switch-thumb-ring-invariant.mjs",
+     "test-sync-all-transaction.mjs",
+     "test-sync-atomicity.mjs",
+     "test-sync-ds-canonical-recovery.mjs",
+     "test-sync-memory.mjs",
+     "test-sync-plugin-aliases.mjs",
+     "test-sync-version-safety.mjs",
+     "test-tabs-reorder-invariant.mjs",
+     "test-tag-overflow-room-invariant.mjs",
+     "test-textarea-fill-height-invariant.mjs",
+     "test-toast-viewport-placement-invariant.mjs",
+     "test-token-allowlist-invariant.mjs",
+     "test-token-creation-invariant.mjs",
+     "test-tree-view-keyboard-route-invariant.mjs",
+     "test-tree-view-move-menu-invariant.mjs",
+     "test-tree-view-step-navigation-invariant.mjs",
+     "test-tutorial-page-invariant.mjs",
+     "test-unrestricted-option-invariant.mjs",
+     "test-upgrade-provenance-shape.mjs",
+     "test-verify-mirror-evidence.mjs",
+     "test-verify-mirror-release.mjs",
+     "test-virtual-cursor-modality-invariant.mjs",
+     "test-visual-audit-interaction.mjs",
+     "test-visual-audit.mjs",
+     "test-visual-baseline-review.mjs",
+     "test-work-process-ssot-invariant.mjs"
+    ]
+   }
+  }
+ },
+ "textOnlyRules": [
+  {
+   "ref": "AGENTS.md#專案 Stack",
+   "sha": "b3a1b02efa47",
+   "reason": "導航:技術棧說明與指向 tokens README,沒有可判定的條件(stack 本身由 package.json / 建置決定)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#與失敗記憶索引的關係",
+   "sha": "42c3376b26fa",
+   "reason": "說明 meta-principle 與 historical-bugs.md 的分工並指路,沒有可判定的條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M2",
+   "sha": "384d7e1ff0ed",
+   "reason": "要求消費第三方元件前先實測 rendered DOM / 寫 3 行 POC;判斷要讀該 lib 的實際行為,是作者的工作順序,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M5",
+   "sha": "4e1580450032",
+   "reason": "要求 spec 寫明 state 疊加組合;寫齊與否要讀 spec 的語意判斷,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M6",
+   "sha": "f95ce12f04c8",
+   "reason": "stakeholder-visible 產出出稿前跑進階稽核;「是不是給 stakeholder 看」是人的判斷(rule-placement.md 觸發層級 T1),由 /component-quality-gate 等技能流程執行"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M7",
+   "sha": "cddc32ac4718",
+   "reason": "寫完新 protocol / hook 時反向對照既有 M-rule 的作者自檢;M34 的三欄表是提案當下的人工產出,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M8",
+   "sha": "ad14d204fcef",
+   "reason": "訂 cross-component canonical 前的 benchmark 研究要求;M22 的引用閘只管寫下的引用,不判研究做了沒有,這段沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M9",
+   "sha": "cbb19e29be6c",
+   "reason": "predicate / decision tree present 前的 4 題自測,判斷型,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M12",
+   "sha": "e994d39306f3",
+   "reason": "binary strict rule 與 bug fix 前的 benchmark + root invariant 三題自測,判斷型,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/spec-rules.md#Spec 規則(path-scoped)",
+   "sha": "87bc3d4a3bc7",
+   "reason": "載入範圍說明;實際範圍由同檔 frontmatter paths 決定(governance build graph 原樣投影到 provider view),這句只是給讀者的說明"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/spec-rules.md#SSOT + 邊界案例覆蓋 + 職責分離",
+   "sha": "11808208b281",
+   "reason": "只放指向 references/spec-rules.md 的一行,本段沒有自己的條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#UI 開發 + Tailwind + Token + Props 命名規則(path-scoped)",
+   "sha": "d43630471d11",
+   "reason": "載入範圍說明;實際範圍由同檔 frontmatter paths 決定,這句只是給讀者的說明"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#建立 UI 前必讀",
+   "sha": "a72eb75e48eb",
+   "reason": "建 UI 前的閱讀清單與自我檢查(該讀哪些 spec、先找既有 primitive);個別手刻樣式由各自的閘管,這段本身是閱讀順序,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#Token 命名 4 條硬規則",
+   "sha": "e4d7e4cbbc09",
+   "reason": "token 命名判斷(籠統 / 孤立 / 自創縮寫 / 語義混色名)要讀名字的語意,沒有確定性條件;「禁 primitive 色名作 utility」住 Tailwind 5 條核心,由 check_naming_and_abstraction.sh 管"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/ui-development.md#shadcn 元件規範",
+   "sha": "c6721295f8e3",
+   "reason": "結構 idiom 與 cva / Provider 的判斷(Context 是行為狀態還是全域外觀配置)要讀語意,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/story-rules.md#Story 規則(path-scoped)",
+   "sha": "03c9089531ac",
+   "reason": "載入範圍說明與指向 /story-writing;實際範圍由同檔 frontmatter paths 決定"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/self-verify.md#Self-verify canonical(path-scoped)",
+   "sha": "2204997658ee",
+   "reason": "載入範圍與這份規則存在的理由,沒有可判定的條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/self-verify.md#強制 trigger condition(滿足任一 → 整 4 階段必跑)",
+   "sha": "ab595b044176",
+   "reason": "什麼改動要走 4 階段自驗的範圍清單;4 階段本身是作者紀律,各階段的機械面列在同檔 Mechanical enforcement(那段有宣告實作)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/rules/self-verify.md#例外 escape(明寫,**不**靠記憶)",
+   "sha": "9ef2c0658a3e",
+   "reason": "可以少跑哪些階段的例外清單,判斷型,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#規則分層（Level 1–9）— 唯一 taxonomy owner",
+   "sha": "bfd187ddf743",
+   "reason": "home taxonomy 的總述;規則放哪裡是審查判斷(M7 / knowledge-prune),沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 1 — `packages/design-system/ds-canonical/rules/` + `references/`",
+   "sha": "e2fb52d0adf3",
+   "reason": "這個 home 收什麼的定義與判斷法;放對與否是審查判斷,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 2 — 元件 `spec.md`",
+   "sha": "7a2b70c3dcd3",
+   "reason": "這個 home 收什麼的定義與判斷法;放對與否是審查判斷,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 3 — Pattern `spec.md`",
+   "sha": "fe29e0ce9a88",
+   "reason": "這個 home 收什麼的定義與判斷法;放對與否是審查判斷,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 4 — Code",
+   "sha": "ada7ce1759a1",
+   "reason": "這個 home 收什麼的定義與判斷法;放對與否是審查判斷,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 5 — Skill",
+   "sha": "4aab006f8c08",
+   "reason": "這個 home 收什麼的定義與判斷法;技能的觸發由同檔「觸發層級」管(那段有宣告實作)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 7 — Hook",
+   "sha": "cdee798d13dc",
+   "reason": "這個 home 收什麼的定義與判斷法;hook 的 CI 那一份由同檔「觸發層級」補充 2 管(那段有宣告實作)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Level 8 — Command workflow",
+   "sha": "e20c4dd0ac1c",
+   "reason": "相容層的說明(居民 0、新單步 action 改做 skill);目前沒有閘擋新增 command 檔"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#當前 skill 生態",
+   "sha": "c9abef65097c",
+   "reason": "代表性技能清單,本段明說完整 inventory 以 skills/README.md 為準;沒有可判定的條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#放哪裡 decision flowchart",
+   "sha": "c48290a937c3",
+   "reason": "規則放哪裡的決策流程,判斷型,沒有確定性條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#歷史案例:正確 vs 錯誤放置",
+   "sha": "716d931490eb",
+   "reason": "歷史案例,供稽核回顧,不是現行條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#已知但未採納的 Claude Code adapter 能力",
+   "sha": "4966a9529c80",
+   "reason": "未採納能力的紀錄,不是現行條件"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Shared bootstrap vs canonical Skill 的 signal-to-noise 原則",
+   "sha": "7bb520c8712e",
+   "reason": "開場檔放什麼的取捨原則;開場檔的大小上限另由 check-agents-bootstrap.mjs A6 管,這段本身是判斷型"
+  }
+ ],
+ "frozenListDue": {
+  "infra/governance/baseline/a11y-baseline.json#fingerprints": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "axe 既有違規的指紋(verify-browser-a11y 對照,新增的違規紅);既有的逐一修掉才能刪;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "infra/governance/baseline/visual/targeted/cell-picker-offset/baseline-pre-d-path-impl.json#pickers": {
+   "kind": "record",
+   "why": "Cell Indicator D 路徑實作前的量測擷取(probe-cell-picker-geometry.mjs 的輸出),是一次性的紀錄,不是只准縮的名單"
+  },
+  "infra/governance/baseline/visual/targeted/cell-picker-offset/baseline-pre-d-path-impl.json#viewport": {
+   "kind": "record",
+   "why": "同一份量測擷取的視窗設定,紀錄,不是名單"
+  },
+  "infra/governance/test/ci-workflow-scope.test.mjs#FONT_PREMISE_UNCLASSIFIED": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "還沒逐支判定靠不靠中文字寬的瀏覽器閘(2026-12-06 凍結,BL-276;「只准縮」),改呼叫 probeCjkFont 或寫 @font-independent 才清得掉;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "infra/governance/visual-baseline-review-policy.json#human": {
+   "kind": "record",
+   "why": "視覺基準圖審查政策的設定(誰能核准),不是欠債名單"
+  },
+  "infra/governance/visual-baseline-review-policy.json#managedBroker": {
+   "kind": "record",
+   "why": "視覺基準圖審查政策的設定(代理簽章),不是欠債名單"
+  },
+  "infra/governance/waivers.json#waivers": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "治理豁免清單(每筆自帶 schema 的到期欄);目前 0 筆,新增要有人讀;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "packages/design-system/ds-canonical/references/story-baseline-registry.json#components": {
+   "kind": "record",
+   "why": "每個元件的完整佈局 production canonical story 登記(M23(d) 抄 archetype 用),是登記表,不是欠債名單"
+  },
+  "packages/design-system/ds-canonical/templates/a11y-debt-baseline.json#entries": {
+   "kind": "record",
+   "why": "出貨給消費端的 a11y 欠債基準樣板;名單屬於消費端,到期與讀者由消費端的 governance:check 管"
+  },
+  "packages/design-system/ds-canonical/templates/a11y-debt-baseline.json#registrations": {
+   "kind": "record",
+   "why": "同一份消費端樣板的登記欄,名單屬於消費端"
+  },
+  "packages/design-system/src/tokens/token-registry.json#known.dsRawColorReads": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "設計系統元件直接讀原料色、不在 dsReaders 的既有讀法;改讀語意 token 才清得掉;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "packages/design-system/src/tokens/token-registry.json#known.fallbackCopies": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "同一顆 token 在兩個以上執行期檔寫了後備值的既有副本(token-system.spec.md 規則 2;「只能變短」);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "packages/design-system/src/tokens/token-registry.json#known.missingRestore": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "有寬鬆密度覆寫卻沒有回復的名字(token-registry.json $comment「只能變短的已知名單」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "packages/design-system/src/tokens/token-registry.json#known.missingSpec": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "閘 C4 既有在登記的規格裡完全找不到的名字(token-creation-invariant.mjs「只能變短」);逐個補進規格才清得掉;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "packages/design-system/src/tokens/token-registry.json#known.productExternal": {
+   "kind": "record",
+   "why": "設計系統 CI 看不到的產品 repo 讀的名字,只登記不機器檢查(閘 C9 丙把它算成有人讀);是讀者登記,不是欠債名單"
+  },
+  "packages/design-system/src/tokens/token-registry.json#known.productReads": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "本 repo apps/ 讀了不開放名字的既有讀法(「只能變短的已知名單」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "packages/design-system/src/tokens/token-registry.json#known.productWrites": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "本 repo apps/ 寫了登記名字的既有寫法(「只能變短的已知名單」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "packages/design-system/src/tokens/token-registry.json#known.unread": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "閘 C9(丙)補上時已存在、沒有執行期讀者的共用刻度,去留待決(「只能變短」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/audit-gate-meta-test-coverage.baseline.json#debtReasons": {
+   "kind": "record",
+   "why": "knownDebt 每筆的理由(跟著 knownDebt 一起增減),本身不是另一份名單"
+  },
+  "scripts/audit-gate-meta-test-coverage.baseline.json#knownDebt": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "配對 meta-test 缺漏的既有欠債(檔頭寫明 zero-debt,目前 0 筆);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/audit-gate-meta-test-coverage.baseline.json#redSurface": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "紅面只在排程跑的配對(nightlyOnlyPairs,只准變短):要接進 PR 或說清楚為什麼只能排程;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/audit-orphan-tokens.baseline.json#tokens": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "structural-keep 的孤兒 token(audit-orphan-tokens.mjs 的豁免;依 tokens/orphan-tokens.spec.md);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/benchmark-citation-baseline.json#files": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "世界級對照段缺逐家一手來源的既有段數(benchmark-citation-invariant 棘輪,只准往下);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/code-quality-audit.mjs#FILE_SIZE_FROZEN": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "超過檔案行數上限的三支元件檔(BL-279 把 scope=all 搬進 PR CI 時記下;「名單只准縮」),拆檔才清得掉;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/compile-stories.mjs#MIGRATION_DEBT": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "還沒遷移到 componentMeta 的元件(--migration-debt-ratchet;「只准縮」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/content-quality-backtick-baseline.json#files": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "非教學頁 story 畫面上的 Markdown 反引號既有字樣數(audit-content-quality Check 4f 棘輪);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/data-table-baseline-declared.json#entries": {
+   "kind": "record",
+   "why": "DataTable 像素基準的宣告(data-table-baseline-invariant 的輸入),不是欠債名單"
+  },
+  "scripts/data-table-baseline-declared.json#rewrites": {
+   "kind": "record",
+   "why": "DataTable 像素基準的改寫紀錄,不是欠債名單"
+  },
+  "scripts/exemption-expiry-baseline.json#byKind": {
+   "kind": "record",
+   "why": "entries 的分類計數(由 entries 算出),不是另一份名單"
+  },
+  "scripts/exemption-expiry-baseline.json#entries": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "已知無主 / 過期的豁免標記(exemption-expiry-invariant 棘輪):補日期或指標、或拿掉豁免;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-control-group-baseline.json#gates": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "進 required CI 但還沒宣告 @gate-contract 的閘(棘輪,逐步補);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#copiedValues": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "抄值欠債(trace;每筆另有 implementsDue 到期日);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#elsewhereOnly": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "名字像閘、只在其他非 PR 面被提到的腳本(目前 0 支);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#gatesWithoutImplements": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "必須宣告規則出處卻還沒宣告的腳本(trace;每筆另有 implementsDue 到期日);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#hooksWithoutCiCopy": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "會擋卻沒有 CI 那一份的 hook(目前 0 支);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#humanRowsWithoutDue": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "人為觸發列還寫不出到期條件的(寫不出出處就不編,M36);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#implementsDue": {
+   "kind": "record",
+   "why": "上面幾份規則出處欠債每一筆的到期日與理由(scripts/lib/implements-debt.mjs judgeDue 讀),是到期紀錄,不是另一份名單"
+  },
+  "scripts/gate-reachability-baseline.json#implementsMissing": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "清單列 / 會擋的 hook 還沒宣告規則出處的(trace;每筆另有 implementsDue 到期日);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#manualOnly": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "刻意只手動跑的孤兒與理由(豁免清單):有 CI 等價物或退役就移除;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#nightlyOnly": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "名字像閘、只在夜間跑得到的腳本(PR 上不會因它變紅);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#orphans": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "沒有任何執行面呼叫的閘 / 測試腳本:接線或退役;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#ruleCoveragePending": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "規則檔還沒有實作宣告也沒列 textOnlyRules 的段(trace;每筆另有 implementsDue 到期日);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#triggerDeviations": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "觸發宣告與決策表不符、或宣稱的觸發算不到接線的防線(每列帶 deviation 寫歸位做法);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#unsourcedThresholds": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "名字像閘的腳本裡還寫不出出處的門檻(寫不出真出處不編,M36);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/gate-reachability-baseline.json#valueRoles": {
+   "kind": "record",
+   "why": "已標 @value-role(控制組 / 夾具 / 量具)的常數,是分類紀錄,不是欠債名單"
+  },
+  "scripts/hook-ci-replay-baseline.json#cells": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "會擋的 hook 在 CI 重播時既有的違規格(hook × 事件 × 檔的指紋,只准縮);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/hook-ci-replay-baseline.json#texts": {
+   "kind": "record",
+   "why": "cells 每格的原文(檔頭寫明只給人讀),跟著 cells 增減"
+  },
+  "scripts/hover-own-pair-baseline.json#entries": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "hover-own-pair-invariant 的已知命中(pending / unreachable / documented 三種,新增一律紅);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/layout-body-edges-exceptions.json#exceptions": {
+   "kind": "record",
+   "why": "有規格依據、底改用 want 的例外(每筆 reason / source),不是待清的欠債"
+  },
+  "scripts/layout-body-edges-exceptions.json#pending": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "量到的現況違規、照規則修畫面會變、等 user 看過(「只准變少」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/layout-body-edges-exceptions.json#structural": {
+   "kind": "record",
+   "why": "不套 layoutSpace.spec.md 規則 4 的結構分區 / 置中狀態,每筆有規格依據,不是待清的欠債"
+  },
+  "scripts/layout-body-edges-exceptions.json#triggers": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "點了量不到新對話框的觸發點(「只准變少」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/lib/defense-health.mjs#FROZEN_LIST_FILES": {
+   "kind": "record",
+   "why": "防線健康拿來比 origin/main 是否變長的凍結名單檔清單(讀者設定),不是待清的欠債"
+  },
+  "scripts/radius-usage-exceptions.json#exceptions": {
+   "kind": "record",
+   "why": "有規格依據、刻意如此的圓角元素(radius.spec.md「四檔」),不是待清的欠債"
+  },
+  "scripts/radius-usage-exceptions.json#pending": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "量到的現況圓角違規(「只准變少」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/sizing-props-invariant.mjs#SIZE_AS_LENGTH_EXCEPTIONS": {
+   "kind": "record",
+   "why": "規格明訂的例外:size 是邊長 px 的正方形媒體(props-naming.md「尺寸參數」第 4 條),不是待清的欠債"
+  },
+  "scripts/story-helper-duplication-baseline.json#groups": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "story 檔之間逐字相同的頂層宣告(棘輪,收斂另排);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/story-layer-drift-baseline.json#files": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "story 漂移每檔每條規則的既有命中數(棘輪,只准往下);到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  },
+  "scripts/story-layer-drift-baseline.json#rules": {
+   "kind": "record",
+   "why": "story 漂移閘的規則清單(設定),不是欠債名單"
+  },
+  "scripts/story-layer-drift-baseline.json#totals": {
+   "kind": "record",
+   "why": "files 的合計(由 files 算出),不是另一份名單"
+  },
+  "scripts/test-density-subtree-token-parity.mjs#KNOWN": {
+   "kind": "shrink-only",
+   "expires": "2027-03-07",
+   "why": "密度子樹 token 對等的已知、還沒修的名字(「只能變短」),現況 0 筆;到期日是 AI 推導的 90 天上限(一季,與 /knowledge-prune 季檢同節奏),不是 user 定的;到期時 release:status 合併前停,屆時清掉或寫新理由延期",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印每份名單的長度與到期日;過期又沒有未結待辦點名 → 合併前停(defense-health/frozen-list-due/<名單 id>),逼人清掉或寫新理由延期"
+   }
+  }
+ },
+ "frozenListSources": {
+  "governance/backlog/items.json": {
+   "why": "待辦正文提到棘輪閘與只准縮的基準,不是名單"
+  },
+  "infra/governance/lib/harness-registry.mjs": {
+   "why": "zero-debt 棘輪:欠債必須是 0,沒有凍結名單"
+  },
+  "infra/governance/providers/harness-authority-contracts.json": {
+   "why": "zero-debt 棘輪:欠債必須是 0,沒有凍結名單"
+  },
+  "infra/governance/providers/harness-registry.json": {
+   "why": "zero-debt 棘輪:欠債必須是 0,沒有凍結名單"
+  },
+  "packages/design-system/ds-canonical/hooks/check_benchmark_citation.sh": {
+   "lists": [
+    "scripts/benchmark-citation-baseline.json#files"
+   ]
+  },
+  "packages/design-system/ds-canonical/hooks/check_escape_marker_abuse.sh": {
+   "why": "逃生標記的 repo 級累計上限(一個數字的棘輪),沒有逐筆名單"
+  },
+  "packages/design-system/ds-canonical/hooks/check_ssot_header_declaration.sh": {
+   "why": "「磁碟上已存在的檔不擋」是範圍規則,沒有名單可清"
+  },
+  "packages/design-system/ds-canonical/hooks/lib/_hook_count.sh": {
+   "why": "hook 數量的棘輪(一個數字,不是逐筆名單)"
+  },
+  "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs": {
+   "why": "同一回合內被拒絕過就一直算數的單向狀態,不是名單"
+  },
+  "packages/design-system/ds-canonical/hooks/session_start_governance_check.sh": {
+   "why": "hook 數量的棘輪(一個數字,不是逐筆名單)"
+  },
+  "packages/design-system/ds-canonical/hooks/tests/test_check_escape_marker_abuse.sh": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "packages/design-system/ds-canonical/hooks/tests/test_check_ssot_header_declaration.sh": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "packages/design-system/ds-canonical/hooks/tests/test_check_substantive_edit_approval_preflight.sh": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "packages/design-system/ds-canonical/hooks/tests/test_session_start_governance_check.sh": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "packages/design-system/ds-canonical/references/failure-class-registry.json": {
+   "why": "宣告本身(frozenListDue / frozenListSources 的住處)"
+  },
+  "packages/design-system/ds-changes.json": {
+   "why": "變更帳本的說明文字提到消費端基準只准縮,不是名單"
+  },
+  "scripts/audit-content-quality.mjs": {
+   "lists": [
+    "scripts/content-quality-backtick-baseline.json#files"
+   ]
+  },
+  "scripts/audit-gate-meta-test-coverage.mjs": {
+   "lists": [
+    "scripts/audit-gate-meta-test-coverage.baseline.json#knownDebt",
+    "scripts/audit-gate-meta-test-coverage.baseline.json#redSurface"
+   ]
+  },
+  "scripts/avatar-anchor-box-invariant.mjs": {
+   "why": "覆蓋清單只准變多(少了才紅),方向與只准縮相反,不是欠債名單"
+  },
+  "scripts/benchmark-citation-invariant.mjs": {
+   "lists": [
+    "scripts/benchmark-citation-baseline.json#files"
+   ]
+  },
+  "scripts/check-bundle-size.mjs": {
+   "why": "bundle 位元組數的棘輪(一組數字,蓄意放寬要跑 --init),不是逐筆名單"
+  },
+  "scripts/data-table-invariants.mjs": {
+   "why": "描述已修掉的「單向棘輪」版面 bug,不是名單"
+  },
+  "scripts/deep-audit-deterministic-plan.json": {
+   "lists": [
+    "scripts/compile-stories.mjs#MIGRATION_DEBT"
+   ]
+  },
+  "scripts/exemption-expiry-invariant.mjs": {
+   "lists": [
+    "scripts/exemption-expiry-baseline.json#entries"
+   ]
+  },
+  "scripts/gate-control-group-invariant.mjs": {
+   "lists": [
+    "scripts/gate-control-group-baseline.json#gates"
+   ]
+  },
+  "scripts/gate-reachability-invariant.mjs": {
+   "lists": [
+    "scripts/gate-reachability-baseline.json#copiedValues",
+    "scripts/gate-reachability-baseline.json#elsewhereOnly",
+    "scripts/gate-reachability-baseline.json#gatesWithoutImplements",
+    "scripts/gate-reachability-baseline.json#hooksWithoutCiCopy",
+    "scripts/gate-reachability-baseline.json#humanRowsWithoutDue",
+    "scripts/gate-reachability-baseline.json#implementsMissing",
+    "scripts/gate-reachability-baseline.json#manualOnly",
+    "scripts/gate-reachability-baseline.json#nightlyOnly",
+    "scripts/gate-reachability-baseline.json#orphans",
+    "scripts/gate-reachability-baseline.json#ruleCoveragePending",
+    "scripts/gate-reachability-baseline.json#triggerDeviations",
+    "scripts/gate-reachability-baseline.json#unsourcedThresholds"
+   ]
+  },
+  "scripts/governance-check.mjs": {
+   "why": "消費端產品 repo 的 governance/content-debt-baseline.json 寫入口與判定;那份基準不在本 repo(本 repo 沒有這個檔)"
+  },
+  "scripts/governance-content-debt.mjs": {
+   "why": "消費端產品 repo 的 governance/content-debt-baseline.json 寫入口與判定;那份基準不在本 repo(本 repo 沒有這個檔)"
+  },
+  "scripts/hook-ci-replay-invariant.mjs": {
+   "lists": [
+    "scripts/hook-ci-replay-baseline.json#cells"
+   ]
+  },
+  "scripts/layout-body-edges-invariant.mjs": {
+   "lists": [
+    "scripts/layout-body-edges-exceptions.json#pending",
+    "scripts/layout-body-edges-exceptions.json#triggers"
+   ]
+  },
+  "scripts/lib/cjk-font-probe.mjs": {
+   "lists": [
+    "infra/governance/test/ci-workflow-scope.test.mjs#FONT_PREMISE_UNCLASSIFIED"
+   ]
+  },
+  "scripts/lib/deep-audit-ci-attestation.mjs": {
+   "lists": [
+    "scripts/compile-stories.mjs#MIGRATION_DEBT"
+   ]
+  },
+  "scripts/lib/defense-health.mjs": {
+   "why": "通用讀者:讀 frozenListDue 宣告的每一份、印長度與到期日,自己不住名單"
+  },
+  "scripts/lib/defense-trigger-model.mjs": {
+   "lists": [
+    "scripts/gate-reachability-baseline.json#triggerDeviations"
+   ]
+  },
+  "scripts/lib/frozen-list-due.mjs": {
+   "why": "凍結名單的判定本身(找名單、量長度、驗宣告),自己不住名單"
+  },
+  "scripts/lib/implements-trace.mjs": {
+   "lists": [
+    "scripts/gate-reachability-baseline.json#implementsMissing",
+    "scripts/gate-reachability-baseline.json#gatesWithoutImplements"
+   ]
+  },
+  "scripts/lib/workflow-invocation-surface.mjs": {
+   "why": "提到可達性棘輪(scripts/gate-reachability-baseline.json,已宣告),自己不住名單"
+  },
+  "scripts/overlay-density-lock-invariant.mjs": {
+   "why": "提到可達性棘輪(scripts/gate-reachability-baseline.json,已宣告),自己不住名單"
+  },
+  "scripts/radius-usage-invariant.mjs": {
+   "lists": [
+    "scripts/radius-usage-exceptions.json#pending"
+   ]
+  },
+  "scripts/searchable-field-keys-invariant.mjs": {
+   "why": "描述已修掉的「單向棘輪」版面 bug,不是名單"
+  },
+  "scripts/story-helper-duplication-invariant.mjs": {
+   "lists": [
+    "scripts/story-helper-duplication-baseline.json#groups"
+   ]
+  },
+  "scripts/story-layer-drift-invariant.mjs": {
+   "lists": [
+    "scripts/story-layer-drift-baseline.json#files"
+   ]
+  },
+  "scripts/switch-thumb-ring-invariant.mjs": {
+   "why": "覆蓋清單只准變多(少了才紅),方向與只准縮相反,不是欠債名單"
+  },
+  "scripts/test-audit-consumer-a11y.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-audit-content-quality.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-audit-gate-meta-test-coverage.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-benchmark-citation-invariant.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-consumer-governance.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-deep-audit-ci-attestation.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-defense-health.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-exemption-expiry-invariant.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-gate-meta-test-exclusion-inventory.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-layout-body-edges-invariant.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-run-deterministic-deep-audit.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-run-gate-meta-tests-isolation.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/test-story-layer-drift-invariant.mjs": {
+   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
+  },
+  "scripts/token-creation-invariant.mjs": {
+   "lists": [
+    "packages/design-system/src/tokens/token-registry.json#known.dsRawColorReads",
+    "packages/design-system/src/tokens/token-registry.json#known.fallbackCopies",
+    "packages/design-system/src/tokens/token-registry.json#known.missingRestore",
+    "packages/design-system/src/tokens/token-registry.json#known.missingSpec",
+    "packages/design-system/src/tokens/token-registry.json#known.productReads",
+    "packages/design-system/src/tokens/token-registry.json#known.productWrites",
+    "packages/design-system/src/tokens/token-registry.json#known.unread"
+   ]
+  }
+ }
 }

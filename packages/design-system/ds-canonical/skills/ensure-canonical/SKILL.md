@@ -2,6 +2,7 @@
 name: ensure-canonical
 description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensure X always」trigger phrase → 自動規劃完整 defense-in-depth pipeline(M14 5-layer + M8 benchmark + M17 SSOT + M10 下游),至少 3 層落地。對應 canonical meta-pattern M19。Invoke via /ensure-canonical OR auto-recognize trigger keywords(確保 / 一定 / 不可繞過 / 不准 silent / 永不漂移 / ensure / always / never bypass / never silent)。本 skill 把 reactive「user 講 N 次才完整落地」改 proactive「trigger phrase auto plan 5-layer」。
 ---
+<!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M19 「「確保 / 一定 / 永不漂移 / ensure / always」trigger → 自動 5-layer ≥ 3 層落地 + M8 + M17 + M10」 sha:3aec56dd8dbd -->
 
 # Ensure Canonical — User Trigger Phrase → Auto Defense-in-Depth
 
@@ -41,7 +42,10 @@ description: User 說「確保 X 一定要 / 不可繞過 / 永不漂移 / ensur
 - **Scope**: 全 DS / 特定元件 / 特定情境
 - **Existing state**: 已有相關 canonical 嗎?(grep `packages/design-system/ds-canonical/{rules,references,skills,hooks}` / spec.md)
 
-Output:1 句結構化 rule。
+Output:
+- **user 原話逐字**(引出處:對話日期 / 待辦 `source`);規則以原話為準。原話已在待辦正本 → 直接用該項的逐句覆蓋表(`node scripts/backlog.mjs --brief BL-xxx`);還沒進正本 → 先照 `governance/backlog/README.md` 第 11 條登記,再往下走。
+- 1 句結構化 rule:**只是索引,不是基準**。它必須蓋到原話每一句;蓋不到的句子逐句列出並寫去處(另一條規則 / 另一個 BL 編號),不得默默縮窄。之後的 Phase、hook 的偵測範圍與核對,一律回頭對原話,不對這一句。
+- 錨(2026-12-07,BL-314):收據的「Rule =」是 AI 改寫,下一輪核對拿它當基準就重演 BL-279 的縮窄(原話「同一項領域的檢查等內容是否都要確保有足夠SSOT?」被縮成「門檻數字讀 spec / token」)。
 
 ### Phase 1 — M8 World-class benchmark(必跑)
 
@@ -89,7 +93,8 @@ Output:1 句結構化 rule。
 
 產出並回報:
 ```
-Rule: <Phase 0 結構化>
+原話(逐字,為準): <Phase 0 原話 + 出處;或 BL 編號 + 逐句覆蓋表>
+Rule(索引,不是基準): <Phase 0 結構化;沒蓋到的句子 → 去處>
 Benchmark: <Phase 1 3 家對照>
 SSOT: <Phase 2 home + 是否 SSOT 本身>
 下游影響: <Phase 3 retire 候選>

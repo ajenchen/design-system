@@ -2081,6 +2081,9 @@ test('one canonical runtime harness identity covers every generation and certifi
     'packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh',
     'packages/design-system/ds-canonical/hooks/_log-fire.sh',
     'packages/design-system/ds-canonical/hooks/session_start_governance_check.sh',
+    // 0.1.0-beta.160 讓 context driver 多讀 lib/_hook_count.sh(CANONICAL_HOOKS_BY_DRIVER);這份釘住的身分清單沒跟上 →
+    // 2026-12-06 夜間紅(BL-055 第一次讀回;這支只在夜間 harness 跑)。清單刻意逐條釘住:身分變動必須在這裡被看見。
+    'packages/design-system/ds-canonical/hooks/lib/_hook_count.sh',
     'packages/design-system/ds-canonical/hooks/stop_self_audit.sh',
     'packages/governance/package.json',
     'packages/governance/src/common.mjs',

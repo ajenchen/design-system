@@ -1,4 +1,7 @@
 #!/bin/bash
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M30 「**Wrapper-vs-primitive schema unify invariant — wrapper API option / config schema 必 `extends` primitive SSOT,且 wrapper 內部轉換 mapping 必 forward 全 primitive surface field**」 sha:b8b2fa4fdaea
 set -uo pipefail
 # M30 機械強制:wrapper-vs-primitive schema unify invariant。
 #
@@ -32,6 +35,10 @@ case "$TOOL" in
   *) exit 0 ;;
 esac
 
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
+# 下一行的範圍包含下面原本的判斷,不改行為)
+# @replay-path-suffixes: .tsx
+case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 case "$FILE_PATH" in
   */packages/design-system/src/components/**/*.tsx) ;;
   *) exit 0 ;;

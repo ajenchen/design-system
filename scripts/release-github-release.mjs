@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements infra/governance/release-workflow.json#steps.id=readback 「github-release-readback」 sha:adbe21f60090
 // Create or resume the exact GitHub Release, then require published asset readback.
 
 import { join, resolve } from 'node:path'

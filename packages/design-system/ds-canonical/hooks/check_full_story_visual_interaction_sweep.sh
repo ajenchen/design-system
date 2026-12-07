@@ -13,6 +13,11 @@
 # Verifies storyResults.length === manifest.totalStories(動態讀 manifest)— block if sample.
 #
 # Escape: report frontmatter `"_sampling_allowed": "<rationale>"`(極罕見).
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「每 dim 必 **DS-wide ALL components**(60+ 元件全掃),不 sample subset」 sha:7c53d307c3b7
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Audit report JSON `storyResults.length === manifest.totalStories`(動態讀 `ds-story-manifest.json`,禁 hardcode 數字」 sha:921321c025de
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
@@ -37,6 +42,10 @@ esac
 
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'full-story sweep path extraction failed'
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
+# 下一行的範圍包含下面原本的判斷,不改行為)
+# @replay-path-suffixes: .json
+case "$FILE" in *.json) ;; *) exit 0 ;; esac
 case "$FILE" in *sweep.json|*audit-report.json) ;; *) exit 0 ;; esac
 
 CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \

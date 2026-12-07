@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**每次進入狀態從靜止起跑**」 sha:5dfbc2ee0da5
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**起跑鍵必含 exit 段**」 sha:5dfbc2ee0da5
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**轉心 = 外輪廓圓心 (634.671, 604.106),不是 viewBox 中心 (627, 627)**」 sha:5dfbc2ee0da5
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「ω 必須由 `BREATH_S / SPIN_TURNS_PER_BREATH` 推出」 sha:5dfbc2ee0da5
 /**
  * agent-logo-continuity-invariant — AgentLogo 思考動畫「有始有終、一氣呵成」機械驗證(spec「AgentLogo」節)。
  *
@@ -53,6 +57,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const STALL_ARG = process.argv.find((a) => a.startsWith('--stall='))
 const STALL = STALL_ARG ? STALL_ARG.slice('--stall='.length) : ''
 if (STALL && STALL !== 'steady' && STALL !== 'exit') { console.error(`✗ --stall 只接受 steady / exit,實得 ${JSON.stringify(STALL)}`); process.exit(1) }
+// @value-role: control-injection — 對照組在指定相位同步忙這麼久(故意卡住),量的是判準分不分得出等速段與減速段,不是通過與否的門檻
 const STALL_MS = 120 // > 4.5 格(75ms):舊判準(3 格上限 × 1.5)在這個長度一定誤紅,新判準必須分得出「等速段一致」與「減速段盲區」
 let LOGO_TSX = readFileSync(join(ROOT, 'packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx'), 'utf8')
 if (SELFTEST) {

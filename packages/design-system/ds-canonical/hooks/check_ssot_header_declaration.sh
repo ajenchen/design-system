@@ -10,6 +10,11 @@
 #   - stories / test / index.ts 豁免
 #   - escape:內容含 `@ssot-header-exempt: <rationale>`(audit 可追)
 # P0 BLOCKER(user 2026-05-27「SSOT canonical 必 P0」doctrine)。
+#
+# 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
+# @implements packages/design-system/ds-canonical/references/ssot-consultation.md#強制 Checklist 「新元件 / 新 feature 的 tsx 開頭**必須**有註解段落」 sha:e1a263043014
+# @implements AGENTS.md#SSOT 消費 canonical 「新元件 tsx 檔頭「── 消費的 SSOT ──」段」 sha:37cc9c1b5511
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M1 「強制跑 `# SSOT 消費 canonical` 清單,沒列出 = 自創」 sha:cf9e3c0146fa
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -20,6 +25,10 @@ TOOL=$(echo "$INPUT" | jq -r '.tool_name // ""')
 [ "$TOOL" = "Write" ] || exit 0
 
 FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""')
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程;
+# 下一行的範圍包含下面原本的判斷,不改行為)
+# @replay-path-suffixes: .tsx
+case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 case "$FILE_PATH" in
   */packages/design-system/src/components/*.tsx|*/packages/design-system/src/patterns/*.tsx) ;;
   *) exit 0 ;;

@@ -252,6 +252,25 @@ export const App = 1;'
 run_hook "Write" "$CONSUMER" "content" "$C_SPEC_PATTERN_LOOKALIKE"
 expect_block "N15. lookalike gap-3 px-4 py-3 without avatar / Item parts still consumes ceiling" "$BLOCK_NEEDLE"
 
+# N16.(2026-12-06,BL-278)layoutSpace 總原則 ③ 第 3 條「一串」:workspace 為了過檢查在一串的縫(flex-col gap-2)上面寫的
+# layout 標記已經多餘,不佔每檔額度 —— 與 N11 / N14 同一支分類器(CI 重播也是同一支)。
+C_CHAIN_MARKER='import { Trash2 } from "lucide-react"
+const Options = ({ options }) => (
+  // @layout-space-magic-ok: legacy rationale for the options chain
+  <div className="flex flex-col gap-2">
+    {options.map((o) => <div key={o.id} className="flex items-center gap-2"><Input value={o.label} /><Button iconOnly startIcon={Trash2} /></div>)}
+  </div>
+);
+// @ds-misuse-allow: one true exception
+// @benchmark-unverified cited in audit notes
+export const App = 1;'
+run_hook "Write" "$CONSUMER" "content" "$C_CHAIN_MARKER"
+expect_pass "N16. chain seam marker excluded from per-file ceiling"
+
+# N17. 反例對照:同一份換成 map 出來的表單欄位(沒有框、沒有移除鈕,③ 第 4 條「不算一串」)→ 標記照佔額度 → 三族湊滿就擋
+run_hook "Write" "$CONSUMER" "content" "${C_CHAIN_MARKER/<Button iconOnly startIcon=\{Trash2\} \/>/}"
+expect_block "N17. mapped rows without frame / remove button still consume ceiling" "$BLOCK_NEEDLE"
+
 # ── R-series:repo 級累計 ratchet(2026-07-08 WM 戰役 R4)──────────────────────
 # 存量 ≥10(apps/** 全 repo)後,只擋「本次 edit 再新增 marker」;無 marker edit 不 brick。
 mkdir -p "$TMP_DIR/apps/work/src"

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」 sha:b4c19f6cef7a
  * @gate-contract
  *   保證: 可搜尋的選單開著時,**滑鼠點選項與按 Enter 結果相同**:DOM 焦點不離開搜尋框(欄位內 / 浮層內兩種位置都一樣),點完接著打的字進得去;
  *         焦點所在的搜尋框帶 aria-activedescendant,指向清單裡看得見、正被反白的那一列,而且那一列是搜尋框的後代、或搜尋框的
@@ -45,8 +46,11 @@
  *         在握著值的欄位上、關鍵字空白時按 Backspace 刪掉;「有沒有選到 / 選了幾個」看欄位上看得見的值(Tag、頭像、「+N」),不看 × 的個數
  *         (2026-12-01 前用 × 數代理,剩 1 位的 PeoplePicker 會被當成空值量 —— M37)。
  *         「Tag 排滿後打的字看得全」打的字**寬度從當下量到的空位推**,不用固定字串:寬落在「比打字前搜尋框剩下的寬多 8px」與「看得見的 Tag 全部讓位後放得下」的正中間
- *         (字取自清單的選項標籤,用搜尋框自己的字型量),所以不讓位一定放不下、讓位一定放得下 —— 結果不看這台機器有什麼字型
- *         (2026-11-20 CI:runner 沒有中文字型,原本固定打的「無障礙」變成三個窄的缺字方塊,塞得進剩下的空位,對照組 k 紅不起來;見 typedVisibleProblem)。
+ *         (字取自清單的選項標籤,用搜尋框自己的字型量),所以不讓位一定放不下、讓位一定放得下。這是量法本身,不是替字型補洞:
+ *         固定字串兩頭都會賭 —— 2026-09-30 打一個字剩下的 27px 剛好放得下(跟字型無關),太長的字串則連全部讓位都放不下、變成指控不存在的產品紅。
+ *   中文字型(BL-276,2026-12-06):2026-11-20 CI runner 沒有中文字型,固定打的「無障礙」變成三個窄的缺字方塊(見 typedVisibleProblem)。
+ *         現在 CI 裝了寫死版本的中文字型(scripts/ci-install-cjk-font.mjs);量之前先呼叫共用的 probeCjkFont(scripts/lib/cjk-font-probe.mjs)
+ *         確認選單用真的中文字型排,前提不成立 = 儀器失效,不在這支閘裡另外處理字型。
  *   對照組(--selftest,兩面): (1) 判定表 —— 每一條規則餵合成量測必紅、正確形狀必綠、缺型 / 沒量到必判儀器失效;
  *         (2) 真對照組 —— 先用同一份掃描(家族順序、owner 先,四型代表齊了就停)找出每一型的代表,**不動頁面**量一次必須全綠,
  *         再把修法在頁面上逐一拆掉各量一次:
@@ -83,6 +87,8 @@ import {
   waitForFocusStable,
 } from './lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { MAX_INSTRUMENT_FAILURES } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
+import { describeCjkFont, probeCjkFont } from './lib/cjk-font-probe.mjs'
 import { isImeComposing } from '../packages/design-system/src/lib/ime-composition.ts'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -93,7 +99,6 @@ const SELFTEST = process.argv.includes('--selftest')
 // 做法與 select-all-footer-invariant.mjs 同一條(每條車道各開一個瀏覽器、各自認領下一則 story)。
 const LANES = Math.max(1, Number(arg('lanes', '4')) || 1)
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
-const MAX_INSTRUMENT_FAILURES = 25 // 同上
 /** 遠端搜尋 / 選項載入中:等 aria-busy 解除的天花板(story 的假延遲最長 1500ms;成功由訊號本身決定,不是這個數)。 */
 const BUSY_CAP_MS = 6000
 /** 「+N」浮出清單(HoverCard,開啟延遲 MOTION_DELAY_PLAIN_MS = 500ms)出現的天花板;成功由卡片裡的 × 真的出現決定,不是這個數。 */
@@ -240,6 +245,8 @@ export function longTypedProblem(v) {
  * 綠燈與對照組 k 的「沒紅」都是零證據(儀器失效,不是綠)。2026-11-20 CI(run 44693821189):範例 11-18 改成中文標籤,CI runner 沒有中文字型,
  * 原本固定打的「無障礙」變成三個窄的缺字方塊,塞得進剩下的空位;本機(macOS)同一步只差 6.4px(搜尋框 35.6px、字 42px)剛好紅 ——
  * 對照組紅不紅取決於字型,不取決於修法在不在。2026-09-30 同一族:打一個字時剩下的 27px 剛好放得下,當時改成固定打 6 個字,仍是賭字寬。
+ * 字型前提從 2026-12-06(BL-276)起由 main() 開頭的 probeCjkFont 確認;這裡的前提檢查管的是「這一次有沒有驗到讓位」本身
+ * (2026-09-30 那一次跟字型無關也靠它抓),拿掉就會回到「放得下 = 綠」的零證據,所以照留。
  */
 export function typedVisibleProblem(v) {
   if (!v.fits) {
@@ -1054,8 +1061,52 @@ function controlDropTypedReserve() {
 }
 
 /**
+ * 重現「Radix 自己不擋組字 Esc」的環境(2026-12-06,BL-233 合回點)。
+ *
+ * @radix-ui/react-dismissable-layer 1.2 起,收 Esc 的 document 捕獲監聽器在呼叫 onEscapeKeyDown 之前先
+ * `if (event.isComposing || event.keyCode === 229) return`(1.2.2 dist/index.mjs:95–97);1.1.11 沒有這兩行、只看 event.key。
+ * DS 的 package.json 範圍是 ^1.1.15(popover / dialog),它們精確釘 dismissable-layer 1.1.11 —— 範圍下緣的消費端仍然只靠
+ * DS 自己那道判斷(lib/overlay-escape.ts withOverlayEscape 第一步)。換上新鎖檔後,拆掉 DS 那道判斷也不會紅(Radix 先擋了),
+ * 對照組 l 不再區分得出「DS 那道判斷有沒有作用」(CI 47655181678)。
+ *
+ * 做法:包住 document 上捕獲階段的 keydown 監聽器;組字形狀的 Esc 交給它們時,每個監聽器第一次讀 isComposing / keyCode
+ * 拿到「沒在組字」(false / 27),之後的讀取照實。Radix 的監聽器先讀這兩個欄位做判斷、再呼叫 onEscapeKeyDown —— 它的判斷
+ * 因此落空(= 1.1 的行為),而 DS 那道判斷在 onEscapeKeyDown 裡讀到的是真值。方法一律綁回原事件(preventDefault 照常作用)。
+ * 只改「交給 document 捕獲監聽器的那一份」,其他監聽器拿到原事件。
+ */
+function emulatePreGuardRadixEscape() {
+  const wrapped = new WeakMap()
+  const composingEsc = (e) => e instanceof KeyboardEvent && e.key === 'Escape' && (e.isComposing || e.keyCode === 229)
+  const hideFirstRead = (e) => {
+    const seen = new Set()
+    return new Proxy(e, {
+      get(target, prop) {
+        if ((prop === 'isComposing' || prop === 'keyCode') && !seen.has(prop)) { seen.add(prop); return prop === 'isComposing' ? false : 27 }
+        const v = Reflect.get(target, prop, target)
+        return typeof v === 'function' ? v.bind(target) : v
+      },
+    })
+  }
+  const capture = (options) => options === true || (typeof options === 'object' && options !== null && options.capture === true)
+  const add = EventTarget.prototype.addEventListener
+  const remove = EventTarget.prototype.removeEventListener
+  EventTarget.prototype.addEventListener = function addEventListener(type, listener, options) {
+    if (this === document && type === 'keydown' && capture(options) && typeof listener === 'function') {
+      let w = wrapped.get(listener)
+      if (!w) { w = function (e) { return listener.call(this, composingEsc(e) ? hideFirstRead(e) : e) }; wrapped.set(listener, w) }
+      return add.call(this, type, w, options)
+    }
+    return add.call(this, type, listener, options)
+  }
+  EventTarget.prototype.removeEventListener = function removeEventListener(type, listener, options) {
+    return remove.call(this, type, (typeof listener === 'function' && wrapped.get(listener)) || listener, options)
+  }
+}
+/**
  * l. 組字中的 Esc 被當成一般 Esc(= 2026-10-01 前:Popover / Dialog / Sheet 的 onEscapeKeyDown 沒有組字判斷,Radix 只看 `event.key`)。
  * 組字形狀的 Esc keydown 上 preventDefault 一律失效 —— 浮層那道「組字就 preventDefault、Radix 看到 defaultPrevented 就不關」等於不存在。
+ * 2026-12-06 起在 emulatePreGuardRadixEscape 的環境裡做(新版 Radix 自己會擋,不重現 1.1 就分不出 DS 那道判斷有沒有作用);
+ * 同一個環境、不拆 DS 那道判斷的乾淨對照 = CONTROLS 的 ime-escape-pre-guard-clean(必須全綠)。
  */
 function controlImeEscapeDismisses() {
   const original = Event.prototype.preventDefault
@@ -1092,7 +1143,8 @@ const CONTROLS = [
     needs: (inst) => inst?.overflowClosed?.status === 'measured' },
   { id: 'drop-typed-reserve', title: '欄位內搜尋框的量尺不算數(修前:固定 60px 下限、Tag 的可見數不扣它的位)', initScript: controlDropTypedReserve, tag: 'typed-visible', kinds: ['inline-multi'],
     needs: (inst) => !!inst?.typedVisible },
-  { id: 'ime-escape-dismiss', title: '組字中的 Esc 被當成一般 Esc(2026-10-01 前:浮層 / 對話框的 onEscapeKeyDown 沒有組字判斷)', initScript: controlImeEscapeDismisses, tag: 'ime', kinds: REQUIRED_KINDS },
+  { id: 'ime-escape-dismiss', title: '組字中的 Esc 被當成一般 Esc(2026-10-01 前:浮層 / 對話框的 onEscapeKeyDown 沒有組字判斷;在「Radix 不擋組字 Esc」的環境裡)', initScripts: [emulatePreGuardRadixEscape, controlImeEscapeDismisses], tag: 'ime', kinds: REQUIRED_KINDS },
+  { id: 'ime-escape-pre-guard-clean', title: '乾淨對照:「Radix 不擋組字 Esc」的環境、DS 那道判斷不拆 → 不得紅在 [ime](證明上一組紅是因為拆了 DS 那道判斷,不是環境本身)', initScripts: [emulatePreGuardRadixEscape], tag: 'ime', kinds: REQUIRED_KINDS, expectGreen: true },
   { id: 'unbounded-inline-track', title: '欄位內搜尋框那一格的寬沒有上限(2026-09-30 第三輪:隱含 auto 欄跟著量尺長)', initScript: controlUnboundedInlineTrack, tag: 'typed-visible', kinds: ['inline-multi'],
     needs: (inst) => !!inst?.longTyped },
 ]
@@ -1254,9 +1306,9 @@ async function openOverflowCard(page, k) {
 /**
  * 欄位內多選、Tag 排滿(看得見 +N)、搜尋框握著焦點、關鍵字空:打一串寬度落在「不讓位一定放不下」與「看得見的 Tag 全部讓位一定放得下」正中間的字
  * (頁面端 op typedRoom),量搜尋框看不看得全(判定見 typedVisibleProblem)。回 null = 看得見的 Tag 太少、沒有東西可以讓位(不算量到)。
- * 為什麼不打固定的字:「不讓位放不放得下」看的是打的字寬減剩下的空位,兩者都隨這台機器的字型變 ——
- * 2026-09-30 打一個字時剩下的 27px 剛好放得下;之後固定打選項標籤的前 6 個字,2026-11-20 範例換成中文、CI runner 沒有中文字型,
- * 三個窄的缺字方塊又塞得進去,對照組 k 在 CI 紅不起來(本機 macOS 只差 6.4px 剛好紅)。從量到的空位推,兩邊各有那段範圍一半的餘裕。
+ * 為什麼不打固定的字:「不讓位放不放得下」看的是打的字寬減剩下的空位,兩者都隨範例與版面變 ——
+ * 2026-09-30 打一個字時剩下的 27px 剛好放得下;之後固定打選項標籤的前 6 個字,本機 macOS 只差 6.4px 剛好紅(2026-11-20 CI 當時沒有中文字型,
+ * 三個窄的缺字方塊塞得進去、對照組 k 紅不起來;字型前提現在由 probeCjkFont 確認)。從量到的空位推,兩邊各有那段範圍一半的餘裕。
  */
 async function measureTypedVisible(page, k) {
   const plan = await probe(page, { op: 'typedRoom', k })
@@ -1776,6 +1828,7 @@ async function measureReps(server, reps, control) {
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     if (control?.initScript) await page.addInitScript(control.initScript)
+    for (const script of control?.initScripts ?? []) await page.addInitScript(script)
     for (const rep of reps) {
       try {
         const found = await measureStory(page, server.origin, server.notFound, { id: rep.story }, { mode: 'full', hooks: control, only: rep.trigger, tally: {} })
@@ -1809,11 +1862,36 @@ function printReport(instances, tally, candidates, family, storyDir = {}, requir
   for (const i of instances.filter((x) => x.status === 'not-exercisable')) console.log(`  · 量不到挑選(不計入):${where(i)} —— ${i.reason}`)
 }
 
+/**
+ * 中文字型前提(BL-276;檔頭「中文字型」):開第一則候選 story,在頁面上掛探針確認中文由真的中文字型畫。
+ * 回 null = 起不了瀏覽器(launchBrowserOrSkip 已印判定);{ instrument } = 前提不成立;{ line } = 成立。
+ */
+async function cjkFontPrecondition(server, stories) {
+  if (!stories.length) return { instrument: '沒有候選 story 可以量中文字型' }
+  const browser = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
+  if (!browser) return null
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(stories[0].id)}&viewMode=story`, { settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+    const r = await probeCjkFont(page)
+    return r.ok ? { line: describeCjkFont(r) } : { instrument: r.instrument }
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError)) throw error
+    return { instrument: `量中文字型的 story 開不起來:${error.message.split('\n')[0]}` }
+  } finally {
+    await browser.close().catch(() => null)
+  }
+}
+
 async function main() {
   const { family, requireDirs } = deriveGateFamily()
   requireFreshStorybookBuild(STATIC, [...family.map((d) => `${COMPONENTS_DIR}/${d}`), ...RULE_SOURCES])
   return withServer(async (server) => {
     const stories = candidateStories(readServedStorybookIndex(server), family)
+    const font = await cjkFontPrecondition(server, stories)
+    if (font === null) return 0 // launchBrowserOrSkip 已印 SKIPPED-ENV / BROWSER-REQUIRED
+    if (font.instrument) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:中文字型前提不成立 —— ${font.instrument}`); return 1 }
+    console.log(`  ${font.line}`)
     if (SELFTEST) return selftest(server, stories, family, requireDirs)
     const { instances, tally, skips, stoppedEarly } = await sweep(server, stories, { mode: 'full' })
     const storyDir = Object.fromEntries(stories.map((st) => [st.id, st.dir]))
@@ -1920,12 +1998,17 @@ async function selftest(server, stories, family, requireDirs) {
     if (v.instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:對照組「${control.title}」沒量到(不得讀成「抓到了」)——\n  ${v.instrument.join('\n  ')}`); ok = false; continue }
     for (const rep of targets) {
       const hits = v.failures.filter((f) => f.startsWith(`[${control.tag}]`) && f.includes(whereKey(rep)))
+      if (control.expectGreen) {
+        if (!hits.length) console.log(`✓ 乾淨對照「${control.title}」${where(rep)}(${dirOf[rep.story]})沒紅在 [${control.tag}]`)
+        else { ok = false; console.error(`✗ 乾淨對照「${control.title}」${where(rep)} 紅在 [${control.tag}] —— 環境本身就讓它紅,同環境那一組對照的紅不算證據:\n    ${hits.join('\n    ')}`) }
+        continue
+      }
       if (hits.length) console.log(`✓ 對照組「${control.title}」抓到 ${where(rep)}(${dirOf[rep.story]}):\n    ${hits.join('\n    ')}`)
       else { ok = false; console.error(`✗ 對照組「${control.title}」沒讓 ${where(rep)} 紅在 [${control.tag}] —— 這一型的綠燈是零證據(實得 ${JSON.stringify(v.failures)})`) }
     }
   }
   if (!ok) { console.error('❌ searchable-menu-focus selftest FAIL'); return 1 }
-  console.log(`✅ searchable-menu-focus selftest PASS(判定表 + 四型代表與直接使用者 ${requireDirs.join(' / ')}:不動頁面全綠;${CONTROLS.length} 組拆掉修法各自紅在 ${[...new Set(CONTROLS.map((c) => `[${c.tag}]`))].join(' / ')})`)
+  console.log(`✅ searchable-menu-focus selftest PASS(判定表 + 四型代表與直接使用者 ${requireDirs.join(' / ')}:不動頁面全綠;${CONTROLS.filter((c) => !c.expectGreen).length} 組拆掉修法各自紅在 ${[...new Set(CONTROLS.filter((c) => !c.expectGreen).map((c) => `[${c.tag}]`))].join(' / ')};${CONTROLS.filter((c) => c.expectGreen).length} 組乾淨對照沒紅)`)
   return 0
 }
 
