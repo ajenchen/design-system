@@ -26,6 +26,7 @@ import {
   loadCiAttestationContext,
   mapPlanCommandsToCiSteps,
   measureBaseAncestry,
+  readBaseBranchTips,
   readCiRunForHead,
 } from './lib/deep-audit-ci-attestation.mjs'
 import {
@@ -465,12 +466,13 @@ async function attestDeterministicFromCiCore({
   const head = activeRun.manifest.head
   const read = await readCiRunForHead({ ghGet, workflowFile: context.workflowFile, head })
   if (read.error) fail(`same-commit CI result is unavailable:${read.error}`)
-  const baseAncestry = (dependencies.measureBaseAncestry ?? measureBaseAncestry)(repoRoot, read.run, head)
+  const baseTips = await (dependencies.readBaseBranchTips ?? readBaseBranchTips)({ ghGet, run: read.run, head })
+  const baseAncestry = (dependencies.measureBaseAncestry ?? measureBaseAncestry)(repoRoot, read.run, head, baseTips)
   const observedAt = now.toISOString()
   const prepared = dimensions.map((dimension) => {
     const verdict = judgeCiAttestation({
       dimension, mapping, run: read.run, jobs: read.jobs, jobsComplete: read.jobsComplete,
-      head, tree: activeRun.manifest.tree, workflowFile: context.workflowFile, repository: context.repository, baseAncestry,
+      head, tree: activeRun.manifest.tree, workflowFile: context.workflowFile, repository: context.repository, baseAncestry, baseTips,
     })
     if (!verdict.ok) fail(`dim ${dimension.dim} cannot be attested by CI run ${read.run.id}:${verdict.reasons.join(';')}`)
     const payload = {

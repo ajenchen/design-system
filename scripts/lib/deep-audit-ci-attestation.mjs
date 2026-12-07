@@ -19,10 +19,14 @@
 //   5. job 清單讀不完整(total_count 對不上)、篩選沒生效(回來的 head_sha 不對)→ 量不到,不接受(M37 第八種形狀)。
 //   6. CI 驗的就是稽核那棵樹(2026-12-07 規格核對 gates 非必修 8:舊版只比 head_sha、不看 event):
 //      push / workflow_dispatch 簽出的就是 head_sha(預設簽出 = GITHUB_SHA);pull_request 簽出的是 refs/pull/N/merge(head 併進「觸發當下」的
-//      base),只有那個 base 是 head 的祖先時,合併結果的樹才等於 head 的樹。觸發當下的 base 讀不到;讀得到的是 run.pull_requests[].base.sha
-//      (讀取當下 PR 的 base)—— main 禁 non-fast-forward(infra/governance/desired/github.json fleet/base-integrity),所以觸發當下的 base
-//      是它的祖先;它是 head 的祖先 ⇒ 觸發當下的也是 ⇒ 合併結果的樹 = head 的樹。祖先關係由呼叫端在本機 git 量(baseAncestry);
-//      讀不到 base、本機沒有那個 commit = 量不到;不是祖先(分支落後 main)= CI 驗的是合併後的另一棵樹;其他事件 = 不接受。收據記 treeBinding。
+//      base 分支),只有觸發當下的 base 是 head 的祖先時,合併結果的樹才等於 head 的樹。觸發當下的 base 讀不到;**PR 物件的 base.sha 也不能用**
+//      —— 它是開 PR 時寫入、main 前進時不更新的值,多半就是分支的起點(天生是 head 的祖先),分支落後 main 時照樣「是祖先」
+//      (2026-12-07 trig2b 規格核對必修 1:PR #173 的 base.sha 8eb473c7 是 head 的祖先,merge ref 卻已併進更新的 50cb44a4,合併樹 ≠ head 樹)。
+//      改量 base 分支「讀取當下」的 tip(GET git/ref/heads/<pull_requests[].base.ref>,readBaseBranchTips):main 禁 non-fast-forward
+//      (infra/governance/desired/github.json fleet/base-integrity),所以觸發當下的 base 是讀取當下 tip 的祖先;tip 是 head 的祖先 ⇒ 觸發當下的也是
+//      ⇒ 合併結果的樹 = head 的樹。祖先關係由呼叫端在本機 git 量(baseAncestry,以 tip 為鍵);tip 讀不到、本機沒有那個 commit = 量不到;
+//      不是祖先(分支落後 main)= CI 驗的是合併後的另一棵樹;其他事件 = 不接受。收據記 treeBinding(base = 讀到的 tip)。
+//      驗收端(verify-deep-audit-coverage.mjs)離線:在本機重量「收據記的 tip 是不是 head 的祖先」,tip 的值本身是收據自述(同 runId 的信任模型)。
 //   7. CI 讀回只有結束碼:計畫完成條件還看輸出的指令,要有「結束碼 0 ⇒ 輸出條件成立」的出處才算(見 EXIT_IMPLIES_COMPLETION)。
 
 import { spawnSync } from 'node:child_process'
@@ -60,6 +64,7 @@ export const EXIT_IMPLIES_COMPLETION = Object.freeze({
   'fork-governance-harness': { file: 'scripts/test-fork-governance.mjs', quotes: ['if (fail !== 0) process.exitCode = 1', 'FORK-GOVERNANCE HARNESS PASS'], why: 'fail = 0 才印 PASS,否則 exitCode 1' },
   'dogfood-prepublish': { file: 'scripts/dogfood-prepublish-verify.mjs', quotes: ['DOGFOOD PASS', 'DOGFOOD FAIL'], why: 'vite build 成功才印 PASS;失敗印 FAIL 後 process.exit(1)' },
   'failure-class-coverage': { file: 'scripts/audit-failure-class-coverage.mjs', quotes: ["errors.push('registry 空", 'if (CHECK) process.exit(1)'], why: 'registry 空是 errors 的一筆,--check 下有 errors 就 exit 1' },
+  'consumer-setup-governance': { file: 'scripts/test-setup-governance.mjs', quotes: ['afterEach(() => { completedTests += 1 })', 'if (completedTests === 0) process.exitCode = 1', "assert.ok(completedTests > 0, 'test-setup-governance:0 題跑完"], why: '0 題跑完時 after 斷言失敗、node --test 非零結束;結束碼 0 ⇒ 至少一題跑完且全過 ⇒ ℹ pass ≥ 1(2026-12-07 規格核對必修 3)' },
   'data-table-row-mode': { file: 'scripts/audit-data-table-row-mode-ssot.mjs', quotes: ['if (instrumentFail) process.exit(1)'], why: '量具讀不到要掃的檔 → instrumentFail → exit 1;計畫的「anchor not found」整個 scripts/ 沒有程式印(2026-12-07 git grep 只有計畫本身)' },
 })
 
@@ -167,34 +172,58 @@ function cellOf(instanceName, place) {
 }
 
 /**
- * CI 驗的是不是稽核那棵樹(接受規則 6)。baseAncestry = { [base sha]: true | false | null }(呼叫端在本機 git 量:是祖先 / 不是 / 量不到)。
+ * CI 驗的是不是稽核那棵樹(接受規則 6)。baseTips = { [base 分支名]: 讀取當下的 tip sha | null }(readBaseBranchTips 讀);
+ * baseAncestry = { [tip sha]: true | false | null }(呼叫端在本機 git 量:是祖先 / 不是 / 量不到)。PR 物件的 base.sha 不看(會陳舊,見檔頭規則 6)。
  * 回傳 { ok: true, binding } 或 { ok: false, reason }。純函式。
  */
-export function treeBindingOf({ run, head, baseAncestry = null }) {
+export function treeBindingOf({ run, head, baseAncestry = null, baseTips = null }) {
   const event = run?.event
   if (event === 'push' || event === 'workflow_dispatch') return { ok: true, binding: { kind: 'head-checkout' } }
   if (event !== 'pull_request') return { ok: false, reason: `事件 ${event ?? '(讀不到)'} 簽出的不一定是 head —— 只接受 push / workflow_dispatch / pull_request` }
-  const bases = [...new Set((run.pull_requests ?? []).filter((pr) => pr?.head?.sha === head).map((pr) => pr?.base?.sha).filter((sha) => GIT_OID.test(String(sha))))]
-  if (!bases.length) return { ok: false, reason: 'pull_request 執行讀不到 base(run.pull_requests 沒有這個 head 的 PR)—— 合併結果的樹量不到,不接受' }
-  for (const base of bases) {
-    const ancestor = baseAncestry?.[base]
-    if (ancestor === true) return { ok: true, binding: { kind: 'pull-request-base-ancestor', base } }
-    if (ancestor === false) return { ok: false, reason: `pull_request 執行驗的是 head 併進 base ${base} 的合併結果,而 base 不是 head 的祖先(分支落後 main)—— 那不是稽核的樹` }
+  const refs = [...new Set((run.pull_requests ?? []).filter((pr) => pr?.head?.sha === head).map((pr) => pr?.base?.ref).filter((ref) => typeof ref === 'string' && ref !== ''))]
+  if (!refs.length) return { ok: false, reason: 'pull_request 執行讀不到 base(run.pull_requests 沒有這個 head 的 PR)—— 合併結果的樹量不到,不接受' }
+  const tips = refs.map((ref) => ({ ref, tip: baseTips?.[ref] })).filter((item) => GIT_OID.test(String(item.tip)))
+  if (!tips.length) return { ok: false, reason: `base 分支 ${refs.join(', ')} 讀取當下的 tip 讀不到 —— PR 物件的 base.sha 會陳舊、不能代替,不接受` }
+  for (const { ref, tip } of tips) {
+    const ancestor = baseAncestry?.[tip]
+    if (ancestor === true) return { ok: true, binding: { kind: 'pull-request-base-ancestor', base: tip } }
+    if (ancestor === false) return { ok: false, reason: `pull_request 執行驗的是 head 併進 ${ref} 的合併結果,而 ${ref} 現在的 tip ${tip} 不是 head 的祖先(分支落後 main)—— 那不是稽核的樹` }
   }
-  return { ok: false, reason: `base ${bases.join(', ')} 與 head 的祖先關係量不到(本機沒有那個 commit?先 git fetch)—— 不接受` }
+  return { ok: false, reason: `base 分支 tip ${tips.map((item) => item.tip).join(', ')} 與 head 的祖先關係量不到(本機沒有那個 commit?先 git fetch)—— 不接受` }
+}
+
+/**
+ * 接受規則 6 的 tip 讀取:pull_request 執行裡這個 head 的每個 PR 的 base 分支,讀取當下的 tip(GET git/ref/heads/<ref>)。
+ * ghGet = run-deterministic-deep-audit.mjs 的唯讀 GET(讀不到會丟錯)→ 該分支記 null(= 量不到,不接受)。非 pull_request 回 {}。
+ */
+export async function readBaseBranchTips({ ghGet, run, head }) {
+  const tips = {}
+  if (run?.event !== 'pull_request') return tips
+  for (const pr of run.pull_requests ?? []) {
+    const ref = pr?.base?.ref
+    if (pr?.head?.sha !== head || typeof ref !== 'string' || ref === '' || ref in tips) continue
+    try {
+      const response = await ghGet(`git/ref/heads/${ref}`)
+      const sha = response?.object?.sha
+      tips[ref] = response?.ref === `refs/heads/${ref}` && GIT_OID.test(String(sha)) ? sha : null
+    } catch {
+      tips[ref] = null
+    }
+  }
+  return tips
 }
 
 /**
  * 判一次 CI 執行能不能替一維作證。run = workflow run 讀回;jobs = 那次執行的 job 讀回(含 steps);head = 稽核快照 HEAD;
  * baseAncestry = 規則 6 的祖先關係(見 treeBindingOf)。回傳 { ok: true, steps, treeBinding } 或 { ok: false, reasons }。純函式。
  */
-export function judgeCiAttestation({ dimension, mapping, run, jobs, jobsComplete, head, tree = null, workflowFile, repository, baseAncestry = null }) {
+export function judgeCiAttestation({ dimension, mapping, run, jobs, jobsComplete, head, tree = null, workflowFile, repository, baseAncestry = null, baseTips = null }) {
   const reasons = []
   if (!run) return { ok: false, reasons: ['讀不到 CI 執行'] }
   if (!GIT_OID.test(String(head))) reasons.push(`稽核的 HEAD 不是 40 碼 commit:${head}`)
   if (run.head_sha !== head) reasons.push(`CI 執行的 head_sha ${run.head_sha} 不是稽核的 HEAD ${head}`)
   if (tree && run.head_commit?.tree_id && run.head_commit.tree_id !== tree) reasons.push(`CI 執行的 tree ${run.head_commit.tree_id} 不是稽核的 tree ${tree}`)
-  const binding = treeBindingOf({ run, head, baseAncestry })
+  const binding = treeBindingOf({ run, head, baseAncestry, baseTips })
   if (!binding.ok) reasons.push(binding.reason)
   if (!String(run.path ?? '').endsWith(`/${workflowFile}`) && run.path !== `.github/workflows/${workflowFile}`) reasons.push(`workflow 是 ${run.path},不是 ${workflowFile}`)
   if (run.repository?.full_name && run.repository.full_name !== repository) reasons.push(`repository 是 ${run.repository.full_name},不是 ${repository}`)
@@ -258,18 +287,18 @@ export async function readCiRunForHead({ ghGet, workflowFile, head }) {
 }
 
 /**
- * 接受規則 6 的祖先關係:pull_request 執行裡這個 head 的每個 base 是不是 head 的祖先(本機 git 量)。
- * `git merge-base --is-ancestor` 結束碼 0 = 是、1 = 不是、其他(本機沒有那個 commit 等)= 量不到(null)。
- * 呼叫:run-deterministic-deep-audit.mjs --from-ci(寫收據前)、verify-deep-audit-coverage.mjs(驗收時重量,不信收據自述)。
+ * 接受規則 6 的祖先關係:pull_request 執行裡這個 head 的每個 base 分支,讀取當下的 tip(baseTips)是不是 head 的祖先(本機 git 量)。
+ * `git merge-base --is-ancestor` 結束碼 0 = 是、1 = 不是、其他(本機沒有那個 commit 等)= 量不到(null)。以 tip 為鍵。
+ * 呼叫:run-deterministic-deep-audit.mjs --from-ci(寫收據前)、verify-deep-audit-coverage.mjs(驗收時重量收據記的 tip,不信收據自述的祖先關係)。
  */
-export function measureBaseAncestry(repoRoot, run, head) {
+export function measureBaseAncestry(repoRoot, run, head, baseTips = null) {
   const out = {}
   if (run?.event !== 'pull_request') return out
   for (const pr of run.pull_requests ?? []) {
-    const base = pr?.base?.sha
-    if (pr?.head?.sha !== head || !GIT_OID.test(String(base)) || base in out) continue
-    const result = spawnSync('git', ['merge-base', '--is-ancestor', base, head], { cwd: repoRoot, encoding: 'utf8' })
-    out[base] = result.status === 0 ? true : result.status === 1 ? false : null
+    const tip = baseTips?.[pr?.base?.ref]
+    if (pr?.head?.sha !== head || !GIT_OID.test(String(tip)) || tip in out) continue
+    const result = spawnSync('git', ['merge-base', '--is-ancestor', tip, head], { cwd: repoRoot, encoding: 'utf8' })
+    out[tip] = result.status === 0 ? true : result.status === 1 ? false : null
   }
   return out
 }

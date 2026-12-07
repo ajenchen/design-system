@@ -5,6 +5,7 @@
 // 「同一個 commit」「跑過那條指令」「那一步真的 success」任一不成立都不得被當成已驗(skipped 的 job 等於沒驗)。
 // CI:ci.yml governance-control-plane 的 BL-279 那一步。
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,7 +13,7 @@ import test from 'node:test'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import {
-  EXIT_IMPLIES_COMPLETION, SHARD_PARTITIONS, ciAttestableDimension, exitCodeImpliesCompletion, jobCheckoutKind, judgeCiAttestation, loadCiAttestationContext, mapPlanCommandsToCiSteps, readCiRunForHead, treeBindingOf,
+  EXIT_IMPLIES_COMPLETION, SHARD_PARTITIONS, ciAttestableDimension, exitCodeImpliesCompletion, jobCheckoutKind, judgeCiAttestation, loadCiAttestationContext, mapPlanCommandsToCiSteps, readBaseBranchTips, readCiRunForHead, treeBindingOf,
 } from './lib/deep-audit-ci-attestation.mjs'
 import { captureDeepAuditSnapshot, ciTreeBindingMatchesEvent } from './lib/deep-audit-evidence-contract.mjs'
 import { canonicalDeterministicCiRunnerArgv, expandDeterministicCoverage, loadDeterministicDeepAuditPlan } from './lib/deep-audit-deterministic-plan.mjs'
@@ -36,13 +37,16 @@ const commands = [
 ]
 const mapping = mapPlanCommandsToCiSteps({ commands, steps, packageScripts })
 const BASE = 'e'.repeat(40)
-const pr = (head = HEAD, base = BASE) => [{ number: 1, head: { sha: head }, base: { sha: base } }]
+// PR 物件的 base.sha 刻意放陳舊值(開 PR 時寫入、main 前進不更新):規則 6 只看 base 分支讀取當下的 tip(TIPS)
+const STALE = 'f'.repeat(40)
+const TIPS = { main: BASE }
+const pr = (head = HEAD, base = STALE) => [{ number: 1, head: { sha: head }, base: { sha: base, ref: 'main' } }]
 const run = (overrides = {}) => ({ id: 7, head_sha: HEAD, head_commit: { tree_id: TREE }, path: '.github/workflows/ci.yml', status: 'completed', conclusion: 'success', run_attempt: 1, event: 'pull_request', pull_requests: pr(overrides.head_sha ?? HEAD), html_url: 'u', ...overrides })
 const job = (name, { conclusion = 'success', stepName, stepConclusion = 'success', id = 11 } = {}) => ({ id, name, conclusion, steps: [{ name: stepName, conclusion: stepConclusion }] })
 const staticJob = (options = {}) => job('Verify static(tsc + tests + build)', { stepName: 'Static gates', ...options })
 const judge = (dimension, overrides = {}) => judgeCiAttestation({
   dimension, mapping, run: run(), jobs: [staticJob(), job('Verify browser(shards) (0)', { stepName: 'Sweep', id: 12 }), job('Verify browser(shards) (1)', { stepName: 'Sweep', id: 13 })],
-  jobsComplete: true, head: HEAD, tree: TREE, workflowFile: 'ci.yml', repository: 'acme/ds', baseAncestry: { [BASE]: true }, ...overrides,
+  jobsComplete: true, head: HEAD, tree: TREE, workflowFile: 'ci.yml', repository: 'acme/ds', baseAncestry: { [BASE]: true }, baseTips: TIPS, ...overrides,
 })
 
 test('對應:逐字相同、npm 別名兩個方向都算;ci.yml 沒有的指令 → 空(不能由 CI 作證)', () => {
@@ -135,9 +139,11 @@ test('runner --from-ci:同 commit 的 CI 綠 → 寫 CI_ATTESTED 收據、0 條�
   assert.ok(places.length >= 1, 'dim 2 的指令在真 ci.yml 裡')
   const jobs = places.map((place, index) => ({ id: 100 + index, name: place.jobName, conclusion: 'success', steps: [{ name: place.step, conclusion: 'success' }] }))
   const activeRun = { manifest: { head: HEAD, tree: TREE } }
-  const ghGet = (headSha) => async (path) => path.startsWith('actions/workflows/')
+  const ghGet = (headSha, tip = BASE) => async (path) => path.startsWith('actions/workflows/')
     ? { workflow_runs: [run({ head_sha: headSha, id: 9 })] }
-    : { total_count: jobs.length, jobs }
+    : path === 'git/ref/heads/main'
+      ? { ref: 'refs/heads/main', object: { sha: tip, type: 'commit' } }
+      : { total_count: jobs.length, jobs }
   const attest = (dims, dependencies = {}) => deterministicRunnerTestHarness.attestFromCi({
     repoRoot: ROOT, planState, dimensions: dims.map((dim) => planState.dimensionByNumber.get(dim)), now: new Date('2026-12-06T00:00:00Z'),
     dependencies: {
@@ -146,7 +152,7 @@ test('runner --from-ci:同 commit 的 CI 綠 → 寫 CI_ATTESTED 收據、0 條�
       buildEnvelope: (value) => value,
       worktreeIsClean: () => true,
       ghGet: ghGet(HEAD),
-      measureBaseAncestry: () => ({ [BASE]: true }),
+      measureBaseAncestry: (_root, _run, _head, tips) => ({ [tips.main]: tips.main === BASE }),
       ...dependencies,
     },
   })
@@ -159,6 +165,9 @@ test('runner --from-ci:同 commit 的 CI 綠 → 寫 CI_ATTESTED 收據、0 條�
   assert.equal(envelope.payload.ci.runId, 9)
   assert.deepEqual(envelope.payload.ci.treeBinding, { kind: 'pull-request-base-ancestor', base: BASE }, '收據記下 CI 驗的那棵樹怎麼綁到稽核的樹')
   await assert.rejects(attest([2], { measureBaseAncestry: () => ({ [BASE]: false }) }), /不是 head 的祖先/, '分支落後 main:CI 驗的是合併後的另一棵樹 → 擋')
+  // 必修 1(2026-12-07):寫入端量的是讀取當下 main 的 tip,不是 PR 物件的 base.sha —— tip 換成不是祖先的 commit → 擋;tip 讀不到 → 擋
+  await assert.rejects(attest([2], { ghGet: ghGet(HEAD, 'd'.repeat(40)) }), /不是 head 的祖先/, 'main 已前進到不是 head 祖先的 commit → 擋(PR 物件 base 仍是祖先也不收)')
+  await assert.rejects(attest([2], { ghGet: async (path) => path === 'git/ref/heads/main' ? (() => { throw new Error('HTTP 404') })() : ghGet(HEAD)(path) }), /tip 讀不到/, 'tip 讀不到 → 擋')
   assert.deepEqual(envelope.payload.ci.steps.map((item) => item.commandId), places.map(() => 'spec-deadlinks'))
   assert.deepEqual(envelope.command.argv, ['node', 'scripts/run-deterministic-deep-audit.mjs', '--from-ci', '--dims=2'])
   assert.equal(dimension.commandIds[0], 'spec-deadlinks')
@@ -231,12 +240,12 @@ test('verify:CI_ATTESTED 收據綁 commit、step 必須真的跑那條指令;收
 
 test('接受規則 6:CI 驗的是稽核那棵樹(2026-12-07 規格核對 gates 非必修 8)—— 兩面判定表', () => {
   const ok = (overrides, ancestry, kind) => {
-    const verdict = treeBindingOf({ run: run(overrides), head: HEAD, baseAncestry: ancestry })
+    const verdict = treeBindingOf({ run: run(overrides), head: HEAD, baseAncestry: ancestry, baseTips: TIPS })
     assert.equal(verdict.ok, true, verdict.reason)
     assert.equal(verdict.binding.kind, kind)
   }
-  const no = (overrides, ancestry, pattern, label) => {
-    const verdict = treeBindingOf({ run: run(overrides), head: HEAD, baseAncestry: ancestry })
+  const no = (overrides, ancestry, pattern, label, tips = TIPS) => {
+    const verdict = treeBindingOf({ run: run(overrides), head: HEAD, baseAncestry: ancestry, baseTips: tips })
     assert.equal(verdict.ok, false, label)
     assert.match(verdict.reason, pattern, label)
   }
@@ -250,11 +259,28 @@ test('接受規則 6:CI 驗的是稽核那棵樹(2026-12-07 規格核對 gates �
   no({ pull_requests: pr('c'.repeat(40)) }, { [BASE]: true }, /讀不到 base/, '別的 head 的 PR 不算')
   no({ event: 'pull_request_target' }, { [BASE]: true }, /只接受/, 'pull_request_target 簽出的是 base')
   no({ event: 'schedule' }, null, /只接受/)
+  // 必修 1(2026-12-07,PR #173 的形狀):PR 物件的 base.sha 陳舊且是祖先,main 當下的 tip 不是祖先 → 擋;反過來 tip 是祖先、陳舊 base 不是 → 收
+  no({}, { [STALE]: true, [BASE]: false }, /不是 head 的祖先/, 'PR 物件 base 陳舊(是祖先)、main 當下 tip 不是祖先 → 擋')
+  ok({}, { [STALE]: false, [BASE]: true }, 'pull-request-base-ancestor')
+  no({}, { [BASE]: true }, /tip 讀不到/, 'base 分支 tip 讀不到 → 擋(不拿 PR 物件的 base.sha 代替)', {})
+  no({}, { [STALE]: true }, /tip 讀不到/, '只有陳舊 base 量得到 → 擋', null)
   // 判定接上:judge 對 base 不是祖先的執行整維拒絕,並指名原因
   const behind = judge({ commandIds: ['deadlinks'] }, { baseAncestry: { [BASE]: false } })
   assert.equal(behind.ok, false)
   assert.ok(behind.reasons.some((reason) => /不是 head 的祖先/.test(reason)), behind.reasons.join(' / '))
   assert.deepEqual(judge({ commandIds: ['deadlinks'] }).treeBinding, { kind: 'pull-request-base-ancestor', base: BASE })
+})
+
+test('接受規則 6 的 tip 讀取(readBaseBranchTips):讀 base 分支當下的 tip;讀回的 ref 對不上 / 不是 sha / 讀不到 → null(量不到);非 pull_request 不讀', async () => {
+  const paths = []
+  const get = (response) => async (path) => { paths.push(path); if (response instanceof Error) throw response; return response }
+  assert.deepEqual(await readBaseBranchTips({ ghGet: get({ ref: 'refs/heads/main', object: { sha: BASE } }), run: run(), head: HEAD }), { main: BASE })
+  assert.deepEqual(paths, ['git/ref/heads/main'], '讀的是 base 分支的 ref,不是 PR 物件')
+  assert.deepEqual(await readBaseBranchTips({ ghGet: get({ ref: 'refs/heads/main-old', object: { sha: BASE } }), run: run(), head: HEAD }), { main: null }, '讀回別的 ref → 量不到')
+  assert.deepEqual(await readBaseBranchTips({ ghGet: get({ ref: 'refs/heads/main', object: { sha: 'zz' } }), run: run(), head: HEAD }), { main: null }, '不是 sha → 量不到')
+  assert.deepEqual(await readBaseBranchTips({ ghGet: get(new Error('HTTP 404')), run: run(), head: HEAD }), { main: null }, '讀不到 → 量不到')
+  assert.deepEqual(await readBaseBranchTips({ ghGet: get({}), run: run({ event: 'push' }), head: HEAD }), {}, 'push 不讀')
+  assert.deepEqual(await readBaseBranchTips({ ghGet: get({}), run: run({ pull_requests: pr('c'.repeat(40)) }), head: HEAD }), {}, '別的 head 的 PR 不讀')
 })
 
 test('對應的等價寫法:`\\` 續行接成一行、`npm run x -- 參數` 展開;簽出別棵樹的 job 不算', () => {
@@ -279,7 +305,7 @@ test('matrix:只在某一格跑的 step 只驗那一格;分片要整組 0/n…n-
     { id: 1, name: 'Tree (a)', conclusion: 'success', steps: [{ name: 'CF', conclusion: 'skipped' }] },
     { id: 2, name: 'Tree (b)', conclusion: bJob, steps: [{ name: 'CF', conclusion: bStep }] },
   ]
-  const partJudge = (jobs) => judgeCiAttestation({ dimension: { commandIds: ['cf'] }, mapping: partMap, run: run(), jobs, jobsComplete: true, head: HEAD, tree: TREE, workflowFile: 'ci.yml', repository: 'acme/ds', baseAncestry: { [BASE]: true } })
+  const partJudge = (jobs) => judgeCiAttestation({ dimension: { commandIds: ['cf'] }, mapping: partMap, run: run(), jobs, jobsComplete: true, head: HEAD, tree: TREE, workflowFile: 'ci.yml', repository: 'acme/ds', baseAncestry: { [BASE]: true }, baseTips: TIPS })
   const okPart = partJudge(partJobs())
   assert.equal(okPart.ok, true, okPart.reasons?.join(' / '))
   assert.deepEqual(okPart.steps.map((item) => item.jobName), ['Tree (b)'], '第 a 格本來就不跑這一步,不算也不擋')
@@ -301,7 +327,7 @@ test('matrix:只在某一格跑的 step 只驗那一格;分片要整組 0/n…n-
     { id: 5, name: 'A11y (0/2)', conclusion: 'success', steps: [{ name: 'Gate', conclusion: 'success' }] },
     { id: 6, name: 'A11y (1/2)', conclusion: second, steps: [{ name: 'Gate', conclusion: second }] },
   ]
-  const shardJudge = (jobs) => judgeCiAttestation({ dimension: { commandIds: ['a11y-all-stories'] }, mapping: mapping2, run: run(), jobs, jobsComplete: true, head: HEAD, tree: TREE, workflowFile: 'ci.yml', repository: 'acme/ds', baseAncestry: { [BASE]: true } })
+  const shardJudge = (jobs) => judgeCiAttestation({ dimension: { commandIds: ['a11y-all-stories'] }, mapping: mapping2, run: run(), jobs, jobsComplete: true, head: HEAD, tree: TREE, workflowFile: 'ci.yml', repository: 'acme/ds', baseAncestry: { [BASE]: true }, baseTips: TIPS })
   assert.equal(shardJudge(shardJobs()).ok, true)
   assert.equal(shardJudge(shardJobs('failure')).ok, false, '一片紅 = 不算')
   assert.match(shardJudge([shardJobs()[0]]).reasons.join(), /分片 1\/2 沒有成功讀回/, '少一片 = 沒掃完')
@@ -336,15 +362,26 @@ test('接受規則 7:CI 讀回只有結束碼 —— 計畫完成條件看輸出
   assert.equal(map(command('x', rejectsSkipped)), 0, '拒絕 skipped(遷移欠債):CI 的棘輪結束碼 0 仍可能有 skipped')
   assert.equal(map(command('repository-hygiene', needsOutput)), 1, '出處表寫了「結束碼 0 ⇒ 印 PASS」的才算')
   assert.equal(exitCodeImpliesCompletion(command('x', { ...crashOnly, acceptedExitCodes: [0, 1] })), false, '計畫接受非零結束碼 = CI 的 success 對不上')
-  // 真計畫:compile-stories 與 consumer-setup-governance 的完成條件看輸出、不在出處表 → 不得由 CI 作證
+  // 真計畫:compile-stories 的完成條件拒絕 skipped、不在出處表 → 不得由 CI 作證;consumer-setup-governance 的「ℹ pass ≥ 1」由測試檔的
+  // 0 題守門給了出處(2026-12-07 規格核對必修 3)→ 可以
   const planState = loadDeterministicDeepAuditPlan({ repoRoot: ROOT })
   assert.equal(exitCodeImpliesCompletion(planState.commandById.get('compile-stories')), false)
-  assert.equal(exitCodeImpliesCompletion(planState.commandById.get('consumer-setup-governance')), false)
+  assert.equal(exitCodeImpliesCompletion(planState.commandById.get('consumer-setup-governance')), true)
+  // 守門真的會擋(不只引句在):把題目全濾掉 → 結束碼非零並指名;這就是「結束碼 0 ⇒ ℹ pass ≥ 1」的紅面
+  // 子行程不帶 NODE_TEST_CONTEXT(否則它把結果回報給外層 runner、自己結束碼 0);兩種跑法(node --test / 直接 node)守門都設 exitCode
+  const { NODE_TEST_CONTEXT: _context, ...childEnv } = process.env
+  const vacuous = spawnSync(process.execPath, ['--test-name-pattern=^no-such-test-trig2b$', '--', 'scripts/test-setup-governance.mjs'], { cwd: ROOT, encoding: 'utf8', env: childEnv })
+  assert.notEqual(vacuous.status, 0, 'test-setup-governance 0 題跑完卻結束碼 0')
+  assert.match(vacuous.stdout + vacuous.stderr, /0 題跑完/, '0 題守門沒有指名原因')
+  const packageScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
   // 出處表每一列:那條指令真的在計畫裡、真的有輸出條件(沒有就不該列)、引的那幾句還在檔裡
   for (const [id, evidence] of Object.entries(EXIT_IMPLIES_COMPLETION)) {
     const planned = planState.commandById.get(id)
     assert.ok(planned, `出處表的 ${id} 不在計畫裡`)
-    assert.ok(planned.argv.join(' ').includes(evidence.file) || planned.argv.join(' ').includes(evidence.file.replace(/^scripts\//, '')), `${id} 的出處檔 ${evidence.file} 不是那條指令跑的腳本`)
+    const argvText = planned.argv.join(' ')
+    const alias = /^npm run (?:--silent )?(\S+)$/.exec(argvText)
+    const ranText = alias ? `${argvText} ${packageScripts[alias[1]] ?? ''}` : argvText
+    assert.ok(ranText.includes(evidence.file) || ranText.includes(evidence.file.replace(/^scripts\//, '')), `${id} 的出處檔 ${evidence.file} 不是那條指令跑的腳本`)
     const text = readFileSync(resolve(ROOT, evidence.file), 'utf8')
     for (const quote of evidence.quotes) assert.ok(text.includes(quote), `${id}:${evidence.file} 裡沒有「${quote}」—— 出處對不上就是沒有出處`)
   }

@@ -107,7 +107,8 @@ function validateCiAttestedReceipt(envelope, dim, active, planState, dimension, 
     fail(`deterministic dim ${dim} CI_ATTESTED ${ci.event} receipt ${['push', 'workflow_dispatch'].includes(ci.event) ? 'lacks a head-checkout tree binding' : ci.event === 'pull_request' ? 'lacks a base-ancestor tree binding' : 'does not check out the audited head'}`)
   }
   if (ci.event === 'pull_request') {
-    const ancestry = (ciContext.measureBaseAncestry ?? measureBaseAncestry)(active.repository, { event: 'pull_request', pull_requests: [{ head: { sha: ci.head }, base: { sha: binding.base } }] }, ci.head)
+    // 收據記的 base = --from-ci 讀取當下 base 分支的 tip(規則 6);這裡離線重量它是不是 head 的祖先,tip 的值本身是收據自述
+    const ancestry = (ciContext.measureBaseAncestry ?? measureBaseAncestry)(active.repository, { event: 'pull_request', pull_requests: [{ head: { sha: ci.head }, base: { ref: 'recorded-base-tip' } }] }, ci.head, { 'recorded-base-tip': binding.base })
     if (ancestry[binding.base] !== true) fail(`deterministic dim ${dim} CI_ATTESTED pull_request base ${binding.base} is ${ancestry[binding.base] === false ? 'not an ancestor of' : 'unmeasurable against'} the audited head —— CI verified a different merged tree`)
   }
   if (ci.workflow !== ciContext.workflowFile || ci.repository !== ciContext.repository) fail(`deterministic dim ${dim} CI_ATTESTED receipt names a different workflow/repository`)

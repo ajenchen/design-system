@@ -18,11 +18,10 @@
   ],
   "elsewhereOnlyCount": 0,
   "elsewhereOnly": [],
-  "triggerDeviationsCount": 5,
+  "triggerDeviationsCount": 4,
   "triggerDeviations": [
     "check:deep-audit/bundle-size",
     "check:deep-audit/published-live-deploy",
-    "check:deep-audit/visual-theme-density-matrix",
     "workflow:a11y-and-size.yml",
     "workflow:visual-regression.yml"
   ],

@@ -3928,7 +3928,9 @@ jobs:
       # 全樹上限表約 31 秒、compile-stories 約 2 秒、code-quality 約 5 秒、plugin 1 秒、2-scenario 4 秒、fork-governance 75 秒、setup-governance 31 秒。
       # 2026-12-07(trig2b):最後一行 sync-ds-canonical.mjs --check 與深度稽核計畫 canonical-mirror-freshness 逐字相同(--from-ci 要整行相等才讀得到;
       # 本機 2 秒)。governance-build-graph --check 的 provider-adapters 階段也跑它,但那一步的成功不是「這條指令」的讀回。
-      # setup-governance 不改成計畫的 npm 別名:計畫還要「ℹ pass ≥ 1」,CI 讀回只有結束碼,改了也作不了證(scripts/lib/deep-audit-ci-attestation.mjs 接受規則 7)。
+      # setup-governance 改成計畫 consumer-setup-governance 那一行(npm 別名,兩檔都跑):計畫還要「ℹ pass ≥ 1」,CI 讀回只有結束碼 ——
+      # test-setup-governance.mjs 加了 0 題守門(0 題跑完 = 失敗),結束碼 0 ⇒ 至少一題跑完且全過,出處登記在 scripts/lib/deep-audit-ci-attestation.mjs
+      # EXIT_IMPLIES_COMPLETION(接受規則 7;2026-12-07 規格核對必修 3)。
       - name: Deterministic checks that used to run only in skills / weekly / hooks(BL-279)
         run: |
           bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null
@@ -3937,7 +3939,7 @@ jobs:
           node scripts/plugin-structure-validate.mjs
           node scripts/test-2-scenario-architecture.mjs
           node scripts/test-fork-governance.mjs
-          node --test scripts/test-setup-governance.mjs
+          npm run --silent test:setup-governance
           node scripts/sync-ds-canonical.mjs --check
           # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能)
           node --test scripts/test-defense-health.mjs
@@ -3946,7 +3948,7 @@ jobs:
           # 2026-12-07(BL-279 trig2b,凍結名單 nightlyOnly 9 支收掉 8 支):下面幾支是那 8 支的配對 meta-test,以前只在夜間 harness(run-gate-meta-tests)跑,
           # 改壞它們要隔天才紅。全部不連網(注入的假函式 / 本機夾具),本機秒數(負載 45–88):hook-quality 4、branch-protection 1、
           # codex-freshness 7 + 0、plugin-installed 0、src-republish 1、neutral-audit-evidence 3(consolidate-audit-material / dispatch-audit-dims)、
-          # verify-deep-audit-coverage 32(prepare-deep-audit-run;也守本包改的 CI_ATTESTED 驗收)。run-gate-meta-tests 的隔離測試刻意不接:
+          # verify-deep-audit-coverage 32(prepare-deep-audit-run;CI_ATTESTED 的驗收由上面 test-deep-audit-ci-attestation 守)。run-gate-meta-tests 的隔離測試刻意不接:
           # gate-reachability 把「執行器可達」當成「它探索到的每支 meta-test 都可達」,PR 跑隔離測試 ≠ PR 跑整條夜間 lane(M37),接了會把全部
           # 夜間 meta-test 誤算成 PR 可達。這個 job 不在 PR 關鍵路徑上
           #(2026-12-07 main run 47612195089:本 job 205 秒、verify-static 600 秒)。三支的真查(GitHub API / npm registry / 本機 ~/.codex)仍不在 PR,
