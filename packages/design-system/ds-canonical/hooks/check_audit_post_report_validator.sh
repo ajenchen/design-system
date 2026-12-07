@@ -39,6 +39,11 @@ TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""') \
 FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""') \
   || governance_hook_integrity_fail 'audit validator file path could not be decoded'
 
+# 重播預篩宣告(scripts/lib/replay-path-scope.mjs;DS 端 CI 重播 scripts/hook-ci-replay-invariant.mjs 只對宣告的副檔名啟動子行程):
+# 下面每一種報告檔名都以 .json / .md 結尾,下一行不改行為
+# @replay-path-suffixes: .json .md
+case "$FILE_PATH" in *.json|*.md) ;; *) exit 0 ;; esac
+
 # Only fire on audit report writes. Final reports fail closed; the progress memory
 # remains a recovery surface because it can be written before the run is complete.
 IS_FINAL_REPORT=0

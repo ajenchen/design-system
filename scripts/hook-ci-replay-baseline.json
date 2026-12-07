@@ -1,0 +1,3309 @@
+{
+ "note": "scripts/hook-ci-replay-invariant.mjs 的既有違規凍結名單:每格(hook \\t event \\t 檔)記違規行的指紋(正規化同 governance-check.mjs contentDebtItems:去掉根目錄、數字換 #),只准縮;texts 只給人讀。改動只經 --update-baseline,新增的格會出現在 PR diff。",
+ "cellCount": 171,
+ "cells": {
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AccountMenu/account-menu.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AgentPanel/agent-panel-fab.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AgentPanel/agent-panel.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Alert/alert.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AppShell/_board-card.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AppShell/_board-toolbar.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AppShell/_board-view.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AppShell/app-shell-skip-link.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AppShell/app-shell.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Avatar/avatar.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Breadcrumb/breadcrumb.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Button/button-group.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Button/button.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/_calendar-demo.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-agenda.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-date-navigator.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-event-detail.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-event-piece.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-event-source.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-month-grid.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-more-list.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-time-grid.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-toolbar-overflow.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-toolbar.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Carousel/carousel.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Chart/chart.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Checkbox/checkbox-group.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Checkbox/checkbox.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Chip/chip.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/CircularProgress/circular-progress.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Coachmark/coachmark.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Combobox/combobox.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Command/command-disabled-reason.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/ContextMenu/context-menu.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/_first-line-fixture.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/_in-field-width-fixture.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/cell-registry.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-filter-group.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-filter-panel.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-filter-value-picker.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-row-move-dialog.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-row-move.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-sort-manager.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DateGrid/date-grid.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DatePicker/date-picker.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Dialog/dialog.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DropdownMenu/dropdown-menu.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Empty/empty.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Field/_demo-reading-context.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Field/_field-contract-probes.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Field/field-wrapper.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Field/field.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FieldControlGroup/_field-control-group-demo.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FieldControlGroup/field-control-group.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FileItem/_demo-files.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FileItem/file-item.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FileUpload/_file-upload-demo.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FileUpload/file-upload.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FileViewer/file-viewer.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/InfoTooltip/info-tooltip.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/InlineEdit/inline-edit.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Input/input.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/LinkInput/link-input.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Menu/menu-item.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Notice/notice.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/NumberInput/number-input.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/OverflowIndicator/overflow-indicator.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/OverflowIndicator/overflow-tag-list.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Pagination/pagination.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/PeoplePicker/people-picker.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/PeoplePicker/person-display.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Popover/popover.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/ProfileCard/profile-card.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/RadioGroup/radio-group.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Rating/rating.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/SegmentedControl/segmented-control.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Select/select.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/SelectMenu/select-menu.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/SelectionControl/selection-item.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Sheet/sheet.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Sidebar/sidebar.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Slider/slider.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/SortableList/sortable-list.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Steps/steps.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Switch/switch.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Tabs/tabs-trailing.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Tabs/tabs.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Tag/tag.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/TimePicker/time-columns.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/TimePicker/time-picker.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Toast/toast.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/TreeView/tree-view.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/lib/i18n/i18n-context.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/lib/overlay-density.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/patterns/element-anatomy/item-anatomy.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/patterns/element-anatomy/truncated-text.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/patterns/header-canonical/chrome-header.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx": [
+   "2930cddc4e070d5b",
+   "359bd260276bc07f",
+   "5d479686867e8ef7",
+   "f591947384c1c011"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/examples/demo-actions.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/scene/agent-demo.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/scene/data-toolbar.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/scene/simulated-browser.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/scene/status-filter-popover.tsx": [
+   "391e7049c97695a8",
+   "3ba5889aa2235555",
+   "4a00672ba61306c1",
+   "4dcc2bc884ec46df",
+   "65093d1ce56e7271",
+   "ab902e7c4a3550b4"
+  ],
+  "check_dynamic_tailwind_class.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table.tsx": [
+   "20c4e9c5cb2983c9",
+   "363b0e01ad3e398c",
+   "62bb9293b88a5d8f",
+   "6bd55ad9c64108dc",
+   "7400bb06f0ae52a4",
+   "9c926d49fe9796a5",
+   "fd6d618808f17971"
+  ],
+  "check_dynamic_tailwind_class.sh\tPreToolUse\tpackages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx": [
+   "0c34063207220792",
+   "20c4e9c5cb2983c9",
+   "28381b3c51f98359",
+   "62bb9293b88a5d8f",
+   "6bd55ad9c64108dc",
+   "9c926d49fe9796a5",
+   "d4836756b318b1fd",
+   "fd6d618808f17971"
+  ],
+  "check_layout_space_magic_numbers.sh\tPostToolUse\tsrc/main.tsx": [
+   "09aaf85e1d155634",
+   "0eea98ca1ccd5029",
+   "24b187754c76d813",
+   "4f7b935f5766095a",
+   "5d42c8fed1e074a8",
+   "5e15f7f959c4fa30",
+   "639818e7d96d5778",
+   "65fbe163970c2a13",
+   "7099b7214d1c71a3",
+   "70d93e8412989a50",
+   "7245578e0d235288",
+   "77ef2b840169515b",
+   "84588c804006473a",
+   "a4eda8856c020386",
+   "a9b5aad1dc44e3e0",
+   "b513db28d5562e32",
+   "bab530955e9cabd8",
+   "bb0e0a9279e5f28a",
+   "c324e6d46277297b",
+   "ca14467398d79f64",
+   "cb19761b6ba5748e",
+   "cd6f3579f51bdad7",
+   "d058d504509399b1",
+   "db532d1a6fcf2008",
+   "e61443421da6184e",
+   "e6b9579b9fa89f06",
+   "e784335e815864d1",
+   "f3b220d930b78bc1"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx": [
+   "189aebe7148db1da",
+   "2aea7581bfb54070",
+   "4317a900184f5e4d",
+   "45791dd82ed6f761",
+   "76ab39d948f3eaef",
+   "98a28b99c32aa8d5",
+   "ae21c4698a42ef0e",
+   "b017351bb9c9ec2d",
+   "e847e20e8f327216",
+   "e9908302ef0553ef",
+   "e9908302ef0553ef",
+   "e9908302ef0553ef"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Coachmark/coachmark.anatomy.stories.tsx": [
+   "189aebe7148db1da",
+   "198e32fff309228d",
+   "198e32fff309228d",
+   "198e32fff309228d",
+   "2aea7581bfb54070",
+   "387b6807406552fa",
+   "387b6807406552fa",
+   "387b6807406552fa",
+   "387b6807406552fa",
+   "387b6807406552fa",
+   "387b6807406552fa",
+   "4317a900184f5e4d",
+   "45791dd82ed6f761",
+   "98a28b99c32aa8d5",
+   "ae21c4698a42ef0e",
+   "ae7635d3006b0bfb",
+   "ae7635d3006b0bfb",
+   "ae7635d3006b0bfb",
+   "b017351bb9c9ec2d",
+   "e847e20e8f327216",
+   "ec705666c9b30e87"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Coachmark/coachmark.principles.stories.tsx": [
+   "189aebe7148db1da",
+   "2808a97af2bf4a6e",
+   "2808a97af2bf4a6e",
+   "2808a97af2bf4a6e",
+   "2aea7581bfb54070",
+   "387b6807406552fa",
+   "387b6807406552fa",
+   "387b6807406552fa",
+   "4317a900184f5e4d",
+   "45791dd82ed6f761",
+   "64e51c2ef41aa159",
+   "64e51c2ef41aa159",
+   "64e51c2ef41aa159",
+   "8566682e9581f9fc",
+   "8566682e9581f9fc",
+   "8566682e9581f9fc",
+   "98a28b99c32aa8d5",
+   "ae21c4698a42ef0e",
+   "b017351bb9c9ec2d",
+   "b0c3e615fd6a1e61",
+   "b0c3e615fd6a1e61",
+   "b0c3e615fd6a1e61",
+   "c853562f47833947",
+   "ced95447b7cf7a77",
+   "ced95447b7cf7a77",
+   "ced95447b7cf7a77",
+   "e847e20e8f327216"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Coachmark/coachmark.stories.tsx": [
+   "189aebe7148db1da",
+   "2808a97af2bf4a6e",
+   "2808a97af2bf4a6e",
+   "2808a97af2bf4a6e",
+   "2a68f82e76cca313",
+   "2aea7581bfb54070",
+   "387b6807406552fa",
+   "387b6807406552fa",
+   "387b6807406552fa",
+   "4317a900184f5e4d",
+   "45791dd82ed6f761",
+   "49f60b94652d4292",
+   "49f60b94652d4292",
+   "49f60b94652d4292",
+   "8566682e9581f9fc",
+   "8566682e9581f9fc",
+   "8566682e9581f9fc",
+   "98a28b99c32aa8d5",
+   "ae21c4698a42ef0e",
+   "af1c6ed054d451b8",
+   "af1c6ed054d451b8",
+   "af1c6ed054d451b8",
+   "b017351bb9c9ec2d",
+   "b7e00dba4cbab854",
+   "b7e00dba4cbab854",
+   "b7e00dba4cbab854",
+   "ced95447b7cf7a77",
+   "ced95447b7cf7a77",
+   "ced95447b7cf7a77",
+   "e847e20e8f327216",
+   "ed9c54fdc1428a05",
+   "ed9c54fdc1428a05",
+   "ed9c54fdc1428a05"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx": [
+   "1032e440e65e2307",
+   "1032e440e65e2307",
+   "1032e440e65e2307",
+   "1032e440e65e2307",
+   "1032e440e65e2307",
+   "1032e440e65e2307",
+   "189aebe7148db1da",
+   "2aea7581bfb54070",
+   "2c4948d2afee4e55",
+   "2c4948d2afee4e55",
+   "2c4948d2afee4e55",
+   "4317a900184f5e4d",
+   "45791dd82ed6f761",
+   "98a28b99c32aa8d5",
+   "ae21c4698a42ef0e",
+   "b017351bb9c9ec2d",
+   "da0a9ee0822b77a0",
+   "e847e20e8f327216"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/ProgressBar/progress-bar.anatomy.stories.tsx": [
+   "189aebe7148db1da",
+   "2aea7581bfb54070",
+   "4317a900184f5e4d",
+   "45791dd82ed6f761",
+   "98a28b99c32aa8d5",
+   "a84cb91f72420b92",
+   "ae21c4698a42ef0e",
+   "b017351bb9c9ec2d",
+   "d7af3bdcf4da6633",
+   "d7af3bdcf4da6633",
+   "d7af3bdcf4da6633",
+   "e847e20e8f327216"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/RadioGroup/radio-group.anatomy.stories.tsx": [
+   "0a0315634e1133b9",
+   "0a0315634e1133b9",
+   "0a0315634e1133b9",
+   "189aebe7148db1da",
+   "2aea7581bfb54070",
+   "4317a900184f5e4d",
+   "45791dd82ed6f761",
+   "957152eb30a092db",
+   "98a28b99c32aa8d5",
+   "ae21c4698a42ef0e",
+   "b017351bb9c9ec2d",
+   "e847e20e8f327216"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/ScrollArea/scroll-area.anatomy.stories.tsx": [
+   "189aebe7148db1da",
+   "2aea7581bfb54070",
+   "3a7f8f48c763dd1b",
+   "3a7f8f48c763dd1b",
+   "3a7f8f48c763dd1b",
+   "4317a900184f5e4d",
+   "45791dd82ed6f761",
+   "98a28b99c32aa8d5",
+   "ae21c4698a42ef0e",
+   "b017351bb9c9ec2d",
+   "b6534b4f182ad7e4",
+   "b6534b4f182ad7e4",
+   "b6534b4f182ad7e4",
+   "cab6e3e7fb4b5a78",
+   "cab6e3e7fb4b5a78",
+   "cab6e3e7fb4b5a78",
+   "e6e7e3dcb922cc4a",
+   "e847e20e8f327216"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Select/select.anatomy.stories.tsx": [
+   "08f409967f487b7a",
+   "08f409967f487b7a",
+   "08f409967f487b7a",
+   "189aebe7148db1da",
+   "2aea7581bfb54070",
+   "4317a900184f5e4d",
+   "45791dd82ed6f761",
+   "98a28b99c32aa8d5",
+   "ae21c4698a42ef0e",
+   "b017351bb9c9ec2d",
+   "be7ae73b36e74881",
+   "be7ae73b36e74881",
+   "be7ae73b36e74881",
+   "be7ae73b36e74881",
+   "be7ae73b36e74881",
+   "be7ae73b36e74881",
+   "be7ae73b36e74881",
+   "be7ae73b36e74881",
+   "be7ae73b36e74881",
+   "d44668d6a014df92",
+   "e847e20e8f327216",
+   "fcda8321e6ab39fc",
+   "fcda8321e6ab39fc",
+   "fcda8321e6ab39fc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Avatar/avatar.tsx": [
+   "04a2f7ab9cdae8b5",
+   "2199a3a0d00aa0aa",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Button/button.tsx": [
+   "2199a3a0d00aa0aa",
+   "3659262d47f1da94",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Carousel/carousel.tsx": [
+   "3e281ad243915962",
+   "70a2deca66c87981",
+   "d4f84a3a0127f8b4"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Chart/chart.tsx": [
+   "3e281ad243915962",
+   "70a2deca66c87981",
+   "d4f84a3a0127f8b4"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table.tsx": [
+   "3e281ad243915962",
+   "70a2deca66c87981",
+   "925750890c62b2de",
+   "d4f84a3a0127f8b4"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/perf-debug-overlay.tsx": [
+   "2199a3a0d00aa0aa",
+   "306689fa6c3d2acc",
+   "3577bd01c7b5d72f",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "46ea77c27b270258",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "6c6490ac84238180",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "f7759ddc636038cb",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Field/_field-contract-probes.tsx": [
+   "2199a3a0d00aa0aa",
+   "363f188d8e8e96c3",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/FileViewer/file-viewer.tsx": [
+   "3e281ad243915962",
+   "70a2deca66c87981",
+   "d4f84a3a0127f8b4"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/NumberInput/number-input.tsx": [
+   "2199a3a0d00aa0aa",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "f53b0234a243d8de",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/SelectionControl/selection-item.tsx": [
+   "04a2f7ab9cdae8b5",
+   "2199a3a0d00aa0aa",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Sheet/sheet.tsx": [
+   "3e281ad243915962",
+   "925750890c62b2de",
+   "d4f84a3a0127f8b4"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Steps/steps.tsx": [
+   "19d285c2ba3a64c7",
+   "1e78c8dbc05b03e2",
+   "2199a3a0d00aa0aa",
+   "25bdd0b10840d5ed",
+   "277d1312658f6fa6",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "8f2edb2bbe56848a",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "ec61b74297422577",
+   "efb3e1575b4b49f4",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Switch/switch.tsx": [
+   "04a2f7ab9cdae8b5",
+   "2199a3a0d00aa0aa",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/TimePicker/time-picker.tsx": [
+   "2199a3a0d00aa0aa",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "f53b0234a243d8de",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx": [
+   "3e281ad243915962",
+   "88e90b4d63f9f891",
+   "d4f84a3a0127f8b4"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/examples/tutorial-page.tsx": [
+   "2199a3a0d00aa0aa",
+   "363f188d8e8e96c3",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/storybook-config/addons/ds-devmode/Panel.tsx": [
+   "2199a3a0d00aa0aa",
+   "27b134a0bd2f47dd",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "dc3263ac3437d2e8",
+   "e3bed078d2711c7e",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tscripts/test-fixtures/overlay-density-regions/fixture.tsx": [
+   "2199a3a0d00aa0aa",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "df94f85e454e73b3",
+   "e3bed078d2711c7e",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tsrc/main.tsx": [
+   "2199a3a0d00aa0aa",
+   "3f70911353b7b230",
+   "3f7ee827b2d629e2",
+   "4f0defa88c5a17ff",
+   "518044bd03651feb",
+   "9f9fcc312d0b4e33",
+   "c0ab3e980b92a129",
+   "cb9ff328173a1dac",
+   "cd471759fbee8fec",
+   "e3bed078d2711c7e",
+   "fc8b830882cf0378",
+   "ffc7a36f9e5deffc"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Breadcrumb/breadcrumb.anatomy.stories.tsx": [
+   "3424228b0b59ee29",
+   "544592de712ccb20",
+   "87b47785ac960b7f",
+   "97f95ae5e2beca7b",
+   "9fe99c1dcf0cb6a9",
+   "d0caa5d155da19a6",
+   "d641d4381c50d3aa",
+   "e61443421da6184e",
+   "f3f85ee3df7a2fd9",
+   "f44c3d3df541297e",
+   "f68b31e70203a284",
+   "fccd962866c78f40"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Breadcrumb/breadcrumb.principles.stories.tsx": [
+   "23f61ebbc7df2e40",
+   "3424228b0b59ee29",
+   "544592de712ccb20",
+   "97f95ae5e2beca7b",
+   "9fe99c1dcf0cb6a9",
+   "d0caa5d155da19a6",
+   "d641d4381c50d3aa",
+   "e61443421da6184e",
+   "f3f85ee3df7a2fd9",
+   "f44c3d3df541297e",
+   "f68b31e70203a284",
+   "fccd962866c78f40"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Dialog/dialog.principles.stories.tsx": [
+   "3424228b0b59ee29",
+   "42e6034687b34ad0",
+   "544592de712ccb20",
+   "8333346951449017",
+   "97f95ae5e2beca7b",
+   "9fe99c1dcf0cb6a9",
+   "d0caa5d155da19a6",
+   "d641d4381c50d3aa",
+   "e61443421da6184e",
+   "f44c3d3df541297e",
+   "f68b31e70203a284",
+   "fccd962866c78f40"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/DropdownMenu/dropdown-menu.anatomy.stories.tsx": [
+   "3424228b0b59ee29",
+   "544592de712ccb20",
+   "745f357936f58c88",
+   "97f95ae5e2beca7b",
+   "9fe99c1dcf0cb6a9",
+   "d0caa5d155da19a6",
+   "d641d4381c50d3aa",
+   "e61443421da6184e",
+   "f3f85ee3df7a2fd9",
+   "f44c3d3df541297e",
+   "f68b31e70203a284",
+   "fccd962866c78f40"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Input/input.principles.stories.tsx": [
+   "3424228b0b59ee29",
+   "42842e4665f164f3",
+   "544592de712ccb20",
+   "97f95ae5e2beca7b",
+   "9fe99c1dcf0cb6a9",
+   "d0caa5d155da19a6",
+   "d641d4381c50d3aa",
+   "e61443421da6184e",
+   "f44c3d3df541297e",
+   "f68b31e70203a284",
+   "f7f1f8ffb6c312f2",
+   "fccd962866c78f40"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Input/input.stories.tsx": [
+   "3424228b0b59ee29",
+   "42842e4665f164f3",
+   "544592de712ccb20",
+   "97f95ae5e2beca7b",
+   "9fe99c1dcf0cb6a9",
+   "a5458aaeccaa98cd",
+   "d0caa5d155da19a6",
+   "d641d4381c50d3aa",
+   "e61443421da6184e",
+   "f44c3d3df541297e",
+   "f68b31e70203a284",
+   "fccd962866c78f40"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Sheet/sheet.anatomy.stories.tsx": [
+   "0c7e864f1146dd2c",
+   "3424228b0b59ee29",
+   "544592de712ccb20",
+   "97f95ae5e2beca7b",
+   "9dc617d14d3a3469",
+   "9fe99c1dcf0cb6a9",
+   "d0caa5d155da19a6",
+   "d641d4381c50d3aa",
+   "e61443421da6184e",
+   "f44c3d3df541297e",
+   "f68b31e70203a284",
+   "fccd962866c78f40"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Sidebar/sidebar.stories.tsx": [
+   "3424228b0b59ee29",
+   "42842e4665f164f3",
+   "544592de712ccb20",
+   "97f95ae5e2beca7b",
+   "9fe99c1dcf0cb6a9",
+   "a4e22d94562c4eed",
+   "d0caa5d155da19a6",
+   "d641d4381c50d3aa",
+   "e61443421da6184e",
+   "f3f85ee3df7a2fd9",
+   "f44c3d3df541297e",
+   "f68b31e70203a284",
+   "fccd962866c78f40"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx": [
+   "18e134764eaf7137",
+   "3424228b0b59ee29",
+   "42842e4665f164f3",
+   "42e6034687b34ad0",
+   "544592de712ccb20",
+   "97f95ae5e2beca7b",
+   "9fe99c1dcf0cb6a9",
+   "d0caa5d155da19a6",
+   "d641d4381c50d3aa",
+   "e61443421da6184e",
+   "f44c3d3df541297e",
+   "f68b31e70203a284",
+   "fccd962866c78f40"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tapps/template/src/CompositionFidelityReplica.stories.tsx": [
+   "0d35ad26897bb9d0",
+   "3a3f40f6e1f7166d",
+   "5dc4e9cb188e0778",
+   "c193943404cce20c"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Breadcrumb/breadcrumb.stories.tsx": [
+   "48661291d3418f13",
+   "95807663cd15533e",
+   "ac3792740354758b",
+   "bf3df19446d2da85",
+   "dca132d6635471f5"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Calendar/calendar.stories.tsx": [
+   "48661291d3418f13",
+   "89f8c16673c28654",
+   "ac3792740354758b",
+   "bf3df19446d2da85",
+   "dca132d6635471f5"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Combobox/combobox.stories.tsx": [
+   "48661291d3418f13",
+   "6db7242ce3fca2fc",
+   "951d9fa9b38d2f25",
+   "ac3792740354758b",
+   "d96e6e1e6a9b4cb0"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/DatePicker/date-picker.stories.tsx": [
+   "48661291d3418f13",
+   "6db7242ce3fca2fc",
+   "8db3ab2a161c4013",
+   "951d9fa9b38d2f25",
+   "ac3792740354758b"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Select/select.stories.tsx": [
+   "48661291d3418f13",
+   "6db7242ce3fca2fc",
+   "8db3ab2a161c4013",
+   "951d9fa9b38d2f25",
+   "ac3792740354758b"
+  ],
+  "check_story_invariants.sh\tPreToolUse\tapps/template/src/CompositionFidelityReplica.stories.tsx": [
+   "43273f7500c30b15",
+   "5a3c70f4dc53f60f",
+   "64a8117785db3d6d",
+   "b6dc6f277f2adea5",
+   "b753e2fc00a24c74",
+   "d37e223e780812d7",
+   "fc06a755608e9c87"
+  ],
+  "check_story_invariants.sh\tPreToolUse\tpackages/design-system/src/components/Empty/empty.stories.tsx": [
+   "25a8a9d4c677b07c",
+   "3d07a15cf8ae29f6",
+   "54cd6a4e595610c1",
+   "9f4aeda5ef3f97c4",
+   "b4b6ecd0e7223fda",
+   "c1e5b50be7b983a7",
+   "c2471c8446beab30",
+   "c971964b0c043b45",
+   "f30ef90d47ca8093"
+  ],
+  "check_story_invariants.sh\tPreToolUse\tpackages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx": [
+   "0eaf1348411832b5",
+   "3d07a15cf8ae29f6",
+   "54cd6a4e595610c1",
+   "9f4aeda5ef3f97c4",
+   "b4b6ecd0e7223fda",
+   "c1e5b50be7b983a7",
+   "c2471c8446beab30",
+   "c971964b0c043b45",
+   "f30ef90d47ca8093"
+  ],
+  "check_tabs_content_chrome_body_double_gap.sh\tPostToolUse\tpackages/design-system/src/components/Accordion/accordion.principles.stories.tsx": [
+   "1504f994b2712aab",
+   "41ada619c7a22b2f",
+   "4409334eeec77f96",
+   "9b84c9ae140c36d2",
+   "a071ce2b27d0d545",
+   "a0781f4e08fd0e40",
+   "acaba4e1706a0cd8",
+   "bc01849d419c1b64",
+   "d09ae25fa8da8994",
+   "e62661ae6571749d"
+  ],
+  "check_tabs_content_chrome_body_double_gap.sh\tPostToolUse\tpackages/design-system/src/components/SegmentedControl/segmented-control.principles.stories.tsx": [
+   "1504f994b2712aab",
+   "41ada619c7a22b2f",
+   "4409334eeec77f96",
+   "9b84c9ae140c36d2",
+   "a071ce2b27d0d545",
+   "a0781f4e08fd0e40",
+   "acaba4e1706a0cd8",
+   "bc01849d419c1b64",
+   "d09ae25fa8da8994",
+   "e62661ae6571749d"
+  ],
+  "check_tailwind_wildcard_in_docs.sh\tPostToolUse\tpackages/design-system/ds-changes.json": [
+   "168cd08eb8c94dce",
+   "371ebc656cf5a2cf",
+   "524f8d19043239ac",
+   "63ce5e20198e5e35",
+   "67f986e6569c683c",
+   "7a363da0c1e06695",
+   "82e9fb79f2cf8b2b",
+   "986a1ef785c234b2",
+   "a99bb8d8172f72ee",
+   "b060083a8eb2858d",
+   "b962c32690cbe368",
+   "c08f5fa32b4644a6",
+   "ce3596a7d9e5e2fa",
+   "d76607b74a59f262",
+   "dd6541de6d5bf7ac",
+   "e760b95da6b26449",
+   "f9025634c072ee32"
+  ],
+  "check_tailwind_wildcard_in_docs.sh\tPostToolUse\tpackages/design-system/src/components/Tabs/tabs.css": [
+   "14fc9d1338d7770e",
+   "168cd08eb8c94dce",
+   "371ebc656cf5a2cf",
+   "524f8d19043239ac",
+   "63ce5e20198e5e35",
+   "67f986e6569c683c",
+   "7a363da0c1e06695",
+   "7d9dff6b3e387618",
+   "986a1ef785c234b2",
+   "a99bb8d8172f72ee",
+   "b060083a8eb2858d",
+   "b962c32690cbe368",
+   "ce3596a7d9e5e2fa",
+   "d76607b74a59f262",
+   "dd6541de6d5bf7ac",
+   "f9025634c072ee32"
+  ],
+  "check_tailwind_wildcard_in_docs.sh\tPostToolUse\tpackages/design-system/src/components/Tabs/tabs.spec.md": [
+   "168cd08eb8c94dce",
+   "371ebc656cf5a2cf",
+   "524f8d19043239ac",
+   "52cf01238fafed02",
+   "63ce5e20198e5e35",
+   "67f986e6569c683c",
+   "7a363da0c1e06695",
+   "7d9dff6b3e387618",
+   "986a1ef785c234b2",
+   "a99bb8d8172f72ee",
+   "b060083a8eb2858d",
+   "b962c32690cbe368",
+   "ce3596a7d9e5e2fa",
+   "d76607b74a59f262",
+   "dd6541de6d5bf7ac",
+   "f9025634c072ee32"
+  ],
+  "check_tailwind_wildcard_in_docs.sh\tPostToolUse\tpackages/design-system/src/tokens/motion/motion.spec.md": [
+   "168cd08eb8c94dce",
+   "371ebc656cf5a2cf",
+   "524f8d19043239ac",
+   "54290e2eb82a7126",
+   "63ce5e20198e5e35",
+   "67f986e6569c683c",
+   "7a363da0c1e06695",
+   "986a1ef785c234b2",
+   "a99bb8d8172f72ee",
+   "b060083a8eb2858d",
+   "b962c32690cbe368",
+   "ce3596a7d9e5e2fa",
+   "d76607b74a59f262",
+   "dd6541de6d5bf7ac",
+   "deebac65d7155a64",
+   "e760b95da6b26449",
+   "f9025634c072ee32"
+  ],
+  "check_tailwind_wildcard_in_docs.sh\tPostToolUse\tpackages/design-system/src/tokens/uiSize/uiSize.spec.md": [
+   "168cd08eb8c94dce",
+   "189a557665cf4639",
+   "371ebc656cf5a2cf",
+   "524f8d19043239ac",
+   "559400df167f5096",
+   "63ce5e20198e5e35",
+   "67f986e6569c683c",
+   "7a363da0c1e06695",
+   "986a1ef785c234b2",
+   "a99bb8d8172f72ee",
+   "b060083a8eb2858d",
+   "b962c32690cbe368",
+   "ce3596a7d9e5e2fa",
+   "d76607b74a59f262",
+   "dd6541de6d5bf7ac",
+   "f9025634c072ee32"
+  ],
+  "post_edit_contract_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/Menu/menu-item.stories.tsx": [
+   "26446b67af0655cb",
+   "9f26035cb33cee69",
+   "9f26035cb33cee69"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/AgentPanel/agent-panel-fab.tsx": [
+   "16717fffbcba4bc4",
+   "5a0ffa6ec870c91b"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/AppShell/app-shell.tsx": [
+   "16717fffbcba4bc4",
+   "430c10f14bd91f42",
+   "4fe74d08509323ba",
+   "5a0ffa6ec870c91b",
+   "cc58dee6a30b638f",
+   "e5125b2f5063b919",
+   "f994f590337c0f76"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/Command/command.tsx": [
+   "4043026ed907d7b0",
+   "4fe74d08509323ba",
+   "f994f590337c0f76"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/DataTable/data-table.tsx": [
+   "151144382a45c8d5",
+   "4fe74d08509323ba",
+   "5645760f80d3374b",
+   "ba27d171c12d30ec",
+   "f994f590337c0f76"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/SelectMenu/select-menu.tsx": [
+   "16717fffbcba4bc4",
+   "5a0ffa6ec870c91b"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
+   "4fe74d08509323ba",
+   "f5ee16fd40fbb44d",
+   "f994f590337c0f76"
+  ]
+ },
+ "texts": {
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AccountMenu/account-menu.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AgentPanel/agent-panel-fab.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AgentPanel/agent-panel.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Alert/alert.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AppShell/_board-card.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AppShell/_board-toolbar.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AppShell/_board-view.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AppShell/app-shell-skip-link.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AppShell/app-shell.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Avatar/avatar.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Breadcrumb/breadcrumb.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Button/button-group.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Button/button.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/_calendar-demo.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-agenda.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-date-navigator.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-event-detail.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-event-piece.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-event-source.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-month-grid.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-more-list.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-time-grid.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-toolbar-overflow.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar-toolbar.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Carousel/carousel.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Chart/chart.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Checkbox/checkbox-group.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Checkbox/checkbox.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Chip/chip.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/CircularProgress/circular-progress.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Coachmark/coachmark.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Combobox/combobox.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Command/command-disabled-reason.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/ContextMenu/context-menu.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/_first-line-fixture.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/_in-field-width-fixture.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/cell-registry.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-filter-group.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-filter-panel.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-filter-value-picker.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-row-move-dialog.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-row-move.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table-sort-manager.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DateGrid/date-grid.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DatePicker/date-picker.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Dialog/dialog.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/DropdownMenu/dropdown-menu.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Empty/empty.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Field/_demo-reading-context.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Field/_field-contract-probes.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Field/field-wrapper.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Field/field.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FieldControlGroup/_field-control-group-demo.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FieldControlGroup/field-control-group.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FileItem/_demo-files.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FileItem/file-item.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FileUpload/_file-upload-demo.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FileUpload/file-upload.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/FileViewer/file-viewer.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/InfoTooltip/info-tooltip.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/InlineEdit/inline-edit.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Input/input.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/LinkInput/link-input.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Menu/menu-item.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Notice/notice.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/NumberInput/number-input.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/OverflowIndicator/overflow-indicator.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/OverflowIndicator/overflow-tag-list.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Pagination/pagination.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/PeoplePicker/people-picker.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/PeoplePicker/person-display.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Popover/popover.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/ProfileCard/profile-card.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/RadioGroup/radio-group.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Rating/rating.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/SegmentedControl/segmented-control.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Select/select.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/SelectMenu/select-menu.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/SelectionControl/selection-item.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Sheet/sheet.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Sidebar/sidebar.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Slider/slider.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/SortableList/sortable-list.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Steps/steps.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Switch/switch.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Tabs/tabs-trailing.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Tabs/tabs.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Tag/tag.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/TimePicker/time-columns.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/TimePicker/time-picker.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Toast/toast.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/TreeView/tree-view.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/lib/i18n/i18n-context.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/lib/overlay-density.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/patterns/element-anatomy/item-anatomy.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/patterns/element-anatomy/truncated-text.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/patterns/header-canonical/chrome-header.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx": [
+   "⚠️ [第一期 WARN] M#(d)/mindset ## 純手刻嫌疑:本段 production tsx 有 ≥# 處視覺結構 className",
+   "但零 DS primitive 消費。先查 patterns/(item-anatomy / overlay-surface / ChromeHeader /",
+   "horizontal-overflow)有無現成 primitive;真需自建 → 行內 `@handcraft-ok: <rationale>` +",
+   "spec「自建 + 理由」宣告。誤殺率驗證期後升 P#(roadmap 方向 #)。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/examples/demo-actions.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/scene/agent-demo.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/scene/data-toolbar.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/scene/simulated-browser.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/scene/status-filter-popover.tsx": [
+   "🚨 M# DS Anchor Preflight — deterministic evidence missing",
+   "DS primitive production code must contain `@story-baseline: <canonical-path>#<StoryName>` when no",
+   "provider transcript is available. Transcript-dependent advice is not counted as CI enforcement.",
+   "有合理理由(DS 沒有可對照的範例、或刻意偏離範例)可自行豁免:在檔內寫",
+   "// @story-baseline-allow: <理由>",
+   "理由必填;不必等 DS 同意,DS 會定期看豁免清單補情境。"
+  ],
+  "check_dynamic_tailwind_class.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table.tsx": [
+   "🚨 BLOCKER: 動態 Tailwind class(class 名含 ${...} 插值)— Tailwind 靜態掃描看不到 → 靜默不生成規則",
+   "file: packages/design-system/src/components/DataTable/data-table.tsx",
+   "#: // 舊 `h-table-row-${size}` 模板字串 Tailwind **靜態掃描看不到** → `.h-table-row-{sm,md,lg}` 規則",
+   "病根:#-#-# DataTable row-height regression(h-table-row-${size} → utility 消失 → row 塌 + 選取走位)",
+   "正解:改 literal map,class 名寫完整字面 —",
+   "const cls = { sm: 'h-table-row-sm', md: 'h-table-row-md', lg: 'h-table-row-lg' }[size]",
+   "逃生:確實非 class(CSS var 值等)→ 行尾加 // @dynamic-tailwind-allow: <理由>(理由必填;有合理理由可自行豁免,DS 會定期看豁免清單)"
+  ],
+  "check_dynamic_tailwind_class.sh\tPreToolUse\tpackages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx": [
+   "🚨 BLOCKER: 動態 Tailwind class(class 名含 ${...} 插值)— Tailwind 靜態掃描看不到 → 靜默不生成規則",
+   "file: packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx",
+   "#: {hasDescription && <span>{`label-desc gap = --item-gap-label-desc-${preset.mode}${size === 'lg' ? '-lg' : ''} (#px)`}</span>}",
+   "#: <PropRow label=\"label-desc\" dot={Z.gap.text}><TkVal token={`--item-gap-label-desc-${preset.mode}${size === 'lg' ? '-lg' : ''}`} value=\"#px\" /></PropRow>",
+   "病根:#-#-# DataTable row-height regression(h-table-row-${size} → utility 消失 → row 塌 + 選取走位)",
+   "正解:改 literal map,class 名寫完整字面 —",
+   "const cls = { sm: 'h-table-row-sm', md: 'h-table-row-md', lg: 'h-table-row-lg' }[size]",
+   "逃生:確實非 class(CSS var 值等)→ 行尾加 // @dynamic-tailwind-allow: <理由>(理由必填;有合理理由可自行豁免,DS 會定期看豁免清單)"
+  ],
+  "check_layout_space_magic_numbers.sh\tPostToolUse\tsrc/main.tsx": [
+   "🚨 LAYOUT-SPACE-MAGIC-NUMBER BLOCKER(P#,#-#-# user verbatim「機械無強制就不會做?",
+   "為何不全部 ssot 都要強制吻合?」永久 codify)",
+   "Detected Tailwind spacing magic numbers in src/main.tsx without escape:",
+   "#: <div className=\"min-h-screen bg-canvas text-foreground p-#\">",
+   "#: <p className=\"text-fg-muted mt-#\">請使用 Storybook 瀏覽元件：<code>npm run storybook</code></p>",
+   "per app-shell.spec.md L#-# + layoutSpace.spec.md SSOT:consumer content 必遵循",
+   "layoutSpace # 條規則 + 親疏 # 級,**禁** 硬寫 Tailwind magic numbers。改用:",
+   "p-[var(--layout-space-loose)] /* #px 規則 #A/#B chrome / wrap */",
+   "gap-[var(--layout-space-tight)] /* #px 規則 # 親 gap(跨範疇相關) */",
+   "gap-[var(--layout-space-loose)] /* #px 規則 # 疏 gap(跨範疇 parallel;lg 密度自動 #px) */",
+   "(token 全集以 layoutSpace.css 宣告為準 — 錨例:自創 --layout-space-distant 類 = 幻覺 token,本 hook 會攔)",
+   "修法 # 選 #:",
+   "(a) 改 token:換成 var(--layout-space-N) N∈{loose,tight} family per # 規則 + 親疏 # 級",
+   "(b) Escape(有理由要跟規格不一樣時;理由寫具體):",
+   ".ts / JSX 外:同一行行尾 `// @layout-space-magic-ok: <理由>`",
+   "JSX 裡(className 那一行不能放 //):上一行單獨一行 `{/* @layout-space-magic-ok: <理由> */}`",
+   "(eg.「`gap-#` 是 #px stack icon — non-spacing context,not consumer layout」)",
+   "注意:canonical inline item/control、semantic homogeneous list、toolbar、rule-# grouped",
+   "horizontal fields(gap-# / 不同組並排 gap-#)、Item 零件組的一列(直屬子元素全是 ItemContent /",
+   "ItemSuffix 等、gap-#)與一排 assist chip(<ul role=\"list\" className=\"flex flex-wrap gap-#\">,每顆",
+   "<li><Chip variant=\"assist\">;chip.spec.md「一排 assist chip(訊息附件以外)」)",
+   "會由 utility-registry 結構規則自動辨識,不需 escape。",
+   "標題塊(layoutSpace.spec.md 規則 #「標題塊」:標題字列 → 它標示的有框內容 = #)認得三種寫法:",
+   "[標題, 有框內容] 同包一層 flex flex-col gap-#、標題(或一個標題 + 無框 / 連結樣式按鈕、ⓘ、連結的標題列)上 mb-#、",
+   "有框內容(DataTable、搜尋列 / 工具列、自帶 border、每張都帶框的選項卡群組)上 mt-#,兩邊不疊用;",
+   "標題列裡有其他東西(輸入控件、Chip、有框按鈕…)/ 搜尋列 / 工具列 → 表用 gap-[var(--layout-space-tight)],塊與塊用 loose。",
+   "一般 flex/grid/section 的 gap-#/# 沒有這些語意證據時仍是 blocker(手刻 div 排一排 chip 也是)。",
+   "完整 # 條規則 → packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx": [
+   "┄┄┄ D.# check_naming_and_abstraction — primitive color var WARN ┄┄┄",
+   "[P#] packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx",
+   "tsx 內直接消費 primitive token `var(--color-*-N)`:",
+   "#: <Td mono>長條 bg-secondary · text-foreground · hover:bg-secondary-hover;色條 bg-[var(--color-neutral-#)]</Td>",
+   "⚠️ Token 命名 rule #:禁 primitive 色名作 utility,用 semantic alias。",
+   "修法 # 擇 #:",
+   "#. 加 semantic alias 在 tokens/color/semantic.css(consumer 用 semantic)",
+   "#. 既有 semantic 已存在 → `var(--border)` / `var(--bg-disabled)`",
+   "#. 例外(Tag / Avatar / Chart 自動 allowed): `// @primitive-color-allow: <reason>` 行尾豁免",
+   "詳 tokens/color/color.spec.md「架構流派定位」+「Primitive 色票與 Tag / Avatar 的消費」。"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Coachmark/coachmark.anatomy.stories.tsx": [
+   "┄┄┄ D.# check_naming_and_abstraction — primitive color var WARN ┄┄┄",
+   "[P#] packages/design-system/src/components/Coachmark/coachmark.anatomy.stories.tsx",
+   "tsx 內直接消費 primitive token `var(--color-*-N)`:",
+   "#: image={<MediaGradient from=\"var(--color-indigo-#)\" to=\"var(--color-purple-#)\" icon={Bot} label=\"AI 助理\" />}",
+   "#: image={hasImage ? <MediaGradient from=\"var(--color-indigo-#)\" to=\"var(--color-purple-#)\" icon={Sparkles} label=\"AI 續寫\" /> : undefined}",
+   "#: image={<MediaGradient from=\"var(--color-indigo-#)\" to=\"var(--color-purple-#)\" icon={Users} label={`步驟 ${tourStep + #}`} />}",
+   "⚠️ Token 命名 rule #:禁 primitive 色名作 utility,用 semantic alias。",
+   "修法 # 擇 #:",
+   "#. 加 semantic alias 在 tokens/color/semantic.css(consumer 用 semantic)",
+   "#. 既有 semantic 已存在 → `var(--border)` / `var(--bg-disabled)`",
+   "#. 例外(Tag / Avatar / Chart 自動 allowed): `// @primitive-color-allow: <reason>` 行尾豁免",
+   "詳 tokens/color/color.spec.md「架構流派定位」+「Primitive 色票與 Tag / Avatar 的消費」。"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Coachmark/coachmark.principles.stories.tsx": [
+   "┄┄┄ D.# check_naming_and_abstraction — primitive color var WARN ┄┄┄",
+   "[P#] packages/design-system/src/components/Coachmark/coachmark.principles.stories.tsx",
+   "tsx 內直接消費 primitive token `var(--color-*-N)`:",
+   "#: media: { from: 'var(--color-blue-#)', to: 'var(--color-turquoise-#)', label: 'Workspace' },",
+   "#: media: { from: 'var(--color-yellow-#)', to: 'var(--color-deep-orange-#)', label: '團隊' },",
+   "#: media: { from: 'var(--color-green-#)', to: 'var(--color-green-#)', label: '專案' },",
+   "#: image={<MediaGradient from=\"var(--color-indigo-#)\" to=\"var(--color-purple-#)\" icon={Bot} label=\"AI 助理\" />}",
+   "#: image={<MediaGradient from=\"var(--color-indigo-#)\" to=\"var(--color-purple-#)\" icon={Bot} label=\"AI 摘要\" />}",
+   "#: image={<MediaGradient from=\"var(--color-indigo-#)\" to=\"var(--color-purple-#)\" icon={Download} label=\"匯出\" />}",
+   "⚠️ Token 命名 rule #:禁 primitive 色名作 utility,用 semantic alias。",
+   "修法 # 擇 #:",
+   "#. 加 semantic alias 在 tokens/color/semantic.css(consumer 用 semantic)",
+   "#. 既有 semantic 已存在 → `var(--border)` / `var(--bg-disabled)`",
+   "#. 例外(Tag / Avatar / Chart 自動 allowed): `// @primitive-color-allow: <reason>` 行尾豁免",
+   "詳 tokens/color/color.spec.md「架構流派定位」+「Primitive 色票與 Tag / Avatar 的消費」。"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Coachmark/coachmark.stories.tsx": [
+   "┄┄┄ D.# check_naming_and_abstraction — primitive color var WARN ┄┄┄",
+   "[P#] packages/design-system/src/components/Coachmark/coachmark.stories.tsx",
+   "tsx 內直接消費 primitive token `var(--color-*-N)`:",
+   "#: image={<MediaGradient from=\"var(--color-indigo-#)\" to=\"var(--color-purple-#)\" icon={Bot} label=\"AI 助理\" />}",
+   "#: media: { from: 'var(--color-blue-#)', to: 'var(--color-turquoise-#)', label: 'Workspace' },",
+   "#: media: { from: 'var(--color-yellow-#)', to: 'var(--color-deep-orange-#)', label: '團隊' },",
+   "#: media: { from: 'var(--color-green-#)', to: 'var(--color-green-#)', label: '專案' },",
+   "#: media: { from: 'var(--color-purple-#)', to: 'var(--color-indigo-#)', label: 'Cmd + K' },",
+   "#: media: { from: 'var(--color-blue-#)', to: 'var(--color-purple-#)', label: 'Cmd + P' },",
+   "#: media: { from: 'var(--color-green-#)', to: 'var(--color-blue-#)', label: 'Right-click' },",
+   "#: image={<MediaGradient from=\"var(--color-blue-#)\" to=\"var(--color-purple-#)\" icon={Sparkles} label=\"版本更新\" />}",
+   "⚠️ Token 命名 rule #:禁 primitive 色名作 utility,用 semantic alias。",
+   "修法 # 擇 #:",
+   "#. 加 semantic alias 在 tokens/color/semantic.css(consumer 用 semantic)",
+   "#. 既有 semantic 已存在 → `var(--border)` / `var(--bg-disabled)`",
+   "#. 例外(Tag / Avatar / Chart 自動 allowed): `// @primitive-color-allow: <reason>` 行尾豁免",
+   "詳 tokens/color/color.spec.md「架構流派定位」+「Primitive 色票與 Tag / Avatar 的消費」。"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx": [
+   "┄┄┄ D.# check_naming_and_abstraction — primitive color var WARN ┄┄┄",
+   "[P#] packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx",
+   "tsx 內直接消費 primitive token `var(--color-*-N)`:",
+   "#: ? { borderColor: 'var(--color-magenta-#)', backgroundColor: 'var(--color-magenta-#)', color: 'var(--color-magenta-#)' }",
+   "#: style={{ borderColor: 'var(--color-magenta-#)', backgroundColor: 'var(--color-magenta-#)', color: 'var(--color-magenta-#)' }}>description</span>",
+   "⚠️ Token 命名 rule #:禁 primitive 色名作 utility,用 semantic alias。",
+   "修法 # 擇 #:",
+   "#. 加 semantic alias 在 tokens/color/semantic.css(consumer 用 semantic)",
+   "#. 既有 semantic 已存在 → `var(--border)` / `var(--bg-disabled)`",
+   "#. 例外(Tag / Avatar / Chart 自動 allowed): `// @primitive-color-allow: <reason>` 行尾豁免",
+   "詳 tokens/color/color.spec.md「架構流派定位」+「Primitive 色票與 Tag / Avatar 的消費」。"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/ProgressBar/progress-bar.anatomy.stories.tsx": [
+   "┄┄┄ D.# check_naming_and_abstraction — primitive color var WARN ┄┄┄",
+   "[P#] packages/design-system/src/components/ProgressBar/progress-bar.anatomy.stories.tsx",
+   "tsx 內直接消費 primitive token `var(--color-*-N)`:",
+   "#: style={{ borderColor: 'var(--color-magenta-#)', backgroundColor: 'var(--color-magenta-#)', color: 'var(--color-magenta-#)' }}>affix</span>}",
+   "⚠️ Token 命名 rule #:禁 primitive 色名作 utility,用 semantic alias。",
+   "修法 # 擇 #:",
+   "#. 加 semantic alias 在 tokens/color/semantic.css(consumer 用 semantic)",
+   "#. 既有 semantic 已存在 → `var(--border)` / `var(--bg-disabled)`",
+   "#. 例外(Tag / Avatar / Chart 自動 allowed): `// @primitive-color-allow: <reason>` 行尾豁免",
+   "詳 tokens/color/color.spec.md「架構流派定位」+「Primitive 色票與 Tag / Avatar 的消費」。"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/RadioGroup/radio-group.anatomy.stories.tsx": [
+   "┄┄┄ D.# check_naming_and_abstraction — primitive color var WARN ┄┄┄",
+   "[P#] packages/design-system/src/components/RadioGroup/radio-group.anatomy.stories.tsx",
+   "tsx 內直接消費 primitive token `var(--color-*-N)`:",
+   "#: { name: 'description', border: 'var(--color-magenta-#)', bg: 'var(--color-magenta-#)', text: 'var(--color-magenta-#)' },",
+   "⚠️ Token 命名 rule #:禁 primitive 色名作 utility,用 semantic alias。",
+   "修法 # 擇 #:",
+   "#. 加 semantic alias 在 tokens/color/semantic.css(consumer 用 semantic)",
+   "#. 既有 semantic 已存在 → `var(--border)` / `var(--bg-disabled)`",
+   "#. 例外(Tag / Avatar / Chart 自動 allowed): `// @primitive-color-allow: <reason>` 行尾豁免",
+   "詳 tokens/color/color.spec.md「架構流派定位」+「Primitive 色票與 Tag / Avatar 的消費」。"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/ScrollArea/scroll-area.anatomy.stories.tsx": [
+   "┄┄┄ D.# check_naming_and_abstraction — primitive color var WARN ┄┄┄",
+   "[P#] packages/design-system/src/components/ScrollArea/scroll-area.anatomy.stories.tsx",
+   "tsx 內直接消費 primitive token `var(--color-*-N)`:",
+   "#: <span className=\"font-medium\" style={{ color: 'var(--color-blue-#)' }}>Scrollbar(#px 固定)</span>",
+   "#: <span className=\"font-medium\" style={{ color: 'var(--color-green-#)' }}>Thumb inset(p-[#px])</span>",
+   "#: <span className=\"text-caption font-mono font-bold\" style={{ color: 'var(--color-blue-#)' }}>#px</span>",
+   "⚠️ Token 命名 rule #:禁 primitive 色名作 utility,用 semantic alias。",
+   "修法 # 擇 #:",
+   "#. 加 semantic alias 在 tokens/color/semantic.css(consumer 用 semantic)",
+   "#. 既有 semantic 已存在 → `var(--border)` / `var(--bg-disabled)`",
+   "#. 例外(Tag / Avatar / Chart 自動 allowed): `// @primitive-color-allow: <reason>` 行尾豁免",
+   "詳 tokens/color/color.spec.md「架構流派定位」+「Primitive 色票與 Tag / Avatar 的消費」。"
+  ],
+  "check_naming_and_abstraction.sh\tPreToolUse\tpackages/design-system/src/components/Select/select.anatomy.stories.tsx": [
+   "┄┄┄ D.# check_naming_and_abstraction — primitive color var WARN ┄┄┄",
+   "[P#] packages/design-system/src/components/Select/select.anatomy.stories.tsx",
+   "tsx 內直接消費 primitive token `var(--color-*-N)`:",
+   "#: { name: 'chevron', border: 'var(--color-magenta-#)', bg: 'var(--color-magenta-#)', text: 'var(--color-magenta-#)' },",
+   "#: { name: 'Tag', border: 'var(--color-turquoise-#)', bg: 'var(--color-turquoise-#)', text: 'var(--color-turquoise-#)' },",
+   "#: style={{ borderColor: 'var(--color-turquoise-#)', backgroundColor: 'var(--color-turquoise-#)', color: 'var(--color-turquoise-#)' }}>Tag</span>",
+   "⚠️ Token 命名 rule #:禁 primitive 色名作 utility,用 semantic alias。",
+   "修法 # 擇 #:",
+   "#. 加 semantic alias 在 tokens/color/semantic.css(consumer 用 semantic)",
+   "#. 既有 semantic 已存在 → `var(--border)` / `var(--bg-disabled)`",
+   "#. 例外(Tag / Avatar / Chart 自動 allowed): `// @primitive-color-allow: <reason>` 行尾豁免",
+   "詳 tokens/color/color.spec.md「架構流派定位」+「Primitive 色票與 Tag / Avatar 的消費」。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Avatar/avatar.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[typography inline style] style={{ fontSize:",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Button/button.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[opacity arbitrary] opacity-[var(--opacity-disabled)]",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Carousel/carousel.tsx": [
+   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
+   "[micro gap <#px] gap-#.#",
+   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Chart/chart.tsx": [
+   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
+   "[micro gap <#px] gap-#.#",
+   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/data-table.tsx": [
+   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
+   "[micro gap <#px] gap-#.#",
+   "[fraction width] w-#/#",
+   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/DataTable/perf-debug-overlay.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[radius inline style] style={{",
+   "position: 'fixed', right: #, bottom: #, zIndex: #,",
+   "background: 'rgba(#,#,#,.#)', color: '#fff', padding: '#px #px',",
+   "font: '#px/#.# ui-monospace, SFMono-Regular, Menlo, monospace',",
+   "borderRadius:",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Field/_field-contract-probes.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[typography weight] font-semibold",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/FileViewer/file-viewer.tsx": [
+   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
+   "[micro gap <#px] gap-#.#",
+   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/NumberInput/number-input.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[radius ambiguous default] rounded",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/SelectionControl/selection-item.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[typography inline style] style={{ fontSize:",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Sheet/sheet.tsx": [
+   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
+   "[fraction width] w-#/#",
+   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Steps/steps.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[typography inline style] style={{",
+   "fontSize: style={{",
+   "width: diameter,",
+   "height: diameter,",
+   "background: fillBg,",
+   "color: contentColor,",
+   "fontSize:",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Switch/switch.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[typography inline style] style={{ fontSize:",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/TimePicker/time-picker.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[radius ambiguous default] rounded",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx": [
+   "⚠️ Dim # soft flag(registry micro_gap / fraction「flag for human review」— 非 block,## 接線):",
+   "[micro gap <#px] gap-#.# gap-#.#",
+   "<#px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/stories-helpers/examples/tutorial-page.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[typography weight] font-semibold",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tpackages/storybook-config/addons/ds-devmode/Panel.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[typography inline style] style={{ display: 'flex', alignItems: 'center', gap: #, flexWrap: 'wrap', marginBottom: #, fontSize: style={{ display: 'grid', gridTemplateColumns: '#px #fr', gap: '#px #px', fontSize: style={{ display: 'grid', gri",
+   "[radius inline style] style={{ flex: #, fontSize: #, padding: '#px #px', border: '#px solid rgba(#,#,#,#.#)', borderRadius: style={{ fontSize: #, color: '#A#', background: 'rgba(#, #, #, #.#)', padding: '#px #px', borderRadius: style={{ mar",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tscripts/test-fixtures/overlay-density-regions/fixture.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[typography inline style] style={{ margin: #, fontSize:",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_opacity_token_usage.sh\tPreToolUse\tsrc/main.tsx": [
+   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
+   "[typography size] text-#xl",
+   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
+   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
+   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
+   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
+   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
+   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
+   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
+   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
+   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
+   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Breadcrumb/breadcrumb.anatomy.stories.tsx": [
+   "🚨 OVERLAY-OPEN-PROBE BLOCKER(P#,codex M# finding #-#-# + user #-bug 錨點)",
+   "Story packages/design-system/src/components/Breadcrumb/breadcrumb.anatomy.stories.tsx uses overlay primitive trigger but no open-state mechanism:",
+   "<DropdownMenuTrigger",
+   "Without defaultOpen / open={true} / play() click, visual snapshot 永遠 看不到",
+   "overlay content。User #-#-# verbatim「圖四,首先會彈出 overlay 的,感覺都沒",
+   "正常彈出」.",
+   "修法 # 選 #:",
+   "(a) 加 `defaultOpen` prop OR controlled `open={true}` OR Storybook `play` interaction",
+   "click trigger before screenshot",
+   "(b) Escape per-file:`// @overlay-open-skip: <rationale>`(eg. behavior-only",
+   "test) OR `// @story-trait-allow: missing-opensnapshot`(per codex",
+   "canonical exception list)"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Breadcrumb/breadcrumb.principles.stories.tsx": [
+   "🚨 OVERLAY-OPEN-PROBE BLOCKER(P#,codex M# finding #-#-# + user #-bug 錨點)",
+   "Story packages/design-system/src/components/Breadcrumb/breadcrumb.principles.stories.tsx uses overlay primitive trigger but no open-state mechanism:",
+   "<DropdownMenuTrigger",
+   "Without defaultOpen / open={true} / play() click, visual snapshot 永遠 看不到",
+   "overlay content。User #-#-# verbatim「圖四,首先會彈出 overlay 的,感覺都沒",
+   "正常彈出」.",
+   "修法 # 選 #:",
+   "(a) 加 `defaultOpen` prop OR controlled `open={true}` OR Storybook `play` interaction",
+   "click trigger before screenshot",
+   "(b) Escape per-file:`// @overlay-open-skip: <rationale>`(eg. behavior-only",
+   "test) OR `// @story-trait-allow: missing-opensnapshot`(per codex",
+   "canonical exception list)"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Dialog/dialog.principles.stories.tsx": [
+   "🚨 OVERLAY-OPEN-PROBE BLOCKER(P#,codex M# finding #-#-# + user #-bug 錨點)",
+   "Story packages/design-system/src/components/Dialog/dialog.principles.stories.tsx uses overlay primitive trigger but no open-state mechanism:",
+   "<DialogTrigger",
+   "Without defaultOpen / open={true} / play() click, visual snapshot 永遠 看不到",
+   "overlay content。User #-#-# verbatim「圖四,首先會彈出 overlay 的,感覺都沒",
+   "正常彈出」.",
+   "修法 # 選 #:",
+   "(a) 加 `defaultOpen` prop OR controlled `open={true}` OR Storybook `play` interaction",
+   "click trigger before screenshot",
+   "(b) Escape per-file:`// @overlay-open-skip: <rationale>`(eg. behavior-only",
+   "test) OR `// @story-trait-allow: missing-opensnapshot`(per codex",
+   "canonical exception list)"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/DropdownMenu/dropdown-menu.anatomy.stories.tsx": [
+   "🚨 OVERLAY-OPEN-PROBE BLOCKER(P#,codex M# finding #-#-# + user #-bug 錨點)",
+   "Story packages/design-system/src/components/DropdownMenu/dropdown-menu.anatomy.stories.tsx uses overlay primitive trigger but no open-state mechanism:",
+   "<DropdownMenuTrigger",
+   "Without defaultOpen / open={true} / play() click, visual snapshot 永遠 看不到",
+   "overlay content。User #-#-# verbatim「圖四,首先會彈出 overlay 的,感覺都沒",
+   "正常彈出」.",
+   "修法 # 選 #:",
+   "(a) 加 `defaultOpen` prop OR controlled `open={true}` OR Storybook `play` interaction",
+   "click trigger before screenshot",
+   "(b) Escape per-file:`// @overlay-open-skip: <rationale>`(eg. behavior-only",
+   "test) OR `// @story-trait-allow: missing-opensnapshot`(per codex",
+   "canonical exception list)"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Input/input.principles.stories.tsx": [
+   "🚨 OVERLAY-OPEN-PROBE BLOCKER(P#,codex M# finding #-#-# + user #-bug 錨點)",
+   "Story packages/design-system/src/components/Input/input.principles.stories.tsx uses overlay primitive trigger but no open-state mechanism:",
+   "<TooltipTrigger",
+   "Without defaultOpen / open={true} / play() click, visual snapshot 永遠 看不到",
+   "overlay content。User #-#-# verbatim「圖四,首先會彈出 overlay 的,感覺都沒",
+   "正常彈出」.",
+   "修法 # 選 #:",
+   "(a) 加 `defaultOpen` prop OR controlled `open={true}` OR Storybook `play` interaction",
+   "click trigger before screenshot",
+   "(b) Escape per-file:`// @overlay-open-skip: <rationale>`(eg. behavior-only",
+   "test) OR `// @story-trait-allow: missing-opensnapshot`(per codex",
+   "canonical exception list)"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Input/input.stories.tsx": [
+   "🚨 OVERLAY-OPEN-PROBE BLOCKER(P#,codex M# finding #-#-# + user #-bug 錨點)",
+   "Story packages/design-system/src/components/Input/input.stories.tsx uses overlay primitive trigger but no open-state mechanism:",
+   "<TooltipTrigger",
+   "Without defaultOpen / open={true} / play() click, visual snapshot 永遠 看不到",
+   "overlay content。User #-#-# verbatim「圖四,首先會彈出 overlay 的,感覺都沒",
+   "正常彈出」.",
+   "修法 # 選 #:",
+   "(a) 加 `defaultOpen` prop OR controlled `open={true}` OR Storybook `play` interaction",
+   "click trigger before screenshot",
+   "(b) Escape per-file:`// @overlay-open-skip: <rationale>`(eg. behavior-only",
+   "test) OR `// @story-trait-allow: missing-opensnapshot`(per codex",
+   "canonical exception list)"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Sheet/sheet.anatomy.stories.tsx": [
+   "🚨 OVERLAY-OPEN-PROBE BLOCKER(P#,codex M# finding #-#-# + user #-bug 錨點)",
+   "Story packages/design-system/src/components/Sheet/sheet.anatomy.stories.tsx uses overlay primitive trigger but no open-state mechanism:",
+   "<SheetTrigger",
+   "Without defaultOpen / open={true} / play() click, visual snapshot 永遠 看不到",
+   "overlay content。User #-#-# verbatim「圖四,首先會彈出 overlay 的,感覺都沒",
+   "正常彈出」.",
+   "修法 # 選 #:",
+   "(a) 加 `defaultOpen` prop OR controlled `open={true}` OR Storybook `play` interaction",
+   "click trigger before screenshot",
+   "(b) Escape per-file:`// @overlay-open-skip: <rationale>`(eg. behavior-only",
+   "test) OR `// @story-trait-allow: missing-opensnapshot`(per codex",
+   "canonical exception list)"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Sidebar/sidebar.stories.tsx": [
+   "🚨 OVERLAY-OPEN-PROBE BLOCKER(P#,codex M# finding #-#-# + user #-bug 錨點)",
+   "Story packages/design-system/src/components/Sidebar/sidebar.stories.tsx uses overlay primitive trigger but no open-state mechanism:",
+   "<DropdownMenuTrigger",
+   "<TooltipTrigger",
+   "Without defaultOpen / open={true} / play() click, visual snapshot 永遠 看不到",
+   "overlay content。User #-#-# verbatim「圖四,首先會彈出 overlay 的,感覺都沒",
+   "正常彈出」.",
+   "修法 # 選 #:",
+   "(a) 加 `defaultOpen` prop OR controlled `open={true}` OR Storybook `play` interaction",
+   "click trigger before screenshot",
+   "(b) Escape per-file:`// @overlay-open-skip: <rationale>`(eg. behavior-only",
+   "test) OR `// @story-trait-allow: missing-opensnapshot`(per codex",
+   "canonical exception list)"
+  ],
+  "check_overlay_open_focus_escape_probe.sh\tPostToolUse\tpackages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx": [
+   "🚨 OVERLAY-OPEN-PROBE BLOCKER(P#,codex M# finding #-#-# + user #-bug 錨點)",
+   "Story packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx uses overlay primitive trigger but no open-state mechanism:",
+   "<DialogTrigger",
+   "<TooltipTrigger",
+   "Without defaultOpen / open={true} / play() click, visual snapshot 永遠 看不到",
+   "overlay content。User #-#-# verbatim「圖四,首先會彈出 overlay 的,感覺都沒",
+   "正常彈出」.",
+   "修法 # 選 #:",
+   "(a) 加 `defaultOpen` prop OR controlled `open={true}` OR Storybook `play` interaction",
+   "click trigger before screenshot",
+   "(b) Escape per-file:`// @overlay-open-skip: <rationale>`(eg. behavior-only",
+   "test) OR `// @story-trait-allow: missing-opensnapshot`(per codex",
+   "canonical exception list)"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tapps/template/src/CompositionFidelityReplica.stories.tsx": [
+   "R# name jargon:",
+   "⚠️ story name 含 'canonical' spec 內部術語:",
+   "#: name: 'Button 純圖示 — DS canonical 忠實複製',",
+   "→ 移除 canonical 後綴"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Breadcrumb/breadcrumb.stories.tsx": [
+   "R# description jargon:",
+   "⚠️ story description 直接引用 prop 名(不該以 API 字典 思維寫描述):",
+   "#: '用 `items` 傳整條路徑,收不收合由元件決定:路徑超過 # 層時,中間層自動收進 ⋯,點開可以選;收合的門檻(`maxItems`)與保留在尾端的層數(`itemsAfterCollapse`)可以改,例如 # 層、門檻 #、尾端保留 # 層 → 首頁 + ⋯ + 最後兩層。空間不夠時,首項最先被壓縮、中段次之、目前這一頁最後才縮;被截斷的項目滑鼠移上去會用 tooltip 顯示完整名稱,沒被截斷就不顯示。縮放瀏覽器寬度可以觀察最後一則。',",
+   "→ 改寫成「使用者看到什麼 / 業務情境是什麼」",
+   "豁免:檔首 // @description-jargon-allow: <reason>"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Calendar/calendar.stories.tsx": [
+   "R# description jargon:",
+   "⚠️ story description 直接引用 prop 名(不該以 API 字典 思維寫描述):",
+   "#: '產品要顯示自己的事件內容(例:上線項目的負責人與檢查清單)時改用 `onEventClick`;這一則的產品浮層只放標題與日期,示範錨點怎麼接:點事件時拿到 `{ anchor }` = 被點的那一段 / 那一列,用 DS 的 `Popover` 錨在它上面開。從 #/# 的「+N」清單點事件,清單不關、產品的浮層開在旁邊;產品若用不是 DS 的浮層套件,清單會被關(沒登記的浮層一律不算清單開出來的那一層)。',",
+   "→ 改寫成「使用者看到什麼 / 業務情境是什麼」",
+   "豁免:檔首 // @description-jargon-allow: <reason>"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Combobox/combobox.stories.tsx": [
+   "R# description jargon:",
+   "⚠️ story description 含 TS generic / type-signature jargon(stakeholder-facing 應人話業務場景):",
+   "#: const states: Record<string, [string[], (v: string[]) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }",
+   "→ 改寫成業務情境描述,避免 Record<...> / string | string[] / ReactNode 等 API 簽名",
+   "豁免:檔首 // @description-jargon-allow: <reason>"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/DatePicker/date-picker.stories.tsx": [
+   "R# description jargon:",
+   "⚠️ story description 含 TS generic / type-signature jargon(stakeholder-facing 應人話業務場景):",
+   "#: const states: Record<string, [string, (v: string) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }",
+   "→ 改寫成業務情境描述,避免 Record<...> / string | string[] / ReactNode 等 API 簽名",
+   "豁免:檔首 // @description-jargon-allow: <reason>"
+  ],
+  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Select/select.stories.tsx": [
+   "R# description jargon:",
+   "⚠️ story description 含 TS generic / type-signature jargon(stakeholder-facing 應人話業務場景):",
+   "#: const states: Record<string, [string, (v: string) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }",
+   "→ 改寫成業務情境描述,避免 Record<...> / string | string[] / ReactNode 等 API 簽名",
+   "豁免:檔首 // @description-jargon-allow: <reason>"
+  ],
+  "check_story_invariants.sh\tPreToolUse\tapps/template/src/CompositionFidelityReplica.stories.tsx": [
+   "╔═══ R# secondary_variant_pair — secondary 用在沒有負面選項並存的地方 ═══",
+   "[P# BLOCKER] apps/template/src/CompositionFidelityReplica.stories.tsx",
+   "#: <Button size=\"sm\" iconOnly variant=\"secondary\" startIcon={Download} aria-label=\"下載\" />",
+   "button.spec.md 的 variant 表:secondary 只用在「正面與負面選項並存」時代表正面那個",
+   "(儲存草稿 vs 放棄);單獨的觸發鈕 / 取消 / 輔助動作一律 tertiary —— 那也是 cva 預設。",
+   "修:variant=\"secondary\" → variant=\"tertiary\"(或整個拿掉,預設就是 tertiary)。",
+   "真的成對 → 檔內寫 // @secondary-pair: <並存的負面選項是什麼>"
+  ],
+  "check_story_invariants.sh\tPreToolUse\tpackages/design-system/src/components/Empty/empty.stories.tsx": [
+   "⚠️ R# story_baseline_reference 違規:",
+   "packages/design-system/src/components/Empty/empty.stories.tsx wrap <Sidebar|ChromeHeader|DataTable|Dialog|Sheet>",
+   "但檔頭無 `// @story-baseline: <path>#<StoryName>` cite reference。",
+   "寫 stories wrap 既有 primitive 必先 grep family 完整佈局 story",
+   "(eg. sidebar.stories IconCollapse / data-table.stories WithBulkActions)",
+   "Read 其 helper(WorkspaceBrand / MAIN_NAV / PageContent / toolbar)當 baseline。",
+   "詳 packages/design-system/ds-canonical/rules/story-rules.md 「Production-grade composition fidelity」 +",
+   "packages/design-system/ds-canonical/skills/story-writing/SKILL.md Phase #.# +",
+   "packages/design-system/ds-canonical/rules/meta-patterns.md M#(d)"
+  ],
+  "check_story_invariants.sh\tPreToolUse\tpackages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx": [
+   "⚠️ R# story_baseline_reference 違規:",
+   "packages/design-system/src/components/OverflowIndicator/overflow-indicator.stories.tsx wrap <Sidebar|ChromeHeader|DataTable|Dialog|Sheet>",
+   "但檔頭無 `// @story-baseline: <path>#<StoryName>` cite reference。",
+   "寫 stories wrap 既有 primitive 必先 grep family 完整佈局 story",
+   "(eg. sidebar.stories IconCollapse / data-table.stories WithBulkActions)",
+   "Read 其 helper(WorkspaceBrand / MAIN_NAV / PageContent / toolbar)當 baseline。",
+   "詳 packages/design-system/ds-canonical/rules/story-rules.md 「Production-grade composition fidelity」 +",
+   "packages/design-system/ds-canonical/skills/story-writing/SKILL.md Phase #.# +",
+   "packages/design-system/ds-canonical/rules/meta-patterns.md M#(d)"
+  ],
+  "check_tabs_content_chrome_body_double_gap.sh\tPostToolUse\tpackages/design-system/src/components/Accordion/accordion.principles.stories.tsx": [
+   "🚨 TABS-IN-BODY ROOT BLOCKER(P#,#-#-# WM 戰役 — 攔 root 非 symptom)",
+   "偵測到「TabsList 手塞 chrome body / body 用 !pt-# hack」簽名 —— 這是「沒用 header tabsSlot",
+   "canonical」的 root 錯誤(後果:header 與 TabsList 雙底線、tabs 底線被 body padding 內縮不滿寬、",
+   "spacing owner 鏈自組)。WM ProjectSettings/TypeSettings 錨例。",
+   "── 正解 ──",
+   "<Tabs> wrap → <DialogHeader tabsSlot={<TabsList/>}> → <DialogBody><TabsContent className=\"mt-#\">",
+   "照 dialog.stories.tsx#WithTabsInHeader 逐字結構(header-canonical.spec.md Rule W#)。",
+   "body 最前面放的是自帶上下內距的清單(不是 tabs):清單外框請標 data-layout-region=\"unbounded\",",
+   "不要寫 !pt-# —— 容器頂部會自己判成 #(tokens/layoutSpace/layoutSpace.css「頂部」段;#-#-# 起),只撤左右用 !px-#。",
+   "Escape:`// @tabs-content-gap-ok: <rationale>`(例:tabs 本來就不屬 header 的內容分頁場景)"
+  ],
+  "check_tabs_content_chrome_body_double_gap.sh\tPostToolUse\tpackages/design-system/src/components/SegmentedControl/segmented-control.principles.stories.tsx": [
+   "🚨 TABS-IN-BODY ROOT BLOCKER(P#,#-#-# WM 戰役 — 攔 root 非 symptom)",
+   "偵測到「TabsList 手塞 chrome body / body 用 !pt-# hack」簽名 —— 這是「沒用 header tabsSlot",
+   "canonical」的 root 錯誤(後果:header 與 TabsList 雙底線、tabs 底線被 body padding 內縮不滿寬、",
+   "spacing owner 鏈自組)。WM ProjectSettings/TypeSettings 錨例。",
+   "── 正解 ──",
+   "<Tabs> wrap → <DialogHeader tabsSlot={<TabsList/>}> → <DialogBody><TabsContent className=\"mt-#\">",
+   "照 dialog.stories.tsx#WithTabsInHeader 逐字結構(header-canonical.spec.md Rule W#)。",
+   "body 最前面放的是自帶上下內距的清單(不是 tabs):清單外框請標 data-layout-region=\"unbounded\",",
+   "不要寫 !pt-# —— 容器頂部會自己判成 #(tokens/layoutSpace/layoutSpace.css「頂部」段;#-#-# 起),只撤左右用 !px-#。",
+   "Escape:`// @tabs-content-gap-ok: <rationale>`(例:tabs 本來就不屬 header 的內容分頁場景)"
+  ],
+  "check_tailwind_wildcard_in_docs.sh\tPostToolUse\tpackages/design-system/ds-changes.json": [
+   "🚨 TAILWIND v# WILDCARD-IN-DOCS BLOCKER(P#,#-#-# beta.# anchor)",
+   "File: packages/design-system/ds-changes.json",
+   "Detected anti-pattern(s):",
+   "var(--color-*)",
+   "var(--motion-delay-*)",
+   "Why blocked:",
+   "Tailwind v# vite plugin scans .md/.ts/etc → 把 `var(--X-*)` / `var(--X-A/B/C)`",
+   "當 literal class string 抓 → 產 invalid CSS(CSS 變數名禁 `*` / `/`)→ Storybook",
+   "build 死 → release CI fail。本 anchor:beta.# #+ CI iteration 燒此問題。",
+   "改用 math notation(Tailwind 不誤判):",
+   "var(--elevation-*) → var(--elevation-N) N∈{#,#}",
+   "var(--elevation-#/#) → var(--elevation-N) N∈{#,#}",
+   "var(--field-height-*) → var(--field-height-N) N∈{sm,md,lg}",
+   "var(--layout-space-*) → var(--layout-space-N) N∈{loose,tight}",
+   "var(--radix-*-available-height) → var(--radix-{popover|hover-card|dialog}-content-available-height)",
+   "Escape(本 file 真需要 wildcard token literal,有合理理由可自行豁免、不必等 DS 同意):",
+   "add `// @tailwind-wildcard-allow: <rationale>` to file content(理由必填,只寫冒號照擋)"
+  ],
+  "check_tailwind_wildcard_in_docs.sh\tPostToolUse\tpackages/design-system/src/components/Tabs/tabs.css": [
+   "🚨 TAILWIND v# WILDCARD-IN-DOCS BLOCKER(P#,#-#-# beta.# anchor)",
+   "File: packages/design-system/src/components/Tabs/tabs.css",
+   "Detected anti-pattern(s):",
+   "var(--tab-height-*)",
+   "Why blocked:",
+   "Tailwind v# vite plugin scans .md/.ts/etc → 把 `var(--X-*)` / `var(--X-A/B/C)`",
+   "當 literal class string 抓 → 產 invalid CSS(CSS 變數名禁 `*` / `/`)→ Storybook",
+   "build 死 → release CI fail。本 anchor:beta.# #+ CI iteration 燒此問題。",
+   "改用 math notation(Tailwind 不誤判):",
+   "var(--elevation-*) → var(--elevation-N) N∈{#,#}",
+   "var(--elevation-#/#) → var(--elevation-N) N∈{#,#}",
+   "var(--field-height-*) → var(--field-height-N) N∈{sm,md,lg}",
+   "var(--layout-space-*) → var(--layout-space-N) N∈{loose,tight}",
+   "var(--radix-*-available-height) → var(--radix-{popover|hover-card|dialog}-content-available-height)",
+   "Escape(本 file 真需要 wildcard token literal,有合理理由可自行豁免、不必等 DS 同意):",
+   "add `// @tailwind-wildcard-allow: <rationale>` to file content(理由必填,只寫冒號照擋)"
+  ],
+  "check_tailwind_wildcard_in_docs.sh\tPostToolUse\tpackages/design-system/src/components/Tabs/tabs.spec.md": [
+   "🚨 TAILWIND v# WILDCARD-IN-DOCS BLOCKER(P#,#-#-# beta.# anchor)",
+   "File: packages/design-system/src/components/Tabs/tabs.spec.md",
+   "Detected anti-pattern(s):",
+   "var(--tab-height-*)",
+   "Why blocked:",
+   "Tailwind v# vite plugin scans .md/.ts/etc → 把 `var(--X-*)` / `var(--X-A/B/C)`",
+   "當 literal class string 抓 → 產 invalid CSS(CSS 變數名禁 `*` / `/`)→ Storybook",
+   "build 死 → release CI fail。本 anchor:beta.# #+ CI iteration 燒此問題。",
+   "改用 math notation(Tailwind 不誤判):",
+   "var(--elevation-*) → var(--elevation-N) N∈{#,#}",
+   "var(--elevation-#/#) → var(--elevation-N) N∈{#,#}",
+   "var(--field-height-*) → var(--field-height-N) N∈{sm,md,lg}",
+   "var(--layout-space-*) → var(--layout-space-N) N∈{loose,tight}",
+   "var(--radix-*-available-height) → var(--radix-{popover|hover-card|dialog}-content-available-height)",
+   "Escape(本 file 真需要 wildcard token literal,有合理理由可自行豁免、不必等 DS 同意):",
+   "add `// @tailwind-wildcard-allow: <rationale>` to file content(理由必填,只寫冒號照擋)"
+  ],
+  "check_tailwind_wildcard_in_docs.sh\tPostToolUse\tpackages/design-system/src/tokens/motion/motion.spec.md": [
+   "🚨 TAILWIND v# WILDCARD-IN-DOCS BLOCKER(P#,#-#-# beta.# anchor)",
+   "File: packages/design-system/src/tokens/motion/motion.spec.md",
+   "Detected anti-pattern(s):",
+   "var(--motion-delay-*)",
+   "var(--motion-duration-*)",
+   "Why blocked:",
+   "Tailwind v# vite plugin scans .md/.ts/etc → 把 `var(--X-*)` / `var(--X-A/B/C)`",
+   "當 literal class string 抓 → 產 invalid CSS(CSS 變數名禁 `*` / `/`)→ Storybook",
+   "build 死 → release CI fail。本 anchor:beta.# #+ CI iteration 燒此問題。",
+   "改用 math notation(Tailwind 不誤判):",
+   "var(--elevation-*) → var(--elevation-N) N∈{#,#}",
+   "var(--elevation-#/#) → var(--elevation-N) N∈{#,#}",
+   "var(--field-height-*) → var(--field-height-N) N∈{sm,md,lg}",
+   "var(--layout-space-*) → var(--layout-space-N) N∈{loose,tight}",
+   "var(--radix-*-available-height) → var(--radix-{popover|hover-card|dialog}-content-available-height)",
+   "Escape(本 file 真需要 wildcard token literal,有合理理由可自行豁免、不必等 DS 同意):",
+   "add `// @tailwind-wildcard-allow: <rationale>` to file content(理由必填,只寫冒號照擋)"
+  ],
+  "check_tailwind_wildcard_in_docs.sh\tPostToolUse\tpackages/design-system/src/tokens/uiSize/uiSize.spec.md": [
+   "🚨 TAILWIND v# WILDCARD-IN-DOCS BLOCKER(P#,#-#-# beta.# anchor)",
+   "File: packages/design-system/src/tokens/uiSize/uiSize.spec.md",
+   "Detected anti-pattern(s):",
+   "var(--field-height-*)",
+   "Why blocked:",
+   "Tailwind v# vite plugin scans .md/.ts/etc → 把 `var(--X-*)` / `var(--X-A/B/C)`",
+   "當 literal class string 抓 → 產 invalid CSS(CSS 變數名禁 `*` / `/`)→ Storybook",
+   "build 死 → release CI fail。本 anchor:beta.# #+ CI iteration 燒此問題。",
+   "改用 math notation(Tailwind 不誤判):",
+   "var(--elevation-*) → var(--elevation-N) N∈{#,#}",
+   "var(--elevation-#/#) → var(--elevation-N) N∈{#,#}",
+   "var(--field-height-*) → var(--field-height-N) N∈{sm,md,lg}",
+   "var(--layout-space-*) → var(--layout-space-N) N∈{loose,tight}",
+   "var(--radix-*-available-height) → var(--radix-{popover|hover-card|dialog}-content-available-height)",
+   "Escape(本 file 真需要 wildcard token literal,有合理理由可自行豁免、不必等 DS 同意):",
+   "add `// @tailwind-wildcard-allow: <rationale>` to file content(理由必填,只寫冒號照擋)"
+  ],
+  "post_edit_contract_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/Menu/menu-item.stories.tsx": [
+   "Select All ordering 既有命中(不是這次新增的行,不擋;清單由 /design-system-audit Dim # / # 收):packages/design-system/src/components/Menu/menu-item.stories.tsx",
+   "#: <Button variant=\"tertiary\" size=\"sm\" onClick={toggleAll}>{allState === true ? '取消全選' : '全選'}</Button>"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/AgentPanel/agent-panel-fab.tsx": [
+   "Code quality 既有違規(不是這次新增的,不擋;清單由 /design-system-audit dim # 收):",
+   "• tsx file-size:# 行 > # transition cap,沒有 `code-quality-allow: file-size` 檔頭豁免(既有;沒有比 git HEAD 版本長)"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/AppShell/app-shell.tsx": [
+   "Token hygiene 既有違規(不是這次新增的行,不擋;清單由 /design-system-audit dim # 收):",
+   "• 原生 overflow-auto/scroll(跨 OS 跑版)(既有 # 處):",
+   "#: className=\"min-h-# flex-# overflow-y-auto focus-visible:focus-ring-inset\"",
+   "#: <div className=\"flex h-full w-full flex-col overflow-x-auto overflow-y-hidden\" data-app-shell-scroll=\"\">",
+   "────────",
+   "Code quality 既有違規(不是這次新增的,不擋;清單由 /design-system-audit dim # 收):",
+   "• tsx file-size:# 行 > # transition cap,沒有 `code-quality-allow: file-size` 檔頭豁免(既有;沒有比 git HEAD 版本長)"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/Command/command.tsx": [
+   "Token hygiene 既有違規(不是這次新增的行,不擋;清單由 /design-system-audit dim # 收):",
+   "• 原生 overflow-auto/scroll(跨 OS 跑版)(既有 # 處):",
+   "#: owner spec: overlay-surface.spec.md「SurfaceBody」+ overlay-chrome-sizing.spec.md「為什麼 SurfaceHeader 是 padding-based」(#-#-# 拆檔前 = overlay-surface.spec.md:#/#/#-#)—— 「浮層 body 永遠 flex-# min-h-# overflow-y-auto;"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/DataTable/data-table.tsx": [
+   "Token hygiene 既有違規(不是這次新增的行,不擋;清單由 /design-system-audit dim # 收):",
+   "• 原生 overflow-auto/scroll(跨 OS 跑版)(既有 # 處):",
+   "#: className=\"pointer-events-none absolute bottom-# left-# overflow-x-scroll dtScrollbarTrough\"",
+   "#: className=\"pointer-events-none absolute bottom-# right-# overflow-x-scroll dtScrollbarTrough\"",
+   "#: className=\"flex-# min-w-# overflow-x-auto overflow-y-auto focus-visible:focus-ring-inset\""
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/SelectMenu/select-menu.tsx": [
+   "Code quality 既有違規(不是這次新增的,不擋;清單由 /design-system-audit dim # 收):",
+   "• tsx file-size:# 行 > # transition cap,沒有 `code-quality-allow: file-size` 檔頭豁免(既有;沒有比 git HEAD 版本長)"
+  ],
+  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
+   "Token hygiene 既有違規(不是這次新增的行,不擋;清單由 /design-system-audit dim # 收):",
+   "• 原生 overflow-auto/scroll(跨 OS 跑版)(既有 # 處):",
+   "#: 'flex-# min-h-# overflow-y-auto',"
+  ]
+ }
+}

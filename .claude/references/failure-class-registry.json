@@ -776,14 +776,101 @@
   }
  ],
  "hookCiCopies": {
+  "block_prototype_imports.py": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_audit_post_report_validator.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
   "check_benchmark_citation.sh": [
    "scripts/benchmark-citation-invariant.mjs"
+  ],
+  "check_canonical_propagation.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_consumer_app_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_consumer_code_quality.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_ds_anchor_preflight.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_dynamic_tailwind_class.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_escape_marker_abuse.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_field_family_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
   ],
   "check_file_size_budget.sh": [
    "packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree"
   ],
+  "check_full_story_visual_interaction_sweep.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_item_list_gap.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_layout_space_magic_numbers.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_naming_and_abstraction.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_opacity_token_usage.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_overlay_open_focus_escape_probe.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_pattern_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_sidebar_avatar_canonical.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_spec_class_drift.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_ssot_header_declaration.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_story_determinism.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_story_invariants.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_storybook_addon_packaging.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_tabs_content_chrome_body_double_gap.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_tailwind_wildcard_in_docs.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "check_wrapper_primitive_schema_drift.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "chrome_header_dispatcher.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "enforce_home_charter.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
   "governance_control_plane.sh": [
    "scripts/governance-build-graph.mjs"
+  ],
+  "post_edit_contract_dispatcher.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
+  ],
+  "post_edit_dispatcher.sh": [
+   "scripts/hook-ci-replay-invariant.mjs"
   ]
  },
  "hookActionGuards": {
@@ -810,6 +897,10 @@
   "check_solo_workflow.sh": {
    "kind": "action",
    "boundary": "判的是 push / 開分支 / PR 動作;伺服器端邊界 = GitHub ruleset(main 禁 direct push、必經 PR + required checks);發版同意收據是本機檔(.git/governance-runtime/release-consent),由本機 release:auto 檢查,不是伺服器端"
+  },
+  "check_substantive_edit_approval_preflight.sh": {
+   "kind": "action",
+   "boundary": "判的是這次寫入 / Bash 寫檔有沒有 user 對 exact target + choice 的核准(對話紀錄裡的同意句),核准是對話裡的事實、不進 commit,CI 無從重判;寫入內容只用來分「工程 remediation / 產品 UI 真取捨」。沒有伺服器端邊界;合併前最接近的是發版同意(user 看過預覽說「發版」,本機收據 .git/governance-runtime/release-consent,不是伺服器端)"
   },
   "stop_self_audit.sh": {
    "kind": "action",
