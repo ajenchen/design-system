@@ -733,7 +733,7 @@ const sourceOf = (f) => (f === SELF ? read(join(ROOT, 'scripts', SELF)) : source
 const traceRowText = new Map()  // 清單列 id → 宣告原文(selftest 也走這裡)
 const TRACE_RULES = 'packages/design-system/ds-canonical/rules/synthetic-trace.md'
 const TRACE_RULES_TEXT = '# 合成規則\n\n## 第一條(確定性檢查)\n\n確定性檢查一律進 PR 必過,不得只住在技能裡。連續 2 次排程沒綠就升級。照 T3 升級的另一句。\n\n## 第二條\n\n引文對不上目前的規則就紅,並列出同一段的所有實作。\n' +
-  '\n## 第三條\n\n沒有人實作、也沒列只有文字的一條規則。\n\n## 第四條\n\n只有文字的一條規則,後來改了一個字。\n\n## 第五條\n\n只有文字、也照實列了只有文字的一條規則。\n'
+  '\n## 第三條\n\n沒有人實作、也沒列只有文字的一條規則。\n\n## 第四條\n\n只有文字的一條規則,後來改了一個字。\n\n## 第五條\n\n只有文字、也照實列了只有文字的一條規則。\n\n### 第五條之一\n\n上層列了只有文字,底下新增的這一段沒有任何一種。\n'
 // 合成宣告:sha 預設蓋成該段目前的雜湊(讀 selftest 的合成 canonical 或真檔);sha 參數給定時用給定的(過期雜湊的對照組)
 const traceDecl = (anchor, quote, file = TRACE_RULES, extra = '', sha = null) =>
   `// @implements ${file}#${anchor} 「${quote}」${extra} sha:${sha ?? hashSection(sectionOf(readCanonical(file), file, anchor) ?? '')}`
@@ -821,7 +821,7 @@ for (const entry of textOnlyRules) {
   if (entry.sha !== hashSection(own)) textOnlyErrors.push(`textOnlyRules ${ref}:這段改過了(目前雜湊 ${hashSection(own)})—— 重新判它是不是仍只有文字;仍是就更新 sha,有了可判的條件就寫實作`)
 }
 const ruleFiles = SELFTEST ? [...RULE_FILES, { file: TRACE_RULES }] : RULE_FILES
-const coverage = ruleCoverage(ruleFiles, readCanonical, new Set([...traceJudgement.byRef.keys(), ...textOnlyRules.map((entry) => String(entry?.ref ?? ''))]))
+const coverage = ruleCoverage(ruleFiles, readCanonical, new Set(traceJudgement.byRef.keys()), new Set(textOnlyRules.map((entry) => String(entry?.ref ?? ''))))
 // (d)PR 裡宣告變了卻沒動判定 / 測試 / reviewed:跟合併基底比(story-layer-drift-invariant.mjs 的 resolveBase,同一條規則不另寫)。
 // CI 找不到 base = 量具失效(沒比到不是通過);本機找不到只印「量不到」,判定交給 CI。
 const traceDiff = { status: 'skipped', quoteErrors: [] }
@@ -1185,11 +1185,11 @@ if (SELFTEST) {
   if (!valuePass) ok = false
   console.log(`  ${valuePass ? '✓' : '✗'} selftest 規則的值(真檔):rule-placement「連續 2 次」照舊 → 綠;改成 3 → ${healthPath} 紅${valuePass ? '' : `,實得 照舊 ${asIs.length} 筆 / 改 3 後 ${bumped.length} 筆`}`)
   // 反方向:第三條沒人實作也沒列只有文字 → 紅;第一條(有實作)/ 第二條(textOnly)不紅;第四條 textOnly 的 sha 舊了 → 紅
-  const coveragePass = coverage.uncovered.includes(`${TRACE_RULES}#第三條`) && !coverage.uncovered.some((ref) => /#第[一二四五]條/.test(ref) && ref.startsWith(TRACE_RULES)) &&
+  const coveragePass = coverage.uncovered.includes(`${TRACE_RULES}#第三條`) && coverage.uncovered.includes(`${TRACE_RULES}#第五條之一`) && !coverage.uncovered.some((ref) => /#第[一二四五]條$/.test(ref) && ref.startsWith(TRACE_RULES)) &&
     textOnlyErrors.some((e) => e.includes('#第四條') && e.includes('改過了')) && textOnlyErrors.some((e) => e.includes('#第二條') && e.includes('不是「只有文字」')) &&
     !textOnlyErrors.some((e) => e.includes('#第五條'))
   if (!coveragePass) ok = false
-  console.log(`  ${coveragePass ? '✓' : '✗'} selftest 反方向:沒實作也沒列只有文字的段 → 紅;有實作 / 照實列了的不紅;只有文字的段改過 → 紅;有實作卻列只有文字 → 紅`)
+  console.log(`  ${coveragePass ? '✓' : '✗'} selftest 反方向:沒實作也沒列只有文字的段 → 紅;有實作 / 照實列了的不紅;只有文字的段改過 → 紅;有實作卻列只有文字 → 紅;上層列了只有文字、底下新增一段 → 紅`)
   // 名單到期日:有、未過期 → 不紅;過期 → 紅;沒寫 → 紅
   // 合成名單:2099 → PR CI 紅(太遠);2000 → PR CI 不紅、--due 紅(過期);沒寫 → PR CI 紅;今天 + 30 天 → 兩邊都不紅(日期相對今天推導,M37 第九種形狀)
   const soon = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)

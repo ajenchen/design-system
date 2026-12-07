@@ -9,6 +9,7 @@
  *   綠: 合格核准只換被核准的那幾張、寫完逐張讀回 sha256 相等、未核准的圖位元組不變;--dry-run 什麼都不寫;
  *       判定只比 sha256 與 git 樹,不碰網路、不依機器速度,重跑結果相同(meta-test 的「合格 → 只換兩張」面)
  *
+ * @implements AGENTS.md#自主執行 canonical 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。」 sha:303cd4a664a8
  * 把 user 逐張核准過的重拍圖套進 curated 基準(2026-10-14,待辦總帳 R3)。
  *
  * AGENTS.md「Visual baseline」:user 對 exact image set 說「可以改」即拍板,agent 自動套用,禁再要求核准或簽章。

@@ -284,10 +284,11 @@ export function ownSection(text, file, anchor) {
  * 標題單位由「宣告 / textOnly 指到它或它的上層標題」覆蓋;M-rule 列只由指到那一列的覆蓋(上層標題不代表每一條 M-rule 都有實作)。
  * @param {{ file: string, section?: string }[]} ruleFiles
  * @param {(path:string)=>string|null} read
- * @param {Set<string>} coveredRefs  宣告與 textOnly 的 ref(`檔#定位`)
+ * @param {Set<string>} coveredRefs  宣告的 ref(`檔#定位`;宣告上層標題 = 涵蓋底下各段,因為 sha 綁整棵子樹,子段一改宣告就紅)
+ * @param {Set<string>} textOnlyRefs  textOnlyRules 的 ref —— 只涵蓋它指的那一段自己(sha 只綁該段自己的文字,不能替底下新增的段作保)
  * @returns {{ units: {ref, file, kind}[], uncovered: string[] }}
  */
-export function ruleCoverage(ruleFiles, read, coveredRefs) {
+export function ruleCoverage(ruleFiles, read, coveredRefs, textOnlyRefs = new Set()) {
   const units = []
   const uncovered = []
   for (const { file, section } of ruleFiles) {
@@ -296,7 +297,8 @@ export function ruleCoverage(ruleFiles, read, coveredRefs) {
     const outline = markdownOutline(text)
     const scope = section ? markdownRange(text, section) : { start: 0, end: outline.lines.length }
     if (!scope) { uncovered.push(`${file}#${section}(段落不存在)`); continue }
-    const ranges = [...coveredRefs].filter((ref) => ref.startsWith(`${file}#`)).map((ref) => ({ ref, range: markdownRange(text, ref.slice(file.length + 1)) })).filter((x) => x.range)
+    const resolve = (refs, textOnly) => [...refs].filter((ref) => ref.startsWith(`${file}#`)).map((ref) => ({ ref, textOnly, range: markdownRange(text, ref.slice(file.length + 1)) })).filter((x) => x.range)
+    const ranges = [...resolve(coveredRefs, false), ...resolve(textOnlyRefs, true)]
     const rowLines = new Set(outline.rows.map((r) => r.start))
     for (const h of outline.headings) {
       if (h.start < scope.start || h.start >= scope.end) continue
@@ -304,7 +306,7 @@ export function ruleCoverage(ruleFiles, read, coveredRefs) {
       if (!own.some((line) => line.trim() && !/^\s*<!--.*-->\s*$/.test(line))) continue
       const ref = `${file}#${h.title.trim()}`
       units.push({ ref, file, kind: 'heading' })
-      const covered = ranges.some(({ range }) => range.kind !== 'row' && range.start <= h.start && h.ownEnd <= range.end)
+      const covered = ranges.some(({ range, textOnly }) => range.kind !== 'row' && (textOnly ? range.start === h.start : range.start <= h.start && h.ownEnd <= range.end))
       if (!covered) uncovered.push(ref)
     }
     for (const r of outline.rows) {
