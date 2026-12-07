@@ -136,7 +136,7 @@ jobs:
       REFERENCE_REF: ${{ inputs.reference_ref || github.event.client_payload.reference_ref || '' }}
       # 要拍的樹:按鈕 / API 沒給就是觸發當下的 commit(github.sha;排程與空 payload 都落到這裡 = 拍預設分支)
       TARGET_REF: ${{ inputs.target_ref || github.event.client_payload.target_ref || github.sha }}
-    timeout-minutes: 60  # ~124 curated scenarios × screenshot + diff;update_baseline 時多一次參考 commit 的建置與重拍
+    timeout-minutes: 90  # ~124 curated scenarios × screenshot + diff;update_baseline 時多一次參考 commit 的建置與重拍;另加主題 × 密度矩陣 580 張(本機 997 秒,2026-12-07)
 
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -242,6 +242,7 @@ jobs:
         run: npm run build:lib 2>&1 | tail -10
 
       - name: Build Storybook
+        id: build-storybook
         run: npm run build-storybook 2>&1 | tail -5
 
       # 分隔線幾何是「算出來幾 px」的不變式:class 完全相同也可能算出不同長度
@@ -255,6 +256,14 @@ jobs:
         run: |
           # Auto-start storybook static server inside visual-audit.mjs
           npm run visual-audit -- --scope=all 2>&1 | node scripts/ci-tail-keep-annotations.mjs 40
+
+      # 深度稽核 dim 51「Theme-density visual matrix」:計畫 visual-theme-density-matrix 那一行逐字照跑(2026-12-07 BL-279 trig2b)。
+      # PR 裝不下(本機 997 秒;PR 只准 --scope=changed 一種形狀,infra/governance/test/ci-workflow-scope.test.mjs ALLOWED_VISUAL_AUDIT)→ 照 rule-placement.md T4
+      # 改排程跑同一份、紅照 T3 升級。矩陣模式寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell)。
+      # 跟上一步的像素比對互不連坐:上一步紅了這一步照跑(兩個不同的訊號),Storybook 沒建好才不跑。
+      - name: Theme × density matrix(deep audit dim 51)
+        if: ${{ !cancelled() && env.UPDATE_BASELINE != 'true' && steps.build-storybook.outcome == 'success' }}
+        run: node scripts/visual-audit.mjs --static --scope=all --matrix=theme-density
 
       # ── 手動重拍 baseline(update_baseline)──────────────────────────────────────────────
       # 「新拍的圖」不等於「對的圖」,重拍要證三件事(2026-09-22):
