@@ -16,7 +16,7 @@
 // (2) 實際拿來判的值:ledger 一筆 = 一個合回點,帶 head(推到 PR、CI 讀回的那個 commit)與 covers(上一筆之後到 head 為止,這條分支上
 //     合回別的分支的 merge commit;寫入者 scripts/agent-token-readback.mjs --record 從 git 算,不由人填)。讀者驗:這條分支
 //     (origin/main..HEAD、trackFrom 之後、第二個 parent 不在 origin/main 上)每一個合回 merge commit 恰好落在一筆的 covers 裡、
-//     每一筆至少涵蓋一個、同一個 merge commit 不記兩次;這一版至少一筆。趨勢一筆算一點 = 一個合回點。
+//     每一筆至少涵蓋一個、同一個 merge commit 不記兩次;分支上有合回時這一版至少一筆。趨勢一筆算一點 = 一個合回點。
 // (3) 兩者何時分開:(a) 兩個合回點只記成一筆(推兩次、讀兩次 CI、只記最後一次)—— git 看不出推過幾次,讀者抓不到;
 //     (b) 合回不用 merge commit(cherry-pick / rebase / fast-forward)—— 分支上沒有東西可對,讀者看不到那個合回點;
 //     (c) head 記了但沒推、CI 沒讀它 —— 讀者不讀 GitHub,ci.runId 只驗是數字。三種都要協調者照 work-process 記才成立。
@@ -115,7 +115,7 @@ export const FROZEN_LIST_FILES = ['scripts/gate-reachability-baseline.json']
  * 合回點趨勢(純函式;BL-313)。ledger = governance/merge-points/ledger.json 解析後的物件,讀不到 = null。
  * 發現:最新一個合回點有包超預算 → over-budget;有包預算或花費讀不到 → unmeasured;各合回點必修數合計最近 3 點連續上升
  * → required-fixes-rising;CI 第一次讀回連續 DEFENSE_ESCALATE_NON_GREEN_STREAK 次沒綠 → ci-first-red(與排程升級同一個「連續 2 次」,
- * 出處 rule-placement.md T3;「3 點 = 連續上升兩次」是同一個 2 的 AI 換算)。0 筆 = 量不到(證明不了有在記)。
+ * 出處 rule-placement.md T3;「3 點 = 連續上升兩次」是同一個 2 的 AI 換算)。分支上有合回而 0 筆 = 量不到;分支上沒有合回 = 沒有要記的(不拆包的版)。
  * 一筆 = 一個合回點(檔頭「合回點紀錄的 M37 三問」);branchMerges = branchMergeCommits 的結果(讀不到 = null);head = HEAD 的 sha。
  * 缺紀錄時回 reading(鍵 defense-health/unmeasured/merge-points/<reading> 的讀數):最新一個沒被涵蓋的 merge commit、這一版版號、
  * 讀不到時帶 HEAD —— 點名一次之後再缺,讀數就變、再停一次(2026-12-07 再驗 B:不帶讀數的鍵點一次就永遠不停)。
@@ -124,7 +124,7 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
   const atHead = head ? `@${String(head).slice(0, 12)}` : ''
   if (!ledger || typeof ledger !== 'object' || !Array.isArray(ledger.merges)) return { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}`, reading: `ledger-unreadable${atHead}`, findings: [], trend: [] }
   // 每個合回點都要有一筆(「ledger 不是空的」≠「這個合回點有記」;「merge commit 有一筆」≠「合回點有一筆」,M37):
-  // 這條分支上每一個合回 merge commit 恰好落在一筆的 covers 裡;每一筆至少涵蓋一個;讀不到分支 = 量不到。這一版至少一筆。
+  // 這條分支上每一個合回 merge commit 恰好落在一筆的 covers 裡;每一筆至少涵蓋一個;讀不到分支 = 量不到。分支上有合回時這一版至少一筆。
   const gaps = []
   const readings = []
   const owner = new Map()
@@ -145,9 +145,16 @@ export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREE
       readings.push(uncovered[uncovered.length - 1].sha.slice(0, 12))
     }
   }
-  if (version && !ledger.merges.some((merge) => merge?.version === version)) { gaps.push(`這一版 ${version} 沒有任何合回點紀錄`); readings.push(`version-${version}`) }
-  if (!ledger.merges.length) { gaps.unshift(`${MERGE_POINT_LEDGER} 0 筆`); if (!readings.length) readings.push(`empty${atHead}`) }
+  // 「這一版至少一筆」只在分支上有合回 merge commit 時才要求(2026-12-07 再驗 2 B)。M37 三問:
+  // (1) 要保證的性質:這一版的每個合回點都有一筆;(2) 拿來判的值:分支上有合回 merge commit 時,這一版至少一筆;
+  // (3) 何時分開:不拆包的版本來就沒有合回點(work-process.md「適用」),寫入者也記不進去(covers 空不寫)—— 若照樣要求一筆,
+  // 這一版會永遠停在這一格;反過來,合回不用 merge commit 的那種(檔頭 (3)(b))在 0 個 merge commit 時就少了這一道後備,讀者抓不到。
+  // 0 筆的 ledger 同理:分支上沒有合回 = 沒有要記的,不算缺;有合回而沒記,由上面「不在任何一筆的涵蓋範圍」指名。
+  const hasMerges = Array.isArray(branchMerges) && branchMerges.length > 0
+  if (hasMerges && version && !ledger.merges.some((merge) => merge?.version === version)) { gaps.push(`這一版 ${version} 沒有任何合回點紀錄`); readings.push(`version-${version}`) }
+  if (!ledger.merges.length && gaps.length) gaps.unshift(`${MERGE_POINT_LEDGER} 0 筆`)
   if (gaps.length) return { ok: false, reason: `${gaps.join(';')}(work-process.md「合回點」:每個合回點記一次)`, reading: readings.join('+'), findings: [], trend: [] }
+  if (!ledger.merges.length) return { ok: true, findings: [], trend: [] }
   const sumOf = (merge, pick) => { const values = (merge.packages || []).map(pick); return values.every(Number.isFinite) ? values.reduce((a, b) => a + b, 0) : null }
   const trend = ledger.merges.map((merge) => ({
     id: merge.id, at: merge.at,

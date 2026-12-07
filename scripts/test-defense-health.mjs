@@ -76,7 +76,7 @@ const FINDING_CASES = [
   ['凍結名單變長', { frozenLists: [{ ok: true, file: 'f.json', grew: [{ file: 'f.json', list: 'unsourcedThresholds', before: 137, now: 163 }] }] }, 'defense-health/list-growth/unsourcedThresholds/163'],
   ['量不到(凍結名單)', { frozenLists: [{ ok: false, reason: '讀不到 origin/main', grew: [] }] }, 'defense-health/unmeasured/frozen-lists'],
   ['合回點超預算', { mergePoints: { ok: true, trend: [], findings: [{ kind: 'merge-point', key: 'defense-health/merge-point/over-budget', detail: 'x' }] } }, 'defense-health/merge-point/over-budget'],
-  ['量不到(合回點)', { mergePoints: { ok: false, reason: '0 筆', reading: 'empty@0123456789ab', findings: [], trend: [] } }, 'defense-health/unmeasured/merge-points/empty@0123456789ab'],
+  ['量不到(合回點)', { mergePoints: { ok: false, reason: '1 個合回 merge commit 不在任何一筆的涵蓋範圍', reading: '0123456789ab', findings: [], trend: [] } }, 'defense-health/unmeasured/merge-points/0123456789ab'],
   ['CI 時間餘裕', { ciHeadroom: { ok: true, near: [{ name: 'Verify static' }], trend: { flagged: [] } } }, 'defense-health/ci-headroom/1'],
   ['量不到(CI 時間餘裕)', { ciHeadroom: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/ci-headroom'],
 ]
@@ -125,7 +125,7 @@ test('合回點趨勢(classifyMergePoints):0 筆 / 讀不到 → 量不到;最�
   const pkg = (name, extra = {}) => ({ name, tokens: { input: 1, output: 2, cacheRead: 100, cacheWrite: 3 }, over: [], unmeasured: [], requiredFixes: 0, ...extra })
   const merge = (id, packages, ci = 'success') => ({ id, at: '2026-12-07T00:00:00Z', covers: [`merge-of-${id}`], packages, ci: { runId: '1', firstReadback: ci } })
   assert.equal(classifyMergePoints(null, { branchMerges: [] }).ok, false)
-  assert.match(classifyMergePoints({ schemaVersion: 1, merges: [] }, { branchMerges: [] }).reason, /0 筆/)
+  assert.match(classifyMergePoints({ schemaVersion: 1, merges: [] }, { branchMerges: [{ sha: 'a'.repeat(40), subject: '合回 a 包' }] }).reason, /0 筆/, '分支上有合回而 0 筆 → 量不到')
   const keys = (merges) => classifyMergePoints({ schemaVersion: 1, merges }, { branchMerges: [] }).findings.map((item) => item.key)
   assert.deepEqual(keys([merge('m1', [pkg('a')])]), [], '對照組:沒超、有量到、綠')
   assert.deepEqual(keys([merge('m1', [pkg('a', { over: ['tokens'] })])]), ['defense-health/merge-point/over-budget'])
@@ -175,15 +175,25 @@ test('每個合回點都要有一筆(classifyMergePoints;一筆 = 一個合回�
   const twice = classifyMergePoints({ schemaVersion: 1, merges: [...once.merges, entry('r1b', [sha('c')])] }, { branchMerges: branch })
   assert.match(twice.reason, /cccccccc 同時記在第 1 筆與第 2 筆/)
   assert.match(classifyMergePoints({ schemaVersion: 1, merges: [{ ...once.merges[0], covers: [] }] }, { branchMerges: [] }).reason, /第 1 筆「r1」沒有涵蓋任何合回 merge commit/)
-  // 這一版沒有紀錄 / 讀不到分支 / 讀不到 ledger → 量不到;讀數帶版號或 HEAD
-  const nextVersion = classifyMergePoints(once, { branchMerges: [], version: '0.1.0-beta.162' })
+  // 不拆包的版(分支上 0 個合回 merge commit,再驗 2 B):沒有合回點可記,寫入者也記不進去 → 不要求這一版有一筆、不停
+  const noSplit = classifyMergePoints(once, { branchMerges: [], version: '0.1.0-beta.162' })
+  assert.equal(noSplit.ok, true, '0 個合回 → 不停(舊判法:這一版沒有紀錄 → 永遠停在這一格)')
+  assert.equal(stopOf(fullHealth({ mergePoints: noSplit })).stop, false)
+  const noSplitEmpty = classifyMergePoints({ schemaVersion: 1, merges: [] }, { branchMerges: [], version: '0.1.0-beta.162', head: '0123456789abcdef' })
+  assert.deepEqual([noSplitEmpty.ok, noSplitEmpty.findings, noSplitEmpty.trend], [true, [], []], '0 筆的 ledger、0 個合回 → 沒有要記的')
+  // 對照組:這一版有合回而沒記 → 仍停並指名鍵(讀數 = 沒被涵蓋的 merge commit + 版號)
+  const g = { sha: 'g'.repeat(40), subject: '合回 cost 包' }
+  const nextVersion = classifyMergePoints(once, { branchMerges: [g], version: '0.1.0-beta.162' })
+  assert.match(nextVersion.reason, /1 個合回 merge commit 不在任何一筆的涵蓋範圍:gggggggg「合回 cost 包」/)
   assert.match(nextVersion.reason, /這一版 0\.1\.0-beta\.162 沒有任何合回點紀錄/)
-  assert.equal(nextVersion.reading, 'version-0.1.0-beta.162')
+  assert.deepEqual(stopOf(fullHealth({ mergePoints: nextVersion })).findings.map((item) => item.key), [`defense-health/unmeasured/merge-points/${'g'.repeat(12)}+version-0.1.0-beta.162`])
+  // 對照組:合回都被涵蓋、但涵蓋它的那筆不是這一版 → 版號這道後備仍會停
+  const mislabeled = classifyMergePoints({ schemaVersion: 1, merges: [entry('r9', [g.sha], { version: '0.1.0-beta.161' })] }, { branchMerges: [g], version: '0.1.0-beta.162' })
+  assert.equal(mislabeled.reading, 'version-0.1.0-beta.162')
   const blind = classifyMergePoints(once, { branchMerges: null, head: '0123456789abcdef', version: '0.1.0-beta.161' })
   assert.match(blind.reason, /讀不到這條分支的合回 merge commit/, '讀不到 ≠ 沒有合回點')
   assert.equal(blind.reading, 'branch-unreadable@0123456789ab', '讀不到時帶 HEAD:換一個 HEAD 就要重新點名')
   assert.equal(classifyMergePoints(null, { head: '0123456789abcdef' }).reading, 'ledger-unreadable@0123456789ab')
-  assert.equal(classifyMergePoints({ schemaVersion: 1, merges: [] }, { branchMerges: [], head: '0123456789abcdef' }).reading, 'empty@0123456789ab')
 })
 
 test('mergePointCovers(寫入者):新的一筆只涵蓋還沒被任何一筆涵蓋的合回 merge commit;沒有 = 不是新的合回點', () => {
@@ -210,8 +220,9 @@ test('readDefenseHealth(BL-313 接線):合回點紀錄、凍結名單(git show o
   const git = (args) => (args[0] === 'show' ? { ok: true, stdout: JSON.stringify({ unsourcedThresholds: ['t1'] }) } : { ok: true, stdout: '' })
   const health = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git, readFrozenList: () => head, readMergeLedger: () => ({ schemaVersion: 1, merges: [] }), ciHeadroom: { ok: true, near: [], trend: { flagged: [{ name: 'Verify static' }] } } })
   const keys = health.findings.map((item) => item.key)
-  for (const key of ['defense-health/list-growth/unsourcedThresholds/2', 'defense-health/unmeasured/merge-points/empty', 'defense-health/ci-headroom/1', 'defense-health/unmeasured/false-reds']) assert.ok(keys.includes(key), `findings 有 ${key}`)
+  for (const key of ['defense-health/list-growth/unsourcedThresholds/2', 'defense-health/ci-headroom/1', 'defense-health/unmeasured/false-reds']) assert.ok(keys.includes(key), `findings 有 ${key}`)
   assert.ok(health.findings.every((item) => Array.isArray(item.trackedBy)))
+  assert.ok(!keys.some((key) => key.includes('merge-points')), '分支上 0 個合回、ledger 0 筆 → 合回點沒有要記的,不列')
   assert.equal(defenseMergeStop(health).stop, true)
   const noOrigin = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: (args) => (args[0] === 'show' ? { ok: false, stdout: '' } : { ok: true, stdout: '' }), readFrozenList: () => head })
   assert.ok(noOrigin.findings.some((item) => item.key === 'defense-health/unmeasured/frozen-lists'), 'origin/main 讀不到 → 量不到,不當成沒變長')
