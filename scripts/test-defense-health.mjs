@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
-  lastSkillRun, newestDeepAuditEvidence, openItemsMentioning, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
+  lastSkillRun, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
 } from './lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
 
@@ -51,8 +51,9 @@ test('該出手 vs 成功(BL-280 形狀):該出手 ≥ 2、成功 0 → never-su
   assert.equal(classifyShouldFire({ file: 'x.yml', runs: [] }).verdict, 'unmeasured')
 })
 
-// BL-313 閉合:防線健康的每一種發現要嘛有未結待辦逐字寫了它的鍵、要嘛 release:auto 合併前停。判定表逐種兩面:沒人點名 → 停並指名那個鍵;
-// 未結待辦寫了鍵 → 不停;已完成的待辦不算;待辦讀不到 → 停(證明不了有人處理)。
+// BL-313 閉合:防線健康的每一種發現要嘛有未結待辦的 evidence 有一條「整條等於」它的鍵、要嘛 release:auto 合併前停。判定表逐種:
+// 沒人點名 → 停並指名那個鍵;evidence 整條等於鍵 → 不停;敘述 / title 提到、前綴相撞(多一個字、少一個字)都不算;已完成的待辦不算;
+// 待辦讀不到 → 停(證明不了有人處理)。
 const fullHealth = (extra = {}) => ({
   schedules: { escalated: [], unmeasured: [], blocking: [] }, shouldFire: [], falseReds: { ok: true, window: 3, families: [] },
   zeroCatch: { ok: true, window: 3, failedRuns: 0, candidates: [] }, aiSkills: [], humanReviews: [], frozenLists: [{ ok: true, file: 'f.json', grew: [] }],
@@ -67,15 +68,15 @@ const FINDING_CASES = [
   ['量不到(排程)', { schedules: { escalated: [], unmeasured: [{ file: 'packaging-canary.yml', reason: 'HTTP 502' }], blocking: [] } }, 'defense-health/unmeasured/packaging-canary.yml'],
   ['量不到(假紅)', { falseReds: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/false-reds'],
   ['假紅', { falseReds: { ok: true, window: 3, families: [{ job: 'Lint (0/2)', count: 2, runs: [] }] } }, 'defense-health/false-red/Lint'],
-  ['零捕獲退場候選', { zeroCatch: { ok: true, window: 3, failedRuns: 1, candidates: ['Docs'] } }, 'defense-health/zero-catch'],
+  ['零捕獲退場候選', { zeroCatch: { ok: true, window: 3, failedRuns: 1, candidates: ['Docs'] } }, 'defense-health/zero-catch/1'],
   ['技能到期', { aiSkills: [{ skill: '/governance-health', state: 'due', reason: '31 天前' }] }, 'defense-health/skill-due/governance-health'],
   ['量不到(技能)', { aiSkills: [{ skill: '/design-system-audit', state: 'unmeasured', reason: '本機沒有證據' }] }, 'defense-health/unmeasured/design-system-audit'],
   ['該由人看', { humanReviews: [{ id: 'skill:canonical-reviewer', skill: 'canonical-reviewer', state: 'due', reason: '改了 AGENTS.md', files: [] }] }, 'defense-health/human-due/canonical-reviewer'],
-  ['凍結名單變長', { frozenLists: [{ ok: true, file: 'f.json', grew: [{ file: 'f.json', list: 'unsourcedThresholds', before: 137, now: 163 }] }] }, 'defense-health/list-growth/unsourcedThresholds'],
+  ['凍結名單變長', { frozenLists: [{ ok: true, file: 'f.json', grew: [{ file: 'f.json', list: 'unsourcedThresholds', before: 137, now: 163 }] }] }, 'defense-health/list-growth/unsourcedThresholds/163'],
   ['量不到(凍結名單)', { frozenLists: [{ ok: false, reason: '讀不到 origin/main', grew: [] }] }, 'defense-health/unmeasured/frozen-lists'],
   ['合回點超預算', { mergePoints: { ok: true, trend: [], findings: [{ kind: 'merge-point', key: 'defense-health/merge-point/over-budget', detail: 'x' }] } }, 'defense-health/merge-point/over-budget'],
   ['量不到(合回點)', { mergePoints: { ok: false, reason: '0 筆', findings: [], trend: [] } }, 'defense-health/unmeasured/merge-points'],
-  ['CI 時間餘裕', { ciHeadroom: { ok: true, near: [{ name: 'Verify static' }], trend: { flagged: [] } } }, 'defense-health/ci-headroom'],
+  ['CI 時間餘裕', { ciHeadroom: { ok: true, near: [{ name: 'Verify static' }], trend: { flagged: [] } } }, 'defense-health/ci-headroom/1'],
   ['量不到(CI 時間餘裕)', { ciHeadroom: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/ci-headroom'],
 ]
 
@@ -87,15 +88,23 @@ test('合併前停點(defenseMergeStop,BL-313):每一種發現 —— 沒人點�
     const out = stopOf(health)
     assert.equal(out.stop, true, `${name}:沒人點名 → 停`)
     assert.deepEqual(out.findings.map((item) => item.key), [key], `${name}:停的時候指名那一個鍵`)
-    assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', evidence: [`處理中:${key}`] }]).stop, false, `${name}:未結待辦逐字寫了鍵 → 不停`)
+    assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', evidence: [key] }]).stop, false, `${name}:未結待辦 evidence 一條整條等於鍵 → 不停`)
+    assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'blocked', evidence: [`  ${key} `] }]).stop, false, `${name}:頭尾空白不影響;blocked 也是未結`)
+    assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', evidence: [`離線實測印出 ${key} 等鍵`] }]).stop, true, `${name}:敘述裡提到鍵不算點名`)
+    assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', title: key, evidence: [] }]).stop, true, `${name}:title 寫鍵不算(只認 evidence 的整條)`)
+    assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', evidence: [`${key}s`, key.slice(0, -1)] }]).stop, true, `${name}:前綴相撞(多一個字 / 少一個字的鍵)不算`)
     assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'done', evidence: [key] }]).stop, true, `${name}:已完成的待辦不算`)
     assert.equal(stopOf(health, [...items, { id: 'BL-8', status: 'open', evidence: ['defense-health/other/kind-x'] }]).stop, true, `${name}:寫的是別的鍵不算(鍵逐字比,不認同前綴)`)
     assert.equal(stopOf(health, null).stop, true, `${name}:待辦讀不到 → 停`)
     assert.match(formatDefenseHealthLines({ ...health, findings: defenseFindings(health, items) }).join('\n'), new RegExp(`🚫 發現 1 項[\\s\\S]*${key.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`), `${name}:印出來的那一行指名鍵、講清楚會擋`)
   }
-  // 舊的點名寫法仍認(排程 / workflow_run 的檔名、假紅的 job 名):既有待辦不必改寫
-  assert.equal(stopOf(fullHealth({ schedules: { escalated: [{ file: 'governance-harnesses.yml', streak: 114 }], unmeasured: [], blocking: [] } })).stop, false, 'BL-1 點名了 governance-harnesses.yml')
-  assert.equal(stopOf(fullHealth({ falseReds: { ok: true, window: 3, families: [{ job: 'Verify browser(escape-and-focus) (1/2)', count: 1 }] } })).stop, false, 'BL-3 點名了 job 名')
+  // 舊的寫法(title 提到排程檔名 / 假紅的 job 名)2026-12-07 起不算點名:文字裡出現 ≠ 有人在處理(cost 規格核對必修 2)
+  assert.equal(stopOf(fullHealth({ schedules: { escalated: [{ file: 'governance-harnesses.yml', streak: 114 }], unmeasured: [], blocking: [] } })).stop, true, 'BL-1 title 提到 governance-harnesses.yml 不算')
+  assert.equal(stopOf(fullHealth({ falseReds: { ok: true, window: 3, families: [{ job: 'Verify browser(escape-and-focus) (1/2)', count: 1 }] } })).stop, true, 'BL-3 title 提到 job 名不算')
+  // 前綴相撞的實例:merge-point(最新一點量不到)與 merge-points(紀錄缺)只差一個字
+  const both2 = fullHealth({ mergePoints: { ok: true, trend: [], findings: [{ kind: 'unmeasured', key: 'defense-health/unmeasured/merge-point', detail: 'x' }] } })
+  assert.equal(stopOf(both2, [...items, { id: 'BL-9', status: 'open', evidence: ['defense-health/unmeasured/merge-points'] }]).stop, true, '寫 merge-points 點不掉 merge-point')
+  assert.deepEqual(openItemsNaming([{ id: 'BL-9', status: 'open', evidence: ['defense-health/zero-catch/1'] }], 'defense-health/zero-catch/12'), [], '讀數不同的鍵不算')
   // 沒有 findings(舊形狀)/ 整段丟錯 / null → 停:證明不了每一項發現都有人點名
   assert.equal(defenseMergeStop({ schedules: { blocking: [] }, shouldFire: [] }).stop, true)
   assert.equal(defenseMergeStop({ error: '讀防線健康時丟錯' }).stop, true)
@@ -114,9 +123,9 @@ test('合併前停點(defenseMergeStop,BL-313):每一種發現 —— 沒人點�
 test('合回點趨勢(classifyMergePoints):0 筆 / 讀不到 → 量不到;最新一點超預算;必修數連續上升兩次;CI 第一次讀回連續 2 次沒綠', () => {
   const pkg = (name, extra = {}) => ({ name, tokens: { input: 1, output: 2, cacheRead: 100, cacheWrite: 3 }, over: [], unmeasured: [], requiredFixes: 0, ...extra })
   const merge = (id, packages, ci = 'success') => ({ id, at: '2026-12-07T00:00:00Z', packages, ci: { runId: '1', firstReadback: ci } })
-  assert.equal(classifyMergePoints(null).ok, false)
-  assert.match(classifyMergePoints({ schemaVersion: 1, merges: [] }).reason, /0 筆/)
-  const keys = (merges) => classifyMergePoints({ schemaVersion: 1, merges }).findings.map((item) => item.key)
+  assert.equal(classifyMergePoints(null, { branchMerges: [] }).ok, false)
+  assert.match(classifyMergePoints({ schemaVersion: 1, merges: [] }, { branchMerges: [] }).reason, /0 筆/)
+  const keys = (merges) => classifyMergePoints({ schemaVersion: 1, merges }, { branchMerges: [] }).findings.map((item) => item.key)
   assert.deepEqual(keys([merge('m1', [pkg('a')])]), [], '對照組:沒超、有量到、綠')
   assert.deepEqual(keys([merge('m1', [pkg('a', { over: ['tokens'] })])]), ['defense-health/merge-point/over-budget'])
   assert.deepEqual(keys([merge('m1', [pkg('a', { over: ['tokens'] })]), merge('m2', [pkg('a')])]), [], '只看最新一點的超預算')
@@ -130,8 +139,28 @@ test('合回點趨勢(classifyMergePoints):0 筆 / 讀不到 → 量不到;最�
   assert.deepEqual(keys([merge('m1', [pkg('a')], 'failure'), merge('m2', [pkg('a')], 'failure')]), ['defense-health/merge-point/ci-first-red'])
   assert.deepEqual(keys([merge('m1', [pkg('a')], 'failure'), merge('m2', [pkg('a')], 'success')]), [], '最新一次綠 → 不算連續')
   assert.deepEqual(keys([merge('m1', [pkg('a')], 'failure')]), [], '只有一次紅')
-  const trend = classifyMergePoints({ schemaVersion: 1, merges: [merge('m1', [pkg('a'), pkg('b')])] }).trend[0]
+  const trend = classifyMergePoints({ schemaVersion: 1, merges: [merge('m1', [pkg('a'), pkg('b')])] }, { branchMerges: [] }).trend[0]
   assert.deepEqual([trend.fresh, trend.total, trend.requiredFixes], [12, 212, 0], '新處理的 = input + output + 快取寫入;四項合計含快取讀取')
+})
+
+test('每個合回點都要有一筆(classifyMergePoints):第 N 個合回點缺紀錄 / 這一版沒有紀錄 / 讀不到分支的 merge commit → 量不到', () => {
+  const sha = (c) => c.repeat(40)
+  const pkg = { name: 'a', tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }, over: [], unmeasured: [], requiredFixes: 0 }
+  const entry = (merge, version = '0.1.0-beta.161') => ({ id: `m-${merge.slice(0, 1)}`, at: '2026-12-07T00:00:00Z', version, merge, packages: [pkg], ci: { runId: '1', firstReadback: 'success' } })
+  const ledger = { schemaVersion: 1, merges: [entry(sha('a'))] }
+  const branch = [{ sha: sha('a'), subject: '合回 trig 包' }, { sha: sha('b'), subject: '合回 cost 包' }]
+  const gap = classifyMergePoints(ledger, { branchMerges: branch, version: '0.1.0-beta.161' })
+  assert.equal(gap.ok, false, '第 2 個合回點沒有紀錄 → 量不到')
+  assert.match(gap.reason, /第 2 個合回點 bbbbbbbb「合回 cost 包」沒有紀錄/)
+  assert.doesNotMatch(gap.reason, /第 1 個/, '有紀錄的那一個不列')
+  assert.equal(classifyMergePoints({ schemaVersion: 1, merges: [entry(sha('a')), entry(sha('b'))] }, { branchMerges: branch, version: '0.1.0-beta.161' }).ok, true, '對照組:兩個都有紀錄')
+  const nextVersion = classifyMergePoints({ schemaVersion: 1, merges: [entry(sha('a'))] }, { branchMerges: [], version: '0.1.0-beta.162' })
+  assert.equal(nextVersion.ok, false, '下一版一筆都沒記(分支上還沒有 merge commit)→ 量不到')
+  assert.match(nextVersion.reason, /這一版 0\.1\.0-beta\.162 沒有任何合回點紀錄/)
+  assert.equal(classifyMergePoints(ledger, { branchMerges: [], version: '0.1.0-beta.161' }).ok, true, '對照組:這一版有紀錄、分支上沒有沒記的 merge')
+  assert.match(classifyMergePoints(ledger, { branchMerges: null, version: '0.1.0-beta.161' }).reason, /讀不到這條分支的合回 merge commit/, '讀不到 ≠ 沒有合回點')
+  const health = fullHealth({ mergePoints: gap })
+  assert.deepEqual(stopOf(health).findings.map((item) => item.key), ['defense-health/unmeasured/merge-points'])
 })
 
 test('凍結名單變長(frozenListGrowth):陣列比長度、物件比 key 數;新出現的名單從 0 算;讀不到 → 量不到', () => {
@@ -149,12 +178,29 @@ test('readDefenseHealth(BL-313 接線):合回點紀錄、凍結名單(git show o
   const git = (args) => (args[0] === 'show' ? { ok: true, stdout: JSON.stringify({ unsourcedThresholds: ['t1'] }) } : { ok: true, stdout: '' })
   const health = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git, readFrozenList: () => head, readMergeLedger: () => ({ schemaVersion: 1, merges: [] }), ciHeadroom: { ok: true, near: [], trend: { flagged: [{ name: 'Verify static' }] } } })
   const keys = health.findings.map((item) => item.key)
-  for (const key of ['defense-health/list-growth/unsourcedThresholds', 'defense-health/unmeasured/merge-points', 'defense-health/ci-headroom', 'defense-health/unmeasured/false-reds']) assert.ok(keys.includes(key), `findings 有 ${key}`)
+  for (const key of ['defense-health/list-growth/unsourcedThresholds/2', 'defense-health/unmeasured/merge-points', 'defense-health/ci-headroom/1', 'defense-health/unmeasured/false-reds']) assert.ok(keys.includes(key), `findings 有 ${key}`)
   assert.ok(health.findings.every((item) => Array.isArray(item.trackedBy)))
   assert.equal(defenseMergeStop(health).stop, true)
   const noOrigin = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: (args) => (args[0] === 'show' ? { ok: false, stdout: '' } : { ok: true, stdout: '' }), readFrozenList: () => head })
   assert.ok(noOrigin.findings.some((item) => item.key === 'defense-health/unmeasured/frozen-lists'), 'origin/main 讀不到 → 量不到,不當成沒變長')
   assert.equal(noOrigin.ciHeadroom, undefined, '沒注入 CI 時間餘裕 → 不列(release:status 一律注入)')
+  // 分支上的合回 merge commit(git rev-list)與版號接進 classifyMergePoints;第二個 parent 已在 origin/main 上的(把 main 合進來)不算合回點
+  const A = 'a'.repeat(40)
+  const B = 'b'.repeat(40)
+  const gitMerges = (args) => {
+    if (args[0] === 'show') return { ok: true, stdout: JSON.stringify(head) }
+    if (args[0] === 'rev-list') return { ok: true, stdout: `${A} p1 ${'c'.repeat(40)}\n${B} p1 ${'d'.repeat(40)}\n` }
+    if (args[0] === 'merge-base') return { ok: args[2] === 'd'.repeat(40) }
+    if (args[0] === 'log' && args[1] === '-1') return { ok: true, stdout: `合回 ${args[3].slice(0, 1)} 包\n` }
+    return { ok: true, stdout: '' }
+  }
+  const recorded = { schemaVersion: 1, merges: [{ id: 'm1', at: '2026-12-07T00:00:00Z', version: '0.1.0-beta.161', merge: B, packages: [], ci: { runId: '1', firstReadback: 'success' } }] }
+  const wired = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitMerges, readFrozenList: () => head, readMergeLedger: () => recorded, version: '0.1.0-beta.161' })
+  assert.match(wired.mergePoints.reason, /第 1 個合回點 aaaaaaaa「合回 a 包」沒有紀錄/, 'A 沒有紀錄;B 的第二個 parent 在 origin/main 上(把 main 合進來)不算')
+  const wiredOk = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitMerges, readFrozenList: () => head, readMergeLedger: () => ({ ...recorded, merges: [...recorded.merges, { ...recorded.merges[0], id: 'm2', merge: A }] }), version: '0.1.0-beta.161' })
+  assert.equal(wiredOk.mergePoints.ok, true, '對照組:A 也記了')
+  const wrongVersion = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitMerges, readFrozenList: () => head, readMergeLedger: () => ({ ...recorded, merges: [...recorded.merges, { ...recorded.merges[0], id: 'm2', merge: A }] }), version: '0.1.0-beta.162' })
+  assert.match(wrongVersion.mergePoints.reason, /這一版 0\.1\.0-beta\.162/, '版號接得進來')
 })
 
 test('合併前停點的停點登記在機器正本:release-workflow.json 合併那一步 stops 有它、release-orchestrator 呼叫 defenseMergeStop', () => {

@@ -6,7 +6,8 @@
 // 本檔分兩層:純函式(判定,test-defense-health.mjs 用判定表測)與 readDefenseHealth(讀 GitHub / git / 本機,注入式)。
 // 只讀:每一個 GitHub 請求都是 GET。誰印:scripts/release-orchestrator.mjs printReport;誰擋:release:auto 合併前 ——
 // 每一種發現(排程升級、從沒成功過、量不到、假紅、零捕獲退場候選、技能到期、該由人看、凍結名單變長、合回點超預算 / 必修數連續上升 /
-// CI 第一次讀回連續沒綠、CI 時間餘裕)都要有一項未結待辦點名它的鍵,否則不合併(BL-313 閉合;判定 = defenseFindings + defenseMergeStop,
+// CI 第一次讀回連續沒綠、每個合回點有沒有紀錄、CI 時間餘裕)都要有一項未結待辦的 evidence 有一條整條等於它的鍵,否則不合併
+// (BL-313 閉合;點名 = openItemsNaming;判定 = defenseFindings + defenseMergeStop,
 // 停點登記在 infra/governance/release-workflow.json 合併那一步的 stops)。規則正本仍是 rule-placement.md「觸發層級」。
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
@@ -32,10 +33,22 @@ const OPEN_STATUSES = new Set(['open', 'in-progress', 'blocked'])
 const UNMEASURED_MONITOR_KINDS = new Set(['query-failed', 'unproven-empty', 'meta-unreadable', 'due-unknown'])
 const lower = (value) => String(value ?? '').toLowerCase()
 
-/** 未結待辦裡有點名 needle 的(整筆 JSON 文字包含它)。純函式。 */
+/**
+ * 未結待辦裡有點名 needle 的(整筆 JSON 文字包含它)。純函式。只剩舊的顯示用;合併前停不看它 —— 文字裡出現 ≠ 有人在處理
+ *(敘述、否定句、前綴相撞都會被算成點名,2026-12-07 cost 規格核對必修 2)。停不停看 openItemsNaming。
+ */
 export function openItemsMentioning(backlogItems, needle) {
   if (!Array.isArray(backlogItems) || !needle) return []
   return backlogItems.filter((item) => OPEN_STATUSES.has(item?.status) && JSON.stringify(item).includes(needle)).map((item) => item.id)
+}
+
+/**
+ * 點名(BL-313 閉合):未結待辦(open / in-progress / blocked)的 evidence 裡有一條**整條**(去頭尾空白)等於鍵。純函式。
+ * 不認子字串、不認前綴、不認 title / 敘述裡提到:寫鍵的那一條就是「我在處理這一項」的宣告,別的句子提到它不算。
+ */
+export function openItemsNaming(backlogItems, key) {
+  if (!Array.isArray(backlogItems) || !key) return []
+  return backlogItems.filter((item) => OPEN_STATUSES.has(item?.status) && Array.isArray(item.evidence) && item.evidence.some((entry) => typeof entry === 'string' && entry.trim() === key)).map((item) => item.id)
 }
 
 /**
@@ -89,9 +102,17 @@ export const FROZEN_LIST_FILES = ['scripts/gate-reachability-baseline.json']
  * → required-fixes-rising;CI 第一次讀回連續 DEFENSE_ESCALATE_NON_GREEN_STREAK 次沒綠 → ci-first-red(與排程升級同一個「連續 2 次」,
  * 出處 rule-placement.md T3;「3 點 = 連續上升兩次」是同一個 2 的 AI 換算)。0 筆 = 量不到(證明不了有在記)。
  */
-export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREEN_STREAK } = {}) {
+export function classifyMergePoints(ledger, { streak = DEFENSE_ESCALATE_NON_GREEN_STREAK, version = null, branchMerges = null } = {}) {
   if (!ledger || typeof ledger !== 'object' || !Array.isArray(ledger.merges)) return { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}`, findings: [], trend: [] }
-  if (!ledger.merges.length) return { ok: false, reason: `${MERGE_POINT_LEDGER} 0 筆 —— 證明不了合回點有在記(work-process.md「合回點」)`, findings: [], trend: [] }
+  // 每個合回點都要有一筆(「ledger 不是空的」≠「這個合回點有記」,M37):這條分支上每一個合回的 merge commit 都要有一筆 merge 等於它;
+  // 讀不到分支上的 merge commit = 量不到。另外這一版(release:status 的版號)至少要有一筆。
+  const recorded = new Set(ledger.merges.map((merge) => merge?.merge).filter(Boolean))
+  const gaps = []
+  if (branchMerges === null) gaps.push('讀不到這條分支的合回 merge commit,證明不了每個合回點都有紀錄')
+  else for (const [index, merge] of branchMerges.entries()) if (!recorded.has(merge.sha)) gaps.push(`第 ${index + 1} 個合回點 ${merge.sha.slice(0, 8)}「${String(merge.subject || '').slice(0, 40)}」沒有紀錄`)
+  if (version && !ledger.merges.some((merge) => merge?.version === version)) gaps.push(`這一版 ${version} 沒有任何合回點紀錄`)
+  if (!ledger.merges.length) gaps.unshift(`${MERGE_POINT_LEDGER} 0 筆`)
+  if (gaps.length) return { ok: false, reason: `${gaps.join(';')}(work-process.md「合回點」:每個合回點記一次)`, findings: [], trend: [] }
   const sumOf = (merge, pick) => { const values = (merge.packages || []).map(pick); return values.every(Number.isFinite) ? values.reduce((a, b) => a + b, 0) : null }
   const trend = ledger.merges.map((merge) => ({
     id: merge.id, at: merge.at,
@@ -138,10 +159,10 @@ export function frozenListGrowth({ file, base, head }) {
 }
 
 /**
- * 防線健康的每一項發現 → { kind, key, detail, trackedBy }(純函式;BL-313 閉合)。trackedBy = 未結待辦裡寫了那個鍵(或舊的點名寫法:
- * 排程 / workflow_run 的檔名、假紅的 job 名)的 id 陣列;待辦讀不到 = null。defenseMergeStop 依它判停。
- * 鍵的寫法:defense-health/<種類>/<對象>;零捕獲退場候選與 CI 時間餘裕是一整批交 /knowledge-prune 或拆 job 處理,鍵只到種類
- *(候選每次 PR CI 的觀察窗一移就換,逐 job 點名會每輪重開 —— AI 推導的粒度)。
+ * 防線健康的每一項發現 → { kind, key, detail, trackedBy }(純函式;BL-313 閉合)。trackedBy = 未結待辦的 evidence 裡有一條整條等於鍵的
+ * id 陣列(openItemsNaming;舊的「提到檔名 / job 名就算」已撤,2026-12-07);待辦讀不到 = null。defenseMergeStop 依它判停。
+ * 鍵的寫法:defense-health/<種類>/<對象>。一整批的發現鍵帶讀數(零捕獲 /<候選數>、CI 時間餘裕 /<job 數>、凍結名單 /<名單>/<長度>):
+ * 讀數一變,舊的點名就對不上、再停一次 —— 這就是點名的到期(沒有讀數的鍵點一次就永遠不停,2026-12-07 規格核對非必修 1)。
  */
 export function defenseFindings(health, backlogItems) {
   const findings = []
@@ -163,7 +184,7 @@ export function defenseFindings(health, backlogItems) {
     if (!health.falseReds?.ok) push('unmeasured', U('false-reds'), `假紅:${health.falseReds?.reason || '沒有讀回'}`)
     else for (const family of health.falseReds.families || []) push('false-red', `${FINDING_KEY_PREFIX}false-red/${family.job.replace(/\s*\(\d+\/\d+\)$/, '')}`, `假紅 ${family.job}:${family.count} 次`, family.job.replace(/\s*\(\d+\/\d+\)$/, ''))
     if (!health.zeroCatch?.ok) push('unmeasured', U('zero-catch'), `零捕獲:${health.zeroCatch?.reason || '沒有讀回'}`)
-    else if (health.zeroCatch.candidates?.length) push('zero-catch', `${FINDING_KEY_PREFIX}zero-catch`, `零捕獲退場候選 ${health.zeroCatch.candidates.length} 個(交 /knowledge-prune 判)`)
+    else if (health.zeroCatch.candidates?.length) push('zero-catch', `${FINDING_KEY_PREFIX}zero-catch/${health.zeroCatch.candidates.length}`, `零捕獲退場候選 ${health.zeroCatch.candidates.length} 個(交 /knowledge-prune 判)`)
     for (const item of health.aiSkills || []) {
       const skill = String(item.skill).replace(/^\//, '')
       if (item.state === 'due') push('skill-due', `${FINDING_KEY_PREFIX}skill-due/${skill}`, `/${skill} 到期:${item.reason}`)
@@ -178,7 +199,7 @@ export function defenseFindings(health, backlogItems) {
     if (!Array.isArray(lists)) push('unmeasured', U('frozen-lists'), '凍結名單沒有讀回')
     for (const list of lists || []) {
       if (!list.ok) push('unmeasured', U('frozen-lists'), list.reason)
-      for (const item of list.grew || []) push('list-growth', `${FINDING_KEY_PREFIX}list-growth/${item.list}`, `凍結名單 ${item.file} 的 ${item.list} 變長:${item.before} → ${item.now}`)
+      for (const item of list.grew || []) push('list-growth', `${FINDING_KEY_PREFIX}list-growth/${item.list}/${item.now}`, `凍結名單 ${item.file} 的 ${item.list} 變長:${item.before} → ${item.now}`)
     }
     const merges = health.mergePoints
     if (!merges?.ok) push('unmeasured', U('merge-points'), merges?.reason || '合回點紀錄沒有讀回')
@@ -188,14 +209,14 @@ export function defenseFindings(health, backlogItems) {
       if (!headroom?.ok) push('unmeasured', U('ci-headroom'), `CI 時間餘裕:${headroom?.reason || '沒有讀回'}`)
       else {
         const names = [...new Set([...(headroom.near || []).map((job) => job.name), ...(headroom.trend?.flagged || []).map((job) => job.name)])]
-        if (names.length) push('ci-headroom', `${FINDING_KEY_PREFIX}ci-headroom`, `CI 時間餘裕 ${names.length} 個 job 逼近或會碰到 timeout(例 ${names.slice(0, 3).join('、')})`)
+        if (names.length) push('ci-headroom', `${FINDING_KEY_PREFIX}ci-headroom/${names.length}`, `CI 時間餘裕 ${names.length} 個 job 逼近或會碰到 timeout(例 ${names.slice(0, 3).join('、')})`)
       }
     }
   }
   const seen = new Set()
   return findings.filter((item) => (seen.has(item.key) ? false : seen.add(item.key))).map(({ legacyNeedle, ...item }) => ({
     ...item,
-    trackedBy: Array.isArray(backlogItems) ? [...new Set([...openItemsMentioning(backlogItems, item.key), ...(legacyNeedle ? openItemsMentioning(backlogItems, legacyNeedle) : [])])].sort() : null,
+    trackedBy: Array.isArray(backlogItems) ? openItemsNaming(backlogItems, item.key).sort() : null,
   }))
 }
 
@@ -385,7 +406,7 @@ export function formatDefenseHealthLines(health) {
     if (!schedule.escalated.length) lines.push(`   ⓘ 排程升級:沒有連續 ${DEFENSE_ESCALATE_NON_GREEN_STREAK} 次以上沒綠的排程`)
     for (const item of schedule.escalated) {
       const tracked = !Array.isArray(item.trackedBy) ? '待辦讀不到,量不到有沒有人在處理'
-        : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : '沒有任何未結待辦點名它 —— release:auto 不合併,先開一項待辦(點名這支 workflow 檔)或修好'
+        : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : '沒有任何未結待辦點名它 —— release:auto 不合併,在未結待辦的 evidence 寫一條整條等於它的鍵(見下方)或修好'
       lines.push(`   ${item.trackedBy && !item.trackedBy.length ? '🚫' : '🔴'} 排程 ${item.file} 連續${item.lowerBound ? '至少' : ''} ${item.streak} 次沒綠(必處理):${tracked}`)
     }
     for (const item of schedule.unmeasured) lines.push(`   ⚠️ 排程 ${item.file}:量不到(${item.reason})`)
@@ -394,7 +415,7 @@ export function formatDefenseHealthLines(health) {
     if (item.verdict === 'unmeasured') lines.push(`   ⚠️ ${item.file} 該出手 vs 成功:量不到(${item.reason || '讀不到 run 清單'})`)
     else if (item.verdict === 'never-succeeded') {
       const tracked = item.trackedBy === null || item.trackedBy === undefined ? '待辦讀不到,量不到有沒有人在處理'
-        : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : '沒有任何未結待辦點名它 —— release:auto 不合併,先開一項待辦(點名這支 workflow 檔)或修好'
+        : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : '沒有任何未結待辦點名它 —— release:auto 不合併,在未結待辦的 evidence 寫一條整條等於它的鍵(見下方)或修好'
       lines.push(`   ${Array.isArray(item.trackedBy) && !item.trackedBy.length ? '🚫' : '🔴'} ${item.file} 該出手 ${item.shouldFire} 次、成功 0 次(最近 ${item.seen} 次觸發)—— 這道防線從沒成功過(必處理):${tracked}`)
     }
     else if (item.verdict === 'idle') lines.push(`   ⓘ ${item.file}:最近 ${item.seen} 次觸發都不需要出手`)
@@ -456,7 +477,7 @@ const parseJson = (response) => { try { return JSON.parse(response.text) } catch
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, ciHeadroom, now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, ciHeadroom, version = null, now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -545,10 +566,34 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   })
   let ledger = null
   try { ledger = readMergeLedger() } catch { ledger = null }
-  health.mergePoints = classifyMergePoints(ledger)
+  health.mergePoints = classifyMergePoints(ledger, { version, branchMerges: branchMergeCommits(git, ledger?.trackFrom ?? null) })
   if (ciHeadroom !== undefined) health.ciHeadroom = ciHeadroom
   health.findings = defenseFindings(health, backlogItems)
+  // 顯示用的舊欄位跟停點同一個判法(避免「處理中:BL-x」與停點列出同一項並存)
+  const trackedOf = (key) => health.findings.find((item) => item.key === key)?.trackedBy ?? (Array.isArray(backlogItems) ? [] : null)
+  for (const item of health.schedules?.escalated || []) item.trackedBy = trackedOf(`${FINDING_KEY_PREFIX}schedule/${item.file}`)
+  for (const item of health.shouldFire || []) if (item.verdict === 'never-succeeded') item.trackedBy = trackedOf(`${FINDING_KEY_PREFIX}never-succeeded/${item.file}`)
+  for (const family of health.falseReds?.families || []) family.trackedBy = trackedOf(`${FINDING_KEY_PREFIX}false-red/${family.job.replace(/\s*\(\d+\/\d+\)$/, '')}`)
   return health
+}
+
+/**
+ * 這條分支上合回別的分支的 merge commit(origin/main..HEAD 裡第二個 parent 不在 origin/main 上的;依時間由舊到新)。
+ * trackFrom = ledger 的起算點:它和它之前的 merge 不算(ledger 建立前的合回點沒有辦法記)。git 失敗 = null(量不到)。
+ */
+export function branchMergeCommits(git, trackFrom = null) {
+  const list = git(['rev-list', '--merges', '--reverse', '--parents', 'origin/main..HEAD'])
+  if (!list?.ok) return null
+  const merges = []
+  for (const line of list.stdout.split('\n').filter(Boolean)) {
+    const [sha, , second] = line.trim().split(/\s+/)
+    if (!second) continue
+    if (git(['merge-base', '--is-ancestor', second, 'origin/main'])?.ok) continue
+    if (trackFrom && git(['merge-base', '--is-ancestor', sha, trackFrom])?.ok) continue
+    const subject = git(['log', '-1', '--format=%s', sha])
+    merges.push({ sha, subject: subject?.ok ? subject.stdout.trim() : '' })
+  }
+  return merges
 }
 
 /**

@@ -756,7 +756,7 @@ test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 
   assert.equal(thrown.schedules, null, '丟錯 = 量不到,不是「沒有升級」')
   const src = readFileSync(resolve(ROOT, 'scripts/release-orchestrator.mjs'), 'utf8')
   const reportBlock = src.slice(src.indexOf('function printReport('), src.indexOf('function waitForRun('))
-  assert.match(reportBlock, /defenseHealthForReport\(observation\.repository, monitors, \{ ciHeadroom \}\)/, 'CI 時間餘裕交給防線健康(BL-313:每一項發現都要有人點名)')
+  assert.match(reportBlock, /defenseHealthForReport\(observation\.repository, monitors, \{ ciHeadroom, version: observation\.version \}\)/, 'CI 時間餘裕交給防線健康(BL-313:每一項發現都要有人點名)')
   assert.match(reportBlock, /formatDefenseHealthLines\(defenseHealth\)/)
   const statusBlock = src.slice(src.indexOf('export function buildFiveStepStatus('), src.indexOf('export function listReleaseTags('))
   assert.doesNotMatch(statusBlock, /defenseHealth/, '防線健康不進五步判定(只有 runner 合併前那一道)')

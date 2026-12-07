@@ -3453,7 +3453,7 @@ function readHumanDueRows() {
   return registry.defenses.filter(row => row?.humanDue)
 }
 
-export function defenseHealthForReport(repository, monitorsReadout, { read = readDefenseHealth, nowMs = Date.now(), ciHeadroom } = {}) {
+export function defenseHealthForReport(repository, monitorsReadout, { read = readDefenseHealth, nowMs = Date.now(), ciHeadroom, version = null } = {}) {
   if (defenseHealthCache && defenseHealthCache.repository === repository && nowMs - defenseHealthCache.at < MONITOR_CACHE_TTL_MS) {
     return defenseHealthCache.readout
   }
@@ -3480,6 +3480,8 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       readMergeLedger: () => readMergePointLedger(ROOT),
       readFrozenList: file => JSON.parse(readFileSync(resolve(ROOT, file), 'utf8')),
       ciHeadroom,
+      // 每個合回點都要有一筆:這一版的版號 + 這條分支上的合回 merge commit(defense-health classifyMergePoints)
+      version,
     })
     const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')
     defenseHealthCache = complete ? { repository, at: nowMs, readout } : null
@@ -3516,7 +3518,7 @@ function printReport(workflow, observation, json) {
   report.ciTimeoutHeadroom = ciHeadroom
   // 防線健康:每一項發現(排程升級、從沒成功過、量不到、假紅、零捕獲、技能到期、該由人看、凍結名單變長、合回點趨勢、CI 時間餘裕)
   // 沒有未結待辦點名它的鍵 → release:auto 合併前擋(見 executeAutomaticRelease 的 merge 段)
-  const defenseHealth = defenseHealthForReport(observation.repository, monitors, { ciHeadroom })
+  const defenseHealth = defenseHealthForReport(observation.repository, monitors, { ciHeadroom, version: observation.version })
   report.defenseHealth = defenseHealth
   if (json) console.log(JSON.stringify(report, null, 2))
   else {

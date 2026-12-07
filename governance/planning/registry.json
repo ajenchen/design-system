@@ -372,7 +372,7 @@
       "path": "governance/planning/2026-12-07-work-process-evidence-v11.md",
       "status": "reference",
       "executable": false,
-      "reason": "Measured-cost evidence behind the merge-point sentence changed in packages/design-system/ds-canonical/rules/work-process.md v11 (the per-merge-point measurement now has a writer, scripts/agent-token-readback.mjs, a home, governance/merge-points/ledger.json, and a reader, release:status defense health): reading the local transcripts of the 0.1.0-beta.161 session showed 51 subagents in 23 package groups, 12 with numeric budgets of which 5 were over and none read back at the time; provenance only, the rule itself lives in that file."
+      "reason": "Measured-cost evidence behind the merge-point sentence changed in packages/design-system/ds-canonical/rules/work-process.md v11 (the per-merge-point measurement now has a writer, scripts/agent-token-readback.mjs, a home, governance/merge-points/ledger.json, and a reader, release:status defense health that checks every merge commit on the branch has an entry): re-reading the local transcripts of the 0.1.0-beta.161 session up to 2026-12-07T02:42:22Z with the corrected attribution rules showed 51 subagents in 23 package groups; 4 of the 12 groups with numeric budgets exceeded them and none of it had been read back. Reference only; the rule lives in work-process.md."
     }
   ]
 }

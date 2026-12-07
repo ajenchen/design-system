@@ -4,10 +4,15 @@
 // 讀什麼:本機的對話紀錄(主 session 的 `<session>.jsonl`、子代理的 `<session>/subagents/agent-*.jsonl`;
 // 背景任務的 `tasks/*.output` 是指向同一份子代理紀錄的連結,直接給檔名也讀得到)。每一行是一筆 JSON;
 // 助手回覆的 `message.usage` 帶 input / output / 快取讀取 / 快取寫入 token。同一則回覆會分成好幾行(每個內容區塊一行),
-// 以 `message.id` 去重、取最後一行。牆鐘 = 該份紀錄第一筆到最後一筆的 `timestamp`。
+// 以 `message.id` 去重、取最後一行;**跨檔也去重**:fork 出來的子代理帶著父代理的歷史(同一批 id 出現在好幾份檔),
+// 照「主 session → spawnDepth 小的 → 大的」的順序讀,先讀到的那份算,後面的檔跳過(inherited 記幾則被跳過)。
+// 牆鐘 = 該份紀錄第一筆到最後一筆的 `timestamp`(含暫停);有跳過的檔只算它自己的回覆(抄來的歷史時間是父代理的)。
 // 派工預算 = 子代理第一則 user 訊息(派工 prompt)裡「派工預算:代理 <N> 個、花費 <上限>、牆鐘 <分鐘>」那一行
 //(寫法的出處:packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh 的派工預算段;規則正本 AGENTS.md「分診與預算」)。
-// 包名 = 派工 prompt 裡的「包名 <名字>」,沒寫就取子代理說明(meta.json description)冒號前那一段。
+// 包名與角色的規則見 packageOf / roleOf(派工 prompt 開頭優先 → fork 跟父代理 → 子代理說明);認不出 = 「(沒有包名)」,
+// 不猜;--record 遇到時間窗內認不出包的代理,要 --assign 指定(包名或 coordinator)才寫,否則不寫(讀不到 ≠ 0)。
+// 技能:助手回覆那一行的 `attributionSkill`(Claude Code 的紀錄欄位)= 這則回覆是哪一支技能在跑;同一份紀錄裡連續同一個值的回覆
+// 算一次執行,技能途中派出的子代理(同一個值、時間落在那次執行裡)併進那次執行。其他 provider 沒有這一欄 = 技能量不到。
 //
 // 「花費 <N> token」預設對照「新處理的 token」= input + output + 快取寫入(不含快取讀取);那一行寫了「四項合計」或「含快取讀取」
 // 就改對照四項合計。派工規則沒寫是哪一種 token,這個預設是 AI 推導:快取讀取是同一段上下文每回合重讀,隨上下文長度 × 回合數長,
@@ -24,10 +29,13 @@
 //   node scripts/agent-token-readback.mjs --transcript=<檔> [--transcript=<檔> …] [--json]
 //   合回點記一筆(寫 governance/merge-points/ledger.json;協調者合回步驟補必修數與 CI 第一次讀回):
 //   node scripts/agent-token-readback.mjs --session=<…> --record=<合回點代號> --version=<版號> \
-//     --packages=<包,包> --required-fixes=<包:數,包:數> --ci-run=<run id> --ci-first=<success|failure|…> [--ci-rounds=<到綠的 CI 輪數>] [--since=<ISO>]
+//     --packages=<包,包> --required-fixes=<包:數,包:數> --ci-run=<run id> --ci-first=<success|failure|…> [--ci-rounds=<到綠的 CI 輪數>]
+//     [--merge=<合回的 merge commit;省略 = HEAD,HEAD 不是 merge commit 就不寫>] [--assign=<代理 id 前綴>:<包名|coordinator>,…] [--since=<ISO>]
+//   技能一次執行的花費:node scripts/agent-token-readback.mjs --session=<…> --skills
 // 誰讀合回點紀錄:scripts/lib/defense-health.mjs(release:status 防線健康印趨勢;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠,
 // 沒有未結待辦點名它的鍵 → release:auto 合併前停)。
 
+import { spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -55,6 +63,7 @@ export function parseTranscriptLine(line) {
       .map((block) => block.input.file_path ?? block.input.notebook_path)
     return {
       kind: 'usage', id: message.id, at, model: typeof message.model === 'string' ? message.model : null, touched,
+      skill: typeof record.attributionSkill === 'string' && record.attributionSkill ? record.attributionSkill : null,
       usage: { input: num(u.input_tokens), output: num(u.output_tokens), cacheRead: num(u.cache_read_input_tokens), cacheWrite: num(u.cache_creation_input_tokens) },
     }
   }
@@ -89,26 +98,41 @@ export function parseBudgetLine(text) {
   }
 }
 
+/** 只看派工 prompt 開頭這麼多字:後文常引用別包的名字(例「src 包也在改 …」),會認錯。 */
+const PROMPT_HEAD = 600
+const NAME = '([A-Za-z][\\w.-]*)'
+
 /**
- * 派工 prompt / 子代理說明 → 包名;都沒有 = null。純函式。依序:prompt「包名 X」→ 說明「X: …」→「X package …」→「(Fable )Spec review of X」。
- * 這四種寫法是 0.1.0-beta.161 這個 session 50 支子代理說明的實際寫法;認不出的列「(沒有包名)」,不猜。
+ * 派工 prompt / 父代理 / 子代理說明 → { name, source };都認不出 = { name: null, source: null }。純函式。依序(先命中的算):
+ *   1. prompt 開頭「包名 X」             2. prompt 開頭「「X」包」          3. prompt 開頭「X 包的 / X 包實作者 / X 包核對者」
+ *   4. fork(meta.json 有 parentAgentId)跟父代理的包
+ *   5. 說明「X: …」/「X review: …」/「X package …」/「(Fable )spec review of X」/「X … implementer|reviewer」(X 是小寫開頭的一個字)
+ * 規則來自 0.1.0-beta.161 這個 session 57 支子代理的實際寫法;認不出的不猜(協調者層的調查 / 查證代理本來就沒有包)。
  */
-export function packageOf(promptText, description) {
-  const named = /包名\s*[::]?\s*([A-Za-z0-9][\w.-]*)/.exec(String(promptText ?? ''))
-  if (named) return named[1].replace(/[.,]+$/, '')
+export function packageOf(promptText, description, parentPackage = null) {
+  const head = String(promptText ?? '').slice(0, PROMPT_HEAD)
+  const fromPrompt = new RegExp(`包名\\s*[::]?\\s*${NAME}`).exec(head) ?? new RegExp(`「${NAME}」包`).exec(head) ?? new RegExp(`(?:^|[\\s,,。、])${NAME}\\s*包(?:的|實作者|核對者|再驗者)`).exec(head)
+  if (fromPrompt) return { name: fromPrompt[1].replace(/[.,]+$/, ''), source: 'prompt' }
+  if (parentPackage) return { name: parentPackage, source: 'parent' }
   const text = String(description ?? '')
-  const match = /^\s*([A-Za-z0-9][\w.-]*)\s*[::]/.exec(text) ?? /^\s*([A-Za-z0-9][\w.-]*) package\b/i.exec(text) ?? /^\s*(?:Fable )?spec review of ([A-Za-z0-9][\w.-]*)/i.exec(text)
-  return match ? match[1] : null
+  const match = /^\s*([a-z][\w.-]*)(?:\s+review)?\s*[::]/.exec(text) ?? /^\s*([A-Za-z][\w.-]*) package\b/i.exec(text)
+    ?? /^\s*(?:Fable )?spec review of ([A-Za-z][\w.-]*)/i.exec(text) ?? /^\s*([a-z][\w.-]*)\b.*\b(?:implementer|reviewer)\s*$/.exec(text)
+  return match ? { name: match[1], source: 'description' } : { name: null, source: null }
 }
 
-/** 這支代理是核對(規格核對 / 再驗 / 稽核)還是實作。純函式;只用來數「核對幾輪」,不參與預算判定。 */
-export function roleOf(description, promptText) {
+/**
+ * 這支代理是核對(規格核對 / 再驗 / 稽核)還是實作。純函式;數「核對幾輪」與實作 / 核對各自的花費用,不參與預算判定。
+ * 依序:派工 prompt 開頭「你是…實作者 / 核對者 / 再驗者」→ fork 跟父代理 → 說明關鍵字(implementer 先於 review / audit;
+ * 說明「trig2b: deep audit triggers」是實作者,只看說明會因 audit 判成核對)→ 預設實作。
+ */
+export function roleOf(description, promptText, parentRole = null) {
+  const head = String(promptText ?? '').slice(0, PROMPT_HEAD)
+  const said = /你是[^\n]{0,80}?(實作者|核對者|再驗者)/.exec(head)
+  if (said) return said[1] === '實作者' ? 'implement' : 'review'
+  if (parentRole) return parentRole
   const text = String(description ?? '')
   if (/implementer\b/i.test(text)) return 'implement'
-  if (/\bspec review(?:er)?\b|\breview(?:er)?\s*:|\breview of\b|re-verification|\baudit\b|^\s*verify\b/i.test(text)) return 'review'
-  const head = String(promptText ?? '').slice(0, 400)
-  if (/你是[^\n,,。]{0,60}實作者/.test(head)) return 'implement'
-  return /你是[^\n,,。]{0,60}核對者/.test(head) ? 'review' : 'implement'
+  return /\bspec review(?:er)?\b|\breview(?:er)?\s*:|\breview of\b|re-verification|\baudit\b|^\s*verify\b/i.test(text) ? 'review' : 'implement'
 }
 
 /**
@@ -123,8 +147,14 @@ export function categoryOf(touched, productPatterns) {
 }
 
 /** 逐行累加(同一則回覆以 id 去重、取最後一行)。since / until 只篩回覆的時間(ISO,含端點)。 */
-export function createUsageAccumulator({ since = null, until = null } = {}) {
+export function createUsageAccumulator({ since = null, until = null, claimed = null } = {}) {
   const byId = new Map()
+  const order = []
+  let inherited = 0
+  let outside = 0
+  const inheritedIds = new Set()
+  let ownFirstAt = null
+  let ownLastAt = null
   const touched = new Set()
   let firstAt = null
   let lastAt = null
@@ -136,11 +166,21 @@ export function createUsageAccumulator({ since = null, until = null } = {}) {
     add(entry) {
       if (!entry) return
       if (entry.kind === 'prompt' && prompt === null) prompt = entry.text
+      if (entry.at && !inWindow(entry.at)) { if (entry.kind === 'usage') outside += 1 }
       if (!entry.at || !inWindow(entry.at)) return
       if (firstAt === null || entry.at < firstAt) firstAt = entry.at
       if (lastAt === null || entry.at > lastAt) lastAt = entry.at
-      if (entry.kind === 'usage') { byId.set(entry.id, entry); for (const path of entry.touched || []) touched.add(path) }
+      if (entry.kind === 'usage') {
+        // 別份紀錄(先讀的主 session / 父代理)已經算過的回覆:跳過,不算花費、不算時間(fork 抄來的歷史)
+        if (claimed?.has(entry.id) && !byId.has(entry.id)) { if (!inheritedIds.has(entry.id)) { inheritedIds.add(entry.id); inherited += 1 } return }
+        if (!byId.has(entry.id)) order.push(entry.id)
+        byId.set(entry.id, entry)
+        for (const path of entry.touched || []) touched.add(path)
+        if (ownFirstAt === null || entry.at < ownFirstAt) ownFirstAt = entry.at
+        if (ownLastAt === null || entry.at > ownLastAt) ownLastAt = entry.at
+      }
     },
+    ids() { return [...byId.keys()] },
     result() {
       const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
       const models = new Set()
@@ -150,10 +190,48 @@ export function createUsageAccumulator({ since = null, until = null } = {}) {
       }
       tokens.total = TOKEN_FIELDS.reduce((sum, field) => sum + tokens[field], 0)
       tokens.fresh = tokens.input + tokens.output + tokens.cacheWrite
-      const wallMinutes = firstAt && lastAt ? Math.round((Date.parse(lastAt) - Date.parse(firstAt)) / 600) / 100 : null
-      return { replies: byId.size, tokens, models: [...models].sort(), firstAt, lastAt, wallMinutes, prompt, touched: [...touched].sort() }
+      const [from, to] = inherited ? [ownFirstAt, ownLastAt] : [firstAt, lastAt]
+      const wallMinutes = from && to ? Math.round((Date.parse(to) - Date.parse(from)) / 600) / 100 : null
+      // 技能執行:依第一次出現的順序,連續同一個 attributionSkill 的回覆算一次
+      const skillRuns = []
+      for (const id of order) {
+        const entry = byId.get(id)
+        const last = skillRuns[skillRuns.length - 1]
+        if (!entry.skill) { if (last) last.closed = true; continue }
+        if (last && !last.closed && last.skill === entry.skill) { addUsage(last.tokens, entry.usage); last.lastAt = entry.at; last.replies += 1 }
+        else skillRuns.push({ skill: entry.skill, firstAt: entry.at, lastAt: entry.at, replies: 1, tokens: addUsage(emptyTokens(), entry.usage) })
+      }
+      return { replies: byId.size, inherited, outside, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)) }
     },
   }
+}
+
+const emptyTokens = () => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 })
+function addUsage(tokens, usage) { for (const field of TOKEN_FIELDS) tokens[field] += usage[field]; return tokens }
+function finishTokens(run) {
+  const tokens = { ...run.tokens, total: TOKEN_FIELDS.reduce((sum, field) => sum + run.tokens[field], 0), fresh: run.tokens.input + run.tokens.output + run.tokens.cacheWrite }
+  return { ...run, tokens, wallMinutes: Math.round((Date.parse(run.lastAt) - Date.parse(run.firstAt)) / 600) / 100 }
+}
+
+/**
+ * 技能一次執行的花費(純函式)。runs = 各份紀錄的 skillRuns,各帶 { agent, isMain };主 session 的每一段 = 一次執行,
+ * 子代理的段若同一支技能、開始時間落在主 session 某一段之內 → 併進那一次(技能途中派出的子代理);落不進 = 自己算一次。
+ * estimates = { 技能: 清單 costSeconds }(failure-class-registry.json 的 skill:<名> 列,粗估)。
+ */
+export function skillExecutions(runs, estimates = {}) {
+  const main = runs.filter((run) => run.isMain).map((run) => ({ skill: run.skill, firstAt: run.firstAt, lastAt: run.lastAt, wallMinutes: run.wallMinutes, tokens: { ...run.tokens }, agents: [run.agent], subagentTokens: emptyTokens() }))
+  const executions = [...main]
+  for (const run of runs.filter((item) => !item.isMain)) {
+    const host = main.find((item) => item.skill === run.skill && run.firstAt >= item.firstAt && run.firstAt <= item.lastAt)
+    if (host) { addUsage(host.subagentTokens, run.tokens); host.agents.push(run.agent) }
+    else executions.push({ skill: run.skill, firstAt: run.firstAt, lastAt: run.lastAt, wallMinutes: run.wallMinutes, tokens: { ...run.tokens }, agents: [run.agent], subagentTokens: emptyTokens() })
+  }
+  return executions.map((item) => {
+    const all = addUsage(addUsage(emptyTokens(), item.tokens), item.subagentTokens)
+    const fresh = all.input + all.output + all.cacheWrite
+    const estimate = Number.isFinite(estimates[item.skill]) ? estimates[item.skill] : null
+    return { ...item, fresh, total: fresh + all.cacheRead, seconds: Math.round(item.wallMinutes * 60), estimateSeconds: estimate }
+  }).sort((a, b) => a.firstAt.localeCompare(b.firstAt))
 }
 
 /** 預算對實際(純函式):over = 超過的項目;unmeasured = 預算或實際讀不到的項目(不當成沒超)。 */
@@ -169,10 +247,11 @@ export function judgeBudget({ budget, tokens, wallMinutes }) {
   return { over, unmeasured, budget }
 }
 
-async function readTranscript(file, window) {
-  const accumulator = createUsageAccumulator(window)
+async function readTranscript(file, window, claimed = null) {
+  const accumulator = createUsageAccumulator({ ...window, claimed })
   const input = createReadStream(file, { encoding: 'utf8' })
   for await (const line of createInterface({ input, crlfDelay: Infinity })) accumulator.add(parseTranscriptLine(line))
+  if (claimed) for (const id of accumulator.ids()) claimed.add(id)
   return accumulator.result()
 }
 
@@ -183,21 +262,27 @@ function readMeta(file) {
 }
 
 /** 讀一份紀錄 → 一列代理(含包名、預算、預算對實際)。讀不到 = { error }。 */
-export async function readAgent(file, window = {}, productPatterns = []) {
+export async function readAgent(file, window = {}, productPatterns = [], { claimed = null, parents = new Map() } = {}) {
   let real
   try { real = realpathSync(file) } catch (error) { return { file, error: `讀不到:${error.message}` } }
   const meta = readMeta(real)
   let summary
-  try { summary = await readTranscript(real, window) } catch (error) { return { file, error: `讀不到:${error.message}` } }
+  try { summary = await readTranscript(real, window, claimed) } catch (error) { return { file, error: `讀不到:${error.message}` } }
   const budget = parseBudgetLine(summary.prompt)
+  const parent = meta.parentAgentId ? parents.get(String(meta.parentAgentId).replace(/^agent-/, '')) ?? null : null
+  const pkg = packageOf(summary.prompt, meta.description, parent?.package ?? null)
+  const id = basename(real).replace(/\.jsonl$/, '').replace(/^agent-/, '')
   const agent = {
-    file: real, id: basename(real).replace(/\.jsonl$/, ''), description: meta.description ?? null,
-    package: packageOf(summary.prompt, meta.description), role: roleOf(meta.description, summary.prompt), budget,
-    replies: summary.replies, tokens: summary.tokens, models: summary.models, category: categoryOf(summary.touched, productPatterns),
+    file: real, id, parentId: meta.parentAgentId ?? null, description: meta.description ?? null,
+    package: pkg.name, packageSource: pkg.source, role: roleOf(meta.description, summary.prompt, parent?.role ?? null), budget,
+    replies: summary.replies, inherited: summary.inherited, skillRuns: summary.skillRuns,
+    tokens: summary.tokens, models: summary.models, category: categoryOf(summary.touched, productPatterns),
     firstAt: summary.firstAt, lastAt: summary.lastAt, wallMinutes: summary.wallMinutes,
   }
   agent.judgement = judgeBudget(agent)
-  if (!summary.replies) agent.error = '0 則回覆帶 usage —— 證明不了這份紀錄讀得到花費,不當成 0'
+  // 時間窗外才有回覆 = 不屬於這一段(不列);整份都沒有回覆帶 usage = 讀不到花費(量不到,不當成 0)
+  if (!summary.replies && summary.outside) agent.outsideWindow = true
+  else if (!summary.replies) agent.error = '0 則回覆帶 usage —— 證明不了這份紀錄讀得到花費,不當成 0'
   return agent
 }
 
@@ -220,11 +305,12 @@ export function groupByPackage(agents) {
     for (const field of [...TOKEN_FIELDS, 'total', 'fresh']) group.tokens[field] += agent.tokens?.[field] ?? 0
     if (agent.firstAt && (!group.firstAt || agent.firstAt < group.firstAt)) group.firstAt = agent.firstAt
     if (agent.lastAt && (!group.lastAt || agent.lastAt > group.lastAt)) group.lastAt = agent.lastAt
-    group.budgets = [...(group.budgets ?? []), agent.budget]
+    // 子代理派出的子代理(fork 等)花的是父代理那份預算,不另算一份預算
+    group.budgets = [...(group.budgets ?? []), ...(agent.parentId ? [] : [agent.budget])]
     groups.set(name, group)
   }
   return [...groups.values()].map((group) => {
-    const budgets = group.budgets
+    const budgets = group.budgets ?? []
     const sum = (field) => (budgets.every((budget) => Number.isFinite(budget?.[field])) ? budgets.reduce((total, budget) => total + budget[field], 0) : null)
     const metrics = new Set(budgets.filter(Boolean).map((budget) => budget.metric))
     const budget = budgets.some(Boolean) ? { agents: group.agents.length, tokens: metrics.size > 1 ? null : sum('tokens'), metric: [...metrics][0] ?? 'fresh', wallMinutes: sum('wallMinutes') } : null
@@ -238,13 +324,17 @@ export function groupByPackage(agents) {
 export function subagentFiles(sessionFile) {
   const dir = join(dirname(sessionFile), basename(sessionFile).replace(/\.jsonl$/, ''), 'subagents')
   if (!existsSync(dir)) return []
-  return readdirSync(dir).filter((name) => /^agent-.+\.jsonl$/.test(name)).map((name) => join(dir, name)).sort()
+  // 父代理先讀(spawnDepth 小的先):跨檔去重時先讀到的那份算,fork 抄來的歷史歸父代理
+  const depth = (file) => { const meta = readMeta(file); return Number.isFinite(meta.spawnDepth) ? meta.spawnDepth : meta.parentAgentId ? 99 : 0 }
+  return readdirSync(dir).filter((name) => /^agent-.+\.jsonl$/.test(name)).map((name) => join(dir, name))
+    .map((file) => ({ file, depth: depth(file) })).sort((a, b) => a.depth - b.depth || a.file.localeCompare(b.file)).map((item) => item.file)
 }
 
 /** 合回點紀錄的形狀(純函式):錯誤字串陣列,空 = 對。release:status 讀之前也用它驗。 */
 export function validateLedger(ledger) {
   const errors = []
   if (!ledger || typeof ledger !== 'object' || ledger.schemaVersion !== 1 || !Array.isArray(ledger.merges)) return ['不是 { schemaVersion: 1, merges: [] }']
+  if (ledger.trackFrom !== undefined && ledger.trackFrom !== null && !/^[0-9a-f]{40}$/.test(String(ledger.trackFrom))) errors.push('trackFrom 要是 40 碼 commit 或 null')
   const ids = new Set()
   ledger.merges.forEach((merge, index) => {
     const where = `merges[${index}]`
@@ -252,6 +342,7 @@ export function validateLedger(ledger) {
     else if (ids.has(merge.id)) errors.push(`${where}.id「${merge.id}」重複`)
     else ids.add(merge.id)
     if (Number.isNaN(Date.parse(merge?.at))) errors.push(`${where}.at 不是時間`)
+    if (!/^[0-9a-f]{40}$/.test(String(merge?.merge ?? ''))) errors.push(`${where}.merge 要是合回的 merge commit(40 碼)—— 讀者靠它對「每個合回點都有一筆」`)
     if (!Array.isArray(merge?.packages) || !merge.packages.length) errors.push(`${where}.packages 要至少一包`)
     for (const [offset, pkg] of (merge?.packages ?? []).entries()) {
       const at = `${where}.packages[${offset}]`
@@ -267,7 +358,7 @@ export function validateLedger(ledger) {
 }
 
 /** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }。 */
-export function buildMergeEntry({ id, at, version, groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, coordinator }) {
+export function buildMergeEntry({ id, at, version, merge = null, groups, packageNames, requiredFixes, ciRunId, ciFirst, ciRounds = null, coordinator, coordinatorAgents = [], skills = [] }) {
   const missing = packageNames.filter((name) => !groups.some((group) => group.name === name))
   const packages = packageNames.map((name) => {
     const group = groups.find((item) => item.name === name)
@@ -286,7 +377,7 @@ export function buildMergeEntry({ id, at, version, groups, packageNames, require
       requiredFixes: Number.isInteger(fixes) ? fixes : null,
     }
   })
-  return { entry: { id, at, version: version ?? null, packages, coordinator: coordinator ?? null, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null } }, missing }
+  return { entry: { id, at, version: version ?? null, merge: merge ?? null, packages, coordinator: coordinator ?? null, coordinatorAgents, skills, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: Number.isInteger(ciRounds) ? ciRounds : null } }, missing }
 }
 
 const fmt = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
@@ -302,6 +393,10 @@ function printTable(agents, groups, coordinator) {
     for (const error of group.errors) console.log(`     ⚠️ ${error}`)
   }
   if (coordinator) console.log(`  協調者(主 session${coordinator.window ? `,${coordinator.window}` : ''}):合計 ${fmt(coordinator.tokens.total)}(output ${fmt(coordinator.tokens.output)});${coordinator.replies} 則回覆`)
+  const blind = agents.filter((agent) => !agent.package && agent.packageSource !== 'coordinator')
+  if (blind.length) console.log(`  ⚠️ 認不出包 ${blind.length} 支(--record 前要 --assign):${blind.map((agent) => `${agent.id.slice(0, 8)}「${agent.description ?? ''}」`).join('、')}`)
+  const inherited = agents.filter((agent) => agent.inherited)
+  if (inherited.length) console.log(`  跨檔去重:${inherited.map((agent) => `${agent.id.slice(0, 8)} 跳過 ${agent.inherited} 則(別份紀錄已算)`).join('、')}`)
   console.log(`  共 ${agents.length} 支代理`)
 }
 
@@ -316,42 +411,88 @@ function parseArgs(argv) {
   return out
 }
 
+/** failure-class-registry.json 的 skill:<名> 列 costSeconds(粗估);讀不到 = {}。 */
+function skillEstimates() {
+  try {
+    const registry = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8'))
+    return Object.fromEntries((registry.defenses || []).filter((row) => /^skill:/.test(row.id) && Number.isFinite(row.costSeconds)).map((row) => [row.id.slice(6), row.costSeconds]))
+  } catch { return {} }
+}
+
+function printSkills(executions) {
+  console.log('技能一次執行的花費(attributionSkill;主 session 同一支技能連續的回覆 = 一次,途中派出的子代理併入)')
+  if (!executions.length) console.log('  這段紀錄沒有任何回覆帶 attributionSkill —— 技能量不到(不是 0 次)')
+  for (const item of executions) {
+    const estimate = item.estimateSeconds === null ? '清單沒有估計' : `清單估 ${fmt(item.estimateSeconds)} 秒`
+    console.log(`  /${item.skill} ${item.firstAt}:新處理 ${fmt(item.fresh)}、四項合計 ${fmt(item.total)};牆鐘 ${fmt(item.seconds)} 秒(${estimate});代理 ${item.agents.join('、')}`)
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (!args.session && !args.transcripts.length) {
-    console.error('用法:node scripts/agent-token-readback.mjs --session=<主 session .jsonl> [--since=<ISO>] [--until=<ISO>] [--json] [--record=<合回點代號> …];見檔頭')
+    console.error('用法:node scripts/agent-token-readback.mjs --session=<主 session .jsonl> [--since=<ISO>] [--until=<ISO>] [--json] [--skills] [--record=<合回點代號> …];見檔頭')
     process.exit(2)
   }
   const window = { since: args.since || null, until: args.until || null }
-  const files = [...args.transcripts.map((file) => resolve(file)), ...(args.session ? subagentFiles(resolve(args.session)) : [])]
-  const { PRODUCT_VISIBLE } = await import('./release-orchestrator.mjs')
-  const agents = []
-  for (const file of [...new Set(files)]) agents.push(await readAgent(file, window, PRODUCT_VISIBLE))
-  const groups = groupByPackage(agents)
+  const claimed = new Set()
+  // 主 session 先讀:它的回覆先登記,fork 出來的子代理抄到的那段歷史不重算
   let coordinator = null
   if (args.session) {
-    const summary = await readTranscript(resolve(args.session), window)
-    coordinator = { replies: summary.replies, tokens: summary.tokens, firstAt: summary.firstAt, lastAt: summary.lastAt, window: window.since || window.until ? `${window.since ?? '…'} – ${window.until ?? '…'}` : null }
+    const summary = await readTranscript(resolve(args.session), window, claimed)
+    coordinator = { replies: summary.replies, tokens: summary.tokens, firstAt: summary.firstAt, lastAt: summary.lastAt, skillRuns: summary.skillRuns, window: window.since || window.until ? `${window.since ?? '…'} – ${window.until ?? '…'}` : null }
   }
+  const files = [...(args.session ? subagentFiles(resolve(args.session)) : []), ...args.transcripts.map((file) => resolve(file))]
+  const { PRODUCT_VISIBLE } = await import('./release-orchestrator.mjs')
+  const agents = []
+  const parents = new Map()
+  for (const file of [...new Set(files)]) {
+    const agent = await readAgent(file, window, PRODUCT_VISIBLE, { claimed, parents })
+    if (agent.id) parents.set(agent.id, { package: agent.package, role: agent.role })
+    if (!agent.outsideWindow) agents.push(agent)
+  }
+  // 協調者指定:--assign=<id 前綴>:<包名|coordinator>
+  const assignments = String(args.assign || '').split(',').map((pair) => pair.trim()).filter(Boolean).map((pair) => { const [prefix, name] = pair.split(':'); return { prefix: prefix.replace(/^agent-/, ''), name } })
+  const coordinatorAgents = []
+  for (const agent of agents) {
+    const hit = assignments.find((item) => agent.id?.startsWith(item.prefix))
+    if (!hit) continue
+    if (hit.name === 'coordinator') { coordinatorAgents.push(agent.id); agent.package = null; agent.packageSource = 'coordinator' }
+    else { agent.package = hit.name; agent.packageSource = 'assign' }
+  }
+  const groups = groupByPackage(agents.filter((agent) => agent.packageSource !== 'coordinator'))
+  const runs = [...(coordinator?.skillRuns || []).map((run) => ({ ...run, agent: 'main', isMain: true })), ...agents.flatMap((agent) => (agent.skillRuns || []).map((run) => ({ ...run, agent: agent.id?.slice(0, 8), isMain: false })))]
+  const executions = skillExecutions(runs, skillEstimates())
   if (args.record) {
     const packageNames = String(args.packages || '').split(',').map((name) => name.trim()).filter(Boolean)
     const requiredFixes = Object.fromEntries(String(args['required-fixes'] || '').split(',').filter(Boolean).map((pair) => { const [name, count] = pair.split(':'); return [name.trim(), Number(count)] }))
     if (!packageNames.length) { console.error('✗ --record 要帶 --packages=<這個合回點合回的包,逗號分隔>'); process.exit(2) }
+    // 時間窗內認不出包的代理:不指定就不寫(那段花費會從紀錄裡消失;讀不到 ≠ 0)
+    const unattributed = agents.filter((agent) => !agent.package && agent.packageSource !== 'coordinator' && agent.replies > 0)
+    if (unattributed.length) {
+      console.error(`✗ 合回點紀錄不寫:時間窗內 ${unattributed.length} 支代理認不出包(packageOf 規則見檔頭);用 --assign=<id 前綴>:<包名|coordinator> 指定:`)
+      for (const agent of unattributed) console.error(`  ${agent.id.slice(0, 8)} 「${agent.description ?? '沒有說明'}」新處理 ${fmt(agent.tokens?.fresh)}`)
+      process.exit(1)
+    }
+    const headIsMerge = (() => { const out = spawnSync('git', ['rev-list', '--parents', '-n', '1', 'HEAD'], { encoding: 'utf8' }); const parts = out.status === 0 ? out.stdout.trim().split(/\s+/) : []; return parts.length > 2 ? parts[0] : null })()
+    const mergeSha = args.merge ? spawnSync('git', ['rev-parse', '--verify', `${args.merge}^{commit}`], { encoding: 'utf8' }).stdout.trim() || null : headIsMerge
+    if (!mergeSha) { console.error('✗ 合回點紀錄不寫:HEAD 不是 merge commit,也沒有 --merge=<合回的 merge commit>(讀者靠它對每個合回點都有一筆)'); process.exit(1) }
     const ledgerFile = resolve(args.ledger || LEDGER_PATH)
     const ledger = JSON.parse(readFileSync(ledgerFile, 'utf8'))
     const { entry, missing } = buildMergeEntry({
-      id: String(args.record), at: new Date().toISOString(), version: args.version || null, groups, packageNames, requiredFixes,
+      id: String(args.record), at: new Date().toISOString(), version: args.version || null, merge: mergeSha, groups, packageNames, requiredFixes,
       ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']),
-      coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until } : null,
+      coordinator: coordinator ? { tokens: coordinator.tokens, since: window.since, until: window.until } : null, coordinatorAgents,
+      skills: executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds })),
     })
     const next = { ...ledger, merges: [...ledger.merges, entry] }
     const errors = validateLedger(next)
     if (errors.length) { console.error(`✗ 合回點紀錄不寫:\n  ${errors.join('\n  ')}`); process.exit(1) }
     writeFileSync(ledgerFile, `${JSON.stringify(next, null, 2)}\n`)
-    console.log(`✓ 已記一筆合回點「${entry.id}」到 ${ledgerFile}${missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
+    console.log(`✓ 已記一筆合回點「${entry.id}」(merge ${mergeSha.slice(0, 8)})到 ${ledgerFile}${missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
   }
-  if (args.json) console.log(JSON.stringify({ agents, packages: groups, coordinator }, null, 2))
-  else printTable(agents, groups, coordinator)
+  if (args.json) console.log(JSON.stringify({ agents, packages: groups, coordinator, skills: executions }, null, 2))
+  else { printTable(agents, groups, coordinator); if (args.skills) printSkills(executions) }
 }
 
 const invokedDirectly = (() => {
