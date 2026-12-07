@@ -10,7 +10,7 @@
   "contractDigest": "sha256:d80b855a5ac60a4408918dbcc63965be5a2a98fa1207e0d20bfc1d33cf484619",
   "files": [
     {
-      "hash": "sha256:4c335ecf6c06151b37e943cabe7b44581fe7dd29f32c840b50dabd5656a2af9b",
+      "hash": "sha256:c5c6115e6924b70f26984e454d6c2b6e1e7891511c7ec18cc526366410743bcb",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59114,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9bc9301a3e98bf6c90327c2bfae6f3921b47cdf002e6f9ba42c38161b59c2ba4",
+      "hash": "sha256:f3081835ecdfaccf0d51191a804a6821f1e60686d715f17f120b9bd325fc49ea",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141622,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:3a294f243dda6ba05390a28539e5a0993c3d61920ba4685bac66392429022fe2",
+  "inputDigest": "sha256:47f14b5c3fb86eebf308954888a13773a2658db85e5ed28f5ba8dce075e17861",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:8b87b59f975948a6abba29898dcc1604d96e0bbdc3f13080e246f720c9828c87",
+  "snapshotDigest": "sha256:01db28c3d7e98729dab8ab89cddc354ef6c88733fafb5c9e6b4876cd1dd70c93",
   "sources": [
     {
       "hash": "sha256:64e7c95812dcf4be27ff810cf5876f2c9b9d0febea7e231b7f5bd18f98265b20",
@@ -1044,12 +1044,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1fb471dec6c67c676887166bb54f745ceb417c02e85940d257ae0a9735da4127",
+      "hash": "sha256:b11d99beb6ba52e7299211042f8abf7d111ab117af4f0ebaa3a6e6b7046caf92",
       "id": "deep-audit-deterministic-plan",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/deep-audit-deterministic-plan.json",
-      "size": 22770,
+      "size": 22798,
       "type": "file"
     },
     {
@@ -1080,12 +1080,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4745d1cb81c936b71a0e53664a3bd45abb5f75505dd8c2648b129edd5a75e9c0",
+      "hash": "sha256:2d06f8c8e49569b5345c79842122bf6e5493e9637a718552199e4a120b5410b1",
       "id": "deep-audit-deterministic-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/test-run-deterministic-deep-audit.mjs",
-      "size": 33625,
+      "size": 33653,
       "type": "file"
     },
     {
@@ -3629,7 +3629,7 @@
         "scripts/generated/"
       ],
       "files": 926,
-      "hash": "sha256:72513cff8629c988738d3c9d5c0ff53d9edfba124f6a970517f7896ea9278442",
+      "hash": "sha256:d1b8bd77718312920e45ccc5266d47dd72ecc45cc257cc9c03e8d4200ba5b356",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
