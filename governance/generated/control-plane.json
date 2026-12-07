@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:24e949c8fa1a952b0fac5002bfe04adc2f02f157c9f9ae791eada395a6b969e3",
+      "hash": "sha256:b33b546fdbeb7e53ed8776a92c2d242b1c8cc994aefa26164fb5707bbdea6fd4",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -482,21 +482,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f7708db965820b6ca4699b5e69c20652881b7dd229c85eb6f3fed3cba71ec508",
+      "hash": "sha256:5881f86c7b7af7b5bdc0f2f0d2d1cf2b9f3f7957046e792c87bcc1fbf06fc561",
       "id": "deep-audit-coverage-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/test-verify-deep-audit-coverage.mjs",
-      "size": 50239,
+      "size": 50927,
       "type": "file"
     },
     {
-      "hash": "sha256:f6b71ce1540bc4481fb3b57582564f4e0998fd75f59719aae510847e83363d5a",
+      "hash": "sha256:c7b1538108930ed754d4c9a946570157970169203fbde2fd34efd61ee148a9f5",
       "id": "deep-audit-coverage-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/verify-deep-audit-coverage.mjs",
-      "size": 29351,
+      "size": 30440,
       "type": "file"
     },
     {
@@ -527,12 +527,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1cb90c652fd7143f189665765d86e09ef809d52a35cc0795a8479bfc012aa7b4",
+      "hash": "sha256:b9ebdc2c940cd4b0d8f3ae5659bcf1230eff6515ccc9651da05931132135d237",
       "id": "deep-audit-deterministic-runner",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/run-deterministic-deep-audit.mjs",
-      "size": 41386,
+      "size": 41572,
       "type": "file"
     },
     {
@@ -545,21 +545,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c2ac91cef141c1f37a4d5593c3f471390ba1f36e9c1ad3ac5d79b593c760482b",
+      "hash": "sha256:fd6ade6f4df7c49012f8bd1fcf05bd7df9eb16a4decc8e1b2d540417199b6c02",
       "id": "deep-audit-evidence-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/deep-audit-evidence-contract.mjs",
-      "size": 124778,
+      "size": 126027,
       "type": "file"
     },
     {
-      "hash": "sha256:19a3f621d1793835ee3413c17255c098c314f9bd5301a32017df81b24d6e6b1b",
+      "hash": "sha256:ffbd93d25060af6ba9fdf38f5667cd00c31dd3b200e2292b2e69d6a39e4de92c",
       "id": "deep-audit-evidence-contract-schema",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/schemas/deep-audit-evidence-contract.schema.json",
-      "size": 67351,
+      "size": 68356,
       "type": "file"
     },
     {
@@ -990,12 +990,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2a48912c3e6aba5d341f56cfc7a1cbced8a34cc887db599a9e230dfe3eb35324",
+      "hash": "sha256:1254f4cdeb01d556c5b9deb4117ea238f51733380b8a4a3b1eea3aa03b96beea",
       "id": "exact-gate-meta-test-baseline",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/audit-gate-meta-test-coverage.baseline.json",
-      "size": 1955,
+      "size": 1766,
       "type": "file"
     },
     {
@@ -1215,12 +1215,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:149e3605d976cc9059464b57fa676f6b1b3f022009285a60ef1b087007308140",
+      "hash": "sha256:a776e2f2136856caa171a1c22564c92ad0fbab6a4c8d7f9478e6a9b3c9f426c8",
       "id": "exact-provider-adapter-sync-entrypoint",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/sync-ds-canonical.mjs",
-      "size": 1856,
+      "size": 2629,
       "type": "file"
     },
     {
@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:361fa4f0852967fd5547be726f0964774ae682c6c850e300641f084a48083096",
+      "hash": "sha256:3c9e0149931c6cd42064b119075448c72293b32647ba9ea651a320c1a3cd6c46",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2709,8 +2709,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 63,
-      "hash": "sha256:c1c4b43205adca3bcc35c7c61fd6a9764196c0b77a127d1db92323b0e43ecb21",
+      "files": 64,
+      "hash": "sha256:22d18b331d01f25a137ea02fc45da1d102a3060c93e9b6405c416d7e6930ee62",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3085,7 +3085,7 @@
         "scripts/generated/"
       ],
       "files": 921,
-      "hash": "sha256:f9c0b5845977330a96636aa87af2af4e3fa3860221456ef9f7bdd3cf3e1896c9",
+      "hash": "sha256:32449adf24684d9adbf4c45044c14d72d39afdccd72a66f588c9bfd54b90c539",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

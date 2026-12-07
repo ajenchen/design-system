@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// @gate-contract(2026-12-07 BL-279 trig2b:從夜間 harness 接進 PR CI governance-control-plane)
+//   保證: 稽核 / 視覺寫證據的腳本(含 audit-hook-quality、consolidate-audit-material、dispatch-audit-dims)只寫進 git 目錄下的中立 runtime 證據區,
+//         刪掉 .claude 仍可用,證據目錄被換成指向外面的連結(下毒)時拒寫、一個位元都不寫出去
+//   紅: 任一支寫到中立證據區以外、刪 .claude 後壞掉、或接受下毒的連結(例 add-story-baseline 結束碼 0 或檔案寫到外面)→ 斷言失敗、exit 1
+//   綠: 每支都寫到中立證據區並拒絕下毒、exit 0;全在暫存夾具 repo 跑,不碰真 repo 的狀態目錄,重跑結果相同
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'

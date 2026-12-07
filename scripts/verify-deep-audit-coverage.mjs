@@ -6,6 +6,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from '
 import { dirname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  ciTreeBindingMatchesEvent,
   digestInventorySelection,
   loadActiveDeepAuditRun,
   stableStringify,
@@ -25,7 +26,7 @@ import {
   loadDeterministicDeepAuditPlan,
 } from './lib/deep-audit-deterministic-plan.mjs'
 import { loadHookEvidencePlan, selectFrozenHookInventory } from './lib/hook-evidence-plan.mjs'
-import { loadCiAttestationContext, mapPlanCommandsToCiSteps } from './lib/deep-audit-ci-attestation.mjs'
+import { loadCiAttestationContext, mapPlanCommandsToCiSteps, measureBaseAncestry } from './lib/deep-audit-ci-attestation.mjs'
 import {
   loadAuditCoverageTiers,
   loadWaivedSelfReviewBundle,
@@ -100,6 +101,15 @@ function validateCiAttestedReceipt(envelope, dim, active, planState, dimension, 
   if (!ciContext) fail(`deterministic dim ${dim} CI_ATTESTED receipt needs the repository CI context`)
   const ci = payload.ci
   if (ci.head !== active.manifest.head || ci.tree !== active.manifest.tree) fail(`deterministic dim ${dim} CI_ATTESTED receipt is bound to a different commit`)
+  // CI 驗的那棵樹 = 稽核的樹(lib/deep-audit-ci-attestation.mjs 接受規則 6):事件對得上綁定方式;pull_request 的祖先關係在本機重量,不信收據自述
+  const binding = ci.treeBinding
+  if (!ciTreeBindingMatchesEvent(ci)) {
+    fail(`deterministic dim ${dim} CI_ATTESTED ${ci.event} receipt ${['push', 'workflow_dispatch'].includes(ci.event) ? 'lacks a head-checkout tree binding' : ci.event === 'pull_request' ? 'lacks a base-ancestor tree binding' : 'does not check out the audited head'}`)
+  }
+  if (ci.event === 'pull_request') {
+    const ancestry = (ciContext.measureBaseAncestry ?? measureBaseAncestry)(active.repository, { event: 'pull_request', pull_requests: [{ head: { sha: ci.head }, base: { sha: binding.base } }] }, ci.head)
+    if (ancestry[binding.base] !== true) fail(`deterministic dim ${dim} CI_ATTESTED pull_request base ${binding.base} is ${ancestry[binding.base] === false ? 'not an ancestor of' : 'unmeasurable against'} the audited head —— CI verified a different merged tree`)
+  }
   if (ci.workflow !== ciContext.workflowFile || ci.repository !== ciContext.repository) fail(`deterministic dim ${dim} CI_ATTESTED receipt names a different workflow/repository`)
   if (ci.conclusion !== 'success') fail(`deterministic dim ${dim} CI_ATTESTED run did not succeed`)
   const mapping = mapPlanCommandsToCiSteps({ commands: planState.plan.commands, steps: ciContext.steps, packageScripts: ciContext.packageScripts })

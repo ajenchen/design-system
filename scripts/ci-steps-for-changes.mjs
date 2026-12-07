@@ -301,7 +301,9 @@ export const footprintHit = (file, fp) => {
 }
 
 // ── ci.yml → 步驟 ──────────────────────────────────────────────────────────
-export function ciSteps(doc) {
+// keepPrep:準備步驟(build:lib / build-storybook …)也列、指令不濾 —— 深度稽核讀 CI 結果時那幾條本身就是計畫裡的指令
+//(scripts/lib/deep-audit-ci-attestation.mjs;本機 --run 清單不要它們,預設照舊濾掉)
+export function ciSteps(doc, { keepPrep = false } = {}) {
   const steps = []
   for (const [jobKey, job] of Object.entries(doc?.jobs ?? {})) {
     const matrix = job?.strategy?.matrix ?? null
@@ -311,8 +313,8 @@ export function ciSteps(doc) {
     for (const step of jobSteps) {
       if (typeof step.run !== 'string') continue
       const lines = commandLines(step.run)
-      if (lines.length && lines.every((l) => PREP.some((re) => re.test(l)))) continue
-      const commands = lines.filter((l) => !PREP.some((re) => re.test(l)))
+      if (!keepPrep && lines.length && lines.every((l) => PREP.some((re) => re.test(l)))) continue
+      const commands = keepPrep ? lines : lines.filter((l) => !PREP.some((re) => re.test(l)))
       // workingDirectory / jobEnv / prep 給 --run 用:照 CI 的目錄與環境跑;prep = 這個 job 的準備步驟(本機要先做過)
       const workingDirectory = step['working-directory'] ?? job?.defaults?.run?.['working-directory'] ?? null
       const prep = [...new Set(jobSteps.flatMap((s) => commandLines(s.run).filter((l) => PREP.some((re) => re.test(l)))))]

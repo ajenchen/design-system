@@ -50,6 +50,13 @@ jobs:
           # 4 個 story 型別錯就是這樣溜過的(agent-panel logoState / dialog 缺 Story 型別)。
           npm run typecheck:stories
 
+      # 2026-12-07(BL-279 trig2b):根目錄的 production build(tsc -b && vite build)原本只在排程 a11y-and-size.yml 跑 —— 深度稽核 dim 50 的
+      # build-production-app 宣稱 PR CI,PR 卻只跑 apps/template 底下的 build(規格核對再驗 3.5)。只隨 commit 變的確定性檢查(rule-placement.md
+      # 「觸發層級」T4),本機 8 秒(上一步 tsc -b 已建好增量,這裡實際多的是 vite build);指令與 scripts/deep-audit-deterministic-plan.json 的
+      # build-production-app 逐字相同,深度稽核 --from-ci 讀這一步的結果、不在本機重跑。
+      - name: Root production app build
+        run: npm run --silent build
+
       - name: Verify the shipped Storybook manifest
         run: |
           npm run build-storybook
@@ -551,10 +558,11 @@ jobs:
           node scripts/test-exemption-expiry-invariant.mjs
           # 同一份「只在夜間可達」清單裡刻意沒接的(2026-11-20 逐支在 HEAD 上跑過;接紅閘等於讓每個 PR 一起紅,所以紅的先留在夜間、原因記在這裡):
           #   要瀏覽器 —— audit-consumer-a11y 的真瀏覽器對照(audit-a11y 2026-11-26 已接進 verify-browser-a11y;它的欠債清單判定表 2026-11-30 起在上面
-          #     「Registered test scripts nothing was running」跑 --decision-table)。要網路或本機環境 —— check-branch-protection(GitHub API)、check-src-republish(npm registry)、
-          #     check-codex-freshness(讀寫本機 ~/.codex 設定)。
-          #   工具 / 報告,不是閘 —— audit-hook-quality(寫 runtime 報告)、consolidate-audit-material、dispatch-audit-dims、prepare-deep-audit-run、
-          #     run-gate-meta-tests(夜間執行器本身);governance-check 是裝在 consumer repo 的閘,check-plugin-installed 是 consumer 安裝後的提示。
+          #     「Registered test scripts nothing was running」跑 --decision-table)。要網路或本機環境的真查 —— check-branch-protection(GitHub API)、
+          #     check-src-republish(npm registry)、check-codex-freshness(讀寫本機 ~/.codex 設定)—— 仍不在 PR;
+          #   工具 / 報告 —— audit-hook-quality、consolidate-audit-material、dispatch-audit-dims、prepare-deep-audit-run、run-gate-meta-tests、check-plugin-installed。
+          #   2026-12-07(BL-279 trig2b):上面兩類九支裡,除了 run-gate-meta-tests(夜間執行器本身)以外八支的配對 meta-test(不連網、注入假函式 / 本機夾具)改在 governance-control-plane 的
+          #   「Deterministic checks that used to run only in skills / weekly / hooks」每個 PR 跑,改壞它們的判法 PR 上就紅。
           #   audit-coverage-matrix 的主判定本來就在下面「Focused governance…」那一步經 governance-build-graph --check
           #     → generate-governance-metadata.mjs 跑(gate-reachability 看不到資料驅動的呼叫)。
 
@@ -3918,6 +3926,9 @@ jobs:
       # 每支搬之前在 main 樹上實測綠(會紅的先判真問題 / 量具:compile-stories 讀不懂同檔字面常數、code-quality-audit 行數差一
       # 與把 import type 算成循環 —— 三個都是量具,已修;既有欠債在各自的凍結名單,只准縮)。本機秒數(負載 6–12):
       # 全樹上限表約 31 秒、compile-stories 約 2 秒、code-quality 約 5 秒、plugin 1 秒、2-scenario 4 秒、fork-governance 75 秒、setup-governance 31 秒。
+      # 2026-12-07(trig2b):最後一行 sync-ds-canonical.mjs --check 與深度稽核計畫 canonical-mirror-freshness 逐字相同(--from-ci 要整行相等才讀得到;
+      # 本機 2 秒)。governance-build-graph --check 的 provider-adapters 階段也跑它,但那一步的成功不是「這條指令」的讀回。
+      # setup-governance 不改成計畫的 npm 別名:計畫還要「ℹ pass ≥ 1」,CI 讀回只有結束碼,改了也作不了證(scripts/lib/deep-audit-ci-attestation.mjs 接受規則 7)。
       - name: Deterministic checks that used to run only in skills / weekly / hooks(BL-279)
         run: |
           bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null
@@ -3927,10 +3938,27 @@ jobs:
           node scripts/test-2-scenario-architecture.mjs
           node scripts/test-fork-governance.mjs
           node --test scripts/test-setup-governance.mjs
+          node scripts/sync-ds-canonical.mjs --check
           # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能)
           node --test scripts/test-defense-health.mjs
-          # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點,--from-ci):對應 / 接受規則兩面、收據綁 commit、schema 形狀。約 3 秒。
+          # 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點,--from-ci):對應 / 接受規則兩面、收據綁 commit / 綁被驗的那棵樹、schema 形狀。約 3 秒。
           node --test scripts/test-deep-audit-ci-attestation.mjs
+          # 2026-12-07(BL-279 trig2b,凍結名單 nightlyOnly 9 支收掉 8 支):下面幾支是那 8 支的配對 meta-test,以前只在夜間 harness(run-gate-meta-tests)跑,
+          # 改壞它們要隔天才紅。全部不連網(注入的假函式 / 本機夾具),本機秒數(負載 45–88):hook-quality 4、branch-protection 1、
+          # codex-freshness 7 + 0、plugin-installed 0、src-republish 1、neutral-audit-evidence 3(consolidate-audit-material / dispatch-audit-dims)、
+          # verify-deep-audit-coverage 32(prepare-deep-audit-run;也守本包改的 CI_ATTESTED 驗收)。run-gate-meta-tests 的隔離測試刻意不接:
+          # gate-reachability 把「執行器可達」當成「它探索到的每支 meta-test 都可達」,PR 跑隔離測試 ≠ PR 跑整條夜間 lane(M37),接了會把全部
+          # 夜間 meta-test 誤算成 PR 可達。這個 job 不在 PR 關鍵路徑上
+          #(2026-12-07 main run 47612195089:本 job 205 秒、verify-static 600 秒)。三支的真查(GitHub API / npm registry / 本機 ~/.codex)仍不在 PR,
+          # 理由在 verify-static「Static gates that used to run only nightly」那一段的註解。
+          node scripts/test-audit-hook-quality.mjs
+          node scripts/test-check-branch-protection.mjs
+          node scripts/test-check-codex-freshness.mjs
+          node scripts/test-check-codex-freshness-authorization.mjs
+          node scripts/test-check-plugin-installed.mjs
+          node scripts/test-check-src-republish.mjs
+          node scripts/test-neutral-audit-evidence.mjs
+          node scripts/test-verify-deep-audit-coverage.mjs
 
   container-closed-git:
     name: Closed git inside the pinned Playwright container(Visual Regression 的執行環境)
