@@ -47,7 +47,7 @@ import { PIXEL_DIFF_PCT_BUDGET } from './lib/visual-audit-exit-policy.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:本 repo 路徑含中文,pathname 會留著百分號編碼(2026-09-22 實測 ENOENT)
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
-const CURATED = 'infra/governance/baseline/visual/curated'
+export const CURATED = 'infra/governance/baseline/visual/curated'
 const ARGS = process.argv.slice(2)
 const arg = (flag, fallback = null) => { const i = ARGS.indexOf(flag); return i >= 0 ? ARGS[i + 1] : fallback }
 const SELFTEST = ARGS.includes('--selftest')
@@ -130,7 +130,12 @@ export function slugifyStoryTitle(title) {
 export function buildStoryTitleIndex(storyFiles) {
   const index = new Map()
   for (const { path, source } of storyFiles) {
-    const m = /title:\s*['"`]([^'"`]+)['"`]/u.exec(source)
+    // 從 meta 起算(const meta … = / export default {):範例裡的 toast({ title: '…' }) 寫在 meta 前面時,
+    // 檔裡第一個 title: 不是 Storybook 標題(2026-12-07 實測 4 檔:DataTable / Dialog / Accordion 原則 / Empty 規格)
+    const anchor = /(?:const\s+meta\b[^=]*=|export\s+default\s*\{)/u.exec(source)
+    const re = /title:\s*['"`]([^'"`]+)['"`]/gu
+    re.lastIndex = anchor ? anchor.index : 0
+    const m = re.exec(source)
     if (!m) continue
     const dir = path.replace(/\/[^/]+\.stories\.tsx$/u, '')
     index.set(slugifyStoryTitle(m[1]), dir)
@@ -175,11 +180,13 @@ function selftest() {
     { path: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx', source: "const meta = { title: 'Design System/Patterns/Item Anatomy' }" },
     { path: 'packages/design-system/src/components/Select/select.stories.tsx', source: "title: 'Design System/Components/Select/展示'" },
     { path: 'packages/design-system/src/internal/SelectMenu/select-menu.stories.tsx', source: "title: 'Design System/Internal/SelectMenu/展示'" },
+    { path: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', source: "toast({ title: `已複製 SKU ${sku}` })\nconst meta: Meta<typeof DataTable> = { title: 'Design System/Components/DataTable/展示' }" },
   ])
   const cases = [
     ['design-system-components-fileviewer-展示--open-snapshot', 'packages/design-system/src/components/FileViewer'],
     ['design-system-patterns-item-anatomy--inline-action-hover-state', 'packages/design-system/src/patterns/element-anatomy'],
     ['design-system-components-select-展示--modes', 'packages/design-system/src/components/Select'],
+    ['design-system-components-datatable-展示--pinned-columns', 'packages/design-system/src/components/DataTable'],
     ['design-system-components-selectmenu-展示--x', null],
     ['design-system-components-doesnotexist-展示--x', null],
   ]
