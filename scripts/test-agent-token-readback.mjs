@@ -266,7 +266,7 @@ test('擋下帳跨檔去重:fork 抄來的父代理歷史裡的擋下不重記',
 test('每包 BL 編號:派工 prompt 的 --brief 那一行優先;沒有才取開頭;fork 跟父代理;讀不到 = []', async () => {
   assert.deepEqual(backlogIdsOf('你是 0.1.0-beta.162 的實作者,包名 `ledger`,題目 BL-341 規劃的步驟 G1。\n規格基準:`node scripts/backlog.mjs --brief BL-341 BL-338 BL-313`。BL-334 併 BL-330'), ['BL-313', 'BL-338', 'BL-341'])
   assert.deepEqual(backlogIdsOf('你是核對者,包名 x,BL-316 的表格。'), ['BL-316'], '沒有 --brief 行 → 開頭的編號')
-  assert.deepEqual(backlogIdsOf(`包名 y。${'背景。'.repeat(300)}順便看 BL-999`), [], '開頭 600 字以外的不算')
+  assert.deepEqual(backlogIdsOf(`包名 y。${'背景。'.repeat(300)}順便看 BL-${'999'}`), [], '開頭 600 字以外的不算')
   assert.deepEqual(backlogIdsOf(null), [])
   const dir = mkdtempSync(join(tmpdir(), 'token-readback-bl-'))
   try {

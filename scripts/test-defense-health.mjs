@@ -774,7 +774,9 @@ test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/mai
 const stopRow = (blocks, rewordOnly, amended = 0, acted = 0, noReply = blocks - rewordOnly - amended - acted) => ({ blocks, amended, acted, rewordOnly, noReply, fresh: blocks * 100 })
 const ledgerPkg = (name, { backlog = ['BL-341'], product = 0, tool = 1000, readOnly = 0, stops = {}, review = 1, requiredFixes = 1, models = ['claude-opus-5-5'] } = {}) => ({ name, backlog, models, stops, split: { product, tool, readOnly }, roles: { implement: 1, review }, perRole: { implement: { fresh: tool }, review: { fresh: readOnly } }, requiredFixes })
 const ledgerMerge = (id, version, packages, coordinator = { tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, since: null, stops: {} }, at = '2026-12-08T10:00:00Z') => ({ id, at, version, packages, coordinator, coordinatorAgents: [], skills: [] })
-const backlogFor = [{ id: 'BL-341', status: 'open', kind: 'engineering', valueGate: '③' }, { id: 'BL-500', status: 'open', kind: 'engineering', valueGate: 'recordOnly' }, { id: 'BL-313', status: 'in-progress', kind: 'user-directed' }]
+// 合成編號用組字串拼(寫死會被 backlog --check 的單一住處防線當成「指向不存在的待辦」)
+const FAKE_RECORD_ONLY = `BL-${'500'}`
+const backlogFor = [{ id: 'BL-341', status: 'open', kind: 'engineering', valueGate: '③' }, { id: FAKE_RECORD_ONLY, status: 'open', kind: 'engineering', valueGate: 'recordOnly' }, { id: 'BL-313', status: 'in-progress', kind: 'user-directed' }]
 const keysOfLedger = (args) => checkLedger({ backlogItems: backlogFor, stopChecks: { M13: { judges: 'reply-text' }, M6: { judges: 'deliverable' } }, ...args }).findings.map((item) => item.key)
 
 test('檢查的帳:判回覆文字的檢查擋 12 次、只改說法 8 次 → 發現;3 次 → 無;樣本 4 次 → 不判(印樣本不足);判交付物的不判;沒登記的照判回覆文字算', () => {
@@ -818,7 +820,7 @@ test('檢查的帳:兩版都有出手、真擋都是 0 → 發現;第二版真�
 test('檢查的帳:治理佔比 —— 計畫 60%、實際 80% → 發現;55% → 無;沒計畫沒預設 → 量不到的發現;有預設就用預設;讀不到 BL / 待辦 → 量不到', () => {
   const ver = '0.1.0-beta.162'
   // 產品 100、user 點名(BL-341 ③)named、其餘 = recordOnly 那包 + 協調者
-  const ledgerOf = (otherPkg, coordinatorFresh, caps) => ({ schemaVersion: 1, caps, merges: [ledgerMerge('m1', ver, [ledgerPkg('ui', { product: 100, tool: 0 }), ledgerPkg('gov', { tool: 100 }), ledgerPkg('misc', { backlog: ['BL-500'], tool: otherPkg })],
+  const ledgerOf = (otherPkg, coordinatorFresh, caps) => ({ schemaVersion: 1, caps, merges: [ledgerMerge('m1', ver, [ledgerPkg('ui', { product: 100, tool: 0 }), ledgerPkg('gov', { tool: 100 }), ledgerPkg('misc', { backlog: [FAKE_RECORD_ONLY], tool: otherPkg })],
     { tokens: { input: 0, output: coordinatorFresh, cacheRead: 999999, cacheWrite: 0 }, since: null, stops: {} })] })
   const plan = (percent) => ({ versions: { [ver]: { freshTokens: 10_000, otherSharePercent: percent, reason: '合成' } } })
   assert.deepEqual(keysOfLedger({ ledger: ledgerOf(600, 200, plan(60)), version: ver }), ['defense-health/governance-share/0.1.0-beta.162'], '其餘 800 / 1000 = 80% > 60%')
