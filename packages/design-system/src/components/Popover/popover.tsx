@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { Button } from "@/design-system/components/Button/button"
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, capHeight, coverAnchorHidden, coverAnchorPosition, sideFallbackPlacement, type OverlayAlign, type OverlayPlacement, type OverlaySide } from "@/design-system/tokens/elevation/overlay-geometry"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
@@ -298,6 +298,82 @@ interface PopoverContentProps extends React.ComponentPropsWithoutRef<typeof Popo
 }
 
 /**
+ * 左右側浮層兩側都放不下時改擺(2026-12-08 BL-351;`popover.spec.md`「左右兩側都放不下」;算式 `overlay-geometry.ts` `sideFallbackPlacement`)。
+ * Radix 的碰撞只會翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.4.1 dist/index.mjs:149-157),中介層不外露 —— 所以由這裡量
+ * 「錨點矩形 + 浮層寬與自然高 + 視窗」,判定要換一側或推回時改交給 Radix 的 `side` / `align` / `sideOffset`,其餘(上下側的高度上限、對齊軸推回)照 Radix。
+ * 首選側或對側放得下 → 回 consumer 傳的值原樣(畫面與改前相同)。只在 side 是 left / right、沒開 coverAnchor、沒關 avoidCollisions 時作用;
+ * 其餘浮層不掛任何監聽。判定只看錨點、浮層寬、自然高與視窗(都與改到哪一側無關),所以不會來回跳。
+ * 何時重判:內容掛上的那一刻(提交階段,畫出來之前)、Radix 每次重算位置(寫在外殼 style 上 —— 捲動、縮放視窗、錨點或浮層變大小都會)、浮層自己變大小、視窗縮放。
+ */
+function useSideFallback({ enabled, side, align, sideOffset, padding, registry }: {
+  enabled: boolean; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding: number; registry: ReturnType<typeof useOverlayAnchorRegistry>
+}) {
+  const [placement, setPlacement] = React.useState<OverlayPlacement | null>(null)
+  const latest = React.useRef({ enabled, side, align, sideOffset, padding, registry })
+  latest.current = { enabled, side, align, sideOffset, padding, registry }
+  const release = React.useRef<(() => void) | null>(null)
+  const nodeRef = React.useRef<HTMLElement | null>(null)
+  const evaluate = React.useCallback(() => {
+    const node = nodeRef.current
+    const o = latest.current
+    const anchor = o.enabled && node?.isConnected ? anchorRectOf(o.registry) : null
+    // 錨點沒有版面(量到 0×0)時不拿來做決定(overlay-geometry.ts OVERLAY_HIDE_WHEN_DETACHED)
+    const next = node && anchor && (anchor.width > 0 || anchor.height > 0)
+      ? sideFallbackPlacement({ anchor, size: { width: node.offsetWidth, height: naturalHeightOf(node) }, viewport: viewportOf(node), side: o.side, align: o.align, sideOffset: o.sideOffset, padding: o.padding })
+      : null
+    setPlacement((prev) => (prev === next || (prev && next && prev.side === next.side && prev.align === next.align && prev.sideOffset === next.sideOffset) ? prev : next))
+  }, [])
+  const attach = React.useCallback((node: HTMLElement | null) => {
+    release.current?.()
+    release.current = null
+    nodeRef.current = node
+    if (!node || !latest.current.enabled) return
+    const win = node.ownerDocument.defaultView
+    const wrapper = node.parentElement
+    const onChange = () => evaluate()
+    const moved = new MutationObserver(onChange)
+    if (wrapper) moved.observe(wrapper, { attributes: true, attributeFilter: ["style"] })
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onChange)
+    resized?.observe(node)
+    win?.addEventListener("resize", onChange)
+    release.current = () => { moved.disconnect(); resized?.disconnect(); win?.removeEventListener("resize", onChange) }
+    evaluate()
+  }, [evaluate])
+  // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣
+  React.useLayoutEffect(() => {
+    if (!enabled) { release.current?.(); release.current = null; setPlacement(null); return }
+    if (nodeRef.current && !release.current) attach(nodeRef.current)
+    else evaluate()
+  }, [enabled, side, align, sideOffset, padding, attach, evaluate])
+  React.useEffect(() => () => { release.current?.() }, [])
+  return { placement: enabled ? placement : null, attach }
+}
+
+/** 定位用的錨點矩形:同 Radix 的取法 —— PopoverAnchor 的 virtualRef → PopoverAnchor 元素 → 觸發點 */
+function anchorRectOf(registry: ReturnType<typeof useOverlayAnchorRegistry>): DOMRect | null {
+  if (!registry) return null
+  const virtual = registry.virtualAnchor.current?.current as MeasurableSource | null | undefined
+  if (virtual?.getBoundingClientRect) return virtual.getBoundingClientRect()
+  const node = registry.anchor.current ?? registry.trigger.current
+  return node ? node.getBoundingClientRect() : null
+}
+
+/** 視窗 = 碰撞邊界(Radix 沒給 collisionBoundary 時 floating-ui 用的版面視窗,不含捲軸) */
+function viewportOf(node: HTMLElement) {
+  const root = node.ownerDocument.documentElement
+  return { width: root.clientWidth, height: root.clientHeight }
+}
+
+/** 不設高度上限時的高(同一個工作階段內暫時拿掉 max-height 量完放回,畫面不會畫出中間狀態;不改 React 管的值) */
+function naturalHeightOf(node: HTMLElement): number {
+  const previous = node.style.maxHeight
+  node.style.maxHeight = "none"
+  const height = node.offsetHeight
+  node.style.maxHeight = previous
+  return height
+}
+
+/**
  * coverAnchor 時交給 Radix 的擺法:浮層左上角 = 虛擬錨點的左下角(= 算好的位置),推回由我們算(見 PopoverAnchor 上方「蓋在錨點上」)。
  * `hideWhenDetached: false`:Radix 拿到的是虛擬矩形、不是錨點,不讓它判「錨點看不到」;改由 DS 對真的錨點判(`coverAnchorHidden`,內容掛 `data-cover-anchor-hidden`)。
  */
@@ -322,7 +398,7 @@ const POPOVER_SURFACE_CLASS = [
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   PopoverContentProps
->(({ className, style, width, minWidth, maxHeight, coverAnchor = false, align = "center", sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, onPointerDownOutside, onPointerDownCapture, onEscapeKeyDown, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, ...props }, ref) => {
+>(({ className, style, width, minWidth, maxHeight, coverAnchor = false, side = "bottom", align = "center", sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, onPointerDownOutside, onPointerDownCapture, onEscapeKeyDown, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, ...props }, ref) => {
   const titleId = React.useId()
   const [hasTitle, setHasTitle] = React.useState(false)
   const titleContext = React.useMemo<PopoverTitleContextValue>(
@@ -371,17 +447,25 @@ const PopoverContent = React.forwardRef<
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
   // 蓋在錨點上時不經它(上方 coverAwareAnchorOf 另判)
   const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding)
+  // 左右側兩側都放不下 → 改擺(上方 useSideFallback;popover.spec.md「左右兩側都放不下」)。collisionPadding 給逐邊物件 = consumer 自訂碰撞,不介入
+  const sideFallback = useSideFallback({
+    enabled: !coverAnchor && avoidCollisions && (side === "left" || side === "right") && typeof collisionPadding === "number",
+    side, align, sideOffset, padding: typeof collisionPadding === "number" ? collisionPadding : OVERLAY_COLLISION_PADDING, registry: anchorRegistry,
+  })
+  const attachSideFallback = sideFallback.attach
+  const placement = sideFallback.placement
   const innerRef = React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
     attachExitFocus(node)
     attachLayer(node)
     attachDroppedPress(node)
     attachAnchorVisibility(node)
+    attachSideFallback(node)
     // 蓋在錨點上:PopoverAnchor 的虛擬錨點在定位計算的那一刻讀這個節點的尺寸(見 PopoverAnchor 上方「蓋在錨點上」)
     if (anchorRegistry) anchorRegistry.coverContent.current = node && coverRef.current ? node : null
     if (typeof ref === 'function') ref(node)
     else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-  }, [ref, attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, anchorRegistry])
+  }, [ref, attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry])
   // 開發期提醒:coverAnchor 的位置由 PopoverAnchor 的虛擬錨點算,沒有它就只是一般擺法(Anchor 的登記在 layout effect,這裡讀得到)
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production' && coverAnchor && anchorRegistry && !anchorRegistry.virtualAnchor.current) {
@@ -404,9 +488,13 @@ const PopoverContent = React.forwardRef<
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           ref={composedRef}
-          align={align}
-          sideOffset={sideOffset}
+          // 首選側與對側都放得下 → consumer 傳的值原樣;都放不下 → 改擺(useSideFallback),內容掛 data-side-fallback = 改到哪一側
+          side={placement?.side ?? side}
+          align={placement?.align ?? align}
+          sideOffset={placement?.sideOffset ?? sideOffset}
+          avoidCollisions={avoidCollisions}
           collisionPadding={collisionPadding}
+          data-side-fallback={placement?.side}
           // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
           hideWhenDetached={hideWhenDetached}
           // 控制項大小跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;lib/overlay-density.tsx):

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8」 sha:7f19a451c22a
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」 sha:acb50d29f904
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8」 sha:50429175a6b7
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」 sha:45f410c8992a
+ * @implements-reviewed 2026-12-08: 兩段多了「左右兩側都放不下」(BL-351,左右側浮層兩側都放不下改到上下 / 推回)與「Viewport 邊緣」那條的指標;蓋在錨點上(coverAnchor 不介入那條)與錨點看不看得到的規則一字未改,本閘判定不用改
  * @gate-contract
  *   保證: `PopoverContent coverAnchor`(蓋在錨點上 / 展開型;`packages/design-system/src/components/Popover/popover.spec.md`「蓋在錨點上(展開型)」)
  *         的浮層,畫面上:

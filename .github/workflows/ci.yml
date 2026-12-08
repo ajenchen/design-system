@@ -2705,6 +2705,15 @@ jobs:
           # Chromium 由上一步第一行裝(每個 job 只裝一次,ci-workflow-scope 斷言);裝失敗時兩步都紅(起不了瀏覽器 = 紅,GOVERNANCE_BROWSER_REQUIRED)。
           npm run test:calendar-toolbar-parts
 
+      - name: Calendar event detail stays in viewport (browser)
+        if: always() && matrix.shard == '0/3'
+        run: |
+          # 行事曆事件詳情浮層挑有空間的一側長、整塊留在視窗內(2026-12-08 BL-351;popover.spec.md「左右兩側都放不下」):
+          # 月 / 週 / 日 × 6 種視窗(390×844 / 768×1024 / 1024×600 / 1280×600 / 1366×768 / 1440×700),點開四角與中間的事件與 user 點名的
+          # 週檢視「v2.0 發布週」,量四邊離視窗 ≥ 8、開在規格順序的那一側(右 → 左 → 下 → 上 → 空間最大再推回)、比可用高還高時內文會捲。
+          # 用上一步建好的 storybook-static;Chromium 由本 job 第一個瀏覽器步驟裝。
+          node scripts/calendar-detail-viewport-invariant.mjs
+
   verify-browser-sidebar-keyboard:
     # 2026-11-05 拆自 verify-browser-field-dialog-steps(照主題拆平行 job、不調高上限,上限沿用原 job 的 25;同 2026-10-14 待辦總帳 G10 的拆法)。
     # 原 job 三次 CI 實測 24.6(108a736f)/ 24.1(ac05777d)/ 25.3(4f692d17,撞上限被取消)分;本 job 只跑側欄鍵盤一支,
