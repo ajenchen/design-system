@@ -9,6 +9,7 @@
 #   C.4 row slot handcraft(原 check_row_slot_handcraft,P0 BLOCK exit 2)
 #   C.5 弱化 icon hover 階梯(2026-07-30 user 拍板,P0 BLOCK exit 2)
 #   C.6 selected token 狀態語意(2026-08-11 user 拍板,P0 BLOCK exit 2)
+#   C.8 Empty 上下手寫(P0 BLOCK exit 2,2026-12-08 BL-357)
 #
 # Why merge:皆 element-anatomy / overlay-surface SSOT 消費紀律 invariant,共用 INPUT
 # parsing + tsx filter,散裝是 M17 違反(同一份 SSOT 散在多支 hook)。
@@ -29,6 +30,7 @@
 #   C.4: `// @row-slot-handcraft-allow: <reason>`(any line)
 #   C.5: `// @hover-ramp-allow: <reason>`(any line)
 #   C.6: `// @token-state-allow: <reason>`(any line)
+#   C.8: `@empty-placement-ok: <reason>`(Empty 標籤或只包著它的那一層標籤所在的行、或上一行;JSX 裡寫成 {/* … */})
 #   (2026-11-27 r72:C.1 / C.2 / C.4 / C.5 / C.6 / C.7 的豁免一律要「冒號 + 理由」才算 —— 以前檔內只要出現標記字串就放行,
 #    空理由、只在說明文字裡提到標記名也過;C.3 本來就要冒號。理由必填、空理由照擋)
 #
@@ -38,6 +40,7 @@
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
 # @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
 # @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
+# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中」 sha:dce20ff58ef4
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -475,6 +478,219 @@ EOF
         fi
         ;;
     esac
+    ;;
+esac
+
+# ── C.8 Empty 上下手寫(P0 BLOCK exit 2;2026-12-08,BL-357)──────────────────────────
+# 規則:empty.spec.md「垂直定位(DS 擺,消費端不寫上下 class)」—— Empty 外面的上下由 DS 擺:
+#   無框 `placement="page"`、有框撐滿 `placement="framed"`、DataTable emptyState / DialogBody / SheetBody 不傳(容器擺)。
+#   起因:user 2026-12-08 回報下游 AI 用 Empty 時上下間距常跟規格不一樣(不只 workspace);修前規格把外面的上下交給消費端,
+#   值只住散文,DS 自己的範例也各寫一份(py-12 / py-6 / 手寫置中包層)。
+# 判法(perl 掃 JSX,剝註解但保留位置;C.2 已依賴 perl,缺 perl 同樣 fail-closed 擋):
+#   (1) 每個 <Empty …> 標籤自己的 className(含 cn(…) / 條件式裡的字串;Tailwind 前綴 md: / ! / - 先剝掉):
+#       上下內距 / 外距 p py pt pb pbs pbe m my mt mb mbs mbe(值 0 除外)、gap / gap-y / space-y(值 0 除外)、
+#       h / min-h / max-h(值 0 / auto / none 除外)、justify-center / place-content-center / self-center / place-self-center。
+#   (2) 第一個子元素就是 Empty 的那一層(前面只有空白 / 空的 {} / `{cond &&` / `{cond ?`):
+#       讓 Empty 上下置中的 class —— 直欄 flex:justify-center / place-content-center;橫列 flex:items-center / place-items-center;
+#       grid:items-center / place-items-center / content-center / place-content-center;其他:content-center / place-content-center。
+#       那一層是小寫 DOM 元素、又沒有框(沒有 border / border-N / shadow / ring)時,上下內距 / 外距(同 (1) 的清單)也擋。
+#       大寫元件(ScrollArea / TabsContent / DialogBody …)與有框的那一層只判置中:內距是元件或框自己的。
+#   看不到:Empty 經變數傳進容器(DataTable 內部 `{emptyContent}`)、標籤屬性裡的 JSX(`emptyState={<div …><Empty/></div>}` 的外層;
+#   Empty 自己那段 (1) 仍判)、Edit 片段沒帶到的外層。
+# 豁免:Empty 標籤或那一層標籤所在的行、或它的上一行寫 `@empty-placement-ok: <reason>`(冒號 + 理由)。
+# 範圍:所有 .tsx(DS 與產品同一支);*.test.* / *.spec.tsx 不判(測試要驗 className 合併)。
+case "$FILE_PATH" in
+  *.test.*|*.spec.tsx) ;;
+  *)
+    if grep -qE '<Empty([^A-Za-z0-9_.]|$)' <<<"$NEW_CONTENT"; then
+      if ! command -v perl >/dev/null 2>&1; then
+        echo '🚨 check_pattern_invariants: required interpreter perl is unavailable — C.8 gate cannot run(fail-closed)' >&2
+        exit 2
+      fi
+      C8_OUT=$(printf '%s' "$NEW_CONTENT" | perl -0777 -ne '
+        use strict;
+        my $orig = $_;
+        my $src = $orig;
+        # 剝註解:換成等長空白(位置與行號都對得上);豁免標記另外對原文判
+        $src =~ s{/\*.*?\*/}{ (my $m = $&) =~ s/[^\n]/ /g; $m }gse;
+        $src =~ s{^([ \t]*)(//[^\n]*)}{ $1 . (" " x length($2)) }gme;
+        my @lines = split /\n/, $orig, -1;
+        my $len = length $src;
+        my @hits;
+        my $line_of = sub { my $s = substr($src, 0, $_[0]); return ($s =~ tr/\n//) + 1 };
+        my $has_marker = sub {
+          my ($from, $to) = @_;
+          $from = 1 if $from < 1;
+          for my $n ($from .. $to) {
+            my $l = $lines[$n - 1];
+            next unless defined $l;
+            return 1 if $l =~ /\@empty-placement-ok:[ \t]*[^\s*]/;
+          }
+          return 0;
+        };
+        # 從標籤名後一路找到開標籤結尾的 >(跳過引號與 {…} 裡的 >)
+        my $tag_end = sub {
+          my $i = $_[0];
+          my ($depth, $quote) = (0, "");
+          while ($i < $len) {
+            my $c = substr($src, $i, 1);
+            if ($quote ne "") { $quote = "" if $c eq $quote && substr($src, $i - 1, 1) ne "\\"; $i++; next }
+            if ($c eq "\"" || $c eq "\x27" || $c eq "\x60") { $quote = $c; $i++; next }
+            if ($c eq "{") { $depth++; $i++; next }
+            if ($c eq "}") { $depth-- if $depth > 0; $i++; next }
+            last if $c eq ">" && $depth == 0;
+            $i++;
+          }
+          return $i;
+        };
+        # 取 className 的值(字串或 {…} 整段)
+        my $class_value = sub {
+          my $attrs = $_[0];
+          my @vals;
+          my $alen = length $attrs;
+          while ($attrs =~ /(?<![\w-])className\s*=\s*/g) {
+            my $p = $+[0];
+            my $c = substr($attrs, $p, 1);
+            if ($c eq "\"" || $c eq "\x27") {
+              my $e = index($attrs, $c, $p + 1);
+              $e = $alen if $e < 0;
+              push @vals, substr($attrs, $p + 1, $e - $p - 1);
+            } elsif ($c eq "{") {
+              my ($d, $q, $i) = (0, "", $p);
+              while ($i < $alen) {
+                my $ch = substr($attrs, $i, 1);
+                if ($q ne "") { $q = "" if $ch eq $q && substr($attrs, $i - 1, 1) ne "\\"; $i++; next }
+                if ($ch eq "\"" || $ch eq "\x27" || $ch eq "\x60") { $q = $ch; $i++; next }
+                if ($ch eq "{") { $d++ } elsif ($ch eq "}") { $d--; if ($d == 0) { $i++; last } }
+                $i++;
+              }
+              push @vals, substr($attrs, $p, $i - $p);
+            }
+          }
+          return join(" ", @vals);
+        };
+        # 切成 class,剝掉前綴(最後一個不在 [] 裡的 :)、! 與負號 → [原字, 本體]
+        my $utilities = sub {
+          my $v = $_[0];
+          my @out;
+          while ($v =~ /((?:[^\s"\x27\x60{}(),?\[]|\[[^\]\s"\x27\x60]*\])+)/g) {
+            my $t = $1;
+            my ($depth, $cut) = (0, -1);
+            for my $k (0 .. length($t) - 1) {
+              my $ch = substr($t, $k, 1);
+              if ($ch eq "[") { $depth++ } elsif ($ch eq "]") { $depth-- if $depth > 0 } elsif ($ch eq ":" && $depth == 0) { $cut = $k }
+            }
+            my $u = substr($t, $cut + 1);
+            $u =~ s/^!//; $u =~ s/!$//; $u =~ s/^-//;
+            push @out, [$t, $u] if length $u;
+          }
+          return @out;
+        };
+        my $is_zero = sub { return $_[0] =~ /^(?:0|\[0(?:px|rem|em|%)?\])$/ };
+        my $vspace = qr/^(?:p|py|pt|pb|pbs|pbe|m|my|mt|mb|mbs|mbe)-(.+)$/;
+        my $empty_bad = sub {
+          my @bad;
+          for my $pair ($utilities->($_[0])) {
+            my ($t, $u) = @$pair;
+            if ($u =~ $vspace || $u =~ /^(?:gap(?!-x-)|gap-y|space-y)-(.+)$/) { push @bad, $t unless $is_zero->($1); next }
+            if ($u =~ /^(?:h|min-h|max-h)-(.+)$/) { my $v = $1; push @bad, $t unless $is_zero->($v) || $v eq "auto" || $v eq "none"; next }
+            push @bad, $t if $u =~ /^(?:justify-center|place-content-center|self-center|place-self-center)$/;
+          }
+          return @bad;
+        };
+        my $wrapper_bad = sub {
+          my ($v, $is_dom) = @_;
+          my @u = $utilities->($v);
+          my %has = map { $_->[1] => 1 } @u;
+          my $framed = grep { $_->[1] =~ /^(?:border(?:-\d+|-\[[^\]]+\])?|shadow(?:-(?!none$)\S+)?|ring(?:-\d+)?)$/ } @u;
+          my $col = $has{"flex-col"} || $has{"flex-col-reverse"};
+          my $flex = $has{"flex"} || $has{"inline-flex"};
+          my $grid = $has{"grid"} || $has{"inline-grid"};
+          my @center = $flex && $col ? qw(justify-center place-content-center)
+            : $flex ? qw(items-center place-items-center)
+            : $grid ? qw(items-center place-items-center content-center place-content-center)
+            : qw(content-center place-content-center);
+          my %center = map { $_ => 1 } @center;
+          my @bad;
+          for my $pair (@u) {
+            my ($t, $u) = @$pair;
+            if ($center{$u}) { push @bad, $t; next }
+            if ($is_dom && !$framed && $u =~ $vspace) { push @bad, $t unless $is_zero->($1) }
+          }
+          return @bad;
+        };
+        # (1) 每個 <Empty> 自己的 className(含標籤屬性裡的 Empty)
+        while ($src =~ /(?<![\w\$)\].])<Empty(?![\w.])/g) {
+          my ($start, $name_end) = ($-[0], $+[0]);
+          my $end = $tag_end->($name_end);
+          my @bad = $empty_bad->($class_value->(substr($src, $start, $end - $start)));
+          pos($src) = $name_end;
+          next unless @bad;
+          my ($l1, $l2) = ($line_of->($start), $line_of->($end));
+          next if $has_marker->($l1 - 1, $l2);
+          push @hits, "$l1: <Empty> 自己的 className 寫了上下 / 置中:" . join(" ", @bad);
+        }
+        # (2) 第一個子元素就是 Empty 的那一層(同 C.2 的標籤堆疊;標籤屬性裡的 JSX 不進堆疊)
+        my @stack;
+        pos($src) = 0;
+        while ($src =~ /(?<![\w\$)\].])<(\/?)([A-Za-z][\w.]*|(?=>))/g) {
+          my ($closing, $name, $start, $name_end) = ($1, $2, $-[0], $+[0]);
+          my $i = $tag_end->($name_end);
+          my $self_close = ($i < $len && $i > 0 && substr($src, $i - 1, 1) eq "/") ? 1 : 0;
+          my $end = $i < $len ? $i + 1 : $len;
+          my $attrs = substr($src, $start, $i - $start);
+          pos($src) = $end;
+          if ($closing eq "/") {
+            for (my $k = $#stack; $k >= 0; $k--) { if ($stack[$k]{name} eq $name) { splice(@stack, $k); last } }
+            next;
+          }
+          if ($name eq "Empty" && @stack) {
+            my $p = $stack[-1];
+            my $gap = substr($src, $p->{end}, $start - $p->{end});
+            if ($gap =~ /^\s*(?:\{\s*\}\s*)*(?:\{[^<>{}]*?(?:&&|\?)\s*\(?\s*)?$/) {
+              my @bad = $wrapper_bad->($class_value->($p->{attrs}), $p->{name} =~ /^[a-z]/ ? 1 : 0);
+              if (@bad) {
+                my ($pl1, $pl2) = ($line_of->($p->{start}), $line_of->($p->{end}));
+                my ($el1, $el2) = ($line_of->($start), $line_of->($end));
+                push @hits, "$pl1: 只包著 Empty 的 <$p->{name}> 寫了上下 / 置中:" . join(" ", @bad)
+                  unless $has_marker->($pl1 - 1, $pl2) || $has_marker->($el1 - 1, $el2);
+              }
+            }
+          }
+          push @stack, { name => $name, attrs => $attrs, start => $start, end => $end } unless $self_close;
+        }
+        my %seen;
+        print join("\n", grep { !$seen{$_}++ } @hits), (@hits ? "\n" : "");
+      ')
+      C8_RC=$?
+      if [ "$C8_RC" -ne 0 ]; then
+        printf 'GOVERNANCE_INTEGRITY: pattern invariants C.8 scanner failed (perl exit %s)\n' "$C8_RC" >&2
+        exit 70
+      fi
+      if [ -n "$C8_OUT" ]; then
+        C8_SHOW=$(printf '%s\n' "$C8_OUT" | head -8)
+        cat >&2 <<EOF
+
+┄┄┄ C.8 check_pattern_invariants — Empty 上下手寫 BLOCKER ┄┄┄
+
+[P0] ${FILE_PATH}
+${C8_SHOW}
+
+Empty 外面的上下(上下留白、垂直置中)由 DS 擺,消費端不寫(empty.spec.md「垂直定位」):
+  無框(頁面區段、AppShell 主內容區、沒有外框的分頁內容)→ <Empty placement="page" …/>(上下各 2 × --layout-space-bottom)
+  有框、高度撐滿(面板、定高的框、捲動區)        → <Empty placement="framed" …/>(撐滿剩下的高、垂直置中;
+                                                    外層是 flex 直欄,或 Empty 是它唯一的子元素)
+  DataTable / DialogBody / SheetBody             → 不傳 placement:DataTable 用 emptyState,對話框 / 側板主體只放一個 Empty
+左右(px)照容器規則可寫;整頁標題用 titleAs="h1"(不在外層另包 h1)。
+  ❌ <div className="py-12"><Empty …/></div>      ✅ <Empty placement="page" …/>
+  ❌ <div className="flex h-full items-center justify-center"><Empty …/></div>
+                                                  ✅ <div className="flex h-full flex-col"><Empty placement="framed" …/></div>
+真有理由不照表 → Empty 標籤或那一層標籤所在的行、或上一行寫 \`@empty-placement-ok: <reason>\`
+
+EOF
+        record_worst 2
+      fi
+    fi
     ;;
 esac
 

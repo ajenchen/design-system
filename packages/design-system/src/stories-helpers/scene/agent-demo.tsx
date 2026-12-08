@@ -240,13 +240,14 @@ export function decisionReceipt(questions: AgentDecisionQuestion[], answers: Rec
 
 /**
  * 一則範例的對話內容:空的(新對話)= 招喚態標誌 + Empty(「新對話(空狀態)」範例同一套),在標頭與輸入框之間的可用範圍正中 ——
- * 包層上下不給內距(垂直置中的狀態不是從上往下排到底的內容,不套規則 2 / 4 的上下距離;user 2026-11-14 在 A5 成品頁的留言 ②
+ * 面板算有框 → Empty placement="framed"(撐滿這一區、垂直置中,empty.spec.md「垂直定位」有框;2026-12-08 BL-357 起由 Empty 自己擺,不再手寫置中的包層)。
+ * 上下不給內距(垂直置中的狀態不是從上往下排到底的內容,不套規則 2 / 4 的上下距離;user 2026-11-14 在 A5 成品頁的留言 ②
  * 「這種 result 或是 empty 就不是撐滿高度的元素，且當初定位就是把它放在正中間」),左右留 loose:只在面板很窄、說明很長時擋住字貼邊
  * (empty.spec.md「文字不限寬」:行寬由容器 padding 控制;現況字到面板邊 86,看不出差別 ——【AI 推導 2026-11-14】)。
  * 【更正 2026-11-14】2026-11-13(A5)包層補過上 tight / 下 bottom,空狀態因此往上 18 / 16px,已拿掉。agent-panel.spec.md「附:空狀態」。
  * 放得下置中、放不下整區捲動(empty.spec.md「垂直定位」有框那一列,2026-11-28):同 DialogBody 的最小高度 + 整區捲動 —— 這一區本身是捲動區
- * (ScrollArea fillX fillY,同 AgentConversation 的位置與 Dialog body 同法),裡面一層 min-h-full 再垂直置中;放得下時在可用範圍正中(與修前同位置),
- * 放不下時這一層跟著內容長高、整區從頂開始捲,視窗縮放時位置連續、不跳(修前視窗 220 高時圖示被標頭蓋、說明被輸入框蓋)。
+ * (ScrollArea fillX fillY,同 AgentConversation 的位置與 Dialog body 同法),Empty 是撐滿層裡唯一的一個 → 至少撐滿可視高再垂直置中;放得下時在可用範圍正中(與修前同位置),
+ * 放不下時 Empty 跟著內容長高、整區從頂開始捲,視窗縮放時位置連續、不跳(修前視窗 220 高時圖示被標頭蓋、說明被輸入框蓋)。
  * 捲動區照 ScrollArea 預設:放不下(捲得動)時才是 Tab 停點、鍵盤捲得到,放得下時不多一站(同 DialogBody;scroll-area.spec.md,BL-042)。
  * 有訊息就照順序畫,代理訊息有 `copyText` 才帶工具列。
  */
@@ -254,13 +255,13 @@ export function DemoConversation({ messages }: { messages: DemoMessage[] }) {
   if (messages.length === 0) {
     return (
       <ScrollArea fillX fillY className="min-h-0 flex-1">
-        <div className="flex min-h-full flex-col items-center justify-center px-[var(--layout-space-loose)]">
-          <Empty
-            icon={<AgentLogo state="attract" size={48} label="智慧代理" />}
-            title="開始第一個對話"
-            description="丟一個任務給代理,或把檔案拖進來。"
-          />
-        </div>
+        <Empty
+          placement="framed"
+          className="px-[var(--layout-space-loose)]"
+          icon={<AgentLogo state="attract" size={48} label="智慧代理" />}
+          title="開始第一個對話"
+          description="丟一個任務給代理,或把檔案拖進來。"
+        />
       </ScrollArea>
     )
   }

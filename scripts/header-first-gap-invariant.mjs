@@ -251,7 +251,7 @@ export function judge(rows) {
       if (!got || !Array.isArray(got.h1s) || !Array.isArray(got.actions)) failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 整頁狀態沒量到頁面上的 h1 / 主內容區裡的動作`)
       else {
         const h = got.h1s
-        if (!(h.length === 1 && h[0].inBody && h[0].text === r.fullPage.heading)) failures.push(`${where} 整頁狀態的標題要是這一頁唯一的 h1、在主內容區裡、字 =「${r.fullPage.heading}」(empty.spec.md「整頁狀態」第 2 點:不傳 Empty 的 title、外層自包 h1),量到看得見的 h1 = ${JSON.stringify(h)}`)
+        if (!(h.length === 1 && h[0].inBody && h[0].text === r.fullPage.heading)) failures.push(`${where} 整頁狀態的標題要是這一頁唯一的 h1、在主內容區裡、字 =「${r.fullPage.heading}」(empty.spec.md「整頁狀態」第 2 點:Empty 的 title + titleAs="h1"),量到看得見的 h1 = ${JSON.stringify(h)}`)
         if (!got.actions.includes(r.fullPage.action)) failures.push(`${where} 整頁狀態一定附動作「${r.fullPage.action}」(empty.spec.md「整頁狀態」第 3 點),主內容區裡看得見的按鈕 / 連結 = ${JSON.stringify(got.actions)}`)
       }
     }
