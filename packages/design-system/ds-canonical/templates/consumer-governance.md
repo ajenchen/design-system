@@ -65,6 +65,32 @@ contract. Provider-native hooks accelerate feedback but do not grant authority. 
 event falls back to the exact hooks-off checker and protected CI; an unregistered provider remains
 fail-closed instead of inventing a local policy surface.
 
+## Shared workspaces and the cross-app import boundary
+
+Apps live in `apps/<name>`. Code that several apps share lives in a shared layer `packages/<name>`,
+registered in the product-owned `governance/shared-workspaces.json`:
+`{ "schemaVersion": 1, "sharedWorkspaces": ["packages/ui"] }`.
+
+- Without the file (the template default) the root `package.json` `workspaces` stays exactly
+  `["apps/*"]`. With at least one registered layer it is exactly `["apps/*", "packages/*"]` and every
+  folder under `packages/` is registered. Other `workspaces` block as `GOV-CONTENT-001`; a registry with
+  other keys, a name that is not `packages/<lowercase-name>`, a duplicate, or a registered folder that is
+  missing, has no `package.json`, or has the same name as an `apps/<name>` blocks as `GOV-WORKSPACE-001`.
+- A shared layer is `@product/<name>`, `private: true`, with `build` and `typecheck` both
+  `tsc --noEmit`. The apps that import it bundle it, so `Verify consumer` type-checks it with the apps
+  and runs `vite build` only for apps.
+- Import boundary (`GOV-WORKSPACE-BOUNDARY-001`): an app may import shared layers but not another app
+  (a relative path into another `apps/<name>`, or that app's `@product/<name>`); a shared layer may import
+  other shared layers but no app. Only literal `import` / `export … from` / `import()` / `require()`
+  specifiers are seen, not a `tsconfig` `paths` alias or a computed path, so import across workspaces
+  by `@product/<name>`. A reasoned exemption is `// @workspace-boundary-allow: <reason>` on that line or
+  the line above.
+- The replayed content checks cover registered shared layers like app code, and each shared layer has
+  its own exemption quota (Reasoned exemptions) that does not count toward any app.
+- Storybook and Tailwind configuration stay product-owned: to show shared-layer stories and generate
+  their classes, add the layer to `.storybook/main.ts` `stories` and an `@source` for it in
+  `.storybook/storybook.css` and in each importing app's CSS entry.
+
 ## Exact upgrades and `sync-all`
 
 `npm run sync-all -- --to X.Y.Z` is a syntax-only read-only plan. It does not query or authenticate
@@ -181,7 +207,7 @@ place itself without waiting for DS approval:
   sees it, so the committed marker is the only exemption CI accepts.
 - An empty reason (only the colon, or only a comment closer after it) still blocks.
 - Within the quota (fewer than 3 marker kinds and fewer than 5 markers per file, at most 10 per
-  `apps/<name>`) any reasoned marker passes. Past the quota each marker needs a reason specific to its
+  `apps/<name>` or registered `packages/<name>`) any reasoned marker passes. Past the quota each marker needs a reason specific to its
   line: at least 10 characters and not repeated within the same content.
 - Every `governance:check` run lists the exemptions: the text report prints how many times each marker
   occurs, and `--json` carries every entry (file, line, marker, reason) in `evidence.exemptions`. The DS

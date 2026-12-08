@@ -967,7 +967,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "9f528aec330dcb5db62f7c8e5493faf6f6910456ccb87f31e6486a52d4d53c46",
+      "sha256": "10658e1413b1755c3dae4eb71449edf5f5550b47c7deb1f49e21400845668d7c",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -993,6 +993,14 @@
       "file": "consumer/lib/npm-registry-mirror.mjs",
       "sha256": "33006d8fade916016647437729b60d62f7641c5e88ced327b401518715391317",
       "source": "scripts/lib/npm-registry-mirror.mjs",
+      "classification": null,
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/lib/product-workspaces.mjs",
+      "sha256": "7bf705d41655a4f534e8159dac48eeb75663ca52840554b25115717b2788673d",
+      "source": "scripts/lib/product-workspaces.mjs",
       "classification": null,
       "destination": null
     },
@@ -1071,7 +1079,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/423729840acdd43c812f17c245b871716c6b60f76e4d3e94864d0e34a815bf8d.blob",
-      "sha256": "f4c6a350c40fbc4a3651a7166526d50c2f43b19a663e1d396aabe590b898ab9a",
+      "sha256": "1ae35ad2cc38da06712d7a4418927b35084e59488493fc667f7b2bec92bff488",
       "source": "scripts/consumer-source-harness.mjs",
       "classification": null,
       "destination": "scripts/consumer-source-harness.mjs"
@@ -1239,7 +1247,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "fae4ab8f3b8b04cee01aee0e2902780172a60979e04376dc447182e5042df70f",
+      "sha256": "84f024c02f91baf62cdc20f3246cf4b57bc68ceecda9611e878e391b6861ab07",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1291,6 +1299,14 @@
       "source": "scripts/release-bom-contract.mjs",
       "classification": null,
       "destination": "scripts/release-bom-contract.mjs"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/a5c6c26f97dbdf1fc12fdc19ebcef68382f837e008cc838e9a8c28aed9f0ce36.blob",
+      "sha256": "7bf705d41655a4f534e8159dac48eeb75663ca52840554b25115717b2788673d",
+      "source": "scripts/lib/product-workspaces.mjs",
+      "classification": null,
+      "destination": "scripts/lib/product-workspaces.mjs"
     },
     {
       "schemaVersion": 1,
@@ -1431,7 +1447,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/block_prototype_imports.py",
-      "sha256": "49a518fe509374ef2777778fca47187f5b4b44849bdf44cd51953e9db8f24a87",
+      "sha256": "c0c2c519d404e45c14dccf477ed673507e60c3ac40941fa5279a83f856b867f3",
       "source": "block_prototype_imports.py",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1439,7 +1455,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "1f5e632036b014796513e5209ff9b6c422a4886cb0dc3d69ea247d70114b317c",
+      "sha256": "d00f7c7058faff89aa2edd051c3e78cb5aa1ac428924c1e29884980bc6304c2a",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1447,7 +1463,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_code_quality.sh",
-      "sha256": "5e37f171f64a90bce9258846e3bed14c6d1b428b9cb0986f7ba983bd095eab41",
+      "sha256": "30f7b2713a945fd41137c20717204ecc4a8c3c600799689d45ed168016d08001",
       "source": "check_consumer_code_quality.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1455,7 +1471,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_ds_anchor_preflight.sh",
-      "sha256": "08ca545d5750adc96e7690a32ff54b372d37872e753b55b7af592e7bb4bf735b",
+      "sha256": "03079844932b20f72904d67f843fbab683a1d980d02e887dc5ab9419fb3bcfaa",
       "source": "check_ds_anchor_preflight.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1463,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_dynamic_tailwind_class.sh",
-      "sha256": "4b594725abbb4b462efd5a302e002c5b5decfbcca105ff9fc5c2293cc5131bb6",
+      "sha256": "8b7007e79094c246e7fe3220abd48fbba98296aefa5554580af70442102085ec",
       "source": "check_dynamic_tailwind_class.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1471,7 +1487,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_escape_marker_abuse.sh",
-      "sha256": "1590dcdda2611d07101172ee96a15d8c11a319c1122a508fe2c87aa3ee05e42b",
+      "sha256": "5a9096b60830af950473120c0324eb5d8acfb3a7785f4db14bd609d641cb1114",
       "source": "check_escape_marker_abuse.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1543,7 +1559,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_story_invariants.sh",
-      "sha256": "cda2919eac99f579e9368eb8f4ce3ee46b6a584237fd13b103d70a4f3e27f307",
+      "sha256": "028ed9e55e2103c880081bc880e525e8def55a1206b236989a2a2bb490a1189e",
       "source": "check_story_invariants.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1551,7 +1567,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tabs_content_chrome_body_double_gap.sh",
-      "sha256": "f5c1cf20026123d5cd626218e4297696804131a7ef1035f26d38dbd44591f15f",
+      "sha256": "63d9e5fdf55812ba6a256b8c97cf6d1ec6f057463f025c11dfb3e08c4dd9c616",
       "source": "check_tabs_content_chrome_body_double_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1607,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_provider_paths.sh",
-      "sha256": "c9067a77a3c3ee47cdf1a1c836afff10e04dbd7cf534d003b4227b8f280db88a",
+      "sha256": "95ec89f710260d2f44c31ebbe51cab3d80d8b0fb56e8b678198f1f4972d52363",
       "source": "lib/_provider_paths.sh",
       "classification": "HELPER",
       "destination": null
@@ -1719,7 +1735,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "b74fe270de0dd0f4a070a9d74fe3071bf986047d8af8d8d346e186c9d9bdc6e6",
+      "sha256": "2a2b9129e6976c7e9263acf4fddec1159ad7d35429dcc7dddde89ce63a71d156",
       "source": null,
       "classification": null,
       "destination": null

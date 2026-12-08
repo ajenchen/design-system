@@ -252,6 +252,30 @@ fi
 rm -rf "$FIXTURE"
 rm -f "$TMP_TRANSCRIPT" "$TMP_TRANSCRIPT_WITH_READ"
 
+# Test 14(2026-12-06,BL-153):產品登記過的共用層 packages/<名> 在範圍內;沒登記 = 不在範圍(對照組)
+echo "Test 14: 登記過的共用層 wrap <Sidebar> 無 canonical read → 擋;沒登記 → 放行"
+SHARED_PROJECT=$(mktemp -d)
+[ -n "${SHARED_PROJECT:-}" ] && [ -d "$SHARED_PROJECT" ] || { echo "❌ mktemp -d failed(SHARED_PROJECT)" >&2; exit 1; }
+mkdir -p "$SHARED_PROJECT/packages/ui/src" "$SHARED_PROJECT/governance"
+export GOVERNANCE_PROJECT_DIR="$SHARED_PROJECT"
+SHARED_TRANSCRIPT="$SHARED_PROJECT/transcript.jsonl"
+: > "$SHARED_TRANSCRIPT"
+run_hook "$SHARED_PROJECT/packages/ui/src/Shell.tsx" "$CONTENT" "$SHARED_TRANSCRIPT"
+if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ]; then
+  echo "  PASS  Test 14a(沒登記 → 放行,對照組)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 14a (exit=$EXIT;stderr=${STDERR_TEXT:0:200})"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 14a"
+fi
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' > "$SHARED_PROJECT/governance/shared-workspaces.json"
+run_hook "$SHARED_PROJECT/packages/ui/src/Shell.tsx" "$CONTENT" "$SHARED_TRANSCRIPT"
+if [ "$EXIT" = "2" ] && echo "$STDERR_TEXT" | grep -q "M29 DS Anchor Preflight"; then
+  echo "  PASS  Test 14b(登記過 → 擋)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 14b (exit=$EXIT;stderr=${STDERR_TEXT:0:200})"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 14b"
+fi
+unset GOVERNANCE_PROJECT_DIR
+rm -rf "$SHARED_PROJECT"
+
 echo ""
 echo "════ Results: $PASS PASS, $FAIL FAIL ════"
 if [ "$FAIL" -gt 0 ]; then printf "Failed:%b\n" "$FAILED_TESTS"; exit 1; fi

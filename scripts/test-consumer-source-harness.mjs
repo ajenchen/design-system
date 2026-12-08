@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -91,7 +92,69 @@ test('the actual canonical product manifest requires every workspace build', () 
   write('package.json', JSON.stringify(canonical))
   assert.deepEqual(
     validateConsumerSource({ repo, typescriptModule: ts, build: false }),
-    { workspaces: ['apps/example'], sourceFiles: 1, built: false },
+    { workspaces: ['apps/example'], sharedWorkspaces: [], sourceFiles: 1, built: false },
+  )
+})
+
+// BL-153:登記過的共用層(governance/shared-workspaces.json 的 packages/<名稱>)進全量型別檢查,只做 tsc --noEmit、不跑 vite build;
+// 沒登記的 packages/* 照舊擋(對照組)。
+test('registered shared layers join the exhaustive typecheck with the protected tsc-only scripts (BL-153)', () => {
+  const sharedScripts = { build: 'tsc --noEmit', typecheck: 'tsc --noEmit' }
+  // fixture 沒有 npm install(沒有 node_modules/@product/ui 連結),所以用相對路徑匯入共用層
+  const value = fixture('import { label } from "../../../packages/ui/src/index"\nexport const value: string = label\n')
+  const rootManifest = { private: true, workspaces: ['apps/*', 'packages/*'], scripts: { build: 'npm run build --workspaces', typecheck: 'tsc -b' } }
+  value.write('package.json', JSON.stringify(rootManifest))
+  value.write('packages/ui/package.json', JSON.stringify({ name: '@product/ui', private: true, scripts: sharedScripts }))
+  value.write('packages/ui/src/index.ts', 'export const label: string = "ok"\n')
+  // 對照組:packages/* 但沒有登記檔 → 擋
+  assert.throws(
+    () => validateConsumerSource({ repo: value.repo, typescriptModule: ts, build: false }),
+    /consumer workspaces must equal the protected product roots: apps\/\*$/m,
+  )
+  value.write('governance/shared-workspaces.json', JSON.stringify({ schemaVersion: 1, sharedWorkspaces: ['packages/ui'] }))
+  assert.deepEqual(
+    validateConsumerSource({ repo: value.repo, typescriptModule: ts, build: false }),
+    { workspaces: ['apps/example', 'packages/ui'], sharedWorkspaces: ['packages/ui'], sourceFiles: 2, built: false },
+  )
+  // 登記了共用層,workspaces 卻只寫 apps/* → 擋
+  value.write('package.json', JSON.stringify({ ...rootManifest, workspaces: ['apps/*'] }))
+  assert.throws(
+    () => validateConsumerSource({ repo: value.repo, typescriptModule: ts, build: false }),
+    /consumer workspaces must equal the protected product roots: apps\/\*, packages\/\*/,
+  )
+  value.write('package.json', JSON.stringify(rootManifest))
+  // 共用層的型別錯一樣紅
+  value.write('packages/ui/src/broken.ts', 'const invalid: string = 123\nexport default invalid\n')
+  assert.throws(() => validateConsumerSource({ repo: value.repo, typescriptModule: ts, build: false }), /exhaustive TypeScript harness failed:\npackages\/ui\/src\/broken\.ts/)
+  rmSync(join(value.repo, 'packages/ui/src/broken.ts'))
+  // 共用層用 app 的 vite build 指令 → 擋(共用層不是網頁 app)
+  value.write('packages/ui/package.json', JSON.stringify({ name: '@product/ui', private: true, scripts: { build: 'tsc -b && vite build', typecheck: 'tsc --noEmit' } }))
+  assert.throws(
+    () => validateConsumerSource({ repo: value.repo, typescriptModule: ts, build: false }),
+    /shared workspace packages\/ui build must equal the protected command: tsc --noEmit/,
+  )
+  value.write('packages/ui/package.json', JSON.stringify({ name: '@product/ui', private: true, scripts: sharedScripts }))
+  // build 階段:vite build 只對 app 跑,共用層不跑、也不要求 dist/index.html(假的 vite 記下每次執行的資料夾)
+  value.write('node_modules/vite/package.json', JSON.stringify({ name: 'vite', version: '0.0.0', type: 'module' }))
+  value.write('node_modules/vite/bin/vite.js', [
+    "import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'",
+    "appendFileSync(new URL('../../../vite-runs.log', import.meta.url), process.cwd() + '\\n')",
+    "mkdirSync('dist/assets', { recursive: true })",
+    "writeFileSync('dist/index.html', '<!doctype html>')",
+    "writeFileSync('dist/assets/index.js', 'export {}')",
+  ].join('\n'))
+  // vite 的解析結果是實體路徑(macOS 的 tmpdir 是 /var → /private/var 連結),repo 也給實體路徑
+  const built = validateConsumerSource({ repo: realpathSync(value.repo), typescriptModule: ts, build: true })
+  assert.equal(built.built, true)
+  const viteRuns = readFileSync(join(value.repo, 'vite-runs.log'), 'utf8').trim().split('\n').map(path => realpathSync(path))
+  assert.deepEqual(viteRuns, [realpathSync(join(value.repo, 'apps/example'))])
+  rmSync(join(value.repo, 'node_modules'), { recursive: true })
+  rmSync(join(value.repo, 'vite-runs.log'))
+  // 沒登記的第二個共用層 → 擋
+  value.write('packages/stray/package.json', JSON.stringify({ name: '@product/stray', private: true, scripts: sharedScripts }))
+  assert.throws(
+    () => validateConsumerSource({ repo: value.repo, typescriptModule: ts, build: false }),
+    /packages\/stray is a workspace under packages\/\* but is not registered/,
   )
 })
 
@@ -109,7 +172,8 @@ test('staged trusted product checks are a closed relative-import set (the staged
     label: 'trusted product checks',
   }))
   // 對照組:拿掉 a11y 執行器的任何一個依賴,閉包檢查必須點名它
-  for (const dependency of ['scripts/lib/launch-browser.mjs', 'scripts/lib/storybook-render-health.mjs', 'scripts/lib/canonical-path-containment.mjs']) {
+  // BL-153:harness 自己 import 的 product-workspaces.mjs 同理
+  for (const dependency of ['scripts/lib/launch-browser.mjs', 'scripts/lib/storybook-render-health.mjs', 'scripts/lib/canonical-path-containment.mjs', 'scripts/lib/product-workspaces.mjs']) {
     assert.throws(
       () => assertRuntimeDependencyClosureEntries(entries(TRUSTED_PRODUCT_CHECK_FILES.filter(path => path !== dependency)), {
         label: 'trusted product checks',

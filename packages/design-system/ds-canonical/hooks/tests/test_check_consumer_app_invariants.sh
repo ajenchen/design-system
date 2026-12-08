@@ -16,6 +16,8 @@ trap 'rm -rf -- "$FAULT_DIR"' EXIT
 # 2026-11-27 r72:hook 改成 source lib/_comment_mask.sh(缺 lib = GOVERNANCE_INTEGRITY exit 70,與 check_consumer_code_quality 同);
 # 注入故障的複本放在 FAULT_DIR,旁邊要有同一份 lib,否則每一格都先停在「helper unavailable」,測不到它要測的故障。
 mkdir -p "$FAULT_DIR/lib" && cp "$DIR/../lib/_comment_mask.sh" "$FAULT_DIR/lib/_comment_mask.sh"
+# 2026-12-06(BL-153):hook 開頭也 source lib/_provider_paths.sh(共用層範圍判斷),同理放一份
+cp "$DIR/../lib/_provider_paths.sh" "$FAULT_DIR/lib/_provider_paths.sh"
 awk '
   { print }
   $0 == "r1_no_ds_catalog() {" { print "return 1" }
@@ -50,6 +52,35 @@ if [ "$rc" -eq 2 ] && [ ! -s "$FAULT_DIR/policy.stdout" ] \
   echo "PASS: real consumer policy blocker remains stderr-only rc2"
 else
   echo "SUB-FAIL: real consumer policy blocker contract changed (exit $rc)"
+  fail=1
+fi
+
+# 2026-12-06(BL-153):產品登記過的共用層 packages/<名> 在 r3 範圍內(同一份違規照擋);沒登記 = 不在範圍(對照組)
+SHARED_PROJECT="$FAULT_DIR/shared-project"
+mkdir -p "$SHARED_PROJECT/packages/ui/src" "$SHARED_PROJECT/governance"
+# 絕對路徑先在外面算好:DIR 可能是相對路徑,子 shell cd 進 SHARED_PROJECT 之後再算會落到 FAULT_DIR 那份注入故障的複本
+REAL_HOOK="$(cd "$DIR/.." && pwd)/check_consumer_app_invariants.sh"
+shared_r3() {
+  set +e
+  printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"packages/ui/src/Choice.tsx","content":"<RadioGroupItem value=\"a\" />"}}' \
+    | (cd "$SHARED_PROJECT" && GOVERNANCE_PROJECT_DIR="$SHARED_PROJECT" bash "$REAL_HOOK") \
+        >"$FAULT_DIR/shared.stdout" 2>"$FAULT_DIR/shared.stderr"
+  rc=$?
+  set -e
+}
+shared_r3
+if [ "$rc" -eq 0 ] && [ ! -s "$FAULT_DIR/shared.stderr" ]; then
+  echo "PASS: unregistered packages/ui is out of scope (control)"
+else
+  echo "SUB-FAIL: unregistered packages/ui should be out of scope (exit $rc;$(head -c 300 "$FAULT_DIR/shared.stderr"))"
+  fail=1
+fi
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' >"$SHARED_PROJECT/governance/shared-workspaces.json"
+shared_r3
+if [ "$rc" -eq 2 ] && grep -qF 'CONSUMER-DS-PRIMITIVE-MISUSE BLOCKER' "$FAULT_DIR/shared.stderr"; then
+  echo "PASS: registered shared layer packages/ui is checked like an app"
+else
+  echo "SUB-FAIL: registered shared layer packages/ui was not checked (exit $rc;$(head -c 300 "$FAULT_DIR/shared.stderr"))"
   fail=1
 fi
 

@@ -28,6 +28,11 @@ source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
   printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: comment mask helper unavailable\n' >&2
   exit 70
 }
+# 產品登記過的共用層(BL-153):r1–r3 的範圍判斷用 governance_in_shared_workspace(r4 的 app story title 只管 apps/<名>)
+source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
+  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: shared-workspace resolver unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 INPUT=$(cat 2>/dev/null) || {
@@ -77,7 +82,8 @@ esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Only check consumer storybook files
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$'; then exit 0; fi
+if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
+  && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 # Skip DS source
 if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 
@@ -155,7 +161,8 @@ esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Only check consumer storybook files
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$'; then exit 0; fi
+if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
+  && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 
 CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
@@ -216,7 +223,8 @@ esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Cover BOTH stories AND production .tsx in consumer apps
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts)$'; then exit 0; fi
+if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts)$' \
+  && ! { case "$FILE" in *.tsx|*.ts) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 if echo "$FILE" | grep -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
 
 CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
