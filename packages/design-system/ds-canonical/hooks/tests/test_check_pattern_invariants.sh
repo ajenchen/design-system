@@ -582,6 +582,62 @@ run_hook "$P" '<div data-layout-body="fill" className="flex min-h-full flex-col 
 </div>'
 expect_exit "C.8.30 DS 撐滿層(data-layout-body)裡只放 Empty、不傳 placement → silent" 0
 
+# 2026-12-09 規格核對複驗建議 S6–S9(修前:31 / 32 / 34 / 35 放行、36 擋、38 訊息只寫 className、39 / 40 擋 → 都紅)
+# S6:條件裡的比較運算子 / 箭頭函式不是 JSX 標籤
+run_hook "$P" '<div>
+  {orders.length < 1 && <Empty description="還沒有訂單" />}
+</div>'
+expect_exit "C.8.31 條件裡有 < 的 {cond && <Empty/>}、無框 div、沒傳 placement → BLOCK" 2 "沒傳 placement"
+
+run_hook "$P" '<div className="flex h-full flex-col justify-center">
+  {orders.filter((o) => o.open).length === 0 && <Empty placement="framed" description="x" />}
+</div>'
+expect_exit "C.8.32 條件裡有 => 與 ===、包層直欄 justify-center → BLOCK" 2 "只包著 Empty 的 <div> 寫了上下 / 置中:justify-center"
+
+run_hook "$P" '<div>
+  {orders.length > 0 ? <OrderList orders={orders} /> : <Empty description="x" />}
+</div>'
+expect_exit "C.8.33 Empty 在 else 分支(前面有 JSX 標籤)→ 不是第一個子元素 → silent" 0
+
+# S7:Empty 屬性值裡的巢狀 JSX 不算 Empty 自己那一層
+run_hook "$P" '<div>
+  <Empty description="x" action={<Button {...resetProps}>重設</Button>} />
+</div>'
+expect_exit "C.8.34 action 裡 Button 的 {...展開} 不算 Empty 傳了 placement → BLOCK" 2 "沒傳 placement"
+
+run_hook "$P" '<section>
+  <Empty description="x" action={<Tooltip placement="top"><Button>重設</Button></Tooltip>} />
+</section>'
+expect_exit "C.8.35 action 裡 Tooltip 的 placement 不算 Empty 的 → BLOCK" 2 "沒傳 placement"
+
+run_hook "$P" '<Empty placement="page" description="x" action={<Button className="mt-2" style={{ marginTop: 8 }}>重設</Button>} icon={<CircularProgress style={{ margin: 4 }} />} />'
+expect_exit "C.8.36 action / icon 裡元件的 className / style 不算 Empty 自己的 → silent" 0
+
+run_hook "$P" '<Empty placement="page" className="mt-4" description="x" action={<Button>重設</Button>} />'
+expect_exit "C.8.37 遮掉巢狀 JSX 後 Empty 自己的 className 照判(訊息只寫 className)→ BLOCK" 2 "自己的 className 寫了上下 / 置中:mt-4"
+
+# S8:Empty 自己寫 style 時訊息帶 style
+run_hook "$P" '<Empty placement="page" style={{ paddingTop: 64 }} description="x" />'
+expect_exit "C.8.38 Empty 自己 style → 訊息「className / style 寫了上下 / 置中」→ BLOCK" 2 "自己的 className / style 寫了上下 / 置中:style paddingTop: 64"
+
+# S9:出貨給產品的稽核參考檔「正解」照抄進沒有框的頁面區段 → 不會被 C.8 擋(正解要帶 placement)
+DOCS="$SCRIPT_DIR/../../skills/product-ui-audit/references"
+MISUSE_FIX=$(awk '/^### .*自寫 flex\+icon\+title\+desc/{s=1} s&&/^\*\*正解\*\*/{f=1;next} f&&/^```tsx/{c=1;next} c&&/^```/{exit} c{print}' "$DOCS/common-misuses.md" 2>/dev/null)
+AUDIT_FIX=$(perl -0777 -ne 'print $1 if /### Check 2\.1:.*?\*\*Fix\*\*:\s*`([^`]*<Empty[^`]*)`/s' "$DOCS/audit-checks.md" 2>/dev/null)
+for pair in "C.8.39|common-misuses.md「自寫 flex+icon+title+desc」正解|MISUSE_FIX" "C.8.40|audit-checks.md Check 2.1 Fix|AUDIT_FIX"; do
+  id=${pair%%|*}; rest=${pair#*|}; label=${rest%|*}; var=${rest##*|}
+  snippet=${!var}
+  if printf '%s' "$snippet" | grep -q '<Empty'; then
+    run_hook "$P" "<section>
+$snippet
+</section>"
+    expect_exit "$id $label 照抄進無框 section → silent" 0
+  else
+    echo "  FAIL  $id 取不到 $label 的程式碼(儀器失效,不讀成通過)"
+    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $id 取不到 $label"
+  fi
+done
+
 echo ""
 echo "=== Output contract ==="
 

@@ -504,6 +504,11 @@ esac
 #   Empty 自己那段 (1) 仍判)、Edit 片段沒帶到的外層、Empty 直接放在大寫元件裡或檔案最外層(外層在別的檔)、style={變數}。
 # 豁免:Empty 標籤或那一層標籤所在的行、或它的上一行寫 `@empty-placement-ok: <reason>`(冒號 + 理由)。
 # 範圍:所有 .tsx(DS 與產品同一支);*.test.* / *.spec.tsx 不判(測試要驗 className 合併)。
+# 補充(2026-12-09 規格核對複驗建議 S6 / S7;放在上一行之後,上面兩處被待辦 quoteCoverage 引用的行號不動):
+#   (2)(3) 的 `{cond &&` / `{cond ?` 條件裡可以有比較運算子與箭頭函式(`orders.length < 1`、`filter((o) => o.open)`);
+#       只有真正的 JSX 標籤(`<` 後接字母、`/` 或 `>`)才表示 Empty 前面還有別的元素(`a<b` 不留空白會被當成標籤、看不到)。
+#   (1)(3) 只看 Empty 自己那一層的屬性:屬性值裡的巢狀 JSX(`action={<Button …/>}`、`icon={<CircularProgress …/>}`)先遮掉,
+#       裡面元件的 className / style / placement / `{...展開}` 不算 Empty 的(那是 Empty 裡面的東西)。
 case "$FILE_PATH" in
   *.test.*|*.spec.tsx) ;;
   *)
@@ -547,6 +552,33 @@ case "$FILE_PATH" in
             $i++;
           }
           return $i;
+        };
+        # Empty 自己那一層的屬性:屬性值 `={…}` 裡有 JSX 標籤的整段遮成等長空白(S7)
+        my $own_attrs = sub {
+          my $av = $_[0];
+          my $alen = length $av;
+          my ($i, $q) = (0, "");
+          while ($i < $alen) {
+            my $c = substr($av, $i, 1);
+            if ($q ne "") { $q = "" if $c eq $q && substr($av, $i - 1, 1) ne "\\"; $i++; next }
+            if ($c eq "\"" || $c eq "\x27" || $c eq "\x60") { $q = $c; $i++; next }
+            if ($c eq "{") {
+              my ($d, $qq, $j) = (0, "", $i);
+              while ($j < $alen) {
+                my $ch = substr($av, $j, 1);
+                if ($qq ne "") { $qq = "" if $ch eq $qq && substr($av, $j - 1, 1) ne "\\"; $j++; next }
+                if ($ch eq "\"" || $ch eq "\x27" || $ch eq "\x60") { $qq = $ch; $j++; next }
+                if ($ch eq "{") { $d++ } elsif ($ch eq "}") { $d--; if ($d == 0) { $j++; last } }
+                $j++;
+              }
+              my $v = substr($av, $i, $j - $i);
+              substr($av, $i, $j - $i) = " " x ($j - $i) if substr($av, 0, $i) =~ /=\s*$/ && $v =~ /<(?:[A-Za-z]|>)/;
+              $i = $j;
+              next;
+            }
+            $i++;
+          }
+          return $av;
         };
         # 取 className 的值(字串或 {…} 整段)
         my $class_value = sub {
@@ -671,13 +703,14 @@ case "$FILE_PATH" in
         while ($src =~ /(?<![\w\$)\].])<Empty(?![\w.])/g) {
           my ($start, $name_end) = ($-[0], $+[0]);
           my $end = $tag_end->($name_end);
-          my $attrs = substr($src, $start, $end - $start);
-          my @bad = ($empty_bad->($class_value->($attrs)), $style_bad->($style_value->($attrs)));
+          my $own = $own_attrs->(substr($src, $start, $end - $start));
+          my @style = $style_bad->($style_value->($own));
+          my @bad = ($empty_bad->($class_value->($own)), @style);
           pos($src) = $name_end;
           next unless @bad;
           my ($l1, $l2) = ($line_of->($start), $line_of->($end));
           next if $has_marker->($l1 - 1, $l2);
-          push @hits, "$l1: <Empty> 自己的 className 寫了上下 / 置中:" . join(" ", @bad);
+          push @hits, "$l1: <Empty> 自己的 " . (@style ? "className / style" : "className") . " 寫了上下 / 置中:" . join(" ", @bad);
         }
         # (2) 第一個子元素就是 Empty 的那一層(同 C.2 的標籤堆疊;標籤屬性裡的 JSX 不進堆疊)
         my @stack;
@@ -696,7 +729,7 @@ case "$FILE_PATH" in
           if ($name eq "Empty" && @stack) {
             my $p = $stack[-1];
             my $gap = substr($src, $p->{end}, $start - $p->{end});
-            if ($gap =~ /^\s*(?:\{\s*\}\s*)*(?:\{[^<>{}]*?(?:&&|\?)\s*\(?\s*)?$/) {
+            if ($gap =~ /^\s*(?:\{\s*\}\s*)*(?:\{(?:[^<{}]|<(?![A-Za-z\/>]))*?(?:&&|\?)\s*\(?\s*)?$/) {
               my $pclass = $class_value->($p->{attrs});
               my $is_dom = $p->{name} =~ /^[a-z]/ ? 1 : 0;
               my $bare = $is_dom && !$is_framed->($pclass);
@@ -709,7 +742,7 @@ case "$FILE_PATH" in
               # (3) 沒有框的手寫 DOM 層裡直接放 Empty、又沒傳 placement → 上下 0(展開 {...props} 看不到,當作有傳;
               #     那一層宣告 data-layout-body = DS 的撐滿 / 貼內容層,由 layoutSpace.css 擺,不判)
               push @hits, "$el1: <Empty> 是沒有框的 <$p->{name}> 的第一個子元素、又沒傳 placement(上下 0)"
-                if $bare && !$marked && $attrs !~ /(?<![\w-])placement\s*=|\{\s*\.\.\./
+                if $bare && !$marked && $own_attrs->($attrs) !~ /(?<![\w-])placement\s*=|\{\s*\.\.\./
                   && $p->{attrs} !~ /(?<![\w-])data-layout-body(?![\w-])/;
             }
           }
