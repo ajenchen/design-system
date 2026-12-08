@@ -1756,5 +1756,103 @@ else
   echo "  FAIL  Test 150i: Mechanism 13 擋下沒帶 [stop:M13](${STOP_TAG_OUT:0:160})"; FAIL=$((FAIL+1))
 fi
 
+# Tests 151-158(2026-12-09,BL-331):兩條提醒不再把 AI 推向「沒查證先下結論、查完再補一段」,並記下「答完之後原地等背景工作」。
+# 規則正本 = packages/design-system/ds-canonical/skills/propose-options/SKILL.md「問句必正面回答」「一題只答一次」;
+# user 12-07「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？為何不能有效率地一次給我最正確的答案不要囉嗦？」(待辦正本 BL-331)。
+# 紀錄的形狀照 161 協調者對話紀錄 31766–31830 行(答完 → PushNotification → Yield → 回來重寫一段;Yield 的 id 照抄),文字是合成的。
+rec_tool_use() { jq -nc --arg n "$1" --arg id "$2" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:$id,name:$n,input:{}}]}}'; }
+WAIT_RESULT='The wait has ended. The line after this result says why.'
+PUSH_RESULT='Terminal notification sent. Mobile push requested.'
+M9_ASK='這次發版也會檢查用 npm 安裝的消費者能不能建置，對嗎'
+M9_HOW='我先讀發版流程正本，確認每一步實際檢查哪些項目，查完一次回答你。'
+# 查證途中的文字(沒有表態詞,超過 400 位元組):舊版把它和開頭一句一起算進「開頭 400 字」,表態落在後面就警告。
+M9_MID='流程正本列了三層檢查：合併前把要發的套件裝進全新專案建置、發布後從 npm 安裝同一版再建置一次、產品範本自動開升級 PR 並等檢查轉綠；這三層寫在 infra/governance/release-workflow.json 的 readback 與 consumer 兩步，接著讀這兩步各自的完成條件與擋下條件，確認哪一層沒過就停在發版前。'
+M9_ANSWER='對，這次發版會檢查用 npm 安裝的消費者能不能建置，三層任一層沒過都不算發完。'
+M9_NO_STANCE='這次發版會檢查用 npm 安裝的消費者能不能建置，三層任一層沒過都不算發完。'
+# 151:先說一句怎麼查 → 查證(Bash)→ 途中文字 → 查證 → 推播 → 等待 → 查完一次答(帶表態)。舊版:開頭 400 位元組沒有表態 → 警告(紅);
+#      新版:查完那一次答覆開頭是「對，」→ 不警告(綠)。推播與等待夾在中間不影響「最後一次查證」是哪一次。
+T151=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_HOW")" \
+  "$(rec_tool_use Bash toolu_m9_bash_1)" "$(rec_result '62: "id": "readback"')" "$(rec_text "$M9_MID")" \
+  "$(rec_tool_use Bash toolu_m9_bash_2)" "$(rec_result '72: "id": "consumer"')" \
+  "$(rec_tool_use PushNotification toolu_m9_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Yield toolu_m9_yield)" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$M9_ANSWER")")
+run_warning_case "Test 151: 問句 → 先說怎麼查 → 查證 → 查完一次答(開頭表態)→ 不提醒「問句未正面回答」(BL-331 例外)" 0 "$T151" '問句未正面回答'
+# 152:同一條路,但查完那一次答覆也沒表態 → 照舊提醒(例外不吞掉真的沒正面回答)。新舊版都紅。
+T152=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_HOW")" \
+  "$(rec_tool_use Bash toolu_m9_bash_1)" "$(rec_result '62: "id": "readback"')" "$(rec_text "$M9_MID")" \
+  "$(rec_tool_use Bash toolu_m9_bash_2)" "$(rec_result '72: "id": "consumer"')" "$(rec_text "$M9_NO_STANCE")")
+run_warning_case "Test 152: 查完那一次答覆也沒表態 → 照舊提醒" 1 "$T152" '問句未正面回答'
+# 153:沒有查證、只有推播與等待:開頭一長段(超過 400 位元組)沒表態 → 推播 → 等待 → 回來重寫一段帶表態的 → 照舊提醒
+#      (推播 / 等待不算查證,重述不頂替答覆)。
+M9_LONG="${M9_MID}這三層在 161 都跑過一次，紀錄在發版帳本。"
+T153=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_LONG")" \
+  "$(rec_tool_use PushNotification toolu_m9_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Yield toolu_m9_yield)" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$M9_ANSWER")")
+run_warning_case "Test 153: 沒查證、答完推播 + 等待後才重寫出表態 → 照舊提醒" 1 "$T153" '問句未正面回答'
+
+# Tests 154-158:Mechanism 15「答完之後原地等」。觀察面同 Tests 125-129b(正式預設:adapter 啟動 + 遙測關 + LC_ALL=C;
+# 本 hook 寫功能狀態 self-audit-warnings.jsonl → inject_pending_self_audit.sh 下一回合讀出來注入)。舊版 hook 沒有這個機制:154 / 156 / 157 紅。
+wait_count() {
+  # 功能狀態檔裡記到這次等待(鍵 = tool_use id)的筆數;檔不在 = 0
+  local n
+  n=$(grep -cF "wait_after_answer $2 " "$GIT_DIR/governance-runtime/$1/self-audit-warnings.jsonl" 2>/dev/null) || true
+  printf '%s\n' "${n:-0}"
+}
+WAIT_ASK="$(rec_user '那你指的距離邊距還有 8px 就消失不見是什麼意思？還是我誤會你的意思？')"
+WAIT_ANSWER='你沒有誤會，是我寫得不清楚。那個 8px 跟捲軸無關，講的是打開選單的那顆按鈕幾乎整顆捲出畫面。按鈕只剩不到 8px 露在視窗邊上，選單就先藏起來；往回捲、按鈕露出來，選單又出現。這跟 160 一樣，這版沒有改。'
+WAIT_RESTATE='你沒誤會，是我寫得不清楚。那個 8px 跟捲軸無關，意思是打開選單的按鈕幾乎整顆捲出畫面了，這部分跟 160 一樣。'
+WAIT_ID='toolu_01SVgocTD6qTUsmWug5FpwUZ'
+# 154:答完(一段超過 200 位元組)→ 推播 → Yield 原地等 → 回來重寫一段 → 記一筆、下一回合注入(帶回來寫的位元組數)
+T154=$(silent_transcript wait-154.jsonl "$WAIT_ASK" "$(rec_text "$WAIT_ANSWER")" \
+  "$(rec_tool_use PushNotification toolu_wait_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Yield "$WAIT_ID")" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$WAIT_RESTATE")")
+silent_stop wait-154 "$T154"
+W154_INJECT=$(silent_inject wait-154)
+W154_AFTER=$(printf '%s' "$WAIT_RESTATE" | wc -c | tr -d ' ')
+ok=0
+[ "$(wait_count wait-154 "$WAIT_ID")" = "1" ] && printf '%s' "$W154_INJECT" | grep -qF '答完之後原地等' \
+  && printf '%s' "$W154_INJECT" | grep -qF "呼叫 Yield 原地等了 1 次,等完回來共寫了 ${W154_AFTER} 位元組" && ok=1
+silent_result "Test 154: 答完 → 推播 → Yield 原地等 → 回來重寫 → 記一筆,下一回合注入" "$ok" \
+  "筆數=$(wait_count wait-154 "$WAIT_ID") inject=${W154_INJECT:0:200}"
+# 155:先說一句怎麼查(一句、不到 200 位元組)→ Yield 等結果 → 查完一次答 → 不記(這是規則准的「先說怎麼查、查完一次答」)
+T155=$(silent_transcript wait-155.jsonl "$WAIT_ASK" "$(rec_text '我先讀 Popover 規格第 170 行再回答你。')" \
+  "$(rec_tool_use Yield "$WAIT_ID")" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$WAIT_ANSWER")")
+silent_stop wait-155 "$T155"
+ok=0
+[ "$(wait_count wait-155 "$WAIT_ID")" = "0" ] && ! grep -qF '答完之後原地等' "$GIT_DIR/governance-runtime/wait-155/self-audit-warnings.jsonl" 2>/dev/null && ok=1
+silent_result "Test 155: 先說一句怎麼查 → 等待 → 查完一次答 → 不記" "$ok" "筆數=$(wait_count wait-155 "$WAIT_ID")"
+# 156:只說了一句(不到 200 位元組)就查,但查到一半先推播了答案 → 等待 → 回來寫答案 → 記一筆,答了 = 推播(161 31830 行那一題的形狀)
+T156=$(silent_transcript wait-156.jsonl "$(rec_user "$M9_ASK")" "$(rec_text '我先查流程正本實際檢查哪些項目，再回答你：')" \
+  "$(rec_tool_use Bash toolu_wait_bash)" "$(rec_result '62: "id": "readback"')" \
+  "$(rec_tool_use PushNotification toolu_wait_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Yield toolu_01JxGyYXhaViKceHpAh9KYiR)" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$M9_ANSWER")")
+silent_stop wait-156 "$T156"
+ok=0
+[ "$(wait_count wait-156 toolu_01JxGyYXhaViKceHpAh9KYiR)" = "1" ] \
+  && grep -qF '這一回合你先答了(推播)' "$GIT_DIR/governance-runtime/wait-156/self-audit-warnings.jsonl" 2>/dev/null && ok=1
+silent_result "Test 156: 推播之後才原地等 → 記一筆(答了 = 推播)" "$ok" "筆數=$(wait_count wait-156 toolu_01JxGyYXhaViKceHpAh9KYiR)"
+# 157:同一回合 Stop 跑兩次 → 同一次等待只記一筆;之後又等一次 → 只記新的那次(1 次)
+silent_stop wait-157 "$T154"
+silent_stop wait-157 "$T154"
+T157=$(silent_transcript wait-157.jsonl "$WAIT_ASK" "$(rec_text "$WAIT_ANSWER")" \
+  "$(rec_tool_use PushNotification toolu_wait_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Yield "$WAIT_ID")" "$(rec_result "$WAIT_RESULT")" "$(rec_text "$WAIT_RESTATE")" \
+  "$(rec_tool_use Yield toolu_wait_second)" "$(rec_result "$WAIT_RESULT")" "$(rec_text '第 16 輪 CI 還在跑。')")
+silent_stop wait-157 "$T157"
+ok=0
+[ "$(wait_count wait-157 "$WAIT_ID")" = "1" ] && [ "$(wait_count wait-157 toolu_wait_second)" = "1" ] \
+  && grep -F 'wait_after_answer toolu_wait_second ' "$GIT_DIR/governance-runtime/wait-157/self-audit-warnings.jsonl" 2>/dev/null | grep -qF '原地等了 1 次' && ok=1
+silent_result "Test 157: Stop 跑兩次只記一筆;之後新的等待只記新的那次" "$ok" \
+  "第一次=$(wait_count wait-157 "$WAIT_ID") 第二次=$(wait_count wait-157 toolu_wait_second)"
+# 158:答完之後只跑一般工具(Bash)、沒有等待;Yield 只出現在 api-request-blob 副本裡 → 都不記
+T158=$(silent_transcript wait-158.jsonl "$WAIT_ASK" "$(rec_text "$WAIT_ANSWER")" \
+  "$(rec_tool_use Bash toolu_wait_bash)" "$(rec_result 'ok')" \
+  "$(jq -nc --arg id "$WAIT_ID" '{type:"api-request-blob",message:{role:"assistant",content:[{type:"tool_use",id:$id,name:"Yield",input:{}}]}}')" \
+  "$(rec_text '已存進版本紀錄。')")
+silent_stop wait-158 "$T158"
+ok=0
+[ "$(wait_count wait-158 "$WAIT_ID")" = "0" ] && ! grep -qF '答完之後原地等' "$GIT_DIR/governance-runtime/wait-158/self-audit-warnings.jsonl" 2>/dev/null && ok=1
+silent_result "Test 158: 答完後只有一般工具、Yield 只在 api-request-blob 副本 → 不記" "$ok" "筆數=$(wait_count wait-158 "$WAIT_ID")"
+
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

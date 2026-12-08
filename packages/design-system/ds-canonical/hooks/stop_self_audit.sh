@@ -16,7 +16,8 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「停在該處、在完成報告寫明擋在哪一步與理由,也不轉交 user 代打」 sha:85332b8248b2
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:10b802102ea9
 # @implements AGENTS.md#canonical-decision-authority 「Agent 先完成唯一方案與 preflight,只問**一個 exact action**」 sha:36610fbebfe3
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答 「第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價」 sha:866c6f849cf1
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答 「第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價」 sha:15d68388f81b
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:29cb3495be67
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「**觸發器 = 「宣告完成」本身,非等 user 問第二次**」 sha:f20e8f8df795
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Anti-pattern 「❌ 宣告「全做完 / 全部完成」前沒自己跑 M10「改一處看三處」全庫 stale-ref 掃描」 sha:0299224ed4c7
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」 sha:9b2e8a1a6b26
@@ -614,12 +615,28 @@ if [ -n "$LAST_ASSISTANT" ] \
   WARNINGS="${WARNINGS}\n  • 引原話當限制理由(M36a / Sub-rule 8):你拿 user 原話去擋 / 撤回 / 擱置,卻沒寫它回答的那一題。"
 fi
 
-# ── Mechanism 9: 問句必正面回答(2026-08-09 user directive)────────────────
-# SSOT = governance/memory/feedback_propose_discipline.md Sub-rule 3。
+# ── 等待類與推播類工具(Mechanism 9 的例外與 Mechanism 15 共用;2026-12-09 BL-331)──
+# 等待類 = 呼叫之後原地停住、等背景工作或新訊息才回來的工具:Claude Code 的 Yield(輸入 {},回傳「The wait has ended…」)。
+#   161 協調者對話紀錄(本機 9bca3397…)用了 186 次,沒有別的等待工具名;別的 provider 的等待工具名查到再加(Mechanism 15「已知看不到」)。
+# 推播類 = Mechanism 6 認的 PushNotification。兩類都不算「查證」:答完之後的推播與等待,不是為了答這題去查東西。
+WAIT_TOOL_RE='^Yield$'
+NOTIFY_TOOL_RE='^PushNotification$'
+# 「實質回覆」的位元組線:Mechanism 6(要不要推播)與 Mechanism 15(算不算已經答了)共用。
+SUBSTANTIVE_REPLY_BYTES=200
+
+# ── Mechanism 9: 問句必正面回答(2026-08-09 user directive;2026-12-09 BL-331 加「要查證的題目先查再答」例外)──
+# 規則正本 = packages/design-system/ds-canonical/skills/propose-options/SKILL.md「問句必正面回答」與下一節「一題只答一次」;
+# 原話與錨例 = governance/memory/feedback_propose_discipline.md Sub-rule 3。
 # user 以「好不好 / 行不行 / 可以嗎 / 對吧 / 不是更 X 嗎」結尾 = 要一個裁決,
-# 不是要一段分析。reply 開頭沒表態 → 結論懸空,下一輪重辯同一題。
-# Detector 刻意保守:只看 user 訊息「最後一行」是否為徵詢句尾,且 reply 前 400 字
-# 完全沒有任何表態詞才 warn。
+# 不是要一段分析。答覆開頭沒表態 → 結論懸空,下一輪重辯同一題。
+# Detector 刻意保守:只看 user 訊息「最後一行」是否為徵詢句尾;下面兩處都沒有任何表態詞才 warn ——
+#   (a) 這一則回覆(REPLY_START_LINE 之後)全部文字的前 400 位元組:答得出的直接答。
+#   (b) 例外「要查證的題目先查再答」:這一則回覆裡有查證動作 = 任何工具呼叫,推播與等待類(NOTIFY_TOOL_RE / WAIT_TOOL_RE)不算;
+#       有的話,也看「最後一次查證之後的文字」前 400 位元組 = 查完那一次答覆。最後一次查證之後沒有文字(答完才 commit 之類)→ 只看 (a)。
+#   2026-12-09 以前只看 (a):先說一句怎麼查、查證途中的文字佔掉 400 位元組,表態落在後面就被警告,
+#   模型於是先下一個沒查過的結論、查完再補一段(BL-331;user 12-07「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？」)。
+#   推播與等待不算查證:答完 → 推播 / 等待 → 回來重寫一段帶表態的,(b) 不成立,仍只看 (a) —— 重述不頂替答覆。
+#   (b) 只多一條放行的路,不新增警告:(a) 有表態照舊放行。兩面對照在 tests/test_stop_self_audit.sh Tests 151–153。
 if [ -n "$LAST_ASSISTANT" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ] \
   && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
   USER_TEXT=$(sed -n "${LAST_USER_LINE}p" "$TRANSCRIPT_PATH" 2>/dev/null | \
@@ -634,7 +651,25 @@ if [ -n "$LAST_ASSISTANT" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PA
   if [ -n "$USER_TAIL" ] && LC_ALL=C grep -qE "$ASK_TAIL_RE" <<< "$USER_TAIL"; then
     REPLY_HEAD=$(printf '%s' "$LAST_ASSISTANT" | head -c 400)
     if ! LC_ALL=C grep -qE "$STANCE_RE" <<< "$REPLY_HEAD"; then
-      WARNINGS="${WARNINGS}\n  • 問句未正面回答:user 這則以徵詢語氣結尾(要裁決,不是要分析),但你開頭 400 字沒有任何表態。先給「是 / 不是 / 有條件的是(條件是什麼)」再展開;真的判不了就明說還缺什麼。"
+      # (b) 查完那一次答覆 = 最後一次查證(推播 / 等待以外的工具呼叫)之後的文字;沒有查證或之後沒有文字 → 空字串,只看 (a)。
+      VERIFIED_ANSWER=$(tail -n +$((REPLY_START_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | jq -R -r -n \
+        --arg notify "$NOTIFY_TOOL_RE" --arg wait "$WAIT_TOOL_RE" '
+        [inputs | fromjson? | select(type == "object" and (.type == null or .type == "assistant")
+            and ((.message | type) == "object") and .message.role == "assistant")
+         | .message.content
+         | if type == "string" then {k: "text", t: .}
+           elif type == "array" then (.[] | select(type == "object")
+             | if .type == "text" and ((.text | type) == "string") then {k: "text", t: .text}
+               elif .type == "tool_use" then
+                 {k: (if ((.name // "") | tostring | (test($notify) or test($wait))) then "after-answer" else "verify" end)}
+               else empty end)
+           else empty end] as $e
+        | ([range(0; $e | length) | select($e[.].k == "verify")] | last) as $last
+        | if $last == null then empty else ([$e[($last + 1):][] | select(.k == "text") | .t] | join("\n")) end' 2>/dev/null)
+      VERIFIED_HEAD=$(printf '%s' "$VERIFIED_ANSWER" | head -c 400)
+      if [ -z "$VERIFIED_HEAD" ] || ! LC_ALL=C grep -qE "$STANCE_RE" <<< "$VERIFIED_HEAD"; then
+        WARNINGS="${WARNINGS}\n  • 問句未正面回答:user 這則以徵詢語氣結尾(要裁決,不是要分析),但你的答覆開頭沒有任何表態(看回覆開頭;有查證就也看查完那一次答覆的開頭)。答得出的直接答,第一句給「是 / 不是 / 有條件的是(條件是什麼)」;要查證才答得出的,第一句只說怎麼查、不先給結論,查完那一次答覆再表態 —— 不先答再補一段;真的判不了就明說還缺什麼。"
+      fi
     fi
   fi
 fi
@@ -1167,6 +1202,87 @@ if [ -n "$SILENT_TURN_HITS" ]; then
   fi
 fi
 
+# ── Mechanism 15: 答完之後原地等背景工作(2026-12-09,BL-331)──
+# 規則正本 = packages/design-system/ds-canonical/skills/propose-options/SKILL.md「一題只答一次」第 3 點:答完就結束這一輪;
+# 背景工作(CI、子代理、背景指令)完成時平台會叫醒,那時只報新的結果。不在答完之後原地等、等完回來再寫一次。
+# 錨例(161 協調者對話,2026-12-07):三題都是「答完 → 推播 → Yield 原地等 CI 2–3 分 → 回來把同一題重寫一遍」,
+#   原地等的期間 user 下一則訊息只能排隊(平台回「something is queued for the end of your turn」);
+#   user「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？為何不能有效率地一次給我最正確的答案不要囉嗦？」(待辦正本 BL-331)。
+# 判的是交付物(工具呼叫紀錄的先後);回覆文字只用來認「答了沒」:
+#   - 範圍 = 本回合(LAST_USER_LINE 之後;背景通知、hook 回饋都不切,lib/_turn_boundary.sh),依序看 assistant 紀錄
+#     (type 為 assistant 或沒有 type;api-request-blob 副本不算,不然同一次等待會算兩次)。
+#   - 「答了」= 第一次出現下列任一:推播(NOTIFY_TOOL_RE);一段文字超過 SUBSTANTIVE_REPLY_BYTES 位元組;一段文字超過一句
+#     (以 。！？!? 與換行切出兩段以上 —— 規則只准查證前先說「一句」怎麼查)。
+#   - 答了之後的每一次等待類工具(WAIT_TOOL_RE)= 一筆;另算它之後、下一次等待之前又寫了幾位元組(等完回來寫的那一段)。
+#   - 只記、不擋:等待已經發生,擋下只會逼出第三段。走 Mechanism 14 同一條路(功能狀態 self-audit-warnings.jsonl → 下一回合
+#     inject_pending_self_audit.sh 注入)。
+#   - 去重:提醒裡記這一批最後一筆等待的 tool_use id(「wait_after_answer <id> 」);功能狀態檔已記過的 id,連同它之前的都算記過 ——
+#     同一回合 Stop 跑幾次(被擋 → 補正、背景通知叫醒)都不重記,之後新的等待才記。讀不到狀態檔時照記(最壞多記一次,不會漏)。
+# 機器不判、由誰判:等完回來寫的那一段是不是重述(要比內容)—— AI 寫那一段時照規則第 3 點自查;提醒帶著回來寫的位元組數,
+#   下一回合注入時再自查一次。
+# 已知看不到:不用等待類工具的原地等(前景指令輪詢;Claude Code 的前景 sleep 已被平台擋)、別的 provider 的等待工具名、
+#   只有一句又不到 200 位元組的短答之後原地等(與「先說一句怎麼查 → 等 → 答」分不開)。
+# 會多記的形狀:查證途中寫了兩句以上或超過 200 位元組的進度說明、還沒給答案就等 → 也記(把進度說明當成答了)。
+#   161 命中的 23 個回合逐一看過「答了」的那一段:都是答案、先下的結論、狀態回報或接下來要做什麼的宣告,沒有單純的查證進度;
+#   只記不擋,注入時由 AI 自查那次是不是真的答完才等。
+# 實測(2026-12-09,161 協調者對話紀錄 72 個 user 回合,判定 = 本段同一支 jq):25 個回合真的呼叫過 Yield(186 次),命中 23 個回合(175 次)——
+#   user 自己打的 17 個(問句 12、陳述 5;含 12-07 被 user 指出的四題)、對話接續摘要之後自主工作的 6 個;
+#   沒命中的 2 個回合都是 Yield 之前只寫了一句以內或沒寫字。兩面對照在 tests/test_stop_self_audit.sh Tests 154–158。
+WAIT_AFTER_ANSWER_HITS=""
+if [ -n "${TRANSCRIPT_PATH:-}" ] && [ -f "${TRANSCRIPT_PATH:-}" ] && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
+  WAIT_AFTER_ANSWER_HITS=$(tail -n +$((LAST_USER_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | jq -R -r -n \
+    --arg notify "$NOTIFY_TOOL_RE" --arg wait "$WAIT_TOOL_RE" --argjson min "$SUBSTANTIVE_REPLY_BYTES" '
+    def clean: tostring | gsub("[^A-Za-z0-9_:.+-]"; "");
+    reduce (inputs | fromjson? | select(type == "object" and (.type == null or .type == "assistant")
+              and ((.message | type) == "object") and .message.role == "assistant")
+            | .message.content
+            | if type == "string" then (if test("\\S") then {k: "text", t: .} else empty end)
+              elif type == "array" then (.[] | select(type == "object")
+                | if .type == "text" and ((.text | type) == "string") and (.text | test("\\S")) then {k: "text", t: .text}
+                  elif .type == "tool_use" then {k: "tool", name: ((.name // "?") | clean), id: ((.id // "") | clean)}
+                  else empty end)
+              else empty end) as $e
+      ({answered: null, hits: [], open: false};
+       if $e.k == "text" then
+         ($e.t | utf8bytelength) as $n
+         | ([$e.t | splits("[。！？!?\n]+") | select(test("\\S"))] | length) as $s
+         | (if .open then .hits[(.hits | length) - 1].after += $n else . end)
+         | (if .answered == null and ($n > $min or $s >= 2) then .answered = "一段文字 \($n) 位元組、\($s) 句" else . end)
+       elif ($e.name | test($notify)) then (if .answered == null then .answered = "推播" else . end)
+       elif ($e.name | test($wait)) then
+         (if .answered != null then (.hits += [{id: $e.id, name: $e.name, why: .answered, after: 0}]) | .open = true
+          else .open = false end)
+       else . end)
+    | .hits[] | "\(.id)|\(.name)|\(.why)|\(.after)"' 2>/dev/null)
+fi
+if [ -n "$WAIT_AFTER_ANSWER_HITS" ]; then
+  WAIT_SEEN_LOG=""
+  if [ -n "$WARN_STATE_DIR" ]; then
+    WAIT_SEEN_LOG="$(GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL=1
+      export GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL
+      governance_runtime_file_path self-audit-warnings.jsonl "$WARN_STATE_DIR" 2>/dev/null)" || WAIT_SEEN_LOG=""
+  fi
+  WAIT_NEW=0; WAIT_WHY=""; WAIT_NAMES=""; WAIT_AFTER=0; WAIT_LAST_KEY=""
+  # 一行一筆「id|工具名|答了什麼|之後寫了幾位元組」;id 與工具名已在 jq 裡只留 [A-Za-z0-9_:.+-],答了什麼是本段自己組的字,都不含分隔字元。
+  while IFS='|' read -r WAIT_KEY WAIT_NAME WAIT_HIT_WHY WAIT_HIT_AFTER; do
+    [ -n "$WAIT_KEY$WAIT_NAME" ] || continue
+    if [ -n "$WAIT_KEY" ] && [ -n "$WAIT_SEEN_LOG" ] && [ -f "$WAIT_SEEN_LOG" ] \
+      && grep -qF "wait_after_answer ${WAIT_KEY} " "$WAIT_SEEN_LOG" 2>/dev/null; then
+      WAIT_NEW=0; WAIT_NAMES=""; WAIT_AFTER=0; WAIT_LAST_KEY=""
+      continue
+    fi
+    case "$WAIT_HIT_AFTER" in ''|*[!0-9]*) WAIT_HIT_AFTER=0 ;; esac
+    WAIT_NEW=$((WAIT_NEW + 1))
+    WAIT_WHY="$WAIT_HIT_WHY"
+    case " $WAIT_NAMES " in *" $WAIT_NAME "*) ;; *) WAIT_NAMES="${WAIT_NAMES:+$WAIT_NAMES }$WAIT_NAME" ;; esac
+    WAIT_AFTER=$((WAIT_AFTER + WAIT_HIT_AFTER))
+    WAIT_LAST_KEY="$WAIT_KEY"
+  done <<< "$WAIT_AFTER_ANSWER_HITS"
+  if [ "$WAIT_NEW" -gt 0 ]; then
+    WARNINGS="${WARNINGS}\n  • 答完之後原地等:這一回合你先答了(${WAIT_WHY}),之後又呼叫 ${WAIT_NAMES} 原地等了 ${WAIT_NEW} 次,等完回來共寫了 ${WAIT_AFTER} 位元組(wait_after_answer ${WAIT_LAST_KEY:-id不明} )。答完就結束這一輪:背景工作完成時平台會叫醒你,那時只報新的結果;回來那段若在重述已答過的內容,就是同一題答了兩次(propose-options/SKILL.md「一題只答一次」第 3 點)。"
+  fi
+fi
+
 # ── Mechanism 6: capability-bound PushNotification gap ────────────────────
 # Provider-neutral runtime 不可假設 exact tool 存在。只有 adapter/registry 明確宣告
 # `push-notification` capability 時才檢查；缺宣告 = UNOBSERVED/nonblocking。
@@ -1204,7 +1320,7 @@ if [ "$NOTIFICATION_AVAILABLE" = "1" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TR
   # Substantive trigger:長 reply OR 含 commit/ship/done/push keyword
   SUBSTANTIVE_RE='(commit|ship|push|done|完成|已 land|landed|merged|測試 PASS|verify gate PASS)'
   IS_SUBSTANTIVE=0
-  if [ "$ASSISTANT_LEN" -gt 200 ]; then IS_SUBSTANTIVE=1; fi
+  if [ "$ASSISTANT_LEN" -gt "$SUBSTANTIVE_REPLY_BYTES" ]; then IS_SUBSTANTIVE=1; fi
   if grep -qiE "$SUBSTANTIVE_RE" <<< "$LAST_ASSISTANT"; then IS_SUBSTANTIVE=1; fi
   if [ "$IS_SUBSTANTIVE" = "1" ]; then
     # Check PushNotification tool call trace in this turn.
