@@ -2361,6 +2361,85 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
   await step(oneAt - 40, none, '窄到全解'); await step(WIDE - delta, both, '窄到全解後回最寬')
 }
 
+// ── I58(2026-12-08,BL-362):表身不限高時外框縮窄 —— 欄寬重分配那一下水平捲軸出現又消失,捲軸凹槽要跟著重量 ──
+// 要保證的性質(逐字,data-table-known-defects.spec.md 缺陷 W「已修」欄):表身不限高、內容放得下的表,外框縮窄 40px 後 300ms 內
+//   `.dtScrollbarTrough` 0 個、左右釘選面板下邊框 0,之後一直是 0;真有溢出的表凹槽高 = 真捲軸高、面板下邊框 = 真捲軸高,一直在。
+// 量法(量版面,不看 state):第一行夾具(欄寬可分配、不鎖 colWidth)左凍結一欄;__tblPatch 把外框縮 40px(不重新掛載),
+//   之後每 30ms 取樣 2.5 秒:凹槽個數與高、兩側面板 border-bottom-width、表身 offsetHeight − clientHeight(真捲軸高)。
+// 儀器(不成立 = 儀器失效,紅但不指控產品):縮窄前放得下的表真的放得下(真捲軸 0、凹槽 0)、溢出的表縮窄前就有真捲軸;
+//   放得下的表縮窄那一下真的出現過水平捲軸 —— 閘自己掛一支 border-box 的 ResizeObserver 在表身上,記到 offsetHeight − clientHeight > 0
+//   才算重現了「出現又消失」(沒有重現 = 這條沒驗到東西)。需要經典捲軸(本檔頂端拿掉 --hide-scrollbars;本機捲軸不佔版面 → 記未驗)。
+// 對照組(實跑 2026-12-08,`--build=` 436bf038 + 夾具的建置):兩張放得下的表都紅「2.5 秒內一直沒清掉:凹槽 [15] / [15, 15]、真捲軸 0、
+//   面板下邊框 [15] / [15, 15](縮窄那一下觀察者記到真捲軸 [15, 0])」,溢出的表綠;修後建置三張全綠。
+{
+  const I58_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select']
+  const i58Sample = (from) => page.evaluate(async (from) => {
+    const root = document.querySelector('[data-first-line-fixture] [data-data-table-outer]')
+    const body = root?.querySelector('[data-datatable-panel="center"]')
+    if (!body) return { err: '找不到表身' }
+    const left = root.querySelector('[data-datatable-panel="left"]')
+    const right = root.querySelector('[data-datatable-panel="right"]')
+    const snap = () => ({
+      troughs: [...root.querySelectorAll('.dtScrollbarTrough')].map((t) => t.offsetHeight),
+      gutter: body.offsetHeight - body.clientHeight,
+      borders: [left, right].filter(Boolean).map((p) => parseFloat(getComputedStyle(p).borderBottomWidth)),
+    })
+    const before = snap()
+    const seen = []
+    const ro = new ResizeObserver(() => seen.push(body.offsetHeight - body.clientHeight))
+    ro.observe(body, { box: 'border-box' })
+    const t0 = performance.now()
+    window.__tblPatch({ width: from - 40 })
+    const samples = []
+    while (performance.now() - t0 < 2500) {
+      await new Promise((r) => setTimeout(r, 30))
+      samples.push({ t: Math.round(performance.now() - t0), ...snap() })
+    }
+    ro.disconnect()
+    return { before, seen, samples, panels: [left, right].filter(Boolean).length }
+  }, from)
+  for (const [label, extra] of [['放得下(只有左凍結)', { width: 1100 }], ['放得下(左凍結 + 列操作)', { width: 1100, actions: 2 }], ['真有溢出(左凍結 + 列操作)', { width: 700, actions: 2, overflow: true }]]) {
+    const { overflow, ...cfg } = extra
+    await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I58_COLS, rows: 'single', rowCount: 3, pinLeft: ['t_string'], ...cfg }),
+      '[data-first-line-fixture] [data-datatable-panel="left"]')
+    const r = await i58Sample(cfg.width)
+    if (r.err) { record('I58', `${label}:儀器`, false, `儀器失效:${r.err}`); continue }
+    const fmt = (s) => `凹槽 [${s.troughs.join(', ')}]、真捲軸 ${s.gutter}、面板下邊框 [${s.borders.join(', ')}]`
+    if (!overflow) {
+      const transient = r.seen.some((g) => g > 0)
+      if (r.before.gutter !== 0 || r.before.troughs.length !== 0 || !transient) {
+        if (!transient && r.before.gutter === 0 && !isBrowserRequired() && r.samples.every((s) => s.gutter === 0 && s.troughs.length === 0)) {
+          recordUnverified('I58', `${label}:縮窄 40px 後凹槽重量`, '本環境捲軸不佔版面(縮窄那一下量不到水平捲軸),請在 classic 捲軸環境(CI 的瀏覽器 job)補驗')
+          continue
+        }
+        record('I58', `${label}:儀器(縮窄前放得下、縮窄那一下真的出現過水平捲軸)`, false,
+          `儀器失效:縮窄前 ${fmt(r.before)};閘的 border-box 觀察者記到真捲軸 [${r.seen.join(', ')}]`)
+        continue
+      }
+      const clear = (s) => s.troughs.length === 0 && s.gutter === 0 && s.borders.every((b) => b === 0)
+      const firstClear = r.samples.findIndex(clear)
+      const settledAt = firstClear >= 0 ? r.samples[firstClear].t : null
+      const stays = firstClear >= 0 && r.samples.slice(firstClear).every(clear)
+      const last = r.samples.at(-1)
+      record('I58', `${label}:外框縮窄 40px 後 300ms 內凹槽 0 個、釘選面板下邊框 0,之後一直是 0`,
+        settledAt != null && settledAt <= 300 && stays,
+        settledAt == null ? `2.5 秒內一直沒清掉:最後一筆 ${fmt(last)}(縮窄那一下觀察者記到真捲軸 [${r.seen.join(', ')}])` : `${settledAt}ms 才清掉${stays ? '' : ',之後又出現'};最後一筆 ${fmt(last)}`)
+    } else {
+      if (!(r.before.gutter > 0)) {
+        if (!isBrowserRequired()) { recordUnverified('I58', `${label}:凹槽保留`, '本環境捲軸不佔版面(真捲軸高 0)'); continue }
+        record('I58', `${label}:儀器(縮窄前就有真捲軸)`, false, `儀器失效:縮窄前 ${fmt(r.before)}`)
+        continue
+      }
+      const okSample = (s) => s.gutter > 0 && s.troughs.length === r.panels && s.troughs.every((h) => h === s.gutter) && s.borders.every((b) => b === s.gutter)
+      const kept = r.samples.filter((s) => s.t >= 300)
+      const bad = kept.find((s) => !okSample(s))
+      record('I58', `${label}:外框縮窄 40px 後凹槽保留(高 = 真捲軸高、${r.panels} 個面板下邊框 = 真捲軸高)`, kept.length > 0 && !bad, bad ? `${bad.t}ms:${fmt(bad)}` : '')
+    }
+  }
+  console.log('\n--- I58 不限高的表縮窄後捲軸凹槽重量 ---')
+  console.log([...passes, ...failures, ...unverified].filter((l) => l.includes(' I58 | ')).join('\n'))
+}
+
 // ── I1–I4 擴(2026-11-28,BL-045):自動行高進入編輯,第一行不位移、列高不變 —— 12 種可進編輯的註冊格 × 單行列 / 多行列 × 三尺寸 ──
 // 上面 checkDisplayEditStability 只量格盒(寬 / 高),自動行高只量 4 種;這裡量「字」:檢視的第一行中線 vs 編輯框裡的第一行中線
 // (輸入框 = 框內內容盒中線;多行輸入框 = 框內第一行;Tag / 頭像區 = 第一顆的中線),與這一列的列高。

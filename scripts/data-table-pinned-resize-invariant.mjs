@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**Left / Right 區**:寬度 = 該區欄寬總和,**算出來的不是量出來的**」 sha:1a8b78a3f1cc
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**Left / Right 區**:寬度 = 該區欄寬總和,**算出來的不是量出來的**」 sha:f70885ace9e8
+ * @implements-reviewed 2026-12-08: 這段在凍結欄 RWD 那句後面加了範例指引「範例自己的拉桿調表格寬,即時寫出可捲動區寬與門檻」(BL-363 新範例),面板寬 = 欄寬總和的規則沒變,本檔拖拉欄寬時面板寬跟著變的判定不用改
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(6) **欄寬只算一次,header 與 body 寫同一個整數**(橫軸)。」 sha:291cc320bad6
  * DataTable 釘選欄拖拉欄寬:面板寬必須跟著欄寬即時變、放開後一致(2026-09-09;user:「釘選欄位的欄寬調整功能被你搞壞了…
  * 拖拉沒有在 ui 上及時反應回饋之外,有時甚至不會生效,實際拖拉的寬度跟視覺上顯示的完全對不起來」)。
