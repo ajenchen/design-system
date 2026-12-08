@@ -220,6 +220,7 @@ export const DurationRule: Story = {
         {/* 長時間工作 = 轉圈 + 說明文字,用 Empty 組(skeleton.spec.md「A11y 預設」的「替代文字」:長時間 loading fallback 為
             <Empty icon={<CircularProgress/>} description=… />);2026-10-27 前是手刻的有框小列(稽核 L049) */}
         <div className="w-72">
+          {/* @empty-placement-ok: 示範卡只示範長時間載入用 Empty + CircularProgress 組,不是擺位情境(放進頁面或框時照 empty.spec.md「垂直定位」選 placement) */}
           <Empty icon={<CircularProgress size={48} aria-label="分析中" />} description="分析中,這可能需要一分鐘" />
         </div>
         <ExampleCaption>&gt; 10s 的長工作 → 改用 CircularProgress + 進度文字,告知使用者仍在處理</ExampleCaption>
