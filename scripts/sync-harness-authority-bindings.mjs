@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   deriveHarnessGeneratedMirrorBinding,
+  projectHarnessTimeoutOverrides,
   readHarnessSourceInventory,
 } from '../infra/governance/lib/harness-source-inventory.mjs'
 import { createGateMetaTestInventory, gateMetaStorybookRequiredPaths, synchronizeGateMetaLaneMembers } from './lib/gate-meta-test-inventory.mjs'
@@ -84,6 +85,10 @@ function synchronizeHarnessAuthorityBindings() {
   )
   const nextRegistry = structuredClone(registry)
   nextRegistry.sourceInventory.sha256 = sha256(inventoryBytes)
+  // suite / lane 指令的外層上限不手抄:由 inventory 的預算推導(deriveHarnessOuterDeadlines;validateHarnessRegistry 用同一支驗)。
+  // 改 lane / suite 預算只改 harness-source-inventory.json,governance:generate 帶過來 —— 合回時不會再有一份被蓋回舊值(2026-12-08)
+  invariant(Array.isArray(registry.runner?.timeoutOverrides), 'Harness registry runner.timeoutOverrides is missing')
+  nextRegistry.runner.timeoutOverrides = projectHarnessTimeoutOverrides(nextInventory, registry.runner.timeoutOverrides)
   const registryBytes = canonicalJsonBytes(nextRegistry)
 
   const compatibility = parseJson(COMPATIBILITY_MATRIX_PATH, 'Provider compatibility matrix')

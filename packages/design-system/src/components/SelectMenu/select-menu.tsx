@@ -11,9 +11,6 @@ import { Command, CommandInput, CommandList, CommandEmpty, CommandLoading, Comma
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { FIELD_TRIGGER_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { useCompositeFieldBlur, useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
-// cmdk 的預設比對函式(公開匯出)。遠端模式 cmdk 不過濾,要自己比 ——
-// 用**同一支**函式,才不會本機一套標準、遠端另一套(見下方「不限與搜尋」)。
-import { defaultFilter } from 'cmdk'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
 import { OVERLAY_LIST_MAX_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH } from '@/design-system/tokens/elevation/overlay-geometry'
@@ -23,6 +20,8 @@ import { applySelectAll, clearSelection } from '@/design-system/lib/multi-select
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
 import { isPointerOnTrigger, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
 import { useSelectMenuText } from '@/design-system/components/SelectMenu/select-menu-text'
+// 「不限」列的出現條件與開發模式警告住在 select-menu-unrestricted.ts(2026-12-08 拆檔,見該檔檔頭)
+import { showUnrestrictedRow, warnUnrestrictedMisuse } from '@/design-system/components/SelectMenu/select-menu-unrestricted'
 
 /**
  * SelectMenu — Popover + Command 組成的完整下拉選單
@@ -329,47 +328,12 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 遠端 + 關鍵字空 + 有東西可列 = 部分清單 → 必有群組標題,讓使用者知道選項不只這些(2026-09-09 user 原則)
   const showSuggestionHeading = isRemote && isIdle && visibleOptions.length > 0
 
-  // ── 不限:什麼時候出現(2026-09-18 user 拍板)────────────────────────────────
-  //
-  // 兩條各自獨立的規則:
-  //
-  // **(a) 三種訊息列的情境一律不出現**(user 原話:「這三種狀態有需要出現不限的選項嗎?應該不用
-  // 出現吧」)——載入中 / 清單真的沒東西 / 遠端還沒打字。這一條由 `!optionsLoading` 與閒置時的
-  // `visibleOptions.length > 0` 兩個條件落地。
-  //
-  // **(b) 搜尋時,跟一般選項一樣照關鍵字配對**(user 原話:「如果要可以搜得到,不是應該遠端和
-  // 非遠端都搜得到嗎?但前提是關鍵字要有配對到吧?然後遠端搜尋的話,應該要等結果都回傳回來了
-  // 才一起跟其他一般選項同時秀出?」)。
-  //   本機(cmdk 自己過濾):照渲染出來,cmdk 用 `value` + `keywords` 比,跟其他選項同一套規則。
-  //   遠端(`shouldFilter={false}`,cmdk 不過濾):cmdk 幫不上忙,自己用**同一支** `defaultFilter`
-  //     比一次;「等結果回傳」由 `!optionsLoading` 保證(載入中不出現)。
-  //
-  // 2026-09-18 之前這裡寫的是 `isIdle`(搜尋框一有字就整列不渲染)。那不是 user 說的,是我自己
-  // 放寬的 —— 後果是打「不限」兩個字會得到「沒有選項」,而那一列上一秒還在第一行(實測),
-  // 同時我傳的 `keywords` 變成永遠到不了的死碼。
-  //
-  // 這個條件同時解掉一個**不做就會無聲壞掉**的問題:cmdk 的訊息列只在「筆數 = 0」時渲
-  //(`node_modules/cmdk`:`P(u => u.filtered.count === 0) ? <div cmdk-empty> : null`)。
-  // 本機模式「不限」是一顆會被註冊、也會被過濾的普通列,筆數自然正確;遠端模式不過濾,
-  // 但它只在配對到時才渲染,所以「沒有選項」該出現的時候仍然出得來。兩邊都不需要 `forceMount`
-  //(那會讓它不被計入筆數,反而造成「不限 + 沒有選項」同時出現)。
-  // 搜尋字在觸發欄位時 cmdk 不過濾(shouldFilter=false),所以本機也要自己比,用跟一般選項同一條(上方 labelMatchesSearch;
-  // 2026-09-30 前這裡把「本機」一律當成 cmdk 在過濾 → 打「fo」清單出現「不限、Food」、反白在「不限」,Enter 就把「不限」取消了)
-  const unrestrictedMatchesSearch = isIdle
-    ? visibleOptions.length > 0
-    : isRemote ? defaultFilter(unrestrictedValue, search, [unrestrictedLabel]) > 0
-    : !isTriggerSearch || labelMatchesSearch(unrestrictedLabel)
-  const showUnrestricted = multiple && unrestricted && !optionsLoading && unrestrictedMatchesSearch
-
-  // 開發模式警告:保留值跟真實選項撞名 → cmdk 以 value 當 identity,撞名會雙亮 + 選錯(同 `__create__` 的病)
-  if (process.env.NODE_ENV !== 'production' && unrestricted && options.some((o) => o.value === unrestrictedValue)) {
-    console.warn(`[SelectMenu] unrestrictedValue「${unrestrictedValue}」跟某個選項的 value 撞名了,改傳一個不會撞的 unrestrictedValue。`)
-  }
-  // 開發模式警告:開了「不限」卻一個可選選項都沒有 = 這個選單根本不給選,設定本身沒有意義
-  //(user 原話:「那就表示這個東西根本不給選啊，怪設計」)
-  if (process.env.NODE_ENV !== 'production' && unrestricted && multiple && !isRemote && options.length === 0) {
-    console.warn('[SelectMenu] 開了 unrestricted 但一個選項都沒有 —— 只有「不限」可選的選單沒有意義,請確認選項來源。')
-  }
+  // ── 不限:什麼時候出現(2026-09-18 user 拍板;兩條規則與出處、兩條開發模式警告住 select-menu-unrestricted.ts)──
+  const showUnrestricted = showUnrestrictedRow({
+    multiple, unrestricted, optionsLoading, isIdle, isRemote, isTriggerSearch, visibleOptionCount: visibleOptions.length,
+    search, unrestrictedValue, unrestrictedLabel, labelMatchesSearch,
+  })
+  warnUnrestrictedMisuse({ unrestricted, multiple, isRemote, unrestrictedValue, options })
 
   // ── Value helpers ──
   const selectedValues = React.useMemo<string[]>(() => {
