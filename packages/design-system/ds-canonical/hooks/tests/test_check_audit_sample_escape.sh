@@ -88,7 +88,7 @@ run_hook "Agent" "// @audit-sample-allow: rare integration test scope
 audit Dim 99 sample top 3"
 expect_pass_silent "7. @audit-sample-allow escape → silent"
 
-# ── 派工預算提醒(2026-11-27;AGENTS.md「分診與預算」「派工先寫預算(代理數/花費/牆鐘)」)──
+# ── 派工預算提醒(2026-11-27;AGENTS.md「分診與預算」「派工先寫預算(代理數/花費/牆鐘/治理佔比)」)──
 # 模擬 adapter 啟動的 session:Git-owned runtime root(照 test_check_solo_workflow.sh 的做法)
 # GOVERNANCE_READ_ONLY=0 要明寫(2026-11-27 CI 紅的根因):run-all.sh(hooks:test、CI hooks-linux)export
 # GOVERNANCE_READ_ONLY=1,功能狀態一律唯讀 → 記號落不了地。直接跑本檔時沒有這個變數,所以本機綠、經 run-all 紅
@@ -113,7 +113,7 @@ run_budget() { # run_budget <session> <prompt> [READ_ONLY 值,預設 0 = adapter
 expect_budget() { # expect_budget <name> reminder|silent
   local name="$1" want="$2" got=silent
   if [ -n "$BUDGET_OUT" ]; then
-    if printf '%s' "$BUDGET_OUT" | jq -e '.governanceContext.hookEventName == "PreToolUse" and (.governanceContext.message | contains("派工先寫預算(代理數/花費/牆鐘)"))' >/dev/null 2>&1; then got=reminder; else got=malformed; fi
+    if printf '%s' "$BUDGET_OUT" | jq -e '.governanceContext.hookEventName == "PreToolUse" and (.governanceContext.message | contains("派工先寫預算(代理數/花費/牆鐘/治理佔比)"))' >/dev/null 2>&1; then got=reminder; else got=malformed; fi
   fi
   if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] && [ "$got" = "$want" ]; then
     echo "  PASS  $name"; PASS=$((PASS+1))
@@ -138,13 +138,13 @@ sed "s/^BUDGET_QUALITY_CLAUSE=.*/BUDGET_QUALITY_CLAUSE=''/" "$HOOK" >"$BUDGET_TM
 BROKEN_OUT=$(jq -n '{hook_event_name:"PreToolUse", session_id:"sess-broken", tool_name:"Agent", tool_input:{prompt:"幫我把 Button 的 spec 讀一遍"}}' \
   | GOVERNANCE_READ_ONLY=1 GOVERNANCE_TELEMETRY_OPT_IN=0 bash "$BUDGET_TMP/broken/check_audit_sample_escape.sh" 2>/dev/null)
 if grep -q "^BUDGET_QUALITY_CLAUSE=''" "$BUDGET_TMP/broken/check_audit_sample_escape.sh" \
-  && printf '%s' "$BROKEN_OUT" | jq -e '.governanceContext.message | contains("派工先寫預算(代理數/花費/牆鐘)")' >/dev/null 2>&1 \
+  && printf '%s' "$BROKEN_OUT" | jq -e '.governanceContext.message | contains("派工先寫預算(代理數/花費/牆鐘/治理佔比)")' >/dev/null 2>&1 \
   && ! has_quality_clause "$BROKEN_OUT"; then
   echo "  PASS  B1c. 對照組:拿掉那一句 → B1b 的判定認得出缺(會紅)"; PASS=$((PASS+1))
 else
   echo "  FAIL  B1c. 對照組沒有如預期(stdout=$BROKEN_OUT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - B1c"
 fi
-run_budget "sess-A" "派工預算:代理 2 個、花費 1 包額度、牆鐘 30 分鐘
+run_budget "sess-A" "派工預算:代理 2 個、花費 1 包額度、牆鐘 30 分鐘、治理佔比 20%
 幫我把 Button 的 spec 讀一遍"
 expect_budget "B2. prompt 寫了派工預算那一行 → 落記號、silent" silent
 if grep -qF '"session_id":"sess-A"' "$BUDGET_GIT_DIR/governance-runtime/dispatch-budget.jsonl" 2>/dev/null; then
@@ -152,6 +152,10 @@ if grep -qF '"session_id":"sess-A"' "$BUDGET_GIT_DIR/governance-runtime/dispatch
 else
   echo "  FAIL  B2b. 記號沒落地"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - B2b"
 fi
+# B2c.(2026-12-08,BL-338)AGENTS.md 那一句加了治理佔比:只寫舊三項(代理 / 花費 / 牆鐘)的那一行不算寫了預算 → 照樣提醒(對照 B2:補上治理佔比 → 靜默)
+run_budget "sess-T" "派工預算:代理 2 個、花費 1 包額度、牆鐘 30 分鐘
+幫我把 Button 的 spec 讀一遍"
+expect_budget "B2c. 預算行少了治理佔比 → 提醒" reminder
 run_budget "sess-A" "再派一個:讀 Tag 的 spec"
 expect_budget "B3. 同 session 已有記號 → silent" silent
 run_budget "sess-B" "讀 Tag 的 spec"

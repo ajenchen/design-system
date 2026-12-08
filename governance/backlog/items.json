@@ -5754,7 +5754,7 @@
       ],
       "kind": "consumer-report",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "title": "兩段式並存遮罩(coexistence + maskContainer,例:Tasks 任務詳情)在 owner 的 Chrome 156(Mac 與 Windows)上宿主那段沒讓出範圍:owner 真機最小重現指出 Chrome 156 畫不對「外框 + 共用三邊的矩形洞、兩段都只有直線」的 path() —— DS 宿主那段讓出(lib/overlay-coexistence.ts:228)正是這種寫法;inset()、縮寬、一筆畫、polygon、帶弧線的洞都正常,DS CI 的 Chromium 147 與 DS 這台的 Chrome 158 都畫對。改成不靠這種 path 的寫法,讓還沒更新的瀏覽器也對 —— 0.1.0-beta.160 DS 修法與閘完成(宿主那段改盒子、挖洞改一筆畫),驗收待 owner 在 Chrome 156 讀回",
       "rootCause": "two-segment-coexistence-mask-wrong-on-real-machines",
       "source": [
@@ -5805,7 +5805,8 @@
         "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「分流紀錄」ws-1203-3",
         "0.1.0-beta.160(0b8adcdc7):lib/overlay-mask-geometry.ts yieldStrips(舞台盒子以外最多四條矩形)+ keyholeClipPath(一筆畫,圓角洞含弧線);lib/overlay-coexistence.ts CoexistenceMaskHostSegment。直角洞也改一筆畫(⑦ 沒有結果,不賭)",
         "閘:scripts/test-overlay-mask-geometry.mjs(ci.yml verify-static :178-180;治理 harness suite governance-script-remainder,f9bc36cc4)判定表兩面 + 新產生器輸出;dialog-coexistence AS8 四則範例 + 注入 159 寫法對照組紅;判定共用 scripts/lib/clip-path-shape.mjs。代理性質(M37):本機量『不再輸出全直線多段 path』,畫得對不對以 owner 讀回為準",
-        "規格核對(2026-12-03,tmp/wip-2026-11-25-backup/notes/b160/reports/overlay-review.md):逐項做到;N5 —— 160 起宿主那段外層 [data-coexistence-mask-host] 本來就沒有 clip-path,workspace 暫時修正的讀數會顯示 host-none,發版通知要附這句、請直接拿掉暫時修正再讀回"
+        "規格核對(2026-12-03,tmp/wip-2026-11-25-backup/notes/b160/reports/overlay-review.md):逐項做到;N5 —— 160 起宿主那段外層 [data-coexistence-mask-host] 本來就沒有 clip-path,workspace 暫時修正的讀數會顯示 host-none,發版通知要附這句、請直接拿掉暫時修正再讀回",
+        "workspace 轉述 owner 原話(2026-12-08,逐字;同上存檔):「為何打開 modal 時，不能打開 ai agent?入口看起來被遮罩遮住了」(Netlify 正式站、DS 161、Tasks 詳情);workspace 雲端 Chromium 同情境入口鈕在遮罩上、點得開。DS 判讀(推論，待截圖):modal 開著時入口鈕層 z-20 在 z-30 兩段遮罩下，只靠 AppShell 那段圓角洞露出;12/3 owner 在 DS 159 對照正常，161 差在 160 新挖洞寫法(一筆畫、含弧線)。workspace 想套回 ca6e4b4 —— DS 判斷無效(縮範圍只動整頁那段;Tasks 修補只在不支援 path() 才動),已回覆先不要套回"
       ]
     },
     {
@@ -5995,7 +5996,7 @@
       ],
       "kind": "consumer-report",
       "status": "in-progress",
-      "verifiedAt": "f7f55380",
+      "verifiedAt": "84eb821f7",
       "title": "AI agent 入口鈕在 owner 的電腦上只有在 github.io 打不開(關閉面板後很難點開):同一包建置、同一則範例在 DS Netlify 正常 —— 誤判拖曳、遮罩、外框、建置版本都已排除(2026-12-03),剩 owner 電腦對 github.io 的處理(推論:本機 Chrome 157 那條路),要用畫面版探針在 github.io 上取證 —— 0.1.0-beta.160 已加 test-only 探針範例,等 owner 在 github.io 點完再依紀錄修",
       "rootCause": "agent-fab-hard-to-open-on-owner-machine-cause-unconfirmed",
       "source": [
@@ -6034,7 +6035,8 @@
         "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十七則」",
         "user 2026-12-03 DS 對話(問題逐字「BL-219:要不要在 AI 面板的 Storybook 加一則「只給量測用」的入口鈕探針範例?…」)選「加這則範例 (Recommended)」= exact target + choice 核准(探針範例 UrlRegistryDemoFabProbe + _fab-click-probe.tsx)",
         "0.1.0-beta.160:agent-panel.stories.tsx UrlRegistryDemoFabProbe(test-only)+ components/AgentPanel/_fab-click-probe.tsx(探針唯一住處);index.json 讀得到 design-system-components-agentpanel-展示--url-registry-demo-fab-probe。本機兩面:正常點 2/2 打開、拖 40px 放回沒開(最遠 57px)、透明 div 蓋住沒開(最上層 div)(reports/overlay-impl.md)",
-        "落地路徑:子代理在副本 commit 時被核准閘的 shell 判定擋下(BL-222);user 核准後協調者 commit 仍兩次被擋(EXACT_UI_UX_TARGET_BINDING_MISSING → UNKNOWN_POTENTIAL_UI_UX_DECISION)—— 閘檔頭寫明 shell 寫入受管檔沒有任何 transcript 能放行、產品檔一律走 Edit / Write;協調者改以 Edit / Write 在 ds160 落地(與副本逐字相同,cmp 驗)"
+        "落地路徑:子代理在副本 commit 時被核准閘的 shell 判定擋下(BL-222);user 核准後協調者 commit 仍兩次被擋(EXACT_UI_UX_TARGET_BINDING_MISSING → UNKNOWN_POTENTIAL_UI_UX_DECISION)—— 閘檔頭寫明 shell 寫入受管檔沒有任何 transcript 能放行、產品檔一律走 Edit / Write;協調者改以 Edit / Write 在 ds160 落地(與副本逐字相同,cmp 驗)",
+        "workspace 轉述 owner 原話(2026-12-08,逐字;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-08-workspace-fab-entry.md):UP-41 探針(github.io)「入口都沒開，放開位移大概20px,移動大概0-2次」。DS 判讀:入口鈕放開位移 ≥ 8px 即算拖曳、吞 click(agent-panel-fab.tsx onUp 以放開點補算;門檻 lib/drag-visual.ts:330 DRAG_ACTIVATION_DISTANCE_PX = 8),20px 與 10/10 沒開吻合 → 直接原因 = owner 那台在 github.io 收到的放開位置離按下約 20px。12/3「誤判拖曳已排除」用的是 Netlify 預覽站比較頁，不涵蓋 github.io,此條排除只對 Netlify 成立。待 owner 提供:探針紀錄框截圖、DS Netlify 同一則探針對照、輸入裝置"
       ]
     },
     {

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 代理花費讀回(BL-313;work-process.md「合回點」每個合回點記一次實測的寫入者)。
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:441ad62b7650
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:68cb2973332b
+// @implements-reviewed 2026-12-08: 「合回點」這版加了「每版推最後一輪前做一次目標覆蓋核對」一段(核對模型與目標缺口的判定由 BL-341 G2 / BL-338 C1 另做);本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
 //
 // 讀什麼:本機的對話紀錄(主 session 的 `<session>.jsonl`、子代理的 `<session>/subagents/agent-*.jsonl`;
 // 背景任務的 `tasks/*.output` 是指向同一份子代理紀錄的連結,直接給檔名也讀得到)。每一行是一筆 JSON;
