@@ -6,7 +6,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
-import { fieldFramelessValueProps, useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
+import { fieldFramelessValueProps, useFieldContext, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { useControllable } from "@/design-system/hooks/use-controllable"
 import { fieldWrapperStyles } from "@/design-system/components/Field/field-wrapper"
 import { SelectionItem } from "@/design-system/components/SelectionControl/selection-item"
@@ -227,6 +227,10 @@ const Checkbox = React.forwardRef<
     const insideField = fieldCtx?.hasFieldWrapper === true
     const insideGroup = checkboxGroupCtx?.inGroup === true
     const shouldSuppressLabel = insideField && !insideGroup
+    // 「沒有框的值」記號只給直接放在 Field 裡的單一勾選框;當 InlineEdit 的檢視委派(renderRead,例:editable={false} 鎖定的布林值)時
+    // 值的位置已由 InlineEdit 的檢視幾何給,再掛記號會被 Field 多內縮一次(2026-12-08 BL-355;同 switch.tsx)
+    const fieldSurface = useFieldSurface()
+    const framelessInField = shouldSuppressLabel && fieldSurface !== 'inline-edit'
     const effectiveLabel = shouldSuppressLabel ? undefined : label
     const effectiveDescription = shouldSuppressLabel ? undefined : description
 
@@ -314,7 +318,7 @@ const Checkbox = React.forwardRef<
           {...restDomProps}
           // 沒有框的值:單獨放進 Field 時掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」);
           // CheckboxGroup 裡的選項不掛(那是一組選項列,不是這一欄的值)
-          {...fieldFramelessValueProps(shouldSuppressLabel)}
+          {...fieldFramelessValueProps(framelessInField)}
           ref={ref as React.Ref<HTMLSpanElement>}
           role="img"
           aria-label={viewAriaLabel}
@@ -379,7 +383,7 @@ const Checkbox = React.forwardRef<
         aria-describedby={fieldCtx?.descriptionId}
         className={cn(checkboxVariants({ size }), color && COLORED_CHECKBOX_CLASS, className)}
         // 沒有框的值:單獨放進 Field 時掛記號(同上方 view 分支;CheckboxGroup 裡的選項不掛)
-        {...fieldFramelessValueProps(shouldSuppressLabel)}
+        {...fieldFramelessValueProps(framelessInField)}
         {...props}
         // 類別色的三個變數(consumer 自己的 style 照併、排在後面)
         style={color ? { ...coloredCheckboxVars(color), ...props.style } : props.style}

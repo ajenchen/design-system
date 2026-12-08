@@ -3,10 +3,12 @@
 //   ReadingContextDemo     真實情境 —— 工作項目詳情(標籤在左)+ 行事曆事件詳情(標籤在上),各有文字、日期、類別 Tag、負責人頭像、
 //                          開關、勾選框、editable=false 鎖定的值。給 scripts/reading-context-invariant.mjs 量,也是給 user 看的前後對照圖的唯一來源。
 //   ReadingContextFixture  邊界 —— 只有一個就地編輯的組(編輯中不翻轉)、包一層的就地編輯、巢狀組(範圍 = 最外層)、不在組裡的單一欄位、
-//                          停用、一般表單(對照:不得變)、DescriptionList(三者同色的參照)、
-//                          Field 層純顯示的組混放一個輸入框(VG:純顯示也觸發標籤色、同一組只用一個顏色;2026-11-26)。
-// 照規格不混純顯示:就地編輯的組裡只有就地編輯與直接切換的開關 / 勾選框(inline-edit.spec.md「editable 閘」「何時不用」);
-// 純顯示的組(VG)另外一組,不放就地編輯。
+//                          不能改的值(LK 標籤在左 / LKV 標籤在上:editable={false} 的文字與開關、標籤旁 ⓘ 說明為什麼不能改、
+//                          一列 readonly;2026-12-08 BL-355,取代原本的「閱讀情境裡的停用列」)、一般表單(對照:不得變)、
+//                          DescriptionList(三者同色的參照)、Field 層純顯示的組混放一個輸入框(VG:純顯示也觸發標籤色、同一組只用一個顏色;2026-11-26)。
+// 照規格不混純顯示、不放停用:就地編輯的組裡不能改的值一律 editable={false}(不分權限不足或永遠不能改),不寫 disabled、
+// 不直接寫 mode="view"(inline-edit.spec.md「editable 閘」;readonly 可用、有代價,同段 —— 在 Field 裡要寫 mode="readonly",
+// 只寫原生 readOnly 會輸給 Field 的 mode,field-controls.spec.md「原生屬性與 mode」);純顯示的組(VG)另外一組,不放就地編輯。
 // 人員照片一律走名冊(stories-helpers/data/people.ts;本檔是 _demo-* 檔,scripts/demo-people-roster-invariant.mjs 會掃)。
 // 每列 Field 帶 data-probe(組:欄名)與 data-kind(值的種類),閘靠它們指名;不影響畫面。
 import * as React from 'react'
@@ -47,15 +49,16 @@ const TEAM: PersonValue[] = [
   demoPersonData('林伯彥', 48),
 ]
 
-type Kind = 'text' | 'date' | 'tag' | 'person' | 'switch' | 'checkbox' | 'locked' | 'input' | 'view'
+type Kind = 'text' | 'date' | 'tag' | 'person' | 'switch' | 'checkbox' | 'locked' | 'readonly' | 'input' | 'view'
 
-/** 一列:Field + 標籤 + 控件;size 只在 story 的 args 指定時才寫(沒寫 = 看同組同高怎麼解);mode 只有純顯示那組寫 */
-function Row({ set, label, kind, orientation, size, disabled, mode, children }: {
-  set: string; label: string; kind: Kind; orientation: 'horizontal' | 'vertical'; size?: FieldSize; disabled?: boolean; mode?: FieldMode; children: React.ReactNode
+/** 一列:Field + 標籤 + 控件;size 只在 story 的 args 指定時才寫(沒寫 = 看同組同高怎麼解);mode 只有純顯示那組寫、disabled 只有一般表單寫;
+ *  info = 標籤旁 ⓘ 的說明(不能改的值由產品自己說明為什麼,inline-edit.spec.md「editable 閘」) */
+function Row({ set, label, kind, orientation, size, disabled, mode, info, children }: {
+  set: string; label: string; kind: Kind; orientation: 'horizontal' | 'vertical'; size?: FieldSize; disabled?: boolean; mode?: FieldMode; info?: string; children: React.ReactNode
 }) {
   return (
     <Field orientation={orientation} size={size} disabled={disabled} mode={mode} data-probe={`${set}:${label}`} data-kind={kind}>
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel info={info}>{label}</FieldLabel>
       {children}
     </Field>
   )
@@ -122,6 +125,12 @@ function ToggleValue({ initial }: { initial: boolean }) {
 function CheckValue({ initial }: { initial: boolean }) {
   const [checked, setChecked] = React.useState(initial)
   return <Checkbox checked={checked} onCheckedChange={(next) => setChecked(next === true)} />
+}
+
+// 不能改的開關 / 勾選值:跟文字一樣走 editable={false}(inline-edit.spec.md「editable 閘」),檢視委派控件自己的 view(✓ / ✗,
+// 格式化 read 鐵律);值的位置由 InlineEdit 的檢視幾何給,控件不再掛「沒有框的值」記號(不會被 Field 再內縮一次)
+function LockedToggle({ initial, label }: { initial: boolean; label: string }) {
+  return <InlineEdit<boolean> value={initial} onCommit={() => {}} label={label} editable={false} renderRead={(v) => <Switch mode="view" checked={v} />} />
 }
 
 const CARD = 'rounded-md border border-border bg-surface p-[var(--layout-space-loose)]'
@@ -236,11 +245,28 @@ export function ReadingContextFixture({ size }: { size?: FieldSize }) {
         </section>
       </div>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p className="text-body text-fg-secondary">閱讀情境裡的停用列(標籤仍是停用色)</p>
-        <section data-reading-set="DIS" className={`w-[400px] ${CARD}`}>
+        <p className="text-body text-fg-secondary">不能改的值(標籤在左):editable=false、ⓘ 說明原因、一列 readonly</p>
+        <section data-reading-set="LK" className={`w-[400px] ${CARD}`}>
           <FieldGroup labelWidth={112}>
-            <Row set="DIS" label="摘要" kind="text" orientation="horizontal" size={size}><TextValue initial="匯出報表缺少稅額欄" label="摘要" /></Row>
-            <Row set="DIS" label="同步到客服系統" kind="switch" orientation="horizontal" size={size} disabled><ToggleValue initial /></Row>
+            <Row set="LK" label="摘要" kind="text" orientation="horizontal" size={size}><TextValue initial="匯出報表缺少稅額欄" label="摘要" /></Row>
+            <Row set="LK" label="客戶" kind="locked" orientation="horizontal" size={size} info="客戶由合約帶入,要更換請到合約頁">
+              <TextValue initial="遠見物流" label="客戶" editable={false} />
+            </Row>
+            <Row set="LK" label="同步到客服系統" kind="locked" orientation="horizontal" size={size}><LockedToggle initial label="同步到客服系統" /></Row>
+            <Row set="LK" label="合約編號" kind="readonly" orientation="horizontal" size={size}><Input mode="readonly" defaultValue="CT-2026-0412" /></Row>
+          </FieldGroup>
+        </section>
+      </div>
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <p className="text-body text-fg-secondary">不能改的值(標籤在上):editable=false、ⓘ 說明原因、一列 readonly</p>
+        <section data-reading-set="LKV" className={`w-[320px] ${CARD}`}>
+          <FieldGroup>
+            <Row set="LKV" label="地點" kind="text" orientation="vertical" size={size}><TextValue initial="線上會議" label="地點" /></Row>
+            <Row set="LKV" label="行事曆" kind="locked" orientation="vertical" size={size} info="事件建立後不能換行事曆,要換請複製這個事件">
+              <TextValue initial="產品團隊" label="行事曆" editable={false} />
+            </Row>
+            <Row set="LKV" label="已同步到 Google" kind="locked" orientation="vertical" size={size}><LockedToggle initial label="已同步到 Google" /></Row>
+            <Row set="LKV" label="會議編號" kind="readonly" orientation="vertical" size={size}><Input mode="readonly" defaultValue="MTG-0412" /></Row>
           </FieldGroup>
         </section>
       </div>

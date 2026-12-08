@@ -49,7 +49,23 @@ benchmark:
 
 ## editable 閘（無 disabled 態）
 
-`editable?: boolean`(預設 true)。`editable=false` → view 態**無 hover 入口、不渲染隱形 Pressable、無藍框、不可進 edit,且不灰化**——就地編輯 host **無 disabled 態**,鎖定 = 純 view 無入口(detail-pane 權限鎖定語意)。與 DataTable cell 的 `editable:(row)=>boolean` 判準閘是**同一份語義**(`../Field/field-controls.spec.md`「軸二」);世界級就地編輯 grid 同模型:MUI X isCellEditable(https://mui.com/x/react-data-grid/editing/)/ AG Grid editable(https://www.ag-grid.com/react-data-grid/cell-editing/)。永久唯讀、不同場可編欄位 → `<Control mode="view">`;同場或權限切換 → `editable`;**不用 disabled**(灰化是表單 disabled 語言,不是就地編輯語言)。
+`editable?: boolean`(預設 true)。`editable=false` → view 態**無 hover 入口、不渲染隱形 Pressable、無藍框、不可進 edit,且不灰化**——就地編輯 host **無 disabled 態**,鎖定 = 純 view 無入口(detail-pane 權限鎖定語意)。與 DataTable cell 的 `editable:(row)=>boolean` 判準閘是**同一份語義**(`../Field/field-controls.spec.md`「軸二」);世界級就地編輯 grid 同模型:MUI X isCellEditable(https://mui.com/x/react-data-grid/editing/)/ AG Grid editable(https://www.ag-grid.com/react-data-grid/cell-editing/)。區塊裡沒有就地編輯時(整區都不能改),永久唯讀的值 → `<Control mode="view">`(整區唯讀資訊見「何時不用」第三列);區塊裡有就地編輯 → 下一段。
+
+**有就地編輯的區塊裡「不能改」的值**(2026-12-08 user 決定,原話見本段「出處」):區塊 = `../Field/field.spec.md`「閱讀情境」的範圍(最外層 `FieldGroup`;不在組裡的 `Field` 就是它自己;記號 `data-field-scope`,範圍裡有 `data-field-reading`)。範圍裡只要有一個 InlineEdit,不能改的值**一律** `editable={false}` —— 不分權限不足(這個人不能改)或永遠不能改(系統產生的編號),也不分值的型別:開關 / 勾選的布林值一樣包 `editable={false}`,檢視照「型別化 view」委派控件自己的 `mode="view"`(✓ / ✗;此時控件不掛「沒有框的值」記號,位置由本元件的檢視幾何給,`../Switch/switch.tsx` / `../Checkbox/checkbox.tsx`)【布林值這一句 AI 推導】。這種範圍裡**不用 `disabled`**(灰化是表單停用語言,不是就地編輯語言),**也不直接寫 `mode="view"`**(`<Control mode="view">` 與 `<Field mode="view">`;`mode="view"` 只出現在 `renderRead` 裡):同一塊不能改的值與能改的值看起來一樣(位置、字色),權限一換版面不跳;直接寫 view 的值不在本元件的檢視幾何裡,齊控件欄左緣(`../Field/field-controls.spec.md`「軸一 view mode」),標籤在左時比能改的值(框內字線)往左 13(`--field-bleed`)【理由 AI 推導】。
+
+**readonly 可用,有代價**(user 2026-12-08 決定不禁,原話見「出處」):想讓使用者一眼看出「這一格不能改」時,可以放一般表單的唯讀欄位(`mode="readonly"`,寫在控件或那一列的 `Field` 上,`../Field/field-controls.spec.md`「Mode — 表單三態」;在 `Field` 裡只寫原生 `readOnly` 不會變唯讀 —— 它排在 Field 的 mode 之後,同檔「原生屬性與 mode」)。代價(2026-12-08 實量,`../Field/_demo-reading-context.tsx` LK / LKV 兩組,淺 / 深色、不指定尺寸):① 灰底(`--bg-readonly`;靜止時邊框透明),同一塊裡只有它有底色;② **標籤在上時值的字離標籤左緣 13**(= `--field-bleed`:唯讀的框齊標籤左緣、不外伸,字在框內字線;就地編輯的值齊標籤左緣),**標籤在左時與就地編輯的值同一條線**(都在框內字線 13);③ 鍵盤 Tab 會停在它上面(唯讀值可選取複製,`../Field/field-controls.spec.md`「Focus 行為」readonly 段)。閘只量 `editable={false}` 的值對齊,不量 readonly 那一列。
+
+**滑過不出鎖頭**(user 2026-12-08 決定):`editable={false}` 的值滑過、聚焦都沒有任何提示 —— 不內建鎖頭、不內建說明(上面「無 hover 入口」照舊)。
+
+**產品要提醒使用者時**(要不要提醒、寫什麼由產品決定;user 2026-12-08 問「消費者要自己加可以自己客製化看要怎麼提醒使用者？」,答:可以,兩種寫法):
+1. **標籤旁的 ⓘ**(建議):`<FieldLabel info="為什麼不能改">`(`../Field/field.spec.md`「FieldLabel `info` icon」;ⓘ = `InfoTooltip`)。`editable={false}` 不是停用,ⓘ 照常出現;ⓘ 本身可以 Tab 聚焦,聚焦與滑過都浮出說明,讀屏念得到(說明就是它的名字)。
+2. **`renderRead` 自畫**:值旁邊加字或圖示(例:值後面接「(唯讀)」)。要浮出說明時,浮出的觸發點自己要能聚焦(放 `InfoTooltip`),不要把說明掛在值上。
+
+為什麼 ⓘ 比掛在值上的滑過提示好:`editable={false}` 的值**沒有焦點**(不渲染隱形 Pressable、不進 Tab 順序,見「A11y 預設」),掛在值上的滑過提示只有滑鼠看得到,鍵盤與讀屏使用者到不了(提示要聚焦觸發點也會出現,`../Tooltip/tooltip.spec.md`「A11y 預設」);ⓘ 是獨立、可聚焦的按鈕,三種人都到得了【AI 推導】。
+
+**閘**:`scripts/reading-context-invariant.mjs` G11(CI)—— 有就地編輯的範圍裡出現停用(Field `disabled`、控件停用、原生 `disabled`)或直接寫的 `mode="view"` → 紅並指名那一列(閱讀情境夾具 + InlineEdit 各範例);`editable={false}` 的值(文字、開關)與同一組能改的值左緣同線,標籤在左 / 在上兩種排列都量(readonly 列不量);ⓘ 與 `editable={false}` 同一列時 ⓘ 出現、Tab 停得到、說明讀得到。
+
+**出處**(M36):user 2026-12-08(問句)「此外,linle edit editable閘有限制在就地編輯的私塊裡，不可編輯的欄位要是 mode= view?並禁止用 readonly嗎?確保這個閘要跟我們的原則 ssot吧？」;(問句)「如果 subtle 有些地方想要明確表示不能編輯其實用 readonly比較好吧？」;決定「第一題可以照你建議，但我覺得不要禁用readonly,然後不可編輯的就地編輯滑上去先不用出現鎖頭，但如果消費者要自己加可以自己客製化看要怎麼提醒使用者？」——「照你建議」= 協調者提的「有就地編輯的區塊裡不能改的值一律 `editable={false}`、`disabled` 與直接寫 `mode="view"` 不用」;readonly 不禁、滑過不出鎖頭 = user 改的兩件;後半是問句,協調者答可以 = 上面兩種寫法(建議 ⓘ = AI 推導)。
 
 ## 幾何典範（Model A 委派模型,2026-07-16 round16 user GO;推翻 2026-07-09「自帶外框幾何」版）
 
@@ -123,7 +139,7 @@ InlineEdit 為**泛型 `<T>`**（非只 string）:`value: T` / `onCommit: (next:
 
 - **表單欄位** → 直接用 `<Field>` + Field 控件(表單本來就是編輯情境,不需要 view 態偽裝成純文字)。
 - **DataTable 密集可編輯格** → 用 naked cell(host cell 自管 border + focus、hover outline affordance;見 `field-controls.spec.md`「Cell(naked variant)」),不是每格包一個 InlineEdit 狀態機。
-- **一律唯讀展示**(整區不可編、也不會在原地變成表單的資訊區塊,例:訂單明細、檔案資訊) → `DescriptionList`(`../DescriptionList/description-list.spec.md`;`../Field/field.spec.md`「何時不用」第一列),不需要 Pressable;**同場或權限鎖定** → 留 InlineEdit 傳 `editable=false`(不灰化,見「editable 閘」)。
+- **一律唯讀展示**(整區不可編、也不會在原地變成表單的資訊區塊,例:訂單明細、檔案資訊) → `DescriptionList`(`../DescriptionList/description-list.spec.md`;`../Field/field.spec.md`「何時不用」第一列),不需要 Pressable;**區塊裡有就地編輯、這一個值不能改**(權限不足或永遠不能改) → 留 InlineEdit 傳 `editable=false`(不灰化、不用 disabled、不直接寫 `mode="view"`,見「editable 閘」)。
 - **多欄位一次編輯** → 用表單(進入一次編輯全部欄位),不是逐欄 inline edit;這種「整組按『編輯』才變表單」的區塊,平常的樣子用 Field 層純顯示 `<Field mode="view">`(唯一用途,`../Field/field.spec.md`「閱讀情境」的「不變與邊界」)。目前不放範例(user 2026-11-27 確認頁留言,逐字:「先不要有這個範例，我甚至覺得這個範例一開始顯示的狀態用 description 反而更美觀，所以乾脆先不要做這個範例」)。
 - **長文 / 富文字(例:任務描述)** → 由產品自組編輯器與儲存 / 取消;InlineEdit 點外面就結算(見「互動模型」),不適用「按儲存才結束」的長文編輯。user 2026-11-27 原話(逐字):「長文和豐富文字不是用就地編輯元件，目前由消費者自己客製化即可」。
 
@@ -156,7 +172,7 @@ InlineEdit 不含 async loading state。若 commit 需要 async 儲存,consumer 
 ## A11y 預設
 
 **ARIA**:
-- view 態隱形 Pressable = `<button type="button">`,帶 `aria-label`(預設「編輯 {label}」,沒有 label 時「編輯」;句型可經 I18nProvider `inline-edit.edit` 換)——螢幕閱讀器朗讀「可編輯」意圖。**僅 editable 時渲染**;`editable=false` 無 Pressable = 純 view(非 disabled,不進 tab order 也不灰化)。
+- view 態隱形 Pressable = `<button type="button">`,帶 `aria-label`(預設「編輯 {label}」,沒有 label 時「編輯」;句型可經 I18nProvider `inline-edit.edit` 換)——螢幕閱讀器朗讀「可編輯」意圖。**僅 editable 時渲染**;`editable=false` 無 Pressable = 純 view(非 disabled,不進 tab order 也不灰化)。值本身沒有焦點,所以「為什麼不能改」的說明不掛在值上,放標籤旁的 ⓘ(`<FieldLabel info>`,可聚焦、讀屏念得到;見「editable 閘」)。
 - view 態語意標籤（`as`,預設 `span`;標題傳 `h1`/`h2`）獨立於 button 之外——`as="h1"` 保留文件大綱結構（HTML 內容模型不允許 heading 巢狀於 button,故隱形 Pressable 與語意標籤分離,對齊 [read-view.tsx](https://github.com/pioug/atlassian-frontend-mirror/blob/main/design-system/inline-edit/src/internal/read-view.tsx) hidden-Pressable pattern）。
 - edit 態控件帶 `aria-label`（= `label`）。
 
@@ -180,6 +196,8 @@ InlineEdit 是 **composite 編排層**(view 對齊盒 + 隱形 Pressable + 動�
 - ❌ 空值顯示唯讀展示的半形 `-` dash——InlineEdit 是可編輯欄位,空值 = placeholder 或空白
 - ❌ view 態語意標籤用 heading 時把它塞進 button——用隱形 Pressable 疊加,保留文件大綱
 - ❌ 用 disabled / 灰化表達鎖定——就地編輯無 disabled 態,鎖定 = `editable=false` 純 view 無入口、不灰化(見「editable 閘」)
+- ❌ 有就地編輯的區塊裡直接寫 `<Control mode="view">` / `<Field mode="view">` 放不能改的值——一律 `editable=false`(`mode="view"` 只出現在 `renderRead` 裡;見「editable 閘」)
+- ❌ 把「為什麼不能改」掛成值上的滑過提示——`editable=false` 的值沒有焦點,鍵盤與讀屏到不了;用標籤旁的 ⓘ(`<FieldLabel info>`,見「editable 閘」)
 
 本檔修訂沿革(卸載提交與自訂控件 Esc 的修前實測、宿主判定與對齊盒外伸量的舊寫法、命中區 `inset-0` 實測、IME guard 漏接、「邊框是 edit 態語言」舊句)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 

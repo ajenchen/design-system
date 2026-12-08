@@ -26,8 +26,8 @@ const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'ma
 const SIBLING_HEADERS = ['用它', '場景', '可編 / 入口'] as const
 const SIBLING_ROWS = [
   ['InlineEdit', '詳情面板、可原地改的值', 'view↔edit,hover 入口(editable=true)'],
-  ['InlineEdit editable=false', '與可編欄位並列的唯讀值(訂單編號)', '純 view,無入口、不灰化'],
-  ['<Control mode="view">', '永久唯讀展示頁的值', '純展示,無互動'],
+  ['InlineEdit editable=false', '有就地編輯的區塊裡不能改的值(訂單編號、沒有權限改的欄位)', '純 view,無入口、不灰化、滑過不出鎖頭'],
+  ['<Control mode="view">', '區塊裡沒有就地編輯時的唯讀值', '純展示,無互動'],
   ['<Field> + 控件', '表單填寫(一次多欄)', '恆 edit,label + error'],
 ] as const
 
@@ -54,7 +54,7 @@ export const WhenToUse: Story = {
       </TutorialRule>
       <TutorialRule
         title="✅ 唯讀值同場並列(editable=false)"
-        note={<>系統產生值(訂單編號、建立時間)與可編欄位並列 —— 用 <code>editable=false</code>,視覺一致但無編輯入口、不灰化。</>}
+        note={<>有就地編輯的區塊裡不能改的值(系統產生的訂單編號、沒有權限改的欄位)一律用 <code>editable=false</code>,不用 <code>disabled</code>、不直接寫 <code>mode="view"</code> —— 視覺一致但無編輯入口、不灰化,滑過不出鎖頭。要告訴使用者為什麼不能改,在標籤旁放 ⓘ(<code>&lt;FieldLabel info&gt;</code>)。</>}
       >
         <Stateful value="PROJ-482" label="編號" editable={false} />
       </TutorialRule>
@@ -77,8 +77,8 @@ export const WhenNotToUse: Story = {
         <Field><FieldLabel>Email</FieldLabel><Input placeholder="you@company.com" /></Field>
       </TutorialRule>
       <TutorialRule
-        title="❌ 永久唯讀、不同場可編欄位"
-        note={<>純展示頁(唯讀報表)—— 直接用 <code>&lt;Control mode="view"&gt;</code> 或純文字,不需就地編輯的 hover 入口成本。</>}
+        title="❌ 永久唯讀、區塊裡沒有就地編輯"
+        note={<>純展示頁(唯讀報表)—— 直接用 <code>&lt;Control mode="view"&gt;</code> 或純文字,不需就地編輯的 hover 入口成本。區塊裡只要有一個值能就地改,不能改的值就回到上面的 <code>editable=false</code>。</>}
       />
       <TutorialRule
         title="❌ 需要即時驗證 / 複雜互動"
