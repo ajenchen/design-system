@@ -10025,6 +10025,37 @@
         "更正:本 session 稍早回報「這不是根因」是錯的 —— 當時只量開頁後靜止的狀態與視窗大幅變寬變窄,沒有測到「外框只縮一點、縮完還放得下」的情況"
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-363",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "datatable-auto-unfreeze-no-visible-story",
+      "valueGate": "①",
+      "title": "DataTable 凍結欄自動解凍(BL-005)沒有看得到的範例:現有「欄位釘選」範例要窄到約 280px 才觸發,連手機寬度都看不到",
+      "suggestion": "DataTable 展示頁加一則「凍結欄自動解凍」範例:左側凍結兩欄 + 右側列操作,表格外框寬度可用拉桿調(範例自己的控制,不改 DataTable API),畫面上即時寫出「可捲動區 N px / 門檻 100」;拖窄看到最右的凍結欄先解凍、再窄第二欄也解凍,拉寬在同一門檻恢復。內容用真實業務資料(story-rules 範例最高準則),不是 test-only。照 story-rules 補 story 清單與 a11y 基線",
+      "evidence": [
+        "user 2026-12-08(逐字):「此外,我們 table 表格有讓使用者釘選欄位的範例嗎？我想要看rwd解凍釘選的樣子」",
+        "實量(本機 Storybook,「DataTable / 展示 / 欄位釘選」第 1 張):外框 300 時左凍結 100、右區 80、中間 118 → 凍結;外框 281(內容 279)時左凍結區 0 → 已解凍。範例外框寫死 maxWidth 700,一般縮放視窗或手機寬度(約 343)都到不了門檻",
+        "DS 目前沒有讓使用者自己釘選欄位的介面(凍結欄由產品用 pinnedLeftColumns 指定);那是新功能、要 user 決定,不在本項"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-364",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "field-native-readonly-silently-ignored",
+      "valueGate": "①",
+      "title": "在 Field 裡寫原生 <Input readOnly> 不會變唯讀(畫成可編輯、可打字,而且沒有任何警告):Field 預設 mode='edit' 一律蓋過原生 readOnly",
+      "suggestion": "解析順序在 Field/field-context.ts:291–295(顯式 mode > disabled > fieldCtx.mode > 原生 readOnly);Field/field.tsx:201 預設 mode='edit' → Field 裡原生 readOnly 永遠走不到。規格 Field/field-controls.spec.md:145「readOnly → 'readonly',殿後」、:169 讓人以為 Field 沒寫 mode 時有效。選項:(a) 學 sizeExplicit,Field 只在顯式寫 mode 時才往下傳;(b) 只改規格寫明「Field 裡原生 readOnly 無效,用 mode=\"readonly\"」;(c) 開發期警告。實作者查世界級對照(原生 readOnly 在表單欄位包裝元件裡的語意)後依工程判斷定,動到 Field 家族全部控件,要跑全部 Field 相關閘",
+      "evidence": [
+        "BL-355 規格核對(notes/b162/reports/review-batch8.md 第 5 節):既有行為(field-context.ts:286–292 = b90ad7b99 2026-06-08;field.tsx:201 = 9917993e2 2026-04-10),不屬 BL-355;backlog 搜 readOnly / 殿後 0 筆相關",
+        "BL-355 本包已在 inline-edit.spec.md 寫明「在 Field 裡只寫原生 readOnly 不會變唯讀」並在夾具用 mode=\"readonly\""
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
