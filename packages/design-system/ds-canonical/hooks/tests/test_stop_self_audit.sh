@@ -1687,12 +1687,13 @@ while IFS= read -r STOP_HOOK_NAME; do
   [ -n "$STOP_HOOK_NAME" ] && STOP_HOOKS+=("$STOP_HOOK_DIR/$STOP_HOOK_NAME")
 done < <(jq -r '.hooks.Stop[]?.hooks[]?.hook' "$STOP_HOOK_DIR/registrations.json")
 stop_check_problems() {
-  # $1 = 登記檔;其餘 = 要掃的 hook 檔。每個問題印一行;沒有問題不印
+  # $1 = 登記檔;其餘 = 要掃的 hook 檔。每個問題印一行;沒有問題不印。呼叫點 = 行首(縮排後)就是 governance_stop_block 的那一行
+  # (訊息字串裡提到函式名不算)
   local registry="$1" used id
   shift
-  grep -nE '^[^#]*governance_stop_block[[:space:]]' "$@" \
+  grep -nE '^[[:space:]]*governance_stop_block[[:space:]]' "$@" \
     | grep -vE 'governance_stop_block[[:space:]]+[A-Za-z0-9-]+[[:space:]]+"' | sed 's/^/non-literal:/'
-  used=$(grep -hoE '^[^#]*governance_stop_block[[:space:]]+[A-Za-z0-9-]+[[:space:]]+"' "$@" \
+  used=$(grep -hoE '^[[:space:]]*governance_stop_block[[:space:]]+[A-Za-z0-9-]+[[:space:]]+"' "$@" \
     | sed -E 's/.*governance_stop_block[[:space:]]+([A-Za-z0-9-]+).*/\1/' | sort -u)
   for id in $used; do
     jq -e --arg id "$id" '.stopChecks[$id] | type == "object"
