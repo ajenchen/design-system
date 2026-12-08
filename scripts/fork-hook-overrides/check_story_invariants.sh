@@ -116,7 +116,7 @@ case "$FILE_PATH" in
   *node_modules/*|*packages/design-system/*) exit 0 ;;
   *.stories.tsx) ;;
   apps/*.tsx|*/apps/*.tsx) ;;
-  *) exit 0 ;;
+  *) governance_in_shared_workspace "$FILE_PATH" || exit 0 ;;
 esac
 
 SAFE_FILE=$(governance_hook_project_file_path "$FILE_PATH" 2>/dev/null) \

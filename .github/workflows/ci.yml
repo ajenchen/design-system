@@ -152,9 +152,18 @@ jobs:
           node scripts/validate-knowledge-prune-run.mjs --commits-only auto
           # 待辦回寫(2026-12-01,governance/backlog/README.md 第 7 條):這個 PR 的 commit 提到的未結 BL 編號,同一個 PR 必須回寫正本;
           # 改過的未結項 verifiedAt 必須在 main 上。錨:0.1.0-beta.154 發版訊息寫了 BL-004,正本沒回寫,下個 session 把做完的當沒做。
-          # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 6 組(每種壞法都要紅),約 1 秒。
+          # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 23 組(每種壞法都要紅、並指名;含 BL-321(c) 的 --message 待提交說明對工作樹正本與
+          # 已推 commit 訊息勘誤 Backlog-Id-Errata 兩面,含 squash 合進 main 後 push 區間只剩一個 commit 的那一型 —— 錨 e6a0df68 訊息寫了兩個
+          # 測試夾具的合成編號,已推不改歷史),約 2 秒。
           node scripts/backlog-reconcile.mjs --selftest
           node scripts/backlog-reconcile.mjs auto
+          # 合回點工具(2026-12-08,BL-321;work-process.md「合回點」):共用檔草稿形狀與套用前檢查、帳本共用排版、合回解衝突。
+          # --selftest:真實正本 + 合成草稿逐一造出 b162 合回點踩到的形狀(askUser: false / 帳本寫未結的編號 / noVisibleChange 只剩 reason /
+          # 不認得的欄位 / 整份 JSON.stringify 重寫帳本)與 b161 5555f083 的整份取 :2,每種都要紅;合格草稿、逐塊解、生成檔整份取一邊要綠。約 20 秒。
+          # --resolutions auto:這個 PR 的 merge commit 用 git merge-tree 重算衝突,非生成檔(build graph 宣告的 outputs 以外)整份取一邊、
+          # 蓋掉另一邊沒衝突的改動 → 紅並指名 commit 與檔。同一條 resolveBase,本 job 已 fetch-depth: 0。約 5 秒。
+          node scripts/merge-point.mjs --selftest
+          node scripts/merge-point.mjs --resolutions auto
           # 待辦正本自己的對照組(2026-12-07,BL-314;第 8 / 10 / 11 條的判定表):--check 早在 governance:check 跑,--selftest 之前沒有任何執行面呼叫它。
           # 第 11 條「原話逐句覆蓋」:切句判定表 + 合成正本每種壞法各一格必紅(少句 / 併句 / 換字 / 落地檔不在 / 錨點對不上 / 做完卻有未落地或缺核對判定 / 去處不存在)
           # + 真實正本拿掉一列必紅並點名該項。純靜態,約 2 秒。
@@ -441,6 +450,11 @@ jobs:
           #                        重設當天 total 超出舊 budget 19%、DataTable 超出 36%。
           #   check:naming-structure —— 從 2026-08-05 起就因為一個空的編輯器暫存目錄假紅,沒人看見。
           npm run --silent check:bundle-size
+          # 含相依、壓縮後的大小(size-limit;上限住 packages/design-system/bundle-budget.json 的 sizeLimit 段,.size-limit.mjs 只推導、
+          # 上一行 check:bundle-size 驗它只有這一份)。2026-12-08(BL-290):原本只在排程 a11y-and-size.yml「Monitor bundle size drift」量,
+          # Calendar 超限從 0.1.0-beta.159 連紅到排程才看見。本 job 前面已跑 build:lib 與根目錄 build(「Root production app build」),
+          # 元件入口與 app 入口全部量得到;指令與排程逐字相同、同一份設定。本機約 5 秒(build 之後)。
+          npx --no-install size-limit
           npm run --silent check:naming-structure
           # Field 內的控件自帶 id → FieldLabel 的 htmlFor 指向不存在的元素,標籤關聯沉默斷掉。
           # 2026-09-21 全庫抓到 4 處,其中 2 處被 a11y 閘報成 critical 的 label violation。
@@ -708,6 +722,13 @@ jobs:
           # test:reciprocal-pointers(add-reciprocal-pointers.mjs 用 globSync 掃 spec;160 bl183 本機照清單漏跑、推上去才紅)。
           # 樣式判讀表 + 真 ci.yml 兩面(spec → 列、樣式外 → 不列)+ 只拿路徑字面的修前對照。純讀 repo,本機約 1 秒。
           node scripts/test-ci-steps-for-changes.mjs
+          # 範圍內最新依賴 lane 的歸類(2026-12-08,BL-323):verify-browser-range-latest 的 --run 也先驗這一項,但那一行帶 $RUNNER_TEMP,
+          # 本機清單工具(上一行測的那支)把它標「只在 CI」不列 —— BL-279 新增的閘沒歸類,實作與核對本機都沒跑到,CI 第 7–9 輪才紅。
+          # --check 只掃 scripts/ 的 import、不造樹、不連網,本機不到 1 秒;放在必過的靜態 job,本機清單照常列得到。
+          node scripts/ds-range-latest-root.mjs --check
+          # 同一支的 npm audit signatures 重試分類(2026-12-08,BL-344):只有拿不到公鑰(EMISSINGSIGNATUREKEY)那一型隔 5 秒 --prefer-online 重試一次,
+          # 簽章不符與其他錯照紅。對照組不連網(假 npm),本機不到 1 秒;真的 npm 那一步在 verify-browser-range-latest。
+          node scripts/ds-range-latest-root.mjs --selftest
           # GitHub Release 說明自動標出「這一版改到受管 workflow 檔」(2026-12-05,BL-254;160 靠帳本手寫補句):與 fork manifest 宣告的前一版
           # 比 consumer lock 的 .github/workflows/ 受管檔,改了才出段、讀回驗收看得到被拿掉、讀不到一律丟錯;真 tag 157–159 不出段。
           # 本 job 是 fetch-depth: 0(讀得到 tag)。純本機,約 1 秒。
@@ -2714,6 +2735,15 @@ jobs:
           # 用上一步建好的 storybook-static;Chromium 由本 job 第一個瀏覽器步驟裝。
           node scripts/calendar-detail-viewport-invariant.mjs
 
+      - name: Calendar event detail stays in viewport —— control group (browser)
+        if: always() && matrix.shard == '1/3'
+        run: |
+          # 上一支閘的對照組(證明它該紅的時候會紅;audit-gate-meta-test-coverage 的配對 scripts/test-calendar-detail-viewport-invariant.mjs):
+          # DS 原始碼連同一頁行事曆範例打包進空白頁、同一組判定,原始碼上各造一個根因突變(拿掉整條改擺 = 修前、左右放不下直接推回首選側、
+          # 推回不留 8、上下側不留間隔、下方放不下不試上方、首選側放得下也改擺、內文區不捲),每個必須剛好紅它負責的列;清單以腳本 MUTANTS 為準。
+          # 不需要 storybook,放第 1/3 片(本機約 35 秒;判定那一步在第 0/3 片)。
+          node scripts/calendar-detail-viewport-invariant.mjs --selftest
+
   verify-browser-sidebar-keyboard:
     # 2026-11-05 拆自 verify-browser-field-dialog-steps(照主題拆平行 job、不調高上限,上限沿用原 job 的 25;同 2026-10-14 待辦總帳 G10 的拆法)。
     # 原 job 三次 CI 實測 24.6(108a736f)/ 24.1(ac05777d)/ 25.3(4f692d17,撞上限被取消)分;本 job 只跑側欄鍵盤一支,
@@ -3770,7 +3800,7 @@ jobs:
     defaults:
       run:
         shell: bash -eo pipefail {0}
-    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer]
+    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Every verify job must have succeeded
@@ -3815,9 +3845,10 @@ jobs:
           GOV_CONTROL_PLANE: ${{ needs.governance-control-plane.result }}
           CONTAINER_CLOSED_GIT: ${{ needs.container-closed-git.result }}
           FRESH_CONSUMER: ${{ needs.verify-fresh-consumer.result }}
+          NIGHTLY_HARNESS: ${{ needs.verify-nightly-harness-for-changes.result }}
         run: |
-          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-baseline=$BROWSER_DT_BASELINE verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH verify-browser-film=$BROWSER_FILM hooks-linux=$HOOKS_LINUX hooks-ci-replay=$HOOKS_CI_REPLAY governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER"
-          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT_BASELINE" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$BROWSER_FILM" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$HOOKS_CI_REPLAY" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ]
+          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-baseline=$BROWSER_DT_BASELINE verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH verify-browser-film=$BROWSER_FILM hooks-linux=$HOOKS_LINUX hooks-ci-replay=$HOOKS_CI_REPLAY governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER verify-nightly-harness-for-changes=$NIGHTLY_HARNESS"
+          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT_BASELINE" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$BROWSER_FILM" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$HOOKS_CI_REPLAY" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ] && [ "$NIGHTLY_HARNESS" = success ]
 
   verify-fresh-consumer:
     # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」;
@@ -4065,6 +4096,59 @@ jobs:
           node scripts/test-neutral-audit-evidence.mjs
           node scripts/test-verify-deep-audit-coverage.mjs
 
+  verify-nightly-harness-for-changes:
+    # 2026-12-08(BL-291):夜間 Governance harnesses 才跑的測試(harness-source-inventory.json 逐支執行的 suite 成員 / direct / core lane 的
+    # nightlyOnly meta-test,減掉本檔已點名的與 NIGHTLY_ONLY 逐支附理由留夜間的)裡,挑「改到的檔落在它的 import 閉包」的那幾支在 PR 上跑 ——
+    # 手抄清單 / 夾具 / 釘住清單過期在 PR 就紅,不等合併後夜間(161 讀回 run 47644066896 紅 6 支,觸發全是 160 的改動)。
+    # 候選、挑法、環境、排除清單與已知漏的方向寫在 scripts/run-nightly-harness-for-changes.mjs 檔頭。
+    # 界線(協調者判定,2026-12-08):守本檔「快、確定性」的範圍 —— 不裝 provider CLI、不跑 harness 執行器本身;需要 provider CLI 的成員
+    # 與名字在 ci-workflow-scope 禁列的成員留夜間(NIGHTLY_ONLY)。需要 Chromium 的成員用瀏覽器 job 同一步安裝。
+    # 分格與上限(BL-046 CI 時間餘裕:job 實際用時 ≤ timeout 的 80%):最壞情況是一次挑到全部候選。夜間 non-meta 那一格(含本 job 不跑的
+    # hooks 整包與 PR 已跑的成員,是上界)在 CI 量到「跑 harness」那一步 24.5 分(run 47823876954)/ 29.2 分(run 47644066896),
+    # core lane nightlyOnly 33 支另估約 6 分;合計上界約 35 分,三格各約 12 分 + 準備約 4.5 分 ≈ 16.5 分 < 25 × 0.8 = 20 分。
+    # 一般 PR 挑到的少得多(回放 main 最近 25 個 commit:0–70 支)。每格實際秒數待 CI 讀回(本步每支印秒數)。
+    name: Nightly harness tests touched by this change(${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # 裝了 Chromium 的 job 依 ci-workflow-scope 一律宣告;但每支被挑中的測試在子行程裡照夜間把它拿掉(夜間 non-meta 沒設、core lane 明文 delete),
+    # 判定環境與夜間逐項相同 —— 寫在 scripts/run-nightly-harness-for-changes.mjs 的 runOne。
+    env:
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/3', '1/3', '2/3']
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Build publishable libraries and declarations
+        run: npm run build:lib
+
+      - name: Install Chromium
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
+
+      # 改到的檔 = 與 origin/main 的合併基底到 HEAD(push 到 main = HEAD^..HEAD);挑 0 支 = 這次改動碰不到任何夜間才跑的測試,照常綠
+      #(印出候選數與改到的檔數)。紅:印 ::error(哪一支 + 輸出最後 40 行);本機重跑同一支:node scripts/run-nightly-harness-for-changes.mjs --files=<那支測試>
+      - name: Nightly-only harness tests whose import closure this change touches
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/run-nightly-harness-for-changes.mjs --shard="$SHARD"
+
   container-closed-git:
     name: Closed git inside the pinned Playwright container(Visual Regression 的執行環境)
     runs-on: ubuntu-24.04
@@ -4171,12 +4255,22 @@ jobs:
       # 壞掉要等真的請求重拍才紅(#288 / #289 同一種病)。
       #   請求檔解析與閘(壞形狀一律拒、分支不符 / 已刪除 → 略過、GITHUB_ENV 只寫兩行)/ 審核包(相對已提交基準逐張判 + 版面)/
       #   套用腳本(只換核准且 sha256 對得上的那幾張:user 逐張說「可以改」,或已拍板決定造成、歸因只來自該決定 commit 的圖(BL-310);
-      #   隔離 git 夾具逐面驗,任一面壞 curated/ 零變動)
+      #   隔離 git 夾具逐面驗,任一面壞 curated/ 零變動)/
+      #   CI 套用分支上提交的核准清單(BL-309:變動表註解、拿這一輪重拍的審核包驗 sha256、PR 檢查,三面兩面對照)/
+      #   已核准基準寫回分支前的逐張再驗(BL-309 寫回 job:sha 不符 / 多一張 / 分支已前進 → 拒寫並指名)
       - name: Rebake request + review package + apply-approved selftests
         run: |
           node scripts/visual-rebake-request.mjs --selftest
           node scripts/visual-baseline-review-package.mjs --selftest
           node scripts/test-apply-approved-baselines.mjs
+          node scripts/visual-approved-baselines.mjs --selftest
+          node scripts/visual-approved-write-back.mjs --selftest
+
+      # 2026-12-08(BL-309):分支上有核准清單(infra/governance/baseline/visual/approvals.json)時,每一筆的已提交基準都必須已是
+      # 核准的那張新圖 —— 核准了卻沒換就合併,main 每週的 Visual Regression 就會因那幾張紅(0.1.0-beta.161 BL-270 那 5 張就是這樣)。
+      # 沒有清單 → 略過。紅的時候 ::error 逐張指名「還沒套用」或「既不是核准前也不是核准後那張」。
+      - name: Approved baselines are on this branch(核准清單 ↔ 已提交基準 sha256)
+        run: node scripts/visual-approved-baselines.mjs --check-branch
 
   verify-authority-candidate:
     # 2026-12-04(BL-230):原本住在 governance-anchor.yml(pull_request_target)。GitHub 2026-12-02 起對公開 repo 預設擋

@@ -29,7 +29,7 @@
  *   紅: 偵測到的差異在那一節沒有對應條目(漏寫,印出可貼上的條目骨架)/ removed、renamed、required、narrowed、default 條目
  *       對不到任何偵測到的差異(寫了卻沒發生)/ renamed 的 to 在新介面不存在 / 任何一節的 spec 不是工作樹的出貨檔或檔裡沒有那個段名
  *       (舊節的段名後來改了 → 在新節寫 errata 更正)/ fix.op 不是 rename-prop、rename-export、rename-token、add-column-meta /
- *       帳本形狀錯(id 重複、欄位缺、do 不是一到三句)/ 上一個發布 tag 的帳本已有的節(≤ 那一版)跟現在不逐位元相同 /
+ *       帳本形狀錯(id 重複、欄位缺、do 不是一到三句)/ 帳本最後一節的排版不是 scripts/lib/ledger-layout.mjs 的輸出(整份 JSON.stringify 重寫)/ 上一個發布 tag 的帳本已有的節(≤ 那一版)跟現在不逐位元相同 /
  *       有比「下一版」更新的節 / 帳本沒有隨 npm 出貨(package.json files 與 exports "./ds-changes.json")/
  *       同名換義:登記已移除或改名的名字又出現在公開介面,卻沒有之後一節同 target 的 behavior 條目 → 指名並 exit 1。
  *       上一個發布 tag 還沒有帳本(引入帳本的那一版)時,帳本裡 ≤ 那一版的每一節改成逐段對 tag 驗(那一版 vs 它前一個發布 tag)。
@@ -64,6 +64,7 @@ import {
   compareVersions, entriesBetween, LEDGER_DETECTED_CHANGES, LEDGER_FIX_OPS, LEDGER_REPO_PATH, LedgerError, ledgerSections, ledgerShapeProblems, parseSpecRef,
 } from '../packages/design-system/tools/changes/ledger.mjs'
 import { releaseCreateArgs, releaseLedgerNotes, releaseNotesMissing } from './release-github-release.mjs'
+import { lastReleaseLayoutProblems } from './lib/ledger-layout.mjs'
 
 const PS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PS_PKG = 'packages/design-system'
@@ -278,6 +279,8 @@ export function check({ base = null } = {}) {
   const ledger = readJson(join(PS_ROOT, LEDGER_REPO_PATH), LEDGER_REPO_PATH)
   const pkg = readJson(join(PS_ROOT, PS_PKG, 'package.json'), `${PS_PKG}/package.json`)
   const problems = ledgerShapeProblems(ledger).map((p) => `帳本形狀:${p}`)
+  // 帳本排版(BL-321,2026-12-08):最後一節要是共用寫回函式的輸出 —— 錨:b162 合回點手動用 JSON.stringify 整份重寫,一條一行展開成約 12k 行 diff
+  problems.push(...lastReleaseLayoutProblems(readFileSync(join(PS_ROOT, LEDGER_REPO_PATH), 'utf8')).map((p) => `帳本排版:${p}`))
   if (!(pkg.files ?? []).includes('ds-changes.json')) problems.push(`${PS_PKG}/package.json 的 files 沒有 "ds-changes.json" —— 帳本沒隨 npm 出貨,消費端讀不到`)
   if (pkg.exports?.[PS_LEDGER_EXPORT] !== PS_LEDGER_EXPORT) problems.push(`${PS_PKG}/package.json 的 exports 沒有 "${PS_LEDGER_EXPORT}": "${PS_LEDGER_EXPORT}"`)
   if (problems.some((p) => p.startsWith('帳本形狀:releases'))) return { tag, problems, diffs: [] }
@@ -440,6 +443,11 @@ function selftest() {
     shape('renamed 沒 to', { releases: { [V]: { changes: [{ ...base, change: 'renamed' }] } } }, '一定要寫 to')
     shape('do 超過三句', { releases: { [V]: { changes: [{ ...base, do: '一。二。三。四。' }] } } }, '一到三句')
     shape('勘誤指錯', { releases: { [V]: { changes: [base], errata: [{ supersedes: `${V}/nope`, do: '改。' }] } } }, '不是更早一節')
+    // 帳本排版(BL-321):真實帳本 → 綠;整份 JSON.stringify(…, null, 2) 重寫 → 紅並指名最後一節
+    const realLedgerText = readFileSync(join(PS_ROOT, LEDGER_REPO_PATH), 'utf8')
+    const blownLedger = JSON.stringify(JSON.parse(realLedgerText), null, 2) + '\n'
+    expect(lastReleaseLayoutProblems(realLedgerText).length === 0 && lastReleaseLayoutProblems(blownLedger).some((p) => p.includes('排版不是共用寫回函式的輸出')),
+      '排版:真實帳本綠、整份 JSON.stringify 重寫紅')
     const older = { releases: { '9.9.9': { changes: [{ ...base, id: '9.9.9/x' }] } } }
     const withErrata = { releases: { ...older.releases, [V]: { changes: [], errata: [{ supersedes: '9.9.9/x', do: '更正後的做法。' }] } } }
     expect(ledgerShapeProblems(withErrata).length === 0 && frozenSectionProblems(withErrata, older, '9.9.9').length === 0, '勘誤綠:新節的 errata 更正舊條目,舊節逐位元不動')
@@ -521,7 +529,7 @@ function main() {
     if (args.includes('--selftest')) {
       const fails = selftest()
       if (fails.length) { console.error(`✗ public-surface selftest:\n  ${fails.join('\n  ')}`); process.exit(1) }
-      console.log(`✓ public-surface selftest:合成樹 ${ST_BREAKS.length} 類各破一處(含審查列的七種縮窄與新增必填)→ 都只指名那一處、登記齊全綠;同一棵樹量兩次 0 差異;帳本十種紅(寫了卻沒發生 / to 不存在 / spec 非出貨 / 段名不存在 / fix op / id 重複 / renamed 沒 to / do 超過三句 / 勘誤指錯 / 同名換義沒有 behavior 條目)與已發布節逐位元、下一版節判定;發版端說明三段由帳本產生、少一行只指名那一條;真實資料三段(146→147、147→148、148→149)登記齊全綠、拿掉指定條目只指名它們`)
+      console.log(`✓ public-surface selftest:合成樹 ${ST_BREAKS.length} 類各破一處(含審查列的七種縮窄與新增必填)→ 都只指名那一處、登記齊全綠;同一棵樹量兩次 0 差異;帳本十一種紅(寫了卻沒發生 / to 不存在 / spec 非出貨 / 段名不存在 / fix op / id 重複 / renamed 沒 to / do 超過三句 / 勘誤指錯 / 同名換義沒有 behavior 條目 / 最後一節排版不是共用寫回函式的輸出)與已發布節逐位元、下一版節判定;發版端說明三段由帳本產生、少一行只指名那一條;真實資料三段(146→147、147→148、148→149)登記齊全綠、拿掉指定條目只指名它們`)
       return
     }
     const base = arg('base')

@@ -243,6 +243,22 @@ EOF
 run_hook "${F9#$PROJECT_ROOT/}"
 expect_pass "Test 9 consumer app exploration file exempt"
 
+# ── Test 9b(2026-12-06,BL-153):產品登記過的共用層 packages/<名>/src 同 app 的 src;沒登記 = 不在範圍(對照組)──
+echo ""
+echo "Test 9b: registered shared layer packages/<name>/src imports explorations → block; unregistered → pass"
+mkdir -p "$PROJECT_ROOT/packages/ui/src" "$PROJECT_ROOT/governance"
+F9B="$PROJECT_ROOT/packages/ui/src/violation.tsx"
+cat >"$F9B" <<'EOF'
+import { ProtoX } from './explorations/prototype'
+export const X = () => <ProtoX />
+EOF
+run_hook "packages/ui/src/violation.tsx"
+expect_pass "Test 9b-control unregistered packages/ui out of scope"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' >"$PROJECT_ROOT/governance/shared-workspaces.json"
+run_hook "packages/ui/src/violation.tsx"
+expect_block "Test 9b registered shared layer production import blocked" "Blocked"
+rm -rf "$PROJECT_ROOT/packages" "$PROJECT_ROOT/governance"
+
 # ── Test 10: telemetry is off by default and never recreates .claude/ ────────
 echo ""
 echo "Test 10: default telemetry is read-only and provider-neutral"

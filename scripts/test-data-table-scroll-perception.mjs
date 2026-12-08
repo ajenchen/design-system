@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { MAX_ATTEMPTS, controlTimeoutMs, extensionRoundPlan, attemptFits, deadlineMsFromEnv } from "./lib/scroll-perception-budget.mjs";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { MAX_ATTEMPTS, controlTimeoutMs, extensionRoundPlan, attemptFits, deadlineMsFromEnv, controlRunOutcome, EXTENSION_COOLDOWN_MS } from "./lib/scroll-perception-budget.mjs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   analyzeContent,
@@ -247,6 +247,16 @@ assert.equal(
   assert.equal(attemptFits({ nowMs: 0, deadlineMs: 50000, slowestAttemptMs: 41000, backoffMs: 9001 }), false);
   assert.equal(attemptFits({ nowMs: 0, deadlineMs: NaN, slowestAttemptMs: 1 }), false, "截止不明 → 延長輪不再重跑");
 }
+// BL-345(2026-12-08):對照組 exit 0 的兩種原因分開讀(lib/scroll-perception-budget.mjs controlRunOutcome)。
+// fixture = 0.1.0-beta.161 第 23 輪 check run 146665980116 artifact 的 delayed/attempts.json(五次子行程都 exit 1;作廢原因依序 缺口 / 跳轉 / 缺口 / 跳轉 / 跳轉)
+{
+  const run146665980116 = [false, true, false, true, true].map((stalled, i) => ({ attempt: i + 1, exit: 1, stalled, captureCoverageValid: i === 1 }));
+  assert.equal(controlRunOutcome({ mode: "on", status: 0, attempts: run146665980116 }), "slow-path", "最後一次整窗跳轉 → 閘走慢機器判準 = 對照組量不到,不是偵測器失效");
+  assert.equal(controlRunOutcome({ mode: "on", status: 1, attempts: run146665980116 }), "red");
+  assert.equal(controlRunOutcome({ mode: "on", status: 0, attempts: [{ attempt: 1, exit: 0, stalled: false, captureCoverageValid: true }] }), "detector-failed", "一般路徑 exit 0 = 偵測器失效");
+  assert.equal(controlRunOutcome({ mode: "ink", status: 0, attempts: run146665980116 }), "detector-failed", "藏墨跡在慢機器判準下照樣紅(留白),exit 0 就是偵測器失效");
+  assert.equal(controlRunOutcome({ mode: "on", status: 0, attempts: [] }), "detector-failed", "沒有嘗試紀錄 → 不得當成慢機器");
+}
 if (process.argv.includes("--unit-only")) {
   console.log(
     "PASS: content/shell/missing/unresolved/full-row ink/partial padding/PNG coverage controls"
@@ -270,7 +280,8 @@ if (process.argv.includes("--unit-only")) {
 
   for (const mode of ["on", "ink"]) {
     const caseOut = join(out, mode === "on" ? "delayed" : "hidden-content");
-    const result = spawnSync(
+    const attemptsOf = () => { try { return JSON.parse(readFileSync(join(caseOut, "attempts.json"), "utf8")).attempts ?? []; } catch { return []; } };
+    const spawnControl = () => (rmSync(join(caseOut, "attempts.json"), { force: true }), spawnSync(
       process.execPath,
       [
         "scripts/data-table-scroll-perception.mjs",
@@ -289,7 +300,28 @@ if (process.argv.includes("--unit-only")) {
       ],
       // 對照組不延長(清掉截止):CONTROL_TIMEOUT_MS 只算一輪,延長輪會讓 #143 那種「父的逾時 < 子的最壞時間」復發
       { encoding: "utf8", timeout: CONTROL_TIMEOUT_MS, env: { ...process.env, DT_PERCEPTION_DEADLINE_EPOCH: "" } }
-    );
+    ));
+    let result = spawnControl();
+    // BL-345(2026-12-08):閘因為最後一次整窗跳轉改走慢機器判準(設計上容許先出殼)而 exit 0 → 這一跑對「延遲內容」量不到,不是偵測器失效。
+    // 冷卻後同一步重跑一次(判準一格不動,與 A26 冷卻後再一輪同一個冷卻);再走慢機器判準就紅成 INSTRUMENT-FAIL,不報偵測器失效。
+    for (let rerun = 1; ; rerun++) {
+      const finished = !(result.error || result.signal || result.status === null);
+      const attempts = finished ? attemptsOf() : [];
+      if (!finished || controlRunOutcome({ mode, status: result.status, attempts }) !== "slow-path") break;
+      writeFileSync(join(out, `runtime-${mode}-slow-path-${rerun}.log`), result.stdout + result.stderr);
+      const shape = attempts.map((a) => (a.stalled ? "跳轉" : a.captureCoverageValid === false ? "缺口" : "有效")).join(" / ");
+      if (rerun >= 2)
+        assert.fail(
+          `INSTRUMENT-FAIL:對照組(--sabotage=${mode})連兩跑都走慢機器判準(這一跑 ${attempts.length} 次:${shape})—— 慢機器判準容許先出殼,` +
+            `160ms 延遲內容在這台 runner 上量不到;不是偵測器失效。日誌在 ${join(out, `runtime-${mode}-slow-path-1.log`)} 與 -2.log`
+        );
+      console.log(
+        `↷ 對照組(--sabotage=${mode})這一跑 ${attempts.length} 次全部作廢(${shape}),閘改走慢機器判準而 exit 0 —— 量不到,不是偵測器失效;` +
+          `冷卻 ${EXTENSION_COOLDOWN_MS / 1000}s 後重跑一次(判準不變)`
+      );
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, EXTENSION_COOLDOWN_MS);
+      result = spawnControl();
+    }
     writeFileSync(
       join(out, `runtime-${mode}.log`),
       result.stdout + result.stderr

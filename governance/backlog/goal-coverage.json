@@ -14,8 +14,8 @@
       "quote": "以確保永遠符合目標",
       "plain": "不用你追問:該想到的自己想到",
       "means": [
-        { "what": "你交代的話會逐句登記,做完逐句對", "ref": "governance/backlog/README.md:28" },
-        { "what": "切句照同一支程式,原話不准併句、換字", "ref": "scripts/backlog.mjs:120" }
+        { "what": "你交代的話會逐句登記,做完逐句對", "ref": "governance/backlog/README.md:29" },
+        { "what": "切句照同一支程式,原話不准併句、換字", "ref": "scripts/lib/sentence-segments.mjs:20" }
       ]
     },
     {
@@ -34,7 +34,7 @@
       "quote": "完美完整",
       "plain": "機器接手後不能少做(給你看的東西)",
       "means": [
-        { "what": "檢視頁由機器決定放哪些項目,不該看的不放", "ref": "scripts/user-review-page.mjs:14" }
+        { "what": "檢視頁由機器決定放哪些項目,不該看的不放", "ref": "scripts/user-review-page.mjs:17" }
       ]
     },
     {
@@ -80,14 +80,13 @@
       "quote": "確保產出品質",
       "plain": "做出來的東西是對的(品質本體)",
       "means": [
-        { "what": "出過的錯逐類列出,每類有故意弄壞會亮紅燈的檢查或 AI 稽核兜底", "ref": "scripts/lib/failure-class-coverage.mjs:1" }
+        { "what": "出過的錯逐類列出,每類有故意弄壞會亮紅燈的檢查或 AI 稽核兜底", "ref": "scripts/lib/failure-class-coverage.mjs:2" }
       ]
     }
   ],
   "gaps": [
     { "id": "G-01", "block": "no-miss", "plain": "沒有人每一版從你的目標往下重看一次", "backlog": ["BL-341"], "since": "0.1.0-beta.162" },
     { "id": "G-02", "block": "no-miss", "plain": "你的話記在 AI 自己發現的項時不逐句對(21 項)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
-    { "id": "G-03", "block": "no-miss", "plain": "逐句的表合回後沒人回頭更新(10 列過期)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
     { "id": "G-04", "block": "worth-it", "plain": "治理花費沒有上限", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
     { "id": "G-05", "block": "worth-it", "plain": "每道檢查沒有「抓到幾次真問題、誤擋幾次、花多少」的帳", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
     { "id": "G-06", "block": "worth-it", "plain": "回覆結束前的檢查判回覆用字,擋下沒留紀錄", "backlog": ["BL-330"], "since": "0.1.0-beta.162" },
@@ -101,7 +100,7 @@
     { "id": "G-14", "block": "self-improve", "plain": "每一批是哪個模型核對的,沒有留在正式紀錄裡", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-15", "block": "sustainable", "plain": "39 份例外名單的到期日是同一天,到時會一起卡住發版", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-16", "block": "sustainable", "plain": "腳本 720 支平放一層", "backlog": ["BL-315"], "since": "0.1.0-beta.162" },
-    { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支有 5 支是紅的", "backlog": ["BL-055", "BL-290", "BL-280", "BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支有 5 支是紅的", "backlog": ["BL-055", "BL-280", "BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-18", "block": "quality", "plain": "下游產品回報的問題沒有趨勢讀數", "backlog": ["BL-350"], "since": "0.1.0-beta.162" }
   ],
   "review": {
@@ -113,7 +112,7 @@
     "gapsAfter": 18,
     "answers": {
       "A": "有:161 的 3ab4dcf4 把檢視頁改由機器產生,管它的規則(白話、附圖、手機看得懂)沒有逐條點過以後誰做;唯一項 BL-328(規劃 2.A)",
-      "B": "結束前檢查 4 支登記、判回覆句子的至少 5 種(初判,只讀了檔頭);161 一個對話擋 53 次、誤擋多少沒量;唯一項 BL-330(規劃 2.B)",
+      "B": "結束前檢查 4 支登記、判回覆句子的至少 5 種(初判,只讀了檔頭);161 一個對話擋 48 次(去重後;規劃當時照 BL-330 舊標題寫 53)、誤擋多少沒量;唯一項 BL-330(規劃 2.B)",
       "C": "沒有任何一道檢查有真擋 / 誤擋 / 花費的帳;161 合回點紀錄產品類 6.9% 與 0%,治理花費沒有上限;唯一項 BL-338(規劃 2.C)"
     }
   }

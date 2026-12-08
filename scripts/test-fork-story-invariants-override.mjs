@@ -277,6 +277,26 @@ try {
     'R9 multiline hand-crafted overlay header → block',
     'R9 hand-craft overlay',
   )
+  // 2026-12-06(BL-153):產品登記過的共用層 packages/<名> 同 app 一樣在範圍內;沒登記 = 不在範圍(對照組)
+  {
+    const sharedFile = join(TEST_ROOT, 'packages/ui/src/Panel.tsx')
+    const registry = join(TEST_ROOT, 'governance/shared-workspaces.json')
+    mkdirSync(dirname(sharedFile), { recursive: true })
+    mkdirSync(dirname(registry), { recursive: true })
+    writeFileSync(sharedFile, 'export const Panel = () => null\n')
+    assertSilent(
+      await runHook(eventPayload({ content: r9Violation, path: sharedFile })),
+      'unregistered packages/ui is out of scope (control)',
+    )
+    writeFileSync(registry, '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n')
+    assertBlock(
+      await runHook(eventPayload({ content: r9Violation, path: sharedFile })),
+      'registered shared layer packages/ui → R9 block like an app',
+      'R9 hand-craft overlay',
+    )
+    rmSync(join(TEST_ROOT, 'packages'), { recursive: true, force: true })
+    rmSync(join(TEST_ROOT, 'governance'), { recursive: true, force: true })
+  }
   assertSilent(
     await runHook(eventPayload({
       content: '// <div className="px-[var(--layout-space-loose)] border-b border-divider">\n<SurfaceHeader />',

@@ -409,6 +409,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Inventory and measured-cost evidence behind the merge-point paragraph added in packages/design-system/ds-canonical/rules/work-process.md v12 (once per version, before the last push, a model that did not plan that version re-decomposes the user goal from governance/backlog/goal-coverage.json, answers the fixed questions A/B/C and writes review and gaps back; no record for the version stops release:auto before merge): in 0.1.0-beta.161 six items (BL-330, BL-335, BL-336, BL-338, BL-339, BL-340) surfaced only after the user asked, and the one top-down coverage review was never rerun; one review cost about 0.61M fresh tokens and 74 turns (161) and the 162 planning run 431,800 fresh tokens in about 20 minutes, read back from local transcripts. Reference only (BL-341); the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-08-work-process-evidence-v13.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Incident and replay evidence behind packages/design-system/ds-canonical/rules/work-process.md v13 (item 7 gains the merge-point tool scripts/merge-point.mjs as a second exception; the merge-point section says shared files are delivered only as drafts shaped by scripts/schemas/shared-drafts.schema.json and checked/applied with that tool): the 0.1.0-beta.161 and 0.1.0-beta.162 merge points hit five shapes (askUser false, ledger backlog naming unfinished items, ledger rewritten with JSON.stringify, goal-coverage placeholder not renumbered, generated-file conflicts) and a whole-file take of a non-generated file; replaying the 0.1.0-beta.162 drafts against the pre-merge state stops all of them before any write. Reference only (BL-321); the rule lives in work-process.md."
     }
   ]
 }

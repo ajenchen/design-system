@@ -59,10 +59,10 @@ export const SKILL_RUN_RELATIVE_DIR = 'skill-runs'
 /** workflow_run 類防線「該出手 ≥ 這個次數、成功 0 次」就紅(BL-280:儀器失效重跑近 100 次 0 成功,沒人看見)。與排程升級同一個 2。 */
 export const SHOULD_FIRE_MIN = DEFENSE_ESCALATE_NON_GREEN_STREAK
 /** 判回覆文字的結束前檢查:樣本至少幾次才判「只改說法過半」(未滿 = 樣本不足,只印不判)。 */
-// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179 「樣本至少 10 次」
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179 「只改說法的比例過半(樣本至少 10 次)」(那一節:檢查的帳)
 export const STOP_REWORD_SAMPLE_MIN = 10
 /** 有出手、連續幾版零真擋就點名(結束前檢查每一支;規格核對整體)。 */
-// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179 「有出手、連續 2 版零真擋」
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179 「有出手、連續 2 版零真擋」(那一節:檢查的帳)
 export const ZERO_TRUE_BLOCK_VERSIONS = 2
 /** 零捕獲與假紅看最近幾次 PR CI。AI 推導的觀察窗,不是門檻:退不退場交給 /knowledge-prune 判;有候選而沒有未結待辦點名它的鍵 → 合併前停(defenseFindings,BL-313)。 */
 export const CI_HISTORY_WINDOW = 50

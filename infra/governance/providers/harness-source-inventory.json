@@ -459,11 +459,12 @@
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 8640000,
+        "totalTimeoutMs": 8940000,
         "members": [
           "scripts/test-a11y-corpus-invariant.mjs",
           "scripts/test-agent-decision-card-clear-invariant.mjs",
           "scripts/test-app-shell-layout-invariant.mjs",
+          "scripts/test-calendar-detail-viewport-invariant.mjs",
           "scripts/test-calendar-outside-dismiss-invariant.mjs",
           "scripts/test-calendar-side-column-align-invariant.mjs",
           "scripts/test-calendar-toolbar-parts-invariant.mjs",

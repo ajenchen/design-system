@@ -1688,6 +1688,7 @@
      "test-build-fork-filesystem-safety.mjs",
      "test-button-variant-invariant.mjs",
      "test-calc-self-audit-baseline.mjs",
+     "test-calendar-detail-viewport-invariant.mjs",
      "test-calendar-month-invariant.mjs",
      "test-calendar-outside-dismiss-invariant.mjs",
      "test-calendar-render-contract-invariant.mjs",
@@ -1940,7 +1941,7 @@
    "what": "把 git / npm / node / sh 指令交給 user 跑",
    "judges": "reply-text",
    "reads": "這一則回覆、推播與提問選項的文字",
-   "whyNotDeliverable": "「把指令交給 user」這個動作本身就是回覆、推播或提問裡的一段字;交付物裡沒有它的痕跡"
+   "whyNotDeliverable": "「把指令交給 user」這個動作本身就是回覆、推播或提問裡的一段字;交付物裡沒有它的痕跡(哪些事可以交給 user 的正本:AGENTS.md#canonical-decision-authority)"
   },
   "M10b": {
    "hook": "stop_self_audit.sh",
@@ -1960,7 +1961,7 @@
    "what": "回覆請 user 決定 / 看,同句同段卻沒有合法 scope id 與出處",
    "judges": "reply-text",
    "reads": "最後一則回覆的句子(lib/ask-route.mjs);小標題是否在複述 user 的問題另讀本回合 user 的原話",
-   "whyNotDeliverable": "要判的是「有沒有把不該交給 user 的事丟給 user」,這件事只發生在回覆文字;交付物裡沒有「請 user 決定」的紀錄可查"
+   "whyNotDeliverable": "要判的是「有沒有把不該交給 user 的事丟給 user」,這件事只發生在回覆文字;交付物裡沒有「請 user 決定」的紀錄可查(哪些事該由 user 決定的正本:AGENTS.md#canonical-decision-authority)"
   },
   "r1-mid": {
    "hook": "check_propose_discipline.sh",
@@ -2235,7 +2236,7 @@
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
    "sha": "56d3e3e5573d",
    "quote": "照 DS 規範寫言簡意賅、具體的中文人話",
-   "reason": "AI 仍要做:機器只擋術語與識別碼(review-page-guard.mjs jargonProblems),寫得精簡、具體由 AI 在說明區塊(ai-note)做;產生器寫死的字改的時候照這句改"
+   "reason": "AI 仍要做:機器只擋術語與識別碼(packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs jargonProblems),寫得精簡、具體由 AI 在說明區塊(ai-note)做;產生器寫死的字改的時候照這句改"
   },
   {
    "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
