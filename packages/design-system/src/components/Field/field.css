@@ -17,8 +17,10 @@
    三句判斷都寫在標籤那一條,S3 一併鎖(標籤那條三句都在、內縮那條只有就地編輯那一句、別的檔不寫)。
    效果寫成兩顆元件內變數,只有 field.tsx 讀,而且**設在讀它的元素自己身上**,不設在範圍元素上:
      --scope-label-color  設在標籤上:閱讀情境 fg-secondary(與 DescriptionList dt、DataTable 表頭同色;三者同色的清單住
-                          tokens/color/color.spec.md fg-secondary 用途列);停用仍 fg-disabled(停用優先寫在 field.tsx)
+                          tokens/color/color.spec.md fg-secondary 用途列);有就地編輯的範圍裡不放停用的列(不能改的值用
+                          editable={false},inline-edit.spec.md「editable 閘」);停用的標籤照一般規則(field.tsx 停用優先)
      --scope-value-inset  設在沒有框的值(開關、單一勾選框)上:閱讀情境 = --field-bleed(框外緣到框內字線),
+                          InlineEdit 檢視委派的開關 / 勾選框不掛記號(位置由 InlineEdit 給;switch.tsx / checkbox.tsx),
                           水平排落在同一欄就地編輯框內的字線上;垂直排的控件欄不讀它(字線就是標籤左緣)
    為什麼設在讀者身上:var() 在宣告它的那個元素上就代換成值,子孫繼承的是代換後的結果(tokens/color/semantic.css
    「Nested Theme 架構」、tokens/uiSize/uiSize.css「衍生值」同一個理由)。2026-11-25 前設在範圍元素上 —— 組裡再套一層
