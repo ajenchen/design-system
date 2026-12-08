@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「**左右兩側都放不下**」 sha:fcc2c280dd3b
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:3c5e50830c0f
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:fbbf21a3f691
 // @implements-reviewed 2026-12-08: popover.spec.md「左右兩側都放不下」的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」、「再不行 → 上方」標 AI 推導);擺法規則一字未改,本閘判定不用改(同 commit 補了 --selftest 對照組)
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」只把閘說明裡的「:6 種視窗」改成「六種視窗」(舊寫法被 owner-claims 讀成檔名:行號);擺法規則一字未改,本閘判定不用改
+// @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」BL-353 改了欄位與寬 ——「時間」一欄拆成「開始」「結束」兩列、加「挑欄位 `eventDetail.fields(event)`」、「**寬** = Popover 預設 18rem = 288」(原「27rem = 432」);位置那一列與「左右兩側都放不下」的擺法規則一字未改。本閘的 P / V / S 都用畫面上量到的詳情寬與自然高現算(不寫死寬高),寬變窄、多一列高都由量測帶進期望值,判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側
@@ -18,7 +19,7 @@
  *            另加一個矮視窗 1280×420(協調者 2026-12-08 實測「420 高時內文會捲」)讓這一列一定量得到 —— 一筆都沒量到 = 儀器失效。
  *         N  user 點名的那一筆(「v2.0 發布週」)每個視窗都有量到,而且只要有一側放得下就不蓋在長條上(詳情與長條的矩形不相交)。
  *         期望值由本檔照規格算,間隔 / 邊距 8 照規格回寫的數字逐字寫(popover.spec.md「觸發距離 canonical」「Viewport 邊距 canonical」),
- *         詳情寬讀畫面上量到的寬,不寫死(寬是 calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX,改寬不必改本閘)。
+ *         詳情寬讀畫面上量到的寬,不寫死(2026-12-08 BL-353 起寬 = Popover 預設 288,calendar-event-detail.tsx 不傳 width;改寬不必改本閘)。
  *   紅: 任一筆 V / P / S / N 不符 → 逐筆點名(檢視、視窗、事件標題、量到的矩形)exit 1。
  *       兩面對照(2026-12-08,BL-351):修前 = 實作 commit 50386b58 把 `useSideFallback` 的 `enabled` 暫改 `false` 建出的 Storybook
  *       (交給 Radix 的 side / align / sideOffset 與 pkg/b162 8586b337 逐值相同);本閘點名日檢視「v2.0 發布週」各尺寸、週檢視 1440×700「v2.0 發布週」、
