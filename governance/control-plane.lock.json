@@ -10,7 +10,7 @@
   "contractDigest": "sha256:9e705472eb7c984e9f8b53f57115f71bd2a3c5acb431c6f163f07767cbc47994",
   "files": [
     {
-      "hash": "sha256:68a64cf31b04dc11d911cb62da8c52df5e131f3ee22e5b5d488deb388f30b04f",
+      "hash": "sha256:8ecd4d5a84741624b8e84215ed62ebdafac2858e598c0e8451d5c068d8ba0803",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59258,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:77d7aba6a22951e4ba82c77a72be8e42ad4fc577d250d8de171b116e8a932a6c",
+      "hash": "sha256:769561e4440ce7034da8a2569c252c55b1bfa25bc8ff7841b98156af7af2edff",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141972,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:0b98df7c925e93bc75d7384dad75338b58c279f193a5bfb4877c578f90641f69",
+  "inputDigest": "sha256:f28376f40b67f391a11471d3557edd3ff5419c1bc29e60de0f7f13c1460fba80",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:0285cae92bf565f0426b1a571ee36f2ec697dee2004ac12b110c0551df5d929b",
+  "snapshotDigest": "sha256:b5f84f2517c795164d91ecc247ba9b0d2e2946c1677df4ea4038f6b1915f06f1",
   "sources": [
     {
       "hash": "sha256:2ed31b66dc397761801011d7c73b97ee0cf2e5a9653f78a4fe271fc775a1a6d6",
@@ -686,7 +686,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:cd694d9eb5e880babb7c852b3f11db466ea1b6aa75c62c6e3bd962b46fb5744f",
+      "hash": "sha256:df483fb32f6945fabf1a9e2d05748c856dda5f3e3847795c83f470573cc68ac6",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -708,7 +708,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:97f02b78ccb64b014ed5a87eff674928837dfac97140306a2d179c2327484efc",
+      "hash": "sha256:41c874cab394ad788fb2f4ca522381e6b7475f31d43a15cba6854524cf163809",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3254,7 +3254,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:03569a2cc99a027377d34cd152025ef6e25f1f2e7bdc020e9ee5397979be0bfc",
+      "hash": "sha256:df7cf5436b2647dd1ad73a1b082da04e8012a2129fd5fb07942788ca27bf0c2a",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 938,
-      "hash": "sha256:9e46dafa31c6d541a3d7d93f9c727ebf943da4982b7deedc1ca7e24d6b2a3c33",
+      "hash": "sha256:d9009c143313a7e68971451ac155bdcce315d2a7f8d878f3114f278e08f8fef9",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

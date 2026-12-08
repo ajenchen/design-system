@@ -26,7 +26,10 @@ export interface RowMoveItemState {
   run: () => void
 }
 
-/** 一列的搬移項(`null` = 這一列不能搬:沒開列拖曳、沒有寫回回呼、子列但沒開 `enableSubRowDrag`、產品的 `getRowCanDrag` 回 false) */
+/**
+ * 一列的搬移項(`null` = 這一列沒有搬移項:沒開列拖曳、沒有寫回回呼、子列但沒開 `enableSubRowDrag`)。
+ * 產品的 `getRowCanDrag` 回 false 的列照樣有,每一項停用、帶同一句原因(`getRowDragDisabledReason`;2026-12-08 BL-316)
+ */
 export interface RowMoveItems {
   up: RowMoveItemState
   down: RowMoveItemState
@@ -48,8 +51,11 @@ export interface RowMoveMenuLabels {
 }
 
 export interface RowMoveController {
-  /** 這一列能不能搬(便宜,每一列每次畫都問:決定 DS 自動補的 ⋯ 畫不畫) */
-  canMove: (rowId: string) => boolean
+  /**
+   * 這一列有沒有搬移項 = 有沒有把手(便宜,每一列每次畫都問:決定 DS 自動補的 ⋯ 畫不畫)。
+   * 產品說不能搬的列(`getRowCanDrag` 回 false)也算有 —— 項目照列、停用帶原因(BL-316)
+   */
+  hasMoveItems: (rowId: string) => boolean
   /** 選單放哪幾項、什麼順序(DataTable `rowMoveActions`,已略過非樹狀模式的「移到…」;BL-257 (e)) */
   actions: readonly DataTableRowMoveAction[]
   /** 每一項此刻的狀態(選單打開才算:「移到…」要掃一遍可放的上層) */
@@ -62,7 +68,7 @@ export const DataTableRowMoveControllerContext = React.createContext<RowMoveCont
 /** 列層:`rowActions` 的輸出包在這一層,選單項自己知道是哪一列(rowActions 只收 row.original,沒有列 id) */
 export const DataTableRowIdContext = React.createContext<string | null>(null)
 
-/** 讀「這一列」的搬移項(不在 DataTable 的 rowActions 裡 / 這一列不能搬 → null) */
+/** 讀「這一列」的搬移項(不在 DataTable 的 rowActions 裡 / 這一列沒有搬移項 → null) */
 export function useRowMoveItems(): { items: RowMoveItems; labels: RowMoveMenuLabels; actions: readonly DataTableRowMoveAction[] } | null {
   const controller = React.useContext(DataTableRowMoveControllerContext)
   const rowId = React.useContext(DataTableRowIdContext)
@@ -91,12 +97,13 @@ export function RowMoveMenuItems({ items, labels, actions }: { items: RowMoveIte
 
 /**
  * DS 自動補的列 ⋯(開了列拖曳、有寫回回呼、沒傳 `rowActions` 時當作 rowActions 用;data-table.spec.md「點得到的替代路徑」)。
- * 這一列不能搬(子列沒開 `enableSubRowDrag`、產品的 `getRowCanDrag` 回 false)→ 不畫鈕(空選單沒有意義)。
+ * 這一列沒有搬移項(子列沒開 `enableSubRowDrag`)→ 不畫鈕(空選單沒有意義)。產品說不能搬的列(`getRowCanDrag` 回 false)照畫,
+ * 裡面的搬移項停用、帶原因(2026-12-08 BL-316;同 TreeView 移動選單「停用項一律帶原因」)。
  */
 export function DataTableAutoRowMoveMenu() {
   const controller = React.useContext(DataTableRowMoveControllerContext)
   const rowId = React.useContext(DataTableRowIdContext)
-  if (!controller || rowId == null || !controller.canMove(rowId)) return null
+  if (!controller || rowId == null || !controller.hasMoveItems(rowId)) return null
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

@@ -252,6 +252,7 @@ export const EN_US_LABELS = {
     moveRowUnnamed: (position) => `Row ${n(position)}`,
     moveRowUp: 'Move up',
     priorityDescription: (priority) => `Sort priority ${n(priority)}`,
+    rowDragDisabledReason: 'This row can’t be moved',
     rowDragDisabledTooltip: 'Rows can’t be reordered while sorted. Clear sorting to reorder.',
     rowDragHandle: 'Drag to reorder row',
     rowDragHandleDisabled: 'Can’t reorder while sorted',

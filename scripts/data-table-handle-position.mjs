@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手(hover 中或淡出中)**立即**隱藏(不淡出、不跟列走),直到指標座標真的改變才依 hover 重新顯示(150ms 淡入照舊)。」 sha:83889d2407de
-// @implements-reviewed 2026-12-07: Row drag 段這版只多了不能搬的列的未來做法指回(「0.1.0-beta.162 實作(BL-316),這版仍是現行做法」),現行仍不出把手;本閘量捲動後把手隱藏到指標真的移動,與它無關,判定不用改
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手(hover 中或淡出中)**立即**隱藏(不淡出、不跟列走),直到指標座標真的改變才依 hover 重新顯示(150ms 淡入照舊)。」 sha:aff04a75a3c6
+// @implements-reviewed 2026-12-08: Row drag 段這版(BL-316)把不能搬的列改成「把手照樣滑過出現、停用」、⋯ 搬移項照列停用帶原因;本閘量捲動後把手隱藏到指標真的移動,與停用與否無關,判定不用改
 // R17: compare portal geometry, fading ghosts, row identity, and hover mutations.
 // 2026-09-10 捲動閂鎖(data-table.spec.md「捲動與可視帶」):
 //   --hover=stationary(預設):指標不動的捲動 → 第一個 scroll 事件之後不得有任何 opacity>0 的把手(殘影 = 0);
