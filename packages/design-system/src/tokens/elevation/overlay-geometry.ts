@@ -180,6 +180,56 @@ export function coverAnchorPosition(anchor: OverlayRect, size: OverlaySize, view
   return { x: place(anchor.left, anchor.width, size.width, viewport.width), y: place(anchor.top, anchor.height, size.height, viewport.height) }
 }
 
+// ── 左右側浮層兩側都放不下(PopoverContent side="left" / "right";2026-12-08 BL-351)──────────────────────────────
+// `popover.spec.md`「左右兩側都放不下」。Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.4.1 dist/index.mjs:149-157
+// `shift({ mainAxis: true, crossAxis: false })`、`flip()` 不給 fallbackPlacements),左右都放不下時浮層照樣跑出視窗;寬又不能像高那樣壓。
+
+export type OverlaySide = 'top' | 'right' | 'bottom' | 'left'
+export type OverlayAlign = 'start' | 'center' | 'end'
+export interface OverlayPlacement { side: OverlaySide; align: OverlayAlign; sideOffset: number }
+
+const OVERLAY_OPPOSITE_SIDE: Record<OverlaySide, OverlaySide> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' }
+
+/**
+ * 左右側浮層要不要改擺、改擺到哪(純函式)。回 `null` = 首選側或它的對側放得下 → 照 Radix(首選側放不下由碰撞翻到對側),畫面與改前相同。
+ * 兩側都放不下:依序 **下方 → 上方**(align 跟著錨點在視窗裡的位置,`popover.spec.md`「Align 對齊 canonical」:錨點中心在左三分之一 start、
+ * 中間 center、右三分之一 end);四側都放不下 → **空間最大的一側**,`sideOffset` 改成把浮層推回視窗內、離邊 `padding` 要的量(負值 = 蓋住錨點一部分;
+ * 推回左右側時 align 照原本的)。
+ * 放得下 = 浮層那一軸的長度 ≤ 錨點那一側到視窗邊的距離(扣 `sideOffset` 與 `padding`;同 floating-ui flip 的主軸溢出判法)。
+ * `size.height` 要給**不設高度上限時的自然高**(左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
+ */
+export function sideFallbackPlacement({ anchor, size, viewport, side, align: preferredAlign, sideOffset, padding = OVERLAY_COLLISION_PADDING }: {
+  anchor: OverlayRect; size: OverlaySize; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number
+}): OverlayPlacement | null {
+  if (side !== 'left' && side !== 'right') return null
+  const right = anchor.left + anchor.width
+  const bottom = anchor.top + anchor.height
+  const space: Record<OverlaySide, number> = {
+    right: viewport.width - padding - (right + sideOffset),
+    left: anchor.left - sideOffset - padding,
+    bottom: viewport.height - padding - (bottom + sideOffset),
+    top: anchor.top - sideOffset - padding,
+  }
+  const horizontal = (s: OverlaySide) => s === 'left' || s === 'right'
+  const fits = (s: OverlaySide) => space[s] >= (horizontal(s) ? size.width : size.height)
+  const opposite = OVERLAY_OPPOSITE_SIDE[side]
+  if (fits(side) || fits(opposite)) return null
+  const center = anchor.left + anchor.width / 2
+  const align: OverlayAlign = center < viewport.width / 3 ? 'start' : center > (viewport.width * 2) / 3 ? 'end' : 'center'
+  for (const s of ['bottom', 'top'] as const) if (fits(s)) return { side: s, align, sideOffset }
+  // 四側都放不下:空間最大的一側(同大照首選 → 對側 → 下 → 上),貼著那一側的視窗邊、離邊 padding(比視窗還大時已由高度上限 / 寬度夾限壓到視窗內)
+  const best = ([side, opposite, 'bottom', 'top'] as const).reduce<OverlaySide>((a, s) => (space[s] > space[a] ? s : a), side)
+  const length = horizontal(best) ? Math.min(size.width, viewport.width - padding * 2) : Math.min(size.height, viewport.height - padding * 2)
+  // Radix 的位置:right x = 錨點右緣 + sideOffset;left x = 錨點左緣 − sideOffset − 寬;bottom / top 同理。往內取整(floor),不因小數超出邊距
+  const pushed: Record<OverlaySide, number> = {
+    right: viewport.width - padding - length - right,
+    left: anchor.left - length - padding,
+    bottom: viewport.height - padding - length - bottom,
+    top: anchor.top - length - padding,
+  }
+  return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.floor(pushed[best]) }
+}
+
 /** 裁切祖先在某一軸的邊(只裁上下的祖先只給 top / bottom,只裁左右的只給 left / right) */
 export interface OverlayClipEdges { left?: number; right?: number; top?: number; bottom?: number }
 

@@ -849,8 +849,8 @@ export type {
 
 // ─── Tokens(JS mirrors — token SSOT 程式面)──────────────────────────────
 export * from './tokens/categorical-color'
-export { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COLLISION_PADDING, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_LIST_MAX_HEIGHT, OVERLAY_LIST_ROWS, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight, coverAnchorHidden, coverAnchorPosition, halfRowCap } from './tokens/elevation/overlay-geometry'
-export type { OverlayClipEdges, OverlayRect, OverlaySize } from './tokens/elevation/overlay-geometry'
+export { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COLLISION_PADDING, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_LIST_MAX_HEIGHT, OVERLAY_LIST_ROWS, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight, coverAnchorHidden, coverAnchorPosition, halfRowCap, sideFallbackPlacement } from './tokens/elevation/overlay-geometry'
+export type { OverlayAlign, OverlayClipEdges, OverlayPlacement, OverlayRect, OverlaySide, OverlaySize } from './tokens/elevation/overlay-geometry'
 export * from './tokens/motion/disclosure-motion'
 export * from './tokens/motion/motion'
 export * from './tokens/motion/overlay-motion'
