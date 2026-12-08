@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "designSystemVersion": "0.1.0-beta.161",
+  "designSystemVersion": "0.1.0-beta.162",
   "generatedBy": "scripts/build-product-template-payload.mjs",
   "files": [
     {
@@ -1265,7 +1265,7 @@
     },
     {
       "path": "apps/template/package.json",
-      "sha256": "2e2a8da5f50608086938636f6b30356d2c6c77c1323733bddb617717d82e85da",
+      "sha256": "b36111f77d59c2ac449101c651ecfba31c6f99d890bebe6b35405cff01df5fec",
       "mode": "644"
     },
     {
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "f75e02c7b5816053274a99e9ffb463c1e0c296f107667a01e95b643a3c7c1dd2",
+      "sha256": "184e9216a7fe9e19faa66b5711d76e139744dc1b4bf8cf3f408df49cc9fa670d",
       "mode": "644"
     },
     {
@@ -1460,7 +1460,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "1f53d4133ba5b8085a5eb2843777719c3ed955663b9e0fc5a7e648a5dca920a4",
+      "sha256": "4e8cd7ff786e98c2b5ce79e338aa91d877db9401e207ac60dbf71fa8bc071e89",
       "mode": "644"
     },
     {

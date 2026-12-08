@@ -8900,12 +8900,21 @@
       "rootCause": "review-page-presentation-not-in-generator",
       "title": "檢視頁改由機器產生後,白話、附圖、深色、手機版面這些呈現規則沒搬進產生器,頁面檢查只驗項目集合:手機以桌面寬度縮小顯示、長路徑不換行,機器寫的字 68 行有 35 行帶工程術語",
       "valueGate": "③",
-      "suggestion": "骨架加 viewport 與長字換行;機器字改人話,路徑與編號收進每項最後的「出處」摺疊段;--verify-page 與 guard 加兩道擋(沒 viewport 紅;出處段以外出現術語清單的字紅),各附兩面 selftest;機器只管放哪些項目",
+      "suggestion": "骨架加 viewport 與長字換行;機器字改人話,路徑與編號收進每項最後的「出處」摺疊段;--verify-page 與 guard 加兩道擋(沒 viewport 紅;出處段以外出現術語清單的字紅),各附兩面 selftest;機器只管放哪些項目。範圍擴大到所有機器產生、給 user 讀的東西:檢視頁(scripts/user-review-page.mjs)與待辦視圖 governance/backlog/user-view.md(scripts/backlog.mjs --generate;161 收尾 21 行裡 7 行帶檔名 / 行號 / run 編號,標題照抄工程術語);依 governance/memory/feedback_ai_ground_truth_unreliable_mechanical_primary.md:69「新 layer always expand never replace」,白話 / 附圖 / 版面由 AI 照 propose-options 寫,機器只擋下限;另補 reviewPage 對「規格還原」類條目(BL-306 / BL-303)的排除理由,免得照「沒有排除理由」硬上頁",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 10 行(161 收尾時的原文):**162 第一件(user 12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」)**:檢視頁 (1) 沒有 viewport meta → 手機以桌面寬度縮小顯示,長路徑也不換行;(2) 產生器寫死的字 68 行有 35 行帶工程術語(檔案路徑、noVisibleChange[19] 這類編號、curated 場景、story title、visual-assertions.json、pixelmatch),AI 填的說明也夾 Radix / test-only / 中繼資料出口。待做:骨架加 viewport 與長字換行;機器字改人話,路徑與編號收進每項最後的「出處」摺疊段;--verify-page 與 guard 加兩道擋(沒 viewport 紅;出處段以外出現術語清單的字紅),各附兩面 selftest。同族:12-07 深色 / 附圖兩缺陷(規則有寫、頁面檢查沒擋)。",
-        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 11 行(161 收尾時的原文):**上一條的根因(user 12-07「這些反而以前都更有按照工作規範，反而現在變得差勁很多，是要倒吃甘蔗嗎？」)**:退步起點是本 session 的 3ab4dcf4(2026-12-07,檢視頁改由機器算候選並產生骨架,AI 只准填 ai-note)與 258109c2(ai-note 不准放圖與連結)。以前 AI 照 propose-options 手寫整頁(白話、附圖、版面);改機器後「放哪些項目」變準了,但呈現規則(白話、深色、附圖、手機版面)沒有一起搬進產生器,頁面檢查也只驗項目集合。162 修法:機器只管「放哪些項目」,呈現規則全部搬進產生器並由頁面檢查擋。"
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 11 行(161 收尾時的原文):**上一條的根因(user 12-07「這些反而以前都更有按照工作規範，反而現在變得差勁很多，是要倒吃甘蔗嗎？」)**:退步起點是本 session 的 3ab4dcf4(2026-12-07,檢視頁改由機器算候選並產生骨架,AI 只准填 ai-note)與 258109c2(ai-note 不准放圖與連結)。以前 AI 照 propose-options 手寫整頁(白話、附圖、版面);改機器後「放哪些項目」變準了,但呈現規則(白話、深色、附圖、手機版面)沒有一起搬進產生器,頁面檢查也只驗項目集合。162 修法:機器只管「放哪些項目」,呈現規則全部搬進產生器並由頁面檢查擋。",
+        "161 收尾掃 scripts/*.mjs 找出第二處:governance/backlog/user-view.md(標題「待辦:給你看的那份」)21 行裡 7 行帶檔名 / 行號 / run 編號",
+        "161 檢視頁 BL-306 / BL-303 兩項的「為什麼要你看」= 條目沒有 reviewPage 排除理由(規格還原類,畫面回到 160 的行為)"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "請確保所有此類情況都要修正好",
+          "ref": "DS 對話 2026-12-07 晚(session_01HSRtrFCvnDrjWDHYajaCp8,161 收尾)"
+        }
+      ]
     },
     {
       "id": "BL-329",
@@ -9089,28 +9098,43 @@
       "rootCause": "no-top-down-goal-coverage",
       "valueGate": "③",
       "title": "user 的目標沒有由上往下拆過一次:161 的治理配套是一件件補(由下往上),不合理處(CI 全套重跑、規則連動漏改到就判、治理花費無上限、誤擋無統計)都要 user 追問才查出;也沒有任何機制定期做這件事",
-      "suggestion": "162 開工第一件、先於任何新建:照 meta-patterns M10 自檢第 3 維,把目標原話拆成量得到的組成(時間 / token / 品質 / 不遺漏 / 自我迭代 / SSOT),每塊列「現有手段 + 證據 + 缺口」,最大的沒手段的塊排第一,做成一張 user 看得懂的表給 user 看;之後每版發版前 release:status 印這張表的缺口數(只准縮),新增缺口要點名",
+      "suggestion": "162 開工第一件、先於任何新建:照 meta-patterns M10 自檢第 3 維,把目標原話拆成量得到的組成(時間 / token / 品質 / 不遺漏 / 自我迭代 / SSOT),每塊列「現有手段 + 證據 + 缺口」,最大的沒手段的塊排第一,做成一張 user 看得懂的表給 user 看;之後每版發版前 release:status 印這張表的缺口數(只准縮),新增缺口要點名。由 Fable 5.2 主導目標拆解與整套配套規劃(161 的 17 次 Fable 都只用在核對 / 稽核,規劃本身由 Opus 做),每版收尾由 Fable 重跑一次覆蓋核對、固定問三條根因;三條根因各落成規則 + 檢查 + 稽核:(A)只加不取代 —— 任何機制接手 AI 或人寫的產出(產生器、骨架、自動填寫),列出負責那份產出的技能每條規則,逐條標「機器擋」或「AI 仍要做」,沒標的紅;(B)查成品不查字面 —— 判「回覆用字」的結束前檢查逐支改成查交付物,改不了的記誤擋率設上限(併 BL-330);(C)每道檢查要划算 —— 記抓到真問題次數 / 誤擋次數 / 時間與 token,release:status 列帳,連續幾版零真擋或誤擋高的點名放寬或移除,治理花費設上限(併 BL-338)。落點先查既有 M-rule(M32、M37)能否併入,不新開",
       "evidence": [
         "user 2026-12-07「為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？到底是否又有一堆你漏掉的地方？到底何時你才真的能有完整的配套來符合我預期的目標？ 此外，圖一，就下游產品來說，檢查這幾個是合理的？到底應該要檢查什麼最有效率？」",
         "目標原話(12-06,12-07 01:30 引):「你確保想出一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」",
-        "161 對話:BL-330、BL-335、BL-336、BL-338、BL-339、BL-340 都是 user 追問後才查出"
+        "161 對話:BL-330、BL-335、BL-336、BL-338、BL-339、BL-340 都是 user 追問後才查出",
+        "161 收尾:Fable 5.2 只在核對 / 稽核出場 17 次(本機對話紀錄 Agent 工具 model=fable),其中一次由原話往下拆的目標覆蓋核對 tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md 已點出「不浪費 token / 自我迭代零量具」為第 3 大缺口,只補了量具、沒補上限與停點,收尾也沒重跑"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7",
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "而且我當初有叫你在最需要fable 5.2超高算力的地方適時請他加入，特別是需要最聰明的大腦規劃的地方吧？",
+          "ref": "DS 對話 2026-12-07 晚(session_01HSRtrFCvnDrjWDHYajaCp8,161 收尾)"
+        },
+        {
+          "date": "2026-12-07",
+          "quote": "確保其他諸如此類的問題都會被追根究柢地解決",
+          "ref": "DS 對話 2026-12-07 晚(session_01HSRtrFCvnDrjWDHYajaCp8,161 收尾)"
+        }
+      ]
     },
     {
       "id": "BL-342",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "rootCause": "consumer-upgrade-checks-miss-behavior",
       "valueGate": "③",
       "title": "下游產品升版 PR 的 6 項檢查(鎖版安裝 / 治理 / 型別 / 不准用內部檔 / 建置 / 無障礙)不驗畫面與操作:設計系統升版造成的行為改變(161 的 7 個 Radix 退步就是這類)在產品裡壞了也會綠",
       "suggestion": "範本加兩項、由上游管理:(1) 產品主流程冒煙測試 —— 每個 app 列 3–5 條真實操作(開頁、點主要按鈕、開選單按 Esc、拖一列),升版前後都要過;(2) 關鍵頁前後截圖 —— 只在升版 PR 拍,差異附在 PR 給產品負責人看(同檢視頁附圖原則)。設計系統層的 76 個瀏覽器檢查不搬到下游(元件由設計系統驗,產品驗自己的組合與流程)",
       "evidence": [
         "user 2026-12-07「為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？到底是否又有一堆你漏掉的地方？到底何時你才真的能有完整的配套來符合我預期的目標？ 此外，圖一，就下游產品來說，檢查這幾個是合理的？到底應該要檢查什麼最有效率？」",
-        "ajenchen/ds-product-template 與 ajenchen/workspace 的 .github/workflows/audit.yml(blob 6ef81758,兩邊相同)只有 6 個 step"
+        "ajenchen/ds-product-template 與 ajenchen/workspace 的 .github/workflows/audit.yml(blob 6ef81758,兩邊相同)只有 6 個 step",
+        "161 收尾:workspace PR #73 升 161 時 6 項檢查全綠、下游自行驗 BL-277 六種寬三種 build(TT 回報,tmp/wip-2026-11-25-backup/notes/b161/reports/tt-feedback-2026-12-07-161-upgrade.md)"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "eae977678",
+      "droppedReason": "協調者判(工程決策,AGENTS.md 自主執行 canonical):上游管理的 6 項基本檢查保留(保護套件契約、花費小);產品層的冒煙測試 / 前後截圖由下游自己決定要不要做,DS 不加。user 2026-12-07 同方向的問句「下游檢查可以先不用補，要檢查由下游自己決定要檢查什麼就好了？」(問句不算核准,M36;本項是工程決策不需核准)"
     },
     {
       "id": "BL-343",
@@ -9156,6 +9180,84 @@
         "0.1.0-beta.161 第 23 輪 CI(HEAD 9ecb3caa)check run 146665980116 失敗;第 22 輪(feae0836)同 job 綠;兩輪之間只改 governance/backlog"
       ],
       "verifiedAt": "eae977678"
+    },
+    {
+      "id": "BL-346",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "layout-space-option-group-role-proxy",
+      "valueGate": "①",
+      "title": "留白寫入檢查把帶 role=\"group\" 的一串當成「控件的選項群組」,一串的縫 gap-2 與列內 gap-2 照擋(workspace field-settings-shared.tsx 85 / 158 只能寫豁免)",
+      "suggestion": "選項群組改成直接量性質:option_group_components,或 role=radiogroup,或 role=group 且直屬子元素是 Checkbox / Radio / Switch 這類單選複選控件;一般分組(group 底下是一串有移除鈕的列)照一串判。兩面對照組:TT 原檔(含 role=group)放行;CheckboxGroup / role=group 包 Checkbox 照擋。修完通知 workspace 拿掉兩行豁免",
+      "evidence": [
+        "下游回報逐字原文:tmp/wip-2026-11-25-backup/notes/b161/reports/tt-feedback-2026-12-07-161-upgrade.md",
+        "重現:161 check_layout_space_magic_numbers.sh 對 workspace PR #73 head ddd69282 的 apps/tasks/src/pages/type-settings/field-settings-shared.tsx exit 2(85、158);只拿掉 role=\"group\" 一行 exit 0",
+        "packages/design-system/ds-canonical/fork/references/utility-registry.json:417 option_group_roles [\"radiogroup\",\"group\"];hooks/lib/_micro_geometry.sh is_option_group(:1029)被 chain_entries 往上檢查時命中",
+        "通用性:任何產品給一串加有名字的 role=group 都會誤擋;SortableList 規格沒定外層 role、props 原樣轉傳(sortable-list.tsx:112、:170)"
+      ],
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "兩行豁免我已放回(commit 38be901),PR 不會被擋。請給這件一個 BL 編號(或告訴我哪一處算我們寫錯、該怎麼寫);我這邊開新的一列追。",
+          "ref": "TT(workspace)cross-session 回報,原文見 evidence 第一條"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-347",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "setup-rollback-silent-success",
+      "valueGate": "①",
+      "title": "setup:all 失敗時把 node_modules 還原成執行前的狀態,卻沒有任何一行說已還原:下游看到鎖檔是新版、裝著的卻是舊版(workspace 升 161 時 lock 161 / node_modules 160)",
+      "suggestion": "scripts/setup-governance.mjs withNodeModulesRollback 還原成功時,在重拋的錯誤後面加一行白話:「node_modules 已還原成執行前的狀態(@qijenchen/design-system <執行前版本>);鎖檔是 <lock 版本>,修好上面的問題後重跑 npm run setup:all」;沒有執行前的 node_modules 時改說「新裝的已移除」。測試補還原成功的那一面(訊息出現、版本值正確)",
+      "evidence": [
+        "下游回報逐字原文:tmp/wip-2026-11-25-backup/notes/b161/reports/tt-feedback-2026-12-07-161-upgrade.md「第二則」",
+        "scripts/setup-governance.mjs:365 withNodeModulesRollback;:386–400 還原成功只 throw error,只有還原失敗才有 GOV-SETUP-001 AggregateError 訊息",
+        "infra/governance/inventory/managed-repos.json 列 scripts/setup-governance.mjs(上游管理,下游不改)"
+      ],
+      "source": [
+        {
+          "date": "2026-12-07",
+          "quote": "唯一建議(你決定要不要):還原成功時印一行,例如「node_modules 已還原成執行前的狀態」,不然看起來像裝了 161 卻拿到 160。",
+          "ref": "TT(workspace)cross-session 回報第二則"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-348",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "defense-health-finding-key-includes-count",
+      "valueGate": "②",
+      "title": "防線健康發現的鍵帶著數字(defense-health/ci-headroom/<job 數>),數字隨 main 最新一輪 CI 變動就要重登記:161 收尾 22 → 18 → 19,合併後又冒出一項沒點名",
+      "suggestion": "鍵只表示「是哪一種發現」(例 defense-health/ci-headroom),數字放 detail;沒點名才擋的判法不變。改鍵時把正本 evidence 裡舊的帶數字鍵一起換(BL-046 有 /22、/18),release:status 讀回 0 項沒點名;附兩面測試(數字變了照樣算已點名、鍵不同照擋)",
+      "evidence": [
+        "scripts/lib/defense-health.mjs:339 push('ci-headroom', `${FINDING_KEY_PREFIX}ci-headroom/${names.length}`)",
+        "0.1.0-beta.161 收尾:release:status 在 feae0836 報 ci-headroom/18(BL-046 只點名 /22)→ 補 /18 → release:auto 合併後的讀回報 ci-headroom/19 沒點名($TMPDIR/b161/release-auto.log)"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-349",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "main-folder-locked-claude-paths-drift",
+      "valueGate": "②",
+      "title": "主資料夾被平台鎖住的 .claude 路徑跟不上 main:161 發布後硬碟上的 .claude/settings.json 還是舊版(PreToolUse 8 組,main 9 組),每次工具呼叫都印「provider hook adapter blocked:event/group payload mismatch:PreToolUse:3 / :7」並整批放行 —— 主資料夾的 Claude 寫入檢查全部等於沒做;同一個鎖也讓 86 個技能檔(product-story-film 85、consumer-feedback-triage 1)標了略過寫入卻不在硬碟",
+      "suggestion": "照 meta-patterns M36(b')(4) 找不碰被鎖路徑的做法:執行入口 scripts/run-provider-hook.mjs 改成以登記的身分(不是第幾組)對到 registrations.json,舊設定檔照樣跑對的檢查,並把「硬碟上的設定檔比 main 舊」大聲印出來;技能檔缺漏與 BL-333(開場檢查叫 AI 把指令交給 user)一起定一個不交給 user 的補法。兩面對照組:舊設定檔 + 新登記表 → 檢查照跑;登記表真的對不上 → 紅",
+      "evidence": [
+        "2026-12-08 主資料夾(HEAD 84eb821f)硬碟上 .claude/settings.json 的 hooks 組數 PreToolUse 8 / PostToolUse 5 / Stop 1 / SessionStart 1 / UserPromptSubmit 1;git show HEAD:.claude/settings.json 為 PreToolUse 9",
+        "主資料夾用兩樹更新同步到 84eb821f 後,每次 Bash 前都印「provider hook adapter blocked:event/group payload mismatch:PreToolUse:3:PreToolUse:Bash」與「…:PreToolUse:7:…」並依一般模式放行",
+        "SessionStart 主資料夾同步檢查:86 個檔在 git 裡標了略過寫入、硬碟上沒有(.claude/skills/consumer-feedback-triage 缺 1、.claude/skills/product-story-film 缺 85)"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }

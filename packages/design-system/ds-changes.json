@@ -1246,6 +1246,12 @@
         {"paths":["scripts/agent-token-readback.mjs","governance/merge-points/ledger.json","scripts/lib/defense-health.mjs","packages/design-system/ds-canonical/rules/work-process.md"],"reason":"BL-313 與 BL-279 (8):DS 作者端的量具與發版停點 —— scripts/agent-token-readback.mjs(讀本機對話紀錄的 token、技能一次執行)、governance/merge-points/ledger.json(每個合回點一筆)、防線健康每一項發現都要有未結待辦以整條鍵點名否則 release:auto 合併前停、work-process.md v11「合回點」、ci.yml 補根目錄 build;不出貨到產品,元件畫面與 API 都沒有變化。"},
         {"paths":["packages/design-system/src/components/AgentPanel/agent-panel.tsx","packages/design-system/src/components/AgentPanel/agent-panel.spec.md","packages/design-system/src/components/SortableList/sortable-list.tsx","scripts/compile-stories.mjs"],"exports":["agentPanelMeta","sortableListMeta"],"reason":"AgentPanel、SortableList 補上元件中繼資料出口 agentPanelMeta / sortableListMeta,與其他 67 支的 *Meta 同一種:給說明頁自動編譯與設計系統稽核用,root 入口不出口、產品程式不讀。元件畫面、參數與行為都沒變:改動前後各建一份說明頁(Storybook),除記建置時間與 commit 的 build-info.json / project.json 外逐位元相同;兩個元件 40 則範例逐像素比對,39 則 0 差異,另 1 則是只給自動量測用的點擊探針(test-only,畫面會記錄事件時間),同一份建置自拍兩次也有差異,屬擷取雜訊。下游不用改。","reviewPage":{"skip":"imperceptible"}}
       ]
+    },
+    "0.1.0-beta.162": {
+      "changes": [],
+      "added": [],
+      "updated": [],
+      "noVisibleChange": []
     }
   }
 }
