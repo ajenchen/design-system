@@ -4,6 +4,7 @@ import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import {
+  deriveHarnessOuterDeadlines,
   harnessMemberCommand,
   harnessSuiteCommand,
   readHarnessSourceInventory,
@@ -1150,17 +1151,16 @@ export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT
     overrideKeys.push(key)
   }
   invariant(JSON.stringify(overrideKeys) === JSON.stringify([...overrideKeys].sort()), 'Harness timeout overrides must be sorted by exact argv')
-  for (const suite of inventory.suites) {
-    const timeout = timeoutByCommand.get(commandKey(harnessSuiteCommand(suite.id)))
-    invariant(Number.isInteger(timeout) && timeout === suite.totalTimeoutMs + GATE_META_LANE_OUTER_RESERVE_MS, `Harness suite outer process-group deadline must equal its source-inventory deadline plus ${GATE_META_LANE_OUTER_RESERVE_MS / 1000} seconds:${suite.id}`)
-  }
-  // 每個 gate meta-test lane 的外層上限 = lane 自己的 totalTimeoutMs + 60 秒(與 suite 同一條規則):
-  // runner 在 lane 預算內自己收尾並點名,外層砍殺永遠不會先到(2026-10-14,SM2)。
-  for (const lane of inventory.pairedMeta.lanes) {
-    const timeout = timeoutByCommand.get(commandKey(gateMetaLaneCommand(lane.id)))
+  // 每條 suite / gate meta-test lane 的外層上限 = inventory 的預算 + 60 秒:runner 在預算內自己收尾並點名,外層砍殺永遠不會先到
+  //(2026-10-14,SM2)。算法只有 deriveHarnessOuterDeadlines 一份,產生器 scripts/sync-harness-authority-bindings.mjs 用同一支寫 registry
+  //(2026-12-08 起;之前手抄兩處,合回時被蓋錯);這裡驗手改或合回蓋錯的值。
+  for (const deadline of deriveHarnessOuterDeadlines(inventory)) {
+    const timeout = timeoutByCommand.get(commandKey(deadline.command))
     invariant(
-      Number.isInteger(timeout) && timeout === lane.totalTimeoutMs + GATE_META_LANE_OUTER_RESERVE_MS,
-      `Harness gate meta-test lane outer process-group deadline must equal its source-inventory lane budget plus ${GATE_META_LANE_OUTER_RESERVE_MS / 1000} seconds:${lane.id}`,
+      Number.isInteger(timeout) && timeout === deadline.timeoutMs,
+      deadline.kind === 'suite'
+        ? `Harness suite outer process-group deadline must equal its source-inventory deadline plus ${GATE_META_LANE_OUTER_RESERVE_MS / 1000} seconds:${deadline.id}`
+        : `Harness gate meta-test lane outer process-group deadline must equal its source-inventory lane budget plus ${GATE_META_LANE_OUTER_RESERVE_MS / 1000} seconds:${deadline.id}`,
     )
   }
   const byDomain = new Map(registry.entries.map(entry => [entry.domain, entry]))

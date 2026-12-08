@@ -1116,12 +1116,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:33c0ecfc6e8b51793e6b4352731e4b3a0f25ea827b9355229ac347d2ad79adaa",
+      "hash": "sha256:ad5c4c7043188764ccb7f4478e71638f3ea2684d05ecfce6ca889db1e425faf1",
       "id": "exact-harness-authority-binding-generator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/sync-harness-authority-bindings.mjs",
-      "size": 5889,
+      "size": 6469,
       "type": "file"
     },
     {
@@ -1566,12 +1566,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9ccdb7d93977bf41c6fb493c2da39e44ebbde48e4ce735cd091dbbab633ea46d",
+      "hash": "sha256:b107387e0c6cf2508cd66c8064182c6fdcf4063dfa25a9699e2f3051fdb7ed78",
       "id": "gate-meta-test-inventory-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/gate-meta-test-inventory.mjs",
-      "size": 25382,
+      "size": 25556,
       "type": "file"
     },
     {
@@ -1728,7 +1728,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 26,
-      "hash": "sha256:bb4bdeb66539c0fc9e69e1b10629a951d3b4f4dd30565e8570e8fd69ca4074ae",
+      "hash": "sha256:03d6e236461988b0ec0a8eb9e2702544dd91a642502bb5d85c88bccd9a8f11f1",
       "id": "governance-control-plane-libraries",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:771b86aab60a088542d6168d0848bf1312adcca9cfed23b3fb92001dc2beb718",
+      "hash": "sha256:6c4b8edf2ec1bd9694bf5dc7f5b0b9de4037fc5e465e74fe1ba6e296ef6bd8b8",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1825,7 +1825,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:080567add54ddd38c16ef4386b799ca79b34b125d52f73412607d52c232bd9b3",
+      "hash": "sha256:b24ee5dcbec7642041a37afb79eb2f3b4b9c41ac3557f4174ba06d90c1d2d440",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1834,7 +1834,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6bb8b389f4fe53043ee722f9274cb14ec4e52b6cc0fe4a0943f91856be9d80a6",
+      "hash": "sha256:31051199a2a549bdc0dd3b837072de21b2129ac0e108fd1ef550eb2cf7f73080",
       "id": "governance-harness-registry-library",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1852,12 +1852,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c854e37c7ffaf802f8f77e913ecae128adfa115278259cc62138c23f9833e834",
+      "hash": "sha256:0362f80e321d4e25291871a7a19a5b902d85e0caa62017e0eb2cf97697cf3f91",
       "id": "governance-harness-registry-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/harness-registry.test.mjs",
-      "size": 50006,
+      "size": 53450,
       "type": "file"
     },
     {
@@ -1897,12 +1897,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c4aa0104d27b0ea74cb2f484d65503e6a54fe3c8042c5050c7d73aebd50b5e5d",
+      "hash": "sha256:bb2cc32f52e5c3b629fa42cc04881224e7788a23b7e9450833ed876a2d6a39ca",
       "id": "governance-harness-source-inventory-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/lib/harness-source-inventory.mjs",
-      "size": 116934,
+      "size": 119149,
       "type": "file"
     },
     {
@@ -2577,7 +2577,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4fd360456a00d05a37db50e8dac40da1dca145112526732fdd9626377c4d5fd9",
+      "hash": "sha256:b387df178c1f7fc0ed6c0fa6d0aa206bb941b543bfcdf0e5769bf70550b523ef",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 953,
-      "hash": "sha256:840a837b81c14b47f6820b4ad25478d0bc55d521e62686492a31c8b70eb87bea",
+      "hash": "sha256:27bc8bc7b1cab35c336df3275072a24b6d5eda5a5368ca3566de57e86a16b1b8",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

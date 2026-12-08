@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:045853acb3d1
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:594202a13958
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:31c15d096584
 // @implements-reviewed 2026-12-08: popover.spec.md「左右兩側都放不下」的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」、「再不行 → 上方」標 AI 推導);擺法規則一字未改,本閘判定不用改(同 commit 補了 --selftest 對照組)
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」只把閘說明裡的「:6 種視窗」改成「六種視窗」(舊寫法被 owner-claims 讀成檔名:行號);擺法規則一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: BL-352 把「左右兩側都放不下」從 popover.spec.md 原文搬到 elevation.spec.md「擺放」第 3 條(推到每個錨定浮層,align 改成跟著錨點在容器裡的位置 —— 行事曆格陣不在對話框裡,容器 = 視窗,與搬前相同;從「+N」清單打開時錨點是清單浮層裡那一列,容器 = 清單浮層,與搬前不同,elevation.spec.md 第 3 條已標 AI 推導);calendar.spec.md 只把指標改指那裡;擺法順序一字未改,本閘判定不用改(突變 push-preferred-side 的錨點改到 anchorAlign 那一行)
 // @implements-reviewed 2026-12-08: BL-352 同一段加第 4 條「寫死的值」登記表(行事曆事件詳情的 side="right" align="start" 登記在表上,理由指回 calendar.spec.md),第 3 條順序未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: BL-352 規格核對必修:calendar.spec.md「位置」刪掉重述的「→ 下方,再不行 → 上方;四側都放不下 → 空間最大的一側、推回視窗內離邊 8」,改成「時改開哪一側、怎麼對齊全照」elevation.spec.md「擺放」第 3 條;第 3 條補標 align 基準「改自 BL-351 的」視窗為 AI 推導。擺法順序與行事曆自己的事實(右側、上緣對齊)一字未改,本閘判定不用改
+// @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx → dropdown-menu-disabled-reason.tsx:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側

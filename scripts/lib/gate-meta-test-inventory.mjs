@@ -226,7 +226,8 @@ export function createGateMetaTestInventory({
 //     超過 → runner 終止那支的整個行程群組並**當場**印出它的名字。
 //   · lane 預算 `totalTimeoutMs` 從 runner 啟動起算(含建快照、build storybook、清理保留)。runner 自己守這條線:
 //     每支拿 min(單支預算, lane 剩餘),lane 剩餘用完的當下印出「是在跑哪一支時用完的」與沒跑到的清單。
-//     harness 外層上限 = totalTimeoutMs + GATE_META_LANE_OUTER_RESERVE_MS(與 suite 同一條規則),
+//     harness 外層上限 = totalTimeoutMs + GATE_META_LANE_OUTER_RESERVE_MS(與 suite 同一條規則;registry 那一列由 governance:generate
+//     推導,算法 infra/governance/lib/harness-source-inventory.mjs deriveHarnessOuterDeadlines —— 改預算只改 inventory),
 //     所以外層的砍殺永遠不會比 runner 自己的判定先到 —— lane 不可能無聲地超過自己的上限。
 export const GATE_META_TEST_RUNNER = 'scripts/run-gate-meta-tests.mjs'
 export const GATE_META_LANE_STORYBOOK_MODES = Object.freeze(['absent', 'lane-build'])

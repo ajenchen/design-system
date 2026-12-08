@@ -39,6 +39,8 @@ requireFreshStorybookBuild(BUILD, [
   'packages/design-system/src/components/TreeView/tree-view.tsx',
   'packages/design-system/src/components/TreeView/tree-view.stories.tsx',
   'packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx',
+  // 搬移選單的停用項帶 disabledReason:停用原因的接法 2026-12-08 從 dropdown-menu.tsx 拆到這支,只改它也要擋住舊建置
+  'packages/design-system/src/components/DropdownMenu/dropdown-menu-disabled-reason.tsx',
 ])
 
 // 四項:在「拖曳排序」那棵樹上各挑一列做得到的(做完樹一定變);鍵 = 鍵盤重排同一個鍵(tree-view.spec.md「鍵盤重排」表)
