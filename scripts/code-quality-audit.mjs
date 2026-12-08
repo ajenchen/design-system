@@ -49,8 +49,8 @@ const FUNCTION_LENGTH_BUDGET = 80
 // BL-279 把 scope=all 搬進 PR CI 時記下):不得變長;縮了就把數字改成新行數,降到 cap 以下就移除 —— 名單只准縮,
 // 與實際行數不一致即 P0。與寫入當下的 hook(hooks/lib/_code_quality.sh:超過 800 行又變長才擋、沒變長列成既有)
 // 同一條政策,這裡是 CI 那一份。
+// 2026-12-08 select-menu.tsx 拆出 select-menu-unrestricted.ts 後 787 行,降到 cap 以下移除(名單只准縮)。
 const FILE_SIZE_FROZEN = {
-  'SelectMenu/select-menu.tsx': 814,
   'AppShell/app-shell.tsx': 847,
   'AgentPanel/agent-panel-fab.tsx': 959,
 }

@@ -28,6 +28,7 @@ import {
   validateHarnessSharedAuthorityClosures,
 } from '../lib/harness-registry.mjs'
 import { HARNESS_REST_PART, harnessExecutionParts } from '../lib/harness-runner.mjs'
+import { projectHarnessTimeoutOverrides } from '../lib/harness-source-inventory.mjs'
 import { GATE_META_LANE_CLEANUP_RESERVE_MS } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
 
 const registry = readHarnessRegistry()
@@ -903,6 +904,42 @@ test('gate meta-test lanes: one registered command per declared lane, outer dead
   for (const entry of droppedLane.entries) entry.commands = entry.commands.filter(command => key(command) !== key(laneCommand(declared.id)))
   droppedLane.runner.timeoutOverrides = droppedLane.runner.timeoutOverrides.filter(override => key(override.command) !== key(laneCommand(declared.id)))
   assert.throws(() => validateHarnessRegistry(droppedLane), /lane is not registered|source-execution topology/)
+})
+
+test('outer deadlines are generated from the inventory: a stale suite / lane row is rebuilt, other rows are kept', () => {
+  // 2026-12-08:a8ce2c81 把 browser-3 預算改 9480000、外層改 9540000,9e3ce23e 合回時外層被蓋回 9240000(預算留新值)—— 外層原本手抄兩處。
+  // 現在 suite / lane 列由 scripts/sync-harness-authority-bindings.mjs 以 projectHarnessTimeoutOverrides 產生(governance:generate),
+  // validateHarnessRegistry 以同一支 deriveHarnessOuterDeadlines 驗。
+  const inventory = JSON.parse(readFileSync(resolve(DEFAULT_REPO_ROOT, 'infra/governance/providers/harness-source-inventory.json'), 'utf8'))
+  const key = command => JSON.stringify(command)
+  const rowOf = (overrides, command) => overrides.find(override => key(override.command) === key(command))
+  // 現況:提交的 registry 就是推導結果(governance:check 裡 sync-harness-authority-bindings --check 的同一個判斷)
+  assert.deepEqual(projectHarnessTimeoutOverrides(inventory, registry.runner.timeoutOverrides), registry.runner.timeoutOverrides)
+  // 合回蓋錯的形狀:一條 lane 的外層被蓋回舊值 → 推導改回「預算 + 60 秒」,其餘列不動
+  const lane = inventory.pairedMeta.lanes[0]
+  const laneCommand = ['node', 'scripts/run-gate-meta-tests.mjs', '--lane', lane.id]
+  const stale = registry.runner.timeoutOverrides.map(override => (key(override.command) === key(laneCommand) ? { ...override, timeoutMs: override.timeoutMs - 300_000 } : override))
+  assert.deepEqual(projectHarnessTimeoutOverrides(inventory, stale), registry.runner.timeoutOverrides)
+  // 改預算只改 inventory,registry 那一列跟著走(lane 與 suite 同一條)
+  const bumped = structuredClone(inventory)
+  bumped.pairedMeta.lanes[0].totalTimeoutMs += 300_000
+  bumped.suites[0].totalTimeoutMs += 60_000
+  const projectedBump = projectHarnessTimeoutOverrides(bumped, registry.runner.timeoutOverrides)
+  assert.equal(rowOf(projectedBump, laneCommand).timeoutMs, lane.totalTimeoutMs + 300_000 + 60_000)
+  const suiteCommand = ['node', 'infra/governance/bin/run-harness-suite.mjs', '--suite', inventory.suites[0].id]
+  assert.equal(rowOf(projectedBump, suiteCommand).timeoutMs, inventory.suites[0].totalTimeoutMs + 60_000 + 60_000)
+  // 其他指令的手寫上限原樣保留;inventory 已沒有的 lane 那一列拿掉;結果照 argv 排序(validateHarnessRegistry 要求的順序)
+  const handWritten = { command: ['node', '--test', 'infra/governance/test/harness-registry.test.mjs'], timeoutMs: 123_000 }
+  const ghost = { command: ['node', 'scripts/run-gate-meta-tests.mjs', '--lane', 'ghost'], timeoutMs: 1_000 }
+  const projected = projectHarnessTimeoutOverrides(inventory, [ghost, ...registry.runner.timeoutOverrides, handWritten])
+  assert.equal(rowOf(projected, handWritten.command)?.timeoutMs, 123_000)
+  assert.equal(rowOf(projected, ghost.command), undefined)
+  const keys = projected.map(override => key(override.command))
+  assert.deepEqual(keys, [...keys].sort())
+  // 驗證端用同一支推導:被蓋回舊值的 registry 照樣紅、點名那條 lane
+  const drifted = structuredClone(registry)
+  drifted.runner.timeoutOverrides = stale
+  assert.throws(() => validateHarnessRegistry(drifted), new RegExp(`lane outer process-group deadline must equal its source-inventory lane budget plus 60 seconds:${lane.id}$`))
 })
 
 // 夜間 workflow 的 matrix 對照段清單(BL-055)。回傳問題清單,空 = 綠。setup 保留 15 分:checkout + 安裝 + build:lib +
