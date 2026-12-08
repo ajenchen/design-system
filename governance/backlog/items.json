@@ -9763,12 +9763,14 @@
       "id": "BL-353",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "calendar-detail-product-fields",
       "title": "行事曆事件詳情讓產品挑要顯示哪些內建欄位、再用 renderExtra 放自己的欄位(任務也能用同一個詳情);詳情的起訖拆成兩列、寬改用 Popover 預設;「產品自己的詳情」範例改成「任務用內建詳情加自己的欄位」;自訂事件方塊只給內容彈性,DS 不定義版型或元件",
       "suggestion": "照 user 選的 A(對標 MUI X Event Calendar eventDialogGeneralTab:保留哪些內建區塊由產品組,https://mui.com/x/react-scheduler/components/event-dialog/):eventDetail 加「要顯示的內建欄位」(命名照 props-naming;可依事件不同),renderExtra 仍放同一個 FieldGroup;起訖拆兩列後寬回 Popover 預設(不新增寬度檔位,calendar.spec.md「外殼」),calendar-detail-viewport-invariant 量到的寬跟著變;範例:任務顯示截止日 / 負責人 / 狀態;想開自己頁面的產品照舊 onEventClick;renderEventTile 規格寫明外層(位置、命中、按鈕、鍵盤、焦點)DS 擁有、內容產品自己畫、DS 不提供版型 / 元件",
       "evidence": [
-        "協調者 2026-12-08:兩題選項與建議是 AI 擬的(M36);世界級對照(MUI X / DevExtreme / Syncfusion / Toast UI 都讓產品把內容放進內建詳情,沒有一家把外殼單獨開放)已在同日回覆附原始文件連結"
+        "協調者 2026-12-08:兩題選項與建議是 AI 擬的(M36);世界級對照(MUI X / DevExtreme / Syncfusion / Toast UI 都讓產品把內容放進內建詳情,沒有一家把外殼單獨開放)已在同日回覆附原始文件連結",
+        "2026-12-08 caldetail 包(分支 wip/caldetail):eventDetail.fields(event) 依事件挑內建欄位(鍵 = 既有欄位名 title / start / end / allDay / location / description / category;不傳 = 全部),產品欄位照舊 renderExtra、同一個 FieldGroup(calendar-event-detail.tsx DetailFields;規格 calendar.spec.md「事件詳情浮層」挑欄位、API 命名表 eventDetail.fields 列)。起訖拆成「開始」「結束」兩個 Field、各一個 DatePicker,改開始整筆移、改結束只改結束(calendar-layout.ts startChangePatch / endChangePatch,判定表 scripts/test-calendar-layout.mjs T6 / T7);結束早於開始留在編輯中、結束欄標錯 + 一句說明(labels.detailErrorEndBeforeStart;規格核對 M7,閘 DT-end-error);寬 = Popover 預設 288,刪 CALENDAR_EVENT_DETAIL_WIDTH_PX。",
+        "2026-12-08 範例:「產品自己的詳情」改成「任務用內建詳情」(fields + renderExtra 加截止日 / 負責人 / 狀態);任務與會議、工作區、側欄三則點任務開標準 DS Dialog,不再有手刻 Popover;工單方塊只示範內容放哪,規格寫明 renderEventTile 外層歸元件、DS 不提供版型或零件(calendar.spec.md「renderEventTile 的分界」)。閘 scripts/calendar-month-invariant.mjs DT-split / DT-fields(含兩面對照)、DT-width 288、DT-time-fit 兩欄各量;四層 Esc(DT-esc4)加跑第二趟「開始欄被截斷」情境(字距 8px = 消費端交長的 eventDateFormat;起訖拆開後預設寫法在 Linux 也放得下:CI 實量要 155 / 一欄分到 214),每台機器都驗第一下 Esc 只關截斷提示;提示改讀 aria-describedby 的 id 清單(報告 notes/b162/reports/caldetail-impl.md)。"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -9794,19 +9796,81 @@
         {
           "source": 0,
           "sentence": "詳情的部分照你建議選a讓產品挑要顯示哪些...",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:377",
+              "anchor": "**挑欄位 `eventDetail.fields(event)`**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-detail.tsx:86",
+              "anchor": "fields?: (event: E) => readonly CalendarEventDetailField[] | undefined"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.stories.tsx:306",
+              "anchor": "export const TaskBuiltInDetail: Story = {"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:113",
+              "anchor": "| DT-FIELDS(定) |"
+            }
+          ],
+          "reason": "選項 A 照做:產品每次開詳情依事件回要哪幾個內建欄位(鍵 = 既有欄位名 title / start / end / allDay / location / description / category;不傳 = 全部),自己的欄位照舊 renderExtra、同一個 FieldGroup 排最後;範例「產品自己的詳情」改成「任務用內建詳情」(任務只留標題 / 說明,截止日 / 負責人 / 狀態用 renderExtra 就地改)。閘 calendar-month-invariant DT-fields(任務與會議同一個月曆、兩面對照)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 caldetail 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch5 初驗、rv-batch5b 再驗 a30aa19b):逐列讀 a30aa19b 落地處原文;不是 independent review。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch5b.md 第 1 段"
+          }
         },
         {
           "source": 1,
           "sentence": "popover內我覺得好像可以把起訖拆開",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:367",
+              "anchor": "| 開始 | 一行字:`DatePicker` 檢視(`mode=\"view\"`)"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:379",
+              "anchor": "**寬** = Popover 預設 18rem = 288"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-detail.tsx:287",
+              "anchor": "const endpoint = (which: 'start' | 'end') => {"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:114",
+              "anchor": "| DT-SPLIT(定) |"
+            }
+          ],
+          "reason": "起訖拆成「開始」「結束」兩個 Field(各一個 DatePicker),寬回 Popover 預設 288(不再傳 width、刪 CALENDAR_EVENT_DETAIL_WIDTH_PX);改開始整筆移、改結束只改結束,結束早於開始留在編輯中、結束欄標錯 + 一句說明。閘 DT-split 量有時段 / 全天跨日 / 有時段過夜三筆、DT-width 288、DT-time-fit 兩欄各量、DT-end-error;改值連動 test-calendar-layout T6 / T7",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 caldetail 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch5 初驗(修前 / 修後截圖逐像素比對、test-calendar-layout 實跑)、rv-batch5b 再驗 a30aa19b):逐列讀 a30aa19b 落地處原文;不是 independent review。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch5b.md 第 1 段"
+          }
         },
         {
           "source": 2,
           "sentence": "自訂事件方塊那一題，我們應該只要提供下游可以客製化事件的內容的彈性 但我們不用定義版型或是元件吧？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:481",
+              "anchor": "**`renderEventTile` 的分界**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:115",
+              "anchor": "| TILE-BOUNDARY(定) |"
+            }
+          ],
+          "reason": "問句;協調者查證屬實(renderEventTile 只給內容、外層由元件擁有),規格寫明「DS 不提供自訂方塊的版型或零件」,DS 內也沒有任何方塊版型或零件;工單範例的方塊寫法與 beta.161 逐字相同(只改說明)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 caldetail 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch5 初驗、rv-batch5b 再驗 a30aa19b):讀 a30aa19b 落地處原文;初驗的必修 M4(工單優先度被擠成「P…」)已修,TicketTile 與 63415cdd 逐字相同;不是 independent review。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch5b.md 第 1 段"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-354",

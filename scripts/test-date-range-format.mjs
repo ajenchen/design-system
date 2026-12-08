@@ -459,7 +459,10 @@ function checkConsumers({ timePicker, timeColumns, calendar, detail }) {
   if (!/from '@\/design-system\/components\/DatePicker\/range-format'/.test(timePicker) || !/formatOptions = resolveTimeFormatOptions\(options\.showSeconds\)/.test(formatTime)) bad.push('[C1] time-picker.tsx 的顯示預設沒讀 range-format.ts resolveTimeFormatOptions(showSeconds)')
   if (/hour12\s*:|hourCycle\s*:/.test(timePicker.replace(/\/\/.*$|^\s*\*.*$/gm, ''))) bad.push('[C2] time-picker.tsx 程式碼裡寫了 hour12 / hourCycle 字面(12 / 24 應交給語系)')
   if (!/import \{[^}]*\bDEFAULT_TIME_FORMAT_OPTIONS\b[^}]*\} from '@\/design-system\/components\/DatePicker\/range-format'/.test(calendar) || !/const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl\.DateTimeFormatOptions> = DEFAULT_TIME_FORMAT_OPTIONS$/m.test(calendar)) bad.push('[C3] calendar-formatters.ts 月格時間預設沒讀 DEFAULT_TIME_FORMAT_OPTIONS(另寫了一份)')
-  if ((detail.match(/formatOptions=\{showTime \? readFormat\.timed : readFormat\.allDay\}/g) ?? []).length !== 2) bad.push('[C4] calendar-event-detail.tsx 詳情時間欄平常與編輯中沒有都傳同一份 readFormat(看和改會是兩種寫法)')
+  // C4:詳情開始 / 結束兩欄(2026-12-08 BL-353 起訖拆兩欄)平常與編輯中交給 DatePicker 同一份 readFormat —— 寫法是先算成一個常數,
+  // 再把同一個常數交給檢視(mode="view")與編輯中那兩處;常數只算一次、兩處都讀它,看和改才不會是兩種寫法
+  if ((detail.match(/const formatOptions = showTime \? readFormat\.timed : readFormat\.allDay$/gm) ?? []).length !== 1
+    || (detail.match(/formatOptions=\{formatOptions\}/g) ?? []).length !== 2) bad.push('[C4] calendar-event-detail.tsx 詳情開始 / 結束兩欄平常與編輯中沒有都傳同一份 readFormat(看和改會是兩種寫法)')
   return bad
 }
 
@@ -580,8 +583,9 @@ const CONSUMER_MUTANTS = [
   ['TimePicker 顯示預設改回寫死 24 小時', (c) => ({ ...c, timePicker: c.timePicker.replace('formatOptions = resolveTimeFormatOptions(options.showSeconds),', "formatOptions = { hour: '2-digit', minute: '2-digit', hour12: false },") }), /\[C1\]/],
   ['TimePicker 程式碼另寫 hourCycle', (c) => ({ ...c, timePicker: c.timePicker.replace('    locale = DEFAULT_DATE_LOCALE,\n  } = options', "    locale = DEFAULT_DATE_LOCALE,\n  } = { ...options, hourCycle: 'h23' }") }), /\[C2\]/],
   ['Calendar 月格時間預設另寫一份', (c) => ({ ...c, calendar: c.calendar.replace('const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl.DateTimeFormatOptions> = DEFAULT_TIME_FORMAT_OPTIONS', "const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl.DateTimeFormatOptions> = { hour: 'numeric', minute: '2-digit' }") }), /\[C3\]/],
-  // 片段跟著原始碼:155 cal 線(BL-069)在 locale 與 formatOptions 之間插了 weekStartsOn(calendar-event-detail.tsx 編輯中那顆 DatePicker.Range)
-  ['詳情編輯中不傳 readFormat(看和改兩種寫法)', (c) => ({ ...c, detail: c.detail.replace('              weekStartsOn={weekStartsOn}\n              formatOptions={showTime ? readFormat.timed : readFormat.allDay}\n', '              weekStartsOn={weekStartsOn}\n') }), /\[C4\]/],
+  // 片段跟著原始碼:2026-12-08 BL-353 起訖拆兩欄後,詳情先算 `const formatOptions`,再交給檢視與編輯中兩顆 DatePicker(calendar-event-detail.tsx)
+  ['詳情編輯中改傳別的寫法(看和改兩種寫法)', (c) => ({ ...c, detail: c.detail.replace('                  weekStartsOn={weekStartsOn}\n                  formatOptions={formatOptions}\n', '                  weekStartsOn={weekStartsOn}\n                  formatOptions={readFormat.timed}\n') }), /\[C4\]/],
+  ['詳情檢視不傳 readFormat(看和改兩種寫法)', (c) => ({ ...c, detail: c.detail.replace('locale={locale} formatOptions={formatOptions} format={dateFormat} />', 'locale={locale} format={dateFormat} />') }), /\[C4\]/],
   ['時欄的字不換成 12 小時', (c) => ({ ...c, timeColumns: c.timeColumns.replace('formatValue={hourCycle ? (h) => pad2(clockHourLabel(h, hourCycle)) : pad2}', 'formatValue={pad2}') }), /\[C5\]/],
   ['拿掉上下午欄', (c) => ({ ...c, timeColumns: c.timeColumns.replace('{clock && (\n        <TimeColumn\n          values={PERIOD_VALUES}', '{false && (\n        <TimeColumn\n          values={PERIOD_VALUES}') }), /\[C5\]/],
   ['12 小時制時欄仍列 24 個', (c) => ({ ...c, timeColumns: c.timeColumns.replace('clockHourValues(period * 12)', 'buildRange(24, 1)') }), /\[C5\]/],

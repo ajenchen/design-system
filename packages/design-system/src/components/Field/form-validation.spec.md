@@ -201,6 +201,7 @@ Form validation 的 ARIA / 鍵盤行為(對齊 WCAG 3.3.1 Error Identification +
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel.spec.md`
+- `calendar.spec.md`
 - `checkbox.spec.md`
 - `combobox.spec.md`
 - `date-picker.spec.md`
