@@ -1820,6 +1820,11 @@
       "key": "stories-lg|design-system-components-datatable-展示--subtask-move-product-rules",
       "change": "BL-316",
       "reason": "【BL-316】量測頁的已完成任務 SHOP-102「設計付款方式選單」(第 1 列;getRowCanDrag 回 false,data-table.stories.tsx:1973、2055)從「沒有 ⋯、沒有把手」改成 DS 自動補的 ⋯ 照畫(data-table.spec.md:660 (a)「DS 自動補的 ⋯ 照畫」;data-table-row-move-dialog.tsx:106 hasMoveItems 不再問 getRowCanDrag,data-table.tsx:4267–4269)、把手照掛(data-table.spec.md:656「把手照樣滑過出現、停用」;data-table.tsx:5687)。實量(合併基底 84eb821f 建置 → c41bc9cd 建置,同一台機器,寬鬆密度):閘逐索引計 元素 389 → 400、幾何 247、class 180、style 96、像素 32 範圍 757,131,760,142;按標籤 / class / 路徑對齊後 389 個對上、多 11 個、少 0 個,對上的元素 class 0、style 0 差、位置變的 2 個 —— 其餘計數是插入後逐索引錯位。多的 11 個:① 第 1 列操作格的 ⋯(讀屏名「更多操作」,747,125,24×24;class 與其他 6 列的 ⋯ 相同)+ 圖示 svg 16×16 + 3 個 circle,包它的 span 寬 0 → 24(x 771 → 747);② 表頭操作格的隱形佔位(data-table.tsx:3840,visibility hidden)多一份同樣的 ⋯(5 個元素),那一份的外層 div 高 0 → 24(747,40.5 → 747,28.5),其他元素位置不變;③ 第 1 列把手的定位錨點 span(0×0、aria-hidden;其他 6 列原本就有),兩邊靜止畫面都沒有把手按鈕(滑過才出現)。像素 32 全在 ① 的圖示三個點裡(最大色差 217)。範例外層 div 多 data-lock-reason=\"product\"(data-table.stories.tsx:2042,閘不比屬性)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-sidebar-with-tabs",
+      "change": "BL-354(40be1985)",
+      "reason": "【BL-354 同族】「主側欄佈局 + 頁面分頁」範例的分頁內容 TabsContent 由 flex-1 改 h-full(app-shell.stories.tsx:364;AppShell 的 <main> 是一般區塊不是 flex,flex-1 撐不到高):分頁內容撐滿主區,議題表格(maxHeight=\"100%\",app-shell.stories.tsx:188)的上限改由主區高決定,與沒有分頁的「主側欄佈局」一致。實量(合併基底 84eb821f 建置 → 751a8a96 建置,同一台機器,1440×900):元素 518、幾何 3、class 3、style 2、像素 0。幾何 3 = 顯示中的分頁內容(240,81)840×350 → 840×819、它的子層 div 同樣 350 → 819、議題區容器 808×282 → 808×751;class 3 = 三個 TabsContent(顯示中 1 + 藏起的 2)的 flex-1 → h-full;style 2 = 表身兩個面板的 max-height 240px → 709px(DataTable 填滿高度依父層量出的上限)。像素 0:12 列兩邊都放得下,靜止畫面相同。對照:候選頁注入 CSS 把 h-full 改回 flex-1(height:auto;flex:1 1 0%)→ 閘量幾何 0、像素 0(剩 class 3 是 class 字串本身、style 2 是上限還沒重算);等 1.5 秒後實量分頁內容 350、兩個 max-height 240px,與合併基底逐值相同 —— 差異全部來自 h-full。CI:PR #190 @ 50072bef verify-browser-datatable-baseline 指名這一則「沒宣告卻有變」"
     }
   ],
   "rewrites": [
