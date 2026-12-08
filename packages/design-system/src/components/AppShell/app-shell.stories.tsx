@@ -358,8 +358,10 @@ export const PrimarySidebarWithTabs: Story = {
             asideOpen={asideOpen}
             onAsideOpenChange={setAsideOpen}
           >
+            {/* 分頁內容撐滿主區的高(h-full):AppShell 的 <main> 是一般區塊(overflow-y-auto,不是 flex),flex-1 撐不到高 ——
+                議題表格(maxHeight 100%)才會在自己的捲動區裡捲、離主區底 loose,跟沒有分頁的「主側欄佈局」一樣(BL-354 同族) */}
             {ISSUE_TABS.map((t) => (
-              <TabsContent key={t.value} value={t.value} className="mt-0 flex-1 min-h-0 flex flex-col focus-visible:focus-ring-inset">
+              <TabsContent key={t.value} value={t.value} className="mt-0 h-full min-h-0 flex flex-col focus-visible:focus-ring-inset">
                 <IssuesView
                   scope={t.value}
                   selectedId={selected?.id}
@@ -430,10 +432,13 @@ function BoardViewPage({ initialPrefs }: { initialPrefs?: React.ComponentProps<t
               />
             }
           >
+            {/* 分頁內容撐滿主區的高(h-full):AppShell 的 <main> 是一般區塊(overflow-y-auto,不是 flex),flex-1 撐不到高 ——
+                看板要量得到主區的高,欄才會在離主區底 loose 處停住自己捲、分泳道時整個看板在自己的捲動區裡捲(欄頭列固定在上面)、
+                橫向捲軸貼主區底(BL-354) */}
             {!project ? (
               <BoardPageNote icon={SquareKanban}>{`This example only includes the project board. In the product, this opens ${navLabel(activeId)}.`}</BoardPageNote>
             ) : BOARD_PAGE_VIEWS.map((v) => (
-              <TabsContent key={v.value} value={v.value} className="mt-0 flex-1 min-h-0 flex flex-col focus-visible:focus-ring-inset">
+              <TabsContent key={v.value} value={v.value} className="mt-0 h-full min-h-0 flex flex-col focus-visible:focus-ring-inset">
                 {v.value !== 'board' ? (
                   <BoardPageNote icon={v.icon}>{`This example only includes the board view. In the product, this tab opens the ${v.label.toLowerCase()} view.`}</BoardPageNote>
                 ) : project.id !== BOARD_PROJECT.id ? (
