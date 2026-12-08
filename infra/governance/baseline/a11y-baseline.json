@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-12-07T00:01:29.154Z",
-    "stories": 1246,
+    "stories": 1248,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -1231,6 +1231,8 @@
       "design-system-tokens-color--semantic",
       "design-system-tokens-color--surface",
       "design-system-tokens-color--text",
+      "design-system-tokens-color--theme-owned-by-story-probe",
+      "design-system-tokens-color--theme-owned-by-story-undeclared-probe",
       "design-system-tokens-density--layout-space",
       "design-system-tokens-density--overview",
       "design-system-tokens-density--page-layout",
