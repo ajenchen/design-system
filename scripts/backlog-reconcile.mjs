@@ -2,9 +2,12 @@
 /**
  * @gate-contract
  *   保證: 這個 PR 的 commit 提到的未結待辦編號,同一個 PR 都回寫了正本那一項;改過的未結項 verifiedAt 都在 main 上(squash 後查得到)
+ *         已推 commit 訊息寫錯的編號只能由同一個 PR 後面的 commit 用勘誤行(Backlog-Id-Errata)指名放行,勘誤本身要對得上
  *   紅: --selftest 在臨時 git repo 逐一造出「提到卻沒回寫」「提到不存在的編號」「verifiedAt 寫分支 commit」三種壞法,每種都必須指名該編號並 exit 1;
+ *       勘誤漏一個編號 / 指錯 commit / 指名區間外的 commit / 想放行正本真的有的編號 / 格式不合,各自紅並指名(E1–E4 或 R2);
+ *       --message 待提交說明對工作樹正本:只在草稿的新編號、沒回寫的未結項、沒帶勘誤 → 紅;
  *       真實對照:對 0.1.0-beta.154 的發版 commit(a40acfca^..a40acfca)跑,必須指名 BL-004
- *   綠: 回寫齊全、只引用已結項、沒提到任何編號的三組必須 exit 0;判定只讀 git 物件(commit 訊息與兩個版本的正本),不看時間與網路,重跑結果相同
+ *   綠: 回寫齊全、只引用已結項、沒提到任何編號的三組、勘誤短碼與編號都對、待提交說明先套草稿再驗,都必須 exit 0;判定只讀 git 物件(commit 訊息與兩個版本的正本),不看時間與網路,重跑結果相同
  */
 // backlog-reconcile.mjs —— 「做過的事要回寫待辦正本」的 CI 閘(governance/backlog/README.md 第 7 條)。
 //
@@ -19,13 +22,23 @@
 //      base 已結(done / dropped)的只是引用歷史,不要求。
 //   R2 commit 訊息提到的 BL-### 必須存在於 HEAD 的正本。
 //   R3 這個區間新增或改過、且仍未結的項,verifiedAt 必須是 base 的祖先(在 main 上、squash 後還查得到)。
+// 已推 commit 訊息的勘誤(2026-12-08,BL-321(c);比照帳本 errata:已推的不改寫歷史,由同一個 PR 後面的 commit 補登):
+//   訊息裡一行  Backlog-Id-Errata: <commit 短碼 7–40 碼> <BL-### …(空白分隔)> <理由>
+//   例:        Backlog-Id-Errata: e6a0df68 <那則訊息裡的兩個合成編號,空白分隔> 測試夾具的合成編號,不是待辦編號
+//   = 那個 commit 訊息裡的那幾個字樣不是待辦編號。只對「那個 commit 的那幾個編號」放行 R2,其餘照判;勘誤行本身不算提到編號。
+//   勘誤也要對得上:E1 格式不合 / E2 短碼不是這個區間裡唯一的一個 commit / E3 那個 commit 的訊息沒提到該編號 / E4 正本其實有這個編號
+//   (那就是真的待辦編號,不能勘誤掉)→ 紅並指名。錨:e6a0df68(ledger 包)訊息寫了兩個合成編號(九九九、五百號)→ R2 紅,已推、已被三包分支包含,不改歷史。
 // 用法:
 //   node scripts/backlog-reconcile.mjs auto          base 用 story-layer-drift-invariant.mjs 的 resolveBase(同一條規則,不另寫一份)
 //   node scripts/backlog-reconcile.mjs <base>..<head>
+//   node scripts/backlog-reconcile.mjs --message=<檔> 還沒提交的 commit 說明(例:合回 commit)接在這個區間最後,對「工作樹」的正本跑
+//                                                    整套判定(R1–R3 與勘誤),base 同 auto —— 等於「提交之後 CI 的 auto 會怎麼判」。
+//                                                    合回點先套共用檔草稿、再用這條驗說明才提交(BL-321(c);scripts/merge-point.mjs --apply --message 也呼叫它)。
+//                                                    錨:0.1.0-beta.161 合回 page 的 60b8c319 說明提到 BL-316,正本還沒有(只在草稿)→ CI 第 9 輪 R2 紅
 //   node scripts/backlog-reconcile.mjs --selftest    臨時 git repo 端到端:每一種壞法都要紅、好的要綠
 // exit 0 綠 / 1 紅 / 2 儀器失效(沒比到不是通過)。
 
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -35,6 +48,19 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ITEMS_PATH = 'governance/backlog/items.json'
 const OPEN = new Set(['open', 'in-progress', 'blocked'])
 const ID_RE = /\bBL-\d{3}\b/g
+export const ERRATA_KEY = 'Backlog-Id-Errata'
+const ERRATA_LINE_RE = new RegExp(`^${ERRATA_KEY}:(.*)$`, 'gm')
+const ERRATA_BODY_RE = /^[ \t]*([0-9a-f]{7,40})[ \t]+((?:BL-\d{3}[ \t]+)+)(\S.*)$/
+
+/** 訊息裡的勘誤行與拿掉勘誤行之後的文字(勘誤行本身不算提到編號)。純函式。 */
+export function parseErrata(message) {
+  const errata = []
+  for (const m of message.matchAll(ERRATA_LINE_RE)) {
+    const body = ERRATA_BODY_RE.exec(m[1].replace(/\s+$/, ''))
+    errata.push(body ? { line: m[0].trim(), sha: body[1], ids: body[2].trim().split(/[ \t]+/), reason: body[3] } : { line: m[0].trim(), malformed: true })
+  }
+  return { errata, text: message.replace(ERRATA_LINE_RE, '') }
+}
 
 class InstrumentError extends Error {}
 
@@ -55,16 +81,40 @@ function itemsAt(repo, rev) {
 export function reconcile({ baseItems, headItems, commits, isAncestorOfBase }) {
   const errors = []
   const mentioned = new Map()
+  const mentionsBy = new Map()
+  const allErrata = []
   for (const { sha, message } of commits) {
-    for (const id of new Set(message.match(ID_RE) || [])) {
+    const { errata, text } = parseErrata(message)
+    for (const e of errata) allErrata.push({ ...e, from: sha })
+    const ids = new Set(text.match(ID_RE) || [])
+    mentionsBy.set(sha, ids)
+    for (const id of ids) {
       if (!mentioned.has(id)) mentioned.set(id, [])
       mentioned.get(id).push(sha)
     }
   }
+  // 勘誤:先驗對得上,對得上的才放行(那個 commit 的那幾個編號)
+  const excused = new Set()
+  for (const e of allErrata) {
+    const from = e.from.slice(0, 8)
+    if (e.malformed) { errors.push(`E1 commit ${from} 的勘誤行「${e.line}」格式不合 —— 要寫 ${ERRATA_KEY}: <commit 短碼> <BL-### …> <理由>`); continue }
+    const targets = commits.filter((c) => c.sha.startsWith(e.sha))
+    if (targets.length !== 1) { errors.push(`E2 commit ${from} 的勘誤指名 ${e.sha},${targets.length ? '對到不只一個 commit(短碼寫長一點)' : '不是這個區間裡的 commit'} —— 勘誤只能更正同一個 PR 裡的 commit`); continue }
+    const target = targets[0].sha
+    for (const id of e.ids) {
+      if (!mentionsBy.get(target)?.has(id)) { errors.push(`E3 commit ${from} 的勘誤說 ${target.slice(0, 8)} 提到的 ${id} 不是待辦編號,但 ${target.slice(0, 8)} 的訊息沒有 ${id} —— 指錯 commit 或編號`); continue }
+      if (headItems.has(id)) { errors.push(`E4 commit ${from} 的勘誤說 ${id} 不是待辦編號,但正本有 ${id} —— 真的待辦編號不能勘誤掉,照 R1 回寫`); continue }
+      excused.add(`${target}\0${id}`)
+    }
+  }
   for (const [id, shas] of mentioned) {
     const head = headItems.get(id)
+    if (!head) {
+      const open = shas.filter((sha) => !excused.has(`${sha}\0${id}`))
+      if (open.length) errors.push(`R2 ${id}:commit ${open.map((s) => s.slice(0, 8)).join(', ')} 提到它,但待辦正本裡沒有這個編號(已推的訊息寫錯 → 同一個 PR 後面的 commit 加一行 ${ERRATA_KEY}: <短碼> ${id} <理由>)`)
+      continue
+    }
     const where = shas.map((s) => s.slice(0, 8)).join(', ')
-    if (!head) { errors.push(`R2 ${id}:commit ${where} 提到它,但待辦正本裡沒有這個編號`); continue }
     const base = baseItems ? baseItems.get(id) : undefined
     if (base && OPEN.has(base.status) && JSON.stringify(base) === JSON.stringify(head)) {
       errors.push(`R1 ${id}:commit ${where} 提到它(動過這一項的工作),但這個 PR 沒有回寫待辦正本的 ${id}(狀態 / 剩下什麼 / 證據 / verifiedAt 至少要更新一項)`)
@@ -101,12 +151,7 @@ async function resolveRange(repo, spec, env) {
 export async function run({ repo = ROOT, spec = 'auto', env = process.env, out = console.log, err = console.error } = {}) {
   try {
     const { mergeBase, head, label } = await resolveRange(repo, spec, env)
-    const log = git(repo, ['log', '--format=%H%x00%B%x1e', `${mergeBase}..${head}`])
-    if (!log.ok) throw new InstrumentError(`git log ${mergeBase}..${head} 失敗:${log.err.trim().slice(0, 160)}`)
-    const commits = log.out.split('\x1e').map((s) => s.trim()).filter(Boolean).map((s) => {
-      const [sha, ...rest] = s.split('\x00')
-      return { sha, message: rest.join('\x00') }
-    })
+    const commits = rangeCommitsOf(repo, mergeBase, head)
     const headItems = itemsAt(repo, head)
     if (!headItems) throw new InstrumentError(`${head} 沒有 ${ITEMS_PATH}`)
     const baseItems = itemsAt(repo, mergeBase)
@@ -122,11 +167,56 @@ export async function run({ repo = ROOT, spec = 'auto', env = process.env, out =
   }
 }
 
+/**
+ * 還沒提交的 commit 說明接在區間最後、對「工作樹」正本跑整套判定(BL-321(c))= 提交之後 CI auto 會怎麼判。
+ * headItems = 工作樹的正本(合回點已套草稿、還沒提交);baseItems = base 的正本;rangeCommits = 區間裡已提交的 commit。回傳錯誤清單(空 = 可以提交)。
+ */
+export function pendingMessageErrors({ baseItems, headItems, message, rangeCommits = [], isAncestorOfBase }) {
+  return reconcile({ baseItems, headItems, commits: [...rangeCommits, { sha: '(待提交)', message }], isAncestorOfBase }).errors
+}
+
+function rangeCommitsOf(repo, mergeBase, head) {
+  const log = git(repo, ['log', '--format=%H%x00%B%x1e', `${mergeBase}..${head}`])
+  if (!log.ok) throw new InstrumentError(`git log ${mergeBase}..${head} 失敗:${log.err.trim().slice(0, 160)}`)
+  return log.out.split('\x1e').map((s) => s.trim()).filter(Boolean).map((s) => {
+    const [sha, ...rest] = s.split('\x00')
+    return { sha, message: rest.join('\x00') }
+  })
+}
+
+/** 待提交說明的整套判定,headItems 由呼叫端給(工作樹的正本,或 merge-point 套完草稿、還沒寫檔的那一份)。InstrumentError 照丟。 */
+export async function checkPendingMessage({ repo = ROOT, spec = 'auto', env = process.env, message, headItems }) {
+  const { mergeBase, head, label } = await resolveRange(repo, spec, env)
+  const rangeCommits = rangeCommitsOf(repo, mergeBase, head)
+  const isAncestorOfBase = (sha) => /^[0-9a-f]{7,40}$/.test(sha) && git(repo, ['merge-base', '--is-ancestor', sha, mergeBase]).ok
+  const errors = pendingMessageErrors({ baseItems: itemsAt(repo, mergeBase), headItems, message, rangeCommits, isAncestorOfBase })
+  return { errors, label, commitCount: rangeCommits.length + 1 }
+}
+
+export async function runMessage({ repo = ROOT, spec = 'auto', message, env = process.env, out = console.log, err = console.error } = {}) {
+  try {
+    if (typeof message !== 'string' || !message.trim()) throw new InstrumentError('--message 的檔是空的')
+    let headItems
+    try { headItems = new Map(JSON.parse(readFileSync(join(repo, ITEMS_PATH), 'utf8')).items.map((i) => [i.id, i])) } catch (e) {
+      throw new InstrumentError(`讀不到工作樹的 ${ITEMS_PATH}:${e.message}`)
+    }
+    const { errors, label, commitCount } = await checkPendingMessage({ repo, spec, env, message, headItems })
+    out(`=== 待提交說明的待辦檢查(${label} + 待提交的這一則;工作樹正本;${commitCount} 個 commit)===`)
+    if (errors.length) { for (const e of errors) err(`  ✗ ${e}`); err(`待提交說明 FAIL:${errors.length} 項 —— 先套共用檔草稿(node scripts/merge-point.mjs --apply)或改說明,再提交`); return 1 }
+    out('待提交說明 PASS')
+    return 0
+  } catch (e) {
+    if (e instanceof InstrumentError) { err(`待提交說明 儀器失效:${e.message}`); return 2 }
+    throw e
+  }
+}
+
 // ── 對照組:臨時 git repo 端到端(接線也測:git log、讀兩個版本的正本、祖先判定)────────────────
 async function selftest() {
   const item = (id, extra = {}) => ({ id, oldIds: [], title: `t ${id}`, kind: 'engineering', rootCause: `rc-${id}`, status: 'open', valueGate: 'recordOnly', suggestion: 's', evidence: ['e'], ...extra })
   const cases = []
-  const make = (name, steps, expect) => cases.push({ name, steps, expect })
+  // needles:紅的時候輸出必須指名的字;absent:不准出現的字(兩面都驗,不只看結束碼)
+  const make = (name, steps, expect, { needles = [], absent = [] } = {}) => cases.push({ name, steps, expect, needles, absent })
   // 每個 case:main 上一個 commit(正本有 BL-001 open、BL-002 done),再在分支上做 steps,最後跑 base..HEAD。
   make('提到未結項卻沒回寫 → 紅(R1)', (c) => { c.commit('修好表格 BL-001', { 'x.txt': '1' }) }, 1)
   make('提到未結項且回寫(verifiedAt = main)→ 綠', (c) => { c.commit('修好 BL-001', { items: [item('BL-001', { status: 'done', doneRef: '0.0.1', verifiedAt: c.base }), item('BL-002', { status: 'done', doneRef: '0.0.1' })] }) }, 0)
@@ -138,6 +228,26 @@ async function selftest() {
     c.commit('BL-001 回寫', { items: [item('BL-001', { verifiedAt: s }), item('BL-002', { status: 'done', doneRef: '0.0.1' })] })
   }, 1)
   make('沒提到任何編號、正本沒動 → 綠', (c) => { c.commit('一般修改', { 'x.txt': '5' }) }, 0)
+  // --message(BL-321(c)):還沒提交的說明對工作樹正本。新編號只在草稿 = 60b8c319 那一型(說明提到 BL-316、正本還沒有)
+  const draftOnly = `BL-${'003'}`
+  const withMessage = (name, steps, message, expect) => cases.push({ name, steps, message: () => message, expect, needles: [], absent: [] })
+  withMessage('待提交說明提到只在草稿的新編號(工作樹正本還沒有)→ 紅(R2)', () => {}, `合回 page 包(${draftOnly})`, 1)
+  withMessage('先套草稿(工作樹正本有了)再驗同一則說明 → 綠', (c) => { c.stage({ items: [item('BL-001', { verifiedAt: '0000000' }), item('BL-002', { status: 'done', doneRef: '0.0.1' }), item(draftOnly, { verifiedAt: c.base })] }) }, `合回 page 包(${draftOnly})`, 0)
+  withMessage('待提交說明提到未結項、工作樹沒回寫 → 紅(R1)', () => {}, '合回 BL-001', 1)
+  withMessage('待提交說明提到未結項、工作樹已回寫 → 綠', (c) => { c.stage({ items: [item('BL-001', { status: 'in-progress', verifiedAt: c.base }), item('BL-002', { status: 'done', doneRef: '0.0.1' })] }) }, '合回 BL-001', 0)
+  // 已推 commit 訊息的勘誤(BL-321(c);錨 e6a0df68:測試夾具的兩個合成編號寫進訊息 → R2 紅;這裡的編號也用組字串,理由同上,已推不改歷史)
+  const [fake1, fake2] = [`BL-${'999'}`, `BL-${'500'}`]
+  const fixture = (c) => c.commit(`測試夾具的合成待辦編號改用組字串(寫死的 ${fake1} / ${fake2})`, { 'x.txt': 'f' })
+  const errata = (sha, ids, reason = '測試夾具的合成編號,不是待辦編號') => `合回\n\n${ERRATA_KEY}: ${sha} ${ids.join(' ')} ${reason}\n`
+  make('訊息寫了合成編號、沒有勘誤 → 紅(R2 兩個都指名)', (c) => { fixture(c) }, 1, { needles: [`R2 ${fake1}`, `R2 ${fake2}`] })
+  make('同一個 PR 後面的 commit 勘誤(短碼 + 兩個編號都對)→ 綠', (c) => { const f = fixture(c); c.commit(errata(f.slice(0, 8), [fake1, fake2]), { 'y.txt': '1' }) }, 0)
+  make('勘誤漏一個編號 → 紅(只指名漏的那個)', (c) => { const f = fixture(c); c.commit(errata(f.slice(0, 8), [fake1]), { 'y.txt': '1' }) }, 1, { needles: [`R2 ${fake2}`], absent: [`R2 ${fake1}`] })
+  make('勘誤指錯 commit(那個 commit 沒提到)→ 紅(E3,兩個編號仍 R2)', (c) => { const other = c.commit('一般修改', { 'z.txt': '1' }); fixture(c); c.commit(errata(other.slice(0, 8), [fake1, fake2]), { 'y.txt': '1' }) }, 1, { needles: ['E3 ', `R2 ${fake1}`, `R2 ${fake2}`] })
+  make('勘誤指名不在這個 PR 的 commit → 紅(E2)', (c) => { fixture(c); c.commit(errata(c.base.slice(0, 8), [fake1, fake2]), { 'y.txt': '1' }) }, 1, { needles: ['E2 '] })
+  make('勘誤想放行正本真的有的編號 → 紅(E4)', (c) => { const f = c.commit('依 BL-002 的做法', { 'x.txt': 'g' }); c.commit(errata(f.slice(0, 8), ['BL-002']), { 'y.txt': '1' }) }, 1, { needles: ['E4 commit', '但正本有 BL-002'] })
+  make('勘誤行格式不合 → 紅(E1)', (c) => { const f = fixture(c); c.commit(`合回\n\n${ERRATA_KEY}: ${f.slice(0, 8)} 沒有編號`, { 'y.txt': '1' }) }, 1, { needles: ['E1 '] })
+  cases.push({ name: '--message:待提交的合回說明帶勘誤 → 綠(提交後 CI auto 同判)', steps: (c) => { c.shaHolder = fixture(c) }, message: (c) => errata(c.shaHolder.slice(0, 8), [fake1, fake2]), expect: 0, needles: [], absent: [] })
+  cases.push({ name: '--message:待提交的合回說明沒帶勘誤 → 紅(區間裡的 R2 照報)', steps: (c) => { fixture(c) }, message: () => '合回', expect: 1, needles: [`R2 ${fake1}`], absent: [] })
   let bad = 0
   for (const t of cases) {
     const dir = mkdtempSync(join(tmpdir(), 'backlog-reconcile-'))
@@ -156,12 +266,16 @@ async function selftest() {
     g('commit', '-q', '-m', 'main 起點')
     const base = g('rev-parse', 'HEAD')
     g('switch', '-q', '-c', 'work')
-    const c = { base, commit: (msg, files) => { write(files); g('commit', '-q', '--allow-empty', '-m', msg); return g('rev-parse', 'HEAD') } }
+    const c = { base, stage: write, commit: (msg, files) => { write(files); g('commit', '-q', '--allow-empty', '-m', msg); return g('rev-parse', 'HEAD') } }
     t.steps(c)
-    const code = await run({ repo: dir, spec: `${base}..HEAD`, env: {}, out: () => {}, err: () => {} })
-    const ok = code === t.expect
+    const said = []
+    const code = t.message
+      ? await runMessage({ repo: dir, spec: `${base}..HEAD`, message: t.message(c), env: {}, out: () => {}, err: (m) => said.push(m) })
+      : await run({ repo: dir, spec: `${base}..HEAD`, env: {}, out: () => {}, err: (m) => said.push(m) })
+    const text = said.join('\n')
+    const ok = code === t.expect && t.needles.every((n) => text.includes(n)) && !t.absent.some((n) => text.includes(n))
     if (!ok) bad++
-    console.log(`${ok ? '✓' : '✗'} ${t.name}(預期 ${t.expect},得到 ${code})`)
+    console.log(`${ok ? '✓' : '✗'} ${t.name}(預期 ${t.expect},得到 ${code})${ok ? '' : `\n    ${text.replace(/\n/g, '\n    ')}`}`)
   }
   console.log(bad ? `selftest FAIL:${bad} 組不如預期` : `selftest PASS:${cases.length} 組`)
   return bad ? 1 : 0
@@ -170,6 +284,13 @@ async function selftest() {
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
 if (isMain) {
   const arg = process.argv[2]
-  const code = arg === '--selftest' ? await selftest() : await run({ spec: arg || 'auto' })
+  let code
+  if (arg === '--selftest') code = await selftest()
+  else if (arg?.startsWith('--message=')) {
+    const file = arg.slice('--message='.length)
+    let message
+    try { message = readFileSync(resolve(file), 'utf8') } catch (e) { console.error(`待提交說明 儀器失效:讀不到 ${file}:${e.message}`); process.exit(2) }
+    code = await runMessage({ message, spec: process.argv[3] || 'auto' })
+  } else code = await run({ spec: arg || 'auto' })
   process.exit(code)
 }

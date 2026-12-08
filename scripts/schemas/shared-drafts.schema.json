@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qijenchen.local/schemas/shared-drafts.schema.json",
+  "title": "共用檔草稿(各包交件;合回點由 scripts/merge-point.mjs 套進待辦正本 / 變更帳本 / 目標缺口表)",
+  "description": "BL-321(a):一包一份。不認得的欄位一律拒收(實作者交件前 node scripts/merge-point.mjs --check-draft <檔> 就會看到)。欄位值的細部規則(長度、列舉、跨欄位條件)由套用後的正本 schema 與帳本形狀檢查判定,這裡只收形狀。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$comment": { "type": "string" },
+    "backlog": {
+      "description": "改既有待辦項(id = 正本已有的 BL-###)。只寫要改的欄位;沒寫的欄位不動。",
+      "type": "array",
+      "items": { "$ref": "#/$defs/update" }
+    },
+    "newItems": {
+      "description": "新開的待辦項:整項照正本欄位寫,id 用佔號 BL-NEW-<數字>(合回點依序取正式號;同一份草稿裡其他地方提到的佔號一起換,目標缺口表 goal-coverage.json 的佔號也換)。verifiedAt 不用寫:未結項由合回工具寫查證時的 origin/main。",
+      "type": "array",
+      "items": { "$ref": "#/$defs/newItem" }
+    },
+    "dsChanges": {
+      "description": "變更帳本這一版那一節要加的條目。entry 的欄位照 packages/design-system/tools/changes/ledger.mjs(條目形狀)與 props-naming.md「相容政策」;backlog 只寫套用後是 done 的編號。",
+      "type": "array",
+      "items": { "$ref": "#/$defs/ledgerEntry" }
+    }
+  },
+  "$defs": {
+    "update": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^BL-\\d{3}$" },
+        "status": { "enum": ["open", "in-progress", "blocked", "done", "dropped"] },
+        "doneRef": { "type": "string", "description": "只有 status done 才寫(版號);不是 done 會被拿掉" },
+        "title": { "type": "string", "minLength": 1, "description": "整句取代。部分完成時改成「只剩什麼」" },
+        "titleAppend": { "type": "string", "minLength": 1, "description": "接在標題後;已含同一段就不再接(可重跑)" },
+        "suggestion": { "type": "string", "minLength": 1 },
+        "orderReason": { "type": "string", "minLength": 1 },
+        "valueGate": { "enum": ["①", "②", "③", "recordOnly"] },
+        "askUser": { "const": true, "description": "AI 判定要問 user 才寫 true;不用問就不寫這欄(正本已有 true 要拿掉 → unset: [\"askUser\"])" },
+        "blockedReason": { "type": "string", "minLength": 1 },
+        "droppedReason": { "type": "string", "minLength": 1 },
+        "quoteCoverage": { "type": "array", "minItems": 1, "description": "整張取代(句子用 node scripts/backlog.mjs --scaffold 取逐字)" },
+        "evidenceAdd": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "sourceAdd": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["date", "quote", "ref"],
+            "properties": { "date": { "type": "string" }, "quote": { "type": "string" }, "ref": { "type": "string" } }
+          }
+        },
+        "evidenceReplace": { "$ref": "#/$defs/replaceList", "description": "改正既有證據裡的一段字:from 必須在某條證據裡找得到(找不到但 to 已在 = 已套過)" },
+        "sourceRefReplace": { "$ref": "#/$defs/replaceList", "description": "同上,改 source[].ref;原話 quote 不准用這條改" },
+        "unset": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["askUser", "blockedReason", "droppedReason", "orderReason"] },
+          "description": "拿掉這幾個欄位(例:user 已回答,askUser 不再是 true)"
+        }
+      }
+    },
+    "replaceList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": { "from": { "type": "string", "minLength": 1 }, "to": { "type": "string", "minLength": 12 } }
+      }
+    },
+    "newItem": {
+      "type": "object",
+      "required": ["id", "title", "kind", "rootCause", "status"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^BL-NEW-\\d+$" },
+        "askUser": { "const": true, "description": "AI 判定要問 user 才寫 true;不用問就不寫這欄" }
+      }
+    },
+    "ledgerEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["section", "entry"],
+      "properties": {
+        "section": { "enum": ["changes", "errata", "added", "updated", "noVisibleChange"] },
+        "entry": { "type": "object", "minProperties": 1 }
+      }
+    }
+  }
+}
