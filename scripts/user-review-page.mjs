@@ -69,7 +69,7 @@
  *                                                                               「要你看」每一項由產生器自己從同機量測放前後圖(pageFigures:
  *                                                                               超過門檻的場景與狀態圖,裁出變了的那塊、data: URI 內嵌、圖說寫差異 %
  *                                                                               與滑過第幾列),量不到 / 都在門檻內的寫一行「沒有圖:<機器理由>」;
- *                                                                               範例檔改到元件、範例本身都沒拍到變化的寫「靜態圖拍不到:…」
+ *                                                                               有一部分拍不到的(staticMissOf)寫「靜態圖拍不到:…」
  *   node scripts/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期
  *   node scripts/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
  *   node scripts/user-review-page.mjs --selftest
@@ -1659,6 +1659,7 @@ function selftest() {
     eq(textOnly.f.staticMiss.kind === 'example' && textOnly.f.staticMiss.detail.startsWith(STATIC_MISS), true, '靜態圖拍不到(機器理由)')
     eq(/<p class="no-figure" data-static-miss>靜態圖拍不到:這個範例改到了元件[^<]*上面的圖只拍到說明文字/.test(textOnly.pg.html), true, '頁上一行「靜態圖拍不到」')
     eq(pageProblems(textOnly.pg.html, textOnly.pg.manifest, { currentHead: HEAD40 }), [], '驗頁綠(骨架、白話、圖都對)')
+    eq(pageProblems(textOnly.pg.html.replace(/<p class="no-figure" data-static-miss>[^<]*<\/p>/, ''), textOnly.pg.manifest, { currentHead: HEAD40 }).length > 0, true, '拿掉「靜態圖拍不到」那一行 → 驗頁紅(骨架被改)')
     eq(textOnly.pg.manifest.figures[Object.keys(textOnly.pg.manifest.figures)[0]].staticMiss !== null, true, 'manifest 記下靜態圖拍不到')
   })
   t('頁面項目 = 一件事:同一個待辦的條目併成一項;只改註解那條不因同檔另一條的程式差異再出一項', () => {
