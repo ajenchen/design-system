@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 226,
-      "hash": "sha256:0e0c3b82ebdb4963fa80e2002dd64035e9748cadfaabd766f969d4d158620090",
+      "hash": "sha256:6398cdc2e027b31f10f4f4a9eb252462a7fcb832d4c892eeab62383dd32a36da",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -727,21 +727,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d48f8e0df9706f0c0a278d0528d0aad68d99ce334ddffa72686c8b1bebbcc30b",
+      "hash": "sha256:ef2420b1d32a4d807901468e372b57acca395c841cb2b0ec68ee079b8d966d72",
       "id": "design-system-utility-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.json",
-      "size": 29629,
+      "size": 30502,
       "type": "file"
     },
     {
-      "hash": "sha256:6a729457f70d78104b3ebf09042fdbac34067b60d9645bb683bdb42400af1d0c",
+      "hash": "sha256:bbe3804342586778e75699e0cfd328aceb29be4c5901f9e76754125ebefc8a99",
       "id": "design-system-utility-registry-schema",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.schema.json",
-      "size": 21117,
+      "size": 21727,
       "type": "file"
     },
     {
@@ -1098,12 +1098,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:352b4500fcae5e4e9d4435ac643f5b9ad8014d4627f22f4295b437563c4b531e",
+      "hash": "sha256:20a67734fe0447de0cc7910b641d72c5a50d386d4b6e22a1cc79fa151f8b468d",
       "id": "exact-governance-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/setup-governance.mjs",
-      "size": 24416,
+      "size": 26575,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 935,
-      "hash": "sha256:caafdb3252d8df96ffa9c9c3ea74b807bb9408b76f673af6b9fe1376d32e2528",
+      "hash": "sha256:aa83e16623fb3f5a7effc9b42d18c13b92e71d0bc34e55aba09cd7f0d77bd108",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

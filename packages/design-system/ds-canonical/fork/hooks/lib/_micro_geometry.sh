@@ -191,6 +191,8 @@ TITLE_BLOCK_LIST_KEYS = {
     "heading_row_button_forced_text_flags", "heading_row_button_default_text_flags", "heading_row_components",
     "heading_row_text_elements", "heading_row_wrappers", "heading_row_group_wrappers", "bordered_components",
     "bordered_utilities", "bordered_roles", "bordered_region_values", "option_group_components", "option_group_roles",
+    "option_group_generic_roles", "option_control_components", "option_control_roles", "option_control_input_types",
+    "option_control_wrappers",
 }
 TITLE_BLOCK_STR_KEYS = {"heading_row_button_component", "rationale", "rationale_path"}
 TITLE_BLOCK_OBJ_KEYS = {"bordered_component_frame_props"}
@@ -727,15 +729,11 @@ def entry_has_evidence(lines, entry):
 def chain_entries(lines, node, wrapper_ok=True):
     """node 本身是一串(直排 flex + flex-col):直屬子元素全是同一個 .map( 的回傳,而且每筆拿得出有框 / 移除鈕的證據;
     最後可以多一排「加一筆」。或 node 只包 [一串, 加一筆那排](SortableList 的列只能放在它裡面)。回傳每一筆的元素;不是 = None。
-    不看縫的值(縫另由 is_chain_seam 判)。一個控件裡的選項(③ 第 4 條「不算一串」)不是一串:元素本身或它的祖先是選項群組 → None。"""
+    不看縫的值(縫另由 is_chain_seam 判)。一個控件裡的選項(③ 第 4 條「不算一串」)不是一串:元素本身或它的祖先是選項群組 → None
+    (一般分組 role=group 看的是這一串的每一筆是不是單選 / 複選控件,見 is_option_group)。"""
     attrs = node["attrs"]
     if not (has_class_attr(node) and has_utility(attrs, "flex") and has_utility(attrs, "flex-col")):
         return None
-    up = node
-    while up is not None and up["name"] is not None:
-        if is_option_group(up):
-            return None
-        up = up["parent"]
     kids = list(node["children"])
     if kids and not kids[-1]["in_expr"] and is_add_row(lines, kids[-1]):
         kids.pop()
@@ -757,6 +755,11 @@ def chain_entries(lines, node, wrapper_ok=True):
         entries.append(entry)
     if not entries or not all(entry_has_evidence(lines, entry) for entry in entries):
         return None
+    up = node
+    while up is not None and up["name"] is not None:
+        if is_option_group(lines, up, entries):
+            return None
+        up = up["parent"]
     return entries
 
 
@@ -1026,25 +1029,52 @@ def is_bordered_self(node):
     )
 
 
-def is_option_group(node):
-    """元素本身宣告是一個控件的一組選項(RadioGroup / CheckboxGroup / role=radiogroup|group;名單住 registry title_block.option_group_*)。
-    規則 3 的選項卡群組與 ③ 第 4 條「不算一串」共用這一個判定。"""
-    return node["name"] in title_block["option_group_components"] or any(
-        re.search(rf"\brole\s*=\s*['\"]{re.escape(role)}['\"]", node["attrs"]) for role in title_block["option_group_roles"]
-    )
+def is_option_control(lines, node):
+    """一個單選 / 複選控件(③ 第 4 條「一個控件裡的選項」的那一個選項;名單住 registry title_block.option_control_*):
+    option_control_components、role 屬於 option_control_roles、type 是字面值 option_control_input_types 的 <input>,
+    或 option_control_wrappers(<label>)的子樹裡有其中一個(原生寫法 <label><input type="checkbox" />…</label>);
+    同一個檔案裡定義的元件看它回傳的根元素(entry_targets)。"""
+    def control(target):
+        if target["name"] in title_block["option_control_components"] or has_role(target["attrs"], title_block["option_control_roles"]):
+            return True
+        state, value = jsx_prop(target, "type")
+        return target["name"] == "input" and state == "literal" and value in title_block["option_control_input_types"]
+    for target in entry_targets(lines, node):
+        if control(target):
+            return True
+        if target["name"] in title_block["option_control_wrappers"] and any(control(kid) for kid in iter_subtree(target)):
+            return True
+    return False
 
 
-def is_bordered_node(node):
+def is_option_group(lines, node, members=None):
+    """元素本身是一個控件的一組選項。規則 3 的選項卡群組與 ③ 第 4 條「不算一串」共用這一個判定(名單住 registry title_block):
+    option_group_components(RadioGroup / CheckboxGroup)或 role 屬於 option_group_roles(radiogroup)—— 宣告本身就是選項群組;
+    role 屬於 option_group_generic_roles(group)只是一般分組(ARIA group),成員全是單選 / 複選控件(is_option_control)才算。
+    成員 = 直屬子元素(攤開 Fragment);一串往上找祖先時傳那一串的每一筆(members)。
+    2026-12-08 BL-346:原本 role=group 一律算選項群組 —— 給一串加有名字的 role=group(SortableList role="group" aria-label)就被當成
+    控件的選項,一串的縫與列內間距誤擋(workspace field-settings-shared.tsx);role 是代理,改量成員(M37)。"""
+    attrs = node["attrs"]
+    if node["name"] in title_block["option_group_components"] or has_role(attrs, title_block["option_group_roles"]):
+        return True
+    if not has_role(attrs, title_block["option_group_generic_roles"]):
+        return False
+    if members is None:
+        members = [kid for kid, _ in dom_children(node)]
+    return bool(members) and all(is_option_control(lines, member) for member in members)
+
+
+def is_bordered_node(lines, node):
     """有框內容只看元素本身(規格列舉):DataTable / 搜尋列 / 工具列 / 自帶 border / bounded 邊緣標記;
-    或選項卡群組 —— 元素本身宣告是一組選項(RadioGroup / CheckboxGroup / role=radiogroup|group),而且直屬子元素每一張都自帶 border。
+    或選項卡群組 —— 元素本身是一個控件的一組選項(is_option_group),而且直屬子元素每一張都自帶 border。
     不從「第一個子元素有框」推:容器只是包著有框的東西,本身不是那一個有框內容。"""
     if is_bordered_self(node):
         return True
     kids = node["children"]
-    return is_option_group(node) and bool(kids) and all(has_any_utility(kid["attrs"], title_block["bordered_utilities"]) for kid in kids)
+    return is_option_group(lines, node) and bool(kids) and all(has_any_utility(kid["attrs"], title_block["bordered_utilities"]) for kid in kids)
 
 
-def title_block_node_ok(node, utility):
+def title_block_node_ok(lines, node, utility):
     """規則 3「標題塊」三種寫法之一 → True;其餘(缺標題、底下不是有框內容、數字不是 8)→ False。"""
     attrs = node["attrs"]
     if not re.search(r"\bclass(?:Name)?\s*=", attrs):
@@ -1059,7 +1089,7 @@ def title_block_node_ok(node, utility):
         return (
             has_utility(attrs, "flex") and has_utility(attrs, "flex-col")
             and len(kids) == 2 and not any(kid["in_expr"] for kid in kids)
-            and is_heading_row(kids[0]) and is_bordered_node(kids[1])
+            and is_heading_row(kids[0]) and is_bordered_node(lines, kids[1])
         )
     if node["in_expr"] or at < 0:
         return False
@@ -1068,9 +1098,9 @@ def title_block_node_ok(node, utility):
             return False
         nxt = siblings[at + 1]
         # 同一段距離只由一邊給:下一個兄弟再帶 mt-2 = 疊成 16
-        return not nxt["in_expr"] and not has_utility(nxt["attrs"], "mt-2") and is_bordered_node(nxt)
+        return not nxt["in_expr"] and not has_utility(nxt["attrs"], "mt-2") and is_bordered_node(lines, nxt)
     if utility == "mt-2":
-        if not is_bordered_node(node) or at == 0:
+        if not is_bordered_node(lines, node) or at == 0:
             return False
         prev = siblings[at - 1]
         return not prev["in_expr"] and not has_utility(prev["attrs"], "mb-2") and is_heading_row(prev)
@@ -1114,14 +1144,14 @@ def owner_micro_route(lines, node, line_tokens):
     here = own & set(line_tokens)
     if any(spec_pattern_owner_ok(lines, node, pattern) for pattern in spec_patterns):
         return True
-    if len(own) == 1 and own <= set(title_block["spacing_utilities"]) and title_block_node_ok(node, next(iter(own))):
+    if len(own) == 1 and own <= set(title_block["spacing_utilities"]) and title_block_node_ok(lines, node, next(iter(own))):
         return True
     if is_heading_row_gap(node, own):
         return True
     # 標題列同時帶列內微距與往下一塊的 mb-2(`flex items-center gap-1 mb-2`):兩個各自成立才放行
     if any(
         u != "gap-2" and u in own and own - {u}
-        and title_block_node_ok(node, u) and is_heading_row_gap(node, own - {u})
+        and title_block_node_ok(lines, node, u) and is_heading_row_gap(node, own - {u})
         for u in title_block["spacing_utilities"]
     ):
         return True
