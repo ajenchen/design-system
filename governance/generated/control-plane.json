@@ -1825,7 +1825,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:214137ff39d95d843b43d348cf659bb826218903206a5a4b5e20a936296cf0cc",
+      "hash": "sha256:2010733ad1d3e8cb4713456405a6972c67f7c036ee00eeb55ec75b7bdc80a7df",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2577,7 +2577,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:051a8e8dcd0caa241e4643124db6178c82aa27ed174982494acaaf3996ca9576",
+      "hash": "sha256:ea6df10a4fd9c665393a702de28ba9e53c98fe2403ce53fd57289b76e0af552b",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
