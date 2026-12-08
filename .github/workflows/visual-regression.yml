@@ -48,10 +48,17 @@ on:
   #   · 信任與 repository_dispatch 同一層:能推分支的人本來就有 contents 寫入權;permissions 仍只有 contents: read,沒有 secret。
   #   · 套用:審核包 → 核准清單 → scripts/apply-approved-baselines.mjs(只換核准且 sha256 對得上的那幾張)。核准兩種:user 逐張說「可以改」,
   #     或已拍板的 UI/UX 決定造成、歸因只來自該決定 commit 的圖(BL-310,AI 依決定套用;驗不過的照舊逐張給 user)。
+  #   · 2026-12-08(BL-309):套用不再靠本機下載審核包(本機下載 artifact 被 auto mode 分類器擋,照 M36(b'') 不換路)。
+  #     重拍那一輪把變動表(每張前後 sha256)印成 check-run 註解 → 協調者讀註解寫核准清單、提交到分支的
+  #     infra/governance/baseline/visual/approvals.json(apply-approved-baselines.mjs 同一份格式)→ 推上去(下方 paths 也聽它;
+  #     閘仍以請求檔的 branch 判定)→ 重拍 job 用**自己這一輪剛重拍**的審核包驗 sha256、產出「已核准基準」artifact。
+  #     寫回分支要 contents: write,這條 workflow 沒有(下方 permissions;ci-workflow-scope 斷言);授權前由 ci.yml 必過的
+  #     `visual-approved-baselines.mjs --check-branch` 擋「核准了卻沒換」的合併。流程與邊界見 scripts/visual-approved-baselines.mjs 檔頭。
   push:
     branches-ignore: [main]
     paths:
       - infra/governance/baseline/visual/rebake-request.json
+      - infra/governance/baseline/visual/approvals.json
   schedule:
     - cron: '23 3 * * 3'
 
@@ -348,12 +355,38 @@ jobs:
           node scripts/visual-baseline-review-package.mjs \
             --attribution .git/governance-runtime/evidence/visual/baseline-diff \
             --out .git/governance-runtime/evidence/visual/baseline-review
+      # BL-309:變動表印成 check-run 註解(notice,標題「審核包變動表 i/n」):每張 changed / added 的檔名、前後 sha256 全碼、歸因、
+      # 已提交基準是否 = 參考重拍(決定路的前提)、歸因 commit 裡的待辦編號。協調者以唯讀 API 讀註解寫核准清單,不必下載 artifact。
+      # 一張都不漏:放不下(每步 10 則 × 4096 位元組)就紅,不截斷。
+      - name: Publish the change table as annotations(核准清單照抄這裡的 sha256)
+        id: change-table
+        if: ${{ !cancelled() && env.UPDATE_BASELINE == 'true' && steps.review-package.outcome == 'success' }}
+        run: |
+          node scripts/visual-approved-baselines.mjs --selftest
+          node scripts/visual-approved-baselines.mjs --table --package .git/governance-runtime/evidence/visual/baseline-review
       - name: Upload the review package(新圖 + 前後差異 + 歸因)
         if: ${{ !cancelled() && env.UPDATE_BASELINE == 'true' && steps.review-package.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: visual-baselines-recaptured
           path: .git/governance-runtime/evidence/visual/baseline-review/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+      # BL-309:分支上提交的核准清單(approvals.json)只拿**這一輪自己剛重拍**的審核包驗(清單 = HEAD 那一份、審核包拍的 = HEAD);
+      # 已在分支上的列「已套用」不重套,其餘交給 apply-approved-baselines.mjs 驗 sha256 與核准路。對不上 → 紅、::error 逐條指名、不產出;
+      # 對得上 → 產出「已核准基準」(curated/ 只含核准那幾張 + approved.json + 收據)。沒有清單 → 略過。
+      # 只在工作區裡套用(先把 curated/ 的重拍還原成 HEAD —— 那些位元組已在審核包 new/);不 commit、不 push(permissions 只有 contents: read)。
+      - name: Apply the committed approvals to this run's own review package(BL-309)
+        id: approved
+        if: ${{ !cancelled() && env.UPDATE_BASELINE == 'true' && steps.review-package.outcome == 'success' }}
+        run: node scripts/visual-approved-baselines.mjs --apply --package .git/governance-runtime/evidence/visual/baseline-review --out .git/governance-runtime/evidence/visual/baseline-approved --github-output "$GITHUB_OUTPUT"
+      - name: Upload the approved baselines(CI 驗過 sha256 的那幾張)
+        if: ${{ !cancelled() && steps.approved.outputs.approved == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: visual-baselines-approved
+          path: .git/governance-runtime/evidence/visual/baseline-approved/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
