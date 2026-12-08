@@ -9735,7 +9735,7 @@
       "id": "BL-352",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "overlay-placement-ssot",
       "valueGate": "③",
       "title": "浮層彈出位置只有一個正本、不漂移:所有從觸發元件彈出、指定側邊的浮層(Popover、DropdownMenu 子選單、HoverCard、Tooltip 等)共用同一套擺放順序與推回規則,規則只寫一處、實作只一份,閘擋自己另寫",
@@ -9743,9 +9743,12 @@
       "evidence": [
         "user 2026-12-08 原話(逐字):「確保浮層彈出的位置有ssot,不要漂移」(接在「兩邊都放不下為何不是放在事件下？ssot?」之後)",
         "協調者 2026-12-08 盤點(de39f2b54):collisionPadding 各自寫在 popover.tsx、dropdown-menu.tsx、hover-card.tsx(預設 12,不是共用的 8)、tooltip.tsx;BL-351 的左右都放不下改法只在 Popover 本體,子選單 / HoverCard / Tooltip 仍只翻對側",
-        "workspace 2026-12-08 轉述 owner 原話(逐字):「為何 task detail 的 general info 選單不是與觸發點置右對齊?SSOT 是怎樣?」—— Tasks 詳情右欄 Assignees / Followers(PeoplePicker)選單寬 378、data-align=start,凸出對話框右緣 106px(1440×900,DS 0.1.0-beta.161);SelectMenu 有 align 但 Select / Combobox / PeoplePicker 沒往外開,DatePicker 寫死 align=\"start\"(date-picker.tsx 963、1581 行);規格 popover.spec.md「Align 對齊 canonical」:觸發點在右側 → end、不是自由選擇;select-menu.spec.md:88「一旦 popover 寬於 trigger,canonical 立即顯現」—— 併進本項(同一條浮層位置正本)"
+        "workspace 2026-12-08 轉述 owner 原話(逐字):「為何 task detail 的 general info 選單不是與觸發點置右對齊?SSOT 是怎樣?」—— Tasks 詳情右欄 Assignees / Followers(PeoplePicker)選單寬 378、data-align=start,凸出對話框右緣 106px(1440×900,DS 0.1.0-beta.161);SelectMenu 有 align 但 Select / Combobox / PeoplePicker 沒往外開,DatePicker 寫死 align=\"start\"(date-picker.tsx 963、1581 行);規格 popover.spec.md「Align 對齊 canonical」:觸發點在右側 → end、不是自由選擇;select-menu.spec.md:88「一旦 popover 寬於 trigger,canonical 立即顯現」—— 併進本項(同一條浮層位置正本)",
+        "2026-12-08 placement 包(分支 wip/placement):正本 tokens/elevation/elevation.spec.md 新增「擺放」一段 —— 1 首選擺法(各家族預設 side / align,OVERLAY_PREFERRED_PLACEMENT)、2 Align 對齊(由 popover.spec.md「Align 對齊 canonical(跨浮層 SSOT)」搬來;欄位類選單改由 DS 判:不比欄位寬 → start(與改前逐像素相同)、比欄位寬且欄位在容器右三分之一 → end,容器 = 最近一層對話框 / 側板 / 浮層面板,沒有就是視窗【AI 推導】)、3 左右兩側都放不下(由 popover.spec.md 搬來,推到 DropdownMenu / 子選單 / HoverCard / Tooltip / 右鍵選單)、4 寫死的值登記表(DS 元件裡寫死的 side / align 24 列 29 個值,每列附理由);popover / select-menu / calendar / dropdown-menu / coachmark / item-anatomy 規格改成指標。實作一份:算式 overlay-geometry.ts(anchorAlign / fieldMenuAlign / sideFallbackPlacement / lockedSideOffsets),掛法 lib/overlay-placement.ts useOverlayPlacement,五個 Radix *Content 都經它。偏離改掉:HoverCard collisionPadding 12 → 8(實測修前貼邊就是 12,舊註解說的「少 1-2px」不成立)、子選單沒傳 collisionPadding(= 0)→ 8、DatePicker / TimePicker 寫死 align=\"start\" → DS 判。",
+        "2026-12-08 新閘:靜態 scripts/overlay-placement-ssot-invariant.mjs(ci.yml verify-static,overlay-height-ssot 之後兩行;meta-test scripts/test-overlay-placement-ssot-invariant.mjs):每個 Radix *Content 的 side / align / sideOffset / collisionPadding 只准讀 overlay-geometry.ts、都經 useOverlayPlacement,判定函式只准在 lib/overlay-placement.ts 呼叫,寫死的 side / align 與規格表雙向對帳;兩面對照:hover-card.tsx:87 改回 collisionPadding = 12 → 點名該行紅、還原綠。瀏覽器 scripts/overlay-placement-invariant.mjs(ci.yml verify-browser-calendar-month 第 1/3 片 --selftest;範圍內最新依賴 lane;meta-test scripts/test-overlay-placement-invariant.mjs,夜間 lane browser-1):重現 evidence 的排法(1440×900、Dialog xl 兩欄、右欄 w-72)—— 修前樹(c41bc9cd)多選 PeoplePicker 選單寬 383.75、data-align=start、凸出對話框右緣 78.75,單選 359.75 凸出 54.75,窄 Select 凸出 103;修後選單右緣 = 欄位右緣;修前 20 列紅、修後 28 列全綠,13 個根因突變各自剛好紅該紅的列。截圖 notes/b162/reports/placement-shots/(before / after-people-multi-*.png),報告 notes/b162/reports/placement-impl.md。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-353",
@@ -9952,9 +9955,10 @@
       "rootCause": "theme-switch-color-transition-two-phase",
       "valueGate": "①",
       "title": "切換主題時畫面分兩段變色:帶 transition-colors 的 DS 元件(Checkbox、Tag、Tabs…)用 150ms 淡過去,其餘同一幀就換;DS 沒有切主題的 helper,color.spec.md 也沒寫切換當下的行為",
-      "suggestion": "color.spec.md「主題」寫明切換當下不做顏色過場(對標 next-themes disableTransitionOnChange:換主題時暫停全頁 transition、換完下一幀恢復;M8 另查兩家);DS 出一支切主題的 helper(寫 <html data-theme> 並處理過場,命名照 props-naming / 既有 theme 相關出口),平台改用它;瀏覽器閘:切一次主題後 document.getAnimations() 不得有顏色類 CSSTransition、下一幀所有取樣元素已是新主題色,兩面對照(修前同一支量到 Checkbox / Tag 淡入);下游平台的 theme.ts 由平台負責人改用 helper",
+      "suggestion": "<html data-theme> 只有一個寫的人:DS 出切主題 helper(寫 data-theme、換的那一刻暫停全頁 transition、下一幀恢復,對標 next-themes disableTransitionOnChange;M8 另查兩家),平台與 @qijenchen/storybook-config 的共用 decorator 都經它;自己管主題的範例(例:產品的設定頁)decorator 不得蓋掉範例寫的主題(由 helper 判斷誰最後寫,或範例宣告自管主題時 decorator 讓位,擇規格推得出的一種);color.spec.md「主題」寫明切換當下不做顏色過場與唯一寫入者;瀏覽器閘兩條:(a) 切一次主題後沒有顏色類 CSSTransition、下一幀取樣元素已換新主題色;(b) Storybook 系統深色 + 範例內選 Light / Dark / System,data-theme 每次都照選的值、工具列切換不蓋掉自管範例 —— 兩面對照;下游平台 theme.ts 由平台負責人改用 helper",
       "evidence": [
-        "workspace 2026-12-08 轉述 owner 原話(逐字):「為何有時候切換主題，反應的速度會很慢？沒有辦法馬上變色？」;重現(workspace main ec59415 本機正式 build,DS 0.1.0-beta.161):平台把主題寫在 <html data-theme>(apps/platform-ui/src/theme.ts);切一次觸發 CSSTransition:Tasks 清單 184 個(43 元素:Checkbox 16、Tabs 3、Tag 等)、看板 82、Calendar 54;屬性 color / background-color / border-*-color / box-shadow 150ms;逐幀取色:對話框底色第 1 幀換好,表格 Checkbox 與 Tag 約 150–240ms 才換完"
+        "workspace 2026-12-08 轉述 owner 原話(逐字):「為何有時候切換主題，反應的速度會很慢？沒有辦法馬上變色？」;重現(workspace main ec59415 本機正式 build,DS 0.1.0-beta.161):平台把主題寫在 <html data-theme>(apps/platform-ui/src/theme.ts);切一次觸發 CSSTransition:Tasks 清單 184 個(43 元素:Checkbox 16、Tabs 3、Tag 等)、看板 82、Calendar 54;屬性 color / background-color / border-*-color / box-shadow 150ms;逐幀取色:對話框底色第 1 幀換好,表格 Checkbox 與 Tag 約 150–240ms 才換完",
+        "workspace 2026-12-08 補充轉述 owner 原話(逐字):「我直接在 storybook 的範例進行切換，通常都要等非常非常久」,做法(逐字)「在範例裡面開設定頁面然後把系統主題改成其他主題」;重現(workspace main ec59415 本機 storybook build,@qijenchen/storybook-config 0.1.0-beta.161,story「Apps/platform/畫面/設定 > Appearance」,系統外觀深色):一打開設定寫 System 畫面卻是 light;選 Dark → data-theme 不變(永遠不會變);選 Light 再選 System 才變 dark;系統淺色與正式產品都正常 → 只有 Storybook。原因:data-theme 兩個寫的人 —— storybook-config dist/preview.js sharedDecorators 依工具列 globals.theme 寫、effect 排在範例子樹之後把平台寫的 dark 蓋成 light;平台 useDocumentTheme 只在算出的主題變了才寫(System → Dark 都是 dark 不再寫)—— 併進本項(同一條:主題寫入只有一個住處)"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -9972,6 +9976,22 @@
         "workspace 2026-12-08 轉述:owner 問設定對話框兩個標頭的底線是不是特別粗;workspace 實量如 droppedReason"
       ],
       "verifiedAt": "271cce2e9"
+    },
+    {
+      "id": "BL-360",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "datatable-scroll-region-tabstop-proxied-by-selection",
+      "valueGate": "①",
+      "title": "DataTable 開勾選後中間捲動區不給 Tab 停點,鍵盤只能靠表頭控件或勾選框被聚焦時「順便」捲過去:表頭沒有可聚焦控件時右邊被遮住的欄鍵盤到不了;單選時(一個 Tab 停點、方向鍵會改選取)有高度限制的表無法不改選取就往下捲",
+      "suggestion": "捲動區要不要 Tab 停點改依「這一區真的捲得動、且沒有涵蓋全部格的鍵盤導覽」判(同 ScrollArea「內容真的放不下才加 tabIndex=0」),不再拿「開了勾選」當代理(M37);spreadsheetMode 方向鍵走遍每一格 → 不需要。改 data-table.tsx 中間捲動區 tabIndex / aria-label 條件與其上註解(「互動模式已由 outer table keyboard handler 覆蓋」與 spec「預設模式方向鍵無作用」矛盾)、spec「ARIA / Pattern」與「Focus」兩段;根節點(勾選模式 tabIndex=0)與捲動區若成連續兩站,實作者對照世界級擇一(工程判斷)。瀏覽器閘:多選 / 單選 × 表頭有 / 沒有可聚焦控件 × 有高度限制,只用 Tab 與方向鍵能捲到最右欄與最後一列、且不改選取;兩面對照(修前同一支指名單選與無表頭控件兩列)",
+      "evidence": [
+        "user 2026-12-08 問(逐字):「ds datatable開了勾選之後,不再把捲動區設為可以用tab到達,實際上鍵盤還是看得到被遮住的欄位,tab到表頭十表格會自動捲過去,請問這樣是合理的嗎還是是bug?」",
+        "程式:data-table.tsx 中間捲動區 `tabIndex={enabled || spreadsheetMode || (isEmpty && !emptyScrollsX) ? undefined : 0}`(enabled = 開了勾選);勾選欄自動釘在左區(`__select__` 自動 pinning),不在中間捲動區裡;單選用 RadioGroupPrimitive.Root 包整張表(一個 Tab 停點,方向鍵移動即改選取);data-table.spec.md「Keyboard 行為」:預設模式方向鍵無作用;表頭中間區 overflow hidden 但仍會被焦點捲動、與表身同步 —— 這就是「Tab 到表頭會捲過去」的來源,只在那一欄表頭有可聚焦控件(排序 / ⌄ 選單 / 欄寬把手)時成立",
+        "兩種到不了的情況是讀程式推出來的【AI 推導 2026-12-08,未實量】;a11y 基線沒有任何 DataTable 的 scrollable-region-focusable 條目 → 現有範例沒踩到這兩種組合"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
