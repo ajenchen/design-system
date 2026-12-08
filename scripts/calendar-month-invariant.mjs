@@ -951,14 +951,17 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
         const tile = document.querySelector(t), detail = document.querySelector(d)
         if (!tile || !detail) return null
         const tr = tile.getBoundingClientRect(), dr = detail.getBoundingClientRect()
-        return { covers: tile.getAttribute('data-calendar-covers'), oldGone: !window.__calOldTile?.isConnected, open: tile.hasAttribute('data-detail-open'), top: dr.top, tileTop: tr.top, gap: Math.min(Math.abs(dr.left - tr.right), Math.abs(tr.left - dr.right)) }
+        return { covers: tile.getAttribute('data-calendar-covers'), oldGone: !window.__calOldTile?.isConnected, open: tile.hasAttribute('data-detail-open'), top: dr.top, bottom: dr.bottom, vh: window.innerHeight, tileTop: tr.top, gap: Math.min(Math.abs(dr.left - tr.right), Math.abs(tr.left - dr.right)) }
       }, { t: tileSel, d: detailSel })
       if (mutate?.moveFocusNoop) await page.evaluate((t) => { const el = document.querySelector(t); if (el) el.focus = () => {} }, tileSel)
       await page.keyboard.press('Escape')
       await waitSel(detailSel, 'closed'); await frames(4)
       const f1 = await focusInfo()
-      check('DT-move', Boolean(mv) && mv.covers === '2026-07-12' && mv.oldGone && mv.open && near(mv.top, mv.tileTop, 1) && near(mv.gap, 8, 1) && f1.id === 'mv1',
-        mv ? `延後一週:新那一段 ${mv.covers}(規格 2026-07-12)、舊那一段${mv.oldGone ? '已卸載' : '還在'}、新那一段${mv.open ? '' : '沒有'}帶 data-detail-open、詳情上緣 ${fmtPx(mv.top)} / 新那一段上緣 ${fmtPx(mv.tileTop)}、側邊間距 ${fmtPx(mv.gap)}(規格 8);Esc 後焦點${f1.id === 'mv1' ? '在新位置的方塊' : f1.body ? '掉到 body' : '在別處'}` : '找不到新位置的方塊或詳情')
+      // 上緣對齊新那一段;下方放不下時由 Popover 的碰撞往上推、底貼視窗留 8(同 DT-side 的 sideTopOk —— 2026-12-08 BL-353 起訖拆兩列後詳情多一列高,
+      // 7/12 那一週在 900 高的視窗裡會被推上去,那是碰撞規則,不是跟錯位置)
+      const moveTopOk = Boolean(mv) && (near(mv.top, mv.tileTop, 1) || (mv.top < mv.tileTop && near(mv.bottom, mv.vh - DETAIL_SIDE.edge, 1)))
+      check('DT-move', Boolean(mv) && mv.covers === '2026-07-12' && mv.oldGone && mv.open && moveTopOk && near(mv.gap, 8, 1) && f1.id === 'mv1',
+        mv ? `延後一週:新那一段 ${mv.covers}(規格 2026-07-12)、舊那一段${mv.oldGone ? '已卸載' : '還在'}、新那一段${mv.open ? '' : '沒有'}帶 data-detail-open、詳情上緣 ${fmtPx(mv.top)} / 新那一段上緣 ${fmtPx(mv.tileTop)}(下方放不下時:詳情底 ${fmtPx(mv.bottom)} / 視窗底 − ${DETAIL_SIDE.edge} = ${fmtPx(mv.vh - DETAIL_SIDE.edge)})、側邊間距 ${fmtPx(mv.gap)}(規格 8);Esc 後焦點${f1.id === 'mv1' ? '在新位置的方塊' : f1.body ? '掉到 body' : '在別處'}` : '找不到新位置的方塊或詳情')
       if (!mutate?.moveFocusNoop) {
         await page.click(tileSel)
         await waitSel(detailSel, 'open')

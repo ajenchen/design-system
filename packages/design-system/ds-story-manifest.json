@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-06T09:19:31.507Z"
+    "generatedAt": "2026-12-08T06:51:46.271Z"
   },
   "components": {
     "accordion": {
@@ -345,7 +345,7 @@
           "design-system-components-calendar-展示--team-day-view",
           "design-system-components-calendar-展示--team-agenda-view",
           "design-system-components-calendar-展示--shared-view-only-events",
-          "design-system-components-calendar-展示--product-own-detail",
+          "design-system-components-calendar-展示--task-built-in-detail",
           "design-system-components-calendar-展示--launch-week",
           "design-system-components-calendar-展示--quarter-planning",
           "design-system-components-calendar-展示--content-publishing-schedule",
