@@ -821,9 +821,14 @@ export type {
 //   - patterns/element-anatomy:RowSizeProvider
 //   - patterns/element-anatomy:hoverRevealSelfClassName
 //   - patterns/element-anatomy:rowEndSuffixStyle
+//   - tokens/elevation/overlay-geometry.ts:OVERLAY_COVER_PLACEMENT(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:OVERLAY_PREFERRED_PLACEMENT(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_NARROW_QUERY(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_OFFSET(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:anchorAlign(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:fieldMenuAlign(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:lockedSideOffsets(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -839,6 +844,7 @@ export type {
 //   - lib/overlay-focus-return.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-mask-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-nesting.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-placement.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-focus-guard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/press-settle.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)

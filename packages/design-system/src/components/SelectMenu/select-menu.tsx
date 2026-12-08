@@ -16,7 +16,8 @@ import { useCompositeFieldBlur, useOwnTreeEvents } from '@/design-system/lib/com
 import { defaultFilter } from 'cmdk'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
-import { OVERLAY_LIST_MAX_HEIGHT, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH } from '@/design-system/tokens/elevation/overlay-geometry'
+import { OVERLAY_LIST_MAX_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH } from '@/design-system/tokens/elevation/overlay-geometry'
+import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { applySelectAll, clearSelection } from '@/design-system/lib/multi-select-ordering'
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
@@ -173,7 +174,11 @@ export interface SelectMenuProps {
 
   /** 尺寸 */
   size?: SizeKey
-  /** 對齊方式 */
+  /**
+   * 對齊方式。**不傳 = DS 依觸發點位置判**(2026-12-08 BL-352;`tokens/elevation/elevation.spec.md`「擺放」第 2 條):選單不比觸發欄位寬 → 左緣對齊;
+   * 比欄位寬、欄位在容器(對話框 / 側板 / 浮層面板,不在裡面 = 視窗)右三分之一 → 右緣對齊欄位右緣,其餘左緣對齊。
+   * 傳了照傳的值(觸發點位置量不到的特殊版面才用)。
+   */
   align?: 'start' | 'end'
   /**
    * 最小寬度（px）。預設下限 `max(觸發元件寬度, 15rem)`(窄觸發元件時吃 15rem 地板)。
@@ -259,7 +264,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   optionsLoading = false,
   suggestions,
   size = 'md',
-  align = 'start',
+  align,
   minWidth,
   maxHeight,
   open: controlledOpen,
@@ -569,6 +574,8 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       {/* B11:可打字搜尋時焦點在觸發欄位內的輸入框,Tab 規則要掛在這裡(不可打字時掛在下方 Command) */}
       <PopoverTrigger asChild ref={popupKeys.triggerRef} onKeyDown={popupKeys.onKeyDown} onClick={handleTriggerClick} {...fieldFocus.trigger} {...ownTree.capture}>{children}</PopoverTrigger>
       <RowSizeProvider value={size}>
+      {/* align 沒傳 → 跟著觸發欄位在容器裡的位置(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
+      <FieldMenuAlignScope enabled={align == null}>
       <PopoverContent
         ref={popupKeys.contentRef}
         id={contentId}
@@ -589,7 +596,8 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
             : 'max(var(--radix-popover-trigger-width), 15rem)',
           maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH,
         }}
-        align={align}
+        side={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.side}
+        align={align ?? OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
         sideOffset={OVERLAY_SIDE_OFFSET}
         onOpenAutoFocus={onOpenAutoFocus ?? (!searchable ? handleNonSearchableAutoFocus : undefined)}
         // **2026-05-07 v15.16 nested portal fix**:Tag dismiss inside trigger 區的
@@ -774,6 +782,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
           )}
         </Command>
       </PopoverContent>
+      </FieldMenuAlignScope>
       </RowSizeProvider>
     </Popover>
   )

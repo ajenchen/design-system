@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「**左右兩側都放不下**」 sha:fcc2c280dd3b
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:3c5e50830c0f
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:96fdf32b78eb
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:2e3100bbc4bb
 // @implements-reviewed 2026-12-08: popover.spec.md「左右兩側都放不下」的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」、「再不行 → 上方」標 AI 推導);擺法規則一字未改,本閘判定不用改(同 commit 補了 --selftest 對照組)
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」只把閘說明裡的「:6 種視窗」改成「六種視窗」(舊寫法被 owner-claims 讀成檔名:行號);擺法規則一字未改,本閘判定不用改
+// @implements-reviewed 2026-12-08: BL-352 把「左右兩側都放不下」從 popover.spec.md 原文搬到 elevation.spec.md「擺放」第 3 條(推到每個錨定浮層,align 改成跟著錨點在容器裡的位置 —— 行事曆不在對話框裡,容器 = 視窗,與搬前相同);calendar.spec.md 只把指標改指那裡;擺法順序一字未改,本閘判定不用改(突變 push-preferred-side 的錨點改到 anchorAlign 那一行)
+// @implements-reviewed 2026-12-08: BL-352 同一段加第 4 條「寫死的值」登記表(行事曆事件詳情的 side="right" align="start" 登記在表上,理由指回 calendar.spec.md),第 3 條順序未改,本閘判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側
- *         (popover.spec.md「左右兩側都放不下」;calendar.spec.md「事件詳情浮層」位置;BL-351)。
+ *         (elevation.spec.md「擺放」第 3 條左右兩側都放不下;calendar.spec.md「事件詳情浮層」位置;BL-351)。
  *         月 / 週 / 日三個檢視(展示「共用行事曆(只能看)」「團隊行事曆:週檢視」「團隊行事曆:日檢視」)× 視窗 390×844、768×1024、1024×600、
  *         1280×600、1366×768、1440×700,每格點開最靠近四角與中間(正中、右緣中間)的事件,外加 user 點名的那一筆
  *         (週檢視「v2.0 發布週」整週長條,user 2026-12-08「點擊 v2.0發佈週,結果popover就溢出畫面了」)。每一筆量:
@@ -186,7 +188,7 @@ const MUTANTS = [
     what: '左右都放不下就把首選側推回視窗內(BL-351 原建議的寫法:會蓋住被點的那一段,不試上下)',
     file: GEOMETRY,
     expectRed: ['P:R1', 'N:R1', 'P:R2', 'P:R3'],
-    apply: (src) => replaceOnce(src, /(\n\s*)const center = anchor\.left \+ anchor\.width \/ 2/, (m, nl) => `${nl}return { side, align: preferredAlign, sideOffset: Math.floor(side === 'right' ? viewport.width - padding - Math.min(size.width, viewport.width - padding * 2) - right : anchor.left - Math.min(size.width, viewport.width - padding * 2) - padding) }${m}`),
+    apply: (src) => replaceOnce(src, /(\n\s*)const align = anchorAlign\(anchor, container \?\? \{ left: 0, top: 0, \.\.\.viewport \}\)/, (m, nl) => `${nl}return { side, align: preferredAlign, sideOffset: Math.floor(side === 'right' ? viewport.width - padding - Math.min(size.width, viewport.width - padding * 2) - right : anchor.left - Math.min(size.width, viewport.width - padding * 2) - padding) }${m}`),
   },
   {
     id: 'push-no-padding',

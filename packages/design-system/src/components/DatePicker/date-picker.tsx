@@ -24,6 +24,8 @@ import { FieldClearButton } from '@/design-system/components/Field/field-clear-b
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from '@/design-system/components/Popover/popover'
+import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
+import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -956,11 +958,13 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           </PopoverTrigger>
           <TooltipContent>{triggerTooltipActive ? displayLive : null}</TooltipContent>
         </Tooltip>
+        {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
+        <FieldMenuAlignScope>
         <PopoverContent
           id={popupId}
           {...fieldFocus.popup}
           className="w-auto p-0"
-          align="start"
+          align={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
           aria-label={labels.panelLabel}
           // 可打字時觸發點(外層 div)不可聚焦,Radix 關閉時還給它 = 什麼都沒還 → 鍵盤開日曆(焦點進日曆)再按 Esc 收起,焦點掉到 body
           //(2026-10-01 實測;Range 同型早已自接,見下方 RangeDatePicker)。改還給輸入框 —— 全 DS 一支 lib/overlay-focus-return.ts:
@@ -1044,6 +1048,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
             )}
           </div>
         </PopoverContent>
+        </FieldMenuAlignScope>
       </Popover>
     )
   }
@@ -1576,9 +1581,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             </ItemSuffix>
           </div>
         </PopoverAnchor>
+        {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
+        <FieldMenuAlignScope>
         <PopoverContent
           className="w-auto p-0"
-          align="start"
+          align={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
           aria-label={labels.rangePanelLabel}
           // 2026-07-05 D4 focus 回復(機制詳 startBtnRef 上方註解):Esc / 確定 / 選完自動關 → 回焦 active 端 button
           // (Anchor-only 時 Radix 內建的 triggerRef.focus() 恆 null no-op)— 對齊 Ant RangePicker 關閉後焦點回 active 端輸入格;
@@ -1754,6 +1761,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           )}
           </div>
         </PopoverContent>
+        </FieldMenuAlignScope>
       </Popover>
     )
   },

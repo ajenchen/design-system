@@ -52,7 +52,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 
 **SSOT** → `tokens/elevation/overlay-geometry.ts` exports `OVERLAY_SIDE_OFFSET = 8` / `OVERLAY_COLLISION_PADDING = 8`。所有 primitive `default` 必 import 該 const(M17 SSOT 必可傳播);Radix `sideOffset` 接 number 不接 CSS var,因此用 JS const 共用,改值只動一處全部聯動。
 
-**視窗邊緣碰撞(邊界案例)**:浮層貼近 viewport 邊不足以容納時,Radix `avoidCollisions`(預設開)自動翻轉 / 平移,並與邊緣保持 `collisionPadding` = `OVERLAY_COLLISION_PADDING`(8px;Tooltip / Popover / DropdownMenu 皆接此 const)。例外:HoverCard 用 12(Radix / browser rounding 讓 visual padding 少 1-2px 的補償,見 `hover-card.tsx` 註解)。
+**視窗邊緣碰撞(邊界案例)**:浮層貼近 viewport 邊不足以容納時,Radix `avoidCollisions`(預設開)自動翻轉 / 平移,並與邊緣保持 `collisionPadding` = `OVERLAY_COLLISION_PADDING`(8px;Tooltip / Popover / DropdownMenu 與子選單 / HoverCard 皆接此 const);左右側浮層兩側都放不下時照下方「擺放」第 3 條。2026-12-08 BL-352 前 HoverCard 用 12(註解寫「Radix / browser rounding 讓 visual padding 少 1-2px」—— 實測不成立,貼邊的卡片離視窗邊就是 8,閘 `scripts/overlay-placement-invariant.mjs` E 列)、子選單沒傳(= Radix 預設 0,可以貼死視窗邊),都改回此 const。
 
 | 浮層類型 | sideOffset | 說明 |
 |---------|-----------|------|
@@ -61,6 +61,75 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | DropdownMenu | 8px | DropdownMenuContent sideOffset |
 | Popover | 8px | 通用浮層 |
 | Popover `coverAnchor`(蓋在錨點上) | 不適用 | 例外:浮層蓋在錨點上、中心 = 錨點中心,沒有「與觸發點的間距」;碰到視窗邊推回時仍離邊 `OVERLAY_COLLISION_PADDING`(8px)。規則 → `../../components/Popover/popover.spec.md`「蓋在錨點上(展開型)」 |
+
+## 擺放
+
+錨定浮層(從觸發點彈出的 Popover、DropdownMenu 與子選單、HoverCard、Tooltip;ContextMenu、SelectMenu 與經它的 Select / Combobox / PeoplePicker、DatePicker、TimePicker、Coachmark、行事曆事件詳情都經它們)開在觸發點哪一側、怎麼對齊、放不下時怎麼改擺,**只寫在本段**(2026-12-08 BL-352 從 `../../components/Popover/popover.spec.md` 搬來並推到每個錨定浮層;元件規格只寫自己選哪一側並指回本段)。**實作只有一份**:數字與算式住 `overlay-geometry.ts`(`OVERLAY_PREFERRED_PLACEMENT`、`anchorAlign`、`fieldMenuAlign`、`sideFallbackPlacement`、`lockedSideOffsets`,純函式),量測與掛法住 `../../lib/overlay-placement.ts` `useOverlayPlacement`(每個 Radix `*Content` 都經它)。
+- **來源**:user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」(接在「兩邊都放不下為何不是放在事件下？ssot?」之後);workspace 同日轉述 owner「為何 task detail 的 general info 選單不是與觸發點置右對齊?SSOT 是怎樣?」(BL-352 evidence)。
+
+**1. 首選擺法**:使用端沒傳 `side` / `align` 時各家族的值(= 改動前各自寫在元件裡或 Radix 的預設,畫面不變),`OVERLAY_PREFERRED_PLACEMENT`:
+
+| 家族 | side | align | 說明 |
+|---|---|---|---|
+| Popover(Coachmark 經它) | bottom | center | 使用端照第 2 條傳 `align` |
+| DropdownMenu | bottom | start | 使用端照第 2 條傳 `align` |
+| DropdownMenu 子選單 | right | start | Radix 鎖死 side(`@radix-ui/react-menu` 2.2.2 `dist/index.mjs:777` 在使用端參數之後寫 `side: "right"`),右側放不下由碰撞翻到左側 |
+| HoverCard | bottom | center | 輕量浮層,不套第 2 條(見下) |
+| Tooltip | top | center | 同上 |
+| 欄位類選單(SelectMenu、DatePicker 與區間、TimePicker) | bottom | start | 比欄位寬時 align 照第 2 條由 DS 判 |
+
+**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**:
+
+| 觸發點在容器 | `align` | 對齊行為 |
+|---------------|---------|----------|
+| **左側 / 左上**(page header left、sidebar filter button) | `"start"` | 浮層與觸發點左邊緣對齊,向右展開 |
+| **置中**(toolbar 中央、modal 內置中按鈕) | `"center"` | 浮層與觸發點中心對齊 |
+| **右側 / 右上**(page header right、設定按鈕、overflow menu) | `"end"` | 浮層與觸發點右邊緣對齊,向左展開 |
+
+- **為什麼**:浮層通常比觸發點寬。align 錯方向會 (1) 溢出容器邊緣 / 被視窗裁切、(2) 視覺上浮層「沒黏在觸發點那一側」產生 disconnect,使用者以為兩者無關。因此觸發點靠哪邊,浮層就跟著靠哪邊。
+- **適用範圍**(2026-04-20):「結構化浮層」—— Popover / DropdownMenu / Coachmark / SelectMenu(寬度通常比觸發點寬、有結構化內容)。**輕量浮層例外**:Tooltip / HoverCard 不套 —— hover 觸發、純展示、寬度隨內容,置中即可;強套觸發點位置對齊會破壞 Tooltip「貼合指標」的輕量感。**蓋在錨點上**(Popover `coverAnchor`)不套:水平、垂直都置中於錨點(`../../components/Popover/popover.spec.md`「蓋在錨點上(展開型)」)。
+- **由 DS 判的(欄位類選單,2026-12-08 BL-352)**:觸發點是欄位的選單 —— SelectMenu(與經它的 Select / Combobox / PeoplePicker)、DatePicker 與區間、TimePicker —— 不開 `align` 讓使用端選,由 DS 量了判(`fieldMenuAlign`):浮層**不比欄位寬** → `start`(與改動前逐像素相同;等寬時 start / end 看不出差別);**比欄位寬** → 欄位中心在容器右三分之一 → `end`(浮層右緣 = 欄位右緣),其餘 `start`。開著時浮層變寬(搜尋結果變長)會重判。SelectMenu 的 `align` 參數仍收(傳了照傳的值,版面量不到時用);Select / Combobox / PeoplePicker / DatePicker / TimePicker 不開。
+- **容器**【AI 推導 2026-12-08,BL-352】:觸發點所在的對話框 / 側板 / 浮層面板(最近一層 `role="dialog"` / `"alertdialog"`:Dialog、Sheet、PopoverContent;夾在視窗內),不在任何一層裡 = 視窗(`../../lib/overlay-placement.ts` `placementContainerOf`)。依據:上表的例子有「modal 內」(容器可以是對話框)與 page header / sidebar(容器是頁面)。**三等分**(中心在左三分之一 start、中間 center、右三分之一 end)是 BL-351 的 AI 推導,`anchorAlign` 一支給第 2、3 條共用。欄位類選單在中間三分之一先維持改動前的 `start`(要不要置中待 user,BL-352 報告「待 user」)。
+- **其他浮層由使用端照上表傳 `align`**:Popover / DropdownMenu / Coachmark 的觸發點位置由版面決定,DS 內部每一處寫死的值登記在下方「寫死的值」表並寫理由。
+
+**3. 左右兩側都放不下**(2026-12-08 BL-351 定;BL-352 起每個錨定浮層都照這一條):開在錨點左 / 右側的浮層(`side="right"` / `"left"`)挑有空間的一側長 —— 首選側放得下 → 首選側;放不下 → 對側(碰撞翻面,同改前);**左右都放不下 → 下方,再不行 → 上方**,這時 `align` 照第 2 條跟著錨點在容器裡的位置(`anchorAlign`);**四側都放不下 → 空間最大的一側,推回視窗內、離邊 `collisionPadding`**(會蓋住錨點一部分)。「放得下」= 錨點那一側(加 `sideOffset`)到視窗邊(扣 `collisionPadding`)的距離 ≥ 浮層那一軸的長度;上下用**內文全部攤開的高**判(不是被高度上限壓過的高)。間距、邊距照上一段「浮層間距」與下方「視窗邊緣碰撞」;高度上限照「浮層高度上限」(左右側 = 視窗高 − 上下各 8、上下側 = 那一側的可用高,內文捲)。**首選側或對側放得下時畫面與改前完全相同**(交給 Radix 的 `side` / `align` / `sideOffset` 原樣),只有改前會跑出視窗的情況才換。上下側的浮層不套本條:它們的高度上限 = 那一側的可用高,本來就不會跑出視窗。
+- **為什麼要 DS 自己判**:Radix 的碰撞只翻到對側、只沿對齊軸推回 —— `@radix-ui/react-popper` 1.4.1 `dist/index.mjs:149-157` 給 floating-ui 的是 `shift({ mainAxis: true, crossAxis: false, limiter: limitShift() })` 與不帶 `fallbackPlacements` 的 `flip()`(`@floating-ui/core` 1.8.0 `shift` 的 crossAxis = 擺放那一軸,不推;`flip` 的候選 = 同一軸的對側與對齊翻轉),中介層不外露。寬又不能像高那樣壓(例:行事曆事件詳情),左右都放不下時改前整塊跑出視窗(日檢視整欄寬的時段方塊左緣 −347;2026-12-08 實測,BL-351 evidence)。
+- **實作**:每個錨定浮層的內容量「錨點矩形 + 浮層寬與自然高 + 視窗 + 容器」(`useOverlayPlacement`),要換一側或推回時改交給 Radix 的 `side` / `align` / `sideOffset`(推回 = 負的 `sideOffset`),其餘(上下側的高度上限、對齊軸推回)照 Radix;改擺時內容掛 `data-side-fallback="<那一側>"`。子選單的 side 被 Radix 鎖死,改交 `sideOffset` / `alignOffset`(`lockedSideOffsets`:先算出那一側在畫面上的位置、夾回視窗內,再換成鎖死那一側的位移)。開啟的那一刻(畫出來之前)判一次,之後 Radix 每次重算位置與浮層變大小時重判;判定只看錨點、寬、自然高、視窗與容器,與改到哪一側無關,不會來回跳。`coverAnchor`、`avoidCollisions={false}`、`collisionPadding` 給逐邊物件時不改擺。
+- **世界級**:同一個順序是 floating-ui `flip` 的 `fallbackAxisSideDirection: 'end'`(對側放不下再試垂直那一軸,右 / 左側先下後上)與 `fallbackStrategy: 'bestFit'`(都放不下取最合適的一側),再配 `shift({ crossAxis: true })` 推回視窗(<https://floating-ui.com/docs/flip>、<https://floating-ui.com/docs/shift>)。
+- **來源**:user 2026-12-08「螢幕小的時候，事件popover感覺很容易溢出」、「行事曆事件點開的詳情好像很容易溢出視窗外面…這應該本來就是popover的SSOT?」(BL-351 evidence[0]);同日問「兩邊都放不下為何不是放在事件下？ssot?」(BL-351 evidence[3])—— 左右都放不下先開**下方**照這一句;「再不行 → 上方」與「四側都放不下 → 空間最大的一側再推回」是協調者回覆這一問時補的順序(同一條 evidence 記了回覆)【AI 推導】,「空間最大」= 那一側的距離(px)最大【AI 推導】。同日「確保浮層彈出的位置有ssot,不要漂移」→ 子選單 / HoverCard / Tooltip / DropdownMenu 也照這一條(BL-352;之前只有 Popover 本體做,其餘只翻對側)。
+
+**4. 寫死的值**:DS 元件裡(範例 `*.stories.tsx` 與 `stories-helpers/` 除外)每個錨定浮層的 `sideOffset` / `alignOffset` / `collisionPadding` 只准讀 `overlay-geometry.ts` 的常數或函式;`side` / `align` 寫死字面值的,每一處登記在下表並寫理由(理由 = 第 2 條的哪一列,或元件規格的哪一句)。新寫死一處沒登記 → 靜態閘紅。
+
+<!-- overlay-placement-literals:start -->
+| 檔 | 元件 | 寫死的值 | 理由 |
+|---|---|---|---|
+| `components/AccountMenu/account-menu.tsx` | `DropdownMenuContent` | `align="end"` | 參數 `align` 的預設:帳號入口在頁首右上 → 第 2 條「右側 / 右上」;放在側欄左下的用法由使用端傳 `start` |
+| `components/AgentPanel/agent-panel-fab.tsx` | `TooltipContent` | `side="top"` | `SHAPES.home`:浮動鈕在視窗右下角,下方沒有空間 → 提示開上方(= Tooltip 首選) |
+| `components/AgentPanel/agent-panel-fab.tsx` | `TooltipContent` | `side="left"` | `SHAPES.dock`:收成貼在視窗右緣的把手,右側沒有空間 → 提示開左側 |
+| `components/AgentPanel/agent-panel.tsx` | `PopoverContent` | `align="start"` | 對話紀錄的觸發點是面板頁首左側的標題 → 第 2 條「左側 / 左上」 |
+| `components/AppShell/_board-toolbar.tsx` | `PopoverContent` | `align="end"` ×2 | 篩選、排序在看板工具列右側 → 第 2 條「右側 / 右上」 |
+| `components/AppShell/_board-toolbar.tsx` | `DropdownMenuContent` | `align="end"` | 更多動作在看板工具列最右 → 第 2 條「右側 / 右上」 |
+| `components/AppShell/_demo-helpers.tsx` | `DropdownMenuContent` | `align="start"` | 帳號選單的觸發點在側欄底部(畫面左側)→ 第 2 條「左側 / 左上」 |
+| `components/Breadcrumb/breadcrumb.tsx` | `DropdownMenuContent` | `align="start"` ×2 | 收合的 … 在頁首左側的麵包屑裡 → 第 2 條「左側 / 左上」 |
+| `components/Calendar/_calendar-demo.tsx` | `DropdownMenuContent` | `align="end"` | 事件詳情頁首右側的更多動作 → 第 2 條「右側 / 右上」 |
+| `components/Calendar/_calendar-demo.tsx` | `PopoverContent` | `side="right"` `align="start"` | 與內建事件詳情同一種擺法(`../../components/Calendar/calendar.spec.md`「事件詳情浮層」位置 → 子選單擺法);放不下照第 3 條 |
+| `components/Calendar/calendar-event-detail.tsx` | `PopoverContent` | `side="right"` `align="start"` | `../../components/Calendar/calendar.spec.md`「事件詳情浮層」位置【DT-DIRECTION(定)】:開在被點那一項右側、上緣對齊(子選單擺法);放不下照第 3 條 |
+| `components/Calendar/calendar-toolbar-overflow.tsx` | `DropdownMenuContent` | `align="end"` | 收合的工具列按鈕在工具列最右 → 第 2 條「右側 / 右上」 |
+| `components/Calendar/calendar-toolbar.tsx` | `DropdownMenuContent` | `align="end"` | 檢視切換在行事曆工具列右側 → 第 2 條「右側 / 右上」 |
+| `components/Chip/chip.tsx` | `DropdownMenuContent` | `align="end"` | 收合的 +N 在一排標籤的尾端 → 第 2 條「右側」(相對於那一排) |
+| `components/Command/command-disabled-reason.tsx` | `TooltipContent` | `side="right"` | 停用原因開在選項右側,不蓋住清單裡的其他選項(輕量浮層,第 2 條不套) |
+| `components/ContextMenu/context-menu.tsx` | `DropdownMenuContent` | `side="right"` `side="bottom"` `align="start"` | 指標打開:左上角貼在指標右邊(`right` + `start`,Radix ContextMenu 預設);鍵盤打開:同 DropdownMenu 首選(`bottom` + `start`)——`../../components/ContextMenu/context-menu.spec.md` |
+| `components/DataTable/data-table-row-move-dialog.tsx` | `DropdownMenuContent` | `align="end"` | 列尾的更多動作 → 第 2 條「右側」(相對於那一列) |
+| `components/DataTable/data-table.tsx` | `DropdownMenuContent` | `align="end"` | 欄位選單鈕在欄頭右緣 → 第 2 條「右側」(相對於那一格) |
+| `components/DropdownMenu/dropdown-menu.tsx` | `TooltipContent` | `side="right"` | 停用原因開在選項右側,不蓋住選單裡的其他選項(同 Command;輕量浮層,第 2 條不套) |
+| `components/FileViewer/file-viewer.tsx` | `DropdownMenuContent` | `align="end"` | 更多動作在檢視器頂列右側 → 第 2 條「右側 / 右上」 |
+| `components/Sidebar/sidebar.tsx` | `TooltipContent` | `side="right"` `align="center"` | 收成圖示欄的側欄貼在畫面左緣,名稱開在右側、與圖示置中(`center` = Tooltip 首選,寫出來是為了與 `side` 成對) |
+| `components/Tabs/tabs-trailing.tsx` | `PopoverContent` | `align="end"` | 收合的分頁在分頁列尾端 → 第 2 條「右側」 |
+| `components/Tabs/tabs-trailing.tsx` | `DropdownMenuContent` | `align="end"` | 同上(清單形式) |
+| `components/TreeView/tree-view.tsx` | `DropdownMenuContent` | `align="end"` | 列尾的更多動作 → 第 2 條「右側」(相對於那一列) |
+<!-- overlay-placement-literals:end -->
+
+**機械檢查**:`scripts/overlay-placement-ssot-invariant.mjs`(靜態:每個 Radix `*Content` 的 side / align / sideOffset / collisionPadding 只從 `overlay-geometry.ts` 來、都經 `useOverlayPlacement`;DS 元件寫死的 side / align 都在上表)、`scripts/overlay-placement-invariant.mjs`(瀏覽器:各浮層家族在小視窗左右都放不下時整塊留在視窗內、欄位類選單在容器右側時右緣 = 欄位右緣、不比欄位寬時與改動前相同、HoverCard 貼邊離視窗 8)、`scripts/calendar-detail-viewport-invariant.mjs`(行事曆事件詳情 × 六種視窗)。
 
 ## 浮層高度上限
 

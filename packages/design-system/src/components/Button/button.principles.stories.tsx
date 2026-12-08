@@ -133,7 +133,7 @@ export const VariantRule: Story = {
       >
         <Button variant="text" startIcon={RefreshCw} onClick={done('已重新整理')}>重新整理</Button>
         <Button variant="text">查看更多</Button>
-        {/* 範例列靠左 → 選單 align="start"(popover.spec.md「Align 對齊 canonical」) */}
+        {/* 範例列靠左 → 選單 align="start"(elevation.spec.md「擺放」第 2 條) */}
         <DemoMenu align="start" items={SETTINGS_MENU}><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></DemoMenu>
       </TutorialRule>
 

@@ -3,12 +3,13 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 import { Slot } from "@radix-ui/react-slot"
 
 import { cn } from "@/lib/utils"
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_PREFERRED_PLACEMENT } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_SKIP_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
-import { ANCHOR_VISIBILITY_CLASS, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 
 // 2026-05-18 ship per user 拍板 #3A:Tooltip Provider 預設 delayDuration 對齊 motion token SSOT。
 // Radix 預設 700ms 偏保守(MUI 預設 100ms、Atlassian 300ms、Material Components Web 500ms),DS 統一用(來源:https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Tooltip/Tooltip.js#L247 https://cdn.jsdelivr.net/npm/@atlaskit/tooltip@24.4.3/dist/es2019/tooltip.js https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-tooltip/constants.ts#L42-L43)
@@ -332,7 +333,7 @@ TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, style, children, ...props }, ref) => {
+>(({ className, side = OVERLAY_PREFERRED_PLACEMENT.tooltip.side, align = OVERLAY_PREFERRED_PLACEMENT.tooltip.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, style, children, ...props }, ref) => {
   // 空內容不掛浮層:children 為 null / undefined / false / 空字串時不渲染帶 padding 的空
   // role="tooltip" 殼(見 spec「邊界狀態」)。Tooltip 是資訊補救機制,無補充內容即不出現,
   // trigger 由 TooltipTrigger 原樣保留。
@@ -359,12 +360,21 @@ const TooltipContent = React.forwardRef<
   }, [registry, setEchoed])
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
   const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("tooltip", hideWhenDetached, collisionPadding)
+  // 擺放(全 DS 一支,lib/overlay-placement.ts;elevation.spec.md「擺放」):side 是 left / right(側欄收合時的提示)兩側都放不下 → 改擺。
+  // 只有 side 是 left / right 時才掛監聽、讀 DOM(表格每一格的提示是 top,關著與開著都只多幾個 hook)
+  const overlayPlacement = useOverlayPlacement<HTMLDivElement>({
+    enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,
+    reference: () => placementReferenceOf(registry, "tooltip"),
+  })
+  const attachPlacement = overlayPlacement.attach
+  const placement = overlayPlacement.placement
   const contentRef = React.useCallback((node: HTMLDivElement | null) => {
     contentNodeRef.current = node
     densityRef(node)
     attachAnchorVisibility(node)
+    attachPlacement(node)
     if (node) compareWithTriggerName()
-  }, [densityRef, attachAnchorVisibility, compareWithTriggerName])
+  }, [densityRef, attachAnchorVisibility, attachPlacement, compareWithTriggerName])
   React.useLayoutEffect(compareWithTriggerName)
   const isEmptyContent =
     children == null ||
@@ -373,12 +383,17 @@ const TooltipContent = React.forwardRef<
   if (isEmptyContent) return null
   return (
   // collisionPadding default 8px:避免 tooltip 貼 viewport 邊(Radix avoidCollisions 預設 true 但 padding 0 會貼邊)
-  // 消費 OVERLAY_COLLISION_PADDING overlay 家族 canonical(與 Popover 一致;HoverCard 特例 12 補 rounding)避免 viewport edge clipping
+  // 消費 OVERLAY_COLLISION_PADDING overlay 家族 canonical(與 Popover / DropdownMenu / HoverCard 同一個值,elevation.spec.md「擺放」)避免 viewport edge clipping
   <TooltipPrimitive.Portal>
     <TooltipPrimitive.Content
       ref={contentRef}
-      sideOffset={sideOffset}
+      // 不必改擺 → 使用端的值原樣;左右都放不下 → useOverlayPlacement 判的值,內容掛 data-side-fallback = 改到哪一側
+      side={placement?.side ?? side}
+      align={placement?.align ?? align}
+      sideOffset={placement?.sideOffset ?? sideOffset}
+      avoidCollisions={avoidCollisions}
       collisionPadding={collisionPadding}
+      data-side-fallback={placement?.fallbackSide}
       // 錨點失去版面(被 display:none 藏起來 / 卸載 / 回收)時不畫:否則 Radix 拿 0×0 量測值把它定位到視窗左上角
       // (0, sideOffset),關閉動畫還會讓它在那裡閃一下(2026-09-16 user 回報);詳 overlay-geometry.ts
       hideWhenDetached={hideWhenDetached}

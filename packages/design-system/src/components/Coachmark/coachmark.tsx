@@ -15,7 +15,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import {
-  OVERLAY_SIDE_OFFSET,
+  OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET,
   VIEWPORT_CORNER_NARROW_QUERY,
   VIEWPORT_CORNER_OFFSET,
   viewportCornerAvailableHeight,
@@ -244,8 +244,8 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
       isLastStep = false,
       doneLabel: doneLabelProp,
       labels: labelsOverride,
-      side = 'bottom',
-      align = 'center',
+      side = OVERLAY_PREFERRED_PLACEMENT.popover.side,
+      align = OVERLAY_PREFERRED_PLACEMENT.popover.align,
       sideOffset = OVERLAY_SIDE_OFFSET,
       className,
       ...props

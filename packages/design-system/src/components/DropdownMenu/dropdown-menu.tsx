@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import {
   RowSizeProvider,
   useRowSize,
@@ -16,7 +16,8 @@ import {
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
-import { ANCHOR_VISIBILITY_CLASS, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { getCursorMover, markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { Tooltip, TooltipContent, TooltipTrigger, markFocusAsHover } from '@/design-system/components/Tooltip/tooltip'
 // 鍵盤接線(開關狀態 / Tab 離開 / 子選單 Esc)住在 dropdown-menu-keyboard.ts —— 本檔只留視覺層(2026-09-26 拆檔,見該檔檔頭)
@@ -254,7 +255,7 @@ interface DropdownMenuContentProps
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   DropdownMenuContentProps
->(({ className, size = 'md', sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = 'start', minWidth, maxHeight, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, ...props }, ref) => {
+>(({ className, size = 'md', side = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.side, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align, minWidth, maxHeight, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, ...props }, ref) => {
   // 記下根內容(觸發點是透明錨點時靠它的 id 找開啟者)+ 開著按 Tab(B11)+ Tab 離開時不自動還焦點
   // + 子選單剛開時收到的 Esc 交給最上層(B10;dropdown-menu-keyboard.ts)
   const menuKeyboard = useMenuContentKeyboard(ref, onKeyDown, onCloseAutoFocus, onEscapeKeyDown)
@@ -263,10 +264,18 @@ const DropdownMenuContent = React.forwardRef<
   const layerRef = useOverlayLayer<React.ElementRef<typeof DropdownMenuPrimitive.Content>>(() => regionSourceNode(anchorRegistry), menuKeyboard.ref)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
   const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof DropdownMenuPrimitive.Content>>("dropdown-menu", hideWhenDetached, collisionPadding)
+  // 擺放(全 DS 一支,lib/overlay-placement.ts;elevation.spec.md「擺放」):side 是 left / right(右鍵選單從指標那一點往右開)兩側都放不下 → 改擺
+  const overlayPlacement = useOverlayPlacement<React.ElementRef<typeof DropdownMenuPrimitive.Content>>({
+    enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,
+    reference: () => placementReferenceOf(anchorRegistry, "dropdown-menu"),
+  })
+  const attachPlacement = overlayPlacement.attach
+  const placement = overlayPlacement.placement
   const visibilityRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.Content> | null) => {
     attachAnchorVisibility(node)
+    attachPlacement(node)
     layerRef(node)
-  }, [attachAnchorVisibility, layerRef])
+  }, [attachAnchorVisibility, attachPlacement, layerRef])
   // 觸發點那一區的兩軸檔位(lib/overlay-density.tsx;內容根元素掛上去才讀、關著不讀)
   const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("dropdown-menu", visibilityRef)
   return (
@@ -274,11 +283,15 @@ const DropdownMenuContent = React.forwardRef<
     <DropdownMenuPrimitive.Content
       ref={contentRef}
       {...regionDensity}
-      sideOffset={sideOffset}
+      // 不必改擺 → 使用端的值原樣;左右都放不下 → useOverlayPlacement 判的值,內容掛 data-side-fallback = 改到哪一側
+      side={placement?.side ?? side}
+      sideOffset={placement?.sideOffset ?? sideOffset}
+      avoidCollisions={avoidCollisions}
       collisionPadding={collisionPadding}
+      data-side-fallback={placement?.fallbackSide}
       // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
       hideWhenDetached={hideWhenDetached}
-      align={align}
+      align={placement?.align ?? align}
       // Density:不鎖,跟觸發點那一區(上方 regionDensity;2026-11-11 user「浮層密度:跟按鈕」,在那之前是跟整頁)。
       // menu item 高度 = field-height-{size},而 field-height 隨 density 變(md 28/32/36 → lg 32/36/40)→ 鎖 data-density="md"
       // 會把選單釘在 md-scale,對不上 lg 觸發點(2026-06-15 移除 409b91da a11y 批次順手加的 data-density)。tier 仍由 size prop 決定。
@@ -323,19 +336,42 @@ DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, children, onKeyDown, onEscapeKeyDown, ...props }, ref) => {
+>(({ className, children, onKeyDown, onEscapeKeyDown, sideOffset = OVERLAY_SIDE_OFFSET, alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING, avoidCollisions = true, ...props }, ref) => {
   const size = useRowSize()
   // 子選單裡 Tab 收起全部層(B11)、Esc 只關這一層(B10)—— dropdown-menu-keyboard.ts
   const subKeyboard = useSubMenuContentKeyboard(ref, onKeyDown, onEscapeKeyDown)
   // 登記進浮層疊(lib/overlay-nesting.ts):子選單的錨點 = 它的 SubTrigger(Radix 寫在子選單上的 aria-labelledby)
-  const layerRef = useOverlayLayer<React.ElementRef<typeof DropdownMenuPrimitive.SubContent>>((node) => {
-    const id = node.getAttribute('aria-labelledby')
-    return id ? node.ownerDocument.getElementById(id) : null
-  }, subKeyboard.ref)
+  const layerRef = useOverlayLayer<React.ElementRef<typeof DropdownMenuPrimitive.SubContent>>(subTriggerOf, subKeyboard.ref)
+  // 擺放(全 DS 一支,lib/overlay-placement.ts;elevation.spec.md「擺放」):左右兩側都放不下 → 下方 → 上方 → 空間最大再推回;
+  // side 被 Radix 鎖在右側(OVERLAY_PREFERRED_PLACEMENT.subMenu),改擺時改交位移(overlay-geometry.ts lockedSideOffsets)
+  const overlayPlacement = useOverlayPlacement<React.ElementRef<typeof DropdownMenuPrimitive.SubContent>>({
+    enabled: true, side: OVERLAY_PREFERRED_PLACEMENT.subMenu.side, align: OVERLAY_PREFERRED_PLACEMENT.subMenu.align, sideOffset, avoidCollisions, collisionPadding,
+    lockedSide: OVERLAY_PREFERRED_PLACEMENT.subMenu.side,
+    reference: (node) => {
+      const trigger = subTriggerOf(node)
+      const rect = trigger?.getBoundingClientRect()
+      return trigger && rect ? { rect, element: trigger, laidOut: rect.width > 0 || rect.height > 0 } : null
+    },
+  })
+  const attachPlacement = overlayPlacement.attach
+  const placement = overlayPlacement.placement
+  const contentRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.SubContent> | null) => {
+    attachPlacement(node)
+    layerRef(node)
+  }, [attachPlacement, layerRef])
   return (
     <DropdownMenuPrimitive.SubContent
-      ref={layerRef}
-      sideOffset={OVERLAY_SIDE_OFFSET}
+      ref={contentRef}
+      // 不必改擺 → 預設擺法原樣(右側、上緣對齊,放不下由 Radix 翻到左側);左右都放不下 → useOverlayPlacement 換成的位移
+      sideOffset={placement?.sideOffset ?? sideOffset}
+      alignOffset={placement?.alignOffset ?? alignOffset}
+      // 改擺時不讓 Radix 把對齊軸的位移夾在 SubTrigger 上下緣之間(預設 sticky="partial" = limitShift,`@radix-ui/react-popper` 1.4.1
+      // dist/index.mjs:154):開在下方 / 上方時 alignOffset 會超出那個範圍,被夾就貼死 SubTrigger、少了 sideOffset 的間距。位置已整塊在視窗內
+      sticky={placement ? "always" : undefined}
+      avoidCollisions={avoidCollisions}
+      // 碰撞邊距與主選單同一個值(2026-12-08 BL-352 前沒傳 = Radix 預設 0,子選單可以貼死視窗邊)
+      collisionPadding={collisionPadding}
+      data-side-fallback={placement?.fallbackSide}
       // 高度上限與捲動同主選單(2026-11-24;elevation.spec.md「浮層高度上限」):修前子選單沒有任何上限、也沒有 ScrollArea,
       // 比可用高還高時超出視窗被切掉而且捲不到。現在夾到可用高、超過就在 ScrollArea 裡捲;
       // 短子選單 flex-1 貼內容,畫面與修前相同(py-2 搬到捲動區內層,跟 DropdownMenuContent 同一套)。
@@ -354,6 +390,12 @@ const DropdownMenuSubContent = React.forwardRef<
   )
 })
 DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName
+
+/** 子選單的 SubTrigger(Radix 寫在子選單上的 aria-labelledby):浮層疊的錨點、擺放判定的錨點都是它 */
+function subTriggerOf(node: Element): HTMLElement | null {
+  const id = node.getAttribute('aria-labelledby')
+  return id ? node.ownerDocument.getElementById(id) : null
+}
 
 // ── Helper: build endContent from badge + endIcon + shortcut ──
 function buildEndContent(

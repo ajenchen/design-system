@@ -1,0 +1,528 @@
+#!/usr/bin/env node
+/**
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」 sha:96fdf32b78eb
+ * @gate-contract
+ *   保證: 錨定浮層的擺放照 `packages/design-system/src/tokens/elevation/elevation.spec.md`「擺放」(BL-352;user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」),
+ *         在 DS 原始碼打包進空白頁的夾具上量畫面:
+ *         F  欄位類選單(SelectMenu 經 Select / Combobox / PeoplePicker、DatePicker 與區間、TimePicker)比欄位寬、欄位在容器右三分之一 → 選單右緣 = 欄位右緣
+ *            (第 2 條)。重現 BL-352 evidence[2] 的排法:1440×900、Dialog `width="xl"` 兩欄、右欄 w-72 貼右緣 —— 多選 PeoplePicker(Assignees)、
+ *            單選 PeoplePicker(Reporter)、窄的 Select / Combobox / DatePicker / DatePicker.Range / TimePicker;同一批窄欄位放在左欄 → 左緣 = 欄位左緣。
+ *            另一個 Dialog `width="md"`(置中、480 寬)右側的窄 Select:欄位中心在視窗中間三分之一、對話框右三分之一 → 右緣對齊(量「容器 = 對話框」)。
+ *         W  選單不比欄位寬(右欄撐滿的 DatePicker:日曆 246 < 欄位寬)→ 左緣 = 欄位左緣(與改動前逐像素相同)。
+ *         V / P  左右兩側都放不下(第 3 條):400×640 視窗、錨點在中間、浮層寬 300 —— Popover / DropdownMenu(side="right")/ DropdownMenu 子選單 /
+ *            HoverCard / Tooltip / 右鍵選單(指標那一點往右)各一列:V = 整塊在視窗內、四邊離視窗 ≥ 8;P = 開在錨點下方、隔該家族的間距
+ *            (右鍵選單 = 指標間距 2,其餘 8)、`data-side-fallback="bottom"`。
+ *         E  碰撞邊距 = 8(第 3 條「離邊 collisionPadding」;elevation.spec.md「視窗邊緣碰撞」):HoverCard 貼視窗右緣 → 右緣離視窗 8(BL-352 前 12);
+ *            子選單往下超出視窗被推回 → 下緣離視窗 8(BL-352 前 0)。
+ *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
+ *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
+ *       契約列每一條都要被某個突變弄紅過;對照列(C:撐滿右欄的 Select —— 選單與欄位等寬,start / end 都對齊;首選側放得下的 Popover 照 Radix
+ *       開在右側隔 8)在現行原始碼與每個突變上都綠。
+ *       兩面對照(2026-12-08,BL-352):`--root=` 指到改動前的樹(pkg/b162 c41bc9cd 的 git archive)→ F 列(PeoplePicker 多選 / 單選、窄欄位右欄)、
+ *       F-md、V / P(DropdownMenu / 子選單 / HoverCard / Tooltip / 右鍵選單)、E 兩列紅;Popover 的 V / P、W、C 綠(Popover 本體 BL-351 已做)。
+ *   綠: 現行原始碼每列都量到且符合。harness 載不起來 / 浮層打不開 / 位置等不到靜止 / 前提不成立(例:該寬的選單不比欄位寬)= 儀器失效
+ *       (INSTRUMENT-FAIL,exit 1),不得讀成通過。
+ *   註: 不需要 storybook(DS 原始碼打包進空白頁,`scripts/lib/ds-source-harness.mjs`;樣式用同一棵樹編出來的 DS CSS)。認 `--root=`,
+ *       在範圍內最新依賴的樹上也跑(scripts/ds-range-latest-root.mjs RANGE_LATEST_LANE;擺放靠 @radix-ui/react-popper 與 @floating-ui/dom)。
+ *       截圖:`--shots=<目錄>` 另把 F 場景(PeoplePicker 多選打開)拍成 PNG(修前修後對照用,不影響判定)。
+ *
+ * 用法:
+ *   node scripts/overlay-placement-invariant.mjs                 判定(現行原始碼)
+ *   node scripts/overlay-placement-invariant.mjs --selftest      對照組(全部單一根因突變;基準 = 一趟完整判定)
+ *   node scripts/overlay-placement-invariant.mjs --root=<dir>    改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
+ *   node scripts/overlay-placement-invariant.mjs --shots=<dir>   另拍 F 場景截圖
+ */
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from './lib/launch-browser.mjs'
+import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
+
+const SELFTEST = process.argv.includes('--selftest')
+const SHOTS = process.argv.find((a) => a.startsWith('--shots='))?.slice('--shots='.length) ?? null
+const SOURCE_ROOT = resolveSourceRoot()
+/** 規格值(elevation.spec.md「浮層間距」8、「視窗邊緣碰撞」8、右鍵選單離指標 2;三等分)—— 刻意不 import 元件常數 */
+const GAP = 8
+const VIEWPORT_EDGE_GAP = 8
+const POINTER_GAP = 2
+const TOL = 1
+const WIDE = { width: 1440, height: 900 }
+const SMALL = { width: 400, height: 640 }
+
+/** F / W / C 列:場景、欄位、期望(end = 右緣對齊;start = 左緣對齊);wider = 前提「選單比欄位寬」/「不比欄位寬」 */
+const FIELD_ROWS = [
+  { id: 'F-xl-right-people-multi', dialog: 'xl', probe: 'pp-multi', want: 'end', wider: true, what: '右欄 PeoplePicker 多選(Assignees,BL-352 evidence[2] 重現)' },
+  { id: 'F-xl-right-people-single', dialog: 'xl', probe: 'pp-single', want: 'end', wider: true, what: '右欄 PeoplePicker 單選(Reporter)' },
+  { id: 'F-xl-right-select', dialog: 'xl', probe: 'select-narrow', want: 'end', wider: true, what: '右欄窄 Select(寬 120)' },
+  { id: 'F-xl-right-combobox', dialog: 'xl', probe: 'combobox-narrow', want: 'end', wider: true, what: '右欄窄 Combobox(寬 120)' },
+  { id: 'F-xl-right-date', dialog: 'xl', probe: 'date-narrow', want: 'end', wider: true, what: '右欄窄 DatePicker(寬 140)' },
+  { id: 'F-xl-right-range', dialog: 'xl', probe: 'range-narrow', want: 'end', wider: true, what: '右欄窄 DatePicker.Range(寬 200)' },
+  { id: 'F-xl-right-time', dialog: 'xl', probe: 'time-narrow', want: 'end', wider: true, what: '右欄窄 TimePicker(寬 110)' },
+  { id: 'F-xl-left-select', dialog: 'xl', probe: 'left-select', want: 'start', wider: true, what: '左欄窄 Select' },
+  { id: 'F-xl-left-date', dialog: 'xl', probe: 'left-date', want: 'start', wider: true, what: '左欄窄 DatePicker' },
+  { id: 'F-xl-left-time', dialog: 'xl', probe: 'left-time', want: 'start', wider: true, what: '左欄窄 TimePicker' },
+  { id: 'F-md-right-select', dialog: 'md', probe: 'md-select', want: 'end', wider: true, what: 'md 對話框右側窄 Select(視窗中間三分之一、對話框右三分之一)' },
+  { id: 'W-xl-right-date-fill', dialog: 'xl', probe: 'date-fill', want: 'start', wider: false, what: '右欄撐滿的 DatePicker(日曆不比欄位寬)→ 左緣對齊,同改動前' },
+  { id: 'C-xl-right-select-fill', dialog: 'xl', probe: 'select-fill', want: 'both', wider: false, control: true, what: '右欄撐滿的 Select(選單 = 欄位寬,左右緣都對齊)' },
+]
+/** V / P 列:左右兩側都放不下的各浮層家族 */
+const SIDE_FAMILIES = ['popover', 'dropdown', 'submenu', 'hovercard', 'tooltip', 'context']
+
+const FAMILY_NAMES = { popover: 'Popover', dropdown: 'DropdownMenu', submenu: 'DropdownMenu 子選單', hovercard: 'HoverCard', tooltip: 'Tooltip', context: '右鍵選單' }
+const SIDE_IDS = SIDE_FAMILIES.flatMap((f) => [`V-${f}`, `P-${f}`])
+const F_END_IDS = FIELD_ROWS.filter((r) => r.want === 'end').map((r) => r.id)
+
+const MUTANTS = [
+  {
+    id: 'field-align-off',
+    what: '欄位類選單不判 align(PopoverContent 不讀 FieldMenuAlignScope)= 修前:一律左緣對齊',
+    file: 'components/Popover/popover.tsx',
+    expectRed: F_END_IDS,
+    apply: (src) => replaceOnce(src, /const fieldAlign = React\.useContext\(FieldMenuAlignContext\)/, 'const fieldAlign = false && React.useContext(FieldMenuAlignContext)'),
+  },
+  {
+    id: 'field-align-ignores-width',
+    what: '欄位類選單不比欄位寬也照位置判(拿掉「不比欄位寬 → start」)—— 右欄撐滿的日曆改成右緣對齊,與改動前不同',
+    file: 'tokens/elevation/overlay-geometry.ts',
+    expectRed: ['W-xl-right-date-fill'],
+    apply: (src) => replaceOnce(src, /\n\s*if \(width <= anchor\.width\) return 'start'/, ''),
+  },
+  {
+    id: 'field-align-always-end',
+    what: '欄位類選單比欄位寬就一律右緣對齊(不看欄位在容器的哪裡)—— 左欄的選單改成往左長、跑出對話框',
+    file: 'tokens/elevation/overlay-geometry.ts',
+    expectRed: ['F-xl-left-select', 'F-xl-left-date', 'F-xl-left-time'],
+    apply: (src) => replaceOnce(src, /return anchorAlign\(anchor, container\) === 'end' \? 'end' : 'start'/, "return 'end'"),
+  },
+  {
+    id: 'container-is-viewport',
+    what: '容器一律當成視窗(不找觸發點所在的對話框)—— md 對話框右側的欄位落在視窗中間三分之一,判成左緣對齊',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['F-md-right-select'],
+    apply: (src) => replaceOnce(src, /const box = element\?\.closest\(PLACEMENT_CONTAINER_SELECTOR\)\?\.getBoundingClientRect\(\)/, 'const box = null as DOMRect | null | undefined'),
+  },
+  {
+    id: 'popover-no-placement',
+    what: 'PopoverContent 不經共用擺放(左右都放不下只翻對側、欄位類選單不判 align)',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['V-popover', 'P-popover', ...F_END_IDS],
+    apply: (src) => replaceOnce(src, /enabled: !coverAnchor, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,/, 'enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,'),
+  },
+  {
+    id: 'dropdown-no-placement',
+    what: 'DropdownMenuContent 不經共用擺放(BL-352 前:左右都放不下只翻對側)—— 右鍵選單同一支',
+    file: 'components/DropdownMenu/dropdown-menu.tsx',
+    expectRed: ['V-dropdown', 'P-dropdown', 'V-context', 'P-context'],
+    apply: (src) => replaceOnce(src, /enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,\n(\s*)reference: \(\) => placementReferenceOf\(anchorRegistry, "dropdown-menu"\)/, (m, sp) => `enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding,\n${sp}reference: () => placementReferenceOf(anchorRegistry, "dropdown-menu")`),
+  },
+  {
+    id: 'submenu-no-placement',
+    what: 'DropdownMenuSubContent 不經共用擺放(BL-352 前)',
+    file: 'components/DropdownMenu/dropdown-menu.tsx',
+    expectRed: ['V-submenu', 'P-submenu'],
+    apply: (src) => replaceOnce(src, /enabled: true, side: OVERLAY_PREFERRED_PLACEMENT\.subMenu\.side,/, 'enabled: false, side: OVERLAY_PREFERRED_PLACEMENT.subMenu.side,'),
+  },
+  {
+    id: 'submenu-locked-no-align-offset',
+    what: '子選單改擺時只換 sideOffset、不換 alignOffset(side 被 Radix 鎖死,開在下方要靠 alignOffset 往下移)',
+    file: 'tokens/elevation/overlay-geometry.ts',
+    expectRed: ['P-submenu'],
+    apply: (src) => replaceOnce(src, /alignOffset: y == null \? 0 : Math\.round\(y - anchor\.top\),/, 'alignOffset: 0,'),
+  },
+  {
+    id: 'submenu-sticky-partial',
+    what: '子選單改擺時留著 Radix 預設 sticky="partial"(limitShift 把位移夾在 SubTrigger 上下緣之間 → 開在下方時貼死 SubTrigger、少了 8 的間距)',
+    file: 'components/DropdownMenu/dropdown-menu.tsx',
+    expectRed: ['P-submenu'],
+    apply: (src) => replaceOnce(src, /sticky=\{placement \? "always" : undefined\}/, 'sticky={undefined}'),
+  },
+  {
+    id: 'hovercard-no-placement',
+    what: 'HoverCardContent 不經共用擺放(BL-352 前)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['V-hovercard', 'P-hovercard'],
+    apply: (src) => replaceOnce(src, /enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,\n(\s*)reference: \(\) => placementReferenceOf\(anchorRegistry, "hover-card"\)/, (m, sp) => `enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding,\n${sp}reference: () => placementReferenceOf(anchorRegistry, "hover-card")`),
+  },
+  {
+    id: 'tooltip-no-placement',
+    what: 'TooltipContent 不經共用擺放(BL-352 前)',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['V-tooltip', 'P-tooltip'],
+    apply: (src) => replaceOnce(src, /enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,\n(\s*)reference: \(\) => placementReferenceOf\(registry, "tooltip"\)/, (m, sp) => `enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding,\n${sp}reference: () => placementReferenceOf(registry, "tooltip")`),
+  },
+  {
+    id: 'hovercard-padding-12',
+    what: 'HoverCard 碰撞邊距改回 12(BL-352 前的值)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['E-hovercard-edge'],
+    apply: (src) => replaceOnce(src, /avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached/, 'avoidCollisions = true, collisionPadding = 12, hideWhenDetached'),
+  },
+  {
+    id: 'submenu-padding-zero',
+    what: '子選單不傳碰撞邊距(BL-352 前 = Radix 預設 0,貼死視窗邊)',
+    file: 'components/DropdownMenu/dropdown-menu.tsx',
+    expectRed: ['E-submenu-bottom'],
+    apply: (src) => replaceOnce(src, /alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING, avoidCollisions = true, \.\.\.props \}, ref\) => \{/, 'alignOffset = 0, collisionPadding = 0, avoidCollisions = true, ...props }, ref) => {'),
+  },
+]
+
+const HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
+import { Select } from '@/design-system/components/Select/select'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+
+const STATUS = [{ value: 'todo', label: '待處理' }, { value: 'doing', label: '進行中' }, { value: 'done', label: '已完成' }]
+const REGIONS = [{ value: 'tw', label: '台灣' }, { value: 'jp', label: '日本' }, { value: 'us', label: '美國' }]
+// 名字 + 信箱(兩行列):選單跟內容長寬,比欄位寬(BL-352 evidence[2] 的 378 / 354)
+const PEOPLE = [
+  { name: '王小明', description: 'xiaoming.wang@product-design-team.example.com' },
+  { name: '陳怡君', description: 'yijun.chen@product-design-team.example.com' },
+  { name: '林志豪', description: 'zhihao.lin@product-design-team.example.com' },
+]
+// 不包 <Field>:Field 的根也掛 data-field-mode,量的要是欄位外框(= 選單的錨點)本身
+const field = (label, node, probe, style) => (
+  <div data-probe={probe} style={{ display: 'flex', flexDirection: 'column', gap: 4, ...style }}>
+    <span>{label}</span>{node}
+  </div>
+)
+const right = { alignItems: 'flex-end' }
+function FieldsDialog({ width }) {
+  if (width === 'md') return (
+    <Dialog open>
+      <DialogContent width="md" aria-describedby={undefined}>
+        <DialogHeader><DialogTitle>篩選</DialogTitle></DialogHeader>
+        <DialogBody>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            {field('狀態', <Select options={STATUS} value={null} width={120} />, 'md-select')}
+          </div>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  )
+  return (
+    <Dialog open>
+      <DialogContent width="xl" aria-describedby={undefined}>
+        <DialogHeader><DialogTitle>任務詳情</DialogTitle></DialogHeader>
+        <DialogBody>
+          <div style={{ display: 'flex', gap: 24 }}>
+            <div data-col="left" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {field('狀態', <Select options={STATUS} value={null} width={120} />, 'left-select')}
+              {field('截止日', <DatePicker value={null} width={140} />, 'left-date')}
+              {field('開會時間', <TimePicker value={null} width={110} />, 'left-time')}
+            </div>
+            <div data-col="right" className="w-72" style={{ display: 'flex', flexDirection: 'column', gap: 12, flexShrink: 0 }}>
+              {field('Assignees', <PeoplePicker people={PEOPLE} value={[]} />, 'pp-multi')}
+              {field('Reporter', <PeoplePicker people={PEOPLE} value={null} />, 'pp-single')}
+              {field('狀態', <Select options={STATUS} value={null} />, 'select-fill')}
+              {field('截止日', <DatePicker value={null} />, 'date-fill')}
+              {field('優先', <Select options={STATUS} value={null} width={120} />, 'select-narrow', right)}
+              {field('地區', <Combobox options={REGIONS} value={[]} width={120} />, 'combobox-narrow', right)}
+              {field('到期', <DatePicker value={null} width={140} />, 'date-narrow', right)}
+              {field('期間', <DatePicker.Range value={[null, null]} width={200} />, 'range-narrow', right)}
+              {field('時間', <TimePicker value={null} width={110} />, 'time-narrow', right)}
+            </div>
+          </div>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  )
+}
+// 錨點用 data-anchor 標(不給 id:子選單的 SubTrigger 給了 id 會蓋掉 Radix 配的 id,SubContent 的 aria-labelledby 就指不到它)
+const anchorStyle = (vw, y = 200) => ({ position: 'fixed', left: vw / 2 - 40, top: y, width: 80, height: 32 })
+const rows = (n) => Array.from({ length: n }, (_, i) => <div key={i} style={{ padding: '4px 12px' }}>第 {i + 1} 列說明文字</div>)
+function SideScene({ family, vw }) {
+  if (family === 'popover') return (
+    <Popover open>
+      <PopoverTrigger asChild><button data-anchor="" style={anchorStyle(vw)}>開</button></PopoverTrigger>
+      <PopoverContent side="right" width={300} data-probe="content" onOpenAutoFocus={(e) => e.preventDefault()}>{rows(3)}</PopoverContent>
+    </Popover>
+  )
+  if (family === 'dropdown') return (
+    <DropdownMenu open modal={false}>
+      <DropdownMenuTrigger asChild><button data-anchor="" style={anchorStyle(vw)}>選單</button></DropdownMenuTrigger>
+      <DropdownMenuContent side="right" minWidth={300} data-probe="content"><DropdownMenuItem>重新命名</DropdownMenuItem><DropdownMenuItem>移動</DropdownMenuItem></DropdownMenuContent>
+    </DropdownMenu>
+  )
+  if (family === 'submenu') return (
+    <DropdownMenu open modal={false}>
+      <DropdownMenuTrigger asChild><button style={{ ...anchorStyle(vw, 60) }}>選單</button></DropdownMenuTrigger>
+      <DropdownMenuContent align="center" minWidth={200}>
+        <DropdownMenuItem>重新命名</DropdownMenuItem>
+        <DropdownMenuSub open>
+          <DropdownMenuSubTrigger data-anchor="">移動到</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent data-probe="content" style={{ minWidth: 300 }}><DropdownMenuItem>專案 A</DropdownMenuItem><DropdownMenuItem>專案 B</DropdownMenuItem></DropdownMenuSubContent>
+        </DropdownMenuSub>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+  if (family === 'hovercard') return (
+    <HoverCard open>
+      <HoverCardTrigger asChild><button data-anchor="" style={anchorStyle(vw)}>王小明</button></HoverCardTrigger>
+      <HoverCardContent side="right" data-probe="content" style={{ width: 300 }}>{rows(3)}</HoverCardContent>
+    </HoverCard>
+  )
+  if (family === 'tooltip') return (
+    <Tooltip open>
+      <TooltipTrigger asChild><button data-anchor="" style={anchorStyle(vw)}>說明</button></TooltipTrigger>
+      <TooltipContent side="right" data-probe="content" style={{ width: 300, maxWidth: 'none' }}>這一段提示很長,寬 300,左右兩側都放不下時要改開在下方</TooltipContent>
+    </Tooltip>
+  )
+  if (family === 'context') return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild><div id="region" style={{ position: 'fixed', left: 40, top: 120, width: vw - 80, height: 200, outline: '1px solid' }}>檔案清單</div></ContextMenuTrigger>
+      <ContextMenuContent minWidth={300} data-probe="content"><DropdownMenuItem>開啟</DropdownMenuItem><DropdownMenuItem>重新命名</DropdownMenuItem></ContextMenuContent>
+    </ContextMenu>
+  )
+  return null
+}
+function EdgeScene({ which, vw, vh }) {
+  if (which === 'hovercard') return (
+    <HoverCard open>
+      <HoverCardTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: vw - 60, top: 100, width: 50, height: 32 }}>王</button></HoverCardTrigger>
+      <HoverCardContent data-probe="content" style={{ width: 300 }}>{rows(3)}</HoverCardContent>
+    </HoverCard>
+  )
+  return (
+    <DropdownMenu open modal={false}>
+      <DropdownMenuTrigger asChild><button style={{ position: 'fixed', left: 40, top: 40, width: 80, height: 32 }}>選單</button></DropdownMenuTrigger>
+      <DropdownMenuContent align="start" minWidth={200}>
+        {['一', '二', '三', '四', '五'].map((n) => <DropdownMenuItem key={n}>項目{n}</DropdownMenuItem>)}
+        <DropdownMenuSub open>
+          <DropdownMenuSubTrigger data-anchor="">更多</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent data-probe="content">{Array.from({ length: 12 }, (_, i) => <DropdownMenuItem key={i}>子項目 {i + 1}</DropdownMenuItem>)}</DropdownMenuSubContent>
+        </DropdownMenuSub>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+function Scene() {
+  const [s, setS] = React.useState(null)
+  window.__scene = setS
+  if (!s) return <p id="idle">待命</p>
+  if (s.kind === 'dialog') return <FieldsDialog width={s.width} />
+  if (s.kind === 'side') return <SideScene family={s.family} vw={s.vw} />
+  if (s.kind === 'edge') return <EdgeScene which={s.which} vw={s.vw} vh={s.vh} />
+  if (s.kind === 'fits') return (
+    <Popover open>
+      <PopoverTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: 200, top: 200, width: 80, height: 32 }}>開</button></PopoverTrigger>
+      <PopoverContent side="right" width={300} data-probe="content" onOpenAutoFocus={(e) => e.preventDefault()}>{rows(3)}</PopoverContent>
+    </Popover>
+  )
+  return null
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><main id="ready"><Scene /></main></TooltipProvider>)
+`
+
+async function runChecks(page, { shotsDir = null, label = '' } = {}) {
+  const checks = []
+  const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
+  /** 等某個元素位置連續 3 個影格不動、沒有在播動畫 */
+  const settle = async (selector) => {
+    const ok = await page.waitForFunction((sel) => new Promise((res) => {
+      const el = document.querySelector(sel); if (!el) return res(false)
+      let last = '', same = 0
+      const tick = () => {
+        const r = el.getBoundingClientRect()
+        const moving = el.getAnimations({ subtree: true }).some((a) => a.playState === 'running')
+        const k = [r.left, r.top, r.width, r.height, el.getAttribute('data-align'), el.getAttribute('data-side')].join()
+        same = k === last && !moving ? same + 1 : 0; last = k
+        same >= 3 ? res(true) : requestAnimationFrame(tick)
+      }
+      tick()
+    }), selector, { timeout: WAIT_CAP_MS }).then((h) => h.jsonValue(), () => false)
+    if (!ok) throw new InstrumentError(`${selector} ${WAIT_CAP_MS}ms 內等不到靜止`)
+  }
+  const scene = async (s, viewport) => {
+    await page.setViewportSize(viewport)
+    await page.evaluate(() => window.__scene(null))
+    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+    await page.evaluate((x) => window.__scene(x), s)
+  }
+  const rect = (r) => ({ l: +r.left.toFixed(2), t: +r.top.toFixed(2), r: +r.right.toFixed(2), b: +r.bottom.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) })
+
+  // ── F / W / C:欄位類選單 ──
+  for (const row of FIELD_ROWS) {
+    await scene({ kind: 'dialog', width: row.dialog }, WIDE)
+    const probe = `[data-probe="${row.probe}"] > [data-field-mode]`
+    await page.waitForSelector(probe, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${row.id}:欄位 ${row.probe} 沒有出現`) })
+    await settle('[role="dialog"]')
+    const box = await page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.left + Math.min(24, r.width / 3), y: r.top + r.height / 2 } }, probe)
+    await page.mouse.click(box.x, box.y)
+    const menuSel = '[data-radix-popper-content-wrapper] > *'
+    await page.waitForSelector(menuSel, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${row.id}:點 ${row.probe} 之後選單沒有打開`) })
+    await settle(menuSel)
+    const m = await page.evaluate(({ sel, probe }) => {
+      const menu = document.querySelector(sel)
+      const field = document.querySelector(probe)
+      const dialog = field.closest('[role="dialog"]')
+      return { menu: menu.getBoundingClientRect().toJSON(), field: field.getBoundingClientRect().toJSON(), dialog: dialog.getBoundingClientRect().toJSON(), align: menu.getAttribute('data-align'), side: menu.getAttribute('data-side') }
+    }, { sel: menuSel, probe })
+    const menu = rect(m.menu), fieldR = rect(m.field), dialog = rect(m.dialog)
+    // 前提:這一列要量的「比欄位寬 / 不比欄位寬」真的成立(不然量的不是這件事)
+    if (row.wider && !(menu.w > fieldR.w + TOL)) throw new InstrumentError(`${row.id} 前提沒成立:選單(${menu.w})要比欄位(${fieldR.w})寬`)
+    if (!row.wider && !(menu.w <= fieldR.w + 0.5)) throw new InstrumentError(`${row.id} 前提沒成立:選單(${menu.w})不能比欄位(${fieldR.w})寬`)
+    const endOk = Math.abs(menu.r - fieldR.r) <= TOL
+    const startOk = Math.abs(menu.l - fieldR.l) <= TOL
+    const pass = row.want === 'end' ? endOk : row.want === 'start' ? startOk : endOk && startOk
+    check(row.id, row.control ? 'control' : 'contract',
+      `${row.what}:${row.want === 'end' ? '選單右緣 = 欄位右緣' : row.want === 'start' ? '選單左緣 = 欄位左緣' : '選單左右緣都 = 欄位'}`,
+      pass, { menu, field: fieldR, dialog, align: m.align, protrudes: +(menu.r - dialog.r).toFixed(2) })
+    if (shotsDir && row.id === 'F-xl-right-people-multi') {
+      mkdirSync(shotsDir, { recursive: true })
+      const clip = { x: Math.max(0, dialog.l - 16), y: Math.max(0, dialog.t - 16), width: Math.min(WIDE.width, dialog.r + 140) - Math.max(0, dialog.l - 16), height: Math.min(WIDE.height, Math.max(dialog.b, menu.b) + 16) - Math.max(0, dialog.t - 16) }
+      await page.screenshot({ path: join(shotsDir, `${label}-people-multi-dialog.png`), clip })
+      const tight = { x: Math.max(0, fieldR.l - menu.w - 24), y: Math.max(0, fieldR.t - 40), width: Math.min(WIDE.width - Math.max(0, fieldR.l - menu.w - 24), menu.w * 2 + 160), height: Math.min(WIDE.height - Math.max(0, fieldR.t - 40), menu.b - fieldR.t + 64) }
+      await page.screenshot({ path: join(shotsDir, `${label}-people-multi-closeup.png`), clip: tight })
+    }
+  }
+
+  // ── V / P:左右兩側都放不下 ──
+  for (const family of SIDE_FAMILIES) {
+    await scene({ kind: 'side', family, vw: SMALL.width }, SMALL)
+    if (family === 'context') {
+      await page.waitForSelector('#region', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('右鍵選單的觸發區沒有掛上') })
+      await page.mouse.click(SMALL.width / 2, 220, { button: 'right' })
+    }
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${family}:浮層沒有打開`) })
+    await settle('[data-probe="content"]')
+    const m = await page.evaluate(() => {
+      const c = document.querySelector('[data-probe="content"]')
+      const a = document.querySelector('[data-anchor]') ?? document.querySelector('[data-context-menu-anchor]')
+      return { c: c.getBoundingClientRect().toJSON(), a: a ? a.getBoundingClientRect().toJSON() : null, fallback: c.getAttribute('data-side-fallback'), visible: getComputedStyle(c).visibility !== 'hidden' }
+    })
+    if (!m.a) throw new InstrumentError(`${family}:找不到錨點`)
+    const c = rect(m.c), a = rect(m.a)
+    const gap = family === 'context' ? POINTER_GAP : GAP
+    // 前提:左右兩側真的都放不下(錨點那一側加間距到視窗邊扣邊距 < 浮層寬)
+    const spaceR = SMALL.width - VIEWPORT_EDGE_GAP - (a.r + gap), spaceL = a.l - gap - VIEWPORT_EDGE_GAP
+    if (!(spaceR < c.w && spaceL < c.w)) throw new InstrumentError(`${family} 前提沒成立:左右要都放不下(右 ${spaceR} / 左 ${spaceL} / 寬 ${c.w})`)
+    if (!(SMALL.height - VIEWPORT_EDGE_GAP - (a.b + gap) >= c.h)) throw new InstrumentError(`${family} 前提沒成立:下方要放得下(高 ${c.h})`)
+    const inside = m.visible && c.l >= VIEWPORT_EDGE_GAP - TOL && c.t >= VIEWPORT_EDGE_GAP - TOL && c.r <= SMALL.width - VIEWPORT_EDGE_GAP + TOL && c.b <= SMALL.height - VIEWPORT_EDGE_GAP + TOL
+    check(`V-${family}`, 'contract', `${FAMILY_NAMES[family]}:左右兩側都放不下 → 整塊在視窗內、離邊 ≥ ${VIEWPORT_EDGE_GAP}`, inside, { content: c, anchor: a, viewport: SMALL })
+    check(`P-${family}`, 'contract', `${FAMILY_NAMES[family]}:左右兩側都放不下、下方放得下 → 開在錨點下方、隔 ${gap}`,
+      Math.abs(c.t - (a.b + gap)) <= TOL && m.fallback === 'bottom', { content: c, anchor: a, fallback: m.fallback })
+  }
+
+  // ── E:碰撞邊距 8 ──
+  {
+    await scene({ kind: 'edge', which: 'hovercard', vw: 1280, vh: 720 }, { width: 1280, height: 720 })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('HoverCard 沒有打開') })
+    await settle('[data-probe="content"]')
+    const c = rect(await page.evaluate(() => document.querySelector('[data-probe="content"]').getBoundingClientRect().toJSON()))
+    const gapRight = +(1280 - c.r).toFixed(2)
+    check('E-hovercard-edge', 'contract', `HoverCard 貼視窗右緣 → 被推回、右緣離視窗 ${VIEWPORT_EDGE_GAP}(±0.5;BL-352 前 12)`, Math.abs(gapRight - VIEWPORT_EDGE_GAP) <= 0.5, { content: c, gapRight })
+  }
+  {
+    await scene({ kind: 'edge', which: 'submenu', vw: 1280, vh: 400 }, { width: 1280, height: 400 })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('子選單沒有打開') })
+    await settle('[data-probe="content"]')
+    const m = await page.evaluate(() => ({ c: document.querySelector('[data-probe="content"]').getBoundingClientRect().toJSON(), a: document.querySelector('[data-anchor]').getBoundingClientRect().toJSON() }))
+    const c = rect(m.c), a = rect(m.a)
+    if (!(a.t + c.h > 400)) throw new InstrumentError(`E-submenu-bottom 前提沒成立:子選單從 SubTrigger 上緣往下要超出視窗(上緣 ${a.t} + 高 ${c.h})`)
+    const gapBottom = +(400 - c.b).toFixed(2)
+    check('E-submenu-bottom', 'contract', `子選單往下超出視窗 → 被推回、下緣離視窗 ${VIEWPORT_EDGE_GAP}(±0.5;BL-352 前 0)`, Math.abs(gapBottom - VIEWPORT_EDGE_GAP) <= 0.5, { content: c, anchor: a, gapBottom })
+  }
+
+  // ── C:首選側放得下 → 照 Radix(右側、隔 8)──
+  {
+    await scene({ kind: 'fits' }, { width: 1280, height: 720 })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    await settle('[data-probe="content"]')
+    const m = await page.evaluate(() => ({ c: document.querySelector('[data-probe="content"]').getBoundingClientRect().toJSON(), a: document.querySelector('[data-anchor]').getBoundingClientRect().toJSON(), fallback: document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') }))
+    const c = rect(m.c), a = rect(m.a)
+    check('C-popover-fits', 'control', '首選側放得下 → 照 Radix:開在右側、左緣 = 錨點右緣 + 8,沒有 data-side-fallback', Math.abs(c.l - (a.r + GAP)) <= TOL && m.fallback == null, { content: c, anchor: a, fallback: m.fallback })
+  }
+  return checks
+}
+
+async function runVariant(page, label, mutate, opts) {
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
+  mutate?.assertApplied?.()
+  const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
+  try {
+    await page.addStyleTag({ content: STYLE })
+    const checks = await runChecks(page, opts)
+    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    return { label, checks }
+  } finally {
+    dispose()
+  }
+}
+
+function report({ label, checks }) {
+  console.log(`\n── ${label} ──`)
+  for (const c of checks) {
+    console.log(`  ${c.pass ? '✓' : '✗'} ${c.id.padEnd(26)} ${c.kind === 'control' ? '[對照] ' : ''}${c.title}`)
+    if (!c.pass) console.log(`      實得:${JSON.stringify(c.detail)}`)
+  }
+}
+const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
+const verdictRedLine = (red) => `\n✗ 浮層擺放:${red.length} 條不符(${red.join(' / ')})—— SSOT elevation.spec.md「擺放」`
+
+const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
+let browser
+try {
+  browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+  // 截圖用 2 倍像素(手機上看得清楚);版面以 CSS px 量,倍率不影響判定
+  const page = await (await browser.newContext({ viewport: WIDE, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 })).newPage()
+  const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
+  if (!SELFTEST) {
+    const result = await runVariant(page, `原始碼 = ${rootLabel}`, null, { shotsDir: SHOTS, label: SOURCE_ROOT === REPO_ROOT ? 'after' : 'before' })
+    report(result)
+    const red = redIds(result.checks)
+    if (red.length) {
+      console.log(verdictRedLine(red))
+      process.exitCode = 1
+    } else {
+      console.log(`\n✓ 浮層擺放:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
+    }
+  } else {
+    const baseline = await runVariant(page, '現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)', null)
+    report(baseline)
+    const problems = []
+    if (redIds(baseline.checks).length) {
+      console.log(verdictRedLine(redIds(baseline.checks)))
+      problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
+    }
+    const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
+    const covered = new Set()
+    for (const m of MUTANTS) {
+      const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
+      report(result)
+      const red = redIds(result.checks)
+      const want = [...m.expectRed].sort()
+      const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
+      if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
+      if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
+      if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
+      for (const id of red) covered.add(id)
+    }
+    const uncovered = contractIds.filter((id) => !covered.has(id))
+    if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
+    if (problems.length) {
+      console.log('\n✗ selftest:量具不可信 ——')
+      for (const p of problems) console.log(`  - ${p}`)
+      process.exitCode = 1
+    } else {
+      console.log(`\n✓ selftest:${MUTANTS.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
+    }
+  }
+} catch (error) {
+  if (error instanceof InstrumentError) {
+    console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
+    process.exitCode = 1
+  } else {
+    throw error
+  }
+} finally {
+  await browser?.close()
+}
