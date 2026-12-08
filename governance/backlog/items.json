@@ -5169,7 +5169,7 @@
       "kind": "user-directed",
       "rootCause": "tar-advisories-accepted-risk-until-2026-12-16",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "source": [
         {
           "date": "2026-12-02",
@@ -5196,7 +5196,8 @@
         "2026-12-05 wp/deps fd85a49e2:TAR_ADVISORY_DISPOSITIONS 再加 GHSA-9239(source 1251643)一列 accepted-risk,到期同為 2026-12-16(共 13 列;user 同日原話「同意」見 BL-212);每週上游檢查照舊,到期前上游沒動 → 閘照設計擋",
         "2026-12-06 0.1.0-beta.161(wp/deps f56d1b89):scripts/check-tar-upstream.mjs:36 基準 checkedOn 2026-12-06、:39 knownSevenLineFixes 清空(ph3c 已由修補層 7.5.24 真修)、:105 新 stale-accepted-row(本版清單某列的修正版 ≤ 現行修補層 → 紅);meta-test scripts/test-check-tar-upstream.mjs 六種注入各自紅、還原綠。2026-12-06 實查:tar 7.x 最新 7.5.24、8.x 8.1.3,npm latest / next-11 仍 ^7.5.22,12 則限期接受的修正版都只在 8.x",
         "2026-12-06 延期(wp/deps 415bd05d;user 逐字「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」,提案「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」):13 列 expiresOn → 2027-01-13。每週檢查照舊;提前警示由常數推導:手動執行 2027-01-06 起紅、每週一排程 2027-01-11 起紅(剩 2 天)。check-tar-upstream.mjs 自測與 scripts/test-check-tar-upstream.mjs 原本寫死 2026-12-09 / 12-08 / 12-17 / 12-03,改由常數最早到期日推導(含歷史列,同 checker 算法)+ 一行 assert;對照:舊自測放在新常數上紅在「離到期 7 天 → 紅:verdict」,新自測 13 格全過、meta-test 基準綠 + 六種注入各自紅",
-        "0.1.0-beta.161 deps 規格核對非必修(reports/deps-review.md 第 4 節 N1–N6;價值閘 recordOnly:①②③ 皆非,核對者原判「記錄、不修」,協調者 share 第二輪判記追蹤;ds161 d8ef7f26 重核):N1 stale-accepted-row 只看限期接受列(scripts/check-tar-upstream.mjs:95 迴圈只跑 accepted),scripts/lib/governance-dependency-bootstrap.mjs:398-402 註解寫「每一列」,8 列 exposure-0 只靠靜態夾具守;N2 發布後對照組 (f) 用「至少一則被指名、而且都在拿掉的列裡」判紅(scripts/verify-fresh-consumer-from-packed-release.mjs:636-640),單一過時列抓不到;N3 receipt 與閉包一致比的是同一個契約值的兩份複本(governance-dependency-bootstrap.mjs:1049-1051),加固:同時要求 installedOverlayReceipt.secondaryVersion 等於 npmRuntime.securityOverlay.secondaryVersion;N4 7.5.22「每一種政策都接受」也包含 DS 根目錄 package.json(範本有 scripts/test-setup-governance.mjs:534-541 守,根目錄沒有);N5 test-setup-governance.mjs:925 夾具註解仍寫「修補層 7.5.22」;N6 同檔 :1167-1168 的「對照」是常數斷言、不是突變,下次升修補層這一格不會自己證明該紅會紅"
+        "0.1.0-beta.161 deps 規格核對非必修(reports/deps-review.md 第 4 節 N1–N6;價值閘 recordOnly:①②③ 皆非,核對者原判「記錄、不修」,協調者 share 第二輪判記追蹤;ds161 d8ef7f26 重核):N1 stale-accepted-row 只看限期接受列(scripts/check-tar-upstream.mjs:95 迴圈只跑 accepted),scripts/lib/governance-dependency-bootstrap.mjs:398-402 註解寫「每一列」,8 列 exposure-0 只靠靜態夾具守;N2 發布後對照組 (f) 用「至少一則被指名、而且都在拿掉的列裡」判紅(scripts/verify-fresh-consumer-from-packed-release.mjs:636-640),單一過時列抓不到;N3 receipt 與閉包一致比的是同一個契約值的兩份複本(governance-dependency-bootstrap.mjs:1049-1051),加固:同時要求 installedOverlayReceipt.secondaryVersion 等於 npmRuntime.securityOverlay.secondaryVersion;N4 7.5.22「每一種政策都接受」也包含 DS 根目錄 package.json(範本有 scripts/test-setup-governance.mjs:534-541 守,根目錄沒有);N5 test-setup-governance.mjs:925 夾具註解仍寫「修補層 7.5.22」;N6 同檔 :1167-1168 的「對照」是常數斷言、不是突變,下次升修補層這一格不會自己證明該紅會紅",
+        "2026-12-08 每週上游檢查同族:12-07 新發 tar GHSA-5qxq / 343g(BL-212 round14),經 pacote 打得到、7.x 沒有修正版,處置待 user 原話;若同意,到期日比照其餘 13 列 2027-01-13"
       ],
       "order": 25,
       "orderReason": "你 2026-12-02 同意限期接受到 2026-12-16(條件:下游照樣能裝,已實證),2026-12-06 同意延到 2027-01-13;到期日前必須處理,否則閘自動擋",
@@ -5647,7 +5648,12 @@
         "2026-12-06 (a) 12-05 之後新通報:GitHub advisories API(npm,published / updated ≥ 12-05;對照 ≥ 12-04 回 13 則證明拿得到資料)新發只有 GHSA-9239(已在清單)、更新的 n8n / openlearnx 不在 DS / workspace 依賴樹;全新快取 npm audit --package-lock-only:DS 6fa5c6ff、workspace 74d638e、DS 161 維護後鎖檔各 24 筆,全部已知。協調者讀回 PR #189 run 47627429168(6fa5c6ff)43 個 job 的安裝 / 稽核步驟 0 紅",
         "2026-12-06 (b) 12-16 到期擋點(讀程式;today = UTC 日期,2026-12-17 00:00 UTC 起):判定點 scripts/lib/governance-dependency-bootstrap.mjs:536,只有 enforce 政策擋(:77-83)。擋:DS PR CI 每個 job 的 setup:dependencies(ci.yml 41 個 job 中 39 個各一行 `npm run --silent setup:dependencies`(第一個在 :40-41;重數:js-yaml 解析 ci.yml、數 steps[].run 含不帶 --vulnerability-policy 的 setup:dependencies 的 job,HEAD 與 6fa5c6ff 都是 jobs=41 / 39;原寫「38 處」少數一個,規格核對必修 2) → scripts/setup-authority-governance.mjs:152 預設 enforce)、Verify fresh consumer(消費端 setup:all)、release.yml:104 / release-recover.yml:128 / changeset-version.yml:53 / mirror-to-published-template.yml:89 / deploy-storybook.yml:59、main 排程(a11y-and-size / verify-published-consumer / governance-harnesses 每日、composition-fidelity 12-17、focus-deep-gates 12-22、packaging-canary 12-21、visual-regression 12-23)、下游 setup:all(workspace scripts/setup-governance.mjs:561/588 → bootstrap :1640 enforce → :515,13 則含 ph3c)。不擋:參考樹安裝 / protected-base verifier(ci.yml:769 / 970 / 1084 / 3946 report-* 政策)、下游 PR 稽核(workspace .github/workflows/audit.yml:27 只 npm ci --ignore-scripts)、下游升級(scripts/verify-upgrade-evidence.mjs:783-861 diffAuditFindings 只擋新引入,不讀到期日)。提前警示:packaging-canary tar-upstream 2026-12-14(一)起紅(check-tar-upstream.mjs:41 / :118-120)",
         "2026-12-06 延期(user 逐字,協調者轉達):「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」,回覆提案「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」(那 13 則 = TAR_ADVISORY_DISPOSITIONS 12 列 accepted-risk + 歷史列 7.5.22 的 ph3c)。wp/deps 415bd05d:scripts/lib/governance-dependency-bootstrap.mjs 13 列 expiresOn 2026-12-16 → 2027-01-13,userQuote 與 quoteSource 前段不動、延期原話接在 quoteSource 後段(TAR_ACCEPTED_RISK_EXTENSION_2026_12_06);證據檔 governance/planning/2026-12-02-tar-advisories-evidence.md「round13」。兩面對照(正式 evaluator、真稽核輸出):DS 7.5.24 與下游 7.5.22 在 2026-12-17T00:00:01Z、2027-01-13T23:00Z 放行(24 筆),2027-01-14T00:00:01Z 擋 12 / 13 則 accepted-risk-expired(下游多 ph3c);延期前程式(0efb2bfb)在 2026-12-17 擋 12 / 13 則。(b) 擋點地圖照舊、日期整體 +28 天:2027-01-14(四)00:00 UTC 起擋",
-        "user 2026-12-08 原話(逐字,協調者轉達):「tar 那題目我同意」,回覆的提案:「tar 又出了兩則安全公告(跟 12/3 那兩則同一個毛病:遇到被竄改的套件檔,安裝程序會記憶體爆掉當掉,不會執行程式),同不同意比照前幾次,限期接受到 2027/1/13,到期自動擋下。你回「同意」或「不同意」就好」→ wip/deps f5ee390b(+ 30735192 補 template lock):TAR_ADVISORY_DISPOSITIONS 加 source 1251785 / 1251786 accepted-risk 兩列(到期 2027-01-13)+ test-setup-governance 夾具"
+        "user 2026-12-08 原話(逐字,協調者轉達):「tar 那題目我同意」,回覆的提案:「tar 又出了兩則安全公告(跟 12/3 那兩則同一個毛病:遇到被竄改的套件檔,安裝程序會記憶體爆掉當掉,不會執行程式),同不同意比照前幾次,限期接受到 2027/1/13,到期自動擋下。你回「同意」或「不同意」就好」→ wip/deps f5ee390b(+ 30735192 補 template lock):TAR_ADVISORY_DISPOSITIONS 加 source 1251785 / 1251786 accepted-risk 兩列(到期 2027-01-13)+ test-setup-governance 夾具",
+        "2026-12-08 0.1.0-beta.162 PR #190 CI 第 1 輪(run 47969647319,head 9c0b3fa2)84 個 job 有 83 個停在「Install locked dependencies once」:GOV-DEPENDENCY-BOOTSTRAP-001 not-in-allowlist:GHSA-5qxq-cgm8-6j7r(high <8.0.0); not-in-allowlist:GHSA-343g-5v7x-x325(high <8.0.0)。兩則 2026-12-07T15:34Z 發布,registry source 1251785 / 1251786,tar <8.0.0 → 8.0.0,CWE-400 / 407",
+        "2026-12-08 round14 實跑(wip/deps 06d18b27,governance/planning/2026-12-02-tar-advisories-evidence.md「round14」):經 npm 11.19.0 真 pacote,通報原文的 symlink / hardlink 示範被 pacote 略過(76 MiB 通過);同一個落點換成一般檔帶 linkpath(PAX / GNU 'K')在 7.5.22 / 7.5.24 都 OOM 中止(heap 512 MB:671–689 MiB;預設 heap:2,778–4,213 MiB);正常封存全過、tar 8.1.5 直解 56–57 MiB。比照 98v3 / xm6h 判打得到 → accepted-risk 要 user 原話。registry 讀回 2026-12-08:tar 7.x 最新 7.5.24、npm 12.2.3 / 11.21.3 仍宣告 tar ^7.5.22,沒有工程替代路",
+        "2026-12-08 兩面對照(正式 evaluator、治理版 npm 全新快取 npm audit --package-lock-only):DS 01bac82a(7.5.24)、workspace main c5e027a33(DS 161、7.5.22)、範本鏡像(DS 兩包換已發布的 161)現行程式都只擋 5qxq / 343g(與 CI 那句逐字同);同一份報告注入兩列 → 24 / 24 / 1 筆全放行。patch(notes/b162/reports/deps-bl212-accepted-risk.patch)填測試佔位原話後:三份今天與 2027-01-13T23:00Z 放行、2027-01-14T00:00:01Z 擋 14 / 15 / 14 則;不填原話 → awaiting-user-decision 擋、test-setup-governance 紅",
+        "2026-12-08 12-06 之後新通報(GitHub advisories API,npm;對照查詢 published = 2026-12-05 回 GHSA-9239 證明拿得到資料):published ≥ 12-06 共 5 則(tar 這兩則 + whatsapp-api-js / express-restify-mongoose / unzipper),updated ≥ 12-06 另 3 則(node-forge / probe-image-size / @frontmcp/adapters);這 6 個套件在 DS / workspace / 範本鏡像三份鎖檔都沒有",
+        "2026-12-08 下游(照 evidence[13] 擋點地圖;這次是新通報、12-07 15:34Z 起即擋,不是到期):擋 = DS PR CI 的 setup:dependencies(實測 83/84)、Verify fresh consumer、發版 workflow、main 排程、下游本機 setup:all(workspace main c5e027a33 用 161 程式判定擋在同一句);不擋 = workspace Audit(12-07 16:18Z 之後 4 次 push / PR run 全 success,只 npm ci --ignore-scripts)、下游升級差集(base 與候選都有這兩則 → 繼承)。解法只有 DS 發版帶這兩列、workspace 再升級"
       ]
     },
     {
@@ -6037,7 +6043,8 @@
         "user 2026-12-03 DS 對話(問題逐字「BL-219:要不要在 AI 面板的 Storybook 加一則「只給量測用」的入口鈕探針範例?…」)選「加這則範例 (Recommended)」= exact target + choice 核准(探針範例 UrlRegistryDemoFabProbe + _fab-click-probe.tsx)",
         "0.1.0-beta.160:agent-panel.stories.tsx UrlRegistryDemoFabProbe(test-only)+ components/AgentPanel/_fab-click-probe.tsx(探針唯一住處);index.json 讀得到 design-system-components-agentpanel-展示--url-registry-demo-fab-probe。本機兩面:正常點 2/2 打開、拖 40px 放回沒開(最遠 57px)、透明 div 蓋住沒開(最上層 div)(reports/overlay-impl.md)",
         "落地路徑:子代理在副本 commit 時被核准閘的 shell 判定擋下(BL-222);user 核准後協調者 commit 仍兩次被擋(EXACT_UI_UX_TARGET_BINDING_MISSING → UNKNOWN_POTENTIAL_UI_UX_DECISION)—— 閘檔頭寫明 shell 寫入受管檔沒有任何 transcript 能放行、產品檔一律走 Edit / Write;協調者改以 Edit / Write 在 ds160 落地(與副本逐字相同,cmp 驗)",
-        "workspace 轉述 owner 原話(2026-12-08,逐字;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-08-workspace-fab-entry.md):UP-41 探針(github.io)「入口都沒開，放開位移大概20px,移動大概0-2次」。DS 判讀:入口鈕放開位移 ≥ 8px 即算拖曳、吞 click(agent-panel-fab.tsx onUp 以放開點補算;門檻 lib/drag-visual.ts:330 DRAG_ACTIVATION_DISTANCE_PX = 8),20px 與 10/10 沒開吻合 → 直接原因 = owner 那台在 github.io 收到的放開位置離按下約 20px。12/3「誤判拖曳已排除」用的是 Netlify 預覽站比較頁，不涵蓋 github.io,此條排除只對 Netlify 成立。待 owner 提供:探針紀錄框截圖、DS Netlify 同一則探針對照、輸入裝置"
+        "workspace 轉述 owner 原話(2026-12-08,逐字;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-08-workspace-fab-entry.md):UP-41 探針(github.io)「入口都沒開，放開位移大概20px,移動大概0-2次」。DS 判讀:入口鈕放開位移 ≥ 8px 即算拖曳、吞 click(agent-panel-fab.tsx onUp 以放開點補算;門檻 lib/drag-visual.ts:330 DRAG_ACTIVATION_DISTANCE_PX = 8),20px 與 10/10 沒開吻合 → 直接原因 = owner 那台在 github.io 收到的放開位置離按下約 20px。12/3「誤判拖曳已排除」用的是 Netlify 預覽站比較頁，不涵蓋 github.io,此條排除只對 Netlify 成立。待 owner 提供:探針紀錄框截圖、DS Netlify 同一則探針對照、輸入裝置",
+        "user 2026-12-08 DS 對話原話(逐字):「探針的問題，netlify 都正常，github 那邊就是都沒開然後放開位移20px,後來比較沒有定點點擊後其中一次有打開是移動了四次,最遠14px,放開移動3px」。DS 判讀:不動地點一下,github.io 上按下與放開的位置差約 20px → 入口鈕照設計判成拖曳(放開位移 ≥ 8,lib/drag-visual.ts:330)不開;刻意移動後放開點剛好離按下點 3px → 判成點擊、打開 —— 同一台電腦在 Netlify 正常,所以 20px 不是手的移動,是那台在 github.io 收到的座標跳了。嫌疑(推論,待取證):Chrome 依網域記住的縮放、只在 github.io 生效的擴充功能;已請 user 比對紀錄框第一行(瀏覽器版本 / 視窗 / DPR)兩站差異、在 github.io 按 Cmd+0 重設縮放後再點、用無痕視窗再點"
       ]
     },
     {
@@ -8806,7 +8813,7 @@
       "id": "BL-316",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "eae977678",
       "rootCause": "data-table-undraggable-row-handle-blind-box",
       "title": "表格列「不能搬」改成 B:滑過出停用的拖曳把手、滑上去說明原因;⋯ 選單的上移 / 下移 / 移到…照樣列出、停用、帶同一句原因(把 data-table.spec.md:661「getRowCanDrag 回 false 的列不列搬移項」改成與 tree-view.spec.md:476 一致)—— user 2026-12-07 定案(目標 0.1.0-beta.162;BL-257 (a) 衍生)",
@@ -8823,14 +8830,50 @@
         {
           "source": 0,
           "sentence": "可以照你建議，但是b其實也是可以在選單出現移動的選項同時 disable並在hover選原因吧？",
-          "state": "open",
-          "reason": "0.1.0-beta.162 實作:DataTable 把手停用 + 滑過原因(同 data-table.spec.md:656 排序中的畫法);⋯ 選單搬移項照列、停用、帶同一句原因(data-table.spec.md:661 改成與 tree-view.spec.md:476 一致);產品要給原因的字,getRowCanDrag 只回能不能搬 → 新參數(工程)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:656",
+              "anchor": "把手照樣滑過出現、停用(`aria-disabled`、半透明、不能拖起)、滑上去 Tooltip 說原因"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:660",
+              "anchor": "**⋯ 選單的搬移項照列、每一項停用、帶同一句原因**"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:1853",
+              "anchor": "const wrapped = !canDrag ? ("
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:4277",
+              "anchor": "這一列本身不能搬:原因先於排序"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:511",
+              "anchor": "getRowDragDisabledReason?: (row: TData) => string | undefined"
+            }
+          ],
+          "reason": "前半「可以照你建議」= 核准 B:把手停用 + 滑過說原因(spec:656、tsx:1853);後半選單搬移項照列、停用、滑過出原因(spec:660、tsx:4277;停用項做法照 dropdown-menu.spec.md 停用項的原因);原因的字由產品給 = 新參數 getRowDragDisabledReason(tsx:511),不傳念 labels.rowDragDisabledReason",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-316 實作;Opus 5.5 claude-opus-5-5,2026-12-08):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch2.md 第一張表第 1、2 列"
+          }
         },
         {
           "source": 0,
           "sentence": "所以沒啥代價？",
-          "state": "open",
-          "reason": "問句;協調者以既有規範回答(dropdown-menu.spec.md:235 disabledReason:方向鍵停得到、停到出原因、讀屏念;tree-view.spec.md:476)。剩手機點一下看原因 = 全 DS 共同,併 BL-006。隨第 1 句一起在 162 落地"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:660",
+              "anchor": "手機點一下看原因 = 全 DS 共同,併 BL-006"
+            }
+          ],
+          "reason": "問句,不升格成 user 拍板;答案隨第 1 句落地並記在規格:鍵盤到不了把手的那一半由 ⋯ 停用項補上(方向鍵停得到、停到出原因、讀屏念 —— dropdown-menu.spec.md 停用項的原因),手機點一下看原因是全 DS 共同、併 BL-006(spec:660 同段)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-316 實作;Opus 5.5 claude-opus-5-5,2026-12-08):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch2.md 第一張表第 1、2 列"
+          }
         }
       ],
       "evidence": [
@@ -8838,8 +8881,12 @@
         "協調者判定上頁(2026-12-07):DS 的把手滑過才出現(data-table.spec.md:650「只在滑過時出現,鍵盤焦點不帶出」、:652「真實移動才顯」;協調者原引 :651 是合回前行號),getRowCanDrag 回 false 的列滑過什麼都不出、外觀跟一般列一樣(data-table.spec.md:660)= user 2026-12-06 說的拆盲盒情境(item-anatomy.spec.md:1006 原話;該條範圍寫列尾後綴 :1009,套到把手屬 M8 外推,所以問、不自行套用);停用列例外 item-anatomy.spec.md:1007",
         "現況:data-table.spec.md:656 排序中 → 把手停用 + Tooltip;:661「停用一律帶原因」講的是 ⋯ 選單的搬移項",
         "2026-12-07 核對者 page-review.md 12.4 修題:A / B 各補我們自己的先例(子列沒開 / 排序中,同在 data-table.spec.md:656);B 的代價寫全(:650 鍵盤到不了把手、:661 ⋯ 選單不列這幾列的搬移項,原因只有滑鼠看得到);題目收成「要不要套用 12-06 的擔心」並寫明世界級是 A;A 行拿掉 Adobe(它不能搬的列是整列停用 = C)",
-        "2026-12-07 user 回覆後協調者改題為已定案:askUser 拿掉、kind 改 user-directed(定案待做,不再進決策題)、目標 0.1.0-beta.162"
-      ]
+        "2026-12-07 user 回覆後協調者改題為已定案:askUser 拿掉、kind 改 user-directed(定案待做,不再進決策題)、目標 0.1.0-beta.162",
+        "0.1.0-beta.162 wip/bl316 b7678acc(+ 8b0e7985 規則出處重蓋雜湊、60a43c53 i18n README 鍵清單):getRowCanDrag 回 false 的列把手照樣滑過出現、停用(aria-disabled、半透明、不掛拖曳)、滑上去 Tooltip 與讀屏名念原因(data-table.tsx RowDragHandle disabledReason;同排序中的畫法);DS 自動補的 ⋯ 照畫,上移 / 下移 / 移到… 全部停用帶同一句(itemsFor 的鎖定分支,DropdownMenuItem disabledReason);新選填參數 getRowDragDisabledReason(row) => string | undefined,不傳或回空字串 = labels.rowDragDisabledReason(預設「這一列無法移動」);規格 data-table.spec.md:656「Sort × Drag 互斥」、:660「產品自己的規則」(a)、:661「點得到的替代路徑」;命名三重 test props-naming.md「逐列函式」",
+        "閘 data-table-invariants T11 改量停用帶原因(產品給 / 表格預設兩趟;量測頁 lockReason 參數):b7678acc 建置 exit 0(702 項全綠);同一支新閘量修前建置(9c0b3fa2 原始碼 + 新範例檔)exit 1,只紅 T11 兩趟 ——「鎖定的列滑過 5 秒內沒有把手;有 ⋯ 的列少 SHOP-102」,T11 對照組與落點趟、其餘 699 項綠;報告 tmp/wip-2026-11-25-backup/notes/b162/reports/bl316-impl.md",
+        "前後截圖 tmp/wip-2026-11-25-backup/notes/b162/reports/bl316-shots/(before-1/2、after-1/2/3:滑過鎖定列、鍵盤開 ⋯ 停到停用項、滑鼠滑過停用項)"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-317",
@@ -9474,6 +9521,22 @@
       "evidence": [
         "grep -n consumer-report scripts/lib/defense-health.mjs scripts/release-orchestrator.mjs 0 行(2026-12-08,b162-ledger 0598711b);governance/backlog/items.json kind consumer-report 81 項、done 72、未結 4",
         "governance/planning/2026-12-08-goal-coverage-plan.md 第 1 段第 8 塊「做出來的東西是對的」缺 ②「下游產品回報的問題沒有趨勢讀數」、2.0 G-18 待辦「沒有」;goal-coverage.json 的 G-18 指向本項(價值閘 ③:目標原話 BL-313 source[0]「確保產出品質如期完美完整」由上往下拆出的缺口,每個缺口要有一項未結待辦接手)"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-351",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "calendar-detail-popover-horizontal-overflow",
+      "valueGate": "①",
+      "title": "行事曆事件詳情浮層左右兩側都放不下時整塊跑出視窗:週 / 日檢視的寬事件(全天長條、日檢視的時段方塊)在 1366×768、1440×700 也被切掉一大半(日檢視左緣 −347);月檢視 768 寬、手機 390 寬同樣溢出",
+      "suggestion": "照 Popover 規格「Viewport 邊距 canonical」(popover.spec.md:34,浮層離視窗邊至少 8、定位自動推開):右側放不下翻左、左側也放不下時推回視窗內(會蓋住被點的那一段),上下同理;先判修在 Popover 本體(所有錨定在左右側的浮層都適用)還是只修行事曆詳情,並在 calendar.spec.md「事件詳情浮層」位置段補上兩側都放不下的那一格(M5 狀態疊加)。加瀏覽器閘:月 / 週 / 日 × 390、768、1024×600、1280×600、1366×768、1440×700,每個檢視取四角與中間的事件點開,詳情四邊都在視窗內(含 8 邊距);兩面對照 = 修前同一支閘指名溢出的那幾筆",
+      "evidence": [
+        "user 2026-12-08 原話:「螢幕小的時候，事件popover感覺很容易溢出」(同日稍早也問「行事曆事件點開的詳情好像很容易溢出視窗外面…這應該本來就是popover的SSOT?」)",
+        "2026-12-08 協調者本機 Storybook 實測(pkg/b162 36a4f887 的範例,Playwright):6 種視窗 × 3 個檢視共點開 80 多筆,溢出的全部是左右方向:日檢視「v2.0 發布週」各尺寸左緣 −345、「Q3 規劃工作坊」1366×768 左緣 −347 右緣 85;週檢視「v2.0 發布週」1440×700 左緣 −155;月檢視 768×1024「每日站會」右緣 871(視窗 768);390×844 寬 358 仍右緣 429。高度方向沒有溢出(420 高時內文會捲)。截圖 notes/b162/reports/calpos-shots/",
+        "協調者先前只量了月檢視兩筆就回覆 user「都留在畫面內」,範圍不足,已向 user 更正"
       ],
       "verifiedAt": "84eb821f7"
     }
