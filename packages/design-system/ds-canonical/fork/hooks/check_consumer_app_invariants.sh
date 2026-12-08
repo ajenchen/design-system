@@ -15,7 +15,8 @@
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:1aa75fb68066
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」 sha:3e3b9b6e0abe
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」 sha:0caba9cfe7f6
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}`」 sha:546a6bd720de
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}`」 sha:c12ec3c674a5
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Shared layers**(只在產品 repo 登記過的共用層,`governance/shared-workspaces.json`)`packages/**/*.stories.tsx` | `Packages/{name}/{Page Purpose}`」 sha:c12ec3c674a5
 # @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`,禁混雜不同 field height」 sha:7dabef4767ab
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「分組標題帶總數時 = **標題靠左、純數字靠右**(space-between,即 suffix slot 位置 `ml-auto`)」 sha:7fc9a87ce698
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Row primitives 必須共用的規格 「(1) chevron = **title 後的 suffix inline action**(非 prefix、非獨立按鈕群)」 sha:7fc9a87ce698
@@ -29,7 +30,7 @@ source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
   exit 70
 }
 # 產品登記過的共用層(BL-153):r1–r3 的範圍判斷用 governance_in_shared_workspace;r4 對共用層的 story title 見 r4 前的
-# SHARED_STORY_TITLE_PREFIX(命名空間待 user 定名,現在只擋冒用 Apps/)
+# SHARED_STORY_TITLE_PREFIX(Packages/<名>/;冒用 Apps/ 或其他前綴都擋)
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
   printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: shared-workspace resolver unavailable\n' >&2
   exit 70
@@ -754,11 +755,9 @@ fi
 exit 0
 }
 
-# 登記過的共用層(packages/<名>,governance/shared-workspaces.json;BL-153)裡的 story title 要以什麼開頭。
-# 命名空間待 user 定名(rules/story-rules.md「Title 命名」只定 app 與 DS 兩列,兩列取法不同,推不出唯一答案):
-#   'Packages/{name}/'(同 apps/<名> → Apps/<名>/ 的取法)/ '{name}/'(同 DS 以套件名當第一層)/ 'Shared/{name}/'(登記檔的概念名);
-#   {name} = packages/ 之後那一段。user 選定後只改下面這一行;空字串 = 還沒定,只擋冒用 Apps/(最低防線,任何一個選項都成立)。
-SHARED_STORY_TITLE_PREFIX=''
+# 登記過的共用層(packages/<名>,governance/shared-workspaces.json;BL-153)裡的 story title 要以什麼開頭;{name} = packages/ 之後那一段。
+# 出處:rules/story-rules.md「Title 命名」Shared layers 列,照 apps/<名> → Apps/<名>/ 的取法推得(AI 推導 2026-12-08,不是 user 拍板)。
+SHARED_STORY_TITLE_PREFIX='Packages/{name}/'
 
 r4_app_story_title() {
 set -uo pipefail
@@ -802,26 +801,14 @@ if [ -n "$SHARED_WORKSPACE" ]; then
   SHARED_NAME="${SHARED_WORKSPACE#packages/}"
   # title 的值:去掉 `title:`、前導空白與開頭引號
   TITLE_VALUE=$(printf '%s' "$TITLE_LINE" | sed -E "s/^title:[[:space:]]*['\"\`]//")
-  SHARED_PROBLEM=''
+  SHARED_EXPECTED=$(printf '%s' "$SHARED_STORY_TITLE_PREFIX" | sed "s/{name}/${SHARED_NAME}/g")
   case "$TITLE_VALUE" in
     Apps/*)
       SHARED_PROBLEM="Apps/<名>/ 是 app 的命名空間;共用層 ${SHARED_WORKSPACE} 的 story 冒用它,會混進某個 app 的側欄分組、和那個 app 的 story 撞 id"
       ;;
+    "$SHARED_EXPECTED"*) exit 0 ;;
+    *) SHARED_PROBLEM="共用層 ${SHARED_WORKSPACE} 的 story title 必須以 ${SHARED_EXPECTED} 開頭" ;;
   esac
-  SHARED_EXPECTED=''
-  [ -n "$SHARED_STORY_TITLE_PREFIX" ] && SHARED_EXPECTED=$(printf '%s' "$SHARED_STORY_TITLE_PREFIX" | sed "s/{name}/${SHARED_NAME}/g")
-  if [ -z "$SHARED_PROBLEM" ] && [ -n "$SHARED_EXPECTED" ]; then
-    case "$TITLE_VALUE" in
-      "$SHARED_EXPECTED"*) ;;
-      *) SHARED_PROBLEM="共用層 ${SHARED_WORKSPACE} 的 story title 必須以 ${SHARED_EXPECTED} 開頭" ;;
-    esac
-  fi
-  [ -z "$SHARED_PROBLEM" ] && exit 0
-  if [ -n "$SHARED_EXPECTED" ]; then
-    SHARED_FIX="title: '${SHARED_EXPECTED}<Your Component>'"
-  else
-    SHARED_FIX="換一個不以 Apps/ 開頭的 title(共用層的命名空間待定,見 governance/consumer-governance.md「Shared workspaces and the cross-app import boundary」)"
-  fi
   cat >&2 << SHARED_EOF
 🚨 SHARED LAYER STORY TITLE BLOCKER(P0,BL-153)
 
@@ -833,7 +820,7 @@ if [ -n "$SHARED_WORKSPACE" ]; then
     (packages/design-system/ds-canonical/rules/story-rules.md「Title 命名」)。
 
   Fix:
-    ${SHARED_FIX}
+    title: '${SHARED_EXPECTED}<Page Purpose>'
 
   Escape(極罕見):add \`// @app-story-title-skip: <rationale>\`
 SHARED_EOF
@@ -854,7 +841,7 @@ if ! grep -qE "title:\s*['\"\`]Apps/${APP_NAME}/" <<<"$TITLE_LINE"; then
   Why blocked:
     Consumer apps 內 stories 必用 \`Apps/<app-name>/<page-purpose>\` 開頭 namespace
     (per packages/design-system/ds-canonical/rules/story-rules.md
-    「Title 命名 2-namespace canonical」)。
+    「Title 命名」Consumer apps 列)。
     錯 prefix → Storybook glob 撈到後與 template/其他 app 撞 id → build duplicate
     warning + 只顯第一個 → 新 app 在 sidebar 不可見。
 

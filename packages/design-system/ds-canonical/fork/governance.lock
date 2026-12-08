@@ -63,7 +63,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "ffa3dd1fbdcd2fb6f55582f8c8b5d5bc6706227261a93eeeab1fc0fc7150a01f",
+      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
       "source": "providers/codex/skills/delivery-handoff",
       "classification": null,
       "destination": null
@@ -1247,7 +1247,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "e05a601926dfd0c7e4cc15a505d969fee46c448c0ac67e050e742b472c0a1791",
+      "sha256": "b43f22039d354baabd023b5d6f1b92ce538fb4983f8323b3cae8742013c08d33",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1455,7 +1455,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "939284a76307cabd2b84b3bf9508aab43a5a6a14eca33b6ba59e97873a8e8b0e",
+      "sha256": "3e22d0801a02cd8e1d3e168f0ad7ba6a9ca60ecf4798a29e9247366b6a329ea2",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1799,7 +1799,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "ffa3dd1fbdcd2fb6f55582f8c8b5d5bc6706227261a93eeeab1fc0fc7150a01f",
+      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
       "source": "skills/delivery-handoff/references/handoff-template.md",
       "classification": null,
       "destination": null
@@ -2727,7 +2727,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "ffa3dd1fbdcd2fb6f55582f8c8b5d5bc6706227261a93eeeab1fc0fc7150a01f",
+      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
       "source": "skills/delivery-handoff/references/handoff-template.md",
       "classification": null,
       "destination": null
@@ -3703,7 +3703,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "ffa3dd1fbdcd2fb6f55582f8c8b5d5bc6706227261a93eeeab1fc0fc7150a01f",
+      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
       "source": null,
       "classification": null,
       "destination": null

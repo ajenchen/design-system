@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「sidebar 與 Autodocs 教學內容排除，但仍保留在 story index、direct URL、a11y/interaction runner」 sha:546a6bd720de
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「禁止用 `!autodocs` 代替，也禁止再加 `!dev` / `!test` 把 probe 從 index 或測試面移除」 sha:546a6bd720de
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「sidebar 與 Autodocs 教學內容排除，但仍保留在 story index、direct URL、a11y/interaction runner」 sha:c12ec3c674a5
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「禁止用 `!autodocs` 代替，也禁止再加 `!dev` / `!test` 把 probe 從 index 或測試面移除」 sha:c12ec3c674a5
+// @implements-reviewed 2026-12-08: Title 命名段加了共用層一列「`Packages/{name}/{Page Purpose}`」與它的出處句(BL-153 r4);本檔守同段 test-only 的語意(sidebar / Autodocs 排除、index 保留),不讀 story title 的命名空間,判定不用改
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
