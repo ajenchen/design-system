@@ -9738,10 +9738,11 @@
       "rootCause": "overlay-placement-ssot",
       "valueGate": "③",
       "title": "浮層彈出位置只有一個正本、不漂移:所有從觸發元件彈出、指定側邊的浮層(Popover、DropdownMenu 子選單、HoverCard、Tooltip 等)共用同一套擺放順序與推回規則,規則只寫一處、實作只一份,閘擋自己另寫",
-      "suggestion": "正本放 tokens/elevation/elevation.spec.md(已是 sideOffset / collisionPadding 的唯一住所,「所有從觸發元件彈出的浮層」)加「擺放順序」一段(BL-351 定的右 → 左 → 下 → 上、都放不下取空間最大再推回,首選側或對側放得下時與 Radix 相同),popover.spec.md / calendar.spec.md 改指過去;實作收進 overlay-geometry.ts 一支共用函式,每個浮層 primitive 消費;靜態閘:DS 內每個 Radix *Content 的 side / collision 參數只能來自共用常數與函式(列出現有偏離,例 HoverCard collisionPadding 12 的理由要核);瀏覽器閘:各浮層家族在小視窗兩側都放不下時整塊留在視窗內;兩面對照",
+      "suggestion": "正本放 tokens/elevation/elevation.spec.md(已是 sideOffset / collisionPadding 的唯一住所,「所有從觸發元件彈出的浮層」)加「擺放順序」一段(BL-351 定的右 → 左 → 下 → 上、都放不下取空間最大再推回,首選側或對側放得下時與 Radix 相同),並把 popover.spec.md「Align 對齊 canonical(跨浮層 SSOT)」(align 跟著 trigger 在容器中的位置,不是自由選擇)收成同一支共用判定 —— 欄位類選單(Select / Combobox / PeoplePicker / DatePicker 及其他寫死 align 的)由 DS 依觸發點位置自動判,不另開 align 讓消費端各自選;popover.spec.md / select-menu.spec.md / calendar.spec.md 改指過去;實作收進 overlay-geometry.ts 一支共用函式,每個浮層 primitive 消費;靜態閘:DS 內每個 Radix *Content 的 side / align / collision 參數只能來自共用常數與函式(列出現有偏離,例 HoverCard collisionPadding 12、DatePicker align 寫死 start 的理由要核);瀏覽器閘:各浮層家族在小視窗兩側都放不下時整塊留在視窗內、觸發點在容器右側時選單右緣 = 觸發點右緣;兩面對照",
       "evidence": [
         "user 2026-12-08 原話(逐字):「確保浮層彈出的位置有ssot,不要漂移」(接在「兩邊都放不下為何不是放在事件下？ssot?」之後)",
-        "協調者 2026-12-08 盤點(de39f2b54):collisionPadding 各自寫在 popover.tsx、dropdown-menu.tsx、hover-card.tsx(預設 12,不是共用的 8)、tooltip.tsx;BL-351 的左右都放不下改法只在 Popover 本體,子選單 / HoverCard / Tooltip 仍只翻對側"
+        "協調者 2026-12-08 盤點(de39f2b54):collisionPadding 各自寫在 popover.tsx、dropdown-menu.tsx、hover-card.tsx(預設 12,不是共用的 8)、tooltip.tsx;BL-351 的左右都放不下改法只在 Popover 本體,子選單 / HoverCard / Tooltip 仍只翻對側",
+        "workspace 2026-12-08 轉述 owner 原話(逐字):「為何 task detail 的 general info 選單不是與觸發點置右對齊?SSOT 是怎樣?」—— Tasks 詳情右欄 Assignees / Followers(PeoplePicker)選單寬 378、data-align=start,凸出對話框右緣 106px(1440×900,DS 0.1.0-beta.161);SelectMenu 有 align 但 Select / Combobox / PeoplePicker 沒往外開,DatePicker 寫死 align=\"start\"(date-picker.tsx 963、1581 行);規格 popover.spec.md「Align 對齊 canonical」:觸發點在右側 → end、不是自由選擇;select-menu.spec.md:88「一旦 popover 寬於 trigger,canonical 立即顯現」—— 併進本項(同一條浮層位置正本)"
       ],
       "verifiedAt": "84eb821f7"
     },
