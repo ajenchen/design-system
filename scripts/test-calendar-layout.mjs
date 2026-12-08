@@ -444,7 +444,7 @@ const ROWS = [
     expectEq(b, '過夜 22:00–01:00 → 移到隔週', lib.startChangePatch(['2026-07-16T22:00', '2026-07-17T01:00'], false, '2026-07-23T22:00'), { start: '2026-07-23T22:00', end: '2026-07-24T01:00', allDay: false })
     expectEq(b, '開始改晚到 23:30(長度 1 小時 → 跨到隔天)', lib.startChangePatch(['2026-07-15T10:00', '2026-07-15T11:00'], false, '2026-07-15T23:30'), { start: '2026-07-15T23:30', end: '2026-07-16T00:30', allDay: false })
     expectEq(b, '全天 7/20–7/22(含)→ 開始改 7/27', lib.startChangePatch(['2026-07-20', '2026-07-22'], true, '2026-07-27'), { start: '2026-07-27', end: '2026-07-30', allDay: true })
-    expectEq(b, '日光節約那天 01:30–03:30 → 仍是 2 小時的牆上時間', lib.startChangePatch(['2026-03-01T01:30', '2026-03-01T03:30'], false, '2026-03-08T01:30'), { start: '2026-03-08T01:30', end: '2026-03-08T03:30', allDay: false })
+    expectEq(b, '日光節約那天(實際只過 1 小時)01:30–03:30 → 移到下週仍是牆上時間 2 小時', lib.startChangePatch(['2026-03-08T01:30', '2026-03-08T03:30'], false, '2026-03-15T01:30'), { start: '2026-03-15T01:30', end: '2026-03-15T03:30', allDay: false })
     return b
   }],
   ['T7', '改結束 = 只改結束;早於開始不交回(null);全天的結束日「含」→ end「不含」', (lib) => {
