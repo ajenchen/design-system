@@ -11,6 +11,7 @@ import { addons, types, useChannel } from 'storybook/manager-api'
 import { ToggleButton } from 'storybook/internal/components'
 import { ADDON_ID, PANEL_ID, TOOL_ID, EVENTS, type DevmodeMode } from './constants'
 import { DsDevmodePanel } from './Panel'
+import { ThemeTool, THEME_ADDON_ID, THEME_TOOL_ID } from './ThemeTool'
 
 // `test-only` is a visibility role, not a Storybook removal tag: keep probes in
 // index.json/direct URLs for automation while omitting them from reader navigation.
@@ -63,5 +64,17 @@ addons.register(ADDON_ID, () => {
     title: 'DS Devmode',
     match: ({ viewMode }) => viewMode === 'story',
     render: ({ active }) => <DsDevmodePanel active={!!active} />,
+  })
+})
+
+// 工具列「主題」(BL-358):宣告 `parameters.themes.disable` 的範例上不畫,詳 ThemeTool.tsx 檔頭。
+// match 照 Storybook 全域工具列(ToolbarManager)的 `!tabId`:原本「主題」出現在哪,這裡就出現在哪。
+// 登記在 DS Devmode 之後:工具列照登記順序畫,「主題」才會跟原本一樣排在 DS Devmode 右邊、「介面密度」左邊。
+addons.register(THEME_ADDON_ID, () => {
+  addons.add(THEME_TOOL_ID, {
+    type: types.TOOL,
+    title: '主題',
+    match: ({ tabId }) => !tabId,
+    render: () => <ThemeTool />,
   })
 })

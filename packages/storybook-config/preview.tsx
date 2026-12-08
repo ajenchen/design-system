@@ -18,17 +18,12 @@ export const sharedInitialGlobals = {
 // 10.x 的 toolbar.icon 型別收斂成 @storybook/icons 名稱聯集,用 satisfies 讓字面值不被放寬成 string。
 // 原本兩個 toolbar 都寫 `showName: true`:8.6 的 toolbars addon(sb-addons/essentials-toolbars manager-bundle)從沒讀這個鍵,
 // 10.6 的 ToolbarConfig 也沒有它 —— 一直是空設定,拿掉後工具列照舊只顯示圖示。
+// `theme` 只留全域值、不掛 toolbar(BL-358):工具列「主題」改由 addons/ds-devmode/ThemeTool.tsx 畫,
+// 宣告 `parameters.themes.disable` 的範例上不出現;全域工具列只能整排藏,做不到只藏這一個。
 export const sharedGlobalTypes = {
   theme: {
     name: '主題',
     description: '全域顯示主題',
-    toolbar: {
-      icon: 'circlehollow',
-      items: [
-        { value: 'light', icon: 'sun', title: '淺色' },
-        { value: 'dark', icon: 'moon', title: '深色' },
-      ],
-    },
   },
   density: {
     name: '介面密度',
@@ -180,7 +175,8 @@ export const sharedAfterEach: Preview['afterEach'] = [
 // `<html data-theme>` 只有一個寫入者:這裡不自己 setAttribute,換的那一刻由 setDocumentTheme 暫停全頁 transition、下一幀恢復。
 // 範例自己管主題(例:產品的設定頁,範例內選 Light / Dark / 跟著系統)→ story 或 meta 寫 `parameters: { themes: { disable: true } }`,
 // 這裡就不寫主題:這個 effect 排在範例子樹的 effect 之後,照工具列寫會把範例掛載時寫的主題蓋掉,之後工具列一切換又蓋一次
-//(BL-358 evidence[1])。參數名照 Storybook addon-themes 的 `parameters.themes.disable`(它的全域鍵同樣叫 `theme`)。
+//(BL-358 evidence[1])。參數名照 Storybook addon-themes 的 `parameters.themes.disable`(它的全域鍵同樣叫 `theme`),
+// 兩半都照它:這裡不寫主題,管理介面的工具列「主題」在這則範例上不出現(addons/ds-devmode/ThemeTool.tsx)。
 // 閘:scripts/theme-switch-invariant.mjs。
 type ThemesParameters = { themes?: { disable?: boolean } }
 const storyOwnsThemeOf = (parameters: Record<string, unknown> | undefined) =>

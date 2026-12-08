@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:2028066331b16df14308620e8cb81c67524efaa00f69a9518cdf717d50cc3d89",
+      "hash": "sha256:8d03d58190720035c7ce51851f256953cadca5f08c5e628339b9ada762931fa5",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 955,
-      "hash": "sha256:8a370a792defd8723f1cecb069f1e19e931d919a5e1c0aa050d5e6820348e08c",
+      "hash": "sha256:8c06db36fc456c971e68151d65d8ae4265369be415d0c2519f23abae5f7033a0",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3213,12 +3213,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a99efa1b28bdc9d3cbf8ecf53b05bd1e09861890a6197491831568f29fa2fd8e",
+      "hash": "sha256:34faf48988e9f23a5cbfc1496b4aa61953c52901c20000515dee934a139c5670",
       "id": "storybook-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/storybook-config/package.json",
-      "size": 2459,
+      "size": 2460,
       "type": "file"
     },
     {
@@ -3276,12 +3276,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:040caec66990aba1856f821c87199027da2ca8c013b931c72506342eefe83b3a",
+      "hash": "sha256:cd84c20359cd173b5f71d357b10ced0e7437a57a2652c6df139d1469d3e1515c",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package-lock.json",
-      "size": 383062,
+      "size": 383063,
       "type": "file"
     }
   ],
