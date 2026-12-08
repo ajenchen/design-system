@@ -125,7 +125,8 @@
  *           新那一段帶 data-detail-open、舊那一段卸載),Esc 後焦點在新位置的方塊;DT-fallback 移到畫面外 → 詳情留在原位、Esc 後焦點回原來那一天的停靠點;
  *           DT-esc4-L1–L4 真 Calendar 四層 Esc(時間欄的日期浮層 → 欄位編輯中 → 詳情 → 清單),每一下只關最內層、焦點回該回的地方;
  *           DT-esc4-tip 每一下之前:焦點所在元素被截斷且是可見焦點時,它的截斷提示是最內層 —— 等它打開、按一下只關它(其他層原樣、焦點不動);
- *           不截斷時不得開著任何提示(字寬依機器字型:Linux CI 起訖鈕會截斷、mac 不會,兩種都照規格判);
+ *           四層 Esc 跑兩趟:預設寫法(放得下 → 不該有提示)+ 開始欄被截斷(情境字距,2026-12-08 起訖拆兩列後沒有機器自然截斷);
+ *           不截斷時不得開著任何提示(拆兩列前字寬依機器字型:Linux CI 起訖鈕會截斷、mac 不會;拆開後兩欄各 214 寬,預設寫法都放得下);
  *           DT-nest 點詳情裡面、點詳情裡時間欄的日期浮層,清單都不關;點兩層外面兩層都關(就緒等元素本身:該關的等它從 DOM 消失、該留的等它開著且動畫停;
  *           BL-088 兩面對照組:收起動畫拖到 1.5 秒,固定睡 400ms 的舊判法 DT-nest-sleep 紅、現行判法 DT-nest 綠 —— MUTANTS 的 expectGreen;
  *           收起動畫無限循環(一直掛在 DOM、不卸載)→ DT-nest 紅:「關了」看的是還在不在 DOM,不是 data-state)。
@@ -981,71 +982,81 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
     // DT-esc4(P14 四層 Esc,真 Calendar):清單 → 詳情 → 時間欄編輯中 → 時間欄自己的日期浮層。每按一下 Esc 只關最內層:
     // L1 日期浮層關、時間欄仍在編輯;L2 取消編輯、焦點回時間欄;L3 詳情關、焦點回清單那一列;L4 清單關、焦點回「+N」。
     // 對照組(escDoubleAt = k):第 k 層一次按兩下(= 一下 Esc 關了兩層)→ 第 k 層那一格紅
-    const p = await open(STORY.detailFromList, { label: '從清單開詳情(四層 Esc)', mutate })
-    if (p && (await waitSel(detailSel, 'open'))) {
-      const field = `${detailSel} [data-calendar-detail-field="start"]`
-      // 點時間欄一下 = 進編輯 + 日期浮層開好、焦點在浮層裡(2026-11-27 起 DatePicker.Range defaultOpen;inline-edit.spec.md「A11y 預設」Focus 管理)。
-      // 不再點起訖鈕:浮層已開時點它 = 點在浮層外,Radix 先關再開,後面每一下 Esc 都差一拍(PR #176 CI 紅的根因)
-      await page.click(`${field} button`).catch(() => {})
-      const dateOpen = await waitSel(DATE_POPOVER, 'open')
-      if (!dateOpen) instrumentFails.push({ cell: 'DT-esc4', detail: '點時間欄進編輯後日期浮層沒開(應點一下就開)—— 量不到四層' })
-      else {
-        const state = () => page.evaluate(({ dp, d, l, f }) => ({
-          date: Boolean(document.querySelector(dp)), detail: Boolean(document.querySelector(d)), list: Boolean(document.querySelector(l)),
-          editing: Boolean(document.querySelector(`${f} [aria-haspopup="dialog"]`)),
-        }), { dp: DATE_POPOVER, d: detailSel, l: listSel, f: field })
-        // 截斷提示那一層(2026-11-26,CI Linux 紅的根因):第一下 Esc 關日期浮層後,焦點由鍵盤還回時間欄的起訖鈕(:focus-visible);
-        // 起訖鈕的字被截斷時(字寬依機器字型:Linux CI 截斷、mac 不截斷),截斷提示依 tooltip.spec.md「A11y 預設」照開 —— 它這時就是最內層,
-        // 下一下 Esc 只關它(WCAG 1.4.13 可關閉;keyboard-model-canonical「Esc 一次只關最內層」)。所以每一下之前先看:焦點所在的鈕字被截斷
-        // 且是可見焦點 → 等它的提示打開(等元素本身,不賭時間)→ 按一下 Esc,驗「只關了提示、其他層原樣、焦點不動」(DT-esc4-tip)。
-        // 該開卻沒開、或不該開卻開著,都紅。對照組(escDoubleAt = 'tip',同時用字距把起訖鈕撐到截斷 = 在任何機器上造出 Linux 的情況):
-        // 關提示那一下按兩下 → 連編輯一起取消 → DT-esc4-tip 紅。
-        // 截斷 = 焦點所在元素(含子孫)有 text-overflow: ellipsis 且內容比框寬(TruncatedText / 起訖鈕的 .truncate,與 useTruncated 同一個判準)
-        const focusedTip = () => page.evaluate(() => {
-          const a = document.activeElement
-          const truncated = a ? [a, ...a.querySelectorAll('*')].some((el) => getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth) : false
-          const id = a?.getAttribute('aria-describedby')
-          const tip = id ? document.getElementById(id) : null
-          return { truncated, fv: Boolean(a?.matches(':focus-visible')), open: Boolean(tip && tip.getAttribute('role') === 'tooltip'), any: document.querySelectorAll('[role="tooltip"]').length }
-        })
-        const closeTipLayer = async (k, doubleTip = false) => {
-          const t = await focusedTip()
-          if (!(t.truncated && t.fv) && doubleTip) {
-            // 對照組(字距撐到截斷)沒造出前提 = 量具沒在量它要量的東西 → 儀器失效,不是「沒抓到」(BL-088 parts miss158-8)
-            instrumentFails.push({ cell: 'DT-esc4-tip', detail: `對照組沒造出前提:第 ${k} 下之前焦點所在的元素${t.truncated ? '被截斷' : '沒有被截斷'}、${t.fv ? '是' : '不是'}可見焦點(字距撐開應造出「截斷 + 可見焦點」)—— 這一格量不到` })
-            return
+    // 兩趟(2026-12-08 BL-353 起訖拆兩列後):預設寫法在任何機器都放得下(見下方 DT-esc4-tip 註解)→ 每一下之前「沒有提示這一層」;
+    // 第二趟套情境 ESC4_TRUNCATE_CSS(字距撐開開始欄 = 消費端交長的 eventDateFormat;正式跑與 selftest 一樣套)→ 第 2 下之前截斷提示是最內層,只關它。
+    // 拆兩列前這條路只在 Linux CI 自然走到(字寬較寬、半欄 83 放不下);拆開後沒有機器自然走到,所以改由情境造出,每台機器都驗。
+    const ESC4_TRUNCATE_CSS = '[data-calendar-event-detail] [data-calendar-detail-field="start"] [aria-haspopup="dialog"] span { letter-spacing: 8px !important; }'
+    for (const truncate of [false, true]) {
+      const p = await open(STORY.detailFromList, { label: `從清單開詳情(四層 Esc${truncate ? ',開始欄被截斷' : ''})`, mutate, scenarioCss: truncate ? ESC4_TRUNCATE_CSS : null })
+      if (p && (await waitSel(detailSel, 'open'))) {
+        const field = `${detailSel} [data-calendar-detail-field="start"]`
+        // 點時間欄一下 = 進編輯 + 日期浮層開好、焦點在浮層裡(2026-11-27 起 DatePicker.Range defaultOpen;inline-edit.spec.md「A11y 預設」Focus 管理)。
+        // 不再點起訖鈕:浮層已開時點它 = 點在浮層外,Radix 先關再開,後面每一下 Esc 都差一拍(PR #176 CI 紅的根因)
+        await page.click(`${field} button`).catch(() => {})
+        const dateOpen = await waitSel(DATE_POPOVER, 'open')
+        if (!dateOpen) instrumentFails.push({ cell: 'DT-esc4', detail: '點時間欄進編輯後日期浮層沒開(應點一下就開)—— 量不到四層' })
+        else {
+          const state = () => page.evaluate(({ dp, d, l, f }) => ({
+            date: Boolean(document.querySelector(dp)), detail: Boolean(document.querySelector(d)), list: Boolean(document.querySelector(l)),
+            editing: Boolean(document.querySelector(`${f} [aria-haspopup="dialog"]`)),
+          }), { dp: DATE_POPOVER, d: detailSel, l: listSel, f: field })
+          // 截斷提示那一層(2026-11-26,CI Linux 紅的根因):第一下 Esc 關日期浮層後,焦點由鍵盤還回時間欄的起訖鈕(:focus-visible);
+          // 起訖鈕的字被截斷時(字寬依機器字型:Linux CI 截斷、mac 不截斷),截斷提示依 tooltip.spec.md「A11y 預設」照開 —— 它這時就是最內層,
+          // 下一下 Esc 只關它(WCAG 1.4.13 可關閉;keyboard-model-canonical「Esc 一次只關最內層」)。所以每一下之前先看:焦點所在的鈕字被截斷
+          // 且是可見焦點 → 等它的提示打開(等元素本身,不賭時間)→ 按一下 Esc,驗「只關了提示、其他層原樣、焦點不動」(DT-esc4-tip)。
+          // 該開卻沒開、或不該開卻開著,都紅。對照組(escDoubleAt = 'tip',在第二趟「開始欄被截斷」上):關提示那一下按兩下 → 連編輯一起取消 → DT-esc4-tip 紅。
+          // 2026-12-08 BL-353 起訖拆兩列後:預設寫法在 Linux 也放得下(CI 實量要 155;一欄分到 214;mac 字距要撐到 5px 才截斷),
+          // 截斷只剩消費端交長的 eventDateFormat 才會出現 → 第一趟走「沒有提示這一層」;第二趟用 8px 字距造截斷(mac 字寬 ≈ 272 > 214,Linux 更寬),
+          // 情境沒造出「截斷 + 可見焦點」= 儀器失效(正式跑與 selftest 都算),不會靜默改走「沒有提示這一層」。
+          // 「提示開了沒」照 aria-describedby 的 id 清單逐一找 role=tooltip(單一 DatePicker 的觸發欄位多掛一個自己的說明 id)。
+          // 截斷 = 焦點所在元素(含子孫)有 text-overflow: ellipsis 且內容比框寬(TruncatedText / 起訖鈕的 .truncate,與 useTruncated 同一個判準)
+          const focusedTip = () => page.evaluate(() => {
+            const a = document.activeElement
+            const truncated = a ? [a, ...a.querySelectorAll('*')].some((el) => getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth) : false
+            // aria-describedby 是 id 清單(空白分隔):DatePicker 觸發欄位本來就掛自己的說明 id,提示開著時 Radix 再串上提示的 id(2026-12-08 BL-353 起訖改用單一 DatePicker 後才出現兩個)
+            const ids = (a?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+            return { truncated, fv: Boolean(a?.matches(':focus-visible')), open: ids.some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip'), any: document.querySelectorAll('[role="tooltip"]').length }
+          })
+          const closeTipLayer = async (k, { expectTip = false, doubleTip = false } = {}) => {
+            const t = await focusedTip()
+            if (!(t.truncated && t.fv) && expectTip) {
+              // 情境(字距撐到截斷)沒造出前提 = 量具沒在量它要量的東西 → 儀器失效,不是「沒抓到」也不是「綠」(BL-088 parts miss158-8)
+              instrumentFails.push({ cell: 'DT-esc4-tip', detail: `${doubleTip ? '對照組' : '情境'}沒造出前提:第 ${k} 下之前焦點所在的元素${t.truncated ? '被截斷' : '沒有被截斷'}、${t.fv ? '是' : '不是'}可見焦點(字距撐開應造出「截斷 + 可見焦點」)—— 這一格量不到` })
+              return
+            }
+            if (!(t.truncated && t.fv)) {
+              check('DT-esc4-tip', t.any === 0, `第 ${k} 下之前:焦點所在的元素${t.truncated ? '被截斷' : '沒有被截斷'}、${t.fv ? '是' : '不是'}可見焦點 → 沒有提示這一層;開著的提示 ${t.any} 個(規格 0)`)
+              return
+            }
+            const shown = await page.waitForFunction(() => (document.activeElement?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip'), null, { timeout: 5000, polling: 'raf' }).then(() => true, () => false)
+            const before = await state(), fBefore = await focusInfo()
+            await page.keyboard.press('Escape')
+            if (doubleTip) { await page.waitForTimeout(400); await page.keyboard.press('Escape') }
+            await page.waitForTimeout(350); await frames(4)
+            const after = await state(), t2 = await focusedTip(), fAfter = await focusInfo()
+            const same = after.date === before.date && after.editing === before.editing && after.detail === before.detail && after.list === before.list
+            const stayed = JSON.stringify(fAfter) === JSON.stringify(fBefore)
+            check('DT-esc4-tip', shown && !t2.open && t2.any === 0 && same && stayed,
+              `第 ${k} 下之前焦點所在的元素被截斷、是可見焦點 → 截斷提示${shown ? '開了' : '該開沒開'};關提示那一下 Esc 後提示${t2.any ? '還在' : '關了'}、其他層${same ? '原樣' : '跟著變了'}(時間欄${after.editing ? '仍在編輯' : '不在編輯'}、詳情${after.detail ? '在' : '關了'}、清單${after.list ? '在' : '關了'})、焦點${stayed ? '沒動' : '移走了'}`)
           }
-          if (!(t.truncated && t.fv)) {
-            check('DT-esc4-tip', t.any === 0, `第 ${k} 下之前:焦點所在的元素${t.truncated ? '被截斷' : '沒有被截斷'}、${t.fv ? '是' : '不是'}可見焦點 → 沒有提示這一層;開著的提示 ${t.any} 個(規格 0)`)
-            return
-          }
-          const shown = await page.waitForFunction(() => { const id = document.activeElement?.getAttribute('aria-describedby'); return Boolean(id && document.getElementById(id)?.getAttribute('role') === 'tooltip') }, null, { timeout: 5000, polling: 'raf' }).then(() => true, () => false)
-          const before = await state(), fBefore = await focusInfo()
-          await page.keyboard.press('Escape')
-          if (doubleTip) { await page.waitForTimeout(400); await page.keyboard.press('Escape') }
-          await page.waitForTimeout(350); await frames(4)
-          const after = await state(), t2 = await focusedTip(), fAfter = await focusInfo()
-          const same = after.date === before.date && after.editing === before.editing && after.detail === before.detail && after.list === before.list
-          const stayed = JSON.stringify(fAfter) === JSON.stringify(fBefore)
-          check('DT-esc4-tip', shown && !t2.open && t2.any === 0 && same && stayed,
-            `第 ${k} 下之前焦點所在的元素被截斷、是可見焦點 → 截斷提示${shown ? '開了' : '該開沒開'};關提示那一下 Esc 後提示${t2.any ? '還在' : '關了'}、其他層${same ? '原樣' : '跟著變了'}(時間欄${after.editing ? '仍在編輯' : '不在編輯'}、詳情${after.detail ? '在' : '關了'}、清單${after.list ? '在' : '關了'})、焦點${stayed ? '沒動' : '移走了'}`)
+          // 對照組的第二下等上一層收起動畫跑完才按(收起中的那一層還在 Radix 的層堆疊裡,會把第二下吃掉,等於沒造出「一下關兩層」)
+          // 第二下之前若截斷提示打開了,先把它關掉(不記格):對照組要造的是「同一下關了兩個**邏輯**層」,不是「關了提示又關一層」
+          const press = async (k) => { await page.keyboard.press('Escape'); if (mutate?.escDoubleAt === k) { await page.waitForTimeout(400); const t = await focusedTip(); if (t.truncated && t.fv) { await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 5000, polling: 'raf' }).catch(() => {}); await page.keyboard.press('Escape'); await page.waitForTimeout(350) } await page.keyboard.press('Escape') } await page.waitForTimeout(350); await frames(4) }
+          await press(1); const s1 = await state()
+          check('DT-esc4-L1', !s1.date && s1.editing && s1.detail && s1.list, `第一下:日期浮層${s1.date ? '還在' : '關了'}、時間欄${s1.editing ? '仍在編輯' : '不在編輯'}、詳情${s1.detail ? '在' : '關了'}、清單${s1.list ? '在' : '關了'}`)
+          // 前提只在第一下照規格(仍在編輯)時要求:第一下就連編輯一起取消(對照組 escDoubleAt = 1)時焦點已不在觸發欄位,那是 DT-esc4-L1 的紅,不是儀器失效
+          await closeTipLayer(2, { expectTip: truncate && s1.editing, doubleTip: truncate && mutate?.escDoubleAt === 'tip' })
+          await press(2); const s2 = await state(); const f2 = await focusInfo()
+          check('DT-esc4-L2', !s2.editing && s2.detail && s2.list && f2.field === 'start', `第二下:開始欄${s2.editing ? '仍在編輯' : '取消了'}、焦點${f2.field === 'start' ? '回開始欄' : '不在開始欄'}、詳情${s2.detail ? '在' : '關了'}、清單${s2.list ? '在' : '關了'}`)
+          await closeTipLayer(3)
+          await press(3); const s3 = await state(); const f3 = await focusInfo()
+          check('DT-esc4-L3', !s3.detail && s3.list && f3.id === 'c3', `第三下:詳情${s3.detail ? '還在' : '關了'}、清單${s3.list ? '在' : '關了'}、焦點${f3.id === 'c3' ? '回清單那一列' : '不在那一列'}`)
+          await closeTipLayer(4)
+          await press(4); const s4 = await state(); const f4 = await focusInfo()
+          check('DT-esc4-L4', !s4.list && f4.more === MORE_DAY, `第四下:清單${s4.list ? '還在' : '關了'}、焦點${f4.more === MORE_DAY ? '回「+N」' : '不在「+N」'}`)
         }
-        // 對照組的第二下等上一層收起動畫跑完才按(收起中的那一層還在 Radix 的層堆疊裡,會把第二下吃掉,等於沒造出「一下關兩層」)
-        // 第二下之前若截斷提示打開了,先把它關掉(不記格):對照組要造的是「同一下關了兩個**邏輯**層」,不是「關了提示又關一層」
-        const press = async (k) => { await page.keyboard.press('Escape'); if (mutate?.escDoubleAt === k) { await page.waitForTimeout(400); const t = await focusedTip(); if (t.truncated && t.fv) { await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 5000, polling: 'raf' }).catch(() => {}); await page.keyboard.press('Escape'); await page.waitForTimeout(350) } await page.keyboard.press('Escape') } await page.waitForTimeout(350); await frames(4) }
-        await press(1); const s1 = await state()
-        check('DT-esc4-L1', !s1.date && s1.editing && s1.detail && s1.list, `第一下:日期浮層${s1.date ? '還在' : '關了'}、時間欄${s1.editing ? '仍在編輯' : '不在編輯'}、詳情${s1.detail ? '在' : '關了'}、清單${s1.list ? '在' : '關了'}`)
-        await closeTipLayer(2, mutate?.escDoubleAt === 'tip')
-        await press(2); const s2 = await state(); const f2 = await focusInfo()
-        check('DT-esc4-L2', !s2.editing && s2.detail && s2.list && f2.field === 'start', `第二下:開始欄${s2.editing ? '仍在編輯' : '取消了'}、焦點${f2.field === 'start' ? '回開始欄' : '不在開始欄'}、詳情${s2.detail ? '在' : '關了'}、清單${s2.list ? '在' : '關了'}`)
-        await closeTipLayer(3)
-        await press(3); const s3 = await state(); const f3 = await focusInfo()
-        check('DT-esc4-L3', !s3.detail && s3.list && f3.id === 'c3', `第三下:詳情${s3.detail ? '還在' : '關了'}、清單${s3.list ? '在' : '關了'}、焦點${f3.id === 'c3' ? '回清單那一列' : '不在那一列'}`)
-        await closeTipLayer(4)
-        await press(4); const s4 = await state(); const f4 = await focusInfo()
-        check('DT-esc4-L4', !s4.list && f4.more === MORE_DAY, `第四下:清單${s4.list ? '還在' : '關了'}、焦點${f4.more === MORE_DAY ? '回「+N」' : '不在「+N」'}`)
-      }
-    } else instrumentFails.push({ cell: 'DT-esc4', detail: 'play 打開的詳情等不到' })
+      } else instrumentFails.push({ cell: 'DT-esc4', detail: 'play 打開的詳情等不到' })
+    }
   }
   if (runs(mutate, 'nestClickGrid') || mutate?.nestSlowClose || mutate?.nestStuck) {
     // DT-nest(P14 巢狀關閉,真 Calendar):點詳情裡面、點詳情裡時間欄自己的日期浮層,清單都不關;點兩層外面 → 兩層都關。
@@ -3781,7 +3792,7 @@ const MUTANTS = [
   { name: '取消編輯那一下 Esc 連詳情一起關', block: 'detail', expect: ['DT-esc4-L2'], escDoubleAt: 2 },
   { name: '關詳情那一下 Esc 連清單一起關', block: 'detail', expect: ['DT-esc4-L3'], escDoubleAt: 3 },
   { name: '關清單那一下 Esc 又往外傳(焦點離開「+N」)', block: 'detail', expect: ['DT-esc4-L4'], escDoubleAt: 4 },
-  { name: '起訖鈕被截斷(字距撐開 = Linux 字寬)時,關截斷提示那一下 Esc 連編輯一起取消', block: 'detail', expect: ['DT-esc4-tip'], escDoubleAt: 'tip', css: '[data-calendar-event-detail] [data-calendar-detail-field="start"] [aria-haspopup="dialog"] span { letter-spacing: 3px !important; }' },
+  { name: '開始欄被截斷(第二趟情境)時,關截斷提示那一下 Esc 連編輯一起取消', block: 'detail', expect: ['DT-esc4-tip'], escDoubleAt: 'tip' },
   { name: '滑過「下個月」之前「上個月」的提示剛開過(掃描窗口內立即開)', block: 'detail', expect: ['DT-tip-delay'], tipDelaySkip: true },
   { name: '點詳情改成點格子(清單外)', block: 'detail', expect: ['DT-nest'], nestClickGrid: true },
   // 兩面對照(BL-088):收起動畫拖到 1.5 秒 = 慢機器。固定睡 400ms 的舊判法看到兩層還在(DT-nest-sleep 紅),等元素本身的現行判法仍綠(DT-nest)
