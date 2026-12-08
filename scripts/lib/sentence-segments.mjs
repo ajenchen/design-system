@@ -3,7 +3,7 @@
  *
  * 呼叫端:scripts/backlog.mjs(user 原話逐句覆蓋表 quoteCoverage 的切句與 split 分段,governance/backlog/README.md 第 11 條)、
  *        scripts/lib/implements-trace.mjs(`@takes-over` 指到的規則段逐句覆蓋,meta-patterns M7 子規則「接手不取代」,BL-328)。
- * 本檔的 splitSentences 原住 scripts/backlog.mjs:110–145(0.1.0-beta.161),逐字搬來共用;分段驗法(「段與段之間只准剩標點與空白」)
+ * 本檔的 splitSentences 原住 84eb821f:scripts/backlog.mjs:110–145(0.1.0-beta.161),逐字搬來共用;分段驗法(「段與段之間只准剩標點與空白」)
  * 原寫在 backlog.mjs quoteCoverageProblems 裡,抽成 orderedPartsLeftover。兩邊同一支,不另留一份(BL-341 規劃 2.A「檢查」)。
  */
 
