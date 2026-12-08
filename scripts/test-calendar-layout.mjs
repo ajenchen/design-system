@@ -27,8 +27,9 @@
  *        道號 ≥ 上限整筆收、收起的依連鎖重疊併組(只相接不併)、每一組各自算、過夜分兩天、不到 30 分照 30 分畫(SHORT-30,2026-12-08 前 15 分)、只收有時段未滿 24 小時、牆上分鐘;
  *        W12 靜態:calendar.tsx 交給 layoutTimeDay 的一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄。
  *        W13 靜態(2026-12-09 BL-356):交給 layoutTimeDay 的最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES、它 = 一格(CALENDAR_SLOT_MINUTES,30 分),
- *        每一塊至少寫一行(lines 只有 1 / 2)—— 判定表用的 30 是規格值,這三條把產品接到同一個值上(改回 15 / 不寫字就紅)。
- *        `--selftest` 另有時間格 10 個突變與 W12 的 3 個、W13 的 3 個靜態突變(2026-11-28 / 2026-12-09 加)。
+ *        每一塊至少寫一行(lines 只有 1 / 2)—— 判定表用的 30 是規格值,這三條把產品接到同一個值上(改回 15 / 不寫字就紅);
+ *        近午夜截短(畫不滿一格)、字被裁掉的方塊照開完整標題提示(calendar-event-piece.tsx clipped)。
+ *        `--selftest` 另有時間格 10 個突變與 W12 的 3 個、W13 的 4 個靜態突變(2026-11-28 / 2026-12-09 加)。
  *        點事件的去向(R1–R6,2026-11-29,calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流):calendarEventOpensDetail —— 沒有 eventDetail → onEventClick、
  *        有而沒傳 shouldOpenDetail → 全部內建詳情、shouldOpenDetail 回 true / false 各走各的、收到的是被點的那一筆;R6 靜態:calendar.tsx eventModeOf 先擋唯讀、
  *        開不開詳情只問這一支。`--selftest` 3 個突變 + R6 的 2 個靜態突變。
@@ -742,6 +743,9 @@ const SLOT_CONST = 'CALENDAR_SLOT_MINUTES'
 const minConstantLine = new RegExp(`export const ${MIN_CONST} = ${SLOT_CONST}\\n`)
 const slotConstantLine = new RegExp(`export const ${SLOT_CONST} = ${SHORT_MIN_MINUTES}\\n`)
 const BLOCK_LINES = `minutes >= 2 * ${SLOT_CONST} ? 2 : 1`
+// 近午夜被截短(畫不滿一格)的方塊字被裁掉 = 截斷:提示照開(useTruncated 只量左右,看不到上下裁切)
+const CLIPPED_LINE = `const clipped = block.placement.endMinute - block.placement.startMinute < ${SLOT_CONST}`
+const CLIPPED_TOOLTIP = 'open={isTruncated || clipped ? undefined : false}'
 function checkTimeWiring(src, geo) {
   const bad = []
   const code = stripComments(src)
@@ -759,6 +763,10 @@ function checkTimeWiring(src, geo) {
   }
   const lines = [...code.matchAll(/\blines:\s*([^\n]*?),\n/g)].map((m) => m[1].trim())
   if (lines.length !== 1 || lines[0] !== BLOCK_LINES) bad.push(`[W13] 時間格方塊寫幾行不是「≥ 1 小時 2 行、其餘 1 行」(每一塊至少一行):${lines.join(' / ') || '找不到 lines:'}`)
+  const count = (needle) => code.split(needle).length - 1
+  if (count(CLIPPED_LINE) !== 1 || count(CLIPPED_TOOLTIP) !== 1) {
+    bad.push(`[W13] 近午夜截短、字被裁掉的時間格方塊沒有照開完整標題提示(要剛好一處「${CLIPPED_LINE}」與「${CLIPPED_TOOLTIP}」;實得 ${count(CLIPPED_LINE)} / ${count(CLIPPED_TOOLTIP)})`)
+  }
   return bad
 }
 /**
@@ -1009,6 +1017,7 @@ const TIME_WIRING_MUTANTS = [
   ['最短長度改回半格 15 分(2026-12-08 前)', (s, g) => [s, replaceOnce(g, `export const ${MIN_CONST} = ${SLOT_CONST}\n`, `export const ${MIN_CONST} = ${SLOT_CONST} / 2\n`, '半格')], /\[W13\]/],
   ['最短長度寫死 15(不讀 CALENDAR_TIME_EVENT_MIN_MINUTES)', (s, g) => [replaceOnce(s, `minMinutes: ${MIN_CONST},`, 'minMinutes: 15,', '寫死 15'), g], /\[W13\]/],
   ['不到 30 分不寫字(lines 改回有 0)', (s, g) => [replaceOnce(s, `lines: ${BLOCK_LINES},`, `lines: minutes >= 2 * ${SLOT_CONST} ? 2 : minutes >= ${SLOT_CONST} ? 1 : 0,`, '不寫字'), g], /\[W13\]/],
+  ['近午夜字被裁掉時不出提示(只看左右截斷)', (s, g) => [replaceOnce(s, CLIPPED_TOOLTIP, 'open={isTruncated ? undefined : false}', '裁掉不提示'), g], /\[W13\]/],
 ]
 for (const [name, mutate, pattern] of TIME_WIRING_MUTANTS) {
   const bad = checkTimeWiring(...mutate(calendarSource, geometrySource))

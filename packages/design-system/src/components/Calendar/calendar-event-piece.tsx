@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { CAT_EVENT, CAT_EVENT_OPEN, CAT_SUBTLE, CAT_ACCENT, CAT_EVENT_NEUTRAL, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
-import { calendarPieceWidth } from './calendar-geometry'
+import { CALENDAR_SLOT_MINUTES, calendarPieceWidth } from './calendar-geometry'
 import type { CalendarEventSegment, CalendarLayoutPiece } from './calendar-layout'
 import type { CalendarEvent } from './calendar-props'
 
@@ -333,6 +333,8 @@ export function MonthEventPiece({
     // 那一層照舊裁切(overflow-hidden):色條內縮後整條落在方塊 4px 圓角裡面,裁切碰不到它,四角對稱(user 2026-12-02「圖一這裡的圓角沒有對稱欸」
     // 那時色條貼邊撐滿、被方塊圓角裁到;BAR-2PX 之後不再發生,量測 SS9)。
     // 每一塊至少一行字(不到 30 分的照 30 分畫、寫一行【SHORT-30(定)】;2026-12-08 前不到 30 分不寫字、提示恆可出現);截斷時才出提示。
+    // 開始在 23:30 之後的只畫到 24:00、方塊比一行字矮,字被方塊裁掉 —— 也是截斷,一樣出完整標題提示【AI 推導】(useTruncated 只量左右)。
+    const clipped = block.placement.endMinute - block.placement.startMinute < CALENDAR_SLOT_MINUTES
     const blockClass = color === 'neutral'
       ? (mode.readOnly ? CAT_EVENT_NEUTRAL.subtle : cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open))
       : (mode.readOnly ? CAT_SUBTLE[color] : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color]))
@@ -348,7 +350,7 @@ export function MonthEventPiece({
       </div>
     )
     return (
-      <Tooltip open={isTruncated ? undefined : false}>
+      <Tooltip open={isTruncated || clipped ? undefined : false}>
         <TooltipTrigger asChild>
           <MonthEventPieceShell {...shell} underlay>
             <div {...openMark} data-calendar-block="" className={cn('h-full rounded-[inherit] overflow-hidden text-body font-normal', fillBar ? 'flex pe-[var(--calendar-text-inset)]' : 'px-[var(--calendar-text-inset)]', blockClass)}>
