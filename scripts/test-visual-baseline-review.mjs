@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:7190341b0a95
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:9b2e8a1a6b26
+// @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
 // @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=evidence-provenance-and-parity 「unsigned approval, cross-repository replay, arbitrary callbacks, policy/issuer/image substitution, links, contention and partial publication fail closed」 sha:0221508a8027
 // @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=evidence-provenance-and-parity 「this tool version rejects every managed-broker activation attempt until canonical signed broker/model-authority receipt validators are reused」 sha:0221508a8027
 import assert from 'node:assert/strict'

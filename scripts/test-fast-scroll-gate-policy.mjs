@@ -8,7 +8,8 @@
  *
  *   node scripts/test-fast-scroll-gate-policy.mjs
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**」 sha:30293ad48954
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」 sha:b69ee50bf9fc
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」 sha:de9c1127e68b
+ * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

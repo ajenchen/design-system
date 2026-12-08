@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements AGENTS.md#自主執行 canonical 「**SSOT auto-sync invariant**:跨 file 數字禁 hardcode 多處」 sha:303cd4a664a8
+ * @implements AGENTS.md#自主執行 canonical 「**SSOT auto-sync invariant**:跨 file 數字禁 hardcode 多處」 sha:ca7e5f2b251f
+ * @implements-reviewed 2026-12-08: 這段這版把派工預算改成「代理數/花費/牆鐘/治理佔比」(加治理佔比,BL-338);本檔宣告實作的那一句沒變,判定不用改
  * 同名數值常數不得在不同檔案有不同值(2026-09-12)
  *
  * ## 為什麼需要
