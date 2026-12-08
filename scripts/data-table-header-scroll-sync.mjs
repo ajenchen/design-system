@@ -519,9 +519,12 @@ async function runNoFocusableHeaderLane(context, page) {
 //   本機 Chromium 147 用 --disable-features / --disable-blink-features 都關不掉),Safari 不會,DS 的保證不能靠它 —— 每按一次鍵之前,
 //   把頁面上「作者沒給 tabindex、又捲得動」的捲動盒設成 tabindex=-1(DS 自己給的 tabindex 不動;DS 之後改成 0 時 React 會蓋回去)。
 // 儀器:表身兩軸真的溢出、表頭可聚焦控件個數符合組別;空表那組表身真的橫向溢出。不成立 = INSTRUMENT-FAIL。
-// 單選時 Shift+Tab 在表格裡繞圈出不去(RadioGroup 包整張表的既有缺陷,BL-360 報告「另見」)→ 走到上限就停,只印一行備註、不判紅。
-// `--selftest`:每按一次鍵之前拿掉捲動區 DS 給的 tabindex(= 修前的勾選模式)→ 多選無表頭控件、單選兩組必紅;
-//   空表那組在 window 捕獲階段攔下根節點的 focusin 與捲動區的 keydown(= 根節點不讓位)→「不成連續兩站」必紅。
+// 單選時 Shift+Tab 在表格裡繞圈出不去(RadioGroup 包整張表的既有缺陷,另開待辦:rootCause `datatable-single-select-radiogroup-wraps-whole-table-tab-order`;
+//   修好後這一行改成判紅綠)→ 走到上限就停,只印一行備註、不判紅。
+// `--selftest`:在 window 捕獲階段攔下根節點的 focusin 與捲動區的 keydown(= 根節點不讓位;React 的 onFocus / onKeyDown 收不到),
+//   多選無表頭控件、單選兩組另外每按一次鍵之前拿掉捲動區 DS 給的 tabindex —— 兩樣合起來 = 修前的勾選模式 → 那三組必紅;
+//   空表那組只攔讓位 →「不成連續兩站」必紅。只拿 tabindex 不攔讓位不夠:Shift+Tab 從表外進到根節點時,讓位照樣把焦點交給捲動區
+//   (2026-12-08 第一版對照組因此單選無表頭控件那組沒紅)。
 // 修前對照(實跑 2026-12-08,`--build=` 436bf038 + 夾具的建置):多選無表頭控件(最右欄到不了)、單選有表頭控件(最後一列到不了)、
 //   單選無表頭控件(兩個都到不了)、空表(捲動區不是停點)4 項紅;多選有表頭控件那組綠(表頭控件聚焦時捲過去、勾選框聚焦時捲到列)。
 const A5_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_select']
@@ -614,7 +617,7 @@ async function runKeyboardReachLane(page) {
   const opts = { firstCol: A5_COLS[0], lastCol: A5_COLS.at(-1) }
   for (const combo of A5_COMBOS) {
     if (SELFTEST && !combo.strip && !combo.empty) continue // 這組修前就到得了(表頭控件聚焦時捲過去、勾選框聚焦時捲到列):拿掉停點也不紅,對照組不跑
-    const prep = { strip: SELFTEST && !!combo.strip, block: SELFTEST && !!combo.empty }
+    const prep = { strip: SELFTEST && !!combo.strip, block: SELFTEST }
     const load = async () => {
       try {
         await openStory(page, a5Url(combo.cfg), { waitFor: '[data-first-line-fixture] [data-datatable-panel="center"]', settleFrames: 10, notFound: server.notFound })
