@@ -357,8 +357,10 @@ export const PrimarySidebarWithTabs: Story = {
             asideOpen={asideOpen}
             onAsideOpenChange={setAsideOpen}
           >
+            {/* 分頁內容撐滿主區的高(h-full):AppShell 的 <main> 是一般區塊(overflow-y-auto,不是 flex),flex-1 撐不到高 ——
+                議題表格(maxHeight 100%)才會在自己的捲動區裡捲、離主區底 loose,跟沒有分頁的「主側欄佈局」一樣(BL-354 同族) */}
             {ISSUE_TABS.map((t) => (
-              <TabsContent key={t.value} value={t.value} className="mt-0 flex-1 min-h-0 flex flex-col focus-visible:focus-ring-inset">
+              <TabsContent key={t.value} value={t.value} className="mt-0 h-full min-h-0 flex flex-col focus-visible:focus-ring-inset">
                 <IssuesView
                   scope={t.value}
                   selectedId={selected?.id}

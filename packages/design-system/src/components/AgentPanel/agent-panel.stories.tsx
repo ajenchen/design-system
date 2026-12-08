@@ -948,8 +948,8 @@ function resolveView(loc: Location): View {
  * `<main>` landmark `flex-1 min-h-0 overflow-y-auto`、padding=0,內容照 layoutSpace 六條規則走)。
  * 帶 transform 讓有 URL 的 modal 用 `portalContainer` 傳送進來後 fixed 以它為準。
  * `<main tabIndex={-1}>` 同 AppShell skip-to-main:浮層態代理收成入口鈕、目標是頁面時,焦點交給這裡。
- * `main` 多了 `flex flex-col`:TabsContent 要 `flex-1` 撐滿(app-shell.stories#PrimarySidebarWithTabs 的 TabsContent 同款
- * `mt-0 flex-1 min-h-0 flex flex-col`),父層必須是 flex 才生效。
+ * `main` 多了 `flex flex-col`:TabsContent 用 `flex-1` 撐滿,父層必須是 flex 才生效。真的 AppShell `<main>` 不是 flex,
+ * 所以 app-shell.stories 的分頁內容改用 `h-full`(BL-354);這裡的舞台自己是 flex,維持 `flex-1`。
  */
 function Stage({ stageRef, mainRef, header, children }: {
   stageRef: React.Ref<HTMLDivElement>
