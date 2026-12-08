@@ -35,12 +35,15 @@ export const BOARD_LAYOUT = {
  * 看板的橫向捲動區貼齊主區左右兩邊,頁面左右的 loose 放在捲動的內容裡:
  * 一開始第一欄跟上面的工具列對齊(離左邊 loose);捲動時欄一路滑到主區邊緣才被切掉;捲到最右才露出右邊的 loose。
  * 內距放在 `w-max` 的內容那一層(內容寬含左右內距),捲到最右時右邊的 loose 一定在。
+ * 底部同一件事(BL-354):整頁那一層只在空狀態給下方的 loose,有看板時捲動區一路到主區底(橫向捲軸貼主區底),
+ * 下方的 loose 在捲動的內容裡 —— 分泳道時接在最後一個泳道後面跟著捲;不分泳道時欄的最大高另扣掉這段(_board-view.tsx),
+ * 欄最高停在離主區底 loose、看板整塊不會多出可上下捲的高。橫向捲軸浮在這段 loose 上,不蓋到欄 / 格子。
  */
 export const BOARD_SCROLL_BLEED = {
-  /** 捲動容器:抵掉整頁那一層的左右 loose,貼齊主區 */
+  /** 捲動容器:抵掉整頁那一層的左右 loose,貼齊主區左右與底 */
   scroller: '-mx-[var(--layout-space-loose)]',
-  /** 捲動的內容:左右 loose(跟著內容一起捲) */
-  content: 'px-[var(--layout-space-loose)]',
+  /** 捲動的內容:左右、下 loose(跟著內容一起捲) */
+  content: 'px-[var(--layout-space-loose)] pb-[var(--layout-space-loose)]',
 } as const
 
 /** 卡片裡的列內微距(卡片內距本身用 tight / loose token,鎖一般密度,見 _board-card.tsx) */
