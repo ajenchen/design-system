@@ -441,24 +441,24 @@ export function BoardView({
         </p>
 
         <div role="status">
+          {/* 看板沒有外框 → placement="page"(empty.spec.md「垂直定位」無框:貼上方、上下 2 × bottom,由 Empty 給) */}
           {noResults && (
-            <div className="py-[calc(var(--layout-space-bottom)*2)]">
-              <Empty
-                icon={SearchX}
-                description={
-                  searchQuery && otherFiltersActive
-                    ? `No work items match “${searchQuery}” and the selected filters.`
-                    : searchQuery
-                      ? `No work items match “${searchQuery}”.`
-                      : 'No work items match the selected filters.'
-                }
-                action={
-                  <Button variant="tertiary" onClick={clearFilters}>
-                    {isFilterTreeActive(filterTree) ? 'Clear filters' : 'Clear search'}
-                  </Button>
-                }
-              />
-            </div>
+            <Empty
+              placement="page"
+              icon={SearchX}
+              description={
+                searchQuery && otherFiltersActive
+                  ? `No work items match “${searchQuery}” and the selected filters.`
+                  : searchQuery
+                    ? `No work items match “${searchQuery}”.`
+                    : 'No work items match the selected filters.'
+              }
+              action={
+                <Button variant="tertiary" onClick={clearFilters}>
+                  {isFilterTreeActive(filterTree) ? 'Clear filters' : 'Clear search'}
+                </Button>
+              }
+            />
           )}
         </div>
 

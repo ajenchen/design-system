@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests for check_pattern_invariants.sh — merged sub-rules(C.1-C.7)
+# Tests for check_pattern_invariants.sh — merged sub-rules(C.1-C.8)
 #
 # C.1 / C.2 於 2026-11-21(WP-15b,knowledge-prune D4-02)由提醒升為擋,兩面對照:
 #   C.1 該擋 = 固定寬 root 缺 flex 鏈 / min-w-[…] 也算 / 浮層 Content 裡的固定寬 root
@@ -465,6 +465,122 @@ else
   echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - C.6.7 反引號輸入訊息完整"
 fi
+
+echo ""
+echo "=== C.8 Empty 上下手寫(2026-12-08,BL-357)==="
+
+C8="Empty 上下手寫 BLOCKER"
+P="/r/src/app/orders.tsx"
+
+# 該擋:2026-12-08 前 DS 自己的範例與下游常見的幾種手寫
+run_hook "$P" '<div className="py-12"><Empty description="還沒有訂單" /></div>'
+expect_exit "C.8.1 無框包層 py-12 包 Empty → BLOCK" 2 "$C8"
+
+run_hook "$P" '<Empty className="my-8" description="還沒有訂單" />'
+expect_exit "C.8.2 Empty 自己 my-8 → BLOCK" 2 "$C8"
+
+run_hook "$P" '<div className="flex h-full items-center justify-center"><Empty description="還沒有訂單" /></div>'
+expect_exit "C.8.3 橫列 flex items-center 手寫置中 → BLOCK" 2 "$C8"
+
+run_hook "$P" '<div className="relative border border-border rounded-md h-80 flex items-center justify-center">
+  <Empty description="正在切換" />
+</div>'
+expect_exit "C.8.4 有框但在框上手寫置中 → BLOCK" 2 "$C8"
+
+run_hook "$P" '<section className="py-6">{rows.length === 0 && <Empty description="還沒有訂單" />}</section>'
+expect_exit "C.8.5 條件式裡的 Empty、外層 py-6 → BLOCK" 2 "$C8"
+
+run_hook "$P" '<DataTable columns={c} data={d} emptyState={<Empty className={cn("md:py-6", x)} description="還沒有訂單" />} />'
+expect_exit "C.8.6 屬性裡的 Empty、cn(…) 帶前綴的 md:py-6 → BLOCK" 2 "$C8"
+
+run_hook "$P" '<CardContent className="flex h-64 items-center"><Empty description="還沒有訂單" /></CardContent>'
+expect_exit "C.8.7 大寫元件上手寫置中 → BLOCK" 2 "$C8"
+
+run_hook "$P" '{/* @empty-placement-ok: */}
+<Empty className="p-8" description="x" />'
+expect_exit "C.8.8 豁免沒寫理由 → BLOCK" 2 "$C8"
+
+run_hook "$P" '<Empty className="min-h-[320px] justify-center" description="還沒有訂單" />'
+expect_exit "C.8.9 Empty 自己 min-h + justify-center → BLOCK" 2 "$C8"
+
+# 該放
+run_hook "$P" '<Empty placement="page" className="px-[var(--layout-space-loose)]" titleAs="h1" title="找不到這個頁面" description="x" action={a} />'
+expect_exit "C.8.10 placement=page + 左右 px → silent" 0
+
+run_hook "$P" '<div className="flex h-80 flex-col rounded-md border border-border"><Empty placement="framed" description="x" /></div>'
+expect_exit "C.8.11 有框直欄 + placement=framed → silent" 0
+
+run_hook "$P" '<div className="border border-border rounded-md p-8 max-w-md"><Empty description="x" /></div>'
+expect_exit "C.8.12 框自己的內距 p-8 → silent" 0
+
+run_hook "$P" '<ScrollArea fillX fillY className="w-full h-full">
+  {/* @empty-placement-ok: 舞台四邊同值 p-8 */}
+  <Empty placement="framed" className="p-8" description="x" />
+</ScrollArea>'
+expect_exit "C.8.13 上一行豁免 + 理由、ScrollArea 的 h-full 不算 → silent" 0
+
+run_hook "$P" '<TabsContent value="a" className="mt-0"><Empty className="gap-x-4 min-h-0 mt-0" description="x" /></TabsContent>'
+expect_exit "C.8.14 值 0 與 gap-x 不算 → silent" 0
+
+run_hook "$P" '<div className="py-12"><h2>訂單</h2><Empty description="x" /></div>'
+expect_exit "C.8.15 Empty 不是第一個子元素 → silent" 0
+
+run_hook "/r/src/app/orders.test.tsx" '<div className="py-12"><Empty description="x" /></div>'
+expect_exit "C.8.16 測試檔不判 → silent" 0
+
+run_hook "$P" '<div className="flex justify-center"><EmptyState className="py-4" /><Empty description="x" /></div>'
+expect_exit "C.8.17 別的元件名、橫列 justify-center(水平)→ silent" 0
+
+run_hook "$P" '// ❌ <div className="py-12"><Empty description="x" /></div>
+/* <Empty className="my-8" /> */
+<Empty placement="page" description="x" />'
+expect_exit "C.8.18 註解裡的寫法不算 → silent" 0
+
+# 2026-12-09 規格核對建議 S1 甲(沒傳 placement)與 S3(inline style)
+# 該擋
+run_hook "$P" '<section className="space-y-4"><Empty description="還沒有訂單" /></section>'
+expect_exit "C.8.19 沒有框的 section 第一個子元素、沒傳 placement → BLOCK" 2 "沒傳 placement"
+
+run_hook "$P" '<div>
+  {orders.length === 0 && <Empty description="還沒有訂單" />}
+</div>'
+expect_exit "C.8.20 條件式裡的 Empty、外層無框 div、沒傳 placement → BLOCK" 2 "沒傳 placement"
+
+run_hook "$P" '<Empty placement="page" style={{ paddingTop: 64 }} description="還沒有訂單" />'
+expect_exit "C.8.21 Empty 自己 style paddingTop → BLOCK" 2 "style paddingTop: 64"
+
+run_hook "$P" '<div style={{ padding: "48px 0" }}><Empty placement="page" description="還沒有訂單" /></div>'
+expect_exit "C.8.22 無框包層 style padding 上下 48 → BLOCK" 2 "style padding: \"48px 0\""
+
+run_hook "$P" '<Empty placement="framed" style={{ marginBlock: gap }} description="x" />'
+expect_exit "C.8.23 style 值是變數(證明不了是 0)→ BLOCK" 2 "style marginBlock: gap"
+
+# 該放
+run_hook "$P" '<section className="space-y-4"><Empty placement="page" description="還沒有訂單" /></section>'
+expect_exit "C.8.24 無框 section 裡傳了 placement → silent" 0
+
+run_hook "$P" '<div className="h-full"><Empty {...emptyProps} /></div>'
+expect_exit "C.8.25 {...props} 展開(看不到)→ 當作有傳 → silent" 0
+
+run_hook "$P" '<Empty placement="page" style={{ paddingInline: 24, margin: "0 auto", paddingTop: 0 }} description="x" />'
+expect_exit "C.8.26 style 只有左右、上下 0 → silent" 0
+
+run_hook "$P" '<TabsContent value="members"><Empty description="x" /></TabsContent>'
+expect_exit "C.8.27 大寫元件裡沒傳 placement(看不到外層)→ silent" 0
+
+run_hook "$P" '<div className="rounded-md border border-border" style={{ padding: 32 }}><Empty description="x" /></div>'
+expect_exit "C.8.28 有框那一層的 style 內距是框自己的、有框不判 placement → silent" 0
+
+run_hook "$P" '<div>
+  {/* @empty-placement-ok: 範例只示範圖示尺寸,不是擺位情境 */}
+  <Empty description="x" />
+</div>'
+expect_exit "C.8.29 Empty 上一行豁免 + 理由 → silent" 0
+
+run_hook "$P" '<div data-layout-body="fill" className="flex min-h-full flex-col px-[var(--layout-space-loose)]">
+  {section === "notifications" ? <Empty title="還沒有追蹤任何專案" /> : <Settings />}
+</div>'
+expect_exit "C.8.30 DS 撐滿層(data-layout-body)裡只放 Empty、不傳 placement → silent" 0
 
 echo ""
 echo "=== Output contract ==="

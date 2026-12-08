@@ -357,6 +357,7 @@ export {
   Empty,
 } from './components/Empty/index'
 export type {
+  EmptyPlacement,
   EmptyProps,
 } from './components/Empty/index'
 export {

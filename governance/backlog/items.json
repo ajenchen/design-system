@@ -10144,12 +10144,17 @@
       "id": "BL-357",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "empty-vertical-spacing-left-to-consumer",
       "title": "下游用 Empty 時上下間距常不照規格:Empty 的上下留白與垂直定位寫成「consumer 容器的責任」,只有 DialogBody / SheetBody 與 DataTable 自動處理,其他容器要消費端照散文手寫 class,AI 就各寫各的",
       "suggestion": "照 M17 把 empty.spec.md「間距」「垂直定位(Consumer 容器的責任)」收進元件與容器:有框 / 無框兩種擺法由 DS 自動處理(比照 layoutSpace.css 對 DialogBody / SheetBody「只放一個 Empty」的做法,延伸到 AppShell 主內容區、Card、Tabs 內容、側板等;做不到自動的才開 prop,命名照 props-naming),消費端不必寫任何上下 class;DS 內 4 處手寫 calc(var(--layout-space-bottom)*2) 改用同一個來源;出貨給產品的檢查擋 Empty 本身帶上下 padding / margin 的 class;瀏覽器閘量每種容器 Empty 上下留白 = 規格值(兩面對照);修前修後對照用 DS 範例與產品範本(user 更正:回報的不是 workspace,是其他下游;user 若給出是哪個 repo / 畫面,加做那一處的實際對照)",
       "evidence": [
-        "協調者 2026-12-08 查證:empty.spec.md:69「Outer padding 由 consumer 容器決定」、:82-89「垂直定位(Consumer 容器的責任)」有框置中 / 無框頂部對齊 + 容器 py-[calc(var(--layout-space-bottom)*2)];只有 DialogBody / SheetBody 由 layoutSpace.css 自動處理(:88)、DataTable 的 emptyState 由表格擺;DS src 內手寫該公式 4 處、用 <Empty 的 tsx 18 檔;workspace(ajenchen/workspace)GitHub code search <Empty 29 處(例:apps/drive/src/DrivePage.tsx 放在 DataTable emptyState、apps/tasks/src/pages/my-work/MyWorkPage.tsx 自組空狀態)(這是協調者先查的 workspace 用法;user 隨後更正回報的不是 workspace)"
+        "協調者 2026-12-08 查證:empty.spec.md:69「Outer padding 由 consumer 容器決定」、:82-89「垂直定位(Consumer 容器的責任)」有框置中 / 無框頂部對齊 + 容器 py-[calc(var(--layout-space-bottom)*2)];只有 DialogBody / SheetBody 由 layoutSpace.css 自動處理(:88)、DataTable 的 emptyState 由表格擺;DS src 內手寫該公式 4 處、用 <Empty 的 tsx 18 檔;workspace(ajenchen/workspace)GitHub code search <Empty 29 處(例:apps/drive/src/DrivePage.tsx 放在 DataTable emptyState、apps/tasks/src/pages/my-work/MyWorkPage.tsx 自組空狀態)(這是協調者先查的 workspace 用法;user 隨後更正回報的不是 workspace)",
+        "2026-12-08 empty 包(分支 wip/empty,fa6856b2 / fbb6fc6f / b2e1b0f3 / 2a779c80 / 90688ef6):Empty 新選填參數 placement('page' 無框 = 上下各 2 × --layout-space-bottom;'framed' 有框撐滿 = flex-1 only:min-h-full justify-center)與 titleAs(h1–h6,外觀不變),值只住 empty.tsx PLACEMENT_CLASS;不傳 = 與改前相同(DataTable emptyState、DialogBody / SheetBody 照舊由容器擺)。DS 內手寫上下的 7 處改用參數、class 等值搬到 Empty 上:AppShell 看板無結果(_board-view.tsx)、整頁 404 / 403(外層 h1 + Empty mt-… + py 包層 → placement=page + titleAs=h1)、BoardPageNote、AgentPanel 新對話(agent-demo.tsx DemoConversation)、FileViewer FallbackRenderer、CircularProgress 全頁浮層、Empty 說明頁情境 / 組合(py-12 / py-6 拿掉,Table 空資料改成真的 DataTable emptyState)。empty.spec.md「垂直定位」改成「DS 擺,消費端不寫上下 class」並列出不寫的 class;「整頁狀態」第 2、4 點、「A11y 預設」、「消費範例」、「現有消費者」同步。",
+        "2026-12-08 新防線:ds-canonical/hooks/check_pattern_invariants.sh C.8(出貨給產品的 fork 副本同一支;寫入當下擋,產品 governance:check 重播、DS PR CI 由 hook-ci-replay-invariant 重播):擋 Empty 自己 className 的上下內距 / 外距 / gap / 高度 / 置中,與第一個子元素就是 Empty 的那一層的置中(與無框 DOM 層的上下內距 / 外距);豁免 @empty-placement-ok: <理由>。測試 C.8.1–C.8.18(9 擋 9 放);兩面對照:副本把 C.8 的判定改成 if false → 9 條擋的測試全紅(49 PASS / 9 FAIL),還原 58 PASS;對 HEAD 前(436bf038)的 6 個檔各自點名原本的手寫(例 _board-view.tsx:445 py-[calc(var(--layout-space-bottom)*2)]、agent-demo.tsx:257 justify-center),修後 0 筆;全樹重播(--hooks=check_pattern_invariants.sh,2858 檔)紅 0 格。",
+        "2026-12-09 規格核對建議 S1–S3(協調者決定 162 一起補;分支 wip/empty,合入 pkg/b162 eefd50dc = 1e89fe8a,實作 6ca17f6e):C.8 加兩條 —— 沒有框的手寫 DOM 層第一個子元素就是 Empty、又沒傳 placement → 擋(上下 0;{...props} 當作有傳、宣告 data-layout-body 的 DS 撐滿 / 貼內容層不判);Empty 與只包著它的那一層(沒有框的 DOM)寫在 style={{…}} 的上下 padding / margin 也擋(值 0 除外、簡寫只看上下、不是字面量照擋)。empty.spec.md「垂直定位」總述改成以「不寫的上下 class」為準並補兩條與機械範圍、消費範例 ❌ 兩例。DS 範例:CircularProgress 原則頁全頁浮層 → placement=\"framed\"(示範卡不定高,畫面不變)、Skeleton 原則頁長時間載入示範卡帶豁免理由、ItemAnatomy 成員清單清空後的 Empty 記待 user(C.8 不判:不是第一個子元素)。測試 C.8.19–C.8.30(5 擋 7 放);兩面對照:副本關掉兩條新判定 → C.8.19–C.8.23 全紅(64 PASS / 5 FAIL),還原 70 PASS;整樹重播修前 3 格紅(CircularProgress / Dialog / Skeleton 範例;Dialog 那格是 data-layout-body 撐滿層 → 改判不判)、修後 0。",
+        "0.1.0-beta.162 規格核對(work-process 第 2 點;沒參與 empty 實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty 90688ef6;不是 independent review):原話 2 句逐列判「做到」,必修 0 條。下游寫錯會不會被擋 —— 核對者自己的兩面對照(Write / Edit / MultiEdit 三種寫入各丟一次,DS 版與 fork 出貨版 hook 逐位元組相同、結果相同):該擋 29 種全擋(Empty 自己 className 的 py / pt / mt / my-auto / m-auto / min-h / h-full / self-center、cn(…) / 條件式 / 樣板字串 / !前綴 / lg: 前綴,只包著 Empty 的無框 div / section / main 的 py / my / mt / p,直欄 justify-center、橫列 items-center、grid place-items-center,三元式與 && 括號、前面隔一段 JSX 註解,豁免沒理由或隔一行),合法 15 種全放(有框那層 border / shadow / ring 的內距、placement=page + px、Empty 左右 px、@empty-placement-ok: 理由在 Empty 上一行或包層那一行、DataTable emptyState、DialogBody、橫列 justify-center、Empty 不是第一個子元素、py-0);產品路徑與 DS 路徑同判。DS PR CI 重播:另開工作樹把 _board-view.tsx、agent-demo.tsx 換回 436bf038 版,hook-ci-replay-invariant --hooks=check_pattern_invariants.sh 紅並指名兩檔原本的手寫,90688ef6 原樣 0 紅。看不到、留作建議(不擋 done):沒傳 placement 的 Empty(上下 0)、Empty 或包層的 inline style、大寫元件(TabsContent / ScrollArea / DialogBody / CardContent)上手寫上下內距。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-empty.md。",
+        "0.1.0-beta.162 規格核對第二輪(S1–S3 複驗;work-process 第 2 點;沒參與 empty 實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty 6ca17f6e,範圍 1e89fe8a..6ca17f6e;不是 independent review):S1 甲、S2、S3 都做到,必修 0 條,原話 2 句仍判「做到」(第 2 列落地處行號改 check_pattern_invariants.sh:506、empty.spec.md:96,錨字核對過在那一行)。核對者自己的兩面對照(Write / Edit 兩種寫入 × 產品路徑與 DS 路徑;DS 版與 fork 出貨版 hook 逐位元組相同、輸出相同):該擋 39 種全擋(沒有框的 div / section / main / li 第一個子元素是 Empty 又沒傳 placement,含 {cond && …}、{cond ? … : …}、括號、多行標籤、前面一段 JSX 註解、單邊線 border-b、豁免沒理由;Empty 與無框包層 style 的 paddingTop / paddingBlock / paddingBlockStart / marginBlockEnd、margin / padding 簡寫上下非 0、margin: 'auto',以及變數 / 三元式 / 帶插值樣板字串 / var() 這類非字面量值),該放 30 種全放(有框 border / shadow / ring 那一層含它的 style 內距、data-layout-body、{...props} 展開、margin: '0 auto' 與上下 0 的簡寫、Empty 不是第一個子元素、@empty-placement-ok: 理由、placement 有傳或是變數、大寫元件、DataTable emptyState、style={變數})。整樹重播 hook-ci-replay-invariant --hooks=check_pattern_invariants.sh @ 6ca17f6e:2860 檔、執行 406 次、紅 0 格(基準檔沒有這支 hook 的格)。四個 DS 範例:修前檔丟給新 hook,CircularProgress / Skeleton 原則頁各 1 筆、修後 0;Dialog 那則拿掉 data-layout-body 才紅;ItemAnatomy 修前修後都 0(Empty 不是第一個子元素),沒寫豁免是對的。CircularProgress 原則頁加 placement=\"framed\" 用實作者 6ca17f6e 的 Storybook 建置量:有無那三個 class,Empty 384×111 與 7 個子孫座標逐一相同;對照組把示範卡改成定高 480 的直欄 flex,Empty 才變 480 高、圖示下移(量具看得到差別)。建議(不擋 done)見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-empty.md 第二輪。"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -10170,14 +10175,49 @@
         {
           "source": 0,
           "sentence": "題外話，empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Empty/empty.spec.md:84",
+              "anchor": "上下的位置也由 DS 擺"
+            },
+            {
+              "at": "packages/design-system/src/components/Empty/empty.tsx:34",
+              "anchor": "page: 'py-[calc(var(--layout-space-bottom)*2)]'"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:484",
+              "anchor": "C.8 Empty 上下手寫"
+            }
+          ],
+          "reason": "上下間距的值改由 Empty 的 placement 與 DS 容器給(消費端不再照散文手寫),下游 AI 手寫上下 class 時由 C.8 在寫入當下與產品 governance:check 擋",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-empty.md「第二輪(S1–S3 複驗,6ca17f6e)」(規格核對,Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty 6ca17f6e)"
+          }
         },
         {
           "source": 1,
           "sentence": "補充一下，我講得不是 workspace是其他地方",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:506",
+              "anchor": "範圍:所有 .tsx(DS 與產品同一支)"
+            },
+            {
+              "at": "packages/design-system/src/components/Empty/empty.spec.md:96",
+              "anchor": "DS 與產品同一支"
+            }
+          ],
+          "reason": "修法不針對 workspace:參數住在 DS 元件、檢查是出貨給每個產品的同一支 hook,任何下游的 .tsx 都判",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-empty.md「第二輪(S1–S3 複驗,6ca17f6e)」(規格核對,Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty 6ca17f6e)"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-358",
