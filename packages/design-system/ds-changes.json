@@ -1265,7 +1265,12 @@
       "noVisibleChange": [
         {"backlog":["BL-349"],"reason":"DS 自己的 hook 執行入口(scripts/run-provider-hook.mjs):舊設定檔(派工命令沒帶 --group-id)改照登記身分對到檢查群組,不再因登記表插了一組就整批放行,並在設定檔比登記表舊時告訴 AI 哪些群組沒入口。只影響 AI 寫檔時的即時檢查,不出貨給產品,元件畫面與 API 不變。"},
         {"backlog":["BL-348"],"reason":"DS 自己的發版前檢查(scripts/lib/defense-health.mjs):CI 時間餘裕與零捕獲兩種發現的點名鍵不再帶會漂的數字,數字改放說明;不出貨給產品,元件畫面與 API 不變。"},
-        {"paths":["packages/design-system/src/components/Tabs/tabs.spec.md","packages/design-system/src/components/Tabs/tabs.principles.stories.tsx","scripts/tabs-inline-action-geometry.test.mjs"],"reason":"Tabs 規格與教學頁「badge 傳達計數」那兩句改成跟 Badge 規格一致:內容總數(成員 12)用 low、會堆積的待辦升 high;只改說明文字,分頁元件的畫面、API 與範例裡畫出來的徽章都沒變。"}
+        {"paths":["packages/design-system/src/components/Tabs/tabs.spec.md","packages/design-system/src/components/Tabs/tabs.principles.stories.tsx","scripts/tabs-inline-action-geometry.test.mjs"],"reason":"Tabs 規格與教學頁「badge 傳達計數」那兩句改成跟 Badge 規格一致:內容總數(成員 12)用 low、會堆積的待辦升 high;只改說明文字,分頁元件的畫面、API 與範例裡畫出來的徽章都沒變。"},
+        {"backlog":["BL-323"],"reason":"CI 靜態 job 多跑一行 range-latest 歸類檢查,本機清單也列得到;沒有畫面或 API 改動。"},
+        {"backlog":["BL-290"],"reason":"PR CI 改成也量壓縮後含相依的大小(size-limit),超限在 PR 就紅;上限與元件都沒變。"},
+        {"backlog":["BL-291"],"reason":"PR CI 新增一個 job,依改動挑夜間才跑的 harness 測試來跑,過期的手抄清單在 PR 就紅;沒有畫面或 API 改動。"},
+        {"backlog":["BL-344"],"reason":"範圍內最新依賴的簽章稽核只對「拿不到金鑰」(缺公鑰或取金鑰網路錯)重試一次,簽章不符照紅;沒有畫面或 API 改動。"},
+        {"backlog":["BL-321"],"reason":"只改 DS 自己的合回點工具與檢查(scripts/merge-point.mjs、帳本寫回排版、待辦回寫檢查的待提交說明與勘誤行),不出貨給產品;元件畫面與 API 不變。"}
       ]
     }
   }

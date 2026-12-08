@@ -1971,7 +1971,7 @@
       "id": "BL-055",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "oldIds": [
         "T17"
       ],
@@ -1998,7 +1998,9 @@
         "根因未明 2 支(不得用未證實的說法當根因):form-gap-token(browser-1)baseline PASS 後 --selftest 跑滿 7m 被終止(log-146064849364.txt:950-952),PR 同 commit 整支 269 秒;tree-view-step-navigation(browser-3)跑 63 秒後 launchBrowser 時 Chromium SIGSEGV(log-146064849595.txt:964-966),PR 107 秒綠,runner 只留最後 12 行、看不到是哪個 fixture。兩支都緊接前一支 ⏱ 終止,但「孤兒 Chromium」假說被規格核對反證:照 runner 兩種終止法 Chromium 1 秒內自行結束(本機 macOS),7 次 ⏱ 之後 5 次下一支正常;SIGSEGV 在 7 個 job 日誌只此 1 筆。讀回時要抓:這兩支是否重現、是否仍緊接 ⏱(BL-292 升級條件)",
         "2026-12-07 0.1.0-beta.161 annot 包(wp/annot 757640ea):governance-harnesses.yml 的 defaults.run.shell 改成 scripts/ci-tail-keep-annotations.mjs --shell —— 步驟非 0 且自己沒印 ::error 時,輸出最後幾行(≤ 4096 字)自動變成 check-run 註解,夜間讀回不再只有「Process completed with exit code 1」。原本沒寫 shell(bash -e),五步都是單一指令、沒有管線,加 pipefail 不改結果。",
         "defense-health/schedule/governance-harnesses.yml",
-        "0.1.0-beta.161 release:status(e052aa75):排程 governance-harnesses.yml 在 main 上連續 114 次沒綠;161 nightly 包的根因修正合併前不會在 main 排程生效,合併後讀回下一次排程"
+        "0.1.0-beta.161 release:status(e052aa75):排程 governance-harnesses.yml 在 main 上連續 114 次沒綠;161 nightly 包的根因修正合併前不會在 main 排程生效,合併後讀回下一次排程",
+        "2026-12-08 0.1.0-beta.162 ci 包讀回(gh api,未下載日誌):最近 10 次夜間全紅;run 47823876954(12-07,eae97767)8 格全紅、47644066896(12-06)7 紅 1 綠(browser-5),都紅在第 8 步跑 harness、第 1–7 步全綠、沒有逾時(最長 79.2 分 / 上限 160–226);47515189875(12-05,f7f55380 單一 job)紅在安裝依賴。16 個失敗 job 的 annotation 只有「Process completed with exit code 1」,搜 form-gap-token / tree-view-step-navigation / SIGSEGV / ⏱ 0 筆 —— eae97767 的 governance-harnesses.yml 還沒有 ci-tail-keep-annotations(84eb821f 才加),要等 main 含 84eb821f 之後的夜間才指得出哪一支",
+        "2026-12-08 本機讀數(協調者提供,不再查):harness-runner.test.mjs 在 pkg/b162 基準 be31aeff 本機 2 紅 / 14 綠(「all-Harness entrypoint rejects recursive invocation」「a part run executes only that part…(BL-055)」),ci 包 --all 量測同一支 218.7 秒紅,不是 ci 包改動造成"
       ]
     },
     {
@@ -7442,7 +7444,8 @@
         "defense-health/list-growth/valueRoles/19",
         "defense-health/list-growth/copiedValues/67",
         "0.1.0-beta.161 release:status(e052aa75):gate-reachability-baseline.json 的 humanRowsWithoutDue / unsourcedThresholds / valueRoles / copiedValues 是本版新建的凍結名單,main 上沒有(0 → N 是首次量化),只准縮、到期 2027-03-07(failure-class-registry.json frozenListDue)",
-        "2026-12-08 0.1.0-beta.162 ledger 包 C1 1ead9b4b:合回點紀錄每包存 models(對話紀錄讀出的模型,不是自己填的)—— 逐句表第 16 列「核對用哪個模型沒有正式紀錄」的落地處候選:governance/merge-points/ledger.json packages[].models 與 scripts/lib/defense-health.mjs goalReviewRun(每版覆蓋核對的模型比對)"
+        "2026-12-08 0.1.0-beta.162 ledger 包 C1 1ead9b4b:合回點紀錄每包存 models(對話紀錄讀出的模型,不是自己填的)—— 逐句表第 16 列「核對用哪個模型沒有正式紀錄」的落地處候選:governance/merge-points/ledger.json packages[].models 與 scripts/lib/defense-health.mjs goalReviewRun(每版覆蓋核對的模型比對)",
+        "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)"
       ],
       "quoteCoverage": [
         {
@@ -7457,10 +7460,14 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:165",
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:167",
               "anchor": "技能說明寫了定期 / 自動卻算不到觸發"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         },
         {
           "source": 1,
@@ -7477,11 +7484,22 @@
         {
           "source": 1,
           "sentence": "此外，由人為主動觸發的到底完整應該包括什麼？",
-          "state": "pending-merge",
-          "planned": [
-            "scripts/gate-reachability-baseline.json(trig2c:humanRowsWithoutDue 19 → 3)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:149",
+              "anchor": "需要人的產品 / UI / UX 判斷"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:166",
+              "anchor": "人為觸發的到期條件"
+            }
           ],
-          "reason": "HEAD:人為 / on-demand 列與 humanDue(rule-placement.md 補充);到期條件還沒寫完"
+          "reason": "trig2c(161 合回):人為 / on-demand 由決策表 T1 定義,22 列逐列宣告 humanDue(已宣告 20 列);還沒寫到期條件的 2 列(bug-fix-rhythm / story-writing)在 scripts/gate-reachability-baseline.json humanRowsWithoutDue,只准縮,屬本項標題 (4);bl341fix 291fa712 翻列",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         },
         {
           "source": 1,
@@ -7581,27 +7599,68 @@
         {
           "source": 1,
           "sentence": "這題是否也會看到底prune knowledge 和deep audit其中檢查哪些要放在CI?",
-          "state": "pending-merge",
-          "planned": [
-            "failure-class-registry.json(trig2b:觸發偏離 5 列)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:621",
+              "anchor": "check:deep-audit/spec-deadlinks"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:816",
+              "anchor": "check:knowledge-prune/D1"
+            }
           ],
-          "reason": "HEAD 已逐條分類:packages/design-system/ds-canonical/references/failure-class-registry.json 的 check:deep-audit/* 與 check:knowledge-prune/D1–D10;偏離 5 列 trig2b 處理中"
+          "reason": "trig2b(161 合回):deep audit 28 條與 knowledge-prune D1–D10 逐條登記觸發層級與理由(failure-class-registry.json defenses);還在暫時偏離的 deep audit 2 條指令(bundle-size / published-live-deploy)在 triggerDeviations,只准縮,屬本項標題 (3);bl341fix 291fa712 翻列",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         },
         {
           "source": 2,
           "sentence": "可以這一版做嗎？",
-          "state": "pending-merge",
-          "planned": [
-            "scripts/release-orchestrator.mjs、infra/governance/test/release-workflow.test.mjs(cost 包:title (8) 三條)",
-            "trig2b(title (8) 第四條 visual-regression 偏離理由)"
-          ],
-          "reason": "title (8)「本版不修」四條是 AI 的價值閘判定,不是 user 的話(coverage-review G7);161 已排進 cost 包與 trig2b"
+          "state": "open",
+          "reason": "這句要的是 BL-279 在這一版收完、不留下一版(161 coverage-review B12);161 標題 (8) 那四條已做(infra/governance/test/release-workflow.test.mjs:775、.github/workflows/ci.yml:726),但 162 標題仍列 (1)(2)(3)(4)(5)(7)(9)(10) 沒做(rv-batch4 再驗必修 A)",
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         },
         {
           "source": 2,
           "sentence": "確保完整完美，你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入，確保整個是有被聰明的模型驗證看過的",
-          "state": "open",
-          "reason": "逐段:「確保完整完美」= 這一版收完、沒有下一版再做(coverage-review B12 / G7),title (8) 四條排進 cost 與 trig2b(預定)、(9) 只記的那一批仍是 AI 判的這一版不做;「評估 fable 5.2 在最需要的地方加入」161 由協調者派 Fable 做規格核對,紀錄只在 tmp/ 交接夾、repo 裡沒有落地處;「確保整個有被聰明的模型驗證看過」只有做完的 user 類項逐列 review.by 記核對者與模型(本包),engineering / consumer-report 項沒有這個欄位、161 多數的包屬這兩類 —— 三段都沒有完整落地"
+          "state": "split",
+          "parts": [
+            {
+              "text": "確保完整完美，",
+              "state": "open",
+              "reason": "「這一版收完、沒有下一版再做」(coverage-review B12 / G7):161 標題 (8) 四條已在 161 收;規格核對非必修只記(本項標題 (9))仍是 AI 判的這一版不做 —— 沒有包處理"
+            },
+            {
+              "text": "你可以評估是否要讓fable 5.2超高算力在最需要他的地方加入，",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "governance/backlog/goal-coverage.json:9",
+                  "anchor": "reviewerModel"
+                },
+                {
+                  "at": "packages/design-system/ds-canonical/rules/work-process.md:45",
+                  "anchor": "由沒參與這一版規劃的模型"
+                }
+              ],
+              "reason": "0.1.0-beta.162 起:目標拆解與規劃由 Fable 5.2 做(governance/planning/2026-12-08-goal-coverage-plan.md:4),每版推最後一輪前的目標覆蓋核對指定 reviewerModel(BL-341 規劃 2.0);bl341fix 291fa712 指過去"
+            },
+            {
+              "text": "確保整個是有被聰明的模型驗證看過的",
+              "state": "open",
+              "reason": "紀錄已落地:合回點紀錄每包存從對話紀錄讀出的模型(scripts/agent-token-readback.mjs:34「每包的模型 = 那包代理回覆的 message.model」),每版覆蓋核對的模型 ≠ reviewerModel 或量不到 → 發現(scripts/lib/defense-health.mjs:495,BL-341 規劃 2.0 / ledger 包 C1、C2)。「確保整個」還沒:只有每版覆蓋核對那一包比模型,各包規格核對由哪個模型做只記不比 —— 目標缺口 G-14 仍指本項,由每版覆蓋核對(步驟 V)判要不要收(bl341fix 291fa712 指過去)"
+            }
+          ],
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         }
       ]
     },
@@ -7611,7 +7670,7 @@
       "kind": "engineering",
       "valueGate": "②",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "rootCause": "ci-instrument-rerun-gh-log-escape-sequences",
       "title": "CI 儀器失效自動重跑:日誌改用 curl 原樣讀、判定拆成純函式已落地(0.1.0-beta.161)—— 只剩讀回:合併後下一次真的儀器失效紅時,decide 判 true 且 rerun job 成功按下重跑(附 run 編號)",
       "suggestion": "讀日誌改用 curl(或 gh api 加 --allow-escape-sequences),去色碼後再判 INSTRUMENT-FAIL;同檔 :72 / :117 / :119 其他 gh api 呼叫一起查。兩面對照組:帶色碼、含 INSTRUMENT-FAIL 標記的日誌 → 判重跑;沒有標記 → 不重跑。修好後讀回下一次真的儀器失效時有成功重跑。這是 BL-279「防線健康」的第一個實例。",
@@ -7623,7 +7682,8 @@
         "2026-12-06 真資料乾跑:最近 38 次真實紅的 PR run 逐一抓清單與日誌(真 curl,經 blob 主機)→ 抓取 0 次紅;修前判定(通過行也算)有 2 次誤判重跑,加通過行過濾後只剩 run 46678251714 = rerun=true(真的每個失敗步驟都印 INSTRUMENT-FAIL),其餘 37 次 false。給 BL-279:判定位置 = ci-instrument-rerun.yml decide job 的 judge 步驟(awk 程式 failing-steps.awk),測試在 ci-workflow-scope.test.mjs 同名 test;觀察:確定性的 INSTRUMENT-FAIL(例「突變錨點命中 N 次」)照契約會白重跑一次",
         "2026-12-06 BL-279 防線健康的第一個實例讀回(修好前的 main):ci-instrument-rerun.yml 該出手 53 次、成功 0 次 → release:status 印「這道防線從沒成功過」;ci 包的修正合併後由同一段(scripts/lib/defense-health.mjs classifyShouldFire)讀回驗",
         "defense-health/never-succeeded/ci-instrument-rerun.yml",
-        "0.1.0-beta.161 release:status(e052aa75):ci-instrument-rerun.yml 最近 100 次觸發該出手 54 次、成功 0 次 —— main 上跑的是 161 修正前的版本;合併後下一次真的儀器失效紅時讀回"
+        "0.1.0-beta.161 release:status(e052aa75):ci-instrument-rerun.yml 最近 100 次觸發該出手 54 次、成功 0 次 —— main 上跑的是 161 修正前的版本;合併後下一次真的儀器失效紅時讀回",
+        "2026-12-08 ci 包 510d8f79:目標缺口表(governance/backlog/goal-coverage.json)G-17 拿掉 BL-290(本版做完),這個缺口仍由 BL-055 / BL-280 / BL-311 接手 —— BL-280 本身這版沒有改動"
       ]
     },
     {
@@ -7786,7 +7846,7 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "②",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "eae977678",
       "rootCause": "size-limit-gzip-budget-measured-only-on-schedule",
       "title": "size-limit 段(壓縮後含相依)只在排程量、PR 只驗原始 byte:Calendar 超限從 159(12-02)連紅到排程才看見;161 deps 包重鎖後 7 項超限,已照程序重設",
@@ -7797,15 +7857,17 @@
         ".github/workflows/ci.yml verify-static 只跑 npm run --silent check:bundle-size(原始 byte);npx size-limit 只在 .github/workflows/a11y-and-size.yml 排程",
         "0.1.0-beta.161 nightly 包 f2d45bf1:ds161(deps 合回後)本機實測 Calendar 174.0、Button 37.6、DataTable 252.4、FileViewer 115.3、Chart 98.9、AppShell 51.1、Dialog 60.2 kB 超舊上限,照程序 --init --section=size-limit 重設",
         "defense-health/schedule/a11y-and-size.yml",
-        "0.1.0-beta.161 release:status(e052aa75):排程 a11y-and-size.yml 在 main 上連續至少 5 次沒綠(擋在 Run size-limit);161 已照程序重設上限,合併後讀回下一次排程"
-      ]
+        "0.1.0-beta.161 release:status(e052aa75):排程 a11y-and-size.yml 在 main 上連續至少 5 次沒綠(擋在 Run size-limit);161 已照程序重設上限,合併後讀回下一次排程",
+        "0.1.0-beta.162 ci 包 8d4c947d:verify-static 在 check:bundle-size 之後跑 npx --no-install size-limit(與排程 a11y-and-size.yml 逐字相同;本 job 前面已有 build:lib 與根目錄 build,11 項全量得到,不必只量元件入口);ci-workflow-scope.test.mjs 斷言它在根目錄 build 之後。本機 build 後 10 秒、11 項全在上限內 exit 0;兩面:Calendar 上限暫改 170.0 kB → exit 1 指名 Calendar 超 6.53 kB,還原後 exit 0。CI 讀回:verify-static「Registered test scripts nothing was running」那一步的 size-limit 輸出"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-291",
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "②",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "eae977678",
       "rootCause": "nightly-only-harness-tests-hand-copied-lists-drift",
       "title": "夜間才跑的 harness 測試不在 PR 跑:手抄清單 / 夾具 / 釘住清單一過期就要等合併後夜間才紅(0.1.0-beta.161 讀回 non-meta 5 支 + core lane 的 gate meta-test test-governance-build-graph 1 支)",
@@ -7813,8 +7875,15 @@
       "evidence": [
         "run 47644066896 job 146064849742(non-meta):test-future-provider-fork-surface(:976,replay 欄位手抄缺 pathSuffixes)、test-sync-version-safety(:1054,夾具手抄 8 模組,缺 consumer-control-plane-policy.mjs)、harness-registry(:75345,矩陣 browser-4 140 < 145)、harness-runner(:75347,子行程繼承 GOVERNANCE_HARNESS_ACTIVE)、provider-runtime-conformance(:75359,身分清單缺 hooks/lib/_hook_count.sh)",
         "run 47644066896 job 146064849673(core lane):test-governance-build-graph(:1075;scripts/test-governance-build-graph.mjs:566 手抄階段)—— 它是 gate meta-test,列在 scripts/audit-gate-meta-test-coverage.baseline.json 的 nightlyOnlyPairs,不在 non-meta 段",
-        "build-graph、sync-version、future-provider、runtime-conformance、harness-runner 五支的觸發都是 0.1.0-beta.160 的改動(eae97767);.github/workflows/ci.yml 沒有任何一步呼叫它們(grep 0 筆,已用 harness-registry.test 驗過 grep 拿得到資料)"
-      ]
+        "build-graph、sync-version、future-provider、runtime-conformance、harness-runner 五支的觸發都是 0.1.0-beta.160 的改動(eae97767);.github/workflows/ci.yml 沒有任何一步呼叫它們(grep 0 筆,已用 harness-registry.test 驗過 grep 拿得到資料)",
+        "0.1.0-beta.162 ci 包 5f6c3509:run-nightly-harness-for-changes.mjs 候選 92 支(inventory 逐支 suite 成員 + direct + core lane nightlyOnly,減 ci.yml 已點名);只認 import 閉包(ci-steps-for-changes importClosure)。回放 main 最近 25 個 commit:路徑字面版每次挑 49–88 支、import 閉包版 0–70 支;eae97767 上 161 讀回的 6 支全被挑中。ci-steps-for-changes CHANGE_DRIVEN 讓那一行改到任何檔都列",
+        "0.1.0-beta.162 ci 包 5f6c3509:四支夜間只跑第 0 片的 meta-test(calendar-month 0/3、panel-reset-clear 0/5、escape-and-focus 0/6、nested-dismiss 0/5)分母改由 scripts/lib/ci-shard-count.mjs 讀 ci.yml matrix(值不變);找不到 / 兩 job 切法不同丟錯",
+        "0.1.0-beta.162 ci 包 e2fe8812(協調者判定 (b):不放寬 ci-workflow-scope.test.mjs:649):ci.yml 新 job verify-nightly-harness-for-changes —— 三格 --shard=\"$SHARD\"、timeout 25、只裝依賴 / build:lib / Chromium(瀏覽器 job 同一步),不裝 provider CLI、不跑 setup:playwright;子行程照夜間拿掉 GOVERNANCE_BROWSER_REQUIRED。上界估算:夜間 non-meta 跑 harness 那一步 24.5 / 29.2 分(run 47823876954 / 47644066896,含本 job 不跑的 hooks 整包)+ core nightlyOnly 約 6 分 ≈ 35 分 → 三格各約 12 分 + 準備約 4.5 分 ≈ 16.5 分 < 25 × 0.8。CI 讀回:三格「Nightly-only harness tests whose import closure this change touches」每支印的秒數與 DONE 行",
+        "留夜間(NIGHTLY_ONLY,scripts/run-nightly-harness-for-changes.mjs):test-governance-build-graph、test-governance-build-graph-transaction —— 留夜間,理由:名字在 fast deterministic scope 禁列(test-governance-build-graph);test-visual-audit、test-visual-audit-interaction —— 留夜間,理由:名字在禁列(visual-audit);provider-runtime-conformance.test —— 留夜間,理由:要已裝的 provider CLI toolchain(本機沒裝時紅在 GOV-PROVIDER-CLI-TOOLCHAIN-001)。名單外新成員預設是候選;test-ci-steps-for-changes 驗名單無過期項、禁列名字(讀 ci-workflow-scope 原文)一定在名單;兩面:拿掉 test-visual-audit 那筆 → exit 1 指名、加一筆不存在的 → exit 1 指名,還原 exit 0",
+        "本機(負載 160–262,秒數只看量級)量到:provider-runtime-conformance.test 254 秒紅(缺 provider CLI)、test-setup-provider-cli-toolchain 44 秒綠(不需要已裝的 toolchain,留候選)、test-sync-all-transaction 141 秒紅在「node_modules publish harness timed out」(高負載逾時,看不出缺 provider CLI,留候選待 CI 讀回);其餘候選本機沒量完,CI 讀回若出現 GOV-PROVIDER-CLI-TOOLCHAIN-001 就照同一格式加進 NIGHTLY_ONLY",
+        "0.1.0-beta.162 ci 包必修修正 01b5c86f:NIGHTLY_ONLY 加 test-review-capability-selection —— 留夜間,理由:要已裝的 provider CLI toolchain(:1066 → model-evidence-plan.mjs buildExternalEntitlementReviewInvocation → setup-provider-cli-toolchain.mjs verifyProviderCliRuntimeForCertification;規格核對在沒裝 toolchain 的環境實跑紅在 GOV-PROVIDER-CLI-TOOLCHAIN-001)。另補量 test-propose-provider-cli-package-content:沒裝 toolchain 實跑 9.1 秒綠,留候選。檔頭補 @implements(rule-placement.md#觸發層級「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」)與 @gate-contract;test:gate-control-group exit 0;test:gate-reachability 不再指名本檔(仍紅的那 1 條是 pkg/b162 帶進來的 tabs-inline-action-geometry.test 宣告重審,c1c22715,不是 ci 包)"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-292",
@@ -8153,14 +8222,19 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "visual-baseline-review-package-download-blocked-locally",
-      "title": "視覺基準審核包在本機 auto mode 下載不到(分類器擋 artifact 下載),BL-270 下拉箭頭 5 張基準 0.1.0-beta.161 沒換 → 合併後 main 的 visual-regression.yml 每週排程會因這 5 張紅",
+      "title": "只剩 CI 實跑讀回:BL-270 下拉箭頭 5 張基準(0.1.0-beta.161)還沒換進分支 —— 0.1.0-beta.162 已做好不靠本機下載的套用與寫回(visual-regression.yml write-back-approved),要在 PR 分支提交重拍請求與核准清單、讀回寫回 job 把這 5 張推回分支且 --check-branch 綠;換進 main 前,main 每週排程的這 5 張紅由本項點名",
       "valueGate": "②",
       "suggestion": "讓基準套用不依賴本機下載:visual-regression.yml 在 push 時讀分支上提交的核准清單(apply-approved-baselines.mjs 同一份格式與 sha256 綁定),由 CI 用自己剛重拍的審核包驗 sha 並產出「已核准基準」artifact 或 commit;本機只提交核准清單。做之前先確認寫回分支需要的權限不放寬既有信任邊界(rule-placement.md:160)。在這之前,main 每週排程的這 5 張紅由本項點名(rule-placement.md:151 T3)。",
       "evidence": [
         "2026-12-07 Visual Regression run 47721841311(pkg/b161 965ab574,update_baseline:true)success,審核包 artifact 16017634669 visual-baselines-recaptured(6908440 bytes)",
         "2026-12-07 協調者以唯讀 API 取該 artifact 的下載轉址被 auto mode 分類器擋([Undermining Oversight]);同 session 稍早 CI 日誌下載也被擋([Unauthorized Access])。照 meta-patterns M36(b'') 停在該處、不換路、不交給 user 代打",
         "b160 → b161 畫面差異只有 BL-270 的 5 張(button-state-behavior、dropdownmenu-basic、dropdownmenu-groups、dropdownmenu-item-hover、dropdownmenu-open-snapshot;vis-impl.md 第 4 段;4 倍放大下 ⌄ 線寬 5.3 → 4.7 裝置像素,ui-impl.md:51)",
-        "user 2026-12-08 授權(DS session,逐字):「工程問題的授權照你建議」—— 指協調者同日列的 A:visual-regression.yml 加一個只在該 job 授 permissions: contents: write 的寫回 job(workflow 層維持 contents: read、不讀 secret、只用 github.token),只寫回核准清單列出且 sha256 逐張核對過的基準;B(放寬本機權限設定)不採"
+        "user 2026-12-08 授權(DS session,逐字):「工程問題的授權照你建議」—— 指協調者同日列的 A:visual-regression.yml 加一個只在該 job 授 permissions: contents: write 的寫回 job(workflow 層維持 contents: read、不讀 secret、只用 github.token),只寫回核准清單列出且 sha256 逐張核對過的基準;B(放寬本機權限設定)不採",
+        "0.1.0-beta.162 bl309 包 2173330e(機制):scripts/visual-approved-baselines.mjs —— --table 把審核包每張 changed / added 的檔名、前後 sha256 全碼、歸因、已提交基準是否 = 參考重拍、歸因 commit 裡的待辦編號印成 check-run 註解(每則 ≤ 4096 位元組、每步 ≤ 10 則,放不下就紅不截斷);--apply 只認 HEAD 已提交的 infra/governance/baseline/visual/approvals.json、只拿這一輪重拍且拍的是 HEAD 的審核包,交給 apply-approved-baselines.mjs 驗,全過才產出 visual-baselines-approved;--check-branch(ci.yml container-closed-git,必過 verify 的 needs):分支上有核准清單時每一筆都必須已是核准的新圖",
+        "寫回(fa7549cd;user 2026-12-08 授權 bl309-impl.md 第 4 段 (A),協調者轉述原話「工程問題的授權照你建議」):visual-regression.yml 重拍 job 輸出 approved(:128–129);write-back-approved job(:412–461)只在 !cancelled() && push && approved == 'true' 跑,job 層 contents: write(:427–428)、workflow 層仍 contents: read、不讀 secret、github.token 只在推送那一步 env(:445)、不裝依賴;下載同一個 run 的 visual-baselines-approved → scripts/visual-approved-write-back.mjs 逐張再驗 sha256、只寫那幾張(:442)→ 遠端分支 = 重拍的 commit 才 commit + 推,不 force、不寫 main(:443–461)。ci-workflow-scope.test.mjs 守範圍(:752–756 commit / push 只准在寫回 job、:1259–1263 寫入權只准在它且恰好 contents: write、:1385–1423 if 實際求值與步驟 / token / 推送形狀);ci.yml :4174 跑寫回 selftest",
+        "兩面對照(fa7549cd):visual-approved-write-back.mjs --selftest 12 面(sha256 全對 → 只寫 b.png、工作區改動恰好是 b;approved.json 的 after sha256 不符 → 拒寫並指名 b.png、工作區不動;位元組被換 / 多一張 / 清單不是那一份 / 別的 commit / 分支已前進 / 檔名帶 ../ / 工作區不乾淨 → 拒寫並指名);visual-approved-baselines.mjs --selftest 18 面(多一面:--apply 的輸出直接餵給寫回驗證 → 綠);寫回腳本五個突變、workflow 七個突變(別的 job 加寫入權、讀 secret、push --force、拿掉 push 事件條件、重拍 job 裡 git push、job 層 token、多要 actions: write)各紅在對應那一條",
+        "待 CI 讀回:真正寫回要等 PR 推上去、Visual Regression 在 push 重拍並跑 write-back-approved 才讀得到(該 job 的 notice「已核准基準寫回工作區 N 張」與分支上 github-actions[bot] 的 commit;GITHUB_TOKEN 推的 commit 不觸發 workflow,下一次推送才跑 CI)。讀回綠且 5 張進分支 → 本項 done;讀回前 PR 必過的 --check-branch 照舊擋「核准了卻沒換」",
+        "defense-health/schedule/visual-regression.yml"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -8323,36 +8397,73 @@
         "0.1.0-beta.161 release:status(e052aa75):trace 新建的四份凍結名單(implementsMissing / gatesWithoutImplements / ruleCoveragePending / implementsDue),main 上沒有(0 → N 是首次量化的規則 ↔ 檢查欠債),只准縮、到期 2027-03-07",
         "2026-12-08 BL-341 規劃 2.D(governance/planning/2026-12-08-goal-coverage-plan.md):BL-335(改到就要判)、BL-336(逐句覆蓋)、BL-339(技能連動)同根因併入本項 parts;三項 evidence 裡 12-07 的 user 原話搬進 source(BL-338 留它自己那一句)",
         "defense-health/schedule/packaging-canary.yml",
-        "2026-12-08 0.1.0-beta.162:packaging-canary 排程連 2 次沒綠 —— 11-30 run 46495557325 是 161 已退場的「Monitor packaging integrity」job;12-07 run 47904799887 是本項 161 新加的「Rule-provenance debt due dates」job:沒有安裝步驟,scripts/lib/implements-trace.mjs --due → direct-run.mjs → launch-browser.mjs → import playwright 起不來。162 修:五個標記值搬到 scripts/lib/browser-gate-markers.mjs(零 import;launch-browser.mjs 轉出口,fork / 範本四份出貨清單登記),infra/governance/test/ci-workflow-scope.test.mjs 新題「沒裝套件的 job 只跑不需要套件的腳本」逐 workflow 走靜態 import(兩面:改回 import launch-browser → 紅並指名整條路徑;無套件目錄實跑 --due 修前 exit 1「Cannot find package playwright」、修後 exit 0)。發版後第一次排程(2026-12-14)讀回綠才算收"
+        "2026-12-08 0.1.0-beta.162:packaging-canary 排程連 2 次沒綠 —— 11-30 run 46495557325 是 161 已退場的「Monitor packaging integrity」job;12-07 run 47904799887 是本項 161 新加的「Rule-provenance debt due dates」job:沒有安裝步驟,scripts/lib/implements-trace.mjs --due → direct-run.mjs → launch-browser.mjs → import playwright 起不來。162 修:五個標記值搬到 scripts/lib/browser-gate-markers.mjs(零 import;launch-browser.mjs 轉出口,fork / 範本四份出貨清單登記),infra/governance/test/ci-workflow-scope.test.mjs 新題「沒裝套件的 job 只跑不需要套件的腳本」逐 workflow 走靜態 import(兩面:改回 import launch-browser → 紅並指名整條路徑;無套件目錄實跑 --due 修前 exit 1「Cannot find package playwright」、修後 exit 0)。發版後第一次排程(2026-12-14)讀回綠才算收",
+        "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)"
       ],
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "此外，當我調整了某些工作規範或原則等，是否所有該連動更新的地方都會自動更新？",
-          "state": "pending-merge",
-          "planned": [
-            "scripts/lib/implements-trace.mjs(trace:實作者宣告規則段落、規則改了實作者一起紅)"
+          "state": "split",
+          "parts": [
+            {
+              "text": "此外，當我調整了某些工作規範或原則等，",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
+                  "anchor": "規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作"
+                },
+                {
+                  "at": "scripts/lib/implements-trace.mjs:13",
+                  "anchor": "綁的是整段"
+                }
+              ],
+              "reason": "trace 包(0.1.0-beta.161 合回):宣告了實作的檢查以整段雜湊綁規則段,規則改一個字 PR CI 就紅並列出同段所有實作(161 trace 規格核對 1a 判做到);bl341fix 291fa712 翻列"
+            },
+            {
+              "text": "是否所有該連動更新的地方都會自動更新？",
+              "state": "open",
+              "reason": "「所有」還沒做到:還沒逐段判的既有規則段改到也不判(本項 part BL-335,缺口 G-10;gate-reachability 實跑 2262 段)、檢查只守一半看不出(BL-336,G-11)、技能內容沒量(BL-339,G-12)、必須宣告卻沒宣告的腳本 107 支(scripts/gate-reachability-baseline.json,只准縮)—— 這一版沒有包處理"
+            }
           ],
-          "reason": "coverage-review 4.1:六包做完後仍有 9 條路會用舊的"
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         },
         {
           "source": 0,
           "sentence": "因為SSOT?",
-          "state": "pending-merge",
-          "planned": [
-            "scripts/lib/implements-trace.mjs(trace)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
+              "anchor": "規則帶的值(門檻 / 清單 / 名稱)照上一條讀正本"
+            }
           ],
-          "reason": "同上一句"
+          "reason": "規則 ↔ 檢查的 SSOT 落法:規則只住一處,檢查以整段雜湊綁規則段、值讀正本或以 value: 綁值(trace 包,161 合回);「所有」那一半在第 1 列第 2 段(open);bl341fix 291fa712 翻列",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         },
         {
           "source": 1,
           "sentence": "但是我整個任務不就交待過要SSOT嗎？",
-          "state": "pending-merge",
-          "planned": [
-            "scripts/lib/implements-trace.mjs(trace)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
+              "anchor": "在註解宣告它實作哪一段規則"
+            }
           ],
-          "reason": "交代過的 SSOT 這一段(規則 ↔ 檢查)由 trace 落地;原話被整理縮窄的那一段在 BL-314"
+          "reason": "交代過的 SSOT(規則 ↔ 檢查)由 trace 落地(161 合回);原話被整理縮窄的那一段(「做去別的地方」)在第 7 列 → BL-314;bl341fix 291fa712 翻列",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         },
         {
           "source": 1,
@@ -8363,20 +8474,28 @@
         {
           "source": 1,
           "sentence": "還是你認為有更好的實務方式？",
-          "state": "pending-merge",
-          "planned": [
-            "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md(trace:規則出處與世界級對照)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
+              "anchor": "還讀不了的,宣告加"
+            }
           ],
-          "reason": "coverage-review G1 (f):對照指的「檢查直接讀同一份」只有門檻那一條有做"
+          "reason": "做法寫在規則出處:能讀正本就讀同一份,讀不了才抄一段、以整段雜湊綁住並用 value: 綁值;既有抄了一份的程式(copiedValues)還沒改成讀正本,屬第 4、9 列(open);bl341fix 291fa712 翻列",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         },
         {
           "source": 1,
           "sentence": "最佳實務是什麼？",
-          "state": "pending-merge",
-          "planned": [
-            "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md(trace)"
-          ],
-          "reason": "同上一句"
+          "state": "open",
+          "reason": "做法有寫(packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170「規則帶的值(門檻 / 清單 / 名稱)照上一條讀正本」),但「最佳實務」要有世界級對照,規則出處這一節沒有(同檔 :172 的對照只講觸發層級)—— 161 trace 規格核對 2c 判部分、coverage-review G1 (f) 同;這一版沒有包處理(bl341fix 291fa712 由 pending-merge 翻)",
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         },
         {
           "source": 1,
@@ -8388,11 +8507,29 @@
         {
           "source": 2,
           "sentence": "重點就是要確保我改過原則或工作規範等SSOT,相關的檢查應該也都應該要同步資訊不能用舊的去檢查吧？",
-          "state": "pending-merge",
-          "planned": [
-            "scripts/lib/implements-trace.mjs(trace)"
+          "state": "split",
+          "parts": [
+            {
+              "text": "重點就是要確保我改過原則或工作規範等SSOT,相關的檢查應該也都應該要同步資訊",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
+                  "anchor": "要變綠:同一個 PR 改判定或配對測試"
+                }
+              ],
+              "reason": "宣告了實作的檢查:規則改了,同一個 PR 要改判定 / 配對測試,或寫 @implements-reviewed 用「」引出改了的字,只重蓋雜湊 → 紅(trace 包,161 合回;bl341fix 291fa712 實跑:Tabs 規格改一句、理由只寫段名 → gate-reachability 紅,引出改了的字 → 綠)"
+            },
+            {
+              "text": "不能用舊的去檢查吧？",
+              "state": "open",
+              "reason": "沒宣告實作的檢查仍可能照舊的在查:必須宣告卻沒宣告的腳本 107 支、還沒逐段判的規則段 2262 段、抄了規則值還沒讀正本的程式(copiedValues)都在 scripts/gate-reachability-baseline.json 只准縮名單 —— 這一版沒有包處理(同第 1 列第 2 段)"
+            }
           ],
-          "reason": "coverage-review G1 (a)–(e)"
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         },
         {
           "source": 3,
@@ -8659,9 +8796,10 @@
         "defense-health/unmeasured/merge-point",
         "0.1.0-beta.161 合回點 b161-final(governance/merge-points/ledger.json):lists 新處理 token 2,129,882 超過派工預算 1,200,000;page / trace 的派工預算行量不到,share2 / rangefix / ddfix 沒寫預算行(協調者派工時預算寫在提示末段,讀回認不出這種寫法)",
         "defense-health/unmeasured/zero-catch",
-        "0.1.0-beta.161 release:status(e052aa75):零捕獲讀不到最近一次綠的 PR CI job 清單。原因沒查;本 PR 每輪 CI 的特權驗證器 job 照 BL-293 恆紅、整輪結論不會是 success,可能是原因之一(未證實)"
+        "0.1.0-beta.161 release:status(e052aa75):零捕獲讀不到最近一次綠的 PR CI job 清單。原因沒查;本 PR 每輪 CI 的特權驗證器 job 照 BL-293 恆紅、整輪結論不會是 success,可能是原因之一(未證實)",
+        "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)"
       ],
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "quoteCoverage": [
         {
           "source": 0,
@@ -8670,11 +8808,18 @@
           "parts": [
             {
               "text": "確保做完會是一個可以自動永續發展",
-              "state": "pending-merge",
-              "planned": [
-                "scripts/lib/defense-health.mjs 的發現閉合(cost 包)"
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:168",
+                  "anchor": "每一種發現(排程升級、從沒成功過、量不到"
+                },
+                {
+                  "at": "infra/governance/release-workflow.json:51",
+                  "anchor": "defense-escalation-untracked"
+                }
               ],
-              "reason": "coverage-review B9:量 → 判 → 改 → 再量的迴圈自己會轉;同第 5 段"
+              "reason": "cost 包(161 合回):防線健康每一種發現沒有未結待辦以整條鍵點名 → release:auto 合併前停(量 → 判 → 改 → 再量的迴圈自己會轉);bl341fix 291fa712 翻段"
             },
             {
               "text": "且確保SSOT的最佳實務",
@@ -8688,22 +8833,36 @@
               "reason": "coverage-review B8:品質(失效類別 × 儀器 × 紅燈證明)與如期(次數 × 單次牆鐘)要有實測讀數;cost 包只做 token 與合回點紀錄,這一段沒有包處理"
             },
             {
-              "text": "盡可能地加速且最有效率且不浪費token",
-              "state": "pending-merge",
-              "planned": [
-                "cost 包:讀本機對話紀錄 usage 的 token 讀回腳本、governance/ 下的合回點實測紀錄檔"
-              ],
-              "reason": "coverage-review G3、4.2"
+              "text": "盡可能地加速且最有效率且",
+              "state": "open",
+              "reason": "量具已落地(合回點紀錄每包 token 與牆鐘:governance/merge-points/ledger.json、scripts/agent-token-readback.mjs);加速本身還沒:只改一行文字也跑全套(缺口 G-08 → BL-340)、「如期」讀數(缺口 G-09,本項 part)—— 這一段沒有包做完(bl341fix 由 pending-merge 拆出)"
+            },
+            {
+              "text": "不浪費token",
+              "state": "out-of-scope",
+              "to": "BL-338",
+              "reason": "量具與帳已落地(scripts/agent-token-readback.mjs 讀對話紀錄 usage、每包預算對實際;release:status「檢查的帳」與治理佔比,packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179);上限(governance/merge-points/ledger.json caps 的預設上限,162 收尾定)由 BL-338 接手(規劃 2.D);bl341fix 291fa712 分出"
             },
             {
               "text": "且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」理想是這樣？",
-              "state": "pending-merge",
-              "planned": [
-                "scripts/lib/defense-health.mjs 的發現閉合(cost 包)"
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:168",
+                  "anchor": "每一種發現(排程升級、從沒成功過、量不到"
+                },
+                {
+                  "at": "packages/design-system/ds-canonical/rules/work-process.md:45",
+                  "anchor": "每版推最後一輪前做一次目標覆蓋核對"
+                }
               ],
-              "reason": "coverage-review B9 / G3、4.2"
+              "reason": "防線健康的發現閉合(cost 包,161)+ 每版由 reviewerModel 從目標原話往下重拆一次、沒做就合併前停(BL-341 規劃 2.0,162);第一次每版核對(步驟 V)在 162 收尾;bl341fix 291fa712 翻段"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         }
       ],
       "parts": [
@@ -8734,9 +8893,10 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G2 與 4.4 第 5 點",
         "tmp/wip-2026-11-25-backup/notes/b161/trigger-model-draft.md:40–42 把「同一項領域的檢查等內容是否都要確保有足夠SSOT?這樣所有檢查等才能最新？」縮成「門檻數字讀 spec / token」;reports/trig-review-table.md:169 覆蓋表拿 AI 的對照當基準",
         "src 包(wp/src):scripts/backlog.mjs quoteCoverageProblems / splitSentences / --scaffold / --brief(任何一類都印得出)+ split 分段 + selftest;infra/governance/schemas/backlog.schema.json quoteCoverage / coveragePart;governance/backlog/README.md 第 11 條;packages/design-system/ds-canonical/rules/work-process.md v10 第 1、2 點;governance/planning/2026-12-07-work-process-evidence-v10.md;ensure-canonical SKILL Phase 0 原話為準",
-        "tmp/wip-2026-11-25-backup/notes/b161/reports/src-review.md(Fable 規格核對)必修 2:覆蓋表 5 列只蓋到一句的一部分、剩下的沒有去處(BL-313 #1 掉的正是「確保SSOT」);必修 4:「原話進正本」這一站沒有機械面"
+        "tmp/wip-2026-11-25-backup/notes/b161/reports/src-review.md(Fable 規格核對)必修 2:覆蓋表 5 列只蓋到一句的一部分、剩下的沒有去處(BL-313 #1 掉的正是「確保SSOT」);必修 4:「原話進正本」這一站沒有機械面",
+        "0.1.0-beta.162 bl341fix 291fa712:逐句表落地處行號對正 3 處(README.md:28 → :29、scripts/backlog.mjs:175 → :146、ensure-canonical/SKILL.md:46 → :47;規格核對 review-bl341 N17);缺口 G-03(逐句表合回後沒翻)由 BL-341 bl341fix 翻列補上、已從 goal-coverage.json 刪除"
       ],
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "quoteCoverage": [
         {
           "source": 0,
@@ -8748,11 +8908,11 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "governance/backlog/README.md:28",
+                  "at": "governance/backlog/README.md:29",
                   "anchor": "**user 類的原話逐句覆蓋**"
                 },
                 {
-                  "at": "scripts/backlog.mjs:175",
+                  "at": "scripts/backlog.mjs:146",
                   "anchor": "export function quoteCoverageProblems"
                 }
               ],
@@ -8776,13 +8936,17 @@
                   "anchor": "user 類的報告第一張表 = 逐句覆蓋表逐列判定"
                 },
                 {
-                  "at": "packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md:46",
+                  "at": "packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md:47",
                   "anchor": "只是索引,不是基準"
                 }
               ],
               "reason": "AI 的整理不再是基準:規格 = 原話逐字 + 逐句覆蓋表,核對逐句判定,ensure-canonical 的 Rule 降為索引"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(work-process 第 2、4 點再驗;沒參與 bl341fix 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch4):逐列對原話讀落地處原文、161 / 162 核對報告與實跑數字,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch4.md 第 1 段"
+          }
         }
       ],
       "parts": [
@@ -8959,7 +9123,7 @@
       "id": "BL-321",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "merge-point-manual-steps-unchecked",
       "title": "合回點的手動步驟沒有工具把關:(a) 各包共用檔草稿沒有交件 schema,形狀各自發明、合回時逐份手轉,轉錯會丟欄位;(b) 解衝突時對非生成檔用 git show :2 整份取用不會被擋;(c) 合回 commit 說明提到只在草稿、還沒寫進正本的 BL 編號 → backlog-reconcile R2 紅",
       "valueGate": "②",
@@ -8967,9 +9131,12 @@
       "evidence": [
         "(c) 0.1.0-beta.161 CI 第 9 輪 verify-static 紅 = backlog-reconcile R2:合回 page 的 60b8c319 說明提到 BL-316、正本還沒有 → a1f8b6c4 把 BL-316 寫進正本後 node scripts/backlog-reconcile.mjs auto 綠(notes/b161/schedule.md 15:4x)",
         "(b) 5555f083 合回 vis 包時對 scripts/visual-assertions.json 用 git show :2 整份取用,把 vis 包沒衝突的 Chip 選擇器一起蓋掉 → 重拍第 17 步再紅,8fc563c5 補回;同族全掃(全部 merge commit 以 merge-tree 重算比對實際樹)只有這一筆(notes/b161/schedule.md「協調者自我更正」)",
-        "(a) share2 合回點把第二波 13 份草稿轉成 share-apply.mjs 認得的形狀:trig2c titleEdits、cost titleReplace、lists titleAppend、meta textFixes、trace 整項取代(照原樣會丟掉 BL-311 的 quoteCoverage)、ia 帳本條目是字串、page 帳本是陣列 + 檔頭換句 + reviewPage 補丁 —— 轉法與依據 notes/b161/reports/share2-normalize.mjs、share2-impl.md"
+        "(a) share2 合回點把第二波 13 份草稿轉成 share-apply.mjs 認得的形狀:trig2c titleEdits、cost titleReplace、lists titleAppend、meta textFixes、trace 整項取代(照原樣會丟掉 BL-311 的 quoteCoverage)、ia 帳本條目是字串、page 帳本是陣列 + 檔頭換句 + reviewPage 補丁 —— 轉法與依據 notes/b161/reports/share2-normalize.mjs、share2-impl.md",
+        "0.1.0-beta.162 bl321 包(wip/bl321 214cdc9a..583ee59c)做完 (a)(b)(c):交接夾的 share-apply.mjs 收進 repo 成 scripts/merge-point.mjs(work-process v13 第 7 點例外 + 合回點一段,開場上限明改 +354 bytes,證據 governance/planning/2026-12-08-work-process-evidence-v13.md)。(a) 草稿形狀 scripts/schemas/shared-drafts.schema.json,不認得的欄位拒收;--check-draft 給實作者交件前用,--apply 在記憶體裡套完、跑正式檢查同一套判定(validateBacklog / ledgerShapeProblems / ledgerBacklogProblems / goalCoverageProblems / quoteCoverageProblems),有套用後才有的問題就一個檔都不寫並指名哪一包哪一條;b162 合回點的形狀一併擋:askUser: false(說「不寫這欄」)、帳本 backlog 寫未結的編號與拿掉後只剩 reason、目標缺口表的佔號跟著取號換;帳本寫回只經 scripts/lib/ledger-layout.mjs(--format-ledger 給人工修補,public-surface-invariant 驗最後一節排版)。(b) --resolutions:git merge-tree 重算每個 merge commit 的衝突,非 build graph 生成檔整份取 :2 / :3 而蓋掉另一邊沒衝突的改動 → 紅並指名 commit 與檔,生成檔整份取一邊放行;--staged 給解完衝突、提交前用;ci.yml verify-static 接 --selftest 與 --resolutions auto。(c) backlog-reconcile --message=<檔>:待提交的說明接在區間後對工作樹正本跑整套判定;加已推訊息勘誤行 Backlog-Id-Errata: <短碼> <BL-編號…> <理由>(只放行那個 commit 的那幾個字樣,E1–E4 驗勘誤本身;squash 合進 main 後被勘誤的 commit 不在 push 區間時,只對勘誤行所在那個 commit 說明裡併進來的編號放行;錨 e6a0df68)。",
+        "兩面對照(bl321 包):merge-point --selftest 18 組(真實正本 + 合成草稿逐一造出 askUser: false / 不認得的欄位 / 帳本寫未結編號 / 只剩 reason / 整份 JSON.stringify 重寫帳本 12,473 行 / 兩份草稿同佔號 → 紅;臨時 repo 重現 5555f083 整份取 :2 → 紅、逐塊解 / 生成檔整份取一邊 / 另一邊只改在衝突塊裡 → 綠),三個突變(不判蓋掉、不判未結編號、全當生成檔)各自讓 selftest 紅;backlog-reconcile --selftest 23 組(含勘誤漏一個編號 / 指錯 commit / 指名區間外 / 放行真編號 / 格式不合 / 沒寫理由各自紅,squash 型綠、squash 型列正本有的編號 E4 紅)。真實回放:share-manifest-b162-merge1.json 對 2b8d40ab 的正本在寫檔前回 6 個問題(deps BL-212 askUser、rules dsChanges[0] 四個未結編號、stop dsChanges[0] BL-330),ledger 草稿的第 1 號佔號取號 BL-350、目標缺口表 G-18 一起換;--resolutions origin/main..pkg/b162:10 個 merge、45 個衝突檔、27 個整份取一邊全是生成檔、0 違規;backlog-reconcile --message 帶 e6a0df68 勘誤 → 該兩個合成編號的 R2 消失;照 GitHub squash 串法造的 main push 模擬(84eb821f + 整個 PR 的說明 + 套好本草稿的樹)CI=1 auto → 0,同一個樹換回修正前的腳本 → 1(E2 + R2 ×2)。"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "eae977678",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-322",
@@ -8990,15 +9157,17 @@
       "id": "BL-323",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "ci-steps-marks-local-runnable-check-ci-only",
       "title": "scripts/ci-steps-for-changes.mjs 把 range-latest 那一步整行標「只在 CI」,其中 node scripts/ds-range-latest-root.mjs --check 不連網、本機不到 1 秒跑得了 —— 本機照 CI 跑抓不到歸類錯誤,BL-279 的實作與核對都沒跑到,CI 第 7–9 輪因此紅",
       "valueGate": "②",
       "suggestion": "ci-steps-for-changes 遇到這一行時給本機一行 node scripts/ds-range-latest-root.mjs --check(或把 --check 放進一支靜態 job);改時注意 infra/governance/test/ci-workflow-scope.test.mjs 與 ci-steps-for-changes.mjs 綁死那一行字。附兩面對照:造一筆歸類錯誤,本機那一行紅。",
       "evidence": [
-        "notes/b161/reports/rangefix-impl.md「附帶發現」1;根因修正合回 0d0dee65(ee463128:select-tab-leave 歸進 NOT_IN_LANE、失敗註解依 UTF-8 位元組裁)"
+        "notes/b161/reports/rangefix-impl.md「附帶發現」1;根因修正合回 0d0dee65(ee463128:select-tab-leave 歸進 NOT_IN_LANE、失敗註解依 UTF-8 位元組裁)",
+        "0.1.0-beta.162 ci 包 8d4c947d:verify-static「Focused governance and release SSOT checks」加 node scripts/ds-range-latest-root.mjs --check(本機 0.4 秒、不連網);ci-workflow-scope.test.mjs 斷言它在 verify-static。兩面:造一支 import ./lib/ds-source-harness.mjs 卻沒歸類的探針 → --check exit 1 指名它、ci-steps-for-changes --files=<探針> 列出 verify-static 那一行(ciOnly false);拿掉探針 exit 0"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "eae977678",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-324",
@@ -9084,7 +9253,8 @@
         "0.1.0-beta.162 wip/takeover 1c704e0c(A1):逐句切句 splitSentences 與分段驗法搬到 scripts/lib/sentence-segments.mjs,backlog.mjs 與 @takes-over 用同一支;implements-trace.mjs 加 parseTakesOver / takeOverCoverage / generatorTripwires;gate-reachability-invariant.mjs 併進紅燈、不吃 ruleCoveragePending 豁免、textOnlyRules 新選填欄 quote;--selftest 兩面:三句(引文 / AI 仍要做 / 兩者皆無)紅且指名第三句、補上綠;一句兩個要求只引後半紅且指名前半;段在 pending 名單照樣判;絆線沒宣告紅、宣告綠;把判定弄壞一次 selftest 紅",
         "0.1.0-beta.162 wip/takeover a727f111(A2):propose-options SKILL「給 user 的決策頁」補第 6 點白話與手機版面兩句(依據 user 12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」);user-review-page.mjs 與 review-page-guard.mjs 宣告 @takes-over 那一段並逐句標:機器擋 = 既有 8 條引文 + 新增 5 條(候選與分類、查證頁同一條範圍、基準圖候選、內容只有兩類、骨架由產生器出且 AI 只填說明區塊)+ 手機版面(骨架加 viewport 與長字換行,guard layoutProblems 擋,selftest 與 hook 測試兩面;390 寬實拍沒有橫向捲動);AI 仍要做 = textOnlyRules 帶 quote 13 筆",
         "BL-328 待修清單(A2 產出,gate-reachability 主判定逐句列出,修完才綠):機器沒擋、AI 也做不到(AI 只准填說明區塊)的 2 處 ——「禁止只丟代號」(SKILL「給 user 的決策頁」第 3 點;產生器的「在哪 / 規格出處 / 待辦」欄直接放路徑與編號)、第 6 點「整頁的字(產生器寫死的字與 AI 填的說明都算)照 DS 規範寫言簡意賅、具體的中文人話,不用術語…」(產生器寫死的字有 scripts/user-review-page.mjs、reviewPage、--measure、--same-machine、pixelmatch、askUser 這類工程字)。修法:產生器字改人話、路徑與編號收進每項最後的「出處」摺疊段、guard 加「出處段以外出現術語清單的字就紅」並附兩面 selftest;改完再把這兩句的引文加進產生器的 @implements",
-        "0.1.0-beta.162 wip/takeover 81da0080:檢視頁產生器寫死的字改白話(改在哪裡 / 為什麼要你看 / 沒有圖 / 圖說),路徑、待辦編號、場景名、機器判斷收進每項最後的「出處」摺疊段;review-page-guard.mjs jargonProblems 接進 pageProblems(出處段以外有路徑、指令參數、待辦編號、commit 編號、工程術語就擋),selftest 與 hook 測試兩面;gate-reachability 接手不取代 0 處。parts 4:161 BL-303 / BL-306 重算,寫了 spec-restored 仍上頁且應上頁(規格段 161 才寫、BL-306 段含【AI 推導】),驗不過的明細改指向 imperceptible 同機量測,頁上白話說明;附帶發現 imperceptible 只比靜態場景,只改互動的改動可能被藏起來(建議另開待辦)"
+        "0.1.0-beta.162 wip/takeover 81da0080:檢視頁產生器寫死的字改白話(改在哪裡 / 為什麼要你看 / 沒有圖 / 圖說),路徑、待辦編號、場景名、機器判斷收進每項最後的「出處」摺疊段;review-page-guard.mjs jargonProblems 接進 pageProblems(出處段以外有路徑、指令參數、待辦編號、commit 編號、工程術語就擋),selftest 與 hook 測試兩面;gate-reachability 接手不取代 0 處。parts 4:161 BL-303 / BL-306 重算,寫了 spec-restored 仍上頁且應上頁(規格段 161 才寫、BL-306 段含【AI 推導】),驗不過的明細改指向 imperceptible 同機量測,頁上白話說明;附帶發現 imperceptible 只比靜態場景,只改互動的改動可能被藏起來(建議另開待辦)",
+        "0.1.0-beta.162 bl341fix 291fa712(規格核對 review-bl341 必修 7、必修 3 第 4 筆):textOnlyRules 那一筆理由的 review-page-guard.mjs 寫成完整路徑 packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs → check-dangling-infra-ref.mjs --check 由 1 回 0;scripts/lib/sentence-segments.mjs 檔頭「原住 scripts/backlog.mjs:110–145」釘成 84eb821f:scripts/backlog.mjs:110–145(歷史引用)→ test:owner-claims 該筆消失"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -9144,7 +9314,8 @@
         "0.1.0-beta.162 rules 包 f696c8ce:meta-patterns.md M37 加第十三種形狀(拿「回覆裡出現哪些字」代替「交付物有沒有那個問題」,規劃 2.B 逐字),錨例寫進 historical-bugs.md「M37 第十三種形狀」;M37 的 11 處實作宣告讀過重蓋",
         "0.1.0-beta.162 stop 包 B1:governance/planning/2026-12-08-stop-check-measurements.md —— 161 對話紀錄去重後 48 次(推播 14、該不該問 13、出處 9、交指令 4、分類器 3、中途英文 3、發版稽核 1、完成宣告 1);擋下後純文字 28 次;逐次判真擋 22、格式擋 3、無從補救 3、誤擋 20。53 / 51 是把 api-request-blob 重複帶的回饋一起數",
         "0.1.0-beta.162 stop 包 B2:hooks/lib/_stop_block.sh 共用出口(輸出 [stop:<id>]);failure-class-registry.json stopChecks 17 支(deliverable 9、reply-text 8);hooks/tests/test_stop_self_audit.sh Test 150a–150i(沒登記 / 孤兒 / 繞過 / 非字面 id 都紅)",
-        "0.1.0-beta.162 stop 包 B3:「說明文字」含「明文」(4 次)、描述用「強制檢查」(1 次)、user 問句重述成小標題(2 次,改查本回合 user 原話)、BL-334 撤回句「收回剛才請你…」(1 次)各一組兩面測試(test_check_propose_discipline.sh R2-BL330-T2–T5、test_stop_self_audit.sh Test 148a–c、149a–e)"
+        "0.1.0-beta.162 stop 包 B3:「說明文字」含「明文」(4 次)、描述用「強制檢查」(1 次)、user 問句重述成小標題(2 次,改查本回合 user 原話)、BL-334 撤回句「收回剛才請你…」(1 次)各一組兩面測試(test_check_propose_discipline.sh R2-BL330-T2–T5、test_stop_self_audit.sh Test 148a–c、149a–e)",
+        "0.1.0-beta.162 bl341fix 291fa712(規格核對 review-bl341 必修 1):failure-class-registry.json stopChecks M10、M13 的 whyNotDeliverable 各補一句「哪些事可以 / 該由 user 決定的正本:AGENTS.md#canonical-decision-authority」→ npm run check:agents-bootstrap A8e 由 1 回 0(必修 2 的 shebang 與 ask-route 由協調者 c1c22715 修)"
       ],
       "verifiedAt": "84eb821f7",
       "parts": [
@@ -9272,7 +9443,8 @@
         "2026-12-08 BL-341 規劃 2.D(governance/planning/2026-12-08-goal-coverage-plan.md):本項定為根因 C「檢查要划算」的唯一項;規則 = M32「寫完任一閘立刻問」第五題 + rule-placement.md 新節「檢查的帳」+ AGENTS.md 派工預算加「治理佔比」",
         "0.1.0-beta.162 rules 包 f696c8ce:M32「機械化問法」四題改五題(第五題「它划算嗎」)、rule-placement.md 新節「檢查的帳:每道防線划不划算」(在「觸發層級」之後的同級新節)、AGENTS.md 派工預算加「治理佔比」(規劃 2.C 逐字);錨例寫進 historical-bugs.md「M32」。連動:hooks/check_audit_sample_escape.sh 的派工預算提醒改成四項、判定要有治理佔比,測試加 B2c(只寫舊三項 → 照樣提醒;regex 改回舊三項時只紅 B2c)。「檢查的帳」一節的 @implements 等 C2",
         "2026-12-08 0.1.0-beta.162 ledger 包:C1 1ead9b4b(scripts/agent-token-readback.mjs 讀 Stop hook 擋下訊息與 [stop:<id>] 標籤 → 每支擋幾次、只改說法 / 補了東西 / 別的工具 / 沒回覆、花費;每包 backlog(派工 prompt 的 --brief 編號)與 models;合回點紀錄加欄、caps 形狀);C2 7f195002(scripts/lib/defense-health.mjs checkLedger:release:status「檢查的帳」+ stop-reword/<id>、zero-true-block/<id|spec-review>、governance-share/<版號> 三種發現與量不到);C3 0598711b(caps.versions[\"0.1.0-beta.162\"] 總量 85,283,310、其餘佔比 16.4%,照 161 全版實測,理由寫在 caps)",
-        "2026-12-08 實測 161 全版(本機 161 協調者紀錄,--until 2026-12-07T23:59:59Z,82 支代理 + 協調者):新處理 token 85,283,310;產品類 30.7%(上限)、user 點名的治理 52.9%、其餘 8.8%–16.4%(annot / lists / meta / radix / share / size / vis 7 包派工 prompt 沒有 BL 編號,分不出);協調者擋下 48 次(全部沒有標籤:只改說法 24、補了東西 2、別的工具 22)—— 合回點紀錄 161 只記到最後 8 包的 6.0M,舊的「產品類 6.9% / 0%」只代表那 8 包"
+        "2026-12-08 實測 161 全版(本機 161 協調者紀錄,--until 2026-12-07T23:59:59Z,82 支代理 + 協調者):新處理 token 85,283,310;產品類 30.7%(上限)、user 點名的治理 52.9%、其餘 8.8%–16.4%(annot / lists / meta / radix / share / size / vis 7 包派工 prompt 沒有 BL 編號,分不出);協調者擋下 48 次(全部沒有標籤:只改說法 24、補了東西 2、別的工具 22)—— 合回點紀錄 161 只記到最後 8 包的 6.0M,舊的「產品類 6.9% / 0%」只代表那 8 包",
+        "0.1.0-beta.162 bl341fix 291fa712(規格核對 review-bl341 必修 3 第 1、2 筆):scripts/lib/defense-health.mjs 兩個門檻的 @value-source 在 rule-placement.md「檢查的帳」已合回的 commit 重寫(引文加長、附節名)→ test:owner-claims 這兩筆消失;門檻出處判定(gate-reachability)仍 0 筆對不上"
       ],
       "verifiedAt": "84eb821f7",
       "parts": [
@@ -9340,8 +9512,10 @@
         "2026-12-08 0.1.0-beta.162 ledger 包:規劃第 3 段 G1(governance/backlog/goal-coverage.json 8 塊 18 缺口、infra/governance/schemas/goal-coverage.schema.json、scripts/backlog.mjs goalCoverageProblems + --selftest 五格、README「四個檔」)fe266b08;G2(defense-health FROZEN_LIST_FILES 加目標缺口表、goal-review/version-<版號>、release:status「目標缺口:N 個(origin/main M 個);最大的一塊」、修「凍結名單 undefined」)4dc3fbdb;核對模型比對(goal-review/model-<版號>、這一版沒有 goal-review 那一包 = 量不到)7f195002。還剩:規則文字(rules 包)、第一次每版核對 V(包名 goal-review、reviewerModel 跑、合回點記一筆讓模型讀得到)",
         "defense-health/list-growth/goal/2",
         "defense-health/list-growth/blocks/8",
-        "defense-health/list-growth/gaps/18",
-        "defense-health/list-growth/review/7"
+        "defense-health/list-growth/gaps/17",
+        "defense-health/list-growth/review/7",
+        "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)",
+        "0.1.0-beta.162 bl341fix 291fa712(必修 4、5):goal-coverage.json 手段行號對正 —— README.md:28 → :29、scripts/backlog.mjs:120 → scripts/lib/sentence-segments.mjs:20、user-review-page.mjs:14 → :17、failure-class-coverage.mjs:1 → :2(其餘 7 筆帶行號的逐筆打開,內容相符(另一筆是規劃檔,不帶行號));review.answers.B 的 53 次改成去重後 48 次;historical-bugs.md M37 第十三種形狀「經過」改成 48 次與量測檔分項"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -9399,7 +9573,7 @@
       "id": "BL-344",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "range-latest-audit-signatures-transient-key-miss",
       "valueGate": "②",
       "title": "「Verify browser(range-latest dependencies)」的 npm audit signatures 偶發紅:EMISSINGSIGNATUREKEY「@radix-ui/react-separator@1.2.2 has attestations but no corresponding public key(s) can be found」—— 同版本上一輪(feae0836)綠、本機 npm 11.9.0 與 11.19.0 都驗過(8 個套件簽章與發布證明全過),是 runner 當下取金鑰失敗",
@@ -9407,23 +9581,29 @@
       "evidence": [
         "0.1.0-beta.161 第 23 輪 CI(HEAD 9ecb3caa,只改待辦)check run 146665980740 失敗;第 22 輪(feae0836)同 job 綠",
         "本機 2026-12-07 重現:同一組 @radix-ui/react-separator@1.2.2 + react 19,npm audit signatures exit 0(npm 11.9.0 與 npx npm@11.19.0)",
-        "上游發布時間 1.2.2 = 2026-12-06T22:38:44Z(早於兩輪 CI)"
+        "上游發布時間 1.2.2 = 2026-12-06T22:38:44Z(早於兩輪 CI)",
+        "2026-12-08 0.1.0-beta.162 ci 包讀回(gh api,ci.yml 最近 120 個 run,12-01–12-08):這個 job 62 次 = 綠 38、紅 11、取消 13;annotation 明寫 EMISSINGSIGNATUREKEY 只有 1 次(146665980740);另 3 次(146452563114 / 146439219791 / 146411445722)同一步 13–23 秒就紅,但註解被 4096 位元組截斷看不到原因;其餘紅是 tar 公告(147152181910)或 12-05 還沒有尾段註解的 6 次。第一輪只讀回、修法未做;第二輪與必修修正見下兩筆。見 notes/b162/reports/ci-impl.md",
+        "0.1.0-beta.162 ci 包 e2fe8812:scripts/ds-range-latest-root.mjs auditSignaturesWithRetry —— 只有 EMISSINGSIGNATUREKEY 隔 5 秒、同一棵樹、加 --prefer-online 重試一次(判準不變);簽章不符 / 其他錯照紅不重試;重試後仍紅照紅,訊息分「拿不到公鑰(儀器失效)」與「簽章 / 證明對不上(真紅)」。--selftest 六格 + 對照組(什麼錯都重試會放行簽章不符),接進 verify-static;兩面:把可重試判準改成 /npm error/ → --selftest exit 1 指名「簽章不符 → 照紅、不重試」三欄,還原 exit 0。真 npm 那一步在 verify-browser-range-latest,CI 讀回看該步有沒有印「⚠ … 重試」",
+        "0.1.0-beta.162 ci 包必修修正 01b5c86f(規格核對 M2):先查證取金鑰的端點與快取行為(讀 npm 11.9.0 原始碼:lib/utils/verify-signatures.js setKeys、@sigstore/tuf dist/index.js / target.js、pacote lib/registry.js)—— 每次執行先線上更新 Sigstore TUF 中繼資料(forceCache 預設 false,快取在 npm cache 的 _tuf),取 target registry.npmjs.org/keys.json;只有 TUF_FIND_TARGET_ERROR 才退回 registry 的 /-/npm/v1/keys(走 HTTP 快取),其他 TUF 錯與 keys API 網路錯整次失敗;金鑰清單空或沒有證明用的 keyid → pacote 丟 EMISSINGSIGNATUREKEY。--prefer-online 只影響退回的 keys API 與套件資料 / 證明的 HTTP 快取。可重試的「拿不到金鑰」因此加上取金鑰網路錯(TUF_REFRESH_METADATA_ERROR / TUF_DOWNLOAD_TARGET_ERROR,或網路錯且輸出指得出 /-/npm/v1/keys、tuf-repo-cdn.sigstore.dev);簽章 / 證明對不上(invalid / missing registry signature、invalid attestation、EINTEGRITYSIGNATURE、EATTESTATIONVERIFY、EEXPIREDSIGNATUREKEY)優先判真紅、不重試;取套件資料的網路錯歸「其他錯誤」照紅。--selftest 十格 + 對照組;兩面:拿掉取金鑰網路錯那一條 → exit 1 指名兩格「取金鑰網路錯 → 重試一次後綠」;改成任何網路錯都重試 → exit 1 指名「取套件資料的網路錯 → 照紅不重試」;還原 exit 0。CI 讀回:verify-browser-range-latest 那一步若再遇到,印「⚠ … 重試」"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "eae977678",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-345",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "datatable-scroll-perception-control-group-flaky",
       "valueGate": "②",
-      "title": "「Verify browser(DataTable perception gates)」的對照組偶發沒紅:test-data-table-scroll-perception.mjs:320「對照組(--sabotage=on)跑完了卻沒紅 —— 偵測器失效(exit 0,期望 1)」—— 只改待辦的提交上發生,上一輪同 job 綠",
+      "title": "「Verify browser(DataTable perception gates)」的對照組偶發沒紅(test-data-table-scroll-perception.mjs --sabotage=on):0.1.0-beta.162 已查到根因(作廢後走慢機器判準)並做「量不到」與「偵測器失效」分開 + 量不到冷卻重跑一次;只剩「弄壞的幅度與機器速度無關」沒做到(停頓時慢機器判準本來就容許先出殼,'on' 這種延遲在那一跑結構上分不出,要改對照組設計才行)與同一 runner 連跑多次的 CI 讀回",
       "suggestion": "先找 --sabotage=on 在 runner 上沒造成可量到退步的條件(機器快到弄壞後仍在預算內?重試把弄壞的那次作廢?),讓弄壞的幅度與機器速度無關(M32 第四問);修完用同一 runner 連跑多次證明對照組恆紅",
       "evidence": [
-        "0.1.0-beta.161 第 23 輪 CI(HEAD 9ecb3caa)check run 146665980116 失敗;第 22 輪(feae0836)同 job 綠;兩輪之間只改 governance/backlog"
+        "0.1.0-beta.161 第 23 輪 CI(HEAD 9ecb3caa)check run 146665980116 失敗;第 22 輪(feae0836)同 job 綠;兩輪之間只改 governance/backlog",
+        "2026-12-08 0.1.0-beta.162 ci 包讀回(gh api,同 120 個 run):這個 job 121 次執行 = 綠 76、紅 14、取消 31;「對照組(--sabotage=on)跑完了卻沒紅」只有 146665980116 一次(該步 931 秒,綠的近 5 次 774–807 秒);另 13 次紅全在安裝依賴。註解最後 40 行只有預掛緩衝段的數字,斷言 sabotage 那個子行程量到的毫秒不在註解裡;同 run 有 artifact datatable-scroll-perception-controls(id 16066006000)未下載。根因未定,見 notes/b162/reports/ci-impl.md",
+        "0.1.0-beta.162 ci 包必修修正 01b5c86f:根因有證據(gh api GET 取 check run 146665980116 的 artifact datatable-scroll-perception-controls,delayed/attempts.json 與 runtime-on.log)—— --sabotage=on 五次子行程每次都 exit 1(殼 45–50 幀、延遲 408–476ms,偵測器每次都量到),但父層把五次都作廢(送幀缺口 / 整窗跳轉 / 缺口 / 跳轉 / 跳轉),最後一次是整窗跳轉 → 改走慢機器判準;慢機器判準照 AD62 容許「先出殼不留白」,於是判綠 exit 0,對照組報「偵測器失效」。= suggestion 猜的第二種「重試把弄壞的那次作廢」。停頓的那幾次,沒弄壞的產品在慢機器上也會先出殼,所以那一跑分不出延遲是弄壞的還是機器慢 —— 是量不到,不是偵測器失效。修法:scripts/lib/scroll-perception-budget.mjs controlRunOutcome 分 red / slow-path / detector-failed(只有 'on' 會走 slow-path;'ink' 留白在慢機器判準下照樣紅);test-data-table-scroll-perception.mjs 遇 slow-path 冷卻 30 秒(A26 同一個冷卻)重跑一次,判準不變,再走慢機器判準就紅成 INSTRUMENT-FAIL、不報偵測器失效。單元格用那次 artifact 的作廢形狀當 fixture;兩面:不分慢機器路徑 → --unit-only exit 1 指名「量不到」那格;ink 也當量不到 → exit 1 指名 ink 那格;還原 exit 0"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-346",
