@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:dc7884ff88ca830ba2fa2f88add9bc6fddb86784e4e2cf29fbf30573cc47c49f",
+      "hash": "sha256:9f9432116952fd77ed74312cad6101092192951d713c05331b0a7b73b22f4f60",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3482,10 +3482,10 @@
           "targetDigest": "sha256:b18b898d4f24e0237cc427d323959209387648b2710c678589f09b55e57c967b"
         },
         {
-          "expectedTargetDigest": "sha256:265a739882e37bb29ae57ff6e239a56925a32a4496268991ff47852968feb81f",
+          "expectedTargetDigest": "sha256:f9a8685315c4463dcf0e532a19873bcf3b856a9de96a6b32c144e4d000a1e5b3",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:ba1d739b358d3eee91d77292986bc98a0de7834873a16fb599cca810284b4ba9",
-          "targetDigest": "sha256:265a739882e37bb29ae57ff6e239a56925a32a4496268991ff47852968feb81f"
+          "sourceDigest": "sha256:4fe96b3521a19bf9549d8c6f99038fc36fcbd09e9d6db3179e2935fc108454d2",
+          "targetDigest": "sha256:f9a8685315c4463dcf0e532a19873bcf3b856a9de96a6b32c144e4d000a1e5b3"
         },
         {
           "expectedTargetDigest": "sha256:d0fcfdb841cdc0d76343cba211d8dd654ef2613edb52d456e1467457ebc892a5",
@@ -3721,10 +3721,10 @@
           "targetDigest": "sha256:e197b348eec885a61b5a0c1a14b7da448d74345668f882c2c08527a5b86154b1"
         },
         {
-          "expectedTargetDigest": "sha256:7662227529ea81ebae904558308e6bbaad8074bb0d87aa9994763f869b60f69f",
+          "expectedTargetDigest": "sha256:055c40a9a01fc89d8fdd734e98cf0aaf44f552d6f56970e5313d1d582036ed5c",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:ba1d739b358d3eee91d77292986bc98a0de7834873a16fb599cca810284b4ba9",
-          "targetDigest": "sha256:7662227529ea81ebae904558308e6bbaad8074bb0d87aa9994763f869b60f69f"
+          "sourceDigest": "sha256:4fe96b3521a19bf9549d8c6f99038fc36fcbd09e9d6db3179e2935fc108454d2",
+          "targetDigest": "sha256:055c40a9a01fc89d8fdd734e98cf0aaf44f552d6f56970e5313d1d582036ed5c"
         },
         {
           "expectedTargetDigest": "sha256:8b66db3a613a0cd0b0c38f8f73b9c3fd649aee0090c65b8e0da6037a735f6d7d",
