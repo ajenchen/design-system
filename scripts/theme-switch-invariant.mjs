@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/color/color.spec.md#主題 「執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`」 sha:5e8f5b8840b9
- * @implements packages/design-system/src/tokens/color/color.spec.md#主題 「**切換當下不做顏色過場**:換的那一刻暫停全頁 transition、下一幀恢復」 sha:5e8f5b8840b9
+ * @implements packages/design-system/src/tokens/color/color.spec.md#主題 「執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`」 sha:9c42fdb336e5
+ * @implements packages/design-system/src/tokens/color/color.spec.md#主題 「**切換當下不做顏色過場**:換的那一刻暫停全頁 transition、下一幀恢復」 sha:9c42fdb336e5
  * @gate-contract
  *   保證: 整頁主題(`<html data-theme>`)切換只有一個寫入者、切換當下不做顏色過場(color.spec.md「主題」;BL-358):
  *        (a) 經 Storybook 工具列「主題」切一次(共用 decorator → setDocumentTheme,同管理介面工具列送的 updateGlobals),
- *            下一幀沒有任何顏色類 CSSTransition、下一幀取樣的每個元素(含 ::before / ::after)已是新主題色(= 過渡跑完後的值),兩個方向各一次;
+ *            下一幀沒有任何顏色類 CSSTransition、下一幀取樣的每個元素(含 ::before / ::after)的顏色已是新主題的值(= 過渡跑完後的值),兩個方向各一次;
  *        (b) 系統深色(prefers-color-scheme: dark)下打開宣告自管主題(`parameters.themes.disable`)的範例,
  *            範例內選 跟著系統 / 深色 / 淺色,`data-theme` 每次都照選的值;中途切工具列「主題」不蓋掉範例選的值。
  *   紅: (a) 任一則 story 任一方向:下一幀還有顏色類 CSSTransition(A1)或有元素下一幀的顏色 ≠ 過渡跑完後的顏色(A2)→ exit 1,
@@ -193,7 +193,7 @@ try {
     for (const r of rows) {
       results.push({ id: 'A1', storyId, label: `切到 ${r.theme}(原本 ${r.from}):下一幀沒有顏色類 CSSTransition`, pass: r.transitions.length === 0,
         detail: `${r.transitions.length} 個:${r.transitions.slice(0, 6).join('、')}${r.transitions.length > 6 ? '…' : ''}` })
-      results.push({ id: 'A2', storyId, label: `切到 ${r.theme}:下一幀每個元素已是新主題色(${r.switched} / ${r.total} 個元素換色,${r.fading} 個宣告了顏色過渡)`, pass: r.late.length === 0,
+      results.push({ id: 'A2', storyId, label: `切到 ${r.theme}:下一幀每個元素的顏色已是新主題的值(${r.switched} / ${r.total} 個元素換色,${r.fading} 個宣告了顏色過渡)`, pass: r.late.length === 0,
         detail: `${r.late.length} 個還沒換完:${r.late.slice(0, 6).join('、')}${r.late.length > 6 ? '…' : ''}` })
     }
   }
