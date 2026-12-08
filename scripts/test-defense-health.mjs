@@ -73,7 +73,7 @@ const FINDING_CASES = [
   ['量不到(排程)', { schedules: { escalated: [], unmeasured: [{ file: 'packaging-canary.yml', reason: 'HTTP 502' }], blocking: [] } }, 'defense-health/unmeasured/packaging-canary.yml'],
   ['量不到(假紅)', { falseReds: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/false-reds'],
   ['假紅', { falseReds: { ok: true, window: 3, families: [{ job: 'Lint (0/2)', count: 2, runs: [] }] } }, 'defense-health/false-red/Lint'],
-  ['零捕獲退場候選', { zeroCatch: { ok: true, window: 3, failedRuns: 1, candidates: ['Docs'] } }, 'defense-health/zero-catch/1'],
+  ['零捕獲退場候選', { zeroCatch: { ok: true, window: 3, failedRuns: 1, candidates: ['Docs'] } }, 'defense-health/zero-catch'],
   ['技能到期', { aiSkills: [{ skill: '/governance-health', state: 'due', reason: '31 天前' }] }, 'defense-health/skill-due/governance-health'],
   ['量不到(技能)', { aiSkills: [{ skill: '/design-system-audit', state: 'unmeasured', reason: '本機沒有證據' }] }, 'defense-health/unmeasured/design-system-audit'],
   ['該由人看', { humanReviews: [{ id: 'skill:canonical-reviewer', skill: 'canonical-reviewer', state: 'due', reason: '改了 AGENTS.md', files: [] }] }, 'defense-health/human-due/canonical-reviewer'],
@@ -81,7 +81,7 @@ const FINDING_CASES = [
   ['量不到(凍結名單)', { frozenLists: [{ ok: false, reason: '讀不到 origin/main', grew: [] }] }, 'defense-health/unmeasured/frozen-lists'],
   ['合回點超預算', { mergePoints: { ok: true, trend: [], findings: [{ kind: 'merge-point', key: 'defense-health/merge-point/over-budget', detail: 'x' }] } }, 'defense-health/merge-point/over-budget'],
   ['量不到(合回點)', { mergePoints: { ok: false, reason: '1 個合回 merge commit 不在任何一筆的涵蓋範圍', reading: '0123456789ab', findings: [], trend: [] } }, 'defense-health/unmeasured/merge-points/0123456789ab'],
-  ['CI 時間餘裕', { ciHeadroom: { ok: true, near: [{ name: 'Verify static' }], trend: { flagged: [] } } }, 'defense-health/ci-headroom/1'],
+  ['CI 時間餘裕', { ciHeadroom: { ok: true, near: [{ name: 'Verify static' }], trend: { flagged: [] } } }, 'defense-health/ci-headroom'],
   ['量不到(CI 時間餘裕)', { ciHeadroom: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/ci-headroom'],
 ]
 
@@ -110,6 +110,16 @@ test('合併前停點(defenseMergeStop,BL-313):每一種發現 —— 沒人點�
   const both2 = fullHealth({ mergePoints: { ok: true, trend: [], findings: [{ kind: 'unmeasured', key: 'defense-health/unmeasured/merge-point', detail: 'x' }] } })
   assert.equal(stopOf(both2, [...items, { id: 'BL-9', status: 'open', evidence: ['defense-health/unmeasured/merge-points'] }]).stop, true, '寫 merge-points 點不掉 merge-point')
   assert.deepEqual(openItemsNaming([{ id: 'BL-9', status: 'open', evidence: ['defense-health/zero-catch/1'] }], 'defense-health/zero-catch/12'), [], '讀數不同的鍵不算')
+  // BL-348(2026-12-08)兩面:讀數變了照樣算已點名(ci-headroom / zero-catch 的鍵不帶數字);鍵不同照擋;凍結名單長度刻意留在鍵裡
+  for (const [name, change] of [['CI 時間餘裕', (n) => ({ ciHeadroom: { ok: true, near: Array.from({ length: n }, (_, i) => ({ name: `job-${i}` })), trend: { flagged: [] } } })], ['零捕獲退場候選', (n) => ({ zeroCatch: { ok: true, window: 3, failedRuns: 1, candidates: Array.from({ length: n }, (_, i) => `c-${i}`) } })]]) {
+    const named = [...items, { id: 'BL-9', status: 'open', evidence: [name === 'CI 時間餘裕' ? 'defense-health/ci-headroom' : 'defense-health/zero-catch'] }]
+    for (const n of [1, 18, 19, 22]) assert.equal(stopOf(fullHealth(change(n)), named).stop, false, `${name}:${n} 個照樣算已點名`)
+    assert.match(defenseFindings(fullHealth(change(19)), named).map((item) => item.detail).join('\n'), /19/, `${name}:數字留在 detail`)
+    assert.equal(stopOf(fullHealth(change(19)), [...items, { id: 'BL-9', status: 'open', evidence: ['defense-health/ci-headroom/19', 'defense-health/zero-catch/19'].filter((key) => !key.startsWith(name === 'CI 時間餘裕' ? 'defense-health/ci-headroom' : 'defense-health/zero-catch')) }]).stop, true, `${name}:寫別的鍵照擋`)
+  }
+  const grew = (now) => fullHealth({ frozenLists: [{ ok: true, file: 'f.json', grew: [{ file: 'f.json', list: 'copiedValues', before: 60, now }] }] })
+  assert.equal(stopOf(grew(67), [...items, { id: 'BL-9', status: 'open', evidence: ['defense-health/list-growth/copiedValues/67'] }]).stop, false, '凍結名單:點名的長度 → 不停')
+  assert.equal(stopOf(grew(68), [...items, { id: 'BL-9', status: 'open', evidence: ['defense-health/list-growth/copiedValues/67'] }]).stop, true, '凍結名單:再變長 → 要重新點名')
   // 沒有 findings(舊形狀)/ 整段丟錯 / null → 停:證明不了每一項發現都有人點名
   assert.equal(defenseMergeStop({ schedules: { blocking: [] }, shouldFire: [] }).stop, true)
   assert.equal(defenseMergeStop({ error: '讀防線健康時丟錯' }).stop, true)
@@ -264,7 +274,7 @@ test('readDefenseHealth(BL-313 接線):合回點紀錄、凍結名單(git show o
   const git = (args) => (args[0] === 'show' ? { ok: true, stdout: JSON.stringify({ unsourcedThresholds: ['t1'] }) } : { ok: true, stdout: '' })
   const health = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git, readFrozenList: () => head, readMergeLedger: () => ({ schemaVersion: 1, merges: [] }), ciHeadroom: { ok: true, near: [], trend: { flagged: [{ name: 'Verify static' }] } } })
   const keys = health.findings.map((item) => item.key)
-  for (const key of ['defense-health/list-growth/unsourcedThresholds/2', 'defense-health/ci-headroom/1', 'defense-health/unmeasured/false-reds']) assert.ok(keys.includes(key), `findings 有 ${key}`)
+  for (const key of ['defense-health/list-growth/unsourcedThresholds/2', 'defense-health/ci-headroom', 'defense-health/unmeasured/false-reds']) assert.ok(keys.includes(key), `findings 有 ${key}`)
   assert.ok(health.findings.every((item) => Array.isArray(item.trackedBy)))
   assert.ok(!keys.some((key) => key.includes('merge-points')), '分支上 0 個合回、ledger 0 筆 → 合回點沒有要記的,不列')
   assert.equal(defenseMergeStop(health).stop, true)

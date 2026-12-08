@@ -1794,7 +1794,7 @@
       "id": "BL-046",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "oldIds": [],
       "title": "CI job 逼近時間上限:161 已拆 escape 對照組(四格 → 六格)、TreeView 鍵盤 + 步驟導覽 + Toast(拆兩格)、searchable fields(兩格 → 三格,Tag 列逐格閘加 --shard)、footer gutter(主跑加 --shard 分兩片,a / b 各一片)—— 只剩 PR CI 讀回驗四者,另 layout (b) / verify-static / nested-dismiss (0/5) 各一次 ≥ 80% 待新讀回重判(PR CI 第 12 輪 run 47778372805 讀回:拆後各格最高 16.9 / 25 分;剩合併後 main 一輪讀回,與 release:status 另列逼近上限的 job)",
       "rootCause": "ci-job-timeout-headroom",
@@ -1821,11 +1821,11 @@
         "2026-12-06 ci-workflow-scope.test.mjs 釘結構與突變:escape 退回四格 → 紅;TreeView 疊放順序放錯格 / 樣板比對拿掉 if / 拿掉 matrix → 紅;Tag 列 1/2 放到 b、c 改跑整趟、matrix 少 c、--selftest 搬到 c、本機別名改成只跑一片 → 各紅在該紅處。另記兩個時間浪費(原因未查,未修):escape 對照組每格最後一行印完到行程結束固定空等 60 / 90 秒(47612195089 日誌 05:42:07 → 05:43:07、05:50:51 → 05:52:21);Coachmark 角落閘主跑的寬 / 窄 / Esc 三個情境之間各隔約 30 秒,--selftest 裡同樣沒注入的三個情境只隔 1–2 秒(CI 實測 276–297 秒,檔頭估「完整版約 6 秒」)",
         "0.1.0-beta.161 ci 規格核對非必修 5(reports/ci-review.md 第 4 節;價值閘 recordOnly,讀回改實測時一併改):.github/workflows/ci.yml:1695 TreeView job 檔頭寫「估值寫『完整版約 6 秒』」,原文 :1772 是「本機…實測完整版約 6 秒」—— 改成「本機實測約 6 秒」。同報告非必修 3(searchable / TreeView 檔頭沒有字面「估」)已由 :1543、:1686 的「預估:」處理",
         "2026-12-07 0.1.0-beta.161 ci 包(wp/ci4 69556be0):verify-browser-footer-gutter 照 -scan / -breaks 切的兩格一重一輕 —— pkg/b161 run 47679942201 第 a 格閘那一步 582 秒(job 723 秒 = 上限 80%)、第 b 格 78 秒;run 47701484705 第 a 格撞 15 分上限被取消(那一步 725 秒未完)。判定變慢、不是卡住:同一格準備步驟慢 1.35 倍(139 → 187 秒),同一趟其他全 story 掃描步驟慢 1.29–1.34 倍(GitHub API 逐步 started_at / completed_at 對照上一輪),582 × 1.3 ≈ 757 > 725;本機同一份建置(cf9ec056)主跑 411 秒 exit 0、--selftest 16 秒、無角色列對照組 2 秒,0 則儀器失效。改法:scripts/overlay-footer-gutter-invariant.mjs 加 --shard=<k>/<n>(story 依建置清單編號 % n;只給判定那一趟,對照組 / --story / --limit / --survey 帶它 = exit 2;分到 0 則 = INSTRUMENT-FAIL),ci.yml 第 a 格 0/2 + 兩個對照組、第 b 格 1/2 + -breaks,不調高上限;本機 test:overlay-footer-gutter 照舊不分片。本機兩片 exit 0(222 / 185 秒),兩片計數相加與不分片逐項相同(story 1246、footer 168、按鈕 237、主要按鈕 footer 65、操作選取 footer 88、hug 3300、壓扁 2750、點開下拉 301 等 11 項);infra/governance/test/ci-workflow-scope.test.mjs 驗五行各在哪一格、ci.yml 只准這五行,兩面對照(兩格同一片 / 第 a 格改回不分片整趟)各自紅在 footer gutter 那一句。",
-        "defense-health/ci-headroom/22",
+        "defense-health/ci-headroom",
         "0.1.0-beta.161 release:status(e052aa75):main 最新一輪(run 47612195089)5 個 job 用到 timeout-minutes 的 80% 以上,近幾輪趨勢共 18(e052aa75 首次讀)→ 22(同日重讀)個 job 曾逼近或照斜率 10 輪內碰到上限;讀數隨 main 新的一輪變動;161 已拆的(trig2a 分片、nightly 預算 / 分片)合併後先讀回 main 一輪",
         "PR CI 第 12 輪 run 47778372805(4fcdc589)jobs API 讀回 started / completed:escape and focus contract control group 0–5/6 = 16.9 / 16.2 / 12.4 / 13.3 / 15.9 / 12.4 分(上限 25);TreeView keyboard + step navigation + toast placement (a)(b) = 6.7 / 8.3 分(上限 15);searchable field keys + tag overflow room (a)(b)(c) = 13.2 / 11.3 / 9.9 分(上限 25);overlay footer gutter (a)(b) = 7.3 / 8.3 分(上限 15);全部 success,最高 68%",
-        "defense-health/ci-headroom/18",
-        "0.1.0-beta.161 收尾 release:status(HEAD feae0836):protected main 最新一輪 CI 有 18 個 job 逼近或會碰到 timeout(例 escape 對照組 (0/4)、TreeView 鍵盤 + 步驟導覽 + Toast、searchable field keys);鍵依 main 而定,161 合併前不變"
+        "0.1.0-beta.161 收尾 release:status(HEAD feae0836):protected main 最新一輪 CI 有 18 個 job 逼近或會碰到 timeout(例 escape 對照組 (0/4)、TreeView 鍵盤 + 步驟導覽 + Toast、searchable field keys);鍵依 main 而定,161 合併前不變",
+        "2026-12-08 0.1.0-beta.162 BL-348:防線健康 ci-headroom 的鍵不再帶 job 數(原 defense-health/ci-headroom/22、/18 兩條併成上面一條 defense-health/ci-headroom);數字照樣印在 detail"
       ]
     },
     {
@@ -9037,13 +9037,14 @@
       "status": "open",
       "rootCause": "provider-hook-adapter-non-string-content",
       "valueGate": "③",
-      "title": "代理回報(Agent 工具結果)之後的 hook 整批沒跑:執行入口回「provider hook adapter blocked:content must be a string」,依一般模式放行 —— 這一批檢查等於沒做,161 至少兩次",
+      "title": "只剩:執行入口出錯(依一般模式放行)時照實記一筆到防線健康 —— 代理回報 content 陣列形狀那半 0.1.0-beta.161 已修(入口取 text 區塊;packages/governance/test/provider-hook-normalization.test.mjs「Agent PostToolUse content blocks…」兩面測試);入口出錯目前只在當次 context 提醒,沒有任何統計讀得到發生幾次",
       "suggestion": "scripts/run-provider-hook.mjs 讀工具結果時接受陣列 / 物件形狀的 content(取文字部分),附對照組(字串與陣列各一,弄壞會紅);入口出錯時照實記一筆到防線健康,不靜默放行",
       "evidence": [
         "user 2026-12-07「為何這要我提醒你做？難道這不是最佳實務？…所以你沒有自動想到這塊是因為這不是最佳實務？還是其實是你漏掉？若是的話，那是否有更多你他媽漏掉的東西」「規則越來越多會怎麼辦？最有效率的最佳實務是什麼？你有仔細思考過嗎？」",
-        "161 對話 PostToolUse:Agent 兩次注入「治理檢查這次整批沒有執行(執行入口出錯,依一般模式放行):provider hook adapter blocked:content must be a string」"
+        "161 對話 PostToolUse:Agent 兩次注入「治理檢查這次整批沒有執行(執行入口出錯,依一般模式放行):provider hook adapter blocked:content must be a string」",
+        "2026-12-08 查 84eb821f:scripts/run-provider-hook.mjs:2350-2363 已收陣列(0.1.0-beta.161),錯誤訊息改為「content text block must be a string」;161 對話裡的「content must be a string」是修好之前的入口。剩下「入口出錯記一筆到防線健康」與 BL-341 根因 C(檢查要划算:誤擋 / 失效要有帳)同一塊,照 BL-341 的落地規格一起做"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-338",
@@ -9232,16 +9233,18 @@
       "id": "BL-348",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "defense-health-finding-key-includes-count",
       "valueGate": "②",
       "title": "防線健康發現的鍵帶著數字(defense-health/ci-headroom/<job 數>),數字隨 main 最新一輪 CI 變動就要重登記:161 收尾 22 → 18 → 19,合併後又冒出一項沒點名",
       "suggestion": "鍵只表示「是哪一種發現」(例 defense-health/ci-headroom),數字放 detail;沒點名才擋的判法不變。改鍵時把正本 evidence 裡舊的帶數字鍵一起換(BL-046 有 /22、/18),release:status 讀回 0 項沒點名;附兩面測試(數字變了照樣算已點名、鍵不同照擋)",
       "evidence": [
         "scripts/lib/defense-health.mjs:339 push('ci-headroom', `${FINDING_KEY_PREFIX}ci-headroom/${names.length}`)",
-        "0.1.0-beta.161 收尾:release:status 在 feae0836 報 ci-headroom/18(BL-046 只點名 /22)→ 補 /18 → release:auto 合併後的讀回報 ci-headroom/19 沒點名($TMPDIR/b161/release-auto.log)"
+        "0.1.0-beta.161 收尾:release:status 在 feae0836 報 ci-headroom/18(BL-046 只點名 /22)→ 補 /18 → release:auto 合併後的讀回報 ci-headroom/19 沒點名($TMPDIR/b161/release-auto.log)",
+        "2026-12-08 0.1.0-beta.162:scripts/lib/defense-health.mjs ci-headroom 與同族 zero-catch 的鍵改成只表示種類(defense-health/ci-headroom、defense-health/zero-catch),job 數 / 候選數留在 detail;凍結名單 list-growth/<名單>/<長度> 刻意保留長度(只准縮,再變長要重新點名,檔頭註解寫明)。正本 BL-046 的兩條帶數字鍵併成一條。scripts/test-defense-health.mjs 新增兩面:1 / 18 / 19 / 22 個都算已點名、寫別的鍵照擋、凍結名單再變長照擋;把鍵改回帶數字時測試紅"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-349",

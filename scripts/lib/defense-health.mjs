@@ -115,7 +115,11 @@ export function classifyShouldFire({ file, runs, min = SHOULD_FIRE_MIN }) {
   return { file, verdict, shouldFire: shouldFire.length, success, seen: completed.length }
 }
 
-/** 鍵的寫法:defense-health/<種類>/<對象>(與 cost 包 FINDING_KEY_PREFIX 同一格式)。 */
+/**
+ * 鍵的寫法:defense-health/<種類>/<對象>(與 cost 包 FINDING_KEY_PREFIX 同一格式)。鍵只表示「是哪一種發現」,
+ * 會隨 CI 讀數漂的數字放 detail(BL-348,2026-12-08:ci-headroom/<job 數> 在 161 收尾 22 → 18 → 19 每變一次就要重點名;
+ * zero-catch/<候選數> 同族)。凍結名單變長 list-growth/<名單>/<長度> 的長度刻意留在鍵裡:名單只准縮,已點名的長度再變長是新的違反,要重新點名。
+ */
 export const IMPLEMENTS_DUE_KEY_PREFIX = 'defense-health/implements-due/'
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -294,7 +298,7 @@ export function defenseFindings(health, backlogItems) {
     if (!health.falseReds?.ok) push('unmeasured', U('false-reds'), `假紅:${health.falseReds?.reason || '沒有讀回'}`)
     else for (const family of health.falseReds.families || []) push('false-red', `${FINDING_KEY_PREFIX}false-red/${family.job.replace(/\s*\(\d+\/\d+\)$/, '')}`, `假紅 ${family.job}:${family.count} 次`, family.job.replace(/\s*\(\d+\/\d+\)$/, ''))
     if (!health.zeroCatch?.ok) push('unmeasured', U('zero-catch'), `零捕獲:${health.zeroCatch?.reason || '沒有讀回'}`)
-    else if (health.zeroCatch.candidates?.length) push('zero-catch', `${FINDING_KEY_PREFIX}zero-catch/${health.zeroCatch.candidates.length}`, `零捕獲退場候選 ${health.zeroCatch.candidates.length} 個(交 /knowledge-prune 判)`)
+    else if (health.zeroCatch.candidates?.length) push('zero-catch', `${FINDING_KEY_PREFIX}zero-catch`, `零捕獲退場候選 ${health.zeroCatch.candidates.length} 個(交 /knowledge-prune 判)`)
     for (const item of health.aiSkills || []) {
       const skill = String(item.skill).replace(/^\//, '')
       if (item.state === 'due') push('skill-due', `${FINDING_KEY_PREFIX}skill-due/${skill}`, `/${skill} 到期:${item.reason}`)
@@ -336,7 +340,7 @@ export function defenseFindings(health, backlogItems) {
       if (!headroom?.ok) push('unmeasured', U('ci-headroom'), `CI 時間餘裕:${headroom?.reason || '沒有讀回'}`)
       else {
         const names = [...new Set([...(headroom.near || []).map((job) => job.name), ...(headroom.trend?.flagged || []).map((job) => job.name)])]
-        if (names.length) push('ci-headroom', `${FINDING_KEY_PREFIX}ci-headroom/${names.length}`, `CI 時間餘裕 ${names.length} 個 job 逼近或會碰到 timeout(例 ${names.slice(0, 3).join('、')})`)
+        if (names.length) push('ci-headroom', `${FINDING_KEY_PREFIX}ci-headroom`, `CI 時間餘裕 ${names.length} 個 job 逼近或會碰到 timeout(例 ${names.slice(0, 3).join('、')})`)
       }
     }
   }

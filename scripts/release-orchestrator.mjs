@@ -2258,7 +2258,7 @@ export function formatScheduledMonitorLines(readout) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CI 時間餘裕(2026-11-28 R97 根層;列出的 job 是防線健康的一項發現,沒有未結待辦的 evidence 有一條整條等於 defense-health/ci-headroom/<job 數> 就合併前停,BL-313)
+// CI 時間餘裕(2026-11-28 R97 根層;列出的 job 是防線健康的一項發現,沒有未結待辦的 evidence 有一條整條等於 defense-health/ci-headroom 就合併前停,BL-313;鍵不帶 job 數,數字在 detail,BL-348)
 // ─────────────────────────────────────────────────────────────────────────────
 // 錨:0.1.0-beta.152 發布兩次停住,都是 CI 瀏覽器 job 撞 timeout-minutes 25 被取消(escape-and-focus (0/2) 在 main 66c5139c
 // 25.2 分;layout spacing and density 在 PR #178 25 分)。兩個 job 早就長期貼在上限(21–24.5 分),同族還有 layout body edges (1/2)
@@ -2440,7 +2440,7 @@ export function ciTimeoutHeadroomForReport(repository, { read = repo => readCiTi
 export function formatCiTimeoutHeadroomLines(readout) {
   const percent = ratio => `${Math.round(ratio * 100)}%`
   const threshold = readout?.threshold ?? CI_TIMEOUT_HEADROOM_THRESHOLD
-  const head = `   CI 時間餘裕(列出的 job 要有未結待辦的 evidence 寫一條整條等於 defense-health/ci-headroom/<job 數> 的鍵,否則 release:auto 合併前停,見下方防線健康;protected main 最新一輪跑完的 CI,每個 job 含 matrix 每格,用到 timeout-minutes 的 ${percent(threshold)} 以上就列)`
+  const head = `   CI 時間餘裕(列出的 job 要有未結待辦的 evidence 寫一條整條等於 defense-health/ci-headroom 的鍵(不帶 job 數,BL-348),否則 release:auto 合併前停,見下方防線健康;protected main 最新一輪跑完的 CI,每個 job 含 matrix 每格,用到 timeout-minutes 的 ${percent(threshold)} 以上就列)`
   if (!readout?.ok) {
     return [head, `   ⚠️ 讀不到:${readout?.reason || '沒有讀回'} —— 讀不到不代表沒有 job 逼近上限`]
   }
