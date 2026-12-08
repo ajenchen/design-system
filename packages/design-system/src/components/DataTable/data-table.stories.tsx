@@ -969,10 +969,8 @@ function PinnedAutoUnfreezeDemo() {
     <>
       <Toaster />
       <ExampleStack>
-        <ExampleSection title="拖窄表格,看凍結欄逐欄解凍" description={<>
-            SKU 與產品名稱凍結在左側、列操作固定在右側。可捲動區小於門檻時,從最靠捲動區(最右邊)的凍結欄開始解凍,
-            一欄不夠再解下一欄;拉寬到同一個門檻就恢復凍結。右側的列操作不會解凍。
-          </>}>
+        <ExampleSection title="拖窄表格,看凍結欄逐欄解凍"
+          description="SKU 與產品名稱凍結在左側、列操作固定在右側。可捲動區小於門檻時,從最靠捲動區(最右邊)的凍結欄開始解凍,一欄不夠再解下一欄;拉寬到同一個門檻就恢復凍結。右側的列操作不會解凍。">
           <Field>
             <FieldLabel>表格寬度</FieldLabel>
             <Slider value={[width]} onValueChange={(v) => setWidth(v[0] ?? UNFREEZE_DEMO_MAX)} min={UNFREEZE_DEMO_MIN} max={UNFREEZE_DEMO_MAX} step={1} />
