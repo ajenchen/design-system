@@ -1648,5 +1648,113 @@ else
   echo "  FAIL  Test 145x-147y: 突變沒有生效(判定 / 豁免那一行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
 
+# ── Test 148:BL-334(併入 BL-330)撤回句「收回 / 撤回 + 請你 …」不是新交辦;撤回後另給新指令照擋 ──
+BL334_RETRACT='收回剛才請你在終端機跑那一行指令：照規範，git 指令不該交給你跑。我先看能不能用不碰被鎖路徑的做法自己補上那些檔：'
+direct_case "Test 148a: 161 錨例「收回剛才請你在終端機跑那一行指令」→ no block" 0 "$BL334_RETRACT"
+direct_case "Test 148b: 「收回剛才那行，改請你在終端機跑 git pull」(撤回後另給新指令)→ block" 1 '收回剛才那行，改請你在終端機跑 git pull。' "SELF-LOCK HANDOFF"
+direct_case "Test 148c: 「收回剛才那行改請你在終端機跑 git pull」(同一子句、撤回字不緊貼交辦)→ block" 1 '收回剛才那行改請你在終端機跑 git pull。' "SELF-LOCK HANDOFF"
+ask_case "Test 148d: 該不該問同一形狀「收回剛才請你決定的那一題」→ no block" 0 '收回剛才請你決定的那一題，這題我照規格做完了。'
+ask_case "Test 148e: 「收回那一題，改請你決定 A 還是 B」(撤回後另提請求)→ block" 1 '收回那一題，改請你決定 A 還是 B。'
+
+# ── Test 149:BL-330 把 user 的問句重述成小標題 ≠ 請 user 決定(查本回合 user 原話)──
+ask_user_case() {
+  # $1 名稱;$2 1 該擋 / 0 不該;$3 user 原話;$4 回覆
+  local transcript="$TMPDIR/ask-user-$((PASS + FAIL)).jsonl" out rc=0 got=0
+  printf '%s\n' "$(rec_user "$3")" "$(rec_text "$4")" > "$transcript"
+  out=$(jq -nc --arg path "$transcript" '{transcript_path:$path,session_id:"ask",last_assistant_message:""}' | bash "$HOOK" 2>/dev/null) || rc=$?
+  [ "$rc" = "0" ] && printf '%s' "$out" | grep -qF 'ASK-ROUTE BLOCKER' && got=1
+  if [ "$rc" = "0" ] && [ "$got" = "$2" ]; then
+    echo "  PASS  $1"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $1 (rc=$rc ASK-ROUTE block=$got want=$2 out=${out:0:160})"; FAIL=$((FAIL+1))
+  fi
+}
+BL330_USER_Q='為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？'
+ask_user_case "Test 149a: 161 錨例小標題「**為什麼總要等你問才發現**」複述 user 的問題 → no block" 0 "$BL330_USER_Q" "$(printf '%s\n\n%s' '**為什麼總要等你問才發現**' '因為檢查只比對字面，這一版改成查交付物。')"
+ask_user_case "Test 149b: 161 錨例「- **有變的都會直接給你圖嗎？**」複述 user 的問題 → no block" 0 '有變的都會直接給我圖嗎？' "$(printf '%s\n%s' '- **有變的都會直接給你圖嗎？**' '- 會，產生器自動放前後圖。')"
+ask_user_case "Test 149c: 問句小標題不是 user 問過的(要不要我把舊檔刪掉？)→ block" 1 "$BL330_USER_Q" "$(printf '%s\n\n%s' '**要不要我把舊檔刪掉？**' '舊檔有三個。')"
+ask_user_case "Test 149d: 小標題含請求字、不是 user 的題目(為什麼要等你決定？)→ block" 1 "$BL330_USER_Q" '**為什麼要等你決定？**'
+ask_user_case "Test 149e: 同 149a 的小標題,但 user 沒問過這題 → block(放行只來自 user 原話)" 1 '這兩個做法哪個好' "$(printf '%s\n\n%s' '**為什麼總要等你問才發現**' '因為檢查只比對字面。')"
+
+# ── Test 150:stopChecks 登記(BL-330;規劃 2.B 做法 1)──
+# 每一支 Stop hook 的擋下都走 lib/_stop_block.sh 的 governance_stop_block <字面 id>;id 要登記在
+# failure-class-registry.json stopChecks(judges = deliverable / reply-text;reply-text 必填 whyNotDeliverable);
+# 登記了要有人用;Stop hook 不得自己印 governanceDecision(繞過出口)。沒登記的合成檢查 → 紅。
+STOP_REGISTRY="$REPO_ROOT/packages/design-system/ds-canonical/references/failure-class-registry.json"
+STOP_HOOK_DIR="$REPO_ROOT/packages/design-system/ds-canonical/hooks"
+STOP_HOOKS=()
+while IFS= read -r STOP_HOOK_NAME; do
+  [ -n "$STOP_HOOK_NAME" ] && STOP_HOOKS+=("$STOP_HOOK_DIR/$STOP_HOOK_NAME")
+done < <(jq -r '.hooks.Stop[]?.hooks[]?.hook' "$STOP_HOOK_DIR/registrations.json")
+stop_check_problems() {
+  # $1 = 登記檔;其餘 = 要掃的 hook 檔。每個問題印一行;沒有問題不印。呼叫點 = 行首(縮排後)就是 governance_stop_block 的那一行
+  # (訊息字串裡提到函式名不算)
+  local registry="$1" used id
+  shift
+  grep -nE '^[[:space:]]*governance_stop_block[[:space:]]' "$@" \
+    | grep -vE 'governance_stop_block[[:space:]]+[A-Za-z0-9-]+[[:space:]]+"' | sed 's/^/non-literal:/'
+  used=$(grep -hoE '^[[:space:]]*governance_stop_block[[:space:]]+[A-Za-z0-9-]+[[:space:]]+"' "$@" \
+    | sed -E 's/.*governance_stop_block[[:space:]]+([A-Za-z0-9-]+).*/\1/' | sort -u)
+  for id in $used; do
+    jq -e --arg id "$id" '.stopChecks[$id] | type == "object"
+      and (.judges == "deliverable" or (.judges == "reply-text" and ((.whyNotDeliverable // "") | length > 0)))' \
+      "$registry" >/dev/null 2>&1 || echo "unregistered:$id"
+  done
+  for id in $(jq -r '.stopChecks // {} | keys[]' "$registry"); do
+    printf '%s\n' "$used" | grep -qxF "$id" || echo "orphan:$id"
+  done
+  grep -lE 'governanceDecision' "$@" | sed 's/^/bypass:/'
+}
+stop_registry_case() {
+  # $1 名稱;$2 期望(空 = 沒有問題;否則 = 必須出現的那一行);其餘 = stop_check_problems 的參數
+  local name="$1" want="$2" got
+  shift 2
+  got=$(stop_check_problems "$@")
+  if { [ -z "$want" ] && [ -z "$got" ]; } || { [ -n "$want" ] && printf '%s\n' "$got" | grep -qxF "$want"; }; then
+    echo "  PASS  $name"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $name (want=${want:-無問題} got=$(printf '%s' "$got" | tr '\n' ' ' | head -c 240))"; FAIL=$((FAIL+1))
+  fi
+}
+if [ "${#STOP_HOOKS[@]}" -ge 2 ]; then
+  stop_registry_case "Test 150a: 現有 Stop hook 的擋下全部登記、沒有孤兒、沒有繞過出口" "" "$STOP_REGISTRY" "${STOP_HOOKS[@]}"
+  STOP_SYNTH="$TMPDIR/stop-synth"
+  mkdir -p "$STOP_SYNTH"
+  printf '%s\n' '#!/bin/bash' 'source "$(dirname "$0")/lib/_stop_block.sh"' 'governance_stop_block zz-synthetic "🚨 合成檢查"' > "$STOP_SYNTH/synthetic_stop.sh"
+  stop_registry_case "Test 150b: 合成檢查用沒登記的 id → 紅(unregistered)" "unregistered:zz-synthetic" "$STOP_REGISTRY" "${STOP_HOOKS[@]}" "$STOP_SYNTH/synthetic_stop.sh"
+  jq '.stopChecks["zz-synthetic"] = {hook:"synthetic_stop.sh",what:"合成",judges:"deliverable",reads:"合成"}' "$STOP_REGISTRY" > "$STOP_SYNTH/registry-ok.json"
+  stop_registry_case "Test 150c: 同一支合成檢查登記之後 → 綠" "" "$STOP_SYNTH/registry-ok.json" "${STOP_HOOKS[@]}" "$STOP_SYNTH/synthetic_stop.sh"
+  jq '.stopChecks["zz-synthetic"] = {hook:"synthetic_stop.sh",what:"合成",judges:"reply-text",reads:"合成"}' "$STOP_REGISTRY" > "$STOP_SYNTH/registry-noreason.json"
+  stop_registry_case "Test 150d: 登記成 reply-text 卻沒寫 whyNotDeliverable → 紅" "unregistered:zz-synthetic" "$STOP_SYNTH/registry-noreason.json" "${STOP_HOOKS[@]}" "$STOP_SYNTH/synthetic_stop.sh"
+  stop_registry_case "Test 150e: 登記了卻沒有任何 hook 用 → 紅(orphan)" "orphan:zz-synthetic" "$STOP_SYNTH/registry-ok.json" "${STOP_HOOKS[@]}"
+  printf '%s\n' '#!/bin/bash' 'jq -nc '"'"'{governanceDecision:"block",reason:"x"}'"'"'' > "$STOP_SYNTH/bypass_stop.sh"
+  stop_registry_case "Test 150f: Stop hook 自己印 governanceDecision(繞過出口)→ 紅" "bypass:$STOP_SYNTH/bypass_stop.sh" "$STOP_REGISTRY" "${STOP_HOOKS[@]}" "$STOP_SYNTH/bypass_stop.sh"
+  printf '%s\n' '#!/bin/bash' 'governance_stop_block "$SOME_ID" "x"' > "$STOP_SYNTH/dynamic_stop.sh"
+  if stop_check_problems "$STOP_REGISTRY" "${STOP_HOOKS[@]}" "$STOP_SYNTH/dynamic_stop.sh" | grep -q '^non-literal:'; then
+    echo "  PASS  Test 150g: id 不是字面(變數)→ 紅(non-literal)"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 150g: id 是變數卻沒被抓"; FAIL=$((FAIL+1))
+  fi
+  # 共用出口真的輸出 [stop:<id>](合成 hook 直接跑)
+  cp -R "$STOP_HOOK_DIR/lib" "$STOP_SYNTH/lib"
+  STOP_SYNTH_OUT=$(bash "$STOP_SYNTH/synthetic_stop.sh" 2>/dev/null) || true
+  if printf '%s' "$STOP_SYNTH_OUT" | jq -e '.governanceDecision == "block" and (.reason | startswith("[stop:zz-synthetic] 🚨 合成檢查"))' >/dev/null 2>&1; then
+    echo "  PASS  Test 150h: 共用出口輸出 governanceDecision 且 reason 以 [stop:<id>] 開頭"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  Test 150h: 共用出口輸出不對(${STOP_SYNTH_OUT:0:160})"; FAIL=$((FAIL+1))
+  fi
+else
+  echo "  FAIL  Test 150: registrations.json 讀不到 Stop hook(${#STOP_HOOKS[@]} 支)"; FAIL=$((FAIL+1))
+fi
+# 真的機制擋下也帶標籤(Mechanism 13)
+STOP_TAG_T="$TMPDIR/stop-tag.jsonl"
+printf '%s\n' "$(rec_user '這兩個做法哪個好')" "$(rec_text '這兩種做法要你決定。')" > "$STOP_TAG_T"
+STOP_TAG_OUT=$(jq -nc --arg path "$STOP_TAG_T" '{transcript_path:$path,session_id:"tag",last_assistant_message:""}' | bash "$HOOK" 2>/dev/null) || true
+if printf '%s' "$STOP_TAG_OUT" | jq -e '.reason | startswith("[stop:M13] 🚨 ASK-ROUTE BLOCKER")' >/dev/null 2>&1; then
+  echo "  PASS  Test 150i: Mechanism 13 擋下的 reason 以 [stop:M13] 開頭"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 150i: Mechanism 13 擋下沒帶 [stop:M13](${STOP_TAG_OUT:0:160})"; FAIL=$((FAIL+1))
+fi
+
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

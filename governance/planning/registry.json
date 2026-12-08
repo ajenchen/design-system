@@ -399,6 +399,12 @@
       "reason": "Plan home for backlog BL-341 (0.1.0-beta.162): Fable 5.2 top-down breakdown of the user goal into 8 blocks / 18 gaps, landing specs for the three root causes (A take-over-not-replace → BL-328, B judge deliverables not reply text → BL-330, C cost ledger per defense → BL-338), the goal-coverage.json home with per-version review, and the step list S0/R/G1/G2/A1–A3/B1–B3/C1–C3/V."
     },
     {
+      "path": "governance/planning/2026-12-08-stop-check-measurements.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for backlog BL-330 step B1 (0.1.0-beta.162): read-only per-block measurement of the 0.1.0-beta.161 session transcript (48 deduplicated Stop blocks, not 53; follow-up tool calls vs text-only; per-block true / false judgement) and the per-check judges (deliverable / reply-text) reading behind failure-class-registry.json stopChecks."
+    },
+    {
       "path": "governance/planning/2026-12-08-work-process-evidence-v12.md",
       "status": "reference",
       "executable": false,
