@@ -2118,6 +2118,18 @@
    "sha": "56d3e3e5573d",
    "quote": "依據:user 2026-12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」(待辦正本 BL-328 evidence[0])。",
    "reason": "出處註記(user 原話),本句沒有另外的要求;AI 改本段時照原話核對"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "照 DS 規範寫言簡意賅、具體的中文人話",
+   "reason": "AI 仍要做:機器只擋術語與識別碼(review-page-guard.mjs jargonProblems),寫得精簡、具體由 AI 在說明區塊(ai-note)做;產生器寫死的字改的時候照這句改"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "讓人一看就懂",
+   "reason": "AI 仍要做:看不看得懂機器判不出,AI 在說明區塊(ai-note)寫完自己讀一遍"
   }
  ],
  "frozenListDue": {

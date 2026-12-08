@@ -42,9 +42,10 @@ cat > "$PAGE" <<HTML
 <h2>要你看</h2>
 <section data-review-item="9.9.9/x">
 <h3>Tag 高度</h3>
-<dl><dt>在哪</dt><dd>packages/design-system/src/components/Tag/tag.tsx</dd></dl>
+<dl><dt>改在哪裡</dt><dd>Tag 元件本身</dd></dl>
 <p class="no-figure" data-no-figure>沒有圖:量到的 1 張場景前後差異都 ≤ 門檻 0.5%(最大 0.1%)</p>
 <div class="note"><!--ai-note:9.9.9/x--><p class="hint">改前 / 改後各是什麼</p><!--/ai-note:9.9.9/x--></div>
+<details class="source" data-review-source><summary>出處</summary><ul><li>改到的檔:packages/design-system/src/components/Tag/tag.tsx</li></ul></details>
 </section>
 </body></html>
 HTML
@@ -134,6 +135,12 @@ publish_content "$(cat "$WORK/alt.html")"; expect_block "沒有 viewport(手機�
 NO_WRAP=$(printf '%s' "$ORIG" | sed 's#;overflow-wrap:anywhere##')
 restamp "$NO_WRAP"; write_manifest "$ALT_DIGEST" "$NO_FIG"
 publish_content "$(cat "$WORK/alt.html")"; expect_block "長字不換行" "overflow-wrap"
+PATH_OUT=$(printf '%s' "$ORIG" | sed 's#<dd>Tag 元件本身</dd>#<dd>packages/design-system/src/components/Tag/tag.tsx</dd>#')
+restamp "$PATH_OUT"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "路徑寫在出處段以外(白話)" "檔案路徑"
+write_manifest "$DIGEST" "$NO_FIG"
+JARGON_NOTE=$(printf '%s' "$ORIG" | sed 's#<!--ai-note:9.9.9/x--><p class="hint">[^<]*</p><!--/ai-note:9.9.9/x-->#<!--ai-note:9.9.9/x--><p>reviewPage 沒寫所以上頁</p><!--/ai-note:9.9.9/x-->#')
+publish_content "$JARGON_NOTE"; expect_block "說明區塊寫工程術語(白話)" "工程術語"
 write_manifest "$DIGEST" "$NO_FIG"
 publish_content "$NOTED"; expect_pass "還原 manifest 後原頁照樣放行"
 
