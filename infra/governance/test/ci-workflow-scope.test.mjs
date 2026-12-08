@@ -585,6 +585,12 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.doesNotMatch(commands, /npm run build:lib|npm run build-storybook/, 'verify-browser-range-latest 的閘全走原始碼 harness,不得建 build:lib / storybook')
     assert.equal(installSteps('verify-browser-range-latest'), installSteps('verify-browser-overlay'), 'verify-browser-range-latest 的準備步驟(到安裝為止)必須與 verify-browser-overlay 逐字相同')
     assert.match(commands, /^\s*node scripts\/ds-range-latest-root\.mjs --out="\$RUNNER_TEMP\/range-latest" --run(?: --jobs=\d+)?\s*$/m, '範圍內最新依賴的 job 必須造樹並跑整條 lane(--run)')
+    // 2026-12-08(BL-323):上面那一行帶 $RUNNER_TEMP,本機清單工具標「只在 CI」;歸類那一項另在必過的靜態 job 跑一行不帶 CI 變數的 --check,本機清單列得到
+    const staticCommands = jobBlock('verify-static').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+    assert.match(staticCommands, /^\s*node scripts\/ds-range-latest-root\.mjs --check\s*$/m, 'verify-static 必須跑 ds-range-latest-root.mjs --check(本機清單才列得到 lane 歸類;BL-323)')
+    // 2026-12-08(BL-290):含相依、壓縮後的大小在 PR 量(排程同一條指令);要在根目錄 build 之後(app 入口 dist/assets 才在)
+    assert.match(staticCommands, /^\s*npx --no-install size-limit\s*$/m, 'verify-static 必須跑 size-limit(BL-290:超限在 PR 就紅,不等排程)')
+    assert.ok(staticCommands.indexOf('npx --no-install size-limit') > staticCommands.indexOf('npm run --silent build\n'), 'size-limit 要排在根目錄 build 之後(DS bundle / CSS 兩項量 dist/assets)')
   }
   // 2026-11-26(閘普查 A#1–#3 / B-C5–C7):帶 --shard 的閘把「只做一次的事」(基準 = 一趟完整判定、靜態覆蓋、整支只在第 0 片跑)交給
   // k = 0 那一格。所以每個 shard matrix 必須剛好是 0/n … (n−1)/n:少了 0/n,那些事整個 CI 都沒人做,而每格照樣綠(M37「沒失敗 ↔ 過了」)。

@@ -441,6 +441,11 @@ jobs:
           #                        重設當天 total 超出舊 budget 19%、DataTable 超出 36%。
           #   check:naming-structure —— 從 2026-08-05 起就因為一個空的編輯器暫存目錄假紅,沒人看見。
           npm run --silent check:bundle-size
+          # 含相依、壓縮後的大小(size-limit;上限住 packages/design-system/bundle-budget.json 的 sizeLimit 段,.size-limit.mjs 只推導、
+          # 上一行 check:bundle-size 驗它只有這一份)。2026-12-08(BL-290):原本只在排程 a11y-and-size.yml「Monitor bundle size drift」量,
+          # Calendar 超限從 0.1.0-beta.159 連紅到排程才看見。本 job 前面已跑 build:lib 與根目錄 build(「Root production app build」),
+          # 元件入口與 app 入口全部量得到;指令與排程逐字相同、同一份設定。本機約 5 秒(build 之後)。
+          npx --no-install size-limit
           npm run --silent check:naming-structure
           # Field 內的控件自帶 id → FieldLabel 的 htmlFor 指向不存在的元素,標籤關聯沉默斷掉。
           # 2026-09-21 全庫抓到 4 處,其中 2 處被 a11y 閘報成 critical 的 label violation。
@@ -708,6 +713,10 @@ jobs:
           # test:reciprocal-pointers(add-reciprocal-pointers.mjs 用 globSync 掃 spec;160 bl183 本機照清單漏跑、推上去才紅)。
           # 樣式判讀表 + 真 ci.yml 兩面(spec → 列、樣式外 → 不列)+ 只拿路徑字面的修前對照。純讀 repo,本機約 1 秒。
           node scripts/test-ci-steps-for-changes.mjs
+          # 範圍內最新依賴 lane 的歸類(2026-12-08,BL-323):verify-browser-range-latest 的 --run 也先驗這一項,但那一行帶 $RUNNER_TEMP,
+          # 本機清單工具(上一行測的那支)把它標「只在 CI」不列 —— BL-279 新增的閘沒歸類,實作與核對本機都沒跑到,CI 第 7–9 輪才紅。
+          # --check 只掃 scripts/ 的 import、不造樹、不連網,本機不到 1 秒;放在必過的靜態 job,本機清單照常列得到。
+          node scripts/ds-range-latest-root.mjs --check
           # GitHub Release 說明自動標出「這一版改到受管 workflow 檔」(2026-12-05,BL-254;160 靠帳本手寫補句):與 fork manifest 宣告的前一版
           # 比 consumer lock 的 .github/workflows/ 受管檔,改了才出段、讀回驗收看得到被拿掉、讀不到一律丟錯;真 tag 157–159 不出段。
           # 本 job 是 fetch-depth: 0(讀得到 tag)。純本機,約 1 秒。
