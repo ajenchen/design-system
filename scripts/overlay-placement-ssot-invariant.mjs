@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「新寫死一處沒登記 → 靜態閘紅」 sha:045853acb3d1
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「新寫死一處沒登記 → 靜態閘紅」 sha:618624555eb6
+ * @implements-reviewed 2026-12-08: BL-353 合回後的語意衝突(規格核對 R2):第 4 條「寫死的值」表刪掉 `_calendar-demo.tsx` `PopoverContent` `side="right"` `align="start"` 那一列 —— BL-353 照 DT-EXAMPLE 刪了那個手刻 Popover(點任務改開 DS Dialog);第 1–3 條與表的格式一字未改,本閘照表比對寫死的值(刪列後 29 處全對到 27 列、0 過期列),判定不用改
  * @implements-reviewed 2026-12-08: BL-352 規格核對必修:第 2 條「容器」拆成「容器(第 2 條)」與「DS 自動判欄位類選單時量的範圍」兩件、第 3 條標「改自 BL-351 的」AI 推導;第 4 條「寫死的值」登記表與標記段一字未改,本閘判定不用改
  * @gate-contract
  *   保證: 錨定浮層的擺放(side / align / sideOffset / alignOffset / collisionPadding)只有一份(`packages/design-system/src/tokens/elevation/elevation.spec.md`「擺放」;

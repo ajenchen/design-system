@@ -21,6 +21,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from '@/design-system/components/Button/button'
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import type { SelectOption } from '@/design-system/components/Select/select'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
@@ -59,11 +60,11 @@ type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'e
 
 const isoOf = (d: Date) => format(d, 'yyyy-MM-dd')
 /** 任務的狀態(示範資料記在 `metadata.status`;內建詳情的額外欄位與產品的任務對話框讀同一份) */
-export const TASK_STATUSES = [
+export const TASK_STATUSES: SelectOption[] = [
   { value: 'todo', label: '待處理', tagVariant: 'neutral' },
   { value: 'in-progress', label: '進行中', tagVariant: 'blue' },
   { value: 'done', label: '已完成', tagVariant: 'green' },
-] as const
+]
 
 /**
  * 產品的任務對話框裡那一行日期:單日「7月12日」;跨日「7月20日 – 7月22日」;全天事件加「· 全天」。

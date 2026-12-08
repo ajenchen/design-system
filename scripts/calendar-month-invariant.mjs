@@ -825,7 +825,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
       }
     } else instrumentFails.push({ cell: 'DT-split', detail: 'play 打開的詳情等不到' })
   }
-  // DT-end-error(2026-12-08 BL-353 規格核對 M7;calendar.spec.md「事件詳情浮層」內文欄位「結束」、inline-edit.spec.md「驗證」、form-validation.spec.md「兩層驗證」):
+  // DT-end-error(2026-12-08 BL-353 規格核對 M7;calendar.spec.md「事件詳情浮層」內文欄位「結束」、inline-edit.spec.md「驗證」、form-validation.spec.md「驗證分層」):
   // 「設計審查」(7/5 10:00–11:00)的結束欄進編輯、在日曆的時間欄選 9 點(早於開始 10:00)按「確定」→ 不提交、留在編輯中;
   // 結束欄的觸發欄位 aria-invalid、欄下錯誤說明「結束不能早於開始」看得見(高 > 0)、id = 觸發欄位的 aria-errormessage;再按 Esc = 取消 → 結束仍是 11:00、錯誤說明收回。
   // 對照組 endErrorCss:把錯誤說明藏起來(= 只靠紅框、沒有文字)→ 紅。

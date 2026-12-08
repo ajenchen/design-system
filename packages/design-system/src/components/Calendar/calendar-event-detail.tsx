@@ -99,7 +99,7 @@ export interface CalendarEventDetailLabels {
   /** 詳情各欄的標籤(看得見的字,也是該欄的名稱;calendar.spec.md「事件詳情浮層」內文欄位)。開始 / 結束 = 2026-12-08 起訖拆成兩欄(BL-353;之前是一欄 `detailTime`「時間」) */
   detailStart: string
   detailEnd: string
-  /** 「結束」改成比開始早時,結束欄下方的錯誤說明(2026-12-08 BL-353;留在編輯中、結束欄標錯,form-validation.spec.md「兩層驗證」) */
+  /** 「結束」改成比開始早時,結束欄下方的錯誤說明(2026-12-08 BL-353;留在編輯中、結束欄標錯,form-validation.spec.md「驗證分層」) */
   detailErrorEndBeforeStart: string
   detailAllDay: string
   detailLocation: string

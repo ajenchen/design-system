@@ -275,7 +275,7 @@ function TaskExtraFields({ event, update }: { event: CalendarEvent; update: (pat
       <Field>
         <FieldLabel>截止日</FieldLabel>
         <InlineEdit<string>
-          value={event.start.slice(0, 10)}
+          value={typeof event.start === 'string' ? event.start.slice(0, 10) : format(event.start, 'yyyy-MM-dd')}
           label="截止日"
           onCommit={(next) => update(dueDayPatch(next.slice(0, 10)))}
           renderRead={(value) => <DatePicker mode="view" value={value} locale={LOCALE} />}
