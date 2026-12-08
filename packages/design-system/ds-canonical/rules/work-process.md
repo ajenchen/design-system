@@ -21,7 +21,7 @@
 4. **有必修**:修一次 → 再驗一次(只看修正、只跑修正改到的檢查)。之後只有價值閘才再修:user 看得到的錯、CI 紅、user 要求。
 5. **規格內列的項目一律要做**。第 3 點的必修限制只管審查新冒出的發現,不是刪減規格的理由。
 6. **非必修發現**寫進追蹤,並標明價值閘判定(修或不修、依據哪一條)。這是價值閘的判定結果,不是把該做的事往後推;必修不得延後。
-7. 不另建流程工具(`scripts/ci-steps-for-changes.mjs` 與合回點的 `scripts/merge-point.mjs` 除外)、不另加審查輪數。
+7. 不另建流程工具(`scripts/ci-steps-for-changes.mjs`、`scripts/merge-point.mjs` 除外)、不另加審查輪數。
 8. 改到範例(`*.stories.tsx`)時,第 1 點實作與第 2 點規格核對都照 `rules/story-rules.md`「範例最高準則」與「Technical probe visibility」核對:只服務自動量測的 story 標 `test-only`,不做成給讀者看的範例。
 
 ## 本機檢查
@@ -40,7 +40,7 @@
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
-各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿,形狀照 `scripts/schemas/shared-drafts.schema.json`;實作者交件前驗草稿、協調者合回時套草稿與查解衝突、合回 commit 說明,都用 `scripts/merge-point.mjs`(用法見檔頭)。
+各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/merge-point.mjs`(形狀與用法見檔頭)。
 
 每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果(怎麼記、住哪、誰讀、何時停:`scripts/agent-token-readback.mjs` 檔頭)。這是「迭代」要附的證據來源。
 
@@ -80,4 +80,4 @@ v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只�
 | v10 | 2026-12-07 | 規格 = --brief 輸出,派工單只引編號;報告第一張表逐句判定 | `governance/planning/2026-12-07-work-process-evidence-v10.md` |
 | v11 | 2026-12-07 | 合回點實測指向寫入者檔頭 | `governance/planning/2026-12-07-work-process-evidence-v11.md` |
 | v12 | 2026-12-08 | 合回點:每版推最後一輪前做一次目標覆蓋核對 | `governance/planning/2026-12-08-work-process-evidence-v12.md` |
-| v13 | 2026-12-08 | 第 7 點加合回點工具例外;合回點:共用檔只交草稿,交件與合回用同一支工具 | `governance/planning/2026-12-08-work-process-evidence-v13.md` |
+| v13 | 2026-12-08 | 合回點工具收進 repo;第 7 點例外 | `governance/planning/2026-12-08-work-process-evidence-v13.md` |

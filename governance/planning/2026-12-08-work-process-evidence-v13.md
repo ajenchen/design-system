@@ -32,3 +32,8 @@
 ## 4. 為什麼第 7 點要寫例外
 
 第 7 點的出處是 v1 回溯「代理花費 72.6% 用在流程工具」(交接夾裡的審查 / 編排工具)。`scripts/merge-point.mjs` 不增加審查輪數、不判規格,只把合回點本來就在做的事(套共用檔草稿)從交接夾收進 repo,並把上面五種形狀從「套完才紅、手改」提前到「交件時 / 寫檔前就擋、指名哪一包哪一條」;判定一律呼叫正式檢查同一套函式(`backlog.mjs` 的 validateBacklog / ledgerBacklogProblems / goalCoverageProblems / quoteCoverageProblems、`ledger.mjs` 的 ledgerShapeProblems),不另寫一份。帳本寫回只經 `scripts/lib/ledger-layout.mjs`,排版由 `public-surface-invariant.mjs` 在 CI 驗。CI 多花:`--selftest` 約 20 秒、`--resolutions auto` 約 5 秒(本機量)。
+
+## 5. 開場固定載入的代價
+
+work-process.md 每個 session 開場都載入(`scripts/check-agents-bootstrap.mjs` A6)。v13 三處加字壓到一句一段:第 7 點例外只多一個路徑、「合回點」一段不重抄草稿 schema 路徑(工具檔頭寫)、版本紀錄一列,合計 +354 bytes;改前開場正好等於上限 81,828。這一段要每個實作者開場就讀到 —— 0.1.0-beta.161、0.1.0-beta.162 兩個合回點的五種形狀都出在實作者交件時不知道草稿要先驗(第 2 節)。
+**開場固定載入上限 = 82182 bytes**:改後實量,照 A6 慣例釘回實量、不留空位。
