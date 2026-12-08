@@ -19,6 +19,7 @@
 // - 色與字:`bg-surface` / `bg-surface-strong` / `bg-primary` / `text-fg` / `border-border` / `text-h1` / `text-h4` / `text-body` / `text-caption` / `font-mono`(tokens;不寫色碼)
 // @handcraft-ok: 每格要逐字換掉遮罩那一層的挖洞寫法(clip-path / mask-image / 疊放),所以照 `CoexistenceMask` 與並存定位框的 DOM 結構手刻一份;
 //   套真的 `CoexistenceMask` 只會畫出本版產生器那一種,九格就分不出來。test-only 探針,不給讀者當範例,也不是元件(沒有規格要宣告)。
+//   複查 2026-12-08(探針寫成當天;只為 BL-215 的 owner 讀回而存在 —— 定了修法就連同「展示」頁的 MaskHolePaintProbe 一起拿掉,不續期)
 import * as React from 'react'
 import { keyholeClipPath } from '@/design-system/lib/overlay-mask-geometry'
 

@@ -474,7 +474,7 @@ function InlineEditImpl<T = string>(
           data-editing={false}
           data-editable={editable || undefined}
           // 閱讀情境記號(見上方編輯容器同一段註解);editable=false 也掛 —— 鎖定的值同樣是「被閱讀的值」(inline-edit.spec.md「editable 閘」:
-          // 同場或權限切換 → editable),整組照樣是閱讀情境,權限切換時版面不跳
+          // 有就地編輯的範圍裡,不能改的值一律 editable={false}),整組照樣是閱讀情境,權限切換時版面不跳
           data-field-reading=""
           className={cn(
             // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)

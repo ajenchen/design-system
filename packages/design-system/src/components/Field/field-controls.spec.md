@@ -82,8 +82,8 @@ Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit
 | Mode | 底色 | 邊框 | 文字色 | 用途 |
 |------|------|------|--------|------|
 | `edit` | surface | border（hover 深一階、focus primary） | foreground | 表單可編輯欄位 |
-| `readonly` | neutral-2(`--bg-readonly`)| 無 | foreground | 表單中不可編輯但可見的欄位 |
-| `disabled` | neutral-2(`--bg-disabled`)| 無 | fg-disabled | 表單中被停用的欄位 |
+| `readonly` | neutral-2(`--bg-readonly`)| 無 | foreground | 表單中不可編輯但可見的欄位;有就地編輯的區塊裡也可用(想明確表示不能改時;代價見 `../InlineEdit/inline-edit.spec.md`「editable 閘」,user 2026-12-08) |
+| `disabled` | neutral-2(`--bg-disabled`)| 無 | fg-disabled | 表單中被停用的欄位;有就地編輯的區塊裡不用(不能改的值一律 `editable={false}`,同上) |
 
 三種模式共用同一個 wrapper 結構（`fieldWrapperStyles`），只有底色、邊框、文字色不同。
 

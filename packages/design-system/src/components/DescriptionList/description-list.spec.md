@@ -37,6 +37,7 @@ benchmark:
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 需要編輯的 label + value | `Field` 系統（`Input` / `Select` / `DatePicker` 等）| DescriptionList 是唯讀，編輯用 Field |
+| 同一塊裡有就地編輯的值,其中幾個不能改(權限不足或永遠不能改) | 同一組 Field 裡的 `InlineEdit editable={false}`(`../InlineEdit/inline-edit.spec.md`「editable 閘」) | 不把不能改的值拆出去另放一塊;同一塊的值位置與字色一致,權限一換版面不跳(user 2026-12-08) |
 | 整組按「編輯」才變表單的區塊(平常的樣子) | Field 層純顯示 `<Field mode="view">`(`../Field/field.spec.md`「閱讀情境」的「不變與邊界」) | 按下「編輯」後同一組欄位原地變成表單,平常與編輯中是同一組 Field;user 2026-11-25 FIELD-VIEW 點選「甲：欄位純顯示 (Recommended)」 |
 | Table 式資料展示（多 row 相同結構）| `DataTable` | DescriptionList 是單實體屬性，Table 是多筆同結構 |
 | 需要 cell 編輯的表格 | `DataTable` + inline edit | DescriptionList 無 cell 編輯 |

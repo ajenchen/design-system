@@ -7,7 +7,7 @@
  * ── 消費的 SSOT ──
  * - spec refs: calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」、Cell 規則「隱藏週末」、「禁止事項」(不重造 date math)
  * - date math: date-fns(addDays / addHours / isBefore / startOfDay / subMilliseconds / differenceInCalendarDays / format)—— 逐日一律日曆日,不寫固定毫秒;
- *   詳情時間欄與全天切換寫回事件的時刻一律是牆上時間字串("YYYY-MM-DDTHH:mm"),不拿毫秒加減
+ *   詳情開始 / 結束兩欄與全天切換寫回事件的時刻一律是牆上時間字串("YYYY-MM-DDTHH:mm"),不拿毫秒加減
  * - i18n: Intl.Collator(標題排序,依 locale memo)
  * - 慣例: 開發期警告寫法同 select-menu.tsx(`process.env.NODE_ENV !== 'production'` + `console.warn('[元件名] …')`)
  *
@@ -575,15 +575,15 @@ export function layoutDay<E extends CalendarLayoutEvent>(options: {
     }))
 }
 
-// ── 詳情浮層的時間欄與「全天」切換(calendar.spec.md「事件詳情浮層」內文欄位「時間」「全天」、切換全天【Q16(定)】)──────────────
-// 詳情的時間欄是一個 DatePicker.Range(兩端 = 本地、不帶 offset 的字串;全天時只有日期、結束日「含」);事件的 end 一律「不含」,
+// ── 詳情浮層的開始 / 結束兩欄與「全天」切換(calendar.spec.md「事件詳情浮層」內文欄位「開始 / 結束」「全天」、切換全天【Q16(定)】)──────────────
+// 詳情的開始、結束各是一個 DatePicker(2026-12-08 BL-353 前是一個 DatePicker.Range;值 = 本地、不帶 offset 的字串;全天時只有日期、結束日「含」);事件的 end 一律「不含」,
 // 進出在這裡換算一天(calendar.tsx 不另算)。寫回事件的值一律是本地牆上時間字串:"YYYY-MM-DD"(全天)/ "YYYY-MM-DDTHH:mm"(有時段),
 // 與 CalendarEvent.start / end 收的格式同一套(parseEventDate);原值帶 offset 的,改過之後變成本地時間字串【AI 推導】。
 
-/** 詳情時間欄的值:DatePicker.Range 的兩端(全天 = 只有日期、結束日含;有時段 = 本地時刻) */
+/** 詳情開始 / 結束兩欄的值:[開始, 結束](全天 = 只有日期、結束日含;有時段 = 本地時刻) */
 export type CalendarDetailRange = [string, string]
 
-/** 時間欄 / 全天切換寫回事件的欄位(詳情交給 `onEventChange` 的 patch 裡時間那一部分) */
+/** 開始 / 結束兩欄、全天切換寫回事件的欄位(詳情交給 `onEventChange` 的 patch 裡時間那一部分) */
 export interface CalendarTimePatch {
   start: string
   end: string
@@ -610,16 +610,57 @@ const hourString = (hour: number) => `${String(hour).padStart(2, '0')}:00`
 
 type DetailTimeSource = Pick<NormalizedCalendarEvent, 'allDay' | 'start' | 'end' | 'firstDay' | 'lastDay'>
 
-/** 一筆正規化後的事件 → 詳情時間欄的值(全天:畫出來的第一天 – 最後一天〔含〕;有時段:開始 – 結束那一刻) */
+/** 一筆正規化後的事件 → 詳情開始 / 結束兩欄的值(全天:畫出來的第一天 – 最後一天〔含〕;有時段:開始 – 結束那一刻) */
 export function detailRangeOf(entry: DetailTimeSource): CalendarDetailRange {
   return entry.allDay ? [dayString(entry.firstDay), dayString(entry.lastDay)] : [minuteString(entry.start), minuteString(entry.end)]
 }
 
-/** 詳情時間欄改完的值 → 寫回事件的時間欄位(全天:結束日含 → end 不含,加一個日曆日) */
+/** 詳情開始 / 結束兩欄改完的值 → 寫回事件的時間欄位(全天:結束日含 → end 不含,加一個日曆日) */
 export function rangeToTimePatch(range: CalendarDetailRange, allDay: boolean): CalendarTimePatch {
   if (!allDay) return { start: range[0], end: range[1], allDay: false }
   const lastDay = parseEventDate(range[1].slice(0, 10))
   return { start: range[0].slice(0, 10), end: dayString(addDays(lastDay, 1)), allDay: true }
+}
+
+// ── 詳情的「開始」「結束」兩欄(2026-12-08 BL-353;calendar.spec.md「事件詳情浮層」內文欄位「開始 / 結束」)──────────────
+// 起訖拆成兩欄後,每一欄各自提交一端(2026-12-08 前是一個 DatePicker.Range 兩端一起選)。另一端怎麼跟【AI 推導】:
+// - 改開始 = 整筆移過去、長度不變(結束跟著移)—— 只改開始不動結束,往後移就得先改結束、再改開始,而且中間會出現開始晚於結束的值;
+// - 改結束 = 只改結束;早於開始 = 回 null(不交回;詳情用它判斷「留在編輯中、結束欄標錯」,calendar-event-detail.tsx;結束欄的日曆另把開始日之前畫成不可選)。
+// 長度用牆上時間算(日曆日 + 一天裡的分鐘),不用毫秒差 —— 日光節約那天也是原本的幾點到幾點(本檔「逐日計算一律用日曆日」)。
+
+const minutesOfDay = (date: Date) => date.getHours() * 60 + date.getMinutes()
+const MINUTES_PER_DAY = 24 * 60
+
+/** 詳情「開始」欄改完 → 寫回的時間欄位:整筆移到新的開始、長度不變(全天:天數不變;有時段:牆上時間的長度不變) */
+export function startChangePatch(range: CalendarDetailRange, allDay: boolean, nextStart: string): CalendarTimePatch {
+  if (allDay) {
+    const first = parseEventDate(range[0].slice(0, 10))
+    const last = parseEventDate(range[1].slice(0, 10))
+    const day = parseEventDate(nextStart.slice(0, 10))
+    return rangeToTimePatch([dayString(day), dayString(addDays(day, differenceInCalendarDays(last, first)))], true)
+  }
+  const start = parseEventDate(range[0])
+  const end = parseEventDate(range[1])
+  const nextStartAt = parseEventDate(nextStart)
+  const length = differenceInCalendarDays(end, start) * MINUTES_PER_DAY + minutesOfDay(end) - minutesOfDay(start)
+  const total = minutesOfDay(nextStartAt) + length
+  const endDay = addDays(parseEventDate(dayString(nextStartAt)), Math.floor(total / MINUTES_PER_DAY))
+  const endMinutes = ((total % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
+  const hh = String(Math.floor(endMinutes / 60)).padStart(2, '0')
+  const mm = String(endMinutes % 60).padStart(2, '0')
+  return { start: minuteString(nextStartAt), end: `${dayString(endDay)}T${hh}:${mm}`, allDay: false }
+}
+
+/** 詳情「結束」欄改完 → 只改結束(全天:結束日「含」→ end「不含」);早於開始 → null(不交回) */
+export function endChangePatch(range: CalendarDetailRange, allDay: boolean, nextEnd: string): CalendarTimePatch | null {
+  if (allDay) {
+    const first = range[0].slice(0, 10)
+    const last = nextEnd.slice(0, 10)
+    return last < first ? null : rangeToTimePatch([first, last], true)
+  }
+  const start = parseEventDate(range[0])
+  const end = parseEventDate(nextEnd)
+  return end.getTime() < start.getTime() ? null : { start: minuteString(start), end: minuteString(end), allDay: false }
 }
 
 /**

@@ -1,11 +1,16 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:045853acb3d1
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:31c15d096584
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:ff5e7c4c7a85
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:accf4699f60a
 // @implements-reviewed 2026-12-08: popover.spec.md「左右兩側都放不下」的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」、「再不行 → 上方」標 AI 推導);擺法規則一字未改,本閘判定不用改(同 commit 補了 --selftest 對照組)
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」只把閘說明裡的「:6 種視窗」改成「六種視窗」(舊寫法被 owner-claims 讀成檔名:行號);擺法規則一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: BL-352 把「左右兩側都放不下」從 popover.spec.md 原文搬到 elevation.spec.md「擺放」第 3 條(推到每個錨定浮層,align 改成跟著錨點在容器裡的位置 —— 行事曆格陣不在對話框裡,容器 = 視窗,與搬前相同;從「+N」清單打開時錨點是清單浮層裡那一列,容器 = 清單浮層,與搬前不同,elevation.spec.md 第 3 條已標 AI 推導);calendar.spec.md 只把指標改指那裡;擺法順序一字未改,本閘判定不用改(突變 push-preferred-side 的錨點改到 anchorAlign 那一行)
 // @implements-reviewed 2026-12-08: BL-352 同一段加第 4 條「寫死的值」登記表(行事曆事件詳情的 side="right" align="start" 登記在表上,理由指回 calendar.spec.md),第 3 條順序未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: BL-352 規格核對必修:calendar.spec.md「位置」刪掉重述的「→ 下方,再不行 → 上方;四側都放不下 → 空間最大的一側、推回視窗內離邊 8」,改成「時改開哪一側、怎麼對齊全照」elevation.spec.md「擺放」第 3 條;第 3 條補標 align 基準「改自 BL-351 的」視窗為 AI 推導。擺法順序與行事曆自己的事實(右側、上緣對齊)一字未改,本閘判定不用改
+// @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」BL-353 改了欄位與寬 ——「時間」一欄拆成「開始」「結束」兩列、加「挑欄位 `eventDetail.fields(event)`」、「**寬** = Popover 預設 18rem = 288」(原「27rem = 432」);位置那一列與「左右兩側都放不下」的擺法規則一字未改。本閘的 P / V / S 都用畫面上量到的詳情寬與自然高現算(不寫死寬高),寬變窄、多一列高都由量測帶進期望值,判定不用改
+// @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」規格核對 M5–M7 —— 結束早於開始改成留在編輯中、結束欄下多一句錯誤說明;挑欄位的鍵 'time' 拆成 'start' / 'end'、拿掉「畫面與 2026-12-08 前相同」;位置那一列與「左右兩側都放不下」的擺法規則一字未改。錯誤說明只在編輯中出現,本閘量的是剛打開的詳情(檢視),判定不用改
+// @implements-reviewed 2026-12-08: BL-353 合回後的語意衝突(規格核對 R2):第 4 條「寫死的值」表刪掉 `_calendar-demo.tsx` `PopoverContent` `side="right"` `align="start"` 那一列 —— BL-353 照 DT-EXAMPLE 刪了那個手刻 Popover(點任務改開 DS Dialog);第 1–3 條與表的格式一字未改,本閘量的是內建事件詳情(calendar-event-detail.tsx 那一列仍在表上),判定不用改
+// @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」結束列的引文段名改成 form-validation.spec.md 原文的「驗證分層」(原寫「兩層驗證」;規格核對 batch5b 非必修);擺法規則一字未改,本閘判定不用改
+// @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側
@@ -21,7 +26,7 @@
  *            另加一個矮視窗 1280×420(協調者 2026-12-08 實測「420 高時內文會捲」)讓這一列一定量得到 —— 一筆都沒量到 = 儀器失效。
  *         N  user 點名的那一筆(「v2.0 發布週」)每個視窗都有量到,而且只要有一側放得下就不蓋在長條上(詳情與長條的矩形不相交)。
  *         期望值由本檔照規格算,間隔 / 邊距 8 照規格回寫的數字逐字寫(popover.spec.md「觸發距離 canonical」「Viewport 邊距 canonical」),
- *         詳情寬讀畫面上量到的寬,不寫死(寬是 calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX,改寬不必改本閘)。
+ *         詳情寬讀畫面上量到的寬,不寫死(2026-12-08 BL-353 起寬 = Popover 預設 288,calendar-event-detail.tsx 不傳 width;改寬不必改本閘)。
  *   紅: 任一筆 V / P / S / N 不符 → 逐筆點名(檢視、視窗、事件標題、量到的矩形)exit 1。
  *       兩面對照(2026-12-08,BL-351):修前 = 實作 commit 50386b58 把 `useSideFallback` 的 `enabled` 暫改 `false` 建出的 Storybook
  *       (交給 Radix 的 side / align / sideOffset 與 pkg/b162 8586b337 逐值相同);本閘點名日檢視「v2.0 發布週」各尺寸、週檢視 1440×700「v2.0 發布週」、

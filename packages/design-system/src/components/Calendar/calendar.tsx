@@ -99,10 +99,10 @@ import { AgendaView } from './calendar-agenda'
  *   (12 / 24 跟語系,DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示;zh-TW「上午10:00」)
  * - 事件版面: ./calendar-layout.ts(資料語意、長條判定、車道、切段、「+N」計數、格內排序、「+N」清單的一天 layoutDay、CalendarEventSegment 的唯一實作;本檔不另算)
  * - 「+N」與當天清單: ./calendar-more-list.tsx(@internal;按鈕、浮層外殼、半列上限);清單的列與格內同一個元件(MonthEventPiece,只換宿主)
- * - 事件詳情浮層: ./calendar-event-detail.tsx(@internal;Popover + PopoverTitle 標題列 + 垂直排 Field / InlineEdit / Switch / DatePicker.Range / Select);
+ * - 事件詳情浮層: ./calendar-event-detail.tsx(@internal;Popover + PopoverTitle 標題列 + 垂直排 Field / InlineEdit / Switch / DatePicker(開始、結束各一)/ Select;產品可依事件挑內建欄位 eventDetail.fields);
  *   本檔只管錨在哪(被點的那一段;從清單開時左右取清單外框)—— 開向由詳情浮層照 DS 子選單擺法定(先開右、放不下翻左,popover.spec.md「禁止事項」用法 (2));
  *   從當下 events 依 id 取最新那一筆、全天切換的記憶、焦點歸還(lib/overlay-focus-return.ts returnFocusToOpener);
- *   時間欄平常與編輯中的寫法 = DatePicker 的預設日期段(DatePicker/range-format.ts DATE_RANGE_DEFAULT_DATE_OPTIONS,兩位數月日)+ 月格同一份 eventTimeFormat;
+ *   開始 / 結束兩欄平常與編輯中的寫法 = DatePicker 的預設日期段(DatePicker/range-format.ts DATE_RANGE_DEFAULT_DATE_OPTIONS,兩位數月日)+ 月格同一份 eventTimeFormat;
  *   日期段可由 eventDateFormat(型別 = DatePicker 的 DateFormatOptions:formatOptions + locale + 日期段寫法函式 format)整段換掉,議程滿 24 小時的有時段事件共用同一份;
  *   詳情開著時那一段維持滑過色 = categorical-color.ts CAT_EVENT_OPEN / CAT_EVENT_NEUTRAL.open / --neutral-hover
  * - spec refs: calendar.spec.md「工具列」「Cell 規則」(隱藏週末 / 週數欄)「間距」「焦點框」「狀態與邊界案例」(載入中)「窄寬度」「A11y 預設」;
@@ -133,7 +133,7 @@ import { AgendaView } from './calendar-agenda'
 // ── Types(住 ./calendar-props.tsx,這裡轉出口)──────────────────────────────────────────────────────────────────
 export type { CalendarEvent, CalendarLabels, CalendarProps }
 
-export type { CalendarEventDetail, CalendarEventPatch, CalendarCategory } from './calendar-event-detail'
+export type { CalendarEventDetail, CalendarEventDetailField, CalendarEventPatch, CalendarCategory } from './calendar-event-detail'
 
 /**
  * `renderEventTile` 的第二個參數:這一段事件的延續資訊(五個欄位的定義見 calendar-layout.ts `CalendarEventSegment`)。
@@ -358,7 +358,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     [days, weekCount, isShown, showWeekNumbers, resolvedWeekStartsOn, firstWeekMinDays],
   )
 
-  // 格式化器(星期 / 月份 / 完整日期 / 清單標題 / 日檢視標題、事件時間與日期、詳情時間欄的寫法):依 locale / eventTimeFormat / eventDateFormat
+  // 格式化器(星期 / 月份 / 完整日期 / 清單標題 / 日檢視標題、事件時間與日期、詳情開始 / 結束兩欄的寫法):依 locale / eventTimeFormat / eventDateFormat
   // 各 memo 一次,住 ./calendar-formatters.ts(註解與取捨在那裡)
   const { formatters, eventTimeFormatKey, eventFormatters, detailLocale, detailReadFormat } = useCalendarFormatters({ locale, eventTimeFormat, eventDateFormat })
   const monthTitle = formatters.monthTitle.format(refDate)
@@ -384,7 +384,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       : periodTitleKind.kind === 'month'
         ? formatters.monthTitle.format(periodTitleKind.date)
         : calendarMonthRangeText(formatters.monthTitle, periodTitleKind.start, periodTitleKind.end)
-  // 日期段寫法(函式,BL-095):詳情時間欄(DatePicker.Range `format`)與議程滿 24 小時那幾列都換成它寫的日期段;其餘的字照 detailLocale
+  // 日期段寫法(函式,BL-095):詳情開始 / 結束兩欄(DatePicker `format`)與議程滿 24 小時那幾列都換成它寫的日期段;其餘的字照 detailLocale
   const detailDateFormat = eventDateFormat?.format
 
   // 星期列:取 `days[0..6]`(格陣起點開始 7 天,正好一週),隱藏週末時同步拿掉那幾天
@@ -531,7 +531,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const timeRangeText = (start: Date, end: Date) =>
     end.getTime() === start.getTime() ? eventFormatters.time.format(start) : formatRangeText(eventFormatters.time, start, end)
   // 議程一列的時間字與讀屏名稱(calendar-views.spec.md「議程」事件列,D17):有時段寫起訖、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻
-  // (與詳情時間欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」時間欄)
+  // (與詳情開始 / 結束兩欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」時間欄)
   const hasDetailDateFormat = detailDateFormat !== undefined
   const agendaDateTime = React.useMemo(
     () => new Intl.DateTimeFormat(detailLocale, hasDetailDateFormat ? dateSegmentSlotOptions(detailReadFormat.timed) : detailReadFormat.timed),

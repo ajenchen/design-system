@@ -1,6 +1,6 @@
 {
  "note": "scripts/hook-ci-replay-invariant.mjs 的既有違規凍結名單:每格(hook \\t event \\t 檔)記違規行的指紋(正規化同 governance-check.mjs contentDebtItems:去掉根目錄、數字換 #),只准縮;texts 只給人讀。改動只經 --update-baseline,新增的格會出現在 PR diff。",
- "cellCount": 168,
+ "cellCount": 166,
  "cells": {
   "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AccountMenu/account-menu.tsx": [
    "391e7049c97695a8",
@@ -1415,13 +1415,6 @@
    "bf3df19446d2da85",
    "dca132d6635471f5"
   ],
-  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Calendar/calendar.stories.tsx": [
-   "48661291d3418f13",
-   "89f8c16673c28654",
-   "ac3792740354758b",
-   "bf3df19446d2da85",
-   "dca132d6635471f5"
-  ],
   "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Combobox/combobox.stories.tsx": [
    "48661291d3418f13",
    "6db7242ce3fca2fc",
@@ -1619,10 +1612,6 @@
    "5645760f80d3374b",
    "ba27d171c12d30ec",
    "f994f590337c0f76"
-  ],
-  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/SelectMenu/select-menu.tsx": [
-   "16717fffbcba4bc4",
-   "5a0ffa6ec870c91b"
   ],
   "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
    "4fe74d08509323ba",
@@ -2976,13 +2965,6 @@
    "→ 改寫成「使用者看到什麼 / 業務情境是什麼」",
    "豁免:檔首 // @description-jargon-allow: <reason>"
   ],
-  "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Calendar/calendar.stories.tsx": [
-   "R# description jargon:",
-   "⚠️ story description 直接引用 prop 名(不該以 API 字典 思維寫描述):",
-   "#: '產品要顯示自己的事件內容(例:上線項目的負責人與檢查清單)時改用 `onEventClick`;這一則的產品浮層只放標題與日期,示範錨點怎麼接:點事件時拿到 `{ anchor }` = 被點的那一段 / 那一列,用 DS 的 `Popover` 錨在它上面開。從 #/# 的「+N」清單點事件,清單不關、產品的浮層開在旁邊;產品若用不是 DS 的浮層套件,清單會被關(沒登記的浮層一律不算清單開出來的那一層)。',",
-   "→ 改寫成「使用者看到什麼 / 業務情境是什麼」",
-   "豁免:檔首 // @description-jargon-allow: <reason>"
-  ],
   "check_story_invariants.sh\tPostToolUse\tpackages/design-system/src/components/Combobox/combobox.stories.tsx": [
    "R# description jargon:",
    "⚠️ story description 含 TS generic / type-signature jargon(stakeholder-facing 應人話業務場景):",
@@ -3179,10 +3161,6 @@
    "#: className=\"pointer-events-none absolute bottom-# left-# overflow-x-scroll dtScrollbarTrough\"",
    "#: className=\"pointer-events-none absolute bottom-# right-# overflow-x-scroll dtScrollbarTrough\"",
    "#: className=\"flex-# min-w-# overflow-x-auto overflow-y-auto focus-visible:focus-ring-inset\""
-  ],
-  "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/components/SelectMenu/select-menu.tsx": [
-   "Code quality 既有違規(不是這次新增的,不擋;清單由 /design-system-audit dim # 收):",
-   "• tsx file-size:# 行 > # transition cap,沒有 `code-quality-allow: file-size` 檔頭豁免(既有;沒有比 git HEAD 版本長)"
   ],
   "post_edit_dispatcher.sh\tPostToolUse\tpackages/design-system/src/patterns/overlay-surface/overlay-surface.tsx": [
    "Token hygiene 既有違規(不是這次新增的行,不擋;清單由 /design-system-audit dim # 收):",
