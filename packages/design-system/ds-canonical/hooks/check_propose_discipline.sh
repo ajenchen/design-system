@@ -13,10 +13,19 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「propose 給 user 拍板前必 grep DS-wide + Read 相關 spec.md + Read consumer usage 確認 problem 真存在」 sha:943affd3da2a
 # @implements-reviewed 2026-12-07: M18 的 M21 子規則後綴清單補上「Rich / Variant)」,對齊 check_naming_and_abstraction.sh D.1 早就有的 Variant(規格核對必修 4:程式與規則不一致);本 hook 判 propose 文件的 Q0 引證,不讀後綴清單,判定不用改
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」 sha:7190341b0a95
+# @implements-reviewed 2026-12-08: BL-330 擋下改走 lib/_stop_block.sh 共用出口、帶 [stop:<id>],id 登記在 failure-class-registry.json stopChecks(M37 第十三種形狀;規則句由 rules 包同版寫進 meta-patterns.md,合回後重蓋 sha)
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 「本回合 / 這一則回覆從 transcript 哪一行開始」只在這支 helper 判(2026-11-21,工作包 E7;與 stop_self_audit.sh 共用)。
 # r1 中途文字用「這一則回覆」的起點,r2 / r3 用「本回合」(user 本人上一則訊息)的起點;選擇表在 helper 檔頭。
+# 擋下的唯一出口(BL-330):各條規則一律 governance_stop_block <id> <reason>(stderr + exit 2,訊息帶 [stop:<id>]);
+# 下面的派發迴圈只放行以 [stop: 開頭的擋下,規則自己印 stderr 再 exit 2 = 儀器失效(70)。
+source "$(dirname "$0")/lib/_stop_block.sh" 2>/dev/null || {
+  printf '🚨 GOVERNANCE_INTEGRITY: PROPOSE DISCIPLINE FAILURE: stop-block helper unavailable\n' >&2
+  exit 70
+}
+GOVERNANCE_STOP_BLOCK_TRANSPORT=stderr
 source "$(dirname "$0")/lib/_turn_boundary.sh" 2>/dev/null || {
   printf '🚨 GOVERNANCE_INTEGRITY: PROPOSE DISCIPLINE FAILURE: turn-boundary helper unavailable\n' >&2
   exit 70
@@ -175,13 +184,12 @@ if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
     exit 70
   }
   if [ "$(jq -r '.ok' <<<"$MID_ANALYSIS" 2>/dev/null)" = "true" ] && [ "$(jq -r '.count' <<<"$MID_ANALYSIS" 2>/dev/null)" -gt 0 ]; then
-    {
+    governance_stop_block r1-mid "$(
       echo "🚨 PLAIN-CHINESE BLOCKER(中途文字,feedback_propose_discipline Sub-rule 1):這一輪做事中途寫出來的文字有 $(jq -r '.count' <<<"$MID_ANALYSIS") 段以英文為主 —— 中途的字 user 一樣看得到:"
       jq -r '.flagged[]' <<<"$MID_ANALYSIS" | sed 's/^/    • /'
       echo "  中途只寫 user 需要知道的(發現的問題、要 user 決定的、做完的結果),一律繁體中文;沒有必要讓 user 知道的進度句就不要寫,不是翻成英文寫出來。"
       echo "  user 原話(2026-11-15):「為何你他媽又一直回覆我英文？到底要我教你幾次？以及若是沒必要讓我知道的垃圾訊息，你評估真的是垃圾，那就不用讓我看到吧？而不是把垃圾訊息轉成我看不懂的英文然後全部吐出來吧？」"
-    } >&2
-    exit 2
+    )"
   fi
 fi
 
@@ -264,23 +272,21 @@ if [ -n "$PLAIN_ANALYSIS" ]; then
   PLAIN_HAN=$(jq -r '.han' <<<"$PLAIN_ANALYSIS")
   PLAIN_ENGLISH=$(jq -r '.english' <<<"$PLAIN_ANALYSIS")
   if [ "$PLAIN_ENGLISH" -ge 30 ] && [ $((PLAIN_ENGLISH * 2)) -gt "$PLAIN_HAN" ]; then
-    printf '%s\n' \
+    governance_stop_block r1-reply "$(printf '%s\n' \
       "🚨 PLAIN-CHINESE BLOCKER(N15,feedback_propose_discipline Sub-rule 1):這段回覆以英文為主" \
       "  (程式碼、路徑、網址以外的英文字 ${PLAIN_ENGLISH} 個,漢字 ${PLAIN_HAN} 個)。user 看不懂英文,這樣的回覆等於沒有交代。" \
       "  請用繁體中文白話重寫:先說發生什麼、影響什麼、接下來做什麼;必要的檔名 / 指令放在反引號裡並緊跟中文說明。" \
-      "  user 原話:「你他媽給我講中文，我們的工作流程不是定義過了嗎」。" >&2
-    exit 2
+      "  user 原話:「你他媽給我講中文，我們的工作流程不是定義過了嗎」。")"
   fi
   if [ "$HAS_DECISION" -gt 0 ]; then
     BARE_CODES=$(jq -r '.bare_code_lines[]' <<<"$PLAIN_ANALYSIS")
     if [ -n "$BARE_CODES" ]; then
-      {
+      governance_stop_block r1-codes "$(
         echo "🚨 PLAIN-CHINESE BLOCKER(N15):要你拍板的回覆裡,下面這幾行只寫了內部代號、沒有中文說明:"
         printf '%s\n' "$BARE_CODES" | sed 's/^/    • /'
         echo "  每個要 user 決定的項目都要寫:現在怎樣、改了會怎樣、建議哪個與原因(全中文白話);代號只能當附註。"
         echo "  user 原話:「這到底在講什麼鬼話？鬼看得懂？」"
-      } >&2
-      exit 2
+      )"
     fi
   fi
 fi
@@ -362,9 +368,15 @@ if grep -q 'propose-cite-skip' <<<"$LAST_REPLY" || grep -qF '撤回 claim' <<<"$
 fi
 
 # Detect claim keywords
+# 2026-12-08(BL-330;規劃 2.B 做法 3,照 /knowledge-prune「只移除有證據的噪音」):比宣稱字之前先拿掉兩種有證據的誤擋 ——
+#   「說明文字 / 說明文」裡的「明文」(161 一個對話 4 次:第 32、34、40、44 次擋下,句子講的是說明文字,不是「明文規定」);
+#   描述檢查本身的「強制檢查」(161 第 37 次;BL-330「描述用的「強制」被當成規範宣稱」)。
+#   其他寫法照擋:「spec 明文寫了…」「DS 強制 caption 配 muted」(test_check_propose_discipline.sh 兩面對照)。
+R2_CLAIM_TEXT="${LAST_REPLY//說明文/}"
+R2_CLAIM_TEXT="${R2_CLAIM_TEXT//強制檢查/}"
 HAS_CLAIM=""
 for kw in '規定' '必配' '必須用' '必須是' '一定要' 'canonical 寫' 'spec 寫' '強制' 'DS spec 規定' '明文' 'mandate'; do
-  if grep -qF "$kw" <<<"$LAST_REPLY"; then
+  if grep -qF "$kw" <<<"$R2_CLAIM_TEXT"; then
     HAS_CLAIM="$kw"
     break
   fi
@@ -381,7 +393,7 @@ if propose_has_verifiable_cite "$LAST_REPLY"; then
 fi
 
 if [ -z "$HAS_CITE" ]; then
-  cat >&2 << 'EOF'
+  governance_stop_block r2 "$(cat << 'EOF'
 🚨 PROPOSE-WITHOUT-CITE BLOCKER(2026-05-27 user verbatim「沒有好好按照規則和 ssot 跑設計」)
 
   你 reply 含 claim keyword(規定 / 必配 / 必須用 / canonical 寫 / spec 寫 / 強制)
@@ -400,7 +412,7 @@ if [ -z "$HAS_CITE" ]; then
 
   對齊 M22 cite invariant 延伸到對話層 + mindset #2「不憑直覺發明」mechanical 強制。
 EOF
-  exit 2
+)"
 fi
 
 exit 0
@@ -572,7 +584,7 @@ while [ "$INDEX" -lt "$DOC_COUNT" ]; do
   FLAGGED="${FLAGGED}    • ${DOC_PATH}"$'\n'
 done
 [ -z "$FLAGGED" ] && exit 0
-{
+governance_stop_block r3 "$(
   echo "🚨 PROPOSE-PRE-VERIFY BLOCKER(M18 Q0):這一輪寫進規劃 / 報告 / 交接文件的內容有「請 user 拍板」類字眼,這一輪寫進去的內容裡卻沒有任何可查證的出處(文件別處原有的出處不算):"
   printf '%s' "$FLAGGED"
   echo "  要 user 決定之前,先 grep 全庫、讀相關 spec.md 與實際用法,確認問題真的存在,再用 Edit 把這次提案的證據寫進同一份文件:"
@@ -583,8 +595,7 @@ done
   echo "    檔頭已經有的話用 Edit 整行重寫 —— 舊的 escape 不涵蓋新加的提案)。"
   echo "  錨例:2026-05-18 Sheet / inline-action / SurfaceBody 三題沒查就丟給 user 拍板,grep 之後 0 個真問題。"
   echo "  SSOT:packages/design-system/ds-canonical/skills/propose-options/SKILL.md 的 Q0 段。"
-} >&2
-exit 2
+)"
 }
 
 _CAPTURE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/check-propose-discipline.XXXXXX") || {
@@ -646,12 +657,14 @@ for _rule in r1_plain_chinese r2_cite_required r3_planning_doc_cite; do
       fi
       ;;
     2)
+      # 擋下只認共用出口印的(第一行以 [stop:<id>] 開頭);規則自己印 stderr 再 exit 2 = 繞過出口 → 70(BL-330)
       if [ ! -s "$_stdout" ] && [ -s "$_stderr" ] \
-        && ! grep -qF 'GOVERNANCE_INTEGRITY:' "$_stderr"; then
+        && ! grep -qF 'GOVERNANCE_INTEGRITY:' "$_stderr" \
+        && head -n 1 "$_stderr" | grep -qE '^\[stop:[A-Za-z0-9-]+\] '; then
         cat "$_stderr" >&2
         exit 2
       fi
-      printf '🚨 GOVERNANCE_INTEGRITY: PROPOSE DISCIPLINE FAILURE: rule %s rc2 必須是 stderr-only nonempty policy blocker\n' \
+      printf '🚨 GOVERNANCE_INTEGRITY: PROPOSE DISCIPLINE FAILURE: rule %s rc2 必須是經 governance_stop_block 印出、stderr-only 的擋下\n' \
         "$_rule" >&2
       exit 70
       ;;

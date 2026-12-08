@@ -141,8 +141,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 226,
-      "hash": "sha256:0e0c3b82ebdb4963fa80e2002dd64035e9748cadfaabd766f969d4d158620090",
+      "files": 227,
+      "hash": "sha256:783f0a14fbcbe1a847b701ecbfd109403f482ad7b10ea3e16bfa6757b85aad08",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:225ea076d9a0009bb647a75ee2cb58535473e1b4a4fcb208cf0a782ee68ebdd6",
+      "hash": "sha256:36f2ece7c73ff424f107bcaab664511b825286ad3b817d14676b3913f93170cc",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1825,7 +1825,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:370b02318bf2b09e90346f79a7a438dc982738362903d1d0f371a6d5dae2930a",
+      "hash": "sha256:dfe90478a9222e89b0d987723861842f4ee8ece5c20cd2c61e400034d6bd152f",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1888,7 +1888,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c7c78a7b32ee1e9056f2cb4210cf4574c8a0dec19638e2396347bf534e62b3be",
+      "hash": "sha256:d6aff78bcace9d4b7955b3aeb7eea88ed7afe4414a6775766f3582cc61b4d1fd",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2577,7 +2577,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3daf97a5b2e517ac73556039aaf388086d6840c24389996332374a3b242817fd",
+      "hash": "sha256:751e411184ea5be902d5da55a071ca9959719ac58a3aa3e11a76b88e6921e033",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2720,8 +2720,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 68,
-      "hash": "sha256:acef1e0bb3f8bc089374e3a71cad1cecafa1d9aa849089f5dae9a8168c3222cb",
+      "files": 69,
+      "hash": "sha256:82d0982cc1cdc0badaa1280368dc9164c50e102775167e468035755321b593ff",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",

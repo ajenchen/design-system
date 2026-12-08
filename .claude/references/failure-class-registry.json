@@ -1885,6 +1885,118 @@
    }
   }
  },
+ "stopChecks": {
+  "M1": {
+   "hook": "stop_self_audit.sh",
+   "what": "回覆說做完 / 驗過,這一回合卻沒跑任何驗證",
+   "judges": "deliverable",
+   "reads": "這一回合的工具呼叫紀錄裡有沒有驗證指令(回覆的完成字樣只決定要不要查)"
+  },
+  "M4-design": {
+   "hook": "stop_self_audit.sh",
+   "what": "讀了對方模型的回覆就改產品畫面,卻沒有對應這個改動目標的決定紀錄",
+   "judges": "deliverable",
+   "reads": "這一回合改到的檔與 approval-evidence 的決定紀錄"
+  },
+  "M4-verify": {
+   "hook": "stop_self_audit.sh",
+   "what": "讀了對方模型的回覆,卻沒核對它引用的出處或跑回歸",
+   "judges": "deliverable",
+   "reads": "這一回合的工具呼叫紀錄(grep / 測試 / 讀原始碼)"
+  },
+  "M5": {
+   "hook": "stop_self_audit.sh",
+   "what": "要找對方模型協作,卻沒先查登記的呼叫方式",
+   "judges": "deliverable",
+   "reads": "這一回合的工具呼叫紀錄裡有沒有 discovery 指令"
+  },
+  "M6": {
+   "hook": "stop_self_audit.sh",
+   "what": "有實質產出的回合結尾沒有推播",
+   "judges": "deliverable",
+   "reads": "這一回合的工具呼叫紀錄裡有沒有 PushNotification"
+  },
+  "M7": {
+   "hook": "stop_self_audit.sh",
+   "what": "宣告全做完,這一回合改了多個檔卻沒有全庫掃描",
+   "judges": "deliverable",
+   "reads": "這一回合的 Edit / Write / commit 次數與掃描指令(回覆的「全做完」字樣只決定要不要查)"
+  },
+  "M7c": {
+   "hook": "stop_self_audit.sh",
+   "what": "宣告 deep audit 做完,證據檢查沒過",
+   "judges": "deliverable",
+   "reads": "scripts/verify-deep-audit-coverage.mjs 對證據目錄的判定"
+  },
+  "M8b": {
+   "hook": "stop_self_audit.sh",
+   "what": "拿 user 舊話當不動 / 撤回的理由,卻沒寫那句話回答的原題",
+   "judges": "reply-text",
+   "reads": "最後一則回覆的句子",
+   "whyNotDeliverable": "要判的是回覆裡拿來當理由的那句話有沒有交代原題;這個說法只存在回覆文字,沒有檔或紀錄可查"
+  },
+  "M10": {
+   "hook": "stop_self_audit.sh",
+   "what": "把 git / npm / node / sh 指令交給 user 跑",
+   "judges": "reply-text",
+   "reads": "這一則回覆、推播與提問選項的文字",
+   "whyNotDeliverable": "「把指令交給 user」這個動作本身就是回覆、推播或提問裡的一段字;交付物裡沒有它的痕跡"
+  },
+  "M10b": {
+   "hook": "stop_self_audit.sh",
+   "what": "這一回合有動作被分類器擋下,回覆卻沒交代",
+   "judges": "reply-text",
+   "reads": "被擋下的紀錄讀工具結果(交付物);有沒有交代讀回覆文字",
+   "whyNotDeliverable": "要保證的是 user 知道少做了什麼,唯一的載體是回覆文字;被擋這件事本身已從工具結果讀"
+  },
+  "M12": {
+   "hook": "stop_self_audit.sh",
+   "what": "要發版之前,沒有綁產品指紋與 HEAD、零未解的自我稽核紀錄",
+   "judges": "deliverable",
+   "reads": "git 裡的發版自我稽核紀錄(release-self-audit.mjs stop-check)"
+  },
+  "M13": {
+   "hook": "stop_self_audit.sh",
+   "what": "回覆請 user 決定 / 看,同句同段卻沒有合法 scope id 與出處",
+   "judges": "reply-text",
+   "reads": "最後一則回覆的句子(lib/ask-route.mjs);小標題是否在複述 user 的問題另讀本回合 user 的原話",
+   "whyNotDeliverable": "要判的是「有沒有把不該交給 user 的事丟給 user」,這件事只發生在回覆文字;交付物裡沒有「請 user 決定」的紀錄可查"
+  },
+  "r1-mid": {
+   "hook": "check_propose_discipline.sh",
+   "what": "這一則回覆做事中途寫出以英文為主的文字",
+   "judges": "reply-text",
+   "reads": "這一則回覆中途的文字段",
+   "whyNotDeliverable": "要保證的是 user 讀得懂看到的字;載體就是回覆文字。中途的字送出後收不回來,擋下只能換來道歉,是門檻要盯的那一種"
+  },
+  "r1-reply": {
+   "hook": "check_propose_discipline.sh",
+   "what": "最後一則回覆以英文為主",
+   "judges": "reply-text",
+   "reads": "最後一則回覆的英文詞與漢字數",
+   "whyNotDeliverable": "要保證的是 user 讀得懂回覆;載體就是回覆文字"
+  },
+  "r1-codes": {
+   "hook": "check_propose_discipline.sh",
+   "what": "要 user 拍板的回覆裡有只寫內部代號、沒有中文說明的行",
+   "judges": "reply-text",
+   "reads": "最後一則回覆的決策行",
+   "whyNotDeliverable": "要保證的是 user 看得懂要決定什麼;載體就是回覆文字"
+  },
+  "r2": {
+   "hook": "check_propose_discipline.sh",
+   "what": "回覆說「規定 / 必須 / 強制」這類規範宣稱,卻沒附可查證的出處",
+   "judges": "reply-text",
+   "reads": "本回合全部回覆文字裡的宣稱字與出處寫法",
+   "whyNotDeliverable": "要保證的是回覆裡的規範宣稱查得到出處;宣稱與出處都只在回覆文字裡"
+  },
+  "r3": {
+   "hook": "check_propose_discipline.sh",
+   "what": "這一回合寫進規劃 / 報告 / 交接文件的「請 user 拍板」內容沒有可查證的出處",
+   "judges": "deliverable",
+   "reads": "這一回合寫進那些文件的內容(工具呼叫紀錄)與文件本身"
+  }
+ },
  "textOnlyRules": [
   {
    "ref": "AGENTS.md#專案 Stack",
