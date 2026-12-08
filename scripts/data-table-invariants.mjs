@@ -5441,7 +5441,9 @@ for (const [label, r, c, kind] of [
  *   T10 鍵盤焦點不帶出把手、只有滑過才出現(2026-12-05 定案 = 回到原本版本,依 user 授權;撤回 12-04 BL-029 part miss158-14 的「聚焦也出現」):指標在表外 Tab 進列 → 不出現;
  *      同一列滑過 → 出現(對照組);指標離開、焦點仍在列裡 → 收起。弄壞的那一面在 ㉘ (k)
  *   T11–T14(2026-12-06 BL-257;下游 workspace 160 預檢「BL-084 缺 (a)–(d)」;量測頁「任務與子任務 × 搬移:產品規則」):
- *   T11 getRowCanDrag 回 false 的列(已完成)沒有把手、DS 自動補的 ⋯ 不畫;其餘列照常(對照組);被鎖的列照樣是別的列的落點
+ *   T11 getRowCanDrag 回 false 的列(已完成;2026-12-08 BL-316 起):把手滑過照樣出現、停用、拖不起來,讀屏名與 Tooltip 念原因
+ *       (產品給的 getRowDragDisabledReason;量測頁 &args=lockReason:default 不傳 → 表格預設);DS 自動補的 ⋯ 照畫、
+ *       上移 / 下移 / 移到… 全部停用帶同一句;其餘列照常(對照組);被鎖的列照樣是別的列的落點。弄壞的那一面在 ㉘ (l)
  *   T12 寫回回呼的結果:Promise 解成 true → 結果出來的那一刻才念「已移動」(念的時候順序已換);解成 false → 順序不變、念「未變更順序」、
  *       從頭到尾沒念過「已移動」(選單與指標拖曳兩條路各一條)。修前(回傳值不看、當下就念)的那一面在 ㉘ (m)
  *   T13 指標放開在這張表、判斷回呼擋下的列上 → onRowDropRejected(來源, 那一列)一次(產品提示出現、指名那一列);
@@ -6015,19 +6017,57 @@ for (const [label, r, c, kind] of [
   const tLog = () => page.evaluate(() => window.__tRulesLog ?? [])
   const tMenuRows = () => page.evaluate(() => [...new Set([...document.querySelectorAll('[data-data-table-outer] [role="row"][data-sortable-row-id]')].filter((r) => r.querySelector('[data-row-move-menu]')).map((r) => r.dataset.sortableRowId))])
 
-  // T11
-  await tRun('T11', '產品規則量測頁:已完成的「設計付款方式選單」(getRowCanDrag 回 false)滑過沒有把手、沒有 ⋯;其餘每一列都有 ⋯', async () => {
-    await tLoad(T_RULES, 'T11')
+  // T11(2026-12-08 BL-316 起;BL-257 (a) 時量的是「沒有把手、沒有 ⋯」):鎖定的列 = 把手滑過照樣出現、停用、按住拖動拖不起來、
+  //   讀屏名與 Tooltip 念這一列不能搬的原因;它的 ⋯ 照畫、上移 / 下移 / 移到… 全部停用、帶同一句(DropdownMenuItem disabledReason)。
+  //   原因由產品給(getRowDragDisabledReason)或不傳時念表格預設(labels.rowDragDisabledReason);量測頁 lockReason 參數切換,
+  //   頁面 data-lock-reason 回報實際拿到的參數(拿錯 = 儀器失效)
+  const T11_REASON = { product: '已完成的任務不能移動,要調整請先重新開啟', default: '這一列無法移動' }
+  const t11Locked = async (tag, lockReason) => {
+    await loadStory(`${tUrl(T_RULES, tag)}${lockReason === 'default' ? '&args=lockReason:default' : ''}`, T_READY)
+    const got = await page.evaluate(() => document.querySelector('[data-lock-reason]')?.getAttribute('data-lock-reason') ?? null)
+    if (got !== lockReason) return { instrument: `量測頁拿到的 lockReason 是 ${got}(要 ${lockReason};網址參數沒有生效)` }
+    const want = T11_REASON[lockReason]
     const s = await tState(); const locked = tRow(s, 'SHOP-102'); const open = tRow(s, 'SHOP-103')
     if (!locked || !open) return { instrument: '找不到 SHOP-102 / SHOP-103' }
     await tHover(open)
     if (!(await page.waitForSelector(`[data-hover-row-index="${open.idx}"]`, { state: 'visible', timeout: 5000 }).catch(() => null))) return { instrument: '未完成的那一列滑過也沒有把手(量不到把手)' }
-    await tHover(locked); await settleAfterInteraction(page)
-    const n = await page.evaluate((i) => document.querySelectorAll(`[data-hover-row-index="${i}"]`).length, locked.idx)
+    await tHover(locked)
+    const handle = await page.waitForSelector(`[data-hover-row-index="${locked.idx}"]`, { state: 'visible', timeout: 5000 }).catch(() => null)
+    const bad = []
+    if (!handle) bad.push('鎖定的列滑過 5 秒內沒有把手')
+    else {
+      const a = await handle.evaluate((el) => ({ disabled: el.getAttribute('aria-disabled'), label: el.getAttribute('aria-label') }))
+      // 指標移到把手上 → Tooltip(DS Tooltip 的滑過延遲;等 Tooltip 元素本身,不睡固定時間)
+      const hb = await handle.boundingBox()
+      const c = { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2 }
+      await page.mouse.move(c.x, c.y)
+      const tip = await page.waitForSelector('[role="tooltip"]', { state: 'attached', timeout: 5000 }).then((el) => el.evaluate((n) => n.textContent.trim()), () => null)
+      // 按住拖動(同 tGrab 的動法再多走幾步):不該拖起來 —— 沒有拖影
+      await page.mouse.down()
+      for (let k = 1; k <= 8; k++) await page.mouse.move(c.x + k * 3, c.y + k * 6)
+      await settleAfterInteraction(page)
+      const ghost = (await tState()).ghost
+      await page.mouse.up(); await settleAfterInteraction(page)
+      if (a.disabled !== 'true') bad.push(`把手 aria-disabled=${a.disabled}`)
+      if (a.label !== want) bad.push(`把手讀屏名「${a.label}」`)
+      if (tip !== want) bad.push(`滑過把手的 Tooltip「${tip}」`)
+      if (ghost) bad.push('按住把手拖動拖起來了')
+    }
+    if (tIds(await tState()) !== tIds(s)) bad.push(`順序變了:${tIds(await tState())}`)
     const menus = await tMenuRows()
-    const want = ['SHOP-101', 'SHOP-103', 'SHOP-104', 'SHOP-110', 'SHOP-120', 'SHOP-121']
-    return { ok: n === 0 && J(menus) === J(want), detail: `鎖定的列滑過後有 ${n} 顆它的把手;有 ⋯ 的列 ${menus.join(' ')}(應為 ${want.join(' ')})` }
-  })
+    const wantMenus = ['SHOP-101', 'SHOP-102', 'SHOP-103', 'SHOP-104', 'SHOP-110', 'SHOP-120', 'SHOP-121']
+    if (J(menus) !== J(wantMenus)) bad.push(`有 ⋯ 的列 ${menus.join(' ')}(應為 ${wantMenus.join(' ')})`)
+    if (menus.includes('SHOP-102')) {
+      await tOpenMenu('SHOP-102')
+      const items = await tMenuItems()
+      if (J(items.map((i) => i.kind)) !== J(['up', 'down', 'move-to'])) bad.push(`⋯ 的搬移項 ${items.map((i) => i.kind).join(' ')}`)
+      const wrong = items.filter((i) => !i.disabled || i.reason !== want)
+      if (wrong.length) bad.push(`搬移項 ${wrong.map((i) => `${i.kind} 停用 ${i.disabled}、原因「${i.reason}」`).join(';')}`)
+    }
+    return { ok: bad.length === 0, detail: bad.length ? bad.join(';') : `把手停用、讀屏名與 Tooltip「${want}」、拖不起來;⋯ 上移 / 下移 / 移到… 全部停用帶同一句` }
+  }
+  await tRun('T11', '產品規則量測頁:已完成的「設計付款方式選單」(getRowCanDrag 回 false)滑過有停用的把手、拖不起來、讀屏名與 Tooltip 念產品給的原因;⋯ 照畫、搬移項全部停用帶同一句', () => t11Locked('T11', 'product'))
+  await tRun('T11', '產品規則量測頁(不傳 getRowDragDisabledReason):鎖定的列把手與 ⋯ 搬移項念表格預設「這一列無法移動」', () => t11Locked('T11default', 'default'))
   await tRun('T11', '對照組|同一張表未完成的子任務「串接新版金流 API」滑過有把手、有 ⋯', async () => {
     await tLoad(T_RULES, 'T11c')
     const open = tRow(await tState(), 'SHOP-103')

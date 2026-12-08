@@ -263,8 +263,8 @@ export const TriggerSlots: Story = {
       </TutorialRule>
 
       <TutorialRule
-        title="badge 傳達該 view 底下的待處理計數"
-        note="「通知 3」「成員 12」。未選中時也應顯示 badge——否則使用者不知道該切過去"
+        title="badge 傳達該 view 底下的計數"
+        note="內容總數用 low（預設），會堆積的待辦升 high（等級見 Badge 規格）。未選中時也應顯示 badge——否則使用者不知道該切過去"
       >
         <Tabs defaultValue="inbox">
           <TabsList>

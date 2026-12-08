@@ -214,6 +214,7 @@ export interface I18nLabelCatalog {
     moveRowUnnamed: (position: number) => string
     moveRowUp: string
     priorityDescription: (priority: number) => string
+    rowDragDisabledReason: string
     rowDragDisabledTooltip: string
     rowDragHandle: string
     rowDragHandleDisabled: string

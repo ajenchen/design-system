@@ -18,7 +18,7 @@
 //
 // 用法:node ask-route.mjs --root <repo>            回覆從 stdin;印一行 JSON。0 通過 / 2 有問題 / 66 量不到 / 64 用法錯
 //       node ask-route.mjs --root <repo> --ssot     印讀到的集合與出處
-//       --user-text-fd <n>(可省)= 本回合 user 原話,只給「小標題在複述 user 的問題」那條判定用(BL-330)
+//       --user-text-env <變數名>(可省)= 本回合 user 原話(從該環境變數讀),只給「小標題在複述 user 的問題」那條判定用(BL-330)
 import { readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -444,12 +444,9 @@ if (invokedAsCli()) {
     process.exit(0)
   }
   const draft = readFileSync(0, 'utf8')
-  // --user-text-fd <n>:本回合 user 原話(stop_self_audit.sh 從對話紀錄讀出、經檔案描述子交進來),給小標題複述判定用;沒給 = 不放行任何小標題
-  const userFd = argument('--user-text-fd')
-  let userText = ''
-  if (userFd !== null) {
-    try { userText = readFileSync(Number(userFd), 'utf8') } catch { userText = '' }
-  }
+  // --user-text-env <變數名>:本回合 user 原話(stop_self_audit.sh 從對話紀錄讀出、經環境變數交進來;不用檔案描述子,因為 Harness 守門擋 node 後面的 < 轉向),給小標題複述判定用;沒給 = 不放行任何小標題
+  const userEnv = argument('--user-text-env')
+  const userText = userEnv !== null ? (process.env[userEnv] ?? '') : ''
   const problems = draftProblems(draft, ssot, { userText })
   process.stdout.write(`${JSON.stringify({ ok: problems.length === 0, problems, ...view })}\n`)
   process.exit(problems.length === 0 ? 0 : 2)
