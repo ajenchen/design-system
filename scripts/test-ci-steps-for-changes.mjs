@@ -29,7 +29,10 @@
  *         整包執行的 suite、需要建置的 lane 不算;改到的檔落在候選的 import 閉包(不只測試檔本身)→ 挑中並寫明是哪個檔;
  *         ci-steps-for-changes 對 run-nightly-harness-for-changes 那一行改到任何檔都列
  *   紅: 上面任一格判錯 → 紅;真 repo:161 讀回的 5 支 non-meta + build-graph 必須都是候選,改它們 import 閉包裡的模組(不是測試檔本身)必須挑中;
- *       對照組:只認「測試檔本身」的挑法對同一組改動挑不到(證明是閉包在起作用)
+ *       對照組:只認「測試檔本身」的挑法對同一組改動挑不到(證明是閉包在起作用);
+ *       子行程環境(0.1.0-beta.162 PR #190 eefd50dc 只 sanitize、隔離 HOME 後丟了 Playwright 快取):預設組法必須走夜間執行器那一份
+ *       (外層明寫可疑 PLAYWRIGHT_BROWSERS_PATH → 同步擋下;只 sanitize 的組法會默默拿掉、擋不到),job 宣告 GOVERNANCE_BROWSER_REQUIRED=1
+ *       卻解析不到快取 → 丟錯;夾具兩面對照(帶快取 / 只 sanitize)在 infra/governance/test/harness-runner.test.mjs
  *   綠: 純讀 repo、不跑任何 harness 測試;本機約 1 秒
  */
 import assert from 'node:assert/strict'
@@ -42,7 +45,7 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'yaml'
 import { argProblems, CHANGE_DRIVEN, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
-import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 let passed = 0
@@ -292,6 +295,20 @@ for (const [list, bad] of [
     assert.ok(picked[0].reasons.some((r) => r.includes('BL-291')))
   })
   check('ci-steps-for-changes:沒有改到的檔 → 那一行不列', () => assert.equal(plan([], fakeSteps).picked.length, 0))
+  // 子行程環境(PR #190 eefd50dc):預設 = 夜間執行器同一份(harness-runner.mjs prepareIsolatedHarnessEnvironment)
+  const settle = (promise) => promise.then((value) => ({ value }), (error) => ({ error }))
+  const poisoned = await settle(prepareNightlyHarnessEnvironment({ environment: { PATH: process.env.PATH, PLAYWRIGHT_BROWSERS_PATH: join(tmpdir(), 'poison-browser-cache-absent') } }))
+  check('子行程環境預設走夜間執行器那一份:外層明寫可疑 PLAYWRIGHT_BROWSERS_PATH → 同步擋下(只 sanitize 的組法會默默拿掉)', () => assert.match(String(poisoned.error?.message), /Playwright runtime blocked/))
+  const noRuntime = { playwrightRuntime: null, childEnvironment: () => ({}) }
+  const withRuntime = { playwrightRuntime: { environmentValue: '0' }, childEnvironment: () => ({}) }
+  const required = await settle(prepareNightlyHarnessEnvironment({ environment: { GOVERNANCE_BROWSER_REQUIRED: '1' }, prepare: () => noRuntime }))
+  const optional = await settle(prepareNightlyHarnessEnvironment({ environment: {}, prepare: () => noRuntime }))
+  const satisfied = await settle(prepareNightlyHarnessEnvironment({ environment: { GOVERNANCE_BROWSER_REQUIRED: '1' }, prepare: () => withRuntime }))
+  check('job 宣告 GOVERNANCE_BROWSER_REQUIRED=1 卻解析不到 lock 對得上的瀏覽器快取 → 丟錯指名;沒宣告照常;解析得到照常', () => {
+    assert.match(String(required.error?.message), /GOVERNANCE_BROWSER_REQUIRED=1/)
+    assert.equal(optional.value, noRuntime)
+    assert.equal(satisfied.value, withRuntime)
+  })
 }
 
 // (六)BL-291:夜間 meta-test 的分片分母由 ci.yml matrix 推導(scripts/lib/ci-shard-count.mjs)
