@@ -16,6 +16,7 @@ import {
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
+  checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS,
 } from './lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
 
@@ -767,4 +768,97 @@ test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/mai
   assert.equal(blind.frozenLists.find((list) => list.file === GOAL_COVERAGE_FILE).ok, false)
   assert.equal(blind.goalCoverage.baseState, 'unreadable')
   assert.ok(blind.findings.some((item) => item.key === 'defense-health/unmeasured/frozen-lists'))
+})
+
+// ── C2(BL-338;規劃 2.C「兩面對照」):檢查的帳 + 三種新發現 + 核對模型比對 ──
+const stopRow = (blocks, rewordOnly, amended = 0, acted = 0, noReply = blocks - rewordOnly - amended - acted) => ({ blocks, amended, acted, rewordOnly, noReply, fresh: blocks * 100 })
+const ledgerPkg = (name, { backlog = ['BL-341'], product = 0, tool = 1000, readOnly = 0, stops = {}, review = 1, requiredFixes = 1, models = ['claude-opus-5-5'] } = {}) => ({ name, backlog, models, stops, split: { product, tool, readOnly }, roles: { implement: 1, review }, perRole: { implement: { fresh: tool }, review: { fresh: readOnly } }, requiredFixes })
+const ledgerMerge = (id, version, packages, coordinator = { tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, since: null, stops: {} }, at = '2026-12-08T10:00:00Z') => ({ id, at, version, packages, coordinator, coordinatorAgents: [], skills: [] })
+const backlogFor = [{ id: 'BL-341', status: 'open', kind: 'engineering', valueGate: '③' }, { id: 'BL-500', status: 'open', kind: 'engineering', valueGate: 'recordOnly' }, { id: 'BL-313', status: 'in-progress', kind: 'user-directed' }]
+const keysOfLedger = (args) => checkLedger({ backlogItems: backlogFor, stopChecks: { M13: { judges: 'reply-text' }, M6: { judges: 'deliverable' } }, ...args }).findings.map((item) => item.key)
+
+test('檢查的帳:判回覆文字的檢查擋 12 次、只改說法 8 次 → 發現;3 次 → 無;樣本 4 次 → 不判(印樣本不足);判交付物的不判;沒登記的照判回覆文字算', () => {
+  assert.equal(STOP_REWORD_SAMPLE_MIN, 10)
+  const caps = { versions: { '0.1.0-beta.162': { freshTokens: 1000, otherSharePercent: 100, reason: '合成' } } }
+  const with162 = (stops) => ({ schemaVersion: 1, caps, merges: [ledgerMerge('m1', '0.1.0-beta.162', [ledgerPkg('a', { stops })])] })
+  const ver = '0.1.0-beta.162'
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 8) }), version: ver }), ['defense-health/stop-reword/M13'])
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 3, 9) }), version: ver }), [], '只改說法 3 次 → 無')
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 6, 6) }), version: ver }), [], '剛好一半不算過半')
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver }), [], '樣本 4 次 → 不判')
+  assert.match(formatCheckLedgerLines(checkLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver, backlogItems: backlogFor })).join('\n'), /\[M13\] 擋 4 次.*樣本不足 10 次不判/)
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M6: stopRow(12, 12) }), version: ver }), [], '判交付物的(stopChecks judges deliverable)不受這條管')
+  assert.deepEqual(keysOfLedger({ ledger: with162({ X9: stopRow(12, 8) }), version: ver }), ['defense-health/stop-reword/X9'], '沒登記的不當成判交付物')
+  // 協調者那一份的擋下也算進來;沒有標籤 → 量不到是哪一支
+  const coord = { schemaVersion: 1, caps, merges: [ledgerMerge('m1', ver, [ledgerPkg('a')], { tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, since: null, stops: { M13: stopRow(10, 6), untagged: stopRow(3, 1) } })] }
+  assert.deepEqual(keysOfLedger({ ledger: coord, version: ver }).sort(), ['defense-health/stop-reword/M13', 'defense-health/unmeasured/stop-untagged'])
+  const health = fullHealth({ checkLedger: checkLedger({ ledger: with162({ M13: stopRow(12, 8) }), version: ver, backlogItems: backlogFor, stopChecks: {} }) })
+  assert.deepEqual(stopOf(health).findings.map((item) => item.key), ['defense-health/stop-reword/M13'], '進合併前停點')
+  assert.equal(stopOf(health, [...items, { id: 'BL-330', status: 'open', evidence: ['defense-health/stop-reword/M13'] }]).stop, false, '點名 → 過')
+})
+
+test('檢查的帳:兩版都有出手、真擋都是 0 → 發現;第二版真擋 1 → 無;規格核對兩版必修都 0 → 發現;只有一版 / 前一版量不到 → 不判', () => {
+  assert.equal(ZERO_TRUE_BLOCK_VERSIONS, 2)
+  const caps = { versions: { '0.1.0-beta.162': { freshTokens: 1000, otherSharePercent: 100, reason: '合成' } } }
+  const two = (second, { firstFixes = 1, secondFixes = 1 } = {}) => ({ schemaVersion: 1, caps, merges: [
+    ledgerMerge('m161', '0.1.0-beta.161', [ledgerPkg('a', { stops: { M13: stopRow(3, 3) }, requiredFixes: firstFixes })]),
+    ledgerMerge('m162', '0.1.0-beta.162', [ledgerPkg('b', { stops: { M13: second }, requiredFixes: secondFixes })]),
+  ] })
+  const ver = '0.1.0-beta.162'
+  assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 2)), version: ver }), ['defense-health/zero-true-block/M13'])
+  assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 1, 1)), version: ver }), [], '第二版真擋 1 → 無')
+  assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 1, 0, 1)), version: ver }), [], '擋下後有別的工具呼叫 → 不算零真擋(量不到是不是真擋)')
+  assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 2), { firstFixes: 0, secondFixes: 0 }), version: ver }).sort(), ['defense-health/zero-true-block/M13', 'defense-health/zero-true-block/spec-review'])
+  assert.deepEqual(keysOfLedger({ ledger: two(stopRow(1, 0, 1), { firstFixes: 0, secondFixes: 1 }), version: ver }), [], '規格核對第二版必修 1 → 無')
+  const old161 = two(stopRow(2, 2)); delete old161.merges[0].packages[0].stops; old161.merges[0].coordinator = null
+  assert.deepEqual(keysOfLedger({ ledger: old161, version: ver }).filter((key) => key.includes('zero-true-block/M13')), [], '前一版沒有擋下帳(C1 之前)→ 不判')
+  assert.deepEqual(keysOfLedger({ ledger: { ...two(stopRow(2, 2)), merges: two(stopRow(2, 2)).merges.slice(1) }, version: ver }), [], '只有一版 → 不判')
+})
+
+test('檢查的帳:治理佔比 —— 計畫 60%、實際 80% → 發現;55% → 無;沒計畫沒預設 → 量不到的發現;有預設就用預設;讀不到 BL / 待辦 → 量不到', () => {
+  const ver = '0.1.0-beta.162'
+  // 產品 100、user 點名(BL-341 ③)named、其餘 = recordOnly 那包 + 協調者
+  const ledgerOf = (otherPkg, coordinatorFresh, caps) => ({ schemaVersion: 1, caps, merges: [ledgerMerge('m1', ver, [ledgerPkg('ui', { product: 100, tool: 0 }), ledgerPkg('gov', { tool: 100 }), ledgerPkg('misc', { backlog: ['BL-500'], tool: otherPkg })],
+    { tokens: { input: 0, output: coordinatorFresh, cacheRead: 999999, cacheWrite: 0 }, since: null, stops: {} })] })
+  const plan = (percent) => ({ versions: { [ver]: { freshTokens: 10_000, otherSharePercent: percent, reason: '合成' } } })
+  assert.deepEqual(keysOfLedger({ ledger: ledgerOf(600, 200, plan(60)), version: ver }), ['defense-health/governance-share/0.1.0-beta.162'], '其餘 800 / 1000 = 80% > 60%')
+  assert.deepEqual(keysOfLedger({ ledger: ledgerOf(244, 0, plan(60)), version: ver }), [], '其餘 244 / 444 = 55% ≤ 60%')
+  assert.deepEqual(keysOfLedger({ ledger: ledgerOf(600, 200, { versions: {} }), version: ver }), ['defense-health/unmeasured/governance-share/0.1.0-beta.162'], '沒計畫沒預設 → 量不到的發現(不當成沒超)')
+  assert.deepEqual(keysOfLedger({ ledger: ledgerOf(600, 200, { versions: { [ver]: { freshTokens: null, otherSharePercent: null, reason: '量不到' } }, default: { otherSharePercent: 90, reason: '合成預設' } }), version: ver }), [], '這一版寫 null、有預設 90% → 用預設')
+  assert.deepEqual(keysOfLedger({ ledger: ledgerOf(600, 200, { versions: {}, default: { otherSharePercent: 70, reason: '合成預設' } }), version: ver }), ['defense-health/governance-share/0.1.0-beta.162'])
+  const share = governanceShare({ merges: ledgerOf(600, 200).merges, backlogItems: backlogFor })
+  assert.deepEqual([share.productPercent, share.namedPercent, share.otherPercent, share.total], [10, 10, 80, 1000], '快取讀取不算進新處理 token')
+  assert.equal(governanceShare({ merges: ledgerOf(600, 200).merges, backlogItems: null }).ok, false, '待辦讀不到 → 量不到')
+  const noBl = ledgerOf(600, 200); delete noBl.merges[0].packages[2].backlog
+  assert.match(governanceShare({ merges: noBl.merges, backlogItems: backlogFor }).reason, /misc\(沒有 BL 編號欄/, '舊紀錄沒有 BL 編號 → 量不到,不猜')
+  assert.equal(governanceShare({ merges: [], backlogItems: backlogFor }).ok, false, '這一版 0 筆 → 量不到')
+  // 協調者各筆的窗重疊(後一筆 since 為空)→ 取最大一筆,不重算
+  const overlap = governanceShare({ merges: [ledgerMerge('a', ver, [ledgerPkg('x', { tool: 0, product: 10 })], { tokens: { input: 0, output: 100, cacheRead: 0, cacheWrite: 0 }, since: null }, '2026-12-08T01:00:00Z'), ledgerMerge('b', ver, [ledgerPkg('y', { tool: 0, product: 10 })], { tokens: { input: 0, output: 300, cacheRead: 0, cacheWrite: 0 }, since: null }, '2026-12-08T02:00:00Z')], backlogItems: backlogFor })
+  assert.deepEqual([overlap.coordinatorFresh, overlap.coordinatorOverlap], [300, true])
+  const printed = formatCheckLedgerLines(checkLedger({ ledger: ledgerOf(600, 200, plan(60)), version: ver, backlogItems: backlogFor })).join('\n')
+  assert.match(printed, /治理佔比:產品類 10%、user 點名的治理 10%、其餘 80%.*總量 1,000;版預算 總量 10,000、其餘佔比 60%;上限 60%/)
+  assert.match(formatCheckLedgerLines({ ok: false, reason: '讀不到' }).join('\n'), /檢查的帳:量不到/)
+})
+
+test('核對模型比對(BL-341 規劃 2.0 第 4 列):goal-review 那一包的模型不符 → 發現;相符 → 無;這一版沒有那一包 → 量不到;review 版號不符時只出版號那一項', () => {
+  const ver = '0.1.0-beta.162'
+  const table = { reviewerModel: 'claude-fable-5-2', blocks: [], gaps: [], review: { version: ver, model: 'claude-fable-5-2' } }
+  const withReview = (models) => ({ schemaVersion: 1, merges: [ledgerMerge('m1', ver, [ledgerPkg('goal-review', { models })])] })
+  const keys = (ledger, version = ver) => defenseFindings(fullHealth({ goalCoverage: goalCoverageHealth({ head: table, base: table, version, ledger }) }), items).map((item) => item.key)
+  assert.deepEqual(keys(withReview(['claude-fable-5-2'])), [], '相符 → 無')
+  assert.deepEqual(keys(withReview(['claude-opus-5-5'])), ['defense-health/goal-review/model-0.1.0-beta.162'])
+  assert.deepEqual(keys(withReview(['claude-fable-5-2', 'claude-opus-5-5'])), ['defense-health/goal-review/model-0.1.0-beta.162'], '混了別的模型 → 不等於')
+  assert.deepEqual(keys(withReview([])), ['defense-health/goal-review/model-0.1.0-beta.162'], '模型讀不到 → 不當成相符')
+  assert.deepEqual(keys({ schemaVersion: 1, merges: [ledgerMerge('m1', ver, [ledgerPkg('ledger')])] }), ['defense-health/unmeasured/goal-review-model/0.1.0-beta.162'], '這一版沒有 goal-review 那一包 → 量不到')
+  assert.deepEqual(keys(null), ['defense-health/unmeasured/goal-review-model/0.1.0-beta.162'], 'ledger 讀不到 → 量不到')
+  assert.deepEqual(keys(withReview(['claude-opus-5-5']), '0.1.0-beta.163'), ['defense-health/goal-review/version-0.1.0-beta.163'], '版號不符時只出版號那一項')
+})
+
+test('檢查的帳讀真的合回點紀錄(161 的兩筆,C1 之前的形狀):讀得到、擋下帳與治理佔比照實印量不到', () => {
+  const ledger = JSON.parse(readFileSync(new URL('../governance/merge-points/ledger.json', import.meta.url), 'utf8'))
+  const account = checkLedger({ ledger, version: '0.1.0-beta.161', backlogItems: [], stopChecks: null })
+  assert.equal(account.ok, true)
+  assert.equal(account.stops, null, '161 的紀錄沒有擋下帳 → 量不到(不是 0 次)')
+  assert.match(account.share.reason, /沒有 BL 編號欄/)
+  assert.ok(account.reviews.reviewed > 0, '規格核對讀得到(證明儀器拿得到資料)')
 })
