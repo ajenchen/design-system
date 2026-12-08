@@ -1257,7 +1257,8 @@
       ],
       "noVisibleChange": [
         {"backlog":["BL-349"],"reason":"DS 自己的 hook 執行入口(scripts/run-provider-hook.mjs):舊設定檔(派工命令沒帶 --group-id)改照登記身分對到檢查群組,不再因登記表插了一組就整批放行,並在設定檔比登記表舊時告訴 AI 哪些群組沒入口。只影響 AI 寫檔時的即時檢查,不出貨給產品,元件畫面與 API 不變。"},
-        {"backlog":["BL-348"],"reason":"DS 自己的發版前檢查(scripts/lib/defense-health.mjs):CI 時間餘裕與零捕獲兩種發現的點名鍵不再帶會漂的數字,數字改放說明;不出貨給產品,元件畫面與 API 不變。"}
+        {"backlog":["BL-348"],"reason":"DS 自己的發版前檢查(scripts/lib/defense-health.mjs):CI 時間餘裕與零捕獲兩種發現的點名鍵不再帶會漂的數字,數字改放說明;不出貨給產品,元件畫面與 API 不變。"},
+        {"paths":["packages/design-system/src/components/Tabs/tabs.spec.md","packages/design-system/src/components/Tabs/tabs.principles.stories.tsx","scripts/tabs-inline-action-geometry.test.mjs"],"reason":"Tabs 規格與教學頁「badge 傳達計數」那兩句改成跟 Badge 規格一致:內容總數(成員 12)用 low、會堆積的待辦升 high;只改說明文字,分頁元件的畫面、API 與範例裡畫出來的徽章都沒變。"}
       ]
     }
   }
