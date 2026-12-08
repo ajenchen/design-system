@@ -11,11 +11,18 @@
  *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
  *
  * 規則正本(本檔只照做,不重述):
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:7d590f3b5120
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:7d590f3b5120
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:7d590f3b5120
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:7d590f3b5120
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:7d590f3b5120
+ * 接手(meta-patterns M7 子規則「接手不取代」):這份頁原本由 AI 照下面那段規則手寫,改由本檔產生骨架後,那段每一句不是機器擋
+ * (本檔 / review-page-guard.mjs 的 @implements 引文)就是 AI 仍要做(failure-class-registry.json textOnlyRules 帶 quote 的列)。
+ * @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「候選與分類由 `node scripts/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「查證頁 / 對照頁 / 研究頁同一條範圍」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」 sha:56d3e3e5573d
+ * @implements-reviewed 2026-12-08: 段落加了第 6 點「頁面要有手機版面」(骨架加 viewport 與長字換行、selftest 兩面)與「整頁的字(產生器寫死的字與 AI 填的說明都算)」(產生器寫死的字還不符,BL-328 待修);原有五條引文的判定不用改
  * 決策題只從待辦正本出(governance/backlog/README.md「決策頁只從正本出題」;那份不是 canonical 檔,不寫成 @implements)。
  *
  * 排除理由(帳本條目的 reviewPage 欄;形狀由 packages/design-system/tools/changes/ledger.mjs 的 reviewPageProblems 驗,寫法見
@@ -80,7 +87,7 @@ import {
   LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, REVIEW_PAGE_SKIPS, ledgerShapeProblems, parseSpecRef, pathCovers, reviewPageProblems,
 } from '../packages/design-system/tools/changes/ledger.mjs'
 import {
-  MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, emptyAiNotes, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
+  MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, emptyAiNotes, layoutProblems, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
 } from '../packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -803,7 +810,8 @@ export const PAGE_STYLE = [
   `@media (prefers-color-scheme:dark){:root:not([data-theme=light]){${vars(PAGE_PALETTE.dark)}}}`,
   `:root[data-theme=dark]{color-scheme:dark;${vars(PAGE_PALETTE.dark)}}`,
   `:root[data-theme=light]{color-scheme:light;${vars(PAGE_PALETTE.light)}}`,
-  'body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;background:var(--bg);color:var(--fg)}',
+  'body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;background:var(--bg);color:var(--fg);overflow-wrap:anywhere}',
+  '@media (max-width:600px){body{margin:1rem auto}section{padding:.75rem}dd{margin-left:0}}',
   'a{color:var(--link)}section{border:1px solid var(--border);border-radius:8px;padding:1rem;margin:1rem 0}dt{font-weight:600;margin-top:.5rem}.hint{color:var(--muted)}',
   '.shot{margin:1rem 0}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;margin:0}.pair img{display:block;max-width:100%;border:1px solid var(--border);border-radius:4px;background:var(--surface)}',
   'figcaption{color:var(--muted);font-size:13px;margin-top:.25rem}.no-figure{color:var(--muted)}',
@@ -871,6 +879,7 @@ ${note(d.id, '選項(附原話、前後圖;先過 Sub-rule 6 四道篩)')}
   const empty = !items.length && !decisions.length
   const draft = `<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="${REVIEW_PAGE_FORMAT};repo=${esc(repo)};head=${esc(head)};digest=">
 <title>${esc(version)} 檢視頁</title>
 <style>${PAGE_STYLE}</style>
@@ -1345,6 +1354,14 @@ function selftest() {
       if (!probs(pg).some((p) => p.includes('不支援深色') && p.includes(what))) throw new Error(`拿掉 ${what} 沒紅`)
     }
     if (!probs(restyle(PAGE_STYLE.replace('color:var(--fg)', 'color:#1f2328'))).some((p) => p.includes('寫死色值'))) throw new Error('寫死字色沒紅')
+    // 手機版面(SKILL「給 user 的決策頁」第 6 點,BL-328):產生器的頁有 viewport 與長字換行;拿掉任一 → 紅(兩面)
+    eq(layoutProblems(page.html), [], '產生器的手機版面')
+    if (!probs(restyle(PAGE_STYLE.replace(';overflow-wrap:anywhere', ''))).some((p) => p.includes('沒有手機版面') && p.includes('overflow-wrap'))) throw new Error('拿掉長字換行沒紅')
+    {
+      const html0 = page.html.replace(/<meta name="viewport"[^>]*>\n/, '').replace(/;digest=[0-9a-f]+"/, ';digest="')
+      const dg = skeletonDigest(html0)
+      if (html0.includes('name="viewport"') || !probs({ html: html0.replace(';digest="', `;digest=${dg}"`), manifest: { ...page.manifest, skeletonDigest: dg } }).some((p) => p.includes('沒有手機版面') && p.includes('viewport'))) throw new Error('拿掉 viewport 沒紅')
+    }
     // 對比:每組字色 / 連結 / 次要字對底色 ≥ 4.5:1(WCAG 1.4.3)
     const lum = (hex) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] }
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }

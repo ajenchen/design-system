@@ -1,8 +1,14 @@
 // 給 user 的檢視頁(決策頁 / 查證頁 / 研究頁 / 基準圖審核頁)的「頁面 ↔ 機器算出的給看集合」判定 —— 唯一實作。
 //
 // 規則正本:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」(本檔只做判定,不重述)。
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已定案、只知會、過程紀錄一律不放。」 sha:7d590f3b5120
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)」 sha:7d590f3b5120
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「內容只有兩類」 sha:56d3e3e5573d
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已定案、只知會、過程紀錄一律不放。」 sha:56d3e3e5573d
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)」 sha:56d3e3e5573d
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「這幾種頁與檢視頁同樣由 `node scripts/user-review-page.mjs --page` 產生骨架、AI 只填說明區塊」 sha:56d3e3e5573d
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「頁面要有手機版面:在手機上照螢幕寬度排版,不是把桌面寬度縮小顯示,長字(路徑、網址、識別碼)要換行,不撐出橫向捲動。」 sha:56d3e3e5573d
+// @implements-reviewed 2026-12-08: 段落加了第 6 點「頁面要有手機版面」(新增 layoutProblems 判定)與「整頁的字…中文人話」(本檔不判字,見 textOnlyRules);原有兩條引文的判定不用改
+// 接手(meta-patterns M7 子規則「接手不取代」):本檔是「只准 AI 填 ai-note 區」的守門,與產生器同一段規則;逐句標記見 scripts/user-review-page.mjs 檔頭。
+// @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁
 //
 // 兩個呼叫端讀同一支:
 //   - scripts/user-review-page.mjs —— 產生頁面骨架(只放「給看」的項目,有量測差異的項目自己放前後圖)、寫 manifest、--verify-page 驗頁
@@ -55,6 +61,11 @@ export const REVIEW_PAGE_THEME = Object.freeze([
   [/prefers-color-scheme\s*:\s*dark/, '@media (prefers-color-scheme: dark) 的深色變數'],
   [/:root\[data-theme=["']?dark["']?\]/, ':root[data-theme=dark] 的深色變數'],
   [/:root\[data-theme=["']?light["']?\]/, ':root[data-theme=light] 的淺色變數(系統深色、檢視器指定淺色時)'],
+])
+// 手機版面(propose-options SKILL「給 user 的決策頁」第 6 點;BL-328):有 viewport(照螢幕寬度排,不是把桌面寬度縮小)、長字會換行
+export const REVIEW_PAGE_LAYOUT = Object.freeze([
+  ['head', /<meta\s+name=["']viewport["'][^>]*content=["'][^"']*width\s*=\s*device-width/i, '<meta name="viewport" content="width=device-width,…">(沒有它,手機用桌面寬度縮小顯示)'],
+  ['css', /(?:overflow-wrap|word-wrap)\s*:\s*(?:anywhere|break-word)|word-break\s*:\s*break-(?:all|word)/i, 'overflow-wrap: anywhere(長路徑、網址、識別碼不換行會撐出橫向捲動)'],
 ])
 const HARDCODED_COLOR = /(?<![-\w])(?:color|background(?:-color)?|border(?:-[a-z]+)?|outline(?:-color)?|fill|stroke)\s*:[^;}]*(?:#[0-9a-f]{3,8}\b|rgba?\(|hsla?\()/i
 
@@ -109,8 +120,16 @@ export function pageProblems(html, manifest, { currentHead = null } = {}) {
     const hit = AI_NOTE_MEDIA.exec(body)
     if (hit) problems.push(`ai-note:${id} 區塊裡有圖或連結(「${hit[0]}」)—— 說明區塊只准放字;圖與連結由產生器放進骨架(--images / --preview)`)
   }
-  problems.push(...themeProblems(html), ...figureProblems(html, manifest), ...sizeProblems(html))
+  problems.push(...themeProblems(html), ...layoutProblems(html), ...figureProblems(html, manifest), ...sizeProblems(html))
   return problems
+}
+
+/** 純函式:手機版面 —— 有沒有 viewport、長字會不會換行(REVIEW_PAGE_LAYOUT)。 */
+export function layoutProblems(html) {
+  const page = String(html)
+  const head = /<head[^>]*>([\s\S]*?)<\/head>/i.exec(page)?.[1] ?? ''
+  const css = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n')
+  return REVIEW_PAGE_LAYOUT.filter(([where, re]) => !re.test(where === 'head' ? head : css)).map(([, , what]) => `頁面沒有手機版面:缺 ${what} —— 產生器的骨架(scripts/user-review-page.mjs renderPage / PAGE_STYLE)`)
 }
 
 /** 純函式:頁面樣式有沒有支援淺色 / 深色 / 未設三種(REVIEW_PAGE_THEME),有沒有寫死色值。 */

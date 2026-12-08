@@ -2040,6 +2040,84 @@
    "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#Shared bootstrap vs canonical Skill 的 signal-to-noise 原則",
    "sha": "7bb520c8712e",
    "reason": "開場檔放什麼的取捨原則;開場檔的大小上限另由 check-agents-bootstrap.mjs A6 管,這段本身是判斷型"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "批次收尾要 user 拍板 / 檢視時,做一份全新 artifact(新路徑 = 新網址),不在舊確認頁或總覽頁追加。",
+   "reason": "AI 仍要做:發布時開新的 artifact(新網址);產生器只寫本機檔,發布路的 hook 不判是不是新網址"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "真的需要 user 決策的題目(附原話、選項、前後圖;先過 memory 同檔 Sub-rule 6 四道篩)",
+   "reason": "AI 仍要做:決策題由待辦正本出、產生器放原話;選項、前後圖、四道篩由 AI 在決策題的說明區塊(ai-note)寫"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "user 的判讀照四類分(選定 / 有條件同意 / 提問要回答 / 未回應),只有「提問要回答」「未回應」與新產生的真取捨進新頁。",
+   "reason": "AI 仍要做:把 user 的回覆登記進待辦正本時分類(決策頁只從正本出題);產生器不判 user 的回覆屬哪一類"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "純文字改動、說明頁(非範例)版寬 / 間距小調整:不截圖、不產對照圖,只做規格一致性檢查(描述跟規格與其他頁沒有矛盾);文字的意思變了 → 改列決策題。",
+   "reason": "AI 仍要做:在帳本 reviewPage 寫 docs-only / text-only(機器驗得過才不上頁);規格一致性檢查與「意思變了改列決策題」由 AI 做"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "每一項帶脈絡(在哪一頁、為什麼改、改前改後各是什麼)",
+   "reason": "AI 仍要做:產生器放「在哪 / 為什麼改」欄(帳本字),改前改後與脈絡是否完整由 AI 在每一項的說明區塊(ai-note)寫"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "(【AI 推導】,查無 user 原話,出處見 memory 同條;例「間距量到 12 = 規則 tight 12」)",
+   "reason": "出處註記與例子:AI 在說明區塊(ai-note)寫量到的數字對規則時照這個例子寫"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "(完整清單留在交接資料夾或前一份頁)",
+   "reason": "AI 仍要做:沒放進頁的完整清單由 AI 留在交接資料夾或前一份頁,產生器不寫"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "基準圖審核頁:只放這次 PR 裡元件、範例或規格有變的那幾張,裁出變了的那一塊並附依據(哪次決策 / 哪條規格);",
+   "reason": "AI 仍要做:基準圖審核頁的裁切與依據由 AI 在審核頁說明區塊寫;產生器只算候選(見同段基準圖候選那句)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "(證不出只來自該決定的照舊放進來);「這次改了什麼」用同一台機器拍 main 與 PR 頭比對,不用審核包的舊基準圖。",
+   "reason": "AI 仍要做:同機拍 main 與 PR 頭比對由 AI 照做;本句沒有程式宣告實作"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "Storybook 說明文字、規格頁間距、舊基準圖落後、",
+   "reason": "AI 仍要做:這幾類差異由 AI 逐張自查(與同句「字型邊緣差異」同一件事)"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "頁上寫明「回『可以改』時一起換」,同一句「可以改」涵蓋整批。",
+   "reason": "AI 仍要做:在頁上的說明區塊(ai-note)寫明「回『可以改』時一起換」"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "這些圖本機同機比對、不等 CI:合回點建置完就拍、就給 user,CI 同時在背景跑;修 CI 動到畫面才補那幾張重看。",
+   "reason": "AI 仍要做:協調者的工作順序(何時拍、何時給 user),產生器不管時機"
+  },
+  {
+   "ref": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁",
+   "sha": "56d3e3e5573d",
+   "quote": "依據:user 2026-12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」(待辦正本 BL-328 evidence[0])。",
+   "reason": "出處註記(user 原話),本句沒有另外的要求;AI 改本段時照原話核對"
   }
  ],
  "frozenListDue": {

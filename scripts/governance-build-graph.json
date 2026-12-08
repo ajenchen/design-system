@@ -497,7 +497,8 @@
         "packages/design-system/tools/changes/ledger.mjs",
         "packages/governance/src/closed-tool-execution.mjs",
         "scripts/backlog.mjs",
-        "scripts/lib/closed-tool-execution.mjs"
+        "scripts/lib/closed-tool-execution.mjs",
+        "scripts/lib/sentence-segments.mjs"
       ],
       "sourceResolvers": [],
       "sourceExcludes": [

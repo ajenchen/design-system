@@ -31,9 +31,10 @@ PAGE="$WORK/page.html"
 cat > "$PAGE" <<HTML
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="v1;repo=$FX;head=$HEAD_SHA;digest=">
 <title>9.9.9 檢視頁</title>
-<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{color:var(--fg);background:var(--bg)}</style>
+<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{color:var(--fg);background:var(--bg);overflow-wrap:anywhere}</style>
 </head><body>
 <h1>9.9.9 檢視頁</h1>
 <h2>要你決定</h2>
@@ -127,6 +128,12 @@ publish_content "$(cat "$WORK/alt.html")"; expect_block "沒圖也沒寫「沒�
 LIGHT_ONLY=$(printf '%s' "$ORIG" | sed 's#<style>.*</style>#<style>body{color:\#1f2328}section{border:1px solid \#d0d7de}</style>#')
 restamp "$LIGHT_ONLY"; write_manifest "$ALT_DIGEST" "$NO_FIG"
 publish_content "$(cat "$WORK/alt.html")"; expect_block "樣式寫死淺色(不支援深色)" "不支援深色"
+NO_VIEWPORT=$(printf '%s' "$ORIG" | sed '/<meta name="viewport"/d')
+restamp "$NO_VIEWPORT"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "沒有 viewport(手機用桌面寬度縮小)" "沒有手機版面"
+NO_WRAP=$(printf '%s' "$ORIG" | sed 's#;overflow-wrap:anywhere##')
+restamp "$NO_WRAP"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "長字不換行" "overflow-wrap"
 write_manifest "$DIGEST" "$NO_FIG"
 publish_content "$NOTED"; expect_pass "還原 manifest 後原頁照樣放行"
 
