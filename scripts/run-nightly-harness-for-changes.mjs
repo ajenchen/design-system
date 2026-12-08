@@ -35,7 +35,8 @@
  * 執行:逐支循序(夜間也是循序;有些測試會在 repo 裡寫暫存檔,並行會互相干擾)、環境照夜間(prepareNightlyHarnessEnvironment →
  *   夜間執行器同一支 prepareIsolatedHarnessEnvironment:拿掉憑證、隔離 HOME / TMP、帶入外層驗過的 Playwright 瀏覽器快取、
  *   GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 GOVERNANCE_HARNESS_SUITE_ACTIVE=1 —— 161 的 harness-runner.test
- *   就是只在這個環境下才紅)、單支上限照 inventory(suite 的 memberTimeoutMs、core lane 的單支預算)。
+ *   就是只在這個環境下才紅)、單支上限照 inventory(suite 的 memberTimeoutMs、core lane 的單支預算);收尾也照夜間執行器:整個行程群組收掉、
+ *   隔離 HOME 用補權限的刪法,清不掉記那一支 FAIL(runNightlyHarnessMember)。
  *   紅:印 ::error 註解(哪一支 + 輸出最後 40 行)並 exit 1;量具出錯 exit 2。
  *
  * 用法:node scripts/run-nightly-harness-for-changes.mjs [--base=<ref> | --files=a,b] [--shard=k/n] [--list] [--all]
@@ -43,7 +44,7 @@
  *   --list 只列挑到哪幾支與理由,不跑;--all 不看改動、候選全跑(量時間用,不給 CI 用)
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -148,7 +149,14 @@ export async function prepareNightlyHarnessEnvironment({ environment = process.e
   return isolation
 }
 
-function runOne(candidate, { harnessEnv }) {
+/**
+ * 跑一支。收尾照夜間執行器(harness-runner.mjs executeHarnessCommand):子行程自成行程群組、結束或逾時後整組收掉
+ *(spawnSync 逾時只砍得到直接子行程,背景孫行程會繼續寫隔離 HOME),隔離 HOME 用 removeHome(= common.mjs
+ * removeTreeRepairingOwnerPermissions,被砍的行程留下的唯讀目錄先補擁有者權限再刪)。清不掉 → 這支記 FAIL 並寫明,不讓整支 runner 崩潰
+ *(0.1.0-beta.162 ciharness 本機實跑:test-consumer-governance 逾時被砍,closed hook 工具目錄留在隔離 HOME,舊寫法 rmSync 丟 ENOTEMPTY,
+ * runner 當場崩潰、其後 27 支沒跑)。
+ */
+export function runNightlyHarnessMember(candidate, { harnessEnv, removeHome, root = ROOT }) {
   const home = mkdtempSync(join(tmpdir(), 'nightly-harness-home-'))
   const env = harnessEnv(home)
   if (candidate.suiteMember) env.GOVERNANCE_HARNESS_SUITE_ACTIVE = '1'
@@ -156,16 +164,23 @@ function runOne(candidate, { harnessEnv }) {
   delete env.GOVERNANCE_BROWSER_REQUIRED
   const argv = candidate.path.endsWith('.test.mjs') ? ['--test', candidate.path] : [candidate.path]
   const started = Date.now()
+  const groups = process.platform !== 'win32'
   const r = spawnSync(process.execPath, argv, {
-    cwd: ROOT, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], detached: groups,
     timeout: candidate.timeoutMs ?? undefined, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024,
   })
-  rmSync(home, { recursive: true, force: true })
+  if (groups && r.pid) { try { process.kill(-r.pid, 'SIGKILL') } catch {} }
+  let cleanupError = null
+  try {
+    if (!removeHome(home).removed) cleanupError = `隔離 HOME 清不掉:${home}`
+  } catch (error) {
+    cleanupError = `隔離 HOME 清不掉:${home}:${error.message}`
+  }
   const seconds = Number(((Date.now() - started) / 1000).toFixed(1))
   const timedOut = r.error?.code === 'ETIMEDOUT'
-  const status = r.status === 0 && !r.error ? 'OK' : 'FAIL'
-  const output = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error && !timedOut ? `\n${r.error.message}` : ''}`
-  return { status, seconds, timedOut, exit: r.status ?? `signal:${r.signal}`, output }
+  const status = r.status === 0 && !r.error && !cleanupError ? 'OK' : 'FAIL'
+  const output = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error && !timedOut ? `\n${r.error.message}` : ''}${cleanupError ? `\n${cleanupError}` : ''}`
+  return { status, seconds, timedOut, exit: r.status ?? `signal:${r.signal}`, output, cleanupError }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -210,10 +225,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     ? `Playwright 瀏覽器快取(照夜間帶進隔離 HOME):${runtime.canonicalRoot}(Chromium ${runtime.browserVersion},revision ${runtime.chromiumRevision})`
     : 'Playwright:解析不到 lock 對得上的瀏覽器快取,子行程不帶(沒宣告 GOVERNANCE_BROWSER_REQUIRED 才會走到這裡)')
   const harnessEnv = (home) => isolation.childEnvironment(home)
+  const { removeTreeRepairingOwnerPermissions: removeHome } = await import('../infra/governance/lib/common.mjs')
   const started = Date.now()
   const failed = []
   for (const [index, candidate] of picked.entries()) {
-    const r = runOne(candidate, { harnessEnv })
+    const r = runNightlyHarnessMember(candidate, { harnessEnv, removeHome })
     console.log(`${r.status === 'OK' ? 'OK  ' : 'FAIL'} [${index + 1}/${picked.length}] ${candidate.path}(${r.seconds}s${r.timedOut ? `,超過單支上限 ${candidate.timeoutMs / 1000}s 被終止` : `,exit ${r.exit}`})`)
     if (r.status !== 'OK') {
       failed.push(candidate.path)
