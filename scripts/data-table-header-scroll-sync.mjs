@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: 只有 A5 用 Range,取最右欄第一列(英文「Electronics」)與最後一列第一欄(英文「In progress」)那一格字的外框,判它整個進到捲動區可見範圍沒有;兩格都是英文、不經中文字型,實測字框 126px 小於欄寬 150px;直向比的也是那一格英文字的上下緣,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 透過 JS `onScroll` 同步 scrollLeft」 sha:07c7d4203cb2
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」 sha:291cc320bad6
