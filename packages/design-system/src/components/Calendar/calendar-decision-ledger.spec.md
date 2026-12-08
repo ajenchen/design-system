@@ -138,7 +138,7 @@ BL-004 紀錄裡「AI 直接定」的四項(全天列塞不下 = 月格「+N」�
 | 2 | Q9 週起始日:date-fns zh-TW = 週一(locale/zh-TW.js:24),Intl zh-TW = 週日(node 實測 firstDay 7)。user 同意的前提是「現況不變(週日)」→ 全 DS 以 Intl(CLDR)為準。 | AI 判定;後由 WS(定) user 選「跟語系的 CLDR (Recommended)」確認 |
 | 3 | X18 / P2 / P2':依 Q6(定)「事件列與 +N 阻止冒泡」字面,唯讀事件列也阻止冒泡(點了不新增),格子在唯讀列上不亮(hit-area-canonical.md:34 懸停 = 命中)。同時解掉多日長條冒泡到第一格的錯日問題。 | AI 判定 |
 | 4 | P3:為了讓 C4「清單留著、旁邊開詳情」對所有 consumer 成立,onEventClick 要帶事件列的錨點元素、清單不先關。 | AI 判定 |
-| 5 | P4:popover.spec.md 的「內容多」措辭改成「要一次填寫多個欄位(表單)或篩選資料」,與 inline-edit.spec.md:119-120「閱讀為主、偶爾編輯」區分,詳情浮層屬後者。 | AI 判定 |
+| 5 | P4:popover.spec.md 的「內容多」措辭改成「要一次填寫多個欄位(表單)或篩選資料」,與 inline-edit.spec.md:135-136「閱讀為主、偶爾編輯」區分,詳情浮層屬後者。 | AI 判定 |
 | 6 | P6:U5 星期標題字樣(text-foreground text-body font-medium)維持,寫進維持清單。 | AI 判定;字色 2026-11-29 由 user 決定 WEEKDAY-HEAD-PLAIN(定) 改 `text-fg-secondary`(字級字重不變) |
 | 7 | P7:每格放不放得下以「最高佔用的車道」算,不是事件筆數。 | AI 判定 |
 | 8 | X4:窄到拿掉時間的門檻,1 號同時只顯示「1」。 | AI 判定 |
