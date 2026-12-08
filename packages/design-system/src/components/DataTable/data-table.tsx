@@ -2526,8 +2526,8 @@ function DataTableInner<TData>(
    * React 的工作迴圈內(`scheduler` 的 `performWorkUntilDeadline`)—— 是當時最大的單一成本。
    *
    * **為什麼快取不會失準**:兩個值都有各自的權威更新點,而且那些地方本來就要讀它。
-   * `clientHeight` 由 `measureScrollbarGutters` 更新(掛載一次 + ResizeObserver,捲軸出現/消失會改內容盒 → 必 fire),
-   * 它在一次手勢裡本來就不會變,快取不會失準。
+   * `clientHeight` 由 `measureScrollbarGutters` 更新(掛載一次 + 兩支 ResizeObserver,見它們的宣告:捲軸出現 / 消失時
+   * 不一定改到內容盒 —— 表身不限高時水平捲軸只改外框高 —— 所以表身另有一支看外框的),它在一次手勢裡本來就不會變,快取不會失準。
    *
    * 同檔 `measureScrollbarGutters` 那段早就記過同一類病(「原本無依賴 → 每次 render 都讀 clientWidth/offsetHeight(強制 layout)」),
    * 這裡是把剩下的四個讀取點一起收乾淨。世界級對照:AG Grid 33.3.2 `ag-grid-community.js:25758-25766`
@@ -2538,6 +2538,10 @@ function DataTableInner<TData>(
   // 中間捲動區因此是整表的可見寬。欄寬分配要的仍是「表頭中間區的寬」→ 量表頭;Empty 置中要的是可見寬 → 另記一個值。
   const isEmptyRef = React.useRef(isEmpty)
   const [emptyVisibleWidth, setEmptyVisibleWidth] = React.useState(0)
+  // 中間捲動區此刻捲不捲得動(任一軸捲動距離 > 1px;1px 以內當放得下 = 小數像素捨入,同 ScrollArea `useViewportOverflows`)
+  // —— 決定它要不要當 Tab 停點(BL-360,見中間區 tabIndex)。量之前(SSR、掛載前)當捲得動:沒量到時寧可多一個停點,
+  // 也不要讓真的捲得動的表鍵盤到不了;掛載後同一個 layout effect 就量到實值,畫面不會看到中間狀態。
+  const [centerScrollable, setCenterScrollable] = React.useState(true)
   const measureScrollbarGutters = React.useCallback(() => {
     const body = centerBodyRef.current
     if (!body) return
@@ -2567,14 +2571,20 @@ function DataTableInner<TData>(
     const hGap = Math.max(0, Math.round(body.offsetHeight - body.clientHeight))
     // 只在值真的變了才 setState:相同值 React bail out,不會遞迴。
     setHScrollbarGutter((prev) => (prev === hGap ? prev : hGap))
+    const scrollable = body.scrollWidth - body.clientWidth > 1 || body.scrollHeight - body.clientHeight > 1
+    setCenterScrollable((prev) => (prev === scrollable ? prev : scrollable))
   }, [])
   // 兩個觸發源缺一不可:
   // (1) 每次 render 後量 — 列數變(分頁 / 篩選 / 展開巢狀 / 載入資料)時捲軸出現或消失,
   //     這類變化不一定改變被觀察元素的 box size,ResizeObserver 未必送通知。
   // (2) ResizeObserver — 容器尺寸變(視窗、面板拖曳寬度)不經 re-render 也要跟上。
-  // 2026-09-08:只在掛載時量一次;之後由下面的 ResizeObserver 接手(捲軸出現/消失會改 content box,
-  // RO 會 fire)。原本無依賴 → **每次 render 都讀 clientWidth/offsetHeight**(強制 layout),
+  // 2026-09-08:只在掛載時量一次;之後由下面兩支 ResizeObserver 接手。原本無依賴 → **每次 render 都讀 clientWidth/offsetHeight**(強制 layout),
   // 捲動時虛擬列一換就 render、就量 —— 是「上一次大修正後變慢」的一半元兇。
+  // **更正(2026-12-08,BL-362)**:這裡原本寫「捲軸出現/消失會改 content box,RO 會 fire」—— 只對**表身有高度上限**的表成立
+  // (外框高固定,水平捲軸只能從內容盒裡吃空間)。三區那一層是 `flex items-start`(見下方 bodyRef),表身不限高時高度跟內容走:
+  // 水平捲軸出現 / 消失改的是**外框**高(+15 / −15),內容盒一個像素都不變;原本觀察的四個元素(表身、表頭、列容器、寬度哨兵)
+  // 也都不變尺寸 → 一次都不 fire。下游實錄(user 2026-12-08 轉述):外框變窄 → 欄寬重分配之前那一幀真的有 15px 捲軸、量到 15;
+  // 欄寬算好捲軸消失,沒有人再量 → 釘選面板底下的凹槽與讓位邊框一直留著。修法見下方第二支觀察者。
   React.useLayoutEffect(measureScrollbarGutters, [measureScrollbarGutters])
   // 有資料 ↔ 空表切換時(篩選到沒結果、資料載入):左右釘選面板掛上 / 卸下,量測的對象跟著換 → 當下重量一次
   React.useLayoutEffect(() => {
@@ -2595,12 +2605,17 @@ function DataTableInner<TData>(
     // 不是列容器。要觀察的是列容器(它的寬 = 欄寬總和,欄集合變動時會變)。
     const inner = body.querySelector(':scope > div:not([role="presentation"])')
     if (inner) ro.observe(inner)
-    // 缺陷 S:唯一能看到「捲軸出現/消失」的觀測點(理由見 widthSentinelRef 的宣告)。
+    // 缺陷 S:看得到「垂直捲軸出現/消失」的觀測點(理由見 widthSentinelRef 的宣告);不限高時的水平捲軸它看不到(BL-362,下方第二支)。
     // 沒有它,補償就只剩「React 重繪後量一次」一條路 —— 圖片載入撐高列、字體 swap、動畫結束
     // 這些不經過 React 的變化會讓補償永遠停在過期值。
     const sentinel = widthSentinelRef.current
     if (sentinel) ro.observe(sentinel)
-    return () => ro.disconnect()
+    // **第二支:看表身的外框**(2026-12-08,BL-362;上方「更正」那段)。表身不限高時水平捲軸出現 / 消失只改外框高,
+    // 上面那支(預設看內容盒)看不到。同一支觀察者對同一個元素只能用一種盒(再 observe 一次只會換掉選項),所以另開一支。
+    // 不會形成量測迴圈:量完寫回的是釘選面板的讓位邊框與凹槽(都不在表身裡),表身的外框高只跟自己的內容與捲軸有關。
+    const roBorder = new ResizeObserver(measureScrollbarGutters)
+    roBorder.observe(body, { box: 'border-box' })
+    return () => { ro.disconnect(); roBorder.disconnect() }
   }, [measureScrollbarGutters])
 
   // estimate 預設 size-aware 對齊 token(--table-row-{sm,md,lg})
@@ -3891,8 +3906,12 @@ function DataTableInner<TData>(
     const next = fitted.length === requestedPinnedLeft.length ? null : fitted.length
     setPinnedLeftKept((prev) => (prev === next ? prev : next))
   }, [table, requestedPinnedLeft, frameWidth, rightWidth, columnSizingState, columnVisibility, columnsWithSelection])
-  // 空表會不會橫向捲動(欄寬總和 L + C + R 比可見寬寬):決定空表的捲動區要不要給 tab stop(見中間區 tabIndex)
-  const emptyScrollsX = isEmpty && emptyVisibleWidth > 0 && leftWidth + centerColsWidth + rightWidth > emptyVisibleWidth
+  // 中間捲動區要不要當 Tab 停點(BL-360;規格 data-table.spec.md「A11y 預設」ARIA / Pattern 與 Focus 兩段):
+  // **真的捲得動、且這張表沒有走遍每一格的鍵盤導覽**才給 —— 同 ScrollArea「內容真的放不下才加 tabIndex=0」(scroll-area.tsx `useViewportOverflows`,BL-042)。
+  // 只有 `spreadsheetMode` 的方向鍵走得到每一格(游標格會被捲進畫面)→ 不需要;勾選模式不算:勾選欄釘在左區、不在捲動區裡,
+  // 方向鍵不動(單選時還會改選取),修前拿「開了勾選」當代理(M37)把勾選表的捲動區停點拿掉 → 表頭沒有可聚焦控件時右邊被遮住的欄、
+  // 單選時下面的列,鍵盤都到不了。空表同一條(欄寬總和比可見寬寬才捲得動,2026-11-26 C2 那時另算的 emptyScrollsX 收進這裡)。
+  const centerTabStop = !spreadsheetMode && centerScrollable
 
   /* ── 缺陷 F:列高單一真相來源(2026-09-04)────────────────────────────────────────
    * 兩容器架構下,同一列在 left / center / right 是**三個各自獨立的 DOM row**。全部一行的列三區都 = x
@@ -6000,6 +6019,43 @@ function DataTableInner<TData>(
     if (root && !isGridFocusTarget(root, document.activeElement)) setGridHasFocus(false)
   }, [gridHasFocus, rowVirtualItems, rows])
 
+  // **根節點與中間捲動區成了連續兩站 → 根節點讓位**(2026-12-08,BL-360;工程判斷【AI 推導,user 沒有談過】):
+  // 勾選模式根節點是 Tab 停點(Cmd/Ctrl+A、Esc),中間捲動區捲得動時也是(`centerTabStop`)。兩者之間通常隔著全選框 / 表頭控件 / 列的勾選框,
+  // 但什麼都沒有時(沒有可選的列、表頭沒有可聚焦控件、單選還沒聚焦過任何一列)就是同一張表連按兩下 Tab 才進到內容。
+  // 擇一留捲動區:它捲得動,而 Cmd/Ctrl+A、Esc 從它冒泡到根節點的 onKeyDown 照樣生效(2026-12-08 實測;Esc 與焦點在勾選框上時同一條:
+  // 根節點的 Esc 層是 `self`,放在對話框裡時這一下先關對話框)—— 根節點能做的它都做得到。
+  // 世界級同向:一個元件一個容器層停點、停點落在內容上 —— W3C APG grid「Only one of the focusable elements contained by the grid is included
+  // in the page tab sequence」(https://www.w3.org/WAI/ARIA/apg/patterns/grid/);MUI X 根節點不可聚焦,捲動盒在 Firefox 還特地設 tabIndex -1
+  // 擋掉瀏覽器自動停點(@mui/x-data-grid 8.5.0 esm/hooks/features/virtualization/useGridVirtualScroller.js `getScrollerProps` 的
+  // `tabIndex: platform.isFirefox ? -1 : undefined`),停點在格上。跳過的做法照 AG Grid 的 tab guard:按 Tab 當下改掉邊界上的停點 / 焦點,
+  // 讓瀏覽器預設的 Tab 跳過它(原始碼註解「to avoid the browser tabbing to the tab guard from inside the component」,
+  // https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/widgets/tabGuardCtrl.ts#L256-L289;
+  // 要把焦點送出容器時先聚焦邊界那一格,同檔 #L312-L331 `forceFocusOutOfContainer`)。
+  // 判準在按鍵 / 聚焦當下讀 DOM(不另存狀態):Radix 單選框誰是 Tab 停點由 RadioGroup 自己的狀態決定,本元件看不到它何時改變。
+  const hasTabStopBetween = (root: HTMLElement, center: HTMLElement): boolean => {
+    for (const el of root.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]')) {
+      if (el === center || (center.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false
+      if (el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && !el.closest('[inert]') && el.getClientRects().length > 0) return true
+    }
+    return false
+  }
+  // 從表外用 Tab 進到根節點、下一站就是捲動區 → 直接把焦點交給捲動區。從表內倒退回來(Shift+Tab)與滑鼠點空白處不轉。
+  const yieldRootToScrollStop = (e: React.FocusEvent<HTMLDivElement>) => {
+    const root = e.currentTarget
+    const center = centerBodyRef.current
+    if (!centerTabStop || !center || e.target !== root) return
+    if (e.relatedTarget instanceof Node && root.contains(e.relatedTarget)) return
+    if (!root.matches(':focus-visible') || hasTabStopBetween(root, center)) return
+    center.focus({ preventScroll: true })
+  }
+  // 在捲動區按 Shift+Tab、上一站就是根節點 → 先把焦點放到根節點,瀏覽器預設的 Shift+Tab 接著從根節點往前走一站 = 跳過根節點
+  // (根節點的 onFocus 看到 relatedTarget 在表內,不會又轉回來)。
+  const skipRootOnShiftTab = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab' || !e.shiftKey || e.target !== e.currentTarget) return
+    const root = tableRef.current
+    if (root && !hasTabStopBetween(root, e.currentTarget)) root.focus({ preventScroll: true })
+  }
+
   // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange)
   // Multi mode 不需 wrap(Checkbox 各自 controlled,不靠 context)
   const tableContent = (
@@ -6145,7 +6201,7 @@ function DataTableInner<TData>(
         const first = e.currentTarget.querySelector<HTMLElement>('[data-cell-id]')
         const id = first?.dataset.cellId
         if (id) setSelectedCellId(id)
-      } : enabled ? pointerFocusGuard.onFocus : undefined}
+      } : enabled ? (e) => { pointerFocusGuard.onFocus(e); yieldRootToScrollStop(e) } : undefined}
       // 焦點離開格線區(到表頭控件、表外、或瀏覽器視窗失焦)→ 格游標框收起;在格線區內換位置由下一個 onFocus 決定。
       onBlur={spreadsheetMode ? (e) => {
         pointerFocusGuard.onBlur(e)
@@ -6311,11 +6367,14 @@ function DataTableInner<TData>(
           {...(typeof window !== 'undefined' && (window as unknown as { __DT_DEBUG_SHELL?: boolean }).__DT_DEBUG_SHELL
             ? { 'data-shell-state': `slow=${shellRef.current.slow ? 1 : 0} budgeted=${shellRef.current.budgeted ? 1 : 0} ahead=${shellRef.current.ahead ? 1 : 0} behind=${shellRef.current.behind.toFixed(2)} pending=${shellRef.current.pendingBehind.toFixed(2)} engageMs=${SHELL_ENGAGE_VIEWPORT_MS} overscan=${shellRef.current.overscan} costPeak=${shellRef.current.costPeak.toFixed(1)} commitCost=${shellRef.current.commitCost.toFixed(1)} costPerRow=${shellRef.current.costPerRow.toFixed(1)} fixed=${shellRef.current.fixedCost.toFixed(1)} ocCostPerRow=${shellRef.current.ocCostPerRow.toFixed(6)} ocFixed=${shellRef.current.ocFixed.toFixed(6)} ocRows=${shellRef.current.ocRows} budgetRows=${shellRef.current.budgetRows} aheadRows=${shellRef.current.aheadRows}` }
             : {})}
-          // a11y(scrollable-region-focusable,對齊 DS ScrollArea Viewport canonical):唯讀表格
-          // 的可捲動 body 若無任何 focusable descendant,鍵盤使用者無法捲動。read-only 模式
-          // (非 enabled / spreadsheet)outer table 也不 focusable → 這裡補 tabIndex=0 + 具名 +
-          // inset focus ring,讓鍵盤可聚焦後方向鍵捲動;互動模式已由 outer table keyboard handler
-          // + focusable cells 覆蓋,不重複加 tab stop。
+          // a11y(scrollable-region-focusable,對齊 DS ScrollArea Viewport canonical):捲得動的 body 是 Tab 停點 + 具名 +
+          // inset focus ring,鍵盤聚焦後方向鍵捲動。條件 = `centerTabStop`(上方宣告處):真的捲得動、且沒有走遍每一格的鍵盤導覽
+          // (只有 spreadsheetMode)—— 2026-12-08 BL-360 前是「唯讀才給,勾選模式已由 outer table keyboard handler + focusable cells 覆蓋」,
+          // 但勾選模式的根節點方向鍵沒有作用(data-table.spec.md「Keyboard 行為」:預設模式方向鍵無作用)、勾選欄釘在左區不在這裡,
+          // 那句不成立;捲不動的唯讀表也不再多一個停點(同 ScrollArea BL-042)。根節點與這裡成連續兩站時根節點讓位(`yieldRootToScrollStop`)。
+          // Chrome 會自己把「裡面沒有可聚焦元素」的捲動盒排進 Tab 順序(https://developer.chrome.com/blog/keyboard-focusable-scrollers
+          // 「this behavior only happens if the scroller has no focusable children」;本機 Playwright Chromium 147 實測關不掉),Safari 不會
+          // (scroll-area.tsx 同一句)—— 所以這裡不能靠瀏覽器。
           // **role="rowgroup" 必要**(2026-07-29 WM beta.95 axe 錨例):focusable 的無 role
           // 中間層會被 axe aria-required-children 視為 role="table" 的不合法 owned child,
           // 打斷 table→row ownership(修 scrollable-region-focusable 反引爆 required-children,
@@ -6324,8 +6383,9 @@ function DataTableInner<TData>(
           // 空表:Empty 塊包成一列一格(見 renderBodyRows),同樣是這個 rowgroup 的列。空表只有「欄寬總和比可見寬寬」時會橫向捲動
           //(捲它才看得到右邊的表頭)→ 那時一樣要能用鍵盤聚焦捲動;捲不動就不給 tab stop(2026-11-26 C2 重新判斷;原句「空表無 overflow」只在欄窄時成立)。
           role="rowgroup"
-          tabIndex={enabled || spreadsheetMode || (isEmpty && !emptyScrollsX) ? undefined : 0}
-          aria-label={enabled || spreadsheetMode || (isEmpty && !emptyScrollsX) ? undefined : tableLabels.scrollRegion}
+          tabIndex={!centerTabStop ? undefined : 0}
+          aria-label={!centerTabStop ? undefined : tableLabels.scrollRegion}
+          onKeyDown={centerTabStop && enabled ? skipRootOnShiftTab : undefined}
           // overflow-x/y: auto — 沒 overflow 就不顯 bar。wrapper minWidth 仍 trigger H 真 overflow。
           // **不**用 scrollbar-gutter: stable — 那會永遠保留 V 軸 15px 空間,
           // content fit 時看起來像「永遠有 V 捲軸」(Image #5 bug)。

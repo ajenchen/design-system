@@ -7294,7 +7294,7 @@
       "kind": "engineering",
       "valueGate": "②",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "rootCause": "ci-runner-no-cjk-font-geometry",
       "title": "CI 瀏覽器 job 裝固定版本中文字型(甲)與五支量字閘收斂成共用 probeCjkFont 已落地 —— 剩:PR CI 讀回(34 個 job 都印「✓ 中文字型 fonts-wqy-zenhei 0.9.45-8 已裝」、五支閘印「中文字型:WenQuanYi Zen Hei」且照樣綠、job 時間影響、a11y 閘 linuxOnly 四個指紋沒有增加);既有 12 支量字幾何閘逐支判定(呼叫 probeCjkFont 或寫 @font-independent 理由;凍結名單 infra/governance/test/ci-workflow-scope.test.mjs FONT_PREMISE_UNCLASSIFIED,只准縮)",
       "suggestion": "二選一後全面落地:(甲)CI 瀏覽器 job 裝固定版本的中文字型(fonts-noto-cjk,鎖版本與雜湊),讓 CI 的字寬接近使用者;要先量裝字型對各 job 時間與既有基準圖的影響;(乙)抽共用 helper(scripts/lib)讓「範例字要伸到某處 / 要溢出 / 要換行」的情境由閘自己做出來,加一道不變式:瀏覽器閘若量字的幾何,必須呼叫 helper 或宣告不靠字型的理由。不論哪一個,五支既有的各自做法(steps-connector 模擬 8px、overflow-reveal-selected 撐寬、header-tabs-slot 判儀器失效、searchable-menu typedVisibleProblem、hover-reveal 接長字)收斂成一份。",
@@ -7309,7 +7309,8 @@
         "2026-12-06 BL-279 防線健康:假紅(同一份內容重跑才綠)按 job 歸族已上線,matrix 的 (i/n) 後綴不影響點名、沒有未結待辦點名的 job 標未歸族;當天讀回最近 3 次綠的 PR CI 沒有重跑才綠的(0 族)—— 字型修正之後若再出現,同一段會點名到本項",
         "0.1.0-beta.161 規格核對非必修(價值閘 recordOnly;PR CI 讀回時一併看):reports/ci-review.md 非必修 4 —— scripts/ci-install-cjk-font.mjs 每個來源試 3 次、每次上限 120 秒(AbortSignal.timeout(120_000))、間隔 2 / 4 秒,Azure 鏡像掛住不回時約 6 分才退到 Launchpad,足以讓 15 分上限的 TreeView 兩格逼近上限 → 建議單次逾時降到約 30 秒;非必修 6 —— 同檔 :33「與使用者、視覺回歸容器同一份字型」只部分成立(容器另裝 fonts-ipafont-gothic / fonts-unifont,fontconfig 未必挑 WenQuanYi;字寬都是 1em,幾何目的達到);非必修 10 —— 字型裝上後 scripts/layout-body-edges-exceptions.json 這類「只准變少」清單也可能因字寬增減,讀回時與 a11y 基線一起看",
         "0.1.0-beta.161 nightly 規格核對非必修 N6(reports/nightly-review.md 第 4 節):.github/workflows/governance-harnesses.yml 沒有呼叫 scripts/ci-install-cjk-font.mjs(:72 只跑 setup:playwright -- --with-deps,會裝 fonts-wqy-zenhei 也會裝 fonts-ipafont-gothic);探針要求同一套字型畫全部字,夜間 lane 的 5 支量字閘若印「不是同一套字型」之類的儀器失效,根因在這裡(hover-reveal-no-reserve 是 161 才搬進 browser-2)。價值閘 recordOnly,夜間讀回時看",
-        "PR CI 第 11、12 輪(run 47770594392、47778372805)所有 browser job 綠;「34 個 job 印字型已裝、五支閘印 WenQuanYi Zen Hei」要讀 job 日誌,0.1.0-beta.161 收尾的 session 讀不到(分類器擋日誌下載),這一格讀回仍待辦"
+        "PR CI 第 11、12 輪(run 47770594392、47778372805)所有 browser job 綠;「34 個 job 印字型已裝、五支閘印 WenQuanYi Zen Hei」要讀 job 日誌,0.1.0-beta.161 收尾的 session 讀不到(分類器擋日誌下載),這一格讀回仍待辦",
+        "2026-12-09 0.1.0-beta.162 dtscroll 包 3fed8f15(BL-360):scripts/data-table-header-scroll-sync.mjs 的 A5 用 createRange() 量字框、沒呼叫 probeCjkFont —— 量的兩格是英文(「Electronics」「In progress」,字框 126px < 欄寬 150px),不經中文字型 → 檔頭宣告 @font-independent 附理由(本項「既有量字幾何閘逐支判定」的一支;ci-workflow-scope 本機紅 → 綠)。規格核對 review-dtscroll.md M1 抓到 commit 說明提到本項卻沒回寫,由協調者合回時補"
       ]
     },
     {
@@ -10212,7 +10213,7 @@
       "id": "BL-360",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "datatable-scroll-region-tabstop-proxied-by-selection",
       "valueGate": "①",
       "title": "DataTable 開勾選後中間捲動區不給 Tab 停點,鍵盤只能靠表頭控件或勾選框被聚焦時「順便」捲過去:表頭沒有可聚焦控件時右邊被遮住的欄鍵盤到不了;單選時(一個 Tab 停點、方向鍵會改選取)有高度限制的表無法不改選取就往下捲",
@@ -10220,9 +10221,13 @@
       "evidence": [
         "user 2026-12-08 問(逐字):「ds datatable開了勾選之後,不再把捲動區設為可以用tab到達,實際上鍵盤還是看得到被遮住的欄位,tab到表頭十表格會自動捲過去,請問這樣是合理的嗎還是是bug?」",
         "程式:data-table.tsx 中間捲動區 `tabIndex={enabled || spreadsheetMode || (isEmpty && !emptyScrollsX) ? undefined : 0}`(enabled = 開了勾選);勾選欄自動釘在左區(`__select__` 自動 pinning),不在中間捲動區裡;單選用 RadioGroupPrimitive.Root 包整張表(一個 Tab 停點,方向鍵移動即改選取);data-table.spec.md「Keyboard 行為」:預設模式方向鍵無作用;表頭中間區 overflow hidden 但仍會被焦點捲動、與表身同步 —— 這就是「Tab 到表頭會捲過去」的來源,只在那一欄表頭有可聚焦控件(排序 / ⌄ 選單 / 欄寬把手)時成立",
-        "兩種到不了的情況是讀程式推出來的【AI 推導 2026-12-08,未實量】;a11y 基線沒有任何 DataTable 的 scrollable-region-focusable 條目 → 現有範例沒踩到這兩種組合"
+        "兩種到不了的情況是讀程式推出來的【AI 推導 2026-12-08,未實量】;a11y 基線沒有任何 DataTable 的 scrollable-region-focusable 條目 → 現有範例沒踩到這兩種組合",
+        "0.1.0-beta.162 dtscroll(wip/dtscroll 6aa2c671):中間捲動區 tabIndex / aria-label 改依 centerTabStop = !spreadsheetMode && 量到捲得動(任一軸 > 1px,同 ScrollArea useViewportOverflows;量之前當捲得動),拿掉 emptyScrollsX;根節點與捲動區之間沒有別的停點時根節點讓位(表外 Tab 進根節點 → 交給捲動區;捲動區 Shift+Tab → 跳過根節點),世界級對照 APG grid 單一 Tab 停點、MUI X 8.5.0 捲動盒 role=presentation + Firefox tabIndex -1、AG Grid 33.3.2 tabGuardCtrl.ts#L256-L289 / #L312-L331;Cmd/Ctrl+A、Esc 在捲動區上照樣生效(實測)。規格 data-table.spec.md「A11y 預設」ARIA / Pattern、Keyboard、Focus 三處",
+        "0.1.0-beta.162 dtscroll 閘 scripts/data-table-header-scroll-sync.mjs A5(新,overlay lane,模擬 Safari:作者沒給 tabindex 的捲動盒每按一次鍵前設 -1):第一行夾具 5 欄 8 列、表身上限 160、外框 600,多選 / 單選 × 表頭有 / 沒有可聚焦控件,只用 Tab / Shift+Tab 走過每一站、每站再按 → ↓ 各 20 下,最右欄與最後一列都到得了、不改選取;另一組多選空表不限高 —— 捲動區是停點、根節點不成連續兩站。兩面對照:修前 436bf038 + 夾具建置紅 4 項(多選無表頭控件最右欄到不了、單選有表頭控件最後一列到不了、單選無表頭控件兩個都到不了、空表捲動區不是停點),多選有表頭控件綠;修後全綠;--selftest 攔下讓位 + 拿掉捲動區 tabindex 時那 4 組必紅",
+        "0.1.0-beta.162 dtscroll 規格核對(work-process 第 2 點;沒參與實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/dtscroll 9efea4fe;不是 independent review):suggestion 逐子句做到 —— 捲動區停點改成 !spreadsheetMode && 真的捲得動(data-table.tsx:3909-3914,量法同 ScrollArea,:2574-2575),不再看開沒開勾選;根節點與捲動區相鄰時根節點讓位(:6022-6057、:6204、:6388);規格 data-table.spec.md:733 / :746 / :757。規格與程式碼引的 4 條來源網址(APG grid、MUI X v8.5.0 L714-L724、AG Grid v33.3.2 L256-L289、Chrome keyboard-focusable-scrollers)逐條打開核對過,都支持規格那一句。核對者自己做兩面對照:停點條件改回「開了勾選就不給」的建置,A5 紅 4 項(多選無表頭控件、單選有表頭控件、單選無表頭控件、空表),其餘 42 條綠;還原後 npm run test:data-table-header-scroll-sync exit 0,A5 九條全綠。單選反向 Shift+Tab 出不了表格,修前修後同形,另開待辦。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-361",
@@ -10244,7 +10249,7 @@
       "id": "BL-362",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "datatable-hscroll-gutter-not-remeasured-when-scrollbar-vanishes-content-sized-body",
       "valueGate": "①",
       "title": "DataTable 釘選欄底下的捲軸凹槽卡住:表身沒限高時,外框變窄 → 欄寬重分配那一下水平捲軸短暫出現又消失,DS 記下 15px 之後再也不重量,凹槽一直留著",
@@ -10253,15 +10258,19 @@
         "user 2026-12-08 轉述下游回報(逐字):「1663ms:當下有15px的捲軸,ds量了一次,記下15 / 1757ms:欄寬算好,捲軸消失（內容寬1046=可見寬1046）,ds照剛才記下的15畫了凹槽. / 之後 ds 再也沒有重新量,凹槽就一直留著.」;user 先前猜「問題可能在捲軸消失時，釘選欄位的凹槽沒有跟著重新量」—— 猜對了",
         "DS 本機重現(經典捲軸,Storybook 範例,把表格外框縮窄 40px 後連續 2.5 秒取樣):修前 inspector 第 1 張、row-height-middle-members 第 1 張、boolean-control-spreadsheet 第 1 張皆「內容=可見、真捲軸 0、凹槽 [15] 一直不消失」;限高的 row-auto-height 第 4 張 75ms 內自己恢復(表身高度固定,捲軸消失會改 content-box)",
         "試修(暫時在表身加 border-box 觀察)後同一組測試:三張卡住的表都在約 40–60ms 內凹槽歸零;column-resize 第 2 張真有溢出 18px,凹槽保留 15 —— 正確",
-        "更正:本 session 稍早回報「這不是根因」是錯的 —— 當時只量開頁後靜止的狀態與視窗大幅變寬變窄,沒有測到「外框只縮一點、縮完還放得下」的情況"
+        "更正:本 session 稍早回報「這不是根因」是錯的 —— 當時只量開頁後靜止的狀態與視窗大幅變寬變窄,沒有測到「外框只縮一點、縮完還放得下」的情況",
+        "0.1.0-beta.162 dtscroll(wip/dtscroll 6aa2c671):data-table.tsx 量捲軸的 ResizeObserver 旁另掛一支 { box: 'border-box' } 觀察表身,外框高一變就重量;改正「捲軸出現/消失會改 content box → 必 fire」三處註解(scrollGeomRef 說明、量測 layout effect 上方、寬度哨兵那一行);缺陷 W 登記於 data-table-known-defects.spec.md,缺陷 S「RO 實際是對 border-box 變化才通知」半句更正。實測(第一行夾具外框 1100 → 1060):捲軸在的那一幀內容盒 860×120、外框 860×135,捲軸消失後外框 860×120,看內容盒的觀察者只在寬變時通知一次、捲軸消失時沒有通知",
+        "0.1.0-beta.162 dtscroll 閘 scripts/data-table-invariants.mjs I58(新,經典捲軸):有左凍結、不限高的表外框縮窄 40px,每 30ms 取樣 2.5 秒;放得下的兩張 300ms 內凹槽 0、面板下邊框 0 且之後一直是 0,真有溢出的一張凹槽與邊框 = 真捲軸高。兩面對照:修前 436bf038 + 夾具建置紅兩張放得下的表(2.5 秒內凹槽 [15] / [15, 15]、真捲軸 0)、溢出表綠;修後三張全綠。縮窄那一下的閃動逐影格實測:修前修後第 1 格都是真捲軸 15、凹槽 0,修後第 2 格凹槽 15、第 3 格起乾淨(修前凹槽一直留著);不處理,理由在報告",
+        "0.1.0-beta.162 dtscroll 規格核對(work-process 第 2 點;沒參與實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/dtscroll 9efea4fe;不是 independent review):suggestion 逐子句做到 —— 第二支 ResizeObserver 用 border-box 看表身(data-table.tsx:2613-2618),「捲軸出現/消失會改 content box」的錯誤註解在 :2529-2530、:2581-2587、:2608 改正,缺陷表 S 加更正、新增 W(data-table-known-defects.spec.md:62、:65),瀏覽器閘 I58(scripts/data-table-invariants.mjs:2364-2441)。核對者自己做兩面對照:只拿掉第二支觀察者的建置,I58 紅兩張放得下的表(2.5 秒內凹槽一直是 [15] / [15, 15]、真捲軸 0),真有溢出的表綠;還原後 node scripts/data-table-invariants.mjs exit 0,1426 條全綠。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-363",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "datatable-auto-unfreeze-no-visible-story",
       "valueGate": "①",
       "title": "DataTable 凍結欄自動解凍(BL-005)沒有看得到的範例:現有「欄位釘選」範例要窄到約 280px 才觸發,連手機寬度都看不到",
@@ -10269,9 +10278,12 @@
       "evidence": [
         "user 2026-12-08(逐字):「此外,我們 table 表格有讓使用者釘選欄位的範例嗎？我想要看rwd解凍釘選的樣子」",
         "實量(本機 Storybook,「DataTable / 展示 / 欄位釘選」第 1 張):外框 300 時左凍結 100、右區 80、中間 118 → 凍結;外框 281(內容 279)時左凍結區 0 → 已解凍。範例外框寫死 maxWidth 700,一般縮放視窗或手機寬度(約 343)都到不了門檻",
-        "DS 目前沒有讓使用者自己釘選欄位的介面(凍結欄由產品用 pinnedLeftColumns 指定);那是新功能、要 user 決定,不在本項"
+        "DS 目前沒有讓使用者自己釘選欄位的介面(凍結欄由產品用 pinnedLeftColumns 指定);那是新功能、要 user 決定,不在本項",
+        "0.1.0-beta.162 dtscroll(wip/dtscroll 6aa2c671):DataTable 展示新增「凍結欄自動解凍」(data-table.stories.tsx PinnedAutoUnfreeze,非 test-only):SKU、Product左凍結 + 列操作(編輯 / ⋯,真的開表單與選單),範例自己的 Slider 調表格外框寬 240–880,畫面寫出「表格框寬 N px:可捲動區 N px / 門檻 100 px;凍結中:…」,門檻讀 lib/pinned-fit.ts UNFREEZE_MIN_SCROLL_AREA_PX。瀏覽器實測(PageDown 每格 10px):拉窄 570 → 560 時Product先解凍(可捲動區 108 → 解凍後 378),290 → 280 時 SKU 也解凍;拉寬 280 → 290 SKU 恢復(可捲動區 108)、560 → 570 Product恢復(108),同一門檻;讀數的可捲動區與「根節點內容寬 − 左區 − 右區」逐值相等。story 清單(ds-story-manifest.json,6aa2c671)與 a11y 基線(合回 pkg/b162 後全掃 1248 則重生,78216629)已更新",
+        "0.1.0-beta.162 dtscroll 規格核對(work-process 第 2 點;沒參與實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/dtscroll 9efea4fe;不是 independent review):suggestion 逐子句做到 —— DataTable / 展示「凍結欄自動解凍」(data-table.stories.tsx:946-1009),左凍結 SKU 與 Product 兩欄加右側列操作,拉桿調外框 240–880 px,即時讀數「可捲動區 N px / 門檻 100 px」(門檻讀 lib/pinned-fit.ts),story 清單與 a11y 基線都已補。核對者用 HEAD 建置實測(拉桿 PageDown、PageUp 各 70 下):570 → 560 先解凍 Product,290 → 280 再解凍 SKU;拉寬時在同一個門檻恢復(280 → 290、560 → 570);每次切換時可捲動區 = 根寬 − 左 − 右,差 0;拉桿讀屏名「表格寬度」;主控台 0 錯誤。a11y 基線屬於本包的只有這則範例 color-contrast 1(說明字 text-fg-muted,已定案類)。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-364",
@@ -10339,6 +10351,21 @@
           "state": "open"
         }
       ]
+    },
+    {
+      "id": "BL-366",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "datatable-single-select-radiogroup-wraps-whole-table-tab-order",
+      "valueGate": "①",
+      "title": "DataTable 單選把整張表包在 RadioGroup(roving 群組)裡:正向 Tab 從表外直接跳到圓鈕,根節點與表頭排序 / ⌄ 選單都不是停點;反向 Shift+Tab 在「圓鈕 → 表頭控件 → 根節點 → 圓鈕」之間繞圈出不了表格",
+      "suggestion": "Radix RovingFocusGroup 的根(包整張表的 div,tabIndex 0)聚焦時一律轉給目前的圓鈕,而它的 onBlur 在焦點於群組內移動時就把「正在往回 Tab 出去」重設 → Shift+Tab 到根節點後下一站又回到群組根、再轉回圓鈕。做法擇一(實作者對照世界級):RadioGroupPrimitive.Root 只包左側列區(單選圓鈕都在那裡),根節點與表頭控件留在群組外;或不用 Radix 群組、照 APG radio group 自己管圓鈕的 tabindex。閘:scripts/data-table-header-scroll-sync.mjs A5 已印出這條(「反向 Shift+Tab 出不了表格(既有缺陷,不在本閘判定)」),修好後把它改成判紅綠:單選兩組正向走得到表頭控件、反向 Shift+Tab 走得出表格",
+      "evidence": [
+        "0.1.0-beta.162 dtscroll A5 實跑(修前 436bf038 + 夾具建置與修後 6aa2c671 建置同形,與 BL-360 的修正無關):單選 × 表頭有可聚焦控件 正向只有「button[radio] → 捲動區」兩站(修前只有圓鈕),表頭五個排序區與 ⌄ 選單正向一個都走不到;反向「捲動區 → T select 欄位選單 → … → T string 欄位選單 → div[button] → 根節點 → 圓鈕 → T select 欄位選單 → …」按到 30 下還在表格裡;單選 × 表頭沒有可聚焦控件 反向「捲動區 → 圓鈕 → 根節點 → 圓鈕 → 根節點 …」同樣出不去",
+        "程式:data-table.tsx 單選時 `<RadioGroupPrimitive.Root value=… onValueChange=…>{wrapWithDnd(composedContent)}</RadioGroupPrimitive.Root>` 包整張表;Radix RovingFocusGroupImpl 根 tabIndex = isTabbingBackOut || 沒有可聚焦項 ? -1 : 0、onFocus 轉給目前 / 第一個項、onBlur 重設 isTabbingBackOut【AI 推導 2026-12-08:讀 Radix 原始碼與實跑序列對得上;WCAG 2.1.2 是否算鍵盤陷阱要看正向 Tab 走得出去(走得出去),但 Shift+Tab 出不去、表頭控件正向到不了都是看得到的錯】"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
