@@ -229,7 +229,7 @@ export function anchorAlign(anchor: OverlayRect, container: OverlayRect): Overla
 /**
  * @internal 欄位類選單(觸發點 = 欄位:SelectMenu / Select / Combobox / PeoplePicker、DatePicker 與區間、TimePicker)的 align(`elevation.spec.md`「擺放」第 2 條):
  * 浮層不比欄位寬 → `start`(左緣對齊,與改動前逐像素相同;等寬時 start / end 也看不出差別);比欄位寬 → 跟著欄位在容器裡的位置,
- * 右三分之一 `end`(右緣 = 欄位右緣),其餘 `start` —— 中間三分之一要不要置中是待 user 的取捨(BL-352 報告「待 user」),先維持改動前的 start。
+ * 右三分之一 `end`(右緣 = 欄位右緣),其餘 `start` —— 欄位類選單只取 start / end 兩值、不置中(規格出處見該條「由 DS 判的」),中間三分之一不算「右」。
  */
 export function fieldMenuAlign(anchor: OverlayRect, width: number, container: OverlayRect): 'start' | 'end' {
   if (width <= anchor.width) return 'start'

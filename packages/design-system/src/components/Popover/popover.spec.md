@@ -33,7 +33,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 **Viewport 邊距 canonical**:`collisionPadding = 8`(px)——浮層與 viewport 邊緣的最小間距。當 popover 原本要貼近 viewport 邊(trigger 在頁面最右側、或視窗很窄)，定位 primitive 會自動推開 8px，防止內容與螢幕邊界相黏。`sideOffset` 管 trigger↔popover，`collisionPadding` 管 popover↔viewport，兩者互補。Consumer 不需傳 — 預設值是 canonical。
 
-**擺放(哪一側、align、左右兩側都放不下)**:規則只住 `../../tokens/elevation/elevation.spec.md`「擺放」(2026-12-08 BL-352 從本檔搬去,每個錨定浮層共用)—— 第 2 條 Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇;Tooltip / HoverCard 例外)、第 3 條左右兩側都放不下(先對側、再下方、再上方,四側都放不下取空間最大再推回)。PopoverContent 的掛法:`popover.tsx` 經 `../../lib/overlay-placement.ts` `useOverlayPlacement`,改擺時內容掛 `data-side-fallback`;包在欄位類選單裡(SelectMenu / DatePicker / TimePicker)時 align 由 DS 判。例外:蓋在錨點上的浮層不套(水平、垂直都置中於錨點),見下一節。
+**擺放(哪一側、align、左右兩側都放不下)**:規則只住 `../../tokens/elevation/elevation.spec.md`「擺放」(2026-12-08 BL-352 從本檔搬去,每個錨定浮層共用)—— 第 2 條 Align 對齊、第 3 條左右兩側都放不下。PopoverContent 的掛法:`popover.tsx` 經 `../../lib/overlay-placement.ts` `useOverlayPlacement`,改擺時內容掛 `data-side-fallback`;包在欄位類選單裡(SelectMenu / DatePicker / TimePicker)時 align 由 DS 判。例外:蓋在錨點上的浮層不套(水平、垂直都置中於錨點),見下一節。
 
 **蓋在錨點上(展開型)**(2026-11-24;`PopoverContent coverAnchor`):浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8(上一段「Viewport 邊距 canonical」同一個值);高度上限的可用高 = 視窗高 − 上下各 8(它不在錨點的哪一側,Radix 算的「觸發點那一側剩多少」不適用),`maxHeight` 照樣只能往更矮調;標題列固定、內文區自己捲(下方「邊界案例」極長內容同一條鏈)。
 - **用途**:一格裡放不下、點「+N」展開那一格的全部內容 —— 浮層是那一格的放大版,所以以**那一格**(不是「+N」那顆鈕)為錨點、中心對齊。錨點用 `<PopoverAnchor virtualRef>` 給(例:月曆的那一格);「+N」可以是 `PopoverTrigger`(焦點歸還、`aria-expanded` 照舊)。

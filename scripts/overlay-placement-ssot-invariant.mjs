@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「新寫死一處沒登記 → 靜態閘紅」 sha:96fdf32b78eb
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「新寫死一處沒登記 → 靜態閘紅」 sha:045853acb3d1
+ * @implements-reviewed 2026-12-08: BL-352 規格核對必修:第 2 條「容器」拆成「容器(第 2 條)」與「DS 自動判欄位類選單時量的範圍」兩件、第 3 條標「改自 BL-351 的」AI 推導;第 4 條「寫死的值」登記表與標記段一字未改,本閘判定不用改
  * @gate-contract
  *   保證: 錨定浮層的擺放(side / align / sideOffset / alignOffset / collisionPadding)只有一份(`packages/design-system/src/tokens/elevation/elevation.spec.md`「擺放」;
  *         常數與算式住 `tokens/elevation/overlay-geometry.ts`,量測與掛法住 `lib/overlay-placement.ts` `useOverlayPlacement`;BL-352):

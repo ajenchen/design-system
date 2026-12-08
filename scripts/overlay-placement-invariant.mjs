@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」 sha:96fdf32b78eb
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」 sha:045853acb3d1
+ * @implements-reviewed 2026-12-08: BL-352 規格核對必修:第 2 條「容器」拆成兩件 ——「容器(第 2 條)」= 觸發點所在那一區,「DS 自動判欄位類選單時量的範圍」= 最近一層對話框 / 側板 / 浮層面板【AI 推導】;欄位類選單補出處、標「比欄位窄」也 start 為 AI 推導;本閘量的正是後者(F-md 列、container-is-viewport 突變)與 W 列,判定不用改
  * @gate-contract
  *   保證: 錨定浮層的擺放照 `packages/design-system/src/tokens/elevation/elevation.spec.md`「擺放」(BL-352;user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」),
  *         在 DS 原始碼打包進空白頁的夾具上量畫面:
