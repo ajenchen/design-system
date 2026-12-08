@@ -42,11 +42,15 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
+<<<<<<<< HEAD:packages/design-system/product-template/blobs/f19f91a65df4cae629da945b6078ede46ccae280f3a6477f49e870c4b7d290db.blob
 <<<<<<<< HEAD:packages/design-system/product-template/blobs/3159adf7e281c1b208b0cade76ca6478ee76782c0789923ce584006a87e47937.blob
     "forkCorpusLockSha256": "aa14b2b6bedda52345e7e632626c05a4d8b60df2acd617c3a49b4e5b317728a6",
 ========
     "forkCorpusLockSha256": "6475e32342b08a46cc37b3cf30c6b656773713a9b4ae7b3c74b13eb0c40ae4cc",
 >>>>>>>> wip/tt:packages/design-system/product-template/blobs/f19f91a65df4cae629da945b6078ede46ccae280f3a6477f49e870c4b7d290db.blob
+========
+    "forkCorpusLockSha256": "1c0f5418dc4fdd1ccc8ba401432f31bfb404e5ddcb4d78a843858e5e2dd6457c",
+>>>>>>>> wip/deps:packages/design-system/product-template/blobs/debe58fdb56f6de1722f3146b636fb9f1d29336bfdd652a43c41de2cf3377206.blob
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "d5e763fc6749f955a710697aa7bb4d20155bfa5faa95276215118eda0ae62d1c",
@@ -125,8 +129,13 @@
       "scripts/lib/consumer-control-plane-policy.mjs": "1ba3db5800c08bd1c01487881d4b333935bef401637a7a1358cf4d4726f1d90a",
       "scripts/lib/consumer-output-roots.mjs": "11db69d1383dd2b86838648a38978a019a341d14f56e4c958632664f8fac4709",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
+<<<<<<<< HEAD:packages/design-system/product-template/blobs/f19f91a65df4cae629da945b6078ede46ccae280f3a6477f49e870c4b7d290db.blob
       "scripts/lib/governance-dependency-bootstrap.mjs": "d46d3003bd7ae1540310ef4b322d377836b6767dd1aad865711cefe227144d4a",
       "scripts/lib/launch-browser.mjs": "f9f4f542a148c4a02e21413a75d8ff7ba83185ab9854c0127d15528a82222958",
+========
+      "scripts/lib/governance-dependency-bootstrap.mjs": "45f387b0c755b919c6f283289dfacddda531e2f2dd0346e7492d1db6ab8badcc",
+      "scripts/lib/launch-browser.mjs": "5ebc0faf1f65c49db2fd560d41b2356ed80600e346990a03bdc6af42185d20ee",
+>>>>>>>> wip/deps:packages/design-system/product-template/blobs/debe58fdb56f6de1722f3146b636fb9f1d29336bfdd652a43c41de2cf3377206.blob
       "scripts/lib/npm-registry-mirror.mjs": "33006d8fade916016647437729b60d62f7641c5e88ced327b401518715391317",
       "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
       "scripts/lib/storybook-render-health.mjs": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",
