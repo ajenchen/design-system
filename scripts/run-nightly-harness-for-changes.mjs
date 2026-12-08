@@ -11,7 +11,7 @@
  *   - harness-source-inventory.json suites 裡 execution.kind = members 的成員(canonical-hook-behavioral 是整包 run-all.sh,hook 測試 PR 已在 hooks job 跑)
  *   - direct 的單支
  *   - pairedMeta core lane(保證沒有 Storybook 建置)裡、audit-gate-meta-test-coverage.baseline.json nightlyOnlyPairs 點名的 meta-test
- *   減掉 ci.yml 任何一行指令(npm 別名展開後)已經點名的 —— 那些 PR 本來就每次跑。
+ *   減掉 ci.yml 任何一行指令(npm 別名展開後)已經點名的 —— 那些 PR 本來就每次跑;再減掉 NIGHTLY_ONLY(逐支附理由留夜間)。
  * 挑選(selectNightlyHarness,純函式):改到的檔在候選的 import 閉包裡(scripts/ci-steps-for-changes.mjs 的 importClosure,
  *   同一份掃描器;含測試檔本身)。只認 import 閉包、不認原始碼裡的路徑字面:路徑字面讓每個版本都會改的帳本(items.json /
  *   ds-changes.json / package.json)把候選幾乎全選進來(2026-12-08 回放 main 最近 25 個 commit:路徑字面版每次 49–88 支、
@@ -53,8 +53,24 @@ export function expandedCiCommandText(doc, scripts) {
 
 const mentionedIn = (text, path) => new RegExp(`(^|[\\s'"=])(?:\\./)?${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s'";]|$)`, 'm').test(text)
 
-/** 候選:夜間 harness 逐支跑、ci.yml 沒點名的測試。回 [{ path, part, timeoutMs, suiteMember }](依 path 排序) */
-export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText }) {
+/**
+ * 留在夜間、不進 PR 的成員(BL-291 協調者判定 (b),2026-12-08):PR 閘守 ci-workflow-scope.test.mjs「CI is the only PR/push gate and stays
+ * within the fast deterministic scope」那條界線 —— 不裝 provider CLI(setup:provider-cli)、不跑名字在它禁列裡的那一類
+ *(test-governance-build-graph / visual-audit / storybook-smoke-test …)。逐支寫理由;名單外的新成員預設是候選
+ *(test-ci-steps-for-changes.mjs 驗:名單外的新成員會被挑、名單裡每一支都還是夜間成員、禁列名字的成員一定在名單裡)。
+ */
+export const NIGHTLY_ONLY = Object.freeze([
+  { path: 'scripts/test-governance-build-graph.mjs', reason: '名字在 fast deterministic scope 禁列(test-governance-build-graph);它跑整條 governance build graph,PR 已由 verify-static 的 governance-build-graph.mjs --check 跑主判定' },
+  { path: 'scripts/test-governance-build-graph-transaction.mjs', reason: '名字在 fast deterministic scope 禁列(test-governance-build-graph 前綴)' },
+  { path: 'scripts/test-visual-audit.mjs', reason: '名字在 fast deterministic scope 禁列(visual-audit;PR 只准 --static --scope=changed 那一種形狀)' },
+  { path: 'scripts/test-visual-audit-interaction.mjs', reason: '名字在 fast deterministic scope 禁列(visual-audit)' },
+  { path: 'infra/governance/test/provider-runtime-conformance.test.mjs', reason: '要已安裝的 provider CLI toolchain(runRuntimeConformance → verifyProviderCliRuntimeForCertification;2026-12-08 本機沒裝時紅在 GOV-PROVIDER-CLI-TOOLCHAIN-001 provider CLI toolchain is not installed),PR 閘不裝 provider CLI' },
+  /* PROVIDER_CLI_ENTRIES */
+].map((entry) => Object.freeze(entry)))
+
+/** 候選:夜間 harness 逐支跑、ci.yml 沒點名、不在 NIGHTLY_ONLY 的測試。回 [{ path, part, timeoutMs, suiteMember }](依 path 排序) */
+export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions = NIGHTLY_ONLY }) {
+  const excluded = new Set(exclusions.map((entry) => entry.path))
   const out = new Map()
   for (const suite of inventory.suites ?? []) {
     if (suite.execution?.kind !== 'members') continue
@@ -69,7 +85,7 @@ export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciComman
       if (budgets.has(path) && !out.has(path)) out.set(path, { path, part: 'gate-meta core', timeoutMs: budgets.get(path), suiteMember: false })
     }
   }
-  return [...out.values()].filter((c) => !mentionedIn(ciCommandText, c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  return [...out.values()].filter((c) => !mentionedIn(ciCommandText, c.path) && !excluded.has(c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
 
 /** 挑選:改到的檔落在候選的 import 閉包(含自己)→ 選中,理由列出是哪幾個檔。closureOf 預設用 ci-steps-for-changes 的掃描器 */
@@ -105,6 +121,8 @@ function runOne(candidate, { harnessEnv }) {
   const home = mkdtempSync(join(tmpdir(), 'nightly-harness-home-'))
   const env = harnessEnv(home)
   if (candidate.suiteMember) env.GOVERNANCE_HARNESS_SUITE_ACTIVE = '1'
+  // 夜間 non-meta 那一格沒設、core lane 明文拿掉(run-gate-meta-tests.mjs:storybook 不是 lane-build 就 delete);PR job 層為了 ci-workflow-scope 宣告了,這裡照夜間拿掉
+  delete env.GOVERNANCE_BROWSER_REQUIRED
   const argv = candidate.path.endsWith('.test.mjs') ? ['--test', candidate.path] : [candidate.path]
   const started = Date.now()
   const r = spawnSync(process.execPath, argv, {

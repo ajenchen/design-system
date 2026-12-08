@@ -717,6 +717,9 @@ jobs:
           # 本機清單工具(上一行測的那支)把它標「只在 CI」不列 —— BL-279 新增的閘沒歸類,實作與核對本機都沒跑到,CI 第 7–9 輪才紅。
           # --check 只掃 scripts/ 的 import、不造樹、不連網,本機不到 1 秒;放在必過的靜態 job,本機清單照常列得到。
           node scripts/ds-range-latest-root.mjs --check
+          # 同一支的 npm audit signatures 重試分類(2026-12-08,BL-344):只有拿不到公鑰(EMISSINGSIGNATUREKEY)那一型隔 5 秒 --prefer-online 重試一次,
+          # 簽章不符與其他錯照紅。對照組不連網(假 npm),本機不到 1 秒;真的 npm 那一步在 verify-browser-range-latest。
+          node scripts/ds-range-latest-root.mjs --selftest
           # GitHub Release 說明自動標出「這一版改到受管 workflow 檔」(2026-12-05,BL-254;160 靠帳本手寫補句):與 fork manifest 宣告的前一版
           # 比 consumer lock 的 .github/workflows/ 受管檔,改了才出段、讀回驗收看得到被拿掉、讀不到一律丟錯;真 tag 157–159 不出段。
           # 本 job 是 fetch-depth: 0(讀得到 tag)。純本機,約 1 秒。
@@ -3770,7 +3773,7 @@ jobs:
     defaults:
       run:
         shell: bash -eo pipefail {0}
-    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer]
+    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Every verify job must have succeeded
@@ -3815,9 +3818,10 @@ jobs:
           GOV_CONTROL_PLANE: ${{ needs.governance-control-plane.result }}
           CONTAINER_CLOSED_GIT: ${{ needs.container-closed-git.result }}
           FRESH_CONSUMER: ${{ needs.verify-fresh-consumer.result }}
+          NIGHTLY_HARNESS: ${{ needs.verify-nightly-harness-for-changes.result }}
         run: |
-          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-baseline=$BROWSER_DT_BASELINE verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH verify-browser-film=$BROWSER_FILM hooks-linux=$HOOKS_LINUX hooks-ci-replay=$HOOKS_CI_REPLAY governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER"
-          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT_BASELINE" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$BROWSER_FILM" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$HOOKS_CI_REPLAY" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ]
+          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-baseline=$BROWSER_DT_BASELINE verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH verify-browser-film=$BROWSER_FILM hooks-linux=$HOOKS_LINUX hooks-ci-replay=$HOOKS_CI_REPLAY governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER verify-nightly-harness-for-changes=$NIGHTLY_HARNESS"
+          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT_BASELINE" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$BROWSER_FILM" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$HOOKS_CI_REPLAY" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ] && [ "$NIGHTLY_HARNESS" = success ]
 
   verify-fresh-consumer:
     # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」;
@@ -4064,6 +4068,59 @@ jobs:
           node scripts/test-check-src-republish.mjs
           node scripts/test-neutral-audit-evidence.mjs
           node scripts/test-verify-deep-audit-coverage.mjs
+
+  verify-nightly-harness-for-changes:
+    # 2026-12-08(BL-291):夜間 Governance harnesses 才跑的測試(harness-source-inventory.json 逐支執行的 suite 成員 / direct / core lane 的
+    # nightlyOnly meta-test,減掉本檔已點名的與 NIGHTLY_ONLY 逐支附理由留夜間的)裡,挑「改到的檔落在它的 import 閉包」的那幾支在 PR 上跑 ——
+    # 手抄清單 / 夾具 / 釘住清單過期在 PR 就紅,不等合併後夜間(161 讀回 run 47644066896 紅 6 支,觸發全是 160 的改動)。
+    # 候選、挑法、環境、排除清單與已知漏的方向寫在 scripts/run-nightly-harness-for-changes.mjs 檔頭。
+    # 界線(協調者判定,2026-12-08):守本檔「快、確定性」的範圍 —— 不裝 provider CLI、不跑 harness 執行器本身;需要 provider CLI 的成員
+    # 與名字在 ci-workflow-scope 禁列的成員留夜間(NIGHTLY_ONLY)。需要 Chromium 的成員用瀏覽器 job 同一步安裝。
+    # 分格與上限(BL-046 CI 時間餘裕:job 實際用時 ≤ timeout 的 80%):最壞情況是一次挑到全部候選。夜間 non-meta 那一格(含本 job 不跑的
+    # hooks 整包與 PR 已跑的成員,是上界)在 CI 量到「跑 harness」那一步 24.5 分(run 47823876954)/ 29.2 分(run 47644066896),
+    # core lane nightlyOnly 33 支另估約 6 分;合計上界約 35 分,三格各約 12 分 + 準備約 4.5 分 ≈ 16.5 分 < 25 × 0.8 = 20 分。
+    # 一般 PR 挑到的少得多(回放 main 最近 25 個 commit:0–70 支)。每格實際秒數待 CI 讀回(本步每支印秒數)。
+    name: Nightly harness tests touched by this change(${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # 裝了 Chromium 的 job 依 ci-workflow-scope 一律宣告;但每支被挑中的測試在子行程裡照夜間把它拿掉(夜間 non-meta 沒設、core lane 明文 delete),
+    # 判定環境與夜間逐項相同 —— 寫在 scripts/run-nightly-harness-for-changes.mjs 的 runOne。
+    env:
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/3', '1/3', '2/3']
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Build publishable libraries and declarations
+        run: npm run build:lib
+
+      - name: Install Chromium
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/ci-install-cjk-font.mjs
+
+      # 改到的檔 = 與 origin/main 的合併基底到 HEAD(push 到 main = HEAD^..HEAD);挑 0 支 = 這次改動碰不到任何夜間才跑的測試,照常綠
+      #(印出候選數與改到的檔數)。紅:印 ::error(哪一支 + 輸出最後 40 行);本機重跑同一支:node scripts/run-nightly-harness-for-changes.mjs --files=<那支測試>
+      - name: Nightly-only harness tests whose import closure this change touches
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/run-nightly-harness-for-changes.mjs --shard="$SHARD"
 
   container-closed-git:
     name: Closed git inside the pinned Playwright container(Visual Regression 的執行環境)

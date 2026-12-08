@@ -105,8 +105,76 @@ export function laneClassificationProblems(scriptsDir = join(REPO_ROOT, 'scripts
   return problems
 }
 
+/**
+ * `npm audit signatures` 失敗的分類與唯一一種重試(BL-344,2026-12-08)。
+ * 可以重試一次的只有一型:EMISSINGSIGNATUREKEY(「<套件> has attestations but no corresponding public key(s) can be found」)——
+ * 驗證用的公鑰當下拿不到 = 儀器取不到資料,不是套件簽章壞了(0.1.0-beta.161 第 23 輪 check run 146665980740:@radix-ui/react-separator@1.2.2;
+ * 同版本前一輪綠、本機 npm 11.9.0 / 11.19.0 驗過 8 個套件全過;最近 62 次這個 job 只出現這 1 次)。
+ * 重試:隔 5 秒、同一棵樹、加 --prefer-online(不採用快取裡可能過期的金鑰回應);判準不變,仍要每個簽章與證明都對得上。
+ * 其他任何失敗(簽章不符、缺簽章、其他錯誤碼)一律照紅、不重試;重試後仍紅照紅。訊息分「拿不到公鑰(儀器失效)」與「簽章 / 證明對不上(真紅)」。
+ * 兩面對照組在 --selftest(verify-static 每個 PR 跑)。
+ */
+export const AUDIT_SIGNATURES_RETRYABLE = /\bEMISSINGSIGNATUREKEY\b/
+export function auditSignaturesWithRetry(run, { wait = () => {} } = {}) {
+  const first = run({ attempt: 1 })
+  if (first.status === 0) return { ok: true, attempts: 1, kind: null, message: null }
+  if (!AUDIT_SIGNATURES_RETRYABLE.test(first.output ?? '')) {
+    return { ok: false, attempts: 1, kind: 'signature', message: `✗ npm audit signatures 失敗(結束碼 ${first.status}):簽章 / 證明對不上或其他錯誤 —— 真紅,不重試` }
+  }
+  wait()
+  const second = run({ attempt: 2 })
+  if (second.status === 0) {
+    return { ok: true, attempts: 2, kind: 'missing-key', message: '⚠ npm audit signatures 第一次拿不到驗證用的公鑰(EMISSINGSIGNATUREKEY,儀器當下取不到資料);隔 5 秒以 --prefer-online 重試,全部簽章與證明驗過' }
+  }
+  const kind = AUDIT_SIGNATURES_RETRYABLE.test(second.output ?? '') ? 'missing-key' : 'signature'
+  return {
+    ok: false,
+    attempts: 2,
+    kind,
+    message: kind === 'missing-key'
+      ? `✗ npm audit signatures 重試後仍拿不到驗證用的公鑰(EMISSINGSIGNATUREKEY;結束碼 ${second.status})—— 儀器失效,紅,不放行`
+      : `✗ npm audit signatures 重試時簽章 / 證明對不上(結束碼 ${second.status})—— 真紅`,
+  }
+}
+
+/** --selftest:重試分類的兩面對照(不連網;run 是注入的假 npm)。回失敗清單。 */
+export function auditSignaturesSelftest() {
+  const MISSING = 'npm error code EMISSINGSIGNATUREKEY\nnpm error @radix-ui/react-separator@1.2.2 has attestations but no corresponding public key(s) can be found'
+  const MISMATCH = 'npm error code EINTEGRITY\nnpm error 1 package has an invalid registry signature'
+  const seq = (...results) => { const calls = []; return { calls, run: ({ attempt }) => { calls.push(attempt); return results[attempt - 1] ?? { status: 0, output: '' } } } }  // 多叫一次 = 回綠(弄壞的重試寫法會因此被放行、被下面逐格指名)
+  const cases = [
+    ['第一次就綠 → 綠、不重試', [{ status: 0, output: '' }], { ok: true, attempts: 1 }],
+    ['拿不到公鑰 → 重試一次後綠', [{ status: 1, output: MISSING }, { status: 0, output: '' }], { ok: true, attempts: 2, kind: 'missing-key' }],
+    ['簽章不符 → 照紅、不重試', [{ status: 1, output: MISMATCH }], { ok: false, attempts: 1, kind: 'signature' }],
+    ['拿不到公鑰兩次 → 紅(儀器失效)', [{ status: 1, output: MISSING }, { status: 1, output: MISSING }], { ok: false, attempts: 2, kind: 'missing-key' }],
+    ['拿不到公鑰、重試變簽章不符 → 紅(真紅)', [{ status: 1, output: MISSING }, { status: 1, output: MISMATCH }], { ok: false, attempts: 2, kind: 'signature' }],
+    ['沒有錯誤碼的失敗 → 照紅、不重試', [{ status: 1, output: 'npm error network socket hang up' }], { ok: false, attempts: 1, kind: 'signature' }],
+  ]
+  const problems = []
+  for (const [label, results, want] of cases) {
+    const fake = seq(...results)
+    let waited = 0
+    const got = auditSignaturesWithRetry(fake.run, { wait: () => { waited += 1 } })
+    for (const [key, value] of Object.entries(want)) if (got[key] !== value) problems.push(`${label}:${key} 得 ${got[key]}、要 ${value}`)
+    if (fake.calls.length !== got.attempts) problems.push(`${label}:實際呼叫 ${fake.calls.length} 次、回報 ${got.attempts} 次`)
+    if (waited !== (got.attempts === 2 ? 1 : 0)) problems.push(`${label}:重試前等待 ${waited} 次`)
+  }
+  // 對照組:「什麼錯都重試」的寫法會把第二次碰巧過的簽章不符放行 —— 證明上面那格「簽章不符不重試」量得出差別
+  const naive = (run) => { const a = run({ attempt: 1 }); return a.status === 0 ? { ok: true } : { ok: run({ attempt: 2 }).status === 0 } }
+  if (!naive(seq({ status: 1, output: MISMATCH }, { status: 0, output: '' }).run).ok) problems.push('對照組失效:什麼錯都重試的寫法竟然沒放行簽章不符')
+  if (auditSignaturesWithRetry(seq({ status: 1, output: MISMATCH }, { status: 0, output: '' }).run).ok) problems.push('簽章不符第二次碰巧過也不得放行')
+  return problems
+}
+
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+
+if (isMain && process.argv.includes('--selftest')) {
+  const problems = auditSignaturesSelftest()
+  if (problems.length) { console.error(`✗ npm audit signatures 重試分類的對照組失敗:\n  - ${problems.join('\n  - ')}`); process.exit(1) }
+  console.log('✓ npm audit signatures 重試分類:只有拿不到公鑰(EMISSINGSIGNATUREKEY)重試一次;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
+  process.exit(0)
+}
 
 if (isMain) {
   const RUN = process.argv.includes('--run')
@@ -152,7 +220,17 @@ if (isMain) {
     if (r.status !== 0) { console.error(`✗ ${label} 失敗(結束碼 ${r.status ?? r.error?.message})`); process.exit(1) }
   }
   npmStep('npm install', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--loglevel=error', registry])
-  npmStep('npm audit signatures', ['audit', 'signatures', registry])
+  {
+    const run = ({ attempt }) => {
+      const r = spawnSync(npm, ['audit', 'signatures', registry, ...(attempt > 1 ? ['--prefer-online'] : [])], { cwd: OUT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+      process.stdout.write(r.stdout ?? '')
+      process.stderr.write(r.stderr ?? '')
+      return { status: r.status ?? 1, output: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}` }
+    }
+    const result = auditSignaturesWithRetry(run, { wait: () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000) })
+    if (result.message) console.error(result.message)
+    if (!result.ok) process.exit(1)
+  }
   npmStep('npm audit(弱點)', ['audit', '--audit-level=high', registry])
 
   const lock = JSON.parse(readFileSync(join(REPO_ROOT, 'package-lock.json'), 'utf8'))

@@ -42,7 +42,7 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'yaml'
 import { argProblems, CHANGE_DRIVEN, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
-import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, nightlyHarnessCandidates, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 let passed = 0
@@ -226,6 +226,12 @@ for (const [list, bad] of [
   check('候選:逐支 suite 成員 + direct + core lane 的 nightlyOnly;整包 suite / 建置 lane / PR 已點名(含 npm 別名)不算', () => assert.deepEqual(got, [
     'infra/governance/test/b.test.mjs@members-suite', 'scripts/test-a.mjs@members-suite', 'scripts/test-direct.mjs@direct', 'scripts/test-night-gate.mjs@gate-meta core',
   ]))
+  check('排除清單:名單裡的拿掉;名單外的新成員預設是候選', () => {
+    const withNew = { ...inventory, suites: [{ ...inventory.suites[0], members: [...inventory.suites[0].members, 'scripts/test-brand-new.mjs'] }, inventory.suites[1]] }
+    const paths = nightlyHarnessCandidates({ inventory: withNew, nightlyOnlyPairs: ['night-gate'], ciCommandText: text, exclusions: [{ path: 'scripts/test-a.mjs', reason: 'x' }] }).map((c) => c.path)
+    assert.ok(!paths.includes('scripts/test-a.mjs'), '名單裡的沒拿掉')
+    assert.ok(paths.includes('scripts/test-brand-new.mjs'), '名單外的新成員沒成為候選')
+  })
   const closures = { 'scripts/test-a.mjs': ['scripts/test-a.mjs', 'scripts/lib/a.mjs'], 'scripts/test-direct.mjs': ['scripts/test-direct.mjs'] }
   const cands = [{ path: 'scripts/test-a.mjs' }, { path: 'scripts/test-direct.mjs' }]
   const picked = selectNightlyHarness(['scripts/lib/a.mjs', 'README.md'], cands, { closureOf: (p) => closures[p] })
@@ -242,12 +248,29 @@ for (const [list, bad] of [
     'infra/governance/test/provider-runtime-conformance.test.mjs': null,
     'scripts/test-governance-build-graph.mjs': null,
   }
-  check('真 repo:候選拿得到資料(> 20 支),161 讀回的 5 支都在候選裡', () => {
+  const beforeExclusion = nightlyHarnessCandidates({ inventory: realInventory, nightlyOnlyPairs: realPairs, ciCommandText: realText, exclusions: [] })
+  const nightlyOnly = new Map(NIGHTLY_ONLY.map((e) => [e.path, e.reason]))
+  check('真 repo:候選拿得到資料(> 20 支),161 讀回的 5 支各自是候選、或在排除清單且附理由', () => {
     assert.ok(realCands.length > 20, `候選只有 ${realCands.length} 支`)
-    for (const path of Object.keys(READBACK)) assert.ok(realCands.some((c) => c.path === path), `${path} 不在候選`)
+    for (const path of Object.keys(READBACK)) assert.ok(realCands.some((c) => c.path === path) || nightlyOnly.get(path), `${path} 既不是候選也不在排除清單`)
+  })
+  check('真 repo:排除清單每一支都附理由、而且確實是夜間才跑的成員(沒有過期項)', () => {
+    for (const { path, reason } of NIGHTLY_ONLY) {
+      assert.ok(typeof reason === 'string' && reason.length > 8, `${path} 沒有理由`)
+      assert.ok(beforeExclusion.some((c) => c.path === path), `${path} 已不是夜間才跑的成員(過期,拿掉)`)
+    }
+  })
+  check('真 repo:名字在 ci-workflow-scope「fast deterministic scope」禁列的成員一定在排除清單(禁列讀那支測試的原文,不抄)', () => {
+    const scope = readFileSync(join(ROOT, 'infra/governance/test/ci-workflow-scope.test.mjs'), 'utf8')
+    const m = /assert\.doesNotMatch\(withoutAllowedVisualAudit, \/(.+)\/\)/.exec(scope)
+    assert.ok(m, '讀不到 ci-workflow-scope.test.mjs 的禁列(量具失效)')
+    const banned = new RegExp(m[1].replace(/\\\//g, '/'))
+    const hits = beforeExclusion.filter((c) => banned.test(c.path)).map((c) => c.path)
+    assert.ok(hits.length > 0, '禁列一支都沒命中 —— 量具拿不到資料')
+    for (const path of hits) assert.ok(nightlyOnly.has(path), `${path} 名字在禁列卻不在排除清單`)
   })
   check('真 repo:harness-registry.test 已在 PR(ci.yml 點名)→ 不是候選', () => assert.ok(!realCands.some((c) => c.path === 'infra/governance/test/harness-registry.test.mjs')))
-  for (const path of Object.keys(READBACK)) {
+  for (const path of Object.keys(READBACK).filter((p) => !nightlyOnly.has(p))) {
     const own = [...footprint(new Set([path])).closure].filter((f) => f !== path).sort()
     const module = READBACK[path] ?? own[0]
     check(`真 repo:改 ${path} 閉包裡的 ${module} → 挑中;只認測試檔本身的對照組挑不到`, () => {
@@ -256,8 +279,12 @@ for (const [list, bad] of [
       assert.equal(selectNightlyHarness([module], realCands, { closureOf: (p) => [p] }).some((p) => p.path === path), false, '對照組(只認測試檔本身)竟然挑中')
     })
   }
-  // ci.yml 還沒接這一行(BL-291 剩:PR job 的準備步驟與 ci-workflow-scope「fast deterministic scope」禁 setup:playwright / setup:provider-cli 衝突,
-  // 交協調者定),這裡用合成步驟驗 CHANGE_DRIVEN:改到任何檔都列、沒改到不列
+  check('真 ci.yml:剛好一步跑 run-nightly-harness-for-changes,改到任何檔都列出它', () => {
+    const real = plan(['README.md'], steps).picked.filter((s) => s.commands.some((c) => CHANGE_DRIVEN.some((re) => re.test(c))))
+    assert.equal(real.length, 1, '真 ci.yml 應該剛好一步跑它')
+    assert.equal(real[0].job, 'verify-nightly-harness-for-changes')
+  })
+  // 合成步驟兩面:改到任何檔都列、沒改到不列
   const fakeSteps = ciSteps({ jobs: { j: { steps: [{ name: 's', run: 'node scripts/run-nightly-harness-for-changes.mjs --shard="$SHARD"' }] } } })
   check('ci-steps-for-changes:run-nightly-harness-for-changes 那一行改到任何檔都列、理由寫 BL-291', () => {
     const picked = plan(['README.md'], fakeSteps).picked
