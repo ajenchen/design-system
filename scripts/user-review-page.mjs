@@ -52,9 +52,10 @@
  *                                                               (BL-272 閘同一份量具;story 的 play 建立的狀態本來就在靜態那張裡,補拍涵蓋改到的
  *                                                               範例檔裡每一則讀者看得到的 story);範例檔改到元件時,另要求至少一張圖在範例本身
  *                                                               的框裡(lib/example-roots-probe.mjs,逐塊比、不受說明字把範例往下推影響)拍到變化;
- *                                                               改到互動當下才畫得出來的樣子(interactionOnlyChanges:hover / focus / active 變體與
- *                                                               偽類、滑過 / 聚焦事件)時,滑過類要有一張狀態圖在範例框裡拍到變化,聚焦 / 按下類沒有
- *                                                               量具。拍不到 =「靜態圖拍不到」→ 上頁並照實標,不當成看不出
+ *                                                               改到互動當下才畫得出來的樣子(interactionOnlyChanges:hover / focus / active / 點開
+ *                                                               變體與偽類、滑過 / 聚焦事件)時,滑過類要有一張狀態圖、點開類要有一張圖在範例框裡拍到
+ *                                                               變化,聚焦 / 按下類沒有量具。拍不到 =「靜態圖拍不到」→ 上頁並照實標,不當成看不出;
+ *                                                               狀態圖在範例框裡變了、靜止那張沒變 = 只在滑過時有變 → 上頁(hoverOnlyChanges,不套門檻)
  *   text-only      { skip }                                     只改註解:每個候選檔拿掉註解後跟上一個發布 tag 逐字相同(規格段落不適用 ——
  *                                                               規格的字就是內容,字變了 = 意思可能變,改列決策題)
  *
@@ -511,13 +512,15 @@ export function hoverOnlyChanges(shots, ctx, pair) {
   return out
 }
 
-// 只在互動當下才畫得出來、靜態截圖永遠拍不到的樣子(BL-329):Tailwind 的滑過 / 聚焦 / 按下變體(含 group- / peer- 與前綴鏈)、
-// CSS 裡選擇器帶 :hover / :focus* / :active 的整條規則、滑鼠與指標進出 / 聚焦失焦事件
-const TW_STATE = /(?<![\w-])(?:[\w-]+(?:\[[^\]\s]*\])?:)*(?:group-|peer-)?(?:hover|focus|focus-visible|focus-within|active)(?:\/[\w-]+)?:[^\s"'`]+/g
-const CSS_STATE_RULE = /[^{};]*:(?:hover|focus|focus-visible|focus-within|active)\b[^{};]*\{[^{}]*\}/g
+// 只在互動當下才畫得出來的樣子(BL-329):Tailwind 的滑過 / 聚焦 / 按下 / 點開變體(含 group- / peer- 與前綴鏈)、
+// CSS 裡選擇器帶 :hover / :focus* / :active / 點開狀態([data-state=open]、[aria-expanded=true])的整條規則、滑鼠與指標進出 / 聚焦失焦事件
+const TW_STATE = /(?<![\w-])(?:[\w-]+(?:\[[^\]\s]*\])?:)*(?:group-|peer-)?(?:hover|focus|focus-visible|focus-within|active|data-\[state=open\]|aria-expanded|aria-\[expanded=true\]|open)(?:\/[\w-]+)?:[^\s"'`]+/g
+const CSS_STATE_RULE = /[^{};]*(?::(?:hover|focus|focus-visible|focus-within|active)\b|\[(?:data-state=["']?open["']?|aria-expanded=["']?true["']?)\])[^{};]*\{[^{}]*\}/g
 const STATE_HANDLER = /\bon(?:Mouse(?:Enter|Leave|Over|Out)|Pointer(?:Enter|Leave|Over|Out)|Focus|Blur)\b/g
-/** 聚焦 / 按下類(同機量測沒有量具:狀態圖只有逐列滑過);其餘是滑過類。 */
+/** 聚焦 / 按下類:同機量測沒有量具(狀態圖只有逐列滑過)。 */
 const FOCUS_OR_PRESS = /focus|active|blur/i
+/** 點開類(選單 / 摺疊點開後的樣子):範例用 play 或預設打開時靜止那張拍得到,所以要「有一張圖在範例框裡拍到變化」。 */
+const OPENED = /state=open|expanded|(?<![\w-])open:/
 /**
  * 純函式:一個程式 / 樣式檔改前改後(拿掉註解)「互動當下才畫得出來」的記號,多重集合不同的那幾個(同一檔裡搬位置不算)。
  * 判不準的寫法兩邊同樣處理;多抓只會讓它上頁(靜態圖拍不到),不會漏給。
@@ -540,8 +543,8 @@ export function interactionOnlyChanges(path, baseText, headText) {
 /**
  * 這個候選有沒有一部分是靜態圖拍不到的(BL-329;M37 沒拍到 ≠ 沒變)。shots = 它量的圖(含狀態圖),每張都要在兩份量測裡。
  *   (1) 範例檔改到元件 → 至少一張(靜態或滑過狀態)要在範例框裡拍到變化(componentCapture)
- *   (2) 改到互動當下才畫得出來的樣子(interactionOnlyChanges)→ 只改滑過類的,要有一張逐列滑過的狀態圖在範例框裡拍到變化;
- *       改到聚焦 / 按下類的,同機量測沒有量具 → 一律拍不到
+ *   (2) 改到互動當下才畫得出來的樣子(interactionOnlyChanges)→ 聚焦 / 按下類:同機量測沒有量具 → 一律拍不到;
+ *       點開類:要有一張圖(靜態或狀態)在範例框裡拍到變化;滑過類:要有一張逐列滑過的狀態圖在範例框裡拍到變化
  * 回 null(拍得到)| { miss: '靜態圖拍不到:…', kind: 'example' | 'interaction' } | { unknown: '…' }(量不到框)
  */
 export function staticMissOf(candidate, shots, ctx, pair) {
@@ -554,14 +557,15 @@ export function staticMissOf(candidate, shots, ctx, pair) {
   const tokens = candidate.type === 'file' ? interactionOnlyChanges(candidate.path, ctx.readBase(candidate.path), ctx.readHead(candidate.path)) : []
   if (tokens.length) {
     const pressed = tokens.filter((t) => FOCUS_OR_PRESS.test(t))
+    const opened = tokens.filter((t) => !FOCUS_OR_PRESS.test(t) && OPENED.test(t))
+    const hovered = tokens.filter((t) => !FOCUS_OR_PRESS.test(t) && !OPENED.test(t))
     const states = shots.filter((s) => s.state)
-    const caught = !pressed.length && states.some((s) => ctx.touchShot(pair.base, pair.head, s.file).touched === true)
-    if (!caught) {
-      const why = pressed.length
-        ? `改到聚焦 / 按下當下才畫得出來的樣子(例「${pressed[0].slice(0, 60)}」;同機量測只有逐列滑過的狀態圖,沒有聚焦 / 按下的量具)`
-        : `改到滑過當下才畫得出來的樣子(例「${tokens[0].slice(0, 60)}」),${states.length ? `${states.length} 張逐列滑過的狀態圖裡沒有一張在範例框裡拍到變化` : '量的場景裡沒有逐列滑過的狀態圖'}`
-      return { kind: 'interaction', miss: `${STATIC_MISS}:${candidate.path} ${why}` }
-    }
+    const touched = (list) => list.some((s) => ctx.touchShot(pair.base, pair.head, s.file).touched === true)
+    let why = null
+    if (pressed.length) why = `改到聚焦 / 按下當下才畫得出來的樣子(例「${pressed[0].slice(0, 60)}」;同機量測只有逐列滑過的狀態圖,沒有聚焦 / 按下的量具)`
+    else if (opened.length && !touched(shots)) why = `改到點開以後才畫得出來的樣子(例「${opened[0].slice(0, 60)}」),拍到的 ${shots.length} 張裡沒有一張在範例框裡拍到變化`
+    else if (hovered.length && !touched(states)) why = `改到滑過當下才畫得出來的樣子(例「${hovered[0].slice(0, 60)}」),${states.length ? `${states.length} 張逐列滑過的狀態圖裡沒有一張在範例框裡拍到變化` : '量的場景裡沒有逐列滑過的狀態圖'}`
+    if (why) return { kind: 'interaction', miss: `${STATIC_MISS}:${candidate.path} ${why}` }
   }
   return null
 }
@@ -1146,7 +1150,7 @@ function measuredFigures(f, sameMachine, src) {
   if (f.staticMiss) {
     const what = f.staticMiss.kind === 'example'
       ? `這個範例改到了元件,但自動拍的畫面(包括逐列滑過的狀態)裡元件本身前後一樣${f.shots?.length ? ',上面的圖只拍到說明文字等其他地方的差異' : ''};改動可能要點擊、用鍵盤或其他操作才看得到`
-      : `這項改到了滑過、聚焦或按下時才出現的樣子,自動拍的畫面沒拍到${f.shots?.length ? '(上面的圖是靜止時的差異)' : ''}`
+      : `這項改到了滑過、點開、聚焦或按下時才出現的樣子,自動拍的畫面沒拍到${f.shots?.length ? '(上面的圖是拍到的其他差異)' : ''}`
     shots.push(`<p class="no-figure" data-static-miss>${STATIC_MISS}:${what},請打開預覽站操作看看。</p>`)
     src.push(`機器的「靜態圖拍不到」理由:${f.staticMiss.detail.replace(new RegExp(`^${STATIC_MISS}:`), '')}`)
   }
@@ -1649,6 +1653,9 @@ function selftest() {
     eq(interactionOnlyChanges(X, '// hover:bg-a\n<b />', '// hover:bg-b\n<b />'), [], '註解')
     eq(interactionOnlyChanges(X, '<b />', '<b onMouseEnter={f} />'), ['onMouseEnter'], '滑鼠進入事件')
     eq(interactionOnlyChanges('a.css', '.a:hover { color: red }\n.b { color: red }', '.a:hover { color: blue }\n.b { color: blue }'), ['.a:hover { color: blue }', '.a:hover { color: red }'], 'css:只算帶 :hover 的規則')
+    eq(interactionOnlyChanges(X, '<b className="data-[state=open]:bg-a" />', '<b className="data-[state=open]:bg-b aria-expanded:rotate-180" />'), ['aria-expanded:rotate-180', 'data-[state=open]:bg-a', 'data-[state=open]:bg-b'], '點開以後的樣子')
+    eq(interactionOnlyChanges('a.css', '[data-state="open"] > .c { color: red }', '[data-state="open"] > .c { color: blue }').length, 2, 'css:點開狀態的規則')
+    eq(interactionOnlyChanges(X, '<b className="data-[state=closed]:bg-a" />', '<b className="data-[state=closed]:bg-b" />'), [], '收起(預設)的樣子靜止就拍得到,不算')
     eq(interactionOnlyChanges('a.spec.md', 'hover:bg-a', 'hover:bg-b'), [], '不是程式 / 樣式檔')
   })
   t('BL-329 元件檔只改滑過樣子:沒有狀態圖拍到 → 靜態圖拍不到;靜止一樣、狀態圖拍到 → 只在滑過時有變(不套門檻);靜止也變了 → 照門檻;聚焦 → 一律上頁;只改靜止樣子 → 照舊', () => {
@@ -1672,6 +1679,10 @@ function selftest() {
     const focus = judge(files('<b className="focus-visible:ring-1" />', '<b className="focus-visible:ring-2" />'), small, small)
     eq([focus.verdict, /聚焦 \/ 按下/.test(focus.checks[0].detail)], ['show', true], '聚焦:狀態圖也拍到變化,仍沒有聚焦的量具 → 上頁')
     eq(judge(files('<b className="h-tag-sm hover:bg-a" />', '<b className="h-tag-md hover:bg-a" />'), null).verdict, 'skip', '對照組:只改靜止樣子 → 照門檻')
+    const open = files('<b className="data-[state=open]:bg-a" />', '<b className="data-[state=open]:bg-b" />')
+    const openMiss = judge(open, null)
+    eq([openMiss.verdict, /改到點開以後才畫得出來的樣子/.test(openMiss.checks[0].detail)], ['show', true], '點開:沒有一張拍到範例框裡的變化')
+    eq(judge(open, null, small).verdict, 'skip', '點開:靜止那張(例:預設打開的範例)在範例框裡拍到變化(門檻內)→ 照門檻')
   })
   t('BL-329 只在滑過時有變:靜止那張範例框一樣、狀態圖範例框不同 → 上頁(整張門檻內也一樣);靜止那張量不到框 → 上頁;狀態圖一樣 → 照門檻', () => {
     const still = paint([TEXT, COMP])
