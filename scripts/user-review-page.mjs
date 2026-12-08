@@ -11,11 +11,20 @@
  *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
  *
  * 規則正本(本檔只照做,不重述):
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:7d590f3b5120
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:7d590f3b5120
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:7d590f3b5120
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:7d590f3b5120
- * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:7d590f3b5120
+ * 接手(meta-patterns M7 子規則「接手不取代」):這份頁原本由 AI 照下面那段規則手寫,改由本檔產生骨架後,那段每一句不是機器擋
+ * (本檔 / review-page-guard.mjs 的 @implements 引文)就是 AI 仍要做(failure-class-registry.json textOnlyRules 帶 quote 的列)。
+ * @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「要你看」只放元件畫面 / 互動、範例 UI 結構有變的項目」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只放這次因新規則或新決定而畫面改變、user 還沒看過成品的項目」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「畫面沒變、照舊規則修的錯、user 看過同一張圖、同一件事第二次出現的一律不放」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字型邊緣差異由 AI 逐張自查」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「候選與分類由 `node scripts/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「查證頁 / 對照頁 / 研究頁同一條範圍」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:56d3e3e5573d
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「非寫不可的識別碼(檔名、編號、指令)緊跟中文解釋(memory 同檔 Sub-rule 1)。」 sha:56d3e3e5573d
+ * @implements-reviewed 2026-12-08: 段落加了第 6 點「頁面要有手機版面」(骨架加 viewport 與長字換行、selftest 兩面)與「整頁的字(產生器寫死的字與 AI 填的說明都算)」(產生器寫死的字還不符,BL-328 待修);原有五條引文的判定不用改
  * 決策題只從待辦正本出(governance/backlog/README.md「決策頁只從正本出題」;那份不是 canonical 檔,不寫成 @implements)。
  *
  * 排除理由(帳本條目的 reviewPage 欄;形狀由 packages/design-system/tools/changes/ledger.mjs 的 reviewPageProblems 驗,寫法見
@@ -80,7 +89,7 @@ import {
   LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, REVIEW_PAGE_SKIPS, ledgerShapeProblems, parseSpecRef, pathCovers, reviewPageProblems,
 } from '../packages/design-system/tools/changes/ledger.mjs'
 import {
-  MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, emptyAiNotes, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
+  MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, emptyAiNotes, jargonProblems, layoutProblems, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
 } from '../packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -217,6 +226,10 @@ export function coveringRows(candidate, rows) {
 }
 
 // ── 理由驗證(純函式;ctx 提供讀檔與 git 查詢)──────────────────────────────────────
+// 規格還原類(BL-328 parts 4;錨例 161 BL-303 / BL-306):依賴升版的回歸在同一版修回、畫面回到上一版,但規則句是這一版才寫進規格
+// —— spec-restored 證的是「規則上一版就有」,這類證不出(上一版沒有那句)。能證「畫面跟上一版一樣」的只有同機量測:
+// imperceptible(拍得到那個畫面或互動的場景、前後差異 ≤ 門檻)。驗不過的明細指出這條路,不另開一種不量就放行的理由。
+export const RESTORED_ROUTE = '畫面回到上一版(例:依賴升版的回歸在這版修回)要證就寫 imperceptible:同機量測拍得到那個畫面或互動的場景(scripts/visual-assertions.json)、前後差異 ≤ 門檻才不上頁;拍不到就上頁'
 /**
  * ctx = { readBase(path), readHead(path), backlog: Map<id, item>, commitsTouching(path) → [{ sha, message }] }
  * 回 { ok, detail }
@@ -253,11 +266,15 @@ export function verifyReason(reviewPage, candidate, ctx) {
     if (reviewPage.rule !== undefined) {
       // 那一段這版補了說明(例:依賴版本註記),但規則句本身沒變:規則句要逐字在那一行、也逐字在上一個發布 tag 的同一檔
       if (!String(head.split('\n')[Number(m[2]) - 1]).includes(reviewPage.rule)) return { ok: false, detail: `${reviewPage.spec} 那一行沒有規則句「${reviewPage.rule.slice(0, 40)}」` }
-      if (!base.includes(reviewPage.rule)) return { ok: false, detail: `規則句「${reviewPage.rule.slice(0, 40)}」上一個發布 tag 沒有 —— 這版新寫的規則不是「修回」` }
+      if (!base.includes(reviewPage.rule)) return { ok: false, detail: `規則句「${reviewPage.rule.slice(0, 40)}」上一個發布 tag 沒有 —— 這版新寫的規則不是「修回」;${RESTORED_ROUTE}` }
       return { ok: true, detail: `${reviewPage.spec} 的規則句相對上一個發布 tag 未變` }
     }
     const norm = normalizeProse(para)
-    if (!paragraphs(base).some((p) => normalizeProse(p) === norm)) return { ok: false, detail: `${reviewPage.spec} 所在的段落這一版改過 —— 不是照舊規則` }
+    if (!paragraphs(base).some((p) => normalizeProse(p) === norm)) {
+      const line = normalizeProse(head.split('\n')[Number(m[2]) - 1] ?? '')
+      const isNew = line && !normalizeProse(base).includes(line)
+      return { ok: false, detail: `${reviewPage.spec} 所在的段落這一版改過 —— 不是照舊規則${isNew ? `;那一行是這一版才寫的(上一個發布 tag 沒有)—— 這版新寫的規則不是「修回」;${RESTORED_ROUTE}` : ''}` }
+    }
     return { ok: true, detail: `${reviewPage.spec} 段落相對上一個發布 tag 未變` }
   }
   if (kind === 'decided') return verifyDecided(reviewPage, candidate, ctx)
@@ -803,31 +820,74 @@ export const PAGE_STYLE = [
   `@media (prefers-color-scheme:dark){:root:not([data-theme=light]){${vars(PAGE_PALETTE.dark)}}}`,
   `:root[data-theme=dark]{color-scheme:dark;${vars(PAGE_PALETTE.dark)}}`,
   `:root[data-theme=light]{color-scheme:light;${vars(PAGE_PALETTE.light)}}`,
-  'body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;background:var(--bg);color:var(--fg)}',
+  'body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;background:var(--bg);color:var(--fg);overflow-wrap:anywhere}',
+  '@media (max-width:600px){body{margin:1rem auto}section{padding:.75rem}dd{margin-left:0}}',
   'a{color:var(--link)}section{border:1px solid var(--border);border-radius:8px;padding:1rem;margin:1rem 0}dt{font-weight:600;margin-top:.5rem}.hint{color:var(--muted)}',
   '.shot{margin:1rem 0}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;margin:0}.pair img{display:block;max-width:100%;border:1px solid var(--border);border-radius:4px;background:var(--surface)}',
   'figcaption{color:var(--muted);font-size:13px;margin-top:.25rem}.no-figure{color:var(--muted)}',
+  '.source{margin-top:.75rem;color:var(--muted);font-size:13px}.source summary{cursor:pointer}.source ul{margin:.25rem 0;padding-left:1.25rem}',
 ].join('')
 
-/** 一項的量測圖(pageFigures 算的):前後兩張 + 場景名與量到的差異 %;沒有 → 一行機器理由。 */
-function measuredFigures(f, sameMachine) {
+// ── 給 user 看的字(白話;SKILL「給 user 的決策頁」第 3、6 點,BL-328)──────────────────────
+// 檔名、編號、指令、機器理由一律收進每項最後的「出處」摺疊段(<details data-review-source>);出處段以外的字由
+// review-page-guard.mjs jargonProblems 擋(發布 hook 與 --verify-page 同一支)。
+const AREA_KIND = { components: '元件', patterns: '模式', tokens: '設計變數', lib: '共用程式', explorations: '比稿' }
+/** 候選在哪(白話):元件 / 模式 / 設計變數名 + 規格某段 / 範例 / 說明頁 / 基準截圖 / 本身。 */
+export function plainWhere(c) {
+  const path = String(c?.path ?? '')
+  const m = /(?:^|\/)(components|patterns|tokens|lib|explorations)\/([^/]+)/.exec(path)
+  const shot = BASELINE.test(path) ? /components-([a-z0-9]+(?:-[a-z0-9]+)*?)--/.exec(path) : null
+  const subject = m ? `${m[2]} ${AREA_KIND[m[1]]}` : shot ? `${shot[1]} 元件` : '設計系統的共用部分'
+  if (c?.type === 'spec') return `${subject}的規格「${String(c.section ?? '').replace(/^#+\s*/, '')}」`
+  if (BASELINE.test(path)) return `${subject}的基準截圖`
+  if (DOCS_PAGE.test(path)) return `${subject}的說明頁`
+  if (STORY.test(path)) return `${subject}的範例`
+  return `${subject}本身`
+}
+/** 為什麼要你看(白話);機器的逐條理由進出處。 */
+export function plainWhy(item) {
+  const reasons = item?.reasons ?? []
+  if (reasons.some((r) => /沒有條目涵蓋它/.test(r))) return '這項改動沒有登記在這一版的改動清單裡,機器不知道它改了什麼,所以請你看一下。'
+  if (reasons.some((r) => /沒有 reviewPage 排除理由/.test(r))) return '這項改動可能改變畫面,而且沒有寫明可以不給你看的理由,所以請你看一下。'
+  if (reasons.some((r) => /這版新寫的規則不是「修回」/.test(r))) return '理由寫的是「照原本的規則修回來」,但那條規則是這一版才寫進規格的,機器證不出畫面和上一版一樣,所以請你看一下。'
+  return '有寫不用給你看的理由,但機器核對不過,所以仍請你看一下。'
+}
+/** 「沒有圖:」那一行(白話);機器原句進出處。 */
+export function plainNone(none) {
+  const raw = String(none ?? '')
+  if (raw.startsWith('沒有圖:沒有同機量測')) return '這次沒有拍改前改後的畫面來比,請直接打開預覽站看。'
+  if (raw.startsWith('沒有圖:沒有量測場景拍到')) return '自動拍照沒有拍到這個改動的畫面,請直接打開預覽站看。'
+  if (raw.startsWith('沒有圖:量到的')) return '拍到的畫面改前改後幾乎一樣(差異小到看不出來),改動可能在互動或行為上,請打開預覽站操作看看。'
+  return '改前改後的畫面這次比不了,請直接打開預覽站看。'
+}
+const sourceBlock = (lines) => `<details class="source" data-review-source><summary>出處(檔案、編號與機器紀錄)</summary><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`
+
+/** 一項的量測圖(pageFigures 算的):前後兩張 + 白話圖說(差異 %);場景名、檔名與儀器進出處(src);沒有圖 → 一行白話理由。 */
+function measuredFigures(f, sameMachine, src) {
   if (!f) return ''
   const shots = (f.shots ?? []).map((s) => {
-    const what = s.verdict === 'dimension-mismatch' ? '前後尺寸不同(量不到百分比,整張放)' : `像素差 ${s.pct}% > 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(pixelmatch 0.1,同 visual-audit.mjs)`
-    const crop = s.box && (s.box.w !== s.width || s.box.h !== s.height) ? `;裁出變了的區塊 x${s.box.x} y${s.box.y} ${s.box.w}×${s.box.h}(整張 ${s.width}×${s.height})` : ''
+    const what = s.verdict === 'dimension-mismatch' ? '改前改後的畫面大小不一樣,整張放上來' : `改前改後有 ${s.pct}% 的畫面不一樣(超過肉眼看得出來的門檻 ${PIXEL_DIFF_PCT_BUDGET}%)`
+    const cropped = s.box && (s.box.w !== s.width || s.box.h !== s.height)
+    src.push(`拍的畫面:${s.scene}(${s.file};${s.verdict === 'dimension-mismatch' ? '前後尺寸不同' : `像素差 ${s.pct}%,pixelmatch 0.1,同 visual-audit.mjs`}${cropped ? `;裁出 x${s.box.x} y${s.box.y} ${s.box.w}×${s.box.h},整張 ${s.width}×${s.height}` : ''};改前 ${String(sameMachine?.base ?? '').slice(0, 8)} 建置、改後 ${String(sameMachine?.head ?? '').slice(0, 8)} 建置)`)
     return `<figure class="shot" data-review-shot="${esc(s.file)}">
-<div class="pair"><div><p class="hint">之前(${esc(String(sameMachine?.base ?? '').slice(0, 8))} 建置)</p><img src="${s.before}" alt="之前:${esc(s.scene)}"></div><div><p class="hint">之後(${esc(String(sameMachine?.head ?? '').slice(0, 8))} 建置)</p><img src="${s.after}" alt="之後:${esc(s.scene)}"></div></div>
-<figcaption>場景 ${esc(s.scene)}:${esc(what)}${esc(crop)}</figcaption>
+<div class="pair"><div><p class="hint">改之前</p><img src="${s.before}" alt="改之前的畫面"></div><div><p class="hint">改之後</p><img src="${s.after}" alt="改之後的畫面"></div></div>
+<figcaption>${esc(what)}${cropped ? ';只截出變了的那一塊' : ''}</figcaption>
 </figure>`
   })
-  if (f.omitted?.length) shots.push(`<p class="hint" data-omitted-shots>另 ${f.omitted.length} 張也超過門檻,沒放圖(每項最多 ${FIGURES_PER_ITEM} 張、整頁 data: URI 與大小上限):${esc(f.omitted.join('、'))}</p>`)
-  if (f.none) shots.push(`<p class="no-figure" data-no-figure>${esc(f.none)}</p>`)
+  if (f.omitted?.length) {
+    shots.push(`<p class="hint" data-omitted-shots>另外 ${f.omitted.length} 個畫面也有變,頁面放不下(每項最多 ${FIGURES_PER_ITEM} 張),請到預覽站看。</p>`)
+    src.push(`沒放圖的畫面:${f.omitted.join('、')}`)
+  }
+  if (f.none) {
+    shots.push(`<p class="no-figure" data-no-figure>沒有圖:${esc(plainNone(f.none))}</p>`)
+    src.push(`機器的「沒有圖」理由:${f.none.replace(/^沒有圖:/, '')}`)
+  }
   return shots.join('\n')
 }
 
 /**
  * 產生頁面(純函式)。回 { html, ids, skeletonDigest, manifest } —— html 的標記已帶 digest;manifest = 驗頁要的部分(CLI 另補 base / version / pageSha256)。
- * figures / sameMachine = pageFigures 的結果;沒給 → 每一項寫「沒有圖:沒有同機量測」、manifest.sameMachine = null(驗頁紅:量不到不當成沒有)。
+ * figures / sameMachine = pageFigures 的結果;沒給 → 每一項寫「沒有圖:…」、manifest.sameMachine = null(驗頁紅:量不到不當成沒有)。
  */
 export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null }) {
   const ids = [...items.map((i) => i.id), ...decisions.map((d) => d.id)]
@@ -838,52 +898,59 @@ export function renderPage({ version, base, head, repo, items, decisions, settle
   const figs = (id) => (images[id] ?? []).map((im) => `<figure><img src="${esc(im.src)}" alt="${esc(im.caption ?? '')}" style="max-width:100%"><figcaption>${esc(im.caption ?? '')}</figcaption></figure>`).join('\n')
   const look = items.map((item) => {
     const es = (item.rows ?? []).map((r) => r.entry ?? {})
-    const where = item.candidates.map((c) => (c.type === 'spec' ? `${c.path}「${c.section.replace(/^#+\s*/, '')}」` : c.path))
     const backlog = [...new Set(es.flatMap((e) => e.backlog ?? []))]
     const title = es.map((e) => e.target).filter(Boolean)
     const specs = [...new Set(es.map((e) => e.spec).filter(Boolean))]
+    const where = [...new Set(item.candidates.map(plainWhere))]
+    const src = item.candidates.map((c) => (c.type === 'spec' ? `改到的檔:${c.path}「${c.section.replace(/^#+\s*/, '')}」` : `改到的檔:${c.path}`))
+    if (specs.length) src.push(`規格出處:${specs.join('、')}`)
+    if (backlog.length) src.push(`待辦編號:${backlog.join('、')}`)
+    src.push(`項目編號:${item.id}`, ...item.reasons.map((r) => `機器判斷:${r}`))
+    const shots = measuredFigures(fig[item.id], sameMachine, src)
     return `<section ${'data-review-item'}="${esc(item.id)}">
-<h3>${esc(title.length ? title.join('、') : item.id)}</h3>
+<h3>${esc(title.length ? title.join('、') : '這項改動(改動清單沒寫標題)')}</h3>
 <dl>
-<dt>在哪</dt><dd>${where.map(esc).join('<br>')}</dd>
-<dt>為什麼改</dt><dd>${es.length ? es.map((e) => esc(e.note ?? e.do ?? e.reason ?? '')).join('<br>') : '帳本沒有條目涵蓋它'}${backlog.length ? `(${esc(backlog.join('、'))})` : ''}</dd>
-<dt>規格出處</dt><dd>${specs.length ? specs.map(esc).join('<br>') : '—'}</dd>
-<dt>為什麼要你看</dt><dd>${item.reasons.map(esc).join('<br>')}</dd>
+<dt>改在哪裡</dt><dd>${where.map(esc).join('<br>')}</dd>
+<dt>為什麼改</dt><dd>${es.length ? es.map((e) => esc(e.note ?? e.do ?? e.reason ?? '')).join('<br>') : '改動清單沒有登記這一項'}</dd>
+<dt>為什麼要你看</dt><dd>${esc(plainWhy(item))}</dd>
 </dl>
-${measuredFigures(fig[item.id], sameMachine)}
+${shots}
 ${figs(item.id)}
-${note(item.id, '改前 / 改後各是什麼(每張「之後」圖附量到的數字對規則,【AI 推導】註明出處)')}
+${note(item.id, '請寫:改之前是什麼樣子、改之後是什麼樣子;有圖的話寫量到的數字對照規則(自己推的加註【AI 推導】)')}
+${sourceBlock(src)}
 </section>`
   }).join('\n')
   const decide = decisions.map((d) => `<section ${'data-review-item'}="${esc(d.id)}">
 <h3>${esc(d.title)}</h3>
-<dl><dt>待辦</dt><dd>${esc(d.id)}(${esc(d.kind)}${d.askUser ? ',askUser' : ''})</dd>
-<dt>user 原話</dt><dd>${(d.source ?? []).map((s) => `${esc(s.date)}「${esc(s.quote)}」`).join('<br>') || '—'}</dd></dl>
+<dl><dt>你說過的話</dt><dd>${(d.source ?? []).map((s) => `${esc(s.date)}「<span data-user-quote>${esc(s.quote)}</span>」`).join('<br>') || '(待辦裡沒有記到原話)'}</dd></dl>
 ${figs(d.id)}
-${note(d.id, '選項(附原話、前後圖;先過 Sub-rule 6 四道篩)')}
+${note(d.id, '請寫選項:每個選項做了會怎樣、推薦哪一個、為什麼(先確認這題真的需要你決定)')}
+${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`])}
 </section>`).join('\n')
-  // 已定案、下一版做:每項一行 = 標題 + user 原話逐字 + 目標版(待辦標題裡的「目標 x.y.z」;沒寫照實寫)
+  // 已定案、下一版做:每項一行 = 標題 + user 原話逐字 + 預定版(待辦標題裡的「目標 x.y.z」;沒寫照實寫);編號進出處
   const done = settled.map((d) => {
     const answer = userAnswer(d)
     const target = /目標\s*(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/.exec(d.title ?? '')?.[1]
-    return `<li data-settled-item="${esc(d.id)}">${esc(d.id)} ${esc(d.title)} —— user ${esc(answer?.date ?? '')}「${esc(answer?.quote ?? '')}」—— 目標版:${esc(target ?? '待辦標題沒寫')}</li>`
+    return `<li data-settled-item="${esc(d.id)}">${esc(d.title)} —— 你 ${esc(answer?.date ?? '')} 說「<span data-user-quote>${esc(answer?.quote ?? '')}</span>」—— 預定在 ${esc(target ?? '(待辦標題沒寫哪一版)')} 做${sourceBlock([`待辦編號:${d.id}`])}</li>`
   }).join('\n')
   const empty = !items.length && !decisions.length
   const draft = `<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="${REVIEW_PAGE_FORMAT};repo=${esc(repo)};head=${esc(head)};digest=">
 <title>${esc(version)} 檢視頁</title>
 <style>${PAGE_STYLE}</style>
 </head><body>
 <h1>${esc(version)} 檢視頁</h1>
-<p>差異範圍:${esc(base)} → ${esc(head.slice(0, 12))}。項目由 scripts/user-review-page.mjs 從差異算出,只放排除理由驗不過或沒寫的項目。</p>
-${preview ? `<p>預覽站:<a href="${esc(preview)}">${esc(preview)}</a></p>` : ''}
+<p>這一頁只放這一版(和上一版 ${esc(base)} 相比)需要你決定、或需要你用眼睛看一下的改動;不用給你看的,機器已經先濾掉。</p>
+${preview ? `<p><a href="${esc(preview)}">打開預覽站</a></p>` : ''}
 <h2>要你決定</h2>
 ${decide || '<p>沒有。</p>'}
 <h2>要你看</h2>
 ${look || '<p>沒有。</p>'}
 ${done ? `<h2>已定案、下一版做</h2>\n<p>這一版的相關改動不再列進「要你看」:你已經答過,改由下列待辦在下一版做。</p>\n<ul>\n${done}\n</ul>` : ''}
 ${empty ? '<p>這一版沒有要你看或決定的項目;看過預覽站沒問題,說「發版」即可。</p>' : ''}
+${sourceBlock([`比較範圍:${base} → ${head.slice(0, 12)}`, `預覽站:${preview || '(沒給)'}`, '產生這一頁的程式:scripts/user-review-page.mjs(從差異算出,只放排除理由驗不過或沒寫的項目)'])}
 </body></html>
 `
   const digest = skeletonDigest(draft)
@@ -1064,6 +1131,12 @@ function selftest() {
     eq(verdicts({ skip: 'spec-restored', spec: `${SPEC_PATH}:9` }).tsx, 'show', '尺寸段改過')
     eq(verdicts({ skip: 'spec-restored', spec: `${SPEC_PATH}:4` }).tsx, 'show', '空行')
     eq(verdicts({ skip: 'spec-restored', spec: `${SPEC_PATH}:9`, rule: '高 28。' }).tsx, 'show', '規則句這版才有')
+    // 規格還原類(BL-328 parts 4):規則句這版才寫 → 上頁,明細指出同機量測那條路,頁上白話說明(不是「沒寫理由」)
+    const fresh = classify({ candidates: cands, rows: rowsWith({ skip: 'spec-restored', spec: `${SPEC_PATH}:9` }), ctx: ctx() }).items.find((i) => i.candidates.some((c) => c.path === TSX))
+    eq(Boolean(fresh?.reasons.some((r) => r.includes(RESTORED_ROUTE))), true, '明細指出同機量測那條路')
+    eq(plainWhy(fresh).includes('這一版才寫進規格'), true, '頁上白話:規則這版才寫')
+    eq(classify({ candidates: cands, rows: rowsWith({ skip: 'spec-restored', spec: `${SPEC_PATH}:5` }), ctx: ctx() }).items.flatMap((i) => i.reasons).some((r) => r.includes(RESTORED_ROUTE)), false, '照舊規則驗得過的不帶這句')
+    eq(plainWhy({ reasons: ['條目沒有 reviewPage 排除理由'] }).includes('沒有寫明可以不給你看的理由'), true, '沒寫理由另一句')
     eq(verdicts({ skip: 'spec-restored', spec: `${SPEC_PATH}:5`, rule: 'Esc 只關最內層' }).tsx, 'skip', '規則句未變')
   })
   t('規格段落:引同檔的規則句 / 指回規則段 → 不上頁;新段落沒指回 / 有【AI 推導】→ 上頁', () => {
@@ -1114,7 +1187,7 @@ function selftest() {
     eq(verdicts({ skip: 'asked', backlog: B8 }, without({ userHold: { date: '2026-12-07', quote: '先不做' } })).tsx, 'show', '暫緩的')
     eq(verdicts({ skip: 'asked', backlog: B8 }, without({ kind: 'engineering' })).tsx, 'show', '不是 user 類')
     const settledPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [], settled: [backlog.get(B8)], preview: '' }).html
-    eq(settledPage.includes('<h2>已定案、下一版做</h2>') && settledPage.includes('「可以照你建議，但是b其實也是可以在選單出現移動的選項同時 disable並在hover選原因吧？所以沒啥代價？」') && settledPage.includes('目標版:9.9.10'), true, '頁面一行:標題 + 原話逐字 + 目標版')
+    eq(settledPage.includes('<h2>已定案、下一版做</h2>') && settledPage.includes('「<span data-user-quote>可以照你建議，但是b其實也是可以在選單出現移動的選項同時 disable並在hover選原因吧？所以沒啥代價？</span>」') && settledPage.includes('預定在 9.9.10 做'), true, '頁面一行:標題 + 原話逐字 + 目標版')
     eq(renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [], preview: '' }).html.includes('已定案'), false, '沒有已定案就不出這一區')
     eq(reviewPageProblems({ skip: 'asked', backlog: B5, quote: 'x' }, 'r').length > 0, true, '多欄位')
   })
@@ -1284,7 +1357,7 @@ function selftest() {
     eq([f.shots[0].before.startsWith('data:image/png;base64,'), f.shots[0].after.startsWith('data:image/png;base64,'), f.shots[0].pct], [true, true, 0.502], '前後兩張內嵌、差異 %')
     const page = render(items, sm)
     eq(probs(page), [], '有圖 → 綠')
-    eq(/<figcaption>場景 design-system-components-x--a:像素差 0\.502%/.test(page.html), true, '圖說寫場景名與差異 %')
+    eq(/<figcaption>改前改後有 0\.502% 的畫面不一樣/.test(page.html) && /<details[^>]*data-review-source[^>]*>[\s\S]*拍的畫面:design-system-components-x--a/.test(page.html), true, '圖說白話寫差異 %、場景名在出處')
     // 拿掉圖(產生器退化:量到差異卻沒放)→ 紅並指名;手動從頁上刪 → 也紅;補回 → 綠
     const noFig = render(items, { ...sm, figures: { '9.9.9/x': { ...f, shots: [] } } })
     const p1 = probs(noFig)
@@ -1345,6 +1418,21 @@ function selftest() {
       if (!probs(pg).some((p) => p.includes('不支援深色') && p.includes(what))) throw new Error(`拿掉 ${what} 沒紅`)
     }
     if (!probs(restyle(PAGE_STYLE.replace('color:var(--fg)', 'color:#1f2328'))).some((p) => p.includes('寫死色值'))) throw new Error('寫死字色沒紅')
+    // 白話(SKILL「給 user 的決策頁」第 3、6 點,BL-328):產生器的頁(候選帶路徑、編號、場景名)出處段以外沒有術語;
+    // 產生器退化把路徑放回「改在哪裡」→ 紅;AI 在說明區塊寫術語 → 紅;user 原話裡的路徑照錄 → 不紅(兩面)
+    eq(jargonProblems(page.html), [], '產生器的字白話(出處段以外)')
+    const rejig = (html1) => { const h0 = html1.replace(/;digest=[0-9a-f]+"/, ';digest="'); const dg = skeletonDigest(h0); return { html: h0.replace(';digest="', `;digest=${dg}"`), manifest: { ...page.manifest, skeletonDigest: dg } } }
+    if (!probs(rejig(page.html.replace('<dt>改在哪裡</dt><dd>', '<dt>改在哪裡</dt><dd>packages/design-system/src/components/X/x.tsx '))).some((p) => p.includes('檔案路徑'))) throw new Error('路徑放回出處段以外沒紅')
+    if (!probs({ html: page.html.replace(/(<!--ai-note:9\.9\.9\/x-->)[\s\S]*?(<!--\/ai-note:9\.9\.9\/x-->)/, '$1<p>reviewPage 沒寫</p>$2'), manifest: page.manifest }).some((p) => p.includes('工程術語'))) throw new Error('說明區塊寫術語沒紅')
+    eq(jargonProblems(rejig(page.html.replace('<dt>為什麼要你看</dt>', '<dt>你說過的話</dt><dd>「<span data-user-quote>scripts/a/b.mjs 怎麼了</span>」</dd><dt>為什麼要你看</dt>')).html), [], 'user 原話裡的路徑照錄')
+    // 手機版面(SKILL「給 user 的決策頁」第 6 點,BL-328):產生器的頁有 viewport 與長字換行;拿掉任一 → 紅(兩面)
+    eq(layoutProblems(page.html), [], '產生器的手機版面')
+    if (!probs(restyle(PAGE_STYLE.replace(';overflow-wrap:anywhere', ''))).some((p) => p.includes('沒有手機版面') && p.includes('overflow-wrap'))) throw new Error('拿掉長字換行沒紅')
+    {
+      const html0 = page.html.replace(/<meta name="viewport"[^>]*>\n/, '').replace(/;digest=[0-9a-f]+"/, ';digest="')
+      const dg = skeletonDigest(html0)
+      if (html0.includes('name="viewport"') || !probs({ html: html0.replace(';digest="', `;digest=${dg}"`), manifest: { ...page.manifest, skeletonDigest: dg } }).some((p) => p.includes('沒有手機版面') && p.includes('viewport'))) throw new Error('拿掉 viewport 沒紅')
+    }
     // 對比:每組字色 / 連結 / 次要字對底色 ≥ 4.5:1(WCAG 1.4.3)
     const lum = (hex) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] }
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
