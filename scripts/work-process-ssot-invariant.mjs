@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:3e48a5985d19
- * @implements-reviewed 2026-12-08: 住處這版在「合回點」加了「每版推最後一輪前做一次目標覆蓋核對」一段並升 v12;仍是多包 / 多步工作流程的唯一住處,本檔 W1–W6 的判定不用改
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:6e519bf93ee9
+ * @implements-reviewed 2026-12-08: 住處 v13 在第 7 點例外加「與合回點的 `scripts/merge-point.mjs`」、「合回點」加一段「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿」(BL-321);仍是多包 / 多步工作流程的唯一住處,新引用路徑照 W 系列查存在,本檔 W1–W6 的判定不用改
  * @implements packages/design-system/ds-canonical/rules/work-process.md#迭代 「本檔每次載入、啟動面都指向、別處不重述、已退場說法不回流、引用路徑存在、「依據」段的數字在證據檔逐字出現。」 sha:75b37d83d257
  * @gate-contract
  *   保證: 多包 / 多步工作流程只有一個住處 packages/design-system/ds-canonical/rules/work-process.md,而且它每次對話都載入
