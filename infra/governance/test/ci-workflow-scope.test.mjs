@@ -55,7 +55,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 提示性(刻意不在下面的 fan-in needs 裡:base 的驗證程式不認得候選之後才登記的形狀,放進必過會自鎖),形狀由 audit-workflow-security 的 WF-BASE-VERIFIER 守。
   // 2026-12-04(BL-168 第 0 項):verify-browser-datatable-baseline(新 job,DataTable 逐像素基準對照閘,六片 matrix;成本實測在 ci.yml 該 job 檔頭)。
   // 2026-12-07(BL-279):hooks-ci-replay(新 job,六片 matrix,上限 15;三片時上端 16.8 分會超過):會擋的 hook 在 PR 上對 DS 樹全樹重播 + PR 新增檔的新檔重播;分片換算寫在 scripts/hook-ci-replay-invariant.mjs 檔頭「耗時」。
-  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['container-closed-git', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'verify', 'verify-authority-candidate', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-static'])
+  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['container-closed-git', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'verify', 'verify-authority-candidate', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-nightly-harness-for-changes', 'verify-static'])
   assert.equal(workflow.jobs.verify.name, 'Verify(tsc + tests + compile + build)')
   assert.equal(workflow.jobs['verify-authority-candidate'].if, "github.event_name == 'pull_request'")
   assert.equal(workflow.jobs['verify-authority-candidate'].needs ?? null, null)
@@ -65,7 +65,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-09-21:hooks-linux 進 fan-in。先前它**既不在 needs、也不是 required check** ——
   // 發版同意 hook 的整套端對端測試(17 格)全紅也擋不住合併與發版,等於那道防線沒有機械面。
   // 原註解說「它留在 verify 之外,讓 hook 失敗讀起來就是 hook 失敗」—— 可讀性不該用「不把關」換。
-  assert.deepEqual([...workflow.jobs.verify.needs].sort(), ['container-closed-git', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-static'])
+  assert.deepEqual([...workflow.jobs.verify.needs].sort(), ['container-closed-git', 'governance-control-plane', 'hooks-ci-replay', 'hooks-linux', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-nightly-harness-for-changes', 'verify-static'])
   // 解析器只留 runSha256 與 env(不留 run 原文):上游 result 必須經 env 進來,再由原始文字驗它們全部 = success 才過。
   const fanInEnv = JSON.stringify(workflow.jobs.verify.steps[0].env)
   // 2026-09-11:兩個 DataTable job 的上限 15 → 25。那天 `verify-browser-datatable` 跑到 15.4 分被砍掉
@@ -442,8 +442,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 32 不變 / 31 → 32(2026-12-03,BL-214 (C)):verify-browser-range-latest(新 job;原始碼 harness,不建 storybook,只裝 chromium)。
   // 32 不變 / 32 → 33(2026-12-04,BL-114):verify-browser-film(新 job;不建 build:lib / storybook —— 影片技能的實拍頁是自帶的靜態頁,不讀 DS 建置);0.1.0-beta.160 合回點 2 與上一行的 verify-browser-range-latest 疊加,兩包各自寫 31 → 32。
   // 32 → 34 / 33 → 34(2026-12-04,BL-168 第 0 項):verify-browser-datatable-baseline —— 自己的 storybook 與參考建置(main)各一份(準備步驟與 -pinned 逐字相同),chromium 一次。
+  // 34 不變 / 34 → 35(2026-12-08,BL-291):verify-nightly-harness-for-changes(新 job;夜間才跑的 harness 測試依改動挑選,不建 storybook,只裝 chromium)。
   assert.equal((source.match(/npm run build-storybook/g) ?? []).length, 34)
-  assert.equal((source.match(/playwright install chromium/g) ?? []).length, 34)
+  assert.equal((source.match(/playwright install chromium/g) ?? []).length, 35)
   // 2026-09-25:**必需瀏覽器的 lane**。裝了 Chromium 跑閘的 job 裡起不了瀏覽器 = 這個 job 壞了;
   // 共用政策(scripts/lib/launch-browser.mjs exitOnBrowserLaunchFailure)只有在 GOVERNANCE_BROWSER_REQUIRED=1 時
   // 才 exit 非 0,未宣告就印 SKIPPED-ENV、exit 0 —— 整批閘靜默通過(M37:沒量到被讀成沒發生)。
@@ -521,7 +522,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 31 → 32(2026-12-03):verify-browser-range-latest(新 job,BL-214 (C))。
   // 32 → 33(2026-12-04,BL-114):verify-browser-film(新 job,產品宣傳影片技能實拍;0.1.0-beta.160 合回點 2 與 verify-browser-range-latest 疊加)。
   // 33 → 34(2026-12-04):verify-browser-datatable-baseline(新 job,BL-168 第 0 項)。
-  assert.equal(browserJobs.length, 34,'宣告必需瀏覽器的 job 數必須等於裝 Chromium 的 job 數')
+  // 34 → 35(2026-12-08,BL-291):verify-nightly-harness-for-changes(新 job;子行程照夜間拿掉這個宣告,見該 job 檔頭)。
+  assert.equal(browserJobs.length, 35,'宣告必需瀏覽器的 job 數必須等於裝 Chromium 的 job 數')
   assert.match(jobBlock('verify-static'), /\n\s+npm run test:launch-browser\n/, '「起不了瀏覽器」政策的兩面對照必須在沒有瀏覽器的 verify-static 跑')
   // 2026-10-14(待辦總帳 G10):拆出來的 job 準備步驟(簽出 / Node / 安裝 / build:lib / build-storybook)必須與原 job 逐字相同 ——
   // 量到的時間才能互相比較,拆完也不會有一半在不同的環境跑。比的是 steps 從開頭到 build-storybook 那一步(含)的原始文字。
@@ -585,6 +587,23 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.doesNotMatch(commands, /npm run build:lib|npm run build-storybook/, 'verify-browser-range-latest 的閘全走原始碼 harness,不得建 build:lib / storybook')
     assert.equal(installSteps('verify-browser-range-latest'), installSteps('verify-browser-overlay'), 'verify-browser-range-latest 的準備步驟(到安裝為止)必須與 verify-browser-overlay 逐字相同')
     assert.match(commands, /^\s*node scripts\/ds-range-latest-root\.mjs --out="\$RUNNER_TEMP\/range-latest" --run(?: --jobs=\d+)?\s*$/m, '範圍內最新依賴的 job 必須造樹並跑整條 lane(--run)')
+    // 2026-12-08(BL-323):上面那一行帶 $RUNNER_TEMP,本機清單工具標「只在 CI」;歸類那一項另在必過的靜態 job 跑一行不帶 CI 變數的 --check,本機清單列得到
+    const staticCommands = jobBlock('verify-static').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+    assert.match(staticCommands, /^\s*node scripts\/ds-range-latest-root\.mjs --check\s*$/m, 'verify-static 必須跑 ds-range-latest-root.mjs --check(本機清單才列得到 lane 歸類;BL-323)')
+    assert.match(staticCommands, /^\s*node scripts\/ds-range-latest-root\.mjs --selftest\s*$/m, 'verify-static 必須跑 ds-range-latest-root.mjs --selftest(npm audit signatures 重試分類的兩面;BL-344)')
+    // 2026-12-08(BL-290):含相依、壓縮後的大小在 PR 量(排程同一條指令);要在根目錄 build 之後(app 入口 dist/assets 才在)
+    assert.match(staticCommands, /^\s*npx --no-install size-limit\s*$/m, 'verify-static 必須跑 size-limit(BL-290:超限在 PR 就紅,不等排程)')
+    assert.ok(staticCommands.indexOf('npx --no-install size-limit') > staticCommands.indexOf('npm run --silent build\n'), 'size-limit 要排在根目錄 build 之後(DS bundle / CSS 兩項量 dist/assets)')
+  }
+  // 2026-12-08(BL-291):夜間才跑的 harness 測試依改動挑選進 PR —— 守「快、確定性」界線:不裝 provider CLI、不跑 setup:playwright(--with-deps),
+  // Chromium 用瀏覽器 job 同一步;每格帶 --shard,matrix 剛好 0/n … (n−1)/n(上方迴圈驗)
+  {
+    const id = 'verify-nightly-harness-for-changes'
+    const commands = jobBlock(id).split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+    assert.doesNotMatch(commands, /setup:provider-cli|setup:playwright|test:governance-harnesses|build-storybook/, `${id} 不得裝 provider CLI / 跑 setup:playwright / harness 執行器 / 建 storybook`)
+    assert.ok(loadYaml(source).jobs[id].steps.some((s) => !s.if && (s.run ?? '').trim() === CHROMIUM_INSTALL_RUN), `${id} 的 Chromium 用瀏覽器 job 同一步安裝`)
+    assert.match(commands, /^\s*run: node scripts\/run-nightly-harness-for-changes\.mjs --shard="\$SHARD"\s*$/m, `${id} 每格跑 run-nightly-harness-for-changes.mjs --shard="$SHARD"`)
+    assert.ok(Array.isArray(loadYaml(source).jobs[id].strategy?.matrix?.shard), `${id} 要有 shard matrix`)
   }
   // 2026-11-26(閘普查 A#1–#3 / B-C5–C7):帶 --shard 的閘把「只做一次的事」(基準 = 一趟完整判定、靜態覆蓋、整支只在第 0 片跑)交給
   // k = 0 那一格。所以每個 shard matrix 必須剛好是 0/n … (n−1)/n:少了 0/n,那些事整個 CI 都沒人做,而每格照樣綠(M37「沒失敗 ↔ 過了」)。

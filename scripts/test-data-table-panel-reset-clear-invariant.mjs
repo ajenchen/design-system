@@ -9,5 +9,7 @@
 // 2026-12-06(BL-055 夜間第一次讀回):突變長到 52 個,第 0/2 片在 core lane 10 分上限被終止;改成與 CI 同切法的第 0/5 片
 // (PR run 47612195089 同一片 4.4 分)。
 import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
+import { ciShardCount } from './lib/ci-shard-count.mjs'
 
-runGateSelftestMeta('scripts/data-table-panel-reset-clear-invariant.mjs', { selftestArgs: ['--selftest', '--shard=0/5'] })
+// 分母由 ci.yml matrix 推導(BL-291;原寫死 0/5)
+runGateSelftestMeta('scripts/data-table-panel-reset-clear-invariant.mjs', { selftestArgs: ['--selftest', `--shard=0/${ciShardCount('scripts/data-table-panel-reset-clear-invariant.mjs')}`] })

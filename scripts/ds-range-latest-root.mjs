@@ -7,7 +7,7 @@
  *        而且每支真的量這棵樹(認 `--root=`),這棵樹過了 registry 簽章與高風險弱點稽核。
  *   紅: lane 任一支閘紅 / 儀器失效 / 逾時(每支上限預設 600 秒,砍掉記紅)→ exit 1 並指名那一支;用到 harness 的新閘不在 lane 也不在
  *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;`npm install` /
- *        `npm audit signatures` / `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
+ *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
  *        floating-ui)→ exit 1。兩面對照(2026-12-03 本機,規格核對報告 select-calendar-review.md):同一棵範圍內最新樹換成修前原始碼
  *        (b70c5f2d5)→ overlay-cover-anchor 只紅 V-clip-top-row、calendar-outside-dismiss 紅 7 列;歸類檢查拿複製的 scripts 加一支沒歸類的
  *        harness 閘 → 指名那一支。
@@ -105,8 +105,99 @@ export function laneClassificationProblems(scriptsDir = join(REPO_ROOT, 'scripts
   return problems
 }
 
+/**
+ * `npm audit signatures` 失敗的分類與唯一一種重試(BL-344,2026-12-08)。
+ * 可以重試一次的只有「拿不到金鑰」這一類(儀器取不到資料,不是套件簽章壞了),兩種形狀:
+ *   (1) EMISSINGSIGNATUREKEY(「<套件> has attestations but no corresponding public key(s) can be found」):0.1.0-beta.161 第 23 輪
+ *       check run 146665980740 的 @radix-ui/react-separator@1.2.2;同版本前一輪綠、本機 npm 11.9.0 / 11.19.0 驗過 8 個套件全過;最近 62 次這個 job 只出現這 1 次。
+ *   (2) 取金鑰時的網路錯:TUF_REFRESH_METADATA_ERROR / TUF_DOWNLOAD_TARGET_ERROR,或網路錯(ECONNRESET / ETIMEDOUT / EAI_AGAIN / socket hang up / 5xx …)
+ *       而且輸出指得出是取金鑰的網址(registry 的 /-/npm/v1/keys 或 Sigstore TUF 的 tuf-repo-cdn.sigstore.dev)。取套件資料 / 證明時的網路錯不在這一類,照紅。
+ * 取金鑰的路徑(2026-12-08 讀 npm 11.9.0 原始碼查證:lib/utils/verify-signatures.js setKeys、@sigstore/tuf dist/index.js / target.js、pacote lib/registry.js):
+ *   每次執行先 initTUF → client.refresh()(線上更新 TUF 中繼資料,forceCache 預設 false;快取在 npm cache 的 _tuf),再取 target `registry.npmjs.org/keys.json`;
+ *   只有 TUF_FIND_TARGET_ERROR 才退回 registry 的 /-/npm/v1/keys(走 npm-registry-fetch 的 HTTP 快取),其他 TUF 錯與 keys API 的網路錯一律丟出、整次失敗。
+ *   金鑰清單是空的(退回的 keys API 回 400 / 404)或沒有證明用的 keyid → pacote 對有證明的套件丟 EMISSINGSIGNATUREKEY。
+ *   重試加 --prefer-online:TUF 本來每次都線上更新,這個旗標只影響退回的 keys API 與套件資料 / 證明的 HTTP 快取 —— 不採用快取裡可能過期的回應;判準不變。
+ * 重試:隔 5 秒、同一棵樹、重試一次;仍要每個簽章與證明都對得上。簽章 / 證明對不上(invalid / missing registry signature、invalid attestation、
+ * EINTEGRITYSIGNATURE、EATTESTATIONVERIFY、EEXPIREDSIGNATUREKEY)與其他錯一律照紅、不重試;重試後仍紅照紅。
+ * 訊息分「拿不到金鑰(儀器失效)」「簽章 / 證明對不上(真紅)」「其他錯誤」三種。兩面對照組在 --selftest(verify-static 每個 PR 跑)。
+ */
+const MISSING_KEY = /\bEMISSINGSIGNATUREKEY\b/
+const KEY_FETCH_TUF = /\bTUF_(?:REFRESH_METADATA|DOWNLOAD_TARGET)_ERROR\b/
+const NETWORK_ERROR = /\b(?:ECONNRESET|ETIMEDOUT|ESOCKETTIMEDOUT|EAI_AGAIN|ENOTFOUND|ECONNREFUSED|EPIPE|E50[0234])\b|socket hang up|request to \S+ failed/
+const KEY_ENDPOINT = /\/-\/npm\/v1\/keys\b|tuf-repo-cdn\.sigstore\.dev/
+const SIGNATURE_VERDICT = /\b(?:invalid|missing) registry signatures?\b|\binvalid attestations?\b|\b(?:EINTEGRITYSIGNATURE|EATTESTATIONVERIFY|EEXPIREDSIGNATUREKEY)\b/
+/** 'missing-key'(拿不到金鑰,可重試一次)/ 'signature'(簽章 / 證明對不上)/ 'other'(其他錯誤)。簽章判定優先:同一份輸出兩者都有就照真紅。 */
+export function classifyAuditSignaturesFailure(output = '') {
+  if (SIGNATURE_VERDICT.test(output)) return 'signature'
+  if (MISSING_KEY.test(output)) return 'missing-key'
+  if (KEY_FETCH_TUF.test(output) || (NETWORK_ERROR.test(output) && KEY_ENDPOINT.test(output))) return 'missing-key'
+  return 'other'
+}
+const FAILURE_MESSAGE = {
+  'missing-key': (status, again) => `✗ npm audit signatures ${again ? '重試後仍' : ''}拿不到驗證用的金鑰(EMISSINGSIGNATUREKEY 或取金鑰網路錯;結束碼 ${status})—— 儀器失效,紅,不放行`,
+  signature: (status) => `✗ npm audit signatures 簽章 / 證明對不上(結束碼 ${status})—— 真紅,不重試`,
+  other: (status) => `✗ npm audit signatures 失敗(結束碼 ${status}):不是簽章判定、也不是取金鑰 —— 照紅、不重試(看上面 npm 的錯誤碼)`,
+}
+export function auditSignaturesWithRetry(run, { wait = () => {} } = {}) {
+  const first = run({ attempt: 1 })
+  if (first.status === 0) return { ok: true, attempts: 1, kind: null, message: null }
+  const firstKind = classifyAuditSignaturesFailure(first.output ?? '')
+  if (firstKind !== 'missing-key') return { ok: false, attempts: 1, kind: firstKind, message: FAILURE_MESSAGE[firstKind](first.status, false) }
+  wait()
+  const second = run({ attempt: 2 })
+  if (second.status === 0) {
+    return { ok: true, attempts: 2, kind: 'missing-key', message: '⚠ npm audit signatures 第一次拿不到驗證用的金鑰(EMISSINGSIGNATUREKEY 或取金鑰網路錯,儀器當下取不到資料);隔 5 秒以 --prefer-online 重試,全部簽章與證明驗過' }
+  }
+  const kind = classifyAuditSignaturesFailure(second.output ?? '')
+  return { ok: false, attempts: 2, kind, message: FAILURE_MESSAGE[kind](second.status, true) }
+}
+
+/** --selftest:重試分類的兩面對照(不連網;run 是注入的假 npm,輸出照 npm 11.9.0 原始碼的字樣)。回失敗清單。 */
+export function auditSignaturesSelftest() {
+  const MISSING = 'npm error code EMISSINGSIGNATUREKEY\nnpm error @radix-ui/react-separator@1.2.2 has attestations but no corresponding public key(s) can be found'
+  const KEYS_API_NET = 'npm warn audit Fetching verification keys using TUF failed.  Fetching directly from https://registry.npmjs.org/.\nnpm error code ECONNRESET\nnpm error network request to https://registry.npmjs.org/-/npm/v1/keys failed, reason: socket hang up'
+  const TUF_NET = 'npm error code TUF_REFRESH_METADATA_ERROR\nnpm error error refreshing TUF metadata'
+  const MISMATCH = 'audited 8 packages in 1s\n\n1 package has an invalid registry signature:\n\n@radix-ui/react-separator@1.2.2 (https://registry.npmjs.org/)\n\nSomeone might have tampered with this package since it was published on the registry!'
+  const PACKUMENT_NET = 'npm error code ECONNRESET\nnpm error network request to https://registry.npmjs.org/@radix-ui%2freact-separator failed, reason: socket hang up'
+  const seq = (...results) => { const calls = []; return { calls, run: ({ attempt }) => { calls.push(attempt); return results[attempt - 1] ?? { status: 0, output: '' } } } }  // 多叫一次 = 回綠(弄壞的重試寫法會因此被放行、被下面逐格指名)
+  const cases = [
+    ['第一次就綠 → 綠、不重試', [{ status: 0, output: '' }], { ok: true, attempts: 1 }],
+    ['拿不到公鑰 → 重試一次後綠', [{ status: 1, output: MISSING }, { status: 0, output: '' }], { ok: true, attempts: 2, kind: 'missing-key' }],
+    ['取金鑰網路錯(keys API socket hang up)→ 重試一次後綠', [{ status: 1, output: KEYS_API_NET }, { status: 0, output: '' }], { ok: true, attempts: 2, kind: 'missing-key' }],
+    ['取金鑰網路錯(TUF 中繼資料更新失敗)→ 重試一次後綠', [{ status: 1, output: TUF_NET }, { status: 0, output: '' }], { ok: true, attempts: 2, kind: 'missing-key' }],
+    ['簽章不符 → 照紅(真紅)、不重試', [{ status: 1, output: MISMATCH }], { ok: false, attempts: 1, kind: 'signature' }],
+    ['拿不到公鑰兩次 → 紅(儀器失效)', [{ status: 1, output: MISSING }, { status: 1, output: MISSING }], { ok: false, attempts: 2, kind: 'missing-key' }],
+    ['取金鑰網路錯兩次 → 紅(儀器失效)', [{ status: 1, output: KEYS_API_NET }, { status: 1, output: KEYS_API_NET }], { ok: false, attempts: 2, kind: 'missing-key' }],
+    ['拿不到公鑰、重試變簽章不符 → 紅(真紅)', [{ status: 1, output: MISSING }, { status: 1, output: MISMATCH }], { ok: false, attempts: 2, kind: 'signature' }],
+    ['簽章不符又帶網路字樣 → 照真紅、不重試(簽章判定優先)', [{ status: 1, output: `${MISMATCH}\n${KEYS_API_NET}` }], { ok: false, attempts: 1, kind: 'signature' }],
+    ['取套件資料的網路錯(不是取金鑰)→ 其他錯誤、照紅不重試', [{ status: 1, output: PACKUMENT_NET }], { ok: false, attempts: 1, kind: 'other' }],
+  ]
+  const problems = []
+  for (const [label, results, want] of cases) {
+    const fake = seq(...results)
+    let waited = 0
+    const got = auditSignaturesWithRetry(fake.run, { wait: () => { waited += 1 } })
+    for (const [key, value] of Object.entries(want)) if (got[key] !== value) problems.push(`${label}:${key} 得 ${got[key]}、要 ${value}`)
+    if (fake.calls.length !== got.attempts) problems.push(`${label}:實際呼叫 ${fake.calls.length} 次、回報 ${got.attempts} 次`)
+    if (waited !== (got.attempts === 2 ? 1 : 0)) problems.push(`${label}:重試前等待 ${waited} 次`)
+    if (!got.ok && !/儀器失效|真紅|其他錯誤|不是簽章判定/.test(got.message ?? '')) problems.push(`${label}:紅的訊息沒分類(${got.message})`)
+  }
+  // 對照組:「什麼錯都重試」的寫法會把第二次碰巧過的簽章不符放行 —— 證明上面那格「簽章不符不重試」量得出差別
+  const naive = (run) => { const a = run({ attempt: 1 }); return a.status === 0 ? { ok: true } : { ok: run({ attempt: 2 }).status === 0 } }
+  if (!naive(seq({ status: 1, output: MISMATCH }, { status: 0, output: '' }).run).ok) problems.push('對照組失效:什麼錯都重試的寫法竟然沒放行簽章不符')
+  if (auditSignaturesWithRetry(seq({ status: 1, output: MISMATCH }, { status: 0, output: '' }).run).ok) problems.push('簽章不符第二次碰巧過也不得放行')
+  return problems
+}
+
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+
+if (isMain && process.argv.includes('--selftest')) {
+  const problems = auditSignaturesSelftest()
+  if (problems.length) { console.error(`✗ npm audit signatures 重試分類的對照組失敗:\n  - ${problems.join('\n  - ')}`); process.exit(1) }
+  console.log('✓ npm audit signatures 重試分類:只有拿不到金鑰(EMISSINGSIGNATUREKEY / 取金鑰網路錯)重試一次;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
+  process.exit(0)
+}
 
 if (isMain) {
   const RUN = process.argv.includes('--run')
@@ -152,7 +243,17 @@ if (isMain) {
     if (r.status !== 0) { console.error(`✗ ${label} 失敗(結束碼 ${r.status ?? r.error?.message})`); process.exit(1) }
   }
   npmStep('npm install', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--loglevel=error', registry])
-  npmStep('npm audit signatures', ['audit', 'signatures', registry])
+  {
+    const run = ({ attempt }) => {
+      const r = spawnSync(npm, ['audit', 'signatures', registry, ...(attempt > 1 ? ['--prefer-online'] : [])], { cwd: OUT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+      process.stdout.write(r.stdout ?? '')
+      process.stderr.write(r.stderr ?? '')
+      return { status: r.status ?? 1, output: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}` }
+    }
+    const result = auditSignaturesWithRetry(run, { wait: () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000) })
+    if (result.message) console.error(result.message)
+    if (!result.ok) process.exit(1)
+  }
   npmStep('npm audit(弱點)', ['audit', '--audit-level=high', registry])
 
   const lock = JSON.parse(readFileSync(join(REPO_ROOT, 'package-lock.json'), 'utf8'))

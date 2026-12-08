@@ -22,6 +22,15 @@
  *   紅: 上面任一格判錯 → 紅;對照組:同一段指令用 `( set -e …) && echo OK` 跑會印 OK(證明「中間失敗、最後成功」這格真的會騙人,
  *       執行器判 FAIL 不是因為那段指令本來就會讓任何寫法都紅)
  *   綠: 在暫存資料夾寫腳本與日誌,跑完刪掉;本機約 1 秒
+ *
+ * (五)夜間才跑的 harness 測試依改動進 PR(BL-291,2026-12-08)。錨:0.1.0-beta.161 夜間讀回 run 47644066896 紅 6 支(non-meta 5 + core
+ * test-governance-build-graph),觸發都是 160 的改動,ci.yml 沒有一步呼叫它們。
+ *   保證: 候選 = inventory 逐支執行的 suite 成員 + direct + core lane 裡 nightlyOnlyPairs 點名的 meta-test,減掉 ci.yml(npm 別名展開後)已點名的;
+ *         整包執行的 suite、需要建置的 lane 不算;改到的檔落在候選的 import 閉包(不只測試檔本身)→ 挑中並寫明是哪個檔;
+ *         ci-steps-for-changes 對 run-nightly-harness-for-changes 那一行改到任何檔都列
+ *   紅: 上面任一格判錯 → 紅;真 repo:161 讀回的 5 支 non-meta + build-graph 必須都是候選,改它們 import 閉包裡的模組(不是測試檔本身)必須挑中;
+ *       對照組:只認「測試檔本身」的挑法對同一組改動挑不到(證明是閉包在起作用)
+ *   綠: 純讀 repo、不跑任何 harness 測試;本機約 1 秒
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -31,7 +40,9 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { argProblems, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
+import { argProblems, CHANGE_DRIVEN, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
+import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
+import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 let passed = 0
@@ -196,4 +207,111 @@ for (const [list, bad] of [
   [['--job', 'verify-static', '--run'], true],
 ]) check(`參數 ${list.join(' ')} → ${bad ? '報錯' : '可用'}`, () => assert.equal(argProblems(list) !== null, bad, String(argProblems(list))))
 
-console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組)`)
+// (五)BL-291:夜間才跑的 harness 測試依改動進 PR
+{
+  const inventory = {
+    suites: [
+      { id: 'members-suite', memberTimeoutMs: 1000, execution: { kind: 'members' }, members: ['scripts/test-a.mjs', 'infra/governance/test/b.test.mjs', 'scripts/test-in-pr.mjs', 'scripts/test-via-alias.mjs'] },
+      { id: 'aggregate-suite', memberTimeoutMs: 1000, execution: { kind: 'aggregate', command: ['bash', 'run-all.sh'] }, members: ['hooks/test_x.sh'] },
+    ],
+    direct: ['scripts/test-direct.mjs'],
+    pairedMeta: { lanes: [
+      { id: 'core', memberTimeoutMs: 2000, memberTimeoutOverrides: [], members: ['scripts/test-night-gate.mjs', 'scripts/test-pr-gate.mjs'] },
+      { id: 'browser-1', memberTimeoutMs: 2000, memberTimeoutOverrides: [], members: ['scripts/test-browser-gate.mjs'] },
+    ] },
+  }
+  const doc = { jobs: { j: { steps: [{ run: 'node scripts/test-in-pr.mjs\nnpm run --silent alias:x' }] } } }
+  const text = expandedCiCommandText(doc, { 'alias:x': 'node scripts/test-via-alias.mjs' })
+  const got = nightlyHarnessCandidates({ inventory, nightlyOnlyPairs: ['night-gate', 'browser-gate'], ciCommandText: text }).map((c) => `${c.path}@${c.part}`)
+  check('候選:逐支 suite 成員 + direct + core lane 的 nightlyOnly;整包 suite / 建置 lane / PR 已點名(含 npm 別名)不算', () => assert.deepEqual(got, [
+    'infra/governance/test/b.test.mjs@members-suite', 'scripts/test-a.mjs@members-suite', 'scripts/test-direct.mjs@direct', 'scripts/test-night-gate.mjs@gate-meta core',
+  ]))
+  check('排除清單:名單裡的拿掉;名單外的新成員預設是候選', () => {
+    const withNew = { ...inventory, suites: [{ ...inventory.suites[0], members: [...inventory.suites[0].members, 'scripts/test-brand-new.mjs'] }, inventory.suites[1]] }
+    const paths = nightlyHarnessCandidates({ inventory: withNew, nightlyOnlyPairs: ['night-gate'], ciCommandText: text, exclusions: [{ path: 'scripts/test-a.mjs', reason: 'x' }] }).map((c) => c.path)
+    assert.ok(!paths.includes('scripts/test-a.mjs'), '名單裡的沒拿掉')
+    assert.ok(paths.includes('scripts/test-brand-new.mjs'), '名單外的新成員沒成為候選')
+  })
+  const closures = { 'scripts/test-a.mjs': ['scripts/test-a.mjs', 'scripts/lib/a.mjs'], 'scripts/test-direct.mjs': ['scripts/test-direct.mjs'] }
+  const cands = [{ path: 'scripts/test-a.mjs' }, { path: 'scripts/test-direct.mjs' }]
+  const picked = selectNightlyHarness(['scripts/lib/a.mjs', 'README.md'], cands, { closureOf: (p) => closures[p] })
+  check('挑選:改到閉包裡的模組 → 挑中、理由寫是哪個檔;閉包外 → 不挑', () => assert.deepEqual(picked.map((p) => [p.path, p.hits]), [['scripts/test-a.mjs', ['scripts/lib/a.mjs']]]))
+  // 真 repo:161 讀回的 6 支
+  const realInventory = JSON.parse(readFileSync(join(ROOT, INVENTORY), 'utf8'))
+  const realPairs = JSON.parse(readFileSync(join(ROOT, COVERAGE_BASELINE), 'utf8')).redSurface.nightlyOnlyPairs
+  const realText = expandedCiCommandText(ciDoc, JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts)
+  const realCands = nightlyHarnessCandidates({ inventory: realInventory, nightlyOnlyPairs: realPairs, ciCommandText: realText })
+  const READBACK = {
+    'scripts/test-future-provider-fork-surface.mjs': null,
+    'scripts/test-sync-version-safety.mjs': null,
+    'infra/governance/test/harness-runner.test.mjs': 'infra/governance/lib/harness-runner.mjs',
+    'infra/governance/test/provider-runtime-conformance.test.mjs': null,
+    'scripts/test-governance-build-graph.mjs': null,
+  }
+  const beforeExclusion = nightlyHarnessCandidates({ inventory: realInventory, nightlyOnlyPairs: realPairs, ciCommandText: realText, exclusions: [] })
+  const nightlyOnly = new Map(NIGHTLY_ONLY.map((e) => [e.path, e.reason]))
+  check('真 repo:候選拿得到資料(> 20 支),161 讀回的 5 支各自是候選、或在排除清單且附理由', () => {
+    assert.ok(realCands.length > 20, `候選只有 ${realCands.length} 支`)
+    for (const path of Object.keys(READBACK)) assert.ok(realCands.some((c) => c.path === path) || nightlyOnly.get(path), `${path} 既不是候選也不在排除清單`)
+  })
+  check('真 repo:排除清單每一支都附理由、而且確實是夜間才跑的成員(沒有過期項)', () => {
+    for (const { path, reason } of NIGHTLY_ONLY) {
+      assert.ok(typeof reason === 'string' && reason.length > 8, `${path} 沒有理由`)
+      assert.ok(beforeExclusion.some((c) => c.path === path), `${path} 已不是夜間才跑的成員(過期,拿掉)`)
+    }
+  })
+  check('真 repo:名字在 ci-workflow-scope「fast deterministic scope」禁列的成員一定在排除清單(禁列讀那支測試的原文,不抄)', () => {
+    const scope = readFileSync(join(ROOT, 'infra/governance/test/ci-workflow-scope.test.mjs'), 'utf8')
+    const m = /assert\.doesNotMatch\(withoutAllowedVisualAudit, \/(.+)\/\)/.exec(scope)
+    assert.ok(m, '讀不到 ci-workflow-scope.test.mjs 的禁列(量具失效)')
+    const banned = new RegExp(m[1].replace(/\\\//g, '/'))
+    const hits = beforeExclusion.filter((c) => banned.test(c.path)).map((c) => c.path)
+    assert.ok(hits.length > 0, '禁列一支都沒命中 —— 量具拿不到資料')
+    for (const path of hits) assert.ok(nightlyOnly.has(path), `${path} 名字在禁列卻不在排除清單`)
+  })
+  check('真 repo:harness-registry.test 已在 PR(ci.yml 點名)→ 不是候選', () => assert.ok(!realCands.some((c) => c.path === 'infra/governance/test/harness-registry.test.mjs')))
+  for (const path of Object.keys(READBACK).filter((p) => !nightlyOnly.has(p))) {
+    const own = [...footprint(new Set([path])).closure].filter((f) => f !== path).sort()
+    const module = READBACK[path] ?? own[0]
+    check(`真 repo:改 ${path} 閉包裡的 ${module} → 挑中;只認測試檔本身的對照組挑不到`, () => {
+      assert.ok(module && own.includes(module), `${path} 的閉包沒有 ${module}`)
+      assert.ok(selectNightlyHarness([module], realCands).some((p) => p.path === path), '閉包挑法沒挑中')
+      assert.equal(selectNightlyHarness([module], realCands, { closureOf: (p) => [p] }).some((p) => p.path === path), false, '對照組(只認測試檔本身)竟然挑中')
+    })
+  }
+  check('真 ci.yml:剛好一步跑 run-nightly-harness-for-changes,改到任何檔都列出它', () => {
+    const real = plan(['README.md'], steps).picked.filter((s) => s.commands.some((c) => CHANGE_DRIVEN.some((re) => re.test(c))))
+    assert.equal(real.length, 1, '真 ci.yml 應該剛好一步跑它')
+    assert.equal(real[0].job, 'verify-nightly-harness-for-changes')
+  })
+  // 合成步驟兩面:改到任何檔都列、沒改到不列
+  const fakeSteps = ciSteps({ jobs: { j: { steps: [{ name: 's', run: 'node scripts/run-nightly-harness-for-changes.mjs --shard="$SHARD"' }] } } })
+  check('ci-steps-for-changes:run-nightly-harness-for-changes 那一行改到任何檔都列、理由寫 BL-291', () => {
+    const picked = plan(['README.md'], fakeSteps).picked
+    assert.equal(picked.length, 1)
+    assert.ok(picked[0].reasons.some((r) => r.includes('BL-291')))
+  })
+  check('ci-steps-for-changes:沒有改到的檔 → 那一行不列', () => assert.equal(plan([], fakeSteps).picked.length, 0))
+}
+
+// (六)BL-291:夜間 meta-test 的分片分母由 ci.yml matrix 推導(scripts/lib/ci-shard-count.mjs)
+{
+  const wf = (shards, line = 'node scripts/g.mjs --selftest --shard="$SHARD"') => ({ jobs: { a: { strategy: { matrix: { shard: shards } }, steps: [{ run: `# node scripts/g.mjs --shard="$SHARD" 註解不算\n${line}` }] } } })
+  check('分片數 = 跑那支閘的 job 的 matrix.shard 格數;改成 7 格就跟著變(不寫死)', () => {
+    assert.equal(shardCountFromWorkflow(wf(['0/6', '1/6', '2/6', '3/6', '4/6', '5/6']), 'scripts/g.mjs'), 6)
+    assert.equal(shardCountFromWorkflow(wf(Array.from({ length: 7 }, (_, k) => `${k}/7`)), 'scripts/g.mjs'), 7)
+    assert.equal(shardCountFromWorkflow(wf(['0/2', '1/2'], 'node scripts/g.mjs --shard=${{ matrix.shard }}'), 'scripts/g.mjs'), 2)
+  })
+  check('找不到帶 --shard 的那一行 / 只在註解 / 兩個 job 切法不同 → 丟錯(不退回寫死的數字)', () => {
+    assert.throws(() => shardCountFromWorkflow(wf(['0/2', '1/2'], 'node scripts/g.mjs --selftest'), 'scripts/g.mjs'), /沒有任何一步/)
+    assert.throws(() => shardCountFromWorkflow(wf(['0/2', '1/2'], 'node scripts/other.mjs --shard="$SHARD"'), 'scripts/g.mjs'), /沒有任何一步/)
+    const two = wf(['0/2', '1/2']); two.jobs.b = { strategy: { matrix: { shard: ['0/3', '1/3', '2/3'] } }, steps: [{ run: 'node scripts/g.mjs --shard="$SHARD"' }] }
+    assert.throws(() => shardCountFromWorkflow(two, 'scripts/g.mjs'), /切法不同/)
+  })
+  check('真 ci.yml:四支夜間只跑第 0 片的 meta-test 讀得到分母(3 / 5 / 6 / 5)', () => {
+    assert.deepEqual(['calendar-month-invariant', 'data-table-panel-reset-clear-invariant', 'escape-and-focus-contract-invariant', 'overlay-nested-dismiss-invariant']
+      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/${g}.mjs`)), [3, 5, 6, 5])
+  })
+}
+
+console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導)`)

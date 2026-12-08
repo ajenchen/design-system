@@ -52,3 +52,17 @@ export function extensionRoundPlan({ nowMs, deadlineMs, slowestAttemptMs, attemp
 /** 延長輪裡,下一次(含它之前的退避)還放得進截止嗎。截止不明 → false。 */
 export const attemptFits = ({ nowMs, deadlineMs, slowestAttemptMs, backoffMs = 0 }) =>
   Number.isFinite(deadlineMs) && Number.isFinite(nowMs) && Number.isFinite(slowestAttemptMs) && nowMs + backoffMs + slowestAttemptMs <= deadlineMs
+
+/**
+ * 對照組(--sabotage=…)這一跑怎麼讀(BL-345,2026-12-08)。回 'red' | 'slow-path' | 'detector-failed'。
+ * 錨:0.1.0-beta.161 第 23 輪 check run 146665980116 的 artifact(datatable-scroll-perception-controls)—— --sabotage=on 五次子行程**每一次都 exit 1**
+ * (殼 45–50 幀、延遲 408–476ms,偵測器每次都量到),但五次都被作廢(送幀缺口 2 次、整窗跳轉 3 次),最後一次是整窗跳轉 → 閘改用慢機器判準;
+ * 慢機器判準照 AD62 設計容許「先出殼不留白」,於是 160ms 的延遲內容判綠、exit 0,對照組報「偵測器失效」。
+ * 停頓的那幾次,沒弄壞的產品也會先出殼 —— 那一跑分不出「延遲是弄壞的」還是「機器慢」:是**量不到**,不是偵測器失效(M37)。
+ * 只有 'on' 會這樣:'ink'(藏墨跡 = 留白)在慢機器判準下照樣紅,exit 0 就是偵測器失效。沒有嘗試紀錄不得當成慢機器。
+ */
+export function controlRunOutcome({ mode, status, attempts = [] }) {
+  if (status === 1) return 'red'
+  if (status === 0 && mode === 'on' && attempts.length > 0 && attempts.at(-1)?.stalled === true) return 'slow-path'
+  return 'detector-failed'
+}

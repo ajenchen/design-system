@@ -50,6 +50,12 @@ const CI_WORKFLOW = '.github/workflows/ci.yml'
 export const PREP = [/^npm run --silent setup:dependencies$/, /^npm run build:lib$/, /^npm run build-storybook$/, /^npx --no-install playwright install chromium$/, /^node scripts\/ci-install-cjk-font\.mjs$/]
 /** 改到這些 = 全部步驟都可能受影響(依賴、執行環境、CI 本身) */
 const GLOBAL = [/^package-lock\.json$/, /^\.node-version$/, /^scripts\/\.node-version$/]
+/**
+ * 自己依改到的檔挑要跑什麼的指令行(BL-291,2026-12-08):改到任何檔都列,實際跑哪幾支由它執行時用同一份 importClosure 算
+ *(scripts/run-nightly-harness-for-changes.mjs:夜間才跑的 harness 測試,改到的檔落在它的 import 閉包才跑)。
+ * 不列的話,本機清單會漏掉 CI 依改動挑出來跑的那幾支 —— 那一行自己的閉包不含被挑中測試的閉包。
+ */
+export const CHANGE_DRIVEN = [/^node scripts\/run-nightly-harness-for-changes\.mjs(?:\s|$)/]
 /** 會建 Storybook 的 job:改到這些 = 那個 job 的每一個閘步驟 */
 const STORYBOOK_INPUTS = [/^packages\/design-system\/src\//, /^packages\/storybook-config\//, /^apps\/template\/src\//, /^\.storybook\//]
 /** 原始碼裡被當成「它掃的範圍」的路徑字面(repo 相對;頂層資料夾或其下的路徑,或根目錄的檔) */
@@ -354,6 +360,7 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
       const whole = wholeRepoScripts(r.files)
       if (whole.length && files.length) why.add(`掃整個 repo(${whole.join(', ')} 呼叫 git ls-files 不帶路徑):任何新增 / 改名 / 刪除 / 內容改動都可能影響`)
       if (r.unresolved && !r.files.length) why.add('這一行找不到腳本(npx / sh / 變數),無法精確對應 —— 保守列出')
+      if (files.length && CHANGE_DRIVEN.some((re) => re.test(line))) why.add('這一行自己依改到的檔挑要跑哪幾支(BL-291)—— 改到任何檔都列,挑選在執行時做')
       if (why.size) lines.push({ line, why: [...why] })
     }
     if (!whole.size && !lines.length) continue
