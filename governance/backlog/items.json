@@ -8813,7 +8813,7 @@
       "id": "BL-316",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "eae977678",
       "rootCause": "data-table-undraggable-row-handle-blind-box",
       "title": "表格列「不能搬」改成 B:滑過出停用的拖曳把手、滑上去說明原因;⋯ 選單的上移 / 下移 / 移到…照樣列出、停用、帶同一句原因(把 data-table.spec.md:661「getRowCanDrag 回 false 的列不列搬移項」改成與 tree-view.spec.md:476 一致)—— user 2026-12-07 定案(目標 0.1.0-beta.162;BL-257 (a) 衍生)",
@@ -8830,14 +8830,50 @@
         {
           "source": 0,
           "sentence": "可以照你建議，但是b其實也是可以在選單出現移動的選項同時 disable並在hover選原因吧？",
-          "state": "open",
-          "reason": "0.1.0-beta.162 實作:DataTable 把手停用 + 滑過原因(同 data-table.spec.md:656 排序中的畫法);⋯ 選單搬移項照列、停用、帶同一句原因(data-table.spec.md:661 改成與 tree-view.spec.md:476 一致);產品要給原因的字,getRowCanDrag 只回能不能搬 → 新參數(工程)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:656",
+              "anchor": "把手照樣滑過出現、停用(`aria-disabled`、半透明、不能拖起)、滑上去 Tooltip 說原因"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:660",
+              "anchor": "**⋯ 選單的搬移項照列、每一項停用、帶同一句原因**"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:1853",
+              "anchor": "const wrapped = !canDrag ? ("
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:4277",
+              "anchor": "這一列本身不能搬:原因先於排序"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:511",
+              "anchor": "getRowDragDisabledReason?: (row: TData) => string | undefined"
+            }
+          ],
+          "reason": "前半「可以照你建議」= 核准 B:把手停用 + 滑過說原因(spec:656、tsx:1853);後半選單搬移項照列、停用、滑過出原因(spec:660、tsx:4277;停用項做法照 dropdown-menu.spec.md 停用項的原因);原因的字由產品給 = 新參數 getRowDragDisabledReason(tsx:511),不傳念 labels.rowDragDisabledReason",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-316 實作;Opus 5.5 claude-opus-5-5,2026-12-08):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch2.md 第一張表第 1、2 列"
+          }
         },
         {
           "source": 0,
           "sentence": "所以沒啥代價？",
-          "state": "open",
-          "reason": "問句;協調者以既有規範回答(dropdown-menu.spec.md:235 disabledReason:方向鍵停得到、停到出原因、讀屏念;tree-view.spec.md:476)。剩手機點一下看原因 = 全 DS 共同,併 BL-006。隨第 1 句一起在 162 落地"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:660",
+              "anchor": "手機點一下看原因 = 全 DS 共同,併 BL-006"
+            }
+          ],
+          "reason": "問句,不升格成 user 拍板;答案隨第 1 句落地並記在規格:鍵盤到不了把手的那一半由 ⋯ 停用項補上(方向鍵停得到、停到出原因、讀屏念 —— dropdown-menu.spec.md 停用項的原因),手機點一下看原因是全 DS 共同、併 BL-006(spec:660 同段)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-316 實作;Opus 5.5 claude-opus-5-5,2026-12-08):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch2.md 第一張表第 1、2 列"
+          }
         }
       ],
       "evidence": [
@@ -8845,8 +8881,12 @@
         "協調者判定上頁(2026-12-07):DS 的把手滑過才出現(data-table.spec.md:650「只在滑過時出現,鍵盤焦點不帶出」、:652「真實移動才顯」;協調者原引 :651 是合回前行號),getRowCanDrag 回 false 的列滑過什麼都不出、外觀跟一般列一樣(data-table.spec.md:660)= user 2026-12-06 說的拆盲盒情境(item-anatomy.spec.md:1006 原話;該條範圍寫列尾後綴 :1009,套到把手屬 M8 外推,所以問、不自行套用);停用列例外 item-anatomy.spec.md:1007",
         "現況:data-table.spec.md:656 排序中 → 把手停用 + Tooltip;:661「停用一律帶原因」講的是 ⋯ 選單的搬移項",
         "2026-12-07 核對者 page-review.md 12.4 修題:A / B 各補我們自己的先例(子列沒開 / 排序中,同在 data-table.spec.md:656);B 的代價寫全(:650 鍵盤到不了把手、:661 ⋯ 選單不列這幾列的搬移項,原因只有滑鼠看得到);題目收成「要不要套用 12-06 的擔心」並寫明世界級是 A;A 行拿掉 Adobe(它不能搬的列是整列停用 = C)",
-        "2026-12-07 user 回覆後協調者改題為已定案:askUser 拿掉、kind 改 user-directed(定案待做,不再進決策題)、目標 0.1.0-beta.162"
-      ]
+        "2026-12-07 user 回覆後協調者改題為已定案:askUser 拿掉、kind 改 user-directed(定案待做,不再進決策題)、目標 0.1.0-beta.162",
+        "0.1.0-beta.162 wip/bl316 b7678acc(+ 8b0e7985 規則出處重蓋雜湊、60a43c53 i18n README 鍵清單):getRowCanDrag 回 false 的列把手照樣滑過出現、停用(aria-disabled、半透明、不掛拖曳)、滑上去 Tooltip 與讀屏名念原因(data-table.tsx RowDragHandle disabledReason;同排序中的畫法);DS 自動補的 ⋯ 照畫,上移 / 下移 / 移到… 全部停用帶同一句(itemsFor 的鎖定分支,DropdownMenuItem disabledReason);新選填參數 getRowDragDisabledReason(row) => string | undefined,不傳或回空字串 = labels.rowDragDisabledReason(預設「這一列無法移動」);規格 data-table.spec.md:656「Sort × Drag 互斥」、:660「產品自己的規則」(a)、:661「點得到的替代路徑」;命名三重 test props-naming.md「逐列函式」",
+        "閘 data-table-invariants T11 改量停用帶原因(產品給 / 表格預設兩趟;量測頁 lockReason 參數):b7678acc 建置 exit 0(702 項全綠);同一支新閘量修前建置(9c0b3fa2 原始碼 + 新範例檔)exit 1,只紅 T11 兩趟 ——「鎖定的列滑過 5 秒內沒有把手;有 ⋯ 的列少 SHOP-102」,T11 對照組與落點趟、其餘 699 項綠;報告 tmp/wip-2026-11-25-backup/notes/b162/reports/bl316-impl.md",
+        "前後截圖 tmp/wip-2026-11-25-backup/notes/b162/reports/bl316-shots/(before-1/2、after-1/2/3:滑過鎖定列、鍵盤開 ⋯ 停到停用項、滑鼠滑過停用項)"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-317",
