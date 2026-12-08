@@ -179,6 +179,7 @@ async function closeDetail(page) {
 // R2(日檢視 1440×700:上方空間 511 < 549,變成四側都放不下)與 R4(月檢視 1024×600:右側空間 ≥ 288,變成右側放得下)的前提不再成立,
 // 「下方放不下改試上方」「上下側隔 8」「推回右側離邊 8」三個根因突變沒有一列會紅 —— R2 改捲到 05:00(scrollTime)放進 1440×900、
 // R4 改成週一起的週檢視(weekStartsOn: 1,整週長條在左五欄、右邊剩週六日兩欄)放進 1024×360,前提重新成立。
+// @value-role: fixture — 對照組情境的前提要離翻轉多遠才算造出來(只決定情境算不算數,V / P / S / N 判定不讀它;改它不會放寬判定)
 const PREMISE_MARGIN = 8
 const SELFTEST_ROWS = [
   { id: 'R0', view: 'month', vw: 1440, vh: 700, title: '設計審查', kinds: ['P'], premise: { side: 'right', fits: true }, what: '右側放得下 → 右側、隔 8(改前就這樣)' },

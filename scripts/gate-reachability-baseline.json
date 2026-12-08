@@ -1717,9 +1717,10 @@
       "why": "T6:opt-in 遙測紀錄器,不判不擋;knowledge-prune / governance-health 只把 log 當讀取來源,沒有規則句規定要記。檔頭引的「M18 governance must be instrumented」與現行 M18 對不上(過期引用),應改指 knowledge-prune/SKILL.md 資料來源段"
     }
   },
-  "valueRolesCount": 19,
+  "valueRolesCount": 20,
   "valueRoles": [
     "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
+    "calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture",
     "calendar-month-invariant.mjs:SQUEEZE_PX=fixture",
     "data-table-in-field-width-invariant.mjs:CONSUMER_WIDTH_PX=fixture",
     "data-table-row-estimate-density-invariant.mjs:HUG_SCROLL_TOP_PX=fixture",
