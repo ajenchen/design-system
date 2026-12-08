@@ -173,6 +173,15 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 
 ---
 
+## 檢查的帳:每道防線划不划算(本節是唯一住處)
+
+- 每道防線(`failure-class-registry.json` `defenses` 每一列、`stopChecks` 每一支)由機器記三個讀數:**真擋**(擋下後交付物有改;CI = 那個 job 紅過而且不是重跑就綠)、**誤擋**(擋下後只改了說法;CI = 重跑就綠)、**花費**(CI 機器分鐘;被擋多出的回合與 token;技能一次執行的 token)。讀數住 `governance/merge-points/ledger.json`,由 `scripts/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0。
+- `release:status`「防線健康」列帳。下列各算一項發現,沒有未結待辦點名 → 與 T3 同一個合併前停點:判回覆文字的檢查只改說法的比例過半(樣本至少 10 次);有出手、連續 2 版零真擋;這一版「不是 user 點名的治理」佔比超過 `ledger.json` `caps` 的上限。
+- 被點名的防線三選一:改成查交付物、放寬、移除(退場判法照 `/knowledge-prune`「只移除有證據的噪音」)。
+- 門檻(過半、10 次、2 版)是 AI 推導的初值:過半 = 這道檢查製造的重工比它擋下的多;2 版沿用「觸發層級」的連續 2 次;兩版實測後重定,改值只改本節。
+
+---
+
 ## 搬動規則的雙向處理
 
 把規則從任一 home 搬到另一 home 時,**原位置必須留下一行指標**(「詳見 X」);反之亦然。**規則有家、也有路標**,不可只搬走不留索引。

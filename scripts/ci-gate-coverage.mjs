@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(d) 新閘 `grep -rl <name> .github` 回 0 = 從沒被 CI 呼叫」 sha:b69ee50bf9fc
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(d) 新閘 `grep -rl <name> .github` 回 0 = 從沒被 CI 呼叫」 sha:de9c1127e68b
+// @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
 /**
  * @gate-contract
  *   保證: (1) 每一支註冊成 `test:*` / `check:*` 的 npm script 都有某個 workflow 觸達得到(直接、經 scripts 檔名、或經已觸達 script 的指令字串遞迴);
