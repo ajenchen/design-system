@@ -18,14 +18,17 @@ paths:
 
 ## Title 命名
 
-**2 namespace canonical**(2026-05-28 codify per template create-app duplicate-id bug anchor):
+**2 namespace canonical**(DS 與產品兩族;產品族的第一層跟著資料夾根走:`apps/` → `Apps/`、登記過的共用層 `packages/` → `Packages/`。2026-05-28 codify per template create-app duplicate-id bug anchor;共用層列 2026-12-08 加,BL-153):
 
 | Repo / Path | Title pattern | 用途 |
 |---|---|---|
 | **DS repo** `packages/design-system/**/*.stories.tsx` | `Design System/{Tokens|Patterns|Components|Internal|Internal Patterns}/{Name}/{展示|設計規格|設計原則}` | DS 元件 / token / pattern building block |
 | **Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}` | 產品 UI composition demo(eg. `Apps/order-dashboard/AppShell Dashboard`)|
+| **Shared layers**(只在產品 repo 登記過的共用層,`governance/shared-workspaces.json`)`packages/**/*.stories.tsx` | `Packages/{name}/{Page Purpose}`(`{name}` = `packages/` 後那一層資料夾名) | 多個 app 共用的產品區塊 demo(eg. `Packages/billing-ui/Invoice Summary`)|
 
-**Why 不統一**:DS 是 building block library(可重用元件),consumer apps 是 product UI 真實 composition demo(整頁、整 flow)。Namespace 不同 = Storybook sidebar 兩塊清楚分區。
+**Why 不統一**:DS 是 building block library(可重用元件),consumer apps 是 product UI 真實 composition demo(整頁、整 flow);共用層是產品自己給多個 app 共用的區塊,和 app 分開一塊。Namespace 不同 = Storybook sidebar 清楚分區。
+
+**共用層列的出處**:照 Consumer apps 列既有的取法(資料夾 `apps/<名>` → `Apps/<名>/`)推得 `packages/<名>` → `Packages/<名>/`【AI 推導 2026-12-08,不是 user 拍板】。機械強制 = `check_consumer_app_invariants.sh` r4:登記過的共用層裡,title 不是 `Packages/<名>/` 開頭、或冒用 `Apps/` → 擋並指名共用層(`// @app-story-title-skip:` 照用);沒登記的 `packages/` 不在範圍。
 
 **Universal rule**:第一層英 / PascalCase 或 kebab-name / 子頁中文 / 子頁前不加元件名(❌ `MenuItem 展示` → ✅ `展示`)。
 
