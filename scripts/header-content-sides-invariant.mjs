@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「任何內容左右 padding 最終 = `loose`(對齊 inline 元件邊緣);**寫哪看元件本質**,不是 either-or。」 sha:829830429094
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:a25cbc0fd260
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:b21eabc57010
+ * @implements-reviewed 2026-12-08: 規則 4 這版只把段落裡引用的範例行號改成「app-shell.stories.tsx:184」(原 :183;BL-215 探針多一行 import,7b0ba8c0),規則意思沒變,判定不用改
  * @gate-contract
  *   保證: chrome 標頭底下那塊內容的左 / 右 / 底三邊照 layoutSpace.spec.md(頂邊 = 規則 2,由 header-first-gap-invariant.mjs 管;兩支合起來 = 四邊):
  *         左右(規則 1、6):容器內緣 → 內容外框 = loose(規則 1「任何內容左右 padding 最終 = loose」)。誰給這段內距從 DOM 判 pattern ——

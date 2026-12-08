@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:a25cbc0fd260
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:b21eabc57010
+ * @implements-reviewed 2026-12-08: 規則 4 這版只把段落裡引用的範例行號改成「app-shell.stories.tsx:184」(原 :183;BL-215 探針多一行 import,7b0ba8c0),規則意思沒變,判定不用改
  * @gate-contract
  *   保證: 表單範例(Field 展示「表單驗證」兩張、Rating「包在 Field 內」、Select 設計原則「隨 form 送出」)放在卡片裡,
  *         卡片四邊 = loose(同 Checkbox 設計原則「使用指引」裡的卡片:四邊框線、四邊 loose 內距;圓角本閘不量,照 radius.spec.md),

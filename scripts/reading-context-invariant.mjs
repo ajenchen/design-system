@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Field/field.spec.md#閱讀情境 「跟一般輸入框同位置、同寬,不外伸;離標籤欄 12 | 左右各外伸 `--field-bleed`;標籤下緣 ↔ 框上緣 4(`gap-1`)」 sha:f28b65911f03
+ * @implements packages/design-system/src/components/Field/field.spec.md#閱讀情境 「跟一般輸入框同位置、同寬,不外伸;離標籤欄 12 | 左右各外伸 `--field-bleed`;標籤下緣 ↔ 框上緣 4(`gap-1`)」 sha:6b9176b292db
+ * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#editable 閘 「範圍裡只要有一個 InlineEdit,不能改的值**一律** `editable={false}`」 sha:56bc088dcb1a
  * @gate-contract
  *   保證: 閱讀情境(field.spec.md「閱讀情境」)畫出來照規格 —— 量像素、讀瀏覽器算好的值,不看 class(M32)。期望值一律從同一份建置讀
  *         (表單欄距 = 頁面上 calc(var(--spacing) * 3)、框內字線 = 頁面上解出來的 --field-bleed、三種標籤色 = 頁面上解出來的語意色),不寫死。
@@ -29,7 +30,8 @@
  *             每一列標籤 = --fg-secondary,含輸入框那一列(同一個範圍只用一個標籤色;格名「G3-V:組:」)
  *         G2  標籤↔框:滑過的底色(截圖差分)與編輯中的輸入框,標籤在左時左緣 ≥ 控件欄左緣(離標籤欄 = 表單欄距 12),標籤在上時離標籤下緣 ≥ 欄內間距
  *         CONT 框(靜止 / 編輯中)不出容器的內緣(容器左右內距 ≥ --field-bleed);InlineEdit 各範例一併掃
- *         G3  三者同色:閱讀標籤 = DescriptionList dt = DataTable 表頭 = --fg-secondary;閱讀範圍裡停用的列 = --fg-disabled
+ *         G3  三者同色:閱讀標籤 = DescriptionList dt = DataTable 表頭 = --fg-secondary(2026-12-08 BL-355 起閱讀範圍裡沒有停用的列,
+ *             「停用的列 = --fg-disabled」這一半拿掉;出現停用由 G11 判紅)
  *         G4  一般表單不變:標籤 = --foreground(停用 --fg-disabled)、欄距 = 表單欄距、開關 / 勾選框在控件欄左緣、輸入框字在框內字線、列高 = 該尺寸
  *             (G3 / G4 的期望色在每一列標籤自己所在的主題下解。主題套層格:夾具裡閱讀與表單各幾列再套一層另一個主題的 data-theme,
  *             標籤色要跟著那一層 —— 格名「主題套層:」;那幾列沒真的換到另一個主題 = 儀器失效)
@@ -51,6 +53,16 @@
  *             用到它的四則範例(淺 / 深)+ 第一行夾具 sm / md / lg:說明行字色 = --fg-secondary、字級與行高 = text-caption
  *             (字級 = --font-caption-size;期望值都在那一格自己的位置解)
  *         SC  範圍 = 最外層 FieldGroup:巢狀組(外層就地編輯、內層只有輸入框 N2)內層與外層同色同高,頁面上沒有範圍套在範圍裡;不在組裡的 Field 範圍是自己
+ *         G11 有就地編輯的區塊裡不能改的值(inline-edit.spec.md「editable 閘」,user 2026-12-08 BL-355;區塊 = field.spec.md「閱讀情境」的範圍,
+ *             判斷同 field.css:[data-field-scope] 裡有 [data-field-reading]):
+ *             (a) 範圍裡(含範圍元素自己)出現停用(Field disabled 的 data-field-disabled、控件外框 data-field-mode="disabled"、原生 :disabled、
+ *                 aria-disabled="true")或直接寫的 view(data-field-mode="view" —— Field 層純顯示與控件外框都掛;開關 / 勾選框的檢視 = role=img 的
+ *                 沒有框的值)而且不在就地編輯([data-field-reading])裡面 → 紅,依列指名(格名「G11:停用或直接view:<頁>」;
+ *                 頁 = 真實情境 / 邊界夾具 / InlineEdit 各範例;夾具與真實情境量到 0 個範圍 = 儀器失效)
+ *             (b) editable={false} 的值(夾具 kind=locked:文字、開關)左緣 = 同一組第一列能改的文字值左緣 ±0.5,標籤在左(RH / LK)與標籤在上
+ *                 (RV / LKV)都量;readonly 列(kind=readonly)不量對齊、也不進 G1(代價照規格寫明:標籤在上時離標籤左緣 --field-bleed)
+ *             (c) ⓘ 路(產品自己提醒):夾具裡標籤帶 info 的鎖定列 —— ⓘ 在、讀屏名稱非空、鎖定的值裡沒有可聚焦的東西;
+ *                 焦點放在上一列能改的值、真按 Tab → 焦點落在這一列的 ⓘ(跳過鎖定的值),浮出的說明 = ⓘ 的讀屏名稱
  *   紅: --selftest 逐一注入(每個都必須讓預期的格紅;清單與預期紅的格 = 下方 STATIC_MUTANTS / MUTANTS,本段不寫個數):
  *       靜態段(裸 border、補位寫死、屬性名不同、判斷寫兩處、field.css 兩條判斷不一致、bleed 公式、標題讓位讀 --field-px、
  *       內縮那條也認純顯示、標籤那條漏了不在組裡的純顯示、純顯示的判斷多寫一份在 field.tsx、檢視態按鈕那條改認範圍、按鈕記號改名),
@@ -60,7 +72,8 @@
  *       表格只修 view 一半(編輯中的欄位內距回到 --table-cell-px)、只修 edit 一半(靜止的左右透明框還在)、Where 標籤左內距回到 --field-px、
  *       拿掉不在組裡的純顯示判斷、拿掉組裡的純顯示判斷、組裡逐列換色(只有純顯示那幾列變淡)、純顯示也內縮開關 / 勾選框、
  *       檢視態沒有框的按鈕沒收內距、只收左側、有框的按鈕也被收掉框與內距、
- *       格裡的說明行改回 fg-muted / 改成 14px / 只換行高;靜態段另有範例的說明行改回手寫 fg-muted、產品提示改用 ItemContent)
+ *       格裡的說明行改回 fg-muted / 改成 14px / 只換行高;靜態段另有範例的說明行改回手寫 fg-muted、產品提示改用 ItemContent;
+ *       G11:就地編輯的組裡開關停用、組裡一列改成 Field 層純顯示、鎖定的開關又掛沒有框的值記號(被多內縮一次)、鎖定的文字推 4px、ⓘ 拿出 Tab 順序)
  *   綠: 全部照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等 Storybook 回報渲染完成與被量的列本身出現,不睡固定時間);
  *       開不起來 / 回 0 筆 = 儀器失效(INSTRUMENT-FAIL,exit 1 並點名),不讀成通過。
  */
@@ -375,7 +388,8 @@ const PROBE = (titleSlotClass) => {
   const contentLeft = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) }
   // 控件槽裡第一個看得見的東西:字 = DOM 文字範圍左緣(不是字形墨跡);輸入框 = 內容盒左緣;元素 = 畫得出來的盒子
   const firstVisible = (slot, kind) => {
-    if (kind === 'input') { const i = slot.querySelector('input, textarea'); return i ? contentLeft(i) : null }
+    // 唯讀(readonly)的值也是原生輸入框裡的字(field-controls.spec.md「readonly native input」:有值仍走原生 input)—— 灰底框本身不算值
+    if (kind === 'input' || kind === 'readonly') { const i = slot.querySelector('input, textarea'); return i ? contentLeft(i) : null }
     const rects = []
     const walker = document.createTreeWalker(slot, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
     for (let n = walker.currentNode; n; n = walker.nextNode()) {
@@ -418,6 +432,8 @@ const PROBE = (titleSlotClass) => {
     return {
       set: f.closest('[data-reading-set]').dataset.readingSet, probe: f.dataset.probe, kind: f.dataset.kind, orientation: f.dataset.fieldOrientation,
       disabled: f.hasAttribute('data-field-disabled'),
+      // readonly 列真的是唯讀(控件外框 data-field-mode="readonly"):在 Field 裡只寫原生 readOnly 會輸給 Field 的 mode、畫成可編輯框
+      readonlyResolved: f.dataset.kind === 'readonly' ? Boolean(slot?.querySelector('[data-field-mode="readonly"]')) : null,
       label: label ? { ...rect(label), color: getComputedStyle(label).color } : null,
       expect: label ? themedColors(label) : null, nestedTheme,
       slot: slot ? rect(slot) : null,
@@ -479,7 +495,8 @@ function diffBounds(a, b, clip, scale = 2) {
   return count ? { left: clip.x + minX / scale, top: clip.y + minY / scale, count } : null
 }
 
-const READING = ['RH', 'RV', 'ONE', 'WRAP', 'N2', 'S1', 'DIS']
+// LK / LKV(2026-12-08 BL-355,取代原本的停用列 DIS):不能改的值 —— editable={false} 的文字與開關、標籤旁 ⓘ、一列 readonly
+const READING = ['RH', 'RV', 'ONE', 'WRAP', 'N2', 'S1', 'LK', 'LKV']
 const FORM = ['FH', 'FV']
 // Field 層純顯示的組(閱讀情境只動標籤色;不進 READING —— 值線、同組同高是就地編輯的效果,純顯示不套)
 const VIEW_GROUP = ['VG']
@@ -501,19 +518,20 @@ function judgeStatic(p, run, { only = null } = {}) {
   const reading = rows.filter((r) => READING.includes(r.set))
   const form = rows.filter((r) => FORM.includes(r.set))
   const line = (r) => (r.orientation === 'horizontal' ? r.slot.left + refs.bleed : r.label.left)
-  if (want('G1')) for (const r of reading) {
+  // readonly 列不量值線(inline-edit.spec.md「editable 閘」:readonly 可用、代價是標籤在上時字離標籤左緣 --field-bleed;量了等於把代價判成錯)
+  if (want('G1')) for (const r of reading.filter((x) => x.kind !== 'readonly')) {
     if (!r.slot || !r.label || r.valueLeft == null) { check(`G1:${r.probe}`, false, `${tag} 控件槽 / 標籤 / 值沒量到`); continue }
     check(`G1:${r.probe}`, near(r.valueLeft, line(r)), `${tag} 值左緣 − 值線(${r.orientation === 'horizontal' ? '控件欄左緣 + 框內字線' : '標籤左緣'})= ${f2(r.valueLeft - line(r))}`)
   }
   if (want('G3')) {
     if (p.refs.dtColor != null) check(`G3:dt:${run.theme}`, refs.dtColor === refs.fgSecondary, `${tag} DescriptionList dt ${refs.dtColor} vs --fg-secondary ${refs.fgSecondary}`)
     if (tableHeaderColor[run.theme]) check(`G3:表頭:${run.theme}`, tableHeaderColor[run.theme] === refs.fgSecondary, `${tag} DataTable 表頭 ${tableHeaderColor[run.theme]} vs --fg-secondary ${refs.fgSecondary}`)
-    // 期望色在標籤自己所在的主題下解(r.expect);主題套層的列格名多「主題套層:」
+    // 期望色在標籤自己所在的主題下解(r.expect);主題套層的列格名多「主題套層:」。
+    // 閱讀範圍裡一律次要色:2026-12-08 起有就地編輯的範圍裡不放停用的列(停用列 = 停用色那一半拿掉;出現停用由 G11 判紅)
     for (const r of reading) {
       const ex = r.expect ?? refs
-      const want_ = r.disabled ? ex.fgDisabled : ex.fgSecondary
-      check(`G3:${r.nestedTheme ? '主題套層:' : ''}${r.probe}`, r.label?.color === want_,
-        `${tag}${r.nestedTheme ? '(這一列套了另一層主題)' : ''} 閱讀${r.disabled ? '(停用)' : ''}標籤 ${r.label?.color} vs ${r.disabled ? '--fg-disabled' : '--fg-secondary'} ${want_}`)
+      check(`G3:${r.nestedTheme ? '主題套層:' : ''}${r.probe}`, r.label?.color === ex.fgSecondary,
+        `${tag}${r.nestedTheme ? '(這一列套了另一層主題)' : ''} 閱讀標籤 ${r.label?.color} vs --fg-secondary ${ex.fgSecondary}`)
     }
     // G3-V 組:Field 層純顯示的組(VG)整組 = 次要色,混放的一般輸入框那一列也是(同一個範圍只用一個標籤色)。
     // 值線 / 列高不在這裡量:純顯示只動標籤色,值齊控件欄左緣由 G1-V 量
@@ -550,6 +568,32 @@ function judgeStatic(p, run, { only = null } = {}) {
       `${tag} 內外層標籤色 ${colors.join(' / ')}、列高 ${hs.join(' / ')}(範圍 = 最外層 FieldGroup:${n2.map((r) => (r.scopeIsGroup ? 'group' : 'self')).join(' ')})`)
     const s1 = rows.find((r) => r.set === 'S1')
     if (s1) check('SC:S1', s1.scopeIsSelf, `${tag} 不在組裡的 Field 範圍 = ${s1.scopeIsSelf ? '自己' : '別人'}`)
+  }
+  // G11 (b):editable={false} 的值(kind=locked)左緣 = 同一組第一列能改的文字值左緣(直接比兩列,不經值線公式);readonly 列不量
+  if (want('G11')) {
+    for (const set of READING) {
+      const locked = reading.filter((r) => r.set === set && r.kind === 'locked')
+      if (!locked.length) continue
+      const ref = reading.find((r) => r.set === set && r.kind === 'text')
+      if (!ref || ref.valueLeft == null) { instrumentFails.push({ cell: `G11 對齊 ${set}`, detail: `${tag} 這一組有鎖定的值卻沒有能改的文字值當對照` }); continue }
+      for (const r of locked) {
+        check(`G11:對齊:${r.probe}`, r.valueLeft != null && near(r.valueLeft, ref.valueLeft),
+          `${tag} 鎖定的值(editable={false})左緣 − 同組能改的「${ref.probe.split(':')[1]}」= ${f2(r.valueLeft - ref.valueLeft)}(標籤${r.orientation === 'horizontal' ? '在左' : '在上'})`)
+      }
+    }
+    // 儀器:真情境(RH / RV)與夾具(LK / LKV)兩種標籤位置各要有鎖定的值,否則「兩種排列都量」沒量到
+    for (const pair of [['RH', 'RV'], ['LK', 'LKV']]) {
+      if (!reading.some((r) => pair.includes(r.set))) continue
+      const miss = pair.filter((s) => !reading.some((r) => r.set === s && r.kind === 'locked'))
+      if (miss.length) instrumentFails.push({ cell: 'G11 對齊', detail: `${tag} ${miss.join(' / ')} 沒有鎖定的值(kind=locked),標籤在左 / 在上沒量全` })
+    }
+    // 夾具自證:標成 readonly 的列真的畫成唯讀(否則量到的「代價」是可編輯框的,2026-12-08 實作時就踩過:<Input readOnly> 在 Field 裡是可編輯)
+    for (const r of reading.filter((x) => x.kind === 'readonly' && !x.readonlyResolved)) {
+      instrumentFails.push({ cell: `G11 readonly ${r.probe}`, detail: `${tag} 標成 readonly 的列控件不是 data-field-mode="readonly"(在 Field 裡要寫 mode="readonly")` })
+    }
+    if (REPORT) for (const r of reading.filter((x) => x.kind === 'readonly')) {
+      report.push({ run: tag, set: r.set, row: r.probe.split(':')[1], kind: r.kind, state: '一般(readonly 代價,不判)', valueLine: r.valueLeft - line(r), height: r.slot.height })
+    }
   }
   if (want('G9')) {
     check(`G9:公式:${tag}`, near(refs.bleed, refs.fieldPx + refs.borderWidth, 0.01), `--field-bleed ${f2(refs.bleed)} vs --field-px ${f2(refs.fieldPx)} + --field-border-width ${f2(refs.borderWidth)}`)
@@ -788,6 +832,71 @@ const SWEEP_PROBE = () => {
   return out
 }
 
+// ── G11:有就地編輯的區塊裡不能改的值(inline-edit.spec.md「editable 閘」)──────────────────────────
+/** 頁面端:每個有就地編輯的範圍裡,停用或直接寫的 view(不在就地編輯裡面)依列列出;另回範圍數(0 = 量不到) */
+const LOCK_SCAN = () => {
+  const scopes = [...document.querySelectorAll('[data-field-scope]')].filter((s) => s.querySelector('[data-field-reading]'))
+  const rowName = (el) => {
+    const f = el.closest('[data-field-orientation]')
+    if (!f) return `(範圍元素 ${el.tagName.toLowerCase()})`
+    return f.dataset.probe ?? f.querySelector(':scope > [data-field-slot="label"]')?.textContent.trim() ?? '(沒有標籤的列)'
+  }
+  const hits = new Map()
+  const put = (el, why) => { const k = rowName(el); hits.set(k, [...new Set([...(hits.get(k) ?? []), why])]) }
+  const DISABLED = [['[data-field-disabled]', 'Field disabled'], ['[data-field-mode="disabled"]', '控件停用'], [':disabled', '原生 disabled'], ['[aria-disabled="true"]', 'aria-disabled']]
+  const VIEW = [['[data-field-orientation][data-field-mode="view"]', 'Field 層純顯示 mode="view"'], ['[data-field-mode="view"]:not([data-field-orientation])', '控件直接 mode="view"'],
+    ['[data-field-frameless-value][role="img"]', '開關 / 勾選框直接 mode="view"']]
+  for (const scope of scopes) {
+    const all = [scope, ...scope.querySelectorAll('*')]
+    for (const [sel, why] of DISABLED) for (const el of all) if (el.matches(sel)) put(el, why)
+    for (const [sel, why] of VIEW) for (const el of all) if (el.matches(sel) && !el.closest('[data-field-reading]')) put(el, why)
+  }
+  return { scopes: scopes.length, hits: [...hits].map(([row, why]) => ({ row, why })) }
+}
+async function judgeLockScan(name, { requireScope = true } = {}) {
+  const s = await page.evaluate(LOCK_SCAN)
+  if (!s.scopes) { if (requireScope) instrumentFails.push({ cell: `G11 ${name}`, detail: '頁面上沒有任何有就地編輯的範圍' }); return 0 }
+  check(`G11:停用或直接view:${name}`, s.hits.length === 0,
+    s.hits.length ? `有就地編輯的範圍裡:${s.hits.map((h) => `${h.row}(${h.why.join('、')})`).join(';')} —— 不能改的值一律 editable={false}` : `${s.scopes} 個有就地編輯的範圍裡沒有停用、沒有直接寫的 view`)
+  return s.scopes
+}
+
+/** G11 (c):夾具裡標籤帶 ⓘ 的鎖定列 —— 從上一列能改的值真按 Tab,焦點要落在這一列的 ⓘ(鎖定的值沒有焦點、被跳過),浮出的說明 = ⓘ 的讀屏名稱 */
+const INFO_ROWS = [{ probe: 'LK:客戶', from: 'LK:摘要' }, { probe: 'LKV:行事曆', from: 'LKV:地點' }]
+async function judgeLockInfo(tag) {
+  for (const { probe, from } of INFO_ROWS) {
+    const pre = await page.evaluate(({ probe, from }) => {
+      const row = document.querySelector(`[data-probe="${probe}"]`), prev = document.querySelector(`[data-probe="${from}"] [data-editing="false"] button`)
+      const info = row?.querySelector(':scope > [data-field-slot="label"] [data-slot="info-tooltip"]')
+      const focusables = row ? [...row.querySelectorAll('[data-field-slot="control"] :is(button, a[href], input, select, textarea, [tabindex])')].filter((el) => el.tabIndex >= 0) : []
+      if (prev) prev.focus()
+      return { row: Boolean(row), prev: Boolean(prev), info: info ? { name: info.getAttribute('aria-label') ?? '', tabIndex: info.tabIndex } : null, focusables: focusables.length, focused: document.activeElement === prev }
+    }, { probe, from })
+    if (!pre.row || !pre.prev) { instrumentFails.push({ cell: `G11 ⓘ ${probe}`, detail: `${tag} 找不到這一列或上一列能改的值` }); continue }
+    if (!pre.info) { check(`G11:ⓘ:${probe}`, false, `${tag} 標籤旁沒有 ⓘ(editable={false} 不是停用,ⓘ 應照常出現)`); continue }
+    await page.keyboard.press('Tab'); await settle()
+    // 讀「開著的」那一個提示(內容層 data-state 以 open 結尾;上一列關掉中的浮層不算)。ⓘ 的說明跟它的名稱同字,
+    // DS 刻意不掛 aria-describedby(tooltip.tsx「說明跟名稱同字」,免得讀屏念兩次)—— 讀屏念的是名稱,所以比「浮出的字 = 名稱」
+    const tip = await page.waitForFunction(() => {
+      const open = [...document.querySelectorAll('[role="tooltip"]')].filter((t) => /open$/.test(t.closest('[data-state]')?.getAttribute('data-state') ?? ''))
+      return open.length ? open.map((t) => t.textContent.trim()).join(' | ') : null
+    }, null, { timeout: 3000 }).then((h) => h.jsonValue(), () => null)
+    const now = await page.evaluate((probe) => {
+      const a = document.activeElement
+      return { onInfo: Boolean(a?.matches('[data-slot="info-tooltip"]') && a.closest(`[data-probe="${probe}"]`)), at: a ? `${a.tagName.toLowerCase()}${a.getAttribute('aria-label') ? `「${a.getAttribute('aria-label')}」` : ''}` : '(無)' }
+    }, probe)
+    const errs = []
+    if (!pre.info.name) errs.push('ⓘ 沒有讀屏名稱')
+    if (pre.focusables) errs.push(`鎖定的值裡有 ${pre.focusables} 個可聚焦的東西`)
+    if (!now.onInfo) errs.push(`從「${from.split(':')[1]}」按 Tab 焦點落在 ${now.at},不是這一列的 ⓘ`)
+    if (now.onInfo && tip !== pre.info.name) errs.push(`聚焦 ⓘ 浮出的說明「${tip ?? '(沒出現)'}」≠ 讀屏名稱「${pre.info.name}」`)
+    check(`G11:ⓘ:${probe}`, errs.length === 0, `${tag} ${errs.join(';') || `Tab 跳過鎖定的值落在 ⓘ,說明「${pre.info.name}」浮出、讀屏念同一句`}`)
+    await page.keyboard.press('Escape'); await parkPointer(page)
+    await page.evaluate(() => document.activeElement?.blur())
+    await page.waitForSelector('[role="tooltip"]', { state: 'detached', timeout: 3000 }).catch(() => {})
+  }
+}
+
 async function readTableHeader(theme, css = null) {
   const color = await open(STORY.table, { theme, label: `DataTable 表頭 ${theme}`, css, waitFor: () => Boolean(document.querySelector('[role="columnheader"]')),
     probe: () => { const h = document.querySelector('[role="columnheader"]'); const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.trim()) return getComputedStyle(n.parentElement).color; return null }, probeArg: null })
@@ -798,8 +907,9 @@ async function readTableHeader(theme, css = null) {
 const DETAIL_TEXT = ['RH:摘要', 'RV:地點']
 const FIXTURE_TEXT = ['ONE:備註', 'WRAP:備註', 'S1:標題']
 // 主題套層:這幾列(Field 根)再套一層另一個主題的 data-theme —— 範圍(FieldGroup)與標籤之間多一個主題邊界。
-// 閱讀(就地編輯那列、開關那列、停用列)與表單(標籤在左 / 在上、停用列)各取幾列;其餘列不套,當同一頁的對照
-const THEME_NEST_ROWS = ['ONE:備註', 'ONE:公開', 'DIS:同步到客服系統', 'FH:專案名稱', 'FH:專案代號', 'FV:專案名稱']
+// 閱讀(就地編輯那列、開關那列、鎖定的開關那列)與表單(標籤在左 / 在上、停用列)各取幾列;其餘列不套,當同一頁的對照
+// (2026-12-08 前閱讀那一半取的是停用列 DIS:同步到客服系統;BL-355 起閱讀範圍裡沒有停用列,換成同名的鎖定列)
+const THEME_NEST_ROWS = ['ONE:備註', 'ONE:公開', 'LK:同步到客服系統', 'FH:專案名稱', 'FH:專案代號', 'FV:專案名稱']
 const BLOCKS = {
   async themeNest({ css, runs = [{ theme: 'light', size: 'unset' }, { theme: 'dark', size: 'unset' }] } = {}) {
     for (const run of runs) {
@@ -819,7 +929,15 @@ const BLOCKS = {
     for (const run of runs) for (const id of [STORY.detail, STORY.fixture]) {
       const p = await open(id, { ...run, label: `${id === STORY.detail ? '真實情境' : '邊界夾具'} ${run.theme}/${run.size}`, css, dom, flags: id === STORY.detail && run.size === 'unset' ? `&rcFirstFrame=1${flags}` : flags })
       if (p) judgeStatic(p, run, { only })
+      // G11 (a):停用 / 直接寫的 view 與主題、尺寸無關,每頁只在第一個 run 掃一次
+      if (p && (!only || only.includes('G11')) && run === runs[0]) await judgeLockScan(id === STORY.detail ? '真實情境' : '邊界夾具')
     }
+  },
+  // G11 (c):ⓘ 路(淺色、不指定尺寸;鍵盤與讀屏跟主題無關)
+  async lockInfo({ css = null, dom = null } = {}) {
+    const run = { theme: 'light', size: 'unset' }
+    const p = await open(STORY.fixture, { ...run, label: `邊界夾具(ⓘ)${run.theme}/${run.size}`, css, dom })
+    if (p) await judgeLockInfo(`${run.theme}/${run.size}`)
   },
   async interactive({ css, dom, only, runs = [{ theme: 'light', size: 'unset' }, { theme: 'light', size: 'md' }, { theme: 'dark', size: 'sm' }], fixture = true, after = null }) {
     for (const run of runs) {
@@ -843,10 +961,12 @@ const BLOCKS = {
   },
   async sweep() {
     if (!SWEEP.length) { instrumentFails.push({ cell: 'InlineEdit 範例', detail: 'index 裡找不到 InlineEdit 的 story' }); return }
-    let measured = 0
+    let measured = 0, lockScopes = 0
     for (const id of SWEEP) {
       const rows = await open(id, { label: id, waitFor: () => (document.querySelector('#storybook-root')?.childElementCount ?? 0) > 0, probe: SWEEP_PROBE, probeArg: null })
       if (!rows) continue
+      // G11 (a):InlineEdit 各範例裡有就地編輯的範圍(沒有範圍的範例 = 不在 Field 裡,不算區塊)
+      lockScopes += await judgeLockScan(id.replace(/^design-system-components-/, ''), { requireScope: false })
       for (const [i, r] of rows.entries()) {
         measured++
         const name = `${id.replace(/^design-system-components-/, '')}#${r.label?.text ?? i}`
@@ -855,6 +975,7 @@ const BLOCKS = {
       }
     }
     if (!measured) instrumentFails.push({ cell: 'InlineEdit 範例', detail: `${SWEEP.length} 則都沒量到就地編輯外框` })
+    if (!lockScopes) instrumentFails.push({ cell: 'G11 InlineEdit 範例', detail: `${SWEEP.length} 則都沒有有就地編輯的範圍(停用 / 直接 view 等於沒掃)` })
   },
   async table({ css = null, dom = null, runs = [{ theme: 'light' }, { theme: 'dark' }], edit = true, filter = true } = {}) {
     for (const run of runs) {
@@ -1168,6 +1289,20 @@ const MUTANTS = [
     css: '[data-table-cell-text] > :nth-child(2) { font-size: var(--font-body-size) !important; }' },
   { name: '格裡的說明行字級不變、行高改成 1.5(列會變高)', block: 'cellText', expect: ['G10:字級:members', 'G10:字級:fixture-sm'], greenToo: ['G10:色:members'],
     css: '[data-table-cell-text] > :nth-child(2) { line-height: 1.5 !important; }' },
+  // G11(2026-12-08 BL-355):有就地編輯的區塊裡不能改的值一律 editable={false}。破法照 React 真的會畫出來的 DOM 注入(Switch disabled = 原生 disabled;
+  // Field mode="view" = Field 根的 data-field-mode="view"),每個只讓該紅的格紅、另一頁 / 另一列照綠
+  { name: '就地編輯的組裡開關停用(Switch disabled)', block: 'statics', only: ['G11'], runs: ONE_RUN, expect: ['G11:停用或直接view:真實情境'], greenToo: ['G11:停用或直接view:邊界夾具'],
+    dom: () => { document.querySelector('[data-probe="RH:需要設計審查"] [role="switch"]')?.setAttribute('disabled', '') } },
+  { name: '就地編輯的組裡一列改成 Field 層純顯示(直接寫 mode="view")', block: 'statics', only: ['G11'], runs: ONE_RUN, expect: ['G11:停用或直接view:邊界夾具'], greenToo: ['G11:停用或直接view:真實情境'],
+    dom: () => { document.querySelector('[data-probe="N2:預估工時"]')?.setAttribute('data-field-mode', 'view') } },
+  // 修前(switch.tsx / checkbox.tsx 2026-12-08 前)的樣子:檢視委派的 ✓ / ✗ 也掛「沒有框的值」記號 → 標籤在左時被 Field 再內縮 --field-bleed;標籤在上不內縮照綠
+  { name: '鎖定的開關又掛沒有框的值記號(標籤在左時被多內縮一次)', block: 'statics', only: ['G11'], runs: ONE_RUN, expect: ['G11:對齊:LK:同步到客服系統'],
+    greenToo: ['G11:對齊:LK:客戶', 'G11:對齊:LKV:已同步到 Google', 'G11:停用或直接view:邊界夾具'],
+    dom: () => { for (const el of document.querySelectorAll('[data-field-reading] [role="img"]')) el.setAttribute('data-field-frameless-value', '') } },
+  { name: '鎖定的文字值推 4px(只有那一列對不齊)', block: 'statics', only: ['G11'], runs: ONE_RUN, expect: ['G11:對齊:LKV:行事曆'], greenToo: ['G11:對齊:LK:客戶', 'G11:對齊:RV:行事曆'],
+    css: '[data-probe="LKV:行事曆"] [data-editing="false"] > * { margin-left: 4px !important; }' },
+  { name: 'ⓘ 拿出 Tab 順序(鍵盤到不了說明)', block: 'lockInfo', expect: ['G11:ⓘ:LK:客戶', 'G11:ⓘ:LKV:行事曆'],
+    dom: () => { for (const el of document.querySelectorAll('[data-slot="info-tooltip"]')) el.setAttribute('tabindex', '-1') } },
 ]
 
 if (!SELFTEST) {
@@ -1177,6 +1312,7 @@ if (!SELFTEST) {
   await BLOCKS.interactive(REPORT ? { runs: [{ theme: 'light', size: 'sm' }, { theme: 'light', size: 'md' }, { theme: 'dark', size: 'sm' }, { theme: 'dark', size: 'md' }] } : {})
   await BLOCKS.view({})
   await BLOCKS.sweep()
+  await BLOCKS.lockInfo({})
   await BLOCKS.table({})
   await BLOCKS.cellText({})
 } else {
@@ -1188,6 +1324,7 @@ if (!SELFTEST) {
     else if (m.block === 'themeNest') await BLOCKS.themeNest({ css: m.css, runs: m.runs })
     else if (m.block === 'table') await BLOCKS.table({ css: m.css, dom: m.dom, runs: m.runs, edit: m.edit ?? true, filter: m.filter ?? true })
     else if (m.block === 'cellText') await BLOCKS.cellText({ css: m.css, themes: ['light'] })
+    else if (m.block === 'lockInfo') await BLOCKS.lockInfo({ css: m.css, dom: m.dom })
     else if (m.block === 'interactive') await BLOCKS.interactive({ css: m.css, only: m.only, runs: m.runs, after: m.after, fixture: m.only.includes('G5') || m.only.includes('G2') })
     else await BLOCKS.statics({ css: m.css, dom: m.dom, only: m.only, runs: m.runs, flags: m.flags ?? '' })
     const mine = results.slice(from)

@@ -4305,9 +4305,9 @@
         "ws06-3"
       ],
       "kind": "consumer-report",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "84eb821f7",
-      "title": "只剩:共用層 story title 前綴定為 Packages/<名>/ 並接上(r4)",
+      "title": "範本沒有共用層與跨 app 匯入邊界檢查:產品可登記共用層 packages/<名>(checker / harness / 8 支重播 hook 認得)、出貨跨 app 匯入邊界檢查 GOV-WORKSPACE-BOUNDARY-001、共用層 story title 定為 Packages/<名>/(AI 推導)",
       "rootCause": "consumer-workspaces-locked-to-apps-no-shared-layer",
       "valueGate": "③",
       "suggestion": "照 B6 fixPlan:checker 允許登記過的共用層、出貨跨 app 匯入邊界檢查、escape 計數排除共用層;平台殼 / 登記式 App Bar 由產品自己設計(user 2026-11-26 B6 留言),DS 不出元件",
@@ -4323,8 +4323,12 @@
         "0.1.0-beta.162 bl153 包:checker / harness / 8 支重播 hook 讀同一份產品自有登記 governance/shared-workspaces.json({schemaVersion:1, sharedWorkspaces:[\"packages/<小寫名>\"]})。判定正本 scripts/lib/product-workspaces.mjs(隨 corpus 出貨 consumer/lib/product-workspaces.mjs,受管出貨 scripts/lib/product-workspaces.mjs):沒登記 → workspaces 照舊只能 ['apps/*'](GOV-CONTENT-001);有登記 → 只能 ['apps/*','packages/*'],packages/ 底下每個資料夾都要登記、要有 package.json、不得與 apps/<同名>(GOV-WORKSPACE-001)。checker:共用層加進掃描根與輸出根、GOV-WORKSPACE-VERSION-001 涵蓋共用層、新 GOV-WORKSPACE-BOUNDARY-001(app 匯入別的 app、共用層匯入 app → 擋並指名 檔:行;// @workspace-boundary-allow: <理由> 只認註解記號後面;讀不到 / 太大的檔照擋)。consumer-source-harness:共用層 = private @product/<名>、build / typecheck 都是 tsc --noEmit,進全量型別檢查、不跑 vite build(假 vite 記錄執行資料夾的兩面測試)。重播 hook 8 支(escape_marker_abuse / consumer_code_quality / ds_anchor_preflight / 出貨版 story_invariants / consumer_app_invariants r1–r3 / block_prototype_imports / dynamic_tailwind_class / tabs_content_chrome_body_double_gap)經 hooks/lib/_provider_paths.sh governance_shared_workspace_for_path 認得登記過的共用層;escape 額度的計數根 = 那個 packages/<名>,app 的計數根不含共用層。開工時以 fork manifest ciReplay 重列 17 筆(16 支)範圍判斷:只認 apps/ 的仍是這 8 支(check_sidebar_avatar_canonical.sh 的 apps/ 只在註解)。文件:ds-canonical/templates/consumer-governance.md「Shared workspaces and the cross-app import boundary」",
         "0.1.0-beta.162 兩面:丟棄式產品 repo(build-published-template-mirror 產出 + 已裝 corpus checker = 產品的 npm run governance:check)—— 範本原樣綠;packages/* 沒登記 → GOV-CONTENT-001;(a) 登記 packages/shared、apps/a 以 @product/shared 與相對路徑匯入 → 綠;(b) apps/a 匯入 ../../b/src/internal → GOV-WORKSPACE-BOUNDARY-001「apps/a/src/cross.ts:1 … (apps/a -> apps/b)」,改用 @product/b/src/internal 同樣紅,加 @workspace-boundary-allow 理由 → 綠;共用層匯入 app → 紅並指名;共用層裡 `gap-${gap}` → check_dynamic_tailwind_class 重播擋。同一組情境寫進 scripts/test-consumer-governance.mjs 的 BL-153 段(另含共用層版本分裂 GOV-WORKSPACE-VERSION-001)",
         "0.1.0-beta.162 r4 做了一半(6111f791):check_consumer_app_invariants.sh r4 納入登記過的共用層 packages/<名>,story title 以 Apps/ 開頭 → 擋並指名共用層(最低防線,不論 user 選哪個命名都成立;@app-story-title-skip 照用);共用層命名空間讀 r4 前一行常數 SHARED_STORY_TITLE_PREFIX(空字串 = 未定,只擋冒用)。剩:user 定名,候選 Packages/{name}/(同 apps/<名> → Apps/<名>/ 的取法)/ {name}/(同 DS 以套件名當第一層)/ Shared/{name}/(登記檔的概念名),story-rules.md「Title 命名」兩列取法不同、推不出唯一答案(review-batch3.md 第 2 段 (d));選定後改那一行常數、consumer-governance.md「Shared workspaces…」那句改成定下的命名、帳本補一條 rule 變更並帶 BL-153 —— 三個候選各改那一行的兩面已在 hooks/tests/test_check_consumer_app_invariants.sh。不在本項:create-app 產生共用層屬 B6 丙案產品決定;平台殼 / 登記式 App Bar 照 user 2026-11-26 B6 留言由產品自己設計,DS 不出元件",
-        "協調者 2026-12-08:r4 命名空間不再待 user —— 照 story-rules.md:26 既有取法(資料夾 apps/<名> → Apps/<名>/)推得 packages/<名> → Packages/<名>/【AI 推導,不是 user 拍板】;user 同日問「共用層是什麼東西？？」,已白話說明並告知照此做、可否決"
-      ]
+        "協調者 2026-12-08:r4 命名空間不再待 user —— 照 story-rules.md:26 既有取法(資料夾 apps/<名> → Apps/<名>/)推得 packages/<名> → Packages/<名>/【AI 推導,不是 user 拍板】;user 同日問「共用層是什麼東西？？」,已白話說明並告知照此做、可否決",
+        "0.1.0-beta.162 r4 收尾(bl153r4 包,fcad926b):check_consumer_app_invariants.sh 的 SHARED_STORY_TITLE_PREFIX 定為 'Packages/{name}/'(出處:story-rules.md「Title 命名」新增的 Shared layers 列,照 apps/<名> → Apps/<名>/ 的取法推得,AI 推導、不是 user 拍板);登記過的共用層 story title 不是 Packages/<名>/ 開頭 → 擋並指名共用層與正確前綴,冒用 Apps/ → 照舊擋,@app-story-title-skip 照用,沒登記的 packages/ 不在範圍;刪掉「待 user 定名」註解與三個候選。文件:consumer-governance.md「Shared workspaces…」那句改成定下的命名;帳本 0.1.0-beta.162/product-shared-workspaces 併入這條規則並帶 BL-153。create-app 只複製 apps/template → apps/<名>、不碰 packages/,不用跟著改(create-app.mjs 檔頭 @implements-reviewed 寫理由)",
+        "0.1.0-beta.162 r4 兩面(hooks/tests/test_check_consumer_app_invariants.sh):Packages/ui/… 綠(單、雙引號)、Shared/ui/ · ui/ · Packages/billing/ · Packages/uikit/ · Packages/ui(少斜線)紅並指名 title: 'Packages/ui/<Page Purpose>'、Apps/billing/… 紅(冒用)、兩種錯 + @app-story-title-skip 綠、apps/billing 裡寫 Packages/ 照樣是 app 的錯、沒登記兩格綠;變異對照:hook 複本把常數改回 '' → 錯前綴 5 格紅,把 Apps/*) 改成永不成立 → 冒用那格紅;出貨重播(丟棄式產品 repo = build-published-template-mirror 產出 + 已裝 corpus checker,登記 packages/billing-ui):Packages/billing-ui/… 綠、Shared/billing-ui/… 與 billing-ui/… 與 Apps/a/… 各紅一條 GOV-CONTENT-001「packages/billing-ui/src/InvoiceSummary.stories.tsx violates check_consumer_app_invariants.sh」、Apps/a/… + @app-story-title-skip 綠、還原綠",
+        "0.1.0-beta.162 r4 核對必修 1(40cafa8a):story-rules.md「Title 命名」多 3 行,accordion.stories.tsx 與 date-picker.stories.tsx 註解裡的「story-rules.md:84」位移(owner-claims C6 紅);兩處改引段名「整頁情境」,帳本 noVisibleChange 一條(text-only,user-review-page 讀回「拿掉註解後與上一個發布 tag 相同」)"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-154",
@@ -5820,7 +5824,11 @@
         "閘:scripts/test-overlay-mask-geometry.mjs(ci.yml verify-static :178-180;治理 harness suite governance-script-remainder,f9bc36cc4)判定表兩面 + 新產生器輸出;dialog-coexistence AS8 四則範例 + 注入 159 寫法對照組紅;判定共用 scripts/lib/clip-path-shape.mjs。代理性質(M37):本機量『不再輸出全直線多段 path』,畫得對不對以 owner 讀回為準",
         "規格核對(2026-12-03,tmp/wip-2026-11-25-backup/notes/b160/reports/overlay-review.md):逐項做到;N5 —— 160 起宿主那段外層 [data-coexistence-mask-host] 本來就沒有 clip-path,workspace 暫時修正的讀數會顯示 host-none,發版通知要附這句、請直接拿掉暫時修正再讀回",
         "workspace 轉述 owner 原話(2026-12-08,逐字;同上存檔):「為何打開 modal 時，不能打開 ai agent?入口看起來被遮罩遮住了」(Netlify 正式站、DS 161、Tasks 詳情);workspace 雲端 Chromium 同情境入口鈕在遮罩上、點得開。DS 判讀(推論，待截圖):modal 開著時入口鈕層 z-20 在 z-30 兩段遮罩下，只靠 AppShell 那段圓角洞露出;12/3 owner 在 DS 159 對照正常，161 差在 160 新挖洞寫法(一筆畫、含弧線)。workspace 想套回 ca6e4b4 —— DS 判斷無效(縮範圍只動整頁那段;Tasks 修補只在不支援 path() 才動),已回覆先不要套回",
-        "user 2026-12-08 原話(DS session,逐字):「此外，探針那個範例兩邊都可以在modal開啟時點開ai agent」—— DS 探針範例(github.io 與 Netlify 兩站)在 modal 開著時 AI agent 入口點得開;owner 回報打不開的是 workspace 正式站 Tasks 詳情。DS 判讀:DS 這一層(160 起的挖洞寫法)在 owner 的瀏覽器上是對的,差異在 workspace 那一層(例:160 發版通知 N5 要拿掉的暫時修正是否還在、或 Tasks 詳情另有遮罩);已請 TT 在正式站同情境讀 DOM(入口鈕層與兩段遮罩的 clip-path / z-index)回報"
+        "user 2026-12-08 原話(DS session,逐字):「此外，探針那個範例兩邊都可以在modal開啟時點開ai agent」—— DS 探針範例(github.io 與 Netlify 兩站)在 modal 開著時 AI agent 入口點得開;owner 回報打不開的是 workspace 正式站 Tasks 詳情。DS 判讀:DS 這一層(160 起的挖洞寫法)在 owner 的瀏覽器上是對的,差異在 workspace 那一層(例:160 發版通知 N5 要拿掉的暫時修正是否還在、或 Tasks 詳情另有遮罩);已請 TT 在正式站同情境讀 DOM(入口鈕層與兩段遮罩的 clip-path / z-index)回報",
+        "user 2026-12-08 原話(DS session,逐字):「第一件事,是暗的 第二件事,打得開」—— workspace 預覽站 Tasks 詳情開著時,AI agent 入口鈕看起來被遮罩蓋暗、但點得開。owner 讀數代碼「F 0,0 Y 1 2 C156M」= Mac Chrome 156、DPR 1;入口鈕中心最上層是入口鈕、洞與入口鈕中心對準、支援 path()。舞台那段 computed clip-path(視窗 1440×900)原文:path(evenodd, \"M 0 0 H 1392 V 900 H 0 V 844 H 1356 H 1356 A 20 20 0 0 1 1376 864 V 864 A 20 20 0 0 1 1356 884 H 1356 A 20 20 0 0 1 1336 864 V 864 A 20 20 0 0 1 1356 844 H 0 Z\")(整圓洞,四段弧線之間夾四段零長度線段)。DS 判讀:算出來的形狀對、壞在畫的那一步;證明幾何的是「洞心對準」,不是「點得開」—— 舞台那段遮罩在 inert 範圍內(evidence[6]),點擊與 elementFromPoint 本來就穿過它",
+        "DS 2026-12-08(wip/bl215paint 9da00361):AppShell 展示加 test-only「遮罩挖洞畫法對照探針」(story id design-system-components-appshell-展示--mask-hole-paint-probe),九格照讀回原尺寸與座標(1392×900、入口鈕 (1336, 844) 40×40、並存定位框 z-40 + translateZ(0)):A 現行(讀回原文)/ B 去掉零長度線段 / C 159 兩段含零長度 / D 兩段無零長度(= 測試頁 ②)/ E polygon 一筆畫 / F mask-image 放射漸層 / G 入口鈕疊在遮罩上 / X 一定暗 / Y 一定亮;格旁印 computed、量到的幾何、圓鈕中心最上層(探針的遮罩不是 inert,量的是命中區)。DS 本機無頭 Chromium 147、DPR 1、1440×900:A–G 圓鈕中心 (0,101,234) 亮、X (0,55,128) 暗、Y 亮;A 的 computed 與讀回逐字相同。待 owner 在 Netlify 與 github.io 各看一次、回「哪幾格是暗的」",
+        "DS 2026-12-08(wip/bl215paint 5c02ae4e):lib/overlay-mask-geometry.ts holeRing 不再寫零長度的 H / V(整圓、膠囊被圓角吃掉的邊),縫照舊;owner 那一組的輸出 = 探針 B 格。scripts/test-overlay-mask-geometry.mjs 新題:環上零長度線段 = 0、新輸出 = 160 輸出扣掉那幾段(逐指令)、maskClipGeometry 與 evenodd 格點填色相同;對照組 = 逐字留存的 160 產生器(對 owner 那一組 = 讀回原文、數得到 4 段),產生器改回 160 寫法時本題紅。156 上是否因此畫對,待 owner 讀回 B 格",
+        "workspace(TT)2026-12-08 回報:owner 要測試資訊不進產品 → workspace PR #75 已拿掉遮罩讀數(bcbfe44;要取回用 3c46012);BL-215 修好後的讀回改為 owner 肉眼看 AI 入口鈕不再變暗"
       ]
     },
     {
@@ -9745,7 +9753,8 @@
         "協調者 2026-12-08 盤點(de39f2b54):collisionPadding 各自寫在 popover.tsx、dropdown-menu.tsx、hover-card.tsx(預設 12,不是共用的 8)、tooltip.tsx;BL-351 的左右都放不下改法只在 Popover 本體,子選單 / HoverCard / Tooltip 仍只翻對側",
         "workspace 2026-12-08 轉述 owner 原話(逐字):「為何 task detail 的 general info 選單不是與觸發點置右對齊?SSOT 是怎樣?」—— Tasks 詳情右欄 Assignees / Followers(PeoplePicker)選單寬 378、data-align=start,凸出對話框右緣 106px(1440×900,DS 0.1.0-beta.161);SelectMenu 有 align 但 Select / Combobox / PeoplePicker 沒往外開,DatePicker 寫死 align=\"start\"(date-picker.tsx 963、1581 行);規格 popover.spec.md「Align 對齊 canonical」:觸發點在右側 → end、不是自由選擇;select-menu.spec.md:88「一旦 popover 寬於 trigger,canonical 立即顯現」—— 併進本項(同一條浮層位置正本)",
         "2026-12-08 placement 包(分支 wip/placement):正本 tokens/elevation/elevation.spec.md 新增「擺放」一段 —— 1 首選擺法(各家族預設 side / align,OVERLAY_PREFERRED_PLACEMENT)、2 Align 對齊(由 popover.spec.md「Align 對齊 canonical(跨浮層 SSOT)」搬來;欄位類選單改由 DS 判:不比欄位寬 → start(與改前逐像素相同)、比欄位寬且欄位在容器右三分之一 → end,容器 = 最近一層對話框 / 側板 / 浮層面板,沒有就是視窗【AI 推導】)、3 左右兩側都放不下(由 popover.spec.md 搬來,推到 DropdownMenu / 子選單 / HoverCard / Tooltip / 右鍵選單)、4 寫死的值登記表(DS 元件裡寫死的 side / align 24 列 29 個值,每列附理由);popover / select-menu / calendar / dropdown-menu / coachmark / item-anatomy 規格改成指標。實作一份:算式 overlay-geometry.ts(anchorAlign / fieldMenuAlign / sideFallbackPlacement / lockedSideOffsets),掛法 lib/overlay-placement.ts useOverlayPlacement,五個 Radix *Content 都經它。偏離改掉:HoverCard collisionPadding 12 → 8(實測修前貼邊就是 12,舊註解說的「少 1-2px」不成立)、子選單沒傳 collisionPadding(= 0)→ 8、DatePicker / TimePicker 寫死 align=\"start\" → DS 判。",
-        "2026-12-08 新閘:靜態 scripts/overlay-placement-ssot-invariant.mjs(ci.yml verify-static,overlay-height-ssot 之後兩行;meta-test scripts/test-overlay-placement-ssot-invariant.mjs):每個 Radix *Content 的 side / align / sideOffset / collisionPadding 只准讀 overlay-geometry.ts、都經 useOverlayPlacement,判定函式只准在 lib/overlay-placement.ts 呼叫,寫死的 side / align 與規格表雙向對帳;兩面對照:hover-card.tsx:87 改回 collisionPadding = 12 → 點名該行紅、還原綠。瀏覽器 scripts/overlay-placement-invariant.mjs(ci.yml verify-browser-calendar-month 第 1/3 片 --selftest;範圍內最新依賴 lane;meta-test scripts/test-overlay-placement-invariant.mjs,夜間 lane browser-1):重現 evidence 的排法(1440×900、Dialog xl 兩欄、右欄 w-72)—— 修前樹(c41bc9cd)多選 PeoplePicker 選單寬 383.75、data-align=start、凸出對話框右緣 78.75,單選 359.75 凸出 54.75,窄 Select 凸出 103;修後選單右緣 = 欄位右緣;修前 20 列紅、修後 28 列全綠,13 個根因突變各自剛好紅該紅的列。截圖 notes/b162/reports/placement-shots/(before / after-people-multi-*.png),報告 notes/b162/reports/placement-impl.md。"
+        "2026-12-08 新閘:靜態 scripts/overlay-placement-ssot-invariant.mjs(ci.yml verify-static,overlay-height-ssot 之後兩行;meta-test scripts/test-overlay-placement-ssot-invariant.mjs):每個 Radix *Content 的 side / align / sideOffset / collisionPadding 只准讀 overlay-geometry.ts、都經 useOverlayPlacement,判定函式只准在 lib/overlay-placement.ts 呼叫,寫死的 side / align 與規格表雙向對帳;兩面對照:hover-card.tsx:87 改回 collisionPadding = 12 → 點名該行紅、還原綠。瀏覽器 scripts/overlay-placement-invariant.mjs(ci.yml verify-browser-calendar-month 第 1/3 片 --selftest;範圍內最新依賴 lane;meta-test scripts/test-overlay-placement-invariant.mjs,夜間 lane browser-1):重現 evidence 的排法(1440×900、Dialog xl 兩欄、右欄 w-72)—— 修前樹(c41bc9cd)多選 PeoplePicker 選單寬 383.75、data-align=start、凸出對話框右緣 78.75,單選 359.75 凸出 54.75,窄 Select 凸出 103;修後選單右緣 = 欄位右緣;修前 20 列紅、修後 28 列全綠,13 個根因突變各自剛好紅該紅的列。截圖 notes/b162/reports/placement-shots/(before / after-people-multi-*.png),報告 notes/b162/reports/placement-impl.md。",
+        "workspace(TT)2026-12-08:記為 UP-45(0.1.0-beta.162);升級後 TT 量人員欄位選單右緣 = 欄位右緣當讀回"
       ],
       "verifiedAt": "84eb821f7",
       "doneRef": "0.1.0-beta.162"
@@ -9754,12 +9763,14 @@
       "id": "BL-353",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "calendar-detail-product-fields",
       "title": "行事曆事件詳情讓產品挑要顯示哪些內建欄位、再用 renderExtra 放自己的欄位(任務也能用同一個詳情);詳情的起訖拆成兩列、寬改用 Popover 預設;「產品自己的詳情」範例改成「任務用內建詳情加自己的欄位」;自訂事件方塊只給內容彈性,DS 不定義版型或元件",
       "suggestion": "照 user 選的 A(對標 MUI X Event Calendar eventDialogGeneralTab:保留哪些內建區塊由產品組,https://mui.com/x/react-scheduler/components/event-dialog/):eventDetail 加「要顯示的內建欄位」(命名照 props-naming;可依事件不同),renderExtra 仍放同一個 FieldGroup;起訖拆兩列後寬回 Popover 預設(不新增寬度檔位,calendar.spec.md「外殼」),calendar-detail-viewport-invariant 量到的寬跟著變;範例:任務顯示截止日 / 負責人 / 狀態;想開自己頁面的產品照舊 onEventClick;renderEventTile 規格寫明外層(位置、命中、按鈕、鍵盤、焦點)DS 擁有、內容產品自己畫、DS 不提供版型 / 元件",
       "evidence": [
-        "協調者 2026-12-08:兩題選項與建議是 AI 擬的(M36);世界級對照(MUI X / DevExtreme / Syncfusion / Toast UI 都讓產品把內容放進內建詳情,沒有一家把外殼單獨開放)已在同日回覆附原始文件連結"
+        "協調者 2026-12-08:兩題選項與建議是 AI 擬的(M36);世界級對照(MUI X / DevExtreme / Syncfusion / Toast UI 都讓產品把內容放進內建詳情,沒有一家把外殼單獨開放)已在同日回覆附原始文件連結",
+        "2026-12-08 caldetail 包(分支 wip/caldetail):eventDetail.fields(event) 依事件挑內建欄位(鍵 = 既有欄位名 title / start / end / allDay / location / description / category;不傳 = 全部),產品欄位照舊 renderExtra、同一個 FieldGroup(calendar-event-detail.tsx DetailFields;規格 calendar.spec.md「事件詳情浮層」挑欄位、API 命名表 eventDetail.fields 列)。起訖拆成「開始」「結束」兩個 Field、各一個 DatePicker,改開始整筆移、改結束只改結束(calendar-layout.ts startChangePatch / endChangePatch,判定表 scripts/test-calendar-layout.mjs T6 / T7);結束早於開始留在編輯中、結束欄標錯 + 一句說明(labels.detailErrorEndBeforeStart;規格核對 M7,閘 DT-end-error);寬 = Popover 預設 288,刪 CALENDAR_EVENT_DETAIL_WIDTH_PX。",
+        "2026-12-08 範例:「產品自己的詳情」改成「任務用內建詳情」(fields + renderExtra 加截止日 / 負責人 / 狀態);任務與會議、工作區、側欄三則點任務開標準 DS Dialog,不再有手刻 Popover;工單方塊只示範內容放哪,規格寫明 renderEventTile 外層歸元件、DS 不提供版型或零件(calendar.spec.md「renderEventTile 的分界」)。閘 scripts/calendar-month-invariant.mjs DT-split / DT-fields(含兩面對照)、DT-width 288、DT-time-fit 兩欄各量;四層 Esc(DT-esc4)加跑第二趟「開始欄被截斷」情境(字距 8px = 消費端交長的 eventDateFormat;起訖拆開後預設寫法在 Linux 也放得下:CI 實量要 155 / 一欄分到 214),每台機器都驗第一下 Esc 只關截斷提示;提示改讀 aria-describedby 的 id 清單(報告 notes/b162/reports/caldetail-impl.md)。"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -9785,45 +9796,111 @@
         {
           "source": 0,
           "sentence": "詳情的部分照你建議選a讓產品挑要顯示哪些...",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:377",
+              "anchor": "**挑欄位 `eventDetail.fields(event)`**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-detail.tsx:86",
+              "anchor": "fields?: (event: E) => readonly CalendarEventDetailField[] | undefined"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.stories.tsx:306",
+              "anchor": "export const TaskBuiltInDetail: Story = {"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:113",
+              "anchor": "| DT-FIELDS(定) |"
+            }
+          ],
+          "reason": "選項 A 照做:產品每次開詳情依事件回要哪幾個內建欄位(鍵 = 既有欄位名 title / start / end / allDay / location / description / category;不傳 = 全部),自己的欄位照舊 renderExtra、同一個 FieldGroup 排最後;範例「產品自己的詳情」改成「任務用內建詳情」(任務只留標題 / 說明,截止日 / 負責人 / 狀態用 renderExtra 就地改)。閘 calendar-month-invariant DT-fields(任務與會議同一個月曆、兩面對照)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 caldetail 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch5 初驗、rv-batch5b 再驗 a30aa19b):逐列讀 a30aa19b 落地處原文;不是 independent review。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch5b.md 第 1 段"
+          }
         },
         {
           "source": 1,
           "sentence": "popover內我覺得好像可以把起訖拆開",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:367",
+              "anchor": "| 開始 | 一行字:`DatePicker` 檢視(`mode=\"view\"`)"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:379",
+              "anchor": "**寬** = Popover 預設 18rem = 288"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-detail.tsx:287",
+              "anchor": "const endpoint = (which: 'start' | 'end') => {"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:114",
+              "anchor": "| DT-SPLIT(定) |"
+            }
+          ],
+          "reason": "起訖拆成「開始」「結束」兩個 Field(各一個 DatePicker),寬回 Popover 預設 288(不再傳 width、刪 CALENDAR_EVENT_DETAIL_WIDTH_PX);改開始整筆移、改結束只改結束,結束早於開始留在編輯中、結束欄標錯 + 一句說明。閘 DT-split 量有時段 / 全天跨日 / 有時段過夜三筆、DT-width 288、DT-time-fit 兩欄各量、DT-end-error;改值連動 test-calendar-layout T6 / T7",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 caldetail 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch5 初驗(修前 / 修後截圖逐像素比對、test-calendar-layout 實跑)、rv-batch5b 再驗 a30aa19b):逐列讀 a30aa19b 落地處原文;不是 independent review。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch5b.md 第 1 段"
+          }
         },
         {
           "source": 2,
           "sentence": "自訂事件方塊那一題，我們應該只要提供下游可以客製化事件的內容的彈性 但我們不用定義版型或是元件吧？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:481",
+              "anchor": "**`renderEventTile` 的分界**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:115",
+              "anchor": "| TILE-BOUNDARY(定) |"
+            }
+          ],
+          "reason": "問句;協調者查證屬實(renderEventTile 只給內容、外層由元件擁有),規格寫明「DS 不提供自訂方塊的版型或零件」,DS 內也沒有任何方塊版型或零件;工單範例的方塊寫法與 beta.161 逐字相同(只改說明)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 caldetail 實作;Opus 5.5 claude-opus-5-5,2026-12-08 rv-batch5 初驗、rv-batch5b 再驗 a30aa19b):讀 a30aa19b 落地處原文;初驗的必修 M4(工單優先度被擠成「P…」)已修,TicketTile 與 63415cdd 逐字相同;不是 independent review。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch5b.md 第 1 段"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-354",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "rootCause": "board-example-floating-horizontal-scrollbar",
       "valueGate": "①",
       "title": "看板範例不分泳道時橫向捲軸懸空:頁面下方的 loose 寫在捲動區外面(_board-view.tsx:415-416 整頁那一層 pb),捲動區底緣離主區底 loose,橫向捲軸畫在捲動區底緣、下面再空一條 loose",
       "suggestion": "照看板既有「捲動區到邊、留白在內容裡」(BOARD_SCROLL_BLEED,左右已照做;分泳道時底部 loose 也在捲動內容裡):整頁那一層只在空狀態給 pb,不分泳道的捲動內容補底部 loose(或從 boardHeight 扣掉),欄最高仍到離主區底 loose;加量測:不分泳道 / 分泳道 / 空狀態三種,捲動區底 = 主區底、橫向捲軸貼主區底、欄底離主區底 loose;兩面對照 = 修前同一支量測指名懸空",
       "evidence": [
         "workspace 2026-12-08 轉述 owner 原話(逐字):「為何 board 的水平捲軸會懸空？board的水平捲軸難道不應該就是用容器的那個水平捲軸來捲動溢出的board嗎? root cause?」;workspace 判 DS packages/design-system/src/components/AppShell/_board-view.tsx:415-416 同一個條件(Tasks 已在 workspace PR #75 d2c90af 修,實量修前捲動區底 784、捲軸 769–784;修後捲動區底 800 = 主區底)",
-        "協調者 2026-12-08 讀 _board-view.tsx:413-416 確認同一條件:(!prefs.groupByTaskGroup || noResults) && 'pb-[var(--layout-space-loose)]' 在捲動區外層"
+        "協調者 2026-12-08 讀 _board-view.tsx:413-416 確認同一條件:(!prefs.groupByTaskGroup || noResults) && 'pb-[var(--layout-space-loose)]' 在捲動區外層",
+        "0.1.0-beta.162 boardscroll(wip/boardscroll 628caa50):整頁那一層只在空狀態給下方 loose(_board-view.tsx 的 noResults && pb);下方 loose 收進 BOARD_SCROLL_BLEED.content(兩種模式共用,_board-layout.ts),不分泳道欄的最大高 = calc(boardHeight − loose);另修 DS 範例自己的高度鏈:<main> 是一般區塊,TabsContent 的 flex-1 撐不到高(修前看板跟內容一樣高、主區自己捲,不分泳道欄從不撐到上限、分泳道看板自己不捲),改 h-full(app-shell.stories.tsx);高度鏈接上後分泳道欄頭列真的固定在上面,卡片頭像 z-[1] 會畫到欄頭列上 → 泳道那一層加 isolate;同族(wip/boardscroll 40be1985):「主側欄佈局 + 頁面分頁」範例的 TabsContent 同一個病(1024×360 修前主區自己多捲 86px、議題表格沒有自己的捲動區),同樣改 h-full,修後與無分頁範例一致(表格自己捲、底離主區底 loose)",
+        "0.1.0-beta.162 boardscroll 閘 scripts/board-scroll-edge-invariant.mjs(新,ci.yml verify-browser 焦點那一格 npm run test:board-scroll-edge;meta-test scripts/test-board-scroll-edge-invariant.mjs 在 harness browser-3):1024×640、md / lg、拿掉 --hide-scrollbars 用真捲軸,量不分泳道 / 分泳道 / 空狀態三種的捲動區底、橫向捲軸、欄 / 泳道底、欄頭列遮擋。兩面對照:修前 83582e3e 建置紅(主區自己捲 179 / 399px、捲動區底 803 / 1039 ≠ 主區底 640);只修高度鏈的建置紅並指名「橫向捲軸懸空 —— 捲軸 614–624,主區底 640(下面空 16)」(lg 606–616 / 空 24),與 workspace 實量 784 / 769–784 / 800 同形;修後綠(捲動區底 = 捲軸底 = 640、欄底 624 / 616、空狀態照舊)"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-355",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "inline-edit-locked-value-presentation",
       "title": "有就地編輯的區塊裡「不能改」的值一律 editable={false}(不分權限不足或永遠不能改),滑過不內建鎖頭;readonly 不禁;disabled 與直接寫 mode=\"view\" 在這種區塊不用;產品要提醒使用者自己加(FieldLabel info ⓘ 或 renderRead)",
       "suggestion": "規格:inline-edit.spec.md「editable 閘」(:52)「永久唯讀 → 直接 <Control mode=\"view\">」加前提「區塊裡沒有就地編輯時」;有就地編輯的區塊 → editable={false};readonly 可用,寫明代價(灰底、標籤在上時值離標籤左緣 13px —— user 知情後仍選不禁);disabled 照舊不用;不內建滑過鎖頭;要提醒的產品用 FieldLabel info(ⓘ,可聚焦、鍵盤讀得到,field.spec.md「FieldLabel info icon」)或 renderRead 自畫。field.spec.md「閱讀情境」拿掉「閱讀範圍裡停用的列用停用色」那條,reading-context-invariant G3 同步。擴既有閘(不新寫):有就地編輯的區塊裡出現 disabled 或直接寫的 mode=\"view\" → 紅;量 editable={false} 與可編輯列的值左緣在標籤在上 / 標籤在左兩種排列都對齊(readonly 列不量對齊);兩面對照",
       "evidence": [
-        "協調者 2026-12-08 查證:inline-edit.spec.md:52「editable 閘(無 disabled 態)」;field-controls.spec.md:85 readonly =「表單中不可編輯但可見的欄位」(灰底);field.spec.md:335-347「閱讀情境」橫排值在外框內線、直排值在標籤左緣;inline-edit.spec.md:60 委派 view 左側 0;calendar.spec.md:363「同一組不混放純顯示與就地編輯」;產品自加提醒現成有 field.tsx:449 FieldLabel info(InfoTooltip,disabled 才不渲染,editable={false} 不是 disabled)與 inline-edit.tsx renderRead。世界級(search-only confidence,官方頁被擋):Salesforce 行內編輯滑過不能改的欄位出鎖頭、Carbon read-only 不得看起來可互動 —— user 選不內建鎖頭。三選一(A editable={false} + 滑過鎖頭 / B 允許 readonly / C 維持現狀)是 AI 擬的(M36)"
+        "協調者 2026-12-08 查證:inline-edit.spec.md:52「editable 閘(無 disabled 態)」;field-controls.spec.md:85 readonly =「表單中不可編輯但可見的欄位」(灰底);field.spec.md:335-347「閱讀情境」橫排值在外框內線、直排值在標籤左緣;inline-edit.spec.md:60 委派 view 左側 0;calendar.spec.md:363「同一組不混放純顯示與就地編輯」;產品自加提醒現成有 field.tsx:449 FieldLabel info(InfoTooltip,disabled 才不渲染,editable={false} 不是 disabled)與 inline-edit.tsx renderRead。世界級(search-only confidence,官方頁被擋):Salesforce 行內編輯滑過不能改的欄位出鎖頭、Carbon read-only 不得看起來可互動 —— user 選不內建鎖頭。三選一(A editable={false} + 滑過鎖頭 / B 允許 readonly / C 維持現狀)是 AI 擬的(M36)",
+        "roedit 包 2026-12-08(wip/roedit):inline-edit.spec.md「editable 閘」加前提(區塊裡沒有就地編輯時才直接寫 view)與「有就地編輯的區塊裡不能改的值」四段(一律 editable={false}、readonly 可用與實量代價、滑過不出鎖頭、提醒用 FieldLabel info ⓘ 或 renderRead);field.spec.md「閱讀情境」拿掉「停用仍 fg-disabled」;field-controls / description-list 同步。閘 scripts/reading-context-invariant.mjs 擴 G11(停用或直接 view 依列指名、editable={false} 與能改的值左緣在標籤在左 / 在上都同線、ⓘ 鍵盤與讀屏)並改 G3;夾具 DIS 換成 LK / LKV。順手修 InlineEdit renderRead 委派 Switch / Checkbox view 在標籤在左時被多內縮 13(switch.tsx / checkbox.tsx 用既有 surface='inline-edit' 逃生訊號)。"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -9849,41 +9926,172 @@
         {
           "source": 0,
           "sentence": "此外,linle edit editable閘有限制在就地編輯的私塊裡，不可編輯的欄位要是 mode= view?",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:54",
+              "anchor": "範圍裡只要有一個 InlineEdit,不能改的值**一律** `editable={false}`"
+            },
+            {
+              "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:52",
+              "anchor": "區塊裡沒有就地編輯時(整區都不能改),永久唯讀的值 → `<Control mode=\"view\">`"
+            }
+          ],
+          "reason": "答案是「不是直接寫 mode=view」:有就地編輯的區塊裡不能改的值一律 editable={false}(它的檢視就是 view,但在 InlineEdit 的檢視幾何裡,與能改的值同線);直接寫 <Control mode=\"view\"> 只用在區塊裡沒有就地編輯時(:52 加的前提)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-355 實作;Opus 5.5 claude-opus-5-5,2026-12-08):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch8.md 第 1 節第 1 列"
+          }
         },
         {
           "source": 0,
           "sentence": "並禁止用 readonly嗎?",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:56",
+              "anchor": "**readonly 可用,有代價**"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:85",
+              "anchor": "有就地編輯的區塊裡也可用"
+            }
+          ],
+          "reason": "不禁(user 第三句定案);規格寫明代價(灰底框、標籤在上時字離標籤左緣 13、Tab 會停),閘不量 readonly 列的對齊",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-355 實作;Opus 5.5 claude-opus-5-5,2026-12-08):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch8.md 第 1 節第 2 列"
+          }
         },
         {
           "source": 0,
           "sentence": "確保這個閘要跟我們的原則 ssot吧？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/reading-context-invariant.mjs:4",
+              "anchor": "@implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#editable 閘"
+            },
+            {
+              "at": "scripts/reading-context-invariant.mjs:56",
+              "anchor": "G11 有就地編輯的區塊裡不能改的值"
+            },
+            {
+              "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:66",
+              "anchor": "`scripts/reading-context-invariant.mjs` G11(CI)"
+            }
+          ],
+          "reason": "閘用 @implements 綁「editable 閘」那一段的 sha:規格那段一改、閘沒跟著改或重新蓋章,gate-reachability 判紅;「區塊」沿用 field.spec.md「閱讀情境」同一個定義(data-field-scope + data-field-reading),不另寫一份",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-355 實作;Opus 5.5 claude-opus-5-5,2026-12-08):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch8.md 第 1 節第 3 列"
+          }
         },
         {
           "source": 1,
           "sentence": "如果 subtle 有些地方想要明確表示不能編輯其實用 readonly比較好吧？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:56",
+              "anchor": "想讓使用者一眼看出「這一格不能改」時,可以放一般表單的唯讀欄位"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/_demo-reading-context.tsx:256",
+              "anchor": "<Input mode=\"readonly\" defaultValue=\"CT-2026-0412\" />"
+            }
+          ],
+          "reason": "可以:想明確表示不能改時放 readonly(在 Field 裡寫 mode=\"readonly\"),代價寫在同一段;夾具 LK / LKV 各放一列 readonly 當實例(閘只量 editable={false} 的對齊)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-355 實作;Opus 5.5 claude-opus-5-5,2026-12-08):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch8.md 第 1 節第 4 列"
+          }
         },
         {
           "source": 2,
           "sentence": "第一題可以照你建議，但我覺得不要禁用readonly,然後不可編輯的就地編輯滑上去先不用出現鎖頭，但如果消費者要自己加可以自己客製化看要怎麼提醒使用者？",
-          "state": "open"
+          "state": "split",
+          "parts": [
+            {
+              "text": "第一題可以照你建議",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:54",
+                  "anchor": "這種範圍裡**不用 `disabled`**"
+                },
+                {
+                  "at": "packages/design-system/src/components/Field/field.spec.md:346",
+                  "anchor": "有就地編輯的範圍裡不能改的值一律 `editable={false}`(不放停用的列"
+                },
+                {
+                  "at": "scripts/reading-context-invariant.mjs:56",
+                  "anchor": "G11 有就地編輯的區塊裡不能改的值"
+                }
+              ]
+            },
+            {
+              "text": "但我覺得不要禁用readonly",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:56",
+                  "anchor": "**readonly 可用,有代價**"
+                }
+              ]
+            },
+            {
+              "text": "然後不可編輯的就地編輯滑上去先不用出現鎖頭",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:58",
+                  "anchor": "**滑過不出鎖頭**"
+                }
+              ]
+            },
+            {
+              "text": "但如果消費者要自己加可以自己客製化看要怎麼提醒使用者",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:60",
+                  "anchor": "**產品要提醒使用者時**"
+                },
+                {
+                  "at": "packages/design-system/src/components/Field/field.spec.md:304",
+                  "anchor": "就地編輯的 `editable={false}` 不是停用,ⓘ 照常出現"
+                },
+                {
+                  "at": "packages/design-system/src/components/Field/_demo-reading-context.tsx:252",
+                  "anchor": "info=\"客戶由合約帶入,要更換請到合約頁\""
+                }
+              ]
+            }
+          ],
+          "reason": "照你建議 = 不能改的值一律 editable={false}、不用 disabled、不直接寫 view(閘 G11 判紅);readonly 不禁;不內建鎖頭;提醒兩種寫法(ⓘ 建議、renderRead 自畫),ⓘ 與 editable={false} 同一列 Tab 停得到、說明讀得到由閘 G11 (c) 實證",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與 BL-355 實作;Opus 5.5 claude-opus-5-5,2026-12-08):逐列對原話讀落地處原文與實作,依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-batch8.md 第 1 節第 5 列"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-356",
       "oldIds": [],
-      "kind": "user-decision",
-      "scope": "product-ui-ux-decision",
-      "status": "open",
+      "kind": "user-directed",
+      "status": "in-progress",
       "rootCause": "calendar-short-event-no-text",
-      "title": "行事曆日 / 週檢視不到 30 分鐘的事件現在完全不寫字、最矮畫成 15 分鐘高(兩條都是 AI 推導,不是 user 定的):改成保留一行字,做法待 user 看對照圖選",
-      "suggestion": "先查世界級原始碼或文件(協調者 2026-12-08 回覆列過:FullCalendar / MUI X / React Big Calendar / Toast UI 都沒有把短事件的字完全拿掉,主流保留一行字、靠縮字或最小高度撐住),再對照 calendar.spec.md 日 / 週格高規則(一格半小時 29px、從「半小時的事件剛好放得下一行字」推回)擬 2–3 種做法,同一組 10 / 15 / 20 / 25 / 30 分事件做桌機對照圖(含相鄰事件、重疊並排),放進收尾檢視頁給 user 選;選定前不改正式元件,選定後改 calendar.spec.md、元件與量測閘",
+      "title": "行事曆日 / 週檢視不到 30 分鐘的事件:user 選做法甲 —— 一律畫成 30 分鐘大小、寫一行正常大小的字(同 Google 日曆中文帳號預設);一格 29px 改讀為下限、不動",
+      "suggestion": "user 2026-12-08 選做法甲(對照圖 notes/b162/reports/calshort-shots/overview.png;細節 calshort-impl.md「做法甲」):日 / 週檢視不到 30 分鐘的事件一律畫成 30 分鐘大小(一列 24px),寫一行 14px「標題 開始時間」,太長截斷、截斷時滑過出提示;撐高部分照現行算進排位置(calendar-layout.ts:467),週檢視並排放不下的照既有規則收進「+N」;格子維持一格 29px(user 同日澄清:29 是下限,不小於都可接受;協調者判斷甲不需加高)。要改:calendar-views.spec.md:71 / :79 / :127;calendar-decision-ledger.spec.md 加一列(本決定,附 sourceAdd 兩句逐字原話)並在 SLOT-29 那列(:80 附近)補「29 是下限」的澄清;calendar-geometry.ts:157–158、calendar-time-grid.tsx:592、calendar-event-piece.tsx:278 / 280 / 334 / 350(lines 不再有 0)、calendar.stories.tsx:156 註解;scripts/test-calendar-layout.mjs W9(:486–488)與 :606 minMinutes 15 → 30,附兩面對照(改回 15 要紅)。規格裡的對照出處要逐家附原文網址(M22):Google Workspace Updates 2020-07-07(中文帳號預設短事件畫成 30 分鐘大小,理由「To maintain clear legibility of characters」)、Toast UI(最小一格);FullCalendar、MUI X 走縮字,寫明不採的理由(中文縮成 12px 不好讀,即 Google 公告的理由)",
       "evidence": [
-        "協調者 2026-12-08 回覆 user 的問句(對話,04:15Z):「不到 30 分鐘的事件,現在完全不寫字,只能滑過時看提示;最矮畫成 15 分鐘的高度。這兩條都是 AI 推導,不是你定的」「要改成哪一種會改到畫面,需要你決定。之後我會帶對照圖來問你。」—— 當時沒記進待辦,同日 user 問「還有哪些是我要決定的？」時補記"
+        "協調者 2026-12-08 回覆 user 的問句(對話,04:15Z):「不到 30 分鐘的事件,現在完全不寫字,只能滑過時看提示;最矮畫成 15 分鐘的高度。這兩條都是 AI 推導,不是你定的」「要改成哪一種會改到畫面,需要你決定。之後我會帶對照圖來問你。」—— 當時沒記進待辦,同日 user 問「還有哪些是我要決定的？」時補記",
+        "user 2026-12-08(逐字):「「一格半小時 29px 是你定過的」我其實沒有很堅持這個，我覺得只要不小於這個就是可以接受的，其實，然後google calenadar邏輯應該比較接近甲？」—— 一格 29px 改讀為下限(不小於 29 都可接受);後半是問句,不是選定(M36)",
+        "Google Workspace Updates 2020-07-07〈Better visualize shorter meetings in Calendar〉(https://workspaceupdates.googleblog.com/2020/07/better-visualize-shorter-meetings-in-calendar.html,協調者讀原文):短於 25 分鐘的事件改成照實際長度畫(「occupying less space in your daily view」),之前「Previously, these shorter events were displayed the same as 30-minute events」;設定名「Display shorter events the same size as 30 minute events」(View options);「To maintain clear legibility of characters, this is OFF by default for accounts in Arabic, Chinese, Japanese, and Korean.」→ 中文帳號預設 = 短事件畫成 30 分鐘大小(= 做法甲)。頁面沒寫最小高度、短事件的字或並排方式",
+        "calshort 對照(notes/b162/reports/calshort-impl.md、calshort-shots/overview.png,2026-12-08 已給 user):甲 撐到一行字 / 乙 最矮 20 分 + 12px 一行(當時 AI 建議)/ 丙 照比例照寫會裁字;待 user 選",
+        "協調者 2026-12-08 回 user「不用調整格子高度」的依據:甲之後最矮 = 一列 24px,不到 30 分與 30 分事件同高、同一行 14px 字,一格 29px 已放得下;格子加高不改善「緊接短事件並排」(甲的最小高度以 30 分鐘計,與每格幾 px 無關),只會讓一屏看得到的小時數變少"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -9891,6 +10099,16 @@
           "date": "2026-12-08",
           "quote": "他們會讓時間很短的事件完全看不到文字嗎？還是他們透過格子的最小高度來solve這件事？",
           "ref": "DS 0.1.0-beta.162 對話(問句;同一則還問了日週格子高度怎麼得出、世界級怎麼做;協調者回四家對照,結論保留一行字是主流,做法待 user 看對照圖選)"
+        },
+        {
+          "date": "2026-12-08",
+          "quote": "「一格半小時 29px 是你定過的」我其實沒有很堅持這個，我覺得只要不小於這個就是可以接受的，其實，然後google calenadar邏輯應該比較接近甲？",
+          "ref": "DS 0.1.0-beta.162 對話(看過 calshort 對照圖後;後半是問句)"
+        },
+        {
+          "date": "2026-12-08",
+          "quote": "可以照你建議，所以你認為不用調整格子高度？",
+          "ref": "DS 0.1.0-beta.162 對話(協調者前一則建議改為甲、附 Google 公告原文;本句核准甲,後半是問句,協調者回答維持 29)"
         }
       ],
       "order": 56,
@@ -9904,6 +10122,16 @@
         {
           "source": 0,
           "sentence": "還是他們透過格子的最小高度來solve這件事？",
+          "state": "open"
+        },
+        {
+          "source": 1,
+          "sentence": "「一格半小時 29px 是你定過的」我其實沒有很堅持這個，我覺得只要不小於這個就是可以接受的，其實，然後google calenadar邏輯應該比較接近甲？",
+          "state": "open"
+        },
+        {
+          "source": 2,
+          "sentence": "可以照你建議，所以你認為不用調整格子高度？",
           "state": "open"
         }
       ]
@@ -10056,6 +10284,58 @@
         "BL-355 本包已在 inline-edit.spec.md 寫明「在 Field 裡只寫原生 readOnly 不會變唯讀」並在夾具用 mode=\"readonly\""
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-365",
+      "oldIds": [],
+      "title": "Calendar 讓產品限制使用者可選的時間(例:只能選整點和半點):步進一個主人同時管點空白新增、事件詳情的時間編輯、之後的拖選 / 拖移 / 拉長;可選範圍(例:只開放上班時段)另議 —— 暫緩,等 user 說開始",
+      "kind": "user-directed",
+      "source": [
+        {
+          "date": "2026-12-08",
+          "quote": "已及行事曆是否要可以讓消費者能夠限制使用者可以選的時間？例如只能選擇整點和整點半之類的，你應該懂我意思？世界級的設計應該有類似？但這個範疇如果很大就記到待辦然後標暫緩",
+          "ref": "DS 0.1.0-beta.162 對話(BL-356 選定做法甲之後)"
+        }
+      ],
+      "rootCause": "calendar-time-step-not-configurable",
+      "status": "blocked",
+      "userHold": {
+        "date": "2026-12-08",
+        "quote": "但這個範疇如果很大就記到待辦然後標暫緩",
+        "ref": "DS 0.1.0-beta.162 對話;協調者判定範疇大(見 evidence 第 3 條),依此登記暫緩"
+      },
+      "blockedReason": "user 說「但這個範疇如果很大就記到待辦然後標暫緩」;協調者查後判定範疇大:主要價值在拖拉(BL-004 第二批,user 2026-12-05 暫緩、還沒做),步進要跟拖拉一起定一個 prop 才不會先做半套再改名;不主動開工,user 說開始再做",
+      "evidence": [
+        "現況(ds162 @ 7220f366 之後):時間格點空白新增 = 落在那一格的開頭,一格固定 30 分(calendar-time-grid.tsx:145 `(slot % 2) * CALENDAR_SLOT_MINUTES`,CALENDAR_SLOT_MINUTES = 30)—— 已經只會給整點 / 半點,但產品不能改;事件詳情的時間編輯是 DatePicker.Range showTime(calendar-event-detail.tsx:9、:235),沒有傳 `minuteStep`,使用者可選任意分鐘;DatePicker / TimePicker 本身已有 `minuteStep`(time-picker.spec.md:87「minuteStep={1 | 5 | 10 | 15 | 30} // 會議常用 15」、:58「Calendar event 的 start / end time(常 minuteStep=15)」;date-picker.spec.md:315);拖選 / 拖移 / 拉長還沒做(BL-004 第二批,calendar-views.spec.md:11);可選範圍(上班時段等)沒有,研究 D-表另定「上班時段不上色」(BL-004 evidence)",
+        "世界級(2026-12-08 WebSearch,search-only confidence,開工時要讀原文):FullCalendar `snapDuration`「拖曳的事件吸附的間隔,也管選取的細度,預設跟 slotDuration(半小時)」(https://fullcalendar.io/docs/snapDuration)、`selectConstraint` 限制能選的地方、可填 \"businessHours\"(https://fullcalendar.io/docs/selectConstraint)、`businessHours` 預設週一到週五 9–17(https://v7.fullcalendar.io/businessHours);DHTMLX Scheduler `time_step`「Sets the minimum step (in minutes) for event's time values」(https://docs.dhtmlx.com/scheduler/api/config/time_step/);MUI X:時間選擇器有 `timeStep`(https://mui.com/x/api/date-pickers/date-time-picker/),Scheduler 的拖拉文件只看到 `areEventsDraggable` / `areEventsResizable`,沒找到吸附間隔的 prop(https://mui.com/x/react-scheduler/event-calendar/drag-interactions/);react-big-calendar `step` / `timeslots` 是否管拖拉吸附,搜尋結果沒證實,不列為依據",
+        "範疇判定(協調者 2026-12-08):(1) 步進 —— 小的一段只有「把步進傳給事件詳情的時間編輯」;但世界級(FullCalendar snapDuration、DHTMLX time_step)是一個值同時管拖拉、選取與時間欄位,我們的拖拉還沒做,先開一個只管編輯欄的 prop,之後拖拉上線要再改名或改語意(相容政策會卡);(2) 可選範圍(上班時段、不准選過去、某些日子不開放)是新功能,要定長相(不能選的格子怎麼畫、點了怎樣、鍵盤怎麼跳)與 API,屬產品決策;兩段合起來範疇大 → 依 user 原話登記暫緩",
+        "開工時的起點:(a) 先讀上列原文補齊至少三家一手出處(M8 / M26);(b) 一個 prop 管「點空白新增落點 / 事件詳情時間欄 minuteStep / 拖拉吸附」三處,預設維持現在的 30 分落點與編輯欄不限;(c) 與 BL-004 拖選新增同一包做;(d) 可選範圍另拆一項,出長相對照圖給 user 選"
+      ],
+      "order": 4,
+      "orderReason": "你說「但這個範疇如果很大就記到待辦然後標暫緩」(2026-12-08);跟 BL-004 拖拉第二批綁在一起,你說開始再做",
+      "verifiedAt": "84eb821f7",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "已及行事曆是否要可以讓消費者能夠限制使用者可以選的時間？",
+          "state": "open"
+        },
+        {
+          "source": 0,
+          "sentence": "例如只能選擇整點和整點半之類的，你應該懂我意思？",
+          "state": "open"
+        },
+        {
+          "source": 0,
+          "sentence": "世界級的設計應該有類似？",
+          "state": "open"
+        },
+        {
+          "source": 0,
+          "sentence": "但這個範疇如果很大就記到待辦然後標暫緩",
+          "state": "open"
+        }
+      ]
     }
   ]
 }

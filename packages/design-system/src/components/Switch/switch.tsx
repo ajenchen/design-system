@@ -5,7 +5,7 @@ import { Check } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant } from '@/design-system/components/Field/field-types'
-import { fieldFramelessValueProps, useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
+import { fieldFramelessValueProps, useFieldContext, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { fieldRowPaddingY, fieldWrapperStyles } from '@/design-system/components/Field/field-wrapper'
 import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
@@ -190,6 +190,10 @@ const Switch = React.forwardRef<
     // readonly 灰框 size:走 SSOT resolver(prop > ctx > 'md',field-context.ts:169-180)
     const resolvedBoxSize = useResolvedFieldSize(size ?? undefined, 'md') as 'sm' | 'md' | 'lg'
     const insideField = fieldCtx?.hasFieldWrapper === true
+    // 「沒有框的值」記號只給直接放在 Field 裡的開關。當 InlineEdit 的檢視委派(renderRead,例:editable={false} 鎖定的布林值)時,
+    // 值的位置已由 InlineEdit 的檢視幾何給到框內字線,再掛記號會被 Field 多內縮一次(2026-12-08 BL-355;inline-edit.spec.md「editable 閘」)
+    const fieldSurface = useFieldSurface()
+    const framelessInField = insideField && fieldSurface !== 'inline-edit'
     const effectiveLabel = insideField ? undefined : label
     const effectiveDescription = insideField ? undefined : description
 
@@ -260,7 +264,7 @@ const Switch = React.forwardRef<
         <span
           {...restDomProps}
           // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)
-          {...fieldFramelessValueProps(insideField)}
+          {...fieldFramelessValueProps(framelessInField)}
           ref={ref as React.Ref<HTMLSpanElement>}
           role="img"
           aria-label={viewAriaLabel}
@@ -317,7 +321,7 @@ const Switch = React.forwardRef<
         aria-labelledby={effectiveLabel != null && !consumerNamed ? ownTitleId : undefined}
         aria-describedby={effectiveLabel != null && effectiveDescription != null ? ownDescId : fieldCtx?.descriptionId}
         // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)
-        {...fieldFramelessValueProps(insideField)}
+        {...fieldFramelessValueProps(framelessInField)}
         {...props}
         // 2026-07-05 D4 修:readOnly 鎖互動補 label 繞道 — <label htmlFor> 的 synthetic click
         // 不是 pointer event,cva pointer-events-none 攔不到,點 label 文字仍 toggle。
