@@ -188,6 +188,11 @@ export interface DataTableLabels extends DataTableSortLabels, DataTableCellLabel
   rowDragHandleDisabled: string
   /** 排序中滑過把手的停用提示(Tooltip) */
   rowDragDisabledTooltip: string
+  /**
+   * `getRowCanDrag` 回 `false` 的列不能搬的原因(產品沒傳 `getRowDragDisabledReason` 或它回空字串時):
+   * 停用把手的 Tooltip 與讀屏名、⋯ 停用搬移項的原因(2026-12-08 BL-316)
+   */
+  rowDragDisabledReason: string
   /** 多選時表頭「全選」勾選框的讀屏名(2026-11-27 起經 labels;之前寫死在元件裡) */
   selectAllVisibleRows: string
   /** 表頭 ⌄ 欄位選單鈕的讀屏名(「{欄名} 欄位選單」;欄名 = `meta.headerName` → 欄標題字串 → 欄 id) */
@@ -227,6 +232,7 @@ export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
   rowDragHandle: '拖曳重排此列', // i18n-allow: DS 預設(中文);labels prop / I18nProvider 可換
   rowDragHandleDisabled: '排序中無法拖曳', // i18n-allow: DS 預設
   rowDragDisabledTooltip: '排序中無法拖曳,清除排序後可重排', // i18n-allow: DS 預設
+  rowDragDisabledReason: '這一列無法移動', // i18n-allow: DS 預設(同 moveRowSorted 的「無法移動」)
   selectAllVisibleRows: '全選可見列', // i18n-allow: DS 預設
   columnMenu: (column) => `${column} 欄位選單`, // i18n-allow: DS 預設(帶參數的句子;labels prop / I18nProvider 可換)
   columnResizeHandle: (column) => `調整 ${column} 欄寬`, // i18n-allow: DS 預設(= 2026-12-01 前寫死在把手上的字)
@@ -493,10 +499,16 @@ export interface DataTableProps<TData>
    */
   enableSubRowDrag?: boolean
   /**
-   * 這一列能不能被搬(產品規則,例:沒有編輯權限的列、已封存的列)。回 `false` = 這一列沒有把手、⋯ 裡沒有它的搬移項
-   * (同子列沒開 `enableSubRowDrag`);它照樣是別的列的落點。不傳 = 有把手的列都能搬。2026-12-06 BL-257 (a)。
+   * 這一列能不能被搬(產品規則,例:沒有編輯權限的列、已封存的列)。回 `false` = 這一列的把手照樣滑過出現但停用、滑上去說明原因,
+   * ⋯ 的搬移項照列、停用、帶同一句原因(原因 = `getRowDragDisabledReason`);它照樣是別的列的落點。不傳 = 有把手的列都能搬。
+   * 2026-12-06 BL-257 (a);2026-12-08 BL-316 起停用帶原因(之前是沒有把手、不列搬移項)。
    */
   getRowCanDrag?: (row: TData) => boolean
+  /**
+   * `getRowCanDrag` 回 `false` 的列為什麼不能搬(例:「已完成的任務不能移動」):滑過停用把手的 Tooltip 與讀屏名、⋯ 停用搬移項的原因同一句。
+   * 只問 `getRowCanDrag` 回 `false` 的列;不傳或回空字串 = `labels.rowDragDisabledReason`(預設「這一列無法移動」)。2026-12-08 BL-316。
+   */
+  getRowDragDisabledReason?: (row: TData) => string | undefined
   /**
    * 列的名字:拖曳與選單搬移的播報、「移到…」對話框的標題與選項(例:工作項目編號「P9-4」)。
    * 不傳或回空字串 = 取 `type: 'title'` 欄的值;也沒有 title 欄 = 「第 n 列」(`labels.moveRowUnnamed`)。2026-12-06 BL-257 (d)。
@@ -1511,7 +1523,9 @@ const BLOCKED_TREE_SELECTOR = '[inert],[aria-hidden="true"]'
 // `hoverRowIndex` = 所屬列的 `data-row-index` 值,寫到把手的專用屬性 `data-hover-row-index` 上,
 // 讓表格層的 hover 代理把「指標在把手上」算成「指標還在這一列」(巢狀 hover;理由見 enterLeaveHandlers 的 findRowIndex 註解)。
 // 由父層直接傳,不在 render 裡讀 `rowEl.dataset.rowIndex`:render 時 DOM 還是上一輪的值,列換索引(排序 / 虛擬捲動)會差一拍。
-function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { disabled: boolean; anyDragActive: boolean; hoverRowIndex: number; labels: DataTableLabels }) {
+// disabled = 排序中(整張表);disabledReason = 產品說這一列不能搬(getRowCanDrag 回 false;BL-316)的原因 —— 有它就停用,
+// 讀屏名與 Tooltip 都念它(這一列本身不能搬,清除排序也不會變成能搬,所以蓋過排序那一句)
+function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex, labels }: { disabled: boolean; disabledReason?: string; anyDragActive: boolean; hoverRowIndex: number; labels: DataTableLabels }) {
   const ctx = React.useContext(SortableRowCtx)
   const overlayHost = React.useContext(DataTableOverlayHostCtx)
   const [rowEl, setRowEl] = React.useState<HTMLDivElement | null>(null)
@@ -1560,8 +1574,9 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   const setActivatorNodeRef = ctx?.handleSetActivatorNodeRef
   const handleRefCallback = React.useCallback((node: HTMLButtonElement | null) => {
     handleRef.current = node
-    if (!disabled) setActivatorNodeRef?.(node)
-  }, [disabled, setActivatorNodeRef])
+    // 停用的把手(排序中 / 這一列不能搬)不當拖曳的啟動點
+    if (!disabled && disabledReason === undefined) setActivatorNodeRef?.(node)
+  }, [disabled, disabledReason, setActivatorNodeRef])
   const syncHandlePosition = React.useCallback(() => {
     const handle = handleRef.current
     const position = positionRef.current
@@ -1715,7 +1730,8 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
 
   if (!ctx || ctx.role !== 'primary' || !pos) return anchor
 
-  const canDrag = !disabled
+  const locked = disabledReason !== undefined
+  const canDrag = !disabled && !locked
   // Visibility canonical v15.3(對齊 Linear / Jira 世界級 + user directive
   // source 的 drag button 反倒是可以留在原本的位置維持被壓住的狀態(轉述)):
   //   - idle:rowHovered || buttonHovered → 顯示
@@ -1751,7 +1767,7 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
       iconOnly
       size="xs"
       startIcon={GripVertical}
-      aria-label={canDrag ? labels.rowDragHandle : labels.rowDragHandleDisabled}
+      aria-label={canDrag ? labels.rowDragHandle : (disabledReason ?? labels.rowDragHandleDisabled)}
       aria-disabled={!canDrag || undefined}
       // 量具認「這是列拖曳把手」用的記號(2026-11-26):閘原本用 aria-label 文字選把手 —— 文案是「這是把手」的代理值,換字就找不到(M37)
       data-row-drag-handle=""
@@ -1791,7 +1807,7 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
         // 沒有鍵盤拖曳;「拖曳中隱藏會害鍵盤使用者失去聚焦位置」的前提不成立。
         // 鍵盤焦點也不帶出把手(2026-12-05 定案,見上方 `visible` 註解;12-04 加的「聚焦時出現」已撤)。
         //
-        // priority order:invisible 0 → **拖曳中 0**(本次)→ canDrag=false(sort active)0.45 → idle 1。
+        // priority order:invisible 0 → **拖曳中 0**(本次)→ canDrag=false(sort active / 這一列不能搬 BL-316)0.45 → idle 1。
         opacity: visible
           ? (ctx.isDragging ? 0 : (canDrag ? 1 : 'var(--opacity-disabled)' as unknown as number))
           : 0,
@@ -1833,10 +1849,11 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
     />
   )
 
-  const wrapped = disabled ? (
+  // 停用的把手滑上去說明原因(排序中 / 產品說這一列不能搬,BL-316;同 data-table.spec.md「Sort × Drag 互斥」的畫法)
+  const wrapped = !canDrag ? (
     <Tooltip>
       <TooltipTrigger asChild>{handle}</TooltipTrigger>
-      <TooltipContent>{labels.rowDragDisabledTooltip}</TooltipContent>
+      <TooltipContent>{disabledReason ?? labels.rowDragDisabledTooltip}</TooltipContent>
     </Tooltip>
   ) : handle
 
@@ -2011,6 +2028,7 @@ function DataTableInner<TData>(
     onRowReorder,
     enableSubRowDrag = false,
     getRowCanDrag,
+    getRowDragDisabledReason,
     getRowName,
     canDropRow,
     onRowMove,
@@ -4190,6 +4208,14 @@ function DataTableInner<TData>(
     const row = table.getCoreRowModel().rowsById[id]
     return !!row && getRowCanDrag(row.original)
   }, [table, getRowCanDrag])
+  // 不能搬的列為什麼不能搬(BL-316):能搬 = undefined;不能搬 = 產品的 getRowDragDisabledReason → labels.rowDragDisabledReason。
+  // 停用把手的 Tooltip / 讀屏名與 ⋯ 停用搬移項念同一句
+  const rowDragDisabledReasonOf = React.useCallback((id: string): string | undefined => {
+    if (rowCanDrag(id)) return undefined
+    const row = table.getCoreRowModel().rowsById[id]
+    const reason = row && getRowDragDisabledReason ? getRowDragDisabledReason(row.original) : undefined
+    return typeof reason === 'string' && reason !== '' ? reason : tableLabels.rowDragDisabledReason
+  }, [rowCanDrag, table, getRowDragDisabledReason, tableLabels])
   // 判斷:結構(不是自己 / 子孫)由 DS 擋,其餘問產品的 canDropRow(不傳 = 可以)
   const judgeRowMove = React.useCallback(
     (sourceId: string, targetId: string, position: DataTableRowMovePosition) =>
@@ -4236,17 +4262,24 @@ function DataTableInner<TData>(
       if (treeMove && !judgeRowMove(id, target.targetId, target.position)) return off(tableLabels.moveRowNotAllowed)
       return { disabled: false, run: () => commit(id, target.targetId, target.position) }
     }
-    // 能搬的列 = 有把手的列:最上層,或開了 enableSubRowDrag 的子列;且產品的 getRowCanDrag 沒說不行(BL-257 (a))
-    const canMove = (id: string) => {
+    // 有搬移項的列 = 有把手的列:最上層,或開了 enableSubRowDrag 的子列。
+    // 產品的 getRowCanDrag 說不行的列照樣有(BL-316;BL-257 (a) 時是不列):每一項停用、帶同一句原因(rowDragDisabledReasonOf)
+    const hasMoveItems = (id: string) => {
       const parentId = rowTree.parentOf.get(id)
-      return parentId !== undefined && (parentId === ROW_TREE_ROOT || enableSubRowDrag) && rowCanDrag(id)
+      return parentId !== undefined && (parentId === ROW_TREE_ROOT || enableSubRowDrag)
     }
     return {
-      canMove,
+      hasMoveItems,
       actions: rowMoveActions,
       labels: { rowMoreActions: tableLabels.rowMoreActions, moveRowUp: tableLabels.moveRowUp, moveRowDown: tableLabels.moveRowDown, moveRowTo: tableLabels.moveRowTo },
       itemsFor: (id) => {
-        if (!canMove(id)) return null
+        if (!hasMoveItems(id)) return null
+        // 這一列本身不能搬:原因先於排序 / 已在最前…(那些都是「換個時候就能搬」,這一列換什麼時候都不能)
+        const lockedReason = rowDragDisabledReasonOf(id)
+        if (lockedReason !== undefined) {
+          const locked = off(lockedReason)
+          return treeMove && rowMoveActions.includes('move-to') ? { up: locked, down: locked, moveTo: locked } : { up: locked, down: locked }
+        }
         const items = { up: step(id, 'up'), down: step(id, 'down') }
         // 沒放「移到…」就不掃可放的上層(要走過整棵樹)
         if (!treeMove || !rowMoveActions.includes('move-to')) return items
@@ -4258,7 +4291,7 @@ function DataTableInner<TData>(
         return { ...items, moveTo }
       },
     }
-  }, [rowMoveEnabled, treeMove, enableSubRowDrag, rowCanDrag, dragDisabled, rowTree, allRowIds, judgeRowMove, commitRowMove, tableLabels, rowMoveActions])
+  }, [rowMoveEnabled, treeMove, enableSubRowDrag, rowDragDisabledReasonOf, dragDisabled, rowTree, allRowIds, judgeRowMove, commitRowMove, tableLabels, rowMoveActions])
 
   // active drag state(state for invalid signal re-render;ref for fast lookup in collisionDetection)
 
@@ -5487,8 +5520,9 @@ function DataTableInner<TData>(
     getRowHasExtraContent,
     // 2026-12-04 BL-084:子列有沒有把手(showDragHandle 讀它)
     enableSubRowDrag,
-    // 2026-12-06 BL-257 (a):這一列能不能搬(showDragHandle 讀它;產品的 getRowCanDrag 換了 = 規則可能變了,列要重畫)
-    rowCanDrag,
+    // 2026-12-06 BL-257 (a) / 2026-12-08 BL-316:這一列能不能搬、不能搬的原因(把手停用與 Tooltip 讀它;
+    // 產品的 getRowCanDrag / getRowDragDisabledReason 或 labels 換了 = 規則或字可能變了,列要重畫)
+    rowDragDisabledReasonOf,
   ]
   // 診斷(閘設 window.__dtRowRenderStats 才計):記 epoch 是被哪一個依賴換掉的
   const prevEpochDepsRef = React.useRef<unknown[] | null>(null)
@@ -5648,8 +5682,10 @@ function DataTableInner<TData>(
       // 只在 primary region render — primary 永遠 = center(v15.4 撤銷「left 優先」,
       // 見上方 isPrimaryRegion 註解);RowDragHandle 內部再用 ctx.role === 'primary' 守門避免
       // mirror region 重複 render。子列(depth > 0)只有開了 enableSubRowDrag 才有把手(2026-12-04 BL-084;之前恆為只有最上層)。
-      // 產品說這一列不能搬(getRowCanDrag;2026-12-06 BL-257 (a))→ 沒有把手,同子列沒開 enableSubRowDrag
-      const showDragHandle = enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion && rowCanDrag(row.id)
+      // 產品說這一列不能搬(getRowCanDrag)→ 把手照樣滑過出現、停用、滑上去說明原因(2026-12-08 BL-316,同排序中的畫法;
+      // 2026-12-06 BL-257 (a) 時是沒有把手)。原因 = rowDragDisabledReasonOf(能搬 = undefined)
+      const showDragHandle = enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion
+      const rowDragLockedReason = showDragHandle ? rowDragDisabledReasonOf(row.id) : undefined
       // v15.2 SSOT 對齊 TreeView:drag 期間 suppress 全表 hover state
       // (user directive:drag 時 row 不應 hover / drag button 不應出現(轉述))
       const anyDragActive = activeDragId != null
@@ -5738,7 +5774,7 @@ function DataTableInner<TData>(
           {...(extra?.attributes ?? {})}
           {...(extra?.listeners ?? {})}
         >
-          {showDragHandle && <RowDragHandle disabled={dragDisabled} anyDragActive={anyDragActive} hoverRowIndex={idx} labels={tableLabels} />}
+          {showDragHandle && <RowDragHandle disabled={dragDisabled} disabledReason={rowDragLockedReason} anyDragActive={anyDragActive} hoverRowIndex={idx} labels={tableLabels} />}
           {/* 2026-05-06 v14.6 row drop indicator(SSOT 對齊 TreeView):水平 2px primary line at top/bottom edge */}
           {dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'before' && (
             <div className={dropIndicatorRow.before} aria-hidden />
