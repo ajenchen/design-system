@@ -1688,6 +1688,7 @@
      "test-build-fork-filesystem-safety.mjs",
      "test-button-variant-invariant.mjs",
      "test-calc-self-audit-baseline.mjs",
+     "test-calendar-detail-viewport-invariant.mjs",
      "test-calendar-month-invariant.mjs",
      "test-calendar-outside-dismiss-invariant.mjs",
      "test-calendar-render-contract-invariant.mjs",

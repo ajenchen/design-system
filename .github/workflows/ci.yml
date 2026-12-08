@@ -2714,6 +2714,15 @@ jobs:
           # 用上一步建好的 storybook-static;Chromium 由本 job 第一個瀏覽器步驟裝。
           node scripts/calendar-detail-viewport-invariant.mjs
 
+      - name: Calendar event detail stays in viewport —— control group (browser)
+        if: always() && matrix.shard == '1/3'
+        run: |
+          # 上一支閘的對照組(證明它該紅的時候會紅;audit-gate-meta-test-coverage 的配對 scripts/test-calendar-detail-viewport-invariant.mjs):
+          # DS 原始碼連同一頁行事曆範例打包進空白頁、同一組判定,原始碼上各造一個根因突變(拿掉整條改擺 = 修前、左右放不下直接推回首選側、
+          # 推回不留 8、上下側不留間隔、下方放不下不試上方、首選側放得下也改擺、內文區不捲),每個必須剛好紅它負責的列;清單以腳本 MUTANTS 為準。
+          # 不需要 storybook,放第 1/3 片(本機約 35 秒;判定那一步在第 0/3 片)。
+          node scripts/calendar-detail-viewport-invariant.mjs --selftest
+
   verify-browser-sidebar-keyboard:
     # 2026-11-05 拆自 verify-browser-field-dialog-steps(照主題拆平行 job、不調高上限,上限沿用原 job 的 25;同 2026-10-14 待辦總帳 G10 的拆法)。
     # 原 job 三次 CI 實測 24.6(108a736f)/ 24.1(ac05777d)/ 25.3(4f692d17,撞上限被取消)分;本 job 只跑側欄鍵盤一支,
