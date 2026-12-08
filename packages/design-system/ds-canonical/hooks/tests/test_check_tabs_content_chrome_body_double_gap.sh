@@ -70,6 +70,15 @@ expect_silent "5. @tabs-content-gap-ok escape → silent"
 run_hook_file "$TMP_DIR/docs/example.tsx" '<DialogBody><TabsContent value="a">x</TabsContent></DialogBody>'
 expect_silent "6. scope 外路徑 → silent"
 
+# 7.(2026-12-06,BL-153)產品登記過的共用層 packages/<名> 在範圍內;沒登記 = 不在範圍(對照組)
+run_hook_file "$TMP_DIR/packages/ui/src/SettingsDialog.tsx" '<DialogBody><Tabs value={t}><TabsContent value="a"><p>內容</p></TabsContent></Tabs></DialogBody>'
+expect_silent "7a. 沒登記的 packages/ui → silent(對照組)"
+mkdir -p "$TMP_DIR/governance"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook_file "$TMP_DIR/packages/ui/src/SettingsDialog.tsx" '<DialogBody><Tabs value={t}><TabsContent value="a"><p>內容</p></TabsContent></Tabs></DialogBody>'
+expect_block "7b. 登記過的共用層 DialogBody 內 TabsContent 無 mt-0 → BLOCK"
+rm -rf "$TMP_DIR/packages/ui" "$TMP_DIR/governance"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

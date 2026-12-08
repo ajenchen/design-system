@@ -28,6 +28,12 @@ source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
   printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: comment mask helper unavailable\n' >&2
   exit 70
 }
+# 產品登記過的共用層(BL-153):r1–r3 的範圍判斷用 governance_in_shared_workspace;r4 對共用層的 story title 見 r4 前的
+# SHARED_STORY_TITLE_PREFIX(命名空間待 user 定名,現在只擋冒用 Apps/)
+source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
+  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: shared-workspace resolver unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 INPUT=$(cat 2>/dev/null) || {
@@ -77,7 +83,8 @@ esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Only check consumer storybook files
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$'; then exit 0; fi
+if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
+  && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 # Skip DS source
 if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 
@@ -155,7 +162,8 @@ esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Only check consumer storybook files
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$'; then exit 0; fi
+if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.stories\.tsx$' \
+  && ! { case "$FILE" in *.stories.tsx) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 if echo "$FILE" | grep -qE 'packages/design-system/src/'; then exit 0; fi
 
 CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
@@ -216,7 +224,8 @@ esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
 # Cover BOTH stories AND production .tsx in consumer apps
-if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts)$'; then exit 0; fi
+if ! echo "$FILE" | grep -qE '(^|/)(apps|consumer)/.*\.(tsx|ts)$' \
+  && ! { case "$FILE" in *.tsx|*.ts) governance_in_shared_workspace "$FILE" ;; *) false ;; esac; }; then exit 0; fi
 if echo "$FILE" | grep -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
 
 CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
@@ -745,6 +754,12 @@ fi
 exit 0
 }
 
+# 登記過的共用層(packages/<名>,governance/shared-workspaces.json;BL-153)裡的 story title 要以什麼開頭。
+# 命名空間待 user 定名(rules/story-rules.md「Title 命名」只定 app 與 DS 兩列,兩列取法不同,推不出唯一答案):
+#   'Packages/{name}/'(同 apps/<名> → Apps/<名>/ 的取法)/ '{name}/'(同 DS 以套件名當第一層)/ 'Shared/{name}/'(登記檔的概念名);
+#   {name} = packages/ 之後那一段。user 選定後只改下面這一行;空字串 = 還沒定,只擋冒用 Apps/(最低防線,任何一個選項都成立)。
+SHARED_STORY_TITLE_PREFIX=''
+
 r4_app_story_title() {
 set -uo pipefail
 
@@ -757,8 +772,8 @@ case "${TOOL:-}" in
 esac
 
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null)
-# Scope:apps/<name>/**/*.stories.(tsx|ts|mdx)
-if ! echo "$FILE" | grep -qE '(^|/)apps/[^/]+/.+\.stories\.(tsx|ts|mdx)$'; then exit 0; fi
+# Scope:apps/<name>/**/*.stories.(tsx|ts|mdx);以及登記過的共用層 packages/<name>/**/*.stories.(tsx|ts|mdx)(BL-153,下方判定)
+if ! echo "$FILE" | grep -qE '(^|/)(apps|packages)/[^/]+/.+\.stories\.(tsx|ts|mdx)$'; then exit 0; fi
 
 CONTENT=$(echo "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
@@ -773,13 +788,57 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
   exit 70
 }
 APP_NAME=$(governance_app_name_for_path "$FILE")
-[ -z "$APP_NAME" ] && exit 0
+SHARED_WORKSPACE=''
+[ -z "$APP_NAME" ] && SHARED_WORKSPACE=$(governance_shared_workspace_for_path "$FILE")
+[ -z "$APP_NAME" ] && [ -z "$SHARED_WORKSPACE" ] && exit 0
 
 # Find title field(支援 single/double/backtick quote)
 TITLE_LINE=$(grep -m 1 -oE "title:\s*['\"\`][^'\"\`]+['\"\`]" <<<"$CONTENT")
 
 # 若無 title field,skip(no-op stories OK)
 [ -z "$TITLE_LINE" ] && exit 0
+
+if [ -n "$SHARED_WORKSPACE" ]; then
+  SHARED_NAME="${SHARED_WORKSPACE#packages/}"
+  # title 的值:去掉 `title:`、前導空白與開頭引號
+  TITLE_VALUE=$(printf '%s' "$TITLE_LINE" | sed -E "s/^title:[[:space:]]*['\"\`]//")
+  SHARED_PROBLEM=''
+  case "$TITLE_VALUE" in
+    Apps/*)
+      SHARED_PROBLEM="Apps/<名>/ 是 app 的命名空間;共用層 ${SHARED_WORKSPACE} 的 story 冒用它,會混進某個 app 的側欄分組、和那個 app 的 story 撞 id"
+      ;;
+  esac
+  SHARED_EXPECTED=''
+  [ -n "$SHARED_STORY_TITLE_PREFIX" ] && SHARED_EXPECTED=$(printf '%s' "$SHARED_STORY_TITLE_PREFIX" | sed "s/{name}/${SHARED_NAME}/g")
+  if [ -z "$SHARED_PROBLEM" ] && [ -n "$SHARED_EXPECTED" ]; then
+    case "$TITLE_VALUE" in
+      "$SHARED_EXPECTED"*) ;;
+      *) SHARED_PROBLEM="共用層 ${SHARED_WORKSPACE} 的 story title 必須以 ${SHARED_EXPECTED} 開頭" ;;
+    esac
+  fi
+  [ -z "$SHARED_PROBLEM" ] && exit 0
+  if [ -n "$SHARED_EXPECTED" ]; then
+    SHARED_FIX="title: '${SHARED_EXPECTED}<Your Component>'"
+  else
+    SHARED_FIX="換一個不以 Apps/ 開頭的 title(共用層的命名空間待定,見 governance/consumer-governance.md「Shared workspaces and the cross-app import boundary」)"
+  fi
+  cat >&2 << SHARED_EOF
+🚨 SHARED LAYER STORY TITLE BLOCKER(P0,BL-153)
+
+  File: $FILE
+  Detected title: $TITLE_LINE
+
+  Why blocked:
+    ${SHARED_PROBLEM}
+    (packages/design-system/ds-canonical/rules/story-rules.md「Title 命名」)。
+
+  Fix:
+    ${SHARED_FIX}
+
+  Escape(極罕見):add \`// @app-story-title-skip: <rationale>\`
+SHARED_EOF
+  exit 2
+fi
 
 EXPECTED_PREFIX="Apps/${APP_NAME}/"
 

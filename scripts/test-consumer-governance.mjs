@@ -819,6 +819,51 @@ try {
   if (runCheck().status !== 0) throw new Error('workspace version fixture did not restore a passing snapshot')
   console.log('✅ negative: an app pinned apart from the root, or a nested second design-system copy, blocks and names the app')
 
+  // ── BL-153:登記過的共用層(governance/shared-workspaces.json 的 packages/<名稱>)與跨 app 匯入邊界 ──
+  // 兩面:沒登記的 packages/* 照舊擋(GOV-CONTENT-001)→ 登記後 app 匯入共用層綠 → app 匯入別的 app 內部檔紅並指名檔:行
+  //(GOV-WORKSPACE-BOUNDARY-001)→ 共用層裡的內容違規照樣被重播 hook 擋 → 共用層版本分裂照樣擋 → 還原後綠。
+  {
+    const rootManifestPath = join(mirror, 'package.json')
+    const originalRootManifest = readFileSync(rootManifestPath)
+    const setWorkspaces = (workspaces) => writeFileSync(rootManifestPath, JSON.stringify({ ...JSON.parse(originalRootManifest.toString('utf8')), workspaces }, null, 2) + '\n')
+    const put = (path, text) => { mkdirSync(dirname(join(mirror, path)), { recursive: true }); writeFileSync(join(mirror, path), text) }
+    const sharedScripts = { build: 'tsc --noEmit', typecheck: 'tsc --noEmit' }
+    put('packages/shared/package.json', JSON.stringify({ name: '@product/shared', private: true, scripts: sharedScripts }, null, 2) + '\n')
+    put('packages/shared/src/money.ts', 'export const formatMoney = (value: number): string => value.toFixed(2)\n')
+    put('apps/billing/package.json', JSON.stringify({ name: '@product/billing', private: true, scripts: { build: 'tsc -b && vite build', typecheck: 'tsc --noEmit' } }, null, 2) + '\n')
+    put('apps/billing/src/total.ts', "import { formatMoney } from '@product/shared'\nimport { formatMoney as viaPath } from '../../../packages/shared/src/money'\n\nexport const total = formatMoney(1) + viaPath(2)\n")
+    setWorkspaces(['apps/*', 'packages/*'])
+    const unregistered = expectFailure('GOV-CONTENT-001')
+    if (!unregistered.report.diagnostics.some((d) => d.ruleId === 'GOV-CONTENT-001' && d.message.includes('consumer workspaces must equal the protected roots:apps/*'))) {
+      throw new Error(`an unregistered packages/* workspace must keep blocking:${JSON.stringify(unregistered.report.diagnostics)}`)
+    }
+    put('governance/shared-workspaces.json', '{ "schemaVersion": 1, "sharedWorkspaces": ["packages/shared"] }\n')
+    const sharedGreen = runCheck()
+    if (sharedGreen.status !== 0 || !sharedGreen.report.ok) throw new Error(`a registered shared layer imported by an app must pass:${JSON.stringify(sharedGreen.report.diagnostics)}`)
+    put('apps/billing/src/cross.ts', "import { App } from '../../template/src/App'\n\nexport const Embedded = App\n")
+    const crossBlocked = expectFailure('GOV-WORKSPACE-BOUNDARY-001')
+    if (!crossBlocked.report.diagnostics.some((d) => d.ruleId === 'GOV-WORKSPACE-BOUNDARY-001' && d.severity === 'BLOCKER'
+      && d.message.startsWith('apps/billing/src/cross.ts:1 ') && d.message.includes('apps/billing -> apps/template'))) {
+      throw new Error(`a cross-app import must block and name the file:line:${JSON.stringify(crossBlocked.report.diagnostics)}`)
+    }
+    rmSync(join(mirror, 'apps/billing/src/cross.ts'))
+    put('packages/shared/src/Stack.tsx', 'export function Stack({ gap }: { gap: number }) {\n  return <div className={`flex flex-col gap-${gap}`}>stack</div>\n}\n')
+    const sharedContent = expectFailure('GOV-CONTENT-001')
+    if (!sharedContent.report.diagnostics.some((d) => d.ruleId === 'GOV-CONTENT-001' && d.message.includes('packages/shared/src/Stack.tsx') && d.message.includes('check_dynamic_tailwind_class.sh'))) {
+      throw new Error(`a content violation inside a registered shared layer must block:${JSON.stringify(sharedContent.report.diagnostics)}`)
+    }
+    rmSync(join(mirror, 'packages/shared/src/Stack.tsx'))
+    put('packages/shared/package.json', JSON.stringify({ name: '@product/shared', private: true, scripts: sharedScripts, dependencies: { '@qijenchen/design-system': '0.1.0-beta.1' } }, null, 2) + '\n')
+    const sharedSplit = expectFailure('GOV-WORKSPACE-VERSION-001')
+    if (!sharedSplit.report.diagnostics.some((d) => d.ruleId === 'GOV-WORKSPACE-VERSION-001' && d.message.includes('packages/shared/package.json'))) {
+      throw new Error(`a shared layer pinned apart from the root must block:${JSON.stringify(sharedSplit.report.diagnostics)}`)
+    }
+    for (const path of ['packages', 'apps/billing', 'governance/shared-workspaces.json']) rmSync(join(mirror, path), { recursive: true, force: true })
+    writeFileSync(rootManifestPath, originalRootManifest)
+    if (runCheck().status !== 0) throw new Error('shared workspace fixture did not restore a passing snapshot')
+    console.log('✅ BL-153: registered shared layer passes; unregistered packages/*, cross-app imports, shared-layer content and version splits block and name the file')
+  }
+
   // ── 2026-11-26 產品 canary 缺陷 2:內容欠債基準(只擋新增 / 增加,基準只准縮小)──
   const debtWriter = join(dsDest, 'ds-canonical/fork/consumer/governance-content-debt.mjs')
   const runDebt = (...args) => spawnSync(process.execPath, ['--', debtWriter, '--repo', mirror, ...args], { cwd: root, encoding: 'utf8' })

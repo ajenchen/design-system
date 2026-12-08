@@ -122,6 +122,7 @@
         {"pattern": "scripts/lib/provider-lifecycle.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/governance-dependency-bootstrap.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/npm-registry-mirror.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
+        {"pattern": "scripts/lib/product-workspaces.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/verified-exact-npm-runtime.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/worktree-fingerprint.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/workspace-post-create.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},

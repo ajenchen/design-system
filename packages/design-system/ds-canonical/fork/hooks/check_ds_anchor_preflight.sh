@@ -36,6 +36,11 @@ source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
   exit 70
 }
+# 產品登記過的共用層(BL-153)的判定住 lib/_provider_paths.sh governance_in_shared_workspace
+source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: shared-workspace resolver unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 governance_hook_load_input
@@ -60,7 +65,7 @@ case "$FILE_PATH" in
   */node_modules/@qijenchen/design-system/src/*.tsx) ;;
   */apps/*.tsx) ;;
   */node_modules/@qijenchen/design-system/*.tsx) ;;
-  *) exit 0 ;;
+  *) governance_in_shared_workspace "$FILE_PATH" || exit 0 ;;
 esac
 
 case "$FILE_PATH" in

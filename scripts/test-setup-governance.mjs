@@ -2008,7 +2008,7 @@ test('consumer governance guide is canonical, protected, exact-hash managed and 
   const checker = readFileSync('scripts/governance-check.mjs', 'utf8')
   assert.match(
     checker,
-    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'lock\.json', 'lock\.schema\.json', 'npm-registry\.json', 'overlay\.md',\s*\]\)/,
+    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'lock\.json', 'lock\.schema\.json', 'npm-registry\.json', 'overlay\.md',\s*'shared-workspaces\.json',\s*\]\)/,
   )
   const refresh = readFileSync('scripts/refresh-fork-launchers.mjs', 'utf8')
   assert.match(refresh, /launcherDestination\.split\('\/'\)\.slice\(0, -1\)\.join\('\/'\)/)
@@ -2806,5 +2806,89 @@ test('consumer output roots (BL-138): nested project output is skipped only when
   // 對照組:外層 repo 的子資料夾不是 git 頂層 → 不略過
   const inner = join(repo, 'apps/mnp')
   assert.deepEqual([...readUntrackedIgnoredOutputDirectories(inner)], [], 'a folder inside an outer repository is not that repository top level')
+})
+
+// 2026-12-06(BL-153):產品 repo 的 workspace 版圖與匯入邊界只住 scripts/lib/product-workspaces.mjs(checker 與 harness 都 import)。
+// 兩面:登記過的共用層放行、沒登記 / 形狀錯照擋;跨 app 匯入與共用層匯入 app 會紅,app → 共用層、共用層 → 共用層不紅。
+test('product workspaces (BL-153): registered shared layers, closed registry, and the cross-app import boundary', async () => {
+  const {
+    moduleSpecifiers, readSharedWorkspaceRegistry, scanWorkspaceBoundaries, sharedWorkspaceLayout, workspaceBoundaryViolations,
+  } = await import('./lib/product-workspaces.mjs')
+  const repo = mkdtempSync(join(tmpdir(), 'product-workspaces-'))
+  temporary.push(repo)
+  const write = (path, text) => { mkdirSync(dirname(join(repo, path)), { recursive: true }); writeFileSync(join(repo, path), text) }
+  write('apps/billing/package.json', '{"name":"@product/billing","private":true}\n')
+  write('apps/orders/package.json', '{"name":"@product/orders","private":true}\n')
+
+  // 沒有登記檔 = 沒有共用層,workspaces 只能是 apps/*(與修前相同)
+  assert.deepEqual(readSharedWorkspaceRegistry(repo), { present: false, registered: [], problems: [] })
+  assert.deepEqual(sharedWorkspaceLayout(repo, ['apps/*']).problems, [])
+  assert.equal(sharedWorkspaceLayout(repo, ['apps/*']).workspacesProblem, null)
+  assert.match(sharedWorkspaceLayout(repo, ['apps/*', 'packages/*']).workspacesProblem, /register shared layers/)
+
+  // 登記一個共用層 → workspaces 必須正好是 apps/* + packages/*,packages/ 底下每個資料夾都要登記
+  write('governance/shared-workspaces.json', '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n')
+  write('packages/ui/package.json', '{"name":"@product/ui","private":true}\n')
+  const layout = sharedWorkspaceLayout(repo, ['apps/*', 'packages/*'])
+  assert.deepEqual(layout.problems, [])
+  assert.equal(layout.workspacesProblem, null)
+  assert.deepEqual(layout.shared, ['packages/ui'])
+  assert.match(sharedWorkspaceLayout(repo, ['apps/*']).workspacesProblem, /must equal \["apps\/\*","packages\/\*"\]/)
+  write('packages/stray/package.json', '{"name":"@product/stray","private":true}\n')
+  assert.match(sharedWorkspaceLayout(repo, ['apps/*', 'packages/*']).problems.join('\n'), /packages\/stray is a workspace under packages\/\* but is not registered/)
+  rmSync(join(repo, 'packages/stray'), { recursive: true })
+  // 共用層與 app 同名 → 兩個 workspace 都叫 @product/<名稱>,擋
+  write('apps/ui/package.json', '{"name":"@product/ui","private":true}\n')
+  assert.match(sharedWorkspaceLayout(repo, ['apps/*', 'packages/*']).problems.join('\n'), /packages\/ui has the same name as apps\/ui/)
+  rmSync(join(repo, 'apps/ui'), { recursive: true })
+  for (const [text, needle] of [
+    ['{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"extra":1}\n', /exactly schemaVersion and sharedWorkspaces/],
+    ['{"schemaVersion":1,"sharedWorkspaces":["apps/ui"]}\n', /must look like packages\/<lowercase-name>/],
+    ['{"schemaVersion":1,"sharedWorkspaces":["packages/ui","packages/ui"]}\n', /lists packages\/ui twice/],
+    ['{"schemaVersion":1,"sharedWorkspaces":["packages/missing"]}\n', /packages\/missing is missing/],
+  ]) {
+    write('governance/shared-workspaces.json', text)
+    assert.match(sharedWorkspaceLayout(repo, ['apps/*', 'packages/*']).problems.join('\n'), needle, text)
+  }
+  write('governance/shared-workspaces.json', '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n')
+
+  // 匯入抽取:註解、字串內容、樣板字串裡的字不算匯入;import / export from / import() / require() 都算
+  assert.deepEqual(moduleSpecifiers([
+    "import a from '../../orders/src/a'",
+    "export { b } from '@product/orders'",
+    "const c = await import('@product/ui')",
+    "const d = require('./d')",
+    "// import x from '../../orders/src/x'",
+    "const s = \"import y from '../../orders/src/y'\"",
+    'const t = `import z from "../../orders/src/z"`',
+  ].join('\n')).map((entry) => entry.specifier), ['../../orders/src/a', '@product/orders', '@product/ui', './d'])
+
+  // 邊界判定(純函式):app → 別的 app 紅、共用層 → app 紅;app → 共用層、app 內部、共用層 → 共用層不紅
+  const workspaces = [
+    { path: 'apps/billing', kind: 'app', packageName: '@product/billing' },
+    { path: 'apps/orders', kind: 'app', packageName: '@product/orders' },
+    { path: 'packages/ui', kind: 'shared', packageName: '@product/ui' },
+    { path: 'packages/format', kind: 'shared', packageName: '@product/format' },
+  ]
+  const violations = (repositoryFile, source) => workspaceBoundaryViolations({ repositoryFile, source, workspaces }).map((entry) => `${entry.from}->${entry.to}`)
+  assert.deepEqual(violations('apps/billing/src/Invoice.tsx', "import { OrderRow } from '../../orders/src/OrderRow'\n"), ['apps/billing->apps/orders'])
+  assert.deepEqual(violations('apps/billing/src/Invoice.tsx', "import { OrderRow } from '@product/orders/src/OrderRow'\n"), ['apps/billing->apps/orders'])
+  assert.deepEqual(violations('packages/ui/src/Badge.tsx', "import { total } from '../../../apps/billing/src/total'\n"), ['packages/ui->apps/billing'])
+  assert.deepEqual(violations('apps/billing/src/Invoice.tsx', "import { Badge } from '@product/ui'\nimport { money } from '../../../packages/format/src/money'\nimport { Line } from './Line'\n"), [])
+  assert.deepEqual(violations('packages/ui/src/Badge.tsx', "import { money } from '@product/format'\n"), [])
+  // 豁免只認註解記號後面的 @workspace-boundary-allow: <理由>;字串裡提到標記名稱不算
+  assert.deepEqual(violations('apps/billing/src/Invoice.tsx', "// @workspace-boundary-allow: migration copies one type until packages/types lands\nimport { OrderRow } from '../../orders/src/OrderRow'\n"), [])
+  assert.deepEqual(violations('apps/billing/src/Invoice.tsx', "const hint = '@workspace-boundary-allow: x'\nimport { OrderRow } from '../../orders/src/OrderRow'\n"), ['apps/billing->apps/orders'])
+
+  // 整個 repo 掃描:node_modules 與呼叫端排除的輸出不掃;太大的檔列進 unreadable(沒讀到 ≠ 沒越界)
+  write('apps/billing/src/Invoice.tsx', "import { OrderRow } from '../../orders/src/OrderRow'\n")
+  write('apps/billing/node_modules/x/index.js', "import a from '../../../orders/src/a'\n")
+  write('apps/billing/dist/bundle.js', "import a from '../../orders/src/a'\n")
+  write('packages/ui/src/huge.ts', `export const big = '${'x'.repeat(64)}'\n`)
+  const scan = scanWorkspaceBoundaries(repo, [
+    { path: 'apps/billing', kind: 'app' }, { path: 'apps/orders', kind: 'app' }, { path: 'packages/ui', kind: 'shared' },
+  ], { isExcludedDirectory: (absolute) => absolute === join(realpathSync(repo), 'apps/billing/dist') || absolute === join(repo, 'apps/billing/dist'), maxFileBytes: 64 })
+  assert.deepEqual(scan.violations.map((entry) => `${entry.file}:${entry.line}`), ['apps/billing/src/Invoice.tsx:1'])
+  assert.deepEqual(scan.unreadable.map((entry) => entry.split(':')[0]), ['packages/ui/src/huge.ts'])
 })
 
