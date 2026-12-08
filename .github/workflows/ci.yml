@@ -4163,13 +4163,15 @@ jobs:
       #   請求檔解析與閘(壞形狀一律拒、分支不符 / 已刪除 → 略過、GITHUB_ENV 只寫兩行)/ 審核包(相對已提交基準逐張判 + 版面)/
       #   套用腳本(只換核准且 sha256 對得上的那幾張:user 逐張說「可以改」,或已拍板決定造成、歸因只來自該決定 commit 的圖(BL-310);
       #   隔離 git 夾具逐面驗,任一面壞 curated/ 零變動)/
-      #   CI 套用分支上提交的核准清單(BL-309:變動表註解、拿這一輪重拍的審核包驗 sha256、PR 檢查,三面兩面對照)
+      #   CI 套用分支上提交的核准清單(BL-309:變動表註解、拿這一輪重拍的審核包驗 sha256、PR 檢查,三面兩面對照)/
+      #   已核准基準寫回分支前的逐張再驗(BL-309 寫回 job:sha 不符 / 多一張 / 分支已前進 → 拒寫並指名)
       - name: Rebake request + review package + apply-approved selftests
         run: |
           node scripts/visual-rebake-request.mjs --selftest
           node scripts/visual-baseline-review-package.mjs --selftest
           node scripts/test-apply-approved-baselines.mjs
           node scripts/visual-approved-baselines.mjs --selftest
+          node scripts/visual-approved-write-back.mjs --selftest
 
       # 2026-12-08(BL-309):分支上有核准清單(infra/governance/baseline/visual/approvals.json)時,每一筆的已提交基準都必須已是
       # 核准的那張新圖 —— 核准了卻沒換就合併,main 每週的 Visual Regression 就會因那幾張紅(0.1.0-beta.161 BL-270 那 5 張就是這樣)。

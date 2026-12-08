@@ -31,9 +31,11 @@
  *      寫成核准清單提交到 APPROVALS_PATH(格式 = apply-approved-baselines.mjs 檔頭;sha256 照抄變動表那一列)。
  *   3. 推上去(APPROVALS_PATH 也在 push 的 paths 裡;rebake-gate 仍以請求檔的 branch 判定)→ 同一條 workflow 再重拍一次、
  *      以 `--apply` 拿這一輪的審核包驗 → 綠:上傳 `visual-baselines-approved`(本目錄版面見 writeApprovedOutput);紅:註解逐條指名。
- *   4. 已核准基準寫回分支:**目前沒有不放寬權限的寫回路徑**(這個 workflow 只有 contents: read,ci-workflow-scope 斷言它不得
- *      commit / push;本機下載被擋)。寫回要 user 授權的範圍見 BL-309 的待辦說明;授權前,PR 必過的 `--check-branch` 擋住
- *      「核准了卻沒換」的合併 —— 要合併就得等寫回,或把沒換的那幾筆從清單拿掉(main 每週排程的紅由待辦點名)。
+ *   4. 已核准基準寫回分支(2026-12-08 user 授權 bl309-impl.md 第 4 段的 (A)):同一個 run 的 write-back-approved job
+ *      (只在 push、且這裡 --apply 輸出 approved=true;整條 workflow 唯一有 contents: write 的 job,不讀 secret、只用 github.token)
+ *      下載 `visual-baselines-approved`,以 scripts/visual-approved-write-back.mjs 逐張再驗 sha256、只寫那幾張,commit 後只准快轉推回
+ *      被推上來的那條分支。GITHUB_TOKEN 推的 commit 不觸發 workflow,之後由下一次推送跑 CI;PR 必過的 `--check-branch` 照舊擋住
+ *      「核准了卻沒換」的合併(寫回沒成功時)。
  *
  * 核准清單在 main 上可以留著:每一筆都已套用時 `--apply` 略過、`--check-branch` 綠;之後要再換清單裡的某張圖,就得連清單一起換
  *(否則 `--check-branch` 指名「既不是核准前也不是核准後那張」)。
@@ -56,16 +58,16 @@ import { ANNOTATION_MESSAGE_LIMIT, ANNOTATION_TITLE_LIMIT, escapeData, escapePro
 import { APPROVALS_KIND, ApprovalRefused, applyApprovedBaselines } from './apply-approved-baselines.mjs'
 import { rgbaDigest } from './visual-baseline-diff-report.mjs'
 import { APPROVABLE_STATUSES, CURATED_DIR, REVIEW_PACKAGE_KIND, REVIEW_PACKAGE_SCHEMA_VERSION, buildReviewPackage, reviewStem, sha256 } from './visual-baseline-review-package.mjs'
+import { APPROVALS_PATH, APPROVED_KIND, APPROVED_SCHEMA_VERSION, CURATED_DIR as WRITE_BACK_CURATED_DIR, FLAT_PNG, SHA256, verifyWriteBack } from './visual-approved-write-back.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
-/** 分支上提交的核准清單(SSOT;visual-regression.yml 的 push paths 與 ci-workflow-scope 斷言讀這個常數)。 */
-export const APPROVALS_PATH = 'infra/governance/baseline/visual/approvals.json'
-export const APPROVED_KIND = 'visual-baselines-approved'
-export const APPROVED_SCHEMA_VERSION = 1
+/**
+ * 分支上提交的核准清單路徑與已核准基準的 kind:正本在 scripts/visual-approved-write-back.mjs(寫回 job 不裝依賴、只能 import 那支),
+ * 這裡轉出(visual-regression.yml 的 push paths 與 ci-workflow-scope 斷言讀 APPROVALS_PATH)。
+ */
+export { APPROVALS_PATH, APPROVED_KIND, APPROVED_SCHEMA_VERSION }
 // @value-source: scripts/ci-tail-keep-annotations.mjs:64 「"10 warning annotations, 10 error annotations, and 10 notice annotations per step" /」
 export const ANNOTATIONS_PER_STEP = 10
-const SHA256 = /^[0-9a-f]{64}$/
-const FLAT_PNG = /^[A-Za-z0-9][A-Za-z0-9._-]*\.png$/
 const BACKLOG_ID = /\bBL-\d+\b/g
 
 export class ApprovedBaselinesError extends Error {
@@ -531,6 +533,14 @@ function selftest() {
       const now = curatedNow(ctx.repo)
       expect(now['b.png'] === sha256(fresh['b.png']) && now['a.png'] === sha256(committed['a.png']) && now['d.png'] === sha256(committed['d.png']) && now['c.png'] === null,
         `curated/ 應 = HEAD + 核准的 b(d 還原、沒核准的新增 c 移除):${JSON.stringify(now)}`)
+    })
+    face('--apply 的輸出直接餵給寫回 job 的驗證(visual-approved-write-back.mjs verifyWriteBack)→ 綠、只列 b;兩支的 curated 路徑同一個字串', () => {
+      expect(WRITE_BACK_CURATED_DIR === CURATED_DIR, `寫回那支的 CURATED_DIR(${WRITE_BACK_CURATED_DIR})≠ 審核包那支的(${CURATED_DIR})`)
+      const ctx = fixture({ approvals: approvalsDoc(userEntry('b.png')) })
+      applyCommittedApprovals({ repoRoot: ctx.repo, packageDir: ctx.packageDir, outDir: ctx.out })
+      const verified = verifyWriteBack({ repoRoot: ctx.repo, approvedDir: ctx.out })
+      expect(verified.head === ctx.commit && JSON.stringify(verified.files.map((f) => f.file)) === JSON.stringify(['b.png']) && verified.files[0].afterSha256 === sha256(fresh['b.png']),
+        `寫回驗證讀 --apply 的輸出不對:${JSON.stringify(verified)}`)
     })
     face('--apply 紅:b 的 after sha256 對不上這一輪審核包 → ApprovalRefused 指名 b.png、不產出', () => {
       const ctx = fixture({ approvals: approvalsDoc(userEntry('b.png', { reviewedAfterSha256: sha256(png(9)) })) })
