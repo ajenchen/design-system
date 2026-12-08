@@ -589,7 +589,8 @@ export function TimeGridView({
                                   width: `calc(${area} / ${piece.lanes} - 2 * var(--calendar-time-inset-x))`,
                                 },
                               },
-                              lines: minutes >= 2 * CALENDAR_SLOT_MINUTES ? 2 : minutes >= CALENDAR_SLOT_MINUTES ? 1 : 0,
+                              // 每一塊至少一行【SHORT-30(定)】:不到 30 分的已在版面撐成 30 分(CALENDAR_TIME_EVENT_MIN_MINUTES)
+                              lines: minutes >= 2 * CALENDAR_SLOT_MINUTES ? 2 : 1,
                               startText: timeFormat.format(piece.entry.start),
                               rangeText,
                             }}

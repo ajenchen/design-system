@@ -156,7 +156,7 @@ const weekEvents: CalendarEvent[] = [
   // 過夜不滿 24 小時:時間格裡分兩天畫(週四 22:00 起、週五畫到 01:00)
   { id: 'w18', title: '資料庫遷移值班', start: `${thisMonth}-16T22:00`, end: `${thisMonth}-17T01:00`, color: 'red', categoryId: 'deadline' },
   { id: 'w19', title: '宏達工業季度回顧', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T15:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 新竹廠' },
-  // 截止是一個時刻(零長度):至少畫 15 分高
+  // 截止是一個時刻(零長度):畫成 30 分鐘大小、寫一行字(同不到 30 分的事件,SHORT-30)
   { id: 'w20', title: 'Orion 專案截止', start: `${thisMonth}-17T18:00`, end: `${thisMonth}-17T18:00`, color: 'red', categoryId: 'deadline' },
   { id: 'w21', title: 'Alex 休假', start: `${thisMonth}-20`, end: `${thisMonth}-23`, color: 'yellow', allDay: true, categoryId: 'leave' },
 ]

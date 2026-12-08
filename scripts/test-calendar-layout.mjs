@@ -24,9 +24,11 @@
  *        Calendar/index.ts 不轉出它。
  *        週 / 日時間格的一天(W1–W12,calendar-views.spec.md「重疊與「+N」」【OVERLAP(定)、MORE-BLOCK(定)】,FullCalendar eventMaxStack 塞法):
  *        只相接不算重疊、最左邊空著的一道、排序 開始 → 長的在前 → 標題、一組放不下時讓出一道(「+N」內容寬)且上限 = ⌊(欄寬 − 那一道) ÷ 60⌋、
- *        道號 ≥ 上限整筆收、收起的依連鎖重疊併組(只相接不併)、每一組各自算、過夜分兩天、至少畫 15 分、只收有時段未滿 24 小時、牆上分鐘;
+ *        道號 ≥ 上限整筆收、收起的依連鎖重疊併組(只相接不併)、每一組各自算、過夜分兩天、不到 30 分照 30 分畫(SHORT-30,2026-12-08 前 15 分)、只收有時段未滿 24 小時、牆上分鐘;
  *        W12 靜態:calendar.tsx 交給 layoutTimeDay 的一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄。
- *        `--selftest` 另有時間格 10 個突變與 W12 的 3 個靜態突變(2026-11-28 加)。
+ *        W13 靜態(2026-12-09 BL-356):交給 layoutTimeDay 的最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES、它 = 一格(CALENDAR_SLOT_MINUTES,30 分),
+ *        每一塊至少寫一行(lines 只有 1 / 2)—— 判定表用的 30 是規格值,這三條把產品接到同一個值上(改回 15 / 不寫字就紅)。
+ *        `--selftest` 另有時間格 10 個突變與 W12 的 3 個、W13 的 3 個靜態突變(2026-11-28 / 2026-12-09 加)。
  *        點事件的去向(R1–R6,2026-11-29,calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流):calendarEventOpensDetail —— 沒有 eventDetail → onEventClick、
  *        有而沒傳 shouldOpenDetail → 全部內建詳情、shouldOpenDetail 回 true / false 各走各的、收到的是被點的那一筆;R6 靜態:calendar.tsx eventModeOf 先擋唯讀、
  *        開不開詳情只問這一支。`--selftest` 3 個突變 + R6 的 2 個靜態突變。
@@ -503,9 +505,15 @@ const ROWS = [
     expectEq(b, '7/15', timeStrs(lib, { events, day: '2026-07-15' }, true).pieces, ['系統維運|0-60|L0/1|R0|迄重'])
     return b
   }],
-  ['W9', '零長度的截止時刻與很短的事件至少畫 15 分', (lib) => expectTime(lib, 'W9', {
-    events: [ev('Orion 專案截止', '2026-07-15T18:00', '2026-07-15T18:00'), ev('簽核', '2026-07-15T10:00', '2026-07-15T10:05')],
-  }, ['簽核|600-615|L0/1|R0', 'Orion 專案截止|1080-1095|L0/1|R0'], [])],
+  // 2026-12-08 BL-356 user 選做法甲【SHORT-30(定)】:不到 30 分一律畫成 30 分鐘大小(2026-12-08 前至少 15 分,AI 推導);撐高的部分算進排位置 → 緊接的短事件並排;
+  // 開始在 23:30 之後的只畫到 24:00(時間格沒有 24 時以後的位置【AI 推導,沿用改前的截法】)
+  ['W9', '零長度的截止時刻與不到 30 分的事件一律畫成 30 分;緊接的短事件因撐高而並排;23:45 起的只畫到 24:00', (lib) => expectTime(lib, 'W9', {
+    events: [
+      ev('Orion 專案截止', '2026-07-15T18:00', '2026-07-15T18:00'), ev('簽核', '2026-07-15T10:00', '2026-07-15T10:05'),
+      ev('A 電話', '2026-07-15T13:00', '2026-07-15T13:10'), ev('B 站會', '2026-07-15T13:10', '2026-07-15T13:25'),
+      ev('夜間備份', '2026-07-15T23:45', '2026-07-15T23:55'),
+    ],
+  }, ['簽核|600-630|L0/1|R0', 'A 電話|780-810|L0/2|R0', 'B 站會|790-820|L1/2|R0', 'Orion 專案截止|1080-1110|L0/1|R0', '夜間備份|1425-1440|L0/1|R0'], [])],
   ['W10', '只收有時段、未滿 24 小時的事件:全天與滿 24 小時的長條在全天列', (lib) => expectTime(lib, 'W10', {
     events: [ev('Alex 休假', '2026-07-15', '2026-07-16'), ev('資料同步', '2026-07-14T12:00', '2026-07-15T12:00'), ev('設計審查', '2026-07-15T10:00', '2026-07-15T11:00')],
   }, ['設計審查|600-660|L0/1|R0'], [])],
@@ -618,12 +626,14 @@ const ROWS = [
   }],
 ]
 
+// 最短畫多長 = 規格值 30 分【SHORT-30(定)】(判定表的輸入;產品接到同一個值由 W13 靜態檢查)
+const SHORT_MIN_MINUTES = 30
 // ── 時間格判定表的小工具 ───────────────────────────────────────────────────────────────────
 /** 一天的時間格版面 → 字串(塊:標題|開始-結束|L道/道數|R讓出;「+N」:+筆數|開始-結束|R讓出) */
 function timeStrs(lib, { events, day: dayIso = '2026-07-15', columnWidth = 1000 }, withFlags = false) {
   const layout = lib.layoutTimeDay({
     day: day(dayIso), events: lib.normalizeEvents(events), locale: 'zh-TW', columnWidth, minLaneWidth: 60,
-    moreWidth: (n) => 30 + String(n).length * 10, minMinutes: 15, rangeFirstDay: day('2026-07-12'), rangeLastDay: day('2026-07-18'),
+    moreWidth: (n) => 30 + String(n).length * 10, minMinutes: SHORT_MIN_MINUTES, rangeFirstDay: day('2026-07-12'), rangeLastDay: day('2026-07-18'),
   })
   return {
     pieces: layout.pieces.map((p) => `${p.entry.event.title}|${p.startMinute}-${p.endMinute}|L${p.lane}/${p.lanes}|R${p.reserve}${withFlags ? `|${flags(p.segment)}` : ''}`),
@@ -726,6 +736,12 @@ function checkKWiring(src) {
 const NARROW_CONST = 'CALENDAR_NARROW_COLUMN_MAX_PX'
 const LANE_MIN_PX = 60
 const narrowConstantLine = (value) => new RegExp(`export const ${NARROW_CONST} = ${value}\\n`)
+// W13【SHORT-30(定)】:最短長度的常數 = 一格(名字與值同樣分開寫,理由同上)
+const MIN_CONST = 'CALENDAR_TIME_EVENT_MIN_MINUTES'
+const SLOT_CONST = 'CALENDAR_SLOT_MINUTES'
+const minConstantLine = new RegExp(`export const ${MIN_CONST} = ${SLOT_CONST}\\n`)
+const slotConstantLine = new RegExp(`export const ${SLOT_CONST} = ${SHORT_MIN_MINUTES}\\n`)
+const BLOCK_LINES = `minutes >= 2 * ${SLOT_CONST} ? 2 : 1`
 function checkTimeWiring(src, geo) {
   const bad = []
   const code = stripComments(src)
@@ -736,6 +752,13 @@ function checkTimeWiring(src, geo) {
     if (!/columnWidth:\s*column \? column\.inner : Infinity\s*,/.test(call[1])) bad.push(`[W12] layoutTimeDay 收的欄寬不是量到的那一欄(沒量到 = Infinity):${/columnWidth:[^,]*/.exec(call[1])?.[0] ?? '沒有 columnWidth'}`)
   }
   if (!narrowConstantLine(LANE_MIN_PX).test(geo)) bad.push(`[W12] calendar-geometry.ts 的 ${NARROW_CONST} 不是 ${LANE_MIN_PX}(一道最窄 ${LANE_MIN_PX} = user 定的值)`)
+  // W13:不到 30 分照 30 分畫、每一塊至少一行(判定表 W9 用規格值 30;這裡確認產品接的是同一個值)
+  if (call && !new RegExp(`minMinutes:\\s*${MIN_CONST}\\s*,`).test(call[1])) bad.push(`[W13] layoutTimeDay 收的最短長度不是 ${MIN_CONST}:${/minMinutes:[^,]*/.exec(call[1])?.[0] ?? '沒有 minMinutes'}`)
+  if (!minConstantLine.test(geo) || !slotConstantLine.test(geo)) {
+    bad.push(`[W13] calendar-geometry.ts 的最短長度不是一格 ${SHORT_MIN_MINUTES} 分(SHORT-30):${[MIN_CONST, SLOT_CONST].map((n) => new RegExp(`export const ${n} = [^\\n]*`).exec(geo)?.[0] ?? `找不到 ${n}`).join(' / ')}`)
+  }
+  const lines = [...code.matchAll(/\blines:\s*([^\n]*?),\n/g)].map((m) => m[1].trim())
+  if (lines.length !== 1 || lines[0] !== BLOCK_LINES) bad.push(`[W13] 時間格方塊寫幾行不是「≥ 1 小時 2 行、其餘 1 行」(每一塊至少一行):${lines.join(' / ') || '找不到 lines:'}`)
   return bad
 }
 /**
@@ -803,8 +826,8 @@ if (!SELFTEST) {
   if (wiringBad.length === 0) console.log('✓ M2 / M3 靜態:calendar.tsx 的 maxRows 只有一個寫入點 = calendarRowsThatFit(layoutBorderBox 量到的格高),原樣交給 layoutMonth')
   else { console.log('✗ M2 / M3 靜態'); for (const x of wiringBad) console.log(`   - ${x}`); fail += wiringBad.length }
   const timeWiringBad = checkTimeWiring(calendarSource, geometrySource)
-  if (timeWiringBad.length === 0) console.log('✓ W12 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄,原樣交給 layoutTimeDay')
-  else { console.log('✗ W12 靜態'); for (const x of timeWiringBad) console.log(`   - ${x}`); fail += timeWiringBad.length }
+  if (timeWiringBad.length === 0) console.log('✓ W12 / W13 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄、最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES = 一格 30 分,原樣交給 layoutTimeDay;每一塊至少一行')
+  else { console.log('✗ W12 / W13 靜態'); for (const x of timeWiringBad) console.log(`   - ${x}`); fail += timeWiringBad.length }
   const routeWiringBad = checkRouteWiring(calendarSource)
   if (routeWiringBad.length === 0) console.log('✓ R6 靜態:calendar.tsx 先擋唯讀,開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail)')
   else { console.log('✗ R6 靜態'); for (const x of routeWiringBad) console.log(`   - ${x}`); fail += routeWiringBad.length }
@@ -979,13 +1002,17 @@ for (const [name, mutate, pattern] of K_WIRING_MUTANTS) {
 // W12:時間格參數是誰算的(靜態對照組)
 if (checkTimeWiring(calendarSource, geometrySource).length) instrumentFail(`calendar.tsx 的時間格接線未突變時本身就紅:${checkTimeWiring(calendarSource, geometrySource).join(' / ')}`)
 const TIME_WIRING_MUTANTS = [
-  ['一道最窄寫死 50(不讀 CALENDAR_NARROW_COLUMN_MAX_PX)', (s, g) => [replaceOnce(s, 'minLaneWidth: CALENDAR_NARROW_COLUMN_MAX_PX,', 'minLaneWidth: 50,', '寫死 50'), g]],
-  ['欄寬寫死 Infinity(不看量到的欄寬,永遠全部並排)', (s, g) => [replaceOnce(s, 'columnWidth: column ? column.inner : Infinity,', 'columnWidth: Infinity,', '寫死 Infinity'), g]],
-  ['最窄常數改成 50', (s, g) => [s, g.replace(narrowConstantLine(LANE_MIN_PX), (line) => line.replace(String(LANE_MIN_PX), '50'))]],
+  ['一道最窄寫死 50(不讀 CALENDAR_NARROW_COLUMN_MAX_PX)', (s, g) => [replaceOnce(s, 'minLaneWidth: CALENDAR_NARROW_COLUMN_MAX_PX,', 'minLaneWidth: 50,', '寫死 50'), g], /\[W12\]/],
+  ['欄寬寫死 Infinity(不看量到的欄寬,永遠全部並排)', (s, g) => [replaceOnce(s, 'columnWidth: column ? column.inner : Infinity,', 'columnWidth: Infinity,', '寫死 Infinity'), g], /\[W12\]/],
+  ['最窄常數改成 50', (s, g) => [s, g.replace(narrowConstantLine(LANE_MIN_PX), (line) => line.replace(String(LANE_MIN_PX), '50'))], /\[W12\]/],
+  // W13(2026-12-09 BL-356):改回 2026-12-08 前的「至少 15 分、不到 30 分不寫字」各一個突變
+  ['最短長度改回半格 15 分(2026-12-08 前)', (s, g) => [s, replaceOnce(g, `export const ${MIN_CONST} = ${SLOT_CONST}\n`, `export const ${MIN_CONST} = ${SLOT_CONST} / 2\n`, '半格')], /\[W13\]/],
+  ['最短長度寫死 15(不讀 CALENDAR_TIME_EVENT_MIN_MINUTES)', (s, g) => [replaceOnce(s, `minMinutes: ${MIN_CONST},`, 'minMinutes: 15,', '寫死 15'), g], /\[W13\]/],
+  ['不到 30 分不寫字(lines 改回有 0)', (s, g) => [replaceOnce(s, `lines: ${BLOCK_LINES},`, `lines: minutes >= 2 * ${SLOT_CONST} ? 2 : minutes >= ${SLOT_CONST} ? 1 : 0,`, '不寫字'), g], /\[W13\]/],
 ]
-for (const [name, mutate] of TIME_WIRING_MUTANTS) {
+for (const [name, mutate, pattern] of TIME_WIRING_MUTANTS) {
   const bad = checkTimeWiring(...mutate(calendarSource, geometrySource))
-  const caught = bad.some((b) => /\[W12\]/.test(b))
+  const caught = bad.some((b) => pattern.test(b))
   console.log(`${caught ? '✓' : '✗'} 靜態對照組「${name}」${caught ? '被抓到' : `沒被抓到(實得:${bad.join(' / ') || '0 筆'})`}`)
   if (!caught) missed++
 }

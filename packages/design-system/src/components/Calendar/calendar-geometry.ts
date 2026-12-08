@@ -138,8 +138,11 @@ export const CALENDAR_TIME_INSET_Y_PX = CALENDAR_TIME_INSET_X_PX
 export const CALENDAR_SLOT_HEIGHT_PX = CALENDAR_TIME_INSET_Y_PX + CALENDAR_ROW_HEIGHT_PX + CALENDAR_TIME_INSET_Y_PX + CALENDAR_GRID_LINE_PX
 /** 每分鐘幾 px(格高 ÷ 一格的分鐘數):事件方塊的上緣與高、現在時間線都用它換算 */
 export const CALENDAR_PX_PER_MINUTE = CALENDAR_SLOT_HEIGHT_PX / CALENDAR_SLOT_MINUTES
-/** 最短畫多長(分鐘):零長度的截止時刻也看得到一條(15 分 = 半格) */
-export const CALENDAR_TIME_EVENT_MIN_MINUTES = CALENDAR_SLOT_MINUTES / 2
+/**
+ * 最短畫多長(分鐘)= 一格 30 分【SHORT-30(定)】:不到 30 分的事件(含零長度的截止時刻)一律畫成 30 分鐘大小 = 一列 24、寫一行正常大小的字
+ *(同 Google 日曆中文帳號的預設;calendar-views.spec.md「事件方塊」位置)。2026-12-08 前是 15 分 = 半格、不到 30 分不寫字(AI 推導,BL-356 取代)。
+ */
+export const CALENDAR_TIME_EVENT_MIN_MINUTES = CALENDAR_SLOT_MINUTES
 /** 一天的分鐘數(時間格最後一格的結束 = 24:00) */
 const MINUTES_PER_DAY = 24 * 60
 
