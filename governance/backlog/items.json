@@ -10008,6 +10008,23 @@
         "出處:git 96995f6d(2026-05-21)commit 訊息記的 user 原話是方向核可與「都照你建議做」,要修的是寬鬆密度下側欄收合時 logo 偏左 8px;「不隨密度變」是 AI 提案內容"
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-362",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "datatable-hscroll-gutter-not-remeasured-when-scrollbar-vanishes-content-sized-body",
+      "valueGate": "①",
+      "title": "DataTable 釘選欄底下的捲軸凹槽卡住:表身沒限高時,外框變窄 → 欄寬重分配那一下水平捲軸短暫出現又消失,DS 記下 15px 之後再也不重量,凹槽一直留著",
+      "suggestion": "data-table.tsx 量捲軸的 ResizeObserver(約 :2589)另外用 border-box 觀察表身(第二支 ResizeObserver,box: 'border-box';同一支不能對同一元素用兩種 box),並改正 :2575 與 :2537 一帶「捲軸出現/消失會改 content box → 必 fire」的錯誤註解:三區那一層是 `flex items-start`(:6245),表身沒限高時高度跟內容走,水平捲軸消失只縮 border-box、content-box 不變,原本觀察的四個元素(表身、表頭、列容器、h-0 w-full 的寬度哨兵)都不會變尺寸。補瀏覽器回歸測試:有釘選欄、不限高、內容剛好放得下的表,外框縮窄 40px 後 300ms 內 .dtScrollbarTrough 必須為 0、釘選面板下邊框為 0;另一張真有溢出的表凹槽必須保留。另查:縮窄那一下捲軸會閃一幀(欄寬用上一次量到的寬,晚一幀才跟上),是否值得一起處理由實作者評估、寫進報告",
+      "evidence": [
+        "user 2026-12-08 轉述下游回報(逐字):「1663ms:當下有15px的捲軸,ds量了一次,記下15 / 1757ms:欄寬算好,捲軸消失（內容寬1046=可見寬1046）,ds照剛才記下的15畫了凹槽. / 之後 ds 再也沒有重新量,凹槽就一直留著.」;user 先前猜「問題可能在捲軸消失時，釘選欄位的凹槽沒有跟著重新量」—— 猜對了",
+        "DS 本機重現(經典捲軸,Storybook 範例,把表格外框縮窄 40px 後連續 2.5 秒取樣):修前 inspector 第 1 張、row-height-middle-members 第 1 張、boolean-control-spreadsheet 第 1 張皆「內容=可見、真捲軸 0、凹槽 [15] 一直不消失」;限高的 row-auto-height 第 4 張 75ms 內自己恢復(表身高度固定,捲軸消失會改 content-box)",
+        "試修(暫時在表身加 border-box 觀察)後同一組測試:三張卡住的表都在約 40–60ms 內凹槽歸零;column-resize 第 2 張真有溢出 18px,凹槽保留 15 —— 正確",
+        "更正:本 session 稍早回報「這不是根因」是錯的 —— 當時只量開頁後靜止的狀態與視窗大幅變寬變窄,沒有測到「外框只縮一點、縮完還放得下」的情況"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
