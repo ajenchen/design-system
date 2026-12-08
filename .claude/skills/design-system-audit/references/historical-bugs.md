@@ -209,6 +209,8 @@ DatePicker `today + selected`:藍 bar 疊在藍底隱形;`hover + disabled`:ring
 ### M7 — 新 protocol 必 cross-check 既有 Meta-Principle
 2026-04-21 `principle-audit-protocol.md` v1 寫完沒套 Phase 0 全掃到 D6b/D6c,被 user 抓到「這也是跟一致性有關」才補。AI 寫新東西時套用既有原則有盲點,寫完必反向檢視。
 
+**子規則「接手不取代」的錨例(2026-12-07 → 12-08,BL-328;meta-patterns.md M7 那一句的出處)**:0.1.0-beta.161 把收尾檢視頁改由機器產生(工作分支 `3ab4dcf4`:機器算候選項目並產生骨架,AI 只准填 ai-note 那一區;`258109c2`:ai-note 不准放圖與連結;兩個合進 main 時壓成 `84eb821f`,#189)。以前 AI 照 `propose-options` 手寫整頁(白話、附圖、版面);改成機器以後「放哪些項目」變準了,管那份產出的呈現規則(白話、深色、附圖、手機版面)卻沒有一起搬進產生器,頁面檢查也只驗項目集合。結果:骨架沒有 viewport(手機用桌面寬度縮小顯示、長路徑不換行);產生器寫死的字 68 行有 35 行帶工程術語(檔案路徑、`noVisibleChange[19]` 這類編號、visual-assertions.json、pixelmatch)。user 2026-12-07 兩次糾正:「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」、「這些反而以前都更有按照工作規範，反而現在變得差勁很多，是要倒吃甘蔗嗎？」(原文在 `governance/backlog/items.json` BL-328 evidence[0][1])。161 收尾掃 `scripts/*.mjs` 找到第二個同型:`governance/backlog/user-view.md`(`backlog.mjs --generate` 產生)21 行裡 7 行帶檔名 / 行號 / run 編號。**教訓**:機器接手的那一刻,沒有人把管那份產出的規則逐條點過「誰擋、誰還要做」,沒被機器接住的就沒人做了 —— 新 layer 只准加、不准取代(`governance/memory/feedback_ai_ground_truth_unreliable_mechanical_primary.md`「新 layer always expand never replace」)。修法與檢查:`@takes-over` 逐句覆蓋(規劃 `governance/planning/2026-12-08-goal-coverage-plan.md` 2.A,步驟 A1–A3)。
+
 ### M8 — 訂 cross-component canonical 前必 world-class benchmark
 (2026-09-24 的錨例 —— 把行內動作鈕的裁示外推到表格的格、一條欄間線一天漂四次 —— 記在本檔末段「M37 第十種形狀」節尾的 2026-09-24 段落,M8 子規則「跨類別外推本身就是新主張」由此折入;本節不重抄。)
 2026-04-22 item-anatomy Inline Action vs Button predicate 疊代 4 次(position-based → density 分界 → fixed-small → chrome corner exception),每次 user 拉回才補對照。若 M8 存在,第一次就該先 benchmark Material IconButton / Polaris Button plain / Atlassian IconButton / Ant Button type=text 的位置規則再訂 rule。
@@ -281,6 +283,7 @@ DatePicker `today + selected`:藍 bar 疊在藍底隱形;`hover + disabled`:ring
   2. divider 2px audit「ALL PASS」但 pinned panel 邊仍 2px(audit 沒驗 pixel overlap)
   3. breadcrumb tooltip audit「ALL PASS」但 user 連抓 hover 不 fire(audit 沒驗 Portal DOM bounding rect)
   4. row-alignment audit「Δ=0 ALL PASS」(attr 對齊,Field collapse 沒抓)
+- **第五題「它划算嗎」的錨例(2026-12-07 → 12-08,BL-338;meta-patterns.md M32「機械化問法」第五題、`rule-placement.md`「檢查的帳」兩處的出處)**:0.1.0-beta.161 約八成額度花在檢查與流程(user 估),合回點紀錄(`governance/merge-points/ledger.json`)的產品類只佔 6.9% 與 0%;沒有任何一道檢查記過「抓到幾次真問題、誤擋幾次、花多少機器時間與 token」,所以全套重跑、誤擋、花費沒有上限這些不合理處,都要 user 追問才查出。user 2026-12-07:「但第三塊將近花了八十%的額度，你不具體中文人話無術語言簡意賅地解釋效益嗎」、「規則越來越多會怎麼辦？最有效率的最佳實務是什麼？你有仔細思考過嗎？」(原文在 `governance/backlog/items.json` BL-338 evidence[0][1])。前四題都只問「它會不會擋錯」,沒有一題問「它值不值得」—— 新閘出生時加第五題(寫不出花費與預期抓到的頻率就不加,能擴既有閘就擴);上線後的帳與停點住「檢查的帳」一節(規劃 `governance/planning/2026-12-08-goal-coverage-plan.md` 2.C)。
 
 ### M36 — 禁推論升格 user 決定;禁自鎖
 - 2026-09-18 理由編造(2026-11-17 knowledge-prune 從 meta-patterns.md M36 第 2 欄逐字搬來):錯例:Combobox 的 tagPadding,規格白紙黑字寫「確保 tag 四邊等距」,我看到 sm/md 剛好讓 Tag 內文字落在 `--field-px` 那條線上,就寫成「它存在的唯一理由就是把字推回那條線」,並據此把 lg(四邊等距算出 5、字落 15px)判成「兩條規範打架」丟給 user 拍板 —— **那是我自己造出來的假議題**,而且該規則三天前才立、commit message 就寫著理由。
@@ -523,6 +526,20 @@ WM `Sync Design System` run 36303338183(repository_dispatch)在第 6 步「Apply
 | hook 檢查通過 | 子程序 exit 0 | 缺 jq 時每支 hook 讀到空欄位、走早退的 `exit 0` | **複核後的做法**:缺的工具換成探針放在 hook PATH 最後,這支 hook **實際呼叫了**才算受影響(直接量性質,不猜需求):PreToolUse 上負責擋的閘(outputMode blocking / governance-context-or-block)→ 擋下這次呼叫並說明缺什麼、怎麼裝;其他 hook → 只降級它自己、列名給模型。第一版「缺任一工具就整批跳過」會讓只用 bash / jq / node 的核准閘在缺 perl / python3 時一起失效(改前擋、改後放行)。**複核二**:「閘跑不起來 → 這次呼叫一律擋」又把**任何呼叫**當成閘要判的寫入(同一種代理):缺 jq 時連 `ls`、`git status`、`brew install jq` 都擋,AI 無法自己把工具裝回來(M36(b) 自鎖);開了紀錄又缺 python3 時,只是 `_log-fire.sh` 的旁路紀錄寫不成,核准閘就被當成跑不起來。現在(`scripts/lib/provider-hook-output-transport.mjs#classifyBlindHookCall`,判斷在 node、不依賴缺的工具):唯讀指令與「只安裝缺的工具」的指令永遠放行(仍列入降級名單),其餘只有落在那道閘自己的範圍內才擋(核准閘 = 受管產品檔、一人一分支閘 = 開分支 / push;判不出範圍的閘保守視為在範圍內);旁路紀錄標記 `GOVERNANCE_TOOL_PROBE_SIDE_CHANNEL` 不算需要該工具(`packages/governance/test/plugin-hook-runtime.test.mjs`「G4 複核二」三條,改前紅、改後綠) |
 
 另:一支 hook 自己的失敗(啟動失敗、逾時、輸出超量、非 UTF-8、被 signal 砍)過去讓整個設定群組跳過(UserPromptSubmit 三支一起消失),現在只降級它自己,而且降級名單跟著這一批的結果交給模型 —— 「沒跑成」不得讀成「通過」。**複核補上**:hook 印出保留的完整性標記(每支 canonical hook 共用的 `governance_hook_integrity_fail` 就是這條路)原本在一般模式仍讓整組跳過、只寫 stderr —— 一般模式的「fail closed」對 adapter 的意思其實是「整批放行」;現在同樣只降級那一支(嚴格模式維持 exit 70),入口自己出錯而整批跳過時也經 context 通道告訴模型。稽核維度的「擋 / 只提醒」原本靠散文自述(39 維只有部分標),dim 57 的散文還停在升級前的 WARN;現在由 `registrations.json` 的 outputMode 推導,推不出來的才逐條寫規則出處(`scripts/audit-coverage-matrix.mjs`)。
+
+## M37 第十三種形狀:拿「回覆裡出現哪些字」代替「交付物有沒有那個問題」(2026-12-07 → 12-08,BL-330)
+
+meta-patterns.md M37「第十三種形狀」那一句的出處。
+
+- **經過**:0.1.0-beta.161 一個對話裡,結束前檢查擋下 53 次(推播 17、該不該問 19、沒附出處 6、分類器 5、白話 4、發版自我稽核 2;BL-330 標題的數字)。收尾當下數的是 51 次(該不該問 17;數法:對話紀錄裡 Stop hook feedback 的標題計數,`NEXT-SESSION-161.md` 第 12 行)。每擋一次 = 多一輪回覆的時間與額度。
+- **三問**:(1) 要保證的性質 = 交付物(檔案差異、待辦正本、頁面)有沒有那個問題;(2) 實際拿來判的 = 這一則回覆裡出現哪些字;(3) 兩者會分開 —— 已知的誤擋形狀:
+  - 把 user 的問句重述成標題,被當成「請 user 決定」;
+  - 描述用的「強制」「強制檢查」被當成規範宣稱;
+  - 撤回先前交給 user 的指令時引用原句,撤回豁免字表沒有「收回」(BL-334,併進 BL-330);
+  - 發版自我稽核讀主資料夾、不讀發版複本。
+- **user 原話**(2026-12-07,原文在 `governance/backlog/items.json` BL-330 suggestion):「「這套機器還會誤擋，讓這次對話變慢，光這個對話就被擋了 53 次。」這個會持續自動改善優化？所以以後遇到改規則已經會自動觸發接上機制了？不用我耳提面命？」
+- **不是檢查的錯的那一類**:推播漏叫是 AI 自己漏(BL-330 evidence[0]);依規劃 2.B 的初判,推播那支判的是工具呼叫紀錄,不是回覆用字。
+- **修法**:判的對象先改成交付物;改不了的在 `failure-class-registry.json` `stopChecks` 標 `reply-text` 寫為什麼改不了,每次擋下帶 `[stop:<id>]` 標籤,由對話紀錄數「擋下後只改了說法」的次數,超過 `rule-placement.md`「檢查的帳」的門檻就點名改判或降成提醒(規劃 `governance/planning/2026-12-08-goal-coverage-plan.md` 2.B,步驟 B1–B3)。這個量法自己也過一次三問:「擋下後下一則有沒有寫檔」不等於「交付物真的變好」(可以寫一個無關的檔),所以「只改說法」的次數是誤擋的**下限**,規則與報表都照下限寫。
 
 ## 長 M-rule 搬出的經過原文(2026-11-17 knowledge-prune A40 第 14 筆)
 

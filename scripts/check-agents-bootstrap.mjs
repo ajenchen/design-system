@@ -203,7 +203,13 @@ try {
 // 要那五串字,規格核對抓到第一版拿掉它會紅)。user 11-28「確保整個 repo 的待辦都有統一管理」—— 每個代理開場要讀到住處。
 // 2026-12-02 BL-052(0.1.0-beta.158)明改 79,123 → 79,425(+302):work-process.md v9「本機檢查」第一句接上 ci-steps-for-changes 的跑法、
 // 第 7 點寫明它是例外、版本紀錄一列(合計 +308,改前開場只剩 6 bytes 餘裕);已壓成一句話,不另加段落。證據 governance/planning/2026-12-02-work-process-evidence-v9.md。
-const OPENING_FILES_MAX_BYTES = 79_425
+// 2026-12-08 BL-341 規則包(0.1.0-beta.162)明改 79,425 → 81,828(+2,403;改前實量 79,240,用掉 185 bytes 餘裕後再 +2,403):meta-patterns.md
+// M10 第 3 維「每版做一次並留紀錄」、M7「接手不取代」、M32 第五題「它划算嗎」、M37 第十三種形狀(+1,725),work-process.md v12「合回點」
+// 每版一次目標覆蓋核對一段 + 版本紀錄一列(+850),AGENTS.md 派工預算加「治理佔比」(+13)。規則句照 governance/planning/2026-12-08-goal-coverage-plan.md
+// 2.0 / 2.A / 2.B / 2.C 逐字,不能縮;初稿另在 M7 / M32 第 3 欄與 M37 形狀目錄加的索引(+311)已拿掉(規則句自己就指向 historical-bugs.md)。
+// user 12-07 問「為何又要我問才發現有不合理的地方？」(governance/backlog/items.json BL-341 evidence[0])—— 這四條要每個 session 開場就讀到。
+// @value-source: governance/planning/2026-12-08-work-process-evidence-v12.md:39 「**開場固定載入上限 = 81828 bytes**:改後實量,照 A6 慣例釘回實量、不留空位。」
+const OPENING_FILES_MAX_BYTES = 81_828
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {
