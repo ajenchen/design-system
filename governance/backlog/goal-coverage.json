@@ -102,7 +102,7 @@
     { "id": "G-15", "block": "sustainable", "plain": "39 份例外名單的到期日是同一天,到時會一起卡住發版", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-16", "block": "sustainable", "plain": "腳本 720 支平放一層", "backlog": ["BL-315"], "since": "0.1.0-beta.162" },
     { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支有 5 支是紅的", "backlog": ["BL-055", "BL-290", "BL-280", "BL-311"], "since": "0.1.0-beta.162" },
-    { "id": "G-18", "block": "quality", "plain": "下游產品回報的問題沒有趨勢讀數", "backlog": ["BL-NEW-1"], "since": "0.1.0-beta.162" }
+    { "id": "G-18", "block": "quality", "plain": "下游產品回報的問題沒有趨勢讀數", "backlog": ["BL-350"], "since": "0.1.0-beta.162" }
   ],
   "review": {
     "version": "0.1.0-beta.162",
