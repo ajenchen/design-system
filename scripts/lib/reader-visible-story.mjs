@@ -4,7 +4,7 @@
 //
 // 發版同意綁的是「user 在預覽看得到的內容」(scripts/release-orchestrator.mjs productContentDigest)。
 // 先前 story 檔整檔算進指紋,於是只改 `tags: ['test-only']` 的量測範例 —— 預覽站側欄與 Autodocs 都不列出它
-// (packages/storybook-config/preview.tsx:51 docs filter、addons/ds-devmode/manager.tsx:22 側欄;
+// (packages/storybook-config/preview.tsx:46 docs filter、addons/ds-devmode/manager.tsx:23 側欄;
 //  story-rules.md「Technical probe visibility」)—— 也讓 user 的同意失效、要他再說一次發版。
 // 2026-11-30 PR #182 實例,user 逐字:「但是那個東西按照工作流程你本來就不會給我看吧？因為那個判斷不是要給我看的？」
 // 那是 M37:拿「檔案位置」代替「user 看得到的內容有沒有變」。

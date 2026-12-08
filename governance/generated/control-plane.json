@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 955,
-      "hash": "sha256:8c06db36fc456c971e68151d65d8ae4265369be415d0c2519f23abae5f7033a0",
+      "hash": "sha256:b7cfa23a5341bbfd4d15901b3ca162dbc8aef8f4a57b8530a9f6caf3ff3e977e",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3177,7 +3177,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:20d8f7c42b12493b043a722861a26c1f00786ec0f3cb37625c155ffbd9af9fe4",
+      "hash": "sha256:3ea0799661bb6de2c047d39b83d739851cef8c24fdc19bc1e56cf1c5b3a8b75d",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
