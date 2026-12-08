@@ -75,11 +75,12 @@ export async function launchBrowser(options = {}) {
 //   MISSING-BUILD    沒有 storybook 建置(gate-meta lane 的拋棄式快照裡本來就沒有)→ 缺前置,略過
 //   STALE-BUILD      建置比原始碼舊 → 缺前置,略過
 //   INSTRUMENT-FAIL  儀器失效:開了卻沒量到(StoryRenderInstrumentError / 建置快照不完整)→ 紅,**絕不略過**
-export const SKIPPED_ENV_MARKER = 'SKIPPED-ENV'
-export const BROWSER_REQUIRED_MARKER = 'BROWSER-REQUIRED'
-export const MISSING_BUILD_MARKER = 'MISSING-BUILD'
-export const STALE_BUILD_MARKER = 'STALE-BUILD'
-export const INSTRUMENT_FAIL_MARKER = 'INSTRUMENT-FAIL'
+// 五個標記的值住在 browser-gate-markers.mjs(不載入任何套件;0.1.0-beta.162:direct-run.mjs 從這裡 import 標記,
+// 連帶把 playwright 拉進沒裝套件的排程 job,packaging-canary「Rule-provenance debt due dates」run 47904799887 因此紅)。
+import {
+  BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
+} from './browser-gate-markers.mjs'
+export { BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER }
 
 /**
  * 等 story 各段訊號(渲染完成 / waitFor / 請求結束)的預設天花板。成功一律由訊號本身決定,天花板只在訊號永遠不來時才用到

@@ -1798,3 +1798,41 @@ test('每個 workflow 的 run 步驟都在 pipefail 下跑:管線不准接會提
   assert.ok(!PREMATURE_READER.test('ffmpeg -hide_banner -encoders | grep libvpx >/dev/null || exit 1'))
   assert.ok(!PREMATURE_READER.test("grep -E '^FAIL' check.log | sed -n 1,9p"))
 })
+
+test('沒裝套件的 job 只跑不需要套件的腳本:node 叫的 .mjs 順著靜態 import 走到底,不得碰到任何套件', () => {
+  // 0.1.0-beta.162(2026-12-07 排程 packaging-canary run 47904799887):「Rule-provenance debt due dates」job 沒有安裝步驟,
+  // 跑 scripts/lib/implements-trace.mjs --due → direct-run.mjs → launch-browser.mjs → import 'playwright' → 起不來。
+  // PR CI 每個 job 都先裝套件,所以 161 的 CI 全綠、第一次排程才紅。標記值搬到 browser-gate-markers.mjs(不 import 任何東西)。
+  const INSTALLS = /\bnpm\s+(?:ci|install|i)\b|setup:dependencies|setup:all/
+  const IMPORT = /(?:^|\n)\s*(?:import|export)\s[^'"`;]*?from\s+['"]([^'"]+)['"]|(?:^|\n)\s*import\s+['"]([^'"]+)['"]/g
+  const packagesReached = (file, seen = new Set(), via = []) => {
+    if (seen.has(file)) return []
+    seen.add(file)
+    const found = []
+    for (const match of readFileSync(file, 'utf8').matchAll(IMPORT)) {
+      const spec = match[1] || match[2]
+      if (spec.startsWith('node:')) continue
+      const chain = [...via, file.slice(ROOT.length + 1)]
+      if (spec.startsWith('.')) found.push(...packagesReached(resolve(dirname(file), spec), seen, chain))
+      else found.push(`${spec}(${chain.join(' → ')})`)
+    }
+    return found
+  }
+  const offenders = []
+  let scripts = 0
+  for (const name of readdirSync(resolve(ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f))) {
+    for (const [jobId, job] of Object.entries(loadYaml(readWorkflow(name))?.jobs ?? {})) {
+      const runs = (job?.steps ?? []).map((step) => (typeof step?.run === 'string' ? step.run : '')).join('\n')
+      if (INSTALLS.test(runs)) continue
+      for (const [, script] of runs.matchAll(/\bnode\s+(?:--?\S+\s+)*(scripts\/\S+?\.mjs)\b/g)) {
+        scripts += 1
+        for (const hit of packagesReached(resolve(ROOT, script))) offenders.push(`${name} ${jobId}:${script} 載入 ${hit}`)
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `沒裝套件的 job 跑的腳本會載入套件(要嘛把該值搬到不載入套件的檔,要嘛那個 job 先裝套件):\n${offenders.join('\n')}`)
+  // 對照組:真的走到了沒裝套件的 job;走訪抓得到這次的原路徑(launch-browser.mjs 直接 import playwright);標記檔本身零 import
+  assert.ok(scripts >= 3, `只找到 ${scripts} 支沒裝套件的 job 叫的腳本 —— 判式可能沒走到`)
+  assert.ok(packagesReached(resolve(ROOT, 'scripts/lib/launch-browser.mjs')).some((hit) => hit.startsWith('playwright(')))
+  assert.deepEqual(packagesReached(resolve(ROOT, 'scripts/lib/browser-gate-markers.mjs')), [])
+})

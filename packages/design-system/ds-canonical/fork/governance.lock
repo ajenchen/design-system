@@ -1119,7 +1119,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "5ebc0faf1f65c49db2fd560d41b2356ed80600e346990a03bdc6af42185d20ee",
+      "sha256": "f9f4f542a148c4a02e21413a75d8ff7ba83185ab9854c0127d15528a82222958",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1307,6 +1307,14 @@
       "source": "scripts/setup-governance.mjs",
       "classification": null,
       "destination": "scripts/setup-governance.mjs"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/c0669a95d8dd4422b31ff9320f3ffd267bae53e02e0da68601fcd2304a15d06f.blob",
+      "sha256": "893614d85f29c232283635605d3386bf6ee4d8b7e53836d3dc475f7844ca5209",
+      "source": "scripts/lib/browser-gate-markers.mjs",
+      "classification": null,
+      "destination": "scripts/lib/browser-gate-markers.mjs"
     },
     {
       "schemaVersion": 1,
@@ -1711,7 +1719,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "9b98116f1a030366fb3aab1f557f6e48f68c5304b20e5bd6bc0d0e48e9ec6f40",
+      "sha256": "b74fe270de0dd0f4a070a9d74fe3071bf986047d8af8d8d346e186c9d9bdc6e6",
       "source": null,
       "classification": null,
       "destination": null

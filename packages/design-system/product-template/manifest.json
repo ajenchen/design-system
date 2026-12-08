@@ -1405,7 +1405,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "c8dcfcce82e4533d2d2e78bebce06f9561015e9567b294c1d7fb0d36491171e7",
+      "sha256": "575e94da89cf974fc4e48805943e8768393d91fed40cbed44f71ea362c3c73a0",
       "mode": "644"
     },
     {
@@ -1514,6 +1514,11 @@
       "mode": "644"
     },
     {
+      "path": "scripts/lib/browser-gate-markers.mjs",
+      "sha256": "893614d85f29c232283635605d3386bf6ee4d8b7e53836d3dc475f7844ca5209",
+      "mode": "644"
+    },
+    {
       "path": "scripts/lib/canonical-path-containment.mjs",
       "sha256": "0244e31dc3be5015bed3efd65a5a77086a2e4676e9ac79cd0801c8cde6a74fcd",
       "mode": "644"
@@ -1545,7 +1550,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "5ebc0faf1f65c49db2fd560d41b2356ed80600e346990a03bdc6af42185d20ee",
+      "sha256": "f9f4f542a148c4a02e21413a75d8ff7ba83185ab9854c0127d15528a82222958",
       "mode": "644"
     },
     {

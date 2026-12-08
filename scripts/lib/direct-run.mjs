@@ -15,7 +15,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
-} from './launch-browser.mjs'
+} from './browser-gate-markers.mjs'
 
 /**
  * @param {string} importMetaUrl 呼叫端的 import.meta.url
