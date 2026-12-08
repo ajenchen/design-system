@@ -9713,7 +9713,7 @@
       "id": "BL-351",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "calendar-detail-popover-horizontal-overflow",
       "valueGate": "①",
       "title": "行事曆事件詳情浮層左右兩側都放不下時整塊跑出視窗:週 / 日檢視的寬事件(全天長條、日檢視的時段方塊)在 1366×768、1440×700 也被切掉一大半(日檢視左緣 −347);月檢視 768 寬、手機 390 寬同樣溢出",
@@ -9722,9 +9722,13 @@
         "user 2026-12-08 原話:「螢幕小的時候，事件popover感覺很容易溢出」(同日稍早也問「行事曆事件點開的詳情好像很容易溢出視窗外面…這應該本來就是popover的SSOT?」)",
         "2026-12-08 協調者本機 Storybook 實測(pkg/b162 36a4f887 的範例,Playwright):6 種視窗 × 3 個檢視共點開 80 多筆,溢出的全部是左右方向:日檢視「v2.0 發布週」各尺寸左緣 −345、「Q3 規劃工作坊」1366×768 左緣 −347 右緣 85;週檢視「v2.0 發布週」1440×700 左緣 −155;月檢視 768×1024「每日站會」右緣 871(視窗 768);390×844 寬 358 仍右緣 429。高度方向沒有溢出(420 高時內文會捲)。截圖 notes/b162/reports/calpos-shots/",
         "協調者先前只量了月檢視兩筆就回覆 user「都留在畫面內」,範圍不足,已向 user 更正",
-        "user 2026-12-08 原話(逐字,問句):「兩邊都放不下為何不是放在事件下？ssot?」→ 協調者回覆:順序右 → 左 → 下 → 上、都放不下取空間最大的一側再推回;寫進 Popover 通則(calpos 包 wip/calpos 3e3d5517)"
+        "user 2026-12-08 原話(逐字,問句):「兩邊都放不下為何不是放在事件下？ssot?」→ 協調者回覆:順序右 → 左 → 下 → 上、都放不下取空間最大的一側再推回;寫進 Popover 通則(calpos 包 wip/calpos 3e3d5517)",
+        "user 2026-12-08 原話(逐字;協調者同日轉給 calpos 包的更新,本項正本原本沒有):「事件的popover展開的方向感覺不會挑一個有空間的地方長啊，e.g. 團隊行事曆：週檢視的範例,點擊 v2.0發佈週,結果popover就溢出畫面了啊,我覺得感覺有兩個問題，一個是 popover展開的方向沒有視時機往最好的地方長，這個難道沒有ssot?另一個問題是popover確實也太寬了」→ 擺法照 evidence[3] 的順序做進 Popover 本體;「太寬」不在本項(詳情寬 432 = DETAIL-WIDTH(定)本項未動,改寬由 BL-353 那一包處理)",
+        "2026-12-08 calpos 包(分支 wip/calpos):Popover 本體做「左右兩側都放不下」—— 左右側浮層首選側與對側都放不下時改開下方、再不行上方(align 跟著錨點位置),四側都放不下開在空間最大的一側並推回視窗內離邊 8;首選側或對側放得下時交給 Radix 的值原樣、畫面不變(packages/design-system/src/components/Popover/popover.tsx useSideFallback、tokens/elevation/overlay-geometry.ts sideFallbackPlacement(根出口與 ./tokens/elevation/overlay-geometry 可 import);規格 popover.spec.md「左右兩側都放不下」、calendar.spec.md「事件詳情浮層」位置)。Radix 只翻對側、只沿對齊軸推回的出處:@radix-ui/react-popper 1.4.1 dist/index.mjs:149-157。詳情寬 432 未動。",
+        "2026-12-08 新閘 scripts/calendar-detail-viewport-invariant.mjs(ci.yml verify-browser-calendar-month 第 0/3 片「Calendar event detail stays in viewport」):月 / 週 / 日 × 390×844、768×1024、1024×600、1280×600、1366×768、1440×700(另加 1280×420 量內文會捲),四角與中間的事件 + user 點名的週檢視「v2.0 發布週」;兩面對照 = 修前建置點名溢出的那幾筆(196 列 79 紅)、修後 196 / 196 綠。對照組 --selftest(同 job 第 1/3 片;配對 meta-test scripts/test-calendar-detail-viewport-invariant.mjs,夜間 lane browser-1):DS 原始碼打包進空白頁,7 個根因突變(拿掉整條改擺 = 修前、左右放不下直接推回首選側、推回不留 8、上下側不留間隔、下方放不下不試上方、首選側放得下也改擺、內文區不捲)各自剛好紅該紅的列(報告 notes/b162/reports/calpos-impl.md)。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-352",
