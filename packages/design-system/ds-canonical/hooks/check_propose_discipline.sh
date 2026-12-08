@@ -13,7 +13,7 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「propose 給 user 拍板前必 grep DS-wide + Read 相關 spec.md + Read consumer usage 確認 problem 真存在」 sha:943affd3da2a
 # @implements-reviewed 2026-12-07: M18 的 M21 子規則後綴清單補上「Rich / Variant)」,對齊 check_naming_and_abstraction.sh D.1 早就有的 Variant(規格核對必修 4:程式與規則不一致);本 hook 判 propose 文件的 Q0 引證,不讀後綴清單,判定不用改
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」 sha:7190341b0a95
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」 sha:9b2e8a1a6b26
 # @implements-reviewed 2026-12-08: BL-330 擋下改走 lib/_stop_block.sh 共用出口、帶 [stop:<id>],id 登記在 failure-class-registry.json stopChecks(M37 第十三種形狀;規則句由 rules 包同版寫進 meta-patterns.md,合回後重蓋 sha)
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire

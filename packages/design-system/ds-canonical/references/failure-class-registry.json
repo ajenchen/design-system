@@ -2025,8 +2025,8 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M7",
-   "sha": "cddc32ac4718",
-   "reason": "寫完新 protocol / hook 時反向對照既有 M-rule 的作者自檢;M34 的三欄表是提案當下的人工產出,沒有確定性條件"
+   "sha": "f52f69c98840",
+   "reason": "寫完新 protocol / hook 時反向對照既有 M-rule 的作者自檢;M34 的三欄表是提案當下的人工產出,沒有確定性條件。2026-12-08 加的「接手不取代」子規則(BL-328)寫了機械面 scripts/gate-reachability-invariant.mjs,但 @takes-over 的判定還沒落地(規劃步驟 A1);落地時那支程式改宣告 @implements 本段、拿掉這一筆"
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M8",
