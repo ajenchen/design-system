@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { load as loadYaml } from 'js-yaml'
 import { parseWorkflowSemantics } from '../lib/workflow-trust.mjs'
 import { REBAKE_REQUEST_PATH, parseRebakeRequest } from '../../../scripts/visual-rebake-request.mjs'
+import { APPROVALS_PATH } from '../../../scripts/visual-approved-baselines.mjs'
 import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb } from '../../../scripts/ci-install-cjk-font.mjs'
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 
@@ -680,7 +681,8 @@ for (const name of [
     assert.deepEqual(Object.keys(workflow.on).sort(), expectedTriggers)
     if (name === 'visual-regression.yml') {
       assert.match(source, /repository_dispatch:\n\s+types: \[visual-regression-run\]/)
-      assert.deepEqual(workflow.on.push, { 'branches-ignore': ['main'], paths: [REBAKE_REQUEST_PATH] }, 'push 只准「非 main 分支 + 只看重拍請求檔」這一種形狀')
+      // 2026-12-08(BL-309):多聽核准清單 —— 推它上來就是要 CI 用這一輪重拍的審核包驗;重不重拍仍由 rebake-gate 看請求檔的 branch
+      assert.deepEqual(workflow.on.push, { 'branches-ignore': ['main'], paths: [REBAKE_REQUEST_PATH, APPROVALS_PATH] }, 'push 只准「非 main 分支 + 只看重拍請求檔與核准清單」這一種形狀')
     }
     assert.ok(Object.values(workflow.jobs).every(job => job.continueOnError !== true))
     assert.doesNotMatch(source, /^\s{2}pull_request(?:_target)?:/m)
@@ -766,7 +768,11 @@ test('visual-regression 的渲染器釘死在與 lock 相同版本的 Playwright
   // 審核包由歸因的輸出建出 —— 沒有歸因就沒有審核包(版面與判定見 scripts/visual-baseline-review-package.mjs)。
   assert.match(source, /--attribution \.git\/governance-runtime\/evidence\/visual\/baseline-diff \\\n\s+--out \.git\/governance-runtime\/evidence\/visual\/baseline-review/, '審核包必須由歸因輸出建出')
   assert.match(source, /name: visual-baselines-recaptured\s*\n\s*path: \.git\/governance-runtime\/evidence\/visual\/baseline-review\/\s*\n\s*if-no-files-found: error/, 'artifact 必須就是審核包目錄(缺包 = 紅)')
-  assert.doesNotMatch(source, /git (commit|push)/, '這個 job 不得自己 commit / push baseline')
+  // 2026-12-08(BL-309,user 授權寫回範圍 A):commit / push 只准出現在最後的 write-back-approved job(它的權限與步驟在
+  //「PR 分支重拍路徑」那條逐條斷言);重拍 job 與閘照舊不得自己 commit / push baseline。
+  const writeBackAt = source.indexOf('\n  write-back-approved:\n')
+  assert.ok(writeBackAt > 0 && !/\n  [a-z0-9-]+:\n/.test(source.slice(writeBackAt + 1)), 'write-back-approved 必須是最後一個 job(下面才好切出「它以外」)')
+  assert.doesNotMatch(source.slice(0, writeBackAt), /git (commit|push)/, '這個 job 不得自己 commit / push baseline')
   assert.match(source, /permissions:\s*\n\s*contents: read/, '維持 contents: read')
   // 2026-09-22 run #288:容器裡沒有 git-lfs,checkout 的 LFS 旗標讓 job 在 36 秒內死在簽出階段。LFS 從沒啟用 ——
   // 為不存在的未來預留的旗標,環境一換就是硬失敗。真要用 LFS 時,同一個 PR 必須同時裝 git-lfs 並改這條斷言。
@@ -1263,11 +1269,17 @@ test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看�
   const source = readWorkflow('visual-regression.yml')
   const document = loadYaml(source)
   const workflow = parseWorkflowSemantics(source)
-  // (1) 觸發形狀:非 main、只看請求檔;不准 branches / tags(會把 main 或 tag 推送放進來)、不准 pull_request(那是 PR 閘的事)
-  assert.deepEqual(workflow.on.push, { 'branches-ignore': ['main'], paths: [REBAKE_REQUEST_PATH] })
+  // (1) 觸發形狀:非 main、只看請求檔與核准清單;不准 branches / tags(會把 main 或 tag 推送放進來)、不准 pull_request(那是 PR 閘的事)
+  // 2026-12-08(BL-309):核准清單(APPROVALS_PATH)也觸發 —— 推它上來就是要 CI 用這一輪重拍的審核包驗;重不重拍仍由 rebake-gate 看請求檔的 branch
+  assert.deepEqual(workflow.on.push, { 'branches-ignore': ['main'], paths: [REBAKE_REQUEST_PATH, APPROVALS_PATH] })
+  assert.equal(APPROVALS_PATH, 'infra/governance/baseline/visual/approvals.json', '核准清單路徑的 SSOT 在 scripts/visual-approved-baselines.mjs,workflow 的 paths 必須同一個字串')
   assert.equal(REBAKE_REQUEST_PATH, 'infra/governance/baseline/visual/rebake-request.json', '請求檔路徑的 SSOT 在 scripts/visual-rebake-request.mjs,workflow 的 paths 必須同一個字串')
   assert.deepEqual(workflow.permissions, { contents: 'read' }, '只准 contents: read')
-  for (const job of Object.values(workflow.jobs)) assert.equal(job.permissions, null, 'job 不得自己加權限')
+  // 2026-12-08(BL-309,user 授權寫回範圍 A):只有 write-back-approved 有 job 層權限,而且恰好是 contents: write;其他 job 不得自己加權限
+  for (const [id, job] of Object.entries(workflow.jobs)) {
+    if (id === 'write-back-approved') assert.deepEqual(job.permissions, { contents: 'write' }, 'write-back-approved 只准 contents: write')
+    else assert.equal(job.permissions, null, `job ${id} 不得自己加權限(寫入權只准在 write-back-approved)`)
+  }
   assert.doesNotMatch(source, /\bsecrets\./, '除了 github.token 之外不得讀任何 secret')
   // concurrency:只有 push 互相取代(同一條分支),其他事件每個 run 自成一組。
   // GitHub 在同一組裡會取消任何已在等待中的 run(不看 cancel-in-progress)—— repository_dispatch 的 github.ref 永遠是預設分支,
@@ -1292,7 +1304,7 @@ test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看�
   const visualJob = document.jobs['visual-regression']
   const gateJob = document.jobs['rebake-gate']
   assert.ok(gateJob, '必須有 rebake-gate job')
-  assert.deepEqual(Object.keys(document.jobs), ['rebake-gate', 'visual-regression'])
+  assert.deepEqual(Object.keys(document.jobs), ['rebake-gate', 'visual-regression', 'write-back-approved'])
   assert.equal(gateJob.if, "${{ github.event_name == 'push' }}", '閘只在 push 跑')
   assert.equal(gateJob['runs-on'], 'ubuntu-24.04')
   assert.equal(gateJob.container, undefined, '閘是輕量 job,不用容器')
@@ -1351,9 +1363,14 @@ test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看�
     assert.equal(container, visual, `「${name}」兩邊的整個 step 區塊必須逐字相同`)
   }
   // PR 閘在同一個映像裡先跑這條路用到的三支對照組
-  for (const command of ['node scripts/visual-rebake-request.mjs --selftest', 'node scripts/visual-baseline-review-package.mjs --selftest', 'node scripts/test-apply-approved-baselines.mjs']) {
+  for (const command of ['node scripts/visual-rebake-request.mjs --selftest', 'node scripts/visual-baseline-review-package.mjs --selftest', 'node scripts/test-apply-approved-baselines.mjs', 'node scripts/visual-approved-baselines.mjs --selftest', 'node scripts/visual-approved-write-back.mjs --selftest']) {
     assert.ok(containerSource.includes(`          ${command}\n`), `ci.yml container-closed-git 必須跑:${command}`)
   }
+  // BL-309:PR 必過(container-closed-git 在 verify 的 needs 裡)比對核准清單與已提交基準 —— 核准了卻沒換就合併 = main 每週排程紅
+  const ciDocument = loadYaml(ciSource)
+  assert.ok(ciDocument.jobs.verify.needs.includes('container-closed-git'), 'container-closed-git 必須在必過的 verify fan-in 裡')
+  assert.ok(ciDocument.jobs['container-closed-git'].steps.some((step) => step.run === 'node scripts/visual-approved-baselines.mjs --check-branch' && !('if' in step) && !('continue-on-error' in step)),
+    'ci.yml container-closed-git 必須無條件跑 visual-approved-baselines.mjs --check-branch(不得 if / continue-on-error)')
 
   // (5) 審核包:歸因紅了也建包(user 才看得到要查哪幾張),重拍 / 穩定性紅了 → 歸因被略過 → 不建包;上傳只看建包成功
   const packageStep = steps.find((step) => step.id === 'review-package')
@@ -1364,13 +1381,75 @@ test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看�
   assert.equal(upload.if, "${{ !cancelled() && env.UPDATE_BASELINE == 'true' && steps.review-package.outcome == 'success' }}")
   assert.equal(upload.with.path, '.git/governance-runtime/evidence/visual/baseline-review/')
 
-  // workflow 以路徑呼叫的三支 CLI 真的會跑:它們都有「被 import 時不跑」的守衛,守衛若判錯,CLI 會靜默 exit 0(假綠)
-  // 三次呼叫逐一寫成字面路徑(cwd = ROOT):harness 來源政策要求 node 的腳本運算元可靜態審查
+  // (6) BL-309:變動表註解 → 分支上提交的核准清單 → 用這一輪的審核包驗 → 已核准基準 artifact。都排在建包之後、只看建包成功;
+  // 不 commit、不 push(上面「這個 job 不得自己 commit / push baseline」與 permissions 只有 contents: read 仍成立)
+  const reviewDir = '.git/governance-runtime/evidence/visual/baseline-review'
+  const tableStep = steps.find((step) => step.id === 'change-table')
+  assert.ok(tableStep, '必須有印變動表的步驟(id: change-table)')
+  assert.equal(tableStep.if, "${{ !cancelled() && env.UPDATE_BASELINE == 'true' && steps.review-package.outcome == 'success' }}")
+  assert.equal(tableStep.run, `node scripts/visual-approved-baselines.mjs --selftest\nnode scripts/visual-approved-baselines.mjs --table --package ${reviewDir}\n`)
+  const approvedStep = steps.find((step) => step.id === 'approved')
+  assert.ok(approvedStep, '必須有套用核准清單的步驟(id: approved)')
+  assert.equal(approvedStep.if, "${{ !cancelled() && env.UPDATE_BASELINE == 'true' && steps.review-package.outcome == 'success' }}")
+  assert.equal(approvedStep.run, `node scripts/visual-approved-baselines.mjs --apply --package ${reviewDir} --out .git/governance-runtime/evidence/visual/baseline-approved --github-output "$GITHUB_OUTPUT"`)
+  const approvedUpload = steps.find((step) => step.with?.name === 'visual-baselines-approved')
+  assert.ok(approvedUpload, '已核准基準必須以 artifact visual-baselines-approved 上傳')
+  assert.equal(approvedUpload.uses, upload.uses, '與審核包用同一個釘死的 upload-artifact')
+  assert.equal(approvedUpload.if, "${{ !cancelled() && steps.approved.outputs.approved == 'true' }}")
+  assert.equal(approvedUpload.with.path, '.git/governance-runtime/evidence/visual/baseline-approved/')
+  assert.equal(approvedUpload.with['if-no-files-found'], 'error')
+  const order = [packageStep, tableStep, upload, approvedStep, approvedUpload].map((step) => steps.indexOf(step))
+  assert.deepEqual([...order].sort((a, b) => a - b), order, '順序:建包 → 變動表 → 上傳審核包 → 套用核准清單 → 上傳已核准基準')
+
+  // (7) BL-309 寫回(2026-12-08 user 授權 bl309-impl.md 第 4 段的 (A)):權限範圍封閉 —— 只有這個 job 有 contents: write(上面 (1));
+  // 不讀 secret(上面 (1) 的 secrets. 斷言);github.token 只在推送那一步的 env;只在 push 且 approved == 'true';
+  // 不裝依賴;只寫驗過的那幾張;只准快轉、不 force、不寫 main
+  assert.deepEqual(visualJob.outputs, { approved: '${{ steps.approved.outputs.approved }}' }, '重拍 job 把套用那一步的 approved 轉成 job 輸出')
+  const writeJob = document.jobs['write-back-approved']
+  assert.deepEqual(writeJob.needs, ['visual-regression'])
+  assert.equal(writeJob.if, "${{ !cancelled() && github.event_name == 'push' && needs.visual-regression.outputs.approved == 'true' }}")
+  const writes = ({ event_name, approved = '', cancelled = false }) => Boolean(evaluateExpression(writeJob.if, { github: { event_name }, needs: { 'visual-regression': { outputs: { approved } } }, cancelled }))
+  assert.equal(writes({ event_name: 'push', approved: 'true' }), true, 'push + approved=true → 寫回')
+  assert.equal(writes({ event_name: 'push', approved: 'false' }), false, 'approved=false(沒有清單 / 全部已套用 / 驗不過)→ 不寫回')
+  assert.equal(writes({ event_name: 'push', approved: '' }), false, '套用那一步沒跑(沒有輸出)→ 不寫回')
+  assert.equal(writes({ event_name: 'push', approved: 'true', cancelled: true }), false, '取消 → 不寫回')
+  for (const event_name of ['schedule', 'workflow_dispatch', 'repository_dispatch']) assert.equal(writes({ event_name, approved: 'true' }), false, `${event_name} 不寫回(只寫被推上來的分支)`)
+  assert.equal(writeJob['runs-on'], 'ubuntu-24.04')
+  assert.equal(writeJob.container, undefined, '寫回 job 不用容器')
+  assert.ok(Number.isInteger(writeJob['timeout-minutes']) && writeJob['timeout-minutes'] <= 15, '寫回 job 要有短逾時')
+  assert.equal(writeJob.env, undefined, '寫回 job 不設 job 層 env(token 只准在推送那一步)')
+  const writeSource = source.slice(source.indexOf('\n  write-back-approved:\n'))
+  assert.doesNotMatch(writeSource, /\bnpm\b|\bnpx\b/, '寫回 job 不裝依賴、不跑 npm(寫回驗證只用 node 內建模組)')
+  assert.equal(writeJob.steps.length, 5, '寫回 job 只有五步:簽出 / node / 下載已核准基準 / 驗並寫 / commit + 推')
+  const [writeCheckout, writeNode, writeDownload, writeVerify, writePush] = writeJob.steps
+  assert.equal(writeCheckout.uses, visualJob.steps[0].uses, '與重拍 job 同一個釘死的 checkout')
+  assert.deepEqual(writeCheckout.with, { 'persist-credentials': false, ref: '${{ github.sha }}' }, '簽出被推上來的那個 commit、不留憑證')
+  assert.equal(writeNode.uses, visualNode.uses, '與重拍 job 同一個釘死的 setup-node')
+  assert.deepEqual(writeNode.with, { 'node-version-file': '.node-version' })
+  assert.match(String(writeDownload.uses), /^actions\/download-artifact@[0-9a-f]{40}$/, 'download-artifact 釘死 commit')
+  assert.deepEqual(writeDownload.with, { name: 'visual-baselines-approved', path: '${{ runner.temp }}/baseline-approved' }, '只下載同一個 run 的已核准基準')
+  assert.equal(writeVerify.run, 'node scripts/visual-approved-write-back.mjs --write --approved "$RUNNER_TEMP/baseline-approved" --paths-out "$RUNNER_TEMP/write-back.paths" --message-out "$RUNNER_TEMP/write-back.message"')
+  for (const step of [writeCheckout, writeNode, writeDownload, writeVerify]) assert.equal(step.env, undefined, `「${step.name ?? step.uses}」不得帶 env(token 只准在推送那一步)`)
+  assert.deepEqual(writePush.env, { GH_TOKEN: '${{ github.token }}' }, '推送那一步只拿 github.token')
+  assert.equal((writeSource.match(/github\.token/g) ?? []).length, 1, 'github.token 在寫回 job 只出現一次(推送那一步的 env)')
+  const pushRun = String(writePush.run)
+  assert.match(pushRun, /\[ "\$branch" != main \]/, '不寫回 main')
+  assert.match(pushRun, /\[ "\$remote" = "\$GITHUB_SHA" \]/, '遠端分支 ≠ 重拍的 commit → 紅(只准快轉)')
+  assert.match(pushRun, /^ *git add -- infra\/governance\/baseline\/visual\/curated$/m, '只暫存 curated/')
+  assert.match(pushRun, /\[ "\$\(git diff --cached --name-only \| sort\)" = "\$\(sort "\$RUNNER_TEMP\/write-back\.paths"\)" \]/, '暫存的檔必須恰好是驗過的那幾個')
+  assert.deepEqual(pushRun.match(/^ *git push .*$/gm)?.map((line) => line.trim()), ['git push origin "HEAD:refs/heads/$branch"'], '只有一行推送,推回被推上來的那條分支')
+  assert.doesNotMatch(pushRun, /--force|--mirror|--all|--tags|--delete|\s-f\b|\s\+HEAD|"\+/, '推送不得 force / 刪除 / 推 tag')
+  assert.ok(pushRun.indexOf('git add') > pushRun.indexOf('git ls-remote') && pushRun.indexOf('git push') > pushRun.indexOf('git commit'), '順序:比遠端 → 暫存 → commit → 推')
+
+  // workflow 以路徑呼叫的五支 CLI 真的會跑:它們都有「被 import 時不跑」的守衛,守衛若判錯,CLI 會靜默 exit 0(假綠)
+  // 五次呼叫逐一寫成字面路徑(cwd = ROOT):harness 來源政策要求 node 的腳本運算元可靜態審查
   //(infra/governance/lib/harness-source-inventory.mjs「unreviewable Node pre-script argv」),迴圈變數與 resolve() 都讀不出值
   const selftests = [
     ['scripts/visual-rebake-request.mjs', /✓ visual-rebake-request selftest/, spawnSync(process.execPath, ['scripts/visual-rebake-request.mjs', '--selftest'], { cwd: ROOT, encoding: 'utf8' })],
     ['scripts/visual-baseline-review-package.mjs', /✓ visual-baseline-review-package selftest/, spawnSync(process.execPath, ['scripts/visual-baseline-review-package.mjs', '--selftest'], { cwd: ROOT, encoding: 'utf8' })],
     ['scripts/visual-baseline-diff-report.mjs', /✓ visual-baseline-diff-report selftest/, spawnSync(process.execPath, ['scripts/visual-baseline-diff-report.mjs', '--selftest'], { cwd: ROOT, encoding: 'utf8' })],
+    ['scripts/visual-approved-baselines.mjs', /✓ visual-approved-baselines selftest/, spawnSync(process.execPath, ['scripts/visual-approved-baselines.mjs', '--selftest'], { cwd: ROOT, encoding: 'utf8' })],
+    ['scripts/visual-approved-write-back.mjs', /✓ visual-approved-write-back selftest/, spawnSync(process.execPath, ['scripts/visual-approved-write-back.mjs', '--selftest'], { cwd: ROOT, encoding: 'utf8' })],
   ]
   for (const [script, marker, r] of selftests) {
     assert.equal(r.status, 0, `${script} --selftest:${r.stderr}`)
