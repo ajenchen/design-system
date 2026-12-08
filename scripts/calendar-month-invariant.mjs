@@ -105,11 +105,13 @@
  *         DT 事件詳情浮層(設計規格「狀態行為:事件詳情開著」「狀態行為:從清單開詳情」;calendar.spec.md「事件詳情浮層」;標準 / 寬鬆密度各一趟):
  *           DT-name 浮層名稱 = 事件標題本身(PopoverTitle 自動接 aria-labelledby);DT-head 標題列 = PopoverTitle 一行 16px 標題(--font-body-lg-size × 1.5)、
  *           上 tight 下 loose、不畫底線、版面間距大檔(兩種密度都 16 + 24 + 24)、× 原生高 = 頁面 sm 欄位高(控制項大小不跟著放大)
- *           【DT-TITLE(定)+ 2026-11-27 事件詳情客製;修前 14px 標題、上下 tight + 底線】;DT-center 標題中線 = 標題列每一顆鈕(⋯ / ×)中線;DT-width 寬 432;
+ *           【DT-TITLE(定)+ 2026-11-27 事件詳情客製;修前 14px 標題、上下 tight + 底線】;DT-center 標題中線 = 標題列每一顆鈕(⋯ / ×)中線;DT-width 寬 = Popover 預設 288(2026-12-08 前 432);
  *           DT-side / DT-side-right / DT-side-flip 子選單擺法【DT-DIRECTION(定)】先開右、放不下翻左:左半邊的事件往右開、隔 8、頂端對齊;
  *           右半邊(最右一欄 7/25)但右側放得下(情境:Calendar 根元素收窄,右邊留出空位)也往右開;同一筆在原版面右側放不下 → 翻到左側、隔 8;
- *           DT-time-fit 時間欄進編輯 → DatePicker.Range showTime 兩端的字都不被裁(scrollWidth ≤ clientWidth;詳情寬 CALENDAR_EVENT_DETAIL_WIDTH_PX 唯一的目的,
- *           寬是推算的【AI 推導】,訊息印每端要的寬 / 分到的寬 = 實量);
+ *           DT-time-fit「開始」「結束」各自進編輯 → 那一個 DatePicker showTime 的字不被裁(scrollWidth ≤ clientWidth;起訖拆兩列後寬回到預設 288 的前提,
+ *           訊息印要的寬 / 分到的寬 = 實量);DT-split 起訖兩列(2026-12-08 BL-353):有時段 / 全天跨日 / 有時段過夜三筆,「開始」「結束」各自一個 Field、
+ *           開始在上、結束在下、左緣對齊,字 = 那一端(全天的結束日含);DT-fields 挑欄位:任務只列挑中的內建欄位、截止日 / 負責人 / 狀態在同一個 FieldGroup,
+ *           會議照舊全部;
  *           DT-vertical 欄位垂直排(標籤在上);DT-label 標籤 = fg-secondary(閱讀情境);DT-gap 標題字底 → 第一欄標籤頂 = loose、欄與欄 = tight、最後一欄 → 底 = tight;
  *           DT-mark 打開詳情的那一段帶 data-detail-open;DT-esc Esc 關詳情、焦點回那一段;DT-outside 減少動態下改地點、點外面 = 先提交再關(再打開看得到新值);
  *           DT-commit 改標題 → 月格跟著換;DT-blank 清空提交 = 還原原值;
@@ -308,6 +310,8 @@ const STORY = {
   detailOpen: storyId(/calendar-設計規格--detail-open$/u),
   detailFromList: storyId(/calendar-設計規格--detail-from-more-list$/u),
   detailViewOnly: storyId(/calendar-展示--detail-view-only$/u),
+  // 任務用內建詳情(calendar.spec.md「事件詳情浮層」挑欄位 eventDetail.fields;2026-12-08 BL-353,DT-fields)
+  taskDetail: storyId(/calendar-展示--task-built-in-detail$/u),
   detailChangeLog: storyId(/calendar-展示--detail-change-log$/u),
   shared: storyId(/calendar-展示--shared-view-only-events$/u),
   // 週 / 日 / 議程(calendar-views.spec.md;2026-11-28 第二段第一批,views 區塊)
@@ -332,8 +336,8 @@ const DETAIL_SIDE = { gap: 8, edge: 8, roomWidth: 720, eventId: 'd3' }
 // 格最小高 61 = 上內距 4 + 日期框 24 + 4 + 一列 24 + 下內距 4 + 格線 1(格子 border-box,底線在格高裡;calendar.spec.md「每一週等高」)
 // moreListRows = 「+N」清單完整看得到幾列(半列原則的 N,calendar.spec.md「「+N」清單浮層」高度與捲動;刻意不 import 元件常數)
 // line = 格線 1(Tailwind `border` 預設寬;週數欄寬「4 + 框 + 4 + 格線」的格線,calendar.spec.md「間距」週數欄寬列)
-// detailWidth = 事件詳情寬(calendar.spec.md「事件詳情浮層」寬;刻意不 import CALENDAR_EVENT_DETAIL_WIDTH_PX)
-const SPEC = { accentW: 2, accentInset: 2, gap: 4, row: 24, inset: 8, header: 32, cellMin: 61, line: 1, insetY: 2, slot: 29, navName: '行事曆月份導覽', moreListRows: 9, detailWidth: 432 }
+// detailWidth = 事件詳情寬 = Popover 預設 18rem(calendar.spec.md「事件詳情浮層」寬;2026-12-08 BL-353 起訖拆兩列後回到預設,之前 432)
+const SPEC = { accentW: 2, accentInset: 2, gap: 4, row: 24, inset: 8, header: 32, cellMin: 61, line: 1, insetY: 2, slot: 29, navName: '行事曆月份導覽', moreListRows: 9, detailWidth: 288 }
 // 窄寬度門檻(calendar-geometry.ts CALENDAR_NARROW_COLUMN_MAX_PX;calendar.spec.md「窄寬度」):欄寬 ≤ 60 = 窄。值照規格回寫的數字逐字寫,不 import 元件常數
 // @value-source: packages/design-system/src/components/Calendar/calendar.spec.md:407 「**欄寬 ≤ 60 = 窄**」
 const NARROW_MAX = 60
@@ -711,7 +715,8 @@ const ratio = (a, b) => { const x = srgbLum(a), y = srgbLum(b); return (Math.max
 // 每一個量測區塊 = 一個函式(selftest 重用同一份,只換突變)
 // ── DT 詳情:只能看 / 交回的修改 / 事件被移走 / 四層 Esc / 巢狀關閉 / 程式還焦點不跳提示(P13 / P14 閘;detail 區塊尾端呼叫)──
 // 每一段只在正式跑、或指名它的突變時跑(突變帶自己的旗標),其他突變不重跑這幾段。
-const DATE_POPOVER = '[role="dialog"][aria-label="日期區間選擇"]'
+// 開始 / 結束各是一個 DatePicker(2026-12-08 BL-353 前是 DatePicker.Range,面板名「日期區間選擇」)
+const DATE_POPOVER = '[role="dialog"][aria-label="日期選擇"]'
 const runs = (mutate, flag) => !mutate || Boolean(mutate[flag])
 async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
   const focusInfo = () => page.evaluate(() => {
@@ -731,11 +736,11 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
         const titleButtons = d.querySelector('[data-slot="surface-header"] h2')?.closest('[data-editable]') ? 1 : 0
         return { fields, focusables, titleButtons }
       }, detailSel)
-      await page.click(`${detailSel} [data-calendar-detail-field="time"]`).catch(() => {})
+      await page.click(`${detailSel} [data-calendar-detail-field="start"]`).catch(() => {})
       await frames(4)
       const editing = await page.evaluate((s) => Boolean(document.querySelector(`${s} [data-calendar-detail-field] [data-editing="true"], ${s} [data-calendar-detail-field] input`)), detailSel)
-      check('DT-readonly', before.fields.join(',') === 'time' && before.focusables === 0 && before.titleButtons === 0 && !editing,
-        `只能看:欄位 ${before.fields.join(' / ')}(規格:空的地點 / 說明 / 類別不列、全天不畫 → 只剩時間)、欄位裡可聚焦的元素 ${before.focusables} 個(規格 0)、標題可編輯 ${before.titleButtons ? '是' : '否'}、點時間欄${editing ? '進了編輯' : '沒進編輯'}`)
+      check('DT-readonly', before.fields.join(',') === 'start,end' && before.focusables === 0 && before.titleButtons === 0 && !editing,
+        `只能看:欄位 ${before.fields.join(' / ')}(規格:空的地點 / 說明 / 類別不列、全天不畫 → 只剩開始、結束)、欄位裡可聚焦的元素 ${before.focusables} 個(規格 0)、標題可編輯 ${before.titleButtons ? '是' : '否'}、點時間欄${editing ? '進了編輯' : '沒進編輯'}`)
     } else instrumentFails.push({ cell: 'DT-readonly', detail: 'play 打開的詳情等不到(story 改了?)' })
   }
   // DT-allday【ALLDAY-VIEW(定),calendar.spec.md「事件詳情浮層」內文欄位「全天」列】:展示「團隊行事曆:共享進來的事件只能看」——
@@ -756,7 +761,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
         return {
           fields: [...(d?.querySelectorAll('[data-calendar-detail-field]') ?? [])].map((f) => f.getAttribute('data-calendar-detail-field')),
           allDay: Boolean(all), switchOn: Boolean(sw && !sw.disabled && sw.getAttribute('aria-disabled') !== 'true'),
-          time: d?.querySelector('[data-calendar-detail-field="time"]')?.textContent?.trim() ?? '',
+          time: d?.querySelector('[data-calendar-detail-field="start"]')?.textContent?.trim() ?? '',
         }
       }, detailSel)
       await page.keyboard.press('Escape')
@@ -771,6 +776,90 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
       else check('DT-allday', !view.allDay && edit.allDay && edit.switchOn,
         `只能看(業務部共享「經銷商年度大會」):欄位 ${view.fields.join(' / ')}、${view.allDay ? '有' : '沒有'}全天欄(規格:不畫),時間欄「${view.time}」;`
         + `能編輯(「設計審查」):${edit.allDay ? '有' : '沒有'}全天欄、${edit.switchOn ? '是能切換的開關' : '不是能切換的開關'}(規格:開關,直接切換),時間欄「${edit.time}」`)
+    }
+  }
+  // DT-split(2026-12-08 BL-353;calendar.spec.md「事件詳情浮層」內文欄位「開始 / 結束」、user「popover內我覺得好像可以把起訖拆開」):
+  // 設計規格「狀態行為:事件詳情開著」三筆 —— 有時段(設計審查 7/5 10:00–11:00)、全天跨日(Alex 休假 7/20–7/22,結束日含)、有時段過夜(夜間部署 7/9 22:00 – 7/10 01:00):
+  // 「開始」「結束」各自一個 Field(各自的標籤「開始」「結束」、兩個不同的元素)、開始在上(開始底 ≤ 結束頂)、左緣對齊;字 = 那一端
+  //(開始只有開始那一天、結束只有結束那一天;全天不寫時刻)。對照組 splitCss:結束排到開始上面 → 紅;splitDom:結束那一欄的字換成整段區間(= 一欄兩端)→ 紅。
+  if (runs(mutate, 'splitCss') || runs(mutate, 'splitDom')) {
+    const p = await open(STORY.detailOpen, { label: '事件詳情開著(起訖兩列)', mutate, scenarioCss: mutate?.splitCss ?? null })
+    if (p && (await waitSel(detailSel, 'open'))) {
+      await page.keyboard.press('Escape'); await waitSel(detailSel, 'closed'); await frames(2)
+      const CASES = [
+        ['d1', '有時段', { start: ['2026/07/05', '10:00'], end: ['2026/07/05', '11:00'], noStart: ['11:00'], noEnd: ['10:00'] }],
+        ['d2', '全天跨日', { start: ['2026/07/20'], end: ['2026/07/22'], noStart: ['2026/07/22', ':'], noEnd: ['2026/07/20', '2026/07/23', ':'] }],
+        ['d4', '有時段過夜', { start: ['2026/07/09', '10:00'], end: ['2026/07/10', '1:00'], noStart: ['2026/07/10'], noEnd: ['2026/07/09'] }],
+      ]
+      const rows = []
+      for (const [id, kind, want] of CASES) {
+        await page.click(`[data-calendar-tile][data-calendar-event-id="${id}"]`).catch(() => {})
+        if (!(await waitSel(detailSel, 'open'))) { rows.push({ id, kind, lost: true }); continue }
+        if (mutate?.splitDom) await page.evaluate(mutate.splitDom)
+        await frames(3)
+        const r = await page.evaluate((s) => {
+          const d = document.querySelector(s)
+          const read = (w) => {
+            const f = d?.querySelector(`[data-calendar-detail-field="${w}"]`)
+            if (!f) return null
+            const label = f.querySelector('label')
+            const box = f.getBoundingClientRect()
+            return { el: f, label: label?.textContent?.trim() ?? '', text: (f.textContent ?? '').replace(label?.textContent ?? '', '').replace(/[\s\u00a0\u2009\u202f]+/gu, ' ').trim(), top: box.top, bottom: box.bottom, left: box.left }
+          }
+          const a = read('start'), b = read('end')
+          return a && b ? { two: a.el !== b.el && !a.el.contains(b.el) && !b.el.contains(a.el), start: { ...a, el: undefined }, end: { ...b, el: undefined } } : { missing: [a ? null : 'start', b ? null : 'end'].filter(Boolean) }
+        }, detailSel)
+        rows.push({ id, kind, want, ...r })
+        await page.keyboard.press('Escape'); await waitSel(detailSel, 'closed'); await frames(2)
+      }
+      const lost = rows.filter((r) => r.lost || r.missing)
+      if (lost.length) instrumentFails.push({ cell: 'DT-split', detail: `量不到:${lost.map((r) => `${r.kind}${r.lost ? '詳情沒開' : `少了 ${r.missing.join(' / ')} 欄`}`).join('、')}` })
+      else {
+        const bad = rows.filter((r) => !(r.two && r.start.label === '開始' && r.end.label === '結束' && r.start.bottom <= r.end.top + 0.5 && Math.abs(r.start.left - r.end.left) < 0.5
+          && r.want.start.every((t) => r.start.text.includes(t)) && r.want.end.every((t) => r.end.text.includes(t))
+          && r.want.noStart.every((t) => !r.start.text.includes(t)) && r.want.noEnd.every((t) => !r.end.text.includes(t))))
+        check('DT-split', bad.length === 0, rows.map((r) => `${r.kind}:開始「${r.start.text}」(標籤「${r.start.label}」)/ 結束「${r.end.text}」(標籤「${r.end.label}」)、${r.two ? '兩個 Field' : '同一個 Field'}、開始底 ${fmtPx(r.start.bottom)} / 結束頂 ${fmtPx(r.end.top)}、左緣 ${fmtPx(r.start.left)} / ${fmtPx(r.end.left)}`).join(';')
+          + `(規格:各自一個 Field、開始在上、左緣對齊、字 = 那一端)${bad.length ? ` —— 不符:${bad.map((r) => r.kind).join('、')}` : ''}`)
+      }
+    } else instrumentFails.push({ cell: 'DT-split', detail: 'play 打開的詳情等不到' })
+  }
+  // DT-fields(2026-12-08 BL-353;calendar.spec.md「事件詳情浮層」挑欄位、user「詳情的部分照你建議選a讓產品挑要顯示哪些」):展示「任務用內建詳情」——
+  // 任務(交付結帳頁設計稿,fields 回 ['title', 'description'])只列標題與說明兩個內建欄位,產品的截止日 / 負責人 / 狀態三欄在同一個 FieldGroup(與內建欄位同一個父元素)、排在內建欄位後面;
+  // 會議(設計審查,fields 回 undefined)照舊全部 —— 標題 / 開始 / 結束 / 全天 / 地點 / 說明(這一則沒傳 categories → 沒有類別)。
+  // 對照組 fieldsDom:在任務詳情裡塞回一個沒挑的內建欄位(地點)→ 紅;fieldsOutside:把產品的欄位搬到 FieldGroup 外面 → 紅。
+  if (runs(mutate, 'fieldsDom') || runs(mutate, 'fieldsOutside')) {
+    const p = await open(STORY.taskDetail, { label: '任務用內建詳情(挑欄位)', mutate })
+    const readOf = async (id, inject) => {
+      await page.click(`[data-calendar-tile][data-calendar-event-id="${id}"]`).catch(() => {})
+      if (!(await waitSel(detailSel, 'open'))) return null
+      if (inject) await page.evaluate(inject)
+      await frames(3)
+      const r = await page.evaluate((s) => {
+        const d = document.querySelector(s)
+        const builtIn = [...(d?.querySelectorAll('[data-calendar-detail-field]') ?? [])]
+        const group = builtIn[0]?.parentElement ?? null
+        const labels = [...(d?.querySelectorAll('label') ?? [])].map((l) => l.textContent?.trim() ?? '')
+        const extras = ['截止日', '負責人', '狀態'].map((name) => {
+          const l = [...(d?.querySelectorAll('label') ?? [])].find((x) => x.textContent?.trim() === name)
+          // 同一個 FieldGroup = 與內建欄位同一個父元素底下;排在最後一個內建欄位之後
+          const own = l ? [...(group?.children ?? [])].find((c) => c.contains(l)) : null
+          const after = own && builtIn.length ? Boolean(builtIn[builtIn.length - 1].compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING) : false
+          return { name, found: Boolean(l), inGroup: Boolean(own), after }
+        })
+        return { fields: builtIn.map((f) => f.getAttribute('data-calendar-detail-field')), labels, extras }
+      }, detailSel)
+      await page.keyboard.press('Escape'); await waitSel(detailSel, 'closed'); await frames(2)
+      return r
+    }
+    if (p) {
+      const task = await readOf('mx1', mutate?.fieldsDom ?? mutate?.fieldsOutside)
+      const meeting = await readOf('mx2', null)
+      if (!task || !meeting) instrumentFails.push({ cell: 'DT-fields', detail: `詳情等不到(任務${task ? '開了' : '沒開'}、會議${meeting ? '開了' : '沒開'})` })
+      else if (task.extras.some((e) => !e.found)) instrumentFails.push({ cell: 'DT-fields', detail: `任務詳情裡找不到產品的欄位:${task.extras.filter((e) => !e.found).map((e) => e.name).join('、')}(story 改了?)` })
+      else check('DT-fields', task.fields.join(',') === 'title,description' && task.extras.every((e) => e.inGroup && e.after)
+          && meeting.fields.join(',') === 'title,start,end,allDay,location,description',
+        `任務:內建欄位 ${task.fields.join(' / ')}(規格:title / description)、產品的欄位 ${task.extras.map((e) => `${e.name}${e.inGroup ? (e.after ? '在同一組、排在後面' : '在同一組但排在前面') : '不在同一組'}`).join('、')};`
+        + `會議:內建欄位 ${meeting.fields.join(' / ')}(規格:不傳 = 全部 → title / start / end / allDay / location / description)`)
     }
   }
   // DT-tip / DT-commit-call / DT-move / DT-fallback:test-only「詳情交回的修改」(標題長到被截斷;onEventChange 每呼叫一次記一筆在 output[data-calendar-change-log])
@@ -891,7 +980,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
     // 對照組(escDoubleAt = k):第 k 層一次按兩下(= 一下 Esc 關了兩層)→ 第 k 層那一格紅
     const p = await open(STORY.detailFromList, { label: '從清單開詳情(四層 Esc)', mutate })
     if (p && (await waitSel(detailSel, 'open'))) {
-      const field = `${detailSel} [data-calendar-detail-field="time"]`
+      const field = `${detailSel} [data-calendar-detail-field="start"]`
       // 點時間欄一下 = 進編輯 + 日期浮層開好、焦點在浮層裡(2026-11-27 起 DatePicker.Range defaultOpen;inline-edit.spec.md「A11y 預設」Focus 管理)。
       // 不再點起訖鈕:浮層已開時點它 = 點在浮層外,Radix 先關再開,後面每一下 Esc 都差一拍(PR #176 CI 紅的根因)
       await page.click(`${field} button`).catch(() => {})
@@ -900,7 +989,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
       else {
         const state = () => page.evaluate(({ dp, d, l, f }) => ({
           date: Boolean(document.querySelector(dp)), detail: Boolean(document.querySelector(d)), list: Boolean(document.querySelector(l)),
-          editing: Boolean(document.querySelector(`${f} button[aria-haspopup="dialog"]`)),
+          editing: Boolean(document.querySelector(`${f} [aria-haspopup="dialog"]`)),
         }), { dp: DATE_POPOVER, d: detailSel, l: listSel, f: field })
         // 截斷提示那一層(2026-11-26,CI Linux 紅的根因):第一下 Esc 關日期浮層後,焦點由鍵盤還回時間欄的起訖鈕(:focus-visible);
         // 起訖鈕的字被截斷時(字寬依機器字型:Linux CI 截斷、mac 不截斷),截斷提示依 tooltip.spec.md「A11y 預設」照開 —— 它這時就是最內層,
@@ -945,7 +1034,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
         check('DT-esc4-L1', !s1.date && s1.editing && s1.detail && s1.list, `第一下:日期浮層${s1.date ? '還在' : '關了'}、時間欄${s1.editing ? '仍在編輯' : '不在編輯'}、詳情${s1.detail ? '在' : '關了'}、清單${s1.list ? '在' : '關了'}`)
         await closeTipLayer(2, mutate?.escDoubleAt === 'tip')
         await press(2); const s2 = await state(); const f2 = await focusInfo()
-        check('DT-esc4-L2', !s2.editing && s2.detail && s2.list && f2.field === 'time', `第二下:時間欄${s2.editing ? '仍在編輯' : '取消了'}、焦點${f2.field === 'time' ? '回時間欄' : '不在時間欄'}、詳情${s2.detail ? '在' : '關了'}、清單${s2.list ? '在' : '關了'}`)
+        check('DT-esc4-L2', !s2.editing && s2.detail && s2.list && f2.field === 'start', `第二下:開始欄${s2.editing ? '仍在編輯' : '取消了'}、焦點${f2.field === 'start' ? '回開始欄' : '不在開始欄'}、詳情${s2.detail ? '在' : '關了'}、清單${s2.list ? '在' : '關了'}`)
         await closeTipLayer(3)
         await press(3); const s3 = await state(); const f3 = await focusInfo()
         check('DT-esc4-L3', !s3.detail && s3.list && f3.id === 'c3', `第三下:詳情${s3.detail ? '還在' : '關了'}、清單${s3.list ? '在' : '關了'}、焦點${f3.id === 'c3' ? '回清單那一列' : '不在那一列'}`)
@@ -977,13 +1066,13 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
         const cell = await page.evaluate(() => { const r = document.querySelector('[role="gridcell"][data-calendar-day="2026-07-01"], [role="gridcell"]')?.getBoundingClientRect(); return r ? { x: r.left + r.width - 6, y: r.top + r.height - 6 } : null })
         if (cell) await page.mouse.click(cell.x, cell.y)
       } else {
-        const label = await page.evaluate((d) => { const r = document.querySelector(`${d} [data-calendar-detail-field="time"] label`)?.getBoundingClientRect(); return r ? { x: r.left + 2, y: r.top + r.height / 2 } : null }, detailSel)
+        const label = await page.evaluate((d) => { const r = document.querySelector(`${d} [data-calendar-detail-field="start"] label`)?.getBoundingClientRect(); return r ? { x: r.left + 2, y: r.top + r.height / 2 } : null }, detailSel)
         if (label) await page.mouse.click(label.x, label.y)
       }
       // 按下在同一次事件裡就把該關的那一層切成 data-state="closed"(Radix 在 pointerdown 收);再隔幾個影格讓它 commit,之後等兩層各自穩定
       await frames(4); await settled()
       const a1 = await alive()
-      const field = `${detailSel} [data-calendar-detail-field="time"]`
+      const field = `${detailSel} [data-calendar-detail-field="start"]`
       // 點時間欄一下就開好日期浮層(同 DT-esc4;不再點起訖鈕)
       await page.click(`${field} button`).catch(() => {})
       const dateOpen = await waitSel(DATE_POPOVER, 'open')
@@ -2747,7 +2836,7 @@ const BLOCKS = {
       const offMid = g.buttonMids.filter((m) => !near(m, g.titleMid))
       check(`DT-center${tag}`, g.buttonMids.length >= 1 && offMid.length === 0,
         `標題中線 ${fmtPx(g.titleMid)};標題列 ${g.buttonMids.length} 顆鈕中線 ${g.buttonMids.map(fmtPx).join(' / ')}(規格:全部 = 標題中線)`)
-      // DT-width:寬 432(版面間距大檔左右內距 24,內容寬同改前 416 − 2 × 16;calendar.spec.md「事件詳情浮層」寬)
+      // DT-width:寬 = Popover 預設 288(2026-12-08 BL-353 起訖拆兩列,不再傳 width;calendar.spec.md「事件詳情浮層」寬)
       check(`DT-width${tag}`, near(g.detail.width, SPEC.detailWidth), `詳情寬 ${fmtPx(g.detail.width)}(規格 ${SPEC.detailWidth})`)
       // DT-side:7/5 在星期的左半邊 → 先開右側、與事件隔 8、頂端對齊(calendar.spec.md「事件詳情浮層」位置【DT-DIRECTION(定)】子選單擺法);
       // 下方放不下時由 Popover 的碰撞往上推、底貼視窗留 collisionPadding(同 DT-side-right 的 topOk;2026-11-27 版面間距大檔後寬鬆密度的詳情變高,
@@ -2820,32 +2909,36 @@ const BLOCKS = {
       if (sf && !(sf.col === sf.cols - 1 && !sf.fitsRight)) instrumentFails.push({ cell: `DT-side-flip${tag}`, detail: `情境沒成立:第 ${sf.col + 1} / ${sf.cols} 欄、右側${sf.fitsRight ? '放得下' : '放不下'}(要最右一欄且右側放不下)` })
       else if (sf) check(`DT-side-flip${tag}`, near(sf.tile.left - sf.detail.right, DETAIL_SIDE.gap) && sf.detail.left >= DETAIL_SIDE.edge - 0.5 && sf.topOk,
         `最右一欄右側放不下:事件左緣 − 詳情右緣 ${fmtPx(sf.tile.left - sf.detail.right)}(規格 8,翻到左側)、詳情左緣 ${fmtPx(sf.detail.left)}(≥ 8)、詳情上緣 ${fmtPx(sf.detail.top)} / 事件上緣 ${fmtPx(sf.tile.top)}`)
-      // DT-time-fit(詳情寬 calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX 唯一的目的;calendar.spec.md「事件詳情浮層」寬):
-      // 「設計審查」的時間欄進編輯 → DatePicker.Range showTime 兩端的字都不被裁。判準與截斷提示同一個(hooks/use-truncated.ts 預設:scrollWidth > clientWidth 才算被裁)。
-      // DATE-TIME(定)2026-11-26 後預設 zh-TW 兩端是「2026/07/05 上午10:00」,寬是照數字推算的【AI 推導】—— 訊息印詳情寬與每端要的寬 / 分到的寬,CI 讀回的就是實量。
-      // 對照組(timeFit)把詳情壓回 Popover 預設 288(2026-11-26 實量:288 時連 24 小時的「2026/07/05 10:00」都被裁)→ 這一格紅。
+      // DT-time-fit(calendar.spec.md「事件詳情浮層」寬:起訖拆兩列後寬回到 Popover 預設 288 的前提;2026-12-08 BL-353):
+      // 「設計審查」的「開始」「結束」各自進編輯 → 那一個 DatePicker showTime 的字(預設 zh-TW「2026/07/05 上午10:00」)不被裁。
+      // 判準與截斷提示同一個(hooks/use-truncated.ts 預設:text-overflow: ellipsis 的元素 scrollWidth > clientWidth 才算被裁);訊息印要的寬 / 分到的寬 = 實量。
+      // 對照組(timeFit)把詳情壓到 200 → 這一格紅(證明量得到「被裁」)。
       if (!mutate || mutate.timeFit) {
         const tile = '[data-calendar-tile][data-calendar-event-id="d1"]'
-        const field = `${detailSel} [data-calendar-detail-field="time"]`
-        const ENDS = `${field} button[aria-haspopup="dialog"] > span`
-        await page.click(tile)
-        const reopened = await waitSel(detailSel, 'open')
-        if (reopened) await page.click(`${field} button`).catch(() => {})
-        const editing = reopened && await page.waitForFunction((s) => document.querySelectorAll(s).length === 2, ENDS, { timeout: 5000 }).then(() => true, () => false)
-        if (editing) await frames(3)
-        const fit = editing ? await page.evaluate(({ s, d }) => ({
-          width: document.querySelector(d)?.getBoundingClientRect().width ?? NaN,
-          ends: [...document.querySelectorAll(s)].map((el) => ({ text: el.textContent ?? '', need: el.scrollWidth, have: el.clientWidth })),
-        }), { s: ENDS, d: detailSel }) : null
-        if (!fit) instrumentFails.push({ cell: `DT-time-fit${tag}`, detail: `詳情${reopened ? '打開了,但時間欄沒進編輯(找不到 DatePicker.Range 的兩端)' : '沒打開'} —— 量不到` })
-        else if (fit.ends.some((e) => !e.text.trim())) instrumentFails.push({ cell: `DT-time-fit${tag}`, detail: `編輯中兩端有一端沒有字(${fit.ends.map((e) => `「${e.text}」`).join(' / ')})—— 量不到截斷` })
-        else check(`DT-time-fit${tag}`, fit.ends.every((e) => e.need <= e.have),
-          `詳情寬 ${fmtPx(fit.width)};編輯中兩端 ${fit.ends.map((e) => `「${e.text}」要 ${e.need} / 分到 ${e.have}`).join('、')}(規格:兩端都不被裁)`)
-        // 收:一下一層 —— 日期浮層(2026-11-27 起點一下就開)→ 取消編輯(焦點回時間欄,同 DT-esc4-L1 / L2)→ 關詳情;詳情還開著才再按
-        if (reopened) {
+        const ends = []
+        let lost = null
+        for (const which of ['start', 'end']) {
+          const field = `${detailSel} [data-calendar-detail-field="${which}"]`
+          await page.click(tile)
+          if (!(await waitSel(detailSel, 'open'))) { lost = `點「設計審查」詳情沒打開(${which})`; break }
+          await page.click(`${field} button`).catch(() => {})
+          const editing = await page.waitForFunction((f) => Boolean(document.querySelector(`${f} [aria-haspopup="dialog"]`)), field, { timeout: 5000 }).then(() => true, () => false)
+          if (!editing) { lost = `「${which === 'start' ? '開始' : '結束'}」沒進編輯(找不到 DatePicker 的觸發欄位)`; break }
+          await frames(3)
+          const m = await page.evaluate(({ f, d }) => {
+            const trigger = document.querySelector(`${f} [aria-haspopup="dialog"]`)
+            const el = trigger && [trigger, ...trigger.querySelectorAll('*')].find((x) => getComputedStyle(x).textOverflow === 'ellipsis')
+            return { width: document.querySelector(d)?.getBoundingClientRect().width ?? NaN, text: (el?.textContent ?? '').trim(), need: el?.scrollWidth ?? NaN, have: el?.clientWidth ?? NaN }
+          }, { f: field, d: detailSel })
+          ends.push({ which, ...m })
+          // 收:一下一層 —— 日期浮層 → 取消編輯 → 關詳情;詳情還開著才再按
           for (let i = 0; i < 4 && (await page.$(`${detailSel}[data-state="open"]`)); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(350); await frames(4) }
           await waitSel(detailSel, 'closed')
         }
+        if (lost) instrumentFails.push({ cell: `DT-time-fit${tag}`, detail: `${lost} —— 量不到` })
+        else if (ends.some((e) => !e.text)) instrumentFails.push({ cell: `DT-time-fit${tag}`, detail: `編輯中有一欄沒有字(${ends.map((e) => `${e.which}「${e.text}」`).join(' / ')})—— 量不到截斷` })
+        else check(`DT-time-fit${tag}`, ends.every((e) => e.need <= e.have),
+          `詳情寬 ${fmtPx(ends[0].width)};編輯中 ${ends.map((e) => `${e.which === 'start' ? '開始' : '結束'}「${e.text}」要 ${e.need} / 分到 ${e.have}`).join('、')}(規格:兩欄都不被裁)`)
       }
       // DT-outside(標準密度):減少動態下,地點改到一半點頁面空白 = 先提交再關(calendar.spec.md「點外面」(1));再打開看得到新的地點。
       // 對照組(outsideAsEscape)改成按 Esc 取消編輯、再按 Esc 關 → 地點沒存 → 紅(證明這一格看得到「沒提交」)
@@ -3296,18 +3389,20 @@ const BLOCKS = {
   //   DF2 範例原樣(eventDateFormat = { locale: 'en-US', format: 平台的日期段寫法函式 },2026-12-01 BL-095 起)= 平台寫法:有時段以「2026/07/15」開頭、含 10:30 與 11:30;
   //   全天含 2026/07/08 與 2026/07/09;兩筆都沒有月在前的寫法。對照組:DF1 = 沒傳時日期段卻寫成年在前(字改寫)、DF2 = eventDateFormat 沒接上(範例照樣開、args 拿掉)。
   async dateFormat(mutate) {
-    const FIELD = '[data-calendar-event-detail] [data-calendar-detail-field="time"]'
+    // 起訖拆兩列(2026-12-08 BL-353):讀「開始」「結束」兩欄的字、依序接起來(開始在前)
+    const FIELD = '[data-calendar-event-detail] [data-calendar-detail-field="start"]'
+    const FIELDS = ['start', 'end'].map((w) => `[data-calendar-event-detail] [data-calendar-detail-field="${w}"]`)
     const readTime = async (eventId) => {
       await page.click(`[data-calendar-tile][data-calendar-event-id="${eventId}"]`).catch(() => {})
       const shown = await page.waitForSelector(FIELD, { state: 'visible', timeout: 5000 }).then(() => true, () => false)
       if (!shown) return null
       if (mutate?.afterOpen) await page.evaluate(mutate.afterOpen)
       await frames(2)
-      const text = await page.evaluate((sel) => {
+      const text = await page.evaluate((sels) => sels.map((sel) => {
         const f = document.querySelector(sel)
         const label = f?.querySelector('label')?.textContent ?? ''
-        return (f?.textContent ?? '').replace(label, '').replace(/[\s   ]+/gu, ' ').trim()
-      }, FIELD)
+        return (f?.textContent ?? '').replace(label, '').replace(/[\s\u00a0\u2009\u202f]+/gu, ' ').trim()
+      }).join(' | '), FIELDS)
       await page.keyboard.press('Escape')
       await page.waitForSelector('[data-calendar-event-detail]', { state: 'hidden', timeout: 5000 }).catch(() => {})
       await frames(2)
@@ -3664,7 +3759,7 @@ const MUTANTS = [
       if (!detail || !tile) return
       detail.style.setProperty('translate', `${tile.getBoundingClientRect().right + gap - detail.getBoundingClientRect().left}px 0px`, 'important')
     } },
-  { name: '詳情寬壓回 Popover 預設 288(時間欄編輯中兩端被裁)', block: 'detail', expect: ['DT-time-fit@md', 'DT-time-fit@lg'], timeFit: true, css: '[data-calendar-event-detail] { width: 288px !important; }' },
+  { name: '詳情寬壓到 200(開始 / 結束編輯中被裁)', block: 'detail', expect: ['DT-time-fit@md', 'DT-time-fit@lg'], timeFit: true, css: '[data-calendar-event-detail] { width: 200px !important; }' },
   { name: '欄位改回水平排(標籤在左)', block: 'detail', expect: ['DT-vertical@md', 'DT-vertical@lg'], css: '[data-calendar-detail-field] { display: grid !important; grid-template-columns: 96px minmax(0, 1fr) !important; }' },
   { name: '標籤沒套閱讀情境(主色)', block: 'detail', expect: ['DT-label@md', 'DT-label@lg'], css: '[data-calendar-detail-field] label { color: var(--foreground) !important; }' },
   { name: 'body 底部改成 48(大容器的 bottom)', block: 'detail', expect: ['DT-gap@md', 'DT-gap@lg'], css: '[data-calendar-event-detail] [data-popover-body] { padding-bottom: 48px !important; }' },
@@ -3673,8 +3768,8 @@ const MUTANTS = [
   { name: '從清單開時詳情沒貼著清單(往右偏 40)', block: 'detail', expect: ['DT-list'], css: '[data-calendar-event-detail] { margin-left: 40px !important; }' },
   { name: '點外面沒提交(改成按 Esc 取消編輯再關,地點沒存)', block: 'detail', expect: ['DT-outside'], outsideAsEscape: true },
   { name: '詳情開著時按下事件不先關(只剩延到 click 的點外關閉)', block: 'detail', expect: ['DT-switch-same', 'DT-switch'], swallowPress: '[data-calendar-tile]' },
-  { name: '只能看時欄位裡多一顆可點的鈕', block: 'detail', expect: ['DT-readonly'], readonlyDom: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="time"]'); const b = document.createElement('button'); b.textContent = '編輯'; f?.append(b) } },
-  { name: '只能看時空的地點欄照樣列出', block: 'detail', expect: ['DT-readonly'], readonlyDom: () => { const g = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="time"]')?.parentElement; const f = document.createElement('div'); f.setAttribute('data-calendar-detail-field', 'location'); g?.append(f) } },
+  { name: '只能看時欄位裡多一顆可點的鈕', block: 'detail', expect: ['DT-readonly'], readonlyDom: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="start"]'); const b = document.createElement('button'); b.textContent = '編輯'; f?.append(b) } },
+  { name: '只能看時空的地點欄照樣列出', block: 'detail', expect: ['DT-readonly'], readonlyDom: () => { const g = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="start"]')?.parentElement; const f = document.createElement('div'); f.setAttribute('data-calendar-detail-field', 'location'); g?.append(f) } },
   { name: '還回來的焦點是看得見的焦點(先按 Shift 再交還)→ 提示照開', block: 'detail', expect: ['DT-tip'], tipFocusVisible: true },
   { name: '提交標題之外又多交回一次(再改地點)', block: 'detail', expect: ['DT-commit-call'], commitExtra: true },
   { name: '事件移走後新位置的方塊拿不到焦點', block: 'detail', expect: ['DT-move'], moveFocusNoop: true },
@@ -3683,7 +3778,7 @@ const MUTANTS = [
   { name: '取消編輯那一下 Esc 連詳情一起關', block: 'detail', expect: ['DT-esc4-L2'], escDoubleAt: 2 },
   { name: '關詳情那一下 Esc 連清單一起關', block: 'detail', expect: ['DT-esc4-L3'], escDoubleAt: 3 },
   { name: '關清單那一下 Esc 又往外傳(焦點離開「+N」)', block: 'detail', expect: ['DT-esc4-L4'], escDoubleAt: 4 },
-  { name: '起訖鈕被截斷(字距撐開 = Linux 字寬)時,關截斷提示那一下 Esc 連編輯一起取消', block: 'detail', expect: ['DT-esc4-tip'], escDoubleAt: 'tip', css: '[data-calendar-event-detail] [data-calendar-detail-field="time"] button span { letter-spacing: 3px !important; }' },
+  { name: '起訖鈕被截斷(字距撐開 = Linux 字寬)時,關截斷提示那一下 Esc 連編輯一起取消', block: 'detail', expect: ['DT-esc4-tip'], escDoubleAt: 'tip', css: '[data-calendar-event-detail] [data-calendar-detail-field="start"] [aria-haspopup="dialog"] span { letter-spacing: 3px !important; }' },
   { name: '滑過「下個月」之前「上個月」的提示剛開過(掃描窗口內立即開)', block: 'detail', expect: ['DT-tip-delay'], tipDelaySkip: true },
   { name: '點詳情改成點格子(清單外)', block: 'detail', expect: ['DT-nest'], nestClickGrid: true },
   // 兩面對照(BL-088):收起動畫拖到 1.5 秒 = 慢機器。固定睡 400ms 的舊判法看到兩層還在(DT-nest-sleep 紅),等元素本身的現行判法仍綠(DT-nest)
@@ -3697,14 +3792,19 @@ const MUTANTS = [
   { name: '收起動畫無限循環(兩層一直掛在 DOM、不卸載)', block: 'detail', expect: ['DT-nest'], nestStuck: true,
     css: '@keyframes dtNestStuck { from { opacity: 1 } to { opacity: 0.99 } } html[data-dt-nest-stuck] [data-calendar-event-detail][data-state="closed"], html[data-dt-nest-stuck] [data-calendar-more-list][data-state="closed"] { animation: dtNestStuck 1s linear infinite !important; }' },
   // ALLDAY-VIEW(定) 2026-11-27:排在 detail 突變的最後,既有突變的分片歸屬不動
-  { name: '只能看時照樣畫全天欄', block: 'detail', expect: ['DT-allday'], alldayView: () => { const t = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="time"]'); const f = document.createElement('div'); f.setAttribute('data-calendar-detail-field', 'allDay'); t?.after(f) } },
+  { name: '只能看時照樣畫全天欄', block: 'detail', expect: ['DT-allday'], alldayView: () => { const t = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="start"]'); const f = document.createElement('div'); f.setAttribute('data-calendar-detail-field', 'allDay'); t?.after(f) } },
   { name: '能編輯時全天欄不是開關(拿掉 role=switch)', block: 'detail', expect: ['DT-allday'], alldayEdit: () => document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="allDay"] [role="switch"]')?.removeAttribute('role') },
   // 事件詳情客製(2026-11-27,calendar.spec.md「事件詳情浮層」):排在 detail 突變的最後,既有突變的分片歸屬不動
   { name: '標題列按鈕佔位回到 14px 標題那一行(21)—— 16px 標題與 ⋯ / × 錯開', block: 'detail', expect: ['DT-center@md', 'DT-center@lg'], css: '[data-calendar-event-detail] [data-slot="surface-header"] { --surface-chrome-slot-h: calc(var(--font-body-size) * 1.5) !important; }' },
   { name: '標題列畫回底線', block: 'detail', expect: ['DT-head@md', 'DT-head@lg'], css: '[data-calendar-event-detail] [data-slot="surface-header"] { border-bottom-width: 1px !important; }' },
   { name: '詳情外殼沒開版面間距大檔', block: 'detail', expect: ['DT-head@md', 'DT-head@lg'], detailDom: () => document.querySelector('[data-calendar-event-detail] [data-layout-space="lg"]')?.removeAttribute('data-layout-space') },
   { name: '欄與欄改回 FieldGroup 通則 loose', block: 'detail', expect: ['DT-gap@md', 'DT-gap@lg'], css: '[data-calendar-event-detail] [data-field-group] { row-gap: var(--layout-space-loose) !important; }' },
-  { name: '詳情寬回到 416(版面間距大檔之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 416px !important; }' },
+  // 2026-12-08 BL-353 起訖拆兩列 / 挑欄位(DT-split / DT-fields 的兩面對照)
+  { name: '起訖:結束排到開始上面', block: 'detail', expect: ['DT-split'], splitCss: '[data-calendar-event-detail] [data-calendar-detail-field="end"] { order: -1 !important; }' },
+  { name: '起訖:合回一欄(結束那一欄的字換成整段區間)', block: 'detail', expect: ['DT-split'], splitDom: () => { const d = document.querySelector('[data-calendar-event-detail]'); const a = d?.querySelector('[data-calendar-detail-field="start"]'); const b = d?.querySelector('[data-calendar-detail-field="end"]'); if (a && b) { const t = b.querySelector('label')?.nextElementSibling; if (t) t.textContent = `${a.querySelector('label')?.nextElementSibling?.textContent ?? ''} 至 ${t.textContent}` } } },
+  { name: '挑欄位:任務詳情塞回沒挑的地點欄', block: 'detail', expect: ['DT-fields'], fieldsDom: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="title"]'); const extra = f?.cloneNode(true); if (extra) { extra.setAttribute('data-calendar-detail-field', 'location'); f.after(extra) } } },
+  { name: '挑欄位:產品的欄位不在同一個 FieldGroup', block: 'detail', expect: ['DT-fields'], fieldsOutside: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="title"]'); const g = f?.parentElement; const l = [...(g?.querySelectorAll('label') ?? [])].find((x) => x.textContent?.trim() === '負責人'); const own = l && [...g.children].find((c) => c.contains(l)); if (own) g.parentElement.appendChild(own) } },
+  { name: '詳情寬回到 432(2026-12-08 起訖拆兩列之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 432px !important; }' },
   // 週 / 日 / 議程(views 區塊,2026-11-28;每一格一個突變,必須讓那一格紅)
   // VT:標題改回 TITLE-MONTH 以前的寫法(模擬元件畫出來的字)
   { name: '週 / 議程標題改回起訖日期區間(TITLE-MONTH 以前)', block: 'views', expect: ['VT1', 'VT3'], dom: () => { const h = document.querySelector('[data-calendar-toolbar] h2'); if (h && /^2026年7月$/u.test(h.textContent.trim())) h.textContent = '2026/7/12至2026/7/18' } },
@@ -3761,7 +3861,7 @@ const MUTANTS = [
     css: '[role="grid"] > [role="row"]:nth-child(2) { border-bottom-width: 0 !important; }' },
   // 2026-11-29 日期段格式 eventDateFormat(BL-069)
   { name: '沒傳 eventDateFormat 時日期段卻寫成年在前(07/15/2026 → 2026/07/15)', block: 'dateFormat', expect: ['DF1'],
-    afterOpen: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="time"]'); const w = f && document.createTreeWalker(f, NodeFilter.SHOW_TEXT); for (let n = w?.nextNode(); n; n = w.nextNode()) n.nodeValue = n.nodeValue.replace(/(\d{2})\/(\d{2})\/(\d{4})/gu, '$3/$1/$2') } },
+    afterOpen: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="start"]'); const w = f && document.createTreeWalker(f, NodeFilter.SHOW_TEXT); for (let n = w?.nextNode(); n; n = w.nextNode()) n.nodeValue = n.nodeValue.replace(/(\d{2})\/(\d{2})\/(\d{4})/gu, '$3/$1/$2') } },
   { name: 'eventDateFormat 沒接上(範例傳了,畫面照 locale en-US)', block: 'dateFormat', expect: ['DF2'], dropFormat: true },
   // 必須最後一個(todayFirst 會釘住時鐘,見該區塊註解)
   { name: '1 號的實心底被壓成 24 寬', block: 'todayFirst', expect: ['R1'], css: '[data-calendar-day="2026-07-01"] { padding: 0 !important; max-width: var(--tag-height-md) !important; }' },

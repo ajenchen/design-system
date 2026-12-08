@@ -108,9 +108,10 @@ export interface I18nLabelCatalog {
     detailClose: string
     detailDescription: string
     detailDescriptionPlaceholder: string
+    detailEnd: string
     detailLocation: string
     detailLocationPlaceholder: string
-    detailTime: string
+    detailStart: string
     detailTitle: string
     event: (title: string, when: string, allDay: boolean) => string
     goToDay: (fullDate: string) => string

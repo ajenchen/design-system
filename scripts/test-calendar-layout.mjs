@@ -437,6 +437,26 @@ const ROWS = [
     expectEq(b, '時間欄 → 有時段', lib.rangeToTimePatch(['2026-07-15T10:00', '2026-07-15T11:30'], false), { start: '2026-07-15T10:00', end: '2026-07-15T11:30', allDay: false })
     return b
   }],
+  // 2026-12-08 BL-353:起訖拆成「開始」「結束」兩欄,各自提交一端(calendar.spec.md「事件詳情浮層」內文欄位「開始 / 結束」;calendar-layout.ts startChangePatch / endChangePatch)
+  ['T6', '改開始 = 整筆移過去、長度不變:有時段(同一天 / 過夜)、全天跨日、日光節約那天仍是牆上時間的長度', (lib) => {
+    const b = []
+    expectEq(b, '同一天 1 小時 → 改到 14:00', lib.startChangePatch(['2026-07-15T10:00', '2026-07-15T11:00'], false, '2026-07-15T14:00:00'), { start: '2026-07-15T14:00', end: '2026-07-15T15:00', allDay: false })
+    expectEq(b, '過夜 22:00–01:00 → 移到隔週', lib.startChangePatch(['2026-07-16T22:00', '2026-07-17T01:00'], false, '2026-07-23T22:00'), { start: '2026-07-23T22:00', end: '2026-07-24T01:00', allDay: false })
+    expectEq(b, '開始改晚到 23:30(長度 1 小時 → 跨到隔天)', lib.startChangePatch(['2026-07-15T10:00', '2026-07-15T11:00'], false, '2026-07-15T23:30'), { start: '2026-07-15T23:30', end: '2026-07-16T00:30', allDay: false })
+    expectEq(b, '全天 7/20–7/22(含)→ 開始改 7/27', lib.startChangePatch(['2026-07-20', '2026-07-22'], true, '2026-07-27'), { start: '2026-07-27', end: '2026-07-30', allDay: true })
+    expectEq(b, '日光節約那天 01:30–03:30 → 仍是 2 小時的牆上時間', lib.startChangePatch(['2026-03-01T01:30', '2026-03-01T03:30'], false, '2026-03-08T01:30'), { start: '2026-03-08T01:30', end: '2026-03-08T03:30', allDay: false })
+    return b
+  }],
+  ['T7', '改結束 = 只改結束;早於開始不交回(null);全天的結束日「含」→ end「不含」', (lib) => {
+    const b = []
+    expectEq(b, '有時段延長到 12:00', lib.endChangePatch(['2026-07-15T10:00', '2026-07-15T11:00'], false, '2026-07-15T12:00:00'), { start: '2026-07-15T10:00', end: '2026-07-15T12:00', allDay: false })
+    expectEq(b, '有時段改到開始之前', lib.endChangePatch(['2026-07-15T10:00', '2026-07-15T11:00'], false, '2026-07-15T09:00'), null)
+    expectEq(b, '有時段改成同一刻(零長度,截止那種)', lib.endChangePatch(['2026-07-15T10:00', '2026-07-15T11:00'], false, '2026-07-15T10:00'), { start: '2026-07-15T10:00', end: '2026-07-15T10:00', allDay: false })
+    expectEq(b, '全天結束改 7/24(含)', lib.endChangePatch(['2026-07-20', '2026-07-22'], true, '2026-07-24'), { start: '2026-07-20', end: '2026-07-25', allDay: true })
+    expectEq(b, '全天結束改成開始那天(一天)', lib.endChangePatch(['2026-07-20', '2026-07-22'], true, '2026-07-20'), { start: '2026-07-20', end: '2026-07-21', allDay: true })
+    expectEq(b, '全天結束改到開始之前', lib.endChangePatch(['2026-07-20', '2026-07-22'], true, '2026-07-19'), null)
+    return b
+  }],
   // W. 週 / 日時間格的一天(calendar-views.spec.md「重疊與「+N」」【OVERLAP(定)、MORE-BLOCK(定)】;FullCalendar eventMaxStack 塞法,上限依欄寬)
   // 「+N」那一道的寬用假的 moreWidth(30 + 位數 × 10:一位數 40、兩位數 50),期望值照規格逐格手算。
   ['W1', '只相接不算重疊:9:00–10:00 與 10:00–11:00 都在第 0 道、各自一組', (lib) => expectTime(lib, 'W1', {
@@ -869,6 +889,9 @@ MUTANTS.push(
   ['時間格:分鐘用實際經過的分鐘(不是牆上時間)', (s) => replaceOnce(s, 'const wallMinute = (date: Date) => date.getHours() * 60 + date.getMinutes()', 'const wallMinute = (date: Date) => Math.round((date.getTime() - startOfDay(date).getTime()) / 60000)', '實際分鐘'), ['W11']],
   ['時間格:不設最短長度', (s) => replaceOnce(s, 'Math.max(rawEnd, start + options.minMinutes)', 'rawEnd', '最短'), ['W9']],
   ['時間格:長條也進時間格', (s) => replaceOnce(s, "    if (entry.kind !== 'timed') continue\n", '', '長條'), ['W10']],
+  ['詳情改開始:結束不跟著移(只改開始那一端)', (s) => replaceOnce(s, "  return { start: minuteString(nextStartAt), end: `${dayString(endDay)}T${hh}:${mm}`, allDay: false }", '  return { start: minuteString(nextStartAt), end: range[1], allDay: false }', '結束不跟'), ['T6']],
+  ['詳情改開始:長度用毫秒差(日光節約那天差一小時)', (s) => replaceOnce(s, 'const length = differenceInCalendarDays(end, start) * MINUTES_PER_DAY + minutesOfDay(end) - minutesOfDay(start)', 'const length = Math.round((end.getTime() - start.getTime()) / 60000)', '毫秒差'), ['T6']],
+  ['詳情改結束:早於開始照樣交回', (s) => replaceOnce(s, 'return end.getTime() < start.getTime() ? null : ', 'return ', '早於開始'), ['T7']],
   ['點事件的去向:沒有 eventDetail 也開內建詳情', (s) => replaceOnce(s, '  if (!hasDetail) return false\n', '  if (!hasDetail) return true\n', '沒有詳情'), ['R1']],
   ['點事件的去向:沒傳 shouldOpenDetail 時預設不開', (s) => replaceOnce(s, 'shouldOpenDetail ? shouldOpenDetail(event) : true', 'shouldOpenDetail ? shouldOpenDetail(event) : false', '預設不開'), ['R2']],
   ['點事件的去向:不看 shouldOpenDetail(一律內建詳情,2026-11-29 前的形狀)', (s) => replaceOnce(s, 'return shouldOpenDetail ? shouldOpenDetail(event) : true', 'return true', '不看 shouldOpenDetail'), ['R4', 'R5']],

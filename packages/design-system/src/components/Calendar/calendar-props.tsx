@@ -286,7 +286,9 @@ const DEFAULT_LABELS: CalendarLabels = {
   // 2026-11-26 加(事件詳情浮層):× 同 Popover 預設「關閉」;欄位名與佔位字【AI 推導】(佔位照 InlineEdit 空值的「加上…」寫法,inline-edit.spec.md「空值」)
   detailClose: '關閉',
   detailTitle: '標題', // 內文「標題」欄的標籤(可改時才有;2026-11-27 前是標題列就地編輯的讀屏名稱「事件標題」)【欄位本身 DT-TITLE(定);標籤字 AI 推導】
-  detailTime: '時間',
+  // 2026-12-08 起訖拆成兩欄(BL-353):「時間」一欄 → 「開始」「結束」兩欄【字 AI 推導:DatePicker.Range 兩端的預設讀屏名「開始日期 / 結束日期」的前兩字,date-picker.tsx DEFAULT_LABELS】
+  detailStart: '開始',
+  detailEnd: '結束',
   detailAllDay: '全天',
   detailLocation: '地點',
   detailLocationPlaceholder: '加上地點…',
@@ -449,7 +451,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 事件開始時間的格式(`Intl.DateTimeFormat` 的選項,與 `locale` 一起用;傳了就整份取代預設,不合併)。
    * 預設 `{ hour: 'numeric', minute: '2-digit' }`(DS 日期元件共用的時間寫法,12 / 24 跟語系):zh-TW「上午10:00」、en-US「10:00 AM」、
-   * en-GB「10:00」(calendar.spec.md「資料語意」時間顯示)。詳情時間欄(平常與編輯中)的時間段也用這一份。
+   * en-GB「10:00」(calendar.spec.md「資料語意」時間顯示)。詳情開始 / 結束兩欄(平常與編輯中)的時間段也用這一份。
    * 月格只顯示開始時間:有時段的事件在標題前、滿 24 小時的有時段長條在含真起點的那一段標題前;窄寬時不顯示(calendar.spec.md「窄寬度」(1))。
    * 事件的讀屏名稱用同一個格式(`labels.event` 收到的 `when`)。時區一律是瀏覽器的時區 —— 顯示用時區參數第二段再定(calendar.spec.md「API(第一段)」)。
    * 命名同 FullCalendar `eventTimeFormat`(<https://fullcalendar.io/docs/eventTimeFormat>)。
@@ -458,8 +460,8 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
 
   /**
    * 事件的**日期段**寫法 —— 與 DatePicker 同一組設定(`DateFormatOptions` = `formatOptions` + `locale` + 日期段寫法函式 `format`,產品給 DatePicker 的那一份可以原樣傳進來)。
-   * 套用的地方:詳情時間欄(平常與編輯中的字;編輯中那個 `DatePicker.Range` 的語系也是它)、議程裡滿 24 小時的有時段事件的起訖日期時刻
-   * (兩處同一份寫法,calendar.spec.md「事件詳情浮層」時間欄)。不套用:格陣與工具列的標題、星期名、議程左欄的日期(月 + 日 + 星期的標題寫法)、
+   * 套用的地方:詳情開始 / 結束兩欄(平常與編輯中的字;編輯中那兩個 `DatePicker` 的語系也是它)、議程裡滿 24 小時的有時段事件的起訖日期時刻
+   * (兩處同一份寫法,calendar.spec.md「事件詳情浮層」開始 / 結束)。不套用:格陣與工具列的標題、星期名、議程左欄的日期(月 + 日 + 星期的標題寫法)、
    * 讀屏名稱裡的日期 —— 那些跟 `locale` 走。
    * `formatOptions` 只取日期欄位(年 / 月 / 日 / 星期 / 紀元 / `dateStyle`),時間段一律照 `eventTimeFormat`、時區一律是瀏覽器的【AI 推導】;
    * `locale` 管這一段整串字(Intl 一個格式化器排日期與時間,區間的連接字也跟它;例 zh-TW 跨日寫「至」)。

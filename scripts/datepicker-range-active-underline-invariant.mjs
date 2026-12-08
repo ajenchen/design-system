@@ -16,7 +16,7 @@
  *        (F / FK 高對比模式,`page.emulateMedia({ forcedColors: 'active' })`,md 密度 md 尺寸)開著那一端鋪系統色 Highlight(半透明時與 Canvas 合成;
  *          背景色在該模式被強制換成底色、只有系統色不換 —— W3C css-color-adjust-1);鍵盤那一顆照畫焦點框(outline 在該模式照畫,顏色由瀏覽器換,量「有墨」);
  *        (T 長日期)文字段截斷(scrollWidth > clientWidth、text-overflow: ellipsis),盒子右緣到下一個元素之間那條縫零墨點。
- *        標準 / 寬鬆密度 × sm / md / lg × 帶 / 不帶時間、錯誤態(兩種密度)、長日期,起訖兩端;Calendar 詳情時間欄(進編輯後逐端點開);裝置像素比 1 與 2。
+ *        標準 / 寬鬆密度 × sm / md / lg × 帶 / 不帶時間、錯誤態(兩種密度)、長日期,起訖兩端;裝置像素比 1 與 2。(2026-12-08 BL-353 前另量 Calendar 詳情的時間欄;起訖拆成「開始」「結束」兩個 DatePicker 後 Calendar 不再用 DatePicker.Range,那一段拿掉)
  *   紅: 任一列不符 → 逐列點名(案例 / 端點 / 出現方式 / 像素比,量到的值)exit 1。`--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),
  *        每個突變必須**剛好**紅它負責的那幾列,契約列每一條都要被某個突變弄紅過:拿掉焦點框 → K / FK 列;開著不鋪底 → 非高對比的 O 列與 H 列;
  *        錯誤時仍鋪淺藍 → 錯誤態 O 列;高對比不換系統色 → F 列;盒子撐滿欄位高 → G 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
@@ -89,8 +89,6 @@ for (const density of ['md', 'lg']) {
 CASES.push({ id: 'md-md-long', density: 'md', size: 'md', time: true, long: true, width: 260, value: ['2026-04-15T14:30:59', '2026-04-20T09:05:00'] })
 const ENDS = ['start', 'end']
 const PLACEHOLDER = ['入住日期', '退房日期']
-const CAL_EVENT = 'rf1'
-const CAL_SCOPE = '[data-calendar-event-detail] [data-calendar-detail-field="time"]'
 const caseScope = (id) => `[data-case="${id}"]`
 /** 高對比模式量哪一欄;滑過量哪幾欄;--shot 存哪幾欄 */
 const FORCED_CASE = 'md-md'
@@ -181,7 +179,7 @@ const MUTANTS = [
     scope: { cases: ['md-md', 'md-md-long'] },
   },
 ]
-// scope(選填):只跑這幾欄(forced / calendar = 是否也跑高對比與 Calendar 詳情段)—— 只給「該紅的列只出現在少數幾欄」的突變用,
+// scope(選填):只跑這幾欄(forced = 是否也跑高對比段)—— 只給「該紅的列只出現在少數幾欄」的突變用,
 // 省 CI 時間(25 分上限);範圍裡必須同時有該紅與不該紅的列,「剛好紅該紅的」才有意義。沒有 scope = 全部跑。
 // 覆蓋率照舊對全部契約列算:每一種列都至少有一個不帶 scope 的突變能讓它全部紅(F、H、T 列由帶 scope 的突變負責,範圍已含全部那種列)。
 const MUTANT_FILE = 'components/DatePicker/date-picker.tsx'
@@ -191,10 +189,8 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
-import { CalendarDemo } from '@/design-system/components/Calendar/_calendar-demo'
 
 const CASES = ${JSON.stringify(CASES)}
-const DAY = new Date(2026, 6, 15)
 function Case({ c }) {
   const [range, setRange] = React.useState(c.value)
   return (
@@ -210,9 +206,6 @@ function App() {
       <main data-scene style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 48, background: 'var(--canvas)', minHeight: '100vh' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '480px 480px', columnGap: 48, rowGap: 64, alignItems: 'start' }}>
           {CASES.map((c) => <Case key={c.id} c={c} />)}
-        </div>
-        <div data-calendar-scene style={{ height: 620, width: 820 }}>
-          <CalendarDemo defaultReferenceDate={DAY} today={DAY} events={[{ id: '${CAL_EVENT}', title: '設計審查', start: '2026-07-06T10:00', end: '2026-07-06T11:00', color: 'blue' }]} />
         </div>
       </main>
     </TooltipProvider>
@@ -513,30 +506,6 @@ async function runOnce(dpr, mutate, only = null) {
         }
         await page.emulateMedia({ forcedColors: 'none' })
         await d.settle()
-      }
-
-      // Calendar 詳情時間欄:點事件開詳情 → 點時間欄進編輯(點一下就開好日期面板,DatePicker.Range defaultOpen)→ Esc 收起 → 逐端點開
-      // (面板開著時直接點起訖鈕 = 點在面板外,Radix 先關再開,量到的是動畫中間)
-      if (!only || only.calendar) {
-      await d.click(`[data-calendar-event-id="${CAL_EVENT}"]`)
-      await d.waitFor(() => !!document.querySelector('[data-calendar-event-detail][data-state="open"]'), '事件詳情打開')
-      await d.click(`${CAL_SCOPE} button`)
-      const rangeBtns = `${CAL_SCOPE} button[aria-haspopup="dialog"]`
-      await page.waitForFunction((s) => document.querySelectorAll(s).length === 2, rangeBtns, { timeout: WAIT_CAP_MS })
-        .catch(() => { throw new InstrumentError('Calendar 詳情:時間欄沒進編輯(等不到 DatePicker.Range 兩端)') })
-      await page.waitForSelector('[role="dialog"][aria-label="日期區間選擇"]', { timeout: WAIT_CAP_MS })
-        .catch(() => { throw new InstrumentError('Calendar 詳情:點時間欄進編輯後日期面板沒開(應點一下就開)') })
-      await d.press('Escape')
-      await page.waitForFunction((s) => !document.querySelector('[role="dialog"][aria-label="日期區間選擇"]') && document.querySelectorAll(s).length === 2, rangeBtns, { timeout: WAIT_CAP_MS })
-        .catch(() => { throw new InstrumentError('Calendar 詳情:Esc 後日期面板沒收起 / 時間欄離開了編輯') })
-      for (const end of ENDS) {
-        await page.locator(rangeBtns).nth(end === 'start' ? 0 : 1).click({ timeout: WAIT_CAP_MS })
-          .catch(() => { throw new InstrumentError(`Calendar 詳情:點不到 ${end} 端`) })
-        await d.settle(); await parkPointer(page); await d.settle()
-        const { g } = await open('calendar-detail', CAL_SCOPE, end)
-        if (end === 'start') await shoot('calendar-detail-open', g)
-        await d.press('Escape')
-      }
       }
 
       if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
