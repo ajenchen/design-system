@@ -5,7 +5,7 @@
 
    --chrome-header-avatar-size:
      Chrome header 品牌圖與帳號頭像的尺寸(24px,標準 / 寬鬆密度都不變)。出處(2026-12-08 user 定)與世界級對照
-     只住 `header-canonical.spec.md` 4.5,本檔不重述(2026-12-09 BL-361:原註解抄了該段不實的「5 家共識」)。
+     只住 `header-canonical.spec.md` 4.5,本檔不重述(2026-12-09 BL-361:原註解抄了該段不實的「5-DS 共識」)。
 
      Chrome header **不是 row context**(per `item-anatomy.spec.md`「Scope 例外:Chrome header 不是 row context」段;段名指法免行號漂移)— chrome header 內 avatar 用 raw `<Avatar size={24}>`,**不用 `<ItemAvatar>`**。
 
