@@ -9904,6 +9904,45 @@
           "state": "open"
         }
       ]
+    },
+    {
+      "id": "BL-357",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "empty-vertical-spacing-left-to-consumer",
+      "title": "下游用 Empty 時上下間距常不照規格:Empty 的上下留白與垂直定位寫成「consumer 容器的責任」,只有 DialogBody / SheetBody 與 DataTable 自動處理,其他容器要消費端照散文手寫 class,AI 就各寫各的",
+      "suggestion": "照 M17 把 empty.spec.md「間距」「垂直定位(Consumer 容器的責任)」收進元件與容器:有框 / 無框兩種擺法由 DS 自動處理(比照 layoutSpace.css 對 DialogBody / SheetBody「只放一個 Empty」的做法,延伸到 AppShell 主內容區、Card、Tabs 內容、側板等;做不到自動的才開 prop,命名照 props-naming),消費端不必寫任何上下 class;DS 內 4 處手寫 calc(var(--layout-space-bottom)*2) 改用同一個來源;出貨給產品的檢查擋 Empty 本身帶上下 padding / margin 的 class;瀏覽器閘量每種容器 Empty 上下留白 = 規格值(兩面對照);修前修後對照用 DS 範例與產品範本(user 更正:回報的不是 workspace,是其他下游;user 若給出是哪個 repo / 畫面,加做那一處的實際對照)",
+      "evidence": [
+        "協調者 2026-12-08 查證:empty.spec.md:69「Outer padding 由 consumer 容器決定」、:82-89「垂直定位(Consumer 容器的責任)」有框置中 / 無框頂部對齊 + 容器 py-[calc(var(--layout-space-bottom)*2)];只有 DialogBody / SheetBody 由 layoutSpace.css 自動處理(:88)、DataTable 的 emptyState 由表格擺;DS src 內手寫該公式 4 處、用 <Empty 的 tsx 18 檔;workspace(ajenchen/workspace)GitHub code search <Empty 29 處(例:apps/drive/src/DrivePage.tsx 放在 DataTable emptyState、apps/tasks/src/pages/my-work/MyWorkPage.tsx 自組空狀態)(這是協調者先查的 workspace 用法;user 隨後更正回報的不是 workspace)"
+      ],
+      "verifiedAt": "84eb821f7",
+      "source": [
+        {
+          "date": "2026-12-08",
+          "quote": "題外話，empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣",
+          "ref": "DS 0.1.0-beta.162 對話(user 回報下游現象)"
+        },
+        {
+          "date": "2026-12-08",
+          "quote": "補充一下，我講得不是 workspace是其他地方",
+          "ref": "DS 0.1.0-beta.162 對話(更正協調者把現象歸到 workspace;沒說是哪個下游,協調者請 user 方便時給 repo 或截圖當實際對照,不影響修法)"
+        }
+      ],
+      "order": 57,
+      "orderReason": "你 2026-12-08 回報下游 AI 用 Empty 時上下間距常不照規格;本版(0.1.0-beta.162)做,讓消費端不用自己寫上下間距",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "題外話，empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣",
+          "state": "open"
+        },
+        {
+          "source": 1,
+          "sentence": "補充一下，我講得不是 workspace是其他地方",
+          "state": "open"
+        }
+      ]
     }
   ]
 }
