@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2」 sha:d96d0d7116d4
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2」 sha:16d5095d8979
+ * @implements-reviewed 2026-12-08: date-picker.spec.md「Active-end 機制」只把閘說明的量測列舉拿掉「Calendar 詳情時間欄」(BL-353 起訖拆兩欄後 Calendar 詳情不再用 DatePicker.Range,閘的 Calendar 那段已拿掉);作用端盒子與焦點框的規則一字未改,本閘判定不用改
  * @gate-contract
  *   保證: `DatePicker.Range` 起訖兩顆按鈕「現在在選哪一端」的作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;
  *        取代 2026-11-26 RANGE-FOCUS-BAR 那條線)**畫出來**是:

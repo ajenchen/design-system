@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「**左右兩側都放不下**」 sha:fcc2c280dd3b
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:fbbf21a3f691
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:50c6aaaba141
 // @implements-reviewed 2026-12-08: popover.spec.md「左右兩側都放不下」的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」、「再不行 → 上方」標 AI 推導);擺法規則一字未改,本閘判定不用改(同 commit 補了 --selftest 對照組)
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」只把閘說明裡的「:6 種視窗」改成「六種視窗」(舊寫法被 owner-claims 讀成檔名:行號);擺法規則一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」BL-353 改了欄位與寬 ——「時間」一欄拆成「開始」「結束」兩列、加「挑欄位 `eventDetail.fields(event)`」、「**寬** = Popover 預設 18rem = 288」(原「27rem = 432」);位置那一列與「左右兩側都放不下」的擺法規則一字未改。本閘的 P / V / S 都用畫面上量到的詳情寬與自然高現算(不寫死寬高),寬變窄、多一列高都由量測帶進期望值,判定不用改
+// @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」規格核對 M5–M7 —— 結束早於開始改成留在編輯中、結束欄下多一句錯誤說明;挑欄位的鍵 'time' 拆成 'start' / 'end'、拿掉「畫面與 2026-12-08 前相同」;位置那一列與「左右兩側都放不下」的擺法規則一字未改。錯誤說明只在編輯中出現,本閘量的是剛打開的詳情(檢視),判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側
