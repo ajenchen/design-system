@@ -368,6 +368,11 @@
                 "bordered_region_values",
                 "option_group_components",
                 "option_group_roles",
+                "option_group_generic_roles",
+                "option_control_components",
+                "option_control_roles",
+                "option_control_input_types",
+                "option_control_wrappers",
                 "rationale",
                 "rationale_path"
               ],
@@ -404,6 +409,11 @@
                 "bordered_region_values": { "$ref": "#/$defs/tokenArray" },
                 "option_group_components": { "$ref": "#/$defs/tokenArray" },
                 "option_group_roles": { "$ref": "#/$defs/tokenArray" },
+                "option_group_generic_roles": { "$ref": "#/$defs/tokenArray" },
+                "option_control_components": { "$ref": "#/$defs/tokenArray" },
+                "option_control_roles": { "$ref": "#/$defs/tokenArray" },
+                "option_control_input_types": { "$ref": "#/$defs/tokenArray" },
+                "option_control_wrappers": { "$ref": "#/$defs/tokenArray" },
                 "rationale": { "$ref": "#/$defs/nonEmptyString" },
                 "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
               }

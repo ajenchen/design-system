@@ -108,6 +108,11 @@ function fixture({
   failStage = '',
   poison = '',
   preexistingNodeModules = false,
+  // BL-347:還原訊息要印的兩個版本 —— 執行前那份 node_modules 裝的 DS、鎖檔列的 DS;新裝的那份另寫一個不同的版本,
+  // 證明訊息讀的是還原後(= 執行前)那一份,不是新裝的。
+  preexistingDesignSystemVersion = '',
+  lockedDesignSystemVersion = '',
+  installedDesignSystemVersion = '',
   tamperCheckerAfterSnapshot = false,
 } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'governance setup harness '))
@@ -181,6 +186,9 @@ function fixture({
         integrity: exactNpmSecondaryOverlayIntegrity,
         dev: true,
       },
+      ...(lockedDesignSystemVersion
+        ? { 'node_modules/@qijenchen/design-system': { version: lockedDesignSystemVersion } }
+        : {}),
     },
   }, null, 2)}\n`)
   write(join(root, '.npmrc'), '# canonical product install settings\nlegacy-peer-deps=true\nignore-scripts=true\n')
@@ -188,6 +196,9 @@ function fixture({
   write(join(root, 'governance/future-source.json'), '{"state":"safe"}\n')
   if (preexistingNodeModules) {
     write(join(root, 'node_modules/preexisting/sentinel.txt'), 'before-image\n')
+    if (preexistingDesignSystemVersion) {
+      write(join(root, 'node_modules/@qijenchen/design-system/package.json'), `${JSON.stringify({ name: '@qijenchen/design-system', version: preexistingDesignSystemVersion })}\n`)
+    }
   }
 
   write(join(bin, 'npm'), `#!/usr/bin/env node
@@ -298,6 +309,9 @@ writeFileSync(checker, process.env.FAKE_SETUP_CHECKER_SOURCE)
 chmodSync(checker, 0o755)
 const installedFork = join(process.cwd(), 'node_modules/@qijenchen/design-system/ds-canonical/fork')
 writeFileSync(join(installedFork, 'governance.lock'), process.env.FAKE_SETUP_CORPUS_LOCK)
+if (process.env.FAKE_SETUP_INSTALLED_DS_VERSION) {
+  writeFileSync(join(process.cwd(), 'node_modules/@qijenchen/design-system/package.json'), JSON.stringify({ name: '@qijenchen/design-system', version: process.env.FAKE_SETUP_INSTALLED_DS_VERSION }) + '\\n')
+}
 writeFileSync(join(installedFork, 'consumer/lock.json'), process.env.FAKE_SETUP_GOVERNANCE_LOCK)
 writeFileSync(join(installedFork, 'consumer/lock.schema.json'), process.env.FAKE_SETUP_GOVERNANCE_SCHEMA)
 for (const { file, body } of JSON.parse(process.env.FAKE_SETUP_EXTRA_CORPUS || '[]')) {
@@ -437,6 +451,7 @@ try {
     FAKE_SETUP_NPM_VERSION: exactNpmVersion,
     FAKE_SETUP_RUNTIME_CLI: runtimeCli,
     FAKE_SETUP_TAMPER_CHECKER_AFTER_SNAPSHOT: tamperCheckerAfterSnapshot ? '1' : '0',
+    FAKE_SETUP_INSTALLED_DS_VERSION: installedDesignSystemVersion,
     FAKE_SETUP_CHECKER_SOURCE: fakeChecker,
     FAKE_SETUP_CORPUS_LOCK: corpusLock,
     FAKE_SETUP_EXTRA_CORPUS: JSON.stringify([...lockedCorpus, ...unlockedCorpus]),
@@ -577,9 +592,21 @@ test('dependency-only setup authenticates dependencies without executing install
   assert.equal(value.ordered().some(step => step.startsWith('check:')), false)
 })
 
+// BL-347(workspace 升 161 回報):還原成功時錯誤後面多一行白話,說 node_modules 回到哪一版、鎖檔是哪一版、下一步重跑什麼;
+// 版本值讀的是還原後(= 執行前)那一份 —— 新裝的那份故意寫成另一個版本,讀錯會被抓到。
+const ROLLBACK_BEFORE_VERSION = '0.1.0-beta.160'
+const ROLLBACK_LOCKED_VERSION = '0.1.0-beta.161'
+const ROLLBACK_RESTORED_NOTICE = `node_modules 已還原成執行前的狀態(@qijenchen/design-system ${ROLLBACK_BEFORE_VERSION});鎖檔是 ${ROLLBACK_LOCKED_VERSION},修好上面的問題後重跑 npm run setup:all`
+const ROLLBACK_REMOVED_NOTICE = `新裝的 node_modules 已移除(執行前沒有 node_modules);鎖檔是 ${ROLLBACK_LOCKED_VERSION},修好上面的問題後重跑 npm run setup:all`
+const rollbackVersions = {
+  preexistingDesignSystemVersion: ROLLBACK_BEFORE_VERSION,
+  lockedDesignSystemVersion: ROLLBACK_LOCKED_VERSION,
+  installedDesignSystemVersion: ROLLBACK_LOCKED_VERSION,
+}
+
 for (const stage of ['install', 'signature', 'vulnerability', 'check']) {
   test(`${stage} failure restores the exact preexisting node_modules before-image`, () => {
-    const value = fixture({ failStage: stage, preexistingNodeModules: true })
+    const value = fixture({ failStage: stage, preexistingNodeModules: true, ...rollbackVersions })
     const result = value.execute()
     assert.notEqual(result.status, 0)
     assert.equal(
@@ -590,14 +617,46 @@ for (const stage of ['install', 'signature', 'vulnerability', 'check']) {
       existsSync(join(value.root, 'node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs')),
       false,
     )
+    assert.equal(
+      JSON.parse(readFileSync(join(value.root, 'node_modules/@qijenchen/design-system/package.json'), 'utf8')).version,
+      ROLLBACK_BEFORE_VERSION,
+    )
+    // 原本的錯誤照舊在前,還原訊息緊接在後、單獨一行
+    const lines = result.stderr.trim().split('\n')
+    assert.equal(lines.at(-1), ROLLBACK_RESTORED_NOTICE, result.stderr)
+    assert.ok(lines.length >= 2 && lines.at(-2).length > 0, result.stderr)
+    assert.equal(result.stderr.includes('新裝的 node_modules 已移除'), false, result.stderr)
+    assert.deepEqual(value.transactionRoots(), [])
+  })
+
+  test(`${stage} failure without a preexisting node_modules removes the new install and says so`, () => {
+    const value = fixture({ failStage: stage, preexistingNodeModules: false, ...rollbackVersions })
+    const result = value.execute()
+    assert.notEqual(result.status, 0)
+    assert.equal(existsSync(join(value.root, 'node_modules')), false)
+    assert.equal(result.stderr.trim().split('\n').at(-1), ROLLBACK_REMOVED_NOTICE, result.stderr)
+    assert.equal(result.stderr.includes('已還原成執行前的狀態'), false, result.stderr)
     assert.deepEqual(value.transactionRoots(), [])
   })
 }
 
+test('rollback notice reports a before-image without the design system and an unlisted lock entry as such', () => {
+  const value = fixture({ failStage: 'check', preexistingNodeModules: true })
+  const result = value.execute()
+  assert.notEqual(result.status, 0)
+  assert.equal(
+    result.stderr.trim().split('\n').at(-1),
+    'node_modules 已還原成執行前的狀態(@qijenchen/design-system 沒有安裝);鎖檔是 沒有列,修好上面的問題後重跑 npm run setup:all',
+    result.stderr,
+  )
+})
+
 test('successful setup replaces the preexisting node_modules tree and removes recovery state', () => {
-  const value = fixture({ preexistingNodeModules: true })
+  const value = fixture({ preexistingNodeModules: true, ...rollbackVersions })
   const result = value.execute()
   assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`)
+  // 成功時不印還原訊息
+  assert.equal(/已還原成執行前的狀態|新裝的 node_modules 已移除/.test(`${result.stderr}${result.stdout}`), false)
   assert.equal(existsSync(join(value.root, 'node_modules/preexisting/sentinel.txt')), false)
   assert.equal(
     existsSync(join(value.root, 'node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs')),
