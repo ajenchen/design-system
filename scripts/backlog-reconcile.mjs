@@ -4,10 +4,12 @@
  *   保證: 這個 PR 的 commit 提到的未結待辦編號,同一個 PR 都回寫了正本那一項;改過的未結項 verifiedAt 都在 main 上(squash 後查得到)
  *         已推 commit 訊息寫錯的編號只能由同一個 PR 後面的 commit 用勘誤行(Backlog-Id-Errata)指名放行,勘誤本身要對得上
  *   紅: --selftest 在臨時 git repo 逐一造出「提到卻沒回寫」「提到不存在的編號」「verifiedAt 寫分支 commit」三種壞法,每種都必須指名該編號並 exit 1;
- *       勘誤漏一個編號 / 指錯 commit / 指名區間外的 commit / 想放行正本真的有的編號 / 格式不合,各自紅並指名(E1–E4 或 R2);
+ *       勘誤漏一個編號 / 指錯 commit / 指名區間外的 commit / 想放行正本真的有的編號 / 格式不合 / 沒寫理由,各自紅並指名(E1–E4 或 R2);
+ *       squash 型(被勘誤的 commit 已併進勘誤行所在的那一個 commit)列了正本有的編號 → 紅(E4);
  *       --message 待提交說明對工作樹正本:只在草稿的新編號、沒回寫的未結項、沒帶勘誤 → 紅;
  *       真實對照:對 0.1.0-beta.154 的發版 commit(a40acfca^..a40acfca)跑,必須指名 BL-004
- *   綠: 回寫齊全、只引用已結項、沒提到任何編號的三組、勘誤短碼與編號都對、待提交說明先套草稿再驗,都必須 exit 0;判定只讀 git 物件(commit 訊息與兩個版本的正本),不看時間與網路,重跑結果相同
+ *   綠: 回寫齊全、只引用已結項、沒提到任何編號的三組、勘誤短碼與編號都對、squash 型勘誤(push 到 main 時區間只有那一個 commit)、
+ *       待提交說明先套草稿再驗,都必須 exit 0;判定只讀 git 物件(commit 訊息與兩個版本的正本),不看時間與網路,重跑結果相同
  */
 // backlog-reconcile.mjs —— 「做過的事要回寫待辦正本」的 CI 閘(governance/backlog/README.md 第 7 條)。
 //
@@ -27,7 +29,11 @@
 //   例:        Backlog-Id-Errata: e6a0df68 <那則訊息裡的兩個合成編號,空白分隔> 測試夾具的合成編號,不是待辦編號
 //   = 那個 commit 訊息裡的那幾個字樣不是待辦編號。只對「那個 commit 的那幾個編號」放行 R2,其餘照判;勘誤行本身不算提到編號。
 //   勘誤也要對得上:E1 格式不合 / E2 短碼不是這個區間裡唯一的一個 commit / E3 那個 commit 的訊息沒提到該編號 / E4 正本其實有這個編號
-//   (那就是真的待辦編號,不能勘誤掉)→ 紅並指名。錨:e6a0df68(ledger 包)訊息寫了兩個合成編號(九九九、五百號)→ R2 紅,已推、已被三包分支包含,不改歷史。
+//   (那就是真的待辦編號,不能勘誤掉)→ 紅並指名。理由必填,而且不能以 BL-### 開頭(否則最後一個編號會被當成理由)→ E1。
+//   錨:e6a0df68(ledger 包)訊息寫了兩個合成編號(九九九、五百號)→ R2 紅,已推、已被三包分支包含,不改歷史。
+//   squash 型(2026-12-08 規格核對必修 3-A):PR 用 squash 合進 main(release-orchestrator.mjs --squash,squash 說明 = PR 每個 commit 的說明串起來),
+//   push 到 main 時區間只有那一個 squash commit,被勘誤的 commit 不在區間裡。這時勘誤行所在的 commit 自己的說明(勘誤行以外)就有那幾個編號
+//   = 被勘誤的那則已經併進來 → 只對「這個 commit 的這幾個編號」放行;它自己的說明沒有的編號照 E2 / E3,正本有的照 E4。
 // 用法:
 //   node scripts/backlog-reconcile.mjs auto          base 用 story-layer-drift-invariant.mjs 的 resolveBase(同一條規則,不另寫一份)
 //   node scripts/backlog-reconcile.mjs <base>..<head>
@@ -50,7 +56,7 @@ const OPEN = new Set(['open', 'in-progress', 'blocked'])
 const ID_RE = /\bBL-\d{3}\b/g
 export const ERRATA_KEY = 'Backlog-Id-Errata'
 const ERRATA_LINE_RE = new RegExp(`^${ERRATA_KEY}:(.*)$`, 'gm')
-const ERRATA_BODY_RE = /^[ \t]*([0-9a-f]{7,40})[ \t]+((?:BL-\d{3}[ \t]+)+)(\S.*)$/
+const ERRATA_BODY_RE = /^[ \t]*([0-9a-f]{7,40})[ \t]+((?:BL-\d{3}[ \t]+)+)((?!BL-\d{3}\b)\S.*)$/
 
 /** 訊息裡的勘誤行與拿掉勘誤行之後的文字(勘誤行本身不算提到編號)。純函式。 */
 export function parseErrata(message) {
@@ -97,12 +103,23 @@ export function reconcile({ baseItems, headItems, commits, isAncestorOfBase }) {
   const excused = new Set()
   for (const e of allErrata) {
     const from = e.from.slice(0, 8)
-    if (e.malformed) { errors.push(`E1 commit ${from} 的勘誤行「${e.line}」格式不合 —— 要寫 ${ERRATA_KEY}: <commit 短碼> <BL-### …> <理由>`); continue }
+    if (e.malformed) { errors.push(`E1 commit ${from} 的勘誤行「${e.line}」格式不合 —— 要寫 ${ERRATA_KEY}: <commit 短碼> <BL-### …> <理由>(理由必填,不能以 BL-### 開頭)`); continue }
     const targets = commits.filter((c) => c.sha.startsWith(e.sha))
-    if (targets.length !== 1) { errors.push(`E2 commit ${from} 的勘誤指名 ${e.sha},${targets.length ? '對到不只一個 commit(短碼寫長一點)' : '不是這個區間裡的 commit'} —— 勘誤只能更正同一個 PR 裡的 commit`); continue }
-    const target = targets[0].sha
+    if (targets.length > 1) { errors.push(`E2 commit ${from} 的勘誤指名 ${e.sha},對到不只一個 commit(短碼寫長一點)—— 勘誤只能更正同一個 PR 裡的 commit`); continue }
+    // squash 型:被勘誤的 commit 不在區間,但勘誤行所在的 commit 自己的說明有那幾個編號 = 已併進來,放行的對象改成這個 commit
+    const squashed = targets.length === 0
+    if (squashed && !e.ids.some((id) => mentionsBy.get(e.from)?.has(id))) {
+      errors.push(`E2 commit ${from} 的勘誤指名 ${e.sha},不是這個區間裡的 commit,${from} 自己的說明也沒有 ${e.ids.join(' ')}(squash 併進來的才算)—— 勘誤只能更正同一個 PR 裡的 commit`)
+      continue
+    }
+    const target = squashed ? e.from : targets[0].sha
     for (const id of e.ids) {
-      if (!mentionsBy.get(target)?.has(id)) { errors.push(`E3 commit ${from} 的勘誤說 ${target.slice(0, 8)} 提到的 ${id} 不是待辦編號,但 ${target.slice(0, 8)} 的訊息沒有 ${id} —— 指錯 commit 或編號`); continue }
+      if (!mentionsBy.get(target)?.has(id)) {
+        errors.push(squashed
+          ? `E3 commit ${from} 的勘誤說 ${e.sha} 提到的 ${id} 不是待辦編號,${e.sha} 不在區間、${from} 自己的說明也沒有 ${id}(squash 型只放行併進來的編號)—— 指錯 commit 或編號`
+          : `E3 commit ${from} 的勘誤說 ${target.slice(0, 8)} 提到的 ${id} 不是待辦編號,但 ${target.slice(0, 8)} 的訊息沒有 ${id} —— 指錯 commit 或編號`)
+        continue
+      }
       if (headItems.has(id)) { errors.push(`E4 commit ${from} 的勘誤說 ${id} 不是待辦編號,但正本有 ${id} —— 真的待辦編號不能勘誤掉,照 R1 回寫`); continue }
       excused.add(`${target}\0${id}`)
     }
@@ -237,7 +254,8 @@ async function selftest() {
   withMessage('待提交說明提到未結項、工作樹已回寫 → 綠', (c) => { c.stage({ items: [item('BL-001', { status: 'in-progress', verifiedAt: c.base }), item('BL-002', { status: 'done', doneRef: '0.0.1' })] }) }, '合回 BL-001', 0)
   // 已推 commit 訊息的勘誤(BL-321(c);錨 e6a0df68:測試夾具的兩個合成編號寫進訊息 → R2 紅;這裡的編號也用組字串,理由同上,已推不改歷史)
   const [fake1, fake2] = [`BL-${'999'}`, `BL-${'500'}`]
-  const fixture = (c) => c.commit(`測試夾具的合成待辦編號改用組字串(寫死的 ${fake1} / ${fake2})`, { 'x.txt': 'f' })
+  const fixtureMessage = `測試夾具的合成待辦編號改用組字串(寫死的 ${fake1} / ${fake2})`
+  const fixture = (c) => c.commit(fixtureMessage, { 'x.txt': 'f' })
   const errata = (sha, ids, reason = '測試夾具的合成編號,不是待辦編號') => `合回\n\n${ERRATA_KEY}: ${sha} ${ids.join(' ')} ${reason}\n`
   make('訊息寫了合成編號、沒有勘誤 → 紅(R2 兩個都指名)', (c) => { fixture(c) }, 1, { needles: [`R2 ${fake1}`, `R2 ${fake2}`] })
   make('同一個 PR 後面的 commit 勘誤(短碼 + 兩個編號都對)→ 綠', (c) => { const f = fixture(c); c.commit(errata(f.slice(0, 8), [fake1, fake2]), { 'y.txt': '1' }) }, 0)
@@ -246,6 +264,12 @@ async function selftest() {
   make('勘誤指名不在這個 PR 的 commit → 紅(E2)', (c) => { fixture(c); c.commit(errata(c.base.slice(0, 8), [fake1, fake2]), { 'y.txt': '1' }) }, 1, { needles: ['E2 '] })
   make('勘誤想放行正本真的有的編號 → 紅(E4)', (c) => { const f = c.commit('依 BL-002 的做法', { 'x.txt': 'g' }); c.commit(errata(f.slice(0, 8), ['BL-002']), { 'y.txt': '1' }) }, 1, { needles: ['E4 commit', '但正本有 BL-002'] })
   make('勘誤行格式不合 → 紅(E1)', (c) => { const f = fixture(c); c.commit(`合回\n\n${ERRATA_KEY}: ${f.slice(0, 8)} 沒有編號`, { 'y.txt': '1' }) }, 1, { needles: ['E1 '] })
+  make('勘誤列了編號卻沒寫理由 → 紅(E1 理由必填,不把最後一個編號當理由)', (c) => { const f = fixture(c); c.commit(`合回\n\n${ERRATA_KEY}: ${f.slice(0, 8)} ${fake1} ${fake2}`, { 'y.txt': '1' }) }, 1, { needles: ['E1 ', '理由必填', `R2 ${fake1}`, `R2 ${fake2}`] })
+  // squash 型(必修 3-A):PR squash 合進 main 後,push 的區間只有那一個 commit;說明照 GitHub COMMIT_MESSAGES 的串法(「* 」+ 每個 commit 的說明)
+  const squash = (...messages) => messages.map((m) => `* ${m}`).join('\n\n')
+  make('squash 型:被勘誤的 commit 不在區間、已併進勘誤行所在的 commit → 綠', (c) => { const f = c.outside(fixtureMessage); c.commit(squash(fixtureMessage, errata(f.slice(0, 8), [fake1, fake2])), { 'x.txt': 'f', 'y.txt': '1' }) }, 0)
+  make('squash 型但勘誤列了正本有的編號 → 紅(E4)', (c) => { const f = c.outside('依 BL-002 的做法'); c.commit(squash('依 BL-002 的做法', errata(f.slice(0, 8), ['BL-002'])), { 'x.txt': 'g', 'y.txt': '1' }) }, 1, { needles: ['E4 commit', '但正本有 BL-002'] })
+  make('squash 型但勘誤列了併進來的說明裡沒有的編號 → 紅(E3,只指名那一個)', (c) => { const f = c.outside(`夾具 ${fake1}`); c.commit(squash(`夾具 ${fake1}`, errata(f.slice(0, 8), [fake1, fake2])), { 'y.txt': '1' }) }, 1, { needles: ['E3 ', fake2], absent: [`R2 ${fake1}`] })
   cases.push({ name: '--message:待提交的合回說明帶勘誤 → 綠(提交後 CI auto 同判)', steps: (c) => { c.shaHolder = fixture(c) }, message: (c) => errata(c.shaHolder.slice(0, 8), [fake1, fake2]), expect: 0, needles: [], absent: [] })
   cases.push({ name: '--message:待提交的合回說明沒帶勘誤 → 紅(區間裡的 R2 照報)', steps: (c) => { fixture(c) }, message: () => '合回', expect: 1, needles: [`R2 ${fake1}`], absent: [] })
   let bad = 0
@@ -266,7 +290,11 @@ async function selftest() {
     g('commit', '-q', '-m', 'main 起點')
     const base = g('rev-parse', 'HEAD')
     g('switch', '-q', '-c', 'work')
-    const c = { base, stage: write, commit: (msg, files) => { write(files); g('commit', '-q', '--allow-empty', '-m', msg); return g('rev-parse', 'HEAD') } }
+    const c = {
+      base, stage: write, commit: (msg, files) => { write(files); g('commit', '-q', '--allow-empty', '-m', msg); return g('rev-parse', 'HEAD') },
+      // 區間外的 commit(= PR 分支上、squash 之後不在 main 區間裡的那一則):commit-tree 造一個不在 HEAD 歷史上的 commit
+      outside: (msg) => g('commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', msg),
+    }
     t.steps(c)
     const said = []
     const code = t.message
