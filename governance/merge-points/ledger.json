@@ -1,7 +1,17 @@
 {
   "schemaVersion": 1,
-  "about": "合回點實測紀錄(work-process.md「合回點」;BL-313)。寫入者:scripts/agent-token-readback.mjs --record(token / 牆鐘 / 預算 / 技能一次執行由本機對話紀錄讀出;必修數與 CI 第一次讀回由協調者合回步驟帶參數)。一筆 = 一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次(可合回好幾包;CI 紅修正再推仍是同一筆),帶 head(推到 PR、CI 讀回的 commit)與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,寫入者從 git 算)。讀者:scripts/lib/defense-health.mjs classifyMergePoints(release:status 印趨勢,一筆一點;這條分支上每一個合回 merge commit 都要落在一筆的 covers 裡、分支上有合回時這一版至少一筆,缺了 = 量不到,鍵帶讀數;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠 —— 沒有未結待辦點名它的鍵 → release:auto 合併前停)。trackFrom = 起算點(那個 commit 和它之前的合回點不算;ledger 建立前的合回點沒有辦法記),只在建立 ledger 的那次合回設一次。只能由腳本追加,不手改。",
+  "about": "合回點實測紀錄(work-process.md「合回點」;BL-313)。寫入者:scripts/agent-token-readback.mjs --record(token / 牆鐘 / 預算 / 技能一次執行由本機對話紀錄讀出;必修數與 CI 第一次讀回由協調者合回步驟帶參數)。一筆 = 一個合回點 = 協調者「合回 → 推送 → 讀回 CI」一次(可合回好幾包;CI 紅修正再推仍是同一筆),帶 head(推到 PR、CI 讀回的 commit)與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,寫入者從 git 算)。讀者:scripts/lib/defense-health.mjs classifyMergePoints(release:status 印趨勢,一筆一點;這條分支上每一個合回 merge commit 都要落在一筆的 covers 裡、分支上有合回時這一版至少一筆,缺了 = 量不到,鍵帶讀數;超預算 / 必修數連續上升 / CI 第一次讀回連續沒綠 —— 沒有未結待辦點名它的鍵 → release:auto 合併前停)。trackFrom = 起算點(那個 commit 和它之前的合回點不算;ledger 建立前的合回點沒有辦法記),只在建立 ledger 的那次合回設一次。只能由腳本追加,不手改。例外:caps(版預算;規劃 governance/planning/2026-12-08-goal-coverage-plan.md 2.C、步驟 C3)由協調者開工時手寫這一版的計畫值與理由 —— 總量(新處理 token)與「其餘」(不是 user 點名的治理,含協調者)佔比;寫不出依據的值寫 null(讀者記成量不到的發現,不當成沒超);default = 有三版實測後定的預設上限。讀者:scripts/lib/defense-health.mjs checkLedger(release:status「檢查的帳」,佔比超過 → defense-health/governance-share/<版號>)。",
   "trackFrom": null,
+  "caps": {
+    "versions": {
+      "0.1.0-beta.162": {
+        "freshTokens": 85283310,
+        "otherSharePercent": 16.4,
+        "reason": "照 161 實測定,不比上一版多。量法:node scripts/agent-token-readback.mjs --session=<161 協調者本機紀錄 9bca3397-….jsonl> --until=2026-12-07T23:59:59Z --json(C1 的讀法,2026-12-08 在 1ead9b4b 跑):82 支代理 + 協調者,新處理 token 合計 85,283,310(合回點紀錄只記到最後 8 包的 6.0M,不能當全版);分三份 —— 產品類 26,164,263(30.7%,寫過預覽看得見的檔的代理整支算進來,是上限)、user 點名的治理 45,129,126(52.9%)、其餘 7,502,082(8.8%:協調者 4,415,316 + 認不出包的 14 支 3,462,419 + 只有 recordOnly 待辦的 clean 包的非產品部分)。另有 7 包 6,487,839(7.6%:annot / lists / meta / radix / share / size / vis)派工 prompt 沒有 --brief 行、開頭也沒有 BL 編號,分不出 → 161「其餘」實測在 8.8%–16.4% 之間;計畫值取上限 16.4%(下限會把分不出的那 7 包全當成 user 點名,太鬆;上限是 161 已經做到的最壞情況,162 不得更差)。總量取 161 全版實測:162 沒有逐包的 token 預算可加(派工預算寫回合 / 分鐘),BL-338 要的是「治理花費有上限」,先定成不比 161 多。預設上限(default)照規劃等 162 收尾有第三筆實測再定。"
+      }
+    },
+    "default": null
+  },
   "merges": [
     {
       "id": "b161-final",
@@ -486,6 +496,356 @@
         "runId": "47801658351",
         "firstReadback": "failure",
         "rounds": 1
+      }
+    },
+    {
+      "id": "b162-mp2",
+      "at": "2026-12-08T05:28:39.728Z",
+      "version": "0.1.0-beta.162",
+      "head": "18e6a26097f4b121c5ca159f653cfb94fc52ba9c",
+      "covers": [
+        "29b2f4692c68c189653ebc9fe819d8d88b9f1c1e",
+        "7ccfb88e460cda0e2e37ef88cfd96307dacf7249",
+        "f72fa4a998e363c0779f79c120509abf88844582",
+        "192e9f9a0c2cd9e52c42ec61d77c23d3ad99c477",
+        "58ce8e6a80e432e0d39b87bd0bb51346ff05b2c3",
+        "9e7f961aabb9606701e294807a17fb00680061be",
+        "665333b45b3e25435368292abfaa42bb892f4f24",
+        "14d2db7ae1d3952f5b6235d79a32cc8be2bb0f42",
+        "e275be4b6d97ace560cc3674777e1adae10dae77",
+        "2b8d40abb054cecf42e49a421dd35c1d011c45e8"
+      ],
+      "packages": [
+        {
+          "name": "rules",
+          "agents": [
+            "a1e99d3ba6b1627cf"
+          ],
+          "tokens": {
+            "input": 262,
+            "output": 94753,
+            "cacheRead": 23909977,
+            "cacheWrite": 884033,
+            "total": 24889025,
+            "fresh": 979048
+          },
+          "wallMinutes": 56.9,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 979048,
+              "total": 24889025
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 979048,
+            "readOnly": 0
+          },
+          "backlog": [
+            "BL-328",
+            "BL-330",
+            "BL-338",
+            "BL-341"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 2
+        },
+        {
+          "name": "takeover",
+          "agents": [
+            "a7092595cb94f898c",
+            "a0818ce2343b6b0dd"
+          ],
+          "tokens": {
+            "input": 492,
+            "output": 244136,
+            "cacheRead": 41936077,
+            "cacheWrite": 1073383,
+            "total": 43254088,
+            "fresh": 1318011
+          },
+          "wallMinutes": 95.28,
+          "roles": {
+            "implement": 2,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 1318011,
+              "total": 43254088
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 1073642,
+            "readOnly": 244369
+          },
+          "backlog": [
+            "BL-328",
+            "BL-341"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 1
+        },
+        {
+          "name": "stop",
+          "agents": [
+            "a6cee3d00c4c7e24c"
+          ],
+          "tokens": {
+            "input": 386,
+            "output": 133625,
+            "cacheRead": 29060439,
+            "cacheWrite": 2006820,
+            "total": 31201270,
+            "fresh": 2140831
+          },
+          "wallMinutes": 103.09,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 2140831,
+              "total": 31201270
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 2140831,
+            "readOnly": 0
+          },
+          "backlog": [
+            "BL-330",
+            "BL-341"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 2
+        },
+        {
+          "name": "ledger",
+          "agents": [
+            "aa56bd3ef0c40b691"
+          ],
+          "tokens": {
+            "input": 296,
+            "output": 177256,
+            "cacheRead": 28135088,
+            "cacheWrite": 1190947,
+            "total": 29503587,
+            "fresh": 1368499
+          },
+          "wallMinutes": 96.3,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 1368499,
+              "total": 29503587
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 1368499,
+            "readOnly": 0
+          },
+          "backlog": [
+            "BL-313",
+            "BL-338",
+            "BL-341"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {
+            "untagged": {
+              "blocks": 1,
+              "amended": 1,
+              "acted": 0,
+              "rewordOnly": 0,
+              "noReply": 0,
+              "fresh": 890219
+            }
+          },
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 2
+        },
+        {
+          "name": "tt",
+          "agents": [
+            "a18db6458f91dc645"
+          ],
+          "tokens": {
+            "input": 242,
+            "output": 95393,
+            "cacheRead": 22506248,
+            "cacheWrite": 1448862,
+            "total": 24050745,
+            "fresh": 1544497
+          },
+          "wallMinutes": 80.16,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 1544497,
+              "total": 24050745
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 1544497,
+            "readOnly": 0
+          },
+          "backlog": [
+            "BL-346",
+            "BL-347"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "deps",
+          "agents": [
+            "a56d70f3b2aa765c4"
+          ],
+          "tokens": {
+            "input": 142,
+            "output": 84681,
+            "cacheRead": 10453610,
+            "cacheWrite": 263388,
+            "total": 10801821,
+            "fresh": 348211
+          },
+          "wallMinutes": 19.6,
+          "roles": {
+            "implement": 1,
+            "review": 0
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 348211,
+              "total": 10801821
+            },
+            "review": {
+              "fresh": 0,
+              "total": 0
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 348211,
+            "readOnly": 0
+          },
+          "backlog": [
+            "BL-193",
+            "BL-212"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 1
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 1072,
+          "output": 396925,
+          "cacheRead": 114814015,
+          "cacheWrite": 1409697,
+          "total": 116621709,
+          "fresh": 1807694
+        },
+        "since": null,
+        "until": null,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "stops": {}
+      },
+      "coordinatorAgents": [
+        "a12961913f6f8582a",
+        "a4dfd0d60ae3d3037",
+        "ae605238fe366480c",
+        "afe46b9615223f1ec",
+        "afe6557d59c818a6e"
+      ],
+      "skills": [],
+      "ci": {
+        "runId": "47986541857",
+        "firstReadback": "failure",
+        "rounds": null
       }
     }
   ]

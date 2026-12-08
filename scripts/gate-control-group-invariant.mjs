@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅** —— 把被驗的東西弄壞一次,看它是否指名該處,再還原。」 sha:b69ee50bf9fc
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅** —— 把被驗的東西弄壞一次,看它是否指名該處,再還原。」 sha:de9c1127e68b
+ * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
  * @gate-contract
  *   保證: 進 required CI 的每一支閘,都明確宣告了它保證什麼、以及紅綠兩側的對照組怎麼做
  *   紅: 把任一支閘的 @gate-contract 宣告刪掉(或只留紅那一側)→ 本閘必須指名該檔並紅

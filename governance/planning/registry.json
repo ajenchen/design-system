@@ -397,6 +397,18 @@
       "status": "reference",
       "executable": false,
       "reason": "Plan home for backlog BL-341 (0.1.0-beta.162): Fable 5.2 top-down breakdown of the user goal into 8 blocks / 18 gaps, landing specs for the three root causes (A take-over-not-replace → BL-328, B judge deliverables not reply text → BL-330, C cost ledger per defense → BL-338), the goal-coverage.json home with per-version review, and the step list S0/R/G1/G2/A1–A3/B1–B3/C1–C3/V."
+    },
+    {
+      "path": "governance/planning/2026-12-08-stop-check-measurements.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for backlog BL-330 step B1 (0.1.0-beta.162): read-only per-block measurement of the 0.1.0-beta.161 session transcript (48 deduplicated Stop blocks, not 53; follow-up tool calls vs text-only; per-block true / false judgement) and the per-check judges (deliverable / reply-text) reading behind failure-class-registry.json stopChecks."
+    },
+    {
+      "path": "governance/planning/2026-12-08-work-process-evidence-v12.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Inventory and measured-cost evidence behind the merge-point paragraph added in packages/design-system/ds-canonical/rules/work-process.md v12 (once per version, before the last push, a model that did not plan that version re-decomposes the user goal from governance/backlog/goal-coverage.json, answers the fixed questions A/B/C and writes review and gaps back; no record for the version stops release:auto before merge): in 0.1.0-beta.161 six items (BL-330, BL-335, BL-336, BL-338, BL-339, BL-340) surfaced only after the user asked, and the one top-down coverage review was never rerun; one review cost about 0.61M fresh tokens and 74 turns (161) and the 162 planning run 431,800 fresh tokens in about 20 minutes, read back from local transcripts. Reference only (BL-341); the rule lives in work-process.md."
     }
   ]
 }

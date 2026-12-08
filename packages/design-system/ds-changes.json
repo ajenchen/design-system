@@ -1250,10 +1250,15 @@
     "0.1.0-beta.162": {
       "changes": [],
       "added": [],
-      "updated": [],
+      "updated": [
+        {"id":"0.1.0-beta.162/layout-space-check.option-group-members","target":"留白寫入檢查 check_layout_space_magic_numbers 與 governance:check 重播","note":"「一個控件的選項」改看成員:RadioGroup / CheckboxGroup / role=\"radiogroup\" 照舊算;role=\"group\" 只在直屬子元素(一串的每一筆)全是 Checkbox / RadioGroupItem / Switch、role=checkbox / radio / switch 或原生 checkbox / radio 時才算,所以給一串加有名字的 role=\"group\"(例:SortableList role=\"group\" aria-label)不再讓縫與列內 gap-2 被擋,為此寫的 @layout-space-magic-ok 可以拿掉。標題塊的選項卡群組用同一個判定:role=\"group\" 底下是帶框的一般區塊(不是選項)時不算有框內容,標題到它的 mt-2 / mb-2 / gap-2 照擋。","spec":"src/tokens/layoutSpace/layoutSpace.spec.md「總原則:一段話 + 五條」","paths":["packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh","packages/design-system/src/tokens/utility-registry.json","packages/design-system/src/tokens/utility-registry.schema.json"],"backlog":["BL-346"]},
+        {"id":"0.1.0-beta.162/setup-rollback-notice","target":"npm run setup:all(scripts/setup-governance.mjs 失敗時的 node_modules 還原)","note":"setup 失敗、node_modules 還原成執行前那一份時,錯誤後面多一行:「node_modules 已還原成執行前的狀態(@qijenchen/design-system <執行前版本>);鎖檔是 <鎖檔版本>,修好上面的問題後重跑 npm run setup:all」;執行前沒有 node_modules 時改說新裝的已移除。下游不用改任何東西。","spec":"ds-canonical/templates/consumer-governance.md「One setup path in every environment」","paths":["scripts/setup-governance.mjs"],"backlog":["BL-347"]},
+        {"id":"0.1.0-beta.162/setup-audit-tar-ghsa-5qxq-343g","target":"npm run setup:all(安裝相依後的弱點稽核)","note":"上游 2026-12-07 對 tar 再發兩則通報(GHSA-5qxq-cgm8-6j7r、GHSA-343g-5v7x-x325,high,修正版只在 tar 8),經 npm 的 pacote 逐則實跑打得到,照 user 同意限期接受到 2027-01-13(與其餘同類通報同一個到期日),到期之後 setup:all 會停在 accepted-risk-expired。還在 0.1.0-beta.161 的專案,setup:all 在升到本版之前會停在這兩則 not-in-allowlist;升級本身不受影響,下游不用改任何東西。","spec":"ds-canonical/templates/consumer-governance.md「One setup path in every environment」","paths":["scripts/lib/governance-dependency-bootstrap.mjs"]}
+      ],
       "noVisibleChange": [
         {"backlog":["BL-349"],"reason":"DS 自己的 hook 執行入口(scripts/run-provider-hook.mjs):舊設定檔(派工命令沒帶 --group-id)改照登記身分對到檢查群組,不再因登記表插了一組就整批放行,並在設定檔比登記表舊時告訴 AI 哪些群組沒入口。只影響 AI 寫檔時的即時檢查,不出貨給產品,元件畫面與 API 不變。"},
-        {"backlog":["BL-348"],"reason":"DS 自己的發版前檢查(scripts/lib/defense-health.mjs):CI 時間餘裕與零捕獲兩種發現的點名鍵不再帶會漂的數字,數字改放說明;不出貨給產品,元件畫面與 API 不變。"}
+        {"backlog":["BL-348"],"reason":"DS 自己的發版前檢查(scripts/lib/defense-health.mjs):CI 時間餘裕與零捕獲兩種發現的點名鍵不再帶會漂的數字,數字改放說明;不出貨給產品,元件畫面與 API 不變。"},
+        {"paths":["packages/design-system/src/components/Tabs/tabs.spec.md","packages/design-system/src/components/Tabs/tabs.principles.stories.tsx","scripts/tabs-inline-action-geometry.test.mjs"],"reason":"Tabs 規格與教學頁「badge 傳達計數」那兩句改成跟 Badge 規格一致:內容總數(成員 12)用 low、會堆積的待辦升 high;只改說明文字,分頁元件的畫面、API 與範例裡畫出來的徽章都沒變。"}
       ]
     }
   }

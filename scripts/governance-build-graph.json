@@ -493,11 +493,13 @@
       "sources": [
         "governance/backlog/",
         "infra/governance/schemas/backlog.schema.json",
+        "infra/governance/schemas/goal-coverage.schema.json",
         "packages/design-system/ds-changes.json",
         "packages/design-system/tools/changes/ledger.mjs",
         "packages/governance/src/closed-tool-execution.mjs",
         "scripts/backlog.mjs",
-        "scripts/lib/closed-tool-execution.mjs"
+        "scripts/lib/closed-tool-execution.mjs",
+        "scripts/lib/sentence-segments.mjs"
       ],
       "sourceResolvers": [],
       "sourceExcludes": [

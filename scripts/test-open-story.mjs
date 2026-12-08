@@ -24,7 +24,8 @@
  *
  * Run: `node scripts/test-open-story.mjs [--static-dir <Storybook 建置>] [--require-storybook-build]`
  *   預設另驗 ./storybook-static(存在時);`--require-storybook-build`(CI 用)= 沒有建置就紅,不准只跑合成頁。
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何 `page.goto` 之後要抓元素的閘,一律等**那個元素本身**(`waitForSelector`)」 sha:b69ee50bf9fc
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何 `page.goto` 之後要抓元素的閘,一律等**那個元素本身**(`waitForSelector`)」 sha:de9c1127e68b
+ * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設 false,畫面照常、play 沒跑;閘 = `scripts/lib/launch-browser.mjs` openStory 的渲染錯誤帳本(render-errored)。」 sha:c12074f12bd1
  */
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'

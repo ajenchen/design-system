@@ -96,7 +96,7 @@ TabsContent ← 對應被選中的 trigger
 
 **單個 Trigger 內部**：`[startIcon 16/20px] ─gap-2─ [label] ─gap-2─ [suffix span(gap-1): badge? endIcon?]`——slot 間 **gap-2**（8px）對標 **item-layout pattern** 橫向 inline 變體；suffix 內 **gap-1**（4px）對標 **Button** suffix wrapper（`button.tsx` 的 `<span className="inline-flex items-center gap-1">`）
 - `startIcon` 描述 tab 的內容性質（人像 icon 配「成員」、齒輪 icon 配「設定」）
-- `badge` 傳達該 tab 底下的待處理計數（「通知 3」「成員 12」）
+- `badge` 傳達該 tab 底下的計數：內容總數（「成員 12」）用 `low`（預設），會堆積的待辦（「待審 3」）升 `high`；等級照 `../Badge/badge.spec.md`「選 level 的流程」，同一組 Tabs 可以兩種並存
 - `endIcon` **純視覺 indicator only**（方向 / 狀態 — ChevronDown 暗示「展開後看到子內容」、Pin / Star 狀態徽記）。是箭頭(Chevron 四向)時照 Button 的下拉箭頭縮成 10px / lg 12px、線粗同主圖示(`../Button/button.spec.md`「下拉箭頭的尺寸」,BL-043);Pin / Star 維持主圖示尺寸【AI 推導】。**不拼 click 行為** — 點到 endIcon 跟點到 tab body 同效果（切 tab）
 - `inlineAction`（2026-05-21 加）拆分 click target：點到 inlineAction 走它自己的 handler 不切 tab；典型如「『更多 ▾』tab 後綴點開 overflow dropdown 不切 tab」。**DOM 結構(2026-07-18 決策1 axe 正規修)**:inlineAction **portal 到 `TabsList` 的 overlay 層(`role=tablist` 之外的 sibling div)**,以 trigger 的量測座標(viewport-relative,涵蓋 none/scroll/menu)定位在 trigger 右緣預留的 paddingRight 區。**為什麼不放 tablist 內**:`role=tablist` 只能擁有 `role=tab`(ARIA required-children);inlineAction(`button[aria-haspopup]`)DOM-在 tablist 內會觸發 axe critical,故 portal 出去。trigger 本身仍在 tablist 內(底層 primitive 的 roving focus 要求 trigger 為 List React 子代)。兩次 axe 修正的演進 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。**代價(da3 決策清單第 1 題 AI 建議時已寫明「移出去後用鍵盤 Tab 的順序會變」,記為 user 接受、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導)**:鍵盤 Tab 序 = 全部 tab 之後才到 action(action 現為 overlay 內獨立 tab stop)。click 天然分流(action portal 出 trigger 子樹,不冒泡)。
 
@@ -341,7 +341,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 ## Badge 與 loading 的邊界
 
-- **Badge 在 tab 上**傳達「這個 view 底下有待處理」，未選中時仍應顯示（否則使用者不知道該切過去）
+- **Badge 在 tab 上**傳達「這個 view 底下有多少」（內容總數或待處理，等級見上方 `badge` 那一條），未選中時仍應顯示（否則使用者不知道該切過去）
 - Tab **沒有 loading 狀態**——載入的是 content 區，不是 tab 本身
 - Disabled tab **不應**同時有 badge（語意矛盾：「有待處理但你不能看」）
 

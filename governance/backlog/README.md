@@ -2,13 +2,14 @@
 
 > **錨(user 2026-11-28 14:1x,逐字)**:「反正整個repo的待辦都整理乾淨，同一個root cause的不要重複，你自己發現然後自己列的任務，那些不動 ssot ui/ux的就是照你建議自己逐步修好，⏎⏎真的判斷要讓我看到的就是按照建議的排序讓我看」(⏎ = 原訊息換行)。同日更早:「確保整個 repo 的待辦都有統一管理」;14:3x:「確保那些待辦都是有查證過確認在當前狀態下依然是真的問題就好」。
 
-## 三個檔
+## 四個檔
 
 | 檔 | 是什麼 | 誰改 |
 |---|---|---|
 | `items.json` | 正本:每一項待辦(user 交代的、要 user 拍板的、AI 自己發現的、下游回報的) | 手改(Edit 逐項改),改完跑 `npm run governance:generate` |
 | `user-view.md` | 給 user 看的那份:只列 user 交代的(`user-directed`)與要 user 拍板的(`user-decision`),照 `order` 排,AI 自己處理的只印一行總數 | `scripts/backlog.mjs --generate` 產生,**不手改** |
-| `../../infra/governance/schemas/backlog.schema.json` | 欄位規格 | 改欄位時才動 |
+| `goal-coverage.json` | 目標缺口表(BL-341):user 的目標由上往下拆成幾塊(`blocks`,`quote` = 目標原話的逐字片段,原話本身只住 `goal` 指的那一項 `source`),每塊列現有手段(`means`,檔:行)與缺口(`gaps`,每個缺口指向接手的未結待辦)。缺口數只准縮、新增要點名(`release:status` 防線健康的目標缺口行,`scripts/lib/defense-health.mjs`);每版推最後一輪前由 `reviewerModel` 重拆一次,結果寫回 `review` 與 `gaps`(`packages/design-system/ds-canonical/rules/work-process.md`「合回點」)。`scripts/backlog.mjs --check` 驗:欄位合 schema、塊的原話片段逐字、每個缺口指向存在且未結的待辦(已結 → 紅:補上了就刪缺口,沒補上就換去處)、手段的檔在 repo 且行號在檔內 | 每版覆蓋核對(包名 `goal-review`)手改,改完 `npm run governance:check` |
+| `../../infra/governance/schemas/backlog.schema.json`、`goal-coverage.schema.json` | 欄位規格 | 改欄位時才動 |
 
 ## 規則(`scripts/backlog.mjs --check` 守,在 `npm run governance:check` 裡跑)
 
@@ -25,7 +26,7 @@
 
 10. **做完的對到變更帳本**(`scripts/backlog.mjs --check` 與 `--selftest` 守;寫法:`packages/design-system/ds-canonical/references/props-naming.md`「解掉的待辦編號」):`done` 且 `doneRef` 是版號的項,`packages/design-system/ds-changes.json` 那一版要有條目帶 `backlog: ["BL-編號"]` 寫到它(那一節已發布 → 下一版用勘誤補登),或那一版或之後的 `noVisibleChange` 寫 `{ backlog, reason }`(沒有畫面 / API 變化);帳本寫到的編號必須是 `done`、版本對得上。產品端的 `governance:check` 拿這份對照擋還留著的暫時做法(`// @ds-workaround BL-編號: 理由`)與還在等的列。錨(2026-12-01,BL-066):workspace 回報 0.1.0-beta.151 / 153 已修的事,下游的列與暫時做法到 157 才發現 —— 帳本整份只出現一次待辦編號。
 
-11. **user 類的原話逐句覆蓋**(`quoteCoverage`;`scripts/backlog.mjs --check` 與 `--selftest` 守):`user-directed` / `user-decision` 的 `source` 每一句逐字、照順序列成一列 —— 不准併句、拆句、換字。切句照 `scripts/backlog.mjs` 的 `splitSentences`(Unicode UAX #29 句界的子集:句末問號 / 驚嘆號 / 句號與換行 `⏎` 之後斷,半形句點不斷;出處與唯一的偏離寫在函式上方)。每一列標一種狀態:`landed`(落地處 `檔:行` + 錨點逐字片段,錨點要在那個檔裡;`tmp/` 交接夾不算落地處)、`out-of-scope`(理由 + 去處 BL 編號:要存在、不是自己、沒有 dropped)、`pending-merge`(落在還沒合回的包,`planned` 寫預定檔)、`open`(還沒對到落地處)、`split`(見下)。每一種狀態都可以帶 `reason`,`--brief` 一律印出。
+11. **user 類的原話逐句覆蓋**(`quoteCoverage`;`scripts/backlog.mjs --check` 與 `--selftest` 守):`user-directed` / `user-decision` 的 `source` 每一句逐字、照順序列成一列 —— 不准併句、拆句、換字。切句照 `scripts/lib/sentence-segments.mjs` 的 `splitSentences`(`scripts/backlog.mjs` 與 `@takes-over` 逐句覆蓋同一支)(Unicode UAX #29 句界的子集:句末問號 / 驚嘆號 / 句號與換行 `⏎` 之後斷,半形句點不斷;出處與唯一的偏離寫在函式上方)。每一列標一種狀態:`landed`(落地處 `檔:行` + 錨點逐字片段,錨點要在那個檔裡;`tmp/` 交接夾不算落地處)、`out-of-scope`(理由 + 去處 BL 編號:要存在、不是自己、沒有 dropped)、`pending-merge`(落在還沒合回的包,`planned` 寫預定檔)、`open`(還沒對到落地處)、`split`(見下)。每一種狀態都可以帶 `reason`,`--brief` 一律印出。
     - **一句有幾個要求,每一個都有落地處或去處,才能標 `landed` / `out-of-scope`**;只做到一部分就分段:`split` + `parts`(每段 = 這一句的逐字片段 + 自己的狀態,照順序、不重疊,段與段之間只准剩標點與空白 —— 機器驗得到漏了哪一段)。沒有包處理的那一段照實標 `open`、理由寫「沒有包處理」,不得併進別段的 `pending-merge`,合回時才不會整句被改成已落地。
     - 未結項:表要在、句子要齊,`landed`(含分段)要驗得過,其餘可以是 `pending-merge` / `open`。
     - `done`(與沒有 `userHold` 的 `dropped`):每一列(與每一段)都要 `landed` 或 `out-of-scope`,而且每一列有規格核對的判定 `review: { verdict: "做到", by: "<核對報告 / 模型>" }`。

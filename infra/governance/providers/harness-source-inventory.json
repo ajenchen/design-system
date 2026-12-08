@@ -35,7 +35,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "5eedacd9bfcaed951e9ffd1510d28679666d89916edecb8c046fcc3af38d61d0",
+        "sha256": "e1c83995c2a02179626190cc2851004757bc35f6d15836324612ec481a6ed7ef",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
@@ -66,7 +66,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "88d3a78fdefe3e415130bdf8086bbfe5ac940dd3ffecffa9782277028e853b73",
+        "sha256": "2013369d3f0e2a95c0b909729a28a0c41bf8821e91e8bfbdb78f0da0b5b3a129",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"

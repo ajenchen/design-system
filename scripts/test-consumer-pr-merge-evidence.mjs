@@ -8,7 +8,8 @@
  * 但腳本並不知道,它只是剛好猜對。**「看不到」不等於「通過」。**
  *
  * 本表把四種情況釘死,其中「兩邊都讀不到 → 必須拒絕」就是當時會放行的那格。
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:7190341b0a95
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:9b2e8a1a6b26
+ * @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
  */
 import { mergeEvidenceVerdict, requiredContextsFrom } from './consumer-pr-merge.mjs'
 

@@ -142,6 +142,36 @@ DS 7.5.24 鎖檔的真稽核:tar 仍 22 則(npm 內建那份鎖檔記 7.5.19,ph3
 | DS(修補層 7.5.24) | 放行(24 筆) | 放行 | 擋 12 則 accepted-risk-expired | 擋 12 則 |
 | 下游 7.5.22(160 → 161 之後) | 放行(24 筆) | 放行 | 擋 13 則(多 ph3c) | 擋 13 則 |
 
+## round14(2026-12-08,GHSA-5qxq / GHSA-343g:同一個落點換一般檔就打得到 pacote)
+上游 2026-12-07T15:34Z 新發 GHSA-5qxq-cgm8-6j7r(registry source 1251785)與 GHSA-343g-5v7x-x325(source 1251786),都是 high、tar `<8.0.0`、只在 8.0.0 修(CWE-400 / 407)。兩則講同一個毛病:`entry.linkpath` 的段數不受 `maxDepth` 限制,非同步解開把它送進 `PathReservations.getDirs()` 平方級展開 → 攔不到的 OOM。5qxq 的示範是 symlink 項目掛 PAX linkpath,343g 是 GNU 'K' 長 linkpath 後接 hardlink 項目。這和 round9 的 xm6h 是同一個落點(該列 mechanism 已寫「PAX linkpath 掛一般檔即可經 pacote 進保留路徑」)。0.1.0-beta.162 PR #190 CI 第 1 輪(run 47969647319,head 9c0b3fa2)84 個 job 有 83 個停在「Install locked dependencies once」:`not-in-allowlist:…GHSA-5qxq-cgm8-6j7r(high <8.0.0); not-in-allowlist:…GHSA-343g-5v7x-x325(high <8.0.0)`(待辦 BL-212)。
+
+方法同 round9 / round11:每份封存的第一個項目是合法的 `package/package.json`,都 gzip、副檔名 .tgz;linkpath = `a/a/…/a` 30,001 段(60,001 位元組)。同一份封存分兩條路解:npm 11.19.0 真正的 `pacote.extract('file:…')`(以 preload 把 `require('tar')` 導到 7.5.22 歷史修補層 / 7.5.24 現行修補層,依賴用 npm 內建那份),與 tar 直接 `x({ file })`。每格一個獨立 node 程序、heap 上限 512 MB,外層 `/usr/bin/time -l` 量峰值 RSS(程序被中止也量得到)。另有正常小套件當對照組,反向對照 tar 8.1.5(目前 8.x 最新)直解。
+
+| 封存(gzip 後大小) | 經 pacote,7.5.22 | 經 pacote,7.5.24 | 直解 7.5.22 | 直解 7.5.24 | 直解 8.1.5 |
+|---|---|---|---|---|---|
+| 正常小套件(190 B) | 通過,75 MiB | 通過,76 MiB | 通過,51 MiB | 通過,51 MiB | 通過,50 MiB |
+| 5qxq 原文:symlink + PAX linkpath(340 B) | 通過,76 MiB(symlink 被略過) | 通過,77 MiB(同左) | OOM 中止(SIGABRT),639 MiB | OOM 中止,643 MiB | 通過,57 MiB |
+| 343g 原文:GNU 'K' + hardlink(359 B) | 通過,76 MiB(hardlink 被略過) | 通過,76 MiB(同左) | OOM 中止,648 MiB | OOM 中止,643 MiB | 通過,56 MiB |
+| 同落點:一般檔 + PAX linkpath(347 B) | **OOM 中止,687 MiB** | **OOM 中止,671 MiB** | OOM 中止,657 MiB | OOM 中止,645 MiB | 通過,56 MiB |
+| 同落點:GNU 'K' + 一般檔(331 B) | **OOM 中止,689 MiB** | **OOM 中止,677 MiB** | OOM 中止,647 MiB | OOM 中止,642 MiB | 通過,57 MiB |
+
+不設 heap 上限(本機預設)再跑經 pacote 的四份惡意封存:原文兩份照樣 76 MiB 通過;一般檔兩份全部 OOM 中止 —— PAX:7.5.22 43.7 秒 / 2,778 MiB、7.5.24 39.5 秒 / 3,014 MiB;GNU 'K':7.5.22 50.8 秒 / 3,787 MiB、7.5.24 54.6 秒 / 4,213 MiB。
+
+判讀:通報原文的示範(symlink / hardlink 項目)經 pacote 打不到 —— pacote 的 filter 對 `/Link$/` 回 false(`pacote/lib/fetcher.js:428`),項目在解析時就被略過,不進保留路徑。但同一個落點換成一般檔帶 linkpath(PAX 與 GNU 'K' 兩種寫法都行),就經 pacote 進了保留路徑,7.5.22 / 7.5.24 都崩潰。比照 98v3(rv-tar3:「Link 類不卡,PAX linkpath 掛在一般檔上會卡」→ accepted-risk)與 xm6h 的判法 → 打得到,不能 exposure-0。
+沒有工程替代路:registry 讀回 2026-12-08,tar 7.x 最新仍 7.5.24(在範圍內)、8.x 最新 8.1.5;npm 最新 12.2.3 / next-11 11.21.3 仍宣告 tar `^7.5.22`,pacote 22.0.2 宣告 `^7.4.3`;tar 8 與 npm 11.19.0 不相容(round5 / round11)。影響與 xm6h / 9hmx / 9239 同類:安裝到被竄改的套件封存時,安裝程序記憶體爆掉崩潰(拒絕服務),不執行程式。
+處置:照 `TAR_ADVISORY_DISPOSITIONS` 的規則,accepted-risk 要 user 原話(AI 不得代填)。協調者提案「tar 又出了兩則安全公告(跟 12/3 那兩則同一個毛病:遇到被竄改的套件檔,安裝程序會記憶體爆掉當掉,不會執行程式),同不同意比照前幾次,限期接受到 2027/1/13,到期自動擋下。你回「同意」或「不同意」就好」,user 2026-12-08 在 DS 162 session 回(逐字,協調者轉達):「tar 那題目我同意」→ 加兩列 accepted-risk(source 1251785 / 1251786、high、到期同其餘 13 列 2027-01-13),測試夾具 tar via 補上這兩則。到期後閘自動擋;BL-193 每週上游檢查照舊。
+
+判定的兩面對照(`judge.mjs`:正式 evaluator `evaluateVerifiedHighVulnerabilityAudit`,receipt 照實給修補層版本;稽核 = 治理版 npm 11.19.0、全新快取 `npm audit --json --package-lock-only`):
+
+| 鎖檔 | 稽核筆數 | 現行程式(01bac82a,與 161 同) | 同一份報告注入這兩列(佔位原話,只在測試) |
+|---|---|---|---|
+| DS 01bac82a(修補層 7.5.24) | 24(19 moderate / 5 high),tar 24 則 | 擋:not-in-allowlist 5qxq、343g(與 CI 那句逐字同) | 24 筆全放行 |
+| workspace main c5e027a33(DS 161、修補層 7.5.22) | 24,tar 24 則 | 擋:同上 | 24 筆全放行(含歷史列 ph3c) |
+| 範本鏡像(範本 package.json,DS 兩個套件換成已發布的 0.1.0-beta.161,全新產生鎖檔) | 1(只剩 tar、22 則、只有修補層節點) | 擋:同上 | 放行 |
+
+依賴檢查只報第一個不認得的;注入這兩列後三份都全放行 → 除了這兩則,沒有別的不認得。
+12-06 之後的新通報(GitHub advisories API,npm 生態系;對照查詢 published = 2026-12-05 回 GHSA-9239,證明查得到資料):published ≥ 12-06 共 5 則 —— tar 這兩則,另 whatsapp-api-js、express-restify-mongoose、unzipper;updated ≥ 12-06 另 3 則(node-forge、probe-image-size、@frontmcp/adapters)。這 6 個套件在三份鎖檔都沒有(同一支比對在 DS / workspace 鎖檔找得到 tar,證明比得到)。
+
 ## 實跑腳本 sha256(腳本不進 repo)
 ```
 fa67163cb3e8f2324616ff58800714dbf57c1d51549d97cfc37291894e2c3f60  round3/poc.cjs
@@ -165,4 +195,9 @@ f8a6ce75c72b6a2fc1ec0232a09910336165ee7d8ed580101b7c2207cbcc09db  round11/pacote
 97b0a6c16d91c2cd9cc44b6b2d02c07d7900d59435431cd7cbceca0716db2b12  round12/judge.mjs
 83a39f6ece17ab31ccfa3caa1a01d22229274a4321ca6827b3d0ef1450e10dfe  round12/q.sh
 48bc189c52a232e6e5273408aad0518d4222dd29296dd8bcf6eca7e733e54a60  round12/ws.sh
+8593a6cfb76233ec50342a543757a77d82c31fd251a9794e6b85378f122fa5a2  round14/build-archives.cjs
+a2a0b5196aecd9fd2065014b2bafad278d6eb810e5cae6d6bcb22b459892c07c  round14/run-matrix.mjs
+1d92535cf54ba970d06d1f80a67f1bc91fa3ad7fe37e42331ba72b349bedbbfa  round14/judge.mjs
+ab742bbe63472ccff18e7d23a43429447606c32d28dc355e0bb90cc1772c0842  round14/list.cjs
 ```
+round14 的 preload / pacote 解開 / tar 直解三支與 round11 的 `preload-tar.cjs` / `pacote-extract.cjs` / `tar-direct.cjs` 逐位元組相同(sha256 同上)。

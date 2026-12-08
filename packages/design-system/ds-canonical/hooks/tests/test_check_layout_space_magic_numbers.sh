@@ -1646,6 +1646,102 @@ run_hook "Write" "$APP_TSX" "content" "export const Channels = ({ channels }) =>
 );"
 expect_block "KO3. CheckboxGroup 裡的直排 map gap-2 → BLOCK" '<div className="flex flex-col gap-2">'
 
+# ── BL-346(2026-12-08,workspace 0.1.0-beta.161 升級回報):「選項群組」改量性質 —— ARIA 的 role="group" 只是一般分組,
+# 成員(直屬子元素;一串往上找祖先時 = 這一串的每一筆)全是單選 / 複選控件(Checkbox / RadioGroupItem / Switch / SelectionItem、
+# role=checkbox|radio|switch、<input type="checkbox|radio">、或 <label> 包著其中一個;同檔元件看它回傳的根)才算一個控件的選項
+#(③ 第 4 條「不算一串」;規則 3 的選項卡群組同一個判定)。改前 role=group 一律算 → 給一串加有名字的 group,縫與列內間距都誤擋。
+# KG1. workspace apps/tasks/src/pages/type-settings/field-settings-shared.tsx 的形狀(只重建最小形狀):SortableList 帶 role="group"
+#      與 aria-label(屬性各一行),每列 = 把手 + Input + 刪除鈕(同檔元件,列內 items-start gap-2)→ 縫、列內兩行都放行
+KG_ATTRS='className="flex w-full flex-col gap-2"
+      role="group"
+      aria-label="Options"'
+KG1="${CHAIN_WS/className=\"flex flex-col gap-2\"/$KG_ATTRS}"
+KG1="${KG1/className=\"flex items-center gap-2\"/className=\"flex items-start gap-2\"}"
+run_hook "Write" "$APP_TSX" "content" "$KG1"
+expect_silent "KG1. 一串(SortableList role=group + aria-label,每列帶刪除鈕)→ 縫與列內 gap-2 都 silent"
+# KG1c.(對照)同一份把 role 換成 radiogroup(宣告本身就是選項群組)→ 照擋縫那一行 —— 證明放行看的是成員,不是有沒有 role
+run_hook "Write" "$APP_TSX" "content" "${KG1/role=\"group\"/role=\"radiogroup\"}"
+expect_block "KG1c.(對照)同結構 role=radiogroup → BLOCK" 'className="flex w-full flex-col gap-2"'
+# KG2. role=group 直屬子元素全是 Checkbox(帶框選項卡,map)→ 照擋
+KG2='export const Channels = ({ channels }) => (
+  <div role="group" aria-label="通知管道" className="flex flex-col gap-2">
+    {channels.map((c) => <Checkbox key={c.id} value={c.id} label={c.name} className="rounded-md border" />)}
+  </div>
+);'
+run_hook "Write" "$APP_TSX" "content" "$KG2"
+expect_block "KG2. role=group 包 Checkbox 的直排 map gap-2 → BLOCK" 'className="flex flex-col gap-2">'
+# KG2c.(對照)同一份每筆換成一般帶框的 div(不是單選 / 複選控件)→ 一串,放行
+run_hook "Write" "$APP_TSX" "content" 'export const Channels = ({ channels }) => (
+  <div role="group" aria-label="通知管道" className="flex flex-col gap-2">
+    {channels.map((c) => <div key={c.id} className="rounded-md border">{c.name}</div>)}
+  </div>
+);'
+expect_silent "KG2c.(對照)role=group 包帶框 div → silent"
+# KG3. Switch 版 → 照擋
+run_hook "Write" "$APP_TSX" "content" "${KG2//Checkbox/Switch}"
+expect_block "KG3. role=group 包 Switch 的直排 map gap-2 → BLOCK" 'className="flex flex-col gap-2">'
+# KG4. 原生寫法:每筆是 <label> 包 <input type="checkbox"> → 照擋
+KG4='export const Channels = ({ channels }) => (
+  <div role="group" aria-label="通知管道" className="flex flex-col gap-2">
+    {channels.map((c) => (
+      <label key={c.id} className="rounded-md border">
+        <input type="checkbox" name="channels" value={c.id} />
+        {c.name}
+      </label>
+    ))}
+  </div>
+);'
+run_hook "Write" "$APP_TSX" "content" "$KG4"
+expect_block "KG4. role=group 包 label > input[type=checkbox] 的直排 map gap-2 → BLOCK" 'className="flex flex-col gap-2">'
+# KG4c.(對照)同一份 input 換成 type="text"(不是單選 / 複選)→ 一串,放行
+run_hook "Write" "$APP_TSX" "content" "${KG4/type=\"checkbox\"/type=\"text\"}"
+expect_silent "KG4c.(對照)label > input[type=text] → silent"
+# KG5. 祖先是 role=group、中間隔一層排版外層;每筆是同檔元件、回傳 Checkbox → 照擋(一串往上找時看這一串的每一筆)
+KG5='function ChannelOption({ channel }) {
+  return <Checkbox value={channel.id} label={channel.name} className="rounded-md border" />
+}
+
+export const Channels = ({ channels }) => (
+  <div role="group" aria-label="通知管道">
+    <div className="flex flex-col gap-2">
+      {channels.map((c) => <ChannelOption key={c.id} channel={c} />)}
+    </div>
+  </div>
+);'
+run_hook "Write" "$APP_TSX" "content" "$KG5"
+expect_block "KG5. role=group 祖先 + 同檔元件回傳 Checkbox 的直排 map gap-2 → BLOCK" '<div className="flex flex-col gap-2">'
+# KG5c.(對照)同檔元件改回傳帶框的 div → 一串,放行
+run_hook "Write" "$APP_TSX" "content" 'function ChannelOption({ channel }) {
+  return <div className="rounded-md border">{channel.name}</div>
+}
+
+export const Channels = ({ channels }) => (
+  <div role="group" aria-label="通知管道">
+    <div className="flex flex-col gap-2">
+      {channels.map((c) => <ChannelOption key={c.id} channel={c} />)}
+    </div>
+  </div>
+);'
+expect_silent "KG5c.(對照)role=group 祖先 + 同檔元件回傳帶框 div → silent"
+# KG6. CheckboxGroup 本身直排 map Checkbox(宣告本身就是選項群組,不看成員)→ 照擋
+run_hook "Write" "$APP_TSX" "content" "${KG2/<div role=\"group\" aria-label=\"通知管道\" className=\"flex flex-col gap-2\">/<CheckboxGroup aria-label=\"通知管道\" className=\"flex flex-col gap-2\">}"
+expect_block "KG6. CheckboxGroup 本身直排 map gap-2 → BLOCK" 'className="flex flex-col gap-2">'
+# TG1. 規則 3 同一個判定:標題 → role=group 的選項卡(<label> 包 checkbox,每張帶框)mt-2 → 放行
+TG1='const Channels = () => (
+  <div>
+    <h4 className="text-h6 font-medium">Channels</h4>
+    <div role="group" aria-label="Channels" className="mt-2 grid grid-cols-3 gap-[var(--layout-space-tight)]">
+      <label className="rounded-md border"><input type="checkbox" name="channels" value="email" />Email</label>
+      <label className="rounded-md border"><input type="checkbox" name="channels" value="push" />Push</label>
+    </div>
+  </div>
+);'
+run_hook "Write" "$APP_TSX" "content" "$TG1"
+expect_silent "TG1. 標題塊:標題 → role=group 選項卡群組 mt-2 → silent"
+# TG1x.(對照)role=group 底下是帶框的一般 div(不是選項)= 只是包著有框東西的容器 → mt-2 照擋
+run_hook "Write" "$APP_TSX" "content" "$(printf '%s' "$TG1" | sed 's#<label className="rounded-md border"><input type="checkbox" name="channels" value="[a-z]*" />\([A-Za-z]*\)</label>#<div className="rounded-md border">\1</div>#')"
+expect_block "TG1x.(對照)標題 → role=group 包帶框 div mt-2 → BLOCK" 'className="mt-2 grid'
+
 # M6. 多行 /* … */ 註解裡的 gap-2 → 放行(M1 = 行尾 //、M2 = {/* … */},這一格補第三種寫法)
 run_hook "Write" "$APP_TSX" "content" \
   '/*

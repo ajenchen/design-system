@@ -31,9 +31,10 @@ PAGE="$WORK/page.html"
 cat > "$PAGE" <<HTML
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="v1;repo=$FX;head=$HEAD_SHA;digest=">
 <title>9.9.9 檢視頁</title>
-<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{color:var(--fg);background:var(--bg)}</style>
+<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{color:var(--fg);background:var(--bg);overflow-wrap:anywhere}</style>
 </head><body>
 <h1>9.9.9 檢視頁</h1>
 <h2>要你決定</h2>
@@ -41,9 +42,10 @@ cat > "$PAGE" <<HTML
 <h2>要你看</h2>
 <section data-review-item="9.9.9/x">
 <h3>Tag 高度</h3>
-<dl><dt>在哪</dt><dd>packages/design-system/src/components/Tag/tag.tsx</dd></dl>
+<dl><dt>改在哪裡</dt><dd>Tag 元件本身</dd></dl>
 <p class="no-figure" data-no-figure>沒有圖:量到的 1 張場景前後差異都 ≤ 門檻 0.5%(最大 0.1%)</p>
 <div class="note"><!--ai-note:9.9.9/x--><p class="hint">改前 / 改後各是什麼</p><!--/ai-note:9.9.9/x--></div>
+<details class="source" data-review-source><summary>出處</summary><ul><li>改到的檔:packages/design-system/src/components/Tag/tag.tsx</li></ul></details>
 </section>
 </body></html>
 HTML
@@ -127,6 +129,18 @@ publish_content "$(cat "$WORK/alt.html")"; expect_block "沒圖也沒寫「沒�
 LIGHT_ONLY=$(printf '%s' "$ORIG" | sed 's#<style>.*</style>#<style>body{color:\#1f2328}section{border:1px solid \#d0d7de}</style>#')
 restamp "$LIGHT_ONLY"; write_manifest "$ALT_DIGEST" "$NO_FIG"
 publish_content "$(cat "$WORK/alt.html")"; expect_block "樣式寫死淺色(不支援深色)" "不支援深色"
+NO_VIEWPORT=$(printf '%s' "$ORIG" | sed '/<meta name="viewport"/d')
+restamp "$NO_VIEWPORT"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "沒有 viewport(手機用桌面寬度縮小)" "沒有手機版面"
+NO_WRAP=$(printf '%s' "$ORIG" | sed 's#;overflow-wrap:anywhere##')
+restamp "$NO_WRAP"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "長字不換行" "overflow-wrap"
+PATH_OUT=$(printf '%s' "$ORIG" | sed 's#<dd>Tag 元件本身</dd>#<dd>packages/design-system/src/components/Tag/tag.tsx</dd>#')
+restamp "$PATH_OUT"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "路徑寫在出處段以外(白話)" "檔案路徑"
+write_manifest "$DIGEST" "$NO_FIG"
+JARGON_NOTE=$(printf '%s' "$ORIG" | sed 's#<!--ai-note:9.9.9/x--><p class="hint">[^<]*</p><!--/ai-note:9.9.9/x-->#<!--ai-note:9.9.9/x--><p>reviewPage 沒寫所以上頁</p><!--/ai-note:9.9.9/x-->#')
+publish_content "$JARGON_NOTE"; expect_block "說明區塊寫工程術語(白話)" "工程術語"
 write_manifest "$DIGEST" "$NO_FIG"
 publish_content "$NOTED"; expect_pass "還原 manifest 後原頁照樣放行"
 

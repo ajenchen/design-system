@@ -5,7 +5,8 @@
  * @gate-contract
  *   保證: 待辦正本 governance/backlog/items.json 欄位合 schema、同一根因 / 同一句原話只有一項、user 的時機保留寫成 userHold、
  *         待辦只住這裡(單一住處)、做完的對到變更帳本、給 user 的視圖是最新的;user 類待辦的原話每一句逐字、照順序列在逐句覆蓋表,
- *         已落地的列錨點真的在 repo 追蹤的檔裡、去處接得住,做完的項每一句都落地或有去處而且有核對判定「做到」(README 第 8 / 10 / 11 條)
+ *         已落地的列錨點真的在 repo 追蹤的檔裡、去處接得住,做完的項每一句都落地或有去處而且有核對判定「做到」(README 第 8 / 10 / 11 條);
+ *         目標缺口表(goal-coverage.json)塊的原話片段逐字出自目標原話、每個缺口指向存在且未結的待辦、現有手段的 檔:行 在(README「四個檔」)
  *   紅: --selftest 對真實正本與合成正本每一種壞法各弄壞一次(拿掉原話 / doneRef / 證據、id 重複、同句兩項、少一句、併句、換字、
  *       落地檔不在或在 tmp/、錨點不在、做完卻有未落地 / 待合回 / 缺判定、分段漏字、去處不存在或 dropped、帳本漏登…),每一種都必須紅並指名該項;
  *       真實正本拿掉某項覆蓋表最後一列、拿掉做完項一列的判定,必須指名該項
@@ -20,7 +21,7 @@
 //
 // 用法(由 scripts/governance-build-graph.json 的 backlog stage 呼叫):
 //   node scripts/backlog.mjs --generate   驗證正本 → 寫 governance/backlog/user-view.md
-//   node scripts/backlog.mjs --check      驗證正本 + 單一住處防線 + 視圖是否最新(governance:check)
+//   node scripts/backlog.mjs --check      驗證正本 + 單一住處防線 + 視圖是否最新 + 目標缺口表(governance:check)
 //   node scripts/backlog.mjs --selftest   對照組:真實內容要綠、每一種弄壞都要紅
 //   node scripts/backlog.mjs --scaffold BL-xxx   印出該項「原話逐句覆蓋」的列(切句照 splitSentences;已有的列保留狀態)
 //   node scripts/backlog.mjs --brief BL-xxx [BL-yyy …]   印出派工 / 核對用的規格基準:user 類 = 原話逐字 + 逐句覆蓋表;其餘 = 該項全文(派工單引這份,不另寫規格摘要)
@@ -31,6 +32,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { runClosedGit } from './lib/closed-tool-execution.mjs'
+import { hasWords, orderedPartsLeftover, splitSentences, wordsOf } from './lib/sentence-segments.mjs'
 import { backlogMentions, compareVersions, LEDGER_REPO_PATH, ledgerSections } from '../packages/design-system/tools/changes/ledger.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -107,41 +109,8 @@ export function timingHoldWithoutUserHold(item) {
 // 「門檻數字讀 spec / token」,規格核對又拿 AI 的對照表當基準,縮窄一路沒人抓到(user 2026-12-07:「所以可能是AI沒有強調到SSOT?」)。
 // 這一道讓 user 類待辦的原話每一句都逐字列進表、各自對到落地處或寫明去處;做完的每一句都要有落地處與核對判定。
 //
-// 切句規則 = Unicode UAX #29「Sentence Boundaries」的子集(https://www.unicode.org/reports/tr29/#Sentence_Boundaries):
-//   STerm(句末問號 / 驚嘆號 / 句號,全形與半形)之後斷,緊接的 STerm 與 Close(右引號 / 右括號)併進同一句(SB9–SB11);
-//   段落分隔之後斷(SB4;待辦原話裡換行寫成「⏎」,見 README 錨);ATerm(半形句點)不斷 —— 版號 0.1.0、縮寫會被誤斷。
-//   其餘(逗號、頓號、空白)不斷:user 用空白隔開的兩段話算同一句,AI 不得自行拆或併。
-//   唯一偏離 UAX #29 的一處:只有標點、沒有任何文字的片段(例:記錄時標示刪節的「…」)併進前一句,不自成一列。
-const SENTENCE_TERMINATORS = new Set(['。', '！', '？', '!', '?', '｡', '‼', '⁇', '⁈', '⁉'])
-const SENTENCE_CLOSERS = new Set(['」', '』', '）', ')', ']', '】', '〕', '》', '〉', '"', "'", '”', '’'])
-const PARAGRAPH_SEPARATORS = new Set(['\n', '\r', '⏎', '\u2029'])
-
-/** 純函式:把一則原話切成句子(逐字子字串,只去掉句子前後的空白與段落分隔符)。 */
-export function splitSentences(quote) {
-  const sentences = []
-  const chars = [...quote]
-  let current = ''
-  let previousEndedAtTerminator = false
-  // atTerminator:這一段是在句末符號後斷的(下一段緊接在它後面,中間沒有被丟掉的段落分隔符,才能逐字接回前一句)
-  const push = (atTerminator) => {
-    const raw = current
-    const text = raw.trim()
-    current = ''
-    if (text && !/[\p{L}\p{N}]/u.test(text) && sentences.length && previousEndedAtTerminator) sentences[sentences.length - 1] += raw.trimEnd()
-    else if (text) sentences.push(text)
-    previousEndedAtTerminator = atTerminator
-  }
-  for (let index = 0; index < chars.length; index += 1) {
-    const char = chars[index]
-    if (PARAGRAPH_SEPARATORS.has(char)) { push(false); continue }
-    current += char
-    if (!SENTENCE_TERMINATORS.has(char)) continue
-    while (index + 1 < chars.length && (SENTENCE_TERMINATORS.has(chars[index + 1]) || SENTENCE_CLOSERS.has(chars[index + 1]))) current += chars[++index]
-    push(true)
-  }
-  push(false)
-  return sentences
-}
+// 切句(splitSentences)與分段驗法住 scripts/lib/sentence-segments.mjs(與 @takes-over 逐句覆蓋同一支,BL-328);這裡原樣轉出給既有呼叫端。
+export { splitSentences }
 
 /** 一項的原話應有的列(source 序號 + 逐字句子),照原話順序。 */
 export function expectedCoverageRows(item) {
@@ -231,18 +200,9 @@ export function quoteCoverageProblems(doc, files) {
       const at = `${item.id}: quoteCoverage 第 ${index + 1} 列「${row.sentence.length > 24 ? `${row.sentence.slice(0, 24)}…` : row.sentence}」`
       if (row.state === 'split') {
         // 一句裡有好幾個要求、各自落在不同地方:每一段逐字、照順序、不重疊,段與段之間只准剩標點與空白(沒有任何一段要求被丟掉)
-        let cursor = 0
-        let leftover = ''
-        let partsMatch = true
-        for (const part of row.parts) {
-          const position = row.sentence.indexOf(part.text, cursor)
-          if (position < 0) { fail(errors, `${at} 分段「${part.text}」不是這一句在上一段之後的逐字片段(要逐字、照順序、不重疊)`); partsMatch = false; break }
-          leftover += row.sentence.slice(cursor, position)
-          cursor = position + part.text.length
-        }
-        if (!partsMatch) return
-        leftover += row.sentence.slice(cursor)
-        if (/[\p{L}\p{N}]/u.test(leftover)) fail(errors, `${at} 分段沒蓋到「${leftover.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}」—— 一句裡每一段要求都要在某一段裡(段與段之間只准剩標點與空白)`)
+        const { misplaced, leftover } = orderedPartsLeftover(row.sentence, row.parts.map(part => part.text))
+        if (misplaced !== null) { fail(errors, `${at} 分段「${misplaced}」不是這一句在上一段之後的逐字片段(要逐字、照順序、不重疊)`); return }
+        if (hasWords(leftover)) fail(errors, `${at} 分段沒蓋到「${wordsOf(leftover)}」—— 一句裡每一段要求都要在某一段裡(段與段之間只准剩標點與空白)`)
         row.parts.forEach((part, partIndex) => checkUnit(part, `${at} 第 ${partIndex + 1} 段「${part.text.length > 16 ? `${part.text.slice(0, 16)}…` : part.text}」`))
       } else checkUnit(row, at)
       if (requirement === 'closed' && row.review?.verdict !== '做到') {
@@ -384,6 +344,68 @@ export function ledgerBacklogProblems(doc, ledger) {
     const covered = mentions.some(m => m.id === item.id && (m.via === 'noVisibleChange' ? compareVersions(item.doneRef, m.section) <= 0 : m.resolvedIn === item.doneRef))
     if (!covered) {
       fail(errors, `${item.id}: done(doneRef ${item.doneRef}),但 ${LEDGER_REPO_PATH} 沒有寫到它 —— 在 releases["${item.doneRef}"] 解掉它的條目加 backlog: ["${item.id}"](那一節已發布 → 在最新一節加 errata { supersedes: <條目 id>, backlog: ["${item.id}"] });沒有畫面 / API 變化 → noVisibleChange 寫 { backlog: ["${item.id}"], reason }`)
+    }
+  }
+  return errors
+}
+
+// ── 目標缺口表(README「四個檔」goal-coverage.json;BL-341 規劃 2.0,2026-12-08)────────────────────────────
+// 起因:161 的治理配套由下往上一件件補,不合理處都要 user 追問才查出(BL-341 evidence[2]);由上往下的拆解只是一份報告,下一版沒有任何東西讀它。
+// 這一道讓那張表住在待辦旁邊、跟正本一起驗:塊的原話片段逐字出自目標原話(goal 指的那一項 source)、每個缺口指向存在且未結的待辦
+//(補上了就刪缺口,沒補上就換去處)、現有手段的 檔:行 真的在。缺口數只准縮 = scripts/lib/defense-health.mjs FROZEN_LIST_FILES(release:status)。
+export const GOAL_COVERAGE_PATH = 'governance/backlog/goal-coverage.json'
+export const GOAL_COVERAGE_SCHEMA_PATH = 'infra/governance/schemas/goal-coverage.schema.json'
+const MEANS_REF_RE = /^([^\s:]+):(\d+)$/
+
+/**
+ * 目標缺口表的問題清單(空 = 符合)。純函式。coverage = goal-coverage.json 解析後;doc = 待辦正本;
+ * files = Map<repo 相對路徑, () => 檔案文字>(同 quoteCoverageProblems);schema 給了就先驗欄位(欄位錯就不往下判)。
+ */
+export function goalCoverageProblems({ coverage, doc, files, schema = null }) {
+  const errors = []
+  const at = GOAL_COVERAGE_PATH
+  if (schema) {
+    const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
+    if (!validate(coverage)) {
+      for (const error of validate.errors || []) fail(errors, `${at}: schema ${error.instancePath || '/'} ${error.message}`)
+      return errors
+    }
+  }
+  const items = new Map(doc.items.map(item => [item.id, item]))
+  const goalItem = items.get(coverage.goal?.backlog)
+  const goalQuote = goalItem?.source?.[coverage.goal?.source]?.quote
+  if (!goalItem) fail(errors, `${at}: goal.backlog ${coverage.goal?.backlog} 不在待辦正本`)
+  else if (typeof goalQuote !== 'string') fail(errors, `${at}: goal 指的 ${goalItem.id} source[${coverage.goal?.source}] 不存在 —— 目標原話只住待辦正本的 source`)
+  const blockIds = new Set()
+  const ranks = new Map()
+  for (const block of coverage.blocks || []) {
+    if (blockIds.has(block.id)) fail(errors, `${at}: 塊 ${block.id} 重複`)
+    blockIds.add(block.id)
+    if (ranks.has(block.rank)) fail(errors, `${at}: 塊 ${block.id} 與 ${ranks.get(block.rank)} 同一個 rank ${block.rank}(最缺的那一塊要唯一)`)
+    ranks.set(block.rank, block.id)
+    if (typeof goalQuote === 'string' && !goalQuote.includes(block.quote)) {
+      fail(errors, `${at}: 塊 ${block.id} 的 quote「${block.quote}」不是 ${goalItem.id} source[${coverage.goal.source}] 的逐字片段 —— 目標原話只住待辦正本,這裡只能引它的逐字片段(不改字、不意譯)`)
+    }
+    for (const mean of block.means || []) {
+      const match = MEANS_REF_RE.exec(mean.ref)
+      if (!match) { fail(errors, `${at}: 塊 ${block.id} 的手段「${mean.what}」ref「${mean.ref}」要是 檔:行`); continue }
+      const [, path, line] = match
+      if (!files.has(path)) { fail(errors, `${at}: 塊 ${block.id} 的手段「${mean.what}」指的 ${path} 不在 repo 追蹤的檔裡`); continue }
+      const lineCount = files.get(path)().split('\n').length
+      if (Number(line) < 1 || Number(line) > lineCount) fail(errors, `${at}: 塊 ${block.id} 的手段「${mean.what}」指的 ${mean.ref} 超出檔案行數(${lineCount} 行)`)
+    }
+  }
+  const gapIds = new Set()
+  for (const gap of coverage.gaps || []) {
+    if (gapIds.has(gap.id)) fail(errors, `${at}: 缺口 ${gap.id} 重複`)
+    gapIds.add(gap.id)
+    if (!blockIds.has(gap.block)) fail(errors, `${at}: 缺口 ${gap.id} 的 block「${gap.block}」不是任何一塊`)
+    if (!Array.isArray(gap.backlog) || !gap.backlog.length) { fail(errors, `${at}: 缺口 ${gap.id} 沒有寫待辦編號 —— 每個缺口要有一項未結待辦接手(沒有就先在正本開一項)`); continue }
+    for (const id of gap.backlog) {
+      if (/^BL-NEW-\d+$/.test(id)) { fail(errors, `${at}: 缺口 ${gap.id} 指向佔號 ${id} —— 還沒取號:共用檔草稿套進正本後換成正式編號`); continue }
+      const item = items.get(id)
+      if (!item) fail(errors, `${at}: 缺口 ${gap.id} 指向不存在的 ${id}`)
+      else if (!OPEN_STATUSES.has(item.status)) fail(errors, `${at}: 缺口 ${gap.id} 指向 ${id},它已 ${item.status} —— 缺口補上了就刪掉這一列(缺口只准縮);沒補上就換成接手它的未結項`)
     }
   }
   return errors
@@ -536,6 +558,9 @@ export function checkRepository(root = ROOT) {
   errors.push(...scanSingleHome({ files, registry, knownIds: new Set(doc.items.map(item => item.id)) }))
   errors.push(...ledgerBacklogProblems(doc, readJson(root, LEDGER_REPO_PATH)))
   errors.push(...quoteCoverageProblems(doc, fileReaders(files)))
+  let coverage = null
+  try { coverage = readJson(root, GOAL_COVERAGE_PATH) } catch (error) { fail(errors, `${GOAL_COVERAGE_PATH} 讀不到:${error.message}`) }
+  if (coverage) errors.push(...goalCoverageProblems({ coverage, doc, files: fileReaders(files), schema: readJson(root, GOAL_COVERAGE_SCHEMA_PATH) }))
   let view = ''
   try { view = readFileSync(resolve(root, VIEW_PATH), 'utf8') } catch { /* 缺檔 = 過期 */ }
   if (view !== renderUserView(doc)) fail(errors, `${VIEW_PATH} 不是最新:跑 npm run governance:generate`)
@@ -809,6 +834,31 @@ function selftest(root = ROOT) {
       results.push(unreviewedErrors.some(error => error.startsWith(`${closedProbe.id}: `)))
       console.log(`${unreviewedErrors.length ? 'PASS' : 'FAIL'}  弄壞:${closedProbe.id}(${closedProbe.status})第 1 列拿掉核對判定 → ${unreviewedErrors.length ? '紅' : '綠'}`)
     }
+  }
+  // 目標缺口表(BL-341 規劃 2.0「檢查」四格):原樣的錯當底(例:佔號還沒取號),每一格只看比原樣多出來的錯
+  {
+    const coverage = readJson(root, GOAL_COVERAGE_PATH)
+    const goalSchema = readJson(root, GOAL_COVERAGE_SCHEMA_PATH)
+    const repoFiles = fileReaders(snapshot.files)
+    const judge = (table) => goalCoverageProblems({ coverage: table, doc, files: repoFiles, schema: goalSchema })
+    const goalBase = judge(coverage)
+    const goalDelta = (table) => judge(table).filter(error => !goalBase.includes(error))
+    const cloneCoverage = () => JSON.parse(JSON.stringify(coverage))
+    const broken = cloneCoverage()
+    broken.blocks[0].quote = `${broken.blocks[0].quote.slice(0, -1)}囗`
+    expect(`弄壞:目標缺口表塊「${coverage.blocks[0].id}」的原話片段換一個字`, goalDelta(broken), true)
+    const doneItem = doc.items.find(item => item.status === 'done')
+    const toDone = cloneCoverage(); toDone.gaps[0].backlog = [doneItem.id]
+    expect(`弄壞:缺口 ${coverage.gaps[0].id} 指向已做完的 ${doneItem.id}`, goalDelta(toDone), true)
+    const bare = cloneCoverage(); delete bare.gaps[0].backlog
+    expect(`弄壞:缺口 ${coverage.gaps[0].id} 沒寫待辦`, goalDelta(bare), true)
+    const farLine = cloneCoverage(); farLine.blocks[0].means[0].ref = `${farLine.blocks[0].means[0].ref.split(':')[0]}:999999`
+    expect('弄壞:現有手段的行號超出檔案', goalDelta(farLine), true)
+    // 還原:同一份弄壞的表把四處改回原樣 → 沒有比原樣多出來的錯(判定只看內容、不記狀態)
+    broken.blocks[0].quote = coverage.blocks[0].quote
+    broken.gaps[0].backlog = [...coverage.gaps[0].backlog]
+    broken.blocks[0].means[0].ref = coverage.blocks[0].means[0].ref
+    expect('還原:四處改回原樣', goalDelta(broken), false)
   }
   const failed = results.filter(ok => !ok).length
   console.log(`\n═══ backlog selftest ${results.length - failed}/${results.length} PASS ═══`)

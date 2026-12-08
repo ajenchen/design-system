@@ -1,0 +1,120 @@
+{
+  "$schema": "../../infra/governance/schemas/goal-coverage.schema.json",
+  "schemaVersion": 1,
+  "_authority": "governance/backlog/README.md",
+  "goal": {
+    "backlog": "BL-313",
+    "source": 0
+  },
+  "reviewerModel": "claude-fable-5-2",
+  "blocks": [
+    {
+      "id": "no-miss",
+      "rank": 1,
+      "quote": "以確保永遠符合目標",
+      "plain": "不用你追問:該想到的自己想到",
+      "means": [
+        { "what": "你交代的話會逐句登記,做完逐句對", "ref": "governance/backlog/README.md:28" },
+        { "what": "切句照同一支程式,原話不准併句、換字", "ref": "scripts/backlog.mjs:120" }
+      ]
+    },
+    {
+      "id": "worth-it",
+      "rank": 2,
+      "quote": "不浪費token",
+      "plain": "每道檢查要划算(不浪費 token)",
+      "means": [
+        { "what": "每做完一批會記花了多少 token、多少用在產品", "ref": "governance/merge-points/ledger.json:3" },
+        { "what": "讀對話紀錄算每包花費、比派工預算", "ref": "scripts/agent-token-readback.mjs:2" }
+      ]
+    },
+    {
+      "id": "takeover",
+      "rank": 3,
+      "quote": "完美完整",
+      "plain": "機器接手後不能少做(給你看的東西)",
+      "means": [
+        { "what": "檢視頁由機器決定放哪些項目,不該看的不放", "ref": "scripts/user-review-page.mjs:14" }
+      ]
+    },
+    {
+      "id": "speed",
+      "rank": 4,
+      "quote": "盡可能地加速且最有效率",
+      "plain": "快、如期",
+      "means": [
+        { "what": "本機只跑改到的檢查", "ref": "scripts/ci-steps-for-changes.mjs:3" }
+      ]
+    },
+    {
+      "id": "ssot",
+      "rank": 5,
+      "quote": "確保SSOT的最佳實務",
+      "plain": "改一處,全部跟著改(SSOT)",
+      "means": [
+        { "what": "檢查寫明守哪條規則的哪一段,那段改一個字就亮紅燈", "ref": "scripts/lib/implements-trace.mjs:9" }
+      ]
+    },
+    {
+      "id": "self-improve",
+      "rank": 6,
+      "quote": "彷彿有腦袋一樣能夠自動自我迭代更新",
+      "plain": "自己會改進(有腦袋)",
+      "means": [
+        { "what": "每次發版前自動列出防線出問題,沒有待辦認領就不准合併", "ref": "infra/governance/release-workflow.json:50" }
+      ]
+    },
+    {
+      "id": "sustainable",
+      "rank": 7,
+      "quote": "可以自動永續發展",
+      "plain": "長久不變肥(自動永續)",
+      "means": [
+        { "what": "規則檔有行數上限、每季清一次", "ref": "AGENTS.md:42" },
+        { "what": "例外名單只准變短、都有到期日", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:165" }
+      ]
+    },
+    {
+      "id": "quality",
+      "rank": 8,
+      "quote": "確保產出品質",
+      "plain": "做出來的東西是對的(品質本體)",
+      "means": [
+        { "what": "出過的錯逐類列出,每類有故意弄壞會亮紅燈的檢查或 AI 稽核兜底", "ref": "scripts/lib/failure-class-coverage.mjs:1" }
+      ]
+    }
+  ],
+  "gaps": [
+    { "id": "G-01", "block": "no-miss", "plain": "沒有人每一版從你的目標往下重看一次", "backlog": ["BL-341"], "since": "0.1.0-beta.162" },
+    { "id": "G-02", "block": "no-miss", "plain": "你的話記在 AI 自己發現的項時不逐句對(21 項)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
+    { "id": "G-03", "block": "no-miss", "plain": "逐句的表合回後沒人回頭更新(10 列過期)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
+    { "id": "G-04", "block": "worth-it", "plain": "治理花費沒有上限", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
+    { "id": "G-05", "block": "worth-it", "plain": "每道檢查沒有「抓到幾次真問題、誤擋幾次、花多少」的帳", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
+    { "id": "G-06", "block": "worth-it", "plain": "回覆結束前的檢查判回覆用字,擋下沒留紀錄", "backlog": ["BL-330"], "since": "0.1.0-beta.162" },
+    { "id": "G-07", "block": "takeover", "plain": "機器接手時,原本的規範沒有逐條點過以後誰做", "backlog": ["BL-328"], "since": "0.1.0-beta.162" },
+    { "id": "G-08", "block": "speed", "plain": "只改一行文字也要等全套自動檢查", "backlog": ["BL-340"], "since": "0.1.0-beta.162" },
+    { "id": "G-09", "block": "speed", "plain": "「如期」沒有讀數(多久發一版、卡在哪)", "backlog": ["BL-313"], "since": "0.1.0-beta.162" },
+    { "id": "G-10", "block": "ssot", "plain": "沒判過的規則段,這次改到也不會被要求判", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-11", "block": "ssot", "plain": "一條規則只守了一半,看不出來", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-12", "block": "ssot", "plain": "技能的內容有沒有跟著規則走,沒量過", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-13", "block": "self-improve", "plain": "「你追問才查出」的次數沒有人數", "backlog": ["BL-341"], "since": "0.1.0-beta.162" },
+    { "id": "G-14", "block": "self-improve", "plain": "每一批是哪個模型核對的,沒有留在正式紀錄裡", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
+    { "id": "G-15", "block": "sustainable", "plain": "39 份例外名單的到期日是同一天,到時會一起卡住發版", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-16", "block": "sustainable", "plain": "腳本 720 支平放一層", "backlog": ["BL-315"], "since": "0.1.0-beta.162" },
+    { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支有 5 支是紅的", "backlog": ["BL-055", "BL-290", "BL-280", "BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-18", "block": "quality", "plain": "下游產品回報的問題沒有趨勢讀數", "backlog": ["BL-350"], "since": "0.1.0-beta.162" }
+  ],
+  "review": {
+    "version": "0.1.0-beta.162",
+    "date": "2026-12-08",
+    "model": "claude-fable-5-2",
+    "ref": "governance/planning/2026-12-08-goal-coverage-plan.md(這一版的目標拆解規劃;正式的每版核對 = 規劃第 3 段步驟 V,收尾另派,包名 goal-review)",
+    "gapsBefore": null,
+    "gapsAfter": 18,
+    "answers": {
+      "A": "有:161 的 3ab4dcf4 把檢視頁改由機器產生,管它的規則(白話、附圖、手機看得懂)沒有逐條點過以後誰做;唯一項 BL-328(規劃 2.A)",
+      "B": "結束前檢查 4 支登記、判回覆句子的至少 5 種(初判,只讀了檔頭);161 一個對話擋 53 次、誤擋多少沒量;唯一項 BL-330(規劃 2.B)",
+      "C": "沒有任何一道檢查有真擋 / 誤擋 / 花費的帳;161 合回點紀錄產品類 6.9% 與 0%,治理花費沒有上限;唯一項 BL-338(規劃 2.C)"
+    }
+  }
+}
