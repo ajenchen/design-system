@@ -1810,6 +1810,16 @@
       "key": "edit|lg|hug|t_select",
       "change": "BL-233 (scroll-area 1.4.1)",
       "reason": "BL-233 鎖檔維護把 @radix-ui/react-scroll-area 從 1.2.10 升到 1.4.1:可捲區裡包內容的那層 div 多了 role=\"presentation\"(1.4.1 dist/index.mjs:208;1.2.10 同一層 :130 沒有 role)。CI 47655181678 實測 class 0、像素 0,日誌列出的第一處差異只差 role,位置與大小不變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--subtask-move-product-rules",
+      "change": "BL-316",
+      "reason": "【BL-316】量測頁的已完成任務 SHOP-102「設計付款方式選單」(第 1 列;getRowCanDrag 回 false,data-table.stories.tsx:1973、2055)從「沒有 ⋯、沒有把手」改成 DS 自動補的 ⋯ 照畫(data-table.spec.md:660 (a)「DS 自動補的 ⋯ 照畫」;data-table-row-move-dialog.tsx:106 hasMoveItems 不再問 getRowCanDrag,data-table.tsx:4267–4269)、把手照掛(data-table.spec.md:656「把手照樣滑過出現、停用」;data-table.tsx:5687)。實量(合併基底 84eb821f 建置 → c41bc9cd 建置,同一台機器,標準密度):閘逐索引計 元素 389 → 400、幾何 247、class 180、style 96、像素 32 範圍 757,111,760,122;按標籤 / class / 路徑對齊後 389 個對上、多 11 個、少 0 個,對上的元素 class 0、style 0 差、位置變的 2 個 —— 其餘計數是插入後逐索引錯位。多的 11 個:① 第 1 列操作格的 ⋯(讀屏名「更多操作」,747,105,24×24;class 與其他 6 列的 ⋯ 相同)+ 圖示 svg 16×16 + 3 個 circle,包它的 span 寬 0 → 24(x 771 → 747);② 表頭操作格的隱形佔位(data-table.tsx:3840,visibility hidden)多一份同樣的 ⋯(5 個元素),那一份的外層 div 高 0 → 24(747,36.5 → 747,24.5),其他元素位置不變;③ 第 1 列把手的定位錨點 span(0×0、aria-hidden;其他 6 列原本就有),兩邊靜止畫面都沒有把手按鈕(滑過才出現)。像素 32 全在 ① 的圖示三個點裡(最大色差 217)。範例外層 div 多 data-lock-reason=\"product\"(data-table.stories.tsx:2042,閘不比屬性)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--subtask-move-product-rules",
+      "change": "BL-316",
+      "reason": "【BL-316】量測頁的已完成任務 SHOP-102「設計付款方式選單」(第 1 列;getRowCanDrag 回 false,data-table.stories.tsx:1973、2055)從「沒有 ⋯、沒有把手」改成 DS 自動補的 ⋯ 照畫(data-table.spec.md:660 (a)「DS 自動補的 ⋯ 照畫」;data-table-row-move-dialog.tsx:106 hasMoveItems 不再問 getRowCanDrag,data-table.tsx:4267–4269)、把手照掛(data-table.spec.md:656「把手照樣滑過出現、停用」;data-table.tsx:5687)。實量(合併基底 84eb821f 建置 → c41bc9cd 建置,同一台機器,寬鬆密度):閘逐索引計 元素 389 → 400、幾何 247、class 180、style 96、像素 32 範圍 757,131,760,142;按標籤 / class / 路徑對齊後 389 個對上、多 11 個、少 0 個,對上的元素 class 0、style 0 差、位置變的 2 個 —— 其餘計數是插入後逐索引錯位。多的 11 個:① 第 1 列操作格的 ⋯(讀屏名「更多操作」,747,125,24×24;class 與其他 6 列的 ⋯ 相同)+ 圖示 svg 16×16 + 3 個 circle,包它的 span 寬 0 → 24(x 771 → 747);② 表頭操作格的隱形佔位(data-table.tsx:3840,visibility hidden)多一份同樣的 ⋯(5 個元素),那一份的外層 div 高 0 → 24(747,40.5 → 747,28.5),其他元素位置不變;③ 第 1 列把手的定位錨點 span(0×0、aria-hidden;其他 6 列原本就有),兩邊靜止畫面都沒有把手按鈕(滑過才出現)。像素 32 全在 ① 的圖示三個點裡(最大色差 217)。範例外層 div 多 data-lock-reason=\"product\"(data-table.stories.tsx:2042,閘不比屬性)"
     }
   ],
   "rewrites": [
