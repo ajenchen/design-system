@@ -15,6 +15,7 @@ import {
   lastSkillRun, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
+  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
 } from './lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
 
@@ -83,6 +84,9 @@ const FINDING_CASES = [
   ['量不到(合回點)', { mergePoints: { ok: false, reason: '1 個合回 merge commit 不在任何一筆的涵蓋範圍', reading: '0123456789ab', findings: [], trend: [] } }, 'defense-health/unmeasured/merge-points/0123456789ab'],
   ['CI 時間餘裕', { ciHeadroom: { ok: true, near: [{ name: 'Verify static' }], trend: { flagged: [] } } }, 'defense-health/ci-headroom'],
   ['量不到(CI 時間餘裕)', { ciHeadroom: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/ci-headroom'],
+  ['目標缺口變多(BL-341 G2)', { frozenLists: [{ ok: true, file: 'governance/backlog/goal-coverage.json', grew: [{ file: 'governance/backlog/goal-coverage.json', list: 'gaps', before: 18, now: 19 }] }] }, 'defense-health/list-growth/gaps/19'],
+  ['這一版沒有覆蓋核對(BL-341 G2)', { goalCoverage: { ok: true, gaps: 18, baseGaps: 18, baseState: 'read', top: null, reviewerModel: 'claude-fable-5-2', reviewVersion: '0.1.0-beta.162', reviewModel: 'claude-fable-5-2', version: '0.1.0-beta.163', reviewDue: true } }, 'defense-health/goal-review/version-0.1.0-beta.163'],
+  ['量不到(目標缺口表)', { goalCoverage: { ok: false, reason: '讀不到' } }, 'defense-health/unmeasured/goal-coverage'],
 ]
 
 test('合併前停點(defenseMergeStop,BL-313):每一種發現 —— 沒人點名 → 停並指名鍵;未結待辦逐字寫了鍵 → 不停;已完成的不算;待辦讀不到 → 停', () => {
@@ -703,4 +707,64 @@ test('readDefenseHealth 實際順序(G5 / G8):失效類別與凍結名單在算 
   assert.ok(!proven.findings.some((item) => item.key.startsWith('defense-health/failure-class/')), '都有證明 → 停點裡沒有失效類別')
   const broken = read({ readFailureClasses: () => { throw new Error('讀不到 registry') } })
   assert.ok(broken.findings.some((item) => item.key === 'defense-health/unmeasured/failure-classes'), '讀失效類別丟錯 → 量不到,照樣點名')
+})
+
+test('目標缺口表(BL-341 G2):缺口 18 → 19 沒點名 → 停、點名 → 過;這一版沒有覆蓋核對 → 發現、有 → 無、檔讀不到 → 量不到;release:status 那一行', () => {
+  assert.ok(FROZEN_LIST_FILES.includes(GOAL_COVERAGE_FILE), '目標缺口表在只准縮的名單檔裡')
+  const table = (gaps, reviewVersion = '0.1.0-beta.162') => ({
+    reviewerModel: 'claude-fable-5-2',
+    blocks: [{ id: 'speed', rank: 4, plain: '快、如期' }, { id: 'no-miss', rank: 1, plain: '不用你追問' }],
+    gaps: Array.from({ length: gaps }, (_, index) => ({ id: `G-${String(index + 1).padStart(2, '0')}`, block: index < 3 ? 'no-miss' : 'speed' })),
+    review: { version: reviewVersion, model: 'claude-fable-5-2' },
+  })
+  // 18 → 19:frozenListGrowth 原樣數到 gaps 變長,鍵 list-growth/gaps/19
+  const growth = frozenListGrowth({ file: GOAL_COVERAGE_FILE, base: table(18), head: table(19) })
+  assert.deepEqual(growth.grew.map((item) => `${item.list} ${item.before}→${item.now}`), ['gaps 18→19'])
+  const grownHealth = fullHealth({ frozenLists: [growth] })
+  assert.deepEqual(stopOf(grownHealth).findings.map((item) => item.key), ['defense-health/list-growth/gaps/19'], '沒點名 → 停並指名')
+  assert.equal(stopOf(grownHealth, [...items, { id: 'BL-341', status: 'open', evidence: ['defense-health/list-growth/gaps/19'] }]).stop, false, '點名 → 過')
+  assert.deepEqual(frozenListGrowth({ file: GOAL_COVERAGE_FILE, base: table(18), head: table(17) }).grew, [], '變少不是發現')
+  // 版號:相符 → 無;不符 → goal-review/version-<版號>;版號讀不到 / 表讀不到 → 量不到(不當成有做)
+  const keysOf = (goalCoverage) => defenseFindings(fullHealth({ goalCoverage }), items).map((item) => item.key)
+  assert.deepEqual(keysOf(goalCoverageHealth({ head: table(18), base: table(18), version: '0.1.0-beta.162' })), [], '對照組:這一版做過')
+  assert.deepEqual(keysOf(goalCoverageHealth({ head: table(18), base: table(18), version: '0.1.0-beta.163' })), ['defense-health/goal-review/version-0.1.0-beta.163'])
+  assert.deepEqual(keysOf(goalCoverageHealth({ head: table(18), version: null })), ['defense-health/unmeasured/goal-review'])
+  assert.deepEqual(keysOf(goalCoverageHealth({ head: null, version: '0.1.0-beta.162' })), ['defense-health/unmeasured/goal-coverage'])
+  assert.deepEqual(keysOf(goalCoverageHealth({ head: { blocks: [] }, version: '0.1.0-beta.162' })), ['defense-health/unmeasured/goal-coverage'], '沒有 gaps 陣列 ≠ 0 個缺口')
+  // release:status 那一行(比輸出字串):N 個(origin/main M 個);最大的一塊 = rank 1
+  const line = (goalCoverage) => formatDefenseHealthLines({ schedules: null, goalCoverage }).find((text) => text.includes('目標缺口')) ?? ''
+  assert.equal(line(goalCoverageHealth({ head: table(18), base: table(18), version: '0.1.0-beta.162' })), '   ⓘ 目標缺口:18 個(origin/main 18 個);最大的一塊:不用你追問(3 個缺口);每版覆蓋核對:0.1.0-beta.162(claude-fable-5-2)')
+  assert.match(line(goalCoverageHealth({ head: table(19), base: table(18), version: '0.1.0-beta.162' })), /^ {3}🔴 目標缺口:19 個\(origin\/main 18 個\).*缺口變多,要點名/)
+  assert.match(line(goalCoverageHealth({ head: table(18), baseState: 'absent', version: '0.1.0-beta.162' })), /目標缺口:18 個\(origin\/main 還沒有這張表,算 0 個\)/)
+  assert.match(line(goalCoverageHealth({ head: table(18), base: table(18), version: '0.1.0-beta.163' })), /🔴 .*這一版 0\.1\.0-beta\.163 還沒做/)
+  assert.match(line(goalCoverageHealth({ head: null })), /⚠️ 目標缺口:量不到/)
+})
+
+test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/main 還沒有這個檔 → 從 0 算;origin/main 讀不到 → 量不到(BL-341 G2)', () => {
+  const printed = formatDefenseHealthLines({ schedules: null, frozenLists: [frozenListGrowth({ file: 'scripts/gate-reachability-baseline.json', base: { a: [1] }, head: { a: [1] } })] }).join('\n')
+  assert.match(printed, /凍結名單 scripts\/gate-reachability-baseline\.json:沒有一份比 origin\/main 長/)
+  assert.doesNotMatch(printed, /undefined/)
+  const batch = fakeBatch([[/ci\.yml\/runs/, { workflow_runs: [] }]])
+  const real = JSON.parse(readFileSync(new URL(`../${GOAL_COVERAGE_FILE}`, import.meta.url), 'utf8'))
+  const heads = { [GOAL_COVERAGE_FILE]: real, 'scripts/gate-reachability-baseline.json': { a: [1] } }
+  // origin/main 是 commit、ls-tree 沒有目標缺口表(這條分支新加)→ 從 0 算;baseline 讀得到
+  const gitNew = (args) => {
+    if (args[0] === 'show') return args[1].endsWith(GOAL_COVERAGE_FILE) ? { ok: false, stdout: '' } : { ok: true, stdout: JSON.stringify({ a: [1] }) }
+    if (args[0] === 'cat-file') return { ok: true, stdout: 'commit\n' }
+    return { ok: true, stdout: '' }
+  }
+  const fresh = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitNew, readFrozenList: (file) => heads[file], version: real.review.version })
+  const goalList = fresh.frozenLists.find((list) => list.file === GOAL_COVERAGE_FILE)
+  assert.equal(goalList.ok, true)
+  assert.ok(goalList.grew.some((item) => item.list === 'gaps' && item.before === 0 && item.now === real.gaps.length), '每一份從 0 算')
+  assert.deepEqual([fresh.goalCoverage.gaps, fresh.goalCoverage.baseGaps, fresh.goalCoverage.baseState], [real.gaps.length, 0, 'absent'])
+  assert.ok(fresh.findings.some((item) => item.key === `defense-health/list-growth/gaps/${real.gaps.length}`), '新加的缺口全部要點名')
+  assert.ok(!fresh.findings.some((item) => item.key.startsWith('defense-health/goal-review/')), '這一版有核對紀錄 → 沒有 goal-review 發現')
+  assert.match(formatDefenseHealthLines(fresh).join('\n'), new RegExp(`目標缺口:${real.gaps.length} 個\\(origin/main 還沒有這張表,算 0 個\\)`))
+  // 對照組:origin/main 本身讀不到(cat-file 不是 commit)→ 量不到,不當成新檔
+  const gitBlind = (args) => (args[0] === 'show' ? { ok: false, stdout: '' } : { ok: false, stdout: '' })
+  const blind = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitBlind, readFrozenList: (file) => heads[file], version: real.review.version })
+  assert.equal(blind.frozenLists.find((list) => list.file === GOAL_COVERAGE_FILE).ok, false)
+  assert.equal(blind.goalCoverage.baseState, 'unreadable')
+  assert.ok(blind.findings.some((item) => item.key === 'defense-health/unmeasured/frozen-lists'))
 })

@@ -169,8 +169,13 @@ export const DEFENSE_MERGE_STOP = 'defense-escalation-untracked'
 export const FINDING_KEY_PREFIX = 'defense-health/'
 /** 合回點紀錄(寫入者 = scripts/agent-token-readback.mjs --record,協調者合回步驟補必修數與 CI 第一次讀回)。 */
 export const MERGE_POINT_LEDGER = 'governance/merge-points/ledger.json'
-/** 凍結名單(只准縮;scripts/gate-reachability-invariant.mjs 寫)。這裡比 origin/main 那一份,名單變長 = 一項發現。 */
-export const FROZEN_LIST_FILES = ['scripts/gate-reachability-baseline.json']
+/** 目標缺口表(BL-341 規劃 2.0;規則與驗法 = governance/backlog/README.md「四個檔」、scripts/backlog.mjs goalCoverageProblems)。 */
+export const GOAL_COVERAGE_FILE = 'governance/backlog/goal-coverage.json'
+/**
+ * 凍結名單(只准縮)。這裡比 origin/main 那一份,名單變長 = 一項發現:gate-reachability baseline(scripts/gate-reachability-invariant.mjs 寫);
+ * 目標缺口表(缺口數只准縮、新增要點名 → 鍵 defense-health/list-growth/gaps/<數>;它的每個頂層欄位都會被數,新增一塊 blocks 也算變長)。
+ */
+export const FROZEN_LIST_FILES = ['scripts/gate-reachability-baseline.json', GOAL_COVERAGE_FILE]
 
 /**
  * 合回點趨勢(純函式;BL-313)。ledger = governance/merge-points/ledger.json 解析後的物件,讀不到 = null。
@@ -259,8 +264,10 @@ export function mergePointCovers(ledger, reachable) {
  * 每個陣列欄位比長度、物件欄位比 key 數;head 比 base 多 = 一項發現(名單「只准縮」由閘守新增,但同一個 PR 一起改名單檔就過得了閘 ——
  * 2026-12-07 目標覆蓋核對 G5:門檻名單 137 → 163、trace 新增兩份,沒有任何讀者)。
  */
-export function frozenListGrowth({ file, base, head }) {
-  if (!base || !head || typeof base !== 'object' || typeof head !== 'object') return { ok: false, reason: `讀不到 ${file} 在 origin/main 或這條分支的內容`, grew: [] }
+export function frozenListGrowth({ file, base, head, baseAbsent = false }) {
+  // baseAbsent = origin/main 讀得到、但還沒有這個檔(這條分支新加的名單檔):每一份從 0 算,不是「讀不到」(讀不到才是量不到)
+  if (baseAbsent) base = {}
+  if (!base || !head || typeof base !== 'object' || typeof head !== 'object') return { ok: false, file, reason: `讀不到 ${file} 在 origin/main 或這條分支的內容`, grew: [] }
   const size = (value) => (Array.isArray(value) ? value.length : value && typeof value === 'object' ? Object.keys(value).length : null)
   const grew = []
   for (const [name, value] of Object.entries(head)) {
@@ -269,7 +276,28 @@ export function frozenListGrowth({ file, base, head }) {
     const before = size(base[name]) ?? 0
     if (now > before) grew.push({ file, list: name, before, now })
   }
-  return { ok: true, grew }
+  // file 一併回傳:release:status 那一行印檔名(162 開工前印成「凍結名單 undefined」,BL-341 規劃 E7 末行)
+  return { ok: true, file, newOnBranch: Boolean(baseAbsent), grew }
+}
+
+/**
+ * 目標缺口表的讀數(純函式;BL-341 規劃 2.0)。head / base = 這條分支與 origin/main 的 goal-coverage.json 解析結果(讀不到 = null);
+ * baseState = 'read' | 'absent'(origin/main 還沒有這個檔 = 0 個)| 'unreadable';version = 這一版版號(package.json)。
+ * 缺口變多由凍結名單那一道(FROZEN_LIST_FILES)出發現;這裡出「這一版沒有覆蓋核對紀錄」(review.version ≠ 版號)與 release:status 那一行的讀數。
+ */
+export function goalCoverageHealth({ head, base = null, baseState = 'read', version = null }) {
+  if (!head || typeof head !== 'object' || !Array.isArray(head.gaps)) return { ok: false, reason: `讀不到 ${GOAL_COVERAGE_FILE}(或沒有 gaps 陣列)—— 不當成沒有缺口` }
+  const blocks = Array.isArray(head.blocks) ? head.blocks : []
+  const top = [...blocks].filter((block) => Number.isInteger(block?.rank)).sort((a, b) => a.rank - b.rank)[0] ?? null
+  const baseGaps = baseState === 'absent' ? 0 : Array.isArray(base?.gaps) ? base.gaps.length : null
+  const reviewVersion = typeof head.review?.version === 'string' ? head.review.version : null
+  return {
+    ok: true, gaps: head.gaps.length, baseGaps, baseState: baseGaps === null ? 'unreadable' : baseState,
+    top: top ? { id: top.id, plain: top.plain ?? top.id, gaps: head.gaps.filter((gap) => gap?.block === top.id).length } : null,
+    reviewerModel: typeof head.reviewerModel === 'string' ? head.reviewerModel : null,
+    reviewVersion, reviewModel: typeof head.review?.model === 'string' ? head.review.model : null,
+    version, reviewDue: version ? reviewVersion !== version : null,
+  }
 }
 
 /**
@@ -316,6 +344,13 @@ export function defenseFindings(health, backlogItems) {
     for (const list of lists || []) {
       if (!list.ok) push('unmeasured', U('frozen-lists'), list.reason)
       for (const item of list.grew || []) push('list-growth', `${FINDING_KEY_PREFIX}list-growth/${item.list}/${item.now}`, `凍結名單 ${item.file} 的 ${item.list} 變長:${item.before} → ${item.now}`)
+    }
+    // 目標缺口表(BL-341 規劃 2.0):讀不到 = 量不到;這一版沒有覆蓋核對紀錄 → goal-review/version-<版號>(版號讀不到 = 量不到,不當成有做)
+    const goal = health.goalCoverage
+    if (goal !== undefined) {
+      if (!goal?.ok) push('unmeasured', U('goal-coverage'), `目標缺口表:${goal?.reason || '沒有讀回'}`)
+      else if (!goal.version) push('unmeasured', U('goal-review'), '這一版的版號讀不到,判不了每版覆蓋核對做了沒(不當成有做)')
+      else if (goal.reviewDue) push('goal-review', `${FINDING_KEY_PREFIX}goal-review/version-${goal.version}`, `目標缺口表最近一次覆蓋核對是 ${goal.reviewVersion ?? '(沒有)'},這一版 ${goal.version} 還沒做 —— 推最後一輪前派 reviewerModel(${goal.reviewerModel ?? '沒寫'})跑,包名 goal-review,結果寫回 review 與 gaps`)
     }
     const merges = health.mergePoints
     if (!merges?.ok) push('unmeasured', U(`merge-points/${merges?.reading || 'unread'}`), merges?.reason || '合回點紀錄沒有讀回')
@@ -666,7 +701,18 @@ export function formatDefenseHealthLines(health) {
   for (const list of health?.frozenLists || []) {
     if (!list.ok) lines.push(`   ⚠️ 凍結名單:量不到(${list.reason})`)
     else if (!list.grew.length) lines.push(`   ⓘ 凍結名單 ${list.file}:沒有一份比 origin/main 長`)
+    else if (list.newOnBranch) lines.push(`   ⓘ 凍結名單 ${list.file}:origin/main 還沒有這個檔,每一份從 0 算`)
     for (const item of list.grew || []) lines.push(`   🔴 凍結名單 ${item.file} 的 ${item.list}:${item.before} → ${item.now}(變長)`)
+  }
+  const goal = health?.goalCoverage
+  if (goal !== undefined) {
+    if (!goal?.ok) lines.push(`   ⚠️ 目標缺口:量不到(${goal?.reason || '沒有讀回'})`)
+    else {
+      const baseText = goal.baseState === 'absent' ? 'origin/main 還沒有這張表,算 0 個' : goal.baseGaps === null ? 'origin/main 量不到' : `origin/main ${goal.baseGaps} 個`
+      const grew = Number.isInteger(goal.baseGaps) && goal.gaps > goal.baseGaps
+      lines.push(`   ${grew || goal.reviewDue !== false ? '🔴' : 'ⓘ'} 目標缺口:${goal.gaps} 個(${baseText});最大的一塊:${goal.top ? `${goal.top.plain}(${goal.top.gaps} 個缺口)` : '量不到'};` +
+        `每版覆蓋核對:${goal.reviewVersion ?? '沒有紀錄'}${goal.reviewModel ? `(${goal.reviewModel})` : ''}${goal.reviewDue ? ` —— 這一版 ${goal.version} 還沒做` : goal.reviewDue === null ? ' —— 版號讀不到,判不了' : ''}${grew ? ' —— 缺口變多,要點名(只准縮)' : ''}`)
+    }
   }
   const merges = health?.mergePoints
   if (!merges?.ok) lines.push(`   ⚠️ 合回點趨勢:量不到(${merges?.reason || '沒有讀回'})`)
@@ -789,15 +835,27 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.humanRowsDeclared = humanRows.length
   health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun })
   try { health.thresholds = thresholdLedger() } catch (error) { health.thresholds = { state: 'unreadable', reason: error.message } }
-  // 凍結名單:這條分支那一份 vs origin/main 那一份(git show;讀不到 = 量不到)
-  health.frozenLists = FROZEN_LIST_FILES.map((file) => {
-    const baseText = git(['show', `origin/main:${file}`])
+  // 凍結名單:這條分支那一份 vs origin/main 那一份(git show;讀不到 = 量不到)。origin/main 讀得到(cat-file 是 commit)但 ls-tree 沒有這個檔
+  // = 這條分支新加的名單檔(absent,從 0 算);其餘 git 失敗都是 unreadable(量不到),不當成 0
+  const pairs = new Map()
+  const listPair = (file) => {
+    if (pairs.has(file)) return pairs.get(file)
+    const shown = git(['show', `origin/main:${file}`])
     let base = null
+    let baseState = 'unreadable'
+    if (shown?.ok) { try { base = JSON.parse(shown.stdout); baseState = 'read' } catch { base = null } }
+    else if (String(git(['cat-file', '-t', 'origin/main'])?.stdout ?? '').trim() === 'commit') {
+      const tree = git(['ls-tree', '--name-only', 'origin/main', '--', file])
+      if (tree?.ok && !String(tree.stdout ?? '').trim()) baseState = 'absent'
+    }
     let head = null
-    try { base = baseText?.ok ? JSON.parse(baseText.stdout) : null } catch { base = null }
     try { head = readFrozenList(file) } catch { head = null }
-    return frozenListGrowth({ file, base, head })
-  })
+    const pair = { base, head, baseState }
+    pairs.set(file, pair)
+    return pair
+  }
+  health.frozenLists = FROZEN_LIST_FILES.map((file) => { const { base, head, baseState } = listPair(file); return frozenListGrowth({ file, base, head, baseAbsent: baseState === 'absent' }) })
+  { const { base, head, baseState } = listPair(GOAL_COVERAGE_FILE); health.goalCoverage = goalCoverageHealth({ head, base, baseState, version }) }
   let ledger = null
   try { ledger = readMergeLedger() } catch { ledger = null }
   const headSha = git(['rev-parse', 'HEAD'])
