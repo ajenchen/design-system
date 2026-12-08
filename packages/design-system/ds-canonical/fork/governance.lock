@@ -1247,7 +1247,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "84f024c02f91baf62cdc20f3246cf4b57bc68ceecda9611e878e391b6861ab07",
+      "sha256": "e05a601926dfd0c7e4cc15a505d969fee46c448c0ac67e050e742b472c0a1791",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1455,7 +1455,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "d00f7c7058faff89aa2edd051c3e78cb5aa1ac428924c1e29884980bc6304c2a",
+      "sha256": "939284a76307cabd2b84b3bf9508aab43a5a6a14eca33b6ba59e97873a8e8b0e",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

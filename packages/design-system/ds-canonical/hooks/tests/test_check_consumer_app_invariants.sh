@@ -84,6 +84,56 @@ else
   fail=1
 fi
 
+# BL-153 r4:登記過的共用層的 story 不得冒用 Apps/<名>(命名空間待 user 定名,現在只有這條最低防線);
+# 命名空間定了以後只改 hook 裡 SHARED_STORY_TITLE_PREFIX 一行 —— 三個候選各用一份改了那一行的複本跑兩面。
+shared_r4() { # $1 = hook, $2 = title, $3 = 額外的一行(可空)
+  local payload
+  payload=$(jq -nc --arg title "$2" --arg extra "$3" --arg q "'" \
+    '{tool_name:"Write",tool_input:{file_path:"packages/ui/src/Badge.stories.tsx",content:($extra + "export default { title: " + $q + $title + $q + " }\n")}}')
+  set +e
+  printf '%s' "$payload" | (cd "$SHARED_PROJECT" && GOVERNANCE_PROJECT_DIR="$SHARED_PROJECT" bash "$1") \
+    >"$FAULT_DIR/r4.stdout" 2>"$FAULT_DIR/r4.stderr"
+  rc=$?
+  set -e
+}
+expect_r4() { # $1 = 期望 rc, $2 = 說明
+  local ok=0
+  if [ "$rc" -eq 0 ] && [ "$1" -eq 0 ] && [ ! -s "$FAULT_DIR/r4.stderr" ] && [ ! -s "$FAULT_DIR/r4.stdout" ]; then ok=1; fi
+  if [ "$rc" -eq 2 ] && [ "$1" -eq 2 ] && grep -qF 'SHARED LAYER STORY TITLE BLOCKER' "$FAULT_DIR/r4.stderr"; then ok=1; fi
+  if [ "$ok" -eq 1 ]; then
+    echo "PASS: $2"
+  else
+    echo "SUB-FAIL: $2 (exit $rc;$(head -c 300 "$FAULT_DIR/r4.stderr"))"
+    fail=1
+  fi
+}
+shared_r4 "$REAL_HOOK" 'Apps/billing/Badge' ''
+expect_r4 2 "r4: registered shared layer story titled Apps/billing/… blocks"
+if ! grep -qF 'packages/ui' "$FAULT_DIR/r4.stderr"; then echo "SUB-FAIL: r4 shared-layer block does not name packages/ui"; fail=1; fi
+shared_r4 "$REAL_HOOK" 'Shared/ui/Badge' ''
+expect_r4 0 "r4: namespace not decided yet → any title that does not start with Apps/ passes"
+shared_r4 "$REAL_HOOK" 'Apps/billing/Badge' '// @app-story-title-skip: migrated from apps/billing, moves next release
+'
+expect_r4 0 "r4: escape marker still applies to shared-layer stories"
+mv "$SHARED_PROJECT/governance/shared-workspaces.json" "$FAULT_DIR/shared-workspaces.json.off"
+shared_r4 "$REAL_HOOK" 'Apps/billing/Badge' ''
+expect_r4 0 "r4 control: unregistered packages/ui story is out of scope"
+mv "$FAULT_DIR/shared-workspaces.json.off" "$SHARED_PROJECT/governance/shared-workspaces.json"
+for _option in 'Packages/{name}/|Packages/ui/Badge|Shared/ui/Badge' '{name}/|ui/Badge|Packages/ui/Badge' 'Shared/{name}/|Shared/ui/Badge|ui/Badge'; do
+  _prefix=${_option%%|*}; _rest=${_option#*|}; _good=${_rest%%|*}; _bad=${_rest#*|}
+  awk -v line="SHARED_STORY_TITLE_PREFIX='$_prefix'" '$0 == "SHARED_STORY_TITLE_PREFIX='"''"'" { print line; next } { print }' \
+    "$DIR/../check_consumer_app_invariants.sh" >"$FAULT_DIR/check_r4_option.sh"
+  if ! grep -qxF "SHARED_STORY_TITLE_PREFIX='$_prefix'" "$FAULT_DIR/check_r4_option.sh"; then
+    echo "SUB-FAIL: r4 option $_prefix could not be wired with one line"; fail=1; continue
+  fi
+  shared_r4 "$FAULT_DIR/check_r4_option.sh" "$_good" ''
+  expect_r4 0 "r4 option $_prefix: $_good passes"
+  shared_r4 "$FAULT_DIR/check_r4_option.sh" "$_bad" ''
+  expect_r4 2 "r4 option $_prefix: $_bad blocks"
+  shared_r4 "$FAULT_DIR/check_r4_option.sh" 'Apps/billing/Badge' ''
+  expect_r4 2 "r4 option $_prefix: Apps/billing/… still blocks"
+done
+
 # Full-file provider replays can be much larger than a pipe buffer.  Keep the
 # first match at byte zero so a producer | grep -q implementation reliably
 # exercises the SIGPIPE/raw-stderr failure class this regression guards.

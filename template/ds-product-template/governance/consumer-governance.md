@@ -86,7 +86,9 @@ registered in the product-owned `governance/shared-workspaces.json`:
   by `@product/<name>`. A reasoned exemption is `// @workspace-boundary-allow: <reason>` on that line or
   the line above.
 - The replayed content checks cover registered shared layers like app code, and each shared layer has
-  its own exemption quota (Reasoned exemptions) that does not count toward any app.
+  its own exemption quota (Reasoned exemptions) that does not count toward any app. The app story title
+  rule (`Apps/<name>/…`) does not apply to them; a shared-layer story title must not start with `Apps/`
+  (the shared-layer namespace is not fixed yet).
 - Storybook and Tailwind configuration stay product-owned: to show shared-layer stories and generate
   their classes, add the layer to `.storybook/main.ts` `stories` and an `@source` for it in
   `.storybook/storybook.css` and in each importing app's CSS entry.
