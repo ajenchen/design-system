@@ -10279,7 +10279,7 @@
       "id": "BL-361",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "header-avatar-spec-provenance-and-benchmark-inaccurate",
       "valueGate": "①",
       "title": "header-canonical.spec.md「4.5 Chrome header avatar SSOT」出處與對照不實:寫「per user directive」,實為 AI 建議、user 採納;「Polaris … chrome header 皆固定 24px」與原始碼不符(Polaris TopBar 使用者選單 Avatar md = 28px),其餘幾家數字沒附出處",
@@ -10287,9 +10287,27 @@
       "evidence": [
         "user 2026-12-08 問(逐字):「另外 header的avatar 和logo的尺寸也不隨著density lg有所變化的原因是？好奇這種尺寸的ｈｅａｄｅｒ,世界級的設計大概都會用多大的avatar?」",
         "實量(本機 Storybook,AppShell「主標頭」範例,1440 寬):標頭高 標準 48 / 寬鬆 56;切換側欄鈕 28 / 32;品牌圖與帳號頭像 24 / 24",
-        "出處:git 96995f6d(2026-05-21)commit 訊息記的 user 原話是方向核可與「都照你建議做」,要修的是寬鬆密度下側欄收合時 logo 偏左 8px;「不隨密度變」是 AI 提案內容"
+        "出處:git 96995f6d(2026-05-21)commit 訊息記的 user 原話是方向核可與「都照你建議做」,要修的是寬鬆密度下側欄收合時 logo 偏左 8px;「不隨密度變」是 AI 提案內容",
+        "0.1.0-beta.162 hdravatar(wip/hdravatar 92721a48 + b1cd534f + 5df1d724):header-canonical.spec.md「4.5 Chrome header avatar SSOT」:78 標題出處改「2026-05-21 AI 建議、user 採納」;:81 逐字引 96995f6d 記的「我覺得A方向對」「都照你建議做」、寫明「不隨密度變」是 AI 提案內容,並記 user 2026-12-08 定兩種密度(標頭 48 / 56)品牌圖與帳號頭像都維持 24(user 原話逐字 + 協調者判讀:12:06 句末問號讀為定案、「都維持」的範圍;user 看過的對照寫成當時實際看到的三家頭像尺寸,標頭高 12-09 才補查);:82 世界級對照換成三家原始碼逐行出處,拿掉沒有出處的五家與 @benchmark-unverified 撤回標記;第 100 行以後行號不動(calendar-toolbar.tsx 引 :100)。header-canonical.css 檔頭抄來的「5-DS 共識」改指回規格 4.5。check_sidebar_avatar_canonical.sh 加 @implements-reviewed(理由用「」引出段落改了的字:舊版「per user directive」、新版「AI 建議、user 採納」「頭像不跟:兩種密度都是 24」)、重蓋 sha(判定不用改),governance:generate 重生 fork 複本與鎖檔",
+        "出處逐行(2026-12-09 實作者讀原檔):Atlassian @atlaskit/navigation-system 7.2.1(npm tarball 與 unpkg 同檔)dist/es2019/ui/top-nav-items/profile.js 第 14–18 行 Avatar size \"small\";@atlaskit/avatar 25.11.0 dist/es2019/constants.js 第 1–3 行 small: 24(navigation-system 依賴 ^25.11.0);dist/es2019/ui/page-layout/top-nav/top-nav.js 第 50–51 行(第 100–101 行同式)頂列預設 48、全高側欄加 platform_dst_nav4_top_nav_increase_height 時 56。Polaris 13.9.5(tag @shopify/polaris@13.9.5 = Shopify/polaris-react-archive commit b0a13b7a)polaris-react/src/components/TopBar/components/UserMenu/UserMenu.tsx L80–L81 size=\"md\"、Avatar/Avatar.module.css L5 --pc-avatar-md-size: 28px、AppProvider/global.css L41 --pg-top-bar-height: 56px、TopBar/TopBar.module.css L4 height: var(--pg-top-bar-height);npm 建置檔為 1.75rem / 3.5rem。Ant Design Pro-layout 7.22.6(npm gitHead = ant-design/pro-components 9b4b8f28)packages/layout/src/components/GlobalHeader/ActionsContent.tsx L32 size={28}(npm es/components/GlobalHeader/ActionsContent.js 第 44–46 行)、GlobalHeader/style.ts L17 heightLayoutHeader || 56",
+        "benchmark-citation 兩面對照(同一支判定 analyzeText):修前原文拿掉撤回標記 → 該段缺 Polaris / Atlassian / Notion / Figma / Linear / GitHub / Slack 七家來源;修後 0 段;修後各拿掉一家的連結 → 分別紅 partial 缺 Polaris / Atlassian / Ant Design",
+        "user 2026-12-08T12:17 問(逐字,問句):「這樣不是滑上去的時候顏色很容易黏到旁邊的元件嗎」—— 針對協調者提的「頭像滑過底色範圍放大到跟切換側欄鈕一樣」;協調者撤回、維持現狀。這是協調者的撤回,不是 user 原話決定;規格 4.5 不寫這一條",
+        "0.1.0-beta.162 規格核對(hdravatar,wip/hdravatar b1cd534f;核對者 Claude Opus 5.5;work-process 第 2 點,不是 independent review):--brief 全文與 user 2026-12-08 11:51 / 12:06 原話逐句、逐子句判定全部做到,0 必修(報告 notes/b162/reports/review-hdravatar.md)。header-canonical.spec.md 4.5 世界級對照的數字逐行回原檔核過:Atlassian @atlaskit/navigation-system 7.2.1 profile.js 第 14–18 行 size \"small\"、@atlaskit/avatar 25.11.0 constants.js 第 1–3 行 small: 24(畫出來的寬高 avatar-content.compiled.css 也是 24px)、top-nav.js 第 50–51 行預設 48、全高側欄加加高開關時 56(npm tarball sha1 與 registry 相符,unpkg 三檔與 tarball 逐位元相同);Polaris tag @shopify/polaris@13.9.5 → commit b0a13b7a:UserMenu.tsx L80–L81 size=\"md\"、Avatar.module.css L5 28px、AppProvider/global.css L41 56px、TopBar.module.css L4 讀它(建置檔 1.75rem / 3.5rem,全檔各只定義一次);Ant Design pro-layout 7.22.6(gitHead 9b4b8f28)ActionsContent.tsx L32 size={28}、GlobalHeader/style.ts L17 heightLayoutHeader || 56。規格引的 user 原話與協調者對話紀錄 11:23 / 11:51 / 12:06 逐字相符(原訊息的換行寫成空白)。calendar-toolbar.tsx:97 引的 header-canonical.spec.md:100 仍是「5. Title typography」的同一行(89b84eac 與 b1cd534f 第 96–104 行逐位元相同、全檔同為 339 行)。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162",
+      "source": [
+        {
+          "date": "2026-12-08",
+          "quote": "我上面應該說錯了 ,density 改為lg 確實不應該自動把 sidebar尺寸調整為 size=lg,⏎照你建議維持原狀才會讓sidebar元件視覺跟其他元件是匹配的⏎⏎目前desnsity的字體大小都不會變對吧？然後其實logo的尺寸跟目前其後方的字體大小是比較匹配的,所以好像不應該變大，如果字體是不變的話⏎⏎而 avatar 感覺要不就是取決於logo大小要不就是取決於按鈕大小？如此視覺才會比較平衡？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-08T11:51(回應協調者對 evidence 第一條問句的說明;前半講側欄尺寸 —— 維持現狀,sidebar.spec.md「Row size 跟 density 的差別」已寫兩者獨立,不改;後半講標頭 logo 與頭像,含問句)"
+        },
+        {
+          "date": "2026-12-08",
+          "quote": "我覺得 avatar 在48px header用24px比較美觀也比較不會讓重點失焦⏎所以可能都維持24px比較好？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-08T12:06(只取第一段,後段「此外,我們 table 表格…」是另一題;句末問號,協調者讀為定案:標頭品牌圖與帳號頭像在標準 / 寬鬆兩種密度都維持 24;落地 header-canonical.spec.md 4.5)"
+        }
+      ]
     },
     {
       "id": "BL-362",
