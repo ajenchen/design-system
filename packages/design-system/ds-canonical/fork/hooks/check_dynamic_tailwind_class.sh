@@ -19,6 +19,11 @@ source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
   exit 70
 }
+# 產品登記過的共用層(BL-153)的判定住 lib/_provider_paths.sh governance_in_shared_workspace
+source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: shared-workspace resolver unavailable\n' >&2
+  exit 70
+}
 set -euo pipefail
 governance_hook_load_input
 governance_hook_require_commands grep sed
@@ -32,6 +37,7 @@ content=$(printf '%s' "$INPUT" | jq -r '.tool_input.content // .tool_input.new_s
 case "$fp" in *.tsx|*.ts) ;; *) exit 0 ;; esac
 case "$fp" in
   *packages/design-system/src/*.tsx|*packages/design-system/src/*.ts|*apps/*/src/*.tsx|*apps/*/src/*.ts) ;;
+  *packages/*/src/*) governance_in_shared_workspace "$fp" || exit 0 ;;
   *) exit 0 ;;
 esac
 [ -z "$content" ] && exit 0

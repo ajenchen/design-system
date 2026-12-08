@@ -1,3 +1,4 @@
+#!/bin/bash
 # shellcheck shell=bash
 # 結束前檢查(Stop)唯一的擋下出口(BL-330;governance/planning/2026-12-08-goal-coverage-plan.md 2.B 做法 1)。
 #

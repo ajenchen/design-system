@@ -490,6 +490,34 @@ run_hook "Write" "$CONSUMER" "content" '// @anatomy-rationale:
 // 這支 anatomy 只有兩個零件,理由寫在下一行'
 expect_pass "Q6e. -rationale 家族是多行說明開頭,不算空理由 → 放行"
 
+# ── S-series(2026-12-06,BL-153):產品登記過的共用層 packages/<名>(governance/shared-workspaces.json)──────────
+# 共用層的檔同 app 一樣算產品碼(每檔額度 + 自己一份 repo 額度,計數根 = 那個 packages/<名>);app 的計數根是 apps/<名>,
+# 不含共用層。對照組:沒登記的 packages/<名> 不在範圍(與修前相同)。
+SHARED_FILE="$TMP_DIR/packages/ui/src/Toolbar.tsx"
+mkdir -p "$TMP_DIR/packages/ui/src" "$TMP_DIR/governance"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_not_block "S0. 沒有登記檔:packages/ui 不在範圍(對照組,與修前相同)"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_block "S1. 登記過的共用層:同一份 3 種標記照每檔額度擋" "$BLOCK_NEEDLE"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"extra":true}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_not_block "S2. 登記檔形狀不對 → hook 視同沒有共用層(由 governance:check 擋登記檔)"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+i=1
+while [ "$i" -le 11 ]; do
+  printf '// @ds-misuse-allow: seeded shared reason %s\n' "$i" > "$TMP_DIR/packages/ui/src/seed$i.tsx"
+  i=$((i + 1))
+done
+seed_app alpha 3
+run_hook "Write" "$SHARED_FILE" "content" '<div /> // @ds-misuse-allow: ui'
+expect_block "S3. 共用層存量 11 ≥ 額度:計數根 = packages/ui,指名它" "ESCAPE-MARKER-REPO-RATCHET"
+case "$STDERR_TEXT" in *"packages/ui escape marker 存量已 11"*) PASS=$((PASS + 1)); echo "  PASS  S3b. 訊息指名 packages/ui 與它自己的存量";;
+  *) FAIL=$((FAIL + 1)); FAILED_TESTS="$FAILED_TESTS\n  - S3b"; echo "  FAIL  S3b. 訊息沒指名 packages/ui:$STDERR_TEXT";; esac
+run_hook "Write" "$TMP_DIR/apps/alpha/src/new.tsx" "content" '<div /> // @ds-misuse-allow: alpha'
+expect_not_block "S4. app 的計數根 apps/alpha 不含共用層的 11 個(alpha 3 + 1 < 額度)"
+rm -rf "$TMP_DIR/packages" "$TMP_DIR/governance" "$TMP_DIR/apps"; mkdir -p "$TMP_DIR/apps/template/src"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

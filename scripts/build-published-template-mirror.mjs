@@ -98,6 +98,7 @@ const ALLOWLIST = [
   'scripts/lib/verified-exact-npm-runtime.mjs',
   'scripts/lib/governance-dependency-bootstrap.mjs',
   'scripts/lib/npm-registry-mirror.mjs', // BL-217:bootstrap / npm runtime / governance-check 的下載來源解析
+  'scripts/lib/product-workspaces.mjs', // BL-153:governance-check / consumer-source-harness 的 workspace 版圖與匯入邊界
   'scripts/lib/worktree-fingerprint.mjs',
   'scripts/lib/workspace-post-create.mjs',
   'scripts/setup-governance.mjs',

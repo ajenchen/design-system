@@ -43,6 +43,14 @@ import {
   isRegistryTarballForPolicy,
   readNpmRegistryPolicy,
 } from './lib/npm-registry-mirror.mjs'
+// BL-153:產品 workspace 版圖(apps/* 與登記過的共用層 packages/<名稱>)與跨 app 匯入邊界唯一判定處;corpus 也出貨同一支
+//(consumer/lib/product-workspaces.mjs),consumer-source-harness 讀同一份判定。
+import {
+  PRODUCT_SHARED_WORKSPACES_PATH,
+  WORKSPACE_BOUNDARY_ESCAPE,
+  scanWorkspaceBoundaries,
+  sharedWorkspaceLayout,
+} from './lib/product-workspaces.mjs'
 // This checker is also shipped as the standalone `consumer/governance-check.mjs` corpus entry,
 // where repository managed files have not necessarily been materialized yet. Keep the exact
 // comparator dependency-free at this bootstrap boundary.
@@ -528,11 +536,16 @@ if (
 // Otherwise source-controlled paths such as apps/template/src/build/evil.ts or a nested
 // node_modules/.codex/config.toml could evade both replay and discovery merely by choosing a
 // generated-looking directory name. The only workspace output roots trusted here are direct
-// children of the protected apps/* workspaces used by the base-owned consumer source harness.
-const canonicalWorkspacePatterns = ['apps/*']
-if (JSON.stringify(pkg?.workspaces) !== JSON.stringify(canonicalWorkspacePatterns)) {
-  add('GOV-CONTENT-001', 'BLOCKER', `consumer workspaces must equal the protected roots:${canonicalWorkspacePatterns.join(',')}`)
+// children of the protected apps/* workspaces and of the registered shared layers (BL-153) used by
+// the base-owned consumer source harness.
+// BL-153:共用層 = 產品自有 governance/shared-workspaces.json 登記過的 packages/<名稱>;沒登記 → workspaces 照舊只能是 apps/*。
+const productWorkspaceLayout = sharedWorkspaceLayout(repo, pkg?.workspaces)
+const canonicalWorkspacePatterns = productWorkspaceLayout.expectedWorkspaces
+if (productWorkspaceLayout.workspacesProblem) {
+  add('GOV-CONTENT-001', 'BLOCKER', `consumer workspaces must equal the protected roots:${canonicalWorkspacePatterns.join(',')}`, productWorkspaceLayout.workspacesProblem)
 }
+for (const problem of productWorkspaceLayout.problems) add('GOV-WORKSPACE-001', 'BLOCKER', problem)
+const sharedWorkspaceRoots = productWorkspaceLayout.shared.map((path) => join(repo, path))
 const canonicalScanRoots = [repo]
 const appsRoot = join(repo, 'apps')
 if (!repositoryPathIsSafe(appsRoot) || !pathEntryExists(appsRoot) || !lstatSync(appsRoot).isDirectory()) {
@@ -553,6 +566,7 @@ if (!repositoryPathIsSafe(appsRoot) || !pathEntryExists(appsRoot) || !lstatSync(
     canonicalScanRoots.push(workspace)
   }
 }
+canonicalScanRoots.push(...sharedWorkspaceRoots)
 // 清單正本 scripts/lib/consumer-output-roots.mjs(本檔以單一檔出貨、不 import;逐字相同由 scripts/test-setup-governance.mjs 守)
 const generatedOutputNames = ['node_modules', 'dist', 'build', 'coverage', 'storybook-static', '.next', '.turbo', '.cache', '.vite']
 canonicalOutputRoots.add(resolve(repo, '.git'))
@@ -599,6 +613,8 @@ canonicalReplayExcludedFiles.add(resolve(repo, CONTENT_DEBT_BASELINE_PATH))
 canonicalReplayExcludedFiles.add(resolve(repo, 'governance/a11y-debt-baseline.json'))
 // 產品待辦正本(2026-12-01,BL-066):是資料、由下方「DS 待辦與暫時做法」驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
+// 共用層登記檔(BL-153):是資料、由上方 GOV-WORKSPACE-001 驗,同理不當產品原始碼重播。
+canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_SHARED_WORKSPACES_PATH))
 
 if (bom) {
   if (bom.schemaVersion !== 1 || bom.role !== 'template-consumer' || bom.generatedBy !== 'scripts/build-fork-governance.mjs') {
@@ -626,29 +642,33 @@ for (const [name, lockKey] of [['@qijenchen/design-system', 'designSystem'], ['@
 // lock 裡也不得有任何巢狀的第二份(不論版號:兩份同版也是兩個模組實例)。
 const governedWorkspacePackages = ['@qijenchen/design-system', '@qijenchen/storybook-config']
 const workspaceDependencySections = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
+// BL-153:登記過的共用層(packages/<名稱>)同樣是 workspace,同一條規則。
+const versionGovernedWorkspaces = []
 if (repositoryPathIsSafe(appsRoot) && pathEntryExists(appsRoot) && lstatSync(appsRoot).isDirectory()) {
-  for (const name of readdirSync(appsRoot).sort()) {
-    const workspaceManifest = join(appsRoot, name, 'package.json')
-    if (!isRegularFile(workspaceManifest)) continue
-    let workspacePackage
-    try {
-      workspacePackage = JSON.parse(readFileSync(workspaceManifest, 'utf8'))
-    } catch (error) {
-      add('GOV-WORKSPACE-VERSION-001', 'BLOCKER', `apps/${name}/package.json is not valid JSON`, error.message)
-      continue
-    }
-    for (const section of workspaceDependencySections) {
-      for (const packageName of governedWorkspacePackages) {
-        const declared = workspacePackage?.[section]?.[packageName]
-        if (declared === undefined) continue
-        const rootVersion = deps[packageName]
-        if (declared !== rootVersion) {
-          add(
-            'GOV-WORKSPACE-VERSION-001',
-            'BLOCKER',
-            `apps/${name}/package.json ${section}.${packageName}=${declared} differs from the root declaration ${rootVersion || 'missing'}; the app would install its own copy. Run npm run sync:workspace-dependencies -- --set ${rootVersion || '<root version>'} and reinstall.`,
-          )
-        }
+  for (const name of readdirSync(appsRoot).sort()) versionGovernedWorkspaces.push(`apps/${name}`)
+}
+versionGovernedWorkspaces.push(...productWorkspaceLayout.shared)
+for (const workspacePath of versionGovernedWorkspaces) {
+  const workspaceManifest = join(repo, workspacePath, 'package.json')
+  if (!isRegularFile(workspaceManifest)) continue
+  let workspacePackage
+  try {
+    workspacePackage = JSON.parse(readFileSync(workspaceManifest, 'utf8'))
+  } catch (error) {
+    add('GOV-WORKSPACE-VERSION-001', 'BLOCKER', `${workspacePath}/package.json is not valid JSON`, error.message)
+    continue
+  }
+  for (const section of workspaceDependencySections) {
+    for (const packageName of governedWorkspacePackages) {
+      const declared = workspacePackage?.[section]?.[packageName]
+      if (declared === undefined) continue
+      const rootVersion = deps[packageName]
+      if (declared !== rootVersion) {
+        add(
+          'GOV-WORKSPACE-VERSION-001',
+          'BLOCKER',
+          `${workspacePath}/package.json ${section}.${packageName}=${declared} differs from the root declaration ${rootVersion || 'missing'}; the ${workspacePath.startsWith('apps/') ? 'app' : 'shared layer'} would install its own copy. Run npm run sync:workspace-dependencies -- --set ${rootVersion || '<root version>'} and reinstall.`,
+        )
       }
     }
   }
@@ -662,6 +682,30 @@ for (const [entryPath, entry] of Object.entries(packageLock?.packages || {})) {
       'BLOCKER',
       `package-lock.json nests a second ${packageName}@${entry?.version || 'unknown'} at ${entryPath}; ${entryPath.slice(0, -suffix.length)} resolves that copy instead of the root ${deps[packageName] || 'missing'}`,
     )
+  }
+}
+
+// BL-153:跨 app 匯入邊界(判定正本 scripts/lib/product-workspaces.mjs)。app 不得匯入別的 app、共用層不得匯入任何 app;
+// app → 共用層、共用層 → 共用層可以。建置輸出與 node_modules 不掃(同上方重播排除);讀不到 / 太大的檔照擋(沒讀到 ≠ 沒越界)。
+if (repositoryRootSafe) {
+  const boundaryWorkspaces = [
+    ...canonicalScanRoots.filter((root) => root !== repo && !sharedWorkspaceRoots.includes(root))
+      .map((root) => ({ path: relative(repo, root).replaceAll('\\', '/'), kind: 'app' })),
+    ...productWorkspaceLayout.shared.map((path) => ({ path, kind: 'shared' })),
+  ]
+  const boundaryScan = scanWorkspaceBoundaries(repo, boundaryWorkspaces, {
+    isExcludedDirectory: (absolute) => canonicalReplayExcludedRoots.has(resolve(absolute)),
+    maxFileBytes: maxReplaySourceBytes,
+  })
+  for (const violation of boundaryScan.violations) {
+    add(
+      'GOV-WORKSPACE-BOUNDARY-001',
+      'BLOCKER',
+      `${violation.file}:${violation.line} imports '${violation.specifier}' across the workspace boundary (${violation.from} -> ${violation.to}): ${violation.reason}. A reasoned exemption is a comment on that line or the line above: // ${WORKSPACE_BOUNDARY_ESCAPE} <reason>`,
+    )
+  }
+  for (const entry of boundaryScan.unreadable) {
+    add('GOV-WORKSPACE-BOUNDARY-001', 'BLOCKER', `workspace source could not be read for the import boundary check:${entry}`)
   }
 }
 
@@ -2622,8 +2666,10 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
   // content-debt-baseline.json:產品自有的內容欠債基準(2026-11-26),固定住處,形狀與 digest 由下方內容重播前驗證。
   // a11y-debt-baseline.json:產品自有的 a11y 欠債清單(2026-11-30,BL-101),形狀與 digest 由 audit-consumer-a11y.mjs 驗。
   // npm-registry.json:產品自有、可省略的下載來源設定(BL-217),形狀由 scripts/lib/npm-registry-mirror.mjs 驗(上方 GOV-NPM-REGISTRY-001)。
+  // shared-workspaces.json:產品自有、可省略的共用層登記(BL-153),形狀由 scripts/lib/product-workspaces.mjs 驗(上方 GOV-WORKSPACE-001)。
   const fixedGovernanceEntryNames = new Set([
     'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'lock.json', 'lock.schema.json', 'npm-registry.json', 'overlay.md',
+    'shared-workspaces.json',
   ])
   const directGovernanceDataName = /^[a-z0-9][a-z0-9._-]*\.json$/
   const authenticatedManagedGovernanceEntries = []

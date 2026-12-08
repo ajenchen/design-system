@@ -81,6 +81,9 @@ case "$FILE" in *.tsx|*.ts) ;; *) exit 0 ;; esac
 #   IS_DS=packages/design-system/src tsx/ts → 只跑 justification gate(DS 有大量 legit exception,不套數量上限避免誤殺)
 IS_CONSUMER=0; IS_DS=0
 if governance_hook_grep_q 'escape-marker consumer scope matcher failed' "$FILE" -qE '/(apps|consumer)/.*\.(tsx|ts)$'; then IS_CONSUMER=1; fi
+# 產品登記過的共用層(BL-153,governance/shared-workspaces.json;判定住 lib/_provider_paths.sh)同 app 一樣算產品碼
+EDIT_SHARED=$(governance_shared_workspace_for_path "$FILE")
+[ -n "$EDIT_SHARED" ] && IS_CONSUMER=1
 if governance_hook_grep_q 'escape-marker DS scope matcher failed' "$FILE" -qE 'packages/design-system/src/.*\.(tsx|ts)$'; then IS_DS=1; fi
 if [ "$IS_CONSUMER" -eq 0 ] && [ "$IS_DS" -eq 0 ]; then exit 0; fi
 
@@ -246,7 +249,16 @@ EOF
         governance_hook_integrity_fail 'escape-marker app scan root is a symlink'
       fi
     fi
-    if [ "$SCAN_ROOT" != "$APPS_ROOT" ] && [ ! -e "$SCAN_ROOT" ]; then
+    # 編輯檔在登記過的共用層(BL-153)→ 計數根 = 那個 packages/<name>,自己一份額度;app 的計數根是 apps/<name>,
+    # 本來就不含共用層(「B1 的計數一併排除共用層」)。
+    if [ -n "$EDIT_SHARED" ]; then
+      SCAN_ROOT="$PROJECT_ROOT/$EDIT_SHARED"
+      SCAN_LABEL="$EDIT_SHARED"
+      if [ -L "$SCAN_ROOT" ]; then
+        governance_hook_integrity_fail 'escape-marker shared-layer scan root is a symlink'
+      fi
+    fi
+    if [ -z "$EDIT_SHARED" ] && [ "$SCAN_ROOT" != "$APPS_ROOT" ] && [ ! -e "$SCAN_ROOT" ]; then
       # apps/<x> 還不存在 → 退回整個 apps/ 計數(必修 1 擇一:不 fail closed)。理由:新 app 由 npm run create-app 先建好
       # 資料夾,不存在只剩手動第一筆或路徑異常;以前這裡把存量當 0 = ratchet 整個關掉。退回全 apps 計數讓 ratchet 不關、
       # 最壞是多擋一次並指名 apps/**;fail closed 會把合法的第一筆報成「儀器失效」,訊息不實。

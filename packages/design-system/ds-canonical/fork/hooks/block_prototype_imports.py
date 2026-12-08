@@ -179,6 +179,36 @@ def collect_file_paths(tool_input):
 REPLAY_PATH_SUFFIXES = (".ts", ".tsx")
 
 
+SHARED_WORKSPACES_REGISTRY = "governance/shared-workspaces.json"
+SHARED_WORKSPACE_ENTRY = re.compile(r"^packages/[a-z0-9][a-z0-9._-]*$")
+
+
+def registered_shared_workspaces():
+    # 產品登記過的共用層(BL-153):與 hooks/lib/_provider_paths.sh governance_shared_workspace_for_path 讀同一份登記、
+    # 同一個形狀判定;沒有登記檔、是連結或形狀不對 → 視同沒有共用層(登記檔壞了由 governance:check 擋)。
+    if not PROJECT_ROOT:
+        return set()
+    path = os.path.join(PROJECT_ROOT, SHARED_WORKSPACES_REGISTRY)
+    try:
+        if os.path.islink(path) or not os.path.isfile(path):
+            return set()
+        with open(path, encoding="utf-8") as handle:
+            value = json.load(handle)
+    except (OSError, ValueError):
+        return set()
+    if not isinstance(value, dict) or sorted(value) != ["schemaVersion", "sharedWorkspaces"]:
+        return set()
+    version = value["schemaVersion"]
+    if isinstance(version, bool) or not isinstance(version, (int, float)) or version != 1:
+        return set()
+    entries = value["sharedWorkspaces"]
+    if not isinstance(entries, list) or not all(isinstance(entry, str) and SHARED_WORKSPACE_ENTRY.match(entry) for entry in entries):
+        return set()
+    if len(set(entries)) != len(entries):
+        return set()
+    return set(entries)
+
+
 def should_check(path):
     normalized = path.replace("\\", "/").removeprefix("./")
     if normalized.startswith("../") or normalized.startswith("/"):
@@ -187,9 +217,13 @@ def should_check(path):
         source_relative = normalized[len("src/"):]
     else:
         match = re.match(r"^apps/[^/]+/src/(.+)$", normalized)
-        if not match:
+        shared = re.match(r"^(packages/[^/]+)/src/(.+)$", normalized)
+        if match:
+            source_relative = match.group(1)
+        elif shared and shared.group(1) in registered_shared_workspaces():
+            source_relative = shared.group(2)
+        else:
             return False
-        source_relative = match.group(1)
     if source_relative.startswith("explorations/"):
         return False
     return normalized.endswith(REPLAY_PATH_SUFFIXES)

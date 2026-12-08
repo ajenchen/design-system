@@ -1085,7 +1085,9 @@ if [ -n "$LAST_ASSISTANT" ]; then
       (.message.content? // "") | if type == "string" then . elif type == "array" then ([.[]? | select(type == "object" and .type? == "text") | .text? // empty] | join("\n")) else "" end' 2>/dev/null) \
       || ASK_ROUTE_USER_TEXT=""
   fi
-  ASK_ROUTE_OUT=$(printf '%s' "$LAST_ASSISTANT" | node -- "$HOOK_DIR/lib/ask-route.mjs" --root "$ASK_ROUTE_ROOT" --user-text-fd 3 3<<< "$ASK_ROUTE_USER_TEXT" 2>/dev/null)
+  # 經環境變數交進去:Harness 守門不准 node 呼叫後面接任何 < 轉向(分不出是不是從 stdin 讀程式碼),fd 3 的 here-string 會被當成 stdin 程式碼擋下
+  export ASK_ROUTE_USER_TEXT
+  ASK_ROUTE_OUT=$(printf '%s' "$LAST_ASSISTANT" | node -- "$HOOK_DIR/lib/ask-route.mjs" --root "$ASK_ROUTE_ROOT" --user-text-env ASK_ROUTE_USER_TEXT 2>/dev/null)
   ASK_ROUTE_RC=$?
   case "$ASK_ROUTE_RC" in
     0) ;;

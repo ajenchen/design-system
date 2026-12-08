@@ -1971,6 +1971,13 @@ const SPRINT_TASK_COLUMNS_PINNED = [
 
 /** 產品規則量測頁(BL-257):已完成的任務鎖定、不能搬 */
 const sprintTaskCanDrag = (task: SprintTask) => task.status !== 'done'
+/** 產品規則量測頁(BL-316):鎖定的列為什麼不能搬 —— 停用把手的 Tooltip、⋯ 停用搬移項念這一句 */
+const sprintTaskDragDisabledReason = () => '已完成的任務不能移動,要調整請先重新開啟'
+/**
+ * 產品規則量測頁(BL-316):鎖定原因由誰給。`product` = 傳 getRowDragDisabledReason;`default` = 不傳,念表格預設
+ * (`labels.rowDragDisabledReason`)。閘以網址 `&args=lockReason:default` 切換(data-table-invariants T11)
+ */
+type SprintLockReason = 'product' | 'default'
 /** 產品規則量測頁(BL-257):播報與「移到…」念工作項目編號 */
 const sprintTaskName = (task: SprintTask) => task.id
 /** 產品規則量測頁(BL-257):寫回要等伺服器;「撰寫結帳流程端對端測試」剛被別人改過 → 伺服器拒絕(版本衝突) */
@@ -1991,10 +1998,10 @@ type SprintMoveMenu = keyof typeof SPRINT_MOVE_MENUS
 /**
  * `twoLevels` = 這個團隊的「子任務底下不能再有子任務」規則(傳給 canDropRow);量測頁關掉它,只剩 DS 自己擋的結構(自己 / 子孫 / 原位)。
  * `long` = 長清單、表格有高度上限(虛擬捲動)、編號欄釘在左邊、狀態欄釘在右邊(量測頁)
- * `productRules` = 產品規則量測頁(BL-257):已完成的鎖定(getRowCanDrag)、念編號(getRowName)、寫回等伺服器且可能失敗(onRowMove 回 Promise)、
- *   放到不能放的列上方跳提示(onRowDropRejected)
+ * `productRules` = 產品規則量測頁(BL-257):已完成的鎖定(getRowCanDrag;BL-316 起把手與 ⋯ 搬移項停用、帶原因 getRowDragDisabledReason)、
+ *   念編號(getRowName)、寫回等伺服器且可能失敗(onRowMove 回 Promise)、放到不能放的列上方跳提示(onRowDropRejected)
  */
-function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = false, moveMenu = 'all' }: { twoLevels?: boolean; long?: boolean; productRules?: boolean; moveMenu?: SprintMoveMenu }) {
+function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = false, moveMenu = 'all', lockReason = 'product' }: { twoLevels?: boolean; long?: boolean; productRules?: boolean; moveMenu?: SprintMoveMenu; lockReason?: SprintLockReason }) {
   const [tasks, setTasks] = React.useState<SprintTask[]>(long ? SPRINT_TASKS_LONG : SPRINT_TASKS)
   const [expanded, setExpanded] = React.useState<ExpandedState>(long ? true : { 'SHOP-101': true })
   // 產品規則量測頁的提示:寫回失敗 = error(動作沒成功),放到不能放的地方 = warning(說明規則)
@@ -2032,7 +2039,7 @@ function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = fal
   }
   return (
     // 提示與表格之間 = tight(同一塊的說明與內容);只有產品規則量測頁有提示,其餘維持原本的單層外框
-    <div className={productRules ? 'flex max-w-3xl flex-col gap-[var(--layout-space-tight)]' : 'max-w-3xl'} data-move-menu={productRules ? moveMenu : undefined}>
+    <div className={productRules ? 'flex max-w-3xl flex-col gap-[var(--layout-space-tight)]' : 'max-w-3xl'} data-move-menu={productRules ? moveMenu : undefined} data-lock-reason={productRules ? lockReason : undefined}>
       {notice && <div data-row-move-notice=""><Alert variant={notice.variant} title={notice.text} dismissible={false} /></div>}
       <DataTable
         columns={long ? SPRINT_TASK_COLUMNS_PINNED : SPRINT_TASK_COLUMNS}
@@ -2046,6 +2053,7 @@ function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = fal
         canDropRow={twoLevels ? canDropRow : undefined}
         onRowMove={productRules ? saveRowMove : handleRowMove}
         getRowCanDrag={productRules ? sprintTaskCanDrag : undefined}
+        getRowDragDisabledReason={productRules && lockReason === 'product' ? sprintTaskDragDisabledReason : undefined}
         getRowName={productRules ? sprintTaskName : undefined}
         onRowDropRejected={productRules ? rejectDrop : undefined}
         rowMoveActions={SPRINT_MOVE_MENUS[moveMenu]}
@@ -2081,15 +2089,23 @@ export const SubtaskMoveUnrestricted: Story = {
   render: () => <SprintTaskMoveDemo twoLevels={false} />,
 }
 
-// 量測頁(data-table-invariants T11–T15;2026-12-06 BL-257):產品自己的規則 —— 已完成的任務鎖定(沒有把手、沒有 ⋯ 搬移項)、
-// 播報與「移到…」念編號、寫回等伺服器 300ms 且 SHOP-104 會被拒絕(版本衝突:不念「已移動」、順序不變)、放到判斷回呼擋下的列上方跳提示;
-// `moveMenu` = 列 ⋯ 放哪幾個搬移項(rowMoveActions,T15 以網址參數切換;預設 all = 不傳)
+// 量測頁(data-table-invariants T11–T15;2026-12-06 BL-257):產品自己的規則 —— 已完成的任務鎖定(BL-316 起:把手滑過出現但停用、
+// 滑上去說原因;⋯ 搬移項照列、停用、帶同一句原因)、播報與「移到…」念編號、寫回等伺服器 300ms 且 SHOP-104 會被拒絕
+// (版本衝突:不念「已移動」、順序不變)、放到判斷回呼擋下的列上方跳提示;
+// `moveMenu` = 列 ⋯ 放哪幾個搬移項(rowMoveActions,T15 以網址參數切換;預設 all = 不傳);
+// `lockReason` = 鎖定原因由產品給或用表格預設(T11 以網址參數切換;預設 product)
 export const SubtaskMoveProductRules: Story = {
   name: '任務與子任務 × 搬移:產品規則(量測頁)',
   tags: ['test-only'],
-  args: { moveMenu: 'all' },
-  argTypes: { moveMenu: { control: 'select', options: Object.keys(SPRINT_MOVE_MENUS), description: '列 ⋯ 放哪幾個搬移項(DataTable rowMoveActions)' } },
-  render: (args) => <SprintTaskMoveDemo productRules moveMenu={(args as { moveMenu: SprintMoveMenu }).moveMenu} />,
+  args: { moveMenu: 'all', lockReason: 'product' },
+  argTypes: {
+    moveMenu: { control: 'select', options: Object.keys(SPRINT_MOVE_MENUS), description: '列 ⋯ 放哪幾個搬移項(DataTable rowMoveActions)' },
+    lockReason: { control: 'select', options: ['product', 'default'], description: '鎖定原因:產品給(getRowDragDisabledReason)/ 表格預設(labels.rowDragDisabledReason)' },
+  },
+  render: (args) => {
+    const { moveMenu, lockReason } = args as { moveMenu: SprintMoveMenu; lockReason: SprintLockReason }
+    return <SprintTaskMoveDemo productRules moveMenu={moveMenu} lockReason={lockReason} />
+  },
 }
 
 // 「移到…」對話框開著的畫面(截圖 / a11y 閘用;M15):點「串接新版金流 API」的 ⋯ → 移到…

@@ -405,6 +405,8 @@ const MANAGED_FILE_SOURCES = {
   'scripts/lib/governance-dependency-bootstrap.mjs': join(ROOT, 'scripts/lib/governance-dependency-bootstrap.mjs'),
   // BL-217:下載來源(官方或產品 repo 提交的鏡像)唯一解析處;bootstrap / npm runtime / governance-check 都 import 它。
   'scripts/lib/npm-registry-mirror.mjs': join(ROOT, 'scripts/lib/npm-registry-mirror.mjs'),
+  // BL-153:產品 workspace 版圖(登記過的共用層)與跨 app 匯入邊界唯一判定處;governance-check / consumer-source-harness 都 import 它。
+  'scripts/lib/product-workspaces.mjs': join(ROOT, 'scripts/lib/product-workspaces.mjs'),
   'scripts/lib/verified-exact-npm-runtime.mjs': join(ROOT, 'scripts/lib/verified-exact-npm-runtime.mjs'),
   'scripts/lib/worktree-fingerprint.mjs': join(ROOT, 'scripts/lib/worktree-fingerprint.mjs'),
   'scripts/lib/workspace-post-create.mjs': join(ROOT, 'scripts/lib/workspace-post-create.mjs'),
@@ -1805,6 +1807,18 @@ export function buildCorpus({
     file: 'consumer/lib/npm-registry-mirror.mjs',
     sha256: createHash('sha256').update(npmRegistryMirrorBody).digest('hex'),
     source: 'scripts/lib/npm-registry-mirror.mjs',
+  })
+  // 已安裝的 checker 同樣 import ./lib/product-workspaces.mjs(BL-153:登記過的共用層 packages/<名稱> 與跨 app 匯入邊界),
+  // 所以這支也隨 corpus 出貨、進 lock;漏了它,已安裝的 checker 在 import 階段就壞。
+  const productWorkspacesBody = readFileSync(assertRegularSource(
+    join(ROOT, 'scripts/lib/product-workspaces.mjs'),
+    'product workspace layout policy',
+  ))
+  writeFileSync(join(corpusConsumerDir, 'lib/product-workspaces.mjs'), productWorkspacesBody, { mode: 0o444 })
+  lockEntries.push({
+    file: 'consumer/lib/product-workspaces.mjs',
+    sha256: createHash('sha256').update(productWorkspacesBody).digest('hex'),
+    source: 'scripts/lib/product-workspaces.mjs',
   })
 
   // Every file whose digest is enforced by the immutable consumer BOM must also be shipped as an
