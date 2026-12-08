@@ -289,6 +289,8 @@ const DEFAULT_LABELS: CalendarLabels = {
   // 2026-12-08 起訖拆成兩欄(BL-353):「時間」一欄 → 「開始」「結束」兩欄【字 AI 推導:DatePicker.Range 兩端的預設讀屏名「開始日期 / 結束日期」的前兩字,date-picker.tsx DEFAULT_LABELS】
   detailStart: '開始',
   detailEnd: '結束',
+  // 結束改成比開始早時結束欄下方的錯誤說明(2026-12-08 BL-353;form-validation.spec.md 紅框之外必有文字訊息)【字 AI 推導】
+  detailEndBeforeStart: '結束不能早於開始',
   detailAllDay: '全天',
   detailLocation: '地點',
   detailLocationPlaceholder: '加上地點…',

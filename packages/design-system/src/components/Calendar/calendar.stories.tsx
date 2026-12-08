@@ -695,7 +695,7 @@ export const TasksAndMeetingsMixedDetail: Story = {
     docs: {
       description: {
         story:
-          '專案的月曆同時放任務(畫在截止日那一天)與會議。點會議開月曆內建的詳情,地點、說明就地改;點任務由產品自己處理 —— 這裡開產品的任務對話框(標準的 Dialog,真實產品會放完整的任務內容與子任務)。哪一筆交給產品由產品依事件的類型決定(`shouldOpenDetail` 回 false 的那幾筆改發 `onEventClick`)。只想在內建詳情裡換幾個欄位時不必自己開,見「任務用內建詳情」。',
+          '專案的月曆同時放任務(畫在截止日那一天)與會議。點會議開月曆內建的詳情,地點、說明就地改;點任務由產品自己處理 —— 這裡開產品的任務對話框(標準的 Dialog,真實產品會放完整的任務內容與子任務)。哪一筆交給產品由產品依事件的類型決定。只想在內建詳情裡換幾個欄位時不必自己開,見「任務用內建詳情」。',
       },
     },
   },
@@ -1249,8 +1249,10 @@ function TicketTile({ event }: { event: CalendarEvent }) {
   return (
     // @layout-space-magic-ok: 事件方塊內部的微間距(元件內部不對外的微幾何,layoutSpace.spec.md「刻意固定值 OK」micro 列);4 = 內建事件方塊的間距與左右內距
     <span className={cn('flex h-full w-full min-w-0 items-center gap-1 rounded-[inherit] px-1 text-body', !event.readOnly && 'hover:bg-neutral-hover')}>
-      <Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag>
-      <span className="min-w-0 truncate"><span className="text-fg-secondary">{ticket.key}</span> {event.title}</span>
+      {/* 優先度與工單編號不縮(格子窄時先截標題,P1 / OPS-142 要完整看得到) */}
+      <span className="shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>
+      <span className="shrink-0 text-fg-secondary tabular-nums">{ticket.key}</span>
+      <span className="min-w-0 truncate text-foreground">{event.title}</span>
     </span>
   )
 }
@@ -1412,7 +1414,7 @@ export const EnglishUiPlatformDateFormat: Story = {
     docs: {
       description: {
         story:
-          '英文介面的產品,平台規定日期一律寫成 2026/07/15、時間 24 小時。月份標題與星期照 `locale="en-US"` 排英文;詳情開始 / 結束兩欄的日期段改用產品給 DatePicker 的同一份設定 `eventDateFormat={{ locale: \'en-US\', format }}` —— `format` 是寫成 2026/07/15 的函式,只管日期段;時間段照 `eventTimeFormat`,日期與時間之間的字、區間連接字照英文語系。點「Design review」:時間欄是「2026/07/15, 10:30 – 11:30」;跨日的全天事件(Team offsite)是「2026/07/08 – 2026/07/09」,編輯時的 DatePicker.Range 也是英文語系,整個畫面沒有中文。右上「New event」的對話框裡,日期欄位是同一份設定的 DatePicker,兩邊寫法一樣。拿掉 `eventDateFormat`(控制面板)= 日期段跟 `locale` 走,en-US「07/15/2026, 10:30 – 11:30」。',
+          '英文介面的產品,平台規定日期一律寫成 2026/07/15、時間 24 小時。月份標題與星期照 `locale="en-US"` 排英文;詳情開始 / 結束兩欄的日期段改用產品給 DatePicker 的同一份設定 `eventDateFormat={{ locale: \'en-US\', format }}` —— `format` 是寫成 2026/07/15 的函式,只管日期段;時間段照 `eventTimeFormat`,日期與時間之間的字照英文語系。點「Design review」:開始欄是「2026/07/15, 10:30」、結束欄是「2026/07/15, 11:30」;跨日的全天事件(Team offsite)開始欄是「2026/07/08」、結束欄是「2026/07/09」,編輯時的 DatePicker 也是英文語系,整個畫面沒有中文。右上「New event」的對話框裡,日期欄位是同一份設定的 DatePicker,兩邊寫法一樣。拿掉 `eventDateFormat`(控制面板)= 日期段跟 `locale` 走,en-US 開始欄「07/15/2026, 10:30」。',
       },
     },
   },
@@ -1608,6 +1610,7 @@ const ENGLISH_LABELS: CalendarLabels = {
   detailTitle: 'Title',
   detailStart: 'Start',
   detailEnd: 'End',
+  detailEndBeforeStart: 'End can’t be before start',
   detailAllDay: 'All day',
   detailLocation: 'Location',
   detailLocationPlaceholder: 'Add location…',

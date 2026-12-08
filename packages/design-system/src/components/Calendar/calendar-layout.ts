@@ -625,7 +625,7 @@ export function rangeToTimePatch(range: CalendarDetailRange, allDay: boolean): C
 // ── 詳情的「開始」「結束」兩欄(2026-12-08 BL-353;calendar.spec.md「事件詳情浮層」內文欄位「開始 / 結束」)──────────────
 // 起訖拆成兩欄後,每一欄各自提交一端(2026-12-08 前是一個 DatePicker.Range 兩端一起選)。另一端怎麼跟【AI 推導】:
 // - 改開始 = 整筆移過去、長度不變(結束跟著移)—— 只改開始不動結束,往後移就得先改結束、再改開始,而且中間會出現開始晚於結束的值;
-// - 改結束 = 只改結束;早於開始 = 不交回(回 null,欄位回到原值;同 DatePicker.Range「順序不合不可選」,結束欄的日曆另把開始日之前畫成不可選)。
+// - 改結束 = 只改結束;早於開始 = 回 null(不交回;詳情用它判斷「留在編輯中、結束欄標錯」,calendar-event-detail.tsx;結束欄的日曆另把開始日之前畫成不可選)。
 // 長度用牆上時間算(日曆日 + 一天裡的分鐘),不用毫秒差 —— 日光節約那天也是原本的幾點到幾點(本檔「逐日計算一律用日曆日」)。
 
 const minutesOfDay = (date: Date) => date.getHours() * 60 + date.getMinutes()

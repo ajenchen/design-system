@@ -142,6 +142,7 @@ export const EN_US_LABELS = {
     detailDescription: 'Description',
     detailDescriptionPlaceholder: 'Add description…',
     detailEnd: 'End',
+    detailEndBeforeStart: 'End can’t be before start',
     detailLocation: 'Location',
     detailLocationPlaceholder: 'Add location…',
     detailStart: 'Start',

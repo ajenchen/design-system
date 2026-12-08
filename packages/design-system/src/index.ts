@@ -163,6 +163,7 @@ export type {
   CalendarDateNavigatorProps,
   CalendarEvent,
   CalendarEventDetail,
+  CalendarEventDetailField,
   CalendarEventPatch,
   CalendarEventSegment,
   CalendarEventSource,

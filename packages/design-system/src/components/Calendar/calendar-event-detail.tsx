@@ -8,7 +8,7 @@ import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/
 import { Switch } from '@/design-system/components/Switch/switch'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
-import type { FieldSize } from '@/design-system/components/Field/field-context'
+import { useFieldContext, type FieldSize } from '@/design-system/components/Field/field-context'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 import { endChangePatch, parseEventDate, startChangePatch } from './calendar-layout'
 
@@ -60,14 +60,14 @@ export interface CalendarEventPatch {
 }
 
 /**
- * 內建詳情的欄位(calendar.spec.md「事件詳情浮層」內文欄位;`eventDetail.fields` 挑要哪幾個):
- * `'title'` 標題(可改時才有)/ `'time'` 開始與結束兩欄 / `'allDay'` 全天(可改時才有)/ `'location'` 地點 / `'description'` 說明 /
+ * 內建詳情的欄位(calendar.spec.md「事件詳情浮層」內文欄位;`eventDetail.fields` 挑要哪幾個)。值 = 本元件既有的欄位名(`data-calendar-detail-field`):
+ * `'title'` 標題(可改時才有)/ `'start'` 開始 / `'end'` 結束 / `'allDay'` 全天(可改時才有)/ `'location'` 地點 / `'description'` 說明 /
  * `'category'` 類別(有傳 `categories` 才有)。
  */
-export type CalendarEventDetailField = 'title' | 'time' | 'allDay' | 'location' | 'description' | 'category'
+export type CalendarEventDetailField = 'title' | 'start' | 'end' | 'allDay' | 'location' | 'description' | 'category'
 
 /** 預設 = 全部內建欄位(`eventDetail.fields` 沒傳時;順序 = 畫面上由上而下的順序,calendar.spec.md「事件詳情浮層」欄位順序) */
-const CALENDAR_EVENT_DETAIL_FIELDS: readonly CalendarEventDetailField[] = ['title', 'time', 'allDay', 'location', 'description', 'category']
+const CALENDAR_EVENT_DETAIL_FIELDS: readonly CalendarEventDetailField[] = ['title', 'start', 'end', 'allDay', 'location', 'description', 'category']
 
 /** 事件方塊的第一種選項(calendar.spec.md「日期格與事件方塊:可點或唯讀」):內建詳情浮層 */
 export interface CalendarEventDetail<E = unknown> {
@@ -79,8 +79,8 @@ export interface CalendarEventDetail<E = unknown> {
   actions?: (event: E) => React.ReactNode
   /**
    * 這一筆要顯示哪幾個內建欄位(2026-12-08 BL-353;calendar.spec.md「事件詳情浮層」挑欄位):回傳的清單只決定「有哪幾欄」,
-   * 順序照規格固定(標題 → 開始 / 結束 → 全天 → 地點 → 說明 → 類別 → `renderExtra`);各欄自己的規則照舊(只能看時不列標題與全天、空的不列、
-   * 沒傳 `categories` 沒有類別)。不傳或回 `undefined` = 全部內建欄位(= 2026-12-08 前的畫面);回 `[]` = 一個內建欄位都不要(只剩 `renderExtra`)。
+   * 順序照規格固定(標題 → 開始 → 結束 → 全天 → 地點 → 說明 → 類別 → `renderExtra`);各欄自己的規則照舊(只能看時不列標題與全天、空的不列、
+   * 沒傳 `categories` 沒有類別)。不傳或回 `undefined` = 全部內建欄位;回 `[]` = 一個內建欄位都不要(只剩 `renderExtra`)。
    * 每次打開詳情問一次,同一個月曆裡會議與任務可以不同(例:任務只留 `['title', 'description']`,截止日 / 負責人 / 狀態用 `renderExtra` 放;會議回 `undefined`)。
    */
   fields?: (event: E) => readonly CalendarEventDetailField[] | undefined
@@ -99,6 +99,8 @@ export interface CalendarEventDetailLabels {
   /** 詳情各欄的標籤(看得見的字,也是該欄的名稱;calendar.spec.md「事件詳情浮層」內文欄位)。開始 / 結束 = 2026-12-08 起訖拆成兩欄(BL-353;之前是一欄 `detailTime`「時間」) */
   detailStart: string
   detailEnd: string
+  /** 「結束」改成比開始早時,結束欄下方的錯誤說明(2026-12-08 BL-353;留在編輯中、結束欄標錯,form-validation.spec.md「兩層驗證」) */
+  detailEndBeforeStart: string
   detailAllDay: string
   detailLocation: string
   /** 地點空著時的佔位字(可編輯時) */
@@ -249,6 +251,20 @@ const isEditableOf = <E,>(detail: CalendarEventDetail<E>, entry: CalendarEventDe
  * 「全天」是自己一個 Field、Switch 直接切換【Q5(定)】,只能看時不畫【ALLDAY-VIEW(定)】。可改時第一欄是「標題」,只能看時不列【DT-TITLE(定)】。
  * 只能看時空欄位不列【AI 推導】。有哪幾欄另由產品的 `eventDetail.fields(event)` 挑(BL-353;順序不變,`renderExtra` 恆在最後、同一個 FieldGroup)。
  */
+/**
+ * 把編輯中的錯誤說明交給外層 Field 的錯誤區畫(同 LinkInput 的 `registerControlError`:畫法同 `<FieldError>`、id = Field 的 errorId,
+ * DatePicker `error` 時 `aria-errormessage` 接它);離開編輯(提交 / Esc / 點外面)= 這個元件卸載 = 收回,檢視態不留錯誤。
+ */
+function FieldErrorReport({ message }: { message: string | null }) {
+  const register = useFieldContext()?.registerControlError
+  React.useEffect(() => {
+    if (!register || message == null) return
+    register(message)
+    return () => register(null)
+  }, [register, message])
+  return null
+}
+
 function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readFormat, dateFormat, onChange, onToggleAllDay }: Omit<CalendarEventDetailPopoverProps<E>, 'anchor' | 'onClose' | 'isSwitchPress' | 'onCloseAutoFocus'> & { entry: CalendarEventDetailEntry<E> }) {
   const editable = isEditableOf(detail, entry)
   const { event, allDay, range } = entry
@@ -277,7 +293,9 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
           value={which === 'start' ? range[0] : range[1]}
           label={label}
           editable={editable}
-          // 改開始 = 整筆移過去、長度不變;改結束 = 只改結束,早於開始不交回(欄位回到原值)。全天的結束日「含」→ end「不含」在 calendar-layout.ts 換算
+          // 改開始 = 整筆移過去、長度不變;改結束 = 只改結束。全天的結束日「含」→ end「不含」在 calendar-layout.ts 換算。
+          // 早於開始:編輯中按「確定」不提交、留在編輯中標錯(下方 renderEdit);仍帶著它離開(點外面)= InlineEdit 照常結算,這裡不交回
+          // (inline-edit.spec.md「驗證」:在 onCommit 做值檢查,reject 時可不呼叫真正的資料更新)
           onCommit={(next) => {
             const patch = which === 'start' ? startChangePatch(range, allDay, next) : endChangePatch(range, allDay, next)
             if (patch) onChange(patch)
@@ -288,26 +306,36 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
           )}
           // 編輯:一個 DatePicker,有時段時加 showTime(date-picker.spec.md:69;showTime 預設要按「確定」才交回)。
           // defaultOpen:點一下進編輯就開日曆、焦點在日曆裡(同類別欄的 Select defaultOpen、DataTable 日期格)。
-          // 結束欄的日曆:開始日之前畫成不可選(同 DatePicker.Range「選結束日時早於開始日不可選」,date-picker.spec.md showTime 行為「Range cell disable」)
-          renderEdit={(p) => (
-            <DatePicker
-              defaultOpen
-              size={p.size}
-              value={p.value}
-              showTime={showTime}
-              locale={locale}
-              weekStartsOn={weekStartsOn}
-              formatOptions={formatOptions}
-              format={dateFormat}
-              disabledDate={which === 'end' ? (date) => date < startDay : undefined}
-              aria-label={label}
-              onChange={(next) => {
-                if (!next) return
-                p.onChange(next)
-                p.commit()
-              }}
-            />
-          )}
+          // 結束欄的日曆:開始日之前畫成不可選(同 DatePicker.Range「選結束日時早於開始日不可選」,date-picker.spec.md showTime 行為「Range cell disable」)。
+          // 同一天選了比開始早的時刻(DatePicker 沒有停用時刻的參數):不提交、留在編輯中,結束欄紅框 + 一句說明
+          // (inline-edit.spec.md「驗證」:經 renderEdit 傳帶 error 的 Field 控件;form-validation.spec.md:業務驗證經 error 呈現、紅框之外必有文字訊息)
+          renderEdit={(p) => {
+            const endBeforeStart = (value: string) => which === 'end' && endChangePatch(range, allDay, value) === null
+            const invalid = endBeforeStart(p.value)
+            return (
+              <>
+                <DatePicker
+                  defaultOpen
+                  size={p.size}
+                  value={p.value}
+                  error={invalid}
+                  showTime={showTime}
+                  locale={locale}
+                  weekStartsOn={weekStartsOn}
+                  formatOptions={formatOptions}
+                  format={dateFormat}
+                  disabledDate={which === 'end' ? (date) => date < startDay : undefined}
+                  aria-label={label}
+                  onChange={(next) => {
+                    if (!next) return
+                    p.onChange(next)
+                    if (!endBeforeStart(next)) p.commit()
+                  }}
+                />
+                <FieldErrorReport message={invalid ? labels.detailEndBeforeStart : null} />
+              </>
+            )
+          }}
         />
       </Field>
     )
@@ -326,8 +354,8 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
           <InlineEdit value={event.title} label={labels.detailTitle} onCommit={(next) => { if (next.trim() !== '') onChange({ title: next }) }} />
         </Field>
       )}
-      {picked.has('time') && endpoint('start')}
-      {picked.has('time') && endpoint('end')}
+      {picked.has('start') && endpoint('start')}
+      {picked.has('end') && endpoint('end')}
       {/* 只能看時不畫這一欄【ALLDAY-VIEW(定)】:開始 / 結束的寫法已分得出全天(全天只寫日期、有時段寫到幾點),整欄不渲染 = 讀屏與 Tab 順序跟著少一欄 */}
       {editable && picked.has('allDay') && (
         <Field data-calendar-detail-field="allDay">
