@@ -208,8 +208,11 @@ try {
 // 每版一次目標覆蓋核對一段 + 版本紀錄一列(+850),AGENTS.md 派工預算加「治理佔比」(+13)。規則句照 governance/planning/2026-12-08-goal-coverage-plan.md
 // 2.0 / 2.A / 2.B / 2.C 逐字,不能縮;初稿另在 M7 / M32 第 3 欄與 M37 形狀目錄加的索引(+311)已拿掉(規則句自己就指向 historical-bugs.md)。
 // user 12-07 問「為何又要我問才發現有不合理的地方？」(governance/backlog/items.json BL-341 evidence[0])—— 這四條要每個 session 開場就讀到。
-// @value-source: governance/planning/2026-12-08-work-process-evidence-v12.md:39 「**開場固定載入上限 = 81828 bytes**:改後實量,照 A6 慣例釘回實量、不留空位。」
-const OPENING_FILES_MAX_BYTES = 81_828
+// 2026-12-08 BL-321 合回點工具(0.1.0-beta.162)明改 81,828 → 82,182(+354;改前開場正好等於上限):work-process.md v13 第 7 點例外多一個路徑
+// `scripts/merge-point.mjs`、「合回點」加一段「各包對共用檔只交草稿;交件前驗、合回時套與查解衝突都用 merge-point」、版本紀錄一列。初稿 +511 已壓過
+// (草稿 schema 路徑改由工具檔頭寫、第 7 點不另加說明)。兩個合回點的五種形狀都出在實作者交件時不知道草稿要先驗 —— 要每個實作者開場就讀到。
+// @value-source: governance/planning/2026-12-08-work-process-evidence-v13.md:39 「**開場固定載入上限 = 82182 bytes**:改後實量,照 A6 慣例釘回實量、不留空位。」
+const OPENING_FILES_MAX_BYTES = 82_182
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

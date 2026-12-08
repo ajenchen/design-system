@@ -152,9 +152,18 @@ jobs:
           node scripts/validate-knowledge-prune-run.mjs --commits-only auto
           # 待辦回寫(2026-12-01,governance/backlog/README.md 第 7 條):這個 PR 的 commit 提到的未結 BL 編號,同一個 PR 必須回寫正本;
           # 改過的未結項 verifiedAt 必須在 main 上。錨:0.1.0-beta.154 發版訊息寫了 BL-004,正本沒回寫,下個 session 把做完的當沒做。
-          # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 6 組(每種壞法都要紅),約 1 秒。
+          # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 23 組(每種壞法都要紅、並指名;含 BL-321(c) 的 --message 待提交說明對工作樹正本與
+          # 已推 commit 訊息勘誤 Backlog-Id-Errata 兩面,含 squash 合進 main 後 push 區間只剩一個 commit 的那一型 —— 錨 e6a0df68 訊息寫了兩個
+          # 測試夾具的合成編號,已推不改歷史),約 2 秒。
           node scripts/backlog-reconcile.mjs --selftest
           node scripts/backlog-reconcile.mjs auto
+          # 合回點工具(2026-12-08,BL-321;work-process.md「合回點」):共用檔草稿形狀與套用前檢查、帳本共用排版、合回解衝突。
+          # --selftest:真實正本 + 合成草稿逐一造出 b162 合回點踩到的形狀(askUser: false / 帳本寫未結的編號 / noVisibleChange 只剩 reason /
+          # 不認得的欄位 / 整份 JSON.stringify 重寫帳本)與 b161 5555f083 的整份取 :2,每種都要紅;合格草稿、逐塊解、生成檔整份取一邊要綠。約 20 秒。
+          # --resolutions auto:這個 PR 的 merge commit 用 git merge-tree 重算衝突,非生成檔(build graph 宣告的 outputs 以外)整份取一邊、
+          # 蓋掉另一邊沒衝突的改動 → 紅並指名 commit 與檔。同一條 resolveBase,本 job 已 fetch-depth: 0。約 5 秒。
+          node scripts/merge-point.mjs --selftest
+          node scripts/merge-point.mjs --resolutions auto
           # 待辦正本自己的對照組(2026-12-07,BL-314;第 8 / 10 / 11 條的判定表):--check 早在 governance:check 跑,--selftest 之前沒有任何執行面呼叫它。
           # 第 11 條「原話逐句覆蓋」:切句判定表 + 合成正本每種壞法各一格必紅(少句 / 併句 / 換字 / 落地檔不在 / 錨點對不上 / 做完卻有未落地或缺核對判定 / 去處不存在)
           # + 真實正本拿掉一列必紅並點名該項。純靜態,約 2 秒。
