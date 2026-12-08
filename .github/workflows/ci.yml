@@ -1938,6 +1938,11 @@ jobs:
           # C2 用「完全不吃 DS 樣式的原生控制項」當觀測器,確認瀏覽器真的照做,不只驗宣告存在。
           node scripts/color-scheme-invariant.mjs --selftest
           node scripts/color-scheme-invariant.mjs
+          # 整頁主題切換(2026-12-08 BL-358;color.spec.md「主題」):(a) 工具列切一次主題,下一幀沒有顏色過渡、整頁的顏色已是新主題的值;
+          # (b) 系統深色下,宣告自管主題(parameters.themes.disable)的範例內選淺色 / 深色 / 跟著系統,data-theme 每次照選的值、工具列不蓋掉。
+          # 先對照組(修前直接 setAttribute、沒宣告的範例都必紅)再判定。
+          node scripts/theme-switch-invariant.mjs --selftest
+          node scripts/theme-switch-invariant.mjs
           node scripts/data-table-scrollbar-color.mjs --selftest
           node scripts/data-table-scrollbar-color.mjs
           # 表單欄位垂直間距 = --layout-space-loose(2026-09-12 移除 FieldGroup 的 compact/normal/loose 三檔,AI 建議、user 採納;

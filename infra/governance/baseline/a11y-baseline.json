@@ -1233,6 +1233,8 @@
       "design-system-tokens-color--semantic",
       "design-system-tokens-color--surface",
       "design-system-tokens-color--text",
+      "design-system-tokens-color--theme-owned-by-story-probe",
+      "design-system-tokens-color--theme-owned-by-story-undeclared-probe",
       "design-system-tokens-density--layout-space",
       "design-system-tokens-density--overview",
       "design-system-tokens-density--page-layout",

@@ -116,8 +116,8 @@ export const PRODUCT_VISIBLE = [
  * 用 blob sha 而不是逐檔讀內容:git 已經算好了,428 個檔約 30ms。
  *
  * **story 檔只算讀者看得到的部分**(BL-097,2026-12-03,algorithm `reader-visible-stories-v1`):
- * 標 `tags: ['test-only']` 的量測範例不在預覽站側欄、也不進 Autodocs(packages/storybook-config/preview.tsx:51、
- * addons/ds-devmode/manager.tsx:22),只給閘直接開網址量。改它不改變 user 看到的東西,不該讓同意失效
+ * 標 `tags: ['test-only']` 的量測範例不在預覽站側欄、也不進 Autodocs(packages/storybook-config/preview.tsx:46、
+ * addons/ds-devmode/manager.tsx:23),只給閘直接開網址量。改它不改變 user 看到的東西,不該讓同意失效
  *(2026-11-30 PR #182 實例;user 逐字:「但是那個東西按照工作流程你本來就不會給我看吧？因為那個判斷不是要給我看的？」)。
  * 檔裡有 test-only story 的,改算 scripts/lib/reader-visible-story.mjs 剝掉 test-only story 與只被它們用到的
  * 場景函式 / import 之後的原始碼;沒有的照舊用 blob sha(逐位元與改前相同)。整檔都是 test-only(meta 標)→ 不算。
