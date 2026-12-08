@@ -6,7 +6,7 @@
 // @implements-reviewed 2026-12-08: BL-352 把「左右兩側都放不下」從 popover.spec.md 原文搬到 elevation.spec.md「擺放」第 3 條(推到每個錨定浮層,align 改成跟著錨點在容器裡的位置 —— 行事曆格陣不在對話框裡,容器 = 視窗,與搬前相同;從「+N」清單打開時錨點是清單浮層裡那一列,容器 = 清單浮層,與搬前不同,elevation.spec.md 第 3 條已標 AI 推導);calendar.spec.md 只把指標改指那裡;擺法順序一字未改,本閘判定不用改(突變 push-preferred-side 的錨點改到 anchorAlign 那一行)
 // @implements-reviewed 2026-12-08: BL-352 同一段加第 4 條「寫死的值」登記表(行事曆事件詳情的 side="right" align="start" 登記在表上,理由指回 calendar.spec.md),第 3 條順序未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: BL-352 規格核對必修:calendar.spec.md「位置」刪掉重述的「→ 下方,再不行 → 上方;四側都放不下 → 空間最大的一側、推回視窗內離邊 8」,改成「時改開哪一側、怎麼對齊全照」elevation.spec.md「擺放」第 3 條;第 3 條補標 align 基準「改自 BL-351 的」視窗為 AI 推導。擺法順序與行事曆自己的事實(右側、上緣對齊)一字未改,本閘判定不用改
-// @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx → dropdown-menu-disabled-reason.tsx:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
+// @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側

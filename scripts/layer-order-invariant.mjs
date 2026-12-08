@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「全 DS **唯一一張**層級表(SSOT):`packages/design-system/src/` 裡每一處 `z-*` utility、`zIndex`、`z-index` 都登記在這裡」 sha:6f909bfc3d2c
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列的**數字**值 ≤ 20(變數值見下兩條);全域列逐列遞增、每列一個值。」 sha:6f909bfc3d2c
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列用**變數**(值由項目數決定、沒有上限)時,那一列必須自成疊放脈絡(`isolate`)把它圈住」 sha:6f909bfc3d2c
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「全 DS **唯一一張**層級表(SSOT):`packages/design-system/src/` 裡每一處 `z-*` utility、`zIndex`、`z-index` 都登記在這裡」 sha:5baa11964139
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列的**數字**值 ≤ 20(變數值見下兩條);全域列逐列遞增、每列一個值。」 sha:5baa11964139
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列用**變數**(值由項目數決定、沒有上限)時,那一列必須自成疊放脈絡(`isolate`)把它圈住」 sha:5baa11964139
  * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「與 Toast 重疊時,提示在上、整塊看得到」 sha:bbada863d381
+ * @implements-reviewed 2026-12-08: 規格只在第 2、3、4 列的成員加「components/AppShell/_mask-paint-probe.tsx」,第 2、3 列說明各補「遮罩挖洞探針裡的入口鈕複製品」「遮罩挖洞探針裡舞台那段遮罩的複製品」,第 4 列說明末補「逐字重現這一組的 DOM 與層級」與拿掉時機(test-only 探針,BL-215);值、順序、規則一字未改,本閘判定不用改(新列成員的對照 = 本閘現況:登記前 S1 未登記 4 處紅、登記後綠)
  * @gate-contract
  *   保證: 全 DS 只有一張疊放順序表(tokens/elevation/elevation.spec.md「疊放順序」),而且程式與它一致、真的照它疊:
  *        S(靜態)packages/design-system/src 每一處 z 值都登記在表上(值 + 成員檔)—— `z-*` utility、`zIndex` 物件鍵 / 簡寫 / JSX 屬性、

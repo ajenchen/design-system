@@ -2,7 +2,7 @@
 /**
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」 sha:594202a13958
  * @implements-reviewed 2026-12-08: BL-352 規格核對必修:第 2 條「容器」拆成兩件 ——「容器(第 2 條)」= 觸發點所在那一區,「DS 自動判欄位類選單時量的範圍」= 最近一層對話框 / 側板 / 浮層面板【AI 推導】;欄位類選單補出處、標「比欄位窄」也 start 為 AI 推導;本閘量的正是後者(F-md 列、container-is-viewport 突變)與 W 列,判定不用改
- * @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx → dropdown-menu-disabled-reason.tsx:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
+ * @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
  * @gate-contract
  *   保證: 錨定浮層的擺放照 `packages/design-system/src/tokens/elevation/elevation.spec.md`「擺放」(BL-352;user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」),
  *         在 DS 原始碼打包進空白頁的夾具上量畫面:
