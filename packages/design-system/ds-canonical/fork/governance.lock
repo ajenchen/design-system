@@ -1543,7 +1543,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_sidebar_avatar_canonical.sh",
-      "sha256": "51eb26d3bcd75ade2b964c1f18644919455897be960d2dbbe94fce256ff80c0f",
+      "sha256": "cb9d20d054e3505e3acf012e6aaebbdf2c70a0a4ad1aed91281092c41e42bdd7",
       "source": "check_sidebar_avatar_canonical.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
