@@ -1610,7 +1610,7 @@ const ENGLISH_LABELS: CalendarLabels = {
   detailTitle: 'Title',
   detailStart: 'Start',
   detailEnd: 'End',
-  detailEndBeforeStart: 'End can’t be before start',
+  detailErrorEndBeforeStart: 'End can’t be before start',
   detailAllDay: 'All day',
   detailLocation: 'Location',
   detailLocationPlaceholder: 'Add location…',

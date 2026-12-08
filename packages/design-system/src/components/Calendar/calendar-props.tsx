@@ -290,7 +290,7 @@ const DEFAULT_LABELS: CalendarLabels = {
   detailStart: '開始',
   detailEnd: '結束',
   // 結束改成比開始早時結束欄下方的錯誤說明(2026-12-08 BL-353;form-validation.spec.md 紅框之外必有文字訊息)【字 AI 推導】
-  detailEndBeforeStart: '結束不能早於開始',
+  detailErrorEndBeforeStart: '結束不能早於開始',
   detailAllDay: '全天',
   detailLocation: '地點',
   detailLocationPlaceholder: '加上地點…',

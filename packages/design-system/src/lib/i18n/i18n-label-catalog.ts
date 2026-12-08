@@ -109,7 +109,7 @@ export interface I18nLabelCatalog {
     detailDescription: string
     detailDescriptionPlaceholder: string
     detailEnd: string
-    detailEndBeforeStart: string
+    detailErrorEndBeforeStart: string
     detailLocation: string
     detailLocationPlaceholder: string
     detailStart: string

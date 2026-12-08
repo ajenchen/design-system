@@ -100,7 +100,7 @@ export interface CalendarEventDetailLabels {
   detailStart: string
   detailEnd: string
   /** 「結束」改成比開始早時,結束欄下方的錯誤說明(2026-12-08 BL-353;留在編輯中、結束欄標錯,form-validation.spec.md「兩層驗證」) */
-  detailEndBeforeStart: string
+  detailErrorEndBeforeStart: string
   detailAllDay: string
   detailLocation: string
   /** 地點空著時的佔位字(可編輯時) */
@@ -332,7 +332,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
                     if (!endBeforeStart(next)) p.commit()
                   }}
                 />
-                <FieldErrorReport message={invalid ? labels.detailEndBeforeStart : null} />
+                <FieldErrorReport message={invalid ? labels.detailErrorEndBeforeStart : null} />
               </>
             )
           }}
