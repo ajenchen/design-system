@@ -8976,7 +8976,7 @@
       "id": "BL-333",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "rootCause": "session-start-hands-command-to-user",
       "title": "開場檢查(session_start 主資料夾同步檢查)叫 AI 把 git 指令交給 user 跑,與 Mechanism 10(禁把 git / npm / node / sh 指令交給 user)衝突",
       "valueGate": "recordOnly",
@@ -8984,7 +8984,7 @@
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 16 行(161 收尾時的原文):**162 待辦草稿 2(還沒進正本,理由同上)**:開場檢查(session_start「主資料夾同步檢查」)叫 AI 把 `git ls-files … | xargs git checkout-index` 交給 user 跑,與 stop_self_audit Mechanism 10(git 指令一律不交給 user)互相矛盾 —— 161 照了開場那則、被 Mechanism 10 擋下後撤回。缺的是主資料夾 .claude/skills 下 86 個檔(consumer-feedback-triage 1 個 15KB、product-story-film 85 個共 785KB;沙箱 denyWithinAllow 鎖 = 平台邊界)。待做:(a) 開場檢查改成不交指令、改列「AI 用不碰鎖路徑的等價機制補」或照實記缺;(b) 試 harness 檔案工具(Write)能否寫入該路徑(161 沒試:785KB 經對話內容不划算);(c) 缺這兩個技能只影響在主資料夾開的 session 找不到它們,不影響發版。"
       ],
-      "verifiedAt": "eae977678"
+      "droppedReason": "與 BL-282 同根因、0.1.0-beta.161 已修:session_start_governance_check.sh Check 14(:341-373)與主資料夾落後那段(:337)都已改成不交指令、只點名與指正本;BL-333 的證據是 161 收尾時主資料夾還停在舊 commit、跑的是修好之前的開場檢查(2026-12-08 查 84eb821f 的檔)"
     },
     {
       "id": "BL-334",
@@ -9247,7 +9247,7 @@
       "id": "BL-349",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "main-folder-locked-claude-paths-drift",
       "valueGate": "②",
       "title": "主資料夾被平台鎖住的 .claude 路徑跟不上 main:161 發布後硬碟上的 .claude/settings.json 還是舊版(PreToolUse 8 組,main 9 組),每次工具呼叫都印「provider hook adapter blocked:event/group payload mismatch:PreToolUse:3 / :7」並整批放行 —— 主資料夾的 Claude 寫入檢查全部等於沒做;同一個鎖也讓 86 個技能檔(product-story-film 85、consumer-feedback-triage 1)標了略過寫入卻不在硬碟",
@@ -9255,9 +9255,13 @@
       "evidence": [
         "2026-12-08 主資料夾(HEAD 84eb821f)硬碟上 .claude/settings.json 的 hooks 組數 PreToolUse 8 / PostToolUse 5 / Stop 1 / SessionStart 1 / UserPromptSubmit 1;git show HEAD:.claude/settings.json 為 PreToolUse 9",
         "主資料夾用兩樹更新同步到 84eb821f 後,每次 Bash 前都印「provider hook adapter blocked:event/group payload mismatch:PreToolUse:3:PreToolUse:Bash」與「…:PreToolUse:7:…」並依一般模式放行",
-        "SessionStart 主資料夾同步檢查:86 個檔在 git 裡標了略過寫入、硬碟上沒有(.claude/skills/consumer-feedback-triage 缺 1、.claude/skills/product-story-film 缺 85)"
+        "SessionStart 主資料夾同步檢查:86 個檔在 git 裡標了略過寫入、硬碟上沒有(.claude/skills/consumer-feedback-triage 缺 1、.claude/skills/product-story-film 缺 85)",
+        "2026-12-08 0.1.0-beta.162 修法:scripts/run-provider-hook.mjs 對沒帶 --group-id 的派工命令,改讀 session 專案裡 provider 的設定檔(providers.json 的 hookConfig),用該組的 matcher + 它在同 matcher 各組中的序位對到 registrations.json(scripts/lib/provider-hook-output-transport.mjs 的 resolveLegacyProviderHookGroup;matcher 投影 projectProviderHookMatcher 與 gen-codex-adapter 共用);同 matcher 組數兩邊不同 = 對不上 → 照舊走「沒登記」並附原因;設定檔與登記表不同步時,第一次派工在給模型看的 context 印「硬碟上的 .claude/settings.json 比工作樹的登記表舊」+ 每個 event 沒入口的群組,同一 session 一次",
+        "2026-12-08 兩面對照(本機,ds162 工作樹裝上主資料夾那份舊 .claude/settings.json、payload = Bash):改前入口 → 「event/group payload mismatch:PreToolUse:3:PreToolUse:Bash」整批放行;改後 → PreToolUse 第 3 組對到登記表第 4 組,check_bash_command_shape.sh 照跑(對 `echo $HOME` 印 emulate sh 提示),並列出沒入口的 PreToolUse 第 3 組(發布檢視頁的 check_review_page_publish.sh)。單元測試 scripts/test-provider-hook-output-transport.mjs 新增一段:同步 / 插組 / 同 matcher 組數不同 / 找不到 / codex matcher 別名;把對應改回「照序號」時該段紅(old view group 3 maps to the same registered group)",
+        "技能檔缺漏的補法(不交給 user):沿用 0.1.0-beta.161 BL-282 的開場檢查 Check 14(packages/design-system/ds-canonical/hooks/session_start_governance_check.sh:341-373)—— 點名缺哪些檔與每組正本位置,AI 需要時直接讀 packages/design-system/ds-canonical/skills/<名稱>/SKILL.md,不解鎖、不換路繞、不交指令。被鎖的設定檔本身與 86 個檔仍在硬碟上缺(平台邊界);它們的影響現在都看得到:檢查照登記身分照跑、沒入口的群組與缺檔在開場與第一次派工點名"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     }
   ]
 }

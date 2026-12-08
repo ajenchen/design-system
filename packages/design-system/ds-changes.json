@@ -1251,7 +1251,9 @@
       "changes": [],
       "added": [],
       "updated": [],
-      "noVisibleChange": []
+      "noVisibleChange": [
+        {"backlog":["BL-349"],"reason":"DS 自己的 hook 執行入口(scripts/run-provider-hook.mjs):舊設定檔(派工命令沒帶 --group-id)改照登記身分對到檢查群組,不再因登記表插了一組就整批放行,並在設定檔比登記表舊時告訴 AI 哪些群組沒入口。只影響 AI 寫檔時的即時檢查,不出貨給產品,元件畫面與 API 不變。"}
+      ]
     }
   }
 }

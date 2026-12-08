@@ -16,7 +16,9 @@ import {
   formatProviderStopDecision,
   interpretProviderHookChildResult,
   normalizeProviderHookChildFailure,
+  projectProviderHookMatcher,
   ProviderHookChildResultIntegrityError,
+  resolveLegacyProviderHookGroup,
   providerHookOutputContract,
   sanitizeProviderHookEnvironment,
   shellCommandIsReadOnly,
@@ -877,5 +879,61 @@ for (const hookName of blindGateScopedHooks) {
   assert.ok(blockingPreToolHooks.has(hookName), `blind-gate scope key must be a registered blocking PreToolUse hook: ${hookName}`)
 }
 console.log('✓ a blind write gate blocks only the writes it judges; reads and restoring the missing tool always pass')
+
+// BL-349(2026-12-08):沒帶 --group-id 的舊設定檔照登記身分(matcher + 同 matcher 中的序位)對到登記表,不照序號。
+// 兩面對照:舊設定檔 + 新登記表(中間插了一組)→ 每一組都對到同一個檢查、檢查照跑;登記表真的對不上(同 matcher 組數不同)→ null(入口走「沒登記」紅)。
+{
+  const registered = hookRegistrations.hooks.PreToolUse
+  const view = (groups, event = 'PreToolUse') => groups.map((group, index) => ({
+    ...(group.matcher ? { matcher: group.matcher } : {}),
+    hooks: [{ type: 'command', command: `/usr/bin/env node /repo/scripts/run-provider-hook.mjs --provider claude --event ${event} --group ${index}` }],
+  }))
+  const resolveFor = (viewGroups, groupIndex, registrationGroups = registered, matcherAliases = {}) =>
+    resolveLegacyProviderHookGroup({ event: 'PreToolUse', groupIndex, viewGroups, registrationGroups, matcherAliases })
+  // 同步的設定檔:逐組原序號、沒有沒入口的組
+  for (let index = 0; index < registered.length; index += 1) {
+    const result = resolveFor(view(registered), index)
+    assert.equal(result.index, index)
+    assert.equal(result.inSync, true)
+    assert.deepEqual(result.uncovered, [])
+  }
+  // 舊設定檔:登記表後來在中間插了一組(161 實況:第 3 組)→ 舊的每一組都對到同一個群組(比 providerHookGroupId),插進來的那組列為沒入口
+  const inserted = Math.min(3, registered.length - 1)
+  const oldRegistered = registered.filter((_, index) => index !== inserted)
+  for (let oldIndex = 0; oldIndex < oldRegistered.length; oldIndex += 1) {
+    const result = resolveFor(view(oldRegistered), oldIndex)
+    assert.notEqual(result.index, null, `old view group ${oldIndex} must map: ${result.reason}`)
+    assert.equal(registered[result.index], oldRegistered[oldIndex], `old view group ${oldIndex} maps to the same registered group`)
+    assert.equal(result.inSync, false)
+  }
+  const insertedMatcher = registered[inserted].matcher || ''
+  if (oldRegistered.every((group) => (group.matcher || '') !== insertedMatcher)) {
+    assert.deepEqual(resolveFor(view(oldRegistered), 0).uncovered, [{ index: inserted, matcher: insertedMatcher }])
+  }
+  // 照序號(改前)會派錯:對照組證明上面的 fixture 真的有錯位
+  assert.ok(oldRegistered.some((group, oldIndex) => registered[oldIndex] !== group), 'fixture must shift at least one group')
+  // 真的對不上:設定檔某個 matcher 比登記表多一組 → 該 matcher 的組一律 null(不猜),其他 matcher 照對
+  const duplicated = registered.findIndex((group) => registered.filter((other) => (other.matcher || '') === (group.matcher || '')).length > 1)
+  assert.notEqual(duplicated, -1, 'registrations must have a repeated matcher for the mismatch fixture')
+  const extraView = view([...registered, { ...registered[duplicated] }])
+  const mismatch = resolveFor(extraView, duplicated)
+  assert.equal(mismatch.index, null)
+  assert.match(mismatch.reason, /對不上/)
+  const unique = registered.findIndex((group) => registered.filter((other) => (other.matcher || '') === (group.matcher || '')).length === 1)
+  if (unique !== -1) assert.equal(resolveFor(extraView, unique).index, unique)
+  // 設定檔裡找不到這一組 → null
+  assert.equal(resolveFor(view(registered), registered.length + 5).index, null)
+  // provider 的 matcher 別名(codex):設定檔存的是投影後的 matcher,照樣對得到
+  const aliases = { Edit: ['Edit', 'edit_file', 'apply_patch'], Bash: ['Bash', 'exec_command'] }
+  assert.equal(projectProviderHookMatcher('Edit|Bash', aliases), 'Edit|edit_file|apply_patch|Bash|exec_command')
+  const projected = (groups) => view(groups).map((group, index) => ({
+    ...group,
+    ...(groups[index].matcher ? { matcher: projectProviderHookMatcher(groups[index].matcher, aliases) } : {}),
+  }))
+  for (let oldIndex = 0; oldIndex < oldRegistered.length; oldIndex += 1) {
+    assert.equal(registered[resolveFor(projected(oldRegistered), oldIndex, registered, aliases).index], oldRegistered[oldIndex])
+  }
+}
+console.log('✓ legacy provider views without --group-id resolve groups by registered identity, not by index (BL-349)')
 
 console.log('✓ provider hook output transport strictly separates policy blocks from child-result integrity failures')

@@ -50,6 +50,7 @@ import {
   providerHookGroupId,
   buildProviderHookLaunchArgv,
   PROVIDER_HOOK_GROUP_ID_IN_VIEWS,
+  projectProviderHookMatcher,
 } from './lib/provider-hook-output-transport.mjs'
 
 export { buildProviderDiscoveryPolicy, buildProviderLifecycle, projectProviderNativeEvent, resolveProviderMaterializer } from './lib/provider-contract-validation.mjs'
@@ -903,13 +904,6 @@ function hookRegistry(registry = PROVIDER_REGISTRY, sourceRoot = ROOT) {
   return validateHookRegistrations(json(path))
 }
 
-function matcherFor(matcher, aliases) {
-  if (!matcher) return ''
-  const values = new Set()
-  for (const token of matcher.split('|')) for (const value of aliases?.[token] || [token]) values.add(value)
-  return [...values].join('|')
-}
-
 function validateProviderHookCoverageDocument(document, sourceRoot = ROOT) {
   const schemaPath = resolveContained(
     sourceRoot,
@@ -1096,7 +1090,7 @@ export function writeProviderHookCoverageArtifact(options = {}) {
 
 export function projectMatcherForProvider(matcher, providerId, registry = PROVIDER_REGISTRY) {
   const provider = providerById(providerId, registry)
-  return matcherFor(matcher, provider.adapter.hookView?.matcherAliases || {})
+  return projectProviderHookMatcher(matcher, provider.adapter.hookView?.matcherAliases || {})
 }
 
 // 派工命令帶不帶 `--group-id` 只看 PROVIDER_HOOK_GROUP_ID_IN_VIEWS(現況 true = 每條都帶;經過在 transport 該常數旁)。

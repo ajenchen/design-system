@@ -1955,18 +1955,41 @@ if (singleHookMode
 // 2026-11-26(gate-census C 組判定 B2):設定帶 `--group-id` 時,群組照穩定 id 找,序號只是舊入口的相容欄位 ——
 // 只認序號時,session 載入的設定與工作樹版本一錯開就可能靜默派到另一組 hook。id 由 provider-hook-output-transport
 // 的 providerHookGroupId 算(產生器、本入口、可達性閘同一支)。找不到(群組內容變了或已刪)→ 走下面「沒登記」通知。
-// 沒帶 id 的設定照舊依序號,這是唯一的退路。
+// 沒帶 id 的設定(舊設定檔、consumer 的舊檢視):照登記身分對應 —— BL-349(2026-12-08)改前照序號,主資料夾被平台鎖住的
+// 舊 .claude/settings.json(PreToolUse 8 組)對上 161 的登記表(9 組,第 3 組新插)後,第 3–7 組每次都 payload mismatch、
+// 整批放行。現在讀 session 專案裡 provider 的設定檔(providers.json 的 hookConfig),用設定檔裡這一組的 matcher 與它在同
+// matcher 各組中的序位對到登記表(transport 的 resolveLegacyProviderHookGroup);設定檔讀不到才照序號(舊行為)。
 // 現況(0.1.0-beta.152 起):DS repo 產生的 provider 檢視每條派工命令都帶 `--group-id`(開關 = transport 的
 // PROVIDER_HOOK_GROUP_ID_IN_VIEWS = true),可達性閘同時要求每條都帶,所以 DS repo 的 session 都照 id 派工。
 // 經過(F3-fix-anchor,2026-11-26):PR #174 的 governance-anchor 用 protected main 那份 contract.mjs 驗候選樹,當時那份
 // 不認得 `--group-id`,所以 0.1.0-beta.151 先讓入口(這裡)與驗證器認得 id、產出不帶;main 認得之後才打開輸出。
-const { providerHookGroupId } = batchMode && requestedGroupId !== null
+const { providerHookGroupId, resolveLegacyProviderHookGroup } = batchMode
   ? await import('./lib/provider-hook-output-transport.mjs')
   : {}
+function readLegacyViewHooks() {
+  try {
+    if (typeof provider?.hookConfig !== 'string' || !provider.hookConfig || isAbsolute(provider.hookConfig)) return null
+    const configPath = resolve(PROJECT_ROOT, provider.hookConfig)
+    if (!isContainedPath(PROJECT_ROOT, configPath) || lstatSync(configPath).isSymbolicLink()) return null
+    const hooks = JSON.parse(readFileSync(configPath, 'utf8'))?.hooks
+    return hooks && typeof hooks === 'object' && Array.isArray(hooks[requestedEvent]) ? hooks : null
+  } catch {
+    return null
+  }
+}
+const legacyViewHooks = batchMode && requestedGroupId === null ? readLegacyViewHooks() : null
+const resolveLegacyGroupFor = (event, groupIndex) => resolveLegacyProviderHookGroup({
+  event,
+  groupIndex,
+  viewGroups: legacyViewHooks?.[event] || [],
+  registrationGroups: registrations.hooks?.[event] || [],
+  matcherAliases: provider?.adapter?.hookView?.matcherAliases || {},
+})
+const legacyGroupResolution = legacyViewHooks ? resolveLegacyGroupFor(requestedEvent, Number(requestedGroupText)) : null
 const requestedGroupIndex = !batchMode
   ? null
   : requestedGroupId === null
-    ? Number(requestedGroupText)
+    ? (legacyGroupResolution ? legacyGroupResolution.index : Number(requestedGroupText))
     : (() => {
         const matches = (registrations.hooks?.[requestedEvent] || [])
           .map((group, index) => [index, group])
@@ -1984,9 +2007,27 @@ if (batchMode && !requestedGroup) {
     failureNoticeEvent = requestedEvent
   }
   fail(`provider hook adapter blocked:event/group is not registered:${requestedEvent}:${requestedGroupText}${requestedGroupId ? `#${requestedGroupId}` : ''}`
+    + (legacyGroupResolution?.reason ? `(舊設定檔照登記身分對不上:${legacyGroupResolution.reason})` : '')
     + '(session 載入的 hook 設定與工作樹的 registrations.json 版本不一致:把工作樹更新到與設定同一版,或重開 session;'
     + '這一群在本 session 都不會執行,同一 session 只通知一次)')
 }
+// BL-349:舊設定檔對得上、但跟登記表不同步(插過組 / 有組沒入口)→ 大聲說,同一 session 只說一次(下面派工前送出);
+// 沒入口的群組逐 event 列(每個 event 各算一次,同一支純函式)。
+const legacyUncovered = legacyGroupResolution && legacyGroupResolution.index !== null
+  ? Object.keys(registrations.hooks || {}).flatMap((event) => resolveLegacyGroupFor(event, -1).uncovered
+    .map((item) => `${event} 第 ${item.index} 組「${item.matcher || '(全部)'}」`))
+  : []
+const legacyViewOutOfSync = legacyGroupResolution && legacyGroupResolution.index !== null
+  && (!legacyGroupResolution.inSync || legacyUncovered.length > 0)
+// 送出那一刻才記「本 session 已通知」(中途早退的呼叫不吃掉這一次)。
+const takeLegacyViewNotice = () => (legacyViewOutOfSync && firstAdapterNotice(`legacy-view\0${provider?.id || ''}`)
+  ? `硬碟上的 ${provider?.hookConfig || 'provider 設定檔'} 比工作樹的登記表(registrations.json)舊:派工命令沒帶 --group-id,`
+    + `已照登記身分對應(例:${requestedEvent} 第 ${requestedGroupText} 組 → 登記表第 ${legacyGroupResolution.index} 組),檢查照跑。`
+    + (legacyUncovered.length
+      ? `登記表有、這份設定檔沒有入口、本 session 不會跑的群組:${legacyUncovered.join('、')}。`
+      : '')
+    + '修法:把設定檔更新到與工作樹同一版(被平台鎖住時見待辦 BL-349);同一 session 只通知一次。'
+  : null)
 // From here on an ordinary-lane failure is announced on this event's context channel (fail()).
 failureNoticeEvent = requestedEvent
   ?? registeredDescriptors.find((item) => item.descriptor.hook === hookName)?.event
@@ -2227,6 +2268,11 @@ if (singleHookMode) {
     } else {
       emitGovernanceNotice(requestedEvent, notice)
     }
+  }
+  // 有 hook 要跑 → 通知併進這一批給模型看的 context(檔尾 batchDegradationNotice 旁);沒有 → 這裡就送(之後直接結束)。
+  if (!selectedRegistrations.length) {
+    const notice = takeLegacyViewNotice()
+    if (notice) emitGovernanceNotice(requestedEvent, notice)
   }
   if (!selectedRegistrations.length) {
     // Zero eligible hooks for this event payload is an ordinary no-op (for example a
@@ -3051,6 +3097,11 @@ const batchDegradationNotice = degradationNotice()
 if (batchDegradationNotice) {
   if (governanceDecision) governanceDecision.reason = `${governanceDecision.reason}\n\n${batchDegradationNotice}`
   else governanceContexts.push(batchDegradationNotice)
+}
+const legacyViewNotice = takeLegacyViewNotice()
+if (legacyViewNotice) {
+  if (governanceDecision) governanceDecision.reason = `${governanceDecision.reason}\n\n${legacyViewNotice}`
+  else governanceContexts.push(legacyViewNotice)
 }
 if (governanceDecision) {
   const transport = provider.runtime?.stopDecisionTransport
