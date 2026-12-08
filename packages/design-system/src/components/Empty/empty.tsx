@@ -65,7 +65,9 @@ export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const Empty = React.forwardRef<HTMLDivElement, EmptyProps>(
-  ({ icon, title, titleAs: TitleTag = 'span', description, action, placement, disabled = false, className, ...props }, ref) => {
+  ({ icon, title, titleAs, description, action, placement, disabled = false, className, ...props }, ref) => {
+    // 標題那一格的標籤:不傳 = span(沒有 heading 語意);傳 h1–h6 只換標籤、外觀不變
+    const TitleTag: React.ElementType = titleAs ?? 'span'
     // 字體 tier:讀 RowSizeContext(menu 內自動對齊 menu items 的字體）
     // 沒有 context(standalone）→ fallback 'md' → text-body (14px)
     const rowSize = useRowSize('md')
