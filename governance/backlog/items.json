@@ -4307,7 +4307,7 @@
       "kind": "consumer-report",
       "status": "in-progress",
       "verifiedAt": "84eb821f7",
-      "title": "只剩:共用層 story title namespace(r4)待 user 定名",
+      "title": "只剩:共用層 story title 前綴定為 Packages/<名>/ 並接上(r4)",
       "rootCause": "consumer-workspaces-locked-to-apps-no-shared-layer",
       "valueGate": "③",
       "suggestion": "照 B6 fixPlan:checker 允許登記過的共用層、出貨跨 app 匯入邊界檢查、escape 計數排除共用層;平台殼 / 登記式 App Bar 由產品自己設計(user 2026-11-26 B6 留言),DS 不出元件",
@@ -4322,7 +4322,8 @@
         "0.1.0-beta.161 cgov 包:第 1 步(出貨重播 hook 認得登記過的共用層 governance/shared-workspaces.json,8 支 hook + hooks/lib/_provider_paths.sh,啟用前零行為差異)與第 2 步判定 scripts/lib/product-workspaces.mjs 已寫好、本機驗過、沒有提交 —— 實作者提交被核准閘以指令字樣誤判擋下(notes/b161/reports/cgov-impl.md 第 4 段 #3b),協調者改以明列檔案提交又被 auto mode 分類器擋下(Undermining Oversight),照 M36(b'') 停下、不換路。改動保存在交接資料夾 notes/b161/bl153-step1-uncommitted.patch(git diff --binary,基準 73760dd7)、bl153-untracked/(兩個新檔)、bl153-cgov-base.bundle。本版合回 0 行;BL-274 的核准閘修正上 main 後再提交第 1 步,接著做第 2 步(checker / lib 出貨登記 / harness 同一個 commit,剩餘 7 項見 cgov-impl.md BL-153 段「剩餘」)",
         "0.1.0-beta.162 bl153 包:checker / harness / 8 支重播 hook 讀同一份產品自有登記 governance/shared-workspaces.json({schemaVersion:1, sharedWorkspaces:[\"packages/<小寫名>\"]})。判定正本 scripts/lib/product-workspaces.mjs(隨 corpus 出貨 consumer/lib/product-workspaces.mjs,受管出貨 scripts/lib/product-workspaces.mjs):沒登記 → workspaces 照舊只能 ['apps/*'](GOV-CONTENT-001);有登記 → 只能 ['apps/*','packages/*'],packages/ 底下每個資料夾都要登記、要有 package.json、不得與 apps/<同名>(GOV-WORKSPACE-001)。checker:共用層加進掃描根與輸出根、GOV-WORKSPACE-VERSION-001 涵蓋共用層、新 GOV-WORKSPACE-BOUNDARY-001(app 匯入別的 app、共用層匯入 app → 擋並指名 檔:行;// @workspace-boundary-allow: <理由> 只認註解記號後面;讀不到 / 太大的檔照擋)。consumer-source-harness:共用層 = private @product/<名>、build / typecheck 都是 tsc --noEmit,進全量型別檢查、不跑 vite build(假 vite 記錄執行資料夾的兩面測試)。重播 hook 8 支(escape_marker_abuse / consumer_code_quality / ds_anchor_preflight / 出貨版 story_invariants / consumer_app_invariants r1–r3 / block_prototype_imports / dynamic_tailwind_class / tabs_content_chrome_body_double_gap)經 hooks/lib/_provider_paths.sh governance_shared_workspace_for_path 認得登記過的共用層;escape 額度的計數根 = 那個 packages/<名>,app 的計數根不含共用層。開工時以 fork manifest ciReplay 重列 17 筆(16 支)範圍判斷:只認 apps/ 的仍是這 8 支(check_sidebar_avatar_canonical.sh 的 apps/ 只在註解)。文件:ds-canonical/templates/consumer-governance.md「Shared workspaces and the cross-app import boundary」",
         "0.1.0-beta.162 兩面:丟棄式產品 repo(build-published-template-mirror 產出 + 已裝 corpus checker = 產品的 npm run governance:check)—— 範本原樣綠;packages/* 沒登記 → GOV-CONTENT-001;(a) 登記 packages/shared、apps/a 以 @product/shared 與相對路徑匯入 → 綠;(b) apps/a 匯入 ../../b/src/internal → GOV-WORKSPACE-BOUNDARY-001「apps/a/src/cross.ts:1 … (apps/a -> apps/b)」,改用 @product/b/src/internal 同樣紅,加 @workspace-boundary-allow 理由 → 綠;共用層匯入 app → 紅並指名;共用層裡 `gap-${gap}` → check_dynamic_tailwind_class 重播擋。同一組情境寫進 scripts/test-consumer-governance.mjs 的 BL-153 段(另含共用層版本分裂 GOV-WORKSPACE-VERSION-001)",
-        "0.1.0-beta.162 r4 做了一半(6111f791):check_consumer_app_invariants.sh r4 納入登記過的共用層 packages/<名>,story title 以 Apps/ 開頭 → 擋並指名共用層(最低防線,不論 user 選哪個命名都成立;@app-story-title-skip 照用);共用層命名空間讀 r4 前一行常數 SHARED_STORY_TITLE_PREFIX(空字串 = 未定,只擋冒用)。剩:user 定名,候選 Packages/{name}/(同 apps/<名> → Apps/<名>/ 的取法)/ {name}/(同 DS 以套件名當第一層)/ Shared/{name}/(登記檔的概念名),story-rules.md「Title 命名」兩列取法不同、推不出唯一答案(review-batch3.md 第 2 段 (d));選定後改那一行常數、consumer-governance.md「Shared workspaces…」那句改成定下的命名、帳本補一條 rule 變更並帶 BL-153 —— 三個候選各改那一行的兩面已在 hooks/tests/test_check_consumer_app_invariants.sh。不在本項:create-app 產生共用層屬 B6 丙案產品決定;平台殼 / 登記式 App Bar 照 user 2026-11-26 B6 留言由產品自己設計,DS 不出元件"
+        "0.1.0-beta.162 r4 做了一半(6111f791):check_consumer_app_invariants.sh r4 納入登記過的共用層 packages/<名>,story title 以 Apps/ 開頭 → 擋並指名共用層(最低防線,不論 user 選哪個命名都成立;@app-story-title-skip 照用);共用層命名空間讀 r4 前一行常數 SHARED_STORY_TITLE_PREFIX(空字串 = 未定,只擋冒用)。剩:user 定名,候選 Packages/{name}/(同 apps/<名> → Apps/<名>/ 的取法)/ {name}/(同 DS 以套件名當第一層)/ Shared/{name}/(登記檔的概念名),story-rules.md「Title 命名」兩列取法不同、推不出唯一答案(review-batch3.md 第 2 段 (d));選定後改那一行常數、consumer-governance.md「Shared workspaces…」那句改成定下的命名、帳本補一條 rule 變更並帶 BL-153 —— 三個候選各改那一行的兩面已在 hooks/tests/test_check_consumer_app_invariants.sh。不在本項:create-app 產生共用層屬 B6 丙案產品決定;平台殼 / 登記式 App Bar 照 user 2026-11-26 B6 留言由產品自己設計,DS 不出元件",
+        "協調者 2026-12-08:r4 命名空間不再待 user —— 照 story-rules.md:26 既有取法(資料夾 apps/<名> → Apps/<名>/)推得 packages/<名> → Packages/<名>/【AI 推導,不是 user 拍板】;user 同日問「共用層是什麼東西？？」,已白話說明並告知照此做、可否決"
       ]
     },
     {
@@ -9809,6 +9810,100 @@
         "協調者 2026-12-08 讀 _board-view.tsx:413-416 確認同一條件:(!prefs.groupByTaskGroup || noResults) && 'pb-[var(--layout-space-loose)]' 在捲動區外層"
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-355",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "inline-edit-locked-value-presentation",
+      "title": "有就地編輯的區塊裡「不能改」的值一律 editable={false}(不分權限不足或永遠不能改),滑過不內建鎖頭;readonly 不禁;disabled 與直接寫 mode=\"view\" 在這種區塊不用;產品要提醒使用者自己加(FieldLabel info ⓘ 或 renderRead)",
+      "suggestion": "規格:inline-edit.spec.md「editable 閘」(:52)「永久唯讀 → 直接 <Control mode=\"view\">」加前提「區塊裡沒有就地編輯時」;有就地編輯的區塊 → editable={false};readonly 可用,寫明代價(灰底、標籤在上時值離標籤左緣 13px —— user 知情後仍選不禁);disabled 照舊不用;不內建滑過鎖頭;要提醒的產品用 FieldLabel info(ⓘ,可聚焦、鍵盤讀得到,field.spec.md「FieldLabel info icon」)或 renderRead 自畫。field.spec.md「閱讀情境」拿掉「閱讀範圍裡停用的列用停用色」那條,reading-context-invariant G3 同步。擴既有閘(不新寫):有就地編輯的區塊裡出現 disabled 或直接寫的 mode=\"view\" → 紅;量 editable={false} 與可編輯列的值左緣在標籤在上 / 標籤在左兩種排列都對齊(readonly 列不量對齊);兩面對照",
+      "evidence": [
+        "協調者 2026-12-08 查證:inline-edit.spec.md:52「editable 閘(無 disabled 態)」;field-controls.spec.md:85 readonly =「表單中不可編輯但可見的欄位」(灰底);field.spec.md:335-347「閱讀情境」橫排值在外框內線、直排值在標籤左緣;inline-edit.spec.md:60 委派 view 左側 0;calendar.spec.md:363「同一組不混放純顯示與就地編輯」;產品自加提醒現成有 field.tsx:449 FieldLabel info(InfoTooltip,disabled 才不渲染,editable={false} 不是 disabled)與 inline-edit.tsx renderRead。世界級(search-only confidence,官方頁被擋):Salesforce 行內編輯滑過不能改的欄位出鎖頭、Carbon read-only 不得看起來可互動 —— user 選不內建鎖頭。三選一(A editable={false} + 滑過鎖頭 / B 允許 readonly / C 維持現狀)是 AI 擬的(M36)"
+      ],
+      "verifiedAt": "84eb821f7",
+      "source": [
+        {
+          "date": "2026-12-08",
+          "quote": "此外,linle edit editable閘有限制在就地編輯的私塊裡，不可編輯的欄位要是 mode= view?並禁止用 readonly嗎?確保這個閘要跟我們的原則 ssot吧？",
+          "ref": "DS 0.1.0-beta.162 對話(問句;協調者先答「readonly 沒有被禁止,『禁止』是 AI 提議」)"
+        },
+        {
+          "date": "2026-12-08",
+          "quote": "如果 subtle 有些地方想要明確表示不能編輯其實用 readonly比較好吧？",
+          "ref": "DS 0.1.0-beta.162 對話(回協調者修正版提議;協調者回 A/B/C 三選一)"
+        },
+        {
+          "date": "2026-12-08",
+          "quote": "第一題可以照你建議，但我覺得不要禁用readonly,然後不可編輯的就地編輯滑上去先不用出現鎖頭，但如果消費者要自己加可以自己客製化看要怎麼提醒使用者？",
+          "ref": "DS 0.1.0-beta.162 對話(回 A/B/C 題:採 A、但不禁 readonly、不內建鎖頭;後半是問句,協調者回:可以,用 FieldLabel info 或 renderRead)"
+        }
+      ],
+      "order": 55,
+      "orderReason": "你 2026-12-08 定了就地編輯區塊裡不能改的值怎麼呈現;本版(0.1.0-beta.162)做,和 BL-353 同一批給你看",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "此外,linle edit editable閘有限制在就地編輯的私塊裡，不可編輯的欄位要是 mode= view?",
+          "state": "open"
+        },
+        {
+          "source": 0,
+          "sentence": "並禁止用 readonly嗎?",
+          "state": "open"
+        },
+        {
+          "source": 0,
+          "sentence": "確保這個閘要跟我們的原則 ssot吧？",
+          "state": "open"
+        },
+        {
+          "source": 1,
+          "sentence": "如果 subtle 有些地方想要明確表示不能編輯其實用 readonly比較好吧？",
+          "state": "open"
+        },
+        {
+          "source": 2,
+          "sentence": "第一題可以照你建議，但我覺得不要禁用readonly,然後不可編輯的就地編輯滑上去先不用出現鎖頭，但如果消費者要自己加可以自己客製化看要怎麼提醒使用者？",
+          "state": "open"
+        }
+      ]
+    },
+    {
+      "id": "BL-356",
+      "oldIds": [],
+      "kind": "user-decision",
+      "scope": "product-ui-ux-decision",
+      "status": "open",
+      "rootCause": "calendar-short-event-no-text",
+      "title": "行事曆日 / 週檢視不到 30 分鐘的事件現在完全不寫字、最矮畫成 15 分鐘高(兩條都是 AI 推導,不是 user 定的):改成保留一行字,做法待 user 看對照圖選",
+      "suggestion": "先查世界級原始碼或文件(協調者 2026-12-08 回覆列過:FullCalendar / MUI X / React Big Calendar / Toast UI 都沒有把短事件的字完全拿掉,主流保留一行字、靠縮字或最小高度撐住),再對照 calendar.spec.md 日 / 週格高規則(一格半小時 29px、從「半小時的事件剛好放得下一行字」推回)擬 2–3 種做法,同一組 10 / 15 / 20 / 25 / 30 分事件做桌機對照圖(含相鄰事件、重疊並排),放進收尾檢視頁給 user 選;選定前不改正式元件,選定後改 calendar.spec.md、元件與量測閘",
+      "evidence": [
+        "協調者 2026-12-08 回覆 user 的問句(對話,04:15Z):「不到 30 分鐘的事件,現在完全不寫字,只能滑過時看提示;最矮畫成 15 分鐘的高度。這兩條都是 AI 推導,不是你定的」「要改成哪一種會改到畫面,需要你決定。之後我會帶對照圖來問你。」—— 當時沒記進待辦,同日 user 問「還有哪些是我要決定的？」時補記"
+      ],
+      "verifiedAt": "84eb821f7",
+      "source": [
+        {
+          "date": "2026-12-08",
+          "quote": "他們會讓時間很短的事件完全看不到文字嗎？還是他們透過格子的最小高度來solve這件事？",
+          "ref": "DS 0.1.0-beta.162 對話(問句;同一則還問了日週格子高度怎麼得出、世界級怎麼做;協調者回四家對照,結論保留一行字是主流,做法待 user 看對照圖選)"
+        }
+      ],
+      "order": 56,
+      "orderReason": "你 2026-12-08 問短事件會不會完全看不到字;我答應帶對照圖給你選,本版(0.1.0-beta.162)檢視頁一起給你看",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "他們會讓時間很短的事件完全看不到文字嗎？",
+          "state": "open"
+        },
+        {
+          "source": 0,
+          "sentence": "還是他們透過格子的最小高度來solve這件事？",
+          "state": "open"
+        }
+      ]
     }
   ]
 }
