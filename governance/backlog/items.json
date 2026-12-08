@@ -9992,6 +9992,22 @@
         "兩種到不了的情況是讀程式推出來的【AI 推導 2026-12-08,未實量】;a11y 基線沒有任何 DataTable 的 scrollable-region-focusable 條目 → 現有範例沒踩到這兩種組合"
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-361",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "header-avatar-spec-provenance-and-benchmark-inaccurate",
+      "valueGate": "①",
+      "title": "header-canonical.spec.md「4.5 Chrome header avatar SSOT」出處與對照不實:寫「per user directive」,實為 AI 建議、user 採納;「Polaris … chrome header 皆固定 24px」與原始碼不符(Polaris TopBar 使用者選單 Avatar md = 28px),其餘幾家數字沒附出處",
+      "suggestion": "出處改成「AI 建議、user 採納」並逐字引 2026-05-21 commit 96995f6d 記的兩句(「我覺得A方向對」「都照你建議做」);對照改成有原始碼出處的:Atlassian @atlaskit/navigation-system 7.2.1 top-nav-items/profile.js Avatar size \"small\" = @atlaskit/avatar 25.11.0 constants small 24;Polaris 13.9.5 TopBar UserMenu Avatar size \"md\" = --pc-avatar-md-size 1.75rem(28px)、--pg-top-bar-height 3.5rem;Ant Design Pro-layout 7.22.6 GlobalHeader/ActionsContent.js Avatar size 28;拿掉沒有出處的家與數字;跑 benchmark-citation / content-quality / owner-claims。若 user 決定標頭頭像跟密度變,本項併入那一項一起改",
+      "evidence": [
+        "user 2026-12-08 問(逐字):「另外 header的avatar 和logo的尺寸也不隨著density lg有所變化的原因是？好奇這種尺寸的ｈｅａｄｅｒ,世界級的設計大概都會用多大的avatar?」",
+        "實量(本機 Storybook,AppShell「主標頭」範例,1440 寬):標頭高 標準 48 / 寬鬆 56;切換側欄鈕 28 / 32;品牌圖與帳號頭像 24 / 24",
+        "出處:git 96995f6d(2026-05-21)commit 訊息記的 user 原話是方向核可與「都照你建議做」,要修的是寬鬆密度下側欄收合時 logo 偏左 8px;「不隨密度變」是 AI 提案內容"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
