@@ -460,7 +460,7 @@ export const ShowTimeRange: Story = {
 export const View: Story = {
   name: '檢視樣式',
   render: () => (
-    // 「標籤 → 唯讀值」一列一組 = DescriptionList(story-rules.md:84「key/value 用 DescriptionList」);列距與標籤 ↔ 值的距離都由它擁有
+    // 「標籤 → 唯讀值」一列一組 = DescriptionList(story-rules.md「整頁情境」「key/value 用 DescriptionList」);列距與標籤 ↔ 值的距離都由它擁有
     <DescriptionList orientation="horizontal" className="max-w-sm">
       <DescriptionItem label="預設格式">
         <DatePicker mode="view" value="2026-04-02" />
