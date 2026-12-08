@@ -1,5 +1,17 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」 sha:f8f952edefa6
+ * @gate-contract
+ *   保證: 夜間 Governance harnesses 才跑、ci.yml 沒有任何一步點名的 harness 測試裡,import 閉包碰到這次改動的每一支,都在 PR 上用夜間同一套
+ *        環境(拿掉憑證、隔離 HOME / TMP、GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 SUITE_ACTIVE)跑過一次;留夜間的只有 NIGHTLY_ONLY
+ *        逐支附理由的那幾支(名字在 fast deterministic scope 禁列、或要已裝的 provider CLI),名單外的新成員預設是候選。
+ *   紅: 挑到的任一支 exit 非 0 / 逾時(單支上限照 inventory)→ 印 ::error 指名那一支並 exit 1;拿不到改動範圍(沒有 origin/main 等)→ exit 2,
+ *        不當成「沒改到東西」。對照組(scripts/test-ci-steps-for-changes.mjs (五)):改到候選閉包裡的模組 → 挑到它(真 repo 逐支驗,
+ *        另有只認測試檔本身的寫法挑不到的對照);161 讀回紅的那幾支各自是候選或在 NIGHTLY_ONLY;把禁列名字的成員從 NIGHTLY_ONLY 拿掉
+ *        → 指名它並紅(2026-12-08 實測 exit 1)。
+ *   綠: 挑到的每一支都綠(或這次改動沒碰到任何候選的閉包 → 印「挑到 0 支」綠);對照組:只改閉包外的檔 → 不挑;
+ *        NIGHTLY_ONLY 沒有過期項、每支都附理由。每支自己的判定照它自己的測試,本檔只彙總結束碼。
+ *
  * PR 依改到的檔,跑「只在夜間跑」的 harness 測試(BL-291,2026-12-08,0.1.0-beta.162)。
  *
  * 為什麼:夜間 Governance harnesses(.github/workflows/governance-harnesses.yml)跑 harness-source-inventory.json 登錄的全部測試,
@@ -65,7 +77,7 @@ export const NIGHTLY_ONLY = Object.freeze([
   { path: 'scripts/test-visual-audit.mjs', reason: '名字在 fast deterministic scope 禁列(visual-audit;PR 只准 --static --scope=changed 那一種形狀)' },
   { path: 'scripts/test-visual-audit-interaction.mjs', reason: '名字在 fast deterministic scope 禁列(visual-audit)' },
   { path: 'infra/governance/test/provider-runtime-conformance.test.mjs', reason: '要已安裝的 provider CLI toolchain(runRuntimeConformance → verifyProviderCliRuntimeForCertification;2026-12-08 本機沒裝時紅在 GOV-PROVIDER-CLI-TOOLCHAIN-001 provider CLI toolchain is not installed),PR 閘不裝 provider CLI' },
-  /* PROVIDER_CLI_ENTRIES */
+  { path: 'scripts/test-review-capability-selection.mjs', reason: '要已裝的 provider CLI toolchain(:1066 → scripts/lib/model-evidence-plan.mjs buildExternalEntitlementReviewInvocation → setup-provider-cli-toolchain.mjs verifyProviderCliRuntimeForCertification;2026-12-08 規格核對在沒裝 toolchain 的環境實跑紅在 GOV-PROVIDER-CLI-TOOLCHAIN-001),PR 閘不裝 provider CLI' },
 ].map((entry) => Object.freeze(entry)))
 
 /** 候選:夜間 harness 逐支跑、ci.yml 沒點名、不在 NIGHTLY_ONLY 的測試。回 [{ path, part, timeoutMs, suiteMember }](依 path 排序) */
