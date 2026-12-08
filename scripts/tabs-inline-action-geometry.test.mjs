@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「trigger 完全不相交時不 render action；部分相交時僅在 canonical trailing action slot 完整可見才 render。**禁 clamp** action 到 viewport 內」 sha:dbda37619206
-// @implements-reviewed 2026-12-08: 「內部結構」這版只改了 badge 那一條的說明(計數等級照 Badge 規格,內容總數 low、待辦 high),行內動作的幾何規則一字未改,本測試判定不用改
+// @implements-reviewed 2026-12-08: 「內部結構」這版只改了 badge 那一條的說明 —— 舊「傳達該 tab 底下的待處理計數」改成「同一組 Tabs 可以兩種並存」那一句(計數等級照 Badge 規格,內容總數 low、待辦 high),行內動作的幾何規則一字未改,本測試判定不用改
 // Focused product-geometry unit test; Storybook interaction coverage owns browser integration.
 
 import assert from 'node:assert/strict'
