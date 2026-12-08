@@ -9943,6 +9943,35 @@
           "state": "open"
         }
       ]
+    },
+    {
+      "id": "BL-358",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "rootCause": "theme-switch-color-transition-two-phase",
+      "valueGate": "①",
+      "title": "切換主題時畫面分兩段變色:帶 transition-colors 的 DS 元件(Checkbox、Tag、Tabs…)用 150ms 淡過去,其餘同一幀就換;DS 沒有切主題的 helper,color.spec.md 也沒寫切換當下的行為",
+      "suggestion": "color.spec.md「主題」寫明切換當下不做顏色過場(對標 next-themes disableTransitionOnChange:換主題時暫停全頁 transition、換完下一幀恢復;M8 另查兩家);DS 出一支切主題的 helper(寫 <html data-theme> 並處理過場,命名照 props-naming / 既有 theme 相關出口),平台改用它;瀏覽器閘:切一次主題後 document.getAnimations() 不得有顏色類 CSSTransition、下一幀所有取樣元素已是新主題色,兩面對照(修前同一支量到 Checkbox / Tag 淡入);下游平台的 theme.ts 由平台負責人改用 helper",
+      "evidence": [
+        "workspace 2026-12-08 轉述 owner 原話(逐字):「為何有時候切換主題，反應的速度會很慢？沒有辦法馬上變色？」;重現(workspace main ec59415 本機正式 build,DS 0.1.0-beta.161):平台把主題寫在 <html data-theme>(apps/platform-ui/src/theme.ts);切一次觸發 CSSTransition:Tasks 清單 184 個(43 元素:Checkbox 16、Tabs 3、Tag 等)、看板 82、Calendar 54;屬性 color / background-color / border-*-color / box-shadow 150ms;逐幀取色:對話框底色第 1 幀換好,表格 Checkbox 與 Tag 約 150–240ms 才換完"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-359",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "dropped",
+      "rootCause": "dialog-header-divider-fractional-zoom",
+      "valueGate": "recordOnly",
+      "title": "設定對話框兩條標頭底線在瀏覽器縮放非 100% 時看起來較粗(多糊 1 個裝置像素)",
+      "suggestion": "不修:100% 縮放下逐像素相同;非整數縮放的 1 裝置像素取樣差異,記錄備查",
+      "droppedReason": "價值閘不修(不是 ①②③):workspace 量過 100% 縮放下 DialogHeader、DialogPaneHeader 底線、左欄直線、內容 Separator 都是 1px、同一個 divider 色、逐像素相同;只在 110% / 90% / 125% 時兩條標頭底線多糊 1 個裝置像素;回報方判「差很小,不需處理」",
+      "evidence": [
+        "workspace 2026-12-08 轉述:owner 問設定對話框兩個標頭的底線是不是特別粗;workspace 實量如 droppedReason"
+      ],
+      "verifiedAt": "271cce2e9"
     }
   ]
 }
