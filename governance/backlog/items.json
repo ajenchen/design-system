@@ -9793,6 +9793,21 @@
           "state": "open"
         }
       ]
+    },
+    {
+      "id": "BL-354",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "rootCause": "board-example-floating-horizontal-scrollbar",
+      "valueGate": "①",
+      "title": "看板範例不分泳道時橫向捲軸懸空:頁面下方的 loose 寫在捲動區外面(_board-view.tsx:415-416 整頁那一層 pb),捲動區底緣離主區底 loose,橫向捲軸畫在捲動區底緣、下面再空一條 loose",
+      "suggestion": "照看板既有「捲動區到邊、留白在內容裡」(BOARD_SCROLL_BLEED,左右已照做;分泳道時底部 loose 也在捲動內容裡):整頁那一層只在空狀態給 pb,不分泳道的捲動內容補底部 loose(或從 boardHeight 扣掉),欄最高仍到離主區底 loose;加量測:不分泳道 / 分泳道 / 空狀態三種,捲動區底 = 主區底、橫向捲軸貼主區底、欄底離主區底 loose;兩面對照 = 修前同一支量測指名懸空",
+      "evidence": [
+        "workspace 2026-12-08 轉述 owner 原話(逐字):「為何 board 的水平捲軸會懸空？board的水平捲軸難道不應該就是用容器的那個水平捲軸來捲動溢出的board嗎? root cause?」;workspace 判 DS packages/design-system/src/components/AppShell/_board-view.tsx:415-416 同一個條件(Tasks 已在 workspace PR #75 d2c90af 修,實量修前捲動區底 784、捲軸 769–784;修後捲動區底 800 = 主區底)",
+        "協調者 2026-12-08 讀 _board-view.tsx:413-416 確認同一條件:(!prefs.groupByTaskGroup || noResults) && 'pb-[var(--layout-space-loose)]' 在捲動區外層"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
