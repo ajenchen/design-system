@@ -536,6 +536,52 @@ run_hook "$P" '// ❌ <div className="py-12"><Empty description="x" /></div>
 <Empty placement="page" description="x" />'
 expect_exit "C.8.18 註解裡的寫法不算 → silent" 0
 
+# 2026-12-09 規格核對建議 S1 甲(沒傳 placement)與 S3(inline style)
+# 該擋
+run_hook "$P" '<section className="space-y-4"><Empty description="還沒有訂單" /></section>'
+expect_exit "C.8.19 沒有框的 section 第一個子元素、沒傳 placement → BLOCK" 2 "沒傳 placement"
+
+run_hook "$P" '<div>
+  {orders.length === 0 && <Empty description="還沒有訂單" />}
+</div>'
+expect_exit "C.8.20 條件式裡的 Empty、外層無框 div、沒傳 placement → BLOCK" 2 "沒傳 placement"
+
+run_hook "$P" '<Empty placement="page" style={{ paddingTop: 64 }} description="還沒有訂單" />'
+expect_exit "C.8.21 Empty 自己 style paddingTop → BLOCK" 2 "style paddingTop: 64"
+
+run_hook "$P" '<div style={{ padding: "48px 0" }}><Empty placement="page" description="還沒有訂單" /></div>'
+expect_exit "C.8.22 無框包層 style padding 上下 48 → BLOCK" 2 "style padding: \"48px 0\""
+
+run_hook "$P" '<Empty placement="framed" style={{ marginBlock: gap }} description="x" />'
+expect_exit "C.8.23 style 值是變數(證明不了是 0)→ BLOCK" 2 "style marginBlock: gap"
+
+# 該放
+run_hook "$P" '<section className="space-y-4"><Empty placement="page" description="還沒有訂單" /></section>'
+expect_exit "C.8.24 無框 section 裡傳了 placement → silent" 0
+
+run_hook "$P" '<div className="h-full"><Empty {...emptyProps} /></div>'
+expect_exit "C.8.25 {...props} 展開(看不到)→ 當作有傳 → silent" 0
+
+run_hook "$P" '<Empty placement="page" style={{ paddingInline: 24, margin: "0 auto", paddingTop: 0 }} description="x" />'
+expect_exit "C.8.26 style 只有左右、上下 0 → silent" 0
+
+run_hook "$P" '<TabsContent value="members"><Empty description="x" /></TabsContent>'
+expect_exit "C.8.27 大寫元件裡沒傳 placement(看不到外層)→ silent" 0
+
+run_hook "$P" '<div className="rounded-md border border-border" style={{ padding: 32 }}><Empty description="x" /></div>'
+expect_exit "C.8.28 有框那一層的 style 內距是框自己的、有框不判 placement → silent" 0
+
+run_hook "$P" '<div>
+  {/* @empty-placement-ok: 範例只示範圖示尺寸,不是擺位情境 */}
+  <Empty description="x" />
+</div>'
+expect_exit "C.8.29 Empty 上一行豁免 + 理由 → silent" 0
+
+run_hook "$P" '<div data-layout-body="fill" className="flex min-h-full flex-col px-[var(--layout-space-loose)]">
+  {section === "notifications" ? <Empty title="還沒有追蹤任何專案" /> : <Settings />}
+</div>'
+expect_exit "C.8.30 DS 撐滿層(data-layout-body)裡只放 Empty、不傳 placement → silent" 0
+
 echo ""
 echo "=== Output contract ==="
 

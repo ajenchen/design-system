@@ -1730,6 +1730,8 @@ function ProjectMemberList() {
           ))}
         </ul>
       ) : (
+        // 待 user —— 清單清空後的 Empty 屬「有框、高度跟著內容走」還是無框區段、上下怎麼擺未定(empty.spec.md「垂直定位」有框那一列;
+        // 2026-12-09 BL-357 規格核對 S1 列為待 user)。C.8 不判這裡:Empty 不是外層的第一個子元素
         <Empty title="專案還沒有其他成員" description="在上方輸入同事的 Email 邀請加入。" />
       )}
     </div>

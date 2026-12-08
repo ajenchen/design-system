@@ -40,7 +40,7 @@
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
 # @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
 # @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
-# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中」 sha:dbe98e93d6bf
+# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中」 sha:3750de45eb33
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -495,8 +495,13 @@ esac
 #       grid:items-center / place-items-center / content-center / place-content-center;其他:content-center / place-content-center。
 #       那一層是小寫 DOM 元素、又沒有框(沒有 border / border-N / shadow / ring)時,上下內距 / 外距(同 (1) 的清單)也擋。
 #       大寫元件(ScrollArea / TabsContent / DialogBody …)與有框的那一層只判置中:內距是元件或框自己的。
+#   (3) 同 (2) 的那一層是小寫 DOM 元素、又沒有框,Empty 卻沒傳 placement → 擋(上下 0,跟規格表不一樣;
+#       寫了 {...props} 展開的看不到、當作有傳;那一層宣告 data-layout-body(DS 的撐滿 / 貼內容層,layoutSpace.css 擺)不判)。
+#       2026-12-09 規格核對建議 S1 甲。
+#   (1)(2) 也判寫在標籤上的 style={{ … }}:padding / margin 與 Top / Bottom / Block / BlockStart / BlockEnd(值 0 除外,
+#       簡寫只看上下那兩格;不是字面量的值證明不了是 0,照擋);(2) 只判沒有框的小寫 DOM 層。2026-12-09 規格核對建議 S3。
 #   看不到:Empty 經變數傳進容器(DataTable 內部 `{emptyContent}`)、標籤屬性裡的 JSX(`emptyState={<div …><Empty/></div>}` 的外層;
-#   Empty 自己那段 (1) 仍判)、Edit 片段沒帶到的外層。
+#   Empty 自己那段 (1) 仍判)、Edit 片段沒帶到的外層、Empty 直接放在大寫元件裡或檔案最外層(外層在別的檔)、style={變數}。
 # 豁免:Empty 標籤或那一層標籤所在的行、或它的上一行寫 `@empty-placement-ok: <reason>`(冒號 + 理由)。
 # 範圍:所有 .tsx(DS 與產品同一支);*.test.* / *.spec.tsx 不判(測試要驗 className 合併)。
 case "$FILE_PATH" in
@@ -586,6 +591,46 @@ case "$FILE_PATH" in
           }
           return @out;
         };
+        # 取 style={{ … }} 的物件字面量(只認寫在標籤上的物件;style={變數} 看不到)
+        my $style_value = sub {
+          my $attrs = $_[0];
+          my @vals;
+          my $alen = length $attrs;
+          while ($attrs =~ /(?<![\w-])style\s*=\s*\{\s*(?=\{)/g) {
+            my ($d, $q, $i) = (0, "", $+[0]);
+            my $p = $i;
+            while ($i < $alen) {
+              my $ch = substr($attrs, $i, 1);
+              if ($q ne "") { $q = "" if $ch eq $q && substr($attrs, $i - 1, 1) ne "\\"; $i++; next }
+              if ($ch eq "\"" || $ch eq "\x27" || $ch eq "\x60") { $q = $ch; $i++; next }
+              if ($ch eq "{") { $d++ } elsif ($ch eq "}") { $d--; if ($d == 0) { $i++; last } }
+              $i++;
+            }
+            push @vals, substr($attrs, $p, $i - $p);
+          }
+          return @vals;
+        };
+        # style 物件裡的上下 padding / margin(值 0 除外;不是字面量的值證明不了是 0,照擋)
+        my $style_bad = sub {
+          my @bad;
+          for my $obj (@_) {
+            while ($obj =~ /(?:^|[\s,{])["\x27]?(padding|margin)(Top|Bottom|Block|BlockStart|BlockEnd)?["\x27]?\s*:\s*("[^"]*"|\x27[^\x27]*\x27|\x60[^\x60]*\x60|[^,}]+?)\s*(?=[,}])/g) {
+              my ($base, $side, $raw) = ($1, $2 // "", $3);
+              my $v = $raw;
+              my $literal = 0;
+              if ($v =~ /^["\x27](.*)["\x27]$/s || ($v =~ /^\x60(.*)\x60$/s && $v !~ /\$\{/)) { $v = $1; $literal = 1 }
+              elsif ($v =~ /^-?\d+(?:\.\d+)?$/) { $literal = 1 }
+              my $zero = 0;
+              if ($literal) {
+                my @t = split " ", $v;
+                my @vert = $side eq "" ? ($t[0], $t[2] // $t[0]) : $side eq "Block" ? ($t[0], $t[1] // $t[0]) : ($t[0]);
+                $zero = (@t && !grep { !defined($_) || $_ !~ /^-?0(?:\.0+)?(?:px|rem|em|%)?$/ } @vert) ? 1 : 0;
+              }
+              push @bad, "style $base$side: $raw" unless $zero;
+            }
+          }
+          return @bad;
+        };
         my $is_zero = sub { return $_[0] =~ /^(?:0|\[0(?:px|rem|em|%)?\])$/ };
         my $vspace = qr/^(?:p|py|pt|pb|pbs|pbe|m|my|mt|mb|mbs|mbe)-(.+)$/;
         my $empty_bad = sub {
@@ -598,11 +643,14 @@ case "$FILE_PATH" in
           }
           return @bad;
         };
+        my $is_framed = sub {
+          return scalar grep { $_->[1] =~ /^(?:border(?:-\d+|-\[[^\]]+\])?|shadow(?:-(?!none$)\S+)?|ring(?:-\d+)?)$/ } $utilities->($_[0]);
+        };
         my $wrapper_bad = sub {
           my ($v, $is_dom) = @_;
           my @u = $utilities->($v);
           my %has = map { $_->[1] => 1 } @u;
-          my $framed = grep { $_->[1] =~ /^(?:border(?:-\d+|-\[[^\]]+\])?|shadow(?:-(?!none$)\S+)?|ring(?:-\d+)?)$/ } @u;
+          my $framed = $is_framed->($v);
           my $col = $has{"flex-col"} || $has{"flex-col-reverse"};
           my $flex = $has{"flex"} || $has{"inline-flex"};
           my $grid = $has{"grid"} || $has{"inline-grid"};
@@ -623,7 +671,8 @@ case "$FILE_PATH" in
         while ($src =~ /(?<![\w\$)\].])<Empty(?![\w.])/g) {
           my ($start, $name_end) = ($-[0], $+[0]);
           my $end = $tag_end->($name_end);
-          my @bad = $empty_bad->($class_value->(substr($src, $start, $end - $start)));
+          my $attrs = substr($src, $start, $end - $start);
+          my @bad = ($empty_bad->($class_value->($attrs)), $style_bad->($style_value->($attrs)));
           pos($src) = $name_end;
           next unless @bad;
           my ($l1, $l2) = ($line_of->($start), $line_of->($end));
@@ -648,13 +697,20 @@ case "$FILE_PATH" in
             my $p = $stack[-1];
             my $gap = substr($src, $p->{end}, $start - $p->{end});
             if ($gap =~ /^\s*(?:\{\s*\}\s*)*(?:\{[^<>{}]*?(?:&&|\?)\s*\(?\s*)?$/) {
-              my @bad = $wrapper_bad->($class_value->($p->{attrs}), $p->{name} =~ /^[a-z]/ ? 1 : 0);
-              if (@bad) {
-                my ($pl1, $pl2) = ($line_of->($p->{start}), $line_of->($p->{end}));
-                my ($el1, $el2) = ($line_of->($start), $line_of->($end));
-                push @hits, "$pl1: 只包著 Empty 的 <$p->{name}> 寫了上下 / 置中:" . join(" ", @bad)
-                  unless $has_marker->($pl1 - 1, $pl2) || $has_marker->($el1 - 1, $el2);
-              }
+              my $pclass = $class_value->($p->{attrs});
+              my $is_dom = $p->{name} =~ /^[a-z]/ ? 1 : 0;
+              my $bare = $is_dom && !$is_framed->($pclass);
+              my @bad = $wrapper_bad->($pclass, $is_dom);
+              push @bad, $style_bad->($style_value->($p->{attrs})) if $bare;
+              my ($pl1, $pl2) = ($line_of->($p->{start}), $line_of->($p->{end}));
+              my ($el1, $el2) = ($line_of->($start), $line_of->($end));
+              my $marked = $has_marker->($pl1 - 1, $pl2) || $has_marker->($el1 - 1, $el2);
+              push @hits, "$pl1: 只包著 Empty 的 <$p->{name}> 寫了上下 / 置中:" . join(" ", @bad) if @bad && !$marked;
+              # (3) 沒有框的手寫 DOM 層裡直接放 Empty、又沒傳 placement → 上下 0(展開 {...props} 看不到,當作有傳;
+              #     那一層宣告 data-layout-body = DS 的撐滿 / 貼內容層,由 layoutSpace.css 擺,不判)
+              push @hits, "$el1: <Empty> 是沒有框的 <$p->{name}> 的第一個子元素、又沒傳 placement(上下 0)"
+                if $bare && !$marked && $attrs !~ /(?<![\w-])placement\s*=|\{\s*\.\.\./
+                  && $p->{attrs} !~ /(?<![\w-])data-layout-body(?![\w-])/;
             }
           }
           push @stack, { name => $name, attrs => $attrs, start => $start, end => $end } unless $self_close;
@@ -685,6 +741,9 @@ Empty 外面的上下(上下留白、垂直置中)由 DS 擺,消費端不寫(emp
   ❌ <div className="py-12"><Empty …/></div>      ✅ <Empty placement="page" …/>
   ❌ <div className="flex h-full items-center justify-center"><Empty …/></div>
                                                   ✅ <div className="flex h-full flex-col"><Empty placement="framed" …/></div>
+  ❌ <section><Empty …/></section>(沒有框、沒傳 placement → 上下 0)
+                                                  ✅ <section><Empty placement="page" …/></section>
+  ❌ <Empty style={{ paddingTop: 64 }} …/>         ✅ 同上表選 placement(style 的上下 padding / margin 一樣不寫)
 真有理由不照表 → Empty 標籤或那一層標籤所在的行、或上一行寫 \`@empty-placement-ok: <reason>\`
 
 EOF

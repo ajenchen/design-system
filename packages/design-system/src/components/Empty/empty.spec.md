@@ -81,7 +81,7 @@ Description **不加 max-width**。文字置中(由 `items-center` 居中,span �
 
 ## 垂直定位(DS 擺,消費端不寫上下 class)
 
-Empty 自己水平居中;**上下的位置也由 DS 擺**:看 Empty 放在哪一種容器,照下表選一種寫法,值只住 DS(`empty.tsx` `PLACEMENT_CLASS` 與 `layoutSpace.css`、DataTable)。消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中(見表後「不寫的上下 class」)。起因(BL-357):user 2026-12-08 在 0.1.0-beta.162 對話裡回報(逐字)「題外話，empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣」,並補充(逐字)「補充一下，我講得不是 workspace是其他地方」;修前本段標題是「Consumer 容器的責任」,值只寫在本段散文裡,各處照散文各寫一份。收進 `placement` 與寫入檢查是【AI 推導 2026-12-08:既有規則的落地,兩列的值不變】。
+Empty 自己水平居中;**上下的位置也由 DS 擺**:看 Empty 放在哪一種容器,照下表選一種寫法,值只住 DS(`empty.tsx` `PLACEMENT_CLASS` 與 `layoutSpace.css`、DataTable)。消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中;哪一層、哪些寫法算數,以表後「不寫的上下 class」為準(只包著它的那一層的上下內距 / 外距,只限手寫、沒有框的 DOM 元素)。起因(BL-357):user 2026-12-08 在 0.1.0-beta.162 對話裡回報(逐字)「題外話，empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣」,並補充(逐字)「補充一下，我講得不是 workspace是其他地方」;修前本段標題是「Consumer 容器的責任」,值只寫在本段散文裡,各處照散文各寫一份。收進 `placement` 與寫入檢查是【AI 推導 2026-12-08:既有規則的落地,兩列的值不變】。
 
 | 容器類型 | 垂直定位 | 做法 |
 |---|---|---|
@@ -91,7 +91,9 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:看 Empty 放在哪一
 **不寫的上下 class**(2026-12-08,BL-357)【AI 推導:上表「值只住 DS」的落地】:
 - **Empty 自己的 `className`**:不寫上下內距 / 外距(`p` `py` `pt` `pb` `m` `my` `mt` `mb`,值 0 除外;`my-auto` 也算;帶 `md:` 這類前綴一樣)、`gap` / `gap-y` / `space-y`(Empty 裡面的間距是「間距」段的固定值)、高度(`h` / `min-h` / `max-h`)、置中(`justify-center` `place-content-center` `self-center` `place-self-center`)。左右(`px` 等)照容器的左右規則可寫。
 - **第一個子元素就是 Empty 的那一層**(例:`<div className="py-12"><Empty …/></div>`;條件式 `{cond && <Empty …/>}` / `{cond ? <Empty …/> : …}` 也算):不寫讓 Empty 上下置中的 class(直欄 flex 的 `justify-center`、橫列 flex / grid 的 `items-center`、`place-*-center`、`content-center`);這一層若是手寫的 DOM 元素、又沒有框(沒有 `border` / `shadow` / `ring`),也不寫上下內距 / 外距。有框的那一層的內距是框自己的,照常寫。
-- 機械:`packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh` C.8(寫入當下擋;DS 與產品同一支,DS 的 PR CI 由 `scripts/hook-ci-replay-invariant.mjs` 對整棵樹重播)。看得到的範圍:寫在標籤上的 class(含 `cn(…)` 與條件式裡的字串);Empty 經變數傳進容器(例:DataTable 內部的 `{emptyContent}`)不判。真有理由不照表(例:FileViewer 舞台四邊同值的 `p-8`)在 Empty 標籤或那一層標籤所在的行、或它的上一行寫 `@empty-placement-ok: <理由>`。
+- **沒有框的手寫 DOM 層裡直接放 Empty,要傳 `placement`**(例:`<section><Empty …/></section>` → `<Empty placement="page" …/>`):不傳 = 上下 0,一樣跟上表不一樣。那一層宣告 `data-layout-body`(DS 的撐滿 / 貼內容層,由 `layoutSpace.css` 擺,同 DialogBody / SheetBody)不算。(2026-12-09,BL-357 規格核對建議 S1 甲;協調者決定 0.1.0-beta.162 一起補)【AI 推導:上表「值只住 DS」的落地】
+- **寫在 `style={{…}}` 裡的也算**:Empty 自己、與上一條那一層(手寫、沒有框的 DOM 元素)的 `padding` / `margin` 與 `…Top` / `…Bottom` / `…Block` / `…BlockStart` / `…BlockEnd`,值 0 除外(簡寫只看上下那兩格,`margin: '0 auto'` 不算)。(2026-12-09,規格核對建議 S3)
+- 機械:`packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh` C.8(寫入當下擋;DS 與產品同一支,DS 的 PR CI 由 `scripts/hook-ci-replay-invariant.mjs` 對整棵樹重播)。看得到的範圍:寫在標籤上的 class(含 `cn(…)` 與條件式裡的字串)與 `style={{…}}` 物件(值不是字面量的照擋:證明不了是 0);「要傳 `placement`」只判第一個子元素就是 Empty、又沒有框的手寫 DOM 層(寫了 `{...props}` 展開的當作有傳)。看不到:Empty 經變數傳進容器(例:DataTable 內部的 `{emptyContent}`)、Empty 直接放在大寫元件裡或檔案最外層(外層在別的檔)、Empty 不是那一層的第一個子元素(例:清單清空後換成 Empty 的那一格)、`style={變數}`。真有理由不照表(例:FileViewer 舞台四邊同值的 `p-8`)在 Empty 標籤或那一層標籤所在的行、或它的上一行寫 `@empty-placement-ok: <理由>`。
 
 世界級(元件自己擺上下,不交給呼叫端;2026-12-08 讀回):shadcn/ui Empty 根節點自帶內距與撐滿置中([empty.tsx](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/empty.tsx)「flex min-w-0 flex-1 flex-col items-center justify-center gap-6 rounded-lg border-dashed p-6 text-center text-balance md:p-12」);PatternFly EmptyState 用參數撐滿容器([EmptyState.tsx](https://github.com/patternfly/patternfly-react/blob/main/packages/react-core/src/components/EmptyState/EmptyState.tsx)「Cause component to consume the available height of its container」)。
 
@@ -197,6 +199,9 @@ Empty primitive 不自帶 role；consumer 擁有 table、search region 或 initi
 <div className="py-12"><Empty description="還沒有訂單" /></div>
 <Empty className="my-8" description="還沒有訂單" />
 <div className="flex h-full items-center justify-center"><Empty description="還沒有訂單" /></div>
+<Empty placement="page" style={{ paddingTop: 64 }} description="還沒有訂單" />
+// ❌ 沒有框的頁面區段裡直接放、沒傳 placement(上下 0;C.8 擋)→ <Empty placement="page" …/>
+<section><Empty description="還沒有訂單" /></section>
 ```
 
 ## 現有消費者
