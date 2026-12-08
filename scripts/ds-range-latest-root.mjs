@@ -84,6 +84,8 @@ export const NOT_IN_LANE = {
   // 2026-12-07(0.1.0-beta.161 rangefix):BL-279(9c640cfc)把等證據的天花板 WAIT_CAP_MS 收成只住 ds-source-harness 一份,這支因此 import 它 ——
   // 沒歸類 → CI 第 8、9 輪 verify-browser-range-latest 在造樹前就紅(註解被 GitHub 依位元組截斷,錯誤行看不到;經過見 ci-tail-keep-annotations.mjs 檔頭)
   'select-tab-leave-invariant.mjs': '要 storybook 建置(--build 預設 storybook-static,開範例量 Tab 走法);從 ds-source-harness 只借常數 WAIT_CAP_MS,不打包原始碼、不認 --root',
+  // 2026-12-08(0.1.0-beta.162 合回點 4):BL-351 新閘沒歸類 → CI 48010296584 verify-static「Focused governance and release SSOT checks」與 verify-browser-range-latest 同紅
+  'calendar-detail-viewport-invariant.mjs': '判定量 storybook-static(要先 build-storybook);只有 --selftest 用 ds-source-harness 把原始碼打包成對照組的基準頁,不認 --root',
 }
 
 /** lane 歸類的問題(空陣列 = 齊全) */
