@@ -2,6 +2,8 @@
 // 只服務自動量測:scripts/data-table-invariants.mjs I14(第一行中線 / 單行列高)與 I1–I4(進編輯第一行位移);
 // 2026-12-01 起也給 I50–I52(標準列高 standardRowHeight、整列置中 verticalAlign,BL-159):含表格格子裡的表格(`c_inner` / `c_inner48`,
 // 量內外兩張表各自的 x)與放在 Dialog 裡(`inDialog`,量進場縮放時的虛擬捲動估計值)。
+// 2026-12-08 起也給 I58(BL-362:不限高的表外框縮窄後捲軸凹槽要重量)與 scripts/data-table-header-scroll-sync.mjs A5
+// (BL-360:只用 Tab 與方向鍵捲到最右欄與最後一列;`headerControls: false` = 表頭沒有可聚焦控件)。
 // 一張表、設定可換:量測腳本經網址參數 `tblcfg`(JSON)或 `window.__tblSet(cfg)` 換組合,不必每個組合各寫一則 story。
 // 規則出處:data-table.spec.md「Row Height 雙模式」的第一行規則。
 //
@@ -92,6 +94,9 @@ export interface FirstLineFixtureConfig {
   extraRows?: string[]
   /** 有 extraRows 時是否用 getRowHasExtraContent 宣告(不寫 = 宣告;false = 長出內容卻沒宣告,規格「垂直對齊」邊角 ④ / 閘的對照組) */
   extraDeclared?: boolean
+  /** 表頭可聚焦控件(排序區、⌄ 欄位選單)。不寫 = DataTable 預設(有);false = 全欄不排序 + `enableColumnMenu={false}`,表頭沒有任何 Tab 停點
+   *  (BL-360 鍵盤捲動閘的「表頭沒有可聚焦控件」那一組,scripts/data-table-header-scroll-sync.mjs A5) */
+  headerControls?: boolean
 }
 
 /** extraRows 的列 id(c_span 格讀它;用 context 傳,改它時欄定義不換身分,量的才是那個輸入本身) */
@@ -331,11 +336,13 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   const columns = React.useMemo<Col[]>(() => {
     const editableSet = cfg.editableCols ? new Set(cfg.editableCols) : null
     const w = cfg.colWidth
+    const noSort = cfg.headerControls === false
     return (cfg.cols ?? []).map((k) => {
-      const col = buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true)
+      const built = buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true)
+      const col = noSort ? { ...built, enableSorting: false } : built
       return w == null ? col : { ...col, meta: { ...col.meta, width: w, minWidth: w, maxWidth: w } }
     })
-  }, [cfg.cols, cfg.editableCols, cfg.editable, cfg.colWidth])
+  }, [cfg.cols, cfg.editableCols, cfg.editable, cfg.colWidth, cfg.headerControls])
   const [data, setData] = React.useState<FixtureRow[]>(() => makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true))
   const [expanded, setExpanded] = React.useState<Record<string, boolean> | true>(true)
   const actions = cfg.actions ?? 0
@@ -373,6 +380,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
         onRowReorder={cfg.drag ? () => {} : undefined}
         pinnedLeftColumns={cfg.pinLeft}
         pinnedRightColumns={cfg.pinRight}
+        enableColumnMenu={cfg.headerControls === false ? false : undefined}
         rowActions={rowActions}
         cellErrors={cellErrors}
         getRowHasExtraContent={getRowHasExtraContent}

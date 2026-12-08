@@ -34,7 +34,9 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/compone
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { DataTableRowMoveItems } from './data-table-row-move'
-import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
+import { Field, FieldLabel, FieldDescription, FieldError, useFormValidation } from '@/design-system/components/Field/field'
+import { Slider } from '@/design-system/components/Slider/slider'
+import { UNFREEZE_MIN_SCROLL_AREA_PX } from './lib/pinned-fit'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -933,6 +935,79 @@ export const PinnedColumns: Story = {
       </>
     )
   },
+}
+
+/* ── 凍結欄自動解凍(2026-12-08,BL-363;規則 data-table.spec.md 三區域架構「Left / Right 區」的「凍結欄 RWD」句,BL-005)──
+   表格外框寬由範例自己的拉桿控制(不是 DataTable 的參數)。讀數只為了讓讀者看見門檻:表格框寬 = 根節點內容寬(不含外框線),
+   可捲動區 = 表頭中間區的寬(= 表格框寬 − 左凍結區 − 右區,含垂直捲軸,跟規格的量法同一個;2026-12-08 實測兩者逐值相等),
+   門檻讀 lib/pinned-fit.ts 的常數,不另寫數字。產品用不到這段量測 —— 凍結 / 解凍是 DataTable 自己做的。 */
+const UNFREEZE_DEMO_MIN = 240
+const UNFREEZE_DEMO_MAX = 880
+function PinnedAutoUnfreezeDemo() {
+  const { rows, editButton, moreMenu, dialogs } = useProductRowActions(sampleData)
+  const [width, setWidth] = React.useState(UNFREEZE_DEMO_MAX)
+  const frameRef = React.useRef<HTMLDivElement>(null)
+  const [reading, setReading] = React.useState<{ frame: number; scroll: number; frozen: string[] } | null>(null)
+  React.useLayoutEffect(() => {
+    const host = frameRef.current
+    const root = host?.querySelector<HTMLElement>('[data-data-table-outer]')
+    const center = root?.querySelector<HTMLElement>('[data-datatable-header-panel="center"]')
+    if (!root || !center) return
+    const read = () => {
+      const left = root.querySelector('[data-datatable-header-panel="left"]')
+      const frozen = left ? [...left.querySelectorAll<HTMLElement>('[role="columnheader"]')].map((h) => h.textContent?.trim() ?? '').filter(Boolean) : []
+      setReading({ frame: root.clientWidth, scroll: center.offsetWidth, frozen })
+    }
+    read()
+    // 解凍 / 恢復只改左區與中間區的分界(表格框寬不變)→ 看表頭中間區的寬;框寬由拉桿改 → 看根節點
+    const ro = new ResizeObserver(read)
+    ro.observe(root)
+    ro.observe(center)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <>
+      <Toaster />
+      <ExampleStack>
+        <ExampleSection title="拖窄表格,看凍結欄逐欄解凍" description={<>
+            SKU 與產品名稱凍結在左側、列操作固定在右側。可捲動區小於門檻時,從最靠捲動區(最右邊)的凍結欄開始解凍,
+            一欄不夠再解下一欄;拉寬到同一個門檻就恢復凍結。右側的列操作不會解凍。
+          </>}>
+          <Field>
+            <FieldLabel>表格寬度</FieldLabel>
+            <Slider value={[width]} onValueChange={(v) => setWidth(v[0] ?? UNFREEZE_DEMO_MAX)} min={UNFREEZE_DEMO_MIN} max={UNFREEZE_DEMO_MAX} step={1} />
+            <FieldDescription>
+              {reading
+                ? `表格框寬 ${reading.frame} px:可捲動區 ${reading.scroll} px / 門檻 ${UNFREEZE_MIN_SCROLL_AREA_PX} px;凍結中:${reading.frozen.join('、') || '無(全部解凍)'}`
+                : `門檻 ${UNFREEZE_MIN_SCROLL_AREA_PX} px`}
+            </FieldDescription>
+          </Field>
+          <div ref={frameRef} data-unfreeze-demo-frame="" style={{ width, maxWidth: '100%' }}>
+            <DataTable
+              columns={columnsWithPrice}
+              data={rows}
+              maxHeight="none"
+              getRowId={(row) => row.sku}
+              pinnedLeftColumns={['sku', 'name']}
+              rowActions={(row) => <>{editButton(row)}{moreMenu(row)}</>}
+            />
+          </div>
+        </ExampleSection>
+      </ExampleStack>
+      {dialogs}
+    </>
+  )
+}
+export const PinnedAutoUnfreeze: Story = {
+  name: '凍結欄自動解凍',
+  parameters: {
+    docs: {
+      description: {
+        story: '窄螢幕上凍結欄會吃掉可捲動的空間。DataTable 會在可捲動區不到門檻時自動把凍結欄逐欄解凍,寬度回來再恢復;產品傳的 pinnedLeftColumns 不用改。拉桿與讀數是這則範例自己的,不是 DataTable 的參數。',
+      },
+    },
+  },
+  render: () => <PinnedAutoUnfreezeDemo />,
 }
 
 /* ── Inline Edit（視覺模式）── */
