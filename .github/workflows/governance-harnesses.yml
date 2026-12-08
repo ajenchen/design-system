@@ -56,7 +56,7 @@ jobs:
           - { part: browser-2, timeout: 167 }
           - { part: browser-3, timeout: 174 }
           - { part: browser-4, timeout: 169 }
-          - { part: browser-5, timeout: 162 }
+          - { part: browser-5, timeout: 167 }
           - { part: browser-6, timeout: 177 }
           - { part: core, timeout: 109 }
           - { part: non-meta, timeout: 226 }

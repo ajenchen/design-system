@@ -6,7 +6,7 @@ import type { Preview } from '@storybook/react-vite'
 import React, { useEffect } from 'react'
 // 2026-05-26 fix:改 import 已 published npm package(consumer node_modules layout works),
 // 不再 relative path `../design-system/src/...`(monorepo-only path,published 後 consumer 看不到)
-import { TooltipProvider } from '@qijenchen/design-system'
+import { TooltipProvider, setDocumentTheme, type DocumentTheme } from '@qijenchen/design-system'
 
 // 初始值住 initialGlobals:Storybook 9.0 起不再讀 globalTypes 的 defaultValue
 //(MIGRATION.md「Global State Management」:"loading the defaultValue from globalTypes isn't supported anymore. Use initialGlobals")。
@@ -176,15 +176,29 @@ export const sharedAfterEach: Preview['afterEach'] = [
   },
 ]
 
+// ── 整頁主題:工具列「主題」經 DS 的 setDocumentTheme 寫(BL-358;規則 design-system tokens/color/color.spec.md「主題」)──
+// `<html data-theme>` 只有一個寫入者:這裡不自己 setAttribute,換的那一刻由 setDocumentTheme 暫停全頁 transition、下一幀恢復。
+// 範例自己管主題(例:產品的設定頁,範例內選 Light / Dark / 跟著系統)→ story 或 meta 寫 `parameters: { themes: { disable: true } }`,
+// 這裡就不寫主題:這個 effect 排在範例子樹的 effect 之後,照工具列寫會把範例掛載時寫的主題蓋掉,之後工具列一切換又蓋一次
+//(BL-358 evidence[1])。參數名照 Storybook addon-themes 的 `parameters.themes.disable`(它的全域鍵同樣叫 `theme`)。
+// 閘:scripts/theme-switch-invariant.mjs。
+type ThemesParameters = { themes?: { disable?: boolean } }
+const storyOwnsThemeOf = (parameters: Record<string, unknown> | undefined) =>
+  (parameters as ThemesParameters | undefined)?.themes?.disable === true
+
 export const sharedDecorators: Preview['decorators'] = [
   (Story, context) => {
-    const theme = (context.globals.theme ?? 'light') as string
+    const theme = (context.globals.theme ?? 'light') as DocumentTheme
     const density = (context.globals.density ?? 'md') as string
+    const storyOwnsTheme = storyOwnsThemeOf(context.parameters as Record<string, unknown>)
 
     useEffect(() => {
-      document.documentElement.setAttribute('data-theme', theme)
+      if (!storyOwnsTheme) setDocumentTheme(theme)
+    }, [theme, storyOwnsTheme])
+
+    useEffect(() => {
       document.documentElement.setAttribute('data-density', density)
-    }, [theme, density])
+    }, [density])
 
     // 示範收尾的第二道(同一支函式):decorator 的 effect 在子樹 effect 之後跑,涵蓋沒有 play 的掛載即 autoFocus;
     // afterEach 涵蓋 play 之後。兩邊都呼叫同一支 settleDemoFocus,重複無害。
