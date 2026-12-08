@@ -87,8 +87,9 @@ registered in the product-owned `governance/shared-workspaces.json`:
   the line above.
 - The replayed content checks cover registered shared layers like app code, and each shared layer has
   its own exemption quota (Reasoned exemptions) that does not count toward any app. The app story title
-  rule (`Apps/<name>/…`) does not apply to them; a shared-layer story title must not start with `Apps/`
-  (the shared-layer namespace is not fixed yet).
+  rule (`Apps/<name>/…`) does not apply to them: a story in `packages/<name>` is titled
+  `Packages/<name>/<Page Purpose>`, and a title starting with `Apps/` or any other prefix blocks
+  (`// @app-story-title-skip: <reason>` still applies).
 - Storybook and Tailwind configuration stay product-owned: to show shared-layer stories and generate
   their classes, add the layer to `.storybook/main.ts` `stories` and an `@source` for it in
   `.storybook/storybook.css` and in each importing app's CSS entry.

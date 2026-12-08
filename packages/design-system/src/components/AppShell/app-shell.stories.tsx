@@ -40,6 +40,7 @@ import { PeoplePicker, type PersonData, type PersonValue } from '@/design-system
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
 import type { SortingState } from '@tanstack/react-table'
+import { MaskPaintProbe } from './_mask-paint-probe'
 
 const meta: Meta<typeof AppShell> = {
   title: 'Design System/Components/AppShell/展示',
@@ -357,8 +358,10 @@ export const PrimarySidebarWithTabs: Story = {
             asideOpen={asideOpen}
             onAsideOpenChange={setAsideOpen}
           >
+            {/* 分頁內容撐滿主區的高(h-full):AppShell 的 <main> 是一般區塊(overflow-y-auto,不是 flex),flex-1 撐不到高 ——
+                議題表格(maxHeight 100%)才會在自己的捲動區裡捲、離主區底 loose,跟沒有分頁的「主側欄佈局」一樣(BL-354 同族) */}
             {ISSUE_TABS.map((t) => (
-              <TabsContent key={t.value} value={t.value} className="mt-0 flex-1 min-h-0 flex flex-col focus-visible:focus-ring-inset">
+              <TabsContent key={t.value} value={t.value} className="mt-0 h-full min-h-0 flex flex-col focus-visible:focus-ring-inset">
                 <IssuesView
                   scope={t.value}
                   selectedId={selected?.id}
@@ -429,10 +432,13 @@ function BoardViewPage({ initialPrefs }: { initialPrefs?: React.ComponentProps<t
               />
             }
           >
+            {/* 分頁內容撐滿主區的高(h-full):AppShell 的 <main> 是一般區塊(overflow-y-auto,不是 flex),flex-1 撐不到高 ——
+                看板要量得到主區的高,欄才會在離主區底 loose 處停住自己捲、分泳道時整個看板在自己的捲動區裡捲(欄頭列固定在上面)、
+                橫向捲軸貼主區底(BL-354) */}
             {!project ? (
               <BoardPageNote icon={SquareKanban}>{`This example only includes the project board. In the product, this opens ${navLabel(activeId)}.`}</BoardPageNote>
             ) : BOARD_PAGE_VIEWS.map((v) => (
-              <TabsContent key={v.value} value={v.value} className="mt-0 flex-1 min-h-0 flex flex-col focus-visible:focus-ring-inset">
+              <TabsContent key={v.value} value={v.value} className="mt-0 h-full min-h-0 flex flex-col focus-visible:focus-ring-inset">
                 {v.value !== 'board' ? (
                   <BoardPageNote icon={v.icon}>{`This example only includes the board view. In the product, this tab opens the ${v.label.toLowerCase()} view.`}</BoardPageNote>
                 ) : project.id !== BOARD_PROJECT.id ? (
@@ -1052,4 +1058,14 @@ export const CoexistingDialogOpenStartAppBarOverlay: Story = {
   name: '並存對話框開啟狀態(左側平台導覽列、浮層)',
   tags: ['test-only'],
   render: () => <CoexistShell appBar="start" frameWidth={900} openIssueId="ENG-1042" agent={coexistAgent} />,
+}
+
+// 遮罩挖洞畫法對照探針(test-only;BL-215,2026-12-08):下游 owner 的 Chrome 156 上入口鈕「是暗的」但「打得開」—— 舞台那段的洞算對了、沒畫出來。
+// 九格並排幾種挖洞寫法(workspace 讀回那一組的原尺寸與座標),owner 只回「哪幾格是暗的」,下一步依結果定修法。
+// story id 要告訴下游:design-system-components-appshell-展示--mask-hole-paint-probe —— 改名要同時通知(待辦 BL-215)。
+// 只服務取證、不是讀者範例(story-rules「Technical probe visibility」:不進側欄與 Autodocs,仍在 index / 直連)。探針原文 → ./_mask-paint-probe.tsx。
+export const MaskHolePaintProbe: Story = {
+  name: '遮罩挖洞畫法對照探針',
+  tags: ['test-only'],
+  render: () => <MaskPaintProbe />,
 }

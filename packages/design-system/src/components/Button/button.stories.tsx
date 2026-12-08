@@ -214,7 +214,7 @@ export const IconOnly: Story = {
           <Button size="sm" iconOnly variant="primary"   startIcon={Plus}     aria-label="新增" onClick={done('已新增「未命名文件」')} />
           <Button size="sm" iconOnly variant="secondary" startIcon={Download}  aria-label="下載" onClick={done('已下載「2026 Q3 營收報告.pdf」')} />
           <Button size="sm" iconOnly variant="tertiary"  startIcon={Search}    aria-label="搜尋" />
-          {/* 這一列靠左:選單 align="start"(popover.spec.md「Align 對齊 canonical」觸發點在左 → start;DemoMenu 預設 end 給列尾的溢出鈕) */}
+          {/* 這一列靠左:選單 align="start"(elevation.spec.md「擺放」第 2 條觸發點在左 → start;DemoMenu 預設 end 給列尾的溢出鈕) */}
           <DemoMenu align="start" items={SETTINGS_MENU}><Button size="sm" iconOnly variant="text" startIcon={Settings} aria-label="設定" /></DemoMenu>
           <DemoToggle defaultOn>{(on, flip) => <Button size="sm" iconOnly variant="text" pressed={on} onClick={flip} startIcon={Maximize2} aria-label={on ? '全螢幕（開啟中）' : '全螢幕'} />}</DemoToggle>
         </div>

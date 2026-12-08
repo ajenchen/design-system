@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題一之二 「**共同前提**:四類都要指得出**承擔者是誰**(file:line)。指不出來就是要畫,沒有第五類。」 sha:3a708f97fecd
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題一之二 「**共同前提**:四類都要指得出**承擔者是誰**(file:line)。指不出來就是要畫,沒有第五類。」 sha:138caa708673
+// @implements-reviewed 2026-12-08: BL-352 只把該段一處引用行號改成「`time-picker.tsx:425`」(原 :423,檔內行號移動),規則意思沒變,本閘判定不用改
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點抑制必須表態 —— 每一處 `outline-none` 都要說清楚「誰來畫」
 // ═══════════════════════════════════════════════════════════════════════════

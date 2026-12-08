@@ -17,6 +17,8 @@ import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatom
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
+import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
+import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
@@ -478,13 +480,15 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
         </PopoverTrigger>
         {/* a11y(2026-07-14 dim-10):Radix PopoverContent 輸出 role="dialog",無 title 需
             accessible name(WAI-ARIA dialog required);對齊 date-picker.tsx#DatePickerRange「日期區間選擇」同款 DS default。 */}
+        {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
+        <FieldMenuAlignScope>
         <PopoverContent
           id={popupId}
           {...fieldFocus.popup}
           // 關掉的那一下補量欄位的 blur(fieldFocus.popupClosed,lib/composite-field-focus.ts)
           onCloseAutoFocus={fieldFocus.popupClosed}
           className="w-auto p-0"
-          align="start"
+          align={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
           aria-label={t('time-picker', 'panelLabel', '選擇時間') /* i18n-allow: DS default dialog label */}
           // 開啟時把 DOM 焦點放在第一欄的 listbox(虛擬游標容器),不是第一顆選項鈕。Popover 預設抓第一個 <button>,
           // 那顆 tabIndex=-1 的鈕拿到焦點後方向鍵照常換值(事件冒泡到 listbox),但瀏覽器的 :focus-visible 框會留在
@@ -541,6 +545,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             </SurfaceFooter>
           </div>
         </PopoverContent>
+        </FieldMenuAlignScope>
       </Popover>
     )
   },

@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「**左右兩側都放不下**」 sha:fcc2c280dd3b
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:50c6aaaba141
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:045853acb3d1
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:548d92aea6fa
 // @implements-reviewed 2026-12-08: popover.spec.md「左右兩側都放不下」的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」、「再不行 → 上方」標 AI 推導);擺法規則一字未改,本閘判定不用改(同 commit 補了 --selftest 對照組)
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」只把閘說明裡的「:6 種視窗」改成「六種視窗」(舊寫法被 owner-claims 讀成檔名:行號);擺法規則一字未改,本閘判定不用改
+// @implements-reviewed 2026-12-08: BL-352 把「左右兩側都放不下」從 popover.spec.md 原文搬到 elevation.spec.md「擺放」第 3 條(推到每個錨定浮層,align 改成跟著錨點在容器裡的位置 —— 行事曆格陣不在對話框裡,容器 = 視窗,與搬前相同;從「+N」清單打開時錨點是清單浮層裡那一列,容器 = 清單浮層,與搬前不同,elevation.spec.md 第 3 條已標 AI 推導);calendar.spec.md 只把指標改指那裡;擺法順序一字未改,本閘判定不用改(突變 push-preferred-side 的錨點改到 anchorAlign 那一行)
+// @implements-reviewed 2026-12-08: BL-352 同一段加第 4 條「寫死的值」登記表(行事曆事件詳情的 side="right" align="start" 登記在表上,理由指回 calendar.spec.md),第 3 條順序未改,本閘判定不用改
+// @implements-reviewed 2026-12-08: BL-352 規格核對必修:calendar.spec.md「位置」刪掉重述的「→ 下方,再不行 → 上方;四側都放不下 → 空間最大的一側、推回視窗內離邊 8」,改成「時改開哪一側、怎麼對齊全照」elevation.spec.md「擺放」第 3 條;第 3 條補標 align 基準「改自 BL-351 的」視窗為 AI 推導。擺法順序與行事曆自己的事實(右側、上緣對齊)一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」BL-353 改了欄位與寬 ——「時間」一欄拆成「開始」「結束」兩列、加「挑欄位 `eventDetail.fields(event)`」、「**寬** = Popover 預設 18rem = 288」(原「27rem = 432」);位置那一列與「左右兩側都放不下」的擺法規則一字未改。本閘的 P / V / S 都用畫面上量到的詳情寬與自然高現算(不寫死寬高),寬變窄、多一列高都由量測帶進期望值,判定不用改
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」規格核對 M5–M7 —— 結束早於開始改成留在編輯中、結束欄下多一句錯誤說明;挑欄位的鍵 'time' 拆成 'start' / 'end'、拿掉「畫面與 2026-12-08 前相同」;位置那一列與「左右兩側都放不下」的擺法規則一字未改。錯誤說明只在編輯中出現,本閘量的是剛打開的詳情(檢視),判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側
- *         (popover.spec.md「左右兩側都放不下」;calendar.spec.md「事件詳情浮層」位置;BL-351)。
+ *         (elevation.spec.md「擺放」第 3 條左右兩側都放不下;calendar.spec.md「事件詳情浮層」位置;BL-351)。
  *         月 / 週 / 日三個檢視(展示「共用行事曆(只能看)」「團隊行事曆:週檢視」「團隊行事曆:日檢視」)× 視窗 390×844、768×1024、1024×600、
  *         1280×600、1366×768、1440×700,每格點開最靠近四角與中間(正中、右緣中間)的事件,外加 user 點名的那一筆
  *         (週檢視「v2.0 發布週」整週長條,user 2026-12-08「點擊 v2.0發佈週,結果popover就溢出畫面了」)。每一筆量:
@@ -188,7 +191,7 @@ const MUTANTS = [
     what: '左右都放不下就把首選側推回視窗內(BL-351 原建議的寫法:會蓋住被點的那一段,不試上下)',
     file: GEOMETRY,
     expectRed: ['P:R1', 'N:R1', 'P:R2', 'P:R3'],
-    apply: (src) => replaceOnce(src, /(\n\s*)const center = anchor\.left \+ anchor\.width \/ 2/, (m, nl) => `${nl}return { side, align: preferredAlign, sideOffset: Math.floor(side === 'right' ? viewport.width - padding - Math.min(size.width, viewport.width - padding * 2) - right : anchor.left - Math.min(size.width, viewport.width - padding * 2) - padding) }${m}`),
+    apply: (src) => replaceOnce(src, /(\n\s*)const align = anchorAlign\(anchor, container \?\? \{ left: 0, top: 0, \.\.\.viewport \}\)/, (m, nl) => `${nl}return { side, align: preferredAlign, sideOffset: Math.floor(side === 'right' ? viewport.width - padding - Math.min(size.width, viewport.width - padding * 2) - right : anchor.left - Math.min(size.width, viewport.width - padding * 2) - padding) }${m}`),
   },
   {
     id: 'push-no-padding',

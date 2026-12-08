@@ -685,7 +685,7 @@ Canonical 對齊模式判斷:`MenuItem` 的 `isBlockAlign = avatarPx > 24 && !!d
 
 **為什麼預設取自 `--field-px`**:選單的選項與欄位裡的值落在同一條 content gutter 上 —— 欄位值在
 `trigger 左緣 + 1px 邊框 + 12px` = 13px,選單列在 `popover 左緣 + 1px 邊框 + 12px` = 13px,
-而 popover 預設貼齊 trigger 左緣(`components/Popover/popover.spec.md`「Align 對齊 canonical」)。
+而選單不比欄位寬時貼齊 trigger 左緣(`tokens/elevation/elevation.spec.md`「擺放」第 2 條)。
 (收斂前兩個字面值各自獨立的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。)角色與 `--table-cell-px: var(--field-px)`
 完全相同(同一個 commit 建的先例,註解原文「form / cell 同 12px content gutter SSOT」)。
 

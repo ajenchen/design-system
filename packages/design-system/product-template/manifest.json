@@ -30,7 +30,7 @@
     },
     {
       "path": ".agents/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "ffa3dd1fbdcd2fb6f55582f8c8b5d5bc6706227261a93eeeab1fc0fc7150a01f",
+      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
       "mode": "644"
     },
     {
@@ -610,7 +610,7 @@
     },
     {
       "path": ".claude/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "ffa3dd1fbdcd2fb6f55582f8c8b5d5bc6706227261a93eeeab1fc0fc7150a01f",
+      "sha256": "7b725e02c38dafc2130f2ad3030b4da62e1cec4ada80625ba6832a2f86a3f661",
       "mode": "644"
     },
     {
@@ -1400,12 +1400,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "e05a601926dfd0c7e4cc15a505d969fee46c448c0ac67e050e742b472c0a1791",
+      "sha256": "b43f22039d354baabd023b5d6f1b92ce538fb4983f8323b3cae8742013c08d33",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "76d25b88c803693ee17bd01e5356e5f92f6a55f2346aa83cc502b2d78ebd314d",
+      "sha256": "87b18df4c65c6d42c5f7070709e68566fb54e727fbf2444869499269ec159182",
       "mode": "644"
     },
     {
@@ -1495,7 +1495,7 @@
     },
     {
       "path": "scripts/create-app.mjs",
-      "sha256": "411662f9199126f627d925f074bbb48b5c25c336c31661290efa36bbb0be1e1d",
+      "sha256": "1c05fbb8bb9ed2d1aa4553742e34b4837f4e6feb73b44ac79fe88f16b1a10b33",
       "mode": "644"
     },
     {

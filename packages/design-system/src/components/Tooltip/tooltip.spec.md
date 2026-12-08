@@ -75,7 +75,7 @@ Tooltip 底色是深色，子元素永遠套用 dark theme token（透過 `data-
 
 ## Edge collision(避免貼 viewport 邊)
 
-**`collisionPadding` default = 8**(消費 `OVERLAY_COLLISION_PADDING` overlay 家族 canonical,與 Popover 一致;HoverCard 是 documented exception 特意用 12 補 Radix rounding,見 `hover-card.tsx` 註解),Radix `avoidCollisions` 預設 true 會自動翻邊,但 padding 0 會讓 tooltip **貼齊 viewport 邊緣**(視覺上擠)。default 8 讓 tooltip 跟 viewport 邊保留最少 8px 呼吸距離。consumer 需自訂傳 prop 即可覆寫。
+**`collisionPadding` default = 8**(消費 `OVERLAY_COLLISION_PADDING` overlay 家族 canonical,與 Popover、HoverCard 一致;邊距的唯一住處 `../../tokens/elevation/elevation.spec.md`「視窗邊緣碰撞」—— HoverCard 2026-12-08 BL-352 前用 12「補 Radix rounding」,實量修前貼邊就是 12、沒有少,舊理由不成立,已改回 8),Radix `avoidCollisions` 預設 true 會自動翻邊,但 padding 0 會讓 tooltip **貼齊 viewport 邊緣**(視覺上擠)。default 8 讓 tooltip 跟 viewport 邊保留最少 8px 呼吸距離。consumer 需自訂傳 prop 即可覆寫。
 
 本 DS 選 8px 是為了與 overlay 家族共用 collision 常數，避免單一元件另立近似值。
 

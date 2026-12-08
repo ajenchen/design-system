@@ -180,26 +180,72 @@ export function coverAnchorPosition(anchor: OverlayRect, size: OverlaySize, view
   return { x: place(anchor.left, anchor.width, size.width, viewport.width), y: place(anchor.top, anchor.height, size.height, viewport.height) }
 }
 
-// ── 左右側浮層兩側都放不下(PopoverContent side="left" / "right";2026-12-08 BL-351)──────────────────────────────
-// `popover.spec.md`「左右兩側都放不下」。Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.4.1 dist/index.mjs:149-157
+// ── 擺放(2026-12-08 BL-352;`elevation.spec.md`「擺放」= 唯一住所)──────────────────────────────────────────────
+// 每個錨定浮層(Popover / DropdownMenu 與子選單 / HoverCard / Tooltip;ContextMenu、SelectMenu、日期與時間選擇、Coachmark 經它們)交給 Radix 的
+// side / align / sideOffset / collisionPadding 只從本段與上方兩個常數來;何時改擺由 `lib/overlay-placement.ts` `useOverlayPlacement` 量了之後呼叫下面的純函式。
+// 靜態閘 scripts/overlay-placement-ssot-invariant.mjs、瀏覽器閘 scripts/overlay-placement-invariant.mjs。
+// Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.4.1 dist/index.mjs:149-157
 // `shift({ mainAxis: true, crossAxis: false })`、`flip()` 不給 fallbackPlacements),左右都放不下時浮層照樣跑出視窗;寬又不能像高那樣壓。
 
 export type OverlaySide = 'top' | 'right' | 'bottom' | 'left'
 export type OverlayAlign = 'start' | 'center' | 'end'
 export interface OverlayPlacement { side: OverlaySide; align: OverlayAlign; sideOffset: number }
 
+/**
+ * @internal —— 只給 DS 的錨定浮層用,不進 root barrel。
+ * 各浮層家族沒傳 side / align 時的首選擺法(= 改動前各自寫在元件裡、或 Radix 預設的值,畫面不變;`elevation.spec.md`「擺放」首選擺法表)。
+ * 子選單的 side 由 Radix 鎖死(`@radix-ui/react-menu` 2.2.2 dist/index.mjs:777,在使用端參數之後寫 `side: dir === "rtl" ? "left" : "right"`),
+ * 這裡寫的是它鎖的值,改擺時改交 sideOffset / alignOffset(`lockedSideOffsets`)。
+ */
+export const OVERLAY_PREFERRED_PLACEMENT = {
+  popover: { side: 'bottom', align: 'center' },
+  dropdownMenu: { side: 'bottom', align: 'start' },
+  subMenu: { side: 'right', align: 'start' },
+  hoverCard: { side: 'bottom', align: 'center' },
+  tooltip: { side: 'top', align: 'center' },
+  /** 欄位類選單(SelectMenu / DatePicker / TimePicker 的 PopoverContent):下方、左緣對齊;比欄位寬時 align 改由 `fieldMenuAlign` 判 */
+  fieldMenu: { side: 'bottom', align: 'start' },
+} as const satisfies Record<string, { side: OverlaySide; align: OverlayAlign }>
+
+/**
+ * @internal 蓋在錨點上(`PopoverContent coverAnchor`)時交給 Radix 的擺法:浮層左上角 = 虛擬錨點的左下角(= `coverAnchorPosition` 算好的位置),
+ * 推回由 DS 算;`hideWhenDetached: false` —— Radix 拿到的是虛擬矩形、不是錨點,改由 DS 對真的錨點判(`coverAnchorHidden`)。
+ * (2026-11-24 寫在 popover.tsx,2026-12-08 BL-352 搬來,值不變)
+ */
+export const OVERLAY_COVER_PLACEMENT = { side: 'bottom', align: 'start', sideOffset: 0, alignOffset: 0, avoidCollisions: false, collisionPadding: 0, hideWhenDetached: false } as const
+
 const OVERLAY_OPPOSITE_SIDE: Record<OverlaySide, OverlaySide> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' }
 
 /**
+ * @internal 觸發點在容器裡的位置 → align(`elevation.spec.md`「擺放」第 2 條,Align 對齊):觸發點中心在容器左三分之一 `start`、中間 `center`、
+ * 右三分之一 `end`【三等分 AI 推導,BL-351】。容器 = 觸發點所在的對話框 / 側板 / 浮層面板(`role="dialog"` / `"alertdialog"`),不在裡面 = 視窗
+ * (怎麼找住 `lib/overlay-placement.ts` `placementContainerOf`)。
+ */
+export function anchorAlign(anchor: OverlayRect, container: OverlayRect): OverlayAlign {
+  const center = anchor.left + anchor.width / 2 - container.left
+  return center < container.width / 3 ? 'start' : center > (container.width * 2) / 3 ? 'end' : 'center'
+}
+
+/**
+ * @internal 欄位類選單(觸發點 = 欄位:SelectMenu / Select / Combobox / PeoplePicker、DatePicker 與區間、TimePicker)的 align(`elevation.spec.md`「擺放」第 2 條):
+ * 浮層不比欄位寬 → `start`(左緣對齊,與改動前逐像素相同;等寬時 start / end 也看不出差別);比欄位寬 → 跟著欄位在容器裡的位置,
+ * 右三分之一 `end`(右緣 = 欄位右緣),其餘 `start` —— 欄位類選單只取 start / end 兩值、不置中(規格出處見該條「由 DS 判的」),中間三分之一不算「右」。
+ */
+export function fieldMenuAlign(anchor: OverlayRect, width: number, container: OverlayRect): 'start' | 'end' {
+  if (width <= anchor.width) return 'start'
+  return anchorAlign(anchor, container) === 'end' ? 'end' : 'start'
+}
+
+/**
  * 左右側浮層要不要改擺、改擺到哪(純函式)。回 `null` = 首選側或它的對側放得下 → 照 Radix(首選側放不下由碰撞翻到對側),畫面與改前相同。
- * 兩側都放不下:依序 **下方 → 上方**(align 跟著錨點在視窗裡的位置,`popover.spec.md`「Align 對齊 canonical」:錨點中心在左三分之一 start、
- * 中間 center、右三分之一 end);四側都放不下 → **空間最大的一側**,`sideOffset` 改成把浮層推回視窗內、離邊 `padding` 要的量(負值 = 蓋住錨點一部分;
- * 推回左右側時 align 照原本的)。
+ * 兩側都放不下:依序 **下方 → 上方**(align 跟著錨點在容器裡的位置,`anchorAlign`;`container` 不給 = 視窗);
+ * 四側都放不下 → **空間最大的一側**,`sideOffset` 改成把浮層推回視窗內、離邊 `padding` 要的量(負值 = 蓋住錨點一部分;推回左右側時 align 照原本的)。
  * 放得下 = 浮層那一軸的長度 ≤ 錨點那一側到視窗邊的距離(扣 `sideOffset` 與 `padding`;同 floating-ui flip 的主軸溢出判法)。
  * `size.height` 要給**不設高度上限時的自然高**(左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
+ * 規則住 `elevation.spec.md`「擺放」第 3 條(2026-12-08 BL-351 定、BL-352 搬過去並推到每個錨定浮層)。
  */
-export function sideFallbackPlacement({ anchor, size, viewport, side, align: preferredAlign, sideOffset, padding = OVERLAY_COLLISION_PADDING }: {
-  anchor: OverlayRect; size: OverlaySize; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number
+export function sideFallbackPlacement({ anchor, size, viewport, side, align: preferredAlign, sideOffset, padding = OVERLAY_COLLISION_PADDING, container }: {
+  anchor: OverlayRect; size: OverlaySize; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
 }): OverlayPlacement | null {
   if (side !== 'left' && side !== 'right') return null
   const right = anchor.left + anchor.width
@@ -214,8 +260,7 @@ export function sideFallbackPlacement({ anchor, size, viewport, side, align: pre
   const fits = (s: OverlaySide) => space[s] >= (horizontal(s) ? size.width : size.height)
   const opposite = OVERLAY_OPPOSITE_SIDE[side]
   if (fits(side) || fits(opposite)) return null
-  const center = anchor.left + anchor.width / 2
-  const align: OverlayAlign = center < viewport.width / 3 ? 'start' : center > (viewport.width * 2) / 3 ? 'end' : 'center'
+  const align = anchorAlign(anchor, container ?? { left: 0, top: 0, ...viewport })
   for (const s of ['bottom', 'top'] as const) if (fits(s)) return { side: s, align, sideOffset }
   // 四側都放不下:空間最大的一側(同大照首選 → 對側 → 下 → 上),貼著那一側的視窗邊、離邊 padding(比視窗還大時已由高度上限 / 寬度夾限壓到視窗內)
   const best = ([side, opposite, 'bottom', 'top'] as const).reduce<OverlaySide>((a, s) => (space[s] > space[a] ? s : a), side)
@@ -228,6 +273,33 @@ export function sideFallbackPlacement({ anchor, size, viewport, side, align: pre
     top: anchor.top - length - padding,
   }
   return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.floor(pushed[best]) }
+}
+
+/**
+ * @internal side 被 Radix 鎖死的浮層(子選單:`OVERLAY_PREFERRED_PLACEMENT.subMenu`)要擺到 `placement` 那一側時,改交給 Radix 的 sideOffset / alignOffset(純函式)。
+ * Radix 照鎖死的那一側(`locked`,align 固定 start)算:right → x = 錨點右緣 + sideOffset、y = 錨點上緣 + alignOffset;left → x = 錨點左緣 − sideOffset − 寬。
+ * 所以先算出 `placement` 在畫面上的左上角(上下側:align 對齊錨點、再夾回視窗內離邊 `padding` —— 真的開在上下側時 Radix 沿對齊軸推回的那一步),
+ * 再換成鎖死那一側的兩個位移。左右側只換 sideOffset(y 照 Radix 沿對齊軸推回)。浮層整塊在視窗內,Radix 的碰撞翻面不會再介入。
+ */
+export function lockedSideOffsets({ placement, locked, anchor, size, viewport, padding = OVERLAY_COLLISION_PADDING }: {
+  placement: OverlayPlacement; locked: 'left' | 'right'; anchor: OverlayRect; size: OverlaySize; viewport: OverlaySize; padding?: number
+}): { sideOffset: number; alignOffset: number } {
+  const right = anchor.left + anchor.width
+  const bottom = anchor.top + anchor.height
+  const { side, align, sideOffset } = placement
+  let x: number
+  let y: number | null = null
+  if (side === 'left' || side === 'right') {
+    x = side === 'right' ? right + sideOffset : anchor.left - sideOffset - size.width
+  } else {
+    const wanted = align === 'start' ? anchor.left : align === 'end' ? right - size.width : anchor.left + (anchor.width - size.width) / 2
+    x = Math.max(padding, Math.min(wanted, viewport.width - padding - size.width))
+    y = side === 'bottom' ? bottom + sideOffset : anchor.top - sideOffset - size.height
+  }
+  return {
+    sideOffset: Math.round(locked === 'right' ? x - right : anchor.left - x - size.width),
+    alignOffset: y == null ? 0 : Math.round(y - anchor.top),
+  }
 }
 
 /** 裁切祖先在某一軸的邊(只裁上下的祖先只給 top / bottom,只裁左右的只給 left / right) */
