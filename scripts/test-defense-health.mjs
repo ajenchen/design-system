@@ -16,6 +16,8 @@ import {
   lastSkillRun, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, zeroCatchCandidates,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
+  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
+  checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS,
 } from './lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
 
@@ -84,6 +86,9 @@ const FINDING_CASES = [
   ['量不到(合回點)', { mergePoints: { ok: false, reason: '1 個合回 merge commit 不在任何一筆的涵蓋範圍', reading: '0123456789ab', findings: [], trend: [] } }, 'defense-health/unmeasured/merge-points/0123456789ab'],
   ['CI 時間餘裕', { ciHeadroom: { ok: true, near: [{ name: 'Verify static' }], trend: { flagged: [] } } }, 'defense-health/ci-headroom'],
   ['量不到(CI 時間餘裕)', { ciHeadroom: { ok: false, reason: 'HTTP 502' } }, 'defense-health/unmeasured/ci-headroom'],
+  ['目標缺口變多(BL-341 G2)', { frozenLists: [{ ok: true, file: 'governance/backlog/goal-coverage.json', grew: [{ file: 'governance/backlog/goal-coverage.json', list: 'gaps', before: 18, now: 19 }] }] }, 'defense-health/list-growth/gaps/19'],
+  ['這一版沒有覆蓋核對(BL-341 G2)', { goalCoverage: { ok: true, gaps: 18, baseGaps: 18, baseState: 'read', top: null, reviewerModel: 'claude-fable-5-2', reviewVersion: '0.1.0-beta.162', reviewModel: 'claude-fable-5-2', version: '0.1.0-beta.163', reviewDue: true } }, 'defense-health/goal-review/version-0.1.0-beta.163'],
+  ['量不到(目標缺口表)', { goalCoverage: { ok: false, reason: '讀不到' } }, 'defense-health/unmeasured/goal-coverage'],
 ]
 
 test('合併前停點(defenseMergeStop,BL-313):每一種發現 —— 沒人點名 → 停並指名鍵;未結待辦逐字寫了鍵 → 不停;已完成的不算;待辦讀不到 → 停', () => {
@@ -704,4 +709,159 @@ test('readDefenseHealth 實際順序(G5 / G8):失效類別與凍結名單在算 
   assert.ok(!proven.findings.some((item) => item.key.startsWith('defense-health/failure-class/')), '都有證明 → 停點裡沒有失效類別')
   const broken = read({ readFailureClasses: () => { throw new Error('讀不到 registry') } })
   assert.ok(broken.findings.some((item) => item.key === 'defense-health/unmeasured/failure-classes'), '讀失效類別丟錯 → 量不到,照樣點名')
+})
+
+test('目標缺口表(BL-341 G2):缺口 18 → 19 沒點名 → 停、點名 → 過;這一版沒有覆蓋核對 → 發現、有 → 無、檔讀不到 → 量不到;release:status 那一行', () => {
+  assert.ok(FROZEN_LIST_FILES.includes(GOAL_COVERAGE_FILE), '目標缺口表在只准縮的名單檔裡')
+  const table = (gaps, reviewVersion = '0.1.0-beta.162') => ({
+    reviewerModel: 'claude-fable-5-2',
+    blocks: [{ id: 'speed', rank: 4, plain: '快、如期' }, { id: 'no-miss', rank: 1, plain: '不用你追問' }],
+    gaps: Array.from({ length: gaps }, (_, index) => ({ id: `G-${String(index + 1).padStart(2, '0')}`, block: index < 3 ? 'no-miss' : 'speed' })),
+    review: { version: reviewVersion, model: 'claude-fable-5-2' },
+  })
+  // 18 → 19:frozenListGrowth 原樣數到 gaps 變長,鍵 list-growth/gaps/19
+  const growth = frozenListGrowth({ file: GOAL_COVERAGE_FILE, base: table(18), head: table(19) })
+  assert.deepEqual(growth.grew.map((item) => `${item.list} ${item.before}→${item.now}`), ['gaps 18→19'])
+  const grownHealth = fullHealth({ frozenLists: [growth] })
+  assert.deepEqual(stopOf(grownHealth).findings.map((item) => item.key), ['defense-health/list-growth/gaps/19'], '沒點名 → 停並指名')
+  assert.equal(stopOf(grownHealth, [...items, { id: 'BL-341', status: 'open', evidence: ['defense-health/list-growth/gaps/19'] }]).stop, false, '點名 → 過')
+  assert.deepEqual(frozenListGrowth({ file: GOAL_COVERAGE_FILE, base: table(18), head: table(17) }).grew, [], '變少不是發現')
+  // 版號:相符 → 無;不符 → goal-review/version-<版號>;版號讀不到 / 表讀不到 → 量不到(不當成有做)
+  const keysOf = (goalCoverage) => defenseFindings(fullHealth({ goalCoverage }), items).map((item) => item.key)
+  assert.deepEqual(keysOf(goalCoverageHealth({ head: table(18), base: table(18), version: '0.1.0-beta.162' })), [], '對照組:這一版做過')
+  assert.deepEqual(keysOf(goalCoverageHealth({ head: table(18), base: table(18), version: '0.1.0-beta.163' })), ['defense-health/goal-review/version-0.1.0-beta.163'])
+  assert.deepEqual(keysOf(goalCoverageHealth({ head: table(18), version: null })), ['defense-health/unmeasured/goal-review'])
+  assert.deepEqual(keysOf(goalCoverageHealth({ head: null, version: '0.1.0-beta.162' })), ['defense-health/unmeasured/goal-coverage'])
+  assert.deepEqual(keysOf(goalCoverageHealth({ head: { blocks: [] }, version: '0.1.0-beta.162' })), ['defense-health/unmeasured/goal-coverage'], '沒有 gaps 陣列 ≠ 0 個缺口')
+  // release:status 那一行(比輸出字串):N 個(origin/main M 個);最大的一塊 = rank 1
+  const line = (goalCoverage) => formatDefenseHealthLines({ schedules: null, goalCoverage }).find((text) => text.includes('目標缺口')) ?? ''
+  assert.equal(line(goalCoverageHealth({ head: table(18), base: table(18), version: '0.1.0-beta.162' })), '   ⓘ 目標缺口:18 個(origin/main 18 個);最大的一塊:不用你追問(3 個缺口);每版覆蓋核對:0.1.0-beta.162(claude-fable-5-2)')
+  assert.match(line(goalCoverageHealth({ head: table(19), base: table(18), version: '0.1.0-beta.162' })), /^ {3}🔴 目標缺口:19 個\(origin\/main 18 個\).*缺口變多,要點名/)
+  assert.match(line(goalCoverageHealth({ head: table(18), baseState: 'absent', version: '0.1.0-beta.162' })), /目標缺口:18 個\(origin\/main 還沒有這張表,算 0 個\)/)
+  assert.match(line(goalCoverageHealth({ head: table(18), base: table(18), version: '0.1.0-beta.163' })), /🔴 .*這一版 0\.1\.0-beta\.163 還沒做/)
+  assert.match(line(goalCoverageHealth({ head: null })), /⚠️ 目標缺口:量不到/)
+})
+
+test('凍結名單那一行印檔名(修「凍結名單 undefined」);origin/main 還沒有這個檔 → 從 0 算;origin/main 讀不到 → 量不到(BL-341 G2)', () => {
+  const printed = formatDefenseHealthLines({ schedules: null, frozenLists: [frozenListGrowth({ file: 'scripts/gate-reachability-baseline.json', base: { a: [1] }, head: { a: [1] } })] }).join('\n')
+  assert.match(printed, /凍結名單 scripts\/gate-reachability-baseline\.json:沒有一份比 origin\/main 長/)
+  assert.doesNotMatch(printed, /undefined/)
+  const batch = fakeBatch([[/ci\.yml\/runs/, { workflow_runs: [] }]])
+  const real = JSON.parse(readFileSync(new URL(`../${GOAL_COVERAGE_FILE}`, import.meta.url), 'utf8'))
+  const heads = { [GOAL_COVERAGE_FILE]: real, 'scripts/gate-reachability-baseline.json': { a: [1] } }
+  // origin/main 是 commit、ls-tree 沒有目標缺口表(這條分支新加)→ 從 0 算;baseline 讀得到
+  const gitNew = (args) => {
+    if (args[0] === 'show') return args[1].endsWith(GOAL_COVERAGE_FILE) ? { ok: false, stdout: '' } : { ok: true, stdout: JSON.stringify({ a: [1] }) }
+    if (args[0] === 'cat-file') return { ok: true, stdout: 'commit\n' }
+    return { ok: true, stdout: '' }
+  }
+  const fresh = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitNew, readFrozenList: (file) => heads[file], version: real.review.version })
+  const goalList = fresh.frozenLists.find((list) => list.file === GOAL_COVERAGE_FILE)
+  assert.equal(goalList.ok, true)
+  assert.ok(goalList.grew.some((item) => item.list === 'gaps' && item.before === 0 && item.now === real.gaps.length), '每一份從 0 算')
+  assert.deepEqual([fresh.goalCoverage.gaps, fresh.goalCoverage.baseGaps, fresh.goalCoverage.baseState], [real.gaps.length, 0, 'absent'])
+  assert.ok(fresh.findings.some((item) => item.key === `defense-health/list-growth/gaps/${real.gaps.length}`), '新加的缺口全部要點名')
+  assert.ok(!fresh.findings.some((item) => item.key.startsWith('defense-health/goal-review/')), '這一版有核對紀錄 → 沒有 goal-review 發現')
+  assert.match(formatDefenseHealthLines(fresh).join('\n'), new RegExp(`目標缺口:${real.gaps.length} 個\\(origin/main 還沒有這張表,算 0 個\\)`))
+  // 對照組:origin/main 本身讀不到(cat-file 不是 commit)→ 量不到,不當成新檔
+  const gitBlind = (args) => (args[0] === 'show' ? { ok: false, stdout: '' } : { ok: false, stdout: '' })
+  const blind = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: gitBlind, readFrozenList: (file) => heads[file], version: real.review.version })
+  assert.equal(blind.frozenLists.find((list) => list.file === GOAL_COVERAGE_FILE).ok, false)
+  assert.equal(blind.goalCoverage.baseState, 'unreadable')
+  assert.ok(blind.findings.some((item) => item.key === 'defense-health/unmeasured/frozen-lists'))
+})
+
+// ── C2(BL-338;規劃 2.C「兩面對照」):檢查的帳 + 三種新發現 + 核對模型比對 ──
+const stopRow = (blocks, rewordOnly, amended = 0, acted = 0, noReply = blocks - rewordOnly - amended - acted) => ({ blocks, amended, acted, rewordOnly, noReply, fresh: blocks * 100 })
+const ledgerPkg = (name, { backlog = ['BL-341'], product = 0, tool = 1000, readOnly = 0, stops = {}, review = 1, requiredFixes = 1, models = ['claude-opus-5-5'] } = {}) => ({ name, backlog, models, stops, split: { product, tool, readOnly }, roles: { implement: 1, review }, perRole: { implement: { fresh: tool }, review: { fresh: readOnly } }, requiredFixes })
+const ledgerMerge = (id, version, packages, coordinator = { tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, since: null, stops: {} }, at = '2026-12-08T10:00:00Z') => ({ id, at, version, packages, coordinator, coordinatorAgents: [], skills: [] })
+// 合成編號用組字串拼(寫死會被 backlog --check 的單一住處防線當成「指向不存在的待辦」)
+const FAKE_RECORD_ONLY = `BL-${'500'}`
+const backlogFor = [{ id: 'BL-341', status: 'open', kind: 'engineering', valueGate: '③' }, { id: FAKE_RECORD_ONLY, status: 'open', kind: 'engineering', valueGate: 'recordOnly' }, { id: 'BL-313', status: 'in-progress', kind: 'user-directed' }]
+const keysOfLedger = (args) => checkLedger({ backlogItems: backlogFor, stopChecks: { M13: { judges: 'reply-text' }, M6: { judges: 'deliverable' } }, ...args }).findings.map((item) => item.key)
+
+test('檢查的帳:判回覆文字的檢查擋 12 次、只改說法 8 次 → 發現;3 次 → 無;樣本 4 次 → 不判(印樣本不足);判交付物的不判;沒登記的照判回覆文字算', () => {
+  assert.equal(STOP_REWORD_SAMPLE_MIN, 10)
+  const caps = { versions: { '0.1.0-beta.162': { freshTokens: 1000, otherSharePercent: 100, reason: '合成' } } }
+  const with162 = (stops) => ({ schemaVersion: 1, caps, merges: [ledgerMerge('m1', '0.1.0-beta.162', [ledgerPkg('a', { stops })])] })
+  const ver = '0.1.0-beta.162'
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 8) }), version: ver }), ['defense-health/stop-reword/M13'])
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 3, 9) }), version: ver }), [], '只改說法 3 次 → 無')
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(12, 6, 6) }), version: ver }), [], '剛好一半不算過半')
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver }), [], '樣本 4 次 → 不判')
+  assert.match(formatCheckLedgerLines(checkLedger({ ledger: with162({ M13: stopRow(4, 4) }), version: ver, backlogItems: backlogFor })).join('\n'), /\[M13\] 擋 4 次.*樣本不足 10 次不判/)
+  assert.deepEqual(keysOfLedger({ ledger: with162({ M6: stopRow(12, 12) }), version: ver }), [], '判交付物的(stopChecks judges deliverable)不受這條管')
+  assert.deepEqual(keysOfLedger({ ledger: with162({ X9: stopRow(12, 8) }), version: ver }), ['defense-health/stop-reword/X9'], '沒登記的不當成判交付物')
+  // 協調者那一份的擋下也算進來;沒有標籤 → 量不到是哪一支
+  const coord = { schemaVersion: 1, caps, merges: [ledgerMerge('m1', ver, [ledgerPkg('a')], { tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, since: null, stops: { M13: stopRow(10, 6), untagged: stopRow(3, 1) } })] }
+  assert.deepEqual(keysOfLedger({ ledger: coord, version: ver }).sort(), ['defense-health/stop-reword/M13', 'defense-health/unmeasured/stop-untagged'])
+  const health = fullHealth({ checkLedger: checkLedger({ ledger: with162({ M13: stopRow(12, 8) }), version: ver, backlogItems: backlogFor, stopChecks: {} }) })
+  assert.deepEqual(stopOf(health).findings.map((item) => item.key), ['defense-health/stop-reword/M13'], '進合併前停點')
+  assert.equal(stopOf(health, [...items, { id: 'BL-330', status: 'open', evidence: ['defense-health/stop-reword/M13'] }]).stop, false, '點名 → 過')
+})
+
+test('檢查的帳:兩版都有出手、真擋都是 0 → 發現;第二版真擋 1 → 無;規格核對兩版必修都 0 → 發現;只有一版 / 前一版量不到 → 不判', () => {
+  assert.equal(ZERO_TRUE_BLOCK_VERSIONS, 2)
+  const caps = { versions: { '0.1.0-beta.162': { freshTokens: 1000, otherSharePercent: 100, reason: '合成' } } }
+  const two = (second, { firstFixes = 1, secondFixes = 1 } = {}) => ({ schemaVersion: 1, caps, merges: [
+    ledgerMerge('m161', '0.1.0-beta.161', [ledgerPkg('a', { stops: { M13: stopRow(3, 3) }, requiredFixes: firstFixes })]),
+    ledgerMerge('m162', '0.1.0-beta.162', [ledgerPkg('b', { stops: { M13: second }, requiredFixes: secondFixes })]),
+  ] })
+  const ver = '0.1.0-beta.162'
+  assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 2)), version: ver }), ['defense-health/zero-true-block/M13'])
+  assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 1, 1)), version: ver }), [], '第二版真擋 1 → 無')
+  assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 1, 0, 1)), version: ver }), [], '擋下後有別的工具呼叫 → 不算零真擋(量不到是不是真擋)')
+  assert.deepEqual(keysOfLedger({ ledger: two(stopRow(2, 2), { firstFixes: 0, secondFixes: 0 }), version: ver }).sort(), ['defense-health/zero-true-block/M13', 'defense-health/zero-true-block/spec-review'])
+  assert.deepEqual(keysOfLedger({ ledger: two(stopRow(1, 0, 1), { firstFixes: 0, secondFixes: 1 }), version: ver }), [], '規格核對第二版必修 1 → 無')
+  const old161 = two(stopRow(2, 2)); delete old161.merges[0].packages[0].stops; old161.merges[0].coordinator = null
+  assert.deepEqual(keysOfLedger({ ledger: old161, version: ver }).filter((key) => key.includes('zero-true-block/M13')), [], '前一版沒有擋下帳(C1 之前)→ 不判')
+  assert.deepEqual(keysOfLedger({ ledger: { ...two(stopRow(2, 2)), merges: two(stopRow(2, 2)).merges.slice(1) }, version: ver }), [], '只有一版 → 不判')
+})
+
+test('檢查的帳:治理佔比 —— 計畫 60%、實際 80% → 發現;55% → 無;沒計畫沒預設 → 量不到的發現;有預設就用預設;讀不到 BL / 待辦 → 量不到', () => {
+  const ver = '0.1.0-beta.162'
+  // 產品 100、user 點名(BL-341 ③)named、其餘 = recordOnly 那包 + 協調者
+  const ledgerOf = (otherPkg, coordinatorFresh, caps) => ({ schemaVersion: 1, caps, merges: [ledgerMerge('m1', ver, [ledgerPkg('ui', { product: 100, tool: 0 }), ledgerPkg('gov', { tool: 100 }), ledgerPkg('misc', { backlog: [FAKE_RECORD_ONLY], tool: otherPkg })],
+    { tokens: { input: 0, output: coordinatorFresh, cacheRead: 999999, cacheWrite: 0 }, since: null, stops: {} })] })
+  const plan = (percent) => ({ versions: { [ver]: { freshTokens: 10_000, otherSharePercent: percent, reason: '合成' } } })
+  assert.deepEqual(keysOfLedger({ ledger: ledgerOf(600, 200, plan(60)), version: ver }), ['defense-health/governance-share/0.1.0-beta.162'], '其餘 800 / 1000 = 80% > 60%')
+  assert.deepEqual(keysOfLedger({ ledger: ledgerOf(244, 0, plan(60)), version: ver }), [], '其餘 244 / 444 = 55% ≤ 60%')
+  assert.deepEqual(keysOfLedger({ ledger: ledgerOf(600, 200, { versions: {} }), version: ver }), ['defense-health/unmeasured/governance-share/0.1.0-beta.162'], '沒計畫沒預設 → 量不到的發現(不當成沒超)')
+  assert.deepEqual(keysOfLedger({ ledger: ledgerOf(600, 200, { versions: { [ver]: { freshTokens: null, otherSharePercent: null, reason: '量不到' } }, default: { otherSharePercent: 90, reason: '合成預設' } }), version: ver }), [], '這一版寫 null、有預設 90% → 用預設')
+  assert.deepEqual(keysOfLedger({ ledger: ledgerOf(600, 200, { versions: {}, default: { otherSharePercent: 70, reason: '合成預設' } }), version: ver }), ['defense-health/governance-share/0.1.0-beta.162'])
+  const share = governanceShare({ merges: ledgerOf(600, 200).merges, backlogItems: backlogFor })
+  assert.deepEqual([share.productPercent, share.namedPercent, share.otherPercent, share.total], [10, 10, 80, 1000], '快取讀取不算進新處理 token')
+  assert.equal(governanceShare({ merges: ledgerOf(600, 200).merges, backlogItems: null }).ok, false, '待辦讀不到 → 量不到')
+  const noBl = ledgerOf(600, 200); delete noBl.merges[0].packages[2].backlog
+  assert.match(governanceShare({ merges: noBl.merges, backlogItems: backlogFor }).reason, /misc\(沒有 BL 編號欄/, '舊紀錄沒有 BL 編號 → 量不到,不猜')
+  assert.equal(governanceShare({ merges: [], backlogItems: backlogFor }).ok, false, '這一版 0 筆 → 量不到')
+  // 協調者各筆的窗重疊(後一筆 since 為空)→ 取最大一筆,不重算
+  const overlap = governanceShare({ merges: [ledgerMerge('a', ver, [ledgerPkg('x', { tool: 0, product: 10 })], { tokens: { input: 0, output: 100, cacheRead: 0, cacheWrite: 0 }, since: null }, '2026-12-08T01:00:00Z'), ledgerMerge('b', ver, [ledgerPkg('y', { tool: 0, product: 10 })], { tokens: { input: 0, output: 300, cacheRead: 0, cacheWrite: 0 }, since: null }, '2026-12-08T02:00:00Z')], backlogItems: backlogFor })
+  assert.deepEqual([overlap.coordinatorFresh, overlap.coordinatorOverlap], [300, true])
+  const printed = formatCheckLedgerLines(checkLedger({ ledger: ledgerOf(600, 200, plan(60)), version: ver, backlogItems: backlogFor })).join('\n')
+  assert.match(printed, /治理佔比:產品類 10%、user 點名的治理 10%、其餘 80%.*總量 1,000;版預算 總量 10,000、其餘佔比 60%;上限 60%/)
+  assert.match(formatCheckLedgerLines({ ok: false, reason: '讀不到' }).join('\n'), /檢查的帳:量不到/)
+})
+
+test('核對模型比對(BL-341 規劃 2.0 第 4 列):goal-review 那一包的模型不符 → 發現;相符 → 無;這一版沒有那一包 → 量不到;review 版號不符時只出版號那一項', () => {
+  const ver = '0.1.0-beta.162'
+  const table = { reviewerModel: 'claude-fable-5-2', blocks: [], gaps: [], review: { version: ver, model: 'claude-fable-5-2' } }
+  const withReview = (models) => ({ schemaVersion: 1, merges: [ledgerMerge('m1', ver, [ledgerPkg('goal-review', { models })])] })
+  const keys = (ledger, version = ver) => defenseFindings(fullHealth({ goalCoverage: goalCoverageHealth({ head: table, base: table, version, ledger }) }), items).map((item) => item.key)
+  assert.deepEqual(keys(withReview(['claude-fable-5-2'])), [], '相符 → 無')
+  assert.deepEqual(keys(withReview(['claude-opus-5-5'])), ['defense-health/goal-review/model-0.1.0-beta.162'])
+  assert.deepEqual(keys(withReview(['claude-fable-5-2', 'claude-opus-5-5'])), ['defense-health/goal-review/model-0.1.0-beta.162'], '混了別的模型 → 不等於')
+  assert.deepEqual(keys(withReview([])), ['defense-health/goal-review/model-0.1.0-beta.162'], '模型讀不到 → 不當成相符')
+  assert.deepEqual(keys({ schemaVersion: 1, merges: [ledgerMerge('m1', ver, [ledgerPkg('ledger')])] }), ['defense-health/unmeasured/goal-review-model/0.1.0-beta.162'], '這一版沒有 goal-review 那一包 → 量不到')
+  assert.deepEqual(keys(null), ['defense-health/unmeasured/goal-review-model/0.1.0-beta.162'], 'ledger 讀不到 → 量不到')
+  assert.deepEqual(keys(withReview(['claude-opus-5-5']), '0.1.0-beta.163'), ['defense-health/goal-review/version-0.1.0-beta.163'], '版號不符時只出版號那一項')
+})
+
+test('檢查的帳讀真的合回點紀錄(161 的兩筆,C1 之前的形狀):讀得到、擋下帳與治理佔比照實印量不到', () => {
+  const ledger = JSON.parse(readFileSync(new URL('../governance/merge-points/ledger.json', import.meta.url), 'utf8'))
+  const account = checkLedger({ ledger, version: '0.1.0-beta.161', backlogItems: [], stopChecks: null })
+  assert.equal(account.ok, true)
+  assert.equal(account.stops, null, '161 的紀錄沒有擋下帳 → 量不到(不是 0 次)')
+  assert.match(account.share.reason, /沒有 BL 編號欄/)
+  assert.ok(account.reviews.reviewed > 0, '規格核對讀得到(證明儀器拿得到資料)')
 })

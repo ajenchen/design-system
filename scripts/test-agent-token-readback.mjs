@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import {
   buildMergeEntry, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, parseBudgetLine, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
+  backlogIdsOf, capsProblems, mergeStops, summarizeStops,
 } from './agent-token-readback.mjs'
 
 const usageLine = (id, at, usage, extra = {}) => JSON.stringify({
@@ -213,4 +214,94 @@ test('合回點一筆 + 形狀驗證:找不到對話紀錄的包 → token 量�
 test('repo 裡真的合回點紀錄形狀對(寫入者與讀者共用這一份)', () => {
   const ledger = JSON.parse(readFileSync(new URL(`../${LEDGER_PATH}`, import.meta.url), 'utf8'))
   assert.deepEqual(validateLedger(ledger), [])
+})
+
+// ── C1(BL-338 / 規劃 2.B 第 2 點):擋下帳、每包 BL 編號、每包模型、ledger 加欄 ──
+// 夾具形狀照 Claude Code 真紀錄(2026-12-08 讀本機 162 協調者 session:Stop hook 擋下記成 type user、isMeta true、content 字串,
+// 開頭可能有 hook 說明段,接著「Stop hook feedback:\n<各支輸出>」);標籤 [stop:<id>] 由 hook 那一邊寫(stop 包),這裡只驗讀的一邊。
+const stopLine = (text, at, uuid) => JSON.stringify({ type: 'user', isMeta: true, uuid, timestamp: at, message: { role: 'user', content: `A hook blocked this turn.\nStop hook feedback:\n${text}` } })
+const toolLine = (id, at, name, input, usage = [1, 10, 100, 50]) => JSON.stringify({ type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', role: 'assistant', usage: { input_tokens: usage[0], output_tokens: usage[1], cache_read_input_tokens: usage[2], cache_creation_input_tokens: usage[3] }, content: [{ type: 'tool_use', name, input }] } })
+
+test('擋下帳:[stop:<id>] 後只有文字 → 只改說法;寫檔 → 補了東西;別的工具 → acted;沒回覆 → noReply;沒標籤 → untagged;下一則 user 訊息結束這一輪', () => {
+  const acc = createUsageAccumulator()
+  const t = (minute) => `2026-12-08T03:${String(minute).padStart(2, '0')}:00.000Z`
+  for (const line of [
+    promptLine('開工', t(0)),
+    usageLine('r0', t(1), [1, 10, 100, 50]),
+    stopLine('🚨 ASK-ROUTE BLOCKER [stop:M13] 這則回覆請 user 決定', t(2), 'u1'),
+    usageLine('r1', t(3), [2, 20, 200, 100]), // 只有文字 → 只改說法
+    stopLine('🚨 PUSH [stop:M6]\n🚨 SOURCE [stop:r2]', t(4), 'u2'),
+    toolLine('r2', t(5), 'Edit', { file_path: '/x/notes/report.md' }), // 寫檔 → 補了東西(兩支各記一次)
+    stopLine('[stop:M13] 又擋', t(6), 'u3'),
+    toolLine('r3', t(7), 'Bash', { command: 'git status' }), // 別的工具 → acted
+    promptLine('user 的下一則訊息', t(8)),
+    usageLine('r4', t(9), [5, 5, 5, 5]), // 下一則 user 訊息之後的回覆不算進任何一次擋下
+    stopLine('沒有標籤的舊 hook 輸出', t(10), 'u4'),
+    usageLine('r5', t(11), [1, 1, 1, 1]),
+    stopLine('[stop:M13] 最後一次', t(12), 'u5'), // 之後沒有回覆 → noReply
+  ]) acc.add(parseTranscriptLine(line))
+  const { stops } = acc.result()
+  assert.deepEqual(stops.M13, { blocks: 3, amended: 0, acted: 1, rewordOnly: 1, noReply: 1, fresh: 122 + 61 })
+  assert.deepEqual(stops.M6, { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 61 }, '同一則擋下兩個標籤 → 兩支各記一次')
+  assert.deepEqual(stops.r2, stops.M6)
+  assert.deepEqual(stops.untagged, { blocks: 1, amended: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 3 }, '沒有標籤 → untagged(量不到是哪一支)')
+  assert.equal(parseTranscriptLine(stopLine('[stop:M13]', t(1), 'u9')).kind, 'stop', 'isMeta 的擋下訊息不是派工 prompt、也不是單純時間')
+  assert.equal(parseTranscriptLine(JSON.stringify({ type: 'user', isMeta: true, timestamp: t(1), message: { role: 'user', content: '其他 meta 訊息' } })).kind, 'time', '其他 isMeta 訊息照舊不是 prompt')
+  assert.deepEqual(mergeStops(stops, { M13: { blocks: 1, amended: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 7 } }).M13, { blocks: 4, amended: 1, acted: 1, rewordOnly: 1, noReply: 1, fresh: 190 })
+  assert.deepEqual(summarizeStops([]), {})
+})
+
+test('擋下帳跨檔去重:fork 抄來的父代理歷史裡的擋下不重記', () => {
+  const claimed = new Set()
+  const parent = createUsageAccumulator({ claimed })
+  const lines = [stopLine('[stop:M13]', '2026-12-08T03:02:00.000Z', 'u1'), usageLine('r1', '2026-12-08T03:03:00.000Z', [1, 1, 1, 1])]
+  for (const line of lines) parent.add(parseTranscriptLine(line))
+  for (const id of parent.ids()) claimed.add(id)
+  const fork = createUsageAccumulator({ claimed })
+  for (const line of [...lines, usageLine('f1', '2026-12-08T03:10:00.000Z', [1, 1, 1, 1])]) fork.add(parseTranscriptLine(line))
+  assert.equal(parent.result().stops.M13.blocks, 1)
+  assert.deepEqual(fork.result().stops, {}, 'fork 自己沒有擋下')
+})
+
+test('每包 BL 編號:派工 prompt 的 --brief 那一行優先;沒有才取開頭;fork 跟父代理;讀不到 = []', async () => {
+  assert.deepEqual(backlogIdsOf('你是 0.1.0-beta.162 的實作者,包名 `ledger`,題目 BL-341 規劃的步驟 G1。\n規格基準:`node scripts/backlog.mjs --brief BL-341 BL-338 BL-313`。BL-334 併 BL-330'), ['BL-313', 'BL-338', 'BL-341'])
+  assert.deepEqual(backlogIdsOf('你是核對者,包名 x,BL-316 的表格。'), ['BL-316'], '沒有 --brief 行 → 開頭的編號')
+  assert.deepEqual(backlogIdsOf(`包名 y。${'背景。'.repeat(300)}順便看 BL-${'999'}`), [], '開頭 600 字以外的不算')
+  assert.deepEqual(backlogIdsOf(null), [])
+  const dir = mkdtempSync(join(tmpdir(), 'token-readback-bl-'))
+  try {
+    const parentFile = join(dir, 'agent-p2.jsonl')
+    const forkFile = join(dir, 'agent-f2.jsonl')
+    writeFileSync(parentFile, [promptLine(`你是實作者,包名 ledger。\nnode scripts/backlog.mjs --brief BL-341 BL-338\n${BUDGET}`), usageLine('p1', '2026-12-08T01:00:00.000Z', [1, 1, 1, 1])].join('\n'))
+    writeFileSync(forkFile, [promptLine('This session is being continued'), usageLine('f9', '2026-12-08T02:00:00.000Z', [1, 1, 1, 1], {})].join('\n').replace('claude-opus-5-5', 'claude-fable-5-2'))
+    writeFileSync(join(dir, 'agent-f2.meta.json'), JSON.stringify({ parentAgentId: 'p2', spawnDepth: 2 }))
+    const parents = new Map()
+    const p = await readAgent(parentFile, {}, [], { claimed: new Set(), parents })
+    parents.set(p.id, { package: p.package, role: p.role, backlog: p.backlog })
+    const f = await readAgent(forkFile, {}, [], { claimed: new Set(), parents })
+    assert.deepEqual([p.backlog, f.backlog], [['BL-338', 'BL-341'], ['BL-338', 'BL-341']], 'fork 跟父代理的 BL 編號')
+    const group = groupByPackage([p, f])[0]
+    assert.deepEqual(group.models, ['claude-fable-5-2', 'claude-opus-5-5'], '每包存模型(去重排序)')
+    assert.deepEqual(group.backlog, ['BL-338', 'BL-341'])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('ledger 加欄:每包 backlog / models / stops、協調者 stops、caps 版預算 —— 寫入者帶得出來、形狀錯就不寫', () => {
+  const groups = [{ name: 'ledger', agents: ['a'], errors: [], tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }, wallMinutes: 30, budget: null, judgement: { over: [], unmeasured: ['budget'] },
+    backlog: ['BL-338', 'BL-341'], models: ['claude-opus-5-5'], stops: { M13: { blocks: 2, amended: 1, acted: 0, rewordOnly: 1, noReply: 0, fresh: 40 } } }]
+  const { entry } = buildMergeEntry({ id: 'b162-r1', at: '2026-12-08T09:00:00Z', version: '0.1.0-beta.162', groups, packageNames: ['ledger'], requiredFixes: { ledger: 1 }, ciRunId: '1', ciFirst: 'success', head: 'e'.repeat(40), covers: ['a'.repeat(40)],
+    coordinator: { tokens: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 }, since: null, until: null, models: ['claude-opus-5-5'], stops: { M6: { blocks: 1, amended: 0, acted: 1, rewordOnly: 0, noReply: 0, fresh: 9 } } } })
+  assert.deepEqual([entry.packages[0].backlog, entry.packages[0].models, entry.packages[0].stops.M13.blocks], [['BL-338', 'BL-341'], ['claude-opus-5-5'], 2])
+  const caps = { versions: { '0.1.0-beta.162': { freshTokens: 10_000_000, otherSharePercent: null, reason: '合成:總量照上一版實測;佔比量不到' } }, default: null }
+  assert.deepEqual(validateLedger({ schemaVersion: 1, caps, merges: [entry] }), [])
+  assert.deepEqual(capsProblems(undefined), [], '舊 ledger 沒有 caps → 不算形狀錯(讀者記量不到)')
+  assert.match(capsProblems({ versions: { '0.1.0-beta.162': { freshTokens: 1, otherSharePercent: 120, reason: '合成' } } }).join('\n'), /otherSharePercent 要是 0–100/)
+  assert.match(capsProblems({ versions: { '0.1.0-beta.162': { freshTokens: 1, otherSharePercent: 50 } } }).join('\n'), /reason 要寫理由/)
+  assert.match(capsProblems({ versions: { 'v162': { freshTokens: 1, otherSharePercent: 50, reason: '合成理由' } } }).join('\n'), /不是版號/)
+  const badStops = { ...entry, packages: [{ ...entry.packages[0], stops: { M13: { blocks: 2, amended: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 40 } } }] }
+  assert.match(validateLedger({ schemaVersion: 1, merges: [badStops] }).join('\n'), /四種結果相加要等於 blocks/)
+  const badBacklog = { ...entry, packages: [{ ...entry.packages[0], backlog: ['341'] }] }
+  assert.match(validateLedger({ schemaVersion: 1, merges: [badBacklog] }).join('\n'), /backlog 要是 BL 編號陣列/)
+  const { backlog: _b, models: _m, stops: _s, ...oldShape } = entry.packages[0]
+  assert.deepEqual(validateLedger({ schemaVersion: 1, merges: [{ ...entry, coordinator: null, packages: [oldShape] }] }), [], '161 的舊形狀(沒有這幾欄)照樣合格')
 })

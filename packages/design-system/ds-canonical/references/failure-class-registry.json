@@ -2686,6 +2686,9 @@
   }
  },
  "frozenListSources": {
+  "governance/backlog/goal-coverage.json": {
+   "why": "目標缺口表:「只准變短」在 means 欄描述 rule-placement.md 的例外名單;本檔的缺口不是帶到期日的欠債名單 —— 每個缺口必須指向未結待辦(scripts/backlog.mjs --check,待辦結了就紅),缺口數變多由 scripts/lib/defense-health.mjs FROZEN_LIST_FILES 要點名"
+  },
   "governance/backlog/items.json": {
    "why": "待辦正文提到棘輪閘與只准縮的基準,不是名單"
   },
@@ -2749,6 +2752,9 @@
   },
   "scripts/avatar-anchor-box-invariant.mjs": {
    "why": "覆蓋清單只准變多(少了才紅),方向與只准縮相反,不是欠債名單"
+  },
+  "scripts/backlog.mjs": {
+   "why": "goalCoverageProblems 的說明與錯誤訊息提到目標缺口數只准縮;名單住 governance/backlog/goal-coverage.json(交代在那一列),本檔不住名單"
   },
   "scripts/benchmark-citation-invariant.mjs": {
    "lists": [

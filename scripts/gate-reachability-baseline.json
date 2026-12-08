@@ -35,14 +35,13 @@
     "skill:bug-fix-rhythm",
     "skill:story-writing"
   ],
-  "unsourcedThresholdsCount": 116,
+  "unsourcedThresholdsCount": 115,
   "unsourcedThresholds": [
     "action-bar-toolbar-invariant.mjs:COLLAPSE_EPS=0.5",
     "action-bar-toolbar-invariant.mjs:SCALE_MAX_EDGES=8",
     "agent-logo-continuity-invariant.mjs:STEP_CAP_FRAMES=3",
     "agent-url-registry-demo-invariant.mjs:MASK_HOLE_MAX_RATIO=0.05",
     "anatomy-chip-palette-invariant.mjs:MIN_ROWS=15",
-    "check-agents-bootstrap.mjs:OPENING_FILES_MAX_BYTES=79_425",
     "check-codex-freshness.mjs:PROBE_TTL_MS=24 * 60 * 60 * 1000",
     "check-codex-freshness.mjs:MAX_FUTURE_SKEW_MS=5 * 60 * 1000",
     "check-lockfile-lag.mjs:LOCK_LAG_GRACE_DAYS=30",
@@ -153,28 +152,6 @@
     "lib/visual-audit-geometry.mjs:GEOMETRY_ASSERTION_TOLERANCE_PX=0.5",
     "lib/waived-self-review.mjs:MAX_INPUT_BYTES=16 * 1024 * 1024",
     "lib/workflow-invocation-surface.mjs:SPAN_CAP=20000"
-  ],
-  "valueRolesCount": 19,
-  "valueRoles": [
-    "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
-    "calendar-month-invariant.mjs:SQUEEZE_PX=fixture",
-    "data-table-in-field-width-invariant.mjs:CONSUMER_WIDTH_PX=fixture",
-    "data-table-row-estimate-density-invariant.mjs:HUG_SCROLL_TOP_PX=fixture",
-    "data-table-row-estimate-density-invariant.mjs:HUG_PROG_SCROLL_PX=fixture",
-    "dialog-coexist-scroll-lock-invariant.mjs:TALL_PX=fixture",
-    "doc-heading-inventory-invariant.mjs:GAMMA_PUSH_PX=control-injection",
-    "doc-heading-inventory-invariant.mjs:DELTA_PULL_PX=control-injection",
-    "field-view-font-size-invariant.mjs:SENTINEL_PX=fixture",
-    "global-body-font-invariant.mjs:PROBE_PX=fixture",
-    "open-close-motion-invariant.mjs:HANDOFF_DELAY_MS=control-injection",
-    "open-close-motion-invariant.mjs:LATE_TIMER_MS=control-injection",
-    "overflow-reveal-selected-invariant.mjs:REVEAL_BIAS_PX=control-injection",
-    "overflow-reveal-selected-invariant.mjs:REVEAL_SHRINK_PX=fixture",
-    "overflow-reveal-selected-invariant.mjs:REVEAL_WHEEL_DELTA_PX=fixture",
-    "release-self-audit.mjs:MAX_LISTED_PATHS=output-cap",
-    "lib/shifted-date.mjs:SHIFTED_DATE_TARGET_MS=fixture",
-    "lib/storybook-static-snapshot.mjs:MAX_NAMED_FILES=output-cap",
-    "lib/visual-audit-annotations.mjs:ANNOTATION_LIMIT=output-cap"
   ],
   "implementsMissingCount": 4,
   "implementsMissing": [
@@ -1739,5 +1716,27 @@
       "expires": "2027-01-31",
       "why": "T6:opt-in 遙測紀錄器,不判不擋;knowledge-prune / governance-health 只把 log 當讀取來源,沒有規則句規定要記。檔頭引的「M18 governance must be instrumented」與現行 M18 對不上(過期引用),應改指 knowledge-prune/SKILL.md 資料來源段"
     }
-  }
+  },
+  "valueRolesCount": 19,
+  "valueRoles": [
+    "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
+    "calendar-month-invariant.mjs:SQUEEZE_PX=fixture",
+    "data-table-in-field-width-invariant.mjs:CONSUMER_WIDTH_PX=fixture",
+    "data-table-row-estimate-density-invariant.mjs:HUG_SCROLL_TOP_PX=fixture",
+    "data-table-row-estimate-density-invariant.mjs:HUG_PROG_SCROLL_PX=fixture",
+    "dialog-coexist-scroll-lock-invariant.mjs:TALL_PX=fixture",
+    "doc-heading-inventory-invariant.mjs:GAMMA_PUSH_PX=control-injection",
+    "doc-heading-inventory-invariant.mjs:DELTA_PULL_PX=control-injection",
+    "field-view-font-size-invariant.mjs:SENTINEL_PX=fixture",
+    "global-body-font-invariant.mjs:PROBE_PX=fixture",
+    "open-close-motion-invariant.mjs:HANDOFF_DELAY_MS=control-injection",
+    "open-close-motion-invariant.mjs:LATE_TIMER_MS=control-injection",
+    "overflow-reveal-selected-invariant.mjs:REVEAL_BIAS_PX=control-injection",
+    "overflow-reveal-selected-invariant.mjs:REVEAL_SHRINK_PX=fixture",
+    "overflow-reveal-selected-invariant.mjs:REVEAL_WHEEL_DELTA_PX=fixture",
+    "release-self-audit.mjs:MAX_LISTED_PATHS=output-cap",
+    "lib/shifted-date.mjs:SHIFTED_DATE_TARGET_MS=fixture",
+    "lib/storybook-static-snapshot.mjs:MAX_NAMED_FILES=output-cap",
+    "lib/visual-audit-annotations.mjs:ANNOTATION_LIMIT=output-cap"
+  ]
 }

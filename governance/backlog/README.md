@@ -2,13 +2,14 @@
 
 > **錨(user 2026-11-28 14:1x,逐字)**:「反正整個repo的待辦都整理乾淨，同一個root cause的不要重複，你自己發現然後自己列的任務，那些不動 ssot ui/ux的就是照你建議自己逐步修好，⏎⏎真的判斷要讓我看到的就是按照建議的排序讓我看」(⏎ = 原訊息換行)。同日更早:「確保整個 repo 的待辦都有統一管理」;14:3x:「確保那些待辦都是有查證過確認在當前狀態下依然是真的問題就好」。
 
-## 三個檔
+## 四個檔
 
 | 檔 | 是什麼 | 誰改 |
 |---|---|---|
 | `items.json` | 正本:每一項待辦(user 交代的、要 user 拍板的、AI 自己發現的、下游回報的) | 手改(Edit 逐項改),改完跑 `npm run governance:generate` |
 | `user-view.md` | 給 user 看的那份:只列 user 交代的(`user-directed`)與要 user 拍板的(`user-decision`),照 `order` 排,AI 自己處理的只印一行總數 | `scripts/backlog.mjs --generate` 產生,**不手改** |
-| `../../infra/governance/schemas/backlog.schema.json` | 欄位規格 | 改欄位時才動 |
+| `goal-coverage.json` | 目標缺口表(BL-341):user 的目標由上往下拆成幾塊(`blocks`,`quote` = 目標原話的逐字片段,原話本身只住 `goal` 指的那一項 `source`),每塊列現有手段(`means`,檔:行)與缺口(`gaps`,每個缺口指向接手的未結待辦)。缺口數只准縮、新增要點名(`release:status` 防線健康的目標缺口行,`scripts/lib/defense-health.mjs`);每版推最後一輪前由 `reviewerModel` 重拆一次,結果寫回 `review` 與 `gaps`(`packages/design-system/ds-canonical/rules/work-process.md`「合回點」)。`scripts/backlog.mjs --check` 驗:欄位合 schema、塊的原話片段逐字、每個缺口指向存在且未結的待辦(已結 → 紅:補上了就刪缺口,沒補上就換去處)、手段的檔在 repo 且行號在檔內 | 每版覆蓋核對(包名 `goal-review`)手改,改完 `npm run governance:check` |
+| `../../infra/governance/schemas/backlog.schema.json`、`goal-coverage.schema.json` | 欄位規格 | 改欄位時才動 |
 
 ## 規則(`scripts/backlog.mjs --check` 守,在 `npm run governance:check` 裡跑)
 
