@@ -31,6 +31,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { runClosedGit } from './lib/closed-tool-execution.mjs'
+import { hasWords, orderedPartsLeftover, splitSentences, wordsOf } from './lib/sentence-segments.mjs'
 import { backlogMentions, compareVersions, LEDGER_REPO_PATH, ledgerSections } from '../packages/design-system/tools/changes/ledger.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -107,41 +108,8 @@ export function timingHoldWithoutUserHold(item) {
 // 「門檻數字讀 spec / token」,規格核對又拿 AI 的對照表當基準,縮窄一路沒人抓到(user 2026-12-07:「所以可能是AI沒有強調到SSOT?」)。
 // 這一道讓 user 類待辦的原話每一句都逐字列進表、各自對到落地處或寫明去處;做完的每一句都要有落地處與核對判定。
 //
-// 切句規則 = Unicode UAX #29「Sentence Boundaries」的子集(https://www.unicode.org/reports/tr29/#Sentence_Boundaries):
-//   STerm(句末問號 / 驚嘆號 / 句號,全形與半形)之後斷,緊接的 STerm 與 Close(右引號 / 右括號)併進同一句(SB9–SB11);
-//   段落分隔之後斷(SB4;待辦原話裡換行寫成「⏎」,見 README 錨);ATerm(半形句點)不斷 —— 版號 0.1.0、縮寫會被誤斷。
-//   其餘(逗號、頓號、空白)不斷:user 用空白隔開的兩段話算同一句,AI 不得自行拆或併。
-//   唯一偏離 UAX #29 的一處:只有標點、沒有任何文字的片段(例:記錄時標示刪節的「…」)併進前一句,不自成一列。
-const SENTENCE_TERMINATORS = new Set(['。', '！', '？', '!', '?', '｡', '‼', '⁇', '⁈', '⁉'])
-const SENTENCE_CLOSERS = new Set(['」', '』', '）', ')', ']', '】', '〕', '》', '〉', '"', "'", '”', '’'])
-const PARAGRAPH_SEPARATORS = new Set(['\n', '\r', '⏎', '\u2029'])
-
-/** 純函式:把一則原話切成句子(逐字子字串,只去掉句子前後的空白與段落分隔符)。 */
-export function splitSentences(quote) {
-  const sentences = []
-  const chars = [...quote]
-  let current = ''
-  let previousEndedAtTerminator = false
-  // atTerminator:這一段是在句末符號後斷的(下一段緊接在它後面,中間沒有被丟掉的段落分隔符,才能逐字接回前一句)
-  const push = (atTerminator) => {
-    const raw = current
-    const text = raw.trim()
-    current = ''
-    if (text && !/[\p{L}\p{N}]/u.test(text) && sentences.length && previousEndedAtTerminator) sentences[sentences.length - 1] += raw.trimEnd()
-    else if (text) sentences.push(text)
-    previousEndedAtTerminator = atTerminator
-  }
-  for (let index = 0; index < chars.length; index += 1) {
-    const char = chars[index]
-    if (PARAGRAPH_SEPARATORS.has(char)) { push(false); continue }
-    current += char
-    if (!SENTENCE_TERMINATORS.has(char)) continue
-    while (index + 1 < chars.length && (SENTENCE_TERMINATORS.has(chars[index + 1]) || SENTENCE_CLOSERS.has(chars[index + 1]))) current += chars[++index]
-    push(true)
-  }
-  push(false)
-  return sentences
-}
+// 切句(splitSentences)與分段驗法住 scripts/lib/sentence-segments.mjs(與 @takes-over 逐句覆蓋同一支,BL-328);這裡原樣轉出給既有呼叫端。
+export { splitSentences }
 
 /** 一項的原話應有的列(source 序號 + 逐字句子),照原話順序。 */
 export function expectedCoverageRows(item) {
@@ -231,18 +199,9 @@ export function quoteCoverageProblems(doc, files) {
       const at = `${item.id}: quoteCoverage 第 ${index + 1} 列「${row.sentence.length > 24 ? `${row.sentence.slice(0, 24)}…` : row.sentence}」`
       if (row.state === 'split') {
         // 一句裡有好幾個要求、各自落在不同地方:每一段逐字、照順序、不重疊,段與段之間只准剩標點與空白(沒有任何一段要求被丟掉)
-        let cursor = 0
-        let leftover = ''
-        let partsMatch = true
-        for (const part of row.parts) {
-          const position = row.sentence.indexOf(part.text, cursor)
-          if (position < 0) { fail(errors, `${at} 分段「${part.text}」不是這一句在上一段之後的逐字片段(要逐字、照順序、不重疊)`); partsMatch = false; break }
-          leftover += row.sentence.slice(cursor, position)
-          cursor = position + part.text.length
-        }
-        if (!partsMatch) return
-        leftover += row.sentence.slice(cursor)
-        if (/[\p{L}\p{N}]/u.test(leftover)) fail(errors, `${at} 分段沒蓋到「${leftover.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}」—— 一句裡每一段要求都要在某一段裡(段與段之間只准剩標點與空白)`)
+        const { misplaced, leftover } = orderedPartsLeftover(row.sentence, row.parts.map(part => part.text))
+        if (misplaced !== null) { fail(errors, `${at} 分段「${misplaced}」不是這一句在上一段之後的逐字片段(要逐字、照順序、不重疊)`); return }
+        if (hasWords(leftover)) fail(errors, `${at} 分段沒蓋到「${wordsOf(leftover)}」—— 一句裡每一段要求都要在某一段裡(段與段之間只准剩標點與空白)`)
         row.parts.forEach((part, partIndex) => checkUnit(part, `${at} 第 ${partIndex + 1} 段「${part.text.length > 16 ? `${part.text.slice(0, 16)}…` : part.text}」`))
       } else checkUnit(row, at)
       if (requirement === 'closed' && row.review?.verdict !== '做到') {

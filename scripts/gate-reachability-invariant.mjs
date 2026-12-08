@@ -87,12 +87,17 @@
  *   紅: 宣告的段落找不到 / 引文不在那一段 / 段落雜湊 sha 與目前內容不符(規則那一段改了任何一個字;訊息列出同一段的所有實作)/
  *       value: 常數的值不在引文裡 / PR 裡宣告(引文、值、雜湊、段落)改了、判定 / 配對測試 / 新的 @implements-reviewed 都沒有 /
  *       規則檔(lib RULE_FILES)有一段沒有實作也沒列 textOnlyRules / textOnlyRules 那段改過了 /
+ *       @takes-over 指到的段有一句(或一句裡的一段要求)沒有 @implements 引文也沒有 textOnlyRules quote(不吃 ruleCoveragePending 豁免)/
+ *       規則句寫「由 `scripts/x.mjs` 產生」而 x 沒有 @takes-over 指回那一段(絆線)/
  *       新增沒有宣告的防線 / 閘(兩份凍結名單只准縮)/ 名單裡的一筆沒有到期日或到期日超過 90 天;CI 找不到合併基底 = 量具失效
  *       (過期本身不在 PR CI 紅:到期日是 T3,排程 packaging-canary.yml 跑 `node scripts/lib/implements-trace.mjs --due`)
  *   綠: selftest 注入合成 canonical 與合成程式,逐字對得上 / 改引文那句 / 改同段另一句 / 雜湊舊了 / value 漂移 / 反方向 / 到期日 /
- *       只改宣告 / 段落改名 / 名單進出,期望值寫死,兩面都驗;另拿真檔 defense-health.mjs 驗「連續 2 次」改成 3 必紅
+ *       只改宣告 / 段落改名 / 名單進出,期望值寫死,兩面都驗;另拿真檔 defense-health.mjs 驗「連續 2 次」改成 3 必紅;
+ *       接手不取代:合成一段三句(引文 / AI 仍要做 / 兩者皆無)→ 紅且指名第三句、補上 → 綠;一句兩個要求只引後半 → 紅且指名前半;
+ *       段在 ruleCoveragePending 名單上照樣判;絆線:規則句「由 scripts/x.mjs 產生」x 沒宣告 → 紅、宣告了 → 綠
  *
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「確定性的檢查不得只住在「要人或門檻叫才跑」的技能裡 → 進 PR CI 或發版步驟」 sha:f8f952edefa6
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M7 「該段的每一句(一句有幾個要求就分段)只能是兩種:**機器擋**(有 `@implements` 引到那一段字)或 **AI 仍要做**(列進 `failure-class-registry.json` `textOnlyRules`,理由寫明 AI 在產出的哪一區做);兩種都不是 → 紅」 sha:000000000000
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份」 sha:f8f952edefa6
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「規則一改(那一段任何一個字)→ PR CI 紅並列出同一段的所有實作」 sha:f8f952edefa6
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「兩者皆無 → 紅」 sha:f8f952edefa6
@@ -120,7 +125,7 @@ import {
 import { VALUE_ROLE_KINDS } from './lib/defense-health.mjs'
 import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, adjacentConstUnits, judgeFrozenLists, locateList, mentionsShrinkOnly, phraseScanFiles, readerCallsFrozenListDue, siblingUnits, splitListId } from './lib/frozen-list-due.mjs'
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from './lib/defense-trigger-model.mjs'
-import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, debtIdsOf, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, ruleCoverage, judgeDue, ownSection, sectionOf, verifyDeclarations } from './lib/implements-trace.mjs'
+import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, debtIdsOf, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ruleCoverage, judgeDue, ownSection, sectionOf, takeOverCoverage, verifyDeclarations } from './lib/implements-trace.mjs'
 import { spawnSync } from 'node:child_process'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -1034,6 +1039,21 @@ const traceRowText = new Map()  // 清單列 id → 宣告原文(selftest 也走
 const TRACE_RULES = 'packages/design-system/ds-canonical/rules/synthetic-trace.md'
 const TRACE_RULES_TEXT = '# 合成規則\n\n## 第一條(確定性檢查)\n\n確定性檢查一律進 PR 必過,不得只住在技能裡。連續 2 次排程沒綠就升級。照 T3 升級的另一句。\n\n## 第二條\n\n引文對不上目前的規則就紅,並列出同一段的所有實作。\n' +
   '\n## 第三條\n\n沒有人實作、也沒列只有文字的一條規則。\n\n## 第四條\n\n只有文字的一條規則,後來改了一個字。\n\n## 第五條\n\n只有文字、也照實列了只有文字的一條規則。\n\n### 第五條之一\n\n上層列了只有文字,底下新增的這一段沒有任何一種。\n'
+// 接手不取代(@takes-over)的合成規則檔:第一段三句(一句有引文、一句列 AI 仍要做、一句兩者皆無)、第二段一句兩個要求只引後半、
+// 第三段明寫由合成產生器產生(有宣告 → 絆線不紅)、第四段明寫由另一支沒宣告的腳本產生(絆線紅)
+const TAKE_RULES = 'packages/design-system/ds-canonical/rules/synthetic-takeover.md'
+const TAKE_RULES_TEXT = '# 合成接手規則\n\n## 產出的寫法\n\n產出要放在新頁。產出要用白話寫。產出要附前後圖。\n\n## 兩個要求一句\n\n每一項帶脈絡,禁止只丟代號;每張圖附量到的數字。\n' +
+  '\n## 技能明寫\n\n這種頁由 `node scripts/synthetic-takeover-generator.mjs --page` 產生骨架。\n\n## 另一支產生器\n\n那種頁由 `scripts/synthetic-takeover-undeclared.mjs` 產生。\n'
+const TAKE_GENERATOR = 'scripts/synthetic-takeover-generator.mjs'
+const TAKE_GENERATOR_TEXT = () => [
+  `// @takes-over ${TAKE_RULES}#產出的寫法`,
+  `// @takes-over ${TAKE_RULES}#兩個要求一句`,
+  `// @takes-over ${TAKE_RULES}#技能明寫`,
+  traceDecl('產出的寫法', '產出要放在新頁。', TAKE_RULES),
+  traceDecl('兩個要求一句', '禁止只丟代號;每張圖附量到的數字', TAKE_RULES),
+  traceDecl('技能明寫', '這種頁由 `node scripts/synthetic-takeover-generator.mjs --page` 產生骨架。', TAKE_RULES),
+  '',
+].join('\n')
 // 合成宣告:sha 預設蓋成該段目前的雜湊(讀 selftest 的合成 canonical 或真檔);sha 參數給定時用給定的(過期雜湊的對照組)
 const traceDecl = (anchor, quote, file = TRACE_RULES, extra = '', sha = null) =>
   `// @implements ${file}#${anchor} 「${quote}」${extra} sha:${sha ?? hashSection(sectionOf(readCanonical(file), file, anchor) ?? '')}`
@@ -1056,6 +1076,9 @@ if (SELFTEST) {
     'scripts/synthetic-trace-value-in-name.mjs': `${traceDecl('第一條', '照 T3 升級的另一句', TRACE_RULES, ' value:SYNTHETIC_STREAK')}\nexport const SYNTHETIC_STREAK = 3\n`,
   }
   for (const [program, text] of Object.entries(synthetic)) addProgram(program, parseImplements(text, 'js'), text)
+  // 接手不取代(@takes-over)對照組:合成規則檔(也列進 ruleCoveragePending,證明被接手的段不吃豁免)+ 合成產生器
+  traceCanonicalOverride.set(TAKE_RULES, TAKE_RULES_TEXT)
+  addProgram(TAKE_GENERATOR, { ...parseImplements(TAKE_GENERATOR_TEXT(), 'js') }, TAKE_GENERATOR_TEXT())
   // 名字像閘的合成腳本:一支有宣告(不進名單)、其餘沒有(進名單的「新增」)
   source[SYNTHETIC_VIA_NPM] += `${traceDecl('第二條', '引文對不上目前的規則就紅')}\n`
   // 清單列:宣告住在列上(release-step / npm 建置類)—— 有宣告的一列不進名單、沒有的進
@@ -1119,6 +1142,9 @@ if (SELFTEST) {
   textOnlyRules.push({ ref: `${TRACE_RULES}#第五條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第五條')), reason: '合成對照組:只有文字、沒有機械面的一條' })
   textOnlyRules.push({ ref: `${TRACE_RULES}#第二條`, sha: hashSection(ownSection(traceCanonicalOverride.get(TRACE_RULES), TRACE_RULES, '第二條')), reason: '合成對照組:明明有實作卻列成只有文字' })
   textOnlyRules.push({ ref: `${TRACE_RULES}#第四條`, sha: '000000000000', reason: '合成對照組:列的時候的雜湊已經舊了' })
+  // 接手不取代:同一段有 @implements 也有 AI 仍要做的一句(帶 quote)→ 不算自相矛盾;quote 不在段裡 → 紅
+  textOnlyRules.push({ ref: `${TAKE_RULES}#產出的寫法`, sha: hashSection(ownSection(TAKE_RULES_TEXT, TAKE_RULES, '產出的寫法')), quote: '產出要用白話寫。', reason: '合成對照組:AI 仍要做,在產出的說明區塊寫白話' })
+  textOnlyRules.push({ ref: `${TAKE_RULES}#兩個要求一句`, sha: hashSection(ownSection(TAKE_RULES_TEXT, TAKE_RULES, '兩個要求一句')), quote: '每一項都要附影片', reason: '合成對照組:quote 不在這一段裡' })
 }
 const textOnlyErrors = []
 for (const entry of textOnlyRules) {
@@ -1128,9 +1154,14 @@ for (const entry of textOnlyRules) {
   const section = cut > 0 ? sectionOf(readCanonical(file), file, ref.slice(cut + 1)) : null
   if (section === null) { textOnlyErrors.push(`textOnlyRules ${ref}:找不到這一段`); continue }
   if (typeof entry.reason !== 'string' || entry.reason.trim().length < 10) textOnlyErrors.push(`textOnlyRules ${ref}:reason 要寫出為什麼這段只有文字、沒有機械面`)
+  // 帶 quote = 被接手的段裡「AI 仍要做」的那一句(M7 子規則「接手不取代」):quote 要逐字在段裡;同段有宣告實作是常態(機器擋其他句),不算矛盾
+  if ('quote' in entry) {
+    if (typeof entry.quote !== 'string' || !quoteInSection(section, entry.quote)) textOnlyErrors.push(`textOnlyRules ${ref}:quote「${String(entry.quote ?? '')}」不在這一段裡 —— AI 仍要做的那一句要逐字`)
+  } else {
   // 同一段(段落文字相同,不論定位怎麼寫)已有宣告實作 → 自相矛盾
   const implementers = [...traceJudgement.byRef].filter(([declRef]) => declRef.startsWith(`${file}#`) && sectionOf(readCanonical(file), file, declRef.slice(file.length + 1)) === section).flatMap(([, programs]) => programs)
   if (implementers.length) textOnlyErrors.push(`textOnlyRules ${ref}:已有程式宣告實作這一段(${implementers.join('、')}),不是「只有文字」—— 拿掉這筆`)
+  }
   const own = ownSection(readCanonical(file), file, ref.slice(cut + 1))
   if (entry.sha !== hashSection(own)) textOnlyErrors.push(`textOnlyRules ${ref}:這段改過了(目前雜湊 ${hashSection(own)})—— 重新判它是不是仍只有文字;仍是就更新 sha,有了可判的條件就寫實作`)
 }
@@ -1145,10 +1176,17 @@ if (SELFTEST) {
 const discoveredRuleFiles = discoverRuleFiles(ROOT, SELFTEST
   ? (dir) => { const real = (() => { try { return readdirSync(join(ROOT, dir), { recursive: true }).map(String) } catch { return [] } })(); return dir.endsWith('/rules') ? [...real, 'synthetic-new-rule.md'] : dir === 'packages/design-system/src' ? [...real, 'components/Synthetic/synthetic-pending.spec.md'] : real }
   : undefined)
-const ruleFiles = SELFTEST ? [...discoveredRuleFiles, { file: TRACE_RULES }] : discoveredRuleFiles
-const coverageAll = ruleCoverage(ruleFiles, readCanonical, new Set(traceJudgement.byRef.keys()), new Set(textOnlyRules.map((entry) => String(entry?.ref ?? ''))))
+const ruleFiles = SELFTEST ? [...discoveredRuleFiles, { file: TRACE_RULES }, { file: TAKE_RULES }] : discoveredRuleFiles
+// 接手不取代(M7 子規則;lib takeOverCoverage / generatorTripwires):@takes-over 指到的段逐句覆蓋 + 「由 scripts/x 產生」絆線。
+// 不經 ruleCoveragePending 過濾(被接手的段不吃豁免)
+const takers = tracePrograms.map((p) => ({ program: p.program, takes: parseTakesOver(p.text ?? '', kindOf(p.program.split('#')[0])) })).filter((t) => t.takes.length)
+const takeOver = takeOverCoverage(takers, tracePrograms, textOnlyRules, readCanonical)
+const takeOverTripwires = generatorTripwires(ruleFiles, readCanonical, new Map(takers.map(({ program, takes }) => [program, takes])))
+const takeOverTargets = new Set(takeOver.targets.map((t) => t.ref))
+// 反方向的「只有文字」:帶 quote 的(一句的 AI 仍要做)只在被接手的段算數 —— 那裡每一句另有逐句覆蓋;別的段不能拿一句替整段作保
+const coverageAll = ruleCoverage(ruleFiles, readCanonical, new Set(traceJudgement.byRef.keys()), new Set(textOnlyRules.filter((entry) => !('quote' in (entry ?? {})) || takeOverTargets.has(String(entry?.ref ?? ''))).map((entry) => String(entry?.ref ?? ''))))
 const traceBaselineJson = existsSync(BASELINE) ? JSON.parse(read(BASELINE)) : {}
-const ruleCoveragePendingListed = new Set([...(traceBaselineJson.ruleCoveragePending ?? []), ...(SELFTEST ? [SYNTHETIC_PENDING_RULE_FILE] : [])])
+const ruleCoveragePendingListed = new Set([...(traceBaselineJson.ruleCoveragePending ?? []), ...(SELFTEST ? [SYNTHETIC_PENDING_RULE_FILE, TAKE_RULES] : [])])
 const fileOfRef = (ref) => ref.slice(0, ref.indexOf('#'))
 const uncoveredAll = [...new Set(coverageAll.uncovered)]
 const coverage = { units: [...new Set(coverageAll.units)], uncovered: uncoveredAll.filter((ref) => !ruleCoveragePendingListed.has(fileOfRef(ref))) }
@@ -1379,6 +1417,8 @@ console.log(`  反方向:規則檔 ${ruleFiles.length} 份、${coverage.units.le
 if (ruleCoverageNowClean.length) console.log(`↓ 反方向已判完、可移出 ruleCoveragePending 的規則檔 ${ruleCoverageNowClean.length} 份:${ruleCoverageNowClean.slice(0, 6).join(', ')}${ruleCoverageNowClean.length > 6 ? ' …' : ''} → 跑 --update-baseline`)
 console.log(`  反方向名單:既有規則檔還沒逐段判完 ${[...ruleCoveragePendingListed].filter((f) => !f.includes('/Synthetic/')).length} 份(帶到期日,id = coverage:<檔>);名單外的檔(含新增)照常判`)
 for (const ref of coverage.uncovered) console.log(`  ✗ 規則段落沒有任何實作、也沒列「只有文字、沒有機械面」:${ref} —— 寫實作並宣告 @implements,或在 failure-class-registry.json textOnlyRules 加 { ref, sha, reason }`)
+console.log(`  接手不取代(@takes-over;meta-patterns M7 子規則):接手者 ${takers.length} 支、被接手的段 ${takeOver.targets.length} 段(${takeOver.targets.map((t) => t.ref.split('/').pop()).join('、') || '無'});沒有機器擋也沒列 AI 仍要做 ${takeOver.errors.length} 處;絆線(規則明寫由腳本產生、腳本沒宣告接手)${takeOverTripwires.length} 處`)
+for (const error of [...takeOver.errors, ...takeOverTripwires]) console.log(`  ✗ ${error}`)
 // 兩份名單的每一筆都要有到期日(baseline implementsDue;照 exemption-expiry-invariant.mjs 的「例外要有鐘」),過期或沒寫 → 紅
 const implementsDue = { ...(baseline.implementsDue ?? {}), ...(SELFTEST ? { [SYNTHETIC]: { expires: '2099-01-01', why: '合成對照組:到期日離今天太遠' }, 'check:deep-audit/synthetic-args-differ': { expires: '2000-01-01', why: '合成對照組:到期日已過' } } : {}) }
 const todayIso = new Date().toISOString().slice(0, 10)
@@ -1392,7 +1432,7 @@ for (const error of dueErrors) console.log(`  ✗ ${error}`)
 for (const id of implementsDiff.added) console.log(`  ✗ 新增沒有規則出處的防線:${id} —— 在它的宣告處寫 @implements <canonical 檔>#<段> 「逐字引文」(寫不出規則依據 = 照 T6 退場或併入既有)`)
 for (const f of gateImplementsDiff.added) console.log(`  ✗ 新增沒有規則出處的閘:scripts/${f} —— 檔頭寫 @implements <canonical 檔>#<段> 「逐字引文」`)
 if (implementsDiff.fixed.length || gateImplementsDiff.fixed.length) console.log(`↓ 已補規則出處(或已移除)${implementsDiff.fixed.length + gateImplementsDiff.fixed.length} 筆:${[...implementsDiff.fixed, ...gateImplementsDiff.fixed].slice(0, 8).join(', ')}${implementsDiff.fixed.length + gateImplementsDiff.fixed.length > 8 ? ' …' : ''}\n   → 跑 --update-baseline`)
-const traceRed = traceErrors.length + traceDiff.quoteErrors.length + textOnlyErrors.length + coverage.uncovered.length + dueErrors.length + implementsDiff.added.length + implementsDiff.fixed.length + gateImplementsDiff.added.length + gateImplementsDiff.fixed.length
+const traceRed = traceErrors.length + traceDiff.quoteErrors.length + textOnlyErrors.length + coverage.uncovered.length + takeOver.errors.length + takeOverTripwires.length + dueErrors.length + implementsDiff.added.length + implementsDiff.fixed.length + gateImplementsDiff.added.length + gateImplementsDiff.fixed.length
 const defenseRed = traceRed + defenseErrors.length + deviationDiff.added.length + hookCopyDiff.added.length + deviationDiff.fixed.length + hookCopyDiff.fixed.length +
   thresholdErrors.length + thresholdDiff.changed.length + thresholdDiff.added.length + thresholdDiff.fixed.length + valueRoleDiff.added.length + valueRoleDiff.removed.length + humanDueErrors.length + humanDueDiff.added.length + humanDueDiff.fixed.length
 
@@ -1670,6 +1710,27 @@ if (SELFTEST) {
     !textOnlyErrors.some((e) => e.includes('#第五條'))
   if (!coveragePass) ok = false
   console.log(`  ${coveragePass ? '✓' : '✗'} selftest 反方向:沒實作也沒列只有文字的段 → 紅;有實作 / 照實列了的不紅;只有文字的段改過 → 紅;有實作卻列只有文字 → 紅;上層列了只有文字、底下新增一段 → 紅`)
+  // 接手不取代(M7 子規則,BL-328):合成產生器接手 TAKE_RULES 三段;TAKE_RULES 也在 ruleCoveragePending 名單上(被接手的段不吃豁免)
+  const takeErrs = takeOver.errors.filter((e) => e.includes(TAKE_RULES))
+  const takeRedPass = takeErrs.some((e) => e.includes('#產出的寫法') && e.includes('「產出要附前後圖」')) &&
+    !takeErrs.some((e) => e.includes('「產出要放在新頁」') || e.includes('「產出要用白話寫」')) &&
+    takeErrs.some((e) => e.includes('#兩個要求一句') && e.includes('「每一項帶脈絡」')) && !takeErrs.some((e) => e.includes('「禁止只丟代號')) &&
+    !takeErrs.some((e) => e.includes('#技能明寫')) && ruleCoveragePendingListed.has(TAKE_RULES) &&
+    textOnlyErrors.some((e) => e.includes(`${TAKE_RULES}#兩個要求一句`) && e.includes('quote')) && !textOnlyErrors.some((e) => e.includes(`${TAKE_RULES}#產出的寫法`))
+  // 補上 → 綠:第三句列 AI 仍要做、前半句補 @implements 引文;quote 不在段裡的那筆拿掉
+  const fixedTake = takeOverCoverage(
+    takers.filter((t) => t.program === TAKE_GENERATOR),
+    [...tracePrograms, { program: 'scripts/synthetic-takeover-fix.mjs', decls: [{ file: TAKE_RULES, anchor: '兩個要求一句', quote: '每一項帶脈絡' }] }],
+    [...textOnlyRules.filter((e) => !String(e?.ref ?? '').startsWith(`${TAKE_RULES}#兩個要求一句`)), { ref: `${TAKE_RULES}#產出的寫法`, quote: '產出要附前後圖。' }],
+    readCanonical,
+  )
+  const takeGreenPass = fixedTake.errors.length === 0 && fixedTake.targets.length === 3
+  const tripRedPass = takeOverTripwires.some((e) => e.includes('synthetic-takeover-undeclared.mjs') && e.includes(TAKE_RULES)) && !takeOverTripwires.some((e) => e.includes('synthetic-takeover-generator.mjs'))
+  const tripFixed = generatorTripwires([{ file: TAKE_RULES }], readCanonical, new Map([...takers.map(({ program, takes }) => [program, takes]), ['scripts/synthetic-takeover-undeclared.mjs', [{ file: TAKE_RULES, anchor: '另一支產生器' }]]]))
+  const tripGreenPass = tripFixed.length === 0
+  const takePass = takeRedPass && takeGreenPass && tripRedPass && tripGreenPass
+  if (!takePass) ok = false
+  console.log(`  ${takePass ? '✓' : '✗'} selftest 接手不取代:三句(引文 / AI 仍要做 / 兩者皆無)→ 紅且指名第三句${takeRedPass ? '' : '(紅面不對)'};補上 → 綠${takeGreenPass ? '' : `(綠面不對:${fixedTake.errors.join(' | ')})`};一句兩個要求只引後半 → 紅且指名前半;段在 ruleCoveragePending 名單上照樣判;quote 不在段裡 → 紅;絆線:沒宣告 → 紅${tripRedPass ? '' : '(不對)'}、宣告了 → 綠${tripGreenPass ? '' : `(不對:${tripFixed.join(' | ')})`}`)
   // 必修 2 兩個集合由執行面 / 目錄算:新增的規則檔(合成 rules/synthetic-new-rule.md)自動進反方向 → 紅;列在帶到期日名單的既有檔 → 不紅;
   // 名字不像閘、但 PR CI 直接呼叫的腳本要宣告;配對測試不必;名字像閘的照舊要
   const setsPass = discoveredRuleFiles.some((entry) => entry.file === SYNTHETIC_NEW_RULE_FILE) &&

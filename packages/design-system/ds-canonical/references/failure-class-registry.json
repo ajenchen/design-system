@@ -1912,11 +1912,6 @@
    "reason": "stakeholder-visible 產出出稿前跑進階稽核;「是不是給 stakeholder 看」是人的判斷(rule-placement.md 觸發層級 T1),由 /component-quality-gate 等技能流程執行"
   },
   {
-   "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M7",
-   "sha": "cddc32ac4718",
-   "reason": "寫完新 protocol / hook 時反向對照既有 M-rule 的作者自檢;M34 的三欄表是提案當下的人工產出,沒有確定性條件"
-  },
-  {
    "ref": "packages/design-system/ds-canonical/rules/meta-patterns.md#M8",
    "sha": "ad14d204fcef",
    "reason": "訂 cross-component canonical 前的 benchmark 研究要求;M22 的引用閘只管寫下的引用,不判研究做了沒有,這段沒有確定性條件"
