@@ -404,7 +404,7 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 // 所以拿掉的每一列在現行修補層上都會被報出 —— 不會出現「列還在、但已不被報出」而應紅卻綠(BL-194 第二步)。
 // tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
 // 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。
-// accepted-risk:user 2026-12-02(10 則)、2026-12-03(xm6h / 9hmx,待辦 BL-212)與 2026-12-05(9239)的原話見各列 userQuote /
+// accepted-risk:user 2026-12-02(10 則)、2026-12-03(xm6h / 9hmx,待辦 BL-212)、2026-12-05(9239)與 2026-12-08(5qxq / 343g)的原話見各列 userQuote /
 // quoteSource 前段(都是有條件的同意);到期 2027-01-13 自動擋(待辦 BL-193)。原本到期 2026-12-16,2026-12-06 user 同意延四週,
 // 延期的原話接在每列 quoteSource 後段(TAR_ACCEPTED_RISK_EXTENSION_2026_12_06),舊原話與出處照舊不動。
 const TAR_OVERLAY_ALIAS_NODE = `node_modules/${NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS}`
@@ -424,6 +424,8 @@ function tarFindingOnOurNodes(finding) {
 // 2026-12-06 延期(DS 0.1.0-beta.161 session,協調者轉達 user 原話;提案說「那 13 則」= 本版清單 12 列 accepted-risk + 歷史清單 7.5.22 的 ph3c):
 // 到期由 2026-12-16 改 2027-01-13。這一句接在那 13 列 quoteSource 的後段;前段是最初接受時的原話與出處,不改。
 const TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 = ';2026-12-06 DS 161 session 到期由 2026-12-16 延到 2027-01-13:user 原話「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」,回覆提案「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」;兩面對照見 governance/planning/2026-12-02-tar-advisories-evidence.md「round13(2026-12-06,user 同意延期到 2027-01-13)」'
+// 2026-12-08(DS 0.1.0-beta.162 session,協調者轉達 user 原話):12-07 新發的 GHSA-5qxq / GHSA-343g 兩列共用的出處(到期同其餘 13 列)。
+const TAR_ACCEPTED_RISK_2026_12_08_SOURCE = '2026-12-08 DS 162 session(協調者轉達);回覆提案「tar 又出了兩則安全公告(跟 12/3 那兩則同一個毛病:遇到被竄改的套件檔,安裝程序會記憶體爆掉當掉,不會執行程式),同不同意比照前幾次,限期接受到 2027/1/13,到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round14」'
 export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
   Object.freeze({ source: 1251052, url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', disposition: 'exposure-0',
     mechanism: 'UnpackSync 遇到失敗項目串流永不結束(只在 x({ sync: true }) 不帶 file / new UnpackSync())',
@@ -497,6 +499,14 @@ export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
     quoteSource: '2026-12-05 DS 160 session;回覆提案「tar 那則安全公告，同不同意比照前兩次，限期接受到 12/16，到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round11」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
     mechanism: 'zstd / brotli 解壓在比例守門之前就把整段輸出配置進記憶體(tar 7.x 以魔術字自動辨識 zstd)→ 小封存吃到宣告大小的記憶體',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round11(2026-12-05,GHSA-9239:打得到 pacote,user 同意限期接受)」' }),
+  Object.freeze({ source: 1251785, url: 'https://github.com/advisories/GHSA-5qxq-cgm8-6j7r', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: 'tar 那題目我同意',
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_08_SOURCE,
+    mechanism: 'linkpath 段數不受 maxDepth 限制,getDirs() 平方級展開 → 攔不到的 OOM(通報示範的 symlink 被 pacote 略過;同一個落點換成一般檔掛 PAX linkpath 就經 pacote 進保留路徑)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round14(2026-12-08,GHSA-5qxq / GHSA-343g:同一個落點換一般檔就打得到 pacote)」' }),
+  Object.freeze({ source: 1251786, url: 'https://github.com/advisories/GHSA-343g-5v7x-x325', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: 'tar 那題目我同意',
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_08_SOURCE,
+    mechanism: 'GNU K 長 linkpath(上限 1 MiB)段數不受限,非同步保留路徑 getDirs() 平方級展開 → 攔不到的 OOM(通報示範的 hardlink 被 pacote 略過;K 後接一般檔就經 pacote 進保留路徑)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round14(2026-12-08,GHSA-5qxq / GHSA-343g:同一個落點換一般檔就打得到 pacote)」' }),
 ])
 // 歷史釘版才會被報出的列(鍵 = 歷史修補層版本;BL-194,0.1.0-beta.161)。修補層 7.5.24 真修 ph3c(範圍 >=7.0.0 <7.5.24),
 // 現行修補層上不再被報出,所以移出 TAR_ADVISORY_DISPOSITIONS;但下游 160 → 161 的升級交易跑 160 的程式、釘版留在 7.5.22,

@@ -159,7 +159,7 @@ DS 7.5.24 鎖檔的真稽核:tar 仍 22 則(npm 內建那份鎖檔記 7.5.19,ph3
 
 判讀:通報原文的示範(symlink / hardlink 項目)經 pacote 打不到 —— pacote 的 filter 對 `/Link$/` 回 false(`pacote/lib/fetcher.js:428`),項目在解析時就被略過,不進保留路徑。但同一個落點換成一般檔帶 linkpath(PAX 與 GNU 'K' 兩種寫法都行),就經 pacote 進了保留路徑,7.5.22 / 7.5.24 都崩潰。比照 98v3(rv-tar3:「Link 類不卡,PAX linkpath 掛在一般檔上會卡」→ accepted-risk)與 xm6h 的判法 → 打得到,不能 exposure-0。
 沒有工程替代路:registry 讀回 2026-12-08,tar 7.x 最新仍 7.5.24(在範圍內)、8.x 最新 8.1.5;npm 最新 12.2.3 / next-11 11.21.3 仍宣告 tar `^7.5.22`,pacote 22.0.2 宣告 `^7.4.3`;tar 8 與 npm 11.19.0 不相容(round5 / round11)。影響與 xm6h / 9hmx / 9239 同類:安裝到被竄改的套件封存時,安裝程序記憶體爆掉崩潰(拒絕服務),不執行程式。
-處置:照 `TAR_ADVISORY_DISPOSITIONS` 的規則,accepted-risk 要 user 原話(AI 不得代填);待 user 回覆(待辦 BL-212)。
+處置:照 `TAR_ADVISORY_DISPOSITIONS` 的規則,accepted-risk 要 user 原話(AI 不得代填)。協調者提案「tar 又出了兩則安全公告(跟 12/3 那兩則同一個毛病:遇到被竄改的套件檔,安裝程序會記憶體爆掉當掉,不會執行程式),同不同意比照前幾次,限期接受到 2027/1/13,到期自動擋下。你回「同意」或「不同意」就好」,user 2026-12-08 在 DS 162 session 回(逐字,協調者轉達):「tar 那題目我同意」→ 加兩列 accepted-risk(source 1251785 / 1251786、high、到期同其餘 13 列 2027-01-13),測試夾具 tar via 補上這兩則。到期後閘自動擋;BL-193 每週上游檢查照舊。
 
 判定的兩面對照(`judge.mjs`:正式 evaluator `evaluateVerifiedHighVulnerabilityAudit`,receipt 照實給修補層版本;稽核 = 治理版 npm 11.19.0、全新快取 `npm audit --json --package-lock-only`):
 
