@@ -8243,7 +8243,11 @@
     },
     {
       "id": "BL-311",
-      "oldIds": [],
+      "oldIds": [
+        "BL-335",
+        "BL-336",
+        "BL-339"
+      ],
       "kind": "user-directed",
       "status": "in-progress",
       "rootCause": "rule-text-change-not-propagated-to-implementing-checks",
@@ -8268,6 +8272,21 @@
           "date": "2026-05-27",
           "quote": "那為何不全部 ssot 都要強制吻合?",
           "ref": "governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md"
+        },
+        {
+          "date": "2026-12-07",
+          "quote": "「改規則時，綁著它的檢查會跟著亮紅燈：避免「規則改了，檢查還照舊的在查」。不過目前只有約兩成的規則接上了。」何時才會全部接上？會自動接上還是怎樣？現在選的那兩成為何優先接上？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        },
+        {
+          "date": "2026-12-07",
+          "quote": "為何這要我提醒你做？難道這不是最佳實務？…所以你沒有自動想到這塊是因為這不是最佳實務？還是其實是你漏掉？若是的話，那是否有更多你他媽漏掉的東西",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
+        },
+        {
+          "date": "2026-12-07",
+          "quote": "規則越來越多會怎麼辦？最有效率的最佳實務是什麼？你有仔細思考過嗎？",
+          "ref": "DS 0.1.0-beta.161 session(session_01HSRtrFCvnDrjWDHYajaCp8)對話"
         }
       ],
       "order": 49,
@@ -8285,7 +8304,10 @@
         "defense-health/list-growth/gatesWithoutImplements/107",
         "defense-health/list-growth/ruleCoveragePending/132",
         "defense-health/list-growth/implementsDue/310",
-        "0.1.0-beta.161 release:status(e052aa75):trace 新建的四份凍結名單(implementsMissing / gatesWithoutImplements / ruleCoveragePending / implementsDue),main 上沒有(0 → N 是首次量化的規則 ↔ 檢查欠債),只准縮、到期 2027-03-07"
+        "0.1.0-beta.161 release:status(e052aa75):trace 新建的四份凍結名單(implementsMissing / gatesWithoutImplements / ruleCoveragePending / implementsDue),main 上沒有(0 → N 是首次量化的規則 ↔ 檢查欠債),只准縮、到期 2027-03-07",
+        "2026-12-08 BL-341 規劃 2.D(governance/planning/2026-12-08-goal-coverage-plan.md):BL-335(改到就要判)、BL-336(逐句覆蓋)、BL-339(技能連動)同根因併入本項 parts;三項 evidence 裡 12-07 的 user 原話搬進 source(BL-338 留它自己那一句)",
+        "defense-health/schedule/packaging-canary.yml",
+        "2026-12-08 0.1.0-beta.162:packaging-canary 排程連 2 次沒綠 —— 11-30 run 46495557325 是 161 已退場的「Monitor packaging integrity」job;12-07 run 47904799887 是本項 161 新加的「Rule-provenance debt due dates」job:沒有安裝步驟,scripts/lib/implements-trace.mjs --due → direct-run.mjs → launch-browser.mjs → import playwright 起不來。162 修:五個標記值搬到 scripts/lib/browser-gate-markers.mjs(零 import;launch-browser.mjs 轉出口,fork / 範本四份出貨清單登記),infra/governance/test/ci-workflow-scope.test.mjs 新題「沒裝套件的 job 只跑不需要套件的腳本」逐 workflow 走靜態 import(兩面:改回 import launch-browser → 紅並指名整條路徑;無套件目錄實跑 --due 修前 exit 1「Cannot find package playwright」、修後 exit 0)。發版後第一次排程(2026-12-14)讀回綠才算收"
       ],
       "verifiedAt": "eae977678",
       "quoteCoverage": [
@@ -8361,6 +8383,88 @@
           "sentence": "那為何不全部 ssot 都要強制吻合?",
           "state": "open",
           "reason": "「全部」:新宣告的規則 ↔ 檢查必吻合 → trace(預定,scripts/lib/implements-trace.mjs);凍結名單裡的舊項每一筆都是不強制(coverage-review G5、4.4 第 1 點),沒有包處理(同表第 4 列)—— 合回後仍是未落地"
+        },
+        {
+          "source": 4,
+          "sentence": "「改規則時，綁著它的檢查會跟著亮紅燈：避免「規則改了，檢查還照舊的在查」。",
+          "state": "open"
+        },
+        {
+          "source": 4,
+          "sentence": "不過目前只有約兩成的規則接上了。」",
+          "state": "open"
+        },
+        {
+          "source": 4,
+          "sentence": "何時才會全部接上？",
+          "state": "open"
+        },
+        {
+          "source": 4,
+          "sentence": "會自動接上還是怎樣？",
+          "state": "open"
+        },
+        {
+          "source": 4,
+          "sentence": "現在選的那兩成為何優先接上？",
+          "state": "open"
+        },
+        {
+          "source": 5,
+          "sentence": "為何這要我提醒你做？",
+          "state": "open"
+        },
+        {
+          "source": 5,
+          "sentence": "難道這不是最佳實務？",
+          "state": "open"
+        },
+        {
+          "source": 5,
+          "sentence": "…所以你沒有自動想到這塊是因為這不是最佳實務？",
+          "state": "open"
+        },
+        {
+          "source": 5,
+          "sentence": "還是其實是你漏掉？",
+          "state": "open"
+        },
+        {
+          "source": 5,
+          "sentence": "若是的話，那是否有更多你他媽漏掉的東西",
+          "state": "open"
+        },
+        {
+          "source": 6,
+          "sentence": "規則越來越多會怎麼辦？",
+          "state": "open"
+        },
+        {
+          "source": 6,
+          "sentence": "最有效率的最佳實務是什麼？",
+          "state": "open"
+        },
+        {
+          "source": 6,
+          "sentence": "你有仔細思考過嗎？",
+          "state": "open"
+        }
+      ],
+      "parts": [
+        {
+          "oldId": "BL-335",
+          "text": "規則檔在「還沒逐段判」名單上時,這次就算改到它,規則 ↔ 檢查連動的判定也整份跳過(gate-reachability-invariant.mjs:1151、:1154 只看檔名在不在名單):改規則不會自動觸發接上檢查,要人提醒(建議:改到就要判:PR 差異改到名單上的規則檔 → 該檔這次失去豁免、逐段判(有實作宣告或列只有文字),沒判完就紅;判完自動移出名單。附兩面 selftest(改到名單檔沒判 → 紅;沒改到 → 照舊跳過)。名單到期 2027-03-07 不變,日常改動讓名單自然變短;取代到期日:名單的 2027-03-07 到期判定改成不擋發版(業界三家都不設整批補完的期限),改用改到就要判 + 只准縮 + 判完自動移出;規則數控制沿用 anti-bloat(檔案行數上限、Rule-of-3 合併、季度 /knowledge-prune 只刪有證據的噪音),機器擋不了的段直接列「只有文字」不硬接檢查。業界做法(2026-12-07 讀原文):SonarQube 只對新程式碼判,舊的在被改到時順手清(https://docs.sonarsource.com/sonarqube-server/user-guide/clean-as-you-code/ 「analyzing and cleaning new code allows you to fix issues in your old code」);Betterer 只准變好不准變壞、反對一次大改(https://phenomnomnominal.github.io/betterer/docs/introduction);ESLint 既有違規整批壓下…)",
+          "evidence": "scripts/gate-reachability-invariant.mjs:1151、:1154(名單內的檔整份濾掉)、:1385(到期判定)"
+        },
+        {
+          "oldId": "BL-336",
+          "text": "規則有檢查宣告在守,但檢查只守住其中一半時看不出來(錨例:檢視頁「要附前後圖」那條,檢查只擋「說明區不准放圖」、不擋「該有圖沒圖」);161 回覆 user 時說已記進交接,實際沒記(建議:@implements 宣告改成逐句:檢查寫明守的是規則裡哪幾句,沒被任何檢查列到的句子由 gate-reachability 列出(同 ruleCoverage 的只准縮名單);改到規則時沒被守的句子照 BL-335 改到就要判)",
+          "evidence": "161 對話:回答「SSOT 連動」時宣稱「這已記進交接的 162 待辦草稿」,查交接原文(收尾前備份)與正本都沒有"
+        },
+        {
+          "oldId": "BL-339",
+          "text": "技能(skills)的內容跟規則有沒有連動沒查證:規則改了,引用它的技能步驟會不會跟著被提醒,161 沒有量(建議:先量:列出每支技能引用的規則段與有沒有 @implements / 引文對照;沒有的照 BL-335 改到就要判納入)",
+          "evidence": "161 對話:對照 user 目標「所有相關檢查、技能、hook、產生物、檢視頁篩選都用新的」逐項查,技能這一項沒有量測"
         }
       ]
     },
@@ -8585,6 +8689,12 @@
             }
           ]
         }
+      ],
+      "parts": [
+        {
+          "oldId": "G-09",
+          "text": "「如期」沒有讀數(多久發一版、卡在哪);目標原話「品質如期」那段逐句覆蓋仍 open(規劃 2.0 G-09)"
+        }
       ]
     },
     {
@@ -8657,6 +8767,12 @@
               "reason": "AI 的整理不再是基準:規格 = 原話逐字 + 逐句覆蓋表,核對逐句判定,ensure-canonical 的 Rule 降為索引"
             }
           ]
+        }
+      ],
+      "parts": [
+        {
+          "oldId": "G-02",
+          "text": "user 的話記在工程類項(engineering 的 evidence / suggestion)時不逐句對:161 收尾有 21 項(規劃 2.0 G-02);本版先把 BL-335 / 336 / 339 三項的原話搬進 BL-311 source"
         }
       ]
     },
@@ -8898,14 +9014,15 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "review-page-presentation-not-in-generator",
-      "title": "檢視頁改由機器產生後,白話、附圖、深色、手機版面這些呈現規則沒搬進產生器,頁面檢查只驗項目集合:手機以桌面寬度縮小顯示、長路徑不換行,機器寫的字 68 行有 35 行帶工程術語",
+      "title": "機器接手原本由 AI 或人照規則寫的產出時(產生器、骨架、自動填寫),管那份產出的規則沒有逐條點名「機器擋」或「AI 仍要做」,沒被機器接住的就沒人做了(錨例 161 檢視頁改由機器產生:白話、附圖、深色、手機版面掉了)",
       "valueGate": "③",
       "suggestion": "骨架加 viewport 與長字換行;機器字改人話,路徑與編號收進每項最後的「出處」摺疊段;--verify-page 與 guard 加兩道擋(沒 viewport 紅;出處段以外出現術語清單的字紅),各附兩面 selftest;機器只管放哪些項目。範圍擴大到所有機器產生、給 user 讀的東西:檢視頁(scripts/user-review-page.mjs)與待辦視圖 governance/backlog/user-view.md(scripts/backlog.mjs --generate;161 收尾 21 行裡 7 行帶檔名 / 行號 / run 編號,標題照抄工程術語);依 governance/memory/feedback_ai_ground_truth_unreliable_mechanical_primary.md:69「新 layer always expand never replace」,白話 / 附圖 / 版面由 AI 照 propose-options 寫,機器只擋下限;另補 reviewPage 對「規格還原」類條目(BL-306 / BL-303)的排除理由,免得照「沒有排除理由」硬上頁",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 10 行(161 收尾時的原文):**162 第一件(user 12-07「而且檢視頁還沒有RWD,然後有按照ds規範言簡意賅具體中文且沒有術語的人話確保人類可以容易理解看得懂嗎？」)**:檢視頁 (1) 沒有 viewport meta → 手機以桌面寬度縮小顯示,長路徑也不換行;(2) 產生器寫死的字 68 行有 35 行帶工程術語(檔案路徑、noVisibleChange[19] 這類編號、curated 場景、story title、visual-assertions.json、pixelmatch),AI 填的說明也夾 Radix / test-only / 中繼資料出口。待做:骨架加 viewport 與長字換行;機器字改人話,路徑與編號收進每項最後的「出處」摺疊段;--verify-page 與 guard 加兩道擋(沒 viewport 紅;出處段以外出現術語清單的字紅),各附兩面 selftest。同族:12-07 深色 / 附圖兩缺陷(規則有寫、頁面檢查沒擋)。",
         "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 11 行(161 收尾時的原文):**上一條的根因(user 12-07「這些反而以前都更有按照工作規範，反而現在變得差勁很多，是要倒吃甘蔗嗎？」)**:退步起點是本 session 的 3ab4dcf4(2026-12-07,檢視頁改由機器算候選並產生骨架,AI 只准填 ai-note)與 258109c2(ai-note 不准放圖與連結)。以前 AI 照 propose-options 手寫整頁(白話、附圖、版面);改機器後「放哪些項目」變準了,但呈現規則(白話、深色、附圖、手機版面)沒有一起搬進產生器,頁面檢查也只驗項目集合。162 修法:機器只管「放哪些項目」,呈現規則全部搬進產生器並由頁面檢查擋。",
         "161 收尾掃 scripts/*.mjs 找出第二處:governance/backlog/user-view.md(標題「待辦:給你看的那份」)21 行裡 7 行帶檔名 / 行號 / run 編號",
-        "161 檢視頁 BL-306 / BL-303 兩項的「為什麼要你看」= 條目沒有 reviewPage 排除理由(規格還原類,畫面回到 160 的行為)"
+        "161 檢視頁 BL-306 / BL-303 兩項的「為什麼要你看」= 條目沒有 reviewPage 排除理由(規格還原類,畫面回到 160 的行為)",
+        "2026-12-08 BL-341 規劃 2.D(governance/planning/2026-12-08-goal-coverage-plan.md):本項定為根因 A「只加不取代」的唯一項;規則併進 meta-patterns M7 子規則「接手不取代」,檢查擴 scripts/lib/implements-trace.mjs + scripts/gate-reachability-invariant.mjs,稽核 = 每版覆蓋核對 A 題"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -8913,6 +9030,24 @@
           "date": "2026-12-07",
           "quote": "請確保所有此類情況都要修正好",
           "ref": "DS 對話 2026-12-07 晚(session_01HSRtrFCvnDrjWDHYajaCp8,161 收尾)"
+        }
+      ],
+      "parts": [
+        {
+          "oldId": "BL-328-1",
+          "text": "通則:接手的程式檔頭宣告 @takes-over <canonical 檔>#<段>,該段逐句(一句幾個要求就分段)只能是機器擋(@implements 引到)或 AI 仍要做(failure-class-registry.json textOnlyRules),兩者皆無 → 紅(規劃 2.A,步驟 A1)"
+        },
+        {
+          "oldId": "BL-328-2",
+          "text": "檢視頁骨架與白話:先把白話、手機版面補成「給 user 的決策頁」的規則句,檢視頁產生器宣告接手、那一段逐句標(規劃 2.A 限制段,步驟 A2)"
+        },
+        {
+          "oldId": "BL-328-3",
+          "text": "user-view.md(backlog.mjs --generate)同樣是接手者,照通則逐段宣告(規劃步驟 A3)"
+        },
+        {
+          "oldId": "BL-328-4",
+          "text": "reviewPage 排除理由:檢視頁不放的項目要寫理由,由機器擋"
         }
       ]
     },
@@ -8932,17 +9067,27 @@
     },
     {
       "id": "BL-330",
-      "oldIds": [],
+      "oldIds": [
+        "BL-334"
+      ],
       "kind": "engineering",
       "status": "open",
       "rootCause": "stop-hook-literal-match-false-blocks",
-      "title": "結束前檢查只比對字面,本 session 擋下 53 次(推播 17、該不該問 19、沒附出處 6、分類器 5、白話 4、發版自我稽核 2):把 user 問句重述成標題被當成請 user 決定、描述用的「強制」被當成規範宣稱",
+      "title": "結束前檢查拿「回覆裡出現哪些字」代替「交付物有沒有那個問題」:161 一個對話擋 53 次(推播 17、該不該問 19、沒附出處 6、分類器 5、白話 4、發版自我稽核 2),把 user 問句重述成標題被當成請 user 決定、描述用的「強制」被當成規範宣稱、撤回句裡的「收回」不在豁免字表",
       "valueGate": "③",
-      "suggestion": "逐次判真擋 / 誤擋(證據 = session 紀錄的 Stop hook feedback),誤擋的照 knowledge-prune「只移除有證據的噪音」修判定;推播漏叫是 AI 自己漏;誤擋要自動被看見:每次被擋記一筆(哪支檢查、哪個字樣、事後是改寫通過還是補了真缺漏),release:status 列各檢查的誤擋率,高的指名修 —— user 2026-12-07「「這套機器還會誤擋，讓這次對話變慢，光這個對話就被擋了 53 次。」這個會持續自動改善優化？所以以後遇到改規則已經會自動觸發接上機制了？不用我耳提面命？」",
+      "suggestion": "逐次判真擋 / 誤擋(證據 = session 紀錄的 Stop hook feedback),誤擋的照 knowledge-prune「只移除有證據的噪音」修判定;推播漏叫是 AI 自己漏;判的對象先改成交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單),改不了的在 failure-class-registry.json stopChecks 標 reply-text 並寫為什麼改不了;每次擋下帶 [stop:<id>] 標籤(規劃 2.B,步驟 B1–B3)。誤擋要被看見、列誤擋率那一半移到 BL-338(帳只建一份)。user 2026-12-07「「這套機器還會誤擋，讓這次對話變慢，光這個對話就被擋了 53 次。」這個會持續自動改善優化？所以以後遇到改規則已經會自動觸發接上機制了？不用我耳提面命？」",
       "evidence": [
-        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 12 行(161 收尾時的原文):**162 待辦草稿 5(user 12-07「為何現在任務處理的感覺比還沒做這項 ci 等優化之前還要差勁？是會倒吃甘蔗嗎？」)**:本 session 結束檢查擋下 51 次 —— 推播通知 17、該不該問 17、沒附出處 6、分類器擋下沒報 5、白話中文 4、發版自我稽核 2(數法:session jsonl 的 Stop hook feedback 標題計數)。每次擋 = 多一輪回覆的時間與額度。待做:逐次判真擋 / 誤擋(已知誤擋形狀:把 user 的問句當標題重述被當成「請 user 決定」、「強制檢查」等描述字被當成規範宣稱、發版自我稽核讀主資料夾不讀發版複本),誤擋的照 knowledge-prune「只移除有證據的噪音」修判定;推播漏叫是 AI 自己漏,不是檢查的錯。"
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 12 行(161 收尾時的原文):**162 待辦草稿 5(user 12-07「為何現在任務處理的感覺比還沒做這項 ci 等優化之前還要差勁？是會倒吃甘蔗嗎？」)**:本 session 結束檢查擋下 51 次 —— 推播通知 17、該不該問 17、沒附出處 6、分類器擋下沒報 5、白話中文 4、發版自我稽核 2(數法:session jsonl 的 Stop hook feedback 標題計數)。每次擋 = 多一輪回覆的時間與額度。待做:逐次判真擋 / 誤擋(已知誤擋形狀:把 user 的問句當標題重述被當成「請 user 決定」、「強制檢查」等描述字被當成規範宣稱、發版自我稽核讀主資料夾不讀發版複本),誤擋的照 knowledge-prune「只移除有證據的噪音」修判定;推播漏叫是 AI 自己漏,不是檢查的錯。",
+        "2026-12-08 BL-341 規劃 2.D(governance/planning/2026-12-08-goal-coverage-plan.md):本項定為根因 B「查成品不查字面」的唯一項,併入 BL-334(同根因:字表比對);規則併進 meta-patterns M37 第十三種形狀"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "eae977678",
+      "parts": [
+        {
+          "oldId": "BL-334",
+          "text": "Mechanism 10 的撤回豁免字表沒有「收回」,撤回先前交給 user 的指令時引用原句也會被擋(建議:豁免字表加「收回 / 撤回」並附測試;或改判「這則回覆是否在請 user 執行」而不是字面出現指令)",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 15 行(161 收尾時的原文):**162 待辦草稿 3**:Mechanism 10 的撤回豁免字表(不用 / 不必 / 不再請你…)沒有「收回」,161 寫「收回剛才請你在終端機跑那一行指令」也命中 WEAK「在終端機跑」→ 再擋一次;撤回句要嘛加進豁免字表(附兩面測試),要嘛照實接受並在 hook 訊息提示撤回寫法。"
+        }
+      ]
     },
     {
       "id": "BL-331",
@@ -8990,7 +9135,7 @@
       "id": "BL-334",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "rootCause": "m10-retraction-not-exempt",
       "title": "Mechanism 10 的撤回豁免字表沒有「收回」,撤回先前交給 user 的指令時引用原句也會被擋",
       "valueGate": "recordOnly",
@@ -8998,13 +9143,13 @@
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 15 行(161 收尾時的原文):**162 待辦草稿 3**:Mechanism 10 的撤回豁免字表(不用 / 不必 / 不再請你…)沒有「收回」,161 寫「收回剛才請你在終端機跑那一行指令」也命中 WEAK「在終端機跑」→ 再擋一次;撤回句要嘛加進豁免字表(附兩面測試),要嘛照實接受並在 hook 訊息提示撤回寫法。"
       ],
-      "verifiedAt": "eae977678"
+      "droppedReason": "併入 BL-330(同根因:結束前檢查比對字表;2026-12-08 BL-341 規劃 2.D)"
     },
     {
       "id": "BL-335",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "rootCause": "rule-coverage-pending-skips-edited-files",
       "valueGate": "③",
       "title": "規則檔在「還沒逐段判」名單上時,這次就算改到它,規則 ↔ 檢查連動的判定也整份跳過(gate-reachability-invariant.mjs:1151、:1154 只看檔名在不在名單):改規則不會自動觸發接上檢查,要人提醒",
@@ -9013,13 +9158,13 @@
         "user 2026-12-07「「改規則時，綁著它的檢查會跟著亮紅燈：避免「規則改了，檢查還照舊的在查」。不過目前只有約兩成的規則接上了。」何時才會全部接上？會自動接上還是怎樣？現在選的那兩成為何優先接上？」",
         "scripts/gate-reachability-invariant.mjs:1151、:1154(名單內的檔整份濾掉)、:1385(到期判定)"
       ],
-      "verifiedAt": "eae977678"
+      "droppedReason": "併入 BL-311(同根因:規則改了,實作它的檢查、技能不跟著改;2026-12-08 BL-341 規劃 2.D)"
     },
     {
       "id": "BL-336",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "rootCause": "rule-check-partial-coverage-invisible",
       "valueGate": "③",
       "title": "規則有檢查宣告在守,但檢查只守住其中一半時看不出來(錨例:檢視頁「要附前後圖」那條,檢查只擋「說明區不准放圖」、不擋「該有圖沒圖」);161 回覆 user 時說已記進交接,實際沒記",
@@ -9028,7 +9173,7 @@
         "user 2026-12-07「為何這要我提醒你做？難道這不是最佳實務？…所以你沒有自動想到這塊是因為這不是最佳實務？還是其實是你漏掉？若是的話，那是否有更多你他媽漏掉的東西」「規則越來越多會怎麼辦？最有效率的最佳實務是什麼？你有仔細思考過嗎？」",
         "161 對話:回答「SSOT 連動」時宣稱「這已記進交接的 162 待辦草稿」,查交接原文(收尾前備份)與正本都沒有"
       ],
-      "verifiedAt": "eae977678"
+      "droppedReason": "併入 BL-311(同根因:規則改了,實作它的檢查、技能不跟著改;2026-12-08 BL-341 規劃 2.D)"
     },
     {
       "id": "BL-337",
@@ -9053,19 +9198,34 @@
       "status": "open",
       "rootCause": "governance-spend-no-cap",
       "valueGate": "③",
-      "title": "治理類工作(檢查、防線、流程工具)沒有花費上限:161 約八成額度花在這塊(user 估),產品看得到的改動少;BL-313 只量不擋",
+      "title": "每道檢查沒有划不划算的帳(抓到真問題幾次、誤擋幾次、花多少機器時間與 token),治理花費沒有上限:161 約八成額度花在檢查與流程(user 估),合回點紀錄產品類佔 6.9% 與 0%",
       "suggestion": "release:status 用合回點紀錄的「產品類 / 工具類」token 拆分算這一版治理佔比,超過上限(初值依近三版實測定)且不是 user 要求 → 合併前停、要點名;派工預算照 AGENTS.md「分診與預算」先寫治理佔比",
       "evidence": [
         "user 2026-12-07「為何這要我提醒你做？難道這不是最佳實務？…所以你沒有自動想到這塊是因為這不是最佳實務？還是其實是你漏掉？若是的話，那是否有更多你他媽漏掉的東西」「規則越來越多會怎麼辦？最有效率的最佳實務是什麼？你有仔細思考過嗎？」",
-        "user 2026-12-07「但第三塊將近花了八十%的額度，你不具體中文人話無術語言簡意賅地解釋效益嗎」"
+        "user 2026-12-07「但第三塊將近花了八十%的額度，你不具體中文人話無術語言簡意賅地解釋效益嗎」",
+        "2026-12-08 BL-341 規劃 2.D(governance/planning/2026-12-08-goal-coverage-plan.md):本項定為根因 C「檢查要划算」的唯一項;規則 = M32「寫完任一閘立刻問」第五題 + rule-placement.md 新節「檢查的帳」+ AGENTS.md 派工預算加「治理佔比」"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "eae977678",
+      "parts": [
+        {
+          "oldId": "BL-338-1",
+          "text": "帳:每道防線(failure-class-registry.json defenses 每一列、stopChecks 每一支)由機器記真擋 / 誤擋 / 花費,讀數住 governance/merge-points/ledger.json(規劃 2.C,步驟 C1)"
+        },
+        {
+          "oldId": "BL-338-2",
+          "text": "三種發現:判回覆文字的檢查只改說法過半(樣本 ≥ 10)、有出手連續 2 版零真擋、「不是 user 點名的治理」佔比超過上限 → 沒有未結待辦點名就合併前停(步驟 C2);誤擋率這一半由 BL-330 移來"
+        },
+        {
+          "oldId": "BL-338-3",
+          "text": "版預算與上限:開工在 ledger.json caps 寫這一版的版預算,162 收尾有第三筆實測後定預設上限(步驟 C3)"
+        }
+      ]
     },
     {
       "id": "BL-339",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "rootCause": "skill-text-rule-linkage-unverified",
       "valueGate": "③",
       "title": "技能(skills)的內容跟規則有沒有連動沒查證:規則改了,引用它的技能步驟會不會跟著被提醒,161 沒有量",
@@ -9074,7 +9234,7 @@
         "user 2026-12-07「為何這要我提醒你做？難道這不是最佳實務？…所以你沒有自動想到這塊是因為這不是最佳實務？還是其實是你漏掉？若是的話，那是否有更多你他媽漏掉的東西」「規則越來越多會怎麼辦？最有效率的最佳實務是什麼？你有仔細思考過嗎？」",
         "161 對話:對照 user 目標「所有相關檢查、技能、hook、產生物、檢視頁篩選都用新的」逐項查,技能這一項沒有量測"
       ],
-      "verifiedAt": "eae977678"
+      "droppedReason": "併入 BL-311(同根因:規則改了,實作它的檢查、技能不跟著改;2026-12-08 BL-341 規劃 2.D)"
     },
     {
       "id": "BL-340",
@@ -9082,12 +9242,13 @@
       "kind": "engineering",
       "status": "open",
       "rootCause": "pr-ci-runs-full-suite-for-any-change",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "title": "PR CI 不論改了什麼都跑全套 89–90 個 job(產品類瀏覽器檢查約 76 個、約 871 機器分鐘):161 收尾只改待辦 JSON 的提交(1fc18be7、48a360de)也整套重跑,每次多等約 35 分鐘、runner 排隊(48a360de 推上去時 46 個 queued)",
       "suggestion": "照改到的檔選 job(同 scripts/ci-steps-for-changes.mjs 的對照,本機已在用):只改待辦 / 交接 / 說明文字的提交只跑治理類;產品原始碼與範例改到才跑對應的瀏覽器檢查;合併前最後一個 commit 與 nightly 照跑全套(work-process.md「合回點」全套只在 CI 的保證不變)。先量:近 20 個 PR 提交改到的檔類型 × 實際需要的 job",
       "evidence": [
         "user 2026-12-07「好奇ds有那麼多ci是合理的嗎？主因是因為AI無法時時刻刻都按照規範所以才需要每個規則都有機械閘才能確保產出？」",
-        "check-runs:f3525712 90 個(產品類 76 / 約 871 機器分鐘;治理類約 14 / 約 42 機器分鐘);1fc18be7(只改待辦)90 個、48a360de(只改待辦)89 個"
+        "check-runs:f3525712 90 個(產品類 76 / 約 871 機器分鐘;治理類約 14 / 約 42 機器分鐘);1fc18be7(只改待辦)90 個、48a360de(只改待辦)89 個",
+        "2026-12-08 valueGate recordOnly → ③(BL-341 規劃 2.D:BL-341 title 把「CI 全套重跑」列為 user 追問才查出的不合理處);先量由 BL-338 的帳提供,排在它之後"
       ],
       "verifiedAt": "eae977678"
     },
@@ -9099,12 +9260,13 @@
       "rootCause": "no-top-down-goal-coverage",
       "valueGate": "③",
       "title": "user 的目標沒有由上往下拆過一次:161 的治理配套是一件件補(由下往上),不合理處(CI 全套重跑、規則連動漏改到就判、治理花費無上限、誤擋無統計)都要 user 追問才查出;也沒有任何機制定期做這件事",
-      "suggestion": "162 開工第一件、先於任何新建:照 meta-patterns M10 自檢第 3 維,把目標原話拆成量得到的組成(時間 / token / 品質 / 不遺漏 / 自我迭代 / SSOT),每塊列「現有手段 + 證據 + 缺口」,最大的沒手段的塊排第一,做成一張 user 看得懂的表給 user 看;之後每版發版前 release:status 印這張表的缺口數(只准縮),新增缺口要點名。由 Fable 5.2 主導目標拆解與整套配套規劃(161 的 17 次 Fable 都只用在核對 / 稽核,規劃本身由 Opus 做),每版收尾由 Fable 重跑一次覆蓋核對、固定問三條根因;三條根因各落成規則 + 檢查 + 稽核:(A)只加不取代 —— 任何機制接手 AI 或人寫的產出(產生器、骨架、自動填寫),列出負責那份產出的技能每條規則,逐條標「機器擋」或「AI 仍要做」,沒標的紅;(B)查成品不查字面 —— 判「回覆用字」的結束前檢查逐支改成查交付物,改不了的記誤擋率設上限(併 BL-330);(C)每道檢查要划算 —— 記抓到真問題次數 / 誤擋次數 / 時間與 token,release:status 列帳,連續幾版零真擋或誤擋高的點名放寬或移除,治理花費設上限(併 BL-338)。落點先查既有 M-rule(M32、M37)能否併入,不新開",
+      "suggestion": "162 開工第一件、先於任何新建:照 meta-patterns M10 自檢第 3 維,把目標原話拆成量得到的組成(時間 / token / 品質 / 不遺漏 / 自我迭代 / SSOT),每塊列「現有手段 + 證據 + 缺口」,最大的沒手段的塊排第一,做成一張 user 看得懂的表給 user 看;之後每版發版前 release:status 印這張表的缺口數(只准縮),新增缺口要點名。由 Fable 5.2 主導目標拆解與整套配套規劃(161 的 17 次 Fable 都只用在核對 / 稽核,規劃本身由 Opus 做),每版收尾由 Fable 重跑一次覆蓋核對、固定問三條根因;三條根因各落成規則 + 檢查 + 稽核:(A)只加不取代 —— 任何機制接手 AI 或人寫的產出(產生器、骨架、自動填寫),列出負責那份產出的技能每條規則,逐條標「機器擋」或「AI 仍要做」,沒標的紅;(B)查成品不查字面 —— 判「回覆用字」的結束前檢查逐支改成查交付物,改不了的記誤擋率設上限(併 BL-330);(C)每道檢查要划算 —— 記抓到真問題次數 / 誤擋次數 / 時間與 token,release:status 列帳,連續幾版零真擋或誤擋高的點名放寬或移除,治理花費設上限(併 BL-338)。落點先查既有 M-rule(M32、M37)能否併入,不新開。2026-12-08 規劃已交(Fable 5.2,governance/planning/2026-12-08-goal-coverage-plan.md):三條根因各有唯一項 ——(A)→ BL-328、(B)→ BL-330、(C)→ BL-338;本項的完成條件 = 規劃第 2 段 2.0(governance/backlog/goal-coverage.json + 每版覆蓋核對 + release:status 目標缺口行)落地,並在 162 收尾由 reviewerModel 跑過第一次每版核對(規劃第 3 段步驟 V)",
       "evidence": [
         "user 2026-12-07「為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？到底是否又有一堆你漏掉的地方？到底何時你才真的能有完整的配套來符合我預期的目標？ 此外，圖一，就下游產品來說，檢查這幾個是合理的？到底應該要檢查什麼最有效率？」",
         "目標原話(12-06,12-07 01:30 引):「你確保想出一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」",
         "161 對話:BL-330、BL-335、BL-336、BL-338、BL-339、BL-340 都是 user 追問後才查出",
-        "161 收尾:Fable 5.2 只在核對 / 稽核出場 17 次(本機對話紀錄 Agent 工具 model=fable),其中一次由原話往下拆的目標覆蓋核對 tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md 已點出「不浪費 token / 自我迭代零量具」為第 3 大缺口,只補了量具、沒補上限與停點,收尾也沒重跑"
+        "161 收尾:Fable 5.2 只在核對 / 稽核出場 17 次(本機對話紀錄 Agent 工具 model=fable),其中一次由原話往下拆的目標覆蓋核對 tmp/wip-2026-11-25-backup/notes/b161/reports/coverage-review.md 已點出「不浪費 token / 自我迭代零量具」為第 3 大缺口,只補了量具、沒補上限與停點,收尾也沒重跑",
+        "2026-12-08 Fable 5.2 目標拆解交件(協調者收進 governance/planning/2026-12-08-goal-coverage-plan.md):8 塊 18 個缺口、三條根因的規則 / 檢查 / 稽核規格、實作清單 S0–V;第 1 段表給 user 看,沒有要 user 拍板的題(AGENTS.md「自主執行 canonical」分權表)。正本改法照規劃 2.D:BL-334 併 BL-330、BL-335 / BL-336 / BL-339 併 BL-311、BL-340 valueGate 改 ③、G-02 記 BL-314 part、G-09 記 BL-313 part"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -9117,6 +9279,12 @@
           "date": "2026-12-07",
           "quote": "確保其他諸如此類的問題都會被追根究柢地解決",
           "ref": "DS 對話 2026-12-07 晚(session_01HSRtrFCvnDrjWDHYajaCp8,161 收尾)"
+        }
+      ],
+      "parts": [
+        {
+          "oldId": "G-13",
+          "text": "「user 追問才查出」的次數沒有人數(目標第 6 塊「自己會改進」的缺口;規劃 2.0 G-13)"
         }
       ]
     },
