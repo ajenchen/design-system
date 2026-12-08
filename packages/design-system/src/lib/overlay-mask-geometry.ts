@@ -43,12 +43,23 @@ function clampHole(width: number, height: number, hole: MaskHole): MaskHole | nu
   return { x1, y1, x2, y2, radii }
 }
 
-/** 洞自己的一圈,從上緣的起點出發、順時針繞回起點(直角就是 H/V 四段,圓角在轉角插弧線)。回傳起點與路徑片段。 */
+/**
+ * 洞自己的一圈,從上緣的起點出發、順時針繞回起點(直角就是 H/V 四段,圓角在轉角插弧線)。回傳起點與路徑片段。
+ * **走到原地的邊不寫**(2026-12-08,BL-215):圓角吃掉整條邊時(整圓、膠囊),那條邊的 H / V 是零長度線段 —— 0.1.0-beta.160 / 161 照寫,
+ * owner 讀回的舞台那段就是「`H 1356 H 1356 A … V 864 V 864 A …`」,入口鈕在 owner 的 Chrome 156 上是暗的;owner 在 156 上看過畫對的形狀
+ * (下游測試頁 ② ⑤ ⑥)都沒有零長度線段。拿掉後形狀與填色不變(`scripts/test-overlay-mask-geometry.mjs` 與 160 的輸出逐點比對);
+ * 156 上是否因此畫對,待 owner 看探針(AppShell 展示 test-only「遮罩挖洞畫法對照探針」B 格)讀回。縫(`V sy` `H sx` 進、`H 0` 出)不在這裡,照舊。
+ */
 function holeRing(h: MaskHole): { sx: number; sy: number; d: string } {
   const [tl, tr, br, bl] = h.radii
-  const arc = (r: number, x: number, y: number) => (r > 0 ? `A${n(r)} ${n(r)} 0 0 1 ${n(x)} ${n(y)}` : '')
-  const d = `H${n(h.x2 - tr)}${arc(tr, h.x2, h.y1 + tr)}V${n(h.y2 - br)}${arc(br, h.x2 - br, h.y2)}`
-    + `H${n(h.x1 + bl)}${arc(bl, h.x1, h.y2 - bl)}V${n(h.y1 + tl)}${arc(tl, h.x1 + tl, h.y1)}`
+  let x = n(h.x1 + tl), y = n(h.y1), d = ''
+  const toX = (v: number) => { if (n(v) !== x) { x = n(v); d += `H${x}` } }
+  const toY = (v: number) => { if (n(v) !== y) { y = n(v); d += `V${y}` } }
+  const arc = (r: number, ax: number, ay: number) => { if (r > 0) { x = n(ax); y = n(ay); d += `A${n(r)} ${n(r)} 0 0 1 ${x} ${y}` } }
+  toX(h.x2 - tr); arc(tr, h.x2, h.y1 + tr)
+  toY(h.y2 - br); arc(br, h.x2 - br, h.y2)
+  toX(h.x1 + bl); arc(bl, h.x1, h.y2 - bl)
+  toY(h.y1 + tl); arc(tl, h.x1 + tl, h.y1)
   return { sx: h.x1 + tl, sy: h.y1, d }
 }
 
