@@ -1805,6 +1805,8 @@
      "test-overlay-height-ssot-invariant.mjs",
      "test-overlay-list-as-region-invariant.mjs",
      "test-overlay-nested-dismiss-invariant.mjs",
+     "test-overlay-placement-invariant.mjs",
+     "test-overlay-placement-ssot-invariant.mjs",
      "test-overlay-shortcut-scope-invariant.mjs",
      "test-overlay-story-contract-invariant.mjs",
      "test-owner-claims-invariant.mjs",

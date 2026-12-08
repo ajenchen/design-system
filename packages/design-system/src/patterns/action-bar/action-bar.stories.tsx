@@ -587,7 +587,7 @@ export const Overflow: Story = {
             <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Bold} aria-label="粗體" pressed={on} onClick={flip} />}</Toggle>
             <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Italic} aria-label="斜體" pressed={on} onClick={flip} />}</Toggle>
             <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Underline} aria-label="底線" pressed={on} onClick={flip} />}</Toggle>
-            {/* 這條編輯器工具列靠左 → 群組溢出選單 align="start"(popover.spec.md「Align 對齊 canonical」;DemoMenu 預設 end 給列尾溢出) */}
+            {/* 這條編輯器工具列靠左 → 群組溢出選單 align="start"(elevation.spec.md「擺放」第 2 條;DemoMenu 預設 end 給列尾溢出) */}
             <DemoMenu align="start" items={['套用刪除線', '套用程式碼格式']}><Button variant="text" size="sm" iconOnly startIcon={ChevronDown} aria-label="更多格式" /></DemoMenu>
             <ButtonDivider />
             {/* 群組 B：插入元素（無溢出，全部攤開） */}

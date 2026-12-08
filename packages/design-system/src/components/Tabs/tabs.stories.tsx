@@ -80,7 +80,7 @@ export const WithSuffix: Story = {
               <DropdownMenuTrigger asChild>
                 <ItemInlineActionButton icon={ChevronDown} aria-label="更多選項" />
               </DropdownMenuTrigger>
-              {/* 「更多」在分頁列左側 → align="start"(popover.spec.md「Align 對齊 canonical」;end 時選單往左伸出畫面被推回) */}
+              {/* 「更多」在分頁列左側 → align="start"(elevation.spec.md「擺放」第 2 條;end 時選單往左伸出畫面被推回) */}
               <DropdownMenuContent align="start">
                 <DropdownMenuItem startIcon={Archive}>封存</DropdownMenuItem>
                 <DropdownMenuItem startIcon={Pin}>釘選</DropdownMenuItem>

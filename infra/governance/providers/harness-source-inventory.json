@@ -459,7 +459,7 @@
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 8940000,
+        "totalTimeoutMs": 9240000,
         "members": [
           "scripts/test-a11y-corpus-invariant.mjs",
           "scripts/test-agent-decision-card-clear-invariant.mjs",
@@ -478,6 +478,7 @@
           "scripts/test-header-tabs-slot-invariants.mjs",
           "scripts/test-menu-message-row-invariant.mjs",
           "scripts/test-overlay-height-cap-invariant.mjs",
+          "scripts/test-overlay-placement-invariant.mjs",
           "scripts/test-pagination-narrow-ladder-invariant.mjs",
           "scripts/test-sidebar-handle-scrollbar-hit-invariant.mjs",
           "scripts/test-switch-thumb-ring-invariant.mjs"
@@ -897,6 +898,7 @@
           "scripts/test-overlay-density-lock-invariant.mjs",
           "scripts/test-overlay-height-ssot-invariant.mjs",
           "scripts/test-overlay-nested-dismiss-invariant.mjs",
+          "scripts/test-overlay-placement-ssot-invariant.mjs",
           "scripts/test-owner-claims-invariant.mjs",
           "scripts/test-produce-hook-enforced-evidence.mjs",
           "scripts/test-product-template-scaffold-lock.mjs",

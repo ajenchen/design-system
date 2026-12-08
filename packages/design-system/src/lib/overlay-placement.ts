@@ -1,0 +1,154 @@
+/**
+ * @internal — 錨定浮層「擺在哪」由 DS 判的唯一一支掛法(2026-12-08 BL-352;規則住 `tokens/elevation/elevation.spec.md`「擺放」)。
+ *
+ * 使用者:PopoverContent / DropdownMenuContent / DropdownMenuSubContent / HoverCardContent / TooltipContent(每個錨定浮層的 Radix `*Content`;
+ * ContextMenu、SelectMenu、日期與時間選擇、Coachmark、行事曆事件詳情都經它們)。算式全在 `tokens/elevation/overlay-geometry.ts`(純函式),
+ * 這裡只量:定位用的錨點矩形、浮層寬與自然高、視窗、觸發點所在的容器,然後決定要不要改交給 Radix 的 side / align / sideOffset(/ alignOffset)。
+ *
+ * 兩件事(各浮層用到哪幾件由參數決定,畫面與改前相同的情況一律回 null = 交給 Radix 的值原樣):
+ * 1. **左右兩側都放不下**(`sideFallbackPlacement`;擺放第 3 條):side 是 left / right、沒關碰撞、collisionPadding 是數字時。
+ *    side 被 Radix 鎖死的子選單(`lockedSide`)改交位移(`lockedSideOffsets`)。
+ * 2. **欄位類選單的 align 跟著欄位位置**(`fieldMenuAlign`;擺放第 2 條):包在 `FieldMenuAlignScope` 裡的 PopoverContent(SelectMenu / DatePicker / TimePicker)。
+ *
+ * 何時判:內容掛上的那一刻(提交階段,畫出來之前 —— setState 在同一輪同步重繪)、Radix 每次重算位置(寫在 popper 外殼 style 上 —— 捲動、縮放視窗、
+ * 錨點或浮層變大小都會)、浮層自己變大小、視窗縮放。判定只看錨點、寬、自然高、視窗與容器,與改到哪一側無關,不會來回跳。
+ * 沒有啟用的浮層不掛任何監聽、不讀 DOM(Tooltip 包在表格每一格裡,關著時只多幾個 hook)。
+ */
+
+import * as React from "react"
+import {
+  OVERLAY_COLLISION_PADDING, fieldMenuAlign, lockedSideOffsets, sideFallbackPlacement,
+  type OverlayAlign, type OverlayRect, type OverlaySide, type OverlaySize,
+} from "@/design-system/tokens/elevation/overlay-geometry"
+
+/** 交給 Radix 的擺法(只在要改的時候有值);`fallbackSide` = 左右都放不下時實際改到哪一側(內容掛 `data-side-fallback`) */
+export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAlign; sideOffset: number; alignOffset?: number; fallbackSide?: OverlaySide }
+
+/**
+ * 定位用的錨點:矩形 = Radix 定位用的那一個;元素 = 找容器用(沒有元素 = 容器是視窗);
+ * `laidOut` = DS 的錨點有沒有版面(右鍵選單定位用的是寬高 0 的那一點,版面看整個觸發區;`overlay-anchor-visibility.ts` 同一套先後)
+ */
+export interface OverlayReference { rect: OverlayRect; element: Element | null; laidOut: boolean }
+
+/** 欄位類選單:包在這裡面的 PopoverContent 的 align 跟著欄位位置(`fieldMenuAlign`)。PopoverContent 對自己的內容重設成 false,不往下傳。 */
+export const FieldMenuAlignContext = React.createContext(false)
+
+/** SelectMenu / DatePicker / TimePicker 用:把自己的 PopoverContent 包起來(`enabled={false}` = 使用端指定了 align,照指定) */
+export function FieldMenuAlignScope({ enabled = true, children }: { enabled?: boolean; children?: React.ReactNode }) {
+  return React.createElement(FieldMenuAlignContext.Provider, { value: enabled }, children)
+}
+
+/** 視窗 = 碰撞邊界(Radix 沒給 collisionBoundary 時 floating-ui 用的版面視窗,不含捲軸) */
+export function viewportOf(node: Element): OverlaySize {
+  const root = node.ownerDocument.documentElement
+  return { width: root.clientWidth, height: root.clientHeight }
+}
+
+/** 不設高度上限時的高(同一個工作階段內暫時拿掉 max-height 量完放回,畫面不會畫出中間狀態;不改 React 管的值) */
+export function naturalHeightOf(node: HTMLElement): number {
+  const previous = node.style.maxHeight
+  node.style.maxHeight = "none"
+  const height = node.offsetHeight
+  node.style.maxHeight = previous
+  return height
+}
+
+/** 容器的選擇器:對話框 / 側板(Dialog、Sheet、AlertDialog)與浮層面板(PopoverContent 也是 role="dialog")—— 擺放第 2 條「容器」 */
+export const PLACEMENT_CONTAINER_SELECTOR = '[role="dialog"], [role="alertdialog"]'
+
+/** 觸發點所在的容器矩形(夾在視窗內);不在任何容器裡 = 視窗 */
+export function placementContainerOf(element: Element | null, viewport: OverlaySize): OverlayRect {
+  const whole = { left: 0, top: 0, ...viewport }
+  const box = element?.closest(PLACEMENT_CONTAINER_SELECTOR)?.getBoundingClientRect()
+  if (!box) return whole
+  const left = Math.max(0, box.left)
+  const top = Math.max(0, box.top)
+  const width = Math.min(viewport.width, box.right) - left
+  const height = Math.min(viewport.height, box.bottom) - top
+  return width > 0 && height > 0 ? { left, top, width, height } : whole
+}
+
+interface Options {
+  /** 這一刻要不要判(例:Popover 開了 coverAnchor → 不判) */
+  enabled: boolean
+  side: OverlaySide
+  align: OverlayAlign
+  sideOffset: number
+  avoidCollisions?: boolean
+  collisionPadding: number | Partial<Record<OverlaySide, number>>
+  /** 欄位類選單(擺放第 2 條) */
+  fieldAlign?: boolean
+  /** side 被 Radix 鎖死(子選單) */
+  lockedSide?: "left" | "right"
+  /** 定位用的錨點;拿得到內容節點(子選單靠它找自己的 SubTrigger) */
+  reference: (node: HTMLElement) => OverlayReference | null
+}
+
+const samePlacement = (a: ResolvedOverlayPlacement | null, b: ResolvedOverlayPlacement | null) =>
+  a === b || (!!a && !!b && a.side === b.side && a.align === b.align && a.sideOffset === b.sideOffset && a.alignOffset === b.alignOffset && a.fallbackSide === b.fallbackSide)
+
+/** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣 */
+export function resolvePlacement(o: Options, reference: OverlayReference, size: { width: number; naturalHeight: number }, viewport: OverlaySize): ResolvedOverlayPlacement | null {
+  const container = placementContainerOf(reference.element, viewport)
+  const align = o.fieldAlign ? fieldMenuAlign(reference.rect, size.width, container) : o.align
+  const padding = typeof o.collisionPadding === "number" ? o.collisionPadding : OVERLAY_COLLISION_PADDING
+  const sideAllowed = (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number" && (o.side === "left" || o.side === "right")
+  const fallback = sideAllowed
+    ? sideFallbackPlacement({ anchor: reference.rect, size: { width: size.width, height: size.naturalHeight }, viewport, side: o.side, align, sideOffset: o.sideOffset, padding, container })
+    : null
+  if (fallback && o.lockedSide) {
+    const offsets = lockedSideOffsets({ placement: fallback, locked: o.lockedSide, anchor: reference.rect, size: { width: size.width, height: size.naturalHeight }, viewport, padding })
+    return { side: o.side, align: o.align, ...offsets, fallbackSide: fallback.side }
+  }
+  if (fallback) return { ...fallback, fallbackSide: fallback.side }
+  return align !== o.align ? { side: o.side, align, sideOffset: o.sideOffset } : null
+}
+
+/**
+ * Content 用:回傳要改交給 Radix 的擺法(null = 原樣)與要掛在內容根元素上的 callback ref。
+ * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點),每次重掛都重判一次;值沒變不重繪。
+ */
+export function useOverlayPlacement<T extends HTMLElement>(options: Options): { placement: ResolvedOverlayPlacement | null; attach: (node: T | null) => void } {
+  const active = options.enabled && (!!options.fieldAlign || ((options.avoidCollisions ?? true) && typeof options.collisionPadding === "number" && (options.side === "left" || options.side === "right")))
+  const [placement, setPlacement] = React.useState<ResolvedOverlayPlacement | null>(null)
+  const latest = React.useRef({ ...options, active })
+  latest.current = { ...options, active }
+  const release = React.useRef<(() => void) | null>(null)
+  const nodeRef = React.useRef<HTMLElement | null>(null)
+  const evaluate = React.useCallback(() => {
+    const node = nodeRef.current
+    const o = latest.current
+    const reference = o.active && node?.isConnected ? o.reference(node) : null
+    // 錨點沒有版面(量到 0×0)時不拿來做決定(overlay-geometry.ts OVERLAY_HIDE_WHEN_DETACHED)
+    const next = node && reference?.laidOut
+      ? resolvePlacement(o, reference, { width: node.offsetWidth, naturalHeight: naturalHeightOf(node) }, viewportOf(node))
+      : null
+    setPlacement((prev) => (samePlacement(prev, next) ? prev : next))
+  }, [])
+  const attach = React.useCallback((node: T | null) => {
+    release.current?.()
+    release.current = null
+    nodeRef.current = node
+    if (!node || !latest.current.active) return
+    const win = node.ownerDocument.defaultView
+    const wrapper = node.parentElement
+    const onChange = () => evaluate()
+    const moved = typeof MutationObserver === "undefined" ? null : new MutationObserver(onChange)
+    if (moved && wrapper) moved.observe(wrapper, { attributes: true, attributeFilter: ["style"] })
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onChange)
+    resized?.observe(node)
+    win?.addEventListener("resize", onChange)
+    release.current = () => { moved?.disconnect(); resized?.disconnect(); win?.removeEventListener("resize", onChange) }
+    evaluate()
+  }, [evaluate])
+  // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣
+  const { side, align, sideOffset, avoidCollisions, fieldAlign, lockedSide } = options
+  const padding = typeof options.collisionPadding === "number" ? options.collisionPadding : "object"
+  React.useLayoutEffect(() => {
+    if (!active) { release.current?.(); release.current = null; setPlacement(null); return }
+    if (nodeRef.current && !release.current) attach(nodeRef.current as T)
+    else evaluate()
+  }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, attach, evaluate])
+  React.useEffect(() => () => { release.current?.() }, [])
+  return { placement: active ? placement : null, attach }
+}

@@ -33,7 +33,7 @@ import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system
  * - 暫存 → 套用:勾選只改暫存,按「套用」才寫回、觸發鈕顯示已套用的條件、收起浮層;每次打開從已套用的條件開始
  *   (對照 DropdownMenu 點一項就生效;popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」第 1 步 = 要草稿)。
  * - footer:操作選取(清除)靠左、提交(套用)靠右,按鈕照內容寬(overlay-surface.spec.md「選取類浮層的 footer 內容順序」UD-H15)。
- * - 對齊:觸發鈕在左 → `align="start"`(popover.spec.md「Align 對齊 canonical」);只有設計規格「元件檢閱器」從 Controls 換。
+ * - 對齊:觸發鈕在左 → `align="start"`(elevation.spec.md「擺放」第 2 條);只有設計規格「元件檢閱器」從 Controls 換。
  */
 const STATUS_OPTIONS = ['待處理', '進行中', '已完成', '已封存'] as const
 
