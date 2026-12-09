@@ -33,6 +33,7 @@ import {
   validateActionTransactionClass,
   validateTransactionJournal as reconcileValidateTransactionJournal,
   validateModel as reconcileValidateModel,
+  requiredContextProducerFailures,
 } from '../bin/reconcile-github.mjs'
 import {
   compareUtf8Bytes,
@@ -89,6 +90,8 @@ const CONSUMER_AUDIT_WORKFLOW = [
   '  contents: read',
   'jobs:',
   '  verify-consumer:',
+  // 必過 context = job 的 name(BL-340 選項 B:reconcile 的 workflowPreflight 結構檢查必過 context 由哪個 job 產生;沒寫 name 的 job 叫 verify-consumer)
+  '    name: Verify consumer',
   '    runs-on: ubuntu-latest',
   '    steps:',
   '      - run: npm run audit-consumer',
@@ -2467,4 +2470,41 @@ test('an untrusted runtime readback path fails before recovery can observe anoth
     /latest event does not bind|readback endpoint is outside managed scope|Journal readback endpoint differs from the managed action/,
   )
   assert.equal(client.calls, 0)
+})
+
+// BL-340 選項 B(規格核對 S3):workflowPreflight 的 skip 正則認不得「草稿狀態」這類候選可控條件 —— 改成結構檢查必過 context 的產生者。
+// GitHub 把 skipped 的必過檢查當通過:產生者唯一、有 needs 就 always()、沒 needs 只准不寫 if 或 always();名字是運算式的只准那一種 selective/full 分流。
+test('required context producer: unique, never skippable, closed selective/full name split', () => {
+  const C = 'Full suite(合併前 exact head 全套)'
+  const split = (scope, selective, full) => `\${{ needs.${scope}.outputs.mode == 'selective' && '${selective}' || '${full}' }}`
+  const good = { 'ci-scope': { name: 'S', if: null, needs: [] }, verify: { name: 'V', if: 'always()', needs: ['ci-scope'] }, 'full-suite': { name: split('ci-scope', 'Other', C), if: 'always()', needs: ['ci-scope', 'verify'] } }
+  assert.deepEqual(requiredContextProducerFailures(C, good), [])
+  assert.deepEqual(requiredContextProducerFailures('V', good), [])
+  assert.deepEqual(requiredContextProducerFailures('S', good), [], '沒有 needs、也沒有 if = 每次都跑')
+  const fail = (jobs, context, pattern) => assert.match(requiredContextProducerFailures(context, jobs).join('\n'), pattern)
+  fail({ ...good, 'full-suite': { ...good['full-suite'], if: null } }, C, /job full-suite can be skipped/)
+  fail({ ...good, verify: { ...good.verify, if: 'success()' } }, 'V', /job verify can be skipped/)
+  fail({ ...good, 'ci-scope': { name: 'S', if: 'github.event.pull_request.draft == false', needs: [] } }, 'S', /job ci-scope can be skipped/, '草稿狀態這類候選可控條件(舊正則認不得)')
+  fail({ ...good, 'full-suite': { ...good['full-suite'], name: split('ci-scope', C, 'Other') } }, C, /not the closed selective\/full split/, 'selective 那一輪拿到必過名字 = 分流反了')
+  fail({ ...good, 'full-suite': { ...good['full-suite'], name: `\${{ needs.ci-scope.outputs.mode != 'full' && 'Other' || '${C}' }}` } }, C, /not the closed selective\/full split/)
+  fail({ ...good, 'full-suite': { ...good['full-suite'], needs: ['verify'] } }, C, /splits its name on ci-scope without needing it/)
+  fail({ ...good, dup: { name: C, if: 'always()', needs: ['verify'] } }, C, /produced by 2 jobs/)
+  fail(good, 'Nope', /no workflow job produces the required context/)
+})
+
+// 同一條接在 workflowPreflight 上(不只純函式):consumer 的必過 job 加上「草稿才略過」這種候選可控條件 → plan 列成衝突,不能 apply
+test('workflowPreflight reports a required-check producer that a candidate-controlled draft condition can skip', () => {
+  const skippable = CONSUMER_AUDIT_WORKFLOW.replace("    name: Verify consumer\n", "    name: Verify consumer\n    if: github.event.pull_request.draft == false\n")
+  assert.notEqual(skippable, CONSUMER_AUDIT_WORKFLOW, '對照組失效:替換沒有命中')
+  // desired 的身分不動(憑證綁的是它):protected base 上改成這份 → 身分對不上那條衝突照樣會有,這裡只看結構檢查那一條有沒有接上
+  const identity = workflowIdentity(skippable)
+  const client = alignedFixtureClient()
+  client.routes['GET /repos/acme/consumer/contents/.github/workflows/audit.yml?ref=main'] = { response: { text: skippable, sha: identity.gitBlobSha } }
+  const rings = readJson(resolve(FIXTURES, 'rings-hold.json'))
+  const plan = buildPlan({ issuerRegistry, runtimeProfile, inventory, desired, rings, certifications, waivers, client, now: new Date('2026-07-20T00:00:00Z') })
+  const conflicts = plan.repoPlans.flatMap(repoPlan => repoPlan.conflicts).join('\n')
+  assert.match(conflicts, /Verify consumer: job verify-consumer can be skipped \(if: github\.event\.pull_request\.draft == false/)
+  // 對照組:同一個 plan 流程、原本的 workflow(沒有那個條件)→ 沒有這條衝突
+  const baseline = buildPlan({ issuerRegistry, runtimeProfile, inventory, desired, rings, certifications, waivers, client: alignedFixtureClient(), now: new Date('2026-07-20T00:00:00Z') })
+  assert.doesNotMatch(baseline.repoPlans.flatMap(repoPlan => repoPlan.conflicts).join('\n'), /can be skipped/)
 })

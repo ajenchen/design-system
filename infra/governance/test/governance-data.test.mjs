@@ -120,10 +120,13 @@ test('live governance model encodes exact trust anchors, solo review settings, t
   assert.match(publishNpm, /id-token: write/)
   assert.doesNotMatch(publishNpm, /create-github-app-token|GOVERNANCE_WRITER_APP|permission-contents|permission-pull-requests/)
   const authorityChecks = desired.profiles['design-system-authority'].requiredChecks
-  assert.equal(authorityChecks.length, 1)
-  assert.equal(authorityChecks[0].context, 'Verify(tsc + tests + compile + build)')
-  assert.deepEqual(authorityChecks[0].requiredEvents, ['pull_request'])
-  assert.deepEqual(authorityChecks[0].releaseRequiredEvents, ['push'])
+  // BL-340 選項 B(user 2026-12-09 授權):第二個必過檢查 Full suite —— 同一支 ci.yml,只有全套那一輪才會出現這個名字而且綠
+  assert.deepEqual(authorityChecks.map(check => check.context), ['Verify(tsc + tests + compile + build)', 'Full suite(合併前 exact head 全套)'])
+  for (const check of authorityChecks) {
+    assert.deepEqual(check.requiredEvents, ['pull_request'])
+    assert.deepEqual(check.releaseRequiredEvents, ['push'])
+    assert.equal(check.workflow, '.github/workflows/ci.yml')
+  }
   const authorityVerifiedMain = desired.profiles['design-system-authority'].rulesets.find(ruleset => ruleset.name === 'fleet/verified-main')
   const authorityTags = desired.profiles['design-system-authority'].rulesets.find(ruleset => ruleset.target === 'tag')
   assert.equal(authorityVerifiedMain.rollout, 'always')

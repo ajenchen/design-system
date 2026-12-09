@@ -415,6 +415,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Incident and replay evidence behind packages/design-system/ds-canonical/rules/work-process.md v13 (item 7 gains the merge-point tool scripts/merge-point.mjs as a second exception; the merge-point section says shared files are delivered only as drafts shaped by scripts/schemas/shared-drafts.schema.json and checked/applied with that tool): the 0.1.0-beta.161 and 0.1.0-beta.162 merge points hit five shapes (askUser false, ledger backlog naming unfinished items, ledger rewritten with JSON.stringify, goal-coverage placeholder not renumbered, generated-file conflicts) and a whole-file take of a non-generated file; replaying the 0.1.0-beta.162 drafts against the pre-merge state stops all of them before any write. Reference only (BL-321); the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-09-work-process-evidence-v14.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v14 (the merge-point sentence no longer says every PR push runs the full CI suite: draft PRs select browser jobs by change through scripts/ci-steps-for-changes.mjs, and release:auto requires one full-suite green run on the exact PR head before merge): read-only GitHub API check-runs, jobs and compare reads (no logs) for the last 24 pushes of the 0.1.0-beta.161 and 0.1.0-beta.162 PRs, replayed through the same selection, with per-push changed-file types, selected versus skipped browser jobs and saved machine minutes. Reference only (BL-340); the rule lives in work-process.md."
     }
   ]
 }

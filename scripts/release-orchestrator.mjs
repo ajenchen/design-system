@@ -7,6 +7,7 @@ import { classifyConsentPrompt, userVoiceOfPrompt } from './lib/release-consent-
 import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
+import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from './lib/ci-full-suite.mjs'
 import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from './lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
@@ -763,6 +764,11 @@ export function validateReleaseWorkflow(workflow) {
       && workflow.automation.publishedConsumerWorkflow.runNamePrefix.length > 0,
     'readback must require npm-exact-version-fresh-consumer with a declared publishedConsumerWorkflow',
   )
+  // BL-340:pr-checks 的完成條件含 exact head 全套綠(PR CI 依改動選 job 之後,「必過的 Verify 綠」不再等於全套);執行面是 fullSuiteStepStatus
+  invariant(
+    workflow.steps.find(step => step.id === 'pr-checks')?.completion?.includes('exact-head-full-ci-green'),
+    'pr-checks must require exact-head-full-ci-green(merge needs one full-suite CI run green on the exact PR head)',
+  )
   invariant(workflow.legacyMechanisms.every(item => item.standardRelease === 'non-blocking' || item.standardRelease === 'retired'), 'legacy mechanisms must not block standard release')
   for (const target of workflow.automation?.consumers ?? []) {
     const check = target.requiredCheck
@@ -1196,9 +1202,15 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
         } catch { /* 保守向:解析失敗 → 全數視為 required */ }
       }
     }
-    const filterRequired = rows => (requiredContexts
-      ? rows.filter(row => requiredContexts.has(row.name))
-      : rows)
+    // BL-340 選項 B(M37:缺席 ≠ 通過):必過的 context 在這個 head 上還沒有任何 check-run(例:草稿依改動那一輪不產生
+    // 「Full suite(合併前 exact head 全套)」、全套那一輪的它還沒開始跑)→ 補一列 expected / pending,跟 GitHub 網頁的「Expected」同義。
+    // 原本只過濾,缺席的必過項直接從清單消失,剩下的 Verify 綠就被讀成 complete。
+    const filterRequired = rows => {
+      if (!requiredContexts) return rows
+      const present = rows.filter(row => requiredContexts.has(row.name))
+      const seen = new Set(present.map(row => row.name))
+      return [...present, ...[...requiredContexts].filter(name => !seen.has(name)).map(name => ({ bucket: 'pending', name, state: 'expected', workflow: '' }))]
+    }
     if (args.includes('--watch')) {
       for (;;) {
         if (deadlineExceeded()) throw new Error(`${label}: 等待必過 check 超過 release:auto 的時限;live state 保留,可直接重跑`)
@@ -1227,7 +1239,7 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
     const title = flagValue(args, '--title') || run('git', ['log', '-1', '--pretty=%s']).stdout
     const bodyText = flagValue(args, '--body') ?? run('git', ['log', '-1', '--pretty=%b']).stdout
     const response = transport('POST', `repos/${repository}/pulls`,
-      { body: JSON.stringify({ title, head, base, body: bodyText }) })
+      { body: JSON.stringify({ title, head, base, body: bodyText, ...(args.includes('--draft') ? { draft: true } : {}) }) })
     if (!response.ok) {
       // 冪等:同 head 的 open PR 已存在(422)= 目標狀態已達成,回傳既有 PR(gh pr create 同語意)
       if (response.code === 422 && response.text.includes('already exists')) {
@@ -1242,6 +1254,18 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
     }
     return { ok: true, stdout: JSON.parse(response.text).html_url, stderr: '' }
   }
+  // BL-340:合併前 exact head 沒有全套綠時,release:auto 用「草稿 → 正式」觸發 ci.yml 的 ready_for_review(正式 PR 一律全套)。
+  // `gh pr ready <n> [--undo]`:已經是目標狀態就不動(冪等);轉完讀回 isDraft 對不上 = 失敗。
+  if (args[0] === 'pr' && args[1] === 'ready') {
+    const repository = flagValue(args, '--repo')
+    const prResponse = transport('GET', `repos/${repository}/pulls/${args[2]}`)
+    if (!prResponse.ok) return shimDone(prResponse, { allowFailure, label })
+    const pull = JSON.parse(prResponse.text)
+    const toDraft = args.includes('--undo')
+    if (pull.draft === toDraft) return { ok: true, stdout: '', stderr: '' }
+    const changed = setPullRequestDraft(transport, pull, toDraft)
+    return changed.ok ? { ok: true, stdout: '', stderr: '' } : shimDone(changed, { allowFailure, label })
+  }
   if (args[0] === 'pr' && args[1] === 'merge') {
     const repository = flagValue(args, '--repo')
     const matchHead = flagValue(args, '--match-head-commit')
@@ -1252,16 +1276,8 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
     // 所以合併前先轉正式。REST 沒有這個端點,只有 GraphQL mutation(gh pr ready 走的也是它)。
     // 2026-09-16 錨:user 說「發版」、receipt 已落地,merge 卻被 HTTP 405「Pull Request is still a draft」擋住。
     if (pull.draft) {
-      const ready = transport('POST', 'graphql', { body: JSON.stringify({
-        query: 'mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{isDraft}}}',
-        variables: { id: pull.node_id },
-      }) })
-      let readyBody = null
-      try { readyBody = ready.ok ? JSON.parse(ready.text) : null } catch { readyBody = null }
-      const nowDraft = readyBody?.data?.markPullRequestReadyForReview?.pullRequest?.isDraft
-      if (!ready.ok || readyBody?.errors || nowDraft !== false) {
-        return shimDone({ code: ready.code, ok: false, text: `mark draft PR ready failed: ${ready.text}` }, { allowFailure, label })
-      }
+      const ready = setPullRequestDraft(transport, pull, false)
+      if (!ready.ok) return shimDone(ready, { allowFailure, label })
     }
     const merge = transport('PUT', `repos/${repository}/pulls/${args[2]}/merge`,
       { body: JSON.stringify({ merge_method: 'squash', ...(matchHead ? { sha: matchHead } : {}) }) })
@@ -1272,6 +1288,22 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
     return { ok: true, stdout: '', stderr: '' }
   }
   return null
+}
+
+/** PR 草稿 ⇄ 正式:REST 沒有端點,只有 GraphQL mutation(gh pr ready 走的也是它);讀回 isDraft 對得上才算成功 */
+function setPullRequestDraft(transport, pull, draft) {
+  const mutation = draft ? 'convertPullRequestToDraft' : 'markPullRequestReadyForReview'
+  const response = transport('POST', 'graphql', { body: JSON.stringify({
+    query: `mutation($id:ID!){${mutation}(input:{pullRequestId:$id}){pullRequest{isDraft}}}`,
+    variables: { id: pull.node_id },
+  }) })
+  let body = null
+  try { body = response.ok ? JSON.parse(response.text) : null } catch { body = null }
+  const nowDraft = body?.data?.[mutation]?.pullRequest?.isDraft
+  if (!response.ok || body?.errors || nowDraft !== draft) {
+    return { code: response.code, ok: false, text: `${draft ? 'convert PR to draft' : 'mark draft PR ready'} failed: ${response.text}` }
+  }
+  return { ok: true, code: response.code, text: '' }
 }
 
 function gh(args, options = {}) {
@@ -1338,6 +1370,51 @@ export function guardingCiRuns(runs, ciWorkflowFile) {
   })
 }
 
+/**
+ * BL-340:這個 PR head 有沒有一次「全套」CI 綠(判法只有一份:scripts/lib/ci-full-suite.mjs classifyFullSuite)。
+ * 讀:這個 head 的 ci.yml(展開應有的 job 名與必過那一組)、GET actions/runs?head_sha=…&event=pull_request、
+ * 完成而且沒被取消的 run 由新到舊逐一讀 jobs(filter=latest,翻完頁;最多 5 輪,讀到全套綠就停)——
+ * 不再只讀「run 結論 success」的(R1:提示性的 verify-authority-candidate 紅會讓 run 結論 failure,但它不在必過那一組)。
+ * 讀不到任何一樣 = unreadable(不當成綠、也不當成沒有)。transport / readCiWorkflow 只給測試注入。
+ */
+export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
+  transport = curlGitHub,
+  readCiWorkflow = (sha) => run('git', ['show', `${sha}:${ciWorkflowFile}`], { allowFailure: true }),
+  parseYaml = (text) => loadWorkflowYamlParser()(text),
+} = {}) {
+  const unreadable = (detail) => ({ status: 'unreadable', runId: null, detail })
+  const source = readCiWorkflow(headSha)
+  if (!source?.ok || !source.stdout) return unreadable(`本機讀不到 ${headSha.slice(0, 12)} 的 ${ciWorkflowFile}(git fetch 之後重跑)`)
+  let expected
+  try { expected = expectedCiJobNames(parseYaml(source.stdout)) } catch (error) { return unreadable(`${ciWorkflowFile} 解析失敗:${error.message}`) }
+  if (!expected.names) return unreadable(`展不開 ${ciWorkflowFile} 的 job 名:${expected.why}`)
+  const response = transport('GET', `repos/${repository}/actions/runs?head_sha=${headSha}&event=pull_request&per_page=100`)
+  if (!response.ok) return unreadable(`讀不到這個 head 的 run 清單(HTTP ${response.code})`)
+  let runs
+  try { runs = JSON.parse(response.text).workflow_runs } catch { return unreadable('run 清單不是 JSON') }
+  if (!Array.isArray(runs)) return unreadable('run 清單沒有 workflow_runs')
+  const jobsByRun = {}
+  const finished = guardingCiRuns(runs, ciWorkflowFile)
+    .filter((r) => r.head_sha === headSha && r.event === 'pull_request' && r.status === 'completed' && r.conclusion !== 'cancelled')
+    .sort((a, b) => `${b.created_at}`.localeCompare(`${a.created_at}`) || (b.id ?? 0) - (a.id ?? 0))
+    .slice(0, 5)
+  for (const candidate of finished) {
+    const jobs = []
+    let readable = true
+    for (let page = 1; page <= 5; page += 1) {
+      const res = transport('GET', `repos/${repository}/actions/runs/${candidate.id}/jobs?filter=latest&per_page=100&page=${page}`)
+      let body = null
+      try { body = res.ok ? JSON.parse(res.text) : null } catch { body = null }
+      if (!body || !Array.isArray(body.jobs)) { readable = false; break }
+      jobs.push(...body.jobs)
+      if (jobs.length >= (body.total_count ?? 0) || !body.jobs.length) break
+    }
+    jobsByRun[candidate.id] = readable ? jobs : null
+    if (readable && runIsFullSuiteGreen({ run: candidate, jobs, headSha, expectedNames: expected.names, gatingNames: expected.gating }).full) break
+  }
+  return classifyFullSuite({ headSha, runs, jobsByRun, expectedNames: expected.names, gatingNames: expected.gating, ciWorkflowFile })
+}
+
 function protectedMainCiRows(workflow, repository, sha) {
   const ciWorkflowFile = workflow.automation.ciWorkflow.file
   const response = curlGitHub('GET', `repos/${repository}/actions/runs?head_sha=${sha}&per_page=50`)
@@ -1370,6 +1447,9 @@ export const MAIN_CI_INSTALL_STEP = 'Install locked dependencies once'
 // fan-in job(required check「Verify」)只檢查上游的結果:上游沒有裁決時它跟著紅,本身不是裁決;
 // rerun-failed-jobs 會連它一起重跑。兩個步驟名都由 release-workflow.test.mjs 對 ci.yml 釘住,改名會紅。
 export const MAIN_CI_FAN_IN_STEP = 'Every verify job must have succeeded'
+// BL-340 選項 B:必過的「Full suite」job 也是 fan-in(needs = verify 的全部上游 + verify);上游沒有裁決時它跟著紅,同一類
+export const MAIN_CI_FULL_SUITE_STEP = 'Every job of the full suite must have succeeded'
+const MAIN_CI_FAN_IN_STEPS = new Set([MAIN_CI_FAN_IN_STEP, MAIN_CI_FULL_SUITE_STEP])
 const REQUESTED_MAIN_CI_RERUNS = new Set()
 
 export function readActionsRerunToken({ path = ACTIONS_RERUN_TOKEN_PATH, readFile = readFileSync } = {}) {
@@ -1404,7 +1484,7 @@ export function mainCiJobIsFanIn(job = {}) {
   if (`${job.conclusion || ''}`.toLowerCase() !== 'failure') return false
   const failed = (Array.isArray(job.steps) ? job.steps : [])
     .filter(step => ['failure', 'timed_out'].includes(`${step?.conclusion || ''}`.toLowerCase()))
-  return failed.length > 0 && failed.every(step => step?.name === MAIN_CI_FAN_IN_STEP)
+  return failed.length > 0 && failed.every(step => MAIN_CI_FAN_IN_STEPS.has(step?.name))
 }
 
 export function decideMainCiRerun({ runAttempt = 1, jobs = [], tokenAvailable = false } = {}) {
@@ -2687,7 +2767,8 @@ function readLatestRun(repository, workflowFile, protectedMainSha, { read = gh, 
 }
 
 export function buildPullRequestLookupArgs(repository, branch) {
-  const fields = 'number,state,mergeStateStatus,mergeable,headRefOid,baseRefOid,url'
+  // isDraft(BL-340):合併前 exact head 沒有全套綠時,草稿直接轉正式、正式的先轉回草稿再轉正式(都觸發 ready_for_review 的全套)
+  const fields = 'number,state,mergeStateStatus,mergeable,headRefOid,baseRefOid,url,isDraft'
   return {
     view: ['pr', 'view', '--repo', repository, branch, '--json', fields],
     allStates: ['pr', 'list', '--repo', repository, '--state', 'all', '--head', branch, '--limit', '1', '--json', fields],
@@ -3105,6 +3186,28 @@ function npmPackageReadback(name, version) {
   }
 }
 
+/**
+ * pr-checks 疊上「exact head 全套綠」(BL-340;完成條件 exact-head-full-ci-green)。純函式,判定表在 release-workflow.test.mjs。
+ *   rollup 不是 complete / pending(紅、衝突…)→ 照 rollup;fullSuite 缺(舊 fixture)或 not-needed / green → 照 rollup。
+ *   missing,或草稿 PR 上的 running(草稿的 run 依改動選,等它沒用)→ full-suite-missing:runner 轉正式觸發全套。
+ *   running(正式 PR)→ rollup complete 時 full-suite-running(必過項可能是先前那次依改動的綠,不能拿來合併);pending 照等。
+ *   red → full-suite-red;unreadable → full-suite-unreadable(讀不到 ≠ 綠)。
+ *   rollup failed + 正式 PR 上 exact head 有一輪在跑 → full-suite-running(觸發全套取消掉的那一輪留下的紅列,見函式內註解)。
+ */
+export function fullSuiteStepStatus(rollup, fullSuite, { isDraft = false } = {}) {
+  const status = fullSuite?.status
+  // 觸發全套(草稿 → 正式)時,同一個 head 上還在跑的依改動那一輪被 concurrency 取消,它的 Verify(always())以紅收尾,
+  // 在全套那一輪的必過 job 開始之前一直是這個 head 上最新的那一列 → rollup 'failed'。正式 PR 上 exact head 有一輪還在跑
+  // 就等它(不合併、也不當紅了停);那一輪跑完,必過列換成它的結果,紅了照樣停。
+  if (rollup === 'failed' && status === 'running' && !isDraft) return 'full-suite-running'
+  if (rollup !== 'complete' && rollup !== 'pending') return rollup
+  if (status === undefined || status === 'not-needed' || status === 'green') return rollup
+  if (status === 'missing' || (status === 'running' && isDraft)) return 'full-suite-missing'
+  if (status === 'running') return rollup === 'complete' ? 'full-suite-running' : rollup
+  if (status === 'red') return 'full-suite-red'
+  return 'full-suite-unreadable'
+}
+
 export function buildFiveStepStatus(workflow, observation) {
   validateReleaseWorkflow(workflow)
   // 2026-09-21 M37 第十種形狀・位置 #2:**「這條分支的工作已經在 main 上」被當成「這條分支有一個
@@ -3147,7 +3250,11 @@ export function buildFiveStepStatus(workflow, observation) {
   // 資料一直都在 observation 裡(第 540 行就在算 mergeable),只是沒有人看它。
   // 「還沒有結果」與「結構上不會有結果」必須是兩種狀態。
   const conflicting = observation.pullRequest?.mergeable === 'CONFLICTING'
-  const prChecksRollup = prChecks === 'pending' && conflicting ? 'conflicting' : prChecks
+  const prChecksConflict = prChecks === 'pending' && conflicting ? 'conflicting' : prChecks
+  // BL-340:「必過的 Verify 綠」≠「全套綠」(草稿 PR 的 CI 依改動略過瀏覽器 job,Verify 照樣綠)。合併前 exact head 要有一次全套綠。
+  const prChecksRollup = pullRequestCoversHead && !contentOnMain
+    ? fullSuiteStepStatus(prChecksConflict, observation.fullSuite, { isDraft: observation.pullRequest?.isDraft === true })
+    : prChecksConflict
   // 2026-11-28 R100:版號有沒有升在**合併前**就判,fail-fast(不等 CI 跑完、不等合併後的 publish 才判 stale-version)。
   // 判法只有一份:classifyVersionBump(collectLiveObservation 讀回、release-self-audit 共用)。
   // 讀不到(versionBump 缺或 unresolved 但不是 not-bumped)= version-unverified,也不得當成通過(M37 第八種形狀)。
@@ -3296,6 +3403,10 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
   const headContentOnMain = typeof mainTree === 'string' && /^[a-f0-9]{40}$/.test(mainTree) && headTree === mainTree
   const pullRequestLookup = branch === defaultBranch ? { state: 'none', attempts: 0 } : lookupBranchPullRequest(repository, branch)
   const pullRequest = pullRequestLookup.state === 'found' ? withRequiredChecks(repository, pullRequestLookup.pullRequest) : null
+  // BL-340:合併前 exact head 要有一次全套綠。只有「開著、講的正是這個 head、內容還不在 main 上」的 PR 才讀;其餘寫 not-needed(欄位一律寫,缺 = 舊 fixture)
+  const fullSuite = pullRequest && pullRequest.state === 'OPEN' && pullRequest.headRefOid === headSha && !onProtectedMain && !headContentOnMain
+    ? readFullSuiteState(repository, headSha, workflow.automation.ciWorkflow.file)
+    : { status: 'not-needed', runId: null, detail: null }
   // 合併前判版號有沒有升(R100;合併後 —— 在 protected main 上、內容已是 main 的內容,或這個 head 的 PR 已 MERGED —— 由 publish 的 stale-version 管,這裡不重讀)
   const versionBump = onProtectedMain || headContentOnMain || prHeadMerged({ pullRequest, headSha })
     ? null
@@ -3353,6 +3464,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     pullRequestLookup: pullRequestLookup.state,
     pullRequestLookupDetail: pullRequestLookup.detail ?? null,
     pullRequestLookupAttempts: pullRequestLookup.attempts,
+    fullSuite,
     releaseConsent: readReleaseConsent({ branch, headSha: pullRequest?.headRefOid || headSha }),
     tagCommitSha,
     tagReadState: tagRead.state,
@@ -3582,7 +3694,8 @@ export function buildPullRequestCreateArgs(workflow, branch) {
   invariant(branch && branch !== workflow.automation.defaultBranch, 'a working branch is required to create a release PR')
   return [
     'pr', 'create', '--repo', workflow.automation.repository,
-    '--base', workflow.automation.defaultBranch, '--head', branch, '--fill',
+    // BL-340:開成草稿 —— 草稿 PR 的 CI 依改動選 job;合併前 release:auto 轉正式觸發全套(exact-head-full-ci-green)
+    '--base', workflow.automation.defaultBranch, '--head', branch, '--fill', '--draft',
   ]
 }
 
@@ -3676,6 +3789,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
   const openedConsumerPullRequests = new Set() // 只擋重複開 PR —— 與上面是**兩件事**
   let consumerOwnedFollowUpDeadline = null     // 五步完成之後才設;設了就代表發版已完成,不再丟「沒收斂」
   let pendingConsentOutcome = null             // 待綁定的同意(BL-228)每次 release:auto 只試綁一次
+  const fullSuiteTriggered = new Set()         // BL-340:每個 head 只觸發一次全套(草稿 → 正式);觸發後只等
   for (;;) {
     invariant(noWait || consumerOwnedFollowUpDeadline !== null || Date.now() <= deadline, 'release:auto did not converge within 45 minutes; live state is preserved and the command is safe to rerun')
     const observation = collectLiveObservation(workflow)
@@ -3727,7 +3841,22 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         continue
       }
       invariant(incomplete.status !== 'failed', `PR #${observation.pullRequest.number} has failed checks; remediate the same PR and rerun release:auto`)
+      // BL-340:合併前 exact head 一定要有一次全套綠(不是約定)。紅 / 讀不到 → 停;沒有 → 轉正式觸發全套(每個 head 每次 release:auto 一次)並等。
+      invariant(incomplete.status !== 'full-suite-red', `PR #${observation.pullRequest.number} 的 head ${observation.headSha} 全套 CI 紅了(${observation.fullSuite?.detail ?? ''})—— 不合併;修好推上去再跑 release:auto`)
+      invariant(incomplete.status !== 'full-suite-unreadable', `讀不到 PR #${observation.pullRequest.number} 的 head ${observation.headSha} 有沒有全套 CI 綠(${observation.fullSuite?.detail ?? ''})—— 讀不到 ≠ 綠,不合併;GitHub API 恢復後重跑 release:auto`)
+      if (incomplete.status === 'full-suite-missing' && !fullSuiteTriggered.has(observation.headSha)) {
+        fullSuiteTriggered.add(observation.headSha)
+        const number = `${observation.pullRequest.number}`
+        // 正式 PR 先轉回草稿再轉正式:ready_for_review 只在「草稿 → 正式」那一下觸發(ci.yml on.pull_request.types)
+        if (observation.pullRequest.isDraft !== true) gh(['pr', 'ready', number, '--repo', observation.repository, '--undo'])
+        gh(['pr', 'ready', number, '--repo', observation.repository])
+        console.log(JSON.stringify({ status: 'FULL_SUITE_TRIGGERED', pullRequest: observation.pullRequest.number, headSha: observation.headSha, why: observation.fullSuite?.detail ?? null }, null, 2))
+      }
       if (noWait) return report
+      if (incomplete.status === 'full-suite-missing' || incomplete.status === 'full-suite-running') {
+        sleep(30000)
+        continue
+      }
       if (observation.pullRequest.requiredChecks.length === 0) {
         sleep(2000)
         continue

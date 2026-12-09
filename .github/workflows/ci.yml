@@ -8,6 +8,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    # BL-340(2026-12-09):草稿轉正式(ready_for_review)也要跑 —— 草稿 PR 依改動選 job,轉正式那一次一律全套(ci-scope job);
+    # release:auto 合併前要 exact head 有一次全套綠,沒有就把 PR 轉正式觸發它(scripts/lib/ci-full-suite.mjs)。前三個是預設值,照列。
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +30,57 @@ defaults:
     shell: node scripts/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
+  # BL-340(2026-12-09):依改動選 job。PR 每推一次原本都跑全部 87 個 check(產品類瀏覽器約 76 個 / 約 871 機器分鐘),
+  # 只改待辦 JSON 也整套重跑。這個 job 用本機已在用的同一份對照(scripts/ci-steps-for-changes.mjs --scope;不另寫第二份)
+  # 算出這次要跑哪些瀏覽器 job(needs: ci-scope + if: contains(...run, '<自己>'));治理類 job 照舊每次都跑。
+  # 全套:push 到 main、手動、正式(非草稿)PR、草稿轉正式,以及改到分類不到的路徑 / 共用設定 / 選 job 的程式本身 / ci.yml 的 jobs 以外。
+  # 草稿 PR 的每個瀏覽器 job 跟「它自己上一次 success 的狀態」比(cache,verify job 每次都存);沒有可比的就跟 main 最新比。
+  # 必過的 Verify 逐個判:略過的必須正好是這裡點名的、結果是 skipped(印「依改動略過:理由」),其餘必須 success。
+  ci-scope:
+    name: CI scope(依改動選 job)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      run: ${{ steps.select.outputs.run }}
+      skip: ${{ steps.select.outputs.skip }}
+      mode: ${{ steps.select.outputs.mode }}
+      verified-head: ${{ steps.select.outputs.verified-head }}
+      verified-base: ${{ steps.select.outputs.verified-base }}
+      prior: ${{ steps.select.outputs.prior }}
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          # 要比上次驗過的 PR head / main(三份 diff)與共同祖先:要完整歷史
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Restore the last verified state of this PR
+        # 逐 job 記「上一次真的跑而且 success 的狀態」(verify job 每次都存;紅的拿掉、略過 / 取消的沿用)。只有草稿 PR 依它選,
+        # 正式 PR 也讀,好讓全套那一輪的結果接著記下去。key 故意不存在,只靠 restore-keys 取這個 PR 最新存的那一份
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: tmp/ci-verified
+          key: ci-verified-pr${{ github.event.pull_request.number }}-none
+          restore-keys: ci-verified-pr${{ github.event.pull_request.number }}-
+
+      - name: Select jobs for this change
+        id: select
+        env:
+          CI_SCOPE_EVENT: ${{ github.event_name }}
+          CI_SCOPE_DRAFT: ${{ github.event.pull_request.draft }}
+        run: node scripts/ci-steps-for-changes.mjs --scope --ci
+
   verify-static:
     name: Verify static(tsc + tests + build)
     runs-on: ubuntu-24.04
@@ -770,6 +824,8 @@ jobs:
     # 切法照那一輪的時間戳:第 a 格表格閘(單測 + data-table-invariants + 欄間線 + 捲軸可見 + 捲動成本,10–12 分;不需要參考建置)、
     # 第 b 格參考建置(main,3 分 21 秒)+ 快速捲動比值閘三步 + 列快取相依(9 分以上,被砍時還沒跑完)。估每格(含準備)慢機器 16–19 分。
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable')
     strategy:
       fail-fast: false
       matrix:
@@ -984,6 +1040,8 @@ jobs:
     name: Verify browser(DataTable pinned wheel ratio gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-pinned')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1095,6 +1153,8 @@ jobs:
     name: Verify browser(DataTable pixel baseline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-baseline')
     strategy:
       fail-fast: false
       matrix:
@@ -1191,6 +1251,8 @@ jobs:
     name: Verify browser(DataTable perception gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-perception')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1295,6 +1357,8 @@ jobs:
     name: Verify browser(virtual cursor + form validation control groups)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-control-groups')
     strategy:
       fail-fast: false
       matrix:
@@ -1385,6 +1449,8 @@ jobs:
     name: Verify browser(DataTable handles + dpr1 perception)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-handles')
     strategy:
       fail-fast: false
       matrix:
@@ -1518,6 +1584,8 @@ jobs:
     # 原因是同一天把快速捲動閘的 --runs 2→3、感知閘重跑上限 3→5 —— 是我自己加的工作量,不是機器變慢。
     # 逾時本身不構成品質訊號,砍掉的那次其實每一項判定都是綠的。
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-dpr2')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1615,6 +1683,8 @@ jobs:
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-searchable-fields')
     strategy:
       fail-fast: false
       matrix:
@@ -1698,6 +1768,8 @@ jobs:
     name: Verify browser(searchable menu focus)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-searchable-menu-focus')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1760,6 +1832,8 @@ jobs:
     name: Verify browser(TreeView keyboard + step navigation + toast placement)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-tree-navigation')
     strategy:
       fail-fast: false
       matrix:
@@ -1863,6 +1937,8 @@ jobs:
     # 2026-11-28 再拆成兩格 matrix(拆平行、不調高上限;job id 不變,verify 的 needs 照舊等兩格都成功):protected main 66c5139c 這一 job 21.8 分(上限 87%),
     # 同族的 verify-browser-layout 在 PR #178 撞滿 25 分被取消。第 a 格跑 Dialog 高 / 寬、浮層高度上限、hover 配色,第 b 格跑其餘。
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-overlay')
     strategy:
       fail-fast: false
       matrix:
@@ -1981,6 +2057,8 @@ jobs:
     name: Verify browser(overlay nested dismiss)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-nested-dismiss')
     strategy:
       fail-fast: false
       matrix:
@@ -2063,6 +2141,8 @@ jobs:
     # escape-and-focus 192 秒;CI 再加安裝與 Chromium 約 3 分 —— 15 分只剩約 30% 餘裕,而逾時在 GitHub 上是 cancelled、沒有裁決(見 verify-browser-interaction 檔頭)。
     # 每支另有 600 秒上限(--gate-timeout),一支掛住只紅那一支、不拖到 job 逾時。
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-range-latest')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2117,6 +2197,8 @@ jobs:
     # 一趟完整判定,紅就是產品裁決,同 data-table-click-outside),並搬到同主題、最輕的 verify-browser-calendar-month 第 0/3 片(同兩輪該片
     # 344 / 376 秒);本格剩約 500 秒。
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-interaction')
     strategy:
       fail-fast: false
       matrix:
@@ -2208,6 +2290,8 @@ jobs:
     name: Verify browser(focus, drag, date picker and link input gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-focus-inputs')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2327,6 +2411,8 @@ jobs:
     name: Verify browser(field, dialog and steps gates + changed-component visual audit)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-field-dialog-steps')
     strategy:
       fail-fast: false
       matrix:
@@ -2438,6 +2524,8 @@ jobs:
     name: Verify browser(layout spacing and density gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-layout')
     strategy:
       fail-fast: false
       matrix:
@@ -2566,6 +2654,8 @@ jobs:
     name: Verify browser(horizontal overflow reveal-selected gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-horizontal-overflow')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2616,6 +2706,8 @@ jobs:
     name: Verify browser(DatePicker range active-end underline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datepicker-range-underline')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2671,6 +2763,8 @@ jobs:
     name: Verify browser(calendar month skeleton gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-calendar-month')
     strategy:
       fail-fast: false
       matrix:
@@ -2784,6 +2878,8 @@ jobs:
     name: Verify browser(sidebar menu keyboard + field open border control group)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-sidebar-keyboard')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2849,6 +2945,8 @@ jobs:
     name: Verify browser(agent demo + toolbar + detached anchor)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-agent')
     strategy:
       fail-fast: false
       matrix:
@@ -2925,6 +3023,8 @@ jobs:
     name: Verify browser(docs race + virtual cursor + devmode)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-cursor')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2988,6 +3088,8 @@ jobs:
     name: Verify browser(product film skill real capture + media self-tests)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-film')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅(capture.cjs 起不了瀏覽器直接 exit 1,不會印成略過)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3148,6 +3250,8 @@ jobs:
     name: Verify browser(DS-wide story sweeps)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-sweeps')
     strategy:
       fail-fast: false
       matrix:
@@ -3209,6 +3313,8 @@ jobs:
     name: Verify browser(doc heading inventory sweep)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-doc-headings')
     strategy:
       fail-fast: false
       matrix:
@@ -3276,6 +3382,8 @@ jobs:
     name: Verify browser(layout body edges sweep)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-layout-edges')
     strategy:
       fail-fast: false
       matrix:
@@ -3335,6 +3443,8 @@ jobs:
     name: Verify browser(overlay list rows)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-overlay-rows')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3386,6 +3496,8 @@ jobs:
     name: Verify browser(overlay list rows control group)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-overlay-rows-control')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3438,6 +3550,8 @@ jobs:
     name: Verify browser(multi-select footer)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-select-all')
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3498,6 +3612,8 @@ jobs:
     name: Verify browser(escape and focus contract control group)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-escape-focus-control')
     # 2026-10-21(r1b fields F1 / N1):契約加了 B-leave-blank / -next / -tab / N-esc-tab(五種彈出型欄位 + 一般 Popover,每個突變都要走一遍),
     # 本機同負載成對量測整趟 1059 → 1467 秒(且後段單跑、低估),照比例 CI 這一步 835 秒(a6390356)→ 約 1170–1250 秒,加準備 ~125 秒 = 上限的 86–92%。
     # 照 G10 的做法拆平行、不調高上限:同一個 job 開兩格 matrix,各跑一半突變(--shard,腳本檔頭);覆蓋率改由腳本靜態驗(每條契約列都在某個突變的 expectRed)。
@@ -3572,6 +3688,8 @@ jobs:
     name: Verify browser(field edges + combobox single path + field open border)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-field-edges')
     strategy:
       fail-fast: false
       matrix:
@@ -3677,6 +3795,8 @@ jobs:
     name: Verify browser(overlay footer gutter)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-footer-gutter')
     strategy:
       fail-fast: false
       matrix:
@@ -3753,6 +3873,8 @@ jobs:
     name: Verify browser(a11y axe baseline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-a11y')
     strategy:
       fail-fast: false
       matrix:
@@ -3816,62 +3938,74 @@ jobs:
     # 治理檢查 249 秒 + 安裝與 build,已無餘裕)。`if: always()` + 明確檢查每個上游的 result 是必要的:
     # GitHub 把 skipped 的 required check 當通過,上游紅了若讓本 job 被 skip 就等於沒閘(同 reconcile-github
     # 對 publish-app-verdict 的要求)。
+    #
+    # BL-340(2026-12-09):依改動選 job 之後,被略過的上游結果是 skipped。判定改由 scripts/ci-steps-for-changes.mjs --fan-in 逐個判
+    #(toJSON(needs) 整包給它,漏不掉任何一個上游):ci-scope 必須 success;在它點名「依改動略過」清單的 job 必須正好是 skipped
+    #(印「依改動略過:理由」與 ::notice),其餘每個上游必須 success —— 沒被點名卻 skipped = 紅,不是名字在就算過。
+    # 每次都把「哪個 job 在哪個 PR head 併哪個 main 上真的 success」存成 cache,給同一個 PR 下一次推送的 ci-scope 逐 job 比(只有 pull_request)。
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # 這個 job 不簽出 repo(只讀 needs 結果),註解 shell 的腳本不存在 → 退回原本的 bash(檔頭 defaults 註解)
-    defaults:
-      run:
-        shell: bash -eo pipefail {0}
-    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [ci-scope, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+
       - name: Every verify job must have succeeded
         env:
-          STATIC: ${{ needs.verify-static.result }}
-          BROWSER_DT: ${{ needs.verify-browser-datatable.result }}
-          BROWSER_DT_PINNED: ${{ needs.verify-browser-datatable-pinned.result }}
-          BROWSER_DT_BASELINE: ${{ needs.verify-browser-datatable-baseline.result }}
-          BROWSER_DT3: ${{ needs.verify-browser-datatable-perception.result }}
-          BROWSER_DT2: ${{ needs.verify-browser-datatable-dpr2.result }}
-          BROWSER_SEARCH_FIELDS: ${{ needs.verify-browser-searchable-fields.result }}
-          BROWSER_TREE_NAV: ${{ needs.verify-browser-tree-navigation.result }}
-          BROWSER_UI: ${{ needs.verify-browser-interaction.result }}
-          BROWSER_FOCUS_INPUTS: ${{ needs.verify-browser-focus-inputs.result }}
-          BROWSER_OVERLAY: ${{ needs.verify-browser-overlay.result }}
-          BROWSER_AGENT: ${{ needs.verify-browser-agent.result }}
-          BROWSER_SWEEPS: ${{ needs.verify-browser-sweeps.result }}
-          BROWSER_DOC_HEADINGS: ${{ needs.verify-browser-doc-headings.result }}
-          BROWSER_LAYOUT_EDGES: ${{ needs.verify-browser-layout-edges.result }}
-          BROWSER_SELECT_ALL: ${{ needs.verify-browser-select-all.result }}
-          BROWSER_FIELD_EDGES: ${{ needs.verify-browser-field-edges.result }}
-          BROWSER_OVERLAY_ROWS: ${{ needs.verify-browser-overlay-rows.result }}
-          BROWSER_OVERLAY_ROWS_CONTROL: ${{ needs.verify-browser-overlay-rows-control.result }}
-          BROWSER_DT_HANDLES: ${{ needs.verify-browser-datatable-handles.result }}
-          BROWSER_CONTROL_GROUPS: ${{ needs.verify-browser-control-groups.result }}
-          BROWSER_SEARCH_MENU_FOCUS: ${{ needs.verify-browser-searchable-menu-focus.result }}
-          BROWSER_FIELD_DIALOG_STEPS: ${{ needs.verify-browser-field-dialog-steps.result }}
-          BROWSER_CURSOR: ${{ needs.verify-browser-cursor.result }}
-          BROWSER_ESCAPE_FOCUS_CONTROL: ${{ needs.verify-browser-escape-focus-control.result }}
-          BROWSER_FOOTER_GUTTER: ${{ needs.verify-browser-footer-gutter.result }}
-          BROWSER_A11Y: ${{ needs.verify-browser-a11y.result }}
-          BROWSER_NESTED_DISMISS: ${{ needs.verify-browser-nested-dismiss.result }}
-          BROWSER_RANGE_LATEST: ${{ needs.verify-browser-range-latest.result }}
-          BROWSER_SIDEBAR_KEYBOARD: ${{ needs.verify-browser-sidebar-keyboard.result }}
-          BROWSER_LAYOUT: ${{ needs.verify-browser-layout.result }}
-          BROWSER_HORIZONTAL_OVERFLOW: ${{ needs.verify-browser-horizontal-overflow.result }}
-          BROWSER_DATEPICKER_RANGE_UNDERLINE: ${{ needs.verify-browser-datepicker-range-underline.result }}
-          BROWSER_CALENDAR_MONTH: ${{ needs.verify-browser-calendar-month.result }}
-          BROWSER_FILM: ${{ needs.verify-browser-film.result }}
-          HOOKS_LINUX: ${{ needs.hooks-linux.result }}
-          HOOKS_CI_REPLAY: ${{ needs.hooks-ci-replay.result }}
-          GOV_CONTROL_PLANE: ${{ needs.governance-control-plane.result }}
-          CONTAINER_CLOSED_GIT: ${{ needs.container-closed-git.result }}
-          FRESH_CONSUMER: ${{ needs.verify-fresh-consumer.result }}
-          NIGHTLY_HARNESS: ${{ needs.verify-nightly-harness-for-changes.result }}
-        run: |
-          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-baseline=$BROWSER_DT_BASELINE verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH verify-browser-film=$BROWSER_FILM hooks-linux=$HOOKS_LINUX hooks-ci-replay=$HOOKS_CI_REPLAY governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER verify-nightly-harness-for-changes=$NIGHTLY_HARNESS"
-          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT_BASELINE" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$BROWSER_FILM" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$HOOKS_CI_REPLAY" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ] && [ "$NIGHTLY_HARNESS" = success ]
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci-steps-for-changes.mjs --fan-in
+
+      - name: Remember the verified state for the next push of this PR
+        # 整體紅了也存:標記只記這一輪真的 success 的 job(紅的拿掉),下一次推送它們才可能依改動略過
+        if: always() && github.event_name == 'pull_request' && needs.ci-scope.outputs.verified-head != ''
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: tmp/ci-verified
+          key: ci-verified-pr${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  full-suite:
+    # BL-340 選項 B(2026-12-09;user 授權「可以」—— 協調者問「我就照 B 改 GitHub 的合併保護設定，改完讀回確認」):第二個必過檢查,
+    # 只有全套那一輪才會出現必過的名字而且綠。為什麼要它:草稿 PR 依改動選 job 之後,Verify 綠 ≠ 全套綠;轉正式後全套那一輪的必過 job
+    # 要等約 35–40 分鐘才建立(run 48017343495 實測),這段時間 exact head 上最新的 Verify 是上一輪依改動的綠 —— 網頁手動合併會被放行;
+    # 轉正式後重跑草稿時期的舊 run(沿用原事件 payload,draft = true)也會造出新的依改動綠。這兩個空窗由這個 job 關:
+    #   名字依 ci-scope 的 mode 分流(運算式與兩個名字只住 scripts/lib/ci-full-suite.mjs;ci-workflow-scope 測試逐字斷言):
+    #   selective(草稿依改動那一輪)→「依改動那一輪,不是全套」,必過的 context 在那一輪根本不存在(GitHub 顯示 Expected;草稿本來就不能合併);
+    #   其餘(full,或 ci-scope 紅、mode 是空字串)→ 必過的名字。
+    # `if: always()`(不能讓它 skipped:GitHub 把 skipped 的必過檢查當通過);needs = verify 的全部上游 + verify,判定直接看每一個上游真的
+    # success(scripts/ci-steps-for-changes.mjs --full-suite,fullSuiteVerdict),不只信 verify 的結論。依改動那一輪 exit 0、只印說明 ——
+    # 紅了會在每個草稿留紅 X,release:auto 的 rollup 也會看到紅而停。
+    # 必過 context 由 infra/governance/desired/github.json(design-system-authority requiredChecks)經 reconcile 寫進 ruleset fleet/verified-main;
+    # release:auto 合併前 exact head 全套綠仍由 scripts/lib/ci-full-suite.mjs classifyFullSuite 判(兩層各自擋)。步驟名被 release-orchestrator 的
+    # MAIN_CI_FULL_SUITE_STEP 與 ci-instrument-rerun.yml 的 FULL_SUITE_JOB 釘住。
+    name: ${{ needs.ci-scope.outputs.mode == 'selective' && 'Full suite(依改動那一輪,不是全套)' || 'Full suite(合併前 exact head 全套)' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: [verify, ci-scope, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    if: always()
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+
+      - name: Every job of the full suite must have succeeded
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci-steps-for-changes.mjs --full-suite
 
   verify-fresh-consumer:
     # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」;

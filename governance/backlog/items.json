@@ -9509,7 +9509,7 @@
       "id": "BL-340",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "rootCause": "pr-ci-runs-full-suite-for-any-change",
       "valueGate": "③",
       "title": "PR CI 不論改了什麼都跑全套 89–90 個 job(產品類瀏覽器檢查約 76 個、約 871 機器分鐘):161 收尾只改待辦 JSON 的提交(1fc18be7、48a360de)也整套重跑,每次多等約 35 分鐘、runner 排隊(48a360de 推上去時 46 個 queued)",
@@ -9517,9 +9517,19 @@
       "evidence": [
         "user 2026-12-07「好奇ds有那麼多ci是合理的嗎？主因是因為AI無法時時刻刻都按照規範所以才需要每個規則都有機械閘才能確保產出？」",
         "check-runs:f3525712 90 個(產品類 76 / 約 871 機器分鐘;治理類約 14 / 約 42 機器分鐘);1fc18be7(只改待辦)90 個、48a360de(只改待辦)89 個",
-        "2026-12-08 valueGate recordOnly → ③(BL-341 規劃 2.D:BL-341 title 把「CI 全套重跑」列為 user 追問才查出的不合理處);先量由 BL-338 的帳提供,排在它之後"
+        "2026-12-08 valueGate recordOnly → ③(BL-341 規劃 2.D:BL-341 title 把「CI 全套重跑」列為 user 追問才查出的不合理處);先量由 BL-338 的帳提供,排在它之後",
+        "0.1.0-beta.162 ci340b 包(wip/ci340b)修規格核對兩條必修。R1(改壞既有):「全套綠」原本把提示性的 verify-authority-candidate 也算必須 success(run 結論 success、每個 job success),0.1.0-beta.161 實際合併的 head c7c5bf05(run 47834495417,只有它紅)在新規則下判紅、release:auto 會自鎖。改成:「全套」= ci.yml 展開的每個 job 都在、都跑了(不准 skipped);「綠」= 餵進必過檢查的那一組(verify、full-suite 與它們 needs 的閉包,scripts/lib/ci-full-suite.mjs expectedCiJobNames 的 gating)全 success,其餘 job 要跑過、結論不擋;「紅」= 最新完成、沒被取消的那一輪必過那一組有紅;readFullSuiteState 改讀完成且沒被取消的 run(不再只讀結論 success 的)。真實資料探針(只 GET):c7c5bf05 → green(run 47834495417,84 個 job 都跑了、必過那一組 83 個全 success)、de152c41 → green(run 48017343495,87 個 job、必過那一組 86 個);弄壞一次(authority candidate 放回必綠那一組)→ 判紅並指名它(infra/governance/test/release-workflow.test.mjs「BL-340」(2之二))。R2(內容不實):v14 證據檔第 3 節「淨省至少 6,530」改成兩種算法並列(照全套 6,530 / 照實花 5,423 − 2 × 878 = 3,667,輪數以實際觸發次數為準),「唯一漏看」加限定「在被略過的 job 有跑完的那幾輪裡」並寫明第 3–7、15 列有 47–83 個 job 被取消;ci340 草稿與 ci340-impl.md 同一句一起改。",
+        "選項 B(user 2026-12-09 授權)本機部分做完:ci.yml 新增 full-suite job —— name 依 ci-scope 的 mode 分流(selective →「Full suite(依改動那一輪,不是全套)」,其餘含 ci-scope 紅的空字串 →「Full suite(合併前 exact head 全套)」= 第二個必過 context)、if: always()(skipped 的必過檢查 GitHub 當通過)、needs = verify 的全部上游 + verify,判定 scripts/ci-steps-for-changes.mjs --full-suite(fullSuiteVerdict:ci-scope success、mode = full、skip 空、每個上游 success;selective exit 0 只印說明)。名字只住 scripts/lib/ci-full-suite.mjs(FULL_SUITE_CHECK_NAME / fullSuiteNameExpression),ci.yml 運算式、desired context、release-orchestrator 讀的展開名、ci-instrument-rerun.yml 的 FULL_SUITE_JOB 由 infra/governance/test/ci-workflow-scope.test.mjs 斷言同一字串、跨 workflow 唯一。release-orchestrator:gh-shim pr checks --required 對缺席的必過 context 補 expected / pending 列(缺席 ≠ 通過);觸發全套取消掉的那一輪留下的紅 Verify,正式 PR 上有一輪在跑時判 full-suite-running(等,不當紅了停);讀回另核「必過名字綠的那一輪必過那一組不得有 skipped」(名字分流壞了 → red);main 自動重跑與 ci-instrument-rerun 把 Full suite 也當 fan-in。治理:infra/governance/desired/github.json design-system-authority requiredChecks 加第二筆(欄位照 Verify)、model-validation 與 schema 改成恰好 {Verify, Full suite};5 個 workflow 身分綁定照 governance:workflow-identities:propose → apply-reviewed 更新(提案 digest a185f9a5…);reconcile workflowPreflight 加結構檢查 requiredContextProducerFailures(產生必過 context 的 job 唯一、有 needs 必 always()、名字運算式只准那一種分流 —— 取代認不得草稿條件的 skip 正則,規格核對 S3)。兩面對照:test-ci-steps-for-changes.mjs 全套必過檢查判定表 + CLI;ci-workflow-scope.test.mjs 求值器代 mode = full / selective / '' 三格,名字對調、改成 != full、拿掉 always() 都指名紅;release-workflow.test.mjs 草稿缺席 → full-suite-missing、修前不補列的對照組走到 merge;reconcile-github.test.mjs 結構檢查判定表;model-validation.test.mjs 拿掉 / 改名 Full suite 都紅。GitHub 寫入(ruleset 19814669 加第二個 required check)未做,順序與指令在 ci340b-impl.md「協調者要執行的外部寫入」。",
+        "0.1.0-beta.162 ci340b 規格核對(work-process 第 2 點;沒參與實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/ci340b 8e161ab9;不是 independent review):上一輪必修 R1 / R2 都照方向修好 —— R1:真實 head 探針(只 GET)c7c5bf05 → green(只有提示性 verify-authority-candidate 紅,寫明不擋)、de152c41 → green;判定表含「真實形狀 → green」「authority candidate skipped → missing」兩格;把必過那一組改回全部名字(弄壞一次)→ release-workflow 測試指名紅。R2:v14 證據檔第 3 節、ci340 草稿 evidence 第 2 條、ci340-impl.md 第 61 行與交棒 5 三處數字與限定一致(6,530 / 3,667 / 47–83)。選項 B 安全面:ci.yml full-suite job 名字依 ci-scope mode 分流、if: always()、needs = verify 與它的 42 個上游(只缺提示性的 verify-authority-candidate);--full-suite 要 ci-scope success、mode = full、skip 空、每個上游 success;release:auto 對缺席的必過 context 補 expected 列。草稿轉正式、重跑(含重跑草稿時期的舊 run)、force push、cache 命中、ci-scope 失敗、讀不到 check-runs 都不會產生必過名字的綠或讓 release:auto 放行;另弄壞 6 處(撤 R1、--full-suite 把 skipped 當過、不檢查 skip 清單、名字運算式導錯、needs 少一個瀏覽器 job、讀回不核名字分流)都由測試指名紅。外部寫入:用 live GET(ruleset 19814669)離線組 PUT 本體 = 原樣只多 {Full suite, 15368} 一筆、回退本體 = 原樣全部可寫欄位;模擬 PUT 之後的 reconcile plan(只 GET)required checks 與 desired 相同,剩下的差異只有既有的 do_not_enforce_on_create、require_extra_approval_for_unattributed_changes 兩欄(用 origin/main 的 desired 與程式跑一次也是這兩欄)。reconcile --apply 被既有條件擋屬實(producer 只認 pull_request 事件、三個 repo applyAuthorization 都是 null),改走「以 live 為底只加一筆」的直接 PUT 合理,沒有繞過正在運作的防線。必修 1 條(內容不實):v14 證據檔第 18 行寫 ruleset「用 reconcile 加上」,與同包建議的直接 PUT 不符。"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7",
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "可以",
+          "ref": "0.1.0-beta.162 對話;協調者問「回「可以」:我就照 B 改 GitHub 的合併保護設定，改完讀回確認。」,B = notes/b162/reports/ci340-impl.md「待 user」第 1 點(再加一個必過檢查,只有全套那一輪才會綠;依改動那一輪不得呈現成綠;release-orchestrator 認得「草稿上它不綠 = 還沒觸發全套」;ruleset 19814669 的 required checks、infra/governance/desired/github.json 與 reconcile 跟著改)"
+        }
+      ]
     },
     {
       "id": "BL-341",
