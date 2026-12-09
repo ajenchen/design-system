@@ -1146,7 +1146,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 - **接得上 DS 既有的規則**:確認用 Dialog(`../../components/Dialog/dialog.spec.md`「何時用」:「**破壞性動作確認**：刪除、離開不儲存、登出多個裝置」;同檔「禁止事項」:二次確認可以疊在開著的對話框上;後果句怎麼寫、怎麼讓讀屏念到,見同檔「A11y 預設」),不用 Toast(`../../components/Toast/toast.spec.md`「禁止事項」:「強制 CTA（付款、確認刪除）用 Dialog」)。
 - **外部對照**(2026-12-09 讀):GitHub 把外部協作者移出一個 repo,按了移除還要再按一次確認 ——「To confirm, click Remove access.」(<https://github.com/github/docs/blob/5819d9914e6632f7b7d208ce02cdbf0f8424cf0e/content/organizations/managing-user-access-to-your-organizations-repositories/managing-outside-collaborators/removing-an-outside-collaborator-from-an-organization-repository.md#L57>);Google 雲端硬碟的分享對話框走另一條路,移除先記著、按儲存才生效 ——「Select Remove access.」「Click Save.」(<https://support.google.com/drive/answer/2494893?hl=en>「Stop sharing」)。兩家各對到上表一列。
 - **焦點**:先確認的那一種,`focusAfterCollectionRemoval` 在確認框的「移除」鈕按下時呼叫(「頁面列表」屬性表「列尾移除」那一列:「從列上 ⋯ 選單 / 確認框移除也在那一下呼叫」)。
-- **範例還沒照這一條做**:`Patterns/Item Anatomy`「列尾移除後的焦點」的分享名單是當下就生效的那一種,目前還是按 × 直接移除,還沒改;改的時候連同確認框一起做(待辦已登記)。
+- **範例還沒照這一條做**(兩則,都是當下就生效的那一種,都還沒改,待辦已登記):① `Patterns/Item Anatomy`「列尾移除後的焦點」的分享名單,按 × 直接移除;改的時候連同確認框一起做。② 同頁「列後面的三個位置」第二段的成員名單,按 × 直接跳「已將…移出」的通知,沒有確認框。
 
 ---
 
