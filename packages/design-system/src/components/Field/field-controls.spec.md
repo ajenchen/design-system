@@ -7,7 +7,7 @@ traits:
   - isStructural
 ---
 
-
+<!-- @size-budget-allow: 2026-12-09 dptype 加「點欄位開關浮層、清除 ×、打開時焦點去哪」(Field 家族五個浮層欄位的點擊 / 清除 / 開啟焦點規則唯一住所,14 份元件規格指回本段名)後手寫量 518 行,超過一般 spec 過渡上限 500。拆檔要連動 14 份規格的段名指標與閘的 @implements 錨點,另開待辦(dptype 共用檔草稿 BL-NEW-2)拆出後拿掉本行。 -->
 # Field Controls 設計原則
 
 > **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
