@@ -1830,6 +1830,46 @@
       "key": "stories|design-system-components-empty-設計規格--scenario-matrix",
       "change": "BL-357",
       "reason": "【BL-357】Empty 說明頁「常見場景」(empty.anatomy.stories.tsx:161 ScenarioMatrix;fa6856b2,合回 pkg/b162 47be2386)照 empty.spec.md「垂直定位(DS 擺,消費端不寫上下 class)」改示範寫法:①「Table 空資料」由手寫的有框盒(border + p-8)裡放 <Empty className=\"py-12\"> 模擬表格,改成真的 DataTable(orderColumns 4 欄、資料 0 筆、emptyState=\"還沒有訂單\",表格自己擺空狀態)—— 閘量到的就是這張表:表 0 → 1(基準這則沒有表格,所以只比得出表數);②「Page section 初次引導」拿掉示範框(border + p-8),改 <Empty placement=\"page\">:Empty 上下內距 0 → 96(2 × --layout-space-bottom)、1342×167 → 1408×359;兩則標題下各多一行說明。實量(合併基底 84eb821f 建置 → f3df2523 建置,同一台機器,1440×900,第 3/6 片):相同 51、有變 1(只有這一則)、無表 90、量不到 0;49da24eb 建置的這則截圖與 84eb821f 的逐位元相同(empty 合回前沒變過)。CI:PR #190 @ a777ce0e verify-browser-datatable-baseline 第 3/6 片指名這一則「沒宣告卻有變」"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open",
+      "change": "BL-215(7b852003)",
+      "reason": "【BL-215】7b852003(合回 ab59e744 wip/bl215fix)並存遮罩挖洞改用 mask-image、不再用 clip-path(overlay-coexistence.ts:293 maskStyle、:304 maskHitLayer):有洞的遮罩 style 由 clip-path: path(evenodd, …) 改成 mask-image / mask-position / mask-size / mask-repeat / mask-composite + pointer-events: none,遮罩裡多一張不畫像素的命中層 <svg data-coexistence-mask-hit>(+ 一條 path);沒有洞的遮罩不再寫 clip-path: none(style 變空)。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):閘計 元素 644、幾何 0、class 0、style 2、像素 0;style 2 = 對話框遮罩與一條 1406×48 的旁條各少了 clip-path: none,其他元素逐一相同"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
+      "change": "BL-215(7b852003)",
+      "reason": "【BL-215】7b852003(合回 ab59e744 wip/bl215fix)並存遮罩挖洞改用 mask-image、不再用 clip-path(overlay-coexistence.ts:293 maskStyle、:304 maskHitLayer):有洞的遮罩 style 由 clip-path: path(evenodd, …) 改成 mask-image / mask-position / mask-size / mask-repeat / mask-composite + pointer-events: none,遮罩裡多一張不畫像素的命中層 <svg data-coexistence-mask-hit>(+ 一條 path);沒有洞的遮罩不再寫 clip-path: none(style 變空)。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):閘計 元素 676 → 680、幾何 527、class 424、style 227、像素 0;按標籤 / class / 路徑對齊後 676 個全對上、多 4 個 = 兩份遮罩各一張命中層 svg(17,110 900×773)+ path,對上的差異只有兩份遮罩 clip-path path → mask-image(洞在 500px、400×773)與兩條 900×48 旁條少了 clip-path: none —— 其餘計數是插入後逐索引錯位"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
+      "change": "BL-215(7b852003)",
+      "reason": "【BL-215】7b852003(合回 ab59e744 wip/bl215fix)並存遮罩挖洞改用 mask-image、不再用 clip-path(overlay-coexistence.ts:293 maskStyle、:304 maskHitLayer):有洞的遮罩 style 由 clip-path: path(evenodd, …) 改成 mask-image / mask-position / mask-size / mask-repeat / mask-composite + pointer-events: none,遮罩裡多一張不畫像素的命中層 <svg data-coexistence-mask-hit>(+ 一條 path);沒有洞的遮罩不再寫 clip-path: none(style 變空)。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):閘計 元素 669、幾何 0、class 0、style 2、像素 0;style 2 = 對話框遮罩與一條 48×821 的旁條各少了 clip-path: none,其他元素逐一相同"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
+      "change": "BL-215(7b852003)",
+      "reason": "【BL-215】7b852003(合回 ab59e744 wip/bl215fix)並存遮罩挖洞改用 mask-image、不再用 clip-path(overlay-coexistence.ts:293 maskStyle、:304 maskHitLayer):有洞的遮罩 style 由 clip-path: path(evenodd, …) 改成 mask-image / mask-position / mask-size / mask-repeat / mask-composite + pointer-events: none,遮罩裡多一張不畫像素的命中層 <svg data-coexistence-mask-hit>(+ 一條 path);沒有洞的遮罩不再寫 clip-path: none(style 變空)。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):閘計 元素 672 → 676、幾何 498、class 397、style 216、像素 0;對齊後 672 個全對上、多 4 個 = 兩份遮罩各一張命中層 svg(65,62 852×821)+ path,對上的差異只有兩份遮罩 clip-path path → mask-image(洞在 452px、400×821)與兩條 48×821 旁條少了 clip-path: none —— 其餘計數是插入後逐索引錯位"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-agent-overlay",
+      "change": "BL-215(7b852003)",
+      "reason": "【BL-215】7b852003(合回 ab59e744 wip/bl215fix)並存遮罩挖洞改用 mask-image、不再用 clip-path(overlay-coexistence.ts:293 maskStyle、:304 maskHitLayer):有洞的遮罩 style 由 clip-path: path(evenodd, …) 改成 mask-image / mask-position / mask-size / mask-repeat / mask-composite + pointer-events: none,遮罩裡多一張不畫像素的命中層 <svg data-coexistence-mask-hit>(+ 一條 path);沒有洞的遮罩不再寫 clip-path: none(style 變空)。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):閘計 元素 565 → 567、幾何 69、class 53、style 18、像素 0;對齊後 565 個全對上、多 2 個 = 命中層 svg(17,62 900×821)+ path,對上的差異只有遮罩 clip-path path → mask-image(洞在 500px、400×821)—— 其餘計數是插入後逐索引錯位"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--agent-overlay",
+      "change": "BL-215(7b852003)",
+      "reason": "【BL-215】7b852003(合回 ab59e744 wip/bl215fix)並存遮罩挖洞改用 mask-image、不再用 clip-path(overlay-coexistence.ts:293 maskStyle、:304 maskHitLayer):有洞的遮罩 style 由 clip-path: path(evenodd, …) 改成 mask-image / mask-position / mask-size / mask-repeat / mask-composite + pointer-events: none,遮罩裡多一張不畫像素的命中層 <svg data-coexistence-mask-hit>(+ 一條 path);沒有洞的遮罩不再寫 clip-path: none(style 變空)。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):閘計 元素 590 → 592、幾何 66、class 50、style 18、像素 0;對齊後 590 個全對上、多 2 個 = 命中層 svg(17,62 1100×821)+ path,對上的差異只有遮罩 clip-path path → mask-image(洞在 700px、400×821)—— 其餘計數是插入後逐索引錯位"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--unsaved-changes-guard",
+      "change": "BL-215(7b852003)",
+      "reason": "【BL-215】7b852003(合回 ab59e744 wip/bl215fix)並存遮罩挖洞改用 mask-image、不再用 clip-path(overlay-coexistence.ts:293 maskStyle、:304 maskHitLayer):有洞的遮罩 style 由 clip-path: path(evenodd, …) 改成 mask-image / mask-position / mask-size / mask-repeat / mask-composite + pointer-events: none,遮罩裡多一張不畫像素的命中層 <svg data-coexistence-mask-hit>(+ 一條 path);沒有洞的遮罩不再寫 clip-path: none(style 變空)。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):閘計 元素 458、幾何 0、class 0、style 1、像素 0;style 1 = 確認框的並存遮罩(fixed inset-0 z-30 bg-overlay,data-coexistence-mask)少了 clip-path: none,其他元素逐一相同"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-header",
+      "change": "漂移包 6 L-39(f077c5b5)",
+      "reason": "【漂移包 6 L-39】f077c5b5(合回 df59bcd5 wip/drift6,合回訊息寫「畫面不變」)AccountMenu 觸發鈕不再寫 size-6、改讀 CHROME_HEADER_AVATAR_PX(chrome-header-avatar.ts:9 = 24)寫成 inline style(account-menu.tsx:149–150)。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):閘計 元素 502、幾何 0、class 1、style 1、像素 0;class 1 = 觸發鈕 class 少了 size-6,style 1 = 同一顆多了 width: 24px; height: 24px;位置大小兩邊都是 1400,11.5 24×24,其他元素逐一相同"
     }
   ],
   "rewrites": [
@@ -1874,6 +1914,27 @@
       "replacement": "",
       "change": "0.1.0-beta.161 BL-233 浮層跟著錨點藏 / 顯(ANCHOR_VISIBILITY_CLASS)",
       "reason": "ebdbdb5d(BL-233 依賴升版回歸 D5)在 Popover / Tooltip / HoverCard / DropdownMenu 的浮層外殼加 ANCHOR_VISIBILITY_CLASS(lib/overlay-anchor-visibility.ts:29–30;popover.tsx:435):只在浮層帶 data-anchor-hidden / data-anchor-shown 時才生效,靜止畫面不變。比 class 前把候選多出的這四個 class 拿掉。2026-12-07 本機六片沒宣告卻有變 58 則裡的 1 則(tokens layoutspace paginated-table-popover-probe):幾何 0、style 0、像素 0,class 差 1 處,逐元素比只多這四個 class"
+    },
+    {
+      "attr": "class",
+      "pattern": "\\[--item-prefix-block-scanning:calc\\(1lh\\+var\\(--item-gap-label-desc-scanning\\)\\+var\\(--font-caption-size\\)\\*1\\.3\\)\\] \\[--item-prefix-block-scanning-lg:calc\\(1lh\\+var\\(--item-gap-label-desc-scanning-lg\\)\\+var\\(--font-body-size\\)\\*1\\.3\\)\\] \\[--item-prefix-block-reading:calc\\(1lh\\+var\\(--item-gap-label-desc-reading\\)\\+var\\(--font-body-size\\)\\*1\\.5\\)\\] \\[--item-prefix-block-reading-lg:calc\\(1lh\\+var\\(--item-gap-label-desc-reading-lg\\)\\+var\\(--font-body-size\\)\\*1\\.5\\)\\] h-\\[1lh\\] \\[\\[data-prefix-align=block\\]~\\[data-item-desc=scanning\\]~&\\]:h-\\[var\\(--item-prefix-block-scanning\\)\\] \\[\\[data-prefix-align=block\\]~\\[data-item-desc=scanning-lg\\]~&\\]:h-\\[var\\(--item-prefix-block-scanning-lg\\)\\] \\[\\[data-prefix-align=block\\]~\\[data-item-desc=reading\\]~&\\]:h-\\[var\\(--item-prefix-block-reading\\)\\] \\[\\[data-prefix-align=block\\]~\\[data-item-desc=reading-lg\\]~&\\]:h-\\[var\\(--item-prefix-block-reading-lg\\)\\]",
+      "replacement": "h-[1lh]",
+      "change": "0.1.0-beta.162 BL-368 列尾跟前綴同一條線(ROW_END_FOLLOW_PREFIX)",
+      "reason": "【BL-368】5b220c4f(合回 b396b511 wip/rowrules)把 ItemSuffix 列尾槽的 h-[1lh] 換成 ROW_END_FOLLOW_PREFIX(item-anatomy.tsx:194–201,ItemSuffix 在 :1123 用):四個 --item-prefix-block-* 公式變數 + h-[1lh] + 四條「前面有 data-prefix-align=block 的前綴、又有說明」才生效的高度(item-anatomy.spec.md:598–615 列尾跟前綴同一條線;:670「那些列畫面不變;變的只有大前綴 + 說明的列尾」)。DataTable 的列尾 / 欄選單槽前面沒有大前綴,條件不成立,高度仍是 1lh。比 class 前把候選的這一串換回 h-[1lh]。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):六片沒宣告卻有變 300 則,其中 276 則只有 class 差(幾何 0、style 0、像素 0,class 差合計 2219 處),套這一條與下一條(BL-367 PREFIX_BLOCK_AUTO)後 276 則全部相同;這一條六片各套到 414 / 383 / 402 / 433 / 292 / 399 次。CI 48395683119 六片全紅(日誌尾段只列得出部分鍵),日誌列得出的 228 則全在這 300 則裡"
+    },
+    {
+      "attr": "class",
+      "pattern": "\\[--item-prefix-block-scanning:calc\\(1lh\\+var\\(--item-gap-label-desc-scanning\\)\\+var\\(--font-caption-size\\)\\*1\\.3\\)\\] \\[--item-prefix-block-scanning-lg:calc\\(1lh\\+var\\(--item-gap-label-desc-scanning-lg\\)\\+var\\(--font-body-size\\)\\*1\\.3\\)\\] \\[--item-prefix-block-reading:calc\\(1lh\\+var\\(--item-gap-label-desc-reading\\)\\+var\\(--font-body-size\\)\\*1\\.5\\)\\] \\[--item-prefix-block-reading-lg:calc\\(1lh\\+var\\(--item-gap-label-desc-reading-lg\\)\\+var\\(--font-body-size\\)\\*1\\.5\\)\\] h-\\[1lh\\] \\[&:has\\(~\\[data-item-desc=scanning\\]\\)\\]:h-\\[var\\(--item-prefix-block-scanning\\)\\] \\[&:has\\(~\\[data-item-desc=scanning-lg\\]\\)\\]:h-\\[var\\(--item-prefix-block-scanning-lg\\)\\] \\[&:has\\(~\\[data-item-desc=reading\\]\\)\\]:h-\\[var\\(--item-prefix-block-reading\\)\\] \\[&:has\\(~\\[data-item-desc=reading-lg\\]\\)\\]:h-\\[var\\(--item-prefix-block-reading-lg\\)\\]",
+      "replacement": "h-[1lh]",
+      "change": "0.1.0-beta.162 BL-367 大前綴對齊盒自動選公式(PREFIX_BLOCK_AUTO)",
+      "reason": "【BL-367】ce051000(合回 2e7f389e wip/avatarblock)讓 <ItemPrefix align=\"block\">(<ItemAvatar mode=\"block\"> 自動帶)改掛 PREFIX_BLOCK_AUTO(item-anatomy.tsx:179–186、:260–262):四個公式變數 + h-[1lh] + 四條「後面的兄弟有 data-item-desc」才生效的高度。DataTable 格內「頭像 + 說明」(data-table.tsx:799–810,置中的表才用 block)後面的說明是一般 span、沒有 data-item-desc,條件不成立,高度仍是 1lh。比 class 前把這一串換回 h-[1lh]。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):六片各套到 0 / 4 / 5 / 4 / 5 / 0 次;逐元素比 DataTable 展示 RowHeightMiddleMembers 的 4 個前綴盒位置大小兩邊相同(第一個 69,74.3 32×21),整頁像素差 0"
+    },
+    {
+      "attr": "class",
+      "pattern": "\\[--item-prefix-block-(scanning(?:-lg)?):calc\\((1lh\\+var\\(--item-gap-label-desc-scanning(?:-lg)?\\)\\+var\\(--font-(?:caption|body)-size\\)\\*1\\.3)\\)\\] h-\\[var\\(--item-prefix-block-\\1\\)\\]",
+      "replacement": "h-[calc($2)]",
+      "change": "0.1.0-beta.162 BL-367 MenuItem 大前綴對齊盒改讀同一份公式變數",
+      "reason": "【BL-367】ce051000(合回 2e7f389e)把 itemPrefixAlignVariants 的 block-sm / block-md / block-lg 由直接寫 h-[calc(1lh+說明間距+說明字級*1.3)] 改成先設 PREFIX_BLOCK_FORMULA 的變數、再 h-[var(--item-prefix-block-scanning[-lg])](item-anatomy.tsx:313–316;MenuItem 在 menu-item.tsx:331 用),公式逐字相同、只改成住一處。比 class 前把候選的「變數 + h-[var(…)]」換回原本的 h-[calc(同一條公式)]。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):套完前兩條還剩 12 則 edit 夾具(t_person / t_multiperson × sm / md / lg × fixed / hug,人員下拉選單的大頭像列)各 class 差 4 處、幾何 0、style 0、像素 0,逐處都是這個改寫;套這一條後 12 則全部相同"
     }
   ]
 }
