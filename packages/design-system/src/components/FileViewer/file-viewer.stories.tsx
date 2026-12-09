@@ -172,7 +172,7 @@ export const NotionGallery: Story = {
     // 不再手拼縮圖格(user 2026-10-21 09:25 對這一題回覆照建議 = 不定新長相,用既有元件當入口;之前是原生 button 元素包 img + 自訂 4:3 比例 / 圓角 / 框)
     return (
       <>
-        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:268 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
+        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:270 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
         <div className="flex flex-col gap-2 w-full max-w-md">
           {notionInlinePics.map((f, i) => (
             <FileItem

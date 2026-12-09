@@ -39,7 +39,7 @@ export const Rich = {
   name: '豐富樣式',
   // 示範焦點是本則的主題(起點 a103c40b 就是這個示範畫面):鍵盤 Tab 進「已完成」那列,狀態圖示換成下載鈕、焦點框落在同一列的刪除鈕。
   // 2026-11-04 審查:驗證用的 Enter / 點刪除斷言留在 test-only「整列鍵盤契約」—— 本則的鈕接上真的行為之後,那兩下會真的開檔 / 刪列;本則只用 Tab 造出同一個焦點狀態。
-  // @example-basis: packages/design-system/src/components/FileItem/file-item.spec.md:429「Primary button 與下載／重試／移除皆為 sibling」
+  // @example-basis: packages/design-system/src/components/FileItem/file-item.spec.md:432「Primary button 與下載／重試／移除皆為 sibling」
   parameters: { demoFocus: 'keep' },
   render: function RichStory() {
     // rich(預設 form surface)各 status 展示:uploading / completed(保留 100% 完成條)/ error;完成的那列點了用 FileViewer 開
@@ -48,7 +48,7 @@ export const Rich = {
       <>
         <Toaster />
         {/* Rich 永遠 border card → list wrapper gap 8px 防邊框相黏 */}
-        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:268 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
+        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:270 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
         <div className="flex flex-col gap-2 max-w-md">
           {demo.files.map((f) => <FileItem key={f.uid} mode="rich" {...demo.itemProps(f)} />)}
         </div>
@@ -119,7 +119,7 @@ export const Compact = {
       <>
         <Toaster />
         {/* list wrapper gap 4px 簡化 canonical — compact list 統一 4px,不論純/混合(2026-04-23) */}
-        {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:270 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
+        {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
         <div className="flex flex-col gap-1 max-w-md">
           {demo.files.map((f) => <FileItem key={f.uid} mode="compact" {...demo.itemProps(f)} />)}
         </div>
@@ -153,13 +153,13 @@ export const HoverSwap = {
         <Toaster />
         <div className="flex flex-col max-w-md gap-[var(--layout-space-loose)]">
           {/* Rich border card list:無外框 + 列距 8px(item-anatomy「連續 item 貼邊合法性」) */}
-          {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:268 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
+          {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:270 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
           <div className="flex flex-col gap-2">
             {rich.files.map((f, i) => (
               <FileItem key={f.uid} mode="rich" {...rich.itemProps(f)} {...(i === 0 ? { 'data-visual-hover-target': true } : {})} />
             ))}
           </div>
-          {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:270 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
+          {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
           <div className="flex flex-col gap-1">
             {compact.files.map((f) => <FileItem key={f.uid} mode="compact" {...compact.itemProps(f)} />)}
           </div>
@@ -196,14 +196,14 @@ export const Clickable = {
         <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             <h3 className="text-caption font-medium text-fg-muted">圖片</h3>
-            {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:268 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
+            {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:270 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
             <div className="flex flex-col gap-2">
               {images.files.map((f) => <FileItem key={f.uid} mode="rich" {...images.itemProps(f)} />)}
             </div>
           </div>
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             <h3 className="text-caption font-medium text-fg-muted">文件</h3>
-            {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:270 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
+            {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
             <div className="flex flex-col gap-1">
               {documents.files.map((f) => <FileItem key={f.uid} mode="compact" {...documents.itemProps(f)} />)}
             </div>
@@ -235,7 +235,7 @@ export const CompactMixed = {
     return (
       <>
         <Toaster />
-        {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:270 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
+        {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
         <div className="flex flex-col gap-1 max-w-md">
           {demo.files.map((f) => <FileItem key={f.uid} mode="compact" {...demo.itemProps(f)} />)}
         </div>
