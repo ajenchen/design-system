@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」 sha:2ff7cc1f47a4
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」 sha:31c7fa2050a7
 // ═══════════════════════════════════════════════════════════════════════════
 // 可輸入 DatePicker 的開啟行為 —— 滑鼠留在輸入框、鍵盤進日曆
 // ═══════════════════════════════════════════════════════════════════════════

@@ -2,7 +2,7 @@
 /**
  * @implements packages/design-system/src/components/Tag/tag.spec.md#圓角與間距 「Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。」 sha:36c666664cfb
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」 sha:3c08099f03d6
- * @implements-reviewed 2026-12-09: field-controls.spec.md「下拉箭頭」這版加了字打在欄位裡的欄位打開時換成搜尋圖示(dptype,user 2026-12-09 選 §11-5 甲);本檔量關著的欄位,右側元素右緣內距那一句沒變,判定不用改
+ * @implements-reviewed 2026-12-09: field-controls.spec.md「下拉箭頭」這版加了「打開時箭頭換成 Search」(字打在欄位裡的欄位;dptype,user 2026-12-09 選 §11-5 甲);本檔量關著的欄位,右側元素右緣內距那一句沒變,判定不用改
  * Tag 在 Field control 裡的垂直內距不變條件(2026-09-15,user 抓「Combobox sm 的 tag 沒垂直置中」)。
  *
  * 量的是像素,不是 class:
