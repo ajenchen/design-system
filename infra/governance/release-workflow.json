@@ -35,6 +35,7 @@
       "authority": "AUTO",
       "completion": [
         "required-ci-check-green",
+        "exact-head-full-ci-green",
         "conversation-resolved",
         "version-bumped-before-merge"
       ]

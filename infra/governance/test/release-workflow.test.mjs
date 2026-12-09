@@ -8,6 +8,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { inspect } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
+import yaml from 'yaml'
 import {
   authorizeDeepAuditPublish,
   buildFiveStepStatus,
@@ -93,6 +94,9 @@ import {
   retryUnreadable,
   selectPublishedConsumerRun,
 } from '../../../scripts/release-orchestrator.mjs'
+import { fullSuiteStepStatus, readFullSuiteState } from '../../../scripts/release-orchestrator.mjs'
+import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../../../scripts/lib/ci-full-suite.mjs'
+import { scopeCondition as ciScopeCondition } from '../../../scripts/ci-steps-for-changes.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/governance-build-graph.mjs'
 
 const GOVERNANCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -109,7 +113,7 @@ test('canonical release workflow validates and exposes exactly five AUTO steps',
   assert.deepEqual(workflow.steps.map(step => step.id), ['pr-checks', 'merge', 'publish', 'readback', 'consumer'])
   assert.ok(workflow.steps.every(step => step.authority === 'AUTO'))
   // 2026-11-28 R100:合併前就判版號有沒有升(release-orchestrator.mjs classifyVersionBump;beta.152 到 publish 才判 stale-version 的錨)
-  assert.deepEqual(workflow.steps[0].completion, ['required-ci-check-green', 'conversation-resolved', 'version-bumped-before-merge'])
+  assert.deepEqual(workflow.steps[0].completion, ['required-ci-check-green', 'exact-head-full-ci-green', 'conversation-resolved', 'version-bumped-before-merge'])
   // 2026-09-02 user directive:合併前必有 user 對當前 PR head 的發版同意 receipt(預覽 → user 說「發版」→ 才合併)。
   assert.equal(workflow.steps[1].gate, 'user-release-consent')
   assert.equal(workflow.steps.filter(step => 'gate' in step).length, 1, 'only the merge step carries the human consent gate')
@@ -855,7 +859,7 @@ test('orchestrator creates a missing branch PR automatically', () => {
     'push', '--set-upstream', 'origin', 'HEAD:refs/heads/agent/release-ssot',
   ])
   assert.deepEqual(buildPullRequestCreateArgs(workflow, 'agent/release-ssot'), [
-    'pr', 'create', '--repo', 'ajenchen/design-system', '--base', 'main', '--head', 'agent/release-ssot', '--fill',
+    'pr', 'create', '--repo', 'ajenchen/design-system', '--base', 'main', '--head', 'agent/release-ssot', '--fill', '--draft',
   ])
   assert.throws(() => buildPullRequestCreateArgs(workflow, 'main'), /working branch/)
   assert.throws(() => buildBranchPushArgs(workflow, 'main'), /working branch/)
@@ -2811,4 +2815,127 @@ test('BL-281 同族:shim 的 pr checks 403 退路 —— 某一輪的 jobs 讀�
   assert.equal(partial.ok, false, '修前:回 ok + 只剩 Verify static 一列綠')
   const whole = fakeGitHubRest(routes({ jobs: [{ name: 'Verify consumer', status: 'completed', conclusion: 'failure' }] })).read(args, { allowFailure: true })
   assert.deepEqual(JSON.parse(whole.stdout).map(row => `${row.name}:${row.bucket}`), ['Verify static:pass', 'Verify consumer:fail'], '對照:讀齊了,紅的那一列在')
+})
+
+// ── BL-340(2026-12-09):合併前 exact head 一定要有一次全套 CI 綠(pr-checks 完成條件 exact-head-full-ci-green)──────────────
+// PR CI 依改動選 job 之後(草稿 PR),必過的 Verify 在「依改動略過」時也是綠的 —— 「Verify 綠」≠「全套綠」。
+// 判法只看 check-run / job 的 head_sha 與實際 job 集合(M37:不用名字存在、不用 MERGED、不用 rollup 代替)。
+test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五步狀態、觸發全套(草稿 → 正式)', () => {
+  const ciDoc = yaml.parse(readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8'))
+  // (1) 名字展開:對真的 ci.yml 展開,比對 2026-12-08 全套 run 48017343495 讀回的 87 個 job 名(GET jobs;本次新增的 ci-scope 是第 88 個)
+  const expected = expectedCiJobNames(ciDoc)
+  assert.equal(expected.why, null)
+  for (const name of ['Verify static(tsc + tests + build)', 'Verify browser(DataTable pixel gates) (a)', 'Verify browser(DataTable pixel baseline gate) (5/6)', 'Hook CI replay(0/6)', 'Nightly harness tests touched by this change(2/3)', 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
+    assert.ok(expected.names.includes(name), `展開的 job 名要有「${name}」`)
+  }
+  assert.equal(new Set(expected.names).size, expected.names.length, 'job 名不得重複')
+  // 對照組:展不開的形狀一律回 null(讀不懂 ≠ 沒有要求)
+  const one = (job) => expectedCiJobNames({ jobs: { a: job } })
+  assert.deepEqual(one({ name: 'A', strategy: { matrix: { x: [1, 2], y: ['p'] } } }).names, ['A (1, p)', 'A (2, p)'])
+  assert.deepEqual(one({ name: 'A(${{ matrix.x }})', strategy: { matrix: { x: ['0/2', '1/2'] } } }).names, ['A(0/2)', 'A(1/2)'])
+  assert.equal(one({ name: 'A', strategy: { matrix: { include: [{ x: 1 }] } } }).names, null, 'include → 展不開')
+  assert.equal(one({ name: 'A ${{ github.sha }}' }).names, null, '名字有 matrix 以外的運算式 → 展不開')
+  assert.equal(one({ name: 'A', if: "github.ref == 'refs/heads/main'" }).names, null, '判不出會不會跑的 if → 展不開')
+  assert.deepEqual(expectedCiJobNames({ jobs: { 'verify-x': { name: 'X', needs: 'ci-scope', if: ciScopeCondition('verify-x') } } }).names, ['X'], '依改動選的 if 算會跑(全套時)')
+  assert.equal(expectedCiJobNames({ jobs: { 'verify-x': { name: 'X', if: ciScopeCondition('verify-y') } } }).names, null, 'if 點名的是別的 job → 展不開')
+
+  // (2) 全套判定(純函式)
+  const head = 'c'.repeat(40)
+  const names = ['S', 'B (a)', 'V']
+  const job = (name, over = {}) => ({ name, head_sha: head, status: 'completed', conclusion: 'success', ...over })
+  const ciRun = (id, over = {}) => ({ id, path: '.github/workflows/ci.yml', event: 'pull_request', head_sha: head, status: 'completed', conclusion: 'success', created_at: `2026-12-09T0${id}:00:00Z`, ...over })
+  const judge = (runs, jobsByRun) => classifyFullSuite({ headSha: head, runs, jobsByRun, expectedNames: names, ciWorkflowFile: 'ci.yml' })
+  const full = names.map((n) => job(n))
+  assert.equal(judge([ciRun(1)], { 1: full }).status, 'green')
+  const selective = [job('S'), job('B (a)', { conclusion: 'skipped' }), job('V')]
+  assert.equal(judge([ciRun(1)], { 1: selective }).status, 'missing', '依改動略過的綠(有 skipped)不是全套 —— Verify 綠也一樣')
+  assert.match(judge([ciRun(1)], { 1: selective }).detail, /依改動略過 = 不是全套/)
+  assert.equal(judge([ciRun(1)], { 1: [job('S'), job('V')] }).status, 'missing', '少了 ci.yml 展開的 job(名字對不上)= 不是全套')
+  assert.equal(judge([ciRun(1)], { 1: [...full.slice(0, 2), job('V', { head_sha: 'd'.repeat(40) })] }).status, 'missing', 'job 的 head_sha 不是這個 head = 不算')
+  assert.equal(judge([ciRun(1, { head_sha: 'd'.repeat(40) })], { 1: full }).status, 'missing', 'run 的 head_sha 不是這個 head = 不算(只有別的 head 的全套綠)')
+  assert.equal(judge([ciRun(1, { event: 'push' })], { 1: full }).status, 'missing', '只認 pull_request 的 run')
+  assert.equal(judge([ciRun(1, { path: '.github/workflows/visual.yml' })], { 1: full }).status, 'missing', '只認 ci.yml')
+  assert.equal(judge([ciRun(1), ciRun(2, { status: 'in_progress', conclusion: null })], { 1: selective }).status, 'running')
+  assert.equal(judge([ciRun(1), ciRun(2, { status: 'in_progress', conclusion: null })], { 1: full }).status, 'green', '已有全套綠就不等新的')
+  assert.equal(judge([ciRun(1), ciRun(2, { conclusion: 'failure' })], { 1: selective }).status, 'red', '最新的 run 紅了 = 紅')
+  assert.equal(judge([ciRun(1, { conclusion: 'cancelled' })], {}).status, 'missing', '被取消 = 沒有,要觸發')
+  assert.equal(judge([], {}).status, 'missing')
+  assert.equal(judge([ciRun(1)], { 1: null }).status, 'unreadable', 'jobs 讀不到 ≠ 綠')
+  assert.equal(classifyFullSuite({ headSha: head, runs: null, expectedNames: names, ciWorkflowFile: 'ci.yml' }).status, 'unreadable')
+  assert.equal(classifyFullSuite({ headSha: head, runs: [], expectedNames: null, ciWorkflowFile: 'ci.yml' }).status, 'unreadable')
+  assert.equal(runIsFullSuiteGreen({ run: ciRun(1), jobs: full, headSha: head, expectedNames: names }).full, true)
+
+  // (3) 讀回(注入假 GitHub):翻頁讀 jobs;run 清單讀不到 = unreadable
+  const pages = { 1: { total_count: 3, jobs: full.slice(0, 2) }, 2: { total_count: 3, jobs: full.slice(2) } }
+  const calls = []
+  const transport = (method, path) => {
+    calls.push(`${method} ${path}`)
+    if (path.startsWith('repos/o/r/actions/runs?')) return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [ciRun(7)] }) }
+    const m = /runs\/7\/jobs\?filter=latest&per_page=100&page=(\d)/.exec(path)
+    return m ? { ok: true, code: 200, text: JSON.stringify(pages[m[1]]) } : { ok: false, code: 404, text: '' }
+  }
+  const smallCi = 'jobs:\n  s:\n    name: S\n  b:\n    name: B\n    strategy:\n      matrix:\n        x: [a]\n  v:\n    name: V\n'
+  const read = (over = {}) => readFullSuiteState('o/r', head, 'ci.yml', { transport, readCiWorkflow: () => ({ ok: true, stdout: smallCi }), parseYaml: (t) => yaml.parse(t), ...over })
+  assert.equal(read().status, 'green')
+  assert.ok(calls.includes(`GET repos/o/r/actions/runs?head_sha=${head}&event=pull_request&per_page=100`), '用 head_sha 查 run')
+  assert.ok(calls.some((c) => c.endsWith('jobs?filter=latest&per_page=100&page=2')), 'jobs 要翻頁讀完')
+  assert.equal(read({ transport: () => ({ ok: false, code: 502, text: '' }) }).status, 'unreadable')
+  assert.equal(read({ readCiWorkflow: () => ({ ok: false, stdout: '' }) }).status, 'unreadable', '本機讀不到這個 head 的 ci.yml = 讀不到')
+
+  // (4) 五步狀態:必過項綠、但 exact head 沒有全套綠 → pr-checks 停在 full-suite-missing(runner 不會走到 merge)
+  const pr = (over = {}) => ({ number: 190, state: 'OPEN', headRefOid: head, isDraft: true, requiredChecks: [{ bucket: 'pass', state: 'SUCCESS', name: 'Verify(tsc + tests + compile + build)' }], ...over })
+  const obs = (over = {}) => ({
+    onProtectedMain: false, branch: 'pkg/b162', headSha: head,
+    versionBump: { status: 'ok' }, releaseConsent: { consentedHeadSha: head }, release: null, publishRun: null,
+    npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: false })),
+    consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: false })),
+    pullRequest: pr(), pullRequestLookup: 'found', ...over,
+  })
+  const first = (o) => buildFiveStepStatus(workflow, o).find((step) => step.status !== 'complete')
+  assert.deepEqual(first(obs({ fullSuite: { status: 'missing' } })), { id: 'pr-checks', authority: 'AUTO', status: 'full-suite-missing' }, '有發版同意也不合併:exact head 沒有全套綠')
+  assert.equal(first(obs({ fullSuite: { status: 'green' } })).id, 'merge', '全套綠 → 走到 merge')
+  assert.equal(first(obs({ fullSuite: { status: 'red' } })).status, 'full-suite-red')
+  assert.equal(first(obs({ fullSuite: { status: 'unreadable' } })).status, 'full-suite-unreadable')
+  assert.equal(first(obs({ fullSuite: { status: 'running' } })).status, 'full-suite-missing', '草稿上在跑的是依改動選的 run → 直接轉正式')
+  assert.equal(first(obs({ pullRequest: pr({ isDraft: false }), fullSuite: { status: 'running' } })).status, 'full-suite-running', '正式 PR:必過項綠(先前依改動的)也要等全套')
+  assert.equal(first(obs({ pullRequest: pr({ requiredChecks: [{ bucket: 'fail', state: 'FAILURE' }] }), fullSuite: { status: 'missing' } })).status, 'failed', '必過項紅先講紅')
+  assert.equal(first(obs({ fullSuite: { status: 'not-needed' } })).id, 'merge')
+  assert.equal(fullSuiteStepStatus('complete', undefined), 'complete', '舊 fixture 沒有這一欄 = 不判(真的讀回一律寫這一欄)')
+  assert.equal(fullSuiteStepStatus('conflicting', { status: 'missing' }), 'conflicting')
+  assert.equal(fullSuiteStepStatus('pending', { status: 'running' }, { isDraft: false }), 'pending')
+
+  // (5) runner 真的消費判定:紅 / 讀不到 → 丟錯;沒有 → 草稿 gh pr ready、正式先 --undo 再 ready(每個 head 一次)
+  const prBlock = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'pr-checks')"), ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'merge')"))
+  assert.match(prBlock, /invariant\(incomplete\.status !== 'full-suite-red'/)
+  assert.match(prBlock, /invariant\(incomplete\.status !== 'full-suite-unreadable'/)
+  assert.match(prBlock, /fullSuiteTriggered\.has\(observation\.headSha\)[\s\S]*'pr', 'ready', number, '--repo', observation\.repository, '--undo'[\s\S]*'pr', 'ready', number, '--repo', observation\.repository\]/)
+  assert.match(ORCHESTRATOR_SOURCE, /const fullSuite = pullRequest && pullRequest\.state === 'OPEN' && pullRequest\.headRefOid === headSha/, 'collectLiveObservation 一律寫 fullSuite')
+  assert.ok(buildPullRequestLookupArgs('o/r', 'b').view.at(-1).split(',').includes('isDraft'), 'PR 讀回要有 isDraft')
+
+  // (6) gh-shim 的 pr ready:草稿 → markPullRequestReadyForReview;--undo → convertPullRequestToDraft;已是目標狀態不動;讀回對不上 = 失敗
+  const shimFor = (draft, nowDraft = !draft) => {
+    const sent = []
+    const t = (method, path, opts = {}) => {
+      sent.push({ method, path, body: opts.body ? JSON.parse(opts.body) : null })
+      if (method === 'GET') return { ok: true, code: 200, text: JSON.stringify({ number: 5, draft, node_id: 'PR_x' }) }
+      const mutation = /mutation\(\$id:ID!\)\{(\w+)/.exec(JSON.parse(opts.body).query)[1]
+      return { ok: true, code: 200, text: JSON.stringify({ data: { [mutation]: { pullRequest: { isDraft: nowDraft } } } }) }
+    }
+    return { sent, t }
+  }
+  const ready = shimFor(true)
+  assert.equal(ghShim(['pr', 'ready', '5', '--repo', 'o/r'], { transport: ready.t }).ok, true)
+  assert.match(ready.sent[1].body.query, /markPullRequestReadyForReview/)
+  const undo = shimFor(false)
+  assert.equal(ghShim(['pr', 'ready', '5', '--repo', 'o/r', '--undo'], { transport: undo.t }).ok, true)
+  assert.match(undo.sent[1].body.query, /convertPullRequestToDraft/)
+  const noop = shimFor(false)
+  assert.equal(ghShim(['pr', 'ready', '5', '--repo', 'o/r'], { transport: noop.t }).ok, true)
+  assert.equal(noop.sent.length, 1, '已經是正式就不送 mutation')
+  const stuck = shimFor(true, true)
+  assert.throws(() => ghShim(['pr', 'ready', '5', '--repo', 'o/r'], { transport: stuck.t }), /mark draft PR ready failed/)
+  // 開 PR 帶 --draft → shim 送 draft: true
+  const created = []
+  ghShim(['pr', 'create', '--repo', 'o/r', '--base', 'main', '--head', 'b', '--title', 't', '--body', 'x', '--draft'], { transport: (method, path, opts) => { created.push(JSON.parse(opts.body)); return { ok: true, code: 201, text: JSON.stringify({ html_url: 'u' }) } } })
+  assert.equal(created[0].draft, true)
 })

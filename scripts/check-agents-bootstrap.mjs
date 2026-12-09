@@ -211,8 +211,11 @@ try {
 // 2026-12-08 BL-321 合回點工具(0.1.0-beta.162)明改 81,828 → 82,182(+354;改前開場正好等於上限):work-process.md v13 第 7 點例外多一個路徑
 // `scripts/merge-point.mjs`、「合回點」加一段「各包對共用檔只交草稿;交件前驗、合回時套與查解衝突都用 merge-point」、版本紀錄一列。初稿 +511 已壓過
 // (草稿 schema 路徑改由工具檔頭寫、第 7 點不另加說明)。兩個合回點的五種形狀都出在實作者交件時不知道草稿要先驗 —— 要每個實作者開場就讀到。
-// @value-source: governance/planning/2026-12-08-work-process-evidence-v13.md:39 「**開場固定載入上限 = 82182 bytes**:改後實量,照 A6 慣例釘回實量、不留空位。」
-const OPENING_FILES_MAX_BYTES = 82_182
+// 2026-12-09 BL-340(0.1.0-beta.162)明改 82,182 → 82,367(+185;改前開場正好等於上限):work-process.md v14「合回點」一句把全套的保證
+// 從「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」、版本紀錄一列。
+// 不改的話開場讀到的是錯的保證(以為每次推送都跑全套)。
+// @value-source: governance/planning/2026-12-09-work-process-evidence-v14.md:58 「**開場固定載入上限 = 82367 bytes**:改後實量,照 A6 慣例釘回實量、不留空位。」
+const OPENING_FILES_MAX_BYTES = 82_367
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {
