@@ -12,7 +12,7 @@
      Consumers:
        1. SidebarHeader 收合 padding 公式(讀本 token):
           calc((var(--sidebar-width-icon) - var(--chrome-header-avatar-size)) / 2)
-       2. 畫 24px 頭像的程式(AccountMenu、WorkspaceBrand 範例)讀程式對照常數 CHROME_HEADER_AVATAR_PX
+       2. 畫 24px 頭像的程式(AccountMenu 觸發鈕與頭像、AgentPanel 標頭的 AgentLogo、WorkspaceBrand 範例)讀程式對照常數 CHROME_HEADER_AVATAR_PX
           (chrome-header-avatar.ts)—— 兩邊相等由 scripts/token-twin-invariant.mjs 鎖住(2026-11-15,稽核 P03)。
 
      **Sync invariant**:Token 值 + CHROME_HEADER_AVATAR_PX(機器鎖)+ 產品範本 apps/template 的字面值 size={24}

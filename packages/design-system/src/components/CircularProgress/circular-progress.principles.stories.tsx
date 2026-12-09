@@ -71,7 +71,7 @@ export const UsageGuidance: Story = {
 
         <TutorialRule
           title="❌ 不要在本元件外包 overlay 容器做全頁遮罩"
-          note="CircularProgress 是純 primitive,不管 overlay / centering / 背景。全頁 loading 一律走 <Empty icon={<CircularProgress/>}/> compose,不要手刻 absolute inset-0 + flex center"
+          note={'CircularProgress 是純 primitive,不管 overlay / centering / 背景。全頁 loading 有文字解釋時走 <Empty icon={<CircularProgress/>} description="…" /> compose;只有轉圈不得用 Empty,改用具名的 role="status" 包 CircularProgress(empty.spec.md「禁止事項」);都不要手刻 absolute inset-0 + flex center'}
         >
           <ExampleCaption warn>不要加 color / variant / speed / thickness prop — 本元件單一職責</ExampleCaption>
         </TutorialRule>
