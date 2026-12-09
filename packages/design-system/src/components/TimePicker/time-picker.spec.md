@@ -238,7 +238,7 @@ N/A — TimePicker 是純同步輸入,無 async 狀態。
 
 ## A11y 預設
 
-**Focus**:欄位外框的焦點指示(含關閉時的觸發器、自己的浮層開著時、唯讀態)照 `../Field/field.spec.md`「A11y 預設」Focus 段,本元件不重述(owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列 + 「唯讀的 Field 控件」列)。閘:`virtual-cursor-modality-invariant.mjs` G / H 段。 面板開啟時焦點進到欄位 listbox(浮層殼不畫框,@focus-suppress A),選項的鍵盤游標由項目自己的內描邊承擔。
+**Focus**:欄位外框的焦點指示(含關閉時的觸發器、自己的浮層開著時、唯讀態)照 `../Field/field.spec.md`「A11y 預設」Focus 段,本元件不重述(owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列 + 「唯讀的 Field 控件」列)。閘:`virtual-cursor-modality-invariant.mjs` G / H 段。 面板開啟時焦點進到欄位 listbox(浮層殼不畫框,@focus-suppress A),選項的鍵盤游標由項目自己的內描邊承擔。打開時焦點去哪、開著點欄位關不關(不能打字 → 切換)、清除 × 清完收起(2026-12-09),全欄位家族一條,住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」。
 
 - trigger `role="combobox"`,在 `<Field>` 內時以 `aria-labelledby` 指向 field label(`fieldCtx.labelId`)
 - **Standalone(無 `<Field>` 包裹)accessible name**:trigger 無預設 `aria-label`,`<Field>` 外使用時 consumer **必須**自帶 `aria-label` 或 `aria-labelledby`,否則 `role="combobox"` 成為無名稱控件(對齊 Select / Combobox / DatePicker 同家族 standalone 約定)。DS 不為 trigger 塞泛用 fallback name(如「時間」),避免遮蔽 consumer 的具體語意(如「會議開始時間」);Field 內則自動接線無需 consumer 介入。Panel 本體(Popover dialog)另有本 DS 提供的 `aria-label="選擇時間"`,與 trigger name 職責分離

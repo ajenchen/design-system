@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」 sha:b4c19f6cef7a
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」 sha:fad7f8e56062
+ * @implements-reviewed 2026-12-09: select-menu.spec.md「A11y 預設」這版改了開著點欄位與單選 × 清完收起(dptype);本檔量的全選鈕那一句沒變,判定不用改
  * @gate-contract
  *   保證: 多選選單底部全選按鈕的字跟「是不是已經全選」綁死、是可 Tab 的真 <button>、不帶 aria-pressed、左緣貼齊列前緣;
  *         而且覆蓋清單(scripts/select-all-footer-inventory.json,由本閘 --write-inventory 全掃量出)裡每一則 story 這次開到的全選 footer

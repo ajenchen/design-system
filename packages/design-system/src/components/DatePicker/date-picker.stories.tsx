@@ -125,6 +125,22 @@ export const Clearable: Story = {
   },
 }
 
+// test-only(2026-12-09 dptype):scripts/datepicker-typeable-open.mjs G5 / G7 量「可打字 + 可清除」的 ×
+//(規則住 ../Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二)。
+export const TypedClearable: Story = {
+  name: '可直接輸入日期且可清除',
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '可以直接打日期、也能一鍵清除的欄位。只打了一半的字時清除鈕也會出現,按了把字清掉。' } } },
+  render: () => {
+    const [value, setValue] = React.useState('2026-04-02')
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
+        <DatePicker typeable clearable value={value} onChange={setValue} />
+      </div>
+    )
+  },
+}
+
 /* ── 尺寸與 Button 對齊 ── */
 const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
 export const SizeAlignment: Story = {
@@ -307,7 +323,7 @@ export const DisabledDates: Story = {
     }
     for (const iso of ['2026-12-05', '2026-12-06', '2026-12-25']) await expect(unavailable(iso)).toBe(true)
     await expect(unavailable('2026-12-07')).toBe(false)
-    // 打字一律 skipClick:焦點已在輸入框(clear 會聚焦),再點一下會切換日曆開關,打開時焦點可能被日曆接走、字打不進輸入框
+    // 打字一律 skipClick:焦點已在輸入框(clear 會聚焦),不必再點(2026-12-09 起點欄位只開不關、焦點留在輸入框;這裡量的是不可選日期,不量點擊)
     await userEvent.clear(input)
     await userEvent.type(input, '2026-12-25{Enter}', { skipClick: true })
     await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'true'))

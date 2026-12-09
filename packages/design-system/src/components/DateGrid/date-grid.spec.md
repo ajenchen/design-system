@@ -393,7 +393,7 @@ Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸�
 react-day-picker v9 自動處理:
 - **鍵盤**：ArrowLeft/Right 切日,ArrowUp/Down 切週,Shift+ArrowLeft/Right 切月、Shift+ArrowUp/Down 切年,PageUp/Down 切月、Shift+PageUp/Down 切年,Home/End 切週首尾
 - **ARIA**：`role="grid"` + 日格 `role="gridcell" aria-selected`
-- **Focus**：`autoFocus` prop 自動 focus 到選中日(或今天)
+- **Focus**：`autoFocus` prop 自動 focus 到選中日(或今天)。DatePicker 什麼時候傳它(不能打字一律傳;可打字只在鍵盤 `↓` 打開時傳)由全欄位家族的規則決定(2026-12-09),住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三
 - **Locale**：`locale` prop(語系字串或 date-fns 語系物件)控制月份與星期標頭語言,見上方「語系」;週首日見上方「週起始日」(由語系代碼經 CLDR 推,不讀物件裡寫的值)
 
 **DS 自訂部分**:day button 的焦點框由本元件 classNames 覆寫為 DS 焦點幾何(`focus-visible:focus-ring-inset`,填色格 `focus-ring-inset-emphasis`,見上方 cell state 表「focus-visible」列;非 RDP 預設樣式);SR 文案經 RDP `labels` API 提供中文 default(nav「上一個月 / 下一個月」、day / weekday / grid 等全繁中,對齊 2026-07-04 全庫 SR label 中文 canonical),consumer 傳 `labels` 可逐鍵覆寫(i18n),不在 components override 內 hardcode `aria-label`(會蓋死覆寫通道);DS 自己的字(‹ › 名稱、「今天,」前綴、「,已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`,0.1.0-beta.158 起;預設字與先前寫死的相同),`labels` 的整支函式照舊勝過它。讀屏名稱裡的**日期**(日期鈕 / 格、月份格陣、星期名)跟 `locale` 的語系代碼走(Intl,同 Calendar 讀屏日期跟 `locale`),沒傳 `locale` = DS 預設語系 zh-TW(「2026年7月15日 星期三」,與 2026-12-01 前寫死的相同);2026-12-01 前固定 zh-TW,傳英文語系時畫面英文、讀屏仍念中文日期(閘 `scripts/date-segment-format-invariant.mjs` GRID-EN / GRID-DEFAULT)。其餘 consumer 無需額外處理,保留 react-day-picker API 即可。

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」 sha:a146f6f05e72
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:d90629eb3dd4
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:ffb326fcaeef
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點元件裡「另有自己動作的零件」—— 欄位裡的 Tag / 頭像 ×、一鍵清空 ×、
- *        Combobox 欄位內的搜尋框、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、
+ *        Combobox 欄位內的搜尋框(有字時)、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、
  *        DataTable 的勾選框 / 單選鈕 / 選取格空白處 / 表頭全選框 / 巢狀列展開箭頭、AgentPanel 歷史列的改名 / 刪除 —— 那個浮層照「點外面關閉」關掉;
  *        同時零件與宿主的分工不變:零件自己的動作剛好做一次,宿主不跟著再做一次(欄位不開關選單、整列不開檔、樹不選列、勾選不切兩次、
  *        格子不進編輯 / 不放格游標、歷史列不選那一段對話)。
@@ -26,7 +26,7 @@
  * ── 判定表(列名 = <家族>-<點哪裡>;每列都另驗「來源」關、四個事件到 document)──
  *   F-tag-x / F-people-x           Combobox Tag × / PeoplePicker 頭像 × → 移除那一個(onChange 1 次)、欄位選單不開
  *   F-combobox-clear / F-select-clear / F-date-clear / F-range-clear / F-time-clear   一鍵清空 × → 清空(onChange 1 次)、欄位浮層不開
- *   F-combobox-input               選單開著時點欄位內的搜尋框 → 選單仍開著(點搜尋框 = 打開,不是開關)
+ *   F-combobox-input               選單開著、框裡有字時點欄位內的搜尋框 → 選單仍開著(2026-12-09 起點搜尋框 = 點欄位:能打字的多選有字不關、沒字切換)
  *   L-link-edit                    LinkInput 檢視態的鉛筆 → 進編輯 1 次
  *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
  *   U-remove                       FileUpload 清單的移除 × → onRemove 1 次
@@ -94,8 +94,10 @@ const ROWS = {
     title: 'DatePicker.Range:點一鍵清空 × → 清空、日曆不開', ok: (s) => calls(s, 'trip') === 1 && !(last(s, 'trip') ?? []).some(Boolean) && fieldQuiet(s) },
   'F-time-clear': { scene: 'fields', target: { sel: '[data-gate-field="at"] [data-field-clear] button' },
     title: 'TimePicker:點一鍵清空 × → 清空、面板不開', ok: (s) => calls(s, 'at') === 1 && !last(s, 'at') && fieldQuiet(s) },
-  'F-combobox-input': { scene: 'fields', pre: 'open-search', target: { sel: '[data-gate-field="tags-search"] [data-field-own-click]' },
-    title: 'Combobox:選單開著時點欄位內的搜尋框 → 選單仍開著', ok: (s) => calls(s, 'search') === 0 && s.fieldOpen === 1 },
+  // 2026-12-09:欄位內搜尋框不再是「欄位自己的零件」—— 點它 = 點欄位,照 field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」一:
+  // 能打字的多選框裡有字不關、沒字切換。前置因此先打一個字(open-search 打「a」),量「有字時點它 → 選單仍開著」
+  'F-combobox-input': { scene: 'fields', pre: 'open-search', target: { sel: '[data-gate-field="tags-search"] input[aria-autocomplete="list"]' },
+    title: 'Combobox 欄位內搜尋:選單開著、框裡有字時點搜尋框 → 選單仍開著(點欄位 = 能打字的多選有字不關)', ok: (s) => calls(s, 'search') === 0 && s.fieldOpen === 1 },
   'L-link-edit': { scene: 'link', target: { sel: '[data-gate="link"] [data-link-edit]' },
     title: 'LinkInput:點檢視態的鉛筆 → 進編輯 1 次', ok: (s) => calls(s, 'linkEdit') === 1 },
   'I-file-hover': { scene: 'file', hover: { text: 'Q3-財報.pdf', within: '[data-gate="file"]' }, target: { sel: '[data-gate="file"] button[aria-label^="下載"]' },
@@ -131,7 +133,7 @@ const ROWS = {
   'C-agent-row': { scene: 'agent', control: true, target: { text: 'Q3 客訴分類', within: '[cmdk-list]' },
     title: 'AgentPanel 歷史列:點列 → 選那段對話 1 次', ok: (s) => calls(s, 'conv') === 1 && last(s, 'conv') === 'c2' },
 }
-const FIELD_TRIGGER_ROWS = ['F-tag-x', 'F-people-x', 'F-combobox-clear', 'F-select-clear', 'F-combobox-input']
+const FIELD_TRIGGER_ROWS = ['F-tag-x', 'F-people-x', 'F-combobox-clear', 'F-select-clear']
 const FIELD_CLEAR_ROWS = ['F-combobox-clear', 'F-select-clear', 'F-date-clear', 'F-range-clear', 'F-time-clear']
 
 /** 在某一行後面插一句擋冒泡(e = 該 handler 的事件參數) */
@@ -144,11 +146,13 @@ const MUTANTS = [
   { id: 'field-clear-stop', what: '一鍵清空 × 擋冒泡(2026-12-04 前 Select / Combobox / DatePicker / TimePicker 傳 stopPropagation)', file: 'components/Field/field-clear-button.tsx', expectRed: FIELD_CLEAR_ROWS,
     apply: (src) => replaceOnce(src, /onClick: \(e\) => pressFieldClear\(e, focusOwner, onClear\)/, 'onClick: (e) => { e?.stopPropagation(); pressFieldClear(e, focusOwner, onClear) }') },
   { id: 'combobox-input-stop', what: 'Combobox 欄位內搜尋框擋冒泡(2026-12-04 前的寫法)', file: 'components/Combobox/combobox.tsx', expectRed: ['F-combobox-input'],
-    apply: (src) => replaceOnce(src, /onClick=\{\(\) => setOpen\(true\)\}/, 'onClick={(e) => { e.stopPropagation(); setOpen(true) }}') },
-  { id: 'trigger-no-skip', what: 'SelectMenu 觸發欄位不略過落在 × / 搜尋框上的點擊(拿掉擋冒泡、卻沒換成觸發欄位自己判)', file: 'components/SelectMenu/select-menu.tsx', expectRed: FIELD_TRIGGER_ROWS,
+    apply: (src) => replaceOnce(src, /<input ref=\{inputRef\} value=\{search\}/, '<input ref={inputRef} value={search} onClick={(e) => { e.stopPropagation(); setOpen(true) }}') },
+  { id: 'field-click-always-toggles', what: '開著點欄位一律切換(2026-12-09 前:能打字的多選框裡有字也收)', file: 'lib/pointer-press.ts', expectRed: ['F-combobox-input'],
+    apply: (src) => replaceOnce(src, /if \(!typeable\) return true\n\s*if \(closesOnPick\) return false\n\s*return !hasTypedText/, 'return true') },
+  { id: 'trigger-no-skip', what: 'SelectMenu 觸發欄位不略過落在 × / Tag × 上的點擊(拿掉擋冒泡、卻沒換成觸發欄位自己判)', file: 'components/SelectMenu/select-menu.tsx', expectRed: FIELD_TRIGGER_ROWS,
     apply: (src) => replaceOnce(src, /\(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\)/, '!pressLandedInDom(e)') },
   { id: 'datepicker-trigger-no-skip', what: 'DatePicker 觸發欄位不略過落在 × 上的點擊', file: 'components/DatePicker/date-picker.tsx', expectRed: ['F-date-clear'],
-    apply: (src) => replaceOnce(src, /\n\s*onClick=\{\(e\) => \{ if \(pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\) e\.preventDefault\(\) \}\}>/, '>') },
+    apply: (src) => replaceOnce(src, /if \(pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\) \{ e\.preventDefault\(\); return \}/, '') },
   { id: 'timepicker-trigger-no-skip', what: 'TimePicker 觸發欄位不略過落在 × 上的點擊', file: 'components/TimePicker/time-picker.tsx', expectRed: ['F-time-clear'],
     apply: (src) => replaceOnce(src, /\n\s*onClick=\{\(e\) => \{ if \(pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\) e\.preventDefault\(\) \}\}>/, '>') },
   { id: 'link-edit-stop', what: 'LinkInput 鉛筆擋冒泡(2026-12-04 前的寫法)', file: 'components/LinkInput/link-input.tsx', expectRed: ['L-link-edit'],
@@ -385,6 +389,10 @@ async function runChecks(page) {
       await page.mouse.click(at.x, at.y)
       await page.waitForFunction(() => document.querySelectorAll('[data-gate-field="tags-search"] [aria-expanded="true"]').length === 1, null, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${id}:前置點欄位沒打開選單`) })
+      // 框裡先有字(能打字的多選:有字時點欄位不關、沒字切換 —— 這一列量的是「有字」那一格)
+      await page.keyboard.type('a')
+      await page.waitForFunction(() => document.querySelector('[data-gate-field="tags-search"] input[aria-autocomplete="list"]')?.value === 'a', null, { timeout: WAIT_CAP_MS })
+        .catch(() => { throw new InstrumentError(`${id}:前置打的字沒進欄位內搜尋框`) })
       await page.evaluate(() => window.__openSources())
       await waitSourcesOpen(page, id)
       await frames(page)

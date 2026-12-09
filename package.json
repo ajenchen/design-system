@@ -46,7 +46,7 @@
     "test:drag-runtime": "node scripts/drag-runtime-contract.mjs",
     "test:focus-indicator-invariants": "node scripts/focus-indicator-invariants.mjs && node scripts/focus-indicator-invariants.mjs --selftest && node scripts/focus-indicator-invariants.mjs --selftest-focus-room",
     "test:interaction-ladder": "node scripts/interaction-ladder-invariant.mjs && node scripts/interaction-ladder-invariant.mjs --selftest",
-    "test:datepicker-typeable-open": "node scripts/datepicker-typeable-open.mjs",
+    "test:datepicker-typeable-open": "node scripts/datepicker-typeable-open.mjs --selftest",
     "test:inline-edit-empty-delegated": "node scripts/inline-edit-empty-delegated-invariant.mjs --selftest && node scripts/inline-edit-empty-delegated-invariant.mjs",
     "test:hover-reveal-open-menu": "node scripts/hover-reveal-open-menu-invariant.mjs --selftest && node scripts/hover-reveal-open-menu-invariant.mjs",
     "test:hover-reveal-no-reserve": "node scripts/hover-reveal-no-reserve-invariant.mjs --selftest && node scripts/hover-reveal-no-reserve-invariant.mjs && node scripts/hover-reveal-no-reserve-invariant.mjs --control && node scripts/hover-reveal-no-reserve-invariant.mjs --control-squeeze && node scripts/hover-reveal-no-reserve-invariant.mjs --control-mask",

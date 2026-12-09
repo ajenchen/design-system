@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#可輸入模式的開啟行為 「**兩條路不是二選一。** 好用的是滑鼠那條(邊看日曆邊打字),但鍵盤那條不能為了它犧牲可操作性」 sha:5fcd03d504b3
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」 sha:2ff7cc1f47a4
 // ═══════════════════════════════════════════════════════════════════════════
 // 可輸入 DatePicker 的開啟行為 —— 滑鼠留在輸入框、鍵盤進日曆
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// SSOT:`components/DatePicker/date-picker.spec.md`「可輸入模式的開啟行為」
+// SSOT:`components/Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」(2026-12-09 起;原住 date-picker.spec.md「可輸入模式的開啟行為」,那裡留指標)
 //
 // 兩條路各自成立,**少驗一條就會把另一條弄壞**:
 //   滑鼠:點欄位任何地方 → 日曆開、**焦點留在輸入框**、可繼續打字、日曆不關
@@ -15,19 +15,27 @@
 // 2026-09-07 修之前的狀態:點文字區只聚焦不開日曆(input 上有 `stopPropagation` 吞掉點擊);
 // 而日曆一開焦點就被搬進去、**之後完全打不了字** —— `typeable` 的賣點在日曆開啟後就失效。
 //
-// 實作註記:焦點是用「開啟後下一幀 refocus」拿回來的,不是靠攔 `onOpenAutoFocus` ——
-// 實測那個事件在本組合下根本沒被派發(探針顯示 handler 從未執行,焦點卻仍被移走)。
-// 不依賴第三方內部行為,才驗得到也守得住。
+// 實作註記(2026-12-09 改):指標打開時日期格不 autoFocus、PopoverContent onOpenAutoFocus 擋預設、外框按下把焦點留在 / 放進輸入框;
+// 鍵盤 ↓ 打開才讓日期格 autoFocus。舊註記「下一幀 refocus」見下方 G 段說明。
 //
 // C / D 段(2026-11-26,TIME-12H-PANEL(定)):12 小時語系的下拉時間面板 —— DatePicker showTime 與 TimePicker 的面板欄、選中格、
 // 欄寬、標題與空白提示字;判定是純函式 judgePanel,主判定先跑兩個對照組(12 小時語系仍是 00–23 一欄、拿掉上下午欄),判不紅 = exit 2。
 // E / F 段(2026-12-01,BL-041):日曆上再選已選的那天 = 選這一天(單日:Enter / 點擊都關、值不變、焦點回欄位;區間:作用端照常前進 / 關閉)。
+// G 段(2026-12-09,dptype;規則 field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):A 段只量最後狀態(activeElement),
+//   量不到「按下那一刻先失焦、下一幀才搶回」與「開著再點會關」—— user 2026-12-09 回報的三件事都在這個洞裡。G 段量**事件順序**:
+//   G1 點文字區打開:輸入框零 focusout、焦點從沒進過日曆;G2 新頁第一次就點日曆圖示:同上(修前焦點留在日期格);
+//   G3 開著再點文字區 / 圖示 / 左側內距:日曆不關、輸入框零 focusout;G4 打一半「2026/0」再點圖示:不被驗成格式錯誤、字還在;
+//   G5 沒有值、只打了一半的字:× 出現,按了字清掉、日曆收起、焦點留輸入框;G7 有值、日曆開著按 ×:清值並收起。
+//   `--selftest`:G 段在頁面上各造回一個修前形狀(打開時焦點先進日期格再搶回 / 按在外框上先失焦 / 開著點欄位會關 / × 只在有值時出現且清完不收),
+//   每一組必須剛好紅它宣告的那幾列、其餘全綠;不動頁面的基準必須全綠。
+//   2026-12-09 前檔頭寫的「焦點用開啟後下一幀 refocus 拿回來、onOpenAutoFocus 沒被派發」已撤:那是日期格 autoFocus 先搶走焦點,FocusScope 見焦點已在裡面就不派;
+//   現在指標打開時日期格不 autoFocus、onOpenAutoFocus 擋預設,焦點從頭到尾沒離開輸入框。
 //
-// Run: `node scripts/datepicker-typeable-open.mjs`
+// Run: `node scripts/datepicker-typeable-open.mjs [--selftest]`
 
 import { join } from 'node:path'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
-import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from './lib/launch-browser.mjs'
+import { openStory, StoryRenderInstrumentError, launchBrowser, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from './lib/launch-browser.mjs'
 const S=join(process.cwd(),'storybook-static')
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記)。原本直接 ENOENT 崩掉(2026-09-25,待辦總帳 C5)
 requireStorybookBuild(join(S,'index.json'))
@@ -227,6 +235,129 @@ for(const [end,sel] of [['開始端',START],['結束端',END]]){
   const r={日曆:await pop(),值:await rangeText()}
   ck(`區間:${end}作用時點它已選的那天 → 前進並關閉(兩端都有值)、值不變`, !!d&&!r.日曆&&JSON.stringify(r.值)===JSON.stringify(r0), JSON.stringify({...r,原值:r0,找得到已選日:!!d}))
   if(r.日曆){ await pg.keyboard.press('Escape'); await settle('區間關日曆') }
+}
+
+// ── G) 按下不失焦、開著點不關、點圖示焦點留輸入框、打一半不被驗證、× 清一半的字(2026-12-09,dptype)────────────────
+// 規則:field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;每一流程開新頁,量事件(focusout / 焦點進過日曆)不只量最後狀態。
+const SELFTEST=process.argv.includes('--selftest')
+const G_ROWS={
+  G1:'點文字區打開 → 日曆開、焦點在輸入框、輸入框零 focusout、焦點沒進過日曆',
+  G2:'新頁第一次就點日曆圖示 → 日曆開、焦點在輸入框、焦點沒進過日曆',
+  G3:'日曆開著再點文字區 / 圖示 / 左側內距 → 日曆不關、焦點在輸入框、輸入框零 focusout',
+  G4:'打一半「2026/0」再點圖示 → 不被標成格式錯誤、字還在、日曆開著',
+  G5:'沒有值、只打了一半的字 → × 出現;按了字清掉、不標錯、日曆收起、焦點留輸入框',
+  G7:'有值、日曆開著按 × → 清值、日曆收起、焦點留輸入框',
+}
+// 頁面端:計數器(輸入框 focusout、焦點進日曆的次數)
+// 對照組只在量測開始後才動手(window.__gArmed):範例自己的 play(開 / 關一次日曆)在載入時跑,不能被對照組弄壞 —— 那會變成「範例沒渲染完」的儀器失效
+const G_INSTRUMENT=()=>{
+  window.__gArmed=true
+  window.__g={out:0,pop:0}
+  document.addEventListener('focusout',(e)=>{ if(e.target===document.querySelectorAll('input')[0]) window.__g.out++ },true)
+  document.addEventListener('focusin',(e)=>{ if(e.target instanceof Element&&e.target.closest('[data-radix-popper-content-wrapper]')) window.__g.pop++ },true)
+}
+// 對照組(頁面上造回修前形狀;每支只拆一件)
+function gCtlStealToGrid(){ // 修前:打開時焦點先進日期格、下一幀才搶回輸入框
+  new MutationObserver((recs)=>{ if(!window.__gArmed) return; for(const r of recs) for(const n of r.addedNodes){ if(n instanceof Element&&n.matches('[data-radix-popper-content-wrapper]')){
+    const inp=document.activeElement; const cell=n.querySelector('button'); if(cell&&inp instanceof HTMLInputElement){ cell.focus(); requestAnimationFrame(()=>inp.focus()) } } } })
+    .observe(document,{subtree:true,childList:true})
+}
+function gCtlPressBlurs(){ // 修前:按在外框 / 圖示上(不是輸入框、不是 ×)先失焦
+  document.addEventListener('mousedown',(e)=>{ if(!window.__gArmed) return; const t=e.target instanceof Element?e.target:null; const f=t?.closest('[data-field-mode]')
+    if(f&&!t.closest('input, [data-field-clear]')&&document.activeElement instanceof HTMLElement) document.activeElement.blur() },true)
+}
+function gCtlOpenClickToggles(){ // 修前:日曆開著時點欄位會關
+  document.addEventListener('click',(e)=>{ if(!window.__gArmed) return; const t=e.target instanceof Element?e.target:null; const f=t?.closest('[data-field-mode]')
+    if(!f||t.closest('[data-field-clear]')||!document.querySelector('[data-radix-popper-content-wrapper]')) return
+    setTimeout(()=>{ if(document.querySelector('[data-radix-popper-content-wrapper]')) (document.activeElement||document.body).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true})) },0) },true)
+}
+function gCtlClearOld(){ // 修前的 ×:清過一次(值空了)之後只打字不出現;開著清完不收(收了就再點開回來)
+  let cleared=false
+  document.addEventListener('click',(e)=>{ if(!window.__gArmed) return; const b=e.target instanceof Element?e.target.closest('[data-field-clear] button'):null; if(!b) return
+    const wasOpen=!!document.querySelector('[data-radix-popper-content-wrapper]'); const f=b.closest('[data-field-mode]')
+    const reopen=f?.querySelector('input')??f // 點輸入框 = 點欄位(冒泡到觸發欄位);外框本身的合成 click 不一定走到打開那條路
+    // 收起有退場動畫:等浮層真的卸載(最多 60 影格)才點回來
+    let n=0; const tick=()=>{ cleared=true; if(!wasOpen) return; if(document.querySelector('[data-radix-popper-content-wrapper]')){ if(++n<60) requestAnimationFrame(tick); return } reopen?.click() }
+    setTimeout(tick,0) },true)
+  new MutationObserver(()=>{ if(!cleared) return; for(const x of document.querySelectorAll('[data-field-clear]')) if(x.style.display!=='none') x.style.display='none' })
+    .observe(document,{subtree:true,childList:true})
+}
+const G_CONTROLS=[
+  {title:'打開時焦點先進日期格、下一幀搶回(修前)',init:gCtlStealToGrid,red:['G1','G2']},
+  {title:'按在外框 / 圖示上先失焦(修前)',init:gCtlPressBlurs,red:['G3','G4']},
+  // G4 也紅:打一半時點圖示 = 開著點欄位 → 修前會關(Esc 還把草稿回復),同一件事
+  {title:'日曆開著點欄位會關(修前)',init:gCtlOpenClickToggles,red:['G3','G4']},
+  {title:'× 只在有值時出現、開著清完不收(修前)',init:gCtlClearOld,red:['G5','G7']},
+]
+// G5 / G7 要「可打字 + 可清除」:展示頁的 test-only 範例(date-picker.stories.tsx TypedClearable;TypedInput 兩格都不可清除)
+const ID_CLEAR='design-system-components-datepicker-展示--typed-clearable'
+async function runG(init){
+  const res={}
+  // 每一流程一個新瀏覽器(沙箱要 --single-process,同一個瀏覽器開不了第二個 context —— lib/launch-browser.mjs 檔頭)
+  const page=async(id=ID)=>{
+    const b=await launchBrowser()
+    const p=await b.newPage({viewport:{width:1280,height:900}})
+    p.__br=b
+    if(init) await p.addInitScript(init)
+    try { await openStory(p,`${B}/iframe.html?id=${id}&viewMode=story`,{waitFor:'input',settleFrames:10,notFound:sv.notFound}) }
+    catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1) }
+    await p.evaluate(G_INSTRUMENT)
+    return p
+  }
+  const geo=(p)=>p.evaluate(()=>{ const inp=document.querySelectorAll('input')[0]; const f=inp.closest('[data-field-mode]'); const ic=f.querySelector('svg.lucide-calendar'); const x=f.querySelector('[data-field-clear] button')
+    const c=(el)=>{ if(!el) return null; const r=el.getBoundingClientRect(); return r.width?{x:r.x+r.width/2,y:r.y+r.height/2}:null }
+    const ir=inp.getBoundingClientRect(); const fr=f.getBoundingClientRect()
+    return {text:{x:ir.x+30,y:ir.y+ir.height/2},icon:c(ic),pad:{x:fr.x+3,y:fr.y+fr.height/2},clear:c(x)} })
+  const state=(p)=>p.evaluate(()=>{ const inp=document.querySelectorAll('input')[0]; return {open:!!document.querySelector('[data-radix-popper-content-wrapper]'),focus:document.activeElement===inp,
+    out:window.__g.out,pop:window.__g.pop,text:inp.value,invalid:inp.getAttribute('aria-invalid')==='true',clear:!![...inp.closest('[data-field-mode]').querySelectorAll('[data-field-clear] button')].find(b=>b.getClientRects().length)} })
+  const settleP=async(p,what)=>{ const r=await settleAfterInteraction(p,{frames:10}); if(!r.ok){ console.error(`✗ INSTRUMENT-FAIL G ${what}:版面沒有靜止`); await br.close(); await sv.stop(); process.exit(1) } }
+  const click=async(p,pt,what)=>{ if(!pt){ return false } await p.mouse.click(pt.x,pt.y); await settleP(p,what); return true }
+  const put=(id,ok,detail)=>{ res[id]={ok:!!ok,detail} }
+  // G1
+  let p=await page(); let g=await geo(p)
+  await click(p,g.text,'G1 點文字區'); let a=await state(p)
+  put('G1',a.open&&a.focus&&a.out===0&&a.pop===0,JSON.stringify(a)); await p.__br.close()
+  // G2 + G3(同一頁:第一次就點圖示,接著開著再點三處)
+  p=await page(); g=await geo(p)
+  const hasIcon=await click(p,g.icon,'G2 點圖示'); a=await state(p)
+  put('G2',hasIcon&&a.open&&a.focus&&a.pop===0,JSON.stringify({...a,找得到圖示:hasIcon}))
+  if(!a.open) await click(p,g.text,'G3 前置:點文字區打開')
+  const out0=(await state(p)).out; const seen=[]
+  for(const [k,pt] of [['文字區',g.text],['圖示',g.icon],['左側內距',g.pad]]){ await click(p,pt,`G3 開著點${k}`); const s=await state(p); seen.push(`${k}:開=${s.open} 焦點=${s.focus}`); if(!s.open) await click(p,g.text,'G3 重開') }
+  a=await state(p)
+  put('G3',seen.every(x=>x.includes('開=true 焦點=true'))&&a.out===out0,`${seen.join(' / ')} focusout ${out0}→${a.out}`); await p.__br.close()
+  // G4(TypedInput 第一格:全選換成打一半的字 → 點圖示)
+  p=await page(); g=await geo(p)
+  await click(p,g.text,'G4 點文字區'); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('2026/0'); await settleP(p,'G4 打字')
+  g=await geo(p); await click(p,g.icon,'G4 點圖示'); a=await state(p)
+  put('G4',a.text==='2026/0'&&!a.invalid&&a.open,JSON.stringify(a)); await p.__br.close()
+  // G5(可清除那一則:先按 × 清掉值 → 點開 → 打一半 → 按 ×)
+  p=await page(ID_CLEAR); g=await geo(p)
+  await click(p,g.clear,'G5 前置:按 × 清掉值')
+  await click(p,g.text,'G5 前置:點文字區打開'); await p.keyboard.type('2026/0'); await settleP(p,'G5 打字')
+  g=await geo(p); const before=await state(p)
+  const pressed=before.clear?await click(p,g.clear,'G5 按 ×(只有打的字)'):false
+  a=await state(p)
+  put('G5',before.clear&&pressed&&a.text===''&&!a.invalid&&!a.open&&a.focus,JSON.stringify({按前:before,按後:a}))
+  await p.__br.close()
+  // G7(可清除那一則,有值)
+  p=await page(ID_CLEAR); g=await geo(p)
+  await click(p,g.text,'G7 點文字區打開'); g=await geo(p); const b7=await state(p)
+  await click(p,g.clear,'G7 開著按 ×'); a=await state(p)
+  put('G7',b7.open&&b7.clear&&a.text===''&&!a.open&&a.focus,JSON.stringify({按前:b7,按後:a}))
+  await p.__br.close()
+  return res
+}
+const g0=await runG(null)
+for(const [id,t] of Object.entries(G_ROWS)) ck(`${id} ${t}`, g0[id]?.ok, g0[id]?.detail??'沒有量到')
+if(SELFTEST){
+  if(Object.values(g0).some(r=>!r.ok)) { out.push('✗ selftest:不動頁面的 G 段就紅了(先修產品,對照組才有意義)'); fail++ }
+  else for(const c of G_CONTROLS){
+    const r=await runG(c.init)
+    const red=Object.keys(G_ROWS).filter(id=>!r[id]?.ok)
+    const pass=JSON.stringify(red.sort())===JSON.stringify([...c.red].sort())
+    ck(`對照組「${c.title}」剛好紅 ${c.red.join(' / ')}`, pass, `實際紅 ${red.join(' / ')||'(無)'}`)
+  }
 }
 
 console.log(out.join('\n')); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')

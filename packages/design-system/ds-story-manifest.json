@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-09T03:38:36.832Z"
+    "generatedAt": "2026-12-09T13:21:21.285Z"
   },
   "components": {
     "accordion": {
@@ -770,6 +770,7 @@
           "design-system-components-datepicker-展示--typed-input",
           "design-system-components-datepicker-展示--modes",
           "design-system-components-datepicker-展示--clearable",
+          "design-system-components-datepicker-展示--typed-clearable",
           "design-system-components-datepicker-展示--size-alignment",
           "design-system-components-datepicker-展示--range-picker",
           "design-system-components-datepicker-展示--with-error",
@@ -2077,5 +2078,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1183
+  "totalStories": 1184
 }

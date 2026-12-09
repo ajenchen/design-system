@@ -6,7 +6,8 @@
  *   - LinkInput 連結狀態的外框(`components/LinkInput/link-input.tsx`):點外框 = 按鉛筆進入編輯
  *   - cmdk 選單(`components/Command/command.tsx` Command 根):點選項 / 清單 / 訊息列,DOM 焦點留在控制這份清單的 combobox
  *   - 觸發欄位內有搜尋框的 Select / Combobox 觸發區(`keepFocusOnPointerPress`):搜尋框握著焦點時,按 Tag ×、一鍵清空 ×、
- *     欄位空白處都不把焦點搬走;Combobox「+N」浮出清單(另一個 portal)由它自己掛同一支(OverflowIndicator `onContentMouseDown`)
+ *     欄位空白處都不把焦點搬走;Combobox「+N」浮出清單(另一個 portal)由它自己掛同一支(OverflowIndicator `onContentMouseDown`);
+ *     可打字 DatePicker 的觸發欄位(2026-12-09 dptype):輸入框握著焦點時按日曆圖示、空白處、清除 × 都不讓輸入框失焦
  *   - AgentPanel 輸入盒(`components/AgentPanel/agent-panel.tsx` AgentPromptInput 外框 + 附件「+N」浮出清單,2026-10-01 待辦總帳 OE30):
  *     textarea 握著焦點時,按附件 ×、+、送出、停止,焦點與正在打的字都留在輸入盒(同一個複合輸入控件的零件)
  *   - DataTable 連結格(`components/DataTable/data-table.tsx` `clickIsForCellContent`):點格進編輯,點在格裡自有行為的東西上
@@ -29,6 +30,9 @@
  *   - Calendar 月檢視日期格(`components/Calendar/calendar-month-grid.tsx`):點「+N」清單不新增
  *   - SelectMenu 觸發欄位的開關(`components/SelectMenu/select-menu.tsx` `handleTriggerClick`):點名片 / 「+N」卡片不開關選單
  *   - TreeView 列(`components/TreeView/tree-view.tsx` `handleRowClick` + 拖曳的按下,2026-12-04):列上 ⋯ 選單裡的點擊不選列、不搶焦點、不起拖曳
+ *
+ * 第三個同族判準 `fieldClickToggles`(2026-12-09,dptype):欄位類浮層開著時,點觸發欄位 = 收起,還是只開不關。
+ * 規則只住 `components/Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」。
  */
 
 /** click 事件裡 `pressLandedInDom` 用得到的部分(React 合成事件符合;原生事件的 `currentTarget` 型別是 `EventTarget | null`,不符合)。 */
@@ -71,11 +75,39 @@ export function pressLandedOnInner(event: DomPressEvent, selector: string): bool
 
 /**
  * 觸發欄位(Radix `PopoverTrigger asChild`)裡另有自己動作的零件:Tag 與頭像的移除 ×(`data-collection-remove`)、一鍵清空 ×
- * (`data-field-clear`,`components/Field/field-clear-button.tsx`)、Combobox 欄位內搜尋框(`data-field-own-click`,點了 = 打開、不是開關)。
+ * (`data-field-clear`,`components/Field/field-clear-button.tsx`)。
  * 觸發欄位的 click 落在它們上面時不開關浮層(`preventDefault`:Radix 組合 handler 時,consumer 先跑、`defaultPrevented` 就不跑自己的開關),
  * 取代零件上的 stopPropagation(2026-12-04 BL-214 同族)。刻意不用泛用的 `button`:清單只收原本擋冒泡的那幾種零件,欄位裡其他按鈕維持原本的行為。
+ * 2026-12-09(dptype)前還收 Combobox 欄位內搜尋框(`data-field-own-click`,點了一律只開);現在點它跟點欄位其他地方同一條 `fieldClickToggles`
+ * (框裡有字只開、沒字切換),不再是另有動作的零件。
  */
-export const FIELD_TRIGGER_OWN_CLICK = '[data-collection-remove], [data-field-clear], [data-field-own-click]'
+export const FIELD_TRIGGER_OWN_CLICK = '[data-collection-remove], [data-field-clear]'
+
+/** `fieldClickToggles` 要知道的三件事。 */
+export interface FieldClickShape {
+  /** 字打在欄位裡(Select `searchable`、Combobox / PeoplePicker `searchIn='trigger'`、DatePicker `typeable`) */
+  readonly typeable: boolean
+  /** 挑一項之後浮層自己收起(單選、單日、日期加時間、要按確定的也算 —— 按了確定才算挑完) */
+  readonly closesOnPick: boolean
+  /** 此刻欄位裡有沒有打的字(不論能不能解析、有沒有選中值) */
+  readonly hasTypedText: boolean
+}
+
+/**
+ * 欄位類浮層**開著**時,指標點在觸發欄位上(打字區、空白、已選項目、後綴圖示 —— 欄位裡另有動作的零件除外,見 `FIELD_TRIGGER_OWN_CLICK`)
+ * 要不要收起。回傳 `true` = 切換(收起),`false` = 只開不關。關著時點一律打開,不經這裡。
+ * - 不能打字 → 切換(Select / Combobox 不可搜尋與浮層內搜尋、DatePicker 不可打字、TimePicker:Radix `PopoverTrigger` 原樣)
+ * - 能打字、挑完會自己收起 → 只開不關
+ * - 能打字、挑完不收起(多選)→ 框裡有字只開不關,沒字切換
+ * 日期區間不走這裡:欄位是兩顆端點鈕,點哪一端 = 開那一端(`components/DatePicker/date-picker.spec.md`「Active-end 機制」),開著不關。
+ * 規則與 user 原話:`components/Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」;
+ * 呼叫端:`components/SelectMenu/select-menu.tsx` `handleTriggerClick`(Select / Combobox / PeoplePicker)、`components/DatePicker/date-picker.tsx` 單日觸發欄位。
+ */
+export function fieldClickToggles({ typeable, closesOnPick, hasTypedText }: FieldClickShape): boolean {
+  if (!typeable) return true
+  if (closesOnPick) return false
+  return !hasTypedText
+}
 
 /**
  * 容器裡本身可操作、照它自己行為走的東西:按它不擋預設(按鈕照常聚焦與啟動 / 輸入框放插入點、拖曳選字 / 連結照常)。

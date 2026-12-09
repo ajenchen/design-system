@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Select/select.spec.md#顯示模式 「**Root invariant:display-layer renderer props 必雙分支(Custom/Native)同消費;新增 renderer-affecting prop 必同步 NativeSelect。**」 sha:d305f906b43c
+ * @implements packages/design-system/src/components/Select/select.spec.md#顯示模式 「**Root invariant:display-layer renderer props 必雙分支(Custom/Native)同消費;新增 renderer-affecting prop 必同步 NativeSelect。**」 sha:8f37627c8289
+ * @implements-reviewed 2026-12-09: select.spec.md「顯示模式」這版只在 edit 模式加「可搜尋時打開換成搜尋圖示」(dptype);原生 select 不可搜尋,「renderer props 雙分支同消費」沒變,判定不用改
  * test-native-custom-renderer-parity.mjs — 觸控(native)分支與桌機(custom)分支的
  * display-layer prop 同步契約的機械強制。
  *

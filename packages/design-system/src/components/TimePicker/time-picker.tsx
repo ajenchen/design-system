@@ -1,6 +1,6 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
-import { useCompositeFieldBlur, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
+import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { Clock } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -262,6 +262,9 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const fieldFocus = useCompositeFieldBlur<React.FocusEvent<HTMLDivElement>>({
       onBlur: onBlurProp, popupId, triggerRef: fieldTriggerRef,
     })
+    // 欄位自己的零件(清除 ×)上的按下不算「按在外面」(2026-12-09 dptype;同 DatePicker / SelectMenu,判準 lib/composite-field-focus.ts useOwnTreeEvents):
+    // × 隨清空卸載,Radix 到 click 才判點外面時找不到它、會當成外面而關 —— 修前「按 × 會關」是這樣來的。現在由 × 自己照規則收起(下方 onClear)
+    const ownTree = useOwnTreeEvents()
 
     const currentParts = React.useMemo(() => isoToTimeParts(value), [value])
     // draft = panel 開啟期間的暫存:供 eager commit(每次欄選 commitDraft 即 commit)+ disabledTime 重算;OK 按鈕只 setOpen(false) 關 Panel,不做 commit
@@ -402,8 +405,10 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             靠瀏覽器在 Enter/Space 自動派發 click 才能開;但本 trigger 是 <div role=combobox>,
             div 不會自動派發 click → 鍵盤使用者打不開 panel。故顯式加 onKeyDown
             (對齊 select.tsx#CustomSelect 的 onKeyDown 既有 canonical + WAI-ARIA APG combobox required keys)。 */}
-        {/* 按在一鍵清空 × 上不開關面板:× 不擋冒泡(BL-214,擋了別的浮層「點外面關閉」會失效),由這裡略過;preventDefault = Radix 不跑自己的開關 */}
-        <PopoverTrigger asChild ref={fieldTriggerRef} {...fieldFocus.trigger}
+        {/* 按在一鍵清空 × 上不開關面板:× 不擋冒泡(BL-214,擋了別的浮層「點外面關閉」會失效),由這裡略過;preventDefault = Radix 不跑自己的開關。
+            開著時點欄位其他地方 = 切換(不能打字;規則 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」,判準 lib/pointer-press.ts
+            fieldClickToggles 對不能打字一律回切換 = Radix 原樣,這裡不另呼叫) */}
+        <PopoverTrigger asChild ref={fieldTriggerRef} {...fieldFocus.trigger} {...ownTree.capture}
           onClick={(e) => { if (pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) e.preventDefault() }}>
           <div
             ref={ref}
@@ -468,7 +473,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
                 // 按鈕隨清空卸載:焦點在它身上先交回觸發欄位,不掉到 body(Field 共用的 × ../Field/field-clear-button.tsx,
                 // 交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount;2026-09-30 前實測落在 body)
                 focusOwner={(button) => button.closest<HTMLElement>('[role="combobox"]')}
-                onClear={() => onChange?.('')}
+                // 清完一律收起(2026-12-09 dptype;單一值欄位,規則住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
+                onClear={() => { onChange?.(''); if (open) setOpen(false) }}
               />
             )}
             {EndIconCmp && (
@@ -487,6 +493,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           {...fieldFocus.popup}
           // 關掉的那一下補量欄位的 blur(fieldFocus.popupClosed,lib/composite-field-focus.ts)
           onCloseAutoFocus={fieldFocus.popupClosed}
+          // 按在欄位自己的零件上(清除 ×)不算外面(上方 ownTree)
+          onInteractOutside={(e) => { if (ownTree.owns(e.detail.originalEvent)) e.preventDefault() }}
           className="w-auto p-0"
           align={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
           aria-label={t('time-picker', 'panelLabel', '選擇時間') /* i18n-allow: DS default dialog label */}
