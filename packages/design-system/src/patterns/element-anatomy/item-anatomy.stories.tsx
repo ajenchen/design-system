@@ -1854,7 +1854,7 @@ export const RowEndPositions = {
     <TutorialPage>
       <TutorialRule
         title="行尾:對自己那一行,每一列右緣對齊"
-        note={<>聊天列表每一列都有時間與未讀數,使用者會上下比較 → 放<strong>行尾</strong>:時間在第一行行尾(主要位置),第一行已經有東西,未讀數放第二行行尾。兩者各對自己那一行,右緣對成一直線。「外部」只有部分列才有、補充這個名字 → 緊跟在<strong>名字後面</strong>;名字太長時名字先截斷,標籤留著。這種大頭像的列不再放列尾(× / ⋯):列尾要跟頭像對同一條線,會落在兩行之間,和行尾高低不一。列尾的範例見「列尾移除後的焦點」。</>}
+        note={<>聊天列表每一列都有時間與未讀數,使用者會上下比較 → 放<strong>行尾</strong>:時間在第一行行尾(主要位置),第一行已經有東西,未讀數放第二行行尾。兩者各對自己那一行,右緣對成一直線。「外部」只有部分列才有、補充這個名字 → 緊跟在<strong>名字後面</strong>;名字太長時名字先截斷,標籤留著。這種大頭像的列不再放列尾(× / ⋯):列尾要跟頭像對同一條線,會落在兩行之間,和行尾高低不一。列尾的例子在下一段。</>}
       >
         {/* 清單外框 = 示意用的訊息欄(一欄對話);列距照「頁面列表(閱讀式列,以 slot 零件組)」py 12 / px 16 / gap 12 */}
         <ul aria-label="最近的對話" className="flex w-[360px] flex-col rounded-md border border-border bg-surface">
@@ -1876,6 +1876,30 @@ export const RowEndPositions = {
           ))}
         </ul>
         <ExampleCaption>時間對名字那一行、未讀數對預覽那一行;頭像在兩行中間。沒有未讀的列,第二行行尾留空。</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="列尾:整列的操作,跟頭像同一條線"
+        note={<>成員名單每一列的 × 是對<strong>整列</strong>做事 → 放<strong>列尾</strong>。列尾跟頭像同一條線:頭像對「名字 + 說明第一行」的中間,× 也在那裡;說明換成兩行以上時,兩者都留在前兩行中間,不跟著往下。「外部」補充這個名字 → <strong>名字後面</strong>。這種列已經有列尾,就不再放行尾;要顯示時間或狀態,寫進說明那一行。</>}
+      >
+        {/* 清單外框 = 示意用的名單欄;列距同上。× 在這裡只示意位置(真的移除與焦點接力見「列尾移除後的焦點」) */}
+        <ul aria-label="專案成員" className="flex w-[360px] flex-col rounded-md border border-border bg-surface">
+          {PROJECT_MEMBERS.map((member) => (
+            <li key={member.id} className="flex items-start gap-3 px-4 py-3">
+              <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} />
+              <ItemContent
+                className="flex-1"
+                label={member.name}
+                labelEndContent={member.external ? <Tag size="sm">外部</Tag> : undefined}
+                description={[member.role, member.note].filter(Boolean).join(' · ')}
+              />
+              <ItemSuffix>
+                <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={`移除 ${member.name}`} onClick={done(`已將 ${member.name} 移出「官網改版」專案`, 'neutral')} />
+              </ItemSuffix>
+            </li>
+          ))}
+        </ul>
+        <ExampleCaption>× 和頭像同一條線。第三列的說明換成兩行,頭像與 × 仍在前兩行中間,沒有掉到整列中間。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

@@ -992,11 +992,18 @@ async function selftestBelowContent() {
       const again = async () => judgeBelowContent([await probeBelowContentRow(page, c, density)])
       const style = async (css) => { await page.addStyleTag({ content: css }).then((h) => h.evaluate((el) => el.setAttribute('data-selftest-e', ''))) }
       const clear = () => page.evaluate(() => document.querySelectorAll('[data-selftest-e]').forEach((el) => el.remove()))
-      // ① 讀成有框的寫法:空狀態撐滿剩下的高、垂直置中、上下內距 0
-      await style(`:has(> ${c.empty}) { display: flex !important; flex-direction: column !important } ${c.empty} { flex: 1 1 0% !important; justify-content: center !important; padding-top: 0 !important; padding-bottom: 0 !important }`)
+      // ① 讀成有框的寫法:空狀態撐滿剩下的高、垂直置中、上下內距 0(= placement="framed" 的形狀;所在那一層改成直欄 flex 才撐得開)
+      await page.evaluate((sel) => {
+        const E = document.querySelector(sel)
+        const host = E.parentElement
+        host.setAttribute('data-selftest-e-style', host.getAttribute('style') ?? '')
+        E.setAttribute('data-selftest-e-style', E.getAttribute('style') ?? '')
+        host.style.cssText += ';display:flex !important;flex-direction:column !important'
+        E.style.cssText += ';flex:1 1 0% !important;justify-content:center !important;padding-top:0 !important;padding-bottom:0 !important'
+      }, c.empty)
       const centered = await again()
       expect(centered.length === 1 && centered[0].includes('置中') && !centered[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 改成置中應紅並點名置中,實得 ${plain(centered)}`)
-      await clear()
+      await page.evaluate(() => document.querySelectorAll('[data-selftest-e-style]').forEach((el) => { el.setAttribute('style', el.getAttribute('data-selftest-e-style')); el.removeAttribute('data-selftest-e-style') }))
       // ② 上面再疊一段清單間距
       await style(`${c.empty} { margin-top: 12px !important }`)
       const stacked = await again()

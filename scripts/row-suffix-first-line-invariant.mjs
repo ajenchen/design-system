@@ -788,7 +788,8 @@ async function runPrefix(page, sv, sabotage) {
 //   label 換成兩行以上的列不量列尾(公式只算一行 label;印出略過幾列)。
 // 紅:中線差 > 1px;名字後面與名字的間距不是 8(± 0.5);行尾右緣不在那一行最右邊(± 0.5)或同清單右緣不同 x;(4)。
 // 對照組(--selftest):(i) 判定表;(j) 列尾打回一行高(修前)→ 大前綴 + 說明的列尾每一處都紅、往上 ≥ 5px,其他照綠;
-//   (k) 列尾改成整列置中 → 說明兩行的那幾列紅、往下 ≥ 5px(說明一行的列照綠 —— 所以範例必須有說明兩行的列,少了 = 儀器失效);
+//   (k) 列尾改成整列置中 → 說明兩行的那幾列、與小前綴 + 有說明的列紅、往下 ≥ 5px(大前綴 + 說明一行的列整列中間 = 前綴那條線,照綠 ——
+//       所以範例必須有說明兩行的列,少了 = 儀器失效);
 //   (l) 每一樣東西下移 3px → 每一處都紅、位移都是 3(每條量測路徑都活著);(m) 名字後面推到那一行最右邊 → 每一個名字後面都紅;
 //   (n) 在有行尾的大頭像列塞一顆列尾 → 那幾列都紅在 (4)。
 const S_TOL = 1
@@ -797,8 +798,8 @@ const S_LABEL_GAP = 8 // 名字後面與名字的間距 = 那一行的 gap-2
 const S_TARGETS = [
   // 分享對話框裡已加入的人(test-only 開啟狀態):名字後面「外部」+ 列尾 ×;四列大頭像,一列說明兩行
   { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', scope: '[role="dialog"]', min: { 'label-end': 1, 'row-end': 4 }, minTwoLine: 1, waitFor: ['[role="dialog"] [data-item-slot]'] },
-  // 聊天列表:名字後面「外部」、第一行行尾時間、第二行行尾未讀數;沒有列尾
-  { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'label-end': 1, 'label-line-end': 4, 'description-line-end': 2 }, injectRowEnd: true, waitFor: ['[data-item-slot]'] },
+  // 「列後面的三個位置」:聊天列表(名字後面「外部」、第一行行尾時間、第二行行尾未讀數;沒有列尾)+ 成員名單(名字後面「外部」+ 列尾 ×,一列說明兩行以上)
+  { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'label-end': 2, 'label-line-end': 4, 'description-line-end': 2, 'row-end': 4 }, minTwoLine: 1, injectRowEnd: true, waitFor: ['[data-item-slot]'] },
   // MenuItem 大頭像 + 說明(test-only):只有 tag(第一行行尾)/ 只有列尾 / tag + 列尾(tag 併進列尾那一組,兩樣都對頭像那條線)
   // 第四列是小圖示 + 說明 + 列尾箭頭:小前綴的列,列尾在第一行(對照組 j / k 不得牽連它)
   { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', min: { 'label-line-end': 1, 'row-end': 4 }, minFirstLine: 1, waitFor: ['[data-item-slot]'] },
@@ -819,6 +820,7 @@ function measureSlots({ sabotage, scope, threshold }) {
   const r2 = (n) => Math.round(n * 100) / 100
   const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0
   const SKIP = '.sr-only, [aria-hidden="true"], svg'
+  const INJECTED = '塞進去的列尾'
   const root = (scope && document.querySelector(scope)) || document.querySelector('#storybook-root') || document.body
   const seen = (el) => {
     const r = el.getBoundingClientRect()
@@ -881,7 +883,7 @@ function measureSlots({ sabotage, scope, threshold }) {
       fake.style.cssText = `display:flex;align-items:center;flex-shrink:0;margin-left:8px;height:${prefixBox(row, A).getBoundingClientRect().height}px`
       const dot = document.createElement('span')
       dot.style.cssText = 'display:block;width:24px;height:24px;background:currentColor'
-      dot.setAttribute('aria-label', '塞進去的列尾')
+      dot.setAttribute('aria-label', INJECTED)
       fake.append(dot)
       row.append(fake)
     }
@@ -910,7 +912,7 @@ function measureSlots({ sabotage, scope, threshold }) {
       const clash = block && [...host.querySelectorAll('[data-item-slot$="line-end"]')].some(seen)
       for (const p of pieces(slot)) {
         const r = p.rect()
-        out.push({ kind, text: rt.label, piece: p.name, base: block ? 'prefix-block' : 'first-line', avatarPx, twoLine, clash, c: r2(r.top + r.height / 2), target: r2(target), delta: r2(r.top + r.height / 2 - target) })
+        out.push({ kind, text: rt.label, piece: p.name, base: block ? 'prefix-block' : 'first-line', avatarPx, hasDesc: !!rt.b2, twoLine, clash, c: r2(r.top + r.height / 2), target: r2(target), delta: r2(r.top + r.height / 2 - target) })
       }
       continue
     }
@@ -1177,17 +1179,19 @@ if (SELFTEST) {
   // expectRed(基準那一處, 破壞後那一處) → 函式(要紅,且位移方向 / 大小符合)| false(要綠)| null(不管)
   await slotControl('j', '列尾打回一行高(修前的 h-[1lh])', 'row-end-one-line',
     (b) => (b.kind === 'row-end' && b.base === 'prefix-block' ? (r) => r.delta <= -5 : false), 2)
+  // 整列中間 ≠ 該對的那條線的列:說明兩行以上的(大前綴:前綴只對前兩行),與小前綴 + 有說明的(列尾在第一行);大前綴 + 說明一行的列兩者重合,照綠
   await slotControl('k', '列尾改成整列置中', 'row-end-row-center',
-    (b) => (b.kind === 'row-end' && b.twoLine ? (r) => r.delta >= 5 : false), 2)
+    (b) => (b.kind === 'row-end' && (b.twoLine || (b.base === 'first-line' && b.hasDesc)) ? (r) => r.delta >= 5 : false), 2)
   await slotControl('l', '每一樣東西下移 3px', 'shift-3',
     (b) => (r) => Math.abs(r.delta - b.delta - 3) <= 0.25, sBase.rows.length)
   await slotControl('m', '名字後面推到那一行最右邊', 'label-end-far',
     (b) => (b.kind === 'label-end' ? (r) => r.gap > S_LABEL_GAP + S_EDGE_TOL : false), 2)
-  // (n) 只跑有行尾的大頭像列那一則:塞一顆列尾 → 多出來的每一顆列尾都紅在「擇一」,原有的行尾 / 名字後面照綠
+  // (n) 只跑有行尾的大頭像列那一則:塞一顆列尾 → 塞進去的每一顆都紅在「擇一」,原有的(行尾 / 名字後面 / 沒有行尾的列的列尾)照綠
   const nRun = await runSlots(page, sv, 'inject-row-end')
   if (nRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 n):\n  ${nRun.instrument.join('\n  ')}`); await finish(1) }
-  const injected = nRun.rows.filter((r) => r.kind === 'row-end')
-  const nOff = nRun.rows.filter((r) => (r.kind === 'row-end' ? r.ok || !r.clash : !r.ok))
+  const isInjected = (r) => r.kind === 'row-end' && r.piece === '塞進去的列尾'
+  const injected = nRun.rows.filter(isInjected)
+  const nOff = nRun.rows.filter((r) => (isInjected(r) ? r.ok || !r.clash : !r.ok))
   if (injected.length >= 8 && nOff.length === 0) console.log(`✓ 對照組 (n)「在有行尾的大頭像列塞一顆列尾」→ 塞進去的 ${injected.length} 顆全紅在擇一、原有的 ${nRun.rows.length - injected.length} 處照綠(例:${injected[0].label}:${injected[0].why})`)
   else problems.push(`對照組 (n) 沒有讓塞進去的列尾紅在擇一(塞進去量到 ${injected.length} 顆,至少要 8)—— 量具無效;不符的:${show(nOff)}`)
 }
