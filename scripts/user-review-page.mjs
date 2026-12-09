@@ -554,8 +554,9 @@ export function interactionOnlyChanges(path, baseText, headText) {
   return [...count].filter(([, n]) => n !== 0).map(([t]) => t).sort()
 }
 
-// 事件處理與狀態邏輯(BL-329):點了 / 按鍵 / 指標 / 聚焦時跑的程式、元件自己的狀態與它的副作用 —— 改到這些,改動通常只在操作之後才畫得出來
-const EVENT_OR_STATE = /\bon[A-Z]\w*|\bhandle[A-Z]\w*|\bset[A-Z]\w*\s*\(|\buse(?:State|Reducer|Effect|LayoutEffect|ControllableState|ImperativeHandle|SyncExternalStore)\b|\bdispatch\s*\(|\b(?:add|remove)EventListener\b|\b(?:Resize|Intersection|Mutation)Observer\b|\.(?:preventDefault|stopPropagation)\s*\(|\b(?:e|ev|evt|event)\.(?:key|code|target|currentTarget|relatedTarget|button|shiftKey|metaKey|ctrlKey|altKey|clientX|clientY)\b/
+// 事件處理與狀態邏輯(BL-329):點了 / 按鍵 / 指標 / 聚焦時跑的程式、元件自己的狀態與它的副作用、依狀態決定畫不畫
+//(return null、? null / : null、&& <…>)—— 改到這些,改動通常只在操作之後、或某種狀態下才畫得出來
+const EVENT_OR_STATE = /\breturn null\b|[?:]\s*null\b|&&\s*\(?\s*<|\bon[A-Z]\w*|\bhandle[A-Z]\w*|\bset[A-Z]\w*\s*\(|\buse(?:State|Reducer|Effect|LayoutEffect|ControllableState|ImperativeHandle|SyncExternalStore)\b|\bdispatch\s*\(|\b(?:add|remove)EventListener\b|\b(?:Resize|Intersection|Mutation)Observer\b|\.(?:preventDefault|stopPropagation)\s*\(|\b(?:e|ev|evt|event)\.(?:key|code|target|currentTarget|relatedTarget|button|shiftKey|metaKey|ctrlKey|altKey|clientX|clientY)\b/
 /**
  * 純函式:一個程式檔改前改後(拿掉註解)增刪的行裡,碰到事件處理或狀態邏輯的那幾行(EVENT_OR_STATE;同一檔裡搬位置不算 ——
  * 增刪同一行內容各一次互相抵掉)。只認得行上有這些字的;處理函式內部沒有這些字的行認不出來(多抓只會讓它上頁,漏的是這一種)。
@@ -1814,6 +1815,9 @@ function selftest() {
     eq(eventOrStateChanges(X, 'const [open, setOpen] = useState(false)', 'const [open, setOpen] = useState(true)').length, 2, '狀態的初始值換了')
     eq(eventOrStateChanges(X, 'if (e.key === "Enter") go()', 'if (e.key === " ") go()').length, 2, '按哪個鍵換了')
     eq(eventOrStateChanges(X, 'new ResizeObserver(read)', 'new ResizeObserver(readAll)').length, 2, '量尺寸的副作用換了')
+    eq(eventOrStateChanges(X, 'if (!c.canMove(id)) return null', 'if (!c.hasMoveItems(id)) return null').length, 2, '依狀態決定畫不畫(162 BL-316 列搬移鈕:不能搬的列改成照畫、項目停用帶原因)')
+    eq(eventOrStateChanges(X, '{open && <Detail a />}', '{open && <Detail b />}').length, 2, '開著才畫的那一塊換了')
+    eq(eventOrStateChanges(X, 'const c = locked ? null : <Menu />', 'const c = locked ? <Menu disabled /> : <Menu />'), ['const c = locked ? null : <Menu />'], '某種狀態下畫空的那一支拿掉了(刪掉的那一行就算)')
     eq(eventOrStateChanges(X, '<b className="p-1" onClick={go} />', '<b className="p-2" onClick={go} />').length, 2, '同一行有處理函式也算(行級,寧可多抓)')
     eq(eventOrStateChanges(X, '<b className="p-1" />', '<b className="p-2" />'), [], '只改 class')
     eq(eventOrStateChanges(X, 'a()\n<b onClick={go} />\nz()', 'z()\n<b onClick={go} />\na()'), [], '同檔搬位置')
