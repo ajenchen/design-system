@@ -15,7 +15,7 @@
 - 只有草稿 PR 依改動選;push 到 main、手動、正式 PR、草稿轉正式(ready_for_review)一律全套。治理類 job 每次都跑。
 - 必過的 Verify 逐個判(`--fan-in`):略過的必須正好是 ci-scope 點名的、結果是 skipped,印「依改動略過:理由」;沒被點名卻 skipped = 紅。
 - 合併前 exact head 一定要有一次全套綠:release:auto 的 pr-checks 完成條件 `exact-head-full-ci-green`(`infra/governance/release-workflow.json`),判法 `scripts/lib/ci-full-suite.mjs`(run 與每個 job 的 head_sha 都是這個 head、ci.yml 展開的每個 job 名都在而且都跑了,一個 skipped 都不准;餵進必過檢查的那一組 —— verify、full-suite 與它們 needs 的閉包 —— 全 success。提示性的 verify-authority-candidate 要跑過、結論不擋,規格核對 R1);沒有就把 PR 轉正式觸發全套並等,紅或讀不到就不合併。
-- 同一個保證也放進 GitHub 的必過檢查(選項 B,user 2026-12-09 授權):ci.yml 的 full-suite job 名字依 ci-scope 的 mode 分流,只有全套那一輪叫必過的「Full suite(合併前 exact head 全套)」而且綠;ruleset 由協調者在 0.1.0-beta.162 合併、main 讀回之後用 reconcile 加上。
+- 同一個保證也放進 GitHub 的必過檢查(選項 B,user 2026-12-09 授權):ci.yml 的 full-suite job 名字依 ci-scope 的 mode 分流,只有全套那一輪叫必過的「Full suite(合併前 exact head 全套)」而且綠;ruleset 由協調者在 0.1.0-beta.162 合併、main 讀回之後加上(以寫之前讀回的 ruleset 為底只加這一筆,寫後讀回;reconcile `--apply` 被既有條件擋)。
 - v4 證據的「為什麼品質不降」(CI 每個 PR 都跑全套)改成:中間的推送沒碰到某個瀏覽器 job 讀的範圍時那個 job 不跑,它的紅最晚在合併前那一次全套看到;進 main 的每個 commit 仍跑過全套。
 
 ## 3. 回放:近 24 次推送(0.1.0-beta.161 PR、0.1.0-beta.162 PR #190)
