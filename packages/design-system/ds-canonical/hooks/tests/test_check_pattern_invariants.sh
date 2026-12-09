@@ -638,6 +638,71 @@ $snippet
   fi
 done
 
+# S10:屬性值 {…} 裡巢狀 JSX 文字的引號照字面(不當字串開頭);placement / 展開只看最外層
+run_hook "$P" '<div>
+  <Empty action={<Button>Don'"'"'t show again</Button>} placement="page" description="x" />
+</div>'
+expect_exit "C.8.41 巢狀 JSX 文字有單引號、placement 寫在它後面 → 照算有傳 → silent" 0
+
+run_hook "$P" '<div>
+  <Empty action={<Button>換成 27" 螢幕</Button>} placement="page" description="x" />
+</div>'
+expect_exit "C.8.42 巢狀 JSX 文字有落單的雙引號、placement 寫在後面 → silent" 0
+
+run_hook "$P" '<div>
+  <Empty action={<Button>按 ` 鍵重設</Button>} placement="page" description="x" />
+</div>'
+expect_exit "C.8.43 巢狀 JSX 文字有反引號、placement 寫在後面 → silent" 0
+
+run_hook "$P" '<div>
+  <Empty
+    action={
+      canReset ? <Button>重設</Button> : null // don'"'"'t show to viewers
+    }
+    placement="page"
+    description="x"
+  />
+</div>'
+expect_exit "C.8.44 屬性值裡行尾註解有單引號、placement 寫在後面 → silent" 0
+
+run_hook "$P" '<div>
+  <Empty placement="page" description={<>You haven'"'"'t added any orders</>} />
+  <p className="mt-2">x</p>
+</div>'
+expect_exit "C.8.45 巢狀 JSX 文字有單引號 → 後面元素的 mt-2 不算 Empty 自己的 → silent" 0
+
+run_hook "$P" '<div>
+  <Empty action={<Button>Don'"'"'t show again</Button>} description="x" />
+</div>'
+expect_exit "C.8.46 巢狀 JSX 文字有單引號、真的沒傳 placement → 照擋 → BLOCK" 2 "沒傳 placement"
+
+run_hook "$P" '<div>
+  <Empty description="x" action={renderAction({ ...opts })} />
+</div>'
+expect_exit "C.8.47 非 JSX 屬性值裡的物件展開不算 Empty 自己的 {...props} → BLOCK" 2 "沒傳 placement"
+
+run_hook "$P" '<div>
+  <Empty description="x" style={{ ...base }} />
+</div>'
+expect_exit "C.8.48 style 物件裡的展開不算 Empty 自己的 {...props} → BLOCK" 2 "沒傳 placement"
+
+run_hook "$P" '<div>
+  <Empty action={<Button disabled={items<limit}>重設</Button>} placement="page" description="x" />
+</div>'
+expect_exit "C.8.49 屬性值裡 a<b(前面是值)是比較、不是 JSX → placement 照算 → silent" 0
+
+run_hook "$P" 'const Orders = () => (
+  <div>
+    <Empty placement="page" description={<>You haven'"'"'t added any orders</>} />
+  </div>
+);
+const Customers = () => (
+  <section>
+    <Empty description="y" />
+  </section>
+);'
+expect_exit "C.8.50 前一個 Empty 的巢狀 JSX 文字有單引號 → 後面另一個沒傳 placement 的 Empty 照判 → BLOCK" 2 "沒傳 placement"
+
 echo ""
 echo "=== Output contract ==="
 
