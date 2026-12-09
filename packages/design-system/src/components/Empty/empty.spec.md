@@ -294,6 +294,7 @@ Empty 是 **pure layout primitive**(排列 icon / title / description / action �
 - `agent-panel.spec.md`
 - `carousel.spec.md`
 - `circular-progress.spec.md`
+- `date-picker.spec.md`
 - `file-upload.spec.md`
 - `file-viewer.spec.md`
 - `layoutSpace.spec.md`
