@@ -1,6 +1,6 @@
 #!/bin/bash
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M26 「**Behavior / visual canonical decision 前必跑 WebFetch + WebSearch 取 ≥ 3 source,不可憑印象 propose**」 sha:7a8fe730c2d1
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「要查證才答得出的:第一句只說要怎麼查,不先給結論;查完再一次給答案。」 sha:29cb3495be67
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「要查證才答得出的:第一句只說要怎麼查,不先給結論;查完再一次給答案。」 sha:b5976f5ce0b8
 # check_propose_without_benchmark.sh — M26 mechanical enforcement(2026-05-26 backfill per
 # user verbatim「該程式化的都沒程式化」)。
 #

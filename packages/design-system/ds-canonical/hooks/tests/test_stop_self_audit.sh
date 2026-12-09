@@ -1854,5 +1854,43 @@ ok=0
 [ "$(wait_count wait-158 "$WAIT_ID")" = "0" ] && ! grep -qF '答完之後原地等' "$GIT_DIR/governance-runtime/wait-158/self-audit-warnings.jsonl" 2>/dev/null && ok=1
 silent_result "Test 158: 答完後只有一般工具、Yield 只在 api-request-blob 副本 → 不記" "$ok" "筆數=$(wait_count wait-158 "$WAIT_ID")"
 
+
+# Tests 159-162(2026-12-09,BL-331 規格核對必修 1):Mechanism 9 的「先查再答」例外只認「開頭只說一句怎麼查、沒有下結論」。
+# 真實樣本 = 161 協調者對話紀錄第 30692 回合:user 問句、第 30699 行先答一段(505 位元組、8 句,開頭 400 位元組沒有表態詞)、
+#   三次 Bash 查證、推播、第 30737 行再答一次(第一段照抄;「對，…只有一項很細的例外」)。文字照抄,工具輸入與回傳是簡化的。
+# 修前(874cb5c4):最後一次查證之後的文字開頭有「對，」→ 例外放行 → 159 / 160 紅(162 也紅:沒有條件 2);修後:查證之前那段已經算「答了」
+#   (ANSWERED_TEXT_JQ,與 Mechanism 15 同一個定義)→ 例外不成立 → 照 (a) 警告,警告裡帶查證前寫了什麼。
+M9R_ASK='所以其他不附圖的也都是沒變的，對嗎？有變的，你都會直接給我圖片，對嗎'
+M9R_PRE='先直接回答：
+- **其他不附圖的都沒變嗎？** 頁上那三項，對你在 160 說明頁看到的畫面來說，是沒變的。
+- **有變的都會直接給你圖嗎？** 現在還不能保證。機器只拍靜態畫面，像 BL-272 這種要滑過才看得到的改動，它拍不到。
+
+而且同一個缺口可能也影響「沒上頁」的那些項目：機器判「肉眼看不出、不用給你看」的依據也是靜態截圖。我去查有沒有項目是因為這樣被錯排除的：'
+M9R_ANSWER='**第一題：其他不附圖的都沒變嗎？** 對，就你在 160 說明頁看到的畫面來說沒變。只有一項很細的例外，在下面說明。'
+# 同一段開頭的最後一句(真的在說怎麼查):正確的做法是只寫這一句就去查。
+M9R_HOW='我去查有沒有項目是因為這樣被錯排除的：'
+m9r_turn() {
+  # $1 = 查證之前的文字
+  printf '%s\n' "$(rec_user "$M9R_ASK")" "$(rec_text "$1")" \
+    "$(rec_tool_use Bash toolu_m9r_bash_1)" "$(rec_result 'review-page: 3 items')" \
+    "$(rec_tool_use Bash toolu_m9r_bash_2)" "$(rec_result 'ds-changes: 8 excluded')" \
+    "$(rec_tool_use Bash toolu_m9r_bash_3)" "$(rec_result 'handoff: noted')" \
+    "$(rec_tool_use PushNotification toolu_m9r_push)" "$(rec_result "$PUSH_RESULT")" "$(rec_text "$M9R_ANSWER")"
+}
+T159=$(m9r_turn "$M9R_PRE")
+# 159:先答一段 → 查 → 查完再答一次(帶表態)→ 提醒。修前放行(紅)、修後提醒(綠)。
+run_warning_case "Test 159: 真實樣本 30692:先答一段 → 查三次 → 推播 → 再答一次 → 照樣提醒「問句未正面回答」" 1 "$T159" '問句未正面回答'
+# 160:同一筆,提醒裡說出查證前寫了什麼(505 位元組、8 句),讓 AI 知道是「先答了」而不是「沒表態」。
+run_warning_case "Test 160: 同上,提醒帶「第一次查證之前就已經算答了(一段文字 505 位元組、8 句)」" 1 "$T159" '第一次查證之前就已經算答了(一段文字 505 位元組、8 句)'
+# 161:同一回合照規則做:查證前只寫那一句怎麼查 → 查三次 → 推播 → 一次答 → 不提醒(修前修後都綠)。
+#      這一筆開頭 400 位元組內已有「對，」,(a) 就放行;要靠例外 (b) 放行的正確形狀是 Test 151(修後照舊綠)。
+run_warning_case "Test 161: 真實樣本 30692 照規則改:只說一句怎麼查 → 查三次 → 推播 → 一次答 → 不提醒" 0 "$(m9r_turn "$M9R_HOW")" '問句未正面回答'
+# 162:例外條件 2:第一個工具是推播(還沒查就先推播 = 當成答了)→ 例外不成立 → 照 (a) 提醒。結構同 Test 151,只把推播移到第一次查證之前。
+T162=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_HOW")" \
+  "$(rec_tool_use PushNotification toolu_m9_push)" "$(rec_result "$PUSH_RESULT")" \
+  "$(rec_tool_use Bash toolu_m9_bash_1)" "$(rec_result '62: "id": "readback"')" "$(rec_text "$M9_MID")" \
+  "$(rec_tool_use Bash toolu_m9_bash_2)" "$(rec_result '72: "id": "consumer"')" "$(rec_text "$M9_ANSWER")")
+run_warning_case "Test 162: 一句怎麼查 → 先推播 → 才查證 → 答(開頭表態)→ 照樣提醒,帶「還沒查證就先推播或等待」" 1 "$T162" '第一次查證之前就已經算答了(還沒查證就先推播或等待)'
+
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

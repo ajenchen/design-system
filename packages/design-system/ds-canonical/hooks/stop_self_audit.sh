@@ -17,7 +17,7 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:10b802102ea9
 # @implements AGENTS.md#canonical-decision-authority 「Agent 先完成唯一方案與 preflight,只問**一個 exact action**」 sha:36610fbebfe3
 # @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#問句必正面回答 「第一句先給「是 / 不是 / 有條件的是(條件是什麼)」,再展開理由與代價」 sha:15d68388f81b
-# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:29cb3495be67
+# @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#一題只答一次 「答完就結束這一輪,不再重述已答過的內容。」 sha:b5976f5ce0b8
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「**觸發器 = 「宣告完成」本身,非等 user 問第二次**」 sha:f20e8f8df795
 # @implements packages/design-system/ds-canonical/rules/self-verify.md#Anti-pattern 「❌ 宣告「全做完 / 全部完成」前沒自己跑 M10「改一處看三處」全庫 stale-ref 掃描」 sha:0299224ed4c7
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」 sha:9b2e8a1a6b26
@@ -621,8 +621,13 @@ fi
 # 推播類 = Mechanism 6 認的 PushNotification。兩類都不算「查證」:答完之後的推播與等待,不是為了答這題去查東西。
 WAIT_TOOL_RE='^Yield$'
 NOTIFY_TOOL_RE='^PushNotification$'
-# 「實質回覆」的位元組線:Mechanism 6(要不要推播)與 Mechanism 15(算不算已經答了)共用。
+# 「實質回覆」的位元組線:Mechanism 6(要不要推播)、Mechanism 9 的例外與 Mechanism 15(算不算已經答了)共用。
 SUBSTANTIVE_REPLY_BYTES=200
+# 「一段文字算不算已經答了」:超過 SUBSTANTIVE_REPLY_BYTES 位元組,或以 。！？!? 與換行切出兩句以上 —— 規則只准查證前先說「一句」怎麼查
+#   (propose-options/SKILL.md「一題只答一次」第 2 點)。Mechanism 9 的例外(第一次查證之前那幾段)與 Mechanism 15(等待之前那幾段)共用;
+#   呼叫端要傳 --argjson min "$SUBSTANTIVE_REPLY_BYTES"。
+ANSWERED_TEXT_JQ='def sentence_count: [splits("[。！？!?\n]+") | select(test("\\S"))] | length;
+  def answered_text($min): (utf8bytelength > $min) or (sentence_count >= 2);'
 
 # ── Mechanism 9: 問句必正面回答(2026-08-09 user directive;2026-12-09 BL-331 加「要查證的題目先查再答」例外)──
 # 規則正本 = packages/design-system/ds-canonical/skills/propose-options/SKILL.md「問句必正面回答」與下一節「一題只答一次」;
@@ -631,12 +636,20 @@ SUBSTANTIVE_REPLY_BYTES=200
 # 不是要一段分析。答覆開頭沒表態 → 結論懸空,下一輪重辯同一題。
 # Detector 刻意保守:只看 user 訊息「最後一行」是否為徵詢句尾;下面兩處都沒有任何表態詞才 warn ——
 #   (a) 這一則回覆(REPLY_START_LINE 之後)全部文字的前 400 位元組:答得出的直接答。
-#   (b) 例外「要查證的題目先查再答」:這一則回覆裡有查證動作 = 任何工具呼叫,推播與等待類(NOTIFY_TOOL_RE / WAIT_TOOL_RE)不算;
-#       有的話,也看「最後一次查證之後的文字」前 400 位元組 = 查完那一次答覆。最後一次查證之後沒有文字(答完才 commit 之類)→ 只看 (a)。
+#   (b) 例外「要查證的題目先查再答」,三個條件都成立才看:
+#       1. 這一則回覆裡有查證動作 = 任何工具呼叫,推播與等待類(NOTIFY_TOOL_RE / WAIT_TOOL_RE)不算;
+#       2. 第一個工具呼叫是查證(不是推播 / 等待);
+#       3. 第一次查證之前的每一段文字都還不算「答了」(ANSWERED_TEXT_JQ:不超過 SUBSTANTIVE_REPLY_BYTES 位元組、只有一句)
+#          —— 例外只認「開頭只說一句怎麼查、沒有下結論」。
+#       成立就也看「最後一次查證之後的文字」前 400 位元組 = 查完那一次答覆。最後一次查證之後沒有文字(答完才 commit 之類)→ 只看 (a)。
 #   2026-12-09 以前只看 (a):先說一句怎麼查、查證途中的文字佔掉 400 位元組,表態落在後面就被警告,
 #   模型於是先下一個沒查過的結論、查完再補一段(BL-331;user 12-07「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？」)。
 #   推播與等待不算查證:答完 → 推播 / 等待 → 回來重寫一段帶表態的,(b) 不成立,仍只看 (a) —— 重述不頂替答覆。
-#   (b) 只多一條放行的路,不新增警告:(a) 有表態照舊放行。兩面對照在 tests/test_stop_self_audit.sh Tests 151–153。
+#   條件 3 擋的是「先答一段 → 查 → 查完再答一次」:161 協調者對話第 30692 回合先寫 505 位元組(「頁上那三項…是沒變的」
+#   「現在還不能保證」)、查三次、推播,再寫「對，…只有一項很細的例外」。沒有條件 3 時這一次被 (b) 放行,
+#   而它正是 BL-331 要消除的形狀(0.1.0-beta.162 規格核對必修 1);有條件 3 → (b) 不成立 → (a) 警告,
+#   警告裡帶「查證之前先寫了什麼」。
+#   (b) 只多一條放行的路,不新增警告:(a) 有表態照舊放行。兩面對照在 tests/test_stop_self_audit.sh Tests 151–153、159–162。
 if [ -n "$LAST_ASSISTANT" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ] \
   && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
   USER_TEXT=$(sed -n "${LAST_USER_LINE}p" "$TRANSCRIPT_PATH" 2>/dev/null | \
@@ -651,9 +664,10 @@ if [ -n "$LAST_ASSISTANT" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PA
   if [ -n "$USER_TAIL" ] && LC_ALL=C grep -qE "$ASK_TAIL_RE" <<< "$USER_TAIL"; then
     REPLY_HEAD=$(printf '%s' "$LAST_ASSISTANT" | head -c 400)
     if ! LC_ALL=C grep -qE "$STANCE_RE" <<< "$REPLY_HEAD"; then
-      # (b) 查完那一次答覆 = 最後一次查證(推播 / 等待以外的工具呼叫)之後的文字;沒有查證或之後沒有文字 → 空字串,只看 (a)。
-      VERIFIED_ANSWER=$(tail -n +$((REPLY_START_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | jq -R -r -n \
-        --arg notify "$NOTIFY_TOOL_RE" --arg wait "$WAIT_TOOL_RE" '
+      # (b) 例外的三個條件見檔頭。jq 印一行狀態:「V」+ 換行 + 查完那一次答覆(最後一次查證之後的文字);
+      #     「P <查證前先寫了什麼>」= 第一次查證之前已經答了(條件 2 / 3 不成立);什麼都不印 = 沒有查證(條件 1 不成立)。
+      M9_EXCEPTION=$(tail -n +$((REPLY_START_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | jq -R -r -n \
+        --arg notify "$NOTIFY_TOOL_RE" --arg wait "$WAIT_TOOL_RE" --argjson min "$SUBSTANTIVE_REPLY_BYTES" "$ANSWERED_TEXT_JQ"'
         [inputs | fromjson? | select(type == "object" and (.type == null or .type == "assistant")
             and ((.message | type) == "object") and .message.role == "assistant")
          | .message.content
@@ -664,11 +678,27 @@ if [ -n "$LAST_ASSISTANT" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PA
                  {k: (if ((.name // "") | tostring | (test($notify) or test($wait))) then "after-answer" else "verify" end)}
                else empty end)
            else empty end] as $e
+        | ([range(0; $e | length) | select($e[.].k != "text")] | first) as $first
         | ([range(0; $e | length) | select($e[.].k == "verify")] | last) as $last
-        | if $last == null then empty else ([$e[($last + 1):][] | select(.k == "text") | .t] | join("\n")) end' 2>/dev/null)
+        | if $last == null then empty
+          else
+            ([$e[0:$first][] | select(.k == "text") | .t | select(answered_text($min))
+              | "一段文字 \(utf8bytelength) 位元組、\(sentence_count) 句"] | first) as $pre
+            | if $pre != null then "P \($pre)"
+              elif $e[$first].k != "verify" then "P 還沒查證就先推播或等待"
+              else "V\n" + ([$e[($last + 1):][] | select(.k == "text") | .t] | join("\n")) end
+          end' 2>/dev/null)
+      M9_EXCEPTION_KIND=$(printf '%s\n' "$M9_EXCEPTION" | head -n 1)
+      VERIFIED_ANSWER=""; M9_PRE_ANSWERED=""
+      case "$M9_EXCEPTION_KIND" in
+        V) VERIFIED_ANSWER=$(printf '%s\n' "$M9_EXCEPTION" | tail -n +2) ;;
+        "P "*) M9_PRE_ANSWERED="${M9_EXCEPTION_KIND#P }" ;;
+      esac
       VERIFIED_HEAD=$(printf '%s' "$VERIFIED_ANSWER" | head -c 400)
       if [ -z "$VERIFIED_HEAD" ] || ! LC_ALL=C grep -qE "$STANCE_RE" <<< "$VERIFIED_HEAD"; then
-        WARNINGS="${WARNINGS}\n  • 問句未正面回答:user 這則以徵詢語氣結尾(要裁決,不是要分析),但你的答覆開頭沒有任何表態(看回覆開頭;有查證就也看查完那一次答覆的開頭)。答得出的直接答,第一句給「是 / 不是 / 有條件的是(條件是什麼)」;要查證才答得出的,第一句只說怎麼查、不先給結論,查完那一次答覆再表態 —— 不先答再補一段;真的判不了就明說還缺什麼。"
+        M9_PRE_NOTE=""
+        [ -n "$M9_PRE_ANSWERED" ] && M9_PRE_NOTE="這一則在第一次查證之前就已經算答了(${M9_PRE_ANSWERED}),不是「先說一句怎麼查」,所以查完那一次答覆不能頂替開頭 —— 這就是先答、查完再答一次。"
+        WARNINGS="${WARNINGS}\n  • 問句未正面回答:user 這則以徵詢語氣結尾(要裁決,不是要分析),但你的答覆開頭沒有任何表態(看回覆開頭;查證之前只說了一句怎麼查的,也看查完那一次答覆的開頭)。${M9_PRE_NOTE}答得出的直接答,第一句給「是 / 不是 / 有條件的是(條件是什麼)」;要查證才答得出的,第一句只說怎麼查、不先給結論,查完那一次答覆再表態 —— 不先答再補一段;真的判不了就明說還缺什麼。"
       fi
     fi
   fi
@@ -1211,8 +1241,8 @@ fi
 # 判的是交付物(工具呼叫紀錄的先後);回覆文字只用來認「答了沒」:
 #   - 範圍 = 本回合(LAST_USER_LINE 之後;背景通知、hook 回饋都不切,lib/_turn_boundary.sh),依序看 assistant 紀錄
 #     (type 為 assistant 或沒有 type;api-request-blob 副本不算,不然同一次等待會算兩次)。
-#   - 「答了」= 第一次出現下列任一:推播(NOTIFY_TOOL_RE);一段文字超過 SUBSTANTIVE_REPLY_BYTES 位元組;一段文字超過一句
-#     (以 。！？!? 與換行切出兩段以上 —— 規則只准查證前先說「一句」怎麼查)。
+#   - 「答了」= 第一次出現下列任一:推播(NOTIFY_TOOL_RE);一段文字超過 SUBSTANTIVE_REPLY_BYTES 位元組或超過一句
+#     (ANSWERED_TEXT_JQ,與 Mechanism 9 的例外同一個定義 —— 規則只准查證前先說「一句」怎麼查)。
 #   - 答了之後的每一次等待類工具(WAIT_TOOL_RE)= 一筆;另算它之後、下一次等待之前又寫了幾位元組(等完回來寫的那一段)。
 #   - 只記、不擋:等待已經發生,擋下只會逼出第三段。走 Mechanism 14 同一條路(功能狀態 self-audit-warnings.jsonl → 下一回合
 #     inject_pending_self_audit.sh 注入)。
@@ -1231,7 +1261,7 @@ fi
 WAIT_AFTER_ANSWER_HITS=""
 if [ -n "${TRANSCRIPT_PATH:-}" ] && [ -f "${TRANSCRIPT_PATH:-}" ] && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
   WAIT_AFTER_ANSWER_HITS=$(tail -n +$((LAST_USER_LINE + 1)) "$TRANSCRIPT_PATH" 2>/dev/null | jq -R -r -n \
-    --arg notify "$NOTIFY_TOOL_RE" --arg wait "$WAIT_TOOL_RE" --argjson min "$SUBSTANTIVE_REPLY_BYTES" '
+    --arg notify "$NOTIFY_TOOL_RE" --arg wait "$WAIT_TOOL_RE" --argjson min "$SUBSTANTIVE_REPLY_BYTES" "$ANSWERED_TEXT_JQ"'
     def clean: tostring | gsub("[^A-Za-z0-9_:.+-]"; "");
     reduce (inputs | fromjson? | select(type == "object" and (.type == null or .type == "assistant")
               and ((.message | type) == "object") and .message.role == "assistant")
@@ -1245,9 +1275,9 @@ if [ -n "${TRANSCRIPT_PATH:-}" ] && [ -f "${TRANSCRIPT_PATH:-}" ] && [ "${LAST_U
       ({answered: null, hits: [], open: false};
        if $e.k == "text" then
          ($e.t | utf8bytelength) as $n
-         | ([$e.t | splits("[。！？!?\n]+") | select(test("\\S"))] | length) as $s
+         | ($e.t | sentence_count) as $s
          | (if .open then .hits[(.hits | length) - 1].after += $n else . end)
-         | (if .answered == null and ($n > $min or $s >= 2) then .answered = "一段文字 \($n) 位元組、\($s) 句" else . end)
+         | (if .answered == null and ($e.t | answered_text($min)) then .answered = "一段文字 \($n) 位元組、\($s) 句" else . end)
        elif ($e.name | test($notify)) then (if .answered == null then .answered = "推播" else . end)
        elif ($e.name | test($wait)) then
          (if .answered != null then (.hits += [{id: $e.id, name: $e.name, why: .answered, after: 0}]) | .open = true

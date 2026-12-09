@@ -3,9 +3,9 @@ name: propose-options
 description: Auto-invoke when listing options / 建議 / 候選方案. Forces inline 7-Q principle check(M8 benchmark / M17 SSOT / Rule-of-3 / M10 subsumption)per option BEFORE listing. Failures filtered or labeled. Codifies「verify before propose」runtime discipline.
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/propose-options/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/propose-options/SKILL.md; provider: codex; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=3; assumptionFingerprint=sha256:3f2f72c912df95fa56c51f9620f6a76f5ce9fd59b3b1ab07c4e7d9b35fc939dd; evidence=packages/governance/canonical/providers.json#claude -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=3; assumptionFingerprint=sha256:3f2f72c912df95fa56c51f9620f6a76f5ce9fd59b3b1ab07c4e7d9b35fc939dd; evidence=packages/governance/canonical/providers.json#codex -->
 
 ## Provider binding contract
 
@@ -172,7 +172,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 1. 答得出的直接答,第一句就是答案。
 2. 要查證才答得出的:第一句只說要怎麼查,不先給結論;查完再一次給答案。不先答一個沒查過的結論、查完再補一段或更正。
 3. 答完就結束這一輪,不再重述已答過的內容。還在跑的背景工作(CI、子代理、背景指令)完成時平台會叫醒你,那時只報新的結果;不在答完之後原地等(例:Yield 這類等待工具)、等完回來再寫一次;答完之後的推播也不再接一段重述。
-**機械面**:the installed immutable governance checker 在 user 問句注入這三點;the installed immutable governance checker Mechanism 9 遇到第 2 點的情況改看查完那一次答覆的開頭,Mechanism 15 記下第 3 點的「答完之後原地等」(工具呼叫的先後)、下一回合注入。回來寫的那一段是不是重述,機器不判,由寫的當下照第 3 點自查。
+**機械面(只在 DS 作者 repo;產品 repo 不裝這兩支檢查,三點都靠寫的當下自查)**:問句注入檢查 `check_propose_without_benchmark` 在 user 問句注入這三點;結束前檢查 `stop_self_audit` 的 Mechanism 9 只在第一次查證之前只寫了一句、不超過 200 位元組時,才改看查完那一次答覆的開頭 —— 查證前已經先答一段的,照樣提醒;Mechanism 15 記下第 3 點的「答完之後原地等」(工具呼叫的先後)、下一回合注入。回來寫的那一段是不是重述,機器不判,由寫的當下照第 3 點自查。
 
 ### 給 user 的決策頁:開新頁,只放「要你決定」與「要你看」(原 Sub-rule 7)
 **規則**:批次收尾要 user 拍板 / 檢視時,做一份全新 artifact(新路徑 = 新網址),不在舊確認頁或總覽頁追加。內容只有兩類:真的需要 user 決策的題目(附原話、選項、前後圖;先過 memory 同檔 Sub-rule 6 四道篩)、需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)。已定案、只知會、過程紀錄一律不放。

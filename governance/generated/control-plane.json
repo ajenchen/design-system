@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:cd66c5a868fbb3cd8b67de770382deb19203b3d92741545767285998f8b9487a",
+      "hash": "sha256:e8746c97a1cc158a72617b2e0f97e983f1fc318d0aea9f8231d930caa68e5f37",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:9b609ac27a8453a467207fe021f01ea8e42fa689aec758c3e7c9b3254233104a",
+      "hash": "sha256:b5acb4204da39e4cddffe80b2b244e69f0a80186b21c7edded6ce4e80af57306",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3542,10 +3542,10 @@
           "targetDigest": "sha256:90af7a08993ab02d1c85105ea7a6a74480106c0ee2d6744b178a3dd5cd219290"
         },
         {
-          "expectedTargetDigest": "sha256:ab439a165526b24936028866d32a07d656941b2b2cbe20dc870c98673a8c6b53",
+          "expectedTargetDigest": "sha256:3716cc052906b898406de662c5f296ad5972b98a1b8b6de1788c9c89d6288a0e",
           "name": "propose-options",
-          "sourceDigest": "sha256:b5742b6a6748fb002c57d4da094d519043753268d78ef2ea5ebc0d963e40f05a",
-          "targetDigest": "sha256:ab439a165526b24936028866d32a07d656941b2b2cbe20dc870c98673a8c6b53"
+          "sourceDigest": "sha256:ea642db98df10990a764be78d8a19942ad77396db9828d8a809af1dbb14c846a",
+          "targetDigest": "sha256:3716cc052906b898406de662c5f296ad5972b98a1b8b6de1788c9c89d6288a0e"
         },
         {
           "expectedTargetDigest": "sha256:ffa4fa076466d9f2d970135dc8b1d96b1f84715fab50623f2415a2d927a11f00",
@@ -3781,10 +3781,10 @@
           "targetDigest": "sha256:cf0b9679704a06e58d5a61d037a56cb955fe8a4f42a4caf50a61be7598e47c5c"
         },
         {
-          "expectedTargetDigest": "sha256:4c2bdaba77cf987788a36793307d8c8ab922054cb3f861dda61dfbd9a69b660f",
+          "expectedTargetDigest": "sha256:70ece5861ff6e4143a66afd44ded23054f6492c09588c2157e9b01fcd898cb6c",
           "name": "propose-options",
-          "sourceDigest": "sha256:b5742b6a6748fb002c57d4da094d519043753268d78ef2ea5ebc0d963e40f05a",
-          "targetDigest": "sha256:4c2bdaba77cf987788a36793307d8c8ab922054cb3f861dda61dfbd9a69b660f"
+          "sourceDigest": "sha256:ea642db98df10990a764be78d8a19942ad77396db9828d8a809af1dbb14c846a",
+          "targetDigest": "sha256:70ece5861ff6e4143a66afd44ded23054f6492c09588c2157e9b01fcd898cb6c"
         },
         {
           "expectedTargetDigest": "sha256:e87e8c9e259f2ab950228651c111c9127a2d5096341c260a735859865e5de432",
