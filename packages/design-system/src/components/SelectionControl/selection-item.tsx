@@ -7,7 +7,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
-import { ICON_SIZE, AVATAR_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, itemPrefixAlignVariants } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { fieldRowPaddingY } from '@/design-system/components/Field/field-wrapper'
 
 // ── Selection Item Styles ───────────────────────────────────────────────────
@@ -72,13 +72,14 @@ type SizeKey = 'sm' | 'md' | 'lg'
 const AVATAR_PX = AVATAR_SIZE
 
 // ── Block 對齊容器 ──
-// sm/md: reading mode (body 14/1.5 + body 14/1.5) — gap token `reading`
-// lg:    reading-lg mode (body-lg 16/1.5 + body 14/1.5) — gap token `reading-lg`
-// desc 永遠 body(14) line-height;`1lh` 會 resolve 到 label 的 line-height(sm/md=21, lg=24)
-const blockAlignClass: Record<SizeKey, string> = {
-  sm: 'h-[calc(1lh+var(--item-gap-label-desc-reading)+var(--font-body-size)*1.5)]',
-  md: 'h-[calc(1lh+var(--item-gap-label-desc-reading)+var(--font-body-size)*1.5)]',
-  lg: 'h-[calc(1lh+var(--item-gap-label-desc-reading-lg)+var(--font-body-size)*1.5)]',
+// sm/md: reading mode (body 14/1.5 + body 14/1.5) — itemPrefixAlignVariants `block-reading`
+// lg:    reading-lg mode (body-lg 16/1.5 + body 14/1.5) — `block-reading-lg`
+// 公式只住 item-anatomy.tsx(PREFIX_BLOCK_FORMULA);`1lh` 會 resolve 到 label 的 line-height(sm/md=21, lg=24)。
+// 0.1.0-beta.162 前本檔自己寫一份同值的式子。
+const BLOCK_ALIGN: Record<SizeKey, 'block-reading' | 'block-reading-lg'> = {
+  sm: 'block-reading',
+  md: 'block-reading',
+  lg: 'block-reading-lg',
 }
 
 // ── Selection Item ──────────────────────────────────────────────────────────
@@ -242,7 +243,7 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
     // Block 對齊:control 跟 prefix(avatar)一起走 block 高度,「selection + identity」視覺單元不歪斜
     const useBlock = !!avatar && !Icon && !!description && AVATAR_PX.block[sizeKey] > 24
     const avatarPx = useBlock ? AVATAR_PX.block[sizeKey] : AVATAR_PX.inline[sizeKey]
-    const alignClass = useBlock ? blockAlignClass[sizeKey] : 'h-[1lh]'
+    const alignClass = itemPrefixAlignVariants({ align: useBlock ? BLOCK_ALIGN[sizeKey] : 'inline' })
 
     return (
       <div ref={ref} className={cn(selectionItemStyles({ size }), className)} {...props}>

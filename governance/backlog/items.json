@@ -10444,6 +10444,32 @@
         "程式:data-table.tsx 單選時 `<RadioGroupPrimitive.Root value=… onValueChange=…>{wrapWithDnd(composedContent)}</RadioGroupPrimitive.Root>` 包整張表;Radix RovingFocusGroupImpl 根 tabIndex = isTabbingBackOut || 沒有可聚焦項 ? -1 : 0、onFocus 轉給目前 / 第一個項、onBlur 重設 isTabbingBackOut【AI 推導 2026-12-08:讀 Radix 原始碼與實跑序列對得上;WCAG 2.1.2 是否算鍵盤陷阱要看正向 Tab 走得出去(走得出去),但 Shift+Tab 出不去、表頭控件正向到不了都是看得到的錯】"
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-367",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "rootCause": "reading-row-large-prefix-block-align",
+      "valueGate": "①",
+      "title": "閱讀式列的大頭像沒照 24px 閾值公式對齊文字塊中心",
+      "suggestion": "24px 閾值公式(item-anatomy.spec.md「24px 閾值對齊規則」prefix 那三列)只寫一處,掃描式(MenuItem)與閱讀式(SelectionItem、以零件自組的列)都讀它;以零件自組的列(ItemAvatar mode=\"block\" / 其他 > 24px 的 prefix + ItemContent)自動看後面 ItemContent 有沒有說明選公式,有說明對齊文字塊中心、沒有對齊第一行;擴既有的對齊量測閘(row-suffix-first-line-invariant)量列首頭像,兩面對照。",
+      "evidence": [
+        "修前實量(0.1.0-beta.162 合回點 97482f79 的 Storybook,「Patterns / Item Anatomy / 列尾移除後的焦點」design-system-patterns-item-anatomy--row-removal-focus,ProjectMemberList):32px 頭像外面是 ItemPrefix 的 h-[1lh](21),頭像中線 = 名字那一行的中線;名字 + 職稱兩行字整塊 153–197、中線 175,頭像中線 163.5,差 11.5px(標準、寬鬆兩種密度都一樣)。根因:ItemAvatar mode=\"block\" 只換尺寸、仍包在 inline 的 ItemPrefix 裡;block 公式(itemPrefixAlignVariants)只有 MenuItem 掃描式的 block-sm / md / lg,閱讀式只有 SelectionItem 自己寫的一份與 item-anatomy 範例頁手寫的一份。",
+        "0.1.0-beta.162 avatarblock(wip/avatarblock 85ff2473):item-anatomy.tsx 新增 PREFIX_BLOCK_FORMULA(scanning / scanning-lg / reading / reading-lg 四條,公式只寫這一處,用元素自己的 CSS 變數帶)與 PREFIX_BLOCK_AUTO(預設 h-[1lh],後面兄弟是 [data-item-desc=<mode>[-lg]] 時改用對應公式;CSS :has(),首屏就對、不用量);ItemContent 有說明時在根元素標 data-item-desc;ItemPrefix 新參數 align=\"block\",ItemAvatar 把自己的 mode 傳給它;itemPrefixAlignVariants 多 block-reading / block-reading-lg / block,block-sm / md / lg 改讀同一份公式。SelectionItem 與 item-anatomy 範例頁的 ListItemPreview 改用 itemPrefixAlignVariants,不再各寫一份同值公式。",
+        "修後實量(同一則,head 建置):四位成員頭像中線 = 文字塊中線,差 0(兩種密度)。截圖逐像素比對 20 則範例 × 兩種密度:只有「列尾移除後的焦點」不同,差異範圍只在頭像那一欄(x 17–48);MenuItem(頭像 / 頭像 + 說明 / 尺寸對照表 / 元件總覽)、SelectionItem(前綴頭像 / 24px 閾值 / 尺寸對照表 / 元件總覽)、item-anatomy 其餘四則、DataTable 三則頭像欄、FileItem、ProfileCard、Alert 逐像素相同。截圖 notes/b162/reports/avatarblock-shots/。",
+        "閘:scripts/row-suffix-first-line-invariant.mjs 加「前綴段」(量每個看得見的 [data-avatar-size] 中線對「label 第一行上緣 → 說明第一行下緣」的中點;≤ 24px 或沒有說明 → 第一行中線),6 則 × 2 密度共 42 處。兩面對照:修前建置(--static)跑主跑 → 紅,指名「列尾移除後的焦點」Ada Chen / Bob Wang / Carol Lee / Dave Lin 四列 × 兩種密度,各「中線比文字塊中線高 11.5px」,其餘 34 處綠;--selftest 對照組 (g) 判定表、(h) 頁面上把每個大頭像的前綴槽打回一行高 → 28 個 block 列全紅、14 個 inline 列照綠。",
+        "規格兩處字面照實作改正,協調者決定(wip/avatarblock 85ff2473):item-anatomy.spec.md「24px 閾值對齊規則」公式表的 `desc-font-size*1.3` 改寫成 desc_1lh(說明一行的行高:掃描式 caption × 1.3(lg 為 body × 1.3)、閱讀式 body × 1.5,與同檔「Suffix block formula 的 `2px` 也 tokenize」段一致);ItemAvatar 三步說明補上 mode=\"block\" 包 <ItemPrefix align=\"block\">,案例 B 範例改接有 description 的 <ItemContent>。對齊目標不變;閘的兩條 @implements 重蓋同段 sha 並加 @implements-reviewed。",
+        "0.1.0-beta.162 規格核對(work-process 第 2 點;沒參與 avatarblock 實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/avatarblock 3326b09f;不是 independent review):派工與 item-anatomy.spec.md「24px 閾值對齊規則(Prefix)」逐子句判定,行為全部做到,必修 2 條都是字面不實(item-anatomy.tsx:163–164 註解仍說規格表寫 desc-font-size*1.3;規格 :594 括號「掃描式 caption × 1.3」漏了掃描式 lg 是 body × 1.3,實作 item-anatomy.tsx:170 是 body),修完再驗。核對者自己的量測(3326b09f 自建 Storybook):row-suffix-first-line 主跑與 --selftest 都 rc 0,前綴 42 處(block 28 / inline 14)全綠、垂直 136 處與水平 62 處照綠(× 位置沒變);兩面對照 —— 修前建置(97482f79 原始碼逐檔比過)紅 8 處、只指名「列尾移除後的焦點」Ada Chen / Bob Wang / Carol Lee / Dave Lin × 兩種密度「高 11.5px」;原始碼突變一(ItemAvatar 不傳 align,= 舊行為)重建後同樣只紅那 8 處;突變二(只改 PREFIX_BLOCK_FORMULA.reading 的 1.5 → 1.3)重建後成員列與 SelectionItem 的 block 列一起紅 16 處、各「高 1.41px」,MenuItem 照綠 —— 公式只住一處、改一處兩個元件一起動。頁面探針(同一建置,只動第一列 DOM):沒說明 → 槽高 21、頭像對第一行;說明換成兩行 → 槽高仍 44、對 label + 說明第一行;改成掃描式 / 掃描式 lg / 閱讀式 lg → 槽高 35.78 / 40.98 / 47、對文字塊差 0 / −0.01 / 0;MenuItem 前綴容器換成自動變體後槽高與固定變體逐列相同(35.78 / 40.98 / 18.19)。截圖:修前 / 修後各自重拍 12 則 × 兩種密度逐像素比(門檻 0),只有「列尾移除後的焦點」不同(3248px、差異框只在頭像那一欄),與實作報告的 20 則比對結果一致。M10 盤點(全 DS 與 apps 的 ItemPrefix / ItemAvatar / ItemContent / 28px 以上的 Avatar)沒有漏。帳本草稿套進暫時樹後 public-surface / release-notes-coverage / compat-policy / backlog --check / review-page 都 rc 0。ci-steps-for-changes 列的非瀏覽器步驟全跑,只有兩個環境性失敗:size-limit 跑在 dist 建好之前,補跑後綠;setup-governance 掛 1 題,因為核對樹的 node_modules 是 symlink。其餘都綠。另外跑了受影響的 menu-message-row、overlay-list-as-region、visual-audit --scope=changed,都 rc 0。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-avatarblock.md。"
+      ],
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "為何成員的頭像不用可以跟右方兩行文字垂直置中的那種ssot?ssot?",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(看了 Patterns / Item Anatomy「列尾移除後的焦點」design-system-patterns-item-anatomy--row-removal-focus 的截圖)"
+        }
+      ],
+      "doneRef": "0.1.0-beta.162"
     }
   ]
 }

@@ -10,7 +10,7 @@
   "contractDigest": "sha256:9e705472eb7c984e9f8b53f57115f71bd2a3c5acb431c6f163f07767cbc47994",
   "files": [
     {
-      "hash": "sha256:2b391b9093a80f15ceb9876d3a7c581439d5e9626f662e0b521162bfb5d11c6a",
+      "hash": "sha256:a765e512e33c9a585b92293a2a7411b7842d21cc109865c6ecbe0cc1617ebe03",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59258,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0558cba14a9441e554d02da4b015ff5f5ff9f354b211ecc12bde838d6febe1f3",
+      "hash": "sha256:a8a21ca2c0fd5398b1ff05ec1a8c3853143a1594206671df7b6f057150666b53",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141972,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:b083abf284aab158e6ba373ae7146f089081b15aa1d285c3c7f81b830e708b1d",
+  "inputDigest": "sha256:21ba87f179dc1f48b46770bd16f204eaaf176f246f6e3bfeecabb721d1f53802",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:b942f1d1b773342915b0077f759a102a8c71d8d3ba8afb96275891f78aa2db0f",
+  "snapshotDigest": "sha256:5e898d5f5dbe7f62f5fcc87679bd0c04d5640ee2a8b8f7c98023d80322661a3e",
   "sources": [
     {
       "hash": "sha256:2ed31b66dc397761801011d7c73b97ee0cf2e5a9653f78a4fe271fc775a1a6d6",
@@ -708,7 +708,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:8d03d58190720035c7ce51851f256953cadca5f08c5e628339b9ada762931fa5",
+      "hash": "sha256:9513a7cbd35fd929413e93b926bf0cb97ffd082080a02eedd3e228d5804d9cab",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 955,
-      "hash": "sha256:96d924c82322f442fe31571a37282e05c91c9cc7dc2ba7f0fe8b9f86feb7c757",
+      "hash": "sha256:8e14cebc1f052c041eff1bf51d6721c9045365adf3488c619b96ab7c4a399a25",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

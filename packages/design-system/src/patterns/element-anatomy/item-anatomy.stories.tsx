@@ -30,7 +30,7 @@ import { TutorialPage, createTutorialRule } from '@/design-system/stories-helper
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ItemAvatar, ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemAvatar, ItemContent, itemPrefixAlignVariants } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { Input } from '@/design-system/components/Input/input'
 import { Empty } from '@/design-system/components/Empty/empty'
@@ -275,15 +275,14 @@ const ListItemPreview = ({ size, startIcon: StartIcon, avatar, label, descriptio
 }) => {
   const iconPx = size === 'lg' ? 20 : 16
   const hasBlockPrefix = !!avatar && !!description
-  const alignClass = hasBlockPrefix
-    ? (size === 'lg' ? 'h-[calc(1lh+var(--item-gap-label-desc-reading)+var(--font-body-size)*1.5)]' : 'h-[calc(1lh+var(--item-gap-label-desc-reading)+var(--font-body-size)*1.5)]')
-    : 'h-[1lh]'
+  // 對齊高度消費 itemPrefixAlignVariants(24px 閾值公式唯一住處 item-anatomy.tsx;閱讀式 = block-reading[-lg]),範例不自己寫式子
+  const alignClass = itemPrefixAlignVariants({ align: hasBlockPrefix ? (size === 'lg' ? 'block-reading-lg' : 'block-reading') : 'inline' })
 
   return (
     // 頁面列表列 px 16 / py 12 / gap 12 = item-anatomy.spec.md「頁面列表（閱讀式列，以 slot 零件組）」表;規格登記的寫法 page-list-row,間距分類器認得,不需豁免
     <div className={`flex items-start gap-3 px-4 py-3 ${size === 'lg' ? 'text-body-lg' : 'text-body'}`}>
       {(StartIcon || avatar) && (
-        <div className={`${alignClass} flex items-center shrink-0`}>
+        <div className={alignClass}>
           {StartIcon && <StartIcon size={iconPx} aria-hidden />}
           {avatar && (
             <Avatar
@@ -1719,7 +1718,8 @@ function ProjectMemberList() {
         <ul ref={listRef} aria-label="「官網改版」專案成員" className="flex flex-col rounded-md border border-border bg-surface">
           {/* 列的 key 用資料 id(用索引當 key,移除前面的列後焦點會停在另一筆資料的 × 上 —— keyboard-model-canonical.md「鍵盤移除接力」) */}
           {members.map((member) => (
-            // 列距照 item-anatomy.spec.md「頁面列表(閱讀式列,以 slot 零件組)」:py 12 / px 16 / prefix ↔ content 12
+            // 列距照 item-anatomy.spec.md「頁面列表(閱讀式列,以 slot 零件組)」:py 12 / px 16 / prefix ↔ content 12;
+            // 32px 頭像(mode="block")對齊名字 + 職稱兩行字整塊的中心:ItemAvatar 看後面 ItemContent 的說明自動選公式(spec「24px 閾值對齊規則」)
             <li key={member.id} className="flex items-start gap-3 px-4 py-3">
               <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} hoverCard={personHover(member.name, member.role)} />
               <ItemContent className="flex-1" label={member.name} description={`${member.role} · ${member.email}`} />
