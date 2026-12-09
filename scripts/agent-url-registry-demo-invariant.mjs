@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。」 sha:fb5a5ca9e53f
+// @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。」 sha:b8e5c55a43a6
 // @font-independent: Range 只取分頁 / 標題 / 連結 / 表頭字的左緣做左緣對齊;字靠左排,左緣不隨字寬變;版面寬度是寫死的視窗寬(1440 / 1180 / 900),不靠字撐,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * Agent 整頁示範閘(story `AgentPanel/展示/UrlRegistryDemo`)—— 2026-09-09 重寫(舞台改 AppShell 主內容 + 浮層收成入口鈕)
@@ -51,7 +51,7 @@
  *       (AD68 產品側變體:portal 浮層對 0×0 錨點只會定位到 (0,8) 還搶焦點;修法 = 觸發鈕失去版面就關)
  *   S16 觸控(pointerType=touch):並存對話框開著、agent 關著時 tap 入口鈕 → agent 開、對話框留著;900 浮層開在對話框上時 tap 留白處 → 只關面板
  *       (2026-11-28 下游回報:Radix 對觸控延到 click 才判框外,那時入口鈕 / 代理遮罩已卸載,舊守衛 contains 判成框外;修前 build 兩格皆紅)
- * `--selftest`:對照組 —— 把 S8 的洞判準餵舊 build 實測抓到的壞 clip-path,必須紅。
+ * `--selftest`:對照組 —— 把 S8 的洞判準餵舊 build 實測抓到的壞形狀(當時是 clip-path;2026-12-09 起洞的形狀住在遮罩命中層的 path,同一套格式),必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  *   Storybook 回報這則 story 渲染完成(含 play)+ render-health + 代理面板本身 + 版面連續 10 影格靜止,之後才開始量。
@@ -66,6 +66,7 @@ import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { maskClipGeometry } from './lib/clip-path-shape.mjs'
+import { PNG } from 'pngjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
@@ -80,8 +81,9 @@ const MINE_URL = '/projects/8821/tasks/mine'
 const TASK_4821 = '/projects/8821/tasks/4821'
 
 /**
- * 解析 CoexistenceMask 的 clip-path:外框 + 洞,回傳每一塊的外接框(第一個是外框,其餘是洞;圓洞算成外接方框)。
- * 2026-12-03(BL-215)起遮罩改一筆畫(外框與所有洞連成一圈,lib/overlay-mask-geometry.ts `keyholeClipPath`),解析交給
+ * 解析 CoexistenceMask 的形狀:外框 + 洞,回傳每一塊的外接框(第一個是外框,其餘是洞;圓洞算成外接方框)。
+ * 2026-12-03(BL-215)起一筆畫(外框與所有洞連成一圈);2026-12-09 起遮罩不再用 clip-path,同一個一筆畫住在遮罩命中層
+ * `svg[data-coexistence-mask-hit]` 的 path(lib/overlay-mask-geometry.ts `maskShape` 的 `hitPath`,與 mask-image 畫法同一支算的),解析交給
  * scripts/lib/clip-path-shape.mjs `maskClipGeometry`(並存對話框閘同一支;舊的「外框一段、每個洞各一段」也認,selftest 的舊壞值照用)。
  * 面積以外接框計(只用來守「洞不得整張挖空」這條上限,略高估無妨)。
  */
@@ -143,6 +145,12 @@ if (process.argv.includes('--selftest')) {
   const keyRatio = maskHoleRatio(keyAt(1387, 847))
   const keyOk = keyFresh.ok && !keyStale.ok && Math.abs(keyRatio.holes - 1600) < 1
   console.log(`${keyOk ? '✓' : '✗'} selftest:一筆畫格式 —— 洞心 = 鈕心判綠、洞心停在半路判紅、圓洞外接框 ${keyRatio.holes}`)
+  // 命中層(2026-12-09 起的真實讀法:遮罩不再用 clip-path,洞住在 svg[data-coexistence-mask-hit] 的 path,裸 path data、沒有零長度線段)
+  const hitAt = (cx, cy) => `M0 0H1406V900H0V${cy - 20}H${cx}A20 20 0 0 1 ${cx + 20} ${cy}A20 20 0 0 1 ${cx} ${cy + 20}A20 20 0 0 1 ${cx - 20} ${cy}A20 20 0 0 1 ${cx} ${cy - 20}H0Z`
+  const hitRatio = maskHoleRatio(hitAt(1387, 847))
+  const hitOk = holeFollowsButton(hitAt(1387, 847), { x: 1387, y: 847 }).ok && !holeFollowsButton(hitAt(1364.5, 766), { x: 1387, y: 847 }).ok
+    && Math.abs(hitRatio.holes - 1600) < 1
+  console.log(`${hitOk ? '✓' : '✗'} selftest:命中層格式 —— 洞心 = 鈕心判綠、洞心停在半路判紅、圓洞外接框 ${hitRatio.holes}`)
 
   // S11 對照組:選單消失 / 對話框關掉 / 遮罩沒了 → 都必紅
   const s11 = menuSurvives({ menu: true, dialogs: 1, mask: true }) && !menuSurvives({ menu: false, dialogs: 1, mask: true }) && !menuSurvives({ menu: true, dialogs: 0, mask: false }) && !menuSurvives(null)
@@ -176,7 +184,7 @@ if (process.argv.includes('--selftest')) {
     && !touchPressKeepsDialog(null)
   const ok2 = !stale.ok && fresh.ok && !twoHoles.ok && s11 && s12 && s13 && s14 && s15 && w2 && s16
   console.log(`${ok2 ? '✓' : '✗'} selftest:S10 舊洞(距 ${stale.d}px)判紅、洞心 = 鈕心判綠、兩個洞判紅;S11 選單消失 / 對話框關 / 遮罩沒了判紅;S12 對話框關 / 選項沒執行 / 選單沒關判紅;S13 浮層留在 (0,8) / 再開不在觸發鈕下判紅;殘留 inert / aria-hidden / 對話框未關判紅;播報區被靜音 / 宿主沒被擋 / 沒有對話框判紅;S0 W2 字往右 / 往左偏 4px、量不到判紅;S16 點入口鈕後對話框被關 / 點之前 agent 已開 / 對話框沒開判紅`)
-  process.exit(ok && ok2 && keyOk ? 0 : 1)
+  process.exit(ok && ok2 && keyOk && hitOk ? 0 : 1)
 }
 
 // (靜態)示範原始碼不得對 <DialogContent> 傳 inline style 覆蓋位置(left / top / transform / inset):
@@ -316,7 +324,8 @@ function bind(page) {
   const liveAudit = async () => { await closingGone(); return liveAuditNow() }
   const inert = (sel) => page.evaluate((s) => { const el = document.querySelector(s); return el ? (!!el.closest('[inert]') || !!el.closest('[aria-hidden="true"]')) : null }, sel)
   const bg = (sel) => page.evaluate((s) => { const el = document.querySelector(s); return el ? getComputedStyle(el).backgroundColor : null }, sel)
-  const mask = () => page.evaluate(() => { const m = document.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])'); return m ? { clip: m.style.clipPath, bg: getComputedStyle(m).backgroundColor } : null })
+  // 遮罩的洞住在命中層的 path(2026-12-09 BL-215 起;沒有洞 = 沒有命中層 → 'none');畫法另看 mask-image(S8 量像素)
+  const mask = () => page.evaluate(() => { const m = document.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])'); return m ? { shape: m.querySelector(':scope > svg[data-coexistence-mask-hit] > path')?.getAttribute('d') ?? 'none', maskImage: getComputedStyle(m).maskImage, clipPath: getComputedStyle(m).clipPath, bg: getComputedStyle(m).backgroundColor } : null })
   const alpha = (color) => { const m = /\/\s*([\d.]+)\)$/.exec(color ?? ''); return m ? Number(m[1]) : (/^rgba?\(/.test(color ?? '') ? (color.match(/[\d.]+/g)?.[3] ?? 1) : 0) }
   const shape = () => page.evaluate(SHAPE)
   /** 歷史浮層:開 → 讀列與當前標記 → 關(Esc)。 */
@@ -547,11 +556,12 @@ for (const width of [1440, 1180]) {
   const maskOpen = await h.mask()
   await h.click('[role="complementary"] button[aria-label="關閉面板"]'); await page.waitForTimeout(300)
   const maskClosed = await h.mask()
-  const ratioClosed = maskHoleRatio(maskClosed?.clip)
-  check(`${W} S8 關 agent 後遮罩仍在:底色不透明、洞面積 ≤ ${MASK_HOLE_MAX_RATIO * 100}%(舊 bug:入口鈕 Dock 的全舞台圖層被當成洞,ratio=1)`, !!maskClosed && h.alpha(maskClosed.bg) > 0 && ratioClosed.ratio <= MASK_HOLE_MAX_RATIO, JSON.stringify({ open: maskOpen?.clip, closed: maskClosed?.clip, ratio: ratioClosed }))
+  const ratioClosed = maskHoleRatio(maskClosed?.shape)
+  check(`${W} S8 關 agent 後遮罩仍在:底色不透明、洞面積 ≤ ${MASK_HOLE_MAX_RATIO * 100}%(舊 bug:入口鈕 Dock 的全舞台圖層被當成洞,ratio=1)`, !!maskClosed && h.alpha(maskClosed.bg) > 0 && ratioClosed.ratio <= MASK_HOLE_MAX_RATIO, JSON.stringify({ open: maskOpen?.shape, closed: maskClosed?.shape, ratio: ratioClosed }))
   check(`${W} S8 關 agent 後 modal 仍開著、可操作(標題欄能聚焦)`, (await h.dialogs()) === 1 && (await page.evaluate(() => { const i = document.querySelector('#demo-task-title'); i?.focus(); return document.activeElement === i })))
   // 2026-09-09 user:「圖一為何dialog遮罩不能在視覺上沒有沿著fab的形狀？而是在視覺上切出一個正方形放fab?」—— 洞要 = 入口鈕的可視形狀(圓),
-  // 不是外接方形。斷言用命中測試(clip-path 也裁命中區):方框四角命中的是遮罩(不是鈕)、圓心命中的是鈕;clip 路徑含弧線。
+  // 不是外接方形。命中:方框四角命中的是遮罩(不是鈕)、圓心命中的是鈕;命中層 path 含弧線。2026-12-09(BL-215)起畫法(mask-image)與命中區(svg path)
+  // 分開 —— 命中對了不代表畫對了,所以另量像素(下一格):方框四角有遮罩(比藏起遮罩後暗)、圓心沒有(亮度不變)。
   const hole = await page.evaluate(() => {
     const btn = document.querySelector('button[aria-label="開啟智慧代理"]'); const mask = document.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])')
     if (!btn || !mask) return { missing: true }
@@ -559,9 +569,32 @@ for (const width of [1440, 1180]) {
     const corners = [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2]]
     // 遮罩自己不吃指標(洞外點擊要落到被抑制的宿主 = 「外部點擊」關 modal),所以「洞外」的判準 = 命中的東西跟遠離鈕的對照點一樣。
     const far = document.elementFromPoint(r.left - 80, r.top - 80)
-    return { w: r.width, h: r.height, radius: getComputedStyle(btn).borderTopLeftRadius, cornersHitButton: corners.map(([x, y]) => inBtn(x, y)), cornersSameAsFar: corners.map(([x, y]) => document.elementFromPoint(x, y) === far), farIsButton: inBtn(r.left - 80, r.top - 80), centerHitButton: inBtn(r.left + r.width / 2, r.top + r.height / 2), arcs: (mask.style.clipPath.match(/A/g) || []).length }
+    return { w: r.width, h: r.height, radius: getComputedStyle(btn).borderTopLeftRadius, cornersHitButton: corners.map(([x, y]) => inBtn(x, y)), cornersSameAsFar: corners.map(([x, y]) => document.elementFromPoint(x, y) === far), farIsButton: inBtn(r.left - 80, r.top - 80), centerHitButton: inBtn(r.left + r.width / 2, r.top + r.height / 2), arcs: ((mask.querySelector(':scope > svg[data-coexistence-mask-hit] > path')?.getAttribute('d') ?? '').match(/A/g) || []).length }
   })
-  check(`${W} S8 遮罩的洞沿著入口鈕的圓形(方框四角 = 洞外,命中與遠處對照點相同、不是鈕;圓心命中鈕;clip 含 4 段弧線)`, !hole.missing && hole.cornersHitButton.every((v) => !v) && hole.cornersSameAsFar.every(Boolean) && !hole.farIsButton && hole.centerHitButton && hole.arcs >= 4, JSON.stringify(hole))
+  check(`${W} S8 遮罩的洞沿著入口鈕的圓形(方框四角 = 洞外,命中與遠處對照點相同、不是鈕;圓心命中鈕;命中層 path 含 4 段弧線)`, !hole.missing && hole.cornersHitButton.every((v) => !v) && hole.cornersSameAsFar.every(Boolean) && !hole.farIsButton && hole.centerHitButton && hole.arcs >= 4, JSON.stringify(hole))
+  // 畫法(像素):入口鈕外接方框的四角(內縮 3px,在圓外)與圓心,遮罩在 / 藏起來各拍一次(基準圖最後拍,BL-215 evidence 的量法);
+  // 亮度比 = 有遮罩 ÷ 沒遮罩 —— 四角 < 0.9(有遮罩像素)、圓心 0.95–1.05(洞裡沒有遮罩像素)。藏遮罩用 visibility(不改大小,不觸發重算洞)
+  const holePaint = await (async () => {
+    const b = await page.evaluate(() => { const e = document.querySelector('button[aria-label="開啟智慧代理"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height } })
+    if (!b) return { missing: true }
+    const region = { x: Math.floor(b.l) - 4, y: Math.floor(b.t) - 4, width: Math.ceil(b.w) + 8, height: Math.ceil(b.h) + 8 }
+    const shot = async () => PNG.sync.read(await page.screenshot({ clip: region }))
+    const settle = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    const masked = await shot()
+    await page.evaluate(() => document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])').forEach((e) => e.style.setProperty('visibility', 'hidden', 'important')))
+    await settle()
+    const bare = await shot()
+    await page.evaluate(() => document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])').forEach((e) => e.style.removeProperty('visibility')))
+    await settle()
+    const sx = masked.width / region.width
+    const lum = (png, x, y) => { const i = (Math.round((y - region.y) * sx) * png.width + Math.round((x - region.x) * sx)) * 4; return 0.2126 * png.data[i] + 0.7152 * png.data[i + 1] + 0.0722 * png.data[i + 2] }
+    const ratio = ([x, y]) => Math.round((lum(masked, x, y) / Math.max(1, lum(bare, x, y))) * 1000) / 1000
+    const corners = [[b.l + 3, b.t + 3], [b.l + b.w - 3, b.t + 3], [b.l + 3, b.t + b.h - 3], [b.l + b.w - 3, b.t + b.h - 3]].map(ratio)
+    const center = ratio([b.l + b.w / 2, b.t + b.h / 2])
+    return { corners, center, cornersDimmed: corners.every((r) => r < 0.9), centerClear: center >= 0.95 && center <= 1.05 }
+  })()
+  const maskNow = await h.mask()
+  check(`${W} S8 遮罩的洞畫成圓形(像素:方框四角有遮罩、圓心沒有;2026-12-09 起洞用 mask-image 畫,命中與畫法分開量)`, !holePaint.missing && holePaint.cornersDimmed && holePaint.centerClear, JSON.stringify({ ...holePaint, maskImage: maskNow?.maskImage?.slice(0, 90), clipPath: maskNow?.clipPath }))
   if (width === 1440) await h.shot('1440-fab-hole.png')
 
   // ── S10 拖去貼邊再拖回家 → 洞跟著回家(AD59:洞是飛回家的過渡途中算的,過渡結束要重算)──
@@ -574,10 +607,10 @@ for (const width of [1440, 1180]) {
   if (home && canvas) {
     await dragTo(home, { x: canvas.right - 4, y: home.y - 120 })
     const docked = await fabCenter()
-    const dockedHole = docked ? holeFollowsButton((await h.mask())?.clip, { x: docked.rx, y: docked.ry }, 3) : { ok: false }
+    const dockedHole = docked ? holeFollowsButton((await h.mask())?.shape, { x: docked.rx, y: docked.ry }, 3) : { ok: false }
     await dragTo(docked ?? home, home)
     const back = await fabCenter()
-    const backHole = back ? holeFollowsButton((await h.mask())?.clip, { x: back.rx, y: back.ry }, 3) : { ok: false }
+    const backHole = back ? holeFollowsButton((await h.mask())?.shape, { x: back.rx, y: back.ry }, 3) : { ok: false }
     s10 = { docked: dockedHole, back: backHole, movedBack: back ? Math.hypot(back.x - home.x, back.y - home.y) <= 4 : false }
   }
   check(`${W} S10 入口鈕貼邊再拖回家:遮罩恰一個洞、洞心 = 鈕心(貼邊時與回家後皆然;舊 bug:回家後洞停在過渡途中、多一個洞)`, !!s10.docked?.ok && !!s10.back?.ok && s10.movedBack === true, JSON.stringify(s10))
@@ -707,11 +740,13 @@ S9: {
     const near = (a, b) => Math.abs(a - b) <= 1
     return { p: true, s: true, inset, width: Math.round(P.width), gapLeft: Math.round(P.left - H.left), gapRight: Math.round(H.right - P.right),
       scrimCoversHost: near(S.left, H.left) && near(S.right, H.right) && near(S.top, H.top) && near(S.bottom, H.bottom),
-      pointer: getComputedStyle(s).pointerEvents, strip: { x: H.left + inset / 2, y: H.top + H.height / 2 } }
+      pointer: getComputedStyle(s).pointerEvents, strip: { x: H.left + inset / 2, y: H.top + H.height / 2 },
+      // 接住指標 = 留白處點下去落在遮罩(或它的命中層)上;2026-12-09 起遮罩本身 pointer-events:none、由命中層接(BL-215),量命中、不量屬性
+      stripHitsScrim: (() => { const hit = document.elementFromPoint(H.left + inset / 2, H.top + H.height / 2); return !!hit && s.contains(hit) })() }
   })
   // 遮罩要**接住**指標(不是 pointer-events:none):第一版讓點擊穿透,打到底下 modal 的外部點擊偵測、把 modal 關掉(user 2026-09-16 第二次回報)
   check(`${W} S9 浮層寬 = 寬度紀錄 400、另一側至少留 --layout-space-viewport-inset(${scrimGeo.inset}px)、右貼齊容器、底下鋪接住指標的遮罩`,
-    scrimGeo.p && scrimGeo.s && Number.isFinite(scrimGeo.inset) && Math.abs(scrimGeo.width - 400) <= 1 && scrimGeo.gapLeft >= scrimGeo.inset - 1 && Math.abs(scrimGeo.gapRight) <= 1 && scrimGeo.scrimCoversHost && scrimGeo.pointer !== 'none',
+    scrimGeo.p && scrimGeo.s && Number.isFinite(scrimGeo.inset) && Math.abs(scrimGeo.width - 400) <= 1 && scrimGeo.gapLeft >= scrimGeo.inset - 1 && Math.abs(scrimGeo.gapRight) <= 1 && scrimGeo.scrimCoversHost && scrimGeo.stripHitsScrim,
     JSON.stringify(scrimGeo))
   if (scrimGeo.strip) { await page.mouse.click(scrimGeo.strip.x, scrimGeo.strip.y); await page.waitForTimeout(400) }
   check(`${W} S9 點遮罩(留白處)關閉面板 → 入口鈕接手(2026-09-17 裁示,取代 09-16 的「點了不關」)`,
@@ -747,7 +782,7 @@ S9: {
     if (!d || !p) return { d: !!d, p: !!p }
     const r = d.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 20)
     const scrim = document.querySelector('[data-agent-panel-scrim]')
-    return { d: true, p: true, inert: !!d.closest('[inert]'), hitInPanel: !!hit && p.contains(hit), hitInScrim: !!hit && hit === scrim, hitInDialog: !!hit && d.contains(hit), panelZ: getComputedStyle(p).zIndex, dialogZ: getComputedStyle(d).zIndex, panelOpen: getComputedStyle(p).display !== 'none' }
+    return { d: true, p: true, inert: !!d.closest('[inert]'), hitInPanel: !!hit && p.contains(hit), hitInScrim: !!hit && !!scrim?.contains(hit), hitInDialog: !!hit && d.contains(hit), panelZ: getComputedStyle(p).zIndex, dialogZ: getComputedStyle(d).zIndex, panelOpen: getComputedStyle(p).display !== 'none' }
   })
   // 2026-10-14 起浮層寬 = 寬度紀錄(不再撐滿只留 48),modal 可能有一部分在浮層左側:那一點命中的必須是面板或代理遮罩,
   // 不是 modal 本身(2026-12-03 起代理遮罩 z-[42] 蓋在並存 modal 上面,BL-218;點了關 agent,與點遮罩同一個結果;dialog.spec.md「層級」)

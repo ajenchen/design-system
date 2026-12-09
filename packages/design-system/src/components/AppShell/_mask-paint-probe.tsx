@@ -9,19 +9,19 @@
 // 舞台那段 `fixed inset-0 z-30 bg-overlay` 以它為準)與入口鈕層(`z-20`)。只露出右下角一小塊(外層裁切),clip-path 的座標與讀回逐字相同。
 // 每格旁邊印:該格遮罩的 computed clip-path(或 mask-image;太長只印開頭,全文在頁尾)、量到的遮罩大小與入口鈕位置、圓鈕中心點下去最上層是誰
 // (本探針的遮罩不是 inert,所以這一行量的是 clip-path 的命中區;畫面暗、這行卻說「圓鈕」= 只有畫錯)。最上面印瀏覽器、DPR、視窗、網域與讀數代碼。
-// 九格在 1440×900 的視窗裡一次看得完(讀回那一組的視窗大小)。
+// 九格在 1440×900 的視窗裡一次看得完(讀回那一組的視窗大小)。2026-12-09 owner 讀回後加第十格「新」= 本版產生器(`maskShape`)的輸出,定修法用;探針隨修法一起拿掉。
 // 只讀不改:不改頁面行為、不送任何東西出去。結果也放在 window.__maskPaintProbe(開得了 DevTools 時 `copy(JSON.stringify(__maskPaintProbe))`)。
 // 慣例同 `../AgentPanel/_fab-click-probe.tsx`(BL-219 入口鈕探針)與 `./_demo-helpers.tsx`(`_` 前綴 = demo / private helper,naming-structure-invariant R2)。
 //
 // ── 消費的 SSOT ──
 // - 遮罩色 `bg-overlay`、層級 `z-20` / `z-30` / `z-40`:與 `../../lib/overlay-coexistence.ts` `CoexistenceMask`、AppShell 並存定位框同一組(全 DS 層級表,不另開值)
-// - 現行產生器 `../../lib/overlay-mask-geometry.ts` `keyholeClipPath`:最上面那行「本版產生器的輸出 = 第幾格」用它對同一組幾何算一次,格子本身用逐字常數(不隨版本換意思)
+// - 現行產生器 `../../lib/overlay-mask-geometry.ts` `maskShape`:「新」格用它對同一組幾何算一次(畫法 + 命中層,同 `CoexistenceMask`);其餘格子用逐字常數(不隨版本換意思)
 // - 色與字:`bg-surface` / `bg-surface-strong` / `bg-primary` / `text-fg` / `border-border` / `text-h1` / `text-h4` / `text-body` / `text-caption` / `font-mono`(tokens;不寫色碼)
 // @handcraft-ok: 每格要逐字換掉遮罩那一層的挖洞寫法(clip-path / mask-image / 疊放),所以照 `CoexistenceMask` 與並存定位框的 DOM 結構手刻一份;
 //   套真的 `CoexistenceMask` 只會畫出本版產生器那一種,九格就分不出來。test-only 探針,不給讀者當範例,也不是元件(沒有規格要宣告)。
 //   複查 2026-12-08(探針寫成當天;只為 BL-215 的 owner 讀回而存在 —— 定了修法就連同「展示」頁的 MaskHolePaintProbe 一起拿掉,不續期)
 import * as React from 'react'
-import { keyholeClipPath } from '@/design-system/lib/overlay-mask-geometry'
+import { maskShape } from '@/design-system/lib/overlay-mask-geometry'
 
 // ── workspace 讀回那一組(2026-12-08;owner Mac Chrome 156、DPR 1、視窗 1440×900,Tasks 詳情開著、AI agent 收成入口鈕)──
 const VIEW_W = 1440
@@ -59,10 +59,13 @@ const POLYGON_CLIP = (() => {
 })()
 /** 不用 clip-path:遮罩改用 mask-image 的放射漸層挖圓洞(邊緣 1px 過渡,不留鋸齒)。 */
 const RADIAL_MASK = `radial-gradient(circle at ${CX}px ${CY}px, transparent ${R - 0.5}px, black ${R + 0.5}px)`
+/** 本版產生器對同一組幾何的輸出(2026-12-09 BL-215 修法:mask-image 挖洞 + 不畫像素的 svg 命中層)。 */
+const LIVE_SHAPE = maskShape(STAGE_W, VIEW_H, [{ x1: FAB_X, y1: FAB_Y, x2: FAB_X + FAB_SIZE, y2: FAB_Y + FAB_SIZE, radii: [R, R, R, R] }])
 
 type Variant =
   | { kind: 'clip'; clipPath: string }
   | { kind: 'mask'; maskImage: string }
+  | { kind: 'live' } // 本版產生器(`maskShape`)的輸出,畫法同 CoexistenceMask
   | { kind: 'fab-above' } // 不挖洞:入口鈕那層疊在遮罩上面
   | { kind: 'no-hole' } // 對照:遮罩沒有洞(一定暗)
   | { kind: 'no-mask' } // 對照:沒有遮罩(一定亮)
@@ -77,6 +80,7 @@ const CELLS: { letter: string; title: string; variant: Variant }[] = [
   { letter: 'G', title: '不挖洞:入口鈕疊在遮罩上面', variant: { kind: 'fab-above' } },
   { letter: 'X', title: '對照:沒有洞(一定暗)', variant: { kind: 'no-hole' } },
   { letter: 'Y', title: '對照:沒有遮罩(一定亮)', variant: { kind: 'no-mask' } },
+  { letter: '新', title: '新寫法:本版產生器(mask-image 挖洞 + 命中層)', variant: { kind: 'live' } },
 ]
 
 interface CellReading { letter: string; clip: string; maskBox: string; fabAt: string; topAtFabCenter: string }
@@ -96,7 +100,7 @@ function readCell(cell: HTMLElement, letter: string): CellReading {
     if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) topAtFabCenter = '不在視窗裡(捲到這一格再看)'
     else {
       const top = document.elementFromPoint(x, y)
-      topAtFabCenter = !top ? '沒有' : top === fab ? '圓鈕' : top === mask ? '遮罩' : top.tagName.toLowerCase()
+      topAtFabCenter = !top ? '沒有' : top === fab ? '圓鈕' : top === mask || (!!mask && mask.contains(top)) ? '遮罩' : top.tagName.toLowerCase()
     }
   }
   const round = (v: number) => Math.round(v * 100) / 100
@@ -121,7 +125,9 @@ function ProbeCell({ letter, title, variant, reading }: { letter: string; title:
     ? { clipPath: variant.clipPath }
     : variant.kind === 'mask'
       ? { maskImage: variant.maskImage, WebkitMaskImage: variant.maskImage }
-      : {}
+      : variant.kind === 'live' && LIVE_SHAPE.kind === 'holes'
+        ? { ...LIVE_SHAPE.paint, pointerEvents: 'none' }
+        : {}
   return (
     <figure className="m-0 flex flex-col gap-2" data-mask-paint-cell={letter}>
       <figcaption className="flex items-baseline gap-2">
@@ -138,7 +144,13 @@ function ProbeCell({ letter, title, variant, reading }: { letter: string; title:
             {variant.kind !== 'no-mask' && (
               // 並存定位框:z-40 + translateZ(0)、自己不接指標、直接子節點接(同 AppShellCoexistenceFrame);舞台那段 fixed 以它為準
               <div className="pointer-events-none absolute inset-0 z-40" style={{ transform: 'translateZ(0)' }}>
-                <div data-probe-mask="" className="pointer-events-auto fixed inset-0 z-30 bg-overlay" style={maskStyle} />
+                <div data-probe-mask="" className="pointer-events-auto fixed inset-0 z-30 bg-overlay" style={maskStyle}>
+                  {variant.kind === 'live' && LIVE_SHAPE.kind === 'holes' && (
+                    <svg className="pointer-events-none absolute inset-0 overflow-visible" style={{ width: '100%', height: '100%' }}>
+                      <path d={LIVE_SHAPE.hitPath} fill="none" fillRule="evenodd" pointerEvents="fill" />
+                    </svg>
+                  )}
+                </div>
               </div>
             )}
             {/* G:入口鈕放在定位框之後、同一層(z-40)—— 疊在遮罩上面,遮罩不必挖洞 */}
@@ -165,10 +177,8 @@ export function MaskPaintProbe() {
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const [readings, setReadings] = React.useState<Record<string, CellReading>>({})
   const [envLine, setEnvLine] = React.useState('')
-  // 本版產生器對同一組幾何的輸出,跟哪一格相同(比對前統一成瀏覽器序列化的寫法:去引號、指令字母前後空一格、逗號與空白收成一格)
-  const live = keyholeClipPath(STAGE_W, VIEW_H, [{ x1: FAB_X, y1: FAB_Y, x2: FAB_X + FAB_SIZE, y2: FAB_Y + FAB_SIZE, radii: [R, R, R, R] }]) ?? 'null'
-  const normalize = (s: string) => s.replace(/["']/g, '').replace(/([MLHVAZ])/g, ' $1 ').replace(/[\s,]+/g, ' ').trim()
-  const liveIs = CELLS.find((c) => c.variant.kind === 'clip' && normalize(c.variant.clipPath) === normalize(live))?.letter
+  // 本版產生器對同一組幾何的輸出 = 「新」格(畫法 mask-image、命中層 svg path)
+  const live = LIVE_SHAPE.kind === 'holes' ? `mask-image: ${LIVE_SHAPE.paint.maskImage} · 命中層 path: ${LIVE_SHAPE.hitPath}` : LIVE_SHAPE.kind
   React.useEffect(() => {
     const ua = navigator.userAgent
     const m = ua.match(/(?:Chrome|Edg|Firefox|Version)\/(\d+)/)
@@ -198,7 +208,7 @@ export function MaskPaintProbe() {
           看每一格右下角的圓鈕:亮的 = 洞有畫出來;暗的(跟 X 一樣)= 被遮罩蓋住。請回報「哪幾格是暗的」,例如「A、C、X」。X 一定暗、Y 一定亮,是對照。
         </p>
         <p className="m-0 font-mono text-caption">{envLine || '量測中…'}</p>
-        <p className="m-0 font-mono text-caption">本版產生器對這一組的輸出 = {liveIs ? `${liveIs} 格` : `沒有對應的格子:${live}`}</p>
+        <p className="m-0 font-mono text-caption">本版產生器對這一組的輸出 = 新 格({live})</p>
       </div>
       <div className="grid grid-cols-3 gap-x-6 gap-y-4">
         {CELLS.map((c) => <ProbeCell key={c.letter} letter={c.letter} title={c.title} variant={c.variant} reading={readings[c.letter]} />)}
