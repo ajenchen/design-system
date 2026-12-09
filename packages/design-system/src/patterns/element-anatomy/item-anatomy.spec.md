@@ -1131,7 +1131,22 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 | padding-x | 16px (`px-4`);**列沒有整列底色(不能點、滑過不變色)又放在已經有左右留白的容器裡(對話框主體、卡片)→ 0** | 頁面內容的標準水平間距。左右留白只由一方負責:列有整列底色時列自己帶、容器給 0;列沒有整列底色時歸容器、列給 0(同 `../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」;範例 `Patterns/Item Anatomy`「列尾移除後的焦點」的對話框成員清單) |
 | prefix ↔ content gap | 12px (`gap-3`) | 較寬鬆，適合較大的 avatar / thumbnail |
 | 閱讀模式 | 閱讀模式 | 頁面內停留閱讀 |
-| 列尾移除(產品自組清單:專案成員、收件人) | `ItemSuffix` 裡一顆 `<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="移除 {名字}">`,掛 `data-collection-remove`;**移除後焦點用 DS 的公開做法 `focusAfterCollectionRemoval`**(不要自己寫一份):在移除的事件處理裡、更新資料之前呼叫 `focusAfterCollectionRemoval(清單容器, { removed: event.currentTarget, fallback: 清單上方的新增欄位 })` → 下一列的 ×,沒有就上一列的 ×,清空回新增欄位;焦點不在清單裡不動;從列上 ⋯ 選單 / 確認框移除也在那一下呼叫 | 列尾槽的按鈕選法與同列不混用見 `inline-action.spec.md`「Same-row consistency rule(防混用)」;從集合移除不套 `dismiss`(`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」);規則、參數與「列的 key 用資料 id」→ `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」(唯一住所;DataTable 的列是內建接力);範例 `Patterns/Item Anatomy`「列尾移除後的焦點」 |
+| 列尾移除(產品自組清單:專案成員、收件人) | `ItemSuffix` 裡一顆 `<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="移除 {名字}">`,掛 `data-collection-remove`;**移除後焦點用 DS 的公開做法 `focusAfterCollectionRemoval`**(不要自己寫一份):在移除的事件處理裡、更新資料之前呼叫 `focusAfterCollectionRemoval(清單容器, { removed: event.currentTarget, fallback: 清單上方的新增欄位 })` → 下一列的 ×,沒有就上一列的 ×,清空回新增欄位;焦點不在清單裡不動;從列上 ⋯ 選單 / 確認框移除也在那一下呼叫;**按下去之前要不要先跳確認框 → 下方「列尾移除:要不要先確認」** | 列尾槽的按鈕選法與同列不混用見 `inline-action.spec.md`「Same-row consistency rule(防混用)」;從集合移除不套 `dismiss`(`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」);規則、參數與「列的 key 用資料 id」→ `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」(唯一住所;DataTable 的列是內建接力);範例 `Patterns/Item Anatomy`「列尾移除後的焦點」 |
+
+#### 列尾移除:要不要先確認
+
+看這一下移除**什麼時候生效**:
+
+| 什麼時候生效 | 做法 | 例 |
+|---|---|---|
+| 按下去當下就生效(畫面上沒有「儲存」,按了就回不去) | **先跳確認框**,按了確認才移除 | 分享名單、成員管理 |
+| 表單按「儲存」時才生效(不儲存就等於沒移除) | **直接拿掉**,不跳確認框 | 表單欄位裡的人員、附件、標籤 |
+
+- **出處**:user 2026-12-09(問句,逐字)「第三題，這種移除都要有確認對話框不能直接移除吧？畢竟這裡完全沒有草稿的概念所以要有確認移除對話框吧。」;協調者查證後同意(協調者轉述)。第二列由這一句的理由(「沒有草稿」)反過來推:有草稿、還要按儲存的移除,不必再問一次【AI 推導,協調者定】。
+- **接得上 DS 既有的規則**:確認用 Dialog(`../../components/Dialog/dialog.spec.md`「何時用」:「**破壞性動作確認**：刪除、離開不儲存、登出多個裝置」;同檔「禁止事項」:二次確認可以疊在開著的對話框上;後果句怎麼寫、怎麼讓讀屏念到,見同檔「A11y 預設」),不用 Toast(`../../components/Toast/toast.spec.md`「禁止事項」:「強制 CTA（付款、確認刪除）用 Dialog」)。
+- **外部對照**(2026-12-09 讀):GitHub 把外部協作者移出一個 repo,按了移除還要再按一次確認 ——「To confirm, click Remove access.」(<https://github.com/github/docs/blob/5819d9914e6632f7b7d208ce02cdbf0f8424cf0e/content/organizations/managing-user-access-to-your-organizations-repositories/managing-outside-collaborators/removing-an-outside-collaborator-from-an-organization-repository.md#L57>);Google 雲端硬碟的分享對話框走另一條路,移除先記著、按儲存才生效 ——「Select Remove access.」「Click Save.」(<https://support.google.com/drive/answer/2494893?hl=en>「Stop sharing」)。兩家各對到上表一列。
+- **焦點**:先確認的那一種,`focusAfterCollectionRemoval` 在確認框的「移除」鈕按下時呼叫(「頁面列表」屬性表「列尾移除」那一列:「從列上 ⋯ 選單 / 確認框移除也在那一下呼叫」)。
+- **範例還沒照這一條做**:`Patterns/Item Anatomy`「列尾移除後的焦點」的分享名單是當下就生效的那一種,目前還是按 × 直接移除,還沒改;改的時候連同確認框一起做(待辦已登記)。
 
 ---
 
