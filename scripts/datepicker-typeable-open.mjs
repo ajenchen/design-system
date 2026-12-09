@@ -28,6 +28,7 @@
 //   G5 沒有值、只打了一半的字:× 出現,按了字清掉、日曆收起、焦點留輸入框;G7 有值、日曆開著按 ×:清值並收起。
 //   `--selftest`:G 段在頁面上各造回一個修前形狀(打開時焦點先進日期格再搶回 / 按在外框上先失焦 / 開著點欄位會關 / × 只在有值時出現且清完不收),
 //   每一組必須剛好紅它宣告的那幾列、其餘全綠;不動頁面的基準必須全綠。
+//   2026-12-10(核對 M1):G1–G4 對 TypedInput 第二格(日期加時間 showTime)再各跑一次,列號 G1t–G4t;對照組也要在第二格紅同一批列。
 //   2026-12-09 前檔頭寫的「焦點用開啟後下一幀 refocus 拿回來、onOpenAutoFocus 沒被派發」已撤:那是日期格 autoFocus 先搶走焦點,FocusScope 見焦點已在裡面就不派;
 //   現在指標打開時日期格不 autoFocus、onOpenAutoFocus 擋預設,焦點從頭到尾沒離開輸入框。
 //
@@ -250,10 +251,10 @@ const G_ROWS={
 }
 // 頁面端:計數器(輸入框 focusout、焦點進日曆的次數)
 // 對照組只在量測開始後才動手(window.__gArmed):範例自己的 play(開 / 關一次日曆)在載入時跑,不能被對照組弄壞 —— 那會變成「範例沒渲染完」的儀器失效
-const G_INSTRUMENT=()=>{
+const G_INSTRUMENT=(idx)=>{
   window.__gArmed=true
   window.__g={out:0,pop:0}
-  document.addEventListener('focusout',(e)=>{ if(e.target===document.querySelectorAll('input')[0]) window.__g.out++ },true)
+  document.addEventListener('focusout',(e)=>{ if(e.target===document.querySelectorAll('input')[idx]) window.__g.out++ },true)
   document.addEventListener('focusin',(e)=>{ if(e.target instanceof Element&&e.target.closest('[data-radix-popper-content-wrapper]')) window.__g.pop++ },true)
 }
 // 對照組(頁面上造回修前形狀;每支只拆一件)
@@ -291,8 +292,9 @@ const G_CONTROLS=[
 ]
 // G5 / G7 要「可打字 + 可清除」:展示頁的 test-only 範例(date-picker.stories.tsx TypedClearable;TypedInput 兩格都不可清除)
 const ID_CLEAR='design-system-components-datepicker-展示--typed-clearable'
-async function runG(init){
+async function runG(init,IDX=0,SUF=''){
   const res={}
+  const onlyOpen=IDX!==0 // 第二格(日期加時間)只跑 G1–G4;G5 / G7 要可清除的範例,由第一格那一輪負責
   // 每一流程一個新瀏覽器(沙箱要 --single-process,同一個瀏覽器開不了第二個 context —— lib/launch-browser.mjs 檔頭)
   const page=async(id=ID)=>{
     const b=await launchBrowser()
@@ -301,18 +303,18 @@ async function runG(init){
     if(init) await p.addInitScript(init)
     try { await openStory(p,`${B}/iframe.html?id=${id}&viewMode=story`,{waitFor:'input',settleFrames:10,notFound:sv.notFound}) }
     catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1) }
-    await p.evaluate(G_INSTRUMENT)
+    await p.evaluate(G_INSTRUMENT,IDX)
     return p
   }
-  const geo=(p)=>p.evaluate(()=>{ const inp=document.querySelectorAll('input')[0]; const f=inp.closest('[data-field-mode]'); const ic=f.querySelector('svg.lucide-calendar'); const x=f.querySelector('[data-field-clear] button')
+  const geo=(p)=>p.evaluate((IDX)=>{ const inp=document.querySelectorAll('input')[IDX]; const f=inp.closest('[data-field-mode]'); const ic=f.querySelector('svg.lucide-calendar'); const x=f.querySelector('[data-field-clear] button')
     const c=(el)=>{ if(!el) return null; const r=el.getBoundingClientRect(); return r.width?{x:r.x+r.width/2,y:r.y+r.height/2}:null }
     const ir=inp.getBoundingClientRect(); const fr=f.getBoundingClientRect()
-    return {text:{x:ir.x+30,y:ir.y+ir.height/2},icon:c(ic),pad:{x:fr.x+3,y:fr.y+fr.height/2},clear:c(x)} })
-  const state=(p)=>p.evaluate(()=>{ const inp=document.querySelectorAll('input')[0]; return {open:!!document.querySelector('[data-radix-popper-content-wrapper]'),focus:document.activeElement===inp,
-    out:window.__g.out,pop:window.__g.pop,text:inp.value,invalid:inp.getAttribute('aria-invalid')==='true',clear:!![...inp.closest('[data-field-mode]').querySelectorAll('[data-field-clear] button')].find(b=>b.getClientRects().length)} })
+    return {text:{x:ir.x+30,y:ir.y+ir.height/2},icon:c(ic),pad:{x:fr.x+3,y:fr.y+fr.height/2},clear:c(x)} },IDX)
+  const state=(p)=>p.evaluate((IDX)=>{ const inp=document.querySelectorAll('input')[IDX]; return {open:!!document.querySelector('[data-radix-popper-content-wrapper]'),focus:document.activeElement===inp,
+    out:window.__g.out,pop:window.__g.pop,text:inp.value,invalid:inp.getAttribute('aria-invalid')==='true',clear:!![...inp.closest('[data-field-mode]').querySelectorAll('[data-field-clear] button')].find(b=>b.getClientRects().length)} },IDX)
   const settleP=async(p,what)=>{ const r=await settleAfterInteraction(p,{frames:10}); if(!r.ok){ console.error(`✗ INSTRUMENT-FAIL G ${what}:版面沒有靜止`); await br.close(); await sv.stop(); process.exit(1) } }
   const click=async(p,pt,what)=>{ if(!pt){ return false } await p.mouse.click(pt.x,pt.y); await settleP(p,what); return true }
-  const put=(id,ok,detail)=>{ res[id]={ok:!!ok,detail} }
+  const put=(id,ok,detail)=>{ res[id+SUF]={ok:!!ok,detail} }
   // G1
   let p=await page(); let g=await geo(p)
   await click(p,g.text,'G1 點文字區'); let a=await state(p)
@@ -326,11 +328,12 @@ async function runG(init){
   for(const [k,pt] of [['文字區',g.text],['圖示',g.icon],['左側內距',g.pad]]){ await click(p,pt,`G3 開著點${k}`); const s=await state(p); seen.push(`${k}:開=${s.open} 焦點=${s.focus}`); if(!s.open) await click(p,g.text,'G3 重開') }
   a=await state(p)
   put('G3',seen.every(x=>x.includes('開=true 焦點=true'))&&a.out===out0,`${seen.join(' / ')} focusout ${out0}→${a.out}`); await p.__br.close()
-  // G4(TypedInput 第一格:全選換成打一半的字 → 點圖示)
+  // G4(TypedInput 第 IDX 格:全選換成打一半的字 → 點圖示)
   p=await page(); g=await geo(p)
   await click(p,g.text,'G4 點文字區'); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('2026/0'); await settleP(p,'G4 打字')
   g=await geo(p); await click(p,g.icon,'G4 點圖示'); a=await state(p)
   put('G4',a.text==='2026/0'&&!a.invalid&&a.open,JSON.stringify(a)); await p.__br.close()
+  if(onlyOpen) return res
   // G5(可清除那一則:先按 × 清掉值 → 點開 → 打一半 → 按 ×)
   p=await page(ID_CLEAR); g=await geo(p)
   await click(p,g.clear,'G5 前置:按 × 清掉值')
@@ -348,15 +351,20 @@ async function runG(init){
   await p.__br.close()
   return res
 }
-const g0=await runG(null)
+// 第二格 = 日期加時間(showTime):G1–G4 再各跑一次,列號加 t(2026-12-10 核對 M1:閘原本只量第一格)
+const G_T=['G1','G2','G3','G4']
+const runAll=async(init)=>({...await runG(init),...await runG(init,1,'t')})
+const g0=await runAll(null)
 for(const [id,t] of Object.entries(G_ROWS)) ck(`${id} ${t}`, g0[id]?.ok, g0[id]?.detail??'沒有量到')
+for(const id of G_T) ck(`${id}t 日期加時間那一格:${G_ROWS[id]}`, g0[id+'t']?.ok, g0[id+'t']?.detail??'沒有量到')
 if(SELFTEST){
   if(Object.values(g0).some(r=>!r.ok)) { out.push('✗ selftest:不動頁面的 G 段就紅了(先修產品,對照組才有意義)'); fail++ }
   else for(const c of G_CONTROLS){
-    const r=await runG(c.init)
-    const red=Object.keys(G_ROWS).filter(id=>!r[id]?.ok)
-    const pass=JSON.stringify(red.sort())===JSON.stringify([...c.red].sort())
-    ck(`對照組「${c.title}」剛好紅 ${c.red.join(' / ')}`, pass, `實際紅 ${red.join(' / ')||'(無)'}`)
+    const r=await runAll(c.init)
+    const red=[...Object.keys(G_ROWS),...G_T.map(i=>i+'t')].filter(id=>!r[id]?.ok)
+    const want=[...c.red,...c.red.filter(i=>G_T.includes(i)).map(i=>i+'t')]
+    const pass=JSON.stringify(red.sort())===JSON.stringify(want.sort())
+    ck(`對照組「${c.title}」剛好紅 ${want.join(' / ')}`, pass, `實際紅 ${red.join(' / ')||'(無)'}`)
   }
 }
 
