@@ -94,8 +94,8 @@ import {
   retryUnreadable,
   selectPublishedConsumerRun,
 } from '../../../scripts/release-orchestrator.mjs'
-import { fullSuiteStepStatus, readFullSuiteState } from '../../../scripts/release-orchestrator.mjs'
-import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from '../../../scripts/lib/ci-full-suite.mjs'
+import { MAIN_CI_FULL_SUITE_STEP, fullSuiteStepStatus, mainCiJobIsFanIn, readFullSuiteState } from '../../../scripts/release-orchestrator.mjs'
+import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, runIsFullSuiteGreen } from '../../../scripts/lib/ci-full-suite.mjs'
 import { scopeCondition as ciScopeCondition } from '../../../scripts/ci-steps-for-changes.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/governance-build-graph.mjs'
 
@@ -2425,6 +2425,7 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
   const ci = readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8')
   assert.ok(ci.includes(`- name: ${MAIN_CI_INSTALL_STEP}`))
   assert.ok(ci.includes(`- name: ${MAIN_CI_FAN_IN_STEP}`))
+  assert.ok(ci.includes(`- name: ${MAIN_CI_FULL_SUITE_STEP}`), 'BL-340 選項 B:Full suite 的判定步驟名由 ci.yml 釘住')
 
   const step = (name, conclusion = 'success') => ({ name, conclusion })
   const setup = [step('Set up job'), step('Run actions/checkout@v4'), step('Run actions/setup-node@v4')]
@@ -2434,6 +2435,10 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
   const fanIn = { name: 'Verify(tsc + tests + compile + build)', conclusion: 'failure', steps: [step('Set up job'), step(MAIN_CI_FAN_IN_STEP, 'failure')] }
   const noInstallStep = { name: 'hooks-linux', conclusion: 'failure', steps: [step('Set up job'), step('Assert hook interpreters are present', 'failure')] }
   const green = { name: 'Verify browser (cursor)', conclusion: 'success', steps: [] }
+  // BL-340 選項 B:Full suite 也是 fan-in(只彙整上游);只有它和 Verify 紅、上游帶「沒有裁決」→ 照樣重跑
+  const fullSuiteFanIn = { name: FULL_SUITE_CHECK_NAME, conclusion: 'failure', steps: [step('Set up job'), step(MAIN_CI_FULL_SUITE_STEP, 'failure')] }
+  assert.equal(mainCiJobIsFanIn(fullSuiteFanIn), true)
+  assert.equal(mainCiJobIsFanIn({ ...fullSuiteFanIn, steps: [step('Set up job'), step('Checkout reviewed source', 'failure')] }), false, '簽出就紅 = 不是 fan-in 的衍生紅')
   assert.equal(mainCiJobLacksVerdict(installDied), true)
   assert.equal(mainCiJobLacksVerdict(cancelled), true)
   assert.equal(mainCiJobLacksVerdict(gateRed), false, '安裝之後的閘紅了 = 有裁決')
@@ -2441,6 +2446,8 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
   const table = [
     [{ runAttempt: 1, jobs: [installDied, fanIn, green], tokenAvailable: true }, true, 'rerun'],
     [{ runAttempt: 1, jobs: [cancelled, fanIn, green], tokenAvailable: true }, true, 'rerun'],
+    [{ runAttempt: 1, jobs: [installDied, fanIn, fullSuiteFanIn, green], tokenAvailable: true }, true, 'rerun'],
+    [{ runAttempt: 1, jobs: [fanIn, fullSuiteFanIn, green], tokenAvailable: true }, false, 'has-verdict'],
     [{ runAttempt: 1, jobs: [installDied, gateRed, fanIn], tokenAvailable: true }, false, 'has-verdict'],
     [{ runAttempt: 1, jobs: [noInstallStep, fanIn], tokenAvailable: true }, false, 'has-verdict'],
     [{ runAttempt: 1, jobs: [fanIn, green], tokenAvailable: true }, false, 'has-verdict'],
@@ -2857,13 +2864,51 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(judge([ciRun(1, { path: '.github/workflows/visual.yml' })], { 1: full }).status, 'missing', '只認 ci.yml')
   assert.equal(judge([ciRun(1), ciRun(2, { status: 'in_progress', conclusion: null })], { 1: selective }).status, 'running')
   assert.equal(judge([ciRun(1), ciRun(2, { status: 'in_progress', conclusion: null })], { 1: full }).status, 'green', '已有全套綠就不等新的')
-  assert.equal(judge([ciRun(1), ciRun(2, { conclusion: 'failure' })], { 1: selective }).status, 'red', '最新的 run 紅了 = 紅')
+  const gatingRed = [job('S', { conclusion: 'failure' }), job('B (a)'), job('V', { conclusion: 'failure' })]
+  assert.equal(judge([ciRun(1), ciRun(2, { conclusion: 'failure' })], { 1: selective, 2: gatingRed }).status, 'red', '最新完成的 run 裡必過那一組有紅 = 紅')
+  assert.equal(judge([ciRun(1), ciRun(2, { conclusion: 'failure' })], { 1: selective }).status, 'unreadable', '最新完成的 run 沒讀 jobs = 判不了(不猜紅、也不猜綠)')
+  // B6 第 3 點:「依改動 run 較新、全套 run 較舊而且紅」→ 不得綠
+  assert.equal(judge([ciRun(1, { conclusion: 'failure' }), ciRun(2)], { 1: gatingRed, 2: selective }).status, 'missing', '較舊的全套紅、較新的依改動綠 → 不是綠(要再觸發全套)')
+  assert.notEqual(judge([ciRun(1, { conclusion: 'failure' }), ciRun(2)], { 1: gatingRed, 2: selective }).status, 'green')
   assert.equal(judge([ciRun(1, { conclusion: 'cancelled' })], {}).status, 'missing', '被取消 = 沒有,要觸發')
   assert.equal(judge([], {}).status, 'missing')
   assert.equal(judge([ciRun(1)], { 1: null }).status, 'unreadable', 'jobs 讀不到 ≠ 綠')
   assert.equal(classifyFullSuite({ headSha: head, runs: null, expectedNames: names, ciWorkflowFile: 'ci.yml' }).status, 'unreadable')
   assert.equal(classifyFullSuite({ headSha: head, runs: [], expectedNames: null, ciWorkflowFile: 'ci.yml' }).status, 'unreadable')
   assert.equal(runIsFullSuiteGreen({ run: ciRun(1), jobs: full, headSha: head, expectedNames: names }).full, true)
+
+  // (2之二) R1(規格核對 2026-12-09):「全套」= 每個 job 都在、都跑了;「綠」= 必過那一組(verify、full-suite 與它們 needs 的閉包)全 success。
+  // 提示性的 verify-authority-candidate 刻意不進 fan-in(ci.yml 該 job 檔頭),它紅不擋。真實形狀 = 0.1.0-beta.161 實際合併的 head c7c5bf05
+  //(run 47834495417:Verify 與上游全 success、只有 authority candidate failure、run 結論 failure)。
+  const r1Doc = { jobs: {
+    'ci-scope': { name: 'S' },
+    b: { name: 'B', needs: 'ci-scope', strategy: { matrix: { x: ['a'] } } },
+    verify: { name: 'V', needs: ['ci-scope', 'b'], if: 'always()' },
+    'full-suite': { name: fullSuiteNameExpression(), needs: ['verify', 'ci-scope', 'b'], if: 'always()' },
+    'verify-authority-candidate': { name: 'A' },
+  } }
+  const r1 = expectedCiJobNames(r1Doc)
+  assert.deepEqual(r1.names, ['S', 'B (a)', 'V', FULL_SUITE_CHECK_NAME, 'A'], '名字運算式逐字等於 fullSuiteNameExpression() → 展開成必過名字')
+  assert.deepEqual([...r1.gating].sort(), ['B (a)', FULL_SUITE_CHECK_NAME, 'S', 'V'].sort(), '必過那一組 = verify / full-suite 與 needs 的閉包;A 不在裡面')
+  const r1Judge = (runs, jobsByRun, gatingNames = r1.gating) => classifyFullSuite({ headSha: head, runs, jobsByRun, expectedNames: r1.names, gatingNames, ciWorkflowFile: 'ci.yml' })
+  const r1Real = [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME), job('A', { conclusion: 'failure' })]
+  const r1Green = r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: r1Real })
+  assert.equal(r1Green.status, 'green', `R1 真實形狀(只有提示性 job 紅、run 結論 failure)→ 綠:${r1Green.detail}`)
+  assert.match(r1Green.detail, /必過那一組以外的 1 個 job 跑了沒綠\(A=failure\),不擋/)
+  assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME), job('A', { conclusion: 'skipped' })] }).status, 'missing', 'R1:authority candidate skipped = 沒跑 = 不是全套')
+  assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME), job('A', { conclusion: 'cancelled' })] }).status, 'missing', '提示性 job 被取消 = 沒跑完 = 不是全套')
+  assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME)] }).status, 'missing', '提示性 job 缺席 = 少了 = 不是全套')
+  assert.equal(r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: [job('S'), job('B (a)', { conclusion: 'failure' }), job('V', { conclusion: 'failure' }), job(FULL_SUITE_CHECK_NAME, { conclusion: 'failure' }), job('A')] }).status, 'red', '必過那一組紅 = 紅')
+  // 對照組(弄壞一次):把 authority candidate 放回必綠那一組 → 同一份真實形狀判不綠,而且指名它
+  const r1Broken = r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: r1Real }, [...r1.gating, 'A'])
+  assert.equal(r1Broken.status, 'red', '對照組:A 進必綠那一組 → 判紅(= 規格核對 R1 指的 c7c5bf05 自鎖)')
+  assert.match(r1Broken.detail, /例「A」=failure/, '對照組:判定指名紅的是 A')
+
+  // (2之三) 選項 B 的讀回核對:必過名字的 Full suite 綠了,那一輪就必須是全套 —— 依改動那一輪(有 skipped)出現必過名字的綠 = 名字分流壞了 → red
+  const splitBroken = r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_CHECK_NAME), job('A')] })
+  assert.equal(splitBroken.status, 'red')
+  assert.match(splitBroken.detail, /名字分流壞了/)
+  assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_SELECTIVE_NAME), job('A')] }).status, 'missing', '依改動那一輪叫非必過名字 → 照常 missing(觸發全套)')
 
   // (3) 讀回(注入假 GitHub):翻頁讀 jobs;run 清單讀不到 = unreadable
   const pages = { 1: { total_count: 3, jobs: full.slice(0, 2) }, 2: { total_count: 3, jobs: full.slice(2) } }
@@ -2903,6 +2948,18 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(fullSuiteStepStatus('complete', undefined), 'complete', '舊 fixture 沒有這一欄 = 不判(真的讀回一律寫這一欄)')
   assert.equal(fullSuiteStepStatus('conflicting', { status: 'missing' }), 'conflicting')
   assert.equal(fullSuiteStepStatus('pending', { status: 'running' }, { isDraft: false }), 'pending')
+  // 觸發全套時同一 head 上依改動那一輪被 concurrency 取消、它的 Verify 以紅收尾 → rollup failed;正式 PR 上全套那一輪在跑 → 等,不當紅了停
+  assert.equal(fullSuiteStepStatus('failed', { status: 'running' }, { isDraft: false }), 'full-suite-running')
+  assert.equal(first(obs({ pullRequest: pr({ isDraft: false, requiredChecks: [{ bucket: 'fail', state: 'FAILURE', name: 'Verify(tsc + tests + compile + build)' }] }), fullSuite: { status: 'running' } })).status, 'full-suite-running')
+  assert.equal(fullSuiteStepStatus('failed', { status: 'running' }, { isDraft: true }), 'failed', '草稿上紅了照停(沒有觸發全套)')
+  assert.equal(fullSuiteStepStatus('failed', { status: 'missing' }, { isDraft: false }), 'failed', '沒有在跑的全套 → 紅了照停')
+  // B6 第 3 點:選項 B 的必過檢查在五步狀態上的三種樣子
+  const fullSuiteRow = (bucket, state) => ({ bucket, state, name: FULL_SUITE_CHECK_NAME })
+  const verifyPass = { bucket: 'pass', state: 'SUCCESS', name: 'Verify(tsc + tests + compile + build)' }
+  assert.equal(first(obs({ pullRequest: pr({ requiredChecks: [verifyPass, fullSuiteRow('pending', 'expected')] }), fullSuite: { status: 'missing' } })).status, 'full-suite-missing', '草稿:必過的 Full suite 缺席(expected)→ 觸發全套,不是 failed')
+  assert.equal(first(obs({ pullRequest: pr({ isDraft: false, requiredChecks: [verifyPass, fullSuiteRow('pending', 'pending')] }), fullSuite: { status: 'running' } })).status, 'pending', '正式 + Full suite pending → 等(pending:runner 走 gh pr checks --required --watch,有時限)')
+  assert.equal(first(obs({ pullRequest: pr({ isDraft: false, requiredChecks: [verifyPass, fullSuiteRow('fail', 'FAILURE')] }), fullSuite: { status: 'red' } })).status, 'failed', 'Full suite 紅 → 紅(必過項紅先講紅)')
+  assert.equal(fullSuiteStepStatus('complete', { status: 'red' }), 'full-suite-red')
 
   // (5) runner 真的消費判定:紅 / 讀不到 → 丟錯;沒有 → 草稿 gh pr ready、正式先 --undo 再 ready(每個 head 一次)
   const prBlock = ORCHESTRATOR_SOURCE.slice(ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'pr-checks')"), ORCHESTRATOR_SOURCE.indexOf("if (incomplete.id === 'merge')"))
@@ -2934,6 +2991,23 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(noop.sent.length, 1, '已經是正式就不送 mutation')
   const stuck = shimFor(true, true)
   assert.throws(() => ghShim(['pr', 'ready', '5', '--repo', 'o/r'], { transport: stuck.t }), /mark draft PR ready failed/)
+  // (7) BL-340 選項 B(M37:缺席 ≠ 通過):gh-shim pr checks --required —— ruleset 要的 context 在這個 head 上沒有 check-run → 補一列 expected / pending
+  const checksFor = (checkRuns, contexts = ['Verify(tsc + tests + compile + build)', FULL_SUITE_CHECK_NAME]) => fakeGitHubRest([
+    [/\/pulls\/190$/, { number: 190, head: { sha: head }, base: { ref: 'main' } }],
+    [/\/rules\/branches\/main$/, [{ type: 'pull_request' }, { type: 'required_status_checks', parameters: { required_status_checks: contexts.map((context) => ({ context, integration_id: 15368 })) } }]],
+    [/\/commits\/c{40}\/check-runs/, { check_runs: checkRuns }],
+  ])
+  const run = (name, status, conclusion) => ({ name, status, conclusion, app: { name: 'GitHub Actions' } })
+  const selectiveRuns = [run('Verify(tsc + tests + compile + build)', 'completed', 'success'), run(FULL_SUITE_SELECTIVE_NAME, 'completed', 'success'), run('Verify static(tsc + tests + build)', 'completed', 'success')]
+  const draftRows = JSON.parse(checksFor(selectiveRuns).read(['pr', 'checks', '190', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']).stdout)
+  assert.deepEqual(draftRows.map((row) => `${row.name}:${row.bucket}:${row.state}`), ['Verify(tsc + tests + compile + build):pass:success', `${FULL_SUITE_CHECK_NAME}:pending:expected`], '草稿依改動那一輪:必過的 Full suite 補成 expected,非必過名字不列')
+  assert.equal(buildFiveStepStatus(workflow, obs({ pullRequest: pr({ requiredChecks: draftRows }), fullSuite: { status: 'missing' } })).find((step) => step.status !== 'complete').status, 'full-suite-missing', '讀回接到五步狀態:草稿 → 觸發全套')
+  const fullRows = JSON.parse(checksFor([...selectiveRuns.slice(0, 1), run(FULL_SUITE_CHECK_NAME, 'completed', 'success')]).read(['pr', 'checks', '190', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']).stdout)
+  assert.deepEqual(fullRows.map((row) => `${row.name}:${row.bucket}`), ['Verify(tsc + tests + compile + build):pass', `${FULL_SUITE_CHECK_NAME}:pass`])
+  const beforeRuleset = JSON.parse(checksFor(selectiveRuns, ['Verify(tsc + tests + compile + build)']).read(['pr', 'checks', '190', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']).stdout)
+  assert.deepEqual(beforeRuleset.map((row) => row.name), ['Verify(tsc + tests + compile + build)'], 'ruleset 還沒加 Full suite 時不憑空補列')
+  // 對照組:修前只過濾、不補缺席的必過項 —— 同一份草稿讀回只剩 Verify 綠,rollup 讀成 complete
+  assert.equal(buildFiveStepStatus(workflow, obs({ pullRequest: pr({ requiredChecks: draftRows.filter((row) => row.state !== 'expected') }), fullSuite: { status: 'green' } })).find((step) => step.status !== 'complete').id, 'merge', '對照組:缺席的必過項不補列,只剩 Verify 綠就走到 merge')
   // 開 PR 帶 --draft → shim 送 draft: true
   const created = []
   ghShim(['pr', 'create', '--repo', 'o/r', '--base', 'main', '--head', 'b', '--title', 't', '--body', 'x', '--draft'], { transport: (method, path, opts) => { created.push(JSON.parse(opts.body)); return { ok: true, code: 201, text: JSON.stringify({ html_url: 'u' }) } } })

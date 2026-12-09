@@ -57,7 +57,7 @@ import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
 import { argProblems, CHANGE_DRIVEN, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
-import { browserJobsToScope, ciScopeInputs, fanInVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from './ci-steps-for-changes.mjs'
+import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from './ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
 import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
 
@@ -461,7 +461,7 @@ for (const [list, bad] of [
     assert.ok(r.run.length < selectable.length / 2, `改一個 job 的定義選到 ${r.run.length} 個`)
     const top = structuredClone(ciDoc); top.concurrency = { group: 'x' }
     assert.equal(sel(['.github/workflows/ci.yml'], { workflowTop: workflowChanges(ciDoc, top).top }).mode, 'full')
-    for (const job of [SCOPE_JOB, 'verify']) {
+    for (const job of [SCOPE_JOB, 'verify', FULL_SUITE_JOB]) {
       const m = structuredClone(ciDoc); m.jobs[job]['timeout-minutes'] = 9
       assert.equal(sel(['.github/workflows/ci.yml'], { workflowJobs: workflowChanges(ciDoc, m).jobs }).mode, 'full', job)
     }
@@ -509,6 +509,48 @@ for (const [list, bad] of [
     red(null, /讀不到 needs/)
     const { [SCOPE_JOB]: _scope, ...withoutScope } = needs()
     red(withoutScope, /needs 裡沒有 ci-scope/)
+  })
+  check('全套必過檢查判定(--full-suite,BL-340 選項 B):全套那一輪每個上游都 success、skip 空;selective 不判(exit 0);ci-scope 紅 / mode 空 = 紅', () => {
+    const needs = (over = {}, scope = {}, result = 'success') => ({
+      [SCOPE_JOB]: { result, outputs: { mode: 'full', run: '["b","c"]', skip: '{}', ...scope } },
+      a: { result: 'success', outputs: {} }, b: { result: 'success', outputs: {} }, c: { result: 'success', outputs: {} }, [FAN_IN_JOB]: { result: 'success', outputs: {} }, ...over,
+    })
+    const ok = fullSuiteVerdict(needs())
+    assert.equal(ok.ok, true, ok.problems.join(' / '))
+    assert.equal(ok.mode, 'full')
+    assert.deepEqual(ok.lines, ['a=success', 'b=success', 'c=success', `${FAN_IN_JOB}=success`])
+    const red = (n, re) => { const v = fullSuiteVerdict(n); assert.equal(v.ok, false, `該紅:${re}`); assert.match(v.problems.join(' / '), re) }
+    red(needs({}, { skip: '{"c":"依改動略過"}' }), /mode = full 卻點名略過 1 個 job\(例 c\)/)
+    red(needs({ [FAN_IN_JOB]: { result: 'failure' } }), new RegExp(`${FAN_IN_JOB} 的結果是 failure`))
+    red(needs({ b: { result: 'skipped' } }), /b 的結果是 skipped\(全套每一個都要 success;skipped = 這一輪沒跑它,不是全套\)/)
+    red(needs({ b: { result: 'cancelled' } }), /b 的結果是 cancelled/)
+    red(needs({}, { mode: '' }), /mode 是「」\(要 full\)/)
+    red(needs({}, {}, 'failure'), /ci-scope 的結果是 failure/)
+    red(needs({}, { skip: 'not json' }), /skip 讀不懂/)
+    const { [FAN_IN_JOB]: _verify, ...withoutVerify } = needs()
+    red(withoutVerify, /needs 裡沒有 verify/)
+    const { [SCOPE_JOB]: _scope, ...withoutScope } = needs()
+    red(withoutScope, /needs 裡沒有 ci-scope/)
+    red(null, /讀不到 needs/)
+    // selective(草稿依改動那一輪):這一輪這個 job 叫非必過名字,只印說明、exit 0(紅了會在每個草稿留紅 X、release:auto 看到紅會停)
+    const selective = fullSuiteVerdict(needs({ c: { result: 'skipped' } }, { mode: 'selective', skip: '{"c":"x"}' }))
+    assert.deepEqual([selective.mode, selective.ok, selective.problems], ['selective', true, []])
+    assert.match(selective.lines[0], /不是全套/)
+    // 對照組(fail closed):ci-scope 紅了,它的 outputs 寫 selective 也不採信 —— mode 當空字串、判紅(名字那一層同樣落到必過名字)
+    const scopeRed = fullSuiteVerdict(needs({ c: { result: 'skipped' } }, { mode: 'selective', skip: '{"c":"x"}' }, 'failure'))
+    assert.deepEqual([scopeRed.mode, scopeRed.ok], ['', false], 'ci-scope 沒成功時不信它的 mode')
+    // CLI:讀 CI_NEEDS、印 ::notice / ::error、exit 0 / 1(ci.yml 的 full-suite job 原樣呼叫這一行)
+    const cli = (value) => spawnSync(process.execPath, ['--', 'scripts/ci-steps-for-changes.mjs', '--full-suite'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, CI_NEEDS: value, GITHUB_STEP_SUMMARY: '' } })
+    const green = cli(JSON.stringify(needs()))
+    assert.equal(green.status, 0, green.stdout + green.stderr)
+    assert.match(green.stdout, /✓ Full suite:全套 4 個上游都 success/)
+    const sel = cli(JSON.stringify(needs({ c: { result: 'skipped' } }, { mode: 'selective', skip: '{"c":"x"}' })))
+    assert.equal(sel.status, 0, sel.stdout + sel.stderr)
+    assert.match(sel.stdout, /::notice title=依改動那一輪,不是全套::/)
+    const bad = cli(JSON.stringify(needs({ b: { result: 'skipped' } })))
+    assert.equal(bad.status, 1)
+    assert.match(bad.stdout, /::error title=Full suite::b 的結果是 skipped/)
+    assert.equal(cli('not json').status, 1, 'CI_NEEDS 讀不懂 = 紅')
   })
   check('CI 輸入:非 PR / 正式 PR → 全套;草稿的每個 job 跟它自己上次 success 的狀態比(三份 diff 的聯集);沒有 / commit 不在 / 共同祖先不只一個 → 跟 main 比', () => {
     const H = (c) => c.repeat(40)
@@ -587,10 +629,12 @@ for (const [list, bad] of [
     assert.equal(argProblems(['--scope', '--ci']), null)
     assert.equal(argProblems(['--fan-in']), null)
     assert.match(argProblems(['--fan-in', '--json']), /--fan-in 不收別的參數/)
+    assert.equal(argProblems(['--full-suite']), null)
+    assert.match(argProblems(['--full-suite', '--fan-in']), /不收別的參數/)
     assert.match(argProblems(['--scope', '--run']), /--scope 不能跟 --run/)
     assert.match(argProblems(['--ci']), /--ci 只能跟 --scope/)
     assert.match(argProblems(['--scope', '--ci', '--files=a']), /不收 --files/)
   })
 }
 
-console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導、CI 依改動選 job 與 fan-in)`)
+console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導、CI 依改動選 job、fan-in 與全套必過檢查)`)

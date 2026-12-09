@@ -3,10 +3,13 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」 sha:25a0be04ffc8
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
- *         「依改動略過」而且結果真的是 skipped(逐個印理由);--scope:只有草稿 PR 依改動選,分類不到的路徑 / 共用設定 / ci.yml 的 jobs 以外
- *         與 ci-scope / verify / 選 job 的程式本身改了 → 全套
+ *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
+ *         綠 ⇔ ci-scope success、skip 是空物件、verify 與其餘每個上游都 success(一個 skipped 都不准);mode = selective 那一輪名字不是必過的,
+ *         不判(exit 0);--scope:只有草稿 PR 依改動選,分類不到的路徑 / 共用設定 / ci.yml 的 jobs 以外與 ci-scope / verify / full-suite /
+ *         選 job 的程式本身改了 → 全套
  *   紅: scripts/test-ci-steps-for-changes.mjs(七)逐格弄壞:沒被點名卻 skipped、點名了卻不是 skipped、ci-scope 紅 / 輸出讀不懂、上游 failure
- *       → fanInVerdict 指名那個 job 而 --fan-in exit 1;只改待辦卻選了瀏覽器 job、分類不到 / lock / 選 job 的程式改了卻沒全套 → 該格指名紅
+ *       → fanInVerdict 指名那個 job 而 --fan-in exit 1;(七之二)full 那一輪有 skipped / skip 非空 / verify 紅 / ci-scope 紅 → fullSuiteVerdict
+ *       指名而 --full-suite exit 1;只改待辦卻選了瀏覽器 job、分類不到 / lock / 選 job 的程式改了卻沒全套 → 該格指名紅
  *   綠: 每個上游 success 或依改動略過 → exit 0;判定只讀 toJSON(needs)、ci.yml 與 git 物件,不看時間與網路,重跑結果相同
  * 改到的檔 → CI 會跑哪些步驟(BL-052,2026-12-01;列清單的部分是工具、不判紅綠,只列出要跑的本機指令;--fan-in 是必過檢查的判定,見上面 @gate-contract)。
  * 加 --run 照清單在本機實跑(BL-283,2026-12-06):這是 work-process.md 第 7 點唯一允許的流程工具,本機照 CI 跑檢查只用這個入口,不另寫執行器。
@@ -15,6 +18,8 @@
  *             本機 `--scope --files=a,b` 印同一份判定(兩面對照用)。
  *   --fan-in  ci.yml 的必過 fan-in(Verify)呼叫:每個上游要嘛 success、要嘛是 ci-scope 點名略過而且真的是 skipped(fanInVerdict),
  *             略過的逐個印「依改動略過」與理由;ci-scope 沒成功 / 輸出讀不懂 = 紅(不知道該跑哪些就不放行)。
+ *   --full-suite ci.yml 的 full-suite job 呼叫(必過檢查「Full suite(合併前 exact head 全套)」;名字依 mode 分流,見 scripts/lib/ci-full-suite.mjs):
+ *             全套那一輪每個上游都要 success(fullSuiteVerdict);依改動那一輪名字不是必過的,印說明、不判。
  *   合併前 exact head 一定要有一次全套綠(不是約定):scripts/lib/ci-full-suite.mjs 的 classifyFullSuite(release:auto 的 pr-checks 完成條件
  *   exact-head-full-ci-green,infra/governance/release-workflow.json)。
  *
@@ -157,14 +162,15 @@ const JSON_OUT = args.includes('--json')
 const RUN = args.includes('--run')
 const SCOPE = args.includes('--scope')
 const FAN_IN = args.includes('--fan-in')
-const FLAGS = { '--json': 'json', '--run': 'run', '--scope': 'scope', '--fan-in': 'fan-in', '--ci': 'ci' }
+const FULL_SUITE = args.includes('--full-suite')
+const FLAGS = { '--json': 'json', '--run': 'run', '--scope': 'scope', '--fan-in': 'fan-in', '--full-suite': 'full-suite', '--ci': 'ci' }
 /** 參數寫法封閉(回錯誤訊息或 null):空白分隔、不認得的旗標、重複、空值都算錯 —— 寫錯時默默改用預設範圍 = 列出另一段改動的步驟 */
 export function argProblems(list) {
   const seen = new Set()
   for (const a of list) {
     const m = /^--(base|head|files|job|log-dir)=(.+)$/.exec(a)
     const key = m ? m[1] : FLAGS[a] ?? null
-    if (!key) return `不認得的參數「${a}」(只收 --base=<ref> / --head=<ref> / --files=<a,b> / --json / --run / --job=<a,b> / --log-dir=<dir> / --scope [--ci] / --fan-in;值要用 = 接,不收空白分隔)`
+    if (!key) return `不認得的參數「${a}」(只收 --base=<ref> / --head=<ref> / --files=<a,b> / --json / --run / --job=<a,b> / --log-dir=<dir> / --scope [--ci] / --fan-in / --full-suite;值要用 = 接,不收空白分隔)`
     if (seen.has(key)) return `參數重複:--${key}`
     seen.add(key)
   }
@@ -173,6 +179,7 @@ export function argProblems(list) {
   for (const k of ['job', 'log-dir']) if (seen.has(k) && !seen.has('run')) return `--${k} 只能跟 --run 一起用`
   // BL-340:--fan-in 只在 CI 的 Verify 跑(讀環境變數 CI_NEEDS),不收別的參數;--scope 是列清單的另一種輸出,不跟 --run 一起用
   if (seen.has('fan-in') && seen.size > 1) return '--fan-in 不收別的參數(它讀 CI_NEEDS 環境變數)'
+  if (seen.has('full-suite') && seen.size > 1) return '--full-suite 不收別的參數(它讀 CI_NEEDS 環境變數)'
   if (seen.has('scope') && seen.has('run')) return '--scope 不能跟 --run 一起用(--scope 只判要跑哪些 job)'
   if (seen.has('ci') && !seen.has('scope')) return '--ci 只能跟 --scope 一起用'
   if (seen.has('ci') && ['files', 'base', 'head'].some((k) => seen.has(k))) return '--scope --ci 自己從簽出的合併 commit 算改動,不收 --files / --base / --head'
@@ -703,6 +710,11 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
 //(scripts/lib/ci-full-suite.mjs classifyFullSuite),沒有就把 PR 轉正式觸發全套並等。
 export const SCOPE_JOB = 'ci-scope'
 export const FAN_IN_JOB = 'verify'
+/**
+ * 必過的「全套」job(BL-340 選項 B,user 2026-12-09 授權):只有全套那一輪才會產生必過名字的 check 而且綠。
+ * 名字依 ci-scope 的 mode 分流(名字常數與 ci.yml 的 name 運算式只住 scripts/lib/ci-full-suite.mjs);判定 = fullSuiteVerdict(--full-suite)。
+ */
+export const FULL_SUITE_JOB = 'full-suite'
 export const SCOPE_MARKER = 'tmp/ci-verified/marker.json'
 const SELF_PATH = 'scripts/ci-steps-for-changes.mjs'
 /** 可略過的 job 在 ci.yml 上的 if(逐字;ci-workflow-scope 測試逐 job 斷言) */
@@ -748,7 +760,7 @@ export function selectJobs({ files, doc, self = {}, full = [] }) {
   if (globalFiles.length) fullReasons.push(`共用設定改了(${globalFiles.join(', ')})`)
   if (self.pkgGlobal) fullReasons.push('package.json 的 scripts 以外欄位改了')
   if (self.workflowTop) fullReasons.push('ci.yml 的 jobs 以外(on / defaults / env / concurrency / permissions)改了')
-  for (const j of [SCOPE_JOB, FAN_IN_JOB]) if (self.workflowJobs?.has(j)) fullReasons.push(`ci.yml 的 ${j} job 改了(選 job / 判結果的那一段)`)
+  for (const j of [SCOPE_JOB, FAN_IN_JOB, FULL_SUITE_JOB]) if (self.workflowJobs?.has(j)) fullReasons.push(`ci.yml 的 ${j} job 改了(選 job / 判結果的那一段)`)
   const selector = files.filter((f) => importClosure(SELF_PATH).has(f))
   if (selector.length) fullReasons.push(`選 job 的程式本身改了(${selector.join(', ')})`)
   const productInputs = files.filter((f) => PRODUCT_INPUTS.some((re) => re.test(f)))
@@ -938,6 +950,41 @@ export function fanInVerdict(needs) {
   return { ok: problems.length === 0, problems, lines, skipped }
 }
 
+/**
+ * 必過「全套」check 的判定(ci.yml full-suite job 跑 `--full-suite`,needs = verify 的全部上游 + verify,`${{ toJSON(needs) }}`)。
+ * 回 { mode, ok, problems, lines }。這個 job 的名字由 ci-scope 的 mode 決定(scripts/lib/ci-full-suite.mjs fullSuiteNameExpression):
+ *   mode = selective(草稿 PR 依改動那一輪)→ 名字是「依改動那一輪,不是全套」,不是必過的 context;這裡 ok = true(exit 0)只印說明 ——
+ *     不能紅:紅了 run 結論變 failure、每個草稿都留紅 X,release:auto 的 rollup 也會看到紅而停。
+ *   其餘(full,或 ci-scope 紅 / 輸出讀不懂 = mode 空字串,名字落到必過那一個)→ 綠 ⇔ ci-scope success、mode = full、
+ *     點名略過的清單是空物件、verify success,而且 needs 裡其餘每一個上游都是 success(一個 skipped 都不准 —— 直接量「全套真的跑了而且綠」,
+ *     不只信 verify 的結論)。
+ */
+export function fullSuiteVerdict(needs) {
+  const problems = []
+  const lines = []
+  if (!needs || typeof needs !== 'object' || Array.isArray(needs)) return { mode: null, ok: false, problems: ['讀不到 needs(不是 JSON 物件)'], lines }
+  const scope = needs[SCOPE_JOB]
+  const mode = scope?.result === 'success' ? scope?.outputs?.mode ?? '' : ''
+  if (mode === 'selective') {
+    return { mode, ok: true, problems, lines: ['這一輪是草稿 PR 依改動選 job(mode = selective),不是全套 —— 這個 job 的名字不是必過檢查;合併前 exact head 仍要有一次全套綠(release:auto 把 PR 轉正式觸發)'] }
+  }
+  let skip = null
+  try { skip = JSON.parse(scope?.outputs?.skip ?? 'null') } catch { skip = null }
+  if (!scope) problems.push(`needs 裡沒有 ${SCOPE_JOB}(不知道這一輪是不是全套)`)
+  else if (scope.result !== 'success') problems.push(`${SCOPE_JOB} 的結果是 ${scope.result}(不是 success)—— 不知道這一輪是不是全套,不放行`)
+  else if (mode !== 'full') problems.push(`${SCOPE_JOB} 的 mode 是「${mode}」(要 full)`)
+  else if (!skip || typeof skip !== 'object' || Array.isArray(skip)) problems.push(`${SCOPE_JOB} 的 skip 讀不懂(要是 JSON 物件)`)
+  else if (Object.keys(skip).length) problems.push(`mode = full 卻點名略過 ${Object.keys(skip).length} 個 job(例 ${Object.keys(skip)[0]})—— 全套不得略過任何 job`)
+  if (!Object.hasOwn(needs, FAN_IN_JOB)) problems.push(`needs 裡沒有 ${FAN_IN_JOB}(必過 fan-in)`)
+  for (const [job, value] of Object.entries(needs)) {
+    if (job === SCOPE_JOB) continue
+    const result = value?.result ?? '(沒有結果)'
+    lines.push(`${job}=${result}`)
+    if (result !== 'success') problems.push(`${job} 的結果是 ${result}(全套每一個都要 success${result === 'skipped' ? ';skipped = 這一輪沒跑它,不是全套' : ''})`)
+  }
+  return { mode, ok: problems.length === 0, problems, lines }
+}
+
 /** CI 原文指令 → 本機跑法:matrix 變數那一段拿掉(本機不分片,一次跑完同一份判定) */
 export function localCommand(line) {
   return line.replace(/\s+--shard="?\$\{?SHARD\}?"?/g, '').replace(/\s+--shard=\$\{\{[^}]*\}\}/g, '')
@@ -1089,6 +1136,19 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(`記下驗過的狀態:${Object.keys(marker.jobs).length} 個 job(PR head ${scopeOut['verified-head'].slice(0, 12)} 併 main ${scopeOut['verified-base'].slice(0, 12)} 這一輪 success 的,其餘沿用前一筆)`)
     }
     console.log(v.ok ? `✓ Verify fan-in:每個上游 success,或依改動略過(${v.skipped.length} 個)` : `✗ Verify fan-in:${v.problems.length} 個問題`)
+    process.exit(v.ok ? 0 : 1)
+  }
+  if (FULL_SUITE) {
+    // 必過的「全套」check(ci.yml full-suite job):不讀 yaml、不裝依賴。名字由 ci-scope 的 mode 決定,這裡只判結果
+    let needs = null
+    try { needs = JSON.parse(process.env.CI_NEEDS ?? '') } catch { needs = null }
+    const v = fullSuiteVerdict(needs)
+    for (const line of v.lines) console.log(line)
+    if (v.mode === 'selective') console.log('::notice title=依改動那一輪,不是全套::這個 job 的名字不是必過檢查;合併前 exact head 仍要有一次全套綠(release:auto 把 PR 轉正式觸發全套)')
+    for (const p of v.problems) console.log(`::error title=Full suite::${p}`)
+    const summary = process.env.GITHUB_STEP_SUMMARY
+    if (summary) writeFileSync(summary, `### Full suite\n\n${v.mode === 'selective' ? '依改動那一輪,不是全套(這個名字不是必過檢查)' : v.ok ? `全套綠:${v.lines.length} 個上游都 success` : `不通過:${v.problems.length} 個問題`}\n\n${v.problems.map((p) => `- ✗ ${p}`).join('\n')}\n`, { flag: 'a' })
+    console.log(v.mode === 'selective' ? '✓ Full suite:依改動那一輪,不判(名字不是必過檢查)' : v.ok ? `✓ Full suite:全套 ${v.lines.length} 個上游都 success` : `✗ Full suite:${v.problems.length} 個問題`)
     process.exit(v.ok ? 0 : 1)
   }
   const yaml = require('yaml')

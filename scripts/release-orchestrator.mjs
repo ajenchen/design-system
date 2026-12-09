@@ -1202,9 +1202,15 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
         } catch { /* 保守向:解析失敗 → 全數視為 required */ }
       }
     }
-    const filterRequired = rows => (requiredContexts
-      ? rows.filter(row => requiredContexts.has(row.name))
-      : rows)
+    // BL-340 選項 B(M37:缺席 ≠ 通過):必過的 context 在這個 head 上還沒有任何 check-run(例:草稿依改動那一輪不產生
+    // 「Full suite(合併前 exact head 全套)」、全套那一輪的它還沒開始跑)→ 補一列 expected / pending,跟 GitHub 網頁的「Expected」同義。
+    // 原本只過濾,缺席的必過項直接從清單消失,剩下的 Verify 綠就被讀成 complete。
+    const filterRequired = rows => {
+      if (!requiredContexts) return rows
+      const present = rows.filter(row => requiredContexts.has(row.name))
+      const seen = new Set(present.map(row => row.name))
+      return [...present, ...[...requiredContexts].filter(name => !seen.has(name)).map(name => ({ bucket: 'pending', name, state: 'expected', workflow: '' }))]
+    }
     if (args.includes('--watch')) {
       for (;;) {
         if (deadlineExceeded()) throw new Error(`${label}: 等待必過 check 超過 release:auto 的時限;live state 保留,可直接重跑`)
@@ -1366,7 +1372,9 @@ export function guardingCiRuns(runs, ciWorkflowFile) {
 
 /**
  * BL-340:這個 PR head 有沒有一次「全套」CI 綠(判法只有一份:scripts/lib/ci-full-suite.mjs classifyFullSuite)。
- * 讀:這個 head 的 ci.yml(展開應有的 job 名)、GET actions/runs?head_sha=…&event=pull_request、成功的 run 逐一讀 jobs(filter=latest,翻完頁)。
+ * 讀:這個 head 的 ci.yml(展開應有的 job 名與必過那一組)、GET actions/runs?head_sha=…&event=pull_request、
+ * 完成而且沒被取消的 run 由新到舊逐一讀 jobs(filter=latest,翻完頁;最多 5 輪,讀到全套綠就停)——
+ * 不再只讀「run 結論 success」的(R1:提示性的 verify-authority-candidate 紅會讓 run 結論 failure,但它不在必過那一組)。
  * 讀不到任何一樣 = unreadable(不當成綠、也不當成沒有)。transport / readCiWorkflow 只給測試注入。
  */
 export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
@@ -1386,11 +1394,11 @@ export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
   try { runs = JSON.parse(response.text).workflow_runs } catch { return unreadable('run 清單不是 JSON') }
   if (!Array.isArray(runs)) return unreadable('run 清單沒有 workflow_runs')
   const jobsByRun = {}
-  const successful = guardingCiRuns(runs, ciWorkflowFile)
-    .filter((r) => r.head_sha === headSha && r.event === 'pull_request' && r.status === 'completed' && r.conclusion === 'success')
-    .sort((a, b) => `${b.created_at}`.localeCompare(`${a.created_at}`))
+  const finished = guardingCiRuns(runs, ciWorkflowFile)
+    .filter((r) => r.head_sha === headSha && r.event === 'pull_request' && r.status === 'completed' && r.conclusion !== 'cancelled')
+    .sort((a, b) => `${b.created_at}`.localeCompare(`${a.created_at}`) || (b.id ?? 0) - (a.id ?? 0))
     .slice(0, 5)
-  for (const candidate of successful) {
+  for (const candidate of finished) {
     const jobs = []
     let readable = true
     for (let page = 1; page <= 5; page += 1) {
@@ -1402,9 +1410,9 @@ export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
       if (jobs.length >= (body.total_count ?? 0) || !body.jobs.length) break
     }
     jobsByRun[candidate.id] = readable ? jobs : null
-    if (readable && runIsFullSuiteGreen({ run: candidate, jobs, headSha, expectedNames: expected.names }).full) break
+    if (readable && runIsFullSuiteGreen({ run: candidate, jobs, headSha, expectedNames: expected.names, gatingNames: expected.gating }).full) break
   }
-  return classifyFullSuite({ headSha, runs, jobsByRun, expectedNames: expected.names, ciWorkflowFile })
+  return classifyFullSuite({ headSha, runs, jobsByRun, expectedNames: expected.names, gatingNames: expected.gating, ciWorkflowFile })
 }
 
 function protectedMainCiRows(workflow, repository, sha) {
@@ -1439,6 +1447,9 @@ export const MAIN_CI_INSTALL_STEP = 'Install locked dependencies once'
 // fan-in job(required check「Verify」)只檢查上游的結果:上游沒有裁決時它跟著紅,本身不是裁決;
 // rerun-failed-jobs 會連它一起重跑。兩個步驟名都由 release-workflow.test.mjs 對 ci.yml 釘住,改名會紅。
 export const MAIN_CI_FAN_IN_STEP = 'Every verify job must have succeeded'
+// BL-340 選項 B:必過的「Full suite」job 也是 fan-in(needs = verify 的全部上游 + verify);上游沒有裁決時它跟著紅,同一類
+export const MAIN_CI_FULL_SUITE_STEP = 'Every job of the full suite must have succeeded'
+const MAIN_CI_FAN_IN_STEPS = new Set([MAIN_CI_FAN_IN_STEP, MAIN_CI_FULL_SUITE_STEP])
 const REQUESTED_MAIN_CI_RERUNS = new Set()
 
 export function readActionsRerunToken({ path = ACTIONS_RERUN_TOKEN_PATH, readFile = readFileSync } = {}) {
@@ -1473,7 +1484,7 @@ export function mainCiJobIsFanIn(job = {}) {
   if (`${job.conclusion || ''}`.toLowerCase() !== 'failure') return false
   const failed = (Array.isArray(job.steps) ? job.steps : [])
     .filter(step => ['failure', 'timed_out'].includes(`${step?.conclusion || ''}`.toLowerCase()))
-  return failed.length > 0 && failed.every(step => step?.name === MAIN_CI_FAN_IN_STEP)
+  return failed.length > 0 && failed.every(step => MAIN_CI_FAN_IN_STEPS.has(step?.name))
 }
 
 export function decideMainCiRerun({ runAttempt = 1, jobs = [], tokenAvailable = false } = {}) {
@@ -3181,10 +3192,15 @@ function npmPackageReadback(name, version) {
  *   missing,或草稿 PR 上的 running(草稿的 run 依改動選,等它沒用)→ full-suite-missing:runner 轉正式觸發全套。
  *   running(正式 PR)→ rollup complete 時 full-suite-running(必過項可能是先前那次依改動的綠,不能拿來合併);pending 照等。
  *   red → full-suite-red;unreadable → full-suite-unreadable(讀不到 ≠ 綠)。
+ *   rollup failed + 正式 PR 上 exact head 有一輪在跑 → full-suite-running(觸發全套取消掉的那一輪留下的紅列,見函式內註解)。
  */
 export function fullSuiteStepStatus(rollup, fullSuite, { isDraft = false } = {}) {
-  if (rollup !== 'complete' && rollup !== 'pending') return rollup
   const status = fullSuite?.status
+  // 觸發全套(草稿 → 正式)時,同一個 head 上還在跑的依改動那一輪被 concurrency 取消,它的 Verify(always())以紅收尾,
+  // 在全套那一輪的必過 job 開始之前一直是這個 head 上最新的那一列 → rollup 'failed'。正式 PR 上 exact head 有一輪還在跑
+  // 就等它(不合併、也不當紅了停);那一輪跑完,必過列換成它的結果,紅了照樣停。
+  if (rollup === 'failed' && status === 'running' && !isDraft) return 'full-suite-running'
+  if (rollup !== 'complete' && rollup !== 'pending') return rollup
   if (status === undefined || status === 'not-needed' || status === 'green') return rollup
   if (status === 'missing' || (status === 'running' && isDraft)) return 'full-suite-missing'
   if (status === 'running') return rollup === 'complete' ? 'full-suite-running' : rollup

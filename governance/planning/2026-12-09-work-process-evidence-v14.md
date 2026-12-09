@@ -14,7 +14,8 @@
 - 選 job 的對照只有一份:`scripts/ci-steps-for-changes.mjs`(本機清單已在用),CI 的 ci-scope job 跑它的 `--scope --ci`。分類不到的路徑、lock / .node-version、package.json 的 scripts 以外、ci.yml 的 jobs 以外與 ci-scope / verify、選 job 的程式本身 → 全套。
 - 只有草稿 PR 依改動選;push 到 main、手動、正式 PR、草稿轉正式(ready_for_review)一律全套。治理類 job 每次都跑。
 - 必過的 Verify 逐個判(`--fan-in`):略過的必須正好是 ci-scope 點名的、結果是 skipped,印「依改動略過:理由」;沒被點名卻 skipped = 紅。
-- 合併前 exact head 一定要有一次全套綠:release:auto 的 pr-checks 完成條件 `exact-head-full-ci-green`(`infra/governance/release-workflow.json`),判法 `scripts/lib/ci-full-suite.mjs`(run 與每個 job 的 head_sha、ci.yml 展開的每個 job 名都在而且都 success,一個 skipped 都不准);沒有就把 PR 轉正式觸發全套並等,紅或讀不到就不合併。
+- 合併前 exact head 一定要有一次全套綠:release:auto 的 pr-checks 完成條件 `exact-head-full-ci-green`(`infra/governance/release-workflow.json`),判法 `scripts/lib/ci-full-suite.mjs`(run 與每個 job 的 head_sha 都是這個 head、ci.yml 展開的每個 job 名都在而且都跑了,一個 skipped 都不准;餵進必過檢查的那一組 —— verify、full-suite 與它們 needs 的閉包 —— 全 success。提示性的 verify-authority-candidate 要跑過、結論不擋,規格核對 R1);沒有就把 PR 轉正式觸發全套並等,紅或讀不到就不合併。
+- 同一個保證也放進 GitHub 的必過檢查(選項 B,user 2026-12-09 授權):ci.yml 的 full-suite job 名字依 ci-scope 的 mode 分流,只有全套那一輪叫必過的「Full suite(合併前 exact head 全套)」而且綠;ruleset 由協調者在 0.1.0-beta.162 合併、main 讀回之後用 reconcile 加上。
 - v4 證據的「為什麼品質不降」(CI 每個 PR 都跑全套)改成:中間的推送沒碰到某個瀏覽器 job 讀的範圍時那個 job 不跑,它的紅最晚在合併前那一次全套看到;進 main 的每個 commit 仍跑過全套。
 
 ## 3. 回放:近 24 次推送(0.1.0-beta.161 PR、0.1.0-beta.162 PR #190)
@@ -50,7 +51,9 @@
 
 合計 24 次推送(pkg/b161 10 次、pkg/b162 14 次):那 24 輪實際花 16637 機器分鐘(被取消的只算到取消為止)。依改動略過的瀏覽器 job:照全套 run 48017343495 的逐 job 機器分鐘算省 8286 分(每次推送平均 345 分;全套瀏覽器 job 811 分 / 全部 878 分);只算那幾輪實際花在被略過的 job 上的 5423 分。
 
-讀法:省下來的集中在「只改待辦 / 計畫」的推送(第 3–10 列,每次 782–811 分);合併前 exact head 那一次全套每次合併多一輪(約 878 分),最壞情況兩個 PR 各多一輪,淨省至少 8,286 − 2 × 878 = 6,530 分;改到 lock、ci.yml 的 jobs 以外、產品原始碼的推送照樣全套。第 9 列 9ecb3caa:這段只改待辦,略過的兩個 job 在那一輪實際紅了(同一個 job 上一輪綠)—— 偶發,依改動略過時看不到,合併前 exact head 那一次全套會再跑到。
+讀法:省下來的集中在「只改待辦 / 計畫」的推送(第 3–10 列,每次 782–811 分);改到 lock、ci.yml 的 jobs 以外、產品原始碼的推送照樣全套。合併前 exact head 那一次全套每次合併多一輪(約 878 分),兩個 PR 各多一輪時兩種算法並列:照全套算 8,286 − 2 × 878 = 6,530 分;照那幾輪實花算 5,423 − 2 × 878 = 3,667 分(那 11 輪裡 7 輪被取消,被略過的 job 實際只花 5,423 分)。每個 PR 多出的全套輪數以實際觸發次數為準 —— 全套紅了修好再推,每個新 head 都要再觸發一次;ci-scope 每輪多一個 job(安裝約 25 秒 + 完整歷史簽出)也沒算進去。第 9 列 9ecb3caa:這段只改待辦,略過的兩個 job 在那一輪實際紅了(同一個 job 上一輪綠)—— 偶發,依改動略過時看不到,合併前 exact head 那一次全套會再跑到。這是「在被略過的 job 有跑完的那幾輪裡」唯一一次;第 3–7、15 列的 run 有 47–83 個 job 被取消(第 3 列 47 個、第 4–7 列各 81–83 個、第 15 列 76 個),那幾輪被略過的 job 大多沒跑完,看不到會不會紅。
+
+回放程式沒入庫(一次性量測,24 列無法逐列重現)。資料來源(都是 GitHub API 唯讀 GET):0.1.0-beta.161 PR 與 PR #190 每次推送的 ci.yml run(上表 run 欄);逐 job 結論與機器分鐘(completed_at − started_at)= GET `actions/runs/<id>/jobs`;改到的檔 = GET compare;逐 job 機器分鐘的基準 = run 48017343495 的同一個 jobs GET。被取消的 job 數(上一段)= GET `actions/runs/<id>/jobs?filter=latest`(規格核對 2026-12-09 讀回)。
 
 ## 4. 開場固定載入的代價
 

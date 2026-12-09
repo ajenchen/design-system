@@ -3972,6 +3972,41 @@ jobs:
           path: tmp/ci-verified
           key: ci-verified-pr${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}
 
+  full-suite:
+    # BL-340 選項 B(2026-12-09;user 授權「可以」—— 協調者問「我就照 B 改 GitHub 的合併保護設定，改完讀回確認」):第二個必過檢查,
+    # 只有全套那一輪才會出現必過的名字而且綠。為什麼要它:草稿 PR 依改動選 job 之後,Verify 綠 ≠ 全套綠;轉正式後全套那一輪的必過 job
+    # 要等約 35–40 分鐘才建立(run 48017343495 實測),這段時間 exact head 上最新的 Verify 是上一輪依改動的綠 —— 網頁手動合併會被放行;
+    # 轉正式後重跑草稿時期的舊 run(沿用原事件 payload,draft = true)也會造出新的依改動綠。這兩個空窗由這個 job 關:
+    #   名字依 ci-scope 的 mode 分流(運算式與兩個名字只住 scripts/lib/ci-full-suite.mjs;ci-workflow-scope 測試逐字斷言):
+    #   selective(草稿依改動那一輪)→「依改動那一輪,不是全套」,必過的 context 在那一輪根本不存在(GitHub 顯示 Expected;草稿本來就不能合併);
+    #   其餘(full,或 ci-scope 紅、mode 是空字串)→ 必過的名字。
+    # `if: always()`(不能讓它 skipped:GitHub 把 skipped 的必過檢查當通過);needs = verify 的全部上游 + verify,判定直接看每一個上游真的
+    # success(scripts/ci-steps-for-changes.mjs --full-suite,fullSuiteVerdict),不只信 verify 的結論。依改動那一輪 exit 0、只印說明 ——
+    # 紅了會在每個草稿留紅 X,release:auto 的 rollup 也會看到紅而停。
+    # 必過 context 由 infra/governance/desired/github.json(design-system-authority requiredChecks)經 reconcile 寫進 ruleset fleet/verified-main;
+    # release:auto 合併前 exact head 全套綠仍由 scripts/lib/ci-full-suite.mjs classifyFullSuite 判(兩層各自擋)。步驟名被 release-orchestrator 的
+    # MAIN_CI_FULL_SUITE_STEP 與 ci-instrument-rerun.yml 的 FULL_SUITE_JOB 釘住。
+    name: ${{ needs.ci-scope.outputs.mode == 'selective' && 'Full suite(依改動那一輪,不是全套)' || 'Full suite(合併前 exact head 全套)' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: [verify, ci-scope, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    if: always()
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+
+      - name: Every job of the full suite must have succeeded
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci-steps-for-changes.mjs --full-suite
+
   verify-fresh-consumer:
     # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」;
     # 與 BL-217 的公司 npm 鏡像同批)。tar 新公告擋下游 setup:all 時 DS 的 CI 全綠,就是缺這一段:test-product-template-init.mjs
