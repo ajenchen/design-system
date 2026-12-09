@@ -40,7 +40,6 @@ import { PeoplePicker, type PersonData, type PersonValue } from '@/design-system
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
 import type { SortingState } from '@tanstack/react-table'
-import { MaskPaintProbe } from './_mask-paint-probe'
 
 const meta: Meta<typeof AppShell> = {
   title: 'Design System/Components/AppShell/展示',
@@ -1058,14 +1057,4 @@ export const CoexistingDialogOpenStartAppBarOverlay: Story = {
   name: '並存對話框開啟狀態(左側平台導覽列、浮層)',
   tags: ['test-only'],
   render: () => <CoexistShell appBar="start" frameWidth={900} openIssueId="ENG-1042" agent={coexistAgent} />,
-}
-
-// 遮罩挖洞畫法對照探針(test-only;BL-215,2026-12-08):下游 owner 的 Chrome 156 上入口鈕「是暗的」但「打得開」—— 舞台那段的洞算對了、沒畫出來。
-// 九格並排幾種挖洞寫法(workspace 讀回那一組的原尺寸與座標),owner 只回「哪幾格是暗的」,下一步依結果定修法。
-// story id 要告訴下游:design-system-components-appshell-展示--mask-hole-paint-probe —— 改名要同時通知(待辦 BL-215)。
-// 只服務取證、不是讀者範例(story-rules「Technical probe visibility」:不進側欄與 Autodocs,仍在 index / 直連)。探針原文 → ./_mask-paint-probe.tsx。
-export const MaskHolePaintProbe: Story = {
-  name: '遮罩挖洞畫法對照探針',
-  tags: ['test-only'],
-  render: () => <MaskPaintProbe />,
 }

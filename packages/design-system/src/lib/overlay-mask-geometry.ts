@@ -6,7 +6,7 @@
  * 無頭像素閘在結構上量不到這一類,修法只能照 owner 實機讀回定。兩次讀回(逐格結果記在待辦總帳 `governance/backlog/items.json` BL-215 的 evidence):
  *   1. 2026-12-03 下游測試頁七格:宿主那段「外框 + 共用三邊的矩形洞、兩段都只有直線」的 path 畫錯 → 宿主那段改成**盒子幾何**(`yieldStrips`,
  *      舞台盒子以外最多四條矩形),挖洞改一筆畫的 path(當時 owner 看 ⑤ ⑥ 格是亮的)。
- *   2. 2026-12-09 DS 探針九格(AppShell 展示 test-only「遮罩挖洞畫法對照探針」,格子照 Tasks 詳情讀回的原尺寸、並存定位框 `z-40` + `translateZ(0)`),
+ *   2. 2026-12-09 DS 探針九格(AppShell 展示 test-only「遮罩挖洞畫法對照探針」,定修法後已拿掉;A–E 原文留在 scripts/test-overlay-mask-geometry.mjs 判定表;格子照 Tasks 詳情讀回的原尺寸、並存定位框 `z-40` + `translateZ(0)`),
  *      user 原話逐字「a,b,c,d,e,x都是暗的」:A 一筆畫(160 起的輸出)、B 去掉零長度線段、C 159 兩段、D 兩段無零長度線段、E polygon 一筆畫 ——
  *      **每一種 clip-path 挖洞都畫錯**;F(`mask-image` 放射漸層挖洞)、G(入口鈕疊在遮罩上)與對照組 Y 亮,X(沒有洞)暗 = 儀器有效。
  *   所以挖洞**不再用 clip-path**,改用 F 的做法 —— `mask-image`(`maskShape`):
