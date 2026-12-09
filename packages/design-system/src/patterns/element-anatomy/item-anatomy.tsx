@@ -160,8 +160,8 @@ export const ROW_PADDING_BY_SIZE: Record<RowSize, string> = {
 //   scanning-lg  body 14 × 1.3                        gap --item-gap-label-desc-scanning-lg   MenuItem lg
 //   reading      body 14 × 1.5(預設行高)           gap --item-gap-label-desc-reading       頁面列表 / SelectionItem sm / md
 //   reading-lg   body 14 × 1.5                        gap --item-gap-label-desc-reading-lg    頁面列表 lg / SelectionItem lg
-// (規格表的式子寫 `desc-font-size*1.3`,那是掃描式的說明行高;閱讀式說明行高 1.5,照同一列的「對齊目標」與規格
-// 「Suffix block formula 的 `2px` 也 tokenize」段的 `desc_1lh`。)
+// (規格表寫 `desc_1lh` = 說明一行的行高,與規格「Suffix block formula 的 `2px` 也 tokenize」段同一個寫法;
+// 上面四列就是它在四種字級下的值。)
 // 四條各寫一次,寫成元件內變數:宣告在對齊容器自己身上、也在自己身上讀(var() 代入時才算 1lh)→ 1lh = 這一列(= label)的行高。
 // 讀它的都在本檔:itemPrefixAlignVariants 的固定變體(MenuItem / SelectionItem 自己知道有沒有說明)、
 // 自動變體 `block` 與 `<ItemPrefix align="block">`(以 slot 零件組的列,見 PREFIX_BLOCK_AUTO)。

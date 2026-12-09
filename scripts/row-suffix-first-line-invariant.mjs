@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「屬於某一行的東西對那一行;屬於整列的東西對前綴那條線」 sha:7e53a6aaa72b
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:7e53a6aaa72b
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「屬於某一行的東西對那一行;屬於整列的東西對前綴那條線」 sha:15e9b3d928e2
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:15e9b3d928e2
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:d3516bb0343e
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:e11913457e20
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:ce66387a4c2d
  * @implements-reviewed 2026-12-08: BL-352 只把「24px 閾值對齊規則」裡「popover 預設貼齊 trigger 左緣」那句的指標改指 tokens/elevation/elevation.spec.md「擺放」第 2 條(選單不比欄位寬時貼齊左緣,意思不變);suffix 對齊第一行的規則一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-09: 同段兩處字面照實作改正(公式表 `desc-font-size*1.3` → desc_1lh = 說明一行的行高;ItemAvatar mode="block" 包 `<ItemPrefix align="block">` 的說明與範例),協調者決定、意思不變;前綴段量的仍是「label + gap + description 文字塊的垂直中心」,suffix 段一字未改,判定不用改
+ * @implements-reviewed 2026-12-09: 規格核對必修:公式表 desc_1lh 括號補「掃描式 lg 為 body × 1.3」(實作本來就是這個值),意思不變;前綴段四種字級的說明行高照舊,suffix 段一字未改,判定不用改
  * @implements-reviewed 2026-12-09: user 定「列後面的東西:三個位置」,取代「Suffix 一律 `h-[1lh]` inline 對齊第一行 label」(只有一個後綴位置)。判定跟著改:
  *   新增位置段(名字後面 / 行尾 / 列尾 / 擇一)與對照組 (i)–(n);垂直段原本量的每一處都在「沒有大前綴或沒有說明」的列上,新規則下列尾仍對第一行,判定不用改;
  *   「24px 閾值對齊規則」段改寫了核心原則一句、公式表補「掃描式 lg 為 body × 1.3」,前綴段量的仍是「label + gap + description 文字塊的垂直中心」;

@@ -680,7 +680,7 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 | 內容物高度 | 對齊容器 | 對齊目標 |
 |---|---|---|
 | ≤ 24px | `h-[1lh]` | 第一行 label 的垂直中心 |
-| > 24px(+ 有 description) | `h-[calc(1lh + var(--item-gap-label-desc-<mode>[-lg]) + desc_1lh)]`,desc_1lh = 說明一行的行高(掃描式 caption × 1.3、掃描式 lg 為 body × 1.3、閱讀式 body × 1.5;同下方「Suffix block formula 的 `2px` 也 tokenize」段) | label + gap + description 文字塊的垂直中心 |
+| > 24px(+ 有 description) | `h-[calc(1lh + var(--item-gap-label-desc-<mode>[-lg]) + desc_1lh)]`,desc_1lh = 說明一行的行高(掃描式 caption × 1.3(lg 為 body × 1.3)、閱讀式 body × 1.5;同下方「Suffix block formula 的 `2px` 也 tokenize」段) | label + gap + description 文字塊的垂直中心 |
 | > 24px(無 description) | `h-[1lh]` | 強制 inline(沒有文字塊可對齊) |
 
 說明有兩行以上時,對齊容器仍只算到說明的第一行:前綴(與跟著它的 control、列尾)留在前兩行中間,不跟著整塊文字往下。
