@@ -220,6 +220,7 @@ export function judge(pairs, readText) {
  *   頭像 = 4 的倍數裡最大、且 ① ≤ 兩行字行高總和 ② 兩行列高 − 頭像 > 頁面列表頭像到文字的距離
  */
 // 頁面列表頭像到文字的距離(item-anatomy.spec.md「消費元件預設」頁面列表 prefix ↔ content gap,Tailwind gap-3)
+// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:708 「② 標準密度下,上下兩列的頭像相隔 > 12」
 const AVATAR_TEXT_GAP_PX = 12
 export const AVATAR_TABLE_SOURCES = {
   table: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx',

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「| **Label 行高** | `leading-compact` (1.3) | 預設 (1.5) |」 sha:4be3016d6ce5
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「| **名字行高** | `leading-compact` (1.3) | 預設 (1.5) |」 sha:71f252960c38
+// @implements-reviewed 2026-12-10: 「兩種閱讀模式」改成單一判準「看說明那一行」(拿掉「場景」那把尺),表頭「Label 行高」改叫「名字行高」,1.3 / 1.5 兩個值一字未改;本檔查的是「套了 leading-compact 就要傳 mode="scanning"」,判定不用改
 // item-content-leading-coherence — 防 Notice 類「reading gap token + compact 行高」off-grid 偏移復發
 //
 // 不變式(2026-06-15 user 拍板,根治 Notice off-grid 偏移):

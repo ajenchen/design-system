@@ -5,7 +5,8 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:903a86c53bf7
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:a781ad4c8500
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:49cdc243c3ca
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:a952e04ae9bc
+ * @implements-reviewed 2026-12-10: 「垂直定位」只把範例名「列尾移除後的焦點」改成「分享名單:角色選擇器與移除確認」(story id 不變,本檔量的就是這一則清空後的空狀態);本檔引用的那一句一字未改,判定不用改
  * @implements-reviewed 2026-12-09: 規格三處補了靠上的空狀態下面那一段怎麼給 —— empty.spec「垂直定位」無框那一列「下面那一段也只由 Empty 給」(下面留多少由 user 定:「上下各 96（建議）」)、layoutSpace.spec 總原則第 6 條「整頁狀態與靠上的空狀態」、規則 2「它是主體最後一塊時,下面那一段只由 Empty 給、主體的底內距歸 0」;本檔引用的六句一字未改,頂部各格與「空狀態上方是別的內容」那一格的判定不用改(下面那一段到主體底由 layout-body-edges 的 exceptions 登記量);同日 empty.spec「垂直定位」再收說法 —— 兩張表合成一張(原有框 / 無框兩列那張表的做法搬到「每一列怎麼做到」、沿革搬到段尾「來由」),判準兩條與本檔引用的那一句一字未改,量的值與判定不用改
  * @gate-contract
  *   保證: layoutSpace.spec.md 規則 2「標頭 → 第一個東西」依第一個東西的角色決定距離 ——
