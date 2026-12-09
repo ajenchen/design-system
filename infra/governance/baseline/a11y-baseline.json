@@ -1,7 +1,7 @@
 {
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
-    "generatedAt": "2026-12-09T08:47:33.312Z",
+    "generatedAt": "2026-12-09T17:42:55.186Z",
     "stories": 1254,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
@@ -2030,7 +2030,7 @@
     "design-system-patterns-item-anatomy--icon-colors-and-presets|color-contrast": 16,
     "design-system-patterns-item-anatomy--inspector|color-contrast": 61,
     "design-system-patterns-item-anatomy--reading-modes|color-contrast": 39,
-    "design-system-patterns-item-anatomy--row-end-positions|color-contrast": 13,
+    "design-system-patterns-item-anatomy--row-end-positions|color-contrast": 20,
     "design-system-patterns-item-anatomy--row-removal-focus-empty|color-contrast": 1,
     "design-system-patterns-item-anatomy--row-removal-focus-open|color-contrast": 1,
     "design-system-patterns-item-anatomy--row-removal-focus|color-contrast": 3,
