@@ -484,7 +484,7 @@ export const DetailOpen: Story = {
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div className="text-body text-fg-muted space-y-1" data-story-notes>
         <div>• <b>位置</b>:與選單的子選單同一種擺法 —— 開在事件右側、頂端對齊、與事件隔 8;右邊放不下才翻到左側(例:最右一欄 7/25 的「客戶會議」)</div>
-        <div>• <b>寬與標題列</b>:寬 = Popover 預設 18rem = 288(版面間距用大檔;開始、結束各一列,進編輯也放得下);標題列放事件名稱、字和對話框標題一樣大(16),右側〔⋯〕〔×〕與標題同一條中線,標題列下不畫線;沒有儲存鈕,每一欄自己提交</div>
+        <div>• <b>寬與標題列</b>:寬 = 360(版面間距用大檔;開始、結束各一列,進編輯也放得下);標題列放事件名稱、字和對話框標題一樣大(16),右側〔⋯〕〔×〕與標題同一條中線,標題列下不畫線;沒有儲存鈕,每一欄自己提交</div>
         <div>• <b>間距</b>:標題到第一欄 24、欄與欄 16、最後一欄到底 16(兩種密度相同;按鈕與欄位大小跟著頁面密度)</div>
         <div>• <b>欄位</b>:標題(可改時才有;改完標題列跟著換)、開始、結束(各一列;改開始整筆跟著移)、全天(開關直接切)、地點、說明、類別,標籤在上;產品可依事件只留其中幾欄、再接自己的欄位;Esc 一次關一層,焦點回打開它的那一段</div>
       </div>
@@ -568,6 +568,53 @@ export const DetailFromMoreList: Story = {
     await expect(document.querySelector(opened)).not.toBeNull()
     await expect(row).toHaveAttribute('data-detail-open')
   },
+}
+
+// ── 5e. 狀態行為:近午夜的短事件(要捲到底才看得到:一開始捲到 22:00)──────────────────────────────────
+// 開始在 23:30 之後、不到 30 分的事件照 30 分畫成一整行,往下畫過 24:00、不壓回;時間格在 24:00 底下多留最晚那一塊超出的高度、24:00 那條線照畫
+//(calendar-views.spec.md「事件方塊」位置【MIDNIGHT-EXTEND(定)】)。7/18 沒有近午夜的短事件:不多留(日檢視切過去看)。
+const lateDay = (day: number, time: string) => `${thisMonth}-${String(day).padStart(2, '0')}T${time}`
+const lateNightEvents: CalendarEvent[] = [
+  { id: 'n1', title: '夜間備份檢查', start: lateDay(12, '23:30'), end: lateDay(12, '23:45'), color: 'blue' },
+  { id: 'n2', title: '值班交接', start: lateDay(13, '23:40'), end: lateDay(13, '23:50'), color: 'blue' },
+  { id: 'n3', title: '跨夜部署', start: lateDay(14, '23:50'), end: lateDay(15, '00:40'), color: 'purple' },
+  { id: 'n4', title: '資料庫維護通知', start: lateDay(15, '23:50'), end: lateDay(16, '00:00'), color: 'turquoise' },
+  { id: 'n5', title: '日報上傳截止', start: lateDay(16, '23:55'), end: lateDay(16, '23:55'), color: 'red' },
+  { id: 'n6', title: '發版檢討', start: lateDay(17, '23:00'), end: lateDay(17, '23:30'), color: 'blue' },
+  { id: 'n7', title: '上線確認', start: lateDay(17, '23:45'), end: lateDay(18, '00:00'), color: 'purple' },
+  { id: 'n8', title: '週末巡檢', start: lateDay(18, '21:00'), end: lateDay(18, '22:00'), color: 'blue' },
+]
+
+export const LateNightShortEvents: Story = {
+  name: '狀態行為:近午夜的短事件',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '開始在 23:30 之後、不到 30 分的事件照 30 分畫成一整行字,往下畫過 24:00 那條線、不壓回 24:00。時間格在 24:00 底下多留「看得見的日子裡最晚那一塊超出的高度」:這一週最晚的是 7/16 23:55 的「日報上傳截止」(零長度,撐到 24:25),多留 25 分 ≈ 24px;有超出時 24:00 那條線照畫,有外框也畫。7/12「夜間備份檢查」23:30 開始、撐到 24:00 剛好,沒有超出;7/14「跨夜部署」開始那天那一段一樣撐到 24:20,隔天從 0 時起。日檢視只算那一天:7/15 多留 20 分;切到 7/18(沒有近午夜的短事件)不多留,有外框時最後一格不畫底線、外框就是那一條。一開始捲到 22:00;右側控制面板可切貼邊與從週或日開始。',
+      },
+    },
+  },
+  args: { flush: false, defaultView: 'week' },
+  argTypes: {
+    flush: { control: 'boolean' },
+    defaultView: { control: 'radio', options: ['week', 'day'] },
+  },
+  render: (args) => (
+    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
+      <CalendarDemo
+        key={args.defaultView}
+        events={lateNightEvents}
+        defaultReferenceDate={now}
+        today={now}
+        locale={LOCALE}
+        views={['week', 'day']}
+        defaultView={args.defaultView === 'day' ? 'day' : 'week'}
+        scrollTime="22:00"
+        flush={args.flush}
+      />
+    </div>
+  ),
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────

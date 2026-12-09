@@ -105,10 +105,10 @@
  *         DT 事件詳情浮層(設計規格「狀態行為:事件詳情開著」「狀態行為:從清單開詳情」;calendar.spec.md「事件詳情浮層」;標準 / 寬鬆密度各一趟):
  *           DT-name 浮層名稱 = 事件標題本身(PopoverTitle 自動接 aria-labelledby);DT-head 標題列 = PopoverTitle 一行 16px 標題(--font-body-lg-size × 1.5)、
  *           上 tight 下 loose、不畫底線、版面間距大檔(兩種密度都 16 + 24 + 24)、× 原生高 = 頁面 sm 欄位高(控制項大小不跟著放大)
- *           【DT-TITLE(定)+ 2026-11-27 事件詳情客製;修前 14px 標題、上下 tight + 底線】;DT-center 標題中線 = 標題列每一顆鈕(⋯ / ×)中線;DT-width 寬 = Popover 預設 288(2026-12-08 前 432);
+ *           【DT-TITLE(定)+ 2026-11-27 事件詳情客製;修前 14px 標題、上下 tight + 底線】;DT-center 標題中線 = 標題列每一顆鈕(⋯ / ×)中線;DT-width 寬 = 360【DT-WIDTH-360(定)】(2026-12-09 前是 Popover 預設 288、2026-12-08 前 432);
  *           DT-side / DT-side-right / DT-side-flip 子選單擺法【DT-DIRECTION(定)】先開右、放不下翻左:左半邊的事件往右開、隔 8、頂端對齊;
  *           右半邊(最右一欄 7/25)但右側放得下(情境:Calendar 根元素收窄,右邊留出空位)也往右開;同一筆在原版面右側放不下 → 翻到左側、隔 8;
- *           DT-time-fit「開始」「結束」各自進編輯 → 那一個 DatePicker showTime 的字不被裁(scrollWidth ≤ clientWidth;起訖拆兩列後寬回到預設 288 的前提,
+ *           DT-time-fit「開始」「結束」各自進編輯 → 那一個 DatePicker showTime 的字不被裁(scrollWidth ≤ clientWidth;起訖拆兩列、一列一端的前提,寬 360,
  *           訊息印要的寬 / 分到的寬 = 實量);DT-end-error 結束早於開始:留在編輯中、aria-invalid、看得見的錯誤說明接上 aria-errormessage,Esc 回原值(2026-12-08 規格核對 M7);
  *           DT-split 起訖兩列(2026-12-08 BL-353):有時段 / 全天跨日 / 有時段過夜三筆,「開始」「結束」各自一個 Field、
  *           開始在上、結束在下、左緣對齊,字 = 那一端(全天的結束日含);DT-fields 挑欄位:任務只列挑中的內建欄位、截止日 / 負責人 / 狀態在同一個 FieldGroup,
@@ -135,6 +135,7 @@
  *           以上每格各一個對照組(MUTANTS,block 'detail');對照組沒造出它的前提(例:DT-esc4-tip 字距沒撐出截斷)= 儀器失效,不是「沒抓到」。
  *         V 週 / 日 / 議程(calendar-views.spec.md,2026-11-28 第二段第一批;區塊 views,格的定義見該區塊上方註解):V1 時間欄三塊同寬 = 8 × 2 + 最寬刻度字 + 格線
  *           (2026-11-29 起左右各 8【TIMECOL-INSET(定)】);V9 最寬刻度字離欄左 / 欄線 = 8、每個刻度字離欄線 = 8、三塊的欄線同一條 x;
+ *           V14 刻度字壓在整點線上【HOUR-LABEL-ON-LINE(定)】:1–23 時各一個、0 時沒有字、字的中心 = 整點線的中心 ±0.5(2026-12-09 前在線下 16.5);
  *           V2 每個事件方塊上下各離線 2【SLOT-29(定)】(量方塊到開始那條線的下緣、結束那條線的上緣;2026-11-29 前上 1、下 0)、V2b「+N」方塊同一條;
  *           V3 重疊與「+N」(讓出一道貼最右、寬照字、上限 ⌊(欄寬 − 那一道) ÷ 60⌋、平分不重疊);V4 現在時間線位置與 --info;
  *           V5 一開始捲到 07:00、只有時間格捲;V6 深色方塊不透出整點線(像素);V7 議程 loose 間距、沒有直線、天與天 1px;V8 格陣只有一個 Tab 停靠點(今天 07:00);
@@ -148,6 +149,17 @@
  *           V12T 工具列 —— 不貼邊:第一顆鈕左緣 / 最後一顆鈕右緣 = 框的兩緣;貼邊:離容器邊 = loose;
  *           V12P 頂(2026-11-29,BL-073)—— 沒有頁首的範例:容器宣告 data-layout-body="fill"、容器內緣 → 第一個控件頂 = tight(layoutSpace.spec.md 規則 2 開頭;
  *           兩種擺法都一樣)。每一種各一個對照組(MUTANTS,block 'viewShell';V12P 兩個:外層改回手寫 p-loose、外層沒宣告只手寫頂 tight)。
+ *           元件檢閱器的範例資料沒有畫過 24:00 的方塊,所以 V12F 量的時間格最後一格是「沒有超出」那一種;有超出時見 V13。
+ *         V13 近午夜的短事件(區塊 midnight;設計規格「狀態行為:近午夜的短事件」,args defaultView / flush;標準 / 寬鬆密度)【MIDNIGHT-EXTEND(定)】
+ *           (calendar-views.spec.md「事件方塊」位置,user 2026-12-09「確定不違背世界級的設計就照你建議」):捲到底量,期望值照規格與範例資料手寫(不讀 data-calendar-end)——
+ *           V13A 23:30 之後開始的每一塊:上緣 = 格子區頂 + 開始 × 29/30 + 2、下緣 = 格子區頂 + max(結束, 開始 + 30) × 29/30 − 3(不壓回 24:00)、
+ *                高 24、那一行字整行在方塊裡、方塊整塊在捲動區看得到的範圍裡;
+ *           V13B 24:00 底下多留 = 最晚那一塊超出 24:00 的分鐘 × 29/30(週 25 分、日 7/15 20 分):格子區內容高 = 48 × 29 + 多留的、捲動高度 = 格子區高、
+ *                最晚那一塊下緣離格子區底 3(縫 2 + 線 1);
+ *           V13C 有超出時 24:00 那條線照畫(最後一格底線 1、實線),有外框也畫;
+ *           V13E 日檢視翻到 7/18(沒有近午夜的短事件):不多留(格子區高 = 48 × 29)、最後一格底線 = 不貼邊 0 / 貼邊 1(同 V12F)。
+ *           格名 V13x-{week|day}-{framed|flush}-{md|lg}(V13E 只有 day)。對照組(MUTANTS,block 'midnight'):壓回 24:00(2026-12-09 前)、
+ *           底下沒多留、固定留一格 29(user 沒選的那一種)、有超出時有外框不畫 24:00 線、沒超出時有外框也畫線、方塊照舊把外框當 24:00 線(多 1)。
  *         WH 星期列樣式(calendar.spec.md「Cell 規則」星期列、calendar-views.spec.md「星期列」【WEEKDAY-HEAD-PLAIN(定)】,user 2026-11-29「圖可以」;
  *           區塊 weekdayHead;月 / 月 + 週數欄 / 週 / 日各量,格名 WH<n>-{month|weeknum|week|day}):WH1 星期列與每一格底色透明;
  *           WH2 字色 = --fg-secondary(頁面上現算;週 / 日的日期數字一起,今天的實心底另計)、星期欄頭的字重 500;WH3 每一格沒有直線(寬 0 或透明);
@@ -229,8 +241,10 @@ const SHARD = (() => {
 // 2026-12-01(158 BL-161)新區塊 sourceStrip(一截來源色,淺 / 深兩趟 + 4 個突變)放第 2 片;秒數見回報的 ⏱。
 // 2026-12-02(158 CLICKUP-BAR)sourceStrip 改量來源色條(淺 / 深兩趟 + 沒來源一趟 + 夾具週方塊兩趟,4 倍像素分頁;12 個突變),仍在第 2 片;秒數見回報的 ⏱。
 // 2026-12-02(BAR-2PX)色條改寬 2、離方塊左 / 上 / 下 2,兩種長相同一套;sourceStrip 13 個突變,仍在第 2 片。
+// 2026-12-09(BL-356 MIDNIGHT-EXTEND)新區塊 midnight(近午夜畫過 24:00:週 / 日 × 貼邊 / 不貼邊 × 兩種密度 + 日檢視沒有超出的那一天;6 個突變)放第 0 片;秒數見回報的 ⏱。
+// 2026-12-09(BL-356 同包 HOUR-LABEL-ON-LINE)views 多 1 格(V14 刻度字壓線)、2 個突變,仍在第 1 片。
 const CALENDAR_MONTH_SHARDS = [
-  ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'underlay', 'customTile', 'readOnlyHover', 'timeFormat', 'detail@0/3', 'weekdayHead'],
+  ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'underlay', 'customTile', 'readOnlyHover', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight'],
   ['scroll', 'keyboardStop', 'inspector', 'namesEnglish', 'loading', 'interaction', 'matrix', 'detail@1/3', 'views', 'dateFormat', 'todayFirst'],
   ['layout', 'axe', 'namesClickable', 'weekNumbers', 'narrow', 'scrollbar', 'segments', 'looks', 'narrowTime', 'contrast', 'moreList', 'detail@2/3', 'viewShell', 'sourceStrip'],
 ]
@@ -325,21 +339,23 @@ const STORY = {
   // 來源色條(calendar.spec.md「事件的兩種長相」前綴列【CLICKUP-BAR(定)】;2026-12-01 BL-161,sourceStrip 區塊)
   workspace: storyId(/calendar-展示--workspace-event-sources$/u),
   sourceStripAgenda: storyId(/calendar-展示--source-strip-agenda-focus-probe$/u),
+  // 近午夜的短事件畫過 24:00(calendar-views.spec.md「事件方塊」位置【MIDNIGHT-EXTEND(定)】;2026-12-09 BL-356,midnight 區塊)
+  lateNight: storyId(/calendar-設計規格--late-night-short-events$/u),
 }
 // 「+N」清單那一則(設計規格「狀態行為:「+N」清單開著」):年度使用者大會那天,與格內排序(calendar.spec.md「格內排序」)推出的清單順序
 const MORE_DAY = '2026-07-22'
 const MORE_DAY_ORDER = ['大會週', '場地布置(場館排定)', '來賓報到', '開幕致詞', '主題演講:下一代工作流程', '產品新功能展示', '午餐交流', '分組 A:自動化實戰', '分組 B:資料治理', '客戶座談', '合作夥伴論壇', '閉幕', '晚宴']
 
 // DT-side-right / DT-side-flip(事件詳情開向,子選單擺法):gap / edge = popover.spec.md「觸發距離 canonical」(sideOffset)與「Viewport 邊距 canonical」(collisionPadding)(不 import overlay-geometry.ts);
-// roomWidth = 情境「月曆右邊留出空位」時 Calendar 根元素的寬 —— 1280 寬的視窗裡,最右一欄的事件右側留得下詳情(寬 = Popover 預設 288,2026-12-08 BL-353 起不傳 width;前提在量測時現算,不成立 = 儀器失效)
+// roomWidth = 情境「月曆右邊留出空位」時 Calendar 根元素的寬 —— 1280 寬的視窗裡,最右一欄的事件右側留得下詳情(寬 360,DT-WIDTH-360(定);前提在量測時現算,不成立 = 儀器失效)
 const DETAIL_SIDE = { gap: 8, edge: 8, roomWidth: 720, eventId: 'd3' }
 
 // 規格值(calendar.spec.md「間距」等,逐值出處見下列;原本的 toolbar 48 / 56 出自 header-canonical.spec.md「3. Vertical rhythm」B 家族,工具列不再是 ChromeHeader 後已拿掉);1 號的字是規格寫的 zh-TW 例子
 // 格最小高 61 = 上內距 4 + 日期框 24 + 4 + 一列 24 + 下內距 4 + 格線 1(格子 border-box,底線在格高裡;calendar.spec.md「每一週等高」)
 // moreListRows = 「+N」清單完整看得到幾列(半列原則的 N,calendar.spec.md「「+N」清單浮層」高度與捲動;刻意不 import 元件常數)
 // line = 格線 1(Tailwind `border` 預設寬;週數欄寬「4 + 框 + 4 + 格線」的格線,calendar.spec.md「間距」週數欄寬列)
-// detailWidth = 事件詳情寬 = Popover 預設 18rem(calendar.spec.md「事件詳情浮層」寬;2026-12-08 BL-353 起訖拆兩列後回到預設,之前 432)
-const SPEC = { accentW: 2, accentInset: 2, gap: 4, row: 24, inset: 8, header: 32, cellMin: 61, line: 1, insetY: 2, slot: 29, navName: '行事曆月份導覽', moreListRows: 9, detailWidth: 288 }
+// detailWidth = 事件詳情寬 360(calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-360(定)】,2026-12-09;之前是 Popover 預設 288、2026-12-08 前 432)
+const SPEC = { accentW: 2, accentInset: 2, gap: 4, row: 24, inset: 8, header: 32, cellMin: 61, line: 1, insetY: 2, slot: 29, navName: '行事曆月份導覽', moreListRows: 9, detailWidth: 360 }
 // 窄寬度門檻(calendar-geometry.ts CALENDAR_NARROW_COLUMN_MAX_PX;calendar.spec.md「窄寬度」):欄寬 ≤ 60 = 窄。值照規格回寫的數字逐字寫,不 import 元件常數
 // @value-source: packages/design-system/src/components/Calendar/calendar.spec.md:411 「**欄寬 ≤ 60 = 窄**」
 const NARROW_MAX = 60
@@ -1016,7 +1032,8 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
     // 兩趟(2026-12-08 BL-353 起訖拆兩列後):預設寫法在任何機器都放得下(見下方 DT-esc4-tip 註解)→ 每一下之前「沒有提示這一層」;
     // 第二趟套情境 ESC4_TRUNCATE_CSS(字距撐開開始欄 = 消費端交長的 eventDateFormat;正式跑與 selftest 一樣套)→ 第 2 下之前截斷提示是最內層,只關它。
     // 拆兩列前這條路只在 Linux CI 自然走到(字寬較寬、半欄 83 放不下);拆開後沒有機器自然走到,所以改由情境造出,每台機器都驗。
-    const ESC4_TRUNCATE_CSS = '[data-calendar-event-detail] [data-calendar-detail-field="start"] [aria-haspopup="dialog"] span { letter-spacing: 8px !important; }'
+    // 字距照詳情寬校準:2026-12-09 詳情寬 288 → 360(DT-WIDTH-360(定))後 8px 撐不出截斷(本機實量 INSTRUMENT-FAIL「沒有被截斷」),改 12px
+    const ESC4_TRUNCATE_CSS = '[data-calendar-event-detail] [data-calendar-detail-field="start"] [aria-haspopup="dialog"] span { letter-spacing: 12px !important; }'
     for (const truncate of [false, true]) {
       const p = await open(STORY.detailFromList, { label: `從清單開詳情(四層 Esc${truncate ? ',開始欄被截斷' : ''})`, mutate, scenarioCss: truncate ? ESC4_TRUNCATE_CSS : null })
       if (p && (await waitSel(detailSel, 'open'))) {
@@ -1297,6 +1314,42 @@ const VIEW_SHELL = () => {
     lastLines: [...new Set(lastCells.map((el) => parseFloat(getComputedStyle(el).borderBottomWidth)))],
     region: { left: g.left, right: g.right, bottom: g.bottom }, cont: { left: c.left, right: c.right, bottom: c.bottom },
     first: controls.length ? r(controls[0]).left : NaN, last: controls.length ? r(controls[controls.length - 1]).right : NaN,
+  }
+}
+
+/**
+ * V13 近午夜(midnight 區塊)的量法:捲到底,量格子區(第 48 格的 row 是 display:contents,所以取它的祖父)、第 48 格的底線、
+ * 23:30 之後開始的每一塊(含畫過 24:00 的)與它那一行字。lateFrom = 從幾分開始算「近午夜」。
+ */
+const MIDNIGHT_MEASURE = (lateFrom) => {
+  const region = document.querySelector('[data-calendar-view="week"], [data-calendar-view="day"]')
+  const vp = region?.querySelector('[data-radix-scroll-area-viewport]')
+  const lasts = region ? [...region.querySelectorAll('[data-calendar-slot$="|47"]')] : []
+  if (!region || !vp || !lasts.length) return null
+  const body = lasts[0].parentElement?.parentElement
+  if (!body) return null
+  vp.scrollTop = vp.scrollHeight
+  const r = (el) => el.getBoundingClientRect()
+  const b = r(body), v = r(vp)
+  const blocks = [...region.querySelectorAll('[data-calendar-covers][data-calendar-start]:not([data-calendar-more-day])')]
+    .filter((el) => Number(el.dataset.calendarStart) >= lateFrom)
+    .map((el) => {
+      const box = r(el)
+      const text = el.querySelector('[data-calendar-block] span.truncate')
+      const t = text ? r(text) : null
+      return {
+        name: (el.getAttribute('aria-label') ?? el.textContent.trim()).split(',')[0], day: el.getAttribute('data-calendar-covers'),
+        top: box.top - b.top, bottom: box.bottom - b.top, height: box.height,
+        textTop: t ? t.top - box.top : NaN, textBottom: t ? box.bottom - t.bottom : NaN,
+        inView: box.top >= v.top - 0.5 && box.bottom <= v.bottom + 0.5,
+      }
+    })
+  const bcs = getComputedStyle(body)
+  return {
+    view: region.getAttribute('data-calendar-view'), framed: region.getAttribute('data-layout-region') === 'bounded',
+    bodyHeight: b.height, bodyPad: parseFloat(bcs.paddingBottom), scrollHeight: vp.scrollHeight, scrollTop: vp.scrollTop, clientHeight: vp.clientHeight,
+    lines: [...new Set(lasts.map((el) => `${parseFloat(getComputedStyle(el).borderBottomWidth)} ${getComputedStyle(el).borderBottomStyle}`))],
+    blocks,
   }
 }
 
@@ -2881,7 +2934,7 @@ const BLOCKS = {
       const offMid = g.buttonMids.filter((m) => !near(m, g.titleMid))
       check(`DT-center${tag}`, g.buttonMids.length >= 1 && offMid.length === 0,
         `標題中線 ${fmtPx(g.titleMid)};標題列 ${g.buttonMids.length} 顆鈕中線 ${g.buttonMids.map(fmtPx).join(' / ')}(規格:全部 = 標題中線)`)
-      // DT-width:寬 = Popover 預設 288(2026-12-08 BL-353 起訖拆兩列,不再傳 width;calendar.spec.md「事件詳情浮層」寬)
+      // DT-width:寬 = 360(DT-WIDTH-360(定),2026-12-09 user 定;calendar.spec.md「事件詳情浮層」寬;之前是 Popover 預設 288)
       check(`DT-width${tag}`, near(g.detail.width, SPEC.detailWidth), `詳情寬 ${fmtPx(g.detail.width)}(規格 ${SPEC.detailWidth})`)
       // DT-side:7/5 在星期的左半邊 → 先開右側、與事件隔 8、頂端對齊(calendar.spec.md「事件詳情浮層」位置【DT-DIRECTION(定)】子選單擺法);
       // 下方放不下時由 Popover 的碰撞往上推、底貼視窗留 collisionPadding(同 DT-side-right 的 topOk;2026-11-27 版面間距大檔後寬鬆密度的詳情變高,
@@ -2954,7 +3007,7 @@ const BLOCKS = {
       if (sf && !(sf.col === sf.cols - 1 && !sf.fitsRight)) instrumentFails.push({ cell: `DT-side-flip${tag}`, detail: `情境沒成立:第 ${sf.col + 1} / ${sf.cols} 欄、右側${sf.fitsRight ? '放得下' : '放不下'}(要最右一欄且右側放不下)` })
       else if (sf) check(`DT-side-flip${tag}`, near(sf.tile.left - sf.detail.right, DETAIL_SIDE.gap) && sf.detail.left >= DETAIL_SIDE.edge - 0.5 && sf.topOk,
         `最右一欄右側放不下:事件左緣 − 詳情右緣 ${fmtPx(sf.tile.left - sf.detail.right)}(規格 8,翻到左側)、詳情左緣 ${fmtPx(sf.detail.left)}(≥ 8)、詳情上緣 ${fmtPx(sf.detail.top)} / 事件上緣 ${fmtPx(sf.tile.top)}`)
-      // DT-time-fit(calendar.spec.md「事件詳情浮層」寬:起訖拆兩列後寬回到 Popover 預設 288 的前提;2026-12-08 BL-353):
+      // DT-time-fit(calendar.spec.md「事件詳情浮層」寬:起訖拆兩列、一列一端的前提,2026-12-08 BL-353;寬 2026-12-09 起 360):
       // 「設計審查」的「開始」「結束」各自進編輯 → 那一個 DatePicker showTime 的字(預設 zh-TW「2026/07/05 上午10:00」)不被裁。
       // 判準與截斷提示同一個(hooks/use-truncated.ts 預設:text-overflow: ellipsis 的元素 scrollWidth > clientWidth 才算被裁);訊息印要的寬 / 分到的寬 = 實量。
       // 對照組(timeFit)把詳情壓到 200 → 這一格紅(證明量得到「被裁」)。
@@ -3122,6 +3175,9 @@ const BLOCKS = {
   //   V1 時間欄:星期列 / 全天列 / 時間格三塊的時間欄同寬(±0.5),寬 = 字的內距 8 × 2 + 最寬刻度字 + 格線 1(8 = 格子內距 4 + 字的內距 4
   //      【TIMECOL-INSET(定)】,2026-11-29 前是 4 × 2;字寬在頁面裡用同一個字型量)。
   //   V9 時間欄的字:最寬那一個刻度字離欄左 = 8、離欄線 = 8;每一個刻度字離欄線 = 8(靠右);三塊的欄線(欄的右緣)同一條 x(±0.5)。
+  //   V14 刻度字壓在整點線上【HOUR-LABEL-ON-LINE(定)】(calendar-views.spec.md「時間欄」;user 2026-12-09 選「壓在整點線上（建議）」):
+  //      1–23 時各一個字、0 時那一格沒有看得見的字;每個字(字形框)的上下中心 = 它那條整點線的中心 ±0.5
+  //      (h 時那條線 = 第一天第 2h − 1 格的底線,畫在那一格底部裡面:中心 = 那一格底 − 線寬 / 2)。2026-12-09 前字在整點線下 4、24 高的框裡置中(中心在線下 16.5)。
   //   V2 事件方塊上下各離線 2【SLOT-29(定)】(calendar-views.spec.md「事件方塊」位置;量方塊到線,不量算式):開始與結束都落在半點格線上、不在 0:00 / 24:00 的每一塊,
   //      開始那條線 = 前一格的底線(border-b,在那一格底部裡面)、方塊上緣 − 那條線的下緣 = 1;結束那條線的上緣 − 方塊下緣 = 1。
   //      先量前提:至少量到 5 塊、其中有「衝刺規劃會議」(14:00–15:30,2026-11-29 前實量上縫 1、下縫 0)。V2b「+N」方塊同一條(至少 1 塊)。
@@ -3200,6 +3256,18 @@ const BLOCKS = {
           const c = el.parentElement, cr = rect(c), lr = rect(el)
           return { text: el.textContent, w: lr.width, left: lr.left - cr.left, right: cr.right - parseFloat(getComputedStyle(c).borderRightWidth) - lr.right }
         })
+        // V14 刻度字壓在整點線上:字在第幾格 = 它的 rowheader 在時間格裡排第幾;那條線 = 第一天前一格的底線(border-b,畫在那一格底部裡面)
+        const bodyHeaders = [...(body?.querySelectorAll('[role="rowheader"]') ?? [])]
+        const firstIso = firstSlot?.getAttribute('data-calendar-slot')?.split('|')[0] ?? ''
+        const hourLabels = labelEls.filter((el) => bodyHeaders.includes(el.parentElement)).map((el) => {
+          const slot = bodyHeaders.indexOf(el.parentElement)
+          const above = slot > 0 ? grid.querySelector(`[data-calendar-slot="${firstIso}|${slot - 1}"]`) : null
+          const range = document.createRange(); range.selectNodeContents(el); const g = range.getBoundingClientRect()
+          const lineMid = above ? rect(above).bottom - parseFloat(getComputedStyle(above).borderBottomWidth) / 2 : NaN
+          return { text: el.textContent, slot, center: (g.top + g.bottom) / 2 - lineMid }
+        })
+        // 0 時那一格看得見的字(不可見的最寬字 .invisible 不算)
+        const zeroText = bodyHeaders[0] ? [...bodyHeaders[0].childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains('invisible'))).map((n) => n.textContent).join('').trim() : null
         // V2 / V2b 每一塊到線的距離:開始那條線 = 前一格的底線(border-b,畫在那一格底部裡面),結束那條線 = 結束前那一格的底線。
         // 只量開始 / 結束都在半點線上、不在 0:00 / 24:00 的塊(0:00 上方是全天列的底線、24:00 有框時是外框,另有算法)
         const slotOf = (iso, k) => grid.querySelector(`[data-calendar-slot="${iso}|${k}"]`)
@@ -3220,7 +3288,7 @@ const BLOCKS = {
           return { name: b.textContent.trim().slice(0, 10), top: lr.top - br.top, bottom: br.bottom - lr.bottom, boxH: br.height, rowH: lr.height }
         })
         return {
-          colRights, labelBoxes, tileGaps, moreGaps, oneLine,
+          colRights, labelBoxes, hourLabels, zeroText, tileGaps, moreGaps, oneLine,
           timeCols, widest, truncated,
           sprint: sprint ? { top: sprint.top - top0, height: sprint.height } : null,
           inner: inner ? { ...inner, width: inner.right - inner.left } : null,
@@ -3243,9 +3311,18 @@ const BLOCKS = {
         const widestBox = m.labelBoxes.reduce((a, b) => (b.w > a.w ? b : a), m.labelBoxes[0] ?? { w: NaN, left: NaN, right: NaN, text: '?' })
         const badRight = m.labelBoxes.filter((b) => !near(b.right, SPEC.inset))
         const aligned = m.colRights.every((x) => near(x, m.colRights[0]))
-        check('V9', m.labelBoxes.length === 24 && near(widestBox.left, SPEC.inset) && near(widestBox.right, SPEC.inset) && badRight.length === 0 && aligned,
-          `最寬刻度字「${widestBox.text}」離欄左 ${f(widestBox.left)}、離欄線 ${f(widestBox.right)}(規格 8 / 8);刻度字 ${m.labelBoxes.length} 個(規格 24)、離欄線不是 8 的 ${badRight.length} 個`
+        check('V9', m.labelBoxes.length === 23 && near(widestBox.left, SPEC.inset) && near(widestBox.right, SPEC.inset) && badRight.length === 0 && aligned,
+          `最寬刻度字「${widestBox.text}」離欄左 ${f(widestBox.left)}、離欄線 ${f(widestBox.right)}(規格 8 / 8);刻度字 ${m.labelBoxes.length} 個(規格 23:1–23 時,0 時不寫字)、離欄線不是 8 的 ${badRight.length} 個`
           + `${badRight.length ? `(${badRight.slice(0, 3).map((b) => `${b.text} ${f(b.right)}`).join('、')})` : ''};三塊欄線 x = ${m.colRights.map(f).join(' / ')}(規格同一條)`)
+      }
+      {
+        // 【HOUR-LABEL-ON-LINE(定)】字的中心 = 整點線的中心;0 時不寫字
+        const slots = m.hourLabels.map((l) => l.slot)
+        const wantSlots = Array.from({ length: 23 }, (_, i) => 2 * (i + 1))
+        const off = m.hourLabels.filter((l) => !(Math.abs(l.center) <= 0.5))
+        check('V14', m.hourLabels.length === 23 && slots.join() === wantSlots.join() && off.length === 0 && m.zeroText === '',
+          `時間格的刻度字 ${m.hourLabels.length} 個(規格 23,在第 2、4 … 46 格;實際第 ${slots.slice(0, 3).join('、')}${slots.length > 3 ? ` … ${slots.at(-1)}` : ''} 格);0 時那一格看得見的字「${m.zeroText ?? '(量不到)'}」(規格:沒有字)`
+          + `;字的中心離它那條整點線的中心 ${m.hourLabels.slice(0, 2).map((l) => `${l.text} ${f(l.center)}`).join('、')}${m.hourLabels.length > 2 ? ` … ${m.hourLabels.at(-1).text} ${f(m.hourLabels.at(-1).center)}` : ''}(規格 0 ±0.5;+ = 在線下),超出的 ${off.length} 個`)
       }
       {
         // 前提:量到的方塊夠多、而且包含「衝刺規劃會議」(2026-11-29 前實量上縫 1、下縫 0 的那一塊)—— 不成立 = 量具沒量到該量的東西
@@ -3417,6 +3494,61 @@ const BLOCKS = {
       }
     }
   },
+  // ── 近午夜的短事件畫過 24:00(calendar-views.spec.md「事件方塊」位置【MIDNIGHT-EXTEND(定)】;2026-12-09 BL-356)──
+  // 範例 = 設計規格「狀態行為:近午夜的短事件」(7/12–7/18,一開始捲到 22:00);週 / 日 × 貼邊 / 不貼邊 × 標準 / 寬鬆密度,捲到底量(V13A–V13C);
+  // 日檢視另按「後一天」翻到 7/18(沒有近午夜的短事件)量 V13E。期望值照規格(一格 30 分 = 29、上下各離線 2、線 1)與範例資料手寫,不讀元件算出來的結束。
+  async midnight(mutate) {
+    const SLOT = 29, PER_MIN = SLOT / 30, GAP = 2, LINE = 1, DAY = 24 * 60, SHORT = 30, LATE_FROM = 23 * 60 + 30
+    const f = (n) => (Number.isFinite(n) ? n.toFixed(2) : String(n))
+    // 範例資料(calendar.anatomy.stories.tsx lateNightEvents)裡 23:30 之後開始的:[開始, 真正的結束(那一天裡;過夜 = 24:00)]
+    const LATE = {
+      week: { '夜間備份檢查': [1410, 1425], '值班交接': [1420, 1430], '跨夜部署': [1430, DAY], '資料庫維護通知': [1430, DAY], '日報上傳截止': [1435, 1435], '上線確認': [1425, DAY] },
+      day: { '資料庫維護通知': [1430, DAY] },
+    }
+    const drawnEnd = ([start, end]) => Math.max(end, start + SHORT)
+    for (const view of ['week', 'day']) for (const flush of [false, true]) for (const density of ['md', 'lg']) {
+      const cell = `${view}-${flush ? 'flush' : 'framed'}-${density}`
+      if (!(await openCalendarView(STORY.lateNight, { label: `近午夜 ${cell}`, density, mutate, args: `defaultView:${view};flush:!${flush}` }))) continue
+      if (mutate?.lateDom) await page.evaluate(mutate.lateDom)
+      await frames(2)
+      const m = await page.evaluate(MIDNIGHT_MEASURE, LATE_FROM)
+      if (!m || m.view !== view || m.framed === flush) { instrumentFails.push({ cell: `V13-${cell}`, detail: m ? `開出來的是 ${m.view}、${m.framed ? '有框' : '貼邊'}(args 沒生效?)` : '找不到時間格 / 捲動區 / 第 48 格' }); continue }
+      const want = LATE[view]
+      const names = Object.keys(want)
+      const got = m.blocks.map((x) => x.name)
+      if (got.length !== names.length || !names.every((n) => got.includes(n))) { instrumentFails.push({ cell: `V13A-${cell}`, detail: `23:30 之後開始的方塊 ${got.join('、') || '一塊都沒有'}(範例應有 ${names.join('、')};範例資料改了?)` }); continue }
+      const height = SHORT * PER_MIN - 2 * GAP - LINE
+      const badA = m.blocks.filter((x) => {
+        const [start] = want[x.name], end = drawnEnd(want[x.name])
+        return !near(x.top, start * PER_MIN + GAP) || !near(x.bottom, end * PER_MIN - GAP - LINE) || !near(x.height, height) || !(x.textTop >= -0.5) || !(x.textBottom >= -0.5) || !x.inView
+      })
+      check(`V13A-${cell}`, badA.length === 0,
+        `23:30 之後開始的 ${m.blocks.length} 塊:${(badA.length ? badA : m.blocks.slice(0, 2)).map((x) => `「${x.name}」上緣 ${f(x.top)} / 下緣 ${f(x.bottom)} / 高 ${f(x.height)}(規格 ${f(want[x.name][0] * PER_MIN + GAP)} / ${f(drawnEnd(want[x.name]) * PER_MIN - GAP - LINE)} / ${f(height)})、字離方塊上 ${f(x.textTop)} 下 ${f(x.textBottom)}(規格 ≥ 0)、整塊看得到 ${x.inView}`).join(';')}`
+        + `(規格:撐到 30 分、畫過 24:00 不壓回)`)
+      const overMin = Math.max(0, ...names.map((n) => drawnEnd(want[n]) - DAY))
+      const pad = overMin * PER_MIN
+      const latest = Math.max(...m.blocks.map((x) => x.bottom))
+      check(`V13B-${cell}`, near(m.bodyPad, pad) && near(m.bodyHeight, 48 * SLOT + pad) && near(m.scrollHeight, m.bodyHeight, 1) && near(m.bodyHeight - latest, GAP + LINE),
+        `24:00 底下多留 ${f(m.bodyPad)}(規格 最晚那一塊超出 ${overMin} 分 × 29/30 = ${f(pad)})、格子區高 ${f(m.bodyHeight)}(規格 48 × 29 + 多留的 = ${f(48 * SLOT + pad)})、`
+        + `捲動高度 ${f(m.scrollHeight)}(規格 = 格子區高)、最晚那一塊下緣離格子區底 ${f(m.bodyHeight - latest)}(規格 縫 2 + 線 1 = 3)`)
+      check(`V13C-${cell}`, m.lines.length === 1 && m.lines[0] === '1 solid',
+        `有方塊畫過 24:00:最後一格底線 ${m.lines.join(' / ')}(規格 1 solid —— 24:00 那條線照畫,${flush ? '貼邊' : '有外框也畫'})`)
+      if (view !== 'day') continue
+      // V13E:翻到 7/18(這一天沒有 23:30 之後開始的短事件)
+      await page.getByRole('button', { name: '後一天', exact: true }).click({ timeout: 5000 }).then(async () => {
+        for (let i = 0; i < 2; i++) { await frames(3); await page.getByRole('button', { name: '後一天', exact: true }).click({ timeout: 5000 }) }
+      }).catch(() => {})
+      await frames(4)
+      if (mutate?.lateDom) await page.evaluate(mutate.lateDom)
+      const title = await page.evaluate(() => document.querySelector('[data-calendar-toolbar] h1, [data-calendar-toolbar] h2, [data-calendar-toolbar] h3')?.textContent.trim() ?? null)
+      const e = await page.evaluate(MIDNIGHT_MEASURE, LATE_FROM)
+      if (title !== '2026年7月18日' || !e || e.blocks.length !== 0) { instrumentFails.push({ cell: `V13E-${cell}`, detail: `按「後一天」三次後標題「${title}」、23:30 之後開始的方塊 ${e ? e.blocks.length : '量不到'} 塊(前提:7/18、0 塊)` }); continue }
+      const wantLine = flush ? '1 solid' : '0 solid'
+      check(`V13E-${cell}`, near(e.bodyPad, 0) && near(e.bodyHeight, 48 * SLOT) && near(e.scrollHeight, 48 * SLOT, 1) && e.lines.length === 1 && e.lines[0] === wantLine,
+        `7/18 沒有近午夜的短事件:24:00 底下多留 ${f(e.bodyPad)}(規格 0)、格子區高 ${f(e.bodyHeight)} / 捲動高度 ${f(e.scrollHeight)}(規格 48 × 29 = ${48 * SLOT})、`
+        + `最後一格底線 ${e.lines.join(' / ')}(規格 ${wantLine}:${flush ? '貼邊自己收尾' : '外框當那一條'})`)
+    }
+  },
   // ── 星期列樣式(calendar.spec.md「Cell 規則」星期列、calendar-views.spec.md「星期列」【WEEKDAY-HEAD-PLAIN(定)】,user 2026-11-29「圖可以」)──
   //   月(團隊行事曆)、月 + 週數欄(生產排程(週次):欄頭「週」)、週、日各量四格:
   //   WH1 星期列與每一格(含欄頭「週」、週 / 日左上角)底色透明;WH2 字色 = --fg-secondary(週 / 日的日期數字一起;今天的實心底另計)、星期欄頭的字重 500;
@@ -3490,6 +3622,9 @@ const REMOUNT_WITHOUT_RESIZE_OBSERVER = async () => {
   for (let i = 0; i < 5; i++) await frame()
 }
 /** viewShell 的格名(四種檢視 × 擺法 × 密度);mode 不給 = 兩種擺法都要 */
+/** midnight 的格名(週 / 日 × 擺法 × 密度);V13E 只有 day */
+const MIDNIGHT_CELLS = (prefix, { views = ['week', 'day'], modes = ['framed', 'flush'] } = {}) =>
+  views.flatMap((view) => modes.flatMap((mode) => ['md', 'lg'].map((density) => `${prefix}-${view}-${mode}-${density}`)))
 const VIEW_SHELL_CELLS = (prefix, mode = null) => ['month', 'week', 'day', 'agenda'].flatMap((view) =>
   (mode ? [mode] : ['framed', 'flush']).flatMap((m) => ['md', 'lg'].map((density) => `${prefix}-${view}-${m}-${density}`)))
 // 每個突變:套在哪個區塊、預期哪幾格紅(其他格紅不算數,也不要求綠)
@@ -3851,6 +3986,7 @@ const MUTANTS = [
   { name: '挑欄位:任務詳情塞回沒挑的地點欄', block: 'detail', expect: ['DT-fields'], fieldsDom: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="title"]'); const extra = f?.cloneNode(true); if (extra) { extra.setAttribute('data-calendar-detail-field', 'location'); f.after(extra) } } },
   { name: '挑欄位:產品的欄位不在同一個 FieldGroup', block: 'detail', expect: ['DT-fields'], fieldsOutside: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="title"]'); const g = f?.parentElement; const l = [...(g?.querySelectorAll('label') ?? [])].find((x) => x.textContent?.trim() === '負責人'); const own = l && [...g.children].find((c) => c.contains(l)); if (own) g.parentElement.appendChild(own) } },
   { name: '詳情寬回到 432(2026-12-08 起訖拆兩列之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 432px !important; }' },
+  { name: '詳情寬回到 Popover 預設 288(2026-12-09 DT-WIDTH-360 之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 288px !important; }' },
   // 週 / 日 / 議程(views 區塊,2026-11-28;每一格一個突變,必須讓那一格紅)
   // VT:標題改回 TITLE-MONTH 以前的寫法(模擬元件畫出來的字)
   { name: '週 / 議程標題改回起訖日期區間(TITLE-MONTH 以前)', block: 'views', expect: ['VT1', 'VT3'], dom: () => { const h = document.querySelector('[data-calendar-toolbar] h2'); if (h && /^2026年7月$/u.test(h.textContent.trim())) h.textContent = '2026/7/12至2026/7/18' } },
@@ -3871,6 +4007,18 @@ const MUTANTS = [
   // 2026-11-29(R154-CAL):時間欄 8、方塊下縫、星期列置中、議程框跟著內容長 —— 每一格一個突變
   { name: '時間欄三塊改回左右 4(2026-11-29 前)', block: 'views', expect: ['V1', 'V9'],
     css: '[role="grid"][data-calendar-view] [role="rowheader"], [role="grid"][data-calendar-view] > [role="row"]:first-child > :first-child { padding-inline: 4px !important; }' },
+  // 2026-12-09(BL-356 同包):刻度字壓在整點線上【HOUR-LABEL-ON-LINE(定)】—— 改回改前的位置、0 時寫回字,各一個
+  { name: '刻度字改回整點線下 4、24 高的框置中(2026-12-09 前)', block: 'views', expect: ['V14'],
+    css: '[role="grid"][data-calendar-view] [data-radix-scroll-area-viewport] [role="rowheader"] > span[aria-hidden]:not(.invisible) { top: 4px !important; translate: none !important; }' },
+  { name: '0 時寫回刻度字(2026-12-09 前)', block: 'views', expect: ['V14', 'V9'],
+    dom: () => {
+      const heads = [...document.querySelectorAll('[role="grid"][data-calendar-view] [data-radix-scroll-area-viewport] [role="rowheader"]')]
+      const label = heads[2]?.querySelector(':scope > span[aria-hidden]:not(.invisible)')
+      if (!label) return
+      const zero = label.cloneNode(true)
+      zero.textContent = '上午12時'
+      heads[0].prepend(zero)
+    } },
   { name: '事件方塊下緣貼線(高多 1,2026-11-29 前)', block: 'views', expect: ['V2'],
     css: '[data-calendar-view] [data-calendar-covers][data-calendar-start]:not([data-calendar-more-day]) { box-sizing: content-box !important; padding-bottom: 1px !important; }' },
   { name: '一行事件的字列比方塊高(字列 30 放進 24 的半小時方塊,字偏下)', block: 'views', expect: ['V2c'],
@@ -3892,6 +4040,19 @@ const MUTANTS = [
   { name: '沒有頁首的範例外層改回手寫 p-loose(頂 loose)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12P'), css: '[data-layout-body]:has([data-calendar-toolbar]) { padding: var(--layout-space-loose) !important; }' },
   // V12P 對照組:外層拿掉容器宣告、照舊手寫頂 tight(值對、但不是容器自判 —— 下一個人換了第一個東西就會漂)→ 16 格全紅
   { name: '沒有頁首的範例外層沒宣告 data-layout-body(手寫頂 tight)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12P'), dom: () => { const c = document.querySelector('[data-calendar-toolbar]')?.parentElement?.parentElement; if (c) { c.removeAttribute('data-layout-body'); c.style.paddingTop = 'var(--layout-space-tight)' } } },
+  // 近午夜的短事件(midnight 區塊,【MIDNIGHT-EXTEND(定)】,2026-12-09 BL-356):每條各一個;格子區 = 第 48 格那一列(display:contents)的父層
+  { name: '近午夜的方塊壓回 24:00(2026-12-09 前:字被裁掉)', block: 'midnight', expect: MIDNIGHT_CELLS('V13A'),
+    lateDom: () => { for (const el of document.querySelectorAll('[data-calendar-covers][data-calendar-end]')) { const s = Number(el.dataset.calendarStart), e = Number(el.dataset.calendarEnd); if (e > 1440) el.style.height = `${(1440 - s) * 29 / 30 - 4}px` } } },
+  { name: '24:00 底下沒多留(畫過 24:00 的方塊掛在捲動內容外)', block: 'midnight', expect: MIDNIGHT_CELLS('V13B'),
+    css: 'div:has(> [role="row"] > [data-calendar-slot]) { padding-bottom: 0 !important; }' },
+  { name: '24:00 底下固定留一格 29(user 沒選的那一種:沒有超出也留)', block: 'midnight', expect: [...MIDNIGHT_CELLS('V13B'), ...MIDNIGHT_CELLS('V13E', { views: ['day'] })],
+    css: 'div:has(> [role="row"] > [data-calendar-slot]) { padding-bottom: 29px !important; }' },
+  { name: '有外框時有超出也不畫 24:00 線', block: 'midnight', expect: MIDNIGHT_CELLS('V13C', { modes: ['framed'] }),
+    css: '[data-calendar-view][data-layout-region="bounded"] [data-calendar-slot$="|47"] { border-bottom-width: 0 !important; }' },
+  { name: '沒超出時有外框也畫 24:00 線(外框上面多一條)', block: 'midnight', expect: MIDNIGHT_CELLS('V13E', { views: ['day'], modes: ['framed'] }),
+    css: '[data-calendar-view][data-layout-region="bounded"] [data-calendar-slot$="|47"] { border-bottom: 1px solid currentColor !important; }' },
+  { name: '有超出時方塊照舊把外框當 24:00 線(結束在 24:00 的那一塊多 1)', block: 'midnight', expect: MIDNIGHT_CELLS('V13A', { views: ['week'], modes: ['framed'] }),
+    lateDom: () => { if (!document.querySelector('[data-calendar-view][data-layout-region="bounded"]')) return; for (const el of document.querySelectorAll('[data-calendar-covers][data-calendar-end="1440"]')) el.style.height = `${el.getBoundingClientRect().height + 1}px` } },
   // 2026-11-29 星期列樣式【WEEKDAY-HEAD-PLAIN(定)】:四件各一個對照組(底色、字色、字重、直線),橫線兩條各一個;每個對照組四個檢視都要紅(全天列底線只在週 / 日)
   { name: '星期列放回淡灰底(--muted,2026-11-29 前)', block: 'weekdayHead', expect: ['WH1-month', 'WH1-weeknum', 'WH1-week', 'WH1-day'],
     css: '[role="grid"] > [role="row"]:first-child { background-color: var(--muted) !important; }' },

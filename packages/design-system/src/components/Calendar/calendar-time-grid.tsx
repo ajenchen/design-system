@@ -19,9 +19,11 @@ import {
   CALENDAR_SLOTS_PER_DAY,
   CALENDAR_TIME_EVENT_MIN_MINUTES,
   calendarMoreBlockWidth,
+  calendarPastMidnightPx,
   calendarTimeBlockBox,
 } from './calendar-geometry'
 import {
+  CALENDAR_DAY_MINUTES,
   layoutDay,
   layoutMonth,
   layoutTimeDay,
@@ -41,7 +43,7 @@ import type { CalendarEvent, CalendarLabels } from './calendar-props'
  * - components: [ScrollArea(時間格捲動區), Skeleton(載入中), Popover(「+N」清單,經 ./calendar-more-list.tsx)]
  * - tokens: --tag-height-md(全天列列高), --divider(格線), --info(今天 / 現在時間線), --fg-secondary(星期列與時間欄的字),
  *   --calendar-gap / --calendar-text-inset / --calendar-time-inset-x / --calendar-now-line-w(calendar-geometry.ts 元件內變數)
- * - 幾何: ./calendar-geometry.ts(格高 29、每分鐘幾 px、全天列上限、「+N」方塊寬、方塊上緣與高 calendarTimeBlockBox)
+ * - 幾何: ./calendar-geometry.ts(格高 29、每分鐘幾 px、全天列上限、「+N」方塊寬、方塊上緣與高 calendarTimeBlockBox、24:00 底下多留 calendarPastMidnightPx)
  * - 版面: ./calendar-layout.ts layoutTimeDay(每一天一欄)/ layoutMonth(全天列)/ layoutDay(「+N」清單)
  * - spec refs: calendar-views.spec.md「週 / 日檢視」「時間欄」「星期列」「事件方塊」「重疊與「+N」」「現在時間線」「鍵盤」;
  *   keyboard-model-canonical.md「進格用什麼鍵」
@@ -140,7 +142,8 @@ export function TimeGridView({
     return new Intl.DateTimeFormat(locale, options)
   }, [locale, eventTimeFormat.hour12, eventTimeFormat.hourCycle])
   const hourLabels = React.useMemo(() => Array.from({ length: 24 }, (_, hour) => hourFormat.format(new Date(2026, 0, 1, hour))), [hourFormat])
-  const sizerTexts = React.useMemo(() => [...new Set([...hourLabels, labels.allDay])], [hourLabels, labels.allDay])
+  // 最寬字只算看得見的刻度字:0 時不寫字【HOUR-LABEL-ON-LINE(定)】
+  const sizerTexts = React.useMemo(() => [...new Set([...hourLabels.slice(1), labels.allDay])], [hourLabels, labels.allDay])
   const slotStart = (day: Date, slot: number) =>
     new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(slot / 2), (slot % 2) * CALENDAR_SLOT_MINUTES)
 
@@ -188,6 +191,13 @@ export function TimeGridView({
       rangeLastDay: rangeLast,
     })),
     [days, events, locale, column, moreWidth, rangeFirst, rangeLast],
+  )
+  // 24:00 底下多留多高【MIDNIGHT-EXTEND(定)】:23:30 之後開始的短事件撐到 30 分、畫過 24:00(layoutTimeDay 不壓回)——
+  // 看得見的日子裡最晚那一塊超出多少就留多少(算式住 calendar-geometry.ts calendarPastMidnightPx;載入中不畫方塊 = 0)。
+  // 有超出時 24:00 那條線照畫(最後一格的底線,有外框也畫),外框不再是那一條(calendarTimeBlockBox 的最後一個參數)。
+  const pastMidnightPx = React.useMemo(
+    () => (loading ? 0 : calendarPastMidnightPx(dayLayouts.flatMap((layout) => [...layout.pieces, ...layout.more].map((block) => block.endMinute)))),
+    [dayLayouts, loading],
   )
   const barEvents = React.useMemo(() => events.filter((entry) => entry.kind === 'bar'), [events])
   const allDayLayout = React.useMemo(
@@ -521,25 +531,30 @@ export function TimeGridView({
         })}
       </div>
 
-      {/* 時間格:48 格半小時、格高 29 = 2 + 事件列 24 + 2 + 格線 1(一小時 58)【SLOT-29(定)】;整點實線、半點同色虛線(研究 Q6 乙)【AI 推導】;只有這一塊捲(D23) */}
+      {/* 時間格:48 格半小時、格高 29 = 2 + 事件列 24 + 2 + 格線 1(一小時 58)【SLOT-29(定)】;整點實線、半點同色虛線(研究 Q6 乙)【AI 推導】;只有這一塊捲(D23);
+          有方塊畫過 24:00 時底下多留那一段(pastMidnightPx)、24:00 線照畫【MIDNIGHT-EXTEND(定)】 */}
       <ScrollArea ref={scrollRef} fillX viewportTabIndex={null} className="flex-1 min-h-0">
         <div
           ref={bodyRef}
           className="grid text-body"
-          style={{ gridTemplateColumns, gridTemplateRows: `repeat(${CALENDAR_SLOTS_PER_DAY}, ${CALENDAR_SLOT_HEIGHT_PX}px)` }}
+          style={{ gridTemplateColumns, gridTemplateRows: `repeat(${CALENDAR_SLOTS_PER_DAY}, ${CALENDAR_SLOT_HEIGHT_PX}px)`, paddingBottom: pastMidnightPx }}
         >
           {Array.from({ length: CALENDAR_SLOTS_PER_DAY }, (_, slot) => {
             const hourLine = slot % 2 === 1
             const lastRow = slot === CALENDAR_SLOTS_PER_DAY - 1
             return (
               <div key={slot} role="row" style={{ display: 'contents' }}>
-                {/* 時間欄:刻度只寫整點、靠右、左右各 8(格子內距 4 + 字的內距 4)、整點線下 4、24 高的框裡置中、不截斷;讀屏名稱 = 這一格的開始時刻 */}
+                {/* 時間欄:刻度只寫整點、靠右、左右各 8(格子內距 4 + 字的內距 4)、不截斷;讀屏名稱 = 這一格的開始時刻。
+                    字的中心壓在整點線上【HOUR-LABEL-ON-LINE(定)】:整點線 = 上一格的底線(畫在那一格底部裡面),24 高的框往上移半個框、再往上半條線;
+                    0 時不寫字(那條線就是捲動區頂,字會被切掉一半) */}
                 <div
                   role="rowheader"
                   aria-label={timeFormat.format(slotStart(days[0] ?? new Date(todayMs), slot))}
-                  className="flex flex-col items-end px-[var(--calendar-text-inset)] pt-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary"
+                  className="flex flex-col items-end px-[var(--calendar-text-inset)] border-r border-divider text-body font-normal text-fg-secondary"
                 >
-                  {slot % 2 === 0 && <span aria-hidden className="flex items-center h-[var(--tag-height-md)] whitespace-nowrap">{hourLabels[slot / 2]}</span>}
+                  {slot % 2 === 0 && slot > 0 && (
+                    <span aria-hidden className="relative top-[calc(var(--calendar-grid-line)/-2)] flex items-center h-[var(--tag-height-md)] -translate-y-1/2 whitespace-nowrap">{hourLabels[slot / 2]}</span>
+                  )}
                   {slot === 0 && <TimeColumnSizer texts={sizerTexts} />}
                 </div>
                 {days.map((day, col) => {
@@ -551,7 +566,7 @@ export function TimeGridView({
                   const isToday = iso === todayIso
                   const date = slotStart(day, slot)
                   // 一塊的上緣與高:四邊各離線 2【SLOT-29(定)】(calendar-views.spec.md「事件方塊」位置;算式只住 calendar-geometry.ts calendarTimeBlockBox)
-                  const box = (start: number, end: number) => calendarTimeBlockBox(start, end, from, framed)
+                  const box = (start: number, end: number) => calendarTimeBlockBox(start, end, from, framed && pastMidnightPx === 0)
                   return (
                     <div
                       key={iso}
@@ -561,7 +576,7 @@ export function TimeGridView({
                       className={cn(
                         'relative min-w-0 border-b border-r border-divider last:border-r-0 focus-visible:focus-ring-inset',
                         !hourLine && '[border-bottom-style:dashed]',
-                        framed && lastRow && 'border-b-0',
+                        framed && lastRow && pastMidnightPx === 0 && 'border-b-0',
                         onDateActivate && 'cursor-pointer',
                       )}
                     >
@@ -589,7 +604,8 @@ export function TimeGridView({
                                   width: `calc(${area} / ${piece.lanes} - 2 * var(--calendar-time-inset-x))`,
                                 },
                               },
-                              lines: minutes >= 2 * CALENDAR_SLOT_MINUTES ? 2 : minutes >= CALENDAR_SLOT_MINUTES ? 1 : 0,
+                              // 每一塊至少一行【SHORT-30(定)】:不到 30 分的已在版面撐成 30 分(CALENDAR_TIME_EVENT_MIN_MINUTES)
+                              lines: minutes >= 2 * CALENDAR_SLOT_MINUTES ? 2 : 1,
                               startText: timeFormat.format(piece.entry.start),
                               rangeText,
                             }}
@@ -604,7 +620,8 @@ export function TimeGridView({
                       })}
                       {mores.map((more) => {
                         const startDate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, more.startMinute)
-                        const endDate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, more.endMinute)
+                        // 名稱寫這一天裡的時段:畫過 24:00 的那一段(撐到最短長度)寫到 24:00 為止,不寫成隔天的時刻
+                        const endDate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, Math.min(more.endMinute, CALENDAR_DAY_MINUTES))
                         // 清單開在哪一組:那一天 + 那一組的開始時刻(同一天兩組「+N」各自一個)
                         const key = `${iso}T${format(startDate, 'HH:mm')}`
                         return (
