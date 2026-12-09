@@ -116,6 +116,40 @@ test('visual hover has no fixed sleep: settle is required, runs before the point
   )
 })
 
+// 檢視頁同機量測的狀態圖(BL-329):執行端另收 click / focus;場景清單仍只收 hover(上一題)
+test('review-page states: click and keyboard focus go through real input and fail closed otherwise', async (t) => {
+  const browser = await launchBrowser()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const settle = async () => ({ settled: true })
+  assert.throws(() => normalizeVisualInteraction({ action: 'focus', selector: 'section' }), /must be exactly "hover"/)
+
+  // click:真實點擊、目標收到受信任的 click,點完的反應(打開詳情)在 settle 之後就在畫面上
+  await page.setContent('<button data-click-target onclick="this.nextElementSibling.hidden = false">開詳情</button><div data-detail hidden>詳情</div>')
+  const clicked = await executeVisualInteraction(page, { action: 'click', selector: '[data-click-target]' }, { settle })
+  assert.deepEqual([clicked.action, clicked.clickVerified, clicked.verification, clicked.settled], ['click', true, 'trusted-click-on-target', { settled: true }])
+  assert.equal(await page.locator('[data-detail]').isVisible(), true)
+  // 被蓋住的目標:Playwright 不會點到別人身上 → 契約錯誤(不拿蓋在上面那一層的反應當成點了目標)
+  await page.setContent('<button data-click-target style="position:absolute;left:10px;top:10px">開</button><div style="position:fixed;inset:0;background:#fff"></div>')
+  await assert.rejects(executeVisualInteraction(page, { action: 'click', selector: '[data-click-target]' }, { settle, timeoutMs: 500 }), /click failed/)
+
+  // focus:從容器前面按一次 Tab → 容器裡第一個 Tab 停得到的(跳過不可聚焦的字、停用的鈕),而且是鍵盤焦點;暫時錨點不留在頁上
+  await page.setContent('<button>前一區</button><section data-root><p>說明</p><button disabled>停用</button><button>第一顆</button><button>第二顆</button></section>')
+  const focused = await executeVisualInteraction(page, { action: 'focus', selector: '[data-root]' }, { settle })
+  assert.deepEqual([focused.action, focused.focusVerified, focused.verification, focused.focused], ['focus', true, 'keyboard-tab-focus-visible', '第一顆'])
+  assert.deepEqual(await page.evaluate(() => [document.activeElement.textContent, document.activeElement.matches(':focus-visible')]), ['第一顆', true])
+  assert.equal(await page.locator('[data-visual-focus-sentinel]').count(), 0)
+  // 容器裡沒有 Tab 停得到的 → 契約錯誤
+  await page.setContent('<section data-root><p>只有字</p><button disabled>停用</button></section>')
+  await assert.rejects(executeVisualInteraction(page, { action: 'focus', selector: '[data-root]' }, { settle }), /no keyboard-focusable element/)
+  // 證明在 settle 之後讀:settle 期間焦點被搬出容器(拍照那一刻已不在範例裡)→ 必須紅
+  await page.setContent('<section data-root><button>第一顆</button></section><button id="outside">外面</button>')
+  await assert.rejects(
+    executeVisualInteraction(page, { action: 'focus', selector: '[data-root]' }, { settle: (p) => p.evaluate(() => document.getElementById('outside').focus()) }),
+    /did not leave a visible keyboard focus/,
+  )
+})
+
 test('Storybook render health rejects empty canvases and critical asset failures', async (t) => {
   const browser = await launchBrowser()
   t.after(() => browser.close())

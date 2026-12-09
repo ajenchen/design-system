@@ -14,9 +14,15 @@
 //
 // 量不到(說明模組載不進來、頁上沒有 React)→ roots = null 並寫原因;判定端把 null 當「量不到元件框」,不當成沒變。
 // 這是 page.evaluate 的函式本體:不准引用模組裡的其他東西(Playwright 只送函式原始碼進頁面)。
+//
+// mark(點擊 / 聚焦狀態圖用;BL-329):每一塊範例標 data-review-root="<序>",另回每一塊要點的東西與「有沒有 Tab 停得到的東西」。
+// 要點的東西 = 範例裡看得見、沒停用、中心在視窗裡的可點元素(按鈕、分頁、選項、勾選、開合鈕 …;離開頁面的連結不點),
+// 同一「種」只點第一個(種 = 標籤 + role + 會不會開浮層 / 開合 + type + data-* 屬性名,不看字 —— 行事曆三十個事件方塊是同一種),
+// 會開浮層 / 開合的排前面,其餘照文件順序;每塊最多 maxClicksPerRoot 種、整張最多 maxClicks 種。被選中的標 data-review-click="r<塊>-<種的雜湊>",
+// 同一份建置重開同一則 story 再跑一次 = 同一組標記(呼叫端每點一個都重開,點完的狀態不帶到下一個);改前改後兩份建置照這個鍵配對。
 
-/** 頁面裡跑(async):回 { roots: [{ x, y, w, h, tag }] | null, docText, problem? }。docChunks = 說明版面模組 chunk 的網址(絕對)。 */
-export const EXAMPLE_ROOTS_PROBE = async ({ docChunks }) => {
+/** 頁面裡跑(async):回 { roots: [{ x, y, w, h, tag }] | null, docText, problem?, targets?(mark 時)}。docChunks = 說明版面模組 chunk 的網址(絕對)。 */
+export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPerRoot = 6, maxClicks = 12, maxFocusRoots = 6 }) => {
   if (!Array.isArray(docChunks) || !docChunks.length) return { roots: null, docText: 0, problem: '沒有說明版面模組的 chunk 可以載(建置裡找不到 anatomy-utils / example-captions / tutorial-page)' }
   const doc = new Set()
   for (const url of docChunks) {
@@ -65,12 +71,57 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks }) => {
     return x1 > x0 && y1 > y0 ? { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1) - Math.round(x0), h: Math.round(y1) - Math.round(y0) } : null
   }
   const roots = []
+  const rootEls = []
   const visit = (el) => {
     if (SKIP.has(el.tagName) || hidden(el)) return
-    if (!hasDoc(el)) { const box = boxOf(el); if (box) roots.push({ ...box, tag: el.tagName.toLowerCase() }); return }
+    if (!hasDoc(el)) { const box = boxOf(el); if (box) { roots.push({ ...box, tag: el.tagName.toLowerCase() }); rootEls.push(el) } return }
     for (const child of el.children) visit(child)
   }
   for (const child of document.body.children) visit(child)
   if (!reactSeen && !roots.length) return { roots: null, docText, problem: '頁上找不到 React 渲染的內容' }
-  return { roots, docText }
+  if (!mark) return { roots, docText }
+
+  for (const n of document.querySelectorAll('[data-review-root], [data-review-click]')) { n.removeAttribute('data-review-root'); n.removeAttribute('data-review-click') }
+  const CLICKABLE = 'button, summary, input[type="checkbox"], input[type="radio"], a[href^="#"], [role="button"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"], [role="treeitem"], [role="combobox"], [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded]'
+  const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable="true"], [contenteditable=""]'
+  // 會隨狀態出現 / 消失的 data-* 名(開著、選中、滑過、聚焦 …)不算種類,不然同一種東西在改前改後會變成兩種
+  const VOLATILE = /^data-(state|highlighted|focus|pointer|selected|disabled|active|pressed|hover|open|checked|review)/
+  const off = (n) => n.matches(':disabled') || Boolean(n.closest('[aria-disabled="true"], [inert], fieldset:disabled'))
+  const inView = (n) => {
+    if (hidden(n)) return false
+    const b = n.getBoundingClientRect()
+    if (b.width <= 1 || b.height <= 1) return false
+    const cx = b.left + b.width / 2
+    const cy = b.top + b.height / 2
+    return cx >= 0 && cy >= 0 && cx < innerWidth && cy < innerHeight
+  }
+  const hash = (text) => { let h = 0x811c9dc5; for (const ch of text) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0 } return h.toString(16).padStart(8, '0') }
+  const kindOf = (n) => [n.tagName.toLowerCase(), n.getAttribute('role') ?? '', n.matches('[aria-haspopup]:not([aria-haspopup="false"])') ? 'popup' : '', n.hasAttribute('aria-expanded') ? 'expand' : '', n.getAttribute('type') ?? '',
+    ...[...n.attributes].map((a) => a.name).filter((a) => a.startsWith('data-') && !VOLATILE.test(a)).sort()].join('|')
+  const opens = (n) => n.matches('[aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded], [aria-controls]')
+  const nameOf = (n) => (n.getAttribute('aria-label') || n.textContent || n.getAttribute('title') || n.tagName.toLowerCase()).replace(/\s+/g, ' ').trim().slice(0, 40)
+  const targets = []
+  let clicks = 0
+  rootEls.forEach((el, i) => {
+    el.setAttribute('data-review-root', String(i))
+    const within = (selector) => [...(el.matches(selector) ? [el] : []), ...el.querySelectorAll(selector)]
+    const focusable = i < maxFocusRoots && within(FOCUSABLE).some((n) => n.tabIndex >= 0 && !off(n) && n.getClientRects().length && !hidden(n))
+    const firstOfKind = new Map()
+    for (const n of within(CLICKABLE)) {
+      if (off(n) || !inView(n) || n.matches('input[type="file"]') || n.closest('a[href]:not([href^="#"])')) continue
+      const kind = kindOf(n)
+      if (!firstOfKind.has(kind)) firstOfKind.set(kind, n)
+    }
+    const chosen = [...firstOfKind].map(([kind, n], order) => ({ kind, n, order })).sort((a, b) => Number(opens(b.n)) - Number(opens(a.n)) || a.order - b.order)
+    const list = []
+    for (const { kind, n } of chosen.slice(0, maxClicksPerRoot)) {
+      if (clicks >= maxClicks) break
+      const key = `r${i}-${hash(kind)}`
+      n.setAttribute('data-review-click', key)
+      list.push({ key, label: nameOf(n), kind })
+      clicks += 1
+    }
+    targets.push({ root: i, focusable, clicks: list })
+  })
+  return { roots, docText, targets }
 }
