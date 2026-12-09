@@ -1,5 +1,6 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @anatomy-exempt: Item Anatomy pattern spec 的教學 story,使用 raw <table> 呈現 token/align/primitive 對照表(類似 Figma inspect)。DataTable 的密度 / row 交互行為不適合純文件靜態對照;此為 pattern 自身 anatomy 檔,屬合理例外。
+// @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#ListBody(「列尾移除後的焦點」的分享對話框:觸發鈕 + 標頭 + 主體 + 「關閉」頁尾照這一則)
 import type { Meta } from '@storybook/react-vite'
 import { useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
@@ -34,6 +35,8 @@ import { ItemAvatar, ItemContent, itemPrefixAlignVariants } from '@/design-syste
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { Input } from '@/design-system/components/Input/input'
 import { Empty } from '@/design-system/components/Empty/empty'
+import { Badge } from '@/design-system/components/Badge/badge'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { done, DemoMenu } from '@/design-system/stories-helpers/examples/demo-actions'
@@ -313,9 +316,9 @@ const ListItemPreview = ({ size, startIcon: StartIcon, avatar, label, descriptio
           </p>
         )}
       </div>
-      {/* Suffix: 24px 閾值獨立於 prefix。ChevronRight ≤24px → 永遠 h-[1lh] 對齊 label 第一行 */}
+      {/* 列尾(前往箭頭 = 整列的指示):跟 prefix 同一條線 —— 用同一個 cva、同一條公式(item-anatomy.spec.md「列後面的東西:三個位置」) */}
       {suffix && (
-        <div className="h-[1lh] flex items-center ml-auto shrink-0">
+        <div data-item-slot="row-end" className={cn(alignClass, 'ml-auto')}>
           {suffix}
         </div>
       )}
@@ -934,7 +937,9 @@ const InspectorInner = () => {
             <PropRow label="prefix threshold"><TkVal token="24px" value="prefix > 24px triggers block align" /></PropRow>
             {effectiveHasSuffix && (
               <PropRow label="suffix align">
-                <TkVal token="h-[1lh]" value="永遠對齊第一行 label,跟 prefix 解耦" />
+                {consumer === 'ListItem'
+                  ? <TkVal token={alignContainer} value="列尾(前往箭頭):跟 prefix 同一條線" />
+                  : <TkVal token="= 一行文字高度" value="第一行行尾(tag):對第一行" />}
               </PropRow>
             )}
           </div>
@@ -968,8 +973,8 @@ export const AlignmentThreshold = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="對齊規則 — Prefix 與 Suffix 各自獨立"
-        note={<><strong>Prefix</strong> 對齊容器由 prefix 內容物大小決定:&le; 24px → 一行文字高度(inline); &gt; 24px(avatar + desc)→ label行高 + 2px + desc行高(block,對齊文字塊中心)。 <br /> <strong>Suffix</strong> 永遠用一行文字高度,對齊第一行 label,跟 prefix 解耦。 理由:suffix 內容(Tag、Chevron、時間、計數)是 label 的 metadata,不是整個 item 的。</>}
+        title="對齊規則 — 屬於某一行的對那一行,屬於整列的對 Prefix 那條線"
+        note={<><strong>Prefix</strong> 對齊容器由 prefix 內容物大小決定:&le; 24px → 一行文字高度(inline); &gt; 24px(avatar + desc)→ label行高 + 2px + desc行高(block,對齊文字塊中心)。 <br /> <strong>字後面的東西</strong>分三個位置:名字後面與行尾(Tag、時間、未讀數)對自己那一行;列尾(×、⋯、開關、箭頭)跟 prefix 同一條線。放哪個位置見下方「列後面的三個位置」。</>}
       />
       {/* 並排兩個有標題的區段放在規則之後(不在規則的範例區裡):規則說明 → 區段小標 = 規則 ↔ 規則 = loose × 2(TutorialPage 的間距),
           小標離上方的規則說明比離自己的內容(loose)遠,看得出屬於下面(A42【AI 推導】,依 user 2026-10-27「Q2照你建議」的同一理由推;
@@ -1011,7 +1016,7 @@ export const AlignmentThreshold = {
                   </div>
                 </div>
               </div>
-              <span className="text-caption text-fg-muted">prefix center = label 第一行垂直中心，suffix 使用相同的 一行文字高度</span>
+              <span className="text-caption text-fg-muted">prefix center = label 第一行垂直中心；行尾與列尾都在第一行,同一條線</span>
             </div>
 
             {/* Live example */}
@@ -1053,28 +1058,28 @@ export const AlignmentThreshold = {
                   <span className="text-caption font-mono text-fg-secondary">description</span>
                 </div>
                 {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <div className="flex items-start justify-center shrink-0 pt-3"
+                <div className="flex items-center justify-center shrink-0"
                   style={{ width: 72, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>suffix</span>
-                    <span className="text-footnote font-mono font-semibold" style={{ color: Z.suffix.text }}>一行文字高度</span>
-                    <span className="text-footnote font-mono text-fg-secondary">對齊第一行 label</span>
+                  <div className="flex flex-col items-center gap-0.5">
+                    <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>列尾</span>
+                    <span className="text-footnote font-mono font-semibold" style={{ color: Z.suffix.text }}>同 prefix 的高度</span>
+                    <span className="text-footnote font-mono text-fg-secondary">同一條線</span>
                   </div>
                 </div>
               </div>
               <span className="text-caption text-fg-muted">
                 prefix center = label + description 文字塊中心(block);
-                <strong>suffix 永遠對齊第一行 label,跟 prefix 解耦</strong>
+                <strong>列尾跟 prefix 同一條線,行尾對自己那一行</strong>
               </span>
             </div>
 
-            {/* Live example */}
+            {/* Live example:列尾的前往箭頭跟頭像同一條線(同一個對齊容器) */}
             <MenuFrame width={360}>
-              <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc("Alice Chen", 64), alt: "Alice", color: "indigo" as const, hoverCard: personHover("Alice Chen", "Design team lead") }} description="Design team lead">
+              <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc("Alice Chen", 64), alt: "Alice", color: "indigo" as const, hoverCard: personHover("Alice Chen", "Design team lead") }} description="Design team lead" endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
                 Alice Chen
               </MenuItem>
-              <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc("Bob Wang", 64), alt: "Bob", color: "yellow" as const, hoverCard: personHover("Bob Wang", "Backend engineer") }} description="Backend engineer">
+              <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc("Bob Wang", 64), alt: "Bob", color: "yellow" as const, hoverCard: personHover("Bob Wang", "Backend engineer") }} description="Backend engineer" endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
                 Bob Wang
               </MenuItem>
             </MenuFrame>
@@ -1109,18 +1114,28 @@ export const AlignmentThreshold = {
                 <Td>強制 inline(prefix 上限 24px)</Td>
               </tr>
               <tr>
-                <Td><strong>Suffix</strong></Td>
-                <Td>所有情況</Td>
+                <Td><strong>名字後面</strong></Td>
+                <Td>緊接名字、同一行</Td>
                 <Td mono>一行文字高度</Td>
-                <Td>第一行 label 垂直中心(跟 prefix 解耦)</Td>
+                <Td>名字那一行</Td>
+              </tr>
+              <tr>
+                <Td><strong>行尾</strong></Td>
+                <Td>某一行的最右邊(第一行 / 第二行)</Td>
+                <Td mono>那一行的文字高度</Td>
+                <Td>那一行</Td>
+              </tr>
+              <tr>
+                <Td><strong>列尾</strong></Td>
+                <Td>整列的最右邊</Td>
+                <Td mono>同這一列 prefix 的對齊容器</Td>
+                <Td>跟 prefix 同一條線</Td>
               </tr>
             </tbody>
           </table>
         </div>
         <p className="text-caption text-fg-muted max-w-[720px]">
-          ※ Suffix 不跟 prefix 同步是有意的設計:suffix 是 label 的 metadata
-          (Tag / Chevron / 時間 / 計數),不是整個 item 的。對齊 label 第一行讓使用者
-          眼睛從 label 自然往右掃到 suffix,不被打斷。
+          ※ 對齊由 DS 固定,產品只選位置與內容。大 prefix + 說明的列,行尾和列尾的基準不同,不同時出現。
         </p>
       </TutorialRule>
     </TutorialPage>
@@ -1470,7 +1485,7 @@ export const InlineActionHoverState = {
   name: '行內動作懸停狀態',
   tags: ['test-only'],
   render: () => (
-    // 列尾動作住 ItemSuffix(h-[1lh]),對齊標題第一行 —— 不是整塊「標題 + 說明」的中間(item-anatomy.spec.md「Suffix 一律 `h-[1lh]` inline 對齊第一行 label」);
+    // 列尾動作住 ItemSuffix,對齊標題第一行 —— 不是整塊「標題 + 說明」的中間(item-anatomy.spec.md「列後面的東西:三個位置」:沒有大前綴的列,列尾對第一行);
     // 容器設 text-body 讓 1lh = 標題那一行的行高(2026-10-27 前這列是 items-center,⋮ 比標題中線低約 8px)
     <div className="flex w-[360px] items-start gap-3 rounded-md border border-divider bg-surface px-3 py-2 text-body">
       <div className="min-w-0 flex-1">
@@ -1689,19 +1704,28 @@ export const IconActionPrimitiveDecision = {
    7. 列尾移除後的焦點(產品自組清單;item-anatomy.spec.md「頁面列表（閱讀式列，以 slot 零件組）」表的「列尾移除」列)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const PROJECT_MEMBERS: { id: string; name: DemoPersonName; role: string; email: string }[] = [
+type ProjectMember = { id: string; name: DemoPersonName; role: string; email: string; external?: boolean; note?: string }
+const PROJECT_MEMBERS: ProjectMember[] = [
   { id: 'ada', name: 'Ada Chen', role: '設計主管', email: 'ada.chen@acme.com' },
   { id: 'bob', name: 'Bob Wang', role: '後端工程師', email: 'bob.wang@acme.com' },
-  { id: 'carol', name: 'Carol Lee', role: '產品經理', email: 'carol.lee@acme.com' },
+  // 外部協作者:名字後面一枚「外部」標籤;說明較長、換成兩行(頭像與 × 仍留在前兩行中間)
+  { id: 'carol', name: 'Carol Lee', role: '品牌顧問', email: 'carol.lee@northwind.studio', external: true, note: '存取權限到 2026-12-31 為止,到期後自動移出這個專案' },
   { id: 'dave', name: 'Dave Lin', role: 'QA 工程師', email: 'dave.lin@acme.com' },
 ]
 
-/** 專案設定頁的「成員」區:上方是邀請欄位(清單清空時焦點回這裡),下方是成員清單,每一列列尾一顆移除鈕 */
-function ProjectMemberList() {
-  const [members, setMembers] = useState(PROJECT_MEMBERS)
+/**
+ * 分享對話框裡「已加入的人」:上方是邀請欄位(清單清空時焦點回這裡),下方每一列 = 大頭像 + 名字(名字後面可帶「外部」標籤)+ 說明 + 列尾一顆移除鈕。
+ * - 清單會增減 → 對話框用預設的撐滿高度(dialog.spec.md「高度軸」):移除一列,對話框不跳高。
+ * - 清單不加外框、列左右內距 0:這些列不能點、滑過不變色,左右留白歸對話框主體(item-anatomy.spec.md「頁面列表」padding-x;
+ *   overlay-surface.spec.md「誰負責左右 gutter」)。
+ * - 清空後的空狀態在邀請欄下面**靠上**(`placement="page"`):那一塊的上緣是邀請欄、不是對話框的邊(empty.spec.md「垂直定位」判準)。
+ * 頁面上的成員管理(要排序、篩選、批次操作)用表格:DataTable「自動行高 × 整列置中:專案成員」。
+ */
+function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMBERS }: { defaultOpen?: boolean; initialMembers?: ProjectMember[] }) {
+  const [members, setMembers] = useState(initialMembers)
   const listRef = useRef<HTMLUListElement>(null)
   const inviteRef = useRef<HTMLInputElement>(null)
-  const remove = (event: MouseEvent<HTMLButtonElement>, member: (typeof PROJECT_MEMBERS)[number]) => {
+  const remove = (event: MouseEvent<HTMLButtonElement>, member: ProjectMember) => {
     // 更新資料之前呼叫:焦點接到下一列的 × → 上一列的 × → 清單清空回邀請欄位;焦點不在清單裡就不動
     // (ds-canonical/references/keyboard-model-canonical.md「鍵盤移除接力」)
     focusAfterCollectionRemoval(listRef.current, { removed: event.currentTarget, fallback: inviteRef.current })
@@ -1709,32 +1733,54 @@ function ProjectMemberList() {
     done(`已將 ${member.name} 移出「官網改版」專案`, 'neutral')()
   }
   return (
-    <div className="flex max-w-xl flex-col gap-[var(--layout-space-tight)]">
-      <div className="flex gap-[var(--layout-space-tight)]">
-        <Input ref={inviteRef} type="email" aria-label="以 Email 邀請成員" placeholder="輸入同事的 Email 邀請加入專案" />
-        <Button variant="tertiary" onClick={done('已寄出邀請')}>邀請</Button>
-      </div>
-      {members.length > 0 ? (
-        <ul ref={listRef} aria-label="「官網改版」專案成員" className="flex flex-col rounded-md border border-border bg-surface">
-          {/* 列的 key 用資料 id(用索引當 key,移除前面的列後焦點會停在另一筆資料的 × 上 —— keyboard-model-canonical.md「鍵盤移除接力」) */}
-          {members.map((member) => (
-            // 列距照 item-anatomy.spec.md「頁面列表(閱讀式列,以 slot 零件組)」:py 12 / px 16 / prefix ↔ content 12;
-            // 32px 頭像(mode="block")對齊名字 + 職稱兩行字整塊的中心:ItemAvatar 看後面 ItemContent 的說明自動選公式(spec「24px 閾值對齊規則」)
-            <li key={member.id} className="flex items-start gap-3 px-4 py-3">
-              <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} hoverCard={personHover(member.name, member.role)} />
-              <ItemContent className="flex-1" label={member.name} description={`${member.role} · ${member.email}`} />
-              <ItemSuffix>
-                <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={`移除 ${member.name}`} data-collection-remove onClick={(event) => remove(event, member)} />
-              </ItemSuffix>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        // 待 user —— 清單清空後的 Empty 屬「有框、高度跟著內容走」還是無框區段、上下怎麼擺未定(empty.spec.md「垂直定位」有框那一列;
-        // 2026-12-09 BL-357 規格核對 S1 列為待 user)。C.8 不判這裡:Empty 不是外層的第一個子元素
-        <Empty title="專案還沒有其他成員" description="在上方輸入同事的 Email 邀請加入。" />
-      )}
-    </div>
+    <Dialog defaultOpen={defaultOpen}>
+      <DialogTrigger asChild>
+        <Button variant="tertiary">分享「官網改版」</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>分享「官網改版」</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <div className="flex flex-col gap-[var(--layout-space-tight)]">
+            <div className="flex gap-[var(--layout-space-tight)]">
+              <Input ref={inviteRef} type="email" aria-label="以 Email 邀請成員" placeholder="輸入同事的 Email 邀請加入專案" />
+              <Button variant="tertiary" onClick={done('已寄出邀請')}>邀請</Button>
+            </div>
+            {members.length > 0 && (
+              <ul ref={listRef} aria-label="已加入「官網改版」的人" className="flex flex-col">
+                {/* 列的 key 用資料 id(用索引當 key,移除前面的列後焦點會停在另一筆資料的 × 上 —— keyboard-model-canonical.md「鍵盤移除接力」) */}
+                {members.map((member) => (
+                  // 列距照 item-anatomy.spec.md「頁面列表(閱讀式列,以 slot 零件組)」:py 12 / prefix ↔ content 12;左右 0(留白歸對話框主體)。
+                  // 三個位置(同檔「列後面的東西:三個位置」):「外部」只有部分列才有、補充名字 → 名字後面;× 是整列的操作 → 列尾,
+                  // 跟 32px 頭像(mode="block")同一條線 = 名字 + 說明第一行的中間(說明兩行的那一列也一樣)
+                  <li key={member.id} className="flex items-start gap-3 py-3">
+                    <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} hoverCard={personHover(member.name, member.role)} />
+                    <ItemContent
+                      className="flex-1"
+                      label={member.name}
+                      labelEndContent={member.external ? <Tag size="sm">外部</Tag> : undefined}
+                      description={[member.role, member.email, member.note].filter(Boolean).join(' · ')}
+                    />
+                    <ItemSuffix>
+                      <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={`移除 ${member.name}`} data-collection-remove onClick={(event) => remove(event, member)} />
+                    </ItemSuffix>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {/* 清空:空狀態那一塊的上緣是邀請欄(別的內容)→ 靠上、上下各 2 × --layout-space-bottom,由 Empty 給(empty.spec.md「垂直定位」無框那一列)。
+              放在上面那層間距容器的外面:邀請欄底 → 空狀態頂只有 Empty 自己的那一段,不再疊一個清單間距 */}
+          {members.length === 0 && <Empty placement="page" title="還沒有其他人加入" description="在上方輸入同事的 Email 邀請加入。" />}
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">關閉</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -1746,9 +1792,150 @@ export const RowRemovalFocus = {
     <TutorialPage>
       <TutorialRule
         title="列尾移除一筆:焦點接到下一列的 ×"
-        note={<>產品自組的閱讀式清單(專案成員、收件人)在列尾放移除鈕時,移除後焦點交給 DS 的 <code className="font-mono">focusAfterCollectionRemoval</code>:<strong>下一列的 × → 上一列的 × → 清單清空回上方的邀請欄位</strong>;焦點不在清單裡(例如正在邀請欄位打字)就不動。用 Tab 走到任一列的 × 按 Enter,焦點留在清單裡、不會掉回頁首。</>}
+        note={<>產品自組的閱讀式清單(分享對話框裡已加入的人、收件人)在列尾放移除鈕時,移除後焦點交給 DS 的 <code className="font-mono">focusAfterCollectionRemoval</code>:<strong>下一列的 × → 上一列的 × → 清單清空回上方的邀請欄位</strong>;焦點不在清單裡(例如正在邀請欄位打字)就不動。打開對話框,用 Tab 走到任一列的 × 按 Enter,焦點留在清單裡。<br />× 是整列的操作,放列尾、跟頭像同一條線;「外部」只補充名字,緊跟在名字後面。全部移除後,空狀態在邀請欄下面靠上(上面是邀請欄,不是對話框的邊,置中會顯得偏下)。頁面上要排序、篩選的成員管理改用表格(DataTable「自動行高 × 整列置中:專案成員」)。</>}
       >
-        <ProjectMemberList />
+        <ShareMembersDialog />
+      </TutorialRule>
+    </TutorialPage>
+  ),
+}
+
+// 只給量測閘與截圖用(test-only,不進文件頁):對話框開著 —— 量「列尾跟頭像同一條線」「名字後面貼著名字」
+export const RowRemovalFocusOpen = {
+  name: '列尾移除後的焦點:開啟狀態',
+  tags: ['test-only'],
+  render: () => <ShareMembersDialog defaultOpen />,
+}
+
+// 只給量測閘與截圖用(test-only):對話框開著、清單已清空 —— 量「空狀態在邀請欄下面靠上」
+export const RowRemovalFocusEmpty = {
+  name: '列尾移除後的焦點:清空',
+  tags: ['test-only'],
+  render: () => <ShareMembersDialog defaultOpen initialMembers={[]} />,
+}
+
+// 只給量測閘用(test-only):MenuItem 的後綴對到哪個位置 —— 大頭像 + 說明的列:只有 tag(第一行行尾)/ 只有箭頭(列尾,跟頭像同一條線)/
+// tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,這一列不放列尾);第四列是小圖示的列,列尾在第一行(menu-item.spec.md「後綴的位置與對齊」)
+export const MenuItemRowEndProbe = {
+  name: 'MenuItem 後綴的位置',
+  tags: ['test-only'],
+  render: () => (
+    <MenuFrame width={360}>
+      <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc('Alice Chen', 64), alt: 'Alice', color: 'indigo' as const }} description="Design team lead" tag={<Tag size="md" color="blue">Pro</Tag>}>
+        Alice Chen
+      </MenuItem>
+      <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc('Bob Wang', 64), alt: 'Bob', color: 'yellow' as const }} description="Backend engineer" endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
+        Bob Wang
+      </MenuItem>
+      <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc('Carol Lee', 64), alt: 'Carol', color: 'green' as const }} description="Brand consultant" tag={<Tag size="md" color="blue">Pro</Tag>} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
+        Carol Lee
+      </MenuItem>
+      <MenuItem role="presentation" size="md" startIcon={Mail} description="每日寄送摘要信件" endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
+        電子郵件通知
+      </MenuItem>
+    </MenuFrame>
+  ),
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   8. 列後面的三個位置(item-anatomy.spec.md「列後面的東西:三個位置」)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const CONVERSATIONS: { id: string; name: DemoPersonName; preview: string; time: string; unread: number; external?: boolean }[] = [
+  { id: 'ada', name: 'Ada Chen', preview: '首頁主視覺我改了第三版,你有空幫我看一下配色', time: '10:42', unread: 3 },
+  { id: 'carol', name: 'Carol Lee', preview: '合約已經回簽,掃描檔放在共用資料夾', time: '09:15', unread: 12, external: true },
+  { id: 'bob', name: 'Bob Wang', preview: 'API 文件更新好了', time: '昨天', unread: 0 },
+  { id: 'dave', name: 'Dave Lin', preview: '回歸測試全數通過,可以排上線時間了', time: '週一', unread: 0 },
+]
+
+const NOTIFICATIONS: { id: string; name: DemoPersonName; text: string; time: string }[] = [
+  { id: 'ada', name: 'Ada Chen', text: '在「首頁改版」留言給你', time: '10:42' },
+  { id: 'bob', name: 'Bob Wang', text: '把你加進「API 文件」專案,並指派了三件待辦給你,最早的一件這週五到期', time: '昨天' },
+  { id: 'carol', name: 'Carol Lee', text: '回簽了合約', time: '週一' },
+]
+
+export const RowEndPositions = {
+  name: '列後面的三個位置',
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="行尾:對自己那一行,每一列右緣對齊"
+        note={<>聊天列表每一列都有時間與未讀數,使用者會上下比較 → 放<strong>行尾</strong>:時間在第一行行尾(主要位置);未讀數再擠進第一行會壓到名字,放第二行行尾(塞不下時的備案)。兩者各對自己那一行,右緣對成一直線。「外部」只有部分列才有、補充這個名字 → 緊跟在<strong>名字後面</strong>;名字太長時名字先截斷,標籤留著。這種大頭像的列不放列尾:列尾要跟頭像對同一條線,會落在兩行之間,和行尾高低不一。要放操作,照第三段。</>}
+      >
+        {/* 清單外框 = 示意用的訊息欄(一欄對話);列距照「頁面列表(閱讀式列,以 slot 零件組)」py 12 / px 16 / gap 12 */}
+        <ul aria-label="最近的對話" className="flex w-[360px] flex-col rounded-md border border-border bg-surface">
+          {CONVERSATIONS.map((c) => (
+            <li key={c.id} className="flex items-start gap-3 px-4 py-3">
+              <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
+              <ItemContent
+                className="flex-1"
+                label={c.name}
+                labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
+                labelLineEndContent={c.time}
+                description={c.preview}
+                descriptionWrap={false}
+                descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
+                // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 列的右內距 16(spec「列的右端後綴與內容的最小距離」)
+                rowPaddingEnd="1rem"
+              />
+            </li>
+          ))}
+        </ul>
+        <ExampleCaption>時間對名字那一行、未讀數對預覽那一行;頭像在兩行中間。沒有未讀的列,第二行行尾留空。</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="列尾:整列的操作,跟頭像同一條線"
+        note={<>成員名單每一列的 × 是對<strong>整列</strong>做事 → 放<strong>列尾</strong>。列尾跟頭像同一條線:頭像對「名字 + 說明第一行」的中間,× 也在那裡;說明換成兩行以上時,兩者都留在前兩行中間,不跟著往下。「外部」補充這個名字 → <strong>名字後面</strong>。這種列的右邊只有操作,所以用列尾;每一列還要放時間這類要上下比較的東西時,右邊改成全部用行尾(下一段)。</>}
+      >
+        {/* 清單外框 = 示意用的名單欄;列距同上。× 在這裡只示意位置(真的移除與焦點接力見「列尾移除後的焦點」) */}
+        <ul aria-label="專案成員" className="flex w-[360px] flex-col rounded-md border border-border bg-surface">
+          {PROJECT_MEMBERS.map((member) => (
+            <li key={member.id} className="flex items-start gap-3 px-4 py-3">
+              <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} />
+              <ItemContent
+                className="flex-1"
+                label={member.name}
+                labelEndContent={member.external ? <Tag size="sm">外部</Tag> : undefined}
+                description={[member.role, member.note].filter(Boolean).join(' · ')}
+              />
+              <ItemSuffix>
+                <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={`移除 ${member.name}`} onClick={done(`已將 ${member.name} 移出「官網改版」專案`, 'neutral')} />
+              </ItemSuffix>
+            </li>
+          ))}
+        </ul>
+        <ExampleCaption>× 和頭像同一條線。第三列的說明換成兩行,頭像與 × 仍在前兩行中間,沒有掉到整列中間。</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="又有時間又有操作:操作排在第一行行尾"
+        note={<>通知列表每一列都有時間,使用者會上下比較 → <strong>第一行行尾</strong>。每一列還要一顆「更多」:這種大頭像 + 說明的列,列尾會落在兩行之間,和時間高低不一 → 操作不放列尾,排在<strong>第一行行尾</strong>、時間的右邊,兩樣同一個高度。鈕是 24,不撐高那一行。</>}
+      >
+        {/* 清單外框 = 示意用的通知欄;列距同上。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
+        <ul aria-label="通知" className="flex w-[360px] flex-col rounded-md border border-border bg-surface">
+          {NOTIFICATIONS.map((n) => (
+            <li key={n.id} className="flex items-start gap-3 px-4 py-3">
+              <ItemAvatar mode="block" src={avatarSrc(n.name, 64)} alt={n.name} />
+              <ItemContent
+                className="flex-1"
+                label={n.name}
+                labelLineEndContent={
+                  <>
+                    <span>{n.time}</span>
+                    <DemoMenu items={[{ label: '標為已讀', done: `已將 ${n.name} 的通知標為已讀`, doneVariant: 'neutral' }, { label: '關閉這類通知', done: '已關閉這類通知', doneVariant: 'neutral' }]}>
+                      <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`${n.name} 的通知:更多操作`} />
+                    </DemoMenu>
+                  </>
+                }
+                description={n.text}
+                // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 列的右內距 16
+                rowPaddingEnd="1rem"
+              />
+            </li>
+          ))}
+        </ul>
+        <ExampleCaption>時間和「更多」都對名字那一行;頭像在兩行中間。第二列的說明換成兩行,兩樣仍留在第一行。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

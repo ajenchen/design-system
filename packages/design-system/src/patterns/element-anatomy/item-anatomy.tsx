@@ -185,6 +185,35 @@ const PREFIX_BLOCK_AUTO = [
   "[&:has(~[data-item-desc=reading-lg])]:h-[var(--item-prefix-block-reading-lg)]",
 ].join(" ")
 
+// ── 列尾跟前綴同一條線(item-anatomy.spec.md「列後面的東西:三個位置」列尾那一列)──────────────
+//
+// 列尾(`<ItemSuffix>`)的對齊盒 = 同一列前綴的對齊盒:前綴 ≤ 24px 或沒有說明 → 一行高(對第一行);
+// 大前綴(`data-prefix-align="block"`)+ 有說明的 `<ItemContent>` → 同一條 24px 閾值公式的高度(對前綴那條線,不是整列中間:
+// 說明換成兩行時整塊文字的中線會往下,前綴與列尾不跟)。公式只讀上方 PREFIX_BLOCK_FORMULA,這裡不另寫。
+// 三者是兄弟(前綴 → 內容 → 列尾),用兄弟選擇器判;不用 JS 的理由同 PREFIX_BLOCK_AUTO。
+const ROW_END_FOLLOW_PREFIX = [
+  ...Object.values(PREFIX_BLOCK_FORMULA),
+  "h-[1lh]",
+  "[[data-prefix-align=block]~[data-item-desc=scanning]~&]:h-[var(--item-prefix-block-scanning)]",
+  "[[data-prefix-align=block]~[data-item-desc=scanning-lg]~&]:h-[var(--item-prefix-block-scanning-lg)]",
+  "[[data-prefix-align=block]~[data-item-desc=reading]~&]:h-[var(--item-prefix-block-reading)]",
+  "[[data-prefix-align=block]~[data-item-desc=reading-lg]~&]:h-[var(--item-prefix-block-reading-lg)]",
+].join(" ")
+
+/**
+ * @internal 大前綴**不是**排在前面的兄弟 `<ItemPrefix align="block">` 的列用 —— 目前只有 FileItem 大縮圖版:
+ * 縮圖在內容外一層、自己靠上(file-item.spec.md「Rich Avatar 對齊的明文例外」),上面那組兄弟選擇器看不到它。
+ * 掛在 `<ItemSuffix className>`:同一行的 `<ItemContent>` 有說明 → 列尾的對齊盒 = 同一條公式的高度
+ *(名字一行 + 間距 + 說明一行的中間);沒有說明 → 維持一行高。變數由 ItemSuffix 自己宣告(ROW_END_FOLLOW_PREFIX),這裡只讀、不另寫公式。
+ * 產品端組列用 `<ItemPrefix align="block">`,列尾自動跟,不用這個。
+ */
+export const ROW_END_BLOCK_WHEN_DESCRIBED = [
+  "[[data-item-desc=scanning]~&]:h-[var(--item-prefix-block-scanning)]",
+  "[[data-item-desc=scanning-lg]~&]:h-[var(--item-prefix-block-scanning-lg)]",
+  "[[data-item-desc=reading]~&]:h-[var(--item-prefix-block-reading)]",
+  "[[data-item-desc=reading-lg]~&]:h-[var(--item-prefix-block-reading-lg)]",
+].join(" ")
+
 // ── Helper components ──────────────────────────────────────────────────────
 
 /**
@@ -227,6 +256,8 @@ export const ItemPrefix = React.forwardRef<
 >(({ align = "inline", className, ...props }, ref) => (
   <span
     ref={ref}
+    // 同一列的列尾(`<ItemSuffix>`)靠它知道前綴是大的,跟著對同一條線(ROW_END_FOLLOW_PREFIX)
+    data-prefix-align={align === "block" ? "block" : undefined}
     className={cn(
       align === "block" ? PREFIX_BLOCK_AUTO : "h-[1lh]",
       "shrink-0 flex items-center",
@@ -397,6 +428,8 @@ ItemLabel.displayName = "ItemLabel"
  *   - `"disabled"`:`text-fg-disabled`(對齊 M24 state precedence:disabled > muted > emphasis)
  * - `descriptionWrap`:desc 多行 wrap(預設 true)/ false = truncate
  * - `labelClassName` / `descriptionClassName`:escape hatches(明文 rationale 才用)
+ * - `labelEndContent` / `labelLineEndContent` / `descriptionLineEndContent`:列後面三個位置裡的「名字後面」與「行尾(第一行 / 第二行)」
+ *   (item-anatomy.spec.md「列後面的東西:三個位置」;第三個位置「列尾」= `<ItemSuffix>`)。對齊由本元件固定,產品只選位置與內容
  *
  * ── World-class benchmark ──
  * 6 家 DS(Material / Polaris / Atlassian / Apple HIG / Carbon / Ant)一致用
@@ -449,7 +482,33 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   labelTruncate?: boolean
   labelClassName?: string
   descriptionClassName?: string
+  /**
+   * **名字後面**:緊接在名字的字後面、同一行(間距 8)。名字太長時名字先截斷,這裡留著。
+   * 放跟著名字一起讀的註記(「外部」「你」標籤、已驗證 / 釘選圖示、狀態文字)。要上下比較的東西不放這裡(起點會跟著名字長短參差),
+   * 改放行尾或列尾。名字設成可換行(`labelTruncate={false}`)時它排在名字那一塊的右邊、對第一行,不會接在最後一個字後面 —— 那種列改放行尾。
+   * 規則:item-anatomy.spec.md「列後面的東西:三個位置」。
+   */
+  labelEndContent?: React.ReactNode
+  /**
+   * **第一行行尾**:名字那一行的最右邊,對那一行;每一列的右緣對成一直線。放使用者會上下比較的東西(時間、狀態、Badge、未讀數、標籤)。
+   * 純文字預設弱化色(`text-fg-muted`)、字級同名字。大前綴 + 說明的列有這類東西時,整列的操作也排在這裡、放最後一個(鈕 ≤ 24px,
+   * 不撐高那一行),不另放 `<ItemSuffix>`:列尾會落在兩行之間、和行尾不同高(同上規格「一翻兩瞪眼:這樣東西放哪」第 1 題)。
+   */
+  labelLineEndContent?: React.ReactNode
+  /**
+   * **第二行行尾**:說明那一行的最右邊,對說明的第一行。第一行行尾塞不下時的備案(例:右上時間、右下未讀數)。
+   * 要有 `description` 才畫。
+   */
+  descriptionLineEndContent?: React.ReactNode
+  /**
+   * 行尾就是這一列最右端的東西(後面沒有列尾)時,傳該列的右內距(CSS 值,同 `<ItemSuffix rowPaddingEnd>`):
+   * 行尾與字的最小距離 = 這個值(item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。不傳 = 8。
+   */
+  rowPaddingEnd?: string
 }
+
+// 名字後面 / 行尾的小盒:一行高、不縮、裡面的東西對那一行的中線;比一行高的東西(24 的鈕)溢出、不撐高那一行
+const LINE_SLOT_BOX = "h-[1lh] shrink-0 flex items-center gap-2"
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
@@ -466,6 +525,10 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
       labelTruncate = true,
       labelClassName,
       descriptionClassName,
+      labelEndContent,
+      labelLineEndContent,
+      descriptionLineEndContent,
+      rowPaddingEnd,
       className,
       ...props
     },
@@ -502,14 +565,68 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
     // escape 兩路;description 只在單行截斷(`descriptionClamp === 1` 或 !descriptionWrap 的
     // truncate 分支,含 className escape)顯示——多行 clamp(≥2)由量測 gate 機械排除
     // (truncated-text.spec.md「何時不用」(a):本 primitive 不處理多行)。
+    // 名字後面 / 行尾(item-anatomy.spec.md「列後面的東西:三個位置」):那一行有東西才把那一行包成橫排 ——
+    // 沒用到的列 DOM 與修前相同。包 / 不包切換時字的 span 會重新掛載,所以量截斷的訂閱跟著這兩個旗標重綁(deps)。
+    const hasLabelEnd = labelEndContent != null && labelEndContent !== false
+    const hasLabelLineEnd = labelLineEndContent != null && labelLineEndContent !== false
+    const hasDescriptionLineEnd = descriptionLineEndContent != null && descriptionLineEndContent !== false
+    const labelLine = hasLabelEnd || hasLabelLineEnd
+    const descriptionLine = hasDescriptionLineEnd
+    // 行尾與字的最小距離:那一行的 gap-2 已給 8,再補「列的右內距 − 8」(同列尾的 rowEndSuffixStyle;不傳 = 只有 8)
+    const lineEndStyle = rowPaddingEnd ? rowEndSuffixStyle(rowPaddingEnd) : undefined
+
     const { ref: labelRef, isTruncated: labelClipped } = useTruncated<HTMLSpanElement>({
       measure: measureSingleLineClipped,
-      deps: [label],
+      deps: [label, labelLine],
     })
     const { ref: descriptionRef, isTruncated: descriptionClipped } = useTruncated<HTMLSpanElement>({
       measure: measureSingleLineClipped,
-      deps: [description],
+      deps: [description, descriptionLine],
     })
+
+    const descriptionGapClass =
+      mode === "scanning"
+        ? isLg
+          ? "mt-[var(--item-gap-label-desc-scanning-lg)]"
+          : "mt-[var(--item-gap-label-desc-scanning)]"
+        : isLg
+          ? "mt-[var(--item-gap-label-desc-reading-lg)]"
+          : "mt-[var(--item-gap-label-desc-reading)]"
+
+    // 永遠 wrap + open 控制(truncated-text.spec.md canonical);hover-only 不加 tabIndex
+    // (menu row roving focus 見 ItemLabel 註解)。橫排時字要能縮(min-w-0):名字先截斷,名字後面與行尾留著。
+    const labelNode = (
+      <Tooltip open={labelClipped ? undefined : false}>
+        <TooltipTrigger asChild>
+          <span ref={labelRef} className={cn(labelLine && "min-w-0", labelTruncate && "truncate", labelClassName)}>
+            {label}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+    )
+    const descriptionNode = description ? (
+      <Tooltip open={descriptionClipped ? undefined : false}>
+        <TooltipTrigger asChild>
+          <span
+            ref={descriptionRef}
+            className={cn(
+              // Typography-mode-aware gap token(2026-04-23):(mode, size)2 維正交 → 4 token 對應 4 typography 組合。
+              // 橫排時間距與字級掛在那一行上(行尾的一行高才等於說明的行高),說明自己佔滿剩下的寬
+              descriptionLine ? "min-w-0 flex-1" : [descriptionGapClass, modeClass],
+              toneClass,
+              clampClass,
+              descriptionBreakWords && "break-words",
+              !descriptionWrap && "truncate",
+              descriptionClassName,
+            )}
+          >
+            {description}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{description}</TooltipContent>
+      </Tooltip>
+    ) : null
 
     return (
       <div
@@ -520,45 +637,36 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
         data-item-desc={description ? `${mode}${isLg ? "-lg" : ""}` : undefined}
         {...props}
       >
-        {/* 永遠 wrap + open 控制(truncated-text.spec.md canonical);hover-only 不加 tabIndex
-            (menu row roving focus 見 ItemLabel 註解)。 */}
-        <Tooltip open={labelClipped ? undefined : false}>
-          <TooltipTrigger asChild>
-            <span ref={labelRef} className={cn(labelTruncate && "truncate", labelClassName)}>
-              {label}
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-        {description && (
-          <Tooltip open={descriptionClipped ? undefined : false}>
-            <TooltipTrigger asChild>
-              <span
-                ref={descriptionRef}
-                className={cn(
-                  // Typography-mode-aware gap token(2026-04-23):
-                  // (mode, size)2 維正交 → 4 token 對應 4 typography 組合
-                  mode === "scanning"
-                    ? isLg
-                      ? "mt-[var(--item-gap-label-desc-scanning-lg)]"
-                      : "mt-[var(--item-gap-label-desc-scanning)]"
-                    : isLg
-                      ? "mt-[var(--item-gap-label-desc-reading-lg)]"
-                      : "mt-[var(--item-gap-label-desc-reading)]",
-                  modeClass,
-                  toneClass,
-                  clampClass,
-                  descriptionBreakWords && "break-words",
-                  !descriptionWrap && "truncate",
-                  descriptionClassName,
-                )}
-              >
-                {description}
+        {labelLine ? (
+          // 第一行:名字 + 名字後面 + 行尾。名字單行時三者對那一行的中線;名字可換行時小盒對第一行
+          <div className={cn("flex min-w-0 gap-2", labelTruncate ? "items-center" : "items-start")}>
+            {labelNode}
+            {hasLabelEnd && (
+              <span data-item-slot="label-end" className={LINE_SLOT_BOX}>
+                {labelEndContent}
               </span>
-            </TooltipTrigger>
-            <TooltipContent>{description}</TooltipContent>
-          </Tooltip>
+            )}
+            {hasLabelLineEnd && (
+              <span data-item-slot="label-line-end" className={cn(LINE_SLOT_BOX, "ml-auto text-fg-muted")} style={lineEndStyle}>
+                {labelLineEndContent}
+              </span>
+            )}
+          </div>
+        ) : (
+          labelNode
         )}
+        {descriptionNode &&
+          (descriptionLine ? (
+            // 第二行:說明 + 行尾(對說明的第一行)
+            <div className={cn("flex min-w-0 items-start gap-2", descriptionGapClass, modeClass)}>
+              {descriptionNode}
+              <span data-item-slot="description-line-end" className={cn(LINE_SLOT_BOX, "ml-auto text-fg-muted")} style={lineEndStyle}>
+                {descriptionLineEndContent}
+              </span>
+            </div>
+          ) : (
+            descriptionNode
+          ))}
       </div>
     )
   },
@@ -879,8 +987,9 @@ export function rowEndSuffixStyle(rowPaddingEnd: string): React.CSSProperties {
 
 // ── Item suffix slot ──────────────────────────────────────────────────────
 //
-// `<ItemSuffix>` — row primitive 的 suffix 容器。對齊 item-layout spec:
-// - `h-[1lh]`:suffix 永遠對齊第一行 label(跟 prefix 解耦)
+// `<ItemSuffix>` — 列尾:整列最右邊的容器(item-anatomy.spec.md「列後面的東西:三個位置」;另兩個位置「名字後面」「行尾」在 `<ItemContent>`)。
+// - 對齊前綴那條線(ROW_END_FOLLOW_PREFIX):前綴 ≤ 24px 或沒有說明 → 一行高、對第一行;大前綴 + 說明 → 前綴的對齊盒(同一條公式)。
+//   2026-12-09 前是「一律一行高、對第一行,跟前綴各自獨立」(取代紀錄見規格同段「來由」)
 // - `ml-auto`:靠右
 // - `gap-2`:多個 inline action 之間的標準間距(inline-action.spec.md canonical SSOT)
 // - `rowPaddingEnd` opt-in:這顆是列的右端後綴時,與內容的最小距離 = 列的右內距(見上方 rowEndSuffixStyle)
@@ -1008,8 +1117,11 @@ export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
       ref={ref}
       // 宿主認得出「這是一顆滑過才出現的後綴」(MenuItem 後綴容器只裝它時不再包一層;Sidebar 列鈕的預留跟它的出現條件走)
       data-hover-reveal={hoverReveal ? "" : undefined}
+      // 位置記號(量測閘認位置用,不帶樣式):列尾;名字後面 / 行尾的記號在 ItemContent
+      data-item-slot="row-end"
       className={cn(
-        "h-[1lh] shrink-0 ml-auto flex items-center gap-2",
+        ROW_END_FOLLOW_PREFIX,
+        "shrink-0 ml-auto flex items-center gap-2",
         hoverReveal && (hoverGroup === "cell" ? SUFFIX_HOVER_REVEAL_OVERLAY : [SUFFIX_HOVER_REVEAL_BASE, SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup]]),
         className
       )}

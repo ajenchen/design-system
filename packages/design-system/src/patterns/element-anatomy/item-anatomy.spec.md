@@ -491,42 +491,36 @@ Consumer 不需手動插 Separator——把同類 items 包進 Group,自動分�
 
 ## 結構:四個獨立 slot
 
-所有 item layout 元件共用一個 4-slot 結構,**每個 slot 各自獨立決定對齊**:
+所有 item layout 元件共用一個 4-slot 結構。對齊只有兩種:**屬於整列的(control、prefix、列尾)對前綴那條線;屬於某一行的(名字後面、行尾)對那一行**:
 
 ```
 [control?] [prefix?] [content] [suffix?]
     ↑          ↑          ↑          ↑
-  always    follows    flex-1    follows
-  inline    24px       min-w-0   24px
-            rule                  rule
+  跟 prefix   24px     flex-1    三個位置
+  同一條線    閾值     min-w-0   (名字後面 / 行尾 / 列尾)
 ```
 
 | Slot | 用途 | 出現條件 | 對齊規則 |
 |---|---|---|---|
-| **control** | Selection 機制(Checkbox / RadioGroupItem) | 只有 SelectionItem 有 | **永遠 inline**(`h-[1lh]`) |
-| **prefix** | 視覺輔助(icon / avatar / thumbnail) | 可選,在所有 item 元件 | 24px 閾值規則 |
+| **control** | Selection 機制(Checkbox / RadioGroupItem) | 只有 SelectionItem 有 | 跟 prefix 同一條線(見「SelectionItem:Control 跟 Prefix 同高度」);沒有 prefix → 第一行 |
+| **prefix** | 視覺輔助(icon / avatar / thumbnail) | 可選,在所有 item 元件 | 「24px 閾值對齊規則」 |
 | **content** | label + 可選 description | 永遠存在 | 佔滿剩餘空間,`flex-1 min-w-0` |
-| **suffix** | label 的 metadata(tag、chevron、time、count) | 可選,在所有 item 元件 | **永遠 `h-[1lh]` inline 對齊第一行 label(跟 prefix 解耦,見「24px 閾值對齊規則」suffix 段)** |
+| **suffix** | 字後面的東西(標籤、時間、計數、箭頭、操作) | 可選,在所有 item 元件 | 分三個位置,各有固定對齊 → 「列後面的東西:三個位置」(唯一住處) |
 
-**suffix 可以塞什麼**(支援 Switch 同時遵守 24px 閾值):
+**suffix 可以塞什麼**(放哪個位置、怎麼對齊 → 「列後面的東西:三個位置」;本表只管種類與點擊語義):
 
-| Suffix 類型 | 可塞? | 對齊 | 說明 |
-|-----------|------|------|------|
-| ✅ 唯讀 metadata | Tag / Badge / time / count / value text | 24px 閾值 | 補充 label 資訊,不搶 row click target |
-| ✅ 方向指示 | ChevronRight / ChevronDown | 24px 閾值 | 純視覺提示,row 本身仍整列可點 |
-| ✅ Inline Action(單一副動作) | `ItemInlineAction`(⋯ 刪除、＋ 加入) | 24px 閾值 | 明確點擊靶子 ≤ 24px,不搶 row click:列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效) |
-| ✅ **互動 control(Switch / Checkbox / Select)** — **同樣走 24px 閾值 + 處理點擊語義** | 24px 閾值(大多符合:sm/md Switch 20×40、Checkbox 16/20) | 見下「互動 control 在 suffix」 |
+| Suffix 類型 | 可塞? | 說明 |
+|-----------|------|------|
+| ✅ 唯讀 metadata | Tag / Badge / time / count / value text | 補充 label 資訊,不搶 row click target |
+| ✅ 方向指示 | ChevronRight / ChevronDown | 純視覺提示,row 本身仍整列可點 |
+| ✅ Inline Action(單一副動作) | `ItemInlineAction`(⋯ 刪除、＋ 加入) | 明確點擊靶子 ≤ 24px,不搶 row click:列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效) |
+| ✅ **互動 control(Switch / Checkbox / Select)** | 高度 ≤ 24(sm/md Switch 20×40、Checkbox 16/20) | 要處理點擊語義,見下「互動 control 在 suffix」 |
 
 ### 互動 control 在 suffix(Switch / Checkbox / Select)
 
 Menu item / dropdown item 的 suffix 是**可以**塞 Switch / Checkbox / Select 的——世界級 dropdown menu(macOS / Windows / VS Code 的 View menu、Notion 的 page options)普遍用 menu item + trailing toggle/checkmark 呈現「此項 on/off」。**條件**:必須遵守 item-anatomy 的對齊 + 點擊語義規則。 <!-- @benchmark-unverified -->
 
-**視覺對齊**(跟 `Tag` / `Chevron` 共用規則):
-
-- Switch sm/md = 20×40(高 20px ≤ 24)→ `h-[1lh]` inline 對齊 label 第一行
-- Switch lg = 24×48(高 24px = 24)→ `h-[1lh]` inline(等號邊界)
-- Checkbox sm/md = 16×16 / lg = 20×20 → 全部 `h-[1lh]` inline
-- **高度全部 ≤ 24**,自然套用 24px 閾值 canonical,不需特殊邏輯
+**視覺對齊**:它是整列的控制 → 放哪、對哪裡都照「列後面的東西:三個位置」(一般是**列尾**:小前綴或沒有說明 → 第一行;大前綴 + 說明 → 前綴那條線)。Switch(sm/md 20×40、lg 24×48)與 Checkbox(16 / 20)高度都 ≤ 24,放進列尾的對齊盒不撐高那一行,不需特殊邏輯。
 
 **點擊語義**(關鍵):
 
@@ -578,13 +572,108 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 [checkbox] [channel icon] [channel name]        ← Slack channel picker
 ```
 
-`control` 是「selection 的機制」(必有,且永遠 inline,因為它是點擊靶子);`prefix` 是「視覺輔助」(可選,跟 label 內容相關)。兩者各自獨立對齊,不互相同步。
+`control` 是「selection 的機制」(必有,它是點擊靶子);`prefix` 是「視覺輔助」(可選,跟 label 內容相關)。兩者是不同的 slot,但**上下對同一條線**(規則與公式 → 「SelectionItem:Control 跟 Prefix 同高度」;2026-12-09 前本句寫「各自獨立對齊,不互相同步」,與那一節及 `selection-item.tsx` 的實作相反,照實作改正)。
 
 ---
 
-## 24px 閾值對齊規則(Prefix)與 Suffix inline 對齊
+## 列後面的東西:三個位置
 
-**核心原則**:Prefix 的對齊容器高度由**自己內容物的大小**決定(24px 閾值公式);**Suffix 一律 `h-[1lh]` inline 對齊第一行 label**(實作 SSOT:`ItemSuffix` primitive 與 MenuItem suffix slot 皆固定 `h-[1lh]`,見 `menu-item.spec.md`「Suffix 對齊(實作限制)」)。兩 slot 各自獨立,不互相同步。
+> 「一列的字後面放什麼、放哪、怎麼對齊」的唯一住處(2026-12-09 user 定)。各元件規格只寫自己的參數對到哪個位置,不重寫規則。
+
+**一句話**:放在某一行的東西對那一行;放在列尾的東西對前綴那條線。**對齊由 DS 固定,產品只選位置與內容**(下面的「建議放」是建議,產品可依情境調整;對齊不能改)。
+
+```
+[前綴]  名字 [名字後面] ············ [第一行行尾]  [列尾]
+        說明 ························ [第二行行尾]
+```
+
+### 三個位置
+
+| 位置 | 在哪 | 上下對哪裡 | 建議放(= 下面「這樣東西放哪」第幾題的答案;放什麼只寫在那張表) |
+|---|---|---|---|
+| **名字後面** | 緊接名字、同一行(間距 8)。名字太長時名字先截斷,它留著 | 名字那一行 | 第 4 題:補充這個名字的註記 |
+| **行尾** | 某一行的最右邊;每一列的右緣對成一直線 | 那一行 | 第 3 題:要上下比較的東西(先第一行行尾,塞不下才用第二行行尾)。第 1 題:列尾會和行尾不同高的列,整列的操作也排在第一行行尾 |
+| **列尾** | 整列的最右邊 | 前綴那條線(下表) | 第 2 題:整列的操作或控制 |
+
+列尾對哪裡(跟前綴同一條線,公式在下一節「24px 閾值對齊規則」):
+
+| 這一列 | 列尾對 |
+|---|---|
+| 前綴 ≤ 24px、沒有前綴、或沒有說明 | 第一行 |
+| 大前綴(> 24px)+ 有說明 | 前綴的對齊盒中線 =「名字一行 + 間距 + 說明一行」的中間。**不是整列中間**:說明有兩行以上時,前綴和列尾都留在前兩行中間 |
+
+唯一的例外在前綴、不在列尾:FileItem 大縮圖版的縮圖靠上,不置中在兩行字中間(2026-04-23 user 校準,見 `../../components/FileItem/file-item.spec.md`「Rich Avatar 對齊的明文例外」)。它的列尾照上表,對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定)。
+
+### 一條限制:行尾和列尾不以不同的基準同時出現
+
+兩者都在右邊,一個對某一行、一個對前綴;高低不同,畫面就亂。下表每一列怎麼放,都是下一張表「這樣東西放哪」的答案(右欄是題號),不另立規則。
+
+| 這一列 | 右邊怎麼放 | 題 |
+|---|---|---|
+| 前綴 ≤ 24px、沒有前綴、或沒有說明 | 列尾就在第一行,和第一行行尾同一條線:兩者都能用(例:設定列「繁體中文 ›」) | 2、3 |
+| 大前綴 + 有說明,右邊有要上下比較的東西 | 列尾會落在兩行之間,和行尾不同高 → 只用行尾:操作排在第一行行尾的最右邊(例:通知列「10:42 ⋯」) | 1、3 |
+| 大前綴 + 有說明,右邊只有操作 | 只用列尾,跟前綴同一條線(例:成員名單的 ×) | 2 |
+| 大前綴 + 有說明,操作滑過 / 聚焦才出現、出現時行尾藏起 | 兩者沒有同時看得到 → 操作放列尾(這種成組切換尚未提供,見「怎麼寫」) | 2 |
+| 第一行行尾 + 第二行行尾 | 各跟各的行,可以並存(例:聊天列表右上時間、右下未讀數) | 3 |
+
+### 一翻兩瞪眼:這樣東西放哪
+
+| 從上往下問,第一個「是」就是答案 | 是 → 放 | 例 |
+|---|---|---|
+| 1. 它是對整列做事的操作或控制,而且這一列的列尾會和行尾不同高嗎?(= 大前綴 + 有說明的列,右邊又同時看得到第 3 題的東西) | **第一行行尾**,排在最右邊;這一列不放列尾。鈕 ≤ 24px,不撐高那一行 | 通知列時間右邊的「⋯」;大頭像 + 說明的選單項,標籤右邊的箭頭 |
+| 2. 它是對整列做事的操作或控制嗎?(緊貼操作、或滑過會換成操作的狀態,算同一組) | **列尾** | ×、⋯、開關、勾選、下拉、前往箭頭、快捷鍵;FileItem 的百分比與 ✓ / ✗ |
+| 3. 使用者會上下比較它、每一列都到同一個位置找它嗎? | **第一行行尾**;第一行行尾塞不下 → **第二行行尾** | 時間、狀態、未讀數、金額、目前的值;每一列都有的標籤、釘選圖示 |
+| 4. 它是補充這個名字、只有部分列才有嗎? | **名字後面**;名字設成可換行的列 → **第一行行尾** | 「外部」「你」「新」、已驗證、靜音;只有部分列才有的標籤、釘選圖示、狀態文字 |
+
+### 各種列怎麼放
+
+| 列 | 前綴 | 名字後面 | 第一行行尾 | 第二行行尾 | 列尾 |
+|---|---|---|---|---|---|
+| 聊天列表 | 大頭像 | 「外部」標籤、靜音圖示 | 時間;要放操作 → 排在時間右邊(第 1 題) | 未讀數 | 不放(第 1 題) |
+| 郵件列表 | 大頭像 | 討論串封數 | 日期;要放操作 → 排在日期右邊(第 1 題) | 附件 / 星號圖示 | 不放(第 1 題) |
+| 通知列表 | 大頭像 | — | 時間、⋯(第 1 題) | 未讀點 | 不放(第 1 題) |
+| 成員 / 分享名單 | 大頭像 | 「你」「擁有者」 | — | — | 角色下拉、× |
+| 檔案列(小圖示) | 小圖示 | — | — | — | 下載、× |
+| 檔案列(大縮圖 + 說明) | 大縮圖 | — | — | — | 百分比、✓ / ✗、下載、×(右邊只有操作那一組 → 第 2 題) |
+| 選單項 | 小圖示 | 「新」標籤 | 標籤 | — | 快捷鍵、箭頭、開關 |
+| 設定列 | 無或小圖示 | — | 目前的值 | — | 開關、前往箭頭 |
+| 側欄項 | 小圖示 | — | 計數 | — | 滑過的 ＋ / ⋯ |
+| 搜尋結果 / 命令面板 | 圖示 | 類型標籤 | 日期 | — | 快捷鍵 |
+| 任務列 | 勾選框 | 標籤 | 到期日、負責人 | 專案名 | ⋯ |
+
+### 怎麼寫
+
+| 位置 | 以零件組的列 | `MenuItem`(DropdownMenu / Command / SelectMenu 的選項都經它) |
+|---|---|---|
+| 名字後面 | `<ItemContent labelEndContent>` | 尚未提供 |
+| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag` |
+| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | 尚未提供 |
+| 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `badge` / `endIcon` / `shortcut` 都組進 `endContent`) |
+
+- **MenuItem**:`tag` 是第 3 題的東西(第一行行尾),`endContent` / `switchIndicator` 是整列的操作或控制(第 2 題 → 列尾)。小前綴或沒有說明的列,列尾就在第一行,所以「值 + 箭頭」一起放 `endContent` 與分開放畫面相同。大頭像 + 說明的列:沒有 `tag` → `endContent` 是列尾,跟頭像同一條線;有 `tag` → `endContent` 排在第一行行尾、`tag` 的右邊(第 1 題)。
+- 行尾是這一列最右端的東西(後面沒有列尾)時,`ItemContent` 傳 `rowPaddingEnd`(同 `ItemSuffix`):它與字的最小距離 = 列的右內距(「列的右端後綴與內容的最小距離」)。
+- 名字設成可換行(`labelTruncate={false}`)的列不放名字後面(它會排在名字那一塊的右邊,不是最後一個字後面),改放行尾。
+- 行尾的純文字預設弱化色(`text-fg-muted`),字級同那一行。照第 1 題排在第一行行尾的操作,寫在 `labelLineEndContent` 裡、放最後一個(例:`<><span>10:42</span><Button size="xs" iconOnly … /></>`)。
+- 既有先例不變:區段標題的展開箭頭(名字後面)、分組標題的計數(行尾)—— 見「Row primitives 必須共用的規格」。
+- **尚未提供**(要用先回本節補規則再動元件;不要在產品端手排):MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換;DropdownMenu 的 `badge` 單獨放第一行行尾(現在組進 `endContent`:小前綴的列畫面相同,大頭像 + 說明的列它跟著 `endContent` 走)。
+
+### 世界級對照
+
+- **每一行各自的行尾**:Fluent 2 iOS TableViewCell 的 title / subtitle / footer 各有一個 trailing accessory([來源](https://github.com/microsoft/fluentui-apple/blob/010867421d5a909e56bb12c233e11df54d31374d/Sources/FluentUI_iOS/Components/TableView/TableViewCell.swift#L114-L122));Fluent Northstar ListItem(Teams 那一代)的 `headerMedia` / `contentMedia` 加列尾 `endMedia`([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/components/List/ListItem.tsx#L42-L51));SAP UI5 ObjectListItem 每一行右邊一個狀態([來源](https://github.com/SAP/openui5/blob/c586680fda4fa2c4b0bdc055a00ea39ff51e30c2/src/sap.m/src/sap/m/ObjectListItem.js#L182-L195));Signal Desktop 對話清單第一行名字 + 時間、第二行預覽 + 未讀數([來源](https://github.com/signalapp/Signal-Desktop/blob/c1bd1e308ca5339577d55b7380f183ab3040bdcc/ts/components/conversationList/BaseConversationListItem.dom.tsx#L212-L237))。
+- **名字後面**:Primer ActionList 的說明預設「rendered inline (next to the label) by default」([來源](https://github.com/primer/design/blob/87f799f202ec95df15c99f473c9c0c803da8e6b3/content/components/action-list.mdx#L342));Fluent 2 web TreeItemLayout 的 `iconAfter`「Icon slot that renders right after main content」([來源](https://github.com/microsoft/fluentui/blob/9a73c452efb72738fade544c1317137c7cdc891e/packages/react-components/react-tree/library/src/components/TreeItemLayout/TreeItemLayout.types.ts#L40-L63))。
+- **行尾和列尾不同時出現**:Fluent Northstar「hide the header media and content media on hover」「show the end media on hover」([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L21-L29));Fluent 2 web「`actions` and `aside` slots are positioned on the exact same spot」(同上 TreeItemLayout 來源);Atlassian 側邊導覽項的 `actionsOnHover`「will replace `elemAfter` on hover or focus」([來源](https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/types.tsx#lines-97:145))。
+- **列尾跟前面的圖同一條線**:Fluent Northstar 的列尾與前面的媒體都置中([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L45));Material Web 整個項目 `align-items: center`([來源](https://github.com/material-components/material-web/blob/96dc665cea8e0e03e888b10c2c7d12f9d972399e/labs/item/internal/_item.scss#L36))。本 DS 的前綴只對前兩行(說明多行時不跟著往下),所以列尾跟的是「前綴的對齊盒」,不是整列中間。
+- **位置決定對齊**:上面各家的槽都沒有「這一顆要對哪一行」的參數;放進哪個槽,對齊就定了。
+
+### 來由(2026-12-09 取代的舊規則)
+
+2026-12-09 前本檔只有一個後綴位置,寫「Suffix 一律 `h-[1lh]` inline 對齊第一行 label,跟 prefix 各自獨立」。user 看了成員清單(大頭像 + 兩行字 + 列尾 ×:× 浮在右上,和頭像不同線)後定三個位置與上面那條限制。舊規則在新規則裡 =「第一行行尾」加「小前綴列的列尾」,那些列畫面不變;變的只有「大前綴 + 說明的列尾」(第一行 → 跟前綴)。被取代的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段 Item Anatomy 小節。下一節同日改名:舊標題「24px 閾值對齊規則(Prefix)與 Suffix inline 對齊」→ 現名(後綴的對齊搬到本節;變更帳本 0.1.0-beta.162 那一節較早登記的條目寫的是舊標題,指的是同一節)。「這樣東西放哪」第 1 題的依據:同日 user 問「所以大avatar配兩行的列但是右上角行尾放不超過24px的'...'是合法的,對吧？」,答合法,條件是這一列右邊不同時出現列尾的東西。同日較早的版本把它寫成行尾那一格的一句附註,判斷表仍寫「對整列做事的操作 → 列尾」、限制表寫「擇一」,三處各說各話;改成現在這張表後,其餘各表都由題號推出。
+
+---
+
+## 24px 閾值對齊規則(前綴那條線;control 與列尾跟著它)
+
+**核心原則**:前綴的對齊容器高度由**自己內容物的大小**決定(下表)。同一列裡屬於整列的東西 —— control 與**列尾** —— 跟前綴對同一條線;屬於某一行的東西(名字後面、行尾)對自己那一行,不看本表。字後面的東西放哪、怎麼對齊 → 上一節「列後面的東西:三個位置」。
 
 ### 公式(prefix slot)
 
@@ -594,31 +683,15 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 | > 24px(+ 有 description) | `h-[calc(1lh + var(--item-gap-label-desc-<mode>[-lg]) + desc_1lh)]`,desc_1lh = 說明一行的行高(掃描式 caption × 1.3(lg 為 body × 1.3)、閱讀式 body × 1.5;同下方「Suffix block formula 的 `2px` 也 tokenize」段) | label + gap + description 文字塊的垂直中心 |
 | > 24px(無 description) | `h-[1lh]` | 強制 inline(沒有文字塊可對齊) |
 
-### 為什麼 prefix 和 suffix 各自獨立(不互相同步)
+說明有兩行以上時,對齊容器仍只算到說明的第一行:前綴(與跟著它的 control、列尾)留在前兩行中間,不跟著整塊文字往下。
 
-Prefix 和 suffix **各自反映自己內容物的視覺重量**,不應該被綁在一起(舊版「兩者同步」的寫法與 2026-11-21 拿掉的外部對照 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+公式只有一份:`item-anatomy.tsx` 的 `PREFIX_BLOCK_FORMULA`;前綴、control、列尾都讀它,不另寫。
 
-**1. Slot 內容物的本質不同**
+### 字後面的東西限 24px 高
 
-- **Prefix** 是「item 的視覺主體」(avatar = 這個人是誰、icon = 這個東西是什麼)。當 prefix 是大 avatar 時,它的視覺重量平衡整個文字塊,所以對齊文字塊中心。
-- **Suffix** 是「label 的 metadata」(Tag = 屬於哪一類、Chevron = 可展開、Time = 何時)。它修飾的對象是 label 第一行,所以對齊第一行。
+名字後面、行尾、列尾放的東西都 ≤ 24px 高(文字、圖示、Tag、Badge、開關、24 的鈕):名字後面與行尾是一行高的盒子(24 的鈕溢出、不撐高那一行),列尾是前綴的對齊盒。比 24 高的東西(縮圖、疊起來的 badge)**沒有位置可放**,屬 API 擴充 —— 先回本檔補規則再動零件。
 
-兩個 slot 的視覺角色不同,被強迫同步反而違反它們各自的對齊邏輯。
-
-**2. 視覺重量平衡**
-
-把小 suffix 強迫對齊大 avatar 中心,小 suffix 會「下沉」到 description 行,**視覺上跟 label 失聯**。對齊 label 第一行則讓 suffix 跟它修飾的對象在同一條基準線上,視覺重量自然分配。
-
-### 大塊 suffix(> 24px)不支援 block 對齊(2026-06-11 收斂對齊實作)
-
-`suffix > 24px`(thumbnail / stacked badge)在 DS 內**零實作、不支援 block 對齊**:`ItemSuffix` primitive 與 MenuItem suffix slot 皆固定 `h-[1lh]` inline(SSOT:`item-anatomy.tsx` ItemSuffix、`menu-item.spec.md`「Suffix 對齊(實作限制)」),本 folder anatomy story 對齊表亦明文「Suffix 所有情況 = 一行文字高度」。世界級對照:Material 3 List 的 trailing 只在三行列表項時頂對齊(一、二行列置中);本 DS 的 suffix 則一律對齊第一行([來源](https://github.com/androidx/androidx/blob/7c22902f7b511e1f475ee4389824090fe417cd75/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1193)、[來源](https://github.com/androidx/androidx/blob/7c22902f7b511e1f475ee4389824090fe417cd75/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1221))。
-
-| 場景 | Prefix | Suffix | 結果 |
-|---|---|---|---|
-| 標準選單(MenuItem 大宗) | icon 16px / avatar 24px | Tag / Chevron(≤24px) | Prefix inline,suffix inline |
-| 用戶選單(avatar + name + role) | avatar 32px(block) | Chevron(≤24px) | Prefix block,suffix inline ← **各自獨立** |
-
-**沒有「prefix 跟 suffix 必須同步」的情況。** 未來若需 thumbnail 級大塊 suffix,屬 API 擴充——先回本 spec 補 canonical 再動 primitive。
+外部對照:Material 3 List 一、二行的列 leading 與 trailing 都垂直置中(同一條線),三行的列才一起靠上([來源](https://github.com/androidx/androidx/blob/7c22902f7b511e1f475ee4389824090fe417cd75/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1193)、[來源](https://github.com/androidx/androidx/blob/7c22902f7b511e1f475ee4389824090fe417cd75/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1221))。
 
 ### Avatar 尺寸選擇
 
@@ -972,7 +1045,9 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 **規則**:Family 1(選單項)與 Family 2(清單列)裡,**推到列最右端的後綴**(開關、快捷鍵、標籤、計數、列尾動作…)與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**。寬度跟內容的選單,最長那一列剛好等於右內距;其他列更寬。修前是整列共用的 `gap-2` = 8。
 user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴與label的最小間距？我確認一下，如果是緊跟在label後面的圖示或元件應該還是可以維持原本8而不因此變動？會變得只有置item右的後綴距離label的最小距離會改變？建議變成多少？至少不小於後綴距離右邊的距離？等於後綴距離右邊的距離應該也可以？仔細查證我上述所說」,之後回「…其他照你建議」。值「等於右內距」是 AI 建議、user 以這句採納。
 
-**不變**:緊跟在字後面的元素(標題後的行內動作,`inline-action.spec.md`)、後綴之間的 `gap-2`、圖示 → 字的 `gap-2`、子選單指示那組內部的 `gap-1`、**欄位控件(Family 4)的值 → 清除 / 下拉箭頭**(`field-wrapper` 也用 `ItemSuffix`,但不傳 `rowPaddingEnd`,仍是 8)。
+**哪一個算「推到列最右端的後綴」**(2026-12-09,位置見「列後面的東西:三個位置」):有列尾 → 列尾;沒有列尾、行尾就是最右端 → 行尾(`<ItemContent rowPaddingEnd>`,同一個算法)。名字後面不算(緊跟在字後面,維持 8)。
+
+**不變**:緊跟在字後面的元素(名字後面、標題後的行內動作,`inline-action.spec.md`)、後綴之間的 `gap-2`、圖示 → 字的 `gap-2`、子選單指示那組內部的 `gap-1`、**欄位控件(Family 4)的值 → 清除 / 下拉箭頭**(`field-wrapper` 也用 `ItemSuffix`,但不傳 `rowPaddingEnd`,仍是 8)。
 
 **實作(單一主人 = 列自己寫右內距的那個運算式)**:`item-anatomy.tsx` 的 `rowEndSuffixStyle(rowPaddingEnd)` —— 後綴補 `右內距 − 8`(列的 `gap-2` 已給 8),`content-box` 讓補的距離長在後綴外側;`<ItemSuffix rowPaddingEnd="…">` 與 MenuItem 自有的後綴容器共用它。各列傳的值:MenuItem `var(--item-px,var(--field-px))`、Sidebar 群組標題列 `var(--layout-space-loose)`、TreeView `var(--tree-view-px)`、FileItem `compactBarInset().padX`、Notice(Alert / Toast)`var(--notice-px)`、DataTable 欄位顯示面板的列 `var(--layout-space-loose)`。列尾動作是絕對定位、靠列讓出右內距的(SidebarMenuButton `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge`),讓出的量 = `loose + 動作寬 + loose`(徽章寬隨數字變,由徽章量自己、寫到列上);滑過才出現的只在出現時讓出(下一節)。
 
@@ -1053,10 +1128,25 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 | 屬性 | 值 | 原因 |
 |---|---|---|
 | padding-y | 12px (`py-3`) | 頁面級列表的寬鬆行高——同表的閱讀模式（頁面內停留閱讀）與較大的 avatar / thumbnail 要對應的呼吸量（2026-09-24 撤回原文的「觸控友好」：本 DS 以滑鼠指標的精度為前提，尺寸不以觸控門檻推導，見 `ds-canonical/references/hit-area-canonical.md`）|
-| padding-x | 16px (`px-4`) | 頁面內容的標準水平間距 |
+| padding-x | 16px (`px-4`);**列沒有整列底色(不能點、滑過不變色)又放在已經有左右留白的容器裡(對話框主體、卡片)→ 0** | 頁面內容的標準水平間距。左右留白只由一方負責:列有整列底色時列自己帶、容器給 0;列沒有整列底色時歸容器、列給 0(同 `../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」;範例 `Patterns/Item Anatomy`「列尾移除後的焦點」的對話框成員清單) |
 | prefix ↔ content gap | 12px (`gap-3`) | 較寬鬆，適合較大的 avatar / thumbnail |
 | 閱讀模式 | 閱讀模式 | 頁面內停留閱讀 |
-| 列尾移除(產品自組清單:專案成員、收件人) | `ItemSuffix` 裡一顆 `<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="移除 {名字}">`,掛 `data-collection-remove`;**移除後焦點用 DS 的公開做法 `focusAfterCollectionRemoval`**(不要自己寫一份):在移除的事件處理裡、更新資料之前呼叫 `focusAfterCollectionRemoval(清單容器, { removed: event.currentTarget, fallback: 清單上方的新增欄位 })` → 下一列的 ×,沒有就上一列的 ×,清空回新增欄位;焦點不在清單裡不動;從列上 ⋯ 選單 / 確認框移除也在那一下呼叫 | 列尾槽的按鈕選法與同列不混用見 `inline-action.spec.md`「Same-row consistency rule(防混用)」;從集合移除不套 `dismiss`(`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」);規則、參數與「列的 key 用資料 id」→ `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」(唯一住所;DataTable 的列是內建接力);範例 `Patterns/Item Anatomy`「列尾移除後的焦點」 |
+| 列尾移除(產品自組清單:專案成員、收件人) | `ItemSuffix` 裡一顆 `<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="移除 {名字}">`,掛 `data-collection-remove`;**移除後焦點用 DS 的公開做法 `focusAfterCollectionRemoval`**(不要自己寫一份):在移除的事件處理裡、更新資料之前呼叫 `focusAfterCollectionRemoval(清單容器, { removed: event.currentTarget, fallback: 清單上方的新增欄位 })` → 下一列的 ×,沒有就上一列的 ×,清空回新增欄位;焦點不在清單裡不動;從列上 ⋯ 選單 / 確認框移除也在那一下呼叫;**按下去之前要不要先跳確認框 → 下方「列尾移除:要不要先確認」** | 列尾槽的按鈕選法與同列不混用見 `inline-action.spec.md`「Same-row consistency rule(防混用)」;從集合移除不套 `dismiss`(`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」);規則、參數與「列的 key 用資料 id」→ `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」(唯一住所;DataTable 的列是內建接力);範例 `Patterns/Item Anatomy`「列尾移除後的焦點」 |
+
+#### 列尾移除:要不要先確認
+
+看這一下移除**什麼時候生效**:
+
+| 什麼時候生效 | 做法 | 例 |
+|---|---|---|
+| 按下去當下就生效(畫面上沒有「儲存」,按了就回不去) | **先跳確認框**,按了確認才移除 | 分享名單、成員管理 |
+| 表單按「儲存」時才生效(不儲存就等於沒移除) | **直接拿掉**,不跳確認框 | 表單欄位裡的人員、附件、標籤 |
+
+- **出處**:user 2026-12-09(問句,逐字)「第三題，這種移除都要有確認對話框不能直接移除吧？畢竟這裡完全沒有草稿的概念所以要有確認移除對話框吧。」;協調者查證後同意(協調者轉述)。第二列由這一句的理由(「沒有草稿」)反過來推:有草稿、還要按儲存的移除,不必再問一次【AI 推導,協調者定】。
+- **接得上 DS 既有的規則**:確認用 Dialog(`../../components/Dialog/dialog.spec.md`「何時用」:「**破壞性動作確認**：刪除、離開不儲存、登出多個裝置」;同檔「禁止事項」:二次確認可以疊在開著的對話框上;後果句怎麼寫、怎麼讓讀屏念到,見同檔「A11y 預設」),不用 Toast(`../../components/Toast/toast.spec.md`「禁止事項」:「強制 CTA（付款、確認刪除）用 Dialog」)。
+- **外部對照**(2026-12-09 讀):GitHub 把外部協作者移出一個 repo,按了移除還要再按一次確認 ——「To confirm, click Remove access.」(<https://github.com/github/docs/blob/5819d9914e6632f7b7d208ce02cdbf0f8424cf0e/content/organizations/managing-user-access-to-your-organizations-repositories/managing-outside-collaborators/removing-an-outside-collaborator-from-an-organization-repository.md#L57>);Google 雲端硬碟的分享對話框走另一條路,移除先記著、按儲存才生效 ——「Select Remove access.」「Click Save.」(<https://support.google.com/drive/answer/2494893?hl=en>「Stop sharing」)。兩家各對到上表一列。
+- **焦點**:先確認的那一種,`focusAfterCollectionRemoval` 在確認框的「移除」鈕按下時呼叫(「頁面列表」屬性表「列尾移除」那一列:「從列上 ⋯ 選單 / 確認框移除也在那一下呼叫」)。
+- **範例還沒照這一條做**(兩則,都是當下就生效的那一種,都還沒改,待辦已登記):① `Patterns/Item Anatomy`「列尾移除後的焦點」的分享名單,按 × 直接移除;改的時候連同確認框一起做。② 同頁「列後面的三個位置」第二段的成員名單,按 × 直接跳「已將…移出」的通知,沒有確認框。
 
 ---
 
@@ -1175,8 +1265,8 @@ Selection control(Dropdown / Menu / List / SegmentedControl / Chip)的 item 視�
 2. ✅ 確定 padding-y（field-height 公式 or 固定值)
 3. ✅ 確定 padding-x 和 gap
 4. ✅ prefix 對齊容器遵循 24px 閾值(小→inline / 大+desc→block)
-5. ✅ suffix 對齊容器**獨立判斷**(不跟 prefix 綁定,見「24px 閾值對齊規則」的 suffix 獨立說明)
-6. ✅ 外層 `flex items-start`,prefix / suffix 各自包 `h-[1lh]`(或 block calc)wrapper
+5. ✅ 字後面的東西照「列後面的東西:三個位置」:名字後面 / 行尾對自己那一行,列尾跟 prefix 同一條線;大 prefix + 說明的列,行尾與列尾不同時出現
+6. ✅ 外層 `flex items-start`,prefix / 列尾各自包對齊 wrapper(`h-[1lh]` 或 block calc,同一條公式);以零件組就用 `<ItemPrefix>` / `<ItemSuffix>` / `<ItemContent>` 的三個位置參數,不手寫
 7. ✅ Prefix 用 `<ItemIcon>` / `<ItemAvatar>` helper,**禁止**硬寫 `<Avatar size={N} />` 或 `<Icon size={N} />`
 8. ✅ Icon 尺寸用 `ICON_SIZE` 常數 + `size` prop 直接傳給 Lucide,不用 CSS `[&>svg]:size-*` selector
 9. ✅ Label span 有 `min-w-0 flex-1 truncate`(或用 `<ItemLabel>` helper);截斷必配「截斷才顯」tooltip(tooltip.spec.md「何時用」的「截斷文字」條)—— `<ItemLabel>` / `<ItemContent>` 已內建,手刻 span 要自己消費 `useTruncated`(見「單行截斷 → tooltip」節)

@@ -1249,7 +1249,7 @@ const SidebarGroupLabel = React.forwardRef<
 SidebarGroupLabel.displayName = "SidebarGroupLabel"
 
 // 標題列的列尾槽 = item-anatomy 的 suffix slot(`ItemSuffix`:`h-[1lh]` + `ml-auto` + 槽距 gap-2;
-// item-anatomy.spec.md「Suffix 一律 `h-[1lh]` inline 對齊第一行 label」)。收合箭頭與 SidebarGroupAction 都住這裡,
+// item-anatomy.spec.md「列後面的東西:三個位置」的列尾 —— 標題列沒有說明,列尾對第一行)。收合箭頭與 SidebarGroupAction 都住這裡,
 // 所以兩者的垂直位置都由標題列自己的版面公式(ROW_PADDING_BY_SIZE 的 py + 1lh)決定,sm / md / lg、兩種密度都不需要任何常數。
 // `group-action-slot` 是 SidebarGroupAction 的掛載點(display: contents,不佔版位);沒有箭頭、也沒有群組動作時整個槽不顯示,
 // 標題列與從前逐像素相同。
@@ -1598,7 +1598,7 @@ const sidebarMenuButtonVariants = cva(
     // 2026-09-09 之前非當前項的焦點用 hover 同色底(AI 推導,user 撤回);hover 的底色與文字色只屬於滑鼠。
     "focus-visible:focus-ring-inset",
     // 2026-05-31 M24:SidebarMenuButton 主要為 icon+label(currentColor 可改寫)→ 用 semantic
-    // text-fg-disabled 對齊 MenuItem primitive(menu-item.tsx:218/229/256 + item-anatomy.tsx#ItemContent),
+    // text-fg-disabled 對齊 MenuItem primitive(menu-item.tsx:223/229/256 + item-anatomy.tsx#ItemContent),
     // 非 opacity-disabled(opacity 保留給圖片/avatar/Switch 等無法改寫內部色者,per color.spec.md「Disabled 狀態」/「Utility Tokens」)。
     // 原生 disabled 的 button 本來就不會發 click,不再 pointer-events-none:留著接指標只為了掛禁止符號
     //(hit-area-canonical.md 滑過原則一-3「停用的用禁止符號」;2026-09-29 全站掃出:「混合內容」的「delta（已封存）」游標是箭頭,

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
 import { ProgressBar } from '@/design-system/components/ProgressBar/progress-bar'
-import { ItemContent, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemContent, ItemPrefix, ItemSuffix, ROW_END_BLOCK_WHEN_DESCRIBED } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { RESULT_STATUS_ICON } from './file-item-status'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -31,6 +31,7 @@ const FILE_ITEM_OWN_CLICK = 'button, a[href], [data-file-item-actions]'
  *   多行 description（size / status message）。
  *   有 bar → justify-between（bar 底部對齊 avatar）
  *   無 bar → justify-center（文字垂直置中對齊 avatar）
+ *   列尾(百分比 / 狀態 / 動作鈕):有說明 → 對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定);縮圖照舊靠上。
  *
  * status 可選。不傳 = 已上傳檔案（無 bar，可點擊下載）。
  * onClick → cursor-pointer + 滑過底色(只有點了會有反應的才加,依平常底色配對;詳 spec「滑過」段,待辦總帳 B12)。
@@ -213,9 +214,10 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
       />
     ) : null
 
-    // suffix 對齊 label 第一行(item-anatomy「24px 閾值對齊規則」小 suffix canonical):
-    // icons 16 ≤ 24 屬小 suffix,統一 h-[1lh] inline(由 ItemSuffix primitive 提供),
-    // 不因 desc wrap 改公式。兩 mode 同公式,跟 item-anatomy 一致。
+    // 列尾對哪裡(item-anatomy.spec.md「列後面的東西:三個位置」;file-item.spec.md「Suffix 24px 閾值」):
+    //   compact(小圖示的列)→ 一行高、對檔名那一行(ItemSuffix 預設);
+    //   rich(48 縮圖 = 大前綴)+ 有說明 → 對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定;說明換成兩行以上也留在前兩行中間);
+    //   rich 沒有說明 → 對檔名那一行。列尾放的東西都 ≤ 24px(百分比字、16 的狀態圖示、Button xs)。
 
     // Status slot 幾何(2026-04-23 user 統一):rich + compact 都用 `var(--field-height-xs)`(24)
     // 容器,裡面 Button xs iconOnly variant="text"(auto data-unbounded)。
@@ -267,16 +269,21 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // div 的 flex items-center gap-2 shrink-0 h-[1lh];多出的 ml-auto 為 no-op(左鄰
     // ItemContent 是 flex-1,已把 suffix 推到右緣)→ 像素相等。hoverReveal 預設 false,
     // 不干擾本檔自有的 statusSlot hover-swap 機制(group-hover/row 系)。
+    // 2026-12-09:rich + 有說明時對齊盒改成兩行字的高(下方 ROW_END_BLOCK_WHEN_DESCRIBED);其餘仍是一行高。
     const suffix = (
       <ItemSuffix
         // 列的右端後綴:與檔名 / 說明的最小距離 = 列的右內距(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
         // 值 = fileItemRowPadX:rich 與 compact 兩種列的 paddingInline 都讀同一份
         rowPaddingEnd={fileItemRowPadX(surface)}
         className={cn(
+          // rich:縮圖在內容外一層(不是排在前面的 `<ItemPrefix align="block">`),ItemSuffix 自己看不到這是大前綴的列 → 由這裡告訴它。
+          // 公式仍只住 item-anatomy.tsx(PREFIX_BLOCK_FORMULA);列高不變(說明存在時內容本來就 ≥ 這個高)
+          isRich && ROW_END_BLOCK_WHEN_DESCRIBED,
           // data-unbounded chrome-canonical trick:let Button xs (24) live inside h-[1lh]
           // wrapper(compact ~18.2 / rich ~18.2 scanning)without pushing row height。
           // 視覺/hit area 仍 24,layout footprint 收斂到 1lh。同 overlay-surface
           // 的 SurfaceHeader dismiss canonical(2026-04-22 v5)。
+          // rich + 有說明時對齊盒已是兩行字的高(≥ 24),這段負 margin 不再有擠壓作用,鈕照樣置中在盒子中間 —— 留著是給其餘情形(compact、rich 沒有說明)。
           // **child selector `[&>[data-unbounded]]`(非 descendant)**:只針對 suffix
           // wrapper **直接子元素**(statusSlot span、actions Button)套 margin,
           // 避免 status slot 內部 hover-swap Button(nested)也套造成 layout 跳動。

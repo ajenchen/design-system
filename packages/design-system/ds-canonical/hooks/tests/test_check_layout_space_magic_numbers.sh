@@ -481,6 +481,51 @@ run_hook "Write" "$APP_TSX" "content" \
   </div>
 );'
 expect_silent "S2. 頁面列表列 gap-3 px-4 py-3 + Avatar / ItemContent → silent"
+# S2b. 頁面列表列放在已有左右留白的容器裡(DialogBody):左右 0 → flex items-start gap-3 py-3(item-anatomy.spec.md「頁面列表」padding-x 那一列;2026-12-09)
+run_hook "Write" "$APP_TSX" "content" \
+  'const ShareMembers = () => (
+  <Dialog open>
+    <DialogContent>
+      <DialogBody>
+        <ul className="flex flex-col">
+          {members.map((m) => (
+            <li key={m.id} className="flex items-start gap-3 py-3">
+              <ItemAvatar mode="block" src={m.photo} alt={m.name} />
+              <ItemContent className="flex-1" label={m.name} description={m.role} />
+            </li>
+          ))}
+        </ul>
+      </DialogBody>
+    </DialogContent>
+  </Dialog>
+);'
+expect_silent "S2b. DialogBody 裡的頁面列表列 gap-3 py-3(左右 0)+ ItemAvatar / ItemContent → silent"
+# X2b. 反例:同一列不在 DialogBody / SheetBody / SurfaceBody 裡(頁面上自己一份清單,左右要 px-4)→ 照擋
+run_hook "Write" "$APP_TSX" "content" \
+  'const Members = () => (
+  <section>
+    <ul className="flex flex-col">
+      {members.map((m) => (
+        <li key={m.id} className="flex items-start gap-3 py-3">
+          <ItemAvatar mode="block" src={m.photo} alt={m.name} />
+          <ItemContent className="flex-1" label={m.name} description={m.role} />
+        </li>
+      ))}
+    </ul>
+  </section>
+);'
+expect_block "X2b. 不在浮層主體裡的 gap-3 py-3 列(少了 px-4)→ BLOCK"
+# X2c. 反例:在 DialogBody 裡,但沒有頭像也沒有 Item 零件的 gap-3 py-3 → 照擋
+run_hook "Write" "$APP_TSX" "content" \
+  'const Notes = () => (
+  <DialogBody>
+    <div className="flex items-start gap-3 py-3">
+      <Info size={16} />
+      <span>本週五 22:00 系統維護</span>
+    </div>
+  </DialogBody>
+);'
+expect_block "X2c. DialogBody 裡沒有頭像 / Item 零件的 gap-3 py-3 → BLOCK"
 # S3. 浮層清單外框:role=list + flex flex-col py-2,在 DialogBody 底下(overlay-surface.spec.md「List-as-region」)
 run_hook "Write" "$APP_TSX" "content" \
   'const Members = () => (

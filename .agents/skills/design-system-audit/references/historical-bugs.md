@@ -1538,7 +1538,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 - 「Inline action 共用元件」已遷移清單:「(2026-05-31 infra-audit 修 stale status:verify input.tsx/number-input.tsx 已用 endAction InlineActionConfig)」
 - 「Escape hatch」規則 Padding budget 條:「(2026-12-03 起;之前按 1 icon、多顆由 consumer 寫死 className,滑過才出現時收起也佔位)」
 
-### Item Anatomy:icon 尺寸更正、垂直 padding 公式、焦點疊加格撤回與偏移錨、整列可點節的撤回與 Tab 實測、TreeView py
+### Item Anatomy:icon 尺寸更正、垂直 padding 公式、焦點疊加格撤回與偏移錨、整列可點節的撤回與 Tab 實測、TreeView py、後綴一律對第一行(2026-12-09 被三個位置取代)
 
 規則句留在 `packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`「Family 2」「Row primitives 必須共用的規格」「整列可點時,誰當那顆控件」「垂直 padding 歸屬」;下面是原處的經過原文。
 
@@ -1562,6 +1562,13 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 - 「兩種閱讀模式」SSOT 架構標題:「(2026-04-23;2026-05-31 infra-audit 修:bare token 已重構成 4 個 mode×size 變體)」
 - 「Suffix block formula 的 `2px` 也 tokenize(2026-04-23)」:「`h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 原 hard-code(item-anatomy.stories / MenuItem cva / SelectionItem cva),2026-04-23 全改為 gap token — 同 token 傳播到 block 公式。改 gap 值一處,inline 跟 block 兩層 formula 同步動。(2026-05-31 重構後依 mode/size 選對應後綴變體 `--item-gap-label-desc-<reading|scanning>[-lg]`,bare token 已不存在;見上方「兩種閱讀模式」SSOT 段。)」
 - 「選擇 / 狀態視覺規則」規則 A 原「#### 真實犯錯紀錄」段:「> **Case**: Tabs overflow menu 的 active 項目。`DropdownMenuItem` 本來就有 `selected` prop 對應 `bg-neutral-selected`(跟 SelectMenu 單選 canonical 視覺完全一致),但繞過 prop 直接寫 `className={cn(isActive && 'font-medium text-primary-hover')}` 發明一套「粗體藍字」樣式。結果跟 SelectMenu 同類別的單選視覺完全不一致,使用者一眼看出「為什麼這個 dropdown 跟那個 dropdown 不一樣」。」
+- **2026-12-09「列後面的東西:三個位置」取代的舊規則**(user 看了成員清單「大頭像 + 兩行字 + 列尾 ×」後定;新規則住 `item-anatomy.spec.md`「列後面的東西:三個位置」與「24px 閾值對齊規則」。舊規則在新規則裡 =「第一行行尾」加「小前綴列的列尾」,那些列畫面不變;變的只有「大前綴 + 說明的列尾」由第一行改成跟前綴同一條線):
+  - 「24px 閾值對齊規則」核心原則:「**核心原則**:Prefix 的對齊容器高度由**自己內容物的大小**決定(24px 閾值公式);**Suffix 一律 `h-[1lh]` inline 對齊第一行 label**(實作 SSOT:`ItemSuffix` primitive 與 MenuItem suffix slot 皆固定 `h-[1lh]`,見 `menu-item.spec.md`「Suffix 對齊(實作限制)」)。兩 slot 各自獨立,不互相同步。」
+  - 「結構:四個獨立 slot」開頭與圖:「所有 item layout 元件共用一個 4-slot 結構,**每個 slot 各自獨立決定對齊**」,圖上 control 標「always inline」、suffix 標「follows 24px」;同節「control vs prefix」句:「`control` 是「selection 的機制」(必有,且永遠 inline,因為它是點擊靶子);`prefix` 是「視覺輔助」(可選,跟 label 內容相關)。兩者各自獨立對齊,不互相同步。」(這一句與同檔「同時有 control + prefix」段及 `selection-item.tsx` 的實作本來就不一致:control 一直跟著 prefix 的對齊容器。)
+  - 原「### 為什麼 prefix 和 suffix 各自獨立(不互相同步)」全段:「Prefix 和 suffix **各自反映自己內容物的視覺重量**,不應該被綁在一起」「**Prefix** 是「item 的視覺主體」(avatar = 這個人是誰、icon = 這個東西是什麼)。當 prefix 是大 avatar 時,它的視覺重量平衡整個文字塊,所以對齊文字塊中心。」「**Suffix** 是「label 的 metadata」(Tag = 屬於哪一類、Chevron = 可展開、Time = 何時)。它修飾的對象是 label 第一行,所以對齊第一行。」「兩個 slot 的視覺角色不同,被強迫同步反而違反它們各自的對齊邏輯。」「把小 suffix 強迫對齊大 avatar 中心,小 suffix 會「下沉」到 description 行,**視覺上跟 label 失聯**。對齊 label 第一行則讓 suffix 跟它修飾的對象在同一條基準線上,視覺重量自然分配。」(新規則把這段講的兩種東西分開:修飾名字那一行的 → 名字後面 / 行尾,仍對那一行;整列的操作 → 列尾,跟前綴。)
+  - 原「### 大塊 suffix(> 24px)不支援 block 對齊(2026-06-11 收斂對齊實作)」:「`suffix > 24px`(thumbnail / stacked badge)在 DS 內**零實作、不支援 block 對齊**:`ItemSuffix` primitive 與 MenuItem suffix slot 皆固定 `h-[1lh]` inline(SSOT:`item-anatomy.tsx` ItemSuffix、`menu-item.spec.md`「Suffix 對齊(實作限制)」),本 folder anatomy story 對齊表亦明文「Suffix 所有情況 = 一行文字高度」。」「本 DS 的 suffix 則一律對齊第一行」;場景表「用戶選單(avatar + name + role)| avatar 32px(block)| Chevron(≤24px)| Prefix block,suffix inline ← **各自獨立**」;「**沒有「prefix 跟 suffix 必須同步」的情況。** 未來若需 thumbnail 級大塊 suffix,屬 API 擴充——先回本 spec 補 canonical 再動 primitive。」(Material 3 兩個出處留在新的「字後面的東西限 24px 高」段。)
+  - `menu-item.spec.md` 原「## Suffix 對齊(實作限制)」整節:「依 `item-anatomy.spec.md` 的對齊規則,suffix 應該套用 24px 閾值公式(跟 prefix 同公式但獨立判斷)。但 **MenuItem 的實作把 suffix 寫死成 `h-[1lh]` inline 對齊**——只支援 ≤24px 的小 suffix(Tag、ChevronRight、Badge、計數)。」「選單選項的 suffix 99% 是小元素,不會超過 24px。為了避免每個 consumer 都要思考 suffix 對齊規則,MenuItem 直接套用最常見的 inline 對齊。」「如果你要塞大塊 suffix(thumbnail 40px、stacked badge、multi-line text),**MenuItem 會把它對齊到 label 第一行而不是文字塊中心**,視覺上會跟它修飾的對象失聯。」與「解法」三點(重新評估是不是 menu item / 包一個 wrapper 元件 / 不要 hack `endContent` 塞大東西)。新節「後綴的位置與對齊(`tag` / `endContent` / 開關)」。
+  - `empty.spec.md`「垂直定位」(同一天定的判準):表頭原寫「**有框**(Table / Dialog / Card,有明確 border 或 shadow 包圍)」「**無框**(Page section、整頁的 AppShell 主內容區、沒有外框的分頁內容)」—— 看的是外面的容器有沒有框;卡片那一句原寫「目前上下 = 容器自己的內距、Empty 不另加;要不要另給一個最小高度或上下留白,**尚未定**(2026-12-08 BL-357 實作時列為待 user)」。2026-12-09 改成看「空狀態取代的那一塊」的四邊,卡片那一句定案(上下 = 卡片自己的內距,Empty 不另加)。
 
 ### Header Canonical:pane 標頭舊判準撤回、divider 變數名、頭像常數同步、背景疊色錨例、`withTabs` 移除理由
 

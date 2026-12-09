@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 4,
-    "layout-space-magic-ok": 288
+    "layout-space-magic-ok": 287
   },
   "files": {
     "packages/design-system/src/components/AccountMenu/account-menu.stories.tsx": {
@@ -505,7 +505,7 @@
     },
     "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 75,
+        "count": 74,
         "hits": [
           "087d8635074b",
           "0bce48f677f7",
@@ -516,7 +516,6 @@
           "163e399b1fc2",
           "186e7289ebd6",
           "1b22ed8af2bc",
-          "21f8de3b3fe9",
           "21f8de3b3fe9",
           "21f8de3b3fe9",
           "22a60365bbc9",
@@ -554,6 +553,7 @@
           "8f5ade646a85",
           "9fc991968666",
           "b0c50982df04",
+          "b0c50982df04",
           "b1de465fd4df",
           "b1de465fd4df",
           "b2473fd3df70",
@@ -574,7 +574,6 @@
           "ed0d4093a9b6",
           "ed0d4093a9b6",
           "ed0d4093a9b6",
-          "f1a319016226",
           "f51af80636ad",
           "f76fc5930b6b",
           "f81bb652bdbe",

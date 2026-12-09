@@ -820,6 +820,7 @@ export type {
 //   - patterns/element-anatomy:ItemInlineActionButtonProps
 //   - patterns/element-anatomy:ItemInlineActionProps
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
+//   - patterns/element-anatomy:ROW_END_BLOCK_WHEN_DESCRIBED
 //   - patterns/element-anatomy:RowSizeProvider
 //   - patterns/element-anatomy:hoverRevealSelfClassName
 //   - patterns/element-anatomy:rowEndSuffixStyle
