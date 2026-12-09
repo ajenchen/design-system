@@ -8986,9 +8986,10 @@
         "161 量到(規格核對修正後):未分類 0;孤兒 14 筆全登記(scripts/ 10 支沒人引用的工具、3 筆舊基線複本 / 沒有程式讀的 schema、ds-canonical/templates/_README.md),另 538 個沒被引用但 charter / 慣例寫明用途(其中 .claude/logs 433 個證據紀錄,charter review 2027-06-05);生成物歸 build graph 1430;混住 3 區(governance/backlog、packages/design-system、template/ds-product-template,到期 2027-06-05);擠成一層 1 區(scripts/ 749 個直屬檔,charter review 2027-01-31);重複群組 5 組全宣告並帶 reviewBy;主資料夾工作樹未追蹤雜物 1 個(”/,誤引號的 CLAUDE_CONFIG_DIR 產生的設定目錄)。",
         "release:status 防線健康印這一段;發現鍵 defense-health/repository-ia/<規則>:<對象>,快到期 30 天起印 defense-health/repository-ia/due-soon:<id>。2027-01-01 起會出現:defense-health/repository-ia/due-soon:area:scripts、defense-health/repository-ia/due-soon:area:.claude/scratch、defense-health/repository-ia/due-soon:area:.claude/tracker、defense-health/repository-ia/due-soon:scripts-unreferenced-tools、defense-health/repository-ia/due-soon:retired-or-stale-copies、defense-health/repository-ia/due-soon:fork-template-readme-name(本項未結即點名它們)。",
         "建議刪除(交協調者 / user;本 session 禁用 rm / git rm):.claude/scratch/ 全部 19 個追蹤檔;.claude/baselines/a11y-baseline.json(正本在 infra/governance/baseline/);infra/governance/schemas/fleet-recovery-authorization.schema.json 與 governance-completion-readiness.schema.json(沒有程式讀這兩份 schema;同名 lib fleet-recovery-authorization.mjs 仍有人用,不刪);scripts/enable-agent-push.mjs(檔頭自述一次性)、scripts/gen-codex-a1b-brief.mjs(退役入口)、scripts/run-codex-phaseB-autoresume.sh 與 run-codex-judgment-autoresume.sh、scripts/release-published-integrity.mjs(檔頭說 workflow 呼叫,實際沒有任何 workflow 提到);主資料夾未追蹤的 ”/ 目錄(內含 .claude.json / history.jsonl,由 user 自己刪)。刪了之後對應 findings 會因「已不是孤兒」而紅 —— 同一 PR 拿掉那幾項。",
-        "「容易查找、看懂」照實:機械面只有 R5 每區必有 charter(accepts 即「找什麼來這裡」)、R6 每檔被引用或寫明用途、R9 擋一層平放;住戶是否符合 charter 收 / 不收、檔名好不好懂、同用途分住兩處(generated/governance 與 governance/generated、.claude/benchmarks 與 governance/benchmarks)沒有機械面,只靠 charter 文字(packages/design-system/ds-canonical/references/repository-hygiene.md「Information architecture」段)。後者併入 162 搬檔一起看住處。"
+        "「容易查找、看懂」照實:機械面只有 R5 每區必有 charter(accepts 即「找什麼來這裡」)、R6 每檔被引用或寫明用途、R9 擋一層平放;住戶是否符合 charter 收 / 不收、檔名好不好懂、同用途分住兩處(generated/governance 與 governance/generated、.claude/benchmarks 與 governance/benchmarks)沒有機械面,只靠 charter 文字(packages/design-system/ds-canonical/references/repository-hygiene.md「Information architecture」段)。後者併入 162 搬檔一起看住處。",
+        "user 2026-12-09 08:2x 在 0.1.0-beta.162 session(session_01SyfCTGcviSsZ41VPkHbpkS)問:「整理 scripts 資料夾（BL-315）做完之後，會確保以後所有的增刪改都會自動符合新的框架？避免又變得亂七八糟？」(問句;協調者判是 user 在意的品質面 ③,併入本項:搬檔同 PR 補三件 —— ① CI 判定每支 scripts/ 檔住的子資料夾與它的類別相符(類別由檔案自己是什麼推:被 CI 步驟或 package.json test:/check: 呼叫的閘、node --test 測試、產生器、工具;不靠清單),放錯紅並指名該搬去哪;② 寫入當下:新檔直接放在 scripts/ 第一層或放錯子資料夾就擋;③ scripts/ 的 R9 一層平放豁免拿掉,之後再平放就紅。三件都要兩面對照。檔名好不好懂、同用途分住兩處沒有可靠的機械判準,照實留稽核(Dim 19)。)"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-316",
@@ -10144,12 +10145,19 @@
       "id": "BL-357",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "empty-vertical-spacing-left-to-consumer",
       "title": "下游用 Empty 時上下間距常不照規格:Empty 的上下留白與垂直定位寫成「consumer 容器的責任」,只有 DialogBody / SheetBody 與 DataTable 自動處理,其他容器要消費端照散文手寫 class,AI 就各寫各的",
       "suggestion": "照 M17 把 empty.spec.md「間距」「垂直定位(Consumer 容器的責任)」收進元件與容器:有框 / 無框兩種擺法由 DS 自動處理(比照 layoutSpace.css 對 DialogBody / SheetBody「只放一個 Empty」的做法,延伸到 AppShell 主內容區、Card、Tabs 內容、側板等;做不到自動的才開 prop,命名照 props-naming),消費端不必寫任何上下 class;DS 內 4 處手寫 calc(var(--layout-space-bottom)*2) 改用同一個來源;出貨給產品的檢查擋 Empty 本身帶上下 padding / margin 的 class;瀏覽器閘量每種容器 Empty 上下留白 = 規格值(兩面對照);修前修後對照用 DS 範例與產品範本(user 更正:回報的不是 workspace,是其他下游;user 若給出是哪個 repo / 畫面,加做那一處的實際對照)",
       "evidence": [
-        "協調者 2026-12-08 查證:empty.spec.md:69「Outer padding 由 consumer 容器決定」、:82-89「垂直定位(Consumer 容器的責任)」有框置中 / 無框頂部對齊 + 容器 py-[calc(var(--layout-space-bottom)*2)];只有 DialogBody / SheetBody 由 layoutSpace.css 自動處理(:88)、DataTable 的 emptyState 由表格擺;DS src 內手寫該公式 4 處、用 <Empty 的 tsx 18 檔;workspace(ajenchen/workspace)GitHub code search <Empty 29 處(例:apps/drive/src/DrivePage.tsx 放在 DataTable emptyState、apps/tasks/src/pages/my-work/MyWorkPage.tsx 自組空狀態)(這是協調者先查的 workspace 用法;user 隨後更正回報的不是 workspace)"
+        "協調者 2026-12-08 查證:empty.spec.md:69「Outer padding 由 consumer 容器決定」、:82-89「垂直定位(Consumer 容器的責任)」有框置中 / 無框頂部對齊 + 容器 py-[calc(var(--layout-space-bottom)*2)];只有 DialogBody / SheetBody 由 layoutSpace.css 自動處理(:88)、DataTable 的 emptyState 由表格擺;DS src 內手寫該公式 4 處、用 <Empty 的 tsx 18 檔;workspace(ajenchen/workspace)GitHub code search <Empty 29 處(例:apps/drive/src/DrivePage.tsx 放在 DataTable emptyState、apps/tasks/src/pages/my-work/MyWorkPage.tsx 自組空狀態)(這是協調者先查的 workspace 用法;user 隨後更正回報的不是 workspace)",
+        "2026-12-08 empty 包(分支 wip/empty,fa6856b2 / fbb6fc6f / b2e1b0f3 / 2a779c80 / 90688ef6):Empty 新選填參數 placement('page' 無框 = 上下各 2 × --layout-space-bottom;'framed' 有框撐滿 = flex-1 only:min-h-full justify-center)與 titleAs(h1–h6,外觀不變),值只住 empty.tsx PLACEMENT_CLASS;不傳 = 與改前相同(DataTable emptyState、DialogBody / SheetBody 照舊由容器擺)。DS 內手寫上下的 7 處改用參數、class 等值搬到 Empty 上:AppShell 看板無結果(_board-view.tsx)、整頁 404 / 403(外層 h1 + Empty mt-… + py 包層 → placement=page + titleAs=h1)、BoardPageNote、AgentPanel 新對話(agent-demo.tsx DemoConversation)、FileViewer FallbackRenderer、CircularProgress 全頁浮層、Empty 說明頁情境 / 組合(py-12 / py-6 拿掉,Table 空資料改成真的 DataTable emptyState)。empty.spec.md「垂直定位」改成「DS 擺,消費端不寫上下 class」並列出不寫的 class;「整頁狀態」第 2、4 點、「A11y 預設」、「消費範例」、「現有消費者」同步。",
+        "2026-12-08 新防線:ds-canonical/hooks/check_pattern_invariants.sh C.8(出貨給產品的 fork 副本同一支;寫入當下擋,產品 governance:check 重播、DS PR CI 由 hook-ci-replay-invariant 重播):擋 Empty 自己 className 的上下內距 / 外距 / gap / 高度 / 置中,與第一個子元素就是 Empty 的那一層的置中(與無框 DOM 層的上下內距 / 外距);豁免 @empty-placement-ok: <理由>。測試 C.8.1–C.8.18(9 擋 9 放);兩面對照:副本把 C.8 的判定改成 if false → 9 條擋的測試全紅(49 PASS / 9 FAIL),還原 58 PASS;對 HEAD 前(436bf038)的 6 個檔各自點名原本的手寫(例 _board-view.tsx:445 py-[calc(var(--layout-space-bottom)*2)]、agent-demo.tsx:257 justify-center),修後 0 筆;全樹重播(--hooks=check_pattern_invariants.sh,2858 檔)紅 0 格。",
+        "2026-12-09 規格核對建議 S1–S3(協調者決定 162 一起補;分支 wip/empty,合入 pkg/b162 eefd50dc = 1e89fe8a,實作 6ca17f6e):C.8 加兩條 —— 沒有框的手寫 DOM 層第一個子元素就是 Empty、又沒傳 placement → 擋(上下 0;{...props} 當作有傳、宣告 data-layout-body 的 DS 撐滿 / 貼內容層不判);Empty 與只包著它的那一層(沒有框的 DOM)寫在 style={{…}} 的上下 padding / margin 也擋(值 0 除外、簡寫只看上下、不是字面量照擋)。empty.spec.md「垂直定位」總述改成以「不寫的上下 class」為準並補兩條與機械範圍、消費範例 ❌ 兩例。DS 範例:CircularProgress 原則頁全頁浮層 → placement=\"framed\"(示範卡不定高,畫面不變)、Skeleton 原則頁長時間載入示範卡帶豁免理由、ItemAnatomy 成員清單清空後的 Empty 記待 user(C.8 不判:不是第一個子元素)。測試 C.8.19–C.8.30(5 擋 7 放);兩面對照:副本關掉兩條新判定 → C.8.19–C.8.23 全紅(64 PASS / 5 FAIL),還原 70 PASS;整樹重播修前 3 格紅(CircularProgress / Dialog / Skeleton 範例;Dialog 那格是 data-layout-body 撐滿層 → 改判不判)、修後 0。",
+        "0.1.0-beta.162 規格核對(work-process 第 2 點;沒參與 empty 實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty 90688ef6;不是 independent review):原話 2 句逐列判「做到」,必修 0 條。下游寫錯會不會被擋 —— 核對者自己的兩面對照(Write / Edit / MultiEdit 三種寫入各丟一次,DS 版與 fork 出貨版 hook 逐位元組相同、結果相同):該擋 29 種全擋(Empty 自己 className 的 py / pt / mt / my-auto / m-auto / min-h / h-full / self-center、cn(…) / 條件式 / 樣板字串 / !前綴 / lg: 前綴,只包著 Empty 的無框 div / section / main 的 py / my / mt / p,直欄 justify-center、橫列 items-center、grid place-items-center,三元式與 && 括號、前面隔一段 JSX 註解,豁免沒理由或隔一行),合法 15 種全放(有框那層 border / shadow / ring 的內距、placement=page + px、Empty 左右 px、@empty-placement-ok: 理由在 Empty 上一行或包層那一行、DataTable emptyState、DialogBody、橫列 justify-center、Empty 不是第一個子元素、py-0);產品路徑與 DS 路徑同判。DS PR CI 重播:另開工作樹把 _board-view.tsx、agent-demo.tsx 換回 436bf038 版,hook-ci-replay-invariant --hooks=check_pattern_invariants.sh 紅並指名兩檔原本的手寫,90688ef6 原樣 0 紅。看不到、留作建議(不擋 done):沒傳 placement 的 Empty(上下 0)、Empty 或包層的 inline style、大寫元件(TabsContent / ScrollArea / DialogBody / CardContent)上手寫上下內距。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-empty.md。",
+        "0.1.0-beta.162 規格核對第二輪(S1–S3 複驗;work-process 第 2 點;沒參與 empty 實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty 6ca17f6e,範圍 1e89fe8a..6ca17f6e;不是 independent review):S1 甲、S2、S3 都做到,必修 0 條,原話 2 句仍判「做到」(第 2 列落地處行號改 check_pattern_invariants.sh:506、empty.spec.md:96,錨字核對過在那一行)。核對者自己的兩面對照(Write / Edit 兩種寫入 × 產品路徑與 DS 路徑;DS 版與 fork 出貨版 hook 逐位元組相同、輸出相同):該擋 39 種全擋(沒有框的 div / section / main / li 第一個子元素是 Empty 又沒傳 placement,含 {cond && …}、{cond ? … : …}、括號、多行標籤、前面一段 JSX 註解、單邊線 border-b、豁免沒理由;Empty 與無框包層 style 的 paddingTop / paddingBlock / paddingBlockStart / marginBlockEnd、margin / padding 簡寫上下非 0、margin: 'auto',以及變數 / 三元式 / 帶插值樣板字串 / var() 這類非字面量值),該放 30 種全放(有框 border / shadow / ring 那一層含它的 style 內距、data-layout-body、{...props} 展開、margin: '0 auto' 與上下 0 的簡寫、Empty 不是第一個子元素、@empty-placement-ok: 理由、placement 有傳或是變數、大寫元件、DataTable emptyState、style={變數})。整樹重播 hook-ci-replay-invariant --hooks=check_pattern_invariants.sh @ 6ca17f6e:2860 檔、執行 406 次、紅 0 格(基準檔沒有這支 hook 的格)。四個 DS 範例:修前檔丟給新 hook,CircularProgress / Skeleton 原則頁各 1 筆、修後 0;Dialog 那則拿掉 data-layout-body 才紅;ItemAnatomy 修前修後都 0(Empty 不是第一個子元素),沒寫豁免是對的。CircularProgress 原則頁加 placement=\"framed\" 用實作者 6ca17f6e 的 Storybook 建置量:有無那三個 class,Empty 384×111 與 7 個子孫座標逐一相同;對照組把示範卡改成定高 480 的直欄 flex,Empty 才變 480 高、圖示下移(量具看得到差別)。建議(不擋 done)見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-empty.md 第二輪。",
+        "2026-12-09 規格核對複驗建議 S6–S9(協調者決定 162 一起補;分支 wip/empty2,基底 pkg/b162 47be2386,實作 f3df2523):C.8 —— S6 條件式 {cond && <Empty/>} / {cond ? …} 的條件裡有比較運算子或箭頭函式(orders.length < 1、filter((o) => o.open))也算第一個子元素,只有真正的 JSX 標籤(< 後接字母、/ 或 >)才表示前面還有別的元素;S7 判 placement / {...展開} / className / style 前先把 Empty 屬性值裡含 JSX 的 {…} 遮掉,只看 Empty 自己那一層(action={<Tooltip placement=\"top\">} 不再讓沒傳 placement 的 Empty 漏擋,action / icon 裡元件的 className / style 不再算成 Empty 的);S8 Empty 自己寫 style 時訊息改成「className / style 寫了上下 / 置中」;S9 出貨的 product-ui-audit 參考檔 common-misuses.md「自寫 flex+icon+title+desc」正解與 audit-checks.md Check 2.1 Fix 補 placement=\"page\" 並指回 empty.spec.md「垂直定位」(fork / template / provider 副本由 governance:generate 重生)。測試 C.8.31–C.8.40(S9 兩則把參考檔的正解照抄進無框 section 丟給 hook):47be2386 的 hook 跑新測試 8 則紅、f3df2523 80 PASS / 0 FAIL;整樹重播 check_pattern_invariants.sh 2864 檔紅 0 格。說明行放在 :506 之後,quoteCoverage 引的 check_pattern_invariants.sh:484 / :506 與 empty.spec.md:84 / :96 都沒動,規格沒改。報告 notes/b162/reports/empty-impl.md「empty2(S6–S9)」。 同一分支 2183baaf:PR #190 @ a777ce0e 的 DataTable 逐像素基準閘第 3/6 片指名 Empty 說明頁「常見場景」(stories|design-system-components-empty-設計規格--scenario-matrix)沒宣告卻有變 —— 是本項 fa6856b2 改的示範寫法(Table 空資料改成真的 DataTable emptyState、表 0 → 1;Page section 拿掉示範框改 placement=\"page\"、上下 0 → 96),連同理由加進 scripts/data-table-baseline-declared.json;本機參考 84eb821f / 候選 f3df2523 兩份建置,第 3/6 片宣告前 exit 1(相同 51、有變 1、無表 90,與 CI 同)、宣告後 exit 0;修前修後截圖 notes/b162/reports/empty2-shots/。 第三輪核對後:a91a8c07 補跑 2183baaf 漏的 governance:generate(只動 governance/control-plane.lock.json 與 governance/generated 兩檔,governance:check 1 → 0);79a38879 讓 C.8 讀屬性值 {…} 時認得 JS 字串、樣板字串、行尾註解與巢狀 JSX —— 巢狀 JSX 文字裡的單引號(Don't)、雙引號、反引號不再把 Empty 自己後面的 placement 吞掉而誤報、也不再讓後面的 Empty 漏判,屬性值裡的物件展開(render({ ...o })、style={{ ...base }})不再當成 Empty 傳了 {...props};規格 empty.spec.md:96「看不到」同一行補條件裡 < 緊接字母(a<b、Array<T>、\"<none>\")。測試 C.8.41–.50:2183baaf 的 hook 83 PASS / 7 FAIL、79a38879 90 PASS / 0 FAIL;整樹重播 check_pattern_invariants.sh 2864 檔紅 0 格;規格段雜湊變了,hook :43 @implements 照流程重蓋,implements-trace --check-files 0;governance:check 0、audit-content-quality --check 0;quoteCoverage 引的 check_pattern_invariants.sh:484 / :506 與 empty.spec.md:84 / :96 錨字都在原行。",
+        "0.1.0-beta.162 規格核對第三輪(empty2:第二輪建議 S6–S9 補做 + DataTable 逐像素基準閘宣告;work-process 第 2 點;沒參與實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty2 2183baaf,範圍 47be2386..2183baaf;不是 independent review):S6(條件裡有 < > => 也算第一個子元素)、S7(Empty 屬性值裡的巢狀 JSX 不算 Empty 自己的)、S8(Empty 自己寫 style 時訊息改「className / style」)、S9(product-ui-audit 兩份參考檔正解補 placement=\"page\" 並指回 empty.spec.md「垂直定位」,正本與 7 處副本共 16 份同步)都做到。兩面對照:新測試 C.8.31–C.8.40 拿 47be2386 的 hook 與參考檔跑 72 PASS / 8 FAIL、2183baaf 80 PASS / 0 FAIL;核對者另想邊界 40 則(a < b、items.map((x)=>x).length===0、length<=0、多行 action={<Button {...resetProps}>}、action 裡 Tooltip placement、Fragment 裡的展開、placement 寫在巢狀 JSX 之後等),Write / Edit × 產品 / DS 路徑各丟一次,該擋 18/18、該放 12/12,DS 與 fork 出貨版結果逐位元組相同;舊 hook 同一組該擋的放行 14 則、該放的誤擋 1 則。第二輪 39 擋 / 30 放在新 hook 判定不變(只差 S8 訊息字)。整樹重播 check_pattern_invariants.sh 2864 檔紅 0 格。quoteCoverage 引的 check_pattern_invariants.sh:484 / :506、empty.spec.md:84 / :96、empty.tsx:34 錨字在 2183baaf 都在原行。2183baaf 的宣告:理由與三張截圖、empty.anatomy.stories.tsx 改動(fa6856b2)、CI annotation(PR #190 @ a777ce0e 第 3/6 片 planned 142 / same 51 / changed 1 / noTable 90)逐項相符,只加 scenario-matrix 這一則(對 47be2386 新生效的宣告只有這一則)。必修 1 條(會讓 CI 紅):2183baaf 改了 scripts/ 底下的檔 = control-plane 快照的 repository-automation-corpus 輸入,沒重跑 governance:generate → governance:check(ci.yml:696)GOV-SNAPSHOT-001 紅 3 筆(f3df2523 綠);在暫存副本 generate 後只動 governance/control-plane.lock.json、governance/generated/PROVENANCE.md、governance/generated/control-plane.json 三檔,check 轉綠。報告 notes/b162/reports/review-empty.md「第三輪(empty2,2183baaf)」。"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -10170,29 +10178,70 @@
         {
           "source": 0,
           "sentence": "題外話，empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Empty/empty.spec.md:84",
+              "anchor": "上下的位置也由 DS 擺"
+            },
+            {
+              "at": "packages/design-system/src/components/Empty/empty.tsx:34",
+              "anchor": "page: 'py-[calc(var(--layout-space-bottom)*2)]'"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:484",
+              "anchor": "C.8 Empty 上下手寫"
+            }
+          ],
+          "reason": "上下間距的值改由 Empty 的 placement 與 DS 容器給(消費端不再照散文手寫),下游 AI 手寫上下 class 時由 C.8 在寫入當下與產品 governance:check 擋",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-empty.md「第二輪(S1–S3 複驗,6ca17f6e)」(規格核對,Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty 6ca17f6e)"
+          }
         },
         {
           "source": 1,
           "sentence": "補充一下，我講得不是 workspace是其他地方",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:506",
+              "anchor": "範圍:所有 .tsx(DS 與產品同一支)"
+            },
+            {
+              "at": "packages/design-system/src/components/Empty/empty.spec.md:96",
+              "anchor": "DS 與產品同一支"
+            }
+          ],
+          "reason": "修法不針對 workspace:參數住在 DS 元件、檢查是出貨給每個產品的同一支 hook,任何下游的 .tsx 都判",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-empty.md「第二輪(S1–S3 複驗,6ca17f6e)」(規格核對,Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty 6ca17f6e)"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-358",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "rootCause": "theme-switch-color-transition-two-phase",
       "valueGate": "①",
       "title": "切換主題時畫面分兩段變色:帶 transition-colors 的 DS 元件(Checkbox、Tag、Tabs…)用 150ms 淡過去,其餘同一幀就換;DS 沒有切主題的 helper,color.spec.md 也沒寫切換當下的行為",
       "suggestion": "<html data-theme> 只有一個寫的人:DS 出切主題 helper(寫 data-theme、換的那一刻暫停全頁 transition、下一幀恢復,對標 next-themes disableTransitionOnChange;M8 另查兩家),平台與 @qijenchen/storybook-config 的共用 decorator 都經它;自己管主題的範例(例:產品的設定頁)decorator 不得蓋掉範例寫的主題(由 helper 判斷誰最後寫,或範例宣告自管主題時 decorator 讓位,擇規格推得出的一種);color.spec.md「主題」寫明切換當下不做顏色過場與唯一寫入者;瀏覽器閘兩條:(a) 切一次主題後沒有顏色類 CSSTransition、下一幀取樣元素已換新主題色;(b) Storybook 系統深色 + 範例內選 Light / Dark / System,data-theme 每次都照選的值、工具列切換不蓋掉自管範例 —— 兩面對照;下游平台 theme.ts 由平台負責人改用 helper",
       "evidence": [
         "workspace 2026-12-08 轉述 owner 原話(逐字):「為何有時候切換主題，反應的速度會很慢？沒有辦法馬上變色？」;重現(workspace main ec59415 本機正式 build,DS 0.1.0-beta.161):平台把主題寫在 <html data-theme>(apps/platform-ui/src/theme.ts);切一次觸發 CSSTransition:Tasks 清單 184 個(43 元素:Checkbox 16、Tabs 3、Tag 等)、看板 82、Calendar 54;屬性 color / background-color / border-*-color / box-shadow 150ms;逐幀取色:對話框底色第 1 幀換好,表格 Checkbox 與 Tag 約 150–240ms 才換完",
-        "workspace 2026-12-08 補充轉述 owner 原話(逐字):「我直接在 storybook 的範例進行切換，通常都要等非常非常久」,做法(逐字)「在範例裡面開設定頁面然後把系統主題改成其他主題」;重現(workspace main ec59415 本機 storybook build,@qijenchen/storybook-config 0.1.0-beta.161,story「Apps/platform/畫面/設定 > Appearance」,系統外觀深色):一打開設定寫 System 畫面卻是 light;選 Dark → data-theme 不變(永遠不會變);選 Light 再選 System 才變 dark;系統淺色與正式產品都正常 → 只有 Storybook。原因:data-theme 兩個寫的人 —— storybook-config dist/preview.js sharedDecorators 依工具列 globals.theme 寫、effect 排在範例子樹之後把平台寫的 dark 蓋成 light;平台 useDocumentTheme 只在算出的主題變了才寫(System → Dark 都是 dark 不再寫)—— 併進本項(同一條:主題寫入只有一個住處)"
+        "workspace 2026-12-08 補充轉述 owner 原話(逐字):「我直接在 storybook 的範例進行切換，通常都要等非常非常久」,做法(逐字)「在範例裡面開設定頁面然後把系統主題改成其他主題」;重現(workspace main ec59415 本機 storybook build,@qijenchen/storybook-config 0.1.0-beta.161,story「Apps/platform/畫面/設定 > Appearance」,系統外觀深色):一打開設定寫 System 畫面卻是 light;選 Dark → data-theme 不變(永遠不會變);選 Light 再選 System 才變 dark;系統淺色與正式產品都正常 → 只有 Storybook。原因:data-theme 兩個寫的人 —— storybook-config dist/preview.js sharedDecorators 依工具列 globals.theme 寫、effect 排在範例子樹之後把平台寫的 dark 蓋成 light;平台 useDocumentTheme 只在算出的主題變了才寫(System → Dark 都是 dark 不再寫)—— 併進本項(同一條:主題寫入只有一個住處)",
+        "0.1.0-beta.162 theme(wip/theme 83bb68f0、f810a982 a11y 基線補登、b0e2a151 用詞):DS 出整頁主題唯一的寫入函式 setDocumentTheme(theme) / 型別 DocumentTheme(src/tokens/color/document-theme.ts;根出口與子路徑 ./tokens/color/document-theme):值沒變不動;換的那一刻插一段 *,*::before,*::after{transition:none!important}、寫 data-theme、讀一次 computed 值逼樣式算完,下一幀再算一次後拿掉(對標 next-themes disableTransitionOnChange、Chakra UI preventTransition、Mantine use-mantine-color-scheme,三家原始碼出處寫在 color.spec.md「主題」與 props-naming.md「整頁主題」)。@qijenchen/storybook-config 共用 decorator 改經 setDocumentTheme,範例寫 parameters: { themes: { disable: true } }(照 Storybook addon-themes 的參數名)時不寫主題、工具列不蓋掉;color.spec.md 新增「主題」段。",
+        "0.1.0-beta.162 theme 閘 scripts/theme-switch-invariant.mjs(新;ci.yml「Overlay and theme invariants (browser, part b)」--selftest + 本體;meta-test scripts/test-theme-switch-invariant.mjs 在 harness browser-5):(a) Checkbox 展示 / Tag 色彩矩陣 / Tabs 展示 三則經工具列切 dark、再切 light,下一幀沒有顏色類 CSSTransition(A1)、下一幀每個元素含 ::before / ::after 已是過渡跑完後的顏色(A2);(b) 系統深色下自管主題的範例掛載、選深色 / 淺色 / 跟著系統、中途切工具列,data-theme 每次照範例選的值(B1)。兩面對照:--selftest 用修前寫法直接 setAttribute 三則都被 A1 + A2 指名紅(Checkbox 48 個過渡 / 52 個元素慢一步、Tag 52 / 182、Tabs ::after 21 / 4),沒宣告的範例 B1 紅 4 步;把 decorator 改回 0.1.0-beta.161 那一行重建,本體 16 / 18 條紅(掛載與選深色都停在 light,= evidence[1]);修後 18 條全綠。另量:從自管範例換到一般範例,decorator 照工具列寫回 light。",
+        "0.1.0-beta.162 theme 規格核對修正(wip/theme 5d5b10fa、fc7b2b45 跟上行號引用與發版同意測試的對照組;核對報告 notes/b162/reports/review-theme.md 的 R1 / R2 與第 2 件,協調者定 C):工具列「主題」改由 @qijenchen/storybook-config 管理介面 addon 畫(addons/ds-devmode/ThemeTool.tsx,types.TOOL),範例宣告 parameters.themes.disable 時整個不畫、「介面密度」照常(照 addon-themes theme-switcher.tsx L69-L71 `if (disable) { return null; }`),sharedGlobalTypes.theme 拿掉 toolbar、全域值保留;color.spec.md「主題」與 props-naming.md「整頁主題」改引 addon-themes 全句「Remove the addon panel and disable the addon's behavior」;storybook-config peerDependencies @qijenchen/design-system 收緊為 >=0.1.0-beta.162(package-lock.json workspace 條目同字串)。閘 theme-switch-invariant 加管理介面兩面對照:自管範例工具列沒有「主題」、有「介面密度」(B2),沒宣告的範例兩個都在(B3),本體 20 條全綠;--selftest 以沒宣告的範例代入時 B2 紅;把 ThemeTool 的 disable 判斷拿掉重建,本體只紅 B2(1 / 20)。",
+        "0.1.0-beta.162 規格核對(work-process 第 2 點;沒參與 theme 實作;Opus 5.5 claude-opus-5-5,2026-12-08,wip/theme b0e2a151;不是 independent review):規格基準 = node scripts/backlog.mjs --brief BL-358;owner 原話 4 句與 suggestion 9 個子句逐列判定 —— DS 範圍內全部做到(document-theme.ts:34 setDocumentTheme、preview.tsx:196 decorator 經它並在 parameters.themes.disable 讓位、color.spec.md:929「主題」、scripts/theme-switch-invariant.mjs A1 / A2 / B1 + --selftest 兩面對照、ci.yml:1944-1945);平台 theme.ts 改用 helper 與宣告自管主題由平台負責人做(suggestion 末句)。必修 2 條:R1 packages/storybook-config/package.json:67 peer 範圍 >=0.1.0-beta.15 在 162 起不實(preview.tsx:9 從 DS 根出口 import setDocumentTheme);R2 color.spec.md:935 引 addon-themes 只留「disable the addon's behavior」、刪掉前半「Remove the addon panel and」,而前半正是本實作沒做的(工具列「主題」照顯示)。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-theme.md。",
+        "0.1.0-beta.162 規格核對再驗(work-process 第 4 點;沒參與 theme 實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/theme fc7b2b45;不是 independent review):R1 修好(packages/storybook-config/package.json:67 與 package-lock.json:11457 都是 >=0.1.0-beta.162,帳本 note 補兩包一起升);R2 修好(color.spec.md:935、props-naming.md:153 引 addon-themes 全句「Remove the addon panel and disable the addon's behavior」);第 2 件做法 C 修好(addons/ds-devmode/ThemeTool.tsx:54 宣告 parameters.themes.disable 時不畫,manager.tsx:73-80 types.TOOL,preview.tsx:24-27 theme 拿掉 toolbar)。兩面對照:原樣閘 0(20 條)、另寫探針 0(自管那則「主題」0、「介面密度」1;沒宣告那則兩個都 1,點「深色」後 data-theme = dark);拿掉 return null → 閘只紅 B2;改成永遠不畫 → 閘只紅 B3;還原後建置 sha256 5ba0251d8b48 不變。fc7b2b45 的 test-release-consent 只把對照組挑法換成 PRODUCT_VISIBLE,release-orchestrator.mjs 去註解後與 b0e2a151 逐位元相同:舊寫法在 HEAD = 5d5b10fa 假紅、新寫法 0;真改產品檔(b0e2a151 → 5d5b10fa)的 v2 / v3 同意都判失效。本輪無新必修。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-theme.md 第 7 段。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-359",
@@ -10233,7 +10282,7 @@
       "id": "BL-361",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "header-avatar-spec-provenance-and-benchmark-inaccurate",
       "valueGate": "①",
       "title": "header-canonical.spec.md「4.5 Chrome header avatar SSOT」出處與對照不實:寫「per user directive」,實為 AI 建議、user 採納;「Polaris … chrome header 皆固定 24px」與原始碼不符(Polaris TopBar 使用者選單 Avatar md = 28px),其餘幾家數字沒附出處",
@@ -10241,9 +10290,27 @@
       "evidence": [
         "user 2026-12-08 問(逐字):「另外 header的avatar 和logo的尺寸也不隨著density lg有所變化的原因是？好奇這種尺寸的ｈｅａｄｅｒ,世界級的設計大概都會用多大的avatar?」",
         "實量(本機 Storybook,AppShell「主標頭」範例,1440 寬):標頭高 標準 48 / 寬鬆 56;切換側欄鈕 28 / 32;品牌圖與帳號頭像 24 / 24",
-        "出處:git 96995f6d(2026-05-21)commit 訊息記的 user 原話是方向核可與「都照你建議做」,要修的是寬鬆密度下側欄收合時 logo 偏左 8px;「不隨密度變」是 AI 提案內容"
+        "出處:git 96995f6d(2026-05-21)commit 訊息記的 user 原話是方向核可與「都照你建議做」,要修的是寬鬆密度下側欄收合時 logo 偏左 8px;「不隨密度變」是 AI 提案內容",
+        "0.1.0-beta.162 hdravatar(wip/hdravatar 92721a48 + b1cd534f + 5df1d724):header-canonical.spec.md「4.5 Chrome header avatar SSOT」:78 標題出處改「2026-05-21 AI 建議、user 採納」;:81 逐字引 96995f6d 記的「我覺得A方向對」「都照你建議做」、寫明「不隨密度變」是 AI 提案內容,並記 user 2026-12-08 定兩種密度(標頭 48 / 56)品牌圖與帳號頭像都維持 24(user 原話逐字 + 協調者判讀:12:06 句末問號讀為定案、「都維持」的範圍;user 看過的對照寫成當時實際看到的三家頭像尺寸,標頭高 12-09 才補查);:82 世界級對照換成三家原始碼逐行出處,拿掉沒有出處的五家與 @benchmark-unverified 撤回標記;第 100 行以後行號不動(calendar-toolbar.tsx 引 :100)。header-canonical.css 檔頭抄來的「5-DS 共識」改指回規格 4.5。check_sidebar_avatar_canonical.sh 加 @implements-reviewed(理由用「」引出段落改了的字:舊版「per user directive」、新版「AI 建議、user 採納」「頭像不跟:兩種密度都是 24」)、重蓋 sha(判定不用改),governance:generate 重生 fork 複本與鎖檔",
+        "出處逐行(2026-12-09 實作者讀原檔):Atlassian @atlaskit/navigation-system 7.2.1(npm tarball 與 unpkg 同檔)dist/es2019/ui/top-nav-items/profile.js 第 14–18 行 Avatar size \"small\";@atlaskit/avatar 25.11.0 dist/es2019/constants.js 第 1–3 行 small: 24(navigation-system 依賴 ^25.11.0);dist/es2019/ui/page-layout/top-nav/top-nav.js 第 50–51 行(第 100–101 行同式)頂列預設 48、全高側欄加 platform_dst_nav4_top_nav_increase_height 時 56。Polaris 13.9.5(tag @shopify/polaris@13.9.5 = Shopify/polaris-react-archive commit b0a13b7a)polaris-react/src/components/TopBar/components/UserMenu/UserMenu.tsx L80–L81 size=\"md\"、Avatar/Avatar.module.css L5 --pc-avatar-md-size: 28px、AppProvider/global.css L41 --pg-top-bar-height: 56px、TopBar/TopBar.module.css L4 height: var(--pg-top-bar-height);npm 建置檔為 1.75rem / 3.5rem。Ant Design Pro-layout 7.22.6(npm gitHead = ant-design/pro-components 9b4b8f28)packages/layout/src/components/GlobalHeader/ActionsContent.tsx L32 size={28}(npm es/components/GlobalHeader/ActionsContent.js 第 44–46 行)、GlobalHeader/style.ts L17 heightLayoutHeader || 56",
+        "benchmark-citation 兩面對照(同一支判定 analyzeText):修前原文拿掉撤回標記 → 該段缺 Polaris / Atlassian / Notion / Figma / Linear / GitHub / Slack 七家來源;修後 0 段;修後各拿掉一家的連結 → 分別紅 partial 缺 Polaris / Atlassian / Ant Design",
+        "user 2026-12-08T12:17 問(逐字,問句):「這樣不是滑上去的時候顏色很容易黏到旁邊的元件嗎」—— 針對協調者提的「頭像滑過底色範圍放大到跟切換側欄鈕一樣」;協調者撤回、維持現狀。這是協調者的撤回,不是 user 原話決定;規格 4.5 不寫這一條",
+        "0.1.0-beta.162 規格核對(hdravatar,wip/hdravatar b1cd534f;核對者 Claude Opus 5.5;work-process 第 2 點,不是 independent review):--brief 全文與 user 2026-12-08 11:51 / 12:06 原話逐句、逐子句判定全部做到,0 必修(報告 notes/b162/reports/review-hdravatar.md)。header-canonical.spec.md 4.5 世界級對照的數字逐行回原檔核過:Atlassian @atlaskit/navigation-system 7.2.1 profile.js 第 14–18 行 size \"small\"、@atlaskit/avatar 25.11.0 constants.js 第 1–3 行 small: 24(畫出來的寬高 avatar-content.compiled.css 也是 24px)、top-nav.js 第 50–51 行預設 48、全高側欄加加高開關時 56(npm tarball sha1 與 registry 相符,unpkg 三檔與 tarball 逐位元相同);Polaris tag @shopify/polaris@13.9.5 → commit b0a13b7a:UserMenu.tsx L80–L81 size=\"md\"、Avatar.module.css L5 28px、AppProvider/global.css L41 56px、TopBar.module.css L4 讀它(建置檔 1.75rem / 3.5rem,全檔各只定義一次);Ant Design pro-layout 7.22.6(gitHead 9b4b8f28)ActionsContent.tsx L32 size={28}、GlobalHeader/style.ts L17 heightLayoutHeader || 56。規格引的 user 原話與協調者對話紀錄 11:23 / 11:51 / 12:06 逐字相符(原訊息的換行寫成空白)。calendar-toolbar.tsx:97 引的 header-canonical.spec.md:100 仍是「5. Title typography」的同一行(89b84eac 與 b1cd534f 第 96–104 行逐位元相同、全檔同為 339 行)。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162",
+      "source": [
+        {
+          "date": "2026-12-08",
+          "quote": "我上面應該說錯了 ,density 改為lg 確實不應該自動把 sidebar尺寸調整為 size=lg,⏎照你建議維持原狀才會讓sidebar元件視覺跟其他元件是匹配的⏎⏎目前desnsity的字體大小都不會變對吧？然後其實logo的尺寸跟目前其後方的字體大小是比較匹配的,所以好像不應該變大，如果字體是不變的話⏎⏎而 avatar 感覺要不就是取決於logo大小要不就是取決於按鈕大小？如此視覺才會比較平衡？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-08T11:51(回應協調者對 evidence 第一條問句的說明;前半講側欄尺寸 —— 維持現狀,sidebar.spec.md「Row size 跟 density 的差別」已寫兩者獨立,不改;後半講標頭 logo 與頭像,含問句)"
+        },
+        {
+          "date": "2026-12-08",
+          "quote": "我覺得 avatar 在48px header用24px比較美觀也比較不會讓重點失焦⏎所以可能都維持24px比較好？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-08T12:06(只取第一段,後段「此外,我們 table 表格…」是另一題;句末問號,協調者讀為定案:標頭品牌圖與帳號頭像在標準 / 寬鬆兩種密度都維持 24;落地 header-canonical.spec.md 4.5)"
+        }
+      ]
     },
     {
       "id": "BL-362",

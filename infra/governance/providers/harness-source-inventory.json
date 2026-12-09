@@ -667,7 +667,7 @@
             "timeoutMs": 780000
           }
         ],
-        "totalTimeoutMs": 8760000,
+        "totalTimeoutMs": 9060000,
         "members": [
           "scripts/test-agent-decision-card-option-press-invariant.mjs",
           "scripts/test-coachmark-corner-invariant.mjs",
@@ -686,6 +686,7 @@
           "scripts/test-layer-order-invariant.mjs",
           "scripts/test-radius-usage-invariant.mjs",
           "scripts/test-searchable-field-keys-invariant.mjs",
+          "scripts/test-theme-switch-invariant.mjs",
           "scripts/test-toast-viewport-placement-invariant.mjs"
         ]
       },

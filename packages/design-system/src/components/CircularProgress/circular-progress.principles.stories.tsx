@@ -211,9 +211,12 @@ export const ConsumptionScenarioRule: Story = {
       >
         {/* 2026-07-04 audit:改消費 <Empty> compose(原手刻垂直堆疊與本則自教規則+spec Do 矛盾)。
             2026-10-27:拿掉外面那層手刻的灰底框(bg-muted/40 不是 DS token,opacity.spec.md 只有 opacity-disabled;稽核 L056),
-            說明改成使用者真的會看到的話 */}
+            說明改成使用者真的會看到的話。
+            2026-12-09(BL-357 規格核對 S1):全頁浮層 = 有框撐滿 → placement="framed"(empty.spec.md「垂直定位」);
+            這張示範卡本身不定高,畫面不變 */}
         <div className="w-96">
           <Empty
+            placement="framed"
             icon={<CircularProgress size={48} aria-label="切換工作區中" />}
             title="正在切換工作區"
             description="正在切換到 Acme 工作區,請稍候"

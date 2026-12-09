@@ -41,7 +41,7 @@ mkdirSync(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, { recursive: true })
 
 const {
   buildFiveStepStatus, consentCoversHead, loadReleaseWorkflow, previewUrls, PRODUCT_DIGEST_ALGORITHM,
-  productContentDigest, productVisibleFilesChanged, readReleaseConsent,
+  productContentDigest, productVisibleFilesChanged, PRODUCT_VISIBLE, readReleaseConsent,
   consentReleaseLedger, recordConsentRelease, withdrawReleaseConsent, writeReleaseConsent,
   npmShippedPathMatcher, readVersionBump, releaseContentDigest,
   writePendingReleaseConsent, readPendingReleaseConsent, consentedPreviewCommit, bindPendingReleaseConsent,
@@ -465,8 +465,9 @@ try {
     let files
     try { files = git('diff', '--name-only', `${s}^`, s).split('\n').filter(Boolean) } catch { continue }
     if (!files.length) continue
-    const touches = files.some(f => /^packages\/[^/]+\/src\/.*\.(tsx?|jsx?|css|mdx)$/.test(f)
-      || /^\.storybook\/.*\.(tsx?|jsx?|css|mdx)$/.test(f) || /^apps\/.*\.stories\.(tsx?|mdx)$/.test(f))
+    // 挑對照組用同一份「預覽看得見」集合(PRODUCT_VISIBLE):原本這裡另抄三條、沒跟上 2026-09-27 C6 補的
+    // packages/storybook-config/** 那條,只改 storybook-config 的 commit(BL-358 5d5b10fa)就被挑成「沒動產品檔」而假紅。
+    const touches = files.some(f => PRODUCT_VISIBLE.some(re => re.test(f)))
     if (touches && !withProduct) withProduct = s
     if (!touches && !withoutProduct) withoutProduct = s
     if (withProduct && withoutProduct) break
