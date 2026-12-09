@@ -214,7 +214,7 @@ try {
 // 2026-12-09 BL-340(0.1.0-beta.162)明改 82,182 → 82,367(+185;改前開場正好等於上限):work-process.md v14「合回點」一句把全套的保證
 // 從「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」、版本紀錄一列。
 // 不改的話開場讀到的是錯的保證(以為每次推送都跑全套)。
-// @value-source: governance/planning/2026-12-09-work-process-evidence-v14.md:58 「**開場固定載入上限 = 82367 bytes**:改後實量,照 A6 慣例釘回實量、不留空位。」
+// @value-source: governance/planning/2026-12-09-work-process-evidence-v14.md:61 「**開場固定載入上限 = 82367 bytes**:改後實量,照 A6 慣例釘回實量、不留空位。」
 const OPENING_FILES_MAX_BYTES = 82_367
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)

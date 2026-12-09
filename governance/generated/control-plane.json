@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:a0167fab44667958b0daf87c3727332aae522b7947c1360c702ac51d167e243b",
+      "hash": "sha256:6c1d25dd0092e60aa1f3186a3e189ef8a2c759c662dc6bd764213e94ff883f26",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 956,
-      "hash": "sha256:20157b260254ebd9cd5897516e14818e64453721b4d67868ebd3e9fee3afa699",
+      "hash": "sha256:7d6b30e5cb5e54fa433c3d6d61cdef72bafa3a62e027615e07a429497dce5bd6",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3240,12 +3240,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:37065cd07d88836c85e8e2ebdff911941b1b82c97e7ce2619f21dc5c3f53f0eb",
+      "hash": "sha256:2936425b0e19c008126740996a0287c3f56fd699d12590d5d51fbce91bb6316a",
       "id": "workflow-identity-adversarial-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/workflow-identity-sync.test.mjs",
-      "size": 13568,
+      "size": 14130,
       "type": "file"
     },
     {
