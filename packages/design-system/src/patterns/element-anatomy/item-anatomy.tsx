@@ -490,13 +490,13 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
    */
   labelEndContent?: React.ReactNode
   /**
-   * **第一行行尾**:名字那一行的最右邊,對那一行;每一列的右緣對成一直線。放時間、狀態、Badge、未讀數、標籤、釘選圖示,
-   * 或限一行高的小操作(不撐高那一行)。純文字預設弱化色(`text-fg-muted`)、字級同名字。
-   * 大前綴 + 說明的列,行尾與列尾(`<ItemSuffix>`)的對齊基準不同,不同時出現(同上規格「一條限制」)。
+   * **第一行行尾**:名字那一行的最右邊,對那一行;每一列的右緣對成一直線。放使用者會上下比較的東西(時間、狀態、Badge、未讀數、標籤)。
+   * 純文字預設弱化色(`text-fg-muted`)、字級同名字。大前綴 + 說明的列有這類東西時,整列的操作也排在這裡、放最後一個(鈕 ≤ 24px,
+   * 不撐高那一行),不另放 `<ItemSuffix>`:列尾會落在兩行之間、和行尾不同高(同上規格「一翻兩瞪眼:這樣東西放哪」第 1 題)。
    */
   labelLineEndContent?: React.ReactNode
   /**
-   * **第二行行尾**:說明那一行的最右邊,對說明的第一行。第一行行尾已經有東西時的備案(例:右上時間、右下未讀數)。
+   * **第二行行尾**:說明那一行的最右邊,對說明的第一行。第一行行尾塞不下時的備案(例:右上時間、右下未讀數)。
    * 要有 `description` 才畫。
    */
   descriptionLineEndContent?: React.ReactNode

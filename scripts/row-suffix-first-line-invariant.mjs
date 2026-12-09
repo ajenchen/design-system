@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「屬於某一行的東西對那一行;屬於整列的東西對前綴那條線」 sha:54226fc4f5d6
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:54226fc4f5d6
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:bd9c83c0fb5b
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:bd9c83c0fb5b
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:d3516bb0343e
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:ce66387a4c2d
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」 sha:a48e4a6a0b2b
@@ -17,6 +17,11 @@
  * @implements-reviewed 2026-12-09: user 定 FileItem 大縮圖版的列尾照通則 —— 規格那句例外改成「唯一的例外在前綴、不在列尾」,file-item.spec.md「Suffix 24px 閾值」改寫成三列的表(「列尾不跟著靠上」)。
  *   判定跟著改:位置段加 FileItem 三則(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度;縮圖在內容外一層 → 這幾則往上找前綴(outerPrefix);判定表加修前 / 修後兩列。
  *   垂直段「圖示動作通用零件決策」的第一列就是 FileItem 大縮圖版 + 說明:不再拿它對第一行(下限 8 → 5),整則加進位置段。其餘各段量的東西與判定不變
+ * @implements-reviewed 2026-12-09: 「列後面的東西:三個位置」把「這樣東西放哪」重排成一張四題的表(第 1 題:大前綴 + 說明的列、右邊有行尾的東西 → 整列的操作排第一行行尾,不放列尾),
+ *   「建議放」欄、限制表、各種列的表都改成由題號推出;「擇一」兩個字拿掉,限制本身(不以不同的基準同時出現)一字未改;
+ *   一句話的「屬於某一行 / 屬於整列的東西」改成「放在某一行 / 放在列尾的東西」(對齊看的是位置:排在第一行行尾的操作對那一行)。判定跟著改:
+ *   MenuItem 大頭像 + 說明的列同時有 tag 與箭頭 → 箭頭由「tag 併進列尾、對頭像那條線」改成「排在第一行行尾」(探針第三列改量第一行);
+ *   「列後面的三個位置」加通知列表三列(時間 + 更多,都在第一行行尾),第一行行尾下限 4 → 10。紅的說明文字跟著改;其餘各段量的東西與判定不變
  * @gate-contract
  *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
  *         右側操作區的動作鈕・分隔線・×)的中線,等於同一列**第一行文字**的中線
@@ -814,10 +819,11 @@ const S_TARGETS = [
   // 分享對話框裡已加入的人(test-only 開啟狀態):名字後面「外部」+ 列尾 ×;四列大頭像,一列說明兩行
   { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', scope: '[role="dialog"]', min: { 'label-end': 1, 'row-end': 4 }, minTwoLine: 1, waitFor: ['[role="dialog"] [data-item-slot]'] },
   // 「列後面的三個位置」:聊天列表(名字後面「外部」、第一行行尾時間、第二行行尾未讀數;沒有列尾)+ 成員名單(名字後面「外部」+ 列尾 ×,一列說明兩行以上)
-  { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'label-end': 2, 'label-line-end': 4, 'description-line-end': 2, 'row-end': 4 }, minTwoLine: 1, injectRowEnd: true, waitFor: ['[data-item-slot]'] },
-  // MenuItem 大頭像 + 說明(test-only):只有 tag(第一行行尾)/ 只有列尾 / tag + 列尾(tag 併進列尾那一組,兩樣都對頭像那條線)
+  // + 通知列表(大頭像 + 說明的列又有時間又有操作:時間與「更多」都在第一行行尾,沒有列尾 —— 規格「這樣東西放哪」第 1 題;三列 × 兩樣 = 6)
+  { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'label-end': 2, 'label-line-end': 10, 'description-line-end': 2, 'row-end': 4 }, minTwoLine: 1, injectRowEnd: true, waitFor: ['[data-item-slot]'] },
+  // MenuItem 大頭像 + 說明(test-only):只有 tag(第一行行尾)/ 只有箭頭(列尾,跟頭像那條線)/ tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,沒有列尾 —— 第 1 題)
   // 第四列是小圖示 + 說明 + 列尾箭頭:小前綴的列,列尾在第一行(對照組 j / k 不得牽連它)
-  { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', min: { 'label-line-end': 1, 'row-end': 4 }, minFirstLine: 1, waitFor: ['[data-item-slot]'] },
+  { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', min: { 'label-line-end': 3, 'row-end': 2 }, minBlock: 1, minFirstLine: 1, waitFor: ['[data-item-slot]'] },
   // 對齊容器(24px 閾值):小圖示 + 說明 + tag(第一行行尾)× 2、大頭像 + 說明 + 列尾箭頭 × 2
   { id: 'design-system-patterns-item-anatomy--alignment-threshold', min: { 'label-line-end': 2, 'row-end': 2 }, waitFor: ['[data-item-slot]'] },
   // FileItem 大縮圖版(2026-12-09 user 定;file-item.spec.md「Suffix 24px 閾值」):48 縮圖在內容外一層、自己靠上,列尾(百分比 / 狀態 / 刪除)照通則 ——
@@ -978,7 +984,7 @@ function measureSlots({ sabotage, scope, threshold, outerPrefix }) {
 /** 判定(純函式):一處位置盒裡的一樣東西 */
 export function judgeSlot(p, tol = S_TOL) {
   const name = S_KIND_NAME[p.kind]
-  if (p.clash) return { ok: false, why: `大前綴 + 說明的列同時有行尾與列尾:列尾對前綴那條線、行尾對自己那一行,基準不同(擇一;或滑過時用列尾取代行尾)` }
+  if (p.clash) return { ok: false, why: `大前綴 + 說明的列同時有行尾與列尾:列尾對前綴那條線、行尾對自己那一行,基準不同(有行尾的東西 → 操作改排第一行行尾;右邊只有操作 → 只用列尾)` }
   const what = p.base === 'prefix-block' ? '前綴那條線(名字 + 說明第一行的中間)' : p.base === 'first-line' ? '第一行中線' : '它那一行的中線'
   if (Math.abs(p.delta) > tol) return { ok: false, why: `${name}「${p.piece}」中線比${what}${p.delta > 0 ? '低' : '高'} ${Math.abs(p.delta)}px(容差 ${tol})` }
   if (p.kind === 'label-end' && Math.abs(p.gap - S_LABEL_GAP) > S_EDGE_TOL) return { ok: false, why: `名字後面「${p.piece}」離名字 ${p.gap}px,應緊接名字(${S_LABEL_GAP})` }
@@ -1148,7 +1154,7 @@ if (!SELFTEST) {
   for (const r of sBase.rows) console.log(`${r.ok ? '✓' : '✗'} [位置] ${r.label}:${r.why}`)
   if (sBase.skipped) console.log(`  [位置] label 換成兩行以上的列不量列尾(公式只算一行 label):${sBase.skipped} 列`)
   const sBad = sBase.rows.filter((r) => !r.ok)
-  if (sBad.length) problems.push(`${sBad.length} 處沒有照「列後面的東西:三個位置」(名字後面 / 行尾對自己那一行,列尾跟前綴同一條線,大前綴 + 說明的列兩者擇一):\n    ${sBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+  if (sBad.length) problems.push(`${sBad.length} 處沒有照「列後面的東西:三個位置」(名字後面 / 行尾對自己那一行,列尾跟前綴同一條線,大前綴 + 說明的列行尾和列尾不同時出現):\n    ${sBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 }
 if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length) {
   console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument].join('\n  ')}`)
@@ -1222,14 +1228,14 @@ if (SELFTEST) {
     (b) => (r) => Math.abs(r.delta - b.delta - 3) <= 0.25, sBase.rows.length)
   await slotControl('m', '名字後面推到那一行最右邊', 'label-end-far',
     (b) => (b.kind === 'label-end' ? (r) => r.gap > S_LABEL_GAP + S_EDGE_TOL : false), 2)
-  // (n) 只跑有行尾的大頭像列那一則:塞一顆列尾 → 塞進去的每一顆都紅在「擇一」,原有的(行尾 / 名字後面 / 沒有行尾的列的列尾)照綠
+  // (n) 只跑有行尾的大頭像列那一則:塞一顆列尾 → 塞進去的每一顆都紅在「不同時出現」,原有的(行尾 / 名字後面 / 沒有行尾的列的列尾)照綠
   const nRun = await runSlots(page, sv, 'inject-row-end')
   if (nRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 n):\n  ${nRun.instrument.join('\n  ')}`); await finish(1) }
   const isInjected = (r) => r.kind === 'row-end' && r.piece === '塞進去的列尾'
   const injected = nRun.rows.filter(isInjected)
   const nOff = nRun.rows.filter((r) => (isInjected(r) ? r.ok || !r.clash : !r.ok))
-  if (injected.length >= 8 && nOff.length === 0) console.log(`✓ 對照組 (n)「在有行尾的大頭像列塞一顆列尾」→ 塞進去的 ${injected.length} 顆全紅在擇一、原有的 ${nRun.rows.length - injected.length} 處照綠(例:${injected[0].label}:${injected[0].why})`)
-  else problems.push(`對照組 (n) 沒有讓塞進去的列尾紅在擇一(塞進去量到 ${injected.length} 顆,至少要 8)—— 量具無效;不符的:${show(nOff)}`)
+  if (injected.length >= 8 && nOff.length === 0) console.log(`✓ 對照組 (n)「在有行尾的大頭像列塞一顆列尾」→ 塞進去的 ${injected.length} 顆全紅在「不同時出現」、原有的 ${nRun.rows.length - injected.length} 處照綠(例:${injected[0].label}:${injected[0].why})`)
+  else problems.push(`對照組 (n) 沒有讓塞進去的列尾紅在「不同時出現」(塞進去量到 ${injected.length} 顆,至少要 8)—— 量具無效;不符的:${show(nOff)}`)
 }
 if (problems.length) {
   console.log(`\n✗ ${SELFTEST ? 'selftest' : '列上圖示對齊第一行文字'}:\n  ${problems.join('\n  ')}`)
@@ -1241,5 +1247,5 @@ console.log(SELFTEST
   : `\n✅ 列上圖示對齊第一行文字:${TARGETS.length} 則 story × ${THEMES.length * DENSITIES.length} 種主題 / 密度,共 ${base.rows.length} 處全部 ≤ ${TOL}px;`
     + `右端後綴與內容的最小距離 = 列的右內距、欄位箭頭 = ${FIELD_GAP}:${H_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${hBase.rows.length} 處;`
     + `列首頭像照 24px 閾值(> ${PREFIX_THRESHOLD_PX}px + 說明 → 文字塊中心,其餘 → 第一行):${P_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${pBase.rows.length} 處全部 ≤ ${P_TOL}px;`
-    + `列後面的三個位置(名字後面 / 行尾對自己那一行、列尾跟前綴同一條線、大前綴 + 說明的列兩者擇一):${S_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${sBase.rows.length} 處全部 ≤ ${S_TOL}px`)
+    + `列後面的三個位置(名字後面 / 行尾對自己那一行、列尾跟前綴同一條線、大前綴 + 說明的列行尾和列尾不同時出現):${S_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${sBase.rows.length} 處全部 ≤ ${S_TOL}px`)
 await finish(0)

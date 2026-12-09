@@ -1814,8 +1814,8 @@ export const RowRemovalFocusEmpty = {
   render: () => <ShareMembersDialog defaultOpen initialMembers={[]} />,
 }
 
-// 只給量測閘用(test-only):MenuItem 的後綴對到哪個位置 —— 大頭像 + 說明的列:只有 tag(第一行行尾)/ 只有列尾 / tag + 列尾
-// (tag 併進列尾那一組,兩樣都跟頭像同一條線);第四列是小圖示的列,列尾在第一行(menu-item.spec.md「後綴的位置與對齊」)
+// 只給量測閘用(test-only):MenuItem 的後綴對到哪個位置 —— 大頭像 + 說明的列:只有 tag(第一行行尾)/ 只有箭頭(列尾,跟頭像同一條線)/
+// tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,這一列不放列尾);第四列是小圖示的列,列尾在第一行(menu-item.spec.md「後綴的位置與對齊」)
 export const MenuItemRowEndProbe = {
   name: 'MenuItem 後綴的位置',
   tags: ['test-only'],
@@ -1848,13 +1848,19 @@ const CONVERSATIONS: { id: string; name: DemoPersonName; preview: string; time: 
   { id: 'dave', name: 'Dave Lin', preview: '回歸測試全數通過,可以排上線時間了', time: '週一', unread: 0 },
 ]
 
+const NOTIFICATIONS: { id: string; name: DemoPersonName; text: string; time: string }[] = [
+  { id: 'ada', name: 'Ada Chen', text: '在「首頁改版」留言給你', time: '10:42' },
+  { id: 'bob', name: 'Bob Wang', text: '把你加進「API 文件」專案,並指派了三件待辦給你,最早的一件這週五到期', time: '昨天' },
+  { id: 'carol', name: 'Carol Lee', text: '回簽了合約', time: '週一' },
+]
+
 export const RowEndPositions = {
   name: '列後面的三個位置',
   render: () => (
     <TutorialPage>
       <TutorialRule
         title="行尾:對自己那一行,每一列右緣對齊"
-        note={<>聊天列表每一列都有時間與未讀數,使用者會上下比較 → 放<strong>行尾</strong>:時間在第一行行尾(主要位置),第一行已經有東西,未讀數放第二行行尾。兩者各對自己那一行,右緣對成一直線。「外部」只有部分列才有、補充這個名字 → 緊跟在<strong>名字後面</strong>;名字太長時名字先截斷,標籤留著。這種大頭像的列不再放列尾(× / ⋯):列尾要跟頭像對同一條線,會落在兩行之間,和行尾高低不一。列尾的例子在下一段。</>}
+        note={<>聊天列表每一列都有時間與未讀數,使用者會上下比較 → 放<strong>行尾</strong>:時間在第一行行尾(主要位置);未讀數再擠進第一行會壓到名字,放第二行行尾(塞不下時的備案)。兩者各對自己那一行,右緣對成一直線。「外部」只有部分列才有、補充這個名字 → 緊跟在<strong>名字後面</strong>;名字太長時名字先截斷,標籤留著。這種大頭像的列不放列尾:列尾要跟頭像對同一條線,會落在兩行之間,和行尾高低不一。要放操作,照第三段。</>}
       >
         {/* 清單外框 = 示意用的訊息欄(一欄對話);列距照「頁面列表(閱讀式列,以 slot 零件組)」py 12 / px 16 / gap 12 */}
         <ul aria-label="最近的對話" className="flex w-[360px] flex-col rounded-md border border-border bg-surface">
@@ -1880,7 +1886,7 @@ export const RowEndPositions = {
 
       <TutorialRule
         title="列尾:整列的操作,跟頭像同一條線"
-        note={<>成員名單每一列的 × 是對<strong>整列</strong>做事 → 放<strong>列尾</strong>。列尾跟頭像同一條線:頭像對「名字 + 說明第一行」的中間,× 也在那裡;說明換成兩行以上時,兩者都留在前兩行中間,不跟著往下。「外部」補充這個名字 → <strong>名字後面</strong>。這種列已經有列尾,就不再放行尾;要顯示時間或狀態,寫進說明那一行。</>}
+        note={<>成員名單每一列的 × 是對<strong>整列</strong>做事 → 放<strong>列尾</strong>。列尾跟頭像同一條線:頭像對「名字 + 說明第一行」的中間,× 也在那裡;說明換成兩行以上時,兩者都留在前兩行中間,不跟著往下。「外部」補充這個名字 → <strong>名字後面</strong>。這種列的右邊只有操作,所以用列尾;每一列還要放時間這類要上下比較的東西時,右邊改成全部用行尾(下一段)。</>}
       >
         {/* 清單外框 = 示意用的名單欄;列距同上。× 在這裡只示意位置(真的移除與焦點接力見「列尾移除後的焦點」) */}
         <ul aria-label="專案成員" className="flex w-[360px] flex-col rounded-md border border-border bg-surface">
@@ -1900,6 +1906,36 @@ export const RowEndPositions = {
           ))}
         </ul>
         <ExampleCaption>× 和頭像同一條線。第三列的說明換成兩行,頭像與 × 仍在前兩行中間,沒有掉到整列中間。</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="又有時間又有操作:操作排在第一行行尾"
+        note={<>通知列表每一列都有時間,使用者會上下比較 → <strong>第一行行尾</strong>。每一列還要一顆「更多」:這種大頭像 + 說明的列,列尾會落在兩行之間,和時間高低不一 → 操作不放列尾,排在<strong>第一行行尾</strong>、時間的右邊,兩樣同一個高度。鈕是 24,不撐高那一行。</>}
+      >
+        {/* 清單外框 = 示意用的通知欄;列距同上。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
+        <ul aria-label="通知" className="flex w-[360px] flex-col rounded-md border border-border bg-surface">
+          {NOTIFICATIONS.map((n) => (
+            <li key={n.id} className="flex items-start gap-3 px-4 py-3">
+              <ItemAvatar mode="block" src={avatarSrc(n.name, 64)} alt={n.name} />
+              <ItemContent
+                className="flex-1"
+                label={n.name}
+                labelLineEndContent={
+                  <>
+                    <span>{n.time}</span>
+                    <DemoMenu items={[{ label: '標為已讀', done: `已將 ${n.name} 的通知標為已讀`, doneVariant: 'neutral' }, { label: '關閉這類通知', done: '已關閉這類通知', doneVariant: 'neutral' }]}>
+                      <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`${n.name} 的通知:更多操作`} />
+                    </DemoMenu>
+                  </>
+                }
+                description={n.text}
+                // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 列的右內距 16
+                rowPaddingEnd="1rem"
+              />
+            </li>
+          ))}
+        </ul>
+        <ExampleCaption>時間和「更多」都對名字那一行;頭像在兩行中間。第二列的說明換成兩行,兩樣仍留在第一行。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

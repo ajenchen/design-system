@@ -520,7 +520,7 @@ Consumer 不需手動插 Separator——把同類 items 包進 Group,自動分�
 
 Menu item / dropdown item 的 suffix 是**可以**塞 Switch / Checkbox / Select 的——世界級 dropdown menu(macOS / Windows / VS Code 的 View menu、Notion 的 page options)普遍用 menu item + trailing toggle/checkmark 呈現「此項 on/off」。**條件**:必須遵守 item-anatomy 的對齊 + 點擊語義規則。 <!-- @benchmark-unverified -->
 
-**視覺對齊**:它是整列的控制 → 放**列尾**,對齊照「列後面的東西:三個位置」(小前綴或沒有說明 → 第一行;大前綴 + 說明 → 前綴那條線)。Switch(sm/md 20×40、lg 24×48)與 Checkbox(16 / 20)高度都 ≤ 24,放進列尾的對齊盒不撐高那一行,不需特殊邏輯。
+**視覺對齊**:它是整列的控制 → 放哪、對哪裡都照「列後面的東西:三個位置」(一般是**列尾**:小前綴或沒有說明 → 第一行;大前綴 + 說明 → 前綴那條線)。Switch(sm/md 20×40、lg 24×48)與 Checkbox(16 / 20)高度都 ≤ 24,放進列尾的對齊盒不撐高那一行,不需特殊邏輯。
 
 **點擊語義**(關鍵):
 
@@ -580,7 +580,7 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 
 > 「一列的字後面放什麼、放哪、怎麼對齊」的唯一住處(2026-12-09 user 定)。各元件規格只寫自己的參數對到哪個位置,不重寫規則。
 
-**一句話**:屬於某一行的東西對那一行;屬於整列的東西對前綴那條線。**對齊由 DS 固定,產品只選位置與內容**(下面的「建議放」是建議,產品可依情境調整;對齊不能改)。
+**一句話**:放在某一行的東西對那一行;放在列尾的東西對前綴那條線。**對齊由 DS 固定,產品只選位置與內容**(下面的「建議放」是建議,產品可依情境調整;對齊不能改)。
 
 ```
 [前綴]  名字 [名字後面] ············ [第一行行尾]  [列尾]
@@ -589,11 +589,11 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 
 ### 三個位置
 
-| 位置 | 在哪 | 上下對哪裡 | 建議放 |
+| 位置 | 在哪 | 上下對哪裡 | 建議放(= 下面「這樣東西放哪」第幾題的答案;放什麼只寫在那張表) |
 |---|---|---|---|
-| **名字後面** | 緊接名字、同一行(間距 8)。名字太長時名字先截斷,它留著 | 名字那一行 | 跟著名字一起讀的註記:「外部」「你」標籤、已驗證 / 釘選圖示、狀態文字 |
-| **行尾** | 某一行的最右邊;每一列的右緣對成一直線 | 那一行 | 第一行行尾是主要位置:時間、狀態、Badge、未讀數、標籤、釘選圖示。第二行行尾是第一行已經有東西時的備案。也可以放限一行高的小操作(24 的「⋯」,不撐高那一行) |
-| **列尾** | 整列的最右邊 | 前綴那條線(下表) | 整列的操作:×、⋯、開關、勾選、下拉、前往箭頭、快捷鍵 |
+| **名字後面** | 緊接名字、同一行(間距 8)。名字太長時名字先截斷,它留著 | 名字那一行 | 第 4 題:補充這個名字的註記 |
+| **行尾** | 某一行的最右邊;每一列的右緣對成一直線 | 那一行 | 第 3 題:要上下比較的東西(先第一行行尾,塞不下才用第二行行尾)。第 1 題:列尾會和行尾不同高的列,整列的操作也排在第一行行尾 |
+| **列尾** | 整列的最右邊 | 前綴那條線(下表) | 第 2 題:整列的操作或控制 |
 
 列尾對哪裡(跟前綴同一條線,公式在下一節「24px 閾值對齊規則」):
 
@@ -606,35 +606,35 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 
 ### 一條限制:行尾和列尾不以不同的基準同時出現
 
-兩者都在右邊,一個對某一行、一個對前綴;高低不同,畫面就亂。
+兩者都在右邊,一個對某一行、一個對前綴;高低不同,畫面就亂。下表每一列怎麼放,都是下一張表「這樣東西放哪」的答案(右欄是題號),不另立規則。
 
-| 情形 | 行尾和列尾 |
-|---|---|
-| 列尾對第一行的列(前綴 ≤ 24px、沒有前綴、或沒有說明) | 可以並存:列尾就在第一行,和第一行行尾同一條線(例:設定列「繁體中文 ›」) |
-| 大前綴 + 有說明的列(列尾落在兩行之間) | **擇一**;或滑過 / 聚焦時用列尾取代行尾(行尾藏起、列尾出現) |
-| 只有行尾(第一行 + 第二行) | 可以並存,各跟各的行(例:聊天列表右上時間、右下未讀數) |
+| 這一列 | 右邊怎麼放 | 題 |
+|---|---|---|
+| 前綴 ≤ 24px、沒有前綴、或沒有說明 | 列尾就在第一行,和第一行行尾同一條線:兩者都能用(例:設定列「繁體中文 ›」) | 2、3 |
+| 大前綴 + 有說明,右邊有要上下比較的東西 | 列尾會落在兩行之間,和行尾不同高 → 只用行尾:操作排在第一行行尾的最右邊(例:通知列「10:42 ⋯」) | 1、3 |
+| 大前綴 + 有說明,右邊只有操作 | 只用列尾,跟前綴同一條線(例:成員名單的 ×) | 2 |
+| 大前綴 + 有說明,操作滑過 / 聚焦才出現、出現時行尾藏起 | 兩者沒有同時看得到 → 操作放列尾(這種成組切換尚未提供,見「怎麼寫」) | 2 |
+| 第一行行尾 + 第二行行尾 | 各跟各的行,可以並存(例:聊天列表右上時間、右下未讀數) | 3 |
 
 ### 一翻兩瞪眼:這樣東西放哪
 
-從上往下問,第一個「是」就是答案。
-
-| 問 | 是 → 放 | 例 |
+| 從上往下問,第一個「是」就是答案 | 是 → 放 | 例 |
 |---|---|---|
-| 1. 它是對整列做事的操作或控制嗎? | **列尾** | ×、⋯、開關、勾選、下拉、前往箭頭、快捷鍵 |
-| 2. 使用者會上下比較它、每一列都到同一個位置找它嗎? | **第一行行尾**;第一行行尾已經有東西 → **第二行行尾** | 時間、狀態、未讀數、金額、目前的值、每列都有的標籤 |
-| 3. 它是補充這個名字、只有部分列才有嗎? | **名字後面** | 「外部」「你」「新」、已驗證、靜音 |
-
-釘選圖示、狀態文字、標籤兩邊都說得通:照第 2、3 題判(要上下比較 → 行尾;只補充這個名字 → 名字後面),由產品依情境決定。
+| 1. 它是對整列做事的操作或控制,而且這一列的列尾會和行尾不同高嗎?(= 大前綴 + 有說明的列,右邊又同時看得到第 3 題的東西) | **第一行行尾**,排在最右邊;這一列不放列尾。鈕 ≤ 24px,不撐高那一行 | 通知列時間右邊的「⋯」;大頭像 + 說明的選單項,標籤右邊的箭頭 |
+| 2. 它是對整列做事的操作或控制嗎?(緊貼操作、或滑過會換成操作的狀態,算同一組) | **列尾** | ×、⋯、開關、勾選、下拉、前往箭頭、快捷鍵;FileItem 的百分比與 ✓ / ✗ |
+| 3. 使用者會上下比較它、每一列都到同一個位置找它嗎? | **第一行行尾**;第一行行尾塞不下 → **第二行行尾** | 時間、狀態、未讀數、金額、目前的值;每一列都有的標籤、釘選圖示 |
+| 4. 它是補充這個名字、只有部分列才有嗎? | **名字後面**;名字設成可換行的列 → **第一行行尾** | 「外部」「你」「新」、已驗證、靜音;只有部分列才有的標籤、釘選圖示、狀態文字 |
 
 ### 各種列怎麼放
 
 | 列 | 前綴 | 名字後面 | 第一行行尾 | 第二行行尾 | 列尾 |
 |---|---|---|---|---|---|
-| 聊天列表 | 大頭像 | 「外部」標籤、靜音圖示 | 時間 | 未讀數 | 不用 |
-| 郵件列表 | 勾選框或頭像 | 討論串封數 | 日期 | 附件 / 星號圖示 | 不用 |
-| 通知列表 | 圖示或頭像 | — | 時間 | 未讀點 | 不用 |
+| 聊天列表 | 大頭像 | 「外部」標籤、靜音圖示 | 時間;要放操作 → 排在時間右邊(第 1 題) | 未讀數 | 不放(第 1 題) |
+| 郵件列表 | 大頭像 | 討論串封數 | 日期;要放操作 → 排在日期右邊(第 1 題) | 附件 / 星號圖示 | 不放(第 1 題) |
+| 通知列表 | 大頭像 | — | 時間、⋯(第 1 題) | 未讀點 | 不放(第 1 題) |
 | 成員 / 分享名單 | 大頭像 | 「你」「擁有者」 | — | — | 角色下拉、× |
 | 檔案列(小圖示) | 小圖示 | — | — | — | 下載、× |
+| 檔案列(大縮圖 + 說明) | 大縮圖 | — | — | — | 百分比、✓ / ✗、下載、×(右邊只有操作那一組 → 第 2 題) |
 | 選單項 | 小圖示 | 「新」標籤 | 標籤 | — | 快捷鍵、箭頭、開關 |
 | 設定列 | 無或小圖示 | — | 目前的值 | — | 開關、前往箭頭 |
 | 側欄項 | 小圖示 | — | 計數 | — | 滑過的 ＋ / ⋯ |
@@ -650,24 +650,24 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 | 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | 尚未提供 |
 | 列尾 | `<ItemSuffix>` | `endContent`、`switchIndicator`(DropdownMenu 的 `badge` / `endIcon` / `shortcut` 都組進 `endContent`) |
 
-- **MenuItem 的 `endContent` 是列尾那一組**。小前綴的列列尾就在第一行,所以「值 + 箭頭」一起放 `endContent` 與分開放畫面相同。大頭像 + 說明的 MenuItem 同時有 `tag` 與列尾內容時,`tag` 併進列尾那一組(同一條線),不會出現兩種高度。
+- **MenuItem**:`tag` 是第 3 題的東西(第一行行尾),`endContent` / `switchIndicator` 是整列的操作或控制(第 2 題 → 列尾)。小前綴或沒有說明的列,列尾就在第一行,所以「值 + 箭頭」一起放 `endContent` 與分開放畫面相同。大頭像 + 說明的列:沒有 `tag` → `endContent` 是列尾,跟頭像同一條線;有 `tag` → `endContent` 排在第一行行尾、`tag` 的右邊(第 1 題)。
 - 行尾是這一列最右端的東西(後面沒有列尾)時,`ItemContent` 傳 `rowPaddingEnd`(同 `ItemSuffix`):它與字的最小距離 = 列的右內距(「列的右端後綴與內容的最小距離」)。
 - 名字設成可換行(`labelTruncate={false}`)的列不放名字後面(它會排在名字那一塊的右邊,不是最後一個字後面),改放行尾。
-- 行尾的純文字預設弱化色(`text-fg-muted`),字級同那一行。
+- 行尾的純文字預設弱化色(`text-fg-muted`),字級同那一行。照第 1 題排在第一行行尾的操作,寫在 `labelLineEndContent` 裡、放最後一個(例:`<><span>10:42</span><Button size="xs" iconOnly … /></>`)。
 - 既有先例不變:區段標題的展開箭頭(名字後面)、分組標題的計數(行尾)—— 見「Row primitives 必須共用的規格」。
-- **尚未提供**(要用先回本節補規則再動元件;不要在產品端手排):MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時用列尾取代行尾」的成組切換。
+- **尚未提供**(要用先回本節補規則再動元件;不要在產品端手排):MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換;DropdownMenu 的 `badge` 單獨放第一行行尾(現在組進 `endContent`:小前綴的列畫面相同,大頭像 + 說明的列它跟著 `endContent` 走)。
 
 ### 世界級對照
 
 - **每一行各自的行尾**:Fluent 2 iOS TableViewCell 的 title / subtitle / footer 各有一個 trailing accessory([來源](https://github.com/microsoft/fluentui-apple/blob/010867421d5a909e56bb12c233e11df54d31374d/Sources/FluentUI_iOS/Components/TableView/TableViewCell.swift#L114-L122));Fluent Northstar ListItem(Teams 那一代)的 `headerMedia` / `contentMedia` 加列尾 `endMedia`([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/components/List/ListItem.tsx#L42-L51));SAP UI5 ObjectListItem 每一行右邊一個狀態([來源](https://github.com/SAP/openui5/blob/c586680fda4fa2c4b0bdc055a00ea39ff51e30c2/src/sap.m/src/sap/m/ObjectListItem.js#L182-L195));Signal Desktop 對話清單第一行名字 + 時間、第二行預覽 + 未讀數([來源](https://github.com/signalapp/Signal-Desktop/blob/c1bd1e308ca5339577d55b7380f183ab3040bdcc/ts/components/conversationList/BaseConversationListItem.dom.tsx#L212-L237))。
 - **名字後面**:Primer ActionList 的說明預設「rendered inline (next to the label) by default」([來源](https://github.com/primer/design/blob/87f799f202ec95df15c99f473c9c0c803da8e6b3/content/components/action-list.mdx#L342));Fluent 2 web TreeItemLayout 的 `iconAfter`「Icon slot that renders right after main content」([來源](https://github.com/microsoft/fluentui/blob/9a73c452efb72738fade544c1317137c7cdc891e/packages/react-components/react-tree/library/src/components/TreeItemLayout/TreeItemLayout.types.ts#L40-L63))。
-- **行尾和列尾擇一**:Fluent Northstar「hide the header media and content media on hover」「show the end media on hover」([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L21-L29));Fluent 2 web「`actions` and `aside` slots are positioned on the exact same spot」(同上 TreeItemLayout 來源);Atlassian 側邊導覽項的 `actionsOnHover`「will replace `elemAfter` on hover or focus」([來源](https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/types.tsx#lines-97:145))。
+- **行尾和列尾不同時出現**:Fluent Northstar「hide the header media and content media on hover」「show the end media on hover」([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L21-L29));Fluent 2 web「`actions` and `aside` slots are positioned on the exact same spot」(同上 TreeItemLayout 來源);Atlassian 側邊導覽項的 `actionsOnHover`「will replace `elemAfter` on hover or focus」([來源](https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/types.tsx#lines-97:145))。
 - **列尾跟前面的圖同一條線**:Fluent Northstar 的列尾與前面的媒體都置中([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L45));Material Web 整個項目 `align-items: center`([來源](https://github.com/material-components/material-web/blob/96dc665cea8e0e03e888b10c2c7d12f9d972399e/labs/item/internal/_item.scss#L36))。本 DS 的前綴只對前兩行(說明多行時不跟著往下),所以列尾跟的是「前綴的對齊盒」,不是整列中間。
 - **位置決定對齊**:上面各家的槽都沒有「這一顆要對哪一行」的參數;放進哪個槽,對齊就定了。
 
 ### 來由(2026-12-09 取代的舊規則)
 
-2026-12-09 前本檔只有一個後綴位置,寫「Suffix 一律 `h-[1lh]` inline 對齊第一行 label,跟 prefix 各自獨立」。user 看了成員清單(大頭像 + 兩行字 + 列尾 ×:× 浮在右上,和頭像不同線)後定三個位置與上面那條限制。舊規則在新規則裡 =「第一行行尾」加「小前綴列的列尾」,那些列畫面不變;變的只有「大前綴 + 說明的列尾」(第一行 → 跟前綴)。被取代的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段 Item Anatomy 小節。下一節同日改名:舊標題「24px 閾值對齊規則(Prefix)與 Suffix inline 對齊」→ 現名(後綴的對齊搬到本節;變更帳本 0.1.0-beta.162 那一節較早登記的條目寫的是舊標題,指的是同一節)。
+2026-12-09 前本檔只有一個後綴位置,寫「Suffix 一律 `h-[1lh]` inline 對齊第一行 label,跟 prefix 各自獨立」。user 看了成員清單(大頭像 + 兩行字 + 列尾 ×:× 浮在右上,和頭像不同線)後定三個位置與上面那條限制。舊規則在新規則裡 =「第一行行尾」加「小前綴列的列尾」,那些列畫面不變;變的只有「大前綴 + 說明的列尾」(第一行 → 跟前綴)。被取代的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段 Item Anatomy 小節。下一節同日改名:舊標題「24px 閾值對齊規則(Prefix)與 Suffix inline 對齊」→ 現名(後綴的對齊搬到本節;變更帳本 0.1.0-beta.162 那一節較早登記的條目寫的是舊標題,指的是同一節)。「這樣東西放哪」第 1 題的依據:同日 user 問「所以大avatar配兩行的列但是右上角行尾放不超過24px的'...'是合法的,對吧？」,答合法,條件是這一列右邊不同時出現列尾的東西。同日較早的版本把它寫成行尾那一格的一句附註,判斷表仍寫「對整列做事的操作 → 列尾」、限制表寫「擇一」,三處各說各話;改成現在這張表後,其餘各表都由題號推出。
 
 ---
 
