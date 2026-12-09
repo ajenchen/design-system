@@ -10932,6 +10932,21 @@
         }
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-373",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "row-specs-over-size-budget-after-rowrules",
+      "title": "item-anatomy.spec.md 手寫量 1285 行超過 item-anatomy 例外上限 1200、file-item.spec.md 503 行超過一般 spec 過渡上限 500(rowrules 合回後),先用檔頭 @size-budget-allow 放行;要拆檔或精簡後拿掉豁免",
+      "suggestion": "item-anatomy.spec.md:把「列後面的東西:三個位置」「列尾移除:要不要先確認」或各段的沿革(「來由」)拆到 element-anatomy 資料夾自己的一份規格,其他規格的段名指標、scripts 裡 @implements 的檔#段錨點、待辦逐句覆蓋的落地處與 add-reciprocal-pointers 一起改;file-item.spec.md 精簡 3 行以上即回到 500 內。回到上限內後拿掉兩檔檔頭的 @size-budget-allow 那一行(換回空行)。",
+      "evidence": [
+        "0.1.0-beta.162 合回點 1(pkg/b162 1e259ea8):governance-control-plane「Deterministic checks」第一行 bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree 紅兩條 ——「file-item.spec.md(spec.md):503 lines,超過過渡上限 500(預算 300)」「item-anatomy.spec.md(super-foundational SSOT spec.md(item-anatomy 例外)):1285 lines,超過過渡上限 1200(預算 800)」;同一支在 wip/rowrules b5647bf3 單獨跑也是這兩條紅,基底 0c1c841c 綠(rowrules 實作與規格核對的本機紀錄都沒走到這一行)",
+        "放行:兩檔檔頭(file-item.spec.md:14、item-anatomy.spec.md:2,取代原本的空行、行號不移)寫 @size-budget-allow 指向本項;同版先例 dptype 對 field-controls.spec.md 的同一種做法"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }

@@ -11,7 +11,7 @@ benchmark:
   - shadcn Attachment (2026-06 chat 套件): ui.shadcn.com/docs/components/attachment
 ---
 
-
+<!-- @size-budget-allow: 2026-12-10 合回 rowrules(BL-369 FileItem 大縮圖版列尾改對檔名與說明兩行的中間)後手寫量 503 行,超過一般 spec 過渡上限 500;精簡或拆檔另開待辦 BL-373,回到上限內後拿掉本行。 -->
 # FileItem 設計原則
 
 **檔案上傳列表項目**——顯示檔案名稱、上傳進度、狀態（uploading / completed / error）。

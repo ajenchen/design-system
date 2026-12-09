@@ -1,5 +1,5 @@
 <!-- @benchmark-cited: D5 retrofit 2026-05-18 — body claims marked per-claim @benchmark-unverified inline(M22(d) 顯式撤回;本檔 frontmatter 無 benchmark list,來源 URL 未補)。 -->
-
+<!-- @size-budget-allow: 2026-12-10 合回 rowrules(BL-368「列後面的東西:三個位置」、空狀態判準、列尾移除要不要先確認)後手寫量 1285 行,超過 item-anatomy 例外上限 1200;拆檔要連動其他規格的段名指標、閘的 @implements 錨點與待辦的落地處,另開待辦 BL-373,拆出或精簡回到上限內後拿掉本行。 -->
 # Item Anatomy 設計原則(Family 1 + Family 2 row 結構 SSOT)
 
 > **Super-foundational SSOT rationale**(2026-04-24 approved,cap 1200 例外):
