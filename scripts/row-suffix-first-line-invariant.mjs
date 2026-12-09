@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「屬於某一行的東西對那一行;屬於整列的東西對前綴那條線」 sha:15e9b3d928e2
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:15e9b3d928e2
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「屬於某一行的東西對那一行;屬於整列的東西對前綴那條線」 sha:9a46ddfd61ab
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:9a46ddfd61ab
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:d3516bb0343e
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:ce66387a4c2d
  * @implements-reviewed 2026-12-08: BL-352 只把「24px 閾值對齊規則」裡「popover 預設貼齊 trigger 左緣」那句的指標改指 tokens/elevation/elevation.spec.md「擺放」第 2 條(選單不比欄位寬時貼齊左緣,意思不變);suffix 對齊第一行的規則一字未改,本閘判定不用改
@@ -12,6 +12,7 @@
  *   新增位置段(名字後面 / 行尾 / 列尾 / 擇一)與對照組 (i)–(n);垂直段原本量的每一處都在「沒有大前綴或沒有說明」的列上,新規則下列尾仍對第一行,判定不用改;
  *   「24px 閾值對齊規則」段改寫了核心原則一句、公式表補「掃描式 lg 為 body × 1.3」,前綴段量的仍是「label + gap + description 文字塊的垂直中心」;
  *   「列的右端後綴與內容的最小距離」段補一句「沒有列尾時行尾算最右端」,水平段量的那批列尾不變
+ * @implements-reviewed 2026-12-09: 「列後面的東西:三個位置」的「來由」補一句下一節的舊標題(「24px 閾值對齊規則(Prefix)與 Suffix inline 對齊」→ 現名;變更帳本較早的條目寫舊標題),規則一字未改,判定不用改
  * @gate-contract
  *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
  *         右側操作區的動作鈕・分隔線・×)的中線,等於同一列**第一行文字**的中線

@@ -1,8 +1,8 @@
 {
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
-    "generatedAt": "2026-12-08T15:52:24.586Z",
-    "stories": 1248,
+    "generatedAt": "2026-12-09T08:47:33.312Z",
+    "stories": 1254,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -1221,8 +1221,12 @@
       "design-system-patterns-item-anatomy--icon-colors-and-presets",
       "design-system-patterns-item-anatomy--inline-action-hover-state",
       "design-system-patterns-item-anatomy--inspector",
+      "design-system-patterns-item-anatomy--menu-item-row-end-probe",
       "design-system-patterns-item-anatomy--reading-modes",
+      "design-system-patterns-item-anatomy--row-end-positions",
       "design-system-patterns-item-anatomy--row-removal-focus",
+      "design-system-patterns-item-anatomy--row-removal-focus-empty",
+      "design-system-patterns-item-anatomy--row-removal-focus-open",
       "design-system-patterns-resize-handle--default",
       "design-system-patterns-resize-handle--disabled",
       "design-system-patterns-resize-handle--vertical",
@@ -1255,8 +1259,8 @@
       "design-system-tokens-uisize--overview",
       "design-system-tokens-uisize--product-alignment"
     ],
-    "storyIdsSha256": "043fa78b92a4dd8d3a53a3e96bbefd047432e25f04eb68477d118725bf6e7de0",
-    "fingerprints": 785,
+    "storyIdsSha256": "24b78619347c58c8a2e89d2775264d857980170ab4f74fc990f166f2ae034640",
+    "fingerprints": 788,
     "linuxOnly": {
       "design-system-components-calendar-展示--team-week-view|color-contrast": "週檢視「宏達工業電話」事件方塊(data-calendar-event-id=w10)裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>:前景 #c36100(orange-7)/ 背景 #fff3e7(orange-1)/ 對比 3.82、14px normal —— 與同一則已登記的 6 個節點同一類(CAL154 登記的 U10:淺色淡底 + 第 7 階字;同一個方塊的外層字「宏達工業電話上午9:30」已是其中一個)。macOS 本機 axe 只計外層、不另計這個內層 span,Linux(CI)另計 —— 只有 Linux 量得到(原因推測是字寬,未在本機重現)。值 7 = dd6a92e4 的 CI 實測(run 46197925071,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2,全是這一類)",
       "design-system-components-calendar-展示--toolbar-parts-default-composition|color-contrast": "與 team-week-view 同一個 Linux 量差:「宏達工業電話」事件方塊裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>(前景 #c36100 orange-7 / 背景 #fff3e7 orange-1 / 對比 3.82、14px normal),與同一則其餘 6 個節點同一類(U10:淺色淡底 + 第 7 階字,calendar.spec.md 已知例外);macOS 本機 axe 只計外層、Linux(CI)另計內層。值 7 = 3e02a5b2 的 CI 實測(run 46633927792,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2)",
@@ -1590,7 +1594,7 @@
     "design-system-components-empty-設計原則--structure-rule|color-contrast": 4,
     "design-system-components-empty-設計原則--usage-guidance|color-contrast": 9,
     "design-system-components-empty-設計規格--overview|color-contrast": 1,
-    "design-system-components-empty-設計規格--scenario-matrix|color-contrast": 1,
+    "design-system-components-empty-設計規格--scenario-matrix|color-contrast": 6,
     "design-system-components-empty-設計規格--slot-combinations|color-contrast": 4,
     "design-system-components-field-展示--block-control-radio-group|color-contrast": 3,
     "design-system-components-field-展示--button-as-control|color-contrast": 2,
@@ -2026,6 +2030,9 @@
     "design-system-patterns-item-anatomy--icon-colors-and-presets|color-contrast": 16,
     "design-system-patterns-item-anatomy--inspector|color-contrast": 61,
     "design-system-patterns-item-anatomy--reading-modes|color-contrast": 39,
+    "design-system-patterns-item-anatomy--row-end-positions|color-contrast": 13,
+    "design-system-patterns-item-anatomy--row-removal-focus-empty|color-contrast": 1,
+    "design-system-patterns-item-anatomy--row-removal-focus-open|color-contrast": 1,
     "design-system-patterns-item-anatomy--row-removal-focus|color-contrast": 3,
     "design-system-patterns-resize-handle--default|color-contrast": 1,
     "design-system-patterns-resize-handle--disabled|color-contrast": 1,

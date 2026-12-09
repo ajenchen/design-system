@@ -1070,7 +1070,7 @@ export const AlignmentThreshold = {
               </div>
               <span className="text-caption text-fg-muted">
                 prefix center = label + description 文字塊中心(block);
-                <strong>列尾跟 prefix 同一條線;行尾各對自己那一行,這種列行尾與列尾擇一</strong>
+                <strong>列尾跟 prefix 同一條線,行尾對自己那一行</strong>
               </span>
             </div>
 

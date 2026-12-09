@@ -321,7 +321,6 @@ MenuItem 的狀態色(default / hover / selected / disabled)是**結構性的**�
 - `context-menu.spec.md`
 - `data-table.spec.md`
 - `dropdown-menu.spec.md`
-- `item-anatomy.spec.md`
 - `select-menu.spec.md`
 - `selection-item.spec.md`
 - `sidebar.spec.md`
