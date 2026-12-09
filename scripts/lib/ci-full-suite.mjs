@@ -1,4 +1,5 @@
 /**
+ * @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「exact-head-full-ci-green」 sha:ca325e8b8d74
  * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
  *(infra/governance/release-workflow.json)。
  *

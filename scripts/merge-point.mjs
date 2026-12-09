@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/merge-point.mjs`(形狀與用法見檔頭)。」 sha:6a6fe61506ed
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/merge-point.mjs`(形狀與用法見檔頭)。」 sha:196a42579551
+ * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),

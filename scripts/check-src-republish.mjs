@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「version-bumped-before-merge」 sha:b07426b73a3d
+// @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「version-bumped-before-merge」 sha:ca325e8b8d74
+// @implements-reviewed 2026-12-09: pr-checks 完成條件加了「exact-head-full-ci-green」(BL-340,判定在 scripts/lib/ci-full-suite.mjs 與 release-orchestrator.mjs fullSuiteStepStatus);本檔負責的「version-bumped-before-merge」沒變,判定不用改
 // check-src-republish.mjs — 機械閘:DS src 改了但版本沒 bump → BLOCK(防 ship stale)
 //
 // 2026-06-08 補(user 質問「ds push main → template 自動同步」鏈最弱的非機械環節):
