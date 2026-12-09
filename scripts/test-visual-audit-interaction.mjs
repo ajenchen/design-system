@@ -152,6 +152,17 @@ test('review-page states: click and keyboard focus go through real input and fai
     executeVisualInteraction(page, { action: 'focus', selector: '[data-root]' }, { settle: (p) => p.evaluate(() => document.getElementById('outside').focus()) }),
     /did not leave a visible keyboard focus/,
   )
+  // 浮層類:焦點一移到內容外面就收起來(Radix 的 focus outside);範例塊的根是浮層的定位外框 → 錨點放在第一個停點正前面,焦點沒離開內容,浮層還開著
+  const popover = `<button>觸發</button><div data-root><div role="dialog"><p>五月</p><button>上一個月</button></div></div>
+    <script>document.addEventListener('focusin', (e) => { const pop = document.querySelector('[role="dialog"]'); if (pop && !pop.contains(e.target)) document.querySelector('[data-root]').remove() })</script>`
+  await page.setContent(popover)
+  const inPopover = await executeVisualInteraction(page, { action: 'focus', selector: '[data-root]' }, { settle })
+  assert.deepEqual([inPopover.focused, await page.locator('[data-root]').count()], ['上一個月', 1])
+  // 容器在 Tab 之後不見了 → 直接丟出(不等 locator 逾時)
+  await page.setContent('<section data-root><button onfocus="setTimeout(() => this.parentNode.remove())">第一顆</button></section>')
+  const started = Date.now()
+  await assert.rejects(executeVisualInteraction(page, { action: 'focus', selector: '[data-root]' }, { settle: (p) => p.waitForFunction(() => !document.querySelector('[data-root]')) }), /is gone after keyboard Tab/)
+  assert.ok(Date.now() - started < 10_000, '容器不見了要馬上丟出')
 })
 
 // 點擊 / 聚焦要點哪些(lib/example-roots-probe.mjs mark 模式):同一種只點第一個、會開浮層的排前面;停用、視窗外、離開頁面的連結不點;
@@ -178,6 +189,15 @@ test('review targets: one per kind, popup triggers first, disabled / off-screen 
   assert.equal(await page.locator('[data-review-root="1"]').count(), 1)
   await page.setContent(html)
   assert.deepEqual((await probe()).targets.map((x) => x.clicks.map((c) => c.key)), first.targets.map((x) => x.clicks.map((c) => c.key)))
+  // 點不到的不點(真點會等到逾時):滑過才出現(pointer-events: none)、被一層蓋住;浮層開著時被標成 aria-hidden 的背景不點、不算聚焦得到
+  await page.setContent(`<section>
+      <button style="pointer-events:none">滑過才出現</button>
+      <div style="position:relative"><button data-under>被蓋住</button><div style="position:absolute;inset:0"></div></div>
+      <button data-ok>點得到</button>
+    </section>
+    <section aria-hidden="true"><button>背景</button></section>`)
+  const blocked = await probe()
+  assert.deepEqual(blocked.targets.map((x) => [x.root, x.focusable, x.clicks.map((c) => c.label)]), [[0, true, ['點得到']], [1, false, []]])
   // 不帶 mark:只量框,不在頁上留標記
   await page.setContent(html)
   const plain = await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] })

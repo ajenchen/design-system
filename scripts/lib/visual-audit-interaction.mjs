@@ -201,7 +201,9 @@ async function executeClick(page, locator, canonical, { settle, timeoutMs, match
 }
 
 /**
- * focus:在容器前面放一個暫時錨點(tabindex -1、不佔版面),焦點放上去後按一次鍵盤 Tab、拿掉錨點 ——
+ * focus:在容器裡第一個 Tab 停點的正前面(同一層)放一個暫時錨點(tabindex -1、不佔版面),焦點放上去後按一次鍵盤 Tab、拿掉錨點 ——
+ * 錨點與停點同一層,焦點從頭到尾沒離開停點所在的那一層(浮層類在焦點移到內容外面時會自己收起來;
+ * 範例塊的根常是浮層的定位外框,放在外框裡仍算「外面」)。
  * 焦點照文件順序落在容器裡第一個 Tab 停得到的東西(與讀者從上一個區塊按 Tab 進來同一條路;程式 .focus() 不會有鍵盤焦點的樣子)。
  * 證明在 settle 之後讀:焦點仍在容器裡、是 :focus-visible。回傳 focused = 停到的那個東西的名字(給圖說的出處)。
  */
@@ -215,7 +217,7 @@ async function executeKeyboardFocus(page, locator, canonical, { settle, matched 
     anchor.setAttribute(attr, '')
     anchor.tabIndex = -1
     anchor.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;outline:none;pointer-events:none'
-    element.parentNode.insertBefore(anchor, element)
+    stops[0].parentNode.insertBefore(anchor, stops[0])
     anchor.focus({ preventScroll: true })
     return document.activeElement === anchor
   }, { attr: FOCUS_SENTINEL_ATTR, focusable: FOCUSABLE })
@@ -226,6 +228,8 @@ async function executeKeyboardFocus(page, locator, canonical, { settle, matched 
     await page.evaluate((attr) => { for (const n of document.querySelectorAll(`[${attr}]`)) n.remove() }, FOCUS_SENTINEL_ATTR).catch(() => {})
   }
   const settled = await settle(page)
+  // 容器在 Tab 之後不見了(收起來)→ 直接丟出,不等 locator 逾時
+  if (await locator.count() !== 1) fail(`focus container "${canonical.selector}" is gone after keyboard Tab`)
   let proof
   try {
     proof = await locator.evaluate((element) => {

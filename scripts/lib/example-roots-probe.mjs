@@ -86,7 +86,14 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable="true"], [contenteditable=""]'
   // 會隨狀態出現 / 消失的 data-* 名(開著、選中、滑過、聚焦 …)不算種類,不然同一種東西在改前改後會變成兩種
   const VOLATILE = /^data-(state|highlighted|focus|pointer|selected|disabled|active|pressed|hover|open|checked|review)/
-  const off = (n) => n.matches(':disabled') || Boolean(n.closest('[aria-disabled="true"], [inert], fieldset:disabled'))
+  // 停用的、被浮層 / 對話框藏到背後的(inert、aria-hidden —— Radix 開著時把其他地方標成 aria-hidden)都不點、不聚焦
+  const off = (n) => n.matches(':disabled') || Boolean(n.closest('[aria-disabled="true"], [inert], [aria-hidden="true"], fieldset:disabled'))
+  // 點得到 = 中心那一點最上層就是它(或它裡面的東西):滑過才出現(pointer-events: none)、被蓋住的不點 —— 真點會等到逾時
+  const hittable = (n) => {
+    const b = n.getBoundingClientRect()
+    const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+    return Boolean(top) && (top === n || n.contains(top))
+  }
   const inView = (n) => {
     if (hidden(n)) return false
     const b = n.getBoundingClientRect()
@@ -108,7 +115,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
     const focusable = i < maxFocusRoots && within(FOCUSABLE).some((n) => n.tabIndex >= 0 && !off(n) && n.getClientRects().length && !hidden(n))
     const firstOfKind = new Map()
     for (const n of within(CLICKABLE)) {
-      if (off(n) || !inView(n) || n.matches('input[type="file"]') || n.closest('a[href]:not([href^="#"])')) continue
+      if (off(n) || !inView(n) || !hittable(n) || n.matches('input[type="file"]') || n.closest('a[href]:not([href^="#"])')) continue
       const kind = kindOf(n)
       if (!firstOfKind.has(kind)) firstOfKind.set(kind, n)
     }

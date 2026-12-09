@@ -451,20 +451,27 @@ async function captureReviewStates(page, scenario, renderHealth, reopen) {
   // 再標一次範例塊(滑過時重畫的元素會丟掉上一次的標記)
   await page.mouse.move(0, 0)
   const forFocus = await readExampleRoots(page, { mark: true })
+  let health = renderHealth
   for (const t of (forFocus.targets ?? listed.targets).filter((x) => x.focusable)) {
     const key = `r${t.root}`
     const file = reviewStateFile(scenario.file, 'focus', key)
-    const imageLedger = trackImageRequests(page)
+    let imageLedger = null
     try {
+      // 上一塊聚焦時把這一塊收掉了(焦點離開、浮層關起來)→ 重開 story、再標一次
+      if (await page.locator(`[data-review-root="${t.root}"]`).count() !== 1) {
+        health = await reopen()
+        await readExampleRoots(page, { mark: true })
+      }
+      imageLedger = trackImageRequests(page)
       const done = await executeVisualInteraction(page, { action: 'focus', selector: `[data-review-root="${t.root}"]` }, {
         settle: (p) => waitForImages(p, { ledger: imageLedger, label: `${label} 聚焦 ${key}`, pendingTimers: true }),
       })
-      const { roots, problem } = await shootReviewState(page, renderHealth, `${label} 聚焦 ${key}`, file)
+      const { roots, problem } = await shootReviewState(page, health, `${label} 聚焦 ${key}`, file)
       states.push({ file, kind: 'focus', key, label: done.focused, roots, ...(problem ? { problem } : {}) })
     } catch (error) {
       states.push({ file, kind: 'focus', key, label: '', error: String(error?.message ?? error).split('\n')[0] })
     } finally {
-      imageLedger.dispose()
+      imageLedger?.dispose()
     }
   }
   // 點擊:每一種各點一次,點之前重開 story(上一個點開的浮層 / 改掉的狀態不帶過來),重開後同一支量具再標一次、找同一個鍵
