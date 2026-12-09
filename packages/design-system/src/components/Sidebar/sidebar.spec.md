@@ -614,7 +614,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 ### 行內動作的命中區 = 懸停底色(2026-09-24 兩次修正;標題 2026-09-27 從「= 可視形狀」改正 —— 行內動作平時只看得到圖示,判準是懸停回饋形狀,`ds-canonical/references/hit-area-canonical.md`「為什麼不寫成『命中區 = 可視形狀』」)
 
-`SidebarGroupAction` / `SidebarMenuAction` **委派 `ItemInlineActionButton`**(`patterns/element-anatomy/item-anatomy.tsx`),所以它們的尺寸(按鈕盒 / 懸停底色)由那顆 primitive 的常數決定,本檔不重述數值 —— owner 是`patterns/element-anatomy/inline-action.spec.md` 的尺寸表,跨元件規則是`ds-canonical/references/hit-area-canonical.md`;垂直位置不歸 primitive,由宿主那一列決定 —— `SidebarGroupAction` 住 `SidebarGroupLabel` 的列尾槽(`ItemSuffix`,`../../patterns/element-anatomy/item-anatomy.spec.md`「Suffix 一律 `h-[1lh]` inline 對齊第一行 label」)。同一個群組同時可收合又有群組動作時,兩顆並排在這個槽裡:群組動作在左、收合箭頭在最右(每個可收合群組的箭頭維持同一欄),Tab 順序 = 畫面由左到右(2026-10-27 AI 推導;目前沒有消費端這樣組合,user 未裁示)。
+`SidebarGroupAction` / `SidebarMenuAction` **委派 `ItemInlineActionButton`**(`patterns/element-anatomy/item-anatomy.tsx`),所以它們的尺寸(按鈕盒 / 懸停底色)由那顆 primitive 的常數決定,本檔不重述數值 —— owner 是`patterns/element-anatomy/inline-action.spec.md` 的尺寸表,跨元件規則是`ds-canonical/references/hit-area-canonical.md`;垂直位置不歸 primitive,由宿主那一列決定 —— `SidebarGroupAction` 住 `SidebarGroupLabel` 的列尾槽(`ItemSuffix`,`../../patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」的列尾:跟前綴同一條線,群組標題這一列沒有說明 → 對第一行)。同一個群組同時可收合又有群組動作時,兩顆並排在這個槽裡:群組動作在左、收合箭頭在最右(每個可收合群組的箭頭維持同一欄),Tab 順序 = 畫面由左到右(2026-10-27 AI 推導;目前沒有消費端這樣組合,user 未裁示)。
 
 實測(1280×900,`展示 — 側邊欄動作懸停狀態`):按鈕盒 **16×16**、懸停底色 **18×18**、圖示 **16×16**;懸停底色邊緣**內** 1px 的四面探針全部打到 `menu-action` 自己,邊緣**外** 2px 的四面分別打到`menu-button` / `menu-label`(列鈕與列文字)。**命中區 = 懸停底色,外面沒有任何隱形帶。**
 
