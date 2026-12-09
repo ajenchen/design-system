@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「**Suffix 一律 `h-[1lh]` inline 對齊第一行 label**」 sha:014ddaaf78b6
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「**Suffix 一律 `h-[1lh]` inline 對齊第一行 label**」 sha:adbff6894819
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:399515b33a69
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:adbff6894819
  * @implements-reviewed 2026-12-08: BL-352 只把「24px 閾值對齊規則」裡「popover 預設貼齊 trigger 左緣」那句的指標改指 tokens/elevation/elevation.spec.md「擺放」第 2 條(選單不比欄位寬時貼齊左緣,意思不變);suffix 對齊第一行的規則一字未改,本閘判定不用改
+ * @implements-reviewed 2026-12-09: 同段兩處字面照實作改正(公式表 `desc-font-size*1.3` → desc_1lh = 說明一行的行高;ItemAvatar mode="block" 包 `<ItemPrefix align="block">` 的說明與範例),協調者決定、意思不變;前綴段量的仍是「label + gap + description 文字塊的垂直中心」,suffix 段一字未改,判定不用改
+ * @implements-reviewed 2026-12-09: 規格核對必修:公式表 desc_1lh 括號補「掃描式 lg 為 body × 1.3」(實作本來就是這個值),意思不變;前綴段四種字級的說明行高照舊,suffix 段一字未改,判定不用改
  * @gate-contract
  *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
  *         右側操作區的動作鈕・分隔線・×)的中線,等於同一列**第一行文字**的中線
@@ -27,6 +30,9 @@
  *   水平段(2026-11-29 加,同一支閘量同一批列尾後綴的另一個性質):推到列最右端的後綴與內容的最小距離 = 該列自己的右內距
  *   (item-anatomy.spec.md「列的右端後綴與內容的最小距離」,user 2026-11-29);欄位控件的值 → 下拉箭頭仍是 8。量法、判定、對照組 (e)(f)
  *   見下方「水平段」註解;紅 = 指名哪一種列、哪一列的字、哪個密度、量到幾 px 對右內距幾 px。
+ *   前綴段(2026-12-09 加,同一條「24px 閾值對齊規則」的 prefix 那一半):列首頭像 > 24px 且同一列有說明 → 頭像中線 = 「label + gap + 說明」
+ *   文字塊的中線;≤ 24px 或沒有說明 → 第一行中線。以 slot 零件組的列(ItemAvatar mode="block" + ItemContent)、MenuItem、SelectionItem 都量。
+ *   量法、判定、對照組 (g)(h) 見下方「前綴段」註解;紅 = 指名哪一則、哪一列的字、頭像幾 px、哪個密度、差幾 px。
  *
  * 出處:2026-10-27 user 原話「sidebar的展示“群組動作”為何群組標題'所有專案'右邊的那個‘+'偏上？？？看起來完全沒有遵循 item anatomy 的layout原則啊？
  * 而且右側放展開箭頭的群組標題反而看起來是正常的欸？到底root cause是什麼？？是否有其它地方也有類似錯誤？？？？到底為何會漂移？？請確保你知道我說啥」。
@@ -613,6 +619,149 @@ async function runHorizontal(page, sv, sabotage) {
   return { rows, instrument }
 }
 
+// ══ 前綴段:列首大頭像對齊「label + 說明」文字塊中心(2026-12-09;item-anatomy.spec.md「24px 閾值對齊規則」公式表 prefix 那三列)══
+// 保證:列首頭像 > 24px 且同一列有說明 → 頭像中線 = label 第一行行盒上緣到說明第一行行盒下緣的中點(= 公式「1lh + gap + 說明一行」的中心);
+//       ≤ 24px 或沒有說明 → 頭像中線 = 第一行中線。以 slot 零件組的列(ItemAvatar mode="block" + ItemContent,閱讀式)、MenuItem(掃描式)、
+//       SelectionItem(閱讀式)都量,兩種密度。
+// 出處:user 2026-12-09 看了「列尾移除後的焦點」的截圖後問(逐字)「為何成員的頭像不用可以跟右方兩行文字垂直置中的那種ssot?ssot?」;
+//       修前(0.1.0-beta.162 合回點 97482f79)32px 頭像中線 = 名字那一行的中線,兩行字整塊的中線低 11.5px:ItemAvatar mode="block" 只換了尺寸,
+//       外面仍是 ItemPrefix 的 h-[1lh];block 公式(itemPrefixAlignVariants)只有 MenuItem 的掃描式那三條,閱讀式列沒有,也沒有任何閘量這個性質。
+// 量法(幾何,不讀 class、不看是不是某個 primitive —— M37):頭像 = 每個看得見的 [data-avatar-size](可見圓,avatar.spec.md「外框 = 可見圓」);
+//   從它往上找第一個「後面有帶字的兄弟元素」的祖先(= 前綴槽),那個兄弟 = 內容欄(找不到 = 不在列裡的頭像,不量);內容欄裡第一段字 = label,
+//   第一段落在 label 下方、另一個區塊盒裡的字 = 說明。行盒上緣 = 字所在區塊盒的內容框上緣;說明第一行下緣 = 說明行盒上緣 + 說明的行高。
+//   label 換成兩行以上的列不量(公式只算一行 label;印出略過幾列)。
+// 紅:|頭像中線 − 目標中線| > 1px。
+// 對照組(--selftest):(g) 判定表(修前實量數字必紅);(h) 頁面上把每一個「> 24px + 有說明」頭像的前綴槽打回一行高(= 修前的 h-[1lh])
+//   → 那些列每一處都紅、而且都往上(≤ −5px),其他列照綠。另:拿修前的建置(--static=<修前建置>)跑主跑,「列尾移除後的焦點」四列成員必須紅
+//   (指令與輸出記在 0.1.0-beta.162 交件報告 avatarblock-impl.md)。
+// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:594 「> 24px(+ 有 description)」
+const PREFIX_THRESHOLD_PX = 24 // > 24 且有說明才對齊文字塊;≤ 24 或沒有說明 → 第一行
+const P_TOL = 1
+const P_TARGETS = [
+  // user 截圖的那一則:產品以 slot 零件組的閱讀式列(ItemAvatar mode="block" 32 + ItemContent 名字 + 職稱 · email)
+  { id: 'design-system-patterns-item-anatomy--row-removal-focus', min: { block: 4 }, waitFor: ['[data-avatar-size]'] },
+  // MenuItem(掃描式):頭像 + 說明 / 只有名字;尺寸對照表 sm / md / lg
+  { id: 'design-system-internal-menu-展示--avatar-block', min: { block: 3 }, waitFor: ['[data-avatar-size]'] },
+  { id: 'design-system-internal-menu-展示--avatar-inline', min: { inline: 3 }, waitFor: ['[data-avatar-size]'] },
+  { id: 'design-system-internal-menu-設計規格--size-matrix', min: { block: 3, inline: 3 }, waitFor: ['[data-avatar-size]'] },
+  // SelectionItem(閱讀式):前綴頭像 + 說明;24px 閾值對照
+  { id: 'design-system-internal-selectioncontrol-展示--with-prefix-avatar-block', min: { block: 3 }, waitFor: ['[data-avatar-size]'] },
+  { id: 'design-system-internal-selectioncontrol-設計規格--prefix-alignment', min: { block: 1, inline: 1 }, waitFor: ['[data-avatar-size]'] },
+]
+const P_KIND_NAME = { block: '列首大頭像(> 24px + 說明 → 文字塊中心)', inline: '列首頭像(≤ 24px 或沒有說明 → 第一行中心)' }
+
+/** 頁面端:量每一個列首頭像的中線與目標中線。sabotage:'one-line-slot' = 量之前把「> 24px + 有說明」頭像的前綴槽打回一行高(對照組 h) */
+function measurePrefix({ sabotage, threshold }) {
+  const out = []
+  const errors = []
+  let skipped = 0
+  const r2 = (n) => Math.round(n * 100) / 100
+  const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0
+  const SKIP = '.sr-only, [aria-hidden="true"], svg'
+  const root = document.querySelector('#storybook-root') ?? document.body
+  const texts = (el) => {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (!n.textContent.trim() || n.parentElement.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    })
+    const a = []
+    for (let t = w.nextNode(); t; t = w.nextNode()) a.push(t)
+    return a
+  }
+  const blockOf = (t) => { let b = t.parentElement; while (b && ['inline', 'contents'].includes(getComputedStyle(b).display)) b = b.parentElement; return b }
+  const contentTop = (b) => b.getBoundingClientRect().top + px(b, 'borderTopWidth') + px(b, 'paddingTop')
+  const contentHeight = (b) => b.getBoundingClientRect().height - px(b, 'borderTopWidth') - px(b, 'paddingTop') - px(b, 'paddingBottom') - px(b, 'borderBottomWidth')
+  const rows = []
+  for (const A of root.querySelectorAll('[data-avatar-size]')) {
+    const ar = A.getBoundingClientRect()
+    if (!ar.width || !ar.height || (A.checkVisibility && !A.checkVisibility())) continue
+    // 前綴槽 = 從頭像往上第一個「後面有帶字的兄弟元素」的祖先;那個兄弟 = 內容欄
+    let slot = A
+    let content = null
+    for (let i = 0; i < 6 && slot && slot !== root && !content; i++) {
+      for (let s = slot.nextElementSibling; s && !content; s = s.nextElementSibling) if (texts(s).length) content = s
+      if (!content) slot = slot.parentElement
+    }
+    if (!content) continue
+    const ts = texts(content)
+    const b1 = blockOf(ts[0])
+    const lh1 = parseFloat(getComputedStyle(b1).lineHeight)
+    if (!Number.isFinite(lh1)) { errors.push(`「${ts[0].textContent.trim().slice(0, 12)}」行高讀不到(line-height: normal?)`); continue }
+    if (Math.round(contentHeight(b1) / lh1) > 1) { skipped++; continue }
+    const b1r = b1.getBoundingClientRect()
+    const dt = ts.find((t) => { const b = blockOf(t); return b !== b1 && !b.contains(b1) && !b1.contains(b) && contentTop(b) >= b1r.bottom - 0.5 })
+    rows.push({ A, slot, b1, lh1, b2: dt ? blockOf(dt) : null, label: ts[0].textContent.trim().slice(0, 16) })
+  }
+  // 對照組 h:先全部打回、再一起量(打回一列會牽動同一個容器裡其他列的位置)
+  if (sabotage === 'one-line-slot') {
+    for (const r of rows) if (r.b2 && r.A.getBoundingClientRect().height > threshold) r.slot.style.setProperty('height', '1lh', 'important')
+    void root.offsetHeight
+  }
+  for (const r of rows) {
+    const ar = r.A.getBoundingClientRect()
+    const avatarPx = r2(ar.height)
+    const kind = r.b2 && avatarPx > threshold ? 'block' : 'inline'
+    const top1 = contentTop(r.b1)
+    const target = kind === 'block'
+      ? (top1 + contentTop(r.b2) + parseFloat(getComputedStyle(r.b2).lineHeight)) / 2
+      : top1 + r.lh1 / 2
+    out.push({ kind, avatarPx, hasDesc: !!r.b2, text: r.label, avatarC: r2(ar.top + ar.height / 2), target: r2(target), delta: r2(ar.top + ar.height / 2 - target) })
+  }
+  return { out, errors, skipped, density: document.documentElement.dataset.density ?? null }
+}
+
+/** 判定(純函式):|頭像中線 − 目標中線| ≤ tol */
+export function judgePrefix(p, tol = P_TOL) {
+  const what = p.kind === 'block' ? '「label + 說明」文字塊中線' : '第一行中線'
+  if (Math.abs(p.delta) > tol) return { ok: false, why: `頭像 ${p.avatarPx}px 中線比${what}${p.delta > 0 ? '低' : '高'} ${Math.abs(p.delta)}px(容差 ${tol})` }
+  return { ok: true, why: `頭像 ${p.avatarPx}px 對${what},差 ${p.delta}` }
+}
+const P_JUDGE_TABLE = [
+  ['成員列 32px 頭像 + 名字 / 職稱兩行(修前 97482f79 實量:頭像中線 163.5、兩行字整塊 153–197 中線 175)', { kind: 'block', avatarPx: 32, delta: -11.5 }, false],
+  ['成員列(修後)', { kind: 'block', avatarPx: 32, delta: 0 }, true],
+  ['MenuItem 頭像 + 說明的前綴槽打回一行高(掃描式 md:槽 35.8 → 18.2)', { kind: 'block', avatarPx: 32, delta: -8.8 }, false],
+  ['字型誤差內', { kind: 'block', avatarPx: 40, delta: 0.8 }, true],
+  ['24px 頭像 + 說明對第一行(inline,現況)', { kind: 'inline', avatarPx: 24, delta: 0 }, true],
+  ['大頭像沒有說明卻往下推(假想)', { kind: 'inline', avatarPx: 32, delta: 6 }, false],
+]
+
+async function runPrefix(page, sv, sabotage) {
+  const rows = []
+  const instrument = []
+  let skipped = 0
+  for (const density of DENSITIES) for (const t of P_TARGETS) {
+    const kinds = Object.keys(t.min)
+    const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.id)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
+    let res
+    try {
+      res = await openStory(page, url, {
+        settleFrames: 10,
+        notFound: sv.notFound,
+        waitFor: ([sel, text]) => [...document.querySelectorAll(sel)].some((e) => !text || e.textContent.trim().startsWith(text)),
+        waitForArg: t.waitFor,
+        probe: measurePrefix,
+        probeArg: { sabotage, threshold: PREFIX_THRESHOLD_PX },
+      })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrument.push(`${t.id}(${density}):${error.message}`)
+      continue
+    }
+    const m = res.probe
+    skipped += m.skipped
+    if (m.density !== density) instrument.push(`${t.id}:密度沒有套上(要 ${density},讀回 ${m.density})`)
+    for (const e of m.errors) instrument.push(`${t.id}(${density}):${e}`)
+    for (const kind of kinds) {
+      const n = m.out.filter((p) => p.kind === kind).length
+      if (n < t.min[kind]) instrument.push(`${t.id}(${density}):${P_KIND_NAME[kind]} 只量到 ${n} 個(下限 ${t.min[kind]})`)
+    }
+    for (const p of m.out) {
+      const j = judgePrefix(p)
+      rows.push({ ...p, ok: j.ok, why: j.why, label: `${P_KIND_NAME[p.kind]}「${p.text}」密度=${density === 'md' ? '標準' : '寬鬆'} @ ${t.id.replace('design-system-', '')}` })
+    }
+  }
+  return { rows, instrument, skipped }
+}
+
 // ── 跑 ──
 const problems = []
 if (SELFTEST) {
@@ -656,6 +805,13 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/Select/select.tsx',
   'packages/design-system/src/components/Select/select.stories.tsx',
   'packages/design-system/src/components/Field/field-wrapper.tsx',
+  // 前綴段另外量的
+  'packages/design-system/src/components/Menu/menu-item.stories.tsx',
+  'packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx',
+  'packages/design-system/src/components/SelectionControl/selection-item.tsx',
+  'packages/design-system/src/components/SelectionControl/selection-item.stories.tsx',
+  'packages/design-system/src/components/SelectionControl/selection-item.anatomy.stories.tsx',
+  'packages/design-system/src/components/Avatar/avatar.tsx',
 ])
 const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
 process.once('exit', (code) => { if (code && sv.notFound.length) console.error('同源 404:', [...new Set(sv.notFound)].join(', ')) })
@@ -665,12 +821,18 @@ const finish = async (code) => { await br.close(); await sv.stop(); process.exit
 
 const base = await runPages(page, sv, null)
 const hBase = await runHorizontal(page, sv, null)
-if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows }, null, 1))
+const pBase = await runPrefix(page, sv, null)
+if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows }, null, 1))
 if (SELFTEST) {
   for (const [name, p, expectOk] of H_JUDGE_TABLE) {
     const j = judgeHorizontal(p)
     if (j.ok === expectOk) console.log(`✓ 對照組 (e):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
     else problems.push(`對照組 (e):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
+  }
+  for (const [name, p, expectOk] of P_JUDGE_TABLE) {
+    const j = judgePrefix(p)
+    if (j.ok === expectOk) console.log(`✓ 對照組 (g):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
+    else problems.push(`對照組 (g):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
   }
 }
 if (!SELFTEST) {
@@ -681,9 +843,13 @@ if (!SELFTEST) {
   for (const r of hBase.rows) console.log(`${r.ok ? '✓' : '✗'} [水平] ${r.label}:${r.why}`)
   const hBad = hBase.rows.filter((r) => !r.ok)
   if (hBad.length) problems.push(`${hBad.length} 處右端後綴與內容的最小距離不等於列的右內距(或欄位箭頭不是 ${FIELD_GAP}):\n    ${hBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+  for (const r of pBase.rows) console.log(`${r.ok ? '✓' : '✗'} [前綴] ${r.label}:${r.why}`)
+  if (pBase.skipped) console.log(`  [前綴] label 換成兩行以上的列不量(公式只算一行 label):${pBase.skipped} 列`)
+  const pBad = pBase.rows.filter((r) => !r.ok)
+  if (pBad.length) problems.push(`${pBad.length} 處列首頭像沒有照 24px 閾值對齊(> 24px + 說明 → 文字塊中心;其餘 → 第一行):\n    ${pBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 }
-if (base.instrument.length || hBase.instrument.length) {
-  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument].join('\n  ')}`)
+if (base.instrument.length || hBase.instrument.length || pBase.instrument.length) {
+  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument].join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
@@ -717,13 +883,28 @@ if (SELFTEST) {
   } else {
     problems.push(`對照組 (f) 沒有讓每一處都紅在預期值(${hRun.rows.length} 處,基準 ${hBase.rows.length})—— 量具無效;不符的:${hOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
+  // 前綴段:前提 = 未破壞的頁面全綠;對照組 (h) 前綴槽打回一行高 → 每一個 block 列都紅、往上 ≥ 5px,inline 列照綠
+  const pBaseBad = pBase.rows.filter((r) => !r.ok)
+  if (pBaseBad.length) problems.push(`前提不成立(前綴段):未破壞的頁面就有 ${pBaseBad.length} 處不符(${pBaseBad[0].label}:${pBaseBad[0].why})`)
+  const pRun = await runPrefix(page, sv, 'one-line-slot')
+  if (pRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 h):\n  ${pRun.instrument.join('\n  ')}`); await finish(1) }
+  const pOff = pRun.rows.filter((r, i) => r.label !== pBase.rows[i]?.label || (pBase.rows[i].kind === 'block' ? (r.ok || r.delta > -5) : !r.ok))
+  const pBlocks = pBase.rows.filter((r) => r.kind === 'block').length
+  if (pRun.rows.length === pBase.rows.length && pBlocks > 0 && pOff.length === 0) {
+    const ex = pRun.rows.find((r) => !r.ok)
+    console.log(`✓ 對照組 (h)「大頭像的前綴槽打回一行高(修前的 h-[1lh])」→ ${pBlocks} 個 block 列全紅、${pRun.rows.length - pBlocks} 個 inline 列照綠(例:${ex.label}:${ex.why})`)
+  } else {
+    problems.push(`對照組 (h) 沒有讓每一個 block 列紅在預期方向(${pRun.rows.length} 處,基準 ${pBase.rows.length},block ${pBlocks})—— 量具無效;不符的:${pOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
+  }
 }
 if (problems.length) {
   console.log(`\n✗ ${SELFTEST ? 'selftest' : '列上圖示對齊第一行文字'}:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
 console.log(SELFTEST
-  ? '\n✓ selftest:判定表、群組動作打回舊寫法、控件整體下移 3px(含停在四分之一圈的轉圈)、Notice 打回置中、水平段判定表與「右端後綴打回修前」各自讓閘紅 —— 量具會紅'
+  ? '\n✓ selftest:判定表、群組動作打回舊寫法、控件整體下移 3px(含停在四分之一圈的轉圈)、Notice 打回置中、水平段判定表與「右端後綴打回修前」、'
+    + '前綴段判定表與「大頭像前綴槽打回一行高」各自讓閘紅 —— 量具會紅'
   : `\n✅ 列上圖示對齊第一行文字:${TARGETS.length} 則 story × ${THEMES.length * DENSITIES.length} 種主題 / 密度,共 ${base.rows.length} 處全部 ≤ ${TOL}px;`
-    + `右端後綴與內容的最小距離 = 列的右內距、欄位箭頭 = ${FIELD_GAP}:${H_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${hBase.rows.length} 處`)
+    + `右端後綴與內容的最小距離 = 列的右內距、欄位箭頭 = ${FIELD_GAP}:${H_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${hBase.rows.length} 處;`
+    + `列首頭像照 24px 閾值(> ${PREFIX_THRESHOLD_PX}px + 說明 → 文字塊中心,其餘 → 第一行):${P_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${pBase.rows.length} 處全部 ≤ ${P_TOL}px`)
 await finish(0)

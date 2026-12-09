@@ -1869,6 +1869,7 @@
      "test-tabs-reorder-invariant.mjs",
      "test-tag-overflow-room-invariant.mjs",
      "test-textarea-fill-height-invariant.mjs",
+     "test-theme-switch-invariant.mjs",
      "test-toast-viewport-placement-invariant.mjs",
      "test-token-allowlist-invariant.mjs",
      "test-token-creation-invariant.mjs",

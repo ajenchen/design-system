@@ -40,7 +40,8 @@
 #   - node_modules/@qijenchen/design-system/**(禁改 — block_prototype_imports 已攔)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4.5 Chrome header avatar SSOT 「chrome header 內 avatar 用 **raw `<Avatar size={24}>`**,**不用 `<ItemAvatar>`**」 sha:1b868d383964
+# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4.5 Chrome header avatar SSOT 「chrome header 內 avatar 用 **raw `<Avatar size={24}>`**,**不用 `<ItemAvatar>`**」 sha:d6472759bdfa
+# @implements-reviewed 2026-12-09: 4.5 段改了出處(舊版「per user directive」改成「AI 建議、user 採納」)與世界級對照(換成有原始碼出處的三家),並記 user 2026-12-08 定兩種密度都維持 24(新加「頭像不跟:兩種密度都是 24」;規格核對後 :81 再補判讀「讀為定案」、看過的對照收窄成「三家帳號頭像尺寸的對照」,BL-361);本 hook 判的是 SidebarHeader 內不准 ItemAvatar(該用 raw Avatar size={24}),尺寸與規則都沒變,判定不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {

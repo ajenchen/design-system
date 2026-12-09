@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { TutorialPage, TutorialSection, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { setDocumentTheme, type DocumentTheme } from '@/design-system/tokens/color/document-theme'
 
 const meta: Meta = {
   title: 'Design System/Tokens/Color',
@@ -471,4 +474,54 @@ export const FunctionalHighlight: Story = {
       selection?.addRange(range)
     }
   },
+}
+
+// ── 主題自管量測(test-only)───────────────────────────────────────────────
+// color.spec.md「主題」的量測對象:`scripts/theme-switch-invariant.mjs` (b)。情境 = 產品的設定頁(BL-358 evidence[1]:
+// Settings › Appearance 選 Light / Dark / 跟著系統):範例自己寫 `<html data-theme>`,寫法同平台 —— 算出的主題變了才寫
+//(「跟著系統」與「深色」在系統深色下算出同一個值,不會再寫一次)。只給量測(story-rules.md「Technical probe visibility」)。
+type ThemePreference = 'system' | 'light' | 'dark'
+const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)'
+
+function useSystemDark() {
+  const [dark, setDark] = useState(() => typeof window !== 'undefined' && window.matchMedia(DARK_SCHEME_QUERY).matches)
+  useEffect(() => {
+    const query = window.matchMedia(DARK_SCHEME_QUERY)
+    const update = () => setDark(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return dark
+}
+
+function ThemePreferenceScene() {
+  const [preference, setPreference] = useState<ThemePreference>('system')
+  const systemDark = useSystemDark()
+  const theme: DocumentTheme = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference
+  useEffect(() => {
+    setDocumentTheme(theme)
+  }, [theme])
+  return (
+    <SegmentedControl value={preference} onValueChange={(value) => setPreference(value as ThemePreference)} aria-label="主題">
+      <SegmentedControlItem value="system">跟著系統</SegmentedControlItem>
+      <SegmentedControlItem value="light">淺色</SegmentedControlItem>
+      <SegmentedControlItem value="dark">深色</SegmentedControlItem>
+    </SegmentedControl>
+  )
+}
+
+/** 宣告自管主題:共用 decorator 不寫主題,工具列切換不蓋掉範例選的值 */
+export const ThemeOwnedByStoryProbe: Story = {
+  name: '主題自管量測',
+  tags: ['test-only'],
+  parameters: { themes: { disable: true } },
+  render: () => <ThemePreferenceScene />,
+}
+
+/** 對照組:同一個範例沒宣告 —— decorator 照工具列寫,掛載時就把範例寫的主題蓋掉(theme-switch 閘 --selftest 必紅) */
+export const ThemeOwnedByStoryUndeclaredProbe: Story = {
+  name: '主題自管量測(對照組:沒宣告)',
+  tags: ['test-only'],
+  render: () => <ThemePreferenceScene />,
 }

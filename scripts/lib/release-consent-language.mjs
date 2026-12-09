@@ -102,9 +102,9 @@ const hasLiteral = (text, list) => list.some((item) => text.includes(item))
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
 /**
- * 發版同意與「先回一句」共用的問句判準(2026-11-21 PROC-H):questionMarkers ∪ aNotAQuestions(兩份都在 release-workflow.json)。
+ * 發版同意與問句提醒「一題只答一次」共用的問句判準(2026-11-21 PROC-H):questionMarkers ∪ aNotAQuestions(兩份都在 release-workflow.json)。
  * 使用者:classifyConsentPrompt 第 6 步(走到第 6 步時 A-不-A + 同意詞已在第 2 步返回,所以結果跟改前只比 questionMarkers 相同),
- * 以及 check_propose_without_benchmark.sh 的「先回一句,再開始查」(經下方命令列 `--question`)。
+ * 以及 check_propose_without_benchmark.sh 的問句提醒「一題只答一次」(經下方命令列 `--question`;2026-12-09 BL-331 前叫「先回一句,再開始查」)。
  * 不是 repo 裡唯一的問句判斷(照實列,尚未合併):packages/design-system/ds-canonical/hooks/lib/ask-route.mjs 的 isQuestion
  *(逐句看句尾 ?/嗎/呢),以及 packages/design-system/ds-canonical/hooks/stop_self_audit.sh Mechanism 9 的 ASK_TAIL_RE
  *(user 訊息最後一行是不是徵詢句尾)。三份判的範圍不同,合併要另外對過各自的判定。
@@ -293,7 +293,7 @@ export function isReleaseRequestPhrase(text, policy = loadConsentPolicy()) {
 // 直接執行時當成小 CLI:從 stdin 讀整段原話,印出判定。
 // hook(bash)靠它消費同一份判準 —— 不讓 bash 再自己寫一套 regex(那正是三方漂移的來源)。
 //   (無參數)   → `<verdict>\t<reason>`(record_release_consent.sh;只判 user 自己打的字,整則不是 → `not-user\t<全文判定>`)
-//   --question → `question` 或 `statement`(check_propose_without_benchmark.sh 的「先回一句」)
+//   --question → `question` 或 `statement`(check_propose_without_benchmark.sh 的問句提醒「一題只答一次」)
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const chunks = []
   process.stdin.on('data', (c) => chunks.push(c))

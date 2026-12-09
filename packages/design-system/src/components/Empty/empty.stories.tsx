@@ -168,7 +168,7 @@ export const NoPermission: Story = {
   render: () => (
     <>
       <Toaster />
-      {/* @layout-space-magic-ok: 有框容器包 Empty 的外框內距 32px —— empty.spec.md「間距」只寫「Outer padding 由 consumer 容器決定」、沒寫這個值,不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值) */}
+      {/* @layout-space-magic-ok: 有框容器包 Empty 的外框內距 32px —— 這是框自己的內距;empty.spec.md「垂直定位」有框那一列寫「有框、高度跟著內容走的容器 … 要不要另給一個最小高度或上下留白,尚未定(2026-12-08 BL-357 實作時列為待 user)」、沒寫這個值,不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值) */}
       <div className="border border-border rounded-md p-8 max-w-md">
         <Empty
           icon={Lock}

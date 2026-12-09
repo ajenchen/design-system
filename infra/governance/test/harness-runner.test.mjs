@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
 import {
   buildHarnessExecutionPlan,
@@ -12,6 +12,7 @@ import {
   deriveAllHarnessLocalSourcePaths,
   executeHarnessCommand,
   observeAllHarnessReceipt,
+  prepareIsolatedHarnessEnvironment,
   runHarnessRegistry,
   sanitizeHarnessEnvironment,
   validateAllHarnessReceipt,
@@ -26,7 +27,7 @@ import {
   readHarnessRegistry,
 } from '../lib/harness-registry.mjs'
 import { readHarnessSourceInventory } from '../lib/harness-source-inventory.mjs'
-import { resolveProvisionedPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
+import { playwrightBrowserCacheCandidate, resolveProvisionedPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { sha256, stableStringify } from '../lib/common.mjs'
 import {
   assertGitVisibleWorktreeUnchanged,
@@ -633,6 +634,58 @@ test('real executor forwards only the validated exact-revision Playwright cache 
     })
     assert.equal(result.status, 'passed')
     assert.equal(result.isolatedHomeRemoved, true)
+  } finally {
+    rmSync(probeRoot, { recursive: true, force: true })
+  }
+})
+
+test('shared isolated environment keeps the validated HOME browser cache that HOME isolation hides; sanitize alone loses it', () => {
+  // 0.1.0-beta.162 PR #190 eefd50dc:PR 上跑夜間測試的 runner 只叫 sanitizeHarnessEnvironment,Chromium 裝在 HOME 快取,
+  // 子行程隔離 HOME 後解析不到 → 上一支測試 :616 紅。這裡用夾具 repo(沒有 repo 內 .local-browsers)+ 夾具 HOME 快取兩面對照,
+  // 不依賴主機快取裝在哪裡:夜間 / PR 共用的 prepareIsolatedHarnessEnvironment 必須帶著它,只 sanitize 必須解析不到。
+  const real = resolveProvisionedPlaywrightRuntime({ repoRoot: DEFAULT_REPO_ROOT, environment: process.env })
+  assert.ok(real, 'test environment must provision the lock-matched Playwright runtime')
+  const probeRoot = realpathSync(mkdtempSync(resolve(tmpdir(), 'governance-harness-shared-isolation-')))
+  try {
+    const repo = join(probeRoot, 'repo')
+    const home = join(probeRoot, 'home')
+    for (const path of [
+      'package-lock.json',
+      'node_modules/playwright/package.json',
+      'node_modules/playwright-core/package.json',
+      'node_modules/playwright-core/browsers.json',
+    ]) {
+      mkdirSync(dirname(join(repo, path)), { recursive: true })
+      copyFileSync(join(DEFAULT_REPO_ROOT, path), join(repo, path))
+    }
+    const outer = { PATH: process.env.PATH, HOME: home }
+    const cache = playwrightBrowserCacheCandidate({ repoRoot: repo, environment: outer }).path
+    for (const [directory, executable] of [
+      [`chromium-${real.chromiumRevision}`, real.chromiumExecutablePath],
+      [`chromium_headless_shell-${real.headlessShellRevision}`, real.headlessShellExecutablePath],
+    ]) {
+      mkdirSync(join(cache, directory), { recursive: true })
+      writeFileSync(join(cache, directory, 'INSTALLATION_COMPLETE'), '')
+      const target = join(cache, relative(real.canonicalRoot, executable))
+      mkdirSync(dirname(target), { recursive: true })
+      writeFileSync(target, 'fixture browser\n')
+      chmodSync(target, 0o755)
+    }
+
+    const isolation = prepareIsolatedHarnessEnvironment(outer, { repoRoot: repo })
+    assert.equal(isolation.playwrightRuntime?.canonicalRoot, realpathSync(cache), 'outer environment must resolve the HOME cache fixture')
+    const isolatedHome = join(probeRoot, 'isolated-shared')
+    const child = isolation.childEnvironment(isolatedHome)
+    assert.equal(child.HOME, isolatedHome)
+    assert.equal(child.GOVERNANCE_HARNESS_ACTIVE, '1')
+    assert.equal(child.PLAYWRIGHT_BROWSERS_PATH, realpathSync(cache))
+    const inChild = resolveProvisionedPlaywrightRuntime({ repoRoot: repo, environment: child })
+    assert.equal(inChild?.chromiumRevision, real.chromiumRevision, 'child of the shared isolated environment lost the browser cache')
+    assert.throws(() => isolation.childEnvironment(''), /isolated home must be an explicit path/)
+
+    // 對照組(修前 PR runner 的組法):只 sanitize、不帶快取 → 子行程解析不到
+    const sanitizedOnly = sanitizeHarnessEnvironment(outer, { isolatedHome: join(probeRoot, 'isolated-sanitize-only') })
+    assert.equal(resolveProvisionedPlaywrightRuntime({ repoRoot: repo, environment: sanitizedOnly }), null)
   } finally {
     rmSync(probeRoot, { recursive: true, force: true })
   }

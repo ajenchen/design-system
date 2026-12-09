@@ -591,7 +591,7 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 | 內容物高度 | 對齊容器 | 對齊目標 |
 |---|---|---|
 | ≤ 24px | `h-[1lh]` | 第一行 label 的垂直中心 |
-| > 24px(+ 有 description) | `h-[calc(1lh + var(--item-gap-label-desc-<mode>[-lg]) + desc-font-size*1.3)]` | label + gap + description 文字塊的垂直中心 |
+| > 24px(+ 有 description) | `h-[calc(1lh + var(--item-gap-label-desc-<mode>[-lg]) + desc_1lh)]`,desc_1lh = 說明一行的行高(掃描式 caption × 1.3(lg 為 body × 1.3)、閱讀式 body × 1.5;同下方「Suffix block formula 的 `2px` 也 tokenize」段) | label + gap + description 文字塊的垂直中心 |
 | > 24px(無 description) | `h-[1lh]` | 強制 inline(沒有文字塊可對齊) |
 
 ### 為什麼 prefix 和 suffix 各自獨立(不互相同步)
@@ -647,15 +647,15 @@ Prefix 和 suffix **各自反映自己內容物的視覺重量**,不應該被綁
 **Scope 例外:Chrome header 不是 row context**(per `header-canonical.spec.md` 4.5):chrome header 有自己的 spec-level avatar canonical = 24px(density-fixed / row-size-fixed),用 raw `<Avatar size={24}>` + `--chrome-header-avatar-size` CSS token。Chrome header avatar 不參與 row anatomy 對齊機制(無 sm/md/lg row size lookup 需求)。詳 `header-canonical.spec.md` 4.5「Chrome header avatar SSOT」段。
 
 ```tsx
-import { ItemAvatar, ItemIcon } from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { ItemAvatar, ItemContent, ItemIcon } from "@/design-system/patterns/element-anatomy/item-anatomy"
 
 // 案例 A:扁平 row,無 desc → ItemAvatar 預設 inline,自動查 AVATAR_SIZE.inline[rowSize]
 <ItemAvatar alt="Alan" color="blue" />
 
 // 案例 B:avatar 是 item 主體(人物卡)→ mode="block",跨文字塊對齊
 <ItemAvatar mode="block" alt="Alan" color="blue" />
-<span>Alan Chen</span>
-<span className="text-caption">Design lead</span>
+<ItemContent label="Alan Chen" description="Design lead" />
+// ↑ 跨文字塊對齊靠後面這個有 description 的 <ItemContent>;自己寫 <span> 排兩行,頭像只會對齊第一行
 
 // 案例 C:icon prefix → ItemIcon 自動查 ICON_SIZE[rowSize]
 <ItemIcon icon={Folder} />
@@ -664,7 +664,7 @@ import { ItemAvatar, ItemIcon } from "@/design-system/patterns/element-anatomy/i
 `<ItemAvatar>` / `<ItemIcon>` 會:
 1. 從 `RowSizeContext` 讀取當前 row size(由 row primitive 例如 `SidebarProvider` / `SelectMenu` 內部 propagate)
 2. 查對應常數(`AVATAR_SIZE[mode][size]` / `ICON_SIZE[size]`)
-3. 自動包在 `ItemPrefix`(`h-[1lh] shrink-0 flex items-center`)wrapper 內
+3. 自動包在 `ItemPrefix`(`h-[1lh] shrink-0 flex items-center`)wrapper 內;`<ItemAvatar mode="block">` 包的是 `<ItemPrefix align="block">`:同一列後面的 `<ItemContent>` 有 description 時,對齊容器改用上方公式的高度(對齊 label + gap + description 文字塊的垂直中心),沒有 description 仍是 `h-[1lh]`
 
 **Consumer 完全看不到 size 數字、看不到 AVATAR_SIZE 常數、看不到 ItemPrefix wrapper——不可能寫錯。**
 

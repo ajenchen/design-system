@@ -1825,6 +1825,11 @@
       "key": "stories|design-system-components-appshell-展示--primary-sidebar-with-tabs",
       "change": "BL-354(40be1985)",
       "reason": "【BL-354 同族】「主側欄佈局 + 頁面分頁」範例的分頁內容 TabsContent 由 flex-1 改 h-full(app-shell.stories.tsx:364;AppShell 的 <main> 是一般區塊不是 flex,flex-1 撐不到高):分頁內容撐滿主區,議題表格(maxHeight=\"100%\",app-shell.stories.tsx:188)的上限改由主區高決定,與沒有分頁的「主側欄佈局」一致。實量(合併基底 84eb821f 建置 → 751a8a96 建置,同一台機器,1440×900):元素 518、幾何 3、class 3、style 2、像素 0。幾何 3 = 顯示中的分頁內容(240,81)840×350 → 840×819、它的子層 div 同樣 350 → 819、議題區容器 808×282 → 808×751;class 3 = 三個 TabsContent(顯示中 1 + 藏起的 2)的 flex-1 → h-full;style 2 = 表身兩個面板的 max-height 240px → 709px(DataTable 填滿高度依父層量出的上限)。像素 0:12 列兩邊都放得下,靜止畫面相同。對照:候選頁注入 CSS 把 h-full 改回 flex-1(height:auto;flex:1 1 0%)→ 閘量幾何 0、像素 0(剩 class 3 是 class 字串本身、style 2 是上限還沒重算);等 1.5 秒後實量分頁內容 350、兩個 max-height 240px,與合併基底逐值相同 —— 差異全部來自 h-full。CI:PR #190 @ 50072bef verify-browser-datatable-baseline 指名這一則「沒宣告卻有變」"
+    },
+    {
+      "key": "stories|design-system-components-empty-設計規格--scenario-matrix",
+      "change": "BL-357",
+      "reason": "【BL-357】Empty 說明頁「常見場景」(empty.anatomy.stories.tsx:161 ScenarioMatrix;fa6856b2,合回 pkg/b162 47be2386)照 empty.spec.md「垂直定位(DS 擺,消費端不寫上下 class)」改示範寫法:①「Table 空資料」由手寫的有框盒(border + p-8)裡放 <Empty className=\"py-12\"> 模擬表格,改成真的 DataTable(orderColumns 4 欄、資料 0 筆、emptyState=\"還沒有訂單\",表格自己擺空狀態)—— 閘量到的就是這張表:表 0 → 1(基準這則沒有表格,所以只比得出表數);②「Page section 初次引導」拿掉示範框(border + p-8),改 <Empty placement=\"page\">:Empty 上下內距 0 → 96(2 × --layout-space-bottom)、1342×167 → 1408×359;兩則標題下各多一行說明。實量(合併基底 84eb821f 建置 → f3df2523 建置,同一台機器,1440×900,第 3/6 片):相同 51、有變 1(只有這一則)、無表 90、量不到 0;49da24eb 建置的這則截圖與 84eb821f 的逐位元相同(empty 合回前沒變過)。CI:PR #190 @ a777ce0e verify-browser-datatable-baseline 第 3/6 片指名這一則「沒宣告卻有變」"
     }
   ],
   "rewrites": [

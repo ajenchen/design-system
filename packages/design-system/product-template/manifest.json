@@ -490,12 +490,12 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "4bb3b135b8cf17034bf0bc4eb36759e16dc7454d3013bd396d3d110fa6c0ea8a",
+      "sha256": "0dd0b32d85b1418d4e2b7671dc8d7e124e37947c7a0a51e7510803def952f3cf",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "f00d0ca51491ed3744bde725e454b2f6f73423db7e1580b732a22df1b9602743",
+      "sha256": "ad2dacdf8af92d5788b5a4cbf399436e171ff1648489cb9282b2e3d3098631e5",
       "mode": "644"
     },
     {
@@ -505,7 +505,7 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "1ee07e48c8ef370089beadeaf05c96b2694c5447210b92d7d8983badae742249",
+      "sha256": "8fd28e18cf4c38c0fbc67fb00c70d4e4f7a13feffdf6d14cc55648388b1dee1e",
       "mode": "644"
     },
     {
@@ -1070,12 +1070,12 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "4bb3b135b8cf17034bf0bc4eb36759e16dc7454d3013bd396d3d110fa6c0ea8a",
+      "sha256": "0dd0b32d85b1418d4e2b7671dc8d7e124e37947c7a0a51e7510803def952f3cf",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "f00d0ca51491ed3744bde725e454b2f6f73423db7e1580b732a22df1b9602743",
+      "sha256": "ad2dacdf8af92d5788b5a4cbf399436e171ff1648489cb9282b2e3d3098631e5",
       "mode": "644"
     },
     {
@@ -1085,7 +1085,7 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "23d35cbe2c99ed86257959009b76e7e03fe3b23958c3aae92ab12f0b991a537e",
+      "sha256": "83137ce0ee49288ecc51d1fca50a5be6c5a7bdfd6deac064e1cd905c962c4d55",
       "mode": "644"
     },
     {
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "87b18df4c65c6d42c5f7070709e68566fb54e727fbf2444869499269ec159182",
+      "sha256": "c9880cbfeb2a74a0a6a105f6a40ba1d17186ebbeb71b6062e3675c9fa6921fa2",
       "mode": "644"
     },
     {

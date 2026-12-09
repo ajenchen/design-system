@@ -394,7 +394,8 @@ function retainedOverlay() {
     scrim: !!scrim,
     covers: !!S && near(S.left, R.left) && near(S.right, R.right) && near(S.top, R.top) && near(S.bottom, R.bottom),
     bg: scs?.backgroundColor ?? null, overlayBg, z: scs?.zIndex ?? null,
-    stripHitsScrim: !!scrim && stripHit === scrim,
+    // 命中「遮罩本身或它的命中層」都算(2026-12-09 BL-215 起遮罩有洞時本身不接指標,由裡面的 svg 命中層接,點擊照樣冒泡到遮罩)
+    stripHitsScrim: !!scrim && !!stripHit && scrim.contains(stripHit),
     hostFocusable: focusable.length, hostTotal: outside.length,
     sample: focusable.slice(0, 3).map((e) => e.tagName + '.' + String(e.getAttribute('aria-label') || e.className).slice(0, 30)),
   }

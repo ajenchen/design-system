@@ -40,7 +40,6 @@ import { PeoplePicker, type PersonData, type PersonValue } from '@/design-system
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
 import type { SortingState } from '@tanstack/react-table'
-import { MaskPaintProbe } from './_mask-paint-probe'
 
 const meta: Meta<typeof AppShell> = {
   title: 'Design System/Components/AppShell/展示',
@@ -397,11 +396,9 @@ const BOARD_PROJECTS = [
 ] as const
 const BOARD_PROJECT = BOARD_PROJECTS[0]
 
-/** 範例沒有內容可放的頁:一句說明(同下方「另外兩個分頁」的寫法) */
+/** 範例沒有內容可放的頁:一句說明(同下方「另外兩個分頁」的寫法);主內容區 / 分頁內容沒有外框 → placement="page"(empty.spec.md「垂直定位」無框) */
 const BoardPageNote = ({ icon, children }: { icon: LucideIcon; children: string }) => (
-  <div className="py-[calc(var(--layout-space-bottom)*2)]">
-    <Empty icon={icon} description={children} />
-  </div>
+  <Empty placement="page" icon={icon} description={children} />
 )
 
 function BoardViewPage({ initialPrefs }: { initialPrefs?: React.ComponentProps<typeof BoardView>['initialPrefs'] }) {
@@ -552,23 +549,25 @@ export const PrimaryHeader: Story = {
 
 // ── 整頁 404 / 403(Empty 放在主內容區;empty.spec.md「整頁狀態」)──────────────────────────────
 // ── 消費的 SSOT ──
-//   - Empty(說明 + 動作;不傳 title,標題在外層包 h1 —— empty.spec.md「A11y 預設」Title slot heading level、「整頁狀態」)
-//   - h1 的字級 / 字重 / 色 = Empty 標題那一格(empty.spec.md「Typography」Title:body-lg + medium / foreground);h1 → 說明的距離 = Empty 標題 → 說明
-//     的同一個 token `--item-gap-label-desc-reading-lg`(empty.tsx、item-anatomy.spec.md)—— 標題拿到外層,畫面仍是 Empty 的樣子
-//   - 主內容區沒有外框 → 貼上方:empty.spec.md「垂直定位」無框那一列(頂部對齊、上下 `calc(var(--layout-space-bottom) * 2)`;「整頁狀態」第 4 點,
-//     user 2026-11-28 選研究頁的甲、取代 C22 的「狀態置中」),左右照 layoutSpace.spec.md 規則 1 = `--layout-space-loose`
+//   - Empty(標題 + 說明 + 動作;標題 titleAs="h1" = 這一頁唯一的 h1,外觀仍是 Empty 標題那一格 —— empty.spec.md「A11y 預設」Title slot heading level、「整頁狀態」)
+//   - 主內容區沒有外框 → placement="page":empty.spec.md「垂直定位」無框那一列(頂部對齊、上下 2 × `--layout-space-bottom`,由 Empty 給;「整頁狀態」第 4 點,
+//     user 2026-11-28 選研究頁的甲、取代 C22 的「狀態置中」),左右照 layoutSpace.spec.md 規則 1 = `--layout-space-loose`(主內容區 padding 0,左右由這裡給)
 //   - 導覽照常:primary-header 的 GlobalHeader(品牌、側欄開關、帳號)+ AcmeSidebar 與「主標頭佈局」那一則同一份(@story-baseline 同檔 PrimaryHeader)
 //   - 動作:404 = 回首頁(Dashboard);403 = 申請存取(empty.spec.md「何時用」容器級無權限提示那一條的 request-access 規則,整頁同樣適用)
 //   - Toast(申請送出的回饋;每個獨立 story root 掛一個 Toaster,toast.spec.md)
 // 閘:scripts/header-first-gap-invariant.mjs 的 appshell-full-page-404 / appshell-full-page-403(全域標頭底 → 狀態頂 = 2 × --layout-space-bottom、頁面唯一的 h1 = 狀態標題、有動作)。
 
-/** 整頁狀態:主內容區沒有外框 → 貼上方、上下 2 × bottom(empty.spec.md「垂直定位」無框);標題包 h1(頁面上唯一的 h1),說明與動作交給 Empty。 */
+/** 整頁狀態:主內容區沒有外框 → placement="page"(貼上方、上下 2 × bottom,empty.spec.md「垂直定位」無框);標題 titleAs="h1"(頁面上唯一的 h1)。 */
 function FullPageState({ title, description, action }: { title: string; description: string; action: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-[var(--layout-space-loose)] py-[calc(var(--layout-space-bottom)*2)]">
-      <h1 className="text-center text-body-lg font-medium text-foreground">{title}</h1>
-      <Empty className="mt-[var(--item-gap-label-desc-reading-lg)]" description={description} action={action} />
-    </div>
+    <Empty
+      placement="page"
+      titleAs="h1"
+      title={title}
+      description={description}
+      action={action}
+      className="px-[var(--layout-space-loose)]"
+    />
   )
 }
 
@@ -1058,14 +1057,4 @@ export const CoexistingDialogOpenStartAppBarOverlay: Story = {
   name: '並存對話框開啟狀態(左側平台導覽列、浮層)',
   tags: ['test-only'],
   render: () => <CoexistShell appBar="start" frameWidth={900} openIssueId="ENG-1042" agent={coexistAgent} />,
-}
-
-// 遮罩挖洞畫法對照探針(test-only;BL-215,2026-12-08):下游 owner 的 Chrome 156 上入口鈕「是暗的」但「打得開」—— 舞台那段的洞算對了、沒畫出來。
-// 九格並排幾種挖洞寫法(workspace 讀回那一組的原尺寸與座標),owner 只回「哪幾格是暗的」,下一步依結果定修法。
-// story id 要告訴下游:design-system-components-appshell-展示--mask-hole-paint-probe —— 改名要同時通知(待辦 BL-215)。
-// 只服務取證、不是讀者範例(story-rules「Technical probe visibility」:不進側欄與 Autodocs,仍在 index / 直連)。探針原文 → ./_mask-paint-probe.tsx。
-export const MaskHolePaintProbe: Story = {
-  name: '遮罩挖洞畫法對照探針',
-  tags: ['test-only'],
-  render: () => <MaskPaintProbe />,
 }
