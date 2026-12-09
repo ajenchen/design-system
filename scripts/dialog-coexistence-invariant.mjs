@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。」 sha:fb5a5ca9e53f
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。」 sha:b8e5c55a43a6
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「**遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215)」 sha:b8e5c55a43a6
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#動畫 「**Canonical = 從中心淡入 + 輕微縮放,不位移**」 sha:0f8eb31ba829
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「讀者看的 story 一律按了才開(不寫 `defaultOpen`、`open={true}`、`useState(true)` 餵 `open`」 sha:c08f40f0198a
  * Dialog 契約閘(2026-09-08 並存 + 2026-09-09 進場第一幀 / docs 隔離)
@@ -53,9 +54,12 @@
  *  (AI agent 浮層遮罩讀同一個 coexistence.maskContainer)。對照組:拿掉 AI agent 遮罩的宿主那段 → App Bar 被蓋紅;0.1.0-beta.157 建置兩格都紅。
  *   2026-12-01(BL-140)加 AS7:App Bar 在 AppShell 外(左側 / 上方)、關掉對話框後從畫布開頭按 Tab,第一站 = 跳到主要內容、整頁只有一個
  *  (AppShell skipToMain={false} + 根出口 <SkipToMain /> 放在 App Bar 之前)。對照組:拿掉畫布開頭那一個 → 第一站是 App Bar 必紅。
- *   2026-12-03(BL-215,下游 owner Chrome 156)加 AS8:每一個遮罩元素(舞台那段、宿主那段的每一條)的 clip-path 都不是「全直線、多段」的 path
- *  (判定 scripts/lib/clip-path-shape.mjs,與 scripts/test-overlay-mask-geometry.mjs 同一支);對照組:注入 0.1.0-beta.159 的讓出寫法必紅。
- *  headless Chromium 畫得對那種 path(重現不了),所以這裡量的是「產生器不再輸出它」;畫得對不對的驗收是 owner 實機讀回。
+ *   2026-12-03(BL-215,下游 owner Chrome 156)加 AS8;2026-12-09 改判準「遮罩不得用 clip-path 挖洞」(owner 讀回 DS 探針:每一種 clip-path 挖洞都暗、
+ *  mask-image 漸層挖洞亮):每一個遮罩元素(舞台那段、宿主那段的每一條、AI agent 遮罩,與它們底下的元素)computed clip-path = none,
+ *  有洞(命中層 `svg[data-coexistence-mask-hit]` 在)的那幾塊一定有 mask-image(判定 scripts/lib/clip-path-shape.mjs `maskPaintViolations`,
+ *  與 scripts/test-overlay-mask-geometry.mjs 同一支)。對照組:注入 0.1.0-beta.159 的讓出寫法(clip-path)必紅;拿掉有洞那塊的 mask-image 必紅。
+ *  headless Chromium 把 clip-path 也畫對(重現不了),所以這裡量的是「產生器不再用 clip-path、洞有畫出來」;畫得對不對的驗收是 owner 實機讀回。
+ *  洞的位置(AS1 / AS2 的「洞在哪」)從命中層的 path 讀(與畫法同一個 maskShape 算的)。
  *   2026-12-03(BL-218,user 採納建議案)AS3 / AS5 加「AI agent 的遮罩蓋住並存對話框」(像素:取樣點在遮罩藏起來前後的亮度比 < 1;藏之前關掉過渡)、
  *  AS1「並排時對話框上沒有任何遮罩」、層級 30 < 40 < 42 < 45;AS9 並存對話框 + AI agent 浮層開著,滑鼠點 / 觸控 tap 被代理遮罩蓋住的 App Bar
  *  → 只收 AI agent、對話框留著。對照組:代理遮罩改回 z-30 → 蓋住對話框紅;宿主那段 inert / 換成未登記複本 → AS9 紅。
@@ -81,7 +85,7 @@ import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookB
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { startDialogCoexistenceFixture, FixtureInstrumentError, COEXIST_FIXTURE_SOURCE } from './lib/dialog-coexistence-fixture.mjs'
 import { PNG } from 'pngjs'
-import { maskClipGeometry, straightMultiContour } from './lib/clip-path-shape.mjs'
+import { maskClipGeometry, maskPaintViolations } from './lib/clip-path-shape.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (flag) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined }
@@ -493,20 +497,26 @@ const AS_MEASURE = () => {
   const hitIn = (el) => { if (!shown(el)) return false; const r = el.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && el.contains(h) }
   // 並存遮罩(不含 AI agent 浮層自家的遮罩)。2026-11-29 起傳了 maskContainer 時分兩段(lib/overlay-coexistence.ts CoexistenceMask):
   //   宿主那段 `[data-coexistence-mask-host]`(2026-12-03 BL-215 起 = 盒子幾何:外層不畫,舞台以外最多四條 `[data-coexistence-mask-strip]`,
-  //   每條自己一筆畫挖常駐節點的洞)+ 定位框裡那段(跟本體同一個疊放脈絡)。沒有宿主那段 = 只有一張(沒傳 maskContainer,或對照組弄回一張)。
+  //   每條自己挖常駐節點的洞)+ 定位框裡那段(跟本體同一個疊放脈絡)。沒有宿主那段 = 只有一張(沒傳 maskContainer,或對照組弄回一張)。
   // maskEl = 宿主那一層的那張(有宿主那段就是它,否則第一張);stageEl = 定位框裡、不是宿主那段的那張
   const allMasks = [...document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])')]
   const maskEl = allMasks.find((e) => e.hasAttribute('data-coexistence-mask-host')) ?? allMasks[0] ?? null
   const stageEl = allMasks.find((e) => e !== maskEl && !e.hasAttribute('data-coexistence-mask-host') && !!e.closest('[data-app-shell-coexistence]')) ?? null
-  // 每一塊畫遮罩的盒子 + 它的 clip-path 原文(洞的解析在 Node 端,與 scripts/lib/clip-path-shape.mjs 同一支 —— asMeasure)
+  // 每一塊畫遮罩的盒子 + 它的洞(2026-12-09 BL-215 起洞住在命中層 `svg[data-coexistence-mask-hit]` 的 path;整塊被蓋住 = visibility hidden;
+  // 洞的解析在 Node 端,與 scripts/lib/clip-path-shape.mjs 同一支 —— asMeasure)
+  const shapeOf = (e) => {
+    if (!e) return null
+    if (getComputedStyle(e).visibility === 'hidden') return 'covered'
+    return e.querySelector(':scope > svg[data-coexistence-mask-hit] > path')?.getAttribute('d') ?? 'none'
+  }
   const isHostSeg = !!maskEl?.hasAttribute('data-coexistence-mask-host')
   const pieceEls = isHostSeg ? [...maskEl.querySelectorAll('[data-coexistence-mask-strip]')] : (maskEl ? [maskEl] : [])
-  const pieces = pieceEls.map((e) => ({ rect: R(e), clip: getComputedStyle(e).clipPath }))
+  const pieces = pieceEls.map((e) => ({ rect: R(e), shape: shapeOf(e) }))
   return {
     dialogs: document.querySelectorAll('[role="dialog"]').length,
     root: R(document.querySelector('[data-app-shell]')), frame: R(document.querySelector('[data-app-shell-coexistence]')),
     canvas: R(document.querySelector('[data-simulated-canvas]')), appBar: R(document.querySelector('[data-demo-app-bar]')),
-    fabRect: shown(fab) ? R(fab) : null, pieces, stage: R(stageEl), stageClip: stageEl ? getComputedStyle(stageEl).clipPath : null,
+    fabRect: shown(fab) ? R(fab) : null, pieces, stage: R(stageEl), stageShape: shapeOf(stageEl),
     maskInFrame: !!maskEl?.closest('[data-app-shell-coexistence]'), maskLevel: maskEl ? level(maskEl) : null,
     dialog: R(dialog), mask: R(maskEl),
     panel: shown(panel) ? R(panel) : null, mode: panel?.getAttribute('data-agent-panel-mode') ?? null,
@@ -518,24 +528,25 @@ const AS_MEASURE = () => {
   }
 }
 /**
- * 洞的解析(Node 端;2026-12-03 BL-215):每一塊的 clip-path 交給 scripts/lib/clip-path-shape.mjs maskClipGeometry(一筆畫與舊的多段都認),
- * 換成視窗座標。`inset(50%)` = 舞台那段整塊是洞(某個直角常駐節點蓋住整個舞台)。認不出的形狀記進 unparsed —— 呼叫端當儀器失效,不當成「沒有洞」。
+ * 洞的解析(Node 端;2026-12-03 BL-215,2026-12-09 改讀命中層):每一塊命中層的 path 交給 scripts/lib/clip-path-shape.mjs maskClipGeometry
+ * (一筆畫與舊的多段都認),換成視窗座標。`covered` = 舞台那段整塊是洞(某個直角常駐節點蓋住整個舞台,那段 visibility hidden)。
+ * 認不出的形狀記進 unparsed —— 呼叫端當儀器失效,不當成「沒有洞」。
  */
 export function withHoles(raw) {
   const unparsed = []
-  const holesIn = (rect, clip) => {
-    if (!rect || clip == null) return []
-    if (/^inset\(50%\)$/.test(String(clip).trim())) return [{ ...rect }]
-    const g = maskClipGeometry(clip)
-    if (!g.parsed) { unparsed.push(clip); return [] }
+  const holesIn = (rect, shape) => {
+    if (!rect || shape == null) return []
+    if (shape === 'covered') return [{ ...rect }]
+    const g = maskClipGeometry(shape)
+    if (!g.parsed) { unparsed.push(shape); return [] }
     return g.holes.map((h) => ({ l: h.l + rect.l, t: h.t + rect.t, r: h.r + rect.l, b: h.b + rect.t }))
   }
-  const pieces = (raw.pieces ?? []).map((p) => ({ rect: p.rect, holes: holesIn(p.rect, p.clip) }))
-  return { ...raw, pieces, holes: pieces.flatMap((p) => p.holes), stageHoles: holesIn(raw.stage, raw.stageClip), unparsed }
+  const pieces = (raw.pieces ?? []).map((p) => ({ rect: p.rect, holes: holesIn(p.rect, p.shape) }))
+  return { ...raw, pieces, holes: pieces.flatMap((p) => p.holes), stageHoles: holesIn(raw.stage, raw.stageShape), unparsed }
 }
 async function asMeasure() {
   const m = withHoles(await page.evaluate(AS_MEASURE))
-  if (m.unparsed.length) ck('儀器:遮罩的 clip-path 認不出來(不是產品裁決;洞量不到就不能判「沒有洞」)', false, JSON.stringify(m.unparsed))
+  if (m.unparsed.length) ck('儀器:遮罩命中層的形狀認不出來(不是產品裁決;洞量不到就不能判「沒有洞」)', false, JSON.stringify(m.unparsed))
   return m
 }
 const near = (a, b, tol = 1) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol
@@ -641,16 +652,21 @@ async function dialogBright(m) {
   })
   return { bright: !!px && !px.painted, usable, px }
 }
-/** BL-215 AS8:頁面上每一個遮罩元素(並存遮罩兩段、每一條、AI agent 遮罩)的 computed clip-path。 */
-const AS8_COLLECT = () => [...document.querySelectorAll('[data-coexistence-mask], [data-coexistence-mask] *')].map((e) => ({
-  host: e.hasAttribute('data-coexistence-mask-host'), strip: e.hasAttribute('data-coexistence-mask-strip'),
-  scrim: !!e.closest('[data-agent-panel-scrim]'), clip: getComputedStyle(e).clipPath,
-}))
-/** 判定(純函式;正式跑與對照組同一支):沒有任何一個是「兩段以上、全部只有直線」的 path(scripts/lib/clip-path-shape.mjs,owner Chrome 156 畫不對的那種)。 */
+/** BL-215 AS8:頁面上每一個遮罩元素(並存遮罩兩段、每一條、AI agent 遮罩,與它們底下的每一個元素)的 computed clip-path / mask-image、有沒有命中層。 */
+const AS8_COLLECT = () => [...document.querySelectorAll('[data-coexistence-mask], [data-coexistence-mask] *')].map((e) => {
+  const cs = getComputedStyle(e)
+  const host = e.hasAttribute('data-coexistence-mask-host'), strip = e.hasAttribute('data-coexistence-mask-strip'), scrim = !!e.closest('[data-agent-panel-scrim]')
+  return {
+    where: `${e.tagName.toLowerCase()}${host ? '[host]' : ''}${strip ? '[strip]' : ''}${scrim ? '(AI agent 遮罩)' : ''}`, strip,
+    clip: cs.clipPath, maskImage: cs.maskImage, hasHitLayer: !!e.querySelector(':scope > svg[data-coexistence-mask-hit]'),
+  }
+})
+/** 判定(正式跑與對照組同一支):scripts/lib/clip-path-shape.mjs `maskPaintViolations` —— 沒有 clip-path、有洞的那幾塊有 mask-image。 */
 export function maskShapeCells(list) {
   return {
-    elements: list.length, paths: list.filter((x) => String(x.clip).startsWith('path(')).length, strips: list.filter((x) => x.strip).length,
-    bad: list.filter((x) => straightMultiContour(x.clip)).map((x) => x.clip),
+    elements: list.length, holed: list.filter((x) => x.hasHitLayer).length,
+    painted: list.filter((x) => x.hasHitLayer && String(x.maskImage ?? 'none') !== 'none').length, strips: list.filter((x) => x.strip).length,
+    bad: maskPaintViolations(list),
   }
 }
 /**
@@ -804,14 +820,14 @@ if (!SELFTEST) {
     ck(`AS7 ${name}:從畫布開頭按 Tab,第一站是「跳到主要內容」(而且整頁只有一個)`, t.dialogs === 0 && t.first === '#app-shell-main' && t.skipLinks === 1, JSON.stringify(t))
   }
 
-  // AS8 遮罩形狀(BL-215,2026-12-03):四則並存 story(並排 / 浮層 × 上方 / 左側 App Bar)頁上每一個遮罩元素的 computed clip-path 都不是
-  // 「兩段以上、全部只有直線」的 path(owner Chrome 156 畫不對的那種,scripts/lib/clip-path-shape.mjs);左側 App Bar 兩則宿主那段至少一條。
-  // 浮層兩則同時量到 AI agent 的遮罩(AI agent 開著)。對照組:把 0.1.0-beta.159 的讓出寫法注入一條 → 必紅。
-  // 並排兩則沒有任何洞(AI agent 在定位框外、整條不畫)→ 0 個 path 是對的;浮層兩則 AI agent 面板是洞 → 至少一個 path(儀器真的讀到形狀)
-  for (const [name, id, wantStrips, wantPaths] of [['上方 App Bar 並排', AS_SIDE, 1, 0], ['上方 App Bar 浮層', AS_OVERLAY, 1, 1], ['左側 App Bar 並排', AS_START, 1, 0], ['左側 App Bar 浮層', AS_START_OVERLAY, 1, 1]]) {
+  // AS8 遮罩不得用 clip-path 挖洞(BL-215,2026-12-03 立、2026-12-09 改判準):四則並存 story(並排 / 浮層 × 上方 / 左側 App Bar)頁上每一個遮罩元素
+  // computed clip-path = none、有洞的那幾塊有 mask-image(scripts/lib/clip-path-shape.mjs maskPaintViolations);左側 App Bar 兩則宿主那段至少一條。
+  // 浮層兩則同時量到 AI agent 的遮罩(AI agent 開著)。對照組:注入 0.1.0-beta.159 的讓出寫法(clip-path)、拿掉有洞那塊的 mask-image → 各自必紅。
+  // 並排兩則沒有任何洞(AI agent 在定位框外、整條不畫)→ 0 塊有洞是對的;浮層兩則 AI agent 面板是洞 → 至少一塊有洞、而且畫了(儀器真的讀到形狀)
+  for (const [name, id, wantStrips, wantHoled] of [['上方 App Bar 並排', AS_SIDE, 1, 0], ['上方 App Bar 浮層', AS_OVERLAY, 1, 1], ['左側 App Bar 並排', AS_START, 1, 0], ['左側 App Bar 浮層', AS_START_OVERLAY, 1, 1]]) {
     await asOpen(id)
     const c = maskShapeCells(await page.evaluate(AS8_COLLECT))
-    ck(`AS8 ${name}:每一個遮罩元素的 clip-path 都不是全直線多段 path(量到 ${c.elements} 個元素、${c.paths} 個 path、宿主那段 ${c.strips} 條)`, c.elements > 0 && c.paths >= wantPaths && c.strips >= wantStrips && c.bad.length === 0, JSON.stringify(c))
+    ck(`AS8 ${name}:遮罩不用 clip-path 挖洞、有洞的都用 mask-image 畫(量到 ${c.elements} 個元素、${c.holed} 塊有洞 / ${c.painted} 塊畫了、宿主那段 ${c.strips} 條)`, c.elements > 0 && c.holed >= wantHoled && c.painted === c.holed && c.strips >= wantStrips && c.bad.length === 0, JSON.stringify(c))
   }
 }
 /** AS6:左側 App Bar 畫布、先關掉並存對話框(焦點進對話框按 Esc),只剩 AI agent 浮層;量 App Bar 取樣點命中的是不是 AI agent 的遮罩 */
@@ -917,11 +933,15 @@ async function asFirstTab(id, sabotage) {
   await page.evaluate(() => { const s = document.querySelector('[data-app-shell-scroll]'); s.scrollLeft = s.scrollWidth }); await asFrames()
   const inScrollerAfter = await asMeasure()
   ck('對照組 AS3:定位框住進捲動容器 → 捲到底時定位框跟著跑必紅', inScrollerAfter.scrollLeft > 0 && !near(inScrollerAfter.frame?.l, inScroller.frame?.l), JSON.stringify({ before: inScroller.frame, after: inScrollerAfter.frame, scrollLeft: inScrollerAfter.scrollLeft }))
-  // AS8 對照組(BL-215):宿主那段的一條換成 0.1.0-beta.159 的讓出寫法(外框 + 共用三邊的矩形洞,兩段全直線)→ 必紅
+  // AS8 對照組(BL-215):宿主那段的一條換成 0.1.0-beta.159 的讓出寫法(clip-path)→ 必紅;有洞那塊拿掉 mask-image(= 洞沒畫出來、入口鈕被蓋暗)→ 必紅
   await asOpen(AS_START)
   await page.evaluate(() => { const st = document.querySelector('[data-coexistence-mask-strip]'); if (st) st.style.clipPath = "path(evenodd, 'M0 0H1406V821H0ZM48 0H1006V821H48Z')" })
   const legacyShape = maskShapeCells(await page.evaluate(AS8_COLLECT))
-  ck('對照組 AS8:注入 0.1.0-beta.159 的讓出寫法 → 形狀判定必紅', legacyShape.elements > 0 && legacyShape.bad.length === 1, JSON.stringify(legacyShape))
+  ck('對照組 AS8:注入 0.1.0-beta.159 的讓出寫法(clip-path)→ 判定必紅', legacyShape.elements > 0 && legacyShape.bad.length === 1, JSON.stringify(legacyShape))
+  await asOpen(AS_START_OVERLAY)
+  await page.evaluate(() => document.querySelectorAll('[data-coexistence-mask], [data-coexistence-mask-strip]').forEach((e) => { if (e.querySelector(':scope > svg[data-coexistence-mask-hit]')) e.style.maskImage = 'none' }))
+  const unpainted = maskShapeCells(await page.evaluate(AS8_COLLECT))
+  ck('對照組 AS8:有洞那塊拿掉 mask-image(洞沒畫出來)→ 判定必紅', unpainted.holed >= 1 && unpainted.bad.length >= 1 && unpainted.painted < unpainted.holed, JSON.stringify(unpainted))
   // BL-218 對照組:AI agent 遮罩兩段改回 z-30(= 0.1.0-beta.159 併在並存遮罩那一列)→ 對話框不被它蓋(像素)必紅
   for (const [name, id] of [['上方 App Bar', AS_OVERLAY], ['左側 App Bar', AS_START_OVERLAY]]) {
     const low = await sabotaged(id, () => document.querySelectorAll('[data-agent-panel-scrim]').forEach((e) => { e.style.zIndex = '30' }))
