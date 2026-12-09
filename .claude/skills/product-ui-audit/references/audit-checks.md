@@ -62,7 +62,7 @@ grep -nE 'flex.*flex-col.*items-center.*text-center' {target}
 - LucideIcon 置頂 + title + desc(3-layer vertical stack)
 - 且 parent 是**空狀態 / 空目錄 / 無資料 / 拖放區 / 首次引導**等語境
 
-**Severity**: P1。**Fix**: `<Empty placement="page" icon={Icon} title="..." description="..." />`(例:沒有外框的頁面區段)。`placement` 依容器照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」的表選:無框 `page`、有框且高度撐滿 `framed`、DataTable 用 `emptyState`、DialogBody / SheetBody 不傳;原本包層的上下內距 / 置中 class 拿掉(C.8 會擋)。
+**Severity**: P1。**Fix**: `<Empty placement="page" icon={Icon} title="..." description="..." />`(例:沒有外框的頁面區段)。`placement` 看**空狀態取代的那一塊**的四個邊選,不是看外面的容器有沒有框 —— 照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」的判準與「一翻兩瞪眼:放在哪就怎麼寫」那張表:四邊都是容器自己的邊(有框)→ 置中:DataTable 用 `emptyState`、DialogBody / SheetBody 裡只放一個 Empty 不傳、高度固定或撐滿的有框區域 `framed`、高度跟著內容走的卡片不傳;有一邊是別的內容、或根本沒有邊(無框:頁面區段,或對話框 / 卡片裡上方還有別的內容,例:邀請欄下的清單清空)→ 靠上 `page`。原本包層的上下內距 / 置中 class 拿掉(C.8 會擋)。
 
 ### Check 2.2: row prefix+content+suffix → 應消費 item-layout
 

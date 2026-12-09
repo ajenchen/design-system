@@ -799,7 +799,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "0dd0b32d85b1418d4e2b7671dc8d7e124e37947c7a0a51e7510803def952f3cf",
+      "sha256": "f55c2fac6e13e038e648f1a8d292a31c8d1bf58250416b475926280e37798547",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -807,7 +807,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "ad2dacdf8af92d5788b5a4cbf399436e171ff1648489cb9282b2e3d3098631e5",
+      "sha256": "0781db2287b4cc64fc3bb00855f5b22659c27558d8754b0a51bec55362e6ee9f",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -2535,7 +2535,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "0dd0b32d85b1418d4e2b7671dc8d7e124e37947c7a0a51e7510803def952f3cf",
+      "sha256": "f55c2fac6e13e038e648f1a8d292a31c8d1bf58250416b475926280e37798547",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -2543,7 +2543,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "ad2dacdf8af92d5788b5a4cbf399436e171ff1648489cb9282b2e3d3098631e5",
+      "sha256": "0781db2287b4cc64fc3bb00855f5b22659c27558d8754b0a51bec55362e6ee9f",
       "source": "skills/product-ui-audit/references/common-misuses.md",
       "classification": null,
       "destination": null
@@ -3463,7 +3463,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "0dd0b32d85b1418d4e2b7671dc8d7e124e37947c7a0a51e7510803def952f3cf",
+      "sha256": "f55c2fac6e13e038e648f1a8d292a31c8d1bf58250416b475926280e37798547",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -3471,7 +3471,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "ad2dacdf8af92d5788b5a4cbf399436e171ff1648489cb9282b2e3d3098631e5",
+      "sha256": "0781db2287b4cc64fc3bb00855f5b22659c27558d8754b0a51bec55362e6ee9f",
       "source": "skills/product-ui-audit/references/common-misuses.md",
       "classification": null,
       "destination": null
@@ -4439,7 +4439,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "0dd0b32d85b1418d4e2b7671dc8d7e124e37947c7a0a51e7510803def952f3cf",
+      "sha256": "f55c2fac6e13e038e648f1a8d292a31c8d1bf58250416b475926280e37798547",
       "source": null,
       "classification": null,
       "destination": null
@@ -4447,7 +4447,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "ad2dacdf8af92d5788b5a4cbf399436e171ff1648489cb9282b2e3d3098631e5",
+      "sha256": "0781db2287b4cc64fc3bb00855f5b22659c27558d8754b0a51bec55362e6ee9f",
       "source": null,
       "classification": null,
       "destination": null
