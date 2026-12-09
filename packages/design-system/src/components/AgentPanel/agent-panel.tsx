@@ -7,7 +7,7 @@
  *   = AppShell「版面規則」(app-shell.spec.md;在 AppShell 裡由 AppShell 算,單獨使用時同一支 layout-model 只算自己);
  *   預設寬 360 / 400 / 640(本檔 AGENT_PANEL_WIDTH_MIN / DEFAULT / MAX,沒有 CSS token);把手=ResizeHandle pattern,
  *   鍵盤等價=WAI-ARIA separator 同 DataTable 欄寬慣例;開合 --motion-duration-surface。
- * - 標題列:ChromeHeader(header-canonical;chrome 內控件一律 sm);品牌區=gap-2+24 標誌;
+ * - 標題列:ChromeHeader(header-canonical;chrome 內控件一律 sm);品牌區=gap-2+24 標誌(讀 CHROME_HEADER_AVATAR_PX,header-canonical 4.5);
  *   標題+chevron=單一複合觸發鈕:**原生 `<button>`,不包 Button 殼**(Button 會多出左 9 / 右 5 內距
  *   與 28 高的懸停底,見 agent-panel.spec.md「禁用 Button 殼」);語意仍同 Polaris disclosure /(來源:https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.tsx#L35-L36)
  *   Combobox 觸發器,chevron=裝飾性指示(inline-action.spec.md Q1);
@@ -63,6 +63,7 @@ const StopFilled = createLucideIcon('StopFilled', [
 import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { CHROME_HEADER_AVATAR_PX } from '@/design-system/patterns/header-canonical/chrome-header-avatar'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { fieldChromeVariants, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
 import {
@@ -799,7 +800,9 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
     return (
       <ChromeHeader ref={ref} className={cn('gap-[var(--layout-space-loose)]', className)} {...props}>
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <AgentLogo state={logoState} size={24} />
+          {/* 標頭左側的品牌標誌 = 外框標頭頭像,讀同一個常數(header-canonical.spec.md 4.5「Sync invariant」;
+              2026-12-09 前寫死 24,不在同步清單,稽核 L-39) */}
+          <AgentLogo state={logoState} size={CHROME_HEADER_AVATAR_PX} />
           <Popover open={historyOpen} onOpenChange={setHistoryOpen}>
             <PopoverTrigger asChild>
               {/* 標題+chevron 複合觸發:幾何沿用品牌區前例(238cdf91:gap-2 / 零 padding);

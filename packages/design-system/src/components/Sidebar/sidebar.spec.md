@@ -232,12 +232,12 @@ Settings 不在 sidebar，從 footer 的 avatar / user menu 觸發 modal 或快�
 
 ### 比例驗證
 
-| Density | Header | Button md | 上下 padding |
+| Density | Header | Button sm | 上下 padding |
 |---|---|---|---|
-| md | 48px | 32px | 8px |
-| lg | 56px | 36px | 10px |
+| md | 48px | 28px | 10px |
+| lg | 56px | 32px | 12px |
 
-比例維持一致，跨 density 視覺一致。
+比例維持一致，跨 density 視覺一致。標頭裡的按鈕永遠 `sm`(見下方「Chrome 內容的約束」);高度數字讀 `tokens/uiSize/uiSize.css` 兩種密度的 `--chrome-header-height` 與 `--field-height-sm`(2026-12-09 前本表用 md 鈕算,跟正本不符,稽核 M-17)。
 
 ### 不隨 item size variant 變
 
@@ -248,14 +248,14 @@ Settings 不在 sidebar，從 footer 的 avatar / user menu 觸發 modal 或快�
 放在 SidebarHeader（固定高度 `--chrome-header-height`）裡的元件必須能容納在這個高度內（**SidebarFooter 為 content-based，高度隨內容 flex、不受此固定高度約束**）：
 
 - Avatar: `size={24}` —— **chrome header avatar canonical（density-fixed / row-size-fixed）**。consumer 用 **raw `<Avatar size={24}>`**（chrome header 不是 row context → 不該用 `<ItemAvatar>`）。對應 CSS local token `--chrome-header-avatar-size: 1.5rem`（`header-canonical.css`），sidebar 收合對齊公式消費此 token。詳 `header-canonical.spec.md`「4.5 Chrome header avatar SSOT」段 + `item-anatomy.spec.md`「Scope 例外:Chrome header 不是 row context」段。
-- Button: `size="sm"` 或 `size="md"`
+- Button(與其他有欄位高度的控件):永遠 `size="sm"`,不混用不同高度 —— 正本 `patterns/header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」的「永遠 size="sm"」(2026-06-12 user 拍板;SidebarTrigger 本身就是 sm,`sidebar.tsx` `SidebarTrigger`)
 - 單排 title 文字 + icon button
 
 **不要**放超出高度的內容（多行 title、大按鈕等）——如果需要，代表誤用 header，改用獨立的 `SidebarContent` 區塊。
 
 ### 跟 Modal header 的差別
 
-Modal header 用 **padding-based**（`py-3` + content），因為 modal 是 ephemeral（自成一體），不需要外部對齊。兩種規則都是世界級，各自適用：
+Modal header(A 家族,`SurfaceHeader`)用 **padding-based**(`py-[var(--layout-space-tight)]` + content;只有一列時實際高度仍對齊 `--chrome-header-height`),因為浮層標題區可能附小標 / 說明,固定高度會切掉。兩家族的寫法與理由只住 `patterns/header-canonical/header-canonical.spec.md`「定位」(2026-12-09 前本段寫 `py-3`、「不需要外部對齊」,跟正本不符,稽核 M-17)。兩種規則都是世界級，各自適用：
 
 - **Chrome**（sidebar / page header）：共享固定高度 token，density-responsive → 保證跨元件對齊
 - **Ephemeral**（modal / dialog）：padding-based → 保證內容適應性

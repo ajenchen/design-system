@@ -34,7 +34,7 @@ Skeleton 是**載入中的內容佔位符**——在資料載入完成前，用�
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 小區塊 / 按鈕內的 loading | `CircularProgress` | CircularProgress(indeterminate)適合不佔空間的小 inline loading |
-| 整頁 / overlay loading | `<Empty icon={<CircularProgress/>}/>` compose | Skeleton 是內容佔位,不是頁面遮罩 |
+| 整頁 / overlay loading | 具名的 `role="status"` 包 `<CircularProgress>`;有文字解釋時才用 `<Empty icon={<CircularProgress/>} description="…" />` compose(只有轉圈不得用 Empty,`../Empty/empty.spec.md`「禁止事項」第 1 條;2026-12-09 前本格寫只有轉圈的 Empty,稽核 H-04) | Skeleton 是內容佔位,不是頁面遮罩 |
 | 確認「沒有資料」的空狀態 | `Empty` | Empty 是「確定沒有」,Skeleton 是「還沒來」 |
 | 錯誤 / 失敗狀態 | `Alert` + 重試 | Skeleton 無錯誤語意 |
 | 進度有具體百分比 | `ProgressBar` / `CircularProgress`(有 value) | Skeleton 是不定進度占位,有 % 用 determinate progress |
