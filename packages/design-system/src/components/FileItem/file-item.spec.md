@@ -72,7 +72,7 @@ compact 為預設——多數 upload 清單是「快速掃視多檔」場景，�
 |------|-----|--------------|
 | **Label ↔ Description gap** | `--item-gap-label-desc-scanning`(2px,scanning mode)— FileItem 走 scanning typography(掃視密集列表) | `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」+ primitive `<ItemContent mode="scanning">` |
 | **Content ↔ ProgressBar gap** | `gap-2`(8px) | 兩 mode 一致(compact 用 py-2 + absolute 自然達成;rich 用 explicit flex-col gap-2) |
-| **Suffix 高度**(小 suffix,icons ≤24) | `h-[1lh]` + items-center inline 對齊 label 第一行 | `patterns/element-anatomy/item-anatomy.spec.md`「24px 閾值對齊規則」 |
+| **列尾的對齊盒**(放的東西都 ≤ 24) | compact:一行高(`h-[1lh]`),對檔名那一行。rich 有說明:檔名一行 + 間距 + 說明一行的高,對這兩行的中間;沒有說明:一行高 | 本檔「Suffix 24px 閾值」;通則 = `patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」 |
 
 ### compact（預設）
 
@@ -87,8 +87,8 @@ compact 為預設——多數 upload 清單是「快速掃視多檔」場景，�
 
 ```
 [Avatar 48 square    [ label ─────────────────── ↑ label top = avatar top
- 固定,top-align       ↓ --item-gap-label-desc-scanning (2px,scanning mode md)
- 作視覺引導]           desc                        ]  [suffix h-[1lh]]
+ 固定,top-align       ↓ --item-gap-label-desc-scanning (2px,scanning mode md)   [列尾:對 label + desc 這兩行的中間]
+ 作視覺引導]           desc                        ]
                       ↓ 自動填滿餘空間(min 8px gap)
                      [ ██████████░░ ] ────────── ↓ bar bottom = avatar bottom(1-line 時)
 ```
@@ -114,6 +114,8 @@ item-anatomy「> 24 prefix + 有 desc」規則要求 prefix 對齊 content 塊**
 FileItem rich **刻意不遵守**這條,使用 `items-start`(top-align),原因:
 
 > **當 FileItem rich 被放在「檔案上傳管理 box」等 tight-stack 情境**(`surface=upload-manager` 無邊框、縮圖與縮圖相距 `--layout-space-tight` 12px 緊貼時,見「List wrapper canonical」),avatar 作為**每個 item 的視覺邊界引導**——若 avatar 中心對齊,連續 item 的 avatar 會失去「每筆檔案一個 thumbnail」的視覺節奏。top-align 讓 avatar 明確標示每個 item 的起點。
+
+**例外只到縮圖為止**:列尾(百分比 / 狀態 / 操作)不跟著靠上,照通則對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定,見「Suffix 24px 閾值」)。
 
 ### Avatar 尺寸(固定 48px)
 
@@ -412,14 +414,15 @@ Passive status icon 置中於 action-sized 容器,hover 時 active action 填滿
 
 ## Suffix 24px 閾值
 
-兩 mode 統一:suffix 最大元素 = Button xs = 24px ≤ 24px(小 suffix)→ `h-[1lh]` inline,不因 desc wrap 改公式(對齊 item-anatomy「24px 閾值對齊規則」)。
+FileItem 的百分比、狀態圖示、操作(下載 / 重試 / 移除)是**列尾**,放的東西都 ≤ 24px(最大是 Button xs)。對哪裡照 `../../patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」的列尾,FileItem 不另立規則:
 
-| Mode | 最大 suffix 元素 | alignment |
-|---|---|---|
-| compact（預設） | Button xs = 24px ≤ 24px | `h-[1lh]` inline |
-| rich | Button xs = 24px ≤ 24px | `h-[1lh]` inline |
+| 這一列 | 列尾對 |
+|---|---|
+| compact(小圖示) | 檔名那一行(`h-[1lh]`) |
+| rich(48 縮圖)+ 有說明 | 「檔名一行 + 間距 + 說明一行」的中間;說明兩行以上時仍留在前兩行中間 |
+| rich 沒有說明 | 檔名那一行 |
 
-**與「列後面的東西:三個位置」的關係**(`../../patterns/element-anatomy/item-anatomy.spec.md`,2026-12-09):FileItem 的操作(下載 / 重試 / 移除)是**列尾**。compact 是小圖示的列 → 列尾對第一行,與通則相同。rich 的縮圖是大前綴,照通則列尾要跟前綴那條線;但 rich 的縮圖刻意靠上(「Rich Avatar 對齊的明文例外」,2026-04-23 user 校準),列尾目前對第一行。**rich 的列尾要不要改跟縮圖,是 2026-12-09 開的一項待辦(標題「FileItem 大縮圖版的列尾要不要跟縮圖同一條線」,題目與狀態住待辦正本);定案前維持現狀**。
+rich 的縮圖靠上是**前綴**的例外(上方「Rich Avatar 對齊的明文例外」,2026-04-23 user 校準);列尾不跟著靠上。2026-12-09 前 rich 的列尾一律對檔名那一行(比兩行字的中間高 8.8px),user 同日看過示意後定成現在這樣:縮圖、檔名、進度條、列高都不動,只有列尾下移。
 
 ## A11y 預設
 

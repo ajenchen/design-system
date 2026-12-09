@@ -200,6 +200,20 @@ const ROW_END_FOLLOW_PREFIX = [
   "[[data-prefix-align=block]~[data-item-desc=reading-lg]~&]:h-[var(--item-prefix-block-reading-lg)]",
 ].join(" ")
 
+/**
+ * @internal 大前綴**不是**排在前面的兄弟 `<ItemPrefix align="block">` 的列用 —— 目前只有 FileItem 大縮圖版:
+ * 縮圖在內容外一層、自己靠上(file-item.spec.md「Rich Avatar 對齊的明文例外」),上面那組兄弟選擇器看不到它。
+ * 掛在 `<ItemSuffix className>`:同一行的 `<ItemContent>` 有說明 → 列尾的對齊盒 = 同一條公式的高度
+ *(名字一行 + 間距 + 說明一行的中間);沒有說明 → 維持一行高。變數由 ItemSuffix 自己宣告(ROW_END_FOLLOW_PREFIX),這裡只讀、不另寫公式。
+ * 產品端組列用 `<ItemPrefix align="block">`,列尾自動跟,不用這個。
+ */
+export const ROW_END_BLOCK_WHEN_DESCRIBED = [
+  "[[data-item-desc=scanning]~&]:h-[var(--item-prefix-block-scanning)]",
+  "[[data-item-desc=scanning-lg]~&]:h-[var(--item-prefix-block-scanning-lg)]",
+  "[[data-item-desc=reading]~&]:h-[var(--item-prefix-block-reading)]",
+  "[[data-item-desc=reading-lg]~&]:h-[var(--item-prefix-block-reading-lg)]",
+].join(" ")
+
 // ── Helper components ──────────────────────────────────────────────────────
 
 /**

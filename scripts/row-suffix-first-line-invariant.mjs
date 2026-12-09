@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「屬於某一行的東西對那一行;屬於整列的東西對前綴那條線」 sha:9a46ddfd61ab
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:9a46ddfd61ab
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「屬於某一行的東西對那一行;屬於整列的東西對前綴那條線」 sha:54226fc4f5d6
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:54226fc4f5d6
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:d3516bb0343e
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:ce66387a4c2d
+ * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」 sha:a48e4a6a0b2b
  * @implements-reviewed 2026-12-08: BL-352 只把「24px 閾值對齊規則」裡「popover 預設貼齊 trigger 左緣」那句的指標改指 tokens/elevation/elevation.spec.md「擺放」第 2 條(選單不比欄位寬時貼齊左緣,意思不變);suffix 對齊第一行的規則一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-09: 同段兩處字面照實作改正(公式表 `desc-font-size*1.3` → desc_1lh = 說明一行的行高;ItemAvatar mode="block" 包 `<ItemPrefix align="block">` 的說明與範例),協調者決定、意思不變;前綴段量的仍是「label + gap + description 文字塊的垂直中心」,suffix 段一字未改,判定不用改
  * @implements-reviewed 2026-12-09: 規格核對必修:公式表 desc_1lh 括號補「掃描式 lg 為 body × 1.3」(實作本來就是這個值),意思不變;前綴段四種字級的說明行高照舊,suffix 段一字未改,判定不用改
@@ -13,6 +14,8 @@
  *   「24px 閾值對齊規則」段改寫了核心原則一句、公式表補「掃描式 lg 為 body × 1.3」,前綴段量的仍是「label + gap + description 文字塊的垂直中心」;
  *   「列的右端後綴與內容的最小距離」段補一句「沒有列尾時行尾算最右端」,水平段量的那批列尾不變
  * @implements-reviewed 2026-12-09: 「列後面的東西:三個位置」的「來由」補一句下一節的舊標題(「24px 閾值對齊規則(Prefix)與 Suffix inline 對齊」→ 現名;變更帳本較早的條目寫舊標題),規則一字未改,判定不用改
+ * @implements-reviewed 2026-12-09: user 定 FileItem 大縮圖版的列尾照通則 —— 規格那句例外改成「唯一的例外在前綴、不在列尾」,file-item.spec.md「Suffix 24px 閾值」改寫成三列的表(「列尾不跟著靠上」)。
+ *   判定跟著改:位置段加 FileItem 三則(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度;縮圖在內容外一層 → 這幾則往上找前綴(outerPrefix);判定表加修前 / 修後兩列。其餘各段量的東西與判定不變
  * @gate-contract
  *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
  *         右側操作區的動作鈕・分隔線・×)的中線,等於同一列**第一行文字**的中線
@@ -42,6 +45,8 @@
  *   位置段(2026-12-09 加,item-anatomy.spec.md「列後面的東西:三個位置」):名字後面與行尾的中線 = 自己那一行的中線(名字後面緊接名字、行尾貼那一行最右邊、
  *   同一份清單右緣同一個 x);列尾的中線 = 前綴那條線(大頭像 + 說明 → 名字行上緣到說明第一行下緣的中點,說明兩行也一樣;其餘 → 第一行);
  *   大前綴 + 說明的列同時看得見行尾與列尾 → 紅。量法、判定、對照組 (i)–(n) 見下方「位置段」註解。
+ *   FileItem 大縮圖版也在位置段(2026-12-09 user 定):縮圖在內容外一層、自己靠上(2026-04-23 校準),列尾照同一條 —— 有說明 → 檔名一行 + 間距 + 說明一行的中間;
+ *   三則範例(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度。修前(列尾一行高、對第一行)每一處高 8.8px(標準)= 對照組 (j) 的寫法。
  *
  * 出處:2026-10-27 user 原話「sidebar的展示“群組動作”為何群組標題'所有專案'右邊的那個‘+'偏上？？？看起來完全沒有遵循 item anatomy 的layout原則啊？
  * 而且右側放展開箭頭的群組標題反而看起來是正常的欸？到底root cause是什麼？？是否有其它地方也有類似錯誤？？？？到底為何會漂移？？請確保你知道我說啥」。
@@ -786,6 +791,8 @@ async function runPrefix(page, sv, sabotage) {
 //   每個看得見的位置盒,裡面每一樣東西(元素子節點;只有文字就量字形框)各量一次中線。
 //   名字後面 / 行尾:那一行 = 位置盒的父元素裡、不在任何位置盒裡的第一段字;行中線 = 該字所在區塊盒的內容框上緣 + 行高 / 2。
 //   列尾:這一列 = 位置盒的父元素;前綴頭像 = 列裡不在位置盒裡的第一個 [data-avatar-size];label / 說明的找法同前綴段。
+//   前綴在內容外一層的列(FileItem 大縮圖版,`outerPrefix: true` 的那幾則):位置盒的父元素裡沒有頭像 → 往上找,
+//   只要祖先裡仍只有這一顆列尾位置盒(= 還在同一列)就繼續;找到的縮圖只用來判「這一列是不是大前綴」,目標線仍由字算(名字行上緣到說明第一行下緣的中點)。
 //   label 換成兩行以上的列不量列尾(公式只算一行 label;印出略過幾列)。
 // 紅:中線差 > 1px;名字後面與名字的間距不是 8(± 0.5);行尾右緣不在那一行最右邊(± 0.5)或同清單右緣不同 x;(4)。
 // 對照組(--selftest):(i) 判定表;(j) 列尾打回一行高(修前)→ 大前綴 + 說明的列尾每一處都紅、往上 ≥ 5px,其他照綠;
@@ -806,6 +813,12 @@ const S_TARGETS = [
   { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', min: { 'label-line-end': 1, 'row-end': 4 }, minFirstLine: 1, waitFor: ['[data-item-slot]'] },
   // 對齊容器(24px 閾值):小圖示 + 說明 + tag(第一行行尾)× 2、大頭像 + 說明 + 列尾箭頭 × 2
   { id: 'design-system-patterns-item-anatomy--alignment-threshold', min: { 'label-line-end': 2, 'row-end': 2 }, waitFor: ['[data-item-slot]'] },
+  // FileItem 大縮圖版(2026-12-09 user 定;file-item.spec.md「Suffix 24px 閾值」):48 縮圖在內容外一層、自己靠上,列尾(百分比 / 狀態 / 刪除)照通則 ——
+  // 有說明 → 檔名一行 + 間距 + 說明一行的中間。三則都是「大縮圖 + 說明」的列:豐富樣式(上傳中 / 完成 / 失敗,有進度條)、
+  // 上傳管理器(無邊框,有進度條)、已上傳(沒有進度條的兩列大縮圖 + 兩列小圖示;小圖示那兩列列尾在第一行,對照組 j / k 不得牽連)
+  { id: 'design-system-components-fileitem-展示--rich', outerPrefix: true, min: { 'row-end': 3 }, minBlock: 3, waitFor: ['[data-item-slot="row-end"]'] },
+  { id: 'design-system-components-fileitem-展示--upload-manager-surface', outerPrefix: true, min: { 'row-end': 3 }, minBlock: 3, waitFor: ['[data-item-slot="row-end"]'] },
+  { id: 'design-system-components-fileitem-展示--clickable', outerPrefix: true, min: { 'row-end': 4 }, minBlock: 2, minFirstLine: 2, waitFor: ['[data-item-slot="row-end"]'] },
 ]
 const S_KIND_NAME = { 'label-end': '名字後面', 'label-line-end': '第一行行尾', 'description-line-end': '第二行行尾', 'row-end': '列尾' }
 
@@ -814,7 +827,7 @@ const S_KIND_NAME = { 'label-end': '名字後面', 'label-line-end': '第一行�
  *   'row-end-one-line' 列尾打回一行高 / 'row-end-row-center' 列尾改整列置中 / 'shift-3' 每一樣東西下移 3px /
  *   'label-end-far' 名字後面推到行尾 / 'inject-row-end' 在有行尾的大頭像列塞一顆列尾
  */
-function measureSlots({ sabotage, scope, threshold }) {
+function measureSlots({ sabotage, scope, threshold, outerPrefix }) {
   const out = []
   const errors = []
   let skipped = 0
@@ -844,7 +857,7 @@ function measureSlots({ sabotage, scope, threshold }) {
   // 位置盒裡每一樣東西:看得見的元素子節點;沒有元素(只有字)→ 量字形框
   const pieces = (slot) => {
     const els = [...slot.children].filter(seen)
-    if (els.length) return els.map((el) => ({ el, rect: () => el.getBoundingClientRect(), name: (el.getAttribute('aria-label') || el.textContent.trim() || el.tagName.toLowerCase()).slice(0, 12) }))
+    if (els.length) return els.map((el) => ({ el, rect: () => el.getBoundingClientRect(), name: (el.getAttribute('aria-label') || el.textContent.trim() || el.querySelector('[aria-label]')?.getAttribute('aria-label') || (el.querySelector('svg') ? '圖示' : el.tagName.toLowerCase())).slice(0, 12) }))
     const range = document.createRange()
     range.selectNodeContents(slot)
     return slot.textContent.trim() ? [{ el: slot, rect: () => range.getBoundingClientRect(), name: slot.textContent.trim().slice(0, 12) }] : []
@@ -852,6 +865,14 @@ function measureSlots({ sabotage, scope, threshold }) {
   // 這一列前綴的那個盒子(頭像往上、直到它的父元素就是 row)
   const prefixBox = (row, A) => { let c = A; while (c.parentElement && c.parentElement !== row) c = c.parentElement; return c }
   const rowAvatar = (row) => [...row.querySelectorAll('[data-avatar-size]')].find((A) => !A.closest('[data-item-slot]') && seen(A)) ?? null
+  // 前綴在內容外一層的列(FileItem 大縮圖版):從位置盒的父元素再往上,祖先裡仍只有這一顆列尾位置盒(= 還在同一列)就找那一層的頭像
+  const outerAvatar = (slot) => {
+    for (let c = slot.parentElement?.parentElement; c && c !== root && c.querySelectorAll('[data-item-slot="row-end"]').length === 1; c = c.parentElement) {
+      const A = rowAvatar(c)
+      if (A) return A
+    }
+    return null
+  }
   // 一列的 label / 說明(找法同前綴段):內容欄 = 列的子元素裡第一個有字、又不是位置盒的
   const rowText = (row) => {
     const content = [...row.children].find((c) => !c.matches('[data-item-slot]') && !c.matches('[data-avatar-size]') && !c.querySelector('[data-avatar-size]') && texts(c).length)
@@ -904,7 +925,7 @@ function measureSlots({ sabotage, scope, threshold }) {
       const lh1 = lineHeight(rt.b1)
       if (!Number.isFinite(lh1)) { errors.push(`「${rt.label}」行高讀不到`); continue }
       if (Math.round(contentHeight(rt.b1) / lh1) > 1) { skipped++; continue }
-      const A = rowAvatar(host)
+      const A = rowAvatar(host) ?? (outerPrefix ? outerAvatar(slot) : null)
       const avatarPx = A ? r2(A.getBoundingClientRect().height) : 0
       const block = !!rt.b2 && avatarPx > threshold
       const top1 = contentTop(rt.b1)
@@ -966,6 +987,8 @@ const S_JUDGE_TABLE = [
   ['名字後面緊接名字', { kind: 'label-end', base: 'line', piece: '外部', delta: 0, gap: 8 }, true],
   ['名字後面被推到最右邊', { kind: 'label-end', base: 'line', piece: '外部', delta: 0, gap: 96 }, false],
   ['大頭像列同時有行尾與列尾', { kind: 'row-end', base: 'prefix-block', piece: '×', delta: 0, clash: true }, false],
+  ['FileItem 大縮圖列,刪除鈕對第一行(修前:兩行字的中間 17.9、第一行 9.1)', { kind: 'row-end', base: 'prefix-block', piece: '刪除', delta: -8.8 }, false],
+  ['FileItem 大縮圖列,刪除鈕對兩行字的中間(修後)', { kind: 'row-end', base: 'prefix-block', piece: '刪除', delta: 0 }, true],
 ]
 
 async function runSlots(page, sv, sabotage) {
@@ -983,7 +1006,7 @@ async function runSlots(page, sv, sabotage) {
         waitFor: ([sel]) => !!document.querySelector(sel),
         waitForArg: t.waitFor,
         probe: measureSlots,
-        probeArg: { sabotage, scope: t.scope ?? null, threshold: PREFIX_THRESHOLD_PX },
+        probeArg: { sabotage, scope: t.scope ?? null, threshold: PREFIX_THRESHOLD_PX, outerPrefix: !!t.outerPrefix },
       })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -1001,6 +1024,9 @@ async function runSlots(page, sv, sabotage) {
     }
     if (t.minTwoLine && m.out.filter((p) => p.kind === 'row-end' && p.twoLine).length < t.minTwoLine) {
       instrument.push(`${t.id}(${density}):沒有「說明兩行以上、又有列尾」的列(下限 ${t.minTwoLine})—— 少了它分不出「跟前綴」與「整列置中」`)
+    }
+    if (t.minBlock && m.out.filter((p) => p.kind === 'row-end' && p.base === 'prefix-block').length < t.minBlock) {
+      instrument.push(`${t.id}(${density}):沒有量到「大前綴 + 說明」的列尾(下限 ${t.minBlock})—— 縮圖沒認到就會把目標線算成第一行`)
     }
     if (t.minFirstLine && m.out.filter((p) => p.kind === 'row-end' && p.base === 'first-line').length < t.minFirstLine) {
       instrument.push(`${t.id}(${density}):沒有「小前綴、列尾在第一行」的列(下限 ${t.minFirstLine})`)
