@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的檔在 CI 對應的檢查(`ci-steps-for-changes.mjs` 列」 sha:25a0be04ffc8
- * 改到的檔 → CI 會跑哪些步驟(BL-052,2026-12-01;工具,不是閘:不判紅綠,只列出要跑的本機指令)。
+ * @gate-contract
+ *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
+ *         「依改動略過」而且結果真的是 skipped(逐個印理由);--scope:只有草稿 PR 依改動選,分類不到的路徑 / 共用設定 / ci.yml 的 jobs 以外
+ *         與 ci-scope / verify / 選 job 的程式本身改了 → 全套
+ *   紅: scripts/test-ci-steps-for-changes.mjs(七)逐格弄壞:沒被點名卻 skipped、點名了卻不是 skipped、ci-scope 紅 / 輸出讀不懂、上游 failure
+ *       → fanInVerdict 指名那個 job 而 --fan-in exit 1;只改待辦卻選了瀏覽器 job、分類不到 / lock / 選 job 的程式改了卻沒全套 → 該格指名紅
+ *   綠: 每個上游 success 或依改動略過 → exit 0;判定只讀 toJSON(needs)、ci.yml 與 git 物件,不看時間與網路,重跑結果相同
+ * 改到的檔 → CI 會跑哪些步驟(BL-052,2026-12-01;列清單的部分是工具、不判紅綠,只列出要跑的本機指令;--fan-in 是必過檢查的判定,見上面 @gate-contract)。
  * 加 --run 照清單在本機實跑(BL-283,2026-12-06):這是 work-process.md 第 7 點唯一允許的流程工具,本機照 CI 跑檢查只用這個入口,不另寫執行器。
  * 加 --scope / --fan-in(BL-340,2026-12-09):PR CI 依改動選 job 用的是**同一份對照**(本檔的 plan 判讀,往上收成 job 層),不另寫第二份 ——
  *   --scope   ci.yml 的 ci-scope job 呼叫:算出這次要跑哪些瀏覽器 job、其餘每個寫明「依改動略過」的理由(selectJobs;規則見該函式檔頭);
