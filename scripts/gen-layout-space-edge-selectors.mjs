@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2 「**最多穿過四層**沒有標記、也不是巢狀容器的包層」 sha:ea537b78f217
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2 「**最多穿過四層**沒有標記、也不是巢狀容器的包層」 sha:903a86c53bf7
+ * @implements-reviewed 2026-12-09: 「規則 2」只在「適用範圍與量法三點」(3) 補一句(上方還有別的內容的空狀態靠上;是主體最後一塊時底由 Empty 給 —— layoutSpace.css 另一條手寫規則,不在本產生器的七組裡);「最多穿過四層」一字未改,產生器不用改
  * @gate-contract
  *   保證: packages/design-system/src/tokens/layoutSpace/layoutSpace.css 裡「容器自己判上下內距」的七組 :has() 選擇器
  *         (底 bounded → loose、底 unbounded → 0、底 control-row → tight(BL-081 後面接 footer;BL-082 起不論接不接 footer)、頂 unbounded → 0、

@@ -97,6 +97,9 @@ const Empty = React.forwardRef<HTMLDivElement, EmptyProps>(
         ref={ref}
         // data-empty:會給上下內距的容器(DialogBody / SheetBody)認得「主體只放一個 Empty」→ 在可視區正中(layoutSpace.css;empty.spec.md「垂直定位」)
         data-empty=""
+        // data-empty-placement:主體認得「最後一塊是靠上的 Empty、上面還有別的內容」→ 下面那一段只由 Empty 給,主體的底內距歸 0
+        // (layoutSpace.css「靠上的狀態」;empty.spec.md「垂直定位」無框那一列)。沒傳 placement 就不帶這個屬性
+        data-empty-placement={placement}
         className={cn('flex flex-col items-center text-center', placement && PLACEMENT_CLASS[placement], className)}
         {...props}
       >

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:4e8c0bcf2b01
+// @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
+// @implements-reviewed 2026-12-09: 「總原則」只在第 6 條(不歸這段、照各自規則的清單)把「整頁狀態」補成「整頁狀態與靠上的空狀態」,第 2 條一字未改,判定不用改
 // ═══════════════════════════════════════════════════════════════════════════
 // 看板範例的捲動區到主區底、橫向捲軸貼主區底、欄底離主區底 loose(BL-354,2026-12-08)
 // ═══════════════════════════════════════════════════════════════════════════

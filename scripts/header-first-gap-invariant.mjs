@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 1 列 = ③ 第 2 條「一整塊」(bounded region:格子,或自己有完整外框的 table / card / panel)」 sha:ea537b78f217
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 2 列 = ③ 第 6 條「自帶上下內距的清單」(unbounded region:自帶 py 的 list / nav stack → 0)」 sha:ea537b78f217
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:ea537b78f217
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:4e8c0bcf2b01
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:4e8c0bcf2b01
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:bb69ed9100dd
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 1 列 = ③ 第 2 條「一整塊」(bounded region:格子,或自己有完整外框的 table / card / panel)」 sha:903a86c53bf7
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 2 列 = ③ 第 6 條「自帶上下內距的清單」(unbounded region:自帶 py 的 list / nav stack → 0)」 sha:903a86c53bf7
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:903a86c53bf7
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:a781ad4c8500
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:7c5db945152f
+ * @implements-reviewed 2026-12-09: 規格三處各補一句「靠上的空狀態是主體最後一塊時,下面那一段只由 Empty 給、主體的底內距歸 0」(empty.spec「垂直定位」無框那一列、layoutSpace.spec 總原則第 6 條、規則 2「適用範圍與量法三點」(3));本檔引用的六句一字未改,頂部各格與「空狀態上方是別的內容」那一格的判定不用改(下面那一段到主體底由 layout-body-edges 的 exceptions 登記量)
  * @gate-contract
  *   保證: layoutSpace.spec.md 規則 2「標頭 → 第一個東西」依第一個東西的角色決定距離 ——
  *         bounded region(有框的表格 / 卡 / 面板)= loose、unbounded region(自帶 py 的清單 / nav)= 0、element(標題 / 文字 / 欄位 / 按鈕 / 工具列)= tight。

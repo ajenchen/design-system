@@ -40,9 +40,10 @@
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
 # @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
 # @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
-# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中」 sha:bb69ed9100dd
+# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中」 sha:7c5db945152f
 # @implements-reviewed 2026-12-09: 「垂直定位」段加判準(有框 / 無框看的是空狀態取代的那一塊的四邊,不是外面的容器)與情境表、卡片那一句由「尚未定」改定案;
 #   「消費端不寫上下 class」那幾條一字未改,C.8 的三條判定不用改(上方有別的內容的那一塊 Empty 不是第一個子元素,本來就在看不到的範圍,由量測閘 header-first-gap 的範例目標守);錯誤訊息補一行對照
+# @implements-reviewed 2026-12-09: 「垂直定位」無框那一列再補一句「下面那一段只由 Empty 給,主體的底內距歸 0」(layoutSpace.css「靠上的狀態」);「消費端不寫上下 class」那幾條一字未改,C.8 不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

@@ -265,4 +265,12 @@
     justify-content: center;
     --layout-body-end: var(--layout-body-start);
   }
+  /* 靠上的狀態(2026-12-09;empty.spec.md「垂直定位」無框那一列):主體裡最後一個看得見的是靠上的 Empty(placement="page")、上面還有別的內容
+     (例:對話框裡邀請欄下面的清單清空)→ 空狀態下面那一段只由 Empty 自己給(2 × bottom),主體不再疊自己的底內距 ——
+     layoutSpace.spec.md 規則 4「同一段距離只由一層給」。修前兩層疊在一起,下面是 3 × bottom(144)。只認 Empty 直接放在主體這一層;
+     主體只有這一個 Empty 時不在這一條(撐滿的主體照上一條置中)。「看得見」的判法與上一條同一組。
+     機械:scripts/layout-body-edges-invariant.mjs(例外檔 exceptions 的 empty-top-aligned-below-content-2x-bottom:底 = 2 × bottom)。 */
+  [data-layout-body]:has(> [data-empty-placement="page"]:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not(:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])))) {
+    --layout-body-end: 0px;
+  }
 }

@@ -150,6 +150,18 @@
       "source": "agent-decision-card.spec.md:11;layoutSpace.spec.md 規則 4 表後「2026-11-27 改版」例外;決策紀錄 notes/decisions/decide152-answers.md「留白草案第 3 輪」(原話節錄,取不含省略號的前段)",
       "userQuote": "AI 面板的決策卡不要給我動，那就是已經定義好確認版型的東西了",
       "quoteDate": "2026-11-27"
+    },
+    {
+      "key": "empty-top-aligned-below-content-2x-bottom",
+      "stories": [
+        "design-system-patterns-item-anatomy--row-removal-focus-empty"
+      ],
+      "container": "[data-layout-body]:has(> [data-empty]:last-child:not(:only-child))",
+      "want": 96,
+      "reason": "分享對話框的成員清單清空(test-only 夾具):主體裡空狀態是最後一塊、上面還有邀請欄 → 空狀態靠上,照 empty.spec.md「垂直定位」無框那一列,空狀態下面那一段 = 2 × bottom,只由 Empty 給(主體的底內距歸 0,layoutSpace.css「靠上的狀態」),不是規則 4 的 48。頂(邀請欄底 → 空狀態頂 = 2 × bottom、不置中)由 header-first-gap 的 dialog-list-emptied-below-invite 驗。修前主體的 48 與 Empty 的 96 疊在一起,這一格量到 144(2026-12-09 實跑)",
+      "source": "empty.spec.md「垂直定位」判準(2026-12-09)與無框那一列。userQuote 是 user 2026-12-09 在 0.1.0-beta.162 對話裡定判準的原話(逐字;問的就是「邀請下的空狀態」)【AI 判讀:原話定的是「不置中」;靠上之後上下各 2 × bottom 來自協調者派工單「已定的規則」寫的「靠上(頁面區段的留白,上下各 96)」,user 沒有對「下面那一段是 96 還是 48」另外說話】",
+      "userQuote": "但其實可以置中的空狀態都是有明確視覺邊線的吧？否則視覺上會很容易有空狀態偏下的情況，例如邀請下的空狀態如果置中就很容易偏下？",
+      "quoteDate": "2026-12-09"
     }
   ],
   "pending": [],
