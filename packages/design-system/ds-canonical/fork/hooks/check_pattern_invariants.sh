@@ -40,7 +40,9 @@
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
 # @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
 # @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
-# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中」 sha:710dfacc909d
+# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中」 sha:bb69ed9100dd
+# @implements-reviewed 2026-12-09: 「垂直定位」段加判準(有框 / 無框看的是空狀態取代的那一塊的四邊,不是外面的容器)與情境表、卡片那一句由「尚未定」改定案;
+#   「消費端不寫上下 class」那幾條一字未改,C.8 的三條判定不用改(上方有別的內容的那一塊 Empty 不是第一個子元素,本來就在看不到的範圍,由量測閘 header-first-gap 的範例目標守);錯誤訊息補一行對照
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -484,6 +486,7 @@ esac
 # ── C.8 Empty 上下手寫(P0 BLOCK exit 2;2026-12-08,BL-357)──────────────────────────
 # 規則:empty.spec.md「垂直定位(DS 擺,消費端不寫上下 class)」—— Empty 外面的上下由 DS 擺:
 #   無框 `placement="page"`、有框撐滿 `placement="framed"`、DataTable emptyState / DialogBody / SheetBody 不傳(容器擺)。
+#   有框 / 無框看的是空狀態取代的那一塊的四邊(2026-12-09):對話框 / 卡片裡上方還有別的內容(邀請欄下的清單清空)→ 算無框。
 #   起因:user 2026-12-08 回報下游 AI 用 Empty 時上下間距常跟規格不一樣(不只 workspace);修前規格把外面的上下交給消費端,
 #   值只住散文,DS 自己的範例也各寫一份(py-12 / py-6 / 手寫置中包層)。
 # 判法(perl 掃 JSX,剝註解但保留位置;C.2 已依賴 perl,缺 perl 同樣 fail-closed 擋):
@@ -810,6 +813,7 @@ Empty 外面的上下(上下留白、垂直置中)由 DS 擺,消費端不寫(emp
   有框、高度撐滿(面板、定高的框、捲動區)        → <Empty placement="framed" …/>(撐滿剩下的高、垂直置中;
                                                     外層是 flex 直欄,或 Empty 是它唯一的子元素)
   DataTable / DialogBody / SheetBody             → 不傳 placement:DataTable 用 emptyState,對話框 / 側板主體只放一個 Empty
+  有框 / 無框看的是空狀態取代的那一塊:對話框 / 卡片裡上方還有別的內容(例:邀請欄下的清單清空)→ 算無框 → placement="page"
 左右(px)照容器規則可寫;整頁標題用 titleAs="h1"(不在外層另包 h1)。
   ❌ <div className="py-12"><Empty …/></div>      ✅ <Empty placement="page" …/>
   ❌ <div className="flex h-full items-center justify-center"><Empty …/></div>

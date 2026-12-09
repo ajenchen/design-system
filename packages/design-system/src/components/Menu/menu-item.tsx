@@ -22,12 +22,17 @@ import { ICON_SIZE, AVATAR_SIZE, ItemContent, ItemSuffix, type ItemSuffixProps, 
  * 互動行為由各 menu 的 Radix primitive 外層控制。
  *
  * ── 結構 ──
- *   [checkbox?]  [startIcon? | avatar?]  [label + description?]
+ *   [checkbox?]  [startIcon? | avatar?]  [label + description?]  [tag?]  [endContent? | 開關?]
  *
  * ── Prefix 對齊規則（24px 閾值）──
  *   prefix ≤ 24px  → h-[1lh]，對齊第一行 label
  *   prefix > 24px  → h-[calc(1lh+var(--item-gap-label-desc-scanning)+desc_1lh)](size-aware -scanning[-lg] 變體)，對齊文字區塊
  *   無 description → prefix 上限 24px
+ *
+ * ── 後綴的位置（item-anatomy.spec.md「列後面的東西:三個位置」）──
+ *   tag                 → 第一行行尾，對第一行
+ *   endContent / 開關   → 列尾，跟 prefix 同一條線（同一個 cva、同一條公式）
+ *   大頭像 + 說明的列同時有 tag 與列尾內容 → tag 併進列尾那一組，不出現兩種高度
  *
  * ── Size ──
  *   sm / md / lg — 單行高度對齊 field-height token
@@ -228,6 +233,8 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       : 'inline'
 
     const hasPrefix = !!StartIcon || !!avatar || !!startContent || checkbox
+    // 列尾內容(整列的操作 / 指示:快捷鍵、箭頭、值、開關…);只有 `tag` 時後綴容器是第一行行尾
+    const hasRowEnd = !!endContent || !!switchIndicator
 
     // 列尾只有一顆滑過才出現的後綴(見下方後綴容器處的說明;停用的列照舊包容器,吃容器的 opacity-disabled)
     const hoverRevealEnd = !tag && !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
@@ -319,7 +326,8 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       >
         {/* Prefix 對齊容器 */}
         {hasPrefix && (
-          <div className={cn(itemPrefixAlignVariants({ align: prefixAlign }))}>
+          // data-prefix-align:同一列的列尾(下方後綴容器、或直接當列尾的 `<ItemSuffix hoverReveal>`)跟前綴對同一條線
+          <div data-prefix-align={isBlockAlign ? 'block' : undefined} className={cn(itemPrefixAlignVariants({ align: prefixAlign }))}>
             {checkbox && (
               // 2026-07-14 a11y(axe nested-interactive):此 checkbox 是純視覺 indicator —— checked
               // ARIA state 由外層 row 單一 owner 宣告(Radix menuitemcheckbox / cmdk option /
@@ -396,9 +404,14 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           // 這是列的右端後綴:與內容的最小距離 = 本列的右內距(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
           // 傳的是 cva 寫內距的同一個運算式(MENU_ITEM_PX),容器換 `--item-px`(Command `gutter="surface"` 等)時一起動;
           // 後綴之間仍是下面的 gap-2,子選單指示那組的 gap-1 住在 DropdownMenuSubTrigger 的 endContent 裡、不受影響。
+          // 位置(item-anatomy.spec.md「列後面的東西:三個位置」):`tag` = 第一行行尾;`endContent` / 開關 = 列尾。
+          // 只有 `tag` → 這一盒是第一行行尾(一行高);有列尾內容 → 這一盒是列尾,對齊盒 = 前綴的對齊盒(同一個 cva、同一條公式:
+          // 大頭像 + 說明時跟頭像同一條線,其餘一行高),`tag` 併進同一組 —— 行尾與列尾不以不同基準同時出現(同段「一條限制」)。
           <div
+            data-item-slot={hasRowEnd ? 'row-end' : 'label-line-end'}
             className={cn(
-              'flex items-center gap-2 shrink-0 h-[1lh] ml-auto',
+              itemPrefixAlignVariants({ align: hasRowEnd ? prefixAlign : 'inline' }),
+              'ml-auto',
               disabled && 'opacity-disabled',
             )}
             style={rowEndSuffixStyle(MENU_ITEM_PX)}

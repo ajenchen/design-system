@@ -419,6 +419,8 @@ Passive status icon 置中於 action-sized 容器,hover 時 active action 填滿
 | compact（預設） | Button xs = 24px ≤ 24px | `h-[1lh]` inline |
 | rich | Button xs = 24px ≤ 24px | `h-[1lh]` inline |
 
+**與「列後面的東西:三個位置」的關係**(`../../patterns/element-anatomy/item-anatomy.spec.md`,2026-12-09):FileItem 的操作(下載 / 重試 / 移除)是**列尾**。compact 是小圖示的列 → 列尾對第一行,與通則相同。rich 的縮圖是大前綴,照通則列尾要跟前綴那條線;但 rich 的縮圖刻意靠上(「Rich Avatar 對齊的明文例外」,2026-04-23 user 校準),列尾目前對第一行。**rich 的列尾要不要改跟縮圖,是 2026-12-09 開的一項待辦(標題「FileItem 大縮圖版的列尾要不要跟縮圖同一條線」,題目與狀態住待辦正本);定案前維持現狀**。
+
 ## A11y 預設
 
 - **ProgressBar 整合(進度 context 帶檔名)**:消費的 `<ProgressBar>` 自帶 `role="progressbar"` + `aria-valuenow` / `aria-valuemax`(Radix Progress primitive 提供),本元件再傳 `aria-label={檔名 上傳進度}` 作 context;keyboard 不需 focus progress bar(被動指示器,非互動元素)。

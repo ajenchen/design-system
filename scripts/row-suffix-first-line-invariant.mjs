@@ -1,15 +1,20 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「**Suffix 一律 `h-[1lh]` inline 對齊第一行 label**」 sha:45156600bc88
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:399515b33a69
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:45156600bc88
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「屬於某一行的東西對那一行;屬於整列的東西對前綴那條線」 sha:7e53a6aaa72b
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:7e53a6aaa72b
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:d3516bb0343e
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:e11913457e20
  * @implements-reviewed 2026-12-08: BL-352 只把「24px 閾值對齊規則」裡「popover 預設貼齊 trigger 左緣」那句的指標改指 tokens/elevation/elevation.spec.md「擺放」第 2 條(選單不比欄位寬時貼齊左緣,意思不變);suffix 對齊第一行的規則一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-09: 同段兩處字面照實作改正(公式表 `desc-font-size*1.3` → desc_1lh = 說明一行的行高;ItemAvatar mode="block" 包 `<ItemPrefix align="block">` 的說明與範例),協調者決定、意思不變;前綴段量的仍是「label + gap + description 文字塊的垂直中心」,suffix 段一字未改,判定不用改
+ * @implements-reviewed 2026-12-09: user 定「列後面的東西:三個位置」,取代「Suffix 一律 `h-[1lh]` inline 對齊第一行 label」(只有一個後綴位置)。判定跟著改:
+ *   新增位置段(名字後面 / 行尾 / 列尾 / 擇一)與對照組 (i)–(n);垂直段原本量的每一處都在「沒有大前綴或沒有說明」的列上,新規則下列尾仍對第一行,判定不用改;
+ *   「24px 閾值對齊規則」段改寫了核心原則一句、公式表補「掃描式 lg 為 body × 1.3」,前綴段量的仍是「label + gap + description 文字塊的垂直中心」;
+ *   「列的右端後綴與內容的最小距離」段補一句「沒有列尾時行尾算最右端」,水平段量的那批列尾不變
  * @gate-contract
  *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
  *         右側操作區的動作鈕・分隔線・×)的中線,等於同一列**第一行文字**的中線
- *         (item-anatomy.spec.md「Suffix 一律 `h-[1lh]` inline 對齊第一行 label」與「24px 閾值對齊規則」;Alert / Toast 經共用底座 Notice
+ *         (item-anatomy.spec.md「列後面的東西:三個位置」:這些列都沒有大前綴或沒有說明,列尾對第一行;與「24px 閾值對齊規則」;Alert / Toast 經共用底座 Notice
  *         消費同一套規則,notice.spec.md「Layout」)。量的是**中線本身**
  *         (getBoundingClientRect),不讀 class、不看它是不是某個 primitive(M37);Sidebar 群組動作與收合箭頭量 sm / md / lg,
  *         每一則都量標準與寬鬆兩種密度。
@@ -32,6 +37,9 @@
  *   前綴段(2026-12-09 加,同一條「24px 閾值對齊規則」的 prefix 那一半):列首頭像 > 24px 且同一列有說明 → 頭像中線 = 「label + gap + 說明」
  *   文字塊的中線;≤ 24px 或沒有說明 → 第一行中線。以 slot 零件組的列(ItemAvatar mode="block" + ItemContent)、MenuItem、SelectionItem 都量。
  *   量法、判定、對照組 (g)(h) 見下方「前綴段」註解;紅 = 指名哪一則、哪一列的字、頭像幾 px、哪個密度、差幾 px。
+ *   位置段(2026-12-09 加,item-anatomy.spec.md「列後面的東西:三個位置」):名字後面與行尾的中線 = 自己那一行的中線(名字後面緊接名字、行尾貼那一行最右邊、
+ *   同一份清單右緣同一個 x);列尾的中線 = 前綴那條線(大頭像 + 說明 → 名字行上緣到說明第一行下緣的中點,說明兩行也一樣;其餘 → 第一行);
+ *   大前綴 + 說明的列同時看得見行尾與列尾 → 紅。量法、判定、對照組 (i)–(n) 見下方「位置段」註解。
  *
  * 出處:2026-10-27 user 原話「sidebar的展示“群組動作”為何群組標題'所有專案'右邊的那個‘+'偏上？？？看起來完全沒有遵循 item anatomy 的layout原則啊？
  * 而且右側放展開箭頭的群組標題反而看起來是正常的欸？到底root cause是什麼？？是否有其它地方也有類似錯誤？？？？到底為何會漂移？？請確保你知道我說啥」。
@@ -633,12 +641,15 @@ async function runHorizontal(page, sv, sabotage) {
 // 對照組(--selftest):(g) 判定表(修前實量數字必紅);(h) 頁面上把每一個「> 24px + 有說明」頭像的前綴槽打回一行高(= 修前的 h-[1lh])
 //   → 那些列每一處都紅、而且都往上(≤ −5px),其他列照綠。另:拿修前的建置(--static=<修前建置>)跑主跑,「列尾移除後的焦點」四列成員必須紅
 //   (指令與輸出記在 0.1.0-beta.162 交件報告 avatarblock-impl.md)。
-// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:594 「> 24px(+ 有 description)」
+// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:683 「> 24px(+ 有 description)」
 const PREFIX_THRESHOLD_PX = 24 // > 24 且有說明才對齊文字塊;≤ 24 或沒有說明 → 第一行
 const P_TOL = 1
 const P_TARGETS = [
   // user 截圖的那一則:產品以 slot 零件組的閱讀式列(ItemAvatar mode="block" 32 + ItemContent 名字 + 職稱 · email)
-  { id: 'design-system-patterns-item-anatomy--row-removal-focus', min: { block: 4 }, waitFor: ['[data-avatar-size]'] },
+  // 2026-12-09 起這份清單住在分享對話框裡(「列尾移除後的焦點」按了才開)→ 量 test-only 的開啟狀態;對話框渲染在 #storybook-root 外,scope 指它
+  { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', min: { block: 4 }, scope: '[role="dialog"]', waitFor: ['[role="dialog"] [data-avatar-size]'] },
+  // 聊天列表(名字後面 / 行尾把名字那一行與說明那一行各包成橫排,頭像仍對兩行的中間)
+  { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { block: 4 }, waitFor: ['[data-avatar-size]'] },
   // MenuItem(掃描式):頭像 + 說明 / 只有名字;尺寸對照表 sm / md / lg
   { id: 'design-system-internal-menu-展示--avatar-block', min: { block: 3 }, waitFor: ['[data-avatar-size]'] },
   { id: 'design-system-internal-menu-展示--avatar-inline', min: { inline: 3 }, waitFor: ['[data-avatar-size]'] },
@@ -650,14 +661,14 @@ const P_TARGETS = [
 const P_KIND_NAME = { block: '列首大頭像(> 24px + 說明 → 文字塊中心)', inline: '列首頭像(≤ 24px 或沒有說明 → 第一行中心)' }
 
 /** 頁面端:量每一個列首頭像的中線與目標中線。sabotage:'one-line-slot' = 量之前把「> 24px + 有說明」頭像的前綴槽打回一行高(對照組 h) */
-function measurePrefix({ sabotage, threshold }) {
+function measurePrefix({ sabotage, threshold, scope }) {
   const out = []
   const errors = []
   let skipped = 0
   const r2 = (n) => Math.round(n * 100) / 100
   const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0
   const SKIP = '.sr-only, [aria-hidden="true"], svg'
-  const root = document.querySelector('#storybook-root') ?? document.body
+  const root = (scope && document.querySelector(scope)) || document.querySelector('#storybook-root') || document.body
   const texts = (el) => {
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => (!n.textContent.trim() || n.parentElement.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
@@ -738,7 +749,7 @@ async function runPrefix(page, sv, sabotage) {
         waitFor: ([sel, text]) => [...document.querySelectorAll(sel)].some((e) => !text || e.textContent.trim().startsWith(text)),
         waitForArg: t.waitFor,
         probe: measurePrefix,
-        probeArg: { sabotage, threshold: PREFIX_THRESHOLD_PX },
+        probeArg: { sabotage, threshold: PREFIX_THRESHOLD_PX, scope: t.scope ?? null },
       })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -757,6 +768,245 @@ async function runPrefix(page, sv, sabotage) {
       const j = judgePrefix(p)
       rows.push({ ...p, ok: j.ok, why: j.why, label: `${P_KIND_NAME[p.kind]}「${p.text}」密度=${density === 'md' ? '標準' : '寬鬆'} @ ${t.id.replace('design-system-', '')}` })
     }
+  }
+  return { rows, instrument, skipped }
+}
+
+// ══ 位置段:列後面的三個位置(2026-12-09;item-anatomy.spec.md「列後面的東西:三個位置」)══
+// 保證:(1) 名字後面:中線 = 名字那一行的中線,左緣貼著名字(間距 8);
+//       (2) 行尾:中線 = 它那一行(名字行 / 說明第一行)的中線,右緣 = 那一行的最右邊,同一份清單裡每一列的行尾右緣同一個 x;
+//       (3) 列尾:中線 = 這一列前綴那條線 —— 前綴頭像 > 24px 且有說明 → 名字行上緣到說明第一行下緣的中點(說明兩行以上也一樣,不是整列中間);
+//           其餘 → 第一行中線;
+//       (4) 一條限制:同一列看得見的行尾與列尾不以不同的基準同時出現(大前綴 + 說明的列兩者都有 → 紅)。
+// 出處:user 2026-12-09 定三個位置(原話在 governance/backlog 的本包項目 source);修前只有一個後綴位置、一律對第一行,
+//       大頭像 + 兩行字的成員列 × 浮在右上、比頭像中線高 11.5px,沒有任何閘量「列尾 vs 前綴那條線」。
+// 量法(幾何;位置記號 `data-item-slot` 只用來認「它宣告自己是哪個位置」,對不對由量到的座標判 —— M37):
+//   每個看得見的位置盒,裡面每一樣東西(元素子節點;只有文字就量字形框)各量一次中線。
+//   名字後面 / 行尾:那一行 = 位置盒的父元素裡、不在任何位置盒裡的第一段字;行中線 = 該字所在區塊盒的內容框上緣 + 行高 / 2。
+//   列尾:這一列 = 位置盒的父元素;前綴頭像 = 列裡不在位置盒裡的第一個 [data-avatar-size];label / 說明的找法同前綴段。
+//   label 換成兩行以上的列不量列尾(公式只算一行 label;印出略過幾列)。
+// 紅:中線差 > 1px;名字後面與名字的間距不是 8(± 0.5);行尾右緣不在那一行最右邊(± 0.5)或同清單右緣不同 x;(4)。
+// 對照組(--selftest):(i) 判定表;(j) 列尾打回一行高(修前)→ 大前綴 + 說明的列尾每一處都紅、往上 ≥ 5px,其他照綠;
+//   (k) 列尾改成整列置中 → 說明兩行的那幾列紅、往下 ≥ 5px(說明一行的列照綠 —— 所以範例必須有說明兩行的列,少了 = 儀器失效);
+//   (l) 每一樣東西下移 3px → 每一處都紅、位移都是 3(每條量測路徑都活著);(m) 名字後面推到那一行最右邊 → 每一個名字後面都紅;
+//   (n) 在有行尾的大頭像列塞一顆列尾 → 那幾列都紅在 (4)。
+const S_TOL = 1
+const S_EDGE_TOL = 0.5
+const S_LABEL_GAP = 8 // 名字後面與名字的間距 = 那一行的 gap-2
+const S_TARGETS = [
+  // 分享對話框裡已加入的人(test-only 開啟狀態):名字後面「外部」+ 列尾 ×;四列大頭像,一列說明兩行
+  { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', scope: '[role="dialog"]', min: { 'label-end': 1, 'row-end': 4 }, minTwoLine: 1, waitFor: ['[role="dialog"] [data-item-slot]'] },
+  // 聊天列表:名字後面「外部」、第一行行尾時間、第二行行尾未讀數;沒有列尾
+  { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'label-end': 1, 'label-line-end': 4, 'description-line-end': 2 }, injectRowEnd: true, waitFor: ['[data-item-slot]'] },
+  // MenuItem 大頭像 + 說明(test-only):只有 tag(第一行行尾)/ 只有列尾 / tag + 列尾(tag 併進列尾那一組,兩樣都對頭像那條線)
+  // 第四列是小圖示 + 說明 + 列尾箭頭:小前綴的列,列尾在第一行(對照組 j / k 不得牽連它)
+  { id: 'design-system-patterns-item-anatomy--menu-item-row-end-probe', min: { 'label-line-end': 1, 'row-end': 4 }, minFirstLine: 1, waitFor: ['[data-item-slot]'] },
+  // 對齊容器(24px 閾值):小圖示 + 說明 + tag(第一行行尾)× 2、大頭像 + 說明 + 列尾箭頭 × 2
+  { id: 'design-system-patterns-item-anatomy--alignment-threshold', min: { 'label-line-end': 2, 'row-end': 2 }, waitFor: ['[data-item-slot]'] },
+]
+const S_KIND_NAME = { 'label-end': '名字後面', 'label-line-end': '第一行行尾', 'description-line-end': '第二行行尾', 'row-end': '列尾' }
+
+/**
+ * 頁面端:量每一個位置盒裡每一樣東西。sabotage:
+ *   'row-end-one-line' 列尾打回一行高 / 'row-end-row-center' 列尾改整列置中 / 'shift-3' 每一樣東西下移 3px /
+ *   'label-end-far' 名字後面推到行尾 / 'inject-row-end' 在有行尾的大頭像列塞一顆列尾
+ */
+function measureSlots({ sabotage, scope, threshold }) {
+  const out = []
+  const errors = []
+  let skipped = 0
+  const r2 = (n) => Math.round(n * 100) / 100
+  const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0
+  const SKIP = '.sr-only, [aria-hidden="true"], svg'
+  const root = (scope && document.querySelector(scope)) || document.querySelector('#storybook-root') || document.body
+  const seen = (el) => {
+    const r = el.getBoundingClientRect()
+    const cs = getComputedStyle(el)
+    return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && parseFloat(cs.opacity) !== 0 && (!el.checkVisibility || el.checkVisibility())
+  }
+  // 不在任何位置盒裡的字(位置盒裡的標籤 / 時間不算那一行的字;頭像裡的縮寫字也不算)
+  const texts = (el) => {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (!n.textContent.trim() || n.parentElement.closest(SKIP) || n.parentElement.closest('[data-item-slot], [data-avatar-size]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    })
+    const a = []
+    for (let t = w.nextNode(); t; t = w.nextNode()) a.push(t)
+    return a
+  }
+  const blockOf = (t) => { let b = t.parentElement; while (b && ['inline', 'contents'].includes(getComputedStyle(b).display)) b = b.parentElement; return b }
+  const contentTop = (b) => b.getBoundingClientRect().top + px(b, 'borderTopWidth') + px(b, 'paddingTop')
+  const contentHeight = (b) => b.getBoundingClientRect().height - px(b, 'borderTopWidth') - px(b, 'paddingTop') - px(b, 'paddingBottom') - px(b, 'borderBottomWidth')
+  const lineHeight = (b) => parseFloat(getComputedStyle(b).lineHeight)
+  // 位置盒裡每一樣東西:看得見的元素子節點;沒有元素(只有字)→ 量字形框
+  const pieces = (slot) => {
+    const els = [...slot.children].filter(seen)
+    if (els.length) return els.map((el) => ({ el, rect: () => el.getBoundingClientRect(), name: (el.getAttribute('aria-label') || el.textContent.trim() || el.tagName.toLowerCase()).slice(0, 12) }))
+    const range = document.createRange()
+    range.selectNodeContents(slot)
+    return slot.textContent.trim() ? [{ el: slot, rect: () => range.getBoundingClientRect(), name: slot.textContent.trim().slice(0, 12) }] : []
+  }
+  // 這一列前綴的那個盒子(頭像往上、直到它的父元素就是 row)
+  const prefixBox = (row, A) => { let c = A; while (c.parentElement && c.parentElement !== row) c = c.parentElement; return c }
+  const rowAvatar = (row) => [...row.querySelectorAll('[data-avatar-size]')].find((A) => !A.closest('[data-item-slot]') && seen(A)) ?? null
+  // 一列的 label / 說明(找法同前綴段):內容欄 = 列的子元素裡第一個有字、又不是位置盒的
+  const rowText = (row) => {
+    const content = [...row.children].find((c) => !c.matches('[data-item-slot]') && !c.matches('[data-avatar-size]') && !c.querySelector('[data-avatar-size]') && texts(c).length)
+    if (!content) return null
+    const ts = texts(content)
+    const b1 = blockOf(ts[0])
+    const b1r = b1.getBoundingClientRect()
+    const dt = ts.find((t) => { const b = blockOf(t); return b !== b1 && !b.contains(b1) && !b1.contains(b) && contentTop(b) >= b1r.bottom - 0.5 })
+    return { b1, b2: dt ? blockOf(dt) : null, label: ts[0].textContent.trim().slice(0, 16) }
+  }
+  const slotsOf = (kindSuffix) => [...root.querySelectorAll('[data-item-slot]')].filter((s) => (!kindSuffix || s.dataset.itemSlot.endsWith(kindSuffix)) && seen(s))
+
+  // ── 對照組:先全部動手、再一起量 ──
+  if (sabotage === 'row-end-one-line') for (const s of slotsOf('row-end')) s.style.setProperty('height', '1lh', 'important')
+  if (sabotage === 'row-end-row-center') for (const s of slotsOf('row-end')) { s.style.setProperty('height', 'auto', 'important'); s.style.setProperty('align-self', 'center', 'important') }
+  if (sabotage === 'label-end-far') for (const s of slotsOf('label-end')) s.style.setProperty('margin-left', 'auto', 'important')
+  if (sabotage === 'inject-row-end') {
+    const rows = new Set()
+    for (const s of slotsOf('line-end')) {
+      // 行槽往上,直到父元素裡有別的子元素帶著頭像 —— 那個父元素就是列
+      let c = s
+      while (c.parentElement && c.parentElement !== root && ![...c.parentElement.children].some((x) => x !== c && (x.matches('[data-avatar-size]') || x.querySelector('[data-avatar-size]')))) c = c.parentElement
+      if (c.parentElement && c.parentElement !== root) rows.add(c.parentElement)
+    }
+    for (const row of rows) {
+      const A = rowAvatar(row)
+      if (!A) continue
+      const fake = document.createElement('span')
+      fake.dataset.itemSlot = 'row-end'
+      fake.style.cssText = `display:flex;align-items:center;flex-shrink:0;margin-left:8px;height:${prefixBox(row, A).getBoundingClientRect().height}px`
+      const dot = document.createElement('span')
+      dot.style.cssText = 'display:block;width:24px;height:24px;background:currentColor'
+      dot.setAttribute('aria-label', '塞進去的列尾')
+      fake.append(dot)
+      row.append(fake)
+    }
+  }
+  void root.offsetHeight
+  if (sabotage === 'shift-3') for (const s of slotsOf()) for (const p of pieces(s)) if (p.el !== s) p.el.style.translate = '0 3px'; else s.style.translate = '0 3px'
+
+  // ── 量 ──
+  const lineEndRights = new Map() // 同一份清單 → 行尾右緣
+  for (const slot of slotsOf()) {
+    const kind = slot.dataset.itemSlot
+    const host = slot.parentElement
+    const sr = slot.getBoundingClientRect()
+    if (kind === 'row-end') {
+      const rt = rowText(host)
+      if (!rt) { errors.push('列尾所在的列找不到字'); continue }
+      const lh1 = lineHeight(rt.b1)
+      if (!Number.isFinite(lh1)) { errors.push(`「${rt.label}」行高讀不到`); continue }
+      if (Math.round(contentHeight(rt.b1) / lh1) > 1) { skipped++; continue }
+      const A = rowAvatar(host)
+      const avatarPx = A ? r2(A.getBoundingClientRect().height) : 0
+      const block = !!rt.b2 && avatarPx > threshold
+      const top1 = contentTop(rt.b1)
+      const target = block ? (top1 + contentTop(rt.b2) + lineHeight(rt.b2)) / 2 : top1 + lh1 / 2
+      const twoLine = !!rt.b2 && Math.round(contentHeight(rt.b2) / lineHeight(rt.b2)) > 1
+      const clash = block && [...host.querySelectorAll('[data-item-slot$="line-end"]')].some(seen)
+      for (const p of pieces(slot)) {
+        const r = p.rect()
+        out.push({ kind, text: rt.label, piece: p.name, base: block ? 'prefix-block' : 'first-line', avatarPx, twoLine, clash, c: r2(r.top + r.height / 2), target: r2(target), delta: r2(r.top + r.height / 2 - target) })
+      }
+      continue
+    }
+    // 名字後面 / 行尾:那一行 = 父元素裡不在位置盒裡的第一段字
+    const ts = texts(host)
+    if (!ts.length) { errors.push(`${kind} 所在的那一行找不到字`); continue }
+    const b = blockOf(ts[0])
+    const lh = lineHeight(b)
+    if (!Number.isFinite(lh)) { errors.push(`「${ts[0].textContent.trim().slice(0, 12)}」行高讀不到`); continue }
+    const target = contentTop(b) + lh / 2
+    const text = ts[0].textContent.trim().slice(0, 16)
+    let gap = null
+    let edge = null
+    if (kind === 'label-end') gap = r2(sr.left - b.getBoundingClientRect().right)
+    else {
+      const hr = host.getBoundingClientRect()
+      edge = r2(hr.right - px(host, 'borderRightWidth') - px(host, 'paddingRight') - sr.right)
+      const list = slot.closest('ul, ol, [role="list"], [role="listbox"], [role="menu"], [role="group"]') ?? root
+      if (!lineEndRights.has(list)) lineEndRights.set(list, [])
+      lineEndRights.get(list).push(sr.right)
+    }
+    for (const p of pieces(slot)) {
+      const r = p.rect()
+      out.push({ kind, text, piece: p.name, base: 'line', gap, edge, c: r2(r.top + r.height / 2), target: r2(target), delta: r2(r.top + r.height / 2 - target) })
+    }
+  }
+  let ragged = 0
+  for (const rights of lineEndRights.values()) ragged = Math.max(ragged, Math.max(...rights) - Math.min(...rights))
+  return { out, errors, skipped, ragged: r2(ragged), density: document.documentElement.dataset.density ?? null }
+}
+
+/** 判定(純函式):一處位置盒裡的一樣東西 */
+export function judgeSlot(p, tol = S_TOL) {
+  const name = S_KIND_NAME[p.kind]
+  if (p.clash) return { ok: false, why: `大前綴 + 說明的列同時有行尾與列尾:列尾對前綴那條線、行尾對自己那一行,基準不同(擇一;或滑過時用列尾取代行尾)` }
+  const what = p.base === 'prefix-block' ? '前綴那條線(名字 + 說明第一行的中間)' : p.base === 'first-line' ? '第一行中線' : '它那一行的中線'
+  if (Math.abs(p.delta) > tol) return { ok: false, why: `${name}「${p.piece}」中線比${what}${p.delta > 0 ? '低' : '高'} ${Math.abs(p.delta)}px(容差 ${tol})` }
+  if (p.kind === 'label-end' && Math.abs(p.gap - S_LABEL_GAP) > S_EDGE_TOL) return { ok: false, why: `名字後面「${p.piece}」離名字 ${p.gap}px,應緊接名字(${S_LABEL_GAP})` }
+  if (p.edge != null && Math.abs(p.edge) > S_EDGE_TOL) return { ok: false, why: `${name}「${p.piece}」右緣離那一行最右邊 ${p.edge}px,應貼齊` }
+  return { ok: true, why: `${name}「${p.piece}」對${what},差 ${p.delta}${p.gap != null ? `,離名字 ${p.gap}` : ''}` }
+}
+const S_JUDGE_TABLE = [
+  ['成員列 × 對第一行(修前:頭像線 22、第一行 10.5)', { kind: 'row-end', base: 'prefix-block', piece: '×', delta: -11.5 }, false],
+  ['成員列 × 跟頭像同一條線(修後)', { kind: 'row-end', base: 'prefix-block', piece: '×', delta: 0 }, true],
+  ['說明兩行的列,× 放整列中間(頭像線 22、整列中間 32.5)', { kind: 'row-end', base: 'prefix-block', piece: '×', delta: 10.5 }, false],
+  ['小圖示的列,列尾在第一行', { kind: 'row-end', base: 'first-line', piece: '箭頭', delta: 0.3 }, true],
+  ['聊天列:時間對名字那一行', { kind: 'label-line-end', base: 'line', piece: '10:42', delta: 0.4, edge: 0 }, true],
+  ['聊天列:未讀數掉到頭像線', { kind: 'description-line-end', base: 'line', piece: '3', delta: -11, edge: 0 }, false],
+  ['行尾沒有貼到那一行最右邊', { kind: 'label-line-end', base: 'line', piece: '10:42', delta: 0, edge: 24 }, false],
+  ['名字後面緊接名字', { kind: 'label-end', base: 'line', piece: '外部', delta: 0, gap: 8 }, true],
+  ['名字後面被推到最右邊', { kind: 'label-end', base: 'line', piece: '外部', delta: 0, gap: 96 }, false],
+  ['大頭像列同時有行尾與列尾', { kind: 'row-end', base: 'prefix-block', piece: '×', delta: 0, clash: true }, false],
+]
+
+async function runSlots(page, sv, sabotage) {
+  const rows = []
+  const instrument = []
+  let skipped = 0
+  for (const density of DENSITIES) for (const t of S_TARGETS) {
+    if (sabotage === 'inject-row-end' && !t.injectRowEnd) continue
+    const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.id)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
+    let res
+    try {
+      res = await openStory(page, url, {
+        settleFrames: 10,
+        notFound: sv.notFound,
+        waitFor: ([sel]) => !!document.querySelector(sel),
+        waitForArg: t.waitFor,
+        probe: measureSlots,
+        probeArg: { sabotage, scope: t.scope ?? null, threshold: PREFIX_THRESHOLD_PX },
+      })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrument.push(`${t.id}(${density}):${error.message}`)
+      continue
+    }
+    const m = res.probe
+    skipped += m.skipped
+    if (m.density !== density) instrument.push(`${t.id}:密度沒有套上(要 ${density},讀回 ${m.density})`)
+    for (const e of m.errors) instrument.push(`${t.id}(${density}):${e}`)
+    const where = `密度=${density === 'md' ? '標準' : '寬鬆'} @ ${t.id.replace('design-system-', '')}`
+    for (const [kind, min] of Object.entries(t.min)) {
+      const n = m.out.filter((p) => p.kind === kind).length
+      if (n < min) instrument.push(`${t.id}(${density}):${S_KIND_NAME[kind]} 只量到 ${n} 個(下限 ${min})`)
+    }
+    if (t.minTwoLine && m.out.filter((p) => p.kind === 'row-end' && p.twoLine).length < t.minTwoLine) {
+      instrument.push(`${t.id}(${density}):沒有「說明兩行以上、又有列尾」的列(下限 ${t.minTwoLine})—— 少了它分不出「跟前綴」與「整列置中」`)
+    }
+    if (t.minFirstLine && m.out.filter((p) => p.kind === 'row-end' && p.base === 'first-line').length < t.minFirstLine) {
+      instrument.push(`${t.id}(${density}):沒有「小前綴、列尾在第一行」的列(下限 ${t.minFirstLine})`)
+    }
+    for (const p of m.out) {
+      const j = judgeSlot(p)
+      rows.push({ ...p, ok: j.ok, why: j.why, target: t.id, label: `「${p.text}」${where}` })
+    }
+    // 同一份清單裡每一列的行尾右緣同一個 x
+    if (m.ragged > S_EDGE_TOL) rows.push({ kind: 'label-line-end', base: 'line', text: '(整份清單)', piece: '右緣', delta: 0, ok: false, why: `同一份清單的行尾右緣最多差 ${m.ragged}px,應對成一直線`, target: t.id, label: `(整份清單)${where}` })
   }
   return { rows, instrument, skipped }
 }
@@ -811,6 +1061,10 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/SelectionControl/selection-item.stories.tsx',
   'packages/design-system/src/components/SelectionControl/selection-item.anatomy.stories.tsx',
   'packages/design-system/src/components/Avatar/avatar.tsx',
+  // 位置段另外量的(分享對話框裡的成員清單、名字後面的標籤、行尾的未讀數)
+  'packages/design-system/src/components/Dialog/dialog.tsx',
+  'packages/design-system/src/components/Tag/tag.tsx',
+  'packages/design-system/src/components/Badge/badge.tsx',
 ])
 const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
 process.once('exit', (code) => { if (code && sv.notFound.length) console.error('同源 404:', [...new Set(sv.notFound)].join(', ')) })
@@ -821,7 +1075,8 @@ const finish = async (code) => { await br.close(); await sv.stop(); process.exit
 const base = await runPages(page, sv, null)
 const hBase = await runHorizontal(page, sv, null)
 const pBase = await runPrefix(page, sv, null)
-if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows }, null, 1))
+const sBase = await runSlots(page, sv, null)
+if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows, slots: sBase.rows }, null, 1))
 if (SELFTEST) {
   for (const [name, p, expectOk] of H_JUDGE_TABLE) {
     const j = judgeHorizontal(p)
@@ -832,6 +1087,11 @@ if (SELFTEST) {
     const j = judgePrefix(p)
     if (j.ok === expectOk) console.log(`✓ 對照組 (g):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
     else problems.push(`對照組 (g):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
+  }
+  for (const [name, p, expectOk] of S_JUDGE_TABLE) {
+    const j = judgeSlot(p)
+    if (j.ok === expectOk) console.log(`✓ 對照組 (i):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
+    else problems.push(`對照組 (i):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
   }
 }
 if (!SELFTEST) {
@@ -846,9 +1106,13 @@ if (!SELFTEST) {
   if (pBase.skipped) console.log(`  [前綴] label 換成兩行以上的列不量(公式只算一行 label):${pBase.skipped} 列`)
   const pBad = pBase.rows.filter((r) => !r.ok)
   if (pBad.length) problems.push(`${pBad.length} 處列首頭像沒有照 24px 閾值對齊(> 24px + 說明 → 文字塊中心;其餘 → 第一行):\n    ${pBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+  for (const r of sBase.rows) console.log(`${r.ok ? '✓' : '✗'} [位置] ${r.label}:${r.why}`)
+  if (sBase.skipped) console.log(`  [位置] label 換成兩行以上的列不量列尾(公式只算一行 label):${sBase.skipped} 列`)
+  const sBad = sBase.rows.filter((r) => !r.ok)
+  if (sBad.length) problems.push(`${sBad.length} 處沒有照「列後面的東西:三個位置」(名字後面 / 行尾對自己那一行,列尾跟前綴同一條線,大前綴 + 說明的列兩者擇一):\n    ${sBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 }
-if (base.instrument.length || hBase.instrument.length || pBase.instrument.length) {
-  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument].join('\n  ')}`)
+if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length) {
+  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument].join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
@@ -895,6 +1159,36 @@ if (SELFTEST) {
   } else {
     problems.push(`對照組 (h) 沒有讓每一個 block 列紅在預期方向(${pRun.rows.length} 處,基準 ${pBase.rows.length},block ${pBlocks})—— 量具無效;不符的:${pOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
+  // 位置段:前提 = 未破壞的頁面全綠;五個頁面對照組各自讓指定的那幾處紅、其餘照綠
+  const sBaseBad = sBase.rows.filter((r) => !r.ok)
+  if (sBaseBad.length) problems.push(`前提不成立(位置段):未破壞的頁面就有 ${sBaseBad.length} 處不符(${sBaseBad[0].label}:${sBaseBad[0].why})`)
+  const show = (rows) => rows.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')
+  const same = (run) => run.rows.length === sBase.rows.length && run.rows.every((r, i) => r.label === sBase.rows[i].label && r.kind === sBase.rows[i].kind)
+  const slotControl = async (tag, name, sabotage, expectRed, minRed) => {
+    const run = await runSlots(page, sv, sabotage)
+    if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 ${tag}):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
+    if (!same(run)) { problems.push(`對照組 (${tag}) 量到的東西與基準對不上(${run.rows.length} 處,基準 ${sBase.rows.length})—— 量具無效`); return }
+    const off = run.rows.filter((r, i) => { const want = expectRed(sBase.rows[i], r); return want === null ? false : want ? r.ok || !want(r) : !r.ok })
+    const red = run.rows.filter((r) => !r.ok)
+    if (off.length === 0 && red.length >= minRed) console.log(`✓ 對照組 (${tag})「${name}」→ ${red.length} / ${run.rows.length} 處紅、其餘照綠(例:${red[0].label}:${red[0].why})`)
+    else problems.push(`對照組 (${tag})「${name}」沒有讓指定的那幾處紅(紅 ${red.length},至少要 ${minRed})—— 量具無效;不符的:${show(off)}`)
+  }
+  // expectRed(基準那一處, 破壞後那一處) → 函式(要紅,且位移方向 / 大小符合)| false(要綠)| null(不管)
+  await slotControl('j', '列尾打回一行高(修前的 h-[1lh])', 'row-end-one-line',
+    (b) => (b.kind === 'row-end' && b.base === 'prefix-block' ? (r) => r.delta <= -5 : false), 2)
+  await slotControl('k', '列尾改成整列置中', 'row-end-row-center',
+    (b) => (b.kind === 'row-end' && b.twoLine ? (r) => r.delta >= 5 : false), 2)
+  await slotControl('l', '每一樣東西下移 3px', 'shift-3',
+    (b) => (r) => Math.abs(r.delta - b.delta - 3) <= 0.25, sBase.rows.length)
+  await slotControl('m', '名字後面推到那一行最右邊', 'label-end-far',
+    (b) => (b.kind === 'label-end' ? (r) => r.gap > S_LABEL_GAP + S_EDGE_TOL : false), 2)
+  // (n) 只跑有行尾的大頭像列那一則:塞一顆列尾 → 多出來的每一顆列尾都紅在「擇一」,原有的行尾 / 名字後面照綠
+  const nRun = await runSlots(page, sv, 'inject-row-end')
+  if (nRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 n):\n  ${nRun.instrument.join('\n  ')}`); await finish(1) }
+  const injected = nRun.rows.filter((r) => r.kind === 'row-end')
+  const nOff = nRun.rows.filter((r) => (r.kind === 'row-end' ? r.ok || !r.clash : !r.ok))
+  if (injected.length >= 8 && nOff.length === 0) console.log(`✓ 對照組 (n)「在有行尾的大頭像列塞一顆列尾」→ 塞進去的 ${injected.length} 顆全紅在擇一、原有的 ${nRun.rows.length - injected.length} 處照綠(例:${injected[0].label}:${injected[0].why})`)
+  else problems.push(`對照組 (n) 沒有讓塞進去的列尾紅在擇一(塞進去量到 ${injected.length} 顆,至少要 8)—— 量具無效;不符的:${show(nOff)}`)
 }
 if (problems.length) {
   console.log(`\n✗ ${SELFTEST ? 'selftest' : '列上圖示對齊第一行文字'}:\n  ${problems.join('\n  ')}`)
@@ -902,8 +1196,9 @@ if (problems.length) {
 }
 console.log(SELFTEST
   ? '\n✓ selftest:判定表、群組動作打回舊寫法、控件整體下移 3px(含停在四分之一圈的轉圈)、Notice 打回置中、水平段判定表與「右端後綴打回修前」、'
-    + '前綴段判定表與「大頭像前綴槽打回一行高」各自讓閘紅 —— 量具會紅'
+    + '前綴段判定表與「大頭像前綴槽打回一行高」、位置段判定表與「列尾打回一行高 / 列尾整列置中 / 下移 3px / 名字後面推到最右 / 塞一顆列尾」各自讓閘紅 —— 量具會紅'
   : `\n✅ 列上圖示對齊第一行文字:${TARGETS.length} 則 story × ${THEMES.length * DENSITIES.length} 種主題 / 密度,共 ${base.rows.length} 處全部 ≤ ${TOL}px;`
     + `右端後綴與內容的最小距離 = 列的右內距、欄位箭頭 = ${FIELD_GAP}:${H_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${hBase.rows.length} 處;`
-    + `列首頭像照 24px 閾值(> ${PREFIX_THRESHOLD_PX}px + 說明 → 文字塊中心,其餘 → 第一行):${P_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${pBase.rows.length} 處全部 ≤ ${P_TOL}px`)
+    + `列首頭像照 24px 閾值(> ${PREFIX_THRESHOLD_PX}px + 說明 → 文字塊中心,其餘 → 第一行):${P_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${pBase.rows.length} 處全部 ≤ ${P_TOL}px;`
+    + `列後面的三個位置(名字後面 / 行尾對自己那一行、列尾跟前綴同一條線、大前綴 + 說明的列兩者擇一):${S_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${sBase.rows.length} 處全部 ≤ ${S_TOL}px`)
 await finish(0)

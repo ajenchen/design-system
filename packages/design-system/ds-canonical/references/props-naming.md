@@ -152,6 +152,17 @@ DataTable 依列取值的參數一律 `get` + `Row` + 取的東西,收 `row: TDa
 | `DocumentTheme`(型別 `'light' \| 'dark'`) | 同上 | Mantine `MantineColorScheme = 'light' \| 'dark' \| 'auto'`(同上 commit `packages/@mantine/core/src/core/MantineProvider/theme.types.ts` L135);next-themes 主題名是任意字串、預設 `['light', 'dark']`(同上 commit `next-themes/src/index.tsx` L23)—— DS 的「跟著系統」由產品算成 light / dark 再傳進來,所以不收第三個值 | 否 | 新增 |
 | Storybook `parameters.themes.disable`(`@qijenchen/storybook-config`:範例自己管主題,共用 decorator 不寫主題、管理介面工具列的「主題」在這則範例上不出現) | 同檔已在用 Storybook 的「`<功能>: { disable: true }`」形狀:`backgrounds: { disable: true }`(`packages/storybook-config/preview.tsx` sharedParameters) | Storybook addon-themes `themes?: { disable?: boolean; themeOverride?: string }`「Remove the addon panel and disable the addon's behavior」(https://github.com/storybookjs/storybook/blob/deb929b1e1a943a37da82946fa11b42b983d704e/code/addons/themes/src/types.ts L12-L17),它的全域鍵同樣叫 `theme`(同目錄 constants.ts L3-L5 `PARAM_KEY = 'themes'`、`GLOBAL_KEY = 'theme'`);`disable` 時它的工具列按鈕不畫(同目錄 theme-switcher.tsx L69-L71 `if (disable) { return null; }`),它自己的 decorator 不讀 `disable`、照樣寫屬性(同目錄 decorators/data-attribute.decorator.tsx L26-L37);本 DS 兩半都照全句:工具列「主題」不畫(`packages/storybook-config/addons/ds-devmode/ThemeTool.tsx`),共用 decorator 也不寫主題。同檔的 `backgrounds: { disable: true }` 在 Storybook 10 同樣是工具列按鈕不畫(`storybook/dist/core-server/presets/common-manager.js` `BackgroundTool` 的 `if (disable) return null`) | 否(DS 沒有別的 `themes` 參數) | 新增 |
 
+## 列後面的位置(2026-12-09 登記,0.1.0-beta.162)
+
+規則住 `../../src/patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」(名字後面 / 行尾 / 列尾各放什麼、對齊哪裡、哪兩個不能同時出現),這裡只記名字。名字的形狀 =「哪一行(`label` / `description`)」+「那一行的哪裡(緊接在字後面 = `End`;那一行的最右邊 = `LineEnd`)」+ DS 既有的 `Content`(傳 ReactNode 的內容插槽,同 `endContent`)。
+
+| 名字 | (1) DS 既有詞彙 | (2) 世界級 | (3) DS 別處 | 結論 |
+|---|---|---|---|---|
+| `ItemContent` 的 `labelEndContent`(名字後面:緊接名字、名字太長時名字先截斷) | `label*` 部位前綴(同檔 `labelTruncate` / `labelClassName`)+ `endContent`(上方「`prefix` / `suffix` canonical」表的 trailing slot 名) | Fluent 2 web TreeItemLayout 的 `iconAfter`(緊接在主內容後面)與 `aside`(尾端)分開命名;Primer ActionList 的說明預設緊接在字後面(兩家的原文與一手出處住該規格「世界級對照」)—— 「字後面」與「尾端」是兩個名字,DS 用 `End` / `LineEnd` | 沒取 `labelSuffix`:`suffix` 當內容插槽名在上表禁用;沒取 `labelMeta` / `labelBadge`:名字不該限定放什麼(產品決定放標籤、圖示或狀態字) | 新增 |
+| `ItemContent` 的 `labelLineEndContent`(第一行行尾)、`descriptionLineEndContent`(第二行行尾) | `label*` / `description*` 部位前綴 + `endContent`;`Line` = 那一行(同檔 `descriptionWrap` 的「行」) | Fluent 2 iOS TableViewCell 的 title / subtitle / footer 各有一個 trailing accessory;Fluent Northstar ListItem `headerMedia`(第一行尾)/ `contentMedia`(第二行尾);一手出處同上 | 沒取 `meta` / `aside` / `timestamp`:同上,不限定內容;沒取 `headerMedia`:DS 的第一行叫 `label` 不叫 header | 新增 |
+| `ItemContent` 的 `rowPaddingEnd`(列的右內距,CSS 長度字串;這一列沒有列尾、行尾就是最右端時傳,行尾單一顆按鈕 / 圖示 / 純文字的補距照同檔「列的右端後綴與內容的最小距離」) | `Row`(`rowEndSuffixStyle` / `ROW_END_FOLLOW_PREFIX`)+ `PaddingEnd`(邏輯方向,同 Tailwind `pe-*`) | CSS 邏輯屬性 `padding-inline-end`、Tailwind `pe-*`:結尾方向的內距都叫 padding end | 沒取 `px`:只管結尾那一邊;沒收數字:列的內距常是 `var(--item-px)` 這類 token | 新增 |
+| `data-item-slot`(`label-end` / `label-line-end` / `description-line-end` / `row-end`)、`data-prefix-align="block"`(DOM 記號,不是 props) | `data-item-desc`(同檔既有記號)、`ItemPrefix` 的 `align="block"` | — | 給列尾的兄弟選擇器與量測閘認位置用;產品不讀、不寫 | 新增 |
+
 ## 相容政策(改名 / 移除;2026-11-15,唯一住處)
 
 **依據**(user 2026-11-15 原話,逐字):

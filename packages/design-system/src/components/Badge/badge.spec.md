@@ -298,6 +298,7 @@ Tab / Menu item / Section title 旁邊顯示計數。
 - **語意**：label + 計數，一體展示
 - **實作**：不用 absolute，`gap` 控制間距
 - **常見錯誤**：把 inline 場景的 badge 做成 overlay，label 和 badge 視覺斷開
+- **放在清單列 / 選單項裡**：緊跟名字、放那一行的最右邊、還是整列的最右邊,照 `../../patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」(每一列都有、要上下比較的計數 → 行尾,右緣對齊;本段的緊跟寫法只用在分頁、區段標題這類單一標籤)
 
 ### 3. Standalone（獨立狀態指示）
 

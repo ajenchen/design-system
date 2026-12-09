@@ -84,11 +84,11 @@ const BLOCK_ALIGN: Record<SizeKey, 'block-reading' | 'block-reading-lg'> = {
 
 // ── Selection Item ──────────────────────────────────────────────────────────
 // 通用 item 行：control + 可選 prefix(icon/avatar) + label + description。
-// control 永遠包在 h-[1lh] 容器內,對齊第一行 label。
-// prefix 走 24px 閾值規則,各自獨立對齊。
+// prefix 走 24px 閾值規則;control 跟 prefix 同一條線(小 prefix / 沒有 prefix → 第一行;大頭像 + 說明 → 一起對文字塊中心)。
+// 規則:item-anatomy.spec.md「SelectionItem:Control 跟 Prefix 同高度」(2026-12-09 前這兩行寫「control 永遠對第一行、各自獨立」,與下方實作相反)。
 
 export interface SelectionItemProps extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof selectionItemStyles> {
-  /** Checkbox 或 RadioGroupItem 元素(永遠存在,永遠 inline 對齊) */
+  /** Checkbox 或 RadioGroupItem 元素(永遠存在;上下跟 prefix 同一條線) */
   control: React.ReactNode
   /** Label 文字 */
   label: React.ReactNode

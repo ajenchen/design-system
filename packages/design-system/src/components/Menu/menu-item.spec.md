@@ -107,25 +107,19 @@ description 降一級：sm/md 的 label 14px → description 12px；lg 的 label
 
 ---
 
-## Suffix 對齊(實作限制)
+## 後綴的位置與對齊(`tag` / `endContent` / 開關)
 
-依 `item-anatomy.spec.md` 的對齊規則,suffix 應該套用 24px 閾值公式(跟 prefix 同公式但獨立判斷)。但 **MenuItem 的實作把 suffix 寫死成 `h-[1lh]` inline 對齊**——只支援 ≤24px 的小 suffix(Tag、ChevronRight、Badge、計數)。
+規則只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」;MenuItem 的參數對到的位置:
 
-### 為什麼 hardcode
+| 參數 | 位置 | 對齊 |
+|---|---|---|
+| `tag` | 第一行行尾 | 第一行 |
+| `endContent`、`switchIndicator` | 列尾 | 跟前綴同一條線:一般的列(圖示 / 小頭像 / 沒有說明)= 第一行;大頭像 + 說明 = 頭像那條線 |
 
-選單選項的 suffix 99% 是小元素,不會超過 24px。為了避免每個 consumer 都要思考 suffix 對齊規則,MenuItem 直接套用最常見的 inline 對齊。
-
-### 限制
-
-如果你要塞大塊 suffix(thumbnail 40px、stacked badge、multi-line text),**MenuItem 會把它對齊到 label 第一行而不是文字塊中心**,視覺上會跟它修飾的對象失聯。
-
-### 解法
-
-需要大塊 suffix 的場景應該:
-
-1. **重新評估這個東西是不是 menu item**——如果 suffix 是大塊內容,可能是閱讀式列(DS 不另做 ListItem 元件,以 slot 零件組,見 item-anatomy.spec.md 判斷流程「閱讀式」那一支)而非 menu item
-2. **包一個 wrapper 元件**——consumer 自己組合 prefix + content + 大塊 suffix,套用 item-anatomy.spec.md 的完整 4-slot 規則
-3. 不要 hack `endContent` 塞大東西進去——layout 會壞
+- 大頭像 + 說明的列同時有 `tag` 與列尾內容時,`tag` 併進列尾那一組(同一條線),不會出現兩種高度。
+- 名字後面、第二行行尾:MenuItem 尚未提供(同上規格「怎麼寫」)。
+- 後綴放的東西 ≤ 24px 高(Tag、箭頭、Badge、計數、快捷鍵、開關)。比 24 高的東西(縮圖、疊起來的 badge、多行字)沒有位置可放:不要塞進 `endContent`;那種列多半是閱讀式列,以 slot 零件組(item-anatomy.spec.md 判斷流程「閱讀式」那一支)。
+- 2026-12-09 前本段標題是「Suffix 對齊(實作限制)」,寫「後綴寫死一行高、對第一行」;大頭像 + 說明 + 列尾內容的列,列尾由第一行改跟頭像(DS 內沒有這種列的範例,畫面不變)。
 
 ---
 
@@ -269,7 +263,7 @@ disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`�
 
 - 把 `<MenuItem>` 當選單項、卻不放在選單外層裡 → ❌(失去外層選單的無障礙 / 鍵盤 / 焦點管理);產品自己的可點列經子路徑包成自己的元件後可用(見「何時用 / 何時不用」表那一列,BL-079)
 - 單選選中要加 ✓ 勾號 → ❌,DS 用 `bg-neutral-selected` 高亮(勾號影響 prefix 對齊,見「選中指示器」)
-- suffix 可塞大塊內容 → ❌,實作寫死 inline 對齊只支援 ≤24px(見「Suffix 對齊(實作限制)」)
+- suffix 可塞大塊內容 → ❌,後綴只放 ≤24px 高的東西(見「後綴的位置與對齊」)
 
 ---
 

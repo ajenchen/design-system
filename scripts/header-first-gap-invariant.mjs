@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:ea537b78f217
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:4e8c0bcf2b01
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:4e8c0bcf2b01
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:bb69ed9100dd
  * @gate-contract
  *   保證: layoutSpace.spec.md 規則 2「標頭 → 第一個東西」依第一個東西的角色決定距離 ——
  *         bounded region(有框的表格 / 卡 / 面板)= loose、unbounded region(自帶 py 的清單 / nav)= 0、element(標題 / 文字 / 欄位 / 按鈕 / 工具列)= tight。
@@ -27,6 +28,9 @@
  *       取代第六輪決策卡 C22 選項 A(AI 撰寫、意見欄空白)的「狀態置中」;empty.spec.md「整頁狀態」第 4 點):另驗頁面上看得見的 h1 只有一個、在主內容區裡、
  *       字 = 狀態標題,主內容區裡看得到那顆動作鈕 —— 少了任一樣紅(CASES fullPage)。這兩則沒有本頁標頭,標頭 = 全域標頭,用 CASES body 指名主內容區。
  *       量的當下第一個內容所在的捲動區沒有捲在最上面(捲回頂端後讀回的捲動位置不是 0)→ 儀器失效,那一格不再往下判 —— 不拿被捲走的距離指控產品(見量法)。
+ *       空狀態上方是別的內容的格(BELOW_CONTENT_CASES,2026-12-09 加;empty.spec.md「垂直定位」判準:空狀態那一塊有一邊是別的內容 → 無框 → 靠上):
+ *       上方那個內容的底 → 空狀態內容的頂、空狀態內容的底 → 空狀態外框的底,兩段都 = 2 × `--layout-space-bottom`(差 > 0.5px → 紅;在剩下的高度裡置中時訊息點名);
+ *       上方找不到登記的那個內容 → 儀器失效。目前一格:分享對話框裡邀請欄下面的成員清單清空。量法、對照組見檔內「空狀態上方是別的內容」段。
  *       歷史紅燈(c2fc683d 建置實測):Sidebar「混合內容」資料夾 → 檔案表格、檔案 → 版本紀錄表格,第一個是有框的 DataTable
  *       (bounded),頂距卻是 tight(md 12 / lg 16)—— 抄旁邊 TableSection(第一個是區段標題 = element = tight)沒照角色重推。
  *       2026-11-11 起主區只有一張表格的頁不再放區段標題(app-shell.spec.md「Main 內塞什麼」,user 2026-11-11 留言):Sidebar Dashboard(2026-11-15 起叫 Due soon)/ 專案、
@@ -687,7 +691,7 @@ export async function measureCase(page, origin, c, density) {
   return opened ?? probeCase(page, c)
 }
 
-const freshSources = () => [...new Set(CASES.map(srcFile))].concat(['packages/design-system/src/tokens/layoutSpace/layoutSpace.css', 'packages/design-system/src/components/DataTable/data-table.tsx', 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx'])
+const freshSources = () => [...new Set([...CASES, ...BELOW_CONTENT_CASES].map(srcFile))].concat(['packages/design-system/src/components/Empty/empty.tsx', 'packages/design-system/src/components/Dialog/dialog.tsx', 'packages/design-system/src/tokens/layoutSpace/layoutSpace.css', 'packages/design-system/src/components/DataTable/data-table.tsx', 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx'])
 
 /** --selftest (c) 試的視窗高(本閘正式量用 900):由高到矮,第一個讓對話真的捲得動的就用。2026-11-13 實測:第一則是我方氣泡那則 ≤ 600 就溢出、第一則是代理文字那則要 ≤ 300。 */
 const OVERFLOW_HEIGHTS = [300, 240, 200, 160]
@@ -874,6 +878,147 @@ async function selftestFullPage() {
   return ok
 }
 
+// ══ 空狀態上方是別的內容(2026-12-09;empty.spec.md「垂直定位」判準)══
+// 保證:空狀態取代的那一塊,上緣是別的內容(不是容器自己的邊)→ 算無框 → 靠上:上方那個內容的底 → 空狀態內容的頂 = 2 × `--layout-space-bottom`,
+//       空狀態內容的底 → 空狀態外框的底也是 2 × bottom(上下各一段,由 Empty placement="page" 給);不置中。
+// 與 CASES 分開:CASES 量「標頭底 → 第一個東西」,這裡的基準是空狀態上方那個內容的底(例:邀請欄),姊妹閘(左右 / 底)不讀這一份。
+// 出處:user 2026-12-09 定判準(原話逐字住 empty.spec.md「垂直定位」);修前規格只看「容器有沒有外框」,對話框有框 → 會被讀成置中,
+//       清單清空後空狀態掛在邀請欄與頁尾的正中、看起來偏下,沒有任何閘量這個形狀。
+// 量法(幾何):空狀態 = empty 選擇器;上方的內容 = 它前面最近一個看得見的兄弟(裡面要找得到 aboveHas,認得出是登記的那一塊);
+//   空狀態內容的頂 / 底 = 它看得見的子元素的最高頂 / 最低底(Empty 自己的上下內距是間距,不算內容);bottom 從空狀態本身讀。
+// 對照組(--selftest e):判定表;頁面上把空狀態改成「撐滿剩下的高、垂直置中、上下內距 0」(= 讀成有框的寫法)→ 紅「置中」;
+//   在空狀態上面再疊一段清單間距 → 紅;拿掉上方的內容 → 儀器失效(不是這一格要量的形狀);還原 → 綠。
+export const BELOW_CONTENT_CASES = [
+  { id: 'dialog-list-emptied-below-invite', story: 'design-system-patterns-item-anatomy--row-removal-focus-empty', empty: '[role="dialog"] [data-empty]', aboveHas: 'input[type="email"]', aboveName: '邀請欄',
+    src: `${DS}patterns/element-anatomy/item-anatomy.stories.tsx#ShareMembersDialog`, label: '分享對話框:邀請欄下面的成員清單清空 → 空狀態靠上(邀請欄底 → 空狀態頂 = 2 × bottom),不置中' },
+]
+
+/** 頁面端:量空狀態與它上方那個內容的距離。 */
+function probeBelowContent({ empty, aboveHas }) {
+  const r1 = (n) => Math.round(n * 10) / 10
+  const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && !el.matches('.sr-only, [hidden]') }
+  const E = [...document.querySelectorAll(empty)].find(vis)
+  if (!E) return { err: `找不到看得見的空狀態(${empty})` }
+  let above = E.previousElementSibling
+  while (above && !vis(above)) above = above.previousElementSibling
+  const kids = [...E.children].filter(vis)
+  if (!kids.length) return { err: '空狀態裡沒有看得見的內容' }
+  const top = Math.min(...kids.map((k) => k.getBoundingClientRect().top))
+  const bottom = Math.max(...kids.map((k) => k.getBoundingClientRect().bottom))
+  const er = E.getBoundingClientRect()
+  // 可用範圍的底 = 空狀態所在那一層的內容框底(置中時上下兩段會相等,訊息拿來點名)
+  const host = E.parentElement
+  const hs = getComputedStyle(host)
+  const hostBottom = host.getBoundingClientRect().bottom - (parseFloat(hs.paddingBottom) || 0) - (parseFloat(hs.borderBottomWidth) || 0)
+  return {
+    hasAbove: !!above,
+    aboveIsRegistered: !!above && (above.matches(aboveHas) || !!above.querySelector(aboveHas)),
+    gap: above ? r1(top - above.getBoundingClientRect().bottom) : NaN,
+    below: r1(er.bottom - bottom),
+    after: r1(hostBottom - bottom),
+    bottom: parseFloat(getComputedStyle(E).getPropertyValue('--layout-space-bottom')),
+    density: document.documentElement.dataset.density ?? null,
+  }
+}
+
+/** 判定(純函式):rows = [{ id, density, aboveName, hasAbove, aboveIsRegistered, gap, below, after, bottom, err }] → 失敗訊息。 */
+export function judgeBelowContent(rows) {
+  const failures = []
+  for (const r of rows) {
+    const where = `${r.id} @${r.density}`
+    if (r.err) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} ${r.err}`); continue }
+    if (!r.hasAbove || !r.aboveIsRegistered) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 空狀態上方找不到登記的那個內容(${r.aboveName})—— 範例換了形狀,這一格量的是「上方還有別的內容」`); continue }
+    if (r.pageDensity !== r.density) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 密度沒套上(要 ${r.density},讀回 ${r.pageDensity})`); continue }
+    if (!(r.bottom > 0)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 讀不到 --layout-space-bottom`); continue }
+    if (![r.gap, r.below, r.after].every(Number.isFinite)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 距離沒量到(${r.gap} / ${r.below} / ${r.after})`); continue }
+    const want = 2 * r.bottom
+    const rule = 'empty.spec.md「垂直定位」:空狀態那一塊有一邊是別的內容 → 無框 → 靠上、上下各 2 × bottom,寫法 <Empty placement="page">'
+    if (Math.abs(r.gap - want) > TOL) {
+      const centered = Math.abs(r.gap - r.after) <= TOL
+      failures.push(`${where} ${r.aboveName}底 → 空狀態頂 = ${r.gap}px,應 ${want}(${rule})${centered ? ` —— 現在是在剩下的高度裡置中(上下各 ${r.gap}):上緣是${r.aboveName}、不是框,置中會被看成偏下` : ''}`)
+    } else if (Math.abs(r.below - want) > TOL) {
+      failures.push(`${where} 空狀態內容底 → 空狀態外框底 = ${r.below}px,應 ${want}(${rule})`)
+    }
+  }
+  return failures
+}
+
+async function measureBelowContent(page, origin, c, density) {
+  const url = `${origin}/iframe.html?id=${encodeURIComponent(c.story)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
+  await openStory(page, url, { waitFor: c.empty, label: c.story })
+  await page.mouse.move(0, 0)
+  try { await page.waitForFunction(noRunningAnimation, null, { timeout: 10_000 }) } catch { return { id: c.id, density, aboveName: c.aboveName, err: '10 秒內動畫沒跑完' } }
+  return probeBelowContentRow(page, c, density)
+}
+async function probeBelowContentRow(page, c, density) {
+  const r = await page.evaluate(probeBelowContent, { empty: c.empty, aboveHas: c.aboveHas })
+  const { density: pageDensity, ...rest } = r
+  return { id: c.id, density, aboveName: c.aboveName, pageDensity, ...rest }
+}
+
+function selftestBelowContentTable() {
+  let ok = true
+  const expect = (cond, msg) => { if (!cond) { console.error(`✗ selftest (e):${msg}`); ok = false } }
+  const row = (over) => ({ id: 'x', density: 'md', pageDensity: 'md', aboveName: '邀請欄', hasAbove: true, aboveIsRegistered: true, gap: 96, below: 96, after: 420, bottom: 48, ...over })
+  expect(judgeBelowContent([row({})]).length === 0, '靠上、上下各 96 應綠')
+  expect(judgeBelowContent([row({ gap: 258, below: 0, after: 258 })]).some((s) => s.includes('置中') && !s.includes(INSTRUMENT_FAIL_MARKER)), '在剩下的高度裡置中(上下各 258)應紅並點名置中')
+  expect(judgeBelowContent([row({ gap: 108 })]).some((s) => s.includes('應 96') && !s.includes('置中')), '上面多疊一段清單間距(108)應紅')
+  expect(judgeBelowContent([row({ gap: 0, below: 0 })]).some((s) => s.includes('應 96')), '沒傳 placement(上下 0)應紅')
+  expect(judgeBelowContent([row({ below: 48 })]).some((s) => s.includes('外框底')), '下面那一段只有 48 應紅')
+  expect(judgeBelowContent([row({ hasAbove: false })]).every((s) => s.includes(INSTRUMENT_FAIL_MARKER)) && judgeBelowContent([row({ hasAbove: false })]).length === 1, '上方沒有內容應判儀器失效')
+  expect(judgeBelowContent([row({ aboveIsRegistered: false })]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER)), '上方不是登記的那一塊應判儀器失效')
+  expect(judgeBelowContent([row({ bottom: NaN })]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('--layout-space-bottom')), 'bottom 讀不到應判儀器失效')
+  expect(judgeBelowContent([row({ pageDensity: 'lg' })]).some((s) => s.includes('密度沒套上')), '密度沒套上應判儀器失效')
+  expect(judgeBelowContent([{ id: 'x', density: 'md', aboveName: '邀請欄', err: '找不到' }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER)), '沒量到應判儀器失效')
+  expect(BELOW_CONTENT_CASES.length >= 1 && BELOW_CONTENT_CASES.every((c) => c.empty && c.aboveHas && c.aboveName && c.src), '每一格都要登記 empty / aboveHas / aboveName / src')
+  return ok
+}
+
+async function selftestBelowContent() {
+  if (!staticArg) requireFreshStorybookBuild(STATIC, freshSources())
+  const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
+  const browser = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
+  if (!browser) { await server.stop(); return true }
+  let ok = true
+  const expect = (cond, msg) => { if (!cond) { console.error(`✗ selftest (e):${msg}`); ok = false } }
+  const plain = (list) => JSON.stringify(list).replaceAll(INSTRUMENT_FAIL_MARKER, '儀器失效')
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    for (const c of BELOW_CONTENT_CASES) for (const density of DENSITIES) {
+      const where = `${c.id} @${density}`
+      const first = await measureBelowContent(page, server.origin, c, density)
+      const now = judgeBelowContent([first])
+      expect(now.length === 0, `${where} 現況應綠,實得 ${plain(now)}`)
+      const again = async () => judgeBelowContent([await probeBelowContentRow(page, c, density)])
+      const style = async (css) => { await page.addStyleTag({ content: css }).then((h) => h.evaluate((el) => el.setAttribute('data-selftest-e', ''))) }
+      const clear = () => page.evaluate(() => document.querySelectorAll('[data-selftest-e]').forEach((el) => el.remove()))
+      // ① 讀成有框的寫法:空狀態撐滿剩下的高、垂直置中、上下內距 0
+      await style(`:has(> ${c.empty}) { display: flex !important; flex-direction: column !important } ${c.empty} { flex: 1 1 0% !important; justify-content: center !important; padding-top: 0 !important; padding-bottom: 0 !important }`)
+      const centered = await again()
+      expect(centered.length === 1 && centered[0].includes('置中') && !centered[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 改成置中應紅並點名置中,實得 ${plain(centered)}`)
+      await clear()
+      // ② 上面再疊一段清單間距
+      await style(`${c.empty} { margin-top: 12px !important }`)
+      const stacked = await again()
+      expect(stacked.length === 1 && stacked[0].includes('應 ') && !stacked[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 上面多疊 12px 應紅,實得 ${plain(stacked)}`)
+      await clear()
+      // ③ 拿掉上方的內容 → 不是這一格要量的形狀 → 儀器失效
+      await page.evaluate((sel) => { const E = document.querySelector(sel); for (let s = E.previousElementSibling; s; s = s.previousElementSibling) { s.setAttribute('data-selftest-hidden', s.style.display); s.style.display = 'none' } }, c.empty)
+      const gone = await again()
+      expect(gone.length === 1 && gone[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 拿掉上方的內容應判儀器失效,實得 ${plain(gone)}`)
+      await page.evaluate(() => document.querySelectorAll('[data-selftest-hidden]').forEach((s) => { s.style.display = s.getAttribute('data-selftest-hidden'); s.removeAttribute('data-selftest-hidden') }))
+      const restored = await again()
+      expect(restored.length === 0, `${where} 還原後應綠,實得 ${plain(restored)}`)
+      console.log(`  (e) ${where}:現況綠(${c.aboveName}底 → 空狀態頂 ${first.gap} / 內容底 → 外框底 ${first.below} / 內容底 → 可用範圍底 ${first.after})/ 改成置中紅 / 多疊 12px 紅 / 拿掉上方內容儀器失效 / 還原綠`)
+    }
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError)) throw error
+    console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`); ok = false
+  } finally { await browser.close(); await server.stop() }
+  console.log(ok ? '✅ header-first-gap selftest (e) 空狀態上方是別的內容 PASS' : '❌ header-first-gap selftest (e) 空狀態上方是別的內容 FAIL')
+  return ok
+}
+
 async function measure() {
   if (!staticArg) requireFreshStorybookBuild(STATIC, freshSources())
   const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
@@ -883,7 +1028,9 @@ async function measure() {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     const rows = []
     for (const c of CASES) for (const density of DENSITIES) rows.push({ id: c.id, density, declared: c.role, ...(await measureCase(page, server.origin, c, density)) })
-    return rows
+    const below = []
+    for (const c of BELOW_CONTENT_CASES) for (const density of DENSITIES) below.push(await measureBelowContent(page, server.origin, c, density))
+    return { rows, below }
   } finally { await browser.close(); await server.stop() }
 }
 
@@ -892,16 +1039,20 @@ if (isMain) {
   if (process.argv.includes('--selftest')) {
     // (a)(b) 判定表先過才開瀏覽器:起不了瀏覽器時 launchBrowserOrSkip 以 0 結束(SKIPPED-ENV),不能讓它蓋掉判定表的紅
     if (!selftest()) process.exit(1)
+    if (!selftestBelowContentTable()) process.exit(1)
     const overflowOk = await selftestOverflow()
-    process.exit(overflowOk && (await selftestFullPage()) ? 0 : 1)
+    const fullPageOk = overflowOk && (await selftestFullPage())
+    process.exit(fullPageOk && (await selftestBelowContent()) ? 0 : 1)
   }
   try {
-    const rows = await measure()
-    if (rows === null) process.exit(0) // launchBrowserOrSkip 已印 SKIPPED-ENV / INSTRUMENT-FAIL 判定
+    const measured = await measure()
+    if (measured === null) process.exit(0) // launchBrowserOrSkip 已印 SKIPPED-ENV / INSTRUMENT-FAIL 判定
+    const { rows, below } = measured
     for (const r of rows) console.log(`  ${r.id.padEnd(30)} ${r.density}  ${(r.role ?? '-').padEnd(9)} 距離 ${r.gap ?? '-'}  (loose ${r.loose ?? '-'} / tight ${r.tight ?? '-'})  ${r.first ?? r.err ?? ''}${r.centered ? `  〔置中:標頭底 → 內容頂 ${r.gap} / 內容底 → ${r.afterWhat ?? '下一塊'}頂 ${r.after}(相等 = 在可用範圍正中)〕` : ''}${r.unframed ? `  〔無框:標頭底 → 內容頂 ${r.gap}(應 2 × bottom = ${2 * r.bottom})〕` : ''}${r.topException ? `  〔例外:期望 ${r.topException.want}〕` : ''}${r.scrolledBefore > 0 ? `  〔量之前把${r.scroller ?? '捲動區'}從捲動位置 ${r.scrolledBefore} 捲回頂端,讀回 ${r.scrolled}〕` : ''}`)
-    const failures = judge(rows)
+    for (const r of below) console.log(`  ${r.id.padEnd(30)} ${r.density}  〔空狀態上方是別的內容:${r.aboveName}底 → 空狀態頂 ${r.gap ?? '-'} / 內容底 → 外框底 ${r.below ?? '-'}(都應 = 2 × bottom = ${2 * r.bottom});內容底 → 可用範圍底 ${r.after ?? '-'}〕${r.err ?? ''}`)
+    const failures = [...judge(rows), ...judgeBelowContent(below)]
     if (failures.length) { console.error('❌ header-first-gap FAIL:\n  ' + failures.join('\n  ')); process.exit(1) }
-    console.log(`✅ header-first-gap PASS(${CASES.length} 處 × md / lg:標頭 → 第一個東西依角色 = bounded loose / unbounded 0 / element tight;例外 ${CASES.filter((c) => c.topException).length} 格照登記的 token、置中 ${CASES.filter((c) => c.centered).length} 格在可用範圍正中、無框 ${CASES.filter((c) => c.unframed).length} 格頂距 = 2 × bottom;不在 CASES 的 ${NOT_COVERED.length} 類理由見 NOT_COVERED)`)
+    console.log(`✅ header-first-gap PASS(${CASES.length} 處 × md / lg:標頭 → 第一個東西依角色 = bounded loose / unbounded 0 / element tight;例外 ${CASES.filter((c) => c.topException).length} 格照登記的 token、置中 ${CASES.filter((c) => c.centered).length} 格在可用範圍正中、無框 ${CASES.filter((c) => c.unframed).length} 格頂距 = 2 × bottom;空狀態上方是別的內容 ${BELOW_CONTENT_CASES.length} 格靠上、上下各 2 × bottom;不在 CASES 的 ${NOT_COVERED.length} 類理由見 NOT_COVERED)`)
   } catch (error) {
     if (error instanceof StoryRenderInstrumentError) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`); process.exit(1) }
     throw error
