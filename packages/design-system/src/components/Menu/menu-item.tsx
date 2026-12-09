@@ -32,7 +32,7 @@ import { ICON_SIZE, AVATAR_SIZE, ItemContent, ItemSuffix, type ItemSuffixProps, 
  * ── 後綴的位置（item-anatomy.spec.md「列後面的東西:三個位置」）──
  *   tag                 → 第一行行尾，對第一行
  *   endContent / 開關   → 列尾，跟 prefix 同一條線（同一個 cva、同一條公式）
- *   大頭像 + 說明的列同時有 tag 與列尾內容 → tag 併進列尾那一組，不出現兩種高度
+ *   大頭像 + 說明的列同時有 tag 與 endContent / 開關 → 後者排在第一行行尾、tag 的右邊，這一列不放列尾（「一翻兩瞪眼:這樣東西放哪」第 1 題）
  *
  * ── Size ──
  *   sm / md / lg — 單行高度對齊 field-height token
