@@ -60,6 +60,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from './lib/ci-job-names.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(join(ROOT, 'package.json'))
@@ -708,17 +709,10 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
 // 必過的 Verify(fan-in)跑 `--fan-in`:略過的 job 要嘛在 ci-scope 的略過清單而且真的是 skipped(印「依改動略過:理由」),要嘛就得 success。
 // 全套的保證不靠約定:非草稿 PR / push / 手動 一律全套(ciScopeInputs);release:auto 合併前要 exact head 有一次全套綠
 //(scripts/lib/ci-full-suite.mjs classifyFullSuite),沒有就把 PR 轉正式觸發全套並等。
-export const SCOPE_JOB = 'ci-scope'
-export const FAN_IN_JOB = 'verify'
-/**
- * 必過的「全套」job(BL-340 選項 B,user 2026-12-09 授權):只有全套那一輪才會產生必過名字的 check 而且綠。
- * 名字依 ci-scope 的 mode 分流(名字常數與 ci.yml 的 name 運算式只住 scripts/lib/ci-full-suite.mjs);判定 = fullSuiteVerdict(--full-suite)。
- */
-export const FULL_SUITE_JOB = 'full-suite'
+// job 名字常數與 scopeCondition 住 scripts/lib/ci-job-names.mjs(葉節點、載入不讀檔:發版腳本經 ci-full-suite 用到),這裡 re-export
+export { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from './lib/ci-job-names.mjs'
 export const SCOPE_MARKER = 'tmp/ci-verified/marker.json'
 const SELF_PATH = 'scripts/ci-steps-for-changes.mjs'
-/** 可略過的 job 在 ci.yml 上的 if(逐字;ci-workflow-scope 測試逐 job 斷言) */
-export const scopeCondition = (job) => `contains(fromJSON(needs.${SCOPE_JOB}.outputs.run), '${job}')`
 /** ci.yml 裡接上 ci-scope 的 job:`needs` 含 ci-scope、`if` 逐字等於 scopeCondition(自己) */
 export function selectableJobs(doc) {
   return Object.entries(doc?.jobs ?? {})

@@ -25,7 +25,7 @@
  *   讀回時另核:必過名字的 job 綠了,那一輪就必須是全套(有 skipped = 名字分流壞了 → red,GitHub 那一層的機器擋失效,修 ci.yml)。
  */
 
-import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition as ciScopeCondition } from '../ci-steps-for-changes.mjs'
+import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition as ciScopeCondition } from './ci-job-names.mjs'
 
 const RED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required', 'stale'])
 const JOB_RED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required', 'cancelled', 'stale'])
