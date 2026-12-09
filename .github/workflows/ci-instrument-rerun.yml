@@ -15,8 +15,8 @@ name: CI instrument-fail rerun
 #   2. 這次嘗試裡每一個沒過的 job 都是 failure —— cancelled / timed_out / 其他結論一律不重跑(逾時與取消不是「量具說它沒量到」);
 #      而且每一個失敗步驟**自己的輸出**裡有 INSTRUMENT-FAIL。GitHub 回顯的腳本在 ##[group]…##[endgroup] 裡,不算 ——
 #      ci.yml 的腳本本身就寫著 echo "✗ INSTRUMENT-FAIL…" 這種字面,算進去就會把產品紅燈也重跑。
-#      唯一例外是 fan-in(FAN_IN_JOB,= ci.yml 的 `verify`):它只彙整上游的 result,上游都符合時它的紅是衍生的;
-#      只有它紅、沒有任何上游帶標記 → 不重跑。
+#      唯一例外是 fan-in(FAN_IN_JOB,= ci.yml 的 `verify`;FULL_SUITE_JOB,= ci.yml 的 `full-suite` 全套那一輪的名字,BL-340 選項 B):
+#      它們只彙整上游的 result,上游都符合時它們的紅是衍生的;只有它們紅、沒有任何上游帶標記 → 不重跑。
 # 判定標準不動:重跑只是同一份 commit 再量一次,紅的照樣紅。防無限重跑:只認 run_attempt == 1(重跑出來的是第 2 次嘗試,
 # 完成時這支不再動作);按下去之前再讀一次 run,已經不是「第 1 次、已完成」(有人手動重跑過 / 還在跑)就不按;同一個 run 的 concurrency 互斥。
 #
@@ -58,6 +58,9 @@ jobs:
     env:
       # = ci.yml `verify` 的 name(required check 的 context);改名時 ci-workflow-scope 測試會紅。「讀」「判」兩步共用這一份
       FAN_IN_JOB: Verify(tsc + tests + compile + build)
+      # = ci.yml `full-suite` 全套那一輪的 name(第二個 required check 的 context;scripts/lib/ci-full-suite.mjs FULL_SUITE_CHECK_NAME);
+      # 依改動那一輪它叫別的名字、而且不會紅。改名時 ci-workflow-scope 測試會紅
+      FULL_SUITE_JOB: Full suite(合併前 exact head 全套)
     steps:
       - name: Fetch attempt-1 jobs and the logs of the failed ones
         env:
@@ -79,7 +82,7 @@ jobs:
           # 日誌用 curl 原樣存檔:每份日誌都帶色碼,gh api 會拒絕輸出(BL-280)。302 轉到儲存主機時 curl 不帶 Authorization 過去(換主機就丟)。
           # 只讀「結論 failure、不是 fan-in」的 job —— 其餘的「判」不看日誌。讀不到 = 這道防線自己壞了:紅,不當成「不用重跑」
           while IFS=$'\t' read -r id conclusion name; do
-            [ "$conclusion" = failure ] && [ "$name" != "$FAN_IN_JOB" ] || continue
+            [ "$conclusion" = failure ] && [ "$name" != "$FAN_IN_JOB" ] && [ "$name" != "$FULL_SUITE_JOB" ] || continue
             case "${id}" in ''|*[!0-9]*) continue ;; esac
             code="$(curl -sSL --retry 3 --retry-delay 2 --retry-connrefused --max-time 120 -o "$work/logs/$id.log" -w '%{http_code}' \
               -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
@@ -93,7 +96,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # 純函式:輸入只有「讀」存下的 jobs.tsv 與 logs/<id>.log(+ FAN_IN_JOB),輸出只有 rerun=true|false;不連網、不拿 token
+          # 純函式:輸入只有「讀」存下的 jobs.tsv 與 logs/<id>.log(+ FAN_IN_JOB / FULL_SUITE_JOB),輸出只有 rerun=true|false;不連網、不拿 token
           work="$RUNNER_TEMP/ci-instrument-rerun"
           # 失敗步驟自己的輸出:從它的「##[group]Run …」回顯區塊結束後,到「##[error]Process completed with exit code N.」為止。
           # 每一個失敗步驟都要印過 INSTRUMENT-FAIL 才回 0;沒有任何失敗步驟(runner 掉線、uses 失敗等)回 1。
@@ -119,7 +122,7 @@ jobs:
             if [ "$conclusion" != failure ]; then
               echo "· 不重跑:「${name}」結論是 ${conclusion}(逾時 / 取消不是量具說它沒量到)"; blocked=1; continue
             fi
-            if [ "$name" = "$FAN_IN_JOB" ]; then fan_in=1; continue; fi
+            if [ "$name" = "$FAN_IN_JOB" ] || [ "$name" = "$FULL_SUITE_JOB" ]; then fan_in=1; continue; fi
             log="$work/logs/$id.log"
             if [ ! -s "$log" ]; then
               echo "· 不重跑:「${name}」的日誌讀到 0 位元組 —— 判不了"; blocked=1

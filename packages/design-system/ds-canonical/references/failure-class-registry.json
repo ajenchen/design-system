@@ -903,7 +903,8 @@
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
     "@implements AGENTS.md#Git / release canonical 「編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved」 sha:37f18f7b15fa",
-    "@implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「version-bumped-before-merge」 sha:b07426b73a3d"
+    "@implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「version-bumped-before-merge」 sha:ca325e8b8d74",
+    "@implements-reviewed 2026-12-09: 完成條件加了「exact-head-full-ci-green」(BL-340:合併前 exact head 要有一次全套 CI 綠,判定在 scripts/lib/ci-full-suite.mjs,執行在 release-orchestrator.mjs);這一列防線仍是 release 那一步、觸發與代價不變,判定不用改"
    ]
   },
   {

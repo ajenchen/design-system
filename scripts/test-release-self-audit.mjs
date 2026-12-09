@@ -288,7 +288,12 @@ check('fresh-consumer:check 名稱與 ci.yml 那一關的 job 名逐字一致(�
   const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
   const job = ci.slice(ci.indexOf('\n  verify-fresh-consumer:\n'))
   assert.equal(job.match(/^    name: (.+)$/m)?.[1], FRESH_CONSUMER_CHECK_NAME)
-  assert.match(ci, /FRESH_CONSUMER: \$\{\{ needs\.verify-fresh-consumer\.result \}\}/, '它也被 fan-in 的必過檢查吃進去')
+  // 它也被 fan-in 的必過檢查吃進去。2026-12-09(BL-340)起 fan-in 收 toJSON(needs) 整包(scripts/ci-steps-for-changes.mjs --fan-in 逐個判):
+  // 在 verify 的 needs 裡、fan-in 那一步收整包 needs、而且它不接 ci-scope(每次都跑,不會被依改動略過)= 它不 success 必過檢查就紅
+  const verify = ci.slice(ci.indexOf('\n  verify:\n'))
+  assert.ok(verify.match(/^    needs: \[([^\]]+)\]$/m)?.[1].split(',').map((name) => name.trim()).includes('verify-fresh-consumer'), '它也被 fan-in 的必過檢查吃進去(verify 的 needs)')
+  assert.match(verify, /CI_NEEDS: \$\{\{ toJSON\(needs\) \}\}\n\s+run: node scripts\/ci-steps-for-changes\.mjs --fan-in/, '它也被 fan-in 的必過檢查吃進去(fan-in 收整包 needs)')
+  assert.doesNotMatch(job.slice(0, job.indexOf('\n    steps:')), /needs\.ci-scope/, '它每次都跑(不接 ci-scope、不會被依改動略過)')
 })
 check('fresh-consumer 判定表:綠 / 在跑 / 紅 / 零筆 / 讀不到 / 別的 HEAD / 別的名字 / 取最新一次', () => {
   const verdict = (checkRuns) => classifyFreshConsumerCheck({ headSha: HEAD, checkRuns })
