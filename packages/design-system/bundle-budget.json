@@ -1,18 +1,18 @@
 {
   "_meta": {
-    "generatedAt": "2026-12-03",
+    "generatedAt": "2026-12-09",
     "rule": "total 與 top-8 entry 各設現值 +10% budget;蓄意增大 → 重跑 --init + commit message 說明"
   },
-  "totalKB": 2095.7,
+  "totalKB": 2243.9,
   "entriesKB": {
-    "components/DataTable/data-table.js": 209.1,
-    "components/Calendar/calendar.js": 109.9,
-    "components/AgentPanel/agent-panel.js": 74.8,
-    "components/Sidebar/sidebar.js": 68.6,
-    "components/TreeView/tree-view.js": 65.8,
-    "components/DatePicker/date-picker.js": 61.8,
+    "components/DataTable/data-table.js": 230.1,
+    "components/AgentPanel/agent-panel.js": 76.5,
+    "components/TreeView/tree-view.js": 72,
+    "components/Sidebar/sidebar.js": 69.3,
+    "components/DatePicker/date-picker.js": 63.6,
     "components/FileViewer/file-viewer.js": 40.2,
-    "components/Select/select.js": 39.1
+    "components/Select/select.js": 39.1,
+    "components/Button/button.js": 37.4
   },
   "sizeLimit": {
     "_meta": {
