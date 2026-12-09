@@ -387,7 +387,12 @@ async function runGeometryAssertions(page, assertions) {
 // 狀態圖的檔名 = 靜態那張的檔名 + `--hover-r<區塊序>-<列序>` / `--focus-r<範例塊>` / `--click-r<範例塊>-<種的雜湊>`;
 // 同一份建置、同一則 story 序號與種類固定,改前改後兩份建置照檔名配對。
 const REVIEW_STATE_ATTR = 'data-review-state-target'
-const reviewStateFile = (file, kind, key) => file.replace(/\.png$/, `--${kind}-${key}.png`)
+const REVIEW_STATE_KINDS = new Set(['hover', 'focus', 'click'])
+const reviewStateFile = (file, kind, key) => {
+  // 檔名 = 場景檔名--種類-鍵;種類或鍵不對就丟出(拍成 x--r0-0-undefined.png 這種名字,兩份量測照樣對得上、卻看不出是哪一種狀態圖)
+  if (!REVIEW_STATE_KINDS.has(kind) || typeof key !== 'string' || !/^r\d+(?:-[\w-]+)?$/.test(key)) throw new Error(`reviewStateFile:種類 ${kind} / 鍵 ${key} 不對`)
+  return file.replace(/\.png$/, `--${kind}-${key}.png`)
+}
 
 /** 這一刻畫面裡範例本身的框(lib/example-roots-probe.mjs);量不到 → { roots: null, problem }。mark = 另標範例塊與要點的東西(回 targets)。 */
 async function readExampleRoots(page, { mark = false } = {}) {
@@ -426,7 +431,7 @@ async function captureReviewStates(page, scenario, renderHealth, reopen) {
   const rows = marked.regions.flatMap((r) => r.rows.filter((x) => x.key).map((x) => ({ key: x.key, label: x.label, group: r.group, region: r.region })))
   const states = []
   for (const row of rows) {
-    const file = reviewStateFile(scenario.file, row.key)
+    const file = reviewStateFile(scenario.file, 'hover', row.key)
     const imageLedger = trackImageRequests(page)
     try {
       await executeVisualInteraction(page, { action: 'hover', selector: `[${REVIEW_STATE_ATTR}="${row.key}"]` }, {

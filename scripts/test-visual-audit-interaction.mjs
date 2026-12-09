@@ -11,6 +11,7 @@ import {
   executeVisualInteraction,
   normalizeVisualInteraction,
 } from './lib/visual-audit-interaction.mjs'
+import { EXAMPLE_ROOTS_PROBE } from './lib/example-roots-probe.mjs'
 import {
   createRenderHealthMonitor,
   createStorybookRenderHealthMonitor,
@@ -129,6 +130,9 @@ test('review-page states: click and keyboard focus go through real input and fai
   const clicked = await executeVisualInteraction(page, { action: 'click', selector: '[data-click-target]' }, { settle })
   assert.deepEqual([clicked.action, clicked.clickVerified, clicked.verification, clicked.settled], ['click', true, 'trusted-click-on-target', { settled: true }])
   assert.equal(await page.locator('[data-detail]').isVisible(), true)
+  // 按下去目標就被拿掉、click 落到別的地方 → 沒有落在目標上的受信任 click → 契約錯誤(不拿別處的反應當成點了目標)
+  await page.setContent('<div><button data-click-target onpointerdown="this.remove()">開</button></div>')
+  await assert.rejects(executeVisualInteraction(page, { action: 'click', selector: '[data-click-target]' }, { settle }), /did not deliver a trusted click/)
   // 被蓋住的目標:Playwright 不會點到別人身上 → 契約錯誤(不拿蓋在上面那一層的反應當成點了目標)
   await page.setContent('<button data-click-target style="position:absolute;left:10px;top:10px">開</button><div style="position:fixed;inset:0;background:#fff"></div>')
   await assert.rejects(executeVisualInteraction(page, { action: 'click', selector: '[data-click-target]' }, { settle, timeoutMs: 500 }), /click failed/)
@@ -148,6 +152,36 @@ test('review-page states: click and keyboard focus go through real input and fai
     executeVisualInteraction(page, { action: 'focus', selector: '[data-root]' }, { settle: (p) => p.evaluate(() => document.getElementById('outside').focus()) }),
     /did not leave a visible keyboard focus/,
   )
+})
+
+// 點擊 / 聚焦要點哪些(lib/example-roots-probe.mjs mark 模式):同一種只點第一個、會開浮層的排前面;停用、視窗外、離開頁面的連結不點;
+// 同一個畫面再跑一次 = 同一組鍵(呼叫端每點一個都重開 story,靠這個找回同一個東西)
+test('review targets: one per kind, popup triggers first, disabled / off-screen / navigating links skipped, keys stable', async (t) => {
+  const browser = await launchBrowser()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
+  const html = `<section>
+      <button data-nav>上個月</button>
+      <div role="button" data-event-id="a" data-lane="1">設計審查</div>
+      <div role="button" data-event-id="b" data-lane="2" data-state="open">站會</div>
+      <button aria-haspopup="menu">更多</button>
+      <button disabled>停用</button>
+      <a href="https://example.com/x"><span role="button">外部</span></a>
+      <button style="position:absolute;top:2000px">視窗外</button>
+    </section>
+    <section><p>沒有可以操作的東西</p></section>`
+  await page.setContent(html)
+  const probe = () => page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'], mark: true })
+  const first = await probe()
+  assert.deepEqual(first.targets.map((x) => [x.root, x.focusable, x.clicks.map((c) => c.label)]), [[0, true, ['更多', '上個月', '設計審查']], [1, false, []]])
+  assert.equal(await page.locator('[data-review-click]').count(), 3)
+  assert.equal(await page.locator('[data-review-root="1"]').count(), 1)
+  await page.setContent(html)
+  assert.deepEqual((await probe()).targets.map((x) => x.clicks.map((c) => c.key)), first.targets.map((x) => x.clicks.map((c) => c.key)))
+  // 不帶 mark:只量框,不在頁上留標記
+  await page.setContent(html)
+  const plain = await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] })
+  assert.deepEqual([plain.targets, await page.locator('[data-review-click], [data-review-root]').count()], [undefined, 0])
 })
 
 test('Storybook render health rejects empty canvases and critical asset failures', async (t) => {
