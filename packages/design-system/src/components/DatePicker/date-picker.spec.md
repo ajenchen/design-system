@@ -484,6 +484,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 - `data-table.spec.md`
 - `date-grid.spec.md`
 - `header-canonical.spec.md`
+- `inline-edit.spec.md`
 - `input.spec.md`
 - `number-input.spec.md`
 - `time-picker.spec.md`

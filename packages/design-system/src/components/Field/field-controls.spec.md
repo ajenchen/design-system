@@ -526,6 +526,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 - `circular-progress.spec.md`
 - `combobox.spec.md`
 - `data-table.spec.md`
+- `date-grid.spec.md`
 - `date-picker.spec.md`
 - `element-anatomy.spec.md`
 - `field-control-group.spec.md`
@@ -535,7 +536,9 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 - `input.spec.md`
 - `item-anatomy.spec.md`
 - `link-input.spec.md`
+- `motion.spec.md`
 - `number-input.spec.md`
+- `overlay-surface.spec.md`
 - `people-picker.spec.md`
 - `rating.spec.md`
 - `segmented-control.spec.md`
