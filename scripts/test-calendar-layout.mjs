@@ -28,8 +28,11 @@
  *        W12 靜態:calendar.tsx 交給 layoutTimeDay 的一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄。
  *        W13 靜態(2026-12-09 BL-356):交給 layoutTimeDay 的最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES、它 = 一格(CALENDAR_SLOT_MINUTES,30 分),
  *        每一塊至少寫一行(lines 只有 1 / 2)—— 判定表用的 30 是規格值,這三條把產品接到同一個值上(改回 15 / 不寫字就紅);
- *        近午夜截短(畫不滿一格)、字被裁掉的方塊照開完整標題提示(calendar-event-piece.tsx clipped)。
- *        `--selftest` 另有時間格 10 個突變與 W12 的 3 個、W13 的 4 個靜態突變(2026-11-28 / 2026-12-09 加)。
+ *        近午夜(2026-12-09 user 定【MIDNIGHT-EXTEND(定)】,BL-356):23:30 之後開始的短事件撐到 30 分、畫過 24:00 不壓回(W9;過夜那一段 W14);
+ *        M4 = 24:00 底下多留的高(calendar-geometry.ts calendarPastMidnightPx:最晚那一塊超出幾分 × 29/30,沒有超出 = 0)與 24:00 那一邊的方塊下緣
+ *        (calendarTimeBlockBox:外框當 24:00 線時不扣線寬、畫了 24:00 線或畫過 24:00 時扣);W15 靜態:calendar-time-grid.tsx 拿看得見的每一塊
+ *        (事件方塊與「+N」)的結束交給 calendarPastMidnightPx、捲動區內容底下留那個高、有超出時最後一格照畫底線、方塊不再把外框當 24:00 線。
+ *        `--selftest` 另有時間格 11 個突變、M4 的 4 個、W12 的 3 個、W13 的 3 個、W15 的 4 個靜態突變(2026-11-28 / 2026-12-09 加)。
  *        點事件的去向(R1–R6,2026-11-29,calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流):calendarEventOpensDetail —— 沒有 eventDetail → onEventClick、
  *        有而沒傳 shouldOpenDetail → 全部內建詳情、shouldOpenDetail 回 true / false 各走各的、收到的是被點的那一筆;R6 靜態:calendar.tsx eventModeOf 先擋唯讀、
  *        開不開詳情只問這一支。`--selftest` 3 個突變 + R6 的 2 個靜態突變。
@@ -507,14 +510,22 @@ const ROWS = [
     return b
   }],
   // 2026-12-08 BL-356 user 選做法甲【SHORT-30(定)】:不到 30 分一律畫成 30 分鐘大小(2026-12-08 前至少 15 分,AI 推導);撐高的部分算進排位置 → 緊接的短事件並排;
-  // 開始在 23:30 之後的只畫到 24:00(時間格沒有 24 時以後的位置【AI 推導,沿用改前的截法】)
-  ['W9', '零長度的截止時刻與不到 30 分的事件一律畫成 30 分;緊接的短事件因撐高而並排;23:45 起的只畫到 24:00', (lib) => expectTime(lib, 'W9', {
+  // 開始在 23:30 之後的照樣撐到 30 分、畫過 24:00 不壓回(2026-12-09 user「確定不違背世界級的設計就照你建議」【MIDNIGHT-EXTEND(定)】;之前壓回 24:00 是 AI 推導)
+  ['W9', '零長度的截止時刻與不到 30 分的事件一律畫成 30 分;緊接的短事件因撐高而並排;23:45 起的畫過 24:00(不壓回)', (lib) => expectTime(lib, 'W9', {
     events: [
       ev('Orion 專案截止', '2026-07-15T18:00', '2026-07-15T18:00'), ev('簽核', '2026-07-15T10:00', '2026-07-15T10:05'),
       ev('A 電話', '2026-07-15T13:00', '2026-07-15T13:10'), ev('B 站會', '2026-07-15T13:10', '2026-07-15T13:25'),
       ev('夜間備份', '2026-07-15T23:45', '2026-07-15T23:55'),
     ],
-  }, ['簽核|600-630|L0/1|R0', 'A 電話|780-810|L0/2|R0', 'B 站會|790-820|L1/2|R0', 'Orion 專案截止|1080-1110|L0/1|R0', '夜間備份|1425-1440|L0/1|R0'], [])],
+  }, ['簽核|600-630|L0/1|R0', 'A 電話|780-810|L0/2|R0', 'B 站會|790-820|L1/2|R0', 'Orion 專案截止|1080-1110|L0/1|R0', '夜間備份|1425-1455|L0/1|R0'], [])],
+  // 過夜事件開始那天那一段不到 30 分:一樣撐到 30 分、畫過 24:00;隔天那一段照真正的長度從 0 時起(W8 的分兩天不變)
+  ['W14', '過夜事件開始那天那一段不到 30 分:照 30 分畫、畫過 24:00;隔天從 0 時起照真正的長度', (lib) => {
+    const b = []
+    const events = [ev('跨夜部署', '2026-07-14T23:50', '2026-07-15T00:40')]
+    expectEq(b, '7/14', timeStrs(lib, { events, day: '2026-07-14' }, true).pieces, ['跨夜部署|1430-1460|L0/1|R0|起'])
+    expectEq(b, '7/15', timeStrs(lib, { events, day: '2026-07-15' }, true).pieces, ['跨夜部署|0-40|L0/1|R0|迄重'])
+    return b
+  }],
   ['W10', '只收有時段、未滿 24 小時的事件:全天與滿 24 小時的長條在全天列', (lib) => expectTime(lib, 'W10', {
     events: [ev('Alex 休假', '2026-07-15', '2026-07-16'), ev('資料同步', '2026-07-14T12:00', '2026-07-15T12:00'), ev('設計審查', '2026-07-15T10:00', '2026-07-15T11:00')],
   }, ['設計審查|600-660|L0/1|R0'], [])],
@@ -698,11 +709,31 @@ const geometrySource = read(GEOMETRY_PATH)
 const calendarSource = CALENDAR_BODY_FILES.map(read).join('\n')
 // 格高 → k。期望值照規格算式逐格手寫:k = max(1, ⌊(格高 − 格線 1 − 上內距 4 − 日期框 24 − 日期到第一列 4 − 下內距 4 + 列距 4) ÷ 28⌋),
 // 量到的格高是 LayoutUnit(1/64 px)取整的值:差一個 LayoutUnit 還算放得下(116.984375 → 3),差兩個就不算(116.96875 → 2)
+// M4 的輸入:[看得見的每一塊的結束(分), 超出 24:00 幾分]、[calendarTimeBlockBox 的參數, [上緣 = 離那一格開始幾分 × 29/30 + 2 的那幾分, 高]]
+// 高照規格手寫:半小時 29 − 上下各 2 − 結束那條線 1 = 24;24:00 那條線是外框(有框、沒有方塊畫過 24:00)時不扣線 = 25;畫過 24:00 的一律扣(最後一列參數 true 也一樣)
+const MIDNIGHT_SPEC = { slot: 29, gap: 2, line: 1 }
+const MIDNIGHT_ENDS = [[[], 0], [[600, 1440], 0], [[1455], 15], [[1440, 1465, 1460], 25], [[1469], 29]]
+const MIDNIGHT_BOXES = [
+  [[1410, 1440, 1410, true], [0, MIDNIGHT_SPEC.slot - 2 * MIDNIGHT_SPEC.gap]],
+  [[1410, 1440, 1410, false], [0, MIDNIGHT_SPEC.slot - 2 * MIDNIGHT_SPEC.gap - MIDNIGHT_SPEC.line]],
+  [[1435, 1465, 1410, false], [25, MIDNIGHT_SPEC.slot - 2 * MIDNIGHT_SPEC.gap - MIDNIGHT_SPEC.line]],
+  [[1435, 1465, 1410, true], [25, MIDNIGHT_SPEC.slot - 2 * MIDNIGHT_SPEC.gap - MIDNIGHT_SPEC.line]],
+]
 const K_TABLE = [[40, 1], [61, 1], [88, 1], [89, 2], [116.96875, 2], [116.984375, 3], [117, 3], [157, 4], [228, 6], [229, 7]]
 const K_ROWS = [
   ['M1', '格高 → 每格放得下幾列(含格最小高 61 = 1 列、剛好放滿、LayoutUnit 取整的邊界)', (geo) => {
     const b = []
     expectEq(b, 'calendarRowsThatFit', K_TABLE.map(([h]) => geo.calendarRowsThatFit(h)), K_TABLE.map(([, k]) => k))
+    return b
+  }],
+  // 24:00 那一邊【MIDNIGHT-EXTEND(定)】(calendar-views.spec.md「事件方塊」位置):期望值照規格逐格手寫 —— 一格 30 分 = 29px、上下各離線 2、格線 1
+  ['M4', '24:00 底下多留的高 = 最晚那一塊超出幾分 × 29 / 30(沒有超出 = 0);24:00 那一邊的方塊下緣(外框當 24:00 線不扣線寬、畫了線或畫過 24:00 扣 1)', (geo) => {
+    const b = []
+    const px = (minutes) => (minutes * MIDNIGHT_SPEC.slot / 30).toFixed(6)
+    const fix = (n) => (typeof n === 'number' ? n.toFixed(6) : String(n))
+    expectEq(b, 'calendarPastMidnightPx', MIDNIGHT_ENDS.map(([ends]) => fix(geo.calendarPastMidnightPx(ends))), MIDNIGHT_ENDS.map(([, over]) => px(over)))
+    expectEq(b, 'calendarTimeBlockBox', MIDNIGHT_BOXES.map(([args]) => { const r = geo.calendarTimeBlockBox(...args); return `${fix(r.top)}/${fix(r.height)}` }),
+      MIDNIGHT_BOXES.map(([, [topMin, h]]) => `${(topMin * MIDNIGHT_SPEC.slot / 30 + MIDNIGHT_SPEC.gap).toFixed(6)}/${h.toFixed(6)}`))
     return b
   }],
 ]
@@ -743,9 +774,11 @@ const SLOT_CONST = 'CALENDAR_SLOT_MINUTES'
 const minConstantLine = new RegExp(`export const ${MIN_CONST} = ${SLOT_CONST}\\n`)
 const slotConstantLine = new RegExp(`export const ${SLOT_CONST} = ${SHORT_MIN_MINUTES}\\n`)
 const BLOCK_LINES = `minutes >= 2 * ${SLOT_CONST} ? 2 : 1`
-// 近午夜被截短(畫不滿一格)的方塊字被裁掉 = 截斷:提示照開(useTruncated 只量左右,看不到上下裁切)
-const CLIPPED_LINE = `const clipped = block.placement.endMinute - block.placement.startMinute < ${SLOT_CONST}`
-const CLIPPED_TOOLTIP = 'open={isTruncated || clipped ? undefined : false}'
+// W15【MIDNIGHT-EXTEND(定)】:24:00 底下多留的高只有一個來源 = calendarPastMidnightPx(看得見的每一塊的結束),三處都讀它
+const PAST_MIDNIGHT = 'const pastMidnightPx = React.useMemo(\n    () => (loading ? 0 : calendarPastMidnightPx(dayLayouts.flatMap((layout) => [...layout.pieces, ...layout.more].map((block) => block.endMinute)))),'
+const PAST_MIDNIGHT_PAD = 'paddingBottom: pastMidnightPx }}'
+const PAST_MIDNIGHT_LINE = "framed && lastRow && pastMidnightPx === 0 && 'border-b-0',"
+const PAST_MIDNIGHT_BOX = 'calendarTimeBlockBox(start, end, from, framed && pastMidnightPx === 0)'
 function checkTimeWiring(src, geo) {
   const bad = []
   const code = stripComments(src)
@@ -763,10 +796,12 @@ function checkTimeWiring(src, geo) {
   }
   const lines = [...code.matchAll(/\blines:\s*([^\n]*?),\n/g)].map((m) => m[1].trim())
   if (lines.length !== 1 || lines[0] !== BLOCK_LINES) bad.push(`[W13] 時間格方塊寫幾行不是「≥ 1 小時 2 行、其餘 1 行」(每一塊至少一行):${lines.join(' / ') || '找不到 lines:'}`)
+  // W15:24:00 底下多留的高 = calendarPastMidnightPx(看得見的每一塊,含「+N」;載入中不畫方塊 = 0)→ 捲動區內容底下留那個高、
+  // 有超出時最後一格照畫底線(24:00 線)、方塊不再把外框當 24:00 線;三處都只讀這一個值
   const count = (needle) => code.split(needle).length - 1
-  if (count(CLIPPED_LINE) !== 1 || count(CLIPPED_TOOLTIP) !== 1) {
-    bad.push(`[W13] 近午夜截短、字被裁掉的時間格方塊沒有照開完整標題提示(要剛好一處「${CLIPPED_LINE}」與「${CLIPPED_TOOLTIP}」;實得 ${count(CLIPPED_LINE)} / ${count(CLIPPED_TOOLTIP)})`)
-  }
+  const want = [['算 pastMidnightPx', PAST_MIDNIGHT], ['捲動區底下留那個高', PAST_MIDNIGHT_PAD], ['有超出時最後一格照畫底線', PAST_MIDNIGHT_LINE], ['方塊下緣不再把外框當 24:00 線', PAST_MIDNIGHT_BOX]]
+  for (const [what, needle] of want) if (count(needle) !== 1) bad.push(`[W15] 時間格的 24:00 底邊沒有照 calendarPastMidnightPx(${what}:要剛好一處「${needle.replace(/\n\s*/g, ' ')}」,實得 ${count(needle)})`)
+  if (count('calendarTimeBlockBox(') !== 1) bad.push(`[W15] calendarTimeBlockBox 呼叫不只一處(實得 ${count('calendarTimeBlockBox(')}):每一處都要讀 pastMidnightPx`)
   return bad
 }
 /**
@@ -822,7 +857,9 @@ if (!SELFTEST) {
   // M:k 是誰算的
   await bundle('calendar-geometry-k.mjs', [geometrySource])
   const { m0: geo } = await import('./.gate-bundles/calendar-geometry-k.mjs')
-  if (typeof geo?.calendarRowsThatFit !== 'function') instrumentFail('calendar-geometry.ts 取不到出口 calendarRowsThatFit(出口名稱改了?)')
+  for (const name of ['calendarRowsThatFit', 'calendarPastMidnightPx', 'calendarTimeBlockBox']) {
+    if (typeof geo?.[name] !== 'function') instrumentFail(`calendar-geometry.ts 取不到出口 ${name}(出口名稱改了?)`)
+  }
   for (const [id, desc] of K_ROWS) {
     const bad = runKRows(geo).get(id)
     if (bad.length === 0) { console.log(`✓ ${id} ${desc}`); continue }
@@ -834,8 +871,8 @@ if (!SELFTEST) {
   if (wiringBad.length === 0) console.log('✓ M2 / M3 靜態:calendar.tsx 的 maxRows 只有一個寫入點 = calendarRowsThatFit(layoutBorderBox 量到的格高),原樣交給 layoutMonth')
   else { console.log('✗ M2 / M3 靜態'); for (const x of wiringBad) console.log(`   - ${x}`); fail += wiringBad.length }
   const timeWiringBad = checkTimeWiring(calendarSource, geometrySource)
-  if (timeWiringBad.length === 0) console.log('✓ W12 / W13 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄、最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES = 一格 30 分,原樣交給 layoutTimeDay;每一塊至少一行')
-  else { console.log('✗ W12 / W13 靜態'); for (const x of timeWiringBad) console.log(`   - ${x}`); fail += timeWiringBad.length }
+  if (timeWiringBad.length === 0) console.log('✓ W12 / W13 / W15 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄、最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES = 一格 30 分,原樣交給 layoutTimeDay;每一塊至少一行;24:00 底下多留的高只讀 calendarPastMidnightPx(留高、24:00 線、方塊下緣三處)')
+  else { console.log('✗ W12 / W13 / W15 靜態'); for (const x of timeWiringBad) console.log(`   - ${x}`); fail += timeWiringBad.length }
   const routeWiringBad = checkRouteWiring(calendarSource)
   if (routeWiringBad.length === 0) console.log('✓ R6 靜態:calendar.tsx 先擋唯讀,開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail)')
   else { console.log('✗ R6 靜態'); for (const x of routeWiringBad) console.log(`   - ${x}`); fail += routeWiringBad.length }
@@ -919,6 +956,7 @@ MUTANTS.push(
   ['時間格:過夜只畫開始那天', (s) => replaceOnce(s, ': isBefore(entry.start, nextDay) && isBefore(dayStart, entry.end)', ': !isBefore(entry.start, dayStart) && isBefore(entry.start, nextDay)', '過夜'), ['W8']],
   ['時間格:分鐘用實際經過的分鐘(不是牆上時間)', (s) => replaceOnce(s, 'const wallMinute = (date: Date) => date.getHours() * 60 + date.getMinutes()', 'const wallMinute = (date: Date) => Math.round((date.getTime() - startOfDay(date).getTime()) / 60000)', '實際分鐘'), ['W11']],
   ['時間格:不設最短長度', (s) => replaceOnce(s, 'Math.max(rawEnd, start + options.minMinutes)', 'rawEnd', '最短'), ['W9']],
+  ['時間格:撐到最短長度後壓回 24:00(2026-12-09 前)', (s) => replaceOnce(s, 'const end = Math.max(rawEnd, start + options.minMinutes)', 'const end = Math.min(CALENDAR_DAY_MINUTES, Math.max(rawEnd, start + options.minMinutes))', '壓回'), ['W9', 'W14']],
   ['時間格:長條也進時間格', (s) => replaceOnce(s, "    if (entry.kind !== 'timed') continue\n", '', '長條'), ['W10']],
   ['詳情改開始:結束不跟著移(只改開始那一端)', (s) => replaceOnce(s, "  return { start: minuteString(nextStartAt), end: `${dayString(endDay)}T${hh}:${mm}`, allDay: false }", '  return { start: minuteString(nextStartAt), end: range[1], allDay: false }', '結束不跟'), ['T6']],
   ['詳情改開始:長度用毫秒差(日光節約那天差一小時)', (s) => replaceOnce(s, 'const length = differenceInCalendarDays(end, start) * MINUTES_PER_DAY + minutesOfDay(end) - minutesOfDay(start)', 'const length = Math.round((end.getTime() - start.getTime()) / 60000)', '毫秒差'), ['T6']],
@@ -984,6 +1022,11 @@ if (!indexCaught) missed++
 const K_MUTANTS = [
   ['k 的算式沒扣格線(格最小高回到 60 的算法)', (s) => replaceOnce(s, 'cellHeightPx - CALENDAR_GRID_LINE_PX - CALENDAR_GAP_PX', 'cellHeightPx - CALENDAR_GAP_PX', '沒扣格線'), ['M1']],
   ['k 的算式不加回 LayoutUnit(剛好放滿那一格因取整少一列)', (s) => replaceOnce(s, ' + LAYOUT_UNIT_PX)', ')', 'LayoutUnit'), ['M1']],
+  // M4(2026-12-09 BL-356,MIDNIGHT-EXTEND)
+  ['24:00 底下固定留一格 29(user 沒選的那一種:沒有超出也留)', (s) => replaceOnce(s, '  return (latest - MINUTES_PER_DAY) * CALENDAR_PX_PER_MINUTE\n', '  return latest >= MINUTES_PER_DAY ? CALENDAR_SLOT_HEIGHT_PX : 0\n', '固定一格'), ['M4']],
+  ['24:00 底下多留的沒換成 px(直接用分鐘數)', (s) => replaceOnce(s, '  return (latest - MINUTES_PER_DAY) * CALENDAR_PX_PER_MINUTE\n', '  return latest - MINUTES_PER_DAY\n', '分鐘數'), ['M4']],
+  ['24:00 那條線是外框時照樣扣線寬(結束在 24:00 的少 1)', (s) => replaceOnce(s, 'frameIsMidnightLine && endMinute === MINUTES_PER_DAY ? 0 : CALENDAR_GRID_LINE_PX', 'CALENDAR_GRID_LINE_PX', '照扣'), ['M4']],
+  ['畫過 24:00 的也不扣線寬(結束 ≥ 24:00 一律當外框)', (s) => replaceOnce(s, 'frameIsMidnightLine && endMinute === MINUTES_PER_DAY ? 0', 'frameIsMidnightLine && endMinute >= MINUTES_PER_DAY ? 0', '≥'), ['M4']],
 ]
 await bundle('calendar-geometry-k-mutants.mjs', [geometrySource, ...K_MUTANTS.map(([name, mutate]) => mutate(geometrySource, name))])
 const geoLoaded = await import('./.gate-bundles/calendar-geometry-k-mutants.mjs')
@@ -1017,7 +1060,11 @@ const TIME_WIRING_MUTANTS = [
   ['最短長度改回半格 15 分(2026-12-08 前)', (s, g) => [s, replaceOnce(g, `export const ${MIN_CONST} = ${SLOT_CONST}\n`, `export const ${MIN_CONST} = ${SLOT_CONST} / 2\n`, '半格')], /\[W13\]/],
   ['最短長度寫死 15(不讀 CALENDAR_TIME_EVENT_MIN_MINUTES)', (s, g) => [replaceOnce(s, `minMinutes: ${MIN_CONST},`, 'minMinutes: 15,', '寫死 15'), g], /\[W13\]/],
   ['不到 30 分不寫字(lines 改回有 0)', (s, g) => [replaceOnce(s, `lines: ${BLOCK_LINES},`, `lines: minutes >= 2 * ${SLOT_CONST} ? 2 : minutes >= ${SLOT_CONST} ? 1 : 0,`, '不寫字'), g], /\[W13\]/],
-  ['近午夜字被裁掉時不出提示(只看左右截斷)', (s, g) => [replaceOnce(s, CLIPPED_TOOLTIP, 'open={isTruncated ? undefined : false}', '裁掉不提示'), g], /\[W13\]/],
+  // W15(2026-12-09 BL-356,MIDNIGHT-EXTEND):三處各一個、算法一個
+  ['24:00 底下沒多留(捲動區內容沒有 paddingBottom)', (s, g) => [replaceOnce(s, `, ${PAST_MIDNIGHT_PAD}`, ' }}', '沒多留'), g], /\[W15\]/],
+  ['有超出時 24:00 線照樣不畫(最後一格不看有沒有超出)', (s, g) => [replaceOnce(s, PAST_MIDNIGHT_LINE, "framed && lastRow && 'border-b-0',", '不畫線'), g], /\[W15\]/],
+  ['方塊下緣照樣把外框當 24:00 線(有超出時 24:00 那一塊多 1)', (s, g) => [replaceOnce(s, PAST_MIDNIGHT_BOX, 'calendarTimeBlockBox(start, end, from, framed)', '外框當線'), g], /\[W15\]/],
+  ['只看事件方塊、不看「+N」(收進「+N」的近午夜事件不多留)', (s, g) => [replaceOnce(s, '[...layout.pieces, ...layout.more]', '[...layout.pieces]', '不看 +N'), g], /\[W15\]/],
 ]
 for (const [name, mutate, pattern] of TIME_WIRING_MUTANTS) {
   const bad = checkTimeWiring(...mutate(calendarSource, geometrySource))

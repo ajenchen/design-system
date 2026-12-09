@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-09T03:38:36.832Z"
+    "generatedAt": "2026-12-09T12:49:23.403Z"
   },
   "components": {
     "accordion": {
@@ -382,6 +382,7 @@
           "design-system-components-calendar-設計規格--more-list-open",
           "design-system-components-calendar-設計規格--detail-open",
           "design-system-components-calendar-設計規格--detail-from-more-list",
+          "design-system-components-calendar-設計規格--late-night-short-events",
           "design-system-components-calendar-設計規格--accessibility"
         ],
         "設計原則": [
@@ -2077,5 +2078,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1183
+  "totalStories": 1184
 }

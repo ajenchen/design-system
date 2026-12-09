@@ -151,15 +151,26 @@ const MINUTES_PER_DAY = 24 * 60
  * 格線是每一格自己的底線(border-b,畫在格高裡面):時刻 T 那一條線佔 [T × 每分鐘 px − 線寬, T × 每分鐘 px)。
  * 上緣 = 開始那條線的下緣 + 縫;下緣 = 結束那條線的上緣 − 縫 → 高 = 長度 × 每分鐘 px − 2 × 縫 − 線寬。
  * 2026-11-29 前高只扣 2 × 縫,下緣貼著結束那條線(實量「衝刺規劃會議」14:00–15:30:上縫 1、下縫 0)。
- * 例外:結束在 24:00 且格子區有外框時,那一條線是外框(最後一格不畫底線、外框在捲動區外面緊接著)→ 不扣線寬。
- * `slotStartMinute` = 這一塊的 DOM 所在那一格的開始時刻(上緣相對那一格量)。
+ * 例外:結束在 24:00 而 24:00 那一條線是外框時(格子區有外框、而且沒有方塊畫過 24:00:最後一格不畫底線、外框在捲動區外面緊接著)→ 不扣線寬。
+ * 畫過 24:00 的方塊(結束 > 24:00【MIDNIGHT-EXTEND(定)】)照一般算式:那時 24:00 那條線照畫,方塊底下沒有線、離捲動區底同樣 縫 2 + 線 1(calendarPastMidnightPx)。
+ * `slotStartMinute` = 這一塊的 DOM 所在那一格的開始時刻(上緣相對那一格量);`frameIsMidnightLine` = 24:00 那一條線是外框(有外框、沒有方塊畫過 24:00)。
  */
-export function calendarTimeBlockBox(startMinute: number, endMinute: number, slotStartMinute: number, framed: boolean): { top: number; height: number } {
-  const endLine = framed && endMinute >= MINUTES_PER_DAY ? 0 : CALENDAR_GRID_LINE_PX
+export function calendarTimeBlockBox(startMinute: number, endMinute: number, slotStartMinute: number, frameIsMidnightLine: boolean): { top: number; height: number } {
+  const endLine = frameIsMidnightLine && endMinute === MINUTES_PER_DAY ? 0 : CALENDAR_GRID_LINE_PX
   return {
     top: (startMinute - slotStartMinute) * CALENDAR_PX_PER_MINUTE + CALENDAR_TIME_INSET_Y_PX,
     height: (endMinute - startMinute) * CALENDAR_PX_PER_MINUTE - 2 * CALENDAR_TIME_INSET_Y_PX - endLine,
   }
+}
+/**
+ * 時間格在 24:00 底下多留多高(px)【MIDNIGHT-EXTEND(定)】(calendar-views.spec.md「事件方塊」位置):
+ * 23:30 之後開始的短事件撐到最短長度、畫過 24:00(calendar-layout.ts layoutTimeDay 不壓回)—— 多留「最晚那一塊超出 24:00 的分鐘 × 每分鐘 px」,
+ * 那一塊的下緣因此離捲動區底 縫 2 + 線 1(同一般格子)。`endMinutes` = 看得見的日子裡每一塊(事件方塊與「+N」)的結束;沒有超出 = 0(捲動高度不變)。
+ */
+export function calendarPastMidnightPx(endMinutes: Iterable<number>): number {
+  let latest = MINUTES_PER_DAY
+  for (const end of endMinutes) latest = Math.max(latest, end)
+  return (latest - MINUTES_PER_DAY) * CALENDAR_PX_PER_MINUTE
 }
 /** 全天列最多幾列(含「+N」那一列;研究 Q5 甲,BL-004「全天列塞不下 = 月格 +N 清單」) */
 export const CALENDAR_ALL_DAY_MAX_ROWS = 3

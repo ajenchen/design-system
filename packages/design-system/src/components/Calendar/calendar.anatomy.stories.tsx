@@ -570,6 +570,53 @@ export const DetailFromMoreList: Story = {
   },
 }
 
+// ── 5e. 狀態行為:近午夜的短事件(要捲到底才看得到:一開始捲到 22:00)──────────────────────────────────
+// 開始在 23:30 之後、不到 30 分的事件照 30 分畫成一整行,往下畫過 24:00、不壓回;時間格在 24:00 底下多留最晚那一塊超出的高度、24:00 那條線照畫
+//(calendar-views.spec.md「事件方塊」位置【MIDNIGHT-EXTEND(定)】)。7/18 沒有近午夜的短事件:不多留(日檢視切過去看)。
+const lateDay = (day: number, time: string) => `${thisMonth}-${String(day).padStart(2, '0')}T${time}`
+const lateNightEvents: CalendarEvent[] = [
+  { id: 'n1', title: '夜間備份檢查', start: lateDay(12, '23:30'), end: lateDay(12, '23:45'), color: 'blue' },
+  { id: 'n2', title: '值班交接', start: lateDay(13, '23:40'), end: lateDay(13, '23:50'), color: 'blue' },
+  { id: 'n3', title: '跨夜部署', start: lateDay(14, '23:50'), end: lateDay(15, '00:40'), color: 'purple' },
+  { id: 'n4', title: '資料庫維護通知', start: lateDay(15, '23:50'), end: lateDay(16, '00:00'), color: 'turquoise' },
+  { id: 'n5', title: '日報上傳截止', start: lateDay(16, '23:55'), end: lateDay(16, '23:55'), color: 'red' },
+  { id: 'n6', title: '發版檢討', start: lateDay(17, '23:00'), end: lateDay(17, '23:30'), color: 'blue' },
+  { id: 'n7', title: '上線確認', start: lateDay(17, '23:45'), end: lateDay(18, '00:00'), color: 'purple' },
+  { id: 'n8', title: '週末巡檢', start: lateDay(18, '21:00'), end: lateDay(18, '22:00'), color: 'blue' },
+]
+
+export const LateNightShortEvents: Story = {
+  name: '狀態行為:近午夜的短事件',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '開始在 23:30 之後、不到 30 分的事件照 30 分畫成一整行字,往下畫過 24:00 那條線、不壓回 24:00。時間格在 24:00 底下多留「看得見的日子裡最晚那一塊超出的高度」:這一週最晚的是 7/16 23:55 的「日報上傳截止」(零長度,撐到 24:25),多留 25 分 ≈ 24px;有超出時 24:00 那條線照畫,有外框也畫。7/12「夜間備份檢查」23:30 開始、撐到 24:00 剛好,沒有超出;7/14「跨夜部署」開始那天那一段一樣撐到 24:20,隔天從 0 時起。日檢視只算那一天:7/15 多留 20 分;切到 7/18(沒有近午夜的短事件)不多留,有外框時最後一格不畫底線、外框就是那一條。一開始捲到 22:00;右側控制面板可切貼邊與從週或日開始。',
+      },
+    },
+  },
+  args: { flush: false, defaultView: 'week' },
+  argTypes: {
+    flush: { control: 'boolean' },
+    defaultView: { control: 'radio', options: ['week', 'day'] },
+  },
+  render: (args) => (
+    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
+      <CalendarDemo
+        key={args.defaultView}
+        events={lateNightEvents}
+        defaultReferenceDate={now}
+        today={now}
+        locale={LOCALE}
+        views={['week', 'day']}
+        defaultView={args.defaultView === 'day' ? 'day' : 'week'}
+        scrollTime="22:00"
+        flush={args.flush}
+      />
+    </div>
+  ),
+}
+
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
 export const Accessibility = {

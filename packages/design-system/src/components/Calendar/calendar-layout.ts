@@ -398,7 +398,10 @@ export const CALENDAR_DAY_MINUTES = 24 * 60
 /** 時間格裡畫出來的一塊(某一筆事件在這一天的那一段) */
 export interface CalendarTimePiece<E extends CalendarLayoutEvent = CalendarLayoutEvent> {
   readonly entry: NormalizedCalendarEvent<E>
-  /** 這一天裡的開始 / 結束(牆上分鐘 0–1440;結束至少 = 開始 + 最短畫的長度) */
+  /**
+   * 這一天裡的開始 / 結束(牆上分鐘;結束至少 = 開始 + 最短畫的長度)。開始 0–1439;結束可以超過 1440:
+   * 23:30 之後開始的短事件撐到最短長度時畫過 24:00 那條線,不壓回 24:00【MIDNIGHT-EXTEND(定)】(時間格在底下多留那一段,calendar-time-grid.tsx)。
+   */
   readonly startMinute: number
   readonly endMinute: number
   /** 第幾道(0 起,最左 = 0) */
@@ -431,7 +434,7 @@ const wallMinute = (date: Date) => date.getHours() * 60 + date.getMinutes()
 /**
  * 一天一欄的版面。`columnWidth` = 這一欄放事件的寬(px;還沒量到 = `Infinity`,全部並排);`minLaneWidth` = 一道最窄(60,
  * calendar-geometry.ts `CALENDAR_NARROW_COLUMN_MAX_PX`);`moreWidth(n)` = 寫「+n」的那一道要多寬(px,含左右縫);
- * `minMinutes` = 最短畫多長(零長度的截止時刻也看得到一條);`rangeFirstDay` / `rangeLastDay` = 這一段看得見的第一天 / 最後一天(延續旗標的界線)。
+ * `minMinutes` = 最短畫多長(零長度的截止時刻也看得到一條;撐出來的結束可以過 24:00,不壓回【MIDNIGHT-EXTEND(定)】);`rangeFirstDay` / `rangeLastDay` = 這一段看得見的第一天 / 最後一天(延續旗標的界線)。
  */
 export function layoutTimeDay<E extends CalendarLayoutEvent>(options: {
   day: Date
@@ -464,7 +467,8 @@ export function layoutTimeDay<E extends CalendarLayoutEvent>(options: {
     const endsHere = !isBefore(nextDay, entry.end)
     const start = startsHere ? wallMinute(entry.start) : 0
     const rawEnd = endsHere && !zero && entry.end.getTime() !== nextDay.getTime() ? wallMinute(entry.end) : zero ? start : CALENDAR_DAY_MINUTES
-    const end = Math.min(CALENDAR_DAY_MINUTES, Math.max(rawEnd, start + options.minMinutes))
+    // 撐到最短長度後不壓回 24:00【MIDNIGHT-EXTEND(定)】:23:30 之後開始的照樣一整行字,畫過 24:00 那條線(2026-12-09 前壓回 24:00、字被裁掉)
+    const end = Math.max(rawEnd, start + options.minMinutes)
     segs.push({
       entry, start, end, lane: 0,
       segment: {
