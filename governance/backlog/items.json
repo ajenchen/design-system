@@ -9799,7 +9799,8 @@
       "evidence": [
         "協調者 2026-12-08:兩題選項與建議是 AI 擬的(M36);世界級對照(MUI X / DevExtreme / Syncfusion / Toast UI 都讓產品把內容放進內建詳情,沒有一家把外殼單獨開放)已在同日回覆附原始文件連結",
         "2026-12-08 caldetail 包(分支 wip/caldetail):eventDetail.fields(event) 依事件挑內建欄位(鍵 = 既有欄位名 title / start / end / allDay / location / description / category;不傳 = 全部),產品欄位照舊 renderExtra、同一個 FieldGroup(calendar-event-detail.tsx DetailFields;規格 calendar.spec.md「事件詳情浮層」挑欄位、API 命名表 eventDetail.fields 列)。起訖拆成「開始」「結束」兩個 Field、各一個 DatePicker,改開始整筆移、改結束只改結束(calendar-layout.ts startChangePatch / endChangePatch,判定表 scripts/test-calendar-layout.mjs T6 / T7);結束早於開始留在編輯中、結束欄標錯 + 一句說明(labels.detailErrorEndBeforeStart;規格核對 M7,閘 DT-end-error);寬 = Popover 預設 288,刪 CALENDAR_EVENT_DETAIL_WIDTH_PX。",
-        "2026-12-08 範例:「產品自己的詳情」改成「任務用內建詳情」(fields + renderExtra 加截止日 / 負責人 / 狀態);任務與會議、工作區、側欄三則點任務開標準 DS Dialog,不再有手刻 Popover;工單方塊只示範內容放哪,規格寫明 renderEventTile 外層歸元件、DS 不提供版型或零件(calendar.spec.md「renderEventTile 的分界」)。閘 scripts/calendar-month-invariant.mjs DT-split / DT-fields(含兩面對照)、DT-width 288、DT-time-fit 兩欄各量;四層 Esc(DT-esc4)加跑第二趟「開始欄被截斷」情境(字距 8px = 消費端交長的 eventDateFormat;起訖拆開後預設寫法在 Linux 也放得下:CI 實量要 155 / 一欄分到 214),每台機器都驗第一下 Esc 只關截斷提示;提示改讀 aria-describedby 的 id 清單(報告 notes/b162/reports/caldetail-impl.md)。"
+        "2026-12-08 範例:「產品自己的詳情」改成「任務用內建詳情」(fields + renderExtra 加截止日 / 負責人 / 狀態);任務與會議、工作區、側欄三則點任務開標準 DS Dialog,不再有手刻 Popover;工單方塊只示範內容放哪,規格寫明 renderEventTile 外層歸元件、DS 不提供版型或零件(calendar.spec.md「renderEventTile 的分界」)。閘 scripts/calendar-month-invariant.mjs DT-split / DT-fields(含兩面對照)、DT-width 288、DT-time-fit 兩欄各量;四層 Esc(DT-esc4)加跑第二趟「開始欄被截斷」情境(字距 8px = 消費端交長的 eventDateFormat;起訖拆開後預設寫法在 Linux 也放得下:CI 實量要 155 / 一欄分到 214),每台機器都驗第一下 Esc 只關截斷提示;提示改讀 aria-describedby 的 id 清單(報告 notes/b162/reports/caldetail-impl.md)。",
+        "2026-12-09 calshort 包修 PR #190 @ 50072bef CI「calendar month skeleton gate 1/3」量具失效:calendar-detail-viewport-invariant.mjs --selftest 的對照組情境是照詳情舊尺寸(寬 432 × 自然高 480)校準的;BL-353 改成寬 288、自然高 549 後 R2(日檢視 1440×700 上方空間 511 < 549)與 R4(月檢視 1024×600 右側空間 ≥ 288)前提不成立,push-no-padding / bottom-only 一條都沒紅、vertical-no-gap / no-side-fallback 少紅一列、V:R4 零證據(本機與 CI 同結果)。判準與 7 個突變都不動,R2 改 1440×900 + scrollTime 05:00、R4 改週一起的週檢視 1024×360;每列加 premise,基準那一趟逐列實量核對(不成立或離翻轉不到 8px = 儀器失效;舊列實測各自報前提沒成立)。修後基準 10 條全綠、7 個突變各自剛好紅該紅的列(commit 110d2e99、ba7fa8e3;交件前最後合回 pkg/b162 3c0a212f 後 HEAD aedb3f5a 本機照 CI 重跑 viewport 主跑與 --selftest 皆 exit 0;報告 notes/b162/reports/calshort-impl.md 第一件)。"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -10116,7 +10117,7 @@
       "id": "BL-356",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "calendar-short-event-no-text",
       "title": "行事曆日 / 週檢視不到 30 分鐘的事件:user 選做法甲 —— 一律畫成 30 分鐘大小、寫一行正常大小的字(同 Google 日曆中文帳號預設);一格 29px 改讀為下限、不動",
       "suggestion": "user 2026-12-08 選做法甲(對照圖 notes/b162/reports/calshort-shots/overview.png;細節 calshort-impl.md「做法甲」):日 / 週檢視不到 30 分鐘的事件一律畫成 30 分鐘大小(一列 24px),寫一行 14px「標題 開始時間」,太長截斷、截斷時滑過出提示;撐高部分照現行算進排位置(calendar-layout.ts:467),週檢視並排放不下的照既有規則收進「+N」;格子維持一格 29px(user 同日澄清:29 是下限,不小於都可接受;協調者判斷甲不需加高)。要改:calendar-views.spec.md:71 / :79 / :127;calendar-decision-ledger.spec.md 加一列(本決定,附 sourceAdd 兩句逐字原話)並在 SLOT-29 那列(:80 附近)補「29 是下限」的澄清;calendar-geometry.ts:157–158、calendar-time-grid.tsx:592、calendar-event-piece.tsx:278 / 280 / 334 / 350(lines 不再有 0)、calendar.stories.tsx:156 註解;scripts/test-calendar-layout.mjs W9(:486–488)與 :606 minMinutes 15 → 30,附兩面對照(改回 15 要紅)。規格裡的對照出處要逐家附原文網址(M22):Google Workspace Updates 2020-07-07(中文帳號預設短事件畫成 30 分鐘大小,理由「To maintain clear legibility of characters」)、Toast UI(最小一格);FullCalendar、MUI X 走縮字,寫明不採的理由(中文縮成 12px 不好讀,即 Google 公告的理由)",
@@ -10125,7 +10126,13 @@
         "user 2026-12-08(逐字):「「一格半小時 29px 是你定過的」我其實沒有很堅持這個，我覺得只要不小於這個就是可以接受的，其實，然後google calenadar邏輯應該比較接近甲？」—— 一格 29px 改讀為下限(不小於 29 都可接受);後半是問句,不是選定(M36)",
         "Google Workspace Updates 2020-07-07〈Better visualize shorter meetings in Calendar〉(https://workspaceupdates.googleblog.com/2020/07/better-visualize-shorter-meetings-in-calendar.html,協調者讀原文):短於 25 分鐘的事件改成照實際長度畫(「occupying less space in your daily view」),之前「Previously, these shorter events were displayed the same as 30-minute events」;設定名「Display shorter events the same size as 30 minute events」(View options);「To maintain clear legibility of characters, this is OFF by default for accounts in Arabic, Chinese, Japanese, and Korean.」→ 中文帳號預設 = 短事件畫成 30 分鐘大小(= 做法甲)。頁面沒寫最小高度、短事件的字或並排方式",
         "calshort 對照(notes/b162/reports/calshort-impl.md、calshort-shots/overview.png,2026-12-08 已給 user):甲 撐到一行字 / 乙 最矮 20 分 + 12px 一行(當時 AI 建議)/ 丙 照比例照寫會裁字;待 user 選",
-        "協調者 2026-12-08 回 user「不用調整格子高度」的依據:甲之後最矮 = 一列 24px,不到 30 分與 30 分事件同高、同一行 14px 字,一格 29px 已放得下;格子加高不改善「緊接短事件並排」(甲的最小高度以 30 分鐘計,與每格幾 px 無關),只會讓一屏看得到的小時數變少"
+        "協調者 2026-12-08 回 user「不用調整格子高度」的依據:甲之後最矮 = 一列 24px,不到 30 分與 30 分事件同高、同一行 14px 字,一格 29px 已放得下;格子加高不改善「緊接短事件並排」(甲的最小高度以 30 分鐘計,與每格幾 px 無關),只會讓一屏看得到的小時數變少",
+        "2026-12-09 calshort 包照 user 選的做法甲實作(分支 wip/calshort):calendar-geometry.ts CALENDAR_TIME_EVENT_MIN_MINUTES = CALENDAR_SLOT_MINUTES(15 → 30);calendar-time-grid.tsx 每一塊至少一行(lines 只有 1 / 2);calendar-event-piece.tsx 拿掉不到 30 分不寫字的分支,提示只在截斷時出現。規格 calendar-views.spec.md「時間格」(29 是下限、不加高)、「事件方塊」位置 / 內容、「窄寬度」,決策總帳加 SHORT-30(定) 一列並在 SLOT-29 列補 29 是下限與原話;世界級出處逐家附原文網址(Google 日曆說明中心與 2020-07-07 公告、Toast UI 採;FullCalendar、MUI X 縮字不採,理由 = Google 公告的 CJK 可讀性)。",
+        "2026-12-09 閘:scripts/test-calendar-layout.mjs W9 改成不到 30 分照 30 分畫(含緊接的短事件因撐高並排),判定表輸入 minMinutes 15 → 30;新增 W13 靜態(產品接到 CALENDAR_TIME_EVENT_MIN_MINUTES = 一格、每一塊至少一行)與靜態突變。兩面對照:判定表輸入改回 15 → W9 紅;修前的產品原始碼配新判定表 → W13 紅。實作前後截圖 notes/b162/reports/calshort-shots/impl-before.png / impl-after.png(週檢視 1280 寬,改前 10 / 15 / 20 / 25 分無字、高 9.5–19.2;改後一律高 24、14px 一行,緊接那串「20分 同步」收進「+1」,與對照圖做法甲相同)。",
+        "2026-12-09 近午夜(待 user 第 1 題):先照甲的延伸把 23:30 之後開始的壓回 24:00、字被裁掉時出提示(AI 推導,commit 06cd9479);四家實測(FullCalendar 6.1.22、React Big Calendar 1.20.0、MUI X Scheduler 9.0.0-beta.17 往下畫過 24:00,Toast UI 2.1.3 裁掉,沒有一家往上挪)與甲 / 乙 / 丙三張對照圖(calshort-shots/midnight-{clip,shift,extend}.png)後 user 選丙:「確定不違背世界級的設計就照你建議」。實作:calendar-layout.ts layoutTimeDay 撐到最短長度後不壓回 24:00;calendar-geometry.ts 加 calendarPastMidnightPx(最晚那一塊超出 24:00 的分鐘 × 29/30)、calendarTimeBlockBox 只在「24:00 那條線是外框」時不扣線寬;calendar-time-grid.tsx 捲動內容底下多留 calendarPastMidnightPx、有超出時最後一格照畫 24:00 線、「+N」名稱的時段寫到 24:00;calendar-event-piece.tsx 拿掉 clipped 提示(方塊一律裝得下一行)。規格 calendar-views.spec.md「事件方塊」位置改寫成丙並引 user 原話(拿掉【AI 推導】)、「時間格」「過夜事件」跟著改;決策總帳加 MIDNIGHT-EXTEND(定) 一列;設計規格加「狀態行為:近午夜的短事件」範例(週 / 日、貼邊 / 不貼邊)。",
+        "2026-12-09 丙的閘:test-calendar-layout W9「夜間備份」1425-1440 → 1425-1455、新增 W14(過夜那一段撐到 24:20、隔天從 0 時起)、M4(calendarPastMidnightPx 與 24:00 那一邊的方塊下緣,期望值照規格手寫)、W15 靜態(留高 / 24:00 線 / 方塊下緣三處只讀 calendarPastMidnightPx);拿掉 W13 的 clipped 檢查與突變;突變:壓回 24:00 → W9 / W14 紅、固定留一格 / 沒換成 px / 外框當線照扣 / ≥ 當外框 → M4 紅、W15 四個各紅。calendar-month-invariant 新增區塊 midnight(V13A–V13C:週 / 日 × 貼邊 / 不貼邊 × 標準 / 寬鬆密度捲到底量方塊上下緣、多留的高、24:00 線;V13E:日檢視翻到 7/18 沒有超出 → 不多留、有框最後一格 0)與 6 個突變。截圖 calshort-shots/midnight-final-*.png(報告 notes/b162/reports/calshort-impl.md「丙的實作」)。",
+        "2026-12-09 user 看丙的截圖後問時間字為何對齊方格、24:00 以下格線為何不延伸(source 原話)。查證(calshort-impl.md 待 user 第 3 題,calshort-shots/timelabel-ref*.png / .json):字的上下位置 —— 壓線 Google 日曆官方截圖(Workspace Updates 2024-10-23)、Toast UI 2.1.3(中心離線 0、0 時藏起來)、MUI X 9.0.0-beta.17(+1、0 時不畫);字在格子裡 FullCalendar 6.1.22(+12)、React Big Calendar 1.20.0(+9);Apple / Outlook / Notion Calendar 查不到一手來源;我們改前 +16.5、0 時顯示。24:00 以下欄線:四家都停在 24:00。user 選「壓在整點線上（建議）」;格線照現況。實作:calendar-time-grid.tsx 時間欄字的 24 高框往上移半個框再半條線、0 時不寫字、不可見最寬字只算 1–23 時與「全天」;規格「時間欄」、決策總帳 HOUR-LABEL-ON-LINE(定);月曆閘 views 區塊加 V14(字的中心 = 整點線中心 ±0.5、0 時沒有字)、V9 刻度字數 24 → 23,突變 2 個(改回線下 4 → V14 紅;0 時寫回字 → V14 / V9 紅);改前的建置跑 V14 / V9 紅(中心 +16.50、0 時「上午12時」)。週 / 日沒有視覺基準(Visual Regression 的 Calendar 三張都是月檢視),沒有要重生的。",
+        "2026-12-09 user 看了起訖拆兩列後 288 的事件詳情說「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」、再問「還是詳情先選360？」(協調者回同意)。calshort 同一包實作:calendar-geometry.ts 加回 CALENDAR_EVENT_DETAIL_WIDTH_PX = 360(2026-12-08 前同名常數 432 的住處),calendar-event-detail.tsx PopoverContent width 讀它,Popover 預設 288 與寬度檔位不動;calendar.spec.md「事件詳情浮層」寬改 360、引兩句原話、沿革 432 → 288 → 360(BL-353 的「寬 = Popover 預設 18rem = 288」留在沿革);決策總帳新增 DT-WIDTH-360(定),DT-SPLIT(定) 只標「寬回到 288」這半句被取代;設計規格「事件詳情開著」說明 288 → 360。閘:calendar-month-invariant DT-width 規格 360、新突變「詳情寬回到 Popover 預設 288」→ DT-width 紅;DT-esc4-tip 第二趟情境的字距 8px 在 360 撐不出截斷(INSTRUMENT-FAIL)→ 12px;calendar-detail-viewport-invariant 規格段改了、判定用量到的寬不用改,補 @implements-reviewed。改前 / 改後截圖 calshort-shots/detail-width-before-288-{md,lg}[-edit-start].png、detail-width-after-360-*.png(+ .json:寬 288 → 360,編輯中開始欄分到 214 → 286、不被裁)。"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -10143,6 +10150,31 @@
           "date": "2026-12-08",
           "quote": "可以照你建議，所以你認為不用調整格子高度？",
           "ref": "DS 0.1.0-beta.162 對話(協調者前一則建議改為甲、附 Google 公告原文;本句核准甲,後半是問句,協調者回答維持 29)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "確定不違背世界級的設計就照你建議",
+          "ref": "DS 0.1.0-beta.162 對話(待 user 第 1 題「開始在 23:30 之後的短事件」:協調者轉述甲 = 壓回 24:00、乙 = 往上挪、丙 = 往下畫過 24:00 與四家實測、AI 建議丙(依最晚事件多留);協調者核對條件:FullCalendar、React Big Calendar、MUI X 三家做丙,沒有一家往上挪)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "為何左側時間對齊的是方格不是格線？世界級的設計是？以及為何這種情況格線不繼續延伸？世界級的設計是？",
+          "ref": "DS 0.1.0-beta.162 對話(user 看了丙的近午夜截圖後問;協調者轉 calshort 查證四家與 Google 官方截圖,notes/b162/reports/calshort-impl.md 待 user 第 3 題)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "壓在整點線上（建議）",
+          "ref": "DS 0.1.0-beta.162 對話(協調者以選擇題問待 user 第 3 題第 1 小題「時間字」,user 選的選項逐字;第 2 小題「格線」四家都停在 24:00,照現況不延伸,協調者向 user 說明、不另問)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬",
+          "ref": "DS 0.1.0-beta.162 對話(user 看了 BL-353 起訖拆兩列後 Popover 預設 288 的事件詳情;協調者轉 calshort 同一包接著做)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "還是詳情先選360？",
+          "ref": "DS 0.1.0-beta.162 對話(user 在對話裡另一則訊息問,2026-12-09 15:14:43Z,比圖上留言「詳情的寬度又變得太小…」(14:35:58Z)晚 39 分鐘,中間協調者兩次建議 384;問句,協調者回「詳情寬度：可以，先用 360。」,轉為「事件詳情寬 288 改 360」指示)"
         }
       ],
       "order": 56,
@@ -10151,24 +10183,289 @@
         {
           "source": 0,
           "sentence": "他們會讓時間很短的事件完全看不到文字嗎？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:71",
+              "anchor": "四家行事曆元件都一律寫字、格子不因短事件加高,靠事件方塊的最小高度"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:79",
+              "anchor": "不到 30 分的照 30 分畫(見「位置」),一樣寫這一行、字級不縮"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-time-grid.tsx:608",
+              "anchor": "lines: minutes >= 2 * CALENDAR_SLOT_MINUTES ? 2 : 1,"
+            }
+          ],
+          "reason": "問句;答案(四家都一律寫字)寫進規格的世界級對照,實作改成每一塊至少寫一行",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 1 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4)"
+          }
         },
         {
           "source": 0,
           "sentence": "還是他們透過格子的最小高度來solve這件事？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:71",
+              "anchor": "四家行事曆元件都一律寫字、格子不因短事件加高,靠事件方塊的最小高度"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:71",
+              "anchor": "**不到 30 分的事件(含零長度的截止時刻)一律畫成 30 分鐘大小**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-geometry.ts:154",
+              "anchor": "export const CALENDAR_TIME_EVENT_MIN_MINUTES = CALENDAR_SLOT_MINUTES"
+            }
+          ],
+          "reason": "問句;答案(不靠格子最小高度,靠事件方塊最小高度)寫進規格,實作照做法甲把事件方塊最小高度設成 30 分",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 2 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4);落地做到,記錄 M-a(落地處行號 calendar-geometry.ts:145 → :154)已在草稿修正、合回點核對過"
+          }
         },
         {
           "source": 1,
           "sentence": "「一格半小時 29px 是你定過的」我其實沒有很堅持這個，我覺得只要不小於這個就是可以接受的，其實，然後google calenadar邏輯應該比較接近甲？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:64",
+              "anchor": "**29 是下限**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:80",
+              "anchor": "**29 是下限**(2026-12-08 user 澄清"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:71",
+              "anchor": "中文帳號預設 = 短事件畫成 30 分大小"
+            }
+          ],
+          "reason": "前半(29 = 下限)寫進時間格規格與 SLOT-29 列;後半是問句,Google 公告原文(中文帳號預設畫成 30 分大小 = 甲)寫進規格出處",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 3 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4)"
+          }
         },
         {
           "source": 2,
           "sentence": "可以照你建議，所以你認為不用調整格子高度？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:122",
+              "anchor": "| SHORT-30(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:71",
+              "anchor": "**不到 30 分的事件(含零長度的截止時刻)一律畫成 30 分鐘大小**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:64",
+              "anchor": "現行取 29、不因短事件加高"
+            }
+          ],
+          "reason": "前半核准做法甲 → SHORT-30(定) 與規格、程式;後半是問句,協調者回答維持 29,規格寫明現行取 29、不因短事件加高",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 4 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "確定不違背世界級的設計就照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:71",
+              "anchor": "**往下畫過 24:00 那條線、不壓回 24:00**【MIDNIGHT-EXTEND(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:123",
+              "anchor": "| MIDNIGHT-EXTEND(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-layout.ts:471",
+              "anchor": "const end = Math.max(rawEnd, start + options.minMinutes)"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-time-grid.tsx:540",
+              "anchor": "paddingBottom: pastMidnightPx }}"
+            }
+          ],
+          "reason": "核准 AI 建議的丙(依最晚事件多留)並附條件「不違背世界級」;協調者核對三家做丙、沒有一家往上挪 → 規格「事件方塊」位置改寫成丙並引原話、決策總帳 MIDNIGHT-EXTEND 列,版面不壓回 24:00、時間格底下多留最晚那一塊超出的高度",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 5 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4)"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "為何左側時間對齊的是方格不是格線？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:63",
+              "anchor": "**字的中心壓在整點線上**【HOUR-LABEL-ON-LINE(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:63",
+              "anchor": "2026-12-09 前在整點線下 4、放在 24 高的框裡置中(研究 8.2 比照週數框離格頂 4,【AI 推導】,沒有給 user 選過)"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-time-grid.tsx:556",
+              "anchor": "top-[calc(var(--calendar-grid-line)/-2)]"
+            }
+          ],
+          "reason": "問句;答案:原本「在整點線下 4、24 高的框裡置中」是 AI 推導(研究 8.2 比照週數框),沒給 user 選過 —— 寫進規格;查證後給 user 選,user 選壓線(下一句),規格與時間欄改成字的中心壓在整點線上",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 6 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4)"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "世界級的設計是？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:63",
+              "anchor": "世界級(字的上下位置,2026-12-09 實測週檢視)"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:124",
+              "anchor": "壓線 = Toast UI、MUI X(兩家都不寫 0 時"
+            }
+          ],
+          "reason": "問句;四家實測與出處寫進規格「時間欄」與決策總帳(壓線 Toast UI、MUI X;字在格子裡 FullCalendar、React Big Calendar;Google 官方截圖壓線、Apple / Outlook / Notion 查不到一手來源 —— 見 calshort-impl.md 待 user 第 3 題)",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 7 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4)"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "以及為何這種情況格線不繼續延伸？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:124",
+              "anchor": "同一題 user 也問 24:00 以下欄線為何不延伸"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:64",
+              "anchor": "有方塊畫過 24:00 時那一條照畫、底下多留一段"
+            }
+          ],
+          "reason": "問句;答案:丙只把捲動區底部加高,格子仍到 24:00 為止,欄線是每一格的右框線所以停在 24:00、24:00 那條線照畫;照現況不延伸(協調者向 user 說明)",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 8 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4)"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "世界級的設計是？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:124",
+              "anchor": "四家實測都停在 24:00,照現況不延伸"
+            }
+          ],
+          "reason": "問句;四家實測(週檢視捲到底量欄界線像素)都停在 24:00,沒有一家往下延伸 —— 寫進決策總帳;數字與截圖見 calshort-shots/timelabel-ref.json、timelabel-ref-*-bottom.png",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 9 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4)"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "壓在整點線上（建議）",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:63",
+              "anchor": "選「壓在整點線上（建議）」"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:124",
+              "anchor": "| HOUR-LABEL-ON-LINE(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-time-grid.tsx:549",
+              "anchor": "0 時不寫字(那條線就是捲動區頂"
+            },
+            {
+              "at": "scripts/calendar-month-invariant.mjs:3323",
+              "anchor": "check('V14'"
+            }
+          ],
+          "reason": "user 選壓線:規格「時間欄」改寫並引選項原文、拿掉這句的【AI 推導】;決策總帳 HOUR-LABEL-ON-LINE(定);時間欄字的中心壓在整點線上、0 時不寫字;月曆閘 V14(兩面對照:改前 V14 紅、改後綠)",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 10 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4)"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:379",
+              "anchor": "**寬** = 360(`PopoverContent` 的 `width` 數字 = 常數 `CALENDAR_EVENT_DETAIL_WIDTH_PX`"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-geometry.ts:100",
+              "anchor": "export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 360"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-detail.tsx:211",
+              "anchor": "width={CALENDAR_EVENT_DETAIL_WIDTH_PX}"
+            },
+            {
+              "at": "scripts/calendar-month-invariant.mjs:358",
+              "anchor": "detailWidth: 360"
+            }
+          ],
+          "reason": "user 嫌 288 太窄、要一個合適的寬 → 寬改 360(值住 calendar-geometry.ts,詳情 PopoverContent 讀它;Popover 預設 288 不動);規格「事件詳情浮層」寬引原話;月曆閘 DT-width 規格 360、突變「回到 288」→ DT-width 紅;截圖 calshort-shots/detail-width-before-288-*.png / detail-width-after-360-*.png",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 11 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4)"
+          }
+        },
+        {
+          "source": 7,
+          "sentence": "還是詳情先選360？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:130",
+              "anchor": "| DT-WIDTH-360(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:379",
+              "anchor": "再問「還是詳情先選360？」"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx:487",
+              "anchor": "寬 = 360(版面間距用大檔"
+            }
+          ],
+          "reason": "問句;協調者回同意、轉為指示 → 決策總帳 DT-WIDTH-360(定)(取代 DT-SPLIT(定)「寬回到 Popover 預設 288」這半句,DT-SPLIT 其餘不變);設計規格「事件詳情開著」說明跟著改",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 12 列(規格核對,Opus 5.5 claude-opus-5-5,2026-12-10,wip/calshort 9477e4d4);落地做到,記錄 M-b(sourceAdd 出處改寫成另一則訊息)已在草稿修正、合回點核對過"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-357",
@@ -10186,7 +10483,12 @@
         "0.1.0-beta.162 規格核對(work-process 第 2 點;沒參與 empty 實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty 90688ef6;不是 independent review):原話 2 句逐列判「做到」,必修 0 條。下游寫錯會不會被擋 —— 核對者自己的兩面對照(Write / Edit / MultiEdit 三種寫入各丟一次,DS 版與 fork 出貨版 hook 逐位元組相同、結果相同):該擋 29 種全擋(Empty 自己 className 的 py / pt / mt / my-auto / m-auto / min-h / h-full / self-center、cn(…) / 條件式 / 樣板字串 / !前綴 / lg: 前綴,只包著 Empty 的無框 div / section / main 的 py / my / mt / p,直欄 justify-center、橫列 items-center、grid place-items-center,三元式與 && 括號、前面隔一段 JSX 註解,豁免沒理由或隔一行),合法 15 種全放(有框那層 border / shadow / ring 的內距、placement=page + px、Empty 左右 px、@empty-placement-ok: 理由在 Empty 上一行或包層那一行、DataTable emptyState、DialogBody、橫列 justify-center、Empty 不是第一個子元素、py-0);產品路徑與 DS 路徑同判。DS PR CI 重播:另開工作樹把 _board-view.tsx、agent-demo.tsx 換回 436bf038 版,hook-ci-replay-invariant --hooks=check_pattern_invariants.sh 紅並指名兩檔原本的手寫,90688ef6 原樣 0 紅。看不到、留作建議(不擋 done):沒傳 placement 的 Empty(上下 0)、Empty 或包層的 inline style、大寫元件(TabsContent / ScrollArea / DialogBody / CardContent)上手寫上下內距。依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-empty.md。",
         "0.1.0-beta.162 規格核對第二輪(S1–S3 複驗;work-process 第 2 點;沒參與 empty 實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty 6ca17f6e,範圍 1e89fe8a..6ca17f6e;不是 independent review):S1 甲、S2、S3 都做到,必修 0 條,原話 2 句仍判「做到」(第 2 列落地處行號改 check_pattern_invariants.sh:506、empty.spec.md:96,錨字核對過在那一行)。核對者自己的兩面對照(Write / Edit 兩種寫入 × 產品路徑與 DS 路徑;DS 版與 fork 出貨版 hook 逐位元組相同、輸出相同):該擋 39 種全擋(沒有框的 div / section / main / li 第一個子元素是 Empty 又沒傳 placement,含 {cond && …}、{cond ? … : …}、括號、多行標籤、前面一段 JSX 註解、單邊線 border-b、豁免沒理由;Empty 與無框包層 style 的 paddingTop / paddingBlock / paddingBlockStart / marginBlockEnd、margin / padding 簡寫上下非 0、margin: 'auto',以及變數 / 三元式 / 帶插值樣板字串 / var() 這類非字面量值),該放 30 種全放(有框 border / shadow / ring 那一層含它的 style 內距、data-layout-body、{...props} 展開、margin: '0 auto' 與上下 0 的簡寫、Empty 不是第一個子元素、@empty-placement-ok: 理由、placement 有傳或是變數、大寫元件、DataTable emptyState、style={變數})。整樹重播 hook-ci-replay-invariant --hooks=check_pattern_invariants.sh @ 6ca17f6e:2860 檔、執行 406 次、紅 0 格(基準檔沒有這支 hook 的格)。四個 DS 範例:修前檔丟給新 hook,CircularProgress / Skeleton 原則頁各 1 筆、修後 0;Dialog 那則拿掉 data-layout-body 才紅;ItemAnatomy 修前修後都 0(Empty 不是第一個子元素),沒寫豁免是對的。CircularProgress 原則頁加 placement=\"framed\" 用實作者 6ca17f6e 的 Storybook 建置量:有無那三個 class,Empty 384×111 與 7 個子孫座標逐一相同;對照組把示範卡改成定高 480 的直欄 flex,Empty 才變 480 高、圖示下移(量具看得到差別)。建議(不擋 done)見 tmp/wip-2026-11-25-backup/notes/b162/reports/review-empty.md 第二輪。",
         "2026-12-09 規格核對複驗建議 S6–S9(協調者決定 162 一起補;分支 wip/empty2,基底 pkg/b162 47be2386,實作 f3df2523):C.8 —— S6 條件式 {cond && <Empty/>} / {cond ? …} 的條件裡有比較運算子或箭頭函式(orders.length < 1、filter((o) => o.open))也算第一個子元素,只有真正的 JSX 標籤(< 後接字母、/ 或 >)才表示前面還有別的元素;S7 判 placement / {...展開} / className / style 前先把 Empty 屬性值裡含 JSX 的 {…} 遮掉,只看 Empty 自己那一層(action={<Tooltip placement=\"top\">} 不再讓沒傳 placement 的 Empty 漏擋,action / icon 裡元件的 className / style 不再算成 Empty 的);S8 Empty 自己寫 style 時訊息改成「className / style 寫了上下 / 置中」;S9 出貨的 product-ui-audit 參考檔 common-misuses.md「自寫 flex+icon+title+desc」正解與 audit-checks.md Check 2.1 Fix 補 placement=\"page\" 並指回 empty.spec.md「垂直定位」(fork / template / provider 副本由 governance:generate 重生)。測試 C.8.31–C.8.40(S9 兩則把參考檔的正解照抄進無框 section 丟給 hook):47be2386 的 hook 跑新測試 8 則紅、f3df2523 80 PASS / 0 FAIL;整樹重播 check_pattern_invariants.sh 2864 檔紅 0 格。說明行放在 :506 之後,quoteCoverage 引的 check_pattern_invariants.sh:484 / :506 與 empty.spec.md:84 / :96 都沒動,規格沒改。報告 notes/b162/reports/empty-impl.md「empty2(S6–S9)」。 同一分支 2183baaf:PR #190 @ a777ce0e 的 DataTable 逐像素基準閘第 3/6 片指名 Empty 說明頁「常見場景」(stories|design-system-components-empty-設計規格--scenario-matrix)沒宣告卻有變 —— 是本項 fa6856b2 改的示範寫法(Table 空資料改成真的 DataTable emptyState、表 0 → 1;Page section 拿掉示範框改 placement=\"page\"、上下 0 → 96),連同理由加進 scripts/data-table-baseline-declared.json;本機參考 84eb821f / 候選 f3df2523 兩份建置,第 3/6 片宣告前 exit 1(相同 51、有變 1、無表 90,與 CI 同)、宣告後 exit 0;修前修後截圖 notes/b162/reports/empty2-shots/。 第三輪核對後:a91a8c07 補跑 2183baaf 漏的 governance:generate(只動 governance/control-plane.lock.json 與 governance/generated 兩檔,governance:check 1 → 0);79a38879 讓 C.8 讀屬性值 {…} 時認得 JS 字串、樣板字串、行尾註解與巢狀 JSX —— 巢狀 JSX 文字裡的單引號(Don't)、雙引號、反引號不再把 Empty 自己後面的 placement 吞掉而誤報、也不再讓後面的 Empty 漏判,屬性值裡的物件展開(render({ ...o })、style={{ ...base }})不再當成 Empty 傳了 {...props};規格 empty.spec.md:96「看不到」同一行補條件裡 < 緊接字母(a<b、Array<T>、\"<none>\")。測試 C.8.41–.50:2183baaf 的 hook 83 PASS / 7 FAIL、79a38879 90 PASS / 0 FAIL;整樹重播 check_pattern_invariants.sh 2864 檔紅 0 格;規格段雜湊變了,hook :43 @implements 照流程重蓋,implements-trace --check-files 0;governance:check 0、audit-content-quality --check 0;quoteCoverage 引的 check_pattern_invariants.sh:484 / :506 與 empty.spec.md:84 / :96 錨字都在原行。",
-        "0.1.0-beta.162 規格核對第三輪(empty2:第二輪建議 S6–S9 補做 + DataTable 逐像素基準閘宣告;work-process 第 2 點;沒參與實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty2 2183baaf,範圍 47be2386..2183baaf;不是 independent review):S6(條件裡有 < > => 也算第一個子元素)、S7(Empty 屬性值裡的巢狀 JSX 不算 Empty 自己的)、S8(Empty 自己寫 style 時訊息改「className / style」)、S9(product-ui-audit 兩份參考檔正解補 placement=\"page\" 並指回 empty.spec.md「垂直定位」,正本與 7 處副本共 16 份同步)都做到。兩面對照:新測試 C.8.31–C.8.40 拿 47be2386 的 hook 與參考檔跑 72 PASS / 8 FAIL、2183baaf 80 PASS / 0 FAIL;核對者另想邊界 40 則(a < b、items.map((x)=>x).length===0、length<=0、多行 action={<Button {...resetProps}>}、action 裡 Tooltip placement、Fragment 裡的展開、placement 寫在巢狀 JSX 之後等),Write / Edit × 產品 / DS 路徑各丟一次,該擋 18/18、該放 12/12,DS 與 fork 出貨版結果逐位元組相同;舊 hook 同一組該擋的放行 14 則、該放的誤擋 1 則。第二輪 39 擋 / 30 放在新 hook 判定不變(只差 S8 訊息字)。整樹重播 check_pattern_invariants.sh 2864 檔紅 0 格。quoteCoverage 引的 check_pattern_invariants.sh:484 / :506、empty.spec.md:84 / :96、empty.tsx:34 錨字在 2183baaf 都在原行。2183baaf 的宣告:理由與三張截圖、empty.anatomy.stories.tsx 改動(fa6856b2)、CI annotation(PR #190 @ a777ce0e 第 3/6 片 planned 142 / same 51 / changed 1 / noTable 90)逐項相符,只加 scenario-matrix 這一則(對 47be2386 新生效的宣告只有這一則)。必修 1 條(會讓 CI 紅):2183baaf 改了 scripts/ 底下的檔 = control-plane 快照的 repository-automation-corpus 輸入,沒重跑 governance:generate → governance:check(ci.yml:696)GOV-SNAPSHOT-001 紅 3 筆(f3df2523 綠);在暫存副本 generate 後只動 governance/control-plane.lock.json、governance/generated/PROVENANCE.md、governance/generated/control-plane.json 三檔,check 轉綠。報告 notes/b162/reports/review-empty.md「第三輪(empty2,2183baaf)」。"
+        "0.1.0-beta.162 規格核對第三輪(empty2:第二輪建議 S6–S9 補做 + DataTable 逐像素基準閘宣告;work-process 第 2 點;沒參與實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/empty2 2183baaf,範圍 47be2386..2183baaf;不是 independent review):S6(條件裡有 < > => 也算第一個子元素)、S7(Empty 屬性值裡的巢狀 JSX 不算 Empty 自己的)、S8(Empty 自己寫 style 時訊息改「className / style」)、S9(product-ui-audit 兩份參考檔正解補 placement=\"page\" 並指回 empty.spec.md「垂直定位」,正本與 7 處副本共 16 份同步)都做到。兩面對照:新測試 C.8.31–C.8.40 拿 47be2386 的 hook 與參考檔跑 72 PASS / 8 FAIL、2183baaf 80 PASS / 0 FAIL;核對者另想邊界 40 則(a < b、items.map((x)=>x).length===0、length<=0、多行 action={<Button {...resetProps}>}、action 裡 Tooltip placement、Fragment 裡的展開、placement 寫在巢狀 JSX 之後等),Write / Edit × 產品 / DS 路徑各丟一次,該擋 18/18、該放 12/12,DS 與 fork 出貨版結果逐位元組相同;舊 hook 同一組該擋的放行 14 則、該放的誤擋 1 則。第二輪 39 擋 / 30 放在新 hook 判定不變(只差 S8 訊息字)。整樹重播 check_pattern_invariants.sh 2864 檔紅 0 格。quoteCoverage 引的 check_pattern_invariants.sh:484 / :506、empty.spec.md:84 / :96、empty.tsx:34 錨字在 2183baaf 都在原行。2183baaf 的宣告:理由與三張截圖、empty.anatomy.stories.tsx 改動(fa6856b2)、CI annotation(PR #190 @ a777ce0e 第 3/6 片 planned 142 / same 51 / changed 1 / noTable 90)逐項相符,只加 scenario-matrix 這一則(對 47be2386 新生效的宣告只有這一則)。必修 1 條(會讓 CI 紅):2183baaf 改了 scripts/ 底下的檔 = control-plane 快照的 repository-automation-corpus 輸入,沒重跑 governance:generate → governance:check(ci.yml:696)GOV-SNAPSHOT-001 紅 3 筆(f3df2523 綠);在暫存副本 generate 後只動 governance/control-plane.lock.json、governance/generated/PROVENANCE.md、governance/generated/control-plane.json 三檔,check 轉綠。報告 notes/b162/reports/review-empty.md「第三輪(empty2,2183baaf)」。",
+        "2026-12-09 垂直定位的判準由 user 定(wip/rowrules 0a89df51):看「空狀態取代的那一塊」的四個邊,不看外面的容器有沒有框 —— 四邊都是容器自己的邊(框線、分隔線、標頭 / 底部列)才置中,有任何一邊是別的內容或沒有邊就靠上(上下各 2 × --layout-space-bottom)。user 原話(逐字):「但其實可以置中的空狀態都是有明確視覺邊線的吧？否則視覺上會很容易有空狀態偏下的情況，例如邀請下的空狀態如果置中就很容易偏下？」落地:empty.spec.md「垂直定位」的判準與「一翻兩瞪眼」表(七種放法)、empty.tsx placement 的說明、check_pattern_invariants.sh C.8 的訊息(判定不變:靜態看不出上方是不是別的內容)。兩列的值與既有畫面都不變。",
+        "2026-12-09 題一定案(user 說沒意見,協調者照建議「甲」定;wip/rowrules 0a89df51):有框、高度跟著內容走的卡片,裡面只有空狀態 → 上下用卡片自己的內距,Empty 不傳 placement、不另加上下留白、不給最小高度。empty.spec.md「垂直定位」那一列由「尚未定」改成定案,empty.stories.tsx 的放行註解跟著改。",
+        "2026-12-09 「垂直定位」收成一張表(wip/rowrules 0a89df51;只收說法,判準、每一列的位置與寫法、畫面都沒變):原本「放在哪就怎麼寫」七列與有框 / 無框兩列的兩張表合成一張,第二張表裡的做法改列在表後「每一列怎麼做到」,沿革搬到段尾「來由」;卡片那一列標明由判準推出;給人看的句子去術語(只包著它的那一層 → 直接包住它的那個外層、DOM 元素 → 自己寫的標籤、flex 直欄 → 上下排的容器);empty.tsx 的參數說明與說明頁「常見場景」兩則的說明改成同一套用詞。寫入檢查 C.8 檔頭引用的那一句跟著改字,判定、錯誤訊息與測試沒動(90 PASS)。",
+        "量測(wip/rowrules 2e6a238f 的建置,scripts/header-first-gap-invariant.mjs 新段 BELOW_CONTENT_CASES):範例 Patterns / Item Anatomy「列尾移除後的焦點:清空」(分享對話框的成員清單清空)邀請欄底 → 空狀態頂 96、空狀態底 → 內容外框底 96(= 2 × --layout-space-bottom,兩種密度);若置中,下方會多出 461 / 433px(標準 / 寬鬆)。兩面對照 (e):現況綠 / 改成置中紅 / 上方多疊 12px 紅 / 拿掉上方內容 → 儀器失效 / 還原綠。",
+        "空狀態下面那一段只由一層給(wip/rowrules 0a89df51):靠上的 Empty 直接放在會給上下內距的主體裡、又是最後一塊時,主體的底內距歸 0(layoutSpace.css「靠上的狀態」;Empty 根節點多帶 data-empty-placement),下面 = Empty 自己的 2 × bottom = 96。修前主體的 48 與 Empty 的 96 疊在一起 = 144:scripts/layout-body-edges-invariant.mjs 在修前的建置報紅(底 = 144,兩種密度),修後綠(96)。閘的例外檔登記一筆 empty-top-aligned-below-content-2x-bottom(want 96,只限這一則範例)。下面留多少由 user 2026-12-09 定:協調者拿兩個選項(上下各 96 / 上 96、下 48)去問,user 選了「上下各 96（建議）」(選項原文,協調者轉述);登記的 userQuote 就是這一句。"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -10214,11 +10516,11 @@
               "anchor": "上下的位置也由 DS 擺"
             },
             {
-              "at": "packages/design-system/src/components/Empty/empty.tsx:34",
+              "at": "packages/design-system/src/components/Empty/empty.tsx:36",
               "anchor": "page: 'py-[calc(var(--layout-space-bottom)*2)]'"
             },
             {
-              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:484",
+              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:487",
               "anchor": "C.8 Empty 上下手寫"
             }
           ],
@@ -10234,11 +10536,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:506",
+              "at": "packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh:510",
               "anchor": "範圍:所有 .tsx(DS 與產品同一支)"
             },
             {
-              "at": "packages/design-system/src/components/Empty/empty.spec.md:96",
+              "at": "packages/design-system/src/components/Empty/empty.spec.md:122",
               "anchor": "DS 與產品同一支"
             }
           ],
@@ -10488,6 +10790,148 @@
         }
       ],
       "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-368",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "rootCause": "row-trailing-positions-and-empty-placement-criterion",
+      "valueGate": "③",
+      "title": "列後面三個位置與空狀態置中判準寫進規格、程式、檢查",
+      "suggestion": "列後面的規則只住 item-anatomy.spec.md「列後面的東西:三個位置」一處(名字後面 / 行尾 / 列尾;放在某一行的東西對那一行、放在列尾的東西對前綴那條線;行尾和列尾不以不同基準同時出現),其他元件規格只留指標;空狀態判準只住 empty.spec.md「垂直定位」。程式:列尾跟前綴的對齊盒(公式只讀 item-anatomy.tsx 那一份)、ItemContent 提供名字後面與兩個行尾、MenuItem 的 tag / endContent 對到位置。檢查:擴既有的 row-suffix-first-line-invariant(位置段)與 header-first-gap-invariant(空狀態上方是別的內容),各帶兩面對照。",
+      "evidence": [
+        "規格(wip/rowrules 0a89df51):item-anatomy.spec.md 新節「列後面的東西:三個位置」(三個位置、列尾對哪裡、一條限制、一翻兩瞪眼四題(只有這一張表,「建議放」欄、限制表、各種列的表都由題號推出)、十一種列怎麼放、怎麼寫、世界級對照、來由),「24px 閾值對齊規則」改成「前綴那條線;control 與列尾跟著它」,「字後面的東西限 24px 高」取代「大塊 suffix」;被取代的原句搬到 historical-bugs.md Item Anatomy 小節。只留指標的規格:menu-item.spec.md「後綴的位置與對齊」、file-item.spec.md、badge.spec.md、notice.spec.md、field-controls.spec.md。空狀態:empty.spec.md「垂直定位」判準 + 一翻兩瞪眼表。命名登記:props-naming.md「列後面的位置」。",
+        "程式(wip/rowrules 0a89df51):item-anatomy.tsx —— ItemSuffix 的對齊盒改跟前綴(ROW_END_FOLLOW_PREFIX:前綴帶 data-prefix-align=\"block\"、ItemContent 有說明時帶 data-item-desc → 列尾用同一條 --item-prefix-block-* 公式,其餘一行高);ItemContent 新增 labelEndContent / labelLineEndContent / descriptionLineEndContent / rowPaddingEnd,各帶 data-item-slot 記號;名字截斷時名字後面的東西留著、截斷提示照舊。menu-item.tsx —— tag = 第一行行尾,endContent / 開關 = 列尾(跟前綴同一個 cva);大頭像 + 說明的列同時有 tag 與 endContent / 開關時,後者排在第一行行尾、tag 的右邊,這一列不放列尾(規格「這樣東西放哪」第 1 題)。",
+        "量測閘(wip/rowrules 2e6a238f 的建置,scripts/row-suffix-first-line-invariant.mjs 新「位置段」):8 則範例(含 FileItem 大縮圖版三則與「圖示動作通用零件決策」)× 2 種密度共 114 處全部 ≤ 1px(名字後面 / 行尾對自己那一行、列尾跟前綴同一條線、大前綴 + 說明的列行尾和列尾不同時出現);既有三段照綠(第一行 130 處、右端後綴距離 62 處、列首頭像 64 處)。兩面對照:(j) 列尾打回一行高 → 52 處紅(成員列 × 比頭像那條線高 11.5px)、(k) 列尾改成整列置中 → 22 處紅(說明兩行的列低 10.5px)、(l) 全部下移 3px → 全紅、(m) 名字後面推到最右 → 6 處紅、(n) 在有行尾的大頭像列塞一顆列尾 → 塞進去的 14 顆全紅在「不同時出現」、原有的照綠;判定表 12 列。",
+        "空狀態的檢查(wip/rowrules 0a89df51):scripts/header-first-gap-invariant.mjs 加「空狀態上方是別的內容」一格(分享對話框清空:上下各 96),對照組 (e) 四面;寫入檢查 C.8 的判定不變(靜態看不出上方是不是別的內容),訊息補一行判準;寫入檢查 check_layout_space_magic_numbers 認「對話框 / 側滑面板主體裡的頁面列表列」(gap-3 py-3、左右 0),hook 測試加 S2b / X2b / X2c。",
+        "範例(wip/rowrules 0a89df51,Patterns / Item Anatomy):「列尾移除後的焦點」的成員清單改成分享對話框裡已加入的人(拿掉外框、列左右內距 0、× 跟頭像同一條線、清空後空狀態在邀請欄下靠上,文字指向 DataTable「自動行高 × 整列置中:專案成員」);新增「列後面的三個位置」(聊天列表:名字後面「外部」、第一行行尾時間、第二行行尾未讀數;成員名單:名字後面「外部」+ 列尾 ×;通知列表:大頭像 + 說明的列又有時間又有操作,時間與「更多」都在第一行行尾、沒有列尾);「24px 閾值」的大頭像列加列尾箭頭;只給量測用的三則(開啟狀態、清空、MenuItem 後綴的位置)。修前修後截圖:notes/b162/reports/rowrules-shots/。"
+      ],
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "你用 fable 5.2 超高算力把這部分和空狀態相關的規則整理乾淨整齊符合邏輯且言簡意賅 且沒有漂移且SSOT,確保沒有矛盾沒有衝突，且各種情境都有一翻兩瞪眼的建議方式 確保符合我們一致的設計語言且不違背世界級的設計， 然後言簡意賅具體人話沒有術語的整理到成品裡面 然後再評估 file item 的對齊方式要不要調整",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(本項的要求)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "名字後感覺消費者要放釘選圖示,狀態文字等好像也沒有不行，就由消費者根據情境自己決定？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(名字後面放什麼由產品決定)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "所以其實行尾第一行也可以放 badge, 未讀數,標籤,釘選圖示吧 第二行行尾只是第一行塞不下的備案吧？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(第一行行尾是主要位置、第二行行尾是備案)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "所以大avatar配兩行的列但是右上角行尾放不超過24px的'...'是合法的,對吧？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(行尾可放限一行高的小操作;協調者答:合法)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "行尾和列尾不能同時出現的原因主要是因為他們都為在後方 但是對齊的基準卻不同會導致畫面混亂 對吧？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(行尾和列尾不以不同基準同時出現;協調者答:對)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "但其實可以置中的空狀態都是有明確視覺邊線的吧？否則視覺上會很容易有空狀態偏下的情況，例如邀請下的空狀態如果置中就很容易偏下？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(空狀態置中的判準)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "我覺得你的範例成員清單不應該有框吧？看起來超像彈出的select menu, 而且這種組合通常都會占滿一整個body區塊吧？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(成員清單範例:不加框、放進佔滿主體的對話框)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "以及為何這個範例不用 table?這種情況不是也很常用table?",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(頁面上的成員管理用表格;範例文字指向 DataTable)"
+        }
+      ],
+      "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-369",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "rootCause": "fileitem-rich-row-end-vs-thumbnail-line",
+      "valueGate": "①",
+      "title": "FileItem 大縮圖版的列尾改對檔名與說明兩行的中間",
+      "suggestion": "FileItem 大縮圖版(48 縮圖 + 檔名 + 說明 / 進度條)的列尾(百分比、狀態、刪除 / 下載)修前對檔名那一行。user 2026-12-09 看過四個方案的示意(甲 維持現狀 / 乙 列尾對縮圖中線 / 丙 整個照通則 / 丁 列尾對旁邊兩行字的中間)後定「丁」:列尾照通則對「檔名一行 + 間距 + 說明一行」的中間,縮圖、檔名、進度條、列高都不動;FileItem 的例外只剩縮圖靠上(2026-04-23 校準)。精簡版(小圖示)與沒有說明的列照舊對檔名那一行。",
+      "evidence": [
+        "修前實量(wip/rowrules 11510b9e 的 Storybook,FileItem 展示 rich / upload-manager-surface / clickable 三則 × 兩種密度):48 的縮圖、有說明的大縮圖列共 8 列,兩種密度都量。列尾中線都比「檔名一行 + 間距 + 說明一行」的中間高 8.8(豐富樣式:那條線在列頂往下 30.9、列尾 22.1;上傳管理器 23.9 / 15.1;已上傳 37 / 28.2)。",
+        "修後實量(wip/rowrules 3fb48d7c 的建置):同樣 8 列 × 兩種密度,列尾中線 = 那條線(差 0;豐富樣式 30.9、上傳管理器 23.9(寬鬆 25.9)、已上傳 37)。列高(74 / 60,寬鬆的上傳管理器 64)、縮圖頂、檔名頂、進度條位置(57–61 / 50–54)與修前逐項相同。",
+        "程式(wip/rowrules 0a89df51):file-item.tsx 的 rich 列尾掛 ROW_END_BLOCK_WHEN_DESCRIBED(item-anatomy.tsx 新增的 @internal 常數:同一行的 ItemContent 有說明 → 列尾的對齊盒用同一條 24px 閾值公式的高度,只讀 PREFIX_BLOCK_FORMULA 宣告的變數);沒有說明、精簡版照舊一行高。",
+        "規格(wip/rowrules 0a89df51):item-anatomy.spec.md「列後面的東西:三個位置」列尾表下的例外句改成「唯一的例外在前綴、不在列尾」;file-item.spec.md「Suffix 24px 閾值」改成三列的表,「共通 layout invariants」那一列、rich 結構圖、「Rich Avatar 對齊的明文例外」各補一句。",
+        "量測閘(wip/rowrules 2e6a238f 的建置,scripts/row-suffix-first-line-invariant.mjs 位置段):加 FileItem 三則 × 兩種密度(縮圖在內容外一層,這幾則往上找前綴)。兩面對照:修前的建置(11510b9e)跑新閘 → exit 1,28 處紅,全在 FileItem 大縮圖列(三則 × 兩種密度),每一處「高 8.8px」,其餘 312 處綠;修後 → exit 0(位置段 8 則 × 2 種密度共 114 處全綠);對照組 (j) 列尾打回一行高 → 52 處紅(含 FileItem 大縮圖列每一處)。",
+        "截圖:notes/b162/reports/rowrules-shots/fileitem/ —— 修前 / 修後各六張(三則 × 兩種密度,檔名結尾 --before / --after)與量測紀錄 measure-before.txt / measure-after.txt;四個方案的示意圖(a–d)留在同一個資料夾。",
+        "視覺基準圖:infra/governance/baseline/visual/curated/ 的 fileitem-rich.png、fileitem-hover-swap.png、fileitem-state-behavior.png、item-anatomy-icon-action-decision.png 含大縮圖 + 說明的列(wip/rowrules 2e6a238f 的建置實掃:有基準圖的範例加上用到 FileItem 的 20 個範例檔共 258 則,標準密度,14 則共 38 列的列尾會動,其中有基準圖的是這四張;fileitem-color-matrix.png 沒有這種列),合回後 Visual Regression 會指出差異,要走重拍與核准清單(本機不重拍)。"
+      ],
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "你用 fable 5.2 超高算力把這部分和空狀態相關的規則整理乾淨整齊符合邏輯且言簡意賅 且沒有漂移且SSOT,確保沒有矛盾沒有衝突，且各種情境都有一翻兩瞪眼的建議方式 確保符合我們一致的設計語言且不違背世界級的設計， 然後言簡意賅具體人話沒有術語的整理到成品裡面 然後再評估 file item 的對齊方式要不要調整",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(最後一句「然後再評估 file item 的對齊方式要不要調整」)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "我覺得丁的視覺是可以接受的，按照規則列尾跟前綴超過24px的大圖一樣，當說明是動態行數的時候，列尾只會與前兩行垂直置中？此外，常見大圖頭像右側的第一行若想要在行尾加上24px「…」操作項是合法的嗎",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(看過四個方案示意後在提問卡的備註;協調者轉述。兩個問句的答案都在 item-anatomy.spec.md「列後面的東西:三個位置」:說明兩行以上時列尾留在前兩行中間;大頭像 + 說明的列右邊有時間 / 標籤時,24 的「⋯」排在第一行行尾、這一列不放列尾 ——「這樣東西放哪」第 1 題)"
+        }
+      ],
+      "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-370",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "menu-item-missing-label-end-and-second-line-end",
+      "valueGate": "③",
+      "title": "MenuItem 還沒有「名字後面」「第二行行尾」兩個位置,也還沒有「滑過時用列尾取代行尾」",
+      "suggestion": "三個位置在以零件組的列已經齊全(ItemContent labelEndContent / labelLineEndContent / descriptionLineEndContent + ItemSuffix);MenuItem(DropdownMenu / Command / SelectMenu 的選項都經它)只有第一行行尾(tag)與列尾(endContent / 開關)。有產品要在選單項或可點的列放名字後面的標籤、第二行行尾的未讀數時再做:MenuItem 把同名參數轉給 ItemContent(名稱照 props-naming.md「列後面的位置」),選單列的讀屏朗讀順序與鍵盤焦點一併驗;「滑過 / 聚焦時行尾藏起、列尾出現」做成一組開關(沿用 ItemSuffix hoverReveal 的兩態),量測閘補對照。DropdownMenu 的 badge 現在組進 endContent,大頭像 + 說明的列還不能單獨放第一行行尾,一併處理。做之前可點的聊天列表只能用靜態列示範(範例「列後面的三個位置」)。規格兩處已寫「尚未提供」。",
+      "evidence": [
+        "wip/rowrules 0a89df51:item-anatomy.spec.md「列後面的東西:三個位置」的「怎麼寫」表 MenuItem 欄兩格寫「尚未提供」,同段最後一條列出「MenuItem 的名字後面與第二行行尾;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換;DropdownMenu 的 badge 單獨放第一行行尾」;menu-item.spec.md「後綴的位置與對齊」同。DS 內目前沒有需要這兩個位置的選單範例。"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-371",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "page-list-row-end-min-distance-gap-3",
+      "valueGate": "①",
+      "title": "頁面列表列(列距 12)的列尾與字的最小距離是 12,不是規格寫的「列的右內距」16",
+      "suggestion": "item-anatomy.spec.md「列的右端後綴與內容的最小距離」寫清單列的列尾與字的最小距離 = 列的右內距;ItemSuffix rowPaddingEnd 的算法固定用「右內距 − 8」(假設列距是 gap-2)。以零件組的頁面列表列列距是 gap-3(12)、右內距 16:不傳 rowPaddingEnd 時最小距離是 12,傳 \"1rem\" 會變 20,兩種都不是 16。只有字長到碰到列尾時才看得出來(差 4px)。做法二選一由實作時查證後定:rowEndSuffixStyle 多收列距,或在規格寫明頁面列表列的最小距離就是列距 12。行尾(ItemContent rowPaddingEnd)在 ItemContent 內部、間距固定 8,不受影響。",
+      "evidence": [
+        "wip/rowrules 0a89df51 讀碼:item-anatomy.tsx rowEndSuffixStyle 的 ROW_GAP = 0.5rem(註解「= 列的 gap-2」);item-anatomy.spec.md「頁面列表(閱讀式列,以 slot 零件組)」prefix ↔ content gap = 12(gap-3)、padding-x 16;範例「列後面的三個位置」第二段成員名單的 ItemSuffix 沒有傳 rowPaddingEnd(0.1.0-beta.162 合回點之前的成員清單也是)。量測閘的「右端後綴距離」段沒有涵蓋這種列。"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-372",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "share-list-example-removes-without-confirm",
+      "valueGate": "③",
+      "title": "分享名單與「列後面的三個位置」成員名單兩則範例還是按 × 直接移除,沒照「當下就生效的移除先跳確認框」",
+      "suggestion": "規則已寫進 item-anatomy.spec.md「列尾移除:要不要先確認」(0.1.0-beta.162):按下去當下就生效的移除先跳確認框,表單按儲存時才生效的直接拿掉。Patterns / Item Anatomy「列尾移除後的焦點」的分享名單屬於前者,還是按 × 直接移除。協調者 2026-12-10 轉述 user 已同意、排在下一包一次做的三件事(沒有逐字原話,以下一包的派工為準):改成角色選擇器,「移除」放在角色選單裡、選了才跳確認框;字改成快速找人用的;頭像依兩行字的高度選。做的時候一起改:確認框的後果句用 aria-describedby 綁成說明(dialog.spec.md「A11y 預設」),焦點接力改在確認框的「移除」鈕按下時呼叫(keyboard-model-canonical.md「鍵盤移除接力」第 6 條),overlay-story-contract-invariant.mjs 的 R7 加這一則確認框,keyboard-model-canonical.md「鍵盤移除接力」的範例句與 item-anatomy.spec.md 那一條「範例還沒照這一條做」跟著改。同頁還有第二則(2026-12-10 規格核對必修 2 補列;本包原本漏列):Patterns / Item Anatomy「列後面的三個位置」第二段的成員名單,按 × 直接跳「已將…移出」的通知,沒有確認框。這一段的 × 本來只示意位置(範例註解寫明「真的移除與焦點接力見『列尾移除後的焦點』」);下一包一起改,做法以下一包的派工為準(規格核對建議:拿掉「已移出」通知、按 × 不反應;或同樣接上確認框,DS 既有的「先確認再移除成員」示範:Button「危險語意」範例裡 ConfirmAction 的「是否移除成員」)。改完 item-anatomy.spec.md 那一條的 ② 一起拿掉。",
+      "evidence": [
+        "wip/rowrules 0a89df51:item-anatomy.spec.md「列尾移除:要不要先確認」最後一條寫明範例還沒照做;item-anatomy.stories.tsx ShareMembersDialog 的 × 按下去仍直接移除(同一下呼叫 focusAfterCollectionRemoval、更新名單),沒有確認框。",
+        "wip/rowrules 0a89df51:item-anatomy.stories.tsx:1903(RowEndPositions「列後面的三個位置」第二段成員名單)的 × 是 onClick={done(`已將 ${member.name} 移出「官網改版」專案`, 'neutral')},按下去直接跳「已移出」的通知,沒有確認框;規格核對 review-rowrules.md 必修 2 指出;wip/rowrules 1deb479b 把它補進 item-anatomy.spec.md:1149 的 ②(範例程式沒改)。"
+      ],
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "第三題，這種移除都要有確認對話框不能直接移除吧？畢竟這裡完全沒有草稿的概念所以要有確認移除對話框吧。",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(問句;協調者查證後同意、協調者轉述)"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
