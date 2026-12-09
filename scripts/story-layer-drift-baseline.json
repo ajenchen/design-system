@@ -192,10 +192,9 @@
     },
     "packages/design-system/src/components/Dialog/dialog.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 2,
+        "count": 1,
         "hits": [
-          "8308568ef322",
-          "8529cb87aa04"
+          "80bca923e3a4"
         ]
       }
     },
@@ -505,7 +504,7 @@
     },
     "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 74,
+        "count": 75,
         "hits": [
           "087d8635074b",
           "0bce48f677f7",
@@ -519,6 +518,7 @@
           "21f8de3b3fe9",
           "21f8de3b3fe9",
           "22a60365bbc9",
+          "2b7b89e7ff87",
           "2ccddd70c4b8",
           "2e3c2e58903e",
           "2f1a2914a90a",

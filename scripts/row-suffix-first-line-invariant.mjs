@@ -664,8 +664,8 @@ async function runHorizontal(page, sv, sabotage) {
 const PREFIX_THRESHOLD_PX = 24 // > 24 且有說明才對齊文字塊;≤ 24 或沒有說明 → 第一行
 const P_TOL = 1
 const P_TARGETS = [
-  // user 截圖的那一則:產品以 slot 零件組的閱讀式列(ItemAvatar mode="block" 32 + ItemContent 名字 + 職稱 · email)
-  // 2026-12-09 起這份清單住在分享對話框裡(「列尾移除後的焦點」按了才開)→ 量 test-only 的開啟狀態;對話框渲染在 #storybook-root 外,scope 指它
+  // user 截圖的那一則:產品以 slot 零件組的列(2026-12-10 起快速找:ItemAvatar mode="block" 查表 32 + ItemContent 名字 + 職稱 · email)
+  // 2026-12-09 起這份清單住在分享對話框裡(「分享名單:角色選擇器與移除確認」按了才開;2026-12-10 前叫「列尾移除後的焦點」)→ 量 test-only 的開啟狀態;對話框渲染在 #storybook-root 外,scope 指它
   { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', min: { block: 4 }, scope: '[role="dialog"]', waitFor: ['[role="dialog"] [data-avatar-size]'] },
   // 聊天列表(名字後面 / 行尾把名字那一行與說明那一行各包成橫排,頭像仍對兩行的中間)
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { block: 4 }, waitFor: ['[data-avatar-size]'] },
@@ -816,9 +816,11 @@ const S_TOL = 1
 const S_EDGE_TOL = 0.5
 const S_LABEL_GAP = 8 // 名字後面與名字的間距 = 那一行的 gap-2
 const S_TARGETS = [
-  // 分享對話框裡已加入的人(test-only 開啟狀態):名字後面「外部」+ 列尾 ×;四列大頭像,一列說明兩行
-  { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', scope: '[role="dialog"]', min: { 'label-end': 1, 'row-end': 4 }, minTwoLine: 1, waitFor: ['[role="dialog"] [data-item-slot]'] },
-  // 「列後面的三個位置」:聊天列表(名字後面「外部」、第一行行尾時間、第二行行尾未讀數;沒有列尾)+ 成員名單(名字後面「外部」+ 列尾 ×,一列說明兩行以上)
+  // 分享對話框裡已加入的人(test-only 開啟狀態):名字後面「外部」+ 列尾的角色選擇器;四列大頭像。
+  // 2026-12-10(listrows)起說明改成辨認用的短資料(快速找),對話框夠寬、不換行 → 不再要求「說明兩行」的列;
+  // 那一格(分得出「跟前綴」與「整列置中」)由下一則「列後面的三個位置」成員名單那一段守(窄面板裡外部協作者的說明換成兩行)
+  { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', scope: '[role="dialog"]', min: { 'label-end': 1, 'row-end': 4 }, waitFor: ['[role="dialog"] [data-item-slot]'] },
+  // 「列後面的三個位置」:聊天列表(名字後面「外部」、第一行行尾時間、第二行行尾未讀數;沒有列尾)+ 成員名單(名字後面「外部」+ 列尾 ×,外部協作者那一列說明在 360 寬的面板裡換成兩行)
   // + 通知列表(大頭像 + 說明的列又有時間又有操作:時間與「更多」都在第一行行尾,沒有列尾 —— 規格「這樣東西放哪」第 1 題;三列 × 兩樣 = 6)
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'label-end': 2, 'label-line-end': 10, 'description-line-end': 2, 'row-end': 4 }, minTwoLine: 1, injectRowEnd: true, waitFor: ['[data-item-slot]'] },
   // MenuItem 大頭像 + 說明(test-only):只有 tag(第一行行尾)/ 只有箭頭(列尾,跟頭像那條線)/ tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,沒有列尾 —— 第 1 題)

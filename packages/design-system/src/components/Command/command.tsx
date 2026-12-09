@@ -16,7 +16,7 @@ import { ICON_SIZE } from "@/design-system/tokens/uiSize/icon-size"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_AVAILABLE_HEIGHT, OVERLAY_LIST_MAX_HEIGHT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { CircularProgress } from "@/design-system/components/CircularProgress/circular-progress"
-import { RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
@@ -358,7 +358,8 @@ const Command = React.forwardRef<
           style={gutter ? { '--item-px': gutter === 'surface' ? 'var(--layout-space-loose)' : 'var(--field-px)', ...style } as React.CSSProperties : style}
           {...props}
         >
-          {children}
+          {/* 同一份清單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」;SelectMenu / PeoplePicker 經這裡) */}
+          <RowAvatarScope>{children}</RowAvatarScope>
           <CommandEmptyStatus text={emptyText ?? ''} />
         </CommandPrimitive>
       </EmptyTextContext.Provider>

@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "8f4838b7828c6868ce1a16c4dc2954b919e4211a14eac8283009965f8e47c2e8",
+    "forkCorpusLockSha256": "d32bde2061e4dd3fb0a33c27d6343647c9d6cfc23de76a2c255f691bc5137fe5",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "d5e763fc6749f955a710697aa7bb4d20155bfa5faa95276215118eda0ae62d1c",
@@ -73,7 +73,7 @@
       "claude": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1"
     },
     "governanceCheckSha256": "10658e1413b1755c3dae4eb71449edf5f5550b47c7deb1f49e21400845668d7c",
-    "utilityRegistrySha256": "ec3f8bb12bb4e822b063fc99e1b2151e883e3c28bf6821180f41fbc7c94ca4c5",
+    "utilityRegistrySha256": "d08ce9a1944ef8b66d4391edc014432745c3526af2f3583e052d81bf21c45a53",
     "sharedSkillsSha256": "f6a3d3e85876ecd58ff78fe0554dedaf7003cae0c2f110d7118597f75beda32f",
     "sharedSkillCount": 12,
     "requiredScripts": {

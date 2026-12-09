@@ -410,7 +410,7 @@ H19「sidebar.spec.md 沒有規定「刪掉一列之後焦點去哪」,SidebarMe
 |---|---|---|---|
 | Combobox / PeoplePicker 的 Tag ×、FileUpload 檔案列 ×、AgentPanel 輸入盒附件 × | 下一顆 × | 欄位內搜尋框或欄位本身 / 上傳鈕或拖放區 / textarea | DS 內建(就是下方那一支) |
 | `TreeView` 的列 | 下一個可見列(上一列可能是父節點) | `tree-view.spec.md` 沒有指定(只寫下一列 → 上一列) | DS 內建(列卸載時,`tree-view.tsx`) |
-| 產品自組清單的列尾 ×(成員清單、收件人清單;`../../src/patterns/element-anatomy/item-anatomy.spec.md`「頁面列表（閱讀式列，以 slot 零件組）」表的「列尾移除」列) | 下一列的 ×(從 ⋯ 選單 / 確認框移除:下一列的 ⋯,第 6 條) | 清單上方的新增 / 搜尋欄位 | 產品呼叫公開做法 |
+| 產品自組清單的列尾 ×(成員清單、收件人清單;`../../src/patterns/element-anatomy/item-anatomy.spec.md`「頁面列表（以 slot 零件組）」表的「列尾移除」列) | 下一列的 ×(從 ⋯ 選單 / 確認框移除:下一列的 ⋯,第 6 條) | 清單上方的新增 / 搜尋欄位 | 產品呼叫公開做法 |
 | **表格列**:DataTable 裡焦點所在的那一列被移除(`rowActions` 的 ×、⋯ 選單、確認框;2026-11-29 協調者補) | **下一列同一個控件 → 上一列同一個控件**(「同一個控件」= 同一欄(或操作格)、格裡同一個位置的那一顆,例:每列的 ×;同一列的「編輯」不算) | **表格本身**(DataTable 不知道產品的搜尋欄位;根沒有 tabindex 時只在這一下補 `tabindex="-1"`、離開時拿掉【AI 推導】);要清空回搜尋 / 新增欄位 → 產品照舊自己呼叫公開做法、帶 `fallback`;絕不落到 body | **DS 內建**(2026-11-29,待辦 BL-062;`../../src/components/DataTable/data-table-removal-focus.ts`,列的節點拆掉前記下每一列的落點、commit 後這一列的資料真的不在了才接力 —— 捲出虛擬範圍 / 換頁 / 篩掉不算);產品不必在 onClick 呼叫,已經呼叫的照樣能用、不重複搬(產品呼叫時焦點已先搬走,或在浮層裡登記了帶 fallback 的接力 → 內建讓路) |
 | 側欄 `SidebarMenu` 的列(由產品刪除) | 下一列 | 見 `../../src/components/Sidebar/sidebar.spec.md`「鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點」 | 產品呼叫公開做法,`selector` 指到列(SidebarMenu 不內建刪除) |
 
@@ -445,7 +445,7 @@ import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
   React Aria useSelectableCollection 第 686 行「If the focused key becomes null (e.g. the last item is deleted), focus the whole collection.」(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/selection/useSelectableCollection.ts#L686>)—— 清空落在容器(表格本身)的依據;
   AG Grid 36.3.0 `restoreFocusedCell` → `findPositionToFocus`(main.esm.mjs 第 37010–37022、37044–37062 行:同一列位置(移除後 = 原本的下一列)同一欄 → 往上一列 → 該欄表頭,<https://unpkg.com/ag-grid-community@36.3.0/dist/package/main.esm.mjs>);MUI X DataGrid 9.18.0 `useGridFocus` `handleRowsSet`(第 401–403 行「If the focused cell is in a row which does not exist anymore」,第 419–426 行同索引夾到最後一列、同一欄,<https://unpkg.com/@mui/x-data-grid@9.18.0/hooks/features/focus/useGridFocus.mjs>)—— 三家表格都內建、不要產品呼叫(BL-062 的依據)。
   浮層的開啟者已不在(第 6 條):React Aria FocusScope 卸載還焦點時「Only restore focus if we've lost focus to the body」,沿著外層 scope 找「nodeToRestore … isConnected」的那一個(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L790-L798>);MUI X `GridMenu` 關閉時只 `savedFocusRef.current?.focus?.()`、不看還在不在(<https://unpkg.com/@mui/x-data-grid@9.18.0/components/menu/GridMenu.mjs> 第 54–61 行),列被移除的情形靠上面的 `handleRowsSet`。
-- 範例:Item Anatomy「列尾移除後的焦點」(分享對話框裡已加入的人:打開對話框,鍵盤在 × 上按 Enter / 空白鍵,或滑鼠點 ×;清空後焦點回上方的邀請欄位);DataTable「列操作」(刪除鈕 / ⋯ →「刪除」都先確認,確認後焦點落在下一列同一顆鈕 —— 內建,範例沒有呼叫公開做法)。
+- 範例:Item Anatomy「分享名單:角色選擇器與移除確認」(分享對話框裡已加入的人:列尾的角色選擇器 →「移除」→ 確認框按「移除」,焦點接到下一列的角色選擇器 —— `selector` 指到角色選擇器;清空後回上方的邀請欄位)、同頁「列後面的三個位置」第二段(列尾 × → 確認框 → 下一列的 ×);DataTable「列操作」(刪除鈕 / ⋯ →「刪除」都先確認,確認後焦點落在下一列同一顆鈕 —— 內建,範例沒有呼叫公開做法)。
 - 閘:`scripts/escape-and-focus-contract-invariant.mjs` 的 F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(公開做法在產品自組清單上:中間 → 下一列、最後 → 上一列、清空 → 退路、焦點不在清單裡 → 不動)、
   F-remove-menu / F-remove-confirm(第 6 條:⋯ 選單直接移除、經確認框移除 → 下一列 / 上一列的 ⋯、清空 → 退路)、F-remove-table-next / -prev / -empty(DataTable 內建:下一列 / 上一列的 ×、清空 → 表格本身),
   與既有的 F-remove(FileUpload 以被點的 × 為基準)/ C-composer-keyboard(AgentPanel 輸入盒接力)。

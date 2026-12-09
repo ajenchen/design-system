@@ -439,20 +439,20 @@
           "id": "page-list-row",
           "utilities": ["flex"],
           "utilities_any": ["items-start", "items-center"],
-          "magic_tokens_exact": ["gap-3", "px-4", "py-3"],
+          "magic_tokens_exact": ["gap-3", "px-4"],
           "subtree_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
           "subtree_min": 1,
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1126「頁面列表（閱讀式列，以 slot 零件組）」(py-3 / px-4 / prefix ↔ content gap-3;證據 = 這一列自己的子樹裡有頭像或 Item 零件)"
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」(px-4 / prefix ↔ content gap-3;上下不寫死,消費 ROW_TEXT_PADDING(item-anatomy.spec.md「列的上下留白」);證據 = 這一列自己的子樹裡有頭像或 Item 零件)"
         },
         {
           "id": "page-list-row-contained",
           "utilities": ["flex"],
           "utilities_any": ["items-start", "items-center"],
-          "magic_tokens_exact": ["gap-3", "py-3"],
+          "magic_tokens_exact": ["gap-3"],
           "subtree_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
           "subtree_min": 1,
           "ancestor_any": ["DialogBody", "SheetBody", "SurfaceBody"],
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1126「頁面列表（閱讀式列，以 slot 零件組）」padding-x 那一列:列沒有整列底色、放在已經有左右留白的容器裡 → 左右 0(py-3 / prefix ↔ content gap-3 不變;證據 = 這一列自己的子樹裡有頭像或 Item 零件,而且祖先鏈有 DialogBody / SheetBody / SurfaceBody)"
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」padding-x 那一列:列沒有整列底色、放在已經有左右留白的容器裡 → 左右 0(prefix ↔ content gap-3 不變;上下消費 ROW_TEXT_PADDING;證據 = 這一列自己的子樹裡有頭像或 Item 零件,而且祖先鏈有 DialogBody / SheetBody / SurfaceBody)"
         },
         {
           "id": "overlay-list-region",

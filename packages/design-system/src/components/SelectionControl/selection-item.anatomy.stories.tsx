@@ -399,7 +399,7 @@ export const PrefixAlignment: Story = {
               </tr>
               <tr>
                 <Td>avatar + 有 desc</Td>
-                <Td mono>32 / 32 / 40px</Td>
+                <Td mono>36 / 40 / 44px</Td>
                 <Td mono>block</Td>
                 <Td mono>text block center(跟 avatar 同高)</Td>
               </tr>
@@ -426,7 +426,7 @@ export const PrefixAlignment: Story = {
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-footnote text-fg-muted font-mono">
-              block — avatar 32 / 32 / 40px · control + avatar 在 text block center
+              block — avatar 36 / 40 / 44px · control + avatar 在 text block center
             </span>
             <div className="border border-divider rounded-md p-4 bg-muted">
               <SelectionItem

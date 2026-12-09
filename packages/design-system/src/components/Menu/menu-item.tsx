@@ -12,7 +12,7 @@ import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, ROW_PADDING_BY_SIZE, rowEndSuffixStyle } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, ROW_PADDING_BY_SIZE, rowEndSuffixStyle, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -220,13 +220,17 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     const descClampClass = lineClampClass(descMaxLines)
     const iconPx = ICON_SIZE[sizeKey]
 
-    // ── 決定 avatar 容器尺寸 + 對齊模式 ──
-    // 有 description → 使用 block 尺寸（32/40px），block 對齊
-    // 無 description → 使用 inline 尺寸（20/24px），inline 對齊
+    // ── 決定 avatar 容器尺寸 + 對齊模式(item-anatomy.spec.md「Avatar 尺寸選擇」)──
+    // 同一份選單只用一種頭像:這一列或同一份選單裡任一列「頭像 + 說明」→ 大頭像(快速找那一排 32/32/40);
+    // 整份選單都沒有說明 → 小頭像(20/24/24)。對齊:有說明對齊文字塊,沒有說明對齊第一行。
+    const bigAvatar = useRowAvatarScope(!!avatar, !!description)
     const avatarPx = avatar
-      ? (description ? AVATAR_SIZE.block[sizeKey] : AVATAR_SIZE.inline[sizeKey])
+      ? (bigAvatar ? AVATAR_SIZE.block[sizeKey] : AVATAR_SIZE.inline[sizeKey])
       : 0
     const isBlockAlign = avatarPx > 24 && !!description
+    // 大頭像卻沒有說明:列至少跟頭像一樣高(fieldRowPaddingY 的 --item-row-min-h;小列 / 大列會比欄位高多 4,一般列剛好等高)。
+    // 每一列都設(沒有就 0),不從外層繼承。
+    const rowMinH = bigAvatar && !description ? avatarPx : 0
 
     const prefixAlign = isBlockAlign
       ? (`block-${sizeKey}` as const)
@@ -322,6 +326,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
         // 2026-07-04 robustness:先 spread 其餘 props、後放 guarded handlers — 消除
         // 「handler 置前 + 後方 runtime filter 同名 key」對屬性順序的隱性依賴,行為不變
         {...Object.fromEntries(Object.entries(props).filter(([k]) => k !== 'onClick' && k !== 'onKeyDown'))}
+        style={{ '--item-row-min-h': `${rowMinH}px`, ...props.style } as React.CSSProperties}
         onClick={disabled ? undefined : props.onClick}
         onKeyDown={disabled ? undefined : props.onKeyDown}
       >

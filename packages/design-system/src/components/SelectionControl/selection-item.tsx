@@ -7,8 +7,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
-import { ICON_SIZE, AVATAR_SIZE, itemPrefixAlignVariants } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { fieldRowPaddingY } from '@/design-system/components/Field/field-wrapper'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 // ── Selection Item Styles ───────────────────────────────────────────────────
 // Checkbox 和 RadioGroup 共用的 item 佈局。
@@ -23,13 +22,9 @@ import { fieldRowPaddingY } from '@/design-system/components/Field/field-wrapper
 //
 // 容器設 text-body / text-body-lg 建立 1lh context（div 上正常繼承）。
 //
-// ── 為什麼 NOT 消費 ROW_PADDING_BY_SIZE(item-anatomy.tsx SSOT,2026-04-24 consolidation)──
-// menu / sidebar / tree 3 cva 統一消費 ROW_PADDING_BY_SIZE;SelectionItem 刻意不消費,
-// 因 typography 不同(mode 差異,非 drift):
-//   - ROW_PADDING_BY_SIZE:`text-body leading-compact`(scanning mode,緊湊)
-//   - SelectionItem:`text-body`(**無 leading-compact** — reading mode,Checkbox/Radio 搭配
-//     較長 label + description,需預設 1.5 leading 而非 1.3 compact)
-// py 公式本身相同 —— 兩邊都由 field-wrapper.tsx `fieldRowPaddingY` 組成(2026-11-26 起;之前 ROW_PADDING_BY_SIZE 另寫一份),不需手動同步。
+// ── 字級 + 上下留白 = item-anatomy.tsx `ROW_TEXT_PADDING.reading`(閱讀那一排)──
+// 選單 / 側欄 / 樹狀用同一張表的快速找那一排(`ROW_PADDING_BY_SIZE`,多 leading-compact);勾選列是閱讀(較長的名字 + 說明,行高 1.5)。
+// 上下留白的式子兩排都由 field-wrapper.tsx `fieldRowPaddingY` 組成,這裡不另寫。
 
 // code-quality-allow: dead-export — public API surface — consumer-exposed for future use
 export const selectionItemStyles = cva(
@@ -37,11 +32,7 @@ export const selectionItemStyles = cva(
   {
     variants: {
       // py 公式的唯一住所 = field-wrapper.tsx `fieldRowPaddingY`(Switch 自帶標題的設定列同一份)
-      size: {
-        sm: `text-body ${fieldRowPaddingY.sm}`,
-        md: `text-body ${fieldRowPaddingY.md}`,
-        lg: `text-body-lg ${fieldRowPaddingY.lg}`,
-      },
+      size: ROW_TEXT_PADDING.reading,
     },
     defaultVariants: {
       size: 'md',
@@ -104,7 +95,7 @@ export interface SelectionItemProps extends React.HTMLAttributes<HTMLDivElement>
    * 可選的左側 avatar(在 control 之後、label 之前)。`AvatarData` 資料型別,元件內部渲染 Avatar。
    * 尺寸由 `description` 自動決定(跟 MenuItem 同 convention):
    * - 無 desc → inline(20/24/24px),跟 control 同步在 label 第一行
-   * - 有 desc → block(32/32/40px),跟 control 同步在 text block center
+   * - 有 desc → block(item-anatomy.spec.md「Avatar 尺寸選擇」閱讀那一列,36/40/44px),跟 control 同步在 text block center
    *
    * Block 模式時 **control(checkbox/radio)也一起走 block 高度**——兩者都在
    * text block center,不會歪斜。與 `icon` 互斥。
@@ -241,8 +232,10 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
       console.warn('[SelectionItem] `icon` 和 `avatar` 互斥,只會渲染 icon。')
     }
     // Block 對齊:control 跟 prefix(avatar)一起走 block 高度,「selection + identity」視覺單元不歪斜
-    const useBlock = !!avatar && !Icon && !!description && AVATAR_PX.block[sizeKey] > 24
-    const avatarPx = useBlock ? AVATAR_PX.block[sizeKey] : AVATAR_PX.inline[sizeKey]
+    // 大頭像查 item-anatomy 那張表的「閱讀」那一排(勾選列是閱讀字;item-anatomy.spec.md「Avatar 尺寸選擇」)
+    const blockPx = blockAvatarSize('reading', sizeKey)
+    const useBlock = !!avatar && !Icon && !!description && blockPx > 24
+    const avatarPx = useBlock ? blockPx : AVATAR_PX.inline[sizeKey]
     const alignClass = itemPrefixAlignVariants({ align: useBlock ? BLOCK_ALIGN[sizeKey] : 'inline' })
 
     return (

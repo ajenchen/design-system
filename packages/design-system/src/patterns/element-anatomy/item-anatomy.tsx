@@ -72,31 +72,32 @@ export type { RowSize } from "@/design-system/tokens/uiSize/icon-size"
 export { ICON_SIZE } from "@/design-system/tokens/uiSize/icon-size"
 
 /**
- * Avatar 尺寸(px)per row size,分 inline / block 兩種模式。
+ * 頭像尺寸(px)。規則與推導只住 item-anatomy.spec.md「Avatar 尺寸選擇」;這裡是那張表的唯一程式住所。
  *
- * - **inline**(無 description,大宗情境)→ 對齊第一行 label,用 `h-[1lh]` 容器
- *   sm: 20, md: 24, lg: 24
- * - **block**(有 description,avatar 跨越 label + desc 兩行)→ 對齊文字塊中心
- *   sm: 32, md: 32, lg: 40
+ * - **inline**(小頭像,對齊第一行):sm 20 / md 24 / lg 24
+ * - **大頭像**(跨名字 + 說明兩行),依「說明那行的字 × 列尺寸」查表:
+ *   - `block` = 快速找(說明是職稱 / 信箱 / 編號 / 大小這類短資料):32 / 32 / 40
+ *   - `blockReading` = 閱讀(說明是要讀完的句子):36 / 40 / 44
+ *   推導(規格同段):① 不超過名字一行 + 間距 + 說明一行的行高總和;② 標準密度下,上下兩列頭像的距離 > 12
+ *  (= 頁面列表頭像到文字的距離);兩條都符合的最大 4 的倍數。`scripts/item-content-leading-coherence.mjs`
+ *   從字級、行高、間距與欄位高 token 重算這六格,對不上就紅。
  *
- * **用法**:row context 的 consumer(包含 `asChild` pattern 的 Sidebar / Tree
- * consumer)**必須**用 `<ItemAvatar>` / `<ItemIcon>` helper 元件(自動查
- * RowSizeContext 對表),**禁止** `import { AVATAR_SIZE }` 手動查表、**不可硬寫
- * `size={24}`** — 硬寫會讓 sm 變體的 avatar 尺寸錯誤、跟 ICON_SIZE 對齊規則脫鉤。
- * 詳 item-anatomy.spec.md「Helper 程式化封裝 + review 防線」段。
- *
- * ```tsx
- * import { ItemAvatar } from "@/design-system/patterns/element-anatomy/item-anatomy"
- *
- * <ItemAvatar alt="Alan" color="blue" />  // 自動查 AVATAR_SIZE.inline[rowSize]
- * ```
- *
- * Canonical 消費者:MenuItem 直接 import 本檔 `AVATAR_SIZE`(menu-item.tsx,消費 .block/.inline;re-export 已完成,MenuItem 無內部查表)。
+ * **用法**:列裡用 `<ItemAvatar>`(自動查列尺寸與字的種類),不要自己 import 這張表、不要硬寫 `size={32}`。
+ * 程式自己組列的 DS 元件(MenuItem 快速找、SelectionItem 閱讀)直接讀這張表。
  */
 export const AVATAR_SIZE = {
   inline: { sm: 20, md: 24, lg: 24 },
   block:  { sm: 32, md: 32, lg: 40 },
-} as const satisfies Record<"inline" | "block", Record<RowSize, number>>
+  blockReading: { sm: 36, md: 40, lg: 44 },
+} as const satisfies Record<"inline" | "block" | "blockReading", Record<RowSize, number>>
+
+/** 列的字分兩種(item-anatomy.spec.md「兩種閱讀模式」):說明是辨認用的短資料 → 快速找(scanning);要讀完的句子 → 閱讀(reading) */
+export type RowTextKind = "scanning" | "reading"
+
+/** 大頭像直徑:字的種類 × 列尺寸 → 上面那張表的一格 */
+export function blockAvatarSize(text: RowTextKind, size: RowSize): number {
+  return text === "reading" ? AVATAR_SIZE.blockReading[size] : AVATAR_SIZE.block[size]
+}
 
 /**
  * 回傳 uniform prefix slot 的 inline style(CSS variable form)。
@@ -149,6 +150,24 @@ export const ROW_PADDING_BY_SIZE: Record<RowSize, string> = {
   sm: `text-body leading-compact ${fieldRowPaddingY.sm}`,
   md: `text-body leading-compact ${fieldRowPaddingY.md}`,
   lg: `text-body-lg leading-compact ${fieldRowPaddingY.lg}`,
+}
+
+/**
+ * `ROW_TEXT_PADDING[字的種類][列尺寸]` — 列的字級 + 上下留白,兩種字 × 三種尺寸(item-anatomy.spec.md「列的上下留白」)。
+ *
+ * 自己組的列(頁面列表、對話框裡的名單、設定列…)一律用它,不寫 `py-2` / `py-3`:
+ * - 快速找(scanning)= `ROW_PADDING_BY_SIZE`(選單、側欄、樹狀同一份)
+ * - 閱讀(reading)= 字級 + 預設行高 1.5 + 同一條式子(SelectionItem 勾選列同一份)
+ * 上下留白 = `(欄位高 − 第一行行高) / 2`,式子只住 `fieldRowPaddingY`;這裡只配字級與行高,`1lh` 才會是這一列第一行的行高。
+ * 有分隔線的列、當標頭而外層已留白的列不用這個(規格同段那張表)。
+ */
+export const ROW_TEXT_PADDING: Record<RowTextKind, Record<RowSize, string>> = {
+  scanning: ROW_PADDING_BY_SIZE,
+  reading: {
+    sm: `text-body ${fieldRowPaddingY.sm}`,
+    md: `text-body ${fieldRowPaddingY.md}`,
+    lg: `text-body-lg ${fieldRowPaddingY.lg}`,
+  },
 }
 
 // ── Prefix 對齊高度:24px 閾值公式(唯一住處)──────────────────────────────
@@ -635,6 +654,8 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
         // 有說明時標出說明的字級(= gap token 的 <mode>[-lg]):同一列前面的大 prefix(`<ItemPrefix align="block">` /
         // `<ItemAvatar mode="block">`)靠它選 24px 閾值公式、對齊文字塊中心(見本檔 PREFIX_BLOCK_AUTO)
         data-item-desc={description ? `${mode}${isLg ? "-lg" : ""}` : undefined}
+        // 字的種類(有沒有說明都標):同一列前面的 `<ItemAvatar mode="block">` 靠它查大頭像那張表的「快速找 / 閱讀」那一排
+        data-item-text={mode}
         {...props}
       >
         {labelLine ? (
@@ -701,6 +722,46 @@ export function useRowSize(fallback: RowSize = "md"): RowSize {
   return React.useContext(RowSizeContext) ?? fallback
 }
 
+// ── 同一份清單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」)──────────────────
+//
+// 清單裡只要有一列「頭像 + 說明」,整份清單的頭像都用大頭像:頭像大小不一,文字的左邊起點就對不齊。
+// 列各自 render、看不到兄弟,所以由清單容器(DropdownMenuContent / SubContent、Command)放一個登記處:
+// 有說明的頭像列掛上時登記、卸下時撤銷;每一列讀「這份清單有沒有人登記」。useLayoutEffect 在畫面畫出來之前就重排,
+// 首繪不會先錯一次。不在任何容器裡的列(單獨展示)只看自己。
+
+interface RowAvatarScopeValue {
+  register: () => () => void
+  anyDescribed: boolean
+}
+
+const RowAvatarScopeContext = React.createContext<RowAvatarScopeValue | null>(null)
+
+/** @internal — 清單容器用(DropdownMenuContent / SubContent、Command);產品端不需要直接用 */
+export function RowAvatarScope({ children }: { children?: React.ReactNode }) {
+  const [count, setCount] = React.useState(0)
+  const register = React.useCallback(() => {
+    setCount((c) => c + 1)
+    return () => setCount((c) => c - 1)
+  }, [])
+  const value = React.useMemo(() => ({ register, anyDescribed: count > 0 }), [register, count])
+  return <RowAvatarScopeContext.Provider value={value}>{children}</RowAvatarScopeContext.Provider>
+}
+
+/**
+ * @internal 列元件用:`describedAvatar` = 這一列有頭像也有說明(會登記到所在清單)。
+ * 回傳這一列該不該用大頭像 = 自己有說明,或同一份清單裡有任何一列有。
+ */
+export function useRowAvatarScope(hasAvatar: boolean, hasDescription: boolean): boolean {
+  const scope = React.useContext(RowAvatarScopeContext)
+  const describedAvatar = hasAvatar && hasDescription
+  const register = scope?.register
+  React.useLayoutEffect(() => {
+    if (register && describedAvatar) return register()
+    return undefined
+  }, [register, describedAvatar])
+  return hasAvatar && (hasDescription || !!scope?.anyDescribed)
+}
+
 // ── Prefab prefix elements ────────────────────────────────────────────────
 //
 // `<ItemIcon>` 和 `<ItemAvatar>` 是「prefix slot 的完成品元件」——自帶 ItemPrefix
@@ -742,34 +803,53 @@ ItemIcon.displayName = "ItemIcon"
 export interface ItemAvatarProps extends Omit<AvatarProps, "size"> {
   /**
    * 對齊模式(選填,預設 `"inline"`):
-   * - `"inline"`:視覺重量輕的 avatar,對齊第一行 label(20/24/24 @ sm/md/lg)
-   * - `"block"`:視覺重量重的 avatar,對齊 label + description 文字塊(32/32/40 @ sm/md/lg)——
-   *   同一列排在後面的 `<ItemContent>` 有說明時自動對齊文字塊的垂直中心,沒有說明對齊第一行(`<ItemPrefix align="block">`)
+   * - `"inline"`:小頭像,對齊第一行(20/24/24 @ sm/md/lg)
+   * - `"block"`:大頭像,跨名字 + 說明兩行。尺寸照 item-anatomy.spec.md「Avatar 尺寸選擇」那張表:
+   *   看同一列後面的 `<ItemContent>` 是快速找還是閱讀(`mode`)× 列尺寸,自動查(快速找 32/32/40、閱讀 36/40/44);
+   *   後面不是 `<ItemContent>` 時當快速找。對齊:有說明對齊文字塊的垂直中心,沒有說明對齊第一行(`<ItemPrefix align="block">`)
    *
-   * 預設 inline——大宗情境(扁平 row、footer user、主清單)都用這個。
-   * 只有 avatar 是 item 主體(人物卡、顯著身份辨識)才用 block。
-   *
-   * 詳見 `item-anatomy.spec.md`「Avatar 尺寸選擇」節,含 24px 對齊模式閾值規則。
+   * 同一份清單只用一種:任一列有說明 → 每一列都寫 `"block"`(規格同段)。
    */
   mode?: "inline" | "block"
+  /** 指定頭像直徑(px),蓋過自動查表(規格「可以調的地方」:頭像) */
+  size?: number
+}
+
+/** 往後找同一列的 `<ItemContent>`(`data-item-text`),讀出它的字是快速找還是閱讀;找不到 = 快速找 */
+function siblingTextKind(prefix: HTMLElement | null): RowTextKind {
+  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
+    const kind = el.getAttribute("data-item-text")
+    if (kind === "reading" || kind === "scanning") return kind
+  }
+  return "scanning"
 }
 
 /**
- * `<ItemAvatar alt="Alan" color="blue" />` — 自動查 `AVATAR_SIZE[mode][rowSize]`,
- * 包在 `ItemPrefix` 內。
+ * `<ItemAvatar alt="Alan" color="blue" />` — 自動查列尺寸(RowSizeContext)與字的種類,包在 `ItemPrefix` 內。
  *
  * asChild consumer 的標準用法——不需知道 size,不需 import AVATAR_SIZE,
  * 不可能硬寫錯誤尺寸。
  */
 // code-quality-allow: long-function — forwardRef body 含 size×color×hoverCard 三正交 prop 渲染分流,拆出 sub-fn 反增 prop drilling
 export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
-  ({ mode = "inline", ...props }, ref) => {
-    const size = useRowSize()
+  ({ mode = "inline", size: sizeOverride, ...props }, ref) => {
+    const rowSize = useRowSize()
+    const prefixRef = React.useRef<HTMLSpanElement>(null)
+    // 字的種類在同一列的兄弟 `<ItemContent>` 上(兩者是兄弟,沒有共同的元件可以傳 context):掛上後、畫出來之前讀一次
+    const [text, setText] = React.useState<RowTextKind>("scanning")
+    // 每次畫完都再讀一次(兄弟換了字的種類時跟著換);讀到的值變了才 setState,所以不會一直重畫
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴刻意留空:讀的是兄弟元素的 DOM 屬性,不是本元件的 props / state(2026-12-10 新增)
+    React.useLayoutEffect(() => {
+      if (mode !== "block") return
+      const kind = siblingTextKind(prefixRef.current)
+      if (kind !== text) setText(kind)
+    })
+    const px = sizeOverride ?? (mode === "block" ? blockAvatarSize(text, rowSize) : AVATAR_SIZE.inline[rowSize])
     return (
       // data-prefix-type="avatar" 讓 row-primitive 容器的 `:has()` selector 能偵測類型,
       // 用於 `<SidebarProvider uniformPrefix>` opt-in 後的混用 auto-detection
-      <ItemPrefix data-prefix-type="avatar" align={mode}>
-        <Avatar ref={ref} size={AVATAR_SIZE[mode][size]} {...props} />
+      <ItemPrefix ref={prefixRef} data-prefix-type="avatar" align={mode}>
+        <Avatar ref={ref} size={px} {...props} />
       </ItemPrefix>
     )
   }

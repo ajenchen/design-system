@@ -465,12 +465,17 @@ export const fieldTagInsetY: Record<'sm' | 'md' | 'lg', string> = {
  * **這條式子的唯一住所**(2026-11-26 起名實相符;之前 item-anatomy.tsx 的 `ROW_PADDING_BY_SIZE` 另寫一份,這裡卻寫「只住這裡」):
  * - SelectionItem(Checkbox / Radio 選項列)、Switch 自帶標題的設定列:閱讀模式,直接用本表
  * - `ROW_PADDING_BY_SIZE`(選單 / 側欄 / 樹狀等列,掃描模式 `leading-compact`):由本表組成,不再自己寫式子
+ * - 自己組的名單列(item-anatomy.tsx `ROW_TEXT_PADDING`,快速找 / 閱讀兩種字 × 三種尺寸):同樣由本表組成
  * 住在這支輕量檔、不住 item-anatomy:Switch 不必為了這一行去 import 整支 item-anatomy / selection-item(那兩支會連帶 Avatar)。
+ *
+ * 式子裡的「欄位高」實際取 `max(欄位高, --item-row-min-h)`:`--item-row-min-h` 預設 0(= 原式)。只有「這一列放大頭像、
+ * 卻沒有說明」時由列自己設成頭像直徑(MenuItem;item-anatomy.spec.md「Avatar 尺寸選擇」同一份名單只用一種頭像),
+ * 列高 = max(欄位高, 頭像),頭像不超出列的底色。式子仍只住這裡,設值的一方只給「最矮多高」,不另寫一條上下留白。
  */
 export const fieldRowPaddingY: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'py-[calc((var(--field-height-sm)_-_1lh)_/_2)]',
-  md: 'py-[calc((var(--field-height-md)_-_1lh)_/_2)]',
-  lg: 'py-[calc((var(--field-height-lg)_-_1lh)_/_2)]',
+  sm: 'py-[calc((max(var(--field-height-sm),var(--item-row-min-h,0px))_-_1lh)_/_2)]',
+  md: 'py-[calc((max(var(--field-height-md),var(--item-row-min-h,0px))_-_1lh)_/_2)]',
+  lg: 'py-[calc((max(var(--field-height-lg),var(--item-row-min-h,0px))_-_1lh)_/_2)]',
 }
 
 export const nakedCellRowModeAlign = 'group-data-[row-mode=auto]/cell:items-start'

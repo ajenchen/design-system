@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:cd9af419967a7855b3e9da886146d8b2016ccffd25487b84dcfbfd5ed415495f",
+      "hash": "sha256:48f315da2748ac8fa0552bd2dda8599ef34a856151df4ed2367ab264ed379b4e",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -727,12 +727,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ec3f8bb12bb4e822b063fc99e1b2151e883e3c28bf6821180f41fbc7c94ca4c5",
+      "hash": "sha256:d08ce9a1944ef8b66d4391edc014432745c3526af2f3583e052d81bf21c45a53",
       "id": "design-system-utility-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.json",
-      "size": 31304,
+      "size": 31350,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 957,
-      "hash": "sha256:1447ff8a606855ea7e5aa2110710a5f3f84854232889241d2d6c6ace068bc019",
+      "hash": "sha256:cffea620b939374b05862d07e11b21585d4b3061aa8404ee7e6d7bc803b7a77e",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

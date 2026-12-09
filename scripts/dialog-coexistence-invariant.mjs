@@ -37,6 +37,9 @@
  *   (D-static 追加,2026-10-15 r1b 複驗 F3)story 的 body 常只有一個 module 層元件(`<FourRegionShell />`,story-rules「元件一律定義在
  *       module 層」)—— 開不開由那個元件決定,所以追進同檔的 module 層元件再判;AppShell 裡 `AgentPanelDock defaultOpen` 也算「預設開啟、
  *       可能是模態浮層」:AI agent 放不下就是浮層(遮罩 + 宿主 inert + 焦點進面板),docs 畫布約 1000px 寬,四區版面一定放不下。
+ *   (D-static 追加,2026-12-10)把 prop 傳下去(`<Dialog defaultOpen={x}>`,x 是元件自己收的 prop)不算開著,開不開看呼叫那個元件的地方有沒有傳 x
+ *       (簡寫或 {true};多層照樣追)。修前的 `\bdefaultOpen(?![=\w])` 配到大括號裡的 `{defaultOpen}`,CI run 48395683119 誤紅沒傳 defaultOpen 的
+ *       RowRemovalFocus;prop 換名字(`defaultOpen={initiallyOpen}`)修前反而漏抓(Dialog 的 ListBodyOpen / LongContentOpen,皆 test-only)。
  *   (D-browser 追加)AppShell / AgentPanel 展示的 docs 頁在 1440 與 1180 視窗:頂層文件 `[inert]` = 0、焦點不在任何 story 裡、
  *       標題「展示」不在 inert 範圍裡。修前(be2f1324)AppShell 展示 docs 33 個 inert、兩個 AI agent 浮層互相 inert、× 與遮罩都按不到。
  *
@@ -131,7 +134,15 @@ function staticMotionScan() {
 // (D-static) 模態浮層預設開啟的 story 必帶 docs 隔離參數。
 // AgentPanelHeader 的 `defaultHistoryOpen`(歷史浮層快照)也算:非模態、但 portal 到 body,2026-09-10 實測 docs 殭屍會把它帶到別的 story 左上角
 const MODAL_TAG = /<(Dialog|Sheet|FileViewer|CommandDialog|AlertDialog|AgentPanelHeader)\b/
-const MODAL_OPEN_PROP = /<(?:Dialog|Sheet|FileViewer|CommandDialog|AlertDialog)\b[^>]*?\b(?:defaultOpen(?![=\w])|defaultOpen=\{true\}|open=\{true\})|<AgentPanelHeader\b[^>]*?\b(?:defaultHistoryOpen(?![=\w])|defaultHistoryOpen=\{true\})/s
+// 「寫死開著」= 布林簡寫(屬性名前面是空白、後面是空白 / `/` / `>`)或 `={true}`。2026-12-10 修(CI run 48395683119 的 a 格誤紅 RowRemovalFocus):
+// 舊式 `\bdefaultOpen(?![=\w])` 會配到 `<Dialog defaultOpen={defaultOpen}>` 大括號裡的 `{defaultOpen}`,把「把 prop 傳下去」讀成「預設開著」
+const openAttr = (attr) => `(?<=\\s)${attr}(?=[\\s/>])|\\b${attr}=\\{true\\}`
+const MODAL_NAMES = 'Dialog|Sheet|FileViewer|CommandDialog|AlertDialog'
+const MODAL_OPEN_PROP = new RegExp(`<(?:${MODAL_NAMES})\\b[^>]*?(?:${openAttr('defaultOpen')}|\\bopen=\\{true\\})|<AgentPanelHeader\\b[^>]*?(?:${openAttr('defaultHistoryOpen')})`, 's')
+// 傳下去的寫法:`<Dialog defaultOpen={x}>`(x = 這個元件自己收的 prop)—— 開不開看呼叫這個元件的那一處有沒有傳 x(簡寫或 {true});
+// 沒傳 = 關著。AppShell 裡的 AgentPanelDock 同一個寫法,另一張表(AGENT_OPEN_IN_SHELL 只在有 AppShell 時算)
+const FORWARD_MODAL = new RegExp(`<(?:${MODAL_NAMES})\\b[^>]*?\\bdefaultOpen=\\{\\s*(\\w+)\\s*\\}|<AgentPanelHeader\\b[^>]*?\\bdefaultHistoryOpen=\\{\\s*(\\w+)\\s*\\}`, 'gs')
+const FORWARD_AGENT = /<AgentPanelDock\b[^>]*?\bdefaultOpen=\{\s*(\w+)\s*\}/gs
 // module 層元件(`function X(` / `const X = (` / `const X: … = (`,X 大寫開頭)→ 原始碼片段(到下一個 module 層宣告為止)
 export function moduleComponents(src) {
   const decl = /^(?:export\s+)?(?:function\s+([A-Z]\w*)\s*\(|const\s+([A-Z]\w*)\s*(?::[^=\n]+)?=\s*(?:React\.forwardRef|\())/gm
@@ -154,7 +165,35 @@ export function expandedBody(body, components, seen = new Set()) {
   return text
 }
 // AppShell 裡預設開著的 AI agent:放不下時是浮層(app-shell.spec.md「版面規則」§3、§9),docs 畫布寬下就是
-const AGENT_OPEN_IN_SHELL = (text) => /<AppShell\b/.test(text) && /<AgentPanelDock\b[^>]*?\b(?:defaultOpen(?![=\w])|defaultOpen=\{true\})/s.test(text)
+const AGENT_OPEN_IN_SHELL = (text, fwdAgent = new Map()) => /<AppShell\b/.test(text)
+  && (new RegExp(`<AgentPanelDock\\b[^>]*?(?:${openAttr('defaultOpen')})`, 's').test(text) || passesOpen(text, fwdAgent))
+const LITERAL = new Set(['true', 'false'])
+/**
+ * 同檔 module 層元件裡「把開不開傳下去」的:元件名 → 它收的那幾個 prop 名。遞迴:把自己的 prop 傳給另一個會傳下去的元件也算
+ * (`<Outer open />` → `<Scene defaultOpen={open} />` → `<Dialog defaultOpen={defaultOpen}>`)。
+ */
+export function forwardingComponents(components, forward = FORWARD_MODAL) {
+  const fwd = new Map()
+  const add = (name, prop) => {
+    if (LITERAL.has(prop)) return false
+    const set = fwd.get(name) ?? new Set()
+    if (set.has(prop)) return false
+    set.add(prop); fwd.set(name, set); return true
+  }
+  for (const [name, src] of components) for (const m of src.matchAll(forward)) add(name, m[1] ?? m[2])
+  for (let changed = true; changed;) {
+    changed = false
+    for (const [name, src] of components) {
+      for (const [inner, props] of [...fwd]) {
+        if (inner === name) continue
+        for (const p of props) for (const m of src.matchAll(new RegExp(`<${inner}\\b[^>]*?\\b${p}=\\{\\s*(\\w+)\\s*\\}`, 'gs'))) changed = add(name, m[1]) || changed
+      }
+    }
+  }
+  return fwd
+}
+/** 這段原始碼有沒有對「會傳下去的元件」傳開著(簡寫或 {true}) */
+const passesOpen = (text, fwd) => [...fwd].some(([name, props]) => [...props].some((p) => new RegExp(`<${name}\\b[^>]*?(?:${openAttr(p)})`, 's').test(text)))
 export function storyBlocks(src) {
   // 以 `export const X` 切塊;每塊到下一個 module 層宣告(export const / function / const / type …)或檔尾。
   // 2026-10-15 前切到「下一個 export const」:story 後面緊接著定義的 module 層元件會被算進前一則 story(追 module 層元件時誤報)
@@ -166,15 +205,17 @@ export function storyBlocks(src) {
 export function docsOpenStories(src) {
   const out = []
   const components = moduleComponents(src)
+  const fwd = forwardingComponents(components)
+  const fwdAgent = forwardingComponents(components, FORWARD_AGENT)
   for (const block of storyBlocks(src)) {
     // 判開不開:story 自己 + 它用到的同檔 module 層元件;判有沒有帶隔離參數:只看 story 自己(參數只能寫在 story 上)
     const b = { name: block.name, body: expandedBody(block.body, components) }
-    const agentOverlay = AGENT_OPEN_IN_SHELL(b.body)
+    const agentOverlay = AGENT_OPEN_IN_SHELL(b.body, fwdAgent)
     if (!MODAL_TAG.test(b.body) && !agentOverlay) continue
     // useState(true) 只認「餵給 open 的那個 state」:`const [open, setOpen] = useState(true)` + `<Modal open={open}`;
     // 同一 story 裡別的 useState(true)(如 showFilmstrip)不算(FileViewer anatomy Inspector 曾誤報)。
     const openStateTrue = /\[\s*open\s*,[^\]]*\]\s*=\s*(?:React\.)?useState(?:<[^>]*>)?\(\s*true\s*\)/.test(b.body)
-    const opensByDefault = agentOverlay || MODAL_OPEN_PROP.test(b.body)
+    const opensByDefault = agentOverlay || MODAL_OPEN_PROP.test(b.body) || passesOpen(b.body, fwd)
       || (openStateTrue && /<(?:Dialog|Sheet|FileViewer|CommandDialog|AlertDialog)\b[^>]*?\bopen=\{open\}/s.test(b.body))
     if (!opensByDefault) continue
     const testOnly = /tags:\s*\[[^\]]*'test-only'/.test(block.body)
@@ -240,6 +281,23 @@ function staticSelftest() {
   ck('selftest D:不在 AppShell 裡的 AgentPanelDock defaultOpen 不算(單獨使用多半並排,交給瀏覽器段量)', docsIsolationViolations(`export const T = {\n  render: () => <AgentPanelDock defaultOpen>{() => <AgentPanel />}</AgentPanelDock>,\n}\n`).length === 0)
   ck('selftest D:AppShell 裡 AgentPanelDock 預設關著不得誤報', docsIsolationViolations(`export const U = {\n  render: () => <AppShell agent={<AgentPanelDock defaultOpen={false}>{() => null}</AgentPanelDock>}><main /></AppShell>,\n}\n`).length === 0)
   ck('selftest D:story 後面緊接的 module 層元件不算進前一則 story', docsIsolationViolations(`export const A = {\n  render: () => <main />,\n}\n\nfunction Later() {\n  return <Dialog defaultOpen><DialogContent /></Dialog>\n}\nexport const B = {\n  parameters: { docs: { story: openOverlayDocsStory('560px') } },\n  render: () => <Later />,\n}\n`).length === 0)
+  // 2026-12-10(CI run 48395683119 a 格誤紅 RowRemovalFocus):`<Dialog defaultOpen={defaultOpen}>` 是把 prop 傳下去,開不開看呼叫的那一處
+  const fwdSrc = (call, params = '') => `function Share({ defaultOpen = false }: { defaultOpen?: boolean }) {\n  return <Dialog defaultOpen={defaultOpen}><DialogContent /></Dialog>\n}\nexport const R = {\n${params}\n  render: () => ${call},\n}\n`
+  ck('selftest D:傳下去、story 沒傳 defaultOpen(關著)不得誤報', docsIsolationViolations(fwdSrc('<Share />')).length === 0)
+  ck('selftest D:傳下去、story 傳 defaultOpen 又沒隔離參數必紅', docsIsolationViolations(fwdSrc('<Share defaultOpen />')).length === 1)
+  ck('selftest D:傳下去、story 傳 defaultOpen={true} 又沒隔離參數必紅', docsIsolationViolations(fwdSrc('<Share defaultOpen={true} />')).length === 1)
+  ck('selftest D:傳下去、story 傳 defaultOpen={false} 不得誤報', docsIsolationViolations(fwdSrc('<Share defaultOpen={false} />')).length === 0)
+  ck('selftest D:傳下去、story 傳了但是 test-only 不得誤報', docsIsolationViolations(fwdSrc('<Share defaultOpen />', "  tags: ['test-only'],")).length === 0)
+  ck('selftest D:傳下去、story 傳了且帶 openOverlayDocsStory 不得誤報', docsIsolationViolations(fwdSrc('<Share defaultOpen />', "  parameters: { docs: { story: openOverlayDocsStory('560px') } },")).length === 0)
+  ck('selftest D:傳下去的 prop 換名字(initiallyOpen)也追得到', docsIsolationViolations(`function L({ initiallyOpen = false }) {\n  return <Dialog defaultOpen={initiallyOpen}><DialogContent /></Dialog>\n}\nexport const M = {\n  render: () => <L initiallyOpen />,\n}\n`).length === 1)
+  {
+    const twoLevel = (call) => `function Scene({ defaultOpen = false }) {\n  return <Dialog defaultOpen={defaultOpen}><DialogContent /></Dialog>\n}\nfunction Outer({ open = false }) {\n  return <Scene defaultOpen={open} />\n}\nexport const N = {\n  render: () => ${call},\n}\n`
+    ck('selftest D:兩層傳下去、最外層傳開著必紅;沒傳不得誤報', docsIsolationViolations(twoLevel('<Outer open />')).length === 1 && docsIsolationViolations(twoLevel('<Outer />')).length === 0)
+  }
+  ck('selftest D:AppShell 裡 AgentPanelDock 的 defaultOpen 傳下去、沒傳不得誤報;傳了必紅', (() => {
+    const shell = (call) => `function Dock({ defaultOpen = false }) {\n  return <AgentPanelDock defaultOpen={defaultOpen}>{() => <AgentPanel />}</AgentPanelDock>\n}\nexport const V = {\n  render: () => <AppShell agent={${call}}><main /></AppShell>,\n}\n`
+    return docsIsolationViolations(shell('<Dock />')).length === 0 && docsIsolationViolations(shell('<Dock defaultOpen />')).length === 1
+  })())
   ck('selftest D:別的 useState(true) + open 初始 false 不得誤報', docsIsolationViolations(`export const Z = {\n  render: () => { const [showFilmstrip, setShow] = React.useState(true); const [open, setOpen] = React.useState(false); return <FileViewer open={open} onOpenChange={setOpen} /> },\n}\n`).length === 0)
 }
 

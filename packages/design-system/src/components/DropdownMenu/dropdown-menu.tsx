@@ -9,6 +9,7 @@ import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import {
   RowSizeProvider,
+  RowAvatarScope,
   useRowSize,
   ICON_SIZE,
   type RowSize,
@@ -322,10 +323,13 @@ const DropdownMenuContent = React.forwardRef<
     >
       <RowSizeProvider value={size}>
         {/* body 恆在 flex-1 ScrollArea 內:超過 clamped 高度即跨-OS 一致捲動(不吃寬度);
-            短選單 flex-1 貼內容不塌(同 HoverCard/Popover/DataTable panel 已驗)。py-2 在內層,整 padded 區可捲。 */}
-        <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-          <div className="py-2">{children}</div>
-        </ScrollArea>
+            短選單 flex-1 貼內容不塌(同 HoverCard/Popover/DataTable panel 已驗)。py-2 在內層,整 padded 區可捲。
+            RowAvatarScope:同一份選單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」)。 */}
+        <RowAvatarScope>
+          <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
+            <div className="py-2">{children}</div>
+          </ScrollArea>
+        </RowAvatarScope>
       </RowSizeProvider>
     </DropdownMenuPrimitive.Content>
   </DropdownMenuPrimitive.Portal>
@@ -383,9 +387,12 @@ const DropdownMenuSubContent = React.forwardRef<
       onEscapeKeyDown={subKeyboard.onEscapeKeyDown}
     >
       <RowSizeProvider value={size}>
-        <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-          <div className="py-2">{children}</div>
-        </ScrollArea>
+        {/* 子選單是另一份清單,頭像大小自己算 */}
+        <RowAvatarScope>
+          <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
+            <div className="py-2">{children}</div>
+          </ScrollArea>
+        </RowAvatarScope>
       </RowSizeProvider>
     </DropdownMenuPrimitive.SubContent>
   )

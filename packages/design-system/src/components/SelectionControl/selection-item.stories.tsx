@@ -115,8 +115,8 @@ export const WithPrefixAvatarBlock: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-md">
       <p className="text-caption text-fg-muted">
-        多選 reviewer — control + avatar(32px block 模式,跟 control 一起對齊 text block center)+ name +
-        role。
+        多選 reviewer — control + 大頭像(勾選列的字是閱讀 → 照 item-anatomy「Avatar 尺寸選擇」閱讀那一排,md 40;
+        跟 control 一起對齊名字 + 說明的中間)+ name + role。
       </p>
       <CheckboxGroup aria-label="Reviewers">
         <SelectionItem
