@@ -151,6 +151,40 @@ export const ROW_PADDING_BY_SIZE: Record<RowSize, string> = {
   lg: `text-body-lg leading-compact ${fieldRowPaddingY.lg}`,
 }
 
+// ── Prefix 對齊高度:24px 閾值公式(唯一住處)──────────────────────────────
+//
+// item-anatomy.spec.md「24px 閾值對齊規則」:大 prefix(> 24px)+ 有說明 → 對齊容器高 = label 一行(1lh)+ label↔說明 gap
+// + 說明一行,prefix 在容器裡置中 = 對齊「label + gap + 說明」文字塊的垂直中心;沒有說明 → `h-[1lh]` 對齊第一行。
+// 說明一行 = 說明字級 × 說明行高,照 ItemContent 的四種字級(mode × size;gap token 同名):
+//   scanning     caption 12 × 1.3(leading-compact)  gap --item-gap-label-desc-scanning      MenuItem sm / md
+//   scanning-lg  body 14 × 1.3                        gap --item-gap-label-desc-scanning-lg   MenuItem lg
+//   reading      body 14 × 1.5(預設行高)           gap --item-gap-label-desc-reading       頁面列表 / SelectionItem sm / md
+//   reading-lg   body 14 × 1.5                        gap --item-gap-label-desc-reading-lg    頁面列表 lg / SelectionItem lg
+// (規格表的式子寫 `desc-font-size*1.3`,那是掃描式的說明行高;閱讀式說明行高 1.5,照同一列的「對齊目標」與規格
+// 「Suffix block formula 的 `2px` 也 tokenize」段的 `desc_1lh`。)
+// 四條各寫一次,寫成元件內變數:宣告在對齊容器自己身上、也在自己身上讀(var() 代入時才算 1lh)→ 1lh = 這一列(= label)的行高。
+// 讀它的都在本檔:itemPrefixAlignVariants 的固定變體(MenuItem / SelectionItem 自己知道有沒有說明)、
+// 自動變體 `block` 與 `<ItemPrefix align="block">`(以 slot 零件組的列,見 PREFIX_BLOCK_AUTO)。
+const PREFIX_BLOCK_FORMULA = {
+  scanning: "[--item-prefix-block-scanning:calc(1lh+var(--item-gap-label-desc-scanning)+var(--font-caption-size)*1.3)]",
+  "scanning-lg": "[--item-prefix-block-scanning-lg:calc(1lh+var(--item-gap-label-desc-scanning-lg)+var(--font-body-size)*1.3)]",
+  reading: "[--item-prefix-block-reading:calc(1lh+var(--item-gap-label-desc-reading)+var(--font-body-size)*1.5)]",
+  "reading-lg": "[--item-prefix-block-reading-lg:calc(1lh+var(--item-gap-label-desc-reading-lg)+var(--font-body-size)*1.5)]",
+} as const
+
+// 以 slot 零件組的列自動選:同一列裡排在後面的兄弟 `<ItemContent>` 有說明時,在自己身上標 `data-item-desc="<mode>[-lg]"`
+//(見 ItemContent);對齊容器用 `:has(~ …)` 看到哪一種就用哪一條。沒看到(沒有說明、或後面不是 ItemContent)= `h-[1lh]`。
+// 用 `:has()` 不用 JS:prefix 與內容是兄弟、列由 consumer 自己組,沒有共同的元件可以傳 context;改成掛上後量 DOM,
+// 首繪會先錯一次、說明動態出現 / 消失還要另外盯 —— CSS 每一幀照當下的 DOM 算(DS 已用 `:has()`:Sidebar uniformPrefix)。
+const PREFIX_BLOCK_AUTO = [
+  ...Object.values(PREFIX_BLOCK_FORMULA),
+  "h-[1lh]",
+  "[&:has(~[data-item-desc=scanning])]:h-[var(--item-prefix-block-scanning)]",
+  "[&:has(~[data-item-desc=scanning-lg])]:h-[var(--item-prefix-block-scanning-lg)]",
+  "[&:has(~[data-item-desc=reading])]:h-[var(--item-prefix-block-reading)]",
+  "[&:has(~[data-item-desc=reading-lg])]:h-[var(--item-prefix-block-reading-lg)]",
+].join(" ")
+
 // ── Helper components ──────────────────────────────────────────────────────
 
 /**
@@ -158,6 +192,8 @@ export const ROW_PADDING_BY_SIZE: Record<RowSize, string> = {
  *
  * 把 prefix(icon / avatar / checkbox / indicator)包進 `h-[1lh]` 容器,
  * 強制對齊第一行文字中線。這是 item-layout 的底層規則(詳見 spec「Prefix 垂直對齊」)。
+ * 大 prefix(> 24px:32 / 40 頭像、縮圖)寫 `align="block"`:後面的 `<ItemContent>` 有說明時改對齊文字塊中心
+ *(spec「24px 閾值對齊規則」;`<ItemAvatar mode="block">` 自動帶)。
  *
  * **為什麼**:
  * - Row primitive 的 outer flex 是 `items-start`(多行 label 時 prefix 不飄移)
@@ -179,12 +215,21 @@ export const ROW_PADDING_BY_SIZE: Record<RowSize, string> = {
  */
 export const ItemPrefix = React.forwardRef<
   HTMLSpanElement,
-  React.HTMLAttributes<HTMLSpanElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLSpanElement> & {
+    /**
+     * 對齊(item-anatomy.spec.md「24px 閾值對齊規則」):
+     * - `"inline"`(預設):`h-[1lh]`,對齊第一行 label —— ≤ 24px 的 prefix(icon、20 / 24 頭像、checkbox)
+     * - `"block"`:> 24px 的 prefix。同一列排在後面的 `<ItemContent>` 有說明 → 對齊「label + gap + 說明」文字塊的垂直中心
+     *   (高度照那個 ItemContent 的 mode × size);沒有說明 → 跟 inline 一樣對齊第一行。`<ItemAvatar mode="block">` 自動帶這個值
+     */
+    align?: "inline" | "block"
+  }
+>(({ align = "inline", className, ...props }, ref) => (
   <span
     ref={ref}
     className={cn(
-      "h-[1lh] shrink-0 flex items-center",
+      align === "block" ? PREFIX_BLOCK_AUTO : "h-[1lh]",
+      "shrink-0 flex items-center",
       // Uniform prefix slot:讀取 `--item-prefix-slot` CSS variable,
       // fallback `auto`(= 預設行為,不佔額外寬度、不 center)。
       // Row-primitive 頂層容器(例如 `<SidebarProvider uniformPrefix>` 的 wrapper)
@@ -209,18 +254,21 @@ ItemPrefix.displayName = "ItemPrefix"
  * 本 cva 把 block formula SSOT 化,讓 MenuItem 等 consumer 共用,
  * 改值一處(token or cva)→ 所有 block-prefix consumer 同步。
  *
- * ── Align 變體(對齊 item-anatomy.spec.md「24px 閾值對齊規則」) ──
+ * ── Align 變體(對齊 item-anatomy.spec.md「24px 閾值對齊規則」;公式只住上方 PREFIX_BLOCK_FORMULA) ──
  * - `"inline"`:`h-[1lh]`,小 prefix(≤ 24px)對齊 label 第一行
  * - `"block-sm"` / `"block-md"`:大 prefix + scanning desc(sm/md menu),
  *   高度 = label(1lh) + gap(token) + desc(caption × 1.3)
  * - `"block-lg"`:大 prefix + scanning desc(lg menu),desc 改為 body × 1.3
+ * - `"block-reading"` / `"block-reading-lg"`:大 prefix + reading desc(頁面列表 / SelectionItem;desc body × 1.5)
+ * - `"block"`:自己不知道有沒有說明的列(以 slot 零件組):看同一列後面的 `<ItemContent>`,有說明照它的字級選上面
+ *   其中一條,沒有 = inline(同 `<ItemPrefix align="block">`)
  *
  * ── Consumer ──
- * MenuItem(inline / block-sm / block-md / block-lg)。其他 row primitive 簡單情境
- * 直接用 `<ItemPrefix>` 就好,不需此 cva。
+ * MenuItem(inline / block-sm / block-md / block-lg)、SelectionItem(inline / block-reading / block-reading-lg)。
+ * 其他 row primitive 簡單情境直接用 `<ItemPrefix>`(大 prefix 寫 `align="block"`)就好,不需此 cva。
  *
  * ── SSOT 傳播 ──
- * gap 用 `var(--item-gap-label-desc-scanning[-lg])` token(bare 變體已不存在,4 個 mode×size 變體);font-size 用 token-awareness
+ * gap 用 `var(--item-gap-label-desc-<mode>[-lg])` token(bare 變體已不存在,4 個 mode×size 變體);font-size 用 token-awareness
  * (`var(--font-caption-size)` / `var(--font-body-size)`)。改 token → 公式同步。
  */
 // code-quality-allow: long-function — cva variant/styles table — 拆 fn 會失去 type inference + 跨 fn 傳 config 反而難讀
@@ -230,15 +278,15 @@ export const itemPrefixAlignVariants = cva(
     variants: {
       align: {
         inline: "h-[1lh]",
-        // sm/md desc = text-caption (12px × 1.3 = 15.6px)
-        // block-sm / block-md:scanning mode(body + caption 組合)→ 用 scanning mode 專屬 gap token
-        "block-sm":
-          "h-[calc(1lh+var(--item-gap-label-desc-scanning)+var(--font-caption-size)*1.3)]",
-        "block-md":
-          "h-[calc(1lh+var(--item-gap-label-desc-scanning)+var(--font-caption-size)*1.3)]",
-        // block-lg:scanning-lg mode(body-lg + body compact 組合)→ 用 scanning-lg mode 專屬 gap token
-        "block-lg":
-          "h-[calc(1lh+var(--item-gap-label-desc-scanning-lg)+var(--font-body-size)*1.3)]",
+        // block-sm / block-md:scanning mode(body + caption 組合,desc 12px × 1.3 = 15.6px)
+        "block-sm": [PREFIX_BLOCK_FORMULA.scanning, "h-[var(--item-prefix-block-scanning)]"],
+        "block-md": [PREFIX_BLOCK_FORMULA.scanning, "h-[var(--item-prefix-block-scanning)]"],
+        // block-lg:scanning-lg mode(body-lg + body compact 組合)
+        "block-lg": [PREFIX_BLOCK_FORMULA["scanning-lg"], "h-[var(--item-prefix-block-scanning-lg)]"],
+        // block-reading[-lg]:reading mode(label body / body-lg + desc body,預設行高 1.5)
+        "block-reading": [PREFIX_BLOCK_FORMULA.reading, "h-[var(--item-prefix-block-reading)]"],
+        "block-reading-lg": [PREFIX_BLOCK_FORMULA["reading-lg"], "h-[var(--item-prefix-block-reading-lg)]"],
+        block: PREFIX_BLOCK_AUTO,
       },
     },
     defaultVariants: {
@@ -467,6 +515,9 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
       <div
         ref={ref}
         className={cn("flex flex-col min-w-0 flex-1", className)}
+        // 有說明時標出說明的字級(= gap token 的 <mode>[-lg]):同一列前面的大 prefix(`<ItemPrefix align="block">` /
+        // `<ItemAvatar mode="block">`)靠它選 24px 閾值公式、對齊文字塊中心(見本檔 PREFIX_BLOCK_AUTO)
+        data-item-desc={description ? `${mode}${isLg ? "-lg" : ""}` : undefined}
         {...props}
       >
         {/* 永遠 wrap + open 控制(truncated-text.spec.md canonical);hover-only 不加 tabIndex
@@ -584,7 +635,8 @@ export interface ItemAvatarProps extends Omit<AvatarProps, "size"> {
   /**
    * 對齊模式(選填,預設 `"inline"`):
    * - `"inline"`:視覺重量輕的 avatar,對齊第一行 label(20/24/24 @ sm/md/lg)
-   * - `"block"`:視覺重量重的 avatar,對齊 label + description 文字塊(32/32/40 @ sm/md/lg)
+   * - `"block"`:視覺重量重的 avatar,對齊 label + description 文字塊(32/32/40 @ sm/md/lg)——
+   *   同一列排在後面的 `<ItemContent>` 有說明時自動對齊文字塊的垂直中心,沒有說明對齊第一行(`<ItemPrefix align="block">`)
    *
    * 預設 inline——大宗情境(扁平 row、footer user、主清單)都用這個。
    * 只有 avatar 是 item 主體(人物卡、顯著身份辨識)才用 block。
@@ -608,7 +660,7 @@ export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
     return (
       // data-prefix-type="avatar" 讓 row-primitive 容器的 `:has()` selector 能偵測類型,
       // 用於 `<SidebarProvider uniformPrefix>` opt-in 後的混用 auto-detection
-      <ItemPrefix data-prefix-type="avatar">
+      <ItemPrefix data-prefix-type="avatar" align={mode}>
         <Avatar ref={ref} size={AVATAR_SIZE[mode][size]} {...props} />
       </ItemPrefix>
     )
