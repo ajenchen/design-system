@@ -580,11 +580,15 @@ for (const width of [1440, 1180]) {
     const region = { x: Math.floor(b.l) - 4, y: Math.floor(b.t) - 4, width: Math.ceil(b.w) + 8, height: Math.ceil(b.h) + 8 }
     const shot = async () => PNG.sync.read(await page.screenshot({ clip: region }))
     const settle = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    // 入口鈕本身先藏起來(兩張都藏):量的是遮罩自己在洞裡畫了什麼 —— 入口鈕若疊在遮罩上面,圓心亮不代表洞畫出來了
+    await page.evaluate(() => document.querySelector('button[aria-label="開啟智慧代理"]')?.style.setProperty('visibility', 'hidden', 'important'))
+    await settle()
     const masked = await shot()
     await page.evaluate(() => document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])').forEach((e) => e.style.setProperty('visibility', 'hidden', 'important')))
     await settle()
     const bare = await shot()
     await page.evaluate(() => document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])').forEach((e) => e.style.removeProperty('visibility')))
+    await page.evaluate(() => document.querySelector('button[aria-label="開啟智慧代理"]')?.style.removeProperty('visibility'))
     await settle()
     const sx = masked.width / region.width
     const lum = (png, x, y) => { const i = (Math.round((y - region.y) * sx) * png.width + Math.round((x - region.x) * sx)) * 4; return 0.2126 * png.data[i] + 0.7152 * png.data[i + 1] + 0.0722 * png.data[i + 2] }
