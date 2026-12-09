@@ -11,7 +11,7 @@
 // @implements-reviewed 2026-12-08: BL-353 合回後的語意衝突(規格核對 R2):第 4 條「寫死的值」表刪掉 `_calendar-demo.tsx` `PopoverContent` `side="right"` `align="start"` 那一列 —— BL-353 照 DT-EXAMPLE 刪了那個手刻 Popover(點任務改開 DS Dialog);第 1–3 條與表的格式一字未改,本閘量的是內建事件詳情(calendar-event-detail.tsx 那一列仍在表上),判定不用改
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」結束列的引文段名改成 form-validation.spec.md 原文的「驗證分層」(原寫「兩層驗證」;規格核對 batch5b 非必修);擺法規則一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
-// @implements-reviewed 2026-12-09: calendar.spec.md「事件詳情浮層」寬 288 → 360(DT-WIDTH-360(定),user「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」「還是詳情先選360？」);常數 CALENDAR_EVENT_DETAIL_WIDTH_PX 加回 calendar-geometry.ts;位置那一列與「左右兩側都放不下」的擺法規則一字未改。本閘的 P / V / S / N 用畫面上量到的詳情寬現算,判定不用改;--selftest 情境列的前提在基準那一趟照 360 逐列核對(結果見下方校準紀錄)
+// @implements-reviewed 2026-12-09: calendar.spec.md「事件詳情浮層」寬 288 → 360(DT-WIDTH-360(定),user「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」「還是詳情先選360？」);常數 CALENDAR_EVENT_DETAIL_WIDTH_PX 加回 calendar-geometry.ts;位置那一列與「左右兩側都放不下」的擺法規則一字未改。本閘的 P / V / S / N 用畫面上量到的詳情寬現算,判定不用改;--selftest 情境列的前提在基準那一趟照 360 逐列核對,R0–R4 都成立(見下方校準紀錄),SELFTEST_ROWS 不用重校
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側
@@ -181,6 +181,8 @@ async function closeDetail(page) {
 // R2(日檢視 1440×700:上方空間 511 < 549,變成四側都放不下)與 R4(月檢視 1024×600:右側空間 ≥ 288,變成右側放得下)的前提不再成立,
 // 「下方放不下改試上方」「上下側隔 8」「推回右側離邊 8」三個根因突變沒有一列會紅 —— R2 改捲到 05:00(scrollTime)放進 1440×900、
 // R4 改成週一起的週檢視(weekStartsOn: 1,整週長條在左五欄、右邊剩週六日兩欄)放進 1024×360,前提重新成立。
+// 2026-12-09 DT-WIDTH-360 把詳情寬改成 360 後,對照組基準那一趟逐列核對前提:R0–R4 都成立、沒有離翻轉不到 PREMISE_MARGIN 的列,
+// 7 個根因突變各自照舊紅了該紅的列 —— SELFTEST_ROWS 不用重校。
 // @value-role: fixture — 對照組情境的前提要離翻轉多遠才算造出來(只決定情境算不算數,V / P / S / N 判定不讀它;改它不會放寬判定)
 const PREMISE_MARGIN = 8
 const SELFTEST_ROWS = [
