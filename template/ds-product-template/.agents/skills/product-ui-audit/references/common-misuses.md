@@ -140,10 +140,11 @@
 </div>
 ```
 
-**正解**:
+**正解**(搜尋結果是沒有外框的頁面區段 → `placement="page"`):
 
 ```tsx
 <Empty
+  placement="page"
   icon={FileSearch}
   title="沒有符合的結果"
   description="請調整篩選條件"
@@ -151,7 +152,7 @@
 />
 ```
 
-**理由**:Empty 元件 own icon size(Avatar 48px)/ typography tier / gap token。自寫 drift 風險。
+**理由**:Empty 元件 own icon size(Avatar 48px)/ typography tier / gap token。自寫 drift 風險。上下也由 DS 擺:`placement` 依 Empty 放在哪一種容器,照 `components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」的表選 —— 沒有外框的頁面 / 區段 `placement="page"`、有框且高度撐滿 `placement="framed"`、DataTable 用 `emptyState`、DialogBody / SheetBody 裡只放一個 Empty 不傳;原本包層的 `py-12` 與置中 class 拿掉,不搬到 Empty 上(寫入當下 C.8 會擋)。
 
 ---
 

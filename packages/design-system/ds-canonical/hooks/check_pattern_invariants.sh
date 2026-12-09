@@ -40,7 +40,7 @@
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
 # @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
 # @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
-# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中」 sha:3750de45eb33
+# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在只包著它的那一層寫上下內距 / 外距 / 高度 / 置中」 sha:710dfacc909d
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -504,6 +504,14 @@ esac
 #   Empty 自己那段 (1) 仍判)、Edit 片段沒帶到的外層、Empty 直接放在大寫元件裡或檔案最外層(外層在別的檔)、style={變數}。
 # 豁免:Empty 標籤或那一層標籤所在的行、或它的上一行寫 `@empty-placement-ok: <reason>`(冒號 + 理由)。
 # 範圍:所有 .tsx(DS 與產品同一支);*.test.* / *.spec.tsx 不判(測試要驗 className 合併)。
+# 補充(2026-12-09 規格核對複驗建議 S6 / S7;放在上一行之後,上面兩處被待辦 quoteCoverage 引用的行號不動):
+#   (2)(3) 的 `{cond &&` / `{cond ?` 條件裡可以有比較運算子與箭頭函式(`orders.length < 1`、`filter((o) => o.open)`);
+#       只有真正的 JSX 標籤(`<` 後接字母、`/` 或 `>`)才表示 Empty 前面還有別的元素(`a<b` 不留空白會被當成標籤、看不到)。
+#   (1)(3) 只看 Empty 自己那一層的屬性:屬性值裡的巢狀 JSX(`action={<Button …/>}`、`icon={<CircularProgress …/>}`)先遮掉,
+#       裡面元件的 className / style / placement / `{...展開}` 不算 Empty 的(那是 Empty 裡面的東西)。
+#   讀屬性值 `{…}` 時認得 JS 字串、樣板字串、行尾 // 註解與巢狀 JSX:巢狀 JSX 文字裡的單引號(`Don't`)、雙引號、反引號照字面,
+#       不再被當成字串開頭、把後面的屬性(含 Empty 自己的 placement)或後面的元素算進來;「有沒有傳 placement / 自己的
+#       `{...展開}`」只看最外層,屬性值裡的物件展開(`style={{ ...base }}`、`render({ ...o })`)不算。2026-12-09 第三輪核對建議 S10。
 case "$FILE_PATH" in
   *.test.*|*.spec.tsx) ;;
   *)
@@ -533,20 +541,98 @@ case "$FILE_PATH" in
           }
           return 0;
         };
-        # 從標籤名後一路找到開標籤結尾的 >(跳過引號與 {…} 裡的 >)
+        # 從 { 走到對應的 } 之後(S10):認得 JS 字串(單 / 雙引號,到換行為止)、樣板字串、行尾 // 註解與巢狀 JSX;
+        # 巢狀 JSX 的文字裡的單引號、雙引號、反引號照字面,不當字串開頭。< 只有在值的開頭(前面是 ( , = : ? & | { [ ! > ; 或 return)
+        # 才當 JSX,前面是值(a<b、Array<T>)就是比較 / 泛型。$s 是字串參考;到 $end 還沒收尾就回 $end。
+        my ($skip_js, $skip_jsx);
+        $skip_js = sub {
+          my ($s, $i, $end) = @_;
+          my $d = 0;
+          while ($i < $end) {
+            my $c = substr($$s, $i, 1);
+            if ($c eq "\"" || $c eq "\x27") {
+              my $j = $i + 1;
+              while ($j < $end) { my $ch = substr($$s, $j, 1); if ($ch eq "\\") { $j += 2; next } last if $ch eq $c || $ch eq "\n"; $j++ }
+              $i = $j + 1;
+              next;
+            }
+            if ($c eq "\x60") {
+              my $j = $i + 1;
+              while ($j < $end) { my $ch = substr($$s, $j, 1); if ($ch eq "\\") { $j += 2; next } last if $ch eq "\x60"; $j++ }
+              $i = $j + 1;
+              next;
+            }
+            if ($c eq "/" && substr($$s, $i + 1, 1) eq "/") { my $n = index($$s, "\n", $i); $i = ($n < 0 || $n > $end) ? $end : $n; next }
+            if ($c eq "<" && substr($$s, $i + 1, 1) =~ /^[A-Za-z>]$/) {
+              my $k = $i - 1;
+              $k-- while $k >= 0 && substr($$s, $k, 1) =~ /\s/;
+              my $pc = $k >= 0 ? substr($$s, $k, 1) : "";
+              if ($pc eq "" || index("(,=:?&|{[!>;", $pc) >= 0 || ($k >= 5 && substr($$s, $k - 5, 6) eq "return" && ($k == 5 || substr($$s, $k - 6, 1) !~ /[\w\$]/))) {
+                $i = $skip_jsx->($s, $i, $end);
+                next;
+              }
+            }
+            if ($c eq "{") { $d++; $i++; next }
+            if ($c eq "}") { $d--; $i++; return $i if $d <= 0; next }
+            $i++;
+          }
+          return $end;
+        };
+        # $i 指在 JSX 元素的 < 上,回到整個元素(開標籤、子元素、結束標籤)之後
+        $skip_jsx = sub {
+          my ($s, $i, $end) = @_;
+          $i++;
+          while ($i < $end) {
+            my $c = substr($$s, $i, 1);
+            if ($c eq "\"" || $c eq "\x27") { my $j = index($$s, $c, $i + 1); $i = ($j < 0 || $j >= $end) ? $end : $j + 1; next }
+            if ($c eq "{") { $i = $skip_js->($s, $i, $end); next }
+            return $i + 2 if $c eq "/" && substr($$s, $i + 1, 1) eq ">";
+            if ($c eq ">") { $i++; last }
+            $i++;
+          }
+          while ($i < $end) {
+            my $c = substr($$s, $i, 1);
+            if ($c eq "{") { $i = $skip_js->($s, $i, $end); next }
+            if ($c eq "<") {
+              my $n = substr($$s, $i + 1, 1);
+              if ($n eq "/") { my $j = index($$s, ">", $i); return ($j < 0 || $j >= $end) ? $end : $j + 1 }
+              if ($n =~ /^[A-Za-z>]$/) { $i = $skip_jsx->($s, $i, $end); next }
+            }
+            $i++;
+          }
+          return $end;
+        };
+        # 從標籤名後一路找到開標籤結尾的 >(屬性字串與 {…} 裡的 > 不算)
         my $tag_end = sub {
           my $i = $_[0];
-          my ($depth, $quote) = (0, "");
           while ($i < $len) {
             my $c = substr($src, $i, 1);
-            if ($quote ne "") { $quote = "" if $c eq $quote && substr($src, $i - 1, 1) ne "\\"; $i++; next }
-            if ($c eq "\"" || $c eq "\x27" || $c eq "\x60") { $quote = $c; $i++; next }
-            if ($c eq "{") { $depth++; $i++; next }
-            if ($c eq "}") { $depth-- if $depth > 0; $i++; next }
-            last if $c eq ">" && $depth == 0;
+            if ($c eq "\"" || $c eq "\x27") { my $j = index($src, $c, $i + 1); $i = $j < 0 ? $len : $j + 1; next }
+            if ($c eq "{") { $i = $skip_js->(\$src, $i, $len); next }
+            last if $c eq ">";
             $i++;
           }
           return $i;
+        };
+        # Empty 自己那一層的屬性:屬性值 `={…}` 裡有 JSX 標籤的整段遮成等長空白(S7);第二個參數為真 = 每個 `={…}` 都遮
+        # (判「有沒有傳 placement / 自己的 {...展開}」只看最外層:屬性值裡的物件展開不算 Empty 自己的,S10)
+        my $own_attrs = sub {
+          my ($av, $all) = @_;
+          my $alen = length $av;
+          my $i = 0;
+          while ($i < $alen) {
+            my $c = substr($av, $i, 1);
+            if ($c eq "\"" || $c eq "\x27") { my $j = index($av, $c, $i + 1); $i = $j < 0 ? $alen : $j + 1; next }
+            if ($c eq "{") {
+              my $j = $skip_js->(\$av, $i, $alen);
+              my $v = substr($av, $i, $j - $i);
+              substr($av, $i, $j - $i) = " " x ($j - $i) if substr($av, 0, $i) =~ /=\s*$/ && ($all || $v =~ /<(?:[A-Za-z]|>)/);
+              $i = $j;
+              next;
+            }
+            $i++;
+          }
+          return $av;
         };
         # 取 className 的值(字串或 {…} 整段)
         my $class_value = sub {
@@ -561,14 +647,7 @@ case "$FILE_PATH" in
               $e = $alen if $e < 0;
               push @vals, substr($attrs, $p + 1, $e - $p - 1);
             } elsif ($c eq "{") {
-              my ($d, $q, $i) = (0, "", $p);
-              while ($i < $alen) {
-                my $ch = substr($attrs, $i, 1);
-                if ($q ne "") { $q = "" if $ch eq $q && substr($attrs, $i - 1, 1) ne "\\"; $i++; next }
-                if ($ch eq "\"" || $ch eq "\x27" || $ch eq "\x60") { $q = $ch; $i++; next }
-                if ($ch eq "{") { $d++ } elsif ($ch eq "}") { $d--; if ($d == 0) { $i++; last } }
-                $i++;
-              }
+              my $i = $skip_js->(\$attrs, $p, $alen);
               push @vals, substr($attrs, $p, $i - $p);
             }
           }
@@ -597,15 +676,8 @@ case "$FILE_PATH" in
           my @vals;
           my $alen = length $attrs;
           while ($attrs =~ /(?<![\w-])style\s*=\s*\{\s*(?=\{)/g) {
-            my ($d, $q, $i) = (0, "", $+[0]);
-            my $p = $i;
-            while ($i < $alen) {
-              my $ch = substr($attrs, $i, 1);
-              if ($q ne "") { $q = "" if $ch eq $q && substr($attrs, $i - 1, 1) ne "\\"; $i++; next }
-              if ($ch eq "\"" || $ch eq "\x27" || $ch eq "\x60") { $q = $ch; $i++; next }
-              if ($ch eq "{") { $d++ } elsif ($ch eq "}") { $d--; if ($d == 0) { $i++; last } }
-              $i++;
-            }
+            my $p = $+[0];
+            my $i = $skip_js->(\$attrs, $p, $alen);
             push @vals, substr($attrs, $p, $i - $p);
           }
           return @vals;
@@ -671,13 +743,14 @@ case "$FILE_PATH" in
         while ($src =~ /(?<![\w\$)\].])<Empty(?![\w.])/g) {
           my ($start, $name_end) = ($-[0], $+[0]);
           my $end = $tag_end->($name_end);
-          my $attrs = substr($src, $start, $end - $start);
-          my @bad = ($empty_bad->($class_value->($attrs)), $style_bad->($style_value->($attrs)));
+          my $own = $own_attrs->(substr($src, $start, $end - $start));
+          my @style = $style_bad->($style_value->($own));
+          my @bad = ($empty_bad->($class_value->($own)), @style);
           pos($src) = $name_end;
           next unless @bad;
           my ($l1, $l2) = ($line_of->($start), $line_of->($end));
           next if $has_marker->($l1 - 1, $l2);
-          push @hits, "$l1: <Empty> 自己的 className 寫了上下 / 置中:" . join(" ", @bad);
+          push @hits, "$l1: <Empty> 自己的 " . (@style ? "className / style" : "className") . " 寫了上下 / 置中:" . join(" ", @bad);
         }
         # (2) 第一個子元素就是 Empty 的那一層(同 C.2 的標籤堆疊;標籤屬性裡的 JSX 不進堆疊)
         my @stack;
@@ -696,7 +769,7 @@ case "$FILE_PATH" in
           if ($name eq "Empty" && @stack) {
             my $p = $stack[-1];
             my $gap = substr($src, $p->{end}, $start - $p->{end});
-            if ($gap =~ /^\s*(?:\{\s*\}\s*)*(?:\{[^<>{}]*?(?:&&|\?)\s*\(?\s*)?$/) {
+            if ($gap =~ /^\s*(?:\{\s*\}\s*)*(?:\{(?:[^<{}]|<(?![A-Za-z\/>]))*?(?:&&|\?)\s*\(?\s*)?$/) {
               my $pclass = $class_value->($p->{attrs});
               my $is_dom = $p->{name} =~ /^[a-z]/ ? 1 : 0;
               my $bare = $is_dom && !$is_framed->($pclass);
@@ -709,7 +782,7 @@ case "$FILE_PATH" in
               # (3) 沒有框的手寫 DOM 層裡直接放 Empty、又沒傳 placement → 上下 0(展開 {...props} 看不到,當作有傳;
               #     那一層宣告 data-layout-body = DS 的撐滿 / 貼內容層,由 layoutSpace.css 擺,不判)
               push @hits, "$el1: <Empty> 是沒有框的 <$p->{name}> 的第一個子元素、又沒傳 placement(上下 0)"
-                if $bare && !$marked && $attrs !~ /(?<![\w-])placement\s*=|\{\s*\.\.\./
+                if $bare && !$marked && $own_attrs->($attrs, 1) !~ /(?<![\w-])placement\s*=|\{\s*\.\.\./
                   && $p->{attrs} !~ /(?<![\w-])data-layout-body(?![\w-])/;
             }
           }
