@@ -4129,7 +4129,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     # 裝了 Chromium 的 job 依 ci-workflow-scope 一律宣告;但每支被挑中的測試在子行程裡照夜間把它拿掉(夜間 non-meta 沒設、core lane 明文 delete),
-    # 判定環境與夜間逐項相同 —— 寫在 scripts/run-nightly-harness-for-changes.mjs 的 runOne。
+    # 判定環境與夜間逐項相同 —— 寫在 scripts/run-nightly-harness-for-changes.mjs 的 runNightlyHarnessMember(job 層的宣告由同檔 prepareNightlyHarnessEnvironment 讀:解析不到瀏覽器快取就 exit 2)。
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
     strategy:
