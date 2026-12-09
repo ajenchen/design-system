@@ -9343,15 +9343,22 @@
       "id": "BL-331",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "prompt-nudges-answer-before-verify",
       "title": "兩條提醒一起把 AI 推向「沒查證先下結論、查完再補一段」:check_propose_without_benchmark.sh:21、:70(問句 → 先回一句再查)與 stop_self_audit.sh:636(開頭沒表態就警告);加上 AI 回答後原地等背景工作、回來重述",
       "valueGate": "③",
       "suggestion": "兩條提醒改成「答得出的直接答;要查的先說一句怎麼查、查完一次答」;把「回答後原地等背景工作」列入結束前檢查",
       "evidence": [
-        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 9 行(161 收尾時的原文):**162 待辦草稿 6(user 12-07「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？為何不能有效率地一次給我最正確的答案不要囉嗦？」「Root cause是什麼？」)**:兩條提醒一起把 AI 推向「沒查證先下結論」—— check_propose_without_benchmark.sh:21–23、:70(問句 → 先回一句再查)與 stop_self_audit.sh:636(開頭 400 字沒表態就警告)。前者允許只說「怎麼查」,AI 卻選了先給結論;後者沒有「需要查證的題目先查再答」的例外。加上 AI 回答後用 Yield 原地等 CI、回來重述。待做:兩條提醒改成「答得出的直接答;要查的先說一句怎麼查、查完一次答」,並把「回答後原地等背景工作」列入 stop 檢查。"
+        "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 9 行(161 收尾時的原文):**162 待辦草稿 6(user 12-07「所以同一個問題要分兩次答覆我是合理的嗎？那我到底要相信哪個？為何不能有效率地一次給我最正確的答案不要囉嗦？」「Root cause是什麼？」)**:兩條提醒一起把 AI 推向「沒查證先下結論」—— check_propose_without_benchmark.sh:21–23、:70(問句 → 先回一句再查)與 stop_self_audit.sh:636(開頭 400 字沒表態就警告)。前者允許只說「怎麼查」,AI 卻選了先給結論;後者沒有「需要查證的題目先查再答」的例外。加上 AI 回答後用 Yield 原地等 CI、回來重述。待做:兩條提醒改成「答得出的直接答;要查的先說一句怎麼查、查完一次答」,並把「回答後原地等背景工作」列入 stop 檢查。",
+        "0.1.0-beta.162 hookwording 包 c96231bb:規則正本 packages/design-system/ds-canonical/skills/propose-options/SKILL.md「一題只答一次」三點(答得出的直接答;要查證的第一句只說怎麼查、查完一次答;答完就結束這一輪、不原地等背景工作);錨例與根因 governance/memory/feedback_propose_discipline.md Sub-rule 3 Anchor。",
+        "0.1.0-beta.162 hookwording 包 c96231bb:hooks/check_propose_without_benchmark.sh 問句注入改成上述三點(舊「先回一句(答案、或要怎麼查)」拿掉);hooks/stop_self_audit.sh Mechanism 9 加可判的例外(有推播 / 等待以外的工具呼叫、第一個工具就是查證、查證之前只寫了一句且不超過 200 位元組 → 也看最後一次查證之後的文字開頭;後兩個條件是規格核對必修 1 在 f11985a5 補的),新增 Mechanism 15「答完之後原地等」(答了 = 推播 / 超過 200 位元組 / 兩句以上,之後呼叫 Yield → 只記、下一回合注入,tool_use id 去重;回來那段是不是重述由 AI 自查)。",
+        "0.1.0-beta.162 hookwording 包 c96231bb、d6534772(測試改編號)、874cb5c4(重生治理快照)兩面對照:test_check_propose_without_benchmark.sh Test 38(舊 hook 35 PASS / 5 FAIL,新 hook 40 / 0);test_stop_self_audit.sh Tests 151–158(舊 hook 跑新測試 151、154、156、157 紅,新 hook 543 / 0)。161 對話紀錄實測:Mechanism 15 在 25 個真的呼叫 Yield 的回合命中 23 個(含 user 12-07 指出的四題);Mechanism 9 例外:874cb5c4 版在真實紀錄上唯一放行的一次是 30692 回合「先答一段 → 查 → 再答一次」,由規格核對抓出,見下一條。報告 tmp/wip-2026-11-25-backup/notes/b162/reports/hookwording-impl.md。",
+        "0.1.0-beta.162 hookwording 包 f11985a5(規格核對必修兩條):Mechanism 9 例外改成只認「查證之前只說一句怎麼查」(與 Mechanism 15 共用「答了」的定義 ANSWERED_TEXT_JQ),查證前已先答一段的照樣提醒、提醒帶查證前寫了什麼;Tests 159–162 用 161 第 30692 回合真實文字兩面對照(874cb5c4 的 hook:159 / 160 / 162 紅;新 hook 全綠;正確形狀 151、161 新舊都綠)。真實紀錄逐次 Stop 重放 M9 提醒:161 共 33 次 Stop,874cb5c4 25 次 → 修後 26 次(多的就是 30692 第一次 Stop,與 89b84eac 相同);162(本批協調者對話)11 個問句回合 33 次 Stop,24 → 24 次、逐次相同。propose-options/SKILL.md 機械面標明只在 DS 作者 repo、產品 repo 不裝這兩支檢查(產品範本與 fork 副本照實出貨,不再寫成 the installed immutable governance checker)。",
+        "0.1.0-beta.162 hookwording 規格核對(work-process 第 2 點;沒參與實作;Opus 5.5 claude-opus-5-5,2026-12-09,wip/hookwording 874cb5c4;不是 independent review):--brief 逐子句判 —— 問句注入改措辭(check_propose_without_benchmark.sh:81、:88、:90)、M9 提醒文字(stop_self_audit.sh:671)、「回答後原地等背景工作」列入結束前檢查(Mechanism 15,:1205–1284)做到;M9「先查再答」例外(:655–670)做錯(必修 1);帳本草稿 reason 寫「只改 DS 作者用的治理」與產品副本機械面寫「the installed immutable governance checker」會注入 / 記錄,對產品不實(propose-options/SKILL.md 新節隨產品範本與 fork 出貨,兩支 hook 在 fork-hook-classification.json 是 DROP)(必修 2)。報告 notes/b162/reports/review-hookwording.md。",
+        "0.1.0-beta.162 hookwording 規格核對的真實樣本兩面對照(新 hook 874cb5c4 vs 舊 hook 89b84eac,同一 fixture、正式預設 LC_ALL=C):Mechanism 15 在 161 協調者對話紀錄 72 個 user 回合記到 23 個(呼叫過 Yield 的 25 個回合只差 39、1965),含 user 12-07 點名的 31689 / 31766 / 31798 / 31830,舊版 0;162 協調者對話紀錄 61 個回合 0 筆(沒有 Yield,正常回覆不誤記)。M9 逐次 Stop 重放:161 問句回合 33 次 Stop 提醒 26 → 25、162 26 次 Stop 20 → 20;唯一變化是 161 第 30692 回合第一次 Stop,該次是「先答 505 位元組 → 查三次 → 再答一次」,被新例外放行(必修 1 的依據)。「先下結論、查完再補」(不經等待)新舊 hook 都不擋不提醒,只靠事前注入措辭;「答完 → 推播 → 再寫一段重述」(161 有 23 個回合,含 31883 / 31909)Mechanism 15 不記,不在本規格內,建議另開待辦。"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "eae977678",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-332",
