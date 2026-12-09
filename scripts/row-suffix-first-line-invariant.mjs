@@ -15,7 +15,8 @@
  *   「列的右端後綴與內容的最小距離」段補一句「沒有列尾時行尾算最右端」,水平段量的那批列尾不變
  * @implements-reviewed 2026-12-09: 「列後面的東西:三個位置」的「來由」補一句下一節的舊標題(「24px 閾值對齊規則(Prefix)與 Suffix inline 對齊」→ 現名;變更帳本較早的條目寫舊標題),規則一字未改,判定不用改
  * @implements-reviewed 2026-12-09: user 定 FileItem 大縮圖版的列尾照通則 —— 規格那句例外改成「唯一的例外在前綴、不在列尾」,file-item.spec.md「Suffix 24px 閾值」改寫成三列的表(「列尾不跟著靠上」)。
- *   判定跟著改:位置段加 FileItem 三則(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度;縮圖在內容外一層 → 這幾則往上找前綴(outerPrefix);判定表加修前 / 修後兩列。其餘各段量的東西與判定不變
+ *   判定跟著改:位置段加 FileItem 三則(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度;縮圖在內容外一層 → 這幾則往上找前綴(outerPrefix);判定表加修前 / 修後兩列。
+ *   垂直段「圖示動作通用零件決策」的第一列就是 FileItem 大縮圖版 + 說明:不再拿它對第一行(下限 8 → 5),整則加進位置段。其餘各段量的東西與判定不變
  * @gate-contract
  *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
  *         右側操作區的動作鈕・分隔線・×)的中線,等於同一列**第一行文字**的中線
@@ -46,7 +47,8 @@
  *   同一份清單右緣同一個 x);列尾的中線 = 前綴那條線(大頭像 + 說明 → 名字行上緣到說明第一行下緣的中點,說明兩行也一樣;其餘 → 第一行);
  *   大前綴 + 說明的列同時看得見行尾與列尾 → 紅。量法、判定、對照組 (i)–(n) 見下方「位置段」註解。
  *   FileItem 大縮圖版也在位置段(2026-12-09 user 定):縮圖在內容外一層、自己靠上(2026-04-23 校準),列尾照同一條 —— 有說明 → 檔名一行 + 間距 + 說明一行的中間;
- *   三則範例(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度。修前(列尾一行高、對第一行)每一處高 8.8px(標準)= 對照組 (j) 的寫法。
+ *   三則範例(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度,加上「圖示動作通用零件決策」裡的那一列(垂直段原本拿它對第一行,改由位置段量)。
+ *   修前(列尾一行高、對第一行)每一處高 8.8px(標準)= 對照組 (j) 的寫法。
  *
  * 出處:2026-10-27 user 原話「sidebar的展示“群組動作”為何群組標題'所有專案'右邊的那個‘+'偏上？？？看起來完全沒有遵循 item anatomy 的layout原則啊？
  * 而且右側放展開箭頭的群組標題反而看起來是正常的欸？到底root cause是什麼？？是否有其它地方也有類似錯誤？？？？到底為何會漂移？？請確保你知道我說啥」。
@@ -115,7 +117,8 @@ const TARGETS = [
   { id: 'design-system-components-switch-設計規格--label-integration', min: { 'switch-label': 3 } },
   { id: 'design-system-patterns-item-anatomy--inline-action-hover-state', min: { 'hover-target': 1 } },
   { id: 'design-system-components-button-展示--dismiss-hover-state', min: { 'hover-target': 1 } },
-  { id: 'design-system-patterns-item-anatomy--icon-action-primitive-decision', min: { 'item-suffix-row': 8 } },
+  // 三列示範裡第一列是 FileItem 大縮圖版(列尾對兩行字的中間,位置段量);這裡量另外兩列精簡列的 3 + 2 顆
+  { id: 'design-system-patterns-item-anatomy--icon-action-primitive-decision', min: { 'item-suffix-row': 5 } },
   { id: 'design-system-components-progressbar-設計原則--usage-guidance', min: { 'row-spinner': 1 } },
   { id: 'design-system-components-slider-設計原則--position-as-state-rule', min: { 'state-switch': 4 } },
   { id: 'design-system-internal-dategrid-展示--single', min: { 'month-nav': 2 } },
@@ -153,7 +156,7 @@ const KIND_NAME = {
 }
 
 /** 頁面端:找出每一個要量的圖示,量它的中線與同一列第一行文字的中線。sabotage:'shift' = 量之前把每個被量的控件往下推 3px(對照組 c) */
-function measurePage({ kinds, sabotage }) {
+function measurePage({ kinds, sabotage, threshold }) {
   // Alert / Toast 的通知容器:Alert 根(role=status / alert;Toaster 的 sr-only 朗讀區不算)或 Toast 的視覺層
   const NOTICE_HOST = '[role="status"]:not(.sr-only), [role="alert"]:not(.sr-only), [data-toast-visual-content]'
   const noticeParts = (pick) => [...new Set([...document.querySelectorAll(NOTICE_HOST)].flatMap(pick))]
@@ -169,7 +172,11 @@ function measurePage({ kinds, sabotage }) {
     // 列 = 那段說明的前一個兄弟元素(檔案列 FileItem / 精簡列 ItemContent + ItemSuffix)
     'item-suffix-row': () => [...document.querySelectorAll('p')]
       .filter((p) => /^(✅ 都用 Button xs iconOnly|✅ 精簡列|❌ 禁止混 Inline Action)/.test(p.textContent.trim()))
-      .flatMap((p) => [...(p.previousElementSibling?.querySelectorAll('button') ?? [])]),
+      .map((p) => p.previousElementSibling)
+      // 第一列是 FileItem 大縮圖版(48 縮圖 + 說明):2026-12-09 起它的列尾對兩行字的中間、不是第一行 → 由位置段量(同一則在 S_TARGETS),這裡不量。
+      // 2026-12-09 實測:不濾掉的話這一列三顆鈕各低 8.79px(照新規則是對的,本段的「對第一行」不適用)
+      .filter((row) => row && !([...row.querySelectorAll('[data-avatar-size]')].some((A) => A.getBoundingClientRect().height > threshold) && row.querySelector('[data-item-desc]')))
+      .flatMap((row) => [...row.querySelectorAll('button')]),
     'row-spinner': () => [...document.querySelectorAll('[aria-label="驗證信用卡中"]')],
     // Slider 原則頁「對照 Switch」那四格(Rest / Disabled × ON / OFF):小標 + 開關樣本
     'state-switch': () => [...document.querySelectorAll('button[role="switch"][aria-label^="啟用（"]')],
@@ -355,7 +362,7 @@ async function runPages(page, sv, sabotage) {
           if (sabotage?.css) await p.addStyleTag({ content: sabotage.css })
         } : null,
         probe: measurePage,
-        probeArg: { kinds, sabotage: sabotage?.page ?? null },
+        probeArg: { kinds, sabotage: sabotage?.page ?? null, threshold: PREFIX_THRESHOLD_PX },
       })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -819,6 +826,8 @@ const S_TARGETS = [
   { id: 'design-system-components-fileitem-展示--rich', outerPrefix: true, min: { 'row-end': 3 }, minBlock: 3, waitFor: ['[data-item-slot="row-end"]'] },
   { id: 'design-system-components-fileitem-展示--upload-manager-surface', outerPrefix: true, min: { 'row-end': 3 }, minBlock: 3, waitFor: ['[data-item-slot="row-end"]'] },
   { id: 'design-system-components-fileitem-展示--clickable', outerPrefix: true, min: { 'row-end': 4 }, minBlock: 2, minFirstLine: 2, waitFor: ['[data-item-slot="row-end"]'] },
+  // 「同一列只放同一類圖示動作」三列:第一列是 FileItem 大縮圖版 + 說明 + 三顆鈕(對兩行字的中間),另兩列是沒有前綴的精簡列(對第一行;垂直段也量)
+  { id: 'design-system-patterns-item-anatomy--icon-action-primitive-decision', outerPrefix: true, min: { 'row-end': 6 }, minBlock: 1, minFirstLine: 5, waitFor: ['[data-item-slot="row-end"]'] },
 ]
 const S_KIND_NAME = { 'label-end': '名字後面', 'label-line-end': '第一行行尾', 'description-line-end': '第二行行尾', 'row-end': '列尾' }
 
