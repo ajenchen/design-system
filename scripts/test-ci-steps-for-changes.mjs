@@ -29,12 +29,16 @@
  *         整包執行的 suite、需要建置的 lane 不算;改到的檔落在候選的 import 閉包(不只測試檔本身)→ 挑中並寫明是哪個檔;
  *         ci-steps-for-changes 對 run-nightly-harness-for-changes 那一行改到任何檔都列
  *   紅: 上面任一格判錯 → 紅;真 repo:161 讀回的 5 支 non-meta + build-graph 必須都是候選,改它們 import 閉包裡的模組(不是測試檔本身)必須挑中;
- *       對照組:只認「測試檔本身」的挑法對同一組改動挑不到(證明是閉包在起作用)
- *   綠: 純讀 repo、不跑任何 harness 測試;本機約 1 秒
+ *       對照組:只認「測試檔本身」的挑法對同一組改動挑不到(證明是閉包在起作用);
+ *       子行程環境(0.1.0-beta.162 PR #190 eefd50dc 只 sanitize、隔離 HOME 後丟了 Playwright 快取):預設組法必須走夜間執行器那一份
+ *       (外層明寫可疑 PLAYWRIGHT_BROWSERS_PATH → 同步擋下;只 sanitize 的組法會默默拿掉、擋不到),job 宣告 GOVERNANCE_BROWSER_REQUIRED=1
+ *       卻解析不到快取 → 丟錯;夾具兩面對照(帶快取 / 只 sanitize)在 infra/governance/test/harness-runner.test.mjs;
+ *       成員收尾(runNightlyHarnessMember):合成成員留背景孫行程 + 唯讀殘留在隔離 HOME → 孫行程收掉、HOME 刪掉;對照組不補權限的刪法 → 記 FAIL 不崩潰
+ *   綠: 純讀 repo、不跑任何 harness 測試(只跑一支合成成員);本機約 1–2 秒
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -42,7 +46,7 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'yaml'
 import { argProblems, CHANGE_DRIVEN, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
-import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 let passed = 0
@@ -292,6 +296,66 @@ for (const [list, bad] of [
     assert.ok(picked[0].reasons.some((r) => r.includes('BL-291')))
   })
   check('ci-steps-for-changes:沒有改到的檔 → 那一行不列', () => assert.equal(plan([], fakeSteps).picked.length, 0))
+  // 子行程環境(PR #190 eefd50dc):預設 = 夜間執行器同一份(harness-runner.mjs prepareIsolatedHarnessEnvironment)
+  const settle = (promise) => promise.then((value) => ({ value }), (error) => ({ error }))
+  const poisoned = await settle(prepareNightlyHarnessEnvironment({ environment: { PATH: process.env.PATH, PLAYWRIGHT_BROWSERS_PATH: join(tmpdir(), 'poison-browser-cache-absent') } }))
+  check('子行程環境預設走夜間執行器那一份:外層明寫可疑 PLAYWRIGHT_BROWSERS_PATH → 同步擋下(只 sanitize 的組法會默默拿掉)', () => assert.match(String(poisoned.error?.message), /Playwright runtime blocked/))
+  const noRuntime = { playwrightRuntime: null, childEnvironment: () => ({}) }
+  const withRuntime = { playwrightRuntime: { environmentValue: '0' }, childEnvironment: () => ({}) }
+  const required = await settle(prepareNightlyHarnessEnvironment({ environment: { GOVERNANCE_BROWSER_REQUIRED: '1' }, prepare: () => noRuntime }))
+  const optional = await settle(prepareNightlyHarnessEnvironment({ environment: {}, prepare: () => noRuntime }))
+  const satisfied = await settle(prepareNightlyHarnessEnvironment({ environment: { GOVERNANCE_BROWSER_REQUIRED: '1' }, prepare: () => withRuntime }))
+  check('job 宣告 GOVERNANCE_BROWSER_REQUIRED=1 卻解析不到 lock 對得上的瀏覽器快取 → 丟錯指名;沒宣告照常;解析得到照常', () => {
+    assert.match(String(required.error?.message), /GOVERNANCE_BROWSER_REQUIRED=1/)
+    assert.equal(optional.value, noRuntime)
+    assert.equal(satisfied.value, withRuntime)
+  })
+  // 收尾照夜間執行器(ciharness 本機實跑:逾時被砍的成員留下 closed hook 工具目錄、背景孫行程還在寫隔離 HOME → 舊寫法 rmSync 丟錯、runner 崩潰)
+  if (process.platform !== 'win32') {
+    const { removeTreeRepairingOwnerPermissions } = await import('../infra/governance/lib/common.mjs')
+    const probeDir = mkdtempSync(join(tmpdir(), 'nightly-member-cleanup-'))
+    const pidFile = join(probeDir, 'grandchild.pid')
+    const probe = join(probeDir, 'member-probe.mjs')
+    writeFileSync(probe, [
+      "import { spawn } from 'node:child_process'",
+      "import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'",
+      "import { join } from 'node:path'",
+      "const locked = join(process.env.HOME, 'tmp', 'closed-tools-residue')",
+      "mkdirSync(join(locked, 'nested'), { recursive: true })",
+      "writeFileSync(join(locked, 'nested', 'residue.txt'), 'x')",
+      "chmodSync(join(locked, 'nested'), 0o500)",
+      'chmodSync(locked, 0o500)',
+      "const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })",
+      `writeFileSync(${JSON.stringify(pidFile)}, String(child.pid))`,
+      'child.unref()',
+    ].join('\n'))
+    const homes = []
+    const harnessEnv = (home) => { homes.push(home); return { PATH: process.env.PATH, HOME: home } }
+    const member = { path: probe, timeoutMs: 60_000, suiteMember: false }
+    let fixed
+    let plain
+    let grandchildAlive = null
+    try {
+      fixed = runNightlyHarnessMember(member, { harnessEnv, removeHome: removeTreeRepairingOwnerPermissions })
+      const grandchild = Number(readFileSync(pidFile, 'utf8'))
+      await new Promise((done) => setTimeout(done, 200))
+      try { process.kill(grandchild, 0); grandchildAlive = true; process.kill(grandchild, 'SIGKILL') } catch { grandchildAlive = false }
+      // 對照組:舊寫法的刪法(不補權限)→ 清不掉,但 runner 記成這一支 FAIL、不崩潰
+      plain = runNightlyHarnessMember(member, { harnessEnv, removeHome: (home) => { rmSync(home, { recursive: true, force: true }); return { removed: true } } })
+    } finally {
+      for (const home of homes) removeTreeRepairingOwnerPermissions(home)
+      rmSync(probeDir, { recursive: true, force: true })
+    }
+    check('成員收尾照夜間執行器:乾淨結束後背景孫行程也收掉、唯讀殘留的隔離 HOME 補權限刪掉 → OK', () => {
+      assert.equal(fixed.status, 'OK', fixed.output)
+      assert.equal(grandchildAlive, false, '背景孫行程在成員結束後還活著(沒有整組收掉)')
+      assert.equal(existsSync(homes[0]), false, '隔離 HOME 沒刪掉')
+    })
+    check('對照組:不補權限的刪法清不掉唯讀殘留 → 這一支記 FAIL 並寫「隔離 HOME 清不掉」,runner 不崩潰', () => {
+      assert.equal(plain.status, 'FAIL')
+      assert.match(plain.cleanupError ?? '', /隔離 HOME 清不掉/)
+    })
+  }
 }
 
 // (六)BL-291:夜間 meta-test 的分片分母由 ci.yml matrix 推導(scripts/lib/ci-shard-count.mjs)

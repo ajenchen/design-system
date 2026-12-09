@@ -3,10 +3,11 @@
  * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」 sha:f8f952edefa6
  * @gate-contract
  *   保證: 夜間 Governance harnesses 才跑、ci.yml 沒有任何一步點名的 harness 測試裡,import 閉包碰到這次改動的每一支,都在 PR 上用夜間同一套
- *        環境(拿掉憑證、隔離 HOME / TMP、GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 SUITE_ACTIVE)跑過一次;留夜間的只有 NIGHTLY_ONLY
+ *        環境(與夜間執行器同一支 prepareIsolatedHarnessEnvironment:拿掉憑證、隔離 HOME / TMP、帶入外層驗過的 Playwright 瀏覽器快取、
+ *        GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 SUITE_ACTIVE)跑過一次;留夜間的只有 NIGHTLY_ONLY
  *        逐支附理由的那幾支(名字在 fast deterministic scope 禁列、或要已裝的 provider CLI),名單外的新成員預設是候選。
  *   紅: 挑到的任一支 exit 非 0 / 逾時(單支上限照 inventory)→ 印 ::error 指名那一支並 exit 1;拿不到改動範圍(沒有 origin/main 等)→ exit 2,
- *        不當成「沒改到東西」。對照組(scripts/test-ci-steps-for-changes.mjs (五)):改到候選閉包裡的模組 → 挑到它(真 repo 逐支驗,
+ *        不當成「沒改到東西」;job 宣告 GOVERNANCE_BROWSER_REQUIRED=1 卻解析不到 lock 對得上的瀏覽器快取 → exit 2。對照組(scripts/test-ci-steps-for-changes.mjs (五)):改到候選閉包裡的模組 → 挑到它(真 repo 逐支驗,
  *        另有只認測試檔本身的寫法挑不到的對照);161 讀回紅的那幾支各自是候選或在 NIGHTLY_ONLY;把禁列名字的成員從 NIGHTLY_ONLY 拿掉
  *        → 指名它並紅(2026-12-08 實測 exit 1)。
  *   綠: 挑到的每一支都綠(或這次改動沒碰到任何候選的閉包 → 印「挑到 0 支」綠);對照組:只改閉包外的檔 → 不挑;
@@ -31,9 +32,11 @@
  *   已知漏的方向(仍要等夜間):只改資料檔(JSON / .sh)而測試是靠路徑讀它、或測試 spawn 而不 import 的腳本。
  * 改到的檔:PR = 與 origin/main 的合併基底到 HEAD(ci-steps-for-changes 的 changedFiles);HEAD 就在 origin/main 上(push 到 main)
  *   = HEAD^..HEAD;--base=<ref> / --files=a,b 覆寫。拿不到 origin/main = 量具失效(exit 2),不當成「沒改到東西」。
- * 執行:逐支循序(夜間也是循序;有些測試會在 repo 裡寫暫存檔,並行會互相干擾)、環境照夜間(sanitizeHarnessEnvironment 拿掉憑證、
- *   隔離 HOME / TMP、GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 GOVERNANCE_HARNESS_SUITE_ACTIVE=1 —— 161 的 harness-runner.test
- *   就是只在這個環境下才紅)、單支上限照 inventory(suite 的 memberTimeoutMs、core lane 的單支預算)。
+ * 執行:逐支循序(夜間也是循序;有些測試會在 repo 裡寫暫存檔,並行會互相干擾)、環境照夜間(prepareNightlyHarnessEnvironment →
+ *   夜間執行器同一支 prepareIsolatedHarnessEnvironment:拿掉憑證、隔離 HOME / TMP、帶入外層驗過的 Playwright 瀏覽器快取、
+ *   GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 GOVERNANCE_HARNESS_SUITE_ACTIVE=1 —— 161 的 harness-runner.test
+ *   就是只在這個環境下才紅)、單支上限照 inventory(suite 的 memberTimeoutMs、core lane 的單支預算);收尾也照夜間執行器:整個行程群組收掉、
+ *   隔離 HOME 用補權限的刪法,清不掉記那一支 FAIL(runNightlyHarnessMember)。
  *   紅:印 ::error 註解(哪一支 + 輸出最後 40 行)並 exit 1;量具出錯 exit 2。
  *
  * 用法:node scripts/run-nightly-harness-for-changes.mjs [--base=<ref> | --files=a,b] [--shard=k/n] [--list] [--all]
@@ -41,7 +44,7 @@
  *   --list 只列挑到哪幾支與理由,不跑;--all 不看改動、候選全跑(量時間用,不給 CI 用)
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -129,7 +132,31 @@ export function changedFilesForRun({ files = null, base = null, git }) {
   return { files: changedFiles({ base: mergeBase }), range: `${mergeBase.slice(0, 9)}(與 origin/main 的合併基底)...HEAD` }
 }
 
-function runOne(candidate, { harnessEnv }) {
+/**
+ * 子行程環境 = 夜間執行器同一份(infra/governance/lib/harness-runner.mjs prepareIsolatedHarnessEnvironment:拿掉憑證、隔離 HOME / TMP,
+ * 再把外層驗過、lock 對得上的 Playwright 瀏覽器快取以 PLAYWRIGHT_BROWSERS_PATH 帶進去)。以前這裡只叫 sanitizeHarnessEnvironment,
+ * 少了帶快取那一步:PR job 的 Chromium 裝在 ~/.cache/ms-playwright,隔離 HOME 後子行程看不到(夜間 setup:playwright 裝在 repo 內
+ * node_modules/playwright-core/.local-browsers,不受 HOME 影響,所以夜間沒露出來);0.1.0-beta.162 PR #190 eefd50dc
+ * harness-runner.test.mjs:616 紅。job 宣告必需瀏覽器(GOVERNANCE_BROWSER_REQUIRED=1)卻解析不到 → 丟錯(量具失效):子行程照夜間
+ * 拿掉了這個旗標,找不到瀏覽器的成員會印 SKIPPED-ENV 當通過(M37)。prepare 只給測試注入。
+ */
+export async function prepareNightlyHarnessEnvironment({ environment = process.env, repoRoot = ROOT, prepare = null } = {}) {
+  const prepareIsolated = prepare ?? (await import('../infra/governance/lib/harness-runner.mjs')).prepareIsolatedHarnessEnvironment
+  const isolation = prepareIsolated(environment, { repoRoot })
+  if (environment.GOVERNANCE_BROWSER_REQUIRED === '1' && !isolation.playwrightRuntime) {
+    throw new Error('這個 job 宣告必需瀏覽器(GOVERNANCE_BROWSER_REQUIRED=1),卻解析不到 lock 對得上的 Playwright 瀏覽器快取(Chromium 與 headless shell 同一 revision、INSTALLATION_COMPLETE)—— 子行程會找不到瀏覽器')
+  }
+  return isolation
+}
+
+/**
+ * 跑一支。收尾照夜間執行器(harness-runner.mjs executeHarnessCommand):子行程自成行程群組、結束或逾時後整組收掉
+ *(spawnSync 逾時只砍得到直接子行程,背景孫行程會繼續寫隔離 HOME),隔離 HOME 用 removeHome(= common.mjs
+ * removeTreeRepairingOwnerPermissions,被砍的行程留下的唯讀目錄先補擁有者權限再刪)。清不掉 → 這支記 FAIL 並寫明,不讓整支 runner 崩潰
+ *(0.1.0-beta.162 ciharness 本機實跑:test-consumer-governance 逾時被砍,closed hook 工具目錄留在隔離 HOME,舊寫法 rmSync 丟 ENOTEMPTY,
+ * runner 當場崩潰、其後 27 支沒跑)。
+ */
+export function runNightlyHarnessMember(candidate, { harnessEnv, removeHome, root = ROOT }) {
   const home = mkdtempSync(join(tmpdir(), 'nightly-harness-home-'))
   const env = harnessEnv(home)
   if (candidate.suiteMember) env.GOVERNANCE_HARNESS_SUITE_ACTIVE = '1'
@@ -137,16 +164,23 @@ function runOne(candidate, { harnessEnv }) {
   delete env.GOVERNANCE_BROWSER_REQUIRED
   const argv = candidate.path.endsWith('.test.mjs') ? ['--test', candidate.path] : [candidate.path]
   const started = Date.now()
+  const groups = process.platform !== 'win32'
   const r = spawnSync(process.execPath, argv, {
-    cwd: ROOT, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], detached: groups,
     timeout: candidate.timeoutMs ?? undefined, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024,
   })
-  rmSync(home, { recursive: true, force: true })
+  if (groups && r.pid) { try { process.kill(-r.pid, 'SIGKILL') } catch {} }
+  let cleanupError = null
+  try {
+    if (!removeHome(home).removed) cleanupError = `隔離 HOME 清不掉:${home}`
+  } catch (error) {
+    cleanupError = `隔離 HOME 清不掉:${home}:${error.message}`
+  }
   const seconds = Number(((Date.now() - started) / 1000).toFixed(1))
   const timedOut = r.error?.code === 'ETIMEDOUT'
-  const status = r.status === 0 && !r.error ? 'OK' : 'FAIL'
-  const output = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error && !timedOut ? `\n${r.error.message}` : ''}`
-  return { status, seconds, timedOut, exit: r.status ?? `signal:${r.signal}`, output }
+  const status = r.status === 0 && !r.error && !cleanupError ? 'OK' : 'FAIL'
+  const output = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error && !timedOut ? `\n${r.error.message}` : ''}${cleanupError ? `\n${cleanupError}` : ''}`
+  return { status, seconds, timedOut, exit: r.status ?? `signal:${r.signal}`, output, cleanupError }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -179,12 +213,23 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   console.log(`夜間才跑的 harness 測試候選 ${candidates.length} 支;${range ? `改到的檔 ${range.files.length} 個(${range.range})` : '--all'} → 挑到 ${all.length} 支${shard.n > 1 ? `,第 ${shard.k}/${shard.n} 格跑其中 ${picked.length} 支` : ''}`)
   for (const p of picked) console.log(`  ▸ ${p.path}〔${p.part}〕${range ? `改到它 import 閉包裡的 ${p.hits.slice(0, 3).join('、')}${p.hits.length > 3 ? ` 等 ${p.hits.length} 個` : ''}` : ''}`)
   if (args.includes('--list') || !picked.length) process.exit(0)
-  const { sanitizeHarnessEnvironment } = await import('../infra/governance/lib/harness-runner.mjs')
-  const harnessEnv = (home) => sanitizeHarnessEnvironment(process.env, { isolatedHome: home })
+  let isolation
+  try {
+    isolation = await prepareNightlyHarnessEnvironment()
+  } catch (error) {
+    console.error(`✗ run-nightly-harness-for-changes 量具失效:${error.message.split('\n')[0]}(沒跑不是沒事)`)
+    process.exit(2)
+  }
+  const runtime = isolation.playwrightRuntime
+  console.log(runtime
+    ? `Playwright 瀏覽器快取(照夜間帶進隔離 HOME):${runtime.canonicalRoot}(Chromium ${runtime.browserVersion},revision ${runtime.chromiumRevision})`
+    : 'Playwright:解析不到 lock 對得上的瀏覽器快取,子行程不帶(沒宣告 GOVERNANCE_BROWSER_REQUIRED 才會走到這裡)')
+  const harnessEnv = (home) => isolation.childEnvironment(home)
+  const { removeTreeRepairingOwnerPermissions: removeHome } = await import('../infra/governance/lib/common.mjs')
   const started = Date.now()
   const failed = []
   for (const [index, candidate] of picked.entries()) {
-    const r = runOne(candidate, { harnessEnv })
+    const r = runNightlyHarnessMember(candidate, { harnessEnv, removeHome })
     console.log(`${r.status === 'OK' ? 'OK  ' : 'FAIL'} [${index + 1}/${picked.length}] ${candidate.path}(${r.seconds}s${r.timedOut ? `,超過單支上限 ${candidate.timeoutMs / 1000}s 被終止` : `,exit ${r.exit}`})`)
     if (r.status !== 'OK') {
       failed.push(candidate.path)
