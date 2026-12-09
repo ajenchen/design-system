@@ -162,17 +162,17 @@ export const ScenarioMatrix: Story = {
   name: '常見場景',
   render: () => (
     <ExampleStack>
-      {/* 上下的位置由 DS 擺(empty.spec.md「垂直定位」,2026-12-08 BL-357):表格的空狀態交給 DataTable emptyState(有框置中,表格擺);
-          頁面區段沒有外框 → placement="page"(貼上方、上下 2 × bottom,Empty 擺)。兩則都不寫上下 class。 */}
+      {/* 上下的位置由 DS 擺(empty.spec.md「垂直定位」那一張表,BL-357)。下面兩則各是表裡的一列:
+          表格沒有資料 → 置中,DataTable emptyState,表格擺;頁面區段 → 靠上,placement="page",Empty 擺。兩則都不寫上下 class。 */}
       <div>
         <H3>Table 空資料</H3>
-        <Desc>放進 DataTable 的 <code>emptyState</code>:表格有框,空狀態在表身裡置中,上下由表格給。</Desc>
+        <Desc>空狀態那一塊的四邊是表頭和表格的框,都是表格自己的邊 → 置中。寫法:放進 DataTable 的 <code>emptyState</code>,上下由表格給。</Desc>
         <DataTable columns={orderColumns} data={NO_ORDERS} getRowId={(r) => r.id} maxHeight="none" emptyState="還沒有訂單" />
       </div>
 
       <div>
         <H3>Page section 初次引導</H3>
-        <Desc>頁面區段沒有外框 → <code>placement="page"</code>:貼上方,上下各 2 × <code>--layout-space-bottom</code>。</Desc>
+        <Desc>頁面區段裡,空狀態那一塊沒有邊 → 靠上。寫法:<code>placement="page"</code>,上下各 2 × <code>--layout-space-bottom</code>。</Desc>
         <Empty
           placement="page"
           icon={FileText}

@@ -17,19 +17,19 @@ import { useRowSize } from '@/design-system/patterns/element-anatomy/item-anatom
  *
  * description 字級隨 RowSizeContext 變（sm/md → text-body 14px,lg → text-body-lg 16px）。
  *
- * 上下的位置由 DS 擺,消費端不寫上下內距 / 外距 / 高度 / 置中(empty.spec.md「垂直定位」;2026-12-08 BL-357):
- *   放在會自己擺空狀態的 DS 容器(DataTable `emptyState`、DialogBody / SheetBody 只放一個 Empty)→ 不傳 `placement`,容器擺;
- *   沒有外框的頁面 / 區段 / AppShell 主內容區 → `placement="page"`;有外框、高度撐滿的區域 → `placement="framed"`。
- *   「有框 / 無框」看的是空狀態取代的那一塊的四邊(2026-12-09):四邊都是容器自己的邊(框線、分隔線、標頭 / 底部列)才置中;
- *   有一邊是別的內容(例:對話框裡邀請欄下面的清單清空)→ 算無框,`placement="page"` 靠上。
+ * 上下的位置由 DS 擺,消費端不寫上下內距 / 外距 / 高度 / 置中(empty.spec.md「垂直定位」;BL-357)。
+ *   判準:看空狀態取代的那一塊的四個邊 —— 四邊都是容器自己的邊(框線、分隔線、標頭 / 底部列)→ 置中;
+ *   有任何一邊是別的內容(例:對話框裡邀請欄下面的清單清空),或根本沒有邊(頁面區段)→ 靠上。
+ *   寫法(放哪只寫在規格那一張表):靠上 → `placement="page"`;置中、高度固定或撐滿的區域 → `placement="framed"`;
+ *   置中、由容器擺的(DataTable `emptyState`、DialogBody / SheetBody 只放一個 Empty、高度跟著內容走的卡片)→ 不傳。
  *   寫入當下由 check_pattern_invariants.sh C.8 擋手寫的上下 class(DS 與產品同一支)。
  */
 
 /**
- * Empty 在哪一種容器裡(empty.spec.md「垂直定位」兩列)。值只住這裡:
- * - `page`:沒有外框、或那一塊有一邊是別的內容 → 頂部對齊、上下各 2 × `--layout-space-bottom`(無框那一列;整頁 404 / 403 同,「整頁狀態」第 4 點)
- * - `framed`:有外框、高度撐滿 → 撐滿容器剩下的高、內容垂直置中(有框那一列;上下同值由置中本身給,Empty 不另加上下內距)。
- *   `flex-1` 給 flex 直欄的容器;`only:min-h-full` 給只放這一個 Empty 的容器(ScrollArea `fillY` 的撐滿層、定高的區塊)。
+ * Empty 上下怎麼擺(empty.spec.md「垂直定位」那一張表的「寫法」欄)。值只住這裡:
+ * - `page`:靠上(那一塊有一邊是別的內容,或沒有邊)→ 上下各 2 × `--layout-space-bottom`(整頁 404 / 403 同,「整頁狀態」第 4 點)
+ * - `framed`:置中、高度固定或撐滿的區域 → 撐滿那個區域剩下的高、內容置中(上下同值由置中本身給,Empty 不另加上下內距)。
+ *   `flex-1` 給上下排的容器(`flex flex-col`);`only:min-h-full` 給只放這一個 Empty 的容器(ScrollArea `fillY` 的撐滿層、定高的區塊)。
  */
 export type EmptyPlacement = 'page' | 'framed'
 const PLACEMENT_CLASS: Record<EmptyPlacement, string> = {
@@ -49,9 +49,9 @@ export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {
    */
   titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
   /**
-   * 放在哪一種容器裡,決定上下的位置(empty.spec.md「垂直定位」;值見 `EmptyPlacement`)。
+   * 上下怎麼擺(empty.spec.md「垂直定位」那一張表;值見 `EmptyPlacement`):靠上 → `page`;置中、高度固定或撐滿的區域 → `framed`。
    * 不傳 = 容器擺:DataTable `emptyState`、DialogBody / SheetBody 只放一個 Empty 時由它們擺(上下 / 置中都不用寫);
-   * FileUpload 拖放區這類元件內建的 Empty 也不傳。
+   * 高度跟著內容走的卡片用卡片自己的內距;FileUpload 拖放區這類元件內建的 Empty 也不傳。
    */
   placement?: EmptyPlacement
   /** 必填的情境說明；不得用空字串代替載入中或其他狀態。 */
@@ -98,7 +98,7 @@ const Empty = React.forwardRef<HTMLDivElement, EmptyProps>(
         // data-empty:會給上下內距的容器(DialogBody / SheetBody)認得「主體只放一個 Empty」→ 在可視區正中(layoutSpace.css;empty.spec.md「垂直定位」)
         data-empty=""
         // data-empty-placement:主體認得「最後一塊是靠上的 Empty、上面還有別的內容」→ 下面那一段只由 Empty 給,主體的底內距歸 0
-        // (layoutSpace.css「靠上的狀態」;empty.spec.md「垂直定位」無框那一列)。沒傳 placement 就不帶這個屬性
+        // (layoutSpace.css「靠上的狀態」;empty.spec.md「垂直定位」「每一列怎麼做到」)。沒傳 placement 就不帶這個屬性
         data-empty-placement={placement}
         className={cn('flex flex-col items-center text-center', placement && PLACEMENT_CLASS[placement], className)}
         {...props}
