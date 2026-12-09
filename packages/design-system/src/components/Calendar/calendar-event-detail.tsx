@@ -10,6 +10,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { useFieldContext, type FieldSize } from '@/design-system/components/Field/field-context'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
+import { CALENDAR_EVENT_DETAIL_WIDTH_PX } from './calendar-geometry'
 import { endChangePatch, parseEventDate, startChangePatch } from './calendar-layout'
 
 /**
@@ -20,7 +21,7 @@ import { endChangePatch, parseEventDate, startChangePatch } from './calendar-lay
  *   InlineEdit(各欄 renderRead / renderEdit / multiline / editable 閘;可改時「標題」也是一欄), Field + FieldLabel + FieldGroup(垂直排、閱讀情境),
  *   Switch(全天:可改時直接切換;只能看時不畫這一欄【ALLDAY-VIEW(定)】), DatePicker(開始 / 結束各一個:檢視 mode="view"、編輯 showTime + defaultOpen;
  *   結束的日曆把開始日之前畫成不可選 disabledDate), Select(類別:display="tag")]
- * - 寬:Popover 預設(18rem,popover.spec.md「寬度」;2026-12-08 BL-353 起訖拆成兩列後不再傳 width)
+ * - 寬:360(PopoverContent width = ./calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX,popover.spec.md「寬度」的數字固定寬;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-360(定)】,2026-12-09 起;之前是 Popover 預設 288)
  * - tokens: --layout-space-loose(標題列下內距 = 標題 → 第一欄)/ --layout-space-tight(欄與欄)/ --font-body-lg-size(標題列按鈕佔位 = 16px 標題那一行)
  *   —— 都是事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列 / 內距,2026-11-27 user 定;Popover / overlay-surface 通則不動);
  *   版面間距大檔由外殼內一層 data-layout-space="lg"(density.spec.md「局部覆蓋」)給,其餘(左右內距、底、垂直排外伸)照元件與 layoutSpace.css
@@ -206,8 +207,8 @@ export function CalendarEventDetailPopover<E>({
           // 右邊放不下由 Popover 的碰撞翻面(avoidCollisions 預設開,與 SelectMenu / DropdownMenu 同一套)翻到左側 —— 本檔不寫自己的方向邏輯
           side="right"
           align="start"
-          // 寬 = Popover 預設(不傳 width;2026-12-08 BL-353 起訖拆成兩列,一列一端,預設寬放得下編輯中的「2026/07/05 上午10:00」;
-          // 2026-12-08 前是 432,為了讓一列的 DatePicker.Range showTime 兩端不被裁 —— calendar.spec.md「事件詳情浮層」寬)
+          // 寬 = 360【DT-WIDTH-360(定)】(calendar.spec.md「事件詳情浮層」寬;值、user 原話與沿革住 calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX)
+          width={CALENDAR_EVENT_DETAIL_WIDTH_PX}
           onCloseAutoFocus={onCloseAutoFocus}
           // 按下另一筆事件換詳情:按下那一刻已先關、click 已打開那一筆,延到 click 才判的點外關閉不再關它(isSwitchPress,升版回歸)
           onPointerDownOutside={(e) => { if (isSwitchPress(e.detail.originalEvent)) e.preventDefault() }}

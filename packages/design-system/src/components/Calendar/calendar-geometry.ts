@@ -91,6 +91,15 @@ export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
 export const CALENDAR_TITLE_MIN_WIDTH_PX = 128
 
 /**
+ * 事件詳情浮層的寬(PopoverContent `width` 數字;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-360(定)】)。
+ * user 2026-12-09 看了起訖拆兩列後 Popover 預設 288 的詳情:「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」,再問「還是詳情先選360？」(問句;協調者回同意、轉為指示)。
+ * 只在本元件傳,Popover 的預設 288 與寬度檔位不動;視窗太窄時照 Popover 夾在 OVERLAY_VIEWPORT_MAX_WIDTH 內。
+ * 沿革:同名常數 2026-12-08 前是 432(為了一列的 DatePicker.Range showTime 兩端不被裁),BL-353 起訖拆兩列後刪掉、改用 Popover 預設 288;
+ * 2026-12-09 以 360 加回。開始 / 結束進編輯不被裁由 scripts/calendar-month-invariant.mjs DT-time-fit 讀回,寬由 DT-width 讀回(閘不 import 本常數)。
+ */
+export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 360
+
+/**
  * 量到的版面尺寸是 Chromium 的 LayoutUnit(1/64 px)取整後的值:高 117 的格子可能量成 116.984。
  * 每格列數取整數前加回這一點點,「剛好放滿」那一格才不會因為取整少一列(差距小於一個 LayoutUnit 不是真的放不下)。
  */

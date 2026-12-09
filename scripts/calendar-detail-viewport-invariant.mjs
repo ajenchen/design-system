@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:ff5e7c4c7a85
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:accf4699f60a
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:4ed2403ebd8a
 // @implements-reviewed 2026-12-08: popover.spec.md「左右兩側都放不下」的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」、「再不行 → 上方」標 AI 推導);擺法規則一字未改,本閘判定不用改(同 commit 補了 --selftest 對照組)
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」只把閘說明裡的「:6 種視窗」改成「六種視窗」(舊寫法被 owner-claims 讀成檔名:行號);擺法規則一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: BL-352 把「左右兩側都放不下」從 popover.spec.md 原文搬到 elevation.spec.md「擺放」第 3 條(推到每個錨定浮層,align 改成跟著錨點在容器裡的位置 —— 行事曆格陣不在對話框裡,容器 = 視窗,與搬前相同;從「+N」清單打開時錨點是清單浮層裡那一列,容器 = 清單浮層,與搬前不同,elevation.spec.md 第 3 條已標 AI 推導);calendar.spec.md 只把指標改指那裡;擺法順序一字未改,本閘判定不用改(突變 push-preferred-side 的錨點改到 anchorAlign 那一行)
@@ -11,6 +11,7 @@
 // @implements-reviewed 2026-12-08: BL-353 合回後的語意衝突(規格核對 R2):第 4 條「寫死的值」表刪掉 `_calendar-demo.tsx` `PopoverContent` `side="right"` `align="start"` 那一列 —— BL-353 照 DT-EXAMPLE 刪了那個手刻 Popover(點任務改開 DS Dialog);第 1–3 條與表的格式一字未改,本閘量的是內建事件詳情(calendar-event-detail.tsx 那一列仍在表上),判定不用改
 // @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」結束列的引文段名改成 form-validation.spec.md 原文的「驗證分層」(原寫「兩層驗證」;規格核對 batch5b 非必修);擺法規則一字未改,本閘判定不用改
 // @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
+// @implements-reviewed 2026-12-09: calendar.spec.md「事件詳情浮層」寬 288 → 360(DT-WIDTH-360(定),user「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」「還是詳情先選360？」);常數 CALENDAR_EVENT_DETAIL_WIDTH_PX 加回 calendar-geometry.ts;位置那一列與「左右兩側都放不下」的擺法規則一字未改。本閘的 P / V / S / N 用畫面上量到的詳情寬現算,判定不用改;--selftest 情境列的前提在基準那一趟照 360 逐列核對(結果見下方校準紀錄)
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側
@@ -26,7 +27,7 @@
  *            另加一個矮視窗 1280×420(協調者 2026-12-08 實測「420 高時內文會捲」)讓這一列一定量得到 —— 一筆都沒量到 = 儀器失效。
  *         N  user 點名的那一筆(「v2.0 發布週」)每個視窗都有量到,而且只要有一側放得下就不蓋在長條上(詳情與長條的矩形不相交)。
  *         期望值由本檔照規格算,間隔 / 邊距 8 照規格回寫的數字逐字寫(popover.spec.md「觸發距離 canonical」「Viewport 邊距 canonical」),
- *         詳情寬讀畫面上量到的寬,不寫死(2026-12-08 BL-353 起寬 = Popover 預設 288,calendar-event-detail.tsx 不傳 width;判定模式改寬不必改本閘;
+ *         詳情寬讀畫面上量到的寬,不寫死(2026-12-09 起寬 = 360,calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX【DT-WIDTH-360(定)】;2026-12-08 到 12-09 是 Popover 預設 288;判定模式改寬不必改本閘;
  *         `--selftest` 的情境列是照詳情的寬與自然高校準的,改寬 / 改高後由基準那一趟的前提核對報儀器失效、要重校 SELFTEST_ROWS)。
  *   紅: 任一筆 V / P / S / N 不符 → 逐筆點名(檢視、視窗、事件標題、量到的矩形)exit 1。
  *       兩面對照(2026-12-08,BL-351):修前 = 實作 commit 50386b58 把 `useSideFallback` 的 `enabled` 暫改 `false` 建出的 Storybook
