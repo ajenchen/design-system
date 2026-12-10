@@ -226,7 +226,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 | Avatar 內 icon | `components/Avatar/avatar.spec.md`「內部元素比例」 | `round_even(size × 0.6)` formula | Material / Apple HIG |
 | Empty illustration | `components/Empty/empty.tsx`(LucideIcon 分支包 `<Avatar size={48}>`) | Avatar 48 wrap → icon 28(Avatar formula derived)| Empty-state canonical |
 | FileViewer thumb | `components/FileViewer/file-viewer.tsx#Filmstrip`(`THUMB_SIZE` 與 `FileText size={20}`) | thumb 64 → icon 20(file-type indicator hardcode 無公式)| Thumbnail UI 慣例 |
-| CircularProgress | `components/CircularProgress/circular-progress.tsx:86` | `strokeWidth = max(2, round(size/10))` stroke ring 厚度非 icon | Geometric scaling |
+| CircularProgress | `components/CircularProgress/circular-progress.tsx:87` | `strokeWidth = max(2, round(size/10))` stroke ring 厚度非 icon | Geometric scaling |
 | Steps indicator icon | `components/Steps/steps.tsx#INDICATOR_ICON_SIZE` | `INDICATOR_ICON_SIZE {sm:0, md:16, lg:20}`(sm 因圓圈 8px 太小)| Indicator-internal |
 | Slider thumb/track | `components/Slider/slider.spec.md:86` | thumb 16 / track 4px 固定不隨 size 變(視覺 single tier)| Material 3 / iOS / Ant / Radix 固定 thumb | <!-- @benchmark-unverified -->
 | Checkbox/Switch check | `components/Checkbox/checkbox.tsx:54` + `components/Switch/switch.tsx:83` | `{sm:12, md:12, lg:16}` form-control internal + stroke 下限 12 | iOS HIG / Material 3 / Polaris | <!-- @benchmark-unverified -->

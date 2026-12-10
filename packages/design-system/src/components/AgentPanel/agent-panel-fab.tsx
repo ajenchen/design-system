@@ -135,7 +135,7 @@ function FabGlow() {
 }
 
 const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
-  ({ logoState = 'still', className, 'aria-label': ariaLabel, ...props }, ref) => {
+  ({ logoState = 'still', className, 'aria-label': ariaLabel, style, ...props }, ref) => {
     const reduced = usePrefersReducedMotion()
     const { t } = useI18n() // 讀屏名稱:aria-label prop → I18nProvider `agent-panel.fabOpen` → DS 預設
     // 光圈只給招喚態(有新訊要人回頭看);思考態的訊號是標誌自己在轉,不加光圈以免兩個 loop 打架。
@@ -154,7 +154,7 @@ const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
             'hover:scale-[1.04] hover:shadow-[var(--elevation-200-hover)] motion-reduce:transition-none motion-reduce:hover:scale-100',
             className,
           )}
-          style={{ background: RING_GRADIENT }}
+          style={{ background: RING_GRADIENT, ...style /* 外面的 style 合併進來;留在 ...props 會整個取代漸層環 */ }}
           {...props}
         >
           <span className="flex h-full w-full items-center justify-center rounded-full bg-surface-raised">

@@ -626,7 +626,6 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
           id={overlayOpen ? undefined : menuId}
         >
           <div
-            style={insetStyle}
             className={cn(
               // 在 AppShell 裡:高度 = 版面列;單獨使用:撐滿所在的列、最高一個視窗高並黏在視窗內(頁面比視窗長時跟著捲到的位置;或扣 viewportInsetTop)
               inShell ? "h-full" : cn("sticky h-full", !viewportInsetTop && "top-0 max-h-svh"),
@@ -640,6 +639,8 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
               className
             )}
             {...props}
+            // 放在 {...props} 之後、合併外面的 style(同上方浮層分支):放在前面時外面的 style 會整個取代 viewportInsetTop 的上緣與高度上限
+            style={insetStyle ? { ...insetStyle, ...props.style } : props.style}
             {...(flowHidden ? { ...INERT_SPREAD, "aria-hidden": true } : {})}
           >
             {/* SidebarInner:寬 = 上方 innerWidth(細列 = 外層此刻的寬;其餘 = 展開寬、由外層裁)。 */}
@@ -1747,6 +1748,8 @@ const SidebarMenuButton = React.forwardRef<
       className,
       children,
       onClick,
+      // 外面的 style(產品自己給的,或 ContextMenuTrigger asChild 經 Slot 合進來的)要跟列鈕自己的預留合併,不得留在 ...props:展開時會整個取代下方的預留
+      style,
       ...props
     },
     ref
@@ -1881,6 +1884,7 @@ const SidebarMenuButton = React.forwardRef<
           ...(revealReserve
             ? { ['--sidebar-inline-actions-reserve' as string]: buttonPaddingRight }
             : hasActions ? { paddingRight: buttonPaddingRight } : null),
+          ...style,
         }}
         onClick={handleClick}
         {...props}

@@ -362,7 +362,6 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
         id={charCount.controlId}
         rows={rows}
-        style={sizingStyle ? { ...sizingStyle, ...props.style } : props.style}
         value={resolved}
         // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
         maxLength={allowOverLimit ? undefined : maxLength}
@@ -383,6 +382,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           className
         )}
         {...props}
+        // 置於 {...props} 後、合併外面的 style:放在前面時 {...props} 帶的 style 會整個取代撐滿 / 自動長高的尺寸
+        style={sizingStyle ? { ...sizingStyle, ...props.style } : props.style}
         // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
         // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
         onChange={(e) => {

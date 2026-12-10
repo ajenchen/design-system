@@ -2,6 +2,7 @@
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#禁止事項 「- ❌ 動作**只**放在右鍵裡 —— 觸控、鍵盤、不知道有右鍵的人都找不到;同一組動作另有看得到的入口」 sha:23d173f110d2
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#邊界案例 「- **打開選單的那一下放開,不選項目**」 sha:93f668254ed0
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#怎麼收起 「同 DropdownMenu「鍵盤操作」與「A11y 預設」(`Esc` 只關最內層、`Tab` 收起全部並往下走、選了項目收起、點外面收起)」 sha:1616c6b6d5a7
+// @font-independent: Range 只取 FP 那一題檔案列檔名字的左緣,比的是字左緣離列左緣的距離(兩則範例同一套字型);字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // 右鍵選單 ContextMenu(BL-077,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -33,6 +34,12 @@
 //   Z2 靜態:沒有 `<TooltipTrigger asChild>` 直接包另一個會寫 data-state 的觸發層(DropdownMenu / Popover / Dialog / HoverCard / Sheet /
 //      Collapsible / Accordion Trigger)—— TooltipTrigger 在外側時它的 closed / delayed-open 蓋掉內層的 open(overlayTrigger「開著維持底色」不出);
 //      要疊就把 TooltipTrigger 放最內側(lib/toggle-under-tooltip.tsx 檔頭)
+//   Z3 靜態(asChild 合併同一族的另一面,M10 同族全修 2026-12-10):DS 的 .tsx 裡,元素自己寫了 `style`、又展開帶著外面 style 的參數
+//      (元件參數本身、或解構時沒把 style 拆出來的剩餘參數)—— 展開在 style 之後 = 外面的 style 整個取代元件自己的;展開在前面卻沒讀
+//      `<參數>.style` = 外面的 style 被丟掉。觸發層 asChild 經 Slot 合進來的 style(ContextMenuTrigger 的 WebkitTouchCallout)走的就是這條:
+//      0.1.0-beta.158 起 FileItem 的列內距被它整個取代,「檔案清單右鍵」的列左右留白消失。
+//   FP 「檔案清單右鍵」每一列 FileItem 檔名文字左緣到列左緣的距離 = FileItem 自己的「已上傳」範例(文件區 compact 列)同一段距離(±0.5px)
+//      —— 包在 ContextMenuTrigger asChild 裡不改列自己的版面(file-item.spec.md 的列內距)。
 // 判定是純函式 judge;`--selftest` 跑判定表(每格各造一種壞掉的形狀必紅)+ 三種靜態掃描的合成樹。
 // `--control`:同一份建置,在頁面上把透明錨點釘回 (0,0)(= 選單不跟指標 / 焦點元素)→ P 與 K 必紅,證明位置量得到。
 // TS 的天然對照組 = 24a0b4ff 的建置(觸發層還寫 data-state):跑主判定 TS 紅(實跑紀錄見該修正 commit 訊息)。
@@ -45,10 +52,13 @@
 //         產品在 onContextMenu 裡 preventDefault 時不開;打開選單的那一下放開不選項目、按住拖過門檻再放開照樣選;
 //         DS 裡沒有第二份自組的右鍵選單(onContextMenu 只住 components/ContextMenu/);
 //         合到分頁鈕上時分頁自己的 data-state 不變、觸發層不寫 data-state / data-disabled;範例的動作都另有看得見、鍵盤走得到的 ⋯;
-//         DS 裡沒有「TooltipTrigger 在外側包另一個觸發層」的寫法。
+//         DS 裡沒有「TooltipTrigger 在外側包另一個觸發層」的寫法;元件自己的 style 不被展開進來的外面 style 取代或丟掉(Z3);
+//         包在右鍵觸發層裡的檔案列,檔名離列左緣的距離與 FileItem 自己範例的列相同(FP)。
 //   紅: --selftest 判定表每一格各造一種壞掉的形狀(開在觸發元素而不是指標、沒擋瀏覽器選單、Esc 焦點掉到 body、Tab 落點不對、捲動不收、
 //       長按不開、click 沒吞、移動後仍開、表頭也開、別處又出現 onContextMenu、分頁選中記號被蓋、少了 ⋯、⋯ 與右鍵項目不同、觸發層寫 data-state、
-//       Tooltip 疊在外側、打開選單的那一下放開選了項目、按住拖選被擋)必紅;--control 在真建置上把錨點釘到 (0,0) → P / K 必紅;24a0b4ff 的建置 TS 必紅;
+//       Tooltip 疊在外側、打開選單的那一下放開選了項目、按住拖選被擋、檔案列左右留白不等、元件自己的 style 被外面蓋掉)必紅;
+//       Z3 另以現行 file-item.tsx 改回 0.1.0-beta.158 的寫法(拿掉 style 解構、style 只寫自己的)必紅兩處、現行檔 0 筆;
+//       修前的建置(94439a2f 以前)FP 必紅 —— 列左右留白 0;--control 在真建置上把錨點釘到 (0,0) → P / K 必紅;24a0b4ff 的建置 TS 必紅;
 //       修前的建置(a715c2b9、0.1.0-beta.160 都是)B 必紅 —— 定位後放開就中,升版只是讓「按下立刻放開」也落在定位後;
 //       meta-test scripts/test-context-menu-invariant.mjs 兩面都跑。
 //   綠: 現行建置必綠;每個情境重開 story、先等元素本身(openStory waitFor)與選單 data-state=open 再量,長按等 800ms(> 700ms 門檻)後才判,
@@ -56,6 +66,7 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import ts from 'typescript'
 
 const ROOT = process.cwd()
 const SELFTEST = process.argv.includes('--selftest')
@@ -100,11 +111,100 @@ export function stackedTooltipOutside(files) {
   }
   return out
 }
+// ── Z3:元件自己的 style × 展開進來的外面參數 ──
+const unwrapExpr = (e) => {
+  while (e && (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isNonNullExpression(e) || ts.isTypeAssertionExpression(e) || (ts.isSatisfiesExpression && ts.isSatisfiesExpression(e)))) e = e.expression
+  return e
+}
+const isFn = (n) => ts.isArrowFunction(n) || ts.isFunctionExpression(n) || ts.isFunctionDeclaration(n)
+const bindsStyle = (sf, pattern) => pattern.elements.some((el) => !el.dotDotDotToken && (el.propertyName ?? el.name).getText(sf) === 'style')
+const restNamed = (pattern, name) => pattern.elements.find((el) => el.dotDotDotToken && ts.isIdentifier(el.name) && el.name.text === name)
+/**
+ * 名字 `name`(在 `from` 這個位置用到的)是不是「還帶著外面 style 的元件參數」:
+ * 函式參數本身(整包 props)/ 參數解構的剩餘、解構時沒拆出 style / 本體裡 `const { …, ...x } = 上面兩種`(沒拆 style)/
+ * `const x = { ...上面幾種, … }`。其餘(helper 回傳的屬性物件、hook 結果)不判 —— 那些是元件自己的東西。
+ */
+function carriesOuterStyle(sf, from, name, depth = 0) {
+  if (depth > 4) return false
+  for (let fn = from.parent; fn; fn = fn.parent) {
+    if (!isFn(fn)) continue
+    let hit
+    const look = (m) => {
+      if (hit !== undefined || (m !== fn && isFn(m))) return
+      if (ts.isVariableDeclaration(m)) {
+        const init = unwrapExpr(m.initializer)
+        if (ts.isObjectBindingPattern(m.name) && restNamed(m.name, name)) {
+          hit = !bindsStyle(sf, m.name) && !!init && ts.isIdentifier(init) && carriesOuterStyle(sf, m, init.text, depth + 1)
+          return
+        }
+        if (ts.isIdentifier(m.name) && m.name.text === name) {
+          if (init && ts.isIdentifier(init)) hit = carriesOuterStyle(sf, m, init.text, depth + 1)
+          else hit = !!init && ts.isObjectLiteralExpression(init) && init.properties.some((pr) => {
+            const x = ts.isSpreadAssignment(pr) ? unwrapExpr(pr.expression) : null
+            return !!x && ts.isIdentifier(x) && carriesOuterStyle(sf, m, x.text, depth + 1)
+          })
+          return
+        }
+      }
+      ts.forEachChild(m, look)
+    }
+    if (fn.body) ts.forEachChild(fn.body, look)
+    if (hit !== undefined) return hit
+    for (const p of fn.parameters) {
+      if (ts.isIdentifier(p.name) && p.name.text === name) return true
+      if (ts.isObjectBindingPattern(p.name) && restNamed(p.name, name)) return !bindsStyle(sf, p.name)
+    }
+  }
+  return false
+}
+/** style 屬性的值裡有沒有讀 `<name>.style`(含 `name?.style`、`(name as …).style`) */
+function readsStyleOf(attr, name) {
+  let hit = false
+  const v = (n) => {
+    if (hit) return
+    if (ts.isPropertyAccessExpression(n) && n.name.text === 'style') {
+      const o = unwrapExpr(n.expression)
+      if (ts.isIdentifier(o) && o.text === name) { hit = true; return }
+    }
+    ts.forEachChild(n, v)
+  }
+  v(attr)
+  return hit
+}
+/** @returns {string[]} 元素自己寫了 style、又展開帶著外面 style 的參數卻沒合併的 檔:行(行 = style 屬性那一行) */
+export function ownStyleDroppedByProps(files) {
+  const out = []
+  for (const { path, text } of files) {
+    if (!path.endsWith('.tsx') || !text.includes('style=')) continue
+    const sf = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const visit = (node) => {
+      if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+        const attrs = node.attributes.properties
+        const si = attrs.findIndex((a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'style')
+        if (si >= 0) {
+          const line = sf.getLineAndCharacterOfPosition(attrs[si].getStart(sf)).line + 1
+          attrs.forEach((a, i) => {
+            if (!ts.isJsxSpreadAttribute(a)) return
+            const x = unwrapExpr(a.expression)
+            if (!ts.isIdentifier(x) || !carriesOuterStyle(sf, node, x.text)) return
+            if (i > si) out.push(`${path}:${line}({...${x.text}} 展開在 style 之後 → 外面的 style 整個取代元件自己的)`)
+            else if (!readsStyleOf(attrs[si], x.text)) out.push(`${path}:${line}({...${x.text}} 展開在 style 之前,style 沒讀 ${x.text}.style → 外面的 style 被丟掉)`)
+          })
+        }
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(sf)
+  }
+  return out
+}
 function scanSource(root = ROOT) {
   const files = []
   for (const full of walk(join(root, SRC))) files.push({ path: relative(root, full).split('\\').join('/'), text: readFileSync(full, 'utf8') })
   const own = files.find((f) => f.path === `${OWN}context-menu.tsx`)
-  return { strays: strayContextMenuHandlers(files), triggerState: own ? triggerWritesChildState(own.text) : true, stacked: stackedTooltipOutside(files) }
+  const styleDropped = ownStyleDroppedByProps(files)
+  if (!files.some((f) => f.path.endsWith('.tsx'))) styleDropped.push('Z3 儀器失效:掃到 0 支 .tsx')
+  return { strays: strayContextMenuHandlers(files), triggerState: own ? triggerWritesChildState(own.text) : true, stacked: stackedTooltipOutside(files), styleDropped }
 }
 
 // ── 判定(純函式)──
@@ -124,6 +224,15 @@ export function judge(m) {
   if (!v?.sameItems) bad.push(`V 表格第三列 ⋯ 的選單項目「${v?.kebabItems}」≠ 右鍵選單「${v?.contextItems}」`)
   if (triggerState) bad.push('Z1 ContextMenuTrigger 寫了 data-state / data-disabled(會蓋掉 asChild 子元素自己的狀態)')
   if (stacked?.length) bad.push(`Z2 TooltipTrigger 在外側包另一個觸發層(內層的 open 被蓋):${stacked.join(', ')}`)
+  if (!Array.isArray(m.styleDropped)) bad.push('Z3 儀器失效:沒有掃描結果')
+  else if (m.styleDropped.length) bad.push(`Z3 元件自己的 style 跟外面傳進來的沒合併(改成解構出 style 再合併,或把 style 放在展開之後並讀 <參數>.style):${m.styleDropped.join(', ')}`)
+  const fp = m.filePad
+  if (!fp?.own?.length || fp.list?.length !== 3) bad.push(`FP 儀器失效:量不到檔案列文字左緣(右鍵範例 ${fp?.list?.length ?? 0} 列、FileItem「已上傳」文件區 ${fp?.own?.length ?? 0} 列)`)
+  else {
+    const ref = fp.own[0]
+    if (fp.own.some((v) => !near(v, ref, 0.5))) bad.push(`FP FileItem「已上傳」文件區各列的文字左緣距離不一致:${fp.own.join(' / ')}`)
+    if (fp.list.some((v) => !near(v, ref, 0.5))) bad.push(`FP 右鍵範例檔案列的檔名離列左緣 ${fp.list.join(' / ')}px ≠ FileItem 自己範例的 ${ref}px(包在 ContextMenuTrigger asChild 裡,列自己的左右內距被蓋掉)`)
+  }
   if (m.relay?.emptyLanded !== m.relay?.emptyExpected) bad.push(`R2 一路刪到清空 → 焦點「${m.relay?.emptyLanded}」≠ 退路「${m.relay?.emptyExpected}」(清單容器接不住焦點,沒給退路會掉到 body)`)
   if (m.relay?.landed !== m.relay?.expected) bad.push(`R 鍵盤從右鍵選單刪掉第二個檔案 → 焦點「${m.relay?.landed}」≠ 下一列的 ⋯「${m.relay?.expected}」(移除接力,不掉到 body)`)
   if (!p?.open) bad.push('P 右鍵沒有打開選單')
@@ -184,6 +293,8 @@ const GOOD = {
   relay: { landed: '客戶訪談逐字稿.docx 的更多動作', expected: '客戶訪談逐字稿.docx 的更多動作', emptyLanded: '上傳檔案', emptyExpected: '上傳檔案' },
   release: { opened: true, under: '刪除', itemClicks: [], openAfter: true, rowsBefore: 3, rowsAfter: 3, nextClick: true },
   dragSelect: { opened: true, distance: 96, threshold: 8, selected: true },
+  styleDropped: [],
+  filePad: { list: [36, 36, 36], own: [36, 36] },
 }
 const TABLE = [
   ['正確形狀', GOOD, true],
@@ -214,6 +325,11 @@ const TABLE = [
   ['主模式漏量 B / BD(只有一題標成不量)', { ...GOOD, release: NOT_MEASURED }, false],
   ['按住拖選被擋(攔截不看距離)', { ...GOOD, dragSelect: { ...GOOD.dragSelect, selected: false } }, false],
   ['拖的距離不到門檻(量不到「拖過門檻」)', { ...GOOD, dragSelect: { ...GOOD.dragSelect, distance: 5 } }, false],
+  ['元件自己的 style 被外面展開的參數蓋掉(Z3)', { ...GOOD, styleDropped: ['packages/design-system/src/components/FileItem/file-item.tsx:485(…)'] }, false],
+  ['Z3 沒有掃描結果(儀器失效)', { ...GOOD, styleDropped: undefined }, false],
+  ['檔案列左右留白消失(0.1.0-beta.158 的形狀:檔名離列左緣只剩迴紋針 + 間距)', { ...GOOD, filePad: { list: [24, 24, 24], own: [36, 36] } }, false],
+  ['量不到 FileItem 自己範例的列(儀器失效)', { ...GOOD, filePad: { list: [36, 36, 36], own: [] } }, false],
+  ['右鍵範例少量一列(儀器失效)', { ...GOOD, filePad: { list: [36, 36], own: [36, 36] } }, false],
 ]
 function selftest() {
   let f = 0
@@ -244,6 +360,34 @@ function selftest() {
   const z2 = stacked.length === 1 && stacked[0] === 'a.tsx:1'
   if (!z2) f++
   console.log(`${z2 ? '✓' : '✗'} selftest「Z2 Tooltip 在外側包 DropdownMenuTrigger 紅、在內側綠、包 ContextMenuTrigger(不寫 data-state)綠」→ ${JSON.stringify(stacked)}`)
+  // Z3:合成形狀 —— 每支檔要抓到的筆數
+  const Z3_CASES = [
+    ['剩餘參數展開在 style 之後(FileItem 修前)', 'const A = React.forwardRef(({ className, ...props }, ref) => <div ref={ref} style={{ paddingInline: 12 }} {...props} />)', 1],
+    ['整包 props 展開在 style 之後', 'function B(props) { return <span style={{ width: 4 }} {...props} /> }', 1],
+    ['style 讀了 props.style、但展開在後面又蓋回去(Textarea 修前)', 'const C = ({ fill, ...props }) => <textarea style={fill ? { minHeight: 1, ...props.style } : props.style} {...props} />', 1],
+    ['展開在前面、style 沒讀 props.style(外面的被丟掉)', 'const D = ({ a, ...props }) => <div {...props} style={{ top: 0 }} />', 1],
+    ['本體裡再包一層物件(const rest = { ...restProps })', 'const E = ({ a, ...restProps }) => { const rest = { ...restProps, "data-x": "" }; return <div style={{ top: 0 }} {...rest} /> }', 1],
+    ['解構出 style 再合併', 'const F = ({ style, ...props }) => <div style={{ top: 0, ...style }} {...props} />', 0],
+    ['解構時改名(style: styleProp)', 'const G = ({ style: styleProp, ...rest }) => <div style={{ top: 0, ...styleProp }} {...rest} />', 0],
+    ['展開在前面、style 讀 (props as …).style', 'const H = ({ a, ...props }) => <li {...props} style={{ minHeight: 1, ...(props as { style?: object }).style }} />', 0],
+    ['本體 const { style, ...rest } = props', 'function I(props) { const { style, ...rest } = props; return <div style={{ ...style }} {...rest} /> }', 0],
+    ['展開的是 helper 回傳的屬性(不是外面的參數)', 'const J = ({ style, ...props }) => { const extra = readonlyProps(); return <div style={style} {...extra} {...props} /> }', 0],
+    ['元素沒寫 style', 'const K = ({ a, ...props }) => <div {...props} />', 0],
+  ]
+  for (const [name, text, want] of Z3_CASES) {
+    const got = ownStyleDroppedByProps([{ path: 'z3.tsx', text }]).length
+    if (got !== want) f++
+    console.log(`${got === want ? '✓' : '✗'} selftest「Z3 ${name}」→ ${got} 筆(應 ${want})`)
+  }
+  // Z3 真檔:現行 file-item.tsx 0 筆;改回 0.1.0-beta.158 的寫法(不解構 style、style 只寫列自己的)→ rich / compact 兩處都紅
+  const FI = `${SRC}/components/FileItem/file-item.tsx`
+  const fiNow = readFileSync(join(ROOT, FI), 'utf8')
+  const fiOld = fiNow.replace(/\n\s*style,\n(\s*\.\.\.props\n\s*\},\n\s*ref,)/, '\n$1').replaceAll('style={{ ...style, paddingInline:', 'style={{ paddingInline:')
+  const realNow = ownStyleDroppedByProps([{ path: FI, text: fiNow }])
+  const realOld = ownStyleDroppedByProps([{ path: FI, text: fiOld }])
+  const z3Real = fiOld !== fiNow && realNow.length === 0 && realOld.length === 2
+  if (!z3Real) f++
+  console.log(`${z3Real ? '✓' : '✗'} selftest「Z3 真檔:現行 FileItem 0 筆、改回 0.1.0-beta.158 寫法 2 筆」→ 現行 ${realNow.length}、改回 ${realOld.length}${fiOld === fiNow ? '(改寫沒套上 = 儀器失效)' : ''}`)
   return f
 }
 if (SELFTEST) { const f = selftest(); process.exit(f ? 1 : 0) }
@@ -521,6 +665,28 @@ try {
     kebabItems = await menuItems()
   }
   m.visible = { files, orders, views, contextItems, kebabItems, sameItems: !!contextItems && contextItems === kebabItems }
+
+  // FP:檔案列左右留白 —— 每一列「檔名文字左緣 − 列左緣」(列 = 整列隱形「開啟」鈕的父元素,即 FileItem 根;文字用 Range 量字形本身)。
+  // 右鍵範例的 3 列 vs FileItem 自己的「已上傳」範例文件區(compact、surface=form,與右鍵範例同一種列)。
+  const textInsets = (scopeSel) => pg.evaluate((sel) => {
+    const scope = sel ? document.querySelector(sel) : ([...document.querySelectorAll('h3')].find((h) => (h.textContent ?? '').trim() === '文件')?.parentElement ?? null)
+    if (!scope) return []
+    return [...scope.querySelectorAll('button[data-row-focus-target][aria-label^="開啟 "]')].map((b) => {
+      const row = b.parentElement
+      const name = (b.getAttribute('aria-label') ?? '').slice('開啟 '.length)
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+      let node = walker.nextNode()
+      while (node && (node.textContent ?? '').trim() !== name) node = walker.nextNode()
+      if (!node) return null
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      return Math.round((range.getBoundingClientRect().left - row.getBoundingClientRect().left) * 100) / 100
+    }).filter((v) => v != null)
+  }, scopeSel)
+  await open('file-list', btnSel(FILE2))
+  const padList = await textInsets('[data-probe="file-list"]')
+  await openStory(pg, `${sv.origin}/iframe.html?id=design-system-components-fileitem-展示--clickable&viewMode=story`, { waitFor: 'button[data-row-focus-target][aria-label^="開啟 "]', settleFrames: 6, notFound: sv.notFound })
+  m.filePad = { list: padList, own: await textInsets(null) }
 } catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
   console.error(`✗ INSTRUMENT-FAIL ${e.message}`)
@@ -537,5 +703,5 @@ if (CONTROL) {
   console.log(caught ? '\n✓ 對照組:錨點釘回 (0,0) 時 P / K 位置都判紅(量得到位置)' : '\n✗ 對照組:錨點釘回 (0,0) 仍判綠 —— 位置量具無效')
   process.exit(caught ? 0 : 1)
 }
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(右鍵 / Shift+F10 / Esc / Tab / 外面捲動 / 長按 / 產品取消 / 分頁選中記號不被蓋 / 看得見的 ⋯ / 沒有第二份自組右鍵選單 / 觸發層不疊錯)')
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(右鍵 / Shift+F10 / Esc / Tab / 外面捲動 / 長按 / 產品取消 / 分頁選中記號不被蓋 / 看得見的 ⋯ / 沒有第二份自組右鍵選單 / 觸發層不疊錯 / 元件自己的 style 不被外面蓋掉 / 檔案列左右留白同 FileItem 自己的範例)')
 process.exit(bad.length ? 1 : 0)
