@@ -309,7 +309,7 @@ Ant 整格是手形(上表 `#L364-L367`),與本節「點得到的縫與角是手
 - day cell 固定 `h-field-sm w-[var(--field-height-sm)]`(28px @ md / 32px @ lg)
 - week header 同寬,`h-field-sm`
 - **Cell 之間 gap = 4px(H + V)**:走 table-native `border-separate border-spacing-1`,不用 grid layout(grid 會 break border-spacing)
-- **Caption row alignment canonical**:`pt-3 + h-field-xs + mb-3 = 12 + 24 + 12 = 48px`
+- **Caption row alignment canonical**:上內距 `var(--field-px)` + `h-field-xs` + `mb-3`(md = 12 + 24 + 12 = 48px)—— 上內距是運算式不是 `pt-3`(2026-12-11 前這行寫 `pt-3`,實作 2026-09-18 起讀 `var(--field-px)`)
   - DateGrid month_caption + TimePickerSidePanel header **必走同樣 48px caption row 結構**
   - title text vertical center Y 一致 = 12 + 12 = 24px(from container top)
   - 兩邊的上內距讀同一個運算式 `var(--field-px)`(本節第一條「`DatePicker` 的 footer 與右側時間欄的上內距讀**同一個運算式**」;`TimePickerSidePanel` root 刻意 bottom = 0,見 date-picker.tsx docblock),不是兩個要手動同步的字面值

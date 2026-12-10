@@ -2,6 +2,12 @@
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect, type ComponentProps } from 'react'
 import { DatePicker } from './date-picker'
+import {
+  DATE_GRID_CLASSNAMES,
+  EMPHASIS_FOCUS_RING_CLASSNAME,
+  RANGE_PREVIEW_CLASSNAMES,
+  dateGridHeaderClassNames,
+} from '@/design-system/components/DateGrid/date-grid'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, PropRow, Swatch, TkVal, TokenAnnotation, INPUT_ZONES as Z } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -96,6 +102,18 @@ const Th = ({ children }: { children: React.ReactNode }) => (
 )
 const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
   <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
+)
+
+// 「Calendar 內部設計變數」對照表的 class 欄:直接讀 DateGrid 畫格陣用的那一份(DATE_GRID_CLASSNAMES 等),不手抄 ——
+// 先前手抄的星期列 h-7、面板 p-3 在實作改掉後一直留在這張表上(BL-384)。`pick` 只從同一串裡挑出這一列要看的那幾個 class。
+const pick = (classes: string, keep: (token: string) => boolean = () => true) =>
+  classes.split(/\s+/).filter((token) => token && keep(token)).join(' ')
+const ClassTd = ({ entries }: { entries: Array<[key: string, classes: string]> }) => (
+  <td className="p-2 border-b border-divider align-top text-caption font-mono break-all">
+    {entries.map(([key, classes]) => (
+      <span key={key} className="block"><span className="text-fg-muted">{key}:</span> {classes}</span>
+    ))}
+  </td>
 )
 
 const TokenValue = ({ value }: { value: string }) => (
@@ -738,7 +756,7 @@ export const CalendarTokens = {
 
           {/* Token table */}
           <div className="flex-1 min-w-[420px]">
-            <span className="text-caption font-medium text-fg-secondary block mb-2">Cell state token(5 種 標準)</span>
+            <span className="text-caption font-medium text-fg-secondary block mb-2">日期格狀態(class 欄直接取自 DateGrid)</span>
             <div tabIndex={0} aria-label="日期格狀態設計變數表" className="overflow-x-auto">
               <table className="border-collapse text-caption w-full">
                 <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token / Class</Th><Th>備註</Th></tr></thead>
@@ -746,90 +764,90 @@ export const CalendarTokens = {
                   <tr>
                     <Td>正常(未 hover)</Td>
                     <Td>黑字透明底</Td>
-                    <Td mono>text-foreground</Td>
+                    <ClassTd entries={[['day_button', pick(DATE_GRID_CLASSNAMES.day_button, (t) => !t.startsWith('hover:') && !t.startsWith('focus-visible:'))]]} />
                     <Td>base state</Td>
                   </tr>
                   <tr>
                     <Td>today</Td>
                     <Td>文字下方藍色底線</Td>
-                    <Td mono>[&gt;button]:after:bg-primary · after:h-[1.5px] · after:w-[40%] · after:rounded-full · after:bottom-[5px]</Td>
+                    <ClassTd entries={[['today', DATE_GRID_CLASSNAMES.today]]} />
                     <Td>after 偽元素 bar(非 text-decoration underline、非 ring circle):today 是持續參考點,不與 hover 的瞬時圈共用形狀,避免混淆</Td>
                   </tr>
                   <tr>
                     <Td>disabled</Td>
                     <Td>灰底圓圈 + 淺灰字</Td>
-                    <Td mono>bg-disabled · rounded-full · text-fg-disabled</Td>
+                    <ClassTd entries={[['disabled', DATE_GRID_CLASSNAMES.disabled]]} />
                     <Td>與 outside month 視覺略有區隔</Td>
                   </tr>
                   <tr>
                     <Td>selected(single / range 端點)</Td>
                     <Td>藍底白字圓</Td>
-                    <Td mono>bg-primary · text-on-emphasis · rounded-full</Td>
+                    <ClassTd entries={[['selected', DATE_GRID_CLASSNAMES.selected]]} />
                     <Td>range_start / range_end 共用此視覺</Td>
                   </tr>
                   <tr>
-                    <Td>range track(中間日期)</Td>
+                    <Td>range track(端點與中間日期)</Td>
                     <Td>灰底矩形橫條</Td>
-                    <Td mono>before:bg-neutral-selected(day 容器層 before 偽元素 track)</Td>
-                    <Td>與端點圓接縫形成連續 bar</Td>
+                    <ClassTd entries={[['range_start', DATE_GRID_CLASSNAMES.range_start], ['range_middle', DATE_GRID_CLASSNAMES.range_middle], ['range_end', DATE_GRID_CLASSNAMES.range_end]]} />
+                    <Td>與端點圓接縫形成連續 bar(day 容器層 before 偽元素)</Td>
                   </tr>
                   <tr>
                     <Td>hover(未選中)</Td>
                     <Td>藍圈 outline 無 fill</Td>
-                    <Td mono>hover:ring-[1.5px] · hover:ring-primary-hover · hover:bg-transparent</Td>
+                    <ClassTd entries={[['day_button', pick(DATE_GRID_CLASSNAMES.day_button, (t) => t.startsWith('hover:'))]]} />
                     <Td>非 filled 避免跟 selected 混淆(2026-07-07 起 ring 色為 hover 階)</Td>
                   </tr>
                   <tr>
                     <Td>range 預覽框(停留 / 焦點,只在 DatePicker.Range)</Td>
                     <Td>藍色細框框出「點下去會變成」的區間,停留日是框的半圓端點</Td>
-                    <Td mono>端點 / 單格 after:ring-inset · after:ring-[1.5px] · after:ring-primary-hover + rounded-l/r-full(端點朝區間那側用 clip-path 裁掉直邊);中段 after:shadow-[inset 上下各 1.5px](day 容器層 after 偽元素;class 住 DateGrid RANGE_PREVIEW_CLASSNAMES;不用 border,1.5px 會被取整)</Td>
-                    <Td>與單日 hover 圈同色同粗;停留日不再畫單格圈(2026-09-23 user 拍板)</Td>
+                    <ClassTd entries={Object.entries(RANGE_PREVIEW_CLASSNAMES)} />
+                    <Td>與單日 hover 圈同色同粗;停留日不再畫單格圈(2026-09-23 user 拍板);不用 border,1.5px 會被取整</Td>
                   </tr>
                   <tr>
                     <Td>focus-visible(鍵盤焦點)</Td>
                     <Td>非藍底格:往內 2px 藍線;藍底格(選中日 / 端點):1px 白線退 3px,外圈留藍</Td>
-                    <Td mono>day button focus-visible:focus-ring-inset;藍底 modifier 另掛 [&gt;button]:focus-visible:focus-ring-inset-emphasis(幾何住 styles/base.css;DateGrid EMPHASIS_FOCUS_RING_CLASSNAME)</Td>
+                    <ClassTd entries={[['day_button', pick(DATE_GRID_CLASSNAMES.day_button, (t) => t.startsWith('focus-visible:'))], ['藍底格另掛', EMPHASIS_FOCUS_RING_CLASSNAME]]} />
                     <Td>格距只有 4px、track 與預覽框就在縫裡,往外畫會壓到框線;藍底上藍線看不見、白線貼邊只是削小藍圓(2026-09-23 user 拍板 D;候選數值對照 <a href="https://github.com/carbon-design-system/carbon/blob/f577d3573ab87b97fb774a3482402ffed375aa1b/packages/styles/scss/components/date-picker/_flatpickr.scss#L561-L571" className="text-primary hover:text-primary-hover font-medium" target="_blank" rel="noreferrer">Carbon 選中日</a>的 1px 線、退 3px)</Td>
                   </tr>
                   <tr>
                     <Td>outside month</Td>
                     <Td>弱化字色</Td>
-                    <Td mono>text-fg-muted</Td>
+                    <ClassTd entries={[['outside', DATE_GRID_CLASSNAMES.outside]]} />
                     <Td>上下月溢出日期;不套 disabled 灰底圓(outside 只是「非當月」不是「禁選」)。一條原則:只在同一天不會被畫兩次時顯示 —— 一張月曆淡字(選中日落在鄰月位置仍是藍底白字)、兩張以上並排不渲染(DateGrid numberOfMonths &gt; 1 強制)</Td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            <span className="text-caption font-medium text-fg-secondary block mb-2 mt-6">其他區塊 token</span>
+            <span className="text-caption font-medium text-fg-secondary block mb-2 mt-6">其他區塊(class 欄直接取自 DateGrid)</span>
             <div tabIndex={0} aria-label="日期面板區塊設計變數表" className="overflow-x-auto">
               <table className="border-collapse text-caption w-full">
                 <thead><tr><Th>區塊</Th><Th>Token / Class</Th><Th>說明</Th></tr></thead>
                 <tbody>
                   <tr>
                     <Td>月份 caption</Td>
-                    <Td mono>text-body · font-medium</Td>
+                    <ClassTd entries={[['caption_label', DATE_GRID_CLASSNAMES.caption_label], ['month_caption(單月)', dateGridHeaderClassNames(true).month_caption]]} />
                     <Td>如「2026年5月」(跟 locale,見 date-grid.spec.md「語系」),視覺上與 SelectMenu 標題同一層級</Td>
                   </tr>
                   <tr>
                     <Td>Nav 按鈕(prev / next)</Td>
-                    <Td mono>Button variant=&quot;text&quot; size=&quot;xs&quot; iconOnly · 單月:兩顆包在一起 absolute 貼右上(gap-2);兩張並排:absolute 貼兩端</Td>
-                    <Td>消費 Button(variant=&quot;text&quot;)— 尺寸由 size=&quot;xs&quot; 決定,色彩走 Button 預設 text-foreground(neutral-9),不另開 fg-muted tier;單月 caption 靠左、‹ › 一起靠右,兩張並排 caption 置中、‹ › 分在兩端(date-grid.spec.md「Nav button canonical」)</Td>
+                    <ClassTd entries={[['nav(單月 ‹ › 容器)', DATE_GRID_CLASSNAMES.nav], ['button_previous(兩張並排)', dateGridHeaderClassNames(false).button_previous], ['button_next(兩張並排)', dateGridHeaderClassNames(false).button_next]]} />
+                    <Td>按鈕本身消費 Button variant=&quot;text&quot; size=&quot;xs&quot; iconOnly — 色彩走 Button 預設 text-foreground(neutral-9),不另開 fg-muted tier;單月 caption 靠左、‹ › 一起靠右,兩張並排 caption 置中、‹ › 分在兩端(date-grid.spec.md「Nav button canonical」)</Td>
                   </tr>
                   <tr>
                     <Td>星期標頭</Td>
-                    <Td mono>h-7 · text-body · text-foreground · font-medium · align-middle · text-center</Td>
-                    <Td>日 / 一 / 二…與 caption「2026年5月」同視覺權重(都屬 calendar header 區),不弱化</Td>
+                    <ClassTd entries={[['weekday', DATE_GRID_CLASSNAMES.weekday]]} />
+                    <Td>日 / 一 / 二…與 caption「2026年5月」同視覺權重(都屬 calendar header 區),不弱化;高與日格同一個 token</Td>
                   </tr>
                   <tr>
                     <Td>日格</Td>
-                    <Td mono>h-field-sm · w-[var(--field-height-sm)]</Td>
+                    <ClassTd entries={[['day', DATE_GRID_CLASSNAMES.day]]} />
                     <Td>28×28 @ md / 32×32 @ lg,容納點擊區 + 視覺指示</Td>
                   </tr>
                   <tr>
-                    <Td>Popover padding</Td>
-                    <Td mono>p-3(12px 四邊對稱)</Td>
-                    <Td>chevron 到 popover 邊距 = 最邊欄 day cell 到 popover 邊距</Td>
+                    <Td>每張月曆的內距</Td>
+                    <ClassTd entries={[['month', DATE_GRID_CLASSNAMES.month], ['month_grid', DATE_GRID_CLASSNAMES.month_grid]]} />
+                    <Td>內距住在每張月曆身上(根不帶內距):左右讀 --item-px、上下讀 --field-px;month_grid 的 -m-1 抵銷最外圈格距 —— chevron 到面板邊距 = 最邊欄日期格到面板邊距(數值與理由見 date-grid.spec.md「Spacing canonical」)</Td>
                   </tr>
                 </tbody>
               </table>

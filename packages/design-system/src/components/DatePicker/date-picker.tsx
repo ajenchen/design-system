@@ -253,14 +253,14 @@ function addDays(date: Date, n: number): Date {
 // DatePicker showTime / Range showTime 共用的右側時間 panel(canonical 2026-05-03 v8)。
 //
 // ── Caption row alignment canonical(永遠跟 calendar 年月對齊)──
-// 結構必須符合 DateGrid month_caption 同樣的 pt-3 + h-field-xs + mb-3 規格,讓 title
+// 結構必須符合 DateGrid month_caption 同樣的「上內距 var(--field-px) + h-field-xs + mb-3」規格(date-grid.spec.md「Caption row alignment canonical」),讓 title
 // 跟 calendar 月份標題(如「2026年4月」)字 baseline 在同一 Y 座標(垂直對齊)。
 // Y 座標推導:
 //   - panel root 的上內距**讀跟 DateGrid 根一樣的運算式**,所以「對齊」是綁定的、不是靠人記得同步
 //   - h-field-xs = 24px header,title 純 flex items-center justify-center → 真正水平+垂直置中
 //   - mb-3 = 12px gap 對齊 DateGrid month_caption mb-3
 //   → title text center Y = 12 + 12 = 24px(from CalendarTimeContainer top)
-//   → calendar caption text center Y = 12(p-3 top)+ 12(caption row half)= 24px ✓ 同一 Y
+//   → calendar caption text center Y = 12(月曆上內距 var(--field-px))+ 12(caption row half)= 24px ✓ 同一 Y
 // 2026-09-18:原本兩邊各寫死 `p-3` / `pt-3`(都是字面 12),靠這行 ⚠️ 註解提醒人「改一邊要記得改另一邊」。
 // DateGrid 每張月曆的**上下**內距讀 `var(--field-px)`(左右才讀 `--item-px`,2026-12-05 拆開),這裡跟著讀同一個運算式 ——
 // 兩邊綁在同一個來源,不再有「其中一邊忘了跟」的空間(先前那種靠註解的雙鎖是紙老虎)。
@@ -272,10 +272,10 @@ function addDays(date: Date, n: number): Date {
 // 同層級 caption 視覺對稱,引入 divider 會破對稱。
 //
 // ── Bottom padding canonical(0)──
-// Root 用 pt-3 而非 py-3:bottom = 0,讓 columns 連續延伸到 SurfaceFooter border-t。
+// Root 只帶上內距(pt-[var(--field-px)])、不帶下內距:bottom = 0,讓 columns 連續延伸到 SurfaceFooter border-t。
 // Ant / Material time picker idiom — time list 視覺感「continuous scroll」延伸到 footer
 // divider,bottom padding 12px 反而讓 list 看起來「截斷」。
-// 此處與 DateGrid p-3(bottom 12)有意 asymmetric:Calendar cells 不該撞 footer divider
+// 此處與 DateGrid 每張月曆的下內距(var(--field-px))有意 asymmetric:Calendar cells 不該撞 footer divider
 // (cells 是離散 grid),time list 是 scroll list 撞 divider 反而合理。
 
 interface TimePickerSidePanelProps {
@@ -1051,11 +1051,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               />
             </ScrollArea>
             {(showTime || needConfirm) && (
-              // Footer:消費 SurfaceFooter SSOT(border-t + py-tight;左右內距不覆寫 = 預設 loose 16px,
-              // 對齊的是第一個日期格左緣(DateGrid p-3 12 + border-spacing-1 4 = 16),實測差 0。
-              // 判準 owner:patterns/overlay-surface/overlay-surface.spec.md「要對齊誰」;
-              // ⚠️ 兩個 16 是不相干的字面值剛好相等,改 DateGrid p-3 時 footer 不會跟著動,
-              // 不再 hand-coded p-2 / Separator / ml-auto wrapper 三層垃圾)。
+              // Footer:消費 SurfaceFooter SSOT(border-t + py-tight;不再 hand-coded p-2 / Separator / ml-auto wrapper 三層垃圾)。
+              // 左右內距**覆寫**成 `px-[var(--item-px,var(--field-px))]` = DateGrid 每張月曆左右內距同一個運算式(下一行 className),
+              // footer 按鈕因此跟第一欄日期格對齊。判準與數值不在這裡重述:date-picker.spec.md 底部 footer 那條
+              //(「左右內距覆寫成 12px」)、date-grid.spec.md「Spacing canonical」、overlay-surface.spec.md「要對齊誰」。
               // 「此刻」加 mr-auto 把後面 button 推右(對齊 Ant `marginInlineStart: auto` on OK)。
               // 2026-07-05 D4:gate 由 `showTime` 改 `(showTime || needConfirm)` 對齊 Range(:1068)—
               // date-only `needConfirm` 時 onSelect 只寫 draft 且不關 popover,footer「確定」是唯一
@@ -1762,8 +1761,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             />
             </ScrollArea>
             {(showTime || needConfirm) && (
-            // Footer 消費 SurfaceFooter SSOT(border-t + py-tight;左右內距不覆寫,理由見上方 764 行同款註解
-            // 與 patterns/overlay-surface/overlay-surface.spec.md「要對齊誰」)。
+            // Footer 消費 SurfaceFooter SSOT(border-t + py-tight);左右內距覆寫成跟單日 footer 同一個運算式(下一行 className),
+            // 理由見單日 DatePicker 的 footer 註解(date-picker.spec.md 底部 footer 那條、overlay-surface.spec.md「要對齊誰」)。
             // showTime Range 無「此刻」(對齊 Ant `showNow={multiple ? false : showNow}`)→ 只有 確定 走 justify-end。
             // date-only Range needConfirm:左 此刻(mr-auto)+ 右 確定。
             <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">

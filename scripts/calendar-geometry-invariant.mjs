@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#禁止事項 「- ❌ 格內不寫死尺寸(`p-1.5` / `gap-0.5` / `min-h-28` 這類)—— 一律從「間距」表的 token / 元件規格推」 sha:6976e833c709
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「**格內所有空隙 = 4,事件列 = Tag md**」 sha:4622d77f199e
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「數值的唯一住處是 `calendar-geometry.ts`(列高 24 = Tag md 盒高,與 `../Tag/tag.tsx` 的 `TAG_HEIGHT_PX.md` 同值」 sha:4622d77f199e
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#禁止事項 「- ❌ 格內不寫死尺寸(`p-1.5` / `gap-0.5` / `min-h-28` 這類)—— 一律從「間距」表的 token / 元件規格推」 sha:faeaeddd9ec1
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「**格內所有空隙 = 4,事件列 = Tag md**」 sha:ba6c438b4186
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「數值的唯一住處是 `calendar-geometry.ts`(列高 24 = Tag md 盒高,與 `../Tag/tag.tsx` 的 `TAG_HEIGHT_PX.md` 同值」 sha:ba6c438b4186
+// @implements-reviewed 2026-12-11: BL-384 把「間距」那條的元件內變數從逐一列舉 6 個改成「以 CALENDAR_GEOMETRY_STYLE 為準、不逐一列舉」,「禁止事項」浮層標題列那條的守門從「閘 R9」改寫成真的守住的那道閘;本檔判定的「class 不寫數字、class 讀到的 --calendar-* 都有設值、列高 / 空隙 / 格線 / 色條常數」都沒變,判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 元件檔(components/Calendar/*.tsx,不含 *.stories.tsx 與 `_` 開頭的示範殼)的 class 字串裡,內距 / 外距 / 間距 /
@@ -28,7 +29,7 @@
  *       色表 CAT_ACCENT 恢復 `border-l-[3px]`、色條寬寫死 `w-1`、色條寬常數改成 3、色條離左常數改成 0,每一個都必須被指名(檔:行 + 該 class / 常數)並 exit 1。
  *   綠: 現況 0 命中時 exit 0;註解裡提到的舊 class(例「2026-11-25 前是 p-1.5」)不算 —— 只看 TypeScript 語法樹裡的字串字面值。
  *       純靜態讀檔、不讀時間,重複跑結果相同。掃描母體 0 個檔(路徑錯)、讀不到 CAT_ACCENT = 儀器失效 exit 2,不讀成通過。
- *   不涵蓋: 畫出來的像素由 scripts/calendar-month-invariant.mjs 在瀏覽器量(M32:class 對了 ≠ 畫對了;色條寬 4、高 = 字高、字左緣兩種長相相同都在那裡量)。
+ *   不涵蓋: 畫出來的像素由 scripts/calendar-month-invariant.mjs 在瀏覽器量(M32:class 對了 ≠ 畫對了;色條寬 2、離方塊左 / 上 / 下各 2(高 = 方塊高 − 4,BAR-2PX(定))、字左緣兩種長相相同都在那裡量)。
  */
 // 用法:node scripts/calendar-geometry-invariant.mjs [--root <dir>] [--selftest]
 //   --root 只給配對測試用(複製出來的一份 repo 子集);CI 一律不帶。
