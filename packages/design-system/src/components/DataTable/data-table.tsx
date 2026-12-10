@@ -101,7 +101,7 @@ import { Button } from '@/design-system/components/Button/button'
 /** 版面盒(border-box)高,CSS px、保留小數,不受祖先 transform 影響。量法唯一住處 = lib/layout-box.ts(2026-11-29 BL-040 由本檔、Calendar、工具列收合三份收成一份) */
 const layoutBoxHeight = (el: Element): number => layoutBorderBox(el).height
 
-// ── 填滿高度(height="100%" / "fill")的格子量法 ────────────────────────────────
+// ── 填滿高度(maxHeight="100%" / "100vh")的格子量法 ────────────────────────────
 // outer 用 `maxHeight:100%` 而不是 `height:100%`(資料少要 hug),所以它自己的高度被 body 反向決定,不能量它;
 // 要量的是它**能拿到**的格子:第一個有盒子的祖先(跳過 `display:contents`)的**內容盒**,再扣掉同一個流向裡的
 // 剛性兄弟(工具列、分頁列;不扣 `flex-grow > 0` 的兄弟 —— 它們會自己讓)與 gap。父層是 flex-row / grid 時
@@ -135,7 +135,7 @@ function measureFillHeightSlot(outer: HTMLElement): { height: number } | null {
 
 // ── 高度上限(`maxHeight`)→ 內部 CSS 上限字串 ─────────────────────────────────────
 // 對外參數 `maxHeight`(2026-11-15「尺寸:甲」)。內部一整串判斷吃的是一種 CSS 上限字串
-//('auto' = 沒有上限、'100%' / '100vh' / 'fill' = 父層格子、其餘 CSS 長度 = 固定上限),這裡把參數翻成那種字串。
+//('auto' = 沒有上限、'100%' / '100vh' = 父層格子、其餘 CSS 長度 = 固定上限),這裡把參數翻成那種字串。
 // 數字 = px;CSS 的 'none'(沒有上限)對應內部的 'auto'。
 function maxHeightToCss(maxHeight: number | string | undefined): string | undefined {
   if (maxHeight === undefined) return undefined
@@ -726,8 +726,18 @@ const FIRST_LINE_SLOT = 'flex items-center h-[var(--table-first-line)]'
 // data-table.css `[data-table-size]` 三條給預設 `var(--table-row-{size})`,傳了才由根元素行內樣式蓋 —— 放在另一張表格子裡的表格
 // (data-table.spec.md「焦點離開格線區時格游標框收起」那條寫到的「裝著本表的外層表格」)因此不會繼承外層的 x。
 // 在根元素外的拖曳影子外殼一律帶 data-table-size、傳了 x 時另外帶同一個值(下方 DragOverlay;BL-170)。
-/** 標準密度下三檔的值(px)= data-table.css `:root` 的 `--table-row-sm/md/lg`:拿不到 DOM 時的估計值,也是標準列高的下限(sm) */
-const TABLE_ROW_STANDARD_PX: Record<TableSize, number> = { sm: 32, md: 40, lg: 48 }
+/**
+ * 列高 token `--table-row-{size}` 在 el 那裡的生效值(px);讀不到(樣式沒載入)= null。值只住 data-table.css(標準密度在 `:root`、
+ * 寬鬆密度 +8 在密度選擇器),這裡不留數字副本 —— 2026-12-10 BL-379 L-02:修前寫死標準密度的三檔(32 / 40 / 48),寬鬆密度下
+ * 標準列高的下限警告與掛上前的估計值都差 8px(token-system.spec.md「擺放」規則 2:對照常數只准用在不隨密度切換的值)。
+ */
+function readTableRowPx(el: Element, size: TableSize): number | null {
+  const raw = getComputedStyle(el).getPropertyValue(`--table-row-${size}`).trim()
+  const px = raw.endsWith('rem')
+    ? parseFloat(raw) * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
+    : parseFloat(raw)
+  return Number.isFinite(px) && px > 0 ? px : null
+}
 /**
  * 清虛擬捲動的尺寸快取、**保留已掛上的列的真實高度**(本檔唯一可以呼叫 `measure()` 的地方;BL-172,閘 data-table-invariants I53)。
  * TanStack Virtual 3.13.23 的 `measure()` 只把尺寸快取清空,不重量已掛上的列:列沒有重畫(ref 不會再呼叫 measureElement)、
@@ -2083,12 +2093,6 @@ function DataTableInner<TData>(
   const middleAligned = verticalAlignResolved.middle
   // 交給 DataTableCellContent 的情境(BL-168 (10),user 2026-12-04「甲可以…」):「頭像 + 兩行字」的頭像大小跟整張表的對齊(不是這一列的),尺寸查表跟表格尺寸
   const cellLayout = React.useMemo<DataTableCellLayout>(() => ({ size, tableAlign: middleAligned ? 'middle' : 'top' }), [size, middleAligned])
-  React.useEffect(() => {
-    if (process.env.NODE_ENV === 'production') return
-    if (standardRowHeight != null && !(standardRowHeight >= TABLE_ROW_STANDARD_PX.sm)) {
-      console.warn(`[DataTable] standardRowHeight ${standardRowHeight} 小於該密度下最矮的一檔(--table-row-sm;標準密度 ${TABLE_ROW_STANDARD_PX.sm}px),照 --table-row-sm 畫(data-table.spec.md「四、行高模式」)。`)
-    }
-  }, [standardRowHeight])
   const warnMiddleBlocked = verticalAlignResolved.warn
   React.useEffect(() => {
     if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked || middleBlockedBy === null) return
@@ -2436,9 +2440,15 @@ function DataTableInner<TData>(
     if (pageCount > 0 && currentPage > pageCount) setCurrentPage(pageCount)
   }, [paginationEnabled, pageCount, currentPage, setCurrentPage])
   const hasHeightConstraint = height !== 'auto'
-  // Fill-parent mode:height='100%' / '100vh' / 'fill' 等百分比 / 視口語義 → outer flex column + body flex-1 撐滿。
+  // Fill-parent mode:height='100%' / '100vh' 百分比 / 視口語義 → outer flex column + body flex-1 撐滿。
   // 固定 px/rem 仍維持 maxHeight cap 行為(資料少 = 內容高度,資料多 = 上限後 scroll)— 對齊既有 stories 預期。
-  const isFillHeight = hasHeightConstraint && /^(100%|100vh|fill)$/.test(height)
+  // 不收 'fill'(2026-12-10 BL-379 L-01):規格「二、高度模式」明寫不用這個字(全 DS 的 fill 是「永遠撐滿」),修前收進來再原樣送進
+  // max-height = 無效 CSS;現在它跟其他不是 CSS 長度的字串一樣,由下方開發期警告指出來。
+  const isFillHeight = hasHeightConstraint && /^(100%|100vh)$/.test(height)
+  React.useEffect(() => {
+    if (process.env.NODE_ENV === 'production' || height === 'auto' || typeof CSS === 'undefined' || CSS.supports('max-height', height)) return
+    console.warn(`[DataTable] maxHeight=${JSON.stringify(maxHeightProp)} 不是有效的 CSS 長度,瀏覽器會丟掉這個上限;要以父層格子為上限用 "100%",不要上限用 "none"(data-table.spec.md「二、高度模式」)`)
+  }, [height, maxHeightProp])
   // **Virtualization threshold(2026-05-07 v15.9 Bug G fix)**:小資料集 skip 虛擬化。
   // Root cause:虛擬化器(TanStack Virtual)`getVirtualItems()` 在 scrollElement
   // 還沒 mount(first render,centerBodyRef = null)時會返回空陣列 →「0 row → N row」
@@ -2629,10 +2639,15 @@ function DataTableInner<TData>(
   // `itemSizeCache` 的身分,而 `getMeasurements` 的記憶化就掛在那個身分上 → 每一列進場都觸發
   // 一次 O(列數) 的重算,外加一次捲動位置補償。所以估計值改成**讀實際生效的 token**,
   // 寫死的表只當拿不到 DOM 時的退路(SSR / 首次 render)。
-  // 2026-12-01 BL-159:三檔的值搬到模組常數 TABLE_ROW_STANDARD_PX(標準列高的下限也讀它);傳了標準列高時退路 = 它(夾到 sm),
-  // 寬鬆密度的 +8 拿不到 DOM 時算不出來,掛上後下方 read() 量生效值補正。
-  const ESTIMATE_BY_SIZE: Record<string, number> = TABLE_ROW_STANDARD_PX
-  const estimateFallback = estimateRowHeight ?? (standardRowHeight != null && Number.isFinite(standardRowHeight) ? Math.max(ESTIMATE_BY_SIZE.sm, standardRowHeight) : ESTIMATE_BY_SIZE[size]) ?? 40
+  // 2026-12-10 BL-379 L-02:掛上前(這張表自己的元素還沒有)讀**文件根**的 token 生效值(密度多半宣告在 <html>,讀到的就是那一階);
+  // 傳了標準列高時退路 = 它(夾到 sm)。修前讀模組常數(標準密度三檔),寬鬆密度差 8px。表格自己那一區另有密度時,掛上後下方 read() 量生效值補正。
+  // 讀不到(SSR、樣式沒載入)才用 40 這個純估計;只在 size / 標準列高 / estimateRowHeight 變了才讀,不在捲動路徑上。
+  const estimateFallback = React.useMemo(() => {
+    if (estimateRowHeight != null) return estimateRowHeight
+    const rootPx = (s: TableSize) => (typeof document === 'undefined' ? null : readTableRowPx(document.documentElement, s))
+    if (standardRowHeight != null && Number.isFinite(standardRowHeight)) return Math.max(rootPx('sm') ?? 0, standardRowHeight)
+    return rootPx(size) ?? 40
+  }, [estimateRowHeight, standardRowHeight, size])
   const [tokenEstimate, setTokenEstimate] = React.useState<number | null>(null)
   // **密度訊號**(2026-12-02 BL-176):這張表所在那一區的 `data-density` / `data-ui-size` 變了 → +1。全表**唯一**一支盯密度屬性的觀察者,
   // 兩個消費者吃同一個訊號:下方估計值重讀、三區等高全量重量(`syncSharedRowHeights(true)` 的依賴)。不受 `estimateRowHeight` 影響。
@@ -2717,15 +2732,21 @@ function DataTableInner<TData>(
         dropAnchorUnless(measured > 0 ? measured : null)
         return
       }
-      const raw = getComputedStyle(el).getPropertyValue(`--table-row-${size}`).trim()
-      const px = raw.endsWith('rem')
-        ? parseFloat(raw) * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
-        : parseFloat(raw)
-      if (Number.isFinite(px) && px > 0) setTokenEstimate((prev) => (prev === px ? prev : px))
-      dropAnchorUnless(Number.isFinite(px) && px > 0 ? px : null)
+      const px = readTableRowPx(el, size)
+      if (px != null) setTokenEstimate((prev) => (prev === px ? prev : px))
+      dropAnchorUnless(px)
     }
     read()
   }, [estimateRowHeight, size, standardRowHeight, densityEpoch])
+  // 標準列高小於這張表那一區最矮的一檔 → 開發期警告。下限讀這張表那裡 `--table-row-sm` 的生效值(寬鬆密度 40、標準 32),
+  // 2026-12-10 BL-379 L-02 前讀模組常數(恆 32),寬鬆密度下 32–39 不會警告;切密度(densityEpoch)重判。
+  React.useEffect(() => {
+    if (process.env.NODE_ENV === 'production' || standardRowHeight == null) return
+    const el = centerBodyRef.current
+    const min = el ? readTableRowPx(el, 'sm') : null
+    if (min == null || standardRowHeight >= min) return
+    console.warn(`[DataTable] standardRowHeight ${standardRowHeight} 小於該密度下最矮的一檔(--table-row-sm,這裡生效 ${min}px),照 --table-row-sm 畫(data-table.spec.md「四、行高模式」)。`)
+  }, [standardRowHeight, densityEpoch])
   const resolvedEstimate = estimateRowHeight ?? tokenEstimate ?? estimateFallback
   // 2026-05-06 v10 DragOverlay canonical:retire windowed sticky range extractor (v4-v9 workaround)。
   // 改用 `<DragOverlay>`(就地渲染在 DndContext 底下、不在任何一列裡,不是 portal)把 source row 視覺解耦 — source 即使 unmount(virtual scroll out)
@@ -4435,6 +4456,8 @@ function DataTableInner<TData>(
               value={rowId}
               disabled={isDisabled}
               aria-label={ariaLabel}
+              // 整組一個 Tab 停點,是哪一顆見 `radioTabStopId`(BL-366)
+              tabIndex={rowId === radioTabStopId ? 0 : -1}
             />
           ) : (
             <Checkbox
@@ -5529,6 +5552,26 @@ function DataTableInner<TData>(
   //   - 每列:row 身分 / idx / start / isLast / cols / 區域寬 / 該列共享高度 / 該列的落點線 / 拖曳中 / 任一拖曳中
   //   - 全表 epoch:任何會影響格子內容的狀態(TanStack state、rows、選取、編輯、範圍、欄寬、錯誤、props)一變就整批失效。
   // 純捲動時只有 virtual items 變 → 舊列全部命中,只有新進視窗的列真的執行。閘:scripts/data-table-scroll-cost.mjs v3。
+  // ── 單選圓鈕的 Tab 停點(2026-12-10,BL-366)────────────────────────────────────────
+  // 整組圓鈕只佔一個 Tab 停點,由本元件決定是哪一顆(W3C APG 單選群組 https://www.w3.org/WAI/ARIA/apg/patterns/radio/ 「Tab and Shift + Tab: Move focus into
+  // and out of the radio group.」「If a radio button is checked, focus is set on the checked button.」「If none of the radio buttons are checked, focus is set on
+  // the first radio button in the group.」):選中的那一列畫著(可選、已掛載)→ 它;否則已掛載、可選的第一列(虛擬捲動時 = 畫面附近的第一列,同修前 Radix 的退路)。
+  // 修前交給 Radix:RadioGroup 的根(包整張表、tabIndex 0)聚焦時轉給圓鈕 —— 正向 Tab 從表外直接跳到圓鈕(根節點與表頭控件走不到),
+  // 反向 Shift+Tab 在「圓鈕 → 表頭 → 根節點 → RadioGroup 根 → 圓鈕」繞圈(RadioGroup 根的 onBlur 在焦點於群組內移動時就把「正在往回 Tab」重設)。
+  // 現在 RadioGroup 根 tabIndex -1(下方 `RadioGroupPrimitive.Root`),每顆圓鈕的 tabIndex 由這裡給(子元素的 prop 蓋掉 Radix roving 給的值,
+  // 機制同 radio-group.tsx 唯讀那一段);方向鍵移動並選取仍是 Radix 的(選中的跟著焦點走,停點跟著選中走)。
+  // 每列只讀「自己是不是停點」→ 放在 rowEl 的每列依賴(不放全表 epoch:虛擬捲動換範圍時退路那一列會變,只重畫變的那兩列)。
+  const radioTabStopId: string | undefined = (() => {
+    if (!enabled || mode !== 'single') return undefined
+    const mounted = useVirtual ? rowVirtualItems.map((v) => rows[v.index]).filter((r): r is typeof rows[number] => r != null) : rows
+    const canSelect = (r: typeof rows[number]) => !isRowSelectable || isRowSelectable(r.original)
+    const checkedId = selection.mode === 'include' ? selection.ids[0] : undefined
+    if (checkedId != null) {
+      const checkedRow = mounted.find((r) => r.id === checkedId)
+      if (checkedRow && canSelect(checkedRow)) return checkedId
+    }
+    return mounted.find(canSelect)?.id
+  })()
   const rowElCacheRef = React.useRef<Map<string, { deps: unknown[]; tick: number; el: React.ReactElement }>>(new Map())
   const rowRenderTickRef = React.useRef(0)
   rowRenderTickRef.current += 1
@@ -5633,7 +5676,7 @@ function DataTableInner<TData>(
       const S = shellRef.current
       const visible = opts?.virtual === true && opts.start != null && opts.start < S.viewportBottom && opts.start + (opts.size ?? resolvedEstimate) > S.viewportTop
       const shell = decideShell(row.id, visible)
-      const deps: unknown[] = [row, idx, opts?.start, !!opts?.isLast, !!opts?.virtual, cols, regionWidth, sharedRowHeights.get(idx), rowDrop, isThisRowDraggingNow, activeDragId != null, rowRenderEpoch, shell, shell ? opts?.size : 0]
+      const deps: unknown[] = [row, idx, opts?.start, !!opts?.isLast, !!opts?.virtual, cols, regionWidth, sharedRowHeights.get(idx), rowDrop, isThisRowDraggingNow, activeDragId != null, rowRenderEpoch, shell, shell ? opts?.size : 0, row.id === radioTabStopId]
       const hit = rowElCacheRef.current.get(cacheKey)
       if (hit && hit.deps.length === deps.length && hit.deps.every((d, i) => Object.is(d, deps[i]))) {
         hit.tick = rowRenderTickRef.current
@@ -6041,7 +6084,7 @@ function DataTableInner<TData>(
   // 讓瀏覽器預設的 Tab 跳過它(原始碼註解「to avoid the browser tabbing to the tab guard from inside the component」,
   // https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/widgets/tabGuardCtrl.ts#L256-L289;
   // 要把焦點送出容器時先聚焦邊界那一格,同檔 #L312-L331 `forceFocusOutOfContainer`)。
-  // 判準在按鍵 / 聚焦當下讀 DOM(不另存狀態):Radix 單選框誰是 Tab 停點由 RadioGroup 自己的狀態決定,本元件看不到它何時改變。
+  // 判準在按鍵 / 聚焦當下讀 DOM(不另存狀態):勾選框 / 單選鈕 / 表頭控件誰在 Tab 路上,在 DOM 上讀最直接(單選鈕的停點 2026-12-10 BL-366 起由 `radioTabStopId` 給)。
   const hasTabStopBetween = (root: HTMLElement, center: HTMLElement): boolean => {
     for (const el of root.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]')) {
       if (el === center || (center.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false
@@ -6066,7 +6109,7 @@ function DataTableInner<TData>(
     if (root && !hasTabStopBetween(root, e.currentTarget)) root.focus({ preventScroll: true })
   }
 
-  // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange)
+  // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange;它的根不是 Tab 停點,BL-366)
   // Multi mode 不需 wrap(Checkbox 各自 controlled,不靠 context)
   const tableContent = (
     <div
@@ -6078,7 +6121,7 @@ function DataTableInner<TData>(
       // (tokens/layoutSpace/layoutSpace.css);後面接分頁列時最後一個是分頁列 —— 分頁列自己標 data-layout-region="control-row"
       // (下方 paginationBar;分頁列是最後一塊 → 容器底 = tight,不論後面接不接 footer:BL-081 接 footer、BL-082 整頁尺度)。
       data-layout-region="bounded"
-      // 填滿高度(`isFillHeight`,height = 100% / 100vh / fill)的直接標記,給量具認「這張表的高度跟著格子走」用。
+      // 填滿高度(`isFillHeight`,height = 100% / 100vh)的直接標記,給量具認「這張表的高度跟著格子走」用。
       // 2026-11-06:捲軸可見閘的 E(格子縮 1–3px 後不得裁切)原本用「捲動盒有 inline maxHeight」代認填滿高度 ——
       // 固定 px 的上限也掛在中央表身的 inline maxHeight,E 於是量到固定高度的表(契約外)。
       data-dt-fill-height={isFillHeight ? '' : undefined}
@@ -7182,6 +7225,9 @@ function DataTableInner<TData>(
         <RadioGroupPrimitive.Root
           value={selection.mode === 'include' ? (selection.ids[0] ?? '') : ''}
           onValueChange={(v) => v && setSelection({ mode: 'include', ids: [v] })}
+          // 不是 Tab 停點(BL-366):這一層包整張表,Radix 給它 tabIndex 0、聚焦時轉給圓鈕 → 表頭控件正向走不到、Shift+Tab 出不了表格。
+          // 子元素的 prop 蓋掉 Radix RovingFocusGroup 給的 tabIndex(Slot 合併時子元素優先);圓鈕自己的停點見 `radioTabStopId`。
+          tabIndex={-1}
         >
           {wrapWithDnd(composedContent)}
         </RadioGroupPrimitive.Root>

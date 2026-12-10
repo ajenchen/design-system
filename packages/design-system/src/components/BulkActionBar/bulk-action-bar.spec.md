@@ -74,7 +74,7 @@ benchmark:
 - 全 md Buttons(`same-row consistency`,close X 同 size;rationale 見下方「Size canonical」)
 - `gap-2`(8px)+ `<ButtonDivider />`(自帶 mx-1 = 12px 視覺距離)
 - `px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]`
-- 自然高度 56md / 68lg(md Button `--field-height-md` 32/36 + `py-[var(--layout-space-tight)]` 12/16 ×2;對齊 SurfaceFooter / DataTable toolbar canonical)
+- 自然高度 57md / 69lg(md Button `--field-height-md` 32/36 + `py-[var(--layout-space-tight)]` 12/16 ×2 + 恆在的上框線 `border-t` 1px(見「視覺與動畫」邊界);不含框線的內容高 56 / 68 對齊 SurfaceFooter / DataTable toolbar canonical;2026-12-10 BL-379 L-13 更正,修前寫 56 / 68 沒算框線)
 - `selection.length === 0` **且** `totalSelected` 為 0/未設 → 回 null 不佔 layout(反向選取 all 模式 `totalSelected > 0` 但可見列全 excluded 時仍顯示,見「Extend dataset pattern」)
 - **寬度邊界**:actions 為單行 flex 排列(`gap-2`),無折行、無內建 overflow 收納;寬度受限場景由 consumer 控制 action 數量
 
@@ -193,7 +193,7 @@ interface BulkActionBarLabels {
 - Clear button:`aria-label="清除選取"`
 - Hint banner 用 `role="status"` + `aria-live="polite"`(state 切換時通知)
 - 鍵盤:Esc → `onClearSelection()`(consumer 應監聽 page-level keydown 觸發);Tab 序按 DOM 順序 = clear(X)→ actions(count 是純文字 span,非互動元素 → 不參與 Tab)
-- Disabled action(無權限等)用 Button `disabled` + tooltip 解釋,**不藏 action**(避免 user 困惑)
+- Disabled action(無權限等)用 Button `disabled` + `disabledReason="…"` 解釋(元件自己掛 Tooltip、讀屏念原因、Tab 停得到;`../Button/button.spec.md`「disabled」停用但說明原因),**不藏 action**(避免 user 困惑)。不要自己在原生 `disabled` 鈕外面包 Tooltip —— 原生停用鈕收不到指標事件,說明出不來(2026-12-10 BL-379 M-10 更正)
 - **焦點接力(2026-09-29,待辦總帳 N46)**:選取清空 / 批次動作把選取消掉時本列整個卸載;鍵盤焦點若正停在列內(清除 × 或動作鈕),元件把焦點還給「進入本列之前」的元素(focus 事件的 relatedTarget,通常是列的勾選框或表格),同 Dialog 的 return-focus 契約;那個元素已不在文件裡就不動。沒有新 prop(內建 fallback,`meta-patterns` M23(f))。閘:`bulk-action-bar.stories.tsx`「清除後焦點回到勾選框」play(story-demo-focus 閘載入每支 story 並跑 play)
 
 ---

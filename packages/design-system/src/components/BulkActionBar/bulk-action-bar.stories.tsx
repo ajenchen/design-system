@@ -70,7 +70,7 @@ export const WithExtendDatasetHint: Story = {
             allSelected ? (
               <>
                 已選取全部 {TOTAL} 個項目。{' '}
-                {/* @anatomy-exempt-next: 句中文字連結(「已選取本頁 N 筆,選取全部 M 筆」那種;2026-05 既有設計);DS 尚無 inline text link primitive、Alert 無 action slot —— 同 data-table.stories.tsx 2026-09-16 標記,另案評估 */}
+                {/* @anatomy-exempt-next: 句中文字連結「清除選取項目」(2026-05 既有設計)。BulkActionBar 元件與範例的長相 user 說過原本正確、不要改壞(原話在 bulk-action-bar.anatomy.stories.tsx 檔頭);改成 Alert endContent 的 xs tertiary 按鈕要等 user 決定(BL-379 H-02,2026-12-10 還原) */}
                 <button
                   type="button"
                   onClick={() => { setSelection([]); setAllSelected(false) }}
@@ -82,7 +82,7 @@ export const WithExtendDatasetHint: Story = {
             ) : (
               <>
                 已選取本頁全部 {selection.length} 個。{' '}
-                {/* @anatomy-exempt-next: 句中文字連結(「已選取本頁 N 筆,選取全部 M 筆」那種;2026-05 既有設計);DS 尚無 inline text link primitive、Alert 無 action slot —— 同 data-table.stories.tsx 2026-09-16 標記,另案評估 */}
+                {/* @anatomy-exempt-next: 句中文字連結「點此選取全部」(2026-05 既有設計)。理由同上一則:範例長相的改動沒有 user 同意前不動(user 原話在 bulk-action-bar.anatomy.stories.tsx 檔頭),統一畫法等 user 決定(BL-379 H-02) */}
                 <button
                   type="button"
                   onClick={() => setAllSelected(true)}

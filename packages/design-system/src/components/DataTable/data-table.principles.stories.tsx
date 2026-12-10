@@ -78,8 +78,8 @@ export const UsageGuidance: Story = {
         </TutorialRule>
 
         <TutorialRule
-          title="❌ 不用 DataTable 做超過 3 層的巢狀分組"
-          note="DataTable 的分組能力有限。需要複雜群組 header + 合併 cell → 用自訂 grid 或引入 AG Grid。Stripe billing 的 invoices 表最多 2 層分組"
+          title="❌ 不用 DataTable 做分組(群組標頭列 + 合併儲存格)"
+          note="DataTable 目前沒有分組能力(規格「能力分層」L5 的分組待 v2),不是「幾層以內可以」。需要群組標頭 + 合併儲存格 → 用自訂 layout 或專門的 grid library;只是父子層級的資料 → 淺層用 nested rows、深層用 TreeView(見上一則)"
         >
           <ExampleCaption warn>複雜分組用自訂 layout 或專門 grid library</ExampleCaption>
         </TutorialRule>

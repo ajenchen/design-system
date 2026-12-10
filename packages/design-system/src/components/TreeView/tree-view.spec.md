@@ -423,7 +423,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 
 Icon 尺寸跟 size tier(sm/md=16, lg=20);色 `fg-muted` → hover `fg-secondary`;hover bg `neutral-hover`;action 間距 / 高度對齊規則見 `../../patterns/element-anatomy/inline-action.spec.md`(canonical SSOT,2026-04-24 自 item-anatomy 抽出)。
 
-**宣告式 API**(對齊 `inline-action.spec.md` + `SidebarMenuButton.inlineActions`):`inlineActions: InlineActionConfig[]` + `actionsReveal: false | "hover"`(預設 `"hover"`,鍵盤 focus-visible 也顯)。內部用 `<ItemInlineAction>` helper 渲染,consumer **不可手刻 button JSX**(canonical 在 `item-anatomy.tsx`,共用 size 查表 / Tooltip / hover bg / aria)。Hover-reveal 用 `group-has-[:focus-visible]/tree-item:opacity-100`(焦點在列上的按鈕)+ `group-focus-visible/tree-item:opacity-100`(焦點在列本身;2026-09-25 列改為真焦點後補,總帳 B9),而非 `group-focus-within`(後者 mouse click 會永久顯示)。鍵盤怎麼走到這些按鈕見「鍵盤導覽」。
+**宣告式 API**(對齊 `inline-action.spec.md` + `SidebarMenuButton.inlineActions`):`inlineActions: InlineActionConfig[]` + `actionsReveal: false | "hover"`(預設 `"hover"`,鍵盤 focus-visible 也顯)。內部用 `<ItemInlineAction>` helper 渲染,consumer **不可手刻 button JSX**(canonical 在 `item-anatomy.tsx`,共用 size 查表 / Tooltip / hover bg / aria)。Hover-reveal 用 `ItemSuffix hoverReveal hoverGroup="tree-item"`(`item-anatomy.tsx`:收起 = `hover-reveal-collapsed` 寬 0 不佔位,`group-hover/tree-item` 與 `group-has-[:focus-visible]/tree-item`(焦點在列上的按鈕)時掛 `hover-reveal-expanded` 回到內容寬 + 不透明)+ 列本身拿到鍵盤焦點時另掛 `group-focus-visible/tree-item:hover-reveal-expanded`(2026-09-25 列改為真焦點後補,總帳 B9;`tree-view.tsx` 動作格)。只掛 `opacity-100` 會是一顆寬 0 的透明鈕(2026-12-10 BL-379 L-15 更正,修前本句寫 `opacity-100`)。不用 `group-focus-within`(滑鼠點過會永久顯示)。鍵盤怎麼走到這些按鈕見「鍵盤導覽」。
 
 ---
 

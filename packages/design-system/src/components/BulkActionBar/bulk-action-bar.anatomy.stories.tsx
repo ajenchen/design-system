@@ -201,7 +201,9 @@ export const Accessibility: Story = {
       <section>
         <H3>Disabled action 處理</H3>
         <Desc>
-          無權限的 batch action <strong>顯示 disabled 不藏</strong>。User 看到 disabled 知道有此能力但目前不可用。
+          無權限的 batch action <strong>顯示 disabled 不藏</strong>。User 看到 disabled 知道有此能力但目前不可用;
+          原因用 Button 的 <code>disabledReason</code> 說(滑過或 Tab 到「刪除」出說明、讀屏念原因)——
+          原生 <code>disabled</code> 鈕收不到指標事件,自己外包 Tooltip 出不來。
         </Desc>
         <div className="border border-divider rounded-md">
           <BulkActionBar
@@ -209,7 +211,7 @@ export const Accessibility: Story = {
             actions={
               <>
                 <Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>
-                <Button variant="tertiary" size="md" startIcon={Trash2} disabled>刪除(無權限)</Button>
+                <Button variant="tertiary" size="md" startIcon={Trash2} disabled disabledReason="只有專案管理員可以刪除檔案">刪除</Button>
               </>
             }
             onClearSelection={() => {}}

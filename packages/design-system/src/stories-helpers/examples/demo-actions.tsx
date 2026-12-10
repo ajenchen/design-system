@@ -3,8 +3,9 @@ import { Button } from '@/design-system/components/Button/button'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose,
 } from '@/design-system/components/Dialog/dialog'
+import { Trash2 } from 'lucide-react'
 import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { toast, type ToastVariant } from '@/design-system/components/Toast/toast'
 
@@ -42,7 +43,15 @@ export function DemoToggle({ defaultOn = false, children }: { defaultOn?: boolea
  * `doneVariant` 同 `done()` 的第二個參數(預設 success;複製到剪貼簿給 neutral)。
  * 沒給的(開啟某一則通知、前往設定、要先選檔或另開對話框的)選了只收起選單 —— 不替它編一句「已…」(見檔頭)。
  */
-export type DemoMenuEntry = string | { label: string; description?: string; done?: string; doneVariant?: ToastVariant }
+export type DemoMenuEntry = string | {
+  label: string; description?: string; done?: string; doneVariant?: ToastVariant
+  /**
+   * 收在溢出裡的刪除(2026-12-10 BL-379 M-09):選了先開 `ConfirmDelete` 確認框。畫法照 DropdownMenu 規格「破壞性動作」
+   * (Trash2 + `text-error`)、前面一條分隔線(同 ContextMenu / DropdownMenu 範例);一個選單最多一項。
+   * action-bar.spec.md「danger 可見性」:不可復原的破壞性操作預設收進溢出選單。
+   */
+  confirmDelete?: { noun: string; target: string }
+}
 
 /**
  * 按下打開它收的那一串:溢出(···)收的低頻動作,或帶計數的入口(訊息 / 通知)。`title` = 選單標題(寫「是什麼、共幾則」)。
@@ -50,13 +59,23 @@ export type DemoMenuEntry = string | { label: string; description?: string; done
 export function DemoMenu({
   items, title, align = 'end', children,
 }: { items: DemoMenuEntry[]; title?: string; align?: 'start' | 'end'; children: React.ReactElement }) {
-  return (
+  const deleteEntry = items.find((item) => typeof item !== 'string' && item.confirmDelete)
+  const toDelete = typeof deleteEntry === 'string' ? undefined : deleteEntry?.confirmDelete
+  const menu = (openDelete?: () => void) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
       <DropdownMenuContent align={align}>
         {title && <DropdownMenuLabel>{title}</DropdownMenuLabel>}
         {items.map((item) => {
-          const { label, description, done: doneTitle, doneVariant } = typeof item === 'string' ? { label: item, description: undefined, done: undefined, doneVariant: undefined } : item
+          const { label, description, done: doneTitle, doneVariant, confirmDelete } = typeof item === 'string' ? { label: item, description: undefined, done: undefined, doneVariant: undefined, confirmDelete: undefined } : item
+          if (confirmDelete) {
+            return (
+              <React.Fragment key={label}>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem startIcon={Trash2} className="text-error" onSelect={openDelete}>{label}</DropdownMenuItem>
+              </React.Fragment>
+            )
+          }
           return (
             <DropdownMenuItem key={label} description={description} onSelect={doneTitle ? done(doneTitle, doneVariant) : undefined}>
               {label}
@@ -66,6 +85,7 @@ export function DemoMenu({
       </DropdownMenuContent>
     </DropdownMenu>
   )
+  return toDelete ? <ConfirmDelete noun={toDelete.noun} target={toDelete.target}>{(open) => menu(open)}</ConfirmDelete> : menu()
 }
 
 /** 後面還有一層確認的危險動作:先開確認框,確認後才做(Toast 寫做了什麼) */
@@ -96,10 +116,25 @@ export function ConfirmAction({
   )
 }
 
-/** 刪除:先確認再刪(登記簿 E17:標題寫要不要刪哪一類東西、內文寫刪的是哪一個) */
+/**
+ * 刪除:先確認再刪(登記簿 E17:標題寫要不要刪哪一類東西、內文寫刪的是哪一個)。內文說「無法復原」——
+ * 操作列裡不可復原的刪除要收進溢出(`DemoMenu` 的 `confirmDelete`;action-bar.spec.md「danger 可見性」),不攤在列上。
+ */
 export function ConfirmDelete({ noun, target, children }: { noun: string; target: string; children: (open: () => void) => React.ReactNode }) {
   return (
     <ConfirmAction title={`是否刪除${noun}`} body={`確定要刪除${target}嗎?刪除後無法復原。`} confirmLabel="刪除" doneTitle={`已刪除${target}`}>
+      {children}
+    </ConfirmAction>
+  )
+}
+
+/**
+ * 移到垃圾桶:可以復原的刪除(2026-12-10 BL-379 M-09)。action-bar.spec.md「danger 可見性」只准「高頻且可逆」的破壞性操作攤在列上
+ * —— 範例要示範列上看得見的 danger 鈕(分隔線那幾則)就用這一個,不用內文寫「無法復原」的 `ConfirmDelete`。
+ */
+export function ConfirmTrash({ noun, target, children }: { noun: string; target: string; children: (open: () => void) => React.ReactNode }) {
+  return (
+    <ConfirmAction title={`是否將${noun}移到垃圾桶`} body={`${target}會移到垃圾桶,30 天內可以從垃圾桶還原。`} confirmLabel="移到垃圾桶" doneTitle={`已將${target}移到垃圾桶`}>
       {children}
     </ConfirmAction>
   )

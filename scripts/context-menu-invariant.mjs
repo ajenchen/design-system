@@ -10,9 +10,13 @@
 // SSOT:`packages/design-system/src/components/ContextMenu/context-menu.spec.md`「開在哪裡」「怎麼收起」「A11y 預設」「邊界案例」。
 // 量(真建置、真瀏覽器;ContextMenu 展示的三則範例):
 //   P  「檔案清單右鍵」真滑鼠右鍵第二個檔案 → 選單開、瀏覽器的 contextmenu 被擋(defaultPrevented)、選單左緣 = 指標 x + 2(±1.5)、上緣 = 指標 y(±1.5)、
-//      選單內容是 DropdownMenuContent(data-radix-menu-content + bg-surface-raised)、4 個 menuitem
+//      選單內容是 DropdownMenuContent(data-radix-menu-content + bg-surface-raised)、4 個 menuitem;
+//      焦點在選單本身(role=menu 那一層)、反白 0 項(context-menu.spec.md「A11y 預設」:指標打開 → 選單本身,不反白任何一項;BL-386)
 //   E  「檢視分頁右鍵」真滑鼠右鍵第二個分頁鈕再按 Esc → 選單關、焦點 = 那顆分頁鈕(右鍵當下的開啟者;Radix Tabs 右鍵按下不會自己聚焦)
-//   K  焦點在第二列「開啟 …」鈕按 Shift+F10 → 選單開、焦點在第一項、選單上緣 = 鈕底 + 8(±1.5)、左緣 = 鈕左(±1.5)
+//   K  焦點在第二列「開啟 …」鈕按 Shift+F10 → 選單開、焦點在第一項、選單上緣 = 鈕底 + 8(±1.5)、左緣 = 鈕左(±1.5);
+//      反白剛好 1 項、焦點不在選單本身 —— 同一支落點探針在 K 量到「有反白、在項目上」,P 的「反白 0 項、在選單本身」才是證據(儀器對照,M32)
+//   O  DropdownMenu 觸發鈕(第二列的 ⋯,dropdown-menu.spec.md「A11y 預設」Focus;BL-386 2026-12-10 補寫,行為 = Radix 預設):
+//      滑鼠點 → 焦點在選單本身、反白 0 項;Esc 後焦點在 ⋯ 上按 Enter → 焦點在第一項、反白 1 項
 //   T  接著按 Tab → 選單關、焦點 = 選單關著時在那顆鈕上按 Tab 的落點(瀏覽器自己走的那一站;答案不由本閘算)
 //   S  右鍵打開後,在選單外面滾一下滾輪 → 選單關
 //   L  觸控長按(pointerType=touch,按住 800ms)→ 選單開;放開後的 click 被吞(列的 onClick 沒跑:沒有「開啟」提示);
@@ -242,12 +246,21 @@ export function judge(m) {
     if (!near(p.menuTop, p.y, 1.5)) bad.push(`P 選單上緣 ${p.menuTop} ≠ 指標 y ${p.y}`)
     if (!p.dropdownSurface) bad.push('P 選單內容不是 DropdownMenuContent(缺 data-radix-menu-content / bg-surface-raised)')
     if (p.items !== 4) bad.push(`P 選單應有 4 個 menuitem,量到 ${p.items}`)
+    if (!p.landing) bad.push('P 儀器失效:量不到打開後的焦點落點')
+    else if (!p.landing.onMenu || p.landing.highlighted !== 0) bad.push(`P 右鍵打開後焦點${p.landing.onMenu ? '在選單本身' : '不在選單本身'}、反白 ${p.landing.highlighted} 項(應:選單本身、0 項 —— 指標打開不畫游標)`)
   }
+  const o = m.kebab
+  if (!o?.pointer?.open) bad.push('O 滑鼠點第二列的 ⋯ 沒有打開選單')
+  else if (!o.pointer.onMenu || o.pointer.highlighted !== 0) bad.push(`O 滑鼠點 ⋯ 打開後焦點${o.pointer.onMenu ? '在選單本身' : '不在選單本身'}、反白 ${o.pointer.highlighted} 項(應:選單本身、0 項)`)
+  if (o?.key && !o.key.gone) bad.push('O 按 Esc 後 3 秒內選單沒卸載 —— 量不到「鍵盤重新打開」的落點(儀器失效,不是落點裁決)')
+  else if (!o?.key?.open) bad.push('O 焦點在 ⋯ 按 Enter 沒有打開選單')
+  else if (!o.key.firstItemFocused || o.key.highlighted !== 1) bad.push(`O 焦點在 ⋯ 按 Enter 打開後焦點${o.key.firstItemFocused ? '在' : '不在'}第一項、反白 ${o.key.highlighted} 項(應:第一項、1 項)`)
   if (e?.open !== false) bad.push('E 按 Esc 後選單沒關')
   else if (e.focus !== e.expected) bad.push(`E 按 Esc 後焦點「${e.focus}」≠ 開啟者「${e.expected}」`)
   if (!k?.open) bad.push('K Shift+F10 沒有打開選單')
   else {
     if (!k.firstItemFocused) bad.push(`K Shift+F10 打開後焦點不在第一項(在「${k.focus}」)`)
+    if (k.highlighted !== 1 || k.onMenu !== false) bad.push(`K 儀器對照:鍵盤打開量到反白 ${k.highlighted} 項、焦點${k.onMenu ? '在' : '不在'}選單本身(應 1 項、不在)—— 探針看不到反白,P / O 的「反白 0 項」就不是證據`)
     if (!near(k.menuTop, k.btnBottom + 8, 1.5)) bad.push(`K 選單上緣 ${k.menuTop} ≠ 焦點元素底 ${k.btnBottom} + 8`)
     if (!near(k.menuLeft, k.btnLeft, 1.5)) bad.push(`K 選單左緣 ${k.menuLeft} ≠ 焦點元素左緣 ${k.btnLeft}`)
   }
@@ -278,9 +291,10 @@ export function judge(m) {
 }
 
 const GOOD = {
-  point: { open: true, prevented: true, x: 300, y: 120, menuLeft: 302, menuTop: 120, dropdownSurface: true, items: 4 },
+  point: { open: true, prevented: true, x: 300, y: 120, menuLeft: 302, menuTop: 120, dropdownSurface: true, items: 4, landing: { onMenu: true, highlighted: 0 } },
+  kebab: { pointer: { open: true, onMenu: true, highlighted: 0 }, key: { gone: true, open: true, firstItemFocused: true, highlighted: 1 } },
   esc: { open: false, focus: '清單', expected: '清單' },
-  key: { open: true, firstItemFocused: true, focus: '開啟', menuTop: 168, btnBottom: 160, menuLeft: 40, btnLeft: 40 },
+  key: { open: true, firstItemFocused: true, focus: '開啟', menuTop: 168, btnBottom: 160, menuLeft: 40, btnLeft: 40, highlighted: 1, onMenu: false },
   tab: { open: false, landed: 'BUTTON:開啟 客戶訪談逐字稿.docx', expected: 'BUTTON:開啟 客戶訪談逐字稿.docx' },
   scroll: { openBefore: true, openAfter: false },
   touch: { openAfterHold: true, clickRan: false, openAfterMove: false },
@@ -303,6 +317,14 @@ const TABLE = [
   ['選單外觀不是 DropdownMenuContent', { ...GOOD, point: { ...GOOD.point, dropdownSurface: false } }, false],
   ['Esc 後焦點掉到 body', { ...GOOD, esc: { ...GOOD.esc, focus: 'BODY' } }, false],
   ['Shift+F10 開不了', { ...GOOD, key: { ...GOOD.key, open: false } }, false],
+  ['右鍵打開就反白第一項(焦點進第一項,BL-386)', { ...GOOD, point: { ...GOOD.point, landing: { onMenu: false, highlighted: 1 } } }, false],
+  ['右鍵打開焦點留在原處(沒進選單)', { ...GOOD, point: { ...GOOD.point, landing: { onMenu: false, highlighted: 0 } } }, false],
+  ['右鍵打開量不到落點(儀器失效)', { ...GOOD, point: { ...GOOD.point, landing: null } }, false],
+  ['落點探針看不到反白(K 量到 0 項)', { ...GOOD, key: { ...GOOD.key, highlighted: 0 } }, false],
+  ['滑鼠點 ⋯ 就反白第一項(APG 範例程式的樣子)', { ...GOOD, kebab: { ...GOOD.kebab, pointer: { open: true, onMenu: false, highlighted: 1 } } }, false],
+  ['焦點在 ⋯ 按 Enter 沒落第一項', { ...GOOD, kebab: { ...GOOD.kebab, key: { gone: true, open: true, firstItemFocused: false, highlighted: 0 } } }, false],
+  ['Esc 後選單沒卸載就量鍵盤打開(退場中重開,儀器失效)', { ...GOOD, kebab: { ...GOOD.kebab, key: { gone: false, open: true, firstItemFocused: true, highlighted: 1 } } }, false],
+  ['⋯ 沒量(儀器失效)', { ...GOOD, kebab: undefined }, false],
   ['Shift+F10 開在指標舊位置', { ...GOOD, key: { ...GOOD.key, menuTop: 120, menuLeft: 302 } }, false],
   ['Tab 落點不對', { ...GOOD, tab: { ...GOOD.tab, landed: 'BODY' } }, false],
   ['外面捲動不收', { ...GOOD, scroll: { openBefore: true, openAfter: true } }, false],
@@ -433,6 +455,12 @@ const activeKey = () => pg.evaluate(() => {
 const focusName = () => pg.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? (document.activeElement === document.body ? 'BODY' : (document.activeElement?.textContent ?? '').trim()))
 const rectOf = (sel) => pg.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { left: r.left, top: r.top, bottom: r.bottom, width: r.width, height: r.height } : null }, sel)
 const btnSel = (name) => `[data-probe="file-list"] button[aria-label="${name}"]`
+/** 打開後的焦點落點:焦點是不是選單本身(role=menu 那一層)/ 第一項,選單裡反白幾項(data-highlighted = Radix 的游標);選單不在 = null */
+const landing = () => pg.evaluate((sel) => {
+  const el = document.querySelector(sel)
+  if (!el) return null
+  return { onMenu: document.activeElement === el, onFirst: document.activeElement === el.querySelector('[role^="menuitem"]'), highlighted: el.querySelectorAll('[data-highlighted]').length }
+}, OPEN_MENU)
 
 const m = {}
 try {
@@ -451,7 +479,33 @@ try {
     const r = el.getBoundingClientRect()
     return { left: r.left, top: r.top, dropdownSurface: el.hasAttribute('data-radix-menu-content') && el.className.includes('bg-surface-raised'), items: el.querySelectorAll('[role="menuitem"]').length }
   }, OPEN_MENU)
-  m.point = { open: pOpen, prevented: await pg.evaluate(() => window.__cmPrevented), x, y, menuLeft: menu?.left, menuTop: menu?.top, dropdownSurface: menu?.dropdownSurface, items: menu?.items }
+  m.point = { open: pOpen, prevented: await pg.evaluate(() => window.__cmPrevented), x, y, menuLeft: menu?.left, menuTop: menu?.top, dropdownSurface: menu?.dropdownSurface, items: menu?.items, landing: await landing() }
+
+  // O:DropdownMenu 觸發鈕(第二列的 ⋯)—— 滑鼠點 / 鍵盤 Enter 兩種打開的焦點落點(BL-386)
+  await open('file-list', btnSel(FILE2))
+  const FILE_KEBAB = `[data-probe="file-list"] [aria-haspopup="menu"][aria-label="${FILE2.replace(/^開啟 /, '')} 的更多動作"]`
+  const kb = await rectOf(FILE_KEBAB)
+  m.kebab = {}
+  if (kb) {
+    await pg.mouse.click(Math.round(kb.left + kb.width / 2), Math.round(kb.top + kb.height / 2))
+    const oOpen = await waitMenu(true)
+    await settle()
+    m.kebab.pointer = { open: oOpen, ...(await landing()) }
+    await pg.keyboard.press('Escape')
+    await waitMenu(false)
+    // 等關閉動畫跑完、選單整個卸載再按 Enter:data-state 一變 closed 選單還掛著(退場動畫),這時重開會沿用同一份內容、
+    // FocusScope 不重新掛載 → 焦點留在 ⋯、不反白 —— 量到的是「退場中重開」,不是鍵盤打開的落點(2026-12-10 實跑抓到:
+    // 只等 data-state 時 O 紅、等卸載後落第一項反白 1 項;沒碰過滑鼠、只用鍵盤打開的同一顆 ⋯ 也落第一項)
+    const oGone = await pg.waitForFunction(() => document.querySelectorAll('[role="menu"]').length === 0, null, { timeout: 3000, polling: 'raf' }).then(() => true, () => false)
+    await pg.focus(FILE_KEBAB)
+    await pg.keyboard.press('Enter')
+    const oKeyOpen = await waitMenu(true)
+    await settle()
+    const lk = await landing()
+    m.kebab.key = { gone: oGone, open: oKeyOpen, firstItemFocused: !!lk?.onFirst, highlighted: lk?.highlighted }
+    await pg.keyboard.press('Escape')
+    await waitMenu(false)
+  }
 
   // E:右鍵點在可聚焦的東西上(檢視分頁鈕;Radix Tabs 右鍵按下時擋掉聚焦,焦點不會自己跑到鈕上)→ Esc → 焦點 = 那顆分頁鈕。
   // (檔案列的「開啟」鈕 pointer-events-none、列本身不能聚焦 —— 右鍵那裡沒有開啟者,不在這一格量;spec「A11y 預設」Focus 段)
@@ -488,7 +542,8 @@ try {
     const first = document.querySelector(`${sel} [role="menuitem"]`)
     return !!first && document.activeElement === first
   }, OPEN_MENU)
-  m.key = { open: kOpen, firstItemFocused, focus: await focusName(), menuTop: kMenu?.top, menuLeft: kMenu?.left, btnBottom: btn.bottom, btnLeft: btn.left }
+  const kLanding = await landing()
+  m.key = { open: kOpen, firstItemFocused, focus: await focusName(), menuTop: kMenu?.top, menuLeft: kMenu?.left, btnBottom: btn.bottom, btnLeft: btn.left, highlighted: kLanding?.highlighted, onMenu: kLanding?.onMenu }
   await pg.keyboard.press('Tab')
   await waitMenu(false)
   m.tab = { open: await isOpen(), landed: await activeKey(), expected: expectedTab }

@@ -4,8 +4,8 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 透過 JS `onScroll` 同步 scrollLeft」 sha:07c7d4203cb2
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」 sha:291cc320bad6
  * @gate-contract
- *   保證: 捲軸不佔 / 佔版面兩種幾何下,指標停在表頭上把有欄寬調整的表捲到最右端,之後每一個畫出來的影格表頭與表身的 scrollLeft 相等、每欄左緣差 ≤ 0.5px;祖先有 transform: scale() 時操作欄寬、填滿高度、多區列高與不縮放時相等;表頭沒有可聚焦內容又橫向溢出時 axe scrollable-region-focusable 0、指標 / 觸控在表頭上橫滑表身跟著捲(A1–A3,2026-11-30 BL-102);直向為主的斜向滾輪不被表頭吞(A4,2026-12-04 BL-107);勾選表(多選 / 單選 × 表頭有 / 沒有可聚焦控件)表身限高且兩軸溢出時只用 Tab 與方向鍵捲得到最右欄與最後一列、不改選取,根節點與捲動區不成連續兩站(A5,2026-12-08 BL-360,Safari 語意)
- *   紅: 拿掉表頭內層的 overflow-x: clip、或表頭偏 3px、或在縮放下注入錯的面板寬 / 上限 / 列高、或表頭中間區改回 overflow-x: auto / 攔下表頭的 wheel / touchmove、表頭一律吞滾輪、拿掉捲動區的 tabindex、攔下根節點讓位(--selftest);7777b61c 的建置跑必須紅 31 項(overlay 1005 / 1002、137 / 134);436bf038 的建置 A5 紅 4 項(多選無表頭控件、單選兩組、空表)
+ *   保證: 捲軸不佔 / 佔版面兩種幾何下,指標停在表頭上把有欄寬調整的表捲到最右端,之後每一個畫出來的影格表頭與表身的 scrollLeft 相等、每欄左緣差 ≤ 0.5px;祖先有 transform: scale() 時操作欄寬、填滿高度、多區列高與不縮放時相等;表頭沒有可聚焦內容又橫向溢出時 axe scrollable-region-focusable 0、指標 / 觸控在表頭上橫滑表身跟著捲(A1–A3,2026-11-30 BL-102);直向為主的斜向滾輪不被表頭吞(A4,2026-12-04 BL-107);勾選表(多選 / 單選 × 表頭有 / 沒有可聚焦控件)表身限高且兩軸溢出時只用 Tab 與方向鍵捲得到最右欄與最後一列、不改選取,根節點與捲動區不成連續兩站(A5,2026-12-08 BL-360,Safari 語意);同四組正向 Tab 走得到表頭每一個可聚焦控件、反向 Shift+Tab 走得出表格(A5,2026-12-10 BL-366:單選修前 RadioGroup 根包整張表,正向跳過表頭、反向繞圈)
+ *   紅: 拿掉表頭內層的 overflow-x: clip、或表頭偏 3px、或在縮放下注入錯的面板寬 / 上限 / 列高、或表頭中間區改回 overflow-x: auto / 攔下表頭的 wheel / touchmove、表頭一律吞滾輪、拿掉捲動區的 tabindex、攔下根節點讓位、單選把 RadioGroup 根改回 tabindex=0(--selftest);7777b61c 的建置跑必須紅 31 項(overlay 1005 / 1002、137 / 134);436bf038 的建置 A5 紅 4 項(多選無表頭控件、單選兩組、空表);b1be6858 的建置(BL-366 修前)A5 單選兩組「表頭 / 走得出」紅
  *   綠: 修好的建置兩個 lane 全綠;rAF 逐格與 screencast 逐格兩種量法同時為 0 才綠,沒有水平溢出 / lane 幾何不對 / screencast 任一階段收不到幀時以儀器失效紅而不是綠
  * ─────
  * DataTable 表頭 / 表身水平捲動同步 + 版面量測不受 transform 影響(2026-10-13,待辦總帳 Q2a / Q2c)。
@@ -48,7 +48,7 @@
  *   (1) 把表頭內層的裁切拿掉(`overflow-x: visible`)→ overlay lane 的 H1 必紅;
  *   (2) 表頭內層 `translateX(3px)` → H2 / H3 的「每欄左緣」與 screencast 位移必紅(只在 overlay lane 跑:classic lane 的尾端讓位帶本來就吞得掉這 3px);
  *   (3) T1 / T2 / T3 各注入一個錯值(右側表身面板寬、表身上限、左區第 0 列 min-height)→ 必紅;
- *   (4) A5 每按一次鍵之前拿掉捲動區的 tabindex / 攔下根節點讓位 → 對應那幾組必紅(見 A5 段)。
+ *   (4) A5 每按一次鍵之前拿掉捲動區的 tabindex / 攔下根節點讓位 → 對應那幾組必紅;單選兩組另把 RadioGroup 根改回 tabindex=0(= BL-366 修前)→「表頭 / 走得出」必紅(見 A5 段)。
  * 開 story 一律經 lib/launch-browser.mjs 的 openStory(開不起來 = 儀器失效,exit 2,`--selftest` 下也不算如預期紅)。
  *   node scripts/data-table-header-scroll-sync.mjs [--build=<storybook 建置目錄>] [--selftest]
  */
@@ -520,20 +520,22 @@ async function runNoFocusableHeaderLane(context, page) {
 //   本機 Chromium 147 用 --disable-features / --disable-blink-features 都關不掉),Safari 不會,DS 的保證不能靠它 —— 每按一次鍵之前,
 //   把頁面上「作者沒給 tabindex、又捲得動」的捲動盒設成 tabindex=-1(DS 自己給的 tabindex 不動;DS 之後改成 0 時 React 會蓋回去)。
 // 儀器:表身兩軸真的溢出、表頭可聚焦控件個數符合組別;空表那組表身真的橫向溢出。不成立 = INSTRUMENT-FAIL。
-// 單選時 Shift+Tab 在表格裡繞圈出不去(RadioGroup 包整張表的既有缺陷,另開待辦:rootCause `datatable-single-select-radiogroup-wraps-whole-table-tab-order`;
-//   修好後這一行改成判紅綠)→ 走到上限就停,只印一行備註、不判紅。
+// 表頭與走得出(2026-12-10,BL-366;data-table.spec.md L2「八、a11y 預設」單選那一條):每一組正向 Tab 走到的表頭站數 = 表頭此刻在 Tab 路上的控件數
+//   (tabIndex ≥ 0、沒停用、看得見;⌄ 欄位選單收起時寬 0 也算),反向 Shift+Tab 在上限內走出表格。修前單選 RadioGroup 的根(包整張表、tabIndex 0、
+//   聚焦時轉給圓鈕)讓正向從表外直接跳到圓鈕、反向「圓鈕 → 表頭 → 根節點 → RadioGroup 根 → 圓鈕」繞圈(b1be6858 建置實跑兩組皆紅)。
 // `--selftest`:在 window 捕獲階段攔下根節點的 focusin 與捲動區的 keydown(= 根節點不讓位;React 的 onFocus / onKeyDown 收不到),
 //   多選無表頭控件、單選兩組另外每按一次鍵之前拿掉捲動區 DS 給的 tabindex —— 兩樣合起來 = 修前的勾選模式 → 那三組必紅;
 //   空表那組只攔讓位 →「不成連續兩站」必紅。只拿 tabindex 不攔讓位不夠:Shift+Tab 從表外進到根節點時,讓位照樣把焦點交給捲動區
-//   (2026-12-08 第一版對照組因此單選無表頭控件那組沒紅)。
+//   (2026-12-08 第一版對照組因此單選無表頭控件那組沒紅)。單選兩組另外每按一次鍵之前把 RadioGroup 根設回 tabindex=0(Radix 的聚焦轉送仍掛著
+//   = BL-366 修前)→「表頭 / 走得出」必紅;這一條對照組只跑在單選兩組(多選沒有 RadioGroup,注入不到)。
 // 修前對照(實跑 2026-12-08,`--build=` 436bf038 + 夾具的建置):多選無表頭控件(最右欄到不了)、單選有表頭控件(最後一列到不了)、
 //   單選無表頭控件(兩個都到不了)、空表(捲動區不是停點)4 項紅;多選有表頭控件那組綠(表頭控件聚焦時捲過去、勾選框聚焦時捲到列)。
 const A5_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_select']
 const A5_COMBOS = [
   { label: '多選 × 表頭有可聚焦控件', cfg: { selectable: 'multi' } },
   { label: '多選 × 表頭沒有可聚焦控件', cfg: { selectable: 'multi', headerControls: false }, strip: true },
-  { label: '單選 × 表頭有可聚焦控件', cfg: { selectable: 'single' }, strip: true },
-  { label: '單選 × 表頭沒有可聚焦控件', cfg: { selectable: 'single', headerControls: false }, strip: true },
+  { label: '單選 × 表頭有可聚焦控件', cfg: { selectable: 'single' }, strip: true, rootTab: true },
+  { label: '單選 × 表頭沒有可聚焦控件', cfg: { selectable: 'single', headerControls: false }, strip: true, rootTab: true },
   { label: '多選空表 × 表頭沒有可聚焦控件、不限高', cfg: { selectable: 'multi', headerControls: false, rowCount: 0, maxHeight: undefined }, empty: true },
 ]
 const A5_MAX_PRESSES = 30
@@ -541,11 +543,14 @@ const a5Url = (cfg) => `${server.origin}/${STORY('first-line-matrix')}&tblcfg=${
   size: 'md', hug: false, editable: false, cols: A5_COLS, rows: 'single', rowCount: 8, maxHeight: 160, width: 600, ...cfg,
 }))}`
 /** 頁面端,每按一次鍵之前:Safari 語意 + 對照組的破法 */
-function a5Prepare({ strip, block }) {
+function a5Prepare({ strip, block, rootTab }) {
   const fx = document.querySelector('[data-first-line-fixture]')
   const root = fx?.querySelector('[data-data-table-outer]')
   const body = fx?.querySelector('[data-datatable-panel="center"]')
   if (strip && body) body.removeAttribute('tabindex')
+  // 對照組(BL-366 修前):RadioGroup 根回到 Radix 預設的 tabindex=0(React 給的 -1 不變,不會蓋回來)
+  const group = fx?.querySelector('[role="radiogroup"]')
+  if (rootTab && group) group.setAttribute('tabindex', '0')
   if (block && root && body && !window.__a5Blocked) {
     window.__a5Blocked = true
     window.addEventListener('focusin', (e) => { if (e.target === root) e.stopImmediatePropagation() }, true)
@@ -582,6 +587,7 @@ function a5State({ firstCol, lastCol }) {
   const where = a === root ? 'root' : a === body ? 'center' : a && a !== fx && fx.contains(a) ? 'other' : 'out'
   let path = '' // 元素身分(去重用):從夾具往下的子節點序號鏈
   for (let el = a; el && el !== fx && el.parentElement; el = el.parentElement) path = `${[...el.parentElement.children].indexOf(el)}.${path}`
+  const inHeader = where === 'other' && !!a.closest('[data-datatable-header-panel]')
   const desc = where === 'out' ? 'out'
     : `${a.tagName.toLowerCase()}${a.getAttribute('role') ? `[${a.getAttribute('role')}]` : ''}${a.getAttribute('aria-label') ? ` "${a.getAttribute('aria-label')}"` : ''}${where === 'root' ? '(根節點)' : where === 'center' ? '(捲動區)' : ''}`
   const b = body.getBoundingClientRect()
@@ -605,11 +611,13 @@ function a5State({ firstCol, lastCol }) {
   const lastColText = textRect(rows[0]?.querySelector(`[data-column-id="${lastCol}"]`))
   const lastRowText = textRect(rows.at(-1)?.querySelector(`[data-column-id="${firstCol}"]`))
   return {
-    where, desc, path,
+    where, desc, path, inHeader,
     x: !!lastColText && lastColText.l >= vis.l - 0.5 && lastColText.r <= vis.r + 0.5,
     y: !!lastRowText && lastRowText.t >= vis.t - 0.5 && lastRowText.btm <= vis.btm + 0.5,
     overflowX: body.scrollWidth - body.clientWidth, overflowY: body.scrollHeight - body.clientHeight,
     headerFocusable: root.querySelectorAll('[data-datatable-header-panel="center"] :is(a[href], button, input, [tabindex]:not([tabindex="-1"]))').length,
+    // 表頭(三區)此刻在 Tab 路上的控件數:BL-366 的「正向走得到表頭每一個控件」拿它當分母
+    headerTabbable: [...root.querySelectorAll('[data-datatable-header-panel] *')].filter((el) => el.tabIndex >= 0 && !el.disabled && !el.closest('[inert]') && el.getClientRects().length > 0).length,
     sel: [...fx.querySelectorAll('[role="checkbox"], [role="radio"]')].map((e) => e.getAttribute('aria-checked')).join(','),
     menu: !!document.querySelector('[role="menu"]'),
   }
@@ -618,7 +626,7 @@ async function runKeyboardReachLane(page) {
   const opts = { firstCol: A5_COLS[0], lastCol: A5_COLS.at(-1) }
   for (const combo of A5_COMBOS) {
     if (SELFTEST && !combo.strip && !combo.empty) continue // 這組修前就到得了(表頭控件聚焦時捲過去、勾選框聚焦時捲到列):拿掉停點也不紅,對照組不跑
-    const prep = { strip: SELFTEST && !!combo.strip, block: SELFTEST }
+    const prep = { strip: SELFTEST && !!combo.strip, block: SELFTEST, rootTab: SELFTEST && !!combo.rootTab }
     const load = async () => {
       try {
         await openStory(page, a5Url(combo.cfg), { waitFor: '[data-first-line-fixture] [data-datatable-panel="center"]', settleFrames: 10, notFound: server.notFound })
@@ -658,7 +666,13 @@ async function runKeyboardReachLane(page) {
     walks.f.seq.forEach((s, i) => { if (s.where === 'root' && walks.f.seq[i + 1]?.where === 'center') adj.push(`正向第 ${s.k}–${s.k + 1} 下`) })
     walks.b.seq.forEach((s, i) => { if (s.where === 'center' && walks.b.seq[i + 1]?.where === 'root') adj.push(`反向第 ${s.k}–${s.k + 1} 下`) })
     const trail = (w) => w.seq.map((s) => s.desc).join(' → ') + (w.looped ? ` …(按到 ${A5_MAX_PRESSES} 下還在表格裡)` : '')
-    if (walks.b.looped && !SELFTEST) console.log(`  ⓘ A5 ${combo.label}:反向 Shift+Tab 出不了表格(既有缺陷,不在本閘判定):${trail({ seq: walks.b.seq.slice(0, 8), looped: true })}`)
+    // 3. 正向走得到表頭每一個控件、反向走得出表格(BL-366;對照組只在有注入的單選兩組判)
+    if (!SELFTEST || combo.rootTab) {
+      const headerStops = new Set(walks.f.seq.filter((s) => s.inHeader).map((s) => s.path)).size
+      check(`A5 ${combo.label}:正向 Tab 走得到表頭每一個控件(${s0.headerTabbable} 個)、反向 Shift+Tab 走得出表格`,
+        headerStops === s0.headerTabbable && !walks.b.looped,
+        `正向走到表頭 ${headerStops} 站 / 應 ${s0.headerTabbable}${walks.b.looped ? `;反向按到 ${A5_MAX_PRESSES} 下還在表格裡` : ''} | 正向 ${trail(walks.f)} | 反向 ${trail({ seq: walks.b.seq.slice(0, 12), looped: walks.b.looped })}`)
+    }
     if (combo.empty) {
       const centerStop = walks.f.seq.some((s) => s.where === 'center')
       check(`A5 ${combo.label}:捲動區是停點、根節點與捲動區不成連續兩站`, adj.length === 0 && centerStop,
@@ -666,7 +680,7 @@ async function runKeyboardReachLane(page) {
       continue
     }
     if (!SELFTEST) check(`A5 ${combo.label}:根節點與捲動區不成連續兩站`, adj.length === 0, `${adj.join('、')} | 正向 ${trail(walks.f)} | 反向 ${trail(walks.b)}`)
-    // 3. 每一站(去重,取最少按鍵數)按方向鍵
+    // 4. 每一站(去重,取最少按鍵數)按方向鍵
     const reach = { x: [], y: [] }
     for (const s of [...walks.f.seq, ...walks.b.seq]) {
       if (s.sel !== s0.sel || s.menu) continue
@@ -730,5 +744,5 @@ if (instrumentFail) {
 }
 console.log(failCount
   ? `\n✗ ${failCount} 項未通過`
-  : `\n✓ ${SELFTEST ? '對照組:拿掉裁切 / 表頭偏 3px / 注入錯值 / 表頭改回 auto / 攔下轉發 / 表頭一律吞滾輪 / 拿掉捲動區停點 / 攔下根節點讓位時 H1–H3、T1–T3、A1–A5 如預期變紅(儀器有效)' : '表頭 / 表身兩種捲軸幾何下逐影格對齊;transform 祖先下版面量測不變;表頭不是捲動區、表頭上橫滑照樣捲;勾選表的捲動區鍵盤到得了,全通過'}`)
+  : `\n✓ ${SELFTEST ? '對照組:拿掉裁切 / 表頭偏 3px / 注入錯值 / 表頭改回 auto / 攔下轉發 / 表頭一律吞滾輪 / 拿掉捲動區停點 / 攔下根節點讓位 / RadioGroup 根改回停點時 H1–H3、T1–T3、A1–A5 如預期變紅(儀器有效)' : '表頭 / 表身兩種捲軸幾何下逐影格對齊;transform 祖先下版面量測不變;表頭不是捲動區、表頭上橫滑照樣捲;勾選表的捲動區鍵盤到得了、表頭控件走得到、Shift+Tab 走得出,全通過'}`)
 process.exit(failCount ? 1 : 0)
