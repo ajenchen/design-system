@@ -6,7 +6,7 @@ import { useId, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import {
   Mail, Bell, Settings, Star, ChevronRight, Globe, Lock,
-  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown,
+  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown, Search, SearchX,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -1923,6 +1923,96 @@ function MemberListPanel() {
   )
 }
 
+/** ConversationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋沒有結果」的寫法:SearchX + 說明怎麼回到全部)。 */
+function ConversationPanel() {
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const shown = CONVERSATIONS.filter((c) => !q || c.name.toLowerCase().includes(q) || c.preview.toLowerCase().includes(q))
+  return (
+    <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+      <Input
+        aria-label="搜尋對話"
+        placeholder="搜尋對話"
+        startIcon={Search}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
+      />
+      {shown.length === 0 ? (
+        <Empty icon={SearchX} title="找不到相符的對話" description="試試其他名字或關鍵字,或清除搜尋框看全部對話" />
+      ) : (
+      <ul aria-label="最近的對話" className="flex flex-col">
+        {shown.map((c) => (
+          // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
+          <li key={c.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+            <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
+            <ItemContent
+              className="flex-1"
+              label={c.name}
+              labelClassName="font-medium"
+              labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
+              labelLineEndContent={c.time}
+              description={c.preview}
+              descriptionWrap={false}
+              descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
+              // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 16(列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
+              rowPaddingEnd="1rem"
+            />
+          </li>
+        ))}
+      </ul>
+      )}
+    </div>
+  )
+}
+
+/** NotificationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋沒有結果」的寫法:SearchX + 說明怎麼回到全部)。 */
+function NotificationPanel() {
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const shown = NOTIFICATIONS.filter((n) => !q || n.name.toLowerCase().includes(q) || n.text.toLowerCase().includes(q))
+  return (
+    <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+      <Input
+        aria-label="搜尋通知"
+        placeholder="搜尋通知"
+        startIcon={Search}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
+      />
+      {shown.length === 0 ? (
+        <Empty icon={SearchX} title="找不到相符的通知" description="試試其他名字或關鍵字,或清除搜尋框看全部通知" />
+      ) : (
+      <ul aria-label="通知" className="flex flex-col">
+        {shown.map((n) => (
+          // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
+          <li key={n.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+            <ItemAvatar mode="block" src={avatarSrc(n.name, 64)} alt={n.name} />
+            <ItemContent
+              className="flex-1"
+              label={n.name}
+              labelClassName="font-medium"
+              labelLineEndContent={
+                <>
+                  <span>{n.time}</span>
+                  <DemoMenu items={[{ label: '標為已讀', done: `已將 ${n.name} 的通知標為已讀`, doneVariant: 'neutral' }, { label: '關閉這類通知', done: '已關閉這類通知', doneVariant: 'neutral' }]}>
+                    <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`${n.name} 的通知:更多操作`} />
+                  </DemoMenu>
+                </>
+              }
+              description={n.text}
+              // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 16(列給 0,由面板給)
+              rowPaddingEnd="1rem"
+            />
+          </li>
+        ))}
+      </ul>
+      )}
+    </div>
+  )
+}
+
 export const RowEndPositions = {
   name: '列後面的三個位置',
   render: () => (
@@ -1934,29 +2024,7 @@ export const RowEndPositions = {
         {/* 搜尋與名單放在同一個有框的面板(示意用的訊息欄),名單本身不另外包框(只框一份清單,看起來會像選單)。
             列照「頁面列表(以 slot 零件組)」:面板已留左右 → 列左右 0、頭像到文字 12;
             預覽是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法、頭像查表 40、名字 medium */}
-        <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-          <Input type="search" aria-label="搜尋對話" placeholder="搜尋對話" />
-          <ul aria-label="最近的對話" className="flex flex-col">
-            {CONVERSATIONS.map((c) => (
-              // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
-              <li key={c.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
-                <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
-                <ItemContent
-                  className="flex-1"
-                  label={c.name}
-                  labelClassName="font-medium"
-                  labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
-                  labelLineEndContent={c.time}
-                  description={c.preview}
-                  descriptionWrap={false}
-                  descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
-                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 16(列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
-                  rowPaddingEnd="1rem"
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ConversationPanel />
         <ExampleCaption>時間對名字那一行、未讀數對預覽那一行;頭像在兩行中間。沒有未讀的列,第二行行尾留空。</ExampleCaption>
       </TutorialRule>
 
@@ -1973,33 +2041,7 @@ export const RowEndPositions = {
         note={<>通知列表每一列都有時間,使用者會上下比較 → <strong>第一行行尾</strong>。每一列還要一顆「更多」:這種大頭像 + 說明的列,列尾會落在兩行之間,和時間高低不一 → 操作不放列尾,排在<strong>第一行行尾</strong>、時間的右邊,兩樣同一個高度。鈕是 24,不撐高那一行。</>}
       >
         {/* 面板同第一段(示意用的通知欄:搜尋與名單一個框);列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
-        <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-          <Input type="search" aria-label="搜尋通知" placeholder="搜尋通知" />
-          <ul aria-label="通知" className="flex flex-col">
-            {NOTIFICATIONS.map((n) => (
-              // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
-              <li key={n.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
-                <ItemAvatar mode="block" src={avatarSrc(n.name, 64)} alt={n.name} />
-                <ItemContent
-                  className="flex-1"
-                  label={n.name}
-                  labelClassName="font-medium"
-                  labelLineEndContent={
-                    <>
-                      <span>{n.time}</span>
-                      <DemoMenu items={[{ label: '標為已讀', done: `已將 ${n.name} 的通知標為已讀`, doneVariant: 'neutral' }, { label: '關閉這類通知', done: '已關閉這類通知', doneVariant: 'neutral' }]}>
-                        <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`${n.name} 的通知:更多操作`} />
-                      </DemoMenu>
-                    </>
-                  }
-                  description={n.text}
-                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 16(列給 0,由面板給)
-                  rowPaddingEnd="1rem"
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
+        <NotificationPanel />
         <ExampleCaption>時間和「更多」都對名字那一行;頭像在兩行中間。第二列的說明換成兩行,兩樣仍留在第一行。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
