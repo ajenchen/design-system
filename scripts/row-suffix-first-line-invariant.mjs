@@ -3,8 +3,10 @@
 /**
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:bd9c83c0fb5b
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:bd9c83c0fb5b
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:d3516bb0343e
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:34786e65ba38
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:49deab816f04
+ * @implements-reviewed 2026-12-10: 「列的右端後綴與內容的最小距離」加一段「列距不是 8 的列也一樣」(BL-371),實作段改寫成「右內距 − 列距」、使用處表加頁面列表列;
+ *   判定跟著改:水平段加頁面列表列(列距 gap-3)三則、A 在列給 0 時改量外面給留白的那一層、對照組 (f) 打回修前的預期值改成該列的列距(gap-2 的列照舊 8)
  * @implements-reviewed 2026-12-10: 這一段底下的「Avatar 尺寸選擇」改成六格表(「大頭像・閱讀」36 / 40 / 44,依字的種類查)、加「同一份選單 / 名單只用一種頭像」;本檔引用的「label + gap + description 文字塊的垂直中心」一字未改,大頭像照舊對文字塊中線、列尾跟著它,判定不用改
  * @implements-reviewed 2026-12-10: 同一段再改(核對必修 6 / 11):「列裡怎麼放頭像和圖示」改白話、`ItemAvatar size` 改成換一欄查表(`size="lg"`);對齊仍是「label + gap + description 文字塊的垂直中心」,判定不用改
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」 sha:a48e4a6a0b2b
@@ -438,10 +440,14 @@ const PAGE_SABOTAGE = [
 //   B = 後綴內容框左緣 − 內容最多能走到的右緣。內容右緣 = 後綴前一個兄弟元素的盒右緣(內容是 flex-1,盒右緣就是字最多能到的地方);
 //       沒有元素兄弟(群組標題是純文字)= 後綴盒左緣 − 列的 column-gap;絕對定位的列尾動作(Sidebar)= 列鈕內容框右緣(右內距讓出之後)。
 //   A = 列的內距框右緣 − 最右一個後綴的內容框右緣(= 列的右內距,實際量到的,不是讀變數)。
+//       列自己給 0、右邊的留白由外面的面板 / 對話框給時(頁面列表放在已經有左右留白的容器裡,item-anatomy.spec.md 頁面列表 padding-x),
+//       從列往上找第一個有右內距的祖先量 —— 使用者看到的右邊留白就是那一段。
 // 紅:|B − A| > 0.5(欄位:|B − 8| > 0.5)。修前:選單開關列 B 8 / A 12(R154-MENU 交接給的修前實量:選單寬 182、「自動翻譯訊息」到開關 8;
 // 本閘沒有在修前建置上跑過,修前的形狀由對照組 (f) 在頁面上重現)。修後實測:同一列 12、選單寬 186。
+// 頁面列表列(以 slot 零件組,列距 gap-3 = 12,2026-12-10 BL-371 加):修前在 0a4db65d 的建置上跑過 —— 不傳 rowPaddingEnd 的列 B 12 / A 16(標準)、
+// 12 / 24(寬鬆),全部紅;修後 16 / 16、24 / 24。
 // 對照組(--selftest):(e) 判定表;(f) 頁面上把每一顆右端後綴打回修前(補的內距歸零、Sidebar 列鈕讓出的量扣回 gap 8),欄位箭頭多推 4px
-//   → 每一處都必須紅,右端後綴量到的 B 必須回到 8、欄位必須是 12(證明每條量測路徑都活著)。
+//   → 每一處都必須紅,右端後綴量到的 B 必須回到該列的列距(gap-2 的列 8、頁面列表 12)、欄位必須是 12(證明每條量測路徑都活著)。
 const H_TOL = 0.5
 const FIELD_GAP = 8 // 欄位控件值 → 箭頭 = field-wrapper 的 gap-2(不走這條規則)
 const H_TARGETS = [
@@ -453,6 +459,11 @@ const H_TARGETS = [
   { id: 'design-system-components-fileitem-展示--rich', min: { 'fileitem-suffix': 1 }, waitFor: ['[class*="group/row"]'] },
   { id: 'design-system-components-alert-展示--corner-action-group', min: { 'notice-suffix-h': 1 }, waitFor: ['[data-dismiss]'] },
   { id: 'design-system-components-select-展示--modes', min: { 'field-chevron': 1 }, waitFor: ['svg.lucide-chevron-down'] },
+  // 頁面列表列(以 slot 零件組;列距 gap-3 = 12,不是 8 —— BL-371):「列後面的三個位置」第二段成員名單(列給 0、面板給 loose)、
+  // 分享名單(列給 0、對話框主體給 loose;test-only 的開啟狀態,對話框渲染在 #storybook-root 外)、「圖示色彩 + 消費元件預設」的 ListItem 模擬(列自己 px-4)
+  { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-row-end': 4 }, scope: 'ul[aria-label="專案成員"]', waitFor: ['ul[aria-label="專案成員"] [data-collection-remove]'] },
+  { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', min: { 'list-row-end': 4 }, scope: '[role="dialog"]', waitFor: ['[role="dialog"] [data-member-role]'] },
+  { id: 'design-system-patterns-item-anatomy--icon-colors-and-presets', min: { 'list-row-end': 2 }, waitFor: ['span[data-item-slot="row-end"]'] },
 ]
 const H_KIND_NAME = {
   'menu-row-end': '選單列尾開關(MenuItem 後綴)',
@@ -464,13 +475,14 @@ const H_KIND_NAME = {
   'fileitem-suffix': 'FileItem 列尾',
   'notice-suffix-h': 'Alert 右側操作區',
   'field-chevron': '欄位控件值 → 下拉箭頭(應維持 8)',
+  'list-row-end': '頁面列表列尾(列距 12)',
 }
 
 /** 頁面端:量每一顆右端後綴的 A / B。sabotage:'revert' = 量 A 之後把後綴打回修前再量 B(對照組 f)。
  *  `list: true` = 只回每一列要滑過的那一點(不量);`only: { kind, index }` = 只量那一列(呼叫端先滑過它)。
  *  為什麼要先滑過(2026-12-03,BL-221):滑過才出現的列尾後綴收起時不佔位(寬 0),規則「後綴與內容的最小距離 = 列右內距」
  *  說的是後綴**出現時**的距離 —— 使用者看得到它的那一刻;收起時量到的是被裁掉的那一顆(「後綴沒有寬度」)。 */
-function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = null }) {
+function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = null, scope = null }) {
   const out = []
   const errors = []
   const r2 = (n) => Math.round(n * 100) / 100
@@ -481,6 +493,11 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
   }
   const flow = (S) => () => (S.previousElementSibling ? S.previousElementSibling.getBoundingClientRect().right : S.getBoundingClientRect().left - px(S.parentElement, 'columnGap'))
   const abs = (btn) => () => contentBox(btn).right
+  // 列給 0、右邊的留白由外面給:從列往上找第一個有右內距的元素(找不到 = null,記成儀器失效)
+  const paddedAncestor = (el) => {
+    for (let e = el, i = 0; e && i < 8; e = e.parentElement, i++) if (px(e, 'paddingRight') > 0) return e
+    return null
+  }
   const OPEN_MENU = '[role="menu"][data-state="open"]'
   const SUFFIX_BOX = '[class*="ml-auto"][class*="h-[1lh]"]'
   const FIND = {
@@ -507,6 +524,9 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
       .map((S) => ({ S, row: S.parentElement, contentRight: flow(S) })),
     'field-chevron': () => [...new Set([...document.querySelectorAll('svg.lucide-chevron-down')].map((s) => s.closest(SUFFIX_BOX)).filter((S) => S && S.previousElementSibling))]
       .map((S) => ({ S, row: S.parentElement, contentRight: flow(S), field: true })),
+    // 頁面列表列(以 slot 零件組,BL-371):列尾 = 列的直屬子項 ItemSuffix(span[data-item-slot="row-end"];MenuItem 自有的後綴容器是 div,不在這一種)
+    'list-row-end': () => [...document.querySelectorAll(`${scope ? `${scope} ` : ''}span[data-item-slot="row-end"]`)]
+      .map((S) => ({ S, row: S.parentElement, edge: paddedAncestor(S.parentElement), contentRight: flow(S) })),
   }
   const points = []
   for (const kind of kinds.filter((k) => k !== 'menu-longest')) {
@@ -515,6 +535,7 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
       index++
       if (only && (only.kind !== kind || only.index !== index)) continue
       if (!o.row || (o.btn === null)) { errors.push(`${kind}:找不到列 / 列鈕`); continue }
+      if (o.edge === null) { errors.push(`${kind}:列和它外面 8 層都沒有右內距(找不到右邊的留白)`); continue }
       if (list) {
         // 滑過的點:列左緣往內 4px、垂直置中(落在列的內容上,不落在後綴上)
         const rr = o.row.getBoundingClientRect()
@@ -522,7 +543,10 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
         continue
       }
       const last = o.last ?? o.S
-      const A = r2(o.row.getBoundingClientRect().right - px(o.row, 'borderRightWidth') - contentBox(last).right)
+      const edge = o.edge ?? o.row
+      const A = r2(edge.getBoundingClientRect().right - px(edge, 'borderRightWidth') - contentBox(last).right)
+      // 對照組 (f) 打回修前之後 B 該回到的值:欄位 8 + 4;Sidebar 列鈕讓出的量扣回 gap 8;其餘 = 後綴所在那一列的列距(補的內距歸零,只剩列的 gap)
+      const revertTo = o.field ? fieldGap + 4 : o.btn ? 8 : r2(px(o.S.parentElement, 'columnGap'))
       if (sabotage === 'revert') {
         // 打回修前:右端後綴補的內距歸零(與內容只剩列的 gap 8);絕對定位的列尾動作,列鈕讓出的量扣回 gap 8;欄位箭頭多推 4px
         if (o.field) o.S.style.setProperty('padding-inline-start', '4px', 'important')
@@ -536,7 +560,7 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
       }
       const B = r2(contentBox(o.S).left - o.contentRight())
       if (!(contentBox(o.S).right > contentBox(o.S).left)) { errors.push(`${kind}:後綴沒有寬度`); continue }
-      out.push({ kind, A: o.field ? fieldGap : A, B, field: !!o.field, text: (o.row.textContent || '').trim().slice(0, 14) })
+      out.push({ kind, A: o.field ? fieldGap : A, B, revertTo, field: !!o.field, text: (o.row.textContent || '').trim().slice(0, 14) })
     }
   }
   if (list) return { points, errors, density: document.documentElement.dataset.density ?? null }
@@ -592,6 +616,10 @@ const H_JUDGE_TABLE = [
   ['欄位值 → 箭頭 8', { B: 8, A: 12, field: true }, true],
   ['欄位誤套右端後綴規則(12)', { B: 12, A: 12, field: true }, false],
   ['抓錯列(右內距 0)', { B: 0, A: 0 }, false],
+  // 頁面列表列(列距 gap-3 = 12、右內距 16;BL-371 修前在 0a4db65d 建置上量到的兩種寫法)
+  ['頁面列表列:不傳 rowPaddingEnd,只有列距 12', { B: 12, A: 16 }, false],
+  ['頁面列表列:傳 rowPaddingEnd="1rem"、補的是「右內距 − 8」→ 20', { B: 20, A: 16 }, false],
+  ['頁面列表列:補「右內距 − 列距」→ 16', { B: 16, A: 16 }, true],
 ]
 
 async function runHorizontal(page, sv, sabotage) {
@@ -609,7 +637,7 @@ async function runHorizontal(page, sv, sabotage) {
         waitForArg: t.waitFor,
         beforeSettle: t.openMenu ? async (p) => { await openMenu(p, t.openMenu, t.id) } : null,
         probe: measureHorizontal,
-        probeArg: { kinds, sabotage, fieldGap: FIELD_GAP, list: true },
+        probeArg: { kinds, sabotage, fieldGap: FIELD_GAP, list: true, scope: t.scope ?? null },
       })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -621,7 +649,7 @@ async function runHorizontal(page, sv, sabotage) {
     for (const pt of res.probe.points) {
       await page.mouse.move(pt.x, pt.y)
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-      const one = await page.evaluate(measureHorizontal, { kinds: [pt.kind], sabotage, fieldGap: FIELD_GAP, only: { kind: pt.kind, index: pt.index } })
+      const one = await page.evaluate(measureHorizontal, { kinds: [pt.kind], sabotage, fieldGap: FIELD_GAP, only: { kind: pt.kind, index: pt.index }, scope: t.scope ?? null })
       m.out.push(...one.out)
       m.errors.push(...one.errors)
     }
@@ -1182,16 +1210,17 @@ if (SELFTEST) {
         + `不符的:${off.slice(0, 8).map(({ r, moved }) => `${r.label}(${r.why}${moved === null ? '' : `,位移 ${moved}`})`).join(' / ')}`)
     }
   }
-  // 水平段:前提 = 未破壞的頁面全綠;對照組 (f) 打回修前 → 每一處都紅,右端後綴 B 回到 8、欄位 B = 12(± 0.5)
+  // 水平段:前提 = 未破壞的頁面全綠;對照組 (f) 打回修前 → 每一處都紅,右端後綴 B 回到該列的列距(gap-2 的列 8、頁面列表 12)、欄位 B = 12(± 0.5)
   const hBaseBad = hBase.rows.filter((r) => !r.ok)
   if (hBaseBad.length) problems.push(`前提不成立(水平段):未破壞的頁面就有 ${hBaseBad.length} 處不符(${hBaseBad[0].label}:${hBaseBad[0].why})`)
   const hRun = await runHorizontal(page, sv, 'revert')
   if (hRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 f):\n  ${hRun.instrument.join('\n  ')}`); await finish(1) }
   // 選單被最小寬撐住時(Linux 字窄),最長那一列的字尾 → 開關被最小寬拉開,打回修前也量不到 8 —— 這一格的紅由判定表的「被最小寬撐住、8 < 12」那一列證明,不在頁面對照組裡要求
   const hExempt = (r) => r.kind === 'menu-longest' && r.menuAtMinWidth
-  const hOff = hRun.rows.filter((r) => !hExempt(r) && (r.ok || Math.abs(r.B - (r.field ? FIELD_GAP + 4 : 8)) > H_TOL))
+  const hOff = hRun.rows.filter((r) => !hExempt(r) && (r.ok || Math.abs(r.B - r.revertTo) > H_TOL))
   if (hRun.rows.length === hBase.rows.length && hRun.rows.length > 0 && hOff.length === 0) {
-    console.log(`✓ 對照組 (f)「右端後綴打回修前(補的內距歸零 / 列鈕讓出扣回 gap 8)、欄位箭頭多推 4px」→ ${hRun.rows.length} / ${hRun.rows.length} 處紅(例:${hRun.rows[0].label}:${hRun.rows[0].why})`)
+    const hList = hRun.rows.find((r) => r.kind === 'list-row-end')
+    console.log(`✓ 對照組 (f)「右端後綴打回修前(補的內距歸零 / 列鈕讓出扣回 gap 8)、欄位箭頭多推 4px」→ ${hRun.rows.length} / ${hRun.rows.length} 處紅(例:${hRun.rows[0].label}:${hRun.rows[0].why}${hList ? `;${hList.label}:${hList.why}` : ''})`)
   } else {
     problems.push(`對照組 (f) 沒有讓每一處都紅在預期值(${hRun.rows.length} 處,基準 ${hBase.rows.length})—— 量具無效;不符的:${hOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
