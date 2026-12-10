@@ -296,10 +296,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     treeNavigation.onlyIn(/^node scripts\/composition-fidelity-visual-diff\.mjs --selftest$/, 'b')
     treeNavigation.onlyIn(/^node scripts\/composition-fidelity-visual-diff\.mjs \\$/, 'b')
     // 2026-12-10(BL-046,0.1.0-beta.162 合回點 2):verify-browser-focus-inputs(CI 48469919164 瀏覽器閘那一步跑到第 17 支撞 25 分上限被取消)拆三格,
-    // 切法照本機逐支計時(記在 ci.yml 該 job 檔頭):a 焦點指示 / 拖曳 / DatePicker 兩支、b LinkInput 兩支 + Textarea + 共用承擔者焦點、c 選單 / 滑過後綴 / 殼層等十一支。
+    // 切法照第一次讀回 CI 48482228311 的逐支秒數(記在 ci.yml 該 job 檔頭):a 拖曳 + DatePicker 打字開啟(CI 788 秒那一支)、b 焦點指示 + 區間預覽 + LinkInput 兩支 + Textarea + 共用承擔者焦點、c 選單 / 滑過後綴 / 殼層等十一支。
     const focusInputs = splitJob('verify-browser-focus-inputs', ['a', 'b', 'c'])
-    for (const alias of ['focus-indicator-invariants', 'drag-runtime', 'datepicker-typeable-open', 'datepicker-range-preview']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
-    for (const alias of ['link-input-clear', 'link-input-error-text', 'textarea-fill-height', 'shared-carrier-focus']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    for (const alias of ['drag-runtime', 'datepicker-typeable-open']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    for (const alias of ['focus-indicator-invariants', 'datepicker-range-preview', 'link-input-clear', 'link-input-error-text', 'textarea-fill-height', 'shared-carrier-focus']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     for (const alias of ['scroll-area-tab-stop', 'inline-edit-empty-delegated', 'context-menu', 'hover-reveal-open-menu', 'hover-reveal-no-reserve', 'pointer-focus-ring', 'app-shell-first-mount-width', 'board-scroll-edge', 'tabs-reorder', 'agent-message-overflow', 'app-shell-aside-footer']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
     // 三個 job 拆完不得留下不帶 if 的閘步驟(只有 Chromium 安裝與準備步驟兩格共用):帶 run 又沒有 if 的步驟只准是準備 / 安裝
     for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter', 'verify-browser-tree-navigation', 'verify-browser-focus-inputs']) {

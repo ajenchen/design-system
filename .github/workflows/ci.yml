@@ -2288,13 +2288,13 @@ jobs:
     # 本 job = 原步驟後半七支,8a508469 那次 CI 逐支合計 558 秒(焦點指示 111 / 拖曳執行期 45 / DatePicker 打字開啟 39 / 區間預覽 115 /
     # LinkInput 清除 94 / 錯誤說明與字數計數 117 / 共用承擔者焦點 37),加準備約 2.5 分,估約 12 分。
     # 2026-12-10(0.1.0-beta.162 合回點 2,BL-046):CI 48469919164(head 0a4db65d)瀏覽器閘那一步 04:22:23 → 04:45:54 跑到 link-input-error-text 時撞 25 分上限被取消
-    #(上一次綠 = CI 48395683119 head d35379dd,整個 job 18 分);這一步已長到 19 支,合回的 dptype 讓 datepicker-typeable-open 改跑 --selftest、多量日期加時間那一格。
-    # 照 G10 / BL-046 拆平行、不調高上限 → 三格 matrix(part a / b / c)。本機逐支計時(2026-12-10 同一台機器,秒):
-    #   a 焦點指示 121 / 拖曳執行期 25 / DatePicker 打字開啟 101 / 區間預覽 51 = 298;
-    #   b LinkInput 清除 29 / 錯誤說明與字數計數 163 / Textarea fill 9 / 共用承擔者焦點 6 = 207;
-    #   c 捲動區停點 7 / InlineEdit 空值 3 / 右鍵選單 45 / 滑過列尾選單開著 4 / 滑過後綴不佔位 44 / 點擊不畫框 85 / 首次掛上 3 / 看板捲動 8 / 分頁拖曳 9 /
-    #     訊息溢出 7 / Aside 底部 2 = 217(右鍵選單與滑過後綴兩支放這一格:合回中的 stylemerge / hoverhit 會把這兩支加長)。
-    # CI 倍數用這次讀回估:取消前跑完的 16 支 CI 約 1,400 秒、本機 549 秒,約 2.5 倍 → 每格估 9–13 分 + 準備約 2.5 分;第一次讀回後把實測補在這裡。
+    #(上一次綠 = CI 48395683119 head d35379dd,整個 job 18 分);這一步已長到 19 支,合回的 dptype 讓 datepicker-typeable-open 改跑 --selftest(4 組對照 × 兩格,
+    # 每一流程開一個新瀏覽器,共 40 次)。照 G10 / BL-046 拆平行、不調高上限 → 三格 matrix(part a / b / c)。
+    # 第一次讀回 CI 48482228311(head 1f81accd,原本照本機計時切)逐支 CI 秒數:焦點指示 120 / 拖曳執行期 15 / DatePicker 打字開啟 788(本機 101)/ 區間預覽 82 /
+    # LinkInput 清除 62 / 錯誤說明與字數計數 164 / Textarea fill 40 / 共用承擔者焦點 36 / 捲動區停點 36 / InlineEdit 空值 32 / 右鍵選單 41 / 滑過列尾選單開著 33 /
+    # 滑過後綴不佔位 132 / 點擊不畫框 145 / 首次掛上 33 / 看板捲動 9 / 分頁拖曳 38 / 訊息溢出 38 / Aside 底部 5;準備(簽出到 Chromium)約 2 分。
+    # 那一次 a 格 18.9 分(75%),照 CI 秒數重切:a 拖曳 + DatePicker 打字開啟 = 803 秒(估 15.4 分,62%);b 焦點指示 + 區間預覽 + LinkInput 兩支 + Textarea +
+    # 共用承擔者 = 504 秒(估 10.5 分);c 其餘十一支 = 539 秒(估 11 分;右鍵選單與滑過後綴兩支在這一格,合回中的 stylemerge / hoverhit 會把這兩支加長)。
     name: Verify browser(focus, drag, date picker and link input gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -2335,8 +2335,14 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/ci-install-cjk-font.mjs
 
-      - name: Focus, drag and date picker invariants (browser)
+      - name: Drag runtime and DatePicker typeable-open invariants (browser)
         if: matrix.part == 'a'
+        run: |
+          npm run test:drag-runtime
+          npm run test:datepicker-typeable-open
+
+      - name: Focus indicator, date range preview, LinkInput, text field and shared-carrier focus invariants (browser)
+        if: matrix.part == 'b'
         run: |
           # 焦點幾何/指示/拖曳執行期/DatePicker 開啟行為/共用承擔者 —— 這幾支都要真瀏覽器,
           # 併在這一步是因為 storybook 與 chromium 已經備好,不必再裝一次。
@@ -2345,15 +2351,9 @@ jobs:
           # 而 infra/governance/test/ci-workflow-scope.test.mjs 把這個 15 分鐘釘成不變式。
           # 它們搬到 focus-deep-gates.yml(排程 + 手動),對應 AGENTS.md 的 Tier 3 週期性 deep audit。
           npm run test:focus-indicator-invariants
-          npm run test:drag-runtime
-          npm run test:datepicker-typeable-open
           # DatePicker.Range 停留預覽框(2026-09-23 user 拍板):逐格量 td::after 的 1.5px 邊、兩端半圓、停留日無單格圈、
           # 鍵盤焦點同樣預覽、showTime 同一套;--selftest 把框的邊寬歸零證明會紅。SSOT date-picker.spec.md「區間預覽」。
           npm run test:datepicker-range-preview
-
-      - name: LinkInput, text field and shared-carrier focus invariants (browser)
-        if: matrix.part == 'b'
-        run: |
           # LinkInput 可清除(2026-11-21 LINK-CLEAR,user 2026-11-19 拍板提案 A;link-input.spec.md「可清除(clearable)」):× 只在打字狀態有字時出現、
           # 按 × 清草稿留在輸入框(不退出編輯)、照既有規則結算、Esc 還原、按 × 與開始打字當下使用端給的錯跟著消失(按 × 送出 input 事件);
           # --selftest 造回舊寫法(焦點移到 × 算離開 / 按 × 焦點被搬走 / 按 × 不送 input 事件)必紅。

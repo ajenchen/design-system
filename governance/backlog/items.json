@@ -1825,7 +1825,9 @@
         "0.1.0-beta.161 release:status(e052aa75):main 最新一輪(run 47612195089)5 個 job 用到 timeout-minutes 的 80% 以上,近幾輪趨勢共 18(e052aa75 首次讀)→ 22(同日重讀)個 job 曾逼近或照斜率 10 輪內碰到上限;讀數隨 main 新的一輪變動;161 已拆的(trig2a 分片、nightly 預算 / 分片)合併後先讀回 main 一輪",
         "PR CI 第 12 輪 run 47778372805(4fcdc589)jobs API 讀回 started / completed:escape and focus contract control group 0–5/6 = 16.9 / 16.2 / 12.4 / 13.3 / 15.9 / 12.4 分(上限 25);TreeView keyboard + step navigation + toast placement (a)(b) = 6.7 / 8.3 分(上限 15);searchable field keys + tag overflow room (a)(b)(c) = 13.2 / 11.3 / 9.9 分(上限 25);overlay footer gutter (a)(b) = 7.3 / 8.3 分(上限 15);全部 success,最高 68%",
         "0.1.0-beta.161 收尾 release:status(HEAD feae0836):protected main 最新一輪 CI 有 18 個 job 逼近或會碰到 timeout(例 escape 對照組 (0/4)、TreeView 鍵盤 + 步驟導覽 + Toast、searchable field keys);鍵依 main 而定,161 合併前不變",
-        "2026-12-08 0.1.0-beta.162 BL-348:防線健康 ci-headroom 的鍵不再帶 job 數(原 defense-health/ci-headroom/22、/18 兩條併成上面一條 defense-health/ci-headroom);數字照樣印在 detail"
+        "2026-12-08 0.1.0-beta.162 BL-348:防線健康 ci-headroom 的鍵不再帶 job 數(原 defense-health/ci-headroom/22、/18 兩條併成上面一條 defense-health/ci-headroom);數字照樣印在 detail",
+        "2026-12-10 合回點 2:CI 48469919164 的 verify-browser-focus-inputs 撞 25 分上限被取消,照本項拆成三格 matrix(part a / b / c,ci.yml 該 job 檔頭記逐支 CI 秒數),CI 48482228311 三格全綠(a 18.9 分 → 依 CI 秒數重切,估 15.4 分)。之後 release:status 零捕獲退場候選 0 → 4 個:這三格(job 名加了 (a) / (b) / (c),最近 50 次 PR CI 的擋下紀錄是記在舊名底下,新名還沒有歷史,不等於量到它沒擋過東西)與「CI scope(依改動選 job)」(選 job 的那一步,不跑產品判定)。退不退場照 release:status 交 /knowledge-prune 判;下一條是 release:status 要的鍵",
+        "defense-health/zero-catch"
       ]
     },
     {
