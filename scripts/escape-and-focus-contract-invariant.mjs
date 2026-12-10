@@ -177,9 +177,9 @@
  */
 import {
   INSTRUMENT_FAIL_MARKER,
-  SELFTEST_STALE_MARKER,
   launchBrowserOrSkip,
 } from './lib/launch-browser.mjs'
+import { SELFTEST_STALE_MARKER } from './lib/selftest-stale-marker.mjs'
 import {
   InstrumentError,
   POINTERDOWN_OUTSIDE_ENV,

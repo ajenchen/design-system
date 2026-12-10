@@ -57,7 +57,7 @@ import { build } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SELFTEST_STALE_MARKER } from './lib/browser-gate-markers.mjs'
+import { SELFTEST_STALE_MARKER } from './lib/selftest-stale-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DIR = 'packages/design-system/src/components/DatePicker'

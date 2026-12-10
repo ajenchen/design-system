@@ -39,7 +39,8 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PNG } from 'pngjs'
-import { INSTRUMENT_FAIL_MARKER, SELFTEST_STALE_MARKER, launchBrowserOrSkip, parkPointer } from './lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer } from './lib/launch-browser.mjs'
+import { SELFTEST_STALE_MARKER } from './lib/selftest-stale-marker.mjs'
 import {
   InstrumentError,
   REPO_ROOT,

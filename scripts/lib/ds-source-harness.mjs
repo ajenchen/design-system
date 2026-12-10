@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { compile } from 'tailwindcss'
 import { settleAfterInteraction, waitForFocusStable } from './launch-browser.mjs'
-import { SELFTEST_STALE_MARKER } from './browser-gate-markers.mjs'
+import { SELFTEST_STALE_MARKER } from './selftest-stale-marker.mjs'
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 

@@ -1325,7 +1325,8 @@ function evaluateExpression(text, context) {
 // BL-403:ci-instrument-rerun 只認 SELFTEST-STALE 這個字;字要真的出現在「突變錨點對不上」的那一行,判表才有意義(兩端同一個常數)
 const SELFTEST_STALE_PRODUCER = /(突變錨點命中|要改的片段|找不到 function)/u
 test('SELFTEST-STALE:突變錨點對不上的每一個出處都帶這個標記(rerun 據此不重跑;家族全掃 + 共用 replaceOnce 實丟一次)', async () => {
-  const { SELFTEST_STALE_MARKER, INSTRUMENT_FAIL_MARKER } = await import('../../../scripts/lib/browser-gate-markers.mjs')
+  const { SELFTEST_STALE_MARKER } = await import('../../../scripts/lib/selftest-stale-marker.mjs')
+  const { INSTRUMENT_FAIL_MARKER } = await import('../../../scripts/lib/browser-gate-markers.mjs')
   assert.equal(SELFTEST_STALE_MARKER, 'SELFTEST-STALE', 'ci-instrument-rerun.yml 的 awk 寫死 /SELFTEST-STALE/,常數改了兩邊要一起改')
   assert.ok(readFileSync(join(ROOT, '.github/workflows/ci-instrument-rerun.yml'), 'utf8').includes(`/${SELFTEST_STALE_MARKER}/`), 'rerun 判表要認這個常數的值')
   assert.ok(!SELFTEST_STALE_MARKER.includes(INSTRUMENT_FAIL_MARKER) && !INSTRUMENT_FAIL_MARKER.includes(SELFTEST_STALE_MARKER), '兩個標記不得互相包含(awk 分別比對)')
