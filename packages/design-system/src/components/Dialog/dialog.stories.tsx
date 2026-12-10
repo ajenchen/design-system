@@ -439,7 +439,7 @@ function TagPickerDialog() {
 function ListBodyDialogs({ membersOpen = false }: { membersOpen?: boolean }) {
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] items-start">
-      {/* 大 item:avatar 40 + title + description(對齊 user 期望 + Material M3 + FileItem rich) */}
+      {/* 大 item:頭像 32 + title + description(頭像大小照 item-anatomy.spec.md「Avatar 尺寸選擇」快速找 md;對齊 user 期望 + Material M3 + FileItem rich) */}
       <Dialog defaultOpen={membersOpen}>
         <DialogTrigger asChild>
           <Button variant="tertiary">查看成員</Button>
@@ -488,7 +488,7 @@ export const ListBody = {
   // 三則都是按了才開(D2 甲:不要一進頁就開著)
   parameters: {
     docs: {
-      description: { story: '三種清單密度:「查看成員」= 大列(頭像 40 + 名稱 + 說明);「通知設定」= 中列(標題 + 說明 + 右側開關,在對話框裡直接設定);「選擇標籤」= 小列(純文字,走選單列,勾選後按「套用」)。' },
+      description: { story: '三種清單密度:「查看成員」= 大列(頭像 32 + 名稱 + 說明);「通知設定」= 中列(標題 + 說明 + 右側開關,在對話框裡直接設定);「選擇標籤」= 小列(純文字,走選單列,勾選後按「套用」)。' },
     },
   },
   render: () => <ListBodyDialogs />,
