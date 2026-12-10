@@ -654,7 +654,7 @@ export const CellErrorsImportPreview: Story = {
 
 // 自動行高 × 縮圖(data-table.spec.md「四、行高模式」):3C 零售品牌的商品影片庫 —— 縮圖比一行字高很多,列照公式自然長高
 // (縮圖那一格 = 縮圖高 + 同一組上下內距),不用自己設列高。2026-12-10 起不傳 standardRowHeight(原本 56),user 同日逐字
-// 「我覺得自訂列高感覺不用有範例？畢竟我們建議的是用我們公式自動算出的？所以其實直接讓 table row按照我們的公式自然長就好？」;
+// 「…我覺得自訂列高感覺不用有範例？畢竟我們建議的是用我們公式自動算出的？所以其實直接讓 table row按照我們的公司自然長就好？」(「公司」為原文,指「公式」);
 // 參數本身保留(規格「四、行高模式」模型段),量測在 test-only 夾具 _first-line-fixture.tsx(data-table-invariants I50–I52)。
 // 縮圖很高、每一列內容從同一條線開始比較好讀,所以寫 verticalAlign="top"(這張表沒有擋因,不寫會整列置中)。
 // 縮圖 = AspectRatio 16:9 + 示範照片(寫法同 AspectRatio/aspect-ratio.stories.tsx「4/3 產品照片」;不放手刻灰底佔位 —— story-rules「禁止佔位符」)。
