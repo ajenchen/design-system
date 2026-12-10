@@ -668,7 +668,7 @@ const VIDEO_ASSETS: VideoAsset[] = [
 export const RowHeightStandardThumbnails: Story = {
   name: '自動行高 × 自訂標準列高:影片素材庫',
   parameters: {
-    docs: { description: { story: '`standardRowHeight` 調的是「一行的列有多高」(這裡 56;寬鬆密度自動 +8):內距、第一行的位置、表頭都照它重算,內容多的列照樣往下長。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`(這張表沒有可編輯欄、換行欄,不寫會整列置中)。產品自組的「+ 新增」列要同高時用 `dataTableStandardRowHeight(size, 56)`。' } },
+    docs: { description: { story: '`standardRowHeight` 調的是「一行的列有多高」(這裡 56;寬鬆密度自動 +8):資料列的內距、第一行的位置照它重算,內容多的列照樣往下長;表頭不跟,高度 = `size` 那一檔(這裡 md;想讓整張表含表頭變矮用 `size="sm"`)。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`(這張表沒有可編輯欄、換行欄,不寫會整列置中)。產品自組的「+ 新增」列要同高時用 `dataTableStandardRowHeight(size, 56)`。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<VideoAsset>[] = [

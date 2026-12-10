@@ -1870,6 +1870,16 @@
       "key": "stories|design-system-components-appshell-展示--primary-header",
       "change": "漂移包 6 L-39(f077c5b5)",
       "reason": "【漂移包 6 L-39】f077c5b5(合回 df59bcd5 wip/drift6,合回訊息寫「畫面不變」)AccountMenu 觸發鈕不再寫 size-6、改讀 CHROME_HEADER_AVATAR_PX(chrome-header-avatar.ts:9 = 24)寫成 inline style(account-menu.tsx:149–150)。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):閘計 元素 502、幾何 0、class 1、style 1、像素 0;class 1 = 觸發鈕 class 少了 size-6,style 1 = 同一顆多了 width: 24px; height: 24px;位置大小兩邊都是 1400,11.5 24×24,其他元素逐一相同"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "0.1.0-beta.162 表頭不跟標準列高",
+      "reason": "【表頭不跟標準列高】傳了 standardRowHeight={56} 的這張表,表頭列高改回 md 那一檔(data-table.tsx headerRowHeight、data-table.css「表頭格的上下內距」;data-table.spec.md「四、行高模式」);資料列不變。實量(94439a2f 建置 → 本 commit 建置,同一台機器):表頭列 56 → 40、表頭格 54 → 38、上下內距 16.5 → 8.5,資料列 87 與內距 16.5 不變;閘計 元素 276、幾何 166(表格高 438 → 422,表頭以下整張上移 16)、class 0(表頭列 class 由寫法替換對上)、style 0、像素 78129(範圍 16,26,1039,421)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "0.1.0-beta.162 表頭不跟標準列高",
+      "reason": "【表頭不跟標準列高】傳了 standardRowHeight={56} 的這張表,表頭列高改回 md 那一檔(data-table.tsx headerRowHeight、data-table.css「表頭格的上下內距」;data-table.spec.md「四、行高模式」);資料列不變。寬鬆密度實量(同上兩份建置,hdr 量具):表頭列 64 → 48、表頭格 62 → 46、上下內距 20.5 → 12.5,資料列 95 與內距 20.5 不變(= 同頁沒傳 x 的 md 表寬鬆密度表頭 48 / 46 / 12.5)"
     }
   ],
   "rewrites": [
@@ -1935,6 +1945,13 @@
       "replacement": "h-[calc($2)]",
       "change": "0.1.0-beta.162 BL-367 MenuItem 大前綴對齊盒改讀同一份公式變數",
       "reason": "【BL-367】ce051000(合回 2e7f389e)把 itemPrefixAlignVariants 的 block-sm / block-md / block-lg 由直接寫 h-[calc(1lh+說明間距+說明字級*1.3)] 改成先設 PREFIX_BLOCK_FORMULA 的變數、再 h-[var(--item-prefix-block-scanning[-lg])](item-anatomy.tsx:313–316;MenuItem 在 menu-item.tsx:331 用),公式逐字相同、只改成住一處。比 class 前把候選的「變數 + h-[var(…)]」換回原本的 h-[calc(同一條公式)]。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):套完前兩條還剩 12 則 edit 夾具(t_person / t_multiperson × sm / md / lg × fixed / hug,人員下拉選單的大頭像列)各 class 差 4 處、幾何 0、style 0、像素 0,逐處都是這個改寫;套這一條後 12 則全部相同"
+    },
+    {
+      "attr": "class",
+      "pattern": "h-\\[var\\(--table-row-(sm|md|lg)\\)\\]",
+      "replacement": "h-[var(--table-standard-row,var(--table-row-$1))]",
+      "change": "0.1.0-beta.162 表頭不跟標準列高",
+      "reason": "表頭列的高改讀尺寸檔(data-table.tsx headerRowHeight = h-[var(--table-row-{size})]),不再讀 --table-standard-row;沒傳 standardRowHeight 的表兩者同值、畫面不變。傳了的表(影片素材庫)另列在 entries"
     }
   ]
 }
