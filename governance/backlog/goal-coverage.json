@@ -105,7 +105,7 @@
     { "id": "G-14", "block": "self-improve", "plain": "每包實作用哪個模型,帳上有了;核對那一輪是哪個模型做的,帳上讀不到", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-15", "block": "sustainable", "plain": "39 份例外名單的到期日是同一天,到時會一起卡住發版", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-16", "block": "sustainable", "plain": "腳本 734 支平放一層(這一版又多 14 支)", "backlog": ["BL-315"], "since": "0.1.0-beta.162" },
-    { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支全紅:5 支卡在裝套件那一步、沒跑到檢查本身", "backlog": ["BL-055", "BL-212", "BL-309", "BL-311"], "since": "0.1.0-beta.162" },
+    { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支全紅:5 支卡在裝套件那一步、沒跑到檢查本身", "backlog": ["BL-055", "BL-212", "BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-18", "block": "quality", "plain": "下游產品回報的問題沒有趨勢讀數", "backlog": ["BL-350"], "since": "0.1.0-beta.162" },
     { "id": "G-19", "block": "ssot", "plain": "治理的做法有沒有對照業界最佳實務,沒有逐項查過", "backlog": ["BL-311"], "since": "0.1.0-beta.162" }
   ],
