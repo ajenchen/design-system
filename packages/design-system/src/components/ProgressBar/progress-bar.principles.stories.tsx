@@ -146,9 +146,10 @@ export const UsageGuidance: Story = {
               <ItemPrefix>
                 <CircularProgress aria-label="驗證信用卡中" />
               </ItemPrefix>
+              {/* 名字 + 說明兩行:說明行與名字的間距用 item-anatomy 的 token(「兩種閱讀模式」快速找:caption + fg-secondary + --item-gap-label-desc-scanning) */}
               <div className="flex flex-col">
                 <span className="text-body">驗證信用卡中...</span>
-                <span className="text-caption text-fg-secondary">連線至金流服務商</span>
+                <span className="mt-[var(--item-gap-label-desc-scanning)] text-caption text-fg-secondary">連線至金流服務商</span>
               </div>
             </div>
           </Frame>

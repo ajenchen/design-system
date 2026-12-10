@@ -5,6 +5,8 @@
 // 若在 className 套了 `leading-compact`(scanning 行高)卻沒對 ItemContent 傳 mode="scanning"
 // → reading gap token + scanning 行高 off-grid 偏移(同 Notice 2026-06-15 修正前),gate exit 1。
 // Gate 掃 packages/design-system/src/**/*.tsx(排除 .stories.tsx),無 --check flag。
+// (B)(2026-12-10 BL-409):手寫的名字 + 說明兩行字(沒用 ItemContent、也沒用 --item-gap-label-desc-* 間距 token)→ exit 1;範圍含範例。
+// 注入標的 = data-table.stories.tsx「匯入預覽」角色格的產品提示,拿掉間距 token(= 修前的寫法)。
 //
 // 注入標的 = ProfileCard(乾淨 target:有 <ItemContent>、無 leading-compact、無 mode="scanning"),
 // 在一個真 className 加 `leading-compact` → 觸發 gate ACTUAL detection(ItemContent + leading-compact
@@ -35,7 +37,22 @@ try {
   writeFileSync(target, orig)
 }
 
-// 3) 還原後必 PASS
+// 3) (B) 手寫的名字 + 說明兩行字(BL-409):把範例「匯入預覽」角色格的產品提示拿掉間距 token(= 0.1.0-beta.162 前的寫法)→ 必 FAIL 且指名那一檔
+const targetB = 'packages/design-system/src/components/DataTable/data-table.stories.tsx'
+const origB = readFileSync(targetB, 'utf8')
+const anchorB = '<span className="mt-[var(--item-gap-label-desc-scanning)] text-caption text-fg-secondary">目前是'
+if (!origB.includes(anchorB)) { console.error('✗ (B) 注入 anchor 不存在,test 需更新 anchor:' + anchorB); process.exit(1) }
+try {
+  writeFileSync(targetB, origB.replace(anchorB, '<span className="text-caption text-fg-secondary">目前是'))
+  const r = spawnSync(process.execPath, ['--', 'scripts/item-content-leading-coherence.mjs'], { stdio: 'pipe', encoding: 'utf8' })
+  if (r.status === 0) { console.error('✗ (B) 拿掉間距 token 後 gate 未 FAIL(detection 失效)'); ok = false }
+  else if (!r.stderr.includes('data-table.stories.tsx:')) { console.error('✗ (B) gate 紅了但沒指名 data-table.stories.tsx:' + r.stderr.slice(0, 400)); ok = false }
+  else console.log('✓ (B) 拿掉間距 token 被抓並指名檔:行(exit ' + r.status + ')')
+} finally {
+  writeFileSync(targetB, origB)
+}
+
+// 4) 還原後必 PASS
 if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }
 console.log('✓ 還原後 PASS')
 

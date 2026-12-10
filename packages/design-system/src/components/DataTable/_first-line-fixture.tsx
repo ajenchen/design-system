@@ -108,7 +108,7 @@ function SpanCell({ row }: { row: FixtureRow }) {
     <DataTableCellContent>
       <span className="flex min-w-0 flex-col">
         <span className="truncate">{row.name}</span>
-        <span data-extra-hint="" className="text-caption text-fg-secondary">邀請已寄出,等待接受</span>
+        <span data-extra-hint="" className="mt-[var(--item-gap-label-desc-scanning)] text-caption text-fg-secondary">邀請已寄出,等待接受</span>
       </span>
     </DataTableCellContent>
   )
@@ -215,6 +215,7 @@ function buildColumn(key: string, editable: boolean): Col {
     case 'c_twoline': return { id: key, header: 'C two-line', meta: { width: 220 }, cell: ({ row }) => (
       <span className="flex items-center gap-2 min-w-0">
         <Avatar size={32} src={row.original.owner.avatarUrl} alt={row.original.owner.name} />
+        {/* @item-gap-exempt: 量測探針 = 產品不包 DataTableCellContent、自己手寫兩行字的格(I14 量格子保證第一行;data-table-invariants I57 註明不在範圍) */}
         <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </span>
     ) }
@@ -232,6 +233,7 @@ function buildColumn(key: string, editable: boolean): Col {
     case 'f_assignee': return { id: key, header: 'F assignee', meta: { width: 240 }, cell: ({ row }) => (
       <DataTableCellContent>
         <ItemPrefix><Avatar size={24} src={row.original.owner.avatarUrl} alt={row.original.owner.name} /></ItemPrefix>
+        {/* @item-gap-exempt: 對照組 = 使用端手寫 24 的頭像 + 兩行字(data-table-invariants I57 必判錯、指名大小與中線),刻意不經 avatar + description */}
         <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </DataTableCellContent>
     ) }

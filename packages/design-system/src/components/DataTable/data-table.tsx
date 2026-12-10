@@ -57,7 +57,7 @@ import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigate
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { ItemAvatar, ItemInlineActionButton, ItemPrefix, ItemSuffix, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemAvatar, ItemContent, ItemInlineActionButton, ItemPrefix, ItemSuffix, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import type { AvatarData } from '@/design-system/components/Avatar/avatar'
 import { columnTypeDefaults, type ColumnType } from './column-types'
 import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescription, sortChangeAnnouncement, DATA_TABLE_SORT_DEFAULT_LABELS, type DataTableSortLabels, type SortAction } from './lib/sort-cycle'
@@ -784,6 +784,8 @@ export function dataTableStandardRowHeight(size: TableSize = 'md', standardRowHe
  * 排版同 item-anatomy 的列(`flex items-start gap-2`):前綴對第一行、文字欄往下長。整列置中的列整塊置中、靠上的列對第一行(單行時兩者相同)。
  * 裡面的 `ItemAvatar` / `ItemIcon` 照這張表的尺寸查表(`RowSizeProvider`,item-anatomy.spec.md「Helper 程式化封裝」)。
  * 「頭像 + 兩行字」用 `avatar` + `description`:頭像大小由整張表的對齊決定(spec「十一之一」,BL-168 (10))。
+ * 名字 + 說明由 item-anatomy 的 `ItemContent`(快速找)畫,不另寫一份(BL-409):說明的字級、顏色、與名字的間距都住那裡;
+ * 名字行高 = 外層的列給(表格的第一行行高),item-anatomy.spec.md「兩種閱讀模式」「名字行高」那一列。
  */
 export interface DataTableCellContentProps extends React.HTMLAttributes<HTMLSpanElement> {
   /**
@@ -793,9 +795,10 @@ export interface DataTableCellContentProps extends React.HTMLAttributes<HTMLSpan
    */
   avatar?: AvatarData
   /**
-   * 第二行(例:email),接在 `children`(第一行)下面:caption 12px、`fg-secondary`、單行截斷。
-   * 字色 = item-anatomy.spec.md「兩種閱讀模式」兩種模式的說明色;字級維持 12px、不套閱讀模式的 14px(user 2026-12-04 定,列高不變;
-   * 規則住 data-table.spec.md「十一之一」)。2026-12-04 前是 `fg-muted`(BL-168 (10) 新加時)。
+   * 第二行(例:email),接在 `children`(第一行)下面:單行截斷。字級、顏色、與名字的間距照 item-anatomy.spec.md「兩種閱讀模式」
+   * 快速找那一欄(`ItemContent mode="scanning"`:caption 12px、`fg-secondary`、`--item-gap-label-desc-scanning`);
+   * 寬鬆尺寸(lg)的表一樣 12px(user 2026-12-04「字維持 12px」,規則住 data-table.spec.md「十一之一」)。
+   * 2026-12-04 前是 `fg-muted`(BL-168 (10) 新加時);0.1.0-beta.162 前名字與說明之間 0px(手寫的第二份,BL-409)。
    */
   description?: React.ReactNode
 }
@@ -811,18 +814,17 @@ export const DataTableCellContent = React.forwardRef<HTMLSpanElement, DataTableC
     const body = (
       <span
         ref={ref}
-        // block 頭像對齊兩行字整塊的中心:前綴槽(h-[1lh])與文字塊在這一層互相置中,頭像大於一行字的部分上下等量溢出,不把列撐高
-        className={cn('flex min-w-0 items-start gap-2 border-y-[length:var(--field-border-width)] border-transparent', blockAvatar && 'items-center', className)}
+        className={cn('flex min-w-0 items-start gap-2 border-y-[length:var(--field-border-width)] border-transparent', className)}
         {...props}
       >
         {composed ? (
           <>
+            {/* block 頭像對齊兩行字整塊的中心:ItemAvatar 的槽高讀後面 ItemContent 的說明種類(item-anatomy「24px 閾值對齊規則」的公式,
+                名字一行 + 間距 + 說明一行),頭像大於一行字的部分上下等量溢出,不把列撐高 */}
             {avatar != null && <ItemAvatar mode={blockAvatar ? 'block' : 'inline'} src={avatar.src} alt={avatar.alt} color={avatar.color} hoverCard={avatar.hoverCard} />}
-            {/* 兩行字:第一行照表格的字級與行高;說明行 caption 12px + fg-secondary(user 2026-12-04「只改顏色，字維持 12px」,spec「十一之一」) */}
-            <span data-table-cell-text="" className="flex min-w-0 flex-col">
-              <span className="truncate">{children}</span>
-              {description != null && <span className="truncate text-caption text-fg-secondary">{description}</span>}
-            </span>
+            {/* 名字 + 說明 = item-anatomy 的 ItemContent 快速找(說明 caption 12px + fg-secondary + 間距 token;spec「十一之一」)。
+                不傳 size:寬鬆尺寸的表說明也維持 12px(user 2026-12-04「只改顏色，字維持 12px」);名字的字級與行高是表格這一列的(ItemContent 不設) */}
+            <ItemContent data-table-cell-text="" mode="scanning" label={children} description={description} descriptionWrap={false} />
           </>
         ) : children}
       </span>
