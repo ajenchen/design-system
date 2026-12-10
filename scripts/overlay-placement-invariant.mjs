@@ -164,7 +164,7 @@ const MUTANTS = [
     what: '子選單不傳碰撞邊距(BL-352 前 = Radix 預設 0,貼死視窗邊)',
     file: 'components/DropdownMenu/dropdown-menu.tsx',
     expectRed: ['E-submenu-bottom'],
-    apply: (src) => replaceOnce(src, /alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING, avoidCollisions = true, \.\.\.props \}, ref\) => \{/, 'alignOffset = 0, collisionPadding = 0, avoidCollisions = true, ...props }, ref) => {'),
+    apply: (src) => replaceOnce(src, /alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING, avoidCollisions = true, style, \.\.\.props \}, ref\) => \{/, 'alignOffset = 0, collisionPadding = 0, avoidCollisions = true, style, ...props }, ref) => {'),
   },
 ]
 
