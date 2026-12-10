@@ -234,7 +234,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-playwright-runtime-tests | `infra/governance/test/playwright-runtime.test.mjs` | `sha256:e0075acb7d1dc91c8b5314793d1642be0c09bea685acff50161c9cfd27d10515` |
 | governance-playwright-setup-cli | `scripts/ensure-playwright-browsers.mjs` | `sha256:b6154b316a72446434a5352fe130a79c55325cac1a0dae28b59fb219c17cc448` |
 | governance-precommit-entrypoint | `.husky/pre-commit` | `sha256:4e9b3f48d2d223ace4e8a574a7f6f2e3c989435b4e494ee60c89a7bd45f5bc36` |
-| governance-root-script-registry | `package.json` | `sha256:b6256c535542f2484a656638ad6f7652df207bdb3a913cfbd1c9e32f2ba70adf` |
+| governance-root-script-registry | `package.json` | `sha256:7295313764ba03c325da9e7f8bd7b1e4160ed7ff414d6c3be219a38ca292a49a` |
 | governance-runtime-dependency-closure-library | `scripts/lib/runtime-dependency-closure.mjs` | `sha256:7b62005925db6916b43bfb7238e1cec3721848332e641ff0614f75176f621ca6` |
 | governance-runtime-ignore-policy | `infra/governance/runtime/.gitignore` | `sha256:240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d` |
 | governance-trust-registry-corpus | `infra/governance/trust/` | `sha256:7ca35caafa680838f9aac85754f08d5ac6f87192cb84157cbbfe9040e3b5ad0c` |
@@ -368,7 +368,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | workflow-identity-manager | `infra/governance/bin/sync-workflow-identities.mjs` | `sha256:8b8ffc42c6d8946981605d66d72295f3ecd702087453f1236a69bcf4c24b7a30` |
 | workflow-identity-proposal-schema | `infra/governance/schemas/workflow-identity-proposal.schema.json` | `sha256:b661ebc3db93c72357f0e73e25b63da827a5e7b1ef6c5163e8cbe12e470c2a84` |
 | workflow-static-validation-helper | `scripts/workflow-static-validation.mjs` | `sha256:8e12bf2d73fc5e1200ddc6cc8437b27433fcd71f7d85d79b56756dcaac667305` |
-| workspace-lockfile | `package-lock.json` | `sha256:cd84c20359cd173b5f71d357b10ced0e7437a57a2652c6df139d1469d3e1515c` |
+| workspace-lockfile | `package-lock.json` | `sha256:62be52d2dcb2f4cb0d4e7145d3550c2a1d46946f4949114c36c77c4b52e4efa3` |
 
 ## Provider skill parity
 

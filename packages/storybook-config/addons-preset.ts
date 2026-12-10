@@ -18,9 +18,8 @@ export const sharedAddons = [
   '@storybook/addon-links',
   // 2026-05-27 ship ds-devmode addon as part of storybook-config (per user 「fork user storybook 自動安裝 dev mode」directive)
   '@qijenchen/storybook-config/addons/ds-devmode/preset',
-  // 2026-05-26 fix:`@whitespace/storybook-addon-html` 移出 shared preset(DS-internal only)
-  // 該 addon 有 peer deps(9.x 起是 `prettier`)不在 storybook-config dependencies,
-  // consumer install 後 bundler resolve fail。DS dogfood 仍可在 `.storybook/main.ts` 加為 internal addon。
+  // `@whitespace/storybook-addon-html`:2026-05-26 移出 shared preset(peer dep 缺);
+  // 2026-12-10 連 DS 自己的 `.storybook/main.ts` 也拿掉(AGPL-3.0 授權會隨對外 Storybook 散布),不要加回來。
 ] as const
 
 // Outline + Backgrounds 關掉 — DS audit 用 token 量值,不需 outline overlay;畫布底色由 DS 主題 token 決定

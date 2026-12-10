@@ -19,12 +19,9 @@ const config: StorybookConfig = {
   // Namespace 區隔:`Design System/...`(DS internal)vs `Apps/<name>/...`(per check_consumer_app_story_title.sh enforced)。
   stories: [...sharedStoryGlobs, '../apps/**/*.stories.@(tsx|mdx)'],
 
-  addons: [
-    ...sharedAddons,
-    // 2026-05-26 DS-internal HTML viewer addon(2026-05-26 移出 shared preset 因 consumer 缺 peer deps)。
-    // 9.x 起它的 preview 直接 import `prettier/standalone`(peer `prettier ^3.7.1`),根 devDependencies 有 prettier 才 load 得起來。
-    '@whitespace/storybook-addon-html',
-  ],
+  // 2026-12-10 拿掉 @whitespace/storybook-addon-html(看 HTML 的側欄):它是 AGPL-3.0 授權,
+  // 程式會隨對外部署的 Storybook 送到訪客瀏覽器。不要再加回來;要看 HTML 用瀏覽器開發者工具。
+  addons: [...sharedAddons],
 
   features: sharedFeatures,
   framework: sharedFramework,

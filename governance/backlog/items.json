@@ -13901,6 +13901,51 @@
         "合回點 2 代理回報(2026-12-10):datepicker-typeable-open 在 CI 跑 788 秒,本機只要 101 秒(每次跑會開 40 次瀏覽器);焦點類拆出來的 a 格因此要 968 秒,約占上限的 65%,建議指定負責人。拆格與重切在 1f81accd、221d3164。"
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-405",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.162",
+      "rootCause": "agpl-dev-addon-shipped-in-public-storybook",
+      "valueGate": "③",
+      "title": "對外 Storybook 打包了 AGPL-3.0 授權的 @whitespace/storybook-addon-html(看 HTML 的側欄),程式隨部署送到訪客瀏覽器",
+      "suggestion": "從 .storybook/main.ts 與根 devDependencies / package-lock.json 拿掉;要看 HTML 用瀏覽器開發者工具。本次只拿掉、不新寫授權閘(AGENTS.md「分診與預算」:小修不新寫閘);同類再出現時再加依賴授權閘。",
+      "evidence": [
+        "2026-12-10 user 問「整個 repo 有違法的地方嗎」後逐類盤點:根 package-lock.json 只有 @whitespace/storybook-addon-html 9.0.0 是 AGPL-3.0-or-later(dev);.storybook/main.ts:26 啟用;建好的 storybook-static/sb-addons/whitespace-html-5 存在 = 程式隨對外 Storybook 送到訪客瀏覽器;packages/storybook-config/addons-preset.ts:21 已把它移出共用設定,所以沒進 npm。",
+        "2026-12-10 user 原話:「\"最省事的解法:換掉或拿掉這個只給開發者看 HTML 的工具。\"照你建議」。",
+        "2026-12-10 拿掉:.storybook/main.ts addons 只剩 sharedAddons;package.json 與 package-lock.json 只少了 node_modules/@whitespace/storybook-addon-html 這一筆(AGPL-3.0-or-later,dev);packages/storybook-config/addons-preset.ts 註解同步。prettier(MIT)當初為它裝,沒有腳本在執行它,範圍收窄先不動。"
+      ]
+    },
+    {
+      "id": "BL-406",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "published-packages-unlicensed",
+      "valueGate": "recordOnly",
+      "askUser": true,
+      "title": "四個發布到公開 npm 的套件都標 UNLICENSED、公開 repo 沒有 LICENSE 檔:下游專案(含 workspace)沒有書面使用授權",
+      "suggestion": "要選哪一種授權是法律 / 商業決定(legal-account-organization-business-decision,AGENTS.md#canonical-decision-authority),由 user 決定;定了之後 AI 改四個 package.json 的 license、補 LICENSE 檔並在發版說明登記。",
+      "evidence": [
+        "2026-12-10 盤點:packages/design-system、packages/eslint-plugin、packages/governance、packages/storybook-config 的 package.json 都是 license UNLICENSED 且可發布;repo 根目錄沒有 LICENSE*;GitHub API 讀回 ajenchen/design-system 是 public。"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-407",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "shadcn-derived-code-missing-mit-notice",
+      "valueGate": "recordOnly",
+      "title": "從 shadcn/ui 改來的元件沒附 MIT 版權聲明(repo 與 npm 套件都沒有第三方授權聲明檔)",
+      "suggestion": "補第三方授權聲明檔,收 shadcn/ui 的 MIT 版權聲明,並讓 @qijenchen/design-system 的 package.json files 帶上它;順便盤點 src 裡還有沒有其他照抄來源。",
+      "evidence": [
+        "packages/design-system/src 下 41 個 .tsx 提到 shadcn(例:檔頭「結構對齊 shadcn/ui accordion」附 GitHub 原始碼連結);repo 沒有 LICENSE / NOTICE 檔,也找不到 shadcn 的 MIT 版權聲明。"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
