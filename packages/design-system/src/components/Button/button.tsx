@@ -32,10 +32,12 @@ const LINK_TONE = [
  * 句中的動作連結(`<Button variant="link" inline>`,2026-12-10 BL-411;button.spec.md「句中的動作連結(inline)」)。
  * 不套 buttonVariants:沒有高度 / 內距 / 最小寬 / 框 / 字重 / 字級 —— 字型、字級、字重、行高都跟著所在的句子
  *(Tailwind preflight 已讓 `<button>` 繼承 font 與色,這裡只給連結色),所以放進一句話裡跟前後文字同一條基線、不撐高那一行。
- * 留下的只有:透明底與框、連結色與互動狀態(LINK_TONE)、可點游標、停用的游標與不透明度(同 Button 基底)、圓角(全域 :focus-visible 外描邊跟著它)。
+ * 留下的只有:透明底與框、連結色與互動狀態(LINK_TONE)、可點游標、停用的游標與不透明度(同 Button 基底)、圓角與往內畫的焦點框。
+ * 焦點框往內(focus-ring-inset):句中的字上下貼著同一行的邊(單行標題的 truncate 會把往外的框上下裁掉,多行段落貼著上下行),
+ * 四周淨空 < 4px = focus-canonical.md「框怎麼畫」的「被裁切／貼鄰居」那一列。2026-12-11 實測:往外的全域框在擴選提示列只剩左右兩條。
  */
 const INLINE_LINK_CLASSES = [
-  'inline rounded-md',
+  'inline rounded-md focus-visible:focus-ring-inset',
   'cursor-pointer select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
   'aria-disabled:opacity-[var(--opacity-disabled)]', // @token-registry-ok: 2026-12-11 與 buttonVariants 基底同一行(aria-disabled 變體不與自訂 @utility opacity-disabled 組合,opacity.css 的 @utility;理由見基底註解)
   ...LINK_TONE,
