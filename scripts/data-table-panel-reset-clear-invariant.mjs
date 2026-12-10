@@ -39,6 +39,11 @@
  *            375px 夾在視窗內;`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
  *            PopoverContent `minWidth`(2026-12-02,BL-198;popover.spec.md「邊界案例」最小寬):`width="hug"` + `minWidth={240}` 裝窄內容 → 外層 240;
  *            對照格:同一份窄內容不傳 minWidth → 外層 < 240(證明內容本身比下限窄,上一格不是剛好量到內容寬)。
+ *        (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點 = body 第一個表單控件,不落標題列):
+ *            欄位顯示面板 → 常駐搜尋框(釘在清單上方、不在 PopoverBody 裡,那一區標 data-popover-body);排序 / 篩選面板(有「恢復預設」)→ body 第一個控件
+ *            (排序 = 第一列拖曳把手、篩選 = 第一列欄位下拉),不是標題列。量 document.activeElement。
+ *            修前:欄位顯示面板落清單第一列的拖曳把手、排序 / 篩選落標題列「恢復預設」(面板用裸 SurfaceBody,Popover 找不到 body、改按全內容順序挑)——
+ *            三個突變(vis-search-outside-body / sort-body-unmarked / filter-body-unmarked)各把一處改回修前,剛好紅它那一列。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
  *        按下不還原順序、搜尋要另外開才有、拖曳要另外開才有、拖曳在 consumer 的 columnOrder 上找位置、沒寫到的欄不列出來),
@@ -109,7 +114,9 @@ const VIS_ORDER_APPLY = /onColumnOrderChange\(applyPanelOrder\(fullOrder, next\.
 const VIS_ORDER_MERGE = /applyPanelOrder\(fullOrder, next\.order, columnIdSet\)/
 const VIS_ORDER_COMPARE = /return isVisibilityEqual\(ids, a\.visibility, b\.visibility\) && isOrderEqual\(a\.order, b\.order\)/
 /** 固定零件(4b):搜尋框那一塊 / 拖曳把手 / 鎖定欄分支 / 完整順序 / 拖曳在哪一份順序上找位置(把手與鎖定欄分支 2026-12-04 起在 SORTABLE) */
-const VIS_SEARCH_BLOCK = /<div className="shrink-0 px-\[var\(--layout-space-loose\)\] pt-\[var\(--layout-space-tight\)\]">[\s\S]*?<\/div>/
+const VIS_SEARCH_BLOCK = /<div className="shrink-0 px-\[var\(--layout-space-loose\)\] pt-\[var\(--layout-space-tight\)\]"[^>]*>[\s\S]*?<\/div>/
+const VIS_SEARCH_BODY_MARK = / data-popover-body=""(>)/
+const PANEL_BODY_OPEN = /<PopoverBody className="flex flex-col gap-\[var\(--layout-space-tight\)\]">/
 const VIS_GRIP = /<ItemInlineActionButton\s+icon=\{GripVertical\}[\s\S]*?\/>/
 const VIS_LOCK_BRANCH = /\{locked \? \(/
 const VIS_FULL_ORDER_RETURN = /return \[\.\.\.listed, \.\.\.columnIds\.filter\(\(id\) => !seen\.has\(id\)\)\]/
@@ -315,7 +322,8 @@ const MUTANTS = [
     what: '欄位顯示面板修前:搜尋框要另外傳 searchable 才有(預設關;harness 不傳 → 沒有搜尋框)',
     file: VIS,
     // labels 場景(5b):搜尋框該在卻不在 → 它的 placeholder / 讀屏名稱與不傳 labels 那一格都量不到
-    expectRed: ['vis-search-shown', 'vis-labels-search-placeholder', 'vis-labels-search-aria', 'vis-labels-defaults'],
+    // (7):搜尋框不在 → 打開時落到清單第一列的拖曳把手
+    expectRed: ['vis-search-shown', 'vis-labels-search-placeholder', 'vis-labels-search-aria', 'vis-labels-defaults', 'vis-open-landing'],
     apply: (src) => replaceOnce(src, VIS_SEARCH_BLOCK, '{false && ($&)}'),
   },
   {
@@ -550,6 +558,28 @@ const MUTANTS = [
     // minWidth 兩格也站在 hug 上:不跟內容 → 停在 18rem,240 那格與「內容比 240 窄」的對照格一起紅
     expectRed: ['popover-w-hug', 'popover-w-min', 'popover-w-min-control'],
     apply: (src) => replaceOnce(src, /width === "hug" && "w-auto",/, 'false,'),
+  },
+  // ── 打開時焦點落點(7,2026-12-10 BL-386):各把一處改回修前 ──
+  {
+    id: 'vis-search-outside-body',
+    what: '欄位顯示面板修前:搜尋框那一區沒標 data-popover-body → 打開落在清單第一列的拖曳把手',
+    file: VIS,
+    expectRed: ['vis-open-landing'],
+    apply: (src) => replaceOnce(src, VIS_SEARCH_BODY_MARK, '$1'),
+  },
+  {
+    id: 'sort-body-unmarked',
+    what: '排序面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 打開落在標題列「恢復預設」',
+    file: SORT,
+    expectRed: ['sort-open-landing'],
+    apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
+  },
+  {
+    id: 'filter-body-unmarked',
+    what: '篩選面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 打開落在標題列「恢復預設」',
+    file: FILTER,
+    expectRed: ['filter-open-landing'],
+    apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
   },
 ]
 
@@ -805,6 +835,25 @@ function visRows() {
       lock: [...row.querySelectorAll('svg')].some((s) => String(s.getAttribute('class') || '').includes('lucide-lock')),
     }
   })
+}
+/**
+ * (7) 打開時焦點落點:焦點在標題列 / 搜尋框 / body 第一個在 Tab 路上的控件 / 面板其他地方(按結構找,不靠字)。
+ * body = SurfaceBody(data-slot="surface-body";排序 / 篩選面板的條件區、欄位顯示面板的清單)。
+ */
+window.__probeLanding = () => {
+  const host = document.getElementById('scene-host')
+  if (!host) return null
+  const a = document.activeElement
+  const header = host.querySelector('[data-slot="surface-header"]')
+  const body = host.querySelector('[data-slot="surface-body"]')
+  const search = host.querySelector('input')
+  const tabbable = (el) => el.tabIndex >= 0 && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length > 0
+  const firstBody = body ? [...body.querySelectorAll('button, input, select, textarea, [role="combobox"]')].find(tabbable) || null : null
+  const name = (el) => (el ? (el.getAttribute('aria-label') || (el.textContent || '').trim() || el.tagName).slice(0, 20) : null)
+  return {
+    where: !a || a === document.body ? 'document-body' : header && header.contains(a) ? 'header' : a === search ? 'search' : a === firstBody ? 'body-first' : host.contains(a) ? 'other' : 'outside',
+    active: name(a), firstBody: name(firstBody),
+  }
 }
 /** 第一個沒鎖的欄位列的拖曳把手中心與列高(拖曳用);那一列沒有把手 = null(由呼叫端判紅) */
 window.__visHandleBox = () => {
@@ -1278,6 +1327,17 @@ async function runChecks(page) {
     }
   } finally {
     await page.setViewportSize(VIEWPORT)
+  }
+  // ── (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點)──
+  for (const [sc, id, want, title] of [
+    ['vis-modified', 'vis-open-landing', 'search', '欄位顯示面板(有「恢復預設」)打開 → 焦點在常駐搜尋框(修前落清單第一列的拖曳把手)'],
+    ['sort-modified', 'sort-open-landing', 'body-first', '排序面板(有「恢復預設」)打開 → 焦點在 body 第一個控件(第一列拖曳把手),不在標題列'],
+    ['filter-modified', 'filter-open-landing', 'body-first', '篩選面板(有「恢復預設」)打開 → 焦點在 body 第一個控件(第一列欄位下拉),不在標題列'],
+  ]) {
+    const ready = await scene(sc)
+    const landing = await page.evaluate(() => window.__probeLanding())
+    if (!landing) throw new InstrumentError(`(7) 場景 ${sc} 量不到落點(scene-host 不在)`)
+    check(id, 'contract', title, ready.reset && landing.where === want, { reset: ready.reset, ...landing })
   }
   return checks
 }
