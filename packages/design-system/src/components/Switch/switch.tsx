@@ -187,7 +187,7 @@ const Switch = React.forwardRef<
     const effectiveReadOnly = readOnly || resolvedMode === 'readonly'
     // mode='disabled' 直傳(無 Field ctx 的 cell 場景)必須落到真 disabled chrome(同 Checkbox 2026-06-12 修)
     const effectiveDisabled = disabled || resolvedMode === 'disabled'
-    // readonly 灰框 size:走 SSOT resolver(prop > ctx > 'md',field-context.ts:169-180)
+    // readonly 灰框 size:走 SSOT resolver(傳了 fallback 'md':prop > Field 明確指定的 size > 'md',不接表格尺寸;field-context.ts useResolvedFieldSize)
     const resolvedBoxSize = useResolvedFieldSize(size ?? undefined, 'md') as 'sm' | 'md' | 'lg'
     const insideField = fieldCtx?.hasFieldWrapper === true
     // 「沒有框的值」記號只給直接放在 Field 裡的開關。當 InlineEdit 的檢視委派(renderRead,例:editable={false} 鎖定的布林值)時,

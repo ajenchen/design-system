@@ -2,13 +2,15 @@
 /**
  * @implements packages/design-system/src/tokens/uiSize/uiSize.spec.md#Field Control Vertical Padding 「`1lh` 在使用端解析成那個元素自己的行高,減一個 `--field-border-width` 補 border-box 裡上下各一條框」 sha:a6db1b47fca9
  * @implements packages/design-system/src/tokens/uiSize/uiSize.spec.md#Field Control Vertical Padding 「讀者:Textarea 編輯態、多行 view(`Field/field-wrapper.tsx`;兩者相等 = InlineEdit 多行零跳」 sha:a6db1b47fca9
- * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#幾何典範 「`min-h-[calc(var(--field-height-{size})_-_2_*_var(--field-border-width))]`(扣掉 InlineEdit 外框上下各一條透明邊框 → 外框 = 欄位高 = edit `<Input>` 高,2026-11-25)」 sha:21fb232d3527
+ * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#幾何典範 「`min-h-[calc(var(--field-height-{size})_-_2_*_var(--field-border-width))]`(扣掉 InlineEdit 外框上下各一條透明邊框 → 外框 = 欄位高 = edit `<Input>` 高,2026-11-25)」 sha:8f9f4190330a
+ * @implements-reviewed 2026-12-10: 「幾何典範」段把多行 view 的舊寫法 py-2 更正成「Textarea edit 同尺寸的上下內距」(BL-381 M-22)—— 本檔 (1)(2) 早已判兩邊都是 py-[var(--field-control-py-<size>)],規格追上程式,判定不用改
  * @implements packages/design-system/src/components/Textarea/textarea.spec.md#Rows / 高度控制 「**區塊層級(2026-11-27)**:Textarea 一律 `display: block`」 sha:fa5e201463d0
  * inline-edit-view-geometry-invariant.mjs — 機械鎖 InlineEdit 多行 view py == Textarea edit py,與 view 高度下限扣掉外框 1px 邊框。
  *
  * 為何存在(2026-07-16 Model A round16 + 對抗稽核 F1):InlineEdit 多行 read↔edit 零跳依賴
- *   `fieldViewGeometry(size, multiline=true)` 的 `py-2` **等於** Textarea edit base 的 `py-2`。
- *   兩者都是 Tailwind class(非 token)→ 無型別連動,Textarea py 一改、InlineEdit 多行 read 就跟 edit
+ *   `fieldViewGeometry(size, multiline=true)` 的上下內距 **等於** Textarea edit 同尺寸的上下內距(當時兩邊都是字面 `py-2`;
+ *   後來兩邊都改讀 `--field-control-py-<size>`,見下方 @gate-contract)。
+ *   兩者是兩個檔各寫一次的 Tailwind class → 無型別連動,Textarea py 一改、InlineEdit 多行 read 就跟 edit
  *   垂直不齊、卻沒有任何 gate 抓。本 script = 該 SSOT 契約的機械鎖(field-wrapper.tsx / field-controls.spec.md
  *   宣稱的「invariant 鎖」實體)。
  *

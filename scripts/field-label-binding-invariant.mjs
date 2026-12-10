@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Field/field.spec.md#FieldContext — 子元件如何讀 Field 狀態 「| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id` |」 sha:a53bd81d8d78
+ * @implements packages/design-system/src/components/Field/field.spec.md#FieldContext — 子元件如何讀 Field 狀態 「| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id` |」 sha:6680193971fa
+ * @implements-reviewed 2026-12-10: 「FieldContext」表的 orientation 列照實作改寫成兩套(inline 與「block = padding-top 公式」,BL-381 M-26);本檔量的 id ↔ htmlFor 接線那一列沒變,判定不用改
  * @implements packages/design-system/src/components/Field/field.spec.md#Field 次要 action 的預留位置 「硬約束：**不得增加 label 行高度**（避免 field 被撐高）。」 sha:cf09963744cc
  * @gate-contract
  *   保證: `<Field>` 內的可編輯控件不得自帶 `id` —— 否則 FieldLabel 的 htmlFor 會指向不存在的元素,

@@ -84,7 +84,7 @@ Textarea 是**多行文字**的輸入與顯示元件——Input 的多行版本�
 | sm / md | `text-body`（14px） | 一般 form / comment |
 | lg | `text-body-lg`（16px） | 長篇閱讀（bio editor、article body）|
 
-sm 與 md 視覺相同（純命名 mapping，對齊 Field family）。
+sm 與 md 字級相同(都是 `text-body`),**上下內距不同**:各自讀同尺寸的 `--field-control-py-{size}`(下方「垂直 padding 公式」),單行時總高分別等於 sm / md Input 的 28 / 32px。(2026-12-10 BL-381 L-27 照程式更正舊句「sm 與 md 視覺相同」。)
 
 ### 為什麼不完全對齊 `--field-height-*`
 

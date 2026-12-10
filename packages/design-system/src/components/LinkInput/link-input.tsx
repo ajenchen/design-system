@@ -391,8 +391,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const { t } = useI18n(), openNameId = React.useId() // openNameId:「開詳情」帶前置節點時,讀屏名字串字與節點用的 id(renderOpenValue)
     const size = useResolvedFieldSize(sizeProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
-    // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > fieldCtx.mode > readOnly > 'edit')。
-    // spec field-controls.spec.md L125「readOnly 原生屬性自動覆蓋 mode」契約落地。
+    // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)。
+    // 規則住 field-controls.spec.md「原生屬性與 mode」。
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const emptyDisplay = useFieldEmptyDisplay()
     const isEditable = resolvedMode === 'edit'

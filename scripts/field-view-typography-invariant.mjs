@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)」 sha:e6bc13fa767e
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)」 sha:c7507eb4623c
+ * @implements-reviewed 2026-12-10: 「共享 contract」段 (d) 的機械鎖說明由舊寫法 py-2 更正成「多行 view 上下內距 = Textarea edit 上下內距」(BL-381 M-22);本檔宣告實作的那一句沒變,判定不用改
  * Field 家族 view 模式字級不變條件(2026-09-15,user 抓 RadioGroup 四模式的 view 字比選項大)。
  *
  * @gate-contract

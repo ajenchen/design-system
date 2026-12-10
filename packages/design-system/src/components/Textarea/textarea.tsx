@@ -224,7 +224,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     const fieldInvalid = useResolvedFieldInvalid(errorProp)
     const size = useResolvedFieldSize(sizeProp)
-    // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > fieldCtx.mode > readOnly > 'edit')
+    // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const emptyDisplay = useFieldEmptyDisplay()
     const isEditable = resolvedMode === 'edit'

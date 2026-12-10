@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取值文字字形框的高度,跟同一段字放進參考 span 量到的高度比(兩邊同一套字型、同一段字),判的是字級;不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)」 sha:e6bc13fa767e
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)」 sha:c7507eb4623c
+ * @implements-reviewed 2026-12-10: 「共享 contract」段 (d) 的機械鎖說明由舊寫法 py-2 更正成「多行 view 上下內距 = Textarea edit 上下內距」(BL-381 M-22);本檔宣告實作的那一句沒變,判定不用改
  * @gate-contract
  *   保證: Field 家族裡有 `showDisplayEndIcon` 的六個元件(Select / Combobox / DatePicker / TimePicker / LinkInput / PeoplePicker),
  *        在 `<Field mode="view">` 裡,`showDisplayEndIcon` 兩值 × sm / md / lg × 有值 / 空值,值文字的字級**等於規格值**:

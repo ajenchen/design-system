@@ -278,7 +278,7 @@ const InspectorInner = () => {
               clearable={clearable}
               value={value}
               onChange={setValue}
-              className="w-72"
+              width={288}
             />
           </div>
 
@@ -565,11 +565,11 @@ export const SizeMatrix = {
                   <Td mono>{sz}</Td>
                   {MODES.map((m) => (
                     <td key={m} className="p-2 border-b border-divider">
-                      <LiveDatePicker mode={m} size={sz} value="2026-04-02" className="w-48" />
+                      <LiveDatePicker mode={m} size={sz} value="2026-04-02" width={192} />
                     </td>
                   ))}
                   <td className="p-2 border-b border-divider">
-                    <LiveDatePicker size={sz} value="2026-04-02" clearable className="w-48" />
+                    <LiveDatePicker size={sz} value="2026-04-02" clearable width={192} />
                   </td>
                 </tr>
               ))}
@@ -607,11 +607,11 @@ export const StateBehavior = {
         <ExampleSection title="Clearable — 僅 edit 模式渲染">
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
-              <LiveDatePicker value="2026-04-02" clearable className="w-56" />
+              <LiveDatePicker value="2026-04-02" clearable width={224} />
               <span className="text-fg-muted text-caption">→</span>
-              <DatePicker mode="readonly" value="2026-04-02" className="w-56" />
+              <DatePicker mode="readonly" value="2026-04-02" width={224} />
               <span className="text-fg-muted text-caption">→</span>
-              <DatePicker mode="disabled" value="2026-04-02" className="w-56" />
+              <DatePicker mode="disabled" value="2026-04-02" width={224} />
             </div>
             <span className="text-[11px] text-fg-muted">左：edit（有 X）→ 中：readonly（無 X、無 Calendar，純文字）→ 右：disabled（無 X，保留 Calendar，與文字切 fg-disabled）</span>
           </div>
@@ -696,11 +696,11 @@ export const StateBehavior = {
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
               <span className="text-[11px] text-fg-muted w-20 shrink-0">readonly</span>
-              <DatePicker mode="readonly" value={null} className="w-48" />
+              <DatePicker mode="readonly" value={null} width={192} />
             </div>
             <div className="flex items-center gap-3">
               <span className="text-[11px] text-fg-muted w-20 shrink-0">disabled</span>
-              <DatePicker mode="disabled" value={null} className="w-48" />
+              <DatePicker mode="disabled" value={null} width={192} />
             </div>
             <div className="flex items-center gap-3">
               <span className="text-[11px] text-fg-muted w-20 shrink-0">view</span>

@@ -249,7 +249,7 @@ Field 透過 Context 暴露以下狀態給子元件（Primitive 可以透過 `us
 | `required` | FieldLabel 自動渲染 `*`；Input 自動 `aria-required` |
 | `invalid` | Control 顯示 error 邊框；Input 自動 `aria-invalid` |
 | `size` | Control 自動同步尺寸（sm / md / lg） |
-| `orientation` | FieldLabel 的垂直對齊策略（horizontal 模式套用 padding-top 公式） |
+| `orientation` | FieldLabel 的垂直對齊策略(horizontal 模式依 `controlLayout` 分兩套:inline = `min-h-field` + `justify-center`、block = padding-top 公式;見「Horizontal 模式 label 垂直對齊」) |
 | `hasFieldWrapper` | Primitive 讀到此旗標時應忽略自己的 label / description prop，由 FieldLabel / FieldDescription 接管 |
 | `registerControlError` | Control 把**自己驗出來的**錯誤說明交給 Field 的錯誤區畫(畫法同 `<FieldError>`);使用端的 `<FieldError>` 有字時以使用端為準、只出一行。2026-11-22 起 LinkInput 用(`../LinkInput/link-input.spec.md`「錯誤說明」),2026-12-01 起 Input / Textarea 的「超過上限 N 字」也用(`./field-controls.spec.md`「字數計數」超過上限,BL-139);沒有 control 宣告時 Field 畫面不變。`registerControlCount` / `countId` 同一種做法:Input / Textarea 開 `showCount` 時把字數交給 Field 畫在說明那一行的右端,`countId` = 計數那一格的 id(2026-11-26,`./field-controls.spec.md`「字數計數」) |
 | `registerControlHeight` | 控件宣告撐滿(`'fill'`;2026-12-01 起,目前只有 Textarea `height="fill"`,`../Textarea/textarea.spec.md`「Rows / 高度控制」,BL-154):Field 的根在所在的 flex 直欄裡長高(`grow`),控件那一層也長高、改成直欄讓控件撐滿;水平排時右欄撐高、標籤仍靠上。Field 包在 FieldGroup 裡時向那一組登記,那一組(與外層的組)跟著長高。同 `registerControlCount` 的做法;沒有 control 宣告時 Field 畫面不變 |
