@@ -836,6 +836,14 @@ function siblingTextKind(prefix: HTMLElement | null): RowTextKind {
   return "scanning"
 }
 
+/** 同一列後面的 `<ItemContent>` 有沒有說明(`data-item-desc`,見 ItemContent) */
+function siblingHasDescription(prefix: HTMLElement | null): boolean {
+  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
+    if (el.hasAttribute("data-item-desc")) return true
+  }
+  return false
+}
+
 /**
  * `<ItemAvatar alt="Alan" color="blue" />` — 自動查列尺寸(RowSizeContext)與字的種類,包在 `ItemPrefix` 內。
  *
@@ -849,15 +857,33 @@ export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
     const prefixRef = React.useRef<HTMLSpanElement>(null)
     // 字的種類在同一列的兄弟 `<ItemContent>` 上(兩者是兄弟,沒有共同的元件可以傳 context):掛上後、畫出來之前讀一次
     const [text, setText] = React.useState<RowTextKind>("scanning")
-    // 每次畫完都再讀一次(兄弟換了字的種類時跟著換);讀到的值變了才 setState,所以不會一直重畫
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴刻意留空:讀的是兄弟元素的 DOM 屬性,不是本元件的 props / state(2026-12-10 新增)
-    React.useLayoutEffect(() => {
-      if (mode !== "block") return
-      const kind = siblingTextKind(prefixRef.current)
-      if (kind !== text) setText(kind)
-    })
     const tier = sizeOverride ?? rowSize
     const px = mode === "block" ? blockAvatarSize(text, tier) : AVATAR_SIZE.inline[tier]
+    // 大頭像、這一列沒有說明(同一份名單只用一種頭像,有的列沒說明 —— item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」):
+    // 列至少跟頭像一樣高、名字對頭像中間 —— 在列(前綴的父元素)上設 `--item-row-min-h`,列的上下留白式子(fieldRowPaddingY)
+    // 把欄位高換成頭像直徑;MenuItem 同一條(menu-item.tsx rowMinH)。有說明時頭像對文字塊中心、本來就不超出列,不設。
+    // 列由 consumer 自己組(沒有共同的元件可以傳 context,同上方讀字的種類),只寫這一個變數、只拿掉自己寫上去的。
+    const rowMinRef = React.useRef<HTMLElement | null>(null)
+    // 每次畫完都再讀一次(兄弟換了字的種類、說明出現 / 消失時跟著換);讀到的字的種類變了才 setState,所以不會一直重畫
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴刻意留空:讀的是兄弟元素的 DOM 屬性,不是本元件的 props / state(2026-12-10 新增)
+    React.useLayoutEffect(() => {
+      const prefix = prefixRef.current
+      if (mode === "block") {
+        const kind = siblingTextKind(prefix)
+        if (kind !== text) setText(kind)
+      }
+      const row = prefix?.parentElement ?? null
+      // 列自己已經寫了這個變數(例:MenuItem 的列)→ 不碰
+      const ownedByRow = !!row && row !== rowMinRef.current && row.style.getPropertyValue("--item-row-min-h") !== ""
+      if (mode === "block" && row && !ownedByRow && !siblingHasDescription(prefix)) {
+        row.style.setProperty("--item-row-min-h", `${px}px`)
+        rowMinRef.current = row
+      } else if (rowMinRef.current) {
+        rowMinRef.current.style.removeProperty("--item-row-min-h")
+        rowMinRef.current = null
+      }
+    })
+    React.useLayoutEffect(() => () => { rowMinRef.current?.style.removeProperty("--item-row-min-h") }, [])
     return (
       // data-prefix-type="avatar" 讓 row-primitive 容器的 `:has()` selector 能偵測類型,
       // 用於 `<SidebarProvider uniformPrefix>` opt-in 後的混用 auto-detection

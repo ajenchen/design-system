@@ -104,8 +104,8 @@ const CONSUMERS: Record<ConsumerKey, ConsumerPreset> = {
     mode: 'scanning',
     py: '(field-height − 一行文字高度) / 2',
     pyDesc: '單行 = field-height',
-    px: 'px-3 (12px)',
-    pxDesc: '選單標準水平間距',
+    px: '--item-px (12px)',
+    pxDesc: '預設 --field-px;清單容器可改',
     gap: 'gap-2 (8px)',
     gapDesc: 'prefix-content 間距',
     suffixGap: 'gap-2 (8px)',
@@ -1866,6 +1866,34 @@ export const MenuItemRowEndProbe = {
   ),
 }
 
+// 只給量測閘用(test-only):自組名單照「同一份名單只用一種頭像」每一列都寫 ItemAvatar mode="block",有的列沒有說明 ——
+// 量「沒有說明的列,列至少跟頭像一樣高、名字對頭像中間」(BL-390;item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」)。快速找 / 閱讀各一份
+const ON_CALL_CONTACTS: { name: DemoPersonName; note?: string }[] = [
+  { name: '林雅婷', note: '主要值班 · 分機 2301' },
+  { name: '陳柏翰' },
+  { name: '張詠晴', note: '備援 · 週末' },
+  { name: '王俊傑' },
+]
+export const MixedDescriptionRowsProbe = {
+  name: '自組名單:有的列沒有說明',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex items-start gap-6">
+      {(['scanning', 'reading'] as const).map((mode) => (
+        <ul key={mode} aria-label={`值班聯絡人(${mode === 'scanning' ? '快速找' : '閱讀'})`} className="flex w-[320px] flex-col rounded-md border border-border bg-surface px-[var(--layout-space-loose)]">
+          {ON_CALL_CONTACTS.map((p) => (
+            // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0
+            <li key={p.name} className={cn('flex items-start gap-3', ROW_TEXT_PADDING[mode].md)}>
+              <ItemAvatar mode="block" src={avatarSrc(p.name, 64)} alt={p.name} />
+              <ItemContent mode={mode} className="flex-1" label={p.name} labelClassName="font-medium" description={p.note} />
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
+  ),
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    8. 列後面的三個位置(item-anatomy.spec.md「列後面的東西:三個位置」)
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -1932,7 +1960,9 @@ function ConversationPanel() {
   const q = query.trim().toLowerCase()
   const shown = CONVERSATIONS.filter((c) => !q || c.name.toLowerCase().includes(q) || c.preview.toLowerCase().includes(q))
   return (
-    <div className="flex w-[360px] flex-col rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+    // 搜不到時最後一塊是靠上的空狀態:它自己帶下面那一段(2 × bottom),卡片的底內距寫 0 —— 同一段距離只由一層給
+    // (empty.spec.md「每一列怎麼做到」自己寫的有框卡片那一條;DS 主體由 layoutSpace.css「靠上的狀態」自動做,自己寫的卡片沒有那條)
+    <div className={cn('flex w-[360px] flex-col rounded-md border border-border bg-surface p-[var(--layout-space-loose)]', shown.length === 0 && 'pb-0')}>
       {/* 搜尋框 → 清單 = tight(搜尋的值驅動下面的清單 = functional 交互,layoutSpace.spec.md「具體推導 walkthrough」範例 2) */}
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
         <Input
@@ -1968,7 +1998,7 @@ function ConversationPanel() {
       </div>
       {/* 搜不到:空狀態那一塊的上緣是搜尋框(別的內容)→ 靠上、上下各 2 × --layout-space-bottom(empty.spec.md「垂直定位」那一張表「上方還有別的內容」那一列;
           同「分享名單」清空的寫法)。放在上面那層間距容器的外面:搜尋框底 → 空狀態頂只有 Empty 自己的那一段,不再疊一個 tight。
-          aria-live + 字裡帶搜尋詞:搜不到時讀屏念出來(empty.spec.md「A11y 預設」搜尋無結果那一列)。卡片的內距是卡片自己的,照常寫(同段「有框的外層像卡片」)。 */}
+          aria-live + 字裡帶搜尋詞:搜不到時讀屏念出來(empty.spec.md「A11y 預設」搜尋無結果那一列)。 */}
       <div aria-live="polite">
         {shown.length === 0 && (
           <Empty placement="page" icon={SearchX} title={`找不到符合「${query.trim()}」的對話`} description="試試其他名字或關鍵字,或清除搜尋框看全部對話" />
@@ -1984,7 +2014,9 @@ function NotificationPanel() {
   const q = query.trim().toLowerCase()
   const shown = NOTIFICATIONS.filter((n) => !q || n.name.toLowerCase().includes(q) || n.text.toLowerCase().includes(q))
   return (
-    <div className="flex w-[360px] flex-col rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+    // 搜不到時最後一塊是靠上的空狀態:它自己帶下面那一段(2 × bottom),卡片的底內距寫 0 —— 同一段距離只由一層給
+    // (empty.spec.md「每一列怎麼做到」自己寫的有框卡片那一條;DS 主體由 layoutSpace.css「靠上的狀態」自動做,自己寫的卡片沒有那條)
+    <div className={cn('flex w-[360px] flex-col rounded-md border border-border bg-surface p-[var(--layout-space-loose)]', shown.length === 0 && 'pb-0')}>
       {/* 搜尋框 → 清單 = tight(搜尋的值驅動下面的清單 = functional 交互,layoutSpace.spec.md「具體推導 walkthrough」範例 2) */}
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
         <Input
@@ -2024,7 +2056,7 @@ function NotificationPanel() {
       </div>
       {/* 搜不到:空狀態那一塊的上緣是搜尋框(別的內容)→ 靠上、上下各 2 × --layout-space-bottom(empty.spec.md「垂直定位」那一張表「上方還有別的內容」那一列;
           同「分享名單」清空的寫法)。放在上面那層間距容器的外面:搜尋框底 → 空狀態頂只有 Empty 自己的那一段,不再疊一個 tight。
-          aria-live + 字裡帶搜尋詞:搜不到時讀屏念出來(empty.spec.md「A11y 預設」搜尋無結果那一列)。卡片的內距是卡片自己的,照常寫(同段「有框的外層像卡片」)。 */}
+          aria-live + 字裡帶搜尋詞:搜不到時讀屏念出來(empty.spec.md「A11y 預設」搜尋無結果那一列)。 */}
       <div aria-live="polite">
         {shown.length === 0 && (
           <Empty placement="page" icon={SearchX} title={`找不到符合「${query.trim()}」的通知`} description="試試其他名字或關鍵字,或清除搜尋框看全部通知" />

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「極小指示:圖表圖例色塊(8×8)這類短邊 ≤ 10px 的色塊 / 標記 | 短邊 ≤ 10px」 sha:b0f8a8ab1965
- * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「浮層外殼:Dialog、Sheet、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外)」 sha:b0f8a8ab1965
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「極小指示:圖表圖例色塊(8×8)這類短邊 ≤ 10px 的色塊 / 標記 | 短邊 ≤ 10px」 sha:1388893d366c
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「浮層外殼:Dialog、Sheet、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外)」 sha:1388893d366c
+ * @implements-reviewed 2026-12-10: 表裡 rounded-md 那一列「用途」欄拿掉「列的 hover 底」(列不圓,程式本來就不圓;BL-383 M-19),「值 / 機器判定」兩欄一字未改,本檔只讀那兩欄,判定不用改
  * @gate-contract
  *   保證: 建置好的 Storybook 裡,每一則 story 的每一個有圓角的元素,圓角都照 radius.spec.md「四檔」表的用途選 ——
  *         規則只讀那張表的「值 / 機器判定」兩欄(scripts/lib/token-allow-sets.mjs parseRadiusScale),判定只住

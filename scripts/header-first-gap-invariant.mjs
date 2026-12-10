@@ -5,7 +5,9 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:903a86c53bf7
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:a781ad4c8500
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:a952e04ae9bc
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:dbce1db64346
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:dbce1db64346
+ * @implements-reviewed 2026-12-10: 「垂直定位」加「自己寫的有框卡片裡,靠上的空狀態是最後一塊 → 卡片底內距寫 0,空狀態底 → 卡片框 = 2 × bottom」(BL-401)。判定跟著改:BELOW_CONTENT_CASES 加對話 / 通知面板兩格(登記 frame,另比「空狀態內容底 → 卡片框」),上方的內容找不到兄弟時往上一層找;對照組 (e) 加 ④ 卡片底內距改回 loose 紅
  * @implements-reviewed 2026-12-10: 「垂直定位」只把範例名「列尾移除後的焦點」改成「分享名單:角色選擇器與移除確認」(story id 不變,本檔量的就是這一則清空後的空狀態);本檔引用的那一句一字未改,判定不用改
  * @implements-reviewed 2026-12-09: 規格三處補了靠上的空狀態下面那一段怎麼給 —— empty.spec「垂直定位」無框那一列「下面那一段也只由 Empty 給」(下面留多少由 user 定:「上下各 96（建議）」)、layoutSpace.spec 總原則第 6 條「整頁狀態與靠上的空狀態」、規則 2「它是主體最後一塊時,下面那一段只由 Empty 給、主體的底內距歸 0」;本檔引用的六句一字未改,頂部各格與「空狀態上方是別的內容」那一格的判定不用改(下面那一段到主體底由 layout-body-edges 的 exceptions 登記量);同日 empty.spec「垂直定位」再收說法 —— 兩張表合成一張(原有框 / 無框兩列那張表的做法搬到「每一列怎麼做到」、沿革搬到段尾「來由」),判準兩條與本檔引用的那一句一字未改,量的值與判定不用改
  * @gate-contract
@@ -32,7 +34,9 @@
  *       量的當下第一個內容所在的捲動區沒有捲在最上面(捲回頂端後讀回的捲動位置不是 0)→ 儀器失效,那一格不再往下判 —— 不拿被捲走的距離指控產品(見量法)。
  *       空狀態上方是別的內容的格(BELOW_CONTENT_CASES,2026-12-09 加;empty.spec.md「垂直定位」判準:空狀態那一塊有一邊是別的內容 → 無框 → 靠上):
  *       上方那個內容的底 → 空狀態內容的頂、空狀態內容的底 → 空狀態外框的底,兩段都 = 2 × `--layout-space-bottom`(差 > 0.5px → 紅;在剩下的高度裡置中時訊息點名);
- *       上方找不到登記的那個內容 → 儀器失效。目前一格:分享對話框裡邀請欄下面的成員清單清空。量法、對照組見檔內「空狀態上方是別的內容」段。
+ *       上方找不到登記的那個內容 → 儀器失效。目前三格:分享對話框裡邀請欄下面的成員清單清空;對話 / 通知面板(自己寫的有框卡片)搜不到 ——
+ *       這兩格登記 frame(BL-401,2026-12-10),另比「空狀態內容底 → 卡片框」= 2 × bottom(empty.spec.md「每一列怎麼做到」自己寫的有框卡片那一條:卡片底內距寫 0;
+ *       修前實測 112 = 96 + 卡片內距 16)。量法、對照組見檔內「空狀態上方是別的內容」段。
  *       歷史紅燈(c2fc683d 建置實測):Sidebar「混合內容」資料夾 → 檔案表格、檔案 → 版本紀錄表格,第一個是有框的 DataTable
  *       (bounded),頂距卻是 tight(md 12 / lg 16)—— 抄旁邊 TableSection(第一個是區段標題 = element = tight)沒照角色重推。
  *       2026-11-11 起主區只有一張表格的頁不再放區段標題(app-shell.spec.md「Main 內塞什麼」,user 2026-11-11 留言):Sidebar Dashboard(2026-11-15 起叫 Due soon)/ 專案、
@@ -889,20 +893,35 @@ async function selftestFullPage() {
 // 量法(幾何):空狀態 = empty 選擇器;上方的內容 = 它前面最近一個看得見的兄弟(裡面要找得到 aboveHas,認得出是登記的那一塊);
 //   空狀態內容的頂 / 底 = 它看得見的子元素的最高頂 / 最低底(Empty 自己的上下內距是間距,不算內容);bottom 從空狀態本身讀。
 // 對照組(--selftest e):判定表;頁面上把空狀態改成「撐滿剩下的高、垂直置中、上下內距 0」(= 讀成有框的寫法)→ 紅「置中」;
-//   在空狀態上面再疊一段清單間距 → 紅;拿掉上方的內容 → 儀器失效(不是這一格要量的形狀);還原 → 綠。
+//   在空狀態上面再疊一段清單間距 → 紅;拿掉上方的內容 → 儀器失效(不是這一格要量的形狀);還原 → 綠;
+//   登記 frame 的格:卡片底內距改回 loose(= BL-401 修前)→ 紅「卡片框」,還原 → 綠。真建置對照:修前建置(卡片沒寫 pb-0)跑本閘 → 兩格紅 112 / 120。
 export const BELOW_CONTENT_CASES = [
   { id: 'dialog-list-emptied-below-invite', story: 'design-system-patterns-item-anatomy--row-removal-focus-empty', empty: '[role="dialog"] [data-empty]', aboveHas: 'input[type="email"]', aboveName: '邀請欄',
     src: `${DS}patterns/element-anatomy/item-anatomy.stories.tsx#ShareMembersDialog`, label: '分享對話框:邀請欄下面的成員清單清空 → 空狀態靠上(邀請欄底 → 空狀態頂 = 2 × bottom),不置中' },
+  // 自己寫的有框卡片(BL-401,2026-12-10):搜尋框 + 清單的卡片搜不到 → 空狀態是卡片最後一塊;另量「空狀態內容底 → 卡片框」= 2 × bottom
+  // (empty.spec.md「每一列怎麼做到」自己寫的有框卡片那一條:卡片底內距寫 0,不疊卡片自己的內距)。frame = 往上第一個上下都有框線的祖先(卡片)。
+  // 進頁是有清單的狀態,先在搜尋框打一個搜不到的字(type)才出現空狀態;空狀態在 aria-live 包層裡,上方的內容在上一層(probe 往上找)。
+  { id: 'card-search-no-results-conversation', story: 'design-system-patterns-item-anatomy--row-end-positions', type: { into: 'input[aria-label="搜尋對話"]', text: '找不到的關鍵字' },
+    empty: 'div:has(input[aria-label="搜尋對話"]) > [aria-live] > [data-empty]', aboveHas: 'input[aria-label="搜尋對話"]', aboveName: '搜尋框', frame: true,
+    src: `${DS}patterns/element-anatomy/item-anatomy.stories.tsx#ConversationPanel`, label: '對話面板(自己寫的卡片)搜不到 → 空狀態靠上,下面到卡片框 = 2 × bottom(卡片底內距 0)' },
+  { id: 'card-search-no-results-notification', story: 'design-system-patterns-item-anatomy--row-end-positions', type: { into: 'input[aria-label="搜尋通知"]', text: '找不到的關鍵字' },
+    empty: 'div:has(input[aria-label="搜尋通知"]) > [aria-live] > [data-empty]', aboveHas: 'input[aria-label="搜尋通知"]', aboveName: '搜尋框', frame: true,
+    src: `${DS}patterns/element-anatomy/item-anatomy.stories.tsx#NotificationPanel`, label: '通知面板(自己寫的卡片)搜不到 → 空狀態靠上,下面到卡片框 = 2 × bottom(卡片底內距 0)' },
 ]
 
 /** 頁面端:量空狀態與它上方那個內容的距離。 */
-function probeBelowContent({ empty, aboveHas }) {
+function probeBelowContent({ empty, aboveHas, frame }) {
   const r1 = (n) => Math.round(n * 10) / 10
   const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && !el.matches('.sr-only, [hidden]') }
   const E = [...document.querySelectorAll(empty)].find(vis)
   if (!E) return { err: `找不到看得見的空狀態(${empty})` }
-  let above = E.previousElementSibling
-  while (above && !vis(above)) above = above.previousElementSibling
+  // 上方的內容 = 前面最近一個看得見的兄弟;這一層沒有(空狀態被包在 aria-live 這類包層裡)就往上一層找
+  let above = null
+  for (let node = E; node && node !== document.body && !above; node = node.parentElement) {
+    let sib = node.previousElementSibling
+    while (sib && !vis(sib)) sib = sib.previousElementSibling
+    above = sib
+  }
   const kids = [...E.children].filter(vis)
   if (!kids.length) return { err: '空狀態裡沒有看得見的內容' }
   const top = Math.min(...kids.map((k) => k.getBoundingClientRect().top))
@@ -912,12 +931,19 @@ function probeBelowContent({ empty, aboveHas }) {
   const host = E.parentElement
   const hs = getComputedStyle(host)
   const hostBottom = host.getBoundingClientRect().bottom - (parseFloat(hs.paddingBottom) || 0) - (parseFloat(hs.borderBottomWidth) || 0)
+  // frame:往上第一個上下都有框線的祖先(自己寫的卡片);空狀態內容底 → 框線內緣
+  let frameEl = null
+  if (frame) for (let a = E.parentElement; a && a !== document.body; a = a.parentElement) {
+    const cs = getComputedStyle(a)
+    if ((parseFloat(cs.borderTopWidth) || 0) > 0 && (parseFloat(cs.borderBottomWidth) || 0) > 0) { frameEl = a; break }
+  }
   return {
     hasAbove: !!above,
     aboveIsRegistered: !!above && (above.matches(aboveHas) || !!above.querySelector(aboveHas)),
     gap: above ? r1(top - above.getBoundingClientRect().bottom) : NaN,
     below: r1(er.bottom - bottom),
     after: r1(hostBottom - bottom),
+    frameGap: !frame ? null : frameEl ? r1(frameEl.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(frameEl).borderBottomWidth) || 0) - bottom) : NaN,
     bottom: parseFloat(getComputedStyle(E).getPropertyValue('--layout-space-bottom')),
     density: document.documentElement.dataset.density ?? null,
   }
@@ -925,6 +951,7 @@ function probeBelowContent({ empty, aboveHas }) {
 
 /** 判定(純函式):rows = [{ id, density, aboveName, hasAbove, aboveIsRegistered, gap, below, after, bottom, err }] → 失敗訊息。 */
 export function judgeBelowContent(rows) {
+  const r1 = (n) => Math.round(n * 10) / 10
   const failures = []
   for (const r of rows) {
     const where = `${r.id} @${r.density}`
@@ -933,6 +960,7 @@ export function judgeBelowContent(rows) {
     if (r.pageDensity !== r.density) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 密度沒套上(要 ${r.density},讀回 ${r.pageDensity})`); continue }
     if (!(r.bottom > 0)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 讀不到 --layout-space-bottom`); continue }
     if (![r.gap, r.below, r.after].every(Number.isFinite)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 距離沒量到(${r.gap} / ${r.below} / ${r.after})`); continue }
+    if (r.frame && !Number.isFinite(r.frameGap)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 往上找不到上下都有框線的卡片(登記了 frame,量的是「空狀態內容底 → 卡片框」)`); continue }
     const want = 2 * r.bottom
     const rule = 'empty.spec.md「垂直定位」:空狀態那一塊有一邊是別的內容 → 無框 → 靠上、上下各 2 × bottom,寫法 <Empty placement="page">'
     if (Math.abs(r.gap - want) > TOL) {
@@ -940,6 +968,8 @@ export function judgeBelowContent(rows) {
       failures.push(`${where} ${r.aboveName}底 → 空狀態頂 = ${r.gap}px,應 ${want}(${rule})${centered ? ` —— 現在是在剩下的高度裡置中(上下各 ${r.gap}):上緣是${r.aboveName}、不是框,置中會被看成偏下` : ''}`)
     } else if (Math.abs(r.below - want) > TOL) {
       failures.push(`${where} 空狀態內容底 → 空狀態外框底 = ${r.below}px,應 ${want}(${rule})`)
+    } else if (r.frame && Math.abs(r.frameGap - want) > TOL) {
+      failures.push(`${where} 空狀態內容底 → 卡片框 = ${r.frameGap}px,應 ${want}(empty.spec.md「每一列怎麼做到」自己寫的有框卡片:靠上的空狀態是最後一塊時卡片底內距寫 0,下面那一段只由 Empty 給;多出 ${r1(r.frameGap - want)} = 卡片自己的底內距疊上去了)`)
     }
   }
   return failures
@@ -947,15 +977,19 @@ export function judgeBelowContent(rows) {
 
 async function measureBelowContent(page, origin, c, density) {
   const url = `${origin}/iframe.html?id=${encodeURIComponent(c.story)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
-  await openStory(page, url, { waitFor: c.empty, label: c.story })
+  await openStory(page, url, { waitFor: c.type ? c.type.into : c.empty, label: c.story })
+  if (c.type) {
+    await page.fill(c.type.into, c.type.text)
+    try { await page.waitForSelector(c.empty, { timeout: 10_000 }) } catch { return { id: c.id, density, aboveName: c.aboveName, frame: !!c.frame, err: `在${c.aboveName}打「${c.type.text}」後 10 秒內沒出現空狀態(${c.empty})` } }
+  }
   await page.mouse.move(0, 0)
-  try { await page.waitForFunction(noRunningAnimation, null, { timeout: 10_000 }) } catch { return { id: c.id, density, aboveName: c.aboveName, err: '10 秒內動畫沒跑完' } }
+  try { await page.waitForFunction(noRunningAnimation, null, { timeout: 10_000 }) } catch { return { id: c.id, density, aboveName: c.aboveName, frame: !!c.frame, err: '10 秒內動畫沒跑完' } }
   return probeBelowContentRow(page, c, density)
 }
 async function probeBelowContentRow(page, c, density) {
-  const r = await page.evaluate(probeBelowContent, { empty: c.empty, aboveHas: c.aboveHas })
+  const r = await page.evaluate(probeBelowContent, { empty: c.empty, aboveHas: c.aboveHas, frame: !!c.frame })
   const { density: pageDensity, ...rest } = r
-  return { id: c.id, density, aboveName: c.aboveName, pageDensity, ...rest }
+  return { id: c.id, density, aboveName: c.aboveName, frame: !!c.frame, pageDensity, ...rest }
 }
 
 function selftestBelowContentTable() {
@@ -972,7 +1006,13 @@ function selftestBelowContentTable() {
   expect(judgeBelowContent([row({ bottom: NaN })]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('--layout-space-bottom')), 'bottom 讀不到應判儀器失效')
   expect(judgeBelowContent([row({ pageDensity: 'lg' })]).some((s) => s.includes('密度沒套上')), '密度沒套上應判儀器失效')
   expect(judgeBelowContent([{ id: 'x', density: 'md', aboveName: '邀請欄', err: '找不到' }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER)), '沒量到應判儀器失效')
+  // 自己寫的卡片(frame):內容底 → 卡片框 = 96 綠;卡片底內距沒寫 0(96 + 16 = 112,BL-401 修前實測)紅;找不到卡片 → 儀器失效;沒登記 frame 的格不看這一段
+  expect(judgeBelowContent([row({ frame: true, frameGap: 96 })]).length === 0, '卡片框距 96 應綠')
+  expect(judgeBelowContent([row({ frame: true, frameGap: 112 })]).some((s) => s.includes('卡片框 = 112') && s.includes('多出 16') && !s.includes(INSTRUMENT_FAIL_MARKER)), '卡片底內距疊上去(112)應紅並點名多出 16')
+  expect(judgeBelowContent([row({ frame: true, frameGap: NaN })]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('卡片')), '找不到卡片應判儀器失效')
+  expect(judgeBelowContent([row({ frame: false, frameGap: 112 })]).length === 0, '沒登記 frame 的格不看卡片框距')
   expect(BELOW_CONTENT_CASES.length >= 1 && BELOW_CONTENT_CASES.every((c) => c.empty && c.aboveHas && c.aboveName && c.src), '每一格都要登記 empty / aboveHas / aboveName / src')
+  expect(BELOW_CONTENT_CASES.some((c) => c.frame), '至少一格登記 frame(自己寫的有框卡片,BL-401)')
   return ok
 }
 
@@ -1012,13 +1052,36 @@ async function selftestBelowContent() {
       expect(stacked.length === 1 && stacked[0].includes('應 ') && !stacked[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 上面多疊 12px 應紅,實得 ${plain(stacked)}`)
       await clear()
       // ③ 拿掉上方的內容 → 不是這一格要量的形狀 → 儀器失效
-      await page.evaluate((sel) => { const E = document.querySelector(sel); for (let s = E.previousElementSibling; s; s = s.previousElementSibling) { s.setAttribute('data-selftest-hidden', s.style.display); s.style.display = 'none' } }, c.empty)
+      // 往上找到有前面兄弟的那一層(同 probe 的找法),把那一層前面的兄弟全藏起來
+      await page.evaluate((sel) => {
+        const E = document.querySelector(sel)
+        let node = E
+        while (node.parentElement && !node.previousElementSibling) node = node.parentElement
+        for (let s = node.previousElementSibling; s; s = s.previousElementSibling) { s.setAttribute('data-selftest-hidden', s.style.display); s.style.display = 'none' }
+      }, c.empty)
       const gone = await again()
       expect(gone.length === 1 && gone[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 拿掉上方的內容應判儀器失效,實得 ${plain(gone)}`)
       await page.evaluate(() => document.querySelectorAll('[data-selftest-hidden]').forEach((s) => { s.style.display = s.getAttribute('data-selftest-hidden'); s.removeAttribute('data-selftest-hidden') }))
       const restored = await again()
       expect(restored.length === 0, `${where} 還原後應綠,實得 ${plain(restored)}`)
-      console.log(`  (e) ${where}:現況綠(${c.aboveName}底 → 空狀態頂 ${first.gap} / 內容底 → 外框底 ${first.below} / 內容底 → 可用範圍底 ${first.after})/ 改成置中紅 / 多疊 12px 紅 / 拿掉上方內容儀器失效 / 還原綠`)
+      // ④ 自己寫的卡片:卡片底內距還原成 loose(= BL-401 修前,卡片自己的內距疊在 Empty 的 2 × bottom 下面)→ 紅點名卡片框;拿掉 → 綠
+      let frameNote = ''
+      if (c.frame) {
+        await page.evaluate((sel) => {
+          const E = document.querySelector(sel)
+          for (let a = E.parentElement; a && a !== document.body; a = a.parentElement) {
+            const cs = getComputedStyle(a)
+            if ((parseFloat(cs.borderTopWidth) || 0) > 0 && (parseFloat(cs.borderBottomWidth) || 0) > 0) { a.setAttribute('data-selftest-e-style', a.getAttribute('style') ?? ''); a.style.cssText += ';padding-bottom:var(--layout-space-loose) !important'; break }
+          }
+        }, c.empty)
+        const padded = await again()
+        expect(padded.length === 1 && padded[0].includes('卡片框') && !padded[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 卡片底內距還原成 loose 應紅並點名卡片框,實得 ${plain(padded)}`)
+        await page.evaluate(() => document.querySelectorAll('[data-selftest-e-style]').forEach((el) => { el.setAttribute('style', el.getAttribute('data-selftest-e-style')); el.removeAttribute('data-selftest-e-style') }))
+        const back = await again()
+        expect(back.length === 0, `${where} 卡片底內距還原後應綠,實得 ${plain(back)}`)
+        frameNote = ` / 內容底 → 卡片框 ${first.frameGap};卡片底內距改回 loose 紅 / 還原綠`
+      }
+      console.log(`  (e) ${where}:現況綠(${c.aboveName}底 → 空狀態頂 ${first.gap} / 內容底 → 外框底 ${first.below} / 內容底 → 可用範圍底 ${first.after})/ 改成置中紅 / 多疊 12px 紅 / 拿掉上方內容儀器失效 / 還原綠${frameNote}`)
     }
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -1058,10 +1121,10 @@ if (isMain) {
     if (measured === null) process.exit(0) // launchBrowserOrSkip 已印 SKIPPED-ENV / INSTRUMENT-FAIL 判定
     const { rows, below } = measured
     for (const r of rows) console.log(`  ${r.id.padEnd(30)} ${r.density}  ${(r.role ?? '-').padEnd(9)} 距離 ${r.gap ?? '-'}  (loose ${r.loose ?? '-'} / tight ${r.tight ?? '-'})  ${r.first ?? r.err ?? ''}${r.centered ? `  〔置中:標頭底 → 內容頂 ${r.gap} / 內容底 → ${r.afterWhat ?? '下一塊'}頂 ${r.after}(相等 = 在可用範圍正中)〕` : ''}${r.unframed ? `  〔無框:標頭底 → 內容頂 ${r.gap}(應 2 × bottom = ${2 * r.bottom})〕` : ''}${r.topException ? `  〔例外:期望 ${r.topException.want}〕` : ''}${r.scrolledBefore > 0 ? `  〔量之前把${r.scroller ?? '捲動區'}從捲動位置 ${r.scrolledBefore} 捲回頂端,讀回 ${r.scrolled}〕` : ''}`)
-    for (const r of below) console.log(`  ${r.id.padEnd(30)} ${r.density}  〔空狀態上方是別的內容:${r.aboveName}底 → 空狀態頂 ${r.gap ?? '-'} / 內容底 → 外框底 ${r.below ?? '-'}(都應 = 2 × bottom = ${2 * r.bottom});內容底 → 可用範圍底 ${r.after ?? '-'}〕${r.err ?? ''}`)
+    for (const r of below) console.log(`  ${r.id.padEnd(30)} ${r.density}  〔空狀態上方是別的內容:${r.aboveName}底 → 空狀態頂 ${r.gap ?? '-'} / 內容底 → 外框底 ${r.below ?? '-'}${r.frame ? ` / 內容底 → 卡片框 ${r.frameGap ?? '-'}` : ''}(都應 = 2 × bottom = ${2 * r.bottom});內容底 → 可用範圍底 ${r.after ?? '-'}〕${r.err ?? ''}`)
     const failures = [...judge(rows), ...judgeBelowContent(below)]
     if (failures.length) { console.error('❌ header-first-gap FAIL:\n  ' + failures.join('\n  ')); process.exit(1) }
-    console.log(`✅ header-first-gap PASS(${CASES.length} 處 × md / lg:標頭 → 第一個東西依角色 = bounded loose / unbounded 0 / element tight;例外 ${CASES.filter((c) => c.topException).length} 格照登記的 token、置中 ${CASES.filter((c) => c.centered).length} 格在可用範圍正中、無框 ${CASES.filter((c) => c.unframed).length} 格頂距 = 2 × bottom;空狀態上方是別的內容 ${BELOW_CONTENT_CASES.length} 格靠上、上下各 2 × bottom;不在 CASES 的 ${NOT_COVERED.length} 類理由見 NOT_COVERED)`)
+    console.log(`✅ header-first-gap PASS(${CASES.length} 處 × md / lg:標頭 → 第一個東西依角色 = bounded loose / unbounded 0 / element tight;例外 ${CASES.filter((c) => c.topException).length} 格照登記的 token、置中 ${CASES.filter((c) => c.centered).length} 格在可用範圍正中、無框 ${CASES.filter((c) => c.unframed).length} 格頂距 = 2 × bottom;空狀態上方是別的內容 ${BELOW_CONTENT_CASES.length} 格靠上、上下各 2 × bottom(其中自己寫的卡片 ${BELOW_CONTENT_CASES.filter((c) => c.frame).length} 格到卡片框也是 2 × bottom);不在 CASES 的 ${NOT_COVERED.length} 類理由見 NOT_COVERED)`)
   } catch (error) {
     if (error instanceof StoryRenderInstrumentError) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`); process.exit(1) }
     throw error

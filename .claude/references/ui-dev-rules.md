@@ -38,10 +38,10 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md` 的 deta
 | 層級 | 用途 | 來源 | 例 |
 |------|------|------|---|
 | **Chrome / Section / Card**(跨元件、密度切換)| page gutter / card padding / toolbar / dialog body | `p-[var(--layout-space-loose)]` / `p-[var(--layout-space-tight)]` | FileViewer toolbar / Dialog body |
-| **元件內 slot**(結構性、不隨 density)| MenuItem row / Field wrapper / Dropdown item padding | Tailwind `p-N`(`p-3` / `px-2 py-1.5` 等) | item-anatomy row `px-2` / Field `px-3` |
+| **元件內 slot**(結構性、不隨 density)| MenuItem row / Field wrapper / Dropdown item padding | 元件自己的內距變數;沒有變數的才寫 Tailwind `p-N` | 列的左右 = `--item-px`(預設 `--field-px` 12,清單容器可改;`../../src/patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」)/ Field = `--field-px` |
 | **精確幾何**(icon ↔ text 對齊、calc-based)| 多行 Field 控件上下內距 = `(field-height - 1lh)/2 - border` | `p-[calc(...)]` / `p-[var(...)]` | `py-[var(--field-control-py-md)]`(`tokens/uiSize/uiSize.css`;Button iconOnly 已改 padding-free `aspect-square p-0`,不再用 calc 公式) |
 
-**判斷法**:padding 會隨 density/theme 變動嗎?是 → layout-space token;元件內部 layout 結構?是 → Tailwind `p-N`;跟 icon/text/token 算出來?是 → calc()/var。
+**判斷法**:padding 會隨 density/theme 變動嗎?是 → layout-space token;元件內部 layout 結構?是 → 元件的內距變數(列 `--item-px`、欄位 `--field-px`),沒有變數才 Tailwind `p-N`;跟 icon/text/token 算出來?是 → calc()/var。
 
 **禁止**:Chrome padding 硬寫 `p-4`(density 切換會壞)/ 元件內 slot 用 `p-[var(--layout-space-tight)]`(密度切換讓 row 結構跑掉)。
 

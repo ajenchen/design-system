@@ -15,7 +15,7 @@
 | class | token | 值 | 用途 | 機器判定 |
 |-------|-------|----|------|----------|
 | `rounded-sm` | `--radius-sm` | 2px | 極小指示:圖表圖例色塊(8×8)這類短邊 ≤ 10px 的色塊 / 標記 | 短邊 ≤ 10px |
-| `rounded-md` | `--radius-md` | 4px | 一般元件:Button、Input、Select、Checkbox、Tag、Tooltip、不浮起來的容器、列的 hover 底 | 其餘;Tooltip 外殼 |
+| `rounded-md` | `--radius-md` | 4px | 一般元件:Button、Input、Select、Checkbox、Tag、Tooltip、不浮起來的容器 | 其餘;Tooltip 外殼 |
 | `rounded-lg` | `--radius-lg` | 8px | 浮層外殼:Dialog、Sheet、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外) |
 | `rounded-full` | `--radius-full` | 9999px | 膠囊 / 圓形:Avatar、Switch、ProgressBar、Badge 計數 | 不限 |
 <!-- radius-scale:end -->
@@ -57,8 +57,10 @@
 
 - Button、Input、Select、Checkbox、Tag
 - 不浮起來的容器(頁面上的卡片、內嵌通知;DS 不提供 Card 元件,有框區塊由消費者自組,見 `../../patterns/header-canonical/header-canonical.spec.md`「何時不用」)
-- 表格格子、清單列的 hover 底
+- 表格格子
 - Tooltip(雖然帶浮層陰影,圓角跟一般元件同一檔;`../elevation/elevation.spec.md`「浮層共用樣式」寫明這個例外)
+
+清單列**不圓**(選單、側欄、樹的列;hover / 選中的底色也不圓):列撐滿容器、底色貼邊(`../../patterns/element-anatomy/item-anatomy.spec.md`「Row primitives 必須共用的規格」無 rounded)。
 
 ### `rounded-lg`(8px)— 浮層外殼
 
