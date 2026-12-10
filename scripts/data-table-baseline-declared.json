@@ -1920,6 +1920,46 @@
       "key": "stories|design-system-components-datatable-設計原則--usage-guidance",
       "change": "0.1.0-beta.162 BL-379 L-11 分組原則",
       "reason": "【BL-379 L-11】原則卡「❌ 不用 DataTable 做超過 3 層的巢狀分組」改成「❌ 不用 DataTable 做分組(群組標頭列 + 合併儲存格)」,說明改寫成「目前沒有分組能力(L5 待 v2)」、拿掉沒有出處的 Stripe 說法。只有字變,版面幾何不動。實量(同上兩份建置):元素 167、幾何 0、class 0、style 0、像素 11449"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height-custom-cells",
+      "change": "BL-409",
+      "reason": "【BL-409】DataTableCellContent 的名字 + 說明改用 ItemContent 快速找(data-table.tsx:827;item-anatomy.spec.md「名字行高」一列、data-table.spec.md「十一之一」):名字與說明之間 0 → 2px(--item-gap-label-desc-scanning),兩行字整塊 36.59 → 38.59;名字行高仍 = 表格第一行(21px),第一行與頭像對齊不變。靠上的表:有 email 的兩列 55.59 → 57.59、標題換行的兩列 61 不變(換行把列撐得比兩行字塊高);名字字頂 − 同列 Key / 標題 / 標籤 / 狀態字頂 0 → 0,24 頭像中線 − 名字那一行中線 0 → 0;指派人是議題的屬性,名字維持一般粗細。實量(7999fcfd 建置 → 候選建置(內容 = 1bcb5ee4),同一台機器,改前改後同一支量測):表身 233.18 → 237.18;本則比對元素 284、幾何 79、class 8、像素 22689。"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-middle-members",
+      "change": "BL-409",
+      "reason": "【BL-409】DataTableCellContent 的名字 + 說明改用 ItemContent 快速找(data-table.tsx:827;item-anatomy.spec.md「名字行高」一列、data-table.spec.md「十一之一」):名字與說明之間 0 → 2px(--item-gap-label-desc-scanning),兩行字整塊 36.59 → 38.59;名字行高仍 = 表格第一行(21px),第一行與頭像對齊不變。整列置中的表:4 列 55.59 → 57.59,32 頭像中線 − 兩行字整塊中線 0 → 0、− 列中線 0 → 0;這一列代表那位成員,名字 400 → 500(item-anatomy「名字粗細」)。實量(7999fcfd 建置 → 候選建置(內容 = 1bcb5ee4),同一支量測):表身 222.36 → 230.36;本則比對元素 343 → 347(名字的 medium span 與 ItemContent 外層)、幾何 166、class 118、style 57、像素 29395(lg 29393)。"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--cell-errors-import-preview",
+      "change": "BL-409",
+      "reason": "【BL-409】DataTableCellContent 的名字 + 說明改用 ItemContent 快速找(data-table.tsx:827;item-anatomy.spec.md「名字行高」一列、data-table.spec.md「十一之一」):名字與說明之間 0 → 2px(--item-gap-label-desc-scanning),兩行字整塊 36.59 → 38.59;名字行高仍 = 表格第一行(21px),第一行與頭像對齊不變。整列置中 + 逐列齊頂:列 55.59 / 80.59 / 111 / 55.59 / 55.59 → 57.59 / 82.59 / 111 / 57.59 / 57.59(第 3 列由錯誤清單撐高、不變);齊頂列名字字頂 − 同列其他格第一行 0 → 0,32 頭像對齊兩行字整塊中心 0 → 0;角色格的產品提示改用同一個間距 token(下移 2px);名字 400 → 500。實量(7999fcfd 建置 → 候選建置(內容 = 1bcb5ee4),同一支量測):表身 358.36 → 366.36;本則比對元素 287 → 292、幾何 149、class 115、style 45、像素 40741(lg 40737)。"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "BL-409",
+      "reason": "【BL-409】DataTableCellContent 的名字 + 說明改用 ItemContent 快速找(data-table.tsx:827;item-anatomy.spec.md「名字行高」一列、data-table.spec.md「十一之一」):名字與說明之間 0 → 2px(--item-gap-label-desc-scanning),兩行字整塊 36.59 → 38.59;名字行高仍 = 表格第一行(21px),第一行與頭像對齊不變。縮圖撐高的列 71 不變(兩行字塊 38.59 → 40.59 仍比縮圖矮),第一行對齊差 0 → 0;影片名字改包 font-medium(這一列代表那支影片),400 → 500。實量(7999fcfd 建置 → 候選建置(內容 = 1bcb5ee4),同一支量測):表身 284 不變;本則比對元素 276 → 280、幾何 99、class 95、style 51、像素 16820。"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-custom-cells",
+      "change": "BL-409",
+      "reason": "【BL-409】DataTableCellContent 的名字 + 說明改用 ItemContent 快速找(data-table.tsx:827;item-anatomy.spec.md「名字行高」一列、data-table.spec.md「十一之一」):名字與說明之間 0 → 2px(--item-gap-label-desc-scanning),兩行字整塊 36.59 → 38.59;名字行高仍 = 表格第一行(21px),第一行與頭像對齊不變。寬鬆尺寸(density:lg)說明維持 12px、間距同 2px,每一列增量與標準尺寸相同。靠上的表:有 email 的兩列 55.59 → 57.59、標題換行的兩列 61 不變(換行把列撐得比兩行字塊高);名字字頂 − 同列 Key / 標題 / 標籤 / 狀態字頂 0 → 0,24 頭像中線 − 名字那一行中線 0 → 0;指派人是議題的屬性,名字維持一般粗細。實量(7999fcfd 建置 → 候選建置(內容 = 1bcb5ee4),同一台機器,改前改後同一支量測):表身 233.18 → 237.18;本則比對元素 284、幾何 79、class 8、像素 22689。"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-middle-members",
+      "change": "BL-409",
+      "reason": "【BL-409】DataTableCellContent 的名字 + 說明改用 ItemContent 快速找(data-table.tsx:827;item-anatomy.spec.md「名字行高」一列、data-table.spec.md「十一之一」):名字與說明之間 0 → 2px(--item-gap-label-desc-scanning),兩行字整塊 36.59 → 38.59;名字行高仍 = 表格第一行(21px),第一行與頭像對齊不變。寬鬆尺寸(density:lg)說明維持 12px、間距同 2px,每一列增量與標準尺寸相同。整列置中的表:4 列 55.59 → 57.59,32 頭像中線 − 兩行字整塊中線 0 → 0、− 列中線 0 → 0;這一列代表那位成員,名字 400 → 500(item-anatomy「名字粗細」)。實量(7999fcfd 建置 → 候選建置(內容 = 1bcb5ee4),同一支量測):表身 222.36 → 230.36;本則比對元素 343 → 347(名字的 medium span 與 ItemContent 外層)、幾何 166、class 118、style 57、像素 29395(lg 29393)。"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--cell-errors-import-preview",
+      "change": "BL-409",
+      "reason": "【BL-409】DataTableCellContent 的名字 + 說明改用 ItemContent 快速找(data-table.tsx:827;item-anatomy.spec.md「名字行高」一列、data-table.spec.md「十一之一」):名字與說明之間 0 → 2px(--item-gap-label-desc-scanning),兩行字整塊 36.59 → 38.59;名字行高仍 = 表格第一行(21px),第一行與頭像對齊不變。寬鬆尺寸(density:lg)說明維持 12px、間距同 2px,每一列增量與標準尺寸相同。整列置中 + 逐列齊頂:列 55.59 / 80.59 / 111 / 55.59 / 55.59 → 57.59 / 82.59 / 111 / 57.59 / 57.59(第 3 列由錯誤清單撐高、不變);齊頂列名字字頂 − 同列其他格第一行 0 → 0,32 頭像對齊兩行字整塊中心 0 → 0;角色格的產品提示改用同一個間距 token(下移 2px);名字 400 → 500。實量(7999fcfd 建置 → 候選建置(內容 = 1bcb5ee4),同一支量測):表身 358.36 → 366.36;本則比對元素 287 → 292、幾何 149、class 115、style 45、像素 40741(lg 40737)。"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "BL-409",
+      "reason": "【BL-409】DataTableCellContent 的名字 + 說明改用 ItemContent 快速找(data-table.tsx:827;item-anatomy.spec.md「名字行高」一列、data-table.spec.md「十一之一」):名字與說明之間 0 → 2px(--item-gap-label-desc-scanning),兩行字整塊 36.59 → 38.59;名字行高仍 = 表格第一行(21px),第一行與頭像對齊不變。寬鬆尺寸(density:lg)說明維持 12px、間距同 2px,每一列增量與標準尺寸相同。縮圖撐高的列 71 不變(兩行字塊 38.59 → 40.59 仍比縮圖矮),第一行對齊差 0 → 0;影片名字改包 font-medium(這一列代表那支影片),400 → 500。實量(7999fcfd 建置 → 候選建置(內容 = 1bcb5ee4),同一支量測):表身 284 不變;本則比對元素 276 → 280、幾何 99、class 95、style 51、像素 16820。"
     }
   ],
   "rewrites": [
