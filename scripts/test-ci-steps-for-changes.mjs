@@ -56,7 +56,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { argProblems, buildReceipt, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
+import { argProblems, buildReceipt, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envPrereqNeeds, envPrereqSkip, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from './ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
@@ -278,6 +278,70 @@ try {
     assert.equal(validate(noFails), false, '少了 fails 仍過 schema —— 量具是空的')
     assert.equal(validate({ ...r, tool: 'my-own-runner' }), false, '工具名不對仍過 schema')
   })
+  // 環境前提(BL-385(2) 追加):步驟需要的前提 × 這台機器的事實 → SKIP「由 CI 判」;前提成立照跑,真紅仍是 FAIL(兩面)
+  // 特徵全文用片段拼:本檔自己不得含特徵全文(本檔被別的步驟跑到時,不能讓那一步被誤判成需要前提)
+  const STDERR_ASSERT = ['assert.equal(r.std', "err, '')"].join('')
+  const CA_READ = ["require('node:tls').getCA", "Certificates('system')"].join('')
+  const SETUP_ON_TREE = ['await runGovernance', 'Setup({ root: process.cwd(), runner })'].join('')
+  const SETUP_ON_TMP = ['await runGovernance', 'Setup({ root: tmpRoot, runner })'].join('')
+  const NM_CHECK = ["throw new Error('preexisting node_modules ", "must be one real directory')"].join('')
+  const PW_CHECK = ["if (env.GOVERNANCE_BROWSER_REQUIRED === '1' && !", 'isolation.playwrightRuntime) throw x'].join('')
+  const files = {
+    't/stderr-ca.mjs': STDERR_ASSERT, 'lib/ca.mjs': CA_READ,
+    't/stderr-only.mjs': STDERR_ASSERT,
+    't/ca-only.mjs': 'const x = 1',
+    't/setup-tree.mjs': SETUP_ON_TREE, 't/setup-tmp.mjs': SETUP_ON_TMP, 'lib/setup.mjs': NM_CHECK,
+    't/harness.mjs': PW_CHECK,
+    'scripts/x-setup-tree.mjs': SETUP_ON_TREE,
+  }
+  const closures = { 't/stderr-ca.mjs': ['t/stderr-ca.mjs', 'lib/ca.mjs'], 't/stderr-only.mjs': ['t/stderr-only.mjs'], 't/ca-only.mjs': ['t/ca-only.mjs', 'lib/ca.mjs'],
+    't/setup-tree.mjs': ['t/setup-tree.mjs', 'lib/setup.mjs'], 't/setup-tmp.mjs': ['t/setup-tmp.mjs', 'lib/setup.mjs'], 't/harness.mjs': ['t/harness.mjs'], 'scripts/x-setup-tree.mjs': ['scripts/x-setup-tree.mjs', 'lib/setup.mjs'] }
+  const io = { readText: (f) => files[f] ?? '', closureOf: (f) => closures[f] ?? [f] }
+  const keys = (scripts, browser = false) => envPrereqNeeds({ scripts, browser, ...io }).map((n) => n.key)
+  check('envPrereqNeeds 判定表:(a) 斷言 stderr 為空且閉包讀系統憑證庫 / (b) 對工作樹本身跑 setup 且閉包有 node_modules 檢查 / (c) 必需瀏覽器 job 且閉包要 lock 的 Playwright;缺一半都不算', () => {
+    assert.deepEqual(keys(['t/stderr-ca.mjs']), ['stderr-clean'])
+    assert.deepEqual(keys(['t/stderr-only.mjs']), [], '只斷言 stderr 為空、不讀憑證庫 → 不受那一句污染,照跑')
+    assert.deepEqual(keys(['t/ca-only.mjs']), [], '讀憑證庫但不斷言 stderr → 照跑')
+    assert.deepEqual(keys(['t/setup-tree.mjs']), ['real-node-modules'])
+    assert.deepEqual(keys(['t/setup-tmp.mjs']), [], '在臨時資料夾跑 setup → 不看工作樹的 node_modules,照跑')
+    assert.deepEqual(keys(['t/harness.mjs'], true), ['playwright-lock-runtime'])
+    assert.deepEqual(keys(['t/harness.mjs'], false), [], '不是必需瀏覽器的 job → 照跑')
+  })
+  check('stderrOnlyTrustNoise:只認那一句完整格式;空的、混了別的行、格式不同都不認', () => {
+    const line = 'ERROR: failed to copy trust settings of system certificate-25291'
+    assert.equal(stderrOnlyTrustNoise(`${line}\n${line}\n`), true)
+    assert.equal(stderrOnlyTrustNoise(''), false)
+    assert.equal(stderrOnlyTrustNoise(`${line}\nWarning: something else\n`), false)
+    assert.equal(stderrOnlyTrustNoise('ERROR: failed to copy trust settings of system certificate\n'), false)
+  })
+  check('envPrereqSkip:前提不成立 → 理由寫缺什麼與「由 CI 判」;成立或沒量到 → null', () => {
+    const needs = [{ key: 'real-node-modules', file: 't/setup-tree.mjs' }]
+    assert.match(envPrereqSkip(needs, { 'real-node-modules': false }), /^環境前提不成立:工作樹的 node_modules 是捷徑.*t\/setup-tree\.mjs.*由 CI 判$/)
+    assert.equal(envPrereqSkip(needs, { 'real-node-modules': true }), null)
+    assert.equal(envPrereqSkip(needs, {}), null, '沒量到 ≠ 不成立:照跑')
+  })
+  check('directScriptsOf:`node --test a b` 每一支都收、npm run 別名遞迴展開(真 package.json 的 test:setup-governance)', () => {
+    assert.deepEqual(directScriptsOf(['node --test scripts/a.mjs scripts/b.mjs']), ['scripts/a.mjs', 'scripts/b.mjs'])
+    assert.ok(directScriptsOf(['npm run --silent test:setup-governance']).includes('scripts/test-setup-governance.mjs'), '量具拿得到資料:別名第二支也收')
+  })
+  {
+    // 同一步、同一個會紅的指令:前提不成立 → SKIP;前提成立 → 照跑,真紅仍是 FAIL(SKIP 不吃掉真紅);不需要前提的步驟環境壞了也照跑
+    const envStep = (name, commands) => step(name, commands, { scripts: [] })
+    const picked2 = [envStep('需要 (b) 且會紅', ['node --test scripts/x-setup-tree.mjs || true', 'false']), envStep('不需要前提', ['true'])]
+    const opts = (facts) => ({ envFacts: facts, ...io })
+    const broken = runnerUnits(picked2, opts({ 'stderr-clean': false, 'real-node-modules': false, 'playwright-lock-runtime': false }))
+    const fine = runnerUnits(picked2, opts({ 'stderr-clean': true, 'real-node-modules': true, 'playwright-lock-runtime': true }))
+    check('runnerUnits:前提不成立 → SKIP 寫「環境前提不成立 … 由 CI 判」;不需要前提的步驟照跑', () => {
+      assert.match(broken[0].skip ?? '', /^環境前提不成立:.*由 CI 判$/)
+      assert.equal(broken[1].skip, null)
+    })
+    const ran = runUnits(fine, { logDir, root: ROOT, print: () => {} })
+    check('runnerUnits + runUnits:前提成立 → 照跑,同一步的真紅仍是 FAIL', () => {
+      assert.equal(fine[0].skip, null)
+      assert.equal(ran[0].status, 'FAIL')
+      assert.equal(ran[1].status, 'OK')
+    })
+  }
 } finally {
   rmSync(logDir, { recursive: true, force: true })
 }

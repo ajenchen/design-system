@@ -57,10 +57,12 @@
  *                                                               本機範圍 = work-process.md「本機檢查」(BL-385(2) 括號;runnerUnits):瀏覽器步驟只跑理由屬 LOCAL_BROWSER_REASON 四種的
  *                                                              (腳本 / import、ci.yml 這一行、job 環境、別名改到),axe(CI_JUDGED_JOBS)只由 CI 判;只在 CI 有的輸入
  *                                                              (CI_ONLY 行、CI_ONLY_ENV、同 job 前一步的 tmp/ 產物、uses: 簽出的資料夾)也 SKIP。每個 SKIP 寫理由、進收據的 skippedSteps(沒驗 ≠ 過)
+ *                                                               環境前提(ENV_PREREQS;probeLocalEnvironment 探一次、envPrereqNeeds 逐支腳本判):這台機器缺某步需要的前提
+ *                                                              (stderr 被系統憑證訊息污染 / node_modules 是捷徑 / 缺 lock 對得上的 Playwright headless shell)→ SKIP「由 CI 判」;前提成立照跑
  * 印出來的「本機指令」照 CI 原文;帶 matrix 變數($SHARD 等)的行另外給一行不分片的跑法(本機一次跑完同一份判定)。
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, normalize, relative, resolve } from 'node:path'
@@ -1019,6 +1021,80 @@ export const CI_JUDGED_JOBS = Object.freeze({ 'verify-browser-a11y': 'work-proce
 /** env 值是只在 CI 有的東西(上游 job 結果 needs、runner.temp)→ 這一步本機沒有輸入(同 CI_ONLY 的 $RUNNER_TEMP 那一族) */
 export const CI_ONLY_ENV = /\$\{\{\s*(?:toJSON\(\s*needs\s*\)|needs\.|runner\.temp)/
 
+/**
+ * 本機環境前提(BL-385(2);派工環境 = 沙箱 + 捷徑 node_modules 的工作樹,0.1.0-beta.162 ci2 收據三步必紅)。
+ * 步驟需要哪個前提由它直接跑的每一支腳本 f(s.scripts)的文字與 f 自己的 import 閉包(footprint([f]).closure)機械判
+ *(envPrereqNeeds,純函式;逐支看而不是整步閉包:整步閉包把同一步其他腳本的依賴也算進來,會把照跑得過的步驟誤判);
+ * 這台機器的前提成不成立由 probeLocalEnvironment 探一次;兩者交集 → SKIP 寫「缺什麼、由 CI 判」(envPrereqSkip,純函式)。
+ * 前提成立就照跑:SKIP 只看環境,不看步驟的結果,所以前提成立時的真紅照樣是 FAIL。
+ */
+// (a) 沙箱裡讀系統憑證庫(node:tls 的系統憑證 API)時 node 每張憑證印一行;只認這一句完整格式,別的雜訊不認
+export const TRUST_SETTINGS_NOISE = /^ERROR: failed to copy trust settings of system certificate-\d+$/
+// 特徵字串用片段拼:本檔自己不得含特徵全文,否則所有 import 本檔的步驟都會被判成需要該前提(0.1.0-beta.162 實測 7 步誤判)
+const SYSTEM_CA_READER = ['getCA', 'Certificates'].join('')
+export const ENV_PREREQS = Object.freeze({
+  'stderr-clean': {
+    direct: /assert\.(?:strict)?(?:equal|strictEqual|deepEqual|deepStrictEqual)\(\s*[\w$.?]*\bstderr(?:\.trim\(\))?\s*,\s*(['"`])\1\s*[,)]/,
+    // 只有那支腳本的閉包也讀系統憑證庫才會被那一句污染;只斷言 stderr 為空、不讀憑證庫的照跑
+    closure: new RegExp(`\\b${SYSTEM_CA_READER}\\b`),
+    missing: (file) => `這個環境的子行程讀系統憑證時 stderr 會印「ERROR: failed to copy trust settings of system certificate-…」,而這一步(${file})斷言 stderr 為空`,
+  },
+  // (b) setup 前置檢查(scripts/setup-governance.mjs)要求 node_modules 是一個實體資料夾
+  'real-node-modules': {
+    // 那支腳本對工作樹本身(root = process.cwd() / ROOT)跑 setup,且它的閉包含 node_modules 實體資料夾那條檢查;
+    // 在臨時資料夾跑 setup 的(test-product-template-init 一類)不算
+    direct: new RegExp(`${['runGovernance', 'Setup'].join('')}\\(\\s*\\{\\s*root:\\s*(?:process\\.cwd\\(\\)|ROOT\\b)`),
+    closure: new RegExp(['preexisting node_modules', 'must be one real directory'].join(' ')),
+    missing: (file) => `工作樹的 node_modules 是捷徑(符號連結),這一步跑 setup 前置檢查(${file};setup 要求 node_modules 是一個實體資料夾)`,
+  },
+  // (c) 必需瀏覽器的 job 裡,子行程要 lock 對得上的 Playwright 快取(Chromium 與 headless shell 同一 revision)
+  'playwright-lock-runtime': {
+    closure: /GOVERNANCE_BROWSER_REQUIRED\s*===\s*'1'\s*&&\s*!\s*[\w$.]*playwrightRuntime/,
+    browserOnly: true,
+    missing: (file) => `Playwright 快取缺與 lock 同 revision 的 Chromium + headless shell(resolveProvisionedPlaywrightRuntime 回 null),這一步(${file})在必需瀏覽器的 job 裡需要它`,
+  },
+})
+/** 一步的指令(npm run 別名遞迴展開)裡寫到的每一支腳本路徑 —— 含 `node --test a b c` 的每一支(scriptsOfCommand 只取第一支) */
+export function directScriptsOf(commands, scripts = pkgScripts) {
+  const out = new Set()
+  const walk = (text, depth) => {
+    for (const m of text.matchAll(/(?:^|[\s"'=])((?:\.\/)?(?:scripts|infra|packages|apps)\/[\w./@-]+\.(?:mjs|cjs|js))(?=$|[\s"';)|&])/g)) out.add(normalize(m[1]).replace(/^\.\//, ''))
+    if (depth > 6) return
+    for (const m of text.matchAll(/\bnpm(?:\s+--?[\w-]+)*\s+run\s+(?:--silent\s+)?([\w:.-]+)/g)) if (typeof scripts[m[1]] === 'string') walk(scripts[m[1]], depth + 1)
+  }
+  for (const c of commands) walk(c, 0)
+  return [...out]
+}
+/** 純函式:步驟直接跑的腳本 + 每支的閉包與文字 → 需要的前提 [{ key, file }](每個前提只記第一支命中的腳本) */
+export function envPrereqNeeds({ scripts, closureOf, readText, browser = false }) {
+  const out = []
+  for (const [key, prereq] of Object.entries(ENV_PREREQS)) {
+    if (prereq.browserOnly && !browser) continue
+    const file = scripts.find((f) => (!prereq.direct || prereq.direct.test(readText(f) ?? '')) && closureOf(f).some((g) => prereq.closure.test(readText(g) ?? '')))
+    if (file) out.push({ key, file })
+  }
+  return out
+}
+/** 純函式:需要的前提 × 這台機器的事實({ [key]: true = 成立 })→ SKIP 理由或 null(事實沒量到 = 不 SKIP,照跑) */
+export function envPrereqSkip(needs, facts) {
+  const broken = needs.find(({ key }) => facts?.[key] === false)
+  return broken ? `環境前提不成立:${ENV_PREREQS[broken.key].missing(broken.file)} —— 由 CI 判` : null
+}
+/** 純函式:探針的 stderr → 是不是只有那一句環境訊息(空 = 乾淨;有任何別的行 = 不認,當乾淨照跑) */
+export const stderrOnlyTrustNoise = (stderr) => {
+  const lines = String(stderr ?? '').split('\n').filter((l) => l.trim())
+  return lines.length > 0 && lines.every((l) => TRUST_SETTINGS_NOISE.test(l))
+}
+/** 探這台機器一次(有副作用:起子行程、讀檔系統)→ facts */
+export async function probeLocalEnvironment(root = ROOT) {
+  const probe = spawnSync(process.execPath, ['-e', `require('node:tls').${SYSTEM_CA_READER}?.('system')`], { encoding: 'utf8' })
+  let realNodeModules = true
+  try { realNodeModules = !lstatSync(join(root, 'node_modules')).isSymbolicLink() } catch { realNodeModules = true }
+  let runtime = null
+  try { runtime = (await import(join(root, 'infra/governance/lib/playwright-runtime.mjs'))).resolveProvisionedPlaywrightRuntime({ repoRoot: root, environment: process.env }) } catch { runtime = null }
+  return { 'stderr-clean': !stderrOnlyTrustNoise(probe.stderr), 'real-node-modules': realNodeModules, 'playwright-lock-runtime': Boolean(runtime) }
+}
+
 /** 步驟腳本寫到的 tmp/ 產物路徑(前一步產出、後一步讀的交接點) */
 const TMP_PATH = /(?:^|[\s"'=(])(tmp\/[A-Za-z0-9._-]+)/g
 const tmpPathsOf = (commands) => new Set(commands.flatMap((c) => [...c.matchAll(TMP_PATH)].map((m) => m[1])))
@@ -1027,7 +1103,7 @@ const tmpPathsOf = (commands) => new Set(commands.flatMap((c) => [...c.matchAll(
  *  同一個 job 裡,前一步因只在 CI 而沒跑、它寫到的 tmp/<名> 後一步也讀 → 後一步一起 skip(0.1.0-beta.162 ci2 收據實測:
  *  「Build the reference (main) Storybook」只在 CI,沒跑;接著的比例閘讀 tmp/ref-storybook,本機照跑必紅在「沒有 iframe.html」——
  *  那是缺前置,不是判定;記成 SKIP 列在最後,沒驗 ≠ 過)。 */
-export function runnerUnits(picked) {
+export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null } = {}) {
   const skippedOutputs = new Map() // job → Map(tmp 路徑 → 產出它的步驟名)
   return picked.map((s, i) => {
     const ciOnly = s.commands.filter((c) => CI_ONLY.test(c))
@@ -1038,12 +1114,14 @@ export function runnerUnits(picked) {
     const ciEnv = Object.entries({ ...(s.jobEnv ?? {}), ...(s.env ?? {}) }).find(([, v]) => CI_ONLY_ENV.test(String(v)))
     const ciJudged = CI_JUDGED_JOBS[s.job]
     const outOfScope = s.browser && !(s.reasons ?? []).some((r) => LOCAL_BROWSER_REASON.test(r))
+    const envSkip = envFacts && closureOf ? envPrereqSkip(envPrereqNeeds({ scripts: directScriptsOf(s.commands), closureOf, readText, browser: Boolean(s.browser) }), envFacts) : null
     const skip = ciOnly.length
       ? `含只在 CI 的行(${ciOnly[0]}${ciOnly.length > 1 ? ` 等 ${ciOnly.length} 行` : ''})`
       : needs ? `讀 ${needs},它由同一個 job 只在 CI 跑的前一步「${upstream.get(needs)}」產出(本機沒跑)`
       : ciEnv ? `env ${ciEnv[0]} 是只在 CI 有的值(${ciEnv[1]})`
       : checkout ? `讀 ${checkout.dir}/,它由同一個 job 的 uses: 步驟「${checkout.by}」簽出,只在 CI 有`
       : ciJudged ? `只由 CI 判:${ciJudged}`
+      : envSkip ? envSkip
       : outOfScope ? `瀏覽器步驟只因「${(s.reasons ?? []).map((r) => r.replace(/ —— .*$/, '')).slice(0, 2).join(';')}」列入;照 work-process.md:29 本機只跑腳本 / import / ci.yml 行 / 別名改到的,由 CI 判`
       : null
     if (skip) {
@@ -1249,7 +1327,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const jobs = argValue('--job')?.split(',').map((j) => j.trim()).filter(Boolean) ?? null
     const unknown = (jobs ?? []).filter((j) => !Object.hasOwn(doc?.jobs ?? {}, j))
     if (unknown.length) { console.error(`✗ ci-steps-for-changes:--job 有 ci.yml 沒有的 job:${unknown.join(', ')}`); process.exit(2) }
-    const units = runnerUnits(result.picked.filter((s) => !jobs || jobs.includes(s.job)))
+    const envFacts = await probeLocalEnvironment(ROOT)
+    const textCache = new Map()
+    const readText = (f) => { if (!textCache.has(f)) { try { textCache.set(f, readFileSync(join(ROOT, f), 'utf8')) } catch { textCache.set(f, '') } } return textCache.get(f) }
+    const units = runnerUnits(result.picked.filter((s) => !jobs || jobs.includes(s.job)), { envFacts, readText, closureOf: (f) => footprint([f]).closure })
+    console.log(`本機環境前提:${Object.entries(envFacts).map(([k, v]) => `${k}=${v ? '成立' : '不成立'}`).join('、')}`)
     const logDir = argValue('--log-dir') ?? mkdtempSync(join(tmpdir(), 'ci-steps-run-'))
     const dirty = git('status', '--porcelain', '--untracked-files=no').trim() !== ''
     console.log(`改到的檔 ${files.length} 個 → 本機實跑 ${units.length} 步(CI 會跑、跟這些檔有關的${jobs ? `,限 job ${jobs.join(', ')}` : ''});HEAD ${git('rev-parse', 'HEAD').trim()}${dirty ? '(工作樹有未提交的改動)' : ''};日誌 ${logDir}`)
