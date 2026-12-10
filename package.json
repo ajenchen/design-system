@@ -169,6 +169,7 @@
     "test:template-canonical-app": "node scripts/sync-template-canonical-app.mjs --check && node scripts/test-sync-template-canonical-app.mjs",
     "test:content-quality": "node scripts/audit-content-quality.mjs --check",
     "test:a11y-corpus": "node scripts/a11y-corpus-invariant.mjs && node scripts/a11y-corpus-invariant.mjs --selftest",
+    "test:storybook-third-party-notices": "node scripts/storybook-third-party-notices-invariant.mjs && node scripts/storybook-third-party-notices-invariant.mjs --selftest",
     "test:story-helper-duplication": "node scripts/story-helper-duplication-invariant.mjs && node scripts/story-helper-duplication-invariant.mjs --selftest",
     "test:demo-people-roster": "node scripts/demo-people-roster-invariant.mjs && node scripts/demo-people-roster-invariant.mjs --selftest",
     "test:focus-suppression": "node scripts/focus-suppression-registry.mjs && node scripts/focus-suppression-registry.mjs --selftest",
