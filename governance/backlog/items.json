@@ -2002,7 +2002,8 @@
         "defense-health/schedule/governance-harnesses.yml",
         "0.1.0-beta.161 release:status(e052aa75):排程 governance-harnesses.yml 在 main 上連續 114 次沒綠;161 nightly 包的根因修正合併前不會在 main 排程生效,合併後讀回下一次排程",
         "2026-12-08 0.1.0-beta.162 ci 包讀回(gh api,未下載日誌):最近 10 次夜間全紅;run 47823876954(12-07,eae97767)8 格全紅、47644066896(12-06)7 紅 1 綠(browser-5),都紅在第 8 步跑 harness、第 1–7 步全綠、沒有逾時(最長 79.2 分 / 上限 160–226);47515189875(12-05,f7f55380 單一 job)紅在安裝依賴。16 個失敗 job 的 annotation 只有「Process completed with exit code 1」,搜 form-gap-token / tree-view-step-navigation / SIGSEGV / ⏱ 0 筆 —— eae97767 的 governance-harnesses.yml 還沒有 ci-tail-keep-annotations(84eb821f 才加),要等 main 含 84eb821f 之後的夜間才指得出哪一支",
-        "2026-12-08 本機讀數(協調者提供,不再查):harness-runner.test.mjs 在 pkg/b162 基準 be31aeff 本機 2 紅 / 14 綠(「all-Harness entrypoint rejects recursive invocation」「a part run executes only that part…(BL-055)」),ci 包 --all 量測同一支 218.7 秒紅,不是 ci 包改動造成"
+        "2026-12-08 本機讀數(協調者提供,不再查):harness-runner.test.mjs 在 pkg/b162 基準 be31aeff 本機 2 紅 / 14 綠(「all-Harness entrypoint rejects recursive invocation」「a part run executes only that part…(BL-055)」),ci 包 --all 量測同一支 218.7 秒紅,不是 ci 包改動造成",
+        "2026-12-10 讀回:main 的 Governance harnesses(nightly)12-08 48076133322、12-09 48343662668 都是 8 個 job 全紅,但全部紅在「Install locked dependencies once」(tar 兩則新公告,BL-212),沒有一支 harness 跑到 —— 本項剩的「逾時後下一支紅 2」與「合併後全綠一次」這兩晚量不到(儀器沒跑,不是通過也不是失敗)。要等 0.1.0-beta.162 合併進 main(帶 tar 限期接受)之後的下一輪排程才讀得到。"
       ]
     },
     {
@@ -3593,7 +3594,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "f7f55380",
+      "verifiedAt": "84eb821f7",
       "title": "台灣本機新開產品專案時 setup:all 卡在 npm 簽章驗證:npm registry 台北節點對 esbuild@0.28.2 的 attestations 回 text/plain「OK」(別區正常)",
       "rootCause": "npm-registry-tpe-edge-attestation-esbuild-0-28-2",
       "valueGate": "①",
@@ -3601,7 +3602,8 @@
         "2026-12-01 10:3x 台北重測:`curl https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2` → 200 text/plain 4 bytes「OK」、cf-ray …-TPE、cf-cache-status HIT;同時段 esbuild@0.28.1 → 200 application/json 14325 bytes",
         "2026-11-30 tt 雲端(非台灣)同網址回正常 JSON,一行指令整串 exit 0、簽章驗證真的有跑;本機對照組(加 overrides.storybook.esbuild = 0.28.1)setup:all / governance:check / build / build-storybook 全 exit 0(交接 NEXT-SESSION-158.md 第 1 節)",
         "不准跳過簽章驗證;範本維持最新版(user 2026-11-30:「但如果萬一哪天最新版好了可以正常運作其實還是用最新版比較好」)",
-        "2026-12-03 實測:/-/npm/v1/attestations/esbuild@0.28.2 仍回 text/plain「OK」(cf HIT,age 829772),459 個套件只有這 1 個;範本鎖檔 esbuild 0.28.2。照原建議等 npm 端。"
+        "2026-12-03 實測:/-/npm/v1/attestations/esbuild@0.28.2 仍回 text/plain「OK」(cf HIT,age 829772),459 個套件只有這 1 個;範本鎖檔 esbuild 0.28.2。照原建議等 npm 端。",
+        "2026-12-10 19:5x 台北重測:/-/npm/v1/attestations/esbuild@0.28.2 → 200 text/plain 4 bytes「OK」(cf-ray …-TPE、cf-cache-status HIT、age 1428890 ≈ 16.5 天);同時段 esbuild@0.28.1 → 200 application/json 14325 bytes。npm 端仍未恢復,本機無可修;照原建議等。"
       ],
       "suggestion": "不改範本、不為此發版;packages/design-system/README.md「從零開一個產品」加疑難排解一句(台灣本機卡在簽章驗證時改用加 override 的那串,npm 修好後拿掉)—— 0.1.0-beta.158 已加(README「從零開一個產品」疑難排解段);剩下只等 npm 端恢復 JSON 就結案",
       "verifyCmd": "curl -s -o /dev/null -w '%{content_type}' https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2",
@@ -5672,7 +5674,9 @@
         "2026-12-09 dverify(gh api GET main 排程讀回,只讀註記不下載日誌):a11y-and-size.yml(12-01 起連 7 次紅)、focus-deep-gates.yml(12-01、12-08 連 2 次)、governance-harnesses.yml(連 ≥ 6 次,BL-055 已點名)都紅在安裝依賴那一步;最近一次(job 147464494801、147533237656、147511525029 等)的註記是 GOV-DEPENDENCY-BOOTSTRAP-001 not-in-allowlist、tar GHSA-5qxq-cgm8-6j7r 與 GHSA-343g-5v7x-x325(12-01 那兩次也紅在安裝那一步,註記沒有尾段、沒讀到是哪一則) —— pkg/b162 f5ee390b 已限期接受到 2027-01-13,合回 main 後才會綠;a11y-and-size 與 focus-deep-gates 原本沒有未結項點名(BL-290 已 done、BL-193 / BL-212 沒有鍵),release:auto 會在合併前停,上面兩條鍵補上點名",
         "同日另兩支也紅在安裝那一步、但只連 1 次(還沒到合併前停的 2 次):verify-published-consumer.yml 12-08(12-07 綠,job 147498966404 / 147498965566)、composition-fidelity.yml 12-04(11-26 綠,job 144827022633);註記只有「exit code 1」沒有尾段,同因是推論(沒下載日誌)。下一次排程若再紅且註記是同兩則 tar 通報,再把 defense-health/schedule/verify-published-consumer.yml、defense-health/schedule/composition-fidelity.yml 加進本項 evidence",
         "2026-12-10 合回點 2 讀回(gh api,唯讀):verify-published-consumer.yml 在 main 84eb821f 連兩次排程沒綠 —— run 48072556551(2026-12-08)與 run 48336538404(2026-12-09)兩個 job(Verify published consumer、Published template mirror + storybook config parity)都紅在「Install locked dependencies once」,註記只有「Process completed with exit code 1」、沒有尾段;同一個 head 84eb821f 同一天的 governance-harnesses.yml run 48343662668 同一步的尾段註記印「GOV-DEPENDENCY-BOOTSTRAP-001 … not-in-allowlist:GHSA-5qxq-cgm8-6j7r(high <8.0.0); not-in-allowlist:GHSA-343g-5v7x-x325(high <8.0.0)」。這支沒有尾段註記,同因是推論(同 head、同一步、同兩天),照本項 2026-12-08 那條「下一次排程若再紅…再把鍵加上」補登;main 換成 0.1.0-beta.162(帶 tar 兩則的限期接受)後讀回第一次排程確認",
-        "defense-health/schedule/verify-published-consumer.yml"
+        "defense-health/schedule/verify-published-consumer.yml",
+        "2026-12-10 workspace 第十五輪(session_01S6d91MptmzLG1tTppK1cf4)回報:雲端全新容器以 exact 0.1.0-beta.161 跑 npm run setup:all 失敗,GOV-DEPENDENCY-BOOTSTRAP-001「not-in-allowlist:GHSA-5qxq-cgm8-6j7r / GHSA-343g-5v7x-x325」→ GOV-WORKSPACE-SETUP-002(原文與逐句查證 notes/consumer-feedback/2026-12-10-workspace-r15-tar-setup.md)。= 12-07 兩則公告確實在下游擋全新安裝;兩則已在 0.1.0-beta.162 的 governance-dependency-bootstrap.mjs:502 / :506 限期接受,下游實證仍是升 162 後全新 setup:all。回報裡問的 GHSA-r292-9mhp-454m 照修補版本判(tar 7.5.21),不是清單缺口,錯誤訊息的 not-in-allowlist 也沒列它。",
+        "2026-12-10 main(84eb821f7 = 161)排程讀回:12-08、12-09 兩晚 Governance harnesses(48076133322、48343662668,8 個 job 全紅)、Verify published consumer(48072556551、48336538404)、Bundle Size(48062662498、48319993497)全部停在安裝那一步;48343662668 的 core job 148444722226 註解最後一行是同一句 GOV-DEPENDENCY-BOOTSTRAP-001 not-in-allowlist 5qxq / 343g。= 這兩則在 161 的 main 上擋住所有夜間排程,162 合併進 main 後才會解;合併後讀回下一輪排程。"
       ]
     },
     {
@@ -6102,7 +6106,7 @@
       "orderReason": "user 2026-12-03 在本 chat 交代;之後同一 chat 定 160 範圍「下版要把所有該做的待辦都做完，不包括那些我還沒說要開始的」",
       "rootCause": "no-prepublish-fresh-consumer-e2e",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "evidence": [
         "scripts/test-product-template-init.mjs(ci.yml 約 621 行):打包 + 跑 qijenchen-ds-init + 比對檔案 + 盤點治理 corpus,但 git / npm 都是記錄呼叫的替身(PATH 只有替身、不連網)—— 沒有真安裝、沒跑依賴安全檢查、沒 build",
         "governance-harnesses.yml(夜間):只驗 DS 自己的 setup:dependencies / build:lib / harness",
@@ -6115,7 +6119,8 @@
         "0.1.0-beta.160 55525b880:PR #187 CI run 47223041408 的 verify-fresh-consumer 在 setup:all 紅(exit 1,步驟 34 秒;job log 無現成工具可讀)。本機重現根因:鎖定安裝鏈本行程的 registry 讀取用 Node 全域 keep-alive agent,鏡像下載 npm → spawnSync npm ci(事件迴圈停住)→ 讀鏡像 /-/npm/v1/keys 拿到伺服器已關的閒置連線 → socket hang up → 改用官方公鑰,鏡像自簽的 @qijenchen 套件驗不過。修法 verifiedRegistryRequest 直連 agent: false;兩面 test-verified-exact-npm-runtime「registry reads survive a blocked event loop」(共用池對照臂必壞、被測物兩次都讀到;拿掉修法 → ECONNRESET 紅);本機模擬系統庫信任後全程過了公鑰那步(其後 sigstore DNS 是沙箱限制)。另 ef3be5c50(規格核對第二輪 N13):發布後對照組 (f) 改拿現在放行的豁免列(exposure-0 + 未到期 accepted-risk),12-16 到期後仍有 8 列(到期本身照設計讓主流程擋下,BL-193);補的是列被改判成 exposure-0 的情況，修補層升版那一種沒涵蓋(寫進 BL-194 第二步);release:auto readback 缺 run 會派、pending 會等、failed 會停下(只讀確認)。829f041cb:scripts/test-npm-registry-mirror.mjs(14 題,不設定 = 官方逐位元不變 / 設了鏡像兩面)以前只在夜間 harness,接進 verify-static「Registered test scripts nothing was running」(ci.yml:341-344);grep .github 只有 ci.yml:344,突變兩支各紅一題、還原 14/14 綠。",
         "CI 55fb923f(PR #187,2026-12-06):Verify fresh consumer(packed release → mirror install → setup:all → build)success,同一 job 的 --upgrade-dry-run 一併通過;最終 commit 與發布後 verify-published-consumer 尚待讀回",
         "0.1.0-beta.160 發布後 verify-published-consumer run 47616202208 success(2026-12-06 06:05Z,readback 完成條件);剩 verify-fresh-consumer 在 main CI 綠與每日排程首跑的讀回",
-        "2026-12-06 0.1.0-beta.161 協調者讀回(share 包以 GitHub API 複查):main eae977678 的 CI run 47612195089,job 145964152197「Verify fresh consumer(packed release → mirror install → setup:all → build)」success(4.0 分)→ verify-fresh-consumer 在 main CI 綠。剩每日排程首跑:.github/workflows/verify-published-consumer.yml:27 cron '41 2 * * *'(2026-12-07 02:41 UTC 之後)"
+        "2026-12-06 0.1.0-beta.161 協調者讀回(share 包以 GitHub API 複查):main eae977678 的 CI run 47612195089,job 145964152197「Verify fresh consumer(packed release → mirror install → setup:all → build)」success(4.0 分)→ verify-fresh-consumer 在 main CI 綠。剩每日排程首跑:.github/workflows/verify-published-consumer.yml:27 cron '41 2 * * *'(2026-12-07 02:41 UTC 之後)",
+        "2026-12-10 讀回 verify-published-consumer 每日排程:首跑 12-07 47816171439(schedule,eae977678)job 146618802109「Verify published consumer(npm exact version → empty folder → setup:all → build)」success;12-08 48072556551、12-09 48336538404 紅,兩個檢查 job 都停在「Install locked dependencies once」(tar 兩則新公告,BL-212),同 run 的「Open or update the published-consumer issue」148419563271 success → 開了 issue #191「每日檢查:npm 上最新發布版建不起全新專案」(12-09 15:28Z)。= 排程與警報都照設計動作;npm 上 161 現在確實建不起全新專案,要 162 發布後讀回下一輪轉綠、#191 跟著處理。"
       ],
       "suggestion": "(a) 與 BL-217 同批:BL-217 (5) 的本機假鏡像同時供應本 commit 用 release 同一打包方式打出的三個套件 + 轉送官方其餘套件 → CI 新步驟在空資料夾跑解出來的 qijenchen-ds-init + 真 npm 安裝 + setup:all + build,必過才能合併(優先擴既有 test-product-template-init 所在 job,需連網的部分獨立一步);兩面對照:拿掉 round9 兩列 accepted-risk → 這步必紅、指名 not-in-allowlist。(b) 發布後:請 workspace 在空資料夾用 npm 上的 160 實跑同一段並回報原文(本機沙箱剝代理連不到 registry)。",
       "quoteCoverage": [
@@ -8432,7 +8437,8 @@
         "2026-12-08 BL-341 規劃 2.D(governance/planning/2026-12-08-goal-coverage-plan.md):BL-335(改到就要判)、BL-336(逐句覆蓋)、BL-339(技能連動)同根因併入本項 parts;三項 evidence 裡 12-07 的 user 原話搬進 source(BL-338 留它自己那一句)",
         "defense-health/schedule/packaging-canary.yml",
         "2026-12-08 0.1.0-beta.162:packaging-canary 排程連 2 次沒綠 —— 11-30 run 46495557325 是 161 已退場的「Monitor packaging integrity」job;12-07 run 47904799887 是本項 161 新加的「Rule-provenance debt due dates」job:沒有安裝步驟,scripts/lib/implements-trace.mjs --due → direct-run.mjs → launch-browser.mjs → import playwright 起不來。162 修:五個標記值搬到 scripts/lib/browser-gate-markers.mjs(零 import;launch-browser.mjs 轉出口,fork / 範本四份出貨清單登記),infra/governance/test/ci-workflow-scope.test.mjs 新題「沒裝套件的 job 只跑不需要套件的腳本」逐 workflow 走靜態 import(兩面:改回 import launch-browser → 紅並指名整條路徑;無套件目錄實跑 --due 修前 exit 1「Cannot find package playwright」、修後 exit 0)。發版後第一次排程(2026-12-14)讀回綠才算收",
-        "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)"
+        "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)",
+        "2026-12-10 讀回:main 的 Packaging canary 12-07 排程 47904799887 唯一紅的 job「Rule-provenance debt due dates(BL-311)」146926505557 失敗步「implementsDue vs today」註解 = ERR_MODULE_NOT_FOUND playwright(scripts/lib/launch-browser.mjs 被沒裝套件的 job 間接載入)—— 正是 80af4c1a 修的那一型;80af4c1a 已在 pkg/b162(git merge-base --is-ancestor 確認),main 上還是 161,所以 12-07 之後沒有新的 canary 排程可讀。合併後讀回下一輪 Packaging canary 那一個 job。"
       ],
       "verifiedAt": "84eb821f7",
       "quoteCoverage": [
