@@ -34,6 +34,7 @@ Agent 在執行時按需讀的深度 reference 檔 — audit protocol / FP 記�
 | `ssot-index.md` | High-risk interface ownership map(propose 前 grep 找 owner) |
 | `structural-token-retention.md` | 只剩一行指標:保留 / 退場分類 2026-11-15 併入 `packages/design-system/src/tokens/orphan-tokens.spec.md` |
 | `tailwind-gotchas.md` | Tailwind v4 / tailwind-merge 技術陷阱深展 |
+| `third-party-licenses.md` | 對外散布的建置產物(公開 Storybook、npm `dist`)要附哪些第三方授權聲明、加相依前怎麼查、機器上誰守(`scripts/storybook-third-party-notices-invariant.mjs` 的規則出處) |
 | `ui-dev-rules.md` | flex slot 幾何 / 數值前先查 / Padding 三層 / Icon size 三類 / 小尺寸 icon stroke 補償 |
 
 ## 這裡**不收**(反例 + 正確去處)
