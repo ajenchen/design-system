@@ -1004,10 +1004,27 @@ export function localCommand(line) {
 /** env 裡的字面值(`${{ … }}` 的不帶) */
 export const literalEnv = (env) => Object.fromEntries(Object.entries(env ?? {}).filter(([, v]) => !/\$\{\{/.test(String(v))).map(([k, v]) => [k, String(v)]))
 
-/** plan 選出的步驟 → 執行單位(純函式:不碰檔案系統、不跑東西)。skip 有值 = 這一步不跑,理由寫在 skip */
+/** 步驟腳本寫到的 tmp/ 產物路徑(前一步產出、後一步讀的交接點) */
+const TMP_PATH = /(?:^|[\s"'=(])(tmp\/[A-Za-z0-9._-]+)/g
+const tmpPathsOf = (commands) => new Set(commands.flatMap((c) => [...c.matchAll(TMP_PATH)].map((m) => m[1])))
+
+/** plan 選出的步驟 → 執行單位(純函式:不碰檔案系統、不跑東西)。skip 有值 = 這一步不跑,理由寫在 skip。
+ *  同一個 job 裡,前一步因只在 CI 而沒跑、它寫到的 tmp/<名> 後一步也讀 → 後一步一起 skip(0.1.0-beta.162 ci2 收據實測:
+ *  「Build the reference (main) Storybook」只在 CI,沒跑;接著的比例閘讀 tmp/ref-storybook,本機照跑必紅在「沒有 iframe.html」——
+ *  那是缺前置,不是判定;記成 SKIP 列在最後,沒驗 ≠ 過)。 */
 export function runnerUnits(picked) {
+  const skippedOutputs = new Map() // job → Map(tmp 路徑 → 產出它的步驟名)
   return picked.map((s, i) => {
     const ciOnly = s.commands.filter((c) => CI_ONLY.test(c))
+    const upstream = skippedOutputs.get(s.job) ?? new Map()
+    const needs = [...tmpPathsOf(s.commands)].find((p) => upstream.has(p))
+    const skip = ciOnly.length
+      ? `含只在 CI 的行(${ciOnly[0]}${ciOnly.length > 1 ? ` 等 ${ciOnly.length} 行` : ''})`
+      : needs ? `讀 ${needs},它由同一個 job 只在 CI 跑的前一步「${upstream.get(needs)}」產出(本機沒跑)` : null
+    if (skip) {
+      if (!skippedOutputs.has(s.job)) skippedOutputs.set(s.job, new Map())
+      for (const p of tmpPathsOf(s.commands)) if (!skippedOutputs.get(s.job).has(p)) skippedOutputs.get(s.job).set(p, s.step)
+    }
     return {
       index: i + 1,
       job: s.job,
@@ -1017,7 +1034,7 @@ export function runnerUnits(picked) {
       env: { CI: 'true', GITHUB_BASE_REF: 'main', ...literalEnv(s.jobEnv), ...literalEnv(s.env) },
       prep: s.prep ?? [],
       script: `${s.commands.map(localCommand).join('\n')}\n`,
-      skip: ciOnly.length ? `含只在 CI 的行(${ciOnly[0]}${ciOnly.length > 1 ? ` 等 ${ciOnly.length} 行` : ''})` : null,
+      skip,
     }
   })
 }

@@ -180,6 +180,18 @@ check('runnerUnits:env 讓跟合併基底比的閘照 PR 那一輪比 origin/mai
   assert.equal(baseCandidates([], units[4].env)[0], 'origin/main')
   assert.equal(baseCandidates([], { CI: 'true' })[0], 'HEAD^', '對照組:只有 CI=true 時退回 HEAD^(這一格要防的就是它)')
 })
+// 前一步只在 CI 沒跑、後一步讀它寫的 tmp/<名> → 後一步一起 SKIP(缺前置不是判定);別的 job、讀別的 tmp 照跑(兩面)
+check('runnerUnits:讀到只在 CI 那一步產物的後一步一起 skip,同 job 其他步與別的 job 照跑', () => {
+  const refJob = (name, commands, job = 'ref') => step(name, commands, { job })
+  const chain = runnerUnits([
+    refJob('建參考 Storybook', ['git worktree add tmp/ref-src "$REF_SHA"', 'node "$GITHUB_WORKSPACE/scripts/setup.mjs" --root=tmp/ref-src', 'mv tmp/ref-src/storybook-static tmp/ref-storybook']),
+    refJob('比例閘', ['node scripts/gate.mjs --builds=main=tmp/ref-storybook,branch=storybook-static --json=tmp/gate/out.json']),
+    refJob('同 job 不讀它', ['node scripts/other.mjs --out=tmp/other']),
+    refJob('別的 job 讀同名路徑', ['node scripts/gate.mjs tmp/ref-storybook'], 'elsewhere'),
+  ])
+  assert.deepEqual(chain.map((u) => Boolean(u.skip)), [true, true, false, false])
+  assert.match(chain[1].skip, /讀 tmp\/ref-storybook,它由同一個 job 只在 CI 跑的前一步「建參考 Storybook」產出/)
+})
 check('runnerUnits:matrix 那一段照 localCommand 拿掉', () => {
   const u = runnerUnits([step('分片', ['node scripts/layout-body-edges-invariant.mjs --shard="$SHARD"'])])[0]
   assert.equal(u.script, 'node scripts/layout-body-edges-invariant.mjs\n')
