@@ -1372,6 +1372,7 @@ Selection control(Dropdown / Menu / List / SegmentedControl / Chip)的 item 視�
 - `motion.spec.md`
 - `notice.spec.md`
 - `overlay-surface.spec.md`
+- `radius.spec.md`
 - `select-menu.spec.md`
 - `select.spec.md`
 - `selection-item.spec.md`
