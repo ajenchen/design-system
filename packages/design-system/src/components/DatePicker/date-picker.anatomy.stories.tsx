@@ -106,10 +106,11 @@ const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) =
 
 // 「Calendar 內部設計變數」對照表的 class 欄:直接讀 DateGrid 畫格陣用的那一份(DATE_GRID_CLASSNAMES 等),不手抄 ——
 // 先前手抄的星期列 h-7、面板 p-3 在實作改掉後一直留在這張表上(BL-384)。`pick` 只從同一串裡挑出這一列要看的那幾個 class。
+// 不換行(同 Td):長 class 串由表格外層的 overflow-x-auto 橫向捲動;break-all 會把這一欄擠成一字一行(實量頁高 911 → 6634)。
 const pick = (classes: string, keep: (token: string) => boolean = () => true) =>
   classes.split(/\s+/).filter((token) => token && keep(token)).join(' ')
 const ClassTd = ({ entries }: { entries: Array<[key: string, classes: string]> }) => (
-  <td className="p-2 border-b border-divider align-top text-caption font-mono break-all">
+  <td className="p-2 border-b border-divider align-top whitespace-nowrap text-caption font-mono">
     {entries.map(([key, classes]) => (
       <span key={key} className="block"><span className="text-fg-muted">{key}:</span> {classes}</span>
     ))}
