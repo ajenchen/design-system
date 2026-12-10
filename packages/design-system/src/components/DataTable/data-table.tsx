@@ -65,7 +65,7 @@ import { columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { resolveColumnName } from './lib/column-meta'
 import { sortingFnForColumnType } from './lib/column-sorting'
-import { middleAlignBlockedBy, middleAlignWarning, resolveRowVerticalAlign, resolveVerticalAlign } from './lib/vertical-align'
+import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
 import { fitPinnedLeft } from './lib/pinned-fit'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
@@ -422,6 +422,13 @@ export interface DataTableProps<TData>
   onSelectionChange?: (next: DataTableSelection) => void
   /** 是否啟用 selection / 模式;true 等同 'multi' */
   selectable?: boolean | 'single' | 'multi'
+  /**
+   * 多選模式給不給「全選」(預設 true):表頭的全選勾選框與 Cmd/Ctrl+A(全選可見列)是同一個動作,一起開關。
+   * `false` = 表頭選取格同單選模式(不畫勾選框、點了不動),Cmd/Ctrl+A 不攔、交還瀏覽器;逐列勾選、Shift 區間選、Esc 清除照舊。
+   * 給產品規則不准一鍵全選的表用(例:選了類別才准全選 → `showSelectAll={categoryChosen}`)。單選模式本來就沒有全選,傳了沒有作用。
+   * 名字同 SelectMenu `showSelectAll`(多選的全選鈕收掉)。規則 → data-table.spec.md「L2 選取」三、全選邏輯(2026-12-11 BL-408)。
+   */
+  showSelectAll?: boolean
   /** Row 是否可選(disabled rows 只 disable checkbox,row 內容正常 render) */
   isRowSelectable?: (row: TData) => boolean
   /** 取 row 唯一 ID(selection 用);default `(row, index) => String(index)` */
@@ -2029,7 +2036,7 @@ function DataTableInner<TData>(
     estimateRowHeight, tableOptions, rowActions: rowActionsProp, cellErrors,
     pinnedLeftColumns, pinnedRightColumns, inlineEdit = false,
     selection: selectionProp, defaultSelection, onSelectionChange,
-    selectable = false, isRowSelectable, getRowId, getRowAriaLabel,
+    selectable = false, showSelectAll = true, isRowSelectable, getRowId, getRowAriaLabel,
     preserveSelectionOnFilter = false,
     columnVisibility: columnVisibilityProp, defaultColumnVisibility, onColumnVisibilityChange,
     enableMultiSort = true,
@@ -2235,6 +2242,9 @@ function DataTableInner<TData>(
   // ── L2 Selection state ──
   const enabled = selectable !== false
   const mode = selectable === 'single' ? 'single' : 'multi'
+  // 有沒有「全選」(表頭全選勾選框 + Cmd/Ctrl+A,同一個動作;BL-408):只有多選才有,產品可用 showSelectAll={false} 收掉。
+  // 表頭格與鍵盤兩處只讀這一個值(單選與收掉全選的多選,表頭選取格畫法相同)。
+  const selectAllEnabled = mode === 'multi' && showSelectAll
   // 受控值直接用 consumer 傳進來的物件,不在這裡另做新物件(2026-09-08 捲動卡頓根因之一,Codex R6 第 2 步時抓到:
   // 當時把 string[] 簡寫正規化成新物件,controlled 模式下 `selection` 身分每步都變 → toggleRow / 列元素快取 /
   // 一切依賴 selection 的 memo 每步失效 → 整張表每個滾輪刻度重繪。2026-11-16 簡寫移除後不再需要正規化)。
@@ -3960,8 +3970,10 @@ function DataTableInner<TData>(
    * 換行欄(`meta.wrap: true`)、自訂格(沒有 `meta.type`,高度由產品決定)、錯誤訊息;內建欄型不換行時只佔第一行盒,三區自然同高 = x。
    * 沒有這三種內容的表跳過量測(合成前「固定列高的表」不量,這條讓它們照舊不量)。
    */
+  // 自訂格(沒有 meta.type):高度由產品決定,也是「長出內容卻沒宣告」的開發提醒唯一要量的情況(下方 BL-416 那段)
+  const hasCustomCells = columns.some((c) => !c.meta?.type)
   const rowsMayGrow = (cellErrors != null && Object.keys(cellErrors).length > 0)
-    || columns.some((c) => c.meta?.wrap === true || !c.meta?.type)
+    || hasCustomCells || columns.some((c) => c.meta?.wrap === true)
   const multiRegion = hasLeft || hasRight
   const [sharedRowHeights, setSharedRowHeights] = React.useState<Map<number, number>>(() => new Map())
   const sharedRowHeightsRef = React.useRef(sharedRowHeights)
@@ -4035,6 +4047,27 @@ function DataTableInner<TData>(
   // 修前不重量:內容消失後列停在長高後的高(55.59 對自然 40)、固定高的表出現時三區錯開(55.59 / 40 / 40)。用「此刻宣告的列 id」當鍵,不拿函式身分(同 cellErrorsKey)。
   const extraContentKey = React.useMemo(() => (getRowHasExtraContent ? rows.filter((r) => getRowHasExtraContent(r.original) === true).map((r) => r.id).join('\u0000') : ''), [rows, getRowHasExtraContent])
   React.useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
+  // 長出內容卻沒宣告的開發提醒(2026-12-11 BL-416;規格「四、行高模式」垂直對齊邊角 ④):整列置中的表裡,某一列比標準列高長高、
+  // 撐高它的格子不是 DS 自己負責置中的兩行格、也不是每一列都有 → 開發時 console.warn 一次、指名那一列。比照上方 middleAlignWarning:
+  // 只在開發模式、只警告 —— 對齊照舊只讀宣告(rowVerticalAlign),DS 不拿量到的內容決定對齊。只有自訂格會長出比一行高的內容
+  // (上方 rowsMayGrow 同一條;換行欄已讓整張表靠上),沒有自訂格的表不量。量此刻畫出來的列(虛擬捲動只量視窗裡的,捲動不重量)。
+  // 判準與量法只住 lib/vertical-align.ts;判定表 + 瀏覽器兩面對照 = scripts/data-table-invariants.mjs I52「沒宣告提醒」。
+  const extraContentWarnedRef = React.useRef(false)
+  React.useEffect(() => {
+    // @row-mode-global-allow: 2026-12-11 只當前置過濾 —— resolveRowVerticalAlign 只會把列從置中改成靠上,整張表不置中 ⇒ 沒有任何置中列、不用量;逐列對齊由 data-row-align(= rowMiddle)讀(data-table.spec.md「四、行高模式」邊角 ④ 開發時提醒)
+    if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current || !middleAligned || !hasCustomCells) return
+    const frame = requestAnimationFrame(() => {
+      const root = tableRef.current
+      const read = root ? readMiddleRowCells(root, layoutBoxHeight) : null
+      const hit = read ? undeclaredExtraContentRows(read.rows, read.firstLine)[0] : undefined
+      const row = hit ? rows[hit.rowIndex] : undefined
+      if (!hit || !row) return
+      extraContentWarnedRef.current = true
+      console.warn(undeclaredExtraContentWarning(row.id, hit.colIds))
+    })
+    return () => cancelAnimationFrame(frame)
+    // @row-mode-global-allow: 2026-12-11 同上一個前置過濾(整張表改成置中時要重量一次;data-table.spec.md「四、行高模式」邊角 ④)
+  }, [middleAligned, hasCustomCells, rows, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, resolvedWidthsKey])
   React.useEffect(() => {
     if (!rowsMayGrow || !multiRegion) return
     // 換行取決於欄寬,欄寬取決於容器寬 —— 容器寬變了就要重算(視窗、面板拖曳、字型載入)。
@@ -4778,7 +4811,7 @@ function DataTableInner<TData>(
           <span className="flex flex-col self-stretch w-full min-w-0 gap-1">
             <span className="flex flex-1 min-w-0">
               {nestedPrefix}
-              <span className={cn(
+              <span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(
                 'flex-1 min-w-0 flex',
                 // 有錯誤訊息的格不在編輯(編輯時錯誤訊息清掉,走下面那支)→ 第一行盒,跟其他格同一份判斷。
                 firstLineBox ? firstLineBoxClass : cellTopAligned ? 'items-start' : 'items-center',
@@ -4805,7 +4838,8 @@ function DataTableInner<TData>(
         ) : (
           <>
             {nestedPrefix}
-            <span className={cn(
+            {/* data-dt-cell-box = 第一行盒的記號(值 = 欄 id;編輯中沒有盒):長出內容卻沒宣告的開發提醒讀它(lib/vertical-align.ts readMiddleRowCells,BL-416) */}
+            <span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(
               'flex-1 min-w-0 flex',
               // 沒在編輯 → 第一行盒(上方 firstLineBox);編輯中撐滿整格(編輯框填滿)。
               // (2026-05-12 user 抓過「錯誤列裡沒有錯誤的格置中在變高的列」—— 列高合成一套後每一列同一套對齊,那一族不再有第二條路。)
@@ -5066,8 +5100,9 @@ function DataTableInner<TData>(
         editingCellId != null ||
         (kbTarget && (kbTarget.tagName === 'INPUT' || kbTarget.tagName === 'TEXTAREA' || kbTarget.tagName === 'SELECT' || kbTarget.isContentEditable))
       ) return
-      // Cmd/Ctrl+A:選全可見(扣 disabled)— 對齊 Mail / GitHub / Linear 慣例
-      if ((e.metaKey || e.ctrlKey) && e.key === 'a' && mode === 'multi') {
+      // Cmd/Ctrl+A:選全可見(扣 disabled)— 對齊 Mail / GitHub / Linear 慣例。跟表頭全選勾選框同一個動作:
+      // 單選、或多選但產品收掉全選(showSelectAll={false},BL-408)時不攔,交還瀏覽器
+      if ((e.metaKey || e.ctrlKey) && e.key === 'a' && selectAllEnabled) {
         e.preventDefault()
         setSelection(prev => applySelectIds(prev, selectableVisibleIds, true))
         return
@@ -5084,7 +5119,7 @@ function DataTableInner<TData>(
     // D3 dep-hygiene fix(2026-07-06):handler 內(portal edit Enter 分支)呼叫的是 canEditCell,
     // 非 isCellEditable — 原 deps 列 isCellEditable 是靠 canEditCell identity-stable 才無實害的
     // stale-closure 地雷;改列真實依賴 canEditCell(其 useCallback deps 已含 isCellEditable)。
-    [enabled, mode, hasAnySelection, selectableVisibleIds, setSelection,
+    [enabled, selectAllEnabled, hasAnySelection, selectableVisibleIds, setSelection,
      spreadsheetMode, selectedCellId, rangeFocus, editingCellId, table, canEditCell]
   )
 
@@ -5093,7 +5128,8 @@ function DataTableInner<TData>(
   const headerCellEl = (header: ReturnType<typeof table.getHeaderGroups>[number]['headers'][number], showDivider: boolean) => {
     // L2 selection:__select__ 欄自訂 render(tri-state header checkbox)
     if (enabled && header.column.id === SELECT_COL_ID) {
-      const isHeaderDisabled = selectableVisibleIds.length === 0 || mode !== 'multi'
+      // 沒有全選(單選,或多選但 showSelectAll={false},BL-408)→ 跟「可選的列為 0」一樣停用:不畫勾選框、點了不動
+      const isHeaderDisabled = selectableVisibleIds.length === 0 || !selectAllEnabled
       return (
         <div
           key={header.id}
@@ -5112,7 +5148,7 @@ function DataTableInner<TData>(
           // 點在全選框本身 = 它自己切換(onCheckedChange),格子略過、不再切一次;兩者都不擋冒泡(BL-214,同選取格 SELECT_CELL_OWN_CLICK)
           onClick={isHeaderDisabled ? undefined : (e) => { if (!pressLandedOnInner(e, SELECT_CELL_OWN_CLICK)) toggleHeaderCheckbox() }}
         >
-          {mode === 'multi' && (
+          {selectAllEnabled && (
             <Checkbox
               size={size === 'lg' ? 'lg' : 'md'}
               checked={headerCheckedState}
@@ -5613,6 +5649,8 @@ function DataTableInner<TData>(
   const headerEpochDeps: unknown[] = [
     rowRenderEpoch, enableColumnReorder, headerCheckedState, selectableVisibleIds, onColumnFilterTrigger, onColumnResize, toggleHeaderCheckbox,
     enableColumnMenu, headerRowHeight,
+    // 2026-12-11 BL-408:表頭選取格畫不畫全選勾選框(showSelectAll)
+    selectAllEnabled,
   ]
   const headerRenderEpoch = useDepsEpoch(headerEpochDeps)
   const headerElCacheRef = React.useRef<Map<string, { deps: unknown[]; el: React.ReactElement }>>(new Map())
@@ -5832,6 +5870,8 @@ function DataTableInner<TData>(
           )}
           // 缺陷 F 的量測標記(跨區對齊量的就是這些列;合成一套後每一列都帶,要不要量由上方 rowsMayGrow 決定)。
           data-row-auto=""
+          // 這一列實際的對齊(rowVerticalAlign;長出內容卻沒宣告的開發提醒只讀置中的列,lib/vertical-align.ts readMiddleRowCells,BL-416)
+          data-row-align={rowMiddle ? 'middle' : 'top'}
           // 有下分隔線的列:格子下內距少 1px,分隔線含在列高裡(單行列 = x;data-table.css --table-cell-pb)。
           data-row-hug-divider={showBorder ? '' : undefined}
           style={{

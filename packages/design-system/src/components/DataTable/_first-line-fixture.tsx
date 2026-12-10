@@ -127,6 +127,11 @@ const CATEGORY_OPTIONS = [
   { value: 'Furniture', label: 'Furniture' },
   { value: 'Food', label: 'Food' },
 ]
+const ROLE_OPTIONS = [
+  { value: 'admin', label: '管理員' },
+  { value: 'editor', label: '編輯者' },
+  { value: 'viewer', label: '檢視者' },
+]
 const TAG_OPTIONS = [
   { value: 'urgent', label: '緊急' },
   { value: 'review', label: '待審' },
@@ -260,6 +265,13 @@ function buildColumn(key: string, editable: boolean): Col {
     // ── 比一行高的自訂格(BL-159:自訂格高度 = 內容高 + 同一組上下內距)──
     case 'c_select32': return { id: key, header: 'C select 32', meta: { width: 170 }, cell: ({ row }) => (
       <Select size="md" options={CATEGORY_OPTIONS} value={row.original.category} aria-label="類別" />
+    ) }
+    // 成員表的角色欄:擁有者那一列是純文字(不能改自己的角色)、其他列是 32 的角色下拉 —— 只有部分列比一行高的**單一控件**,
+    // 置中列裡控件中線 = 同列文字中線,第一行沒有錯開;開發提醒不得報(data-table-invariants I52「部分列 32 下拉」對照組)
+    case 'c_role': return { id: key, header: '角色', meta: { width: 150 }, cell: ({ row }) => (
+      row.index === 0
+        ? <span>擁有者</span>
+        : <Select size="md" options={ROLE_OPTIONS} value={ROLE_OPTIONS[row.index % ROLE_OPTIONS.length].value} aria-label={`${row.original.owner.name} 的角色`} />
     ) }
     // ── 表格格子裡的表格(BL-159:每張表各自的標準列高,內層不繼承外層的 x;c_inner48 = 內層自己傳 48)──
     case 'c_inner': case 'c_inner48': return { id: key, header: key === 'c_inner' ? 'C inner' : 'C inner 48', meta: { width: 280 }, cell: ({ row }) => (

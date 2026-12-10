@@ -423,6 +423,7 @@ SelectMenu 是 **composite**(Popover trigger + Command search + 滾動 MenuItem 
 - `calendar-parts.spec.md`
 - `combobox.spec.md`
 - `command.spec.md`
+- `data-table.spec.md`
 - `dropdown-menu.spec.md`
 - `empty.spec.md`
 - `field-controls.spec.md`
