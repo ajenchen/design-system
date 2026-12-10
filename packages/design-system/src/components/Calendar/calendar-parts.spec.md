@@ -101,7 +101,7 @@ user 2026-12-01(逐字):「我覺得應該是要跟表格一樣可以組，然�
 
   | 名字 | ① 既有 DS 詞彙 | ② 世界級 | ③ 同字別義 |
   |---|---|---|---|
-  | `CalendarDateNavigator` | Calendar 子零件 = 元件名 + 部位(`CalendarTitle`、`CalendarEventSourceItem`);`CalendarNavigation`(‹ 今天 ›)同樣是「把主行事曆帶到別的日期」,同義 | Outlook「Date Navigator」(<https://support.microsoft.com/en-US/outlook/calendar/turn-on-or-off-week-numbers-in-month-view-and-the-date-navigator-for-outlook>);Cron「mini month navigator」(<https://www.cron.com/changelog>) | 不用 `Mini*`:DS 原始碼裡 `Mini*` 只在 Sidebar 指收合細列 |
+  | `CalendarDateNavigator` | Calendar 子零件 = 元件名 + 部位(`CalendarTitle`、`CalendarEventSourceItem`);`CalendarNavigation`(今天 ‹ ›)同樣是「把主行事曆帶到別的日期」,同義 | Outlook「Date Navigator」(<https://support.microsoft.com/en-US/outlook/calendar/turn-on-or-off-week-numbers-in-month-view-and-the-date-navigator-for-outlook>);Cron「mini month navigator」(<https://www.cron.com/changelog>) | 不用 `Mini*`:DS 原始碼裡 `Mini*` 只在 Sidebar 指收合細列 |
   | `referenceDate` / `onReferenceDateChange` / `locale` / `weekStartsOn` / `today` | `<Calendar>` 同名參數(同一份值傳兩處) | — (DS 內部參數名,② 以既有 Calendar 參數為準) | 無 |
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)

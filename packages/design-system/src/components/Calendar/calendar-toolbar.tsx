@@ -7,7 +7,7 @@
  * 「這句我覺得沒問題：「DS 提供各自的標準零件和一組預設排法。行事曆的零件是上一段、今天、下一段、期間標題、檢視切換、新事件；表格是搜尋、篩選、排序、欄位顯示。」」
  *
  * ── 零件(六個 + 包住導覽鈕的 nav)──
- *   CalendarNavigation   導覽區 <nav aria-label>(「A11y 預設」第一條:‹ / 今天 / › 包在 nav landmark 裡;名稱照舊 navAriaLabel / labels.viewNav)
+ *   CalendarNavigation   導覽區 <nav aria-label>(「A11y 預設」第一條:今天 / ‹ / › 包在 nav landmark 裡;名稱照舊 navAriaLabel / labels.viewNav)
  *   CalendarPrevButton   上一段 ‹(text sm 圖示鈕;名稱照舊 prevAriaLabel / labels.weekPrev …)
  *   CalendarTodayButton  今天(tertiary sm;字照舊 todayLabel)
  *   CalendarNextButton   下一段 ›
