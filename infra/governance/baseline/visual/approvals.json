@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "kind": "visual-baseline-approvals",
+  "approvals": [
+    {
+      "file": "calendar-event-team.png",
+      "reviewedAfterSha256": "25746867390fb74f1297b42514ebdcb17ecedec7f7a5747e84ed81f64982db6f",
+      "reviewedBeforeSha256": "d4fbcc137d60acc876239f3cd1027989eedb6644657196de42f47e479aedc035",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "calendar-event-publishing.png",
+      "reviewedAfterSha256": "ef4d7f9dee8bbfaa4e1bbda3f0c549795c0d9cd0c949f943e0ae3ae8189f6b97",
+      "reviewedBeforeSha256": "5274d5a5e9e48076718d36b8a7ab9ea7553b53ae7ab22009eccda5acbec8431e",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "calendar-event-empty.png",
+      "reviewedAfterSha256": "ca3511a78de19bb2320206dac6d79282c5f0da6f08e0d0e76fcf3821f2aa5ddb",
+      "reviewedBeforeSha256": "07ba1b97161fc421558322a8046b832cdfd780c70501e586a5019d7200a682e7",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "button-state-behavior.png",
+      "reviewedAfterSha256": "58e69ab491115089408c8fb9f1c5f262d83dd68d07156823fd9004145f9d3631",
+      "reviewedBeforeSha256": "591d3fcf2866ea92c3f6148ed0dba54ca44b43d9fcd89d2fb48f2620d7d93fc6",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "dialog-list-body.png",
+      "reviewedAfterSha256": "d960f93486c40c976cbc739af57b2dc24fbd943db710753869e23550bbb69ebc",
+      "reviewedBeforeSha256": "aea9c8249e8d0f6a836aae1294e2d765617ec7a27189f885422b27278229650e",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "dialog-long-content.png",
+      "reviewedAfterSha256": "c57386a52c00efad751d73fba61aaee063c8d889bef5766fbc3df87a617bb601",
+      "reviewedBeforeSha256": "38f18da60b49f6103093628110323f86c661a74e80a3cb0bc60b8a554e291cd2",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "fileitem-rich.png",
+      "reviewedAfterSha256": "7a142693e01d102b9867557a6a4fccbe71a471272e1dfd7fdd36341e78c6a5f3",
+      "reviewedBeforeSha256": "fabc5ad5d13dfaaaba00fe77b7cbf28c6ca5b7e266f296fe66896c76ae476ae0",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "fileitem-hover-swap.png",
+      "reviewedAfterSha256": "dab01c92b798f720d94bdaa21e1a8cd98fadf7b060c7ced7ddd959a2ac3dc38c",
+      "reviewedBeforeSha256": "3d3aa30a6c9de95eeb5492d83b56a6b04cc4e31a2cee5bf9ad14f577ecab9775",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "fileitem-state-behavior.png",
+      "reviewedAfterSha256": "f21497ddc4600eba5edabcc49fe0996f5f987bfd84445f1c88f923570d209417",
+      "reviewedBeforeSha256": "5900350f6c5108bcf23ac2fdc4eda64562393bc082e247da7ab50eb4f32f1442",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "dropdownmenu-basic.png",
+      "reviewedAfterSha256": "55d40eac07fadc9c87ea77479c0eb672a981d244855f864371d2b8a900c71f62",
+      "reviewedBeforeSha256": "00d1e96db30a525848b64b9763bb93648bb60e94cd43f1bd530e714ceeba5117",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "dropdownmenu-groups.png",
+      "reviewedAfterSha256": "bf3caaee09d7f8aa7ecdc5a15caaeda139b24667ff07d89f9278e624708ddda1",
+      "reviewedBeforeSha256": "4ebf7618e47a2c17584633cc57b6ed80f7b73424b871704857362fd47ec200ed",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "dropdownmenu-open-snapshot.png",
+      "reviewedAfterSha256": "418496d6cd69e39ccbbb158d9014355f632197a25cebd1ec0b0ac656b2d96673",
+      "reviewedBeforeSha256": "72e662ab062d152502646a75eb0d0acc7c412dfa5c02651dd1301e9fc00cf5a7",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "dropdownmenu-item-hover.png",
+      "reviewedAfterSha256": "10f0d70db1d3e93478d1e6d5dc6386153532250a3cf66b6de5ec6eb9de39226c",
+      "reviewedBeforeSha256": "7b157f7ded561338f2124f9fc9fbe5593ccaee64d359618660cf0ac0258a2ea2",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "segmentedcontrol-default.png",
+      "reviewedAfterSha256": "5d70c64cfc47a6072db5d3e91dbbceb1ab0f8490896687d6e2a91c5b977e3782",
+      "reviewedBeforeSha256": "490ac9a3fa66ce6e26a98514f3ef5aa31000ec436fe5aa5a32de90d9b308d502",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "contextmenu-file-list.png",
+      "reviewedAfterSha256": "0e7161b1284ef5dc80448123fa0380a8e9eda246f848e4cc4a1d7d91d500d2e7",
+      "reviewedBeforeSha256": "e222a805c5e4ceb934141acd03235f629d89aee6f62355c03158fbefcc897f9a",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "contextmenu-open-snapshot.png",
+      "reviewedAfterSha256": "389af18d698b874b6230dff6dff7ee768a71d9300e461226cb803b3d910a9642",
+      "reviewedBeforeSha256": "cd52d212d24e433254b0eceebc5a1e8df91042707a80e7047e10ce3e288ef4e7",
+      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
+      "approvedAt": "2026-12-10T19:10:00+08:00"
+    }
+  ]
+}
