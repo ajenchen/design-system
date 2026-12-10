@@ -4567,13 +4567,14 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "84eb821f7",
       "title": "ProgressBar 的 transition-all duration-300 不在 motion-ssot M7(在畫面上變化同一條曲線)的掃描範圍,M7 只掃 transition-[…] 與 [transition:…] 兩種寫法",
       "rootCause": "motion-ssot-m7-scan-shape-gap",
-      "valueGate": "recordOnly",
-      "suggestion": "M7 擴到 transition-all / transition-[width] 等 utility 寫法並判 ProgressBar 是否屬「在畫面上變化」;motion.spec.md:243「沒有判」那句改成指向這一項",
+      "valueGate": "③",
+      "suggestion": "協調者 2026-12-11 判定(不問 user):乙 —— 畫面不變;scripts/motion-ssot-invariant.mjs M7 擴掃 transition-all / transition-[width] 這類寫法補上盲點,ProgressBar 填色寬度明列為例外並指向 tokens/motion/motion.spec.md「不在此段」那一句(:236)。甲(進度條改兩頭緩曲線)是把 user 12-01 Q1 甲的清單外推到清單外的元件(M8 子規則:跨類別外推是新主張),沒有 user 要求、也沒有回報,依 feedback_propose_discipline Sub-rule 9 不開新戰場",
       "evidence": [
-        "2026-12-01 U1 規格核對非必修:progress-bar.tsx:103 transition-all duration-300;motion.spec.md:245、motion-ssot-invariant:423 說法比實際掃描範圍寬"
+        "2026-12-01 U1 規格核對非必修:progress-bar.tsx:103 transition-all duration-300;motion.spec.md:245、motion-ssot-invariant:423 說法比實際掃描範圍寬",
+        "2026-12-11 協調者核對 triage-ro-A 列的「要 user 選」:motion.spec.md:231 user 12-01 Q1 甲的清單(側欄、手風琴、樹、AI 思考塊、表格展開列、側欄群組箭頭)沒有進度條,:236 已寫「進度條填色寬度這一題沒有判,維持現狀」;選乙畫面不變、只補閘的盲點 = 純工程,不屬 AGENTS.md#canonical-decision-authority 的產品真取捨 → 不問 user。user 2026-12-11 原話(逐字):「你看有什麼「真的確定」要我決策的趕快列出來弄成成品讓我決策，如果都沒有就算了」"
       ]
     },
     {
@@ -4629,7 +4630,7 @@
     {
       "id": "BL-169",
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "verifiedAt": "c706cbf7",
       "title": "亮色實心底上的深字 --on-emphasis-dark 仍是黑 85% 半透明(黃 / 琥珀 / 萊姆實心 Tag、Avatar、--warning 實心底字裡的 emoji 會變淡);沒有與現況同色的單一實色,要不要改是畫面變化",
       "rootCause": "on-emphasis-dark-alpha-emoji-fade",
@@ -4638,9 +4639,11 @@
       "evidence": [
         "2026-12-01 實量(Chromium,出貨 tokens.css):--on-emphasis-dark 淺 / 深兩主題不透明度 217/255(semantic.css:227 = var(--black-a85));疊在淺色 yellow-6 / amber-6 / lime-6 / --warning 上 = rgb(38,31,5) / (37,25,4) / (26,32,0) / (38,31,5),深色 rgb(38,32,7) / (38,27,9) / (27,33,7) / (38,32,7);單一實色 rgb(38,38,38) 對比 10.17 / 7.65 / 8.70(現況 11.02 / 8.70 / 9.65)",
         "消費者:packages/design-system/src/tokens/categorical-color.ts:111、:114、:115、:158、:161、:162(yellow / amber / lime 實心)、color.spec.md:293(bg-warning 實心)",
-        "判定記在 packages/design-system/src/tokens/color/color.spec.md:100「同族盤點」"
+        "判定記在 packages/design-system/src/tokens/color/color.spec.md:100「同族盤點」",
+        "2026-12-11 協調者核對 triage-ro-A 列的「要 user 選」:選項丙 = 畫面不變,依據 tokens/color/color.spec.md:99-100(user 12-01 原話的【AI 解讀】範圍)與本項 evidence[0] 的對比實量 → dropped。user 2026-12-11 原話(逐字):「你看有什麼「真的確定」要我決策的趕快列出來弄成成品讓我決策，如果都沒有就算了」"
       ],
-      "oldIds": []
+      "oldIds": [],
+      "droppedReason": "維持現狀(triage-ro-A 選項丙),協調者 2026-12-11 判定、不問 user:三種亮色實心底上的深字對比現況 11.02 / 8.70 / 9.65 都過;user 12-01「確保跟主色字搭配時沒有透明度」照字面最窄範圍是 --foreground 家族(tokens/color/color.spec.md:99-100 已寫明、同族盤點判不修),延伸到 --on-emphasis-dark 是 AI 擴大範圍;沒有下游回報、不是 user 看得到的錯,改了反而是畫面變化(feedback_propose_discipline Sub-rule 8 範圍取字面最窄、Sub-rule 9 沒證明是問題不開新戰場)。日後有人回報 emoji 變淡,再以該回報開新項"
     },
     {
       "id": "BL-171",
@@ -6423,15 +6426,17 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "recordOnly",
-      "status": "open",
+      "status": "dropped",
       "verifiedAt": "f7f55380",
       "title": "Header Anatomy「單列」範例在視窗窄於約 343px 時整頁橫向捲動:標題守住下限 160px 後,右側只有圖示的工具與 × 沒有可收的階,× 與分隔線被推到卡片外",
       "rootCause": "header-anatomy-single-row-overflows-below-title-floor",
       "evidence": [
         "0.1.0-beta.160 bl183 規格核對(bl183-review.md 3.3 / 3.4、非必修 N1):改前 / 改後 29 則 × 1280 / 420 / 300 逐像素比對,只有 300px 的 header-canonical.stories.tsx「單列」(SingleRow,:149;標頭 :99-113)有差 —— 改後標頭 clientWidth 266、scrollWidth 309,× 在 x 298–326(卡片右緣 283),整頁 300 → 326px 寬、要橫向捲動;要不溢出,視窗至少約 343px(實作報告寫約 330 偏低)。改前 300px 時標題被壓到 109px(在新的標題下限規則下不合規),× 還在卡片內。截圖 tmp/wip-2026-11-25-backup/notes/b160/shots-bl183/review-before-300-header-single-row.png、review-after-300-header-single-row.png",
-        "規格把這一格交給消費端:action-bar.spec.md:384「空間連下限都放不下」那一列 —— 標題列按鈕照「操作群」列收,收完仍放不下時 hook 回 overflowsAfterCollapse,再窄怎麼辦由消費端定;「單列」右側只有放大 / 下載(只有圖示的工具,照 :353 末端溢出第 2 條不收)與 ×。1280 / 420 逐像素 0 差;CI 的 curated 視覺基準不是單列、也不是 300 寬"
+        "規格把這一格交給消費端:action-bar.spec.md:384「空間連下限都放不下」那一列 —— 標題列按鈕照「操作群」列收,收完仍放不下時 hook 回 overflowsAfterCollapse,再窄怎麼辦由消費端定;「單列」右側只有放大 / 下載(只有圖示的工具,照 :353 末端溢出第 2 條不收)與 ×。1280 / 420 逐像素 0 差;CI 的 curated 視覺基準不是單列、也不是 300 寬",
+        "2026-12-11 協調者核對 triage-ro-A 列的「要 user 選」:規格 action-bar.spec.md:387 已答「再窄怎麼辦」歸消費端 → 不是規格推不出的真取捨,dropped。user 2026-12-11 原話(逐字):「你看有什麼「真的確定」要我決策的趕快列出來弄成成品讓我決策，如果都沒有就算了」"
       ],
-      "suggestion": "價值閘 recordOnly(只記):不是預設寬度看得到的畫面、CI 不紅、user 沒要求,而且是 user 定的標題下限(D6)的預定後果、規格明文交給消費端。之後若要處理,兩個方向都會改 DS 範例畫面、屬產品 / UI 取捨,動手前要 user 拍板:(甲)範例卡片給最小寬;(乙)這一型標頭的圖示工具也接上收合 —— 乙是跨類別外推的新設計主張,要先重新 benchmark(meta-patterns M8 子規則)"
+      "suggestion": "價值閘 recordOnly(只記):不是預設寬度看得到的畫面、CI 不紅、user 沒要求,而且是 user 定的標題下限(D6)的預定後果、規格明文交給消費端。之後若要處理,兩個方向都會改 DS 範例畫面、屬產品 / UI 取捨,動手前要 user 拍板:(甲)範例卡片給最小寬;(乙)這一型標頭的圖示工具也接上收合 —— 乙是跨類別外推的新設計主張,要先重新 benchmark(meta-patterns M8 子規則)",
+      "droppedReason": "維持現狀(triage-ro-A 選項丙),協調者 2026-12-11 判定、不問 user:patterns/action-bar/action-bar.spec.md:387 已把「空間連下限都放不下」交給消費端;標題下限 160px 是 user 定的 D6;1280 / 420 寬零差,只有約 343px 以下溢出。選項乙(只有圖示的工具也接收合)是跨類別外推(M8 子規則),選項甲(範例卡片給最小寬)仍會溢出、只是換個地方捲,都不比現狀好"
     },
     {
       "id": "BL-236",
@@ -6521,16 +6526,17 @@
       "id": "BL-248",
       "oldIds": [],
       "kind": "engineering",
-      "valueGate": "recordOnly",
+      "valueGate": "①",
       "status": "open",
-      "verifiedAt": "f7f55380",
+      "verifiedAt": "84eb821f7",
       "title": "PeoplePicker 頭像移除鈕在中性灰底(--surface-strong)上用 text-on-emphasis,而 --on-emphasis 定義給「白字對比不低於綠色」的飽和色底:token 語意與用途不完全對",
       "rootCause": "avatar-dismiss-on-emphasis-on-neutral-surface",
       "evidence": [
         "0.1.0-beta.160 misc 規格核對 N4(notes/b160/reports/misc-review.md 第 5 段)",
-        "合回點 4 合併後:packages/design-system/src/components/PeoplePicker/person-display.tsx:442 'bg-surface-strong text-on-emphasis hover:bg-surface-strong-hover';packages/design-system/src/tokens/color/semantic.css:214「--on-emphasis = 白字,用於白字對比「不低於綠色」的飽和色底」;person-display.tsx:408 的註解 2026-12-04 已拿掉「確保飽和色底對比」(misc 第 2 項只改註解、不改值)"
+        "合回點 4 合併後:packages/design-system/src/components/PeoplePicker/person-display.tsx:442 'bg-surface-strong text-on-emphasis hover:bg-surface-strong-hover';packages/design-system/src/tokens/color/semantic.css:214「--on-emphasis = 白字,用於白字對比「不低於綠色」的飽和色底」;person-display.tsx:408 的註解 2026-12-04 已拿掉「確保飽和色底對比」(misc 第 2 項只改註解、不改值)",
+        "2026-12-11 協調者核對 triage-ro-B 列的「要 user 選」:semantic.css:190「2026-05-07 v15.15 user 拍板 final」同行沒有原話;git 全部歷史(git log --all -S surface-strong 最早 4c867134 2026-05-08;--grep v15.15 只有 1d0ae38b)只找到 person-display.tsx:410 / :427 的「v15.15 user-confirmed」,講的是移除徽章的位置(top -1px / right -1px),同樣沒有原話 → 依 meta-patterns M36(a) 標 AI 推導,不構成 user 定過的畫面(work-process 第 1 點不觸發)。修法由既有原則 color.spec.md「實心底字色原則」推出唯一答案 → 不是產品真取捨。user 2026-12-11 原話(逐字):「你看有什麼「真的確定」要我決策的趕快列出來弄成成品讓我決策，如果都沒有就算了」"
       ],
-      "suggestion": "價值閘 recordOnly(user 看不出差別、CI 不紅、user 沒要求;misc 第 2 項派工限定只改註解不改值):日後動頭像移除鈕或前景 token 時,照 color.spec.md 的前景配對判斷要不要換成中性底的前景;畫面會變就先給 user 看"
+      "suggestion": "協調者 2026-12-11 判定(不問 user):乙 —— PeoplePicker 頭像移除鈕的 × 改 --on-emphasis-dark,底色 --surface-strong 不動。依據 tokens/color/color.spec.md「實心底字色原則」:step-6 實心底上白字對比低於綠色就用 --on-emphasis-dark;--surface-strong = neutral-6-opaque(semantic.css:198,深色同值 :487)就是 step-6 實心底,白 × 淺色靜止只有約 1.84:1,低於 WCAG 2.2 SC 1.4.11 非文字對比 3:1(https://www.w3.org/TR/WCAG22/#non-text-contrast)。最近的同目的正本優先(meta-patterns M23(d))。實作時照 M26 補三家一手對照(移除鈕前景色怎麼配淺灰實心底);三家若一致反對再改列 user 決策。color.spec.md 那條原則補寫「中性 step-6 實心底同樣適用」;person-display.tsx 與 semantic.css:190 的 surface-strong 註解同步;改完畫面變化走第 4 步截圖給 user 看"
     },
     {
       "id": "BL-238",
@@ -14027,7 +14033,7 @@
       "title": "DataTableCellContent 的名字 + 說明是自己手寫的第二份實作(沒用 ItemContent),跟 item-anatomy 快速找模式不一致:間距 0px(規範 2px)、名字行高 1.5(規範 1.3)、名字粗細未定;item-anatomy 12/10 才把「表格格子裡的人」列進快速找,兩份規格從此衝突",
       "kind": "consumer-report",
       "rootCause": "datatable-cell-content-label-desc-gap-spec-conflict",
-      "status": "open",
+      "status": "done",
       "suggestion": "照 user 2026-12-10「反正給我確保最SSOT…原則都搭得起來」由 AI 依規格收斂:DataTableCellContent 的名字 + 說明改用 ItemContent(快速找),名字行高照舊吃表格第一行線(ItemContent 本來就不設名字行高,item-anatomy.tsx:580-584,行高屬於外層的列;表格的列 = data-table.spec.md 第四節);item-anatomy.spec.md 對照表「名字行高」一列寫明由外層的列給、表格格子跟表格第一行線,data-table.spec.md:331 改寫「列高不變」為兩行列 +2px 並只放指向;名字粗細照 item-anatomy「名字粗細」(這一列代表那個人才 medium,人只是某一欄的屬性則一般);列高公式、第一行對齊(靠上表)、頭像對齊(置中表)、I57、基準宣告全部重量;加閘:DS 內手寫的名字 + 說明兩行字(不經 ItemContent 或 token)擋下,同族全掃;成品附前後圖給 user 看",
       "evidence": [
         "workspace(TT)2026-12-10 回報原文與分流:notes/consumer-feedback/2026-12-10-workspace-cell-desc-gap.md G1",
@@ -14039,10 +14045,15 @@
         "實量 ds162 RowHeightMiddleMembers:名字 14px / 行高 21px / 400、說明 12px / 15.6px / fg-secondary、間距 0",
         "item-anatomy.spec.md:995-1005 自 2026-04-23 起(b7b34721 前已在):名字 + 說明一律用 token 或 ItemContent,偏離必在該元件 spec 寫理由;DataTable 範例與 160 的 description 都手寫且 data-table.spec.md 沒寫理由 = 規格一直沒被遵守,12/10 只是把表格格子明列出來",
         "user 2026-12-10(逐字):「反正給我確保最SSOT，然後表格列高的公式和對齊和排版都沒漂移且都能符合預期且沒有衝突且原則都搭得起來」",
-        "四版對照(b162/reports/bl409-compare.md、shots/bl409-*):甲 55.59 / 乙只加間距 57.59 且第一行對齊 0px / 丙丁行高 1.3 → 54.78 但靠上的列名字比同列其他欄高 2.00px、頭像高 1.41px,違 data-table.spec.md:331"
+        "四版對照(b162/reports/bl409-compare.md、shots/bl409-*):甲 55.59 / 乙只加間距 57.59 且第一行對齊 0px / 丙丁行高 1.3 → 54.78 但靠上的列名字比同列其他欄高 2.00px、頭像高 1.41px,違 data-table.spec.md:331",
+        "0.1.0-beta.162 cellcontent(wip/cellcontent 1bcb5ee4):DataTableCellContent 的名字 + 說明改用 <ItemContent mode=\"scanning\">(data-table.tsx:827),拿掉手寫的第二份;block 頭像改由 ItemAvatar 讀 ItemContent 的說明種類對齊整塊字中心。規格:item-anatomy.spec.md:971「名字行高」一列寫明由外層的列給、表格格子 = 表格第一行行高;:986 名字粗細補表格兩種格;:1015 消費表補 DataTable;data-table.spec.md:331 改成指向 item-anatomy、兩行列 +2px、名字粗細、會換行的提示用間距 token。",
+        "改前改後同一支量測(Storybook 7999fcfd 對 1bcb5ee4,Playwright headless):成員表(整列置中)兩行列 55.59 → 57.59、表身 222.36 → 230.36,頭像中心 − 兩行字塊中心 0 → 0;議題清單(靠上)兩行列 55.59 → 57.59、換行列 61 不變,名字字頂 − 同列 Key / 標題 / 標籤 / 狀態字頂 0 → 0,頭像中心 − 名字那一行中心 0 → 0;匯入預覽 55.59 / 80.59 / 111 / 55.59 / 55.59 → 57.59 / 82.59 / 111 / 57.59 / 57.59,齊頂列第一行差 0 → 0;影片庫 71 不變。名字 ↔ 說明 0 → 2,名字行高 21px(14 × 1.5)前後相同。",
+        "閘 scripts/item-content-leading-coherence.mjs (B)(DS 內手寫的名字 + 說明兩行字,沒用 ItemContent 也沒用間距 token 就擋下;接進 ci.yml verify-static :309-314):修前真檔 6 處全紅(data-table.tsx:822、_first-line-fixture.tsx:109 / :218 / :235、data-table.stories.tsx:633、progress-bar.principles.stories.tsx:149),修後 0;selftest (A) 4 格 + (B) 15 格兩面、meta-test 真檔注入必紅還原必綠。reading-context G10 加名字 ↔ 說明間距(對照組「間距改回 0」必紅)。DataTable 像素基準(86a4db3c、465d3e79):有變的 8 則 = 上述 4 則範例 × 標準 / 寬鬆;其中縮圖兩則併進同 key 既有的「0.1.0-beta.162 表頭不跟標準列高 + 範例不傳 standardRowHeight」那一筆(同一個 key 一個 PR 只能一筆生效,change 改為「… + BL-409」),另 6 則各一筆 BL-409;對 origin/main 與 7999fcfd 兩個基底算生效筆數都不丟例外,縮圖兩則以 CI 預設基底實跑「有變的 2 則與宣告相符」;第一行夾具 matrix / edit 115 項相同。寬鬆密度實量(globals=density:lg):成員 63.59 → 65.59、議題清單 63.59 → 65.59(換行列 69 不變)、匯入預覽 63.59 / 88.59 / 119 / 63.59 / 63.59 → 65.59 / 90.59 / 119 / 65.59 / 65.59、縮圖 79 不變。",
+        "改到 user 定過的畫面(work-process 第 1 點;規格核對 cellcontent-review.md ⑤),待 user 看圖確認:(1) 名字 ↔ 說明 0 → 2px、兩行字的列 +2px;(2) 匯入預覽角色格提示與 ProgressBar 設計原則頁「驗證信用卡中」說明行下移 2px —— 兩項都改到 user 2026-12-04「只改顏色，字維持 12px」那次定的畫面(notes/b160/decisions-morning.md:144-146);(3) 名字 400 → 500(成員、匯入預覽、影片庫)不在 12-04 範圍,但「名字粗細」整條規則本身在 item-anatomy.spec.md:982 標「AI 解讀,待 user 確認」,表格兩種格的切法是本包往下推的【AI 推導】(:993)。前後圖:notes/b162/shots/cellcontent-*-改前 / 改後.png。"
       ],
       "valueGate": "①",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-410",
@@ -14158,6 +14169,41 @@
         "違反既有規格 packages/design-system/ds-canonical/references/keyboard-model-canonical.md:336「什麼時候還:關閉的那一刻,不等收起動畫…淡出中的內容 inert」;src/lib/overlay-focus-return.ts useExitStartFocusReturn 只有 Popover / Dialog / Sheet / FileViewer / Calendar 事件詳情接(git grep),DropdownMenu 沒接",
         "實作者原探針 tmp/wip-2026-11-25-backup/notes/b162/reports/dt-probe-o.mjs 的「只等 data-state 就按 Enter → 選單開著、焦點留在 ⋯」是 Esc 後用 pg.focus(⋯) 程式化搬焦點才出現,鍵盤使用者在那段時間碰不到觸發鈕,不是使用者會遇到的症狀",
         "價值閘 ①:使用者看得到的錯(關掉的選單還執行了動作),已實測重現、違反既有規格(governance/memory/feedback_propose_discipline.md Sub-rule 9 第 ① 類);不在 BL-386 修(BL-386 的範圍是打開時的落點,不含關閉時機),要不要排進 0.1.0-beta.162 由協調者定"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-416",
+      "oldIds": [],
+      "title": "置中的 DataTable 裡,產品條件出現的第二行沒用 getRowHasExtraContent 宣告時,開發階段沒有任何提醒(DS 只在自家夾具驗規格邊角 ④),0.1.0-beta.160 的升版指示也漏寫這一類;workspace 升 160 / 161 後三張表同列各格第一行中線差到 14px",
+      "kind": "consumer-report",
+      "rootCause": "datatable-undeclared-extra-content-silent",
+      "status": "open",
+      "valueGate": "③",
+      "suggestion": "兩半:(1) 帳本勘誤 —— 0.1.0-beta.162 errata 改寫 0.1.0-beta.160/DataTableProps.rowHeight 的 do,補「整列置中的表裡條件出現的內容要宣告」(本草稿一起套,套完這一半就做完)。(2) 開發模式提醒(比照 lib/vertical-align.ts middleAlignWarning 只在開發模式 console.warn 一次的寫法,不影響對齊,DS 不量內容決定對齊這條不變):整列置中的表裡,沒宣告、沒 cellErrors、而列高超過標準列高的列,撐高它的格子若不是 DS 自己負責置中的兩行格(DataTableCellContent 的 description;BL-409 後改用 ItemContent 同理)就警告一次並指名那一列。不能只照 workspace 的量法(最矮列 + 中線差 > 2px):DS 自己的整列置中成員表(頭像 + 名字 + email)名字那一行本來就高於同列單行格的中線,會被誤報 —— 誤報比沉默更貴(meta-patterns M32)。判準要兩面對照:DS 的成員表與全部單行的表不得報、第一行對齊夾具 _first-line-fixture 的「長出內容卻沒宣告」必報。世界級出處實作時查(M22 / M26),未查證前不當依據。跟 BL-408 同一包(DataTable 修理包),排在 cellcontent 包(BL-409)合回之後,因兩者都改 data-table.tsx。",
+      "evidence": [
+        "workspace(TT)2026-12-11 回報原文與分流:notes/consumer-feedback/2026-12-11-workspace-row-extra-content-undeclared.md;workspace 已在其 PR #83 補宣告(commit 817bb5f)",
+        "查證(ds162 7999fcfd):規格 packages/design-system/src/components/DataTable/data-table.spec.md:127 垂直對齊邊角 ④「產品自己在某一列長出內容卻沒宣告 getRowHasExtraContent → 置中的表裡那一列照置中長高、同列其他格往下漂」= 行為照規格;scripts/data-table-invariants.mjs:1690-1693 I52 對照組只量 DS 自己的夾具,不看消費端;lib/vertical-align.ts:63 middleAlignWarning 只在明寫 middle 被欄定義擋下時警告,判準不量畫面",
+        "帳本缺口:packages/design-system/ds-changes.json 0.1.0-beta.160/DataTableProps.rowHeight 的 do 只寫「原本不寫 rowHeight 的表裡比一行高的自訂內容不再被截斷、那幾列變高」,沒寫條件出現的內容要宣告;0.1.0-beta.160/DataTableProps.getRowHasExtraContent(added)寫「不寫 = 畫面不變」,對從 159 升上來的產品不成立(合成一套後那幾列改成整列置中)",
+        "通用性:任何有整列置中表格又有條件出現內容的產品都會踩到(不是 workspace 專屬);既有寫法組得出(宣告 getRowHasExtraContent),缺的是發現機制,所以不改元件行為、只補說明與開發提醒"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-417",
+      "oldIds": [],
+      "title": "對外的 Storybook 散布 axe-core(MPL-2.0)卻沒告訴拿到的人原始碼在哪裡:共用 preset 帶 @storybook/addon-a11y,axe 被打包進預覽,MPL 第 3.2(a) 條要求的原始碼位置沒有出現在建置產物裡",
+      "kind": "consumer-report",
+      "rootCause": "license-census-by-name-not-by-distribution",
+      "status": "open",
+      "valueGate": "③",
+      "suggestion": "修在共用 preset(packages/storybook-config),DS 與用 preset 的下游一處拿到:建置時從已安裝的 axe-core 讀版本與授權檔(不寫死版本),(1) 打包後的 axe 檔前面加一行原始碼位置(GitHub 對應版本的 tag 與 npm 頁),原檔頭一字不動;(2) 輸出第三方聲明檔(MPL-2.0 全文、axe 自帶的 LICENSE-3RD-PARTY.txt、版本、版權、原始碼網址)。外掛放在 DS 與下游兩條載入路徑都會載入的地方(sharedAddons 裡的 preset)。建置產物加一條檢查:產物裡有 axe 檔就必須有聲明檔、版本與 axe 檔頭一致、axe 檔帶原始碼位置;兩面對照(拿掉外掛必紅)。storybook-config README 補一段第三方授權。不採『公開站拿掉 a11y 外掛』(畫面看得見的改動,附聲明就能照條文散布)。順手把授權普查的做法改成『先列進建置產物的相依,再看授權在散布時的要求』,其他授權名稱以外的義務同一次查完。",
+      "evidence": [
+        "workspace 2026-12-11 回報原文與分流:notes/consumer-feedback/2026-12-11-workspace-storybook-refs-and-axe-mpl.md",
+        "查證(ds162 7999fcfd):packages/storybook-config/addons-preset.ts:16 sharedAddons 帶 @storybook/addon-a11y;本機 storybook-static/assets/axe-VUFp7MPo.js 含 axe 本體與原檔頭(版權 + MPL 聲明 + MPL 全文網址),沒有原始碼位置;站上沒有第三方聲明檔;node_modules/axe-core/package.json 4.11.3 MPL-2.0",
+        "MPL-2.0 條文 https://www.mozilla.org/en-US/MPL/2.0/:1.6 Executable Form = 原始碼以外的任何形式(壓縮後屬之);3.2(a) 散布 Executable Form 要讓原始碼可取得並告訴收到的人怎麼取得;3.3 較大的作品可用自己的授權,MPL 的檔仍守 MPL;3.4 不得移除授權聲明",
+        "根因:0.1.0-beta.162 法律包授權普查(notes/b162/reports/legal-review.md:53)只把 AGPL 當問題、MPL-2.0 列在『其餘』,沒有對照哪些相依進對外產物;根 package-lock.json 的 MPL-2.0 只有 axe-core(進產物)與 lightningcss 系列(建置時執行、不進產物)",
+        "user 2026-12-10 問「整個 repo 有違法的地方嗎」(governance/backlog/items.json BL-405 evidence[0])"
       ],
       "verifiedAt": "84eb821f7"
     }

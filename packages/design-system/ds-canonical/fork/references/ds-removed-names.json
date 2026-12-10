@@ -417,7 +417,7 @@
       "since": "0.1.0-beta.160",
       "id": "0.1.0-beta.160/DataTableProps.rowHeight",
       "to": null,
-      "do": "列高只剩一種算法(每一列 = 取大者(標準列高, 內容 + 上下內距)),刪掉 rowHeight;寫成條件式(rowHeight={條件 ? \"hug\" : undefined})的使用處逐筆列出,直接刪掉整個參數。原本不寫 rowHeight 的表裡比一行高的自訂內容不再被截斷、那幾列變高(見「行為與畫面變更」同版那一條);要維持原列高就把比一行字高的東西放進 DataTableCellContent + ItemPrefix。",
+      "do": "列高只剩一種算法(每一列 = 取大者(標準列高, 內容 + 上下內距)),刪掉 rowHeight;寫成條件式(依條件給 \"hug\" 或不給)的使用處逐筆列出,直接刪掉整個參數。原本不寫 rowHeight 的表裡比一行高的自訂內容不再被截斷、那幾列變高(見「行為與畫面變更」同版那一條);要維持原列高就把比一行字高的東西放進 DataTableCellContent + ItemPrefix。整列置中的表(沒有可編輯欄、也沒有換行欄)裡,產品自己放、只在某些列某些時候才出現的內容(狀態提示、失敗原因、「N 則未送出」這類第二行)要用 getRowHasExtraContent(row) 宣告那一列,或整張表寫 verticalAlign=\"top\",否則那一列照置中長高、同列其他格的第一行往下漂(規格「四、行高模式」垂直對齊邊角 ④;每一列都有的第二行與 DataTableCellContent 的 description 不用宣告;哪些是條件出現的升版工具判斷不了,要人看;0.1.0-beta.162 勘誤補上)。",
       "spec": "src/components/DataTable/data-table.spec.md「四、行高模式」"
     },
     {
