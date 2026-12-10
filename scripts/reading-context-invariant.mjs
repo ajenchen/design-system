@@ -1154,7 +1154,7 @@ function judgeFilter(rows, theme) {
 // ── G10:DataTable 格裡的說明行 = caption 12px + fg-secondary(2026-12-04)──────────────────────────
 // DataTableCellContent 的兩行字(data-table.tsx 掛 data-table-cell-text 在兩行字的外層,第二個子元素 = 說明行)。字色出自 user「cell內的說明文字的顏色
 // 有符合 ssot 嗎？…應該都是 secondary」;字級出自 user 看過 14px 前後對照圖後的「只改顏色，字維持 12px」(data-table.spec.md「十一之一」:不套
-// item-anatomy 閱讀模式的 14px、列高不變)。每一格量瀏覽器算好的值,期望值在那一格自己的位置解(主題套在哪一層都跟得上):
+// item-anatomy 閱讀模式的 14px;0.1.0-beta.162 BL-409 起兩行字由 ItemContent 快速找畫,名字 ↔ 說明 2px、兩行字的列 +2px)。每一格量瀏覽器算好的值,期望值在那一格自己的位置解(主題套在哪一層都跟得上):
 // 字色 = --fg-secondary;字級 = text-caption 那一級(字級 = --font-caption-size、行高 = text-caption 算出來的行高 —— 行高跟著變,列高就變)。
 // 儀器:--fg-secondary 與 --fg-muted 解出來不同色、caption 與 body 字級不同(否則「改回 muted / 改成 14」量不出來);text-caption 探針的字級
 // = --font-caption-size(探針放在兩行字的外層、它的字級是第一行的 body,class 沒載入時探針跟著外層 = 量不到期望值,不讀成通過);一格都沒量到 = 儀器失效。

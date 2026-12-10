@@ -1,10 +1,21 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「| `leading-compact` (1.3) | 預設 (1.5) |」 sha:e7932771da0c
-// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「**Consumer 消費 2 擇 1**」 sha:e7932771da0c
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「| `leading-compact` (1.3) | 預設 (1.5) |」 sha:20d4ffea6802
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「**Consumer 消費 2 擇 1**」 sha:20d4ffea6802
 // @implements-reviewed 2026-12-10: 「兩種閱讀模式」改成單一判準「看說明那一行」(拿掉「場景」那把尺),表頭「Label 行高」改叫「名字行高」,1.3 / 1.5 兩個值一字未改;本檔查的是「套了 leading-compact 就要傳 mode="scanning"」,判定不用改
 // @implements-reviewed 2026-12-10: 同一段再改(核對必修 10):拿掉「照元件走」、改成「預設不符合這一列的說明時,自己指定」(MenuItem / Checkbox / Radio 收 readingMode);1.3 / 1.5 兩個值與 mode 的對應沒變,本檔「套了 leading-compact 就要傳 mode="scanning"」照舊
 // @implements-reviewed 2026-12-10: BL-409:「名字行高」那一列表頭加註「外層的列給、ItemContent 不設、表格格子不吃這一列」,1.3 / 1.5 兩個值一字未改,(A) 判定不用改(引文改成只引兩個值);同段 Enforcement 新增本檔 (B) 並復用 @item-gap-exempt 標記、名字粗細加表格兩列 —— (B) 是本次新加的判定(selftest 兩面 + meta-test 真檔注入)
 // @implements-reviewed 2026-12-10: 同一段的子段「名字粗細」再改(規格核對再驗):「設定列:不論列尾是開關、前往箭頭,還是整列點了進下一頁 | 一般」,拿掉「設定項目」算名字;只動字重,1.3 / 1.5 行高與 mode 的對應沒變,本檔判定不用改
+// @implements-reviewed 2026-12-11: BL-409 規格核對必修 4:同段 Enforcement 教的豁免寫法補「要帶指標或日期」(`@item-gap-exempt: <理由>;<指標或日期>`,沒有會被 exemption-expiry-invariant 判無主);(A)(B) 判定不變,本檔修法字串同步改
+/**
+ * @gate-contract
+ *   保證: (A) 套了 leading-compact 的 <ItemContent> 必對它傳 mode="scanning";(B) DS 內(含範例與夾具)前面有頭像 / 圖示 / 前綴、
+ *         或包在 DataTableCellContent 裡的名字 + 說明兩行字,沒用 ItemContent、也沒用 --item-gap-label-desc-* 間距 token、
+ *         也沒有帶理由的 `@item-gap-exempt:` → 紅並印 檔:行;綠燈來自真的掃到檔(母體缺 item-anatomy.tsx 或 DataTable/data-table.tsx = 儀器失效,不讀成通過)
+ *   紅: --selftest 的合成反例((A) 4 格、(B) 15 格裡標成該紅的)逐格必紅;meta-test(test-item-content-leading-coherence.mjs)在真檔
+ *       注入 (A) ProfileCard 加 leading-compact、(B) 匯入預覽角色格拿掉間距 token 必紅並指名 data-table.stories.tsx;
+ *       把 7999fcfd 版的 data-table.tsx / _first-line-fixture.tsx / data-table.stories.tsx / progress-bar.principles.stories.tsx 換回來恰好 6 處紅
+ *   綠: 現況 (A) 145 檔、(B) 367 檔 0 違規;selftest 正例(token 在外層、ItemContent、有理由的豁免、卡片標頭、列首在後)不紅;純靜態,重複跑結果相同
+ */
 // item-content-leading-coherence — ItemContent 的兩條一致性:
 //   (A) 防 Notice 類「reading gap token + compact 行高」off-grid 偏移復發;
 //   (B) DS 內手寫的名字 + 說明兩行字(不經 ItemContent、也沒用間距 token)擋下(2026-12-10 BL-409,見檔尾 (B) 段)。
@@ -56,7 +67,7 @@ export function checkSource(src, relPath) {
 //          後面某一個是說明字樣(text-caption / text-footnote / text-fg-secondary / text-fg-muted;條件式 `{x && <span …>}` 也算);
 //   是列的內容 = 同一層排在它前面有前綴(ItemPrefix / ItemAvatar / ItemIcon / Avatar / 名字以 Icon 結尾的元件 / CircularProgress / Spinner / img / svg,
 //          或只包著其中一個的外層),或它在 `<DataTableCellContent>` 裡。卡片標頭、說明圖的標註前面沒有前綴 → 不在範圍(item-anatomy「現有用法回跑」);
-//   過 = 那兩行的外層或說明那一行用了間距 token(mt / gap / gap-y / pt-[var(--item-gap-label-desc-…)]),或上方三行內有 `@item-gap-exempt: <理由>`。
+//   過 = 那兩行的外層或說明那一行用了間距 token(mt / gap / gap-y / pt-[var(--item-gap-label-desc-…)]),或上方三行內有 `@item-gap-exempt: <理由>;<指標或日期>`(指標 / 日期由 exemption-expiry-invariant 判)。
 // 定義源 item-anatomy.tsx 排除(ItemContent 本身就是那一份)。
 const PREFIX_TAG = /^(ItemPrefix|ItemAvatar|ItemIcon|Avatar|AvatarGroup|CircularProgress|Spinner|img|svg|[A-Z][A-Za-z0-9]*Icon)$/
 const DESC_CLASS = /(^|[\s'"`])(text-caption|text-footnote|text-fg-secondary|text-fg-muted)(?=[\s'"`]|$)/
@@ -128,7 +139,7 @@ export function checkLabelDescription(src, relPath) {
       const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line
       const exempt = lines.slice(Math.max(0, line - 3), line + 1).some((l) => EXEMPT.test(l))
       if (!tokenOk && !exempt) {
-        out.push({ line: line + 1, reason: `手寫的名字 + 說明兩行字沒用 <ItemContent>、也沒用 --item-gap-label-desc-<mode>[-lg] 間距 token(說明那一行:${classOf(hit.desc) || '(無 className)'})。修:改用 <ItemContent mode=…>,或說明那一行加 mt-[var(--item-gap-label-desc-<mode>)];刻意手寫在上方寫 {/* @item-gap-exempt: <理由> */}(item-anatomy.spec.md「兩種閱讀模式」SSOT 架構)` })
+        out.push({ line: line + 1, reason: `手寫的名字 + 說明兩行字沒用 <ItemContent>、也沒用 --item-gap-label-desc-<mode>[-lg] 間距 token(說明那一行:${classOf(hit.desc) || '(無 className)'})。修:改用 <ItemContent mode=…>,或說明那一行加 mt-[var(--item-gap-label-desc-<mode>)];刻意手寫在上方寫 {/* @item-gap-exempt: <理由>;<指標(檔案路徑 / 待辦編號 / commit)或日期 YYYY-MM-DD> */}(沒有指標也沒有日期會被 exemption-expiry-invariant 擋下;item-anatomy.spec.md「兩種閱讀模式」SSOT 架構)` })
       }
     }
     ts.forEachChild(n, visit)

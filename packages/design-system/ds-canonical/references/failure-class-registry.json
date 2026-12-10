@@ -1782,7 +1782,6 @@
      "test-install-candidate-dependencies.mjs",
      "test-instruction-mirror-safety.mjs",
      "test-interaction-ladder-invariant.mjs",
-     "test-item-content-leading-coherence.mjs",
      "test-layer-order-invariant.mjs",
      "test-layout-body-edges-invariant.mjs",
      "test-layout-space-story-coherence.mjs",
