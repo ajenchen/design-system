@@ -13,10 +13,11 @@ import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/des
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 
 /**
- * `link` 的字色與互動狀態 —— 獨立的 link 鈕(cva `variant.link`)與句中的 `inline` 連結(INLINE_LINK_CLASSES)共用這一組,只寫一次。
+ * `link` 的底、框與字色和互動狀態 —— 獨立的 link 鈕(cva `variant.link`)與句中的 `inline` 連結(INLINE_LINK_CLASSES)共用這一組,只寫一次。
+ * 第一行照 2026-12-10 以前 `variant.link` 的原字串(底與框透明對 inline 也成立;順序不動,既有 link 鈕的 class 字串逐字不變)。
  */
 const LINK_TONE = [
-  'text-primary',
+  'bg-transparent text-primary border-transparent',
   'hover:text-primary-hover',
   'active:text-primary-active',
   // 開啟中 = 自己的 hover(link 的 hover 只換字色;同 primary 分支註解,2026-09-29 C13)
@@ -31,12 +32,12 @@ const LINK_TONE = [
  * 句中的動作連結(`<Button variant="link" inline>`,2026-12-10 BL-411;button.spec.md「句中的動作連結(inline)」)。
  * 不套 buttonVariants:沒有高度 / 內距 / 最小寬 / 框 / 字重 / 字級 —— 字型、字級、字重、行高都跟著所在的句子
  *(Tailwind preflight 已讓 `<button>` 繼承 font 與色,這裡只給連結色),所以放進一句話裡跟前後文字同一條基線、不撐高那一行。
- * 留下的只有:連結色與互動狀態(LINK_TONE)、可點游標、停用的游標與不透明度(同 Button 基底)、圓角(全域 :focus-visible 外描邊跟著它)。
+ * 留下的只有:透明底與框、連結色與互動狀態(LINK_TONE)、可點游標、停用的游標與不透明度(同 Button 基底)、圓角(全域 :focus-visible 外描邊跟著它)。
  */
 const INLINE_LINK_CLASSES = [
   'inline rounded-md',
   'cursor-pointer select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-  'aria-disabled:opacity-[var(--opacity-disabled)]', // @token-registry-ok: 與 buttonVariants 基底同一行(aria-disabled 變體不與自訂 @utility opacity-disabled 組合,理由見基底註解)
+  'aria-disabled:opacity-[var(--opacity-disabled)]', // @token-registry-ok: 2026-12-11 與 buttonVariants 基底同一行(aria-disabled 變體不與自訂 @utility opacity-disabled 組合,opacity.css 的 @utility;理由見基底註解)
   ...LINK_TONE,
 ].join(' ')
 
@@ -170,8 +171,8 @@ const buttonVariants = cva(
           'disabled:bg-transparent disabled:text-fg-disabled',
           'disabled:hover:bg-transparent disabled:hover:text-fg-disabled disabled:active:bg-transparent disabled:active:text-fg-disabled',
         ],
-        // 字色那一組住 LINK_TONE(句中的 `inline` 連結共用同一組,不另抄;見下方 INLINE_LINK_CLASSES)
-        link: ['bg-transparent border-transparent', ...LINK_TONE],
+        // 底、框、字色那一組住 LINK_TONE(句中的 `inline` 連結共用同一組,不另抄;見下方 INLINE_LINK_CLASSES)
+        link: LINK_TONE,
       },
       danger: {
         true: '', // 實際樣式由 compoundVariants 提供

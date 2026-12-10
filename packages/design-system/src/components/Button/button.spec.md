@@ -209,7 +209,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 
 ### 句中的動作連結(inline)
 
-2026-12-10 BL-411 起(擴選提示列,user 原話「提示改成灰底加句中連結，然後提示要有前綴 info icon」):`<Button variant="link" inline>` 讓按鈕變成句子裡的一段字 —— 沒有高度、內距、最小寬與框;字型、字級、字重、行高都跟著所在的句子(跟前後文同一條基線,不撐高那一行),只換成連結色,滑過 / 按住 / 停用同 `link`(`button.tsx` 的 `LINK_TONE` 兩者共用)。DOM 仍是原生 `<button type="button">`:Tab 停得到、Enter / 空白觸發、`disabled` + `disabledReason` 照常;聚焦外框走全域 `:focus-visible`。
+2026-12-10 BL-411 起(擴選提示列,user 原話「提示改成灰底加句中連結，然後提示要有前綴 info icon」):`<Button variant="link" inline>` 讓按鈕變成句子裡的一段字 —— 沒有高度、內距、最小寬與框;字型、字級、字重、行高都跟著所在的句子(跟前後文同一條基線,不撐高那一行),只換成連結色,滑過 / 按住 / 停用同 `link`(`button.tsx` 的 `LINK_TONE` 兩者共用)。DOM 仍是原生 `<button type="button">`:Tab 停得到、Enter / 空白觸發、`disabled` + `disabledReason` 照常;聚焦外框走全域 `:focus-visible`。原生 `<button>` 寫 `display: inline` 時瀏覽器仍以 inline-block 排(2026-12-11 Chromium 實測 computed display = `inline-block`):同基線、不撐高,但連結那段字不會在中間換行,放不下時整段移到下一行 —— 連結字要短。
 
 用哪一個:句子裡的**動作**(不換頁,例「點此選取全部 5,370 個項目」「清除選取項目」)→ `<Button variant="link" inline>`;句子裡的**導覽**(換頁 / 開網址)→ HTML `<a href>`;獨立一顆、不在句子裡 → `<Button variant="link">`(有高度與內距,跟同列按鈕對齊)。`inline` 只配 `variant="link"`,不收 `size` / `startIcon` / `endIcon` / `badge` / `overlayBadge` / `iconOnly` / `dismiss` / `loading` / `pressed` / `width`(句子裡的一段字沒有這些東西;傳了會被忽略,開發期 `console.warn` 列出是哪幾個)。目前沒有底線(同 `link`);下段對照裡有一家的 `inline` 明說會加底線 —— 是否補底線屬視覺取捨,未決定,登記在待辦總帳。
 
