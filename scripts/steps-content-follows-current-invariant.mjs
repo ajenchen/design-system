@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/Steps/steps.spec.md#內容跟著目前那一步 「**只有 `value` 指向的那一步渲染 `<StepContent>`;`value` 切換時內容跟著切。其他步即使寫了 `<StepContent>` 也不顯示。**」 sha:7feac9777381
- * @implements-reviewed 2026-12-10: 「內容跟著目前那一步」段只改了唯讀欄位那一句的括號(BL-364 起 Field 裡的原生 readOnly 也有效);本檔量的「只有目前那一步渲染內容」沒變,判定不用改
+ * @implements-reviewed 2026-12-10: 「內容跟著目前那一步」段只改了唯讀欄位那一句的括號,加上「在 Field 裡也有效」(BL-364 起控件的原生 readOnly 在 Field 裡生效);本檔量的「只有目前那一步渲染內容」沒變,判定不用改
  * @gate-contract
  *   保證: 每一則 import Steps 的 story 裡,每一條步驟條都遵守 `steps.spec.md`「內容跟著目前那一步」——
  *         (1) 內容區只出現在 `aria-current="step"` 的那一步;若同一條裡有任何一步畫出內容,目前那一步也必須有

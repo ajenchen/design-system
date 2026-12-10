@@ -183,9 +183,10 @@ const FieldSurfaceSizeContext = React.createContext<FieldSize | null>(null)
 
 /**
  * Resolve Field control size — 控件用此 helper 取代散落的 `sizeProp ?? fieldCtx?.size ?? 'md'`。
- * 優先序:prop(caller 顯式)> FieldContext.size(真 <Field> wrapper)> surface-size(host 如 cell)> 'md'。
+ * 優先序:prop(caller 顯式)> Field 明確指定的 size(consumer 寫了 size,或 Field 已解析出控件偏好尺寸 = `sizeExplicit`)
+ * > 控件傳的 fallback(有傳才有)> Field 預設 md(在 <Field> 裡但沒指定)> 表格 surface size(host 如 cell,沒有 <Field>)> 'md'。
  * 真 <Field> 永遠勝 host surface(安全序);cell 無 Field wrapper(fieldCtx=null)→ 自動接 surface-size,
- * 漏傳 size 的新 cell 也字級一致。
+ * 漏傳 size 的新 cell 也字級一致。規格表:field-controls.spec.md「Field context cascade — SSOT」size 列(2026-12-10 BL-381 M-23 照本函式改正)。
  */
 export function useResolvedFieldSize<T extends string = FieldSize>(sizeProp?: T | null, fallback?: T): T {
   const fieldCtx = React.useContext(FieldContext)

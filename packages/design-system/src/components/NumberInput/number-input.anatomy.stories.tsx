@@ -151,7 +151,7 @@ export const Overview = {
                   value={2490}
                   prefix="$"
                   aria-label={`價格（${m} 模式）`}
-                  className="max-w-[200px]"
+                  width={200}
                 />
               </div>
               <span className="font-mono text-caption text-fg-secondary w-20 shrink-0">{m}</span>
@@ -177,7 +177,7 @@ export const Overview = {
                   value={value}
                   {...props}
                   aria-label={`格式化數值（${label}）`}
-                  className="max-w-[200px]"
+                  width={200}
                 />
               </div>
               <span className="text-caption font-mono text-fg-secondary">{label}</span>
@@ -294,7 +294,7 @@ const InspectorInner = () => {
               prefix={hasPrefix ? '$' : undefined}
               aria-label="價格（互動檢閱器）"
               endAction={isEdit && hasEndAction ? { icon: X, label: '清除', onClick: () => setValue(null) } : undefined}
-              className="max-w-[240px]"
+              width={240}
             />
           </div>
 

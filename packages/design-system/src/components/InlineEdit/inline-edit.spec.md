@@ -74,7 +74,7 @@ InlineEdit **不自帶 geometry cva**(M17 消重)——view 態幾何兩路來�
 | 路徑 | 幾何來源 | 說明 |
 |------|---------|------|
 | **值-格式化**(Select→Tag / 日期 / avatar) | `fieldViewGeometry` 包住委派的 `<Control mode="view">`(委派控件 view 左側皆 0) | 格式化與內部間距(多 tag gap / avatar↔label)由控件 view mode 提供,左內距與高度由外包的 `fieldViewGeometry` 統一 → 天生一致、零偏移 |
-| **純值 / 標題**(`String(value)` / `as="h1"`) | `fieldViewGeometry(size, multiline)` helper(`../Field/field-wrapper.tsx`,InlineEdit view 態幾何 SSOT) | = `px-[var(--field-px)]` + `min-h-[calc(var(--field-height-{size})_-_2_*_var(--field-border-width))]`(扣掉 InlineEdit 外框上下各一條透明邊框 → 外框 = 欄位高 = edit `<Input>` 高,2026-11-25);單行 `items-center`、多行 `items-start py-2` |
+| **純值 / 標題**(`String(value)` / `as="h1"`) | `fieldViewGeometry(size, multiline)` helper(`../Field/field-wrapper.tsx`,InlineEdit view 態幾何 SSOT) | = `px-[var(--field-px)]` + `min-h-[calc(var(--field-height-{size})_-_2_*_var(--field-border-width))]`(扣掉 InlineEdit 外框上下各一條透明邊框 → 外框 = 欄位高 = edit `<Input>` 高,2026-11-25);單行 `items-center`、多行 `items-start py-[var(--field-control-py-{size})]` |
 
 InlineEdit 本體只給:**對齊盒(左右外伸,依標籤位置)+ 委派 view 統一 field-px + exit 保證 + hover bg + focus 藍框 + 隱形 Pressable + 閱讀情境記號**。
 
@@ -84,7 +84,7 @@ InlineEdit 本體只給:**對齊盒(左右外伸,依標籤位置)+ 委派 view �
 - **標籤在左(水平排)** → `w-full min-w-0`,**不外伸**:框 = 一般輸入框的位置與寬(標籤欄 + 12 + 控件框),字在框內 13。同組沒有框的值(開關 / 勾選框)由 Field 內縮到同一條框內字線 —— 規則、範圍與其他效果住 `../Field/field.spec.md`「閱讀情境」(唯一住所,本段不重述)。
 - **edit 態完全繼承原 field**(2026-07-17 記為 user 拍板,來源不明:登記簿查無原話):edit **不套** field-px 統一,tag 保留 tagPadding 等原生樣式 —— 進入編輯就是那個欄位本人,使用者看到的控件跟表單裡一模一樣。純文字 view↔edit 零跳;Tag 進 edit 左移 9px(只來自 edit 的 tagPadding,可接受)。像素量測:`scripts/reading-context-invariant.mjs`(CI;值線、進編輯零跳、標籤↔框、框不出容器,InlineEdit 各範例一併掃)
 
-**多行(multiline)**:view = `items-start py-2`,**= Textarea edit `py-2`**(textarea.tsx base)——`scripts/inline-edit-view-geometry-invariant.mjs` 機械鎖此契約(Textarea py 一改即紅)。
+**多行(multiline)**:view = `items-start py-[var(--field-control-py-{size})]`,**= Textarea edit 同尺寸的上下內距**(textarea.tsx 的 size 軸;兩邊同一個 `--field-control-py-*` token,`../../tokens/uiSize/uiSize.spec.md`「Field Control Vertical Padding」;2026-12-10 BL-381 M-22 更正舊寫法 `py-2`)——`scripts/inline-edit-view-geometry-invariant.mjs` 機械鎖此契約(Textarea py 一改即紅)。
 
 **「底色範圍 = 輸入框範圍」不變量**:view 與 edit 兩態共用同一對齊盒(同寬、同一條 `--field-border-width` 邊框盒),幾何同源(`fieldViewGeometry` = edit 幾何減 chrome),故 hover 底色與 edit 輸入框逐 pixel 對齊、態切換零位移。
 
@@ -108,7 +108,7 @@ InlineEdit 為**泛型 `<T>`**（非只 string）:`value: T` / `onCommit: (next:
 |---|---|---|---|
 | `renderRead?(value)` | view 態格式化顯示 | `String(value)`（空 → placeholder） | 要顯 **Tag / 日期 / option label**,**渲染對應控件的 `mode="view"`**（如 `<Select mode="view" display="tag">`），**禁自刻**——格式化 SSOT 住在該控件的 view mode |
 | `renderEdit?(props)` | edit 態控件 | `multiline`→`<Textarea>` / 否則 `<Input>` | 非 string 值必傳（預設路徑僅 string） |
-| `multiline?` | 多行(工作項目描述這類長文欄位) | false | view `items-start py-2` 換行(= Textarea edit py-2,見「幾何典範」)、edit Textarea(Enter=換行、Cmd/Ctrl+Enter 或 blur 提交) |
+| `multiline?` | 多行(工作項目描述這類長文欄位) | false | view `items-start` + 同尺寸 `--field-control-py-*` 換行(= Textarea edit 上下內距,見「幾何典範」)、edit Textarea(Enter=換行、Cmd/Ctrl+Enter 或 blur 提交) |
 
 **Tag 顯示的 SSOT 對齊（user 2026-07-09 問）**:select 值轉成 Tag 的格式化住在 **Select 的 `mode="view" display="tag"`**（`select.tsx` ReadonlyDisplay Tag 分支）—— 這正是 **DataTable 格子消費的同一份**（`cell-registry.tsx` SelectCell view 分支）。InlineEdit view 態顯 Tag = `renderRead={(v) => <Select mode="view" display="tag" value={v} options={opts} />}`,**view 與 edit 用同一個 Select、只切 mode → 格式零分歧**。此即「乾淨對齊」:InlineEdit 從不重刻 Tag,格式化永遠委派給控件的 view mode。示範見 `inline-edit.stories.tsx` `SelectTagField`。
 

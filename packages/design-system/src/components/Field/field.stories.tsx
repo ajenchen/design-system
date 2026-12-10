@@ -772,7 +772,7 @@ export const SliderWithLiveNumberInput: Story = {
               />
             </div>
             <NumberInput
-              className="w-[96px]"
+              width={96}
               value={value}
               onChange={v => setValue(v ?? 0)}
               min={0}

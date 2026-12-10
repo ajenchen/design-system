@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」 sha:c0a16fab7340
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」 sha:3f5e069fd253
+// @implements-reviewed 2026-12-10: 表 size 列照 useResolvedFieldSize 更正成「控件傳的 fallback > Field 預設 md」(BL-381 M-23);本檔的 size 判定只查「有沒有呼叫 resolver / 有沒有直讀 fieldCtx.size」,不判優先序,不用改;mode 列的改動由 Check 3 判定表量(BL-364)
 // check-field-cascade-resolve.mjs — 機械防複發:Field 控件必經 resolver hook 解析 cascade(size / mode / disabled)
 //
 // 2026-06-08(取代舊 check-field-size-resolve.mjs,擴 size → size+mode+disabled cascade SSOT):
@@ -25,14 +26,15 @@
 // @gate-contract
 //   保證: packages/design-system/src/components 底下(Field/ 本身、stories、test 除外)的控件 .tsx,
 //         消費 fieldWrapperStyles / bareInputStyles 的都呼叫了 useResolvedFieldSize( 與 useResolvedFieldMode((Check 1);
-//         有 'display' / 'readonly' 分支又讀 Field context 的都呼叫了 useResolvedFieldMode((Check 1b);
+//         有 'view' / 'readonly' 分支又讀 Field context 的都呼叫了 useResolvedFieldMode((Check 1b;2026-12-10 前正規式還寫舊名 'display');
 //         程式碼裡沒有任何一行直接讀 fieldCtx.size / fieldCtx.mode / fieldCtx.disabled(Check 2a / 2b,行註解與單行區塊註解先剝掉);
 //         mode 的解析照 field-controls.spec.md 表 mode 列與「原生屬性與 mode」(Check 3 判定表 MODE_TABLE:真的 <Field> 裡掛 useResolvedFieldMode
-//         的探針 12 格 + Input / Textarea / NumberInput / LinkInput 各 3 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在)
+//         的探針 12 格 + Input / Textarea / NumberInput / LinkInput 各 3 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
+//         size 列裡 Check 1 看不到的 Slider 外高跟著 Field 的 size(SIZE_TABLE 5 格,根節點的 h-field-*;BL-381 M-02)
 //   紅: Check 1 / 1b / 2 任一有命中 → 印出「檔案: 該行 / 缺哪個 hook」並 exit 1;Check 3 任一格不符 → 指名那一格(期望 / 實際)並 exit 1;
 //       打包不起來、探針沒輸出、某格沒量到 = 儀器失效,印 INSTRUMENT-FAIL 並 exit 2(不讀成通過)。
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→
-//       必須 exit 1 且指名 fieldDefaultReadOnly 那幾格
+//       必須 exit 1 且指名 fieldDefaultReadOnly 那幾格;Badge 注入 'view' 分支 → Check 1b 指名 Badge;Slider 改回只看 prop → 指名 Slider:fieldSm
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
 
@@ -63,7 +65,7 @@ function codeOnly(src) {
 
 const FIELD_STYLE_IMPORT = /(fieldWrapperStyles|bareInputStyles)/
 const v1 = []           // Check 1:fieldWrapperStyles 控件缺 size/mode resolver call
-const v1b = []          // Check 1b:有 display/readonly branch 但沒 call useResolvedFieldMode
+const v1b = []          // Check 1b:有 view/readonly branch 但沒 call useResolvedFieldMode
 const scatteredSize = []     // Check 2a:散落直讀 fieldCtx.size
 const scatteredCascade = []  // Check 2b:散落直讀 fieldCtx.mode/disabled
 let checked = 0
@@ -80,7 +82,8 @@ for (const f of walk(COMPONENTS)) {
   const callsMode = /useResolvedFieldMode\(/.test(code)
   // field-context-aware = 消費 Field context(讀 / resolve),非單純 host(只 provide surface)
   const fieldContextAware = /useFieldContext\b|useResolvedFieldMode\b|useResolvedFieldDisabled\b/.test(code)
-  const hasModeBranch = /===\s*'(display|readonly)'/.test(code)
+  // 2026-12-10 BL-381 L-30:mode 的 'display' 2026-07-16 已改名 'view'(field-controls.spec.md「軸一 mode」),舊正規式只剩 readonly 一半在抓
+  const hasModeBranch = /===\s*'(view|readonly)'/.test(code)
 
   // ── Check 1:fieldWrapperStyles 控件必 **呼叫** useResolvedFieldSize + useResolvedFieldMode ──
   if (importsWrapper) {
@@ -91,10 +94,10 @@ for (const f of walk(COMPONENTS)) {
     if (missing.length) v1.push(`${rel}: 未呼叫 ${missing.join(' + ')}`)
   }
 
-  // ── Check 1b:有 display/readonly mode branch + 消費 Field context 的控件,必呼叫 useResolvedFieldMode ──
-  //   (抓「ignore fieldCtx.mode、用 raw mode prop 判 display」的 bug pattern — Check 2 抓不到因為它沒讀 fieldCtx)
+  // ── Check 1b:有 view/readonly mode branch + 消費 Field context 的控件,必呼叫 useResolvedFieldMode ──
+  //   (抓「ignore fieldCtx.mode、用 raw mode prop 判 view」的 bug pattern — Check 2 抓不到因為它沒讀 fieldCtx)
   if (hasModeBranch && fieldContextAware && !callsMode) {
-    v1b.push(`${rel}: 有 'display'/'readonly' mode branch + 消費 Field context,但沒呼叫 useResolvedFieldMode()`)
+    v1b.push(`${rel}: 有 'view'/'readonly' mode branch + 消費 Field context,但沒呼叫 useResolvedFieldMode()`)
   }
 
   // ── Check 2(全 components 掃):散落直讀 fieldCtx.size / .mode / .disabled(該走 resolver hook)──
@@ -133,6 +136,26 @@ for (const control of ['Input', 'Textarea', 'NumberInput', 'LinkInput']) {
 /** 唯讀時保留原生 readonly(可選取 / 複製;field-controls.spec.md「null / undefined 值」readonly native input 兩派統一)的控件 */
 const NATIVE_READONLY_CONTROLS = new Set(['Input', 'Textarea'])
 
+/** size 列(BL-381 M-02):Slider 不是 fieldWrapperStyles 消費者,Check 1 看不到它;這裡量它的外高 class 真的跟著 Field 的 size。 */
+export const SIZE_TABLE = {
+  'Slider:standalone': 'md',
+  'Slider:fieldDefault': 'md',
+  'Slider:fieldSm': 'sm',            // <Field size="sm"> 裡沒寫 size → 跟著 Field(修前恆 md)
+  'Slider:fieldLg': 'lg',
+  'Slider:fieldSmExplicitLg': 'lg',  // 明寫 size 以 prop 為準
+}
+
+/** 純函式:Slider 各格量到的外高檔位 → 不符的格 */
+export function judgeSizeTable(results) {
+  const failures = []
+  for (const [key, want] of Object.entries(SIZE_TABLE)) {
+    const r = results?.[key]
+    if (!r || typeof r.size !== 'string') { failures.push(`${key}: 沒量到外高 class(儀器)`); continue }
+    if (r.size !== want) failures.push(`${key}: 外高期望 h-field-${want},實際 h-field-${r.size}`)
+  }
+  return failures
+}
+
 /** 純函式:每格量到的 { mode, nativeReadonly } → 不符的格(呼叫端與配對測試讀同一份輸出,判定只有這一份,M37)。 */
 export function judgeModeTable(results) {
   const failures = []
@@ -156,6 +179,7 @@ import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Slider } from '@/design-system/components/Slider/slider'
 
 function ModeProbe(props: { mode?: 'edit' | 'view' | 'readonly' | 'disabled'; disabled?: boolean; readOnly?: boolean }) {
   return <span data-field-slot="control"><span data-field-mode={useResolvedFieldMode(props)} /></span>
@@ -182,17 +206,31 @@ const cases: Record<string, React.ReactNode> = {
   'probe:fieldReadOnlyExplicitEdit': field({}, <ModeProbe readOnly mode="edit" />),
   'probe:fieldViewExplicitEdit': field({ mode: 'view' }, <ModeProbe mode="edit" />),
 }
+// 通知設定的「提示音量」:Slider 的外高跟著 Field 的 size
+const volume = (fieldProps: Record<string, unknown>, sliderProps: Record<string, unknown> = {}) => <Field {...fieldProps}><FieldLabel>提示音量</FieldLabel><Slider defaultValue={[60]} {...sliderProps} /></Field>
+cases['Slider:standalone'] = <Slider defaultValue={[60]} aria-label="提示音量" />
+cases['Slider:fieldDefault'] = volume({})
+cases['Slider:fieldSm'] = volume({ size: 'sm' })
+cases['Slider:fieldLg'] = volume({ size: 'lg' })
+cases['Slider:fieldSmExplicitLg'] = volume({ size: 'sm' }, { size: 'lg' })
+// Slider 根節點(唯一帶 touch-none 的 class)上的 h-field-* 檔位
+const sliderSize = (html: string) => {
+  const i = html.indexOf('touch-none')
+  if (i < 0) return null
+  const cls = html.slice(html.lastIndexOf('class="', i) + 7, html.indexOf('"', i)).split(' ')
+  return ['sm', 'md', 'lg'].find((s) => cls.includes('h-field-' + s)) ?? null
+}
 for (const [name, C] of Object.entries(controls)) {
   cases[name + ':fieldDefault'] = field({}, C({}))
   cases[name + ':fieldDefaultReadOnly'] = field({}, C({ readOnly: true }))
   cases[name + ':fieldEditReadOnly'] = field({ mode: 'edit' }, C({ readOnly: true }))
 }
-const out: Record<string, { mode: string | null; nativeReadonly: boolean }> = {}
+const out: Record<string, { mode: string | null; nativeReadonly: boolean; size?: string | null }> = {}
 for (const [key, el] of Object.entries(cases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
   const slot = html.indexOf('data-field-slot="control"')
   const mode = slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? null)
-  out[key] = { mode, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html) }
+  out[key] = { mode, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
 }
 process.stdout.write(JSON.stringify(out))
 `
@@ -214,7 +252,8 @@ async function measureModeTable() {
 let modeFailures = []
 let modeInstrument = null
 try {
-  const judged = judgeModeTable(await measureModeTable())
+  const measured = await measureModeTable()
+  const judged = [...judgeModeTable(measured), ...judgeSizeTable(measured)]
   const gaps = judged.filter((f) => f.endsWith('(儀器)'))
   if (gaps.length) modeInstrument = `有格沒量到:${gaps.join(';')}`
   else modeFailures = judged
@@ -229,12 +268,12 @@ if (modeInstrument && !grepFail) process.exit(2)
 const fail = grepFail || modeFailures.length
 if (fail) {
   if (v1.length) { console.error('❌ fieldWrapperStyles 控件未呼叫 size/mode resolver:'); v1.forEach((x) => console.error('   - ' + x)) }
-  if (v1b.length) { console.error('❌ 有 display/readonly branch 卻沒走 useResolvedFieldMode(<Field mode> 不會 cascade):'); v1b.forEach((x) => console.error('   - ' + x)) }
+  if (v1b.length) { console.error('❌ 有 view/readonly branch 卻沒走 useResolvedFieldMode(<Field mode> 不會 cascade):'); v1b.forEach((x) => console.error('   - ' + x)) }
   if (scatteredSize.length) { console.error('❌ 散落直讀 fieldCtx.size(應走 useResolvedFieldSize):'); scatteredSize.forEach((x) => console.error('   - ' + x)) }
   if (scatteredCascade.length) { console.error('❌ 散落直讀 fieldCtx.mode/disabled(應走 useResolvedFieldMode / useResolvedFieldDisabled):'); scatteredCascade.forEach((x) => console.error('   - ' + x)) }
-  if (modeFailures.length) { console.error('❌ mode 解析不照規格(field-controls.spec.md 表 mode 列 +「原生屬性與 mode」;判定表 MODE_TABLE):'); modeFailures.forEach((x) => console.error('   - ' + x)) }
+  if (modeFailures.length) { console.error('❌ mode / size 解析不照規格(field-controls.spec.md 表 mode 列 +「原生屬性與 mode」、size 列;判定表 MODE_TABLE / SIZE_TABLE):'); modeFailures.forEach((x) => console.error('   - ' + x)) }
   console.error('\n   修:改用 field-context.ts 的 useResolvedFieldSize / useResolvedFieldMode({ mode, disabled, readOnly }) / useResolvedFieldDisabled(prop)。')
   console.error('   SSOT:components/Field/field-context.ts + field-controls.spec.md「Field context cascade — SSOT」。')
   process.exit(1)
 }
-console.log(`✓ Field cascade-resolve gate:${checked} 個 fieldWrapperStyles 控件全呼叫 size+mode resolver;display-branch 控件全走 useResolvedFieldMode;0 散落 fieldCtx.size/mode/disabled(cascade SSOT 統一);mode 判定表 ${Object.keys(MODE_TABLE).length} 格全符合`)
+console.log(`✓ Field cascade-resolve gate:${checked} 個 fieldWrapperStyles 控件全呼叫 size+mode resolver;view/readonly-branch 控件全走 useResolvedFieldMode;0 散落 fieldCtx.size/mode/disabled(cascade SSOT 統一);mode 判定表 ${Object.keys(MODE_TABLE).length} 格 + Slider size ${Object.keys(SIZE_TABLE).length} 格全符合`)

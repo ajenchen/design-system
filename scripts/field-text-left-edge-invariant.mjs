@@ -2,7 +2,8 @@
 // @font-independent: Range 只取欄位裡第一段看得見的字的左緣,比的是左緣 = 邊框 + --field-px;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Select 顯示模式 「Placeholder/空值狀態使用 fieldWrapper 的標準 `--field-px`(`px-[var(--field-px)]`)padding，確保文字與邊框有足夠間距。」 sha:0dc36384e0f5
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#Field 框架地圖 「**左內距與左邊框歸 0** → 值的第一個可見元素齊控件左緣 = 標籤左緣」 sha:b01f0728b57e
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Field 框架地圖 「**左內距與左邊框歸 0** → 值的第一個可見元素齊控件左緣 = 標籤左緣」 sha:7cd93b6efedc
+ * @implements-reviewed 2026-12-10: 「Field 框架地圖」段只把 InlineEdit 多行 view 的上下內距由舊寫法 py-2 更正成「Textarea edit 同尺寸的上下內距」(BL-381 M-22);本檔量的值左緣那一句沒變,判定不用改
  * @gate-contract
  *   保證: Field control 裡第一段看得見的字,左緣落在「邊框 + --field-px」(field-controls.spec.md「Select 顯示模式」;純顯示 view × default 是 0,見同檔「軸一 view mode」),而且每一則 story 量到的受管欄位個數不少於覆蓋清單記的數
  *   紅: 把受管欄位的左內距推 6px 必須紅;在欄位最前面塞一個畫得出來的小方塊、讓欄位被當成「前面有東西」而不量,覆蓋清單必須點名掉了的 story 並紅

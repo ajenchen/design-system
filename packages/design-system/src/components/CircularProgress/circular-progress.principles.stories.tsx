@@ -201,7 +201,7 @@ export const ConsumptionScenarioRule: Story = {
           defaultValue="lin.yating@acme.com"
           placeholder="name@company.com"
           aria-label="Email"
-          className="w-72"
+          width={288}
         />
         <ExampleCaption>驗證 email 唯一性(GitHub 註冊場景)</ExampleCaption>
       </TutorialRule>
@@ -242,7 +242,7 @@ export const SizeMatchContextRule: Story = {
           defaultValue="lin.yating@acme.com"
           placeholder="name@company.com"
           aria-label="Email"
-          className="w-60"
+          width={240}
         />
       </TutorialRule>
 

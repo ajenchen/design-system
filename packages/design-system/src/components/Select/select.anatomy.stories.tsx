@@ -389,7 +389,7 @@ const InspectorInner = () => {
               value={value}
               onChange={setValue}
               placeholder="選擇狀態"
-              className="w-52"
+              width={208}
             />
           </div>
 

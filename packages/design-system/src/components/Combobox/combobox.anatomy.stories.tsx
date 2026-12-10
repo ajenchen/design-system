@@ -357,7 +357,7 @@ const InspectorInner = () => {
               onChange={setValue}
               placeholder="選擇分類"
               aria-label="產品分類"
-              className="w-72"
+              width={288}
             />
           </div>
 
@@ -660,7 +660,7 @@ export const SizeMatrix = {
         <div className="flex flex-col gap-3">
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-3">
-              <LiveCombobox size={sz} options={categoryOptions} value={['electronics', 'food']} className="w-64" aria-label={`產品分類(size=${sz})`} />
+              <LiveCombobox size={sz} options={categoryOptions} value={['electronics', 'food']} width={256} aria-label={`產品分類(size=${sz})`} />
               <span className="text-caption text-fg-secondary font-mono">size=&quot;{sz}&quot;</span>
             </div>
           ))}
@@ -672,7 +672,7 @@ export const SizeMatrix = {
         <div className="flex flex-col gap-3">
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-3">
-              <Combobox mode="readonly" size={sz} options={categoryOptions} value={['electronics', 'food']} className="w-64" aria-label={`商品分類(readonly ${sz} 範例)`} />
+              <Combobox mode="readonly" size={sz} options={categoryOptions} value={['electronics', 'food']} width={256} aria-label={`商品分類(readonly ${sz} 範例)`} />
               <span className="text-caption text-fg-secondary font-mono">size=&quot;{sz}&quot;</span>
             </div>
           ))}
@@ -773,7 +773,7 @@ export const StateBehavior = {
               value={clearV}
               onChange={setClearV}
               clearable
-              className="w-64"
+              width={256}
               aria-label="產品分類(清除全部範例)"
             />
           </div>
@@ -791,7 +791,7 @@ export const StateBehavior = {
               options={categoryOptions}
               value={dismissV}
               onChange={setDismissV}
-              className="w-72"
+              width={288}
               aria-label="產品分類(個別移除 Tag 範例)"
             />
           </div>

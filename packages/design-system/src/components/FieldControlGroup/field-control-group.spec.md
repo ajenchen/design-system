@@ -132,9 +132,10 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
   CSS `[&>*]` 直接子選擇器命中 wrapper(無 border/radius)→ inner Field control 保留 left/right radii → **圓角破圖**。
   修法:Field control 必為 direct child;若需 className 給 inner Field control,透過 component prop forward
   (e.g. FilterValuePicker 的 `className` prop 直接 forward 給 inner Input/Select),不另開 wrapper div。
-- ❌ Field controls trigger 內部 `w-full` 無法被外加 `className="w-[Xpx]"` override(同 cn() 後 specificity 順序)
-  →  固定寬一律用欄位自己的 `width={X}`(數字 = px;2026-11-15 起)。2026-11-15 前只能用 `!w-[Xpx]`(Tailwind important)硬蓋 ——
-  新程式不再這樣寫;例外:DataTable 篩選列的欄位 / 條件下拉刻意用 rem(`!w-[10rem]` / `!w-[7.5rem]`,跟著使用者字級縮放,`../DataTable/data-table-filter-group.tsx` 註解),
+- ❌ 用 `className="w-[Xpx]"` / `w-48` 這類寬度類別給 Field 控件定寬:`cn()` 經 twMerge 會讓寫在後面的寬度類別蓋過外框的 `w-full`
+  (2026-12-10 BL-381 M-25 更正:舊句寫「無法 override」不成立,PR #190 預覽實量 w-48 / w-56 / w-64 / w-72 都照 className 的寬),
+  但那是繞過寬度軸 —— 固定寬一律用欄位自己的 `width={X}`(數字 = px;2026-11-15 起,`../Field/field-controls.spec.md`「寬度軸」:行內寬 + `max-w-full`,
+  窄容器裡不超出,所有控件同一條路)。2026-11-15 前的範例寫 `!w-[Xpx]`(Tailwind important)硬蓋 —— 新程式不再這樣寫;例外:DataTable 篩選列的欄位 / 條件下拉刻意用 rem(`!w-[10rem]` / `!w-[7.5rem]`,跟著使用者字級縮放,`../DataTable/data-table-filter-group.tsx` 註解),
   `width` 數字只收 px,所以那兩格照舊。
 
 ## States

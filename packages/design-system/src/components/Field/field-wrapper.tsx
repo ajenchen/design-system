@@ -588,7 +588,8 @@ export function readonlyTabStopProps(
 
 // 2026-07-08 user 拍板(verbatim「我從頭到尾哪裡有說要用全形的」):空值符號 = **半形 hyphen
 // `-`(U+002D)**，非全形 em dash `—`(U+2014)。不可編輯(readonly / standalone view /
-// table 不可編輯 cell)空值一律此符號 + `text-fg-muted`。分流邏輯 SSOT = field-context.ts
+// table 不可編輯 cell)空值一律此符號 + `text-foreground`(停用時 `text-fg-disabled`;顏色 SSOT = field-context.ts
+// `fieldEmptyColorClass`,`text-fg-muted` 列在 field-controls.spec.md 禁止 —— 2026-12-10 BL-381 L-29 更正舊註解)。分流邏輯 SSOT = field-context.ts
 // `useFieldEmptyDisplay()`(table-cell 可編輯 → 空白；其餘 → 本常數)。
 // 世界級對照:Ant ProTable `columnEmptyText` 預設 `'-'`(U+002D 半形)
 //   https://github.com/ant-design/pro-components/blob/master/src/table/Table.tsx

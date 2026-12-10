@@ -444,7 +444,7 @@ function InlineEditImpl<T = string>(
     <Tag
       data-empty={isEmpty}
       className={cn(
-        // 純值/標題共用 view 幾何 SSOT(px-field-px + min-h-field + 單行 items-center / 多行 items-start py-2)
+        // 純值/標題共用 view 幾何 SSOT(px-field-px + min-h-field + 單行 items-center / 多行 items-start + 同尺寸 --field-control-py-*)
         fieldViewGeometry(size, multiline),
         // view 態 typography 預設消費 Field view SSOT(sm/md→text-body,lg→text-body-lg)——
         // plain 用法 view 字級 = edit <Input>(text-body)= <Input mode="view"> 字級,三者一致零跳字。

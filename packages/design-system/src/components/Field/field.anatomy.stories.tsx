@@ -556,7 +556,8 @@ function ThirdPartyEditor({ onChange, onBlur }: { onChange: (text: string) => vo
       onBlur={onBlur}
       className={cn(
         fieldChromeVariants({ mode: field?.disabled ? 'disabled' : 'edit', error: !!field?.invalid }),
-        'min-h-20 w-full rounded-md px-[var(--field-px)] py-2 text-body text-foreground',
+        // 上下內距用 DS 多行欄位同一個 token(= md Textarea),多行編輯器第一行與同尺寸 Input 的字同一條線
+        'min-h-20 w-full rounded-md px-[var(--field-px)] py-[var(--field-control-py-md)] text-body text-foreground',
       )}
     />
   )

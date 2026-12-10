@@ -127,7 +127,7 @@ col.accessor('price', {
 
 ## A11y 預設
 
-**ARIA / Pattern**:ARIA / keyboard 機制**僅 edit mode 適用**——edit mode 渲染 native `<input>` element(預設 a11y),且把 `...props`(含 `aria-label` / `aria-describedby` 等)轉發到該 input;該 native input 自身消費 `fieldCtx` 設定 `aria-invalid` / `aria-required` / `aria-describedby` / `aria-errormessage`(非由 Field wrapper 注入,對齊 Select / Combobox trigger 自設機制)。`view` / `readonly` / `disabled` 三 mode 渲染的是無互動純展示文字(`<div>` + `<span>`,不轉發 `aria-*`),螢幕報讀僅得格式化後的靜態值(沒有可操作的東西,就不宣告可操作的語意)。
+**ARIA / Pattern**:ARIA / keyboard 機制**僅 edit mode 適用**——edit mode 渲染 native `<input>` element(預設 a11y),且把 `...props`(含 `aria-label` / `aria-describedby` 等)轉發到該 input;該 native input 自身消費 `fieldCtx` 設定 `aria-invalid` / `aria-required` / `aria-describedby` / `aria-errormessage`(非由 Field wrapper 注入,對齊 Select / Combobox trigger 自設機制)。`view` / `readonly` / `disabled` 三 mode 渲染的是格式化後的值(`<div>` + `<span>`,沒有原生 input),三者讀屏語意不同:`view` = 純展示文字,不宣告角色;`readonly` = **可 Tab、不可編輯**:外框 `tabIndex=0` + `role="textbox"`(= 編輯態原生 input 的角色)+ `aria-readonly`,名字取 consumer 的 `aria-label`、沒傳就接 Field 標籤(`aria-labelledby`)(`field-wrapper.tsx` 的 `readonlyTabStopProps`;規則住 `../Field/field-controls.spec.md`「Focus 行為」readonly 那段);`disabled` = 不可聚焦,外框帶 `aria-disabled`。除了 readonly 的 `aria-label` 外,不轉發 consumer 其他 `aria-*`。(2026-12-10 BL-381 M-24 照程式更正舊句「三 mode 都是無互動純展示、不轉發 aria-*」。)
 
 **Keyboard 行為**:
 

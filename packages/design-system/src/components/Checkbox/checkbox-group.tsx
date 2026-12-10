@@ -100,7 +100,7 @@ const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps>(
 )
 CheckboxGroup.displayName = 'CheckboxGroup'
 // Field layout declaration:block primitive(多項堆疊)——進入 <Field> 時
-// control area 自動切 items-start + padding-top 公式。對齊 RadioGroup 做法。
+// control area 自動切 items-start、FieldLabel 走 padding-top 公式(field.tsx 的 block 分支)。對齊 RadioGroup 做法。
 ;(CheckboxGroup as unknown as { fieldLayout: 'block' }).fieldLayout = 'block'
 
 export { CheckboxGroup }
