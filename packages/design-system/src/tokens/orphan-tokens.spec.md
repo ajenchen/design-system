@@ -43,7 +43,7 @@ benchmark:
 
 每類標題裡的反引號字是分類表 `retention` 的鍵。有歸類規則的,腳本按名字歸類;沒有的(目前只有 `reservation`),由分類表那一列的 `retain` 指名。分類依據是 token 的用途與對外合約,不是「目前設計系統裡有沒有人用」。
 
-每類有幾個 token、其中幾個目前沒人讀,一律以 `node scripts/audit-orphan-tokens.mjs` 跑出來的為準,標題不寫數字(2026-12-11 前標題寫的 77 / 14 / 17 … 早已過期,BL-380 L-25)。
+每類目前有幾個沒人讀,以 `node scripts/audit-orphan-tokens.mjs` 印的「Structural-keep classification」為準(腳本只印每類沒人讀的數與全部宣告的總數 Declared,不印每類宣告了幾個),標題不寫數字(2026-12-11 前標題寫的 77 / 14 / 17 … 早已過期,BL-380 L-25)。
 
 ### 1. `palette` — Palette tier 完整 1-10 色階(structural)
 
