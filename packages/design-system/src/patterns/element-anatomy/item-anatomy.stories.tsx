@@ -279,8 +279,7 @@ const ListItemPreview = ({ size, startIcon, avatar, label, description, suffix, 
         className="flex-1"
         size={size === 'lg' ? 'lg' : 'md'}
         label={label}
-        // 選單以外的清單,名字一律 medium,同一份清單不論有沒有說明都一樣(item-anatomy.spec.md「名字粗細」)
-        labelClassName="font-medium"
+        // 這個預覽的列都是設定列(電子郵件通知 ›):設定列一律一般粗細,同一份清單每一列一樣(item-anatomy.spec.md「名字粗細」)
         labelTruncate={labelMaxLines === 1}
         description={description}
         descriptionClamp={typeof descMaxLines === 'number' ? descMaxLines : undefined}
