@@ -2,7 +2,7 @@
 /**
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」 sha:e4e3cba988d0
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:bb5501ab005c
- * @implements-reviewed 2026-12-11: overlay-surface.spec.md「A11y 預設」只在 AutoFocus on open 那一條加一句指向 dialog.spec.md 的 Dialog / Sheet 開啟落點(BL-380 L-19);本檔負責的「延後判的那一下不准弄丟」沒變,判定不用改
+ * @implements-reviewed 2026-12-11: overlay-surface.spec.md「A11y 預設」只在 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔負責的「延後判的那一下不准弄丟」沒變,判定不用改
  * @implements-reviewed 2026-12-09: 「結構:四個獨立 slot」段只改對齊的說法(四個 slot 的對齊改指「列後面的東西:三個位置」;「suffix 可以塞什麼」表拿掉對齊欄、control 與 prefix 同一條線),
  *   Inline Action 那一列「不用 stopPropagation、宿主略過」一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-09: 同段「互動 control 在 suffix」的「視覺對齊」一句改成「放哪、對哪裡都照『列後面的東西:三個位置』(一般是列尾)」,

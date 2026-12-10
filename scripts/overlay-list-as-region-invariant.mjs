@@ -25,7 +25,7 @@
  * domcontentloaded + 等根節點有子元素(等不到還 `.catch` 吞掉)+ 固定睡 140ms —— 那種寫法在 play 還沒把面板點開、
  * 或縮放進場動畫還在跑時就量,「沒看到面板」被讀成「沒有要量的東西」。原本任何一則載入失敗只記進「載入失敗 N 支」、
  * 照樣 exit 0;現在逐則點名、附同源 404 帳本,兩種跑法都 exit 1(不用 exit 2:gate-selftest-meta 在 2026-09-25 修正前把 2 讀成「略過」)。
- * @implements-reviewed 2026-12-11: BL-410 —「List-as-region」段把列的左右內距改成在清單容器設一次(Command `gutter="surface"`,指向 item-anatomy.spec.md
+ * @implements-reviewed 2026-12-11: BL-410 —「List-as-region」段第 1 條改成「列的左右內距在清單容器設一次」(Command `gutter="surface"`,指向 item-anatomy.spec.md
  *   「Token: `--item-px`」),刪掉單列 className 覆寫範例、第 3 條拿掉 rounded-md;本檔引的第 2 條兩句一字未改,量的仍是列前緣 = 標題左緣,判定不用改
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**列的最前緣對齊 header title**:item 的 padding-box 左緣 = chrome `px-loose` 起點 = header title 左緣 X 軸對齊。」 sha:619b38c0c432
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**對齊的是列的前緣,不是文字** —— 列有前綴(勾選框 / icon / 頭像)時,文字自然被前綴推開,那是對的。」 sha:619b38c0c432
