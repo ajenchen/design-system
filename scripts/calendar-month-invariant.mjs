@@ -2,7 +2,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「外框只圍**格子區**」 sha:0e4235088f67
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「- **工具列 → 格子區 = `tight`**」 sha:0e4235088f67
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「工具列兩端預設對齊格子區兩緣(第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣」 sha:0e4235088f67
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」 sha:956b34417509
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」 sha:0e6c56f25946
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」 sha:4622d77f199e
 /**
  * @gate-contract
@@ -12,7 +12,7 @@
  *           T7 第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣(同表格工具列);標準 / 寬鬆密度各量。FL-*(展示「填滿主畫面」flush;2026-11-29 起框跟著貼邊走
  *           【FRAME-FLUSH(定)】,貼邊一定沒框):格子區沒有框、不標 bounded,F1 格子區左右下 = 容器的邊、F2 工具列兩端離容器邊 = loose,T1 / T6 同上
  *          (2026-11-29 前另有 NB-*「不貼邊又不加框」,那個組合已不存在;四種檢視 × 貼邊 / 不貼邊見區塊 viewShell 的 V12)。
- *           ‹ / 今天 / › 包在 <nav>,名稱「行事曆月份導覽」;標題預設 h2、titleAs="h3" 時是 h3。
+ *           今天 / ‹ / › 包在 <nav>,名稱「行事曆月份導覽」;標題預設 h2、titleAs="h3" 時是 h3。
  *         H 星期列是 role=grid 裡的第一個 row、7 個 columnheader;讀屏名稱 = Intl 完整星期名(zh-TW「星期日」),看得見的字 = short(「週日」);
  *           星期列每格高 32(= 4 + 24 + 4)。
  *         W 各週等高(±0.5);最後一週的格子底線 0、其他週 1。
@@ -565,7 +565,7 @@ function judgeShell(p, density, { prefix = '', flush = false } = {}) {
 function judgeLayout(p, density) {
   judgeShell(p, density)
   if (density !== 'md') return
-  check('T3', p.navName === SPEC.navName, `‹ / 今天 / › 在 <nav>,名稱「${p.navName}」(規格「${SPEC.navName}」)`)
+  check('T3', p.navName === SPEC.navName, `今天 / ‹ / › 在 <nav>,名稱「${p.navName}」(規格「${SPEC.navName}」)`)
   check('T4', p.heading === 'H2', `月份標題預設 ${p.heading}(規格 h2)`)
   check('H1', p.headerRowInGrid && p.headerCount === 7 && p.strayHeaders === 0,
     `星期列是格陣第一個 row:在格陣裡 ${p.headerRowInGrid}、columnheader ${p.headerCount} 個、格陣外的欄頭 ${p.strayHeaders} 個`)

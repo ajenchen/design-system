@@ -410,8 +410,8 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 工具列由產品自己組(BL-137,2026-12-01;calendar.spec.md「工具列」):傳了就整列換成這裡的內容,放在同一個工具列容器裡
    * (一列 sm、子項 gap-2、貼邊時左右 loose —— 容器與間距照舊由 Calendar 給,不另訂排法)。用 DS 的標準零件組:`CalendarNavigation`
-   * (包住 `CalendarPrevButton` / `CalendarTodayButton` / `CalendarNextButton`)、`CalendarTitle`、`CalendarViewSwitch`、`CalendarCreateButton`,
-   * 再加產品自己的按鈕(篩選、⋮、來源…)、拿掉不要的;不傳 = 預設排法(左 ‹ 今天 › + 標題,右 檢視切換 + 新事件 = 拆零件前的長相)。
+   * (包住 `CalendarTodayButton` / `CalendarPrevButton` / `CalendarNextButton`)、`CalendarTitle`、`CalendarViewSwitch`、`CalendarCreateButton`,
+   * 再加產品自己的按鈕(篩選、⋮、來源…)、拿掉不要的;不傳 = 預設排法(左 今天 ‹ › + 標題,右 檢視切換 + 新事件 = 拆零件前的長相)。
    * 「新事件」照舊由 `onCreateEvent` / `hideCreate` 二擇一:`CalendarCreateButton` 按了呼叫 `onCreateEvent`;產品換成自己的「新增 ▾」選單時明示 `hideCreate`。
    * 命名:DS 既有 `toolbar`(AgentMessage 的訊息工具列,同一個意思:那一列工具列的內容);React Big Calendar `components.toolbar`
    * (https://github.com/jquense/react-big-calendar/blob/master/src/Calendar.js)、FullCalendar `headerToolbar`(https://fullcalendar.io/docs/headerToolbar)。

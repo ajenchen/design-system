@@ -21,7 +21,7 @@ user 2026-12-01(逐字):「我覺得應該是要跟表格一樣可以組，然�
 | `CalendarToolbarItem` | 包住產品自己的一顆按鈕(或包著它的 `DropdownMenu`)、外面一層不加間距的 `<div>`;放不下時整顆收起,改在「…」裡顯示 `menuItem`。`priority` 必填、`menuItem` 必填;**沒包的產品按鈕永遠不收** | 不讀字串(按鈕與選單項都由產品畫) |
 | `CalendarOverflowMenu` | 末端「…」(`Button text sm` 圖示鈕 `MoreVertical`),放在 `toolbar` 最後;children = 產品固定放在裡面的項目 —— 給了就常駐,選單 = 固定項目 → 分隔線 → 收起的項目;沒給 = 只有收了東西才出現 | 讀屏名稱 `labels.toolbarMore` |
 
-- **預設排法 = 拆零件前的長相,不另訂排法**:不傳 `toolbar` 時 Calendar 畫 左〔‹〕〔今天〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕(`../../patterns/action-bar/action-bar.spec.md`「二、標準結構」「對齊方向的決定」標題在左、按鈕靠右;同檔「業務操作」「全局排序」primary 在業務層最右)。
+- **預設排法 = 拆零件前的長相,不另訂排法**:不傳 `toolbar` 時 Calendar 畫 左〔今天〕〔‹〕〔›〕(2026-12-10 起「今天」在 ‹ 左邊,見 `./calendar.spec.md`「工具列」排法)+ 標題,右〔檢視切換〕〔+ 新事件〕(`../../patterns/action-bar/action-bar.spec.md`「二、標準結構」「對齊方向的決定」標題在左、按鈕靠右;同檔「業務操作」「全局排序」primary 在業務層最右)。
 - **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose,見「工具列」「外殼」)—— 產品只決定放哪些零件、加哪些自己的按鈕(篩選、⋮、來源…)、拿掉哪些;加進來的按鈕照 `../../patterns/action-bar/action-bar.spec.md` 選 variant 與排序(可配置資料操作的 variant 見該檔「可配置資料操作」表、「脈絡暗示可點」表與「Variant 選擇 narrow scope」表;範例裡只有圖示的篩選 = `text` + `pressed`;帶字的「來源 ▾」(開下拉選單的鈕)= `tertiary`(Button 預設)、不帶 `pressed` —— AI 建議、user 2026-12-02 採納,逐字「按鈕問題照你建議」(BL-191;經過見 BL-198);通用規則 = 該檔「三之一」推論「同一排的帶字鈕不混框」(同一排已有帶框的「今天」→ 帶字鈕跟著帶框,純圖示鈕維持 `text`;2026-12-03 BL-191);全域溢出放最右)。範例 `calendar.stories.tsx`「工具列由產品自己組:任務篩選與更多」(下游 BL-094 的工具列插槽需求)。
 - **「新事件」照舊二擇一**:`onCreateEvent` 或 `hideCreate`(「日期格與事件方塊:可點或唯讀」【維持 U1】)。產品要「新增 ▾」選單(先選活動 / 任務)時明示 `hideCreate`、在自己組的工具列放開選單的按鈕;DS 給的是最通用的單一入口 —— user 2026-12-01(逐字,BL-127):「其實我覺得兩種情況應該都有可能發生，取決於產品，但這個其實也跟上面提出此類工具列要能夠客製化是息息相關的，若可以客製化，我們就是提供一個一組最通用的工具按鈕 然後消費者可以自行增刪改」。範例「多個來源:會議、任務與公司活動」。
 - **末端「…」一列只有一顆**(2026-12-05 第 12 項,AI 建議、user 採納,原話「都照你建議，讓消費者自訂順序不會做很久的話也可以這次做一做，畢竟你這些修改也要時間」(交接資料夾 `notes/b160/decisions-morning.md`「2026-12-05 上午」第 12 項);BL-244):產品在 `toolbar` 最後放了 `CalendarOverflowMenu` 就是那一顆,Calendar 不再接自己的;沒放 = Calendar 在內容之後接上(預設排法同一顆),只有收了東西才出現。產品的固定項目(匯出、設定…)放進 `CalendarOverflowMenu` 的 children,不另畫自己的「更多」—— 否則窄寬時會有兩顆(`../../patterns/action-bar/action-bar.spec.md` 第六節「末端溢出」:一個溢出按鈕,在操作列絕對末端)。實作 `./calendar-toolbar-overflow.tsx`(產品的與 Calendar 接上的同一份)。
@@ -101,7 +101,7 @@ user 2026-12-01(逐字):「我覺得應該是要跟表格一樣可以組，然�
 
   | 名字 | ① 既有 DS 詞彙 | ② 世界級 | ③ 同字別義 |
   |---|---|---|---|
-  | `CalendarDateNavigator` | Calendar 子零件 = 元件名 + 部位(`CalendarTitle`、`CalendarEventSourceItem`);`CalendarNavigation`(‹ 今天 ›)同樣是「把主行事曆帶到別的日期」,同義 | Outlook「Date Navigator」(<https://support.microsoft.com/en-US/outlook/calendar/turn-on-or-off-week-numbers-in-month-view-and-the-date-navigator-for-outlook>);Cron「mini month navigator」(<https://www.cron.com/changelog>) | 不用 `Mini*`:DS 原始碼裡 `Mini*` 只在 Sidebar 指收合細列 |
+  | `CalendarDateNavigator` | Calendar 子零件 = 元件名 + 部位(`CalendarTitle`、`CalendarEventSourceItem`);`CalendarNavigation`(今天 ‹ ›)同樣是「把主行事曆帶到別的日期」,同義 | Outlook「Date Navigator」(<https://support.microsoft.com/en-US/outlook/calendar/turn-on-or-off-week-numbers-in-month-view-and-the-date-navigator-for-outlook>);Cron「mini month navigator」(<https://www.cron.com/changelog>) | 不用 `Mini*`:DS 原始碼裡 `Mini*` 只在 Sidebar 指收合細列 |
   | `referenceDate` / `onReferenceDateChange` / `locale` / `weekStartsOn` / `today` | `<Calendar>` 同名參數(同一份值傳兩處) | — (DS 內部參數名,② 以既有 Calendar 參數為準) | 無 |
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
