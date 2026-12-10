@@ -1,16 +1,22 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「極小指示:圖表圖例色塊(8×8)這類短邊 ≤ 10px 的色塊 / 標記 | 短邊 ≤ 10px」 sha:1388893d366c
- * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「浮層外殼:Dialog、Sheet、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外)」 sha:1388893d366c
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「極小指示:圖表圖例色塊(8×8)這類短邊 ≤ 10px 的色塊 / 標記 | 短邊 ≤ 10px」 sha:a5cc6cdc4e07
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「浮層外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外)」 sha:a5cc6cdc4e07
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「帶 `--elevation-200`(或 `-200-hover`)陰影、且沒有記號 class `lifted-item` 的元素」 sha:b3cac07f9eef
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「貼齊視窗邊的外殼不圓角」 sha:191b121cd5ba
  * @implements-reviewed 2026-12-10: 表裡 rounded-md 那一列「用途」欄拿掉「列的 hover 底」(列不圓,程式本來就不圓;BL-383 M-19),「值 / 機器判定」兩欄一字未改,本檔只讀那兩欄,判定不用改
+ * @implements-reviewed 2026-12-11: BL-380 —— 表裡「用途」欄 rounded-lg 拿掉 Sheet(貼邊不圓)、rounded-md 加「浮起來的單一元素」;「值 / 機器判定」兩欄一字未改。
+ *   判定改了一處:PROBE 認外殼時跳過帶記號 lifted-item 的元素(規格「機器判定」欄的意思 → 浮層外殼 新寫的定義),selftest ② 加兩面對照;
+ *   judgeRadius 對 0px 外殼不判的那一行(本來就有)現在有規格句可指(「貼齊視窗邊的外殼不圓角」)
  * @gate-contract
  *   保證: 建置好的 Storybook 裡,每一則 story 的每一個有圓角的元素,圓角都照 radius.spec.md「四檔」表的用途選 ——
  *         規則只讀那張表的「值 / 機器判定」兩欄(scripts/lib/token-allow-sets.mjs parseRadiusScale),判定只住
  *         scripts/lib/radius-usage.mjs judgeRadius。量的是計算後的像素(getComputedStyle + getBoundingClientRect),
  *         不是 class 名字 —— 照 Tailwind 習慣寫 rounded-sm 想拿 4px、實際拿到 2px,這裡量得到。
  *         user 2026-11-15:「本來在該使用什麼圓角的時候不就要動腦想看到底怎樣用才符合ds規範嗎？」
- *   紅: R0 量到的值不在表上(6px、50%、橢圓雙值);R1 2px 那一檔用在短邊 > 10px 的元素;R2 浮層外殼(帶 --elevation-200 陰影)
- *       不是 8px、含 role=tooltip 的外殼不是 4px;R3 8px 用在不是浮層外殼、也不是四角跟外殼重合的裁切層的元素。
+ *   紅: R0 量到的值不在表上(6px、50%、橢圓雙值);R1 2px 那一檔用在短邊 > 10px 的元素;R2 浮層外殼(帶 --elevation-200 陰影、
+ *       沒有記號 lifted-item)不是 8px(量到 0px = 貼邊外殼,不判)、含 role=tooltip 的外殼不是 4px;R3 8px 用在不是浮層外殼、
+ *       也不是四角跟外殼重合的裁切層的元素(帶 lifted-item 的拖影 / 圖表提示 / 跳過連結寫 8px 就是這條)。
  *       例外只認 scripts/radius-usage-exceptions.json 逐筆登記(exceptions = 有理由的例外;pending = 量到、還沒修的現況違規,
  *       只准變少;哪些由 AI 直接修、哪些要先給 user 看,寫在該檔 $comment);登記了卻沒對到任何元素(過期)也紅(--limit 跑法不判過期)。→ 指名 story / 元素 / 規則,exit 1。
  *   綠: 全部 story 量完,沒有未登記的違規、沒有過期登記。
@@ -18,7 +24,8 @@
  *       量不到浮層陰影的參考值、一則都沒量到 —— 不讀成通過。
  *   `--selftest`: ① judgeRadius 判定表(每條規則該紅 / 該綠各至少一格,含 Tooltip 例外、裁切層、rounded-[inherit]、外殼不圓);
  *       ② 真建置三種破法各自指名紅、注入前同一則不紅:Button 展示頁把按鈕改 8px → R3;Popover 開著的那一則把外殼改 4px → R2;
- *       塞一個 40×40 的 2px 方塊 → R1。
+ *       塞一個 40×40 的 2px 方塊 → R1;記號 lifted-item 兩面(2026-12-11 BL-380 L-03):塞一個帶浮層陰影、記號 lifted-item、8px 的拖影 → R3,
+ *       同樣的元素拿掉記號、改 4px → R2(沒記號照外殼判),帶記號、4px → 這一格不紅。
  *
  * 用法:node scripts/radius-usage-invariant.mjs [--build=storybook-static] [--concurrency=4] [--limit=N] [--dump=<json>] [--selftest]
  */
@@ -80,7 +87,8 @@ export const PROBE = () => {
   for (const el of all) {
     if (chrome(el)) continue
     const cs = getComputedStyle(el)
-    if (cs.boxShadow && cs.boxShadow !== 'none' && refs.some((r) => cs.boxShadow.includes(r))) {
+    // 記號 lifted-item(沒有樣式)= 帶浮層陰影、卻不是外殼的單一元素(拖影 / 圖表提示 / 跳過連結),照「其餘」判(radius.spec.md「機器判定」欄的意思 → 浮層外殼)
+    if (cs.boxShadow && cs.boxShadow !== 'none' && refs.some((r) => cs.boxShadow.includes(r)) && !el.classList.contains('lifted-item')) {
       const r = rectOf(el)
       if (r.w > 0 && r.h > 0 && el.checkVisibility({ visibilityProperty: true })) surfaces.set(el, { r, corners: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius] })
     }
@@ -255,6 +263,10 @@ async function realBuildControls(server, scale, entries) {
     { what: 'Button 展示頁把按鈕改 8px', id: 'design-system-components-button-展示--default', css: 'button { border-radius: 8px !important; }', rule: 'R3', tag: 'button' },
     { what: 'Popover 開著的那一則把外殼改 4px', id: 'design-system-components-popover-展示--open-snapshot', css: '[data-radix-popper-content-wrapper] > * { border-radius: 4px !important; }', rule: 'R2' },
     { what: '塞一個 40×40 的 2px 方塊', id: 'design-system-components-button-展示--default', inject: true, rule: 'R1', tag: 'div' },
+    // 記號 lifted-item 兩面(BL-380 L-03):帶記號 = 不是外殼 → 8px 紅 R3;拿掉記號 = 外殼 → 4px 紅 R2;帶記號 4px → 不紅
+    { what: '塞一個帶浮層陰影、記號 lifted-item、8px 的拖影', id: 'design-system-components-button-展示--default', inject: { cls: 'lifted-item', radius: '8px' }, rule: 'R3', tag: 'div' },
+    { what: '同一個元素拿掉記號、改 4px(沒記號照外殼判)', id: 'design-system-components-button-展示--default', inject: { cls: '', radius: '4px' }, rule: 'R2', tag: 'div' },
+    { what: '帶記號 lifted-item、4px(照「其餘」判 → 綠)', id: 'design-system-components-button-展示--default', inject: { cls: 'lifted-item', radius: '4px' }, rule: null, tag: 'div' },
   ]
   // 每一格自己開一個瀏覽器(single-process 下關分頁會收掉整個瀏覽器;見 scan)
   for (const c of cases) {
@@ -264,12 +276,29 @@ async function realBuildControls(server, scale, entries) {
       {
         const url = `${server.origin}/iframe.html?id=${encodeURIComponent(c.id)}&viewMode=story&globals=${encodeURIComponent(GLOBALS)}`
         await openStory(page, url, { label: c.id, settleFrames: RADIUS_USAGE_SETTLE_FRAMES, notFound: server.notFound })
-        const before = evaluate({ [c.id]: await page.evaluate(PROBE) }, scale, entries.map((e) => ({ ...e, used: new Set() }))).violations.filter((v) => v.violation.rule === c.rule)
-        if (before.length) { bad.push(`[${c.what}] 注入前就有 ${c.rule}(${before.length} 個)—— 對照組不乾淨`); continue }
+        // rule: null = 綠的那一面:注入後這個元素不得有任何違規
+        const pick = (vs) => vs.filter((v) => (c.rule ? v.violation.rule === c.rule : true))
+        const before = pick(evaluate({ [c.id]: await page.evaluate(PROBE) }, scale, entries.map((e) => ({ ...e, used: new Set() }))).violations)
+        if (before.length) { bad.push(`[${c.what}] 注入前就有 ${c.rule ?? '違規'}(${before.length} 個)—— 對照組不乾淨`); continue }
         if (c.css) await page.addStyleTag({ content: c.css })
-        if (c.inject) await page.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'width:40px;height:40px;border-radius:2px;background:#888'; document.querySelector('#storybook-root').appendChild(d) })
-        const after = evaluate({ [c.id]: await page.evaluate(PROBE) }, scale, entries.map((e) => ({ ...e, used: new Set() }))).violations.filter((v) => v.violation.rule === c.rule && (!c.tag || v.tag === c.tag))
-        if (!after.length) bad.push(`[${c.what}] 應該 ${c.rule} 紅,實得 0 個`)
+        if (c.inject === true) await page.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'width:40px;height:40px;border-radius:2px;background:#888'; document.querySelector('#storybook-root').appendChild(d) })
+        else if (c.inject) {
+          await page.evaluate(({ cls, radius }) => {
+            const d = document.createElement('div')
+            if (cls) d.className = cls
+            d.style.cssText = `width:240px;height:32px;border-radius:${radius};background:#fff;box-shadow:var(--elevation-200)`
+            document.querySelector('#storybook-root').appendChild(d)
+          }, c.inject)
+        }
+        const injected = (v) => c.inject === true || c.inject === undefined || (v.w === 240 && v.h === 32) // 有圖案的注入只看注入的那一個(240×32)
+        const after = pick(evaluate({ [c.id]: await page.evaluate(PROBE) }, scale, entries.map((e) => ({ ...e, used: new Set() }))).violations).filter((v) => (!c.tag || v.tag === c.tag) && injected(v))
+        if (c.rule === null) {
+          // 綠的那一面還要證明量具真的量到這個元素(沒量到 ≠ 沒違規)
+          const seen = (await page.evaluate(PROBE)).rows.some((r) => r.tag === 'div' && r.w === 240 && r.h === 32 && r.corners[0] === c.inject.radius)
+          if (!seen) bad.push(`[${c.what}] 量具沒量到注入的元素 —— 綠的那一面不成立`)
+          else if (after.length) bad.push(`[${c.what}] 應該不紅,實得 ${after.length} 個(例:${after[0].violation.rule} ${describe(after[0])})`)
+          else console.log(`  ✓ ${c.what} → 量到、不紅`)
+        } else if (!after.length) bad.push(`[${c.what}] 應該 ${c.rule} 紅,實得 0 個`)
         else console.log(`  ✓ ${c.what} → ${c.rule} 紅 ${after.length} 個(注入前 0 個;例:${describe(after[0])})`)
       }
     } finally { try { await browser.close() } catch {} }
@@ -290,7 +319,7 @@ async function main() {
       if (!bad.length) console.log(`  ✓ 判定表 ${n} 格全部符合`)
       bad.push(...(await realBuildControls(server, scale, entries)))
       if (bad.length) { console.log('✗ radius-usage selftest'); for (const b of bad) console.log(`   - ${b}`); process.exitCode = 1; return }
-      console.log('✓ radius-usage selftest:判定表全符合;真建置三種破法(按鈕 8px / 浮層 4px / 大方塊 2px)各自指名紅,注入前同一則不紅')
+      console.log('✓ radius-usage selftest:判定表全符合;真建置三種破法(按鈕 8px / 浮層 4px / 大方塊 2px)各自指名紅,注入前同一則不紅;記號 lifted-item 兩面(帶記號 8px → R3、拿掉記號 4px → R2、帶記號 4px → 量到且不紅)')
       return
     }
     const index = readServedStorybookIndex(server)

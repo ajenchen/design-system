@@ -24,7 +24,7 @@ import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescript
  *
  * ── Layout ──
  * px = layout-space-loose, header/footer py = layout-space-tight。
- * Body pt = layout-space-tight, pb = layout-space-bottom。
+ * Body 上下不寫死:由容器依第一個 / 最後一個東西判(layoutSpace.spec.md 規則 4;值住 layoutSpace.css,見下方 DialogBody 註解)。
  * Density:繼承 page `data-density`(v5 校準,跟 Sheet 對齊;header 自動對齊
  * `--chrome-header-height` 48/56)。詳 dialog.spec.md「Density」節。
  *
@@ -460,18 +460,13 @@ DialogHeader.displayName = "DialogHeader"
 //
 // ── List-as-region 場景(menu group / Cmd+K)──
 // 不再提供 `flush` variant(2026-05-01 移除,先前曾叫 `variant="list"`)。
-// **canonical pattern** = consumer 自管 list outer wrapper(標 data-layout-region="unbounded")+ 用 `className` 撤掉左右 chrome padding;
-// 上下由容器自己判:清單在最前面 → 頂 0、在最後面 → 底 0(layoutSpace.css;2026-11-27 起頂部也自判,不再寫 !pt-0 / !pb-0):
-// ```tsx
-// <DialogBody className="!px-0">
-//   <div data-layout-region="unbounded" className="py-2">  {/* list outer wrapper 自帶 py-2(menu group canonical)*/}
-//     {items.map(item => <MenuItem className="px-[var(--layout-space-loose)] rounded-md" />)}
-//   </div>
-// </DialogBody>
-// ```
+// **canonical pattern** = `className="!px-0"` 撤掉左右 chrome padding + 清單(`Command` 根傳 `gutter="surface"`:列的左右內距在容器設一次,
+// 單列不寫 className 改內距;CommandList 自帶 unbounded 標記)。上下由容器自己判:清單在最前面 → 頂 0、在最後面 → 底 0
+// (layoutSpace.css;2026-11-27 起頂部也自判,不再寫 !pt-0 / !pb-0)。規則住 overlay-surface.spec.md「List-as-region in overlay body」,
+// 範例 = dialog.stories.tsx「選擇標籤」(2026-12-11 前這裡的範例把 px-loose rounded-md 寫在單列 MenuItem,BL-410 同族)。
 // **rationale**:flush 只為 list-only body 省一行 className,但 (a) 多一個 row(search / banner)
 // 就破功 → 保留 chrome padding 反而更穩,(b) 加新 variant 不解決底層脆弱(consumer 仍要管 list py
-// 且 item px-loose),反而把 1 個 surface decision 拆兩 API。世界級主流(Material/Atlassian/Mantine/
+// 與列的左右內距),反而把 1 個 surface decision 拆兩 API。世界級主流(Material/Atlassian/Mantine/
 // shadcn)無 universal LayoutBody flush variant,Polaris flush API 只用於極窄 scope。
 // 詳 `tokens/layoutSpace/layoutSpace.spec.md`「List-as-region in overlay body」節
 // `className` forward 到 **inner content div**(非外層 ScrollArea wrapper)——

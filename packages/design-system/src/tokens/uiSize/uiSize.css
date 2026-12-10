@@ -25,8 +25,9 @@
   --field-height-sm: 1.75rem;   /* 28px */
   --field-height-md: 2rem;      /* 32px */
   --field-height-lg: 2.25rem;   /* 36px */
-  /* 清單型浮層的捲動上限(300px)**不設 token**(2026-11-11 token「3全收」收回):只有 CommandList 在讀、不隨密度切換,
-     值住 elevation/overlay-geometry.ts 的 OVERLAY_LIST_MAX_HEIGHT,理由住 command.spec.md「邊界案例」。 */
+  /* 清單型浮層的捲動上限**不設 token**(2026-11-11 token「3全收」收回):值是半列公式(最後一列切在半列,依列高分檔),
+     住 elevation/overlay-geometry.ts 的 OVERLAY_LIST_MAX_HEIGHT,理由住 command.spec.md「清單捲動上限(半列原則)」。
+     (2026-12-11 前這裡還寫 300px、不隨密度切換 —— 2026-11-24 起已改成半列公式,BL-380 L-26) */
 
   /* Field control vertical padding — 讓「單行的多行控件」與同 size 單行 Input 等高 SSOT。
      公式 = (field-height − 1lh)/2 − 框寬:`1lh` 在使用端解析成該元素自己的行高(text-body 21px /
@@ -71,11 +72,12 @@
 
   /* 分頁高 --tab-height-* 2026-11-11 搬到 components/Tabs/tabs.css(主人 = Tabs;token「2甲」第一批) */
 
-  /* Chrome Header Height — Sidebar / FileViewer Toolbar+InfoPanel / app top bar / page header
-     + Overlay family chrome (Dialog/Sheet/Popover/Coachmark header+footer via overlay-surface SurfaceHeader/SurfaceFooter)
+  /* Chrome Header Height — Sidebar header / FileViewer Toolbar+InfoPanel / app top bar / page header
+     (Dialog / Sheet header 不讀它、靠 SurfaceHeader 公式等值;Popover / Coachmark 是 45、Sidebar footer 隨內容 —— 誰讀誰不讀只住 uiSize.spec.md 的 token 表)
      (SSOT,2026-05-23 deep-audit Phase A Decision 1 codify:user 同意照 AI 建議做(轉述;那段對話紀錄已不存在、登記簿查無原話)—
      從 src/globals.css 搬到 DS tokens 因 npm-package consumer 沒 src/globals.css 會崩 header 高度,違 M17 SSOT 鐵律)
-     consumer:patterns/header-canonical/chrome-header.tsx、overlay-surface.tsx、dialog.tsx 等
+     讀者(var() 實際引用,2026-12-11 grep):patterns/header-canonical/chrome-header.tsx、components/Tabs/tabs.css;
+     overlay-surface.tsx / dialog.tsx 只在註解裡提到、不讀(2026-12-11 前這裡把它們列成讀者,BL-380 M-13)
      世界級對照:Linear 48px / Atlassian 48-56 / Material small AppBar 48-56 / VS Code activity-bar 48
      ── 為什麼是 48 / 56(hardcode,非公式) ──
      世界級 app 的 header 高度集中在 40–64px,甜蜜點 48–56。

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「下表是圓角的唯一來源」 sha:4a4b35ec6451
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「下表是圓角的唯一來源」 sha:b3cac07f9eef
  * @implements-reviewed 2026-12-10: 「四檔」表 rounded-md 那一列「用途」欄拿掉「列的 hover 底」、rounded-md 段補一句清單列不圓(BL-383 M-19);表的值與機器判定欄一字未改,允許集合不變,判定不用改
+ * @implements-reviewed 2026-12-11: 「四檔」表「用途」欄改字(rounded-lg 拿掉 Sheet、rounded-md 加「浮起來的單一元素」)、「機器判定」欄的意思表的「浮層外殼」補記號 lifted-item(BL-380 L-03 / M-15);class / token / 值三欄一字未改,允許集合不變,判定不用改
  * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**分類表只有一份,給機器讀;其他文件只指過去。**」 sha:599719e64484
  * @gate-contract
  *   保證: 每一類 token 的允許集合只有一個來源 —— 該類規格裡框起來的那一段(scripts/lib/token-allow-sets.mjs 讀);

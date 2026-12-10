@@ -99,7 +99,7 @@ const MUTATIONS = [
   { name: 'list-described', what: '兩行列的 N 從 5 改成 7', re: /(described: )5( \})/g, to: '$17$2', mustFail: ['L-list-described'] },
   { name: 'list-whole-row', what: '清單預設上限少了半列(最後一列切在列與列之間 —— 半列原則失效)', re: /( \+ \$\{rowHeight\d*\} \/ 2\))/g, to: ')', mustFail: ['L-list', 'L-list-half', 'L-list-described'] },
   { name: 'list-cap', what: 'CommandList 不理會 maxHeight 參數(一律用預設)', re: /(capHeight\d*\(OVERLAY_AVAILABLE_HEIGHT\d*, )maxHeight\d* \?\? (OVERLAY_LIST_MAX_HEIGHT\d*\.single\[\w+\]\))/g, to: '$1$2', mustFail: ['L-list-cap', 'L-list-cap-tall'] },
-  { name: 'submenu', what: 'DropdownMenuSubContent 拿掉 maxHeight(修前的缺口)', re: /(minWidth: 180), maxHeight: capHeight\d*\(OVERLAY_AVAILABLE_HEIGHT\d*\)/g, to: '$1', mustFail: ['S-available'] },
+  { name: 'submenu', what: 'DropdownMenuSubContent 拿掉 maxHeight(修前的缺口)', re: /(minWidth: DROPDOWN_MENU_MIN_WIDTH_PX\d*), maxHeight: capHeight\d*\(OVERLAY_AVAILABLE_HEIGHT\d*\)/g, /* 2026-12-11 BL-380 L-21:子選單的 180 收成常數 DROPDOWN_MENU_MIN_WIDTH_PX(打包後同名,可能帶數字尾碼) */ to: '$1', mustFail: ['S-available'] },
   { name: 'select-menu-width', what: 'SelectMenu 面板拿掉 maxWidth(修前:沒有視窗上限)', re: /(: "max\(var\(--radix-popover-trigger-width\), 15rem\)"),\s*maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH\d*/g, to: '$1', mustFail: ['W-select-menu-narrow'] },
 ]
 

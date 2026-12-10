@@ -53,14 +53,23 @@ export function dragSourceStyle(isDragging: boolean): React.CSSProperties {
 }
 
 /**
- * DragOverlay ghost 視覺 canonical(2026-05-06 v14.5.2 對齊 dnd-kit / Atlassian / Material):
- * **不 dim**(opacity:1)+ elevation shadow `shadow-[var(--elevation-200)]` + 顯式 bg
- * (`bg-surface` 或 `bg-surface-raised`)+ border。Lifted preview pattern,跟 surface 拉開
- * 視覺距離靠 shadow 不靠 opacity。
+ * DragOverlay 拖影(ghost)的外殼 class —— 三處拖影(TreeView、DataTable 列 / 欄、看板範例的卡片)都用這一串,不各自組。
  *
- * Consumer 自己組 className(因 ghost 結構各自不同 — TreeView 是 icon+label compact pill,
- * DataTable 是 cloned row HTML wrapper),這裡只 codify 規則 不導出 class string。
+ * - **不 dim**(opacity:1)+ 浮層陰影 `--elevation-200`:跟頁面拉開的視覺距離靠陰影、不靠透明度(2026-05-06 v14.5.2)。
+ * - **底色一律 `bg-surface-raised`**:帶 elevation-200 的東西必須不透明(`tokens/elevation/elevation.spec.md`「與 Surface 的配對規則」)。
+ *   2026-12-11 前本段寫「`bg-surface` 或 `bg-surface-raised`」都可以,TreeView 用了 `bg-surface` —— 深色主題的 `--surface` 是 8% 白,
+ *   拖影底下那一列的字整個透出來(BL-380 H-03,深色實量底色 oklch(1 0 0 / 0.08))。
+ * - **圓角 `rounded-md`(4px)**:拖影是跟著指標走的單一元素、不是浮層外殼,照 `tokens/radius/radius.spec.md`「四檔」的「其餘」
+ *   (2026-12-11 前 TreeView 寫 `rounded-lg` 8px,BL-380 L-03)。
+ * - **`lifted-item`**:記號、沒有樣式 —— 帶浮層陰影、卻不是浮層外殼的單一元素。圓角量測閘靠它不把拖影當外殼
+ *   (規則只住 `tokens/radius/radius.spec.md`「機器判定」欄的意思 → 浮層外殼那一列)。
+ *
+ * 不含 `pointer-events-none`:TreeView / DataTable 的拖影自己加(落點判斷要看得到底下那一列);看板範例的卡片拖影帶 `cursor-grabbing`,
+ * 要接指標才顯示得出那個游標,所以不加 —— 這是各自的行為,不是外殼的長相。
+ * 拖影裡面怎麼排(TreeView 是圖示 + 名稱;DataTable 是複製的整列;看板是卡片內容)由各元件自己寫,這裡只管外殼。
  */
+export const dragGhostClass =
+  'lifted-item rounded-md border border-border bg-surface-raised shadow-[var(--elevation-200)]' as const
 
 // ── Drop indicator className(target row/column edge 顯藍細線)──────────────
 

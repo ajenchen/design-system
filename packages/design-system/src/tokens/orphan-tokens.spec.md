@@ -43,39 +43,41 @@ benchmark:
 
 每類標題裡的反引號字是分類表 `retention` 的鍵。有歸類規則的,腳本按名字歸類;沒有的(目前只有 `reservation`),由分類表那一列的 `retain` 指名。分類依據是 token 的用途與對外合約,不是「目前設計系統裡有沒有人用」。
 
-### 1. `palette` — Palette tier 完整 1-10 色階(77 token,structural)
+每類目前有幾個沒人讀,以 `node scripts/audit-orphan-tokens.mjs` 印的「Structural-keep classification」為準(腳本只印每類沒人讀的數與全部宣告的總數 Declared,不印每類宣告了幾個),標題不寫數字(2026-12-11 前標題寫的 77 / 14 / 17 … 早已過期,BL-380 L-25)。
+
+### 1. `palette` — Palette tier 完整 1-10 色階(structural)
 
 **Rule**:`--color-{hue}-N`(N ∈ 1..10)即使當前無消費者也**完整保留**。
 
 **Why**:palette 是設計師調色盤 SSOT,缺中間階就斷層,新元件需消費中間色時不該 hot-add。**全色階是 capability,不是 cost**。即使目前只消費 step-{1,2,6,7} 給 Tag / Avatar,中間步階保留供未來 hue scale 擴充與 hue calibration 對照;`--color-red-{1..10}` 因 semantic 把錯誤色映射到 deep-orange 而不直接消費,一樣保留。Retire = 破壞 palette 完整契約,新加 hue 時要重訂全套。
 
-### 2. `specialty-palette` — Magenta / Turquoise 專用 palette(14 token,structural)
+### 2. `specialty-palette` — Magenta / Turquoise 專用 palette(structural)
 
 **Why**:Tag / Avatar variant 預留色 —— specialty hue 保留完整色階(不只「目前用到的階」),新 variant 才有現成的階可用。
 
-### 3. `mask-alpha` — Mask alpha(17 token,structural)
+### 3. `mask-alpha` — Mask alpha(structural)
 
 **Rule**:`--black-aN`(a02-a85,9 階)/ `--white-aN`(a04-a85,8 階)完整保留。
 
 **Why**:Overlay / scrim / shadow / disabled state alpha composition 預留 —— 半透明疊色需要一條完整的 alpha 階梯,才不用為每個疊層臨時造值。
 
-### 4. `chart` — Chart reserved(0-5 token,structural)
+### 4. `chart` — Chart reserved(structural)
 
-**Rule**:`--color-chart-N`(N ∈ 1..5)為 DataViz 預留,即使 DS 內無 chart 元件也保留。
+**Rule**:`--color-chart-N`(N ∈ 1..5)是 `--chart-N` 的 Tailwind 轉接名,為 DataViz 保留。DS 已有 `../components/Chart/chart.tsx`(範例讀 `var(--chart-N)` 本尊);轉接名即使 DS 內沒人讀也保留,給產品用 class 寫法(2026-12-11 前這裡寫「DS 內無 chart 元件」,BL-380 L-25)。
 
 **Why**:Consumer(產品端)會用 ECharts / D3 等 lib 直接消費這些 token 做 chart palette,DS 提供 5-color qualitative palette canonical(對齊 ColorBrewer)。
 
-### 5. `state-variants` — State variants 完整集(8 token,structural)
+### 5. `state-variants` — State variants 完整集(structural)
 
 **Rule**:`--{hue}-(hover|active|focus|subtle|emphasis|disabled|text)` 即使當前無消費者也保留完整 8-tier emphasis set。
 
 **Why**:hover / active / focus 是互動強調階梯的一部分,缺一階就斷 emphasis ladder。**8-tier 是 capability invariant**。
 
-### 6. `neutral-palette` — Neutral palette 完整 + opaque tier(13 token,structural)
+### 6. `neutral-palette` — Neutral palette 完整 + opaque tier(structural)
 
 **Why**:Neutral 1-9 是 grayscale spectrum SSOT;`-opaque` 變體是 opacity composition 預留(non-translucent fallback for dark mode / contrast modes)。
 
-### 7. `sop-semantic` — SOP 5-piece semantic 完整集(1+ token,structural)
+### 7. `sop-semantic` — SOP 5-piece semantic 完整集(structural)
 
 **Rule**:每個 semantic role(primary / error / success / warning / info)必有 5 件套:`base / hover / active / subtle / text`;機械保護集另含 `emphasis / foreground / focus`(共 7 後綴;無後綴 base 由消費者直接引用,不在歸類規則內)。即使當前 variant 無消費者也保留(例:`--info-active` / `--success-active` / `--warning-active` / `--primary-text`)。
 
@@ -97,7 +99,7 @@ benchmark:
 
 ### 10. `tailwind-bridge` — Tailwind 轉接名(原 structural-token-retention.md 第 3 類)
 
-`--color-status-{online,busy,away,offline}` / `--color-inverse-neutral-{hover,active}`:`@theme inline` 轉接名讓 `bg-status-online` 這類 class 可用,即使現有程式走 `var(--status-online)` 直接讀(NameCard / Avatar / Tag 實際讀的是本尊,不是轉接名)。轉接名是給產品用 class 寫法的對外入口,retire = 限縮使用方式(哪些值開轉接名的規則住 `token-system.spec.md`「擺放」)。白 / 深的填色底文字配對見 `color/color.spec.md`(2026-06-04 改名紀錄 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+`--color-status-{online,busy,away,offline}` / `--color-inverse-neutral-{hover,active}`:`@theme inline` 轉接名讓 `bg-status-online` 這類 class 可用,即使現有程式走 `var(--status-online)` 直接讀(Avatar / ProfileCard 實際讀的是本尊,不是轉接名;2026-12-11 前這裡舉的 NameCard 已不存在,BL-380 L-25)。轉接名是給產品用 class 寫法的對外入口,retire = 限縮使用方式(哪些值開轉接名的規則住 `token-system.spec.md`「擺放」)。白 / 深的填色底文字配對見 `color/color.spec.md`(2026-06-04 改名紀錄 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 ### 11. `type-scale` — 字級完整(原 structural-token-retention.md 第 5 類)
 

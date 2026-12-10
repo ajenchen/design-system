@@ -153,9 +153,9 @@ SubTrigger 的 ChevronRight 由元件自動渲染，不需手動加。子選單�
 | 陰影 | `--elevation-200` |
 | 圓角 | `rounded-lg` (8px) |
 | 邊框 | `border border-border` |
-| 間距 | `sideOffset={8}`（見 `../Popover/popover.spec.md` SSOT） |
+| 間距 | 觸發距離與碰撞邊距只住 `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」(值、出處、例外),本表不重述 |
 | Align | 跟隨 trigger 位置,規則住 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條(左右兩側都放不下:第 3 條,子選單也照) |
-| 最小寬度 | `max(180px, 觸發元件寬度)`——窄 trigger 時吃 180px 地板；`minWidth` prop **只能把下限往上拉**:有效下限 = `max(180px, 觸發元件寬度, minWidth)`,傳得比預設小照預設畫(2026-11-17 A95;規則住 `../../../ds-canonical/references/props-naming.md`「尺寸參數」第 8 條,跟表格三個工具面板同一套;之前是整個取代預設) |
+| 最小寬度 | `max(180px, 觸發元件寬度)`——窄 trigger 時吃 180px 地板；`minWidth` prop **只能把下限往上拉**:有效下限 = `max(180px, 觸發元件寬度, minWidth)`,傳得比預設小照預設畫(2026-11-17 A95;規則住 `../../../ds-canonical/references/props-naming.md`「尺寸參數」第 8 條,跟表格三個工具面板同一套;之前是整個取代預設)。程式只有一個值:`dropdown-menu.tsx` 的 `DROPDOWN_MENU_MIN_WIDTH_PX`(主選單、子選單共用)。**決定紀錄(動作選單的 180)**:【AI 推導 2026-12-11,BL-380 L-21】180 查不到當初的決定紀錄(本 repo 最早出現在搬進 workspace 的 b7b34721,之前的歷史不在本 repo);本次值不動、不重新量。保留理由:動作選單常只有兩三個短動詞項目(「重新命名 / 刪除」),觸發點又常是 ⋯ 這種小鈕,沒有地板時選單會窄到跟觸發鈕差不多、列內的圖示 + 字 + 快捷鍵擠在一起。**跟選擇選單(SelectMenu 240)分開記、不共用常數**:兩者裝的東西不同(這裡是動作;SelectMenu 是挑值,常帶搜尋框與說明),改一個不該帶動另一個 —— SelectMenu 那一筆住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」 |
 
 SubContent 使用相同規格，包括 sideOffset,以及高度上限與捲動(2026-11-24 起:夾到觸發點那一側的可用高、超過就在選單內捲動;之前子選單沒有上限,比可用高還高時超出視窗被切掉、捲不到。公式與常數 → `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)。
 

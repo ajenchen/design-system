@@ -24,12 +24,12 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 **視覺對齊 Dialog**：外殼 token 與 Dialog 完全一致（`bg-surface-raised` / `border-border` / `rounded-lg` / `elevation-200`）。差別僅兩點：(1) Popover 是 non-modal 輕量浮層不阻斷背景，(2) **layout-space 鎖 `md`** — header / footer padding 不隨頁面放大（輕量 chrome 保持精簡）；**ui-size 不鎖、跟觸發點那一區** — 內部控件跟觸發點同一檔(2026-06-15 起不鎖,原 `data-density` master switch;2026-11-11 起來源從「整頁」改成「觸發點那一區」,user「浮層密度:跟按鈕」,`tokens/density/density.spec.md`「浮層跟觸發點」、`lib/overlay-density.tsx`)。
 
-**Content size canonical（2026-04-29,2026-06-15 更新）**:ui-size 跟觸發點那一區 → **fields(Input / Select / Checkbox)預設隨那一區的 ui-size**(標準密度 = `size="md"` field-height-md 32px;寬鬆密度放大到 36,與觸發點一致)。其餘細節走 SSOT pointer:
+**Content size canonical**:Popover 內欄位(Input / Select / Checkbox)與 footer 按鈕用哪一檔 size,只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Size canonical」表的 Popover 列(本檔不重述檔位);那一檔的實際高度跟觸發點那一區的 ui-size 走(上一段)。2026-12-11 前本段另寫「預設 `size="md"`」,與該表的 sm 矛盾(BL-380 M-11)。其餘細節走 SSOT pointer:
 - Chrome corner buttons(close X / refresh / dismiss)→ `patterns/overlay-surface/overlay-surface.spec.md`「Chrome dismiss size canonical」(sm native + v5 trick)
 - Row inline action(panel list row 內 Eye / drag / suffix toggle)→ `patterns/element-anatomy/inline-action.spec.md`「尺寸對照」table(md = 16+18 hover bg)
 - Footer action button → `action-bar.spec.md`(輕量 chrome,sm canonical)
 
-**觸發距離 canonical**：`sideOffset = 8`（px）—— trigger 到 Popover 邊緣的垂直/水平間距。小於 4px 會讓浮層貼死 trigger 失去「另一層」感，大於 12px 會拉斷 trigger ↔ content 的視覺關聯。本 DS 固定 8px 作為 overlay primitive 的共用呼吸距離；Dialog 居中或 full-screen，不適用此規則。例外:蓋在錨點上的浮層(`coverAnchor`)沒有「與觸發點的間距」,見下方「蓋在錨點上(展開型)」。
+**觸發距離**:值、出處(user 原話)與例外只住 `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」,本檔不重述;PopoverContent 預設接 `overlay-geometry.ts` 的 `OVERLAY_SIDE_OFFSET`。Popover 自己的例外:蓋在錨點上的浮層(`coverAnchor`)沒有「與觸發點的間距」,見下方「蓋在錨點上(展開型)」。
 
 **Viewport 邊距 canonical**:`collisionPadding = 8`(px)——浮層與 viewport 邊緣的最小間距。當 popover 原本要貼近 viewport 邊(trigger 在頁面最右側、或視窗很窄)，定位 primitive 會自動推開 8px，防止內容與螢幕邊界相黏。`sideOffset` 管 trigger↔popover，`collisionPadding` 管 popover↔viewport，兩者互補。Consumer 不需傳 — 預設值是 canonical。
 
@@ -37,7 +37,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 **蓋在錨點上(展開型)**(2026-11-24;`PopoverContent coverAnchor`):浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8(上一段「Viewport 邊距 canonical」同一個值);高度上限的可用高 = 視窗高 − 上下各 8(它不在錨點的哪一側,Radix 算的「觸發點那一側剩多少」不適用),`maxHeight` 照樣只能往更矮調;標題列固定、內文區自己捲(下方「邊界案例」極長內容同一條鏈)。
 - **用途**:一格裡放不下、點「+N」展開那一格的全部內容 —— 浮層是那一格的放大版,所以以**那一格**(不是「+N」那顆鈕)為錨點、中心對齊。錨點用 `<PopoverAnchor virtualRef>` 給(例:月曆的那一格);「+N」可以是 `PopoverTrigger`(焦點歸還、`aria-expanded` 照舊)。
-- **不套的兩條**:「觸發距離 canonical」(與觸發點隔 8)與 Align 對齊(align 跟著觸發點位置,`../../tokens/elevation/elevation.spec.md`「擺放」第 2 條)—— 浮層在錨點上,沒有「哪一側」與「隔多遠」;開著時 `side` / `align` / `sideOffset` / `alignOffset` / `avoidCollisions` / `collisionPadding` 不作用。
+- **不套的兩條**:觸發距離(與觸發點隔 8,`../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」)與 Align 對齊(align 跟著觸發點位置,`../../tokens/elevation/elevation.spec.md`「擺放」第 2 條)—— 浮層在錨點上,沒有「哪一側」與「隔多遠」;開著時 `side` / `align` / `sideOffset` / `alignOffset` / `avoidCollisions` / `collisionPadding` 不作用。
 - **動畫**:沒有「從哪一側滑進來」,從自己的中心縮放淡入(其餘同一般 Popover,`overlayMotion`)。
 - **錨點不在畫面上**(沒有版面 / 整個捲出視窗 / 整個被捲動區等裁切祖先裁掉):藏起來(看不到、點不到),不推回畫面上一個看不到錨點的地方。**判的是錨點本身**,不是浮層算好的位置:錨點還看得到、浮層上緣高過捲動區頂端(月曆第一週的格子)照畫。由 DS 判(`overlay-geometry.ts` `coverAnchorHidden`,純函式;判法同 Floating UI `hide` 的 `referenceHidden`:任一軸整個在裁切範圍外,<https://floating-ui.com/docs/hide>),蓋上時不交給 Radix 的 `hideWhenDetached` —— 它拿到的是下一條「實作」的虛擬矩形,不是錨點;`@radix-ui/react-popper` 1.4.0 起 hide 對裁切祖先判,拿虛擬矩形判會把第一週的「+N」清單藏掉(2026-12-03 下游回報,BL-214;DS 鎖的 1.2.8 只比視窗,測不到)。機械閘 `scripts/overlay-cover-anchor-invariant.mjs` V / D 列,CI 另在範圍內最新依賴上跑一次(`scripts/ds-range-latest-root.mjs`)。
 - **實作**:Radix 只會把浮層貼在錨點某一側(`side` + `align`,`@radix-ui/react-popper` 1.2.8 `dist/index.mjs` 的 floating-ui `offset` / `shift` / `flip` 中介層),沒有置中蓋上的擺法 —— `PopoverAnchor` 交給 Radix 一個虛擬錨點,floating-ui 每次定位都問它的矩形,它回「浮層中心 = 錨點中心、碰邊推回」算好的左上角(`../../tokens/elevation/overlay-geometry.ts` `coverAnchorPosition`,純函式),`PopoverContent` 同時改成 bottom / start / 間距 0 / 不由 Radix 推回(`popover.tsx` `useCoverAwareAnchor`)。開啟、捲動、縮放視窗、浮層自己長高時 floating-ui 都會重算位置(`autoUpdate` 有觀察浮層尺寸);只有**換參考元素**要等 `virtualRef.current` 換了物件 —— Radix 才通知「錨點變了」、floating-ui 才換參考元素並重算(`@radix-ui/react-popper` 1.2.8 `dist/index.mjs:43-48`),所以 consumer 把 `virtualRef` 改指另一個元素時,交給 Radix 的包裝也跟著換一個 —— 浮層開著(含收起動畫中又被打開)時換錨點,浮層跟到新錨點,開不開 `coverAnchor` 都一樣。虛擬錨點的作法:Floating UI「Virtual elements」(<https://floating-ui.com/docs/virtual-elements>)。實作前 POC:6 種錨點位置 × 3 種內容高,中心與推回量誤差 0px(18 / 18),改回 Radix 預設的對照組 0 / 18;機械閘 `scripts/overlay-cover-anchor-invariant.mjs`(換錨點 = 其中的 M 列,不減少動態下量)。
@@ -72,7 +72,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 **為什麼分兩級**:Modal 是阻斷式的層,使用者必須先處理它,title 要撐起整個對話框、一眼看出「現在在做什麼」;non-modal 浮層可忽略、緊貼觸發點,title 只是輔助標籤,小一級才不會搶走周圍內容的重心。我方採 16 → 14 分級。
 
-**Coachmark 的 PopoverTitle 消費**:Coachmark 的 header 小標籤(如 "新功能介紹" / "Tip 1 of 3")繼承 PopoverTitle 14px。Coachmark **body 內容的主 title**(長敘述型 "建立你的第一個 Workspace")另走 `text-body-lg`(見 `coachmark.tsx` CoachmarkBody 主 title `<h3>`)— 那是 body content 不是 chrome title,分離 concerns。
+**Coachmark 的 PopoverTitle 消費**:Coachmark 選填的 header 是類別小標籤(`kind`,預設文字「使用技巧」/「新功能介紹」;步數不在 header、在 footer,`../Coachmark/coachmark.spec.md`「Anatomy」),繼承 PopoverTitle 14px。Coachmark **body 內容的主 title**(長敘述型 "建立你的第一個 Workspace")另走 `text-body-lg`(見 `coachmark.tsx` CoachmarkBody 主 title `<h3>`)— 那是 body content 不是 chrome title,分離 concerns。
 
 **禁止**:consumer 自己在 PopoverContent 裡手刻 `<h2 className="text-body-lg">` 當 title(繞 PopoverTitle 的 canonical)。若需要大 title,視為該用 Dialog 而非 Popover(選對元件)。
 
@@ -197,7 +197,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 - `../Dialog/dialog.spec.md` — 需要阻斷的 modal
 - `../DropdownMenu/dropdown-menu.spec.md` — 有 menu 語意的操作選單
 - `../SelectMenu/select-menu.spec.md` — SelectMenu 消費 Popover 作為浮層容器
-- `../Coachmark/coachmark.spec.md` — Coachmark 為 Popover 的 composition pattern(無 header / 有 media / footer justify-between),共用所有 overlay-surface SSOT
+- `../Coachmark/coachmark.spec.md` — Coachmark 為 Popover 的 composition pattern(header 選填、可有 media、footer 放步數與按鈕;結構以該檔「Anatomy」為準),共用所有 overlay-surface SSOT
 - Radix Popover primitive — `@radix-ui/react-popover`
 - `../../patterns/overlay-surface/overlay-surface.spec.md` — Header / Body / Footer padding SSOT（Dialog + Popover 共用）
 
@@ -211,7 +211,6 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 - `coachmark.spec.md`
 - `data-table.spec.md`
 - `dialog.spec.md`
-- `dropdown-menu.spec.md`
 - `hover-card.spec.md`
 - `overlay-chrome-sizing.spec.md`
 - `overlay-surface.spec.md`

@@ -26,7 +26,7 @@
  *         S  詳情比可用高還高時內文會捲(內文區 scrollHeight > clientHeight 且 overflow-y 是 auto / scroll);上面六種視窗都放得下整個詳情,
  *            另加一個矮視窗 1280×420(協調者 2026-12-08 實測「420 高時內文會捲」)讓這一列一定量得到 —— 一筆都沒量到 = 儀器失效。
  *         N  user 點名的那一筆(「v2.0 發布週」)每個視窗都有量到,而且只要有一側放得下就不蓋在長條上(詳情與長條的矩形不相交)。
- *         期望值由本檔照規格算,間隔 / 邊距 8 照規格回寫的數字逐字寫(popover.spec.md「觸發距離 canonical」「Viewport 邊距 canonical」),
+ *         期望值由本檔照規格算,間隔 / 邊距 8 照規格回寫的數字逐字寫(間隔 = elevation.spec.md「浮層間距（sideOffset）」;邊距 = popover.spec.md「Viewport 邊距 canonical」),
  *         詳情寬讀畫面上量到的寬,不寫死(2026-12-09 起寬 = 360,calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX【DT-WIDTH-360(定)】;2026-12-08 到 12-09 是 Popover 預設 288;判定模式改寬不必改本閘;
  *         `--selftest` 的情境列是照詳情的寬與自然高校準的,改寬 / 改高後由基準那一趟的前提核對報儀器失效、要重校 SELFTEST_ROWS)。
  *   紅: 任一筆 V / P / S / N 不符 → 逐筆點名(檢視、視窗、事件標題、量到的矩形)exit 1。
@@ -61,7 +61,7 @@ const ORIGIN = arg('origin')
 const STATIC = arg('static')
 const JSON_OUT = arg('json')
 
-// popover.spec.md「觸發距離 canonical」sideOffset = 8、「Viewport 邊距 canonical」collisionPadding = 8(逐字照規格,不 import overlay-geometry.ts)
+// elevation.spec.md「浮層間距（sideOffset）」sideOffset = 8、popover.spec.md「Viewport 邊距 canonical」collisionPadding = 8(逐字照規格,不 import overlay-geometry.ts)
 const SPEC = { gap: 8, edge: 8 }
 const TOL = 1
 const VIEWPORTS = [[390, 844], [768, 1024], [1024, 600], [1280, 600], [1366, 768], [1440, 700]]

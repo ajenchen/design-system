@@ -3078,6 +3078,157 @@
         "firstReadback": "failure",
         "rounds": null
       }
+    },
+    {
+      "id": "mp6",
+      "at": "2026-12-10T19:56:54.528Z",
+      "version": "0.1.0-beta.162",
+      "head": "7cb83b586c16fa36024101dc7669ac0a7faf940a",
+      "covers": [
+        "fa83fe2bf70475b64fe5b9697c2c7aa4b3f2187b"
+      ],
+      "packages": [
+        {
+          "name": "cellcontent",
+          "agents": [
+            "acfbfdd9ba99a68ea",
+            "adf57186522d6f88b"
+          ],
+          "tokens": {
+            "input": 410,
+            "output": 157860,
+            "cacheRead": 50354266,
+            "cacheWrite": 1008081,
+            "total": 51520617,
+            "fresh": 1166351
+          },
+          "wallMinutes": 47.56,
+          "roles": {
+            "implement": 1,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 349119,
+              "total": 18024841
+            },
+            "review": {
+              "fresh": 817232,
+              "total": 33495776
+            }
+          },
+          "split": {
+            "product": 0,
+            "tool": 1166351,
+            "readOnly": 0
+          },
+          "backlog": [
+            "BL-409"
+          ],
+          "models": [
+            "claude-opus-5-5"
+          ],
+          "stops": {},
+          "budget": {
+            "agents": 2,
+            "tokens": null,
+            "metric": "fresh",
+            "wallMinutes": null
+          },
+          "over": [],
+          "unmeasured": [
+            "tokens",
+            "wall"
+          ],
+          "requiredFixes": 7
+        },
+        {
+          "name": "coord-1211a",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "coord-1211b",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        },
+        {
+          "name": "coord-1211c",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "transcript"
+          ],
+          "requiredFixes": 0
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 334,
+          "output": 114990,
+          "cacheRead": 42496611,
+          "cacheWrite": 373065,
+          "total": 42985000,
+          "fresh": 488389
+        },
+        "since": "2026-12-10T16:45:54Z",
+        "until": null,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "stops": {
+          "untagged": {
+            "blocks": 9,
+            "amended": 0,
+            "acted": 4,
+            "rewordOnly": 4,
+            "noReply": 1,
+            "fresh": 39132
+          }
+        }
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "ci": {
+        "runId": "48614895813",
+        "firstReadback": "success",
+        "rounds": 1
+      }
     }
   ]
 }

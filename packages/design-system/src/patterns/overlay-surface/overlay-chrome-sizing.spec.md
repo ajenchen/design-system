@@ -74,7 +74,7 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 | Overlay | Header chrome | Body field controls | Body inline action(drag handle / trash / +CTA)| Footer action Buttons |
 |--|--|--|--|--|
 | **Popover** | unbounded sm → 21 slot(輕)| **sm**(輕量 dense info)| inline-action sm/md = **16+18** | **sm** |
-| **HoverCard** | unbounded sm → 21 slot(版面間距不鎖,跟觸發點那一區)| **sm** | 同 | **sm** |
+| **HoverCard** | 不適用:HoverCard 沒有標頭零件(卡片內容自己的標頭照 `../element-anatomy/item-anatomy.spec.md` card header;2026-12-11 前本格寫 21 slot,BL-380 L-23)| **sm** | 同 | **sm** |
 | **Dialog** | unbounded sm → 24 slot | **md** | inline-action sm/md = 16+18 | **md** |
 | **Sheet** | (同 Dialog)| **md** | 同 | **md** |
 | **BulkActionBar** | N/A | N/A | N/A | **md**(default footer placement);未來 top-toolbar variant → sm |

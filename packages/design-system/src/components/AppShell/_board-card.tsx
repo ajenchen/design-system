@@ -3,7 +3,7 @@
 // - 卡片:DS 不提供 Card(../../patterns/header-canonical/header-canonical.spec.md「何時不用」;待辦 BL-156)→ token 自組:
 //   bg-surface + border-divider + rounded-md;滑過浮起 = --elevation-100-hover(elevation.spec.md:預留給可拖曳 / 滑過浮起的卡片)
 // - 整張卡可點:item-anatomy.spec.md「整列可點時,誰當那顆控件」實作後果表 —— 列不是按鈕又要能用鍵盤 → 一顆覆蓋整張卡的原生控件,焦點框畫在卡上
-// - 拖曳影像:drag-visual.ts / data-table.spec.md 的寫法(bg-surface-raised + --elevation-200 + border-border,不變淡)
+// - 拖曳影像:../../lib/drag-visual.ts dragGhostClass(TreeView / DataTable 同一串:bg-surface-raised + --elevation-200 + border-border + rounded-md,不變淡)
 // - 人員:../Avatar/avatar.tsx(單人 + 名片)、../PeoplePicker/person-display.tsx MultiPersonDisplay(兩人以上疊起來)
 // - 優先級:../Tag/tag.tsx Tag size="sm"(高 = TAG_HEIGHT_PX.sm)
 //
@@ -20,6 +20,7 @@ import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { MultiPersonDisplay, buildPersonProfileCard } from '@/design-system/components/PeoplePicker/person-display'
 import { TAG_HEIGHT_PX, Tag } from '@/design-system/components/Tag/tag'
 import { cn } from '@/lib/utils'
+import { dragGhostClass } from '@/design-system/lib/drag-visual'
 import type { Member, Status, WorkItem, WorkItemType } from './_board-data'
 import { formatDate, PRIORITY_TAG_VARIANT, StatusIndicator, toPersonValue, TypeIcon } from './_board-meta'
 import { BOARD_CARD_LAYOUT } from './_board-layout'
@@ -69,7 +70,7 @@ export const BoardCard = forwardRef(function BoardCard(
       className={cn(
         'relative flex flex-col rounded-md border px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] text-body',
         overlay
-          ? 'cursor-grabbing border-border bg-surface-raised shadow-[var(--elevation-200)]'
+          ? cn(dragGhostClass, 'cursor-grabbing')
           : 'border-divider bg-surface hover:shadow-[var(--elevation-100-hover)]',
         className,
       )}
@@ -83,7 +84,7 @@ export const BoardCard = forwardRef(function BoardCard(
           data-card-title
           onClick={() => onOpen?.(item.id)}
           className={cn(
-            // @focus-suppress C — 標題鈕自己的外描邊關掉,框改畫在撐滿整張卡的 ::after(下方第 3 行,圓角同卡;幾何 = 全域預設 2px --ring 往外 --stack-gap);承擔者:_board-card.tsx:90
+            // @focus-suppress C — 標題鈕自己的外描邊關掉,框改畫在撐滿整張卡的 ::after(下方第 3 行,圓角同卡;幾何 = 全域預設 2px --ring 往外 --stack-gap);承擔者:_board-card.tsx:91
             'order-2 line-clamp-2 cursor-pointer text-left font-medium text-foreground focus-visible:outline-none',
             BOARD_CARD_LAYOUT.title,
             "after:absolute after:inset-0 after:rounded-md after:content-['']",
