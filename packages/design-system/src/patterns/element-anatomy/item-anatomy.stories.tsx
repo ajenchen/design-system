@@ -6,7 +6,7 @@ import { useId, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import {
   Mail, Bell, Settings, Star, ChevronRight, Globe, Lock,
-  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown,
+  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown, Search, SearchX,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -1923,21 +1923,26 @@ function MemberListPanel() {
   )
 }
 
-export const RowEndPositions = {
-  name: '列後面的三個位置',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="行尾:對自己那一行,每一列右緣對齊"
-        note={<>聊天列表每一列都有時間與未讀數,使用者會上下比較 → 放<strong>行尾</strong>:時間在第一行行尾(主要位置);未讀數再擠進第一行會壓到名字,放第二行行尾(塞不下時的備案)。兩者各對自己那一行,右緣對成一直線。「外部」只有部分列才有、補充這個名字 → 緊跟在<strong>名字後面</strong>;名字太長時名字先截斷,標籤留著。這種大頭像的列不放列尾:列尾要跟頭像對同一條線,會落在兩行之間,和行尾高低不一。要放操作,照第三段。</>}
-      >
-        {/* 搜尋與名單放在同一個有框的面板(示意用的訊息欄),名單本身不另外包框(只框一份清單,看起來會像選單)。
-            列照「頁面列表(以 slot 零件組)」:面板已留左右 → 列左右 0、頭像到文字 12;
-            預覽是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法、頭像查表 40、名字 medium */}
-        <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-          <Input type="search" aria-label="搜尋對話" placeholder="搜尋對話" />
+/** ConversationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋沒有結果」的寫法:SearchX + 說明怎麼回到全部)。 */
+function ConversationPanel() {
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const shown = CONVERSATIONS.filter((c) => !q || c.name.toLowerCase().includes(q) || c.preview.toLowerCase().includes(q))
+  return (
+    <div className="flex w-[360px] flex-col rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+      {/* 搜尋框 → 清單 = tight(搜尋的值驅動下面的清單 = functional 交互,layoutSpace.spec.md「具體推導 walkthrough」範例 2) */}
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <Input
+          aria-label="搜尋對話"
+          placeholder="搜尋對話"
+          startIcon={Search}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
+        />
+        {shown.length > 0 && (
           <ul aria-label="最近的對話" className="flex flex-col">
-            {CONVERSATIONS.map((c) => (
+            {shown.map((c) => (
               // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
               <li key={c.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
                 <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
@@ -1950,33 +1955,46 @@ export const RowEndPositions = {
                   description={c.preview}
                   descriptionWrap={false}
                   descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
-                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 16(列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
-                  rowPaddingEnd="1rem"
+                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 = 面板的 loose(標準 16、寬鬆 24;列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
+                  rowPaddingEnd="var(--layout-space-loose)"
                 />
               </li>
             ))}
           </ul>
-        </div>
-        <ExampleCaption>時間對名字那一行、未讀數對預覽那一行;頭像在兩行中間。沒有未讀的列,第二行行尾留空。</ExampleCaption>
-      </TutorialRule>
+        )}
+      </div>
+      {/* 搜不到:空狀態那一塊的上緣是搜尋框(別的內容)→ 靠上、上下各 2 × --layout-space-bottom(empty.spec.md「垂直定位」那一張表「上方還有別的內容」那一列;
+          同「分享名單」清空的寫法)。放在上面那層間距容器的外面:搜尋框底 → 空狀態頂只有 Empty 自己的那一段,不再疊一個 tight。
+          aria-live + 字裡帶搜尋詞:搜不到時讀屏念出來(empty.spec.md「A11y 預設」搜尋無結果那一列)。卡片的內距是卡片自己的,照常寫(同段「有框的外層像卡片」)。 */}
+      <div aria-live="polite">
+        {shown.length === 0 && (
+          <Empty placement="page" icon={SearchX} title={`找不到符合「${query.trim()}」的對話`} description="試試其他名字或關鍵字,或清除搜尋框看全部對話" />
+        )}
+      </div>
+    </div>
+  )
+}
 
-      <TutorialRule
-        title="列尾:整列的操作,跟頭像同一條線"
-        note={<>成員名單每一列的 × 是對<strong>整列</strong>做事 → 放<strong>列尾</strong>。列尾跟頭像同一條線:頭像對「名字 + 說明」兩行的中間,× 也在那裡。按 × 不會直接移除:這裡沒有草稿可以反悔,先跳確認框說清楚後果,按「移除」才移出,焦點接到下一列的 ×。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框(只框一份清單,看起來會像選單)。這種列的右邊只有操作,所以用列尾;每一列還要放時間這類要上下比較的東西時,右邊改成全部用行尾(下一段)。</>}
-      >
-        <MemberListPanel />
-        <ExampleCaption>× 和頭像同一條線;按 × 先確認。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="又有時間又有操作:操作排在第一行行尾"
-        note={<>通知列表每一列都有時間,使用者會上下比較 → <strong>第一行行尾</strong>。每一列還要一顆「更多」:這種大頭像 + 說明的列,列尾會落在兩行之間,和時間高低不一 → 操作不放列尾,排在<strong>第一行行尾</strong>、時間的右邊,兩樣同一個高度。鈕是 24,不撐高那一行。</>}
-      >
-        {/* 面板同第一段(示意用的通知欄:搜尋與名單一個框);列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
-        <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-          <Input type="search" aria-label="搜尋通知" placeholder="搜尋通知" />
+/** NotificationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋沒有結果」的寫法:SearchX + 說明怎麼回到全部)。 */
+function NotificationPanel() {
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const shown = NOTIFICATIONS.filter((n) => !q || n.name.toLowerCase().includes(q) || n.text.toLowerCase().includes(q))
+  return (
+    <div className="flex w-[360px] flex-col rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+      {/* 搜尋框 → 清單 = tight(搜尋的值驅動下面的清單 = functional 交互,layoutSpace.spec.md「具體推導 walkthrough」範例 2) */}
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <Input
+          aria-label="搜尋通知"
+          placeholder="搜尋通知"
+          startIcon={Search}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
+        />
+        {shown.length > 0 && (
           <ul aria-label="通知" className="flex flex-col">
-            {NOTIFICATIONS.map((n) => (
+            {shown.map((n) => (
               // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
               <li key={n.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
                 <ItemAvatar mode="block" src={avatarSrc(n.name, 64)} alt={n.name} />
@@ -1993,13 +2011,55 @@ export const RowEndPositions = {
                     </>
                   }
                   description={n.text}
-                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 16(列給 0,由面板給)
-                  rowPaddingEnd="1rem"
+                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 = 面板的 loose(標準 16、寬鬆 24;列給 0,由面板給)
+                  rowPaddingEnd="var(--layout-space-loose)"
                 />
               </li>
             ))}
           </ul>
-        </div>
+        )}
+      </div>
+      {/* 搜不到:空狀態那一塊的上緣是搜尋框(別的內容)→ 靠上、上下各 2 × --layout-space-bottom(empty.spec.md「垂直定位」那一張表「上方還有別的內容」那一列;
+          同「分享名單」清空的寫法)。放在上面那層間距容器的外面:搜尋框底 → 空狀態頂只有 Empty 自己的那一段,不再疊一個 tight。
+          aria-live + 字裡帶搜尋詞:搜不到時讀屏念出來(empty.spec.md「A11y 預設」搜尋無結果那一列)。卡片的內距是卡片自己的,照常寫(同段「有框的外層像卡片」)。 */}
+      <div aria-live="polite">
+        {shown.length === 0 && (
+          <Empty placement="page" icon={SearchX} title={`找不到符合「${query.trim()}」的通知`} description="試試其他名字或關鍵字,或清除搜尋框看全部通知" />
+        )}
+      </div>
+    </div>
+  )
+}
+
+export const RowEndPositions = {
+  name: '列後面的三個位置',
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="行尾:對自己那一行,每一列右緣對齊"
+        note={<>聊天列表每一列都有時間與未讀數,使用者會上下比較 → 放<strong>行尾</strong>:時間在第一行行尾(主要位置);未讀數再擠進第一行會壓到名字,放第二行行尾(塞不下時的備案)。兩者各對自己那一行,右緣對成一直線。「外部」只有部分列才有、補充這個名字 → 緊跟在<strong>名字後面</strong>;名字太長時名字先截斷,標籤留著。這種大頭像的列不放列尾:列尾要跟頭像對同一條線,會落在兩行之間,和行尾高低不一。要放操作,照第三段。</>}
+      >
+        {/* 搜尋與名單放在同一個有框的面板(示意用的訊息欄),名單本身不另外包框(只框一份清單,看起來會像選單)。
+            列照「頁面列表(以 slot 零件組)」:面板已留左右 → 列左右 0、頭像到文字 12;
+            預覽是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法、頭像查表 40、名字 medium */}
+        <ConversationPanel />
+        <ExampleCaption>時間對名字那一行、未讀數對預覽那一行;頭像在兩行中間。沒有未讀的列,第二行行尾留空。</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="列尾:整列的操作,跟頭像同一條線"
+        note={<>成員名單每一列的 × 是對<strong>整列</strong>做事 → 放<strong>列尾</strong>。列尾跟頭像同一條線:頭像對「名字 + 說明」兩行的中間,× 也在那裡。按 × 不會直接移除:這裡沒有草稿可以反悔,先跳確認框說清楚後果,按「移除」才移出,焦點接到下一列的 ×。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框(只框一份清單,看起來會像選單)。這種列的右邊只有操作,所以用列尾;每一列還要放時間這類要上下比較的東西時,右邊改成全部用行尾(下一段)。</>}
+      >
+        <MemberListPanel />
+        <ExampleCaption>× 和頭像同一條線;按 × 先確認。</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="又有時間又有操作:操作排在第一行行尾"
+        note={<>通知列表每一列都有時間,使用者會上下比較 → <strong>第一行行尾</strong>。每一列還要一顆「更多」:這種大頭像 + 說明的列,列尾會落在兩行之間,和時間高低不一 → 操作不放列尾,排在<strong>第一行行尾</strong>、時間的右邊,兩樣同一個高度。鈕是 24,不撐高那一行。</>}
+      >
+        {/* 面板同第一段(示意用的通知欄:搜尋與名單一個框);列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
+        <NotificationPanel />
         <ExampleCaption>時間和「更多」都對名字那一行;頭像在兩行中間。第二列的說明換成兩行,兩樣仍留在第一行。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
