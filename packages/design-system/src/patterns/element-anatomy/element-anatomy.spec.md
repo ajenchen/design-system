@@ -68,7 +68,7 @@ Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/d
 | Family | Canonical | Consumers |
 |--------|-----------|-----------|
 | 1 Menu item | `MenuItem`(from `item-anatomy`) | `TreeItem`, `SidebarMenuButton`, `DropdownMenuItem`(重用 MenuItem), `SelectMenu` 內部 |
-| 2 List item | (無單一 canonical) | `StepItem`(例外:indicator 對齊), `FileItem`(icon 作邊界), `Notice` → `Alert/Toast`(視覺一致非語意), `SelectionItem` variant → `RadioGroup` / `Checkbox` group |
+| 2 List item | (無單一 canonical) | `StepItem`(例外:indicator 對齊), `FileItem`(icon 作邊界), `Notice` → `Alert/Toast`(視覺一致非語意), `SelectionItem`(RadioGroup / CheckboxGroup 裡的選項列;group 容器本身不進 Family,見下方 Pure-wrapper) |
 | 3 Pill | `Button` | `SegmentedControlItem`, `Chip`, `Tag`(data indicator sub-profile) |
 | 4 Field control | `Input`(field-controls SSOT) | `NumberInput`, `DatePicker`, `Select`, `Combobox`, `LinkInput`, `PeoplePicker`, `Textarea`(multi-line variant) |
 
@@ -76,7 +76,9 @@ Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/d
 
 ## 不進 Family Model 的元件
 
-不能舉一反三的不分類。**Composite 類再細分三子類**,因為三類的設計約束不同:
+不能舉一反三的不分類。**Composite 類再細分三子類**,因為三類的設計約束不同。
+
+**屬不屬於 Family 1–4,以元件自己 spec frontmatter 的 `family:` 為準**(`scripts/audit-layout-family-frontmatter.mjs` 認的就是它);下面各類只收 frontmatter 不是 1–4 的元件、分子類講共同約束。frontmatter 是 1–4、外殼是浮層或頁面的(括號註明的那幾個),列照所屬 Family,外殼照對應那一類的共同約束。
 
 ### Self-contained primitive(獨立視覺 atom,無 slot 結構)
 
@@ -86,7 +88,7 @@ Switch / Checkbox / Radio / Avatar / Badge / CircularProgress / ProgressBar / Sk
 
 ### Overlay-composite(浮層 composite,消費 overlay-surface pattern)
 
-Dialog / Sheet / Popover / Tooltip / HoverCard / Coachmark / Command / SelectMenu / DropdownMenu
+Dialog / Sheet / Popover / Tooltip / HoverCard / Coachmark / Command / SelectMenu(DropdownMenu 的浮層外殼也照本段,元件本身是 Family 1)
 
 **共同約束**:
 - 結構化 chrome 浮層(Dialog / Sheet / Popover;Coachmark 經 `PopoverHeader`)消費 `patterns/overlay-surface/` 的 `SurfaceHeader` / `SurfaceBody` / `SurfaceFooter`(padding SSOT;實際 consumer 名單見 `overlay-surface.spec.md`「Consumers」)。menu 形浮層(Command / SelectMenu / DropdownMenu)走自有 menu surface canonical(`floatingLayerClass` + `py-2`);Tooltip(純文字 surface)與 HoverCard(behavior primitive,內容由 consumer 排)不消費 Surface*(2026-05-18 M18 anchor)
@@ -97,7 +99,7 @@ Dialog / Sheet / Popover / Tooltip / HoverCard / Coachmark / Command / SelectMen
 
 ### Page-composite(頁面內 composite,無 overlay 性質)
 
-Tabs / Accordion / DataTable / Calendar / Carousel / Breadcrumb / Sidebar / ProfileCard / FileItem / FileUpload / FileViewer / OverflowIndicator
+Tabs / Accordion / DataTable / Calendar / Carousel / Breadcrumb / ProfileCard / FileUpload / FileViewer / OverflowIndicator(Sidebar 的頁面外殼也照本段,元件本身是 Family 1;FileItem 是 Family 2)
 
 **共同約束**:
 - 消費多個 row primitive 或 self-contained primitive
@@ -170,7 +172,7 @@ Family 4 的 Input / Select 視覺對齊 Family 1 的 menu-item(高度、字體�
 | 一般 chrome(Dialog / Sheet / Popover / Card body) | `--layout-space-loose`(16/24)/`--layout-space-tight`(12/16) | SurfaceBody 已 own canonical |
 | 側邊 chrome(Sidebar / Drawer section) | `--layout-space-tight` 到 `--layout-space-loose` | 視深度 |
 | Inline pill(Badge / Chip / Tag) | `px-1` / `px-2` | 對齊元件 size |
-| Form field control wrapper | `px-3`(固定,對齊 Field family)| fieldWrapperStyles |
+| Form field control wrapper | `--field-px`(12;Field family 的內距變數)| fieldWrapperStyles `px-[var(--field-px)]` |
 
 Consumer 自建 chrome-like div 帶 bg/border/shadow 時,參考上表或就近取 `--layout-space-*` token。**具體值允許偏離,但 breathing 本身必存在**。
 

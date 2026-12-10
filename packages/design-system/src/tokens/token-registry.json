@@ -1004,13 +1004,14 @@
       "class": "component",
       "owner": "element-anatomy",
       "home": [
-        "components/Menu/menu-item.tsx"
+        "components/Menu/menu-item.tsx",
+        "patterns/element-anatomy/item-anatomy.tsx"
       ],
       "target": null,
       "spec": "patterns/element-anatomy/item-anatomy.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "why": "大頭像列的最矮高度:列的上下留白式子(Field 的 fieldRowPaddingY)取 max(欄位高, 它),沒設 = 0 = 原式;MenuItem 在「同一份選單用大頭像、這一列卻沒有說明」時在執行期寫成頭像邊長,列才跟著頭像長高、名字對頭像中間(item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」,user 2026-12-10「建議不要混著用吧？？」)—— home 是寫入端(沒有 CSS 宣告)。拿掉 item-anatomy 的頭像規則就沒有意義 → item-anatomy 的值。0.1.0-beta.162 新增。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+      "why": "大頭像列的最矮高度:列的上下留白式子(Field 的 fieldRowPaddingY)取 max(欄位高, 它),沒設 = 0 = 原式;MenuItem(自己的列)與 ItemAvatar mode=\"block\"(以零件自組的列,寫在父元素 = 列上;BL-390 2026-12-10)在「同一份名單用大頭像、這一列卻沒有說明」時在執行期寫成頭像邊長,列才跟著頭像長高、名字對頭像中間(item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」,user 2026-12-10「建議不要混著用吧？？」)—— home 是寫入端(沒有 CSS 宣告)。拿掉 item-anatomy 的頭像規則就沒有意義 → item-anatomy 的值。0.1.0-beta.162 新增。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
     },
     {
       "match": "--item-prefix-slot",

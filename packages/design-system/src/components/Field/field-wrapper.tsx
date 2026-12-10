@@ -469,7 +469,8 @@ export const fieldTagInsetY: Record<'sm' | 'md' | 'lg', string> = {
  * 住在這支輕量檔、不住 item-anatomy:Switch 不必為了這一行去 import 整支 item-anatomy / selection-item(那兩支會連帶 Avatar)。
  *
  * 式子裡的「欄位高」實際取 `max(欄位高, --item-row-min-h)`:`--item-row-min-h` 預設 0(= 原式)。只有「這一列放大頭像、
- * 卻沒有說明」時由列自己設成頭像直徑(MenuItem;item-anatomy.spec.md「Avatar 尺寸選擇」同一份名單只用一種頭像),
+ * 卻沒有說明」時設成頭像直徑(MenuItem 設在自己的列上;以零件自組的列由 item-anatomy.tsx `ItemAvatar mode="block"` 設在父元素 = 列上;
+ * item-anatomy.spec.md「Avatar 尺寸選擇」同一份名單只用一種頭像),
  * 列高 = max(欄位高, 頭像),頭像不超出列的底色。式子仍只住這裡,設值的一方只給「最矮多高」,不另寫一條上下留白。
  */
 export const fieldRowPaddingY: Record<'sm' | 'md' | 'lg', string> = {

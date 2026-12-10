@@ -102,7 +102,7 @@ Alert 右上角的 close X **必須用 `<Button iconOnly dismiss size="xs" />`**
 **為什麼是 Button(Cat 3 Action group region)而非 Inline Action**:
 - Alert 的 chrome corner 屬 **action group region**(toolbar / chrome corner / standalone 類),實務上 close 左側可並排 refresh / share / minimize 等額外 action + `<ButtonDivider />`——一旦成為 action group,所有成員必同類(same-row consistency),統一 Button iconOnly
 - Inline Action 是「embedded 在 host 內部的 tap target」(Cat 1,如 Input clear X / Tag dismiss X),不參與 action group 規則,兩者不可混用
-- `dismiss` prop 自動套 `variant="text"` + `fg-muted → hover foreground` 弱化,視覺輕量不壓過內容
+- 用 Button `dismiss`:外觀(variant、顏色、hover)照 `../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」,這裡不轉述;視覺輕量不壓過內容
 
 **只有 X close(dismiss 語意「關閉 surface」)才套 `dismiss` prop**——Trash / Delete / Clear / Remove 不屬 dismiss,不套此 prop。
 
