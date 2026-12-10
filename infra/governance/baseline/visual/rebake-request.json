@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "branch": "pkg/b162",
+  "update_baseline": true,
+  "reference_ref": "",
+  "reason": "0.1.0-beta.162 合回點 2:FileItem 大縮圖列尾(丁)四張與清單列規則(頭像六格表、上下留白公式、長內容頭像 32)對話框兩張要換基準,重拍取審核包變動表",
+  "requestedAt": "2026-12-10T02:42:48Z"
+}
