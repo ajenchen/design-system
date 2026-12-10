@@ -2287,11 +2287,23 @@ jobs:
     # 準備步驟與原 job 逐字相同,ci-workflow-scope 斷言)。原 job 在 PR #174 8a508469 跑 25.2 分撞上限被取消(實測與逐支計時記在原 job 檔頭);
     # 本 job = 原步驟後半七支,8a508469 那次 CI 逐支合計 558 秒(焦點指示 111 / 拖曳執行期 45 / DatePicker 打字開啟 39 / 區間預覽 115 /
     # LinkInput 清除 94 / 錯誤說明與字數計數 117 / 共用承擔者焦點 37),加準備約 2.5 分,估約 12 分。
+    # 2026-12-10(0.1.0-beta.162 合回點 2,BL-046):CI 48469919164(head 0a4db65d)瀏覽器閘那一步 04:22:23 → 04:45:54 跑到 link-input-error-text 時撞 25 分上限被取消
+    #(上一次綠 = CI 48395683119 head d35379dd,整個 job 18 分);這一步已長到 19 支,合回的 dptype 讓 datepicker-typeable-open 改跑 --selftest、多量日期加時間那一格。
+    # 照 G10 / BL-046 拆平行、不調高上限 → 三格 matrix(part a / b / c)。本機逐支計時(2026-12-10 同一台機器,秒):
+    #   a 焦點指示 121 / 拖曳執行期 25 / DatePicker 打字開啟 101 / 區間預覽 51 = 298;
+    #   b LinkInput 清除 29 / 錯誤說明與字數計數 163 / Textarea fill 9 / 共用承擔者焦點 6 = 207;
+    #   c 捲動區停點 7 / InlineEdit 空值 3 / 右鍵選單 45 / 滑過列尾選單開著 4 / 滑過後綴不佔位 44 / 點擊不畫框 85 / 首次掛上 3 / 看板捲動 8 / 分頁拖曳 9 /
+    #     訊息溢出 7 / Aside 底部 2 = 217(右鍵選單與滑過後綴兩支放這一格:合回中的 stylemerge / hoverhit 會把這兩支加長)。
+    # CI 倍數用這次讀回估:取消前跑完的 16 支 CI 約 1,400 秒、本機 549 秒,約 2.5 倍 → 每格估 9–13 分 + 準備約 2.5 分;第一次讀回後把實測補在這裡。
     name: Verify browser(focus, drag, date picker and link input gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-focus-inputs')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b', 'c']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2318,10 +2330,14 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Focus, drag, date picker and link input invariants (browser)
+      - name: Install Chromium + pinned CJK font for the browser gates
         run: |
           npx --no-install playwright install chromium
           node scripts/ci-install-cjk-font.mjs
+
+      - name: Focus, drag and date picker invariants (browser)
+        if: matrix.part == 'a'
+        run: |
           # 焦點幾何/指示/拖曳執行期/DatePicker 開啟行為/共用承擔者 —— 這幾支都要真瀏覽器,
           # 併在這一步是因為 storybook 與 chromium 已經備好,不必再裝一次。
           # 焦點幾何全掃(58 元件 × 2 主題)與「+N」溢出全寬度掃描**不在這裡** ——
@@ -2331,6 +2347,42 @@ jobs:
           npm run test:focus-indicator-invariants
           npm run test:drag-runtime
           npm run test:datepicker-typeable-open
+          # DatePicker.Range 停留預覽框(2026-09-23 user 拍板):逐格量 td::after 的 1.5px 邊、兩端半圓、停留日無單格圈、
+          # 鍵盤焦點同樣預覽、showTime 同一套;--selftest 把框的邊寬歸零證明會紅。SSOT date-picker.spec.md「區間預覽」。
+          npm run test:datepicker-range-preview
+
+      - name: LinkInput, text field and shared-carrier focus invariants (browser)
+        if: matrix.part == 'b'
+        run: |
+          # LinkInput 可清除(2026-11-21 LINK-CLEAR,user 2026-11-19 拍板提案 A;link-input.spec.md「可清除(clearable)」):× 只在打字狀態有字時出現、
+          # 按 × 清草稿留在輸入框(不退出編輯)、照既有規則結算、Esc 還原、按 × 與開始打字當下使用端給的錯跟著消失(按 × 送出 input 事件);
+          # --selftest 造回舊寫法(焦點移到 × 算離開 / 按 × 焦點被搬走 / 按 × 不送 input 事件)必紅。
+          npm run test:link-input-clear
+          # LinkInput 錯誤說明(2026-11-22 LINK-ERRTEXT,user 11-22 確認頁拍板丙;link-input.spec.md「錯誤說明」):網址不合法時框下自帶一行說明、
+          # aria-describedby 連得到、打字消失、errorText 換字、包在 Field 裡畫在 Field 的錯誤區且使用端的字優先(只出一行)、外面存進來的不合法值照 blur 驗證
+          #(一掛上不驗);--selftest 在送到瀏覽器的夾具程式裡造回錯的寫法 5 組必紅(M1–M4 拿掉新行為,M5 把撤掉的「一掛上就驗」那一版做回來)。
+          # 2026-11-26 同一支加 Input / Textarea 字數計數(field-controls.spec.md「字數計數」,C7;同一個機制:控件交給 Field 畫在欄裡的一行):
+          # 說明那一行右端 / 沒有說明時只有計數 / 打字更新與上限擋字 / 讀屏 describedby 與禮貌播報 / 單獨用(含單獨用也會念),對照組 M6–M13 必紅。
+          # 2026-12-01 同一支加超過上限 C6–C9(BL-139 乙,field-controls.spec.md「字數計數」):allowOverLimit 可以超打、計數當下變色、離開欄位才報錯
+          # (Field 錯誤區 / 單獨用計數下面)、開始編輯收掉、擋住模式的外部超過值同一種樣子、useFormValidation 送出時算錯;對照組 M14–M20 必紅。
+          npm run test:link-input-error-text
+          # Textarea height="fill"(2026-12-01 BL-154 甲,textarea.spec.md「Rows / 高度控制」):height="fill" 對話框主體 flex flex-col 裡,名單框從標籤下方
+          # 長到主體可視底 − 底部內距(含開計數 / 包在 FieldGroup / 水平排)、視窗變矮縮到 rows 行後主體捲、沒有拖拉手把;--selftest 七種破法必紅。
+          npm run test:textarea-fill-height
+          # 水平溢出「選到就露出來」(test:overflow-reveal-selected)2026-11-12 移到 verify-browser-layout;2026-11-14 再搬到 verify-browser-horizontal-overflow(見該 job 檔頭)。
+          # useFormValidation 契約(2026-10-01 待辦總帳 N65 / N67):hook 原始碼 + 同名欄位的幾張表單、沒有 <form> 的 footer 送出區,
+          # 真鍵盤 / 滑鼠 / 觸控逐條走 form-validation.spec.md 規則 1 / 2 / 4 / 5 / 6 / 7 / 8(錯誤會清掉、Escape 回原值、焦點只在被送出的
+          # 那張表裡找、錯誤長出來不會把這一下 click 推離送出 / 重設鈕、原生拖曳之後「按著」不會卡住);不需要 storybook。
+          # 2026-10-01 下午(待辦總帳 N64 / N68 / N69 / OE29)加十列:對話框裡的表單 Esc 一次一層、受控對話框關閉後焦點回開啟者、
+          # 送出中 / 存檔後焦點留在送出鈕(可聚焦的停用)、更新表單存檔後重設比對基準、送出成功跳 Toast(三則 story 原始碼)。
+          # 2026-10-07 加 T-dialog / T-sheet(放在浮層裡、送出成功就關的三則 story:Toast、關閉、再打開時 reset)。
+          # 2026-11-26 起這裡不另跑判定(原本本機約 45 秒,在全 CI 最長的 job 上):verify-browser-control-groups 的 --selftest 基準就是同一趟判定
+          #(同一個 runVariant、同一個 CONTEXT),基準紅會印判定那一行並 exit 1。
+          npm run test:shared-carrier-focus
+
+      - name: Menu, hover reveal, pointer focus and shell invariants (browser)
+        if: matrix.part == 'c'
+        run: |
           # ScrollArea 捲動區只有放不下時才是 Tab 停點(BL-042;scroll-area.spec.md「鍵盤捲動」):對話框 / 側邊面板 / AgentPanel 新對話 / FileViewer
           # 不支援的檔案在一般尺寸不多一站、長內容對話框主體仍是停點;--selftest 判定表(修前形狀必紅)。
           npm run test:scroll-area-tab-stop
@@ -2361,34 +2413,6 @@ jobs:
           npm run test:agent-message-overflow
           # AppShellAside 底部區不跟著捲、貼底(BL-147;app-shell.spec.md「Aside 底部區」);--selftest 判定表
           npm run test:app-shell-aside-footer
-          # DatePicker.Range 停留預覽框(2026-09-23 user 拍板):逐格量 td::after 的 1.5px 邊、兩端半圓、停留日無單格圈、
-          # 鍵盤焦點同樣預覽、showTime 同一套;--selftest 把框的邊寬歸零證明會紅。SSOT date-picker.spec.md「區間預覽」。
-          npm run test:datepicker-range-preview
-          # LinkInput 可清除(2026-11-21 LINK-CLEAR,user 2026-11-19 拍板提案 A;link-input.spec.md「可清除(clearable)」):× 只在打字狀態有字時出現、
-          # 按 × 清草稿留在輸入框(不退出編輯)、照既有規則結算、Esc 還原、按 × 與開始打字當下使用端給的錯跟著消失(按 × 送出 input 事件);
-          # --selftest 造回舊寫法(焦點移到 × 算離開 / 按 × 焦點被搬走 / 按 × 不送 input 事件)必紅。
-          npm run test:link-input-clear
-          # LinkInput 錯誤說明(2026-11-22 LINK-ERRTEXT,user 11-22 確認頁拍板丙;link-input.spec.md「錯誤說明」):網址不合法時框下自帶一行說明、
-          # aria-describedby 連得到、打字消失、errorText 換字、包在 Field 裡畫在 Field 的錯誤區且使用端的字優先(只出一行)、外面存進來的不合法值照 blur 驗證
-          #(一掛上不驗);--selftest 在送到瀏覽器的夾具程式裡造回錯的寫法 5 組必紅(M1–M4 拿掉新行為,M5 把撤掉的「一掛上就驗」那一版做回來)。
-          # 2026-11-26 同一支加 Input / Textarea 字數計數(field-controls.spec.md「字數計數」,C7;同一個機制:控件交給 Field 畫在欄裡的一行):
-          # 說明那一行右端 / 沒有說明時只有計數 / 打字更新與上限擋字 / 讀屏 describedby 與禮貌播報 / 單獨用(含單獨用也會念),對照組 M6–M13 必紅。
-          # 2026-12-01 同一支加超過上限 C6–C9(BL-139 乙,field-controls.spec.md「字數計數」):allowOverLimit 可以超打、計數當下變色、離開欄位才報錯
-          # (Field 錯誤區 / 單獨用計數下面)、開始編輯收掉、擋住模式的外部超過值同一種樣子、useFormValidation 送出時算錯;對照組 M14–M20 必紅。
-          npm run test:link-input-error-text
-          # Textarea height="fill"(2026-12-01 BL-154 甲,textarea.spec.md「Rows / 高度控制」):height="fill" 對話框主體 flex flex-col 裡,名單框從標籤下方
-          # 長到主體可視底 − 底部內距(含開計數 / 包在 FieldGroup / 水平排)、視窗變矮縮到 rows 行後主體捲、沒有拖拉手把;--selftest 七種破法必紅。
-          npm run test:textarea-fill-height
-          # 水平溢出「選到就露出來」(test:overflow-reveal-selected)2026-11-12 移到 verify-browser-layout;2026-11-14 再搬到 verify-browser-horizontal-overflow(見該 job 檔頭)。
-          # useFormValidation 契約(2026-10-01 待辦總帳 N65 / N67):hook 原始碼 + 同名欄位的幾張表單、沒有 <form> 的 footer 送出區,
-          # 真鍵盤 / 滑鼠 / 觸控逐條走 form-validation.spec.md 規則 1 / 2 / 4 / 5 / 6 / 7 / 8(錯誤會清掉、Escape 回原值、焦點只在被送出的
-          # 那張表裡找、錯誤長出來不會把這一下 click 推離送出 / 重設鈕、原生拖曳之後「按著」不會卡住);不需要 storybook。
-          # 2026-10-01 下午(待辦總帳 N64 / N68 / N69 / OE29)加十列:對話框裡的表單 Esc 一次一層、受控對話框關閉後焦點回開啟者、
-          # 送出中 / 存檔後焦點留在送出鈕(可聚焦的停用)、更新表單存檔後重設比對基準、送出成功跳 Toast(三則 story 原始碼)。
-          # 2026-10-07 加 T-dialog / T-sheet(放在浮層裡、送出成功就關的三則 story:Toast、關閉、再打開時 reset)。
-          # 2026-11-26 起這裡不另跑判定(原本本機約 45 秒,在全 CI 最長的 job 上):verify-browser-control-groups 的 --selftest 基準就是同一趟判定
-          #(同一個 runVariant、同一個 CONTEXT),基準紅會印判定那一行並 exit 1。
-          npm run test:shared-carrier-focus
 
   verify-browser-field-dialog-steps:
     # 2026-10-14 拆自 verify-browser-interaction(待辦總帳 G10;照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
