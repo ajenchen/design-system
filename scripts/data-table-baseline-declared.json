@@ -1910,6 +1910,16 @@
       "key": "stories-lg|design-system-components-datatable-展示--row-height-standard-thumbnails",
       "change": "0.1.0-beta.162 表頭不跟標準列高 + 範例不傳 standardRowHeight",
       "reason": "【表頭不跟標準列高 + 範例不傳 standardRowHeight】同上一則,寬鬆密度:表頭列 64 → 48、表頭格 62 → 46、表頭上下內距 20.5 → 12.5;資料列 95 → 79、內距 20.5 → 12.5(hdr 量具,94439a2f 建置 → 本 commit 建置)。只做 (1) 時閘計 元素 276、幾何 166(表格高 478 → 462)、class 0、style 0、像素 78411;兩項合計 元素 276、幾何 166(表格高 478 → 398)、class 0、style 1(同上)、像素 103170"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--color-matrix",
+      "change": "0.1.0-beta.162 BL-379 M-07 布林檢視說明",
+      "reason": "【BL-379 M-07】解剖頁 Cell 類型表 boolean 那一列的說明照實作改寫:修前寫「naked Checkbox(primary 底白勾 / 空框),非 X / Check icon」並帶 --primary、--border 兩個色票;改成「勾 / 叉圖示(BooleanValueIcon),中性 --foreground」只帶一個色票。說明字變長、多一行,下方內容下移。實量(b1be6858 建置 → 940e4436 建置,同一台機器;兩者範例與元件原始碼只差本包):元素 252、幾何 40(容器高 856.98 → 888.38)、class 3(少一個色票的 inline-flex 外框)、style 2、像素 49546"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計原則--usage-guidance",
+      "change": "0.1.0-beta.162 BL-379 L-11 分組原則",
+      "reason": "【BL-379 L-11】原則卡「❌ 不用 DataTable 做超過 3 層的巢狀分組」改成「❌ 不用 DataTable 做分組(群組標頭列 + 合併儲存格)」,說明改寫成「目前沒有分組能力(L5 待 v2)」、拿掉沒有出處的 Stripe 說法。只有字變,版面幾何不動。實量(同上兩份建置):元素 167、幾何 0、class 0、style 0、像素 11449"
     }
   ],
   "rewrites": [
