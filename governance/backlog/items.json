@@ -7470,7 +7470,9 @@
         "defense-health/list-growth/copiedValues/67",
         "0.1.0-beta.161 release:status(e052aa75):gate-reachability-baseline.json 的 humanRowsWithoutDue / unsourcedThresholds / valueRoles / copiedValues 是本版新建的凍結名單,main 上沒有(0 → N 是首次量化),只准縮、到期 2027-03-07(failure-class-registry.json frozenListDue)",
         "2026-12-08 0.1.0-beta.162 ledger 包 C1 1ead9b4b:合回點紀錄每包存 models(對話紀錄讀出的模型,不是自己填的)—— 逐句表第 16 列「核對用哪個模型沒有正式紀錄」的落地處候選:governance/merge-points/ledger.json packages[].models 與 scripts/lib/defense-health.mjs goalReviewRun(每版覆蓋核對的模型比對)",
-        "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)"
+        "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)",
+        "0.1.0-beta.162 calshort ba7fa8e3(BL-353):scripts/calendar-detail-viewport-invariant.mjs 的 PREMISE_MARGIN(對照組情境的前提要離翻轉多遠才算造出來,V / P / S / N 判定不讀它)標 @value-role: fixture,gate-reachability-baseline.json valueRoles 19 → 20(calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture)。凍結名單只准縮、已點名的長度再變長要重新點名(scripts/lib/defense-health.mjs:132),下一條是 release:status 要的鍵",
+        "defense-health/list-growth/valueRoles/20"
       ],
       "quoteCoverage": [
         {
