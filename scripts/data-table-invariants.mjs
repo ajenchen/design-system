@@ -29,7 +29,7 @@ import { measureRangeHoverPin, rangeHoverPinVerdict, rangeHoverVerdictCases, for
 // I40:select 欄依列可選項的純函式(DataTable 內部 lib;判定表直接拿真的那支跑,不抄一份)
 import { rowSelectOptions } from '../packages/design-system/src/components/DataTable/lib/row-select-options.ts'
 // I52:整列置中能不能生效的純函式(DataTable 內部 lib;判定表直接拿真的那支跑)
-import { middleAlignBlockedBy, middleAlignWarning, resolveRowVerticalAlign, resolveVerticalAlign } from '../packages/design-system/src/components/DataTable/lib/vertical-align.ts'
+import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, undeclaredExtraContentRows, undeclaredExtraContentWarning } from '../packages/design-system/src/components/DataTable/lib/vertical-align.ts'
 // T 段判定表:樹狀搬移的純函式(拖曳與列選單共用的那一份,2026-12-04 BL-084)
 import * as rowMove from '../packages/design-system/src/components/DataTable/lib/row-move.ts'
 
@@ -1829,6 +1829,121 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   record('I52', '呼叫端對照組|警告改成自己寫字句後規則式必須不成立', broken2 !== src && !holds(broken2), broken2 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 
+// ── I52「沒宣告提醒」(2026-12-11 BL-416;規格「四、行高模式」垂直對齊邊角 ④):置中的表裡長出內容卻沒宣告 → 開發時警告一次、指名那一列 ──
+// 判準(lib/vertical-align.ts undeclaredExtraContentRows):盒比一行高 + 不是 DS 自己負責置中的兩行格撐的 + 比同一欄在其他置中列裡最矮的還高(條件出現)。
+// 開發時警告在正式建置被編譯掉(上方三態那段同一個理由),所以分三層驗:(a) 判定表 + 突變(真的那支);(b) 警告字句;(c) 呼叫端規則式 + 對照組;
+// (d) 瀏覽器兩面對照:把真的 readMiddleRowCells + undeclaredExtraContentRows 原始碼注入頁面(data-table.tsx 開發模式跑的同一支),
+//     DS 的成員表與全部單行的表不得報、每一列都手寫兩行的表不得報、宣告了的不得報;第一行對齊夾具「長出內容卻沒宣告」必報且指名那一列那一欄。
+{
+  const F = 22 // 判定表用的第一行盒高(md:一行 20 + 上下框 1;數字只要自洽,判定與尺寸無關)
+  const row = (rowIndex, cells) => ({ rowIndex, cells: cells.map(([colId, box, dsTwoLine = null]) => ({ colId, box, dsTwoLine })) })
+  const single = (n, cols) => Array.from({ length: n }, (_, i) => row(i, cols.map((c) => [c, F])))
+  // [名稱, 列, 期望(列號 → 欄)];期望值是手寫的規則,不是抄輸出
+  const CASES = [
+    ['全部單行的表 → 不報', single(4, ['name', 'amount']), []],
+    ['成員表:每一列頭像 + 名字 + email(DS 兩行格)、32 的角色下拉 → 不報', [0, 1, 2, 3].map((i) => row(i, [['member', 38, 38], ['role', 32], ['joined', F]])), []],
+    ['夾具:只有一列的自訂格多一行提示、沒宣告 → 報那一列那一欄', [row(0, [['c_span', F], ['amount', F]]), row(1, [['c_span', 40], ['amount', F]]), row(2, [['c_span', F], ['amount', F]])], [[1, ['c_span']]]],
+    ['每一列都手寫兩行的格(同一欄每一列一樣高)→ 不報(每一列都有的第二行不用宣告)', [0, 1, 2].map((i) => row(i, [['owner', 36], ['amount', F]])), []],
+    ['DS 兩行格只出現在某一列(description 條件出現)→ 不報(DS 自己負責置中)', [row(0, [['member', 38, 38]]), row(1, [['member', F]]), row(2, [['member', F]])], []],
+    ['DS 兩行格外又多一行產品內容(盒比那一塊高)、只有那一列 → 報', [row(0, [['member', 38, 38]]), row(1, [['member', 54, 38]]), row(2, [['member', 38, 38]])], [[1, ['member']]]],
+    ['只有一列置中(比不出是不是每一列都有)→ 不報', [row(0, [['c_span', 40]])], []],
+    ['比同欄最矮的高 0.4px(容差內)→ 不報', [row(0, [['c_span', F]]), row(1, [['c_span', F + 0.4]])], []],
+    ['兩列各長出不同欄 → 依列序各報各的欄', [row(0, [['a', F], ['b', F]]), row(1, [['a', 40], ['b', F]]), row(2, [['a', F], ['b', 44]])], [[1, ['a']], [2, ['b']]]],
+    ['量到比一行矮的盒(儀器讀錯第一行盒高;不可能的輸入)→ 不報', [row(0, [['a', 10]]), row(1, [['a', 20]])], []],
+  ]
+  const fmt = (r) => JSON.stringify(r.map((x) => [x.rowIndex, x.colIds]))
+  const judge = (impl, [, rows, want]) => { let got; try { got = impl(rows, F) } catch (error) { return { ok: false, got: `丟例外 ${error.message}` } } return { ok: fmt(got) === JSON.stringify(want), got: fmt(got) } }
+  for (const c of CASES) { const v = judge(undeclaredExtraContentRows, c); record('I52', `沒宣告提醒判定表|${c[0]}`, v.ok, `得 ${v.got},期望 ${JSON.stringify(c[2])}`) }
+  // 突變:同一條規則拿掉或改壞其中一件(寫成可調的一份,只給對照組用;正本只有 lib 那支)
+  const variant = ({ tol = 0.5, line = true, sameCol = true, ds = 'compare' }) => (rows, f) => {
+    const colMin = new Map()
+    for (const r of rows) for (const c of r.cells) colMin.set(c.colId, Math.min(colMin.get(c.colId) ?? Infinity, c.box))
+    return rows.map((r) => ({ rowIndex: r.rowIndex, colIds: r.cells.filter((c) => (!line || c.box > f + tol)
+      && !(ds === 'compare' ? c.dsTwoLine != null && c.box <= c.dsTwoLine + tol : ds === 'always' ? c.dsTwoLine != null : false)
+      && (!sameCol || c.box > colMin.get(c.colId) + tol)).map((c) => c.colId) })).filter((r) => r.colIds.length > 0)
+  }
+  const MUTANTS = [
+    ['不比同一欄(每一列都有的也報)', variant({ sameCol: false })],
+    ['不認 DS 兩行格', variant({ ds: 'never' })],
+    ['DS 兩行格一律放行(不比那一塊的高)', variant({ ds: 'always' })],
+    ['拿掉容差', variant({ tol: 0 })],
+    ['不看比一行高', variant({ line: false })],
+    ['只報第一列', (rows, f) => undeclaredExtraContentRows(rows, f).slice(0, 1)],
+  ]
+  // 對照組的對照:突變產生器什麼都不改時必須跟正本同一個答案(否則上面「被抓到」可能只是產生器自己寫錯)
+  record('I52', '沒宣告提醒判定表對照組|突變產生器不改任何一件時與正本逐格相同', CASES.every((c) => judge(variant({}), c).ok))
+  for (const [name, impl] of MUTANTS) {
+    const caught = CASES.filter((c) => !judge(impl, c).ok).length
+    record('I52', `沒宣告提醒判定表對照組|突變「${name}」被抓到 ${caught} 格(必須 ≥ 1)`, caught >= 1)
+  }
+  // (b) 警告字句:指名那一列與那些欄、寫出兩種做法與規格出處(期望的關鍵字手寫)
+  const WARN_WORDS = ['[DataTable]', '列「PRD-002」', '「c_span」', 'getRowHasExtraContent', 'verticalAlign="top"', '邊角 ④']
+  const warnOk = (impl) => { const t = impl('PRD-002', ['c_span']); return typeof t === 'string' && WARN_WORDS.every((w) => t.includes(w)) }
+  record('I52', '沒宣告提醒判定表|警告字句指名那一列與那一欄、寫出兩種做法與規格出處', warnOk(undeclaredExtraContentWarning), `得「${undeclaredExtraContentWarning('PRD-002', ['c_span'])}」`)
+  record('I52', '沒宣告提醒判定表對照組|突變「警告不指名列」被抓到', !warnOk((id, cols) => undeclaredExtraContentWarning('', cols)))
+  // (c) 呼叫端:只在開發模式、只在整張表置中而且有自訂格時量;量法 = readMiddleRowCells(表格根節點, 版面盒高),判定 = undeclaredExtraContentRows,
+  //     警告 = undeclaredExtraContentWarning(那一列的 id, 欄),每張表一次;記號:第一行盒兩支(有錯 / 沒錯)都標 data-dt-cell-box、列標 data-row-align
+  const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
+  const holds = (t) => /if \(process\.env\.NODE_ENV === 'production' \|\| extraContentWarnedRef\.current \|\| !middleAligned \|\| !hasCustomCells\) return/.test(t)
+    && /const read = root \? readMiddleRowCells\(root, layoutBoxHeight\) : null/.test(t)
+    && /const hit = read \? undeclaredExtraContentRows\(read\.rows, read\.firstLine\)\[0\] : undefined/.test(t)
+    && /const row = hit \? rows\[hit\.rowIndex\] : undefined/.test(t)
+    && /extraContentWarnedRef\.current = true\s*console\.warn\(undeclaredExtraContentWarning\(row\.id, hit\.colIds\)\)/.test(t)
+    && /const hasCustomCells = columns\.some\(\(c\) => !c\.meta\?\.type\)/.test(t)
+    && (t.match(/data-dt-cell-box=\{firstLineBox \? cell\.column\.id : undefined\}/g) ?? []).length === 2
+    && /data-row-align=\{rowMiddle \? 'middle' : 'top'\}/.test(t)
+  record('I52', '沒宣告提醒呼叫端|data-table.tsx 只在開發模式、整張表置中且有自訂格時以 readMiddleRowCells(根節點, layoutBoxHeight) + undeclaredExtraContentRows 判、undeclaredExtraContentWarning(列 id, 欄) 警告一次;第一行盒兩支都標 data-dt-cell-box、列標 data-row-align', holds(src))
+  const CALL_BROKEN = [
+    ['正式建置也量', "process.env.NODE_ENV === 'production' || extraContentWarnedRef.current", 'extraContentWarnedRef.current'],
+    ['不只警告一次', 'extraContentWarnedRef.current = true\n', '\n'],
+    ['有錯誤訊息的格沒標第一行盒', "<span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格", "<span className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格"],
+    ['列不標實際對齊', "data-row-align={rowMiddle ? 'middle' : 'top'}", "data-row-align={middleAligned ? 'middle' : 'top'}"],
+    ['警告改成自己寫字句', 'console.warn(undeclaredExtraContentWarning(row.id, hit.colIds))', "console.warn('[DataTable] 有列沒宣告')"],
+  ]
+  for (const [name, from, to] of CALL_BROKEN) {
+    const broken = src.replace(from, to)
+    record('I52', `沒宣告提醒呼叫端對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+  }
+  // (d) 瀏覽器兩面對照(真的那兩支注入頁面;量法 = 版面盒高,同 lib/layout-box.ts —— DS 全域 border-box,computed height 就是外框)
+  const detect = () => page.evaluate(([readSrc, judgeSrc]) => {
+    const read = new Function(`return (${readSrc})`)()
+    const judgeRows = new Function(`return (${judgeSrc})`)()
+    const roots = [...document.querySelectorAll('[data-data-table-outer]')].filter((el) => !el.parentElement?.closest('[data-data-table-outer]'))
+    return roots.map((root) => {
+      const r = read(root, (el) => parseFloat(getComputedStyle(el).height))
+      if (!r) return { err: '量不到第一行盒' }
+      const cells = r.rows.flatMap((x) => x.cells)
+      const tall = cells.filter((c) => c.box > r.firstLine + 0.5).length
+      // DS 兩行格:讀得到那一塊、而且盒高沒超過它(條件 (2) 在真的 DOM 上認得出來)
+      const ds = cells.filter((c) => c.dsTwoLine != null && c.box > r.firstLine + 0.5 && c.box <= c.dsTwoLine + 0.5).length
+      return { firstLine: r.firstLine, rows: r.rows.length, cells: cells.length, tall, ds, hits: judgeRows(r.rows, r.firstLine) }
+    })
+  }, [readMiddleRowCells.toString(), undeclaredExtraContentRows.toString()])
+  const show = (t) => (t.err ? t.err : `置中列 ${t.rows}、格 ${t.cells}、比一行高 ${t.tall}、DS 兩行格 ${t.ds}、報 ${JSON.stringify(t.hits.map((h) => [h.rowIndex, h.colIds]))}`)
+  // 不得報:DS 的成員表(展示「自動行高 × 整列置中:專案成員」;每一列都比一行高 —— 儀器必須看得到那些高的格、認得出成員那一格是 DS 兩行格,否則「不報」是空轉)
+  await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--row-height-middle-members&viewMode=story`, '[role="row"][data-row-index]')
+  {
+    const [t] = await detect()
+    const seen = t && !t.err && t.rows >= 4 && t.tall >= 4 && t.ds >= 4
+    record('I52', `沒宣告提醒瀏覽器|DS 成員表(頭像 + 名字 + email、32 的角色下拉,每一列都比一行高)不報(${t ? show(t) : '沒有表'})`, !!seen && t.hits.length === 0, seen ? '' : '儀器失效:量不到四列置中的列、看不到比一行高的格、或認不出 DS 兩行格(不報是空轉)')
+  }
+  for (const size of ['sm', 'md', 'lg']) {
+    const base = { size, hug: true, cols: ['t_string', 'c_span', 't_currency'], rows: 'single', rowCount: 4, pinLeft: ['t_string'], actions: 1 }
+    const load = async (cfg) => { await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]'); const [t] = await detect(); return t }
+    const flat = await load(base)
+    record('I52', `沒宣告提醒瀏覽器|${size} 全部單行的表(含自訂格、三區)不報(${flat ? show(flat) : '沒有表'})`, !!flat && !flat.err && flat.rows === 4 && flat.tall === 0 && flat.hits.length === 0, flat && !flat.err && flat.rows === 4 ? '' : '儀器失效:量不到四列置中的列')
+    const undeclared = await load({ ...base, extraRows: ['PRD-002'], extraDeclared: false })
+    const want = JSON.stringify([[1, ['c_span']]])
+    record('I52', `沒宣告提醒瀏覽器|${size} 夾具長出內容卻沒宣告 → 必報第 2 列(PRD-002)的 c_span(${undeclared ? show(undeclared) : '沒有表'})`, !!undeclared && !undeclared.err && JSON.stringify(undeclared.hits.map((h) => [h.rowIndex, h.colIds])) === want, `期望 ${want}`)
+    const declared = await load({ ...base, extraRows: ['PRD-002'] })
+    record('I52', `沒宣告提醒瀏覽器|${size} 同一列宣告了(getRowHasExtraContent)→ 那一列靠上、不報(${declared ? show(declared) : '沒有表'})`, !!declared && !declared.err && declared.rows === 3 && declared.hits.length === 0, declared && !declared.err && declared.rows === 3 ? '' : '儀器失效:置中的列不是 3 列(宣告的那一列應該靠上、不在量測範圍)')
+    const twoLine = await load({ ...base, cols: ['t_string', 'c_twoline', 't_currency'] })
+    record('I52', `沒宣告提醒瀏覽器|${size} 每一列都手寫兩行的格不報(每一列都有的第二行不用宣告;${twoLine ? show(twoLine) : '沒有表'})`, !!twoLine && !twoLine.err && twoLine.rows === 4 && twoLine.tall >= 4 && twoLine.hits.length === 0, twoLine && !twoLine.err && twoLine.tall >= 4 ? '' : '儀器失效:看不到每一列都比一行高的格(不報是空轉)')
+  }
+  console.log('\n--- I52 沒宣告提醒(BL-416)---')
+  console.log([...passes, ...failures].filter((l) => l.includes(' I52 | 沒宣告提醒')).join('\n'))
+}
+
 // ── I57(2026-12-04,BL-168 (10)):「頭像 + 兩行字」的頭像大小跟整張表的對齊(data-table.spec.md「十一之一」)──
 // 規則(user 2026-12-04「甲可以，確保所有這次範疇的表格修正一氣呵成且ssot且在設計上合理有邏輯沒有衝突且沒有漂移」,甲 = 協調者提的這條):
 //   整張表置中 → AVATAR_SIZE.block[尺寸]、頭像中線 = 兩行字整塊中線,置中的列再 = 列中線;整張表靠上 → AVATAR_SIZE.inline[尺寸]、頭像中線 = 第一行中線;
@@ -2464,6 +2579,67 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
   }
   console.log('\n--- I58 不限高的表縮窄後捲軸凹槽重量 ---')
   console.log([...passes, ...failures, ...unverified].filter((l) => l.includes(' I58 | ')).join('\n'))
+}
+
+// ── I59(2026-12-11,BL-408):多選但產品收掉全選(showSelectAll={false})—— 表頭全選勾選框與 Cmd/Ctrl+A 一起收,逐列勾選照舊 ──
+// 規格:data-table.spec.md「L2 選取」三、全選邏輯末段、四、互動(表頭全選格只在有全選時可點)、八、a11y(Cmd/Ctrl+A)。
+// 範例「多選但不給全選」:選「全部」= showSelectAll={false};選了類別 = 預設 true。同一張表切類別就是對照組(同一份 DOM、只差這個參數)。
+{
+  await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--selection-without-select-all&viewMode=story`, '[role="row"][data-row-index]')
+  const state = () => page.evaluate(() => {
+    const root = document.querySelector('[data-data-table-outer]')
+    const rowChecks = [...root.querySelectorAll('[role="row"][data-row-index] [role="checkbox"]')]
+    return {
+      headerBoxes: root.querySelectorAll('[role="columnheader"] [role="checkbox"]').length,
+      rows: root.querySelectorAll('[data-datatable-panel="left"] [role="row"][data-row-index]').length,
+      rowBoxes: rowChecks.length,
+      checked: rowChecks.filter((c) => c.getAttribute('aria-checked') === 'true').length,
+    }
+  })
+  // 表頭選取格 = 左凍結區表頭的第一格(選取欄自動釘左;不靠勾選框找,勾選框沒畫時照樣點得到那一格)
+  const headerSelectCell = page.locator('[data-datatable-header-panel="left"] [role="columnheader"]').first()
+  const firstRowBox = page.locator('[data-datatable-panel="left"] [role="row"][data-row-index="0"] [role="checkbox"]').first()
+  const s0 = await state()
+  const ready = s0.rows >= 3 && s0.rowBoxes === s0.rows
+  record('I59', `前置|「全部」時每一列都有勾選框(${s0.rowBoxes} / ${s0.rows} 列)`, ready, JSON.stringify(s0))
+  if (ready) {
+    record('I59', '「全部」(showSelectAll={false}):表頭沒有全選勾選框', s0.headerBoxes === 0, JSON.stringify(s0))
+    await headerSelectCell.click()
+    await settleAfterInteraction(page)
+    const s1 = await state()
+    record('I59', '「全部」:點表頭選取格不選任何一列', s1.checked === 0, JSON.stringify(s1))
+    await firstRowBox.click()
+    await settleAfterInteraction(page)
+    const s2 = await state()
+    record('I59', '「全部」:逐列勾選照舊(勾第一列 = 1 列)', s2.checked === 1, JSON.stringify(s2))
+    await page.keyboard.press('Control+a')
+    await settleAfterInteraction(page)
+    const s3 = await state()
+    record('I59', '「全部」:Cmd/Ctrl+A 不全選(仍 1 列)', s3.checked === 1, JSON.stringify(s3))
+    await page.keyboard.press('Escape')
+    await settleAfterInteraction(page)
+    const s4 = await state()
+    record('I59', '「全部」:Esc 清除照舊(0 列)', s4.checked === 0, JSON.stringify(s4))
+    // 對照組:同一張表選了類別(showSelectAll 預設 true)→ 表頭勾選框回來、Cmd/Ctrl+A 全選可見列(這一組不紅,上面的「不全選」才有意義)
+    await page.getByRole('radio', { name: '費用報銷' }).click()
+    await settleAfterInteraction(page)
+    const c0 = await state()
+    record('I59', `對照組|選了類別「費用報銷」:表頭全選勾選框回來(${c0.headerBoxes} 個)`, c0.headerBoxes === 1 && c0.rows >= 2 && c0.rows < s0.rows, JSON.stringify(c0))
+    await firstRowBox.click()
+    await settleAfterInteraction(page)
+    await page.keyboard.press('Control+a')
+    await settleAfterInteraction(page)
+    const c1 = await state()
+    record('I59', `對照組|選了類別:Cmd/Ctrl+A 全選可見列(${c1.checked} / ${c1.rows})`, c1.rows >= 2 && c1.checked === c1.rows, JSON.stringify(c1))
+    await page.keyboard.press('Escape')
+    await settleAfterInteraction(page)
+    await headerSelectCell.click()
+    await settleAfterInteraction(page)
+    const c2 = await state()
+    record('I59', `對照組|選了類別:點表頭選取格全選可見列(${c2.checked} / ${c2.rows})`, c2.rows >= 2 && c2.checked === c2.rows, JSON.stringify(c2))
+  }
+  console.log('\n--- I59 多選但收掉全選(showSelectAll)---')
+  console.log([...passes, ...failures].filter((l) => l.includes(' I59 | ')).join('\n'))
 }
 
 // ── I1–I4 擴(2026-11-28,BL-045):自動行高進入編輯,第一行不位移、列高不變 —— 12 種可進編輯的註冊格 × 單行列 / 多行列 × 三尺寸 ──

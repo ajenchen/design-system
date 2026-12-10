@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-10T02:43:12.010Z"
+    "generatedAt": "2026-12-10T19:30:56.523Z"
   },
   "components": {
     "accordion": {
@@ -691,6 +691,7 @@
           "design-system-components-datatable-展示--with-bulk-actions",
           "design-system-components-datatable-展示--selection-keyboard-and-shift",
           "design-system-components-datatable-展示--selection-single-mode",
+          "design-system-components-datatable-展示--selection-without-select-all",
           "design-system-components-datatable-展示--selection-disabled-rows",
           "design-system-components-datatable-展示--filter-panel-empty",
           "design-system-components-datatable-展示--filter-panel-states",
@@ -2079,5 +2080,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1185
+  "totalStories": 1186
 }

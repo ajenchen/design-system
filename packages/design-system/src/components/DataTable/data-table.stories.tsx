@@ -28,6 +28,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Input } from '@/design-system/components/Input/input'
 import { Select } from '@/design-system/components/Select/select'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
@@ -2572,6 +2573,69 @@ export const SelectionSingleMode: Story = {
           selection={selection}
           onSelectionChange={setSelection}
           getRowId={(row) => row.sku}
+        />
+      </div>
+    )
+  },
+}
+
+/* ── L2 Selection — 多選但不給全選(showSelectAll,2026-12-11 BL-408)──
+   簽核清單:費用報銷 / 採購 / 差旅的核准流程不同,產品規則 = 選了類別才給全選,免得一鍵把不同流程的單據勾進同一批。
+   閘 scripts/data-table-invariants.mjs I59 讀這則(「全部」時表頭沒有勾選框、Cmd/Ctrl+A 不全選;選了類別之後兩者都回來)。 */
+type ApprovalRequest = { id: string; category: '費用報銷' | '採購' | '差旅'; subject: string; applicant: string; amount: number }
+const APPROVAL_REQUESTS: ApprovalRequest[] = [
+  { id: 'EXP-2041', category: '費用報銷', subject: '拜訪新竹客戶計程車資', applicant: '林怡君', amount: 860 },
+  { id: 'PO-1187', category: '採購', subject: '設計組 27 吋螢幕 × 2', applicant: '陳建宏', amount: 23800 },
+  { id: 'TRV-0352', category: '差旅', subject: '東京展會 3 天住宿與機票', applicant: '王雅婷', amount: 48600 },
+  { id: 'EXP-2043', category: '費用報銷', subject: '季度團隊聚餐', applicant: '張志明', amount: 5400 },
+  { id: 'PO-1190', category: '採購', subject: 'Figma 年訂閱(10 席)', applicant: '黃詩涵', amount: 54000 },
+  { id: 'EXP-2047', category: '費用報銷', subject: '客戶簡報印刷', applicant: '李宗翰', amount: 1250 },
+  { id: 'TRV-0355', category: '差旅', subject: '高雄門市巡店高鐵來回', applicant: '吳佩珊', amount: 2980 },
+]
+const approvalCol = createColumnHelper<ApprovalRequest>()
+const approvalColumns = [
+  approvalCol.accessor('id', { header: '單號', meta: { type: 'string', width: 110 } }),
+  approvalCol.accessor('category', { header: '類別', meta: { type: 'select', width: 110 } }),
+  approvalCol.accessor('subject', { header: '事由', meta: { type: 'string', width: 260 } }),
+  approvalCol.accessor('applicant', { header: '申請人', meta: { type: 'string', width: 120 } }),
+  approvalCol.accessor('amount', { header: '金額', meta: { type: 'currency', prefix: 'NT$', width: 130 } }),
+]
+const APPROVAL_CATEGORIES = ['費用報銷', '採購', '差旅'] as const
+
+export const SelectionWithoutSelectAll: Story = {
+  name: '多選但不給全選',
+  render: () => {
+    const [category, setCategory] = React.useState<string>('all')
+    const [selection, setSelection] = React.useState<DataTableSelection>({ mode: 'include', ids: [] })
+    const rows = category === 'all' ? APPROVAL_REQUESTS : APPROVAL_REQUESTS.filter((r) => r.category === category)
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
+        <p className="text-caption text-fg-muted">
+          待簽核單據:不同類別的核准流程不同,選「全部」時只能逐列勾 —— 表頭不給全選、<kbd>Cmd/Ctrl+A</kbd> 也不全選
+          (<code>showSelectAll={'{false}'}</code>);選了類別之後全選才出現。逐列勾選、<kbd>Shift</kbd> 區間選、<kbd>Esc</kbd> 清除兩種情況都照舊。
+        </p>
+        <SegmentedControl
+          size="sm"
+          aria-label="單據類別"
+          value={category}
+          onValueChange={(v) => {
+            if (!v) return
+            setCategory(v)
+            setSelection({ mode: 'include', ids: [] })
+          }}
+        >
+          <SegmentedControlItem value="all">全部</SegmentedControlItem>
+          {APPROVAL_CATEGORIES.map((c) => <SegmentedControlItem key={c} value={c}>{c}</SegmentedControlItem>)}
+        </SegmentedControl>
+        <DataTable
+          columns={approvalColumns}
+          data={rows}
+          maxHeight="none"
+          selectable
+          showSelectAll={category !== 'all'}
+          selection={selection}
+          onSelectionChange={setSelection}
+          getRowId={(row) => row.id}
         />
       </div>
     )
