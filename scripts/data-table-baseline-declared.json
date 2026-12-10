@@ -1914,7 +1914,7 @@
     {
       "key": "stories|design-system-components-datatable-設計規格--color-matrix",
       "change": "0.1.0-beta.162 BL-379 M-07 布林檢視說明",
-      "reason": "【BL-379 M-07】解剖頁 Cell 類型表 boolean 那一列的說明照實作改寫:修前寫「naked Checkbox(primary 底白勾 / 空框),非 X / Check icon」並帶 --primary、--border 兩個色票;改成「勾 / 叉圖示(BooleanValueIcon),中性 --foreground」只帶一個色票。說明字變長、多一行,下方內容下移。實量(b1be6858 建置 → 940e4436 建置,同一台機器;兩者範例與元件原始碼只差本包):元素 252、幾何 40(容器高 856.98 → 888.38)、class 3(少一個色票的 inline-flex 外框)、style 2、像素 49546"
+      "reason": "【BL-379 M-07】解剖頁 Cell 類型表 boolean 那一列的說明照實作改寫:修前寫「naked Checkbox(primary 底白勾 / 空框),非 X / Check icon」並帶 --primary、--border 兩個色票;改成「勾 / 叉圖示(BooleanValueIcon),中性 --foreground」只帶一個色票,括號寫明可編輯時是 Checkbox 或 meta.control='switch' 時的 Switch(規格核對必修 2 補上 Switch,多一個 code 元素)。說明字變長、多一行,下方內容下移。實量(b1be6858 建置 → 7af0ff8a 建置,同一台機器;兩者範例與元件原始碼只差本包):元素 252 → 253、幾何 56(容器高 856.98 → 888.38)、class 3(少一個色票的 inline-flex 外框)、style 4、像素 50970。修正前(940e4436 建置)量的是 元素 252、幾何 40、style 2、像素 49546"
     },
     {
       "key": "stories|design-system-components-datatable-設計原則--usage-guidance",
