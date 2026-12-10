@@ -2,12 +2,14 @@
 /**
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit Button 狀態 「**新建**(Create) | **不看填了沒、填對沒,一律 enabled**」 sha:859facb25fdc
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「是「並列/區塊/chrome/header→content/content→action 的 macro 結構間距、規則說該縮放」→ 用 token」 sha:f99b58b39c0a
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白 「字級 + 上下留白一起給,以零件自組的列一律用它」 sha:aed1a244d014
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「| 3 設計原則 | `*.principles.stories.tsx` |」 sha:3a21a9234e8e
  * @gate-contract
  *   保證: DS 的 story 三層(展示 / 設計規格 / 設計原則,不含 test-only 夾具)不會「新增」四種範例層漂移 ——
  *         (a) 新建表單停用主送出鈕、(b) 寫死間距、(c) 用 div / p 做標題、(d) DS 沒有的字級 / 顏色 class(含任意字級 text-[Npx]);
- *         每檔每條規則的命中數(含兩種放行標記本身)不得高於 scripts/story-layer-drift-baseline.json(棘輪)。
- *   紅: 任一檔任一規則比基準多、新檔有命中、基準比 merge-base 實測寬或格式不合、CI 裡數字變少卻沒收緊基準 → 指名 file:line 並 exit 1;
+ *         每檔每條規則的命中數(含兩種放行標記本身)不得高於 scripts/story-layer-drift-baseline.json(棘輪);
+ *         (e) 列裡有頭像 / 名字零件的列不寫死上下留白(不進棘輪、標記不放行)。
+ *   紅: 任一檔任一規則比基準多、新檔有命中、基準比 merge-base 實測寬或格式不合、CI 裡數字變少卻沒收緊基準、有任何一處 (e) → 指名 file:line 並 exit 1;
  *       --selftest 以 82f24938 原版 Rating 與合成新檔證明四條規則各自在指定行紅(細則見下)。
  *   綠: 命中數不高於基準時綠;乾淨的合成檔與合法標記 0 筆;純靜態(TypeScript AST + 既有分類器)、不讀時間、不開瀏覽器,
  *       同一份工作樹重複跑結果相同;掃到 0 檔、儀器讀不到、找不到可比對的 base(本機沒有 origin/main 也算)= 儀器失效(exit 2),
@@ -276,6 +278,9 @@ const ARBITRARY_SPACING_PROPERTY = /^\[(?:gap|row-gap|column-gap|padding|margin)
 /** 名字不帶 class 的變數 / 屬性裡的字串,至少兩個字、而且有一個是版面 utility,才當 class 字串(一般資料字串不會這樣長) */
 const LAYOUT_UTILITY = /^(?:[a-z0-9-]+:)*!?(?:flex|inline-flex|grid|inline-grid|block|inline-block|hidden|items-|justify-|content-|self-|place-|gap-|space-[xy]-|-?p[xytblrse]?-|-?m[xytblrse]?-|rounded|border|bg-|text-|font-|w-|h-|size-|min-|max-|overflow|relative|absolute|sticky|shrink|grow|basis-)/
 const COUNTER_KEY = 'story-counter-example'
+// (e) 列留白:列裡直接放的頭像 / 名字零件,與它們所在那一列手寫的上下留白(p / py / pt / pb 的任何值;0 = 不留,合法)
+const ROW_PARTS = new Set(['ItemAvatar', 'ItemContent', 'ItemLabel'])
+const ROW_VERTICAL_PADDING = /^-?(?:p|py|pt|pb)-(?!0$)\S+$/
 /** 基準裡「被 @layout-space-magic-ok 放行的寫死間距」那一格(2026-10-06 審查:逃生口原本無上限、不進棘輪,6 個字的理由就能放行任何新間距) */
 const ESCAPE_KEY = 'layout-space-magic-ok'
 const FINGERPRINT = /^[0-9a-f]{12}$/
@@ -796,8 +801,9 @@ function collect(rel, text, instruments) {
   const lines = text.split('\n')
   const layer = layerOf(rel)
   const hits = []
-  const stats = { buttons: 0, classStrings: 0, classWords: 0, headingCandidates: 0, testOnlyRanges: 0, counterExamples: 0, counterExampleHits: [], styleSpacing: 0 }
+  const stats = { buttons: 0, classStrings: 0, classWords: 0, headingCandidates: 0, testOnlyRanges: 0, counterExamples: 0, counterExampleHits: [], styleSpacing: 0, rowPadding: [] }
   const comments = commentIndex(sf, text)
+  const rowPaddingInScope = LAYERS[layer].rules.includes('hardcoded-spacing')
   const hit = (rule, line, token, note) => {
     if (!LAYERS[layer].rules.includes(rule)) return
     hits.push({ rule, file: rel, line, token, text: (lines[line - 1] ?? '').trim(), ...(note ? { note } : {}) })
@@ -846,6 +852,29 @@ function collect(rel, text, instruments) {
           seenStyleProps.add(prop)
           const literal = styleLengthLiteral(prop.initializer)
           if (literal !== null) styleSpacing.push({ line: lineStartingAt(sf, prop.getStart(sf)), token: `style.${prop.name.getText(sf)}:${literal}` })
+        }
+      }
+    }
+    if (rowPaddingInScope && ts.isJsxElement(node) && /^[a-z]/.test(tagOf(node))) {
+      // (e) 列留白(2026-12-10 起;item-anatomy.spec.md「列的上下留白」,協調者答應 user 的第 (4) 點):這個元素的直接子層
+      // (含 `{cond && <ItemAvatar />}` 這種包在運算式裡的)有頭像 / 名字零件、而且它是原生元素(div / li / a …;DS 元件如 HoverCardContent 的內距
+      // 是卡片的,不是列的)= 它就是那一列;它的 className 字面上寫了上下留白 → 紅。
+      // 上下留白只住 ROW_TEXT_PADDING(式子在 fieldRowPaddingY),以識別字傳進來的不是字面字、不收。不進棘輪,逃生口與反例標記都不放行。
+      const parts = []
+      const findParts = (n) => {
+        if (isElement(n)) { parts.push(tagOf(n)); return }
+        ts.forEachChild(n, findParts)
+      }
+      for (const c of node.children) {
+        if (isElement(c)) parts.push(tagOf(c))
+        else if (ts.isJsxExpression(c) && c.expression) findParts(c.expression)
+      }
+      if (parts.some((t) => ROW_PARTS.has(t))) {
+        const words = stringPieces(attribute(node, 'className')?.initializer).flatMap((w) => w.split(/\s+/)).filter(Boolean)
+        const line = lineStartingAt(sf, node.getStart(sf))
+        for (const w of words) {
+          const base = utilityBase(w)
+          if (ROW_VERTICAL_PADDING.test(base)) stats.rowPadding.push({ file: rel, line, token: base, text: (lines[line - 1] ?? '').trim() })
         }
       }
     }
@@ -923,7 +952,7 @@ function collect(rel, text, instruments) {
     // 字串屬性裡的「@layout-space-magic-ok:」、空理由、「{/* 標記 *\/}<div>」連帶放行下一行,原本都算數)
     const escapes = comments.markersFor(line, LAYOUT_ESCAPE).map(parseLayoutEscape)
     // 2026-11-27(上游判定 H2 + H3 + H4):分類器另認「規格登記的寫法」(utility-registry canonical_micro_geometry
-    // .spec_registered_patterns,例 頁面列表列 gap-3 px-4 py-3),那些行的字不只 gap-1 / 2 —— 每一行都交給分類器判,
+    // .spec_registered_patterns,例 頁面列表列 gap-3 px-4;上下 2026-12-10 起不寫死、不在登記裡),那些行的字不只 gap-1 / 2 —— 每一行都交給分類器判,
     // 分類器說不是 micro 的照舊算命中(以前只送「全是 gap-1 / 2」的行,其餘一律算,判法相同、只是多問一次)。
     microCandidates.push(line)
     survivors.push([line, tokens, escapes.some((e) => e.ok), escapes.find((e) => !e.ok)?.why])
@@ -1006,7 +1035,7 @@ export function scanTree({ repo = REPO, instruments = loadInstruments(repo), fil
   const escapePerFile = new Map()
   const layers = Object.fromEntries(Object.keys(LAYERS).map((l) => [l, 0]))
   for (const rel of files) layers[layerOf(rel)]++
-  const stats = { files: files.length, layers, buttons: 0, classStrings: 0, classWords: 0, headingCandidates: 0, testOnlyRanges: 0, counterExamples: 0, styleSpacing: 0, escapes: 0 }
+  const stats = { files: files.length, layers, buttons: 0, classStrings: 0, classWords: 0, headingCandidates: 0, testOnlyRanges: 0, counterExamples: 0, styleSpacing: 0, escapes: 0, rowPadding: [] }
   const collected = files.map((rel) => collect(rel, read(rel), instruments))
   const notMicro = classifyBatch(collected, instruments)
   for (const c of collected) {
@@ -1016,6 +1045,7 @@ export function scanTree({ repo = REPO, instruments = loadInstruments(repo), fil
     if (r.stats.counterExampleHits.length) counterPerFile.set(c.rel, r.stats.counterExampleHits)
     if (r.stats.escapeHits.length) escapePerFile.set(c.rel, r.stats.escapeHits)
     stats.escapes += r.stats.escapeHits.length
+    stats.rowPadding.push(...r.stats.rowPadding)
   }
   return { perFile, counterPerFile, escapePerFile, stats }
 }
@@ -1712,6 +1742,17 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   expect(same(baseCandidates(['--base=abc123'], {}), ['abc123']) && same(baseCandidates(['--base=abc123'], { CI: 'true' }), ['abc123']), '--base= 只認指定的那一個')
   expect(![{}, { CI: 'true' }, { CI: 'true', GITHUB_BASE_REF: 'main' }].some((env) => baseCandidates([], env).includes('HEAD')), '沒有明確指定時,任何環境的候選都不含 HEAD(跟自己比)')
 
+  // (e) 列留白(2026-12-10,清單列一包):列裡直接放了頭像 / 名字零件卻手寫上下留白 → 紅,逃生口不放行、不進基準;兩面對照
+  const rowPad = (layerFile, body) => analyzeSource(layerFile, ['export const S = () => (', ...body, ')'].join('\n'), instruments).stats.rowPadding.map((h) => `${h.line}:${h.token}`).join(' / ')
+  expect(rowPad(SYNTHETIC_DRIFT, ['  <li className="flex gap-3 px-4 py-2"><ItemAvatar mode="block" /><ItemContent label="a" description="b" /></li>']) === '2:py-2', `列裡有 ItemAvatar / ItemContent 又寫 py-2 應紅,實得 ${rowPad(SYNTHETIC_DRIFT, ['  <li className="flex gap-3 px-4 py-2"><ItemAvatar mode="block" /><ItemContent label="a" description="b" /></li>'])}`)
+  expect(rowPad(SYNTHETIC_DRIFT, ['  <>', '  {/* @layout-space-magic-ok: 精簡列上下 8px 沿用已發布值 */}', '  <div className="flex gap-3 px-3 py-2"><ItemContent label="a" /></div>', '  </>']) === '4:py-2', '逃生口不放行列留白')
+  expect(rowPad(SYNTHETIC_DRIFT, ['  <div className={cn("flex gap-3", ok && "pt-[calc(var(--field-height-md)/4)]")}>{avatar && <ItemAvatar />}<span>a</span></div>']) === '2:pt-[calc(var(--field-height-md)/4)]', '包在運算式裡的頭像零件 + cn() 裡的任意值上下留白也算')
+  expect(rowPad(SYNTHETIC_DRIFT, ['  <li className={cn("flex gap-3 px-4", ROW_TEXT_PADDING.reading.md)}><ItemAvatar mode="block" /><ItemContent label="a" description="b" /></li>']) === '', '用 ROW_TEXT_PADDING(識別字)的列 0 筆')
+  expect(rowPad(SYNTHETIC_DRIFT, ['  <div className="flex flex-col p-4 py-0"><ul><li className="flex gap-3"><ItemContent label="a" /></li></ul></div>']) === '', '零件不在直接子層(面板的內距)0 筆;py-0 = 不留,合法')
+  expect(rowPad(SYNTHETIC_DRIFT, ['  <HoverCardContent className="p-4"><ItemContent label="a" /></HoverCardContent>']) === '', 'DS 元件(卡片)的內距不是列 0 筆')
+  expect(rowPad(SYNTHETIC_ANATOMY, ['  <div className="flex gap-3 py-2"><ItemContent label="a" /></div>']) === '', '設計規格層(量測矩陣)不收,同 (b)')
+  expect(rowPad(SYNTHETIC_DRIFT, ['  <div className="flex gap-3 py-2"><Avatar /><span>a</span></div>']) === '', '不是頭像 / 名字零件(原生 Avatar + span)不收 —— 那一類歸 (b)')
+
   if (problems.length) {
     log('✗ story-layer-drift-invariant --selftest 失敗:')
     for (const p of problems) log(`  · ${p}`)
@@ -1735,6 +1776,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   log('  · 2026-10-06 偵測洞兩面:2xl: 前綴 / className 夾中文 / style as / 樣板字串 / token 夾字面值 / 常數與展開 / [gap:12px] / 跨行 div 標題 / Separator 同行別元素 → 紅;token、calc、0、分隔線自己的 class、名稱 + 說明 → 0 筆')
   log('  · 逃生口進棘輪:放行的字記帳(micro 行不算)、新增紅、基準記了綠、比 base 多只列 review、規格層不收;理由數 code point(3 個 emoji 不算 6 字)')
   log('  · base 候選:本機只認 origin/main(不退回本地 main / HEAD)、CI PR 先比 origin/<GITHUB_BASE_REF>、CI push 先比 HEAD^、--base= 只認指定的;任何環境都不跟 HEAD 自己比')
+  log('  · (e) 列留白兩面:列裡有 ItemAvatar / ItemContent 又寫 py-2(含逃生口、cn() 裡的任意值、包在運算式裡的零件)→ 紅;ROW_TEXT_PADDING、面板內距、py-0、DS 元件卡片、設計規格層、原生 Avatar → 0 筆')
   log(`  · 掃除前真檔(a89b6610):${LAYER_BEFORE_FIXTURES.map((fx) => `${fx.story.split('/').pop()} ${fx.expected.map((k) => k.slice(0, k.indexOf(':'))).join(' ')}`).join(';')} 全紅,對基準比都是新增`)
   log(`  · 重建後 Rating:(a)(c)(d) 0 筆;(b) ${spacing.length} 筆${spacing.length ? ` = ${RATING_STORY}:${spacing[0].line} gap-2,與 CreateProjectForm 表單底列逐字相同(待拍板)` : ''}`)
   return true
@@ -1829,6 +1871,7 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
       for (const hits of perFile.values()) for (const h of hits) out(`${h.file}:${h.line}\t${h.rule}\t${h.token}`)
       for (const hits of counterPerFile.values()) for (const h of hits) out(`${h.file}:${h.line}\t${COUNTER_KEY}(放行 ${h.rule})\t${h.token}`)
       for (const hits of escapePerFile.values()) for (const h of hits) out(`${h.file}:${h.line}\t${ESCAPE_KEY}(放行 ${h.rule})\t${h.token}`)
+      for (const h of stats.rowPadding) out(`${h.file}:${h.line}\trow-padding\t${h.token}`)
       out(`\n共 ${Object.entries(totals).map(([r, n]) => `${r} ${n}`).join(' / ')};放行的反例標記 ${counterTotal};逃生口放行 ${escapeTotal}`)
       return 0
     }
@@ -1871,6 +1914,12 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
     out(`  ${keyLabel(COUNTER_KEY)}:目前 ${counterTotal} / 基準 ${baseline.totals[COUNTER_KEY] ?? 0}`)
     out(`  ${keyLabel(ESCAPE_KEY)}:目前 ${escapeTotal} / 基準 ${baseline.totals[ESCAPE_KEY] ?? 0}`)
     out(`  ${baseLine}`)
+    out(`  列留白(列裡有頭像 / 名字零件卻手寫上下留白;不進基準、標記不放行):目前 ${stats.rowPadding.length}`)
+    if (stats.rowPadding.length) {
+      err(`\n✗ ${stats.rowPadding.length} 處列留白寫死 —— 列的上下留白用 item-anatomy.tsx 的 ROW_TEXT_PADDING[快速找 | 閱讀][sm | md | lg](item-anatomy.spec.md「列的上下留白」;要別的值照同檔「可以調的地方」,不用 @layout-space-magic-ok):`)
+      for (const h of stats.rowPadding) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
+      return 1
+    }
     if (increases.length) {
       err(`\n✗ ${increases.length} 處新增(該檔該格的數字高於基準;新檔基準 = 0;新增的反例標記 / 逃生口要隨基準檔一起送審):`)
       for (const inc of increases) {

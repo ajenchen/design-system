@@ -19,8 +19,8 @@ Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/d
 
 | Family | 用途 | 結構 | Sizes baseline | SSOT |
 |--------|------|------|----------------|------|
-| **1. Menu item anatomy** | Menu 容器內的掃視單列(scanning mode)| `[small icon/avatar 16-20px] [content: label 單行 + desc 選用] [small suffix]`, tight density, leading-compact | **sm / md / lg** | `patterns/element-anatomy/item-anatomy.spec.md`「Family 1: Menu item」章節 |
-| **2. List item anatomy** | 頁面上的閱讀式單列(reading mode)| `[larger icon/avatar 20-24px] [content: label + multi-line desc OK] [suffix action/button/counter]`, looser density, reading typography | **sm / md / lg** | `patterns/element-anatomy/item-anatomy.spec.md`「Family 2: List item」章節 |
+| **1. Menu item anatomy** | Menu 容器內的掃視單列(scanning mode)| `[icon / avatar] [content: label 單行 + desc 選用] [small suffix]`, tight density, leading-compact(icon / 頭像尺寸只住 item-anatomy:icon = `ICON_SIZE`、頭像 =「Avatar 尺寸選擇」) | **sm / md / lg** | `patterns/element-anatomy/item-anatomy.spec.md`「Family 1: Menu item」章節 |
+| **2. List item anatomy** | 頁面、對話框裡的單列(字是快速找或閱讀,看說明那一行)| `[icon / avatar] [content: label + multi-line desc OK] [suffix action/button/counter]`(尺寸同上一列,只住 item-anatomy) | **sm / md / lg** | `patterns/element-anatomy/item-anatomy.spec.md`「Family 2: List item」章節 |
 | **3. Pill anatomy** | 單行互動 pill(action trigger / data indicator)| `[startIcon?] [<span px-1>label</span>] [suffix badge/endIcon/dismiss]`, single-line, whitespace-nowrap | **sm / md / lg + 可選 xs** | `components/Button/button.spec.md`「Pill Layout」章節 |
 | **4. Field control anatomy** | 可編輯資料輸入(單行為主,Textarea 多行 variant) | `fieldWrapperStyles + [startIcon?] [<editable content>] [endAction?]`, **視覺對齊 Family 1** | **sm / md / lg** | `components/Field/field-controls.spec.md` |
 

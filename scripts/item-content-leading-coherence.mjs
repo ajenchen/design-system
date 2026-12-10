@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「| **Label 行高** | `leading-compact` (1.3) | 預設 (1.5) |」 sha:4be3016d6ce5
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#兩種閱讀模式 「| **名字行高** | `leading-compact` (1.3) | 預設 (1.5) |」 sha:45b43c11fbaa
+// @implements-reviewed 2026-12-10: 「兩種閱讀模式」改成單一判準「看說明那一行」(拿掉「場景」那把尺),表頭「Label 行高」改叫「名字行高」,1.3 / 1.5 兩個值一字未改;本檔查的是「套了 leading-compact 就要傳 mode="scanning"」,判定不用改
+// @implements-reviewed 2026-12-10: 同一段再改(核對必修 10):拿掉「照元件走」、改成「預設不符合這一列的說明時,自己指定」(MenuItem / Checkbox / Radio 收 readingMode);1.3 / 1.5 兩個值與 mode 的對應沒變,本檔「套了 leading-compact 就要傳 mode="scanning"」照舊
+// @implements-reviewed 2026-12-10: 同一段的子段「名字粗細」再改(規格核對再驗):「設定列:不論列尾是開關、前往箭頭,還是整列點了進下一頁 | 一般」,拿掉「設定項目」算名字;只動字重,1.3 / 1.5 行高與 mode 的對應沒變,本檔判定不用改
 // item-content-leading-coherence — 防 Notice 類「reading gap token + compact 行高」off-grid 偏移復發
 //
 // 不變式(2026-06-15 user 拍板,根治 Notice off-grid 偏移):

@@ -11,7 +11,8 @@ import { Empty } from '@/design-system/components/Empty/empty'
 import { Input } from '@/design-system/components/Input/input'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ItemContent, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemContent, ItemPrefix, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { cn } from '@/lib/utils'
 
 const meta: Meta = {
   title: 'Design System/Components/CircularProgress/設計原則',
@@ -56,8 +57,8 @@ export const UsageGuidance: Story = {
           {/* 一串同質的載入列(語意清單 ul / li;列距 8px 由 micro 分類器認得的清單結構擁有) */}
           <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
             {Array.from({ length: 4 }).map((_, i) => (
-              // @layout-space-magic-ok: 載入列的外框內距 12 / 8px、列內 旋轉指示 ↔ 文字 8px —— 規格沒寫這兩個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值);指示照 item-anatomy.spec.md「Prefix 垂直對齊」包進 ItemPrefix
-              <li key={i} className="flex items-start gap-2 border border-border rounded-md px-3 py-2 text-body">
+              // @layout-space-magic-ok: 列內 旋轉指示 ↔ 文字 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值);左右 = 欄位同一段 --field-px,上下 = item-anatomy.tsx ROW_TEXT_PADDING(item-anatomy.spec.md「列的上下留白」);指示照同檔「Prefix 垂直對齊」包進 ItemPrefix
+              <li key={i} className={cn('flex items-start gap-2 border border-border rounded-md px-[var(--field-px)]', ROW_TEXT_PADDING.reading.md)}>
                 {/* size=16 = field-inline canonical;此例為反例(不該多個一起轉)。 */}
                 <ItemPrefix>
                   <CircularProgress size={16} aria-label={`載入項目 ${i + 1}`} />
@@ -119,7 +120,7 @@ export const UsageGuidance: Story = {
           title="Skeleton — 內容佔位(佈局已知、等資料填入)"
           note="List / table / card grid 初次載入——佈局結構確定,只差資料。用 Skeleton 讓版面先定型,避免資料回來時跳動"
         >
-          {/* @layout-space-magic-ok: 骨架列 頭像佔位 ↔ 文字佔位 12px = 載入後那一列的 item-anatomy.spec.md「頁面列表（閱讀式列，以 slot 零件組）」表「prefix ↔ content gap」12px(`gap-3`)(已發布同值) */}
+          {/* @layout-space-magic-ok: 骨架列 頭像佔位 ↔ 文字佔位 12px = 載入後那一列的 item-anatomy.spec.md「頁面列表（以 slot 零件組）」表「prefix ↔ content gap」12px(`gap-3`)(已發布同值) */}
           <div className="flex items-center gap-3 w-72 border border-border rounded-md p-[var(--layout-space-loose)]">
             <Skeleton className="h-10 w-10 rounded-full" />
             {/* @layout-space-magic-ok: 骨架文字兩行之間 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值) */}

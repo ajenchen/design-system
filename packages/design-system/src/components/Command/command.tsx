@@ -16,7 +16,7 @@ import { ICON_SIZE } from "@/design-system/tokens/uiSize/icon-size"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_AVAILABLE_HEIGHT, OVERLAY_LIST_MAX_HEIGHT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { CircularProgress } from "@/design-system/components/CircularProgress/circular-progress"
-import { RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
@@ -358,7 +358,8 @@ const Command = React.forwardRef<
           style={gutter ? { '--item-px': gutter === 'surface' ? 'var(--layout-space-loose)' : 'var(--field-px)', ...style } as React.CSSProperties : style}
           {...props}
         >
-          {children}
+          {/* 同一份清單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」;SelectMenu / PeoplePicker 經這裡) */}
+          <RowAvatarScope>{children}</RowAvatarScope>
           <CommandEmptyStatus text={emptyText ?? ''} />
         </CommandPrimitive>
       </EmptyTextContext.Provider>
@@ -635,7 +636,7 @@ const CommandSeparator = React.forwardRef<
 CommandSeparator.displayName = CommandPrimitive.Separator.displayName
 
 type CommandItemMenuProps = Pick<MenuItemProps,
-  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'tag' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
+  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'readingMode' | 'tag' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
 export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item> & CommandItemMenuProps & {
   /** 尾端快捷鍵提示(`⌘K`);跟 DropdownMenuItem 的 `shortcut` 同名同樣式(text-caption + tracking-shortcut + fg-muted)。 */
   shortcut?: React.ReactNode
@@ -653,7 +654,7 @@ export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrim
 const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   CommandItemProps
->(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, tag, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
+>(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, readingMode, tag, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   const cursorByKeyboard = useCursorMover() === 'keyboard'
@@ -721,6 +722,7 @@ const CommandItem = React.forwardRef<
           avatar={avatar}
           startContent={startContent}
           description={description}
+          readingMode={readingMode}
           tag={tag}
           endContent={end}
           selected={selected}

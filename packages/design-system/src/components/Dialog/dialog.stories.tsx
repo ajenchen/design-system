@@ -12,7 +12,7 @@ import { Field, FieldLabel, FieldDescription, FieldError, useFormValidation } fr
 import { Input } from '@/design-system/components/Input/input'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
+import { ItemAvatar, ItemContent, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
@@ -70,7 +70,7 @@ function NotificationSettings() {
 /**
  * 成員列 demo 共用 data + row —「長內容」與「主體放清單」大 item 共用同一 anatomy,
  * 避免兩份重複 markup(EXAMPLE_REDUNDANT 收斂,2026-06-11)。
- * - item-anatomy Family 2 reading:[prefix Avatar 40] [content: title + description(--item-gap-label-desc-scanning gap)]
+ * - item-anatomy Family 2 快速找:[ItemAvatar 查表 32] [ItemContent scanning:名字 medium + 說明 12px];上下 = ROW_TEXT_PADDING.scanning
  * - list-as-region canonical:item 自帶 `px-loose` → 前緣對齊 header 標題;成員列不可點 → 無 hover 底色
  *   (overlay-surface.spec.md「底色有無不是 List-as-region 的判定條件」;hover 只給「再點會發生什麼」有答案的列)
  * - Person avatar canonical:hover 必出現 ProfileCard(DS-wide rule,見 avatar.spec.md)
@@ -124,15 +124,17 @@ function MemberRow({ member, index }: { member: (typeof MEMBERS)[number]; index:
   return (
     // 成員列不能被點(listitem、無 onClick)→ 不給 hover 底色:hover 回饋要誠實回答「再點會發生什麼」
     // (item-anatomy.spec.md「選中 × 互動疊加」表;overlay-surface.spec.md「不適用」那條:成員名單這種展示列,走 Family 2 手組)
+    // 成員名單 = 快速找(說明是職稱 | ID | 員工編號這類辨認用的短資料):上下 = 快速找那一排的共用寫法、頭像查表 32、名字 medium
+    // (item-anatomy.spec.md「兩種閱讀模式」「列的上下留白」「Avatar 尺寸選擇」);左右 = 清單列自帶 loose(overlay-surface.spec.md「List-as-region in overlay body」)
     <div
       role="listitem"
-      // @layout-space-magic-ok: 頭像 ↔ 姓名 12px = 大頭像列表的 prefix ↔ content(item-anatomy.spec.md:1132);列上下 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
-      className="flex items-center gap-3 py-2 px-[var(--layout-space-loose)]"
+      // @layout-space-magic-ok: 頭像 ↔ 姓名 12px = 頁面列表的頭像到文字(item-anatomy.spec.md「消費元件預設」頁面列表 gap-3)
+      className={`flex items-start gap-3 px-[var(--layout-space-loose)] ${ROW_TEXT_PADDING.scanning.md}`}
     >
       {/* 名片走全 DS 同一支建構器(buildPersonProfileCard,經 stories-helpers/scene/person-card.tsx):副標 = 列上的「職稱｜ID｜員工編號」,
           預設欄位 ID / 員工編號與副標同值;傳訊息 / 語音通話 / 查看更多接 demoPersonActions(2026-10-28 前接空函式,點了沒反應) */}
-      <Avatar
-        size={40}
+      <ItemAvatar
+        mode="block"
         src={avatarSrc}
         alt={member.name}
         hoverCard={samplePersonCard({
@@ -145,12 +147,13 @@ function MemberRow({ member, index }: { member: (typeof MEMBERS)[number]; index:
           statusMessage: presence.message,
         })}
       />
-      <div className="flex flex-col min-w-0 flex-1">
-        <span className="text-body font-medium truncate">{member.name}</span>
-        <span className="mt-[var(--item-gap-label-desc-scanning)] text-caption text-fg-secondary truncate">
-          {role}｜{member.empId}｜{member.empNum}
-        </span>
-      </div>
+      <ItemContent
+        mode="scanning"
+        className="flex-1"
+        label={member.name}
+        labelClassName="font-medium"
+        description={`${role}｜${member.empId}｜${member.empNum}`}
+      />
     </div>
   )
 }

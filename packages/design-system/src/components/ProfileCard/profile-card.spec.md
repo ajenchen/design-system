@@ -200,5 +200,6 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 - `avatar.spec.md`
 - `description-list.spec.md`
 - `hover-card.spec.md`
+- `item-anatomy.spec.md`
 - `people-picker.spec.md`
 - `tag.spec.md`

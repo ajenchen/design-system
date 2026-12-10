@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
 import { useFieldContext, useResolvedFieldMode, useResolvedFieldDisabled, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { SelectionItem, selectionItemStyles, selectionGroupLayoutClass } from "@/design-system/components/SelectionControl/selection-item"
+import type { RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { fieldWrapperStyles, fieldDisplayTextClass } from "@/design-system/components/Field/field-wrapper"
@@ -308,6 +309,11 @@ export interface RadioGroupItemProps
   /** 可選左側 avatar(label 前)— 同上 */
   avatar?: AvatarData
   /**
+   * 說明那一行的字(item-anatomy.spec.md「兩種閱讀模式」;轉發 SelectionItem):預設 `"reading"` 閱讀 —— 說明是要讀完的句子;
+   * 說明是辨認用的短資料(挑人時的信箱、職稱)傳 `"scanning"` 快速找。
+   */
+  readingMode?: RowTextKind
+  /**
    * readonly 模式：鎖定互動但維持 checked/unchecked 視覺正確。
    * 通常整個 RadioGroup 一起設 readonly（由 parent RadioGroup 的 disabled
    * 或 readonly 行為決定），個別 item 也可設。
@@ -328,6 +334,7 @@ const RadioGroupItem = React.forwardRef<
       label,
       icon,
       avatar,
+      readingMode,
       description,
       readOnly = false,
       disabled,
@@ -409,6 +416,7 @@ const RadioGroupItem = React.forwardRef<
         description={description}
         icon={icon}
         avatar={avatar}
+        readingMode={readingMode}
         htmlFor={inputId}
         disabled={resolvedDisabled}
         size={sizeKey}

@@ -9,6 +9,7 @@ import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import {
   RowSizeProvider,
+  RowAvatarScope,
   useRowSize,
   ICON_SIZE,
   type RowSize,
@@ -322,10 +323,13 @@ const DropdownMenuContent = React.forwardRef<
     >
       <RowSizeProvider value={size}>
         {/* body 恆在 flex-1 ScrollArea 內:超過 clamped 高度即跨-OS 一致捲動(不吃寬度);
-            短選單 flex-1 貼內容不塌(同 HoverCard/Popover/DataTable panel 已驗)。py-2 在內層,整 padded 區可捲。 */}
-        <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-          <div className="py-2">{children}</div>
-        </ScrollArea>
+            短選單 flex-1 貼內容不塌(同 HoverCard/Popover/DataTable panel 已驗)。py-2 在內層,整 padded 區可捲。
+            RowAvatarScope:同一份選單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」)。 */}
+        <RowAvatarScope>
+          <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
+            <div className="py-2">{children}</div>
+          </ScrollArea>
+        </RowAvatarScope>
       </RowSizeProvider>
     </DropdownMenuPrimitive.Content>
   </DropdownMenuPrimitive.Portal>
@@ -383,9 +387,11 @@ const DropdownMenuSubContent = React.forwardRef<
       onEscapeKeyDown={subKeyboard.onEscapeKeyDown}
     >
       <RowSizeProvider value={size}>
-        <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-          <div className="py-2">{children}</div>
-        </ScrollArea>
+        <RowAvatarScope>{/* 子選單是另一份清單,頭像大小自己算 */}
+          <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
+            <div className="py-2">{children}</div>
+          </ScrollArea>
+        </RowAvatarScope>
       </RowSizeProvider>
     </DropdownMenuPrimitive.SubContent>
   )
@@ -423,7 +429,9 @@ function buildEndContent(
 // 2026-07-10 為類型徽章開的 MenuItem `startContent` 公開入口一個都用不到)。
 // startIcon / avatar / startContent 三選一(menu-item.spec.md「❌ startIcon / avatar / startContent 三者不可同時使用」);
 // startContent 節點尺寸 = ICON_SIZE[size],類型方塊每種 size 的規格待 C5 定案。
+// 說明那一行的字(快速找 / 閱讀)同樣取自 MenuItem;有 `description` 的三種 item 收(item-anatomy.spec.md「兩種閱讀模式」)。
 type DropdownMenuPrefixProps = Pick<MenuItemProps, 'startIcon' | 'startIconClassName' | 'startContent'>
+type DropdownMenuReadingModeProps = Pick<MenuItemProps, 'readingMode'>
 
 // ── 停用原因(待辦 BL-003;規則 dropdown-menu.spec.md「停用項的原因」,出處 tooltip.spec.md「觸發點是停用的控件」)──
 // 接法(不交給 Radix 的 disabled、擋選取、側邊 Tooltip、隱藏原因給 aria-describedby、滑過帶來的聚焦算滑過)與出處住 dropdown-menu-disabled-reason.tsx;
@@ -439,7 +447,7 @@ interface DisabledReasonProps {
 // ── Item ──
 interface DropdownMenuItemProps
   extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item>, 'children'>,
-    DropdownMenuPrefixProps,
+    DropdownMenuPrefixProps, DropdownMenuReadingModeProps,
     DisabledReasonProps {
   children: React.ReactNode
   /** 左側頭像資料（AvatarData），與 startIcon / startContent 互斥 */
@@ -461,7 +469,7 @@ interface DropdownMenuItemProps
 const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   DropdownMenuItemProps
->(({ className, children, startIcon, startIconClassName, startContent, avatar, description, tag, badge, endIcon, shortcut, selected, disabled, disabledReason, ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, tag, badge, endIcon, shortcut, selected, disabled, disabledReason, ...props }, ref) => {
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const size = useRowSize()
@@ -499,7 +507,7 @@ const DropdownMenuItem = React.forwardRef<
         startIconClassName={startIconClassName}
         startContent={startContent}
         avatar={avatar}
-        description={description}
+        description={description} readingMode={readingMode}
         tag={tag}
         endContent={endContent}
         disabled={disabled}
@@ -588,7 +596,7 @@ DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayNam
 // https://github.com/microsoft/fluentui/blob/b9b6302a1b00e739e18c799cd1e74a62cd2a7ea7/packages/react-components/react-menu/library/src/components/MenuItemSwitch/useMenuItemSwitch.tsx#L44
 type DropdownMenuCheckboxItemProps =
   Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.CheckboxItem>, 'children' | 'checked'> &
-  DropdownMenuPrefixProps & DisabledReasonProps & {
+  DropdownMenuPrefixProps & DropdownMenuReadingModeProps & DisabledReasonProps & {
     children: React.ReactNode
     /** 次要說明文字 */
     description?: React.ReactNode
@@ -611,7 +619,7 @@ type DropdownMenuCheckboxItemProps =
 const DropdownMenuCheckboxItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
   DropdownMenuCheckboxItemProps
->(({ className, children, startIcon, startIconClassName, startContent, description, checked, checkboxColor, disabled, disabledReason, indicator = 'checkbox', ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, description, readingMode, checked, checkboxColor, disabled, disabledReason, indicator = 'checkbox', ...props }, ref) => {
   const size = useRowSize()
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const reasonId = React.useId()
@@ -640,7 +648,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
         startIcon={startIcon}
         startIconClassName={startIconClassName}
         startContent={startContent}
-        description={description}
+        description={description} readingMode={readingMode}
         disabled={disabled}
         role="presentation"
         className="!bg-transparent hover:!bg-transparent pointer-events-none"
@@ -700,7 +708,7 @@ interface DropdownMenuRadioItemProps
   // CheckboxItem — menu item 必有 label,children 為 required 非 Radix optional。RadioItem 恆渲染
   // 固定 <MenuItem>{children}</MenuItem>,children 是合法 label(非 lie),此為 required 化一致性修。
   extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioItem>, 'children'>,
-    DropdownMenuPrefixProps,
+    DropdownMenuPrefixProps, DropdownMenuReadingModeProps,
     DisabledReasonProps {
   children: React.ReactNode
   /** 次要說明文字 */
@@ -710,7 +718,7 @@ interface DropdownMenuRadioItemProps
 const DropdownMenuRadioItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.RadioItem>,
   DropdownMenuRadioItemProps
->(({ className, children, startIcon, startIconClassName, startContent, description, disabled, disabledReason, ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, description, readingMode, disabled, disabledReason, ...props }, ref) => {
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const size = useRowSize()
@@ -737,7 +745,7 @@ const DropdownMenuRadioItem = React.forwardRef<
         startIcon={startIcon}
         startIconClassName={startIconClassName}
         startContent={startContent}
-        description={description}
+        description={description} readingMode={readingMode}
         disabled={disabled}
         role="presentation"
         className="!bg-transparent hover:!bg-transparent pointer-events-none"

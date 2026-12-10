@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Avatar/avatar.spec.md#兩種模式 「**外框 = 可見圓（`size` 為 `number` 時的硬契約）**：Avatar 最外層節點的寬高必須等於 `size` 指定的可見尺寸，不得被父容器沿交叉軸拉伸」 sha:20b85a20b4e3
+// @implements packages/design-system/src/components/Avatar/avatar.spec.md#兩種模式 「**外框 = 可見圓（`size` 為 `number` 時的硬契約）**：Avatar 最外層節點的寬高必須等於 `size` 指定的可見尺寸，不得被父容器沿交叉軸拉伸」 sha:2f3c87fed0ba
+// @implements-reviewed 2026-12-10: 「兩種模式」fill 那一列的使用時機由「如 MenuItem 的 prefix slot」改成「列的前綴用 `<ItemAvatar>`」(漂移包 7 M-18);本檔引用的「外框 = 可見圓」那一句一字未改,判定不用改
 /**
  * @gate-contract
  *   保證: 每個當 hover card 觸發點的 Avatar,最外層的框等於看得見的那個圓;而且覆蓋清單(scripts/avatar-anchor-box-inventory.json,

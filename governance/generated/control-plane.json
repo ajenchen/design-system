@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:9f05263e1bf4f2d327a56de567df7d32b342526a74bb879085096002a4668c1d",
+      "hash": "sha256:c1e0d85a557a3c469a179b83554528fe20c99886074f9a41fadf464d8acd70f5",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:87c9a49e2c5cef9c0665da3388de7548a02d5a08227b9210ab49d03e92d2bb31",
+      "hash": "sha256:4ab65561ba99b6bfdb3bbbb459c3f52bb2d2a444687dd8d16e8ddc46fc908697",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -727,12 +727,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ec3f8bb12bb4e822b063fc99e1b2151e883e3c28bf6821180f41fbc7c94ca4c5",
+      "hash": "sha256:d08ce9a1944ef8b66d4391edc014432745c3526af2f3583e052d81bf21c45a53",
       "id": "design-system-utility-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.json",
-      "size": 31304,
+      "size": 31350,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 957,
-      "hash": "sha256:71853d0884eb33f80c52d6bec01228ed8871b123a1b098e28e53a24d188e91ce",
+      "hash": "sha256:499086f94c7c774b0bd833a37a43773a09872663b52b2b538336343e77afcecf",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

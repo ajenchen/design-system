@@ -4,7 +4,9 @@
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:bd9c83c0fb5b
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:bd9c83c0fb5b
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:d3516bb0343e
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:ce66387a4c2d
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:49deab816f04
+ * @implements-reviewed 2026-12-10: 這一段底下的「Avatar 尺寸選擇」改成六格表(「大頭像・閱讀」36 / 40 / 44,依字的種類查)、加「同一份選單 / 名單只用一種頭像」;本檔引用的「label + gap + description 文字塊的垂直中心」一字未改,大頭像照舊對文字塊中線、列尾跟著它,判定不用改
+ * @implements-reviewed 2026-12-10: 同一段再改(核對必修 6 / 11):「列裡怎麼放頭像和圖示」改白話、`ItemAvatar size` 改成換一欄查表(`size="lg"`);對齊仍是「label + gap + description 文字塊的垂直中心」,判定不用改
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」 sha:a48e4a6a0b2b
  * @implements-reviewed 2026-12-08: BL-352 只把「24px 閾值對齊規則」裡「popover 預設貼齊 trigger 左緣」那句的指標改指 tokens/elevation/elevation.spec.md「擺放」第 2 條(選單不比欄位寬時貼齊左緣,意思不變);suffix 對齊第一行的規則一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-09: 同段兩處字面照實作改正(公式表 `desc-font-size*1.3` → desc_1lh = 說明一行的行高;ItemAvatar mode="block" 包 `<ItemPrefix align="block">` 的說明與範例),協調者決定、意思不變;前綴段量的仍是「label + gap + description 文字塊的垂直中心」,suffix 段一字未改,判定不用改
@@ -664,8 +666,8 @@ async function runHorizontal(page, sv, sabotage) {
 const PREFIX_THRESHOLD_PX = 24 // > 24 且有說明才對齊文字塊;≤ 24 或沒有說明 → 第一行
 const P_TOL = 1
 const P_TARGETS = [
-  // user 截圖的那一則:產品以 slot 零件組的閱讀式列(ItemAvatar mode="block" 32 + ItemContent 名字 + 職稱 · email)
-  // 2026-12-09 起這份清單住在分享對話框裡(「列尾移除後的焦點」按了才開)→ 量 test-only 的開啟狀態;對話框渲染在 #storybook-root 外,scope 指它
+  // user 截圖的那一則:產品以 slot 零件組的列(2026-12-10 起快速找:ItemAvatar mode="block" 查表 32 + ItemContent 名字 + 職稱 · email)
+  // 2026-12-09 起這份清單住在分享對話框裡(「分享名單:角色選擇器與移除確認」按了才開;2026-12-10 前叫「列尾移除後的焦點」)→ 量 test-only 的開啟狀態;對話框渲染在 #storybook-root 外,scope 指它
   { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', min: { block: 4 }, scope: '[role="dialog"]', waitFor: ['[role="dialog"] [data-avatar-size]'] },
   // 聊天列表(名字後面 / 行尾把名字那一行與說明那一行各包成橫排,頭像仍對兩行的中間)
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { block: 4 }, waitFor: ['[data-avatar-size]'] },
@@ -816,9 +818,11 @@ const S_TOL = 1
 const S_EDGE_TOL = 0.5
 const S_LABEL_GAP = 8 // 名字後面與名字的間距 = 那一行的 gap-2
 const S_TARGETS = [
-  // 分享對話框裡已加入的人(test-only 開啟狀態):名字後面「外部」+ 列尾 ×;四列大頭像,一列說明兩行
-  { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', scope: '[role="dialog"]', min: { 'label-end': 1, 'row-end': 4 }, minTwoLine: 1, waitFor: ['[role="dialog"] [data-item-slot]'] },
-  // 「列後面的三個位置」:聊天列表(名字後面「外部」、第一行行尾時間、第二行行尾未讀數;沒有列尾)+ 成員名單(名字後面「外部」+ 列尾 ×,一列說明兩行以上)
+  // 分享對話框裡已加入的人(test-only 開啟狀態):名字後面「外部」+ 列尾的角色選擇器;四列大頭像。
+  // 2026-12-10(listrows)起說明改成辨認用的短資料(快速找),對話框夠寬、不換行 → 不再要求「說明兩行」的列;
+  // 那一格(分得出「跟前綴」與「整列置中」)由下一則「列後面的三個位置」成員名單那一段守(窄面板裡外部協作者的說明換成兩行)
+  { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', scope: '[role="dialog"]', min: { 'label-end': 1, 'row-end': 4 }, waitFor: ['[role="dialog"] [data-item-slot]'] },
+  // 「列後面的三個位置」:聊天列表(名字後面「外部」、第一行行尾時間、第二行行尾未讀數;沒有列尾)+ 成員名單(名字後面「外部」+ 列尾 ×,外部協作者那一列說明在 360 寬的面板裡換成兩行)
   // + 通知列表(大頭像 + 說明的列又有時間又有操作:時間與「更多」都在第一行行尾,沒有列尾 —— 規格「這樣東西放哪」第 1 題;三列 × 兩樣 = 6)
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'label-end': 2, 'label-line-end': 10, 'description-line-end': 2, 'row-end': 4 }, minTwoLine: 1, injectRowEnd: true, waitFor: ['[data-item-slot]'] },
   // MenuItem 大頭像 + 說明(test-only):只有 tag(第一行行尾)/ 只有箭頭(列尾,跟頭像那條線)/ tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,沒有列尾 —— 第 1 題)

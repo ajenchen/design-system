@@ -1,5 +1,5 @@
 <!-- @benchmark-cited: D5 retrofit 2026-05-18 — body claims marked per-claim @benchmark-unverified inline(M22(d) 顯式撤回;本檔 frontmatter 無 benchmark list,來源 URL 未補)。 -->
-<!-- @size-budget-allow: 2026-12-10 合回 rowrules(BL-368「列後面的東西:三個位置」、空狀態判準、列尾移除要不要先確認)後手寫量 1285 行,超過 item-anatomy 例外上限 1200;拆檔要連動其他規格的段名指標、閘的 @implements 錨點與待辦的落地處,另開待辦 BL-373,拆出或精簡回到上限內後拿掉本行。 -->
+<!-- @size-budget-allow: 2026-12-10 合回 rowrules(BL-368「列後面的東西:三個位置」、空狀態判準、列尾移除要不要先確認)後手寫量 1285 行,同日清單列一包(BL-372:列的上下留白、可以調的地方、名字粗細、頭像六格表)後 1340 行,超過 item-anatomy 例外上限 1200;拆檔要連動其他規格的段名指標、閘的 @implements 錨點與待辦的落地處,另開待辦 BL-373,拆出或精簡回到上限內後拿掉本行。 -->
 # Item Anatomy 設計原則(Family 1 + Family 2 row 結構 SSOT)
 
 > **Super-foundational SSOT rationale**(2026-04-24 approved,cap 1200 例外):
@@ -10,7 +10,7 @@
 本 spec 是 design system **row anatomy(Family 1 + Family 2)的深度 SSOT**——包含:
 
 - **Family 1: Menu item anatomy**(scanning mode,menu 容器內緊湊單列)深度規格
-- **Family 2: List item anatomy**(reading mode,頁面上閱讀式單列)深度規格
+- **Family 2: List item anatomy**(頁面、對話框裡的單列;字是快速找或閱讀看說明那一行)深度規格
 - **runtime primitive**:`<MenuItem>`(canonical F1 wrapper in `components/Menu/`)+ slot components `<ItemPrefix>` / `<ItemIcon>` / `<ItemAvatar>` / `<ItemLabel>` / `<ItemInlineAction>` / `<ItemSuffix>` + `RowSizeProvider` / `useRowSize` context(實作於 `item-anatomy.tsx`)
 - F1 + F2 共用結構骨架:`[prefix] [content] [suffix]` + `items-start` + `h-[1lh]` wrapper + 24px 閾值 / card header 規則
 
@@ -27,7 +27,7 @@
 
 **用途**：Menu 容器內的掃視單列。使用者眼睛快速移動、選項密集、tight density。
 
-**結構**：`[small icon/avatar 16-20px] [content: label 單行 + desc 選用] [small suffix action/chevron]`，leading-compact，字體偏小。
+**結構**：`[icon / avatar] [content: label 單行 + desc 選用] [small suffix action/chevron]`，leading-compact，字體偏小。icon 尺寸 = `ICON_SIZE`、頭像尺寸 = 下方「Avatar 尺寸選擇」(本檔唯一住處)。
 
 **消費者**：
 
@@ -51,13 +51,13 @@
 
 ---
 
-## Family 2: List item layout（reading mode，SSOT）
+## Family 2: List item layout（頁面上的列，SSOT）
 
-**用途**：頁面上的閱讀式單列。使用者讀取內容、需要 description 多行、looser density。
+**用途**：頁面、對話框、面板裡的單列(成員名單、對話列表、通知、設定列、表單選項)。字是快速找還是閱讀看說明那一行(下方「兩種閱讀模式」),不看放在哪裡。
 
-**結構**：`[icon/avatar 16-20px(`ICON_SIZE` sm/md=16, lg=20)] [content: label + multi-line description OK] [suffix action/button/counter]`，reading typography（default leading 1.5）。
+**結構**：`[icon / avatar] [content: label + description(可多行)] [suffix action/button/counter]`。icon 尺寸 = `ICON_SIZE`(sm / md 16、lg 20)、頭像尺寸 = 下方「Avatar 尺寸選擇」。
 
-> Family 2 與 Family 1 的 icon **px 值相同**（皆走 `item-anatomy.tsx` 的 `ICON_SIZE = {sm:16, md:16, lg:20}`;2026-06-15 更正前的寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段）;兩 family 的差別在 **typography 行高 + density**（reading 1.5 / scanning 1.3）+ description 多行能力,**不在 icon px**。
+> Family 2 與 Family 1 的 icon / 頭像尺寸是同一份(icon `ICON_SIZE`、頭像「Avatar 尺寸選擇」;2026-06-15 更正前的寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段);兩 family 的差別在放的地方(選單 / 頁面)與 description 多行能力,**不在尺寸**。
 
 **消費者**：
 
@@ -87,7 +87,7 @@
 | **Ant Design** | `List.Item` + `List.Item.Meta` | avatar / title / description / actions |
 | **GitHub Primer** | `ActionList.Item`(+ `LeadingVisual` / `TrailingVisual` / `Description`) | leadingVisual / trailingVisual / description |
 
-**共識**:每家 DS 都 ship list item primitive + slot API,禁止 consumer 自刻 — 自刻 = 跨產品視覺語言斷裂。本 DS 的閱讀式列(Family 2)由公開的 slot 零件 + 本檔推導規則提供(下方「判斷流程」),照這些組出來的列不算自刻。
+**共識**:每家 DS 都 ship list item primitive + slot API,禁止 consumer 自刻 — 自刻 = 跨產品視覺語言斷裂。本 DS 的頁面上的列(Family 2)由公開的 slot 零件 + 本檔推導規則提供(下方「判斷流程」),照這些組出來的列不算自刻。
 
 ### 判斷流程(content 類型 → primitive 選擇)
 
@@ -99,8 +99,8 @@
 │   ├─ 緊湊掃視(menu 容器 / cmd palette / dropdown)?
 │   │   → <MenuItem>(Family 1 scanning,SSOT) + slot components
 │   │
-│   ├─ 閱讀式(頁面上、overlay body 內、avatar+title+desc)?
-│   │   → Family 2(reading)— 不另做單一 <ListItem> 元件(成員清單、通訊錄也一樣),用 slot
+│   ├─ 頁面上、overlay body 內(avatar+title+desc;字照「兩種閱讀模式」選快速找或閱讀)?
+│   │   → Family 2 — 不另做單一 <ListItem> 元件(成員清單、通訊錄也一樣),用 slot
 │   │     components(<ItemIcon> / <ItemAvatar> / <ItemLabel> / <ItemSuffix> / <ItemInlineAction>)
 │   │     照 Family 2 結構 + tokens 組;整列可點時照下方「整列可點時,誰當那顆控件」推;或直接消費既有
 │   │     Family 2 consumer(FileItem rich / SelectionItem / Notice 的 anatomy)。user 2026-11-26 第五輪決策卡
@@ -695,53 +695,53 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 
 ### Avatar 尺寸選擇
 
-**用於 prefix slot**。Avatar 尺寸是 **consumer 依視覺重量意圖決定**的——有兩組預設可選,對齊模式跟著 size 走,**不跟著 description 的有無走**(scope:裸 `<ItemAvatar>` 組合;經 `MenuItem avatar`(AvatarData)高階 API 時由 MenuItem 自動依 description 有無選 inline/block 尺寸——AvatarData 無 size 欄位,見 `menu-item.spec.md`「startIcon vs avatar」;DataTable 格子的 `DataTableCellContent avatar` + `description` 同樣不給 size,改跟整張表的對齊選(置中 block、靠上 inline),見 `../../components/DataTable/data-table.spec.md`「十一之一」)。
+**用於 prefix slot;頭像尺寸只寫在這一節**(icon 尺寸 = `item-anatomy.tsx` 的 `ICON_SIZE`;其他規格只放指向)。
 
-**兩組預設尺寸**(依 row size):
+**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**,大小看字的種類(上方「兩種閱讀模式」)× 列尺寸查下表;沒有說明 → **小頭像**,對齊第一行。`<ItemAvatar mode="block">` 自動查(讀同一列 `<ItemContent>` 的 `mode`),消費者要換大小用 `size` 換一欄查表(`size="lg"` = 照 lg 那一欄;下方「可以調的地方」)。
 
-| 預設組 | sm | md | lg | 視覺重量 | 典型用途 |
-|---|---|---|---|---|---|
-| **`AVATAR_SIZE.inline`** | 20 | 24 | 24 | 輕 | 扁平 row、footer user、單行選項、**小 avatar + 短 desc** |
-| **`AVATAR_SIZE.block`** | 32 | 32 | 40 | 重 | 人物卡、顯著身份辨識、avatar 是 item 的主體 |
-
-**對齊模式由 size 決定**(24px 閾值):
-
-| Avatar size | 有無 description | 對齊容器 | 說明 |
+| | sm | md | lg |
 |---|---|---|---|
-| ≤ 24 | 無 | `h-[1lh]` inline | 單行,對齊第一行 label |
-| **≤ 24** | **有** | **`h-[1lh]` inline** | **小 avatar 視覺輕,仍對齊第一行**——不強迫跨越兩行 |
-| > 24 | 無 | `h-[1lh]` inline | 大 avatar 但無 desc,仍對齊第一行(block 沒意義) |
-| > 24 | 有 | `h-[block calc]` block | 大 avatar 視覺重,平衡 label + desc 整個文字塊 |
+| 小頭像(`AVATAR_SIZE.inline`;沒有說明) | 20 | 24 | 24 |
+| 大頭像・快速找(`AVATAR_SIZE.block`) | 32 | 32 | 40 |
+| 大頭像・閱讀(`AVATAR_SIZE.blockReading`) | 36 | 40 | 44 |
 
-**關鍵**:consumer 可以自由選擇「小 avatar + description」——那是完全合法的組合,此時 avatar inline 對齊第一行 label,description 從第二行自然往下。沒有「有 desc 就必須用 block 尺寸」的規則。此自由度屬裸 `<ItemAvatar>` 組合;MenuItem 的 AvatarData API 不暴露此選擇(自動推導,見上 scope 註)。
+**大頭像怎麼來的**(兩條都要符合,取最大的 4 的倍數):① 不超過名字 + 說明兩行的行高加總(字高加總不一定等於字看起來的高度,所以往小取);② 標準密度下,上下兩列的頭像相隔 > 12(= 頭像到文字的距離:頭像之間比頭像到自己的字還近,就看不出哪個頭像配哪段字)。
 
-**Helper 程式化封裝 + review 防線**(scope:**row context only** — Sidebar / SelectMenu / TreeView / Combobox / Menu 等 row primitive 子樹內):consumer **必須**用 `<ItemAvatar>` / `<ItemIcon>` helper 元件(helper 自動查 `RowSizeContext` 對表 = 程式化封裝),**禁止** `import { AVATAR_SIZE }` 手動查表,更**禁止**硬寫 `<Avatar size={N} />`(兩條禁令現無機械 hook 閘,靠 review 防線把關)。
+| | 兩行字高 | 列高(標準密度) | ① ≤ | ② < 列高 − 12 | 取 |
+|---|---|---|---|---|---|
+| 快速找 sm / md | 35.8 | 45.6 / 49.6 | 35.8 | 33.6 / 37.6 | 32 / 32 |
+| 快速找 lg | 41 | 56.2 | 41 | 44.2 | 40 |
+| 閱讀 sm / md | 44 | 51 / 55 | 44 | 39 / 43 | 36 / 40 |
+| 閱讀 lg | 47 | 59 | 47 | 47 | 44 |
 
-**Scope 例外:Chrome header 不是 row context**(per `header-canonical.spec.md` 4.5):chrome header 有自己的 spec-level avatar canonical = 24px(density-fixed / row-size-fixed),用 raw `<Avatar size={24}>` + `--chrome-header-avatar-size` CSS token。Chrome header avatar 不參與 row anatomy 對齊機制(無 sm/md/lg row size lookup 需求)。詳 `header-canonical.spec.md` 4.5「Chrome header avatar SSOT」段。
+兩行字高 = 名字一行 + 2 + 說明一行(字級與行高見「兩種閱讀模式」);列高 = 欄位高(sm 28 / md 32 / lg 36)+ 2 + 說明一行(下方「列的上下留白」的公式)。機械:`scripts/token-twin-invariant.mjs` 從字級、間距、欄位高這幾組設定值重算這張表,跟 `AVATAR_SIZE` 對不上就紅。
+
+- **同一份選單 / 名單只用一種頭像**:任一列有說明 → 每一列都用大頭像(沒有說明的那幾列也是)—— 混著用,每一列文字的起點會左右錯開。DropdownMenu / Command 裡的 MenuItem 自動做到(`RowAvatarScope`;沒有說明的那幾列跟著頭像長高、名字對頭像中間);以零件自組的清單,每一列都寫 `mode="block"` —— 但沒有說明的那幾列,列高目前不會自動跟著頭像長高(只有 MenuItem 內建,下方「列的上下留白」),頭像會比列高。
+- **跟著 size 走的對齊**:> 24px 而且有說明 → 對齊「名字 + 說明」文字塊的中間(上方「24px 閾值對齊規則」);≤ 24px 或沒有說明 → 對齊第一行。消費者自己指定小頭像配說明也合法,那時頭像對齊第一行。
+- **哪些地方照這張表**:MenuItem 的 `avatar`(AvatarData 沒有 size 欄位,自動選;`menu-item.spec.md`「startIcon vs avatar」)、Checkbox / Radio 選項的 `avatar`(照 `readingMode`,預設閱讀那一列)、以零件自組的列(`<ItemAvatar>`)、DataTable 格子(`DataTableCellContent avatar`:大小頭像跟整張表的對齊走 —— 置中用大頭像(快速找那一列)、靠上用小頭像,不看有沒有說明,見 `../../components/DataTable/data-table.spec.md`「十一之一」)。
+- **出處**:user 2026-12-10(逐字)「第三題，我總覺得好像要一律往小的選，因為字高加總不一定等於字的視覺總高？你認為呢」→「可以照你建議」;「此外上面頭像尺寸的規則我覺得視覺上看起來可以接受，但是否有意想不到的副作用或是不一致？因為目前感覺頭像的規則偏複雜，你研究一下」;「建議不要混著用吧？？文字左邊起點對不起來不就會變得亂七八糟？」;「所以頭像規則就會變成根據右側內容會有一翻兩瞪眼的尺寸建議的意思？消費者仍然可以調整？若是的話，確保規則乾淨整齊且SSOT且有邏輯且合理且符合我們一致的設計語言就照你建議」。① ② 兩條與「取 4 的倍數」是 AI 擬的【AI 推導 2026-12-10,user 照建議】。2026-12-10 前是「consumer 依視覺重量意圖」在兩組預設裡自選、MenuItem 逐列判斷;快速找那一列的值不變(32 / 32 / 40),閱讀那一列是新的。
+
+**列裡怎麼放頭像和圖示**(Sidebar / SelectMenu / TreeView / Combobox / Menu 這些清單元件裡面,以及以零件自組的列):用 `<ItemAvatar>` / `<ItemIcon>`,**不要** `import { AVATAR_SIZE }` 自己查表,更不要硬寫 `<Avatar size={N} />`(現無機械閘,靠 review)。標頭列(chrome header)不是清單的列:頭像固定 24(`header-canonical.spec.md` 4.5「Chrome header avatar SSOT」)。
 
 ```tsx
 import { ItemAvatar, ItemContent, ItemIcon } from "@/design-system/patterns/element-anatomy/item-anatomy"
 
-// 案例 A:扁平 row,無 desc → ItemAvatar 預設 inline,自動查 AVATAR_SIZE.inline[rowSize]
+// 沒有說明 → 小頭像,對齊第一行
 <ItemAvatar alt="Alan" color="blue" />
+<ItemContent label="Alan Chen" />
 
-// 案例 B:avatar 是 item 主體(人物卡)→ mode="block",跨文字塊對齊
+// 有說明 → 大頭像;字的種類看 ItemContent 的 mode(這裡快速找 → 查表 32 / 32 / 40)
 <ItemAvatar mode="block" alt="Alan" color="blue" />
-<ItemContent label="Alan Chen" description="Design lead" />
-// ↑ 跨文字塊對齊靠後面這個有 description 的 <ItemContent>;自己寫 <span> 排兩行,頭像只會對齊第一行
+<ItemContent mode="scanning" label="Alan Chen" labelClassName="font-medium" description="設計主管 · alan@acme.com" />
 
-// 案例 C:icon prefix → ItemIcon 自動查 ICON_SIZE[rowSize]
+// 換一欄查表(可以調的地方:頭像):照 lg 那一欄,快速找 → 40
+<ItemAvatar mode="block" size="lg" alt="Alan" />
+
+// icon → ItemIcon 自動查 ICON_SIZE
 <ItemIcon icon={Folder} />
 ```
 
-`<ItemAvatar>` / `<ItemIcon>` 會:
-1. 從 `RowSizeContext` 讀取當前 row size(由 row primitive 例如 `SidebarProvider` / `SelectMenu` 內部 propagate)
-2. 查對應常數(`AVATAR_SIZE[mode][size]` / `ICON_SIZE[size]`)
-3. 自動包在 `ItemPrefix`(`h-[1lh] shrink-0 flex items-center`)wrapper 內;`<ItemAvatar mode="block">` 包的是 `<ItemPrefix align="block">`:同一列後面的 `<ItemContent>` 有 description 時,對齊容器改用上方公式的高度(對齊 label + gap + description 文字塊的垂直中心),沒有 description 仍是 `h-[1lh]`
-
-**Consumer 完全看不到 size 數字、看不到 AVATAR_SIZE 常數、看不到 ItemPrefix wrapper——不可能寫錯。**
-
-Canonical 對齊模式判斷:`MenuItem` 的 `isBlockAlign = avatarPx > 24 && !!description`——元件根據 24px 閾值**自動決定**對齊容器高度,不需要 consumer 額外指定 align prop。
+`<ItemAvatar>` 讀這一列的尺寸(清單元件會往下傳 `RowSizeContext`;沒有就是 md)、查上表,外面自動包一層 `ItemPrefix`(`mode="block"` 包 `<ItemPrefix align="block">`:同一列的 `<ItemContent>` 有說明時,這一層的高度改用上方公式,頭像才對齊文字塊中間)。消費者不用寫尺寸數字,也不用自己包外層。
 
 ### ❌ 為什麼不能硬寫 `size={24}`
 
@@ -962,14 +962,36 @@ Block 模式時 checkbox 不在 label 第一行——它跟 avatar 在同一高�
 
 ## 兩種閱讀模式
 
-| | 掃描模式 | 閱讀模式 |
+**判準只有一條:看說明那一行。** 說明是用來認出這一列的短資料(職稱、信箱、編號、檔案大小、到期日)→ **快速找**(`mode="scanning"`);說明是要讀完的句子(訊息預覽、通知內容、選項的解釋)→ **閱讀**(`mode="reading"`)。不看列放在哪裡、也不看是哪個元件 —— 選單、頁面、對話框都照這一條。自己帶字的元件只是給了預設:MenuItem(含 DropdownMenu / Command 的選項)預設快速找、Checkbox / Radio 的選項預設閱讀(各是那種列最常見的說明);**預設不符合這一列的說明時,自己指定**(這些元件的 `readingMode`)。以零件自組的列由 `<ItemContent mode>` 照這一條選。
+
+| | 快速找(掃描) | 閱讀 |
 |---|---|---|
-| **判斷標準** | 使用者快速掃描選擇 | 使用者停留閱讀 |
-| **場景** | 選單類浮層(下拉、指令面板,一掃而過) | 頁面 / 表單 / 對話框裡的展示列(仔細閱讀) |
-| **Label 行高** | `leading-compact` (1.3) | 預設 (1.5) |
-| **Description 字體** | 降一級（14→12px, 16→14px） | 最小 14px（14→14px, 16→14px） |
-| **Description 顏色** | `fg-secondary` | `fg-secondary` |
-| **Label ↔ Desc 間距** | 2px via `--item-gap-label-desc-<mode>[-lg]` token 4 變體(SSOT,見下)| 同左 |
+| **說明那一行** | 認出這一列用的短資料 | 要讀完的句子 |
+| **例** | 選單選項、成員名單(整頁或對話框都是)、檔案列、表格格子裡的人 | 對話列表、通知、設定列與表單選項的說明 |
+| **名字行高** | `leading-compact` (1.3) | 預設 (1.5) |
+| **說明字級** | 降一級(14→12、16→14) | 最小 14(14→14、16→14) |
+| **說明顏色** | `fg-secondary` | 同左 |
+| **名字 ↔ 說明** | 2px,`--item-gap-label-desc-<mode>[-lg]`(SSOT 見下) | 同左 |
+| **名字粗細** | 見下方「名字粗細」 | 同左 |
+
+- **現有用法回跑**(2026-12-10):MenuItem / DropdownMenuItem(說明一行短資料)= 快速找 ✓;FileItem(檔名 + 大小 / 狀態)= 快速找 ✓;DataTable 格子裡的人(名字 + 信箱)= 快速找 ✓;Checkbox / Radio / Switch(選項的解釋)= 閱讀 ✓;勾選列挑人、說明是「職稱 · 團隊」(`SelectionControl`「前綴頭像」)= 快速找 → 指定 `readingMode="scanning"` ✓;分享名單的角色選單只列角色名(檢視者 / 編輯者),權限的解釋句不放進選單 ✓;Notice / Alert / Toast(通知句)= 閱讀 ✓。卡片與面板的標頭(ProfileCard 名片標頭、詳情面板的標題 + 編號)不是清單裡的列,字級照各自的規格(例 `../../components/ProfileCard/profile-card.spec.md`),不套這一條。
+- **出處**:user 對成員名單(逐字)2026-12-09「然後這邊好像也不需要閱讀很久？可能就是快速找人？」、2026-12-10「再來是，成員清單，我目前沒有想到整頁式要用閱讀的情境，感覺都還是以快速查找為主？」;對「閱讀 / 快速找改單一判準」這一題 2026-12-09 回「要我決定的照你建議」。判準的句子(看說明那一行)是 AI 擬的【AI 推導 2026-12-09,user 照建議】;2026-12-10 前的版本另有一把「場景」的尺(選單 = 掃描、頁面 / 對話框 = 閱讀),跟這一條會打架(對話框裡的成員名單),已拿掉。
+
+### 名字粗細
+
+**一條:名單裡的名字 medium,其餘一般;同一份清單每一列一樣。** 【AI 解讀,待 user 在檢視頁確認;原話 16】
+
+| 列上的字 | 粗細 | 例 |
+|---|---|---|
+| 名單裡的名字:這一列代表的人、檔案、專案 | `font-medium`(`<ItemContent labelClassName="font-medium">`) | 成員名單、分享名單、對話列表與通知列表的人名 |
+| 設定列:不論列尾是開關、前往箭頭,還是整列點了進下一頁 | 一般 | 設定頁的「電子郵件通知 ›」「推送通知」+ 開關 |
+| 選項:選單選項;勾選 / 圓圈 / 開關後面的字(就算寫的是人名,也是一個選項) | 一般 | DropdownMenu / Command 的選項、Checkbox / Radio / Switch 的選項、勾選列挑人 |
+| FileItem 的檔名 | 一般(照舊;用 FileItem 做的檔案清單整份都是 FileItem,不會跟上面第一列混在同一份) | user 2026-12-09「File item 照舊不變」 |
+
+**同一份清單每一列都一樣**:不看那一列有沒有說明,也不看列尾是什麼。
+
+- **出處**:user 2026-12-10(逐字,問句)「選單之外的名字粗細感覺可以按照成員列表那樣？」。協調者 2026-12-10 的解讀:選單以外的名單(人 / 檔案 / 專案這類「名字」)名字一律 medium,同一份清單不論那一列有沒有說明都一樣;選單選項、表單選項(勾選 / 圓圈 / 開關後面的選項文字)一律一般。協調者 2026-12-10(規格核對再驗)再定:設定列不論列尾是開關、箭頭還是點進下一頁,一律算「選項」、一般 —— 前一版把「設定項目」算名字(medium)、開關後面的字算選項(一般),同一份設定清單會一粗一細,已拿掉。「勾選列挑人算選項」是實作者照這條往下分的【AI 推導 2026-12-10】。2026-12-10 更早的版本用「有沒有說明」「清單裡有沒有混表單選項」決定粗細,同樣會一粗一細,已拿掉。
+- **外部對照**(2026-12-10 讀,一手):選單外兩行列的名字加重 —— Shopify Polaris ResourceList 範例名字 `fontWeight="bold"`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/pages/examples/resource-list-default.tsx#L41-L43>)、GitHub Primer ActionList 有說明時名字 semibold(<https://github.com/primer/react/blob/b2b9b1cb1193958f790ea5bb6dfaf157ed77d6ac/packages/react/src/ActionList/ActionList.module.css#L649-L656>);不加重 —— Fluent Persona(<https://github.com/microsoft/fluentui/blob/c7502a4a5ce11e7c0c8b924f443b4fcdabf1c7b0/packages/react-components/react-persona/library/src/components/Persona/usePersonaStyles.styles.ts#L219-L222>)、Ant Design List 標題(<https://github.com/ant-design/ant-design/blob/46d76cf4dc7812cf032ed6cf095f91f1bd50e8ce/components/list/style/index.ts#L271-L275>)、Material Web list headline(<https://github.com/material-components/material-web/blob/96dc665cea8e0e03e888b10c2c7d12f9d972399e/tokens/versions/v0_192/_md-comp-list.scss#L112-L113>)。兩邊都有世界級做法(2 家加重、3 家不加),名字那一列照 user 的話。
 
 **SSOT 架構(2026-04-23;2026-05-31 起為 4 個 mode×size 變體)**:
 - **Token**:**4 變體**(皆 2px,定義於 `tokens/layoutSpace/layoutSpace.css`)——`--item-gap-label-desc-reading` / `--item-gap-label-desc-reading-lg` / `--item-gap-label-desc-scanning` / `--item-gap-label-desc-scanning-lg`(依 layout family reading/scanning × size 選)。bare `--item-gap-label-desc` 已不存在。
@@ -1022,7 +1044,7 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 - Hook `check_item_content_primitive.sh`(2026-04-23 加)已 retired(→ `packages/design-system/ds-canonical/hooks/retired/`,無現役 write-time 機械閘);硬寫 `mt-0.5` / `gap-0.5` 現靠 audit-time 掃描 + mindset #2(優先消費既有 token / primitive)把關
 - Consumer 刻意 hard-code 加 `// @item-gap-exempt: <reason>` 豁免 + rationale 在 spec(marker 現無 hook 消費者,保留作 review 註記)
 
-**兩種模式差在行高與說明字級(見上表)。** 掃描模式的 Description 降一級字體——label 是要辨識的目標，description 是補充，尺寸差有助快速區分。
+**兩種模式差在行高與說明字級(見上表)。** 快速找的說明降一級字級 —— 名字是要認的目標、說明是輔助,字級差讓眼睛先抓到名字。
 
 ---
 
@@ -1098,40 +1120,74 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 
 ---
 
+## 列的上下留白
+
+每一列自己的上下留白只看一件事:列和列之間有沒有分隔線、外面是不是已經留了白。選單、名單、表單選項、頁面列表都查這一張。
+
+| 情況 | 上下留白 | 例 |
+|---|---|---|
+| 列和列之間沒有分隔線(預設) | `(欄位高 − 第一行行高) / 2`:只有一行的列剛好跟同尺寸的欄位、按鈕一樣高;有說明時多出來的就是說明那一行 | 選單、成員名單、對話列表、表單選項 |
+| 列和列之間有分隔線(設定頁一條一條的列) | `--layout-space-tight`,最後一列下面不留(底由容器給) | 設定頁、檔案資訊 |
+| 這一列是某一塊的標頭,外層已經留了白 | 0 | 留言最上面那一列(頭像 + 名字 + 時間) |
+
+- **公式只住一處**:`../../components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`。程式裡用 `item-anatomy.tsx` 的 **`ROW_TEXT_PADDING[scanning 快速找 | reading 閱讀][sm | md | lg]`**:字級 + 上下留白一起給,以零件自組的列一律用它(MenuItem、SelectionItem 照自己的 `readingMode` 查同一張,都是它)。機械:`scripts/story-layer-drift-invariant.mjs` 的 (e) 列留白 —— DS 範例裡,列有頭像 / 名字零件(`ItemAvatar` / `ItemContent` / `ItemLabel`)又寫死上下留白就紅,`@layout-space-magic-ok` 不放行。列裡的大頭像比字高時(大頭像、沒有說明),列跟著頭像長高:同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`;目前只有 MenuItem 內建,以零件自組的列沒有)。
+- **有分隔線那一列** = `../../components/DescriptionList/description-list.spec.md`「Horizontal orientation(divided=true)」同一個做法;**最後一列不留、當標頭給 0** = `../../tokens/layoutSpace/layoutSpace.spec.md`「同一段距離只由一層給」。
+- **出處**:user 2026-12-10(逐字)「為何不直接套用 select menu item 的高度邏輯？」「這樣反而又不一致了吧？而且select menu item不是有一個運算公式嗎？拿第一行行高來算的公式？你直接拿算好的padding 來套用反而很奇怪吧？」;「此外在設定頁面很常會有一條一條的 item 用分隔線分隔，這種情況我就覺得item上下可以直接用 tight 當內距，這是消費者可以自訂義的範疇，對吧？」;「1.我聽不懂你具體要幹麻，但反正如果是需要靠分隔線才能比較清楚明確劃分的，就會讓 item 上下變成tight間距，此外，感覺 item anatomy也要可以有被消費者客製化的能力，例如把上下左有內距都拿掉拿來作為 comment 的 header 之類的，然後每個 comment 之間可能是 loose的間距，這些都是有可能發生的吧」;「所以之後 item 大部分都會長得跟選單內的item的高度邏輯很類似?若是的話，這次會如何ssot?」;「1.規格可以寫但範例不一定要有，其他沒意見」(第二、三列只寫規格,範例不另加)。2026-12-10 前頁面列表寫死 `py-3`(12)。
+
+### 可以調的地方
+
+消費者可以照情境改下面這幾樣;改的時候守右欄那一條。
+
+| 可以調的 | 預設 | 例 | 改的時候要守 |
+|---|---|---|---|
+| 上下 | 上一張表 | 留言標頭 0、設定頁有分隔線 `tight` | 同一份清單每一列一樣 |
+| 左右 | 選單 `--item-px`(12;容器設成 loose 時 16 / 24)、頁面列表 16、放在已經有左右留白的容器裡 0 | 對話框裡的成員名單 0 | 只由一方給:列有整列底色列自己帶,沒有就歸容器(`../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」) |
+| 頭像大小 | 「Avatar 尺寸選擇」那張表 | `<ItemAvatar size="lg">`(照 lg 那一欄查表;只換欄,不給任意直徑) | 同一份清單只用一種;頭像到文字不超過頭像左邊的留白 |
+| 頭像到文字 | 選單 8、頁面列表 12 | —— | 不超過頭像左邊的留白(列自己給的左內距;列給 0 時是容器給的那段)。理由見下方「頁面列表」那一列 |
+| 塊與塊之間 | 列貼列(0) | 一則則留言之間 `loose` | 照 `../../tokens/layoutSpace/layoutSpace.spec.md` 的親疏 |
+| 已定的例外 | FileItem 有框的大檔案列(rich、`surface=form`)四邊 12 | —— | 照 `../../components/FileItem/file-item.spec.md`「Padding」;user 2026-12-09「File item 照舊不變」 |
+
 ## 消費元件預設
 
-每個消費元件根據場景自訂間距，但結構和對齊規則不變：
+每個消費元件根據場景自訂間距，但結構和對齊規則不變(上下留白三種元件都查上方「列的上下留白」;能調的查「可以調的地方」)：
 
 ### MenuItem / DropdownMenuItem（浮層選單）
 
 | 屬性 | 值 | 原因 |
 |---|---|---|
-| padding-y | `calc((field-height - 1lh) / 2)` | 單行高度 = field-height，對齊 Button / Input |
+| padding-y | 「列的上下留白」沒有分隔線那一列(`ROW_TEXT_PADDING.scanning`) | 單行高度 = field-height，對齊 Button / Input |
 | padding-x | `var(--item-px, var(--field-px))`:裸選單 12;容器把 `--item-px` 設成 loose 時 16 / 寬鬆密度 24 | 見上方「Token: `--item-px`」 |
-| prefix ↔ content gap | 8px (`gap-2`) | 緊湊但可辨識 |
+| prefix ↔ content gap | 8px (`gap-2`) | 頭像 / 圖示到文字不超過頭像左邊的留白(12),見「頁面列表」那一列的理由 |
 | 右端後綴 ↔ 內容的最小距離 | **= 本列右內距**(同上一列 padding-x,裸選單 12) | 見上方「列的右端後綴與內容的最小距離」(2026-11-29;修前是整列共用的 gap-2 = 8) |
 | suffix 之間 | 8px (`gap-2`) | tag / badge / endIcon / 開關之間的間距(不變) |
 | suffix 子選單指示 gap | 4px (`gap-1`) | value / badge / ChevronRight 更緊湊(那一組內部,不變;整組與內容的距離同上「右端後綴」) |
-| 閱讀模式 | 掃描模式 | 浮層內一掃而過 |
+| 閱讀模式 | 快速找 | 選單的說明只寫一行短資料(「兩種閱讀模式」) |
+| 頭像 | 任一列有說明 → 整份選單大頭像(「Avatar 尺寸選擇」快速找那一列) | DropdownMenu / Command 內建 `RowAvatarScope` |
 
 ### SelectionItem（表單 Checkbox / Radio）
 
 | 屬性 | 值 | 原因 |
 |---|---|---|
-| padding-y | `calc((field-height - 1lh) / 2)` | 單行高度 = field-height，對齊同 size 的 Input |
+| padding-y | 「列的上下留白」沒有分隔線那一列(`ROW_TEXT_PADDING.reading`) | 單行高度 = field-height，對齊同 size 的 Input |
 | padding-x | 無（由外層容器決定） | 表單佈局各異 |
 | prefix ↔ content gap | 8px (`gap-2`) | 控件與 label 的標準間距 |
-| 閱讀模式 | 閱讀模式 | 表單內仔細閱讀 |
+| 閱讀模式 | 閱讀 | 說明是選項的解釋(要讀完的句子) |
+| 頭像 | 有說明 → 大頭像(「Avatar 尺寸選擇」閱讀那一列) | 同上 |
 
-### 頁面列表（閱讀式列，以 slot 零件組）
+### 頁面列表（以 slot 零件組）
 
 | 屬性 | 值 | 原因 |
 |---|---|---|
-| padding-y | 12px (`py-3`) | 頁面級列表的寬鬆行高——同表的閱讀模式（頁面內停留閱讀）與較大的 avatar / thumbnail 要對應的呼吸量（2026-09-24 撤回原文的「觸控友好」：本 DS 以滑鼠指標的精度為前提，尺寸不以觸控門檻推導，見 `ds-canonical/references/hit-area-canonical.md`）|
-| padding-x | 16px (`px-4`);**列沒有整列底色(不能點、滑過不變色)又放在已經有左右留白的容器裡(對話框主體、卡片)→ 0** | 頁面內容的標準水平間距。左右留白只由一方負責:列有整列底色時列自己帶、容器給 0;列沒有整列底色時歸容器、列給 0(同 `../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」;範例 `Patterns/Item Anatomy`「列尾移除後的焦點」的對話框成員清單) |
-| prefix ↔ content gap | 12px (`gap-3`) | 較寬鬆，適合較大的 avatar / thumbnail |
-| 閱讀模式 | 閱讀模式 | 頁面內停留閱讀 |
-| 列尾移除(產品自組清單:專案成員、收件人) | `ItemSuffix` 裡一顆 `<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="移除 {名字}">`,掛 `data-collection-remove`;**移除後焦點用 DS 的公開做法 `focusAfterCollectionRemoval`**(不要自己寫一份):在移除的事件處理裡、更新資料之前呼叫 `focusAfterCollectionRemoval(清單容器, { removed: event.currentTarget, fallback: 清單上方的新增欄位 })` → 下一列的 ×,沒有就上一列的 ×,清空回新增欄位;焦點不在清單裡不動;從列上 ⋯ 選單 / 確認框移除也在那一下呼叫;**按下去之前要不要先跳確認框 → 下方「列尾移除:要不要先確認」** | 列尾槽的按鈕選法與同列不混用見 `inline-action.spec.md`「Same-row consistency rule(防混用)」;從集合移除不套 `dismiss`(`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」);規則、參數與「列的 key 用資料 id」→ `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」(唯一住所;DataTable 的列是內建接力);範例 `Patterns/Item Anatomy`「列尾移除後的焦點」 |
+| padding-y | 「列的上下留白」那張表(沒有分隔線 → `ROW_TEXT_PADDING[快速找或閱讀][尺寸]`;有分隔線 → `tight`;當標頭 → 0) | 跟選單、表單選項同一條公式(2026-12-10 前寫死 `py-3`) |
+| padding-x | 16px (`px-4`);**列沒有整列底色(不能點、滑過不變色)又放在已經有左右留白的容器裡(對話框主體、卡片)→ 0** | 頁面內容的標準水平間距。左右留白只由一方負責:列有整列底色時列自己帶、容器給 0;列沒有整列底色時歸容器、列給 0(同 `../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」;範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」) |
+| prefix ↔ content gap | 12px (`gap-3`) | **頭像到文字不超過頭像左邊的留白**(列給 16;列給 0 時是容器的左右留白),預設比它小:頭像要看起來屬於自己那段字;等於也合法,大於就不行(頭像離自己的字比離邊還遠,看起來不像同一組) |
+| 閱讀模式 | 看說明那一行(「兩種閱讀模式」):成員名單 = 快速找;對話、通知、設定列 = 閱讀 | 同一個判準 |
+| 名字粗細 | 名單裡的名字 `font-medium`;設定列一般(「名字粗細」) | 同一份清單每一列一樣 |
+| 列尾移除(產品自組清單:專案成員、收件人) | `ItemSuffix` 裡一顆 `<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="移除 {名字}">`,掛 `data-collection-remove`;**移除後焦點用 DS 的公開做法 `focusAfterCollectionRemoval`**(不要自己寫一份):在移除的事件處理裡、更新資料之前呼叫 `focusAfterCollectionRemoval(清單容器, { removed: event.currentTarget, fallback: 清單上方的新增欄位 })` → 下一列的 ×,沒有就上一列的 ×,清空回新增欄位;焦點不在清單裡不動;從列上 ⋯ 選單 / 確認框移除也在那一下呼叫;**按下去之前要不要先跳確認框 → 下方「列尾移除:要不要先確認」** | 列尾槽的按鈕選法與同列不混用見 `inline-action.spec.md`「Same-row consistency rule(防混用)」;從集合移除不套 `dismiss`(`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」);規則、參數與「列的 key 用資料 id」→ `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」(唯一住所;DataTable 的列是內建接力);範例 `Patterns/Item Anatomy`「列後面的三個位置」第二段 |
+| 列尾改權限(分享名單) | 列尾放角色選擇器(`Button variant="text" size="sm"` + `ChevronDown` 開 DropdownMenu:檢視者 / 編輯者單選,最下面隔一條線放紅字「移除」→ 先確認);移除後焦點接到下一列的角色選擇器(`focusAfterCollectionRemoval` 的 `selector` 指到選擇器) | 分享名單的常見做法是用角色選擇器取代 ×(下方外部對照);範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」。頁面上要排序、篩選的成員管理改用表格(DataTable「自動行高 × 整列置中:專案成員」),兩種都合法,由產品選一種統一 |
+
+- **頭像到文字的出處**:user 2026-12-10(逐字)「主要可能是要頭像與右側的距離不要超過頭像與左邊的邊距？然後目前在有頭像的地方通常都是頭像與右側內容的距離會小於頭像左側？當然頭像與右側內容一律維持 field px (12px)的間距好像也不違法，但可能資訊在視覺上的群組關係就會看起來沒有那麼強烈？在像是選單那種小空間可能也會比較浪費空間？」。外部對照(2026-12-10 讀,一手):比左內距小 —— Material 3 Compose ListItem 左 16 / 間距 12(<https://github.com/androidx/androidx/blob/4d516c32ba65f7ea317e515325c85ba6dc1edd43/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L275-L276>)、Atlassian menu 16 / 12(<https://unpkg.com/@atlaskit/menu@11.2.0/dist/es2019/internal/components/menu-item-primitive.compiled.css>)、Carbon Contained List 16 / 12(<https://unpkg.com/@carbon/styles@1.121.0/scss/components/contained-list/_contained-list.scss>)、Ant Design List bordered 24 / 16(<https://github.com/ant-design/ant-design/blob/46d76cf4dc7812cf032ed6cf095f91f1bd50e8ce/components/list/style/index.ts#L111>);相等 —— Fluent TableCellLayout 8 / 8(<https://github.com/microsoft/fluentui/blob/c7502a4a5ce11e7c0c8b924f443b4fcdabf1c7b0/packages/react-components/react-table/library/src/components/TableCell/useTableCellStyles.styles.ts#L60>)、Primer ActionList 8 / 8(<https://github.com/primer/react/blob/b2b9b1cb1193958f790ea5bb6dfaf157ed77d6ac/packages/react/src/ActionList/ActionList.module.css#L517>)、Polaris ResourceItem 12 / 12(<https://unpkg.com/@shopify/polaris@13.9.5/build/esnext/components/ResourceItem/ResourceItem.esnext>);沒有一家比左內距大。所以硬規則寫「不超過」、預設建議「小於」【AI 推導 2026-12-10】。數值不變(選單 12 / 8、頁面列表 16 / 12);2026-12-10 前的理由是「適合較大的 avatar」。
+- **角色選擇器的出處**:user 2026-12-09(逐字)「圖一，甚至常見的設計都是用角色選擇器取代X,超級少在這種情況看到x的吧？然後長相又會很接近專案成員表格，雖然兩種設計都合法也合理，端看消費者想要統一成哪一種」;對「分享名單改快速找 + 角色選擇器」回「要我決定的照你建議」。外部對照(2026-12-10 讀,官方說明):Dropbox「Click the dropdown next to a member's name to manage their access. Select Can edit, Can view, or Remove.」(<https://help.dropbox.com/share/set-file-folder-permissions>)、Figma「Click the dropdown next to a user's name to adjust or remove their file access.」(<https://help.figma.com/hc/en-us/articles/360040530793-Remove-or-adjust-access>)、Notion「open the dropdown next to … individuals who currently have access and select Remove.」(<https://www.notion.com/help/sharing-and-permissions>)。
 
 #### 列尾移除:要不要先確認
 
@@ -1146,7 +1202,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 - **接得上 DS 既有的規則**:確認用 Dialog(`../../components/Dialog/dialog.spec.md`「何時用」:「**破壞性動作確認**：刪除、離開不儲存、登出多個裝置」;同檔「禁止事項」:二次確認可以疊在開著的對話框上;後果句怎麼寫、怎麼讓讀屏念到,見同檔「A11y 預設」),不用 Toast(`../../components/Toast/toast.spec.md`「禁止事項」:「強制 CTA（付款、確認刪除）用 Dialog」)。
 - **外部對照**(2026-12-09 讀):GitHub 把外部協作者移出一個 repo,按了移除還要再按一次確認 ——「To confirm, click Remove access.」(<https://github.com/github/docs/blob/5819d9914e6632f7b7d208ce02cdbf0f8424cf0e/content/organizations/managing-user-access-to-your-organizations-repositories/managing-outside-collaborators/removing-an-outside-collaborator-from-an-organization-repository.md#L57>);Google 雲端硬碟的分享對話框走另一條路,移除先記著、按儲存才生效 ——「Select Remove access.」「Click Save.」(<https://support.google.com/drive/answer/2494893?hl=en>「Stop sharing」)。兩家各對到上表一列。
 - **焦點**:先確認的那一種,`focusAfterCollectionRemoval` 在確認框的「移除」鈕按下時呼叫(「頁面列表」屬性表「列尾移除」那一列:「從列上 ⋯ 選單 / 確認框移除也在那一下呼叫」)。
-- **範例還沒照這一條做**(兩則,都是當下就生效的那一種,都還沒改,待辦已登記):① `Patterns/Item Anatomy`「列尾移除後的焦點」的分享名單,按 × 直接移除;改的時候連同確認框一起做。② 同頁「列後面的三個位置」第二段的成員名單,按 × 直接跳「已將…移出」的通知,沒有確認框。
+- **確認框怎麼寫**(`../../components/Dialog/dialog.spec.md`「A11y 預設」確認框的後果句):寬 `sm`、高 `hug`;標題寫動作 + 對象(「移除 {名字}？」);內文一句後果,綁成對話框的說明(`aria-describedby`),寫名字不寫他 / 她(「{名字} 將無法再開啟「官網改版」，之後要重新邀請才能加回。」);按鈕「取消」+ 紅色「移除」。取消 / Esc 焦點回到開啟它的那一顆(開啟者在已收起的選單裡 → 選單的觸發鈕)。範例:`Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」(從角色選擇器的「移除」開)、同頁「列後面的三個位置」第二段(從列尾 × 開)。外部對照(2026-12-10 讀):GitLab 17.6 的移除成員確認框內文寫名字和專案(「Are you sure you want to remove {name} from the {project} project?」)、按鈕 Cancel + 紅色「Remove member」(<https://gitlab.com/gitlab-org/gitlab/-/raw/v17.6.0-ee/app/assets/javascripts/members/components/modals/remove_member_modal.vue>);後果句是本 DS 自己的寫法(dialog.spec.md 同節)。
 
 ---
 
@@ -1290,6 +1346,7 @@ Selection control(Dropdown / Menu / List / SegmentedControl / Chip)的 item 視�
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `alert.spec.md`
+- `avatar.spec.md`
 - `button.spec.md`
 - `calendar.spec.md`
 - `checkbox.spec.md`

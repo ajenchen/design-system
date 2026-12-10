@@ -12,7 +12,7 @@ import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, ROW_PADDING_BY_SIZE, rowEndSuffixStyle } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -75,11 +75,16 @@ const menuItemVariants = cva(
   ],
   {
     variants: {
-      // 消費 ROW_PADDING_BY_SIZE SSOT(item-anatomy.tsx 導出)
+      // 字級 + 上下留白 = item-anatomy.tsx `ROW_TEXT_PADDING[字的種類][列尺寸]`(快速找那一排就是 ROW_PADDING_BY_SIZE,側欄 / 樹狀同一份);
       // 改一處 → 全 row primitive 自動同步(消除前 SidebarMenuButton 獨立實作 risk)
-      size: ROW_PADDING_BY_SIZE,
+      readingMode: { scanning: '', reading: '' },
+      size: { sm: '', md: '', lg: '' },
     },
+    compoundVariants: (['scanning', 'reading'] as const).flatMap((readingMode) =>
+      (['sm', 'md', 'lg'] as const).map((size) => ({ readingMode, size, class: ROW_TEXT_PADDING[readingMode][size] })),
+    ),
     defaultVariants: {
+      readingMode: 'scanning',
       size: 'md',
     },
   }
@@ -99,6 +104,11 @@ export interface MenuItemProps
   children: React.ReactNode
   /** 次要說明文字，顯示在 label 下方 */
   description?: React.ReactNode
+  /**
+   * 說明那一行的字(item-anatomy.spec.md「兩種閱讀模式」):預設 `"scanning"` 快速找 —— 說明是辨認用的短資料(信箱、職稱、編號);
+   * 說明是要讀完的句子時傳 `"reading"` 閱讀(字級、行高、上下留白、大頭像尺寸一起換)。
+   */
+  readingMode?: RowTextKind
   /** 左側 icon（LucideIcon），與 avatar / startContent 互斥 */
   startIcon?: LucideIcon
   /** startIcon 的 className 透傳(2026-07-08 WM 戰役:status 類彩色 icon 需求;disabled 色仍勝出) */
@@ -207,6 +217,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       disabled,
       header,
       message,
+      readingMode = 'scanning',
       size,
       labelMaxLines = 1,
       descMaxLines = 1,
@@ -220,16 +231,20 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     const descClampClass = lineClampClass(descMaxLines)
     const iconPx = ICON_SIZE[sizeKey]
 
-    // ── 決定 avatar 容器尺寸 + 對齊模式 ──
-    // 有 description → 使用 block 尺寸（32/40px），block 對齊
-    // 無 description → 使用 inline 尺寸（20/24px），inline 對齊
+    // ── 決定 avatar 容器尺寸 + 對齊模式(item-anatomy.spec.md「Avatar 尺寸選擇」)──
+    // 同一份選單只用一種頭像:這一列或同一份選單裡任一列「頭像 + 說明」→ 大頭像(依 `readingMode` 查那張表:快速找 32/32/40、閱讀 36/40/44);
+    // 整份選單都沒有說明 → 小頭像(20/24/24)。對齊:有說明對齊文字塊,沒有說明對齊第一行。
+    const bigAvatar = useRowAvatarScope(!!avatar, !!description)
     const avatarPx = avatar
-      ? (description ? AVATAR_SIZE.block[sizeKey] : AVATAR_SIZE.inline[sizeKey])
+      ? (bigAvatar ? blockAvatarSize(readingMode, sizeKey) : AVATAR_SIZE.inline[sizeKey])
       : 0
     const isBlockAlign = avatarPx > 24 && !!description
+    // 大頭像卻沒有說明:列至少跟頭像一樣高(fieldRowPaddingY 的 --item-row-min-h;小列 / 大列會比欄位高多 4,一般列剛好等高)。
+    // 每一列都設(沒有就 0),不從外層繼承。
+    const rowMinH = bigAvatar && !description ? avatarPx : 0
 
     const prefixAlign = isBlockAlign
-      ? (`block-${sizeKey}` as const)
+      ? prefixBlockAlign(readingMode, sizeKey)
       : 'inline'
 
     const hasPrefix = !!StartIcon || !!avatar || !!startContent || checkbox
@@ -305,7 +320,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
         data-selected={selected ? '' : undefined}
         data-disabled={disabled ? '' : undefined}
         className={cn(
-          menuItemVariants({ size }),
+          menuItemVariants({ readingMode, size }),
           !disabled && (interactive ? 'cursor-pointer' : '[[cmdk-item]_&]:cursor-pointer'),
           !disabled && !selected && interactive && 'hover:bg-neutral-hover',
           // 選中列滑鼠 hover 釘住不變(上行條件互斥;SSOT = item-anatomy「選中 × 互動疊加」)。
@@ -322,6 +337,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
         // 2026-07-04 robustness:先 spread 其餘 props、後放 guarded handlers — 消除
         // 「handler 置前 + 後方 runtime filter 同名 key」對屬性順序的隱性依賴,行為不變
         {...Object.fromEntries(Object.entries(props).filter(([k]) => k !== 'onClick' && k !== 'onKeyDown'))}
+        style={{ '--item-row-min-h': `${rowMinH}px`, ...props.style } as React.CSSProperties}
         onClick={disabled ? undefined : props.onClick}
         onKeyDown={disabled ? undefined : props.onKeyDown}
       >
@@ -381,13 +397,12 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           </div>
         )}
 
-        {/* Content — 消費 ItemContent primitive(SSOT)。
-            scanning mode 跟隨 size:sm/md = caption,lg = body(desc 比 label lg 16 小 1 tier)。
+        {/* Content — 消費 ItemContent primitive(SSOT)。字的種類照 `readingMode`(預設快速找:sm/md 說明 caption,lg 說明 body)。
             labelClampClass / descClampClass 透過 className escape hatch 傳入(MenuItem 特化 labelMaxLines / descMaxLines 語意)。 */}
         <ItemContent
           label={children}
           description={description}
-          mode="scanning"
+          mode={readingMode}
           size={sizeKey === 'lg' ? 'lg' : 'md'}
           descriptionTone={disabled ? 'disabled' : 'secondary'}
           labelTruncate={false}

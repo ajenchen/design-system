@@ -709,7 +709,9 @@ export {
   ItemPrefix,
   ItemSuffix,
   ROW_PADDING_BY_SIZE,
+  ROW_TEXT_PADDING,
   TruncatedText,
+  blockAvatarSize,
   getUniformPrefixSlotStyle,
   itemPrefixAlignVariants,
   useRowSize,
@@ -722,6 +724,7 @@ export type {
   ItemSuffixHoverGroup,
   ItemSuffixProps,
   RowSize,
+  RowTextKind,
   TruncatedTextProps,
 } from './patterns/element-anatomy/index'
 export {
@@ -821,9 +824,12 @@ export type {
 //   - patterns/element-anatomy:ItemInlineActionProps
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:ROW_END_BLOCK_WHEN_DESCRIBED
+//   - patterns/element-anatomy:RowAvatarScope
 //   - patterns/element-anatomy:RowSizeProvider
 //   - patterns/element-anatomy:hoverRevealSelfClassName
+//   - patterns/element-anatomy:prefixBlockAlign
 //   - patterns/element-anatomy:rowEndSuffixStyle
+//   - patterns/element-anatomy:useRowAvatarScope
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_COVER_PLACEMENT(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_PREFERRED_PLACEMENT(subpath 仍有)

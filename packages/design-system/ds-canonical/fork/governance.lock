@@ -1535,7 +1535,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "af15ac474cf63c4f443d318708e55e452f1fc78f35153a9d33970e8bc4c90b4b",
+      "sha256": "47915c40a92cfa2d9e152a877697b5371d9ca74de4d2aad51091f93efa16d5f2",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -3631,7 +3631,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "ec3f8bb12bb4e822b063fc99e1b2151e883e3c28bf6821180f41fbc7c94ca4c5",
+      "sha256": "d08ce9a1944ef8b66d4391edc014432745c3526af2f3583e052d81bf21c45a53",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null

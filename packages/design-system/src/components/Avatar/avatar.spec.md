@@ -126,11 +126,11 @@ Avatar 堆疊的「+N」hover 也出 **HoverCard**（不是 Tooltip）——列�
 | `size` 值 | 行為 | 何時用 |
 |----------|------|------|
 | `number`（預設 32） | Avatar 寫死為固定 px 尺寸 | 獨立使用、需要明確尺寸時 |
-| `'fill'` | Avatar 填滿父容器（`width:100% height:100%`），icon 用 60% 寬高、文字用 `50cqi`（container query inline-size） | 父容器（如 MenuItem 的 prefix slot）已決定尺寸時 |
+| `'fill'` | Avatar 填滿父容器（`width:100% height:100%`），icon 用 60% 寬高、文字用 `50cqi`（container query inline-size） | 父容器已決定尺寸、又不是列的前綴時(列的前綴用 `<ItemAvatar>`,見下) |
 
 **外框 = 可見圓（`size` 為 `number` 時的硬契約）**：Avatar 最外層節點的寬高必須等於 `size` 指定的可見尺寸，不得被父容器沿交叉軸拉伸（`size='fill'` 是唯一例外，它的語意就是填滿父容器）。三件事全部以這個外框為基準，所以外框一被撐大就同時壞三處：狀態圓點與 `badgeCount`（相對外框絕對定位）、`:focus-visible` 焦點框（畫在外框的 border box 上，外框帶 `rounded-full`，被撐寬會變成膠囊）、以及 `hoverCard` 的浮層錨點（Radix 以外框量位置，外框變寬浮層就橫向偏移）。**只寫 `shrink-0` 不足**：它只擋主軸收縮，擋不住交叉軸拉伸（直向 flex 會拉寬，grid 格子由 `justify-self` 管、`align-self` 也碰不到），所以固定尺寸模式必須另外鎖寬。機械閘 `scripts/avatar-anchor-box-invariant.mjs`：每個 hover-card trigger 的 Avatar，外框 box 與內層 `[data-avatar-size]` box 的差需 ≤ 0.5px。
 
-**為什麼有 `'fill'` 模式**：當 Avatar 放在 item-layout 的 prefix slot，prefix 的尺寸由消費端（MenuItem，或以 slot 零件組成的頁面列表列等）依照 size variant 決定。Avatar 不該知道也不該寫死自己的尺寸——應該被動填滿父容器。`'fill'` 模式透過 CSS container query 讓內部 icon/text 自動隨父容器縮放。
+**為什麼有 `'fill'` 模式**：父容器已經決定了大小(例:自訂的格子、縮圖框)時,Avatar 被動填滿,內部 icon / 文字透過 container query 跟著縮放。**列的前綴不用它**:選單、名單、表單選項的頭像一律用 `<ItemAvatar>`(或 MenuItem / SelectionItem 的 `avatar`)—— 尺寸照 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」查表,傳給 Avatar 的是數字,外框 = 可見圓的契約照常成立。
 
 ### 內部元素比例
 
@@ -150,7 +150,7 @@ Avatar 堆疊的「+N」hover 也出 **HoverCard**（不是 Tooltip）——列�
 
 | 場景 | Avatar 用法 |
 |---|---|
-| Menu item / List item inside prefix slot | `<Avatar size="fill" />`（讓父 prefix 控制尺寸） |
+| 選單 / 名單 / 表單選項的前綴 | `<ItemAvatar>`(自動查 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」;MenuItem / SelectionItem 用 `avatar` prop) |
 | 獨立使用（獨立頁面 hero / profile header 的大 avatar） | `<Avatar size={40} />`（顯式指定 px） |
 
 > **勿混**：上表「page header 40px」指**獨立頁面 hero / profile header** 的大 avatar。**App chrome / global header 內的 avatar（品牌 + 帳號入口）≠ 此處**——走 `../../patterns/header-canonical/header-canonical.spec.md` 4.5 = **24px density-fixed**（chrome header avatar canonical），兩者 scope 不同。

@@ -10,7 +10,10 @@
  *         `--chrome-header-avatar-size` ↔ `CHROME_HEADER_AVATAR_PX`(patterns/header-canonical/chrome-header-avatar.ts,2026-11-15);
  *         另有同檔 CSS 對 CSS 一組(`--color-white` / `--color-black` 在 tokens/color/primitives.css 的兩份,2026-11-15);
  *         與選擇器宣告對程式常數一組(styles/base.css `.lucide[stroke-width='2'] { stroke-width }` ↔ tokens/uiSize/icon-size.ts
- *         `MAIN_ICON_STROKE_WIDTH`:主圖示線粗,下拉箭頭線粗照它算;2026-12-06 BL-270 規格核對 M1)。
+ *         `MAIN_ICON_STROKE_WIDTH`:主圖示線粗,下拉箭頭線粗照它算;2026-12-06 BL-270 規格核對 M1);
+ *         與「由 token 推出來的程式表」一組(2026-12-10 清單列一包):大頭像六格表 `AVATAR_SIZE.block` / `.blockReading`
+ *        (patterns/element-anatomy/item-anatomy.tsx)= 從字級、行高、名字↔說明間距與標準密度欄位高 token 重算的結果
+ *        (item-anatomy.spec.md「Avatar 尺寸選擇」:① 不超過兩行字行高總和 ② 上下兩列頭像距離 > 12,兩條都符合的最大 4 的倍數)。
  *   紅: 任一對值不相等 → 印出那一對、兩邊的值與檔案,exit 1;CSS 端**每一個**宣告(預設值與密度段的重設)都要等於程式常數,
  *       任一處不等就紅;任一邊讀不到(檔案不在、宣告被改名、分類表查不到住處)也是紅(儀器失效不當通過)。
  *   綠: 每一對兩邊都讀得到且相等。純靜態讀檔,結果不隨時間 / 機器變。
@@ -206,6 +209,83 @@ export function judge(pairs, readText) {
   return { ok: problems.length === 0, problems }
 }
 
+/**
+ * 由 token 推出來的程式表(2026-12-10,清單列一包;item-anatomy.spec.md「Avatar 尺寸選擇」)。
+ * 大頭像六格表(快速找 / 閱讀 × sm / md / lg)不是手挑的數字,是從下列 token 算出來的;程式裡那張表(AVATAR_SIZE.block /
+ * .blockReading)只改一邊、或 token 改了表沒跟,這裡當場紅,並指名哪一格。
+ *   名字一行 = 名字字級 × 行高(快速找 1.3 = leading-compact;閱讀 1.5 = text-body 預設);lg 名字是 body-lg
+ *   說明一行 = 快速找:sm / md caption × 1.3、lg body × 1.3;閱讀:body × 1.5
+ *   兩行字行高總和 = 名字一行 + 名字↔說明間距(--item-gap-label-desc-<種類>[-lg])+ 說明一行
+ *   兩行列高 = 欄位高(標準密度,uiSize.css 第一個宣告)+ 間距 + 說明一行(上下留白 = (欄位高 − 名字一行)/2)
+ *   頭像 = 4 的倍數裡最大、且 ① ≤ 兩行字行高總和 ② 兩行列高 − 頭像 > 頁面列表頭像到文字的距離
+ */
+// 頁面列表頭像到文字的距離(item-anatomy.spec.md「消費元件預設」頁面列表 prefix ↔ content gap,Tailwind gap-3)
+// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:708 「② 標準密度下,上下兩列的頭像相隔 > 12」
+const AVATAR_TEXT_GAP_PX = 12
+export const AVATAR_TABLE_SOURCES = {
+  table: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx',
+  typography: 'packages/design-system/src/tokens/typography/typography.css',
+  layoutSpace: 'packages/design-system/src/tokens/layoutSpace/layoutSpace.css',
+  uiSize: 'packages/design-system/src/tokens/uiSize/uiSize.css',
+}
+/** 讀 `@utility <name> { … line-height: <數字>; }` 的行高;讀不到回 null */
+function readUtilityLineHeight(text, name) {
+  const m = text.replace(/\/\*[\s\S]*?\*\//g, ' ').match(new RegExp(`@utility\\s+${escapeRe(name)}\\s*\\{[^}]*line-height\\s*:\\s*(\\d+(?:\\.\\d+)?)`))
+  return m ? Number(m[1]) : null
+}
+/** 讀 TS 裡 AVATAR_SIZE 的某一組 `<key>: { sm: n, md: n, lg: n }`;讀不到回 null */
+function readAvatarRow(text, key) {
+  const m = text.match(new RegExp(`export\\s+const\\s+AVATAR_SIZE\\s*=\\s*\\{[\\s\\S]*?\\b${key}\\s*:\\s*\\{\\s*sm:\\s*(\\d+),\\s*md:\\s*(\\d+),\\s*lg:\\s*(\\d+)\\s*\\}`))
+  return m ? { sm: +m[1], md: +m[2], lg: +m[3] } : null
+}
+/** 純函式:從 token 數字推六格表 → { scanning: {sm,md,lg}, reading: {sm,md,lg} } */
+export function deriveBlockAvatarTable(t) {
+  const out = { scanning: {}, reading: {} }
+  for (const kind of ['scanning', 'reading']) {
+    const lh = kind === 'scanning' ? t.compact : t.body
+    for (const size of ['sm', 'md', 'lg']) {
+      const lg = size === 'lg'
+      const label = (lg ? t.bodyLgSize : t.bodySize) * lh
+      const desc = kind === 'scanning' ? (lg ? t.bodySize : t.captionSize) * t.compact : t.bodySize * t.body
+      const gap = t.gap[`${kind}${lg ? '-lg' : ''}`]
+      const block = label + gap + desc
+      const row = t.field[size] + gap + desc
+      let a = Math.floor((block + 1e-9) / 4) * 4
+      while (a > 0 && !(row - a > AVATAR_TEXT_GAP_PX + 1e-9)) a -= 4
+      out[kind][size] = a
+    }
+  }
+  return out
+}
+/** 判定(純函式):讀 token 與程式表,重算後逐格比;讀不到 = 儀器失效 */
+export function judgeAvatarTable(readText) {
+  const problems = []
+  const src = AVATAR_TABLE_SOURCES
+  const ty = readText(src.typography), ls = readText(src.layoutSpace), ui = readText(src.uiSize), tb = readText(src.table)
+  const need = (v, what) => { if (v == null || Number.isNaN(v)) problems.push(`INSTRUMENT-FAIL 讀不到 ${what}`); return v }
+  const t = {
+    bodySize: need(ty == null ? null : readCssPx(ty, '--font-body-size'), `${src.typography} 的 --font-body-size`),
+    bodyLgSize: need(ty == null ? null : readCssPx(ty, '--font-body-lg-size'), `${src.typography} 的 --font-body-lg-size`),
+    captionSize: need(ty == null ? null : readCssPx(ty, '--font-caption-size'), `${src.typography} 的 --font-caption-size`),
+    compact: need(ty == null ? null : readUtilityLineHeight(ty, 'leading-compact'), `${src.typography} 的 @utility leading-compact 行高`),
+    body: need(ty == null ? null : readUtilityLineHeight(ty, 'text-body'), `${src.typography} 的 @utility text-body 行高`),
+    gap: {},
+    field: {},
+  }
+  for (const g of ['scanning', 'scanning-lg', 'reading', 'reading-lg']) t.gap[g] = need(ls == null ? null : readCssPx(ls, `--item-gap-label-desc-${g}`), `${src.layoutSpace} 的 --item-gap-label-desc-${g}`)
+  for (const s of ['sm', 'md', 'lg']) t.field[s] = need(ui == null ? null : readCssPx(ui, `--field-height-${s}`), `${src.uiSize} 的 --field-height-${s}`)
+  const have = { scanning: tb == null ? null : readAvatarRow(tb, 'block'), reading: tb == null ? null : readAvatarRow(tb, 'blockReading') }
+  if (!have.scanning) problems.push(`INSTRUMENT-FAIL 讀不到 ${src.table} 的 AVATAR_SIZE.block`)
+  if (!have.reading) problems.push(`INSTRUMENT-FAIL 讀不到 ${src.table} 的 AVATAR_SIZE.blockReading`)
+  if (problems.length) return { ok: false, problems }
+  const want = deriveBlockAvatarTable(t)
+  const label = { scanning: '快速找(AVATAR_SIZE.block)', reading: '閱讀(AVATAR_SIZE.blockReading)' }
+  for (const kind of ['scanning', 'reading']) for (const s of ['sm', 'md', 'lg']) {
+    if (have[kind][s] !== want[kind][s]) problems.push(`大頭像表 ${label[kind]} ${s} = ${have[kind][s]},從 token 重算 = ${want[kind][s]}(item-anatomy.spec.md「Avatar 尺寸選擇」)—— 表或 token 要一起改`)
+  }
+  return { ok: problems.length === 0, problems, want }
+}
+
 function selftest() {
   // 夾具用自己的名字(FIXTURE_*),不寫真 token 的名字:同名常數閘(scripts 全掃,連註解都掃)會把
   // 夾具裡「真名 = 別的值」那一行當成第二份不同值的常數而紅(2026-09-27 CI 抓到)。
@@ -268,6 +348,27 @@ function selftest() {
     ['注入:宣告只剩在註解裡 → 紅(註解不算宣告)', { 'r.css': `/* ${ruleCss.replace('/* 說明 */', '')} */`, 'r.ts': ruleTs }, false],
     ['注入:TS 檔不在 → 紅', { 'r.css': ruleCss }, false],
   ]
+  // 由 token 推出來的程式表(2026-12-10):夾具 = 現行 token 的數字(檔名用夾具名,判定只吃字串)
+  const avTy = ':root { --font-body-lg-size: 16px; --font-body-size: 14px; --font-caption-size: 12px; }\n@utility text-body { font-size: var(--font-body-size); line-height: 1.5; }\n@utility leading-compact { line-height: 1.3; }\n'
+  const avLs = ':root { --item-gap-label-desc-reading: 2px; --item-gap-label-desc-reading-lg: 2px; --item-gap-label-desc-scanning: 2px; --item-gap-label-desc-scanning-lg: 2px; }\n'
+  const avUi = ':root { --field-height-sm: 1.75rem; --field-height-md: 2rem; --field-height-lg: 2.25rem; }\n[data-density="lg"] { --field-height-sm: 2rem; }\n'
+  const avTb = 'export const AVATAR_SIZE = {\n  inline: { sm: 20, md: 24, lg: 24 },\n  block:  { sm: 32, md: 32, lg: 40 },\n  blockReading: { sm: 36, md: 40, lg: 44 },\n} as const\n'
+  const avFiles = (o = {}) => { const f = { [AVATAR_TABLE_SOURCES.typography]: avTy, [AVATAR_TABLE_SOURCES.layoutSpace]: avLs, [AVATAR_TABLE_SOURCES.uiSize]: avUi, [AVATAR_TABLE_SOURCES.table]: avTb, ...o }; return (k) => f[k] ?? null }
+  const avCases = [
+    ['大頭像表:現行六格 = token 重算(32/32/40、36/40/44)→ 綠', avFiles(), true],
+    ['注入:閱讀 md 改成 44(上下兩列頭像只隔 11)→ 紅', avFiles({ [AVATAR_TABLE_SOURCES.table]: avTb.replace('md: 40, lg: 44', 'md: 44, lg: 44') }), false],
+    ['注入:快速找 lg 改成 36 → 紅', avFiles({ [AVATAR_TABLE_SOURCES.table]: avTb.replace('md: 32, lg: 40', 'md: 32, lg: 36') }), false],
+    ['注入:token 改了(一般欄位高 2rem → 2.5rem)表沒跟 → 紅', avFiles({ [AVATAR_TABLE_SOURCES.uiSize]: avUi.replace('--field-height-md: 2rem', '--field-height-md: 2.5rem') }), false],
+    ['注入:說明字級 12 → 14、表沒跟 → 紅', avFiles({ [AVATAR_TABLE_SOURCES.typography]: avTy.replace('--font-caption-size: 12px', '--font-caption-size: 14px') }), false],
+    ['注入:表少了閱讀那一排 → 紅(儀器失效)', avFiles({ [AVATAR_TABLE_SOURCES.table]: avTb.replace(/  blockReading[^\n]*\n/, '') }), false],
+    ['注入:行高 utility 改名(讀不到)→ 紅(儀器失效)', avFiles({ [AVATAR_TABLE_SOURCES.typography]: avTy.replace('@utility leading-compact', '@utility leading-tight') }), false],
+  ]
+  for (const [name, read, expectGreen] of avCases) {
+    const r = judgeAvatarTable(read)
+    const pass = r.ok === expectGreen
+    console.log(`${pass ? '✓' : '✗'} selftest ${name}${pass ? '' : ` —— 實得 ${r.ok ? '綠' : '紅'}:${r.problems.join(' / ')}`}`)
+    if (!pass) ok = false
+  }
   for (const [name, files, expectGreen] of ruleCases) {
     const r = judgeRuleTwins(ruleTwins, (f) => files[f] ?? null)
     const pass = r.ok === expectGreen
@@ -307,10 +408,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   const r = judge(pairs, read)
   const rc = judgeCssTwins(CSS_TWINS, read)
   const rr = judgeRuleTwins(RULE_TWINS, read)
+  const ra = judgeAvatarTable(read)
   for (const p of pairs) console.log(`  ${p.cssVar ?? Object.values(p.cssVars).join(' / ')}(${p.css ?? '分類表查不到住處'})↔ ${p.tsConst}`)
   for (const t of CSS_TWINS) console.log(`  ${t.cssVar}(${t.css})每一份宣告 ↔ 彼此`)
   for (const t of RULE_TWINS) console.log(`  ${t.selector} { ${t.prop} }(${t.css})↔ ${t.tsConst}(${t.ts})`)
-  const problems = [...r.problems, ...rc.problems, ...rr.problems]
+  if (ra.want) console.log(`  大頭像表(${AVATAR_TABLE_SOURCES.table} AVATAR_SIZE.block / .blockReading)↔ token 重算 快速找 ${Object.values(ra.want.scanning).join('/')}、閱讀 ${Object.values(ra.want.reading).join('/')}`)
+  const problems = [...r.problems, ...rc.problems, ...rr.problems, ...ra.problems]
   if (problems.length) { for (const m of problems) console.error(`✗ token-twin | ${m}`); process.exit(1) }
-  console.log(`✅ token-twin PASS(${TWIN_PAIRS.length} 對 CSS / JS 雙生 token 相等;${CSS_TWINS.length} 組同檔 CSS 雙份一字不差;${RULE_TWINS.length} 組選擇器宣告 ↔ 程式常數相等)`)
+  console.log(`✅ token-twin PASS(${TWIN_PAIRS.length} 對 CSS / JS 雙生 token 相等;${CSS_TWINS.length} 組同檔 CSS 雙份一字不差;${RULE_TWINS.length} 組選擇器宣告 ↔ 程式常數相等;大頭像表 = token 重算)`)
 }

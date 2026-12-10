@@ -10,6 +10,7 @@ import { fieldFramelessValueProps, useFieldContext, useFieldSurface, useResolved
 import { useControllable } from "@/design-system/hooks/use-controllable"
 import { fieldWrapperStyles } from "@/design-system/components/Field/field-wrapper"
 import { SelectionItem } from "@/design-system/components/SelectionControl/selection-item"
+import type { RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { BooleanValueIcon, useBooleanValueLabel } from "@/design-system/components/SelectionControl/boolean-value"
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
@@ -151,6 +152,11 @@ export interface CheckboxProps
   /** 可選左側 avatar(label 前)— 同上,SelectionItem 槽轉發 */
   avatar?: AvatarData
   /**
+   * 說明那一行的字(item-anatomy.spec.md「兩種閱讀模式」;轉發 SelectionItem):預設 `"reading"` 閱讀 —— 說明是要讀完的句子;
+   * 說明是辨認用的短資料(挑人時的信箱、職稱)傳 `"scanning"` 快速找。
+   */
+  readingMode?: RowTextKind
+  /**
    * readonly 模式：鎖定互動但維持 checked/unchecked 視覺正確。
    * 與 disabled 的差異：readonly 不降色（可讀），disabled 降色（弱化）。
    * 用於表單 readonly 呈現、DataTable cell 非編輯態。
@@ -191,6 +197,7 @@ const Checkbox = React.forwardRef<
       label,
       icon,
       avatar,
+      readingMode,
       description,
       readOnly = false,
       disabled,
@@ -421,6 +428,7 @@ const Checkbox = React.forwardRef<
         description={effectiveDescription}
         icon={icon}
         avatar={avatar}
+        readingMode={readingMode}
         htmlFor={inputId}
         disabled={effectiveDisabled}
         size={sizeKey}

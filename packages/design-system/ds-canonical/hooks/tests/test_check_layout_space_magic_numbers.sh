@@ -472,16 +472,18 @@ run_hook "Write" "$APP_TSX" "content" \
   </div>
 );'
 expect_silent "S1b. FileItem 清單 flex-col gap-1(規格寫法)→ silent"
-# S2. 頁面列表列:flex items-start gap-3 px-4 py-3,鄰近頭像 / Item 零件(item-anatomy.spec.md「頁面列表」)
+# S2. 頁面列表列:flex items-start gap-3 px-4,鄰近頭像 / Item 零件(item-anatomy.spec.md「頁面列表」)
+# (2026-12-10 清單列一包:規格的上下留白改成消費 ROW_TEXT_PADDING,不寫死 → utility-registry.json 的 page-list-row 登記拿掉 py-3;
+#  這一組正反例跟著拿掉 py-3,否則反例會因為 py-3 本身被擋,對照組就失效)
 run_hook "Write" "$APP_TSX" "content" \
   'const MemberRow = ({ member }) => (
-  <div className="flex items-start gap-3 px-4 py-3">
+  <div className="flex items-start gap-3 px-4">
     <Avatar src={member.photo} alt={member.name} size={32} />
     <ItemContent label={member.name} description={member.role} mode="reading" />
   </div>
 );'
-expect_silent "S2. 頁面列表列 gap-3 px-4 py-3 + Avatar / ItemContent → silent"
-# S2b. 頁面列表列放在已有左右留白的容器裡(DialogBody):左右 0 → flex items-start gap-3 py-3(item-anatomy.spec.md「頁面列表」padding-x 那一列;2026-12-09)
+expect_silent "S2. 頁面列表列 gap-3 px-4 + Avatar / ItemContent → silent"
+# S2b. 頁面列表列放在已有左右留白的容器裡(DialogBody):左右 0 → flex items-start gap-3(item-anatomy.spec.md「頁面列表」padding-x 那一列;2026-12-09)
 run_hook "Write" "$APP_TSX" "content" \
   'const ShareMembers = () => (
   <Dialog open>
@@ -489,7 +491,7 @@ run_hook "Write" "$APP_TSX" "content" \
       <DialogBody>
         <ul className="flex flex-col">
           {members.map((m) => (
-            <li key={m.id} className="flex items-start gap-3 py-3">
+            <li key={m.id} className="flex items-start gap-3">
               <ItemAvatar mode="block" src={m.photo} alt={m.name} />
               <ItemContent className="flex-1" label={m.name} description={m.role} />
             </li>
@@ -499,14 +501,14 @@ run_hook "Write" "$APP_TSX" "content" \
     </DialogContent>
   </Dialog>
 );'
-expect_silent "S2b. DialogBody 裡的頁面列表列 gap-3 py-3(左右 0)+ ItemAvatar / ItemContent → silent"
+expect_silent "S2b. DialogBody 裡的頁面列表列 gap-3(左右 0)+ ItemAvatar / ItemContent → silent"
 # X2b. 反例:同一列不在 DialogBody / SheetBody / SurfaceBody 裡(頁面上自己一份清單,左右要 px-4)→ 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Members = () => (
   <section>
     <ul className="flex flex-col">
       {members.map((m) => (
-        <li key={m.id} className="flex items-start gap-3 py-3">
+        <li key={m.id} className="flex items-start gap-3">
           <ItemAvatar mode="block" src={m.photo} alt={m.name} />
           <ItemContent className="flex-1" label={m.name} description={m.role} />
         </li>
@@ -514,18 +516,18 @@ run_hook "Write" "$APP_TSX" "content" \
     </ul>
   </section>
 );'
-expect_block "X2b. 不在浮層主體裡的 gap-3 py-3 列(少了 px-4)→ BLOCK"
-# X2c. 反例:在 DialogBody 裡,但沒有頭像也沒有 Item 零件的 gap-3 py-3 → 照擋
+expect_block "X2b. 不在浮層主體裡的 gap-3 列(少了 px-4)→ BLOCK"
+# X2c. 反例:在 DialogBody 裡,但沒有頭像也沒有 Item 零件的 gap-3 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Notes = () => (
   <DialogBody>
-    <div className="flex items-start gap-3 py-3">
+    <div className="flex items-start gap-3">
       <Info size={16} />
       <span>本週五 22:00 系統維護</span>
     </div>
   </DialogBody>
 );'
-expect_block "X2c. DialogBody 裡沒有頭像 / Item 零件的 gap-3 py-3 → BLOCK"
+expect_block "X2c. DialogBody 裡沒有頭像 / Item 零件的 gap-3 → BLOCK"
 # S3. 浮層清單外框:role=list + flex flex-col py-2,在 DialogBody 底下(overlay-surface.spec.md「List-as-region」)
 run_hook "Write" "$APP_TSX" "content" \
   'const Members = () => (
@@ -558,15 +560,15 @@ run_hook "Write" "$APP_TSX" "content" \
   </div>
 );'
 expect_block "X1. 沒有 FileItem 的 flex-col gap-2 → BLOCK"
-# X2. 反例:沒有頭像也沒有 Item 零件的 gap-3 px-4 py-3 → 照擋
+# X2. 反例:沒有頭像也沒有 Item 零件的 gap-3 px-4 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Notice = () => (
-  <div className="flex items-start gap-3 px-4 py-3">
+  <div className="flex items-start gap-3 px-4">
     <Info size={16} />
     <span>本週五 22:00 系統維護</span>
   </div>
 );'
-expect_block "X2. 沒有頭像 / Item 零件的 gap-3 px-4 py-3 → BLOCK"
+expect_block "X2. 沒有頭像 / Item 零件的 gap-3 px-4 → BLOCK"
 # X3. 反例:不在浮層主體裡的 py-2 清單 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Members = () => (
@@ -591,7 +593,7 @@ expect_block "X3b. DialogBody 已關閉後的 py-2 清單 → BLOCK"
 # X4. 反例:規格組合多帶一個 magic(mb-4)→ 整組對不上 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const MemberRow = ({ member }) => (
-  <div className="flex items-start gap-3 px-4 py-3 mb-4">
+  <div className="flex items-start gap-3 px-4 mb-4">
     <Avatar src={member.photo} alt={member.name} size={32} />
     <ItemContent label={member.name} mode="reading" />
   </div>
@@ -1200,7 +1202,7 @@ run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
 expect_block "BX1. FileItem 在清單元素外面 → BLOCK"
 # B2. 頁面列表列:前面的 Checkbox 屬性很長,Avatar / ItemContent 在 16 行外 → 放行
 run_hook "Write" "$APP_TSX" "content" "const MemberRow = ({ member }) => (
-  <div className=\"flex items-start gap-3 px-4 py-3\">
+  <div className=\"flex items-start gap-3 px-4\">
     <Checkbox
         aria-label={member.name}
 $LONG_ATTRS
@@ -1213,7 +1215,7 @@ expect_silent "B2. 頁面列表列:頭像 / Item 零件在 16 行外(同一列�
 # BX2. 頭像寫在這一列關掉以後 → 照擋(舊:16 行內看得到 <Avatar → 誤放)
 run_hook "Write" "$APP_TSX" "content" 'const Notice = () => (
   <>
-    <div className="flex items-start gap-3 px-4 py-3">
+    <div className="flex items-start gap-3 px-4">
       <span>本週五 22:00 系統維護</span>
     </div>
     <Avatar src={owner.photo} alt={owner.name} size={32} />

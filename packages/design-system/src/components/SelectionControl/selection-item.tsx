@@ -7,8 +7,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
-import { ICON_SIZE, AVATAR_SIZE, itemPrefixAlignVariants } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { fieldRowPaddingY } from '@/design-system/components/Field/field-wrapper'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 // ── Selection Item Styles ───────────────────────────────────────────────────
 // Checkbox 和 RadioGroup 共用的 item 佈局。
@@ -23,13 +22,10 @@ import { fieldRowPaddingY } from '@/design-system/components/Field/field-wrapper
 //
 // 容器設 text-body / text-body-lg 建立 1lh context（div 上正常繼承）。
 //
-// ── 為什麼 NOT 消費 ROW_PADDING_BY_SIZE(item-anatomy.tsx SSOT,2026-04-24 consolidation)──
-// menu / sidebar / tree 3 cva 統一消費 ROW_PADDING_BY_SIZE;SelectionItem 刻意不消費,
-// 因 typography 不同(mode 差異,非 drift):
-//   - ROW_PADDING_BY_SIZE:`text-body leading-compact`(scanning mode,緊湊)
-//   - SelectionItem:`text-body`(**無 leading-compact** — reading mode,Checkbox/Radio 搭配
-//     較長 label + description,需預設 1.5 leading 而非 1.3 compact)
-// py 公式本身相同 —— 兩邊都由 field-wrapper.tsx `fieldRowPaddingY` 組成(2026-11-26 起;之前 ROW_PADDING_BY_SIZE 另寫一份),不需手動同步。
+// ── 字級 + 上下留白 = item-anatomy.tsx `ROW_TEXT_PADDING[字的種類][列尺寸]` ──
+// 字的種類照 `readingMode`(item-anatomy.spec.md「兩種閱讀模式」):預設閱讀(選項的說明多半是要讀完的句子,行高 1.5);
+// 說明是辨認用的短資料(挑人時的信箱、職稱)傳 `readingMode="scanning"` 快速找(多 leading-compact,說明降一級)。
+// 上下留白的式子兩排都由 field-wrapper.tsx `fieldRowPaddingY` 組成,這裡不另寫。
 
 // code-quality-allow: dead-export — public API surface — consumer-exposed for future use
 export const selectionItemStyles = cva(
@@ -37,13 +33,14 @@ export const selectionItemStyles = cva(
   {
     variants: {
       // py 公式的唯一住所 = field-wrapper.tsx `fieldRowPaddingY`(Switch 自帶標題的設定列同一份)
-      size: {
-        sm: `text-body ${fieldRowPaddingY.sm}`,
-        md: `text-body ${fieldRowPaddingY.md}`,
-        lg: `text-body-lg ${fieldRowPaddingY.lg}`,
-      },
+      readingMode: { scanning: '', reading: '' },
+      size: { sm: '', md: '', lg: '' },
     },
+    compoundVariants: (['scanning', 'reading'] as const).flatMap((readingMode) =>
+      (['sm', 'md', 'lg'] as const).map((size) => ({ readingMode, size, class: ROW_TEXT_PADDING[readingMode][size] })),
+    ),
     defaultVariants: {
+      readingMode: 'reading',
       size: 'md',
     },
   }
@@ -72,15 +69,9 @@ type SizeKey = 'sm' | 'md' | 'lg'
 const AVATAR_PX = AVATAR_SIZE
 
 // ── Block 對齊容器 ──
-// sm/md: reading mode (body 14/1.5 + body 14/1.5) — itemPrefixAlignVariants `block-reading`
-// lg:    reading-lg mode (body-lg 16/1.5 + body 14/1.5) — `block-reading-lg`
-// 公式只住 item-anatomy.tsx(PREFIX_BLOCK_FORMULA);`1lh` 會 resolve 到 label 的 line-height(sm/md=21, lg=24)。
+// 字的種類 × 列尺寸 → item-anatomy.tsx `prefixBlockAlign`(閱讀 = `block-reading[-lg]`,快速找 = `block-sm / md / lg`);
+// 公式只住 item-anatomy.tsx(PREFIX_BLOCK_FORMULA);`1lh` 會 resolve 到 label 的 line-height。
 // 0.1.0-beta.162 前本檔自己寫一份同值的式子。
-const BLOCK_ALIGN: Record<SizeKey, 'block-reading' | 'block-reading-lg'> = {
-  sm: 'block-reading',
-  md: 'block-reading',
-  lg: 'block-reading-lg',
-}
 
 // ── Selection Item ──────────────────────────────────────────────────────────
 // 通用 item 行：control + 可選 prefix(icon/avatar) + label + description。
@@ -92,8 +83,13 @@ export interface SelectionItemProps extends React.HTMLAttributes<HTMLDivElement>
   control: React.ReactNode
   /** Label 文字 */
   label: React.ReactNode
-  /** 描述文字(fg-secondary;reading mode 永遠 14px) */
+  /** 描述文字(fg-secondary;閱讀永遠 14px,快速找比名字小一級) */
   description?: React.ReactNode
+  /**
+   * 說明那一行的字(item-anatomy.spec.md「兩種閱讀模式」):預設 `"reading"` 閱讀 —— 說明是要讀完的句子(選項的解釋);
+   * 說明是辨認用的短資料(挑人時的信箱、職稱)傳 `"scanning"` 快速找(字級、行高、上下留白、大頭像尺寸一起換)。
+   */
+  readingMode?: RowTextKind
   /**
    * 可選的左側 icon(在 control 之後、label 之前)。LucideIcon 型別,元件內部控制尺寸
    * (16/16/20px @ sm/md/lg)。**永遠 inline 對齊第一行 label**(icon ≤24px)。
@@ -104,7 +100,7 @@ export interface SelectionItemProps extends React.HTMLAttributes<HTMLDivElement>
    * 可選的左側 avatar(在 control 之後、label 之前)。`AvatarData` 資料型別,元件內部渲染 Avatar。
    * 尺寸由 `description` 自動決定(跟 MenuItem 同 convention):
    * - 無 desc → inline(20/24/24px),跟 control 同步在 label 第一行
-   * - 有 desc → block(32/32/40px),跟 control 同步在 text block center
+   * - 有 desc → block(item-anatomy.spec.md「Avatar 尺寸選擇」依 `readingMode` 查表:閱讀 36/40/44px、快速找 32/32/40px),跟 control 同步在 text block center
    *
    * Block 模式時 **control(checkbox/radio)也一起走 block 高度**——兩者都在
    * text block center,不會歪斜。與 `icon` 互斥。
@@ -175,6 +171,7 @@ function PrefixSlot({ icon: Icon, avatar, sizeKey, alignClass, avatarPx, disable
 // ── ContentSlot — label + optional description ──
 // inline-style fontSize 繞 tailwind-merge 把 text-body / text-fg-secondary 誤判同組衝突的 bug
 type ContentSlotProps = {
+  mode: RowTextKind
   htmlFor: string | undefined
   disabled: boolean | undefined
   label: React.ReactNode
@@ -183,7 +180,13 @@ type ContentSlotProps = {
   labelClampClass: string
   descClampClass: string
 }
-function ContentSlot({ htmlFor, disabled, label, description, sizeKey, labelClampClass, descClampClass }: ContentSlotProps) {
+// 說明的字級與名字↔說明的間距照 ItemContent 同一張(item-anatomy.tsx ItemContent 的 mode × size):
+// 閱讀 = 永遠 body 14;快速找 = sm / md caption 12、lg body 14(行高 leading-compact 由列容器 ROW_TEXT_PADDING.scanning 給)
+const DESC_FONT: Record<RowTextKind, Record<SizeKey, string>> = {
+  reading: { sm: 'var(--font-body-size)', md: 'var(--font-body-size)', lg: 'var(--font-body-size)' },
+  scanning: { sm: 'var(--font-caption-size)', md: 'var(--font-caption-size)', lg: 'var(--font-body-size)' },
+}
+function ContentSlot({ mode, htmlFor, disabled, label, description, sizeKey, labelClampClass, descClampClass }: ContentSlotProps) {
   return (
     <div className="min-w-0 flex-1">
       <label
@@ -204,12 +207,14 @@ function ContentSlot({ htmlFor, disabled, label, description, sizeKey, labelClam
           // 否則 axe color-contrast 把它當一般文字誤報(RadioGroup 狀態行為 / SelectionControl 前綴圖示兩則 story)
           aria-disabled={disabled || undefined}
           className={cn(
-            sizeKey === 'lg' ? 'mt-[var(--item-gap-label-desc-reading-lg)]' : 'mt-[var(--item-gap-label-desc-reading)]',
+            mode === 'scanning'
+              ? (sizeKey === 'lg' ? 'mt-[var(--item-gap-label-desc-scanning-lg)]' : 'mt-[var(--item-gap-label-desc-scanning)]')
+              : (sizeKey === 'lg' ? 'mt-[var(--item-gap-label-desc-reading-lg)]' : 'mt-[var(--item-gap-label-desc-reading)]'),
             'break-words',
             descClampClass,
             disabled ? 'text-fg-disabled' : 'text-fg-secondary',
           )}
-          style={{ fontSize: 'var(--font-body-size)' }}
+          style={{ fontSize: DESC_FONT[mode][sizeKey] }}
         >
           {description}
         </p>
@@ -228,6 +233,7 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
       avatar,
       htmlFor,
       disabled,
+      readingMode = 'reading',
       size,
       labelMaxLines = 'none',
       descMaxLines = 'none',
@@ -241,15 +247,18 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
       console.warn('[SelectionItem] `icon` 和 `avatar` 互斥,只會渲染 icon。')
     }
     // Block 對齊:control 跟 prefix(avatar)一起走 block 高度,「selection + identity」視覺單元不歪斜
-    const useBlock = !!avatar && !Icon && !!description && AVATAR_PX.block[sizeKey] > 24
-    const avatarPx = useBlock ? AVATAR_PX.block[sizeKey] : AVATAR_PX.inline[sizeKey]
-    const alignClass = itemPrefixAlignVariants({ align: useBlock ? BLOCK_ALIGN[sizeKey] : 'inline' })
+    // 大頭像依 `readingMode` 查 item-anatomy 那張表(item-anatomy.spec.md「Avatar 尺寸選擇」)
+    const blockPx = blockAvatarSize(readingMode, sizeKey)
+    const useBlock = !!avatar && !Icon && !!description && blockPx > 24
+    const avatarPx = useBlock ? blockPx : AVATAR_PX.inline[sizeKey]
+    const alignClass = itemPrefixAlignVariants({ align: useBlock ? prefixBlockAlign(readingMode, sizeKey) : 'inline' })
 
     return (
-      <div ref={ref} className={cn(selectionItemStyles({ size }), className)} {...props}>
+      <div ref={ref} className={cn(selectionItemStyles({ readingMode, size }), className)} {...props}>
         <div className={cn(alignClass, 'flex items-center shrink-0')}>{control}</div>
         <PrefixSlot icon={Icon} avatar={avatar} sizeKey={sizeKey} alignClass={alignClass} avatarPx={avatarPx} disabled={disabled} />
         <ContentSlot
+          mode={readingMode}
           htmlFor={htmlFor}
           disabled={disabled}
           label={label}

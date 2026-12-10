@@ -1000,6 +1000,19 @@
       "why": "Tag 的寬度上限:Tag 讀它(沒設 = 160px 或 unbounded 時 100%),裝 Tag 的那一列在執行期寫(標籤列量出的可用寬、Combobox 換行搜尋時 100%)—— home 是兩個寫入端(執行期才有值,沒有預設宣告)。拿掉 Tag 就沒有意義 → Tag 的值。2026-11-15 前叫 --combobox-tag-area-inline-size、主人登記 Combobox、規格完全沒寫(known.missingSpec)→ 改名、主人改 Tag、說明補進 tag.spec.md「尺寸」,值與行為不變(稽核 P17;【AI 推導 2026-11-15】主人選 Tag 而非標籤列,理由見 tag.spec.md)。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
     },
     {
+      "match": "--item-row-min-h",
+      "class": "component",
+      "owner": "element-anatomy",
+      "home": [
+        "components/Menu/menu-item.tsx"
+      ],
+      "target": null,
+      "spec": "patterns/element-anatomy/item-anatomy.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "大頭像列的最矮高度:列的上下留白式子(Field 的 fieldRowPaddingY)取 max(欄位高, 它),沒設 = 0 = 原式;MenuItem 在「同一份選單用大頭像、這一列卻沒有說明」時在執行期寫成頭像邊長,列才跟著頭像長高、名字對頭像中間(item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」,user 2026-12-10「建議不要混著用吧？？」)—— home 是寫入端(沒有 CSS 宣告)。拿掉 item-anatomy 的頭像規則就沒有意義 → item-anatomy 的值。0.1.0-beta.162 新增。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+    },
+    {
       "match": "--item-prefix-slot",
       "class": "component",
       "owner": "element-anatomy",

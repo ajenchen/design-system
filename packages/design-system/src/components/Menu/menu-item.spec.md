@@ -69,7 +69,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted——Prefix icon 
 |---|---|---|---|
 | 型別 | `LucideIcon` | `AvatarData` | `ReactNode` |
 | 角色 | **描述**性質（形容詞） | **代表**身份（名詞） | 圖示/頭像表達不了的視覺(類型徽章、狀態組合點) |
-| 尺寸 | 16/20px（**元件自動控**） | 由 description 決定：無 desc → 20/24/24px，有 desc → 32/32/40px(**元件自動推導**) | consumer 自理,對齊 `ICON_SIZE[size]` |
+| 尺寸 | 16/20px（**元件自動控**） | 由 description 決定(**元件自動推導**):沒有說明 → 小頭像;有說明 → 大頭像,而且同一份選單只用一種(下方「avatar 尺寸推導」) | consumer 自理,對齊 `ICON_SIZE[size]` |
 | disabled | 自動 `fg-disabled` 換色 | 不變暗（自有 fieldCtx self-dim 體系） | 容器自動 `opacity-disabled` |
 | 對齊 | 永遠 inline（≤ 24px） | 無 desc → inline；有 desc → block | inline(同 startIcon 容器) |
 
@@ -77,17 +77,9 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted——Prefix icon 
 
 ### avatar 尺寸推導
 
-inline（無 description）= 對應 size 的 Tag 高度：
+尺寸只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」(小頭像那一列;大頭像照 `readingMode` 查 —— 預設快速找那一列,說明是要讀完的句子時傳 `readingMode="reading"` 查閱讀那一列,字級、行高、上下留白一起換;判準見同檔「兩種閱讀模式」),本檔不另寫數字。DropdownMenu 的 Item / CheckboxItem / RadioItem 與 CommandItem 收同一個 `readingMode` 轉給本元件。
 
-| sm | md | lg |
-|---|---|---|
-| 20px | 24px | 24px |
-
-block（有 description）= `floor₈(1lh + 2px + desc_1lh)`：
-
-| sm | md | lg |
-|---|---|---|
-| 32px | 32px | 40px |
+- **同一份選單只用一種頭像**:任一列有頭像 + 說明 → 整份選單每一列的頭像都用大的(子選單是另一份,自己判);沒有說明的那幾列跟著頭像長高(列高 = 欄位高與頭像取大的,同一條上下留白公式),名字對頭像中間。混著用,每一列文字的起點會左右錯開(user 2026-12-10「建議不要混著用吧？？文字左邊起點對不起來不就會變得亂七八糟？」)。DropdownMenu / Command 的內容層內建 `RowAvatarScope`,MenuItem 自己登記,consumer 不用寫;單獨用 MenuItem(沒有這兩個容器)時逐列判斷。
 
 ---
 
@@ -118,7 +110,7 @@ description 降一級：sm/md 的 label 14px → description 12px；lg 的 label
 
 - 大頭像 + 說明的列同時有 `tag` 與 `endContent` / 開關時,後者排在第一行行尾、`tag` 的右邊,這一列不放列尾(同上規格「這樣東西放哪」第 1 題),不會出現兩種高度。
 - 名字後面、第二行行尾:MenuItem 尚未提供(同上規格「怎麼寫」)。
-- 後綴放的東西 ≤ 24px 高(Tag、箭頭、Badge、計數、快捷鍵、開關)。比 24 高的東西(縮圖、疊起來的 badge、多行字)沒有位置可放:不要塞進 `endContent`;那種列多半是閱讀式列,以 slot 零件組(item-anatomy.spec.md 判斷流程「閱讀式」那一支)。
+- 後綴放的東西 ≤ 24px 高(Tag、箭頭、Badge、計數、快捷鍵、開關)。比 24 高的東西(縮圖、疊起來的 badge、多行字)沒有位置可放:不要塞進 `endContent`;那種列多半是頁面上的列,以 slot 零件組(item-anatomy.spec.md 判斷流程「頁面上、overlay body 內」那一支)。
 - 2026-12-09 前本段標題是「Suffix 對齊(實作限制)」,寫「後綴寫死一行高、對第一行」;大頭像 + 說明、右邊只有 `endContent` / 開關的列,列尾由第一行改跟頭像(DS 內沒有這種列的範例,畫面不變);同一列還有 `tag` 的照舊在第一行。
 
 ---
@@ -321,6 +313,7 @@ MenuItem 的狀態色(default / hover / selected / disabled)是**結構性的**�
 - `context-menu.spec.md`
 - `data-table.spec.md`
 - `dropdown-menu.spec.md`
+- `item-anatomy.spec.md`
 - `select-menu.spec.md`
 - `selection-item.spec.md`
 - `sidebar.spec.md`

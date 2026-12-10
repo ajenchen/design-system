@@ -229,7 +229,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 | CircularProgress | `components/CircularProgress/circular-progress.tsx:86` | `strokeWidth = max(2, round(size/10))` stroke ring 厚度非 icon | Geometric scaling |
 | Steps indicator icon | `components/Steps/steps.tsx#INDICATOR_ICON_SIZE` | `INDICATOR_ICON_SIZE {sm:0, md:16, lg:20}`(sm 因圓圈 8px 太小)| Indicator-internal |
 | Slider thumb/track | `components/Slider/slider.spec.md:86` | thumb 16 / track 4px 固定不隨 size 變(視覺 single tier)| Material 3 / iOS / Ant / Radix 固定 thumb | <!-- @benchmark-unverified -->
-| Checkbox/Switch check | `components/Checkbox/checkbox.tsx:53` + `components/Switch/switch.tsx:83` | `{sm:12, md:12, lg:16}` form-control internal + stroke 下限 12 | iOS HIG / Material 3 / Polaris | <!-- @benchmark-unverified -->
+| Checkbox/Switch check | `components/Checkbox/checkbox.tsx:54` + `components/Switch/switch.tsx:83` | `{sm:12, md:12, lg:16}` form-control internal + stroke 下限 12 | iOS HIG / Material 3 / Polaris | <!-- @benchmark-unverified -->
 
 **程式化 SSOT**:`tokens/uiSize/icon-size.ts#ICON_SIZE` `ICON_SIZE = {sm:16, md:16, lg:20}` 是本 tier 的 type-safe const;`patterns/element-anatomy/item-anatomy.tsx` re-export 同一個 binding 給 row primitive。**Form control 從 `tokens/uiSize/icon-size.ts` import**(避 components→patterns 反向 dependency);token 層執行期不 import patterns / components(0.1.0-beta.161 前宣告住 item-anatomy,icon-size.ts 頂層一讀它,只用 Button 的下游打包就連帶打進整個 item-anatomy)。
 

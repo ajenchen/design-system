@@ -233,24 +233,25 @@ C_CANONICAL_MICRO_SAME_LINE='const Meta = () => <span className="flex items-cent
 run_hook "Write" "$CONSUMER" "content" "$C_CANONICAL_MICRO_SAME_LINE"
 expect_pass "N13. same-line proven canonical micro marker excluded from ceiling"
 
-# N14.(2026-11-27 H2 + H3 + H4)規格登記的寫法(頁面列表列 gap-3 px-4 py-3 + 頭像 / Item 零件)上方的
+# N14.(2026-11-27 H2 + H3 + H4)規格登記的寫法(頁面列表列 gap-3 px-4 + 頭像 / Item 零件)上方的
 # layout 標記已經多餘,不佔每檔額度 —— 與 N11 同一個判法,只是分類器多認一種規格寫法。
+# (2026-12-10 清單列一包:登記的寫法拿掉 py-3 —— 上下改消費 ROW_TEXT_PADDING;N14 / N15 一起改,對照組才不會因 py-3 本身失效)
 C_SPEC_PATTERN_MARKER='// @layout-space-magic-ok: legacy rationale for the page list row
-const Row = () => <div className="flex items-start gap-3 px-4 py-3"><Avatar src={u.photo} alt={u.name} /><ItemContent label={u.name} /></div>;
+const Row = () => <div className="flex items-start gap-3 px-4"><Avatar src={u.photo} alt={u.name} /><ItemContent label={u.name} /></div>;
 // @ds-misuse-allow: one true exception
 // @benchmark-unverified cited in audit notes
 export const App = 1;'
 run_hook "Write" "$CONSUMER" "content" "$C_SPEC_PATTERN_MARKER"
 expect_pass "N14. spec-registered page-list row marker excluded from per-file ceiling"
 
-# N15. 反例對照:同一組 gap-3 px-4 py-3 旁邊沒有頭像 / Item 零件 → 不是規格寫法 → 標記照佔額度 → 三族湊滿就擋
+# N15. 反例對照:同一組 gap-3 px-4 旁邊沒有頭像 / Item 零件 → 不是規格寫法 → 標記照佔額度 → 三族湊滿就擋
 C_SPEC_PATTERN_LOOKALIKE='// @layout-space-magic-ok: claimed page list row
-const Row = () => <div className="flex items-start gap-3 px-4 py-3"><Info /><span>維護通知</span></div>;
+const Row = () => <div className="flex items-start gap-3 px-4"><Info /><span>維護通知</span></div>;
 // @ds-misuse-allow: one true exception
 // @benchmark-unverified cited in audit notes
 export const App = 1;'
 run_hook "Write" "$CONSUMER" "content" "$C_SPEC_PATTERN_LOOKALIKE"
-expect_block "N15. lookalike gap-3 px-4 py-3 without avatar / Item parts still consumes ceiling" "$BLOCK_NEEDLE"
+expect_block "N15. lookalike gap-3 px-4 without avatar / Item parts still consumes ceiling" "$BLOCK_NEEDLE"
 
 # N16.(2026-12-06,BL-278)layoutSpace 總原則 ③ 第 3 條「一串」:workspace 為了過檢查在一串的縫(flex-col gap-2)上面寫的
 # layout 標記已經多餘,不佔每檔額度 —— 與 N11 / N14 同一支分類器(CI 重播也是同一支)。

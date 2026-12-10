@@ -71,7 +71,7 @@ Empty **外面**的上下(上下留白、置中或靠上)也由 DS 擺,消費端
 ## Typography
 
 - **Title**:body-lg + medium 字重 / foreground 色(主要閱讀重量)
-- **Description**:字級跟 `RowSizeContext` 對齊——standalone(無 context,fallback `md`)或 `sm`/`md` row 子樹 = body tier(14px);渲染在 `lg` 的 `RowSizeContext` 子樹(如 lg menu)內時自動升 body-lg(16px),對齊該 menu items 字級。色彩條件式:有 title / action 時走 **`fg-secondary`**(次要閱讀色,與 title 形成主次層級);孤身 description(無 title / action)時走 **`fg-muted` placeholder 等級色**(跟 input placeholder 同色,提示「這裡暫時沒內容」);disabled context 時走 `fg-disabled`
+- **Description**:字級跟 `RowSizeContext` 對齊——standalone(無 context,fallback `md`)或 `sm`/`md` row 子樹 = body tier(14px);渲染在 `lg` 的 `RowSizeContext` 子樹內時自動升 body-lg(16px),跟那一區的字級對齊(實際放 Empty 的地方:DataTable、FileViewer、FileUpload、看板,見「現有消費者」)。色彩條件式:有 title / action 時走 **`fg-secondary`**(次要閱讀色,與 title 形成主次層級);孤身 description(無 title / action)時走 **`fg-muted` placeholder 等級色**(跟 input placeholder 同色,提示「這裡暫時沒內容」);disabled context 時走 `fg-disabled`
 
 完整 slot / gap / typography 的 class 與 px 對照見 anatomy `Overview`(Slot 與 Spacing)+ `SlotCombinations`(Slot 間距規則)stories。
 
@@ -109,7 +109,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 - **`placement="framed"`**:Empty 撐滿那個區域剩下的高、內容置中、上下同值。那個區域要是上下排的容器(`flex flex-col`),或裡面只放這一個 Empty。
 - **置中的空狀態放不下時(視窗很矮、說明很長)→ 放得下置中,放不下整區捲動**:和對話框主體同一套 —— 那一區本身是捲動區(`ScrollArea` `fillY`),裡面至少撐滿看得到的高再置中;放不下時跟著內容長高、整區從頂開始捲,視窗縮放時位置連續、不跳,不會上下兩頭被標頭 / 輸入框蓋住;放得下時和置中的畫面相同。自己置中的捲動區:`<ScrollArea fillX fillY>` 裡直接放 `<Empty placement="framed">`,內距寫在 Empty 上、四邊或左右同值(AgentPanel 新對話 `../../stories-helpers/scene/agent-demo.tsx#DemoConversation` 左右 `loose`;FileViewer 不支援的檔案 `../FileViewer/file-viewer.tsx#FallbackRenderer` 四邊 `p-8`,帶豁免標記與理由)。捲動區照 ScrollArea 預設可用 Tab 聚焦,放不下時鍵盤捲得到。
 - **卡片(高度跟著內容走)**:由判準推出,不是另外定的 —— 卡片的框就是那一塊的四邊 → 置中;卡片貼著內容、沒有多出來的高,置中的結果就是上下 = 卡片自己的內距。所以 Empty 不傳 `placement`、不另加上下留白、不給最小高度。
-- **`placement="page"`**:Empty 上下各 `calc(var(--layout-space-bottom) * 2)`;左右照容器(主內容區內距 0 時,左右 `--layout-space-loose` 寫在 Empty 的 `className`,同「整頁狀態」)。上方有別的內容時,上面那一段從那個內容的底量到空狀態的頂(範例 `Patterns/Item Anatomy`「列尾移除後的焦點」:對話框裡邀請欄下的成員清單清空;量測 `scripts/header-first-gap-invariant.mjs`)。
+- **`placement="page"`**:Empty 上下各 `calc(var(--layout-space-bottom) * 2)`;左右照容器(主內容區內距 0 時,左右 `--layout-space-loose` 寫在 Empty 的 `className`,同「整頁狀態」)。上方有別的內容時,上面那一段從那個內容的底量到空狀態的頂(範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」:對話框裡邀請欄下的成員清單清空;量測 `scripts/header-first-gap-invariant.mjs`)。
 - **靠上的空狀態,下面那一段也只由 Empty 給**:Empty 直接放在 DS 給上下內距的主體裡(DialogBody / SheetBody / SurfaceBody 這類帶 `data-layout-body` 的主體)、又是最後一塊時,主體的底內距歸 0(`../../tokens/layoutSpace/layoutSpace.css`「靠上的狀態」),空狀態底 → 主體底 = 2 × `--layout-space-bottom`,不再加主體自己的 48(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「同一段距離只由一層給」;量測 `scripts/layout-body-edges-invariant.mjs`)。
 
 各條的出處與日期見本段最後「來由」。
