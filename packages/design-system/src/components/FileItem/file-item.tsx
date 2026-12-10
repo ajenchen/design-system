@@ -173,6 +173,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
       onDownload,
       onRetry,
       className,
+      // 外面傳進來的 style(產品自己給的,或 ContextMenuTrigger asChild 經 Slot 合進來的 WebkitTouchCallout)要跟列自己的版面合併,
+      // 不得留在 ...props 裡:那樣展開時會整個取代下方列自己的 style,左右內距消失(0.1.0-beta.158 起右鍵選單範例的檔案列就是這樣)
+      style,
       ...props
     },
     ref,
@@ -412,7 +415,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             onClick && (surface === 'upload-manager' ? 'hover:bg-neutral-hover' : 'hover:bg-interaction-hover'),
             className,
           )}
-          style={{ paddingInline: fileItemRowPadX(surface) }}
+          // 外面的 style 先放、列自己的內距後放:左右內距與列尾後綴的最小距離同一個來源(fileItemRowPadX),不讓外面蓋掉
+          style={{ ...style, paddingInline: fileItemRowPadX(surface) }}
           onClick={handleRowClick}
           {...rowA11y}
           {...props}
@@ -482,7 +486,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           onClick && (hasStatus ? 'hover:bg-neutral-hover' : 'hover:bg-secondary-hover'),
           className,
         )}
-        style={{ paddingInline: compactPadX, ...compactPadBlock, ...ringCutout }}
+        // 外面的 style 先放、列自己的版面後放:內距與進度條的左右 / 底、焦點框的挖空是同一組數字(compactBarInset),外面蓋掉其中一個就對不齊
+        style={{ ...style, paddingInline: compactPadX, ...compactPadBlock, ...ringCutout }}
         onClick={handleRowClick}
         {...rowA11y}
         {...props}

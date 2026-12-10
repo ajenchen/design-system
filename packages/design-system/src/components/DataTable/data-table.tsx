@@ -2044,7 +2044,8 @@ function DataTableInner<TData>(
     spreadsheetMode = false,
     apiRef,
     pagination,
-    className, ...props
+    // 外面的 style 要跟根節點自己的(撐滿時的高度上限、標準列高變數)合併,不得留在 ...props:展開時會整個取代那兩項
+    className, style, ...props
   }: DataTableProps<TData>,
   ref: React.ForwardedRef<HTMLDivElement>
 ) {
@@ -6132,8 +6133,9 @@ function DataTableInner<TData>(
         ? {
           ...(isFillHeight ? { maxHeight: height } : {}),
           ...(standardRowHeight != null ? { '--table-standard-row': dataTableStandardRowHeight(size, standardRowHeight) } as React.CSSProperties : {}),
+          ...style,
         }
-        : undefined}
+        : style}
       // L5 分頁:aria-rowcount = 全集筆數非當頁(ARIA 規範;getPrePaginationRowModel = filter 後全集)+ 表頭一列;空表再 + 空狀態那一列(見 renderBodyRows)
       // 2026-09-07:**`spreadsheetMode` 時才宣稱 grid**。
       // ARIA 的 `grid` 是「容器管理鍵盤導覽、儲存格可聚焦」的複合元件;

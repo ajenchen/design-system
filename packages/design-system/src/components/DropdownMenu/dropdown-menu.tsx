@@ -256,7 +256,7 @@ interface DropdownMenuContentProps
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   DropdownMenuContentProps
->(({ className, size = 'md', side = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.side, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align, minWidth, maxHeight, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, ...props }, ref) => {
+>(({ className, size = 'md', side = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.side, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align, minWidth, maxHeight, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, style, ...props }, ref) => {
   // 記下根內容(觸發點是透明錨點時靠它的 id 找開啟者)+ 開著按 Tab(B11)+ Tab 離開時不自動還焦點
   // + 子選單剛開時收到的 Esc 交給最上層(B10;dropdown-menu-keyboard.ts)
   const menuKeyboard = useMenuContentKeyboard(ref, onKeyDown, onCloseAutoFocus, onEscapeKeyDown)
@@ -313,6 +313,8 @@ const DropdownMenuContent = React.forwardRef<
         //   短選單仍貼內容;consumer `maxHeight` 為**可選更低上限**(min 取小者)。inline style 非 class,
         //   故動態 maxHeight 不觸 Tailwind 掃描陷阱。2026-11-24 起公式讀 overlay-geometry 的 capHeight(全 DS 一條)。
         maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight),
+        // 外面的 style 合併進來(同 Popover / HoverCard / Tooltip 的內容;不留在 ...props:展開時會整個取代陰影、最小寬與高度上限)
+        ...style,
       }}
       {...props}
       // 選單開著按 Tab = 收起全部、從開啟者往下 / 往上走(B11;蓋掉 Radix 的擋 Tab)
@@ -337,7 +339,7 @@ DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, children, onKeyDown, onEscapeKeyDown, sideOffset = OVERLAY_SIDE_OFFSET, alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING, avoidCollisions = true, ...props }, ref) => {
+>(({ className, children, onKeyDown, onEscapeKeyDown, sideOffset = OVERLAY_SIDE_OFFSET, alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING, avoidCollisions = true, style, ...props }, ref) => {
   const size = useRowSize()
   // 子選單裡 Tab 收起全部層(B11)、Esc 只關這一層(B10)—— dropdown-menu-keyboard.ts
   const subKeyboard = useSubMenuContentKeyboard(ref, onKeyDown, onEscapeKeyDown)
@@ -377,7 +379,8 @@ const DropdownMenuSubContent = React.forwardRef<
       // 比可用高還高時超出視窗被切掉而且捲不到。現在夾到可用高、超過就在 ScrollArea 裡捲;
       // 短子選單 flex-1 貼內容,畫面與修前相同(py-2 搬到捲動區內層,跟 DropdownMenuContent 同一套)。
       className={cn(floatingLayerClass, 'flex flex-col min-h-0', className)}
-      style={{ boxShadow: 'var(--elevation-200)', minWidth: 180, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT) }}
+      // 外面的 style 合併進來(同主選單)
+      style={{ boxShadow: 'var(--elevation-200)', minWidth: 180, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}
       {...props}
       onKeyDown={subKeyboard.onKeyDown}
       onEscapeKeyDown={subKeyboard.onEscapeKeyDown}
