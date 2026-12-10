@@ -3276,12 +3276,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:62be52d2dcb2f4cb0d4e7145d3550c2a1d46946f4949114c36c77c4b52e4efa3",
+      "hash": "sha256:bb98df4b5223563d2d6bd6ae6b18aab2930ae0a2fbebaedf1f28545abb7e2ff9",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package-lock.json",
-      "size": 381038,
+      "size": 382539,
       "type": "file"
     }
   ],

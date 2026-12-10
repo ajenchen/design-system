@@ -368,7 +368,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | workflow-identity-manager | `infra/governance/bin/sync-workflow-identities.mjs` | `sha256:8b8ffc42c6d8946981605d66d72295f3ecd702087453f1236a69bcf4c24b7a30` |
 | workflow-identity-proposal-schema | `infra/governance/schemas/workflow-identity-proposal.schema.json` | `sha256:b661ebc3db93c72357f0e73e25b63da827a5e7b1ef6c5163e8cbe12e470c2a84` |
 | workflow-static-validation-helper | `scripts/workflow-static-validation.mjs` | `sha256:8e12bf2d73fc5e1200ddc6cc8437b27433fcd71f7d85d79b56756dcaac667305` |
-| workspace-lockfile | `package-lock.json` | `sha256:62be52d2dcb2f4cb0d4e7145d3550c2a1d46946f4949114c36c77c4b52e4efa3` |
+| workspace-lockfile | `package-lock.json` | `sha256:bb98df4b5223563d2d6bd6ae6b18aab2930ae0a2fbebaedf1f28545abb7e2ff9` |
 
 ## Provider skill parity
 
