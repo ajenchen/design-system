@@ -361,4 +361,4 @@ See `docs/01-first-time-setup.md` through `docs/05-troubleshooting.md` for task-
 
 ## License
 
-UNLICENSED — internal use only.
+MIT — see [`LICENSE`](LICENSE).

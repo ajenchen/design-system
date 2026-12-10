@@ -2,6 +2,7 @@
   "name": "ds-product-template",
   "private": true,
   "version": "0.0.0",
+  "license": "MIT",
   "description": "GitHub Template Repository — fork-and-go monorepo for product team apps consuming @qijenchen/design-system. Use 'Use this template' button OR clone + npm run create-app <product-name>.",
   "type": "module",
   "workspaces": [

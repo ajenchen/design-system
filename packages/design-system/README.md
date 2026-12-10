@@ -6,7 +6,7 @@ World-class design system — components, patterns, tokens, hooks (single source
 npm install @qijenchen/design-system
 ```
 
-Tailwind v4 + React 18+ project required. License: UNLICENSED (internal use).
+Tailwind v4 + React 18+ project required. License: MIT (see `LICENSE`).
 
 ---
 
@@ -185,4 +185,4 @@ Token `--font-sans` stack = `Roboto, -apple-system, BlinkMacSystemFont, "Segoe U
 
 ## License
 
-UNLICENSED — internal use only.
+MIT — 全文見本套件的 `LICENSE`。部分元件改寫自 shadcn/ui 等 MIT 授權的開源專案,它們的版權與授權聲明收在 `THIRD_PARTY_NOTICES.md`(兩份都隨 npm 套件發布)。
