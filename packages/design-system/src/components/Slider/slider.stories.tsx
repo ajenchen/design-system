@@ -51,7 +51,7 @@ export const SizeAlignment: Story = {
         {(['sm', 'md', 'lg'] as const).map(size => (
           <div key={size} className="flex flex-col gap-[var(--layout-space-tight)]">
             <div className="text-caption text-fg-muted">size = {size}</div>
-            {/* 標籤 ↔ 控件 消費 Field 水平模式(slider.spec.md「跟 Field 整合」:Field 內每個控件傳同一個 size)。 */}
+            {/* 標籤 ↔ 控件 消費 Field 水平模式(slider.spec.md「跟 Field 整合」:在 Field 裡不寫 size 就跟著 Field 的 size 走;這裡兩個控件另外明寫的 size 與 Field 相同,prop 優先、結果一樣)。 */}
             <Field orientation="horizontal" size={size}>
               <FieldLabel>音量</FieldLabel>
               <SyncedVolume size={size} />
