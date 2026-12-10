@@ -12,9 +12,9 @@
 //   (1) JS:逐個輸出檔列出真的有程式進到產物的模組(renderedLength > 0),由模組路徑最後一段 node_modules/<套件> 認套件;
 //       Vite 自己注入的輔助程式(\0vite/…、commonjsHelpers)算 vite,builder-vite 的進入點算 @storybook/builder-vite。
 //   (2) CSS:每個輸出檔的 CSS 模組(不看 renderedLength:CSS 抽成獨立資產,JS 那邊長度是 0)對到它所在的 CSS 資產
-//       (chunk.viteMetadata.importedCss);node_modules 裡的 CSS 歸那個套件,專案自己的 CSS 再沿 @import / @plugin 找:
+//       (chunk.viteMetadata.importedCss);node_modules 裡的 CSS 歸那個套件,每個 CSS 模組再沿 @import / @plugin 找:
 //       `@import "tailwindcss"`、`@import "tw-animate-css"`、`@plugin "<套件>"` 這類由 Tailwind 編譯器直接內嵌或產生、
-//       Vite 模組圖看不到的第三方 CSS 歸那個套件;
+//       Vite 模組圖看不到的第三方 CSS 歸那個套件,並跟進那個套件被指到的 CSS 檔(它再 @import 的也一起被內嵌);
 //       輸出 CSS 帶 `/*! tailwindcss v` 檔頭的也歸 tailwindcss。
 //   (3) 其他資產(字型、圖片…):Rollup 的 originalFileNames 在 node_modules 裡就歸那個套件。
 //   (4) 字型:建置資產裡的字型與 storybook 套件 assets/ 底下的字型(Storybook 自己複製進建置,不經 Vite),
@@ -114,28 +114,76 @@ export const cssImportsOf = (css: string) => {
   ]
 }
 
+const isFile = (path: string) => existsSync(path) && statSync(path).isFile()
+
 /**
- * 專案自己的 CSS 檔沿 @import 找到的第三方套件資料夾(相對路徑的 @import 跟進去;裸名稱 = 套件,由 Tailwind / postcss 內嵌)。
- * 找不到檔或套件就丟錯:那段 CSS 確實進了產物,不能默默不列。
+ * 套件裡被 `@import "<套件>/<子路徑>"` 指到的 CSS 檔:先查 package.json exports(條件取 style → import → default,
+ * 支援單一 `*` 的子路徑樣式),沒有 exports 時子路徑直接對到檔、沒有子路徑用 style 欄位。解析不到回 null
+ * (呼叫端照樣列那個套件,只是追不到它再 @import 的東西)。
+ */
+export function resolvePackageCss(dir: string, subpath: string): string | null {
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { style?: unknown; exports?: unknown }
+  const pick = (target: unknown): string | null => {
+    if (typeof target === 'string') return target
+    if (target && typeof target === 'object' && !Array.isArray(target)) {
+      for (const condition of ['style', 'import', 'default']) {
+        const found = pick((target as Record<string, unknown>)[condition])
+        if (found) return found
+      }
+    }
+    return null
+  }
+  const key = subpath ? `./${subpath}` : '.'
+  let rel: string | null = null
+  const exp = pkg.exports
+  if (exp !== undefined) {
+    const map = exp && typeof exp === 'object' && !Array.isArray(exp) && Object.keys(exp).some((k) => k.startsWith('.'))
+      ? (exp as Record<string, unknown>)
+      : { '.': exp }
+    if (key in map) rel = pick(map[key])
+    else {
+      for (const [pattern, target] of Object.entries(map)) {
+        const star = pattern.indexOf('*')
+        if (star < 0 || !key.startsWith(pattern.slice(0, star)) || !key.endsWith(pattern.slice(star + 1))) continue
+        const value = pick(target)
+        if (value) { rel = value.replace('*', key.slice(star, key.length - (pattern.length - star - 1))); break }
+      }
+    }
+  }
+  if (!rel) rel = subpath || (typeof pkg.style === 'string' ? pkg.style : null)
+  if (!rel) return null
+  const path = resolve(dir, rel)
+  return isFile(path) ? path : isFile(`${path}.css`) ? `${path}.css` : null
+}
+
+/**
+ * 一個 CSS 檔內容的主人(在 node_modules 就是那個套件)加上沿 @import / @plugin 找到的每一個第三方套件:
+ * 相對路徑的 @import 跟進去;裸名稱 = 套件(由 Tailwind / postcss 內嵌),而且再跟進那個套件被指到的 CSS 檔,
+ * 因為它自己 @import 的東西也一起被內嵌(例:下游 `@import "@qijenchen/design-system/styles/tokens"` → tokens.css 再
+ * `@import "tw-animate-css"`)。找不到檔或套件就丟錯:那段 CSS 確實進了產物,不能默默不列。
  */
 export function cssImportPackages(file: string, resolvePackage: (name: string, fromDir: string) => string | null, seen = new Set<string>()): Set<string> {
   const out = new Set<string>()
   if (seen.has(file)) return out
   seen.add(file)
+  const own = PACKAGE_DIR.exec(file)?.[1]
+  if (own) out.add(own)
   for (const spec of cssImportsOf(readFileSync(file, 'utf8'))) {
     if (/^[a-z][a-z0-9+.-]*:/i.test(spec)) continue // http: / data: 之類,不是打包進來的檔
     if (spec.startsWith('.') || spec.startsWith('/')) {
       const target = resolve(dirname(file), spec)
-      const path = existsSync(target) ? target : existsSync(`${target}.css`) ? `${target}.css` : null
+      const path = isFile(target) ? target : isFile(`${target}.css`) ? `${target}.css` : null
       if (!path) throw new Error(`${file} 的 @import "${spec}" 找不到檔`)
-      if (PACKAGE_DIR.test(path)) out.add(PACKAGE_DIR.exec(path)![1])
-      else for (const dir of cssImportPackages(path, resolvePackage, seen)) out.add(dir)
+      for (const dir of cssImportPackages(path, resolvePackage, seen)) out.add(dir)
       continue
     }
-    const name = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]
+    const parts = spec.split('/')
+    const name = spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
     const dir = resolvePackage(name, dirname(file))
     if (!dir) throw new Error(`${file} 的 @import "${spec}" 找不到已安裝的 ${name}`)
     out.add(dir)
+    const css = resolvePackageCss(dir, parts.slice(spec.startsWith('@') ? 2 : 1).join('/'))
+    if (css) for (const inner of cssImportPackages(css, resolvePackage, seen)) out.add(inner)
   }
   return out
 }
@@ -646,7 +694,7 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
           for (const id of cssIds) {
             const path = cleanModuleId(id)
             if (!isAbsolute(path)) continue
-            const dirs = PACKAGE_DIR.test(path) ? [PACKAGE_DIR.exec(path)![1]] : [...guard(this, () => cssImportPackages(path, resolveCssPackage))]
+            const dirs = [...guard(this, () => cssImportPackages(path, resolveCssPackage))]
             for (const dir of dirs) for (const target of targets) add(dir, target)
           }
         }

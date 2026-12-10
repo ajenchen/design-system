@@ -13,8 +13,9 @@
  *         · 專案聲明:packages/design-system/THIRD_PARTY_NOTICES.md(DS 原始碼裡改寫自 shadcn/ui 的部分)在的話要逐字併進去。
  *         「打包了哪些套件」由本閘自己認:讀外掛寫在 node_modules/.cache/qijenchen-third-party-notices/ 的原始模組清單
  *         (每個預覽輸出檔真的有程式進到產物的模組、每個 CSS 資產的 CSS 模組、每個其他資產的原始檔、管理介面的 manager 入口),
- *         用本檔自己的規則對到套件:CSS 模組在 node_modules 就歸那個套件,專案自己的 CSS 由本閘自己沿 @import / @plugin 找出
- *         Tailwind 內嵌的第三方套件(tailwindcss、tw-animate-css…),帶 `/*! tailwindcss v` 檔頭的 CSS 歸 tailwindcss ——
+ *         用本檔自己的規則對到套件:CSS 模組在 node_modules 就歸那個套件,每個 CSS 模組再由本閘自己沿 @import / @plugin 找出
+ *         Tailwind 內嵌的第三方套件(tailwindcss、tw-animate-css…,並跟進套件被指到的 CSS 檔再 @import 的),
+ *         帶 `/*! tailwindcss v` 檔頭的 CSS 歸 tailwindcss ——
  *         外掛認錯、漏列、抄錯授權檔,量得出來。管理介面(sb-manager/)另外要求 storybook 本體那一節。
  *         axe-core(MPL-2.0)另照條文(https://www.mozilla.org/en-US/MPL/2.0/ 第 3.2(a)、3.4 條):axe 檔第一行帶同版原始碼位置
  *         (GitHub `/tree/v<版本>` + npm `/package/axe-core/v/<版本>`)、axe 原檔頭還在、聲明檔的 axe 版本 = 原檔頭版本、帶原始碼網址。
@@ -39,6 +40,7 @@
  *       授權檔全文被改、NOTICE 沒附、謊稱沒附授權檔、授權欄不符、上游全文缺 / 被改 / 用錯來源、SPDX 全文缺 / 缺 author 版權行、
  *       沒有任何全文可用、漏列建置檔(JS / CSS / 資產)、多列沒打包的套件、認不出主人、有 sb-manager 卻沒有 storybook、
  *       字型缺一節 / 缺版權行 / 缺 OFL 全文 / 漏列檔 / 多列、專案聲明沒併入、「沒列的都是作者自己的」;axe 八面;
+ *       沿 @import 跟進套件 CSS 用真的檔案系統 fixture(下游形狀:套件 CSS 再 @import 別的套件,exports / style / `./*` 三種寫法);
  *       儀器失效各自丟 InstrumentError;附齊與沒有第三方各自綠。
  *   花費: 一次約 2 秒(讀建置檔與約 120 個套件的授權檔),接在 verify-static 既有的 build-storybook 之後,不另建。
  *       預期抓到的真問題:改共用 preset 的 addons、升級或新增會被打包的相依(含 CSS 與字型)、Storybook / Vite / Tailwind 改了打包
@@ -46,8 +48,9 @@
  *
  * 用法:node scripts/storybook-third-party-notices-invariant.mjs [--static=<dir>] [--selftest]
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync, inflateSync } from 'node:zlib'
@@ -254,7 +257,8 @@ export function judgePackages(inventory, notices, build, installed, resolveOwner
     if (owner.kind === 'package') add(owner.dir, file)
     else if (owner.kind === 'owner') add(ownerDir(owner.name, id), file)
     else if (owner.kind === 'unattributed') unattributed.add(`${owner.id}(${file})`)
-    else if (css) for (const dir of cssPackagesOf(owner.path)) add(dir, file)
+    // CSS 不論在專案裡或 node_modules 裡,都再沿 @import 找被內嵌進來的套件
+    if (css && (owner.kind === 'package' || owner.kind === 'first-party')) for (const dir of cssPackagesOf(id.replace(/^\0+/, '').replace(/[?#].*$/, ''))) add(dir, file)
   }
   for (const [file, ids] of Object.entries(inventory.chunks)) for (const id of ids) place(id, file)
   for (const [file, ids] of Object.entries(inventory.css ?? {})) for (const id of ids) place(id, file, { css: true })
@@ -478,8 +482,42 @@ function resolveFrom(root) {
   }
 }
 
-/** 專案自己的 CSS 檔 → 沿 @import / @plugin 找到的第三方套件資料夾(相對專案根目錄)。 */
-function cssPackagesFrom(root) {
+const isFile = (path) => existsSync(path) && statSync(path).isFile()
+
+/** 套件被 `@import "<套件>/<子路徑>"` 指到的 CSS 檔(exports 條件 style → import → default、單一 `*` 樣式;沒有 exports 用子路徑或 style 欄位);解析不到回 null。 */
+function packageCssFile(dir, subpath) {
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  const pick = (t) => {
+    if (typeof t === 'string') return t
+    if (t && typeof t === 'object' && !Array.isArray(t)) for (const c of ['style', 'import', 'default']) { const v = pick(t[c]); if (v) return v }
+    return null
+  }
+  const key = subpath ? `./${subpath}` : '.'
+  let rel = null
+  if (pkg.exports !== undefined) {
+    const exp = pkg.exports
+    const map = exp && typeof exp === 'object' && !Array.isArray(exp) && Object.keys(exp).some((k) => k.startsWith('.')) ? exp : { '.': exp }
+    if (key in map) rel = pick(map[key])
+    else {
+      for (const [pattern, target] of Object.entries(map)) {
+        const [head, tail = null] = pattern.split('*')
+        if (tail === null || !key.startsWith(head) || !key.endsWith(tail)) continue
+        const v = pick(target)
+        if (v) { rel = v.replace('*', key.slice(head.length, key.length - tail.length)); break }
+      }
+    }
+  }
+  if (!rel) rel = subpath || (typeof pkg.style === 'string' ? pkg.style : null)
+  if (!rel) return null
+  const path = resolve(dir, rel)
+  return isFile(path) ? path : isFile(`${path}.css`) ? `${path}.css` : null
+}
+
+/**
+ * CSS 檔 → 它的主人(在 node_modules 就是那個套件)加上沿 @import / @plugin 找到的第三方套件資料夾(相對 root):
+ * 相對路徑跟進去;裸名稱 = 套件,而且跟進那個套件被指到的 CSS 檔(Tailwind 會連它再 @import 的一起內嵌)。
+ */
+export function cssPackagesFrom(root) {
   const findPackage = (name, fromDir) => {
     for (let dir = fromDir; ; dir = dirname(dir)) {
       if (existsSync(join(dir, 'node_modules', name, 'package.json'))) return join(dir, 'node_modules', name)
@@ -489,25 +527,29 @@ function cssPackagesFrom(root) {
   const walk = (abs, seen) => {
     if (seen.has(abs)) return []
     seen.add(abs)
-    if (!existsSync(abs)) throw new InstrumentError(`CSS 檔 ${toPosix(relative(root, abs))} 不在(模組清單過期?)`)
+    if (!isFile(abs)) throw new InstrumentError(`CSS 檔 ${toPosix(relative(root, abs))} 不在(模組清單過期?)`)
     const out = []
+    const own = classifyModule(toPosix(relative(root, abs)))
+    if (own.kind === 'package') out.push(own.dir)
     for (const { spec, plugin } of cssImportsOf(readFileSync(abs, 'utf8'))) {
       if (/^[a-z][a-z0-9+.-]*:/i.test(spec)) continue
       const relativeSpec = spec.startsWith('.') || spec.startsWith('/')
       if (plugin && relativeSpec) continue // 專案自己的 Tailwind 外掛(JS),不是 CSS
       if (relativeSpec) {
         const target = resolve(dirname(abs), spec)
-        const path = existsSync(target) ? target : existsSync(`${target}.css`) ? `${target}.css` : null
+        const path = isFile(target) ? target : isFile(`${target}.css`) ? `${target}.css` : null
         if (!path) throw new InstrumentError(`${toPosix(relative(root, abs))} 的 @import "${spec}" 找不到檔`)
-        const owner = classifyModule(toPosix(relative(root, path)))
-        if (owner.kind === 'package') out.push(owner.dir)
-        else out.push(...walk(path, seen))
+        out.push(...walk(path, seen))
         continue
       }
-      const name = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]
+      const parts = spec.split('/')
+      const scoped = spec.startsWith('@')
+      const name = parts.slice(0, scoped ? 2 : 1).join('/')
       const dir = findPackage(name, dirname(abs))
       if (!dir) throw new InstrumentError(`${toPosix(relative(root, abs))} 的 ${plugin ? '@plugin' : '@import'} "${spec}" 找不到已安裝的 ${name}`)
       out.push(toPosix(relative(root, dir)))
+      const css = packageCssFile(dir, parts.slice(scoped ? 2 : 1).join('/'))
+      if (css) out.push(...walk(css, seen))
     }
     return out
   }
@@ -651,7 +693,7 @@ function selftest() {
   }
   const pkgInstalled = (dir) => { const info = PKGS[dir]; if (!info) throw new InstrumentError(`沒有 ${dir}`); return info }
   const owner = (name) => ({ vite: 'node_modules/vite', tailwindcss: 'node_modules/tailwindcss' })[name] ?? null
-  const CSS_IMPORTS = { 'src/globals.css': ['node_modules/tailwindcss', 'node_modules/tw-animate-css'], 'src/other.css': [] }
+  const CSS_IMPORTS = { 'src/globals.css': ['node_modules/tailwindcss', 'node_modules/tw-animate-css'], 'src/other.css': [], 'node_modules/react-day-picker/src/style.css': ['node_modules/react-day-picker'] }
   const cssPackagesOf = (path) => { if (!(path in CSS_IMPORTS)) throw new InstrumentError(`沒有 ${path}`); return CSS_IMPORTS[path] }
   const INV = {
     chunks: {
@@ -752,6 +794,31 @@ function selftest() {
   expect(JSON.stringify(cssImportsOf('/* @import "ignored"; */@import "tailwindcss" source(none);\n@import url(\'./a.css\');@plugin "@tailwindcss/typography";@plugin "./local.js";'))
     === JSON.stringify([{ spec: 'tailwindcss', plugin: false }, { spec: './a.css', plugin: false }, { spec: '@tailwindcss/typography', plugin: true }, { spec: './local.js', plugin: true }]),
   'cssImportsOf:去掉註解、認得字串與 url() 的 @import 和 @plugin')
+  // 沿 @import 找套件(真的檔案系統):下游的形狀 —— 專案 CSS @import 套件 A(style 欄位),A 再相對 @import、再 @import 套件 B(exports.style)
+  // 與 D(exports 簡寫);另 @import "C/sub" 走 exports 的 `./*` 樣式。只認第一層的寫法會漏 B 與 D(實測 779cd6b1 的外掛就是這樣)。
+  const fx = mkdtempSync(join(tmpdir(), 'tpn-css-'))
+  try {
+    const put = (path, text) => { mkdirSync(dirname(join(fx, path)), { recursive: true }); writeFileSync(join(fx, path), text) }
+    put('src/project.css', '/* @import "ignored"; */\n@import "pkg-a";\n@import "pkg-c/sub";\n@import "./local.css";\n')
+    put('src/local.css', '.local{}\n')
+    put('node_modules/pkg-a/package.json', '{"name":"pkg-a","version":"1.0.0","style":"a.css"}')
+    put('node_modules/pkg-a/a.css', '@import "./inner.css";\n@import "pkg-b";\n')
+    put('node_modules/pkg-a/inner.css', '@import "pkg-d";\n')
+    put('node_modules/pkg-b/package.json', '{"name":"pkg-b","version":"1.0.0","exports":{".":{"style":"./dist/b.css","import":"./index.js"}}}')
+    put('node_modules/pkg-b/dist/b.css', '.b{}\n')
+    put('node_modules/pkg-c/package.json', '{"name":"pkg-c","version":"1.0.0","exports":{"./*":{"style":"./css/*.css"}}}')
+    put('node_modules/pkg-c/css/sub.css', '.c{}\n')
+    put('node_modules/pkg-d/package.json', '{"name":"pkg-d","version":"1.0.0","exports":{"style":"./d.css"}}')
+    put('node_modules/pkg-d/d.css', '.d{}\n')
+    const walk = cssPackagesFrom(fx)
+    const got = walk('src/project.css').sort().join()
+    expect(got === 'node_modules/pkg-a,node_modules/pkg-b,node_modules/pkg-c,node_modules/pkg-d', `沿 @import 跟進套件的 CSS(下游形狀)→ A、B、C、D 都認到,實得 ${got}`)
+    expect(walk('node_modules/pkg-a/a.css').sort().join() === 'node_modules/pkg-a,node_modules/pkg-b,node_modules/pkg-d', 'node_modules 裡的 CSS 模組:主人加上它再 @import 的套件')
+    put('src/broken.css', '@import "pkg-missing";\n')
+    expect(instrument(() => walk('src/broken.css')), '儀器失效:@import 的套件沒裝')
+  } finally {
+    rmSync(fx, { recursive: true, force: true })
+  }
   const cand = [{ name: 'old.json', data: { chunks: { 'assets/iframe-OLD.js': [] } } }, { name: 'new.json', data: INV }]
   expect(pickInventory(cand, ['assets/Carousel-BBBB.js', 'assets/iframe-AAAA.js'])?.name === 'new.json', '模組清單:輸出檔清單對得上的那一份')
   expect(pickInventory(cand, ['assets/iframe-ZZZZ.js']) === null, '模組清單:沒有一份對得上 → null(呼叫端判儀器失效)')
