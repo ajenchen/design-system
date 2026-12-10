@@ -628,7 +628,7 @@ export const FillMainAreaBorderless: Story = {
     docs: {
       description: {
         story:
-          '排班的行事曆頁:左側 Menu、頁面標頭,主區只放這一個月曆、填滿到邊 —— 格子區的左、右、下貼齊主區的邊(主區那三邊不給內距),工具列自己帶左右內距,「‹ 今天 ›」與「+ 新事件」對齊內容的左右邊距;貼邊就不畫框(容器的邊就是捲動範圍的邊),格線保留,最後一週照畫底線收尾(和表格不加框時的收尾一樣)。不貼邊的月曆一定有框、工具列在框外 —— 和表格一樣,框標記捲動範圍的邊界,和其他內容並排時要留著。',
+          '排班的行事曆頁:左側 Menu、頁面標頭,主區只放這一個月曆、填滿到邊 —— 格子區的左、右、下貼齊主區的邊(主區那三邊不給內距),工具列自己帶左右內距,「今天 ‹ ›」與「+ 新事件」對齊內容的左右邊距;貼邊就不畫框(容器的邊就是捲動範圍的邊),格線保留,最後一週照畫底線收尾(和表格不加框時的收尾一樣)。不貼邊的月曆一定有框、工具列在框外 —— 和表格一樣,框標記捲動範圍的邊界,和其他內容並排時要留著。',
       },
     },
   },
@@ -755,8 +755,8 @@ function ProjectTasksCalendar({ filterPriority = 0 }: { filterPriority?: number 
       toolbar={
         <>
           <CalendarNavigation>
-            <CalendarPrevButton />
             <CalendarTodayButton />
+            <CalendarPrevButton />
             <CalendarNextButton />
           </CalendarNavigation>
           <CalendarTitle />
@@ -799,7 +799,7 @@ export const ProductComposedToolbar: Story = {
     docs: {
       description: {
         story:
-          '專案的任務行事曆分頁,工具列跟表格一樣由產品自己組:左邊照預設放上一段、今天、下一段與期間標題,右邊是產品自己的「篩選」(只看指派給我的;套用了按鈕維持按下的樣子)、月 / 週切換、「新增任務」,最右邊的「…」固定放著匯出與行事曆設定。視窗變窄時照產品定的先後收:標題先縮,月 / 週切換換成下拉鈕,再來篩選收進「…」(在「…」裡變成同一份選項的子選單),最後才收「新增任務」(收進「…」仍寫著字)。一列只有一顆「…」,收起的項目接在固定項目後面。點日子新增照舊。容器、按鈕間距、對齊格子區兩緣照舊由行事曆給,產品只決定放哪些零件、誰先收。產品沒有自己組工具列時,就是其他範例的預設排法。',
+          '專案的任務行事曆分頁,工具列跟表格一樣由產品自己組:左邊照預設放今天、上一段、下一段與期間標題,右邊是產品自己的「篩選」(只看指派給我的;套用了按鈕維持按下的樣子)、月 / 週切換、「新增任務」,最右邊的「…」固定放著匯出與行事曆設定。視窗變窄時照產品定的先後收:標題先縮,月 / 週切換換成下拉鈕,再來篩選收進「…」(在「…」裡變成同一份選項的子選單),最後才收「新增任務」(收進「…」仍寫著字)。一列只有一顆「…」,收起的項目接在固定項目後面。點日子新增照舊。容器、按鈕間距、對齊格子區兩緣照舊由行事曆給,產品只決定放哪些零件、誰先收。產品沒有自己組工具列時,就是其他範例的預設排法。',
       },
     },
   },
@@ -1007,8 +1007,8 @@ function WorkspaceSourcesCalendar() {
       toolbar={
         <>
           <CalendarNavigation>
-            <CalendarPrevButton />
             <CalendarTodayButton />
+            <CalendarPrevButton />
             <CalendarNextButton />
           </CalendarNavigation>
           <CalendarTitle />
@@ -1304,8 +1304,8 @@ export const ToolbarPartsDefaultComposition: Story = {
         toolbar={
           <>
             <CalendarNavigation>
-              <CalendarPrevButton />
               <CalendarTodayButton />
+              <CalendarPrevButton />
               <CalendarNextButton />
             </CalendarNavigation>
             <CalendarTitle />

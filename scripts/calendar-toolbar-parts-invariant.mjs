@@ -4,7 +4,7 @@
 /**
  * @gate-contract
  *   保證: Calendar 工具列拆成標準零件之後(BL-137,0.1.0-beta.158;calendar-parts.spec.md「工具列」),不傳 `toolbar` 的預設排法 = 拆之前的長相:
- *         TP1 工具列的直屬子項依序 = 〔nav(上一段 / 今天 / 下一段 三顆鈕)〕〔標題 h2〕〔檢視切換 role=radiogroup(views 幾項就幾顆)〕〔新事件鈕〕
+ *         TP1 工具列的直屬子項依序 = 〔nav(今天 / 上一段 / 下一段 三顆鈕;2026-12-10 user 把今天移到 ‹ 左邊)〕〔標題 h2〕〔檢視切換 role=radiogroup(views 幾項就幾顆)〕〔新事件鈕〕
  *             〔末端「…」(平常 hidden;2026-12-04 起 Calendar 一律接上)〕—— 前四項是拆零件前 calendar.tsx 工具列 JSX 的逐字形狀(842eb114),寫死在本閘、不從元件讀;
  *         TP2 用公開零件照文件的預設順序組起來(test-only「工具列零件組成預設排法」)與不傳 `toolbar`(「團隊行事曆:週檢視」)同一組資料:
  *             工具列 DOM(去掉每次產生的 id)逐字相同、每個子項的位置與大小相同(±0.5)—— 文件寫的預設排法就是真正的預設;
@@ -73,9 +73,9 @@ const PRODUCT_ITEM_OPTION = '只看指派給我的'
  * BL-233 換鎖檔後 team-week-view 30 秒等不到 → CI 47655181678 儀器失效)。工具列自己的程式沒有改,只是 Radix 換了 role。
  */
 const VIEW_SWITCH_ROLE = 'radiogroup'
-/** 拆零件前(842eb114 calendar.tsx 工具列 JSX)的直屬子項形狀:週檢視、四種檢視全開、有「新事件」;最後一項 = 2026-12-04 起的末端「…」(平常 hidden) */
+/** 預設排法的直屬子項形狀(拆零件前 842eb114 的形狀;2026-12-10 起「今天」移到 ‹ 左邊,calendar.spec.md「工具列」排法):週檢視、四種檢視全開、有「新事件」;最後一項 = 2026-12-04 起的末端「…」(平常 hidden) */
 const EXPECTED_SIGNATURE = [
-  'NAV[aria-label=行事曆週導覽](BUTTON[aria-label=上一週],BUTTON{今天},BUTTON[aria-label=下一週])',
+  'NAV[aria-label=行事曆週導覽](BUTTON{今天},BUTTON[aria-label=上一週],BUTTON[aria-label=下一週])',
   'H2',
   `DIV[aria-label=檢視][role=${VIEW_SWITCH_ROLE}](BUTTON{日},BUTTON{週},BUTTON{月},BUTTON{議程})`,
   'BUTTON{新事件}',
