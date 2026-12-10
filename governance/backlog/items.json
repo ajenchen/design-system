@@ -10922,15 +10922,22 @@
       "id": "BL-371",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "page-list-row-end-min-distance-gap-3",
       "valueGate": "①",
       "title": "頁面列表列(列距 12)的列尾與字的最小距離是 12,不是規格寫的「列的右內距」16",
       "suggestion": "item-anatomy.spec.md「列的右端後綴與內容的最小距離」寫清單列的列尾與字的最小距離 = 列的右內距;ItemSuffix rowPaddingEnd 的算法固定用「右內距 − 8」(假設列距是 gap-2)。以零件組的頁面列表列列距是 gap-3(12)、右內距 16:不傳 rowPaddingEnd 時最小距離是 12,傳 \"1rem\" 會變 20,兩種都不是 16。只有字長到碰到列尾時才看得出來(差 4px)。做法二選一由實作時查證後定:rowEndSuffixStyle 多收列距,或在規格寫明頁面列表列的最小距離就是列距 12。行尾(ItemContent rowPaddingEnd)在 ItemContent 內部、間距固定 8,不受影響。",
       "evidence": [
-        "wip/rowrules 0a89df51 讀碼:item-anatomy.tsx rowEndSuffixStyle 的 ROW_GAP = 0.5rem(註解「= 列的 gap-2」);item-anatomy.spec.md「頁面列表(閱讀式列,以 slot 零件組)」prefix ↔ content gap = 12(gap-3)、padding-x 16;範例「列後面的三個位置」第二段成員名單的 ItemSuffix 沒有傳 rowPaddingEnd(0.1.0-beta.162 合回點之前的成員清單也是)。量測閘的「右端後綴距離」段沒有涵蓋這種列。"
+        "wip/rowrules 0a89df51 讀碼:item-anatomy.tsx rowEndSuffixStyle 的 ROW_GAP = 0.5rem(註解「= 列的 gap-2」);item-anatomy.spec.md「頁面列表(閱讀式列,以 slot 零件組)」prefix ↔ content gap = 12(gap-3)、padding-x 16;範例「列後面的三個位置」第二段成員名單的 ItemSuffix 沒有傳 rowPaddingEnd(0.1.0-beta.162 合回點之前的成員清單也是)。量測閘的「右端後綴距離」段沒有涵蓋這種列。",
+        "做法(wip/bl371 8a101965;兩條擇一,選「rowEndSuffixStyle 多收列距」):item-anatomy.tsx:1081 rowEndSuffixStyle(rowPaddingEnd, rowColumnGap = '0.5rem') 補 calc(右內距 − 列距);滑過才出現的後綴同一條(:1161 hoverRevealSuffixStyle 的補距與收起時抵掉的寬都改用列距);ItemSuffix 新選填參數 rowColumnGap(:1216,預設 0.5rem = gap-2)。不選另一條(規格寫明頁面列表最小距離 = 列距 12):那會改掉 user 2026-11-29 定的「等於右內距」(item-anatomy.spec.md:1067)。行尾(ItemContent rowPaddingEnd,:604)照舊用預設 8:行尾與字之間是 ItemContent 自己那一行的 gap-2。",
+        "呼叫點逐一判定(grep rowEndSuffixStyle / rowPaddingEnd / ItemSuffix 全 repo,不截斷):不變(列距都是 gap-2,用預設)—— MenuItem 後綴容器 menu-item.tsx:434 與代傳給滑過才出現後綴的 :417(列 gap-2 :61)、Sidebar 群組標題列尾槽 sidebar.tsx:1262(:1150 gap-2)、TreeView 結果格 tree-view.tsx:1995(格 gap-2)與動作格 :2027(treeItemVariants gap-2 :1404)、FileItem file-item.tsx:277(內容列 gap-2 :326)、Notice notice.tsx:163(NOTICE_LAYOUT gap-2 :65)、行事曆來源列 calendar-event-source.tsx:104(selectionItemStyles gap-2)、ItemContent 行尾 item-anatomy.tsx:604 與範例 item-anatomy.stories.tsx 對話 / 通知兩段的行尾 rowPaddingEnd(ItemContent 內部 gap-2)。改(列距 gap-3 的頁面列表列,原本不傳 rowPaddingEnd):item-anatomy.stories.tsx:289 ListItemPreview(px-4 → rowPaddingEnd=\"1rem\")、:1777 分享名單(列給 0、對話框主體給 loose → var(--layout-space-loose))、:1918「列後面的三個位置」第二段成員名單(列給 0、面板給 loose → var(--layout-space-loose)),三處都加 rowColumnGap=\"0.75rem\"。不改:item-anatomy.stories.tsx:1458(test-only,gap-3、px-3 = 12)與 :1640 / :1650「圖示動作通用零件決策」精簡列(gap-3、px = --field-px 12)—— 列距 = 右內距 = 12,已符合;button.stories.tsx:372(test-only 關閉鈕懸停探針,模擬 Notice、不是頁面列表;真的 Notice 是 gap-2 + notice-px、閘有量);欄位控件(Select / Combobox / DatePicker / TimePicker / PeoplePicker / LinkInput)= Family 4 不套用;Sidebar :1332 退回路徑、:1899 絕對定位列尾;DataTable 格 / 表頭的 hoverGroup cell / column-header(不是列的右端)。",
+        "閘(擴既有 scripts/row-suffix-first-line-invariant.mjs 水平段):加 list-row-end 一種、三則範例(「列後面的三個位置」成員名單、分享名單 test-only 開啟狀態、「圖示色彩 + 消費元件預設」的 ListItem 模擬),列給 0 時右內距改量外面給留白的那一層;對照組 (f) 打回修前的預期值改成該列的列距(gap-2 的列照舊 8、頁面列表 12),判定表 (e) 加三列(12 / 20 紅、16 綠)。修前(0a4db65d 原始碼建置 + 新閘)exit 1:只紅 20 處,全是頁面列表列尾 —— 標準密度「內容 → 後綴 12px ≠ 右內距 16px」10 處、寬鬆 12 ≠ 24 八處(成員名單 / 分享名單)與 12 ≠ 16 兩處(ListItem 模擬),其餘 370 處綠;修後({C} 建置)主跑 exit 0(水平段 82 處,含這 20 處 16 = 16 / 24 = 24)、--selftest exit 0((e) 14 列、(f) 82 / 82 處紅在預期值)。",
+        "量到的距離(臨時量測,範例資料不改:成員名單與分享名單第一列的名字換成長名字、截斷之後量「看得到的字右緣 → 列尾的鈕左緣」):修前標準 12 / 寬鬆 12;修後標準 16 / 寬鬆 24(= 面板 / 對話框主體的 loose),與閘量的「內容欄右緣 → 列尾」相同。",
+        "規格 item-anatomy.spec.md「列的右端後綴與內容的最小距離」:1070 補「列距不是 8 的列也一樣」與上面的實測;:1076 實作段改成「右內距 − 列距」並寫頁面列表要傳的兩個值;:1088 使用處表加頁面列表列尾一列。props-naming.md「列後面的位置」表登記 rowColumnGap(沒取 rowGap:CSS row-gap 是換行後行與行之間的直向間距)。",
+        "視覺:同機截圖比對 0a4db65d 與 8a101965 的建置(兩種密度,item-anatomy 九則 + 行事曆來源、TreeView、Sidebar、FileItem):標準密度全部逐像素相同;寬鬆密度只有「列後面的三個位置」與「分享名單:開啟狀態」(test-only)變 —— 內容欄窄 12px,Carol Lee 那一列說明換行的位置不同(分享名單變成「12/31 到」+ 下一行「期」)。curated 視覺基準(item-anatomy-icon-action-decision / item-anatomy-inspector / item-inline-action-hover-state 與其餘)不會變:DS 元件不傳 rowColumnGap 時產生的 style 字串與修前相同。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-372",
@@ -13407,7 +13414,11 @@
               "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:282",
               "anchor": "// 這個預覽的列都是設定列(電子郵件通知 ›):設定列一律一般粗細"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "user 2026-12-10 確認 AI 解讀(檢視頁 20b6e46a 第 1 段:名單上的人 / 檔案 / 專案名字 medium;設定列、選單、表單選項一般;同一份清單一致),原話「上面成品頁面都照你建議」(notes/NEXT-SESSION-162.md:347 逐字;協調者 2026-12-10 經合回點 2 轉達)"
+          }
         },
         {
           "source": 21,
@@ -13564,6 +13575,292 @@
         }
       ],
       "valueGate": "recordOnly",
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-395",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.162",
+      "rootCause": "cell-hover-actions-under-masked-content",
+      "valueGate": "①",
+      "title": "表格自訂格裡滑過才出現的鈕(ItemSuffix hoverReveal hoverGroup=\"cell\")被前面那段字蓋住:游標不變手指、沒有滑過底色、按到的是字",
+      "suggestion": "鈕出現時要在字的上層(畫與滑鼠命中都是):styles/base.css hover-reveal-overlay 加 position: relative、不設 z-index(遮罩讓前一格內容自成一層、畫在沒定位的東西之上;鈕定位後同層、在樹的順序上排在後面)。防再犯擴既有閘 scripts/hover-reveal-no-reserve-invariant.mjs 格內表面的 P 項(每顆鈕中心 elementFromPoint 是那顆鈕、游標 pointer;真滑鼠點第一顆落在鈕上、範例紀錄寫入)。",
+      "source": [
+        {
+          "date": "2026-12-10",
+          "quote": "滑過才出現的按鈕的範例的按鈕是連cursor 都沒出現",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(DataTable 展示「自訂儲存格 × 滑過才出現的鈕」;協調者轉派 hoverhit 包)"
+        }
+      ],
+      "evidence": [
+        "錯誤(協調者量證,本機 storybook-static):DataTable 展示「自訂儲存格 × 滑過才出現的鈕」(design-system-components-datatable-展示--cell-hover-actions)滑到「新進工程師入職指南」那一格、再移到「在側邊預覽」鈕正中央,document.elementFromPoint 是前面那段標題字 span.hover-reveal-overlay-content;鈕本身 cursor pointer、pointer-events auto、看得見。對照組網址格的鉛筆(design-system-components-datatable-展示--inline-edit)量到的是鉛筆本身。0.1.0-beta.160 BL-251(2026-12-06)加入遮罩時引入;閘 hover-reveal-no-reserve-invariant 當時只量版面。",
+        "根因量證(94439a2f 的建置,hoverhit 包):同一格同一點,原樣 → 最上層 SPAN.hover-reveal-overlay-content、游標 auto、鈕沒有滑過底色、真滑鼠點了紀錄仍是「還沒有按過鈕」;注入「拿掉遮罩」→ 最上層 svg(鈕裡)、游標 pointer、滑過底色 oklch(0 0 0 / 0.02)、紀錄「預覽 DOC-2」;注入「.hover-reveal-overlay{position:relative}」→ 同拿掉遮罩。遮罩讓那一格自成一層(CSS 2.1 附錄 E:跟定位過的元素同一層、在沒定位的東西之上),命中照繪製順序;LinkInput 鉛筆外殼自己有 relative(link-input.tsx,鉛筆要畫在連結延伸區上面),所以網址格 / 標題格沒壞。",
+        "修(wip/hoverhit 8d5d86e4):packages/design-system/src/styles/base.css hover-reveal-overlay 加 position: relative(不設 z-index),註解寫明原因;規格 item-anatomy.spec.md「格內滑過才出現的鈕」補「鈕在字的上層,滑鼠與點擊都落在鈕上」與上面的實測。mask-clip: no-clip(連結延伸區命中,data-table-link-cell-invariant L13 g)沒動。",
+        "同族全表(臨時量具,掃 git grep 出 <DataTable / <LinkInput / hoverGroup=\"cell\" / DataTableCellContent 的 44 支 story 檔共 356 則,開每一則找 .hover-reveal-overlay,逐一滑過那一格、移到每顆鈕中心量 elementFromPoint 與游標):有這種鈕的 10 則,修前 —— cell-hover-actions 4 格 8 顆全壞(最上層 span.hover-reveal-overlay-content、游標 auto);inline-edit 3、openable-title 4、openable-title-probe 12、title-start-content 4、title-start-content-probe 8、inline-edit-with-spreadsheet-overlay 3、tree-openable-title-probe 12、roadmap-all-in-one 28、roadmap-perf-budget 20 顆(都是 LinkInput 鉛筆:編輯連結 / 編輯任務 / 編輯標題)全好。修後 10 則全部顆數都是鈕本身、游標 pointer。程式出處:cell-registry.tsx:570(網址格)/ :618(標題格)經 link-input.tsx:504–514,data-table.stories.tsx:526–527(自訂格範例);產品文件範例 0 處。",
+        "閘(擴既有 scripts/hover-reveal-no-reserve-invariant.mjs,不新寫):格內 4 個表面加 P —— 真滑鼠滑過那一格、移到每顆鈕中心,elementFromPoint 是那顆鈕(或裡面的元素)且 computed cursor = pointer;再真按第一顆,document 捕獲階段的 click 落在鈕上,自訂格表面另比 <output> 紀錄寫入「預覽 DOC-1」。--selftest 判定表加 5 格(鈕中心最上層是字 / 游標不是手指 / click 沒落在鈕上 / 紀錄沒寫入 / 沒量到鈕),各必紅。M32 對照:94439a2f 的建置主跑 exit 1,只紅自訂格 4 條、指名「在側邊預覽「2027 第一季…」」「複製「2027 第一季…」的連結」(最上層 span.hover-reveal-overlay-content、游標 auto、click 落在字上、紀錄仍是「還沒有按過鈕」);8d5d86e4 的建置主跑 exit 0(4 個格內表面每顆最上層 svg、pointer、click 落在鈕上、紀錄「預覽 DOC-1」)。",
+        "視覺基準(scripts/data-table-baseline-invariant.mjs,94439a2f 建置 → 87269d6a 建置,同一台機器,stories / stories-lg / matrix / edit 四組 883 項全跑):base.css 這一條造成的有變 0 則(靜態畫面的 class / style / 幾何 / 像素都不變;只有滑到自訂格鈕上時的游標與滑過底色變,基準不量滑過態)。"
+      ]
+    },
+    {
+      "id": "BL-396",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "doneRef": "0.1.0-beta.162",
+      "rootCause": "table-header-followed-standard-row-height",
+      "title": "傳了 standardRowHeight 的表,表頭也跟著變高(影片素材庫範例 x=56 → 表頭 56、上內距 16.5):表頭改回尺寸 × 密度那一檔",
+      "suggestion": "表頭列的高(data-table.tsx headerRowHeight = h-[var(--table-row-{size})])與表頭格的上下內距(data-table.css「表頭格的上下內距」,[data-table-size=\"X\"] > :is(.dtHeaderRowGroup, [role=\"columnheader\"]) 用該檔 token 重新宣告 --table-cell-py / --table-cell-pb)不讀 --table-standard-row;資料列、拖曳列的影子、虛擬捲動估計值、「+ 新增」列照舊跟 x。規格 data-table.spec.md「四、行高模式」寫明「表頭高 = 尺寸 × 密度那一檔,不跟 standardRowHeight;想讓整張表(含表頭)變矮用 size=\"sm\"」並附三家出處。防再犯擴既有閘 data-table-invariants I50:傳了 x 的表頭(三區每一列、表頭格高與上內距)= 同尺寸同密度沒傳 x 的那張。",
+      "source": [
+        {
+          "date": "2026-12-10",
+          "quote": "自動行高*自訂標準列高:影片素材庫那個範例,我看起來之後,我覺得 table header 的 padding似乎不用跟著 table body row走,否則變得好高,你看怎樣比較好",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(DataTable 展示「自動行高 × 自訂標準列高:影片素材庫」;協調者轉派 hoverhit 包第二項)"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "確定你的建議合理且符合我們一致的設計語言且不違背世界級的設計就照你建議",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(協調者建議「表頭高 = 尺寸 × 密度那一檔,不跟 standardRowHeight;想讓整張表變矮用 size=sm」之後)"
+        }
+      ],
+      "evidence": [
+        "修前實量(94439a2f 之後、只含第一項的建置;臨時量具 hdr-probe):展示「自動行高 × 自訂標準列高:影片素材庫」(md、x = 56)表頭列 56、表頭格 54、上下內距 16.5;同頁「自動行高」(md、沒傳 x)表頭列 40、表頭格 38、內距 8.5。規格 data-table.spec.md:123 原句「【AI 推導】表頭高與虛擬捲動估計值一起跟著 x」是 2026-12-01 的 AI 推導,沒有 user 原話。",
+        "修(wip/hoverhit 87269d6a):data-table.tsx 表頭列改用 headerRowHeight(h-[var(--table-row-{size})]);data-table.css 新段「表頭格的上下內距」在表頭這一區(與拖曳欄位的影子)用該檔 token 重新宣告 --table-cell-py / --table-cell-pb(根元素上的已經代換成 x 的式子);data-table.spec.md「四、行高模式」模型段與「想矮一點」段、I50 機械閘描述、props-naming.md「尺寸參數」表、prop JSDoc、範例說明跟著改。三區表頭同一個 class → 等高。",
+        "修後實量(同一量具,本 commit 的建置):影片素材庫表頭列 40、表頭格 38、上下內距 8.5 = 沒傳 x 的 md 表;資料列照舊 87(縮圖撐高)、內距 16.5;拖曳欄位的影子(表頭格複製品放進帶 data-table-size 與 x 的外殼)上內距 8.5、高 38(修前 16.5 / 54)。",
+        "閘(擴既有 scripts/data-table-invariants.mjs I50,不新寫):六組 x × 尺寸 × 密度(md x=56 兩組、sm x=48、md x=56 寬鬆、md x=20 夾到 32、lg x=20 寬鬆夾到 40)各加兩條 ——「表頭列高 = 同尺寸沒傳 standardRowHeight 的表頭 = 該檔(三區每一列)」「表頭格高與上內距 = 同尺寸沒傳的表頭格」(同一夾具、拿掉 standardRowHeight 再開一次比);格子裡的表格兩組改成外層 / 內層表頭 = 40。M32 對照:只含第一項的建置(本 commit 前)主跑 exit 1,恰好紅這 14 條(例:「md 自動行高 x=56:表頭列高 … = 40 | 傳了 x 的表頭列 56/56;沒傳 x 的 40/40」「sm 自動行高 x=48:… 格高 46、上內距 12.5;沒傳 x:格高 30、上內距 4.5」「格子裡的表格(外層 x=56、內層沒傳):外層表頭高 = 40 | 外層表頭 56」);本 commit 的建置主跑 exit 0。",
+        "視覺基準(同一次全跑,94439a2f 建置 → 87269d6a 建置,883 項):有變的只有影片素材庫兩則 —— stories 表格高 438 → 422、像素 78129;stories-lg 478 → 462、像素 78411(兩則 class 0 / style 0);其餘 316 則相同、565 則沒有表格、0 錯;表頭列 class 寫法替換套到 553 次。已宣告在 scripts/data-table-baseline-declared.json(寫法替換一條 + 兩則),--only 重跑兩則 exit 0「有變的 2 則與宣告相符」。",
+        "表頭列的 headerRowHeight 一併列進表頭快取的 headerEpochDeps(scripts/data-table-row-cache-deps-invariant.mjs:漏列時紅「renderHeaderRowFresh:未分類的外層變數 … headerRowHeight」,列進後綠;配對測試 test-data-table-row-cache-deps-invariant 同)。"
+      ],
+      "order": 63,
+      "orderReason": "你 2026-12-10 看「影片素材庫」範例後要表頭不跟著資料列變高,採納協調者建議;本版(0.1.0-beta.162)做",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "自動行高*自訂標準列高:影片素材庫那個範例,我看起來之後,我覺得 table header 的 padding似乎不用跟著 table body row走,否則變得好高,你看怎樣比較好",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:123",
+              "anchor": "表頭高 = 尺寸 × 密度那一檔(`--table-row-{size}`),不跟 `standardRowHeight`"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.tsx:4048",
+              "anchor": "const headerRowHeight"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.css:115",
+              "anchor": "表頭格的上下內距"
+            }
+          ],
+          "reason": "表頭列與表頭格內距回到尺寸 × 密度那一檔;I50 閘擴兩條",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-b162-batch2.md(規格核對,claude-opus-5-5)"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "確定你的建議合理且符合我們一致的設計語言且不違背世界級的設計就照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:123",
+              "anchor": "世界級:MUI X 表頭與列高是兩個參數"
+            }
+          ],
+          "reason": "照協調者建議做;世界級出處(MUI X / AG Grid / Carbon)寫在規格同一句",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-b162-batch2.md(規格核對,claude-opus-5-5)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BL-397",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "doneRef": "0.1.0-beta.162",
+      "rootCause": "example-demoed-manual-standard-row-height",
+      "title": "DataTable 範例「影片素材庫」不再示範自己設列高(拿掉 standardRowHeight={56}):縮圖列照公式自然長,範例改名「自動行高 × 縮圖:影片素材庫」",
+      "suggestion": "範例 RowHeightStandardThumbnails 拿掉 standardRowHeight,verticalAlign=\"top\" 照舊;name 改「自動行高 × 縮圖:影片素材庫」,export 名與 story id(row-height-standard-thumbnails)不變;說明改成「縮圖比一行字高時,列照公式自然長高(縮圖高 + 同一組上下內距),不用自己設列高;產品真的要每一列都更高時才傳 standardRowHeight」。standardRowHeight 參數本身保留,量測留在 test-only 夾具 _first-line-fixture.tsx(I50–I52)。規格 data-table.spec.md「四、行高模式」「想矮一點」段後補「比一行高的內容不用設列高」。",
+      "source": [
+        {
+          "date": "2026-12-10",
+          "quote": "…我覺得自訂列高感覺不用有範例？畢竟我們建議的是用我們公式自動算出的？所以其實直接讓 table row按照我們的公司自然長就好？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(看過 DataTable 展示「影片素材庫」之後;協調者轉派 hoverhit 包第三項,判定照做、參數保留)"
+        }
+      ],
+      "evidence": [
+        "修前(87269d6a 建置,hdr 量具):範例傳 standardRowHeight={56} —— md 資料列 87、上下內距 16.5,表頭 40(第二項已改);寬鬆密度資料列 95、內距 20.5,表頭 48。",
+        "修(wip/hoverhit 1f0da6e1):data-table.stories.tsx 拿掉 standardRowHeight、改 name / 說明 / 上方註解(拿掉第二項加在說明裡的表頭句);data-table.spec.md 表頭那句的實測註明是「當時傳 x = 56 的範例」、「想矮一點」段後補一句附 user 原話;governance/planning/2026-12-01-datatable-row-height.md 第 3 節「範例」那行補 2026-12-10 後記(原文不改)。全 repo 其他引用(待辦正本、ds-changes.json 已發布的節)是當時的紀錄,不改。",
+        "修後(1f0da6e1 建置,同一量具):md 資料列 71(= 縮圖 54 + 上下內距 8.5×2)、內距 8.5,表頭 40;寬鬆密度資料列 79、內距 12.5,表頭 48。",
+        "閘:第二項擴的 I50(表頭 = 同尺寸沒傳 x 的表頭)量的是 test-only 夾具 _first-line-fixture.tsx,不量這則範例(scripts/data-table-invariants.mjs 全檔沒有這則的 story id),對照組不受影響、不用重做;本 commit 的建置重跑結果見交接回報。reading-context(會量這則的兩行字)0,1236 格。",
+        "視覺基準(--only 這則,94439a2f 建置 → 1f0da6e1 建置,--declared-base=94439a2f):stories 表格高 438 → 358、元素 276、幾何 166、class 0、style 1(表格根節點不再帶 --table-standard-row)、像素 99840;stories-lg 478 → 398、像素 103170;exit 0「有變的 2 則與宣告相符」。兩項(表頭 + 範例)併成同一筆宣告(同一個 key 一個 PR 只能一筆生效)。"
+      ],
+      "order": 64,
+      "orderReason": "你 2026-12-10 說自訂列高不用有範例、讓列照公式自然長;本版(0.1.0-beta.162)做,參數保留",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "…我覺得自訂列高感覺不用有範例？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:670",
+              "anchor": "自動行高 × 縮圖:影片素材庫"
+            }
+          ],
+          "reason": "範例不傳 standardRowHeight、改名",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-b162-batch2.md(規格核對,claude-opus-5-5)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "畢竟我們建議的是用我們公式自動算出的？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:129",
+              "anchor": "**比一行高的內容(縮圖、兩行字)不用設列高**"
+            }
+          ],
+          "reason": "規格寫明比一行高的內容照公式長",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-b162-batch2.md(規格核對,claude-opus-5-5)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "所以其實直接讓 table row按照我們的公司自然長就好？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:672",
+              "anchor": "縮圖比一行字高時,列照公式自然長高"
+            }
+          ],
+          "reason": "範例的列 = 縮圖高 + 同一組上下內距",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-b162-batch2.md(規格核對,claude-opus-5-5)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BL-398",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.162",
+      "rootCause": "own-style-replaced-by-spread-outer-style",
+      "valueGate": "①",
+      "title": "元件自己寫了 style 又展開外面的參數,外面傳進來的 style 整個取代元件自己的(右鍵選單裡的 FileItem 列左右留白消失)",
+      "suggestion": "元件自己的 style 一律跟外面的合併:解構出 style 再合併(跟版面綁在一起的項目放後面,外面蓋不掉),或把 style 放在展開之後並讀 <參數>.style。防再犯擴既有閘 scripts/context-menu-invariant.mjs(Z3 靜態掃 DS 全部 .tsx;FP 量右鍵範例檔案列的左右留白 = FileItem 自己範例的)。",
+      "evidence": [
+        "錯誤(協調者查證):ContextMenu 展示「檔案清單右鍵」(design-system-components-contextmenu-展示--file-list)的檔案列左右留白不見,迴紋針貼列左緣、⋯ 貼右緣;FileItem 展示「已上傳」(design-system-components-fileitem-展示--clickable)文件區的列正常。根因:file-item.tsx rich(:415)/ compact(:485)先寫自己的 style={{ paddingInline … }} 再展開 {...props};ContextMenuTrigger asChild(context-menu.tsx:340)一定傳 style={{ WebkitTouchCallout: 'none' }},經 Slot 合到 FileItem 上,跟著 props 展開而整個取代列自己的 style。兩者都是 0.1.0-beta.158(a17339b1)加的。",
+        "修前實量(與 94439a2f 原始碼相同的建置:b162-cifix 的 storybook-static;scripts/context-menu-invariant.mjs FP):右鍵範例 3 列「檔名文字左緣 − 列左緣」24 / 24 / 24px,FileItem「已上傳」文件區 36 / 36px(= 左右內距 12 + 迴紋針 16 + 間距 8)。",
+        "修(wip/stylemerge 532242fa):FileItem rich / compact 解構出 style,寫成 { ...style, 列自己的內距 / 上下內距 / 焦點框挖空 } —— 列自己的版面後放(內距與進度條左右 / 底、焦點框挖空是同一組數字 compactBarInset,同 TreeView 縮排的寫法)。同族 8 處照 repo 慣例 { 自己的, ...style }(同 Popover / HoverCard / Tooltip 內容):AgentFab、CircularProgress、DataTable 根、DropdownMenuContent、DropdownMenuSubContent、SidebarMenuButton;Sidebar 內層與 Textarea 把 style 移到 {...props} 之後並讀 props.style。",
+        "同族重掃(M10;AST 掃 packages/design-system/src 全部 .tsx,不截斷):同時有 style 屬性與展開的元素 79 個,逐一解出展開的名字是不是還帶著外面 style 的元件參數。會被蓋(修了):上面 10 個元素(7 支檔)。不會被蓋:已解構出 style 並合併(Breadcrumb、Calendar、Command 根、ContextMenuTrigger、DataTable 三個面板、Dialog、HoverCard、OverflowIndicator、Popover 兩處、ProfileCard、Sheet、Sidebar :420 / :1537 / :1975、SortableList、Steps :930、Tabs、Tag、Tooltip 內容、TreeView :1932、item-anatomy 兩處、ResizeHandle、Coachmark、AgentPanel、AgentPanel 標誌、Select :993);展開在前且 style 讀 props.style / rest.style(Checkbox、DatePicker 四處、PeoplePicker 兩處、Sidebar :566、Steps :460、TimePicker 三處、TreeView :1311、AccountMenu、AgentFab 內層 :760);只傳外面的 style 本身(AppShell、Avatar 兩處、Field :412、OverflowIndicator :170、Calendar 事件段);展開的是元件自己的屬性物件、不含 style(Toast 兩處、Combobox、NumberInput、Select 三處的 readonlyTabStopProps / fieldOpenProps、DataTable 拖曳 attributes / listeners / hoverProps / escapeLayer、互動層 dataAttr、看板卡片 listeners、SelectMenu fieldFocus.popup、Field :564);Command :498 的 ScrollArea 不收外面的參數(參數給裡面的 CommandPrimitive.List)。",
+        "閘(擴既有 scripts/context-menu-invariant.mjs,asChild 合併「誰蓋誰」同一族的 Z 段):Z3 靜態 —— 元素自己寫了 style、又展開帶著外面 style 的參數(元件參數本身、解構時沒拆出 style 的剩餘參數、或再包一層的物件)卻沒合併 → 紅;FP 瀏覽器 —— 右鍵範例每列檔名文字左緣 − 列左緣 = FileItem「已上傳」文件區同一段(±0.5px)。對照組:94439a2f 原始碼跑 Z3 → 10 筆,恰為上面修的 10 處;修後 0 筆;--selftest 11 個合成形狀(5 紅 6 綠)+ 現行 file-item.tsx 0 筆、改回 0.1.0-beta.158 寫法 2 筆;修前建置主跑 exit 1、只紅 FP(24 ≠ 36)。CI 已登記(ci.yml 的 npm run test:context-menu:--selftest、主跑、--control)。",
+        "修後實量(ac5b0c82 的建置;47b4a58b 只動治理快照):右鍵範例 36 / 36 / 36px = FileItem 自己範例 36px;context-menu-invariant 主跑 exit 0、--control exit 0、--selftest exit 0、test-context-menu-invariant(meta)exit 0;npm run build:lib exit 0。ac5b0c82 另補:FP 檔頭宣告 @font-independent(ci-workflow-scope BL-276)、overlay-height-ssot-invariant --selftest 的 H4 破法跟著 DropdownMenuSubContent 新寫法、agent-panel-fab.tsx 檔長維持凍結值 959。",
+        "視覺基準會變(修回 file-item.spec.md「Padding」compact surface=form 的 px-3,不是新的視覺決策):infra/governance/baseline/visual/curated/contextmenu-file-list.png、contextmenu-open-snapshot.png(兩則都畫 FileListDemo,檔案列內容往內 12px)。其餘修的元件沒有範例傳 style 給它們,基準不變。"
+      ]
+    },
+    {
+      "id": "BL-399",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "doneRef": "0.1.0-beta.162",
+      "rootCause": "calendar-toolbar-today-before-prev",
+      "title": "行事曆預設工具列「今天」移到 ‹ 左邊(今天 ‹ › + 標題)",
+      "suggestion": "預設排法改成 左〔今天〕〔‹〕〔›〕+ 期間標題(calendar.tsx CalendarDefaultToolbarContent);規格 calendar.spec.md「工具列」排法附 user 原話;零件範例照預設排法的三則一起改;閘 calendar-toolbar-parts-invariant TP1 預期形狀改成新順序。產品自己用零件組工具列的不受影響。",
+      "source": [
+        {
+          "date": "2026-12-10",
+          "quote": "另外我想要把calendar的今天按鈕移到向左箭頭的左邊跟google calendar 一樣？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10"
+        }
+      ],
+      "evidence": [
+        "改前:calendar.spec.md「工具列」排法 左〔‹〕〔今天〕〔›〕標【AI 推導】,不是 user 定的;改後 左〔今天〕〔‹〕〔›〕。全 repo 寫舊順序的地方逐一改(不截斷 grep):calendar.tsx 預設排法與 4 處註解、calendar.stories.tsx 3 則照預設排法組零件的範例與 2 段說明、calendar-toolbar.tsx、calendar-props.tsx、calendar-parts.spec.md、calendar-views.spec.md、calendar.anatomy.stories.tsx、閘 calendar-toolbar-parts-invariant.mjs 的預期形狀;歷史紀錄(ds-changes.json 舊版節、governance/planning、items.json 原話)不改。"
+      ],
+      "order": 62,
+      "orderReason": "你 2026-12-10 要求行事曆「今天」鈕移到 ‹ 左邊(同 Google 日曆);本版(0.1.0-beta.162)做",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "另外我想要把calendar的今天按鈕移到向左箭頭的左邊跟google calendar 一樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.tsx:173",
+              "anchor": "<CalendarTodayButton />"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:205",
+              "anchor": "左 =〔今天〕〔‹〕〔›〕+ 期間標題"
+            }
+          ],
+          "reason": "預設工具列改成 今天 ‹ ›;規格排法附原話,閘 calendar-toolbar-parts-invariant TP1 的預期形狀同步",
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-b162-batch2.md(規格核對,claude-opus-5-5)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BL-400",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.162",
+      "rootCause": "item-anatomy-row-end-demo-fake-search",
+      "valueGate": "①",
+      "title": "item-anatomy「列後面的三個位置」對話 / 通知面板的搜尋欄是假控件:沒有放大鏡、打字不會篩選",
+      "suggestion": "兩個面板抽成 ConversationPanel / NotificationPanel:搜尋框 startIcon Search、受控、依名字或內容篩選、有字時 endAction 清除;沒有相符的顯示 Empty(SearchX + 怎麼回到全部):空狀態那一塊上緣是搜尋框 → 照 empty.spec.md「垂直定位」那一張表「上方還有別的內容」那一列 placement=\"page\"(靠上、上下各 2 × bottom),放在搜尋框 + 清單那層間距容器外面(同「分享名單」清空);外層 aria-live=\"polite\"、標題帶搜尋詞(同 spec「A11y 預設」搜尋無結果那一列)。不用 type=\"search\"(DS Input 沒處理瀏覽器內建的清除鈕,會跟 endAction 重複出現兩個 ×)。",
+      "evidence": [
+        "修前(0a4db65d 建置):兩個搜尋欄是 <Input type=\"search\"> 沒有 value / onChange / startIcon,打字名單不變(檢視頁截圖 a-names-chat-after.png 可見沒有放大鏡)。",
+        "修後(wip/searchfix,本機 storybook-static 實測 playwright):搜尋對話 放大鏡 1、全部 4 列、打「Bob」1 列、打「zzz」0 列且出現「找不到相符的對話」、按「清除搜尋」回到 4 列;搜尋通知 放大鏡 1、全部 3 列、「Bob」1 列、「zzz」0 列、清除回 3 列。落地 packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1927(ConversationPanel)、:1970(NotificationPanel)。",
+        "檢查(同 commit):typecheck:stories 0、check:react-hooks 0、governance:check 0、build-storybook 0、row-suffix-first-line-invariant 0(列後面的三個位置的量測照樣綠)、overlay-story-contract-invariant 0。",
+        "2026-12-10 user 看截圖問「這個空狀態是有合乎最新規範的嗎」→ 協調者查證:第一版照 Empty 範例「搜尋沒有結果」(那是表格 emptyState,表頭 + 框 = 有框 → 置中)抄成不傳 placement,在這裡錯 —— 上緣是搜尋框 = 無框 → 靠上;也缺 aria-live 與搜尋詞。修後實測(playwright,本機建置):兩個面板 placement=page、aria-live=polite、標題「找不到符合「zzz」的對話 / 通知」、搜尋框底 → 空狀態內容頂 96、空狀態內容底 → 卡片框 112(= Empty 96 + 卡片自己的內距 16,見 BL-401)、篩選 / 清除照舊(4→1→0→4、3→1→0→3)。檢查:typecheck:stories 0、check:react-hooks 0、check_pattern_invariants.sh 0、build-storybook 0、row-suffix-first-line-invariant 0、overlay-story-contract-invariant 0。",
+        "861bae20:兩個面板行尾 rowPaddingEnd 由寫死 \"1rem\" 改成 var(--layout-space-loose)(= 面板右內距;bl371 實作者發現)。實測字的可見右緣 → 行尾字:標準 16 / 寬鬆 24(修前寬鬆 16)。"
+      ]
+    },
+    {
+      "id": "BL-401",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "self-written-card-top-aligned-empty-bottom-stack",
+      "valueGate": "①",
+      "title": "自己寫的有框卡片裡、上方有別的內容的空狀態:下面那一段是 Empty 96 + 卡片內距 16 = 112,不是 96",
+      "suggestion": "layoutSpace 規則 4「同一段距離只由一層給」在 DS 主體(data-layout-body)上由 layoutSpace.css「靠上的狀態」把主體底內距歸 0;產品自己寫的卡片(empty.spec.md「有框的外層像卡片,內距是框自己的,照常寫」)沒有這條,底部會疊。要嘛給產品卡片一個 DS 的主體 / 卡片零件讓它自判,要嘛規格寫明這種卡片怎麼寫。需先查世界級做法再定。",
+      "evidence": [
+        "item-anatomy「列後面的三個位置」對話 / 通知面板搜不到時實測:搜尋框底 → 空狀態內容頂 96、空狀態內容底 → 卡片框 112(wip/searchfix)。對照:分享名單(DialogBody)清空時底 = 96(layoutSpace.css「靠上的狀態」)。"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-402",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "row-suffix-gate-no-line-end-horizontal",
+      "valueGate": "①",
+      "title": "量測閘沒量「行尾」與字的最小距離:ItemContent rowPaddingEnd 寫錯(例:寫死 1rem、面板右內距是 loose)時不會紅",
+      "suggestion": "row-suffix-first-line-invariant 水平段加一種「行尾」:量行尾字的可見左緣到左邊最近的字的可見右緣 = 列的右內距(標準 16 / 寬鬆 24),範圍先放 item-anatomy「列後面的三個位置」對話 / 通知兩段;對照組 = 861bae20 之前寫死 1rem 的版本在寬鬆密度要紅。",
+      "evidence": [
+        "規格核對 review-b162-batch2.md searchfix 非必修 / bl371 非必修 a:bl371 擴的水平段只量 ItemSuffix(list-row-end),對話 / 通知面板的行尾是 ItemContent rowPaddingEnd,不在量測裡;861bae20 修前這支閘也是綠。協調者手量:修後標準 16 / 寬鬆 24、修前寬鬆 16。"
+      ],
       "verifiedAt": "84eb821f7"
     }
   ]
