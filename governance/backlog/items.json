@@ -4326,7 +4326,8 @@
         "協調者 2026-12-08:r4 命名空間不再待 user —— 照 story-rules.md:26 既有取法(資料夾 apps/<名> → Apps/<名>/)推得 packages/<名> → Packages/<名>/【AI 推導,不是 user 拍板】;user 同日問「共用層是什麼東西？？」,已白話說明並告知照此做、可否決",
         "0.1.0-beta.162 r4 收尾(bl153r4 包,fcad926b):check_consumer_app_invariants.sh 的 SHARED_STORY_TITLE_PREFIX 定為 'Packages/{name}/'(出處:story-rules.md「Title 命名」新增的 Shared layers 列,照 apps/<名> → Apps/<名>/ 的取法推得,AI 推導、不是 user 拍板);登記過的共用層 story title 不是 Packages/<名>/ 開頭 → 擋並指名共用層與正確前綴,冒用 Apps/ → 照舊擋,@app-story-title-skip 照用,沒登記的 packages/ 不在範圍;刪掉「待 user 定名」註解與三個候選。文件:consumer-governance.md「Shared workspaces…」那句改成定下的命名;帳本 0.1.0-beta.162/product-shared-workspaces 併入這條規則並帶 BL-153。create-app 只複製 apps/template → apps/<名>、不碰 packages/,不用跟著改(create-app.mjs 檔頭 @implements-reviewed 寫理由)",
         "0.1.0-beta.162 r4 兩面(hooks/tests/test_check_consumer_app_invariants.sh):Packages/ui/… 綠(單、雙引號)、Shared/ui/ · ui/ · Packages/billing/ · Packages/uikit/ · Packages/ui(少斜線)紅並指名 title: 'Packages/ui/<Page Purpose>'、Apps/billing/… 紅(冒用)、兩種錯 + @app-story-title-skip 綠、apps/billing 裡寫 Packages/ 照樣是 app 的錯、沒登記兩格綠;變異對照:hook 複本把常數改回 '' → 錯前綴 5 格紅,把 Apps/*) 改成永不成立 → 冒用那格紅;出貨重播(丟棄式產品 repo = build-published-template-mirror 產出 + 已裝 corpus checker,登記 packages/billing-ui):Packages/billing-ui/… 綠、Shared/billing-ui/… 與 billing-ui/… 與 Apps/a/… 各紅一條 GOV-CONTENT-001「packages/billing-ui/src/InvoiceSummary.stories.tsx violates check_consumer_app_invariants.sh」、Apps/a/… + @app-story-title-skip 綠、還原綠",
-        "0.1.0-beta.162 r4 核對必修 1(40cafa8a):story-rules.md「Title 命名」多 3 行,accordion.stories.tsx 與 date-picker.stories.tsx 註解裡的「story-rules.md:84」位移(owner-claims C6 紅);兩處改引段名「整頁情境」,帳本 noVisibleChange 一條(text-only,user-review-page 讀回「拿掉註解後與上一個發布 tag 相同」)"
+        "0.1.0-beta.162 r4 核對必修 1(40cafa8a):story-rules.md「Title 命名」多 3 行,accordion.stories.tsx 與 date-picker.stories.tsx 註解裡的「story-rules.md:84」位移(owner-claims C6 紅);兩處改引段名「整頁情境」,帳本 noVisibleChange 一條(text-only,user-review-page 讀回「拿掉註解後與上一個發布 tag 相同」)",
+        "2026-12-09 user 定共用層 story title = Packages/<名稱>(選擇題原話「Packages/<名稱>（建議）」);先前協調者自定 A、只告知可否決,不算 user 同意(qa-audit-162.md),此後才算定案。現行實作不用改。"
       ],
       "doneRef": "0.1.0-beta.162"
     },
@@ -5663,7 +5664,11 @@
         "2026-12-08 round14 實跑(wip/deps 06d18b27,governance/planning/2026-12-02-tar-advisories-evidence.md「round14」):經 npm 11.19.0 真 pacote,通報原文的 symlink / hardlink 示範被 pacote 略過(76 MiB 通過);同一個落點換成一般檔帶 linkpath(PAX / GNU 'K')在 7.5.22 / 7.5.24 都 OOM 中止(heap 512 MB:671–689 MiB;預設 heap:2,778–4,213 MiB);正常封存全過、tar 8.1.5 直解 56–57 MiB。比照 98v3 / xm6h 判打得到 → accepted-risk 要 user 原話。registry 讀回 2026-12-08:tar 7.x 最新 7.5.24、npm 12.2.3 / 11.21.3 仍宣告 tar ^7.5.22,沒有工程替代路",
         "2026-12-08 兩面對照(正式 evaluator、治理版 npm 全新快取 npm audit --package-lock-only):DS 01bac82a(7.5.24)、workspace main c5e027a33(DS 161、7.5.22)、範本鏡像(DS 兩包換已發布的 161)現行程式都只擋 5qxq / 343g(與 CI 那句逐字同);同一份報告注入兩列 → 24 / 24 / 1 筆全放行。patch(notes/b162/reports/deps-bl212-accepted-risk.patch)填測試佔位原話後:三份今天與 2027-01-13T23:00Z 放行、2027-01-14T00:00:01Z 擋 14 / 15 / 14 則;不填原話 → awaiting-user-decision 擋、test-setup-governance 紅",
         "2026-12-08 12-06 之後新通報(GitHub advisories API,npm;對照查詢 published = 2026-12-05 回 GHSA-9239 證明拿得到資料):published ≥ 12-06 共 5 則(tar 這兩則 + whatsapp-api-js / express-restify-mongoose / unzipper),updated ≥ 12-06 另 3 則(node-forge / probe-image-size / @frontmcp/adapters);這 6 個套件在 DS / workspace / 範本鏡像三份鎖檔都沒有",
-        "2026-12-08 下游(照 evidence[13] 擋點地圖;這次是新通報、12-07 15:34Z 起即擋,不是到期):擋 = DS PR CI 的 setup:dependencies(實測 83/84)、Verify fresh consumer、發版 workflow、main 排程、下游本機 setup:all(workspace main c5e027a33 用 161 程式判定擋在同一句);不擋 = workspace Audit(12-07 16:18Z 之後 4 次 push / PR run 全 success,只 npm ci --ignore-scripts)、下游升級差集(base 與候選都有這兩則 → 繼承)。解法只有 DS 發版帶這兩列、workspace 再升級"
+        "2026-12-08 下游(照 evidence[13] 擋點地圖;這次是新通報、12-07 15:34Z 起即擋,不是到期):擋 = DS PR CI 的 setup:dependencies(實測 83/84)、Verify fresh consumer、發版 workflow、main 排程、下游本機 setup:all(workspace main c5e027a33 用 161 程式判定擋在同一句);不擋 = workspace Audit(12-07 16:18Z 之後 4 次 push / PR run 全 success,只 npm ci --ignore-scripts)、下游升級差集(base 與候選都有這兩則 → 繼承)。解法只有 DS 發版帶這兩列、workspace 再升級",
+        "defense-health/schedule/a11y-and-size.yml",
+        "defense-health/schedule/focus-deep-gates.yml",
+        "2026-12-09 dverify(gh api GET main 排程讀回,只讀註記不下載日誌):a11y-and-size.yml(12-01 起連 7 次紅)、focus-deep-gates.yml(12-01、12-08 連 2 次)、governance-harnesses.yml(連 ≥ 6 次,BL-055 已點名)都紅在安裝依賴那一步;最近一次(job 147464494801、147533237656、147511525029 等)的註記是 GOV-DEPENDENCY-BOOTSTRAP-001 not-in-allowlist、tar GHSA-5qxq-cgm8-6j7r 與 GHSA-343g-5v7x-x325(12-01 那兩次也紅在安裝那一步,註記沒有尾段、沒讀到是哪一則) —— pkg/b162 f5ee390b 已限期接受到 2027-01-13,合回 main 後才會綠;a11y-and-size 與 focus-deep-gates 原本沒有未結項點名(BL-290 已 done、BL-193 / BL-212 沒有鍵),release:auto 會在合併前停,上面兩條鍵補上點名",
+        "同日另兩支也紅在安裝那一步、但只連 1 次(還沒到合併前停的 2 次):verify-published-consumer.yml 12-08(12-07 綠,job 147498966404 / 147498965566)、composition-fidelity.yml 12-04(11-26 綠,job 144827022633);註記只有「exit code 1」沒有尾段,同因是推論(沒下載日誌)。下一次排程若再紅且註記是同兩則 tar 通報,再把 defense-health/schedule/verify-published-consumer.yml、defense-health/schedule/composition-fidelity.yml 加進本項 evidence"
       ]
     },
     {
@@ -7703,7 +7708,8 @@
         "2026-12-06 BL-279 防線健康的第一個實例讀回(修好前的 main):ci-instrument-rerun.yml 該出手 53 次、成功 0 次 → release:status 印「這道防線從沒成功過」;ci 包的修正合併後由同一段(scripts/lib/defense-health.mjs classifyShouldFire)讀回驗",
         "defense-health/never-succeeded/ci-instrument-rerun.yml",
         "0.1.0-beta.161 release:status(e052aa75):ci-instrument-rerun.yml 最近 100 次觸發該出手 54 次、成功 0 次 —— main 上跑的是 161 修正前的版本;合併後下一次真的儀器失效紅時讀回",
-        "2026-12-08 ci 包 510d8f79:目標缺口表(governance/backlog/goal-coverage.json)G-17 拿掉 BL-290(本版做完),這個缺口仍由 BL-055 / BL-280 / BL-311 接手 —— BL-280 本身這版沒有改動"
+        "2026-12-08 ci 包 510d8f79:目標缺口表(governance/backlog/goal-coverage.json)G-17 拿掉 BL-290(本版做完),這個缺口仍由 BL-055 / BL-280 / BL-311 接手 —— BL-280 本身這版沒有改動",
+        "2026-12-10 cifix190 讀回(gh api,只讀 check-runs / annotations / jobs):PR CI run 48253336977(ab59e744,attempt 1)的「Verify browser(DataTable pixel gates) (b)」job 148128875599 紅,annotations 寫「main/gesture:3 趟全部作廢,一趟可用的都不剩 —— 這是儀器失效(只收到 9 張呈現幀,screencast 沒在工作),不是這個 build 變慢」,branch/gesture 2 趟可用且零空白。接著的「CI instrument-fail rerun」run 48258991619:decide job 148147751006 success、「Re-run failed CI jobs once」148148000567 skipped,48253336977 仍是 attempt 1 —— 同一輪另有 10 個非儀器失效的紅 job(DataTable 基準閘 0/6–5/6、Verify static、calendar month skeleton 1/3、a11y 1/2、Verify fan-in),照設計不重跑。這不是本項等的「合併後真的儀器失效、decide 判 true 且重跑成功」那一次,本項狀態不變。下一輪 CI run 48395683119(d35379dd)的 (b) job 148631891262 綠"
       ]
     },
     {
@@ -10132,7 +10138,8 @@
         "2026-12-09 近午夜(待 user 第 1 題):先照甲的延伸把 23:30 之後開始的壓回 24:00、字被裁掉時出提示(AI 推導,commit 06cd9479);四家實測(FullCalendar 6.1.22、React Big Calendar 1.20.0、MUI X Scheduler 9.0.0-beta.17 往下畫過 24:00,Toast UI 2.1.3 裁掉,沒有一家往上挪)與甲 / 乙 / 丙三張對照圖(calshort-shots/midnight-{clip,shift,extend}.png)後 user 選丙:「確定不違背世界級的設計就照你建議」。實作:calendar-layout.ts layoutTimeDay 撐到最短長度後不壓回 24:00;calendar-geometry.ts 加 calendarPastMidnightPx(最晚那一塊超出 24:00 的分鐘 × 29/30)、calendarTimeBlockBox 只在「24:00 那條線是外框」時不扣線寬;calendar-time-grid.tsx 捲動內容底下多留 calendarPastMidnightPx、有超出時最後一格照畫 24:00 線、「+N」名稱的時段寫到 24:00;calendar-event-piece.tsx 拿掉 clipped 提示(方塊一律裝得下一行)。規格 calendar-views.spec.md「事件方塊」位置改寫成丙並引 user 原話(拿掉【AI 推導】)、「時間格」「過夜事件」跟著改;決策總帳加 MIDNIGHT-EXTEND(定) 一列;設計規格加「狀態行為:近午夜的短事件」範例(週 / 日、貼邊 / 不貼邊)。",
         "2026-12-09 丙的閘:test-calendar-layout W9「夜間備份」1425-1440 → 1425-1455、新增 W14(過夜那一段撐到 24:20、隔天從 0 時起)、M4(calendarPastMidnightPx 與 24:00 那一邊的方塊下緣,期望值照規格手寫)、W15 靜態(留高 / 24:00 線 / 方塊下緣三處只讀 calendarPastMidnightPx);拿掉 W13 的 clipped 檢查與突變;突變:壓回 24:00 → W9 / W14 紅、固定留一格 / 沒換成 px / 外框當線照扣 / ≥ 當外框 → M4 紅、W15 四個各紅。calendar-month-invariant 新增區塊 midnight(V13A–V13C:週 / 日 × 貼邊 / 不貼邊 × 標準 / 寬鬆密度捲到底量方塊上下緣、多留的高、24:00 線;V13E:日檢視翻到 7/18 沒有超出 → 不多留、有框最後一格 0)與 6 個突變。截圖 calshort-shots/midnight-final-*.png(報告 notes/b162/reports/calshort-impl.md「丙的實作」)。",
         "2026-12-09 user 看丙的截圖後問時間字為何對齊方格、24:00 以下格線為何不延伸(source 原話)。查證(calshort-impl.md 待 user 第 3 題,calshort-shots/timelabel-ref*.png / .json):字的上下位置 —— 壓線 Google 日曆官方截圖(Workspace Updates 2024-10-23)、Toast UI 2.1.3(中心離線 0、0 時藏起來)、MUI X 9.0.0-beta.17(+1、0 時不畫);字在格子裡 FullCalendar 6.1.22(+12)、React Big Calendar 1.20.0(+9);Apple / Outlook / Notion Calendar 查不到一手來源;我們改前 +16.5、0 時顯示。24:00 以下欄線:四家都停在 24:00。user 選「壓在整點線上（建議）」;格線照現況。實作:calendar-time-grid.tsx 時間欄字的 24 高框往上移半個框再半條線、0 時不寫字、不可見最寬字只算 1–23 時與「全天」;規格「時間欄」、決策總帳 HOUR-LABEL-ON-LINE(定);月曆閘 views 區塊加 V14(字的中心 = 整點線中心 ±0.5、0 時沒有字)、V9 刻度字數 24 → 23,突變 2 個(改回線下 4 → V14 紅;0 時寫回字 → V14 / V9 紅);改前的建置跑 V14 / V9 紅(中心 +16.50、0 時「上午12時」)。週 / 日沒有視覺基準(Visual Regression 的 Calendar 三張都是月檢視),沒有要重生的。",
-        "2026-12-09 user 看了起訖拆兩列後 288 的事件詳情說「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」、再問「還是詳情先選360？」(協調者回同意)。calshort 同一包實作:calendar-geometry.ts 加回 CALENDAR_EVENT_DETAIL_WIDTH_PX = 360(2026-12-08 前同名常數 432 的住處),calendar-event-detail.tsx PopoverContent width 讀它,Popover 預設 288 與寬度檔位不動;calendar.spec.md「事件詳情浮層」寬改 360、引兩句原話、沿革 432 → 288 → 360(BL-353 的「寬 = Popover 預設 18rem = 288」留在沿革);決策總帳新增 DT-WIDTH-360(定),DT-SPLIT(定) 只標「寬回到 288」這半句被取代;設計規格「事件詳情開著」說明 288 → 360。閘:calendar-month-invariant DT-width 規格 360、新突變「詳情寬回到 Popover 預設 288」→ DT-width 紅;DT-esc4-tip 第二趟情境的字距 8px 在 360 撐不出截斷(INSTRUMENT-FAIL)→ 12px;calendar-detail-viewport-invariant 規格段改了、判定用量到的寬不用改,補 @implements-reviewed。改前 / 改後截圖 calshort-shots/detail-width-before-288-{md,lg}[-edit-start].png、detail-width-after-360-*.png(+ .json:寬 288 → 360,編輯中開始欄分到 214 → 286、不被裁)。"
+        "2026-12-09 user 看了起訖拆兩列後 288 的事件詳情說「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」、再問「還是詳情先選360？」(協調者回同意)。calshort 同一包實作:calendar-geometry.ts 加回 CALENDAR_EVENT_DETAIL_WIDTH_PX = 360(2026-12-08 前同名常數 432 的住處),calendar-event-detail.tsx PopoverContent width 讀它,Popover 預設 288 與寬度檔位不動;calendar.spec.md「事件詳情浮層」寬改 360、引兩句原話、沿革 432 → 288 → 360(BL-353 的「寬 = Popover 預設 18rem = 288」留在沿革);決策總帳新增 DT-WIDTH-360(定),DT-SPLIT(定) 只標「寬回到 288」這半句被取代;設計規格「事件詳情開著」說明 288 → 360。閘:calendar-month-invariant DT-width 規格 360、新突變「詳情寬回到 Popover 預設 288」→ DT-width 紅;DT-esc4-tip 第二趟情境的字距 8px 在 360 撐不出截斷(INSTRUMENT-FAIL)→ 12px;calendar-detail-viewport-invariant 規格段改了、判定用量到的寬不用改,補 @implements-reviewed。改前 / 改後截圖 calshort-shots/detail-width-before-288-{md,lg}[-edit-start].png、detail-width-after-360-*.png(+ .json:寬 288 → 360,編輯中開始欄分到 214 → 286、不被裁)。",
+        "2026-12-09 dverify:PR #190 ab59e744 的「Verify browser(calendar month skeleton gate) (1/3)」紅在 calendar-detail-viewport-invariant --selftest(f82ac393 起;caldetail 合回 50072bef 把詳情尺寸 432×480 → 288×549 後突變造不出原位置);wip/calshort 110d2e99 + ba7fa8e3 已修(重校兩列 + 每列先核對位置前提,判準與突變沒動),本包合回後應綠 —— 合回點讀回這一格"
       ],
       "verifiedAt": "84eb821f7",
       "source": [
@@ -10915,14 +10922,17 @@
       "id": "BL-372",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "share-list-example-removes-without-confirm",
       "valueGate": "③",
-      "title": "分享名單與「列後面的三個位置」成員名單兩則範例還是按 × 直接移除,沒照「當下就生效的移除先跳確認框」",
+      "title": "分享名單與「列後面的三個位置」成員名單兩則範例改成先確認再移除(分享名單改用角色選擇器,「移除」在角色選單最下面)",
       "suggestion": "規則已寫進 item-anatomy.spec.md「列尾移除:要不要先確認」(0.1.0-beta.162):按下去當下就生效的移除先跳確認框,表單按儲存時才生效的直接拿掉。Patterns / Item Anatomy「列尾移除後的焦點」的分享名單屬於前者,還是按 × 直接移除。協調者 2026-12-10 轉述 user 已同意、排在下一包一次做的三件事(沒有逐字原話,以下一包的派工為準):改成角色選擇器,「移除」放在角色選單裡、選了才跳確認框;字改成快速找人用的;頭像依兩行字的高度選。做的時候一起改:確認框的後果句用 aria-describedby 綁成說明(dialog.spec.md「A11y 預設」),焦點接力改在確認框的「移除」鈕按下時呼叫(keyboard-model-canonical.md「鍵盤移除接力」第 6 條),overlay-story-contract-invariant.mjs 的 R7 加這一則確認框,keyboard-model-canonical.md「鍵盤移除接力」的範例句與 item-anatomy.spec.md 那一條「範例還沒照這一條做」跟著改。同頁還有第二則(2026-12-10 規格核對必修 2 補列;本包原本漏列):Patterns / Item Anatomy「列後面的三個位置」第二段的成員名單,按 × 直接跳「已將…移出」的通知,沒有確認框。這一段的 × 本來只示意位置(範例註解寫明「真的移除與焦點接力見『列尾移除後的焦點』」);下一包一起改,做法以下一包的派工為準(規格核對建議:拿掉「已移出」通知、按 × 不反應;或同樣接上確認框,DS 既有的「先確認再移除成員」示範:Button「危險語意」範例裡 ConfirmAction 的「是否移除成員」)。改完 item-anatomy.spec.md 那一條的 ② 一起拿掉。",
       "evidence": [
         "wip/rowrules 0a89df51:item-anatomy.spec.md「列尾移除:要不要先確認」最後一條寫明範例還沒照做;item-anatomy.stories.tsx ShareMembersDialog 的 × 按下去仍直接移除(同一下呼叫 focusAfterCollectionRemoval、更新名單),沒有確認框。",
-        "wip/rowrules 0a89df51:item-anatomy.stories.tsx:1903(RowEndPositions「列後面的三個位置」第二段成員名單)的 × 是 onClick={done(`已將 ${member.name} 移出「官網改版」專案`, 'neutral')},按下去直接跳「已移出」的通知,沒有確認框;規格核對 review-rowrules.md 必修 2 指出;wip/rowrules 1deb479b 把它補進 item-anatomy.spec.md:1149 的 ②(範例程式沒改)。"
+        "wip/rowrules 0a89df51:item-anatomy.stories.tsx:1903(RowEndPositions「列後面的三個位置」第二段成員名單)的 × 是 onClick={done(`已將 ${member.name} 移出「官網改版」專案`, 'neutral')},按下去直接跳「已移出」的通知,沒有確認框;規格核對 review-rowrules.md 必修 2 指出;wip/rowrules 1deb479b 把它補進 item-anatomy.spec.md:1149 的 ②(範例程式沒改)。",
+        "wip/listrows 1a17ec45:分享名單(item-anatomy.stories.tsx ShareMembersDialog)列尾改角色選擇器(檢視者 / 編輯者單選,最下面隔一條線紅字「移除」),選「移除」先疊確認框(packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1692 RemoveMemberConfirm:標題「移除 {名字}？」、後果句「{名字} 將無法再開啟「官網改版」，之後要重新邀請才能加回。」綁 aria-describedby、取消 / 紅色移除),確認後 focusAfterCollectionRemoval(selector 指角色選擇器)→ 下一列 → 上一列 → 邀請欄;取消 / Esc 回到觸發的角色選擇器。「列後面的三個位置」第二段改成有框面板(邀請欄 + 名單同一框),× 先跳同一個確認框、確認後焦點接下一列的 ×。item-anatomy.spec.md 拿掉「範例還沒照這一條做」,改成「確認框怎麼寫」;keyboard-model-canonical.md「鍵盤移除接力」範例句跟著改;overlay-story-contract-invariant.mjs R7 加第四處後果句。",
+        "逐句覆蓋(本項唯一的原話「第三題，這種移除都要有確認對話框不能直接移除吧？畢竟這裡完全沒有草稿的概念所以要有確認移除對話框吧。」,切兩句):①「第三題，這種移除都要有確認對話框不能直接移除吧？」→ packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1692(RemoveMemberConfirm)與 packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1205;②「畢竟這裡完全沒有草稿的概念所以要有確認移除對話框吧。」→ packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1198 與 packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1965。本項是 engineering,正本的 quoteCoverage 只給 user 類;同一句也列在新項 BL-388 的逐句表第 6、7 列。",
+        "瀏覽器實走(wip/listrows 1a17ec45 的建置,headless Chromium,14 條全過):選單兩個單選 + 移除在最下面;確認框標題 / 後果句 / 兩顆鈕;Esc 與取消回到觸發的角色選擇器;移除中間列 → 下一列的選擇器、最後一列 → 上一列、清空 → 邀請欄;關閉後沒有殘留的 pointer-events;改角色後觸發鈕跟著變;第二段 × → 確認框 → Esc 回 ×、移除 → 下一列的 ×。修前修後截圖 notes/b162/reports/listrows-shots/08-*、09-*。"
       ],
       "source": [
         {
@@ -10931,7 +10941,8 @@
           "ref": "DS 0.1.0-beta.162 對話 2026-12-09(問句;協調者查證後同意、協調者轉述)"
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-373",
@@ -10946,6 +10957,2599 @@
         "0.1.0-beta.162 合回點 1(pkg/b162 1e259ea8):governance-control-plane「Deterministic checks」第一行 bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree 紅兩條 ——「file-item.spec.md(spec.md):503 lines,超過過渡上限 500(預算 300)」「item-anatomy.spec.md(super-foundational SSOT spec.md(item-anatomy 例外)):1285 lines,超過過渡上限 1200(預算 800)」;同一支在 wip/rowrules b5647bf3 單獨跑也是這兩條紅,基底 0c1c841c 綠(rowrules 實作與規格核對的本機紀錄都沒走到這一行)",
         "放行:兩檔檔頭(file-item.spec.md:14、item-anatomy.spec.md:2,取代原本的空行、行號不移)寫 @size-budget-allow 指向本項;同版先例 dptype 對 field-controls.spec.md 的同一種做法"
       ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-374",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "rootCause": "typeable-field-click-toggle-and-focus-rule",
+      "title": "可打字的欄位(可輸入日期、可搜尋的 Select / Combobox、多選)點欄位開關選單、清除 ×、打開時焦點與後綴圖示的規則:依「能不能打字」分、對照 Ant,全家族收成 field-controls.spec.md 一處;0.1.0-beta.162 dptype 做完(合回 pkg/b162 9323caf2)",
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "另外一題，為何可直接輸入日期的輸入框，點擊框內會出現 blur 或是把選單關閉的行為？確定這有合規？",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:152)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "我點後綴行事曆 icon 也會失焦 日期加時間的範例也是一樣點了輸入框會 toggle 行事曆選單 應該都是同一個 root cause?",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:156)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "日曆開著時點擊圖示是否要跟 comboxbox, select 的下拉箭頭 ssot 的行為？ 但是箭頭跟行事曆 icon 的示意又不太一樣，不確定怎樣好且是合理的ssot?",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:157;同一則訊息前半句是說明頁下拉對齊,另登記在說明頁那一項)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "我好像偏向是跟打字區一樣，ant design應該就是這樣？目前討論的這兩個範例的後綴圖示多是用來示意這是一個下拉選單或是這是一個選擇日期的地方，其實並沒有獨立的功能吧？所以可能應該跟打字區一致比較 SSOT? 除非後綴按鈕有其他功能才會拆開來？ 查證一下是否如此",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:160)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "所以 ant design 的例外就是，如果選單可能有使用者已經完成選擇但不會自動關閉的狀況，輸入框後綴的下拉箭頭就會具有toggle的功能？",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:166)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "二我有說條件啊，「使用者完成選擇但不會自動關閉的情況」是條件，要按確定才成立的就表示還沒完成選擇吧？ 另外我剛剛試過 ant design 的可打字的多選是任何地方除了操作項目之外都是 toggle 欸，你確認有查證清楚嗎",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:167)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "這規則完全和 ant design 一模一樣？查證過了？",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:170)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "\"多選打了字以後點空白或箭頭…\"ant design 在此的規則是看得到輸入就會看得到選單吧？感覺是合理的 「沒查到的一處…」點輸入框裡面的tag 會關掉toggle選單吧？你不是有程式碼？",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:171)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "確認我們在這部分的相關行為就只有你列的這兩點與 ant design 不同，且照你建議不會延伸其他不可預期或是壞的副作用，就照你建議",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:173)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "還是要分可打字的清除不關，不可打字的清除會關？合理嗎？我不確定，查證一下",
+          "ref": "DS 0.1.0-beta.162 對話的決策問答備註(交接 notes/NEXT-SESSION-162.md:183)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "如果會清字的話不應該那麼容易關閉選單吧？關閉選單會清字的話，那這裡的行為應該要跟可以打字的單選框一樣吧？",
+          "ref": "DS 0.1.0-beta.162 對話的決策問答備註(交接 notes/NEXT-SESSION-162.md:184)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "第二個符合我們ds一致的設計語言就照你建議，第三個其實就跟我們如何定義日期欄位一樣吧？如果時間欄位可以打字的話也會跟可以打字的日期欄位一樣吧？這樣才SSOT",
+          "ref": "DS 0.1.0-beta.162 對話的決策問答備註(交接 notes/NEXT-SESSION-162.md:185)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "但其實可打字的輸入其實除了可以清除當前選的值也可以清除當前輸入的值，如果使用者目的是要清除當前輸入的值確實不關比較方便，如果目的是要清除已選中的值確實關閉選單比較方便，透過能否打字來作為判斷條件其實也是源於此，你查證一下是否合理",
+          "ref": "DS 0.1.0-beta.162 對話(協調者轉,逐字收在 notes/b162/reports/dptype-impl.md §9-0「清除 ×」)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "所以意思是多選在打字的時候，點擊欄位任何地方都不關閉選單，然後blur之後會把未成tag的文字清掉？",
+          "ref": "DS 0.1.0-beta.162 對話(協調者轉,逐字收在 dptype-impl.md §9-0「多選」)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "2，3，4先等前幾題有結論再說，第五和六題我要你確保是否符合我們ds一致的設計語言，若符合就可以接受，",
+          "ref": "DS 0.1.0-beta.162 對話(協調者轉,逐字收在 dptype-impl.md §9-0;⑤ = 打開時焦點去哪、⑥ = 多選按 Esc 關閉時清掉打的字)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "這題是否也可以直接就跟可打字的單選行為一樣？這樣可能規則又更簡單？查證一下",
+          "ref": "DS 0.1.0-beta.162 對話(協調者轉,逐字收在 dptype-impl.md §9-0「多選再簡化」)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "但是還沒選值，應該也要可以清除輸入的值吧？ant design 難道不是這樣？查證",
+          "ref": "DS 0.1.0-beta.162 對話(協調者轉,逐字收在 dptype-impl.md §10-0)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "你確定這符合我們一致的設計語言且不違背世界級的設計就照你建議，此外這種情境要不要跟ant design 一樣，在focus的時候把箭頭換成搜尋圖示？",
+          "ref": "DS 0.1.0-beta.162 對話(協調者轉,逐字收在 dptype-impl.md §11-0;前半定多選那一列「框裡有字不關，沒字才切換」)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "我猜 ant design 這樣分的理由應該是單選用鍵盤快捷鍵操作可以很容易地把已經輸入的值刪掉，所以通常點擊畫面的x比較常是真的想用來清除值。但是多選可能無法用鍵盤一次清除全部，所以無法視為目的很明顯就是要清除值？可能是這樣？總之如果確認 ant design 的行為是如你所說，我認為可以直接參照 ant,然後我自己是認為使用者可能搞不清楚有選值以及沒選值可能會有的差異，所以點擊x一律視同把輸入文字和已選值這些在輸入框的字全部清掉是最容易理解的？所以x如果因為沒選值而不出現然後選了值又出現反而容易讓使用者困惑吧？例如有選值可以清除輸入中的文字，但沒選值卻無法，這樣不是一種不一致嗎？",
+          "ref": "DS 0.1.0-beta.162 對話(協調者轉的實作派工,逐字;dptype-impl.md §12-0)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "接受（建議）",
+          "ref": "DS 0.1.0-beta.162 決策卡 ⑤⑥ 的選項(協調者轉;選的是「開啟焦點收成一處、修可打字日期第一次點圖示焦點進日期格、5 處非欄位浮層另開待辦」,dptype-impl.md §9-2 / §12-0)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "打開時換成搜尋圖示（建議）",
+          "ref": "DS 0.1.0-beta.162 決策卡 G 的選項(協調者轉;= dptype-impl.md §11-5 甲、§11-6 G)"
+        }
+      ],
+      "order": 58,
+      "orderReason": "你 2026-12-09 說「把我有特別提點過或是跟你討論過或是我有主動揪出的先做」;這題是你主動揪出、來回討論最多的,協調者排在第一(dptype → rowrules → ci340b → 說明頁對齊 → 漂移裡碰到你定過主題的條目)",
+      "suggestion": "已實作(wip/dptype 301ffdfe,報告 notes/b162/reports/dptype-impl.md §12):規則只住 packages/design-system/src/components/Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」(一點欄位、二一鍵清空 ×、三打開時焦點)與「下拉箭頭」段(字打在欄位裡的欄位打開時換成搜尋圖示);各元件規格只留一行指標。規格核對逐列判定 quoteCoverage 全部「做到」(notes/b162/reports/review-dptype.md),合回點 2 改 done / doneRef 0.1.0-beta.162。AI 推導一處給 user 看(沒有 user 原話直接問過):Select 單選打字中 Backspace 清值維持不收起(dptype-impl.md §12-6)。",
+      "evidence": [
+        "2026-12-09 協調者實測 PR #190 預覽(建置自 ab59e744)DatePicker 可輸入日期兩個欄位:日曆開著再點框內 → 日曆關(Radix PopoverTrigger 切換);關著時點框內 → 先 blur 再 focus(焦點被搬進日曆再 rAF 拿回);點後綴日曆圖示 → 輸入框 blur(relatedTarget null)、日期加時間的欄位開了以後焦點沒回輸入框(scratchpad/dptype/probe.mjs、probe2.mjs、probe3.mjs;交接 notes/NEXT-SESSION-162.md:152、:156)",
+        "packages/design-system/src/components/DatePicker/date-picker.tsx:808 `<PopoverTrigger asChild … ref={fieldTriggerRef}>` 包住整個欄位(含打字框);:668 `requestAnimationFrame(() => typedInputRef.current?.focus())`;Combobox 搜尋框用共用的 lib/pointer-press.ts keepFocusOnPointerPress(combobox.tsx:573),開著點打字區也會關(probe6.mjs)",
+        "世界級一手研究 notes/b162/reports/editable-field-click-research.md(12 個可打字元件,原始碼釘 commit + 實測);Ant 原始碼 @rc-component/select f21e0bde src/SelectInput/index.tsx:184–223、@rc-component/picker b92dd5b7;ant.design 多選實測(scratchpad/dptype/ant2.mjs、ant4.mjs)",
+        "dptype 第 0 步(notes/b162/reports/dptype-impl.md §0 / §5):user 的條件 a「只有那兩處跟 Ant 不同」不成立(多出 A 日期清除、B 區間、C 焦點、D TimePicker 四處,F 為規則已寫明的不同);條件 b「不會延伸壞的副作用」不成立一條(E 多選打字框字後面那段算空白 → 點了會丟打的字);依派工停下,沒改程式",
+        "dptype 補查(dptype-impl.md §8):清除 × 各家沒有人依能不能打字分;清單多數不關(MUI、react-select、Fluent),日期時間 Ant、MUI X 關;建議乙全部不關。多選有字只開不關的版本無新壞副作用、E 消失,跟 Ant 多一條不同",
+        "scripts/searchable-field-keys-invariant.mjs:213 / :351「F1-select-input-click」現行斷言「清單開著再點搜尋框 → 收起」,照新規則要改寫",
+        "dptype 實作(wip/dptype 工作樹):判準一支 packages/design-system/src/lib/pointer-press.ts fieldClickToggles / FIELD_TRIGGER_OWN_CLICK;SelectMenu handleTriggerClick(能打字的單選開著點不關、多選有字不關沒字切換);DatePicker 單日 handleFieldClick / handleFieldMouseDown(按下不失焦、指標打開時日期格不 autoFocus、onOpenAutoFocus 擋預設 → 第一次就點圖示焦點也留輸入框);× 出現條件含打的字、單一值欄位清完收起(Select、DatePicker 單日 / 區間、TimePicker;useOwnTreeEvents 讓 × 不被 Radix 當成點外面再關一次);Select / Combobox 欄位內搜尋打開時後綴換成 Search",
+        "dptype 規格:field-controls.spec.md 新段「點欄位開關浮層、清除 ×、打開時焦點去哪」為唯一住所;select-menu / select / combobox / people-picker / date-picker / time-picker / date-grid / popover / inline-edit / overlay-surface / data-table / keyboard-model-canonical 改成指標或改寫舊句(inline-edit.spec.md:186 與 overlay-surface.spec.md:455 兩處矛盾已改);item-anatomy.spec.md「Chevron 方向慣例」與 motion.spec.md 寫明換搜尋圖示不是方向切換",
+        "dptype 閘(各帶兩面對照):scripts/searchable-field-keys-invariant.mjs 新 X / C / I 族(× 出現與清完收不收、開著點欄位、打開時搜尋圖示與位置);scripts/inner-click-outside-dismiss-invariant.mjs F-combobox-input 改量「有字時點搜尋框不關」+ 新突變 field-click-always-toggles;scripts/datepicker-typeable-open.mjs 新 G 段(按下零 focusout、第一次點圖示、開著點不關、打一半點圖示不驗證、× 清一半的字並收起)與 --selftest 四組對照;新 test-only 範例 date-picker.stories.tsx TypedClearable",
+        "dptype 實作(wip/dptype 9658f5d1):判準一支 packages/design-system/src/lib/pointer-press.ts fieldClickToggles / FIELD_TRIGGER_OWN_CLICK;SelectMenu handleTriggerClick(能打字的單選開著點不關、多選有字不關沒字切換);DatePicker 單日 handleFieldClick / handleFieldMouseDown(按下不失焦、指標打開時日期格不 autoFocus、onOpenAutoFocus 擋預設 → 第一次就點圖示焦點也留輸入框);× 出現條件含打的字、單一值欄位清完收起(Select、DatePicker 單日 / 區間、TimePicker;useOwnTreeEvents 讓 × 不被 Radix 當成點外面再關一次);Select / Combobox 欄位內搜尋打開時後綴換成 Search",
+        "dptype 實作(wip/dptype 70a452aa):判準一支 packages/design-system/src/lib/pointer-press.ts fieldClickToggles / FIELD_TRIGGER_OWN_CLICK;SelectMenu handleTriggerClick(能打字的單選開著點不關、多選有字不關沒字切換);DatePicker 單日 handleFieldClick / handleFieldMouseDown(按下不失焦、指標打開時日期格不 autoFocus、onOpenAutoFocus 擋預設 → 第一次就點圖示焦點也留輸入框);× 出現條件含打的字、單一值欄位清完收起(Select、DatePicker 單日 / 區間、TimePicker;useOwnTreeEvents 讓 × 不被 Radix 當成點外面再關一次);Select / Combobox 欄位內搜尋打開時後綴換成 Search",
+        "dptype 實作(wip/dptype 854692ae):判準一支 packages/design-system/src/lib/pointer-press.ts fieldClickToggles / FIELD_TRIGGER_OWN_CLICK;SelectMenu handleTriggerClick(能打字的單選開著點不關、多選有字不關沒字切換);DatePicker 單日 handleFieldClick / handleFieldMouseDown(按下不失焦、指標打開時日期格不 autoFocus、onOpenAutoFocus 擋預設 → 第一次就點圖示焦點也留輸入框);× 出現條件含打的字、單一值欄位清完收起(Select、DatePicker 單日 / 區間、TimePicker;useOwnTreeEvents 讓 × 不被 Radix 當成點外面再關一次);Select / Combobox 欄位內搜尋打開時後綴換成 Search",
+        "dptype 實作(wip/dptype e47d463f):判準一支 packages/design-system/src/lib/pointer-press.ts fieldClickToggles / FIELD_TRIGGER_OWN_CLICK;SelectMenu handleTriggerClick(能打字的單選開著點不關、多選有字不關沒字切換);DatePicker 單日 handleFieldClick / handleFieldMouseDown(按下不失焦、指標打開時日期格不 autoFocus、onOpenAutoFocus 擋預設 → 第一次就點圖示焦點也留輸入框);× 出現條件含打的字、單一值欄位清完收起(Select、DatePicker 單日 / 區間、TimePicker;useOwnTreeEvents 讓 × 不被 Radix 當成點外面再關一次);Select / Combobox 欄位內搜尋打開時後綴換成 Search",
+        "dptype 實作(wip/dptype 301ffdfe):判準一支 packages/design-system/src/lib/pointer-press.ts fieldClickToggles / FIELD_TRIGGER_OWN_CLICK;SelectMenu handleTriggerClick(能打字的單選開著點不關、多選有字不關沒字切換);DatePicker 單日 handleFieldClick / handleFieldMouseDown(按下不失焦、指標打開時日期格不 autoFocus、onOpenAutoFocus 擋預設 → 第一次就點圖示焦點也留輸入框);× 出現條件含打的字、單一值欄位清完收起(Select、DatePicker 單日 / 區間、TimePicker;useOwnTreeEvents 讓 × 不被 Radix 當成點外面再關一次);Select / Combobox 欄位內搜尋打開時後綴換成 Search",
+        "規格核對 notes/b162/reports/review-dptype.md(Sonnet,沒參與實作):user 原話 20 句全做到;必修 1 條(M1 閘只量日期第一格)在 wip/dptype fdfec743 修(G1–G4 加量日期加時間那一格 G1t–G4t),再驗必修 0;合回 pkg/b162 9323caf2(0.1.0-beta.162 合回點 2)。quoteCoverage 落地處 scripts/datepicker-typeable-open.mjs 四處行號跟著 M1 修正下移一行(:244→:245、:245→:246、:248→:249 兩處),錨點不動"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "另外一題，為何可直接輸入日期的輸入框，點擊框內會出現 blur 或是把選單關閉的行為？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:281",
+              "anchor": "還沒按確定 = 還沒選完"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:287",
+              "anchor": "**按下不搶焦點**"
+            },
+            {
+              "at": "scripts/datepicker-typeable-open.mjs:245",
+              "anchor": "G1:'點文字區打開 → 日曆開、焦點在輸入框、輸入框零 focusout、焦點沒進過日曆'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "確定這有合規？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "我點後綴行事曆 icon 也會失焦 日期加時間的範例也是一樣點了輸入框會 toggle 行事曆選單 應該都是同一個 root cause?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:287",
+              "anchor": "**按下不搶焦點**"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:308",
+              "anchor": "**留在欄位裡的打字處**"
+            },
+            {
+              "at": "scripts/datepicker-typeable-open.mjs:246",
+              "anchor": "G2:'新頁第一次就點日曆圖示 → 日曆開、焦點在輸入框、焦點沒進過日曆'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc);本列(user 原話 #2-2 日期加時間)核對當時標「等必修 1 補完再寫做到」,再驗確認 G1t–G4t 量的是日期加時間那一格、對照組在那一格剛好紅"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "日曆開著時點擊圖示是否要跟 comboxbox, select 的下拉箭頭 ssot 的行為？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:276",
+              "anchor": "後綴圖示(箭頭 / 日曆 / 時鐘 / 搜尋圖示都是裝飾、點擊穿透"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "但是箭頭跟行事曆 icon 的示意又不太一樣，不確定怎樣好且是合理的ssot?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:274",
+              "anchor": "分法看**能不能打字**(字打在欄位裡),不看元件、不看圖示長相"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:343",
+              "anchor": "**字打在欄位裡的欄位,打開時箭頭換成 Search**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "我好像偏向是跟打字區一樣，ant design應該就是這樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:276",
+              "anchor": "後綴圖示(箭頭 / 日曆 / 時鐘 / 搜尋圖示都是裝飾、點擊穿透"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "目前討論的這兩個範例的後綴圖示多是用來示意這是一個下拉選單或是這是一個選擇日期的地方，其實並沒有獨立的功能吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:276",
+              "anchor": "後綴圖示(箭頭 / 日曆 / 時鐘 / 搜尋圖示都是裝飾、點擊穿透"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "所以可能應該跟打字區一致比較 SSOT?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:276",
+              "anchor": "後綴圖示(箭頭 / 日曆 / 時鐘 / 搜尋圖示都是裝飾、點擊穿透"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "除非後綴按鈕有其他功能才會拆開來？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:286",
+              "anchor": "**操作項目只做自己的事**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "查證一下是否如此",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "所以 ant design 的例外就是，如果選單可能有使用者已經完成選擇但不會自動關閉的狀況，輸入框後綴的下拉箭頭就會具有toggle的功能？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "二我有說條件啊，「使用者完成選擇但不會自動關閉的情況」是條件，要按確定才成立的就表示還沒完成選擇吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:281",
+              "anchor": "還沒按確定 = 還沒選完"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "另外我剛剛試過 ant design 的可打字的多選是任何地方除了操作項目之外都是 toggle 欸，你確認有查證清楚嗎",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "這規則完全和 ant design 一模一樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "查證過了？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 7,
+          "sentence": "\"多選打了字以後點空白或箭頭…\"ant design 在此的規則是看得到輸入就會看得到選單吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 7,
+          "sentence": "感覺是合理的 「沒查到的一處…」點輸入框裡面的tag 會關掉toggle選單吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:276",
+              "anchor": "後綴圖示(箭頭 / 日曆 / 時鐘 / 搜尋圖示都是裝飾、點擊穿透"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 7,
+          "sentence": "你不是有程式碼？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 8,
+          "sentence": "確認我們在這部分的相關行為就只有你列的這兩點與 ant design 不同，且照你建議不會延伸其他不可預期或是壞的副作用，就照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:288",
+              "anchor": "多選那一列:user 2026-12-09「你確定這符合我們一致的設計語言且不違背世界級的設計就照你建議」"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "還是要分可打字的清除不關，不可打字的清除會關？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:295",
+              "anchor": "**清完之後**:單一值的欄位"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "合理嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "anchor": "對照 Ant Design:有打的字也出現 ×"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "我不確定，查證一下",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "anchor": "對照 Ant Design:有打的字也出現 ×"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 10,
+          "sentence": "如果會清字的話不應該那麼容易關閉選單吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 10,
+          "sentence": "關閉選單會清字的話，那這裡的行為應該要跟可以打字的單選框一樣吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 11,
+          "sentence": "第二個符合我們ds一致的設計語言就照你建議，第三個其實就跟我們如何定義日期欄位一樣吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:274",
+              "anchor": "分法看**能不能打字**(字打在欄位裡),不看元件、不看圖示長相"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 11,
+          "sentence": "如果時間欄位可以打字的話也會跟可以打字的日期欄位一樣吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:274",
+              "anchor": "分法看**能不能打字**(字打在欄位裡),不看元件、不看圖示長相"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 11,
+          "sentence": "這樣才SSOT",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:274",
+              "anchor": "分法看**能不能打字**(字打在欄位裡),不看元件、不看圖示長相"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 12,
+          "sentence": "但其實可打字的輸入其實除了可以清除當前選的值也可以清除當前輸入的值，如果使用者目的是要清除當前輸入的值確實不關比較方便，如果目的是要清除已選中的值確實關閉選單比較方便，透過能否打字來作為判斷條件其實也是源於此，你查證一下是否合理",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:295",
+              "anchor": "**清完之後**:單一值的欄位"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:294",
+              "anchor": "**按下清什麼**:一律清掉打的字 + 值"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 13,
+          "sentence": "所以意思是多選在打字的時候，點擊欄位任何地方都不關閉選單，然後blur之後會把未成tag的文字清掉？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
+            },
+            {
+              "at": "packages/design-system/src/components/SelectMenu/select-menu.spec.md:116",
+              "anchor": "| 浮層關閉(`Esc` / 點外面 / `Tab` 離開 / 單選選完收起) | 清空 | 清空 | 清空 | 清空 |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 14,
+          "sentence": "2，3，4先等前幾題有結論再說，第五和六題我要你確保是否符合我們ds一致的設計語言，若符合就可以接受，",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:311",
+              "anchor": "整條收成一處 = user 2026-12-09「接受（建議）」"
+            },
+            {
+              "at": "packages/design-system/src/components/SelectMenu/select-menu.spec.md:116",
+              "anchor": "| 浮層關閉(`Esc` / 點外面 / `Tab` 離開 / 單選選完收起) | 清空 | 清空 | 清空 | 清空 |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 15,
+          "sentence": "這題是否也可以直接就跟可打字的單選行為一樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 15,
+          "sentence": "這樣可能規則又更簡單？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 15,
+          "sentence": "查證一下",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 16,
+          "sentence": "但是還沒選值，應該也要可以清除輸入的值吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:293",
+              "anchor": "**何時出現**:有值,**或**欄位裡有打的字"
+            },
+            {
+              "at": "scripts/datepicker-typeable-open.mjs:249",
+              "anchor": "G5:'沒有值、只打了一半的字 → × 出現;按了字清掉、不標錯、日曆收起、焦點留輸入框'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 16,
+          "sentence": "ant design 難道不是這樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "anchor": "對照 Ant Design:有打的字也出現 ×"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 16,
+          "sentence": "查證",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "anchor": "對照 Ant Design:有打的字也出現 ×"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 17,
+          "sentence": "你確定這符合我們一致的設計語言且不違背世界級的設計就照你建議，此外這種情境要不要跟ant design 一樣，在focus的時候把箭頭換成搜尋圖示？",
+          "state": "split",
+          "parts": [
+            {
+              "text": "你確定這符合我們一致的設計語言且不違背世界級的設計就照你建議",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/Field/field-controls.spec.md:288",
+                  "anchor": "多選那一列:user 2026-12-09「你確定這符合我們一致的設計語言且不違背世界級的設計就照你建議」"
+                },
+                {
+                  "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+                  "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
+                }
+              ]
+            },
+            {
+              "text": "此外這種情境要不要跟ant design 一樣，在focus的時候把箭頭換成搜尋圖示？",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/Field/field-controls.spec.md:343",
+                  "anchor": "**字打在欄位裡的欄位,打開時箭頭換成 Search**"
+                },
+                {
+                  "at": "scripts/searchable-field-keys-invariant.mjs:201",
+                  "anchor": "{ id: 'I-select', family: 'I',"
+                }
+              ]
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 18,
+          "sentence": "我猜 ant design 這樣分的理由應該是單選用鍵盤快捷鍵操作可以很容易地把已經輸入的值刪掉，所以通常點擊畫面的x比較常是真的想用來清除值。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "anchor": "對照 Ant Design:有打的字也出現 ×"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 18,
+          "sentence": "但是多選可能無法用鍵盤一次清除全部，所以無法視為目的很明顯就是要清除值？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:295",
+              "anchor": "**清完之後**:單一值的欄位"
+            },
+            {
+              "at": "scripts/searchable-field-keys-invariant.mjs:188",
+              "anchor": "{ id: 'X-inline-typed', family: 'X',"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 18,
+          "sentence": "可能是這樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "anchor": "對照 Ant Design:有打的字也出現 ×"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 18,
+          "sentence": "總之如果確認 ant design 的行為是如你所說，我認為可以直接參照 ant,然後我自己是認為使用者可能搞不清楚有選值以及沒選值可能會有的差異，所以點擊x一律視同把輸入文字和已選值這些在輸入框的字全部清掉是最容易理解的？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:294",
+              "anchor": "**按下清什麼**:一律清掉打的字 + 值"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "anchor": "對照 Ant Design:有打的字也出現 ×"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 18,
+          "sentence": "所以x如果因為沒選值而不出現然後選了值又出現反而容易讓使用者困惑吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:293",
+              "anchor": "**何時出現**:有值,**或**欄位裡有打的字"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 18,
+          "sentence": "例如有選值可以清除輸入中的文字，但沒選值卻無法，這樣不是一種不一致嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:293",
+              "anchor": "**何時出現**:有值,**或**欄位裡有打的字"
+            },
+            {
+              "at": "scripts/datepicker-typeable-open.mjs:249",
+              "anchor": "G5:'沒有值、只打了一半的字 → × 出現;按了字清掉、不標錯、日曆收起、焦點留輸入框'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 19,
+          "sentence": "接受（建議）",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:311",
+              "anchor": "整條收成一處 = user 2026-12-09「接受（建議）」"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:308",
+              "anchor": "**留在欄位裡的打字處**"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:312",
+              "anchor": "不是欄位的浮層(DataTable 欄位顯示 / 篩選 / 排序面板、DropdownMenu / ContextMenu)不在本段"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        },
+        {
+          "source": 20,
+          "sentence": "打開時換成搜尋圖示（建議）",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:343",
+              "anchor": "**字打在欄位裡的欄位,打開時箭頭換成 Search**"
+            },
+            {
+              "at": "packages/design-system/src/components/Select/select.tsx:893",
+              "anchor": "{searchable && open"
+            },
+            {
+              "at": "scripts/searchable-field-keys-invariant.mjs:201",
+              "anchor": "{ id: 'I-select', family: 'I',"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-dptype.md 第二節第 1 條(dverify 草稿 dptype 本體那一項:建議 review 做到)(quoteCoverage 45 列、67 個落地處逐筆核過)與文末「再驗」(M1 已修、必修 0)(規格核對,Sonnet,2026-12-10,wip/dptype 301ffdfe;再驗 d1b705fc)"
+          }
+        }
+      ],
+      "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-375",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "blocked",
+      "rootCause": "docs-block-narrows-field-below-select-menu-floor",
+      "title": "Combobox 說明頁範例的選單沒對齊觸發點、單獨範例卻對齊:dverify 在 Storybook 視窗窄(約 650–680px 以下,或瀏覽器放大到同等寬)時重現 —— 說明頁的範例框左右內距讓欄位比單獨範例窄約 110px,窄過選單下限 240 時選單右緣凸出,320 寬的選單放不下還被推回視窗、左緣偏開;行為照現行規格,等 user 確認看到的是不是這個情況",
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "此外，我發現combox 的doc範例的展開的選單其實看起來沒有對齊觸發點 但切去各自範例又都有對齊 不確定 root cause是什麼",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:157 前半句;後半句的圖示行為併在可打字欄位那一項)"
+        }
+      ],
+      "order": 59,
+      "orderReason": "你 2026-12-09 說「把我有特別提點過或是跟你討論過或是我有主動揪出的先做」;這是你主動揪出的,排在可打字欄位之後、漂移之前",
+      "blockedReason": "重現到的情況照現行規格(選單寬 = max(欄位寬, 240),select-menu.spec.md:86;放不下改擺照 elevation.spec.md「擺放」),不是定位壞掉;要 user 確認當時的視窗寬(或給一張截圖、哪一則範例):若就是窄視窗這個情況,再由 user 看要不要改(例:說明頁範例框在窄寬時不加內距,或窄欄位時選單改跟欄位同寬 —— 後者會動到 240 下限);若視窗很寬仍看到,就是另一個原因、要再查",
+      "evidence": [
+        "dverify 2026-12-09 PR #190 預覽(建置自 ab59e744),Storybook 外框(manager)開 Combobox「展示」說明頁、逐一點開量 欄位 vs 選單:視窗 640(預覽區 370)→ 一般範例欄位 228、選單 240,左緣齊、右緣凸出 12(16 處);「分組與最小寬」選單 320 放不下被推回視窗,左緣往左偏 29、右緣凸出 91;同一寬度開單獨範例(預覽區同 370;量了一般、搜尋、選項前綴、分組與最小寬 4 則 6 個觸發點)→ 欄位 338 / 288、選單同寬,左右都齊;「分組與最小寬」選單 320 從左緣齊著往右多 120、沒被推。視窗 720(預覽區 420)起說明頁一般範例也齊(欄位 278)(scratchpad dverify/b-cb-manager-narrow.json、b-canvas-370.json)",
+        "說明頁欄位寬 ≈ 預覽區寬 − 142(375 → 233、370 → 228、420 → 278),單獨範例 ≈ 預覽區寬 − 32(375 → 343、370 → 338):欄位窄過 240 的門檻說明頁在預覽區約 382px、單獨範例約 272px —— 這段寬度之間正好是「說明頁不齊、單獨範例齊」",
+        "其餘條件都齊(左緣差 0、間距 8±0.3):iframe 說明頁 768 / 1024 / 1440、外框 1024 / 1280 / 1440、Firefox 1280 / 1440、裝置像素比 2、開後捲 120、defaultOpen 範例等 3 秒 / 8 秒與整頁捲 600、觸發點貼視窗上 / 下緣、範例框工具列放大兩下(transform scale 1.5625)/ 縮小兩下(0.64)、祖先只有單位矩陣 transform;協調者 probe5(390 / 768 / 1000 / 1440)同。沒測:Safari(本機沒裝 WebKit)、user 本機",
+        "照設計就不齊、說明頁與單獨範例一樣的三種(不是 user 說的差別):「分組與最小寬」欄位 200、選單 320(寬視窗右緣多 120);「在表格裡」欄標題選單靠右對齊(左緣 −164);「不限 + 窄欄位換行」欄位 176、選單 240"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "此外，我發現combox 的doc範例的展開的選單其實看起來沒有對齊觸發點 但切去各自範例又都有對齊 不確定 root cause是什麼",
+          "state": "open",
+          "reason": "窄視窗條件下重現、原因照現行規格(evidence);等 user 確認看到的是不是這個情況再決定改不改,還沒有落地處"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-376",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "ds-wide-drift-audit-162-findings",
+      "title": "全 DS 漂移稽核(0.1.0-beta.162):79 條在 ab59e744 逐條重驗後 78 條是真問題、1 條不是(L-17),分 8 包修(BL-377、BL-378、BL-379、BL-380、BL-381、BL-382、BL-383、BL-384,各包一項,依包內檔案不相撞排)",
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "然後用 opus 5.5 超高算力看整個 ds 還有沒有其他飄移的地方",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:143,同一則訊息的最後一段;前面幾段是 rowrules 那一項的原話)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "有問題的都要列入待辦並仔細確認到底是否真的是問題",
+          "ref": "DS 0.1.0-beta.162 對話(交接 notes/NEXT-SESSION-162.md:188)"
+        }
+      ],
+      "order": 60,
+      "orderReason": "你 2026-12-09 說「把我有特別提點過或是跟你討論過或是我有主動揪出的先做」:漂移是你要我看的、條目多是 AI 找到的,排在你揪出的可打字欄位、說明頁對齊與 cifix190 之後;各包裡碰到你定過主題的條目先做(H-04 / L-42 Empty、M-03 / M-18 / M-20 / L-39 頭像、M-17 側欄)",
+      "suggestion": "照 drift-audit-162.md 的 8 包順序做(包 1 出貨文件最先;包 7 列零件等 wip/rowrules 合回後再動)。協調者 12/9 重判的 7 題(M-19、M-02、L-05、L-21、L-12、L-39、L-03)dverify 查證都成立、都是照既有正本做的工程,不問 user;其中 M-02、L-03、L-05、L-12 會改到畫面或字,做的包要記變更帳本並給預覽。每包第 0 步對最新 pkg/b162 重驗自己的條目(查證報告 notes/b162/reports/drift-verify-162.md)。",
+      "evidence": [
+        "稽核 notes/b162/reports/drift-audit-162.md(基準 f82ac393,79 條:高 4 / 中 29 / 低 46);查證 notes/b162/reports/drift-verify-162.md(dverify,HEAD ab59e744):逐條重讀兩邊原文,15 條推論改實證(H-03 暗色量到拖影與跳過連結底色 oklch(1 0 0 / 0.08)、M-01 每則 AppShell 範例 2 個 banner、L-13 量到 57 / 69、M-18 量到頭像寬 0 等),同族全掃不截斷",
+        "判定:真問題 78、已修好 0、不是問題 1(L-17:elevation.spec.md:24 寫「目前無 DS 內建 consumer」成立 —— _board-card.tsx 是不進 index 的示範 helper,agent-panel-fab.tsx:154 用的是 --elevation-200-hover 不是 100)、查不了 0"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "然後用 opus 5.5 超高算力看整個 ds 還有沒有其他飄移的地方",
+          "state": "open",
+          "reason": "看完的結果在交接夾(drift-audit-162.md、drift-verify-162.md,tmp/ 不算落地處);修正分 8 包 BL-377、BL-378、BL-379、BL-380、BL-381、BL-382、BL-383、BL-384,各包合回時把這一句對到落地處"
+        },
+        {
+          "source": 1,
+          "sentence": "有問題的都要列入待辦並仔細確認到底是否真的是問題",
+          "state": "pending-merge",
+          "planned": [
+            "governance/backlog/items.json"
+          ],
+          "reason": "78 條真問題逐條查證後登記成 8 項(每項 parts 一條一列、附 檔:行),合回點套進待辦正本"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-377",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "drift-162-shipped-docs-and-css-entry",
+      "title": "漂移包 1 出貨文件:README / 範本 docs 的範例用不存在的 prop、影片引擎的 CSS 入口讓 verify-consumer-css-entry 紅而且這支閘沒接進 CI、README 兩種 @source 寫法與 @beta 標籤(H-01、M-05、L-43)",
+      "valueGate": "③",
+      "suggestion": "以兩個元件的 Props 型別與 verify-consumer-css-entry 的規則為正本:範例改 onActiveChange / alt(同族 6 處一起改);影片引擎 styles.css 登記例外或縮小掃描範圍(引擎只依賴 tokens CSS、不 import DS 元件,畫面不受影響),閘接進 CI,gate-reachability 的名稱篩選補 verify-*;README Troubleshooting 改成跟 Quick start 同一條 @source、拿掉「升 @beta latest」。",
+      "evidence": [
+        "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 3 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts"
+      ],
+      "parts": [
+        {
+          "oldId": "H-01",
+          "text": "README 與範本 docs 的範例用不存在的 prop:SidebarProvider 寫 onSelect(實際是 onActiveChange,div 原生 onSelect 是選取文字事件)、Avatar 寫 name(實際是 alt)",
+          "evidence": "packages/design-system/README.md:80、:104;同族 <Avatar name=…> 共 6 處:docs/figma-make-setup.md:37、template/ds-product-template/docs/02-create-new-product.md:49、packages/design-system/product-template/blobs/3f6c00e5…blob:49、scripts/dogfood-prepublish-verify.mjs:148、scripts/story-layer-drift-invariant.mjs:1261;sidebar.tsx:195 onActiveChange;tsc 實證型別錯"
+        },
+        {
+          "oldId": "M-05",
+          "text": "verify-consumer-css-entry 在 HEAD exit 1(影片引擎 styles.css 的 @source 指 dist/**/*.js),而且沒有任何 workflow 呼叫它;verify-backlog、verify-preview-head 同樣沒有執行面;gate-reachability 的名稱篩選漏了 verify-*。影片引擎只依賴 tokens CSS(edit.md:224),畫面不受影響",
+          "evidence": "node scripts/verify-consumer-css-entry.mjs → exit 1;grep -rl verify-consumer-css-entry .github → 0 筆;template/ds-product-template/.claude/skills/product-story-film/assets/engine/src/styles.css"
+        },
+        {
+          "oldId": "L-43",
+          "text": "README Quick start 寫 @source …/src/**/*,Troubleshooting 寫 …/**/*(多掃 dist);Troubleshooting 叫人「升 @beta latest」,與禁用可變依賴標籤的發版規則相反、而且是 beta.6 時代的舊說明",
+          "evidence": "packages/design-system/README.md:50、:177、:178"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-378",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "drift-162-pointers-and-removed-names-ungated",
+      "title": "漂移包 2 指標與閘:死連結閘只驗檔案存在、不驗段落,全 repo 63 個段落指標指到不存在的段;行號引用偏移;規格還寫已不存在或已移除的名稱;兩份內部 README 過期(M-04、M-06、L-04–L-08、L-16、L-38)",
+      "valueGate": "③",
+      "suggestion": "死連結閘(audit-spec-deadlinks.mjs)照 design-system-audit SKILL.md 第 2 維補「「」裡的段名要等於目標檔某個 # 標題」;另加行號引用、反引號符號存在、帳本已移除名稱不得以現在式出現三支(或擴既有閘);先清掉它們會抓出的舊指標(63 個段落指標清單在 drift-verify-162.md 附錄 A),再上閘、兩面對照。FileDropzone 改寫成 FileUpload variant=\"dropzone\",FileUpload 照 field.spec.md:234 宣告 fieldLayout = 'block'(協調者重判:規格已決定,不問 user)。",
+      "evidence": [
+        "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 9 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts"
+      ],
+      "parts": [
+        {
+          "oldId": "M-04",
+          "text": "audit-spec-deadlinks 只驗 <name>.spec.md 檔案存在,SKILL.md 第 2 維與 audit-prompts.md Part A 要求比對段落標題;dverify 掃描:5613 個「檔名 + 段名」指標,4263 對到標題、908 只在內文、63 個整份檔都找不到(另 370 個檔名有歧義或不存在)",
+          "evidence": "scripts/audit-spec-deadlinks.mjs:18–19;packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md:53;清單 drift-verify-162.md 附錄 A"
+        },
+        {
+          "oldId": "M-06",
+          "text": "ssot-consultation / ssot-index 指到不存在的段:「Dismiss 按鈕 canonical」「Chrome dismiss size canonical v5」「Layout Family 4」(屬附錄 A 的 63 個)",
+          "evidence": "packages/design-system/ds-canonical/references/ssot-consultation.md:16、:21;ssot-index.md:23"
+        },
+        {
+          "oldId": "L-04",
+          "text": "用行號指出處的引用偏移(date-grid.tsx「spec.md:106」應 :102、「L84/L340」;date-picker.tsx「764 行」「(:1068)」等),稽核列的每一處在 HEAD 仍偏",
+          "evidence": "packages/design-system/src/components/DateGrid/date-grid.tsx:641、:53;src/components/DatePicker/date-picker.tsx:1734、:1037"
+        },
+        {
+          "oldId": "L-05",
+          "text": "規格提到不存在的東西:8 份規格寫「引入 useControllableState」(實際 hooks/use-controllable.ts 的 useControllable);field.spec 寫 FileDropzone(實際 FileUpload variant=\"dropzone\"),而且 FileUpload 沒照 :234 宣告 fieldLayout = 'block'(只有 RadioGroup、CheckboxGroup、DataTable 有)",
+          "evidence": "packages/design-system/src/components/Combobox/combobox.spec.md:37;src/components/Field/field.spec.md:234、:375;src/components/RadioGroup/radio-group.tsx:242"
+        },
+        {
+          "oldId": "L-06",
+          "text": "帳本記為已移除的名稱還在用現在式:rowHeight=\"hug\"(0.1.0-beta.160 移除)6 處;同族 drag-visual.ts:275 的屬性名",
+          "evidence": "packages/design-system/src/components/Field/field.spec.md:466;combobox.tsx:128;person-display.tsx:169;select.tsx:428;field-wrapper.tsx:216;textarea.tsx:100;src/lib/drag-visual.ts:275"
+        },
+        {
+          "oldId": "L-07",
+          "text": "浮層段落搬家後的舊指標:popover.spec「SSOT 適用範圍」已搬到 elevation.spec.md:90;「Chrome dismiss size canonical」7 處指不到",
+          "evidence": "packages/design-system/src/components/Tooltip/tooltip.spec.md:74;hover-card.spec.md:87;uiSize.spec.md:264、:371;popover.spec.md:28、:56;dialog.spec.md:218;sheet.spec.md:84;notice.spec.md:72"
+        },
+        {
+          "oldId": "L-08",
+          "text": "motion.spec 把 --motion-delay-plain / rich / close 列成 token、寫「shadcn-Radix default 500ms」,與同檔 :85 與實作不符",
+          "evidence": "packages/design-system/src/tokens/motion/motion.spec.md:32–34、:85;motion.css:25;src/components/Tooltip/tooltip.tsx:16"
+        },
+        {
+          "oldId": "L-16",
+          "text": "src/README.md 說根目錄只收 README.md(實際有 index.ts),子目錄表漏 lib/、styles/、story-governance/,還把機械檢查指到 .claude/hooks/、AI 狀態指到 ~/.claude 記憶(正本是 ds-canonical/hooks 與 governance/memory)",
+          "evidence": "packages/design-system/src/README.md:5–17、:12、:27、:28"
+        },
+        {
+          "oldId": "L-38",
+          "text": "lib/README 說「DS 元件還沒有一支讀 useI18n」,實際 40 個元件檔呼叫 useI18n()",
+          "evidence": "packages/design-system/src/lib/README.md:43;grep -rln \"useI18n()\" src/components → 40"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-379",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "drift-162-datatable-area",
+      "title": "漂移包 3 DataTable 一帶:批次操作提示兩種畫法、範例把不可復原的刪除攤開、停用鈕沒用 disabledReason、height=\"fill\" 送出無效 CSS、列高常數不分密度、規格與程式對不上的幾處、「被 filter 隱藏」中英夾雜(H-02、M-07 DataTable 那半、M-09、M-10、L-01、L-02、L-09–L-15)",
+      "valueGate": "③",
+      "suggestion": "以 data-table.spec / button.spec / action-bar.spec 為正本逐條改;L-12 照協調者重判改成「篩選」(語言一致性,user 看得到的字 → 記變更帳本);L-13 規格改 57 / 69 或註明不含框線。",
+      "evidence": [
+        "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 13 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts"
+      ],
+      "parts": [
+        {
+          "oldId": "H-02",
+          "text": "同一個「擴大選取範圍」提示畫成兩種:DataTable 用 Alert neutral + Button link;BulkActionBar 規格與三個範例檔用 Alert info + 手刻原生 <button>(豁免理由「DS 尚無 inline text link」已不成立)",
+          "evidence": "packages/design-system/src/components/DataTable/data-table.spec.md:424;data-table.stories.tsx:2457、:2467;bulk-action-bar.spec.md:105、:117、:169;bulk-action-bar.stories.tsx:66、:74、:86;anatomy:72;principles:180;alert.spec.md:94"
+        },
+        {
+          "oldId": "M-07",
+          "text": "(DataTable 那半)anatomy 寫布林檢視是「primary 底白勾、非 X / Check icon」,實作 2026-07-09 起是 Check / X 圖示(boolean-value.tsx)",
+          "evidence": "packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx:440;src/components/SelectionControl/boolean-value.tsx:13"
+        },
+        {
+          "oldId": "M-09",
+          "text": "action-bar 範例把刪除鈕直接攤在列上、確認框寫「刪除後無法復原」(字住 stories-helpers/examples/demo-actions.tsx:102),違反規格「破壞性操作預設收進溢出選單」;:255 說明叫 ⋯「無框工具操作」與自己的標題「無工具層」和 spec :343 矛盾",
+          "evidence": "packages/design-system/src/patterns/action-bar/action-bar.stories.tsx:220、:648、:255;action-bar.spec.md:123、:343"
+        },
+        {
+          "oldId": "M-10",
+          "text": "BulkActionBar 停用的刪除寫 disabled + tooltip,但原生 disabled 鈕收不到指標事件、tooltip 出不來(tooltip.spec 自己寫明),anatomy 範例也只有 disabled 沒有 tooltip;該用 Button disabledReason",
+          "evidence": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.anatomy.stories.tsx:212;bulk-action-bar.spec.md:196、:216;button.spec.md:324;button.tsx:412–418;tooltip.spec.md:104"
+        },
+        {
+          "oldId": "L-01",
+          "text": "height 正規式收 fill,原樣送進 max-height 成為無效 CSS;規格寫不用 height=\"fill\"",
+          "evidence": "packages/design-system/src/components/DataTable/data-table.tsx:2440、:6133;data-table.spec.md:93"
+        },
+        {
+          "oldId": "L-02",
+          "text": "TABLE_ROW_STANDARD_PX = { sm: 32, md: 40, lg: 48 } 不分密度(寬鬆密度實際 40 / 48 / 56),用在警告門檻與無 DOM 時的預估,違反對照常數只准用在不隨密度 / 主題變的值",
+          "evidence": "packages/design-system/src/components/DataTable/data-table.tsx:730、:2087、:2633;data-table.css:25–29;src/tokens/token-system.spec.md:68"
+        },
+        {
+          "oldId": "L-09",
+          "text": "規格說 role=\"grid\" 是未來的事,程式已經在 spreadsheetMode 用 grid",
+          "evidence": "packages/design-system/src/components/DataTable/data-table.spec.md:732、:740、:755;data-table.tsx:6146"
+        },
+        {
+          "oldId": "L-10",
+          "text": "規格說選取格 Checkbox / Radio 同一列密度用 sm,程式是 lg → lg、其餘 md",
+          "evidence": "packages/design-system/src/components/DataTable/data-table.spec.md:432;data-table.tsx:4357"
+        },
+        {
+          "oldId": "L-11",
+          "text": "原則頁「❌ 不用 DataTable 做超過 3 層的巢狀分組」暗示 3 層內可以,規格寫分組待 v2",
+          "evidence": "packages/design-system/src/components/DataTable/data-table.principles.stories.tsx:81;data-table.spec.md:62"
+        },
+        {
+          "oldId": "L-12",
+          "text": "介面字「個被 filter 隱藏」中英夾雜,DS 其餘一律寫「篩選」(例 data-table.tsx:239「依此欄篩選…」);協調者重判改「篩選」,dverify 同意",
+          "evidence": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx:33;bulk-action-bar.spec.md:69、:84、:99、:148、:160;bulk-action-bar.principles.stories.tsx:232;data-table.spec.md:419「hidden by filter」"
+        },
+        {
+          "oldId": "L-13",
+          "text": "規格寫列高 56(md)/ 68(lg),上框線 1px 沒算;實量 57 / 69",
+          "evidence": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:77;bulk-action-bar.tsx:131;dverify 在 PR #190 預覽量 md 57 / lg 69"
+        },
+        {
+          "oldId": "L-14",
+          "text": "分頁檔頭註解還寫最窄一階「整條橫向可捲」,規格 2026-09-10 已改成不捲",
+          "evidence": "packages/design-system/src/components/Pagination/pagination.tsx:54;pagination.spec.md:112、:122"
+        },
+        {
+          "oldId": "L-15",
+          "text": "TreeView 規格寫焦點時掛 opacity-100,程式掛 hover-reveal-expanded(只掛 opacity 會是寬 0 的透明鈕)",
+          "evidence": "packages/design-system/src/components/TreeView/tree-view.spec.md:426;tree-view.tsx:2018–2030"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-380",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "drift-162-overlay-and-token-homes",
+      "title": "漂移包 4 浮層與 token 家:暗色下拖影與跳過連結透明(底色 8% 白)、浮層規格與 token 規格各寫一份互相矛盾、radius 閘拿陰影認浮層外殼、orphan-tokens 數字與例子過期(H-03、M-11–M-15、L-03、L-18–L-26)",
+      "valueGate": "③",
+      "suggestion": "以 elevation / radius / density / chrome-sizing / dialog.spec 各自的正本為準,其餘改成指標;H-03 兩處改 bg-surface-raised,drag-visual.ts 匯出拖影 class 常數;L-03 照協調者重判:拖影、圖表提示、跳過連結照 radius.spec.md:18「其餘」用 4px,只有 TreeView 拖影 8 → 4(畫面改 → 記帳本);L-21 兩個下限各寫決定紀錄(標【AI 推導】,動作選單與選擇選單分開),值不動,dropdown-menu.tsx 三處 180 收成一個常數。",
+      "evidence": [
+        "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 16 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts"
+      ],
+      "parts": [
+        {
+          "oldId": "H-03",
+          "text": "浮層必須不透明(elevation-200 配 bg-surface-raised),但跳過連結與 TreeView 拖影用 bg-surface:暗色主題實量兩者底色都是 oklch(1 0 0 / 0.08),跳過連結蓋在側欄標頭字上(elementsFromPoint 打到 SPAN.text-body-lg);drag-visual.ts 也放行 bg-surface",
+          "evidence": "packages/design-system/src/tokens/elevation/elevation.spec.md:36;src/components/AppShell/app-shell-skip-link.tsx:32;src/components/TreeView/tree-view.tsx:1378;src/lib/drag-visual.ts:58;data-table.spec.md:644"
+        },
+        {
+          "oldId": "M-11",
+          "text": "popover.spec 說 Popover 內欄位用 md,chrome-sizing 表說 sm(範例也用 sm)",
+          "evidence": "packages/design-system/src/components/Popover/popover.spec.md:27;src/patterns/overlay-surface/overlay-chrome-sizing.spec.md:76、:84;src/stories-helpers/scene/status-filter-popover.tsx:91–92"
+        },
+        {
+          "oldId": "M-12",
+          "text": "overlay-surface 寫 Dialog 高 calc(100vh - inset*2),dialog.spec 是 min(100svh, 所在區塊高)、用 svh 不用 vh",
+          "evidence": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md:443;src/components/Dialog/dialog.spec.md:101、:109"
+        },
+        {
+          "oldId": "M-13",
+          "text": "uiSize.spec 把 --chrome-header-height 用途列成 Dialog / Sheet / Popover / Coachmark 與 Sidebar footer,density.spec 說 Popover 45 ≠ Dialog;側欄 footer 實際隨內容",
+          "evidence": "packages/design-system/src/tokens/uiSize/uiSize.spec.md:264、:268、:338、:361;uiSize.css:74–78;src/tokens/density/density.spec.md:76;src/components/Sidebar/sidebar.tsx:840"
+        },
+        {
+          "oldId": "M-14",
+          "text": "color.spec 範例 bg-notification text-white,同檔規定填色底用成對 on-color(:495 在 ❌ 清單裡,不是問題)",
+          "evidence": "packages/design-system/src/tokens/color/color.spec.md:304、:413、:990;badge.tsx:34"
+        },
+        {
+          "oldId": "M-15",
+          "text": "radius.spec 把 Sheet 列在 8px 浮層外殼,Sheet 實際 0px(貼邊);閘對不圓角的外殼不判",
+          "evidence": "packages/design-system/src/tokens/radius/radius.spec.md:19、:67;src/components/Sheet/sheet.tsx:95;scripts/radius-usage-invariant.mjs:240"
+        },
+        {
+          "oldId": "L-03",
+          "text": "radius 閘用「帶 --elevation-200」認浮層外殼;拖影、圖表提示、跳過連結都帶 elevation-200,只在互動時出現、閘從沒判過;TreeView 拖影 rounded-lg(8),其餘 rounded-md(4)",
+          "evidence": "scripts/radius-usage-invariant.mjs:11;packages/design-system/src/components/Chart/chart.tsx:244;data-table.tsx:7150;tree-view.tsx:1378;app-shell-skip-link.tsx;radius.spec.md:18"
+        },
+        {
+          "oldId": "L-18",
+          "text": "Dialog / Sheet 註解寫 body 底 = layout-space-bottom,實際由容器依最後一個東西判(layoutSpace 規則 4 第 1–4 列,清單結尾是 0)",
+          "evidence": "packages/design-system/src/components/Dialog/dialog.tsx:27;src/components/Sheet/sheet.tsx:44;dialog.spec.md:82;src/tokens/layoutSpace/layoutSpace.spec.md:225–232"
+        },
+        {
+          "oldId": "L-19",
+          "text": "overlay-surface 說開啟焦點 consumer 自管,popover.spec 說 DS 以 onOpenAutoFocus 覆寫",
+          "evidence": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md:455;src/components/Popover/popover.spec.md:169;popover.tsx:336"
+        },
+        {
+          "oldId": "L-20",
+          "text": "觸發距離 8px 的正本是 elevation.spec(user 2026-09-04 原話),popover.spec 另寫一套「觸發距離 canonical」理由,dropdown-menu.spec 指 Popover 當 SSOT;右鍵選單 2px(OVERLAY_POINTER_OFFSET)elevation.spec 只寫了擺放、沒寫值",
+          "evidence": "packages/design-system/src/tokens/elevation/elevation.spec.md:49–51、:121;src/components/Popover/popover.spec.md:32;dropdown-menu.spec.md:156;context-menu.spec.md:80;src/tokens/elevation/overlay-geometry.ts:20"
+        },
+        {
+          "oldId": "L-21",
+          "text": "DropdownMenu 下限 180、SelectMenu 240、Popover 沒有下限,180 沒有任何決定紀錄;dropdown-menu.tsx 另有三處寫死 180",
+          "evidence": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:158;dropdown-menu.tsx:242、:309、:310、:380;src/components/SelectMenu/select-menu.spec.md:86;popover.spec.md:156"
+        },
+        {
+          "oldId": "L-22",
+          "text": "popover.spec 說 Coachmark header 是「Tip 1 of 3」、:200 說 Coachmark 無 header;coachmark.spec:header 是選填的類別標籤,步數在 footer",
+          "evidence": "packages/design-system/src/components/Popover/popover.spec.md:75、:200;src/components/Coachmark/coachmark.spec.md:83、:107、:111"
+        },
+        {
+          "oldId": "L-23",
+          "text": "overlay-surface 檔頭說誰在用不在這裡列舉,同檔 :13 卻列了;chrome-sizing 表給 HoverCard 一欄 header 規格,但 HoverCard 沒有 header",
+          "evidence": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md:5、:13;overlay-chrome-sizing.spec.md:73–77;hover-card.tsx(SurfaceHeader / PopoverHeader 0 筆)"
+        },
+        {
+          "oldId": "L-24",
+          "text": "AgentPanel logo 進場動畫的 easing 後備值 ease-out,token 本身是 cubic-bezier(0, 0, 0, 1)",
+          "evidence": "packages/design-system/src/components/AgentPanel/agent-panel.css:49;src/tokens/motion/motion.css:47"
+        },
+        {
+          "oldId": "L-25",
+          "text": "orphan-tokens 標題數字過期(palette 77、specialty 14;primitives.css 實數 90 / 20,audit-orphan-tokens.mjs 判沒人讀的 58 / 12),寫「DS 內無 chart 元件」(已有 components/Chart),舉例 NameCard(不存在)",
+          "evidence": "packages/design-system/src/tokens/orphan-tokens.spec.md:46、:52、:64、:100;node scripts/audit-orphan-tokens.mjs --verbose"
+        },
+        {
+          "oldId": "L-26",
+          "text": "uiSize.css 註解還寫清單捲動上限 300px、不隨密度切換;2026-11-24 起已改成分檔的半列公式",
+          "evidence": "packages/design-system/src/tokens/uiSize/uiSize.css:28;src/tokens/elevation/overlay-geometry.ts:155–160"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-381",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "drift-162-field-family",
+      "title": "漂移包 5 Field 家族:Slider 不跟 Field 尺寸、規格寫的 py-2 / 尺寸順序 / 讀屏行為 / 標籤對齊公式與程式不同、20 處範例用 className 寫死欄位寬、cascade 閘的 mode 正規式還寫 display(M-02、M-07 Field 那半、M-22–M-26、L-27、L-29、L-30)",
+      "valueGate": "③",
+      "suggestion": "M-02 照協調者重判:field-controls 名單含 Slider → Slider 改呼叫 useResolvedFieldSize(size, 'md')(放在 sm / lg Field 裡的 Slider 外高會變 → 記帳本、給預覽);其餘以程式 / token 為正本改規格;M-25 二十處改用 width prop;L-30 正規式改 view、補配對測試,修好後會指出 field.tsx:461 FieldLabel 直接讀 ctx.mode,要判是放行還是改用 resolver。",
+      "evidence": [
+        "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 10 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts"
+      ],
+      "parts": [
+        {
+          "oldId": "M-02",
+          "text": "Field 尺寸要流給所有子控件(名單含 Slider),Slider 的 size 只從 props 拿,沒呼叫 size resolver(disabled / mode 有);sm 28 / md 32 / lg 36。目前沒有任何範例把 Slider 放進 sm / lg 的 Field(10 個用到 Slider 的範例檔、15 處逐一找外層 Field,都沒有設 size),所以畫面差是照程式推的、沒有現成畫面可量",
+          "evidence": "packages/design-system/src/components/Field/field-controls.spec.md:162、:179;src/components/Slider/slider.tsx:62、:68–69;slider.spec.md:159"
+        },
+        {
+          "oldId": "M-07",
+          "text": "(Field 那半)field-controls 寫布林檢視「灰框 + ✓/—」,實作是 Check / X 圖示",
+          "evidence": "packages/design-system/src/components/Field/field-controls.spec.md:90、:183、:384;src/components/SelectionControl/boolean-value.tsx:13"
+        },
+        {
+          "oldId": "M-22",
+          "text": "規格、範例與閘寫多行欄位 py-2,實作是 --field-control-py-* 公式;同族另有 inline-edit.anatomy.stories.tsx:58 / :84、inline-edit.tsx:447 註解、field.anatomy.stories.tsx:559 手畫 py-2",
+          "evidence": "packages/design-system/src/components/Field/field-controls.spec.md:74、:423;src/components/InlineEdit/inline-edit.spec.md:87、:111;src/components/Textarea/textarea.anatomy.stories.tsx:60;scripts/inline-edit-view-geometry-invariant.mjs:10;textarea.tsx:79"
+        },
+        {
+          "oldId": "M-23",
+          "text": "規格寫尺寸順序 prop > fieldCtx.size > surface-size > fallback,程式是 prop > Field 明確指定 > 控件 fallback > Field 預設 md > 表格尺寸 > md;JSDoc :186 同錯",
+          "evidence": "packages/design-system/src/components/Field/field-controls.spec.md:167;src/components/Field/field-context.ts:186、:197、:203;rating.tsx:118"
+        },
+        {
+          "oldId": "M-24",
+          "text": "number-input.spec 說唯讀是「無互動純展示文字、不轉發 aria-*」,程式唯讀仍是 tab stop(readonlyTabStopProps textbox)",
+          "evidence": "packages/design-system/src/components/NumberInput/number-input.spec.md:130;number-input.tsx:160;src/components/Field/field-controls.spec.md:244、:379"
+        },
+        {
+          "oldId": "M-25",
+          "text": "20 處範例用 className 寫死欄位寬(w-48 / w-72 / max-w-[200px] 等),規格說固定寬用 width prop;清單在 drift-verify-162.md 附錄 B。同族:field-control-group.spec 說外加 className 寬「無法」蓋過 w-full,實際 cn() 經 twMerge 會蓋過(PR #190 預覽實量 w-48 / w-56 / w-64 / w-72 都照 className 的寬)—— 這句也要改",
+          "evidence": "packages/design-system/ds-canonical/references/props-naming.md:52;src/components/Field/field.stories.tsx:774;src/components/Slider/slider.stories.tsx:35;另 18 處見附錄 B;src/components/FieldControlGroup/field-control-group.spec.md:135;src/components/DatePicker/date-picker.tsx:756 cn(fieldWrapperStyles(…), className);src/lib/utils.ts:17 twMerge"
+        },
+        {
+          "oldId": "M-26",
+          "text": "field.tsx 檔頭與 field.spec:252 說水平標籤用 padding-top 公式對中線,實作是 min-h-field + flex、規格 :163 寫齊頂",
+          "evidence": "packages/design-system/src/components/Field/field.tsx:32、:35、:470;field.spec.md:163、:252"
+        },
+        {
+          "oldId": "L-27",
+          "text": "textarea.spec 說 sm 與 md 視覺相同,同檔 :97 與程式 sm / md 用不同 py token(單行高 28 / 32)",
+          "evidence": "packages/design-system/src/components/Textarea/textarea.spec.md:87、:97;textarea.tsx:79–81"
+        },
+        {
+          "oldId": "L-29",
+          "text": "空值顯示註解寫「- + text-fg-muted」,程式與規格是 text-foreground(fg-muted 列在禁止)",
+          "evidence": "packages/design-system/src/components/Field/field-wrapper.tsx:586;field-context.ts:389;field-controls.spec.md:470"
+        },
+        {
+          "oldId": "L-30",
+          "text": "cascade 閘的 mode 分支正規式還寫 display|readonly,mode 早已改名 view:14 個元件檔用 === 'view' 分支,閘看不到;配對測試沒有這一格",
+          "evidence": "scripts/check-field-cascade-resolve.mjs:70、:83;packages/design-system/src/components/Field/field-types.ts:21;scripts/test-check-field-cascade-resolve.mjs(無 view 案例);修好後會指出 src/components/Field/field.tsx:461"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-382",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "drift-162-shell-nav-a11y",
+      "title": "漂移包 6 殼層、導覽、a11y(剩下的):AppShell 每頁兩個 banner 而且沒有主導覽地標、header / ScrollArea / FileViewer / horizontal-overflow 的規格與程式或同檔前後不一致(M-01、M-16、L-28、L-31、L-33–L-37;H-04、M-17、L-39 已在 0.1.0-beta.162 做完)",
+      "valueGate": "③",
+      "suggestion": "目標版 0.1.0-beta.163(協調者派工單轉述 user 2026-12-09 的選擇:先收 AI 參與過的三條 ★,其餘移 163)。M-01 以 header-canonical A11y 段為正本:ChromeHeader 提供不當 banner 的選項給 SidebarHeader / 頁內 header,範例包 <nav aria-label>;L-33 規格改成指向 hook(hook 已是 P0,強度屬工程);M-16、L-28、L-31、L-34–L-37 照 parts 的證據改。H-04、M-17、L-39 已在 0.1.0-beta.162 做完(drift6,證據見 evidence)。",
+      "evidence": [
+        "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 12 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts",
+        "0.1.0-beta.162 drift6(wip/drift6,見 notes/b162/reports/drift6-impl.md)只做三條 ★:H-04、L-39、M-17;M-01、M-16、L-28、L-31、L-33–L-37 沒有動,移到 0.1.0-beta.163(協調者派工單轉述 user 2026-12-09 的選擇)。",
+        "H-04 做完:date-picker.spec.md:468「Loading」、skeleton.spec.md:37「何時不用」整頁 / overlay 那一列、circular-progress.principles.stories.tsx:74 那則說明,改成 empty.spec.md:221「禁止事項」第 1 條的寫法(Skeleton,或具名 role=\"status\" 包 CircularProgress;有文字解釋才用 Empty + description),拿掉全 repo 只有一處的「panel-body loading SSOT」指向。同族全掃(Empty 的 icon 是 CircularProgress)其餘各處都帶 description 或已註明現行寫法;沒有加新閘(草稿 suggestion 沒列)。",
+        "L-39 做完:AccountMenu 觸發鈕寬高由寫死 size-6 改讀 CHROME_HEADER_AVATAR_PX(account-menu.tsx:150)、AgentPanel 標頭 AgentLogo 由 size={24} 改讀同一常數(agent-panel.tsx:805),補進 header-canonical.spec.md:96 同步清單(依據同段 :80 Canonical 與 :81 出處的 2026-12-08 兩種密度都 24)與 header-canonical.css 讀者清單。修前(0c1c841c 建置)修後(37e8c592 建置)同機實量:AccountMenu 兩則、AppShell 主標頭、AgentPanel 兩則 × 兩種密度共 22 個元素,觸發鈕 / 頭像 / AgentLogo 都是 24×24、座標逐一相同(不同 0 個;改壞一格的對照組會紅)。",
+        "M-17 做完:sidebar.spec.md 比例表改用 sm 重算(:235–238,標準 48 / 28 / 10、寬鬆 56 / 32 / 12)、「Chrome 內容的約束」按鈕改成永遠 sm(:251,正本 header-canonical.spec.md:73,2026-06-12 user 拍板)、「跟 Modal header 的差別」py-3 改成 SurfaceHeader 實際的 py-[var(--layout-space-tight)](:258;overlay-surface.tsx:119)。程式本來就一致(sidebar.tsx:801 SidebarTrigger size=\"sm\";SidebarHeader 範例沒有 md / lg 控件),畫面不變。"
+      ],
+      "parts": [
+        {
+          "oldId": "H-04",
+          "text": "浮層 / 整頁載入寫 <Empty icon={<CircularProgress/>}/>(沒有 description),empty.spec 明文禁止 spinner-only;「panel-body loading SSOT」全 repo 只有這一處;同族 circular-progress.principles.stories.tsx:74",
+          "evidence": "packages/design-system/src/components/DatePicker/date-picker.spec.md:468;src/components/Skeleton/skeleton.spec.md:37;src/components/Empty/empty.spec.md:221;src/components/CircularProgress/circular-progress.principles.stories.tsx:74"
+        },
+        {
+          "oldId": "M-01",
+          "text": "header-canonical 說只有頁頂可以是 banner,ChromeHeader 一律渲染 <header>;實量 AppShell primary-sidebar、primary-header、four-regions 三則每則 2 個隱含 banner(側欄標頭「Acme Inc」與頁標頭「Inbox」),唯一的 nav 是跳過連結外層;CI 的 axe 只跑 wcag2a / wcag2aa 標籤,重複 banner、缺主導覽屬 best-practice 規則,抓不到",
+          "evidence": "scripts/audit-a11y.mjs:165;packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:118、:305;src/components/AppShell/app-shell.spec.md:413–414;src/patterns/header-canonical/chrome-header.tsx:126、:162、:189;PR #190 預覽實量(m01nav.mjs)"
+        },
+        {
+          "oldId": "M-16",
+          "text": "header-canonical 的 tabsSlot 範例 TabsContent 沒加 mt-0,tabs.spec 說 tab bar 抬進 chrome 時必須加",
+          "evidence": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:172–173;src/components/Tabs/tabs.spec.md:297;tabs.tsx:885"
+        },
+        {
+          "oldId": "M-17",
+          "text": "sidebar.spec 說觸發鈕 sm 或 md、比例表用 md、寫 py-3;header-canonical 定永遠 sm(2026-06-12 user 拍板),SurfaceHeader 是 py-tight",
+          "evidence": "packages/design-system/src/components/Sidebar/sidebar.spec.md:233–240、:251、:258;header-canonical.spec.md:73;sidebar.tsx:782"
+        },
+        {
+          "oldId": "L-28",
+          "text": "ScrollArea 規格與 build-ui-canonicals 把 DataTable 當消費者,data-table.spec:349 與 scroll-area.spec 自己 :40 都說 DataTable 中央不用 ScrollArea",
+          "evidence": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md:19、:40、:70;ds-canonical/references/build-ui-canonicals.md:62;data-table.spec.md:349"
+        },
+        {
+          "oldId": "L-31",
+          "text": "scroll-area.spec 寫捲軸過渡 transition-colors,motion.spec 規定 hover 回饋不做過渡(user 2026-09-10);那個 class 掛在捲軸本體上沒有作用;tsx 註解說 DataTable 有 fake scrollbar,規格 :79 說沒有",
+          "evidence": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md:79、:81;scroll-area.tsx:131、:138;src/tokens/motion/motion.spec.md:239"
+        },
+        {
+          "oldId": "L-33",
+          "text": "header-canonical 說手刻 chrome header 只 WARN、Phase 3 才升 P0,hook 2026-06-06 已升 P0 exit 2",
+          "evidence": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:286;ds-canonical/hooks/lib/_chrome_header_handcraft.sh:9–10"
+        },
+        {
+          "oldId": "L-34",
+          "text": "header-canonical 消費者還列「Calendar 工具列」(同檔 :46 說已移走);agent-panel.spec 把 Dialog 算成 ChromeHeader 消費者(Dialog 用 SurfaceHeader)",
+          "evidence": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:16、:46;src/components/AgentPanel/agent-panel.spec.md:184;src/components/Dialog/dialog.tsx:11"
+        },
+        {
+          "oldId": "L-35",
+          "text": "Sidebar 註解寫收合時 !px-0 !justify-center,程式實際用公式靠左",
+          "evidence": "packages/design-system/src/components/Sidebar/sidebar.tsx:855、:889–890"
+        },
+        {
+          "oldId": "L-36",
+          "text": "FileViewer anatomy 手畫工具列 h-14 px-6(56 / 24),實際是 ChromeHeader:高度 --chrome-header-height 隨密度 48 / 56、左右 px-loose 16;同檔兩處",
+          "evidence": "packages/design-system/src/components/FileViewer/file-viewer.anatomy.stories.tsx:119、:121、:484;file-viewer.spec.md:102;src/patterns/header-canonical/chrome-header.tsx:35"
+        },
+        {
+          "oldId": "L-37",
+          "text": "horizontal-overflow 開頭還寫「未來的 Steps horizontal、SegmentedControl overflow」,同檔 :229–231 已列為非消費者",
+          "evidence": "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md:11、:229–231"
+        },
+        {
+          "oldId": "L-39",
+          "text": "標頭頭像 24 的同步清單漏兩處:AccountMenu 觸發鈕寫死 size-6(裡面的 Avatar 有讀常數 :151)、AgentPanel 標頭 AgentLogo size={24}",
+          "evidence": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:79、:96;src/components/AccountMenu/account-menu.tsx:147、:151;src/components/AgentPanel/agent-panel.tsx:802"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-383",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "drift-162-row-parts",
+      "title": "漂移包 7 列零件(剩下的):列左右內距寫字面值且互相矛盾、radius.spec 說列 hover 圓角(程式與 item-anatomy 都不圓)、Family 名單與 frontmatter 對不上、Button dismiss 顏色轉述錯、OverflowIndicator 尺寸表還寫舊 class(M-08、M-19、M-21、L-32、L-40、L-41;M-03、M-18、M-20、L-42 已在 0.1.0-beta.162 listrows 做完)",
+      "valueGate": "③",
+      "suggestion": "以 item-anatomy.tsx 的 helper / 常數、frontmatter family、button.tsx dismiss 實作為正本;M-19 照協調者重判:只改 radius.spec.md:18 / :60 與 item-anatomy :438 / :460 的文字(列不圓、radius 只在 state),畫面不變;L-32 與 L-40 同根因(轉述 Button dismiss 顏色),一起改成「用 Button dismiss」不轉述顏色。",
+      "evidence": [
+        "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 10 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts",
+        "M-03、M-18、M-20、L-42 在 0.1.0-beta.162 清單列一包(wip/listrows,合回 pkg/b162 e82fb5ea)做完,見 notes/b162/reports/listrows-impl.md「派工單第二節 12 項」第 12 項:M-03「頁面列表」範例的列交給零件(ItemIcon / ItemAvatar 查表、RowSizeProvider 傳尺寸);M-18 avatar.spec.md 改指向 ItemAvatar;M-20 element-anatomy.spec.md 寫死的 16-20px / 20-24px 改指向 item-anatomy;L-42 empty.spec.md 字級說明改舉實際消費者。本項只剩 M-08、M-19、M-21、L-32、L-40、L-41(listrows 草稿 $comment 的要求)"
+      ],
+      "parts": [
+        {
+          "oldId": "M-08",
+          "text": "列左右內距寫字面值且互相矛盾:ui-dev-rules 說 px-2、layoutSpace 說 DropdownMenu 用 px-loose、item-anatomy 寫 px-3;正本是 --item-px(預設 --field-px 12)",
+          "evidence": "packages/design-system/ds-canonical/references/ui-dev-rules.md:36–41;src/tokens/layoutSpace/layoutSpace.spec.md:142;src/patterns/element-anatomy/item-anatomy.spec.md:163;item-anatomy.stories.tsx:103;element-anatomy.spec.md:173"
+        },
+        {
+          "oldId": "M-19",
+          "text": "radius.spec 說列的 hover 底 rounded-md,item-anatomy :182 說無 rounded、:438 / :460 說 radius 只在 state;程式選單 / 側欄 / 樹的列都不圓(calendar-more-list.tsx:148 是事件方塊不是列)",
+          "evidence": "packages/design-system/src/tokens/radius/radius.spec.md:18、:60;src/patterns/element-anatomy/item-anatomy.spec.md:182、:438、:460"
+        },
+        {
+          "oldId": "M-21",
+          "text": "element-anatomy「不進 Family Model 的元件」名單與 frontmatter 衝突:DropdownMenu、Sidebar(frontmatter family 1)、FileItem(family 2,同檔 :71 也列 Family 2);RadioGroup :71 與 :110 自相矛盾(FileUpload、OverflowIndicator 一致,稽核多列了)",
+          "evidence": "packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md:71、:89、:100、:110;各元件 spec frontmatter family"
+        },
+        {
+          "oldId": "L-32",
+          "text": "file-item.spec 說 Button text 變體預設 icon「已是 fg-muted → foreground」,實際 text 變體是 text-foreground,只有 dismiss 才 fg-muted → hover fg-secondary",
+          "evidence": "packages/design-system/src/components/FileItem/file-item.spec.md:372;src/components/Button/button.tsx:133–134、:640"
+        },
+        {
+          "oldId": "L-40",
+          "text": "Alert / FileViewer 規格與 Alert anatomy 說 dismiss 是 fg-muted → hover foreground,實作與 button.spec 是 hover fg-secondary",
+          "evidence": "packages/design-system/src/components/Alert/alert.spec.md:105;alert.anatomy.stories.tsx:216;src/components/FileViewer/file-viewer.spec.md:149;src/components/Button/button.spec.md:380–382;button.tsx:640"
+        },
+        {
+          "oldId": "L-41",
+          "text": "overflow-indicator.spec 尺寸表寫 class h-5 min-w-5 / h-6 min-w-6,程式 2026-09-27 起改讀常數、不再寫 class(值 20 / 24 / 24 一致)",
+          "evidence": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:60–62;overflow-indicator.tsx:25–30"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-384",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "drift-162-calendar-date",
+      "title": "漂移包 8 Calendar 一帶:DatePicker 對照表與規格還寫舊的 h-7 / p-3、決策帳的 AI 推導清單沒標已被取代、CSS 變數 --calendar-time-inset-y 是 1px 但 JS 常數是 2、閘與註解寫舊的色條寬 4 與不存在的守門(M-27–M-29、L-44–L-46)",
+      "valueGate": "③",
+      "suggestion": "以 date-grid.tsx classNames、calendar-geometry.ts 常數、決策表為正本:對照表直接 import 同一份 classNames;--calendar-time-inset-y 改讀 JS 常數或刪掉(目前沒人讀);calendar.spec:274 不逐一列舉變數;calendar.spec:340 改寫成真的守住的那道閘;date-picker / date-grid 註解改成指標。",
+      "evidence": [
+        "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 6 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts"
+      ],
+      "parts": [
+        {
+          "oldId": "M-27",
+          "text": "DatePicker anatomy 對照表寫 h-7 · text-body、p-3(12px 四邊對稱),:741 寫 5 種列了 8 種;date-grid 註解 2026-07-14 說 h-7 已修,表沒跟著改",
+          "evidence": "packages/design-system/src/components/DatePicker/date-picker.anatomy.stories.tsx:741、:821、:831;src/components/DateGrid/date-grid.tsx:539、:595;date-picker.spec.md:120"
+        },
+        {
+          "oldId": "M-28",
+          "text": "date-picker.spec 寫實作走 p-3、pt-3 + h-field-xs,狀態表缺 outside;date-grid.spec:312 同;實際讀 --item-px / --field-px",
+          "evidence": "packages/design-system/src/components/DatePicker/date-picker.spec.md:100–102、:124、:330、:343;src/components/DateGrid/date-grid.spec.md:283、:312;date-picker.tsx:311"
+        },
+        {
+          "oldId": "M-29",
+          "text": "決策帳「AI 推導清單」還列已被取代、沒標註的決定(全天長條拿掉左側色條、檢視切換不換下拉、詳情寬 416 等),分別被 CLICKUP-BAR、D14、DT-SPLIT 288 取代",
+          "evidence": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:53、:97、:114、:158;calendar.spec.md:210、:379"
+        },
+        {
+          "oldId": "L-44",
+          "text": "CSS 變數 --calendar-time-inset-y = var(--calendar-grid-line) = 1px,JS 常數 CALENDAR_TIME_INSET_Y_PX = X = 2;CSS 這一個沒有任何人讀(time-grid 只讀 -x,-x 兩邊都是 2)",
+          "evidence": "packages/design-system/src/components/Calendar/calendar-geometry.ts:130–131、:191–192;calendar-time-grid.tsx:588–589、:626–627"
+        },
+        {
+          "oldId": "L-45",
+          "text": "calendar.spec 說元件內變數「全部列在 CALENDAR_GEOMETRY_STYLE」並列了 6 個,實際有 10 個(漏 accent-inset、time-inset-x / -y、now-line-w)",
+          "evidence": "packages/design-system/src/components/Calendar/calendar.spec.md:274;calendar-geometry.ts:183–194"
+        },
+        {
+          "oldId": "L-46",
+          "text": "calendar-geometry-invariant 檔頭寫色條寬 4(BAR-2PX 後是 2);calendar.spec:340 說「更多」浮層由閘 R9 守,R9 只看 *.stories.tsx;date-picker.tsx 註解說 footer 左右內距不覆寫、下一行就覆寫;date-grid.tsx 檔頭寫外距 p-3,實際 :539 讀 --item-px / --field-px;同族 calendar-month-invariant 的 SS 段註解還寫「色條寬 4」「貼方塊左緣」(判準常數 SPEC.accentW 已是 2)",
+          "evidence": "scripts/calendar-geometry-invariant.mjs:31;scripts/calendar-month-invariant.mjs:2315、:2317、:342;packages/design-system/src/components/Calendar/calendar.spec.md:264、:340;ds-canonical/hooks/check_story_invariants.sh:125;src/components/DatePicker/date-picker.tsx:1031、:1040;src/components/DateGrid/date-grid.tsx:24、:539"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-385",
+      "oldIds": [
+        "BL-052"
+      ],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "lanes-skip-ci-steps-listed-browser-gates",
+      "title": "分包實作 / 規格核對沒跑 ci-steps-for-changes 列出的瀏覽器閘與基準(閘腳本本身或它 import 的檔改到了也沒跑),合回後 PR #190(ab59e744)才紅:a11y 基線 Empty 說明頁對比 1 → 6、DataTable 像素基準 23 則沒宣告;caldetail 的行事曆閘自測(已在 wip/calshort 修)。BL-052 同族第二次",
+      "valueGate": "②",
+      "suggestion": "(1)這一輪的紅(cifix190):a11y 基線 —— Empty「常見場景」說明字 #8c8c8c 12px 對比 3.36 是 color.spec.md:111 / :126 已接受的 fg-muted 同型債,照 work-process「story 清單與 a11y 基線」重生並寫理由(InlineEdit principles 新例子同型、一起);DataTable 像素基準 23 則逐則量幾何 / 像素後宣告(avatarblock 的 edit person / multiperson ×12、row-height-middle-members、cell-errors-import-preview、subtask-move-product-rules;bl215fix 的 AppShell 並存 ×6 + agentpanel unsaved-changes-guard)。(2)防再犯(同一條規則第二次犯 → 補機械面,不再只寫散文):實作者與核對者的報告必附 `node scripts/ci-steps-for-changes.mjs --base=<包基底> --head=<最後 commit> --run` 的結束碼與失敗數(瀏覽器步驟照 work-process 只跑腳本 / import / ci.yml / 別名改到的);合回點的 merge-point 或 backlog-reconcile 讀報告,缺這段或失敗數 > 0 就拒收。派工單點名必跑是過渡做法。",
+      "evidence": [
+        "PR #190 ab59e744 的 check-runs(gh api GET,93 格):紅 11 格 = Verify 匯總、a11y axe baseline (1/2)、DataTable pixel baseline gate 0–5/6 六格、Verify static、calendar month skeleton gate (1/3)、DataTable pixel gates (b)",
+        "a11y (1/2) 註記:Empty scenario-matrix color-contrast 1 → 6(說明字 #8c8c8c 12px、對比 3.36),BL-357(47be2386 / 47d568b4 合回)帶進;work-process 本機檢查「story 清單與 a11y 基線:最後一次新增 / 改名 story 後重生一次」",
+        "DataTable pixel baseline 0–5/6:27 則有變、23 則沒宣告(DOM 元素表 class 變,交接記幾何 0、像素 0);node scripts/ci-steps-for-changes.mjs --base=<合回 commit>^1 --head=<合回 commit> 對 avatarblock 合回 2e7f389e 與 bl215fix 合回 ab59e744 都列出「Verify browser(DataTable pixel baseline gate)」—— 工具有列、包裡沒跑",
+        "caldetail 合回 50072bef:同一指令列出 calendar-month-invariant.mjs --selftest、calendar-detail-viewport-invariant.mjs --selftest、overlay-placement-invariant.mjs --selftest(為什麼:「腳本本身或它 import 的」改到了 —— work-process 規定這種瀏覽器閘要跑),包裡沒跑;合回後 calendar month skeleton (1/3) 紅,wip/calshort 110d2e99 + ba7fa8e3 已修(BL-356 的包)",
+        "其餘紅不歸這項:Verify static 是 bundle-size(data-table.js 209.2KB > 209.1KB)→ pkg/b162 本機 3c0a212f 已修未推;DataTable pixel gates (b) 是儀器失效(screencast 只收到 9 張呈現幀),本 PR 16 次跑只紅這 1 次(另 1 次 9c0b3fa2 是安裝步驟),閘照 M37 以儀器失效紅,屬偶發、不開項(再紅再開)",
+        "同族先例:BL-052(done,lane-local-checks-miss-ci-mapped-gates)後才有 ci-steps-for-changes;BL-237 / BL-283(done)補了 glob 與執行器 —— 工具已齊,這次是有列沒跑"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-386",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "non-field-overlay-open-focus-not-first-operable",
+      "title": "不是欄位的 5 處浮層打開時焦點沒落在「第一個能操作的地方」:DataTable 欄位顯示面板、篩選面板、排序面板,DropdownMenu、ContextMenu 滑鼠打開",
+      "suggestion": "照 packages/design-system/src/components/Popover/popover.spec.md「A11y 預設」開啟焦點(body 第一個表單控件)與欄位類那一條(field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」三)的同一個意圖,逐處改:欄位顯示面板落常駐搜尋框(搜尋框在 PopoverBody 外,data-table-column-visibility-panel.tsx:351-369);篩選 / 排序面板改用 PopoverBody 或自己給 onOpenAutoFocus,不落標題列「恢復預設」(filter :417、sort :200);DropdownMenu / ContextMenu 滑鼠打開是否反白第一項先查 W3C APG menu button 與 Radix 預設,再定(dropdown-menu.spec.md:265 補寫)。刻意的例外(Coachmark 落殼、Calendar 事件詳情)不改。實作者對照世界級後依工程判斷定,每處加一列閘(量打開後 document.activeElement)並帶兩面對照",
+      "evidence": [
+        "dptype 第三次補查(notes/b162/reports/dptype-impl.md §9-2,讀程式、未實測的標【推論】):欄位顯示面板落清單第一個拖曳把手、跳過一直在的搜尋框;篩選 / 排序面板有「恢復預設」時落標題列那顆(面板沒用 PopoverBody,Popover 改用全內容順序挑);篩選面板空值打開落「加入篩選器」【推論】;DropdownMenu / ContextMenu 滑鼠打開落選單容器、不反白(Radix 預設,context-menu.spec.md:138 有寫、dropdown-menu.spec.md:265 只寫「開啟時焦點進選單」)",
+        "價值閘 ③ 的依據:user 接受「另開待辦」(要求列入、非要求修);上列落點全是讀程式的推論、沒實測(核對 review-dptype.md N3)",
+        "user 2026-12-09 對 ⑤⑥ 選「接受（建議）」,建議內容含「5 處非欄位浮層另開工程待辦、不在 dptype 做」(dptype-impl.md §9-2 結論);field-controls.spec.md 新段「不是欄位的浮層…不在本段,落點另案(待辦總帳)」指到這一項"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-387",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "field-controls-spec-over-size-budget",
+      "title": "Field/field-controls.spec.md 手寫量 519 行超過一般 spec 過渡上限 500,dptype 先用檔頭 @size-budget-allow 放行;要拆檔後拿掉豁免",
+      "suggestion": "把跨元件的互動段(「點欄位開關浮層、清除 ×、打開時焦點去哪」,必要時連「字數計數」)拆到 Field 資料夾自己的一份規格,14 份元件規格的段名指標、scripts 裡 @implements 的檔#段錨點(searchable-field-keys、inner-click-outside-dismiss、datepicker-typeable-open 等)與 add-reciprocal-pointers 一起改;拆完手寫量回到 500 內,拿掉檔頭 @size-budget-allow 那一行。",
+      "evidence": [
+        "dptype 收據(notes/b162/reports/dptype-impl.md §12-4):governance-control-plane「Deterministic checks」的 check_file_size_budget.sh --check-tree 紅「field-controls.spec.md:518 lines,超過過渡上限 500(預算 300)」;基底 98223118 手寫量 472 行,dptype 新段加 44 行 + 兩處各一行",
+        "packages/design-system/ds-canonical/references/spec-rules.md「Foundational SSOT rationale 與行數上限」:field-controls 走一般 spec 那一檔(300 / 500),引言不決定上限;check_file_size_budget.sh 檔頭准許檔頭 @size-budget-allow: <理由> 整檔放行"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-388",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "rootCause": "list-row-text-padding-avatar-rules-1209-1210",
+      "title": "清單列的字(快速找 / 閱讀單一判準,帶字的元件可指定 readingMode)、上下留白一張表(範例手寫上下留白有閘)、頭像六格表與同一份清單一種頭像、名字粗細(名字 / 選項一條)、頭像到文字的間距理由、分享名單範例 —— 0.1.0-beta.162 已合回(pkg/b162 e82fb5ea);規格核對再驗後原話 0 / 13 / 16 三則還不是「做到」(名字粗細設定列在 1a17ec45 改成一般、沒有再驗;自組清單混頭像缺口 BL-390)",
+      "suggestion": "規格只住 item-anatomy.spec.md(「兩種閱讀模式」「名字粗細」「Avatar 尺寸選擇」「列的上下留白」「可以調的地方」「消費元件預設」),其他規格只放指向;程式 item-anatomy.tsx ROW_TEXT_PADDING / AVATAR_SIZE.blockReading / blockAvatarSize / ItemAvatar(依同列 ItemContent 的字查表、size 換一欄)/ RowAvatarScope,MenuItem(含 DropdownMenu / Command 的選項)與 Checkbox / Radio 收 readingMode(預設各自不變),公式只住 field-wrapper.tsx fieldRowPaddingY;閘 token-twin-invariant 從 token 重算頭像六格表、story-layer-drift-invariant (e) 擋範例的列手寫上下留白。規格核對照 work-process 第 2 點逐列判定本表後,協調者寫回 review、改 done。",
+      "evidence": [
+        "wip/listrows 1a17ec45:規格、程式、範例、閘的落地處逐句列在 quoteCoverage;本機檢查(指令、結束碼)、不矛盾清單、會變的視覺基準在 notes/b162/reports/listrows-impl.md;修前修後截圖 notes/b162/reports/listrows-shots/。"
+      ],
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "你用 fable 5.2 超高算力把這部分和空狀態相關的規則整理乾淨整齊符合邏輯且言簡意賅⏎且沒有漂移且SSOT,確保沒有矛盾沒有衝突，且各種情境都有一翻兩瞪眼的建議方式⏎確保符合我們一致的設計語言且不違背世界級的設計，⏎然後言簡意賅具體人話沒有術語的整理到成品裡面",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09 15:02(原始目標,整包都要符合;⏎ = 原訊息換行;原訊息最後一句「然後再評估 file item 的對齊方式要不要調整」在 BL-369,不在本項)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "File item 照舊不變",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(對「大的 file item 有框的那種四邊內距要 8 還是照舊」;notes/NEXT-SESSION-162.md)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "第三題，這種移除都要有確認對話框不能直接移除吧？畢竟這裡完全沒有草稿的概念所以要有確認移除對話框吧。",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(問句;協調者查證後同意;同一句是 BL-372 的出處)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "圖一，甚至常見的設計都是用角色選擇器取代X,超級少在這種情況看到x的吧？然後長相又會很接近專案成員表格，雖然兩種設計都合法也合理，端看消費者想要統一成哪一種",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09 23:2x"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "這個要遵循新的item anatomy 設計原則吧？而且我當初一直說清單列表外直接包一個框超像選單，這種東西不是應該包含上面的搜尋好邀請一起放在一個看得出邊界的容器內嗎？再者，針對有需要這個範例嗎？這個範例不多餘嗎？",
+          "ref": "162 檢視頁留言 2026-12-09 22:50(第 7 項成員清單)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "但其實成員列表的範例美觀很多啊，而且其實也不算違規吧？我們沒有規定頭像尺寸不能改也沒有規定上下留白不能改",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(看 Dialog「長內容」截圖)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "然後這邊好像也不需要閱讀很久？可能就是快速找人？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(同一則訊息的第二段)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "反倒是分享那邊長得比較醜，我覺得主要是頭像跟兩行文字高的落差有點太大導致視覺沒那麼美觀",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(同一則訊息的第三段)"
+        },
+        {
+          "date": "2026-12-09",
+          "quote": "要我決定的照你建議",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-09(對:A 閱讀 / 快速找改單一判準;B 分享名單改快速找 + 角色選擇器;C 頭像依兩行字高)"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "主要可能是要頭像與右側的距離不要超過頭像與左邊的邊距？然後目前在有頭像的地方通常都是頭像與右側內容的距離會小於頭像左側？當然頭像與右側內容一律維持 field px (12px)的間距好像也不違法，但可能資訊在視覺上的群組關係就會看起來沒有那麼強烈？在像是選單那種小空間可能也會比較浪費空間？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(三問之一:頭像到文字的間距)"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "第三題，我總覺得好像要一律往小的選，因為字高加總不一定等於字的視覺總高？你認為呢",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(三問之三:頭像大小往小選)"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "可以照你建議",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(對「頭像一律往小、長內容改 32」)"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "為何不直接套用 select menu item 的高度邏輯？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "這樣反而又不一致了吧？而且select menu item不是有一個運算公式嗎？拿第一行行高來算的公式？你直接拿算好的padding 來套用反而很奇怪吧？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "此外在設定頁面很常會有一條一條的 item 用分隔線分隔，這種情況我就覺得item上下可以直接用 tight 當內距，這是消費者可以自訂義的範疇，對吧？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "此外上面頭像尺寸的規則我覺得視覺上看起來可以接受，但是否有意想不到的副作用或是不一致？因為目前感覺頭像的規則偏複雜，你研究一下",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "1.我聽不懂你具體要幹麻，但反正如果是需要靠分隔線才能比較清楚明確劃分的，就會讓 item 上下變成tight間距，此外，感覺 item anatomy也要可以有被消費者客製化的能力，例如把上下左有內距都拿掉拿來作為 comment 的 header 之類的，然後每個 comment 之間可能是 loose的間距，這些都是有可能發生的吧",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "建議不要混著用吧？？文字左邊起點對不起來不就會變得亂七八糟？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(同一則訊息)"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "所以頭像規則就會變成根據右側內容會有一翻兩瞪眼的尺寸建議的意思？消費者仍然可以調整？若是的話，確保規則乾淨整齊且SSOT且有邏輯且合理且符合我們一致的設計語言就照你建議",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(同一則訊息)"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "1.規格可以寫但範例不一定要有，其他沒意見",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(對分隔線 tight 與「可以調的地方」)"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "選單之外的名字粗細感覺可以按照成員列表那樣？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10(問句;協調者解讀:選單外「名字 + 說明」兩行列的名字 font-medium,選單選項與單行表單選項不動)"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "所以之後 item 大部分都會長得跟選單內的item的高度邏輯很類似?若是的話，這次會如何ssot?",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10"
+        },
+        {
+          "date": "2026-12-10",
+          "quote": "再來是，成員清單，我目前沒有想到整頁式要用閱讀的情境，感覺都還是以快速查找為主？",
+          "ref": "DS 0.1.0-beta.162 對話 2026-12-10"
+        }
+      ],
+      "order": 61,
+      "orderReason": "你 12/9–12/10 定的清單列規則一次落地(0.1.0-beta.162 這一版);做完等規格核對逐句判定,再放進「空狀態與 item anatomy」那一頁給你看修前修後。",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "你用 fable 5.2 超高算力把這部分和空狀態相關的規則整理乾淨整齊符合邏輯且言簡意賅",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:965",
+              "anchor": "**判準只有一條:看說明那一行。**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1125",
+              "anchor": "每一列自己的上下留白只看一件事"
+            }
+          ]
+        },
+        {
+          "source": 0,
+          "sentence": "且沒有漂移且SSOT,確保沒有矛盾沒有衝突，且各種情境都有一翻兩瞪眼的建議方式",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1133",
+              "anchor": "- **公式只住一處**:"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1127",
+              "anchor": "| 情況 | 上下留白 | 例 |"
+            },
+            {
+              "at": "scripts/token-twin-invariant.mjs:214",
+              "anchor": "大頭像六格表(快速找 / 閱讀 × sm / md / lg)不是手挑的數字"
+            }
+          ]
+        },
+        {
+          "source": 0,
+          "sentence": "確保符合我們一致的設計語言且不違背世界級的設計，",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1189",
+              "anchor": "沒有一家比左內距大"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:994",
+              "anchor": "- **外部對照**(2026-12-10 讀,一手):選單外兩行列的名字加重"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1190",
+              "anchor": "- **角色選擇器的出處**"
+            }
+          ]
+        },
+        {
+          "source": 0,
+          "sentence": "然後言簡意賅具體人話沒有術語的整理到成品裡面",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1139",
+              "anchor": "消費者可以照情境改下面這幾樣;改的時候守右欄那一條。"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:700",
+              "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
+            }
+          ]
+        },
+        {
+          "source": 1,
+          "sentence": "File item 照舊不變",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1148",
+              "anchor": "| 已定的例外 | FileItem 有框的大檔案列(rich、`surface=form`)四邊 12"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:989",
+              "anchor": "| FileItem 的檔名 | 一般(照舊;"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 1 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "第三題，這種移除都要有確認對話框不能直接移除吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1692",
+              "anchor": "function RemoveMemberConfirm("
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1205",
+              "anchor": "- **確認框怎麼寫**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 2 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "畢竟這裡完全沒有草稿的概念所以要有確認移除對話框吧。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1198",
+              "anchor": "| 按下去當下就生效(畫面上沒有「儲存」,按了就回不去) | **先跳確認框**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1965",
+              "anchor": "按 × 不會直接移除:這裡沒有草稿可以反悔"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 2 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "圖一，甚至常見的設計都是用角色選擇器取代X,超級少在這種情況看到x的吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1685",
+              "anchor": "data-member-role"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1187",
+              "anchor": "| 列尾改權限(分享名單) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 3 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "然後長相又會很接近專案成員表格，雖然兩種設計都合法也合理，端看消費者想要統一成哪一種",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1187",
+              "anchor": "兩種都合法,由產品選一種統一"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 3 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "這個要遵循新的item anatomy 設計原則吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1772",
+              "anchor": "className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 4 列「做到(另有 CI 紅)」;那處 CI 紅(必修 4 tutorial-page)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "而且我當初一直說清單列表外直接包一個框超像選單，這種東西不是應該包含上面的搜尋好邀請一起放在一個看得出邊界的容器內嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1909",
+              "anchor": "<ul ref={listRef} aria-label=\"專案成員\""
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1965",
+              "anchor": "邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 4 列「做到(另有 CI 紅)」;那處 CI 紅(必修 4 tutorial-page)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "再者，針對有需要這個範例嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1815",
+              "anchor": "name: '分享名單:角色選擇器與移除確認'"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1205",
+              "anchor": "(從角色選擇器的「移除」開)、同頁「列後面的三個位置」第二段(從列尾 × 開)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 4 列「做到(另有 CI 紅)」;那處 CI 紅(必修 4 tutorial-page)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "這個範例不多餘嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1815",
+              "anchor": "name: '分享名單:角色選擇器與移除確認'"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1205",
+              "anchor": "(從角色選擇器的「移除」開)、同頁「列後面的三個位置」第二段(從列尾 × 開)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 4 列「做到(另有 CI 紅)」;那處 CI 紅(必修 4 tutorial-page)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "但其實成員列表的範例美觀很多啊，而且其實也不算違規吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1137",
+              "anchor": "### 可以調的地方"
+            },
+            {
+              "at": "packages/design-system/src/components/Dialog/dialog.stories.tsx:132",
+              "anchor": "className={`flex items-start gap-3 px-[var(--layout-space-loose)] ${ROW_TEXT_PADDING.scanning.md}`}"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 5 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "我們沒有規定頭像尺寸不能改也沒有規定上下留白不能改",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1145",
+              "anchor": "| 頭像大小 | 「Avatar 尺寸選擇」那張表 | `<ItemAvatar size=\"lg\">`"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1143",
+              "anchor": "| 上下 | 上一張表 |"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:824",
+              "anchor": "指定用哪一個尺寸那一欄查表"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 5 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "然後這邊好像也不需要閱讀很久？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:970",
+              "anchor": "成員名單(整頁或對話框都是)"
+            },
+            {
+              "at": "packages/design-system/src/components/Dialog/dialog.stories.tsx:132",
+              "anchor": "className={`flex items-start gap-3 px-[var(--layout-space-loose)] ${ROW_TEXT_PADDING.scanning.md}`}"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 5 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "可能就是快速找人？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:970",
+              "anchor": "成員名單(整頁或對話框都是)"
+            },
+            {
+              "at": "packages/design-system/src/components/Dialog/dialog.stories.tsx:132",
+              "anchor": "className={`flex items-start gap-3 px-[var(--layout-space-loose)] ${ROW_TEXT_PADDING.scanning.md}`}"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 5 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 7,
+          "sentence": "反倒是分享那邊長得比較醜，我覺得主要是頭像跟兩行文字高的落差有點太大導致視覺沒那麼美觀",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:708",
+              "anchor": "① 不超過名字 + 說明兩行的行高加總"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1772",
+              "anchor": "className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 5 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 8,
+          "sentence": "要我決定的照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:965",
+              "anchor": "**判準只有一條:看說明那一行。**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1187",
+              "anchor": "| 列尾改權限(分享名單) |"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:722",
+              "anchor": "① ② 兩條與「取 4 的倍數」是 AI 擬的"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 6 列「A 做錯(部分);B、C 做到」;A(必修 10 單一判準)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "主要可能是要頭像與右側的距離不要超過頭像與左邊的邊距？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1183",
+              "anchor": "**頭像到文字不超過頭像左邊的留白**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 7 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "然後目前在有頭像的地方通常都是頭像與右側內容的距離會小於頭像左側？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1183",
+              "anchor": "預設比它小:頭像要看起來屬於自己那段字"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 7 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "當然頭像與右側內容一律維持 field px (12px)的間距好像也不違法，但可能資訊在視覺上的群組關係就會看起來沒有那麼強烈？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1183",
+              "anchor": "等於也合法,大於就不行"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 7 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "在像是選單那種小空間可能也會比較浪費空間？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1160",
+              "anchor": "| prefix ↔ content gap | 8px (`gap-2`) | 頭像 / 圖示到文字不超過頭像左邊的留白(12)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 7 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 10,
+          "sentence": "第三題，我總覺得好像要一律往小的選，因為字高加總不一定等於字的視覺總高？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:708",
+              "anchor": "(字高加總不一定等於字看起來的高度,所以往小取)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 8 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 10,
+          "sentence": "你認為呢",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:708",
+              "anchor": "(字高加總不一定等於字看起來的高度,所以往小取)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 8 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 11,
+          "sentence": "可以照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:91",
+              "anchor": "blockReading: { sm: 36, md: 40, lg: 44 },"
+            },
+            {
+              "at": "packages/design-system/src/components/Dialog/dialog.stories.tsx:73",
+              "anchor": "[ItemAvatar 查表 32] [ItemContent scanning:名字 medium + 說明 12px]"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 8 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 12,
+          "sentence": "為何不直接套用 select menu item 的高度邏輯？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1129",
+              "anchor": "| 列和列之間沒有分隔線(預設) | `(欄位高 − 第一行行高) / 2`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 9 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 13,
+          "sentence": "這樣反而又不一致了吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1125",
+              "anchor": "選單、名單、表單選項、頁面列表都查這一張。"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 9 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 13,
+          "sentence": "而且select menu item不是有一個運算公式嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1133",
+              "anchor": "- **公式只住一處**:"
+            },
+            {
+              "at": "packages/design-system/src/components/Field/field-wrapper.tsx:468",
+              "anchor": "自己組的名單列(item-anatomy.tsx `ROW_TEXT_PADDING`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 9 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 13,
+          "sentence": "拿第一行行高來算的公式？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1129",
+              "anchor": "| 列和列之間沒有分隔線(預設) | `(欄位高 − 第一行行高) / 2`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 9 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 13,
+          "sentence": "你直接拿算好的padding 來套用反而很奇怪吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:161",
+              "anchor": "這裡只配字級與行高,`1lh` 才會是這一列第一行的行高"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 9 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 14,
+          "sentence": "此外在設定頁面很常會有一條一條的 item 用分隔線分隔，這種情況我就覺得item上下可以直接用 tight 當內距，這是消費者可以自訂義的範疇，對吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1130",
+              "anchor": "| 列和列之間有分隔線(設定頁一條一條的列) | `--layout-space-tight`,最後一列下面不留"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 10 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 15,
+          "sentence": "此外上面頭像尺寸的規則我覺得視覺上看起來可以接受，但是否有意想不到的副作用或是不一致？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:700",
+              "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
+            },
+            {
+              "at": "scripts/token-twin-invariant.mjs:214",
+              "anchor": "大頭像六格表(快速找 / 閱讀 × sm / md / lg)不是手挑的數字"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 11 列「做到(缺口有記)」;缺口開 BL-390,勾選列挑人(必修 10)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 15,
+          "sentence": "因為目前感覺頭像的規則偏複雜，你研究一下",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:708",
+              "anchor": "**大頭像怎麼來的**"
+            },
+            {
+              "at": "scripts/token-twin-invariant.mjs:214",
+              "anchor": "大頭像六格表(快速找 / 閱讀 × sm / md / lg)不是手挑的數字"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 11 列「做到(缺口有記)」;缺口開 BL-390,勾選列挑人(必修 10)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 16,
+          "sentence": "1.我聽不懂你具體要幹麻，但反正如果是需要靠分隔線才能比較清楚明確劃分的，就會讓 item 上下變成tight間距，此外，感覺 item anatomy也要可以有被消費者客製化的能力，例如把上下左有內距都拿掉拿來作為 comment 的 header 之類的，然後每個 comment 之間可能是 loose的間距，這些都是有可能發生的吧",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1130",
+              "anchor": "| 列和列之間有分隔線(設定頁一條一條的列) | `--layout-space-tight`,最後一列下面不留"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1131",
+              "anchor": "| 這一列是某一塊的標頭,外層已經留了白 | 0 |"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1147",
+              "anchor": "| 塊與塊之間 | 列貼列(0) | 一則則留言之間 `loose`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 12 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 17,
+          "sentence": "建議不要混著用吧？？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:719",
+              "anchor": "- **同一份選單 / 名單只用一種頭像**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:749",
+              "anchor": "export function RowAvatarScope("
+            }
+          ]
+        },
+        {
+          "source": 17,
+          "sentence": "文字左邊起點對不起來不就會變得亂七八糟？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:719",
+              "anchor": "混著用,每一列文字的起點會左右錯開"
+            },
+            {
+              "at": "packages/design-system/src/components/Menu/menu-item.tsx:237",
+              "anchor": "const bigAvatar = useRowAvatarScope("
+            }
+          ]
+        },
+        {
+          "source": 18,
+          "sentence": "所以頭像規則就會變成根據右側內容會有一翻兩瞪眼的尺寸建議的意思？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:700",
+              "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:831",
+              "anchor": "function siblingTextKind("
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 14 列「做到(另有 CI 紅)」;那處 CI 紅(必修 6 sizing-props)與註解(必修 7)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 18,
+          "sentence": "消費者仍然可以調整？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:824",
+              "anchor": "指定用哪一個尺寸那一欄查表"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:700",
+              "anchor": "消費者要換大小用 `size` 換一欄查表"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 14 列「做到(另有 CI 紅)」;那處 CI 紅(必修 6 sizing-props)與註解(必修 7)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 18,
+          "sentence": "若是的話，確保規則乾淨整齊且SSOT且有邏輯且合理且符合我們一致的設計語言就照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:698",
+              "anchor": "**用於 prefix slot;頭像尺寸只寫在這一節**"
+            },
+            {
+              "at": "scripts/token-twin-invariant.mjs:214",
+              "anchor": "大頭像六格表(快速找 / 閱讀 × sm / md / lg)不是手挑的數字"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 14 列「做到(另有 CI 紅)」;那處 CI 紅(必修 6 sizing-props)與註解(必修 7)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 19,
+          "sentence": "1.規格可以寫但範例不一定要有，其他沒意見",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1135",
+              "anchor": "(第二、三列只寫規格,範例不另加)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 15 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 20,
+          "sentence": "選單之外的名字粗細感覺可以按照成員列表那樣？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:982",
+              "anchor": "**一條:名單裡的名字 medium,其餘一般;同一份清單每一列一樣。**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:987",
+              "anchor": "| 設定列:不論列尾是開關、前往箭頭,還是整列點了進下一頁 | 一般 |"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:282",
+              "anchor": "// 這個預覽的列都是設定列(電子郵件通知 ›):設定列一律一般粗細"
+            }
+          ]
+        },
+        {
+          "source": 21,
+          "sentence": "所以之後 item 大部分都會長得跟選單內的item的高度邏輯很類似?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1125",
+              "anchor": "選單、名單、表單選項、頁面列表都查這一張。"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 17 列「漏做(部分)」;漏的第 (4) 點(必修 1 擴閘、拿掉豁免)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 21,
+          "sentence": "若是的話，這次會如何ssot?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:164",
+              "anchor": "export const ROW_TEXT_PADDING"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/references/item-anatomy-recipe.md:62",
+              "anchor": "`ROW_TEXT_PADDING[scanning | reading][sm | md | lg]`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 17 列「漏做(部分)」;漏的第 (4) 點(必修 1 擴閘、拿掉豁免)在「八、再驗」8-1 判修好(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        },
+        {
+          "source": 22,
+          "sentence": "再來是，成員清單，我目前沒有想到整頁式要用閱讀的情境，感覺都還是以快速查找為主？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:970",
+              "anchor": "成員名單(整頁或對話框都是)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 18 列「做到」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69;再驗 51813fe5 / 99690eec)"
+          }
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-389",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.162",
+      "rootCause": "selection-item-has-no-scanning-text",
+      "valueGate": "③",
+      "title": "勾選列(SelectionItem / Checkbox / RadioGroup)只有閱讀的字:拿它挑人、說明是職稱 · 團隊時,照「看說明那一行」的判準該是快速找,現在做不到 —— 規格核對必修 10 併進 listrows 做完",
+      "suggestion": "讓 SelectionItem 也能選字的種類(預設閱讀),字級 + 上下留白吃 ROW_TEXT_PADDING[readingMode]、大頭像吃 blockAvatarSize(readingMode),Checkbox / RadioGroupItem 一路傳下;規格拿掉「照元件走」的例外。",
+      "evidence": [
+        "wip/listrows 1a17ec45:SelectionItem / Checkbox / RadioGroupItem 收 readingMode(預設 reading,畫面不變),selectionItemStyles 以 readingMode × size 查 ROW_TEXT_PADDING、大頭像 blockAvatarSize(readingMode)、對齊盒 prefixBlockAlign;MenuItem 與 DropdownMenu 的 Item / CheckboxItem / RadioItem、CommandItem 同一個 readingMode(預設 scanning)。規格 packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:965;範例 SelectionControl「前綴頭像」改 readingMode=\"scanning\"(頭像 md 40 → 32)。"
+      ]
+    },
+    {
+      "id": "BL-390",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "composed-row-block-avatar-without-description-overflows",
+      "valueGate": "③",
+      "title": "以零件自組的清單照「同一份名單只用一種頭像」每一列寫 ItemAvatar mode=\"block\" 時,沒有說明的那幾列列高不會跟著頭像長高(只有 MenuItem 內建),頭像會比列高",
+      "suggestion": "讓自組的列在「大頭像、沒有說明」時也把 fieldRowPaddingY 的欄位高換成頭像直徑(--item-row-min-h,MenuItem 已用),名字對頭像中間;做法候選:ItemContent 沒有說明、前面是 block 頭像時由列零件設最矮高度(:has() 或零件自己帶),不要求消費者手寫數字。補兩面對照的量測(混用清單裡沒有說明的列,頭像不超出列)。",
+      "evidence": [
+        "wip/listrows 1a17ec45:packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:719;item-anatomy.tsx ItemPrefix align=\"block\" 在同列 ItemContent 沒有說明時高度 = 一行(h-[1lh]),頭像(閱讀 md 40)比列的一行內容高,列高不變。DS 現有範例沒有混用的自組清單,畫面上看不到。"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-391",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.162",
+      "rootCause": "composed-row-handwritten-padding-not-gated",
+      "valueGate": "③",
+      "title": "以零件自組的列(有 ItemAvatar / ItemContent)手寫上下留白沒有閘會紅 —— 協調者答應 user 的第 (4) 點,規格核對必修 1 併進 listrows 做完",
+      "suggestion": "擴既有的範例間距閘 story-layer-drift-invariant:列的直接子層有 ItemAvatar / ItemContent / ItemLabel、列是原生元素、className 字面寫了 p / py / pt / pb(0 除外)→ 紅,不進棘輪、@layout-space-magic-ok 不放行;拿掉現有範例裡這一類的放行。",
+      "evidence": [
+        "wip/listrows 1a17ec45:scripts/story-layer-drift-invariant.mjs 加 (e) 列留白(selftest 兩面 8 題:py-2 / 逃生口 / cn() 任意值 / 運算式裡的零件 → 紅;ROW_TEXT_PADDING、面板內距、py-0、DS 元件卡片、設計規格層、原生 Avatar → 0 筆);現有範例 3 處改用 ROW_TEXT_PADDING(item-anatomy 精簡列 ×2、CircularProgress 載入列),基準 item-anatomy 逃生口 75 → 73、CircularProgress 7 → 4;全樹 (e) 0 筆。"
+      ]
+    },
+    {
+      "id": "BL-392",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "empty-without-placement-not-auto-placed",
+      "title": "Empty 沒傳 placement 時,除了 DialogBody / SheetBody / DataTable,其他 DS 容器(AppShell 主內容區、TabsContent、側板)不會自動擺;162 只做了寫入檢查擋(甲),乙(DS 容器自動擺)/ 丙(placement 必填)會改預設畫面,沒開追蹤也沒問 user",
+      "suggestion": "0.1.0-beta.163:照 BL-357 原建議(有框 / 無框由 DS 自動處理、消費端不寫上下 class)評估乙 / 丙;兩者都改預設畫面 = UI 取捨,排進 163 時附修前修後圖問 user 一次。依據與世界級對照先準備好(coord-empty-framed-decision-prep.md 追加段)。",
+      "evidence": [
+        "review-empty.md:164「S1 的乙 / 丙若要做會碰預設畫面,屬 UI 取捨」;NEXT-SESSION-162.md:82「開追蹤項,早上…一起問 user」;2026-12-09 qa-audit-162.md 查到 items.json 沒有對應項、對話裡沒問過"
+      ],
+      "source": [
+        {
+          "date": "2026-12-08",
+          "quote": "題外話，empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣",
+          "ref": "DS 0.1.0-beta.162 對話(BL-357 原話)"
+        }
+      ],
+      "valueGate": "recordOnly",
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-393",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "fixed-timeout-under-load",
+      "title": "infra/governance/test/harness-runner.test.mjs:423 子行程用固定 5 秒逾時,機器忙時 status=null 誤紅(與被測入口無關)",
+      "suggestion": "照 M32 第四問(機器慢還會綠嗎):逾時放寬或改成判「逾時」另報儀器失效,不指控入口;附兩面對照(故意拖慢的入口逾時要報儀器失效、正常入口 exit 2)。",
+      "evidence": [
+        "2026-12-09 pkg/b162 0c1c841c 前的本機 ci-steps-for-changes --run:harness-runner.test.mjs:424 actual null expected 2(該測試耗時 292 秒,當時 15 分鐘負載 9.5);同一入口單獨重跑 0.32 秒 exit 2"
+      ],
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "(工程發現,無 user 原話)",
+          "ref": "協調者 rsafix 實跑"
+        }
+      ],
+      "valueGate": "recordOnly",
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-394",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "harness-css-misses-theme-vars-used-via-var",
+      "title": "量測頁的 DS 樣式(scripts/lib/ds-source-harness.mjs compileDsCss)把原始碼以空白與引號切成候選 class,只在 TS 字串裡用 var(--radius-full) 的主題變數不會被產出 → 量測頁上沒照片的頭像變方形;Storybook 與產品(@source 掃描)有產出、是圓形",
+      "suggestion": "0.1.0-beta.163:compileDsCss 對原始碼裡出現的 var(--x) 也把 --x 標成使用中(或改用 tailwind 自己的掃描器),讓量測頁與真實建置同一份變數;加一條對照:量測頁與 Storybook 量同一顆沒照片頭像的圓角相等。",
+      "evidence": [
+        "2026-12-09 協調者實測:overlay-placement-invariant.mjs --shots 重拍 after-people-multi-closeup.png 頭像為方形;預覽站 deploy-preview-190 Avatar 總覽 --radius-full = 9999px、頭像本體 computed border-radius 9999px;avatar.tsx:374 以行內 style 讀 var(--radius-full);radius.css:14 為 @theme inline"
+      ],
+      "source": [
+        {
+          "date": "2026-12-09",
+          "quote": "圖一，為何不放實際人頭像？我們之前不就說過範例要放人頭像嗎？而且我好奇為何要選square 的人頭像？root cause?",
+          "ref": "DS 0.1.0-beta.162 對話(user 看檢視頁第 3 項的圖)"
+        }
+      ],
+      "valueGate": "recordOnly",
       "verifiedAt": "84eb821f7"
     }
   ]
