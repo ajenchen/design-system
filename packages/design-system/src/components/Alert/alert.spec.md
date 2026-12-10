@@ -182,9 +182,9 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 <Alert variant="warning" title="即將到期" description="您的方案將在 3 天後到期" />
 <Alert variant="error" appearance="solid" title="系統錯誤" />
 <Alert variant="info" placement="fixed" title="系統維護中，部分功能暫停" />
-<Alert variant="neutral" icon={Info} placement="fixed" dismissible={false}
-  title={<>已選取本頁全部 50 個。{' '}<Button variant="link" inline onClick={selectAll}>點此選取全部 5,370 個項目</Button></>} />
 ```
+
+擴選提示列(neutral + `icon={Info}` + 句中連結)的寫法只住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列(唯一住處)」,這裡不重寫。
 
 `icon?: LucideIcon`(前綴圖示,見「前綴圖示」)。
 
