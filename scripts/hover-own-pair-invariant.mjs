@@ -625,7 +625,7 @@ export function selftest(table, log = console.log) {
     ['色相淡底滑過換到別的色相', `const a = 'bg-[var(--color-blue-1)] hover:bg-[var(--color-red-2)]'`, 1, /--color-red-1/],
     ['區域變數不判(Tag dismiss)', `const a = 'bg-transparent group-hover/action:bg-[var(--tag-dismiss-hover)]'`, 0],
     ['帶透明度修飾不判(圖片上的圓點)', `const a = 'bg-on-emphasis/60 hover:bg-on-emphasis/80'`, 0],
-    ['--surface-strong 配自己的 -hover(person-display)', `const a = ['bg-surface-strong text-on-emphasis hover:bg-surface-strong-hover'].join(' ')`, 0],
+    ['--surface-strong 配自己的 -hover(person-display)', `const a = ['bg-surface-strong text-on-emphasis-dark hover:bg-surface-strong-hover'].join(' ')`, 0],
     ['--scrollbar-thumb 配自己的 -hover(scroll-area)', `const a = cn('bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]')`, 0],
     ['巢狀 hover(指到兄弟動作鈕時宿主保留自己的配對,sidebar 的形狀)', `const v = cva(['hover:bg-neutral-hover', '[@media(hover:hover)]:[&:where(:has(~[data-sidebar=menu-action]:hover))]:bg-neutral-hover'])`, 0],
     ['巢狀 hover 借透明底配對(宿主有自己的底色)', `const v = cn('bg-secondary', '[@media(hover:hover)]:[&:where(:has(~[data-x]:hover))]:bg-neutral-hover')`, 1, /--secondary/],

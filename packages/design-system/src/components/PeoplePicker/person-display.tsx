@@ -405,7 +405,7 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 //   - **X icon size=12 strokeWidth=3**(icon 跟底色一樣大,對齊 checkbox checkmark
 //     sm/md stroke 規格;2026-06-12 同步 checkbox 2026-05-18 簡化 3.5→3,SSOT →
 //     packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」)
-//   - **text-on-emphasis**(白 X;2026-12-04 拿掉原寫的「確保飽和色底對比」—— 底是中性灰 --surface-strong,不是飽和色)
+//   - **text-on-emphasis-dark**(深 ×;2026-12-11 由白 × 改,BL-248):照 color.spec.md「實心底字色原則」—— 中性 step-6 實心底同樣適用,白 × 對淺色 #BFBFBF 只有 1.84,低於綠色 2.47 → 深;兩個模式同一桶(深色 #737373 上深 × 約 3.98)
 //   - **位置 `absolute -top-px -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
 //     v15.15 user-confirmed asymmetric canonical,rationale 見下方 className 內註解)
 //
@@ -438,8 +438,8 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 聚焦時的藍框由全域 `:focus-visible` 外描邊畫,不再與白環搶同一個 box-shadow 屬性。
         'rounded-full',
         // bg-surface-strong = neutral-6-opaque / hover = neutral-7-opaque(both modes,
-        // step-7 dark 公式自動 lighter → engaged 跨 mode 對稱)
-        'bg-surface-strong text-on-emphasis hover:bg-surface-strong-hover',
+        // step-7 dark 公式自動 lighter → engaged 跨 mode 對稱);× 用深色前景(上方「Visual canonical」第四點)
+        'bg-surface-strong text-on-emphasis-dark hover:bg-surface-strong-hover',
         // a11y(codex P1 fix):opacity 而非 display:none — element 在 DOM/tab-order,
         // keyboard 可達。滑過頭像,或鍵盤焦點在頭像群組裡(`:focus-visible`)時出現 ——
         // 用 has-[:focus-visible] 不用 focus-within:滑鼠點過頭像(打開名片)也會讓 focus-within 成立,
