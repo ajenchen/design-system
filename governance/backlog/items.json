@@ -13926,10 +13926,11 @@
       "rootCause": "published-packages-unlicensed",
       "valueGate": "recordOnly",
       "askUser": true,
-      "title": "四個發布到公開 npm 的套件都標 UNLICENSED、公開 repo 沒有 LICENSE 檔:下游專案(含 workspace)沒有書面使用授權",
+      "title": "三個發布到公開 npm 的套件與未發布的 eslint-plugin,四個 package.json 都標 UNLICENSED、公開 repo 沒有 LICENSE 檔:下游專案(含 workspace)沒有書面使用授權",
       "suggestion": "要選哪一種授權是法律 / 商業決定(legal-account-organization-business-decision,AGENTS.md#canonical-decision-authority),由 user 決定;定了之後 AI 改四個 package.json 的 license、補 LICENSE 檔並在發版說明登記。",
       "evidence": [
-        "2026-12-10 盤點:packages/design-system、packages/eslint-plugin、packages/governance、packages/storybook-config 的 package.json 都是 license UNLICENSED 且可發布;repo 根目錄沒有 LICENSE*;GitHub API 讀回 ajenchen/design-system 是 public。"
+        "2026-12-10 盤點:packages/design-system、packages/eslint-plugin、packages/governance、packages/storybook-config 的 package.json 都是 license UNLICENSED 且可發布;repo 根目錄沒有 LICENSE*;GitHub API 讀回 ajenchen/design-system 是 public。",
+        "2026-12-10 規格核對 legal-review.md 必修 2:原標題「四個發布到公開 npm」不實 —— npm registry 讀回 @qijenchen/eslint-plugin 回 404(沒發布),實際發布三個;四個 package.json 都標 UNLICENSED 屬實。已更正標題。"
       ],
       "verifiedAt": "84eb821f7"
     },
