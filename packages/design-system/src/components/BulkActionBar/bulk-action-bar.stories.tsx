@@ -82,7 +82,7 @@ export const WithExtendDatasetHint: Story = {
             ) : (
               <>
                 已選取本頁全部 {selection.length} 個。{' '}
-                {/* @anatomy-exempt-next: 句中文字連結「點此選取全部」(2026-05 既有設計)。理由同上一則:範例長相的改動沒有 user 同意前不動,統一畫法等 user 決定(BL-379 H-02) */}
+                {/* @anatomy-exempt-next: 句中文字連結「點此選取全部」(2026-05 既有設計)。理由同上一則:範例長相的改動沒有 user 同意前不動(user 原話在 bulk-action-bar.anatomy.stories.tsx 檔頭),統一畫法等 user 決定(BL-379 H-02) */}
                 <button
                   type="button"
                   onClick={() => setAllSelected(true)}

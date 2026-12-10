@@ -421,7 +421,7 @@ preserveSelectionOnFilter?: boolean   // default false
 
 ### 七、BulkActionBar 整合(inline composition canonical)
 
-`BulkActionBar` 是獨立 primitive(`../BulkActionBar/`),不內建。Consumer flex-column 容器 inline composition,**toolbar 永遠保留**，讓 filter / sort / search 在 selection 期間仍可用。Hint banner 用 `<Alert variant="neutral" placement="fixed">`(資訊性 hint 非 info hue):提示句放 `title`,動作(「點此選取全部 N 個項目」/「清除選取項目」)放 `endContent` 的 `<Button size="xs" variant="tertiary">`(`../Alert/alert.spec.md`「A11y 預設」CTA 按鈕 xs tertiary、「Corner action group 佈局 canonical」同 size xs;改選取是動作不是導覽,不用 `link` —— `../Button/button.spec.md`「Variant — 視覺強調等級」),canonical 見 `data-table.stories.tsx` WithBulkActions(2026-12-10 BL-379 H-02 由 link 改正)。4 layout use case 詳 `../BulkActionBar/bulk-action-bar.spec.md`。
+`BulkActionBar` 是獨立 primitive(`../BulkActionBar/`),不內建。Consumer flex-column 容器 inline composition,**toolbar 永遠保留**，讓 filter / sort / search 在 selection 期間仍可用。Hint banner 用 `<Alert variant="neutral" placement="fixed">` + ReactNode title(資訊性 hint 非 info hue,canonical 見 `data-table.stories.tsx` WithBulkActions)。4 layout use case 詳 `../BulkActionBar/bulk-action-bar.spec.md`。
 
 ### 八、a11y 預設
 

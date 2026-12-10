@@ -2452,9 +2452,8 @@ export const WithBulkActions: Story = {
         {(showHint || selectedCount > 0) && (
           <div className="flex flex-col">
             {showHint && (
-              // 提示列的動作放 Alert 自己的 endContent,用 size="xs" variant="tertiary"(alert.spec.md「A11y 預設」CTA 按鈕 xs tertiary、
-              // 「Corner action group」同 size xs;「選取全部 / 清除選取」是改選取的動作、不是導覽,不用 link —— button.spec.md「Variant — 視覺強調等級」、
-              // action-bar.spec.md 業務操作允許 variant;2026-12-10 BL-379 H-02 由 link 改正)。之前是句子裡的原生 button 元素
+              // 提示列的動作放 Alert 自己的 endContent,用 Button variant="link"(button.tsx「內文連結(inline reading)」那一型)——
+              // 之前是句子裡的原生 button 元素,還附了「DS 尚無 inline text link primitive、Alert 無 action slot」的豁免標記,兩句都不成立
               <Alert
                 variant="neutral"
                 placement="fixed"
@@ -2466,8 +2465,8 @@ export const WithBulkActions: Story = {
                 }
                 endContent={
                   isAll
-                    ? <Button size="xs" variant="tertiary" onClick={() => setSelection({ mode: 'include', ids: [] })}>清除選取項目</Button>
-                    : <Button size="xs" variant="tertiary" onClick={() => setSelection({ mode: 'all', excluded: [] })}>點此選取全部 {TOTAL} 個項目</Button>
+                    ? <Button variant="link" onClick={() => setSelection({ mode: 'include', ids: [] })}>清除選取項目</Button>
+                    : <Button variant="link" onClick={() => setSelection({ mode: 'all', excluded: [] })}>點此選取全部 {TOTAL} 個項目</Button>
                 }
               />
             )}
