@@ -252,7 +252,8 @@ export function judge(m) {
   const o = m.kebab
   if (!o?.pointer?.open) bad.push('O 滑鼠點第二列的 ⋯ 沒有打開選單')
   else if (!o.pointer.onMenu || o.pointer.highlighted !== 0) bad.push(`O 滑鼠點 ⋯ 打開後焦點${o.pointer.onMenu ? '在選單本身' : '不在選單本身'}、反白 ${o.pointer.highlighted} 項(應:選單本身、0 項)`)
-  if (!o?.key?.open) bad.push('O 焦點在 ⋯ 按 Enter 沒有打開選單')
+  if (o?.key && !o.key.gone) bad.push('O 按 Esc 後 3 秒內選單沒卸載 —— 量不到「鍵盤重新打開」的落點(儀器失效,不是落點裁決)')
+  else if (!o?.key?.open) bad.push('O 焦點在 ⋯ 按 Enter 沒有打開選單')
   else if (!o.key.firstItemFocused || o.key.highlighted !== 1) bad.push(`O 焦點在 ⋯ 按 Enter 打開後焦點${o.key.firstItemFocused ? '在' : '不在'}第一項、反白 ${o.key.highlighted} 項(應:第一項、1 項)`)
   if (e?.open !== false) bad.push('E 按 Esc 後選單沒關')
   else if (e.focus !== e.expected) bad.push(`E 按 Esc 後焦點「${e.focus}」≠ 開啟者「${e.expected}」`)
@@ -291,7 +292,7 @@ export function judge(m) {
 
 const GOOD = {
   point: { open: true, prevented: true, x: 300, y: 120, menuLeft: 302, menuTop: 120, dropdownSurface: true, items: 4, landing: { onMenu: true, highlighted: 0 } },
-  kebab: { pointer: { open: true, onMenu: true, highlighted: 0 }, key: { open: true, firstItemFocused: true, highlighted: 1 } },
+  kebab: { pointer: { open: true, onMenu: true, highlighted: 0 }, key: { gone: true, open: true, firstItemFocused: true, highlighted: 1 } },
   esc: { open: false, focus: '清單', expected: '清單' },
   key: { open: true, firstItemFocused: true, focus: '開啟', menuTop: 168, btnBottom: 160, menuLeft: 40, btnLeft: 40, highlighted: 1, onMenu: false },
   tab: { open: false, landed: 'BUTTON:開啟 客戶訪談逐字稿.docx', expected: 'BUTTON:開啟 客戶訪談逐字稿.docx' },
@@ -321,7 +322,8 @@ const TABLE = [
   ['右鍵打開量不到落點(儀器失效)', { ...GOOD, point: { ...GOOD.point, landing: null } }, false],
   ['落點探針看不到反白(K 量到 0 項)', { ...GOOD, key: { ...GOOD.key, highlighted: 0 } }, false],
   ['滑鼠點 ⋯ 就反白第一項(APG 範例程式的樣子)', { ...GOOD, kebab: { ...GOOD.kebab, pointer: { open: true, onMenu: false, highlighted: 1 } } }, false],
-  ['焦點在 ⋯ 按 Enter 沒落第一項', { ...GOOD, kebab: { ...GOOD.kebab, key: { open: true, firstItemFocused: false, highlighted: 0 } } }, false],
+  ['焦點在 ⋯ 按 Enter 沒落第一項', { ...GOOD, kebab: { ...GOOD.kebab, key: { gone: true, open: true, firstItemFocused: false, highlighted: 0 } } }, false],
+  ['Esc 後選單沒卸載就量鍵盤打開(退場中重開,儀器失效)', { ...GOOD, kebab: { ...GOOD.kebab, key: { gone: false, open: true, firstItemFocused: true, highlighted: 1 } } }, false],
   ['⋯ 沒量(儀器失效)', { ...GOOD, kebab: undefined }, false],
   ['Shift+F10 開在指標舊位置', { ...GOOD, key: { ...GOOD.key, menuTop: 120, menuLeft: 302 } }, false],
   ['Tab 落點不對', { ...GOOD, tab: { ...GOOD.tab, landed: 'BODY' } }, false],
@@ -491,12 +493,16 @@ try {
     m.kebab.pointer = { open: oOpen, ...(await landing()) }
     await pg.keyboard.press('Escape')
     await waitMenu(false)
+    // 等關閉動畫跑完、選單整個卸載再按 Enter:data-state 一變 closed 選單還掛著(退場動畫),這時重開會沿用同一份內容、
+    // FocusScope 不重新掛載 → 焦點留在 ⋯、不反白 —— 量到的是「退場中重開」,不是鍵盤打開的落點(2026-12-10 實跑抓到:
+    // 只等 data-state 時 O 紅、等卸載後落第一項反白 1 項;沒碰過滑鼠、只用鍵盤打開的同一顆 ⋯ 也落第一項)
+    const oGone = await pg.waitForFunction(() => document.querySelectorAll('[role="menu"]').length === 0, null, { timeout: 3000, polling: 'raf' }).then(() => true, () => false)
     await pg.focus(FILE_KEBAB)
     await pg.keyboard.press('Enter')
     const oKeyOpen = await waitMenu(true)
     await settle()
     const lk = await landing()
-    m.kebab.key = { open: oKeyOpen, firstItemFocused: !!lk?.onFirst, highlighted: lk?.highlighted }
+    m.kebab.key = { gone: oGone, open: oKeyOpen, firstItemFocused: !!lk?.onFirst, highlighted: lk?.highlighted }
     await pg.keyboard.press('Escape')
     await waitMenu(false)
   }

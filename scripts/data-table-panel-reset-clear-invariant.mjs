@@ -1337,7 +1337,8 @@ async function runChecks(page) {
     const ready = await scene(sc)
     const landing = await page.evaluate(() => window.__probeLanding())
     if (!landing) throw new InstrumentError(`(7) 場景 ${sc} 量不到落點(scene-host 不在)`)
-    check(id, 'contract', title, ready.reset && landing.where === want, { reset: ready.reset, ...landing })
+    // 只判落點:「恢復預設」在不在由 (1)–(5) 那幾列判 —— 這一列若也要求它在,把它藏起來的突變會連帶紅這一列(selftest 抓到,2026-12-10)
+    check(id, 'contract', title, landing.where === want, { reset: ready.reset, ...landing })
   }
   return checks
 }
