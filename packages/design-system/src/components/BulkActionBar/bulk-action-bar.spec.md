@@ -66,7 +66,7 @@ benchmark:
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│ [✕] [已選 {N} 項 · {M} 個被 filter 隱藏] │ [Action 1] [Action 2]   │
+│ [✕] [已選 {N} 項 · {M} 個被篩選隱藏]   │ [Action 1] [Action 2]   │
 │  ↑ clear  ↑ count + filter inline          ↑ batch actions(consumer)│
 └────────────────────────────────────────────────────────────────────┘
 ```
@@ -74,14 +74,14 @@ benchmark:
 - 全 md Buttons(`same-row consistency`,close X 同 size;rationale 見下方「Size canonical」)
 - `gap-2`(8px)+ `<ButtonDivider />`(自帶 mx-1 = 12px 視覺距離)
 - `px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]`
-- 自然高度 56md / 68lg(md Button `--field-height-md` 32/36 + `py-[var(--layout-space-tight)]` 12/16 ×2;對齊 SurfaceFooter / DataTable toolbar canonical)
+- 自然高度 57md / 69lg(md Button `--field-height-md` 32/36 + `py-[var(--layout-space-tight)]` 12/16 ×2 + 恆在的上框線 `border-t` 1px(見「視覺與動畫」邊界);不含框線的內容高 56 / 68 對齊 SurfaceFooter / DataTable toolbar canonical;2026-12-10 BL-379 L-13 更正,修前寫 56 / 68 沒算框線)
 - `selection.length === 0` **且** `totalSelected` 為 0/未設 → 回 null 不佔 layout(反向選取 all 模式 `totalSelected > 0` 但可見列全 excluded 時仍顯示,見「Extend dataset pattern」)
 - **寬度邊界**:actions 為單行 flex 排列(`gap-2`),無折行、無內建 overflow 收納;寬度受限場景由 consumer 控制 action 數量
 
 ### Slot
 
 - **`actions`**:consumer 提供 **md** Buttons(size rationale 見「Size canonical」);**一律 `variant=tertiary`**(含 destructive — `Trash` 等 icon + label 已辨識危險)— **不用 primary、destructive 不上 danger 紅填色**(2026-07-17 da3 決策清單第 19 題記為定案、查無 user 原話 —— 2026-12-06 knowledge-prune 改標 AI 推導;理由:批次刪除鈕點下去是**開確認 dialog**非直接刪,紅色強調留給 dialog 內確認最終不可逆 action;對齊 UX Movement / GitLab Pajamas「紅留給不可逆最終確認」;原指標『Inline destructive 不用高強調』在 button.spec.md 查無此節,來源不明)
-- **count 區**:`已選 {N} 項`(內建)+ inline filter hidden status `· {M} 個被 filter 隱藏`(`hiddenByFilter` prop 傳入時)
+- **count 區**:`已選 {N} 項`(內建)+ inline filter hidden status `· {M} 個被篩選隱藏`(`hiddenByFilter` prop 傳入時;字由 `labels.hiddenSuffix` 決定。2026-12-10 BL-379 L-12 前預設字是中英夾雜的「被 filter 隱藏」,DS 其餘介面字一律寫「篩選」)
 - **clear**:`<Button iconOnly size=md variant=text dismiss />`(內建,觸發 `onClearSelection`)
 
 #### Size canonical(2026-05-04 升 SSOT)
@@ -96,13 +96,13 @@ benchmark:
 | 元素 | Token / weight | 理由 |
 |--|--|--|
 | **count(`已選 N 項`)** | `text-foreground` + `font-medium` | state-bearing 主資訊(user 在 selection mode + N items),非裝飾 → primary foreground；muted 化會弱化 state signal |
-| **`hiddenByFilter` suffix(`· M 個被 filter 隱藏`)** | `text-fg-muted` + `font-normal` | 次資訊,視覺層次低於 count |
+| **`hiddenByFilter` suffix(`· M 個被篩選隱藏`)** | `text-fg-muted` + `font-normal` | 次資訊,視覺層次低於 count |
 | **clear X icon** | dismiss md(自動 fg-muted)| chrome dismiss canonical |
 
 ### 不含 page-level primary / 不含 hint banner
 
 - **page-level Submit / Save**:跟 selection 無關,consumer 自擺,不耦合 BulkActionBar 生命週期
-- **Hint banner**(擴 dataset 提示):用 `<Alert variant="info" placement="fixed">` 黏在 BulkActionBar 上方,**不在 BulkActionBar 內部 hardcode**。Alert 的 `title` 接 ReactNode 可塞 inline `<button>` 連結
+- **Hint banner**(擴 dataset 提示):用 `<Alert variant="neutral" placement="fixed">` 黏在 BulkActionBar 上方,**不在 BulkActionBar 內部 hardcode**。提示句放 `title`,動作(「點此選取全部 N 個項目」/「清除選取項目」)放 Alert 的 `endContent`、用 `<Button variant="link">`,不手刻原生 `<button>`。正本 = `../DataTable/data-table.spec.md`「L2 選取」(資訊性 hint 用 neutral、非 info 色相)與它指名的 `data-table.stories.tsx` WithBulkActions(2026-12-10 BL-379 H-02 對齊;修前本檔寫 info + title 裡塞手刻 `<button>`,豁免理由「DS 尚無 inline text link」已不成立)
 
 ---
 
@@ -114,7 +114,7 @@ BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column �
 <div className="flex flex-col">
   <Toolbar />                                    {/* 永遠保留,selection 期間可用 */}
   <DataTable selection={...} ... />
-  {showHint && <Alert variant="info" placement="fixed" title={<>...inline link CTA...</>} />}
+  {showHint && <Alert variant="neutral" placement="fixed" title="已選取本頁全部 50 個。" endContent={<Button variant="link">點此選取全部 5370 個項目</Button>} />}
   {selection.length > 0 && <BulkActionBar selection={...} actions={...} />}
 </div>
 ```
@@ -145,7 +145,7 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
   onClearSelection?: () => void
   /** 批次 actions(consumer 提供 md Button,一律 variant=tertiary,不用 primary / danger) */
   actions?: React.ReactNode
-  /** Filter 模式:hidden 數量,顯示在 count 區 inline 「已選 {N} 項 · {M} 個被 filter 隱藏」 */
+  /** Filter 模式:hidden 數量,顯示在 count 區 inline 「已選 {N} 項 · {M} 個被篩選隱藏」 */
   hiddenByFilter?: number
   /** 擴選整個 dataset 後的真總數;number 時 count 顯示此值,否則 fallback selection.length(見「Extend dataset pattern」) */
   totalSelected?: number | null
@@ -157,7 +157,7 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
 interface BulkActionBarLabels {
   count: (n: number) => string         // default 「已選 {n} 項」
   clear: string                         // default 「清除選取」(X aria-label)
-  hiddenSuffix: (hidden: number) => string  // default 「· {hidden} 個被 filter 隱藏」
+  hiddenSuffix: (hidden: number) => string  // default 「· {hidden} 個被篩選隱藏」
   ariaLabel: string                     // default 「批次操作」(root role="group" 的 aria-label)
 }
 ```
@@ -166,7 +166,7 @@ interface BulkActionBarLabels {
 
 完整 default labels 由 component 內 export `BULK_ACTION_BAR_DEFAULT_LABELS`,consumer 可 spread 後 override；單一 default object 避免 runtime 文案與文件範例各自漂移。
 
-**Hint banner(擴 dataset 提示)不在本 API**:由 consumer 用 `<Alert variant="info" placement="fixed">` 配 ReactNode title 帶 inline link 自組,黏在 BulkActionBar 上方。Alert / Notice 的 `title` + `description` 已支援 ReactNode(2026-04-28)。
+**Hint banner(擴 dataset 提示)不在本 API**:由 consumer 用 `<Alert variant="neutral" placement="fixed">` 自組(提示句放 `title`、動作放 `endContent` 的 `<Button variant="link">`,見上方「結構」Hint banner),黏在 BulkActionBar 上方。Alert / Notice 的 `title` + `description` 已支援 ReactNode(2026-04-28)。
 
 ### 批次操作進行中(loading / 防重複提交 / 選取保留)
 
@@ -193,7 +193,7 @@ interface BulkActionBarLabels {
 - Clear button:`aria-label="清除選取"`
 - Hint banner 用 `role="status"` + `aria-live="polite"`(state 切換時通知)
 - 鍵盤:Esc → `onClearSelection()`(consumer 應監聽 page-level keydown 觸發);Tab 序按 DOM 順序 = clear(X)→ actions(count 是純文字 span,非互動元素 → 不參與 Tab)
-- Disabled action(無權限等)用 Button `disabled` + tooltip 解釋,**不藏 action**(避免 user 困惑)
+- Disabled action(無權限等)用 Button `disabled` + `disabledReason="…"` 解釋(元件自己掛 Tooltip、讀屏念原因、Tab 停得到;`../Button/button.spec.md`「disabled」停用但說明原因),**不藏 action**(避免 user 困惑)。不要自己在原生 `disabled` 鈕外面包 Tooltip —— 原生停用鈕收不到指標事件,說明出不來(2026-12-10 BL-379 M-10 更正)
 - **焦點接力(2026-09-29,待辦總帳 N46)**:選取清空 / 批次動作把選取消掉時本列整個卸載;鍵盤焦點若正停在列內(清除 × 或動作鈕),元件把焦點還給「進入本列之前」的元素(focus 事件的 relatedTarget,通常是列的勾選框或表格),同 Dialog 的 return-focus 契約;那個元素已不在文件裡就不動。沒有新 prop(內建 fallback,`meta-patterns` M23(f))。閘:`bulk-action-bar.stories.tsx`「清除後焦點回到勾選框」play(story-demo-focus 閘載入每支 story 並跑 play)
 
 ---

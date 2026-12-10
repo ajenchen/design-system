@@ -437,7 +437,7 @@ export const ColorMatrix: Story = {
               <tr><Td mono>select</Td><Td>預設 plain 純文字 foreground;<code>meta.display='tag'</code> opt-in 才走 Tag 的 variant 色(green / yellow / red / blue…)</Td></tr>
               <tr><Td mono>person</Td><Td>Avatar + foreground 文字</Td></tr>
               <tr><Td mono>link</Td><Td><TokenCell token="--primary" /></Td></tr>
-              <tr><Td mono>boolean</Td><Td>naked Checkbox(true = <TokenCell token="--primary" display="primary 底白勾" /> / false = 空框 <TokenCell token="--border" />),非 X / Check icon</Td></tr>
+              <tr><Td mono>boolean</Td><Td>勾 / 叉圖示(true = Check、false = X),中性 <TokenCell token="--foreground" />;經 Checkbox 的 view 態畫 <code>BooleanValueIcon</code>(<code>SelectionControl/boolean-value.tsx</code>,2026-07-09 起),不是勾選框(欄位可編輯時才是直接切換的 Checkbox,<code>cell-registry.tsx</code> boolean)</Td></tr>
             </tbody>
           </table>
         </div>

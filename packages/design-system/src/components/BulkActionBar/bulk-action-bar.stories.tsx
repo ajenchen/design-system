@@ -62,36 +62,17 @@ export const WithExtendDatasetHint: Story = {
     return (
       <div className="flex flex-col">
         {selection.length > 0 && (
+        // 提示列 = Alert neutral + 動作放 endContent 的 Button link(data-table.spec.md「L2 選取」、DataTable WithBulkActions 同一畫法;
+        // 2026-12-10 BL-379 H-02:修前 info 色相 + title 裡手刻原生 button 元素,豁免理由「DS 尚無 inline text link」已不成立)
         <Alert
-          variant="info"
+          variant="neutral"
           placement="fixed"
           dismissible={false}
-          title={
-            allSelected ? (
-              <>
-                已選取全部 {TOTAL} 個項目。{' '}
-                {/* @anatomy-exempt-next: 句中文字連結(「已選取本頁 N 筆,選取全部 M 筆」那種;2026-05 既有設計);DS 尚無 inline text link primitive、Alert 無 action slot —— 同 data-table.stories.tsx 2026-09-16 標記,另案評估 */}
-                <button
-                  type="button"
-                  onClick={() => { setSelection([]); setAllSelected(false) }}
-                  className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset rounded-md"
-                >
-                  清除選取項目
-                </button>
-              </>
-            ) : (
-              <>
-                已選取本頁全部 {selection.length} 個。{' '}
-                {/* @anatomy-exempt-next: 句中文字連結(「已選取本頁 N 筆,選取全部 M 筆」那種;2026-05 既有設計);DS 尚無 inline text link primitive、Alert 無 action slot —— 同 data-table.stories.tsx 2026-09-16 標記,另案評估 */}
-                <button
-                  type="button"
-                  onClick={() => setAllSelected(true)}
-                  className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset rounded-md"
-                >
-                  點此選取全部 {TOTAL} 個項目
-                </button>
-              </>
-            )
+          title={allSelected ? `已選取全部 ${TOTAL} 個項目。` : `已選取本頁全部 ${selection.length} 個。`}
+          endContent={
+            allSelected
+              ? <Button variant="link" onClick={() => { setSelection([]); setAllSelected(false) }}>清除選取項目</Button>
+              : <Button variant="link" onClick={() => setAllSelected(true)}>點此選取全部 {TOTAL} 個項目</Button>
           }
         />
         )}

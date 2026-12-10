@@ -61,25 +61,19 @@ export const Overview: Story = {
       </section>
 
       <section>
-        <H3>Hint banner(Alert + ReactNode title 帶 inline link CTA)</H3>
+        <H3>Hint banner(Alert neutral + endContent 放連結鈕)</H3>
         <Desc>
-          擴 dataset 的提示用 <code>Alert variant="info" placement="fixed"</code> 黏在 BulkActionBar 上方,
-          inline link CTA 用 <code>title</code> 接 ReactNode 包入 <code>{`<button>`}</code> 自然 inline 顯示
-          (Alert 本身 padding 不變,跟段落文字一行流動)。
+          擴 dataset 的提示用 <code>Alert variant="neutral" placement="fixed"</code> 黏在 BulkActionBar 上方:
+          提示句放 <code>title</code>,動作放 <code>endContent</code> 的 <code>{`<Button variant="link">`}</code>
+          (資訊性提示不用 info 色相;同 DataTable 規格「L2 選取」)。
         </Desc>
         <div className="border border-divider rounded-md overflow-hidden">
           <Alert
-            variant="info"
+            variant="neutral"
             placement="fixed"
             dismissible={false}
-            title={
-              <>
-                已選取本頁全部 50 個。{' '}
-                <button type="button" className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset">
-                  點此選取全部 5370 個項目
-                </button>
-              </>
-            }
+            title="已選取本頁全部 50 個。"
+            endContent={<Button variant="link">點此選取全部 5370 個項目</Button>}
           />
           <div className="border-t border-divider">
             <BulkActionBar
@@ -201,7 +195,9 @@ export const Accessibility: Story = {
       <section>
         <H3>Disabled action 處理</H3>
         <Desc>
-          無權限的 batch action <strong>顯示 disabled 不藏</strong>。User 看到 disabled 知道有此能力但目前不可用。
+          無權限的 batch action <strong>顯示 disabled 不藏</strong>。User 看到 disabled 知道有此能力但目前不可用;
+          原因用 Button 的 <code>disabledReason</code> 說(滑過或 Tab 到「刪除」出說明、讀屏念原因)——
+          原生 <code>disabled</code> 鈕收不到指標事件,自己外包 Tooltip 出不來。
         </Desc>
         <div className="border border-divider rounded-md">
           <BulkActionBar
@@ -209,7 +205,7 @@ export const Accessibility: Story = {
             actions={
               <>
                 <Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>
-                <Button variant="tertiary" size="md" startIcon={Trash2} disabled>刪除(無權限)</Button>
+                <Button variant="tertiary" size="md" startIcon={Trash2} disabled disabledReason="只有專案管理員可以刪除檔案">刪除</Button>
               </>
             }
             onClearSelection={() => {}}
