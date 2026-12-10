@@ -6,15 +6,24 @@
 // 這是 gate 真正設計要抓的「散落直讀 fieldCtx.size/mode/disabled」pattern。
 // 2026-11-20 起由 ci.yml verify-static 直呼(knowledge-prune WP-21),原本只在夜間 harness 跑。
 //
+// 2026-12-10(BL-364):加第二個突變 —— field-context.ts useResolvedFieldMode 第 3 步改回收 Field 的 'edit'(BL-364 前的
+// `if (fieldCtx?.mode) return fieldCtx.mode`),閘的 Check 3 必須 exit 1 且指名 Field 預設 + 原生 readOnly 的那幾格(不只看結束碼)。
+//
 // @gate-contract
-//   保證: check-field-cascade-resolve.mjs 在該紅的時候會紅 —— 在 Badge(0 筆 fieldCtx 引用)末尾注入一行直讀 fieldCtx.size,
-//         閘必須 exit 非 0;注入前與還原後同一支閘都必須 exit 0
-//   紅: 現況就紅(repo 已有真違規)、注入後閘仍 exit 0(偵測失效)、或還原後不綠 → 印出是哪一步並 exit 1
-//   綠: 三步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫那一個檔,不讀時間,重複跑結果相同
+//   保證: check-field-cascade-resolve.mjs 在該紅的時候會紅 —— (1) 在 Badge(0 筆 fieldCtx 引用)末尾注入一行直讀 fieldCtx.size,
+//         閘必須 exit 非 0;(2) field-context.ts 的 mode 解析改回 BL-364 前的序,閘必須 exit 1 且輸出指名
+//         probe:fieldDefaultReadOnly 與 Input:fieldDefaultReadOnly;注入前與每次還原後同一支閘都必須 exit 0
+//   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
+//       → 印出是哪一步並 exit 1
+//   綠: 每一步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫那兩個檔,不讀時間,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const run = () => spawnSync(process.execPath, ['--', 'scripts/check-field-cascade-resolve.mjs'], { stdio: 'pipe' }).status ?? 1
+const runFull = () => {
+  const r = spawnSync(process.execPath, ['--', 'scripts/check-field-cascade-resolve.mjs'], { stdio: 'pipe', encoding: 'utf8' })
+  return { status: r.status ?? 1, output: `${r.stdout}${r.stderr}` }
+}
+const run = () => runFull().status
 let ok = true
 
 // 1) 現況必 PASS
@@ -35,5 +44,23 @@ try {
 
 // 3) 還原後必 PASS
 if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }
+
+// 4) mode 解析改回 BL-364 前的序(Field 預設 'edit' 排在原生 readOnly 前面)→ Check 3 必 exit 1 並指名那幾格 → 還原
+const modeTarget = 'packages/design-system/src/components/Field/field-context.ts'
+const modeOrig = readFileSync(modeTarget, 'utf8')
+const modeAnchor = "if (fieldCtx?.mode && fieldCtx.mode !== 'edit') return fieldCtx.mode"
+const anchorHits = modeOrig.split(modeAnchor).length - 1
+if (anchorHits !== 1) { console.error(`✗ 突變錨點在 ${modeTarget} 命中 ${anchorHits} 次(應為 1)—— 原始碼改了,這個突變要跟著改`); process.exit(1) }
+try {
+  writeFileSync(modeTarget, modeOrig.replace(modeAnchor, 'if (fieldCtx?.mode) return fieldCtx.mode'))
+  const r = runFull()
+  const named = ['probe:fieldDefaultReadOnly', 'Input:fieldDefaultReadOnly'].filter((cell) => r.output.includes(cell))
+  if (r.status !== 1) { console.error(`✗ mode 解析改回舊序後 gate 應 exit 1,實際 ${r.status}(detection 失效)`); ok = false }
+  else if (named.length !== 2) { console.error('✗ mode 解析改回舊序後 gate 紅了,但沒指名 probe:fieldDefaultReadOnly / Input:fieldDefaultReadOnly:\n' + r.output); ok = false }
+  else console.log('✓ mode 解析改回舊序被抓,指名 ' + named.join('、'))
+} finally {
+  writeFileSync(modeTarget, modeOrig)
+}
+if (run() !== 0) { console.error('✗ mode 突變還原後應 PASS'); process.exit(1) }
 console.log(ok ? '✅ meta-test PASS' : '❌ meta-test FAIL')
 process.exit(ok ? 0 : 1)

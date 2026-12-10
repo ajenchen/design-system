@@ -273,9 +273,19 @@ export function useResolvedFieldDisabled(disabledProp?: boolean | null): boolean
  * 統一優先序(world-class:MUI FormControl disabled 完整 cascade + 顯式 prop 永遠最優先):
  *   1. 顯式 mode prop(caller / DataTable cell 傳 mode="view")→ **永遠最優先**,故表格等顯式場景 inert
  *   2. 有效 disabled(prop 或 `<Field disabled>`)→ 'disabled'(完整 disabled chrome)
- *   3. FieldContext.mode(`<Field mode="view"/"readonly">`)→ 讓 mode cascade 真正生效
+ *   3. FieldContext.mode 是 view / readonly / disabled(`<Field mode="view"/"readonly">`)→ 讓 mode cascade 真正生效
  *   4. 本地 readOnly → 'readonly'
  *   5. 'edit'
+ * 第 3 步不收 Field 的 'edit'(2026-12-10 BL-364):Field 不寫 mode 時 context 一律是 'edit'(field.tsx 預設),舊序讓它排在 readOnly 前面 ——
+ * `<Field><Input readOnly /></Field>` 畫成可編輯、可打字,也沒有任何警告。Field 的 edit(預設或明寫)只表示「這一欄可以編輯」,
+ * 控件自己的 readOnly 是更窄的限制,照它;Field 的 view / readonly / disabled 照舊蓋過控件的 readOnly(整欄 / 整組的狀態)。
+ * 世界級同向:控件自己的 readOnly 在表單欄位包裝元件裡照樣生效 —— MUI InputBase 的 FormControl 狀態清單不含 readOnly、readOnly 直接給 input
+ * (https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/InputBase/InputBase.js#L329 、#L588);
+ * Chakra `isReadOnly: readOnly ?? isReadOnly ?? field?.isReadOnly`(控件的先於 FormControl 的,
+ * https://github.com/chakra-ui/chakra-ui/blob/a1005f7f129f225058e7616c52e580b6cf8dcfdc/packages/components/src/form-control/use-form-control.ts#L81 );
+ * Ark UI `mergeProps(field?.getInputProps(), props)`(控件自己的 props 蓋過 Field.Root 給的,
+ * https://github.com/chakra-ui/ark/blob/e09ce9dc7c27b6d14258eca4119f546f2b69b680/packages/react/src/components/field/field-input.tsx#L13 )。
+ * 判定表:scripts/check-field-cascade-resolve.mjs Check 3(真的 Field + 真的控件靜態渲染)。
  * cell:mode prop 必有 → step 1 命中、fieldCtx=null → 完全 inert(Δ=0)。`disabled` 傳已 resolve 的 boolean 或未預設 prop。
  */
 export function useResolvedFieldMode({
@@ -290,7 +300,7 @@ export function useResolvedFieldMode({
   const fieldCtx = React.useContext(FieldContext)
   if (mode) return mode
   if ((disabled ?? fieldCtx?.disabled) === true) return 'disabled'
-  if (fieldCtx?.mode) return fieldCtx.mode
+  if (fieldCtx?.mode && fieldCtx.mode !== 'edit') return fieldCtx.mode
   if (readOnly) return 'readonly'
   return 'edit'
 }

@@ -142,7 +142,9 @@ Loading **不是第四個 mode**,是 `edit` mode 的子狀態,語義 = **editabl
 
 ### 原生屬性與 mode
 
-未顯式傳 `mode` 時,`disabled` / `readOnly` 原生屬性參與 mode 解析(disabled → `'disabled'`,優先於 fieldCtx.mode;readOnly → `'readonly'`,殿後);**顯式 `mode` prop 永遠最優先**,不被原生屬性覆蓋。完整 precedence 見「Field context cascade — SSOT」表。
+未顯式傳 `mode` 時,`disabled` / `readOnly` 原生屬性參與 mode 解析(disabled → `'disabled'`,優先於 fieldCtx.mode;readOnly → `'readonly'`,只輸給 Field 的 `view` / `readonly` / `disabled`);**顯式 `mode` prop 永遠最優先**,不被原生屬性覆蓋。完整 precedence 見「Field context cascade — SSOT」表。
+
+**在 `<Field>` 裡寫原生 `readOnly` 有效**(2026-12-10 BL-364;此前 Field 沒寫 `mode` 時 context 一律是 `'edit'`,排在 readOnly 前面,`<Field><Input readOnly /></Field>` 畫成可編輯、可打字):Field 的 `edit`(預設或明寫)只表示「這一欄可以編輯」,控件自己的 `readOnly` 是更窄的限制,照它 —— 例:整組按「編輯」變成表單(`<Field mode={editing ? 'edit' : 'view'}>`)時,編號那一欄寫 `readOnly`,編輯中仍是唯讀;Field 的 `view` / `readonly` / `disabled` 是整欄 / 整組的狀態,照舊蓋過控件的 `readOnly`。世界級同向:控件自己的 readOnly 在表單欄位包裝元件裡照樣生效 —— MUI InputBase 的 FormControl 狀態清單不含 readOnly、readOnly 直接給 input([InputBase.js#L329](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/InputBase/InputBase.js#L329)、[#L588](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/InputBase/InputBase.js#L588));Chakra `isReadOnly: readOnly ?? isReadOnly ?? field?.isReadOnly`,控件的先於 FormControl 的([use-form-control.ts#L81](https://github.com/chakra-ui/chakra-ui/blob/a1005f7f129f225058e7616c52e580b6cf8dcfdc/packages/components/src/form-control/use-form-control.ts#L81));Ark UI `mergeProps(field?.getInputProps(), props)`,控件自己的 props 蓋過 `Field.Root` 給的([field-input.tsx#L13](https://github.com/chakra-ui/ark/blob/e09ce9dc7c27b6d14258eca4119f546f2b69b680/packages/react/src/components/field/field-input.tsx#L13))。【AI 推導 2026-12-10:Field 明寫 `mode="edit"` 也讓 readOnly 生效(不只預設),依據同上三家「控件自己的先」與上例;待辦 BL-364 列的選項 (a)「Field 只在顯式寫 mode 時才往下傳」在上例會讓編號欄編輯中變可打字,沒採】判定表:`scripts/check-field-cascade-resolve.mjs` Check 3。
 
 ---
 
@@ -166,7 +168,7 @@ Field wrapper 透過 context 注入的 key 是 `invalid`(**非 `error`**;`field.
 |---|---|---|
 | size | `useResolvedFieldSize(prop)` | prop > fieldCtx.size > surface-size > fallback |
 | disabled | `useResolvedFieldDisabled(prop)` | prop > fieldCtx.disabled > false |
-| mode | `useResolvedFieldMode({ mode, disabled, readOnly })` | 顯式 mode prop > 有效 disabled→`'disabled'` > fieldCtx.mode > readOnly > `'edit'` |
+| mode | `useResolvedFieldMode({ mode, disabled, readOnly })` | 顯式 mode prop > 有效 disabled→`'disabled'` > fieldCtx.mode 是 view / readonly / disabled > readOnly > `'edit'`(Field 的 `edit` 不蓋控件的 readOnly,見「原生屬性與 mode」) |
 | variant | `useResolvedFieldVariant(prop)` | prop > fieldCtx.variant > `'default'` |
 | error/invalid | `useResolvedFieldInvalid(prop)` | prop OR fieldCtx.invalid |
 

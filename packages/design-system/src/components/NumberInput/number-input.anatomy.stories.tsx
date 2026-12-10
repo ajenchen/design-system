@@ -206,7 +206,7 @@ export const Overview = {
                 ['endAction', 'InlineActionConfig', '—', '右側 inline action（宣告式 API）'],
                 ['endSlot', 'ReactNode', '—', '右側自訂 slot（escape hatch，僅 edit 渲染）；與 endAction 互斥，同時傳時 endSlot 優先'],
                 ['disabled', 'boolean', 'false', '原生屬性；mode 未顯式指定時解析為 disabled（顯式 mode prop 永遠最優先，useResolvedFieldMode SSOT）'],
-                ['readOnly', 'boolean', 'false', '原生屬性；mode 未顯式指定且無 Field context mode 時解析為 readonly（優先序 mode > 有效 disabled > fieldCtx.mode > readOnly）'],
+                ['readOnly', 'boolean', 'false', '原生屬性；mode 未顯式指定、所在 Field 不是 view / readonly 時解析為 readonly（優先序 mode > 有效 disabled > Field 的 view / readonly > readOnly；Field 的 edit 不蓋它）'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -711,7 +711,7 @@ export const StateBehavior = {
                   ['type="text" inputMode="decimal"', '用 text 而非 number，避免瀏覽器 spinner 干擾'],
                   ['空字串 / "-" → onChange(null)', '清空或只剩負號時回傳 null'],
                   ['NaN 忽略', '非數字輸入不觸發 onChange'],
-                  ['disabled / readOnly 參與 mode 推導', 'mode 未顯式指定時：有效 disabled → "disabled"；readOnly 排在 Field context mode 之後 → "readonly"（顯式 mode prop 永遠最優先，useResolvedFieldMode）'],
+                  ['disabled / readOnly 參與 mode 推導', 'mode 未顯式指定時：有效 disabled → "disabled"；readOnly 只輸給 Field 的 view / readonly → "readonly"（顯式 mode prop 永遠最優先，useResolvedFieldMode）'],
                 ].map(([rule, desc]) => (
                   <tr key={rule}><Td mono>{rule}</Td><Td>{desc}</Td></tr>
                 ))}

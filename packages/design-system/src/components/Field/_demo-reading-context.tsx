@@ -7,8 +7,8 @@
 //                          一列 readonly;2026-12-08 BL-355,取代原本的「閱讀情境裡的停用列」)、一般表單(對照:不得變)、
 //                          DescriptionList(三者同色的參照)、Field 層純顯示的組混放一個輸入框(VG:純顯示也觸發標籤色、同一組只用一個顏色;2026-11-26)。
 // 照規格不混純顯示、不放停用:就地編輯的組裡不能改的值一律 editable={false}(不分權限不足或永遠不能改),不寫 disabled、
-// 不直接寫 mode="view"(inline-edit.spec.md「editable 閘」;readonly 可用、有代價,同段 —— 在 Field 裡要寫 mode="readonly",
-// 只寫原生 readOnly 會輸給 Field 的 mode,field-controls.spec.md「原生屬性與 mode」);純顯示的組(VG)另外一組,不放就地編輯。
+// 不直接寫 mode="view"(inline-edit.spec.md「editable 閘」;readonly 可用、有代價,同段 —— 這裡寫 mode="readonly";
+// 原生 readOnly 在 Field 裡也有效(2026-12-10 BL-364),field-controls.spec.md「原生屬性與 mode」);純顯示的組(VG)另外一組,不放就地編輯。
 // 人員照片一律走名冊(stories-helpers/data/people.ts;本檔是 _demo-* 檔,scripts/demo-people-roster-invariant.mjs 會掃)。
 // 每列 Field 帶 data-probe(組:欄名)與 data-kind(值的種類),閘靠它們指名;不影響畫面。
 import * as React from 'react'
