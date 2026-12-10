@@ -61,19 +61,25 @@ export const Overview: Story = {
       </section>
 
       <section>
-        <H3>Hint banner(Alert neutral + endContent 放連結鈕)</H3>
+        <H3>Hint banner(Alert + ReactNode title 帶 inline link CTA)</H3>
         <Desc>
-          擴 dataset 的提示用 <code>Alert variant="neutral" placement="fixed"</code> 黏在 BulkActionBar 上方:
-          提示句放 <code>title</code>,動作放 <code>endContent</code> 的 <code>{`<Button variant="link">`}</code>
-          (資訊性提示不用 info 色相;同 DataTable 規格「L2 選取」)。
+          擴 dataset 的提示用 <code>Alert variant="info" placement="fixed"</code> 黏在 BulkActionBar 上方,
+          inline link CTA 用 <code>title</code> 接 ReactNode 包入 <code>{`<button>`}</code> 自然 inline 顯示
+          (Alert 本身 padding 不變,跟段落文字一行流動)。
         </Desc>
         <div className="border border-divider rounded-md overflow-hidden">
           <Alert
-            variant="neutral"
+            variant="info"
             placement="fixed"
             dismissible={false}
-            title="已選取本頁全部 50 個。"
-            endContent={<Button variant="link">點此選取全部 5370 個項目</Button>}
+            title={
+              <>
+                已選取本頁全部 50 個。{' '}
+                <button type="button" className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset">
+                  點此選取全部 5370 個項目
+                </button>
+              </>
+            }
           />
           <div className="border-t border-divider">
             <BulkActionBar

@@ -62,17 +62,36 @@ export const WithExtendDatasetHint: Story = {
     return (
       <div className="flex flex-col">
         {selection.length > 0 && (
-        // 提示列 = Alert neutral + 動作放 endContent 的 Button link(data-table.spec.md「L2 選取」、DataTable WithBulkActions 同一畫法;
-        // 2026-12-10 BL-379 H-02:修前 info 色相 + title 裡手刻原生 button 元素,豁免理由「DS 尚無 inline text link」已不成立)
         <Alert
-          variant="neutral"
+          variant="info"
           placement="fixed"
           dismissible={false}
-          title={allSelected ? `已選取全部 ${TOTAL} 個項目。` : `已選取本頁全部 ${selection.length} 個。`}
-          endContent={
-            allSelected
-              ? <Button variant="link" onClick={() => { setSelection([]); setAllSelected(false) }}>清除選取項目</Button>
-              : <Button variant="link" onClick={() => setAllSelected(true)}>點此選取全部 {TOTAL} 個項目</Button>
+          title={
+            allSelected ? (
+              <>
+                已選取全部 {TOTAL} 個項目。{' '}
+                {/* @anatomy-exempt-next: 句中文字連結「清除選取項目」(2026-05 既有設計)。BulkActionBar 元件與範例的長相 user 說過原本正確、不要改壞(原話在 bulk-action-bar.anatomy.stories.tsx 檔頭);改成 Alert endContent 的 xs tertiary 按鈕要等 user 決定(BL-379 H-02,2026-12-10 還原) */}
+                <button
+                  type="button"
+                  onClick={() => { setSelection([]); setAllSelected(false) }}
+                  className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset rounded-md"
+                >
+                  清除選取項目
+                </button>
+              </>
+            ) : (
+              <>
+                已選取本頁全部 {selection.length} 個。{' '}
+                {/* @anatomy-exempt-next: 句中文字連結「點此選取全部」(2026-05 既有設計)。理由同上一則:範例長相的改動沒有 user 同意前不動,統一畫法等 user 決定(BL-379 H-02) */}
+                <button
+                  type="button"
+                  onClick={() => setAllSelected(true)}
+                  className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset rounded-md"
+                >
+                  點此選取全部 {TOTAL} 個項目
+                </button>
+              </>
+            )
           }
         />
         )}

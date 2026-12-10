@@ -172,16 +172,22 @@ export const HintBannerRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="✅ 擴 dataset 提示用 Alert(variant=neutral, placement=fixed),動作放 endContent 的連結鈕"
-        note="不在 BulkActionBar 內部 hardcode hint banner。Alert 既有 placement=fixed 已支援(rounded-none border-none);提示句放 title、動作放 endContent 的 Button variant=link,不手刻原生按鈕。資訊性提示用 neutral、不用 info 色相(同 DataTable 規格「L2 選取」)。banner 黏在 BulkActionBar 上方 / 下方,共浮起"
+        title="✅ 擴 dataset 提示用 Alert(variant=info, placement=fixed)+ ReactNode title 帶 inline link"
+        note="不在 BulkActionBar 內部 hardcode hint banner。Alert 既有 placement=fixed 已支援(rounded-none border-none),title 接 ReactNode 後可塞 inline button 自然 inline 連結。banner 黏在 BulkActionBar 上方 / 下方,共浮起"
       >
         <div className="border border-divider rounded-md overflow-hidden">
           <Alert
-            variant="neutral"
+            variant="info"
             placement="fixed"
             dismissible={false}
-            title="已選取本頁全部 50 個。"
-            endContent={<Button variant="link">點此選取全部 5370 個項目</Button>}
+            title={
+              <>
+                已選取本頁全部 50 個。{' '}
+                <button type="button" className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset">
+                  點此選取全部 5370 個項目
+                </button>
+              </>
+            }
           />
           <div className="border-t border-divider">
             <BulkActionBar
@@ -191,7 +197,7 @@ export const HintBannerRule: Story = {
             />
           </div>
         </div>
-        <ExampleCaption>↑ Alert + BulkActionBar 兩 bar 黏一起,「點此選取全部」在提示列右側</ExampleCaption>
+        <ExampleCaption>↑ Alert + BulkActionBar 兩 bar 黏一起,inline link 流暢呈現</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
@@ -223,7 +229,7 @@ export const HintBannerRule: Story = {
           actions={<Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>}
           onClearSelection={() => {}}
         />
-        <ExampleCaption>↑ count 文字 inline:「已選 3 項 · 2 個被篩選隱藏」</ExampleCaption>
+        <ExampleCaption>↑ count 文字 inline:「已選 3 項 · 2 個被 filter 隱藏」</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

@@ -30,7 +30,7 @@ export interface BulkActionBarLabels {
 export const BULK_ACTION_BAR_DEFAULT_LABELS: BulkActionBarLabels = {
   count: (n) => `已選 ${n} 項`,
   clear: '清除選取',
-  hiddenSuffix: (hidden) => `· ${hidden} 個被篩選隱藏`,
+  hiddenSuffix: (hidden) => `· ${hidden} 個被 filter 隱藏`,
   ariaLabel: '批次操作',
 }
 
@@ -43,7 +43,7 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
   onClearSelection?: () => void
   /** 批次 actions(consumer 提供 md Button,一律 variant=tertiary；不用 primary/danger) */
   actions?: React.ReactNode
-  /** Filter 模式:hidden 數量,顯示在 count 區 inline「已選 {N} 項 · {M} 個被篩選隱藏」 */
+  /** Filter 模式:hidden 數量,顯示在 count 區 inline「已選 {N} 項 · {M} 個被 filter 隱藏」 */
   hiddenByFilter?: number
   /**
    * 「擴選整個 dataset」狀態(2026-05-13 ship,per user 抓 Alert「已選 5370」但 BulkActionBar
@@ -51,7 +51,7 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
    * - undefined / null(default):count 走 `selection.length`(page-level 視覺選取)
    * - number:count 走此數值(整個 dataset 擴選後 user 已選的真總數)
    *
-   * Canonical pattern:consumer 把 BulkActionBar 跟「Alert neutral banner(提示擴選 dataset;data-table.spec.md「L2 選取」)」
+   * Canonical pattern:consumer 把 BulkActionBar 跟「Alert info banner(提示擴選 dataset)」
    * 一起 mount,Alert 點「點此選取全部 N 個」→ setTotalSelected(N) → BulkActionBar count 同步。
    * 先選本頁、再用提示一鍵擴到整個資料集,避免使用者以為「全選」已涵蓋看不到的列。
    * 詳 `bulk-action-bar.spec.md`「Extend dataset pattern」段。
@@ -69,9 +69,8 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
 //   <ButtonDivider /> 自帶 mx-1 = 12px 視覺距離
 //
 // Hint banner(擴 dataset 提示)完全外包給 Alert 元件 — consumer 視 ref 圖
-// 黏在 BulkActionBar 上方/下方,用 Alert variant="neutral" placement="fixed",
-// 提示句放 title、動作放 endContent 的 <Button variant="link">(bulk-action-bar.spec.md「結構」Hint banner;
-// 正本 data-table.spec.md「L2 選取」)。BulkActionBar 自己不再有 hint banner slot。
+// 黏在 BulkActionBar 上方/下方,用 Alert variant="info" placement="fixed"
+// title={inline link JSX}。BulkActionBar 自己不再有 hint banner slot。
 //
 // 浮起 / fixed positioning 由 consumer wrap 決定(BulkActionBar 不限定 placement)。
 

@@ -66,7 +66,7 @@ benchmark:
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│ [✕] [已選 {N} 項 · {M} 個被篩選隱藏]   │ [Action 1] [Action 2]   │
+│ [✕] [已選 {N} 項 · {M} 個被 filter 隱藏] │ [Action 1] [Action 2]   │
 │  ↑ clear  ↑ count + filter inline          ↑ batch actions(consumer)│
 └────────────────────────────────────────────────────────────────────┘
 ```
@@ -81,7 +81,7 @@ benchmark:
 ### Slot
 
 - **`actions`**:consumer 提供 **md** Buttons(size rationale 見「Size canonical」);**一律 `variant=tertiary`**(含 destructive — `Trash` 等 icon + label 已辨識危險)— **不用 primary、destructive 不上 danger 紅填色**(2026-07-17 da3 決策清單第 19 題記為定案、查無 user 原話 —— 2026-12-06 knowledge-prune 改標 AI 推導;理由:批次刪除鈕點下去是**開確認 dialog**非直接刪,紅色強調留給 dialog 內確認最終不可逆 action;對齊 UX Movement / GitLab Pajamas「紅留給不可逆最終確認」;原指標『Inline destructive 不用高強調』在 button.spec.md 查無此節,來源不明)
-- **count 區**:`已選 {N} 項`(內建)+ inline filter hidden status `· {M} 個被篩選隱藏`(`hiddenByFilter` prop 傳入時;字由 `labels.hiddenSuffix` 決定。2026-12-10 BL-379 L-12 前預設字是中英夾雜的「被 filter 隱藏」,DS 其餘介面字一律寫「篩選」)
+- **count 區**:`已選 {N} 項`(內建)+ inline filter hidden status `· {M} 個被 filter 隱藏`(`hiddenByFilter` prop 傳入時)
 - **clear**:`<Button iconOnly size=md variant=text dismiss />`(內建,觸發 `onClearSelection`)
 
 #### Size canonical(2026-05-04 升 SSOT)
@@ -96,13 +96,13 @@ benchmark:
 | 元素 | Token / weight | 理由 |
 |--|--|--|
 | **count(`已選 N 項`)** | `text-foreground` + `font-medium` | state-bearing 主資訊(user 在 selection mode + N items),非裝飾 → primary foreground；muted 化會弱化 state signal |
-| **`hiddenByFilter` suffix(`· M 個被篩選隱藏`)** | `text-fg-muted` + `font-normal` | 次資訊,視覺層次低於 count |
+| **`hiddenByFilter` suffix(`· M 個被 filter 隱藏`)** | `text-fg-muted` + `font-normal` | 次資訊,視覺層次低於 count |
 | **clear X icon** | dismiss md(自動 fg-muted)| chrome dismiss canonical |
 
 ### 不含 page-level primary / 不含 hint banner
 
 - **page-level Submit / Save**:跟 selection 無關,consumer 自擺,不耦合 BulkActionBar 生命週期
-- **Hint banner**(擴 dataset 提示):用 `<Alert variant="neutral" placement="fixed">` 黏在 BulkActionBar 上方,**不在 BulkActionBar 內部 hardcode**。提示句放 `title`,動作(「點此選取全部 N 個項目」/「清除選取項目」)放 Alert 的 `endContent`、用 `<Button variant="link">`,不手刻原生 `<button>`。正本 = `../DataTable/data-table.spec.md`「L2 選取」(資訊性 hint 用 neutral、非 info 色相)與它指名的 `data-table.stories.tsx` WithBulkActions(2026-12-10 BL-379 H-02 對齊;修前本檔寫 info + title 裡塞手刻 `<button>`,豁免理由「DS 尚無 inline text link」已不成立)
+- **Hint banner**(擴 dataset 提示):用 `<Alert variant="info" placement="fixed">` 黏在 BulkActionBar 上方,**不在 BulkActionBar 內部 hardcode**。Alert 的 `title` 接 ReactNode 可塞 inline `<button>` 連結
 
 ---
 
@@ -114,7 +114,7 @@ BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column �
 <div className="flex flex-col">
   <Toolbar />                                    {/* 永遠保留,selection 期間可用 */}
   <DataTable selection={...} ... />
-  {showHint && <Alert variant="neutral" placement="fixed" title="已選取本頁全部 50 個。" endContent={<Button variant="link">點此選取全部 5370 個項目</Button>} />}
+  {showHint && <Alert variant="info" placement="fixed" title={<>...inline link CTA...</>} />}
   {selection.length > 0 && <BulkActionBar selection={...} actions={...} />}
 </div>
 ```
@@ -145,7 +145,7 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
   onClearSelection?: () => void
   /** 批次 actions(consumer 提供 md Button,一律 variant=tertiary,不用 primary / danger) */
   actions?: React.ReactNode
-  /** Filter 模式:hidden 數量,顯示在 count 區 inline 「已選 {N} 項 · {M} 個被篩選隱藏」 */
+  /** Filter 模式:hidden 數量,顯示在 count 區 inline 「已選 {N} 項 · {M} 個被 filter 隱藏」 */
   hiddenByFilter?: number
   /** 擴選整個 dataset 後的真總數;number 時 count 顯示此值,否則 fallback selection.length(見「Extend dataset pattern」) */
   totalSelected?: number | null
@@ -157,7 +157,7 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
 interface BulkActionBarLabels {
   count: (n: number) => string         // default 「已選 {n} 項」
   clear: string                         // default 「清除選取」(X aria-label)
-  hiddenSuffix: (hidden: number) => string  // default 「· {hidden} 個被篩選隱藏」
+  hiddenSuffix: (hidden: number) => string  // default 「· {hidden} 個被 filter 隱藏」
   ariaLabel: string                     // default 「批次操作」(root role="group" 的 aria-label)
 }
 ```
@@ -166,7 +166,7 @@ interface BulkActionBarLabels {
 
 完整 default labels 由 component 內 export `BULK_ACTION_BAR_DEFAULT_LABELS`,consumer 可 spread 後 override；單一 default object 避免 runtime 文案與文件範例各自漂移。
 
-**Hint banner(擴 dataset 提示)不在本 API**:由 consumer 用 `<Alert variant="neutral" placement="fixed">` 自組(提示句放 `title`、動作放 `endContent` 的 `<Button variant="link">`,見上方「結構」Hint banner),黏在 BulkActionBar 上方。Alert / Notice 的 `title` + `description` 已支援 ReactNode(2026-04-28)。
+**Hint banner(擴 dataset 提示)不在本 API**:由 consumer 用 `<Alert variant="info" placement="fixed">` 配 ReactNode title 帶 inline link 自組,黏在 BulkActionBar 上方。Alert / Notice 的 `title` + `description` 已支援 ReactNode(2026-04-28)。
 
 ### 批次操作進行中(loading / 防重複提交 / 選取保留)
 
