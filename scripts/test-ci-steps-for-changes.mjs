@@ -60,6 +60,7 @@ import { argProblems, buildReceipt, CHANGE_DRIVEN, ciSteps, commandLines, footpr
 import Ajv2020 from 'ajv/dist/2020.js'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from './ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
+import { baseCandidates } from './story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -170,9 +171,14 @@ check('runnerUnits:只在 CI 的行 → skip 有理由;其餘 skip = null', () =
   assert.deepEqual(units.map((u) => Boolean(u.skip)), [false, false, false, true, false, false])
   assert.match(units[3].skip, /GITHUB_STEP_SUMMARY/)
 })
-check('runnerUnits:env = CI=true + job / 步驟 env 的字面值(`${{ … }}` 不帶)', () => {
-  assert.deepEqual(units[4].env, { CI: 'true', GOVERNANCE_BROWSER_REQUIRED: '1', DT_GAP: '130' })
+check('runnerUnits:env = CI=true + GITHUB_BASE_REF=main + job / 步驟 env 的字面值(`${{ … }}` 不帶)', () => {
+  assert.deepEqual(units[4].env, { CI: 'true', GITHUB_BASE_REF: 'main', GOVERNANCE_BROWSER_REQUIRED: '1', DT_GAP: '130' })
   assert.equal(units[4].cwd, 'apps/template')
+})
+// 跟合併基底比的閘在本機要比到 PR 的基底(origin/main),不是 HEAD^:拿掉 GITHUB_BASE_REF 這一格就紅(兩面:CI=true 單獨 → HEAD^)
+check('runnerUnits:env 讓跟合併基底比的閘照 PR 那一輪比 origin/main(不退回 HEAD^)', () => {
+  assert.equal(baseCandidates([], units[4].env)[0], 'origin/main')
+  assert.equal(baseCandidates([], { CI: 'true' })[0], 'HEAD^', '對照組:只有 CI=true 時退回 HEAD^(這一格要防的就是它)')
 })
 check('runnerUnits:matrix 那一段照 localCommand 拿掉', () => {
   const u = runnerUnits([step('分片', ['node scripts/layout-body-edges-invariant.mjs --shard="$SHARD"'])])[0]

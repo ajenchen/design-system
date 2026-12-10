@@ -994,7 +994,9 @@ export function localCommand(line) {
 // 最後印失敗數,有失敗 exit 1。這是 work-process.md 第 7 點唯一允許的流程工具,本機照 CI 跑檢查只用這一個入口。
 // 為什麼不用 `( set -e …) && echo OK`:bash 規定 && / || 左邊那一段(含子 shell)裡 set -e 不生效 —— 中間一行失敗、最後一行成功就報 OK
 //(0.1.0-beta.160 實際踩到:backlog-reconcile 失敗卻報 OK,推上去 CI run 47537436424 紅一輪)。每一步一個獨立的 bash 行程,set -e 一定生效。
-// 照 CI 的地方:working-directory(job defaults / 步驟)、job 與步驟 env 的字面值、CI=true(閘在 CI 上比較嚴的分支,本機也走同一條)。
+// 照 CI 的地方:working-directory(job defaults / 步驟)、job 與步驟 env 的字面值、CI=true(閘在 CI 上比較嚴的分支,本機也走同一條)、
+// GITHUB_BASE_REF=main(PR 那一輪的事件環境:跟合併基底比的閘 —— story-layer-drift-invariant.mjs baseCandidates —— 在 CI=true 又沒有它時退回 HEAD^,
+// 只比最後一個 commit:一包多個 commit 時,判定改在前一個 commit、宣告改在最後一個 commit 就假紅;0.1.0-beta.162 ci2 收據實測。PR 一律開往 main)。
 // 不照的地方:`${{ … }}` 的 env 不帶(本機沒有那個值);matrix 變數那一段照 localCommand 拿掉(本機不分片,一次跑完同一份判定);
 // 準備步驟(裝依賴 / build:lib / build-storybook / 裝 Chromium)不跑,開頭列成「前置」要先自己做過;
 // 含「只在 CI」行(CI_ONLY)的步驟整步標 SKIP、列在最後 —— 沒驗 ≠ 過,不算進 OK,也不默默拿掉那幾行跑剩下的。
@@ -1012,7 +1014,7 @@ export function runnerUnits(picked) {
       jobName: s.jobName,
       step: s.step,
       cwd: s.workingDirectory ?? null,
-      env: { CI: 'true', ...literalEnv(s.jobEnv), ...literalEnv(s.env) },
+      env: { CI: 'true', GITHUB_BASE_REF: 'main', ...literalEnv(s.jobEnv), ...literalEnv(s.env) },
       prep: s.prep ?? [],
       script: `${s.commands.map(localCommand).join('\n')}\n`,
       skip: ciOnly.length ? `含只在 CI 的行(${ciOnly[0]}${ciOnly.length > 1 ? ` 等 ${ciOnly.length} 行` : ''})` : null,
