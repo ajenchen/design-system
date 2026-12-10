@@ -483,12 +483,13 @@ const ISSUES: Issue[] = [
 export const RowAutoHeightCustomCells: Story = {
   name: '自動行高 × 自訂儲存格',
   parameters: {
-    docs: { description: { story: '指派人(頭像 + 名字 + email)與標籤是自訂儲存格,用 `DataTableCellContent` 包起來:指派人用 `avatar` + `description`(這張表有換行欄、整張靠上,頭像是一行字高、對齊第一行),比一行字高的 Tag 放進 `ItemPrefix`。第一行跟標題、狀態對在同一條線;標題換行把列撐高時,第一行(含頭像)位置不變,多的高度往下長。' } },
+    docs: { description: { story: '指派人(頭像 + 名字 + email)與標籤是自訂儲存格,用 `DataTableCellContent` 包起來:指派人用 `avatar` + `description`(這張表有換行欄、整張靠上,頭像是一行字高、對齊第一行),比一行字高的 Tag 放進 `ItemPrefix`。這一列代表議題,指派人只是它的一個屬性,名字用一般粗細(item-anatomy「名字粗細」)。第一行跟標題、狀態對在同一條線;標題換行把列撐高時,第一行(含頭像)位置不變,多的高度往下長。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<Issue>[] = [
       { accessorKey: 'key', header: 'Key', meta: { type: 'string', wrap: true, width: 110 } },
       { accessorKey: 'title', header: '標題', meta: { type: 'string', wrap: true, width: 320 } },
+      // 這一列代表議題,人只是「指派人」這一欄的屬性 → 名字一般粗細(item-anatomy.spec.md「名字粗細」;data-table.spec.md「十一之一」)
       { id: 'assignee', header: '指派人', meta: { width: 260 }, cell: ({ row }) => (
         <DataTableCellContent avatar={{ src: row.original.assignee.avatarUrl, alt: row.original.assignee.name }} description={row.original.email}>
           {row.original.assignee.name}
@@ -568,14 +569,15 @@ const PROJECT_MEMBERS: ProjectMember[] = [
 export const RowHeightMiddleMembers: Story = {
   name: '自動行高 × 整列置中:專案成員',
   parameters: {
-    docs: { description: { story: '內容高度可以預期的表(不能就地編輯、沒有換行欄)不寫 `verticalAlign` 就整列置中:列照樣跟著最高的內容長(這裡是 32 的角色下拉),每一格、勾選框與列尾操作都對在列的中線。成員格用 `DataTableCellContent` 的 `avatar` + `description`:置中的表裡頭像是大一號(`block`)、對齊名字 + email 整塊的中心。有可編輯欄或換行欄的表,不寫時自動靠上(第一行規則);想一律靠上就寫 `verticalAlign="top"`。' } },
+    docs: { description: { story: '內容高度可以預期的表(不能就地編輯、沒有換行欄)不寫 `verticalAlign` 就整列置中:列照樣跟著最高的內容長(這裡是 32 的角色下拉),每一格、勾選框與列尾操作都對在列的中線。成員格用 `DataTableCellContent` 的 `avatar` + `description`:置中的表裡頭像是大一號(`block`)、對齊名字 + email 整塊的中心;這一列代表那位成員,名字用 medium(item-anatomy「名字粗細」)。有可編輯欄或換行欄的表,不寫時自動靠上(第一行規則);想一律靠上就寫 `verticalAlign="top"`。' } },
   },
   render: function ProjectMembersStory() {
     const [roles, setRoles] = React.useState<Record<string, string>>(() => Object.fromEntries(PROJECT_MEMBERS.map((m) => [m.id, m.role])))
     const cols: DataTableColumnDef<ProjectMember>[] = [
+      // 這一列代表那個人 → 名字 medium(item-anatomy.spec.md「名字粗細」;data-table.spec.md「十一之一」)
       { id: 'member', header: '成員', meta: { width: 300 }, cell: ({ row }) => (
         <DataTableCellContent avatar={{ src: row.original.person.avatarUrl, alt: row.original.person.name }} description={row.original.email}>
-          {row.original.person.name}
+          <span className="font-medium">{row.original.person.name}</span>
         </DataTableCellContent>
       ) },
       { id: 'role', header: '角色', meta: { width: 180 }, cell: ({ row }) => (
@@ -621,18 +623,20 @@ export const CellErrorsImportPreview: Story = {
   render: () => {
     const cols: DataTableColumnDef<ImportPreviewRow>[] = [
       { accessorKey: 'line', header: 'CSV 行號', meta: { type: 'number', width: 100 } },
+      // 每一列是一位要匯入的成員(這一列代表那個人)→ 名字 medium(item-anatomy.spec.md「名字粗細」;data-table.spec.md「十一之一」)
       { id: 'member', header: '成員', meta: { width: 300 }, cell: ({ row }) => (
         <DataTableCellContent avatar={{ src: row.original.person.avatarUrl, alt: row.original.person.name }} description={row.original.email}>
-          {row.original.person.name}
+          <span className="font-medium">{row.original.person.name}</span>
         </DataTableCellContent>
       ) },
       { accessorKey: 'department', header: '部門', meta: { width: 200 } },
       { id: 'role', header: '角色', meta: { width: 200 }, cell: ({ row }) => (
         <DataTableCellContent>
-          {/* 第二行是產品提示、會換行(不截斷,所以不用 description):字級字色同 DataTableCellContent 的 description(caption 12px + fg-secondary,spec「十一之一」) */}
+          {/* 第二行是產品提示、會換行(不截斷,所以不用 description):字級、字色、與第一行的間距同 DataTableCellContent 的 description
+              (caption 12px + fg-secondary + --item-gap-label-desc-scanning,item-anatomy「兩種閱讀模式」快速找;spec「十一之一」) */}
           <span className="flex min-w-0 flex-col">
             <span className="truncate">{row.original.role}</span>
-            {row.original.currentRole && <span className="text-caption text-fg-secondary">目前是「{row.original.currentRole}」,匯入後會更新</span>}
+            {row.original.currentRole && <span className="mt-[var(--item-gap-label-desc-scanning)] text-caption text-fg-secondary">目前是「{row.original.currentRole}」,匯入後會更新</span>}
           </span>
         </DataTableCellContent>
       ) },
@@ -681,8 +685,9 @@ export const RowHeightStandardThumbnails: Story = {
           </AspectRatio>
         </div>
       ) },
+      // 這一列代表那支影片(檔案)→ 標題 medium(item-anatomy.spec.md「名字粗細」第一列「這一列代表的人、檔案、專案」;data-table.spec.md「十一之一」)
       { id: 'video', header: '影片', meta: { width: 360 }, cell: ({ row }) => (
-        <DataTableCellContent description={row.original.summary}>{row.original.title}</DataTableCellContent>
+        <DataTableCellContent description={row.original.summary}><span className="font-medium">{row.original.title}</span></DataTableCellContent>
       ) },
       { id: 'status', header: '狀態', meta: { width: 120 }, cell: ({ row }) => (
         <DataTableCellContent><ItemPrefix><Tag color={row.original.status.color}>{row.original.status.text}</Tag></ItemPrefix></DataTableCellContent>

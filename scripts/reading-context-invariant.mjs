@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/components/Field/field.spec.md#閱讀情境 「跟一般輸入框同位置、同寬,不外伸;離標籤欄 12 | 左右各外伸 `--field-bleed`;標籤下緣 ↔ 框上緣 4(`gap-1`)」 sha:6b9176b292db
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#editable 閘 「範圍裡只要有一個 InlineEdit,不能改的值**一律** `editable={false}`」 sha:2dbbf47560dd
  * @implements-reviewed 2026-12-10: 「editable 閘」段只改了 readonly 那一句的括號(BL-364 起 Field 裡寫原生 readOnly 也會變唯讀);本檔量的 editable={false} 對齊與 readonly 列都用 mode="readonly",判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一之一、Cell 垂直對齊 + icon canonical 「**列高**:名字與說明之間 = `--item-gap-label-desc-scanning`(2px)」 sha:70bd01274e29
  * @gate-contract
  *   保證: 閱讀情境(field.spec.md「閱讀情境」)畫出來照規格 —— 量像素、讀瀏覽器算好的值,不看 class(M32)。期望值一律從同一份建置讀
  *         (表單欄距 = 頁面上 calc(var(--spacing) * 3)、框內字線 = 頁面上解出來的 --field-bleed、三種標籤色 = 頁面上解出來的語意色),不寫死。
@@ -52,7 +53,8 @@
  *             EDITABLE_TITLE_HEADER_SLOT 的 --surface-title-bleed 解出來 = --field-bleed
  *         G10 DataTable 格裡的說明行(DataTableCellContent 的兩行字;2026-12-04 user 問說明字色是否符合 SSOT、看過對照圖後定「只改顏色，字維持 12px」):
  *             用到它的四則範例(淺 / 深)+ 第一行夾具 sm / md / lg:說明行字色 = --fg-secondary、字級與行高 = text-caption
- *             (字級 = --font-caption-size;期望值都在那一格自己的位置解)
+ *             (字級 = --font-caption-size;期望值都在那一格自己的位置解);名字 ↔ 說明 = --item-gap-label-desc-scanning ±0.5
+ *             (BL-409,2026-12-10:兩行字改由 item-anatomy 的 ItemContent 快速找畫;修前手寫那一份是 0px)
  *         SC  範圍 = 最外層 FieldGroup:巢狀組(外層就地編輯、內層只有輸入框 N2)內層與外層同色同高,頁面上沒有範圍套在範圍裡;不在組裡的 Field 範圍是自己
  *         G11 有就地編輯的區塊裡不能改的值(inline-edit.spec.md「editable 閘」,user 2026-12-08 BL-355;區塊 = field.spec.md「閱讀情境」的範圍,
  *             判斷同 field.css:[data-field-scope] 裡有 [data-field-reading]):
@@ -73,7 +75,7 @@
  *       表格只修 view 一半(編輯中的欄位內距回到 --table-cell-px)、只修 edit 一半(靜止的左右透明框還在)、Where 標籤左內距回到 --field-px、
  *       拿掉不在組裡的純顯示判斷、拿掉組裡的純顯示判斷、組裡逐列換色(只有純顯示那幾列變淡)、純顯示也內縮開關 / 勾選框、
  *       檢視態沒有框的按鈕沒收內距、只收左側、有框的按鈕也被收掉框與內距、
- *       格裡的說明行改回 fg-muted / 改成 14px / 只換行高;靜態段另有範例的說明行改回手寫 fg-muted、產品提示改用 ItemContent;
+ *       格裡的說明行改回 fg-muted / 改成 14px / 只換行高 / 名字與說明間距改回 0;靜態段另有範例的說明行改回手寫 fg-muted、產品提示改用 ItemContent;
  *       G11:就地編輯的組裡開關停用、組裡一列改成 Field 層純顯示、鎖定的開關又掛沒有框的值記號(被多內縮一次)、鎖定的文字推 4px、ⓘ 拿出 Tab 順序)
  *   綠: 全部照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等 Storybook 回報渲染完成與被量的列本身出現,不睡固定時間);
  *       開不起來 / 回 0 筆 = 儀器失效(INSTRUMENT-FAIL,exit 1 並點名),不讀成通過。
@@ -201,8 +203,10 @@ function staticChecks(files) {
   // S5 DataTableCellContent 裡的第二行說明 = caption 12px + fg-secondary(2026-12-04;字色出自 user「cell內的說明文字的顏色有符合 ssot 嗎？…應該都是 secondary」,
   // 字級出自 user 看過前後對照圖後的「只改顏色，字維持 12px」;data-table.spec.md「十一之一」):
   // (a) 不寫死 text-fg-muted(item-anatomy.spec.md「兩種閱讀模式」Description 顏色 = fg-secondary;color.spec.md:92-97 fg-muted 只給 placeholder / caption / 弱化圖示);
-  // (b) 不用 item-anatomy 的 ItemContent —— 它預設閱讀模式,說明行 14px + 閱讀模式間距,格裡的說明行字級維持 caption 12(列高不變)。
-  // 兩行字用 `description`;會換行的產品提示(description 單行截斷)照 description 的字級字色手寫(text-caption text-fg-secondary)。
+  // (b) 不在格裡另放 item-anatomy 的 ItemContent —— 它預設閱讀模式,說明行 14px;格裡的兩行字由 DataTableCellContent 自己用 ItemContent 快速找畫
+  //     (BL-409,2026-12-10;data-table.tsx 不在本段範圍,由瀏覽器段 G10 量)。
+  // 兩行字用 `description`;會換行的產品提示(description 單行截斷)照 description 的字級字色與間距 token 手寫
+  // (text-caption text-fg-secondary + mt-[var(--item-gap-label-desc-scanning)];間距由 scripts/item-content-leading-coherence.mjs 的 (B) 守)。
   // 範圍 = 用到 DataTableCellContent 的每個 .tsx(含範例與夾具,不含 data-table.tsx 本身;它的說明行由瀏覽器段 G10 量);
   // 一個元素 = 開頭標籤到它的結束標籤(自我結束的寫法只到下一個開頭),同 data-table-invariants I57 的切法
   const cellHits = []
@@ -263,11 +267,11 @@ const STATIC_MUTANTS = [
     from: "FIELD_FRAMELESS_ACTION_ATTR = 'data-field-frameless-action'", to: "FIELD_FRAMELESS_ACTION_ATTR = 'data-field-frameless-button'" },
   // 2026-12-04:影片素材庫範例的第二行改回手寫 caption + fg-muted(修前的寫法)→ S5 紅、指名那一行
   { name: '格裡的說明行改回手寫 fg-muted', expect: 'S5:格裡的說明行 caption 12 + fg-secondary', file: `${CELL_KEY}${DS}/components/DataTable/data-table.stories.tsx`,
-    from: '<DataTableCellContent description={row.original.summary}>{row.original.title}</DataTableCellContent>',
-    to: '<DataTableCellContent><span className="flex min-w-0 flex-col"><span className="truncate">{row.original.title}</span><span className="truncate text-caption text-fg-muted">{row.original.summary}</span></span></DataTableCellContent>' },
+    from: '<DataTableCellContent description={row.original.summary}><span className="font-medium">{row.original.title}</span></DataTableCellContent>',
+    to: '<DataTableCellContent><span className="flex min-w-0 flex-col"><span className="truncate font-medium">{row.original.title}</span><span className="truncate text-caption text-fg-muted">{row.original.summary}</span></span></DataTableCellContent>' },
   // 2026-12-04:匯入預覽「角色」格的產品提示改回 ItemContent(db78952fd 的寫法:閱讀模式說明行 14px,第 5 列換行、列變高)→ S5 紅、指名那一行
   { name: '格裡的產品提示改用 ItemContent(14px)', expect: 'S5:格裡的說明行 caption 12 + fg-secondary', file: `${CELL_KEY}${DS}/components/DataTable/data-table.stories.tsx`,
-    from: '{row.original.currentRole && <span className="text-caption text-fg-secondary">目前是「{row.original.currentRole}」,匯入後會更新</span>}',
+    from: '{row.original.currentRole && <span className="mt-[var(--item-gap-label-desc-scanning)] text-caption text-fg-secondary">目前是「{row.original.currentRole}」,匯入後會更新</span>}',
     to: '<ItemContent label={row.original.role} description={row.original.currentRole ? `目前是「${row.original.currentRole}」,匯入後會更新` : undefined} />' },
 ]
 
@@ -1150,7 +1154,7 @@ function judgeFilter(rows, theme) {
 // ── G10:DataTable 格裡的說明行 = caption 12px + fg-secondary(2026-12-04)──────────────────────────
 // DataTableCellContent 的兩行字(data-table.tsx 掛 data-table-cell-text 在兩行字的外層,第二個子元素 = 說明行)。字色出自 user「cell內的說明文字的顏色
 // 有符合 ssot 嗎？…應該都是 secondary」;字級出自 user 看過 14px 前後對照圖後的「只改顏色，字維持 12px」(data-table.spec.md「十一之一」:不套
-// item-anatomy 閱讀模式的 14px、列高不變)。每一格量瀏覽器算好的值,期望值在那一格自己的位置解(主題套在哪一層都跟得上):
+// item-anatomy 閱讀模式的 14px;0.1.0-beta.162 BL-409 起兩行字由 ItemContent 快速找畫,名字 ↔ 說明 2px、兩行字的列 +2px)。每一格量瀏覽器算好的值,期望值在那一格自己的位置解(主題套在哪一層都跟得上):
 // 字色 = --fg-secondary;字級 = text-caption 那一級(字級 = --font-caption-size、行高 = text-caption 算出來的行高 —— 行高跟著變,列高就變)。
 // 儀器:--fg-secondary 與 --fg-muted 解出來不同色、caption 與 body 字級不同(否則「改回 muted / 改成 14」量不出來);text-caption 探針的字級
 // = --font-caption-size(探針放在兩行字的外層、它的字級是第一行的 body,class 沒載入時探針跟著外層 = 量不到期望值,不讀成通過);一格都沒量到 = 儀器失效。
@@ -1176,6 +1180,9 @@ const CELL_TEXT_PROBE = () => {
     const row = el.closest('[role="row"]'); const cell = el.closest('[data-column-id]')
     return {
       where: `r${row?.getAttribute('data-row-index') ?? '?'} ${cell?.getAttribute('data-column-id') ?? '?'}`,
+      // 名字 ↔ 說明(BL-409):說明行頂 − 名字行底;期望值 = 頁面上解出來的 --item-gap-label-desc-scanning(item-anatomy「兩種閱讀模式」快速找)
+      gap: Math.round((desc.getBoundingClientRect().top - el.children[0].getBoundingClientRect().bottom) * 100) / 100,
+      wantGap: probeIn(el, 'height:var(--item-gap-label-desc-scanning)', (t) => t.getBoundingClientRect().height),
       color: cs.color, wantColor: probeIn(el, 'color:var(--fg-secondary)', (t) => getComputedStyle(t).color), mutedColor: probeIn(el, 'color:var(--fg-muted)', (t) => getComputedStyle(t).color),
       font: { size: cs.fontSize, lineHeight: cs.lineHeight }, want: probeIn(el, '', font, 'text-caption'),
       captionSize: probeIn(el, 'font-size:var(--font-caption-size)', (t) => getComputedStyle(t).fontSize), bodySize: probeIn(el, 'font-size:var(--font-body-size)', (t) => getComputedStyle(t).fontSize),
@@ -1192,6 +1199,11 @@ function judgeCellText(rows, story, theme) {
   const at = (w) => rows.find((r) => r.where === w)
   check(`G10:色:${story.key}`, color.length === 0, `${theme} ${rows.length} 格說明行字色 = --fg-secondary ${first.wantColor}${color.length ? `;不符:${color.map((w) => `${w}(${at(w).color})`).join(' / ')}` : ''}`)
   check(`G10:字級:${story.key}`, font.length === 0, `${theme} 說明行字級 = text-caption ${first.want.size} / 行高 ${first.want.lineHeight}${font.length ? `;不符:${font.map((w) => `${w}(${at(w).font.size} / ${at(w).font.lineHeight})`).join(' / ')}` : ''}`)
+  // 名字 ↔ 說明(BL-409,2026-12-10):= --item-gap-label-desc-scanning ±0.5。token 解出來 ≤ 0 = 量不出「改回 0px」→ 儀器失效
+  const gapBlind = rows.filter((r) => !(r.wantGap > 0.5))
+  if (gapBlind.length) instrumentFails.push({ cell: `G10 ${story.key}`, detail: `${theme} --item-gap-label-desc-scanning 解出來 ≤ 0.5px,量不出名字與說明之間改回 0:${gapBlind.map((r) => `${r.where}(${r.wantGap})`).join(' / ')}` })
+  const gap = bad((r) => Math.abs(r.gap - r.wantGap) <= 0.5)
+  check(`G10:間距:${story.key}`, gap.length === 0, `${theme} 名字 ↔ 說明 = --item-gap-label-desc-scanning ${first.wantGap}px${gap.length ? `;不符:${gap.map((w) => `${w}(${at(w).gap})`).join(' / ')}` : ''}`)
 }
 BLOCKS.cellText = async ({ css = null, themes = ['light', 'dark'] } = {}) => {
   for (const theme of themes) for (const story of CELL_TEXT_STORIES) {
@@ -1290,6 +1302,9 @@ const MUTANTS = [
     css: '[data-table-cell-text] > :nth-child(2) { font-size: var(--font-body-size) !important; }' },
   { name: '格裡的說明行字級不變、行高改成 1.5(列會變高)', block: 'cellText', expect: ['G10:字級:members', 'G10:字級:fixture-sm'], greenToo: ['G10:色:members'],
     css: '[data-table-cell-text] > :nth-child(2) { line-height: 1.5 !important; }' },
+  // BL-409(2026-12-10):名字與說明之間改回 0.1.0-beta.162 前手寫那一份的 0px → 只有間距那一項紅(色、字級照綠)
+  { name: '格裡的名字與說明間距改回 0', block: 'cellText', expect: ['G10:間距:members', 'G10:間距:custom-cells', 'G10:間距:fixture-lg'], greenToo: ['G10:色:members', 'G10:字級:members'],
+    css: '[data-table-cell-text] > :nth-child(2) { margin-top: 0 !important; }' },
   // G11(2026-12-08 BL-355):有就地編輯的區塊裡不能改的值一律 editable={false}。破法照 React 真的會畫出來的 DOM 注入(Switch disabled = 原生 disabled;
   // Field mode="view" = Field 根的 data-field-mode="view"),每個只讓該紅的格紅、另一頁 / 另一列照綠
   { name: '就地編輯的組裡開關停用(Switch disabled)', block: 'statics', only: ['G11'], runs: ONE_RUN, expect: ['G11:停用或直接view:真實情境'], greenToo: ['G11:停用或直接view:邊界夾具'],

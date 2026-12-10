@@ -838,7 +838,8 @@ function siblingTextKind(prefix: HTMLElement | null): RowTextKind {
 
 /**
  * 同一列後面有 `<ItemContent>`(`data-item-text`)而且它沒有說明(`data-item-desc`,見 ItemContent)。
- * 後面不是 ItemContent 的(例:DataTable 格子自己畫兩行字)讀不到有沒有說明 → false,不碰那一列。
+ * 後面不是 ItemContent 的(例:產品在格子裡手寫的兩行字)讀不到有沒有說明 → false,不碰那一列。
+ * DataTable 的 `DataTableCellContent` 用 ItemContent 畫兩行字(2026-12-10 BL-409),讀得到;它的頭像只在有說明時才是大頭像,不會走到這裡。
  */
 function siblingContentWithoutDescription(prefix: HTMLElement | null): boolean {
   for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
@@ -865,7 +866,7 @@ export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
     // 大頭像、這一列沒有說明(同一份名單只用一種頭像,有的列沒說明 —— item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」):
     // 列至少跟頭像一樣高、名字對頭像中間 —— 在列(前綴的父元素)上設 `--item-row-min-h`,列的上下留白式子(fieldRowPaddingY)
     // 把欄位高換成頭像直徑;MenuItem 同一條(menu-item.tsx rowMinH)。有說明時頭像對文字塊中心、本來就不超出列,不設;
-    // 後面的字不是 `<ItemContent>`(DataTable 格子)也不設 —— 讀不到有沒有說明。
+    // 後面的字不是 `<ItemContent>`(產品手寫的兩行字)也不設 —— 讀不到有沒有說明。
     // 列由 consumer 自己組(沒有共同的元件可以傳 context,同上方讀字的種類),只寫這一個變數、只拿掉自己寫上去的。
     const rowMinRef = React.useRef<HTMLElement | null>(null)
     // 每次畫完都再讀一次(兄弟換了字的種類、說明出現 / 消失時跟著換);讀到的字的種類變了才 setState,所以不會一直重畫
