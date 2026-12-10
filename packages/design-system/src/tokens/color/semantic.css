@@ -187,9 +187,9 @@
   --canvas:               var(--color-white);
   --surface:              var(--color-white);
   --surface-raised:       var(--color-white);
-  /* --surface-strong:強 emphasis 中性 surface(2026-05-07 v15.15 user 拍板 final)。
-     用途只有一個:PeoplePicker 頭像移除鈕的底(components/PeoplePicker/person-display.tsx#AvatarDismissOverlay;color.spec.md「現有配對一覽」同列)。+N 徽章是 bg-secondary(OverflowIndicator),AppShell 說明圖 2026-12-04 改用 bg-muted,都不用這顆。
-     2026-12-04 拿掉原寫的外部「對應」(Material 3 surface-container-high / Atlassian color.background.neutral.bold),查一手來源對不上 —— Material 3 那顆是容器底,淺色 tone 92、深色 tone 17,配 onSurface 字(https://github.com/material-foundation/material-color-utilities/blob/fac5217ed82f8e9674d4b23e590afd33862fcd2b/typescript/dynamiccolor/color_spec_2021.ts#L222-L231 、https://github.com/androidx/androidx/blob/c4f182711f8ade992cdd0711d1943d20d5f75f6a/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ColorScheme.kt#L106-L108 );Atlassian 那顆淺色 #292A2E 滑過變淺、深色 #CECFD2 滑過變深,用途寫「such as announcement banners」(https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-light.js 、https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-dark.js );本 token 淺色 #BFBFBF 滑過變深、深色 #737373 滑過變亮、上面是白色 ×,明度、滑過方向、用途都不同。(這兩行刻意不拆:拆行會讓別檔引用本檔的行號全部位移。)
+  /* --surface-strong:強 emphasis 中性 surface(2026-05-07 v15.15 建立;原標的「拍板 final」同行與 git 歷史都查無 user 原話 → 改標 AI 推導,meta-patterns M36(a),2026-12-11)。
+     用途只有一個:PeoplePicker 頭像移除鈕的底(components/PeoplePicker/person-display.tsx#AvatarDismissOverlay;color.spec.md「現有配對一覽」同列)。上面的 × 用 --on-emphasis-dark(color.spec.md「實心底字色原則」,中性 step-6 實心底同樣適用;2026-12-11 由白改深,BL-248)。+N 徽章是 bg-secondary(OverflowIndicator),AppShell 說明圖 2026-12-04 改用 bg-muted,都不用這顆。
+     2026-12-04 拿掉原寫的外部「對應」(Material 3 surface-container-high / Atlassian color.background.neutral.bold),查一手來源對不上 —— Material 3 那顆是容器底,淺色 tone 92、深色 tone 17,配 onSurface 字(https://github.com/material-foundation/material-color-utilities/blob/fac5217ed82f8e9674d4b23e590afd33862fcd2b/typescript/dynamiccolor/color_spec_2021.ts#L222-L231 、https://github.com/androidx/androidx/blob/c4f182711f8ade992cdd0711d1943d20d5f75f6a/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ColorScheme.kt#L106-L108 );Atlassian 那顆淺色 #292A2E 滑過變淺、深色 #CECFD2 滑過變深,用途寫「such as announcement banners」(https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-light.js 、https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-dark.js );本 token 淺色 #BFBFBF 滑過變深、深色 #737373 滑過變亮、上面是深色 ×(2026-12-11 前是白色),明度、滑過方向、用途都不同。(這兩行刻意不拆:拆行會讓別檔引用本檔的行號全部位移。)
      hover 兩 mode 都走 neutral-7-opaque(step-7 在 dark mode 自動 lighter 公式 →
      對稱「engaged」感:light hover 變深 / dark hover 變亮)。
      **用 -opaque variant**(對齊 `--surface-raised` 既有 opaque convention):surface 是
@@ -212,7 +212,7 @@
      本 DS 採「2-bucket」(白 + 深)而非 per-hue(12 個 token = 過度設計;深底白字已是最大對比,
      per-hue 救不了暗色邊緣):
        --on-emphasis       = 白字,用於白字對比「不低於綠色」的飽和色底
-       --on-emphasis-dark  = 深字(= black-a85),用於白字對比「低於綠色」的亮色底(目前 categorical yellow/amber/lime 與 --warning)
+       --on-emphasis-dark  = 深字(= black-a85),用於白字對比「低於綠色」的亮色底(目前 categorical yellow/amber/lime 與 --warning,及中性 --surface-strong 上的 PeoplePicker 頭像移除 ×)
      命名:配對白↔深;不用「inverse」(已保留給 --inverse-* 反相 surface 命名空間),不用 mode 字眼
      (token 名一律不編碼 light/dark mode,mode 靠 redefinition)。
      分桶判準 = 實心底字色原則(2026-11-26 user 決定,取代 2026-06-04 的「白字 ≥ 3:1 + green 例外」):
