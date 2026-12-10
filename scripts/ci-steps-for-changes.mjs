@@ -49,9 +49,11 @@
  *   node scripts/ci-steps-for-changes.mjs --base=<a> --head=<b> 回放過去的一段(<a>...<b>,不算工作樹;量測用)
  *   node scripts/ci-steps-for-changes.mjs --files=a,b,c         直接給檔(repo 相對路徑)
  *   node scripts/ci-steps-for-changes.mjs --json                機器可讀(每一步的 job / 名稱 / 指令 / 為什麼列)
- *   node scripts/ci-steps-for-changes.mjs --run [--job=a,b] [--log-dir=<dir>]
+ *   node scripts/ci-steps-for-changes.mjs --run [--job=a,b] [--log-dir=<dir>] [--receipt=<檔>]
  *                                                               照清單在本機實跑(BL-283;見下方 runUnits):逐步 OK / FAIL / SKIP + 日誌路徑,
  *                                                               最後印失敗數,有失敗 exit 1。--run 可以跟 --files / --base / --head 一起用,不跟 --json 一起用
+ *                                                               --receipt(BL-385(2),要搭 --base):把結果寫成本機檢查收據(buildReceipt;形狀 = scripts/schemas/shared-drafts.schema.json
+ *                                                               的 $defs/localChecks),原樣放進共用檔草稿的 localChecks —— merge-point --check-draft / --apply 缺收據或有紅就拒收
  * 印出來的「本機指令」照 CI 原文;帶 matrix 變數($SHARD 等)的行另外給一行不分片的跑法(本機一次跑完同一份判定)。
  */
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -169,15 +171,18 @@ const FLAGS = { '--json': 'json', '--run': 'run', '--scope': 'scope', '--fan-in'
 export function argProblems(list) {
   const seen = new Set()
   for (const a of list) {
-    const m = /^--(base|head|files|job|log-dir)=(.+)$/.exec(a)
+    const m = /^--(base|head|files|job|log-dir|receipt)=(.+)$/.exec(a)
     const key = m ? m[1] : FLAGS[a] ?? null
-    if (!key) return `不認得的參數「${a}」(只收 --base=<ref> / --head=<ref> / --files=<a,b> / --json / --run / --job=<a,b> / --log-dir=<dir> / --scope [--ci] / --fan-in / --full-suite;值要用 = 接,不收空白分隔)`
+    if (!key) return `不認得的參數「${a}」(只收 --base=<ref> / --head=<ref> / --files=<a,b> / --json / --run / --job=<a,b> / --log-dir=<dir> / --receipt=<檔> / --scope [--ci] / --fan-in / --full-suite;值要用 = 接,不收空白分隔)`
     if (seen.has(key)) return `參數重複:--${key}`
     seen.add(key)
   }
   if (seen.has('files') && (seen.has('base') || seen.has('head'))) return '--files 不能跟 --base / --head 一起用'
   if (seen.has('run') && seen.has('json')) return '--run 不能跟 --json 一起用(--json 只列、--run 實跑)'
-  for (const k of ['job', 'log-dir']) if (seen.has(k) && !seen.has('run')) return `--${k} 只能跟 --run 一起用`
+  for (const k of ['job', 'log-dir', 'receipt']) if (seen.has(k) && !seen.has('run')) return `--${k} 只能跟 --run 一起用`
+  // 收據要寫明包基底(BL-385(2)):沒有 --base 就是「與 origin/main 的分岔點」,包的範圍說不清;--job 只跑一部分不能當整包的收據
+  if (seen.has('receipt') && !seen.has('base')) return '--receipt 要搭 --base=<包基底>(收據要寫明這一包從哪裡起算)'
+  if (seen.has('receipt') && seen.has('job')) return '--receipt 不能跟 --job 一起用(只跑幾個 job 不是整包的本機檢查)'
   // BL-340:--fan-in 只在 CI 的 Verify 跑(讀環境變數 CI_NEEDS),不收別的參數;--scope 是列清單的另一種輸出,不跟 --run 一起用
   if (seen.has('fan-in') && seen.size > 1) return '--fan-in 不收別的參數(它讀 CI_NEEDS 環境變數)'
   if (seen.has('full-suite') && seen.size > 1) return '--full-suite 不收別的參數(它讀 CI_NEEDS 環境變數)'
@@ -1053,6 +1058,23 @@ export function runUnits(units, { logDir, root = ROOT, baseEnv = process.env, pr
   return results
 }
 
+/** 本機檢查收據的工具名(scripts/schemas/shared-drafts.schema.json $defs/localChecks 的 tool 欄 const;兩邊同一字串) */
+export const RECEIPT_TOOL = 'ci-steps-for-changes --run'
+/**
+ * --run 的結果 → 本機檢查收據(BL-385(2);純函式)。base / head 是完整 SHA;dirty = 跑的時候工作樹有未提交的追蹤檔改動
+ *(那一趟驗的不是任何一個 commit)。形狀 = scripts/schemas/shared-drafts.schema.json 的 $defs/localChecks。
+ */
+export function buildReceipt({ base, head, dirty, files, results, exitCode }) {
+  const label = (r) => `[${r.index}] ${r.jobName} › ${r.step}`
+  const count = (st) => results.filter((r) => r.status === st).length
+  return {
+    tool: RECEIPT_TOOL, base, head, dirty: Boolean(dirty), files, steps: results.length,
+    ok: count('OK'), fails: count('FAIL'), skipped: count('SKIP'), exitCode,
+    failed: results.filter((r) => r.status === 'FAIL').map(label),
+    skippedSteps: results.filter((r) => r.status === 'SKIP').map(label),
+  }
+}
+
 /** 結果 → 結尾摘要行與 exit code(有 FAIL → 1;只有 SKIP 不算失敗,但逐步列出沒驗的) */
 export function runSummary(results) {
   const count = (s) => results.filter((r) => r.status === s).length
@@ -1190,8 +1212,16 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const prep = [...new Set(units.filter((u) => !u.skip).flatMap((u) => u.prep))]
     if (prep.length) console.log(`前置(這個執行器不跑,要先做過、而且做完之後沒再改檔):${prep.join(' / ')}`)
     if (!units.length) console.log('  (0 步 —— 沒有東西可跑;確認 --files / --base / --job。0 步不代表 CI 不會跑任何東西)')
-    const { lines, exitCode } = runSummary(runUnits(units, { logDir }))
+    const results = runUnits(units, { logDir })
+    const { lines, exitCode } = runSummary(results)
     for (const line of lines) console.log(line)
+    const receiptPath = argValue('--receipt')
+    if (receiptPath) {
+      const full = (ref) => git('rev-parse', '--verify', `${ref}^{commit}`).trim()
+      const receipt = buildReceipt({ base: full(argValue('--base')), head: full(head ?? 'HEAD'), dirty: !head && dirty, files: files.length, results, exitCode })
+      writeFileSync(resolve(receiptPath), `${JSON.stringify(receipt, null, 2)}\n`)
+      console.log(`本機檢查收據:${resolve(receiptPath)}(fails=${receipt.fails}、exitCode=${receipt.exitCode}${receipt.dirty ? '、工作樹有未提交改動 —— 這張收據交件會被拒收' : ''})→ 原樣放進共用檔草稿的 localChecks`)
+    }
     process.exitCode = exitCode
   } else if (JSON_OUT) {
     // 不用 process.exit:stdout 是管線時大輸出會在 exit 前來不及寫完(2026-12-02 實測截斷)

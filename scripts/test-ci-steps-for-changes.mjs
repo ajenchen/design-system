@@ -56,7 +56,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { argProblems, CHANGE_DRIVEN, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
+import { argProblems, buildReceipt, CHANGE_DRIVEN, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
+import Ajv2020 from 'ajv/dist/2020.js'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from './ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
 import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
@@ -210,6 +211,21 @@ try {
     assert.ok(lines.some((l) => l.startsWith('  SKIP [4]')))
   })
   check('全部 OK / SKIP → exit code 0', () => assert.equal(runSummary(results.filter((r) => r.status !== 'FAIL')).exitCode, 0))
+  // BL-385(2):收據形狀 = 共用檔草稿 schema 的 $defs/localChecks(生產端與 merge-point 讀的是同一份形狀)
+  check('收據:同一批結果 → fails / ok / skipped 與摘要一致,失敗與略過逐步列名;形狀過草稿 schema 的 localChecks', () => {
+    const sha = 'a'.repeat(40)
+    const r = buildReceipt({ base: sha, head: sha, dirty: false, files: 7, results, exitCode: runSummary(results).exitCode })
+    assert.deepEqual([r.tool, r.fails, r.ok, r.skipped, r.steps, r.exitCode], [RECEIPT_TOOL, 2, 3, 1, 6, 1])
+    assert.equal(r.failed.length, 2); assert.ok(r.failed[0].startsWith('[1] '), r.failed[0])
+    assert.equal(r.skippedSteps.length, 1)
+    const schema = JSON.parse(readFileSync(join(ROOT, 'scripts/schemas/shared-drafts.schema.json'), 'utf8'))
+    const validate = new Ajv2020({ allErrors: true, strict: false }).compile({ ...schema, $ref: '#/$defs/localChecks', properties: undefined, additionalProperties: undefined, type: undefined })
+    assert.ok(validate(r), JSON.stringify(validate.errors))
+    // 對照組:少一欄 / 工具名不對 → schema 拒收(證明上一行的綠不是空驗)
+    const { fails, ...noFails } = r
+    assert.equal(validate(noFails), false, '少了 fails 仍過 schema —— 量具是空的')
+    assert.equal(validate({ ...r, tool: 'my-own-runner' }), false, '工具名不對仍過 schema')
+  })
 } finally {
   rmSync(logDir, { recursive: true, force: true })
 }
@@ -222,6 +238,11 @@ for (const [list, bad] of [
   [['--log-dir=/tmp/x'], true],
   [['--run', '--run'], true],
   [['--job', 'verify-static', '--run'], true],
+  // BL-385(2):--receipt 只跟 --run、要搭 --base、不跟 --job(只跑幾個 job 不是整包)
+  [['--base=abc', '--run', '--receipt=/tmp/r.json'], false],
+  [['--run', '--receipt=/tmp/r.json'], true],
+  [['--base=abc', '--receipt=/tmp/r.json'], true],
+  [['--base=abc', '--run', '--job=verify-static', '--receipt=/tmp/r.json'], true],
 ]) check(`參數 ${list.join(' ')} → ${bad ? '報錯' : '可用'}`, () => assert.equal(argProblems(list) !== null, bad, String(argProblems(list))))
 
 // (五)BL-291:夜間才跑的 harness 測試依改動進 PR
