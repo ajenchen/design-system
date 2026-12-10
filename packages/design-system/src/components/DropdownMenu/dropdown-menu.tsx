@@ -387,8 +387,7 @@ const DropdownMenuSubContent = React.forwardRef<
       onEscapeKeyDown={subKeyboard.onEscapeKeyDown}
     >
       <RowSizeProvider value={size}>
-        {/* 子選單是另一份清單,頭像大小自己算 */}
-        <RowAvatarScope>
+        <RowAvatarScope>{/* 子選單是另一份清單,頭像大小自己算 */}
           <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
             <div className="py-2">{children}</div>
           </ScrollArea>
@@ -430,9 +429,8 @@ function buildEndContent(
 // 2026-07-10 為類型徽章開的 MenuItem `startContent` 公開入口一個都用不到)。
 // startIcon / avatar / startContent 三選一(menu-item.spec.md「❌ startIcon / avatar / startContent 三者不可同時使用」);
 // startContent 節點尺寸 = ICON_SIZE[size],類型方塊每種 size 的規格待 C5 定案。
+// 說明那一行的字(快速找 / 閱讀)同樣取自 MenuItem;有 `description` 的三種 item 收(item-anatomy.spec.md「兩種閱讀模式」)。
 type DropdownMenuPrefixProps = Pick<MenuItemProps, 'startIcon' | 'startIconClassName' | 'startContent'>
-
-// 說明那一行的字(快速找 / 閱讀):型別與說明直接取自 MenuItem(內層就是它);有 `description` 的三種 item 收(item-anatomy.spec.md「兩種閱讀模式」)
 type DropdownMenuReadingModeProps = Pick<MenuItemProps, 'readingMode'>
 
 // ── 停用原因(待辦 BL-003;規則 dropdown-menu.spec.md「停用項的原因」,出處 tooltip.spec.md「觸發點是停用的控件」)──
@@ -449,8 +447,7 @@ interface DisabledReasonProps {
 // ── Item ──
 interface DropdownMenuItemProps
   extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item>, 'children'>,
-    DropdownMenuPrefixProps,
-    DropdownMenuReadingModeProps,
+    DropdownMenuPrefixProps, DropdownMenuReadingModeProps,
     DisabledReasonProps {
   children: React.ReactNode
   /** 左側頭像資料（AvatarData），與 startIcon / startContent 互斥 */
@@ -510,8 +507,7 @@ const DropdownMenuItem = React.forwardRef<
         startIconClassName={startIconClassName}
         startContent={startContent}
         avatar={avatar}
-        description={description}
-        readingMode={readingMode}
+        description={description} readingMode={readingMode}
         tag={tag}
         endContent={endContent}
         disabled={disabled}
@@ -652,8 +648,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
         startIcon={startIcon}
         startIconClassName={startIconClassName}
         startContent={startContent}
-        description={description}
-        readingMode={readingMode}
+        description={description} readingMode={readingMode}
         disabled={disabled}
         role="presentation"
         className="!bg-transparent hover:!bg-transparent pointer-events-none"
@@ -713,8 +708,7 @@ interface DropdownMenuRadioItemProps
   // CheckboxItem — menu item 必有 label,children 為 required 非 Radix optional。RadioItem 恆渲染
   // 固定 <MenuItem>{children}</MenuItem>,children 是合法 label(非 lie),此為 required 化一致性修。
   extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioItem>, 'children'>,
-    DropdownMenuPrefixProps,
-    DropdownMenuReadingModeProps,
+    DropdownMenuPrefixProps, DropdownMenuReadingModeProps,
     DisabledReasonProps {
   children: React.ReactNode
   /** 次要說明文字 */
@@ -751,8 +745,7 @@ const DropdownMenuRadioItem = React.forwardRef<
         startIcon={startIcon}
         startIconClassName={startIconClassName}
         startContent={startContent}
-        description={description}
-        readingMode={readingMode}
+        description={description} readingMode={readingMode}
         disabled={disabled}
         role="presentation"
         className="!bg-transparent hover:!bg-transparent pointer-events-none"
