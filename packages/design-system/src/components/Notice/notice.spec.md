@@ -4,7 +4,7 @@ family: 2
 # variant 語意 = status icon 選擇(見本文「Variant」表);world-class 對照見 frontmatter benchmark 清單
 variants:
   neutral:
-    when: "一般訊息、系統公告;無情緒色、不掛 status icon"
+    when: "一般訊息、系統公告;無情緒色、預設不掛 status icon(要前綴圖示時傳 icon,見「前綴圖示」)"
   info:
     when: "資訊提示(版本更新、流程說明);Info icon"
   success:
@@ -70,17 +70,25 @@ item-layout 4-slot：
 
 - 垂直對齊:status icon(16px)、endContent、dismiss X 都放在一行高的槽(`h-[1lh]`;icon 在 `ItemPrefix`,endContent 與 X 同在一個 `ItemSuffix`),中線對齊**第一行**(= title 那一行;title 單行截斷)。有 description 時三者仍留在第一行,不隨整塊置中 —— 即 `patterns/element-anatomy/item-anatomy.spec.md`「Prefix 垂直對齊」、「24px 閾值對齊規則」與「列後面的東西:三個位置」(右側操作區是列尾;小圖示的列,列尾對第一行)
 - Dismiss X: `<Button iconOnly dismiss size="xs" />` — chrome corner action group region(Cat 3)。xs 是 **Notification banner family canonical**(Notice / Alert / Toast inherit):ephemeral banner `px-4 py-3` 固定不隨 density,dismiss 邊角小 affordance 輕量不搶眼。詳見 `patterns/overlay-surface/overlay-surface.spec.md`「Chrome dismiss size canonical」(overlay header 走 sm native + 負 margin trick;只有 notification banner family 用 xs)+ `patterns/element-anatomy/inline-action.spec.md`「Dismiss canonical — X close only」
-- endContent: 通常放 `<Button variant="tertiary" size="xs">`
+- endContent: 通常放 `<Button variant="tertiary" size="xs">`;動作本身是句子的一部分時不放這裡,改放 title 句中(`../Alert/alert.spec.md`「句中連結 vs 右側動作」)
 
 ## Variant
 
 | Variant | Icon | 語意 |
 |---|---|---|
-| neutral | 無 | 一般訊息 |
+| neutral | 無(可用 `icon` 加一顆,見下段) | 一般訊息 |
 | info | Info（ℹ） | 資訊提示 |
 | success | CircleCheck（✓） | 操作成功 |
 | warning | TriangleAlert（⚠） | 警告 |
 | error | XCircle（✕） | 錯誤 |
+
+### 前綴圖示(`icon`,2026-12-10 BL-411)
+
+`icon?: LucideIcon` 換掉上表 variant 給的圖示;不傳 = 照上表(neutral 沒有)。**顏色仍照 variant**(跟 status icon 同一個 `iconClassName`:Alert subtle 給 `SUBTLE_ICON_COLOR`,neutral 是 `text-fg-muted`;solid 跟字色),位置、尺寸(16px)、對第一行的垂直對齊都同 status icon(見「Layout」)。Alert 原樣往下傳(`../Alert/alert.spec.md`「前綴圖示」)。
+
+- **何時用**:中性灰底的提示要帶一顆說明用的圖示 —— 目前唯一用例是擴選提示列(`neutral` + `icon={Info}`,user 2026-12-10 原話「提示改成灰底加句中連結，然後提示要有前綴 info icon」;寫法住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」)
+- **何時不用**:用 `icon` 把狀態換成另一種意思(例:`variant="error"` 配勾勾)—— 圖示與底色說的是兩件事;要不同的狀態就換 `variant`
+- **世界級對照**:可換圖示、不傳時照語氣給預設,三家同形 —— Polaris Banner `icon` 註解「Status icon to display in the banner. Use only major icons」、未傳時 `icon ?? bannerAttributes[bannerTone].icon`(https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Banner/Banner.tsx#L40-L41 、 https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Banner/Banner.tsx#L129-L131);MUI Alert `icon`「Override the icon displayed before the children. Unless provided, the icon is mapped to the value of the `severity` prop.」(https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Alert/Alert.js#L302-L306);Ant Alert `icon`「Custom icon, effective when `showIcon` is true」(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/alert/index.en-US.md#L54)。命名用 `icon` 同 DS 既有 Tag / Avatar / Select 的圖示 prop 與上述三家
 
 ## Theme 策略
 
@@ -132,7 +140,7 @@ Notice 是 **Toast / Alert 共用的 layout primitive**,刻意不擁有尺寸與
 - **Disabled(dismiss button)**:Notice 本身不擁有 disabled state(internal primitive,無互動);內嵌的 `<Button iconOnly dismiss size="xs" />` 在 disabled context 內會自動繼承 Button disabled 視覺(`text-fg-disabled` + `cursor-not-allowed`)。Notice **不提供 disable dismiss 的 API**——`...props` 只 spread 到 root `<div>`,dismiss `<Button>` 不接收 / 不 forward 任何 consumer disabled prop,無 consumer-level prop pass-through 可停用 dismiss。對齊消費者 canonical(`../Alert/alert.spec.md`「Disabled(dismiss button)」:banner dismiss 恆可用);若需防止 close action(API in-flight)被雙擊,consumer 在 `onDismiss` 內自行 debounce / 加上層鎖,不在 UI 層暴露 disabled 透傳。
 - **Loading**:Notice 非 async surface,無 loading state。Body 內若 consumer 注入 CTA Button,該 Button 自行處理 loading。
 - **Empty**:Notice 的 `title` 為必填(TypeScript required prop,消費合約),`description` 選填;layout 至少 1 行 title 內容。誤傳空字串時照常 render(無 runtime warn / throw),空 title 的內容責任在 consumer(Alert / Toast)。`neutral` variant 不渲 status icon 時即為 title-only icon-less 形態(見 `NeutralTitleOnly` story),仍合法 render。
-- **Icon-only / variant=neutral**:`neutral` variant 不渲 status icon,layout 自動收斂為 `[title + description?]  [endContent?]  [dismiss X?]` 三 slot。
+- **Icon-only / variant=neutral**:`neutral` variant 不傳 `icon` 時不渲 status icon,layout 自動收斂為 `[title + description?]  [endContent?]  [dismiss X?]` 三 slot;傳了 `icon` 就回到四 slot(見「前綴圖示」)。
 - **`dismissible` 無 `onDismiss`**(2026-07-05 D4):X 渲染條件 = `dismissible`(預設 true)**且**有傳 `onDismiss`——Notice / Alert 為 controlled-only(不自我移除),無 handler 的 X 是可 focus、SR 播報「關閉通知」但按下零反應的死按鈕(假 affordance)。對齊 Polaris Banner(`onDismiss` 存在才顯示 X,https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Banner/Banner.tsx#L149-L164)/ Ant Alert(`closable` 預設 `false`,[index.en-US.md#L49](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/alert/index.en-US.md#L49))。顯式傳 `dismissible={true}` 卻缺 `onDismiss` 時 dev-only `console.warn` 提示(預設未傳不吵)。
 
 ---

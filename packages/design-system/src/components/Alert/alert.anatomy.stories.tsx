@@ -50,9 +50,10 @@ export const Overview: Story = {
                 ['variant', "'neutral' | 'info' | 'success' | 'warning' | 'error'", "'neutral'", '語意類型(決定 icon + 色彩)'],
                 ['appearance', "'subtle' | 'solid'", "'subtle'", '視覺重量(淺底邊框 vs 飽和底色)'],
                 ['placement', "'inline' | 'fixed'", "'inline'", 'inline 嵌內容 vs fixed 頂部全域警告'],
-                ['title', 'ReactNode', '必填', '主要訊息'],
+                ['icon', 'LucideIcon', '照 variant', '前綴圖示;換掉 variant 給的圖示、顏色仍照 variant(neutral 預設沒有圖示)'],
+                ['title', 'ReactNode', '必填', '主要訊息;動作是句子的一部分時,句中放 Button variant="link" inline'],
                 ['description', 'ReactNode', '—', '補充說明'],
-                ['endContent', 'ReactNode', '—', '右側操作區（CTA 按鈕等）'],
+                ['endContent', 'ReactNode', '—', '右側操作區（跟句子分開讀的 CTA 按鈕等）'],
                 ['dismissible', 'boolean', 'true', '搭配 onDismiss 顯示右上角關閉按鈕(兩者同時成立才渲染 X)'],
                 ['onDismiss', '() => void', '—', '按下關閉按鈕時觸發;未傳則不渲染 X(2026-07-05 D4)'],
               ].map(([p, t, d, desc]) => (

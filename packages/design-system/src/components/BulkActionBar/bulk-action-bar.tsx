@@ -13,7 +13,7 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 // - inline-action.spec.md「Same-row consistency rule(防混用)」(close X 同尺寸 md)
 // - tokens/layoutSpace/layoutSpace.spec.md(footer 用 px-loose py-tight)
 // - patterns/overlay-surface/overlay-surface.spec.md SurfaceFooter canonical
-// - Alert(banner)用 title ReactNode 帶 inline link CTA
+// - 擴選提示列(元件外、consumer 黏在上方):bulk-action-bar.spec.md「擴選提示列」—— Alert neutral + icon={Info} + title 內 Button variant="link" inline
 
 // ── i18n labels ─────────────────────────────────────────────────────────────
 
@@ -30,7 +30,7 @@ export interface BulkActionBarLabels {
 export const BULK_ACTION_BAR_DEFAULT_LABELS: BulkActionBarLabels = {
   count: (n) => `已選 ${n} 項`,
   clear: '清除選取',
-  hiddenSuffix: (hidden) => `· ${hidden} 個被 filter 隱藏`,
+  hiddenSuffix: (hidden) => `· ${hidden} 個被篩選隱藏`,
   ariaLabel: '批次操作',
 }
 
@@ -43,7 +43,7 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
   onClearSelection?: () => void
   /** 批次 actions(consumer 提供 md Button,一律 variant=tertiary；不用 primary/danger) */
   actions?: React.ReactNode
-  /** Filter 模式:hidden 數量,顯示在 count 區 inline「已選 {N} 項 · {M} 個被 filter 隱藏」 */
+  /** Filter 模式:hidden 數量,顯示在 count 區 inline「已選 {N} 項 · {M} 個被篩選隱藏」 */
   hiddenByFilter?: number
   /**
    * 「擴選整個 dataset」狀態(2026-05-13 ship,per user 抓 Alert「已選 5370」但 BulkActionBar
@@ -51,10 +51,10 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
    * - undefined / null(default):count 走 `selection.length`(page-level 視覺選取)
    * - number:count 走此數值(整個 dataset 擴選後 user 已選的真總數)
    *
-   * Canonical pattern:consumer 把 BulkActionBar 跟「Alert info banner(提示擴選 dataset)」
-   * 一起 mount,Alert 點「點此選取全部 N 個」→ setTotalSelected(N) → BulkActionBar count 同步。
+   * Canonical pattern:consumer 把 BulkActionBar 跟「擴選提示列」(灰底 Alert + 前綴 Info 圖示 + 句中連結)
+   * 一起 mount,提示列點「點此選取全部 N 個項目」→ setTotalSelected(N) → BulkActionBar count 同步。
    * 先選本頁、再用提示一鍵擴到整個資料集,避免使用者以為「全選」已涵蓋看不到的列。
-   * 詳 `bulk-action-bar.spec.md`「Extend dataset pattern」段。
+   * 詳 `bulk-action-bar.spec.md`「擴選提示列」段(唯一住處)。
    */
   totalSelected?: number | null
   /** i18n labels(Partial,逐鍵:本 prop → I18nProvider `bulk-action-bar.<鍵>` → 預設) */
@@ -68,9 +68,9 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
 //   全 md Buttons(same-row consistency)
 //   <ButtonDivider /> 自帶 mx-1 = 12px 視覺距離
 //
-// Hint banner(擴 dataset 提示)完全外包給 Alert 元件 — consumer 視 ref 圖
-// 黏在 BulkActionBar 上方/下方,用 Alert variant="info" placement="fixed"
-// title={inline link JSX}。BulkActionBar 自己不再有 hint banner slot。
+// 擴選提示列(擴 dataset 提示)完全外包給 Alert 元件 — consumer 黏在 BulkActionBar 上方,
+// 用 Alert variant="neutral" icon={Info} placement="fixed",title 內放 Button variant="link" inline
+// (寫法只住 bulk-action-bar.spec.md「擴選提示列」)。BulkActionBar 自己不再有 hint banner slot。
 //
 // 浮起 / fixed positioning 由 consumer wrap 決定(BulkActionBar 不限定 placement)。
 

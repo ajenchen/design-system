@@ -91,7 +91,7 @@ Alert 是**持久性通知**，嵌入在頁面中。用於系統狀態提示、�
 - **一般提示（neutral / info / success）**：`role="status"` + `aria-live="polite"`——screen reader 在空閒時讀出 Alert 內容，不中斷使用者目前動作
 - **緊急提示（warning / error）**：`role="alert"` + `aria-live="assertive"`——立即中斷 screen reader 目前朗讀讀出內容。「緊急與否」的界線即 variant 選擇本身：選 warning / error 即 assertive,依 variant 自動套用，無 per-instance 切換 API
 - **Close X 按鈕**：必須有 `aria-label`(如「關閉通知」),實作見下方「Chrome corner close X canonical」
-- **CTA 按鈕**：透過 `endContent` 放進右側操作區(與 close X 同列,靠右上)size 固定為 `xs` tertiary,文字描述動作(「前往設定」「立即更新」)
+- **CTA 按鈕**：透過 `endContent` 放進右側操作區(與 close X 同列,靠右上)size 固定為 `xs` tertiary,文字描述動作(「前往設定」「立即更新」);動作本身是句子的一部分時改放 `title` 句中(見「句中連結 vs 右側動作」),句中連結是原生 `<button>`,Tab 停得到、Enter / 空白觸發
 
 ---
 
@@ -155,6 +155,19 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 
 完整 placement 對照見 anatomy `PlacementMatrix` story。
 
+## 前綴圖示(`icon`)
+
+`icon?: LucideIcon` 原樣交給 Notice,換掉 variant 給的圖示(neutral 預設沒有圖示,傳了就有);顏色仍照 variant。規則、何時不用與世界級對照只住 `../Notice/notice.spec.md`「前綴圖示」,本檔不重述。目前用例:擴選提示列 `variant="neutral" icon={Info}`(`../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」)。
+
+## 句中連結 vs 右側動作
+
+| 動作和句子的關係 | 寫法 | 例 |
+|---|---|---|
+| 動作是句子的一部分(讀完那句話就讀到動作) | 放在 `title` 的句子裡:`<Button variant="link" inline>`(字跟著句子,見 `../Button/button.spec.md`「句中的動作連結(inline)」) | 擴選提示列「已選取本頁全部 50 個。點此選取全部 5,370 個項目」 |
+| 動作是另一個獨立的解法,跟句子分開讀 | `endContent`:`<Button variant="tertiary" size="xs">`(右側操作區,見「Chrome corner close X canonical」) | 「前往設定」「立即更新」 |
+
+句中連結的 title 仍是單行截斷(`ItemContent` 預設,見「邊界案例」極長字串):整句要短到 Alert 的寬度放得下,否則連結會被截掉。
+
 ## 為何無 SizeMatrix
 
 - **無 SizeMatrix**:Alert 無 `size` prop,其視覺尺寸繼承自 Notice primitive(14px body / 16px icon / 固定 py),字級與垂直 padding 不隨 density 變動;僅 `placement="fixed"` 的水平 px 走 `--layout-space-loose`(density-aware,跟周圍 loose-padding 佈局對齊,見 alert.tsx)。尺寸規格由 `Notice` spec own。改 Notice 時 Alert 自動跟進,不需要 Alert 有獨立 SizeMatrix。
@@ -169,7 +182,11 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 <Alert variant="warning" title="即將到期" description="您的方案將在 3 天後到期" />
 <Alert variant="error" appearance="solid" title="系統錯誤" />
 <Alert variant="info" placement="fixed" title="系統維護中，部分功能暫停" />
+<Alert variant="neutral" icon={Info} placement="fixed" dismissible={false}
+  title={<>已選取本頁全部 50 個。{' '}<Button variant="link" inline onClick={selectAll}>點此選取全部 5,370 個項目</Button></>} />
 ```
+
+`icon?: LucideIcon`(前綴圖示,見「前綴圖示」)。
 
 ---
 

@@ -416,12 +416,12 @@ preserveSelectionOnFilter?: boolean   // default false
 
 - **`include` 模式**:filter 套用 → filtered-out 的 selected rows 預設清掉，避免使用者對目前看不見的列執行批次操作
 - **`all`(反向)模式**:語意 = 「全部**符合當前 filter**的列 − excluded」→ filter 變動時 selection set 隨 filter **自然重算**(M 跟著變),`excluded` 保留不清(被 filter 掉的 excluded 列無害,回到該 filter 時仍排除);**不**套用上面的 include-mode 清除。consumer 計數用更新後的全集筆數 M(consumer 自持)。
-- **opt-in `preserveSelectionOnFilter={true}`**(僅 include 模式)→ 給 productivity scope(使用者篩選後仍要對先前選的列做批次操作),保留 hidden selected,BulkActionBar 以 `hiddenByFilter` 在 count 後接「· {hidden} 個被 filter 隱藏」(字由它的 `labels.hiddenSuffix` 決定,見 `../BulkActionBar/bulk-action-bar.spec.md`「結構」count 區)
+- **opt-in `preserveSelectionOnFilter={true}`**(僅 include 模式)→ 給 productivity scope(使用者篩選後仍要對先前選的列做批次操作),保留 hidden selected,BulkActionBar 以 `hiddenByFilter` 在 count 後接「· {hidden} 個被篩選隱藏」(字由它的 `labels.hiddenSuffix` 決定,見 `../BulkActionBar/bulk-action-bar.spec.md`「結構」count 區)
 - sort 套用 → selection 全保留(sort 不影響可見性,兩 mode 同)
 
 ### 七、BulkActionBar 整合(inline composition canonical)
 
-`BulkActionBar` 是獨立 primitive(`../BulkActionBar/`),不內建。Consumer flex-column 容器 inline composition,**toolbar 永遠保留**，讓 filter / sort / search 在 selection 期間仍可用。Hint banner 用 `<Alert variant="neutral" placement="fixed">` + ReactNode title(資訊性 hint 非 info hue,canonical 見 `data-table.stories.tsx` WithBulkActions)。4 layout use case 詳 `../BulkActionBar/bulk-action-bar.spec.md`。
+`BulkActionBar` 是獨立 primitive(`../BulkActionBar/`),不內建。Consumer flex-column 容器 inline composition,**toolbar 永遠保留**，讓 filter / sort / search 在 selection 期間仍可用。擴選提示列(本頁全選後提示擴到整個資料集)的寫法只住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」,本檔不重述。4 layout use case 詳 `../BulkActionBar/bulk-action-bar.spec.md`。
 
 ### 八、a11y 預設
 

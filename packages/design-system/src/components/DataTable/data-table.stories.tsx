@@ -4,7 +4,7 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck } from 'lucide-react'
+import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck, Info } from 'lucide-react'
 import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableRowMoveAction, type DataTableSelection } from './data-table'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
@@ -2452,21 +2452,25 @@ export const WithBulkActions: Story = {
         {(showHint || selectedCount > 0) && (
           <div className="flex flex-col">
             {showHint && (
-              // 提示列的動作放 Alert 自己的 endContent,用 Button variant="link"(button.tsx「內文連結(inline reading)」那一型)——
-              // 之前是句子裡的原生 button 元素,還附了「DS 尚無 inline text link primitive、Alert 無 action slot」的豁免標記,兩句都不成立
+              // 擴選提示列:寫法只住 bulk-action-bar.spec.md「擴選提示列」(灰底 neutral + 前綴 Info 圖示 + 句中連結 Button variant="link" inline;
+              // user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」),BulkActionBar 範例同一種寫法;閘 scripts/bulk-select-hint-invariant.mjs
               <Alert
                 variant="neutral"
+                icon={Info}
                 placement="fixed"
                 dismissible={false}
                 title={
-                  isAll
-                    ? `已選取全部 ${TOTAL} 個項目${selection.excluded.length > 0 ? `(排除 ${selection.excluded.length} 個)` : ''}。`
-                    : `已選取本頁全部 ${selectedCount} 個。`
-                }
-                endContent={
-                  isAll
-                    ? <Button variant="link" onClick={() => setSelection({ mode: 'include', ids: [] })}>清除選取項目</Button>
-                    : <Button variant="link" onClick={() => setSelection({ mode: 'all', excluded: [] })}>點此選取全部 {TOTAL} 個項目</Button>
+                  isAll ? (
+                    <>
+                      已選取全部 {TOTAL} 個項目{selection.excluded.length > 0 ? `(排除 ${selection.excluded.length} 個)` : ''}。{' '}
+                      <Button variant="link" inline onClick={() => setSelection({ mode: 'include', ids: [] })}>清除選取項目</Button>
+                    </>
+                  ) : (
+                    <>
+                      已選取本頁全部 {selectedCount} 個。{' '}
+                      <Button variant="link" inline onClick={() => setSelection({ mode: 'all', excluded: [] })}>點此選取全部 {TOTAL} 個項目</Button>
+                    </>
+                  )
                 }
               />
             )}
