@@ -8,9 +8,22 @@
 
 共用 preset 內建的 `third-party-notices` 外掛(`sharedAddons` 裡的 `@qijenchen/storybook-config/addons/third-party-notices/preset`;原始碼 `addons/third-party-notices/preset.ts` 與 `addons/third-party-notices/plugin.ts`)在建置時自動做這些事:
 
-1. 在建置輸出根目錄寫 `THIRD_PARTY_NOTICES.txt`:預覽實際打包進去的每一個第三方套件,加上管理介面的 Storybook 本體與各外掛,逐一列出名稱、版本、授權、版權行、在建置裡的檔、原始碼位置,以及套件自帶的授權檔與 `NOTICE` 檔逐字全文。套件沒附授權檔的照實寫「none shipped」,並附上它的原始碼位置。
-2. axe-core 的檔最前面加一行原始碼位置(GitHub 對應版本的 tag 與 npm 該版頁面),原檔頭一字不動。
+1. 在建置輸出根目錄寫 `THIRD_PARTY_NOTICES.txt`:預覽實際打包進去的每一個第三方套件(JS、CSS、字型圖片等資產;CSS 也沿 `@import` / `@plugin` 找,所以 Tailwind 編譯時內嵌的 `tailwindcss`、`tw-animate-css` 也算),加上管理介面的 Storybook 本體與各外掛,逐一列出名稱、版本、授權、版權行、在建置裡的檔、原始碼位置與授權全文。全文先用套件自帶的授權檔與 `NOTICE` 檔;套件沒附授權檔時用本套件 `addons/third-party-notices/licenses/` 裡上游同版 git tag 的授權檔,同版找不到才用 package.json 授權欄的 SPDX 標準全文加 author 版權行,並寫明全文來源。
+2. 字型(例:Storybook 介面用的 Nunito Sans)讀字型自己的 name 表,列出版權行、授權與檔名,附 OFL-1.1 全文。
+3. axe-core 的檔最前面加一行原始碼位置(GitHub 對應版本的 tag 與 npm 該版頁面),原檔頭一字不動。
 
-清單、版本與授權檔都從建置當下實際打包進去的那一份套件讀,不寫死;升級或新增相依不用改任何東西。`THIRD_PARTY_NOTICES.txt` 要跟著其他檔一起部署。用 `{ ...preset }` 或 `sharedAddons` 就會自動帶到;自己另列 `addons` 時要把這個 preset 一起列進去。外掛另外把建置的模組清單寫在 `node_modules/.cache/qijenchen-third-party-notices/`(不進建置產物),給檢查用。
+清單、版本與授權檔都從建置當下實際打包進去的那一份套件讀,不寫死;升級或新增相依不用改任何東西(新增的相依沒附授權檔、也不在 `licenses/` 裡時,那一節會照實寫明沒有全文)。`THIRD_PARTY_NOTICES.txt` 要跟著其他檔一起部署。用 `{ ...preset }` 或 `sharedAddons` 就會自動帶到;自己另列 `addons` 時要把這個 preset 一起列進去。外掛另外把建置的模組清單寫在 `node_modules/.cache/qijenchen-third-party-notices/`(不進建置產物),給檢查用。
+
+專案自己的原始碼裡照抄或改寫了第三方程式時,把那份聲明檔交給外掛,它會逐字併進 `THIRD_PARTY_NOTICES.txt`(沒傳就不併):
+
+```ts
+addons: sharedAddons.map((addon) =>
+  addon === '@qijenchen/storybook-config/addons/third-party-notices/preset'
+    ? { name: addon, options: { extraNotices: [{ title: 'my-app: adapted third-party code', path: 'THIRD_PARTY_NOTICES.md' }] } }
+    : addon,
+),
+```
+
+`path` 可以是絕對路徑或相對專案根目錄;檔不在建置就失敗。
 
 加外掛或相依前怎麼查授權(先列進建置產物的相依、再看各授權散布時的要求、同一次查完名稱以外的義務),規則正本在設計系統 repo 的 `packages/design-system/ds-canonical/references/third-party-licenses.md`。

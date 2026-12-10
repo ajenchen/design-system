@@ -11,6 +11,7 @@
   "license": "MIT",
   "files": [
     "dist",
+    "addons/third-party-notices/licenses",
     "README.md"
   ],
   "exports": {

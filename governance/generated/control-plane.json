@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 28,
-      "hash": "sha256:fc0d503b499eb1204658d4c4ab95feb01df11d9425017816127e53aa2a3028db",
+      "hash": "sha256:73219fcdafbabcd3ebdccd4f6d895882253a1a5a23fcdf98b4950f08f5ac8215",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:bfe4fb05450c4af526b169afe151030da5b9effb32cb5cfc11ea334fd7b76261",
+      "hash": "sha256:3155c5fff0372cf0001a1d01adfc12c0f25fa322e756ec0bb8e1427e62376adf",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 959,
-      "hash": "sha256:c8f23dfe67f7f433268d696f12c15b1cd77160cacfe5d2be78514db55644f95c",
+      "hash": "sha256:063c4042f43938a23e99d19dd9d70a107b6edf6c597c6db51a40088502738e4e",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3213,12 +3213,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:bbbc9699ab8104aaa87e165adac926429a4d18fe1ce397c0fddf8ca83d5ac550",
+      "hash": "sha256:9fa12259fd6e7b80891a0bb0632f3b9554bedcc1e12919bfd0e2d343b4216fbc",
       "id": "storybook-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/storybook-config/package.json",
-      "size": 2695,
+      "size": 2738,
       "type": "file"
     },
     {
