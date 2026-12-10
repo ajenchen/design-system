@@ -1870,6 +1870,36 @@
       "key": "stories|design-system-components-appshell-展示--primary-header",
       "change": "漂移包 6 L-39(f077c5b5)",
       "reason": "【漂移包 6 L-39】f077c5b5(合回 df59bcd5 wip/drift6,合回訊息寫「畫面不變」)AccountMenu 觸發鈕不再寫 size-6、改讀 CHROME_HEADER_AVATAR_PX(chrome-header-avatar.ts:9 = 24)寫成 inline style(account-menu.tsx:149–150)。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):閘計 元素 502、幾何 0、class 1、style 1、像素 0;class 1 = 觸發鈕 class 少了 size-6,style 1 = 同一顆多了 width: 24px; height: 24px;位置大小兩邊都是 1400,11.5 24×24,其他元素逐一相同"
+    },
+    {
+      "key": "edit|sm|fixed|t_person",
+      "change": "BL-374(9658f5d1)",
+      "reason": "【BL-374】dptype 9658f5d1(合回 9323caf2 wip/dptype)字打在欄位裡的欄位打開時箭頭換成 Search(field-controls.spec.md:343,2026-12-09 user 選「打開時換成搜尋圖示（建議）」;PeoplePicker 單人也在其中):人員格點進編輯會打開人員選單,欄位後綴的 lucide-chevron-down(一個 path)換成 lucide-search(circle + path),之後的元素逐索引錯一格。實量(CI 48469919164 六片,合併基底 84eb821f 建置 → 0a4db65d 建置,同一台機器):元素 273 → 274、幾何 118、class 101、style 45(其中 4 條是 BL-388 選項列的 --item-row-min-h: 0px,已由寫法替換扣掉,本機重量剩 41)、像素 100,像素範圍只在後綴圖示那一格(例 sm 304,82–317,95);對齊後唯一的差異 = 圖示換掉,其餘計數是插入後逐索引錯位"
+    },
+    {
+      "key": "edit|sm|hug|t_person",
+      "change": "BL-374(9658f5d1)",
+      "reason": "【BL-374】dptype 9658f5d1(合回 9323caf2 wip/dptype)字打在欄位裡的欄位打開時箭頭換成 Search(field-controls.spec.md:343,2026-12-09 user 選「打開時換成搜尋圖示（建議）」;PeoplePicker 單人也在其中):人員格點進編輯會打開人員選單,欄位後綴的 lucide-chevron-down(一個 path)換成 lucide-search(circle + path),之後的元素逐索引錯一格。實量(CI 48469919164 六片,合併基底 84eb821f 建置 → 0a4db65d 建置,同一台機器):元素 273 → 274、幾何 118、class 101、style 45(其中 4 條是 BL-388 選項列的 --item-row-min-h: 0px,已由寫法替換扣掉,本機重量剩 41)、像素 100,像素範圍只在後綴圖示那一格(例 sm 304,82–317,95);對齊後唯一的差異 = 圖示換掉,其餘計數是插入後逐索引錯位"
+    },
+    {
+      "key": "edit|md|fixed|t_person",
+      "change": "BL-374(9658f5d1)",
+      "reason": "【BL-374】dptype 9658f5d1(合回 9323caf2 wip/dptype)字打在欄位裡的欄位打開時箭頭換成 Search(field-controls.spec.md:343,2026-12-09 user 選「打開時換成搜尋圖示（建議）」;PeoplePicker 單人也在其中):人員格點進編輯會打開人員選單,欄位後綴的 lucide-chevron-down(一個 path)換成 lucide-search(circle + path),之後的元素逐索引錯一格。實量(CI 48469919164 六片,合併基底 84eb821f 建置 → 0a4db65d 建置,同一台機器):元素 273 → 274、幾何 118、class 101、style 45(其中 4 條是 BL-388 選項列的 --item-row-min-h: 0px,已由寫法替換扣掉,本機重量剩 41)、像素 100,像素範圍只在後綴圖示那一格(例 sm 304,82–317,95);對齊後唯一的差異 = 圖示換掉,其餘計數是插入後逐索引錯位"
+    },
+    {
+      "key": "edit|md|hug|t_person",
+      "change": "BL-374(9658f5d1)",
+      "reason": "【BL-374】dptype 9658f5d1(合回 9323caf2 wip/dptype)字打在欄位裡的欄位打開時箭頭換成 Search(field-controls.spec.md:343,2026-12-09 user 選「打開時換成搜尋圖示（建議）」;PeoplePicker 單人也在其中):人員格點進編輯會打開人員選單,欄位後綴的 lucide-chevron-down(一個 path)換成 lucide-search(circle + path),之後的元素逐索引錯一格。實量(CI 48469919164 六片,合併基底 84eb821f 建置 → 0a4db65d 建置,同一台機器):元素 273 → 274、幾何 118、class 101、style 45(其中 4 條是 BL-388 選項列的 --item-row-min-h: 0px,已由寫法替換扣掉,本機重量剩 41)、像素 100,像素範圍只在後綴圖示那一格(例 sm 304,82–317,95);對齊後唯一的差異 = 圖示換掉,其餘計數是插入後逐索引錯位"
+    },
+    {
+      "key": "edit|lg|fixed|t_person",
+      "change": "BL-374(9658f5d1)",
+      "reason": "【BL-374】dptype 9658f5d1(合回 9323caf2 wip/dptype)字打在欄位裡的欄位打開時箭頭換成 Search(field-controls.spec.md:343,2026-12-09 user 選「打開時換成搜尋圖示（建議）」;PeoplePicker 單人也在其中):人員格點進編輯會打開人員選單,欄位後綴的 lucide-chevron-down(一個 path)換成 lucide-search(circle + path),之後的元素逐索引錯一格。實量(CI 48469919164 六片,合併基底 84eb821f 建置 → 0a4db65d 建置,同一台機器):元素 273 → 274、幾何 118、class 101、style 45(其中 4 條是 BL-388 選項列的 --item-row-min-h: 0px,已由寫法替換扣掉,本機重量剩 41)、像素 153,像素範圍只在後綴圖示那一格(例 sm 304,82–317,95);對齊後唯一的差異 = 圖示換掉,其餘計數是插入後逐索引錯位"
+    },
+    {
+      "key": "edit|lg|hug|t_person",
+      "change": "BL-374(9658f5d1)",
+      "reason": "【BL-374】dptype 9658f5d1(合回 9323caf2 wip/dptype)字打在欄位裡的欄位打開時箭頭換成 Search(field-controls.spec.md:343,2026-12-09 user 選「打開時換成搜尋圖示（建議）」;PeoplePicker 單人也在其中):人員格點進編輯會打開人員選單,欄位後綴的 lucide-chevron-down(一個 path)換成 lucide-search(circle + path),之後的元素逐索引錯一格。實量(CI 48469919164 六片,合併基底 84eb821f 建置 → 0a4db65d 建置,同一台機器):元素 273 → 274、幾何 118、class 101、style 45(其中 4 條是 BL-388 選項列的 --item-row-min-h: 0px,已由寫法替換扣掉,本機重量剩 41)、像素 153,像素範圍只在後綴圖示那一格(例 sm 304,82–317,95);對齊後唯一的差異 = 圖示換掉,其餘計數是插入後逐索引錯位"
     }
   ],
   "rewrites": [
@@ -1935,6 +1965,20 @@
       "replacement": "h-[calc($2)]",
       "change": "0.1.0-beta.162 BL-367 MenuItem 大前綴對齊盒改讀同一份公式變數",
       "reason": "【BL-367】ce051000(合回 2e7f389e)把 itemPrefixAlignVariants 的 block-sm / block-md / block-lg 由直接寫 h-[calc(1lh+說明間距+說明字級*1.3)] 改成先設 PREFIX_BLOCK_FORMULA 的變數、再 h-[var(--item-prefix-block-scanning[-lg])](item-anatomy.tsx:313–316;MenuItem 在 menu-item.tsx:331 用),公式逐字相同、只改成住一處。比 class 前把候選的「變數 + h-[var(…)]」換回原本的 h-[calc(同一條公式)]。實量(合併基底 84eb821f 建置 → d35379dd 建置,同一台機器,1440×900):套完前兩條還剩 12 則 edit 夾具(t_person / t_multiperson × sm / md / lg × fixed / hug,人員下拉選單的大頭像列)各 class 差 4 處、幾何 0、style 0、像素 0,逐處都是這個改寫;套這一條後 12 則全部相同"
+    },
+    {
+      "attr": "class",
+      "pattern": "py-\\[calc\\(\\(max\\(var\\(--field-height-(sm|md|lg)\\),var\\(--item-row-min-h,0px\\)\\)_-_1lh\\)_/_2\\)\\]",
+      "replacement": "py-[calc((var(--field-height-$1)_-_1lh)_/_2)]",
+      "change": "0.1.0-beta.162 BL-388 列的上下留白式子取 max(欄位高, --item-row-min-h)",
+      "reason": "【BL-388】listrows c64a67ee / 51813fe5(合回 e82fb5ea wip/listrows)把列的上下留白唯一式子 fieldRowPaddingY(field-wrapper.tsx 檔頭「這條式子的唯一住所」、:475–479)的「欄位高」改成 max(欄位高, --item-row-min-h):--item-row-min-h 預設 0px = 原式,只有「大頭像、沒有說明」的 MenuItem 列才設成頭像直徑(menu-item.tsx rowMinH、:340)。ROW_PADDING_BY_SIZE / ROW_TEXT_PADDING 都由這張表組成,所以側欄選單鈕、Select / 多選 / 人員選單的選項列、群組標題等 class 只換了式子寫法;沒有設 --item-row-min-h 的列 max(欄位高, 0) = 欄位高,畫面不變(CI 48469919164 六片實量:這類範例 幾何 0、像素 0,差異只在這一個 py-[…] class)。比 class 前把候選的新式子換回舊式子"
+    },
+    {
+      "attr": "style",
+      "pattern": "--item-row-min-h: 0px;\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.162 BL-388 MenuItem 列寫 --item-row-min-h(沒有大頭像 = 0px)",
+      "reason": "【BL-388】listrows c64a67ee / 51813fe5(合回 e82fb5ea wip/listrows)MenuItem 每一列都寫 style --item-row-min-h(menu-item.tsx:340;值 = 大頭像且沒有說明時的頭像直徑,否則 0px,:244)。0px 時 fieldRowPaddingY 的 max(欄位高, 0px) = 欄位高,畫面不變(CI 48469919164 實量 edit 組 t_select / t_multi / t_multiperson / t_selecttag:幾何 0、像素 0,style 差異只有每個選項列多這一條)。比 style 前把候選的 --item-row-min-h: 0px; 拿掉;非 0 的值不換,照樣算差異"
     }
   ]
 }
