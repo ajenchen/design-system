@@ -1870,7 +1870,7 @@ export const MenuItemRowEndProbe = {
 // 量「沒有說明的列,列至少跟頭像一樣高、名字對頭像中間」(BL-390;item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」)。快速找 / 閱讀各一份
 const ON_CALL_CONTACTS: { name: DemoPersonName; note?: string }[] = [
   { name: '林雅婷', note: '主要值班 · 分機 2301' },
-  { name: '陳柏翰' },
+  { name: '陳俊宇' },
   { name: '張詠晴', note: '備援 · 週末' },
   { name: '王俊傑' },
 ]
