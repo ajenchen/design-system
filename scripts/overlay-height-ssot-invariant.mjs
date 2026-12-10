@@ -277,7 +277,7 @@ function selftest() {
       const src = readRepo(PC)
       return checkSource(mustChange(src, src.replace('style={{ maxHeight: OVERLAY_AVAILABLE_HEIGHT, ...style }}', "style={{ maxHeight: '100vh', ...style }}"), 'profile-card.tsx 的 style'), PC)
     }, 'H3'],
-    ['H4 DropdownMenuSubContent 拿掉上限(修前的缺口)', () => checkPolicy(real(DD, (s) => mustChange(s, s.replace(", maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT) }}", ' }}'), 'dropdown-menu.tsx SubContent 的 style'))).violations, 'H4'],
+    ['H4 DropdownMenuSubContent 拿掉上限(修前的缺口)', () => checkPolicy(real(DD, (s) => mustChange(s, s.replace(", maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}", ', ...style }}'), 'dropdown-menu.tsx SubContent 的 style'))).violations, 'H4'],
     ['H4 PopoverContent 拿掉 style.maxHeight', () => checkPolicy(real(POP, (s) => mustChange(s, s.replace('maxHeight: capHeight(coverAnchor ? OVERLAY_COVER_AVAILABLE_HEIGHT : OVERLAY_AVAILABLE_HEIGHT, maxHeight),\n', ''), 'popover.tsx 的 style.maxHeight'))).violations, 'H4'],
     ['H4 CommandList 改讀別的值', () => checkPolicy(real(CMD, (s) => mustChange(s, s.replace('style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize]) }}', "style={{ maxHeight: '300px' }}"), 'command.tsx 的 style'))).violations, 'H4'],
     ['H4 CommandList 的 capHeight 不再讀半列預設(預設上限沒了)', () => checkPolicy(real(CMD, (s) => mustChange(s, s.replace('capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize])', 'capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight)'), 'command.tsx 的 capHeight 參數'))).violations, 'H4'],

@@ -154,8 +154,7 @@ const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
             'hover:scale-[1.04] hover:shadow-[var(--elevation-200-hover)] motion-reduce:transition-none motion-reduce:hover:scale-100',
             className,
           )}
-          // 外面的 style 合併進來(不留在 ...props:展開時會整個取代漸層環)
-          style={{ background: RING_GRADIENT, ...style }}
+          style={{ background: RING_GRADIENT, ...style /* 外面的 style 合併進來;留在 ...props 會整個取代漸層環 */ }}
           {...props}
         >
           <span className="flex h-full w-full items-center justify-center rounded-full bg-surface-raised">

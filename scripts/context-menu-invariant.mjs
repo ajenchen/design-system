@@ -2,6 +2,7 @@
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#禁止事項 「- ❌ 動作**只**放在右鍵裡 —— 觸控、鍵盤、不知道有右鍵的人都找不到;同一組動作另有看得到的入口」 sha:23d173f110d2
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#邊界案例 「- **打開選單的那一下放開,不選項目**」 sha:93f668254ed0
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#怎麼收起 「同 DropdownMenu「鍵盤操作」與「A11y 預設」(`Esc` 只關最內層、`Tab` 收起全部並往下走、選了項目收起、點外面收起)」 sha:1616c6b6d5a7
+// @font-independent: Range 只取 FP 那一題檔案列檔名字的左緣,比的是字左緣離列左緣的距離(兩則範例同一套字型);字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // 右鍵選單 ContextMenu(BL-077,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════
