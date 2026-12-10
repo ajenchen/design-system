@@ -40,6 +40,7 @@ import { build } from 'esbuild'
 import { CJK_RE, catalogTable, collectCatalog, loadProgram } from './lib/i18n-catalog.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, dsSourceDir, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
 import { INSTRUMENT_FAIL_MARKER } from './lib/launch-browser.mjs'
+import { SELFTEST_STALE_MARKER } from './lib/selftest-stale-marker.mjs'
 
 const SOURCE_ROOT = resolveSourceRoot()
 const EN_US = 'lib/i18n/en-us.ts'
@@ -340,7 +341,7 @@ function cjkHits(html) {
 const POPOVER = `${path.sep}components${path.sep}Popover${path.sep}popover.tsx`
 function portalShim(p, src) {
   if (!p.endsWith(POPOVER)) return src
-  if (!/PopoverPrimitive\.Portal\b/.test(src)) throw new InstrumentError('popover.tsx 找不到 PopoverPrimitive.Portal —— 量測墊片沒套上,Coachmark 量不到')
+  if (!/PopoverPrimitive\.Portal\b/.test(src)) throw new InstrumentError(`${SELFTEST_STALE_MARKER} popover.tsx 找不到 PopoverPrimitive.Portal —— 量測墊片沒套上,Coachmark 量不到`)
   return `${src.replace(/PopoverPrimitive\.Portal\b/g, 'InlinePortalForSsr')}\nfunction InlinePortalForSsr({ children }: { children?: React.ReactNode }) { return <>{children}</> }\n`
 }
 

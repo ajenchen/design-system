@@ -10,7 +10,7 @@
   "contractDigest": "sha256:9e705472eb7c984e9f8b53f57115f71bd2a3c5acb431c6f163f07767cbc47994",
   "files": [
     {
-      "hash": "sha256:29838a47db99bb65cb9145d0e5580ee14c449a189752f7b14c15fb8c29217381",
+      "hash": "sha256:80b862701b2cabf15c22c93951f61b8feb73629bb193e879fb5a629205646b04",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59258,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e5fea48ac2b11211ec94455ad5bcac3e5c4921ceeb144a1fca7778e0e31ed470",
+      "hash": "sha256:ea27c277002e05c383e725e364044a6acdc659ecc1cc40ac3ac064b8777fa980",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141972,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:836c1928ca767e2f20397164276332988dedc279aca3beb2bf479fe1163b2827",
+  "inputDigest": "sha256:9b6dcdd632b4464ab48667195d68ea94902aa6dae167ba7bc084de66e3c71407",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:9f9e3350fde6b62bd80c30e906ad2524abbd9a974394c90b0af0c240ca47e3b4",
+  "snapshotDigest": "sha256:5acbcdf6e3927bc2d8ce3a9b527c7f939a5d621e99c4ee9096e88d518a1056d1",
   "sources": [
     {
       "hash": "sha256:2ed31b66dc397761801011d7c73b97ee0cf2e5a9653f78a4fe271fc775a1a6d6",
@@ -2294,7 +2294,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:fcc5b8cfdf919b09eb26b60162c6cefb25643f693d2c1cdffbcfb52e39a21a15",
+      "hash": "sha256:a8cb36040fb9bc5666c2c5b4c042aae3bb623609ef6721ad54cad89f8ce4e5ee",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3273,12 +3273,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:23f187233cf29d619f1494cccd36fd18897da501e6bb1c039e5b77abd783da91",
+      "hash": "sha256:5e896cada7aebfb89163a8bdf69b76e369975d11fe43c602bd9d7bbaf76ebe46",
       "id": "provider-neutral-residue-guard",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/check-provider-neutral-ssot-residue.mjs",
-      "size": 25083,
+      "size": 25102,
       "type": "file"
     },
     {
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 958,
-      "hash": "sha256:45023d28d98924d0622fd16e3341b762cf50d0b4f3e3620fccf275b7ffc91787",
+      "hash": "sha256:48c2cba40aa524cf6f07b721374774796e01a0857b503be5da13fc7323aee829",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

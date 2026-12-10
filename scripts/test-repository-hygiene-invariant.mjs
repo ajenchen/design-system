@@ -130,6 +130,15 @@ for (const [label, text, red] of [
   ['Windows 家目錄', `run C:\\Users\\${someone}\\proj`, true],
   ['file:// 網址', `at (file://${home(someone)}/node_modules/x.js)`, true],
   ['Linux /home/<帳號>', `HOME='${['', 'home', someone].join('/')}'`, true],
+  // 前導邊界 = 前面不是路徑字元(英數 . _ ~ / -):中文行文的「」、中文緊貼、[ ]、<code> 都要擋(修前這四格放行)
+  ['「」括住', `見「${home(someone)}」`, true],
+  ['中文緊貼', `在${home(someone)}底下`, true],
+  ['[ ] 括住', `[${home(someone)}]`, true],
+  ['<code> 緊接', `<code>${home(someone)}</code>`, true],
+  ['小寫 /users/(macOS 不分大小寫)', `${['', 'users', someone, 'p'].join('/')} `, true],
+  // 對照:前面接路徑字元 = 別的路徑的一段;按鍵寫法「↑↓/Home/End」不是家目錄(POSIX 段大小寫照實)
+  ['前面接路徑字元(別的路徑的一段)', `vendor${home(someone)}`, false],
+  ['按鍵寫法 ↑↓/Home/End', '單 tab stop + ↑↓/Home/End = spec', false],
 ]) {
   const got = homeCase(text)
   if ((got.violations.length > 0) !== red) throw new Error(`R10 判定表「${label}」應${red ? '紅' : '綠'},實得 ${JSON.stringify(got.violations)}(${text})`)
@@ -145,11 +154,11 @@ for (const [label, text, red] of [
   if (!threw) throw new Error('R10 政策形狀不對(placeholderUsers 不是陣列)→ 要丟例外')
   // 兩支閘的家目錄字面一致(本閘只多一個帳號名捕獲組)
   const residue = readFileSync('scripts/check-provider-neutral-ssot-residue.mjs', 'utf8')
-  const literal = (name) => residue.match(new RegExp(`const ${name} = /(.+)/i\n`))?.[1]
+  const literal = (name) => residue.match(new RegExp(`const ${name} = /(.+)/([a-z]*)\n`))?.slice(1, 3).join(' 旗標 ')
   // 只拿掉帳號名那一個捕獲組 ( [字元類]+ ) → [字元類]+
   const strip = (source) => source.replace(/\((?!\?)(\[[^\]]*\]\+)\)/, '$1')
-  if (!literal('LITERAL_POSIX_USER_HOME') || literal('LITERAL_POSIX_USER_HOME') !== strip(POSIX_USER_HOME.source)) throw new Error(`R10 的 POSIX 家目錄字面與 check-provider-neutral-ssot-residue.mjs 不一致:\n${literal('LITERAL_POSIX_USER_HOME')}\n${strip(POSIX_USER_HOME.source)}`)
-  if (!literal('LITERAL_WINDOWS_USER_HOME') || literal('LITERAL_WINDOWS_USER_HOME') !== strip(WINDOWS_USER_HOME.source)) throw new Error(`R10 的 Windows 家目錄字面與 check-provider-neutral-ssot-residue.mjs 不一致:\n${literal('LITERAL_WINDOWS_USER_HOME')}\n${strip(WINDOWS_USER_HOME.source)}`)
+  if (!literal('LITERAL_POSIX_USER_HOME') || literal('LITERAL_POSIX_USER_HOME') !== `${strip(POSIX_USER_HOME.source)} 旗標 ${POSIX_USER_HOME.flags}`) throw new Error(`R10 的 POSIX 家目錄字面與 check-provider-neutral-ssot-residue.mjs 不一致:\n${literal('LITERAL_POSIX_USER_HOME')}\n${strip(POSIX_USER_HOME.source)}`)
+  if (!literal('LITERAL_WINDOWS_USER_HOME') || literal('LITERAL_WINDOWS_USER_HOME') !== `${strip(WINDOWS_USER_HOME.source)} 旗標 ${WINDOWS_USER_HOME.flags}`) throw new Error(`R10 的 Windows 家目錄字面與 check-provider-neutral-ssot-residue.mjs 不一致:\n${literal('LITERAL_WINDOWS_USER_HOME')}\n${strip(WINDOWS_USER_HOME.source)}`)
 }
 
 // 一輪寫進四種違規(每跑一次全 repo 引用索引約數秒,合成一輪省 CI 時間),每一種都必須被指名

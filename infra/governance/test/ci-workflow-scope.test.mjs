@@ -1323,7 +1323,8 @@ function evaluateExpression(text, context) {
 }
 
 // BL-403:ci-instrument-rerun 只認 SELFTEST-STALE 這個字;字要真的出現在「突變錨點對不上」的那一行,判表才有意義(兩端同一個常數)
-const SELFTEST_STALE_PRODUCER = /(突變錨點命中|要改的片段|找不到 function)/u
+// 「突變 / 墊片 / 環境沒套上」= 原始碼字面對不上、每次必紅(同族);頁面上量到的「密度沒套上」「對照組沒套上」是執行期觀察,不在此族
+const SELFTEST_STALE_PRODUCER = /(突變錨點命中|要改的片段|找不到 function|(突變|墊片|環境)沒套上)/u
 test('SELFTEST-STALE:突變錨點對不上的每一個出處都帶這個標記(rerun 據此不重跑;家族全掃 + 共用 replaceOnce 實丟一次)', async () => {
   const { SELFTEST_STALE_MARKER } = await import('../../../scripts/lib/selftest-stale-marker.mjs')
   const { INSTRUMENT_FAIL_MARKER } = await import('../../../scripts/lib/browser-gate-markers.mjs')
@@ -1351,7 +1352,8 @@ test('SELFTEST-STALE:突變錨點對不上的每一個出處都帶這個標記(r
       if (!line.includes('SELFTEST_STALE_MARKER')) missing.push(`${file}:${i + 1}`)
     })
   }
-  assert.ok(producers.length >= 9, `只掃到 ${producers.length} 個出處(已知 ≥ 9:ds-source-harness ×1、六支本地 replaceOnce / replaceAll、escape-and-focus、action-bar)—— 量具壞了`)
+  assert.ok(producers.length >= 13, `只掃到 ${producers.length} 個出處(已知 ≥ 13:ds-source-harness ×3、六支本地 replaceOnce / replaceAll、escape-and-focus、action-bar、i18n 墊片、form-validation 突變)—— 量具壞了`)
+  assert.ok(!SELFTEST_STALE_PRODUCER.test('—— 密度沒套上') && !SELFTEST_STALE_PRODUCER.test('對照組沒套上:清單 z-index'), '執行期觀察(頁面讀到的密度 / z-index)不算這一族(對照)')
   assert.deepEqual(missing, [], `這些出處丟儀器失效卻沒帶 SELFTEST_STALE_MARKER(rerun 會白跑一次):\n${missing.join('\n')}`)
 })
 

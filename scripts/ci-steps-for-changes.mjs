@@ -54,6 +54,9 @@
  *                                                               最後印失敗數,有失敗 exit 1。--run 可以跟 --files / --base / --head 一起用,不跟 --json 一起用
  *                                                               --receipt(BL-385(2),要搭 --base):把結果寫成本機檢查收據(buildReceipt;形狀 = scripts/schemas/shared-drafts.schema.json
  *                                                               的 $defs/localChecks),原樣放進共用檔草稿的 localChecks —— merge-point --check-draft / --apply 缺收據或有紅就拒收
+ *                                                               本機範圍 = work-process.md「本機檢查」(BL-385(2) 括號;runnerUnits):瀏覽器步驟只跑理由屬 LOCAL_BROWSER_REASON 四種的
+ *                                                              (腳本 / import、ci.yml 這一行、job 環境、別名改到),axe(CI_JUDGED_JOBS)只由 CI 判;只在 CI 有的輸入
+ *                                                              (CI_ONLY 行、CI_ONLY_ENV、同 job 前一步的 tmp/ 產物、uses: 簽出的資料夾)也 SKIP。每個 SKIP 寫理由、進收據的 skippedSteps(沒驗 ≠ 過)
  * 印出來的「本機指令」照 CI 原文;帶 matrix 變數($SHARD 等)的行另外給一行不分片的跑法(本機一次跑完同一份判定)。
  */
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -664,7 +667,9 @@ export function ciSteps(doc, { keepPrep = false } = {}) {
       // workingDirectory / jobEnv / prep 給 --run 用:照 CI 的目錄與環境跑;prep = 這個 job 的準備步驟(本機要先做過)
       const workingDirectory = step['working-directory'] ?? job?.defaults?.run?.['working-directory'] ?? null
       const prep = [...new Set(jobSteps.flatMap((s) => commandLines(s.run).filter((l) => PREP.some((re) => re.test(l)))))]
-      steps.push({ job: jobKey, jobName: job.name ?? jobKey, matrix, if: step.if ?? null, step: step.name ?? '(沒有名字)', commands, buildsStorybook, browser, functions: shellFunctions(step.run), env: step.env ?? null, jobEnv: job?.env ?? null, workingDirectory, prep })
+      // 同一個 job 的 uses: 步驟簽出到的資料夾(actions/checkout with.path;例 verify-authority-candidate 的 trusted / candidate):只在 CI 有
+      const checkoutDirs = jobSteps.filter((s) => typeof s.uses === 'string' && typeof s.with?.path === 'string').map((s) => ({ dir: s.with.path.replace(/\/+$/, ''), by: `${s.name ?? s.uses}(${s.uses},path: ${s.with.path})` }))
+      steps.push({ job: jobKey, jobName: job.name ?? jobKey, matrix, if: step.if ?? null, step: step.name ?? '(沒有名字)', commands, buildsStorybook, browser, functions: shellFunctions(step.run), env: step.env ?? null, jobEnv: job?.env ?? null, workingDirectory, prep, checkoutDirs })
     }
   }
   return steps
@@ -1004,6 +1009,16 @@ export function localCommand(line) {
 /** env 裡的字面值(`${{ … }}` 的不帶) */
 export const literalEnv = (env) => Object.fromEntries(Object.entries(env ?? {}).filter(([, v]) => !/\$\{\{/.test(String(v))).map(([k, v]) => [k, String(v)]))
 
+/** 本機範圍(BL-385(2) 規格括號、work-process.md「本機檢查」:29):瀏覽器步驟只跑理由屬這四種的 —— 腳本本身或它 import 的、
+ *  ci.yml 這一行 / 這個 job 的執行環境改了、package.json 別名改了;只因「原始碼寫到的路徑 / 樣式」「對不出讀什麼」「掃整個 repo」
+ *  「共用設定」「產品建置輸入」列入的瀏覽器步驟本機不跑、由 CI 判(記成 SKIP 寫理由,照樣進收據的 skippedSteps,沒驗 ≠ 過)。 */
+export const LOCAL_BROWSER_REASON = /^(腳本本身或它 import 的 |ci\.yml 裡這一行指令是新的|ci\.yml 裡這個 job 的執行環境改了|package\.json 的別名改了)/
+/** 本機一律不跑、只由 CI 判的 job(work-process.md:34「axe 違規只由 CI 判(`verify-browser-a11y` 全掃、對照基線),本機不另跑 axe 檢查」) */
+export const CI_JUDGED_JOBS = Object.freeze({ 'verify-browser-a11y': 'work-process.md:34 axe 違規只由 CI 判,本機不另跑 axe 檢查' })
+
+/** env 值是只在 CI 有的東西(上游 job 結果 needs、runner.temp)→ 這一步本機沒有輸入(同 CI_ONLY 的 $RUNNER_TEMP 那一族) */
+export const CI_ONLY_ENV = /\$\{\{\s*(?:toJSON\(\s*needs\s*\)|needs\.|runner\.temp)/
+
 /** 步驟腳本寫到的 tmp/ 產物路徑(前一步產出、後一步讀的交接點) */
 const TMP_PATH = /(?:^|[\s"'=(])(tmp\/[A-Za-z0-9._-]+)/g
 const tmpPathsOf = (commands) => new Set(commands.flatMap((c) => [...c.matchAll(TMP_PATH)].map((m) => m[1])))
@@ -1018,9 +1033,19 @@ export function runnerUnits(picked) {
     const ciOnly = s.commands.filter((c) => CI_ONLY.test(c))
     const upstream = skippedOutputs.get(s.job) ?? new Map()
     const needs = [...tmpPathsOf(s.commands)].find((p) => upstream.has(p))
+    // uses: 步驟簽出的資料夾(trusted / candidate …)本機沒有:讀到它的步驟 SKIP(同 tmp/ 交接點那一族,M10 同族全修)
+    const checkout = (s.checkoutDirs ?? []).find(({ dir }) => s.commands.some((c) => new RegExp(`(?:^|[\\s"'=(])${dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:/|\\s|$)`).test(c)))
+    const ciEnv = Object.entries({ ...(s.jobEnv ?? {}), ...(s.env ?? {}) }).find(([, v]) => CI_ONLY_ENV.test(String(v)))
+    const ciJudged = CI_JUDGED_JOBS[s.job]
+    const outOfScope = s.browser && !(s.reasons ?? []).some((r) => LOCAL_BROWSER_REASON.test(r))
     const skip = ciOnly.length
       ? `含只在 CI 的行(${ciOnly[0]}${ciOnly.length > 1 ? ` 等 ${ciOnly.length} 行` : ''})`
-      : needs ? `讀 ${needs},它由同一個 job 只在 CI 跑的前一步「${upstream.get(needs)}」產出(本機沒跑)` : null
+      : needs ? `讀 ${needs},它由同一個 job 只在 CI 跑的前一步「${upstream.get(needs)}」產出(本機沒跑)`
+      : ciEnv ? `env ${ciEnv[0]} 是只在 CI 有的值(${ciEnv[1]})`
+      : checkout ? `讀 ${checkout.dir}/,它由同一個 job 的 uses: 步驟「${checkout.by}」簽出,只在 CI 有`
+      : ciJudged ? `只由 CI 判:${ciJudged}`
+      : outOfScope ? `瀏覽器步驟只因「${(s.reasons ?? []).map((r) => r.replace(/ —— .*$/, '')).slice(0, 2).join(';')}」列入;照 work-process.md:29 本機只跑腳本 / import / ci.yml 行 / 別名改到的,由 CI 判`
+      : null
     if (skip) {
       if (!skippedOutputs.has(s.job)) skippedOutputs.set(s.job, new Map())
       for (const p of tmpPathsOf(s.commands)) if (!skippedOutputs.get(s.job).has(p)) skippedOutputs.get(s.job).set(p, s.step)

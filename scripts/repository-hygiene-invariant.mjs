@@ -31,6 +31,7 @@
 //
 // 本機家目錄絕對路徑(R10,BL-412,0.1.0-beta.162;profile 有 developerHomePaths 時 = authority):
 //   保證: 每個追蹤 / 未忽略的文字檔(含 NUL 的當二進位略過)沒有「/Users/<帳號>/」「/home/<帳號>/」「C:\Users\<帳號>\」這類本機家目錄字面
+//         (前面只要不是路徑字元 —— 英數 . _ ~ / - —— 就算:行首、空白、引號、「」、中文緊貼、[ ]、<code> 都擋;前面接著路徑字元的是別的路徑的一段)
 //         (公開 repo:路徑裡有帳號名與雲端硬碟資料夾名 / 信箱);帳號名是政策檔 placeholderUsers 登記的佔位名(x / alice / example …)才放行;
 //         <…> / $HOME / ${HOME} / %USERPROFILE% 這類可攜寫法本來就不算。pendingRemovals 登記「等合回點套草稿才會清掉」的檔:
 //         到期或那個檔已經沒有家目錄字面(登記不再成立)都紅 —— 留下的每一筆都有讀者
@@ -51,8 +52,9 @@ const IA_DUE_SOON_DAYS = 30
 
 // 與 scripts/check-provider-neutral-ssot-residue.mjs 的 LITERAL_POSIX_USER_HOME / LITERAL_WINDOWS_USER_HOME 同一個字面,只多一個捕獲組(帳號名);
 // 那一支管出貨的正本指令面(連佔位名都不准),這裡管全 repo(佔位名照政策檔放行)。兩邊一致由配對測試逐字比對。
-export const POSIX_USER_HOME = /(?:^|[\s`"'(:=]|file:\/\/)\/(?:Users|home|mnt\/[A-Za-z]\/Users)\/(?!<|\$|\{|\\)([A-Za-z0-9._-]+)(?:\/|[\s`"'),:;]|$)/i
-export const WINDOWS_USER_HOME = /(?:^|[\s`"'(:=]|file:\/\/\/?)[A-Za-z]:(?:\\|\/)Users(?:\\|\/)(?!<|%|\$|\{|\\)([^\\/\s`"'):,;]+)(?:\\|\/|[\s`"'),:;]|$)/i
+// POSIX 那一段大小寫照實(/Users、/users、/home):不加 i —— 前導放寬後「↑↓/Home/End」這類按鍵寫法會被當成家目錄(0.1.0-beta.162 實測 9 處)
+export const POSIX_USER_HOME = /(?:^|[^A-Za-z0-9._~/-]|file:\/\/)\/(?:[Uu]sers|home|mnt\/[A-Za-z]\/[Uu]sers)\/(?!<|\$|\{|\\)([A-Za-z0-9._-]+)(?:\/|[\s`"'),:;]|$)/
+export const WINDOWS_USER_HOME = /(?:^|[^A-Za-z0-9._~/-]|file:\/\/\/?)[A-Za-z]:(?:\\|\/)Users(?:\\|\/)(?!<|%|\$|\{|\\)([^\\/\s`"'):,;]+)(?:\\|\/|[\s`"'),:;]|$)/i
 
 /**
  * R10 判定(純函式)。files = [{ rel, text }](只給文字檔);config = 政策檔 profile.developerHomePaths。
@@ -76,7 +78,7 @@ export function developerHomePathViolations({ files, config, now = new Date(), l
   const scan = (line) => {
     const names = []
     for (const re of [POSIX_USER_HOME, WINDOWS_USER_HOME]) {
-      for (const m of line.matchAll(new RegExp(re.source, 'gi'))) if (!placeholders.has(m[1].toLowerCase())) names.push(m[1])
+      for (const m of line.matchAll(new RegExp(re.source, `g${re.flags}`))) if (!placeholders.has(m[1].toLowerCase())) names.push(m[1])
     }
     return names
   }

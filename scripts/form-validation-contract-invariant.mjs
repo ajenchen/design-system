@@ -115,6 +115,7 @@ import {
   settleAfterInteraction,
   waitForFocusStable,
 } from './lib/launch-browser.mjs'
+import { SELFTEST_STALE_MARKER } from './lib/selftest-stale-marker.mjs'
 import {
   FOCUS_FRAMES,
   InstrumentError,
@@ -620,7 +621,7 @@ function makeMutate(hookOverride, mutant) {
     if (mutant && path === target) { applied = true; out = mutant.apply(out) }
     return out
   }
-  mutate.assertApplied = () => { if (mutant && !applied) throw new InstrumentError(`突變目標 ${mutant.file ?? HOOK_FILE} 沒被打包進 harness —— 突變沒套上`) }
+  mutate.assertApplied = () => { if (mutant && !applied) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變目標 ${mutant.file ?? HOOK_FILE} 沒被打包進 harness —— 突變沒套上`) }
   return mutate
 }
 async function bundle(mutate) {

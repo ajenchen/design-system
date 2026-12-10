@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:fcc5b8cfdf919b09eb26b60162c6cefb25643f693d2c1cdffbcfb52e39a21a15",
+      "hash": "sha256:a8cb36040fb9bc5666c2c5b4c042aae3bb623609ef6721ad54cad89f8ce4e5ee",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2729,12 +2729,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:23f187233cf29d619f1494cccd36fd18897da501e6bb1c039e5b77abd783da91",
+      "hash": "sha256:5e896cada7aebfb89163a8bdf69b76e369975d11fe43c602bd9d7bbaf76ebe46",
       "id": "provider-neutral-residue-guard",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/check-provider-neutral-ssot-residue.mjs",
-      "size": 25083,
+      "size": 25102,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 958,
-      "hash": "sha256:45023d28d98924d0622fd16e3341b762cf50d0b4f3e3620fccf275b7ffc91787",
+      "hash": "sha256:48c2cba40aa524cf6f07b721374774796e01a0857b503be5da13fc7323aee829",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

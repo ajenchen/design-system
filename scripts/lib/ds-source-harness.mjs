@@ -211,7 +211,7 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
     if (mutateError) throw new InstrumentError(`${harnessName}:突變套用時出錯:${firstLine(mutateError)}`)
     throw new InstrumentError(`${harnessName}:harness 打包不起來:${error?.errors?.[0]?.text ?? firstLine(error)}`)
   }
-  if (depEnv && !envLoaded.length) throw new InstrumentError(`${harnessName}:依賴環境「${depEnv.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
+  if (depEnv && !envLoaded.length) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:依賴環境「${depEnv.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
   return result.outputFiles[0].text
 }
 
@@ -276,7 +276,7 @@ export function mutantFor(root, file, apply) {
     applied = true
     return apply(src)
   }
-  mutate.assertApplied = () => { if (!applied) throw new InstrumentError(`突變目標 ${file} 沒被打包進 harness —— 突變沒套上`) }
+  mutate.assertApplied = () => { if (!applied) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變目標 ${file} 沒被打包進 harness —— 突變沒套上`) }
   return mutate
 }
 

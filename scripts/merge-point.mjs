@@ -9,7 +9,8 @@
  *         (b) 這個 PR 的 merge commit 裡有衝突的檔,若整份等於某一邊(git show :2 / :3 整份取用)而把另一邊沒衝突、git 自動併進來的改動
  *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊;
  *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks 缺、fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;
- *         交件時 head 不是工作樹的 HEAD、合回時 head 還沒合進來 → 紅(manifest 的 localChecksWaiver 寫理由才略過,照印)
+ *         交件時 head 不是工作樹的 HEAD、合回時 head 還沒合進來 → 紅(manifest 的 localChecksWaiver 寫理由才略過,照印);
+ *         核對者那一半(reviewChecksProblems):manifest 沒寫 reviewChecks、引用實作者收據卻不是同一個 commit、自己的收據有紅 / 早於實作者收據 → 紅
  *   紅: --selftest 對真實正本與合成草稿、臨時 git repo 逐一造出 b162 合回點實際踩到的形狀(askUser: false、帳本寫未結的編號、
  *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
@@ -26,6 +27,10 @@
 //       合回點:manifest = { version, drafts: [{ pkg, path, pending?, localChecksWaiver? }] }(path 相對 manifest 所在資料夾;pending = "<理由>" 只印待補;
 //       localChecksWaiver = "<理由>" 這一份不驗本機檢查收據(協調者自己的草稿、BL-385 之前派工的包),照印出來)。
 //       其餘每一份草稿的 localChecks 要 fails 0、exitCode 0、dirty false,head 已合進來(BL-385(2))。
+//       reviewChecks = 核對者的收據(BL-385(2)「核對者的報告必附」;reviewChecksProblems),兩種寫法:
+//         { "reviewedHead": "<核對者看的 commit>" } —— 同一個 commit 引用實作者收據、不重跑(work-process.md:17),reviewedHead 要等於草稿 localChecks.head;
+//         { "reviewedHead": "<sha>", "receipt": "<核對者自己跑的收據檔,相對 manifest>" } —— 收據同一套驗法、head = reviewedHead,且等於實作者收據的 head 或在它之後。
+//       localChecksWaiver 同時略過兩半。
 //       套進 governance/backlog/items.json、packages/design-system/ds-changes.json(releases["<version>"],只動最後一節)、
 //       governance/backlog/goal-coverage.json(佔號換正式號),再跑 scripts/backlog.mjs --generate。
 //       --message:合回 commit 的說明先對套用後的正本跑 backlog-reconcile 的 R1 / R2(BL-321(c)),紅了不寫檔。
@@ -370,6 +375,28 @@ function printResult(res, { out, err }) {
 // 收據由 scripts/ci-steps-for-changes.mjs --run --receipt 寫(buildReceipt);形狀 = shared-drafts.schema.json $defs/localChecks(applyDrafts 已驗)。
 export const RECEIPT_COMMAND = 'node scripts/ci-steps-for-changes.mjs --base=<包基底> --run --receipt=<檔>'
 /**
+ * 核對者那一半(BL-385(2)「實作者與核對者的報告必附」;work-process.md:17「同一個 commit 有紀錄的引用、不重跑」)。
+ * @param {object|undefined} rc  manifest 這一列的 reviewChecks
+ * @param {object|undefined} lc  實作者草稿的 localChecks
+ * @param {{ repo: string, baseDir: string }} opts
+ * @returns {string[]} 問題(空 = 收)
+ */
+export function reviewChecksProblems(rc, lc, { repo, baseDir }) {
+  if (rc == null) return ['manifest 這一列沒有 reviewChecks(核對者收據)—— 同一個 commit 引用實作者收據寫 { "reviewedHead": "<sha>" }(work-process.md:17);核對者自己有跑就再加 "receipt": "<收據檔>"']
+  if (typeof rc !== 'object' || Array.isArray(rc) || !/^[0-9a-f]{40}$/.test(rc.reviewedHead ?? '') || Object.keys(rc).some((k) => !['reviewedHead', 'receipt'].includes(k))) return ['reviewChecks 形狀不對(只有 reviewedHead(完整 SHA)與選填的 receipt)']
+  const short = (sha) => String(sha).slice(0, 8)
+  if (rc.receipt == null) {
+    return rc.reviewedHead === lc?.head ? [] : [`核對者看的是 ${short(rc.reviewedHead)},實作者收據跑在 ${short(lc?.head ?? '(沒有)')}:不是同一個 commit 不能引用(work-process.md:17)—— 核對者在那個 commit 跑收據,寫進 receipt`]
+  }
+  let own
+  try { own = JSON.parse(readFileSync(resolve(baseDir, String(rc.receipt)), 'utf8')) } catch (e) { return [`讀不到核對者收據 ${rc.receipt}:${e.message}`] }
+  const problems = localChecksProblems(own, { repo, mode: 'apply' }).map((p) => `核對者收據 ${rc.receipt}:${p}`)
+  if (own?.head !== rc.reviewedHead) problems.push(`核對者收據跑在 ${short(own?.head)},reviewedHead 寫 ${short(rc.reviewedHead)}—— 兩者要是同一個 commit`)
+  else if (lc?.head && !git(repo, ['merge-base', '--is-ancestor', lc.head, own.head]).ok) problems.push(`核對者收據跑在 ${short(own.head)},早於(或不在)實作者收據的 ${short(lc.head)} 之後 —— 在實作者最後一個 commit 或之後重跑`)
+  return problems
+}
+
+/**
  * @param {object|undefined} lc  草稿的 localChecks
  * @param {{ repo: string, mode: 'check-draft'|'apply' }} opts
  * @returns {string[]} 問題(空 = 收)
@@ -414,7 +441,7 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
   if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(manifest.version || '')) mProblems.push('manifest.version 不是版號')
   if (!Array.isArray(manifest.drafts)) mProblems.push('manifest.drafts 要是陣列')
   for (const [i, d] of (manifest.drafts ?? []).entries()) {
-    for (const k of Object.keys(d)) if (!['pkg', 'path', 'pending', 'localChecksWaiver'].includes(k)) mProblems.push(`manifest.drafts[${i}]:不認得的欄位「${k}」(只有 pkg、path、pending、localChecksWaiver)`)
+    for (const k of Object.keys(d)) if (!['pkg', 'path', 'pending', 'localChecksWaiver', 'reviewChecks'].includes(k)) mProblems.push(`manifest.drafts[${i}]:不認得的欄位「${k}」(只有 pkg、path、pending、localChecksWaiver、reviewChecks)`)
     if ('localChecksWaiver' in d && (typeof d.localChecksWaiver !== 'string' || d.localChecksWaiver.trim().length < 6)) mProblems.push(`manifest.drafts[${i}](${d.pkg}):localChecksWaiver 要寫理由(至少 6 個字)`)
     if (typeof d.pkg !== 'string' || !d.pkg) mProblems.push(`manifest.drafts[${i}]:沒有 pkg`)
     if (!d.pending && typeof d.path !== 'string') mProblems.push(`manifest.drafts[${i}](${d.pkg}):沒有 path`)
@@ -423,7 +450,7 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
   const baseDir = dirname(manifestPath)
   const drafts = []
   for (const d of manifest.drafts.filter((x) => !x.pending)) {
-    try { drafts.push({ pkg: d.pkg, raw: JSON.parse(readFileSync(resolve(baseDir, d.path), 'utf8')), waiver: d.localChecksWaiver ?? null }) } catch (e) { err(`  ✗ ${d.pkg}:讀不到草稿 ${d.path}:${e.message}`); return 2 }
+    try { drafts.push({ pkg: d.pkg, raw: JSON.parse(readFileSync(resolve(baseDir, d.path), 'utf8')), waiver: d.localChecksWaiver ?? null, review: d.reviewChecks }) } catch (e) { err(`  ✗ ${d.pkg}:讀不到草稿 ${d.path}:${e.message}`); return 2 }
   }
   const inputs = repoInputs(repo)
   const va = verifiedAt ? { sha: verifiedAt, ref: '--verified-at' } : defaultVerifiedAt(repo)
@@ -434,6 +461,7 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
   for (const d of drafts) {
     if (d.waiver) { out(`不驗本機檢查收據 ${d.pkg}:${d.waiver}`); continue }
     for (const p of localChecksProblems(d.raw.localChecks, { repo, mode: 'apply' })) res.problems.push(`${d.pkg} localChecks:${p}`)
+    for (const p of reviewChecksProblems(d.review, d.raw.localChecks, { repo, baseDir })) res.problems.push(`${d.pkg} reviewChecks:${p}`)
   }
   printResult(res, { out, err })
   if (!res.problems.length && messageFile) {
@@ -738,6 +766,17 @@ async function selftest() {
   // runApply 端到端(真正本、--dry-run):缺收據 → 1;manifest 寫 localChecksWaiver → 0 並照印
   const mdir = mkdtempSync(join(tmpdir(), 'merge-point-manifest-'))
   if (!mdir || !existsSync(mdir)) throw new Error('mktemp 失敗')
+  // 核對者那一半(reviewChecksProblems):同 commit 引用收、不同 commit 引用紅;自己的收據照同一套驗、不得早於實作者收據(兩面)
+  const rcp = (rc, lc = receipt()) => reviewChecksProblems(rc, lc, { repo: dir, baseDir: mdir })
+  const writeOwn = (name, r) => { writeFileSync(join(mdir, name), JSON.stringify(r)); return name }
+  expect(hasP(rcp(undefined), '沒有 reviewChecks'), '核對者:manifest 沒寫 reviewChecks → 紅,訊息給兩種寫法')
+  expect(rcp({ reviewedHead: mainHead }).length === 0, '核對者:同一個 commit 引用實作者收據(work-process.md:17)→ 收')
+  expect(hasP(rcp({ reviewedHead: prevHead }), '不是同一個 commit 不能引用'), '核對者:看的 commit ≠ 實作者收據的 head 卻只引用 → 紅')
+  expect(rcp({ reviewedHead: mainHead, receipt: writeOwn('rv-ok.json', receipt()) }).length === 0, '核對者:自己的收據(同 head、0 紅)→ 收')
+  expect(hasP(rcp({ reviewedHead: mainHead, receipt: writeOwn('rv-red.json', receipt({}, redRun)) }), 'fails=1'), '核對者:自己的收據有紅 → 紅,指名哪一步')
+  expect(hasP(rcp({ reviewedHead: prevHead, receipt: writeOwn('rv-old.json', receipt({ head: prevHead, base: prevHead })) }), '早於'), '核對者:自己的收據早於實作者收據 → 紅')
+  expect(hasP(rcp({ reviewedHead: mainHead, receipt: 'nope.json' }), '讀不到核對者收據'), '核對者:收據檔不存在 → 紅')
+  expect(hasP(rcp({ reviewedHead: mainHead, extra: 1 }), '形狀不對'), '核對者:不認得的欄位 → 紅')
   writeFileSync(join(mdir, 'syn.json'), JSON.stringify(good))
   const applyWith = async (entry) => {
     writeFileSync(join(mdir, 'm.json'), JSON.stringify({ version, drafts: [{ pkg: 'syn', path: 'syn.json', ...entry }] }))

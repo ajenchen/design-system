@@ -56,7 +56,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { argProblems, buildReceipt, CHANGE_DRIVEN, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
+import { argProblems, buildReceipt, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from './ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
@@ -191,6 +191,40 @@ check('runnerUnits:讀到只在 CI 那一步產物的後一步一起 skip,同 jo
   ])
   assert.deepEqual(chain.map((u) => Boolean(u.skip)), [true, true, false, false])
   assert.match(chain[1].skip, /讀 tmp\/ref-storybook,它由同一個 job 只在 CI 跑的前一步「建參考 Storybook」產出/)
+})
+// 本機範圍(BL-385(2) 括號、work-process.md:29 / :34):瀏覽器步驟只跑理由屬四種的;axe 只由 CI 判;非瀏覽器照跑(兩面)
+check('runnerUnits:瀏覽器步驟只因原始碼路徑列入 → SKIP 寫理由;腳本 / ci.yml 行 / job 環境 / 別名改到 → 照跑;非瀏覽器照跑', () => {
+  const b = (name, reasons, extra = {}) => step(name, ['node scripts/gate.mjs'], { job: 'browser-x', browser: true, reasons, ...extra })
+  const u = runnerUnits([
+    b('只因原始碼路徑', ['原始碼寫到的路徑 packages', '這一行有對不出它讀什麼的指令(x),無法精確對應 —— 保守列出']),
+    b('腳本改了', ['腳本本身或它 import 的 scripts/gate.mjs', '原始碼寫到的路徑 packages']),
+    b('ci.yml 這一行改了', ['ci.yml 裡這一行指令是新的 / 改了(或它用的 matrix 改了)']),
+    b('job 環境改了', ['ci.yml 裡這個 job 的執行環境改了(env / runs-on / container / services)']),
+    b('別名改了', ['package.json 的別名改了:test:x']),
+    b('產品建置輸入', ['瀏覽器 job 的閘掃建置出來的 story / 原始碼;改到 3 個產品原始碼 / 建置設定檔(例 packages/a.tsx)']),
+    step('非瀏覽器只因原始碼路徑', ['true'], { reasons: ['原始碼寫到的路徑 packages'] }),
+  ])
+  assert.deepEqual(u.map((x) => Boolean(x.skip)), [true, false, false, false, false, true, false])
+  assert.match(u[0].skip, /瀏覽器步驟只因「原始碼寫到的路徑 packages;這一行有對不出它讀什麼的指令\(x\),無法精確對應」列入;照 work-process\.md:29/)
+  assert.ok(Object.keys(CI_JUDGED_JOBS).every((j) => steps.some((s) => s.job === j)), '量具拿得到資料:CI_JUDGED_JOBS 的 job 真的在 ci.yml')
+  const axe = runnerUnits([step('axe 全 story', ['node scripts/a11y.mjs'], { job: 'verify-browser-a11y', browser: true, reasons: ['腳本本身或它 import 的 scripts/a11y.mjs'] })])[0]
+  assert.match(axe.skip, /^只由 CI 判:work-process\.md:34/, 'axe 連腳本改了也只由 CI 判')
+})
+// uses: 步驟簽出的資料夾(trusted / candidate)本機沒有 —— 讀它的步驟 SKIP;同 job 不讀它的照跑;真 ci.yml 解析得出來(兩面 + 量具)
+check('runnerUnits:讀 uses: 簽出資料夾的步驟 SKIP,不讀的照跑;env 是 needs / runner.temp 的步驟 SKIP', () => {
+  const co = [{ dir: 'trusted', by: 'Checkout protected base(actions/checkout@x,path: trusted)' }]
+  const u = runnerUnits([
+    step('讀 trusted', ['node trusted/scripts/install.mjs --candidate candidate'], { checkoutDirs: co }),
+    step('不讀 trusted', ['node scripts/trustedness.mjs --mode=trusted-ish'], { checkoutDirs: co }),
+    step('fan-in', ['node scripts/x.mjs --fan-in'], { env: { CI_NEEDS: '${{ toJSON(needs) }}' } }),
+    step('runner.temp', ['npm run setup'], { env: { NPM_CONFIG_USERCONFIG: '${{ runner.temp }}/npmrc' } }),
+    step('matrix 值照跑', ['true'], { env: { SHARD: '${{ matrix.shard }}' } }),
+  ])
+  assert.deepEqual(u.map((x) => Boolean(x.skip)), [true, false, true, true, false])
+  assert.match(u[0].skip, /讀 trusted\/,它由同一個 job 的 uses: 步驟「Checkout protected base/)
+  assert.match(u[2].skip, /env CI_NEEDS 是只在 CI 有的值/)
+  const real = steps.filter((s) => s.job === 'verify-authority-candidate')
+  assert.ok(real.length && real.every((s) => ['trusted', 'candidate'].every((d) => s.checkoutDirs.some((c) => c.dir === d))), '真 ci.yml:verify-authority-candidate 每一步都帶 trusted / candidate 兩個簽出資料夾')
 })
 check('runnerUnits:matrix 那一段照 localCommand 拿掉', () => {
   const u = runnerUnits([step('分片', ['node scripts/layout-body-edges-invariant.mjs --shard="$SHARD"'])])[0]
