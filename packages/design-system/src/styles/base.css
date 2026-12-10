@@ -194,8 +194,14 @@
  * 列尾 / 表頭用上面的 `hover-reveal-expanded`(截斷讓位);格的寬是欄寬,讓位 = 換行的格重新換行、整列長高(BL-251 的 bug 本身)。
  * 出現條件只寫在這裡(格 = `group/cell`):那一格滑過 / 格裡有鍵盤焦點(定義同 item-anatomy.tsx SUFFIX_HOVER_REVEAL_BY_GROUP)/ 裡面的選單開著
  *(同 REVEAL_WHILE_POPUP_OPEN 的選擇器)。改出現條件要兩邊一起改;下面 `hover-reveal-overlay-content` 是同一組條件。
- * 兩態之間不做過渡(`tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。 */
+ * 兩態之間不做過渡(`tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。
+ * `position: relative`(2026-12-10,0.1.0-beta.162):鈕在字的上層,畫出來與滑鼠命中都是。前一格內容出現時掛遮罩(下面那段),遮罩讓它自成一層,
+ * 跟定位過的元素排在同一層、畫在沒定位的東西之上(CSS 2.1 附錄 E;滑鼠命中照同一個順序)—— 鈕沒定位就被字蓋住:
+ * 0.1.0-beta.160–161 自訂格的鈕中心最上層是字,沒有手指游標、沒有滑過底色、按了按到字(user 2026-12-10「滑過才出現的按鈕的範例的按鈕是連cursor 都沒出現」)。
+ * 鈕定位後跟那一層同層,在樹的順序上排在內容後面 → 畫在上面、點得到;不設 z-index(不另開一層,不越過表格自己的框線與浮層)。
+ * LinkInput 鉛筆外殼原本就自己加了 `relative`(鉛筆要畫在連結延伸區上面),所以網址格 / 標題格當時沒壞。閘 scripts/hover-reveal-no-reserve-invariant.mjs P 項。 */
 @utility hover-reveal-overlay {
+  position: relative;
   :where(.group\/cell):hover &,
   :where(.group\/cell):has(:focus-visible:not([data-pointer-focus])) &,
   &:has([aria-haspopup][aria-expanded="true"]) {
@@ -216,6 +222,7 @@
  * `mask-clip: no-clip`:Chromium 把滑鼠命中也裁在遮罩的盒子裡(預設 border-box),連結的延伸區(`data-link-stretch` 的 ::before,蓋滿整格)
  * 在盒子外的那一段就滑不到、點不到 —— 滑進格子上下空白處時連結不變色、點了不開(2026-12-06 實測;閘 scripts/data-table-link-cell-invariant.mjs L13 g)。
  * no-clip 只拿掉這一層裁切;盒子外沒有遮罩圖層,畫出來的樣子不變(延伸區本身透明)。
+ * 遮罩讓這一格自成一層、蓋在沒定位的東西上面 —— 後面的鈕所以要定位(上面 `hover-reveal-overlay` 的 `position: relative`)。
  * 鈕的寬:一顆 = `--field-height-xs`(格內鈕 = Button text xs iconOnly,inline-action.spec.md),兩顆再加鈕間 gap-2;格內最多兩顆(第三顆起收進「⋯」選單)。
  * 主體以 class 開頭(瀏覽器照 class 分桶,同上方 `disabled` 變體的說明),不寫成只有 `:has()` 的選擇器。 */
 @utility hover-reveal-overlay-content {

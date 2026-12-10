@@ -21,13 +21,18 @@
 //       鈕貼著內容右緣、蓋在內容上、對第一行;把鈕藏起來截圖:鈕底下第一行那一條沒有字(淡出到透明),
 //       同一塊拿掉遮罩再截一次必須有字(儀器看得到被蓋的字;mustCover 的表面一定要有),第二行以後拿不拿掉遮罩一樣(只淡出第一行)
 //     K 鍵盤:Tab 到格裡的鈕 → 是鍵盤焦點、鈕出現、內容右緣 / 高度不變
+//     P 指標(2026-12-10,0.1.0-beta.162 hoverhit):真滑鼠滑過那一格、移到每顆鈕的中心 → `elementFromPoint` 是那顆鈕(或它裡面的元素)、
+//       computed cursor = pointer;再真按第一顆 → click 落在鈕上,有紀錄的範例(clickLog)紀錄要寫入。
+//       錨:user 2026-12-10「滑過才出現的按鈕的範例的按鈕是連cursor 都沒出現」—— 0.1.0-beta.160 起被蓋住那一格的遮罩讓字自成一層,
+//       畫在沒定位的鈕上面,命中照繪製順序 → 鈕中心最上層是字(游標 auto、沒有滑過底色、按了沒寫紀錄)。H 只量版面,看不到這件事。
+//       M32 對照:修前建置(94439a2f)跑本閘,自訂格兩顆都紅、指名「在側邊預覽…」「複製…的連結」;LinkInput 鉛筆當時已因外殼自己的 `relative` 綠。
 //   中文字型(BL-276,2026-12-06):mustCover 的表面要量得到「鈕底下被蓋的字」,靠的是範例標題用真的中文字型排(每字約 1em)。
 //     PR #187 CI 紅(run 47604498908:單行標題格、自訂格兩顆「拿掉遮罩也 0% 是字」)當時 runner 沒有中文字型,中文每字約 8px,
 //     標題伸不到鈕底下;那時這支閘自己往第一行插字補滿,並加 `--simulate-ci-glyphs` 在本機重現。現在 CI 裝了寫死版本的中文字型
 //     (scripts/ci-install-cjk-font.mjs),插字、它的儀器自檢與 --simulate-ci-glyphs 都拿掉,改成量之前呼叫共用的 probeCjkFont
 //     (scripts/lib/cjk-font-probe.mjs)確認前提;前提不成立 = 儀器失效。字伸不到鈕底下仍由判定「拿掉遮罩後鈕底下也只有 0% 是字(儀器)」擋。
 // 判定是純函式 judge;`--selftest` 跑判定表(只切透明度 / 只藏不讓 / 壓字 / 鍵盤走不到 / 格內擠字 / 重新換行 / 沒遮罩 / 不在第一行 /
-// 超過兩顆 / 少一個表面,各必紅)+ 淡出寬與列 gap 的兩處寫法一致(base.css ↔ horizontal-overflow.tsx FADE_WIDTH / item-anatomy.tsx ROW_GAP)。
+// 超過兩顆 / 鈕中心最上層是字 / 游標不是手指 / 點了沒落在鈕上 / 點了紀錄沒寫入 / 少一個表面,各必紅)+ 淡出寬與列 gap 的兩處寫法一致(base.css ↔ horizontal-overflow.tsx FADE_WIDTH / item-anatomy.tsx ROW_GAP)。
 // 對照組(同一份建置,在頁面上注入 CSS):
 //   `--control`:收起態改回「只切透明度」(寬照樣佔著)→ 每個表面的 C 都必紅。
 //   `--control-squeeze`:格內出現時改回「截斷讓位」(寬回到內容寬)→ 每個格內表面的 H 都必紅(內容變窄;換行格另有列長高)。
@@ -38,7 +43,8 @@
 // @gate-contract
 //   保證: 側欄列尾 ⋯ / +(含 SidebarMenuAction showOnHover)、樹狀列尾動作、選單項列尾(AI 對話列改名 / 刪除)、DataTable 表頭 ⌄
 //         沒出現時不佔位(內容用滿整列),出現時內容截斷讓位;格內滑過才出現的鈕(網址格、標題格、換行標題格的鉛筆,自訂格兩顆)
-//         沒出現時不佔位,出現時浮在字上 —— 不擠字、不重新換行、列高不變、鈕底下的字淡出、最多兩顆;鍵盤走得到而且走到就出現。
+//         沒出現時不佔位,出現時浮在字上 —— 不擠字、不重新換行、列高不變、鈕底下的字淡出、最多兩顆;鍵盤走得到而且走到就出現;
+//         格內的鈕出現後在字的上層:每顆鈕中心最上層是鈕、游標是手指,真滑鼠點得到(範例紀錄寫得進去)。
 //   紅: --selftest 判定表各形狀必紅、兩處寫法不一致必紅;--control / --control-squeeze / --control-mask 在真建置上注入 CSS,
 //       對應的每個表面必紅(證明量得到佔位、擠字、沒遮罩);meta-test scripts/test-hover-reveal-no-reserve-invariant.mjs 跑 --selftest 與現況兩面。
 //   綠: 修後建置必綠;先等 story 裡的後綴本身(openStory waitFor),量 computed 寬 / opacity 與 getBoundingClientRect、截圖比像素
@@ -105,12 +111,25 @@ function judgeOverlay(r, bad) {
       if (ink.below != null && !(ink.below <= INK_GONE)) bad.push(`${r.name} H 滑過:第二行鈕的下方拿不拿掉遮罩差 ${(ink.below * 100).toFixed(1)}%(只該淡出第一行)`)
     }
   }
+  judgePointer(r, bad)
   if (!K.inSuffix) bad.push(`${r.name} K 鍵盤:走完路線焦點不在格裡的鈕上(在 ${K.who})`)
   else {
     if (!K.keyboard) bad.push(`${r.name} K 鍵盤:焦點在鈕上但不是鍵盤焦點(${K.who})`)
     if (K.op !== '1') bad.push(`${r.name} K 鍵盤:焦點在鈕上、鈕 opacity ${K.op}(應出現)`)
     else if (!same(K.cR, C.cR) || !same(K.cH, C.cH)) bad.push(`${r.name} K 鍵盤:內容右緣 ${C.cR.toFixed(1)} → ${K.cR.toFixed(1)}、高 ${C.cH.toFixed(1)} → ${K.cH.toFixed(1)}(鍵盤出現時也擠字 / 重新換行)`)
   }
+}
+
+/** 格內 P(真滑鼠):每顆鈕中心最上層是那顆鈕、游標是手指;真按第一顆落在鈕上,有紀錄的範例紀錄寫入 */
+function judgePointer(r, bad) {
+  const { P } = r
+  if (!P || !P.buttons?.length) { bad.push(`${r.name} P 指標:沒量到鈕(儀器)`); return }
+  for (const b of P.buttons) {
+    if (!b.hitSelf) bad.push(`${r.name} P 指標:鈕「${b.label}」中心點最上層是 ${b.hit}(游標 ${b.cursor}),不是這顆鈕 —— 滑鼠碰不到、點不到`)
+    else if (b.cursor !== 'pointer') bad.push(`${r.name} P 指標:鈕「${b.label}」中心點游標 ${b.cursor} ≠ pointer`)
+  }
+  if (!P.clicked) bad.push(`${r.name} P 指標:真滑鼠按鈕「${P.clickLabel}」,click 落在 ${P.clickTarget}(不是鈕)`)
+  if (P.logged === false) bad.push(`${r.name} P 指標:按了鈕「${P.clickLabel}」範例紀錄沒寫入(紀錄:${P.log})`)
 }
 
 /**
@@ -155,7 +174,8 @@ const SURFACES = [
   { name: '格內鉛筆(標題格,單行截斷)', layout: 'overlay', mustCover: true, id: 'design-system-components-datatable-展示--title-start-content-probe', suffix: '[data-cell-id="SHOP-311:title"] [data-hover-reveal]', keyStart: '[data-link-stretch]', keys: ['Tab'] },
   { name: '格內鉛筆(標題格,換行)', layout: 'overlay', mustCover: true, wrapped: true, id: 'design-system-components-datatable-展示--title-start-content-probe', suffix: '[data-cell-id="SHOP-311:titleWrap"] [data-hover-reveal]', keyStart: '[data-link-stretch]', keys: ['Tab'] },
   // 自訂格:格裡只有這兩顆鈕可聚焦,鍵盤從下一列同一格的第一顆往回 Shift+Tab 進來(落在這一格的第二顆)
-  { name: '格內兩顆鈕(自訂格,換行)', layout: 'overlay', mustCover: true, wrapped: true, id: 'design-system-components-datatable-展示--cell-hover-actions', suffix: '[data-cell-id="DOC-1:title"] [data-hover-reveal]', keyStart: 'doc:[data-cell-id="DOC-2:title"] button', keys: ['Shift+Tab'] },
+  // clickLog:範例把按過的鈕寫進 <output>;P 真按第一顆(「在側邊預覽」)後紀錄要出現 expect
+  { name: '格內兩顆鈕(自訂格,換行)', layout: 'overlay', mustCover: true, wrapped: true, id: 'design-system-components-datatable-展示--cell-hover-actions', suffix: '[data-cell-id="DOC-1:title"] [data-hover-reveal]', keyStart: 'doc:[data-cell-id="DOC-2:title"] button', keys: ['Shift+Tab'], clickLog: { sel: 'output', expect: '預覽 DOC-1' } },
   { name: '表頭 ⌄ 欄位選單', id: 'design-system-components-datatable-展示--inline-edit', suffix: '[role="columnheader"] [data-col-menu]', keyStart: '[role="button"]', keys: ['Tab'] },
 ]
 const NAMES = SURFACES.map((s) => s.name)
@@ -174,6 +194,7 @@ const OROW = (name, o = {}, flags = {}) => ({
   H: { op: '1', n: 1, cL: 100, cR: 300, cW: 200, cT: 30, cH: 40, rowH: 61, lh: 20, bL: 276, bR: 300, bT: 28, bB: 52, ...o.H },
   K: { inSuffix: true, keyboard: true, who: 'button', op: '1', cR: 300, cW: 200, cH: 40, ...o.K },
   ink: { under: 0, underNoMask: 0.12, below: 0, ...o.ink },
+  P: { buttons: [{ label: '鈕', hitSelf: true, hit: 'svg', cursor: 'pointer' }], clicked: true, clickLabel: '鈕', clickTarget: 'svg', log: null, logged: null, ...o.P },
 })
 const isOverlay = (n) => SURFACES.find((s) => s.name === n)?.layout === 'overlay'
 const flagsOf = (n) => { const s = SURFACES.find((x) => x.name === n); return { mustCover: s?.mustCover === true } }
@@ -208,6 +229,12 @@ const TABLE = [
   ['格內:鍵盤出現時擠字', swapO(1, { K: { cR: 270 } }), false],
   ['格內:鍵盤走到了但鈕沒出現', swapO(2, { K: { op: '0' } }), false],
   ['格內:不是 mustCover、伸不到鈕底下(字短)→ 不判淡出', swapO(0, { ink: { underNoMask: 0, under: 0 } }), true],
+  // 0.1.0-beta.160–161 自訂格的樣子(user 2026-12-10):版面全對,鈕中心最上層卻是前面那段字
+  ['格內:鈕中心點最上層是前面那段字(滑鼠碰不到鈕)', swapO(3, { P: { buttons: [{ label: '在側邊預覽', hitSelf: false, hit: 'span.hover-reveal-overlay-content', cursor: 'auto' }, { label: '複製連結', hitSelf: true, hit: 'svg', cursor: 'pointer' }] } }), false],
+  ['格內:鈕中心是鈕、游標卻不是手指', swapO(0, { P: { buttons: [{ label: '編輯連結', hitSelf: true, hit: 'svg', cursor: 'auto' }] } }), false],
+  ['格內:真滑鼠按了,click 沒落在鈕上', swapO(1, { P: { clicked: false, clickTarget: 'span.hover-reveal-overlay-content' } }), false],
+  ['格內:按了鈕範例紀錄沒寫入', swapO(3, { P: { log: '還沒有按過鈕', logged: false } }), false],
+  ['格內:沒量到鈕(P 空)', swapO(2, { P: { buttons: [] } }), false],
 ]
 function selftest() {
   let f = 0
@@ -278,6 +305,8 @@ window.__hrGeom = (s) => {
   const r = s.getBoundingClientRect(); const c = content.getBoundingClientRect()
   return { sW: r.width, sL: r.left, sR: r.right, op: getComputedStyle(s).opacity, cR: c.right }
 }
+window.__hrDescribe = (el) => el ? el.tagName.toLowerCase() + [...(el.classList ?? [])].filter((c) => /hover-reveal/.test(c)).map((c) => '.' + c).join('') : 'null'
+window.__hrButtons = (s) => [...s.children].filter((k) => getComputedStyle(k).display !== 'none')
 window.__hrOverlay = (s) => {
   const content = s.previousElementSibling
   if (!content) return { error: '格內的鈕前面找不到內容(previousElementSibling)' }
@@ -334,6 +363,45 @@ async function overlayInk(H, wrapped) {
   await frames()
   const bg = modeColor(masked.under)
   return { under: inkRatio(masked.under, bg), underNoMask: inkRatio(open.under, bg), below: below ? diffRatio(masked.below, open.below) : null }
+}
+
+/**
+ * 格內 P(真滑鼠):滑過那一格的左側 → 移到每顆鈕的中心,量最上層的元素(elementFromPoint)與它的游標;
+ * 再真按第一顆:document 捕獲階段記 click 落在哪,有 clickLog 的範例比對紀錄前後。這是最後一步(按鉛筆會進編輯態),下一個表面重開 story。
+ */
+async function pointerProbe(sf) {
+  await pg.evaluate(() => document.activeElement?.blur?.())
+  await away()
+  const pt = await pg.evaluate(() => { const b = window.__hrRowOf(document.querySelector('[data-hr-target]')).getBoundingClientRect(); return { x: b.left + 6, y: b.top + Math.min(b.height / 2, 10) } })
+  await pg.mouse.move(pt.x, pt.y)
+  await frames()
+  const centers = await pg.evaluate(() => window.__hrButtons(document.querySelector('[data-hr-target]')).map((k) => { const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }))
+  const buttons = []
+  for (const [i, c] of centers.entries()) {
+    await pg.mouse.move(c.x, c.y)
+    await frames()
+    buttons.push(await pg.evaluate(({ i, x, y }) => {
+      const btn = window.__hrButtons(document.querySelector('[data-hr-target]'))[i]
+      const hit = document.elementFromPoint(x, y)
+      return { label: btn.getAttribute('aria-label') ?? btn.tagName.toLowerCase(), hitSelf: !!hit && btn.contains(hit), hit: window.__hrDescribe(hit), cursor: hit ? getComputedStyle(hit).cursor : 'none' }
+    }, { i, ...c }))
+  }
+  if (!centers.length) return { buttons, clicked: false, clickLabel: '(沒有鈕)', clickTarget: 'none', log: null, logged: null }
+  const readLog = () => (sf.clickLog ? pg.evaluate((sel) => document.querySelector(sel)?.textContent ?? null, sf.clickLog.sel) : null)
+  const logBefore = await readLog()
+  await pg.evaluate(() => {
+    const btn = window.__hrButtons(document.querySelector('[data-hr-target]'))[0]
+    window.__hrClick = null
+    document.addEventListener('click', (e) => { window.__hrClick = { inBtn: btn.contains(e.target), target: window.__hrDescribe(e.target) } }, { capture: true, once: true })
+  })
+  await pg.mouse.move(centers[0].x, centers[0].y)
+  await frames()
+  await pg.mouse.click(centers[0].x, centers[0].y)
+  await frames()
+  const click = await pg.evaluate(() => window.__hrClick)
+  const log = await readLog()
+  return { buttons, clicked: click?.inBtn === true, clickLabel: buttons[0].label, clickTarget: click?.target ?? '沒有 click 事件',
+    log, logged: sf.clickLog ? log !== logBefore && log?.includes(sf.clickLog.expect) === true : null }
 }
 
 const rows = []
@@ -393,7 +461,9 @@ try {
       return { inSuffix: true, who, keyboard: a.matches(':focus-visible') && !a.hasAttribute('data-pointer-focus'), ...window[f](s) }
     }, geomFn(sf))
     for (const [k, v] of [['C', C], ['H', H], ['K', K]]) if (v.error) instrument.push(`${sf.name} ${k}:${v.error}`)
-    rows.push({ name: sf.name, layout: sf.layout, mustCover: sf.mustCover === true, C, H, K, ink })
+    // P:真滑鼠碰鈕、按鈕(只量格內;最後一步)
+    const P = sf.layout === 'overlay' ? await pointerProbe(sf) : null
+    rows.push({ name: sf.name, layout: sf.layout, mustCover: sf.mustCover === true, C, H, K, ink, P })
   }
 } catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
@@ -420,5 +490,5 @@ const OVERLAY_NAMES = SURFACES.filter((s) => s.layout === 'overlay').map((s) => 
 if (CONTROL) controlVerdict('改回只切透明度', NAMES, ['C 收起'], '佔位')
 if (CONTROL_SQUEEZE) controlVerdict('格內改回截斷讓位', OVERLAY_NAMES, ['H 滑過:內容寬', 'H 滑過:列高'], '擠字')
 if (CONTROL_MASK) controlVerdict('格內拿掉遮罩', SURFACES.filter((s) => s.layout === 'overlay' && s.mustCover).map((s) => s.name), ['H 滑過:鈕底下還有'], '沒淡出的字')
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${NAMES.length} 個表面:沒出現不佔位;列尾 / 表頭出現時讓位、格內出現時浮在字上且被蓋的字淡出;鍵盤走得到而且出現)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${NAMES.length} 個表面:沒出現不佔位;列尾 / 表頭出現時讓位、格內出現時浮在字上且被蓋的字淡出、鈕在字的上層點得到;鍵盤走得到而且出現)`)
 process.exit(bad.length ? 1 : 0)

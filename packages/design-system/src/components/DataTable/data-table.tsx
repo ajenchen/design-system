@@ -300,7 +300,7 @@ export interface DataTableProps<TData>
   size?: TableSize
   /**
    * 標準列高(px,標準密度下的值):一行內容的列有多高 —— 內距 =(標準列高 − 一行字高)÷ 2 − 框寬、第一行中線 = 列頂 + 標準列高 ÷ 2,
-   * 表頭、虛擬捲動估計值一起跟著它算。不寫 = `size` 那一檔(`--table-row-{size}`)。列高只有一種算法:取大者(標準列高, 內容 + 內距)——
+   * 虛擬捲動估計值一起跟著它算。**表頭不跟**:表頭高 = `size` × 密度那一檔(2026-12-10;想讓整張表含表頭變矮用 `size="sm"`)。不寫 = `size` 那一檔(`--table-row-{size}`)。列高只有一種算法:取大者(標準列高, 內容 + 內距)——
    * 內容比一行高的列(`meta.wrap` 欄、自訂格、錯誤訊息)照樣往下長,不截斷。寬鬆密度 +8(同三檔);小於該密度下最矮的一檔
    *(`--table-row-sm`,標準 32 / 寬鬆 40)會夾到它並在開發時警告。規則住 data-table.spec.md「四、行高模式」。
    * 0.1.0-beta.160 前另有 `rowHeight="hug"`(跟內容長)與不寫(固定、超出截斷)兩種模式,已合成這一種、參數移除(帳本 `DataTableProps.rowHeight`)。
@@ -717,7 +717,7 @@ const FIRST_LINE_BOX_MIDDLE = 'self-center min-h-[var(--table-first-line)] items
 const FIRST_LINE_SLOT = 'flex items-center h-[var(--table-first-line)]'
 
 // ── 標準列高 x(2026-12-01 BL-159;data-table.spec.md「四、行高模式」標準列高)──
-// 一行內容的列有多高;內距、第一行中線(列頂 + x ÷ 2)、固定列高、表頭、虛擬捲動估計值都由它推。
+// 一行內容的列有多高;內距、第一行中線(列頂 + x ÷ 2)、固定列高、虛擬捲動估計值都由它推。表頭不跟(2026-12-10,下方 headerRowHeight)。
 // 不傳 `standardRowHeight` = 該 size 的 `--table-row-{size}`(size × 密度那一檔,畫面與 2026-12-01 前相同);
 // 傳 px 數字 = 標準密度下的值:寬鬆密度跟三檔同一條規則 +8(data-table.css「大密度:三檔統一 +0.5rem」—— 差值 = 當下的
 // `--table-row-sm` 減掉標準密度的 sm 2rem),下限 = 該密度下最矮的一檔 `--table-row-sm`(傳更小 → 夾到下限、開發時警告)。
@@ -4040,6 +4040,15 @@ function DataTableInner<TData>(
     md: 'h-[var(--table-standard-row,var(--table-row-md))]',
     lg: 'h-[var(--table-standard-row,var(--table-row-lg))]',
   }[size] ?? 'h-[var(--table-standard-row,var(--table-row-md))]'
+  // 表頭列的高 = 尺寸 × 密度那一檔 `--table-row-{size}`,不讀 `--table-standard-row`(2026-12-10,0.1.0-beta.162;data-table.spec.md「四、行高模式」
+  // 表頭那一句)。user 2026-12-10 「自動行高*自訂標準列高:影片素材庫那個範例,我看起來之後,我覺得 table header 的 padding似乎不用跟著 table body row走,否則變得好高,你看怎樣比較好」。
+  // 三區(左凍結 / 中 / 右)的表頭列都用這一個值 → 等高;表頭格的上下內距同樣回到該檔(data-table.css「表頭格的上下內距」)。
+  // 資料列、拖曳影子、虛擬捲動估計值、產品自組的「+ 新增」列(dataTableStandardRowHeight)照舊跟 x。
+  const headerRowHeight = {
+    sm: 'h-[var(--table-row-sm)]',
+    md: 'h-[var(--table-row-md)]',
+    lg: 'h-[var(--table-row-lg)]',
+  }[size] ?? 'h-[var(--table-row-md)]'
 
   // ── Cross-region row hover (2026-04-22 D3 perf audit):event delegation 改 per-row closure
   // 舊:每 row 建 `{ onMouseEnter, onMouseLeave }` + 2 arrow functions → 100 row = 200 closures/render
@@ -5450,11 +5459,11 @@ function DataTableInner<TData>(
     // 對照:MUI X 的 `GridScrollbarFillerCell` 是 row 裡的一格,同樣只疊一次。
     // `pb-px`:分隔線改由 panel 的偽元素畫(不佔盒模型)之後,若 row 不留這 1px,內容盒會從 39
     // 變 40,`items-center` 的文字中心跟著下移 0.5px —— body row 的線是含在自己 border-box 內的
-    // (39 內容 + 1 線),留 1px 才是同一個節奏。整列仍是 rowHeight(border-box)40,不影響對齊。
+    // (39 內容 + 1 線),留 1px 才是同一個節奏。整列仍是 headerRowHeight(border-box)40,不影響對齊。
     // (**註解不可寫成 `return (` 之後的 JSX 註解** —— `tsc -b` 會過但 esbuild 會炸,
     //  見失敗記憶索引「JSX 註解放在根元素前」。)
     return (
-      <RowTag role={rowRole} className={cn('flex items-center pb-px', rowHeight)}>
+      <RowTag role={rowRole} className={cn('flex items-center pb-px', headerRowHeight)}>
         {headers.map((h, i) => {
           // 缺陷 M(2026-09-04 / 2026-09-05 第二次修正):**表頭與列的欄間線必須用同一個判準**。
           // 2026-09-04 那版是兩個不同種類的判準:表頭看陣列索引 + rowActions 旗標,列看 CSS
@@ -5557,7 +5566,7 @@ function DataTableInner<TData>(
   // `headerEpochDeps` 由 scripts/data-table-row-cache-deps-invariant.mjs 機械對照 renderHeaderRowFresh 的外層變數。
   const headerEpochDeps: unknown[] = [
     rowRenderEpoch, enableColumnReorder, headerCheckedState, selectableVisibleIds, onColumnFilterTrigger, onColumnResize, toggleHeaderCheckbox,
-    enableColumnMenu,
+    enableColumnMenu, headerRowHeight,
   ]
   const headerRenderEpoch = useDepsEpoch(headerEpochDeps)
   const headerElCacheRef = React.useRef<Map<string, { deps: unknown[]; el: React.ReactElement }>>(new Map())
@@ -6125,7 +6134,7 @@ function DataTableInner<TData>(
       // 行為:**永遠 hug rows**,只在被約束時才 cap + body shrink + V scroll。
       // 簡單需求:有約束 → rows 沒超就 hug;超就 cap+scroll;RWD 同理。
       // 標準列高(BL-159):`--table-standard-row` 由 data-table.css `[data-table-size]` 在這個元素上宣告預設(= `--table-row-{size}`);
-      // 傳了 standardRowHeight 才用行內樣式蓋(內距、列高、表頭、估計值都讀它)。沒傳時行內樣式不變、畫面與改前相同
+      // 傳了 standardRowHeight 才用行內樣式蓋(資料列的內距、列高與估計值讀它;表頭不讀 —— headerRowHeight、data-table.css「表頭格的上下內距」)。沒傳時行內樣式不變、畫面與改前相同
       // (列的 class 改成讀這個變數,DOM 的 class 字串跟改前不同)。
       // 每張表各自宣告 → 表格格子裡的表格不繼承外層的值。
       style={isFillHeight || standardRowHeight != null

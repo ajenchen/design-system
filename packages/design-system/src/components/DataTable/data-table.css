@@ -112,6 +112,29 @@
   --table-cell-pb: calc(var(--table-cell-py) - 1px);
 }
 
+/* 表頭格的上下內距(2026-12-10,0.1.0-beta.162;規則 = data-table.spec.md「四、行高模式」表頭那一句):
+   表頭高 = 尺寸 × 密度那一檔,不跟標準列高 x。user 2026-12-10 「自動行高*自訂標準列高:影片素材庫那個範例,我看起來之後,我覺得 table header 的 padding似乎不用跟著 table body row走,否則變得好高,你看怎樣比較好」。
+   根元素上的 --table-cell-py / --table-cell-pb 已經代換成 x 的式子(自訂屬性在宣告的元素上代換,見上一段「計算」),
+   所以表頭這一區要用該檔 token 重新宣告一次;表頭格(cellPadding)與欄間線的內縮(.dtHeaderColDivider)都在這一區裡讀。
+   選擇器用子代(>):只管這張表自己的表頭 —— 格子裡的表格有自己的根元素與表頭,不吃外層的檔。
+   [role="columnheader"] 那一支 = 拖曳欄位時的影子:DragOverlay 外殼帶 data-table-size,影子是表頭格的複製品、直接掛在外殼下,
+   跟真的表頭格同一個內距(外殼在傳了 x 的表另帶 x,給列的影子用)。表頭列的高在 data-table.tsx headerRowHeight。 */
+[data-table-size="sm"] > :is(.dtHeaderRowGroup, [role="columnheader"]) {
+  --table-cell-py: calc((var(--table-row-sm) - 1lh) / 2 - var(--field-border-width));
+}
+
+[data-table-size="md"] > :is(.dtHeaderRowGroup, [role="columnheader"]) {
+  --table-cell-py: calc((var(--table-row-md) - 1lh) / 2 - var(--field-border-width));
+}
+
+[data-table-size="lg"] > :is(.dtHeaderRowGroup, [role="columnheader"]) {
+  --table-cell-py: calc((var(--table-row-lg) - 1lh) / 2 - var(--field-border-width));
+}
+
+[data-table-size] > :is(.dtHeaderRowGroup, [role="columnheader"]) {
+  --table-cell-pb: var(--table-cell-py);
+}
+
 /* 第一行盒的高(2026-11-28,BL-045;規則 = data-table.spec.md「四、行高模式」第一行規則):
    一行字 + 上下各一條框寬 = 編輯框的第一行 = 檢視載體(上下透明框)的高。上面的內距公式 + 這個盒 = 第一行中線落在「列頂 + 標準列高 ÷ 2」。
    註冊成長度(@property `<length>`):在每一格用那一格自己的字級算好 `1lh`,再以像素傳給格裡的後代 —— 沒註冊的話,

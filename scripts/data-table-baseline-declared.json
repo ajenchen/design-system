@@ -1900,6 +1900,16 @@
       "key": "edit|lg|hug|t_person",
       "change": "BL-374(9658f5d1)",
       "reason": "【BL-374】dptype 9658f5d1(合回 9323caf2 wip/dptype)字打在欄位裡的欄位打開時箭頭換成 Search(field-controls.spec.md:343,2026-12-09 user 選「打開時換成搜尋圖示（建議）」;PeoplePicker 單人也在其中):人員格點進編輯會打開人員選單,欄位後綴的 lucide-chevron-down(一個 path)換成 lucide-search(circle + path),之後的元素逐索引錯一格。實量(CI 48469919164 六片,合併基底 84eb821f 建置 → 0a4db65d 建置,同一台機器):元素 273 → 274、幾何 118、class 101、style 45(其中 4 條是 BL-388 選項列的 --item-row-min-h: 0px,已由寫法替換扣掉,本機重量剩 41)、像素 153,像素範圍只在後綴圖示那一格(例 sm 304,82–317,95);對齊後唯一的差異 = 圖示換掉,其餘計數是插入後逐索引錯位"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "0.1.0-beta.162 表頭不跟標準列高 + 範例不傳 standardRowHeight",
+      "reason": "【表頭不跟標準列高 + 範例不傳 standardRowHeight】同一則兩個改動(同一個 key 一個 PR 只能一筆生效,併成一筆):(1) 表頭列高改回 md 那一檔(data-table.tsx headerRowHeight、data-table.css「表頭格的上下內距」;data-table.spec.md「四、行高模式」);(2) 範例拿掉 standardRowHeight={56}(user 2026-12-10「我覺得自訂列高感覺不用有範例？…」),列照公式自然長 = 縮圖高 + md 內距。實量(94439a2f 建置 → 本 commit 建置,同一台機器,hdr 量具):表頭列 56 → 40、表頭格 54 → 38、表頭上下內距 16.5 → 8.5;資料列 87 → 71、內距 16.5 → 8.5。只做 (1) 時(87269d6a 建置)閘計 元素 276、幾何 166(表格高 438 → 422)、class 0(表頭列 class 由寫法替換對上)、style 0、像素 78129;兩項合計(本 commit 建置)閘計 元素 276、幾何 166(表格高 438 → 358)、class 0、style 1(表格根節點不再帶 --table-standard-row,因為範例不傳 standardRowHeight)、像素 99840"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "0.1.0-beta.162 表頭不跟標準列高 + 範例不傳 standardRowHeight",
+      "reason": "【表頭不跟標準列高 + 範例不傳 standardRowHeight】同上一則,寬鬆密度:表頭列 64 → 48、表頭格 62 → 46、表頭上下內距 20.5 → 12.5;資料列 95 → 79、內距 20.5 → 12.5(hdr 量具,94439a2f 建置 → 本 commit 建置)。只做 (1) 時閘計 元素 276、幾何 166(表格高 478 → 462)、class 0、style 0、像素 78411;兩項合計 元素 276、幾何 166(表格高 478 → 398)、class 0、style 1(同上)、像素 103170"
     }
   ],
   "rewrites": [
@@ -1979,6 +1989,13 @@
       "replacement": "",
       "change": "0.1.0-beta.162 BL-388 MenuItem 列寫 --item-row-min-h(沒有大頭像 = 0px)",
       "reason": "【BL-388】listrows c64a67ee / 51813fe5(合回 e82fb5ea wip/listrows)MenuItem 每一列都寫 style --item-row-min-h(menu-item.tsx:340;值 = 大頭像且沒有說明時的頭像直徑,否則 0px,:244)。0px 時 fieldRowPaddingY 的 max(欄位高, 0px) = 欄位高,畫面不變(CI 48469919164 實量 edit 組 t_select / t_multi / t_multiperson / t_selecttag:幾何 0、像素 0,style 差異只有每個選項列多這一條)。比 style 前把候選的 --item-row-min-h: 0px; 拿掉;非 0 的值不換,照樣算差異"
+    },
+    {
+      "attr": "class",
+      "pattern": "h-\\[var\\(--table-row-(sm|md|lg)\\)\\]",
+      "replacement": "h-[var(--table-standard-row,var(--table-row-$1))]",
+      "change": "0.1.0-beta.162 表頭不跟標準列高",
+      "reason": "表頭列的高改讀尺寸檔(data-table.tsx headerRowHeight = h-[var(--table-row-{size})]),不再讀 --table-standard-row;沒傳 standardRowHeight 的表兩者同值、畫面不變。傳了的表另列在 entries(DS 範例原本只有影片素材庫傳;它在 0.1.0-beta.162 同版改成不傳,兩項畫面變化併在同一筆 entries)"
     }
   ]
 }

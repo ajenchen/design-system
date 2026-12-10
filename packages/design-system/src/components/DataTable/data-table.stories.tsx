@@ -652,10 +652,11 @@ export const CellErrorsImportPreview: Story = {
   },
 }
 
-// 自訂標準列高(standardRowHeight,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):3C 零售品牌的商品影片庫 —— 縮圖比一行字高很多,
-// 縮圖很高、每一列內容從同一條線開始比較好讀,所以寫 verticalAlign="top"(這張表沒有擋因,不寫會整列置中);標準列高調成 56(寬鬆密度 64),
-// 一行的列、內距與第一行的位置都照 56 重算,
-// 縮圖那一格 = 縮圖高 + 同一組上下內距。
+// 自動行高 × 縮圖(data-table.spec.md「四、行高模式」):3C 零售品牌的商品影片庫 —— 縮圖比一行字高很多,列照公式自然長高
+// (縮圖那一格 = 縮圖高 + 同一組上下內距),不用自己設列高。2026-12-10 起不傳 standardRowHeight(原本 56),user 同日逐字
+// 「…我覺得自訂列高感覺不用有範例？畢竟我們建議的是用我們公式自動算出的？所以其實直接讓 table row按照我們的公司自然長就好？」(「公司」為原文,指「公式」);
+// 參數本身保留(規格「四、行高模式」模型段),量測在 test-only 夾具 _first-line-fixture.tsx(data-table-invariants I50–I52)。
+// 縮圖很高、每一列內容從同一條線開始比較好讀,所以寫 verticalAlign="top"(這張表沒有擋因,不寫會整列置中)。
 // 縮圖 = AspectRatio 16:9 + 示範照片(寫法同 AspectRatio/aspect-ratio.stories.tsx「4/3 產品照片」;不放手刻灰底佔位 —— story-rules「禁止佔位符」)。
 // 每張照片都是已看過內容的 seed(對照出處:../Carousel/_carousel-demo.ts LAPTOP_PHOTOS、../AspectRatio/aspect-ratio.stories.tsx),影片標題配照片內容。
 interface VideoAsset { id: string; title: string; summary: string; photoSeed: string; status: { text: string; color: 'green' | 'blue' | 'neutral' }; views: number; uploadedAt: string }
@@ -666,9 +667,9 @@ const VIDEO_ASSETS: VideoAsset[] = [
   { id: 'v4', title: '黑膠唱盤保養:唱針與唱臂的清潔', summary: '客服常見問題影片,先給門市人員內部試看', photoSeed: 'demo-558', status: { text: '草稿', color: 'neutral' }, views: 0, uploadedAt: '2025/03/20' }, // Picsum 39:唱盤與唱臂
 ]
 export const RowHeightStandardThumbnails: Story = {
-  name: '自動行高 × 自訂標準列高:影片素材庫',
+  name: '自動行高 × 縮圖:影片素材庫',
   parameters: {
-    docs: { description: { story: '`standardRowHeight` 調的是「一行的列有多高」(這裡 56;寬鬆密度自動 +8):內距、第一行的位置、表頭都照它重算,內容多的列照樣往下長。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`(這張表沒有可編輯欄、換行欄,不寫會整列置中)。產品自組的「+ 新增」列要同高時用 `dataTableStandardRowHeight(size, 56)`。' } },
+    docs: { description: { story: '縮圖比一行字高時,列照公式自然長高:那一列 = 縮圖高 + 同一組上下內距,不用自己設列高。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`(這張表沒有可編輯欄、換行欄,不寫會整列置中)。產品真的要每一列(連只有一行字的列)都更高時,才傳 `standardRowHeight`(規則見規格「四、行高模式」)。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<VideoAsset>[] = [
@@ -691,7 +692,7 @@ export const RowHeightStandardThumbnails: Story = {
     ]
     return (
       <div className="max-w-5xl">
-        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" standardRowHeight={56} verticalAlign="top" />
+        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" verticalAlign="top" />
       </div>
     )
   },

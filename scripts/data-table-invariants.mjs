@@ -1240,7 +1240,9 @@ for (const size of ['sm', 'md', 'lg']) {
 
 // ── I50–I52(2026-12-01,BL-159):標準列高 `standardRowHeight` 與整列置中 `verticalAlign`(data-table.spec.md「四、行高模式」)──
 // 期望值由這裡從參數算(標準密度 = 傳入值、寬鬆密度 + 8、小於 32 夾到 32 / 寬鬆 40),不從頁面讀 token 回推(M37:被驗的值不能拿來當答案)。
-// I50 標準列高:單行列高 − 分隔線 = x;上下內距 = (x − 一行字高) ÷ 2 − 框寬;每一格第一行中線 = x ÷ 2;表頭 = x;
+// I50 標準列高:單行列高 − 分隔線 = x;上下內距 = (x − 一行字高) ÷ 2 − 框寬;每一格第一行中線 = x ÷ 2;
+//     表頭不跟 x(2026-12-10,0.1.0-beta.162):傳了 x 的表,三區每一個表頭列的高、表頭格的高與上內距 = 同尺寸同密度沒傳 x 的那張表
+//     (= 尺寸 × 密度那一檔;user 2026-12-10「…table header 的padding似乎不用跟著 table body row走,否則變得好高…」,修前表頭 = x);
 //     虛擬捲動估計值 = x(60 列 × x 的捲動總高,只掛上幾列時估計值錯了就會差;另在 Dialog 裡掛載一次 —— 掛載時對話框正在進場縮放);
 //     x 太小 → 夾到下限;表格格子裡的表格各用自己的 x(外層傳了、內層沒傳 → 內層照自己的檔);拖曳影子的列高 = 被拖那一列。
 // I51 整列置中:各格內容、選取勾選框、列尾操作、展開箭頭的中線 = 列中線(±0.5);同一張表明寫 top 時至少一格偏離(儀器對照:量得出差別);
@@ -1254,6 +1256,18 @@ for (const size of ['sm', 'md', 'lg']) {
 // 警告的條件與 I50 夾到下限 / I52 判定表同一個值,警告字句本身靠程式碼核對(2026-12-01 第一版在這裡量警告,正式建置恆 0 則 = 量不到,已拿掉)。
 // 不傳兩個參數 = 改前的樣子:由既有 I7 / I14 與視覺基線守(本段不重驗)。
 const expectStandardRow = (x, density) => Math.max(32, x) + (density === 'lg' ? 8 : 0)
+/** 表頭列高 = 尺寸 × 密度那一檔(標準密度 sm 32 / md 40 / lg 48,寬鬆 +8;data-table.spec.md「一、Table Size」),從參數算、不從頁面讀 token */
+const expectHeaderRow = (size, density) => ({ sm: 32, md: 40, lg: 48 })[size] + (density === 'lg' ? 8 : 0)
+/** 表頭:三區每一個表頭列的高、第一個表頭格的高與上內距(表頭格內容高、在列裡置中) */
+const measureHeader = () => page.evaluate(() => {
+  const r2 = (n) => Math.round(n * 100) / 100
+  const root = document.querySelector('[data-first-line-fixture]')
+  const host = root.querySelector('[data-table-size]')
+  const own = (sel) => [...host.querySelectorAll(sel)].filter((el) => el.closest('[data-table-size]') === host)
+  const rows = own('.dtHeaderRowGroup [role="row"]')
+  const cell = own('.dtHeaderRowGroup [role="columnheader"]').find((c) => !c.querySelector('[role="checkbox"]'))
+  return { rowH: rows.map((r) => r2(r.getBoundingClientRect().height)), cellH: cell ? r2(cell.getBoundingClientRect().height) : null, padTop: cell ? r2(parseFloat(getComputedStyle(cell).paddingTop)) : null }
+})
 /** 量一張夾具表:生效標準列高(探針)、表頭高、每一列(三區合併)的列高 / 分隔線 / 第一行中線 / 內容中線、某一格的上下內距與一行字高、表身捲動總高。 */
 const measureStandardRows = async () => { await page.evaluate(installLineBoxProbe); return page.evaluate(() => {
   const lineBox = window.__dtLineBox; const lineProbeFails = []
@@ -1331,7 +1345,18 @@ for (const [label, cfg, x, density] of STD_CASES) {
   // BL-168 (1) 起兩種模式的分隔線都含在列高裡(修前自動行高的算式是「列高 − 分隔線 = x」)
   const wrongH = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - want) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
   record('I50', `${label}:單行列高 = ${want}(分隔線含在裡面)`, m.rows.length > 0 && wrongH.length === 0, wrongH.length ? wrongH.join(' | ') : '沒有列')
-  record('I50', `${label}:表頭高 = ${want}`, m.headerH != null && Math.abs(m.headerH - want) <= 0.5, `表頭 ${m.headerH}`)
+  // 表頭不跟 x:同一張表量完,再開同尺寸同密度、不傳 x 的那一張比(修前表頭 = x,修後 = 尺寸那一檔)
+  const hx = await measureHeader()
+  const { standardRowHeight: _x, ...noX } = cfg
+  await loadStory(firstLineUrl(noX), '[data-first-line-fixture] [role="row"][data-row-index]')
+  const h0 = await measureHeader()
+  const wantHeader = expectHeaderRow(cfg.size, density)
+  const sameAs = (a, b) => a != null && b != null && Math.abs(a - b) <= 0.5
+  record('I50', `${label}:表頭列高 = 同尺寸沒傳 standardRowHeight 的表頭 = ${wantHeader}(三區每一列;不跟 x)`,
+    hx.rowH.length > 0 && h0.rowH.length > 0 && hx.rowH.every((h) => sameAs(h, wantHeader)) && h0.rowH.every((h) => sameAs(h, wantHeader)),
+    `傳了 x 的表頭列 ${hx.rowH.join('/') || '沒有'};沒傳 x 的 ${h0.rowH.join('/') || '沒有'}`)
+  record('I50', `${label}:表頭格高與上內距 = 同尺寸沒傳 standardRowHeight 的表頭格`, sameAs(hx.cellH, h0.cellH) && sameAs(hx.padTop, h0.padTop),
+    `傳了 x:格高 ${hx.cellH}、上內距 ${hx.padTop};沒傳 x:格高 ${h0.cellH}、上內距 ${h0.padTop}`)
   const wantPad = m.lineH != null ? (want - m.lineH) / 2 - m.fieldBorder : NaN
   record('I50', `${label}:上下內距 = (${want} − 一行字高 ${m.lineH}) ÷ 2 − 框寬 ${m.fieldBorder}`, m.padTop != null && Math.abs(m.padTop - wantPad) <= 0.5, `內距 ${m.padTop},應 ${wantPad}`)
   // 期望值(2026-12-02,fable-r7/framing-i50.md;CI Linux 原文「md 固定列高 x=56:… r0 t_string -1.00 | … r1 t_select -1.00」
@@ -1430,9 +1455,10 @@ for (const [label, cfg, outerX, innerX] of [
   await loadStory(firstLineUrl(cfg), '[data-first-line-inner] [role="row"][data-row-index]')
   const m = await measureNested()
   if (!m.inner) { record('I50', `${label}:找到內層表格`, false, '夾具沒有畫出內層表格(儀器失效)'); continue }
-  record('I50', `${label}:外層表頭高 = ${outerX}`, m.outer.headerH != null && Math.abs(m.outer.headerH - outerX) <= 0.5, `外層表頭 ${m.outer.headerH}`)
+  // 表頭不跟 x(2026-12-10):兩層都是 md → 表頭 40(標準密度),修前外層 / 內層表頭 = 各自的 x
+  record('I50', `${label}:外層表頭高 = ${expectHeaderRow('md', null)}(不跟外層的 x)`, m.outer.headerH != null && Math.abs(m.outer.headerH - expectHeaderRow('md', null)) <= 0.5, `外層表頭 ${m.outer.headerH}`)
   record('I50', `${label}:內層列高 = ${innerX}`, m.inner.rowH.length > 0 && m.inner.rowH.every((h) => Math.abs(h - innerX) <= 0.5), `內層列高 ${m.inner.rowH.join('/')}`)
-  record('I50', `${label}:內層表頭高 = ${innerX}`, m.inner.headerH != null && Math.abs(m.inner.headerH - innerX) <= 0.5, `內層表頭 ${m.inner.headerH}`)
+  record('I50', `${label}:內層表頭高 = ${expectHeaderRow('md', null)}(不跟內層的 x)`, m.inner.headerH != null && Math.abs(m.inner.headerH - expectHeaderRow('md', null)) <= 0.5, `內層表頭 ${m.inner.headerH}`)
   const wantPad = m.inner.lineH != null ? (innerX - m.inner.lineH) / 2 - m.fieldBorder : NaN
   record('I50', `${label}:內層內距 = (${innerX} − 一行字高 ${m.inner.lineH}) ÷ 2 − 框寬`, m.inner.padTop != null && Math.abs(m.inner.padTop - wantPad) <= 0.5, `內層內距 ${m.inner.padTop},應 ${wantPad}`)
 }
