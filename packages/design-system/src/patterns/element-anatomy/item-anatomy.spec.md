@@ -1172,6 +1172,8 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 - ❌ Suffix 位置用 `ChevronRight` + rotate-90——suffix 慣例是 section accordion,用 ChevronRight 把語意切到 tree item,違反 accordion 慣例
 - ❌ 用 ChevronUp / ChevronDown 兩個 icon 切換(用 transform rotate 就好,免去 state transition 的閃爍)
 
+**不是方向切換的例外(2026-12-09)**:字打在欄位裡的下拉欄位(Select 可搜尋、PeoplePicker 單人、Combobox / PeoplePicker 多人 `searchIn='trigger'`)打開時,後綴的 ChevronDown **換成 Search、不轉**,關上換回。這不是上一條禁的「同一個意思換方向」—— 打開時那格就是搜尋框,而且開著點它不收起(朝上的箭頭會說「點這裡收起」),所以換的是意思;直接換、不做轉場。規則與來源住 `../../components/Field/field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」段;其他欄位的 suffix 箭頭照本段旋轉。
+
 **實作範例**:
 
 ```tsx

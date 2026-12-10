@@ -132,15 +132,9 @@ DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混�
 
 **預設 false 的理由**(user 2026-11-17 決定):user 對決策頁 r10 第 6 題④的留言(逐字,貼在「我的建議：乙」那一段):「我要選甲，維持，這開關本來就是由消費者自行評斷情境決定開與否，改成乙並不是在所有情境都比較方便」—— 要不要能直接打字由消費者依情境開 `typeable`;預設維持只能點開日曆選,行為不變。AI 當時建議乙(預設可打字),user 未採。2026-11-15 前這裡的理由只寫了相容,已撤。
 
-## 可輸入模式的開啟行為(2026-09-07,user 提問後查證重訂)
+## 可輸入模式的開啟行為(2026-09-07 訂;2026-12-09 收進全家族一處)
 
-| 怎麼開的 | 日曆 | 焦點 | 為什麼 |
-|---|---|---|---|
-| **點欄位任何地方**(文字、空白、圖示) | 開 | **留在輸入框,可繼續打字** | Ant Design 官方文件逐字「By clicking the input box, you can select a date from a popup calendar」(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/index.en-US.md#L14),且 `inputReadOnly` 預設 `false`(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/index.en-US.md#L113) |
-| **鍵盤 ArrowDown / Alt+ArrowDown** | 開 | **進日曆** | [W3C APG date-picker combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/) 逐字「opened by activating the choose date button or by moving keyboard focus to the combobox and pressing Down Arrow or Alt + Down Arrow」;焦點不進去就走不了日期格 |
-
-**兩條路不是二選一。** 好用的是滑鼠那條(邊看日曆邊打字),但鍵盤那條不能為了它犧牲可操作性 ——
-所以依「怎麼被打開的」分流。
+規則住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」:點欄位任何地方(文字、空白、圖示)→ 開、開著再點不關、焦點全程留在輸入框可繼續打字(按下不失焦、打到一半不被驗證);鍵盤 `↓` / `Alt+↓` → 開且進日期格(該處三的例外)。本元件落地:指標打開時日期格不 `autoFocus`、`PopoverContent` `onOpenAutoFocus` 擋預設落點、外框 `onMouseDown` 把焦點留在 / 放進輸入框(`date-picker.tsx` `handleFieldClick` / `handleFieldMouseDown` / `openFocusInGrid`)。2026-12-09 前是「日期格先拿走、下一幀搶回輸入框」:按下就失焦(打一半「2026/0」點一下框就被標成格式錯誤)、第一次就點圖示時焦點留在日期格、開著點框會關(user 2026-12-09 回報,協調者在 PR #190 預覽重現)。
 
 **訂正一則舊宣稱**:經過(先前程式碼註解把「點圖示才開日曆」當成世界級的可打字日期做法,一手文件相反;當時實測日曆一開焦點就被搬走、打不了字)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
@@ -411,9 +405,11 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 
 ## Clearable
 
-`clearable` prop 在有值時顯示 clear 按鈕（endAction）。
+`clearable` prop 在有值時顯示 clear 按鈕（endAction）;可打字時輸入框裡有字(打到一半、還不是合法日期也算)也顯示(2026-12-09)。何時出現、清什麼、清完收不收、讀屏名稱,全欄位家族一條,住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二;下列只記本元件的落地。
 
 - 只在 edit 模式顯示
+- **清完收起**(單日、日期加時間、區間都是;日曆開著時):由 × 自己收起(`onClear` / `handleClearRange` 呼叫 `setOpen(false)`)。× 的按下不算點外面(`useOwnTreeEvents`,單日 `onInteractOutside`、區間 `onPointerDownOutside`),Radix 不再多關一次。2026-12-09 前單日的「關」是 × 隨清空卸載、Radix 在 document 層找不到它而判成點外面的連帶,區間是 `onPointerDownOutside` 放行 × 的同一個結果
+- **清掉打的字**:可打字時 × 一起清輸入框(`setInputDraft('')`、格式錯誤標記一起清)—— 2026-12-09 前靠「值變了 → 同步輸入框」,值本來就空時字清不掉
 - 清除後 `onChange?.('')`（空字串 = 空值；view 態顯示半形 -,text-foreground）
 - **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(送同一天、照常關閉;`needConfirm` 時照常等「確定」),不是取消選取 —— react-day-picker 單選模式的預設是「再點已選日 = 送 `undefined`」,DS 改用它一起傳來的 `triggerDate`(`date-picker.tsx` 兩處 `onSelect`;BL-041,修前再選已選日日曆不關、值不變;閘 `scripts/datepicker-typeable-open.mjs` E / F 段)
 - **鍵盤清得掉**:焦點在清除鈕上按 `Enter` / 空白 = 清除(按鈕自己的行為),**不**打開日曆 —— 觸發欄位的 `onKeyDown` 對「事件來自欄位裡的按鈕」直接放行(Select / Combobox / TimePicker 2026-07-14 已修同一條,本元件 2026-09-30 補:修前這兩鍵被觸發欄位 `preventDefault` 吃掉、改成打開日曆,鍵盤永遠清不掉,實測)
@@ -488,6 +484,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 - `data-table.spec.md`
 - `date-grid.spec.md`
 - `header-canonical.spec.md`
+- `inline-edit.spec.md`
 - `input.spec.md`
 - `number-input.spec.md`
 - `time-picker.spec.md`

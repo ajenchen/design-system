@@ -3,7 +3,7 @@
 // @renderer-symmetry-allow: 2026-07-08 WM 戰役 A 案回歸修正 — ReadonlyDisplay 現已消費 selectedItemRenderer(view bare-span / D-path / readonly / disabled 四分支),對齊 field-controls.spec.md 共享 contract (a)「view/readonly/disabled/edit 4 mode 共享同一 renderer」。前 note「display→edit unify deferred」已兌現(值內容層);chrome 結構 unify(D-path)仍為 opt-in showDisplayEndIcon。
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -769,11 +769,12 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
       defaultValue: defaultValue ?? null,
       onChange: onChange ? (next) => onChange(next ?? '') : undefined,
     })
-    const showClear = clearable && value && resolvedMode === 'edit'
     const isTextDisplay = display === 'plain'
 
     const [open, setOpen] = React.useState(defaultOpen)
     const [search, setSearchState] = React.useState('')
+    // 一鍵清空 × 有值、或可搜尋時框裡有打的字就出現(2026-12-09 dptype;規則與 user 原話住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
+    const showClear = clearable && (!!value || (searchable && search !== '')) && resolvedMode === 'edit'
     // onSearchChange 走 ref(同 agent-panel.tsx onModeChangeRef 的寫法):setSearch 身分因此穩定 —— 它以 `onSearchChange` 交給 SelectMenu,
     // SelectMenu 的 setSearch 與依賴它的 effect(關閉時清空、欄位內多選挑選後清空)才不會隨消費端的 inline 箭頭函式(select.stories.tsx
     // RemoteSearchDemo 就是)每次 render 換身分。2026-09-29 曾因此無限更新(當時關閉清空的 effect 住在本檔);ref 讀的永遠是最新一版回呼,沒有過期閉包。
@@ -864,10 +865,19 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
 
     // 2026-05-21 D3 Phase B codex 抓:Custom clear 用 setValue 不直接 onChange,uncontrolled clear 才能真清 internal state。
     // 一鍵清空連打到一半的關鍵字一起清(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」一鍵清空列,2026-09-30);
-    // 清單開著時反白回第一列(2026-10-07 待辦總帳 K2,select-menu-keyboard.ts moveHighlightToFirst)
+    // 清單開著時反白回第一列(2026-10-07 待辦總帳 K2,select-menu-keyboard.ts moveHighlightToFirst)。
+    // 2026-12-09 起這一支只給關鍵字空白時的 Backspace(K1:鍵盤刪值 = 打字中的修改,清單開著不收)
     const clearValue = () => { setValue(''); setSearch(''); if (open) moveHighlightToFirst(listboxId) }
+    // 按 ×(2026-12-09 dptype):清掉打的字與值,單選清完一律收起 —— 取代 K2「清單開著按 × 不收、反白回第一列」在單選的那一半
+    // (規則與 user 原話住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)。沒有值、只清打的字時不送 onChange。
+    // 收起照選完的路通知 consumer 的 onOpenChange(DataTable 格子編輯器收到 false = 結束編輯);焦點由 SelectMenu 的 onCloseAutoFocus 還給觸發欄位
+    const pressClear = () => {
+      if (value) setValue('')
+      setSearch('')
+      if (open) { setOpen(false); onOpenChange?.(false) }
+    }
     const clearEl = showClear ? (
-      <SelectClearButton size={size ?? 'md'} onClear={clearValue}
+      <SelectClearButton size={size ?? 'md'} onClear={pressClear}
         focusOwner={(button) => button.closest<HTMLElement>('[role="combobox"]')} />
     ) : null
 
@@ -876,8 +886,13 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
         {/* 值處理中的轉圈(Field 家族 loading,2026-09-09 user 拍板收窄):跟 Input 的 endAction 槽同義 —— 這個值在讀取 / 驗證 / 儲存,
             與選單開關、選項多寡無關;選項載入的指示在選單內(optionsLoading → SelectMenu),觸發點不為它轉圈 */}
         {loading && <CircularProgress size={iconSize} className="shrink-0" />}
-        {/* 旋轉跟它打開的選單同一個時長與曲線(overlayIndicatorMotion;motion.spec.md「展開箭頭跟它打開的東西同步」) */}
-        <ChevronDown size={iconSize} className={cn('text-fg-muted', overlayIndicatorMotion(open), open && 'rotate-180')} aria-hidden />
+        {/* 可搜尋而且打開時(這時欄位就是搜尋框)類型身份 indicator 換成搜尋圖示、不轉、不做轉場,關上換回箭頭;只聚焦不換
+            (2026-12-09 user 選「打開時換成搜尋圖示（建議）」,規則住 Field/field-controls.spec.md「下拉箭頭（Select / Combobox）與類型身份 indicator」;
+            開著點它照打字區的規則只開不關,朝上的箭頭會說「點這裡收起」)。照舊 aria-hidden,開關由 aria-expanded 念。
+            其餘情形箭頭旋轉跟它打開的選單同一個時長與曲線(overlayIndicatorMotion;motion.spec.md「展開箭頭跟它打開的東西同步」) */}
+        {searchable && open
+          ? <Search size={iconSize} className="text-fg-muted" aria-hidden />
+          : <ChevronDown size={iconSize} className={cn('text-fg-muted', overlayIndicatorMotion(open), open && 'rotate-180')} aria-hidden />}
       </ItemSuffix>
     )
 

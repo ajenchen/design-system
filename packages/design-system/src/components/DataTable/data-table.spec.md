@@ -562,7 +562,7 @@ ValueShape ↔ DS picker 對照(canonical 2026-05-02):
 
 ### Inline Edit — per-column opt-in
 
-`columnDef.meta.editable: boolean | (row) => boolean`(`true` / fn-true 才開)。Commit:blur or Enter → `onCellCommit(rowId, colId, value)`;Cancel:Esc。例外:換行欄(標了 `meta.wrap: true` 的 string / title 欄)edit 是 `Textarea` — Enter 換行、`Cmd/Ctrl+Enter` commit(blur 同 commit);不換行欄是單行 `<Input>`,Enter commit。
+`columnDef.meta.editable: boolean | (row) => boolean`(`true` / fn-true 才開)。Commit:blur or Enter → `onCellCommit(rowId, colId, value)`;Cancel:Esc。例外:換行欄(標了 `meta.wrap: true` 的 string / title 欄)edit 是 `Textarea` — Enter 換行、`Cmd/Ctrl+Enter` commit(blur 同 commit);不換行欄是單行 `<Input>`,Enter commit。**浮層型編輯器(date / select / multiSelect / person / multiPerson / 時間)的浮層收起 = 結束編輯**(`./cell-registry.tsx` `dismissOnClose`:`onOpenChange(false)` → `onCancel`;值在選的那一下已經送出)。DS 內建的這幾種編輯器不開 `clearable`;產品自己的 `renderEdit` 開了的話,單一值的格(date / select / person / 時間)按 × 清完收起 = 結束編輯,跟選了一個值一樣;多選格(multiSelect / multiPerson)清完不收、繼續編輯(2026-12-09;規則住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二)。
 
 | ColumnType | Trigger | Edit mode |
 |--|--|--|

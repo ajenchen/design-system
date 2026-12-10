@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「- **命中區**【Q6(定)、總帳更正 #3】:滑過有樣式變化的位置,按下去就必須觸發它」 sha:f03a2f57ef32
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「| 可點的事件列 / 長條 | 開詳情(或呼叫 `onEventClick`);**不新增**(格子略過)」 sha:f03a2f57ef32
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)」 sha:d90629eb3dd4
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)」 sha:ffb326fcaeef
+// @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(舊句「consumer 自管 `onOpenAutoFocus`」改成「預設已接好」、欄位類浮層的開啟焦點指到 field-controls.spec.md 一處;dptype);本檔量的「Esc / 點外面關閉」那一句沒變,判定不用改
 /**
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點月曆裡的東西 —— 事件、「+N」、跨日長條的第 3 天、唯讀事件、日期鈕、

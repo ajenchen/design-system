@@ -9,7 +9,7 @@ import type { SelectMenuOption, SelectMenuGroupConfig } from '@/design-system/co
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { Command, CommandInput, CommandList, CommandEmpty, CommandLoading, CommandGroup, CommandItem, type CommandActiveOption } from '@/design-system/components/Command/command'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
-import { FIELD_TRIGGER_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { useCompositeFieldBlur, useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
@@ -519,11 +519,15 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 是掛在 body 的另一層,按在上面的 click 也會冒到這裡的開關 —— 開著時把選單關掉(關鍵字跟著清),關著時把選單打開。
   // 不擋事件:Radix 的開關只認 preventDefault(`composeEventHandlers(onClick, onOpenToggle)`),那會連卡片裡連結的預設動作一起擋;
   // 事件照常往上冒,觸發欄位的祖先(例:DataTable 儲存格)收到的跟以前一樣。只讓這一次開關不生效:
-  // 旗標在這一次 click 的同步派發裡設,緊接著被 Radix 的開關(→ 下方 onOpenChange)用掉;事件已被別人 preventDefault 時 Radix 不開關,旗標也不設。按在欄位裡另有動作的零件(Tag / 頭像 ×、一鍵清空 ×、欄位內搜尋框)同樣不開關 —— 零件不擋冒泡(BL-214;判準 lib/pointer-press.ts)
+  // 旗標在這一次 click 的同步派發裡設,緊接著被 Radix 的開關(→ 下方 onOpenChange)用掉;事件已被別人 preventDefault 時 Radix 不開關,旗標也不設。按在欄位裡另有動作的零件(Tag / 頭像 ×、一鍵清空 ×)同樣不開關 —— 零件不擋冒泡(BL-214;判準 lib/pointer-press.ts)
+  // 開著時點觸發欄位本身收不收起(2026-12-09 dptype;規則只住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
+  // 字打在欄位裡(受控 search、本元件不畫搜尋框)的單選 = 只開不關;多選 = 框裡有字只開不關、沒字切換;不能打字 = 切換。判準全 DS 一支 lib/pointer-press.ts fieldClickToggles
   const ignoreToggleRef = React.useRef(false)
   const handleTriggerClick = React.useCallback((e: React.MouseEvent<HTMLElement>) => {
-    ignoreToggleRef.current = !e.defaultPrevented && (!pressLandedInDom(e) || pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK))
-  }, [])
+    const ownPart = !e.defaultPrevented && (!pressLandedInDom(e) || pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK))
+    const keepOpen = !e.defaultPrevented && open && !fieldClickToggles({ typeable: isTriggerSearch, closesOnPick: !multiple, hasTypedText: search !== '' })
+    ignoreToggleRef.current = ownPart || keepOpen
+  }, [open, isTriggerSearch, multiple, search])
   const handlePopoverOpenChange = React.useCallback((next: boolean) => {
     if (ignoreToggleRef.current) { ignoreToggleRef.current = false; return }
     setOpen(next)

@@ -85,7 +85,8 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 
 `clearable`(2026-08-05 加)機械轉發 wrapped Select(single)/ Combobox(multi)——X 的渲染、位置與清空行為 SSOT 在基座與 family canonical,本元件不另定義:
 
-- **幾何**:有值時 clear X 在 ChevronDown 左(`../Field/field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」段)
+- **幾何**:出現 × 時 clear X 在 ChevronDown 左(`../Field/field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」段)
+- **何時出現、清完收不收、點欄位開關、打開時焦點與後綴圖示**:全欄位家族一條,住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」與「下拉箭頭」段(2026-12-09:單人 = 能打字的單選,× 只打了字也出現、清完收起、打開時箭頭換成搜尋圖示;多人欄位內搜尋 = 能打字的多選,清完不收)
 - **單選**:清除後回 placeholder 態(`../Select/select.spec.md`「Clearable」);wrapper 把基座 clear 的空字串映射為 `onChange([])`,不進 people 回查(fallback 會產生空名假人員)
 - **多選**:clear all 一次清除所有已選人員(`../Combobox/combobox.spec.md`「全部清除」),與 per-chip 移除並存
 - **何時開**:繼承 select.spec.md「何時開 clearable」判準——「無選擇是有效狀態」(選填人員欄位如觀察者 / 可清的人員 filter)開;必須有人(assignee 必填)不開

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項**」 sha:b4c19f6cef7a
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab / Shift+Tab(menu 開啟 + **多選**)— **行為不變:Tab 在面板裡繞圈**」 sha:b4c19f6cef7a
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項**」 sha:fad7f8e56062
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab / Shift+Tab(menu 開啟 + **多選**)— **行為不變:Tab 在面板裡繞圈**」 sha:fad7f8e56062
+ * @implements-reviewed 2026-12-09: select-menu.spec.md「A11y 預設」這版改了開著點欄位(「框裡有字時點欄位不收」)與單選 × 清完收起(dptype);本檔量的 Tab / Shift+Tab 兩句沒變,判定不用改
  * @gate-contract
  *   保證: 下拉開著時按 Tab / Shift+Tab 的走法等於 select-menu.spec.md「A11y 預設」寫的那一條(來源 = 待辦總帳
  *        governance/planning/2026-09-25-interaction-and-hover-remediation.md B11):

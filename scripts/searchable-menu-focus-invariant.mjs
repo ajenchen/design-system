@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」 sha:b4c19f6cef7a
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」 sha:fad7f8e56062
+ * @implements-reviewed 2026-12-09: select-menu.spec.md「A11y 預設」這版改了開著點欄位(「框裡有字時點欄位不收」)與單選 × 清完收起(dptype);本檔量的「滑鼠點選項 DOM 焦點不離開搜尋框」沒變,判定不用改
  * @gate-contract
  *   保證: 可搜尋的選單開著時,**滑鼠點選項與按 Enter 結果相同**:DOM 焦點不離開搜尋框(欄位內 / 浮層內兩種位置都一樣),點完接著打的字進得去;
  *         焦點所在的搜尋框帶 aria-activedescendant,指向清單裡看得見、正被反白的那一列,而且那一列是搜尋框的後代、或搜尋框的

@@ -1,17 +1,23 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」 sha:b4c19f6cef7a
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」 sha:fad7f8e56062
  * @gate-contract
  *   保證: 可搜尋的選單欄位(Select / Combobox / PeoplePicker;欄位內搜尋與浮層內搜尋兩條路)在「欄位上的按鍵與值的顯示」這五件事上照規格走
  *        —— 待辦總帳 2026-09-25-interaction-and-hover-remediation.md K1–K4:
  *     K1 Backspace:關鍵字空白時 = 按「最後一個值」的 ×(多選刪最後一個 Tag、只選「不限」刪掉「不限」;Select 單選只在 clearable 時清值);
  *        有關鍵字時只刪字;按住連發不連刪;組字中不刪;刪掉時讀屏念「已移除『X』」(select-menu.spec.md「A11y 預設」Keyboard Backspace 列);
  *        那句話只在它還是現況時掛著 —— 值又變了、焦點離開欄位就清掉(select-menu-removal-status.tsx (a)(b),2026-10-07 驗證回報「過期文字」)。
- *     K2 清單開著按一鍵清空 × → 反白回到第一個可選列(同打開一個空欄位;只選「不限」時第一列就是「不限」本身,照實量)。
+ *     K2 清單開著按一鍵清空 × → 反白回到第一個可選列(同打開一個空欄位;只選「不限」時第一列就是「不限」本身,照實量)。2026-12-09 起只管清完清單還開著的:
+ *        多選的 ×、Select 單選的 Backspace(單選的 × 清完收起 → X 族)。
+ *     X(2026-12-09)一鍵清空 ×(field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二):框裡只有打的字也出現;單選清完收起、焦點回觸發欄位;
+ *        多選清完不收、反白回第一列;沒值也沒字時不出現(對照列)。
+ *     C(2026-12-09)開著時點欄位(同上「一」):能打字的單選(Select 可搜尋)點箭頭那一側 / 搜尋框不收;能打字的多選框裡有字時點欄位不收;
+ *        框裡沒字時點欄位照舊收起(F1-inline-click-close 對照列)。
+ *     I(2026-12-09)字打在欄位裡的欄位打開時後綴換成搜尋圖示、只聚焦不換、收起換回箭頭;浮層內搜尋打開仍是箭頭(對照列;field-controls.spec.md「下拉箭頭」段)。
  *     K3 焦點在欄位本身(觸發欄位,不是搜尋框)、清單關著時打一個字 = 打開清單、這個字進搜尋框(欄位內 / 浮層內兩種搜尋框);
  *        輸入法的第一鍵(keyCode 229 / 'Process')同樣把焦點交給搜尋框,接著的組字落在搜尋框裡(CDP Input.imeSetComposition 真的組字)。
  *        空白鍵維持「打開」、不打進關鍵字。D(2026-10-21)四頁設計規格的鍵盤段都寫到 K1 的 Backspace。
- *     F1 清單開著按過觸發欄位上的東西(× / Tag × / 搜尋框本身)再用 Esc 收起 → 焦點回觸發欄位,不掉到頁面上(select.spec.md「Clearable」清除後焦點、
+ *     F1 清單開著按過觸發欄位上的東西(Tag × / 搜尋框本身;× 2026-12-09 起自己收起,量在 X-select-close)再用 Esc 收起 → 焦點回觸發欄位,不掉到頁面上(select.spec.md「Clearable」清除後焦點、
  *        select-menu.spec.md「A11y 預設」Focus 段 :386);**範圍守住 :384**:欄位內搜尋框握著焦點時點欄位收起,焦點留在搜尋框(對照列,修前修後都綠)。
  *     K4 只選「不限」× 欄位內搜尋:關著是一般已填值的黑字(與不可搜尋的「不限」逐格同位置、同色)、打開還沒打字變灰色提示且讀屏略過、
  *        插入點在 --field-px 那條線、一打字就讓位、字刪光回來、換行模式打長字欄高不變;PeoplePicker 多人只選 1 位 × 欄位內搜尋:
@@ -27,7 +33,8 @@
  *        不得被讀成產品不符,也不得在 --selftest 裡被算成「弄壞後有抓到」。
  *   綠: 全部列符合。--selftest 兩部分:(1) 判定表 —— 每一列餵「正確形狀」必綠、「修前形狀」必紅、缺量測必判儀器失效;
  *        (2) 真對照組 —— 在頁面上把修法各拆掉一次(K1 Backspace 到不了元件 / K1 播報字清掉後又被放回去 / K3 欄位本身的字到不了元件 /
- *        K2 清空後的反白搬移被擋 / F1 按在觸發欄位上又被記成「按在外面」/ K4 打開仍是黑字、打字仍並排 / K4 讓位後留下寬的量尺被拿掉 /
+ *        K2 清空後的反白搬移被擋 / X 修前的 ×(只在有值時出現、單選清完不收)/ C 開著點欄位一律切換 / I 打開時仍是箭頭 /
+ *        F1 按在觸發欄位上又被記成「按在外面」(X / C 各列同一下也紅,列上標 alsoUnder F1)/ K4 打開仍是黑字、打字仍並排 / K4 讓位後留下寬的量尺被拿掉 /
  *        K4 多人 1 位那一格又跟搜尋框平分空間),每一組都必須**各自**紅在自己那一族,而守 :384、點外面不搶焦點、
  *        空白鍵只打開這三條對照列全程綠。修前建置(2026-10-07 實測)本閘紅在 K1–K4 / F1 每一族。
  *        F1 那一組 2026-12-06 起在「按下當下判點外」的環境裡做(dismissable-layer 1.2 / popover 1.3 起延到 click 才判,見 emulatePressTimeOutsideJudgement),
@@ -43,7 +50,8 @@
  * owner:
  *   `packages/design-system/src/components/SelectMenu/select-menu.spec.md`「A11y 預設」(Keyboard Backspace / 打字列、Focus 段)與「搜尋關鍵字何時保留、何時清空」;
  *   `packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」;
- *   `packages/design-system/src/components/PeoplePicker/people-picker.spec.md` §C;`packages/design-system/src/components/Select/select.spec.md`「Clearable」。
+ *   `packages/design-system/src/components/PeoplePicker/people-picker.spec.md` §C;`packages/design-system/src/components/Select/select.spec.md`「Clearable」;
+ *   `packages/design-system/src/components/Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」與「下拉箭頭」段(X / C / I 族)。
  * 2026-10-21(r1b fields F3 / N2):K1 補「不可搜尋 + clearable 的 Select」那一格(K1-select-plain;修前只認可搜尋的 Select);
  *   K3 補「打字把焦點搬進欄位內搜尋框之後,讀屏名稱仍是欄位名」(K3-inline-name / K3-people-name,CDP 算好的 AX 名稱;修前「搜尋選項 / 搜尋人員」),
  *   對照組「欄位內搜尋框的名字又變回『搜尋選項』」。
@@ -128,7 +136,7 @@ const PERSON = 'Alice Chen'
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // 每一列 = { id, family, name, judge(m) → { ok, detail } };m 是該列的量測(缺 = 儀器失效,不判)。
-// 族:K1(含 K1b)/ K2 / K3 / F1 / K4 / K7;GUARD = 對照列(修前修後都必須綠 —— 守 :384、點外面不搶、空白鍵只打開、組字中 / 連發不刪)。
+// 族:K1(含 K1b)/ K2 / X / C / I / K3 / F1 / K4 / K7;GUARD = 對照列(修前修後都必須綠 —— 守 :384、點外面不搶、空白鍵只打開、組字中 / 連發不刪)。
 const removedSay = (label) => `已移除『${label}』`
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const near = (a, b) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= EDGE_TOLERANCE_PX
@@ -168,11 +176,38 @@ export const ROWS = [
   { id: 'K1-select-required', family: 'GUARD', name: 'Select 單選沒開 clearable(必須有值):Backspace 不清值(開著、關著都一樣)',
     judge: (m) => check(m.open.mirror === PERSON && m.closed.mirror === PERSON, `開著按後=「${m.open.mirror}」 關著按後=「${m.closed.mirror}」`) },
   // ── K2 一鍵清空後反白 ──
-  { id: 'K2-select', family: 'K2', name: 'Select:清單開著按 ×,反白回第一列(不停在剛清掉的「日本」)',
-    judge: (m) => check(m.before.highlight === '日本' && m.after.highlightIsFirst && m.after.aadIsHighlight,
-      `按前反白=${m.before.highlight} 按後反白=${m.after.highlight}(第一列 ${m.after.first}) aria-activedescendant 對得上=${m.after.aadIsHighlight}`) },
+  // ── X 一鍵清空 ×(2026-12-09;field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二)──
+  // alsoUnder F1:按 × 收起後焦點回觸發欄位,「按在觸發欄位上被記成按在外面」(F1 對照組)時焦點掉到頁面上 —— 同一下的兩面;
+  // X-inline-typed 另 alsoUnder K2:多選只清到打的字也是「一鍵清空之後反白回第一列」那一格(K2 對照組擋掉反白搬移時同一列紅)
+  { id: 'X-select-close', family: 'X', alsoUnder: ['F1'], name: 'Select 單選:清單開著按 × → 清掉值、收起、焦點回觸發欄位(2026-12-09 前不收、反白回第一列)',
+    judge: (m) => check(m.before.open && m.before.mirror === 'jp' && !m.after.open && m.after.mirror === '' && m.after.focus === 'field',
+      `按前開著=${m.before.open} 值=${m.before.mirror} → 按後開著=${m.after.open} 值=「${m.after.mirror}」 焦點=${m.after.focus}`) },
+  { id: 'X-select-typed', family: 'X', alsoUnder: ['F1'], name: 'Select 可搜尋、還沒有值:打了字 × 就出現;按 × → 字清掉、收起',
+    judge: (m) => check(m.typed.keyword === 'ja' && m.typed.clearShown && !m.after.open && m.after.keyword === '' && m.after.focus === 'field',
+      `打字後關鍵字=「${m.typed.keyword}」 × 出現=${m.typed.clearShown} → 按後開著=${m.after.open} 關鍵字=「${m.after.keyword}」 焦點=${m.after.focus}`) },
+  { id: 'X-inline-typed', family: 'X', alsoUnder: ['F1', 'K2'], name: '欄位內搜尋 × 多選、沒有值:打了字 × 就出現;按 × → 字清掉、清單不收、反白回第一列',
+    judge: (m) => check(m.typed.keyword === 'fo' && m.typed.clearShown && m.after.open && m.after.keyword === '' && m.after.focus === 'input' && m.after.highlightIsFirst,
+      `打字後關鍵字=「${m.typed.keyword}」 × 出現=${m.typed.clearShown} → 按後開著=${m.after.open} 關鍵字=「${m.after.keyword}」 焦點=${m.after.focus} 反白在第一列=${m.after.highlightIsFirst}`) },
+  { id: 'X-select-empty', family: 'GUARD', name: '沒有值也沒打字:× 不出現(Select 可搜尋,打開還沒打字)',
+    judge: (m) => check(m.after.open && !m.after.clearShown, `開著=${m.after.open} × 出現=${m.after.clearShown}`) },
+  // ── C 開著時點欄位(2026-12-09;同上「一、點欄位」)──
+  { id: 'C-select-arrow', family: 'C', alsoUnder: ['F1'], name: 'Select 可搜尋(能打字的單選):清單開著點欄位箭頭那一側 → 不收、焦點留在搜尋框',
+    judge: (m) => check(m.after.open && m.after.focus === 'input', `開著=${m.after.open} 焦點=${m.after.focus}`) },
+  { id: 'C-select-input', family: 'C', alsoUnder: ['F1'], name: 'Select 可搜尋:清單開著再點一下搜尋框 → 不收、焦點留在搜尋框(2026-12-09 前會收起,OE32)',
+    judge: (m) => check(m.after.open && m.after.focus === 'input', `開著=${m.after.open} 焦點=${m.after.focus}`) },
+  { id: 'C-inline-text', family: 'C', alsoUnder: ['F1'], name: '欄位內搜尋 × 多選:框裡有字時點欄位箭頭那一側 → 不收、字還在、焦點留在搜尋框',
+    judge: (m) => check(m.after.open && m.after.keyword === 'fo' && m.after.focus === 'input', `開著=${m.after.open} 關鍵字=「${m.after.keyword}」 焦點=${m.after.focus}`) },
+  // ── I 打開時後綴換成搜尋圖示(2026-12-09;field-controls.spec.md「下拉箭頭」段)──
+  { id: 'I-select', family: 'I', name: 'Select 可搜尋:關著 = 箭頭;只聚焦沒打開 = 箭頭;打開 = 搜尋圖示(同一格:右緣距離跟箭頭差 ≤ 0.5px);收起 = 箭頭',
+    judge: (m) => check(m.closed === 'chevron' && m.focused === 'chevron' && m.opened === 'search' && m.reclosed === 'chevron'
+      && m.gapClosed != null && m.gapOpened != null && Math.abs(m.gapOpened - m.gapClosed) <= 0.5,
+      `關著=${m.closed} 只聚焦=${m.focused} 打開=${m.opened} 收起=${m.reclosed} 右緣距離 關著 ${m.gapClosed} / 打開 ${m.gapOpened}`) },
+  { id: 'I-inline', family: 'I', name: '欄位內搜尋 × 多選:打開 = 搜尋圖示;收起 = 箭頭',
+    judge: (m) => check(m.opened === 'search' && m.reclosed === 'chevron', `打開=${m.opened} 收起=${m.reclosed}`) },
+  { id: 'I-popover', family: 'GUARD', name: '浮層內搜尋(字不打在欄位裡):打開仍是箭頭(浮層裡已有搜尋圖示)',
+    judge: (m) => check(m.opened === 'chevron', `打開=${m.opened}`) },
   // alsoUnder:這一列量的是「Backspace 清值之後」的反白 —— K1 那一下沒發生(K1 對照組)它也跟著紅,是同一件事的兩面,不算「別族也紅」
-  { id: 'K2-select-backspace', family: 'K2', alsoUnder: ['K1'], name: 'Select:清單開著用 Backspace 清掉值(= 按 ×),反白同樣回第一列',
+  { id: 'K2-select-backspace', family: 'K2', alsoUnder: ['K1'], name: 'Select:清單開著用 Backspace 清掉值(清單不收,× 才收),反白回第一列',
     judge: (m) => check(m.before.highlight === '日本' && m.after.highlightIsFirst, `按前反白=${m.before.highlight} 按後反白=${m.after.highlight}(第一列 ${m.after.first})`) },
   { id: 'K2-inline', family: 'K2', name: '欄位內搜尋 × 多選:清單開著按 ×,反白回第一列',
     judge: (m) => check(!m.before.highlightIsFirst && m.after.highlightIsFirst && m.after.aadIsHighlight && eq(m.after.tags, []),
@@ -208,15 +243,13 @@ export const ROWS = [
   { id: 'K3-space', family: 'GUARD', name: '空白鍵在欄位本身仍是「打開清單」、不打進關鍵字',
     judge: (m) => check(m.after.open && m.after.keyword === '', `開著=${m.after.open} 關鍵字=「${m.after.keyword}」`) },
   // ── F1 按過觸發欄位上的東西再收起,焦點去哪 ──
-  { id: 'F1-select-x-esc', family: 'F1', name: 'Select:清單開著按 ×、再按 Esc → 焦點回觸發欄位(不掉到頁面上)',
-    judge: (m) => check(m.afterClear.focus === 'input' && !m.after.open && m.after.focus === 'field', `按 × 後焦點=${m.afterClear.focus} Esc 後開著=${m.after.open} 焦點=${m.after.focus}`) },
-  { id: 'F1-select-input-click', family: 'F1', name: 'Select:清單開著再點一下搜尋框(會收起,OE32 另案)→ 焦點回觸發欄位',
-    judge: (m) => check(m.after.focus === 'field', `收起後焦點=${m.after.focus} 開著=${m.after.open}`) },
+  { id: 'F1-select-input-esc', family: 'F1', name: 'Select:清單開著點過搜尋框、再按 Esc → 焦點回觸發欄位(不掉到頁面上;2026-12-09 前量的是「按 × 再 Esc」,× 現在自己收起 → X-select-close)',
+    judge: (m) => check(!m.after.open && m.after.focus === 'field', `Esc 後開著=${m.after.open} 焦點=${m.after.focus}`) },
   { id: 'F1-popover-tagx-esc', family: 'F1', name: '浮層內搜尋:清單開著按 Tag ×、再按 Esc → 焦點回觸發欄位',
     judge: (m) => check(m.afterClick.focus === 'popover-input' && !m.after.open && m.after.focus === 'field', `按 × 後焦點=${m.afterClick.focus} Esc 後開著=${m.after.open} 焦點=${m.after.focus}`) },
   { id: 'F1-inline-tagx-esc', family: 'F1', name: '欄位內搜尋:清單開著按 Tag ×、再按 Esc → 焦點落點與直接按 Esc 相同(觸發欄位)',
     judge: (m) => check(m.plain.focus === 'field' && m.after.focus === m.plain.focus && !m.after.open, `直接 Esc=${m.plain.focus} 按 × 再 Esc=${m.after.focus}`) },
-  { id: 'F1-inline-click-close', family: 'GUARD', name: '守 select-menu.spec.md「收起後焦點回觸發點的長相」:欄位內搜尋框握著焦點時點欄位收起,焦點留在搜尋框',
+  { id: 'F1-inline-click-close', family: 'GUARD', name: '守 select-menu.spec.md「收起後焦點回觸發點的長相」:欄位內搜尋框握著焦點、框裡沒字時點欄位收起,焦點留在搜尋框',
     judge: (m) => check(!m.after.open && m.after.focus === 'input', `收起=${!m.after.open} 焦點=${m.after.focus}`) },
   { id: 'F1-outside', family: 'GUARD', name: '點頁面空白處收起:焦點不被搶回觸發欄位',
     judge: (m) => check(!m.after.open && m.after.focus === 'body', `收起=${!m.after.open} 焦點=${m.after.focus}`) },
@@ -333,8 +366,19 @@ export const SAMPLES = {
   'K3-inline-name': { good: { after: st({ focus: 'input' }), fieldName: '商品分類', focusName: '商品分類' }, old: { after: st({ focus: 'input' }), fieldName: '商品分類', focusName: '搜尋選項' } },
   'K3-people-name': { good: { after: st({ focus: 'input' }), fieldName: '選擇性出席者', focusName: '選擇性出席者' }, old: { after: st({ focus: 'input' }), fieldName: '選擇性出席者', focusName: '搜尋人員' } },
   'K1-select-required': { good: { open: st({ mirror: PERSON }), closed: st({ mirror: PERSON }) }, old: { open: st({ mirror: '' }), closed: st({ mirror: PERSON }) } },
-  'K2-select': { good: { before: st({ highlight: '日本', highlightIsFirst: false }), after: st({ highlight: '台灣', highlightIsFirst: true }) },
-    old: { before: st({ highlight: '日本', highlightIsFirst: false }), after: st({ highlight: '日本', highlightIsFirst: false }) } },
+  'X-select-close': { good: { before: st({ mirror: 'jp' }), after: st({ open: false, focus: 'field', mirror: '' }) },
+    old: { before: st({ mirror: 'jp' }), after: st({ open: true, focus: 'input', mirror: '' }) } },
+  'X-select-typed': { good: { typed: st({ keyword: 'ja', clearShown: true }), after: st({ open: false, focus: 'field', keyword: '' }) },
+    old: { typed: st({ keyword: 'ja', clearShown: false }), after: st({ open: true, keyword: 'ja' }) } },
+  'X-inline-typed': { good: { typed: st({ keyword: 'fo', clearShown: true }), after: st({ keyword: '' }) },
+    old: { typed: st({ keyword: 'fo', clearShown: false }), after: st({ keyword: 'fo' }) } },
+  'X-select-empty': { good: { after: st({ clearShown: false }) }, old: { after: st({ clearShown: true }) } },
+  'C-select-arrow': { good: { after: st({}) }, old: { after: st({ open: false, focus: 'field' }) } },
+  'C-select-input': { good: { after: st({}) }, old: { after: st({ open: false, focus: 'field' }) } },
+  'C-inline-text': { good: { after: st({ keyword: 'fo' }) }, old: { after: st({ open: false, keyword: '' }) } },
+  'I-select': { good: { closed: 'chevron', focused: 'chevron', opened: 'search', reclosed: 'chevron', gapClosed: 12, gapOpened: 12 }, old: { closed: 'chevron', focused: 'chevron', opened: 'chevron', reclosed: 'chevron', gapClosed: 12, gapOpened: 12 } },
+  'I-inline': { good: { opened: 'search', reclosed: 'chevron' }, old: { opened: 'chevron', reclosed: 'chevron' } },
+  'I-popover': { good: { opened: 'chevron' }, old: { opened: 'search' } },
   'K2-inline': { good: { before: st({ highlightIsFirst: false }), after: st({}) }, old: { before: st({ highlightIsFirst: false }), after: st({ highlightIsFirst: false }) } },
   'K2-popover': { good: { before: st({ highlightIsFirst: false }), after: st({}) }, old: { before: st({ highlightIsFirst: false }), after: st({ highlightIsFirst: false }) } },
   'K2-unrestricted': { good: { before: st({ highlightIsFirst: false }), after: st({ firstIsUnrestricted: true }) }, old: { before: st({ highlightIsFirst: false }), after: st({ highlightIsFirst: false, firstIsUnrestricted: true }) } },
@@ -347,8 +391,7 @@ export const SAMPLES = {
   'K3-space': { good: { after: st({ keyword: '' }) }, old: { after: st({ keyword: ' ' }) } },
   'D-K1-doc': { good: { pages: ['docCombobox', 'docSelect', 'docSelectMenu', 'docPeople'].map((story) => ({ story, backspace: true })) },
     old: { pages: ['docCombobox', 'docSelect', 'docSelectMenu', 'docPeople'].map((story) => ({ story, backspace: false })) } },
-  'F1-select-x-esc': { good: { afterClear: st({}), after: st({ open: false, focus: 'field' }) }, old: { afterClear: st({}), after: st({ open: false, focus: 'body' }) } },
-  'F1-select-input-click': { good: { after: st({ open: false, focus: 'field' }) }, old: { after: st({ open: false, focus: 'body' }) } },
+  'F1-select-input-esc': { good: { after: st({ open: false, focus: 'field' }) }, old: { after: st({ open: false, focus: 'body' }) } },
   'F1-popover-tagx-esc': { good: { afterClick: st({ focus: 'popover-input' }), after: st({ open: false, focus: 'field' }) },
     old: { afterClick: st({ focus: 'popover-input' }), after: st({ open: false, focus: 'body' }) } },
   'F1-inline-tagx-esc': { good: { plain: st({ open: false, focus: 'field' }), after: st({ open: false, focus: 'field' }) },
@@ -487,6 +530,18 @@ function pageRead({ spec, valueText }) {
     people: avatars.length + (() => { const o = [...el.querySelectorAll('[data-overflow-indicator]')].find((x) => x.getClientRects().length); const n = o ? parseInt((o.textContent || '').replace(/[^0-9]/g, ''), 10) : 0; return Number.isFinite(n) ? n : 0 })(),
     avatarLeft,
     mutedColor: searchInput ? getComputedStyle(searchInput, '::placeholder').color : null,
+    // 一鍵清空 × 有沒有畫出來(X 族)、後綴類型身份 indicator 是哪一個(I 族;看得見的才算,浮層裡的不算 —— el 是觸發欄位)
+    clearShown: !![...el.querySelectorAll('[data-field-clear] button')].find((b) => b.getClientRects().length),
+    // suffixGap:看得見的那個後綴圖示右緣到欄位右緣的距離(I 族:換圖不換位置 —— 打開時的搜尋圖示跟關著時的箭頭在同一格)
+    ...(() => {
+      const vis = (q) => [...el.querySelectorAll(q)].find((n) => n.getClientRects().length && getComputedStyle(n).display !== 'none')
+      const search = vis('svg.lucide-search'); const chev = vis('svg.lucide-chevron-down')
+      const icon = search || chev
+      return {
+        suffixIcon: search && !chev ? 'search' : chev && !search ? 'chevron' : search && chev ? 'both' : 'none',
+        suffixGap: icon ? Math.round((box.right - icon.getBoundingClientRect().right) * 100) / 100 : null,
+      }
+    })(),
   }
 }
 
@@ -704,6 +759,47 @@ function controlWrapGeometryWhenEmpty() {
   }
   new MutationObserver(fix).observe(document, { subtree: true, childList: true })
 }
+// X:修前的一鍵清空 ×(2026-12-09 前):只在有值時出現(框裡只有打的字 → 不畫)、單選清完不收(收了就再點開回來 —— 頁面上造得出的同一個結果)
+function controlClearNeedsValue() {
+  const sync = () => {
+    for (const field of document.querySelectorAll('[role="combobox"]')) {
+      const btn = field.querySelector('[data-field-clear]')
+      if (!btn) continue
+      const typed = field.querySelector('input:not([aria-hidden="true"])')?.value ?? ''
+      const hasValue = !!field.querySelector('[data-tag-text]') || !!(field.querySelector('input[aria-hidden="true"]')?.value)
+      const want = typed !== '' && !hasValue ? 'none' : ''
+      if (btn.style.display !== want) btn.style.display = want
+    }
+  }
+  new MutationObserver(sync).observe(document, { subtree: true, childList: true, characterData: true })
+  document.addEventListener('input', () => setTimeout(sync, 0), true)
+}
+function controlClearKeepsOpen() {
+  document.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-field-clear] button') : null
+    const field = btn?.closest('[role="combobox"]')
+    if (!field || field.getAttribute('aria-expanded') !== 'true') return
+    setTimeout(() => { if (field.isConnected && field.getAttribute('aria-expanded') === 'false') field.click() }, 0)
+  }, true)
+}
+// C:修前的開著點欄位 = 切換(能打字的也收):點在觸發欄位上(× / Tag × 以外)而清單開著 → 收起(送 Esc,頁面上造得出的同一個結果)
+function controlOpenClickToggles() {
+  document.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? e.target : null
+    const field = t?.closest('[role="combobox"]')
+    if (!field || field.closest('[data-radix-popper-content-wrapper]') || t.closest('[data-field-clear], [data-collection-remove]')) return
+    if (field.getAttribute('aria-expanded') !== 'true') return
+    setTimeout(() => {
+      if (field.getAttribute('aria-expanded') === 'true') (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))
+    }, 0)
+  }, true)
+}
+// I:修前的後綴 —— 打開時仍是箭頭:觸發欄位裡的搜尋圖示不畫
+function controlNoSearchIcon() {
+  const css = '[role="combobox"] svg.lucide-search { display: none !important }'
+  const add = () => { if (document.head && !document.getElementById('gate-no-search-icon')) { const el = document.createElement('style'); el.id = 'gate-no-search-icon'; el.textContent = css; document.head.appendChild(el) } }
+  add(); document.addEventListener('DOMContentLoaded', add)
+}
 export const CONTROLS = [
   { family: 'K1', title: 'Backspace 到不了元件(修前:關鍵字空白按 Backspace 沒有反應)', init: controlNoBackspace },
   { family: 'K1', title: '播報字清掉後又被放回去(修前:「已移除『X』」選了別的、離開欄位後仍掛著)', init: controlStaleAnnouncement, rows: ['K1-status-after-change', 'K1-status-after-blur'] },
@@ -711,8 +807,11 @@ export const CONTROLS = [
   { family: 'K3', title: '欄位本身的字到不了元件(修前:焦點在欄位本身打字沒有反應)', init: controlNoTypeRoute },
   { family: 'K3', title: '欄位內搜尋框的名字又變回「搜尋選項」(修前:打字之後讀屏聽不出是哪個欄位)', init: controlGenericSearchName, rows: ['K3-inline-name', 'K3-people-name'] },
   { family: 'D', title: '設計規格頁鍵盤段的 Backspace 那一列被拿掉(修前:四頁都沒寫 K1)', init: controlDropBackspaceDoc, rows: ['D-K1-doc'] },
-  { family: 'F1', title: '按在觸發欄位上被記成「按在外面」(修前:按 × 再 Esc 焦點掉到頁面上;在「按下當下判點外」的環境裡)', init: [emulatePressTimeOutsideJudgement, controlTriggerCountsAsOutside] },
+  { family: 'F1', title: '按在觸發欄位上被記成「按在外面」(修前:按過 × / Tag × / 搜尋框再 Esc,焦點掉到頁面上;在「按下當下判點外」的環境裡)', init: [emulatePressTimeOutsideJudgement, controlTriggerCountsAsOutside] },
   { family: 'F1', clean: true, title: '乾淨對照:「按下當下判點外」的環境、DS 那道判斷不拆 → 必須全綠(證明上一組紅是因為拆了它,不是環境本身)', init: [emulatePressTimeOutsideJudgement] },
+  { family: 'X', title: '修前的一鍵清空 ×:只在有值時出現、單選清完不收(2026-12-09 前)', init: [controlClearNeedsValue, controlClearKeepsOpen] },
+  { family: 'C', title: '修前的開著點欄位:能打字的也切換收起(2026-12-09 前;Combobox 欄位內搜尋框例外是另一條,這裡一併拆)', init: controlOpenClickToggles },
+  { family: 'I', title: '修前的後綴:打開時仍是箭頭(2026-12-09 前)', init: controlNoSearchIcon },
   { family: 'K4', title: '值的文字打開後不讓位(修前:「不限 fo」/「Alice Chen bo」)', init: controlValueStaysBesideKeyword },
   { family: 'K4', title: '讓位後留下寬的量尺被拿掉(修前:依內容寬的欄位一打開 / 一打字就縮)', init: controlNoYieldReserve, rows: ['K4-hug-unrestricted', 'K4-people-hug'] },
   { family: 'K4', title: '多人 1 位那一格又跟搜尋框平分空間(修前:窄欄位名字被切成「Alice C…」)', init: controlNameSplitsWithSearch, rows: ['K4-people-narrow', 'K4-people-hug', 'K4-people-open'] },
@@ -862,14 +961,29 @@ const SEGMENTS = [
       await s.clickBlank('點頁面空白處(焦點離開欄位)')
       return { 'K1-status-after-blur': { removed, after: await s.read(f) } }
     } },
-  { id: 'inline-clear', story: STORIES.keys, rows: ['K2-inline'],
+  { id: 'inline-clear', story: STORIES.keys, rows: ['K2-inline', 'X-inline-typed', 'C-inline-text', 'I-inline'],
     run: async (s) => {
       const f = FIELDS.inline
+      const out = {}
       await s.clickIn(f, 'input:not([aria-hidden="true"])', '點欄位內搜尋框打開')
+      const opened = (await s.read(f)).suffixIcon
       await s.press('ArrowDown', '反白往下'); await s.press('ArrowDown', '反白往下')
       const before = await s.read(f)
       await s.clickIn(f, 'button[aria-label="清除全部"]', '按一鍵清空 ×')
-      return { 'K2-inline': { before, after: await s.read(f) } }
+      out['K2-inline'] = { before, after: await s.read(f) }
+      // X:清空之後(沒有值)只打字,× 就要出現;按它清字、清單不收(× 沒出現 = 修前形狀,不按、照實量)
+      await s.type('fo', '沒有值時打 fo')
+      const typed = await s.read(f)
+      if (typed.clearShown) await s.clickIn(f, 'button[aria-label="清除全部"]', '按一鍵清空 ×(只有打的字)')
+      out['X-inline-typed'] = { typed, after: await s.read(f) }
+      // C:框裡有字時點欄位(箭頭那一側)不收
+      if (!(await s.read(f)).open) await s.clickIn(f, 'input:not([aria-hidden="true"])', '點欄位內搜尋框打開')
+      if ((await s.read(f)).keyword === '') await s.type('fo', '打 fo')
+      await s.clickField(f, '框裡有字時點欄位(箭頭那一側)', 'end')
+      out['C-inline-text'] = { after: await s.read(f) }
+      if ((await s.read(f)).open) await s.press('Escape', 'Esc 收起')
+      out['I-inline'] = { opened, reclosed: (await s.read(f)).suffixIcon }
+      return out
     } },
   { id: 'inline-type', story: STORIES.keys, rows: ['K3-inline', 'F1-inline-tagx-esc', 'F1-inline-click-close'],
     run: async (s) => {
@@ -900,11 +1014,12 @@ const SEGMENTS = [
       return { 'K3-ime-inline': { after: await s.read(f) } }
     } },
   // 浮層內搜尋(FieldKeysContract 第二格)
-  { id: 'popover', story: STORIES.keys, rows: ['K2-popover', 'K3-popover', 'F1-popover-tagx-esc'],
+  { id: 'popover', story: STORIES.keys, rows: ['K2-popover', 'K3-popover', 'F1-popover-tagx-esc', 'I-popover'],
     run: async (s) => {
       const f = FIELDS.popover
       const out = {}
       await s.clickField(f, '點開浮層內搜尋')
+      out['I-popover'] = { opened: (await s.read(f)).suffixIcon }
       await s.press('ArrowDown', '反白往下'); await s.press('ArrowDown', '反白往下')
       let before = await s.read(f)
       await s.clickIn(f, 'button[aria-label="清除全部"]', '按一鍵清空 ×')
@@ -933,19 +1048,37 @@ const SEGMENTS = [
       return { 'K3-ime-popover': { after: await s.read(f) } }
     } },
   // Select 單選 searchable + clearable(「搜尋」範例,開場空值 → 先選「日本」)
-  { id: 'select', story: STORIES.select, rows: ['K2-select', 'K1-select-clearable', 'K2-select-backspace', 'K1-status-after-change', 'F1-select-x-esc', 'K3-select', 'K1-select-body', 'K3-space', 'F1-select-input-click', 'F1-outside'],
+  { id: 'select', story: STORIES.select, rows: ['I-select', 'X-select-empty', 'X-select-typed', 'X-select-close', 'K1-select-clearable', 'K2-select-backspace', 'K1-status-after-change', 'K3-select', 'K1-select-body', 'K3-space', 'C-select-arrow', 'C-select-input', 'F1-select-input-esc', 'F1-outside'],
     run: async (s) => {
       const f = FIELDS.select
       const out = {}
       const pickJapan = async () => { await s.clickField(f, '點開 Select'); await s.clickOption('日本', '選日本') }
+      // I:後綴 indicator —— 關著 / 只聚焦沒打開 / 打開 / Esc 收起(開場空值)
+      const r0 = await s.read(f)
+      const icon = { closed: r0.suffixIcon, gapClosed: r0.suffixGap }
+      await s.focusField(f, '焦點放在欄位本身(不打開)')
+      icon.focused = (await s.read(f)).suffixIcon
+      await s.clickField(f, '點開 Select(空值)')
+      const r1 = await s.read(f)
+      icon.opened = r1.suffixIcon; icon.gapOpened = r1.suffixGap
+      out['X-select-empty'] = { after: await s.read(f) }
+      await s.press('Escape', 'Esc 收起')
+      icon.reclosed = (await s.read(f)).suffixIcon
+      out['I-select'] = icon
+      // X:沒有值、只打了字 → × 出現;按它清字並收起
+      await s.clickField(f, '點開 Select(空值)')
+      await s.type('ja', '打 ja')
+      const typed = await s.read(f)
+      if (typed.clearShown) await s.clickIn(f, 'button[aria-label="清除選取"]', '按清除 ×(只有打的字)')
+      out['X-select-typed'] = { typed, after: await s.read(f) }
+      if ((await s.read(f)).open) await s.press('Escape', 'Esc 收起')
+      // X:有值時清單開著按 × → 清值、收起、焦點回觸發欄位
       await pickJapan()
       await s.clickField(f, '再點開(有值)')
       let before = await s.read(f)
       await s.clickIn(f, 'button[aria-label="清除選取"]', '按清除 ×')
-      const afterClear = await s.read(f)
-      out['K2-select'] = { before, after: afterClear }
-      await s.press('Escape', '按 × 之後 Esc')
-      out['F1-select-x-esc'] = { afterClear, after: await s.read(f) }
+      out['X-select-close'] = { before, after: await s.read(f) }
+      if ((await s.read(f)).open) await s.press('Escape', 'Esc 收起')
       await pickJapan()
       await s.clickField(f, '再點開(有值)')
       before = await s.read(f)
@@ -971,10 +1104,16 @@ const SEGMENTS = [
       out['K3-space'] = { after: await s.read(f) }
       await s.press('Escape', 'Esc 收起')
       await pickJapan()
+      // C:能打字的單選開著時點欄位(箭頭那一側 / 搜尋框)不收
       await s.clickField(f, '再點開(有值)')
+      await s.clickField(f, '開著點欄位(箭頭那一側)', 'end')
+      out['C-select-arrow'] = { after: await s.read(f) }
+      if (!(await s.read(f)).open) await s.clickField(f, '再點開')
       await s.clickIn(f, 'input:not([aria-hidden="true"])', '再點一下搜尋框')
-      out['F1-select-input-click'] = { after: await s.read(f) }
-      if ((await s.read(f)).open) await s.press('Escape', 'Esc 收起')
+      out['C-select-input'] = { after: await s.read(f) }
+      // F1:點過觸發欄位上的東西(搜尋框)之後 Esc 收起 → 焦點回觸發欄位
+      if ((await s.read(f)).open) await s.press('Escape', '點過搜尋框之後 Esc')
+      out['F1-select-input-esc'] = { after: await s.read(f) }
       await s.clickField(f, '再點開')
       await s.clickBlank('點頁面空白處')
       out['F1-outside'] = { after: await s.read(f) }
@@ -1226,7 +1365,7 @@ async function main() {
     }
     if (!SELFTEST) {
       if (v.failures.length) { console.log(`\n✗ ${v.failures.length} 列不符(族:${[...new Set(v.failures.map((f) => f.family))].join(' / ')})`); return 1 }
-      console.log(`\n✓ 可搜尋欄位的按鍵與值顯示:${ROWS.length} 列全符合(K1 / K1b Backspace 與播報 / K2 清空後反白 / K3 欄位本身打字 / F1 收起後焦點 / K4 值讓位給關鍵字、讓位不改欄寬 / K7 單選依內容寬打開不變寬 / D 設計規格頁寫到 K1 / F3 空值提示字放得下、換行不多一列、頭像堆疊依內容寬畫全、換行空值提示字同高)`)
+      console.log(`\n✓ 可搜尋欄位的按鍵與值顯示:${ROWS.length} 列全符合(K1 / K1b Backspace 與播報 / K2 清空後反白 / X 一鍵清空 × / C 開著點欄位 / I 打開時搜尋圖示 / K3 欄位本身打字 / F1 收起後焦點 / K4 值讓位給關鍵字、讓位不改欄寬 / K7 單選依內容寬打開不變寬 / D 設計規格頁寫到 K1 / F3 空值提示字放得下、換行不多一列、頭像堆疊依內容寬畫全、換行空值提示字同高)`)
       return 0
     }
     if (v.failures.length) { console.error(`❌ selftest FAIL:沒動頁面時就紅了(先修產品,對照組才有意義)`); return 1 }
