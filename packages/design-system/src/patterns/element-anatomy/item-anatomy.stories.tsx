@@ -1955,8 +1955,8 @@ function ConversationPanel() {
                   description={c.preview}
                   descriptionWrap={false}
                   descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
-                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 16(列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
-                  rowPaddingEnd="1rem"
+                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 = 面板的 loose(標準 16、寬鬆 24;列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
+                  rowPaddingEnd="var(--layout-space-loose)"
                 />
               </li>
             ))}
@@ -2011,8 +2011,8 @@ function NotificationPanel() {
                     </>
                   }
                   description={n.text}
-                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 16(列給 0,由面板給)
-                  rowPaddingEnd="1rem"
+                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 = 面板的 loose(標準 16、寬鬆 24;列給 0,由面板給)
+                  rowPaddingEnd="var(--layout-space-loose)"
                 />
               </li>
             ))}
