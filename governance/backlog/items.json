@@ -14216,7 +14216,7 @@
       "title": "對外的 Storybook 散布 axe-core(MPL-2.0)卻沒告訴拿到的人原始碼在哪裡:共用 preset 帶 @storybook/addon-a11y,axe 被打包進預覽,MPL 第 3.2(a) 條要求的原始碼位置沒有出現在建置產物裡",
       "kind": "consumer-report",
       "rootCause": "license-census-by-name-not-by-distribution",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "suggestion": "修在共用 preset(packages/storybook-config),DS 與用 preset 的下游一處拿到:建置時從已安裝的 axe-core 讀版本與授權檔(不寫死版本),(1) 打包後的 axe 檔前面加一行原始碼位置(GitHub 對應版本的 tag 與 npm 頁),原檔頭一字不動;(2) 輸出第三方聲明檔(MPL-2.0 全文、axe 自帶的 LICENSE-3RD-PARTY.txt、版本、版權、原始碼網址)。外掛放在 DS 與下游兩條載入路徑都會載入的地方(sharedAddons 裡的 preset)。建置產物加一條檢查:產物裡有 axe 檔就必須有聲明檔、版本與 axe 檔頭一致、axe 檔帶原始碼位置;兩面對照(拿掉外掛必紅)。storybook-config README 補一段第三方授權。不採『公開站拿掉 a11y 外掛』(畫面看得見的改動,附聲明就能照條文散布)。順手把授權普查的做法改成『先列進建置產物的相依,再看授權在散布時的要求』,其他授權名稱以外的義務同一次查完。",
       "evidence": [
@@ -14224,9 +14224,38 @@
         "查證(ds162 7999fcfd):packages/storybook-config/addons-preset.ts:16 sharedAddons 帶 @storybook/addon-a11y;本機 storybook-static/assets/axe-VUFp7MPo.js 含 axe 本體與原檔頭(版權 + MPL 聲明 + MPL 全文網址),沒有原始碼位置;站上沒有第三方聲明檔;node_modules/axe-core/package.json 4.11.3 MPL-2.0",
         "MPL-2.0 條文 https://www.mozilla.org/en-US/MPL/2.0/:1.6 Executable Form = 原始碼以外的任何形式(壓縮後屬之);3.2(a) 散布 Executable Form 要讓原始碼可取得並告訴收到的人怎麼取得;3.3 較大的作品可用自己的授權,MPL 的檔仍守 MPL;3.4 不得移除授權聲明",
         "根因:0.1.0-beta.162 法律包授權普查(notes/b162/reports/legal-review.md:53)只把 AGPL 當問題、MPL-2.0 列在『其餘』,沒有對照哪些相依進對外產物;根 package-lock.json 的 MPL-2.0 只有 axe-core(進產物)與 lightningcss 系列(建置時執行、不進產物)",
-        "user 2026-12-10 問「整個 repo 有違法的地方嗎」(governance/backlog/items.json BL-405 evidence[0])"
+        "user 2026-12-10 問「整個 repo 有違法的地方嗎」(governance/backlog/items.json BL-405 evidence[0])",
+        "0.1.0-beta.162 e3d51ab9:packages/storybook-config/addons/third-party-notices/plugin.ts(建置外掛,只在 build 時跑)從實際打包進去的 axe-core 讀 package.json(license 必須是 MPL-2.0、repository 要是 GitHub)、axe.js 檔頭的版權行、LICENSE、LICENSE-3RD-PARTY.txt,缺任一個建置直接失敗;generateBundle 在壓縮後的 axe 檔最前面加一行「/*! axe-core <版本> (MPL-2.0) Source Code Form: https://github.com/dequelabs/axe-core/tree/v<版本> https://www.npmjs.com/package/axe-core/v/<版本> */」,其餘位元組不動,sourcemap 的 mappings 前面補一個分號對齊;輸出 THIRD_PARTY_NOTICES.txt。preset.ts 把它接進 viteFinal;addons-preset.ts sharedAddons 加 '@qijenchen/storybook-config/addons/third-party-notices/preset',packages/storybook-config/package.json exports 加這個子路徑,DS 與用 { ...preset } 的下游(template/ds-product-template/.storybook/main.ts)兩條路徑都載入。",
+        "0.1.0-beta.162 e3d51ab9 實測(本機 build-storybook,axe-core 4.11.3):storybook-static/assets/axe-PwlcTbkY.js 第一行是上述原始碼位置,第二行起是原本的 import 與 /*! axe v4.11.3 原檔頭;GitHub tag v4.11.3 = c71e3dd4 = npm gitHead,tag 網址 200。vite 小專案對照:加外掛與不加外掛的 axe 檔,除第一行外逐位元相同,檔名雜湊跟著變。sharedAddons 那一行註解掉重建 → 閘 exit 1(沒有原始碼位置、沒有聲明檔);還原 → exit 0。",
+        "0.1.0-beta.162 e3d51ab9 / 812dbd2c 閘:scripts/storybook-third-party-notices-invariant.mjs 接進 .github/workflows/ci.yml「Verify the shipped Storybook manifest」(npm run test:storybook-third-party-notices = 主跑 + --selftest),配對測試 scripts/test-storybook-third-party-notices-invariant.mjs 進 governance harness browser-1 lane;規則出處 @implements packages/design-system/ds-canonical/references/third-party-licenses.md#規則(812dbd2c 新增的規則正本),npm run test:gate-reachability exit 0。",
+        "0.1.0-beta.162 812dbd2c:聲明檔擴到建置打包的全部第三方套件(見同版 BL-418),axe-core 那一節照舊帶原始碼位置、LICENSE(MPL-2.0 全文)與 LICENSE-3RD-PARTY.txt;packages/storybook-config/README.md「第三方授權」改寫成全部套件,查法指回規則正本。",
+        "0.1.0-beta.162 779cd6b1(第三輪,核對 ④ 必修):外掛把 CSS 模組也記進清單(不套 renderedLength),對到所在 CSS 資產(chunk.viteMetadata.importedCss);專案自己的 CSS 沿 @import / @plugin 找出 Tailwind 內嵌、Vite 模組圖看不到的套件,帶「/*! tailwindcss v」檔頭的 CSS 歸 tailwindcss。實測多了 tailwindcss 4.3.5 與 tw-animate-css 1.4.0 兩節(assets/iframe-Do6-u9e2.css),react-day-picker 9.14.0 那一節補上 assets/date-grid-3MQXPqBX.css。聲明檔開頭「Code in this build that is not listed here is the Storybook author's own.」改成只陳述做法的段落,閘遇到這類宣稱就紅。",
+        "0.1.0-beta.162 779cd6b1 對照(真實建置):聲明檔拿掉 tw-animate-css、tailwindcss 那一節,或拿掉 react-day-picker 那一節的 CSS 檔、在開頭加回那句宣稱 → 閘 exit 1 並指名,還原 → exit 0;外掛暫停記錄 CSS 模組與 Tailwind 檔頭重建 → 閘 exit 1(三個預覽 CSS 檔不在模組清單、tailwindcss 缺一節),還原重建 → exit 0。--selftest 加 CSS 只來自第三方少一節、漏列 CSS 檔、Tailwind 檔頭、預覽 CSS 不在清單、node_modules 資產漏列等面。",
+        "0.1.0-beta.162 79cef544:同族補修 —— 下游 template/ds-product-template/.storybook/storybook.css 是 @import '@qijenchen/design-system/styles/tokens',Tailwind 連 tokens.css 再 @import 的 tw-animate-css 一起內嵌;779cd6b1 只認第一層套件,下游聲明檔會漏 tw-animate-css。外掛與閘改成依 package.json exports(style / import / default、`./*` 樣式)或 style 欄位找到套件被指到的 CSS 檔再往下追。實測:同一份 fixture(套件 CSS 再 @import 別的套件)779cd6b1 的外掛只認到 2 個套件、修後 4 個;下游那份 storybook.css 修後認到 @qijenchen/design-system、tailwindcss、tw-animate-css;閘 --selftest 加這組真的檔案系統 fixture。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-418",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.162",
+      "rootCause": "bundled-deps-license-notices-not-aggregated",
+      "valueGate": "③",
+      "title": "對外的 Storybook 打包了約 110 個 MIT / ISC / BSD / Apache-2.0 授權的第三方套件,建置產物裡沒有它們的版權與授權聲明(這幾種授權都要求聲明隨複本附上)",
+      "suggestion": "沿用 BL-417 的 third-party-notices 外掛(packages/storybook-config/addons/third-party-notices/plugin.ts)擴成「建置裡每一個第三方套件」:從打包的模組路徑反查套件,讀各自的 license 欄與授權檔、NOTICE 檔,一起寫進 THIRD_PARTY_NOTICES.txt;沒有授權檔的套件照實標註。閘擴成「產物裡每個第三方套件都在聲明檔」並做兩面對照。",
+      "evidence": [
+        "價值閘 ③ 依據:governance/backlog/items.json BL-405 evidence[0] 記 user 2026-12-10 逐字「整個 repo 有違法的地方嗎」;協調者 2026-12-11 第二輪派工判 ③ 並在 axe 包做掉,另轉述 user 交代「記錄但不修的,真的問題要順手修、待辦越少越好」(這句的原話出處由協調者持有,本包沒有另外查到檔:行)。",
+        "0.1.0-beta.162 axe 包第一輪普查(wip/axe e3d51ab9 同一棵樹,暫時設定只在本機、沒有提交):DS 預覽建置打包的第三方套件 113 個(MIT 98、ISC 11、Apache-2.0 1、0BSD 1、MPL-2.0 1、「MIT AND ISC AND BSD-3-Clause」1);storybook-static/assets/ 裡只有 7 個檔保留授權註解,其他套件的版權與授權聲明都被壓縮拿掉、也沒有聲明檔。條文:MIT「The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.」(node_modules/react/LICENSE:12);ISC「copyright notice and this permission notice appear in all copies」(node_modules/lucide-react/LICENSE:7);Apache-2.0 第 4(a) 條「You must give any other recipients of the Work or Derivative Works a copy of this License」(node_modules/class-variance-authority/LICENSE:94)。",
+        "0.1.0-beta.162 812dbd2c:plugin.ts 在 generateBundle 讀每個預覽輸出檔真的有程式進到產物的模組(renderedLength > 0),由路徑最後一段 node_modules/<套件> 認套件;Vite 注入的 \\0vite/… 與 commonjsHelpers 算 vite、virtual:/@storybook/builder-vite/… 算 @storybook/builder-vite;管理介面(不經 Vite)由 preset.ts 向 Storybook 要 managerEntries,加上 storybook 本體(sb-manager/)。每個套件一節:名稱、版本、授權、版權行、所在建置檔、原始碼位置(repository + npm 該版頁面)、根目錄授權檔(LICENSE / LICENCE / COPYING…)與 NOTICE 檔逐字全文;沒附授權檔的寫「License files: none shipped in the installed package」。另把原始模組清單寫到 node_modules/.cache/qijenchen-third-party-notices/(不進產物)給閘用。",
+        "0.1.0-beta.162 812dbd2c 實測(本機 build-storybook):THIRD_PARTY_NOTICES.txt 6449 行、列 114 個套件(MIT 100、ISC 11、Apache-2.0 1、MPL-2.0 1、0BSD 1;victory-vendor 的模組全被 tree-shake、沒有程式進產物,所以不列);帶 NOTICE 的 1 個(es-toolkit);class-variance-authority(Apache-2.0)沒有 NOTICE;沒附授權檔、照實標註的 11 個:@storybook/addon-a11y、@storybook/addon-docs、@storybook/addon-links、@storybook/builder-vite、@storybook/react、@storybook/react-dom-shim、storybook(皆 10.6.9)、embla-carousel、embla-carousel-react、embla-carousel-reactive-utils(皆 8.6.0)、react-remove-scroll-bar 2.3.8。管理介面列到 storybook、@storybook/addon-a11y / addon-docs / addon-links。",
+        "0.1.0-beta.162 812dbd2c 閘(scripts/storybook-third-party-notices-invariant.mjs):自己從模組清單認套件(classifyModule)、自己讀已安裝套件的 package.json 與授權檔,逐套件對聲明檔;認不出主人的虛擬模組或專案外路徑也紅。兩面對照:聲明檔拿掉 react 18.3.1 那一節 → exit 1 指名 react;還原 → exit 0;外掛暫時漏列 react 重建 → exit 1 指名 react(閘不靠外掛的認法);sharedAddons 那一行註解掉重建 → exit 1(沒有聲明檔也沒有模組清單、axe 第一行沒有原始碼位置);還原重建 → exit 0,約 1 秒。7c255dda 只改 addons-preset.ts 與 ci.yml 的註解,讓兩處說明跟上全部套件。--selftest 全部套件九面、axe 八面各紅,附齊與沒有第三方各綠。",
+        "0.1.0-beta.162 779cd6b1(第三輪,協調者判 ③):沒附授權檔的 11 個套件補授權全文 —— storybook、@storybook/addon-a11y、addon-docs、addon-links、builder-vite、react、react-dom-shim(皆 10.6.9)取 https://github.com/storybookjs/storybook/blob/v10.6.9/LICENSE;embla-carousel、embla-carousel-react、embla-carousel-reactive-utils(皆 8.6.0)取 https://github.com/davidjerleke/embla-carousel/blob/v8.6.0/LICENSE;react-remove-scroll-bar 2.3.8 上游沒有 v2.3.8 tag(raw 網址 404,只有 v2.3.7 / v2.3.9,package.json 也沒有 gitHead),改附 SPDX MIT 標準全文(spdx/license-list-data cc4fe1ac462bd3ad3c81a07234baf7d9541ee871)加 package.json author「Anton Korzunov」的版權行。四份全文都用 curl 取來源與存檔逐位元組比對相同,存於 packages/storybook-config/addons/third-party-notices/licenses/(index.json 登記套件、版本、來源、取得日期),每一節寫明全文來源。閘:缺全文、缺來源、SPDX 備援缺 author 版權行都紅;真實建置拿掉 embla-carousel 的上游全文 → exit 1 指名,還原 → exit 0。",
+        "0.1.0-beta.162 779cd6b1:字型 —— 外掛與閘各自讀字型 name 表。storybook 帶進建置的 Nunito Sans 3.006 共 8 個檔(根目錄與 sb-common-assets/ 各 4 個 woff2),一節寫 OFL-1.1、name 表 nameID 0 的版權行「Copyright 2016 The Nunito Sans Project Authors (https://github.com/Fonthausen/NunitoSans)」、檔名,附 SPDX OFL-1.1 全文(OFL-1.1 第 2 條)。真實建置拿掉字型那一節或 OFL 全文 → exit 1 指名,還原 → exit 0。",
+        "0.1.0-beta.162 779cd6b1:外掛新增 extraNotices 選項,DS 的 .storybook/main.ts 用它把 packages/design-system/THIRD_PARTY_NOTICES.md(改寫自 shadcn/ui 的 MIT 聲明)逐字併進 THIRD_PARTY_NOTICES.txt,下游沒傳就不併;閘在這份檔存在時要求逐字併入,真實建置拿掉那一節或 main.ts 不傳選項重建 → exit 1,還原 → exit 0。規則正本 third-party-licenses.md「不自己補一份」改成先補上游同版、再退 SPDX 全文的順序,查法第 1 點改掉「CSS 編譯器不隨產物散布」的例子。最終聲明檔:116 個套件、1 個字型(8 個檔)、1 份專案聲明。"
+      ]
     }
   ]
 }
