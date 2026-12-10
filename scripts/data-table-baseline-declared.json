@@ -1873,13 +1873,13 @@
     },
     {
       "key": "stories|design-system-components-datatable-展示--row-height-standard-thumbnails",
-      "change": "0.1.0-beta.162 表頭不跟標準列高",
-      "reason": "【表頭不跟標準列高】傳了 standardRowHeight={56} 的這張表,表頭列高改回 md 那一檔(data-table.tsx headerRowHeight、data-table.css「表頭格的上下內距」;data-table.spec.md「四、行高模式」);資料列不變。實量(94439a2f 建置 → 本 commit 建置,同一台機器):表頭列 56 → 40、表頭格 54 → 38、上下內距 16.5 → 8.5,資料列 87 與內距 16.5 不變;閘計 元素 276、幾何 166(表格高 438 → 422,表頭以下整張上移 16)、class 0(表頭列 class 由寫法替換對上)、style 0、像素 78129(範圍 16,26,1039,421)"
+      "change": "0.1.0-beta.162 表頭不跟標準列高 + 範例不傳 standardRowHeight",
+      "reason": "【表頭不跟標準列高 + 範例不傳 standardRowHeight】同一則兩個改動(同一個 key 一個 PR 只能一筆生效,併成一筆):(1) 表頭列高改回 md 那一檔(data-table.tsx headerRowHeight、data-table.css「表頭格的上下內距」;data-table.spec.md「四、行高模式」);(2) 範例拿掉 standardRowHeight={56}(user 2026-12-10「我覺得自訂列高感覺不用有範例？…」),列照公式自然長 = 縮圖高 + md 內距。實量(94439a2f 建置 → 本 commit 建置,同一台機器,hdr 量具):表頭列 56 → 40、表頭格 54 → 38、表頭上下內距 16.5 → 8.5;資料列 87 → 71、內距 16.5 → 8.5。只做 (1) 時(87269d6a 建置)閘計 元素 276、幾何 166(表格高 438 → 422)、class 0(表頭列 class 由寫法替換對上)、style 0、像素 78129;兩項合計(本 commit 建置)閘計 元素 276、幾何 166(表格高 438 → 358)、class 0、style 1(表格根節點不再帶 --table-standard-row,因為範例不傳 standardRowHeight)、像素 99840"
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--row-height-standard-thumbnails",
-      "change": "0.1.0-beta.162 表頭不跟標準列高",
-      "reason": "【表頭不跟標準列高】傳了 standardRowHeight={56} 的這張表,表頭列高改回 md 那一檔(data-table.tsx headerRowHeight、data-table.css「表頭格的上下內距」;data-table.spec.md「四、行高模式」);資料列不變。寬鬆密度實量(同上兩份建置,hdr 量具):表頭列 64 → 48、表頭格 62 → 46、上下內距 20.5 → 12.5,資料列 95 與內距 20.5 不變(= 同頁沒傳 x 的 md 表寬鬆密度表頭 48 / 46 / 12.5)"
+      "change": "0.1.0-beta.162 表頭不跟標準列高 + 範例不傳 standardRowHeight",
+      "reason": "【表頭不跟標準列高 + 範例不傳 standardRowHeight】同上一則,寬鬆密度:表頭列 64 → 48、表頭格 62 → 46、表頭上下內距 20.5 → 12.5;資料列 95 → 79、內距 20.5 → 12.5(hdr 量具,94439a2f 建置 → 本 commit 建置)。只做 (1) 時閘計 元素 276、幾何 166(表格高 478 → 462)、class 0、style 0、像素 78411;兩項合計 元素 276、幾何 166(表格高 478 → 398)、class 0、style 1(同上)、像素 103170"
     }
   ],
   "rewrites": [
@@ -1951,7 +1951,7 @@
       "pattern": "h-\\[var\\(--table-row-(sm|md|lg)\\)\\]",
       "replacement": "h-[var(--table-standard-row,var(--table-row-$1))]",
       "change": "0.1.0-beta.162 表頭不跟標準列高",
-      "reason": "表頭列的高改讀尺寸檔(data-table.tsx headerRowHeight = h-[var(--table-row-{size})]),不再讀 --table-standard-row;沒傳 standardRowHeight 的表兩者同值、畫面不變。傳了的表(影片素材庫)另列在 entries"
+      "reason": "表頭列的高改讀尺寸檔(data-table.tsx headerRowHeight = h-[var(--table-row-{size})]),不再讀 --table-standard-row;沒傳 standardRowHeight 的表兩者同值、畫面不變。傳了的表另列在 entries(DS 範例原本只有影片素材庫傳;它在 0.1.0-beta.162 同版改成不傳,兩項畫面變化併在同一筆 entries)"
     }
   ]
 }
