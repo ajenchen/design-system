@@ -30,7 +30,8 @@
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**手刻 `<div px-loose border-b border-divider>` header 或 `<div rounded bg-surface shadow-elevation>` 殼 = drift**,必消費 primitive」 sha:c611805bd874
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「story 需要小元件(`Section` / `Toggle` / `Swatch` / `Page` 這種),**定義在檔案 module 層**,不要寫在 `render()` 內」 sha:4bf0dc562bdb
-# @implements packages/design-system/ds-canonical/rules/story-rules.md#按鈕 variant 「`secondary` **只用在正面與負面選項並存時代表正面那個**(儲存草稿 vs 放棄變更);單獨的觸發鈕 / 取消 / 一般輔助動作一律 `tertiary`」 sha:04b8d0d92d21
+# @implements packages/design-system/ds-canonical/rules/story-rules.md#按鈕 variant 「`secondary` **只用在正面與負面選項並存時代表正面那個**(儲存草稿 vs 放棄變更);單獨的觸發鈕 / 取消 / 一般輔助動作一律 `tertiary`」 sha:9701ba0ff94b
+# @implements-reviewed 2026-12-11: 「按鈕 variant」這版只把出處「`button.tsx:219`」改成「`button.tsx` `buttonVariants` 的 `defaultVariants`」(行號早已指錯行,BL-411 位移後改宣告名);規則句與本檔 R 判定不變
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止 「**展示層 story 禁原生 `<button>` / `<input>` / `<textarea>` / `<select>`**」 sha:7378aa910603
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
