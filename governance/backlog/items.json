@@ -9490,7 +9490,8 @@
         "0.1.0-beta.162 bl341fix 291fa712(規格核對 review-bl341 必修 3 第 1、2 筆):scripts/lib/defense-health.mjs 兩個門檻的 @value-source 在 rule-placement.md「檢查的帳」已合回的 commit 重寫(引文加長、附節名)→ test:owner-claims 這兩筆消失;門檻出處判定(gate-reachability)仍 0 筆對不上",
         "2026-12-10 goal-review 包(wip/goalreview 094eb9e0)C 題:release:status(94439a2f)「檢查的帳」—— 結束前檢查:這一版沒有擋下、沒有標籤 1 次;規格核對:核對 0 包、必修合計 0、核對花費 0;PR CI 的 job:真擋量不到;AI 跑的技能:0 次執行;治理佔比:量不到(bl316 花費分類)。governance/merge-points/ledger.json 的 b162-mp2 / b162-mp3 共 14 包,13 包 roles.review 是 0、bl316 讀不到對話紀錄,requiredFixes 合計 24(8 + 16):scripts/lib/defense-health.mjs:353 reviewsOf 只數 roles.review > 0 的包,所以有核對、有必修卻印成 0 包 0 必修(沒觀察到被印成沒發生)。同一次 release:status 另印 36 個合回 merge commit 不在任何一筆的涵蓋範圍(紀錄停在 2026-12-08 09:08 的 b162-mp3)。已記的兩筆:各包新處理 token 12,205,772,產品類 992,883(8.1%),協調者另 2,575,106",
         "2026-12-10 合回點 2:release:status「檢查的帳」治理佔比量不到 —— 原因是合回點紀錄 b162-mp3 的 bl316 包 tokens 為 null、unmeasured: transcript(bl316 的實作紀錄在 mp3 的時間窗外,交接筆記 2026-12-08 夜「bl316 實作紀錄在窗外記量不到」),scripts/lib/defense-health.mjs governanceShare 遇到量不到的包就整版量不到。紀錄只能由腳本追加,不補寫;0.1.0-beta.162 的治理佔比因此只能照實記「量不到」,caps.default 等第三筆實測時要扣掉這一版或另寫理由。下一條是 release:status 要的鍵",
-        "defense-health/unmeasured/governance-share/0.1.0-beta.162"
+        "defense-health/unmeasured/governance-share/0.1.0-beta.162",
+        "2026-12-10 合回點 2 記 b162-mp5(head c6dc4ef2,CI 48469919164 首讀 failure、到綠 5 輪):caltoday 與 searchfix 兩包 tokens 記成量不到 —— 兩包是協調者在主 session 自己做的(交接筆記:「協調者自己實作在 wip/caltoday」),沒有子代理對話紀錄可歸,agent-token-readback --record 照實寫 null(花費算在協調者那一列)。release:status 治理佔比的量不到因此從 bl316 一包變成 bl316、caltoday、searchfix 三包;鍵仍是同一條,紀錄只能由腳本追加、不補寫"
       ],
       "verifiedAt": "84eb821f7",
       "parts": [
