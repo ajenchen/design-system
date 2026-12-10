@@ -12,7 +12,8 @@
  *
  * 量法:把「執行面」當根(`.github/workflows/**`、`ds-canonical/hooks/**`、
  * `ds-canonical/skills/**`、`infra/governance/{test,lib}/**`、harness inventory),遞移展開它們提到的
- * `scripts/*.mjs`,算不出來的就是孤兒。名字像閘/測試的孤兒(`invariant|probe|audit|check|test-|gate`)才進判定 ——
+ * `scripts/*.mjs`,算不出來的就是孤兒。名字像閘/測試的孤兒(`invariant|probe|audit|check|test-|verify-|gate`)才進判定 ——
+ * (`verify-` 開頭 2026-12-11 補進來,BL-377:verify-consumer-css-entry 沒有任何 workflow 呼叫、在 HEAD 上紅也沒人知道,舊篩選看不到它)
  * 一次性工具腳本不在此列。
  *
  * **package.json 不是根(2026-09-27,N33)**:它只是 `npm run <name>` 的查表。舊量法把它當根,
@@ -134,7 +135,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const syntheticSourceTexts = {}
 const UPDATE = process.argv.includes('--update-baseline')
 const BASELINE = join(ROOT, 'scripts', 'gate-reachability-baseline.json')
-const GATE_LIKE = /invariant|probe|audit|check|^test-|gate/
+const GATE_LIKE = /invariant|probe|audit|check|^test-|^verify-|gate/
 // 棘輪「只在夜間 / 只在其他」兩類的對象:名字像閘、不是測試(理由見檔頭)
 const RATCHETED_GATE = (f) => GATE_LIKE.test(f) && !f.startsWith('test-')
 

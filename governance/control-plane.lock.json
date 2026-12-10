@@ -10,7 +10,7 @@
   "contractDigest": "sha256:9e705472eb7c984e9f8b53f57115f71bd2a3c5acb431c6f163f07767cbc47994",
   "files": [
     {
-      "hash": "sha256:4806f1a6587f6d666f2a3b332465a9dbd5743afee7a028300bfdca0c50278c1b",
+      "hash": "sha256:6588c73bdc7da716af55caee7a37ac1c6f8fe83341803a72023b3c425663dcdf",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59258,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a40be8079833acdfa63c076069c71fbeb0df69c939e2bafeb897e20a50e9483e",
+      "hash": "sha256:2ca29a63ad46f2fcd195087f54e6682e0412c2ec619b16ed666e1e7679c41c3d",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141972,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:c46179b00f576ba688160874808cd43d36cd55e3d3378f0690546fd19db5d635",
+  "inputDigest": "sha256:d7bcc49c96a9dd76556cd75f82bf605a629340bfb9b2118f7c29c8808e2a5e35",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:ac8b6f07d5e7a0d7ee2aec6ca77e34f71b686eb7f4e7a10ff35437a999e92671",
+  "snapshotDigest": "sha256:b597036a9d06b5c1ac1a9d321d8d1b88859b22c2e249456375d4591293f627b4",
   "sources": [
     {
       "hash": "sha256:2ed31b66dc397761801011d7c73b97ee0cf2e5a9653f78a4fe271fc775a1a6d6",
@@ -2176,7 +2176,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:3155c5fff0372cf0001a1d01adfc12c0f25fa322e756ec0bb8e1427e62376adf",
+      "hash": "sha256:7943e85425bac29a3e3c395de9ba2964344b26654cfa3ea84a43a3a91a8a6053",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2987,7 +2987,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:a999dffba7c8ea8e131b16e45034291b4b9e241427cac0dbe558f22011e5eb81",
+      "hash": "sha256:b31af2b0f0a33d0a637808f4c8b9c2824206073e736d44271d976b6de1c0aee8",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 959,
-      "hash": "sha256:571ddefe76bbf8e47fef56a74cc9d23058f7f9a4bf50440501429a658a81f6d0",
+      "hash": "sha256:b1413b5855e7bd804496073d9ae4bd0927413a2c7cf4a69d7f0b06f1d9fe8061",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

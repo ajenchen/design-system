@@ -145,7 +145,7 @@ import './globals.css'
 createRoot(document.getElementById('root')!).render(
   <TooltipProvider>
     <Button variant="primary">Hello</Button>
-    <Avatar name="W" />
+    <Avatar alt="W" />
   </TooltipProvider>
 )
 `)

@@ -77,7 +77,7 @@ createRoot(document.getElementById('root')!).render(
 ```tsx
 import { SidebarProvider } from '@qijenchen/design-system'
 
-<SidebarProvider activeId={currentRouteId} onSelect={setActiveId}>
+<SidebarProvider activeId={currentRouteId} onActiveChange={setActiveId}>
   <Sidebar>...</Sidebar>
   <main>...</main>
 </SidebarProvider>
@@ -101,7 +101,7 @@ Token system 用 `data-theme="light"|"dark"` attribute 切換,非 class-based。
 import { Button, Avatar, Dialog } from '@qijenchen/design-system'
 
 <Button variant="primary">儲存</Button>
-<Avatar name="Wendy" />
+<Avatar alt="Wendy" />
 <Dialog>...</Dialog>
 ```
 
@@ -174,8 +174,8 @@ Token `--font-sans` stack = `Roboto, -apple-system, BlinkMacSystemFont, "Segoe U
 
 | 症狀 | 原因 / 修法 |
 |---|---|
-| 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),補 globals.css `@source '../node_modules/@qijenchen/design-system/**/*.{js,ts,jsx,tsx}'` |
-| `Failed to resolve "./dist/globals.css"` | beta.6 以前 exports map bug,升 `@beta` latest (beta.7+ 已 fix) |
+| 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),補 globals.css `@source '../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}'`(與上方「Quick start」CSS entry 第 3 行同一條) |
+| `Failed to resolve "./dist/globals.css"` | beta.6 以前 exports map bug(beta.7 起已修);改裝 beta.7 以後的確切版本(`npm install -E @qijenchen/design-system@<確切版本>`),不要用 `@beta` / `latest` 這類會移動的標籤 |
 | iconOnly Button 卡死 / warn | App root 缺 `<TooltipProvider>` |
 | Sidebar selection 行為怪 | 不用 `isActive={true}`,改用 `<SidebarProvider activeId={...}>` |
 | Dark mode 不切換 | 確認 `<html data-theme="dark">`(attribute,非 class)|

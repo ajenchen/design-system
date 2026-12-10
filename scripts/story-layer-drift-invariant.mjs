@@ -1289,7 +1289,7 @@ export const SYNTHETIC_CLEAN_SOURCE = [
   '      <Button variant="tertiary" disabled={!dirty}>還原</Button>',
   '    </form>',
   '    <div className="flex items-center gap-[var(--layout-space-tight)]">',
-  '      <Avatar name="Acme Inc" size="sm" />',
+  '      <Avatar alt="Acme Inc" size="sm" />',
   '      <span className="text-body-lg font-medium truncate">Acme Inc</span>',
   '    </div>',
   '    <div className="flex flex-col">',
