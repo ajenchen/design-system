@@ -429,7 +429,7 @@ preserveSelectionOnFilter?: boolean   // default false
 - header checkbox 的讀屏名 = `labels.selectAllVisibleRows`(預設「全選可見列」;2026-11-27 起經 `DataTableLabels`,之前寫死)
 - 鍵盤:`Space` toggle / `Shift+Space` 擴 range / `Cmd/Ctrl+A` 選全可見 / `Esc` clear
 - Selection 變更可選 `aria-live="polite"` 通知(consumer-implemented)
-- **Multi mode 用 Checkbox / Single mode 用 Radio**，兩者在同一 row density 使用 sm。Single mode 內部 wrap `RadioGroupPrimitive.Root` 提供 context,header checkbox 抑制(single 無「全選」概念)。
+- **Multi mode 用 Checkbox / Single mode 用 Radio**,兩者同一個尺寸:表格 `size="lg"` 用 lg、其餘用 md(`data-table.tsx` 選取格的 `checkboxSize`;2026-12-10 BL-379 L-10 照程式改正,修前這裡寫「使用 sm」)。Single mode 內部 wrap `RadioGroupPrimitive.Root` 提供 context(它的根**不是** Tab 停點),header checkbox 抑制(single 無「全選」概念)。**單選的 Tab 停點**(2026-12-10,BL-366):整組圓鈕只佔一個停點 = 選中的那一列;沒有選中、或選中的那一列沒畫出來(虛擬捲動)/ 不可選 → 畫出來、可選的第一列;方向鍵移動並選取(Radix RadioGroup)。對齊 W3C APG 單選群組(<https://www.w3.org/WAI/ARIA/apg/patterns/radio/>,2026-12-10 讀)「Tab and Shift + Tab: Move focus into and out of the radio group.」「If a radio button is checked, focus is set on the checked button.」「If none of the radio buttons are checked, focus is set on the first radio button in the group.」。所以 Tab 依序 = 根節點 → 表頭控件 → 圓鈕 → 中間捲動區(捲得動時),Shift+Tab 反向走出表格。修前 RadioGroup 根包整張表、帶 Radix 預設的 tabIndex 0 並在聚焦時轉給圓鈕:正向從表外直接跳到圓鈕(根節點與表頭控件走不到)、反向在「圓鈕 → 表頭 → 根節點 → 圓鈕」繞圈出不了表格。閘 `scripts/data-table-header-scroll-sync.mjs` A5(單選 / 多選 × 表頭有 / 沒有控件:正向走得到表頭每一個控件、反向走得出表格)。
 
 ### 九、L2 禁止事項
 

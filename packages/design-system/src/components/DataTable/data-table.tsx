@@ -4435,6 +4435,8 @@ function DataTableInner<TData>(
               value={rowId}
               disabled={isDisabled}
               aria-label={ariaLabel}
+              // 整組一個 Tab 停點,是哪一顆見 `radioTabStopId`(BL-366)
+              tabIndex={rowId === radioTabStopId ? 0 : -1}
             />
           ) : (
             <Checkbox
@@ -5529,6 +5531,26 @@ function DataTableInner<TData>(
   //   - 每列:row 身分 / idx / start / isLast / cols / 區域寬 / 該列共享高度 / 該列的落點線 / 拖曳中 / 任一拖曳中
   //   - 全表 epoch:任何會影響格子內容的狀態(TanStack state、rows、選取、編輯、範圍、欄寬、錯誤、props)一變就整批失效。
   // 純捲動時只有 virtual items 變 → 舊列全部命中,只有新進視窗的列真的執行。閘:scripts/data-table-scroll-cost.mjs v3。
+  // ── 單選圓鈕的 Tab 停點(2026-12-10,BL-366)────────────────────────────────────────
+  // 整組圓鈕只佔一個 Tab 停點,由本元件決定是哪一顆(W3C APG 單選群組 https://www.w3.org/WAI/ARIA/apg/patterns/radio/ 「Tab and Shift + Tab: Move focus into
+  // and out of the radio group.」「If a radio button is checked, focus is set on the checked button.」「If none of the radio buttons are checked, focus is set on
+  // the first radio button in the group.」):選中的那一列畫著(可選、已掛載)→ 它;否則已掛載、可選的第一列(虛擬捲動時 = 畫面附近的第一列,同修前 Radix 的退路)。
+  // 修前交給 Radix:RadioGroup 的根(包整張表、tabIndex 0)聚焦時轉給圓鈕 —— 正向 Tab 從表外直接跳到圓鈕(根節點與表頭控件走不到),
+  // 反向 Shift+Tab 在「圓鈕 → 表頭 → 根節點 → RadioGroup 根 → 圓鈕」繞圈(RadioGroup 根的 onBlur 在焦點於群組內移動時就把「正在往回 Tab」重設)。
+  // 現在 RadioGroup 根 tabIndex -1(下方 `RadioGroupPrimitive.Root`),每顆圓鈕的 tabIndex 由這裡給(子元素的 prop 蓋掉 Radix roving 給的值,
+  // 機制同 radio-group.tsx 唯讀那一段);方向鍵移動並選取仍是 Radix 的(選中的跟著焦點走,停點跟著選中走)。
+  // 每列只讀「自己是不是停點」→ 放在 rowEl 的每列依賴(不放全表 epoch:虛擬捲動換範圍時退路那一列會變,只重畫變的那兩列)。
+  const radioTabStopId: string | undefined = (() => {
+    if (!enabled || mode !== 'single') return undefined
+    const mounted = useVirtual ? rowVirtualItems.map((v) => rows[v.index]).filter((r): r is typeof rows[number] => r != null) : rows
+    const canSelect = (r: typeof rows[number]) => !isRowSelectable || isRowSelectable(r.original)
+    const checkedId = selection.mode === 'include' ? selection.ids[0] : undefined
+    if (checkedId != null) {
+      const checkedRow = mounted.find((r) => r.id === checkedId)
+      if (checkedRow && canSelect(checkedRow)) return checkedId
+    }
+    return mounted.find(canSelect)?.id
+  })()
   const rowElCacheRef = React.useRef<Map<string, { deps: unknown[]; tick: number; el: React.ReactElement }>>(new Map())
   const rowRenderTickRef = React.useRef(0)
   rowRenderTickRef.current += 1
@@ -5633,7 +5655,7 @@ function DataTableInner<TData>(
       const S = shellRef.current
       const visible = opts?.virtual === true && opts.start != null && opts.start < S.viewportBottom && opts.start + (opts.size ?? resolvedEstimate) > S.viewportTop
       const shell = decideShell(row.id, visible)
-      const deps: unknown[] = [row, idx, opts?.start, !!opts?.isLast, !!opts?.virtual, cols, regionWidth, sharedRowHeights.get(idx), rowDrop, isThisRowDraggingNow, activeDragId != null, rowRenderEpoch, shell, shell ? opts?.size : 0]
+      const deps: unknown[] = [row, idx, opts?.start, !!opts?.isLast, !!opts?.virtual, cols, regionWidth, sharedRowHeights.get(idx), rowDrop, isThisRowDraggingNow, activeDragId != null, rowRenderEpoch, shell, shell ? opts?.size : 0, row.id === radioTabStopId]
       const hit = rowElCacheRef.current.get(cacheKey)
       if (hit && hit.deps.length === deps.length && hit.deps.every((d, i) => Object.is(d, deps[i]))) {
         hit.tick = rowRenderTickRef.current
@@ -6041,7 +6063,7 @@ function DataTableInner<TData>(
   // 讓瀏覽器預設的 Tab 跳過它(原始碼註解「to avoid the browser tabbing to the tab guard from inside the component」,
   // https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/widgets/tabGuardCtrl.ts#L256-L289;
   // 要把焦點送出容器時先聚焦邊界那一格,同檔 #L312-L331 `forceFocusOutOfContainer`)。
-  // 判準在按鍵 / 聚焦當下讀 DOM(不另存狀態):Radix 單選框誰是 Tab 停點由 RadioGroup 自己的狀態決定,本元件看不到它何時改變。
+  // 判準在按鍵 / 聚焦當下讀 DOM(不另存狀態):勾選框 / 單選鈕 / 表頭控件誰在 Tab 路上,在 DOM 上讀最直接(單選鈕的停點 2026-12-10 BL-366 起由 `radioTabStopId` 給)。
   const hasTabStopBetween = (root: HTMLElement, center: HTMLElement): boolean => {
     for (const el of root.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]')) {
       if (el === center || (center.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false
@@ -6066,7 +6088,7 @@ function DataTableInner<TData>(
     if (root && !hasTabStopBetween(root, e.currentTarget)) root.focus({ preventScroll: true })
   }
 
-  // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange)
+  // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange;它的根不是 Tab 停點,BL-366)
   // Multi mode 不需 wrap(Checkbox 各自 controlled,不靠 context)
   const tableContent = (
     <div
@@ -7182,6 +7204,9 @@ function DataTableInner<TData>(
         <RadioGroupPrimitive.Root
           value={selection.mode === 'include' ? (selection.ids[0] ?? '') : ''}
           onValueChange={(v) => v && setSelection({ mode: 'include', ids: [v] })}
+          // 不是 Tab 停點(BL-366):這一層包整張表,Radix 給它 tabIndex 0、聚焦時轉給圓鈕 → 表頭控件正向走不到、Shift+Tab 出不了表格。
+          // 子元素的 prop 蓋掉 Radix RovingFocusGroup 給的 tabIndex(Slot 合併時子元素優先);圓鈕自己的停點見 `radioTabStopId`。
+          tabIndex={-1}
         >
           {wrapWithDnd(composedContent)}
         </RadioGroupPrimitive.Root>
