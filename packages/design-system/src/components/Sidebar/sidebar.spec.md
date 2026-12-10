@@ -789,3 +789,4 @@ Item-level default / hover / selected / disabled **色彩**完全共用 item-ana
 - `scroll-area.spec.md`
 - `sheet.spec.md`
 - `tree-view.spec.md`
+- `uiSize.spec.md`

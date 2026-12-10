@@ -497,4 +497,3 @@ overlay-surface 是 **layout pattern**(`SurfaceHeader` / `SurfaceBody` / `Surfac
 - `select-menu.spec.md`
 - `sheet.spec.md`
 - `time-picker.spec.md`
-- `uiSize.spec.md`

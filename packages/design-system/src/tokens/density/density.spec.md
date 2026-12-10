@@ -164,3 +164,4 @@ document.documentElement.setAttribute('data-layout-space', 'md')
 - `file-viewer.spec.md`
 - `header-canonical.spec.md`
 - `overlay-chrome-sizing.spec.md`
+- `uiSize.spec.md`
