@@ -51,7 +51,7 @@ import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-hand
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { dragSourceStyle, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
+import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigateValuedType } from './lib/navigate-valued'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
@@ -7201,7 +7201,7 @@ function DataTableInner<TData>(
                 width: dragOverlayWidth ?? undefined,
                 ...(standardRowHeight != null ? { '--table-standard-row': dataTableStandardRowHeight(size, standardRowHeight) } as React.CSSProperties : {}),
               }}
-              className="bg-surface-raised shadow-[var(--elevation-200)] rounded-md border border-border pointer-events-none"
+              className={cn(dragGhostClass, 'pointer-events-none') /* 拖影外殼只住 lib/drag-visual.ts(值同修前這裡寫的那一串,另多一個沒有樣式的記號 lifted-item) */}
               dangerouslySetInnerHTML={{ __html: dragOverlayHtml }}
             />
           ) : null}

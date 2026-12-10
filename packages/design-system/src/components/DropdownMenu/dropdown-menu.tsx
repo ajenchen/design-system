@@ -61,6 +61,7 @@ import {
  * 一致 —— Radix 用 `data-highlighted` 標記目前項目,滑鼠移過與鍵盤移動共用同一個狀態,比 `:focus` 可靠(shadcn 現行版反而是 `focus:bg-accent`,本 DS 刻意不同)。(來源:https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/dropdown-menu.tsx#L76)
  */
 
+const DROPDOWN_MENU_MIN_WIDTH_PX = 180 // 動作選單最小寬度地板(px;主選單與子選單只讀這一個值)。決定紀錄住 dropdown-menu.spec.md「Token」表「最小寬度」列(與 SelectMenu 的 240 分開記)
 // ── Floating layer 共用樣式 ──
 /** @internal — menu 形浮層共用 class(DropdownMenu/SelectMenu/Command 內部);consumer 不 hand-craft menu surface,用元件本身。root barrel 排除(subpath 仍可 wrap 後用)。 */
 const floatingLayerClass = [
@@ -240,9 +241,8 @@ interface DropdownMenuContentProps
   extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>, 'asChild'> {
   size?: SizeKey
   /**
-   * 最小寬度（px）。預設下限 `max(180px, 觸發元件寬度)`——窄 trigger 時吃 180px 地板。
-   * 傳入的值**只能把下限往上拉**:有效下限 = `max(180px, 觸發元件寬度, minWidth)`,傳得比預設小照預設畫、不會比觸發元件窄
-   *(2026-11-17 A95;跟表格三個工具面板同一套,props-naming.md「尺寸參數」第 8 條。之前是整個取代預設下限)。
+   * 最小寬度（px）**只能把下限往上拉**:有效下限 = `max(180px, 觸發元件寬度, minWidth)`(預設 `max(180px, 觸發元件寬度)`,窄 trigger 吃 180px 地板),
+   * 傳得比預設小照預設畫、不會比觸發元件窄(2026-11-17 A95;跟表格三個工具面板同一套,props-naming.md「尺寸參數」第 8 條。之前是整個取代預設下限)。
    */
   minWidth?: number
   /**
@@ -307,8 +307,8 @@ const DropdownMenuContent = React.forwardRef<
       style={{
         boxShadow: 'var(--elevation-200)',
         minWidth: minWidth != null
-          ? `max(180px, var(--radix-dropdown-menu-trigger-width), ${minWidth}px)`
-          : 'max(180px, var(--radix-dropdown-menu-trigger-width))',
+          ? `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width), ${minWidth}px)`
+          : `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width))`,
         // 2026-07-18 viewport-adaptive max-h(對齊 HoverCard/Popover 既有 canonical):夾到「trigger 到
         //   碰撞邊界(已內縮 collisionPadding=8px)的剩餘高度」→ 高選單不溢出視窗、離視窗邊 ≥8px、
         //   短選單仍貼內容;consumer `maxHeight` 為**可選更低上限**(min 取小者)。inline style 非 class,
@@ -381,7 +381,7 @@ const DropdownMenuSubContent = React.forwardRef<
       // 比可用高還高時超出視窗被切掉而且捲不到。現在夾到可用高、超過就在 ScrollArea 裡捲;
       // 短子選單 flex-1 貼內容,畫面與修前相同(py-2 搬到捲動區內層,跟 DropdownMenuContent 同一套)。
       className={cn(floatingLayerClass, 'flex flex-col min-h-0', className)}
-      style={{ boxShadow: 'var(--elevation-200)', minWidth: 180, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}
+      style={{ boxShadow: 'var(--elevation-200)', minWidth: DROPDOWN_MENU_MIN_WIDTH_PX, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}
       {...props}
       onKeyDown={subKeyboard.onKeyDown}
       onEscapeKeyDown={subKeyboard.onEscapeKeyDown}

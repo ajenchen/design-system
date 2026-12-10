@@ -19,7 +19,7 @@ import {
 import { ChevronRight, MoreVertical } from 'lucide-react'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
-import { dragSourceClass, dropIndicatorRow, dropIndicatorInside, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
+import { dragSourceClass, dragGhostClass, dropIndicatorRow, dropIndicatorInside, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { DRAG_ANNOUNCEMENT_DEFAULT_LABELS, type DragItemInfo, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { cn } from '@/lib/utils'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
@@ -1375,8 +1375,9 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
                 const IconComp = info?.icon
                 return (
                   <div className={cn(
-                    'flex items-center gap-2 rounded-lg bg-surface border border-border pointer-events-none',
-                    'shadow-[var(--elevation-200)]',
+                    // 外殼(底色 / 邊框 / 圓角 / 陰影)只住 lib/drag-visual.ts dragGhostClass;這裡只排裡面
+                    dragGhostClass,
+                    'flex items-center gap-2 pointer-events-none',
                     size === 'lg' ? 'text-body-lg leading-compact px-4 py-2' : 'text-body leading-compact px-3 py-1.5',
                   )}>
                     {IconComp && <IconComp size={ICON_SIZE[size]} className="shrink-0" aria-hidden />}

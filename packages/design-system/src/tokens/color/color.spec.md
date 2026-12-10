@@ -301,7 +301,7 @@ Icon 色彩 canonical 的 SSOT 住 `patterns/element-anatomy/item-anatomy.spec.m
 `--notification` 目前與 `--error` 使用同色（deep-orange-6），但語義獨立——`--error` 表示「系統出了問題」，`--notification` 表示「有待處理的項目」。兩者保持分離的 token，未來可單獨調整顏色。
 
 ```tsx
-<span className="bg-notification text-white">3</span>   // badge 計數
+<span className="bg-notification text-on-emphasis">3</span>   // badge 計數(填色底字色照本檔「`--on-emphasis` / `--on-emphasis-dark` 配對」;同 Badge critical)
 ```
 
 ### Highlight — 文字反白與搜尋配對

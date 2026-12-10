@@ -16,7 +16,7 @@ import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
  * 預設建議使用 --chart-1..5(本 DS 提供的 5 色類別 token)
  *
  * ── 視覺 token ──
- * Tooltip: bg-surface-raised / border-border / shadow-[var(--elevation-200)] / rounded-md
+ * Tooltip: bg-surface-raised / border-border / shadow-[var(--elevation-200)] / rounded-md(+ 記號 lifted-item:不是浮層外殼,radius.spec.md「四檔」的「其餘」)
  * Legend text: text-fg-secondary / text-caption
  * Grid: stroke-divider
  * Axis tick: text-fg-muted / text-caption
@@ -240,8 +240,9 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
         // 2026-05-31 #5:自訂 tooltip 補 role=status + aria-live,保留 Recharts 原生 SR 朗讀(spec L146 宣稱鍵盤可達+讀屏)
         role="status"
         aria-live="polite"
+        // lifted-item = 記號、沒有樣式:帶浮層陰影、但不是浮層外殼(跟著指標的單一元素),圓角照「其餘」4px(radius.spec.md「機器判定」欄的意思)
         className={cn(
-          'grid min-w-32 items-start gap-1.5 rounded-md border border-border bg-surface-raised px-2.5 py-1.5 text-caption shadow-[var(--elevation-200)]',
+          'lifted-item grid min-w-32 items-start gap-1.5 rounded-md border border-border bg-surface-raised px-2.5 py-1.5 text-caption shadow-[var(--elevation-200)]',
           className,
         )}
       >

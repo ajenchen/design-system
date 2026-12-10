@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:ffb326fcaeef
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:bb5501ab005c
  * @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(dptype);本檔負責的「延後判的那一下以範圍內最新版那棵樹跑」沒變,判定不用改
+ * @implements-reviewed 2026-12-11: 同段 AutoFocus on open 那一條加一句指向 dialog.spec.md 的 Dialog / Sheet 開啟落點(BL-380 L-19);本檔負責的那一句沒變,判定不用改
  * @gate-contract
  *   保證: 消費端照 DS `package.json` 的範圍(不用鎖檔)第一次安裝會拿到的依賴版本上,RANGE_LATEST_LANE 的每支瀏覽器閘都綠 ——
  *        也就是「DS 測的版本 = 消費端拿到的版本」(BL-214 (C));lane 涵蓋每一支用 ds-source-harness 的閘(新閘沒歸類就紅),

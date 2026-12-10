@@ -4,8 +4,9 @@
  *
  * owner:`packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md`
  * 「List-as-region in overlay body」第 2 條 invariant。列的水平內距是那裡唯一要客製的東西:
- * 選單脈絡預設 `px-3`(12px,= `--field-px`),浮層裡換成 `px-loose`(16px),讓列的前緣、
- * header 標題、footer 按鈕左緣落在同一條線上。
+ * 列讀 `--item-px`(預設 = `--field-px` 12px),浮層 body 裡的清單在 Command 根傳 `gutter="surface"`(= loose 16px)
+ * 整份一起換(item-anatomy.spec.md「Token: `--item-px`」;2026-12-11 前這段照舊規格寫「px-3 換成 px-loose」,BL-410),
+ * 讓列的前緣、header 標題、footer 按鈕左緣落在同一條線上。
  *
  * **對齊的是列的前緣,不是文字**:列有前綴(勾選框 / icon / 頭像)時文字本來就會被推開
  * (`item-anatomy.spec.md`「結構:四個獨立 slot」content 槽佔剩餘空間;同檔「Prefix 類型對齊:作用域是「同一 group 內」」:為了讓文字齊左而改前綴尺寸是錯誤示範)。
@@ -24,8 +25,10 @@
  * domcontentloaded + 等根節點有子元素(等不到還 `.catch` 吞掉)+ 固定睡 140ms —— 那種寫法在 play 還沒把面板點開、
  * 或縮放進場動畫還在跑時就量,「沒看到面板」被讀成「沒有要量的東西」。原本任何一則載入失敗只記進「載入失敗 N 支」、
  * 照樣 exit 0;現在逐則點名、附同源 404 帳本,兩種跑法都 exit 1(不用 exit 2:gate-selftest-meta 在 2026-09-25 修正前把 2 讀成「略過」)。
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**列的最前緣對齊 header title**:item 的 padding-box 左緣 = chrome `px-loose` 起點 = header title 左緣 X 軸對齊。」 sha:36dbf7177b42
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**對齊的是列的前緣,不是文字** —— 列有前綴(勾選框 / icon / 頭像)時,文字自然被前綴推開,那是對的。」 sha:36dbf7177b42
+ * @implements-reviewed 2026-12-11: BL-410 —「List-as-region」段把列的左右內距改成在清單容器設一次(Command `gutter="surface"`,指向 item-anatomy.spec.md
+ *   「Token: `--item-px`」),刪掉單列 className 覆寫範例、第 3 條拿掉 rounded-md;本檔引的第 2 條兩句一字未改,量的仍是列前緣 = 標題左緣,判定不用改
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**列的最前緣對齊 header title**:item 的 padding-box 左緣 = chrome `px-loose` 起點 = header title 左緣 X 軸對齊。」 sha:619b38c0c432
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#List-as-region 「**對齊的是列的前緣,不是文字** —— 列有前綴(勾選框 / icon / 頭像)時,文字自然被前綴推開,那是對的。」 sha:619b38c0c432
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

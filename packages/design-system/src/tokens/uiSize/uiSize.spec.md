@@ -261,11 +261,11 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 
 | Token | md | lg | 消費者 |
 |-------|----|----|--------|
-| `--chrome-header-height` | 48px | 56px | Sidebar header/footer、主內容 page header、app top bar、**Overlay family chrome**(Dialog / Sheet / Popover / Coachmark header + footer,透過 `patterns/overlay-surface` 的 SurfaceHeader / SurfaceFooter padding-based 公式自然閉合等值 48/56,**無 min-h 強鎖**(詳 overlay-surface.spec.md「Chrome dismiss size canonical」))、**Chrome family ChromeHeader primitive**(`patterns/header-canonical/chrome-header.tsx`,Sidebar / FileViewer Toolbar+InfoPanel 消費)|
+| `--chrome-header-height` | 48px | 56px | 讀這個變數的:Sidebar header、主內容 page header、app top bar、**Chrome family ChromeHeader primitive**(`patterns/header-canonical/chrome-header.tsx`,Sidebar / FileViewer Toolbar+InfoPanel 消費)。**不讀、只是等值**:Dialog / Sheet header(SurfaceHeader padding-based 公式自然閉合 48/56,無 min-h 強鎖)。**不等值**:Popover / Coachmark header 45(版面間距鎖 md,`../density/density.spec.md`「Tier alignment」)、Sidebar footer 隨內容(`../../components/Sidebar/sidebar.spec.md`「Chrome header / footer 高度」)。2026-12-11 前本列把 Popover / Coachmark 與 Sidebar footer 也列成這個高度(BL-380 M-13)|
 
 ### Canonical 意圖(AR47,2026-04-21)
 
-**任何跨整個 app 的 chrome 區域(Sidebar header/footer、全域 top bar、主內容 page header)都用同一個 token,不自訂高度**。
+**任何跨整個 app 的 chrome 區域(Sidebar header、全域 top bar、主內容 page header)都用同一個 token,不自訂高度**(Sidebar footer 隨內容,見上表)。
 
 | ❌ 反例 | ✓ canonical |
 |---------|-------------|
@@ -335,7 +335,7 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 | **Fixed-height**(剛性)| `h-[var(--chrome-header-height)]` + `items-center` | 「content 永遠單行固定結構,不會 grow」 | Sidebar / FileViewer toolbar / FileViewer InfoPanel / app top bar / page header |
 | **Padding-based**(彈性)| `py-[var(--layout-space-tight)]` + unbounded slot trick | 「content 可以 grow — 小標 / 說明」 | Dialog / Sheet / Popover / Coachmark header + footer |
 
-**兩個 pattern 在單行 content 下視覺等效都是 48/56,但語義不同 — 選錯違反元件設計意圖**。
+**兩個 pattern 在單行 content 下視覺等效(Dialog / Sheet 是 48/56;Popover / Coachmark 版面間距鎖 md,是 45,`../density/density.spec.md`「Tier alignment」),但語義不同 — 選錯違反元件設計意圖**。
 
 ---
 
@@ -358,7 +358,7 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 
 #### 本 DS 當前分類
 
-- **Fixed-h**:Sidebar header/footer / FileViewer toolbar + InfoPanel header / app top bar(grep verify)
+- **Fixed-h**:Sidebar header / FileViewer toolbar + InfoPanel header / app top bar(grep verify;Sidebar footer 隨內容,不屬此類)
 - **Padding-based**(via SurfaceHeader/Footer):Dialog / Sheet / Popover / Coachmark header + footer
 - **獨立 banner family**(不屬 chrome canonical):Notice / Alert / Toast(`px-4 py-3` fixed)
 

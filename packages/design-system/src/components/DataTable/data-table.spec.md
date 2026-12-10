@@ -641,7 +641,7 @@ tableOptions={{ getSubRows, getRowCanExpand, state: { expanded }, onExpandedChan
 
 ### Drag visual SSOT(2026-05-06 v14.5)
 
-Row drag + column reorder + TreeView 共用 `lib/drag-visual.ts`:source `opacity-disabled` 半透(沿用既有 disabled 透明度 token 表示「這列正在被搬走」,不另開 token)+ DragOverlay ghost(`bg-surface-raised` + `shadow-[var(--elevation-200)]`,**不 dim**)+ 2px primary drop indicator(row 水平 / column 垂直,皆 `bg-primary` `h-0.5` 或 `w-0.5`)。Column 用 pseudo variant(`cloneElement` 不能加 child);row 用 absolute div(2026-05-06 v14.6)。
+Row drag + column reorder + TreeView 共用 `lib/drag-visual.ts`:source `opacity-disabled` 半透(沿用既有 disabled 透明度 token 表示「這列正在被搬走」,不另開 token)+ DragOverlay ghost(外殼 = `lib/drag-visual.ts` 的 `dragGhostClass`,三處拖影同一串,值不在本檔重述;**不 dim**)+ 2px primary drop indicator(row 水平 / column 垂直,皆 `bg-primary` `h-0.5` 或 `w-0.5`)。Column 用 pseudo variant(`cloneElement` 不能加 child);row 用 absolute div(2026-05-06 v14.6)。
 
 ### Row drag(v3 已 ship)
 

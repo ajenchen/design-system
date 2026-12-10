@@ -44,6 +44,8 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 <div className="bg-surface rounded-lg shadow-[var(--elevation-200)]" />
 ```
 
+不只浮層外殼:帶 `--elevation-200` 的單一元素(拖影、圖表提示、跳過連結)同樣配 `bg-surface-raised`。拖影外殼只住 `../../lib/drag-visual.ts` 的 `dragGhostClass`(TreeView / DataTable / 看板範例共用);圓角照 `../radius/radius.spec.md`「四檔」的「其餘」4px,不是外殼的 8px。2026-12-11 前 TreeView 拖影與 AppShell 跳過連結寫 `bg-surface`,深色主題下底下的字透出來(BL-380 H-03)。
+
 ## 浮層間距（sideOffset）
 
 所有從觸發元件彈出的浮層（Tooltip、Popover、SelectMenu、DropdownMenu、HoverCard、Coachmark）與觸發元件**看得到的範圍**的間距統一 **8px**（`sideOffset={8}`）—— user 2026-09-04:「按鈕的視覺=觸發事件的範圍=會觸發tooltip的範圍，而tooltip一定會跟觸發點距離8px,這就完完全全是我們icon only button的元件邏輯也是普世的設計吧？」;觸發元件靜止時版面不得比看得到的範圍大(理由與唯一出過的實例見下段)。
@@ -61,6 +63,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚為�
 | DropdownMenu | 8px | DropdownMenuContent sideOffset |
 | Popover | 8px | 通用浮層 |
 | Popover `coverAnchor`(蓋在錨點上) | 不適用 | 例外:浮層蓋在錨點上、中心 = 錨點中心,沒有「與觸發點的間距」;碰到視窗邊推回時仍離邊 `OVERLAY_COLLISION_PADDING`(8px)。規則 → `../../components/Popover/popover.spec.md`「蓋在錨點上(展開型)」 |
+| ContextMenu 右鍵 / 長按(錨點 = 指標那一個點) | 2px | 例外:本節的 8px 量的是浮層與**觸發元件**之間,不外推到一個點;點的值照 Radix ContextMenu 預設,常數 `overlay-geometry.ts` 的 `OVERLAY_POINTER_OFFSET`(元件內部用,不進 barrel)。`Shift+F10` / 選單鍵打開時錨點是焦點元素,照本節 8px。規則與出處 → `../../components/ContextMenu/context-menu.spec.md`「開在哪裡」 |
 
 ## 擺放
 

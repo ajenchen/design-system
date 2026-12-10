@@ -15,8 +15,8 @@
 | class | token | 值 | 用途 | 機器判定 |
 |-------|-------|----|------|----------|
 | `rounded-sm` | `--radius-sm` | 2px | 極小指示:圖表圖例色塊(8×8)這類短邊 ≤ 10px 的色塊 / 標記 | 短邊 ≤ 10px |
-| `rounded-md` | `--radius-md` | 4px | 一般元件:Button、Input、Select、Checkbox、Tag、Tooltip、不浮起來的容器 | 其餘;Tooltip 外殼 |
-| `rounded-lg` | `--radius-lg` | 8px | 浮層外殼:Dialog、Sheet、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外) |
+| `rounded-md` | `--radius-md` | 4px | 一般元件:Button、Input、Select、Checkbox、Tag、Tooltip、不浮起來的容器、浮起來的單一元素(拖影、圖表提示、跳過連結) | 其餘;Tooltip 外殼 |
+| `rounded-lg` | `--radius-lg` | 8px | 浮層外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外) |
 | `rounded-full` | `--radius-full` | 9999px | 膠囊 / 圓形:Avatar、Switch、ProgressBar、Badge 計數 | 不限 |
 <!-- radius-scale:end -->
 
@@ -31,7 +31,7 @@
 | 詞 | 怎麼量 |
 |----|--------|
 | 短邊 ≤ Npx | 元素外框 `getBoundingClientRect()` 的寬、高取小的那個 ≤ N。【AI 推導 2026-11-15】用短邊而不是「直徑」:CSS 會把圓角夾在短邊的一半以內,圓角與邊長的比例看的是短邊(下方「`rounded-sm` 為什麼只給 ≤ 10px」的算法) |
-| 浮層外殼 | 帶 `--elevation-200`(或 `-200-hover`)陰影的元素 —— `../elevation/elevation.spec.md`「層級」:200 = 浮層。外殼裡面「四個圓角都跟外殼重合」的裁切層算外殼的一部分,照外殼判 |
+| 浮層外殼 | 帶 `--elevation-200`(或 `-200-hover`)陰影、且沒有記號 class `lifted-item` 的元素 —— `../elevation/elevation.spec.md`「層級」:200 = 浮層。外殼裡面「四個圓角都跟外殼重合」的裁切層算外殼的一部分,照外殼判。`lifted-item` 沒有樣式,只標「帶浮層陰影、卻不是外殼」的單一元素(拖影 `../../lib/drag-visual.ts` `dragGhostClass`、圖表提示、跳過連結):它們跟著指標或焦點出現、裡面不放別的元件,照「其餘」判。量到 0px 的外殼不判(下方「`rounded-lg`」:貼齊視窗邊的外殼不圓角) |
 | Tooltip 外殼 | 浮層外殼裡含 `role="tooltip"` 的那一個(Radix Tooltip 的朗讀節點)|
 | 其餘 | 不屬於上面任何一種的元素 |
 | 不限 | 任何元素都可以用(`full` 本身就決定了形狀是膠囊 / 圓形)|
@@ -59,6 +59,7 @@
 - 不浮起來的容器(頁面上的卡片、內嵌通知;DS 不提供 Card 元件,有框區塊由消費者自組,見 `../../patterns/header-canonical/header-canonical.spec.md`「何時不用」)
 - 表格格子
 - Tooltip(雖然帶浮層陰影,圓角跟一般元件同一檔;`../elevation/elevation.spec.md`「浮層共用樣式」寫明這個例外)
+- 浮起來的單一元素:拖影(TreeView / DataTable / 看板範例共用 `../../lib/drag-visual.ts` `dragGhostClass`)、圖表提示(`../../components/Chart/chart.tsx`)、跳過連結(`../../components/AppShell/app-shell-skip-link.tsx`)。它們帶浮層陰影、底色照浮層配對用 `bg-surface-raised`,但不是裝別的元件的外殼,圓角跟一般元件同一檔(2026-12-11 前 TreeView 拖影寫 8px,BL-380 L-03)
 
 清單列**不圓**(選單、側欄、樹的列;hover / 選中的底色也不圓):列撐滿容器、底色貼邊(`../../patterns/element-anatomy/item-anatomy.spec.md`「Row primitives 必須共用的規格」無 rounded)。
 
@@ -66,9 +67,11 @@
 
 浮在頁面上層的外殼:
 
-- Dialog、Sheet
+- Dialog
 - Popover、DropdownMenu、HoverCard、Command
 - Toast
+
+**貼齊視窗邊的外殼不圓角**:Sheet(從視窗一邊滑出、貼齊三邊)、全螢幕檢視器。【AI 推導 2026-12-11,照程式現況寫成規則:`sheet.tsx` 自搬進 workspace(b7b34721)起沒有任何 rounded class】貼邊外殼的角就是視窗的角,沒有要跟頁面分開的角。量測閘對量到 0px 的外殼不判(2026-12-11 前這條只寫在閘的程式裡、本表還把 Sheet 列在 8px,BL-380 M-15)。
 
 浮層裡面的東西(列、按鈕、內嵌卡片)照它自己是什麼選檔,不跟著外殼用 8px —— 只有與外殼四角重合的裁切層例外。
 
