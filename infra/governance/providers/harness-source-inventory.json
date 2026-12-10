@@ -457,9 +457,13 @@
           {
             "path": "scripts/test-form-gap-token-invariant.mjs",
             "timeoutMs": 420000
+          },
+          {
+            "path": "scripts/test-storybook-third-party-notices-invariant.mjs",
+            "timeoutMs": 60000
           }
         ],
-        "totalTimeoutMs": 9240000,
+        "totalTimeoutMs": 9300000,
         "members": [
           "scripts/test-a11y-corpus-invariant.mjs",
           "scripts/test-agent-decision-card-clear-invariant.mjs",
@@ -481,6 +485,7 @@
           "scripts/test-overlay-placement-invariant.mjs",
           "scripts/test-pagination-narrow-ladder-invariant.mjs",
           "scripts/test-sidebar-handle-scrollbar-hit-invariant.mjs",
+          "scripts/test-storybook-third-party-notices-invariant.mjs",
           "scripts/test-switch-thumb-ring-invariant.mjs"
         ]
       },

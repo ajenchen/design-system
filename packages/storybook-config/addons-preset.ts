@@ -18,6 +18,10 @@ export const sharedAddons = [
   '@storybook/addon-links',
   // 2026-05-27 ship ds-devmode addon as part of storybook-config (per user 「fork user storybook 自動安裝 dev mode」directive)
   '@qijenchen/storybook-config/addons/ds-devmode/preset',
+  // 2026-12-11 第三方授權聲明(BL-417):建置時輸出 THIRD_PARTY_NOTICES.txt,列出打包進去的每個第三方套件(版本、授權、
+  // 版權、授權檔與 NOTICE 全文),並在 axe-core(MPL-2.0,a11y 外掛帶進來)的檔前加原始碼位置。放在這裡 DS 與下游兩條
+  // 載入路徑都會載入;拿掉它,DS 的 CI 閘必紅。規則見 ds-canonical/references/third-party-licenses.md。
+  '@qijenchen/storybook-config/addons/third-party-notices/preset',
   // `@whitespace/storybook-addon-html`:2026-05-26 移出 shared preset(peer dep 缺);
   // 2026-12-10 連 DS 自己的 `.storybook/main.ts` 也拿掉(AGPL-3.0 授權會隨對外 Storybook 散布),不要加回來。
 ] as const

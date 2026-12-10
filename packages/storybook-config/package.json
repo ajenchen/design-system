@@ -11,6 +11,7 @@
   "license": "MIT",
   "files": [
     "dist",
+    "addons/third-party-notices/licenses",
     "README.md"
   ],
   "exports": {
@@ -48,6 +49,11 @@
       "import": "./dist/addons/ds-devmode/preview.js",
       "require": "./dist/addons/ds-devmode/preview.js",
       "default": "./dist/addons/ds-devmode/preview.js"
+    },
+    "./addons/third-party-notices/preset": {
+      "types": "./dist/addons/third-party-notices/preset.d.ts",
+      "import": "./dist/addons/third-party-notices/preset.js",
+      "default": "./dist/addons/third-party-notices/preset.js"
     },
     "./dist/addons/ds-devmode/*": "./dist/addons/ds-devmode/*",
     "./dist/addons/ds-devmode/*.js": "./dist/addons/ds-devmode/*.js"
