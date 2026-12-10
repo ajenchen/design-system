@@ -4054,6 +4054,7 @@ function DataTableInner<TData>(
   // 判準與量法只住 lib/vertical-align.ts;判定表 + 瀏覽器兩面對照 = scripts/data-table-invariants.mjs I52「沒宣告提醒」。
   const extraContentWarnedRef = React.useRef(false)
   React.useEffect(() => {
+    // @row-mode-global-allow: 只當前置過濾 —— resolveRowVerticalAlign 只會把列從置中改成靠上,整張表不置中 ⇒ 沒有任何置中列、不用量;逐列對齊由 data-row-align(= rowMiddle)讀
     if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current || !middleAligned || !hasCustomCells) return
     const frame = requestAnimationFrame(() => {
       const root = tableRef.current
@@ -4065,6 +4066,7 @@ function DataTableInner<TData>(
       console.warn(undeclaredExtraContentWarning(row.id, hit.colIds))
     })
     return () => cancelAnimationFrame(frame)
+    // @row-mode-global-allow: 同上一個前置過濾(整張表改成置中時要重量一次)
   }, [middleAligned, hasCustomCells, rows, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, resolvedWidthsKey])
   React.useEffect(() => {
     if (!rowsMayGrow || !multiRegion) return
