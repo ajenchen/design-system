@@ -1830,37 +1830,43 @@ const perRowErrorVerdict = (m0, m1, m2) => {
 }
 
 // ── I52「沒宣告提醒」(2026-12-11 BL-416;規格「四、行高模式」垂直對齊邊角 ④):置中的表裡長出內容卻沒宣告 → 開發時警告一次、指名那一列 ──
-// 判準(lib/vertical-align.ts undeclaredExtraContentRows):盒比一行高 + 不是 DS 自己負責置中的兩行格撐的 + 比同一欄在其他置中列裡最矮的還高(條件出現)。
+// 判準(lib/vertical-align.ts undeclaredExtraContentRows):盒比一行高 + 不是 DS 自己負責置中的兩行格撐的 + 比同一欄在其他置中列裡最矮的還高(條件出現)
+// + 第一行真的錯開(第一行中線離盒中線 > 1px;2026-12-11 核對後補 —— 只有部分列是 32 下拉這種單一控件時,前三件都成立但畫面沒錯開)。
 // 開發時警告在正式建置被編譯掉(上方三態那段同一個理由),所以分三層驗:(a) 判定表 + 突變(真的那支);(b) 警告字句;(c) 呼叫端規則式 + 對照組;
 // (d) 瀏覽器兩面對照:把真的 readMiddleRowCells + undeclaredExtraContentRows 原始碼注入頁面(data-table.tsx 開發模式跑的同一支),
 //     DS 的成員表與全部單行的表不得報、每一列都手寫兩行的表不得報、宣告了的不得報;第一行對齊夾具「長出內容卻沒宣告」必報且指名那一列那一欄。
 {
   const F = 22 // 判定表用的第一行盒高(md:一行 20 + 上下框 1;數字只要自洽,判定與尺寸無關)
-  const row = (rowIndex, cells) => ({ rowIndex, cells: cells.map(([colId, box, dsTwoLine = null]) => ({ colId, box, dsTwoLine })) })
+  // lineOff(第一行中線離盒中線)預設 = 內容往下疊(第一行在盒頂,離中線半個多出來的高);單一控件(32 下拉)寫 0
+  const row = (rowIndex, cells) => ({ rowIndex, cells: cells.map(([colId, box, dsTwoLine = null, lineOff = Math.max(0, (box - F) / 2)]) => ({ colId, box, dsTwoLine, lineOff })) })
   const single = (n, cols) => Array.from({ length: n }, (_, i) => row(i, cols.map((c) => [c, F])))
   // [名稱, 列, 期望(列號 → 欄)];期望值是手寫的規則,不是抄輸出
   const CASES = [
     ['全部單行的表 → 不報', single(4, ['name', 'amount']), []],
-    ['成員表:每一列頭像 + 名字 + email(DS 兩行格)、32 的角色下拉 → 不報', [0, 1, 2, 3].map((i) => row(i, [['member', 38, 38], ['role', 32], ['joined', F]])), []],
+    ['成員表:每一列頭像 + 名字 + email(DS 兩行格)、32 的角色下拉 → 不報', [0, 1, 2, 3].map((i) => row(i, [['member', 38, 38], ['role', 32, null, 0], ['joined', F]])), []],
+    ['成員表角色欄:擁有者那一列純文字、其他列 32 的角色下拉(單一控件,中線 = 盒中線)→ 不報(第一行沒錯開;核對後補)', [row(0, [['member', 38, 38], ['role', F]]), ...[1, 2, 3].map((i) => row(i, [['member', 38, 38], ['role', 32, null, 0]]))], []],
+    ['第一行中線離盒中線剛好 1px(容差內)→ 不報', [row(0, [['c_span', F]]), row(1, [['c_span', 40, null, 1]])], []],
+    ['第一行量不到(NaN)→ 不報(看不到不指控)', [row(0, [['c_span', F]]), row(1, [['c_span', 40, null, NaN]])], []],
     ['夾具:只有一列的自訂格多一行提示、沒宣告 → 報那一列那一欄', [row(0, [['c_span', F], ['amount', F]]), row(1, [['c_span', 40], ['amount', F]]), row(2, [['c_span', F], ['amount', F]])], [[1, ['c_span']]]],
     ['每一列都手寫兩行的格(同一欄每一列一樣高)→ 不報(每一列都有的第二行不用宣告)', [0, 1, 2].map((i) => row(i, [['owner', 36], ['amount', F]])), []],
     ['DS 兩行格只出現在某一列(description 條件出現)→ 不報(DS 自己負責置中)', [row(0, [['member', 38, 38]]), row(1, [['member', F]]), row(2, [['member', F]])], []],
     ['DS 兩行格外又多一行產品內容(盒比那一塊高)、只有那一列 → 報', [row(0, [['member', 38, 38]]), row(1, [['member', 54, 38]]), row(2, [['member', 38, 38]])], [[1, ['member']]]],
     ['只有一列置中(比不出是不是每一列都有)→ 不報', [row(0, [['c_span', 40]])], []],
-    ['比同欄最矮的高 0.4px(容差內)→ 不報', [row(0, [['c_span', F]]), row(1, [['c_span', F + 0.4]])], []],
+    ['比同欄最矮的高 0.4px(容差內;第一行錯開寫成 5px,只驗盒高容差這一件)→ 不報', [row(0, [['c_span', F]]), row(1, [['c_span', F + 0.4, null, 5]])], []],
     ['兩列各長出不同欄 → 依列序各報各的欄', [row(0, [['a', F], ['b', F]]), row(1, [['a', 40], ['b', F]]), row(2, [['a', F], ['b', 44]])], [[1, ['a']], [2, ['b']]]],
-    ['量到比一行矮的盒(儀器讀錯第一行盒高;不可能的輸入)→ 不報', [row(0, [['a', 10]]), row(1, [['a', 20]])], []],
+    ['量到比一行矮的盒(儀器讀錯第一行盒高;不可能的輸入;第一行錯開寫成 5px,只驗「比一行高」這一件)→ 不報', [row(0, [['a', 10]]), row(1, [['a', 20, null, 5]])], []],
   ]
   const fmt = (r) => JSON.stringify(r.map((x) => [x.rowIndex, x.colIds]))
   const judge = (impl, [, rows, want]) => { let got; try { got = impl(rows, F) } catch (error) { return { ok: false, got: `丟例外 ${error.message}` } } return { ok: fmt(got) === JSON.stringify(want), got: fmt(got) } }
   for (const c of CASES) { const v = judge(undeclaredExtraContentRows, c); record('I52', `沒宣告提醒判定表|${c[0]}`, v.ok, `得 ${v.got},期望 ${JSON.stringify(c[2])}`) }
   // 突變:同一條規則拿掉或改壞其中一件(寫成可調的一份,只給對照組用;正本只有 lib 那支)
-  const variant = ({ tol = 0.5, line = true, sameCol = true, ds = 'compare' }) => (rows, f) => {
+  const variant = ({ tol = 0.5, line = true, sameCol = true, ds = 'compare', off = true, offTol = 1 }) => (rows, f) => {
     const colMin = new Map()
     for (const r of rows) for (const c of r.cells) colMin.set(c.colId, Math.min(colMin.get(c.colId) ?? Infinity, c.box))
     return rows.map((r) => ({ rowIndex: r.rowIndex, colIds: r.cells.filter((c) => (!line || c.box > f + tol)
       && !(ds === 'compare' ? c.dsTwoLine != null && c.box <= c.dsTwoLine + tol : ds === 'always' ? c.dsTwoLine != null : false)
-      && (!sameCol || c.box > colMin.get(c.colId) + tol)).map((c) => c.colId) })).filter((r) => r.colIds.length > 0)
+      && (!sameCol || c.box > colMin.get(c.colId) + tol)
+      && (!off || c.lineOff > offTol)).map((c) => c.colId) })).filter((r) => r.colIds.length > 0)
   }
   const MUTANTS = [
     ['不比同一欄(每一列都有的也報)', variant({ sameCol: false })],
@@ -1868,6 +1874,8 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     ['DS 兩行格一律放行(不比那一塊的高)', variant({ ds: 'always' })],
     ['拿掉容差', variant({ tol: 0 })],
     ['不看比一行高', variant({ line: false })],
+    ['不看第一行有沒有錯開(只看列高 = 核對前的判準)', variant({ off: false })],
+    ['第一行錯開不留容差', variant({ offTol: 0 })],
     ['只報第一列', (rows, f) => undeclaredExtraContentRows(rows, f).slice(0, 1)],
   ]
   // 對照組的對照:突變產生器什麼都不改時必須跟正本同一個答案(否則上面「被抓到」可能只是產生器自己寫錯)
@@ -1916,7 +1924,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
       const tall = cells.filter((c) => c.box > r.firstLine + 0.5).length
       // DS 兩行格:讀得到那一塊、而且盒高沒超過它(條件 (2) 在真的 DOM 上認得出來)
       const ds = cells.filter((c) => c.dsTwoLine != null && c.box > r.firstLine + 0.5 && c.box <= c.dsTwoLine + 0.5).length
-      return { firstLine: r.firstLine, rows: r.rows.length, cells: cells.length, tall, ds, hits: judgeRows(r.rows, r.firstLine) }
+      return { firstLine: r.firstLine, rows: r.rows.length, cells: cells.length, tall, ds, hits: judgeRows(r.rows, r.firstLine), samples: r.rows }
     })
   }, [readMiddleRowCells.toString(), undeclaredExtraContentRows.toString()])
   const show = (t) => (t.err ? t.err : `置中列 ${t.rows}、格 ${t.cells}、比一行高 ${t.tall}、DS 兩行格 ${t.ds}、報 ${JSON.stringify(t.hits.map((h) => [h.rowIndex, h.colIds]))}`)
@@ -1937,6 +1945,19 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     record('I52', `沒宣告提醒瀏覽器|${size} 夾具長出內容卻沒宣告 → 必報第 2 列(PRD-002)的 c_span(${undeclared ? show(undeclared) : '沒有表'})`, !!undeclared && !undeclared.err && JSON.stringify(undeclared.hits.map((h) => [h.rowIndex, h.colIds])) === want, `期望 ${want}`)
     const declared = await load({ ...base, extraRows: ['PRD-002'] })
     record('I52', `沒宣告提醒瀏覽器|${size} 同一列宣告了(getRowHasExtraContent)→ 那一列靠上、不報(${declared ? show(declared) : '沒有表'})`, !!declared && !declared.err && declared.rows === 3 && declared.hits.length === 0, declared && !declared.err && declared.rows === 3 ? '' : '儀器失效:置中的列不是 3 列(宣告的那一列應該靠上、不在量測範圍)')
+    // 不得報(核對後補):成員表角色欄 —— 擁有者那一列純文字、其他列 32 的角色下拉(夾具 c_role)。三列的下拉比一行高、成員格是 DS 兩行格,
+    // 儀器必須看得到(否則「不報」是空轉);下拉第一行(下拉裡的字)的中線離盒中線 ≤ 1px。
+    // 對照組:同一份量測交給「不看第一行有沒有錯開」(= 核對前的判準)必報那三列的 c_role —— 弄壞判準一次會紅。
+    const role = await load({ ...base, cols: ['f_person', 'c_role', 't_date'], pinLeft: ['f_person'] })
+    const roleCells = role && !role.err ? role.samples.flatMap((r) => r.cells.filter((c) => c.colId === 'c_role').map((c) => ({ ...c, rowIndex: r.rowIndex }))) : []
+    const roleTall = roleCells.filter((c) => c.box > role.firstLine + 0.5)
+    const roleSeen = !!role && !role.err && role.rows === 4 && roleTall.length === 3 && role.ds >= 4
+    const roleOff = roleTall.length ? Math.max(...roleTall.map((c) => c.lineOff)) : NaN
+    record('I52', `沒宣告提醒瀏覽器|${size} 成員表角色欄(擁有者純文字、其他列 32 的角色下拉)第一行沒錯開 → 不報(${role ? show(role) : '沒有表'};下拉第一行離盒中線最多 ${Number.isFinite(roleOff) ? roleOff.toFixed(2) : 'NaN'}px)`,
+      roleSeen && roleOff <= 1 && role.hits.length === 0, roleSeen ? '' : '儀器失效:量不到四列置中的列、看不到三格 32 的下拉、或認不出 DS 兩行格')
+    const oldRule = roleSeen ? JSON.stringify(variant({ off: false })(role.samples, role.firstLine).map((h) => [h.rowIndex, h.colIds])) : '(沒量到)'
+    record('I52', `沒宣告提醒瀏覽器對照組|${size} 同一份量測交給「不看第一行有沒有錯開」(核對前的判準)→ 必報第 2-4 列的 c_role(得 ${oldRule})`,
+      oldRule === JSON.stringify([[1, ['c_role']], [2, ['c_role']], [3, ['c_role']]]))
     const twoLine = await load({ ...base, cols: ['t_string', 'c_twoline', 't_currency'] })
     record('I52', `沒宣告提醒瀏覽器|${size} 每一列都手寫兩行的格不報(每一列都有的第二行不用宣告;${twoLine ? show(twoLine) : '沒有表'})`, !!twoLine && !twoLine.err && twoLine.rows === 4 && twoLine.tall >= 4 && twoLine.hits.length === 0, twoLine && !twoLine.err && twoLine.tall >= 4 ? '' : '儀器失效:看不到每一列都比一行高的格(不報是空轉)')
   }
