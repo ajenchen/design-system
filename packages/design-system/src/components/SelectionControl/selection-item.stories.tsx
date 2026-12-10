@@ -115,8 +115,8 @@ export const WithPrefixAvatarBlock: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-md">
       <p className="text-caption text-fg-muted">
-        多選 reviewer — control + 大頭像(勾選列的字是閱讀 → 照 item-anatomy「Avatar 尺寸選擇」閱讀那一排,md 40;
-        跟 control 一起對齊名字 + 說明的中間)+ name + role。
+        多選 reviewer — 說明是「職稱 · 團隊」這類辨認用的短資料 → 指定 readingMode="scanning" 快速找(item-anatomy「兩種閱讀模式」);
+        大頭像照「Avatar 尺寸選擇」快速找那一排(md 32),跟 control 一起對齊名字 + 說明的中間。名字是勾選的選項 → 一般粗細(「名字粗細」)。
       </p>
       <CheckboxGroup aria-label="Reviewers">
         <SelectionItem
@@ -124,18 +124,21 @@ export const WithPrefixAvatarBlock: Story = {
           avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', color: 'indigo', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }}
           label="Ada Chen"
           description="Design Engineer · Frontend team"
+          readingMode="scanning"
         />
         <SelectionItem
           control={<Checkbox aria-label="選取張美真" />}
           avatar={{ src: demoPersonPhoto('張美真', 64), alt: '張美真', color: 'magenta', hoverCard: samplePersonCard({ name: '張美真', avatarSrc: demoPersonPhoto('張美真', 128) }) }}
           label="張美真"
           description="Product Designer · Platform team"
+          readingMode="scanning"
         />
         <SelectionItem
           control={<Checkbox defaultChecked aria-label="選取林伯彥" />}
           avatar={{ src: demoPersonPhoto('林伯彥', 64), alt: '林伯彥', color: 'green', hoverCard: samplePersonCard({ name: '林伯彥', avatarSrc: demoPersonPhoto('林伯彥', 128) }) }}
           label="林伯彥"
           description="Staff Engineer · Infra team"
+          readingMode="scanning"
         />
       </CheckboxGroup>
     </div>

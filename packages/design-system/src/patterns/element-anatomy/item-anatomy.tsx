@@ -79,11 +79,11 @@ export { ICON_SIZE } from "@/design-system/tokens/uiSize/icon-size"
  *   - `block` = 快速找(說明是職稱 / 信箱 / 編號 / 大小這類短資料):32 / 32 / 40
  *   - `blockReading` = 閱讀(說明是要讀完的句子):36 / 40 / 44
  *   推導(規格同段):① 不超過名字一行 + 間距 + 說明一行的行高總和;② 標準密度下,上下兩列頭像的距離 > 12
- *  (= 頁面列表頭像到文字的距離);兩條都符合的最大 4 的倍數。`scripts/item-content-leading-coherence.mjs`
- *   從字級、行高、間距與欄位高 token 重算這六格,對不上就紅。
+ *  (= 頁面列表頭像到文字的距離);兩條都符合的最大 4 的倍數。`scripts/token-twin-invariant.mjs`
+ *  (`judgeAvatarTable`)從字級、行高、間距與欄位高 token 重算這六格,對不上就紅。
  *
  * **用法**:列裡用 `<ItemAvatar>`(自動查列尺寸與字的種類),不要自己 import 這張表、不要硬寫 `size={32}`。
- * 程式自己組列的 DS 元件(MenuItem 快速找、SelectionItem 閱讀)直接讀這張表。
+ * 程式自己組列的 DS 元件(MenuItem、SelectionItem)照自己的 `mode`(預設 MenuItem 快速找、SelectionItem 閱讀)直接讀這張表。
  */
 export const AVATAR_SIZE = {
   inline: { sm: 20, md: 24, lg: 24 },
@@ -344,6 +344,15 @@ export const itemPrefixAlignVariants = cva(
     },
   }
 )
+
+/**
+ * @internal 自己知道有沒有說明的列元件用(MenuItem、SelectionItem):大頭像 + 說明時,對齊盒查「字的種類 × 列尺寸」。
+ * 快速找 = `block-sm / md / lg`,閱讀 = `block-reading[-lg]`;以零件自組的列用 `<ItemPrefix align="block">` 自動選,不用這支。
+ */
+export function prefixBlockAlign(text: RowTextKind, size: RowSize): "block-sm" | "block-md" | "block-lg" | "block-reading" | "block-reading-lg" {
+  if (text === "reading") return size === "lg" ? "block-reading-lg" : "block-reading"
+  return `block-${size}`
+}
 
 // ── 單行截斷偵測 measure(ItemLabel / ItemContent 共用)──────────────────────
 // 截斷 → tooltip 顯完整內容、僅實際截斷時顯示(owner:components/Tooltip/tooltip.spec.md:30;
@@ -811,8 +820,11 @@ export interface ItemAvatarProps extends Omit<AvatarProps, "size"> {
    * 同一份清單只用一種:任一列有說明 → 每一列都寫 `"block"`(規格同段)。
    */
   mode?: "inline" | "block"
-  /** 指定頭像直徑(px),蓋過自動查表(規格「可以調的地方」:頭像) */
-  size?: number
+  /**
+   * 指定用哪一個尺寸那一欄查表(`sm` / `md` / `lg`),蓋過列尺寸(規格「可以調的地方」:頭像)。
+   * 只換欄、不給任意直徑:頭像大小照樣落在「Avatar 尺寸選擇」那張表上(props-naming.md「尺寸參數」第 4 條:`size` 只當檔位)。
+   */
+  size?: RowSize
 }
 
 /** 往後找同一列的 `<ItemContent>`(`data-item-text`),讀出它的字是快速找還是閱讀;找不到 = 快速找 */
@@ -844,7 +856,8 @@ export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
       const kind = siblingTextKind(prefixRef.current)
       if (kind !== text) setText(kind)
     })
-    const px = sizeOverride ?? (mode === "block" ? blockAvatarSize(text, rowSize) : AVATAR_SIZE.inline[rowSize])
+    const tier = sizeOverride ?? rowSize
+    const px = mode === "block" ? blockAvatarSize(text, tier) : AVATAR_SIZE.inline[tier]
     return (
       // data-prefix-type="avatar" 讓 row-primitive 容器的 `:has()` selector 能偵測類型,
       // 用於 `<SidebarProvider uniformPrefix>` opt-in 後的混用 auto-detection

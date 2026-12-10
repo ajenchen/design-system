@@ -279,8 +279,8 @@ const ListItemPreview = ({ size, startIcon, avatar, label, description, suffix, 
         className="flex-1"
         size={size === 'lg' ? 'lg' : 'md'}
         label={label}
-        // 選單外「名字 + 說明」兩行的列,名字 medium(item-anatomy.spec.md「兩種閱讀模式」字重那一列)
-        labelClassName={description ? 'font-medium' : undefined}
+        // 選單以外的清單,名字一律 medium,同一份清單不論有沒有說明都一樣(item-anatomy.spec.md「名字粗細」)
+        labelClassName="font-medium"
         labelTruncate={labelMaxLines === 1}
         description={description}
         descriptionClamp={typeof descMaxLines === 'number' ? descMaxLines : undefined}
@@ -1634,8 +1634,8 @@ export const IconActionPrimitiveDecision = {
           />
         </div>
         <ExampleCaption>✅ 都用 Button xs iconOnly(24 固定,同一個列尾槽)</ExampleCaption>
-        {/* @layout-space-magic-ok: 精簡列的列內距 12 / 8px + 內容 ↔ 動作群 12px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-3 py-2 text-body">
+        {/* @layout-space-magic-ok: 內容 ↔ 動作群 12px = 本列的右內距(item-anatomy.spec.md「列的右端後綴與內容的最小距離」);左右 = 欄位同一段 --field-px,上下 = ROW_TEXT_PADDING(同檔「列的上下留白」) */}
+        <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--field-px)]', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
           {/* 列尾動作群消費 suffix 槽 primitive(ItemSuffix 自帶 8px 槽距、h-[1lh] 對齊第一行) */}
           <ItemSuffix>
@@ -1645,8 +1645,8 @@ export const IconActionPrimitiveDecision = {
           </ItemSuffix>
         </div>
         <ExampleCaption>✅ 精簡列:都用 Inline Action(icon 16,hover-bg 18,size="sm",同一個列尾槽)</ExampleCaption>
-        {/* @layout-space-magic-ok: 精簡列的列內距 12 / 8px + 內容 ↔ 動作群 12px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-3 py-2 text-body">
+        {/* @layout-space-magic-ok: 內容 ↔ 動作群 12px = 本列的右內距(item-anatomy.spec.md「列的右端後綴與內容的最小距離」);左右 = 欄位同一段 --field-px,上下 = ROW_TEXT_PADDING(同檔「列的上下留白」) */}
+        <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--field-px)]', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
           <ItemSuffix>
             <ItemInlineActionButton icon={RotateCw} size="sm" aria-label="重新整理" onClick={done('已重新整理「季度預算.xlsx」')} />
@@ -1782,8 +1782,9 @@ function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMB
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuRadioGroup value={member.access} onValueChange={(v) => setAccess(member, v as MemberAccess)}>
-                            <DropdownMenuRadioItem value="viewer" description="可以看、可以留言">檢視者</DropdownMenuRadioItem>
-                            <DropdownMenuRadioItem value="editor" description="可以修改內容">編輯者</DropdownMenuRadioItem>
+                            {/* 只列角色名:權限的解釋是要讀完的句子,不放進這份快速找的選單(item-anatomy.spec.md「兩種閱讀模式」) */}
+                            <DropdownMenuRadioItem value="viewer">檢視者</DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem value="editor">編輯者</DropdownMenuRadioItem>
                           </DropdownMenuRadioGroup>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem className="text-error" onSelect={() => askRemove(member)}>移除</DropdownMenuItem>
@@ -1901,7 +1902,7 @@ function MemberListPanel() {
     done(`已將 ${pending.name} 移出「官網改版」`, 'neutral')()
   }
   return (
-    <section aria-label="專案成員" className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+    <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
       <div className="flex gap-[var(--layout-space-tight)]">
         <Input ref={inviteRef} type="email" aria-label="以 Email 邀請成員" placeholder="輸入 Email 邀請" />
         <Button variant="tertiary" onClick={done('已寄出邀請')}>邀請</Button>
@@ -1919,7 +1920,7 @@ function MemberListPanel() {
         ))}
       </ul>
       <RemoveMemberConfirm member={pending} open={confirmOpen} onOpenChange={setConfirmOpen} onConfirm={remove} />
-    </section>
+    </div>
   )
 }
 
@@ -1931,27 +1932,32 @@ export const RowEndPositions = {
         title="行尾:對自己那一行,每一列右緣對齊"
         note={<>聊天列表每一列都有時間與未讀數,使用者會上下比較 → 放<strong>行尾</strong>:時間在第一行行尾(主要位置);未讀數再擠進第一行會壓到名字,放第二行行尾(塞不下時的備案)。兩者各對自己那一行,右緣對成一直線。「外部」只有部分列才有、補充這個名字 → 緊跟在<strong>名字後面</strong>;名字太長時名字先截斷,標籤留著。這種大頭像的列不放列尾:列尾要跟頭像對同一條線,會落在兩行之間,和行尾高低不一。要放操作,照第三段。</>}
       >
-        {/* 清單外框 = 示意用的訊息欄(一欄對話);列照「頁面列表(以 slot 零件組)」:左右 16 / 頭像到文字 12;
+        {/* 搜尋與名單放在同一個有框的面板(示意用的訊息欄),名單本身不另外包框(只框一份清單,看起來會像選單)。
+            列照「頁面列表(以 slot 零件組)」:面板已留左右 → 列左右 0、頭像到文字 12;
             預覽是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法、頭像查表 40、名字 medium */}
-        <ul aria-label="最近的對話" className="flex w-[360px] flex-col rounded-md border border-border bg-surface">
-          {CONVERSATIONS.map((c) => (
-            <li key={c.id} className={cn('flex items-start gap-3 px-4', ROW_TEXT_PADDING.reading.md)}>
-              <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
-              <ItemContent
-                className="flex-1"
-                label={c.name}
-                labelClassName="font-medium"
-                labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
-                labelLineEndContent={c.time}
-                description={c.preview}
-                descriptionWrap={false}
-                descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
-                // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 列的右內距 16(spec「列的右端後綴與內容的最小距離」)
-                rowPaddingEnd="1rem"
-              />
-            </li>
-          ))}
-        </ul>
+        <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+          <Input type="search" aria-label="搜尋對話" placeholder="搜尋對話" />
+          <ul aria-label="最近的對話" className="flex flex-col">
+            {CONVERSATIONS.map((c) => (
+              // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
+              <li key={c.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+                <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
+                <ItemContent
+                  className="flex-1"
+                  label={c.name}
+                  labelClassName="font-medium"
+                  labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
+                  labelLineEndContent={c.time}
+                  description={c.preview}
+                  descriptionWrap={false}
+                  descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
+                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 16(列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
+                  rowPaddingEnd="1rem"
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
         <ExampleCaption>時間對名字那一行、未讀數對預覽那一行;頭像在兩行中間。沒有未讀的列,第二行行尾留空。</ExampleCaption>
       </TutorialRule>
 
@@ -1967,30 +1973,34 @@ export const RowEndPositions = {
         title="又有時間又有操作:操作排在第一行行尾"
         note={<>通知列表每一列都有時間,使用者會上下比較 → <strong>第一行行尾</strong>。每一列還要一顆「更多」:這種大頭像 + 說明的列,列尾會落在兩行之間,和時間高低不一 → 操作不放列尾,排在<strong>第一行行尾</strong>、時間的右邊,兩樣同一個高度。鈕是 24,不撐高那一行。</>}
       >
-        {/* 清單外框 = 示意用的通知欄;列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
-        <ul aria-label="通知" className="flex w-[360px] flex-col rounded-md border border-border bg-surface">
-          {NOTIFICATIONS.map((n) => (
-            <li key={n.id} className={cn('flex items-start gap-3 px-4', ROW_TEXT_PADDING.reading.md)}>
-              <ItemAvatar mode="block" src={avatarSrc(n.name, 64)} alt={n.name} />
-              <ItemContent
-                className="flex-1"
-                label={n.name}
-                labelClassName="font-medium"
-                labelLineEndContent={
-                  <>
-                    <span>{n.time}</span>
-                    <DemoMenu items={[{ label: '標為已讀', done: `已將 ${n.name} 的通知標為已讀`, doneVariant: 'neutral' }, { label: '關閉這類通知', done: '已關閉這類通知', doneVariant: 'neutral' }]}>
-                      <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`${n.name} 的通知:更多操作`} />
-                    </DemoMenu>
-                  </>
-                }
-                description={n.text}
-                // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 列的右內距 16
-                rowPaddingEnd="1rem"
-              />
-            </li>
-          ))}
-        </ul>
+        {/* 面板同第一段(示意用的通知欄:搜尋與名單一個框);列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
+        <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+          <Input type="search" aria-label="搜尋通知" placeholder="搜尋通知" />
+          <ul aria-label="通知" className="flex flex-col">
+            {NOTIFICATIONS.map((n) => (
+              // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
+              <li key={n.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+                <ItemAvatar mode="block" src={avatarSrc(n.name, 64)} alt={n.name} />
+                <ItemContent
+                  className="flex-1"
+                  label={n.name}
+                  labelClassName="font-medium"
+                  labelLineEndContent={
+                    <>
+                      <span>{n.time}</span>
+                      <DemoMenu items={[{ label: '標為已讀', done: `已將 ${n.name} 的通知標為已讀`, doneVariant: 'neutral' }, { label: '關閉這類通知', done: '已關閉這類通知', doneVariant: 'neutral' }]}>
+                        <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`${n.name} 的通知:更多操作`} />
+                      </DemoMenu>
+                    </>
+                  }
+                  description={n.text}
+                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 16(列給 0,由面板給)
+                  rowPaddingEnd="1rem"
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
         <ExampleCaption>時間和「更多」都對名字那一行;頭像在兩行中間。第二列的說明換成兩行,兩樣仍留在第一行。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>

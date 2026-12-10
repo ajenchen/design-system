@@ -77,7 +77,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted——Prefix icon 
 
 ### avatar 尺寸推導
 
-尺寸只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」(小頭像那一列、大頭像快速找那一列;選單的說明是一行短資料 = 快速找),本檔不另寫數字。
+尺寸只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」(小頭像那一列;大頭像照 `readingMode` 查 —— 預設快速找那一列,說明是要讀完的句子時傳 `readingMode="reading"` 查閱讀那一列,字級、行高、上下留白一起換;判準見同檔「兩種閱讀模式」),本檔不另寫數字。DropdownMenu 的 Item / CheckboxItem / RadioItem 與 CommandItem 收同一個 `readingMode` 轉給本元件。
 
 - **同一份選單只用一種頭像**:任一列有頭像 + 說明 → 整份選單每一列的頭像都用大的(子選單是另一份,自己判);沒有說明的那幾列跟著頭像長高(列高 = 欄位高與頭像取大的,同一條上下留白公式),名字對頭像中間。混著用,每一列文字的起點會左右錯開(user 2026-12-10「建議不要混著用吧？？文字左邊起點對不起來不就會變得亂七八糟？」)。DropdownMenu / Command 的內容層內建 `RowAvatarScope`,MenuItem 自己登記,consumer 不用寫;單獨用 MenuItem(沒有這兩個容器)時逐列判斷。
 

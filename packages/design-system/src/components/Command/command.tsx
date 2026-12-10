@@ -636,7 +636,7 @@ const CommandSeparator = React.forwardRef<
 CommandSeparator.displayName = CommandPrimitive.Separator.displayName
 
 type CommandItemMenuProps = Pick<MenuItemProps,
-  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'tag' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
+  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'readingMode' | 'tag' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
 export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item> & CommandItemMenuProps & {
   /** 尾端快捷鍵提示(`⌘K`);跟 DropdownMenuItem 的 `shortcut` 同名同樣式(text-caption + tracking-shortcut + fg-muted)。 */
   shortcut?: React.ReactNode
@@ -654,7 +654,7 @@ export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrim
 const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   CommandItemProps
->(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, tag, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
+>(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, readingMode, tag, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   const cursorByKeyboard = useCursorMover() === 'keyboard'
@@ -722,6 +722,7 @@ const CommandItem = React.forwardRef<
           avatar={avatar}
           startContent={startContent}
           description={description}
+          readingMode={readingMode}
           tag={tag}
           endContent={end}
           selected={selected}

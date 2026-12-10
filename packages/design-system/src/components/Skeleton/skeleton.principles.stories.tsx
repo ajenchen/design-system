@@ -72,9 +72,10 @@ export const UsageGuidance: Story = {
           <div className="flex items-center gap-3 border border-border rounded-md p-[var(--layout-space-loose)] w-72">
             {/* 人員頭像滑過出名片(avatar.spec.md「Avatar HoverCard 原則」:ALL person avatars,無例外;稽核 M010)——
                 反例示範的是「半載入」,已經載入的頭像行為仍跟正式產品一樣 */}
-            <Avatar alt="陳小明" src={demoPersonPhoto('陳小明', 80)} size={40} color="blue" hoverCard={samplePersonCard({ name: '陳小明', avatarSrc: demoPersonPhoto('陳小明', 128) })} />
-            <div className="flex flex-col gap-[var(--item-gap-label-desc-reading)] flex-1">
-              <span className="text-body">陳小明</span>
+            {/* 頭像 32 = item-anatomy.spec.md「Avatar 尺寸選擇」大頭像・快速找 md(說明是信箱 = 辨認用的短資料);名字 medium(同檔「名字粗細」) */}
+            <Avatar alt="陳小明" src={demoPersonPhoto('陳小明', 80)} size={32} color="blue" hoverCard={samplePersonCard({ name: '陳小明', avatarSrc: demoPersonPhoto('陳小明', 128) })} />
+            <div className="flex flex-col gap-[var(--item-gap-label-desc-scanning)] flex-1">
+              <span className="text-body font-medium">陳小明</span>
               <Skeleton className="h-3 w-24" />
             </div>
           </div>
@@ -97,7 +98,8 @@ export const UsageGuidance: Story = {
           <div className="flex flex-col w-72 border border-border rounded-md p-[var(--layout-space-loose)]">
             {/* @layout-space-magic-ok: 頭像骨架 ↔ 文字區 = 載入後那一列的 prefix ↔ content,item-anatomy.spec.md「頁面列表（以 slot 零件組）」表「prefix ↔ content gap」12px(`gap-3`)(已發布同值) */}
             <div className="flex items-center gap-3">
-              <Skeleton className="h-10 w-10 rounded-full" />
+              {/* 頭像骨架 32 = 載入後那一列的頭像(成員名單 = 快速找 md 32,item-anatomy.spec.md「Avatar 尺寸選擇」) */}
+              <Skeleton className="h-8 w-8 rounded-full" />
               {/* @layout-space-magic-ok: 骨架文字行之間 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值) */}
               <div className="flex flex-col gap-2 flex-1">
                 <Skeleton className="h-4 w-3/5" />
@@ -158,7 +160,8 @@ export const ShapeMatchRule: Story = {
             <Avatar alt="林雅婷" src={demoPersonPhoto('林雅婷', 80)} size={40} color="blue" className="shrink-0" hoverCard={samplePersonCard({ name: '林雅婷', avatarSrc: demoPersonPhoto('林雅婷', 128) })} />
             <div className="flex flex-col gap-[var(--item-gap-label-desc-reading)] flex-1 min-w-0">
               <span className="text-body font-medium">林雅婷</span>
-              <span className="text-caption text-fg-secondary truncate">已傳送設計稿連結,請查收</span>
+              {/* 最新訊息是要讀的句子 → 閱讀(item-anatomy.spec.md「兩種閱讀模式」):說明 14、頭像 40(同檔「Avatar 尺寸選擇」閱讀 md) */}
+              <span className="text-body text-fg-secondary truncate">已傳送設計稿連結,請查收</span>
             </div>
           </div>
           <ExampleCaption>載入完成 — 形狀一一對應,版面不跳動(Slack DM 列表)</ExampleCaption>
