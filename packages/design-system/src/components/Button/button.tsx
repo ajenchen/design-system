@@ -31,13 +31,15 @@ const LINK_TONE = [
 /**
  * 句中的動作連結(`<Button variant="link" inline>`,2026-12-10 BL-411;button.spec.md「句中的動作連結(inline)」)。
  * 不套 buttonVariants:沒有高度 / 內距 / 最小寬 / 框 / 字重 / 字級 —— 字型、字級、字重、行高都跟著所在的句子
- *(Tailwind preflight 已讓 `<button>` 繼承 font 與色,這裡只給連結色),所以放進一句話裡跟前後文字同一條基線、不撐高那一行。
- * 留下的只有:透明底與框、連結色與互動狀態(LINK_TONE)、可點游標、停用的游標與不透明度(同 Button 基底)、圓角與往內畫的焦點框。
+ *(Tailwind preflight 已讓 `<button>` 繼承 font 與色,這裡只給連結色與底線),所以放進一句話裡跟前後文字同一條基線、不撐高那一行。
+ * 留下的只有:透明底與框、連結色與互動狀態(LINK_TONE)、底線、可點游標、停用的游標與不透明度(同 Button 基底)、圓角與往內畫的焦點框。
+ * 底線平常就在(滑過只換色,底線不增不減):句中連結只靠顏色跟前後文區分 = WCAG F73;實測連結色對周圍文字 2.92:1 < G183 的 3:1。
+ * 寫法同 FileItem 錯誤說明裡的「查看紀錄」(`underline`,file-item.spec.md「Description ReactNode 可含 clickable 元素」)。
  * 焦點框往內(focus-ring-inset):句中的字上下貼著同一行的邊(單行標題的 truncate 會把往外的框上下裁掉,多行段落貼著上下行),
  * 四周淨空 < 4px = focus-canonical.md「框怎麼畫」的「被裁切／貼鄰居」那一列。2026-12-11 實測:往外的全域框在擴選提示列只剩左右兩條。
  */
 const INLINE_LINK_CLASSES = [
-  'inline rounded-md focus-visible:focus-ring-inset',
+  'inline rounded-md underline focus-visible:focus-ring-inset',
   'cursor-pointer select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
   'aria-disabled:opacity-[var(--opacity-disabled)]', // @token-registry-ok: 2026-12-11 與 buttonVariants 基底同一行(aria-disabled 變體不與自訂 @utility opacity-disabled 組合,opacity.css 的 @utility;理由見基底註解)
   ...LINK_TONE,
@@ -366,7 +368,7 @@ export interface ButtonProps
   variant?: 'primary' | 'secondary' | 'tertiary' | 'text' | 'link'
   /**
    * 句中的動作連結(只配 `variant="link"`;2026-12-10,BL-411)。按鈕變成句子裡的一段字:沒有高度 / 內距 / 框,
-   * 字型、字級、字重、行高跟著所在的句子,只換成連結色(滑過 / 按住 / 停用同 link)。用在「動作本身就是句子的一部分」,
+   * 字型、字級、字重、行高跟著所在的句子,換成連結色、平常就有底線(滑過 / 按住 / 停用的顏色同 link)。用在「動作本身就是句子的一部分」,
    * 例:擴選提示列「已選取本頁全部 50 個。點此選取全部 5,370 個項目」。不收 size / startIcon / endIcon / badge /
    * overlayBadge / iconOnly / dismiss / loading / pressed / width(開發期警告);`disabled` + `disabledReason` 照常。
    * 規則與世界級出處:button.spec.md「句中的動作連結(inline)」。
@@ -674,7 +676,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     )
 
     // 元件自己的 cva 長相;可聚焦的停用時拿掉 aria-disabled 那一組(consumer 的 className 不動,照舊排在它後面由 twMerge 合併)
-    // 句中的連結(inline)不走 cva:只有連結色與互動狀態(INLINE_LINK_CLASSES),也不加下方的 shrink-0 / iconOnly / dismiss / 寬度 class
+    // 句中的連結(inline)不走 cva:只有連結色、底線與互動狀態(INLINE_LINK_CLASSES),也不加下方的 shrink-0 / iconOnly / dismiss / 寬度 class
     const ownVariantClasses = inline ? INLINE_LINK_CLASSES : buttonVariants({ variant: resolvedVariant, danger: resolvedDanger, size: resolvedSize, pressedTone })
     const sharedClassName = inline ? cn(focusableDisabled ? withoutAriaDisabledLook(ownVariantClasses) : ownVariantClasses, className) : cn(
       focusableDisabled ? withoutAriaDisabledLook(ownVariantClasses) : ownVariantClasses,

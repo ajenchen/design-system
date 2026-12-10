@@ -160,7 +160,7 @@ export const VariantRule: Story = {
 
       <TutorialRule
         title="link + inline — 句子裡的動作"
-        note="動作本身就是句子的一部分(不換頁)時加 inline:沒有高度、內距與框,字級、字重、行高跟著句子,只換成連結色,所以跟前後文同一條基線、不撐高那一行。仍是原生 button,Tab 停得到"
+        note="動作本身就是句子的一部分(不換頁)時加 inline:沒有高度、內距與框,字級、字重、行高跟著句子,換成連結色並加底線(不只靠顏色區分),所以跟前後文同一條基線、不撐高那一行。仍是原生 button,Tab 停得到"
       >
         <p className="text-body">
           已選取本頁全部 50 個。{' '}
