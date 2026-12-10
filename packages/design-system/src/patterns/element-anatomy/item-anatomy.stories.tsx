@@ -284,8 +284,9 @@ const ListItemPreview = ({ size, startIcon, avatar, label, description, suffix, 
         description={description}
         descriptionClamp={typeof descMaxLines === 'number' ? descMaxLines : undefined}
       />
-      {/* 列尾(前往箭頭 = 整列的指示):跟前綴同一條線(item-anatomy.spec.md「列後面的東西:三個位置」) */}
-      {suffix && <ItemSuffix>{suffix}</ItemSuffix>}
+      {/* 列尾(前往箭頭 = 整列的指示):跟前綴同一條線(item-anatomy.spec.md「列後面的東西:三個位置」);
+          與字的最小距離 = 右內距 16(px-4),列距是 12(gap-3)→ 兩個都傳(同檔「列的右端後綴與內容的最小距離」) */}
+      {suffix && <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">{suffix}</ItemSuffix>}
     </div>
   </RowSizeProvider>
 )
@@ -1772,7 +1773,8 @@ function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMB
                   <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>
                     <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} hoverCard={personHover(member.name, member.role)} />
                     <ItemContent mode="scanning" className="flex-1" label={member.name} labelClassName="font-medium" labelEndContent={externalTag(member)} description={memberDescription(member)} />
-                    <ItemSuffix>
+                    {/* 與字的最小距離 = 右邊的留白(列給 0,由對話框主體給 loose);列距 12(gap-3)→ 兩個都傳(spec「列的右端後綴與內容的最小距離」) */}
+                    <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="text" size="sm" endIcon={ChevronDown} data-member-role aria-label={`${member.name} 的權限:${ACCESS_LABEL[member.access]}`}>
@@ -1912,7 +1914,8 @@ function MemberListPanel() {
           <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>
             <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} />
             <ItemContent mode="scanning" className="flex-1" label={member.name} labelClassName="font-medium" labelEndContent={externalTag(member)} description={memberDescription(member)} />
-            <ItemSuffix>
+            {/* 與字的最小距離 = 右邊的留白(列給 0,由面板給 loose);列距 12(gap-3)→ 兩個都傳(spec「列的右端後綴與內容的最小距離」) */}
+            <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
               <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={`移除 ${member.name}`} data-collection-remove onClick={() => { setPending(member); setConfirmOpen(true) }} />
             </ItemSuffix>
           </li>

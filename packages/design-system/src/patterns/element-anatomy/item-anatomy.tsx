@@ -1060,22 +1060,26 @@ ItemInlineAction.displayName = "ItemInlineAction"
 //
 // 推到列最右端的後綴(開關 / 快捷鍵 / 標籤 / 計數 / 列尾動作…)與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**
 // (item-anatomy.spec.md「列的右端後綴與內容的最小距離」;原本是整列共用的 gap-2 = 8)。
-// 列的 flex `gap-2` 已經在內容與後綴之間放了 8,後綴自己再補「右內距 − 8」;寬度跟內容的選單(w-max),
+// 列的 flex gap(列距)已經在內容與後綴之間放了一段,後綴自己再補「右內距 − 列距」;寬度跟內容的選單(w-max),
 // 最長那一列的距離就剛好等於右內距,其他列更寬。
 // `rowPaddingEnd` 必須是**列自己寫右內距的同一個運算式**(例 MenuItem 的 `var(--item-px,var(--field-px))`),不寫死數字 ——
 // 容器把列的內距換掉(Command `gutter`、密度),後綴的距離跟著動。
+// 列距預設 8(`gap-2`,DS 內建的列都是);列距不是 8 的列(以 slot 零件組的頁面列表 `gap-3` = 12)由呼叫端傳 `rowColumnGap`(列自己寫 gap 的值)。
+// 2026-12-10 前這裡固定減 8(BL-371):頁面列表列不傳 rowPaddingEnd 只有列距 12、傳 "1rem" 變 12 + 8 = 20,兩種都不是右內距 16。
 // `box-sizing: content-box`:補的距離長在後綴盒子外側,consumer 給後綴的寬 / 高仍是內容的寬 / 高(例:TreeView 步驟結果槽的固定寬)。
-// 右內距 < 8 時 calc 為負、padding 夾到 0,距離退回列的 gap(本 DS 列的右內距最小 12,不會發生)。
+// 右內距 < 列距時 calc 為負、padding 夾到 0,距離退回列距(本 DS 的列右內距都不小於列距,不會發生)。
 // **只給列的右端後綴**:欄位控件(Family 4)的值 → 清除 / 下拉箭頭、緊跟在字後面的行內動作、後綴之間的間距、
 // 子選單指示那組的 gap-1 都不走這裡(那些不傳 `rowPaddingEnd`,維持原本的距離)。
-const ROW_GAP = "0.5rem" // = 列的 `gap-2`(MenuItem / TreeItem / SidebarMenuButton / Notice / FileItem / 欄位顯示面板的列都是 gap-2)
+// 行尾(ItemContent rowPaddingEnd)也呼叫這一支、用預設 8:行尾與字之間是 ItemContent 自己那一行的 gap-2,跟列距無關。
+const ROW_GAP = "0.5rem" // 預設列距 = `gap-2`(MenuItem / TreeItem / SidebarMenuButton / Notice / FileItem / SelectionItem(行事曆來源列)的列都是 gap-2)
 
 /**
- * 列的右端後綴要補的內距(MenuItem 自有的後綴容器與 `ItemSuffix rowPaddingEnd` 共用這一份)。
- * @internal DS 內部共用;產品端用 `<ItemSuffix rowPaddingEnd>`。
+ * 列的右端後綴要補的內距(MenuItem 自有的後綴容器與 `ItemSuffix rowPaddingEnd` 共用這一份):`右內距 − 列距`。
+ * `rowColumnGap` = 這一列的列距(列的 flex 橫向 gap,CSS 值),不傳 = 8(`gap-2`)。
+ * @internal DS 內部共用;產品端用 `<ItemSuffix rowPaddingEnd rowColumnGap>`。
  */
-export function rowEndSuffixStyle(rowPaddingEnd: string): React.CSSProperties {
-  return { paddingInlineStart: `calc(${rowPaddingEnd} - ${ROW_GAP})`, boxSizing: "content-box" }
+export function rowEndSuffixStyle(rowPaddingEnd: string, rowColumnGap: string = ROW_GAP): React.CSSProperties {
+  return { paddingInlineStart: `calc(${rowPaddingEnd} - ${rowColumnGap})`, boxSizing: "content-box" }
 }
 
 // ── Item suffix slot ──────────────────────────────────────────────────────
@@ -1085,7 +1089,8 @@ export function rowEndSuffixStyle(rowPaddingEnd: string): React.CSSProperties {
 //   2026-12-09 前是「一律一行高、對第一行,跟前綴各自獨立」(取代紀錄見規格同段「來由」)
 // - `ml-auto`:靠右
 // - `gap-2`:多個 inline action 之間的標準間距(inline-action.spec.md canonical SSOT)
-// - `rowPaddingEnd` opt-in:這顆是列的右端後綴時,與內容的最小距離 = 列的右內距(見上方 rowEndSuffixStyle)
+// - `rowPaddingEnd` opt-in:這顆是列的右端後綴時,與內容的最小距離 = 列的右內距(見上方 rowEndSuffixStyle);
+//   列距不是 8 的列另傳 `rowColumnGap`(列自己寫 gap 的值,例頁面列表 `gap-3` → "0.75rem")
 // - `hoverReveal` opt-in:父層 row 滑過 / 鍵盤焦點 / 裡面選單開著才出現;**沒出現不佔位、出現時內容截斷讓位**
 //   (2026-12-03 user 逐表面拍板,BL-221;規則 = item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;
 //   兩態的 CSS 只住 styles/base.css `hover-reveal-collapsed` / `hover-reveal-expanded`)。
@@ -1146,18 +1151,18 @@ const SUFFIX_HOVER_REVEAL_OVERLAY = "hover-reveal-collapsed hover-reveal-overlay
 
 /**
  * 滑過才出現的後綴的外距(取代 rowEndSuffixStyle 的 padding):
- * - 與內容的距離:rowPaddingEnd 補的那段(右內距 − 8)改寫成 margin-inline-start —— 收起時盒子才真的是寬 0(padding 會算進盒子的寬)。
+ * - 與內容的距離:rowPaddingEnd 補的那段(右內距 − 列距)改寫成 margin-inline-start —— 收起時盒子才真的是寬 0(padding 會算進盒子的寬)。
  *   這樣寫就沒有 `ml-auto`:宿主的內容要是撐滿的那一格(flex-1;TreeView 主格、MenuItem 的 ItemContent 都是),後綴才在列尾。
- * - 收起時抵掉的寬:列的 gap(8,ROW_GAP)+ 上面那段 → 負的 margin-inline-end,後綴寬 0 時內容拿回整列寬;
+ * - 收起時抵掉的寬:列距(預設 8,ROW_GAP;列傳了 rowColumnGap 就用它)+ 上面那段 → 負的 margin-inline-end,後綴寬 0 時內容拿回整列寬;
  *   出現時 `hover-reveal-expanded`(styles/base.css)用 !important 把它歸零 → 內容截斷讓位。
- * 前提:後綴是列裡最後一個排版中的子項、前面隔著列的 gap-2(MenuItem / TreeItem / 欄位外殼 / DataTable 表頭格都是;
+ * 前提:後綴是列裡最後一個排版中的子項、前面隔著列距(MenuItem / TreeItem / 欄位外殼 / DataTable 表頭格都是 gap-2;
  * 絕對定位的 Sidebar 列尾不吃這段,寬 0 時位移看不見)。
  */
-function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined): React.CSSProperties {
-  const extra = rowPaddingEnd ? `max(0px, ${rowPaddingEnd} - ${ROW_GAP})` : null
+function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined, rowColumnGap: string = ROW_GAP): React.CSSProperties {
+  const extra = rowPaddingEnd ? `max(0px, ${rowPaddingEnd} - ${rowColumnGap})` : null
   return extra
-    ? { marginInlineStart: extra, marginInlineEnd: `calc(-1 * (${ROW_GAP} + ${extra}))` }
-    : { marginInlineEnd: `calc(-1 * ${ROW_GAP})` }
+    ? { marginInlineStart: extra, marginInlineEnd: `calc(-1 * (${rowColumnGap} + ${extra}))` }
+    : { marginInlineEnd: `calc(-1 * ${rowColumnGap})` }
 }
 
 /** 出現時截斷讓位的組(列尾 / 表頭);`"cell"` 出現時浮在字上 */
@@ -1199,13 +1204,20 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
   /**
    * 這顆是**列的右端後綴**時,傳該列的右內距(CSS 值,與列自己寫右內距的運算式相同,例 `'var(--layout-space-loose)'`):
    * 與內容(字 / 說明)的最小距離 = 這個值(2026-11-29 user 決定;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
-   * 不傳 = 與內容只隔列的 gap(8)—— 欄位控件(Family 4)的值 → 清除 / 下拉箭頭就是不傳的那一種。
+   * 不傳 = 與內容只隔列的 gap(列距)—— 欄位控件(Family 4)的值 → 清除 / 下拉箭頭就是不傳的那一種。
    */
   rowPaddingEnd?: string
+  /**
+   * 這一列的列距(列的 flex 橫向 gap,CSS 值,與列自己寫 gap 的值相同),預設 `'0.5rem'`(`gap-2`,DS 內建的列都是)。
+   * 列距不是 8 的列要傳,`rowPaddingEnd` 補的距離才會是「右內距 − 列距」、與內容的最小距離剛好 = 右內距:
+   * 以 slot 零件組的頁面列表(`gap-3`)傳 `'0.75rem'`(item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+   * 只在有 `rowPaddingEnd` 或 `hoverReveal` 時有作用。
+   */
+  rowColumnGap?: string
 }
 
 export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
-  ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, style, ...props }, ref) => (
+  ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, rowColumnGap, style, ...props }, ref) => (
     <span
       ref={ref}
       // 宿主認得出「這是一顆滑過才出現的後綴」(MenuItem 後綴容器只裝它時不再包一層;Sidebar 列鈕的預留跟它的出現條件走)
@@ -1221,8 +1233,8 @@ export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
       style={
         hoverReveal
           // 格內浮在字上:與內容只隔列的 gap,不吃 rowPaddingEnd(格不是列的右端)
-          ? { ...hoverRevealSuffixStyle(hoverGroup === "cell" ? undefined : rowPaddingEnd), ...style }
-          : rowPaddingEnd ? { ...rowEndSuffixStyle(rowPaddingEnd), ...style } : style
+          ? { ...hoverRevealSuffixStyle(hoverGroup === "cell" ? undefined : rowPaddingEnd, rowColumnGap), ...style }
+          : rowPaddingEnd ? { ...rowEndSuffixStyle(rowPaddingEnd, rowColumnGap), ...style } : style
       }
       {...props}
     />

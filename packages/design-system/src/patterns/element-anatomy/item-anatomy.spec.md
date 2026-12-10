@@ -1067,11 +1067,13 @@ block 公式 `h-[calc(1lh+2px+desc_1lh)]` 中的 `2px` 走同一組 gap token(�
 **規則**:Family 1(選單項)與 Family 2(清單列)裡,**推到列最右端的後綴**(開關、快捷鍵、標籤、計數、列尾動作…)與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**。寬度跟內容的選單,最長那一列剛好等於右內距;其他列更寬。修前是整列共用的 `gap-2` = 8。
 user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴與label的最小間距？我確認一下，如果是緊跟在label後面的圖示或元件應該還是可以維持原本8而不因此變動？會變得只有置item右的後綴距離label的最小距離會改變？建議變成多少？至少不小於後綴距離右邊的距離？等於後綴距離右邊的距離應該也可以？仔細查證我上述所說」,之後回「…其他照你建議」。值「等於右內距」是 AI 建議、user 以這句採納。
 
+**列距不是 8 的列也一樣**(2026-12-10,BL-371):「列的右端後綴與內容的最小距離」看的是右內距,不是列距。以 slot 零件組的頁面列表列距是 `gap-3` = 12、右內距 16 → 最小距離 16;列給 0、右邊的留白由外面的面板 / 對話框給時,等於那段留白(`--layout-space-loose`:標準 16、寬鬆 24)。實測(0.1.0-beta.162,`scripts/row-suffix-first-line-invariant.mjs` 水平段;「列後面的三個位置」第二段成員名單、「分享名單」對話框、「圖示色彩 + 消費元件預設」的 ListItem 模擬):修前內容 → 列尾一律只有列距 12(右內距:成員名單與分享名單標準 16、寬鬆 24,ListItem 模擬是列自己的 `px-4`、兩種密度都 16);修後都等於右內距(20 處)。成員名單與分享名單的第一列換成長名字、截斷之後(臨時量測,範例資料不改):看得到的字右緣 → 列尾的鈕修前 12、修後 16(標準)/ 24(寬鬆),與閘量的內容欄右緣 → 列尾相同。
+
 **哪一個算「推到列最右端的後綴」**(2026-12-09,位置見「列後面的東西:三個位置」):有列尾 → 列尾;沒有列尾、行尾就是最右端 → 行尾(`<ItemContent rowPaddingEnd>`,同一個算法)。名字後面不算(緊跟在字後面,維持 8)。
 
 **不變**:緊跟在字後面的元素(名字後面、標題後的行內動作,`inline-action.spec.md`)、後綴之間的 `gap-2`、圖示 → 字的 `gap-2`、子選單指示那組內部的 `gap-1`、**欄位控件(Family 4)的值 → 清除 / 下拉箭頭**(`field-wrapper` 也用 `ItemSuffix`,但不傳 `rowPaddingEnd`,仍是 8)。
 
-**實作(單一主人 = 列自己寫右內距的那個運算式)**:`item-anatomy.tsx` 的 `rowEndSuffixStyle(rowPaddingEnd)` —— 後綴補 `右內距 − 8`(列的 `gap-2` 已給 8),`content-box` 讓補的距離長在後綴外側;`<ItemSuffix rowPaddingEnd="…">` 與 MenuItem 自有的後綴容器共用它。各列傳的值:MenuItem `var(--item-px,var(--field-px))`、Sidebar 群組標題列 `var(--layout-space-loose)`、TreeView `var(--tree-view-px)`、FileItem `compactBarInset().padX`、Notice(Alert / Toast)`var(--notice-px)`、DataTable 欄位顯示面板的列 `var(--layout-space-loose)`。列尾動作是絕對定位、靠列讓出右內距的(SidebarMenuButton `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge`),讓出的量 = `loose + 動作寬 + loose`(徽章寬隨數字變,由徽章量自己、寫到列上);滑過才出現的只在出現時讓出(下一節)。
+**實作(單一主人 = 列自己寫右內距的那個運算式)**:`item-anatomy.tsx` 的 `rowEndSuffixStyle(rowPaddingEnd, rowColumnGap)` —— 後綴補 `右內距 − 列距`(列的 flex gap 已給列距;不傳列距 = 8,`gap-2`),`content-box` 讓補的距離長在後綴外側;`<ItemSuffix rowPaddingEnd="…" rowColumnGap="…">` 與 MenuItem 自有的後綴容器共用它。各列傳的值:MenuItem `var(--item-px,var(--field-px))`、Sidebar 群組標題列 `var(--layout-space-loose)`、TreeView `var(--tree-view-px)`、FileItem `compactBarInset().padX`、Notice(Alert / Toast)`var(--notice-px)`、DataTable 欄位顯示面板的列 `var(--layout-space-loose)`(以上列距都是 `gap-2`,不傳 `rowColumnGap`);以 slot 零件組的頁面列表(列距 `gap-3`)傳右內距(列自己的 `1rem`,或給留白的容器那個運算式,例 `var(--layout-space-loose)`)+ `rowColumnGap="0.75rem"`。2026-12-10 前列距固定當 8 算,頁面列表列達不到「列的右端後綴與內容的最小距離」:不傳 `rowPaddingEnd` 只有 12、傳 `"1rem"` 變 20(BL-371)。行尾(`ItemContent rowPaddingEnd`)不收列距:行尾與字之間是 `ItemContent` 自己那一行的 `gap-2`。列尾動作是絕對定位、靠列讓出右內距的(SidebarMenuButton `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge`),讓出的量 = `loose + 動作寬 + loose`(徽章寬隨數字變,由徽章量自己、寫到列上);滑過才出現的只在出現時讓出(下一節)。
 
 **使用處逐處判定(2026-11-29 盤點)**【AI 推導:哪些算「列的右端後綴」是逐處套用,不是 user 逐元件確認】:
 
@@ -1083,6 +1085,7 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 | SidebarGroupAction 的退回路徑(無標題列可掛時) | 不套用 | 外框裡只有動作、同列沒有內容;DS 與產品端沒有使用處 |
 | TreeView 結果格 / 動作格、FileItem 列尾、Notice(Alert / Toast)右側操作區、DataTable 欄位顯示面板眼睛鈕 | 套用 | 清單列的列尾(眼睛鈕原本是列的直屬子項,改包進 `ItemSuffix`) |
 | Select / Combobox / DatePicker / TimePicker / PeoplePicker / LinkInput 的 `ItemSuffix` | 不套用 | 欄位控件(Family 4),值 → 清除 / 箭頭維持 8 |
+| 以 slot 零件組的頁面列表列尾(`ItemSuffix`;列距 `gap-3`) | 套用(2026-12-10 起,BL-371) | 產品自組的清單列;要同時傳 `rowPaddingEnd` 與 `rowColumnGap`,才達到「列的右端後綴與內容的最小距離」。範例:`item-anatomy.stories.tsx`「列後面的三個位置」第二段成員名單、「分享名單:角色選擇器與移除確認」、「圖示色彩 + 消費元件預設」的 ListItem 模擬 |
 | AgentPanel 對話列 `endContent` 裡的 `ItemSuffix hoverReveal` | 套用(MenuItem 代傳) | `endContent` 只裝這一顆時,MenuItem 不再包自己的後綴容器,直接拿它當列的右端後綴、補傳同一個 `rowPaddingEnd`(2026-12-03 起;包著的話收起時容器的距離仍佔位,見下一節) |
 
 | 對照(後綴到列右緣 A / 字到後綴最小 B) | A | B | 出處 |
