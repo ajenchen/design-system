@@ -1254,8 +1254,13 @@
       "mode": "644"
     },
     {
+      "path": "LICENSE",
+      "sha256": "9653ed83cdf57e5693e09aa3acf8b7570a2d758901ba4dc773be7f005beb7d50",
+      "mode": "644"
+    },
+    {
       "path": "README.md",
-      "sha256": "132d945ab3c2114adaf13cc35f17c87f6103b2fd509276d333509b0fb98f2dca",
+      "sha256": "8b5f8c4aca86614ac19ce9615eec8fbacf0c02d01d5ec0a8da4aef15eb2f0845",
       "mode": "644"
     },
     {
@@ -1460,7 +1465,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "4e8cd7ff786e98c2b5ce79e338aa91d877db9401e207ac60dbf71fa8bc071e89",
+      "sha256": "2f82354f71957fbefb65f962c9bc73e9b0be0bee6851708bd2ad435c9699d093",
       "mode": "644"
     },
     {

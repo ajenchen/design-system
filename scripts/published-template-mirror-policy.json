@@ -4,6 +4,7 @@
     ".env.example",
     ".gitignore",
     ".npmrc",
+    "LICENSE",
     "README.md",
     "netlify.toml",
     "package.json",

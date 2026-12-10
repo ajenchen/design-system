@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:52d046e4f0dfe25a182f5448929937ccb83dc8f534134eb3e03cb6bfd48490ea",
+      "hash": "sha256:494844d82df1a2669cded398da385449f34d194c8c1dd01eb9cbc7a1d597a122",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -212,12 +212,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:67c71e8eb02ed7b41a27090e43220345f99a12d25222f9817ebf621eb3f16404",
+      "hash": "sha256:9f56ccae39aebc39feccebfe90b6dffdbe03d91b26eb48b73fa37f8e9aec51be",
       "id": "claude-managed-plugin-manifest",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": ".claude-plugin/plugin.json",
-      "size": 2845,
+      "size": 2838,
       "type": "file"
     },
     {
@@ -718,12 +718,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:386d629c4d219564e408b84752022bb5764eb6d024d3cbdbf997d3fe05307507",
+      "hash": "sha256:aaf3acda754ea99486b49d581895e77aaccb0db7c4ea8d9e856360d1d512b3a4",
       "id": "design-system-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/package.json",
-      "size": 4074,
+      "size": 4097,
       "type": "file"
     },
     {
@@ -756,12 +756,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:eb9ef794be8466ad96798d8e565e3807c2c23f912534c8a2ec0075160376d703",
+      "hash": "sha256:89296fa1b4f6d674ebf0bc7976b3bc33232d66eab54f1ebaa2003ac1b8aba46e",
       "id": "eslint-plugin-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/eslint-plugin/package.json",
-      "size": 730,
+      "size": 723,
       "type": "file"
     },
     {
@@ -1332,21 +1332,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3823de8c0b303cc8b69d172d1a3bfb17e9338f8b03d11ada1290bf00d498736b",
+      "hash": "sha256:3aab3c0c6e64c3fd6dae8ca40a6128aa377baab4c83e6d36cd17ffe58d27b81e",
       "id": "exact-published-template-mirror-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/build-published-template-mirror.mjs",
-      "size": 26123,
+      "size": 26357,
       "type": "file"
     },
     {
-      "hash": "sha256:ee642960d8afe74089f23a39ef14a7a3b42a1bdec80b483f838a592237ba819f",
+      "hash": "sha256:085c8db5f9e7cb6310fe9a1c36cd86f3e15b93a90d74aa650838694d85b369c5",
       "id": "exact-published-template-mirror-policy",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/published-template-mirror-policy.json",
-      "size": 2581,
+      "size": 2596,
       "type": "file"
     },
     {
@@ -1971,12 +1971,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:e3925787d9e778816f79542da70b41253b8f66c498aed2b4dcd8b1f52bc84ba3",
+      "hash": "sha256:6c31fb793d7f10f7c773adf30aa0a5c92b936c40b885b63c6e0f1b2bf82f42ce",
       "id": "governance-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/package.json",
-      "size": 1186,
+      "size": 1179,
       "type": "file"
     },
     {
@@ -2047,12 +2047,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:7295313764ba03c325da9e7f8bd7b1e4160ed7ff414d6c3be219a38ca292a49a",
+      "hash": "sha256:6f7491812d7ab23ede05fa99ba0a064bb20a8e21027cc7b707f2ed8fba164b2f",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 39797,
+      "size": 39817,
       "type": "file"
     },
     {
@@ -2469,12 +2469,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4e8cd7ff786e98c2b5ce79e338aa91d877db9401e207ac60dbf71fa8bc071e89",
+      "hash": "sha256:2f82354f71957fbefb65f962c9bc73e9b0be0bee6851708bd2ad435c9699d093",
       "id": "product-template-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/package.json",
-      "size": 2582,
+      "size": 2602,
       "type": "file"
     },
     {
@@ -2487,7 +2487,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:132d945ab3c2114adaf13cc35f17c87f6103b2fd509276d333509b0fb98f2dca",
+      "hash": "sha256:8b5f8c4aca86614ac19ce9615eec8fbacf0c02d01d5ec0a8da4aef15eb2f0845",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2496,12 +2496,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2b294d57dae025d8072e93dce2644ea3c959d36016ce2e54d7e7b3a2d014b6c8",
+      "hash": "sha256:2e52fea85498566a07c8e35ee8a9d58bb6a521d85cb23834448196024cac4f02",
       "id": "protected-root-classification-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/protected-root-classification.json",
-      "size": 56807,
+      "size": 57245,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 957,
-      "hash": "sha256:8b348ed7e7b62477f9a4c08f7de6ca41d55af520e7cde77f22a6abfcfe6d9780",
+      "hash": "sha256:c92e1b725b8b69631470a1e1a91172e2c09a365761d296897b3a5760a6d678ac",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3213,12 +3213,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:34faf48988e9f23a5cbfc1496b4aa61953c52901c20000515dee934a139c5670",
+      "hash": "sha256:099c030db4187c40ab632d52ea347c5523f14a2b63a14d4dc6ea74c5efca9b1d",
       "id": "storybook-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/storybook-config/package.json",
-      "size": 2460,
+      "size": 2453,
       "type": "file"
     },
     {
@@ -3276,12 +3276,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:bb98df4b5223563d2d6bd6ae6b18aab2930ae0a2fbebaedf1f28545abb7e2ff9",
+      "hash": "sha256:d038e3266c1f9238ad6a99fa34870bc153a656c599f2ed457a4cb50e7467bcba",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package-lock.json",
-      "size": 382539,
+      "size": 382535,
       "type": "file"
     }
   ],

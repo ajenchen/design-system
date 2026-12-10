@@ -8,7 +8,7 @@
   "private": false,
   "description": "World-class design system — components, patterns, tokens, hooks (single source of truth for team distribution).",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "files": [
     "dist",
     "src/**/*.{tsx,ts,css}",
@@ -17,6 +17,7 @@
     "!src/**/*.spec.ts",
     "!src/**/*.test.ts",
     "README.md",
+    "THIRD_PARTY_NOTICES.md",
     "CLAUDE.md",
     "AGENTS.md",
     "ds-canonical",

@@ -952,6 +952,10 @@
         "purpose": "資料夾說明的通用慣例(人讀入口;npm 套件頁也讀)"
       },
       {
+        "glob": "**/LICENSE",
+        "purpose": "授權全文:GitHub 依檔名辨識 repo 授權;npm 依檔名把套件根的 LICENSE 一律打包,不看 package.json files(npm-packlist 內建規則)"
+      },
+      {
         "glob": "**/.gitignore",
         "purpose": "Git 自動讀"
       },
@@ -1153,6 +1157,12 @@
         "kind": "file",
         "category": "documentation",
         "accepts": "貢獻者指南"
+      },
+      {
+        "path": "LICENSE",
+        "kind": "file",
+        "category": "documentation",
+        "accepts": "整個 repo 的 MIT 授權全文(BL-406;各發布套件與範本資料夾各放一份同文)"
       },
       {
         "path": "components.json",

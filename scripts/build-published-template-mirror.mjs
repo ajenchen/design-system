@@ -17,6 +17,7 @@
 //   - .github/{workflows,CODEOWNERS,dependabot.yml,pull_request_template.md}
 //   - .gitignore, .npmrc
 //   - netlify.toml                         (Storybook Netlify deploy + access headers)
+//   - LICENSE                              (MIT, from template/ds-product-template/LICENSE)
 //   - README.md + common/provider instructions (consumer-facing; destinations derive from the
 //     authenticated fork manifest instead of a Claude/Codex allowlist)
 //   - package.json                         (TRANSFORMED:workspaces=apps/* only,DS dep=npm version)
@@ -133,6 +134,7 @@ const ALLOWLIST = [
   'template/ds-product-template/netlify.toml',
   'template/ds-product-template/netlify/edge-functions',  // FREE 密碼保護 edge function(basic-auth.ts);netlify.toml [[edge_functions]] 引用,必隨 mirror ship 否則 deploy 認證失效
   'template/ds-product-template/README.md',
+  'template/ds-product-template/LICENSE', // BL-406:範本 repo 的 MIT 授權檔(GitHub 範本 repo 與 npm 產品範本 payload 都要帶)
   'template/ds-product-template/docs',
   'template/ds-product-template/governance', // immutable release BOM + schema
   'template/ds-product-template/schemas', // schema bound by the consumer provider CLI manifest
