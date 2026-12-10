@@ -1379,7 +1379,9 @@ export function guardingCiRuns(runs, ciWorkflowFile) {
  */
 export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
   transport = curlGitHub,
-  readCiWorkflow = (sha) => run('git', ['show', `${sha}:${ciWorkflowFile}`], { allowFailure: true }),
+  // release-workflow.json 的 automation.ciWorkflow.file 只寫檔名(ci.yml),本機讀要接 .github/workflows/(同檔 1928 行的寫法)。
+  // 2026-12-10(0.1.0-beta.162 合回點 2):原本 git show <sha>:ci.yml 永遠讀不到,release:status 的 pr-checks 一直停在 full-suite-unreadable
+  readCiWorkflow = (sha) => run('git', ['show', `${sha}:.github/workflows/${ciWorkflowFile}`], { allowFailure: true }),
   parseYaml = (text) => loadWorkflowYamlParser()(text),
 } = {}) {
   const unreadable = (detail) => ({ status: 'unreadable', runId: null, detail })

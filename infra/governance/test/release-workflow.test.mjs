@@ -2926,6 +2926,11 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.ok(calls.some((c) => c.endsWith('jobs?filter=latest&per_page=100&page=2')), 'jobs 要翻頁讀完')
   assert.equal(read({ transport: () => ({ ok: false, code: 502, text: '' }) }).status, 'unreadable')
   assert.equal(read({ readCiWorkflow: () => ({ ok: false, stdout: '' }) }).status, 'unreadable', '本機讀不到這個 head 的 ci.yml = 讀不到')
+  // 預設讀法(不注入 readCiWorkflow)用 release-workflow.json 真的那個值,讀這個 repo 自己 HEAD 的 ci.yml:值只寫檔名,要接 .github/workflows/。
+  // 對照:接回舊寫法 git show <sha>:ci.yml → 停在「本機讀不到」,走不到讀 run 清單那一步(2026-12-10 合回點 2,release:status pr-checks 一直 full-suite-unreadable)
+  const realHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim()
+  const viaDefault = readFullSuiteState('o/r', realHead, workflow.automation.ciWorkflow.file, { transport: () => ({ ok: false, code: 502, text: '' }) })
+  assert.match(viaDefault.detail, /HTTP 502/, `預設讀法要讀得到 HEAD 的 ${workflow.automation.ciWorkflow.file}(走到讀 run 清單那一步才停):${viaDefault.detail}`)
 
   // (4) 五步狀態:必過項綠、但 exact head 沒有全套綠 → pr-checks 停在 full-suite-missing(runner 不會走到 merge)
   const pr = (over = {}) => ({ number: 190, state: 'OPEN', headRefOid: head, isDraft: true, requiredChecks: [{ bucket: 'pass', state: 'SUCCESS', name: 'Verify(tsc + tests + compile + build)' }], ...over })
