@@ -983,6 +983,10 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
   const fullSuiteFanIn = raw.jobs.decide.env.FULL_SUITE_JOB
   assert.equal(fullSuiteFanIn, FULL_SUITE_CHECK_NAME, 'FULL_SUITE_JOB 必須等於 scripts/lib/ci-full-suite.mjs 的 FULL_SUITE_CHECK_NAME')
   assert.ok(desired.profiles['design-system-authority'].requiredChecks.some(check => check.context === fullSuiteFanIn), 'FULL_SUITE_JOB 必須是 required check 的 context')
+  // BL-403:同一個 job 依 mode 分流的另一個名字(依改動那一輪)也是 fan-in —— 兩個名字都只住 scripts/lib/ci-full-suite.mjs
+  const selectiveFanIn = raw.jobs.decide.env.FULL_SUITE_SELECTIVE_JOB
+  assert.equal(selectiveFanIn, FULL_SUITE_SELECTIVE_NAME, 'FULL_SUITE_SELECTIVE_JOB 必須等於 scripts/lib/ci-full-suite.mjs 的 FULL_SUITE_SELECTIVE_NAME')
+  assert.ok(ci.jobs['full-suite'].name.includes(selectiveFanIn) && ci.jobs['full-suite'].name.includes(fullSuiteFanIn), 'ci.yml full-suite 的 name 運算式要同時含兩個 fan-in 名字(依 mode 分流)')
   // decide = 兩步:「讀」(唯一拿 token、唯一連網)→「判」(純函式,id: judge,job 的 output 來自它)
   assert.equal(raw.jobs.decide.steps.length, 2, 'decide 只有「讀」「判」兩步')
   const [fetchStep, judgeStep] = raw.jobs.decide.steps
@@ -1066,7 +1070,7 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
         // 靜態的 '--' 在腳本路徑之前:bash 不再把後面當選項(-c 進不來),argv 可審查(harness-source-inventory 的 POSIX 分隔規則;同檔 :487 / :947 同寫法)
         r = spawnSync('bash', ['--', join(dir, `step-${i}.sh`)], {
           encoding: 'utf8',
-          env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GH: dir, GH_TOKEN: 'fake-token-for-fixture', REPO: 'o/r', RUN_ID: '123', FAN_IN_JOB: fanIn, FULL_SUITE_JOB: fullSuiteFanIn, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') },
+          env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GH: dir, GH_TOKEN: 'fake-token-for-fixture', REPO: 'o/r', RUN_ID: '123', FAN_IN_JOB: fanIn, FULL_SUITE_JOB: fullSuiteFanIn, FULL_SUITE_SELECTIVE_JOB: selectiveFanIn, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') },
         })
         if (r.status !== 0) break
       }
@@ -1138,6 +1142,27 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
     const fullSuiteClause = ' || [ "$name" = "$FULL_SUITE_JOB" ]'
     assert.ok(judgeRun.includes(fullSuiteClause), '對照組失效:「判」裡找不到認 FULL_SUITE_JOB 的那一段')
     assert.equal(verdict(runStep(judgeRun.replace(fullSuiteClause, ''), { tsv: tsvOf(...edges0Jobs, fullSuiteFail), logs: edges0Logs })), 'rerun=false', '對照組:不認 Full suite 是 fan-in 時,全套那一輪的 INSTRUMENT-FAIL 就不會自動重跑')
+    // BL-403:依改動那一輪 Full suite 叫另一個名字,同樣只彙整上游 —— 上游帶標記時照樣重跑;只有它紅不重跑;對照組:不認它是 fan-in 就判成不重跑
+    const selectiveFail = job(97, 'failure', selectiveFanIn)
+    assert.equal(verdict(judge([...edges0Jobs, selectiveFail], edges0Logs)), 'rerun=true', '依改動那一輪:上游帶標記、Verify 與 Full suite(依改動)都紅 → 重跑')
+    assert.equal(verdict(judge([ok(1, 'A'), fanInFail, selectiveFail])), 'rerun=false', '只有 fan-in(含依改動那一輪的 Full suite)紅不重跑')
+    const selectiveClause = ' || [ "$name" = "$FULL_SUITE_SELECTIVE_JOB" ]'
+    assert.ok(judgeRun.includes(selectiveClause), '對照組失效:「判」裡找不到認 FULL_SUITE_SELECTIVE_JOB 的那一段')
+    assert.equal(verdict(runStep(judgeRun.replace(selectiveClause, ''), { tsv: tsvOf(...edges0Jobs, selectiveFail), logs: edges0Logs })), 'rerun=false', '對照組:不認依改動那一輪的 Full suite 是 fan-in 時就不重跑')
+    // BL-403:失敗步驟印的是 SELFTEST-STALE(突變錨點對不上原始碼,每次都紅)→ 不重跑;它跟 INSTRUMENT-FAIL 同一行(gate 印 InstrumentError 的形狀)
+    const staleOut = ['', '✗ INSTRUMENT-FAIL:SELFTEST-STALE 突變錨點命中 0 次(應為 1):/alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING/ —— 原始碼改了,selftest 的突變要跟著改 —— 不是產品裁決,但這一趟不能算通過']
+    const staleJobs = [job(2, 'failure', 'Verify browser(calendar month skeleton gate) (1/3)'), fanInFail]
+    const staleLogs = { 2: logOf(step('node scripts/overlay-placement-invariant.mjs --selftest', staleOut, 2)) }
+    assert.equal(verdict(judge(staleJobs, staleLogs)), 'rerun=false', 'SELFTEST-STALE = 每次都紅,重跑沒用')
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), job(3, 'failure', 'B'), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)), 3: staleLogs[2] })), 'rerun=false', '一個 job 可重跑、另一個是 SELFTEST-STALE → 整輪不重跑')
+    // 通過的自測行提到 SELFTEST-STALE(在描述對照組)不算 —— 真正的宣告行是可重跑的 INSTRUMENT-FAIL 時照樣重跑
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step(gate, ['  ✓ 錨點對不上 → SELFTEST-STALE、exit 2', ...instrumentOut], 2)) })), 'rerun=true', '通過行提到 SELFTEST-STALE 不算')
+    // 前一步(通過的那一步)印過 SELFTEST-STALE 不影響後一步:每一步各自判
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step('node scripts/a.mjs', ['✗ SELFTEST-STALE 只是警告']), step(gate, instrumentOut, 2)) })), 'rerun=true', 'SELFTEST-STALE 要在失敗的那一步自己的輸出裡')
+    // 對照組:拿掉認 SELFTEST-STALE 的那一段,同一份日誌就判成該重跑 —— 證明是那一段在起作用
+    const staleClause = 'if (!hit || stale) bare++'
+    assert.ok(judgeRun.includes(staleClause), '對照組失效:「判」裡找不到認 SELFTEST-STALE 的那一段')
+    assert.equal(verdict(runStep(judgeRun.replace(staleClause, 'if (!hit) bare++'), { tsv: tsvOf(...staleJobs), logs: staleLogs })), 'rerun=true', '對照組:不認 SELFTEST-STALE 時,突變錨點對不上也會被重跑(BL-403 修前)')
     // 不該重跑:只有 fan-in 紅;日誌讀到 0 位元組
     assert.equal(verdict(judge([ok(1, 'A'), fanInFail])), 'rerun=false', '只有 fan-in 紅不重跑')
     assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], {})), 'rerun=false', '日誌讀不到 = 判不了,不重跑')
@@ -1296,6 +1321,38 @@ function evaluateExpression(text, context) {
   if (index !== tokens.length) throw new Error(`運算式沒讀完:${tokens.slice(index).map((t) => t.value).join(' ')}`)
   return result
 }
+
+// BL-403:ci-instrument-rerun 只認 SELFTEST-STALE 這個字;字要真的出現在「突變錨點對不上」的那一行,判表才有意義(兩端同一個常數)
+const SELFTEST_STALE_PRODUCER = /(突變錨點命中|要改的片段|找不到 function)/u
+test('SELFTEST-STALE:突變錨點對不上的每一個出處都帶這個標記(rerun 據此不重跑;家族全掃 + 共用 replaceOnce 實丟一次)', async () => {
+  const { SELFTEST_STALE_MARKER, INSTRUMENT_FAIL_MARKER } = await import('../../../scripts/lib/browser-gate-markers.mjs')
+  assert.equal(SELFTEST_STALE_MARKER, 'SELFTEST-STALE', 'ci-instrument-rerun.yml 的 awk 寫死 /SELFTEST-STALE/,常數改了兩邊要一起改')
+  assert.ok(readFileSync(join(ROOT, '.github/workflows/ci-instrument-rerun.yml'), 'utf8').includes(`/${SELFTEST_STALE_MARKER}/`), 'rerun 判表要認這個常數的值')
+  assert.ok(!SELFTEST_STALE_MARKER.includes(INSTRUMENT_FAIL_MARKER) && !INSTRUMENT_FAIL_MARKER.includes(SELFTEST_STALE_MARKER), '兩個標記不得互相包含(awk 分別比對)')
+  // 行為:共用 replaceOnce 對不到錨點時丟的訊息帶標記(gate 印成「INSTRUMENT-FAIL:<message>」同一行)
+  const { InstrumentError, replaceOnce } = await import('../../../scripts/lib/ds-source-harness.mjs')
+  let thrown = null
+  try { replaceOnce('const a = 1', /const b = 2/, 'x') } catch (error) { thrown = error }
+  assert.ok(thrown instanceof InstrumentError, `錨點對不到要丟 InstrumentError,實得 ${thrown?.constructor?.name ?? '沒丟'}`)
+  assert.ok(thrown.message.includes(SELFTEST_STALE_MARKER), `共用 replaceOnce 的訊息要帶 ${SELFTEST_STALE_MARKER}:${thrown.message}`)
+  assert.equal(replaceOnce('const a = 1', /const a = 1/, 'ok'), 'ok', '命中剛好一次照常替換(對照)')
+  // 家族全掃:scripts/ 裡丟儀器失效、而訊息講「突變錨點命中 / 要改的片段 / 找不到 function」的每一行都要帶標記
+  const listed = spawnSync('git', ['ls-files', '-z', '--', 'scripts'], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(listed.status, 0, `git ls-files 失敗:${listed.stderr}`)
+  const files = listed.stdout.split('\0').filter((f) => f.endsWith('.mjs'))
+  assert.ok(files.length > 100, `只列到 ${files.length} 個 scripts/*.mjs —— 量具拿不到資料`)
+  const producers = []
+  const missing = []
+  for (const file of files) {
+    readFileSync(join(ROOT, file), 'utf8').split('\n').forEach((line, i) => {
+      if (!SELFTEST_STALE_PRODUCER.test(line) || !/(throw new (Instrument)?Error\(|instrumentFail\()/u.test(line)) return
+      producers.push(`${file}:${i + 1}`)
+      if (!line.includes('SELFTEST_STALE_MARKER')) missing.push(`${file}:${i + 1}`)
+    })
+  }
+  assert.ok(producers.length >= 9, `只掃到 ${producers.length} 個出處(已知 ≥ 9:ds-source-harness ×1、六支本地 replaceOnce / replaceAll、escape-and-focus、action-bar)—— 量具壞了`)
+  assert.deepEqual(missing, [], `這些出處丟儀器失效卻沒帶 SELFTEST_STALE_MARKER(rerun 會白跑一次):\n${missing.join('\n')}`)
+})
 
 test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看請求檔、閘判分支、權限封閉、concurrency 只讓 push 互相取代、env 優先序實跑、照搬步驟逐字相同', () => {
   const source = readWorkflow('visual-regression.yml')

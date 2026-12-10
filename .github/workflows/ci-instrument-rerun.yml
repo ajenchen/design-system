@@ -15,8 +15,11 @@ name: CI instrument-fail rerun
 #   2. 這次嘗試裡每一個沒過的 job 都是 failure —— cancelled / timed_out / 其他結論一律不重跑(逾時與取消不是「量具說它沒量到」);
 #      而且每一個失敗步驟**自己的輸出**裡有 INSTRUMENT-FAIL。GitHub 回顯的腳本在 ##[group]…##[endgroup] 裡,不算 ——
 #      ci.yml 的腳本本身就寫著 echo "✗ INSTRUMENT-FAIL…" 這種字面,算進去就會把產品紅燈也重跑。
-#      唯一例外是 fan-in(FAN_IN_JOB,= ci.yml 的 `verify`;FULL_SUITE_JOB,= ci.yml 的 `full-suite` 全套那一輪的名字,BL-340 選項 B):
-#      它們只彙整上游的 result,上游都符合時它們的紅是衍生的;只有它們紅、沒有任何上游帶標記 → 不重跑。
+#      唯一例外是 fan-in(FAN_IN_JOB,= ci.yml 的 `verify`;FULL_SUITE_JOB / FULL_SUITE_SELECTIVE_JOB,= ci.yml 的 `full-suite` 依 ci-scope
+#      的 mode 分流的兩個名字(scripts/lib/ci-full-suite.mjs),BL-340 選項 B、BL-403):它們只彙整上游的 result,上游都符合時它們的紅是衍生的;
+#      只有它們紅、沒有任何上游帶標記 → 不重跑。
+#   3. 失敗步驟裡印了 SELFTEST-STALE(scripts/lib/browser-gate-markers.mjs;BL-403)的不重跑:那是 selftest 的突變錨點對不上原始碼,
+#      仍是儀器失效、但每次都紅,重跑只是白跑一次(錨:合回點 2 行事曆月檢視閘 (1/3)「Overlay placement SSOT」)。
 # 判定標準不動:重跑只是同一份 commit 再量一次,紅的照樣紅。防無限重跑:只認 run_attempt == 1(重跑出來的是第 2 次嘗試,
 # 完成時這支不再動作);按下去之前再讀一次 run,已經不是「第 1 次、已完成」(有人手動重跑過 / 還在跑)就不按;同一個 run 的 concurrency 互斥。
 #
@@ -61,6 +64,8 @@ jobs:
       # = ci.yml `full-suite` 全套那一輪的 name(第二個 required check 的 context;scripts/lib/ci-full-suite.mjs FULL_SUITE_CHECK_NAME);
       # 依改動那一輪它叫別的名字、而且不會紅。改名時 ci-workflow-scope 測試會紅
       FULL_SUITE_JOB: Full suite(合併前 exact head 全套)
+      # = 同一個 job 在依改動那一輪的名字(scripts/lib/ci-full-suite.mjs FULL_SUITE_SELECTIVE_NAME;BL-403:名字依 mode 分流,兩個都只彙整上游)
+      FULL_SUITE_SELECTIVE_JOB: Full suite(依改動那一輪,不是全套)
     steps:
       - name: Fetch attempt-1 jobs and the logs of the failed ones
         env:
@@ -82,7 +87,7 @@ jobs:
           # 日誌用 curl 原樣存檔:每份日誌都帶色碼,gh api 會拒絕輸出(BL-280)。302 轉到儲存主機時 curl 不帶 Authorization 過去(換主機就丟)。
           # 只讀「結論 failure、不是 fan-in」的 job —— 其餘的「判」不看日誌。讀不到 = 這道防線自己壞了:紅,不當成「不用重跑」
           while IFS=$'\t' read -r id conclusion name; do
-            [ "$conclusion" = failure ] && [ "$name" != "$FAN_IN_JOB" ] && [ "$name" != "$FULL_SUITE_JOB" ] || continue
+            [ "$conclusion" = failure ] && [ "$name" != "$FAN_IN_JOB" ] && [ "$name" != "$FULL_SUITE_JOB" ] && [ "$name" != "$FULL_SUITE_SELECTIVE_JOB" ] || continue
             case "${id}" in ''|*[!0-9]*) continue ;; esac
             code="$(curl -sSL --retry 3 --retry-delay 2 --retry-connrefused --max-time 120 -o "$work/logs/$id.log" -w '%{http_code}' \
               -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
@@ -96,7 +101,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # 純函式:輸入只有「讀」存下的 jobs.tsv 與 logs/<id>.log(+ FAN_IN_JOB / FULL_SUITE_JOB),輸出只有 rerun=true|false;不連網、不拿 token
+          # 純函式:輸入只有「讀」存下的 jobs.tsv 與 logs/<id>.log(+ FAN_IN_JOB / FULL_SUITE_JOB / FULL_SUITE_SELECTIVE_JOB),輸出只有 rerun=true|false;不連網、不拿 token
           work="$RUNNER_TEMP/ci-instrument-rerun"
           # 失敗步驟自己的輸出:從它的「##[group]Run …」回顯區塊結束後,到「##[error]Process completed with exit code N.」為止。
           # 每一個失敗步驟都要印過 INSTRUMENT-FAIL 才回 0;沒有任何失敗步驟(runner 掉線、uses 失敗等)回 1。
@@ -104,13 +109,15 @@ jobs:
           # 標記要是「這一步宣告儀器失效」的那種行:通過的測試行(去掉時間戳與縮排後以 ✓ / ✅ / ✔ / TAP 的「ok 」開頭)提到 INSTRUMENT-FAIL
           # 只是在描述對照組,不算 —— 真實資料試跑(2026-12-06,38 個失敗的 PR run)抓到 46650663010 / 46623005978 兩次:
           # Verify static 紅在缺 @gate-contract(產品裁決),同一步前面通過的自測行寫著「→ INSTRUMENT-FAIL exit 2」,舊規則會判成該重跑
+          # 同一步自己的宣告行(不是通過行)帶 SELFTEST-STALE = 突變錨點對不上原始碼,每次都紅:這一步不算可重跑(BL-403)
           cat > "$work/failing-steps.awk" <<'AWK'
           BEGIN { esc = sprintf("%c", 27) }
           { gsub(esc "\\[[0-9;?]*[ -/]*[@-~]", ""); gsub(esc, "") }
-          /##\[group\]/ { grouped = 1; if ($0 ~ /##\[group\]Run /) hit = 0; next }
+          /##\[group\]/ { grouped = 1; if ($0 ~ /##\[group\]Run /) { hit = 0; stale = 0 }; next }
           /##\[endgroup\]/ { grouped = 0; next }
           grouped { next }
-          /##\[error\]Process completed with exit code [0-9]+\./ { failing++; if (!hit) bare++; hit = 0; next }
+          /##\[error\]Process completed with exit code [0-9]+\./ { failing++; if (!hit || stale) bare++; hit = 0; stale = 0; next }
+          /SELFTEST-STALE/ { body = $0; sub(/^[0-9T:.Z-]+ /, "", body); sub(/^[ \t]+/, "", body); if (body !~ /^(✓|✅|✔|ok )/) stale = 1 }
           /INSTRUMENT-FAIL/ { body = $0; sub(/^[0-9T:.Z-]+ /, "", body); sub(/^[ \t]+/, "", body); if (body !~ /^(✓|✅|✔|ok )/) hit = 1 }
           END { exit !(failing > 0 && bare == 0) }
           AWK
@@ -122,14 +129,14 @@ jobs:
             if [ "$conclusion" != failure ]; then
               echo "· 不重跑:「${name}」結論是 ${conclusion}(逾時 / 取消不是量具說它沒量到)"; blocked=1; continue
             fi
-            if [ "$name" = "$FAN_IN_JOB" ] || [ "$name" = "$FULL_SUITE_JOB" ]; then fan_in=1; continue; fi
+            if [ "$name" = "$FAN_IN_JOB" ] || [ "$name" = "$FULL_SUITE_JOB" ] || [ "$name" = "$FULL_SUITE_SELECTIVE_JOB" ]; then fan_in=1; continue; fi
             log="$work/logs/$id.log"
             if [ ! -s "$log" ]; then
               echo "· 不重跑:「${name}」的日誌讀到 0 位元組 —— 判不了"; blocked=1
             elif awk -f "$work/failing-steps.awk" "$log"; then
               echo "· 「${name}」每一個失敗步驟都印了 INSTRUMENT-FAIL"; marked=$((marked + 1))
             else
-              echo "· 不重跑:「${name}」有失敗步驟沒印 INSTRUMENT-FAIL(可能是產品裁決)"; blocked=1
+              echo "· 不重跑:「${name}」有失敗步驟沒印 INSTRUMENT-FAIL(可能是產品裁決),或印的是 SELFTEST-STALE(突變錨點對不上原始碼,每次都紅)"; blocked=1
             fi
           done < "$work/jobs.tsv"
           if [ "$blocked" = 0 ] && [ "$marked" -gt 0 ]; then rerun=true; else rerun=false; fi

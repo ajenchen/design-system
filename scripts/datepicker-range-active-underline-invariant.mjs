@@ -39,7 +39,7 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PNG } from 'pngjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer } from './lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, SELFTEST_STALE_MARKER, launchBrowserOrSkip, parkPointer } from './lib/launch-browser.mjs'
 import {
   InstrumentError,
   REPO_ROOT,
@@ -100,7 +100,7 @@ const SHOT_CASES = ['md-md', 'lg-lg', 'md-md-error']
 /** 錨點必須剛好命中 want 次(否則儀器失效) */
 const replaceAll = (src, pattern, replacement, want) => {
   const hits = src.match(pattern)?.length ?? 0
-  if (hits !== want) throw new InstrumentError(`突變錨點命中 ${hits} 次(應為 ${want} 次):${pattern} —— 原始碼改了,selftest 的突變要跟著改`)
+  if (hits !== want) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變錨點命中 ${hits} 次(應為 ${want} 次):${pattern} —— 原始碼改了,selftest 的突變要跟著改`)
   return src.replace(pattern, replacement)
 }
 const BOX_ANCHOR = /const RANGE_END_BOX = 'rounded-md focus-visible:focus-ring-inset /

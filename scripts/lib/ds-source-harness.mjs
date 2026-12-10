@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { compile } from 'tailwindcss'
 import { settleAfterInteraction, waitForFocusStable } from './launch-browser.mjs'
+import { SELFTEST_STALE_MARKER } from './browser-gate-markers.mjs'
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -139,10 +140,10 @@ export const FOCUS_SCOPE_BRANCH_FLOOR_ENV = Object.freeze({
     const call = 'useFocusScopeBranch(contentNode);'
     const hits = src.split(call).length - 1
     if (hits === 0) {
-      if (src.includes('useFocusScopeBranch(')) throw new InstrumentError(`${path}:有 useFocusScopeBranch( 卻不是 \`${call}\` —— 套件改了寫法,環境重現不了`)
+      if (src.includes('useFocusScopeBranch(')) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${path}:有 useFocusScopeBranch( 卻不是 \`${call}\` —— 套件改了寫法,環境重現不了`)
       return src
     }
-    if (hits !== 1) throw new InstrumentError(`${path}:\`${call}\` 出現 ${hits} 次(應剛好 1 次)—— 環境重現不了`)
+    if (hits !== 1) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${path}:\`${call}\` 出現 ${hits} 次(應剛好 1 次)—— 環境重現不了`)
     return src.replace(call, '')
   },
 })
@@ -258,10 +259,11 @@ export async function compileDsCss({ root, extraSources = [] }) {
   return compiler.build([...candidates])
 }
 
-/** 突變錨點必須剛好命中一次:命中 0 次 = 原始碼改了、突變沒套上(儀器失效,不得讓「沒突變」看起來像「突變也綠」)。 */
+/** 突變錨點必須剛好命中一次:命中 0 次 = 原始碼改了、突變沒套上(儀器失效,不得讓「沒突變」看起來像「突變也綠」)。
+ *  訊息帶 SELFTEST-STALE:每次都紅、重跑沒用(BL-403;ci-instrument-rerun 據此不自動重跑)。 */
 export function replaceOnce(src, pattern, replacement) {
   const hits = src.match(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`))?.length ?? 0
-  if (hits !== 1) throw new InstrumentError(`突變錨點命中 ${hits} 次(應為 1):${pattern} —— 原始碼改了,selftest 的突變要跟著改`)
+  if (hits !== 1) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變錨點命中 ${hits} 次(應為 1):${pattern} —— 原始碼改了,selftest 的突變要跟著改`)
   return src.replace(pattern, replacement)
 }
 

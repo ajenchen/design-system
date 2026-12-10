@@ -38,6 +38,7 @@ import { build, transform } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { SELFTEST_STALE_MARKER } from './lib/browser-gate-markers.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DS = 'packages/design-system/src'
@@ -54,7 +55,7 @@ if (typeof getWeek !== 'function') instrumentFail('取不到 date-fns 的 getWee
 
 // ── 載入:原始碼 → esbuild → 固定檔名(scripts/.gate-bundles/README.md:import() 只准字面字串)──────────────
 const replaceOnce = (src, from, to, label) => {
-  if (!src.includes(from)) instrumentFail(`對照組「${label}」要改的片段找不到(原始碼改了,對照組要跟著改):${from}`)
+  if (!src.includes(from)) instrumentFail(`${SELFTEST_STALE_MARKER} 對照組「${label}」要改的片段找不到(原始碼改了,對照組要跟著改):${from}`)
   return src.replace(from, to)
 }
 async function writeLib(file, source) {
