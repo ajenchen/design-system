@@ -3,8 +3,9 @@
 // packages/design-system/ds-canonical/references/repository-hygiene{,-policy.json}.
 // 2026-11-20 起由 ci.yml verify-static 直呼 `--profile=authority --check`(knowledge-prune WP-21),原本只經配對測試在夜間 harness 跑。
 //
-// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「R1: temporary/editor/OS artifacts are not repository content;」 sha:89abb6645486
-// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「R3: every tracked symlink and target is declared;」 sha:89abb6645486
+// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「R1: temporary/editor/OS artifacts are not repository content;」 sha:7488375e71c3
+// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「R3: every tracked symlink and target is declared;」 sha:7488375e71c3
+// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「追蹤 / 未忽略的文字檔不准有本機家目錄絕對路徑」 sha:7488375e71c3
 // @gate-contract
 //   保證: Git 工作樹的檔案清單(git ls-files --cached --others --exclude-standard)照 repository-hygiene-policy.json 該 profile:
 //         沒有暫存 / 編輯器 / 作業系統殘留(R1)、每個頂層目錄都有宣告用途(R2)、symlink 只有宣告過的那幾條而且目標正確(R3)、
@@ -45,7 +46,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const POLICY_PATH = resolve(SCRIPT_DIR, '../packages/design-system/ds-canonical/references/repository-hygiene-policy.json')
 const CLASSIFICATION_RELATIVE_PATH = 'infra/governance/protected-root-classification.json'
-/** 「快到期」的提醒窗(只印、不紅)。@value-source: packages/design-system/ds-canonical/references/repository-hygiene.md:79 「到期前 30 天起在 release:status 列為快到期」 */
+/** 「快到期」的提醒窗(只印、不紅)。@value-source: packages/design-system/ds-canonical/references/repository-hygiene.md:83 「到期前 30 天起在 release:status 列為快到期」 */
 const IA_DUE_SOON_DAYS = 30
 
 // 與 scripts/check-provider-neutral-ssot-residue.mjs 的 LITERAL_POSIX_USER_HOME / LITERAL_WINDOWS_USER_HOME 同一個字面,只多一個捕獲組(帳號名);
@@ -225,7 +226,7 @@ function makeProtectedClassifier(entries) {
 
 // @value-source: packages/design-system/ds-canonical/references/repository-hygiene.md:75 「一個資料夾直接放的非生成檔超過 200 個就紅」
 export const MAX_DIRECT_FILES = 200
-// @value-source: packages/design-system/ds-canonical/references/repository-hygiene.md:78 「引用索引只讀 4 MiB 以下的文字檔」
+// @value-source: packages/design-system/ds-canonical/references/repository-hygiene.md:82 「引用索引只讀 4 MiB 以下的文字檔」
 const TEXT_LIMIT_BYTES = 4 * 1024 * 1024
 const PATH_TOKEN = /[A-Za-z0-9_@.\-/一-鿿]+/g
 const MODULE_SPECIFIER = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+|@import\s+(?:url\()?)['"]([^'"\n]+)['"]/g
