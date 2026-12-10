@@ -4,7 +4,7 @@
     "round": 9,
     "scope": "最終唯讀深研(禁改 code)。站 round7 + round8-final 上,只解兩題:(Q2) display 態 default 與 naked 展開後除 height 還差不差?cva 到底該怎麼收成『display 只有一種、不吃 variant』—— Option A(default 補 !h-auto,留兩條)vs Option B(display 收成單一 mode-only compound,砍兩條);cva 技術支援嗎、blast radius、零風險嗎、證明只收 display 不吃 variant 但 variant 軸對非-display 仍必要。(Q3) 若第 4 態叫 readonly,純不可編叫什麼?display 對非工程清楚嗎?世界級怎麼命名這兩者?我方有沒有真消費『灰化鎖定』態?最簡潔模型幾態?",
     "method": "逐行展開 field-wrapper.tsx cva(base + size + width + 全 compoundVariants);fresh grep 全庫 fieldWrapperStyles 消費者 / meta.disabled 真 setter / mode:'readonly' 真消費者 / partial-compound 既有先例;fresh WebFetch Handsontable disabled-cells 官方用詞 + MDN <output> + MDN readonly attribute + Ant Descriptions + MUI TextField。",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project",
+    "repoRoot": ".",
     "builds_on": [".claude/logs/inline-edit-round7.json", ".claude/logs/inline-edit-round8-final.json"],
     "does_not_rerun": "round8 已定案:display 統一後 default→hug 唯一可見改變 = standalone story、DataTable cell 零 delta、I1-I7 全綠、readonly 不入 InlineEdit。本輪只深化 cva 收斂結構(A vs B)+ 命名模型 + 灰化態必要性。"
   },

@@ -4,7 +4,7 @@
     "round": 6,
     "scope": "唯讀深研(禁改 code)。兩題:(Q1) mode=display 真消費者盤點 + default×display 是否冗餘 / (Q3) editable/readonly/disabled 世界級該不該分三個 + 極簡三態表。",
     "method": "全庫 grep 逐一判 mode=display / mode=readonly 消費點(排除 spec/註解,分 production vs stories);逐行讀 field-types.ts / field-context.ts / field-wrapper.tsx / cell-registry.tsx / inline-edit.tsx;Q3 WebFetch 7 家真 source(MDN readonly / MDN aria-disabled / Polaris / Ant / Handsontable / AG Grid / MUI X)。承接 round5(inline-edit-round5.json),對其結論再驗。",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project"
+    "repoRoot": "."
   },
 
   "Q1_display_consumers_verdict": {

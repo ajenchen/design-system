@@ -30,7 +30,7 @@ authority；standard release 的唯一 machine execution SSOT 是 `infra/governa
 
 ### Exact local state（接手時不可丟棄）
 
-- PR #22 worktree：`/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project`
+- PR #22 worktree：`.`
   - branch `claude/remove-app-verdict-authz`，final head `740dcc03883f7b2f56a93dc1fc55e71cb2c9893e`
   - PR `https://github.com/ajenchen/design-system/pull/22` 已於 `2026-08-01T06:21:55Z` squash merge
   - protected `main` merge SHA `9052def15e138b34f5b2066c278bae2fb8501401`；final head 與 merge tree 完全相同

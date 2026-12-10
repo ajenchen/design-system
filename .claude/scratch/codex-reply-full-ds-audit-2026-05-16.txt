@@ -1,6 +1,6 @@
 OpenAI Codex v0.128.0 (research preview)
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -138,9 +138,9 @@ Codex 可呼叫上述 + 自跑 grep + read source。
 codex
 我會先載入既有 DS audit skill 與規則，然後跑你列的機械化 audit 指令建立基準，再分批讀完整 `src/design-system`。這輪只做稽核報告，不改檔。
 exec
-/bin/zsh -lc 'pwd && rg --files src/design-system | sort && wc -l .claude/skills/design-system-audit/SKILL.md .claude/rules/meta-patterns.md .claude/references/principle-dim-map.json' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'pwd && rg --files src/design-system | sort && wc -l .claude/skills/design-system-audit/SKILL.md .claude/rules/meta-patterns.md .claude/references/principle-dim-map.json' in .
  succeeded in 0ms:
-/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.
 src/design-system/README.md
 src/design-system/components/Accordion/accordion.anatomy.stories.tsx
 src/design-system/components/Accordion/accordion.principles.stories.tsx
@@ -522,7 +522,7 @@ src/design-system/tokens/uiSize/uiSize.spec.md
      482 total
 
 exec
-/bin/zsh -lc "sed -n '1,220p' .claude/skills/design-system-audit/SKILL.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,220p' .claude/skills/design-system-audit/SKILL.md" in .
  succeeded in 0ms:
 ---
 name: design-system-audit
@@ -746,7 +746,7 @@ User verbatim 2026-05-15:
 **`/design-system-audit --deep` 跑時兩條 mechanical**:
 
 exec
-/bin/zsh -lc "sed -n '1,260p' .claude/rules/meta-patterns.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' .claude/rules/meta-patterns.md" in .
  succeeded in 0ms:
 # Meta-Pattern 預警(32 active M-rules)
 
@@ -833,7 +833,7 @@ exec
 Meta-principle 是**上游**(預防);具體 bug 歷史詳解移到 `.claude/skills/design-system-audit/references/historical-bugs.md`。CLAUDE.md 只留 meta-principle one-liner anchor + pointer。
 
 exec
-/bin/zsh -lc "sed -n '1,220p' .claude/references/principle-dim-map.json" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,220p' .claude/references/principle-dim-map.json" in .
  succeeded in 0ms:
 {
   "_meta": {
@@ -927,7 +927,7 @@ exec
 codex
 已確認 skill 本身要求 Phase 0/0.5 先做 CLAUDE、preflight、build/content baseline；但目前環境是 read-only，會避免任何寫入型行為。下一步我跑現有 check 指令；若某指令試圖寫 log 而失敗，我會把它列為驗證限制而非修改。
 exec
-/bin/zsh -lc "sed -n '1,260p' CLAUDE.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' CLAUDE.md" in .
  succeeded in 0ms:
 # 每次任務前的 6 條 mindset(世界級設計系統的工作底色)
 
@@ -1127,7 +1127,7 @@ merge 前 invoke `/component-quality-gate`(45 項 + visual + clean-code 三層)�
 正式 `src/design-system/` vs 比稿 `src/explorations/`(hook `block_prototype_imports.py` 強制隔離)。比稿 `*.v1.stories.tsx` + `notes.md`,定案升級 patterns/ 或 components/。Skills:`/prototype` / `/component-quality-gate` / `/delivery-handoff`。
 
 exec
-/bin/zsh -lc 'git status --short' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'git status --short' in .
  succeeded in 0ms:
 git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
 git: error: couldn't create cache file '/tmp/xcrun_db-90SxKDXO' (errno=Operation not permitted)
@@ -1138,7 +1138,7 @@ git: error: couldn't create cache file '/tmp/xcrun_db-L4jwJCDm' (errno=Operation
 ?? scripts/peoplepicker-length5-probe.mjs
 
 exec
-/bin/zsh -lc 'node scripts/code-quality-audit.mjs --scope=all' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/code-quality-audit.mjs --scope=all' in .
  succeeded in 172ms:
 
 ━━━ Code Quality Audit(scope=all,93 files scanned)━━━
@@ -1158,7 +1158,7 @@ exec
 /'"\\.stories\\.tsx"'$/ {stories++}
 /'"\\.anatomy\\.stories\\.tsx"'$/ {anatomy++}
 /'"\\.principles\\.stories\\.tsx"'$/ {principles++}
-END {print "total", NR; print "tsx", tsx+0; print "ts", ts+0; print "css", css+0; print "md", md+0; print "spec", spec+0; print "stories", stories+0; print "anatomy", anatomy+0; print "principles", principles+0}'"'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+END {print "total", NR; print "tsx", tsx+0; print "ts", ts+0; print "css", css+0; print "md", md+0; print "spec", spec+0; print "stories", stories+0; print "anatomy", anatomy+0; print "principles", principles+0}'"'" in .
  succeeded in 0ms:
 total 375
 tsx 267
@@ -1171,7 +1171,7 @@ anatomy 61
 principles 61
 
 exec
-/bin/zsh -lc 'node scripts/extract-canonical-rules.mjs' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/extract-canonical-rules.mjs' in .
  succeeded in 0ms:
 
 === Canonical rule coverage analysis ===
@@ -1183,12 +1183,12 @@ Audit keyword coverage gaps: 0
 ✅ All extracted rule keywords covered by audit-content-quality.mjs
 
 exec
-/bin/zsh -lc 'node scripts/compile-stories.mjs --all --check' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/compile-stories.mjs --all --check' in .
  succeeded in 0ms:
 ✅ 61 component(s) canonical aligned; 0 skipped(migration 未做)
 
 exec
-/bin/zsh -lc 'node scripts/audit-content-quality.mjs --check' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/audit-content-quality.mjs --check' in .
  succeeded in 0ms:
 === Content quality audit ===
 
@@ -1197,22 +1197,22 @@ Mode: check
 ✅ No content drift detected
 
 exec
-/bin/zsh -lc 'npx tsc -b --pretty false' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'npx tsc -b --pretty false' in .
 exec
-/bin/zsh -lc 'npx vite build' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'npx vite build' in .
 exec
-/bin/zsh -lc 'npm run build-storybook' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'npm run build-storybook' in .
  exited 1 in 286ms:
-failed to load config from /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/vite.config.ts
+failed to load config from vite.config.ts
 error during build:
-Error: EPERM: operation not permitted, open '/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/vite.config.ts.timestamp-1778930913417-7024c2e19a92c8.mjs'
+Error: EPERM: operation not permitted, open 'vite.config.ts.timestamp-1778930913417-7024c2e19a92c8.mjs'
     at async open (node:internal/fs/promises:637:25)
     at async Object.writeFile (node:internal/fs/promises:1239:14)
-    at async loadConfigFromBundledFile (file:///Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/%E6%88%91%E7%9A%84%E9%9B%B2%E7%AB%AF%E7%A1%AC%E7%A2%9F/my-project/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:66973:5)
-    at async loadConfigFromFile (file:///Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/%E6%88%91%E7%9A%84%E9%9B%B2%E7%AB%AF%E7%A1%AC%E7%A2%9F/my-project/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:66816:24)
-    at async resolveConfig (file:///Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/%E6%88%91%E7%9A%84%E9%9B%B2%E7%AB%AF%E7%A1%AC%E7%A2%9F/my-project/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:66416:24)
-    at async build (file:///Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/%E6%88%91%E7%9A%84%E9%9B%B2%E7%AB%AF%E7%A1%AC%E7%A2%9F/my-project/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:65503:18)
-    at async CAC.<anonymous> (file:///Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/%E6%88%91%E7%9A%84%E9%9B%B2%E7%AB%AF%E7%A1%AC%E7%A2%9F/my-project/node_modules/vite/dist/node/cli.js:829:5)
+    at async loadConfigFromBundledFile (node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:66973:5)
+    at async loadConfigFromFile (node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:66816:24)
+    at async resolveConfig (node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:66416:24)
+    at async build (node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:65503:18)
+    at async CAC.<anonymous> (node_modules/vite/dist/node/cli.js:829:5)
 
  succeeded in 561ms:
 @storybook/core v8.6.0
@@ -1225,24 +1225,24 @@ info => Building manager..
 [38;2;241;97;97mError: EPERM: operation not permitted, open './node_modules/.cache/storybook/default/sb-manager/storybook-core-core-server-presets-0/common-manager-bundle.js'[39m
     at async open (node:internal/fs/promises:637:25)
     at async writeFile (node:internal/fs/promises:1239:14)
-    at async file:///Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/%E6%88%91%E7%9A%84%E9%9B%B2%E7%AB%AF%E7%A1%AC%E7%A2%9F/my-project/node_modules/@storybook/core/dist/builder-manager/index.js:1919:14
+    at async node_modules/@storybook/core/dist/builder-manager/index.js:1919:14
     at async Promise.all (index 0)
-    at async getConfig (file:///Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/%E6%88%91%E7%9A%84%E9%9B%B2%E7%AB%AF%E7%A1%AC%E7%A2%9F/my-project/node_modules/@storybook/core/dist/builder-manager/index.js:1943:18)
+    at async getConfig (node_modules/@storybook/core/dist/builder-manager/index.js:1943:18)
     at async Promise.all (index 1)
-    at async getData (file:///Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/%E6%88%91%E7%9A%84%E9%9B%B2%E7%AB%AF%E7%A1%AC%E7%A2%9F/my-project/node_modules/@storybook/core/dist/builder-manager/index.js:1826:22)
-    at async builderGeneratorFn (file:///Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/%E6%88%91%E7%9A%84%E9%9B%B2%E7%AB%AF%E7%A1%AC%E7%A2%9F/my-project/node_modules/@storybook/core/dist/builder-manager/index.js:2095:7)
-    at async Module.build (file:///Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/%E6%88%91%E7%9A%84%E9%9B%B2%E7%AB%AF%E7%A1%AC%E7%A2%9F/my-project/node_modules/@storybook/core/dist/builder-manager/index.js:2149:9)
+    at async getData (node_modules/@storybook/core/dist/builder-manager/index.js:1826:22)
+    at async builderGeneratorFn (node_modules/@storybook/core/dist/builder-manager/index.js:2095:7)
+    at async Module.build (node_modules/@storybook/core/dist/builder-manager/index.js:2149:9)
     at async buildOrThrow (./node_modules/@storybook/core/dist/core-server/index.cjs:35035:12)
 info Found existing addon "@storybook/addon-docs", skipping.
 [?25l[2K[1G[36m?[39m [1mWould you like to help improve Storybook by sending anonymous crash reports?[22m [90m›[39m [90m(Y/n)[39m
  exited 1 in 11244ms:
-error TS5033: Could not write file '/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/node_modules/.tmp/tsconfig.app.tsbuildinfo': EPERM: operation not permitted, open '/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/node_modules/.tmp/tsconfig.app.tsbuildinfo'.
-error TS5033: Could not write file '/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/node_modules/.tmp/tsconfig.node.tsbuildinfo': EPERM: operation not permitted, open '/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/node_modules/.tmp/tsconfig.node.tsbuildinfo'.
+error TS5033: Could not write file 'node_modules/.tmp/tsconfig.app.tsbuildinfo': EPERM: operation not permitted, open 'node_modules/.tmp/tsconfig.app.tsbuildinfo'.
+error TS5033: Could not write file 'node_modules/.tmp/tsconfig.node.tsbuildinfo': EPERM: operation not permitted, open 'node_modules/.tmp/tsconfig.node.tsbuildinfo'.
 
 codex
 Story/content canonical checks are clean: 61 components aligned, 0 migration skipped, content drift 0, canonical keyword coverage gaps 0. Build-level checks are blocked by read-only writes (`vite` temp config, Storybook cache/output); `tsc -b` is still running, so I’m continuing with source-level full-sweep greps while it completes.
 exec
-/bin/zsh -lc "rg -n \"\\b(any|as any)\\b|TODO|FIXME|setTimeout|setInterval|requestAnimationFrame|ResizeObserver|MutationObserver|addEventListener|removeEventListener\" src/design-system -g '*.tsx' -g '*.ts'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"\\b(any|as any)\\b|TODO|FIXME|setTimeout|setInterval|requestAnimationFrame|ResizeObserver|MutationObserver|addEventListener|removeEventListener\" src/design-system -g '*.tsx' -g '*.ts'" in .
  succeeded in 0ms:
 src/design-system/hooks/use-is-touch-device.ts:16:    mq.addEventListener('change', handler)
 src/design-system/hooks/use-is-touch-device.ts:17:    return () => mq.removeEventListener('change', handler)
@@ -1424,10 +1424,10 @@ src/design-system/components/PeoplePicker/people-picker.tsx:459:      // any-all
 src/design-system/components/PeoplePicker/people-picker.tsx:460:      {...(rest as any)}
 
 exec
-/bin/zsh -lc "rg -n \"bg-popover|text-popover-foreground|text-muted-foreground|bg-accent|text-accent-foreground|bg-destructive|bg-background|border-input|ring-offset-background\" src/design-system -g '*.tsx' -g '*.ts' -g '*.css'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"bg-popover|text-popover-foreground|text-muted-foreground|bg-accent|text-accent-foreground|bg-destructive|bg-background|border-input|ring-offset-background\" src/design-system -g '*.tsx' -g '*.ts' -g '*.css'" in .
  exited 1 in 0ms:
 exec
-/bin/zsh -lc "rg -n \"title:\\s*['\\\"]Design System/|name:\\s*['\\\"]|export const (Option|Foo|Bar|Baz|Test|Default|AllVariants|AllSizes|WithStartIcon|WithEndIcon|Primary|Secondary|Tertiary)|Option A|Option B|Option C|Foo|Bar|Baz|Lorem ipsum|Hello World|按鈕一|L[1-7]|canonical|phase|stream [A-Z]\" src/design-system -g '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"title:\\s*['\\\"]Design System/|name:\\s*['\\\"]|export const (Option|Foo|Bar|Baz|Test|Default|AllVariants|AllSizes|WithStartIcon|WithEndIcon|Primary|Secondary|Tertiary)|Option A|Option B|Option C|Foo|Bar|Baz|Lorem ipsum|Hello World|按鈕一|L[1-7]|canonical|phase|stream [A-Z]\" src/design-system -g '*.stories.tsx'" in .
  succeeded in 0ms:
 src/design-system/tokens/elevation/elevation.stories.tsx:5:  title: 'Design System/Tokens/Elevation',
 src/design-system/tokens/elevation/elevation.stories.tsx:36:  name: 'Overview',
@@ -3346,7 +3346,7 @@ src/design-system/components/Calendar/calendar.anatomy.stories.tsx:71:  name: '�
 src/design-system/components/Calendar/calendar.anatomy.stories.tsx:192:  name: '狀態行為',
 
 exec
-/bin/zsh -lc "rg -n \"#[0-9A-Fa-f]{3,8}|rgba?\\(|hsla?\\(|\\b\\d+(\\.\\d+)?px\\b|\\[[a-z-]+:\\d+(\\.\\d+)?px\\]\" src/design-system -g '*.tsx' -g '*.ts' -g '*.css' -g '*.md'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"#[0-9A-Fa-f]{3,8}|rgba?\\(|hsla?\\(|\\b\\d+(\\.\\d+)?px\\b|\\[[a-z-]+:\\d+(\\.\\d+)?px\\]\" src/design-system -g '*.tsx' -g '*.ts' -g '*.css' -g '*.md'" in .
  succeeded in 0ms:
 src/design-system/tokens/elevation/elevation.spec.md:46:所有從觸發元件彈出的浮層（Tooltip、Popover、SelectMenu、Dropdown、HoverCard、Coachmark）與觸發元件的間距統一 **8px**（`sideOffset={8}`）。
 src/design-system/tokens/elevation/elevation.spec.md:54:| Tooltip | 8px | TooltipContent 預設值 |
@@ -6531,7 +6531,7 @@ src/design-system/components/DataTable/data-table.tsx:2543:  // dnd-kit 預設 2
 src/design-system/components/DataTable/data-table.tsx:2631:  // while dragging as the virtualized container is scrolled.」(GitHub #1674 / docs/api-documentation/draggable/drag-overlay)
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/LinkInput/link-input.tsx | sed -n '140,180p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/LinkInput/link-input.tsx | sed -n '140,180p'" in .
  succeeded in 0ms:
    140	    }
    141	
@@ -6576,7 +6576,7 @@ exec
    180	      } else {
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/OverflowIndicator/overflow-indicator.tsx | sed -n '1,80p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/OverflowIndicator/overflow-indicator.tsx | sed -n '1,80p'" in .
  succeeded in 0ms:
      1	import * as React from 'react'
      2	import { cn } from '@/lib/utils'
@@ -6660,7 +6660,7 @@ exec
     80	  function OverflowIndicator(
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Chip/chip.tsx | sed -n '250,290p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Chip/chip.tsx | sed -n '250,290p'" in .
  succeeded in 0ms:
    250	    },
    251	    [groupType, groupValue]
@@ -6705,7 +6705,7 @@ exec
    290	  return (
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Tabs/tabs.tsx | sed -n '250,290p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Tabs/tabs.tsx | sed -n '250,290p'" in .
  succeeded in 0ms:
    250	  )
    251	
@@ -6750,7 +6750,7 @@ exec
    290	            'inline-flex items-stretch gap-[var(--layout-space-loose)] w-fit',
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/FileViewer/file-viewer.tsx | sed -n '856,875p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/FileViewer/file-viewer.tsx | sed -n '856,875p'" in .
  succeeded in 0ms:
    856	
    857	  // Arrows idle auto-hide(世界級 lightbox canonical:Google Photos / Dropbox / PhotoSwipe)
@@ -6774,7 +6774,7 @@ exec
    875	    // files 為空或 index 超界 — 不渲染
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/TreeView/tree-view.tsx | sed -n '376,392p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/TreeView/tree-view.tsx | sed -n '376,392p'" in .
  succeeded in 0ms:
    376	
    377	      setDropTarget({ id: String(over.id), position, depth: finalDepth })
@@ -6795,7 +6795,7 @@ exec
    392	
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '140,170p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '140,170p'" in .
  succeeded in 0ms:
    140	    // 完;user 抓 path A 逐個 click vs path B 取消全選再全選 same length 不同 visible)。
    141	    let rafId1 = 0, rafId2 = 0
@@ -6830,7 +6830,7 @@ exec
    170	
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/FileViewer/image-renderer.tsx | sed -n '108,176p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/FileViewer/image-renderer.tsx | sed -n '108,176p'" in .
  succeeded in 0ms:
    108	    const pct = clampToPct(scale)
    109	    lastFitModeRef.current = 'fit-page'
@@ -6903,7 +6903,7 @@ exec
    176	    const scale = computeFitScale(fitRequest.fit)
 
 exec
-/bin/zsh -lc "rg -n \"autoExpandTimerRef|clearTimeout\\(autoExpandTimerRef\" src/design-system/components/TreeView/tree-view.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"autoExpandTimerRef|clearTimeout\\(autoExpandTimerRef\" src/design-system/components/TreeView/tree-view.tsx" in .
  succeeded in 0ms:
 283:    const autoExpandTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 311:        if (autoExpandTimerRef.current) { clearTimeout(autoExpandTimerRef.current); autoExpandTimerRef.current = null }
@@ -6914,7 +6914,7 @@ exec
 409:      if (autoExpandTimerRef.current) { clearTimeout(autoExpandTimerRef.current); autoExpandTimerRef.current = null }
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/TreeView/tree-view.tsx | sed -n '300,415p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/TreeView/tree-view.tsx | sed -n '300,415p'" in .
  succeeded in 0ms:
    300	    //   - item 中 50% = inside(只有 folder)
    301	    //   - item 下 25% = after
@@ -7034,7 +7034,7 @@ exec
    415	    const { registerNode, unregisterNode, getNodeInfo } = useNodeRegistry()
 
 exec
-/bin/zsh -lc "rg -n \"Layout Family|layout family\" src/design-system/components src/design-system/patterns src/design-system/tokens -g '*.spec.md'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"Layout Family|layout family\" src/design-system/components src/design-system/patterns src/design-system/tokens -g '*.spec.md'" in .
  succeeded in 0ms:
 src/design-system/patterns/element-anatomy/inline-action.spec.md:5:**Layout Family**:non-family(hosted inline element,無 own layout — 由宿主 family 1/4 提供)。
 src/design-system/patterns/element-anatomy/element-anatomy.spec.md:5:本檔是 design system 中 **element-level 結構分類系統**的頂層 governance doc——跨 pattern / cross-component。每個元件 spec 第一段**必須聲明 Layout Family**(1/2/3/4 或「非 family,self-contained / composite」)。
@@ -7108,7 +7108,7 @@ src/design-system/components/Popover/popover.spec.md:25:**Layout Family**：非�
 src/design-system/components/Checkbox/checkbox.spec.md:31:**Layout Family**：非上述 family — self-contained primitive（獨立視覺，無 slot 結構）。
 
 exec
-/bin/zsh -lc "rg -n \"#[0-9A-Fa-f]{3,8}|rgba?\\(|hsla?\\(|\\b\\d+(\\.\\d+)?px\\b\" src/design-system/components src/design-system/patterns src/design-system/hooks src/design-system/lib -g '*.tsx' -g '*.ts' -g '*.css'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"#[0-9A-Fa-f]{3,8}|rgba?\\(|hsla?\\(|\\b\\d+(\\.\\d+)?px\\b\" src/design-system/components src/design-system/patterns src/design-system/hooks src/design-system/lib -g '*.tsx' -g '*.ts' -g '*.css'" in .
  succeeded in 0ms:
 src/design-system/lib/drag-visual.ts:13: * - **Drop indicator**(目標位置藍細線):2px(`h-0.5` / `w-0.5`)`bg-primary` absolute line:
 src/design-system/lib/drag-visual.ts:28: * - `h-0.5` / `w-0.5`:Tailwind size token = 2px(對齊 hairline divider thickness 概念)
@@ -9586,7 +9586,7 @@ src/design-system/components/DatePicker/date-picker.tsx:1017:                   
 src/design-system/components/DatePicker/date-picker.tsx:1022:                      "before:content-[''] before:absolute before:inset-y-0 before:-inset-x-[2px]",
 
 exec
-/bin/zsh -lc "rg -n \"Polaris|Material|Atlassian|Ant|Carbon|Apple|Radix|shadcn|Mantine|MUI\" src/design-system -g '*.spec.md' -g '*.tsx' -g '*.ts' | head -n 300" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"Polaris|Material|Atlassian|Ant|Carbon|Apple|Radix|shadcn|Mantine|MUI\" src/design-system -g '*.spec.md' -g '*.tsx' -g '*.ts' | head -n 300" in .
  succeeded in 0ms:
 src/design-system/tokens/elevation/overlay-geometry.ts:2: * Overlay geometry SSOT — Radix prop number constants(non-CSS-var,JS-side single source).
 src/design-system/tokens/elevation/overlay-geometry.ts:4: * Why JS const not CSS var:Radix `sideOffset` / `collisionPadding` 接 number prop,
@@ -9890,10 +9890,10 @@ src/design-system/components/SelectMenu/select-menu.tsx:278:        // PopoverCo
 src/design-system/components/SelectMenu/select-menu.tsx:281:        // 在另一個 Radix portal wrapper(`[data-radix-popper-content-wrapper]`),
 
 exec
-/bin/zsh -lc 'for f in $(rg --files src/design-system/components -g '"'*.spec.md'); do if "'! rg -q "Layout Family|layout family|Family" "$f"; then echo "$f"; fi; done' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'for f in $(rg --files src/design-system/components -g '"'*.spec.md'); do if "'! rg -q "Layout Family|layout family|Family" "$f"; then echo "$f"; fi; done' in .
  succeeded in 196ms:
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/FieldControlGroup/field-control-group.spec.md | sed -n '1,80p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/FieldControlGroup/field-control-group.spec.md | sed -n '1,80p'" in .
  succeeded in 0ms:
      1	---
      2	component: FieldControlGroup
@@ -9977,7 +9977,7 @@ exec
     80	- Fixed:`<Select className="w-[140px]">`
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Slider/slider.spec.md | sed -n '84,94p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Slider/slider.spec.md | sed -n '84,94p'" in .
  succeeded in 0ms:
     84	- API 一致性:跟 Input / NumberInput 同樣有 `size` prop,消費者不需要特別記「Slider 沒有 size」
     85	
@@ -9992,7 +9992,7 @@ exec
     94	## 視覺規格(單一組,不隨 size 變)
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Carousel/carousel.stories.tsx | sed -n '20,50p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Carousel/carousel.stories.tsx | sed -n '20,50p'" in .
  succeeded in 0ms:
     20	
     21	const heroBanners = [
@@ -10027,7 +10027,7 @@ exec
     50	
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Carousel/carousel.principles.stories.tsx | sed -n '56,64p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Carousel/carousel.principles.stories.tsx | sed -n '56,64p'" in .
  succeeded in 0ms:
     56	)
     57	
@@ -10040,9 +10040,9 @@ exec
     64	
 
 exec
-/bin/zsh -lc 'rg -n "AlignmentRule|ColumnTypes|Select All|applySelectAll|forwardRef|requestAnimationFrame|cancelAnimationFrame|saw" src/design-system/components/DataTable src/design-system/components/Combobox src/design-system/components/SelectMenu src/design-system/lib' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "AlignmentRule|ColumnTypes|Select All|applySelectAll|forwardRef|requestAnimationFrame|cancelAnimationFrame|saw" src/design-system/components/DataTable src/design-system/components/Combobox src/design-system/components/SelectMenu src/design-system/lib' in .
 exec
-/bin/zsh -lc 'rg -n "forwardRef|ref=|React.forwardRef" src/design-system/components/Combobox/combobox.tsx | head -n 80' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "forwardRef|ref=|React.forwardRef" src/design-system/components/Combobox/combobox.tsx | head -n 80' in .
  succeeded in 0ms:
 244:        <div key={item.value} ref={el => { tagEls.current[i] = el }} className={cn('shrink-0', tagWrapperClassName)} style={{ zIndex: items.length - i }}>{renderTag(item, i)}</div>
 246:      <div ref={overflowEl} className={cn('shrink-0', overflowWrapperClassName)}>
@@ -10109,7 +10109,7 @@ src/design-system/components/DataTable/data-table.tsx:2873:export const DataTabl
 src/design-system/components/DataTable/data-table.tsx:2877:// any-allow: generic-constrained forwardRef cannot set displayName through typed API without erasing generic
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/lib/multi-select-ordering.ts | sed -n '1,160p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/lib/multi-select-ordering.ts | sed -n '1,160p'" in .
  succeeded in 0ms:
      1	/**
      2	 * multi-select-ordering — SSOT primitive for "Select All" / bulk-select value ordering
@@ -10174,7 +10174,7 @@ exec
     61	}
 
 exec
-/bin/zsh -lc "rg -n \"applySelectAll|multi-select-ordering\" src/design-system/components src/design-system/lib -g '*.tsx' -g '*.ts'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"applySelectAll|multi-select-ordering\" src/design-system/components src/design-system/lib -g '*.tsx' -g '*.ts'" in .
  succeeded in 0ms:
 src/design-system/lib/multi-select-ordering.ts:2: * multi-select-ordering — SSOT primitive for "Select All" / bulk-select value ordering
 src/design-system/lib/multi-select-ordering.ts:43: * applySelectAll(['c', 'a'], ['a', 'b', 'c', 'd'])  // => ['c', 'a', 'b', 'd']
@@ -10188,7 +10188,7 @@ src/design-system/components/SelectMenu/select-menu.tsx:204:  // SSOT in `@/desi
 src/design-system/components/SelectMenu/select-menu.tsx:212:      onValueChange?.(applySelectAll(selectedValues, selectableOptions.map((o) => o.value)))
 
 exec
-/bin/zsh -lc "rg -n \"name:\\s*['\\\"]["'^'"'\\\"]*(Rule:|canonical|Phase|Slice|Issue [0-9]|L[1-7]|stream [A-Z])\" src/design-system -g '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"name:\\s*['\\\"]["'^'"'\\\"]*(Rule:|canonical|Phase|Slice|Issue [0-9]|L[1-7]|stream [A-Z])\" src/design-system -g '*.stories.tsx'" in .
  succeeded in 0ms:
 src/design-system/components/DatePicker/date-picker.stories.tsx:43:  name: '可輸入(Issue 10 typed input)',
 src/design-system/components/TimePicker/time-picker.principles.stories.tsx:75:  name: 'Rule:會議類情境一律 minuteStep=15',
@@ -10198,7 +10198,7 @@ src/design-system/components/DataTable/data-table.stories.tsx:612:  name: '就�
 src/design-system/components/DataTable/data-table.stories.tsx:663:  name: '欄位錯誤訊息(Issue 9)',
 
 exec
-/bin/zsh -lc "rg -n \"Option A|Option B|Option C|Foo|Bar|Baz|Lorem ipsum|Hello World|按鈕一|Test [0-9]\" src/design-system -g '*.stories.tsx' -g '*.spec.md'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"Option A|Option B|Option C|Foo|Bar|Baz|Lorem ipsum|Hello World|按鈕一|Test [0-9]\" src/design-system -g '*.stories.tsx' -g '*.spec.md'" in .
  succeeded in 0ms:
 src/design-system/tokens/typography/typography.spec.md:114:| 命名哲學 | semantic role(h1-h6 + body)| Type scale roles(Display / Headline / Title / Label / Body)| Productive vs Expressive 雙軌 | utility size(`text-{xs..9xl}`)| 階梯 h1-h5 + base | semantic role(`heading-{md..3xl}` + `body-{sm..lg}`)| Dynamic Type(Title 1-3 / Headline / Body / Callout / Footnote / Caption 1-2)|
 src/design-system/tokens/layoutSpace/layoutSpace.spec.md:116:| **任何最後內容 → action button**(inline / in SurfaceFooter / in chrome footer 內)| `bottom`(48)| **A. Commitment 前留白** — user 跨到決策 moment |
@@ -10763,13 +10763,13 @@ src/design-system/components/Popover/popover.stories.tsx:91:        </PopoverFoo
 src/design-system/components/Popover/popover.stories.tsx:110:// BareBody 範例於 2026-04-20 移除:
 
 exec
-/bin/zsh -lc "rg -n \"title:\\s*['\\\"]Design System/(Components|Internal)/["'^/]+$|title:'"\\s*['\\\"]Design System/(Components|Internal)/["'^/]+/[''^展示設計規格原則]" src/design-system -g '"'*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"title:\\s*['\\\"]Design System/(Components|Internal)/["'^/]+$|title:'"\\s*['\\\"]Design System/(Components|Internal)/["'^/]+/[''^展示設計規格原則]" src/design-system -g '"'*.stories.tsx'" in .
  exited 1 in 0ms:
 exec
-/bin/zsh -lc "rg -n \"flush\\??:|noPadding\\??:|paddingless\\??:|unpadded\\??:|stripped\\??:|naked\\??:|bare\\??:\" src/design-system/components/{Dialog,Sheet,Popover} -g '*.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"flush\\??:|noPadding\\??:|paddingless\\??:|unpadded\\??:|stripped\\??:|naked\\??:|bare\\??:\" src/design-system/components/{Dialog,Sheet,Popover} -g '*.tsx'" in .
  exited 1 in 0ms:
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/DatePicker/date-picker.stories.tsx | sed -n '38,46p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/DatePicker/date-picker.stories.tsx | sed -n '38,46p'" in .
  succeeded in 0ms:
     38	 * Issue 10 typed input(2026-05-10):trigger 內渲 `<input>` 接 user 自由輸入,Enter / Blur
     39	 * 解析 commit;不合法 input 顯 aria-invalid。Calendar icon 仍開 popover 選日期。
@@ -10782,7 +10782,7 @@ exec
     46	    const [showTimeValue, setShowTimeValue] = React.useState('2026-04-02T14:30:00')
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/TimePicker/time-picker.principles.stories.tsx | sed -n '72,123p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/TimePicker/time-picker.principles.stories.tsx | sed -n '72,123p'" in .
  succeeded in 0ms:
     72	}
     73	
@@ -10838,7 +10838,7 @@ exec
    123	    return (
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table.stories.tsx | sed -n '606,668p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table.stories.tsx | sed -n '606,668p'" in .
  succeeded in 0ms:
    606	 *   - click 2 / Enter / F2 → enter edit(portal Field, cell mode 不變)
    607	 *   - Shift+click → range(focus = 2px primary outline + 內 cells `--primary-subtle` bg)
@@ -10905,7 +10905,7 @@ exec
    668	      () => [
 
 exec
-/bin/zsh -lc "rg -n \"interface .*Props|value\\?:|defaultValue\\?:|open\\?:|defaultOpen\\?:|onOpenChange\\?:|onChange\\?:|onValueChange\\?:\" src/design-system/components/{Input,Select,Combobox,Checkbox,Switch,DatePicker,RadioGroup,Tabs,Accordion,Dialog,Sheet,Popover,DropdownMenu,HoverCard,FileViewer} -g '*.tsx' | head -n 300" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"interface .*Props|value\\?:|defaultValue\\?:|open\\?:|defaultOpen\\?:|onOpenChange\\?:|onChange\\?:|onValueChange\\?:\" src/design-system/components/{Input,Select,Combobox,Checkbox,Switch,DatePicker,RadioGroup,Tabs,Accordion,Dialog,Sheet,Popover,DropdownMenu,HoverCard,FileViewer} -g '*.tsx' | head -n 300" in .
  succeeded in 0ms:
 src/design-system/components/Checkbox/checkbox.tsx:70:export interface CheckboxProps
 src/design-system/components/DatePicker/date-picker.anatomy.stories.tsx:88:const TkVal = ({ token, value }: { token: string; value?: string }) => (
@@ -10973,7 +10973,7 @@ src/design-system/components/FileViewer/file-viewer.tsx:713:  onOpenChange?: (op
 src/design-system/components/FileViewer/file-viewer.tsx:718:  onDescriptionChange?: (fileId: string, description: string) => void
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Select/select.tsx | sed -n '54,92p' && nl -ba src/design-system/components/Select/select.spec.md | sed -n '120,170p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Select/select.tsx | sed -n '54,92p' && nl -ba src/design-system/components/Select/select.spec.md | sed -n '120,170p'" in .
  succeeded in 0ms:
     54	export interface SelectProps
     55	  extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'size' | 'value' | 'onChange'> {
@@ -11067,7 +11067,7 @@ exec
    170	
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '301,338p' && nl -ba src/design-system/components/Combobox/combobox.spec.md | sed -n '120,170p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '301,338p' && nl -ba src/design-system/components/Combobox/combobox.spec.md | sed -n '120,170p'" in .
  succeeded in 0ms:
    301	export interface ComboboxProps {
    302	  mode?: FieldMode
@@ -11151,7 +11151,7 @@ exec
    161	- `tag.spec.md`
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/DatePicker/date-picker.tsx | sed -n '269,315p' && nl -ba src/design-system/components/DatePicker/date-picker.spec.md | sed -n '110,160p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/DatePicker/date-picker.tsx | sed -n '269,315p' && nl -ba src/design-system/components/DatePicker/date-picker.spec.md | sed -n '110,160p'" in .
  succeeded in 0ms:
    269	export interface DatePickerProps
    270	  extends DateFormatOptions,
@@ -11253,7 +11253,7 @@ exec
    160	
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Checkbox/checkbox.tsx | sed -n '70,105p' && nl -ba src/design-system/components/Checkbox/checkbox.spec.md | sed -n '90,130p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Checkbox/checkbox.tsx | sed -n '70,105p' && nl -ba src/design-system/components/Checkbox/checkbox.spec.md | sed -n '90,130p'" in .
  succeeded in 0ms:
     70	export interface CheckboxProps
     71	  extends React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>,
@@ -11334,7 +11334,7 @@ exec
    130	## Label 對齊
 
 exec
-/bin/zsh -lc "rg -n \"useControllable|defaultValue\" src/design-system/components/{Select,Combobox,DatePicker,Input,NumberInput,TimePicker,LinkInput} -g '*.tsx' -g '*.spec.md'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"useControllable|defaultValue\" src/design-system/components/{Select,Combobox,DatePicker,Input,NumberInput,TimePicker,LinkInput} -g '*.tsx' -g '*.spec.md'" in .
  succeeded in 0ms:
 src/design-system/components/Input/input.principles.stories.tsx:87:          <Input defaultValue="1234567" placeholder="金額" />
 src/design-system/components/Input/input.principles.stories.tsx:89:          <Input defaultValue="2026-04-18" placeholder="日期" />
@@ -11393,7 +11393,7 @@ src/design-system/components/NumberInput/number-input.principles.stories.tsx:206
 src/design-system/components/NumberInput/number-input.principles.stories.tsx:216:        <Input defaultValue="0912-345-678" />
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Slider/slider.spec.md | sed -n '1,18p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Slider/slider.spec.md | sed -n '1,18p'" in .
  succeeded in 0ms:
      1	---
      2	component: Slider
@@ -11426,15 +11426,15 @@ Stage 3-5 完成 source full-sweep grep + semantic pass。build baseline 受 san
 
 | Sev | Type | file:line / quote | Suggested fix | Decision |
 |---|---|---|---|---|
-| P1 | mechanical | [field-control-group.spec.md](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/FieldControlGroup/field-control-group.spec.md:19): `## 定位`；line 21 才開始定位，缺 first paragraph `Layout Family` 明示。frontmatter line 3 有 `family: self-contained`，但 Dim 16 要 spec 首段明文。 | 在標題後第一段補 `**Layout Family**: ...`，對齊 4-Family rule。 | autonomous-fix candidate |
-| P1 | AI judgement | [carousel.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Carousel/carousel.stories.tsx:25): `gradient: 'linear-gradient(... #c4452a ...)'`; line 44-48 product images 也用 gradient。 | Carousel 展示應用真實媒體或 repo asset，不用色塊假圖，否則 story 教不到 carousel 的真實裁切/內容行為。 | autonomous-fix candidate |
-| P1 | AI judgement | [slider.spec.md](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Slider/slider.spec.md:90): `Material 3... iOS... Ant Design... Radix...` 無 inline URL / source / `@benchmark-unverified`。 | 補 source citation，或明示撤回未驗證 claim。 | autonomous-fix candidate |
-| P2 | mechanical | [date-picker.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DatePicker/date-picker.stories.tsx:43): `可輸入(Issue 10 typed input)`；[data-table.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.stories.tsx:612): `Spreadsheet Overlay(Slice D)`；line 663: `欄位錯誤訊息(Issue 9)`。 | Story name 移除 issue/slice 內部代號，保留人話情境；內部追溯放註解。 | autonomous-fix candidate |
-| P2 | mechanical | [time-picker.principles.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/TimePicker/time-picker.principles.stories.tsx:75): `Rule:會議類情境一律 minuteStep=15`; line 96 / 120 同樣 `Rule:` 前綴。 | 改成讀者語言，例如 `會議時段用 15 分鐘間隔`。 | autonomous-fix candidate |
-| P2 | mechanical | [link-input.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/LinkInput/link-input.tsx:165): `requestAnimationFrame(() => inputRef.current?.focus())` 無 cancel path。 | 保存 rAF id，unmount cleanup cancel。 | autonomous-fix candidate |
-| P2 | mechanical | [overflow-indicator.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/OverflowIndicator/overflow-indicator.tsx:42): `requestAnimationFrame(() => { ... })` in callback ref 無 cancel。 | 改 effect/ref cleanup，或保存 rAF id 並在 ref detach cancel。 | autonomous-fix candidate |
-| P2 | mechanical | [chip.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Chip/chip.tsx:275): `requestAnimationFrame(() => { ... scrollIntoView ... })`; [tabs.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Tabs/tabs.tsx:272) 同 pattern。 | 用 shared cancellable rAF helper，避免 unmount 後 scroll action。 | autonomous-fix candidate |
-| P2 | mechanical | [tree-view.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/TreeView/tree-view.tsx:382): `autoExpandTimerRef.current = setTimeout(...)`; cleanup 只在 drag end/cancel line 394 / 409。 | 加 unmount cleanup effect，涵蓋拖曳中元件卸載。 | autonomous-fix candidate |
+| P1 | mechanical | [field-control-group.spec.md](src/design-system/components/FieldControlGroup/field-control-group.spec.md:19): `## 定位`；line 21 才開始定位，缺 first paragraph `Layout Family` 明示。frontmatter line 3 有 `family: self-contained`，但 Dim 16 要 spec 首段明文。 | 在標題後第一段補 `**Layout Family**: ...`，對齊 4-Family rule。 | autonomous-fix candidate |
+| P1 | AI judgement | [carousel.stories.tsx](src/design-system/components/Carousel/carousel.stories.tsx:25): `gradient: 'linear-gradient(... #c4452a ...)'`; line 44-48 product images 也用 gradient。 | Carousel 展示應用真實媒體或 repo asset，不用色塊假圖，否則 story 教不到 carousel 的真實裁切/內容行為。 | autonomous-fix candidate |
+| P1 | AI judgement | [slider.spec.md](src/design-system/components/Slider/slider.spec.md:90): `Material 3... iOS... Ant Design... Radix...` 無 inline URL / source / `@benchmark-unverified`。 | 補 source citation，或明示撤回未驗證 claim。 | autonomous-fix candidate |
+| P2 | mechanical | [date-picker.stories.tsx](src/design-system/components/DatePicker/date-picker.stories.tsx:43): `可輸入(Issue 10 typed input)`；[data-table.stories.tsx](src/design-system/components/DataTable/data-table.stories.tsx:612): `Spreadsheet Overlay(Slice D)`；line 663: `欄位錯誤訊息(Issue 9)`。 | Story name 移除 issue/slice 內部代號，保留人話情境；內部追溯放註解。 | autonomous-fix candidate |
+| P2 | mechanical | [time-picker.principles.stories.tsx](src/design-system/components/TimePicker/time-picker.principles.stories.tsx:75): `Rule:會議類情境一律 minuteStep=15`; line 96 / 120 同樣 `Rule:` 前綴。 | 改成讀者語言，例如 `會議時段用 15 分鐘間隔`。 | autonomous-fix candidate |
+| P2 | mechanical | [link-input.tsx](src/design-system/components/LinkInput/link-input.tsx:165): `requestAnimationFrame(() => inputRef.current?.focus())` 無 cancel path。 | 保存 rAF id，unmount cleanup cancel。 | autonomous-fix candidate |
+| P2 | mechanical | [overflow-indicator.tsx](src/design-system/components/OverflowIndicator/overflow-indicator.tsx:42): `requestAnimationFrame(() => { ... })` in callback ref 無 cancel。 | 改 effect/ref cleanup，或保存 rAF id 並在 ref detach cancel。 | autonomous-fix candidate |
+| P2 | mechanical | [chip.tsx](src/design-system/components/Chip/chip.tsx:275): `requestAnimationFrame(() => { ... scrollIntoView ... })`; [tabs.tsx](src/design-system/components/Tabs/tabs.tsx:272) 同 pattern。 | 用 shared cancellable rAF helper，避免 unmount 後 scroll action。 | autonomous-fix candidate |
+| P2 | mechanical | [tree-view.tsx](src/design-system/components/TreeView/tree-view.tsx:382): `autoExpandTimerRef.current = setTimeout(...)`; cleanup 只在 drag end/cancel line 394 / 409。 | 加 unmount cleanup effect，涵蓋拖曳中元件卸載。 | autonomous-fix candidate |
 
 **Consolidated Report**
 Counts: P0 = 0, P1 = 3, P2 = 6, total = 9.
@@ -11460,15 +11460,15 @@ Stage 3-5 完成 source full-sweep grep + semantic pass。build baseline 受 san
 
 | Sev | Type | file:line / quote | Suggested fix | Decision |
 |---|---|---|---|---|
-| P1 | mechanical | [field-control-group.spec.md](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/FieldControlGroup/field-control-group.spec.md:19): `## 定位`；line 21 才開始定位，缺 first paragraph `Layout Family` 明示。frontmatter line 3 有 `family: self-contained`，但 Dim 16 要 spec 首段明文。 | 在標題後第一段補 `**Layout Family**: ...`，對齊 4-Family rule。 | autonomous-fix candidate |
-| P1 | AI judgement | [carousel.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Carousel/carousel.stories.tsx:25): `gradient: 'linear-gradient(... #c4452a ...)'`; line 44-48 product images 也用 gradient。 | Carousel 展示應用真實媒體或 repo asset，不用色塊假圖，否則 story 教不到 carousel 的真實裁切/內容行為。 | autonomous-fix candidate |
-| P1 | AI judgement | [slider.spec.md](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Slider/slider.spec.md:90): `Material 3... iOS... Ant Design... Radix...` 無 inline URL / source / `@benchmark-unverified`。 | 補 source citation，或明示撤回未驗證 claim。 | autonomous-fix candidate |
-| P2 | mechanical | [date-picker.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DatePicker/date-picker.stories.tsx:43): `可輸入(Issue 10 typed input)`；[data-table.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.stories.tsx:612): `Spreadsheet Overlay(Slice D)`；line 663: `欄位錯誤訊息(Issue 9)`。 | Story name 移除 issue/slice 內部代號，保留人話情境；內部追溯放註解。 | autonomous-fix candidate |
-| P2 | mechanical | [time-picker.principles.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/TimePicker/time-picker.principles.stories.tsx:75): `Rule:會議類情境一律 minuteStep=15`; line 96 / 120 同樣 `Rule:` 前綴。 | 改成讀者語言，例如 `會議時段用 15 分鐘間隔`。 | autonomous-fix candidate |
-| P2 | mechanical | [link-input.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/LinkInput/link-input.tsx:165): `requestAnimationFrame(() => inputRef.current?.focus())` 無 cancel path。 | 保存 rAF id，unmount cleanup cancel。 | autonomous-fix candidate |
-| P2 | mechanical | [overflow-indicator.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/OverflowIndicator/overflow-indicator.tsx:42): `requestAnimationFrame(() => { ... })` in callback ref 無 cancel。 | 改 effect/ref cleanup，或保存 rAF id 並在 ref detach cancel。 | autonomous-fix candidate |
-| P2 | mechanical | [chip.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Chip/chip.tsx:275): `requestAnimationFrame(() => { ... scrollIntoView ... })`; [tabs.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Tabs/tabs.tsx:272) 同 pattern。 | 用 shared cancellable rAF helper，避免 unmount 後 scroll action。 | autonomous-fix candidate |
-| P2 | mechanical | [tree-view.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/TreeView/tree-view.tsx:382): `autoExpandTimerRef.current = setTimeout(...)`; cleanup 只在 drag end/cancel line 394 / 409。 | 加 unmount cleanup effect，涵蓋拖曳中元件卸載。 | autonomous-fix candidate |
+| P1 | mechanical | [field-control-group.spec.md](src/design-system/components/FieldControlGroup/field-control-group.spec.md:19): `## 定位`；line 21 才開始定位，缺 first paragraph `Layout Family` 明示。frontmatter line 3 有 `family: self-contained`，但 Dim 16 要 spec 首段明文。 | 在標題後第一段補 `**Layout Family**: ...`，對齊 4-Family rule。 | autonomous-fix candidate |
+| P1 | AI judgement | [carousel.stories.tsx](src/design-system/components/Carousel/carousel.stories.tsx:25): `gradient: 'linear-gradient(... #c4452a ...)'`; line 44-48 product images 也用 gradient。 | Carousel 展示應用真實媒體或 repo asset，不用色塊假圖，否則 story 教不到 carousel 的真實裁切/內容行為。 | autonomous-fix candidate |
+| P1 | AI judgement | [slider.spec.md](src/design-system/components/Slider/slider.spec.md:90): `Material 3... iOS... Ant Design... Radix...` 無 inline URL / source / `@benchmark-unverified`。 | 補 source citation，或明示撤回未驗證 claim。 | autonomous-fix candidate |
+| P2 | mechanical | [date-picker.stories.tsx](src/design-system/components/DatePicker/date-picker.stories.tsx:43): `可輸入(Issue 10 typed input)`；[data-table.stories.tsx](src/design-system/components/DataTable/data-table.stories.tsx:612): `Spreadsheet Overlay(Slice D)`；line 663: `欄位錯誤訊息(Issue 9)`。 | Story name 移除 issue/slice 內部代號，保留人話情境；內部追溯放註解。 | autonomous-fix candidate |
+| P2 | mechanical | [time-picker.principles.stories.tsx](src/design-system/components/TimePicker/time-picker.principles.stories.tsx:75): `Rule:會議類情境一律 minuteStep=15`; line 96 / 120 同樣 `Rule:` 前綴。 | 改成讀者語言，例如 `會議時段用 15 分鐘間隔`。 | autonomous-fix candidate |
+| P2 | mechanical | [link-input.tsx](src/design-system/components/LinkInput/link-input.tsx:165): `requestAnimationFrame(() => inputRef.current?.focus())` 無 cancel path。 | 保存 rAF id，unmount cleanup cancel。 | autonomous-fix candidate |
+| P2 | mechanical | [overflow-indicator.tsx](src/design-system/components/OverflowIndicator/overflow-indicator.tsx:42): `requestAnimationFrame(() => { ... })` in callback ref 無 cancel。 | 改 effect/ref cleanup，或保存 rAF id 並在 ref detach cancel。 | autonomous-fix candidate |
+| P2 | mechanical | [chip.tsx](src/design-system/components/Chip/chip.tsx:275): `requestAnimationFrame(() => { ... scrollIntoView ... })`; [tabs.tsx](src/design-system/components/Tabs/tabs.tsx:272) 同 pattern。 | 用 shared cancellable rAF helper，避免 unmount 後 scroll action。 | autonomous-fix candidate |
+| P2 | mechanical | [tree-view.tsx](src/design-system/components/TreeView/tree-view.tsx:382): `autoExpandTimerRef.current = setTimeout(...)`; cleanup 只在 drag end/cancel line 394 / 409。 | 加 unmount cleanup effect，涵蓋拖曳中元件卸載。 | autonomous-fix candidate |
 
 **Consolidated Report**
 Counts: P0 = 0, P1 = 3, P2 = 6, total = 9.

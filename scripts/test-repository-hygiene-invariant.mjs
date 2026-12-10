@@ -12,13 +12,16 @@
 //         (證明過期判定只看日期、不看今天幾號);夾具 repo 沒有分類檔 → 印「資訊架構:略過」,不冒充跑過;
 //         同一輪:孤兒路徑寫進待辦生成頁(登記帳)仍被指名、寫進一般文件就不算孤兒;經 tsconfig 別名匯入的檔不算孤兒、
 //         同類沒人匯入的檔被指名;一個資料夾直接放上限 + 1 個檔 → R9 指名(待辦生成頁在 finally 逐位元寫回)
+//         R10(BL-412):developerHomePathViolations 判定表(非佔位帳號 → 紅且帳號名只印首字;佔位名 / <…> / $HOME / 散文 scope/home/type → 不算;
+//         Windows 與 file:// 寫法 → 紅;pendingRemovals 有字面 → 不紅、沒字面 → 紅「已不成立」、到期 → 紅);兩支閘的家目錄字面逐字一致;
+//         同一輪孤兒檔多寫一行非佔位帳號的家目錄 → 閘指名 R10 該檔:行
 //   綠: 都照預期時 exit 0 並印出 ✅;寫進 repo 的檔在 finally 刪掉、夾具在 finally 刪掉(開始前那些路徑已存在就拒跑),
 //       判定表用固定時鐘,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MAX_DIRECT_FILES, topLevelPurposesFromAreas, validateFutureReservedEntries } from './repository-hygiene-invariant.mjs'
+import { developerHomePathViolations, MAX_DIRECT_FILES, POSIX_USER_HOME, topLevelPurposesFromAreas, validateFutureReservedEntries, WINDOWS_USER_HOME } from './repository-hygiene-invariant.mjs'
 
 const runFull = (...extra) => spawnSync(process.execPath, ['--', 'scripts/repository-hygiene-invariant.mjs', '--profile=authority', '--check', ...extra], {
   encoding: 'utf8',
@@ -114,6 +117,41 @@ for (const missingField of ['owner', 'purpose', 'activationCondition', 'lifecycl
   if (!rejected) throw new Error('lapsed future-reserved lifecycle must fail closed')
 }
 
+// R10(BL-412)判定表:帳號名在執行時才組出來(寫成字面值,本檔自己就成了 R10 的違規)
+const someone = ['some', 'one'].join('')
+const home = (user) => ['', 'Users', user, 'proj'].join('/')
+const homeConfig = { reason: 'meta-test', placeholderUsers: ['alice', 'x'], pendingRemovals: [] }
+const homeCase = (text, config = homeConfig, now = new Date('2026-12-11T00:00:00Z')) => developerHomePathViolations({ files: [{ rel: 'docs/a.md', text }], config, now })
+for (const [label, text, red] of [
+  ['非佔位帳號的家目錄(引號內)', `"path": "${home(someone)}/a.json"`, true],
+  ['佔位帳號 alice', `"${home('alice')}/a"`, false],
+  ['佔位寫法 <帳號> / $HOME', `cd ${['', 'Users', '<帳號>', 'p'].join('/')} && ls $HOME/x`, false],
+  ['散文 scope/home/type 不是路徑', 'scope/home/type/hook 等工程判斷', false],
+  ['Windows 家目錄', `run C:\\Users\\${someone}\\proj`, true],
+  ['file:// 網址', `at (file://${home(someone)}/node_modules/x.js)`, true],
+  ['Linux /home/<帳號>', `HOME='${['', 'home', someone].join('/')}'`, true],
+]) {
+  const got = homeCase(text)
+  if ((got.violations.length > 0) !== red) throw new Error(`R10 判定表「${label}」應${red ? '紅' : '綠'},實得 ${JSON.stringify(got.violations)}(${text})`)
+  if (red && (got.violations[0].message.includes(someone) || !got.violations[0].message.includes(`「${someone[0]}…」`))) throw new Error(`R10「${label}」訊息要只印帳號首字:${got.violations[0].message}`)
+}
+{
+  const pendingConfig = (expiresOn) => ({ ...homeConfig, pendingRemovals: [{ path: 'docs/a.md', reason: '等合回點套草稿', expiresOn }] })
+  if (homeCase(`"${home(someone)}"`, pendingConfig('2026-12-31')).violations.length !== 0) throw new Error('R10 pendingRemovals:登記的檔還有字面 → 不紅')
+  if (!homeCase('nothing here', pendingConfig('2026-12-31')).violations.some((v) => v.message.includes('已不成立'))) throw new Error('R10 pendingRemovals:登記的檔已沒有字面 → 紅「已不成立」')
+  if (!homeCase(`"${home(someone)}"`, pendingConfig('2026-12-11')).violations.some((v) => v.message.includes('到期'))) throw new Error('R10 pendingRemovals:到期當天 → 紅')
+  let threw = false
+  try { homeCase('x', { reason: 'r', placeholderUsers: 'alice', pendingRemovals: [] }) } catch { threw = true }
+  if (!threw) throw new Error('R10 政策形狀不對(placeholderUsers 不是陣列)→ 要丟例外')
+  // 兩支閘的家目錄字面一致(本閘只多一個帳號名捕獲組)
+  const residue = readFileSync('scripts/check-provider-neutral-ssot-residue.mjs', 'utf8')
+  const literal = (name) => residue.match(new RegExp(`const ${name} = /(.+)/i\n`))?.[1]
+  // 只拿掉帳號名那一個捕獲組 ( [字元類]+ ) → [字元類]+
+  const strip = (source) => source.replace(/\((?!\?)(\[[^\]]*\]\+)\)/, '$1')
+  if (!literal('LITERAL_POSIX_USER_HOME') || literal('LITERAL_POSIX_USER_HOME') !== strip(POSIX_USER_HOME.source)) throw new Error(`R10 的 POSIX 家目錄字面與 check-provider-neutral-ssot-residue.mjs 不一致:\n${literal('LITERAL_POSIX_USER_HOME')}\n${strip(POSIX_USER_HOME.source)}`)
+  if (!literal('LITERAL_WINDOWS_USER_HOME') || literal('LITERAL_WINDOWS_USER_HOME') !== strip(WINDOWS_USER_HOME.source)) throw new Error(`R10 的 Windows 家目錄字面與 check-provider-neutral-ssot-residue.mjs 不一致:\n${literal('LITERAL_WINDOWS_USER_HOME')}\n${strip(WINDOWS_USER_HOME.source)}`)
+}
+
 // 一輪寫進四種違規(每跑一次全 repo 引用索引約數秒,合成一輪省 CI 時間),每一種都必須被指名
 const ledgerViewBytes = readFileSync(ledgerView)
 try {
@@ -133,7 +171,7 @@ try {
   writeFileSync(duplicateB, 'paired undeclared duplicate\n')
   mkdirSync(unclassifiedDir)
   writeFileSync(unclassifiedFile, '# a home nobody chartered\n')
-  writeFileSync(orphanFile, '# a document no execution surface, document or export mentions\n')
+  writeFileSync(orphanFile, `# a document no execution surface, document or export mentions\nworkdir: ${home(someone)}/repo\n`)
   const result = runFull()
   if ((result.status ?? 1) === 0) throw new Error('transient / duplicate / unclassified / orphan mutations must fail closed')
   for (const [rule, pattern] of [
@@ -141,6 +179,7 @@ try {
     ['R4 duplicate', /R4 docs\/repository-hygiene-meta-a\.txt \| docs\/repository-hygiene-meta-b\.txt/],
     ['R5 unclassified', /R5 ia-meta-unclassified-home: unclassified repository path/],
     ['R6 orphan', new RegExp(`R6 ${orphanFile.replace(/[.]/g, '\\.')}: orphan`)],
+    ['R10 home path', new RegExp(`R10 ${orphanFile.replace(/[.]/g, '\\.')}:2: literal developer home path`)],
   ]) if (!pattern.test(result.stderr)) throw new Error(`${rule} was not named:\n${result.stderr}`)
   for (const [label, ok] of [
     ['ledger mention must not count as a reference', named(result.stderr, 'R6', orphanFile)],
@@ -167,7 +206,19 @@ try {
   const dayBefore = new Date(Date.parse(`${earliest}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
   const lapsed = runFull(`--now=${earliest}`)
   if ((lapsed.status ?? 1) === 0 || !/R8 \S+: expired /.test(lapsed.stderr)) throw new Error(`lapsed review / finding dates must fail closed and be named (--now=${earliest}):\n${lapsed.stderr}`)
-  if (run(`--now=${dayBefore}`) !== 0) throw new Error(`the day before the earliest expiry (${dayBefore}) must pass`)
+  // R10 pendingRemovals(BL-412)有自己的到期日(等合回點套草稿):比 R8 最早到期日還早的,前一天那一輪只准它被指名、R8 不准出現
+  const policy = JSON.parse(readFileSync('packages/design-system/ds-canonical/references/repository-hygiene-policy.json', 'utf8'))
+  const pendingLapsed = (policy.profiles.authority.developerHomePaths?.pendingRemovals ?? []).filter((entry) => entry.expiresOn <= dayBefore)
+  const before = runFull(`--now=${dayBefore}`)
+  if (pendingLapsed.length === 0) {
+    if ((before.status ?? 1) !== 0) throw new Error(`the day before the earliest expiry (${dayBefore}) must pass:\n${before.stderr}`)
+  } else {
+    const lines = before.stderr.split('\n').filter((line) => /^\s+- R\d+ /.test(line))
+    const unexpected = lines.filter((line) => !pendingLapsed.some((entry) => line.includes(`R10 ${entry.path}: pendingRemovals 到期 ${entry.expiresOn}`)))
+    if (/R8 \S+: expired /.test(before.stderr) || unexpected.length > 0 || lines.length !== pendingLapsed.length) {
+      throw new Error(`the day before the earliest R8 expiry (${dayBefore}) may only name the lapsed R10 pendingRemovals:\n${before.stderr}`)
+    }
+  }
 }
 
 if (run() !== 0) throw new Error('repository hygiene must pass after paired mutations are restored')
@@ -194,4 +245,4 @@ for (const fixtureCase of [
     rmSync(fixture, { recursive: true, force: true })
   }
 }
-console.log('✅ repository hygiene paired mutation PASS(transient + duplicate + unclassified + orphan + crowded named; ledger mention stays orphan, document mention and tsconfig alias import count as references; lapsed dates named, day before passes; future-reserved four-field/lifecycle fail closed; restore PASS)')
+console.log('✅ repository hygiene paired mutation PASS(transient + duplicate + unclassified + orphan + crowded + R10 home path named; R10 judgment table + regex parity; ledger mention stays orphan, document mention and tsconfig alias import count as references; lapsed dates named, day before passes; future-reserved four-field/lifecycle fail closed; restore PASS)')

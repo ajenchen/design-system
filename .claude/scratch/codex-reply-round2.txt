@@ -1,6 +1,6 @@
 OpenAI Codex v0.128.0 (research preview)
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -121,10 +121,10 @@ Markdown:
 codex
 我會先只讀 repo 和 installed packages，確認現有公式、測試位置、以及 antd/rc-select 的實際排序邏輯；這一輪不改檔。接著會用官方/源碼頁補齊 world-class avatar stack source citations，因為你要求最新實際 source code。
 exec
-/bin/zsh -lc "rg --files node_modules/antd node_modules/rc-select 2>/dev/null | rg \"(OptionList|useCache|Select)\\.(tsx|ts|js)"'$|antd/es/select"' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg --files node_modules/antd node_modules/rc-select 2>/dev/null | rg \"(OptionList|useCache|Select)\\.(tsx|ts|js)"'$|antd/es/select"' in .
  exited 1 in 0ms:
 exec
-/bin/zsh -lc 'rg -n "avatar-stack-overflow|calculate.*overflow|overflowChip|AvatarStack|PeoplePicker|Select All|select all|checkAll|rc-select|antd" .' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "avatar-stack-overflow|calculate.*overflow|overflowChip|AvatarStack|PeoplePicker|Select All|select all|checkAll|rc-select|antd" .' in .
  succeeded in 0ms:
 ./src/design-system/patterns/element-anatomy/element-anatomy.spec.md:73:| 4 Field control | `Input`(field-controls SSOT) | `NumberInput`, `DatePicker`, `Select`, `Combobox`, `LinkInput`, `PeoplePicker`, `Textarea`(multi-line variant) |
 ./src/design-system/patterns/element-anatomy/item-anatomy.spec.md:40:| `SelectMenu`（→ `Select` searchable / `Combobox` searchable / `PeoplePicker`） | `components/SelectMenu/select-menu.tsx` | internal primitive，內部 CommandGroup > MenuItem 走 Family 1 |
@@ -379,9 +379,9 @@ exec
 ./scripts/peoplepicker-baseline.mjs:2:// PeoplePicker baseline screenshots — Task 2 SSOT refactor 前的視覺基準
 
 exec
-/bin/zsh -lc 'pwd && ls && rg --files . | rg "(storybook|stories|avatar|people|picker|select|overflow|package.json|pnpm-lock|yarn.lock|package-lock)"' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'pwd && ls && rg --files . | rg "(storybook|stories|avatar|people|picker|select|overflow|package.json|pnpm-lock|yarn.lock|package-lock)"' in .
  succeeded in 0ms:
-/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.
 CLAUDE.md
 components.json
 index.html
@@ -651,7 +651,7 @@ vite.config.ts
 codex
 目前 repo 裡已看到 `avatar-stack-overflow.ts` 正是你描述的早退公式，且現有 reproduce 腳本註解還停在「ref drop 是 root cause」。我會把這兩件事分開判斷：ref bug 是否存在、以及它是否能解釋 user 截圖中的 length 轉換 saw。
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/avatar-stack-overflow.ts | sed -n '1,120p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/avatar-stack-overflow.ts | sed -n '1,120p'" in .
  succeeded in 0ms:
      1	/**
      2	 * avatar-stack-overflow — Deterministic SSOT primitive for avatar stack overflow math
@@ -747,7 +747,7 @@ exec
     92	}
 
 exec
-/bin/zsh -lc "nl -ba scripts/peoplepicker-bug-reproduce.mjs | sed -n '1,190p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba scripts/peoplepicker-bug-reproduce.mjs | sed -n '1,190p'" in .
  succeeded in 0ms:
      1	#!/usr/bin/env node
      2	/**
@@ -941,13 +941,13 @@ exec
    190	      })
 
 exec
-/bin/zsh -lc "find node_modules -path '*rc-select*' -o -path '*antd/es/select*' | head -200" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find node_modules -path '*rc-select*' -o -path '*antd/es/select*' | head -200" in .
  succeeded in 777ms:
 exec
-/bin/zsh -lc "rg -n '\"antd\"|\"rc-select\"|\"@rc-component\"' package.json package-lock.json" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n '\"antd\"|\"rc-select\"|\"@rc-component\"' package.json package-lock.json" in .
  exited 1 in 0ms:
 exec
-/bin/zsh -lc "ls node_modules | sed -n '1,160p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "ls node_modules | sed -n '1,160p'" in .
  succeeded in 0ms:
 @adobe
 @axe-core
@@ -1111,7 +1111,7 @@ json5
 lightningcss
 
 exec
-/bin/zsh -lc "find node_modules -maxdepth 3 -type d -name '*select*' | sed -n '1,200p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find node_modules -maxdepth 3 -type d -name '*select*' | sed -n '1,200p'" in .
  succeeded in 0ms:
 node_modules/reselect
 
@@ -1168,11 +1168,12 @@ web search: https://unpkg.com/@atlaskit/avatar-group@10.1.3/dist/esm/components/
 web search: 
 web search: cdn.jsdelivr.net/npm/@atlaskit/avatar-group@12.1.4/dist/esm/components/avatar-group.js maxCount data slice
 exec
-/bin/zsh -lc "curl -L --max-time 10 'https://cdn.jsdelivr.net/npm/@atlaskit/avatar-group@12.1.4/dist/esm/components/avatar-group.js' | sed -n '1,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "curl -L --max-time 10 'https://cdn.jsdelivr.net/npm/@atlaskit/avatar-group@12.1.4/dist/esm/components/avatar-group.js' | sed -n '1,220p'" in .
  succeeded in 0ms:
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
-  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0curl: (6) Could not resolve host: cdn.jsdelivr.net
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0curl: (6) Could not resolve host: cdn.jsdelivr.net
 
 web search: 
 web search: Carbon Design System avatar group source GitHub AvatarGroup max avatars overflow
@@ -1201,7 +1202,7 @@ mcp: codex_apps/github_fetch_file (completed)
 mcp: codex_apps/github_fetch_file started
 mcp: codex_apps/github_fetch_file (completed)
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/person-display.tsx | sed -n '170,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/person-display.tsx | sed -n '170,220p'" in .
  succeeded in 0ms:
    170	  /** 最多顯示幾個 avatar(不含 +N),預設 3。`measured=true` 時忽略此 prop(改 container width 算)*/
    171	  max?: number
@@ -1256,7 +1257,7 @@ exec
    220	
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '410,435p;660,675p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '410,435p;660,675p'" in .
  succeeded in 0ms:
    410	      )}
    411	    </div>
@@ -1302,7 +1303,7 @@ exec
    675	  }
 
 exec
-/bin/zsh -lc "node -e \"function v(a,total,av=24,over=2,chip=24){if(total<=0||a<=0)return 0;const step=av-over;const full=av+Math.max(0,total-1)*step;if(full<=a)return total;const rem=a-av-chip;if(rem<0)return 0;const visible=1+Math.floor(rem/step);return Math.max(0,Math.min(visible,total-1));} for (const x of [88,89,90,91,100,112,130]) console.log(x,'len4',v(x,4),'len5',v(x,5),'delta',v(x,4)-v(x,5));\"" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "node -e \"function v(a,total,av=24,over=2,chip=24){if(total<=0||a<=0)return 0;const step=av-over;const full=av+Math.max(0,total-1)*step;if(full<=a)return total;const rem=a-av-chip;if(rem<0)return 0;const visible=1+Math.floor(rem/step);return Math.max(0,Math.min(visible,total-1));} for (const x of [88,89,90,91,100,112,130]) console.log(x,'len4',v(x,4),'len5',v(x,5),'delta',v(x,4)-v(x,5));\"" in .
  succeeded in 0ms:
 88 len4 2 len5 2 delta 0
 89 len4 2 len5 2 delta 0
@@ -1319,9 +1320,9 @@ Yes: for the screenshot class described as “same cell width, length=4 shows 4 
 
 | hypothesis | cite | reasoning |
 |---|---|---|
-| Ref drop was a real bug | [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:417), [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:666) | It explains “override never activates, falls back to old DOM overflow algorithm”. It does **not** explain deterministic `90px: len4=4, len5=2`. |
-| Formula saw is the screenshot root cause | [avatar-stack-overflow.ts](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/avatar-stack-overflow.ts:56) | Lines 56-72 do exactly this: full-fit early return, then chip-reserved path with `total - 1` cap. At `available=90`, `len4=4`, `len5=2`. |
-| Round 1 reproduce missed it | [peoplepicker-bug-reproduce.mjs](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/scripts/peoplepicker-bug-reproduce.mjs:99) | It asserts formula match at 180/100/60-ish paths, not the boundary where full-fit flips to chip mode. `X=130` also cannot catch this. |
+| Ref drop was a real bug | [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:417), [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:666) | It explains “override never activates, falls back to old DOM overflow algorithm”. It does **not** explain deterministic `90px: len4=4, len5=2`. |
+| Formula saw is the screenshot root cause | [avatar-stack-overflow.ts](src/design-system/components/PeoplePicker/avatar-stack-overflow.ts:56) | Lines 56-72 do exactly this: full-fit early return, then chip-reserved path with `total - 1` cap. At `available=90`, `len4=4`, `len5=2`. |
+| Round 1 reproduce missed it | [peoplepicker-bug-reproduce.mjs](scripts/peoplepicker-bug-reproduce.mjs:99) | It asserts formula match at 180/100/60-ish paths, not the boundary where full-fit flips to chip mode. `X=130` also cannot catch this. |
 
 Computed from current formula:
 
@@ -1405,9 +1406,9 @@ Yes: for the screenshot class described as “same cell width, length=4 shows 4 
 
 | hypothesis | cite | reasoning |
 |---|---|---|
-| Ref drop was a real bug | [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:417), [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:666) | It explains “override never activates, falls back to old DOM overflow algorithm”. It does **not** explain deterministic `90px: len4=4, len5=2`. |
-| Formula saw is the screenshot root cause | [avatar-stack-overflow.ts](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/avatar-stack-overflow.ts:56) | Lines 56-72 do exactly this: full-fit early return, then chip-reserved path with `total - 1` cap. At `available=90`, `len4=4`, `len5=2`. |
-| Round 1 reproduce missed it | [peoplepicker-bug-reproduce.mjs](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/scripts/peoplepicker-bug-reproduce.mjs:99) | It asserts formula match at 180/100/60-ish paths, not the boundary where full-fit flips to chip mode. `X=130` also cannot catch this. |
+| Ref drop was a real bug | [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:417), [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:666) | It explains “override never activates, falls back to old DOM overflow algorithm”. It does **not** explain deterministic `90px: len4=4, len5=2`. |
+| Formula saw is the screenshot root cause | [avatar-stack-overflow.ts](src/design-system/components/PeoplePicker/avatar-stack-overflow.ts:56) | Lines 56-72 do exactly this: full-fit early return, then chip-reserved path with `total - 1` cap. At `available=90`, `len4=4`, `len5=2`. |
+| Round 1 reproduce missed it | [peoplepicker-bug-reproduce.mjs](scripts/peoplepicker-bug-reproduce.mjs:99) | It asserts formula match at 180/100/60-ish paths, not the boundary where full-fit flips to chip mode. `X=130` also cannot catch this. |
 
 Computed from current formula:
 

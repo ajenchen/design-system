@@ -1,6 +1,6 @@
 OpenAI Codex v0.128.0 (research preview)
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -88,16 +88,16 @@ Codex propose:
 codex
 I’ll verify this from the checked-out code rather than the summary: first I’m reading the current combobox implementation and then I’ll run the DS-wide rAF grep patterns the prompt specified.
 exec
-/bin/zsh -lc "nl -ba src/design-system/combobox.tsx | sed -n '50,145p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/combobox.tsx | sed -n '50,145p'" in .
  succeeded in 0ms:
 nl: src/design-system/combobox.tsx: No such file or directory
 
 exec
-/bin/zsh -lc "rg -n \"requestAnimationFrame\\(\" src/design-system --multiline" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"requestAnimationFrame\\(\" src/design-system --multiline" in .
 exec
-/bin/zsh -lc 'rg -n "MultiPersonDisplay|useLayoutEffect|ResizeObserver|IntersectionObserver|MutationObserver|virtual|requestAnimationFrame|cancelAnimationFrame" src/design-system' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "MultiPersonDisplay|useLayoutEffect|ResizeObserver|IntersectionObserver|MutationObserver|virtual|requestAnimationFrame|cancelAnimationFrame" src/design-system' in .
 exec
-/bin/zsh -lc 'rg -n "useEffect.*requestAnimationFrame|requestAnimationFrame.*useEffect" src/design-system' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "useEffect.*requestAnimationFrame|requestAnimationFrame.*useEffect" src/design-system' in .
  succeeded in 0ms:
 src/design-system/hooks/use-overflow-items.ts:157: *   requestAnimationFrame(() => {
 src/design-system/components/DataTable/data-table-interaction-layer.tsx:165:      rafId = requestAnimationFrame(() => {
@@ -278,7 +278,7 @@ src/design-system/components/Carousel/carousel.spec.md:33:- **Swiper**:獨立 li
 codex
 The component lives under `src/design-system/components/Combobox/combobox.tsx`, not the shorter path in the prompt. The initial grep already found several rAF users; I’m narrowing each hit to its local effect/cleanup shape now so the audit can be specific instead of pattern-based guesswork.
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '55,155p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '55,155p'" in .
  succeeded in 0ms:
     55	  gap: number = GAP,  // (2026-05-07 v15.13)stack avatar 模式傳 0
     56	  visibleCountOverride?: number,  // 2026-05-15 Bug 3 fix:override DOM measurement(PeoplePicker stack 走 formula primitive)
@@ -383,7 +383,7 @@ exec
    155	
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table-interaction-layer.tsx | sed -n '145,190p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table-interaction-layer.tsx | sed -n '145,190p'" in .
  succeeded in 0ms:
    145	 * user 拍板「所有 overlay 在各種 RWD 和捲動時都能處在正確位置上」)。
    146	 *
@@ -433,7 +433,7 @@ exec
    190	 * Implementation:event delegation on container(不 per-cell mount listeners),
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/FileViewer/image-renderer.tsx | sed -n '95,140p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/FileViewer/image-renderer.tsx | sed -n '95,140p'" in .
  succeeded in 0ms:
     95	    // 完整可見 + 視覺 symmetric padding。代價是最多 ~1% 的空間餘量,視覺幾乎看不出。
     96	    return Math.floor(clamped * 100)
@@ -483,7 +483,7 @@ exec
    140	    if (!loaded) return
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table.tsx | sed -n '585,625p' && nl -ba src/design-system/components/DataTable/data-table.tsx | sed -n '1050,1105p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table.tsx | sed -n '585,625p' && nl -ba src/design-system/components/DataTable/data-table.tsx | sed -n '1050,1105p'" in .
  succeeded in 0ms:
    585	  // 用 useState 觸發 effect re-run(child ref callback 會 fire 在 commit phase,early enough for layout effect)
    586	  const anchorRef = React.useCallback((node: HTMLSpanElement | null) => {
@@ -584,7 +584,7 @@ exec
   1105	  // **現在 V scroll 移到各 region 自己(left / center / right 分別)**,三者 scrollTop JS 同步;
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table.tsx | sed -n '623,635p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table.tsx | sed -n '623,635p'" in .
  succeeded in 0ms:
    623	    return () => {
    624	      observer.disconnect()
@@ -601,7 +601,7 @@ exec
    635	  const anchor = (
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Breadcrumb/breadcrumb.tsx | sed -n '35,62p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Breadcrumb/breadcrumb.tsx | sed -n '35,62p'" in .
  succeeded in 0ms:
     35	  const obs = getSharedRO()
     36	  sharedROCallbacks.set(el, cb)
@@ -633,7 +633,7 @@ exec
     62	  //
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/OverflowIndicator/overflow-indicator.tsx | sed -n '30,58p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/OverflowIndicator/overflow-indicator.tsx | sed -n '30,58p'" in .
  succeeded in 0ms:
     30	  extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'children'> {
     31	  count: number
@@ -666,7 +666,7 @@ exec
     58	
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Tabs/tabs.tsx | sed -n '245,285p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Tabs/tabs.tsx | sed -n '245,285p'" in .
  succeeded in 0ms:
    245	    (index: number) => (el: HTMLElement | null) => {
    246	      if (el) itemRefs.current.set(index, el)
@@ -711,7 +711,7 @@ exec
    285	        style={{ maskImage, WebkitMaskImage: maskImage }}
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Chip/chip.tsx | sed -n '255,285p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Chip/chip.tsx | sed -n '255,285p'" in .
  succeeded in 0ms:
    255	  const toggleFromMenu = React.useCallback(
    256	    (chipValue: string, index: number) => {
@@ -746,7 +746,7 @@ exec
    285	      child as React.ReactElement<{ ref?: React.Ref<HTMLElement> }>,
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/LinkInput/link-input.tsx | sed -n '150,172p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/LinkInput/link-input.tsx | sed -n '150,172p'" in .
  succeeded in 0ms:
    150	    }, [value, editing])
    151	
@@ -773,7 +773,7 @@ exec
    172	        // Empty is OK — clear value
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/hooks/use-overflow-items.ts | sed -n '65,95p' && nl -ba src/design-system/hooks/use-overflow-items.ts | sed -n '220,240p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/hooks/use-overflow-items.ts | sed -n '65,95p' && nl -ba src/design-system/hooks/use-overflow-items.ts | sed -n '220,240p'" in .
  succeeded in 0ms:
     65	  React.useEffect(() => {
     66	    const el = scrollRef.current
@@ -829,7 +829,7 @@ exec
    240	      container.removeEventListener('scroll', compute)
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/person-display.tsx | sed -n '180,214p' && nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '335,370p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/person-display.tsx | sed -n '180,214p' && nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '335,370p'" in .
  succeeded in 0ms:
    180	  onRemove?: (person: PersonValue) => void
    181	}) {
@@ -904,7 +904,7 @@ exec
    370	    stackContainerRef.current = el
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/OverflowIndicator/overflow-indicator.tsx | sed -n '58,95p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/OverflowIndicator/overflow-indicator.tsx | sed -n '58,95p'" in .
  succeeded in 0ms:
     58	
     59	        if (needed > available && currentRow > 0) {
@@ -946,7 +946,7 @@ exec
     95	      <span
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '155,245p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '155,245p'" in .
  succeeded in 0ms:
    155	
    156	  return state
@@ -1041,7 +1041,7 @@ exec
    245	      {trailing}
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '440,470p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '440,470p'" in .
  succeeded in 0ms:
    440	    <div ref={containerRef}
    441	      className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, size: sz }), hasTags && tagPadding[sz],
@@ -1076,7 +1076,7 @@ exec
    470	  className, disabled, wrap = false, clearable = false, showDisplayEndIcon = false,
 
 exec
-/bin/zsh -lc "rg -n \"visibleCountOverride|useOverflowCount\\(\" src/design-system/components/Combobox src/design-system/components/PeoplePicker" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"visibleCountOverride|useOverflowCount\\(\" src/design-system/components/Combobox src/design-system/components/PeoplePicker" in .
  succeeded in 0ms:
 src/design-system/components/PeoplePicker/people-picker.tsx:349:    // Combobox DOM-based useOverflowCount(非 deterministic 那個算法)。修:用 root 自己當 trigger,
 src/design-system/components/PeoplePicker/people-picker.tsx:426:      visibleCountOverride={stackVisibleCount}
@@ -1097,7 +1097,7 @@ src/design-system/components/Combobox/combobox.tsx:635:            visibleCountO
 src/design-system/components/Combobox/combobox.tsx:710:    // `__triggerRef`,讓 PeoplePicker stack 透過 ref 量 trigger DOM(visibleCountOverride
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '410,432p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '410,432p'" in .
  succeeded in 0ms:
    410	      // SSOT helper `getPeoplePickerTagWrapperClass(count)` 集中,future 改 wrapper 行為改一處。
    411	      tagWrapperClassName={getPeoplePickerTagWrapperClass(selectedNames.length)}
@@ -1124,7 +1124,7 @@ exec
    432	        return (
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '620,640p' && nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '700,715p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '620,640p' && nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '700,715p'" in .
  succeeded in 0ms:
    620	      aria-errormessage={error ? fieldCtx?.errorId : undefined}
    621	      className={cn(fieldWrapperStyles({ mode: 'edit', variant: variant, size }), value.length > 0 && tagPadding[size], 'relative cursor-pointer',
@@ -1165,12 +1165,12 @@ exec
    715	    return <CustomCombobox {...props} __triggerRef={ref} />
 
 exec
-/bin/zsh -lc 'rg -n "Combobox|PeoplePicker|stack|all select|全選|select all|visibleCountOverride|overflow" src/design-system/components/**/*.stories.tsx src/design-system/components/**/*.test.* src/design-system/components/**/*.spec.*' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "Combobox|PeoplePicker|stack|all select|全選|select all|visibleCountOverride|overflow" src/design-system/components/**/*.stories.tsx src/design-system/components/**/*.test.* src/design-system/components/**/*.spec.*' in .
  exited 1 in 0ms:
 zsh:1: no matches found: src/design-system/components/**/*.test.*
 
 exec
-/bin/zsh -lc 'git status --short && git rev-parse --short HEAD && git show --stat --oneline -1' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'git status --short && git rev-parse --short HEAD && git show --stat --oneline -1' in .
  succeeded in 0ms:
 git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
 git: error: couldn't create cache file '/tmp/xcrun_db-OMZZx0y5' (errno=Operation not permitted)
@@ -1197,7 +1197,7 @@ dd0f96ba fix(真 root cause): useOverflowCount rAF cancel gap — close I3 race
 codex
 The current commit is `dd0f96ba`; the working tree has unrelated/untracked probe files and Claude scratch output, so I’m treating the source files as the evidence base and not modifying anything. One shell glob failed under zsh because there were no matching test files for that pattern; I’ll use `rg --files` style if I need story/test inventory.
 exec
-/bin/zsh -lc "nl -ba scripts/peoplepicker-twopath-race-probe.mjs | sed -n '1,180p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba scripts/peoplepicker-twopath-race-probe.mjs | sed -n '1,180p'" in .
  succeeded in 0ms:
      1	#!/usr/bin/env node
      2	/**
@@ -1327,7 +1327,7 @@ exec
    126	process.exit(bugConfirmed ? 1 : 0)
 
 exec
-/bin/zsh -lc "nl -ba scripts/peoplepicker-length5-probe.mjs | sed -n '1,180p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba scripts/peoplepicker-length5-probe.mjs | sed -n '1,180p'" in .
  succeeded in 0ms:
      1	#!/usr/bin/env node
      2	/**
@@ -1449,7 +1449,7 @@ exec
    118	process.exit(smooth ? 0 : 1)
 
 exec
-/bin/zsh -lc "rg --files src/design-system | rg '(stories|test|spec)\\.(tsx|ts|md)"'$'"' | rg '(Combobox|PeoplePicker|combobox|people-picker)'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg --files src/design-system | rg '(stories|test|spec)\\.(tsx|ts|md)"'$'"' | rg '(Combobox|PeoplePicker|combobox|people-picker)'" in .
  succeeded in 0ms:
 src/design-system/components/PeoplePicker/people-picker.anatomy.stories.tsx
 src/design-system/components/PeoplePicker/people-picker.principles.stories.tsx
@@ -1461,7 +1461,7 @@ src/design-system/components/Combobox/combobox.anatomy.stories.tsx
 src/design-system/components/Combobox/combobox.spec.md
 
 exec
-/bin/zsh -lc 'rg -n "PeoplePicker|Combobox|stack|全選|select all|visibleCountOverride|overflow" src/design-system/components/PeoplePicker src/design-system/components/Combobox' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "PeoplePicker|Combobox|stack|全選|select all|visibleCountOverride|overflow" src/design-system/components/PeoplePicker src/design-system/components/Combobox' in .
  succeeded in 0ms:
 src/design-system/components/Combobox/combobox.stories.tsx:3:import { createColumnHelper } from '@tanstack/react-table'
 src/design-system/components/Combobox/combobox.stories.tsx:4:import { Combobox } from './combobox'
@@ -1894,7 +1894,7 @@ src/design-system/components/PeoplePicker/people-picker.spec.md:227:- `../Combob
 src/design-system/components/PeoplePicker/people-picker.spec.md:228:- `../SelectMenu/select-menu.tsx` — PeoplePicker edit mode 的浮層選單（內部消費）
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/avatar-stack-overflow.ts | sed -n '1,85p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/avatar-stack-overflow.ts | sed -n '1,85p'" in .
  succeeded in 0ms:
      1	/**
      2	 * avatar-stack-overflow — Deterministic SSOT primitive for avatar stack overflow math
@@ -1983,7 +1983,7 @@ exec
     85	 */
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/avatar-stack-overflow.ts | sed -n '85,110p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/avatar-stack-overflow.ts | sed -n '85,110p'" in .
  succeeded in 0ms:
     85	 */
     86	export const AVATAR_STACK_AVATAR_PX: Record<'sm' | 'md' | 'lg', number> = {
@@ -2003,7 +2003,7 @@ exec
    100	}
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.stories.tsx | sed -n '90,112p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.stories.tsx | sed -n '90,112p'" in .
  succeeded in 0ms:
     90	  name: '單人',
     91	  render: () => <SinglePicker />,
@@ -2030,7 +2030,7 @@ exec
    112	export const Multi: Story = {
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.anatomy.stories.tsx | sed -n '760,790p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.anatomy.stories.tsx | sed -n '760,790p'" in .
  succeeded in 0ms:
    760	    const [overflowV, setOverflowV] = useState(allValues)
    761	    const [wrapV, setWrapV] = useState(allValues)
@@ -2069,19 +2069,19 @@ codex
 
 Verdict: root-cause class is correct, but the exact “length=0 queues stale rAF” detail is not correct in the current code.
 
-Evidence: `useOverflowCount` now early-returns for `totalCount === 0`, so length 0 itself cannot schedule the internal double-rAF: [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:77) says `if (!enabled || totalCount === 0) { setState(...); return }`.
+Evidence: `useOverflowCount` now early-returns for `totalCount === 0`, so length 0 itself cannot schedule the internal double-rAF: [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:77) says `if (!enabled || totalCount === 0) { setState(...); return }`.
 
-The real stale-overwrite path is still valid when any prior render enters the internal measurement branch before `visibleCountOverride` is available. In PeoplePicker stack mode, `stackVisibleCount` resets to `undefined` for `length <= 1` at [people-picker.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/people-picker.tsx:338), then a later length 6 render can briefly pass `visibleCountOverride={undefined}` at [people-picker.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/people-picker.tsx:426). That lets Combobox enter the internal measurement path, schedule double-rAF at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:130), then a follow-up override render writes `el.hidden` at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:78). Before `dd0f96ba`, the older rAF could still fire and overwrite the override. So: stale rAF overwrite is a real root cause; the stale rAF source is “pre-override internal measurement render”, not necessarily the length 0 render.
+The real stale-overwrite path is still valid when any prior render enters the internal measurement branch before `visibleCountOverride` is available. In PeoplePicker stack mode, `stackVisibleCount` resets to `undefined` for `length <= 1` at [people-picker.tsx](src/design-system/components/PeoplePicker/people-picker.tsx:338), then a later length 6 render can briefly pass `visibleCountOverride={undefined}` at [people-picker.tsx](src/design-system/components/PeoplePicker/people-picker.tsx:426). That lets Combobox enter the internal measurement path, schedule double-rAF at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:130), then a follow-up override render writes `el.hidden` at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:78). Before `dd0f96ba`, the older rAF could still fire and overwrite the override. So: stale rAF overwrite is a real root cause; the stale rAF source is “pre-override internal measurement render”, not necessarily the length 0 render.
 
 Fix completeness:
-- `useEffect -> useLayoutEffect`: sound here. It writes DOM hidden state and readiness before paint, matching the existing “opacity 0 until ready” contract at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:227). The layout reads only occur in the internal branch, not when `visibleCountOverride` is present.
-- Two rAF IDs are enough for the current nested rAF chain: `rafId1` owns the outer frame, `rafId2` owns the inner frame at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:129). Cleanup cancels both at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:148).
-- `scheduleCalc` cancel-before-schedule is sound for observer bursts: it cancels both pending IDs before queuing a new frame at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:130).
+- `useEffect -> useLayoutEffect`: sound here. It writes DOM hidden state and readiness before paint, matching the existing “opacity 0 until ready” contract at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:227). The layout reads only occur in the internal branch, not when `visibleCountOverride` is present.
+- Two rAF IDs are enough for the current nested rAF chain: `rafId1` owns the outer frame, `rafId2` owns the inner frame at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:129). Cleanup cancels both at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:148).
+- `scheduleCalc` cancel-before-schedule is sound for observer bursts: it cancels both pending IDs before queuing a new frame at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:130).
 - I do not see shared-ref cross-instance leakage: refs are per hook/component instance.
-- Remaining minor timing gap: `overflowEl` still is not observed directly, while `avatar-stack-overflow.ts` explicitly documents that as an older root-cause component at [avatar-stack-overflow.ts](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/avatar-stack-overflow.ts:6). For PeoplePicker stack this is bypassed by formula override, so it is not a blocker for this bug. For generic Combobox tags, it is residual design debt, not the same race.
+- Remaining minor timing gap: `overflowEl` still is not observed directly, while `avatar-stack-overflow.ts` explicitly documents that as an older root-cause component at [avatar-stack-overflow.ts](src/design-system/components/PeoplePicker/avatar-stack-overflow.ts:6). For PeoplePicker stack this is bypassed by formula override, so it is not a blocker for this bug. For generic Combobox tags, it is residual design debt, not the same race.
 
 Edge cases:
-- `totalCount=1`: current fast path sets React state but does not explicitly unhide DOM nodes: [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:91). If the same mounted wrappers were previously hidden, this relies on render/remount/index changes to clear state. Safer behavior would explicitly set tag 0 visible and overflow hidden, same as override branch.
+- `totalCount=1`: current fast path sets React state but does not explicitly unhide DOM nodes: [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:91). If the same mounted wrappers were previously hidden, this relies on render/remount/index changes to clear state. Safer behavior would explicitly set tag 0 visible and overflow hidden, same as override branch.
 - `totalCount=0`: same pattern. It returns ready but does not explicitly hide/clear stale wrapper hidden state. Usually no item wrappers render, so practical risk is low.
 
 **Q2 DS-wide similar pattern grep + audit table**
@@ -2090,23 +2090,23 @@ The exact same-line grep returned no hits. The broader `requestAnimationFrame(` 
 
 | File | rAF capture? | Cleanup cancel? | Race/state risk verdict |
 |---|---:|---:|---|
-| [Combobox/combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:129) | Yes, two IDs | Yes | Fixed for the reported stale overwrite race. |
-| [DataTable/data-table-interaction-layer.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table-interaction-layer.tsx:160) | Yes | Yes | Sound. Coalesces `setVersion`; cleanup cancels. |
-| [DataTable/data-table.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.tsx:619) | No | No | Missing piece. Scroll/resize can schedule uncancelled rAF that calls `setPos` after unmount or after `rowEl/tableEl` changed. Not the same PeoplePicker root cause, but same uncancelled rAF pattern. |
-| [DataTable/data-table.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.tsx:1070) | Yes | Yes | Sound. Initial compute sync, RO rAF canceled. |
-| [FileViewer/image-renderer.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/FileViewer/image-renderer.tsx:107) | No | No | Low/medium residual risk: image `onLoad` rAF can call `onZoomChange` after unmount or after props changed. |
-| [FileViewer/image-renderer.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/FileViewer/image-renderer.tsx:119) | Yes | Yes | Sound for ResizeObserver path. |
-| [Breadcrumb/breadcrumb.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Breadcrumb/breadcrumb.tsx:44) | Yes | Yes | Sound. Also clears timeout. |
-| [OverflowIndicator/overflow-indicator.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/OverflowIndicator/overflow-indicator.tsx:39) | No | No | DOM mutation after unmount possible, but no React state. Lower priority. |
-| [Tabs/tabs.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Tabs/tabs.tsx:268) | No | No | Event-handler scrollIntoView only. Low risk; stale index/ref possible but no state overwrite. |
-| [Chip/chip.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Chip/chip.tsx:255) | No | No | Same as Tabs. Low risk. |
-| [LinkInput/link-input.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/LinkInput/link-input.tsx:163) | No | No | Focus-only. Low risk because it derefs `inputRef.current` at callback time. |
-| [use-overflow-items.ts](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/hooks/use-overflow-items.ts:157) | N/A | N/A | Comment/example only. Runtime hooks use RO/MO without rAF. |
+| [Combobox/combobox.tsx](src/design-system/components/Combobox/combobox.tsx:129) | Yes, two IDs | Yes | Fixed for the reported stale overwrite race. |
+| [DataTable/data-table-interaction-layer.tsx](src/design-system/components/DataTable/data-table-interaction-layer.tsx:160) | Yes | Yes | Sound. Coalesces `setVersion`; cleanup cancels. |
+| [DataTable/data-table.tsx](src/design-system/components/DataTable/data-table.tsx:619) | No | No | Missing piece. Scroll/resize can schedule uncancelled rAF that calls `setPos` after unmount or after `rowEl/tableEl` changed. Not the same PeoplePicker root cause, but same uncancelled rAF pattern. |
+| [DataTable/data-table.tsx](src/design-system/components/DataTable/data-table.tsx:1070) | Yes | Yes | Sound. Initial compute sync, RO rAF canceled. |
+| [FileViewer/image-renderer.tsx](src/design-system/components/FileViewer/image-renderer.tsx:107) | No | No | Low/medium residual risk: image `onLoad` rAF can call `onZoomChange` after unmount or after props changed. |
+| [FileViewer/image-renderer.tsx](src/design-system/components/FileViewer/image-renderer.tsx:119) | Yes | Yes | Sound for ResizeObserver path. |
+| [Breadcrumb/breadcrumb.tsx](src/design-system/components/Breadcrumb/breadcrumb.tsx:44) | Yes | Yes | Sound. Also clears timeout. |
+| [OverflowIndicator/overflow-indicator.tsx](src/design-system/components/OverflowIndicator/overflow-indicator.tsx:39) | No | No | DOM mutation after unmount possible, but no React state. Lower priority. |
+| [Tabs/tabs.tsx](src/design-system/components/Tabs/tabs.tsx:268) | No | No | Event-handler scrollIntoView only. Low risk; stale index/ref possible but no state overwrite. |
+| [Chip/chip.tsx](src/design-system/components/Chip/chip.tsx:255) | No | No | Same as Tabs. Low risk. |
+| [LinkInput/link-input.tsx](src/design-system/components/LinkInput/link-input.tsx:163) | No | No | Focus-only. Low risk because it derefs `inputRef.current` at callback time. |
+| [use-overflow-items.ts](src/design-system/hooks/use-overflow-items.ts:157) | N/A | N/A | Comment/example only. Runtime hooks use RO/MO without rAF. |
 
 Special checks:
-- `MultiPersonDisplay`: no rAF; `useLayoutEffect + ResizeObserver` disconnects at [person-display.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/person-display.tsx:191). No observer leak found.
-- PeoplePicker stack measurement: no rAF; RO disconnects at [people-picker.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/people-picker.tsx:364).
-- DataTable virtualized scroll observers: the body-height RO path is sound, but row action handle scroll rAF at [data-table.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.tsx:619) is the main DS-wide similar missing cancellation.
+- `MultiPersonDisplay`: no rAF; `useLayoutEffect + ResizeObserver` disconnects at [person-display.tsx](src/design-system/components/PeoplePicker/person-display.tsx:191). No observer leak found.
+- PeoplePicker stack measurement: no rAF; RO disconnects at [people-picker.tsx](src/design-system/components/PeoplePicker/people-picker.tsx:364).
+- DataTable virtualized scroll observers: the body-height RO path is sound, but row action handle scroll rAF at [data-table.tsx](src/design-system/components/DataTable/data-table.tsx:619) is the main DS-wide similar missing cancellation.
 
 So “其他相關的問題都有被解決” is not fully true DS-wide. The reported Combobox/PeoplePicker race is addressed; similar uncancelled rAF patterns remain, especially DataTable row action positioning.
 
@@ -2121,26 +2121,26 @@ Use a test-only story that exposes a tiny harness on `window`, e.g. `window.__pe
 
 DOM `dispatchEvent` can help, but it is less precise because Radix/cmdk/Popover event ordering, focus guards, and portal hit testing become part of the test. It verifies the user path, but it is noisy for root-cause isolation.
 
-The existing probe script already aims at the right comparison: it measures visible avatar count and chip text for “逐個 click” vs “取消全選→再全選” in [peoplepicker-twopath-race-probe.mjs](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/scripts/peoplepicker-twopath-race-probe.mjs:32). I would keep that as an end-to-end regression, but add the controlled story/window setter as the deterministic root-cause test.
+The existing probe script already aims at the right comparison: it measures visible avatar count and chip text for “逐個 click” vs “取消全選→再全選” in [peoplepicker-twopath-race-probe.mjs](scripts/peoplepicker-twopath-race-probe.mjs:32). I would keep that as an end-to-end regression, but add the controlled story/window setter as the deterministic root-cause test.
 tokens used
 59,320
 **Q1 race hypothesis + fix completeness verdict**
 
 Verdict: root-cause class is correct, but the exact “length=0 queues stale rAF” detail is not correct in the current code.
 
-Evidence: `useOverflowCount` now early-returns for `totalCount === 0`, so length 0 itself cannot schedule the internal double-rAF: [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:77) says `if (!enabled || totalCount === 0) { setState(...); return }`.
+Evidence: `useOverflowCount` now early-returns for `totalCount === 0`, so length 0 itself cannot schedule the internal double-rAF: [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:77) says `if (!enabled || totalCount === 0) { setState(...); return }`.
 
-The real stale-overwrite path is still valid when any prior render enters the internal measurement branch before `visibleCountOverride` is available. In PeoplePicker stack mode, `stackVisibleCount` resets to `undefined` for `length <= 1` at [people-picker.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/people-picker.tsx:338), then a later length 6 render can briefly pass `visibleCountOverride={undefined}` at [people-picker.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/people-picker.tsx:426). That lets Combobox enter the internal measurement path, schedule double-rAF at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:130), then a follow-up override render writes `el.hidden` at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:78). Before `dd0f96ba`, the older rAF could still fire and overwrite the override. So: stale rAF overwrite is a real root cause; the stale rAF source is “pre-override internal measurement render”, not necessarily the length 0 render.
+The real stale-overwrite path is still valid when any prior render enters the internal measurement branch before `visibleCountOverride` is available. In PeoplePicker stack mode, `stackVisibleCount` resets to `undefined` for `length <= 1` at [people-picker.tsx](src/design-system/components/PeoplePicker/people-picker.tsx:338), then a later length 6 render can briefly pass `visibleCountOverride={undefined}` at [people-picker.tsx](src/design-system/components/PeoplePicker/people-picker.tsx:426). That lets Combobox enter the internal measurement path, schedule double-rAF at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:130), then a follow-up override render writes `el.hidden` at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:78). Before `dd0f96ba`, the older rAF could still fire and overwrite the override. So: stale rAF overwrite is a real root cause; the stale rAF source is “pre-override internal measurement render”, not necessarily the length 0 render.
 
 Fix completeness:
-- `useEffect -> useLayoutEffect`: sound here. It writes DOM hidden state and readiness before paint, matching the existing “opacity 0 until ready” contract at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:227). The layout reads only occur in the internal branch, not when `visibleCountOverride` is present.
-- Two rAF IDs are enough for the current nested rAF chain: `rafId1` owns the outer frame, `rafId2` owns the inner frame at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:129). Cleanup cancels both at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:148).
-- `scheduleCalc` cancel-before-schedule is sound for observer bursts: it cancels both pending IDs before queuing a new frame at [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:130).
+- `useEffect -> useLayoutEffect`: sound here. It writes DOM hidden state and readiness before paint, matching the existing “opacity 0 until ready” contract at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:227). The layout reads only occur in the internal branch, not when `visibleCountOverride` is present.
+- Two rAF IDs are enough for the current nested rAF chain: `rafId1` owns the outer frame, `rafId2` owns the inner frame at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:129). Cleanup cancels both at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:148).
+- `scheduleCalc` cancel-before-schedule is sound for observer bursts: it cancels both pending IDs before queuing a new frame at [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:130).
 - I do not see shared-ref cross-instance leakage: refs are per hook/component instance.
-- Remaining minor timing gap: `overflowEl` still is not observed directly, while `avatar-stack-overflow.ts` explicitly documents that as an older root-cause component at [avatar-stack-overflow.ts](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/avatar-stack-overflow.ts:6). For PeoplePicker stack this is bypassed by formula override, so it is not a blocker for this bug. For generic Combobox tags, it is residual design debt, not the same race.
+- Remaining minor timing gap: `overflowEl` still is not observed directly, while `avatar-stack-overflow.ts` explicitly documents that as an older root-cause component at [avatar-stack-overflow.ts](src/design-system/components/PeoplePicker/avatar-stack-overflow.ts:6). For PeoplePicker stack this is bypassed by formula override, so it is not a blocker for this bug. For generic Combobox tags, it is residual design debt, not the same race.
 
 Edge cases:
-- `totalCount=1`: current fast path sets React state but does not explicitly unhide DOM nodes: [combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:91). If the same mounted wrappers were previously hidden, this relies on render/remount/index changes to clear state. Safer behavior would explicitly set tag 0 visible and overflow hidden, same as override branch.
+- `totalCount=1`: current fast path sets React state but does not explicitly unhide DOM nodes: [combobox.tsx](src/design-system/components/Combobox/combobox.tsx:91). If the same mounted wrappers were previously hidden, this relies on render/remount/index changes to clear state. Safer behavior would explicitly set tag 0 visible and overflow hidden, same as override branch.
 - `totalCount=0`: same pattern. It returns ready but does not explicitly hide/clear stale wrapper hidden state. Usually no item wrappers render, so practical risk is low.
 
 **Q2 DS-wide similar pattern grep + audit table**
@@ -2149,23 +2149,23 @@ The exact same-line grep returned no hits. The broader `requestAnimationFrame(` 
 
 | File | rAF capture? | Cleanup cancel? | Race/state risk verdict |
 |---|---:|---:|---|
-| [Combobox/combobox.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Combobox/combobox.tsx:129) | Yes, two IDs | Yes | Fixed for the reported stale overwrite race. |
-| [DataTable/data-table-interaction-layer.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table-interaction-layer.tsx:160) | Yes | Yes | Sound. Coalesces `setVersion`; cleanup cancels. |
-| [DataTable/data-table.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.tsx:619) | No | No | Missing piece. Scroll/resize can schedule uncancelled rAF that calls `setPos` after unmount or after `rowEl/tableEl` changed. Not the same PeoplePicker root cause, but same uncancelled rAF pattern. |
-| [DataTable/data-table.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.tsx:1070) | Yes | Yes | Sound. Initial compute sync, RO rAF canceled. |
-| [FileViewer/image-renderer.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/FileViewer/image-renderer.tsx:107) | No | No | Low/medium residual risk: image `onLoad` rAF can call `onZoomChange` after unmount or after props changed. |
-| [FileViewer/image-renderer.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/FileViewer/image-renderer.tsx:119) | Yes | Yes | Sound for ResizeObserver path. |
-| [Breadcrumb/breadcrumb.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Breadcrumb/breadcrumb.tsx:44) | Yes | Yes | Sound. Also clears timeout. |
-| [OverflowIndicator/overflow-indicator.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/OverflowIndicator/overflow-indicator.tsx:39) | No | No | DOM mutation after unmount possible, but no React state. Lower priority. |
-| [Tabs/tabs.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Tabs/tabs.tsx:268) | No | No | Event-handler scrollIntoView only. Low risk; stale index/ref possible but no state overwrite. |
-| [Chip/chip.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Chip/chip.tsx:255) | No | No | Same as Tabs. Low risk. |
-| [LinkInput/link-input.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/LinkInput/link-input.tsx:163) | No | No | Focus-only. Low risk because it derefs `inputRef.current` at callback time. |
-| [use-overflow-items.ts](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/hooks/use-overflow-items.ts:157) | N/A | N/A | Comment/example only. Runtime hooks use RO/MO without rAF. |
+| [Combobox/combobox.tsx](src/design-system/components/Combobox/combobox.tsx:129) | Yes, two IDs | Yes | Fixed for the reported stale overwrite race. |
+| [DataTable/data-table-interaction-layer.tsx](src/design-system/components/DataTable/data-table-interaction-layer.tsx:160) | Yes | Yes | Sound. Coalesces `setVersion`; cleanup cancels. |
+| [DataTable/data-table.tsx](src/design-system/components/DataTable/data-table.tsx:619) | No | No | Missing piece. Scroll/resize can schedule uncancelled rAF that calls `setPos` after unmount or after `rowEl/tableEl` changed. Not the same PeoplePicker root cause, but same uncancelled rAF pattern. |
+| [DataTable/data-table.tsx](src/design-system/components/DataTable/data-table.tsx:1070) | Yes | Yes | Sound. Initial compute sync, RO rAF canceled. |
+| [FileViewer/image-renderer.tsx](src/design-system/components/FileViewer/image-renderer.tsx:107) | No | No | Low/medium residual risk: image `onLoad` rAF can call `onZoomChange` after unmount or after props changed. |
+| [FileViewer/image-renderer.tsx](src/design-system/components/FileViewer/image-renderer.tsx:119) | Yes | Yes | Sound for ResizeObserver path. |
+| [Breadcrumb/breadcrumb.tsx](src/design-system/components/Breadcrumb/breadcrumb.tsx:44) | Yes | Yes | Sound. Also clears timeout. |
+| [OverflowIndicator/overflow-indicator.tsx](src/design-system/components/OverflowIndicator/overflow-indicator.tsx:39) | No | No | DOM mutation after unmount possible, but no React state. Lower priority. |
+| [Tabs/tabs.tsx](src/design-system/components/Tabs/tabs.tsx:268) | No | No | Event-handler scrollIntoView only. Low risk; stale index/ref possible but no state overwrite. |
+| [Chip/chip.tsx](src/design-system/components/Chip/chip.tsx:255) | No | No | Same as Tabs. Low risk. |
+| [LinkInput/link-input.tsx](src/design-system/components/LinkInput/link-input.tsx:163) | No | No | Focus-only. Low risk because it derefs `inputRef.current` at callback time. |
+| [use-overflow-items.ts](src/design-system/hooks/use-overflow-items.ts:157) | N/A | N/A | Comment/example only. Runtime hooks use RO/MO without rAF. |
 
 Special checks:
-- `MultiPersonDisplay`: no rAF; `useLayoutEffect + ResizeObserver` disconnects at [person-display.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/person-display.tsx:191). No observer leak found.
-- PeoplePicker stack measurement: no rAF; RO disconnects at [people-picker.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/PeoplePicker/people-picker.tsx:364).
-- DataTable virtualized scroll observers: the body-height RO path is sound, but row action handle scroll rAF at [data-table.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.tsx:619) is the main DS-wide similar missing cancellation.
+- `MultiPersonDisplay`: no rAF; `useLayoutEffect + ResizeObserver` disconnects at [person-display.tsx](src/design-system/components/PeoplePicker/person-display.tsx:191). No observer leak found.
+- PeoplePicker stack measurement: no rAF; RO disconnects at [people-picker.tsx](src/design-system/components/PeoplePicker/people-picker.tsx:364).
+- DataTable virtualized scroll observers: the body-height RO path is sound, but row action handle scroll rAF at [data-table.tsx](src/design-system/components/DataTable/data-table.tsx:619) is the main DS-wide similar missing cancellation.
 
 So “其他相關的問題都有被解決” is not fully true DS-wide. The reported Combobox/PeoplePicker race is addressed; similar uncancelled rAF patterns remain, especially DataTable row action positioning.
 
@@ -2180,4 +2180,4 @@ Use a test-only story that exposes a tiny harness on `window`, e.g. `window.__pe
 
 DOM `dispatchEvent` can help, but it is less precise because Radix/cmdk/Popover event ordering, focus guards, and portal hit testing become part of the test. It verifies the user path, but it is noisy for root-cause isolation.
 
-The existing probe script already aims at the right comparison: it measures visible avatar count and chip text for “逐個 click” vs “取消全選→再全選” in [peoplepicker-twopath-race-probe.mjs](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/scripts/peoplepicker-twopath-race-probe.mjs:32). I would keep that as an end-to-end regression, but add the controlled story/window setter as the deterministic root-cause test.
+The existing probe script already aims at the right comparison: it measures visible avatar count and chip text for “逐個 click” vs “取消全選→再全選” in [peoplepicker-twopath-race-probe.mjs](scripts/peoplepicker-twopath-race-probe.mjs:32). I would keep that as an end-to-end regression, but add the controlled story/window setter as the deterministic root-cause test.

@@ -105,7 +105,7 @@
 
 ### 環境
 
-- Working dir: `/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project`
+- Working dir: `.`
 - 跑 `exec -s read-only`,read-only,**不 commit / Edit file**
 - Claude 已自跑 tsc + vite + storybook build + audit-content-quality + visual-probe 全綠 baseline
 - 你 verdict 出來後 Claude 走 Step 4-5 比稿 + 整合 final + ship non-SSOT autonomous + 中文 propose SSOT-affecting 給 user

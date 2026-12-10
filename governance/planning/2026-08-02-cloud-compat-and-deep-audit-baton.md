@@ -238,7 +238,7 @@ Deep Audit 的 64/66 則是「結構上補不了」,不是沒做完(見 §4)。
 - 「寫死 PATH 找不到 node」→ 錯,node 在 `/usr/local/bin/node`,在該 PATH 內。
 - 「hook 本身壞掉」→ 錯,照 hook 原樣受限環境跑 SessionStart:exit 0、正常 JSON。
 - 「缺 node_modules 會 crash」→ 部分錯:多數路徑 fail-open;真正 crash 的是 RC-2 的入口。
-- 「settings.json 綁死本機」→ 錯,全檔無 `/Users/chenqiren`。
+- 「settings.json 綁死本機」→ 錯,全檔無 `/Users/<帳號>`。
 - 「corpus 封印在雲端必然失敗」→ 錯,封印預設關閉,且從不驗 repo 內目錄 mode。
 - 「生成視圖漂移」→ 錯,`.claude/hooks` 與 `ds-canonical/hooks` byte-identical 且 mode 一致。
 - 「Codex 弄壞 cloud 環境」→ 錯,回歸窗口在 `e21f5395`/`69604635`(07-27/28),早於 Codex 那批工作。

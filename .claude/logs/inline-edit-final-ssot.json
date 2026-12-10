@@ -3,7 +3,7 @@
     "date": "2026-07-15",
     "scope": "唯讀深度研究(禁改 code)。3 個 SSOT 架構問題:display 高度雙邏輯 / InlineEdit-in-Field auto-sm 最乾淨解 / cell disabled vs InlineEdit 無 disabled。目標:InlineEdit 乾淨當 field control 進 <Field> 且自動 sm、不破 Field。",
     "method": "逐行 code/spec 查證,每 claim 帶 file:line;承接 inline-edit-ssot-deep.json + inline-edit-geometry-ssot.json,並對其 Q2/Option-b 結論做對抗性再驗(發現既有 static-property convention 改變脆弱度判斷)。",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project",
+    "repoRoot": ".",
     "canonical_usage_survey": {
       "mode_display_consumers": "grep 全 repo(packages/ + apps/):production 消費點只有三類 host = (1) DataTable cell-registry.tsx(mode={displayOrDisabled(isDisabled)},9 型 cell)(2) Field stories 的 <Field mode=\"display\">(field.stories.tsx:103-108)(3) InlineEdit renderRead 內 <Select mode=\"display\" display=\"tag\">(inline-edit.stories.tsx:152/221)。其餘全是各元件 *.stories.tsx demo。**apps/ 零 mode=\"display\" / 零 InlineEdit / 零裸 <Field>**(grep apps --include=*.tsx = empty)。",
       "standalone_no_container": "**無任何 production 消費點把 display 控件放在『完全無容器』下依賴其自帶高度**。所有 display 都活在 host 容器(cell row / Field control-area / InlineEdit read wrapper / story demo div)裡。故 Input 自帶 h-field vs Select tag 裸 的高度差,在真實 canonical 用法中被容器抹平、consumer 感知不到。"

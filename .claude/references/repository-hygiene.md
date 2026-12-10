@@ -75,6 +75,10 @@ README:第二層有一半是生成視圖 / provider 目錄,放不了手寫 READM
 - R9:一個資料夾直接放的非生成檔超過 200 個就紅,除非它的 charter 帶 `review` 到期日(分子資料夾排定中;
   現行只有 `scripts/`,0.1.0-beta.162 分子資料夾)。200 的依據:今天除 `scripts/`(749)外最大的是
   145 張視覺基線,留成長空間又遠低於 `scripts/`。
+- R10(BL-412):追蹤 / 未忽略的文字檔不准有本機家目錄絕對路徑(`/Users/<帳號>/`、`/home/<帳號>/`、
+  `C:\Users\<帳號>\`;公開 repo,路徑帶帳號名與雲端硬碟資料夾名)—— 換 repo 相對路徑或 `<佔位>`。佔位帳號名
+  登記在政策檔 `developerHomePaths.placeholderUsers`;共用檔要等合回點套草稿才清的,登記 `pendingRemovals`
+  (附到期日;到期、或檔裡已沒有字面都紅)。字面與 `check-provider-neutral-ssot-residue.mjs` 同一個(配對測試逐字比)。
 - 引用索引只讀 4 MiB 以下的文字檔(更大的是資料或產物,不當引用來源)。
 - 到期前 30 天起在 release:status 列為快到期(只印、不紅;同 exemption-expiry 的提醒窗)。
 - 數量(未分類 / 孤兒 / 混住 / 擠成一層 / 重複 / 工作樹未追蹤 / 到期)印在 `npm run release:status` 防線健康,

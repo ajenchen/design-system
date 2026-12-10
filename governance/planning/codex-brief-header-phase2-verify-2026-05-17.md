@@ -67,7 +67,7 @@
 
 ## 環境
 
-- Working dir: `/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project`
+- Working dir: `.`
 - 跑 `exec -s read-only`,read-only,**不 commit / Edit file**
 - 我已自跑 `npx tsc -b` ✅ / `audit-content-quality --check` ✅ / `extract-canonical-rules` ✅
 - 我正在跑 `npm run build-storybook`(visual baseline gate per Q4 decision B);你也可獨立 verify

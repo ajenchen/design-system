@@ -27,6 +27,14 @@
 //   被引用的判定只讀「正本或未保護」的檔(non-authority-exclusion 的證據紀錄 / 封存、分類檔自己與 ledgers 列的待辦帳不算引用);
 //   import 解析相對路徑與 tsconfig*.json 的 paths 別名(讀設定,不寫死)。
 //   數量印在 `npm run release:status` 防線健康(scripts/lib/defense-health.mjs formatRepositoryIaLines)。
+//
+// 本機家目錄絕對路徑(R10,BL-412,0.1.0-beta.162;profile 有 developerHomePaths 時 = authority):
+//   保證: 每個追蹤 / 未忽略的文字檔(含 NUL 的當二進位略過)沒有「/Users/<帳號>/」「/home/<帳號>/」「C:\Users\<帳號>\」這類本機家目錄字面
+//         (公開 repo:路徑裡有帳號名與雲端硬碟資料夾名 / 信箱);帳號名是政策檔 placeholderUsers 登記的佔位名(x / alice / example …)才放行;
+//         <…> / $HOME / ${HOME} / %USERPROFILE% 這類可攜寫法本來就不算。pendingRemovals 登記「等合回點套草稿才會清掉」的檔:
+//         到期或那個檔已經沒有家目錄字面(登記不再成立)都紅 —— 留下的每一筆都有讀者
+//   紅: 任一檔:行指名(帳號名只印第一個字,不在 CI 日誌重印一次);配對測試寫一個含非佔位帳號家目錄的檔 → 閘非 0 並指名 R10
+//   綠: 現況 0 筆;判定是純函式 developerHomePathViolations(判定表在 scripts/test-repository-hygiene-invariant.mjs)
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -39,6 +47,56 @@ const POLICY_PATH = resolve(SCRIPT_DIR, '../packages/design-system/ds-canonical/
 const CLASSIFICATION_RELATIVE_PATH = 'infra/governance/protected-root-classification.json'
 /** 「快到期」的提醒窗(只印、不紅)。@value-source: packages/design-system/ds-canonical/references/repository-hygiene.md:79 「到期前 30 天起在 release:status 列為快到期」 */
 const IA_DUE_SOON_DAYS = 30
+
+// 與 scripts/check-provider-neutral-ssot-residue.mjs 的 LITERAL_POSIX_USER_HOME / LITERAL_WINDOWS_USER_HOME 同一個字面,只多一個捕獲組(帳號名);
+// 那一支管出貨的正本指令面(連佔位名都不准),這裡管全 repo(佔位名照政策檔放行)。兩邊一致由配對測試逐字比對。
+export const POSIX_USER_HOME = /(?:^|[\s`"'(:=]|file:\/\/)\/(?:Users|home|mnt\/[A-Za-z]\/Users)\/(?!<|\$|\{|\\)([A-Za-z0-9._-]+)(?:\/|[\s`"'),:;]|$)/i
+export const WINDOWS_USER_HOME = /(?:^|[\s`"'(:=]|file:\/\/\/?)[A-Za-z]:(?:\\|\/)Users(?:\\|\/)(?!<|%|\$|\{|\\)([^\\/\s`"'):,;]+)(?:\\|\/|[\s`"'),:;]|$)/i
+
+/**
+ * R10 判定(純函式)。files = [{ rel, text }](只給文字檔);config = 政策檔 profile.developerHomePaths。
+ * ledger = false(夾具 repo 借本 repo 的政策,同 duplicateExemptGroups 只在 iaRules 時判):pendingRemovals 不放行也不判是否成立。
+ * @returns {{ violations: {rule:string,path:string,message:string}[], hits: number, pending: number }}
+ */
+export function developerHomePathViolations({ files, config, now = new Date(), ledger = true }) {
+  if (!config || typeof config.reason !== 'string' || !config.reason.trim()
+    || !Array.isArray(config.placeholderUsers) || config.placeholderUsers.some((u) => typeof u !== 'string' || !u.trim())
+    || !Array.isArray(config.pendingRemovals)) throw new Error('malformed developerHomePaths policy(reason / placeholderUsers / pendingRemovals)')
+  const placeholders = new Set(config.placeholderUsers.map((u) => u.toLowerCase()))
+  const pending = new Map()
+  const violations = []
+  for (const entry of config.pendingRemovals) {
+    const at = Date.parse(`${entry?.expiresOn}T00:00:00Z`)
+    if (typeof entry?.path !== 'string' || typeof entry.reason !== 'string' || !entry.reason.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(entry.expiresOn ?? '') || !Number.isFinite(at)) {
+      throw new Error('malformed developerHomePaths.pendingRemovals entry(path / reason / expiresOn YYYY-MM-DD)')
+    }
+    if (ledger) pending.set(entry.path, { ...entry, at, hits: 0 })
+  }
+  const scan = (line) => {
+    const names = []
+    for (const re of [POSIX_USER_HOME, WINDOWS_USER_HOME]) {
+      for (const m of line.matchAll(new RegExp(re.source, 'gi'))) if (!placeholders.has(m[1].toLowerCase())) names.push(m[1])
+    }
+    return names
+  }
+  let hits = 0
+  for (const { rel, text } of files) {
+    if (!/\/(?:Users|home)\/|[A-Za-z]:[\\/]Users[\\/]/i.test(text)) continue
+    text.split('\n').forEach((line, index) => {
+      for (const name of scan(line)) {
+        hits += 1
+        const declared = pending.get(rel)
+        if (declared) { declared.hits += 1; continue }
+        violations.push({ rule: 'R10', path: `${rel}:${index + 1}`, message: `literal developer home path(帳號「${name[0]}…」)—— 換成 repo 相對路徑或 <佔位>;佔位帳號名登記在 repository-hygiene-policy.json developerHomePaths.placeholderUsers` })
+      }
+    })
+  }
+  for (const [path, entry] of pending) {
+    if (entry.hits === 0) violations.push({ rule: 'R10', path, message: `pendingRemovals 登記已不成立(這個檔已沒有家目錄字面)—— 把這一筆從 developerHomePaths.pendingRemovals 拿掉(${entry.reason})` })
+    else if (entry.at <= now.getTime()) violations.push({ rule: 'R10', path, message: `pendingRemovals 到期 ${entry.expiresOn}:還有 ${entry.hits} 處家目錄字面(${entry.reason})` })
+  }
+  return { violations, hits, pending: pending.size }
+}
 
 function indexHoldsDeclaredSymlink(root, path, declaredTarget) {
   try {
@@ -695,6 +753,23 @@ export function auditRepositoryHygiene({ root, profileName, policy, informationA
     if (!declaredKeys.has(normalizedPathSet(entry.paths))) violations.push({ rule: 'R4', path: entry.paths.join(' | '), message: 'declared duplicate group is no longer an exact duplicate group(從 duplicateExemptGroups 拿掉)' })
   }
 
+  // R10(BL-412):本機家目錄絕對路徑。只在 profile 有 developerHomePaths 時跑(authority)
+  let developerHomePaths = null
+  if (profile.developerHomePaths) {
+    const files = []
+    for (const rel of present) {
+      if (symlinks.has(rel)) continue
+      const full = join(root, rel)
+      if (!statSync(full).isFile()) continue
+      const buffer = readFileSync(full)
+      if (buffer.subarray(0, 8000).includes(0)) continue
+      files.push({ rel, text: buffer.toString('utf8') })
+    }
+    const result = developerHomePathViolations({ files, config: profile.developerHomePaths, now, ledger: iaRules })
+    violations.push(...result.violations)
+    developerHomePaths = { scanned: files.length, hits: result.hits, pendingRemovals: result.pending }
+  }
+
   let informationArchitectureSummary = null
   if (iaRules) {
     const untracked = gitUntracked(root)
@@ -714,6 +789,7 @@ export function auditRepositoryHygiene({ root, profileName, policy, informationA
     futureReservedPrefixes: futureReservedPrefixes.length,
     duplicateGroups,
     exemptDuplicateGroups,
+    developerHomePaths,
     informationArchitecture: informationArchitectureSummary,
     violations,
   })
@@ -760,6 +836,8 @@ async function main() {
       console.error(`❌ repository-hygiene-invariant FAIL(${result.violations.length};profile=${result.profile}):`)
       for (const violation of result.violations) console.error(`   - ${violation.rule} ${violation.path}: ${violation.message}`)
     }
+    // R10 掃了幾個檔要印出來:0 筆違規只有在「真的掃過」時才算數(M37:沒看到 ≠ 沒發生)
+    if (result.developerHomePaths) console.log(`   本機家目錄路徑(R10):掃 ${result.developerHomePaths.scanned} 個文字檔,等合回點清的 ${result.developerHomePaths.hits} 處(pendingRemovals ${result.developerHomePaths.pendingRemovals} 筆)`)
     if (args.profile === 'authority') console.log(`   ${formatIaSummary(result.informationArchitecture)}`)
     const lists = result.informationArchitecture?.lists
     if (args.list && lists) {
