@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { MAX_ATTEMPTS, controlTimeoutMs, extensionRoundPlan, attemptFits, deadlineMsFromEnv, controlRunOutcome, EXTENSION_COOLDOWN_MS } from "./lib/scroll-perception-budget.mjs";
+import { MAX_ATTEMPTS, controlTimeoutMs, extensionRoundPlan, attemptFits, deadlineMsFromEnv, controlRunOutcome, EXTENSION_COOLDOWN_MS, CONTROL_PEAK_PX_S, CONTROL_DPR, STALL_FRACTION, stallToleranceMs, OBSERVED_RUNNER_STALL_JUMPS_AT_3000 } from "./lib/scroll-perception-budget.mjs";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   analyzeContent,
   assessContentCoverage,
+  captureGapLimitMs,
   slowMachineVerdict,
 } from "./lib/data-table-content-metrics.mjs";
 
@@ -257,6 +258,59 @@ assert.equal(
   assert.equal(controlRunOutcome({ mode: "ink", status: 0, attempts: run146665980116 }), "detector-failed", "藏墨跡在慢機器判準下照樣紅(留白),exit 0 就是偵測器失效");
   assert.equal(controlRunOutcome({ mode: "on", status: 0, attempts: [] }), "detector-failed", "沒有嘗試紀錄 → 不得當成慢機器");
 }
+// BL-345(0.1.0-beta.162):對照組的擷取門檻與捲動速度。
+// (1) 送幀缺口門檻依量到的 dpr(lib captureGapLimitMs):dpr2 = 130,與 dpr2 閘同一個數;值只住 lib,ci.yml 不再另設環境變數。
+{
+  assert.equal(captureGapLimitMs(1, {}), 100);
+  assert.equal(captureGapLimitMs(2, {}), 130, "dpr2 的擷取門檻 = dpr2 閘的 130(對照組跑 dpr2,不得比它要證明的閘還嚴)");
+  assert.equal(captureGapLimitMs(undefined, {}), 100, "量不到 dpr → 最嚴的 100");
+  assert.equal(captureGapLimitMs(2, { DT_PERCEPTION_GAP_MS: "90" }), 90, "環境變數仍可覆寫(本機實驗)");
+  // 同一串擷取:最長缺口 120ms(450 → 570)/ 150ms(450 → 600)。120 在 dpr2 有效、dpr1 無效、量不到 dpr 無效;150 兩種 dpr 都無效
+  const without = (drop, add = []) => [...completeSamples.filter((x) => !drop.includes(x.timestampMs)), ...add];
+  const gap120 = without([500, 550], [{ timestampMs: 570, scrollY: 570 }]);
+  const gap150 = without([500, 550]);
+  assert.equal(assessContentCoverage(gap120, { ...coverageInput, dpr: 2 }).valid, true, "dpr2:最長缺口 120ms ≤ 130 → 擷取有效");
+  assert.equal(assessContentCoverage(gap120, { ...coverageInput, dpr: 1 }).valid, false, "dpr1:同一串 120ms > 100 → 無效");
+  assert.equal(assessContentCoverage(gap120, coverageInput).valid, false, "沒給 dpr → 100 → 無效");
+  assert.equal(assessContentCoverage(gap150, { ...coverageInput, dpr: 2 }).valid, false, "dpr2 也不是無限寬:150ms > 130 → 無效");
+  // 呼叫端真的把量到的 dpr(setup.dpr)交給門檻:同一份沒有擷取的輸入,dpr2 的理由寫 130、沒有 dpr 寫 100(M37:那個值是誰算的一起測)
+  assert.ok(analyzeContent([{ ts: 0, rows: [] }], { ...setup, dpr: 2 }, 1000).captureCoverage.reasons.includes("active PNG gap exceeds 130 ms"), "analyzeContent 要把 setup.dpr 交給 captureGapLimitMs");
+  assert.ok(analyzeContent([{ ts: 0, rows: [] }], setup, 1000).captureCoverage.reasons.includes("active PNG gap exceeds 100 ms"));
+  const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  assert.ok(!/^\s*DT_PERCEPTION_GAP_MS:/m.test(ci), "ci.yml 不得再設 DT_PERCEPTION_GAP_MS:dpr2 的 130 只住 lib captureGapLimitMs,兩處各寫一份會漂移(對照組就是這樣拿到 100 的)");
+}
+// (2) 捲動速度:停頓容忍度 = 視窗高 × STALL_FRACTION / 速度(lib stallToleranceMs)。視窗高 467px 取自 CI 那幾輪 summary 的 setup.rect.height。
+// 對照組的速度下,CI 量到的最大停頓(八次整窗跳轉換算)要留 1.5 倍餘裕;3000px/s 時連最大停頓本身都容不下(兩面:把 CONTROL_PEAK_PX_S 改回 3000 這格紅)。
+{
+  const viewportHeightPx = 467;
+  const worstStallMs = Math.max(...OBSERVED_RUNNER_STALL_JUMPS_AT_3000) / 3000 * 1000;
+  assert.ok(stallToleranceMs({ peakPxS: 3000, viewportHeightPx }) < worstStallMs, "對照組:3000px/s 容不下 runner 量到的停頓(重現 pkg/b162 那三輪)");
+  assert.ok(
+    stallToleranceMs({ peakPxS: CONTROL_PEAK_PX_S, viewportHeightPx }) >= 1.5 * worstStallMs,
+    `對照組速度 ${CONTROL_PEAK_PX_S}px/s 的停頓容忍度 ${Math.round(stallToleranceMs({ peakPxS: CONTROL_PEAK_PX_S, viewportHeightPx }))}ms 不到 runner 最大停頓 ${Math.round(worstStallMs)}ms 的 1.5 倍`
+  );
+}
+// (3) 重播 CI 那三輪對照組(--sabotage=on)每一次的形狀(attempts.json:最長送幀缺口、單一 scroll 事件最大跳距;都在 3000px/s dpr2):
+// 舊條件(3000px/s、門檻 100)五次全部作廢 = 重現當時的紅;新條件(CONTROL_PEAK_PX_S、captureGapLimitMs(CONTROL_DPR))每一輪都有一次有效、
+// 沒停頓的擷取 —— 那一次就照一般判準量(弄壞的 160ms 殼在一般判準下必紅)。跳距換到別的速度照「跳距 = 速度 × 間隔」等比例換算。
+// 146665980116 只讀過作廢原因(ci-impl 報告):缺口那兩次沒停頓(跳距 < 350,記成 null)、跳轉那三次的缺口沒讀(記成 null = 當作缺口無效,保守)。
+{
+  const runs = {
+    "0.1.0-beta.161 check run 146665980116": [[106, null], [null, 354], [164, null], [null, 391], [null, 356]],
+    "pkg/b162 run 48532880287(311c70e8)": [[115, 278], [110, 280], [174, 366], [108, 252], [144, 365]],
+    "pkg/b162 run 48554004740(b20d5032)": [[105, 303], [145, 378], [130, 367], [128, 385], [104, 282]],
+  };
+  const replay = (shape, { peakPxS, gapLimitMs, viewportHeightPx = 467 }) =>
+    shape.some(([gap, jumpAt3000]) => gap != null && gap <= gapLimitMs && (jumpAt3000 ?? 0) * (peakPxS / 3000) < STALL_FRACTION * viewportHeightPx);
+  for (const [name, shape] of Object.entries(runs)) {
+    assert.equal(replay(shape, { peakPxS: 3000, gapLimitMs: 100 }), false, `重播 ${name}:舊條件應該五次全作廢(重現當時的紅)`);
+    assert.equal(
+      replay(shape, { peakPxS: CONTROL_PEAK_PX_S, gapLimitMs: captureGapLimitMs(CONTROL_DPR, {}) }),
+      true,
+      `重播 ${name}:對照組條件(${CONTROL_PEAK_PX_S}px/s、dpr${CONTROL_DPR} 門檻 ${captureGapLimitMs(CONTROL_DPR, {})}ms)下沒有一次有效又沒停頓的擷取 —— 對照組仍會量不到`
+    );
+  }
+}
 if (process.argv.includes("--unit-only")) {
   console.log(
     "PASS: content/shell/missing/unresolved/full-row ink/partial padding/PNG coverage controls"
@@ -290,11 +344,11 @@ if (process.argv.includes("--unit-only")) {
           process.env.DT_STATIC ?? "storybook-static"
         )}`,
         `--out=${caseOut}`,
-        // 3000 而不是 4500(2026-09-10,0913057c 讀回):對照組的目的是證明「藏墨跡」與「延遲內容」兩個偵測器會紅,
-        // 不是測速度。4500 在共享 runner 上一次 100–200ms 的主執行緒停頓 = 一個 scroll 事件跳 467px = 整個視窗,
-        // 那是任何版本(含 R17)都會先出殼的「整窗跳轉」,對照組會因此誤紅;3000 要 ≥ 155ms 的停頓才會碰到。
-        "--peak=3000",
-        "--dpr=2",
+        // 速度與 dpr 只住 lib/scroll-perception-budget.mjs(CONTROL_PEAK_PX_S / CONTROL_DPR;理由與 CI 數字在那裡)。
+        // 沿革:4500 → 3000(2026-09-10,0913057c:4500 一次 100–200ms 的停頓就整窗跳轉)→ 1500(BL-345,0.1.0-beta.162:
+        // 停頓判準是 3/4 視窗、3000 只容忍 ≈ 117ms 的停頓,runner 上量到 118–130ms,停頓的那幾次作廢、最後一次停頓就走慢機器判準量不到)。
+        `--peak=${CONTROL_PEAK_PX_S}`,
+        `--dpr=${CONTROL_DPR}`,
         `--sabotage=${mode}`,
         "--assert=on",
       ],
@@ -364,11 +418,17 @@ if (process.argv.includes("--unit-only")) {
       0,
       "A runtime crash is not a successful control"
     );
-    assert.equal(
-      data.captureCoverageValid,
-      true,
-      "A failed capture is not a successful control"
-    );
+    // 擷取無效 = 這一跑量不到(儀器),不是偵測器失效、也不是對照組成功(A failed capture is not a successful control)。
+    // 以 INSTRUMENT-FAIL 紅(M37:看不到不得放行,也不得指控被測物;ci-instrument-rerun 據此自動重跑一次),並逐次列出作廢原因。
+    if (data.captureCoverageValid !== true) {
+      const shape = attemptsOf()
+        .map((a) => `第 ${a.attempt} 次 ${a.stalled ? `整窗跳轉 ${a.maxScrollEventJumpPx}px` : a.captureCoverageValid === false ? `送幀缺口 ${Math.round(a.maxActiveGapMs ?? NaN)}ms` : "有效"}`)
+        .join(" / ");
+      assert.fail(
+        `INSTRUMENT-FAIL:對照組(--sabotage=${mode})最後一次擷取無效(${(data.captureCoverage?.reasons ?? []).join("; ") || "沒有原因"})—— ` +
+          `A failed capture is not a successful control。量不到,不是偵測器失效;各次:${shape || "沒有 attempts.json"}。日誌在 ${join(out, `runtime-${mode}.log`)}`
+      );
+    }
     if (mode === "on")
       assert.ok(
         data.pixelShellFrames >= 3 && data.pixelLatencyMs.max >= 50,
