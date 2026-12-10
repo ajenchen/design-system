@@ -128,8 +128,10 @@ jobs:
           # 2026-11-26 起 axe 全掃也在 PR(verify-browser-a11y),它遇到清單不同只會拒絕判定(閘的前提,不是另一條規則);
           # 「清單要跟著 story 重生」這條規則仍只由這一支守,而且一秒就紅,不用等全掃十多分鐘。
           npm run test:a11y-corpus
-          # 2026-12-11(BL-417):對外 Storybook 裡的 axe-core(MPL-2.0)要附原始碼位置與第三方聲明檔(共用 preset 的 third-party-notices 外掛產生)。
-          # 有 axe 檔就必須有 THIRD_PARTY_NOTICES.txt、版本與 axe 原檔頭一致、axe 檔第一行帶原始碼位置;拿掉外掛必紅。純靜態約 1 秒。
+          # 2026-12-11(BL-417):對外 Storybook 打包的每個第三方套件都要在 THIRD_PARTY_NOTICES.txt 有一節(版本、授權、版權、授權檔與 NOTICE 全文;
+          # 共用 preset 的 third-party-notices 外掛產生,規則見 ds-canonical/references/third-party-licenses.md)。閘讀上一行建置留下的模組清單
+          # (node_modules/.cache/qijenchen-third-party-notices/),自己認套件、讀已安裝的授權檔逐一對;axe-core(MPL-2.0)另驗檔頭第一行的原始碼位置。
+          # 拿掉外掛或漏一個套件必紅。純靜態約 1 秒。
           npm run test:storybook-third-party-notices
           # 2026-09-29(OE18 盤點):隨 npm 出貨的 llms.txt / llms-full.txt 檔頭自稱「CI --check 守」,但從沒接進任何 workflow,
           # 提交的檔停在 beta.132 過期 14 版沒人知道。build-storybook 鏈尾已重生,這裡驗 git 樹沒有漂移 + 對照組會紅。
