@@ -565,6 +565,44 @@ SM=$(make_fixture packages/design-system/src/components/SelectMenu/select-menu-f
 run "$DISPATCHER" "$(edit_payload "$SM" 'React.useCallback(() => {' 'const handleSelectAll = React.useCallback(() => {')"
 expect_clean "S-9. 檔案已呼叫 applySelectAll → 改 handler 宣告那行放行"
 
+# 2026-12-11(BL-318 P7):判定 (2) 再看 handler 寫的 state。錨例 = menu-item.stories.tsx 勾選選單頁尾的全選鈕
+# (選取狀態是 Record<key, boolean>,沒有順序)。兩面對照:同一段只換 state 型別 / 多一個 callback。
+MI=packages/design-system/src/components/Menu/menu-item-fixture.stories.tsx
+run_write "$MI" 'function NotifyMenu() {
+  const [selected, setSelected] = useState<Record<string, boolean>>({ email: true })
+  const toggleAll = () => {
+    const next = !allOn
+    setSelected(Object.fromEntries(allKeys.map((k) => [k, next])))
+  }
+  return <Button variant="tertiary" size="sm" onClick={toggleAll}>{allOn ? "取消全選" : "全選"}</Button>
+}'
+expect_clean "S-10a. 全選鈕只寫 Record<key, boolean> state → 放行(錨例 P7)"
+run_write "$MI" 'function NotifyMenu() {
+  const [selected, setSelected] = useState<string[]>([])
+  const toggleAll = () => {
+    const next = !allOn
+    setSelected(allOn ? [] : allKeys)
+  }
+  return <Button variant="tertiary" size="sm" onClick={toggleAll}>{allOn ? "取消全選" : "全選"}</Button>
+}'
+expect_block "S-10b. 同一段改成寫值陣列 state → 擋" "Select All ordering SSOT drift" "7:"
+run_write "$MI" 'function NotifyMenu({ onValueChange }) {
+  const [selected, setSelected] = useState<Record<string, boolean>>({})
+  const toggleAll = () => {
+    setSelected({})
+    onValueChange?.(allKeys)
+  }
+  return <Button variant="tertiary" size="sm" onClick={toggleAll}>全選</Button>
+}'
+expect_block "S-10c. Record state 但同時把值交給 on…( callback → 擋" "Select All ordering SSOT drift"
+run_write "$MI" 'function Flags() {
+  const [allOn, setAllOn] = useState(false)
+  return <Button onClick={() => setAllOn(true)}>全選</Button>
+}'
+expect_clean "S-10d. 行內 handler 只寫布林 state → 放行"
+run_write "$MI" '<Button onClick={pickEverything}>全選</Button>'
+expect_block "S-10e. handler 定義對不到 → 照擋(保守)" "Select All ordering SSOT drift"
+
 # ─────────────────────────────────────────────────────────────────────────────
 echo "--- I: 真 helper 的量具壞掉 → 70 ---"
 LIBLESS="$TMP_ROOT/libless"

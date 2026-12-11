@@ -97,25 +97,59 @@ export function runHookOnDoc({ root, cwd, absolutePath, written, outputMode, wor
   }
 }
 
-/** PR 加進去的行(git diff -U0 的 + 行);新檔 = 整份。 */
-function addedText(root, base, path) {
-  const diff = spawnSync('git', ['diff', '-U0', '--no-color', base, 'HEAD', '--', path], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+/**
+ * PR 加進去的行(git diff -U0 的 + 行);新檔 = 整份。
+ * 搬檔(R)時把舊路徑一起交給 git diff(-M):純搬家沒有 + 行,搬家同時加的行才算這次寫入(BL-318 第 9 種)。
+ */
+function addedText(root, base, path, oldPath = null) {
+  const pathspec = oldPath ? [oldPath, path] : [path]
+  const diff = spawnSync('git', ['diff', '-U0', '--no-color', '-M', base, 'HEAD', '--', ...pathspec], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   if (diff.status !== 0) instrument(`git diff ${path} 失敗:${diff.stderr}`)
   return diff.stdout.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++')).map((line) => line.slice(1)).join('\n')
+}
+
+/**
+ * 這個 PR 新增 / 改動 / 搬進來的候選文件與各自這次寫入的內容。
+ * 2026-12-11(BL-318 第 9 種):原本只取 --diff-filter=AM,「搬檔同時加提案」在 git 眼裡是 R(改名),整份文件不在名單裡 → 0 筆。
+ * 改取 --name-status --diff-filter=AMR(-M 偵測搬家);R 列是「狀態 / 舊路徑 / 新路徑」三段,以新路徑判是不是候選。
+ */
+export function changedDocs(root, baseSha) {
+  const names = spawnSync('git', ['diff', '--name-status', '-M', '--diff-filter=AMR', '-z', baseSha, 'HEAD'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  if (names.status !== 0) instrument(`git diff --name-status 失敗:${names.stderr}`)
+  const fields = names.stdout.split('\0')
+  const entries = []
+  for (let index = 0; index < fields.length;) {
+    const status = fields[index]
+    if (!status) { index += 1; continue }
+    if (status.startsWith('R')) {
+      const [oldPath, path] = [fields[index + 1], fields[index + 2]]
+      if (!oldPath || !path) instrument(`git diff --name-status 的改名列不完整:${JSON.stringify(fields.slice(index, index + 3))}`)
+      entries.push({ path, oldPath })
+      index += 3
+    } else if (status === 'A' || status === 'M') {
+      if (!fields[index + 1]) instrument(`git diff --name-status 的 ${status} 列沒有路徑`)
+      entries.push({ path: fields[index + 1], oldPath: null })
+      index += 2
+    } else {
+      instrument(`git diff --name-status 出現沒預期的狀態 ${status}`)
+    }
+  }
+  return entries
+    .filter((entry) => isCandidate(entry.path))
+    .sort((a, b) => a.path.localeCompare(b.path))
+    .map((entry) => ({ ...entry, written: addedText(root, baseSha, entry.path, entry.oldPath) }))
 }
 
 function check(root, base) {
   const verified = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${base}^{commit}`], { cwd: root, encoding: 'utf8' })
   if (verified.status !== 0) instrument(`--base 的 ${base} 不是這個 repo 裡的 commit(CI 簽出要 fetch-depth: 0)—— 讀不到 PR 改了什麼,不讀成「沒有文件」`)
   const baseSha = verified.stdout.trim()
-  const names = spawnSync('git', ['diff', '--name-only', '--diff-filter=AM', '-z', baseSha, 'HEAD'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-  if (names.status !== 0) instrument(`git diff --name-only 失敗:${names.stderr}`)
-  const docs = names.stdout.split('\0').filter((path) => path && isCandidate(path)).sort()
+  const changed = changedDocs(root, baseSha)
+  const docs = changed.map((entry) => entry.path)
   const outputMode = stopOutputMode(root)
   const flagged = []
   const integrity = []
-  for (const path of docs) {
-    const written = addedText(root, baseSha, path)
+  for (const { path, written } of changed) {
     if (!written.trim()) continue
     const workDir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'propose-discipline-ci-'))
     try {
@@ -151,6 +185,37 @@ function selftest() {
     expect(!isCandidate('governance/memory/a.md') && !isCandidate('planning.md') && !isCandidate('governance/planning/a.json'), 'S4 不在那三種目錄、或不是 md → 不看')
     const oldOnly = run('governance/planning/2026-12-07-old.md', `${proposal}(本次只補一行說明)\n`, '(本次只補一行說明)')
     expect(oldOnly.kind === 'clean', 'S5 這次寫入沒有提案字眼(提案是文件原有的)→ 放行(與 hook 只判這一輪寫入同)')
+    // S6–S8(BL-318 第 9 種):真的 git commit 走 changedDocs —— 搬檔同時加提案要讀得到那一行;純搬家沒有寫入;改名前後都不是候選不看
+    const repo = join(sandbox, 'repo')
+    mkdirSync(join(repo, 'notes'), { recursive: true })
+    const git = (...gitArgs) => {
+      const result = spawnSync('git', ['-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', '-c', 'commit.gpgsign=false', ...gitArgs], { cwd: repo, encoding: 'utf8' })
+      if (result.status !== 0) instrument(`selftest git ${gitArgs.join(' ')} 失敗:${result.stderr}`)
+      return result.stdout.trim()
+    }
+    const longBody = Array.from({ length: 30 }, (_, index) => `第 ${index + 1} 段:既有的會議紀錄內容,與這次搬家無關。`).join('\n')
+    git('init', '-q')
+    writeFileSync(join(repo, 'notes', 'meeting.md'), `${longBody}\n`)
+    writeFileSync(join(repo, 'notes', 'other.md'), `${longBody}\n`)
+    git('add', '-A'); git('commit', '-q', '-m', 'base')
+    const base = git('rev-parse', 'HEAD')
+    mkdirSync(join(repo, 'governance', 'planning'), { recursive: true })
+    git('mv', 'notes/meeting.md', 'governance/planning/meeting.md')
+    writeFileSync(join(repo, 'governance', 'planning', 'meeting.md'), `${longBody}\n${proposal}`)
+    git('mv', 'notes/other.md', 'governance/planning/other.md')
+    git('add', '-A'); git('commit', '-q', '-m', 'move')
+    const moved = changedDocs(repo, base)
+    const meeting = moved.find((entry) => entry.path === 'governance/planning/meeting.md')
+    expect(Boolean(meeting) && meeting.oldPath === 'notes/meeting.md' && meeting.written.includes('請拍板') && !meeting.written.includes('第 1 段'),
+      'S6 搬檔同時加提案(git 判成 R)→ 列進名單,這次寫入 = 只有新加的提案行')
+    if (meeting) {
+      const workDir = mkdtempSync(join(sandbox, 'work-'))
+      const verdict = runHookOnDoc({ root: ROOT, cwd: repo, absolutePath: join(repo, meeting.path), written: meeting.written, outputMode, workDir })
+      expect(verdict.kind === 'violation', 'S6b 同一份交給 hook 本體 → 判擋')
+    }
+    const other = moved.find((entry) => entry.path === 'governance/planning/other.md')
+    expect(Boolean(other) && other.written.trim() === '', 'S7 純搬家(內容不變)→ 列進名單但這次寫入是空的(不判)')
+    expect(changedDocs(repo, git('rev-parse', 'HEAD')).length === 0, 'S8 對照:base = HEAD → 0 份(查詢拿得到資料的反面)')
   } finally {
     rmSync(sandbox, { recursive: true, force: true })
   }

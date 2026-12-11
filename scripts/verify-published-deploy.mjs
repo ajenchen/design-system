@@ -33,7 +33,8 @@
 //   docs :docs 沒有同一套 render phase,改走 lib 的 waitForDocsRender(2026-09-25 起;全部閘共用的 docs 判定,取代本檔原本的
 //         私有 DOCS_SETTLED):currentRender 是這一則 docs、不在 preparing、docs 容器沒被藏起來且有內容;錯誤頁當場停。
 // 等不到 / 不健康 → 該則 L3 fail,訊息點名 story、附 Storybook 錯誤原文與 404 / 失敗請求。
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「L1 mirror workflow 最近 run 必 success + L2 published `.storybook/main.ts` === 本地 template」 sha:921321c025de
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「L1 mirror workflow 最近 run 必 success + L2 published `.storybook/main.ts` === 本地 template」 sha:ea10e885999d
+// @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
 
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'

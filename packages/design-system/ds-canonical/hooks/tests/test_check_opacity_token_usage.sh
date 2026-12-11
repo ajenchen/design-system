@@ -294,6 +294,53 @@ run_hook "/repo/packages/design-system/src/components/Foo/foo.tsx" '
 '
 expect_pass_silent "22. 語意 token var() bracket → silent"
 
+# ── BL-318 O5/O9(2026-12-11):名單裡長得像識別字的名字(rounded / shadow)在 .tsx 只算 class 的位置 ──
+# 23. 錨例 number-input.tsx:變數 const rounded = Math.round(precision) → silent
+run_hook "/repo/packages/design-system/src/components/NumberInput/number-input.tsx" '
+const rounded = Math.round(precision)
+return clamp(rounded, min, max)
+'
+expect_pass_silent "23. 變數名 rounded → silent(O5 錨例)"
+# 23b. 同一段加上真的 class → 擋(兩面對照)
+run_hook "/repo/packages/design-system/src/components/NumberInput/number-input.tsx" '
+const rounded = Math.round(precision)
+const a = <div className="rounded p-2">{rounded}</div>
+'
+expect_warn "23b. 同檔 className 字串裡的 rounded → block" "[radius ambiguous default] rounded"
+# 24. 樣板字串:${rounded} 是運算式 → silent;字面的 rounded → 擋
+run_hook "$FP71" 'const a = <div className={`p-2 ${rounded ? "x" : "y"}`} />'
+expect_pass_silent "24. 樣板字串 \${…} 裡的變數 rounded → silent"
+run_hook "$FP71" 'const a = <div className={`p-2 rounded ${tone}`} />'
+expect_warn "24b. 樣板字串字面的 rounded → block" "[radius ambiguous default] rounded"
+# 25. clsx 物件 key 是 class → 擋;shadow 當變數 → silent,當 class 字串 → 擋
+run_hook "$FP71" 'const a = <div className={cn({ rounded: isRound })} />'
+expect_warn "25. clsx 物件 key rounded → block" "[radius ambiguous default] rounded"
+run_hook "$FP71" 'const shadow = useElevation(level)
+const a = <div style={{ boxShadow: shadow }} />'
+expect_pass_silent "25b. 變數名 shadow → silent"
+run_hook "$FP71" "const a = <div className={cn('shadow', active && 'p-2')} />"
+expect_warn "25c. cn 字串裡的 shadow → block" "shadow"
+# 26. .css 照舊全文比對
+run_hook "/repo/packages/design-system/src/components/Foo/foo.css" '.foo { @apply rounded; }'
+expect_warn "26. .css 的 rounded → block(不受 .tsx 位置判定影響)" "[radius ambiguous default] rounded"
+
+# ── BL-318 O11(2026-12-11):Storybook manager 端(import manager-api)不載 DS 的 CSS / token ──
+O11_BODY='import React from "react"
+import { useChannel } from "storybook/manager-api"
+export const Panel = () => <div className="rounded text-xs">面板</div>'
+run_hook "/repo/packages/storybook-config/addons/ds-devmode/Panel.tsx" "$O11_BODY"
+expect_pass_silent "27. manager 面板(import storybook/manager-api)→ silent(O11 錨例)"
+run_hook "/repo/packages/storybook-config/addons/ds-devmode/Panel.tsx" 'import React from "react"
+export const Panel = () => <div className="rounded text-xs">面板</div>'
+expect_warn "27b. 同一段拿掉 manager-api import → block" "M23 / Dim 47 violation"
+# 27c. Edit 片段沒帶 import:讀磁碟上的原檔(真的 Panel.tsx 有 import)→ silent;真的 number-input.tsx 沒有 → block
+run_raw "$(jq -n --arg fp "$PROJECT_ROOT/packages/storybook-config/addons/ds-devmode/Panel.tsx" \
+  '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:"x", new_string:"<div className=\"rounded\" />"}}')"
+expect_pass_silent "27c. Edit manager 面板片段(磁碟原檔有 import)→ silent"
+run_raw "$(jq -n --arg fp "$PROJECT_ROOT/packages/design-system/src/components/NumberInput/number-input.tsx" \
+  '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:"x", new_string:"<div className=\"rounded\" />"}}')"
+expect_warn "27d. Edit 一般元件片段(磁碟原檔沒有 import)→ block" "[radius ambiguous default] rounded"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
