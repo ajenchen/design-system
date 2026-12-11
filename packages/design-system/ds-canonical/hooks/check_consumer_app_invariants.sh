@@ -649,7 +649,8 @@ if grep -qE '<(DS\.)?(Select|Combobox|DatePicker|PeoplePicker)\b[^>]*className="
 fi
 # C24(2026-11-27,上游判定 E21):header 內的 field-height 控件一律 size="sm"
 # (patterns/header-canonical/header-canonical.spec.md:97「永遠 size="sm"…header 內所有 field-height 控件一律 sm」;
-# Button 預設 md,沒寫 size 就違規)。範圍 = Surface/Dialog/Sheet/PopoverHeader 的 actions={…} 與 <ChromeHeader> 子樹裡的
+# Button 預設 md,沒寫 size 就違規)。範圍 = Surface/Dialog/Sheet/PopoverHeader 的 actions={…}、AppShellAside 的 actions={…} 那一段
+# (2026-12-11 BL-427 右側面板標頭開了 actions;同一個開標籤的 footer={…} 是底部區、不歸這條)與 <ChromeHeader> 子樹裡的
 # Button / Input / Select / SegmentedControl / Combobox;唯一例外「Tabs 取代整個 header 的 standalone size="lg"」不是這幾種控件。
 # 開標籤以大括號深度判結尾(actions={<Button>…</Button>} 裡的 > 不算)。
 # PERL_TAG_END = C24 / C25 共用的開標籤結尾判法(2026-11-27 規格核對必修 2:C25 原本用 [^/]> 找結尾,停在 => 的 >)。
@@ -668,6 +669,13 @@ HEADER_SIZE_HITS=$(printf '%s' "$CODE_CONTENT" | perl -MEncode -0777 -n -e "$PER
   while ($s =~ /<(?:DS\.)?(?:Surface|Dialog|Sheet|Popover)Header\b/g) {
     my $p = $-[0]; my $e = $tag_end->($s, $p); my $open = substr($s, $p, $e - $p + 1);
     push @regions, $open if $open =~ /\bactions=\{/;
+  }
+  while ($s =~ /<(?:DS\.)?AppShellAside\b/g) {
+    my $p = $-[0]; my $e = $tag_end->($s, $p); my $open = substr($s, $p, $e - $p + 1);
+    next unless $open =~ /\bactions=\{/;
+    my ($st, $d, $k) = ($+[0], 1, $+[0]);
+    for (; $k < length $open && $d > 0; $k++) { my $c = substr($open, $k, 1); if ($c eq "{") { $d++ } elsif ($c eq "}") { $d-- } }
+    push @regions, substr($open, $st, $k - $st);
   }
   while ($s =~ /<(?:DS\.)?ChromeHeader\b/g) {
     my $p = $-[0]; my $e = $tag_end->($s, $p);
