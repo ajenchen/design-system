@@ -381,14 +381,36 @@ function componentFromProblem(component, { files, items }) {
   return text.includes(component.quote) ? null : `的 quote「${component.quote}」不在 ${component.from} 那一行 —— 組成要逐字取自出處(規劃的量法句、規則句或 user 原話);行號移了就改行號`
 }
 
+/** 目標原話裡要量的那一段:原話用「」框起目標時只看框內,否則整則。 */
+function goalTarget(goalQuote) {
+  const open = goalQuote.indexOf('「')
+  const close = open >= 0 ? goalQuote.indexOf('」', open + 1) : -1
+  return close > open ? goalQuote.slice(open + 1, close) : goalQuote
+}
+
+/**
+ * goal.frame 的問題(純函式;null = 符合)。frame 是原話覆蓋的第三種除外(前兩種是標點、連接詞),只准是
+ * 目標原話開頭到第一段塊引文之前那一段(去掉尾端標點、空白與連接詞)—— 放寬成整句或任何更長的片段,
+ * 「原話每一段都要有塊接」就整條失效(0.1.0-beta.162 goalgap 規格核對第 4 段第 1 點)。
+ */
+export function goalFrameProblem(goalQuote, frame, blockQuotes) {
+  if (frame == null) return null
+  const target = goalTarget(goalQuote)
+  const starts = blockQuotes.filter((quote) => typeof quote === 'string' && quote).map((quote) => target.indexOf(quote)).filter((at) => at >= 0)
+  let head = target.slice(0, starts.length ? Math.min(...starts) : 0)
+  while (head && (/[\s\p{P}]/u.test(head.at(-1)) || GOAL_CONNECTORS.includes(head.at(-1)))) head = head.slice(0, -1)
+  if (frame === head) return null
+  return head
+    ? `goal.frame「${frame}」只准是目標原話開頭到第一段塊引文之前那一段「${head}」—— 多出來的字要由某一塊的 quotes 接`
+    : `goal.frame「${frame}」不准寫:目標原話開頭就是塊引文,沒有主幹那一段`
+}
+
 /**
  * 目標原話裡沒有被任何片段蓋到的段落(純函式;BL-421 (6))。原話用「」框起目標時只看框內(BL-313 source[0] 是 user 引自己的目標再問「理想是這樣？」);
  * 標點、空白與 GOAL_CONNECTORS 不算。回傳沒蓋到的段落(照順序)。
  */
 export function uncoveredGoalText(goalQuote, fragments) {
-  const open = goalQuote.indexOf('「')
-  const close = open >= 0 ? goalQuote.indexOf('」', open + 1) : -1
-  const target = close > open ? goalQuote.slice(open + 1, close) : goalQuote
+  const target = goalTarget(goalQuote)
   const covered = new Array(target.length).fill(false)
   for (const fragment of fragments) {
     if (typeof fragment !== 'string' || !fragment) continue
@@ -460,11 +482,14 @@ export function goalCoverageProblems({ coverage, doc, files, schema = null }) {
       for (const gapId of component.gaps || []) if (!gapById.has(gapId)) fail(errors, `${where} 指的缺口 ${gapId} 不在 gaps`)
     }
   }
-  // 原話每一段都要有塊接(BL-421 (6)):八塊的 quotes 與 goal.frame 合起來蓋滿目標原話,標點與連接詞(GOAL_CONNECTORS)除外
+  // 原話每一段都要有塊接(BL-421 (6)):八塊的 quotes 與 goal.frame 合起來蓋滿目標原話,標點與連接詞(GOAL_CONNECTORS)除外;
+  // frame 只准是開頭到第一段塊引文之前那一段(goalFrameProblem),不符就不算它蓋到的字 —— 寫寬了照樣列出沒有塊接的段落
   if (typeof goalQuote === 'string') {
-    const uncovered = uncoveredGoalText(goalQuote, [coverage.goal?.frame, ...(coverage.blocks || []).flatMap((block) => block.quotes || [])])
+    const blockQuotes = (coverage.blocks || []).flatMap((block) => block.quotes || [])
+    const frameProblem = goalFrameProblem(goalQuote, coverage.goal?.frame, blockQuotes)
+    if (frameProblem) fail(errors, `${at}: ${frameProblem}`)
+    const uncovered = uncoveredGoalText(goalQuote, [frameProblem ? null : coverage.goal?.frame, ...blockQuotes])
     if (uncovered.length) fail(errors, `${at}: 目標原話有 ${uncovered.length} 段沒有任何一塊接:「${uncovered.join('」「')}」—— 把它併進某一塊的 quotes(逐字),或開一塊;原話每一段都要有人量`)
-    if (coverage.goal?.frame && !goalQuote.includes(coverage.goal.frame)) fail(errors, `${at}: goal.frame「${coverage.goal.frame}」不是目標原話的逐字片段`)
   }
   for (const gap of coverage.gaps || []) {
     if (gapIds.has(gap.id)) fail(errors, `${at}: 缺口 ${gap.id} 重複`)
@@ -974,6 +999,20 @@ function selftest(root = ROOT) {
       expect('弄壞:拿掉「如期」那一段 → 列出沒蓋到的「如期」', only(goalDelta(uncovered), '「如期」'), true)
       speedBlock.quotes = [...speedOf(coverage).quotes]
       expect('還原:補回「如期」', goalDelta(uncovered), false)
+      // frame 只准開頭到第一段塊引文之前(goalFrameProblem):放寬成整句不得蓋掉沒有塊接的段落
+      const goalText = doc.items.find(item => item.id === coverage.goal.backlog)?.source?.[coverage.goal.source]?.quote ?? ''
+      const sentence = goalText.includes('「') ? goalText.slice(goalText.indexOf('「') + 1, goalText.indexOf('」', goalText.indexOf('「') + 1)) : goalText
+      if (!coverage.goal.frame || !sentence.startsWith(coverage.goal.frame) || sentence === coverage.goal.frame) expect('目標原話 / frame 讀不到(對照組的受測物不在)', ['缺受測物'], false)
+      else {
+        const widened = cloneCoverage(); widened.goal.frame = sentence
+        expect('弄壞:goal.frame 放寬成整句 → 紅(點名 frame)', only(goalDelta(widened), 'goal.frame'), true)
+        widened.blocks.find(block => block.id === speedId).quotes = speedBlock.quotes.filter(quote => quote !== '如期')
+        expect('弄壞:frame 整句、同時拿掉「如期」→ 仍列出「如期」', only(goalDelta(widened), '「如期」'), true)
+        const longer = cloneCoverage(); longer.goal.frame = sentence.slice(0, coverage.goal.frame.length + 1)
+        expect('弄壞:frame 多吃第一段塊引文的一個字 → 紅', only(goalDelta(longer), 'goal.frame'), true)
+        widened.goal.frame = coverage.goal.frame; widened.blocks.find(block => block.id === speedId).quotes = [...speedOf(coverage).quotes]
+        expect('還原:frame 與「如期」改回原樣', goalDelta(widened), false)
+      }
     }
     // BL-421 (2) 新待辦對到目標:合成一項編號大於 GOAL_LINK_AFTER 的 engineering(編號用組字串拼,理由同下方)
     const gapless = coverage.blocks.flatMap(block => block.components.map(component => ({ block: block.id, component }))).find(entry => !entry.component.means?.length)

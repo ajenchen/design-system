@@ -18,7 +18,7 @@
       "properties": {
         "backlog": { "$ref": "#/$defs/backlogId" },
         "source": { "type": "integer", "minimum": 0 },
-        "frame": { "type": "string", "minLength": 2, "description": "整句的主幹(例「確保做完會是一個」):八塊都掛在它下面,不是另外要量的一樣;逐字片段,只准一段。原話覆蓋時算已接" }
+        "frame": { "type": "string", "minLength": 2, "description": "整句的主幹(例「確保做完會是一個」):八塊都掛在它下面,不是另外要量的一樣;只准是目標原話開頭到第一段塊引文之前那一段(去掉尾端標點與連接詞;scripts/backlog.mjs goalFrameProblem 驗),符合才在原話覆蓋時算已接" }
       }
     },
     "reviewerModel": { "description": "每版覆蓋核對由哪個模型跑(換模型只改這一欄);合回點紀錄 goal-review 那一包讀出的模型要等於它。", "type": "string", "pattern": "^[a-z][a-z0-9.-]+$" },
