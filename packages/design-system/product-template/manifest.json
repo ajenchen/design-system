@@ -1405,12 +1405,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "b43f22039d354baabd023b5d6f1b92ce538fb4983f8323b3cae8742013c08d33",
+      "sha256": "55d33a2c6f2e3c6f122b47a96bed7e87a8977d1ffa899184dcdc0bbed078fa78",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "59e806aeb773a2dd4a49efbb0f35dd3af10dbb2b2a02a6d3b15ec3578e8456a0",
+      "sha256": "84e6bec0578ecd9978e5f39225f7158c6d09957831612a281077026edb2de751",
       "mode": "644"
     },
     {
@@ -1480,7 +1480,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "88b91561eb108197bce7faf8ca08721002812b7bf8d70b34818f137d978666c8",
+      "sha256": "fb7bfcef1983e96e33a6999fe4f125d2fdfe32a5e559d55fba2b3c41c1c0e4b6",
       "mode": "755"
     },
     {
@@ -1510,7 +1510,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "10658e1413b1755c3dae4eb71449edf5f5550b47c7deb1f49e21400845668d7c",
+      "sha256": "4ba760789d571c38439a50eec83aea071113fdbc2eb3bbfe928e38c5a123e72f",
       "mode": "755"
     },
     {
@@ -1581,6 +1581,16 @@
     {
       "path": "scripts/lib/storybook-static-snapshot.mjs",
       "sha256": "dc01361bbc81c075ea256bd7707de657364fbf06d898ab45589b27c020c49f54",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/tailwind-utility-worker.cjs",
+      "sha256": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/tailwind-utility.cjs",
+      "sha256": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
       "mode": "644"
     },
     {

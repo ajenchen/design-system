@@ -1,11 +1,11 @@
 'use strict';
 
 /**
- * tailwind-oracle 的 worker 端:在獨立執行緒裡載入「消費者建置用的同一個 Tailwind 編譯器」與 DS 主題,
+ * tailwind-utility.cjs 的 worker 端(BL-431:與它一起住 scripts/lib、隨 @qijenchen/design-system 的 ds-canonical/fork/consumer/lib 出貨):在獨立執行緒裡載入「消費者建置用的同一個 Tailwind 編譯器」與 DS 主題,
  * 回答「這個 class 寫下去,Tailwind 產不產生得出樣式」。
  *
  * 為什麼要 worker:Tailwind v4 的載入是非同步的(讀 CSS、解析 @import),ESLint 規則是同步的。
- * 主執行緒用 Atomics.wait 等這裡算完(lib/tailwind-oracle.js),跟 synckit 同一個做法,但只用 Node 內建模組。
+ * 主執行緒用 Atomics.wait 等這裡算完(tailwind-utility.cjs 的 getOracle),跟 synckit 同一個做法,但只用 Node 內建模組。
  *
  * 編譯器從哪裡來(跟消費者的建置同一份):
  *   1. 專案根(ESLint 的 cwd)解析得到的 `@tailwindcss/node`(@tailwindcss/vite、@tailwindcss/postcss 建置時用的就是它);

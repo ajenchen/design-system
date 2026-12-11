@@ -24,6 +24,7 @@ import {
   providerInventorySha256,
 } from './lib/provider-lifecycle.mjs'
 import { buildProviderHookLaunchArgv } from './lib/provider-hook-output-transport.mjs'
+import { installProductThemeToolchain } from './lib/shipped-token-files.mjs'
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'future-provider-fork-')))
 const output = join(root, 'fork')
@@ -919,6 +920,13 @@ try {
     new URL('../packages/design-system/src/tokens/utility-registry.json', import.meta.url),
     join(dsRoot, 'src/tokens/utility-registry.json'),
   )
+  // BL-431:apps/demo 有產品原始碼,governance:check 的 GOV-UNDEFINED-UTILITY-001 要產品 repo 裝得到 typescript / Tailwind 編譯器與
+  // 已裝 DS 的主題 CSS(真的產品 repo 都有;清單只住 scripts/lib/shipped-token-files.mjs)。之後的 consumer-* 由這份 cpSync 而來。
+  installProductThemeToolchain({ sourceRepoRoot: realpathSync(new URL('..', import.meta.url)), productRoot: consumer, installedDsRoot: dsRoot })
+  // 已裝 DS 的 package.json 照舊只寫名字與版號,另帶真套件的 ./styles/tokens 出口:沒有自己 Tailwind 入口的 app,
+  // GOV-UNDEFINED-UTILITY-001 用 DS 寫給消費者的兩行入口(@import "@qijenchen/design-system/styles/tokens")建主題。
+  const stylesTokensExport = JSON.parse(readFileSync(new URL('../packages/design-system/package.json', import.meta.url), 'utf8')).exports['./styles/tokens']
+  const installedDsPackageJson = (version) => JSON.stringify({ name: '@qijenchen/design-system', version, exports: { './styles/tokens': stylesTokensExport } }) + '\n'
   const bom = JSON.parse(readFileSync(join(output, 'consumer/lock.json'), 'utf8'))
   const templatePackage = JSON.parse(readFileSync(new URL('../template/ds-product-template/package.json', import.meta.url), 'utf8'))
   const executionRuntime = built.manifest.consumer.executionRuntime
@@ -929,7 +937,7 @@ try {
   assert.equal(authorityNpmLock?.resolved, `https://registry.npmjs.org/npm/-/npm-${executionRuntime.exactNpmVersion}.tgz`)
   assert.match(authorityNpmLock?.integrity || '', /^sha512-[A-Za-z0-9+/]+={0,2}$/)
   writeFileSync(join(consumer, 'package.json'), JSON.stringify(templatePackage, null, 2) + '\n')
-  writeFileSync(join(dsRoot, 'package.json'), JSON.stringify({ name: '@qijenchen/design-system', version: bom.release.designSystem }) + '\n')
+  writeFileSync(join(dsRoot, 'package.json'), installedDsPackageJson(bom.release.designSystem))
   writeFileSync(join(sbRoot, 'package.json'), JSON.stringify({ name: '@qijenchen/storybook-config', version: bom.release.storybookConfig }) + '\n')
   const lockPackages = {
     '': {
@@ -1252,7 +1260,7 @@ try {
   const additionDsRoot = join(additionConsumer, 'node_modules/@qijenchen/design-system')
   rmSync(join(additionDsRoot, 'ds-canonical/fork'), { recursive: true, force: true })
   cpSync(additionOutput, join(additionDsRoot, 'ds-canonical/fork'), { recursive: true })
-  writeFileSync(join(additionDsRoot, 'package.json'), JSON.stringify({ name: '@qijenchen/design-system', version: nextReleaseVersion }) + '\n')
+  writeFileSync(join(additionDsRoot, 'package.json'), installedDsPackageJson(nextReleaseVersion))
   const currentAdditionCorpus = validateInstalledForkCorpus(additionConsumer)
   {
     const legacyPriorConsumer = join(root, 'consumer-legacy-v3-prior')
@@ -1460,7 +1468,7 @@ try {
   const renameSbRoot = join(renameConsumer, 'node_modules/@qijenchen/storybook-config')
   rmSync(join(renameDsRoot, 'ds-canonical/fork'), { recursive: true, force: true })
   cpSync(renameOutput, join(renameDsRoot, 'ds-canonical/fork'), { recursive: true })
-  writeFileSync(join(renameDsRoot, 'package.json'), JSON.stringify({ name: '@qijenchen/design-system', version: nextReleaseVersion }) + '\n')
+  writeFileSync(join(renameDsRoot, 'package.json'), installedDsPackageJson(nextReleaseVersion))
   writeFileSync(join(renameSbRoot, 'package.json'), JSON.stringify({ name: '@qijenchen/storybook-config', version: nextReleaseVersion }) + '\n')
   const renamePackage = structuredClone(templatePackage)
   renamePackage.dependencies['@qijenchen/design-system'] = nextReleaseVersion
@@ -1547,7 +1555,7 @@ try {
   const previousCorpus = validateInstalledForkCorpus(consumer)
   rmSync(join(dsRoot, 'ds-canonical/fork'), { recursive: true, force: true })
   cpSync(nextOutput, join(dsRoot, 'ds-canonical/fork'), { recursive: true })
-  writeFileSync(join(dsRoot, 'package.json'), JSON.stringify({ name: '@qijenchen/design-system', version: nextReleaseVersion }) + '\n')
+  writeFileSync(join(dsRoot, 'package.json'), installedDsPackageJson(nextReleaseVersion))
   writeFileSync(join(sbRoot, 'package.json'), JSON.stringify({ name: '@qijenchen/storybook-config', version: nextReleaseVersion }) + '\n')
   templatePackage.dependencies['@qijenchen/design-system'] = nextReleaseVersion
   templatePackage.devDependencies['@qijenchen/storybook-config'] = nextReleaseVersion
