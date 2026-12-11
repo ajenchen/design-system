@@ -2487,12 +2487,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8b5f8c4aca86614ac19ce9615eec8fbacf0c02d01d5ec0a8da4aef15eb2f0845",
+      "hash": "sha256:59e6da60e864aa03c8baa9cb3cbaf7d5911fd06d8d24aab536e78801750c1b4b",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 33496,
+      "size": 34090,
       "type": "file"
     },
     {
