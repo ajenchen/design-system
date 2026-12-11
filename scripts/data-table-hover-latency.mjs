@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「指標底下那一列永遠有 hover 反應」 sha:0f458a57effe
- * @implements-reviewed 2026-12-11: 六之三這版(BL-263)把列殼寫成已停用(SHELL_ENGAGE_DISABLED)、門檻 120 → 60、補 2026-12-11 重量;「指標底下那一列永遠有 hover 反應」沒變,判定不用改
+ * @implements-reviewed 2026-12-11: 六之三這版(BL-263)段首補「列殼機制已停用,任何機器、任何速度都不出殼」、門檻 120 改 60、補 2026-12-11 重量;指標底下那一列永遠有 hover 反應這句沒變,判定不用改
  * 列 hover 反應延遲(2026-09-11;user:「連 hover table row 的反應都是延遲很久」)
  *
  * **為什麼要新的儀器**:既有的閘量的全是捲動(空白帶、殼幀、內容延遲)。hover 的反應速度**一條都沒量**,

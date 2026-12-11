@@ -2,7 +2,7 @@
 /**
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「要求它留在 **Long Tasks API 的 50ms 界線**內」 sha:a39e9aac5546
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「overscan = clamp(⌊(50 − fixedCost − 視窗列數 × costPerRow) ÷ (2 × costPerRow)⌋, consumer overscan, 10)」 sha:a39e9aac5546
- * @implements-reviewed 2026-12-11: 預掛緩衝段這版(BL-263)只把「慢機器由列殼機制接手」改成列殼已停用、骨架帶接手;50ms 界線與 overscan 公式兩句沒變,判定不用改
+ * @implements-reviewed 2026-12-11: 預掛緩衝段這版(BL-263)把「由列殼機制接手」改成「落回下限 5」並註明列殼已停用;50ms 界線與 overscan 公式兩句沒變,判定不用改
  * 預掛緩衝必須隨機器能力自適應(2026-09-12)
  *
  * ## 背景
