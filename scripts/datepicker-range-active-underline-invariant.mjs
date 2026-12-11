@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2」 sha:16d5095d8979
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2」 sha:a53fa6451c2f
  * @implements-reviewed 2026-12-08: date-picker.spec.md「Active-end 機制」只把閘說明的量測列舉拿掉「Calendar 詳情時間欄」(BL-353 起訖拆兩欄後 Calendar 詳情不再用 DatePicker.Range,閘的 Calendar 那段已拿掉);作用端盒子與焦點框的規則一字未改,本閘判定不用改
  * @gate-contract
  *   保證: `DatePicker.Range` 起訖兩顆按鈕「現在在選哪一端」的作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;
@@ -104,7 +104,7 @@ const replaceAll = (src, pattern, replacement, want) => {
   if (hits !== want) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變錨點命中 ${hits} 次(應為 ${want} 次):${pattern} —— 原始碼改了,selftest 的突變要跟著改`)
   return src.replace(pattern, replacement)
 }
-const BOX_ANCHOR = /const RANGE_END_BOX = 'rounded-md focus-visible:focus-ring-inset /
+const BOX_ANCHOR = /const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset /
 const FILL_ANCHOR = /error \? 'data-\[active-end=true\]:bg-error-subtle' : 'data-\[active-end=true\]:bg-primary-subtle'/g
 const FORCED_ANCHOR = / forced-colors:data-\[active-end=true\]:forced-color-adjust-none forced-colors:data-\[active-end=true\]:bg-\[color:Highlight\] forced-colors:data-\[active-end=true\]:text-\[color:HighlightText\]'/
 const HEIGHT_ANCHOR = /const RANGE_END_HEIGHT = \{ sm: 'h-\[var\(--tag-height-sm\)\]', md: 'h-\[var\(--tag-height-md\)\]', lg: 'h-\[var\(--tag-height-lg\)\]' \} as const/
@@ -152,7 +152,7 @@ const MUTANTS = [
     what: '放回作用端那條線(2026-11-26 RANGE-FOCUS-BAR 的位置:壓在框下邊、2px 主色)',
     redWhen: kindIs('noline'),
     apply: (src) => replaceOnce(src, BOX_ANCHOR,
-      "const RANGE_END_BOX = 'relative overflow-visible after:absolute after:inset-x-0 after:-bottom-[calc(var(--range-end-inset)_+_var(--field-border-width))] after:h-0.5 data-[active-end=true]:after:bg-primary focus-visible:after:bg-primary rounded-md focus-visible:focus-ring-inset "),
+      "const RANGE_END_BOX = 'relative overflow-visible after:absolute after:inset-x-0 after:-bottom-[calc(var(--range-end-inset)_+_var(--field-border-width))] after:h-0.5 data-[active-end=true]:after:bg-primary focus-visible:after:bg-primary rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset "),
   },
   {
     id: 'frame-not-lit-ii',
@@ -170,7 +170,7 @@ const MUTANTS = [
     id: 'hover-fill',
     what: '起訖兩半加滑過底色(hover:bg-primary-subtle)',
     redWhen: kindIs('hover'),
-    apply: (src) => replaceOnce(src, BOX_ANCHOR, "const RANGE_END_BOX = 'hover:bg-primary-subtle rounded-md focus-visible:focus-ring-inset "),
+    apply: (src) => replaceOnce(src, BOX_ANCHOR, "const RANGE_END_BOX = 'hover:bg-primary-subtle rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset "),
     scope: { cases: [...HOVER_CASES, 'md-sm'] },
   },
   {

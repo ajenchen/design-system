@@ -34,8 +34,11 @@
 //
 // @gate-contract
 //   保證: 滑鼠點一下不會畫出鍵盤焦點框(PR 閘量 Tabs 分頁與 Slider 把手,含產品端 Radix Tabs 1.2 按下即聚焦的情形):點前先按 Shift(= 稍早用過鍵盤),
-//         點後焦點所在元素不得「:focus-visible 成立、沒有 data-pointer-focus、而且真的畫出 outline」;另一面鍵盤 Tab 走到同一種控件時框必須真的畫出來。
-//   紅: --selftest(對照組):量到焦點後拿掉 data-pointer-focus(= 修前沒接 pointer-focus-guard),分頁與把手兩種都必須被抓到「滑鼠點出框」,
+//         點後焦點所在元素不得「:focus-visible 成立、而且真的畫出 outline」(有沒有 data-pointer-focus 不算數:標了但控件的 focus-visible class
+//         沒排除標記照樣畫框,2026-12-12 BL-301 第一版就是這樣、舊判準「沒標記才算」讓它綠);另一面鍵盤 Tab 走到同一種控件時框必須真的畫出來。
+//         外框空白處(FRAME_PROBES,2026-12-12 BL-301):點 DatePicker.Range 外框右緣往內 4px(不是控件)→ 外框程式聚焦的「結束日期」鈕同一判準不得畫框。
+//   紅: --selftest(對照組):量到焦點後拿掉 data-pointer-focus(= 修前沒接 pointer-focus-guard),分頁、把手與外框空白處三種都必須被抓到「滑鼠點出框」;
+//       外框空白處另一個對照組:標記留著、那一顆加回不排除標記的 focus-visible:focus-ring-inset(= BL-301 第一版)也必須被抓到,
 //       抓不到 = 量具無效 exit 1;0.1.0-beta.157 建置實跑:Slider 把手 12 筆、加 emulate 後 Tabs 分頁同樣出框(BL-106 commit 52632a2a 訊息)。
 //       meta-test scripts/test-pointer-focus-ring-inventory.mjs 跑現況(PR 閘同參數)與 --selftest 兩面。
 //   綠: 修後建置必綠:聚合量 = 全部點擊裡「滑鼠點出框」筆數為 0,且鍵盤那一面每格都畫框;0 次有效點擊 = 判紅(不讀成通過);
@@ -60,6 +63,15 @@ const EMULATE_FV_IGNORED = process.argv.includes('--emulate-focus-visible-option
 const KEYBOARD_PROBES = [
   ['design-system-components-tabs-展示--default', '[role="tab"]'],
   ['design-system-components-slider-設計規格--overview', '[role="slider"]'],
+]
+/**
+ * 外框空白處那一面(2026-12-12,BL-301):[story id, 外框(CSS)] —— 主迴圈只點控件中心,點不到「外框自己按下時程式聚焦裡面那一顆」這一型。
+ * 先按一下 Shift(同主迴圈:稍早用過鍵盤),真滑鼠點外框右緣往內 4px 的垂直中線(DatePicker.Range:右側月曆圖示 pointer-events-none,
+ * 命中的是外框本身 → onMouseDown 程式聚焦離指標最近的「結束日期」鈕),量焦點所在元素會不會畫框。那一點命中的若是控件、或在外框外 = 儀器失效。
+ * 對照組(--selftest):量到後拿掉 data-pointer-focus(= 修前沒標)→ 必須抓到「滑鼠點出框」(修前同一情境焦點「結束日期」:focus-visible、outline solid 2px)。
+ */
+const FRAME_PROBES = [
+  ['design-system-components-datepicker-展示--range-popover-open', '[data-field-mode="edit"]:has(> [data-range-end="end"])'],
 ]
 const PER_SIG = Number(arg('per-sig', 2))
 const MAX_PER_STORY = Number(arg('max-per-story', 8))
@@ -124,7 +136,9 @@ function focusState() {
     outline: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`, painted,
     where: `${a.tagName.toLowerCase()}${a.getAttribute('role') ? `[role=${a.getAttribute('role')}]` : ''}${a.getAttribute('data-slot') ? `[data-slot=${a.getAttribute('data-slot')}]` : ''}「${(a.getAttribute('aria-label') ?? a.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 20)}」`,
     textInput: a.matches(TEXT_INPUT), focusVisible: fv, guarded,
-    ring: fv && !guarded && !a.matches(TEXT_INPUT) && painted,
+    // 判準是「真的畫出框」,不是「有沒有標記」:標了 data-pointer-focus、控件自己的 focus-visible class 卻沒排除標記(例:`focus-visible:focus-ring-inset`
+    // 沒寫 `not-data-pointer-focus:`)照樣畫框 —— 2026-12-12 BL-301 第一版就是這樣,舊判準(!guarded)把它當成沒畫(M37 代理)
+    ring: fv && !a.matches(TEXT_INPUT) && painted,
   }
 }
 
@@ -187,6 +201,40 @@ if (ASSERT) for (const [id, sel] of KEYBOARD_PROBES) {
     keyboard.push({ id, sel, ok: !!hit?.ring, state: hit })
   } catch (e) { keyboard.push({ id, sel, ok: false, error: String(e?.message ?? e).split('\n')[0] }) }
 }
+// 外框空白處那一面(見 FRAME_PROBES):點外框、不是點控件 → 焦點被程式放進去的那一顆不得畫框;記進 records(與主迴圈同一個判準 ring)
+const frames = []
+if (ASSERT) for (const [id, sel] of FRAME_PROBES) {
+  try {
+    await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { waitFor: sel, settleFrames: 6, notFound: sv.notFound, timeoutMs: 15000 })
+    const at = await pg.evaluate((s) => {
+      const frame = document.querySelector(s)
+      if (!frame) return { error: `找不到外框 ${s}` }
+      const r = frame.getBoundingClientRect(), x = r.right - 4, y = r.top + r.height / 2
+      const hit = document.elementFromPoint(x, y)
+      if (!hit || !frame.contains(hit)) return { error: `外框右緣往內 4px 那一點命中的不在外框裡(${hit?.tagName ?? '無'})` }
+      if (hit.closest('button, a, input, [role="button"]')) return { error: `外框右緣往內 4px 那一點命中的是控件(${hit.closest('button, a, input, [role="button"]').tagName}),不是外框空白處` }
+      return { x, y }
+    }, sel)
+    if (at.error) { instrument++; frames.push({ id, ok: false, error: at.error }); continue }
+    await pg.keyboard.press('Shift')
+    await pg.mouse.move(at.x, at.y)
+    await pg.mouse.down(); await pg.mouse.up()
+    await settleAfterInteraction(pg, { frames: 6 })
+    const f = await pg.evaluate(focusState)
+    if (f.where === 'body') { instrument++; frames.push({ id, ok: false, error: '點外框後焦點在 body(外框沒把焦點放進任何一顆)—— 量不到' }); continue }
+    if (SELFTEST && f.guarded) {
+      // 對照組二(BL-301 第一版的樣子):標記留著、那一顆加回不排除標記的 focus-visible:focus-ring-inset → 判準看畫出來的框,必須抓到
+      const marked = await pg.evaluate(() => { const a = document.activeElement; a?.classList.add('focus-visible:focus-ring-inset'); return a?.hasAttribute('data-pointer-focus') ?? false })
+      records.push({ story: id, component: 'frame-probe', sig: 'frame-blank-marked', label: '外框空白處(標了、class 沒排除標記)', ...(await pg.evaluate(focusState)), sabotaged: marked })
+      await pg.evaluate(() => document.activeElement?.classList.remove('focus-visible:focus-ring-inset'))
+      // 對照組一:拿掉標記(= 修前起訖鈕沒接 pointer-focus-guard)
+      await pg.evaluate(() => document.activeElement?.removeAttribute('data-pointer-focus'))
+      Object.assign(f, await pg.evaluate(focusState), { sabotaged: true })
+    }
+    records.push({ story: id, component: 'frame-probe', sig: 'frame-blank', label: '外框空白處', ...f })
+    frames.push({ id, ok: !f.ring, state: f })
+  } catch (e) { instrument++; frames.push({ id, ok: false, error: String(e?.message ?? e).split('\n')[0] }) }
+}
 await br.close(); await sv.stop()
 
 const rings = records.filter((r) => r.ring)
@@ -197,11 +245,14 @@ if (out) fs.writeFileSync(out, JSON.stringify({ stories: stories.length, clicks:
 console.log(`量了 ${stories.length} 則 story、${records.filter((r) => !r.error).length} 次滑鼠點擊、儀器失效 ${instrument} 次;滑鼠點出框 ${rings.length} 筆(${byComp.size} 種)`)
 for (const [k, rs] of byComp) console.log(`✗ ${k} ×${rs.length}:例 ${rs[0].story}「${rs[0].label}」→ 焦點在 ${rs[0].where}`)
 for (const k of keyboard) console.log(`${k.ok ? '✓' : '✗'} 鍵盤 Tab 走到 ${k.sel}(${k.id})→ 畫出焦點框 | ${JSON.stringify(k.state ?? k.error ?? '走不到')}`)
+for (const k of frames) console.log(`${k.ok ? '✓' : '✗'} 滑鼠點外框空白處(${k.id})→ 焦點${k.state ? `在 ${k.state.where}、${k.state.ring ? '畫出鍵盤焦點框' : '沒畫框'}` : `量不到:${k.error}`}`)
 if (SELFTEST) {
   const caughtTab = rings.some((r) => r.sabotaged && r.where.includes('[role=tab]'))
   const caughtSlider = rings.some((r) => r.sabotaged && r.where.includes('[role=slider]'))
-  const ok = caughtTab && caughtSlider
-  console.log(ok ? '✓ selftest:拿掉分頁 / 把手的 data-pointer-focus 時兩種都抓到滑鼠點出框 —— 量具有效' : `✗ selftest:拿掉守衛後沒抓到(分頁 ${caughtTab} / 把手 ${caughtSlider})—— 量具無效`)
+  const caughtFrame = rings.some((r) => r.sabotaged && r.sig === 'frame-blank')
+  const caughtMarked = rings.some((r) => r.sabotaged && r.sig === 'frame-blank-marked')
+  const ok = caughtTab && caughtSlider && caughtFrame && caughtMarked
+  console.log(ok ? '✓ selftest:拿掉分頁 / 把手 / 外框點進去那一顆的 data-pointer-focus 時三種都抓到滑鼠點出框,標記留著但 class 沒排除標記時也抓到 —— 量具有效' : `✗ selftest:沒抓到(分頁 ${caughtTab} / 把手 ${caughtSlider} / 外框空白處拿掉標記 ${caughtFrame} / 外框空白處標了但 class 照畫 ${caughtMarked})—— 量具無效`)
   process.exit(ok ? 0 : 1)
 }
-if (ASSERT) process.exit(rings.length || records.filter((r) => !r.error).length === 0 || keyboard.some((k) => !k.ok) ? 1 : 0)
+if (ASSERT) process.exit(rings.length || records.filter((r) => !r.error).length === 0 || keyboard.some((k) => !k.ok) || frames.some((k) => !k.ok) ? 1 : 0)

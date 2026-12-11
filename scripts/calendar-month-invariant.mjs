@@ -2,9 +2,10 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「外框只圍**格子區**」 sha:0e4235088f67
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「- **工具列 → 格子區 = `tight`**」 sha:0e4235088f67
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「工具列兩端預設對齊格子區兩緣(第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣」 sha:0e4235088f67
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」 sha:0e6c56f25946
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」 sha:f5efeb21f57f
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」 sha:ba6c438b4186
 // @implements-reviewed 2026-12-11: BL-384 改的是「間距」那條元件內變數的列舉方式(改成以 CALENDAR_GEOMETRY_STYLE 為準、「本處不逐一列舉」),日期框 24 × 24、離格頂 4、離格左 4 與本檔量的像素都沒變,判定不用改
+// @implements-reviewed 2026-12-12: BL-284 在「工具列」標題那條加了「量到的是系統 UI 字型」與「上面的字寬只對量的那個字型成立」兩句(字型註記與雲端 Linux Chromium 量到 en-US 日 158),「一列 `sm` 控件,在格子區的框外」沒變,本檔 T1 量的控件高與位置判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 月檢視畫出來的骨架與間距照 calendar.spec.md(量像素與讀屏樹,不看 class —— M32):
@@ -57,7 +58,7 @@
  *         SS 來源色條(calendar.spec.md「事件的兩種長相」前綴列,user 2026-12-01 定 CLICKUP-BAR,BL-161;展示「多個來源」,淺 / 深兩趟,4 倍像素分頁):
  *           SS1 設了類別、來源不同色 → 字前面一條來源色條:寬 2、離方塊左 / 上 / 下各 2、step-6、圓角【BAR-2PX(定),user 2026-12-02】;SS2 跨週兩段都有、
  *           接續段方塊左端直角、色條同一套;SS3 類別色 = 來源色 / 沒設類別也有色條;SS4 有色條的長條與有時段的列,字左緣都離方塊左緣 8;
- *           SS5(test-only 夾具,淺色)Tab 到有色條的議程列,往內的焦點框畫素 = 焦點色(色條與畫顏色那一層都不能是定位元素);
+ *           SS5(test-only 夾具,淺色)Tab 到有色條的議程列,往內的焦點框畫素 = 焦點色(畫顏色那一層不能是定位元素;色條內縮 2 後本身定位不會蓋住往內 2px 的焦點框);
  *           SS6 有時段、設了類別 → 色條 = 來源色、幾何與有底色的來源色條同一套;SS7 沒有來源(團隊行事曆)→ 沒有色條;
  *           SS8 / SS9 色條四角左右對稱(月格長條 / 週時間格方塊:最外兩欄從上下緣往內幾個裝置像素才是色條色,左右差 ≤ 1;方塊不得裁到色條,
  *           user 2026-12-02「圖一這裡的圓角沒有對稱欸」)。每格至少一個對照組(MUTANTS,block 'sourceStrip')。
@@ -125,7 +126,9 @@
  *           DT-tip-delay 接著滑過工具列「下個月」,提示仍等初始延遲(≥ MOTION_DELAY_PLAIN_MS;擋下程式焦點不得動到全站的開啟延遲,tooltip.spec.md「時間參數」);
  *           DT-commit-call 提交標題 → onEventChange 只呼叫一次、patch = { title };DT-move 產品把事件移到別天 → 詳情換新錨點跟過去(頂端對齊、隔 8、
  *           新那一段帶 data-detail-open、舊那一段卸載),Esc 後焦點在新位置的方塊;DT-fallback 移到畫面外 → 詳情留在原位、Esc 後焦點回原來那一天的停靠點;
- *           DT-esc4-L1–L4 真 Calendar 四層 Esc(時間欄的日期浮層 → 欄位編輯中 → 詳情 → 清單),每一下只關最內層、焦點回該回的地方;
+ *           DT-esc4-L1–L4 真 Calendar 四層 Esc(時間欄的日期浮層 → 欄位編輯中 → 詳情 → 清單),每一下只關最內層、焦點回該回的地方
+ *           (就緒等元素本身:每一下後等該關的那一層從 DOM 消失、其餘浮層穩定,10 秒沒消失照實判紅;BL-174 兩面對照組:收起動畫拖到 1.5 秒,
+ *           固定睡 350ms 的舊判法 DT-esc4-sleep 紅、現行判法 L1–L4 綠);
  *           DT-esc4-tip 每一下之前:焦點所在元素被截斷且是可見焦點時,它的截斷提示是最內層 —— 等它打開、按一下只關它(其他層原樣、焦點不動);
  *           四層 Esc 跑兩趟:預設寫法(放得下 → 不該有提示)+ 開始欄被截斷(情境字距,2026-12-08 起訖拆兩列後沒有機器自然截斷);
  *           不截斷時不得開著任何提示(拆兩列前字寬依機器字型:Linux CI 起訖鈕會截斷、mac 不會;拆開後兩欄各 214 寬,預設寫法都放得下);
@@ -715,6 +718,14 @@ const REFS = (keys) => Object.fromEntries(keys.map((k) => {
 const pieceOf = (title, kind = null) => page.evaluate(PIECE, { title, kind })
 const refsOf = (keys) => page.evaluate(REFS, keys)
 const frames = (n = 3) => page.evaluate((k) => new Promise((res) => { let i = 0; const f = () => (++i >= k ? res() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
+/**
+ * 這幾層浮層各自穩定(BL-088 / BL-174,M32 第四問「機器慢時還會綠嗎」):不在了,或開著(data-state="open")且自己身上沒有跑著的動畫;
+ * 收起中(data-state="closed" 還掛在 DOM、收起動畫在跑)= 還沒穩定。等元素本身、不賭固定睡;10 秒內不穩定回 false,由呼叫端照實讀狀態判。
+ */
+const layersSettled = (sels) => page.waitForFunction((ss) => ss.every((s) => {
+  const el = document.querySelector(s)
+  return !el || (el.getAttribute('data-state') === 'open' && !el.getAnimations().some((a) => a.playState === 'running')) // 同 waitSel 'open' 的判準
+}), sels, { timeout: 10000 }).then(() => true, () => false)
 /** 指標移到這一段正中(滑過),量完移開;回傳滑過時的量測 */
 async function hovered(title, kind = null) {
   const at = await pieceOf(title, kind)
@@ -1026,7 +1037,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
       }
     }
   }
-  if (runs(mutate, 'escDoubleAt')) {
+  if (runs(mutate, 'escDoubleAt') || mutate?.escSlowClose) {
     // DT-esc4(P14 四層 Esc,真 Calendar):清單 → 詳情 → 時間欄編輯中 → 時間欄自己的日期浮層。每按一下 Esc 只關最內層:
     // L1 日期浮層關、時間欄仍在編輯;L2 取消編輯、焦點回時間欄;L3 詳情關、焦點回清單那一列;L4 清單關、焦點回「+N」。
     // 對照組(escDoubleAt = k):第 k 層一次按兩下(= 一下 Esc 關了兩層)→ 第 k 層那一格紅
@@ -1035,7 +1046,8 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
     // 拆兩列前這條路只在 Linux CI 自然走到(字寬較寬、半欄 83 放不下);拆開後沒有機器自然走到,所以改由情境造出,每台機器都驗。
     // 字距照詳情寬校準:2026-12-09 詳情寬 288 → 360(DT-WIDTH-360(定))後 8px 撐不出截斷(本機實量 INSTRUMENT-FAIL「沒有被截斷」),改 12px
     const ESC4_TRUNCATE_CSS = '[data-calendar-event-detail] [data-calendar-detail-field="start"] [aria-haspopup="dialog"] span { letter-spacing: 12px !important; }'
-    for (const truncate of [false, true]) {
+    // 慢機器對照組(escSlowClose)只跑第一趟:它證的是「等元素本身」的判法,與截斷提示那一層無關
+    for (const truncate of (mutate?.escSlowClose ? [false] : [false, true])) {
       const p = await open(STORY.detailFromList, { label: `從清單開詳情(四層 Esc${truncate ? ',開始欄被截斷' : ''})`, mutate, scenarioCss: truncate ? ESC4_TRUNCATE_CSS : null })
       if (p && (await waitSel(detailSel, 'open'))) {
         const field = `${detailSel} [data-calendar-detail-field="start"]`
@@ -1080,17 +1092,41 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
             const shown = await page.waitForFunction(() => (document.activeElement?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip'), null, { timeout: 5000, polling: 'raf' }).then(() => true, () => false)
             const before = await state(), fBefore = await focusInfo()
             await page.keyboard.press('Escape')
-            if (doubleTip) { await page.waitForTimeout(400); await page.keyboard.press('Escape') }
-            await page.waitForTimeout(350); await frames(4)
+            // 提示那一層等它從 DOM 消失(BL-174 同族:不賭固定睡;收起中的提示還在 Radix 的層堆疊裡)—— 對照組的第二下也等它真的收起才按,
+            // 按完等它該造成的結果(編輯取消 = 觸發欄位從 DOM 消失)本身;10 秒內沒等到就照實讀 state() 判
+            await waitSel('[role="tooltip"]', 'closed')
+            if (doubleTip) { await page.keyboard.press('Escape'); await waitSel(`${field} [aria-haspopup="dialog"]`, 'closed') }
+            await layersSettled([DATE_POPOVER, detailSel, listSel]); await frames(4)
             const after = await state(), t2 = await focusedTip(), fAfter = await focusInfo()
             const same = after.date === before.date && after.editing === before.editing && after.detail === before.detail && after.list === before.list
             const stayed = JSON.stringify(fAfter) === JSON.stringify(fBefore)
             check('DT-esc4-tip', shown && !t2.open && t2.any === 0 && same && stayed,
               `第 ${k} 下之前焦點所在的元素被截斷、是可見焦點 → 截斷提示${shown ? '開了' : '該開沒開'};關提示那一下 Esc 後提示${t2.any ? '還在' : '關了'}、其他層${same ? '原樣' : '跟著變了'}(時間欄${after.editing ? '仍在編輯' : '不在編輯'}、詳情${after.detail ? '在' : '關了'}、清單${after.list ? '在' : '關了'})、焦點${stayed ? '沒動' : '移走了'}`)
           }
-          // 對照組的第二下等上一層收起動畫跑完才按(收起中的那一層還在 Radix 的層堆疊裡,會把第二下吃掉,等於沒造出「一下關兩層」)
-          // 第二下之前若截斷提示打開了,先把它關掉(不記格):對照組要造的是「同一下關了兩個**邏輯**層」,不是「關了提示又關一層」
-          const press = async (k) => { await page.keyboard.press('Escape'); if (mutate?.escDoubleAt === k) { await page.waitForTimeout(400); const t = await focusedTip(); if (t.truncated && t.fv) { await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 5000, polling: 'raf' }).catch(() => {}); await page.keyboard.press('Escape'); await page.waitForTimeout(350) } await page.keyboard.press('Escape') } await page.waitForTimeout(350); await frames(4) }
+          // 每一下 Esc 該關的那一層(BL-174,與 DT-nest 1ccfe79d 同一套):按下後等「該關的那一層從 DOM 消失」+ 其餘浮層穩定(layersSettled),
+          // 不賭固定 350ms —— 機器忙時收起動畫 350ms 還沒跑完,舊判法把「還在收」讀成「沒關」(2026-12-02 合回點本機重載時 L1–L3 誤紅)。
+          // 10 秒內沒消失 = 沒關,照實讀 state() 判紅。編輯中那一層沒有浮層,看的是時間欄的觸發欄位還在不在。
+          const layerOf = { 1: DATE_POPOVER, 2: `${field} [aria-haspopup="dialog"]`, 3: detailSel, 4: listSel }
+          const layerGone = async (k) => { await waitSel(layerOf[k], 'closed'); await layersSettled([DATE_POPOVER, detailSel, listSel]) }
+          // 對照組的第二下等上一層真的收起才按(收起中的那一層還在 Radix 的層堆疊裡,會把第二下吃掉,等於沒造出「一下關兩層」)
+          // 第二下之前若截斷提示打開了,先把它關掉(不記格,同樣等它從 DOM 消失):對照組要造的是「同一下關了兩個**邏輯**層」,不是「關了提示又關一層」
+          const press = async (k) => {
+            await page.keyboard.press('Escape')
+            if (mutate?.escSlowClose && k === 1) {
+              // 兩面對照組(escSlowClose,BL-174):收起動畫拖到 1.5 秒(= 機器慢)。舊判法(固定睡 350ms + 4 個影格、看還在不在 DOM)
+              // 看到日期浮層還在 → DT-esc4-sleep 紅 = 延遲確實造出了「慢機器」;下面照常等元素本身 → DT-esc4-L1–L4 綠(MUTANTS expectGreen)
+              await page.waitForTimeout(350); await frames(4)
+              const bySleep = await state()
+              check('DT-esc4-sleep', !bySleep.date, `收起動畫拖到 1.5 秒、第一下 Esc 後固定睡 350ms:日期浮層${bySleep.date ? '還在' : '關了'}(舊判法)`)
+            }
+            if (mutate?.escDoubleAt === k) {
+              await layerGone(k)
+              const t = await focusedTip()
+              if (t.truncated && t.fv) { await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 5000, polling: 'raf' }).catch(() => {}); await page.keyboard.press('Escape'); await waitSel('[role="tooltip"]', 'closed') }
+              await page.keyboard.press('Escape')
+            }
+            await layerGone(k); await frames(4)
+          }
           await press(1); const s1 = await state()
           check('DT-esc4-L1', !s1.date && s1.editing && s1.detail && s1.list, `第一下:日期浮層${s1.date ? '還在' : '關了'}、時間欄${s1.editing ? '仍在編輯' : '不在編輯'}、詳情${s1.detail ? '在' : '關了'}、清單${s1.list ? '在' : '關了'}`)
           // 前提只在第一下照規格(仍在編輯)時要求:第一下就連編輯一起取消(對照組 escDoubleAt = 1)時焦點已不在觸發欄位,那是 DT-esc4-L1 的紅,不是儀器失效
@@ -1121,10 +1157,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
       const alive = () => page.evaluate(({ d, l }) => { const on = (s) => document.querySelector(s)?.getAttribute('data-state') === 'open'; return { detail: on(d), list: on(l) } }, { d: detailSel, l: listSel })
       // 舊判法(只給 nestSlowClose 對照組):還在 DOM 裡就算在
       const present = () => page.evaluate(({ d, l }) => ({ detail: Boolean(document.querySelector(d)), list: Boolean(document.querySelector(l)) }), { d: detailSel, l: listSel })
-      const settled = () => page.waitForFunction((ss) => ss.every((s) => {
-        const el = document.querySelector(s)
-        return !el || (el.getAttribute('data-state') === 'open' && !el.getAnimations().some((a) => a.playState === 'running')) // 同 waitSel 'open' 的判準
-      }), [detailSel, listSel], { timeout: 10000 }).then(() => true, () => false)
+      const settled = () => layersSettled([detailSel, listSel])
       if (mutate?.nestClickGrid) {
         const cell = await page.evaluate(() => { const r = document.querySelector('[role="gridcell"][data-calendar-day="2026-07-01"], [role="gridcell"]')?.getBoundingClientRect(); return r ? { x: r.left + r.width - 6, y: r.top + r.height - 6 } : null })
         if (cell) await page.mouse.click(cell.x, cell.y)
@@ -2370,12 +2403,13 @@ const BLOCKS = {
   // 角落往內 0.25px(1 個裝置像素)那一點:直角 = 色條色,圓角 = 色條外面的底(與方塊落在幾分之幾像素無關)。
   // SS1 設了類別、來源不同色(「v2.0 上線」紅底 + Orion 專案任務綠):有來源色條(data-calendar-source-bar="green")—— 離方塊左 / 上 / 下各 2(SPEC.accentInset)、
   //     寬 2(SPEC.accentW)、高 = 方塊高 − 4;色條中線上 / 中 / 下三點 = --color-green-6,方塊左緣往內 0.75px、頂往內 0.75px、往內 6px 都不是色條色;
-  //     計算圓角四個角都 > 0(四角左右對稱另由 SS8 / SS9 量)。2026-12-02 BAR-2PX 前是「貼方塊左緣、寬 4、高 = 方塊高」;
+  //     計算圓角四個角都 > 0、四個角落畫素真的是圓的(cornersOf,BL-188 補回;四角左右對稱另由 SS8 / SS9 量)。2026-12-02 BAR-2PX 前是「貼方塊左緣、寬 4、高 = 方塊高」;
   // SS2 跨週(「上線前程式碼凍結」7/17–7/21,7/19 週日換列):兩段都照 SS1;接續段方塊左端直角(圓角 0,user「還是維持現狀好了？」),色條四角照樣圓;
   // SS3 類別色 = 來源色(「下半年規劃日」規劃藍 + 團隊會議藍)與沒設類別(「結帳頁改版設計稿」):同樣有色條(藍 / 綠,照 SS1 量)—— 色條永遠代表來源;
   // SS4 字的左緣:有色條的長條(v2.0 上線、凍結接續段、結帳頁、規劃日)與有時段的透明列(上線演練),第一個字都離方塊左緣 8(--calendar-text-inset;±0.5);
   // SS5(只量淺色,test-only「量測夾具:來源色條 × 議程列焦點框」):鍵盤 Tab 到有色條的議程列,焦點框(往內 2px)的畫素 = 焦點色 ——
-  //     左緣往內 1px(壓在色條上)與上緣往內 1px 正中兩點;色條或畫顏色的那一層若是定位元素,框會被蓋住(2026-12-01 規格核對 A)。
+  //     左緣往內 1px(壓在色條上)與上緣往內 1px 正中兩點;畫顏色的那一層若是定位元素,框會被蓋住(2026-12-01 規格核對 A);
+  //     色條內縮 2、在框那 2px 帶的內側,它本身定位不會蓋住框(2026-12-02 BAR-2PX 規格核對兩面實量;BL-188 (1) 措辭放寬)。
   // SS6 有時段、設了類別(「上線演練」紅類別 + 任務綠):沒有底色、只有色條,色條中心畫素 = --color-green-6(來源色,不是類別紅);
   // SS7 沒有來源的事件照舊(團隊行事曆,沒傳 eventSources):整頁沒有來源色條元素,第一條長條左緣往內 2px 與 6px 畫素相同(都是方塊底)。
   async sourceStrip(mutate) {
@@ -2401,6 +2435,23 @@ const BLOCKS = {
       const ok = rows.every((q) => [q.tl, q.tr, q.bl, q.br].every(Number.isFinite) && Math.abs(q.tl - q.tr) <= 1 && Math.abs(q.bl - q.br) <= 1)
       const px = (n) => (n / 4).toFixed(2)
       return { ok, msg: `色條 ${cols.length} 個裝置像素寬;最外兩欄從上緣往內 左 ${px(rows[0].tl)} / 右 ${px(rows[0].tr)}、從下緣往內 左 ${px(rows[0].bl)} / 右 ${px(rows[0].br)};往內一欄 上 ${px(rows[1].tl)} / ${px(rows[1].tr)}、下 ${px(rows[1].bl)} / ${px(rows[1].br)}(px)` }
+    }
+    // 四個角畫出來是圓的(SS1–SS3 / SS6 的角落畫素;BL-188 (2)):「計算圓角 > 0」不等於畫出來是圓的(例:圓角 0.01px 算出來 > 0、畫出來是直角,
+    // 左右照樣對稱 —— SS8 / SS9 只抓得到一邊被裁)。同 symOf 截圖找色條佔的裝置像素欄,最外兩欄(左 / 右)從上 / 下緣往內第幾個裝置像素
+    // 才是色條色,比色條中間那一欄晚 ≥ 1 個裝置像素 = 那個角是圓的;直角時四角與中間那一欄同一列起(色條落在幾分之幾像素,整條一起偏,差值不變)。
+    const cornersOf = async (b, want) => {
+      const png = PNG.sync.read(await hp.screenshot({ clip: { x: b.left - 1, y: b.top - 1, width: b.width + 2, height: b.height + 2 } }))
+      const at = (x, y) => { const i = (y * png.width + x) * 4; return [png.data[i], png.data[i + 1], png.data[i + 2]] }
+      const isBar = (x, y) => diff(at(x, y), want) <= 40
+      const mid = Math.floor(png.height / 2)
+      const cols = []; for (let x = 0; x < png.width; x++) if (isBar(x, mid)) cols.push(x)
+      if (cols.length < 4) return { ok: false, msg: `四角:中線找到的色條只有 ${cols.length} 個裝置像素寬(色條沒畫出來?)` }
+      const fromTop = (x) => { for (let y = 0; y < png.height; y++) if (isBar(x, y)) return y; return NaN }
+      const fromBottom = (x) => { for (let y = png.height - 1; y >= 0; y--) if (isBar(x, y)) return png.height - 1 - y; return NaN }
+      const L = cols[0], R = cols[cols.length - 1], C = cols[Math.floor(cols.length / 2)]
+      const lag = { tl: fromTop(L) - fromTop(C), tr: fromTop(R) - fromTop(C), bl: fromBottom(L) - fromBottom(C), br: fromBottom(R) - fromBottom(C) }
+      const ok = Object.values(lag).every((v) => Number.isFinite(v) && v >= 1)
+      return { ok, msg: `四角比中間那一欄晚幾個裝置像素才是色條色:左上 ${lag.tl} / 右上 ${lag.tr} / 左下 ${lag.bl} / 右下 ${lag.br}(≥ 1 = 圓)` }
     }
     for (const theme of ['light', 'dark']) {
       const p = await open(STORY.workspace, { label: `多個來源 來源色條 @${theme}`, mutate, theme, on: hp })
@@ -2456,10 +2507,12 @@ const BLOCKS = {
         const outLeft = await pixelAt(g.left + 0.75, g.cy), outTop = await pixelAt(cx, g.top + 0.75), inner = await pixelAt(g.left + 6, g.cy)
         const geomOk = near(d.left, SPEC.accentInset) && near(b.width, SPEC.accentW) && near(d.top, SPEC.accentInset) && near(d.bottom, SPEC.accentInset)
         const colorOk = mid.every((c) => diff(c, want) <= 3) && [outLeft, outTop, inner].every((c) => diff(c, want) > 12)
+        // 圓角兩道:計算圓角四個都 > 0,而且四個角落畫素真的是圓的(cornersOf;BL-188 (2) 補回,2026-12-02 BAR-2PX 一度只剩計算值)
         const roundOk = b.radii.every((r) => r > 0)
-        return { ok: geomOk && colorOk && roundOk,
+        const corners = await cornersOf(b, want)
+        return { ok: geomOk && colorOk && roundOk && corners.ok,
           msg: `色條 ${fmtPx(b.width)}×${fmtPx(b.height)}、離方塊左 ${fmtPx(d.left)} / 上 ${fmtPx(d.top)} / 下 ${fmtPx(d.bottom)}(方塊高 ${fmtPx(g.height)});`
-            + `中線上 / 中 / 下 ${mid.map((c) => c.join(',')).join(' / ')}(期望 ${want.join(',')})、方塊左緣往內 0.75px ${outLeft.join(',')}、頂往內 0.75px ${outTop.join(',')}、往內 6px ${inner.join(',')};計算圓角 ${b.radii.join('/')}` }
+            + `中線上 / 中 / 下 ${mid.map((c) => c.join(',')).join(' / ')}(期望 ${want.join(',')})、方塊左緣往內 0.75px ${outLeft.join(',')}、頂往內 0.75px ${outTop.join(',')}、往內 6px ${inner.join(',')};計算圓角 ${b.radii.join('/')};${corners.msg}` }
       }
       const barOk = async (g, hue, label) => {
         const b = g.bar
@@ -2588,7 +2641,7 @@ const BLOCKS = {
     const onBar = await pixelAt5(row.left + 1, row.top + row.height / 2), onTop = await pixelAt5(row.left + row.width / 2, row.top + 1)
     check('SS5', diff(onBar, row.ring) <= 24 && diff(onTop, row.ring) <= 24,
       `「v2.0 上線」議程列聚焦:焦點色 ${row.ring.join(',')}(outline-offset ${row.offset});左緣往內 1px(壓在色條上)${onBar.join(',')}、上緣往內 1px 正中 ${onTop.join(',')}`
-      + '(規格:清單 / 議程列的焦點框往內畫在外層按鈕上,來源色條不得蓋住它 —— 色條與畫顏色那一層都不能是定位元素)')
+      + '(規格:清單 / 議程列的焦點框往內畫在外層按鈕上,來源色條不得蓋住它 —— 畫顏色那一層不能是定位元素;色條內縮 2 後本身定位不會蓋住往內 2px 的焦點框)')
   },
   // ── 色彩對照表:兩種長相 × 12 色相 + neutral(設計規格「色彩對照表」);neutral 的唯讀在團隊行事曆的公司假日 ──
   // MX 12 色相:長條底 --color-X-1、字 --color-X-7,有時段列透明、色條 --color-X-6;NE1 neutral 長條底 --secondary、字 --foreground、滑過 --secondary-hover;
@@ -3031,8 +3084,9 @@ const BLOCKS = {
             return { width: document.querySelector(d)?.getBoundingClientRect().width ?? NaN, text: (el?.textContent ?? '').trim(), need: el?.scrollWidth ?? NaN, have: el?.clientWidth ?? NaN }
           }, { f: field, d: detailSel })
           ends.push({ which, ...m })
-          // 收:一下一層 —— 日期浮層 → 取消編輯 → 關詳情;詳情還開著才再按
-          for (let i = 0; i < 4 && (await page.$(`${detailSel}[data-state="open"]`)); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(350); await frames(4) }
+          // 收:一下一層 —— 日期浮層 → 取消編輯 → 關詳情;詳情還開著才再按。每一下之後等浮層穩定(收起中的那一層從 DOM 消失)再看,
+          // 不賭固定 350ms(BL-174 同族:收起中的日期浮層還在層堆疊裡,下一下會被它吃掉)
+          for (let i = 0; i < 4 && (await page.$(`${detailSel}[data-state="open"]`)); i++) { await page.keyboard.press('Escape'); await layersSettled([DATE_POPOVER, detailSel]); await frames(4) }
           await waitSel(detailSel, 'closed')
         }
         if (lost) instrumentFails.push({ cell: `DT-time-fit${tag}`, detail: `${lost} —— 量不到` })
@@ -3863,6 +3917,8 @@ const MUTANTS = [
   { name: '有時段的色條改回字高置中(BAR(定))', block: 'sourceStrip', expect: ['SS6-light', 'SS6-dark'], css: '[data-calendar-accent] { align-self: center !important; height: var(--font-body-size) !important; }' },
   { name: '來源色條縮成字高(高度被改)', block: 'sourceStrip', expect: ['SS1-light', 'SS1-dark', 'SS2-light', 'SS2-dark', 'SS3-light', 'SS3-dark'], css: '[data-calendar-source-bar] { align-self: center !important; height: var(--font-body-size) !important; }' },
   { name: '來源色條直角(沒有四角圓)', block: 'sourceStrip', expect: ['SS1-light', 'SS1-dark', 'SS2-light', 'SS2-dark', 'SS3-light', 'SS3-dark'], css: '[data-calendar-source-bar] { border-radius: 0 !important; }' },
+  // BL-188 (2):計算圓角 > 0、畫出來卻是直角 —— 只看計算值的舊判法照樣綠(訊息印得到計算圓角 0.01),角落畫素(cornersOf)抓得到;左右對稱 SS8 / SS9 不紅
+  { name: '來源色條圓角近乎 0(算出來 > 0、畫出來是直角)', block: 'sourceStrip', expect: ['SS1-light', 'SS1-dark', 'SS2-light', 'SS2-dark', 'SS3-light', 'SS3-dark'], css: '[data-calendar-source-bar] { border-radius: 0.01px !important; }' },
   { name: '只在不同色時畫(SOURCE-STRIP 的同色不露)', block: 'sourceStrip', expect: ['SS3-light', 'SS3-dark'], dom: () => {
     for (const el of document.querySelectorAll('[role="grid"] [data-calendar-covers]')) if (/下半年規劃日|結帳頁改版設計稿/u.test(el.textContent)) { const bar = el.querySelector('[data-calendar-source-bar]'); if (bar) bar.style.display = 'none' }
   } },
@@ -3873,8 +3929,10 @@ const MUTANTS = [
   } },
   // 色條不內縮、貼方塊邊(那一層裁切)→ 外側兩角被方塊 4px 圓角裁成不對稱(user 2026-12-02「圖一這裡的圓角沒有對稱欸」那時的樣子)
   { name: '時間格方塊的色條不內縮、被方塊圓角裁到(四角不對稱)', block: 'sourceStrip', expect: ['SS9-light', 'SS9-dark'], css: '[data-calendar-block] > [data-calendar-source-bar] { margin: 0 !important; }' },
-  { name: '月格長條的色條不內縮、那一層裁切(四角不對稱)', block: 'sourceStrip', expect: ['SS8-light', 'SS8-dark'], css: '[role="grid"] [data-calendar-covers] > :first-child:has(> [data-calendar-source-bar]) { overflow: hidden !important; } [role="grid"] [data-calendar-source-bar] { margin: 0 !important; }' },
-  { name: '沒有來源也畫色條', block: 'sourceStrip', expect: ['SS7'], dom: () => {
+  // 選擇器只命中月格長條畫顏色的那一層(:not([data-calendar-block]));2026-12-12 前寫 `[role="grid"] [data-calendar-source-bar]`,
+  // 連週時間格的方塊色條一起改、SS9 跟著紅(BL-188 (3),規格核對非必修)—— 那是 SS9 自己的突變(上一列)要證的事。
+  // SS1–SS4 照樣跟著紅:色條不內縮本身就改了它們量的幾何(2026-12-12 實跑:新選擇器紅 SS1–SS4 / SS8、舊選擇器另加 SS9)
+  { name: '月格長條的色條不內縮、那一層裁切(四角不對稱)', block: 'sourceStrip', expect: ['SS8-light', 'SS8-dark'], css: '[role="grid"] [data-calendar-covers] > :first-child:not([data-calendar-block]):has(> [data-calendar-source-bar]) { overflow: hidden !important; } [role="grid"] [data-calendar-covers] > :first-child:not([data-calendar-block]) > [data-calendar-source-bar] { margin: 0 !important; }' },  { name: '沒有來源也畫色條', block: 'sourceStrip', expect: ['SS7'], dom: () => {
     const el = [...document.querySelectorAll('[role="grid"] [data-calendar-covers]')].find((x) => !x.querySelector('[data-calendar-accent]'))
     // 只動沒有來源的那一頁(多個來源那一則已有色條,不在這個對照組的範圍)
     if (!el || document.querySelector('[data-calendar-source-bar]')) return
@@ -3989,6 +4047,10 @@ const MUTANTS = [
   { name: '挑欄位:產品的欄位不在同一個 FieldGroup', block: 'detail', expect: ['DT-fields'], fieldsOutside: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="title"]'); const g = f?.parentElement; const l = [...(g?.querySelectorAll('label') ?? [])].find((x) => x.textContent?.trim() === '負責人'); const own = l && [...g.children].find((c) => c.contains(l)); if (own) g.parentElement.appendChild(own) } },
   { name: '詳情寬回到 432(2026-12-08 起訖拆兩列之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 432px !important; }' },
   { name: '詳情寬回到 Popover 預設 288(2026-12-09 DT-WIDTH-360 之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 288px !important; }' },
+  // BL-174 兩面對照組(同 DT-nest 的 nestSlowClose):日期浮層 / 詳情 / 清單的收起動畫拖到 1.5 秒(= 機器慢)—— 四層 Esc 固定睡 350ms 的舊判法
+  // 看到日期浮層還在(DT-esc4-sleep 紅),等元素本身的判法四層照樣綠。排在 detail 突變的最後,既有突變的分片歸屬不動
+  { name: '收起動畫拖到 1.5 秒(慢機器):四層 Esc 固定睡的舊判法誤紅、等元素本身的判法照樣綠', block: 'detail', expect: ['DT-esc4-sleep'], expectGreen: ['DT-esc4-L1', 'DT-esc4-L2', 'DT-esc4-L3', 'DT-esc4-L4'], escSlowClose: true,
+    css: '@keyframes dtEscSlowClose { from { opacity: 1 } to { opacity: 0.99 } } [role="dialog"][aria-label="日期選擇"][data-state="closed"], [data-calendar-event-detail][data-state="closed"], [data-calendar-more-list][data-state="closed"] { animation: dtEscSlowClose 1500ms linear both !important; }' },
   // 週 / 日 / 議程(views 區塊,2026-11-28;每一格一個突變,必須讓那一格紅)
   // VT:標題改回 TITLE-MONTH 以前的寫法(模擬元件畫出來的字)
   { name: '週 / 議程標題改回起訖日期區間(TITLE-MONTH 以前)', block: 'views', expect: ['VT1', 'VT3'], dom: () => { const h = document.querySelector('[data-calendar-toolbar] h2'); if (h && /^2026年7月$/u.test(h.textContent.trim())) h.textContent = '2026/7/12至2026/7/18' } },
