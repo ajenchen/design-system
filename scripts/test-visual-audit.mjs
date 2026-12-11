@@ -292,4 +292,32 @@ try {
     ok(text !== source && problems(text).length > 0, `對照組「${name}」被抓到(${problems(text).join('、') || '沒抓到 —— 查法壞了'})`)
   }
 }
-console.log(`\n✅ test-visual-audit:${checks} 題全過(判定表 + 合成 DOM 讀值兩面 + CLI base 解析 + 截圖路徑無固定睡眠)`)
+// ── 檢視頁狀態圖的檔名(BL-329):每一張 = 場景檔名--種類-鍵,種類只有 hover / focus / click ──
+// 檔名是 user-review-page 對兩份量測的鍵;少帶種類(拍成 x--r0-0-undefined.png)兩份照樣對得上、卻分不出是哪一種狀態圖。
+// 靜態查原始碼:每一處 reviewStateFile( 呼叫都寫明種類(字面)與鍵;拍狀態圖後的 settle 都等排隊中的計時器。對照組:少帶種類 / 種類打錯要被抓到。
+{
+  const { readFileSync } = await import('node:fs')
+  const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
+  const source = readFileSync(join(REPO, 'scripts/visual-audit.mjs'), 'utf-8')
+  const problems = (text) => {
+    const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+    const calls = [...code.matchAll(/(?<!const )reviewStateFile\(([^)]*)\)/g)].map((m) => m[1])
+    const found = []
+    if (calls.length < 3) found.push(`只找到 ${calls.length} 處 reviewStateFile( 呼叫(滑過 / 聚焦 / 點擊各一處)`)
+    for (const args of calls) if (!/^scenario\.file, '(hover|focus|click)', [\w.]+$/.test(args.trim())) found.push(`reviewStateFile(${args}) 沒寫明種類與鍵`)
+    const settles = [...code.matchAll(/settle: \(p\) => waitForImages\(p, \{([^\n]*)\}\),?\n/g)].map((m) => m[1])
+    if (settles.length < 4 || settles.some((x) => !/\bpendingTimers:\s*true\b/.test(x))) found.push('狀態圖的 settle 沒有都等排隊中的計時器')
+    return found
+  }
+  const current = problems(source)
+  ok(current.length === 0, `檢視頁狀態圖檔名都寫明種類與鍵、settle 都等計時器(問題:${current.join('、') || '無'})`)
+  const mutants = {
+    '滑過少帶種類': source.replace("reviewStateFile(scenario.file, 'hover', row.key)", 'reviewStateFile(scenario.file, row.key)'),
+    '種類打錯': source.replace("reviewStateFile(scenario.file, 'click', c.key)", "reviewStateFile(scenario.file, 'tap', c.key)"),
+    '聚焦後不等計時器': source.replace("label: `${label} 聚焦 ${key}`, pendingTimers: true", "label: `${label} 聚焦 ${key}`"),
+  }
+  for (const [name, text] of Object.entries(mutants)) {
+    ok(text !== source && problems(text).length > 0, `對照組「${name}」被抓到(${problems(text).join('、') || '沒抓到 —— 查法壞了'})`)
+  }
+}
+console.log(`\n✅ test-visual-audit:${checks} 題全過(判定表 + 合成 DOM 讀值兩面 + CLI base 解析 + 截圖路徑無固定睡眠 + 狀態圖檔名)`)

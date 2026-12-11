@@ -53,7 +53,12 @@
  *   --scope=all                     full DS-wide(release / token 大改 / 季度健檢)
  *   --urls=<csv>                    跑外部 URL(產品 app route,非 Storybook)
  *   --extra-scenarios=<json>        另加幾則 Storybook story([{ id, file }],只拍圖、沒有斷言;給 user-review-page.mjs --measure
- *                                   補拍沒有 curated 場景的範例檔。走同一條 Storybook 渲染與穩定截圖路徑,不改 curated 清單與基準圖)
+ *                                   補拍範例檔裡沒有 curated 場景的 story。走同一條 Storybook 渲染與穩定截圖路徑,不改 curated 清單與基準圖)
+ *   --review-states=<json>          (同上,只給 --measure;BL-329)每一張另記範例本身的框(lib/example-roots-probe.mjs),並對頁上
+ *                                   「滑過才出現」那幾區的每一列逐列真實滑過、拍狀態圖(lib/hover-reveal-probe.mjs,與 BL-272 閘同一份量具),
+ *                                   寫進 report.json 的 scenarios[].review。靜態那張的對比 / 斷言 / 基準比對都在滑過之前做完,不受影響。
+ *                                   JSON 的 interact 列出的場景(檔名)另拍點擊與鍵盤聚焦的狀態圖:每塊範例用鍵盤 Tab 進去一次(--focus-r<塊>)、
+ *                                   每一種可點的東西各點一次(--click-r<塊>-<種>,每點一個都重開 story,點完的狀態不帶到下一個)
  *
  * ── 使用 ──
  *   npm run visual-audit               # 自動啟 storybook + 跑 Layer A + 關閉(headless)
@@ -98,6 +103,8 @@ import {
   storybookGlobalsQuery,
 } from './lib/visual-audit-geometry.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { EXAMPLE_ROOTS_PROBE } from './lib/example-roots-probe.mjs'
+import { HOVER_REVEAL_PROBE } from './lib/hover-reveal-probe.mjs'
 import { createRenderHealthMonitor } from './lib/storybook-render-health.mjs'
 import { visualAuditExitCode, emptyScopeVerdict, PIXEL_DIFF_PCT_BUDGET } from './lib/visual-audit-exit-policy.mjs'
 import { formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems } from './lib/visual-audit-annotations.mjs'
@@ -128,6 +135,16 @@ const URLS = ARGS_KV['--urls'] // CSV of URLs,overrides scenario mode
 const NO_A11Y = ARGS_SET.has('--no-a11y') // skip @axe-core/playwright(default runs)
 const NO_DIFF = ARGS_SET.has('--no-diff') // skip baseline pixel diff
 const UPDATE_BASELINE = ARGS_SET.has('--update-baseline') // copy new snapshots as baseline
+// 檢視頁同機量測(user-review-page.mjs --measure 才帶;BL-329):每一張另記範例本身的框,並對頁上「滑過才出現」那幾區的每一列
+// 逐列滑過再拍一張狀態圖。值 = JSON 檔 { docChunks: ['/assets/<說明版面模組>-<hash>.js', …], interact?: ['<場景檔名>.png', …] }
+//(說明 / 範例的分法見 lib/example-roots-probe.mjs;interact = 另拍點擊與鍵盤聚焦狀態圖的場景,由 --measure 依改到的檔決定)
+const REVIEW_STATES = ARGS_KV['--review-states'] ? JSON.parse(readFileSync(ARGS_KV['--review-states'], 'utf8')) : null
+if (REVIEW_STATES && (!Array.isArray(REVIEW_STATES.docChunks) || REVIEW_STATES.docChunks.some((p) => typeof p !== 'string' || !/^\/assets\/[^/]+\.js$/.test(p))
+  || (REVIEW_STATES.interact !== undefined && (!Array.isArray(REVIEW_STATES.interact) || REVIEW_STATES.interact.some((f) => typeof f !== 'string' || !f.endsWith('.png')))))) {
+  console.error('[visual-audit] --review-states 的 JSON 要有 docChunks: [\'/assets/<名>.js\', …](interact 若有 = [\'<場景檔名>.png\', …])')
+  process.exit(1)
+}
+const REVIEW_INTERACT = new Set(REVIEW_STATES?.interact ?? [])
 // 示範圖(picsum / pravatar)的取法(2026-10-14,lib/launch-browser.mjs「圖片就緒」):截圖要跟已提交基準圖比、或要寫成基準圖時
 // 一律 'network'(基準圖裡是真圖,換成合成圖等於改基準 —— R3 要 user 逐張核准);--no-diff 且不寫基準(PR 的 scope=changed 那一跑:
 // 只看對比 / 幾何斷言)用 'local'(同尺寸本機合成圖),那一跑的結果就不取決於第三方主機連不連得到。
@@ -366,6 +383,120 @@ async function runGeometryAssertions(page, assertions) {
   return violations
 }
 
+// ── 檢視頁同機量測:範例框與狀態圖(--review-states;BL-329)──────────────────────────────
+// 狀態圖的檔名 = 靜態那張的檔名 + `--hover-r<區塊序>-<列序>` / `--focus-r<範例塊>` / `--click-r<範例塊>-<種的雜湊>`;
+// 同一份建置、同一則 story 序號與種類固定,改前改後兩份建置照檔名配對。
+const REVIEW_STATE_ATTR = 'data-review-state-target'
+const REVIEW_STATE_KINDS = new Set(['hover', 'focus', 'click'])
+const reviewStateFile = (file, kind, key) => {
+  // 檔名 = 場景檔名--種類-鍵;種類或鍵不對就丟出(拍成 x--r0-0-undefined.png 這種名字,兩份量測照樣對得上、卻看不出是哪一種狀態圖)
+  if (!REVIEW_STATE_KINDS.has(kind) || typeof key !== 'string' || !/^r\d+(?:-[\w-]+)?$/.test(key)) throw new Error(`reviewStateFile:種類 ${kind} / 鍵 ${key} 不對`)
+  return file.replace(/\.png$/, `--${kind}-${key}.png`)
+}
+
+/** 這一刻畫面裡範例本身的框(lib/example-roots-probe.mjs);量不到 → { roots: null, problem }。mark = 另標範例塊與要點的東西(回 targets)。 */
+async function readExampleRoots(page, { mark = false } = {}) {
+  const docChunks = REVIEW_STATES.docChunks.map((p) => new URL(p, storybookUrl).href)
+  try {
+    return await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks, mark })
+  } catch (error) {
+    return { roots: null, docText: 0, problem: `範例框量測丟例外:${String(error?.message ?? error).split('\n')[0]}` }
+  }
+}
+
+/** 拍一張狀態圖:等反應停、畫面健康、截圖前的確定性,再記那一刻的範例框。 */
+async function shootReviewState(page, health, label, file) {
+  await health.assertHealthy({ label })
+  await prepareStableScreenshot(page, { label })
+  await page.screenshot({ path: prepareRuntimeEvidenceFile({ repoRoot: PROJECT_ROOT, explicitRoot: OUT_DIR, relativePath: file }), fullPage: false })
+  return readExampleRoots(page)
+}
+
+/**
+ * 狀態圖:用 BL-272 閘的同一份量具(lib/hover-reveal-probe.mjs)找出頁上「滑過才出現」那幾區的每一列(含停用列;同區的列都滑,
+ * 改前沒有滑過操作、改後才有的列也拍得到),逐列用真實指標滑過(與 curated 場景的 interaction 同一支 executeVisualInteraction、
+ * 同一套證據式等待),拍一張、記那一刻的範例框。某一列滑不到 / 等不到 → 那一張不寫檔並記原因(判定端讀成「量不到」,不當成沒變)。
+ */
+async function captureReviewStates(page, scenario, renderHealth, reopen) {
+  const label = scenario.id ?? scenario.url
+  // 點擊 / 聚焦要點哪些(在滑過之前、剛開好的畫面上列):interact 沒列到的場景不拍這兩種
+  const interact = REVIEW_INTERACT.has(scenario.file)
+  const listed = interact ? await readExampleRoots(page, { mark: true }) : null
+  let marked
+  try {
+    marked = await page.evaluate(HOVER_REVEAL_PROBE, { control: null, mark: REVIEW_STATE_ATTR })
+  } catch (error) {
+    return { states: [], statesProblem: `找滑過才出現的列時丟例外:${String(error?.message ?? error).split('\n')[0]}` }
+  }
+  const rows = marked.regions.flatMap((r) => r.rows.filter((x) => x.key).map((x) => ({ key: x.key, label: x.label, group: r.group, region: r.region })))
+  const states = []
+  for (const row of rows) {
+    const file = reviewStateFile(scenario.file, 'hover', row.key)
+    const imageLedger = trackImageRequests(page)
+    try {
+      await executeVisualInteraction(page, { action: 'hover', selector: `[${REVIEW_STATE_ATTR}="${row.key}"]` }, {
+        settle: (p) => waitForImages(p, { ledger: imageLedger, label: `${label} 滑過 ${row.key}`, pendingTimers: true }),
+      })
+      const { roots, problem } = await shootReviewState(page, renderHealth, `${label} 滑過 ${row.key}`, file)
+      states.push({ file, kind: 'hover', ...row, roots, ...(problem ? { problem } : {}) })
+    } catch (error) {
+      states.push({ file, kind: 'hover', ...row, error: String(error?.message ?? error).split('\n')[0] })
+    } finally {
+      imageLedger.dispose()
+    }
+  }
+  if (!interact) return { states, unclassified: marked.unclassified.length }
+  if (!listed?.targets) return { states, unclassified: marked.unclassified.length, interact: true, interactProblem: listed?.problem ?? '列不出要點的東西' }
+  // 鍵盤聚焦:每塊範例從它前面按一次 Tab(lib/visual-audit-interaction.mjs focus);指標先移開,滑過的樣子不帶進來,
+  // 再標一次範例塊(滑過時重畫的元素會丟掉上一次的標記)
+  await page.mouse.move(0, 0)
+  const forFocus = await readExampleRoots(page, { mark: true })
+  let health = renderHealth
+  for (const t of (forFocus.targets ?? listed.targets).filter((x) => x.focusable)) {
+    const key = `r${t.root}`
+    const file = reviewStateFile(scenario.file, 'focus', key)
+    let imageLedger = null
+    try {
+      // 上一塊聚焦時把這一塊收掉了(焦點離開、浮層關起來)→ 重開 story、再標一次
+      if (await page.locator(`[data-review-root="${t.root}"]`).count() !== 1) {
+        health = await reopen()
+        await readExampleRoots(page, { mark: true })
+      }
+      imageLedger = trackImageRequests(page)
+      const done = await executeVisualInteraction(page, { action: 'focus', selector: `[data-review-root="${t.root}"]` }, {
+        settle: (p) => waitForImages(p, { ledger: imageLedger, label: `${label} 聚焦 ${key}`, pendingTimers: true }),
+      })
+      const { roots, problem } = await shootReviewState(page, health, `${label} 聚焦 ${key}`, file)
+      states.push({ file, kind: 'focus', key, label: done.focused, roots, ...(problem ? { problem } : {}) })
+    } catch (error) {
+      states.push({ file, kind: 'focus', key, label: '', error: String(error?.message ?? error).split('\n')[0] })
+    } finally {
+      imageLedger?.dispose()
+    }
+  }
+  // 點擊:每一種各點一次,點之前重開 story(上一個點開的浮層 / 改掉的狀態不帶過來),重開後同一支量具再標一次、找同一個鍵
+  for (const c of listed.targets.flatMap((t) => t.clicks)) {
+    const file = reviewStateFile(scenario.file, 'click', c.key)
+    let imageLedger = null
+    try {
+      const health = await reopen()
+      const again = await readExampleRoots(page, { mark: true })
+      if (!again.targets?.some((t) => t.clicks.some((x) => x.key === c.key))) throw new Error(`重開以後找不到同一個要點的東西(${c.key})`)
+      imageLedger = trackImageRequests(page)
+      await executeVisualInteraction(page, { action: 'click', selector: `[data-review-click="${c.key}"]` }, {
+        settle: (p) => waitForImages(p, { ledger: imageLedger, label: `${label} 點 ${c.key}`, pendingTimers: true }),
+      })
+      const { roots, problem } = await shootReviewState(page, health, `${label} 點 ${c.key}`, file)
+      states.push({ file, kind: 'click', key: c.key, label: c.label, roots, ...(problem ? { problem } : {}) })
+    } catch (error) {
+      states.push({ file, kind: 'click', key: c.key, label: c.label, error: String(error?.message ?? error).split('\n')[0] })
+    } finally {
+      imageLedger?.dispose()
+    }
+  }
+  return { states, unclassified: marked.unclassified.length, interact: true }
+}
+
 // ── Main ────────────────────────────────────────────────────────────────────
 
 async function auditScenario(browser, scenario, opts = {}) {
@@ -499,6 +630,8 @@ async function auditScenario(browser, scenario, opts = {}) {
     // 重拍後立刻再比的那一步要的是「同一個最終畫面 → 同一組像素」,不是「剛好在哪個相位 / 哪個解碼時序拍到」;做不到 = 儀器失效(點名本場景)
     await prepareStableScreenshot(page, { label: scenario.id ?? scenario.url })
     await page.screenshot({ path: screenshotPath, fullPage: false })
+    // 檢視頁同機量測:這一張的範例框(說明字以外的那幾塊),在任何滑過之前讀
+    const staticRoots = REVIEW_STATES ? await readExampleRoots(page) : null
 
     const contrast = await scanContrast(page)
     // 矩陣模式:寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell);其他格略過的寫進 report
@@ -578,6 +711,23 @@ async function auditScenario(browser, scenario, opts = {}) {
       }
     }
 
+    // 狀態圖在靜態那張的所有量測之後才拍(滑過會改畫面,不能讓對比 / 斷言 / 基準比對讀到滑過後的狀態)
+    // 點擊狀態圖每點一個都重開同一則 story(與上面同一組開法;指標停 (0,0),同靜態那張)
+    const reopen = async () => {
+      await openStory(page, url, {
+        demoImages: DEMO_IMAGES,
+        settleFrames: 10,
+        pendingTimers: true,
+        notFound: ownedStaticServer?.notFound,
+        navigationTimeoutMs: 45_000,
+        beforeSettle: isInteractive ? null : (p) => p.mouse.move(0, 0),
+      })
+      return createRenderHealthMonitor(page, { mode: scenario.url ? 'document' : 'storybook' })
+    }
+    const review = REVIEW_STATES
+      ? { roots: staticRoots.roots, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
+      : null
+
     return {
       id: scenario.id ?? scenario.url,
       file: scenario.file,
@@ -588,6 +738,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       ...(cellAssertions.skipped.length ? { matrixSkippedAssertions: cellAssertions.skipped } : {}),
       a11yViolations,
       diff,
+      ...(review ? { review } : {}),
     }
   } catch (err) {
     return {

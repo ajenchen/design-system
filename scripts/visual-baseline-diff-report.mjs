@@ -58,7 +58,8 @@ const OLD_DIR = arg('--old-dir', null)
 const SINCE_REF = arg('--since-ref', null)
 // 預算只住 lib/visual-audit-exit-policy.mjs(與 visual-audit.mjs 同一份);這裡轉出,審核包 visual-baseline-review-package.mjs 照舊從這裡讀
 export { PIXEL_DIFF_PCT_BUDGET }
-const PIXELMATCH_THRESHOLD = 0.1
+// 檢視頁的範例框逐塊比(user-review-page.mjs rootsTouched)也用這一個,不另寫一份
+export const PIXELMATCH_THRESHOLD = 0.1
 /**
  * 不得直接接受的分類(SSOT):正式跑出現任一種即 exit 1;審核包與 apply-approved-baselines.mjs 也從這裡讀,不另抄一份。
  * suspicious / unmapped 是「原因還沒查出來」—— 查出原因並記下來之前不接受;dimension-mismatch / missing-new 是量不到。

@@ -7,7 +7,8 @@
  *   紅: --check:帳本「下一版」那一節的 reviewPage 欄形狀不對(ledger.mjs reviewPageProblems)→ exit 1;--verify-page 頁面多放項目 /
  *       骨架被改 / head 過期 /「要你看」有同機量測差異的項目頁上沒有它的前後圖、沒有圖的沒寫「沒有圖:<理由>」、有「要你看」卻沒有可用的
  *       同機量測 / 樣式不支援深色(淺色 / 深色 / 未設三種)→ exit 1;--selftest 對照組:每一種理由各拿掉一次 / 改壞一次 → 該候選被逼上頁;
- *       圖拿掉 → 紅、補回 → 綠;深色樣式拿掉 → 紅
+ *       圖拿掉 → 紅、補回 → 綠;深色樣式拿掉 → 紅;只在滑過時有變的改動拿掉狀態圖 → 判成看不出(有狀態圖 → 上頁);範例檔改到元件、
+ *       差異只在說明字 / 只改滑過樣子、狀態圖沒拍到 →「靜態圖拍不到」上頁(範例框裡拍到變化 → 照門檻)(BL-329)
  *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
  *
  * 規則正本(本檔只照做,不重述):
@@ -46,19 +47,35 @@
  *                                                               共用層全部場景);head 那份可以早於 head,但中間只准改不進建置的檔(NON_RENDERING)。
  *                                                               門檻 = scripts/visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET 0.5%、pixelmatch 0.1
  *                                                               (與 visual-audit.mjs 同一個,「同渲染器下的殘餘噪音」)。沒有量測、沒拍 tag、head 那份
- *                                                               過期、兩份儀器不同、缺圖、沒有場景拍到它、超過門檻 → 上頁
+ *                                                               過期、兩份儀器不同、缺圖、沒有場景拍到它、超過門檻 → 上頁。
+ *                                                               沒拍到 ≠ 沒變(BL-329):量的圖含每個場景逐列滑過「滑過才出現」那幾區拍的狀態圖
+ *                                                               (BL-272 閘同一份量具;story 的 play 建立的狀態本來就在靜態那張裡,補拍涵蓋改到的
+ *                                                               範例檔裡每一則讀者看得到的 story);改到的檔可能只在點了 / 用鍵盤時才看得到
+ *                                                               (needsInteractionShots)的場景,另拍點擊與鍵盤聚焦的狀態圖(每塊範例 Tab 進去一次、
+ *                                                               每一種可點的東西各點一次)。範例檔改到元件時,另要求至少一張圖在範例本身
+ *                                                               的框裡(lib/example-roots-probe.mjs,逐塊比、不受說明字把範例往下推影響)拍到變化;
+ *                                                               改到互動當下才畫得出來的樣子(interactionOnlyChanges:hover / focus / active / 點開
+ *                                                               變體與偽類、滑過 / 聚焦事件)時,滑過類要有一張滑過狀態圖、聚焦類要有一張鍵盤聚焦狀態圖、
+ *                                                               點開類要有一張圖在範例框裡拍到變化,按下類沒有量具;改到事件處理或狀態邏輯
+ *                                                               (eventOrStateChanges)時要有一張點擊 / 鍵盤聚焦狀態圖在範例框裡拍到變化。
+ *                                                               拍不到 =「靜態圖拍不到」→ 上頁並照實標,不當成看不出;
+ *                                                               狀態圖在範例框裡變了、靜止那張沒變 = 只在滑過 / 點了 / 聚焦時有變 → 上頁(stateOnlyChanges,不套門檻)
  *   text-only      { skip }                                     只改註解:每個候選檔拿掉註解後跟上一個發布 tag 逐字相同(規格段落不適用 ——
  *                                                               規格的字就是內容,字變了 = 意思可能變,改列決策題)
  *
  * 用法:
- *   node scripts/user-review-page.mjs --measure --static-dir=<storybook-static> --out=<目錄>   同機量測一份建置(tag 與 head 各跑一次)
+ *   node scripts/user-review-page.mjs --measure --static-dir=<storybook-static> --out=<目錄> [--base=<ref>] [--head=<ref>]
+ *                                                                               同機量測一份建置(tag 與 head 各跑一次、同一組範圍):curated 場景 +
+ *                                                                               範圍內改到的範例檔的 story、每張記範例框、逐列滑過拍狀態圖;
+ *                                                                               可能只在點了 / 用鍵盤時才看得到的改動,它的場景另拍點擊與鍵盤聚焦狀態圖
  *   node scripts/user-review-page.mjs [--base=<ref>] [--head=<ref>] [--ledger=<草稿>] [--same-machine=<目錄>] [--json]
  *                                                                               候選與分類(預設 base = 上一個發布 tag、head = HEAD)
  *   node scripts/user-review-page.mjs --page --out=<html> --same-machine=<目錄> [--preview=<網址>]
  *                                                                               產生頁面骨架(只放給看的項目 + 正本的決策題)並寫 manifest;
  *                                                                               「要你看」每一項由產生器自己從同機量測放前後圖(pageFigures:
- *                                                                               超過門檻的場景,裁出變了的那塊、data: URI 內嵌、圖說寫場景與差異 %),
- *                                                                               量不到 / 都在門檻內的寫一行「沒有圖:<機器理由>」
+ *                                                                               超過門檻的場景與狀態圖,裁出變了的那塊、data: URI 內嵌、圖說寫差異 %
+ *                                                                               與滑過第幾列 / 點了或聚焦),量不到 / 都在門檻內的寫一行「沒有圖:<機器理由>」;
+ *                                                                               有一部分拍不到的(staticMissOf)寫「靜態圖拍不到:…」
  *   node scripts/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期
  *   node scripts/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
  *   node scripts/user-review-page.mjs --selftest
@@ -83,7 +100,8 @@ import { lastReleaseTag, resolveCurrentVersion } from './public-surface-invarian
 import { decisionCandidates } from './backlog.mjs'
 import { mayContainTestOnlyStory, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
 import { isQuestion, isQuestionInContext, verbatimOnRecord } from './lib/user-verbatim.mjs'
-import { PIXEL_DIFF_PCT_BUDGET, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
+import { PIXEL_DIFF_PCT_BUDGET, PIXELMATCH_THRESHOLD, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
+import pixelmatch from 'pixelmatch'
 import { PNG as PngImage } from 'pngjs'
 import {
   LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, REVIEW_PAGE_SKIPS, ledgerShapeProblems, parseSpecRef, pathCovers, reviewPageProblems,
@@ -150,15 +168,18 @@ export function paragraphAt(text, line) {
 }
 export const paragraphs = (text) => String(text).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
-/** 拿掉 JS / TS / CSS 註解(字串裡的 // 與 /* 不算),空白併成一格。看不懂的寫法兩邊同樣處理,判不準時只會判成「有改」(上頁)。 */
-export function stripComments(src, { css = false } = {}) {
+/**
+ * 拿掉 JS / TS / CSS 註解(字串裡的 // 與 /* 不算),空白併成一格。看不懂的寫法兩邊同樣處理,判不準時只會判成「有改」(上頁)。
+ * keepLines = 保留換行(區塊註解換成它佔的換行數),只把行內空白併成一格 —— 給要逐行比的呼叫端(eventOrStateChanges)。
+ */
+export function stripComments(src, { css = false, keepLines = false } = {}) {
   const s = String(src)
   let out = ''
   let i = 0
   while (i < s.length) {
     const c = s[i]
     const d = s[i + 1]
-    if (c === '/' && d === '*') { const j = s.indexOf('*/', i + 2); i = j < 0 ? s.length : j + 2; out += ' '; continue }
+    if (c === '/' && d === '*') { const j = s.indexOf('*/', i + 2); const end = j < 0 ? s.length : j + 2; out += keepLines ? '\n'.repeat((s.slice(i, end).match(/\n/g) ?? []).length) || ' ' : ' '; i = end; continue }
     if (!css && c === '/' && d === '/') { const j = s.indexOf('\n', i); i = j < 0 ? s.length : j; continue }
     if (c === '"' || c === "'" || (!css && c === '`')) {
       let j = i + 1
@@ -170,7 +191,7 @@ export function stripComments(src, { css = false } = {}) {
     out += c
     i++
   }
-  return out.replace(/\s+/g, ' ').trim()
+  return keepLines ? out.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).join('\n') : out.replace(/\s+/g, ' ').trim()
 }
 
 // ── 候選(純函式)────────────────────────────────────────────────────────────────
@@ -364,8 +385,13 @@ function verifyDecided(reviewPage, candidate, ctx) {
 }
 
 // ── 同機量測(SKILL 第 5 點「用同一台機器拍 main 與 PR 頭比對」)───────────────────────────────
-/** --measure 寫、imperceptible 讀的格式。一份量測 = 一個建置(build-info.json 的 commit)用同一支儀器拍的全部 curated 場景。 */
-export const SAME_MACHINE_FORMAT = 'review-page-same-machine-v1'
+/**
+ * --measure 寫、imperceptible 讀的格式。一份量測 = 一個建置(build-info.json 的 commit)用同一支儀器拍的全部 curated 場景 + 補拍,
+ * 每一張另記範例本身的框(review[檔].roots),每個場景另有狀態圖(states[場景檔] = [{ file, kind, key, label }];kind = hover 逐列滑過 /
+ * focus 鍵盤 Tab 進範例 / click 點一種可點的東西;BL-329),interact = 另拍了點擊與鍵盤聚焦狀態圖的場景檔名。
+ * v1(沒有框、沒有狀態圖)、v2(只有滑過狀態圖)不再收:只在點了 / 用鍵盤時才看得到的改動在舊格式裡量不出來,讀進來會被當成看不出。
+ */
+export const SAME_MACHINE_FORMAT = 'review-page-same-machine-v3'
 /**
  * 不進 Storybook 建置的路徑:量測那一份的 commit 與 head 之間只差這些 → 那份量測仍是 head 的畫面(例:量完才補帳本 reviewPage)。
  * 其餘一律要重拍(含 package-lock / package.json / 建置設定 —— 依賴升版不動原始碼也會改畫面)。.md 不進建置(.mdx 才進;
@@ -415,8 +441,12 @@ export function measurementPair(ctx) {
   return { base, head }
 }
 
-/** 一個候選在這對量測裡量哪幾張(curated + 那份量測的補拍;共用層扣掉範例檔這版自己改了的場景)。回 { shots, attributed } */
-export function candidateShots(candidate, ctx, head) {
+/**
+ * 一個候選在這對量測裡量哪幾張(curated + 那份量測的補拍;共用層扣掉範例檔這版自己改了的場景),
+ * 每個場景再帶它的狀態圖(逐列滑過拍的,兩份量測任一份有就算 —— 只有一份有 = 另一份缺圖 = 量不到)。回 { shots, attributed }
+ */
+export function candidateShots(candidate, ctx, pair) {
+  const { base, head } = pair
   const all = [...ctx.shots(), ...ctx.extraShots(head)]
   let shots = shotsFor(candidate.path, all)
   let attributed = 0
@@ -427,7 +457,168 @@ export function candidateShots(candidate, ctx, head) {
     shots = shots.filter((s) => !ctx.changedStories.has(s.story))
     attributed = before - shots.length
   }
-  return { shots, attributed }
+  return { shots: withStates(shots, base, head), attributed }
+}
+
+/** 每個靜態場景後面接它的狀態圖({ ...場景, file: 狀態圖檔, scene: 靜態圖檔, state: { key, label, kind } });兩份量測的狀態圖取聯集。 */
+export function withStates(shots, base, head) {
+  const out = []
+  for (const s of shots) {
+    out.push(s)
+    const states = new Map()
+    for (const rec of [base, head]) for (const st of rec?.statesOf?.(s.file) ?? []) if (!states.has(st.file)) states.set(st.file, st)
+    for (const st of states.values()) out.push({ ...s, file: st.file, scene: s.file, state: { key: st.key, label: st.label, kind: st.kind ?? 'hover' } })
+  }
+  return out
+}
+
+/** 範例檔改到了元件(componentLinesTouched:元件標籤或它的屬性那幾行;說明排版標籤裡的字不算)。新檔整檔都算。 */
+export function exampleTouchesComponents(candidate, ctx) {
+  if (candidate.type !== 'file' || !STORY.test(candidate.path)) return []
+  return componentLinesTouched(ctx.readBase(candidate.path) ?? '', ctx.readHead(candidate.path) ?? '')
+}
+
+/**
+ * 範例檔改到元件時,拍到的圖有沒有拍到元件本身的變化(BL-329:同機量測記下範例本身的框,逐塊比改前改後):
+ * 任一張(靜態或狀態圖)有一塊範例框前後不同 → 拍到了;每一張的每一塊都相同(差異只在說明文字等框外,或整張一樣)→ 靜態圖拍不到;
+ * 有圖量不到框 → 量不到。回 { verdict: 'captured' | 'missed' | 'unknown', touched, untouched, unknown, detail }
+ */
+export function componentCapture(shots, ctx, pair) {
+  let touched = 0
+  let untouched = 0
+  const unknown = []
+  for (const s of shots) {
+    const t = ctx.touchShot(pair.base, pair.head, s.file)
+    if (t.touched === true) touched += 1
+    else if (t.touched === false) untouched += 1
+    else unknown.push(`${s.file}(${t.detail})`)
+  }
+  const states = shots.filter((s) => s.state).length
+  if (touched) return { verdict: 'captured', touched, untouched, unknown: unknown.length, detail: `${touched} 張拍到範例框裡的變化` }
+  if (unknown.length) return { verdict: 'unknown', touched, untouched, unknown: unknown.length, detail: `${unknown.length} 張量不到範例框:${unknown.slice(0, 2).join('、')}` }
+  return { verdict: 'missed', touched, untouched, unknown: 0, detail: `拍到的 ${shots.length} 張(含 ${states} 張滑過 / 點擊 / 鍵盤聚焦的狀態圖)裡,範例本身每一塊前後都一樣` }
+}
+export const STATIC_MISS = '靜態圖拍不到'
+
+/**
+ * 只在滑過 / 點了 / 聚焦時有變(BL-329):狀態圖在範例框裡前後不同,而同一個場景靜止那張的範例框前後一樣 —— 那個差異只有操作了才看得到。
+ * 這種不套整張的門檻:滑過才出現的通常只是一顆小鈕(161 BL-272「列上的操作」多一顆「新增頁面」= 22 個像素、整張 0.002%),
+ * 整張 0.5% 的門檻是給靜止畫面的殘餘噪音用的;同一台機器、同一支儀器拍兩份建置,沒改的畫面逐像素相同
+ *(160 → 161 實量 353 張滑過狀態圖只有 5 張在範例框裡不同,全是 BL-272 的改動)。
+ * 回 [{ file, scene, label, key, kind, still: false | null, detail }]:still false = 靜止那張範例框前後一樣(只在操作時有變);
+ * null = 靜止那張量不到框(分不出,當成量不到);靜止那張本身就變了的不列(狀態圖的差異可能只是靜止的差異,照門檻)。
+ */
+export function stateOnlyChanges(shots, ctx, pair) {
+  if (typeof ctx.touchShot !== 'function') return []
+  const out = []
+  for (const s of shots) {
+    if (!s.state) continue
+    const t = ctx.touchShot(pair.base, pair.head, s.file)
+    if (t.touched !== true) continue
+    const still = ctx.touchShot(pair.base, pair.head, s.scene).touched
+    if (still !== true) out.push({ file: s.file, scene: s.scene, label: s.state.label, key: s.state.key, kind: s.state.kind ?? 'hover', still, detail: t.detail })
+  }
+  return out
+}
+/** 狀態圖是怎麼拍的(判定理由與出處用;圖說另寫,不帶列名 / 按鈕名 —— 可能是檔名)。 */
+const STATE_DOING = { hover: (l) => `滑過「${l}」那一列`, click: (l) => `點了「${l}」`, focus: (l) => `用鍵盤 Tab 到「${l}」` }
+const STATE_WHEN = { hover: '滑過時', click: '點了以後', focus: '用鍵盤聚焦時' }
+const doing = (state) => (STATE_DOING[state?.kind ?? 'hover'] ?? STATE_DOING.hover)(state?.label ?? '')
+
+// 只在互動當下才畫得出來的樣子(BL-329):Tailwind 的滑過 / 聚焦 / 按下 / 點開變體(含 group- / peer- 與前綴鏈)、
+// CSS 裡選擇器帶 :hover / :focus* / :active / 點開狀態([data-state=open]、[aria-expanded=true])的整條規則、滑鼠與指標進出 / 聚焦失焦事件
+const TW_STATE = /(?<![\w-])(?:[\w-]+(?:\[[^\]\s]*\])?:)*(?:group-|peer-)?(?:hover|focus|focus-visible|focus-within|active|data-\[state=open\]|aria-expanded|aria-\[expanded=true\]|open)(?:\/[\w-]+)?:[^\s"'`]+/g
+const CSS_STATE_RULE = /[^{};]*(?::(?:hover|focus|focus-visible|focus-within|active)\b|\[(?:data-state=["']?open["']?|aria-expanded=["']?true["']?)\])[^{};]*\{[^{}]*\}/g
+const STATE_HANDLER = /\bon(?:Mouse(?:Enter|Leave|Over|Out)|Pointer(?:Enter|Leave|Over|Out)|Focus|Blur)\b/g
+/** 聚焦類(要鍵盤聚焦狀態圖拍到)與按下類(:active 只在按住那一刻,同機量測沒有量具)。 */
+const FOCUS_OR_PRESS = /focus|active|blur/i
+const PRESS = /active/i
+/** 點開類(選單 / 摺疊點開後的樣子):範例用 play 或預設打開時靜止那張拍得到,所以要「有一張圖在範例框裡拍到變化」。 */
+const OPENED = /state=open|expanded|(?<![\w-])open:/
+/**
+ * 純函式:一個程式 / 樣式檔改前改後(拿掉註解)「互動當下才畫得出來」的記號,多重集合不同的那幾個(同一檔裡搬位置不算)。
+ * 判不準的寫法兩邊同樣處理;多抓只會讓它上頁(靜態圖拍不到),不會漏給。
+ */
+export function interactionOnlyChanges(path, baseText, headText) {
+  if (!/\.(tsx?|jsx?|css)$/.test(path)) return []
+  const css = path.endsWith('.css')
+  const tokens = (text) => {
+    const src = stripComments(text ?? '', { css })
+    return css
+      ? [...src.matchAll(CSS_STATE_RULE)].map((m) => m[0].trim())
+      : [...[...src.matchAll(TW_STATE)].map((m) => m[0]), ...[...src.matchAll(STATE_HANDLER)].map((m) => m[0])]
+  }
+  const count = new Map()
+  for (const t of tokens(baseText)) count.set(t, (count.get(t) ?? 0) - 1)
+  for (const t of tokens(headText)) count.set(t, (count.get(t) ?? 0) + 1)
+  return [...count].filter(([, n]) => n !== 0).map(([t]) => t).sort()
+}
+
+// 事件處理與狀態邏輯(BL-329):點了 / 按鍵 / 指標 / 聚焦時跑的程式、元件自己的狀態與它的副作用、依狀態決定畫不畫
+//(return null、? null / : null、&& <…>)—— 改到這些,改動通常只在操作之後、或某種狀態下才畫得出來
+const EVENT_OR_STATE = /\breturn null\b|[?:]\s*null\b|&&\s*\(?\s*<|\bon[A-Z]\w*|\bhandle[A-Z]\w*|\bset[A-Z]\w*\s*\(|\buse(?:State|Reducer|Effect|LayoutEffect|ControllableState|ImperativeHandle|SyncExternalStore)\b|\bdispatch\s*\(|\b(?:add|remove)EventListener\b|\b(?:Resize|Intersection|Mutation)Observer\b|\.(?:preventDefault|stopPropagation)\s*\(|\b(?:e|ev|evt|event)\.(?:key|code|target|currentTarget|relatedTarget|button|shiftKey|metaKey|ctrlKey|altKey|clientX|clientY)\b/
+/**
+ * 純函式:一個程式檔改前改後(拿掉註解)增刪的行裡,碰到事件處理或狀態邏輯的那幾行(EVENT_OR_STATE;同一檔裡搬位置不算 ——
+ * 增刪同一行內容各一次互相抵掉)。只認得行上有這些字的;處理函式內部沒有這些字的行認不出來(多抓只會讓它上頁,漏的是這一種)。
+ */
+export function eventOrStateChanges(path, baseText, headText) {
+  if (!/\.(tsx?|jsx?)$/.test(path)) return []
+  const x = stripComments(baseText ?? '', { keepLines: true }).split('\n')
+  const y = stripComments(headText ?? '', { keepLines: true }).split('\n')
+  const { removed, added } = changedLineIndices(x, y)
+  const net = new Map()
+  for (const i of removed) if (x[i]) net.set(x[i], (net.get(x[i]) ?? 0) - 1)
+  for (const j of added) if (y[j]) net.set(y[j], (net.get(y[j]) ?? 0) + 1)
+  return [...net].filter(([line, n]) => n !== 0 && EVENT_OR_STATE.test(line)).map(([line]) => line).sort()
+}
+/**
+ * 量測時哪些候選檔的場景要另拍點擊與鍵盤聚焦的狀態圖(純函式):範例檔改到元件、改到互動當下才畫得出來的樣子、
+ * 改到事件處理或狀態邏輯 —— 這三種改動可能只在點了 / 用鍵盤時才看得到。
+ */
+export function needsInteractionShots(path, baseText, headText) {
+  if (STORY.test(path) && componentLinesTouched(baseText ?? '', headText ?? '').length) return true
+  return interactionOnlyChanges(path, baseText, headText).length > 0 || eventOrStateChanges(path, baseText, headText).length > 0
+}
+
+/**
+ * 這個候選有沒有一部分是靜態圖拍不到的(BL-329;M37 沒拍到 ≠ 沒變)。shots = 它量的圖(含狀態圖),每張都要在兩份量測裡。
+ *   (1) 範例檔改到元件 → 至少一張(靜態或滑過狀態)要在範例框裡拍到變化(componentCapture)
+ *   (2) 改到互動當下才畫得出來的樣子(interactionOnlyChanges)→ 按下類:同機量測沒有量具 → 一律拍不到;聚焦類:要有一張鍵盤聚焦狀態圖、
+ *       點開類:要有一張圖(靜態或狀態)、滑過類:要有一張逐列滑過的狀態圖,在範例框裡拍到變化
+ *   (3) 改到事件處理或狀態邏輯(eventOrStateChanges)→ 要有一張點擊或鍵盤聚焦的狀態圖在範例框裡拍到變化(靜態那張拍到的不算:
+ *       操作之後的樣子沒拍到);場景沒拍點擊 / 聚焦狀態圖 → 拍不到
+ * 回 null(拍得到)| { miss: '靜態圖拍不到:…', kind: 'example' | 'interaction' } | { unknown: '…' }(量不到框)
+ */
+export function staticMissOf(candidate, shots, ctx, pair) {
+  const lines = exampleTouchesComponents(candidate, ctx)
+  if (lines.length) {
+    const cap = componentCapture(shots, ctx, pair)
+    if (cap.verdict === 'missed') return { kind: 'example', miss: `${STATIC_MISS}:${candidate.path} 改到元件(例「${lines[0].trim().slice(0, 60)}」),${cap.detail}` }
+    if (cap.verdict === 'unknown') return { unknown: `${candidate.path} 改到元件,但${cap.detail}` }
+  }
+  const before = candidate.type === 'file' ? ctx.readBase(candidate.path) : null
+  const after = candidate.type === 'file' ? ctx.readHead(candidate.path) : null
+  const tokens = candidate.type === 'file' ? interactionOnlyChanges(candidate.path, before, after) : []
+  const logic = candidate.type === 'file' ? eventOrStateChanges(candidate.path, before, after) : []
+  const of = (kind) => shots.filter((s) => s.state?.kind === kind)
+  const touched = (list) => list.some((s) => ctx.touchShot(pair.base, pair.head, s.file).touched === true)
+  const none = (list, what) => (list.length ? `${list.length} 張${what}裡沒有一張在範例框裡拍到變化` : `量的場景裡沒有${what}`)
+  let why = null
+  if (tokens.length) {
+    const pressed = tokens.filter((t) => PRESS.test(t))
+    const focused = tokens.filter((t) => FOCUS_OR_PRESS.test(t) && !PRESS.test(t))
+    const opened = tokens.filter((t) => !FOCUS_OR_PRESS.test(t) && OPENED.test(t))
+    const hovered = tokens.filter((t) => !FOCUS_OR_PRESS.test(t) && !OPENED.test(t))
+    if (pressed.length) why = `改到按下當下才畫得出來的樣子(例「${pressed[0].slice(0, 60)}」;同機量測沒有按住不放的量具)`
+    else if (focused.length && !touched(of('focus'))) why = `改到聚焦當下才畫得出來的樣子(例「${focused[0].slice(0, 60)}」),${none(of('focus'), '鍵盤聚焦的狀態圖')}`
+    else if (opened.length && !touched(shots)) why = `改到點開以後才畫得出來的樣子(例「${opened[0].slice(0, 60)}」),拍到的 ${shots.length} 張裡沒有一張在範例框裡拍到變化`
+    else if (hovered.length && !touched(of('hover'))) why = `改到滑過當下才畫得出來的樣子(例「${hovered[0].slice(0, 60)}」),${none(of('hover'), '逐列滑過的狀態圖')}`
+  }
+  if (!why && logic.length) {
+    const acted = [...of('click'), ...of('focus')]
+    if (!touched(acted)) why = `改到事件處理或狀態邏輯(例「${logic[0].slice(0, 60)}」),${none(acted, '點擊 / 鍵盤聚焦的狀態圖')}`
+  }
+  return why ? { kind: 'interaction', miss: `${STATIC_MISS}:${candidate.path} ${why}` } : null
 }
 
 /** 肉眼看不出:機器自己量 —— 讀同機量測的兩份 PNG(上一個發布 tag 的建置 ↔ head 的建置)算像素差,門檻與分類只住 visual-baseline-diff-report.mjs。 */
@@ -435,7 +626,7 @@ function verifyImperceptible(candidate, ctx) {
   const pair = measurementPair(ctx)
   if (pair.problem) return { ok: false, detail: pair.problem }
   const { base, head } = pair
-  const { shots, attributed } = candidateShots(candidate, ctx, head)
+  const { shots, attributed } = candidateShots(candidate, ctx, pair)
   if (!shots.length) return { ok: false, detail: `沒有 curated 場景拍到 ${candidate.path}(scripts/visual-assertions.json + story title 對不到)—— 量不到不當成看不出` }
   let worst = 0
   for (const { file } of shots) {
@@ -445,7 +636,65 @@ function verifyImperceptible(candidate, ctx) {
     if (d.verdict === 'content-change') return { ok: false, detail: `${file} 像素差 ${d.pct}% > 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(scripts/visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET)` }
     worst = Math.max(worst, d.pct ?? 0)
   }
-  return { ok: true, detail: `同機量測 ${base.commit.slice(0, 8)}(上一個發布 tag)↔ ${head.commit.slice(0, 8)}:${shots.length} 張都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%;PIXEL_DIFF_PCT_BUDGET,pixelmatch 0.1,與 visual-audit.mjs 同一個)${attributed ? `;另 ${attributed} 張的範例檔這版自己改了,不算共用層的證據` : ''}` }
+  // 狀態圖(滑過 / 點了 / 鍵盤聚焦)在範例框裡變了、靜止那張沒變 = 只在操作時有變,不套整張的門檻
+  const acted = stateOnlyChanges(shots, ctx, pair)
+  if (acted.length) {
+    const h = acted.find((x) => x.still === false) ?? acted[0]
+    const when = STATE_WHEN[h.kind] ?? STATE_WHEN.hover
+    return { ok: false, detail: h.still === false
+      ? `只在${when}有變:${h.file}(${doing(h)})${h.detail},靜止那張的範例框前後一樣 —— ${when}才看得到的改動,不當成看不出(整張 ${PIXEL_DIFF_PCT_BUDGET}% 的門檻是給靜止畫面的,不適用)`
+      : `${h.file}(${doing(h)})${h.detail},但靜止那張量不到範例框,分不出是不是只在${when}有變 —— 量不到不當成看不出` }
+  }
+  // 整張差異在門檻內還不夠:範例檔改到元件 → 元件本身(範例框裡)要真的拍到變化;改到互動當下才畫得出來的樣子 → 要有狀態圖拍到。
+  // 否則是「拍不到」不是「看不出」(M37 沒拍到 ≠ 沒變)
+  const miss = staticMissOf(candidate, shots, ctx, pair)
+  if (miss?.miss) return { ok: false, staticMiss: true, detail: `${miss.miss} —— 量不到不當成看不出` }
+  if (miss?.unknown) return { ok: false, detail: `${miss.unknown} —— 量不到不當成看不出` }
+  const states = shots.filter((s) => s.state).length
+  return { ok: true, detail: `同機量測 ${base.commit.slice(0, 8)}(上一個發布 tag)↔ ${head.commit.slice(0, 8)}:${shots.length} 張(含 ${states} 張滑過 / 點擊 / 鍵盤聚焦的狀態圖)都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%;PIXEL_DIFF_PCT_BUDGET,pixelmatch 0.1,與 visual-audit.mjs 同一個)${attributed ? `;另 ${attributed} 張的範例檔這版自己改了,不算共用層的證據` : ''}` }
+}
+
+/**
+ * 範例框逐塊比(純函式;兩張 PNG Buffer + 各自量到的框):框數或標籤不同 → 碰到;同一塊大小不同 → 碰到;
+ * 同一塊在兩張圖裡都看得到的部分(各自從框的左上角算,吃得下上下位移 —— 說明字多一行、底下的範例整塊往下移不算範例變了)
+ * 用 pixelmatch(PIXELMATCH_THRESHOLD,與 classifyDiff 同一個)比,有一個像素不同 → 碰到。框都是 null / 沒有框 → 量不到(null)。回 { touched: true | false | null, detail }
+ */
+export function rootsTouched(baseBuf, baseRoots, headBuf, headRoots) {
+  if (!baseBuf || !headBuf) return { touched: null, detail: '缺圖' }
+  if (!Array.isArray(baseRoots) || !Array.isArray(headRoots)) return { touched: null, detail: '量測沒記範例框' }
+  if (!baseRoots.length && !headRoots.length) return { touched: null, detail: '畫面裡沒有量到範例框' }
+  if (baseRoots.length !== headRoots.length) return { touched: true, detail: `範例框數不同(${baseRoots.length} → ${headRoots.length})` }
+  const A = PngImage.sync.read(baseBuf)
+  const B = PngImage.sync.read(headBuf)
+  for (let i = 0; i < baseRoots.length; i++) {
+    const a = baseRoots[i]
+    const b = headRoots[i]
+    if (a.tag !== b.tag || a.w !== b.w || a.h !== b.h) return { touched: true, detail: `第 ${i + 1} 塊範例框不同(${a.tag} ${a.w}×${a.h} → ${b.tag} ${b.w}×${b.h})` }
+    // 框內座標 (u, v) 在兩張圖裡都落在圖內的範圍
+    const u0 = Math.max(0, -a.x, -b.x)
+    const v0 = Math.max(0, -a.y, -b.y)
+    const u1 = Math.min(a.w, A.width - a.x, B.width - b.x)
+    const v1 = Math.min(a.h, A.height - a.y, B.height - b.y)
+    if (u1 <= u0 || v1 <= v0) continue
+    const w = u1 - u0
+    const h = v1 - v0
+    const ca = new PngImage({ width: w, height: h })
+    const cb = new PngImage({ width: w, height: h })
+    PngImage.bitblt(A, ca, a.x + u0, a.y + v0, w, h, 0, 0)
+    PngImage.bitblt(B, cb, b.x + u0, b.y + v0, w, h, 0, 0)
+    const n = pixelmatch(ca.data, cb.data, null, w, h, { threshold: PIXELMATCH_THRESHOLD })
+    if (n > 0) return { touched: true, detail: `第 ${i + 1} 塊範例框裡 ${n} 個像素不同` }
+  }
+  return { touched: false, detail: `${baseRoots.length} 塊範例框前後都一樣` }
+}
+/** 同一對量測、同一張圖的範例框比對只算一次。 */
+export function makeTouchDiffer() {
+  const cache = new Map()
+  return (base, head, file) => {
+    const key = `${base.commit}:${head.commit}:${file}`
+    if (!cache.has(key)) cache.set(key, rootsTouched(base.read(file), base.roots?.(file) ?? null, head.read(file), head.roots?.(file) ?? null))
+    return cache.get(key)
+  }
 }
 
 /** 兩張 PNG(Buffer)的像素差,分類照 classifyDiff;box = pixelmatch 判成差異的像素外框(放圖時裁出變了的那塊用)。 */
@@ -503,10 +752,12 @@ export function cropPng(buf, { x, y, w, h }) {
 
 /**
  * 「要你看」每一項的前後圖(SKILL「給 user 的決策頁」:需要 user 用眼睛判斷的東西放前後圖;每張「之後」圖附量到的數字):
- * 該項每個候選量的場景(candidateShots,與 imperceptible 同一套)在同機量測裡超過門檻 / 尺寸不同的,放上一個發布 tag 與 head 兩張
- *(data: URI 內嵌,裁出變了的那塊);量不到 / 都在門檻內 → 一行機器理由「沒有圖:…」。
+ * 該項每個候選量的場景(candidateShots,與 imperceptible 同一套;含逐列滑過的狀態圖)在同機量測裡超過門檻 / 尺寸不同的,放上一個發布 tag
+ * 與 head 兩張(data: URI 內嵌,裁出變了的那塊;拍到範例本身變化的排前面);量不到 / 都在門檻內 → 一行機器理由「沒有圖:…」。
+ * 有一部分靜態圖拍不到(staticMissOf:範例檔改到元件、範例本身沒拍到變化 / 改到互動當下才畫得出來的樣子、狀態圖沒拍到)
+ * → staticMiss { kind, detail },頁上一行「靜態圖拍不到:…」(BL-329),項目照樣在頁上。
  * 一頁的圖有上限(guard 的 REVIEW_PAGE_MAX_DATA_URIS / MAX_BYTES):先讓每一項都有第一張,再輪流補到每項 FIGURES_PER_ITEM 張,其餘列檔名。
- * 回 { figures: { [id]: { measured, shots, omitted, none } }, sameMachine: { base, head } | { problem } | null }
+ * 回 { figures: { [id]: { measured, shots, omitted, none, staticMiss } }, sameMachine: { base, head } | { problem } | null }
  */
 export const FIGURES_PER_ITEM = 4
 export function pageFigures(items, ctx, { maxDataUris = REVIEW_PAGE_MAX_DATA_URIS - 1, maxBytes = Math.floor(REVIEW_PAGE_MAX_BYTES * 0.85) } = {}) {
@@ -524,12 +775,23 @@ export function pageFigures(items, ctx, { maxDataUris = REVIEW_PAGE_MAX_DATA_URI
   const queue = []
   for (const item of items) {
     const seen = new Map()
-    for (const c of item.candidates) for (const s of candidateShots(c, ctx, head).shots) if (!seen.has(s.file)) seen.set(s.file, s)
+    let staticMiss = null
+    for (const c of item.candidates) {
+      const own = candidateShots(c, ctx, pair).shots
+      for (const s of own) if (!seen.has(s.file)) seen.set(s.file, s)
+      // 範例檔改到元件、範例本身都沒拍到變化 / 改到互動當下才畫得出來的樣子、狀態圖沒拍到 → 照實標「靜態圖拍不到」(圖照放)
+      const miss = own.length && own.every((s) => ctx.diffShot(base, head, s.file)) ? staticMissOf(c, own, ctx, pair) : null
+      if (miss?.miss && !staticMiss) staticMiss = { kind: miss.kind, detail: miss.miss }
+    }
     const shots = [...seen.values()]
     const judged = shots.map((s) => ({ ...s, d: ctx.diffShot(base, head, s.file) }))
+    // 只在滑過 / 點了 / 聚焦時有變的狀態圖照放(就算整張差異在門檻內:滑過才出現的通常只是一顆小鈕)
+    const stateOnly = new Set(judged.every((s) => s.d) ? stateOnlyChanges(shots, ctx, pair).filter((h) => h.still === false).map((h) => h.file) : [])
     const unmeasured = judged.filter((s) => !s.d).map((s) => s.file)
-    const measured = judged.filter((s) => s.d && (s.d.verdict === 'content-change' || s.d.verdict === 'dimension-mismatch'))
-      .sort((a, b) => (b.d.pct ?? Infinity) - (a.d.pct ?? Infinity))
+    // 先放拍到範例本身變化的(狀態圖常是這種),再照差異大小 —— 不讓「只拍到說明字」的那張排第一(161 BL-272)
+    const measured = judged.filter((s) => s.d && (s.d.verdict === 'content-change' || s.d.verdict === 'dimension-mismatch' || stateOnly.has(s.file)))
+      .map((s) => ({ ...s, t: ctx.touchShot?.(base, head, s.file) ?? { touched: null }, stateOnly: stateOnly.has(s.file) }))
+      .sort((a, b) => Number(b.t.touched === true) - Number(a.t.touched === true) || (b.d.pct ?? Infinity) - (a.d.pct ?? Infinity))
     const lost = unmeasured.length ? `另 ${unmeasured.length} 張在量測裡缺圖或 sha256 不符(量不到):${unmeasured.join('、')}` : ''
     let none = null
     if (!shots.length) none = `沒有圖:沒有量測場景拍到 ${item.candidates.map((c) => c.path).filter((p, i, a) => a.indexOf(p) === i).join('、')}(scripts/visual-assertions.json 的場景與補拍都對不到)—— 量不到,看預覽站`
@@ -540,7 +802,7 @@ export function pageFigures(items, ctx, { maxDataUris = REVIEW_PAGE_MAX_DATA_URI
         ? `沒有圖:量到的 ${within} 張場景前後差異都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%)—— 改動不在這些靜態畫面上(互動 / 行為),看預覽站${lost ? `;${lost}` : ''}`
         : `沒有圖:${lost}`
     }
-    figures[item.id] = { measured: measured.map((s) => s.file), shots: [], omitted: [], none }
+    figures[item.id] = { measured: measured.map((s) => s.file), shots: [], omitted: [], none, staticMiss }
     measured.forEach((s, rank) => queue.push({ id: item.id, rank, s }))
   }
   // 先每項第一張,再第二張…(同一輪照項目順序);超過每項上限或整頁上限的列進 omitted
@@ -561,7 +823,7 @@ export function pageFigures(items, ctx, { maxDataUris = REVIEW_PAGE_MAX_DATA_URI
     }
     uris += 2
     bytes += before.length + after.length
-    f.shots.push({ file: s.file, scene: s.id, verdict: s.d.verdict, pct: s.d.pct, width: s.d.width, height: s.d.height, box, before, after })
+    f.shots.push({ file: s.file, scene: s.id, verdict: s.d.verdict, pct: s.d.pct, width: s.d.width, height: s.d.height, box, before, after, state: s.state ?? null, touched: s.t.touched, stateOnly: s.stateOnly })
   }
   return { figures, sameMachine: { base: base.commit, head: head.commit } }
 }
@@ -582,11 +844,15 @@ export function loadSameMachine(dir) {
     const file = join(dir, name, 'measure.json')
     if (!existsSync(file)) continue
     const m = JSON.parse(readFileSync(file, 'utf8'))
-    if (m.format !== SAME_MACHINE_FORMAT || !/^[0-9a-f]{40}$/.test(m.commit ?? '') || m.commit !== name || typeof m.instrument !== 'string' || !m.shots || typeof m.shots !== 'object') {
-      throw new Error(`${file} 不是 ${SAME_MACHINE_FORMAT}(或子目錄名 ≠ commit)`)
+    if (m.format !== SAME_MACHINE_FORMAT || !/^[0-9a-f]{40}$/.test(m.commit ?? '') || m.commit !== name || typeof m.instrument !== 'string' || !m.shots || typeof m.shots !== 'object'
+      || !m.review || typeof m.review !== 'object' || !m.states || typeof m.states !== 'object' || !Array.isArray(m.interact)) {
+      const old = { 'review-page-same-machine-v1': '範例框與狀態圖', 'review-page-same-machine-v2': '點擊與鍵盤聚焦的狀態圖' }[m.format]
+      throw new Error(`${file} 不是 ${SAME_MACHINE_FORMAT}(或子目錄名 ≠ commit)${old ? ` —— 舊格式沒有${old},用現行 --measure 重拍` : ''}`)
     }
     records.push({
-      commit: m.commit, instrument: m.instrument, extras: m.extras ?? {},
+      commit: m.commit, instrument: m.instrument, extras: m.extras ?? {}, interact: new Set(m.interact),
+      roots: (shot) => (Array.isArray(m.review[shot]?.roots) ? m.review[shot].roots : null),
+      statesOf: (shot) => (Array.isArray(m.states[shot]) ? m.states[shot] : []),
       read: (shot) => {
         const want = m.shots[shot]
         const p = join(dir, name, shot)
@@ -599,23 +865,58 @@ export function loadSameMachine(dir) {
   return { records }
 }
 
+/** --measure 量哪個範圍(與分類同一組 --base / --head;預設 head = HEAD、base = head 的上一個發布 tag)。 */
+export function measureRange({ base = null, head = 'HEAD' } = {}) {
+  const headSha = mustGit(['rev-parse', `${head}^{commit}`], 'head').trim()
+  const baseRef = base ?? lastReleaseTag(headSha)
+  if (!baseRef) throw new Error('找不到上一個發布的 tag(v*)—— 算不出要補拍哪些範例檔')
+  return { baseRef, headSha }
+}
+
 /**
- * 補拍:上一個發布 tag 以來讀者看得到的部分改了的範例檔(computeCandidates 的範例檔候選),沒有任何 curated 場景拍到的,
- * 拍那個檔裡讀者看得到的每一則 story(取這份建置的 index.json;標 test-only 的不拍)。差異以本 repo 的 HEAD 算 —— tag 與 head
- * 兩次量測用同一個 HEAD,補拍的檔相同;某一則只在一邊的建置有 → 另一邊缺圖 = 量不到。
+ * 補拍:範圍內讀者看得到的部分改了的範例檔(computeCandidates 的範例檔候選),那個檔裡讀者看得到、又不是 curated 場景的
+ * 每一則 story(取這份建置的 index.json;標 test-only 的不拍)。161 前只補「整個檔沒有 curated 場景」的 —— 檔裡有一則 curated,
+ * 這版改的那一則就沒拍(161 BL-272 tree-view.stories.tsx 的「列上的操作」);story 的 play 建立的狀態也要拍到才算數(BL-329)。
+ * tag 與 head 兩次量測用同一組範圍,補拍的檔相同;某一則只在一邊的建置有 → 另一邊缺圖 = 量不到。
  */
-function extraStoriesFor(staticDir) {
-  const headSha = mustGit(['rev-parse', 'HEAD'], 'HEAD').trim()
-  const tag = lastReleaseTag(headSha)
-  if (!tag) throw new Error('找不到上一個發布的 tag(v*)—— 算不出要補拍哪些範例檔')
-  const changedFiles = mustGit(['diff', '--name-only', '--no-renames', '-z', tag, headSha, '--'], '差異').split('\0').filter(Boolean)
-  const stories = computeCandidates({ changedFiles, readBase: showAt(tag), readHead: showAt(headSha) }).filter((c) => c.type === 'file' && STORY.test(c.path)).map((c) => c.path)
+function extraStoriesFor(staticDir, { baseRef, headSha }) {
+  const changedFiles = mustGit(['diff', '--name-only', '--no-renames', '-z', baseRef, headSha, '--'], '差異').split('\0').filter(Boolean)
+  const stories = new Set(computeCandidates({ changedFiles, readBase: showAt(baseRef), readHead: showAt(headSha) }).filter((c) => c.type === 'file' && STORY.test(c.path)).map((c) => c.path))
   const { curated } = shotMapAt(headSha)
-  const uncovered = new Set(stories.filter((p) => !curated.some((s) => s.story === p)))
-  const entries = Object.values(JSON.parse(readFileSync(join(staticDir, 'index.json'), 'utf8')).entries ?? {})
+  return extraStoriesFrom(Object.values(JSON.parse(readFileSync(join(staticDir, 'index.json'), 'utf8')).entries ?? {}), stories, curated.map((s) => s.id))
+}
+/** 純函式:建置 index.json 的 entries 裡,落在改到的範例檔(stories)、讀者看得到(非 test-only)、又不是 curated 場景的每一則 story。 */
+export function extraStoriesFrom(entries, stories, curatedIds) {
+  const curatedSet = new Set(curatedIds)
   return entries
-    .filter((e) => e.type === 'story' && !(e.tags ?? []).includes('test-only') && uncovered.has(String(e.importPath ?? '').replace(/^\.\//, '')))
+    .filter((e) => e.type === 'story' && !(e.tags ?? []).includes('test-only') && !curatedSet.has(e.id) && stories.has(String(e.importPath ?? '').replace(/^\.\//, '')))
     .map((e) => ({ id: e.id, file: `extra--${e.id.replace(/[^A-Za-z0-9_-]/g, (ch) => `_${ch.codePointAt(0).toString(16)}`)}.png` }))
+}
+
+/**
+ * 純函式:要另拍點擊與鍵盤聚焦狀態圖的場景檔名 —— 範圍內可能只在點了 / 用鍵盤時才看得到的候選檔(needsInteractionShots)
+ * 量的那幾張(shotsFor,與判定同一支;共用層 = 全部 curated)。tag 與 head 兩次量測同一組範圍 → 同一組場景。
+ */
+export function interactFilesFrom({ candidates, readBase, readHead, shots }) {
+  const files = new Set()
+  for (const c of candidates) {
+    if (c.type !== 'file' || !needsInteractionShots(c.path, readBase(c.path), readHead(c.path))) continue
+    for (const s of shotsFor(c.path, shots)) files.add(s.file)
+  }
+  return [...files].sort()
+}
+
+/**
+ * 說明版面模組在這份建置裡的 chunk(給 lib/example-roots-probe.mjs 分「說明字」與「範例」):範圍 = DOC_LAYOUT_MODULES
+ *(與 docs-only 判「說明頁排版標籤」同一份),檔名取 head 的 stories-helpers,chunk = assets/<檔名>-<hash>.js。
+ */
+function docLayoutChunks(staticDir, headSha) {
+  const files = mustGit(['ls-tree', '-r', '--name-only', headSha, '--', `${PKG}/src/stories-helpers`], 'stories-helpers').split('\n').filter((p) => DOC_LAYOUT_MODULES.test(p))
+  const assets = readdirSync(join(staticDir, 'assets'))
+  return files.flatMap((p) => {
+    const stem = p.split('/').pop().replace(/\.tsx?$/, '')
+    return assets.filter((a) => a.startsWith(`${stem}-`) && /^[A-Za-z0-9_-]+\.js$/.test(a.slice(stem.length + 1))).map((a) => `/assets/${a}`)
+  })
 }
 
 /** 儀器指紋:visual-audit.mjs + 斷言檔 + scripts/lib 全部 .mjs(任何一支變了 = 不同儀器;多算只會讓排除驗不過,不會漏給)。 */
@@ -627,25 +928,38 @@ function instrumentDigest() {
 }
 
 /**
- * --measure --static-dir=<storybook-static> --out=<目錄>:用本 repo 的 visual-audit 拍那份建置的全部 curated 場景,
- * 存成 <out>/<commit>/(commit 取建置自己寫的 build-info.json,檔案清單先核對過 —— 不收人填的 commit)。
- * 上一個發布 tag 與 head 各拍一次(同一台機器、同一支儀器),頁面產生時以 --same-machine=<out> 讀。
+ * --measure --static-dir=<storybook-static> --out=<目錄> [--base=<ref>] [--head=<ref>]:用本 repo 的 visual-audit 拍那份建置的全部
+ * curated 場景 + 補拍,每一張記範例框、每個場景逐列滑過拍狀態圖(--review-states),存成 <out>/<commit>/(commit 取建置自己寫的
+ * build-info.json,檔案清單先核對過 —— 不收人填的 commit)。上一個發布 tag 與 head 各拍一次(同一台機器、同一支儀器、同一組範圍),
+ * 頁面產生時以 --same-machine=<out> 讀。
  */
-async function measure({ staticDir, outDir }) {
+async function measure({ staticDir, outDir, base = null, head = 'HEAD' }) {
   const info = JSON.parse(readFileSync(join(staticDir, 'build-info.json'), 'utf8'))
   if (!/^[0-9a-f]{40}$/.test(info.commit ?? '')) throw new Error(`${staticDir}/build-info.json 沒有 40 碼 commit —— 證不了這份建置是哪個 commit`)
   if (verifyBuildManifest(staticDir, info.manifest).status !== 'verified') throw new Error(`${staticDir}/build-info.json 沒有檔案清單 —— 證不了建置完整`)
   const scenarios = JSON.parse(readFileSync(join(ROOT, 'scripts/visual-assertions.json'), 'utf8')).scenarios
-  const extras = extraStoriesFor(staticDir)
-  const extraFile = join(mkdtempSync(join(tmpdir(), 'review-page-extra-')), 'extra.json')
+  const range = measureRange({ base, head })
+  const extras = extraStoriesFor(staticDir, range)
+  const changedFiles = mustGit(['diff', '--name-only', '--no-renames', '-z', range.baseRef, range.headSha, '--'], '差異').split('\0').filter(Boolean)
+  const readBase = showAt(range.baseRef)
+  const readHead = showAt(range.headSha)
+  const map = shotMapAt(range.headSha)
+  const interact = interactFilesFrom({ candidates: computeCandidates({ changedFiles, readBase, readHead }), readBase, readHead,
+    shots: [...map.curated, ...extras.map((x) => ({ ...map.shot(x), extra: true }))] })
+  const docChunks = docLayoutChunks(staticDir, range.headSha)
+  if (!docChunks.length) throw new Error(`${staticDir}/assets 找不到說明版面模組的 chunk(DOC_LAYOUT_MODULES)—— 分不出說明字與範例,量不到範例框`)
+  const tmp = mkdtempSync(join(tmpdir(), 'review-page-extra-'))
+  const extraFile = join(tmp, 'extra.json')
   writeFileSync(extraFile, JSON.stringify(extras))
+  const statesFile = join(tmp, 'review-states.json')
+  writeFileSync(statesFile, JSON.stringify({ docChunks, interact }))
   const evidence = ensureRuntimeEvidenceDirectory({ repoRoot: ROOT, relativePath: 'visual/visual-audit' })
   const server = await startA11yStaticServer({ rootDirectory: staticDir, defaultFile: 'iframe.html' })
   const started = Date.now()
   let code
   try {
     code = await new Promise((done) => {
-      const child = spawn(process.execPath, [join(ROOT, 'scripts/visual-audit.mjs'), `--storybook-url=${server.origin}`, '--scope=all', '--no-a11y', '--no-diff', `--extra-scenarios=${extraFile}`], { cwd: ROOT, stdio: 'inherit' })
+      const child = spawn(process.execPath, [join(ROOT, 'scripts/visual-audit.mjs'), `--storybook-url=${server.origin}`, '--scope=all', '--no-a11y', '--no-diff', `--extra-scenarios=${extraFile}`, `--review-states=${statesFile}`], { cwd: ROOT, stdio: 'inherit' })
       child.on('close', done)
     })
   } finally { await server.stop() }
@@ -655,15 +969,35 @@ async function measure({ staticDir, outDir }) {
   mkdirSync(target, { recursive: true })
   const shots = {}
   const missing = []
-  for (const { file } of [...scenarios, ...extras]) {
+  const review = {}
+  const states = {}
+  const stateErrors = {}
+  const keep = (file) => {
     const p = join(evidence, file)
-    if (!existsSync(p) || statSync(p).mtimeMs < started) { missing.push(file); continue }
+    if (!existsSync(p) || statSync(p).mtimeMs < started) return false
     copyFileSync(p, join(target, file))
     shots[file] = createHash('sha256').update(readFileSync(p)).digest('hex')
+    return true
   }
-  const record = { format: SAME_MACHINE_FORMAT, commit: info.commit, version: info.version ?? null, buildManifestSha256: info.manifest.sha256, capturedAt: new Date().toISOString(), instrument: instrumentDigest(), visualAuditExit: code, renderErrors: report.totalRenderErrors ?? null, extras: Object.fromEntries(extras.map((x) => [x.file, x.id])), shots, missing }
+  const byFile = new Map((report.scenarios ?? []).map((r) => [r.file, r]))
+  for (const { file } of [...scenarios, ...extras]) {
+    if (!keep(file)) { missing.push(file); continue }
+    const r = byFile.get(file)?.review
+    review[file] = { roots: r?.roots ?? null, ...(r?.rootsProblem || !r ? { problem: r?.rootsProblem ?? 'report.json 沒有這一張的範例框' } : {}) }
+    // 狀態圖:滑不到 / 等不到的那一列照樣列進 states(檔不在 shots → 讀成缺圖 = 量不到;兩份都失敗也不會被當成「沒有這一列」)
+    states[file] = (r?.states ?? []).map((st) => ({ file: st.file, kind: st.kind ?? 'hover', key: st.key, label: st.label }))
+    if (r?.interactProblem) stateErrors[file] = r.interactProblem
+    if (r?.statesProblem) stateErrors[file] = r.statesProblem
+    for (const st of r?.states ?? []) {
+      if (st.error || !keep(st.file)) { stateErrors[st.file] = st.error ?? '狀態圖沒寫出來'; continue }
+      review[st.file] = { roots: st.roots ?? null, ...(st.problem ? { problem: st.problem } : {}) }
+    }
+  }
+  const stateShots = Object.values(states).flat().filter((st) => shots[st.file])
+  const byKind = (k) => stateShots.filter((st) => st.kind === k).length
+  const record = { format: SAME_MACHINE_FORMAT, interact, commit: info.commit, version: info.version ?? null, buildManifestSha256: info.manifest.sha256, capturedAt: new Date().toISOString(), instrument: instrumentDigest(), range: { base: range.baseRef, head: range.headSha }, visualAuditExit: code, renderErrors: report.totalRenderErrors ?? null, extras: Object.fromEntries(extras.map((x) => [x.file, x.id])), shots, missing, review, states, stateErrors }
   writeFileSync(join(target, 'measure.json'), `${JSON.stringify(record, null, 2)}\n`)
-  console.log(`同機量測:${info.commit.slice(0, 12)}(curated ${scenarios.length} + 補拍 ${extras.length})拍到 ${Object.keys(shots).length} 張、缺 ${missing.length} 張 → ${target}`)
+  console.log(`同機量測:${info.commit.slice(0, 12)}(curated ${scenarios.length} + 補拍 ${extras.length};範圍 ${range.baseRef} → ${range.headSha.slice(0, 12)})拍到 ${Object.keys(shots).length} 張(含狀態圖:滑過 ${byKind('hover')}、鍵盤聚焦 ${byKind('focus')}、點擊 ${byKind('click')} 張;另拍點擊 / 聚焦的場景 ${interact.length} 個)、缺 ${missing.length} 張、狀態圖量不到 ${Object.keys(stateErrors).length} 處 → ${target}`)
 }
 
 /**
@@ -866,9 +1200,18 @@ const sourceBlock = (lines) => `<details class="source" data-review-source><summ
 function measuredFigures(f, sameMachine, src) {
   if (!f) return ''
   const shots = (f.shots ?? []).map((s) => {
-    const what = s.verdict === 'dimension-mismatch' ? '改前改後的畫面大小不一樣,整張放上來' : `改前改後有 ${s.pct}% 的畫面不一樣(超過肉眼看得出來的門檻 ${PIXEL_DIFF_PCT_BUDGET}%)`
+    const kind = s.state?.kind ?? 'hover'
+    const when = STATE_WHEN[kind] ?? STATE_WHEN.hover
+    const diff = s.verdict === 'dimension-mismatch' ? '改前改後的畫面大小不一樣,整張放上來'
+      : s.stateOnly && s.verdict !== 'content-change' ? `靜止時這個範例前後一樣,${when}不一樣(變的地方很小,但只在${when}看得到)`
+        : `改前改後有 ${s.pct}% 的畫面不一樣(超過肉眼看得出來的門檻 ${PIXEL_DIFF_PCT_BUDGET}%)`
+    // 狀態圖:列名 / 按鈕名可能是檔名(樹狀範例的「README.md」),圖說不寫名字,名字進出處
+    const row = s.state ? Number(/-(\d+)$/.exec(s.state.key)?.[1] ?? 0) + 1 : null
+    const how = !s.state ? '' : kind === 'click' ? '點了範例裡的一個按鈕或選項之後拍的(點了哪一個寫在出處):'
+      : kind === 'focus' ? '用鍵盤 Tab 進範例、停在第一個可以操作的地方時拍的:' : `滑過範例裡第 ${row} 列時拍的:`
+    const what = `${how}${diff}${s.touched === false ? ';這張的差異只在說明文字等範例以外的地方,範例本身前後一樣' : ''}`
     const cropped = s.box && (s.box.w !== s.width || s.box.h !== s.height)
-    src.push(`拍的畫面:${s.scene}(${s.file};${s.verdict === 'dimension-mismatch' ? '前後尺寸不同' : `像素差 ${s.pct}%,pixelmatch 0.1,同 visual-audit.mjs`}${cropped ? `;裁出 x${s.box.x} y${s.box.y} ${s.box.w}×${s.box.h},整張 ${s.width}×${s.height}` : ''};改前 ${String(sameMachine?.base ?? '').slice(0, 8)} 建置、改後 ${String(sameMachine?.head ?? '').slice(0, 8)} 建置)`)
+    src.push(`拍的畫面:${s.scene}${s.state ? ` ${doing(s.state)}(${s.state.key})` : ''}(${s.file};${s.verdict === 'dimension-mismatch' ? '前後尺寸不同' : `像素差 ${s.pct}%,pixelmatch 0.1,同 visual-audit.mjs`}${s.touched === true ? ';範例框裡有變化' : s.touched === false ? ';範例框前後一樣' : ';範例框量不到'}${s.stateOnly ? `;靜止那張範例框前後一樣 = 只在${when}有變` : ''}${cropped ? `;裁出 x${s.box.x} y${s.box.y} ${s.box.w}×${s.box.h},整張 ${s.width}×${s.height}` : ''};改前 ${String(sameMachine?.base ?? '').slice(0, 8)} 建置、改後 ${String(sameMachine?.head ?? '').slice(0, 8)} 建置)`)
     return `<figure class="shot" data-review-shot="${esc(s.file)}">
 <div class="pair"><div><p class="hint">改之前</p><img src="${s.before}" alt="改之前的畫面"></div><div><p class="hint">改之後</p><img src="${s.after}" alt="改之後的畫面"></div></div>
 <figcaption>${esc(what)}${cropped ? ';只截出變了的那一塊' : ''}</figcaption>
@@ -881,6 +1224,13 @@ function measuredFigures(f, sameMachine, src) {
   if (f.none) {
     shots.push(`<p class="no-figure" data-no-figure>沒有圖:${esc(plainNone(f.none))}</p>`)
     src.push(`機器的「沒有圖」理由:${f.none.replace(/^沒有圖:/, '')}`)
+  }
+  if (f.staticMiss) {
+    const what = f.staticMiss.kind === 'example'
+      ? `這個範例改到了元件,但自動拍的畫面(包括滑過、點擊、鍵盤聚焦的狀態)裡元件本身前後一樣${f.shots?.length ? ',上面的圖只拍到說明文字等其他地方的差異' : ''};改動可能要其他操作(拖拉、連續幾步)才看得到`
+      : `這項改到了滑過、點開、聚焦、按下或點了以後才出現的樣子,自動拍的畫面沒拍到${f.shots?.length ? '(上面的圖是拍到的其他差異)' : ''}`
+    shots.push(`<p class="no-figure" data-static-miss>${STATIC_MISS}:${what},請打開預覽站操作看看。</p>`)
+    src.push(`機器的「靜態圖拍不到」理由:${f.staticMiss.detail.replace(new RegExp(`^${STATIC_MISS}:`), '')}`)
   }
   return shots.join('\n')
 }
@@ -955,7 +1305,7 @@ ${sourceBlock([`比較範圍:${base} → ${head.slice(0, 12)}`, `預覽站:${pre
 `
   const digest = skeletonDigest(draft)
   const html = draft.replace(';digest=">', `;digest=${digest}">`)
-  const lookFigures = Object.fromEntries(items.map((i) => [i.id, { measured: fig[i.id]?.measured ?? [], shown: (fig[i.id]?.shots ?? []).map((s) => s.file), none: fig[i.id]?.none ?? null }]))
+  const lookFigures = Object.fromEntries(items.map((i) => [i.id, { measured: fig[i.id]?.measured ?? [], shown: (fig[i.id]?.shots ?? []).map((s) => s.file), none: fig[i.id]?.none ?? null, staticMiss: fig[i.id]?.staticMiss ?? null }]))
   return { html, ids, skeletonDigest: digest, manifest: { head, ids, look: items.map((i) => i.id), figures: lookFigures, sameMachine, skeletonDigest: digest } }
 }
 
@@ -992,6 +1342,7 @@ export function buildContext({ base, head, sameMachineDir = null }) {
     shots: loadShots,
     extraShots,
     diffShot: makeShotDiffer(),
+    touchShot: makeTouchDiffer(),
     changedStories: new Set(mustGit(['diff', '--name-only', '--no-renames', '-z', base, head, '--'], '差異').split('\0').filter((p) => STORY.test(p))),
   }
   // curated 場景 ↔ 元件目錄 / 範例檔(只在要驗 imperceptible 時才讀;title 對照與 visual-baseline-diff-report.mjs 同一支)
@@ -1268,7 +1619,7 @@ function selftest() {
     eq(renderingChanges(['package-lock.json', 'packages/design-system/src/components/X/x.tsx', '.storybook/preview.tsx']).length, 3, '進建置')
     // 讀量測目錄:sha256 核對;子目錄名 ≠ commit / 格式不對 → 丟出(不當成沒有)
     const dir = mkdtempSync(join(tmpdir(), 'review-page-sm-'))
-    const write = (commit, buf, over = {}) => { mkdirSync(join(dir, commit), { recursive: true }); writeFileSync(join(dir, commit, 'x.png'), buf); writeFileSync(join(dir, commit, 'measure.json'), JSON.stringify({ format: SAME_MACHINE_FORMAT, commit, instrument: 'i'.repeat(64), shots: { 'x.png': createHash('sha256').update(buf).digest('hex') }, ...over })) }
+    const write = (commit, buf, over = {}) => { mkdirSync(join(dir, commit), { recursive: true }); writeFileSync(join(dir, commit, 'x.png'), buf); writeFileSync(join(dir, commit, 'measure.json'), JSON.stringify({ format: SAME_MACHINE_FORMAT, commit, instrument: 'i'.repeat(64), shots: { 'x.png': createHash('sha256').update(buf).digest('hex') }, review: { 'x.png': { roots: [{ x: 0, y: 0, w: 10, h: 10, tag: 'div' }] } }, states: { 'x.png': [] }, interact: [], ...over })) }
     write(BASE_SHA, img(0))
     write(HEAD_SHA, img(201))
     const loaded = loadSameMachine(dir)
@@ -1279,6 +1630,20 @@ function selftest() {
     eq(verdicts(rp, ctx({ sameMachine: loadSameMachine(dir) })).tsx, 'skip', '讀進來的量測:100 像素')
     write(HEAD_SHA, img(100), { extras: { 'extra--a.png': 'x-anat--a' } })
     eq(loadSameMachine(dir).records.find((r) => r.commit === HEAD_SHA).extras, { 'extra--a.png': 'x-anat--a' }, '補拍清單跟著量測讀進來')
+    eq(loadSameMachine(dir).records.find((r) => r.commit === HEAD_SHA).roots('x.png'), [{ x: 0, y: 0, w: 10, h: 10, tag: 'div' }], '範例框跟著量測讀進來')
+    // 舊格式(v1:沒有範例框、沒有狀態圖;v2:只有滑過狀態圖)→ 丟出並指名重拍(讀進來會把靜態圖拍不到的改動當成看不出)
+    const oldThrew = (over) => { write(HEAD_SHA, img(100), over); try { loadSameMachine(dir); return '' } catch (e) { return e.message } }
+    eq(/舊格式沒有範例框與狀態圖/.test(oldThrew({ format: 'review-page-same-machine-v1', review: undefined, states: undefined, interact: undefined })), true, 'v1 舊格式 → 丟出、指名重拍')
+    eq(/舊格式沒有點擊與鍵盤聚焦的狀態圖/.test(oldThrew({ format: 'review-page-same-machine-v2', interact: undefined })), true, 'v2 舊格式 → 丟出、指名重拍')
+    eq(loadSameMachine((write(HEAD_SHA, img(100), { interact: ['x.png'] }), dir)).records.find((r) => r.commit === HEAD_SHA).interact.has('x.png'), true, '另拍點擊 / 聚焦的場景跟著量測讀進來')
+    // 標成現行格式、卻沒有範例框 / 狀態圖 / 點擊聚焦場景清單的紀錄(手改格式字串)→ 一樣丟出
+    for (const drop of ['review', 'states', 'interact']) {
+      write(HEAD_SHA, img(100), { [drop]: undefined })
+      let thrown = false
+      try { loadSameMachine(dir) } catch { thrown = true }
+      eq(thrown, true, `現行格式缺 ${drop} → 丟出`)
+    }
+    write(HEAD_SHA, img(100))
     write(OLD_SHA, img(0), { commit: HEAD_SHA })
     let threw = false
     try { loadSameMachine(dir) } catch { threw = true }
@@ -1286,6 +1651,232 @@ function selftest() {
     // 門檻接線:真的 PNG 走 classifyDiff
     eq(pngDiffOf(img(0), img(199)).verdict, 'within-budget', '199 像素')
     eq(pngDiffOf(img(0), img(201)).verdict, 'content-change', '201 像素')
+  })
+  // ── BL-329:範例框與逐列滑過的狀態圖(兩面:拿掉狀態圖 / 範例框 → 回到「只看整張靜態圖」的舊判定,必須看得出差別)──
+  const paint = (rects, size = 200) => { const pg = new PngImage({ width: size, height: size }); pg.data.fill(255); for (const [x, y, w, h] of rects) for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) { if (xx < 0 || yy < 0 || xx >= size || yy >= size) continue; const k = (yy * size + xx) * 4; pg.data[k] = pg.data[k + 1] = pg.data[k + 2] = 0 } return PngImage.sync.write(pg) }
+  const STORY_X = SHOTS[0].story
+  const STATE = 'x--hover-r0-0.png'
+  const ROOT = [{ x: 20, y: 100, w: 110, h: 40, tag: 'div' }]
+  const TEXT = [20, 20, 50, 4] // 說明字 200 像素
+  const COMP = [30, 110, 40, 10] // 範例裡的元件
+  const rec3 = (commit, files, roots = {}, states = {}) => ({ commit, instrument: 'i'.repeat(64), read: (f) => files[f] ?? null, roots: (f) => roots[f] ?? null, statesOf: (f) => states[f] ?? [] })
+  const exampleFiles = { base: 'export const A = () => <TreeView><TreeItem label="團隊" /></TreeView>\n', head: 'export const A = () => <TreeView><TreeItem label="團隊" inlineActions={acts} /></TreeView>\n' }
+  const exCand = { id: `file:${STORY_X}`, type: 'file', path: STORY_X }
+  const exCtx = (base, head) => ctx({ readBase: (q) => (q === STORY_X ? exampleFiles.base : baseFiles[q] ?? null), readHead: (q) => (q === STORY_X ? exampleFiles.head : headFiles[q] ?? null), sameMachine: { records: [base, head] }, touchShot: makeTouchDiffer() })
+  const exJudge = (c, cand = exCand) => classify({ candidates: [cand], rows: rowsWith({ skip: 'imperceptible' }, [cand.path]), ctx: c }).candidates[0]
+  t('BL-329 範例框:逐塊比改前改後;說明字多一行、範例整塊往下移 → 範例沒變;範例裡變了 / 框數不同 → 碰到;沒記框 → 量不到', () => {
+    const base = paint([TEXT, COMP])
+    eq(rootsTouched(base, ROOT, paint([[20, 20, 60, 4], COMP]), ROOT).touched, false, '只有說明字變')
+    const shifted = [{ ...ROOT[0], y: 120 }]
+    eq(rootsTouched(base, ROOT, paint([TEXT, [20, 30, 50, 4], [30, 130, 40, 10]]), shifted).touched, false, '說明字多一行、範例整塊下移 20')
+    eq(rootsTouched(base, ROOT, paint([TEXT, COMP, [100, 110, 15, 10]]), ROOT).touched, true, '範例框裡多兩顆鈕')
+    eq(rootsTouched(base, ROOT, paint([TEXT, COMP]), [...ROOT, { x: 0, y: 0, w: 5, h: 5, tag: 'div' }]).touched, true, '框數不同')
+    eq(rootsTouched(base, ROOT, paint([TEXT, COMP]), [{ ...ROOT[0], h: 41 }]).touched, true, '框大小不同')
+    eq(rootsTouched(base, null, paint([TEXT, COMP]), ROOT).touched, null, '沒記框 = 量不到')
+    eq(rootsTouched(base, [], paint([TEXT, COMP]), []).touched, null, '畫面裡沒有範例框 = 量不到')
+    const low = [{ x: 20, y: 180, w: 110, h: 40, tag: 'div' }]
+    eq(rootsTouched(paint([[30, 185, 40, 10]]), low, paint([[30, 195, 40, 5]]), [{ ...low[0], y: 190 }]).touched, false, '下移後超出圖的部分不比,看得到的部分一樣')
+  })
+  t('BL-329 補拍:改到的範例檔裡每一則讀者看得到、不是 curated 的 story 都拍(檔裡有 curated 場景也一樣);test-only / curated / 沒改的檔不拍', () => {
+    const F = './packages/design-system/src/components/X/x.stories.tsx'
+    const entries = [
+      { type: 'story', id: 'x--curated', importPath: F },
+      { type: 'story', id: 'x--row-actions', importPath: F },
+      { type: 'story', id: 'x--contract', importPath: F, tags: ['test-only', 'play-fn'] },
+      { type: 'docs', id: 'x--docs', importPath: F },
+      { type: 'story', id: 'y--other', importPath: './packages/design-system/src/components/Y/y.stories.tsx' },
+    ]
+    eq(extraStoriesFrom(entries, new Set([F.slice(2)]), ['x--curated']).map((x) => x.id), ['x--row-actions'], '同檔有 curated 場景,這版改的另一則照補拍(161 BL-272 那一則就是這樣漏的)')
+    eq(extraStoriesFrom(entries, new Set(), ['x--curated']), [], '沒改到的檔不補拍')
+  })
+  t('BL-329 只在滑過時有變:靜態圖一樣、逐列滑過的狀態圖超過門檻 → 上頁;拿掉狀態圖(舊儀器)→ 判成看不出(兩面)', () => {
+    const files = (state) => ({ 'x.png': paint([TEXT, COMP]), [STATE]: state })
+    const states = { 'x.png': [{ file: STATE, key: 'r0-0', label: 'Engineering' }] }
+    const roots = { 'x.png': ROOT, [STATE]: ROOT }
+    const withState = ctx({ sameMachine: { records: [rec3(BASE_SHA, files(paint([TEXT, COMP])), roots, states), rec3(HEAD_SHA, files(paint([TEXT, COMP, [90, 105, 30, 30]])), roots, states)] }, touchShot: makeTouchDiffer() })
+    const tsx = cands.filter((c) => c.path === TSX)
+    const judge = (c) => classify({ candidates: tsx, rows: rowsWith({ skip: 'imperceptible' }, [TSX]), ctx: c }).candidates[0]
+    eq(judge(withState).verdict, 'show', '滑過「Engineering」多兩顆鈕(900 像素)')
+    eq(judge(withState).checks[0].detail.includes(STATE), true, '理由指名那張狀態圖')
+    const noState = ctx({ sameMachine: { records: [rec3(BASE_SHA, files(null), roots), rec3(HEAD_SHA, files(null), roots)] }, touchShot: makeTouchDiffer() })
+    eq(judge(noState).verdict, 'skip', '對照組:沒有狀態圖 → 舊判定看不出')
+    // 狀態圖只在一份量測裡(另一份那一列滑不到)→ 缺圖 = 量不到,不當成看不出
+    const oneSide = ctx({ sameMachine: { records: [rec3(BASE_SHA, files(null), roots), rec3(HEAD_SHA, files(paint([TEXT, COMP])), roots, states)] }, touchShot: makeTouchDiffer() })
+    eq(judge(oneSide).verdict, 'show', '狀態圖只在一份量測裡')
+    eq(withStates([SHOTS[0]], { statesOf: () => [] }, { statesOf: (f) => states[f] ?? [] }).map((x) => x.file), ['x.png', STATE], '狀態圖接在場景後面')
+  })
+  t('BL-329 範例檔改到元件:差異只在說明字(範例框前後一樣)→ 靜態圖拍不到、上頁;範例框裡拍到變化 → 照門檻;量不到框 → 上頁', () => {
+    const roots = { 'x.png': ROOT }
+    const textOnly = exCtx(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }, roots), rec3(HEAD_SHA, { 'x.png': paint([[20, 20, 60, 4], COMP]) }, roots))
+    const miss = exJudge(textOnly)
+    eq(miss.verdict, 'show', '只有說明字變(40 像素,在門檻內)')
+    eq(miss.checks[0].detail.startsWith(STATIC_MISS) && miss.checks[0].staticMiss === true, true, '理由:靜態圖拍不到')
+    const inside = exCtx(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }, roots), rec3(HEAD_SHA, { 'x.png': paint([[20, 20, 60, 4], COMP, [100, 110, 5, 5]]) }, roots))
+    eq(exJudge(inside).verdict, 'skip', '範例框裡拍到 25 像素的變化(門檻內)= 看不出')
+    const noRoots = exCtx(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }), rec3(HEAD_SHA, { 'x.png': paint([[20, 20, 60, 4], COMP]) }))
+    eq(exJudge(noRoots).verdict, 'show', '量不到範例框')
+    eq(/量不到範例框/.test(exJudge(noRoots).checks[0].detail), true, '理由:量不到範例框')
+    // 對照組:範例檔沒改到元件(只改 <p> 說明字)→ 不要求拍到範例框裡的變化
+    const prose = { id: `file:${STORY_X}`, type: 'file', path: STORY_X }
+    const proseCtx = ctx({ readBase: (q) => (q === STORY_X ? 'export const A = () => <p>舊</p>\n' : null), readHead: (q) => (q === STORY_X ? 'export const A = () => <p>新</p>\n' : null), sameMachine: textOnly.sameMachine, touchShot: makeTouchDiffer() })
+    eq(exJudge(proseCtx, prose).verdict, 'skip', '對照組:沒改到元件的範例檔照門檻')
+  })
+  t('BL-329 互動當下才畫得出來的樣子:hover / focus / active 變體與偽類、滑過 / 聚焦事件的增刪改才算;靜止樣子、同檔搬位置、註解不算', () => {
+    const X = 'a.tsx'
+    eq(interactionOnlyChanges(X, '<b className="h-tag-sm hover:bg-a" />', '<b className="h-tag-md hover:bg-a" />'), [], '只改靜止的 class')
+    eq(interactionOnlyChanges(X, '<b className="hover:bg-a" />', '<b className="hover:bg-b" />'), ['hover:bg-a', 'hover:bg-b'], '滑過的底色換了')
+    eq(interactionOnlyChanges(X, '<b className="p-1" />', '<b className="p-1 group-hover/tree-item:hover-reveal-expanded" />'), ['group-hover/tree-item:hover-reveal-expanded'], '多了滑過才出現')
+    eq(interactionOnlyChanges(X, '<b className="data-[state=open]:focus-visible:ring-1" />', '<b className="data-[state=open]:focus-visible:ring-2" />'), ['data-[state=open]:focus-visible:ring-1', 'data-[state=open]:focus-visible:ring-2'], '前綴鏈 + 聚焦')
+    eq(interactionOnlyChanges(X, '<a className="hover:bg-a" /><b />', '<b /><a className="hover:bg-a" />'), [], '同檔搬位置')
+    eq(interactionOnlyChanges(X, '// hover:bg-a\n<b />', '// hover:bg-b\n<b />'), [], '註解')
+    eq(interactionOnlyChanges(X, '<b />', '<b onMouseEnter={f} />'), ['onMouseEnter'], '滑鼠進入事件')
+    eq(interactionOnlyChanges('a.css', '.a:hover { color: red }\n.b { color: red }', '.a:hover { color: blue }\n.b { color: blue }'), ['.a:hover { color: blue }', '.a:hover { color: red }'], 'css:只算帶 :hover 的規則')
+    eq(interactionOnlyChanges(X, '<b className="data-[state=open]:bg-a" />', '<b className="data-[state=open]:bg-b aria-expanded:rotate-180" />'), ['aria-expanded:rotate-180', 'data-[state=open]:bg-a', 'data-[state=open]:bg-b'], '點開以後的樣子')
+    eq(interactionOnlyChanges('a.css', '[data-state="open"] > .c { color: red }', '[data-state="open"] > .c { color: blue }').length, 2, 'css:點開狀態的規則')
+    eq(interactionOnlyChanges(X, '<b className="data-[state=closed]:bg-a" />', '<b className="data-[state=closed]:bg-b" />'), [], '收起(預設)的樣子靜止就拍得到,不算')
+    eq(interactionOnlyChanges('a.spec.md', 'hover:bg-a', 'hover:bg-b'), [], '不是程式 / 樣式檔')
+  })
+  t('BL-329 元件檔只改滑過樣子:沒有狀態圖拍到 → 靜態圖拍不到;靜止一樣、狀態圖拍到 → 只在滑過時有變(不套門檻);靜止也變了 → 照門檻;聚焦 → 要鍵盤聚焦狀態圖;按下 → 一律上頁;只改靜止樣子 → 照舊', () => {
+    const files = (b, h) => ({ readBase: (q) => (q === TSX ? b : baseFiles[q] ?? null), readHead: (q) => (q === TSX ? h : headFiles[q] ?? null) })
+    const still = paint([TEXT, COMP])
+    const roots = { 'x.png': ROOT, [STATE]: ROOT }
+    const states = { 'x.png': [{ file: STATE, key: 'r0-0', label: 'Engineering' }] }
+    const judge = (src, stateHead, staticHead = still) => {
+      const c = ctx({ ...src, sameMachine: { records: [rec3(BASE_SHA, { 'x.png': still, ...(stateHead ? { [STATE]: still } : {}) }, roots, stateHead ? states : {}), rec3(HEAD_SHA, { 'x.png': staticHead, ...(stateHead ? { [STATE]: stateHead } : {}) }, roots, stateHead ? states : {})] }, touchShot: makeTouchDiffer() })
+      const tsx = [{ id: `file:${TSX}`, type: 'file', path: TSX }]
+      return classify({ candidates: tsx, rows: rowsWith({ skip: 'imperceptible' }, [TSX]), ctx: c }).candidates[0]
+    }
+    const hover = files('<b className="hover:bg-a" />', '<b className="hover:bg-b" />')
+    const none = judge(hover, null)
+    eq([none.verdict, none.checks[0].staticMiss, /改到滑過當下才畫得出來的樣子/.test(none.checks[0].detail)], ['show', true, true], '沒有狀態圖')
+    eq(judge(hover, still).verdict, 'show', '有狀態圖、範例框裡沒拍到變化')
+    const small = paint([TEXT, COMP, [100, 110, 4, 4]])
+    const only = judge(hover, small)
+    eq([only.verdict, only.checks[0].detail.startsWith('只在滑過時有變')], ['show', true], '靜止一樣、狀態圖在範例框裡拍到 16 像素(門檻內)= 只在滑過時有變')
+    eq(judge(hover, small, small).verdict, 'skip', '對照組:靜止那張範例框也一樣變了(分不出是滑過才有的)→ 照門檻')
+    const focus = judge(files('<b className="focus-visible:ring-1" />', '<b className="focus-visible:ring-2" />'), small, small)
+    eq([focus.verdict, /改到聚焦當下才畫得出來的樣子.*量的場景裡沒有鍵盤聚焦的狀態圖/.test(focus.checks[0].detail)], ['show', true], '聚焦:只有滑過狀態圖拍到變化,沒有鍵盤聚焦狀態圖 → 上頁')
+    const press = judge(files('<b className="active:bg-a" />', '<b className="active:bg-b" />'), small, small)
+    eq([press.verdict, /改到按下當下才畫得出來的樣子/.test(press.checks[0].detail)], ['show', true], '按下:沒有按住不放的量具 → 一律上頁')
+    eq(judge(files('<b className="h-tag-sm hover:bg-a" />', '<b className="h-tag-md hover:bg-a" />'), null).verdict, 'skip', '對照組:只改靜止樣子 → 照門檻')
+    const open = files('<b className="data-[state=open]:bg-a" />', '<b className="data-[state=open]:bg-b" />')
+    const openMiss = judge(open, null)
+    eq([openMiss.verdict, /改到點開以後才畫得出來的樣子/.test(openMiss.checks[0].detail)], ['show', true], '點開:沒有一張拍到範例框裡的變化')
+    eq(judge(open, null, small).verdict, 'skip', '點開:靜止那張(例:預設打開的範例)在範例框裡拍到變化(門檻內)→ 照門檻')
+  })
+  t('BL-329 只在滑過時有變:靜止那張範例框一樣、狀態圖範例框不同 → 上頁(整張門檻內也一樣);靜止那張量不到框 → 上頁;狀態圖一樣 → 照門檻', () => {
+    const still = paint([TEXT, COMP])
+    const states = { 'x.png': [{ file: STATE, key: 'r0-1', label: '2026 Q4 路線圖' }] }
+    const judge = (stateHead, staticRoots = ROOT) => {
+      const roots = (r) => ({ 'x.png': r, [STATE]: ROOT })
+      const c = ctx({ sameMachine: { records: [rec3(BASE_SHA, { 'x.png': still, [STATE]: still }, roots(staticRoots), states), rec3(HEAD_SHA, { 'x.png': still, [STATE]: stateHead }, roots(staticRoots), states)] }, touchShot: makeTouchDiffer() })
+      const tsx = cands.filter((x) => x.path === TSX)
+      return classify({ candidates: tsx, rows: rowsWith({ skip: 'imperceptible' }, [TSX]), ctx: c }).candidates[0]
+    }
+    const plus = paint([TEXT, COMP, [110, 112, 5, 5]]) // 多一顆小鈕:25 像素,整張 0.06%
+    const r = judge(plus)
+    eq([r.verdict, /只在滑過時有變.*2026 Q4 路線圖/.test(r.checks[0].detail)], ['show', true], '多一顆小鈕(門檻內)')
+    eq(/量不到/.test(judge(plus, null).checks[0].detail) && judge(plus, null).verdict === 'show', true, '靜止那張量不到框')
+    eq(judge(still).verdict, 'skip', '對照組:狀態圖也一樣 → 照門檻')
+  })
+  t('BL-329 檢視頁的圖:拍到範例變化的狀態圖排第一、圖說寫滑過第幾列;只拍到說明字的那張照實寫;都沒拍到範例變化 → 「靜態圖拍不到」一行', () => {
+    const HEAD40 = 'c'.repeat(40)
+    const roots = { 'x.png': ROOT, [STATE]: ROOT }
+    const states = { 'x.png': [{ file: STATE, key: 'r0-0', label: 'README.md' }] }
+    const twoLines = paint([TEXT, [20, 30, 80, 4], COMP]) // 說明字多 320 像素(超過門檻),範例沒變
+    const page = (base, head) => {
+      const c = exCtx(base, head)
+      const { items } = classify({ candidates: [exCand], rows: rowsWith(undefined, [STORY_X]), ctx: c })
+      const sm = pageFigures(items, c)
+      return { sm, f: sm.figures[items[0].id], pg: renderPage({ version: '9.9.9', base: 'v9.9.8', head: HEAD40, repo: '/r', items, decisions: [], preview: '', ...sm }) }
+    }
+    const both = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP]) }, roots, states), rec3(HEAD_SHA, { 'x.png': twoLines, [STATE]: paint([TEXT, COMP, [100, 110, 15, 15]]) }, roots, states))
+    eq(both.f.shots.map((x) => x.file), [STATE, 'x.png'], '拍到範例變化的狀態圖排第一(差異 % 比較小也一樣)')
+    eq(both.f.staticMiss, null, '有拍到 → 沒有「靜態圖拍不到」')
+    eq(both.pg.html.includes('滑過範例裡第 1 列時拍的') && both.pg.html.includes('這張的差異只在說明文字等範例以外的地方'), true, '圖說:滑過第幾列 / 只拍到說明字')
+    eq(jargonProblems(both.pg.html), [], '列名(README.md)只進出處,圖說白話')
+    eq(both.pg.html.includes('滑過「README.md」'), true, '列名在出處')
+    const textOnly = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }, roots), rec3(HEAD_SHA, { 'x.png': twoLines }, roots))
+    eq(textOnly.f.shots.map((x) => x.file), ['x.png'], '只拍到說明字的那張照放')
+    eq(textOnly.f.staticMiss.kind === 'example' && textOnly.f.staticMiss.detail.startsWith(STATIC_MISS), true, '靜態圖拍不到(機器理由)')
+    eq(/<p class="no-figure" data-static-miss>靜態圖拍不到:這個範例改到了元件[^<]*上面的圖只拍到說明文字/.test(textOnly.pg.html), true, '頁上一行「靜態圖拍不到」')
+    eq(pageProblems(textOnly.pg.html, textOnly.pg.manifest, { currentHead: HEAD40 }), [], '驗頁綠(骨架、白話、圖都對)')
+    eq(pageProblems(textOnly.pg.html.replace(/<p class="no-figure" data-static-miss>[^<]*<\/p>/, ''), textOnly.pg.manifest, { currentHead: HEAD40 }).length > 0, true, '拿掉「靜態圖拍不到」那一行 → 驗頁紅(骨架被改)')
+    eq(textOnly.pg.manifest.figures[Object.keys(textOnly.pg.manifest.figures)[0]].staticMiss !== null, true, 'manifest 記下靜態圖拍不到')
+    // 只在滑過時有變、整張差異在門檻內(161 BL-272「列上的操作」多一顆小鈕):那張狀態圖照放,圖說照實寫
+    const tiny = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP]) }, roots, states), rec3(HEAD_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP, [110, 112, 5, 5]]) }, roots, states))
+    eq(tiny.f.shots.map((x) => [x.file, x.verdict, x.stateOnly]), [[STATE, 'within-budget', true]], '門檻內的滑過狀態圖照放')
+    eq(tiny.pg.html.includes('靜止時這個範例前後一樣,滑過時不一樣'), true, '圖說:只在滑過時看得到')
+    eq(pageProblems(tiny.pg.html, tiny.pg.manifest, { currentHead: HEAD40 }), [], '驗頁綠')
+  })
+  t('BL-329 事件處理 / 狀態邏輯:改到的行碰到 on* / handle* / set*( / useState 等才算;只改 class、同檔搬位置、註解不算;哪些場景另拍點擊與鍵盤聚焦', () => {
+    const X = 'a.tsx'
+    eq(eventOrStateChanges(X, '<b onClick={() => setOpen(true)} />', '<b onClick={() => setOpen(false)} />'), ['<b onClick={() => setOpen(false)} />', '<b onClick={() => setOpen(true)} />'], '點了之後做的事換了')
+    eq(eventOrStateChanges(X, 'const [open, setOpen] = useState(false)', 'const [open, setOpen] = useState(true)').length, 2, '狀態的初始值換了')
+    eq(eventOrStateChanges(X, 'if (e.key === "Enter") go()', 'if (e.key === " ") go()').length, 2, '按哪個鍵換了')
+    eq(eventOrStateChanges(X, 'new ResizeObserver(read)', 'new ResizeObserver(readAll)').length, 2, '量尺寸的副作用換了')
+    eq(eventOrStateChanges(X, 'if (!c.canMove(id)) return null', 'if (!c.hasMoveItems(id)) return null').length, 2, '依狀態決定畫不畫(162 BL-316 列搬移鈕:不能搬的列改成照畫、項目停用帶原因)')
+    eq(eventOrStateChanges(X, '{open && <Detail a />}', '{open && <Detail b />}').length, 2, '開著才畫的那一塊換了')
+    eq(eventOrStateChanges(X, 'const c = locked ? null : <Menu />', 'const c = locked ? <Menu disabled /> : <Menu />'), ['const c = locked ? null : <Menu />'], '某種狀態下畫空的那一支拿掉了(刪掉的那一行就算)')
+    eq(eventOrStateChanges(X, '<b className="p-1" onClick={go} />', '<b className="p-2" onClick={go} />').length, 2, '同一行有處理函式也算(行級,寧可多抓)')
+    eq(eventOrStateChanges(X, '<b className="p-1" />', '<b className="p-2" />'), [], '只改 class')
+    eq(eventOrStateChanges(X, 'a()\n<b onClick={go} />\nz()', 'z()\n<b onClick={go} />\na()'), [], '同檔搬位置')
+    eq(eventOrStateChanges(X, '// onClick 舊說明\n<b />', '// onClick 新說明\n<b />'), [], '註解')
+    eq(eventOrStateChanges('a.css', '.a { onClick: 1 }', '.a { onClick: 2 }'), [], '不是程式檔')
+    eq(eventOrStateChanges(X, 'onClick={() => {\n  go(1)\n}}', 'onClick={() => {\n  go(2)\n}}'), [], '已知認不出:處理函式內部沒有這些字的行(寫在檔頭)')
+    const TSX_X = SHOTS[0].dir + '/x.tsx'
+    const shots = [...SHOTS, { file: 'y.png', id: 'y', dir: 'packages/design-system/src/components/Y', story: 'packages/design-system/src/components/Y/y.stories.tsx' }, { file: 'extra--x.png', id: 'x-2', dir: SHOTS[0].dir, story: STORY_X, extra: true }]
+    const read = (m) => (q) => m[q] ?? null
+    const files = (cs, b, h) => interactFilesFrom({ candidates: cs.map((path) => ({ id: path, type: 'file', path })), readBase: read(b), readHead: read(h), shots })
+    eq(files([TSX_X], { [TSX_X]: '<b onClick={a} />' }, { [TSX_X]: '<b onClick={b} />' }), ['x.png'], '元件檔改到處理函式 → 它的 curated 場景')
+    eq(files([TSX_X], { [TSX_X]: '<b className="p-1" />' }, { [TSX_X]: '<b className="p-2" />' }), [], '元件檔只改靜止樣子 → 不另拍')
+    eq(files([STORY_X], { [STORY_X]: 'export const A = () => <X a />' }, { [STORY_X]: 'export const A = () => <X b />' }), ['extra--x.png', 'x.png'], '範例檔改到元件 → 那個檔的場景(含補拍)')
+    eq(files(['packages/design-system/src/lib/overlay.ts'], { 'packages/design-system/src/lib/overlay.ts': 'el.addEventListener("a", f)' }, { 'packages/design-system/src/lib/overlay.ts': 'el.addEventListener("b", f)' }), ['x.png', 'y.png'], '共用層改到事件 → 全部 curated 場景')
+    eq(needsInteractionShots('a.spec.md', 'onClick', 'onKeyDown'), false, '規格檔不另拍')
+  })
+  t('BL-329 改到事件處理 / 狀態邏輯:點擊 / 鍵盤聚焦狀態圖拍到 → 只在點了以後有變(上頁);沒拍到 / 沒拍點擊 → 靜態圖拍不到(上頁);舊儀器(只有靜態圖)→ 判成看不出的那一種現在上頁', () => {
+    const CLICK = 'x--click-r0-9fec416c.png'
+    const FOCUS = 'x--focus-r0.png'
+    const still = paint([TEXT, COMP])
+    const detail = paint([TEXT, COMP, [60, 115, 60, 20]]) // 點開的詳情(範例框裡 1200 像素;整張 3% 也是 —— 只看靜止那張的舊儀器看不到)
+    const tiny = paint([TEXT, COMP, [100, 110, 4, 4]])
+    const src = { readBase: (q) => (q === TSX ? '<Detail fields={all} onOpen={() => setShown(e)} />' : baseFiles[q] ?? null), readHead: (q) => (q === TSX ? '<Detail fields={pick(e)} onOpen={() => setShown(e)} />\nconst [shown, setShown] = useState(null)' : headFiles[q] ?? null) }
+    const judge = (states, base, head, staticHead = still) => {
+      const roots = Object.fromEntries(['x.png', ...states.map((x) => x.file)].map((f) => [f, ROOT]))
+      const st = states.length ? { 'x.png': states } : {}
+      const c = ctx({ ...src, sameMachine: { records: [rec3(BASE_SHA, { 'x.png': still, ...base }, roots, st), rec3(HEAD_SHA, { 'x.png': staticHead, ...head }, roots, st)] }, touchShot: makeTouchDiffer() })
+      return classify({ candidates: [{ id: `file:${TSX}`, type: 'file', path: TSX }], rows: rowsWith({ skip: 'imperceptible' }, [TSX]), ctx: c }).candidates[0]
+    }
+    const clickState = [{ file: CLICK, kind: 'click', key: 'r0-9fec416c', label: '設計審查,上午10:00' }]
+    const old = judge([], {}, {})
+    eq([old.verdict, old.checks[0].staticMiss, /改到事件處理或狀態邏輯.*量的場景裡沒有點擊 \/ 鍵盤聚焦的狀態圖/.test(old.checks[0].detail)], ['show', true, true], '只有靜態圖(舊儀器量得到的全部)、靜止一樣 → 靜態圖拍不到(舊判定:看不出)')
+    const big = judge(clickState, { [CLICK]: still }, { [CLICK]: detail })
+    eq([big.verdict, big.checks[0].detail.startsWith(`${CLICK} 像素差`)], ['show', true], '點了事件、詳情整個變了(超過門檻)→ 上頁,理由指名那張點擊狀態圖')
+    const caught = judge(clickState, { [CLICK]: still }, { [CLICK]: tiny })
+    eq([caught.verdict, /只在點了以後有變.*點了「設計審查,上午10:00」/.test(caught.checks[0].detail)], ['show', true], '點了事件、詳情裡小小的變化(門檻內)→ 只在點了以後有變')
+    const missed = judge(clickState, { [CLICK]: still }, { [CLICK]: still })
+    eq([missed.verdict, /1 張點擊 \/ 鍵盤聚焦的狀態圖裡沒有一張在範例框裡拍到變化/.test(missed.checks[0].detail)], ['show', true], '點了但範例框前後一樣 → 靜態圖拍不到')
+    eq(judge(clickState, { [CLICK]: tiny }, { [CLICK]: tiny }, tiny).verdict, 'show', '靜止那張變了(門檻內)、點擊狀態圖沒拍到操作後的變化 → 仍是拍不到')
+    const focused = judge([{ file: FOCUS, kind: 'focus', key: 'r0', label: '上個月' }], { [FOCUS]: still }, { [FOCUS]: tiny }, tiny)
+    eq(focused.verdict, 'skip', '鍵盤聚焦狀態圖與靜止那張都拍到門檻內的變化 → 照門檻(拍到了)')
+    const hoverOnlyState = judge([{ file: STATE, kind: 'hover', key: 'r0-0', label: 'a' }], { [STATE]: still }, { [STATE]: tiny }, tiny)
+    eq([hoverOnlyState.verdict, /沒有點擊 \/ 鍵盤聚焦的狀態圖/.test(hoverOnlyState.checks[0].detail)], ['show', true], '只有滑過狀態圖拍到 → 不算拍到點了以後的樣子')
+    // 對照組:沒改到事件 / 狀態(只改靜止 class)→ 照門檻
+    const plain = ctx({ readBase: (q) => (q === TSX ? '<b className="p-1" />' : baseFiles[q] ?? null), readHead: (q) => (q === TSX ? '<b className="p-2" />' : headFiles[q] ?? null), sameMachine: { records: [rec3(BASE_SHA, { 'x.png': still }, { 'x.png': ROOT }), rec3(HEAD_SHA, { 'x.png': still }, { 'x.png': ROOT })] }, touchShot: makeTouchDiffer() })
+    eq(classify({ candidates: [{ id: `file:${TSX}`, type: 'file', path: TSX }], rows: rowsWith({ skip: 'imperceptible' }, [TSX]), ctx: plain }).candidates[0].verdict, 'skip', '對照組:只改靜止樣子、畫面一樣 → 看不出')
+    // 頁上:點了以後才有的變化(門檻內)照放、排第一,圖說不寫按鈕名(進出處),驗頁綠
+    const HEAD40 = 'c'.repeat(40)
+    const roots = { 'x.png': ROOT, [CLICK]: ROOT }
+    const st = { 'x.png': clickState }
+    const c = ctx({ ...src, sameMachine: { records: [rec3(BASE_SHA, { 'x.png': still, [CLICK]: still }, roots, st), rec3(HEAD_SHA, { 'x.png': still, [CLICK]: tiny }, roots, st)] }, touchShot: makeTouchDiffer() })
+    const { items } = classify({ candidates: [{ id: `file:${TSX}`, type: 'file', path: TSX }], rows: rowsWith(undefined, [TSX]), ctx: c })
+    const sm = pageFigures(items, c)
+    const f = sm.figures[items[0].id]
+    eq(f.shots.map((x) => [x.file, x.stateOnly, x.state.kind]), [[CLICK, true, 'click']], '門檻內、只在點了以後有變的那張照放')
+    const pg = renderPage({ version: '9.9.9', base: 'v9.9.8', head: HEAD40, repo: '/r', items, decisions: [], preview: '', ...sm })
+    eq(pg.html.includes('點了範例裡的一個按鈕或選項之後拍的') && pg.html.includes('靜止時這個範例前後一樣,點了以後不一樣'), true, '圖說:點了以後才看得到')
+    eq(pg.html.includes('點了「設計審查,上午10:00」'), true, '點了哪一個在出處')
+    eq(pageProblems(pg.html, pg.manifest, { currentHead: HEAD40 }), [], '驗頁綠')
   })
   t('頁面項目 = 一件事:同一個待辦的條目併成一項;只改註解那條不因同檔另一條的程式差異再出一項', () => {
     const row = (id, paths, backlog) => ({ id, kind: 'updated', entry: { id, target: id, paths, ...(backlog ? { backlog } : {}) } })
@@ -1470,7 +2061,7 @@ if (isMain) {
     if (args.includes('--selftest')) process.exit(selftest() ? 0 : 1)
     if (args.includes('--measure')) {
       if (!opt('static-dir') || !opt('out')) throw new Error('--measure 要給 --static-dir=<storybook-static> --out=<目錄>')
-      await measure({ staticDir: resolve(opt('static-dir')), outDir: resolve(opt('out')) })
+      await measure({ staticDir: resolve(opt('static-dir')), outDir: resolve(opt('out')), base: opt('base'), head: opt('head') ?? 'HEAD' })
       process.exit(0)
     }
     if (opt('verify-page')) {
@@ -1502,7 +2093,7 @@ if (isMain) {
       mkdirSync(dirname(file), { recursive: true })
       writeFileSync(file, `${JSON.stringify({ schemaVersion: 1, format: REVIEW_PAGE_FORMAT, base: r.base, version: r.version, ...page.manifest, pageSha256: createHash('sha256').update(page.html).digest('hex') }, null, 2)}\n`)
       printTable(r)
-      for (const [id, f] of Object.entries(figures)) console.log(`圖\t${id}:${f.shots.length ? `${f.shots.length} 張前後圖(${f.shots.map((s) => `${s.file} ${s.pct ?? '尺寸不同'}%`).join('、')})` : f.none}${f.omitted.length ? `;另 ${f.omitted.length} 張沒放` : ''}`)
+      for (const [id, f] of Object.entries(figures)) console.log(`圖\t${id}:${f.shots.length ? `${f.shots.length} 張前後圖(${f.shots.map((s) => `${s.file} ${s.pct ?? '尺寸不同'}%`).join('、')})` : f.none}${f.omitted.length ? `;另 ${f.omitted.length} 張沒放` : ''}${f.staticMiss ? `;${f.staticMiss.detail}` : ''}`)
       console.log(`頁面:${out}(${page.ids.length} 項,${Buffer.byteLength(page.html)} bytes);manifest:${file}`)
       process.exit(0)
     }
