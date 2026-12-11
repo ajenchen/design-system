@@ -297,6 +297,21 @@ function breaksIn(text, from, to) {
   return out
 }
 
+// 2026-12-11(BL-330 第二種誤擋形狀,161 第 18、35、36、46 次;量測 governance/planning/2026-12-08-stop-check-measurements.md):
+// 描述規則 / 這支檢查本身的句子 ——
+//   ① 命中處前面同一子句 8 字內是「像在 / 看起來像 / 被當成 / 被判成 / 被認成 / 誤認 / 誤擋 / 誤判」(在講某句話看起來像請求);
+//   ② 表格列(行首是 |)點名這支檢查(「該不該問」/ ASK-ROUTE / ask-route)—— 只認表格列,散文裡點名又同句請 user 決定的照擋;
+//   ③「要你 … 的 + 事 / 東西 / 題 …」當名詞片語:片語在子句開頭(或前面只有 和 / 與 / 及 / 或),而且同一句片語後面還接著說它怎樣
+//     (「要你決定的事，一律用繁體中文」「要你用眼睛判斷的東西要附前後圖」);「這兩件是要你決定的事。」片語前有主述、收在句尾、
+//     或後面接選項(「要你決定的事，A 還是 B」)的照擋。
+//   第 8 次「需要你的產品／畫面判斷 | 你看」(類別表的一格)沒收:同樣字面的「這題需要你的判斷」是真請求,字面分不開。
+const DESC_LIKE_RE = /(?:像在|看起來像|被當成|被當作|被判成|被認成|誤認|誤擋|誤判)[^,，。;；:：!！?？\n|]{0,8}$/
+const NAMES_THIS_CHECK_RE = /「該不該問」|ASK-ROUTE|ask-route/
+const NOUN_PHRASE_AFTER_RE = /^[^,，。;；:：!！?？\n|]{0,14}?的(?:事|事情|東西|題|題目|項|項目|部分|段落|地方|範圍)/
+// 片語後面要接述語(一律 / 都 / 要 / 會 / 用 / 附 …),接選項(「要你決定的事，A 還是 B」)不算
+const NOUN_PHRASE_PREDICATE_RE = /^(?:一律|一樣|都|也|要|會|就|才|必須|須|得|應|該|放|寫|列|附|用|照|不|沒|只|先|另|由|在)/
+const NOUN_PHRASE_LEAD_RE = /^(?:[\s*_`|]*|.*(?:和|與|及|或))$/
+
 // 回 [{start, end, name, word, kind}];已排除否定、過去式、引述、描述規則的句子。
 export function askSpans(text, ssot, options = {}) {
   text = text || ''
@@ -316,7 +331,14 @@ export function askSpans(text, ssot, options = {}) {
     const clauseEnd = after.length ? after[0][0] : b
     const clause = text.slice(clauseStart, clauseEnd)
     if (MENTION_RE.test(clause) || FAULT_MENTION_RE.test(clause)) return true
+    if (DESC_LIKE_RE.test(text.slice(clauseStart, pos))) return true
+    if (/^\s*\|/.test(sentence) && NAMES_THIS_CHECK_RE.test(sentence)) return true
     if (STRONG_RE.test(sentence)) return false
+    const phrase = NOUN_PHRASE_AFTER_RE.exec(text.slice(pos + 2, b))
+    if (phrase && NOUN_PHRASE_LEAD_RE.test(text.slice(clauseStart, pos))) {
+      const rest = text.slice(pos + 2 + phrase[0].length, b).replace(/^[\s,，、]+/, '')
+      if (NOUN_PHRASE_PREDICATE_RE.test(rest)) return true
+    }
     if (DESC_GATE_RE.test(sentence)) return true
     const phrases = ssot?.consentPhrases?.length ? ssot.consentPhrases : ['發版']
     if (DESC_RELEASE_RE.test(sentence) && phrases.some((word) => sentence.includes(`「${word}」`))) return true

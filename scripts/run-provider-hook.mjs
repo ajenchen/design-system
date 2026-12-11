@@ -571,6 +571,7 @@ function fail(message) {
   if (!hookStrictIntegrity) {
     const reason = detail.replace(/^GOVERNANCE_INTEGRITY: /, '')
     writeStderrRecord(`GOVERNANCE_WARNING: hooks skipped (fail-open): ${reason}`)
+    recordAdapterFailure('entry-error', reason)
     // stderr alone is invisible to the model on exit 0 (N34 複核):the skipped batch is also announced
     // through the provider context channel, unless batch output has already started on stdout.
     if (failureNoticeEvent && !providerStdoutCommitted) {
@@ -589,6 +590,47 @@ function fail(message) {
 
 function failIntegrity(message) {
   fail(message)
+}
+
+// BL-337:一般模式下「檢查等於沒做」照實記一筆 —— 改前只在當次 context 提醒,沒有任何統計讀得到發生幾次。
+// 兩種:entry-error(入口出錯、整批放行,fail())與 hook-degraded(一支 hook 沒跑完、只降級它自己,recordDegradedHook)。
+// 寫在 PROJECT_ROOT(還沒解析就用 cwd)的 <git 共用目錄>/governance-runtime/adapter-failures/<UTC 日期>.jsonl,一行一次
+//(功能狀態,不看遙測開關;一行遠小於 PIPE_BUF,同時多個入口追加不會交錯)。讀者 = scripts/lib/defense-health.mjs
+// readAdapterFailures(release:status「防線健康」);目錄名與欄位兩邊要一致(packages/governance/test/plugin-hook-runtime.test.mjs「BL-337」斷言)。
+// 唯讀模式(CI replay / hooks:test)不寫;記不下來只吞掉,不改變放行結果(寫入失敗不得讓一般模式變成擋)。
+function recordAdapterFailure(kind, reason) {
+  if (process.env.GOVERNANCE_READ_ONLY === '1') return
+  try {
+    let root = null
+    try { root = PROJECT_ROOT } catch {}
+    // 共用 git 目錄(同一個 clone 的各 worktree 寫同一處;release:status 在哪個 worktree 跑都讀得到)
+    const gitDirectory = gitOutput(root || process.cwd(), ['rev-parse', '--path-format=absolute', '--git-common-dir']).trim()
+    if (!gitDirectory) return
+    const runtime = resolve(realpathSync(gitDirectory), 'governance-runtime')
+    const directory = resolve(runtime, 'adapter-failures')
+    for (const segment of [runtime, directory]) {
+      try {
+        if (lstatSync(segment).isSymbolicLink()) return
+      } catch {}
+    }
+    mkdirSync(directory, { recursive: true, mode: 0o700 })
+    const at = new Date().toISOString()
+    const file = resolve(directory, `${at.slice(0, 10)}.jsonl`)
+    try {
+      if (lstatSync(file).isSymbolicLink()) return
+    } catch {}
+    const text = String(reason)
+    const cause = text.replace(/^provider hook adapter blocked:/, '').split(':')[0].slice(0, 80)
+    let event = null
+    try { event = failureNoticeEvent } catch {}
+    const record = Buffer.from(`${JSON.stringify({ at, kind, cause, event, reason: text.slice(0, 300) })}\n`, 'utf8')
+    const descriptor = openSync(file, 'a', 0o600)
+    try {
+      writeSync(descriptor, record)
+    } finally {
+      closeSync(descriptor)
+    }
+  } catch {}
 }
 
 
@@ -2813,6 +2855,7 @@ const degradedHooks = [...siblingDeferredRecords]
 function recordDegradedHook(hookName, detail) {
   warnDegraded(`hook degraded (this hook only): ${detail}`)
   degradedHooks.push({ hookName, detail: String(detail).slice(0, 300) })
+  recordAdapterFailure('hook-degraded', `${hookName}:${detail}`)
 }
 const missingHookToolLabels = new Set()
 function missingToolInstallHint() {

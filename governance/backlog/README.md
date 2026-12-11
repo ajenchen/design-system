@@ -39,3 +39,5 @@
 ## 怎麼加一項
 
 取下一個號(`BL-` + 三位數,不重用)、照 schema 填(user 類的 `quoteCoverage` 用 `--scaffold` 產生,見第 11 條)、`rootCause` 先在現有未結項裡找 —— 找到就併進那一項(舊編號加進 `oldIds`),找不到才新開。改完 `npm run governance:generate`,再 `npm run governance:check`。
+
+**user 追問才查出的,加一條標記**(目標缺口 G-13,BL-341):這一項是 user 追問、糾正之後才查出來的(不是 AI 自己先發現的),`evidence` 加一條整條等於 `found-by/user-followup` 的字串(寫在敘述裡不算)。`npm run release:status` 防線健康的「user 追問才查出」一行照這個標記與收到那天分版數,只印不擋;收到那天 = `source` 最早的日期,沒有 `source` 才依序取 `evidence` 第一個完整日期 —— 資料夾名裡的不算(備份資料夾 `wip-2026-11-25-backup/` 的 2026-11-25 是建資料夾那天),檔名裡的照算(下游原文存檔 `consumer-feedback/2026-12-05-….md` 的日期就是收到那天),都沒有 = 分不了版、照實印。算法 = `scripts/lib/defense-health.mjs` `userFollowupCount` / `itemReceivedOn`(下游回報趨勢的「新收」同一個判法)。

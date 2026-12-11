@@ -12,14 +12,16 @@
  * packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh Tests 80–92。
  */
 import assert from 'node:assert/strict'
-import { linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { classifyConsentPrompt, loadConsentPolicy } from './lib/release-consent-language.mjs'
 import { classifyVersionBump, versionBumpMessage } from './release-orchestrator.mjs'
 import {
   BLOCK_MARKER, FRESH_CONSUMER_CHECK_NAME, HEAD_BOUND_SOURCES, INFO_SOURCES, REQUIRED_SOURCES, SELF_AUDIT_GENERATOR, SELF_AUDIT_KIND,
   SELF_AUDIT_NAME, SELF_AUDIT_SCHEMA_VERSION,
+  RELEASE_ROOT_POINTER, checkCurrentRecord, readReleaseRootPointer, selfAuditPaths, verifyRecordAt, writeReleaseRootPointer,
   classifyFreshConsumerCheck, collectSelfAudit, detectConsentRequest, generatorBlobSha, gitBlobSha, readSelfAuditRecord, recordDigest, stopCheck,
   verifySelfAuditRecord, writeSelfAuditRecord,
 } from './release-self-audit.mjs'
@@ -463,5 +465,85 @@ check('在要 + 紀錄不成立 → 擋,理由帶出處、名稱照實、缺項'
   assert.match(result.reason, /node scripts\/release-self-audit\.mjs record/)
   assert.match(result.reason, /零未解不等於沒有遺漏/)
 })
+
+// ── BL-330(原 BL-332):發版在副本、Stop hook 在 session 專案 —— 紙條指向副本,改驗副本自己的紀錄 ──
+{
+  const base = mkdtempSync(join(tmpdir(), 'rsa-pointer-'))
+  // 紙條記的是 realpath(macOS 的 /tmp → /private/tmp),比對一律用 realpath
+  const repo = (name) => { const dir = join(base, name); mkdirSync(dir); spawnSync('git', ['init', '-q', dir]); return realpathSync(dir) }
+  try {
+    const session = repo('session')
+    const copy = repo('copy')
+    const consentEnv = { GOVERNANCE_RELEASE_CONSENT_DIR: join(session, '.git', 'governance-runtime', 'release-consent') }
+    const ownStale = () => ({ ok: false, problems: [{ code: 'head-mismatch', clause: 'a', detail: '紀錄量的 HEAD 是上一版的' }], file: join(session, 'x') })
+    const branches = (map) => (where) => map[where === session ? 'session' : where === copy ? 'copy' : 'other'] ?? null
+    let calls = 0
+    const okAt = (where) => { calls += 1; return { ok: true, problems: [], file: join(where, 'rec') } }
+    const badAt = () => ({ ok: false, problems: [{ code: 'unresolved', clause: 'b', detail: '未解 2 項' }], file: null })
+
+    check('紙條:沒設開關不寫;開關指向自己不寫;指向 session 專案才寫,內容是副本的絕對路徑', () => {
+      assert.equal(writeReleaseRootPointer({ root: copy, env: {} }), null)
+      assert.equal(writeReleaseRootPointer({ root: copy, env: { GOVERNANCE_RELEASE_CONSENT_DIR: join(copy, '.git', 'governance-runtime', 'release-consent') } }), null)
+      const file = writeReleaseRootPointer({ root: copy, env: consentEnv })
+      assert.ok(file.endsWith(join('release-self-audit', RELEASE_ROOT_POINTER)))
+      assert.equal(readReleaseRootPointer(selfAuditPaths({ root: session })).root.endsWith('/copy'), true)
+    })
+    check('自己的紀錄成立 → 用自己的,不碰紙條', () => {
+      calls = 0
+      const verdict = checkCurrentRecord({ root: session, checkOwn: () => ({ ok: true, problems: [], file: 'own' }), verifyAt: okAt, branchOf: branches({ session: 'main', copy: 'wip/x' }) })
+      assert.equal(verdict.ok, true)
+      assert.equal(verdict.file, 'own')
+      assert.equal(calls, 0)
+    })
+    check('161 那一格:session 專案停在 main、自己的紀錄是上一版的、副本已零未解 → 放行,並寫出驗的是哪一份', () => {
+      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'main', copy: 'wip/x' }) })
+      assert.equal(verdict.ok, true)
+      assert.ok(verdict.releaseRoot.endsWith('/copy'))
+    })
+    check('副本自己的紀錄不成立 → 擋,缺項標明是副本的', () => {
+      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: badAt, branchOf: branches({ session: 'main', copy: 'wip/x' }) })
+      assert.equal(verdict.ok, false)
+      assert.match(verdict.problems[0].detail, /^\(發版複本 .*copy\)未解 2 項/)
+    })
+    check('session 專案自己在工作分支上(它就是要發的那一份)→ 紙條不算,照自己的判', () => {
+      calls = 0
+      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'wip/me', copy: 'wip/x' }) })
+      assert.equal(verdict.ok, false)
+      assert.equal(calls, 0)
+    })
+    check('紙條指的副本停在 main / 讀不到分支 → 紙條作廢(fail closed)', () => {
+      for (const copyBranch of ['main', null]) {
+        const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'main', copy: copyBranch }) })
+        assert.equal(verdict.ok, false)
+        assert.ok(verdict.problems.some((problem) => problem.code === 'pointer-stale'))
+      }
+    })
+    check('沒有紙條 → 照自己的判(維持原本行為)', () => {
+      const lone = repo('lone')
+      const verdict = checkCurrentRecord({ root: lone, checkOwn: ownStale, verifyAt: okAt, branchOf: () => 'main' })
+      assert.equal(verdict.ok, false)
+      assert.deepEqual(verdict.problems.map((problem) => problem.code), ['head-mismatch'])
+    })
+    check('紙條是符號連結 → 拒讀(pointer-invalid)', () => {
+      const evil = repo('evil')
+      const dir = join(evil, '.git', 'governance-runtime', 'release-self-audit')
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(base, 'target.json'), JSON.stringify({ root: copy }))
+      symlinkSync(join(base, 'target.json'), join(dir, RELEASE_ROOT_POINTER))
+      const verdict = checkCurrentRecord({ root: evil, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ other: 'main', copy: 'wip/x' }) })
+      assert.equal(verdict.ok, false)
+      assert.ok(verdict.problems.some((problem) => problem.code === 'pointer-invalid'))
+    })
+    check('verifyRecordAt:副本沒有腳本 → 儀器失效;對本 repo 真跑一次 → 讀得到結果(不是儀器失效)', () => {
+      assert.equal(verifyRecordAt(copy).problems[0].code, 'instrument')
+      const real = verifyRecordAt(join(import.meta.dirname, '..'))
+      assert.equal(typeof real.ok, 'boolean')
+      assert.equal(real.ok, real.problems.length === 0, '結果要照副本的 verify 讀回(有缺項就不成立),不得自己補成 ok')
+      assert.ok(real.problems.every((problem) => problem.code !== 'instrument'), JSON.stringify(real.problems))
+    })
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+}
 
 console.log(`✓ release-self-audit:${passed} 格全過(真實要同意句 ${REAL_ASKS.length}、真實非要同意句 ${REAL_NON_ASKS.length}、合成邊界 ${SYNTHETIC.length}、user 端 ${USER_SIDE.length} 句;紀錄判定表、路徑安全、stop-check)`)
