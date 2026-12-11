@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `primary` + `danger` | **立即且不可逆**」 sha:ab81c12b435d
 // @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認」 sha:ab81c12b435d
-// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」 sha:cba0ebee242e
+// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」 sha:e88d9f218edc
+// @implements-reviewed 2026-12-11: 「Button 設計原則」這版改的是 link 能不能放進句子(禁止事項改成「不帶 `inline` 的 `link` 不得嵌入段落文字」、對照表那列改成「句子裡的導覽(換頁 / 開網址)」,並新增小節「句中的動作連結(inline)」,BL-411;同日再補「`inline` 平常就有底線」,同屬 BL-411);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」沒變,R1–R5 都不看 link / inline,判定不用改
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed |」 sha:3ce3bf188f18
 /**
  * @gate-contract

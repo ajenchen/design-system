@@ -631,6 +631,11 @@ jobs:
           # BL-200:AgentPanel 標頭自畫 bg-surface,dark 下疊兩層半透明 → 比內容亮)。純原始碼掃描,不需 storybook,本機 < 1 秒。
           node scripts/nested-header-background-invariant.mjs
           node scripts/test-nested-header-background-invariant.mjs
+          # 擴選提示列只有一種寫法、只住一處(bulk-action-bar.spec.md「擴選提示列(唯一住處)」,BL-411):同時渲染 <Alert 與 <BulkActionBar 的檔裡,
+          # 標題提到「選取」的 Alert 必須是 neutral + icon={Info} + placement="fixed" + dismissible={false}、句中用 <Button variant="link" inline>、
+          # 不用 endContent / 原生 <button>;四個範例住處都要找得到;data-table.spec.md 第七節只放指向。純靜態(TypeScript AST),本機 < 1 秒。
+          node scripts/bulk-select-hint-invariant.mjs
+          node scripts/test-bulk-select-hint-invariant.mjs
           # 工作樹沒有暫存殘留、頂層目錄都有宣告用途、symlink 只有宣告過的、相同內容的檔有宣告(repository-hygiene-policy.json);
           # future-reserved 的複查日期一到就紅(現行唯一一筆是 2027-02-20),這是那條規則的用意 —— 2026-11-02 那次到期時它只在夜間跑,PR 沒擋(A121-F8)。
           # BL-315 資訊架構(同一支閘):全 repo 第一、二層封閉分類與 charter(protected-root-classification.json repositoryAreas)、孤兒 / 混住

@@ -4,7 +4,7 @@
 //   StateBehavior 集中在 Overview 「selection state-driven 渲染」段;獨立 StateBehavior 會跟 Overview 重複。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Trash2, Archive, Download } from 'lucide-react'
+import { Trash2, Archive, Download, Info } from 'lucide-react'
 import { BulkActionBar } from './bulk-action-bar'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Button } from '@/design-system/components/Button/button'
@@ -31,7 +31,7 @@ export const Overview: Story = {
           全 md Buttons(close X 與 actions 同尺寸,維持同一列視覺一致)+ gap-2(8px)+ <code>ButtonDivider</code>(自帶 mx-1 = 12px 視覺距離)。
           Padding 對齊 SurfaceFooter / DataTable toolbar 設計準則:
           <code> px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]</code>。
-          自然高度 56md / 68lg(md Button 32/36 + py-tight 12/16 ×2)。
+          自然高度 57md / 69lg(md Button 32/36 + py-tight 12/16 ×2 + 上框線 1px;spec「結構」)。
           Action variant 一律採 <code>tertiary</code>(含 destructive)— <strong>不用 primary / danger</strong>(紅色強調留給 dialog 內最終不可逆 action)。
         </Desc>
         <div className="border border-divider rounded-md">
@@ -54,30 +54,29 @@ export const Overview: Story = {
         <Desc>
           <code>selection.length === 0</code> 且無 <code>totalSelected</code> → null(不佔 layout);
           有選取(含反向選取 <code>totalSelected {'>'} 0</code>,見 spec「Extend dataset pattern」)→ 主 bar 浮現。
-          擴 dataset 的 hint banner 由 consumer 用 <code>Alert</code> 元件包在 BulkActionBar 上方/下方,
-          不在 BulkActionBar 內部 hardcode(對齊 ref 圖)。
+          擴 dataset 的提示列由 consumer 用 <code>Alert</code> 元件黏在 BulkActionBar 上方,
+          不在 BulkActionBar 內部 hardcode(寫法見下方「擴選提示列」)。
         </Desc>
         <SelectionStateDemo />
       </section>
 
       <section>
-        <H3>Hint banner(Alert + ReactNode title 帶 inline link CTA)</H3>
+        <H3>擴選提示列(灰底 Alert + 前綴 Info 圖示 + 句中連結)</H3>
         <Desc>
-          擴 dataset 的提示用 <code>Alert variant="info" placement="fixed"</code> 黏在 BulkActionBar 上方,
-          inline link CTA 用 <code>title</code> 接 ReactNode 包入 <code>{`<button>`}</code> 自然 inline 顯示
-          (Alert 本身 padding 不變,跟段落文字一行流動)。
+          擴 dataset 的提示用 <code>{'Alert variant="neutral" icon={Info} placement="fixed"'}</code> 黏在 BulkActionBar 上方;
+          動作是句子的一部分,用 <code>{'<Button variant="link" inline>'}</code> 放在 <code>title</code> 裡,字級 / 行高跟著句子
+          (Alert 本身 padding 不變,跟段落文字一行流動)。規則只住 spec「擴選提示列」。
         </Desc>
         <div className="border border-divider rounded-md overflow-hidden">
           <Alert
-            variant="info"
+            variant="neutral"
+            icon={Info}
             placement="fixed"
             dismissible={false}
             title={
               <>
                 已選取本頁全部 50 個。{' '}
-                <button type="button" className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset">
-                  點此選取全部 5370 個項目
-                </button>
+                <Button variant="link" inline>點此選取全部 5370 個項目</Button>
               </>
             }
           />
@@ -185,7 +184,7 @@ export const Accessibility: Story = {
           <li><code>role="group"</code> on root + <code>aria-label="批次操作"</code>(可 i18n override;2026-07-06 自 toolbar 降級——未實作 toolbar 角色的方向鍵移動焦點,宣告 toolbar 等於讓輔助科技說「工具列」卻按方向鍵沒反應;group 語意誠實)</li>
           <li>Clear icon:<code>aria-label="清除選取"</code></li>
           <li>actions slot 內各 button 由 consumer 提供 aria-label / 文字</li>
-          <li>Hint banner 用 Alert(自帶 <code>role="status"</code> + <code>aria-live="polite"</code>)</li>
+          <li>擴選提示列用 Alert(自帶 <code>role="status"</code> + <code>aria-live="polite"</code>)</li>
         </ul>
       </section>
 
@@ -194,7 +193,7 @@ export const Accessibility: Story = {
         <ul className="list-disc list-inside text-caption text-fg-secondary space-y-1">
           <li><kbd>Esc</kbd> → 觸發 <code>onClearSelection()</code>(consumer 在 page-level keydown 監聽)</li>
           <li>Tab 序:close → actions(count 是純文字 / aria 朗讀對象,非 tab stop)</li>
-          <li>Hint CTA 是 <code>{`<button>`}</code>,鍵盤可達</li>
+          <li>提示列的句中連結是 <code>{'<Button variant="link" inline>'}</code>(原生 button),Tab 停得到、Enter / 空白觸發</li>
         </ul>
       </section>
 

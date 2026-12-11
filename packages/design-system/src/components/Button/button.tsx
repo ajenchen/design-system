@@ -13,6 +13,39 @@ import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/des
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 
 /**
+ * `link` 的底、框與字色和互動狀態 —— 獨立的 link 鈕(cva `variant.link`)與句中的 `inline` 連結(INLINE_LINK_CLASSES)共用這一組,只寫一次。
+ * 第一行照 2026-12-10 以前 `variant.link` 的原字串(底與框透明對 inline 也成立;順序不動,既有 link 鈕的 class 字串逐字不變)。
+ */
+const LINK_TONE = [
+  'bg-transparent text-primary border-transparent',
+  'hover:text-primary-hover',
+  'active:text-primary-active',
+  // 開啟中 = 自己的 hover(link 的 hover 只換字色;同 primary 分支註解,2026-09-29 C13)
+  'data-[state=open]:text-primary-hover',
+  // aria-disabled 釘住(同 primary 註解;link 無 pressed 視覺,不需 not-aria-pressed)
+  'aria-disabled:hover:text-primary aria-disabled:active:text-primary',
+  'disabled:text-fg-disabled',
+  'disabled:hover:text-fg-disabled disabled:active:text-fg-disabled',
+]
+
+/**
+ * 句中的動作連結(`<Button variant="link" inline>`,2026-12-10 BL-411;button.spec.md「句中的動作連結(inline)」)。
+ * 不套 buttonVariants:沒有高度 / 內距 / 最小寬 / 框 / 字重 / 字級 —— 字型、字級、字重、行高都跟著所在的句子
+ *(Tailwind preflight 已讓 `<button>` 繼承 font 與色,這裡只給連結色與底線),所以放進一句話裡跟前後文字同一條基線、不撐高那一行。
+ * 留下的只有:透明底與框、連結色與互動狀態(LINK_TONE)、底線、可點游標、停用的游標與不透明度(同 Button 基底)、圓角與往內畫的焦點框。
+ * 底線平常就在(滑過只換色,底線不增不減):句中連結只靠顏色跟前後文區分 = WCAG F73;實測連結色對周圍文字 2.92:1 < G183 的 3:1。
+ * 寫法同 FileItem 錯誤說明裡的「查看紀錄」(`underline`,file-item.spec.md「Description ReactNode 可含 clickable 元素」)。
+ * 焦點框往內(focus-ring-inset):句中的字上下貼著同一行的邊(單行標題的 truncate 會把往外的框上下裁掉,多行段落貼著上下行),
+ * 四周淨空 < 4px = focus-canonical.md「框怎麼畫」的「被裁切／貼鄰居」那一列。2026-12-11 實測:往外的全域框在擴選提示列只剩左右兩條。
+ */
+const INLINE_LINK_CLASSES = [
+  'inline rounded-md underline focus-visible:focus-ring-inset',
+  'cursor-pointer select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
+  'aria-disabled:opacity-[var(--opacity-disabled)]', // @token-registry-ok: 2026-12-11 與 buttonVariants 基底同一行(aria-disabled 變體不與自訂 @utility opacity-disabled 組合,opacity.css 的 @utility;理由見基底註解)
+  ...LINK_TONE,
+].join(' ')
+
+/**
  * Button — shadcn 風格，橋接設計系統 token
  *
  * ── Variants ──
@@ -20,7 +53,7 @@ import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '
  *   secondary  次要操作(互動色)，藍框藍字；正面 vs 負面並存時用於正面那個
  *   tertiary   一般輔助操作，灰框灰字，hover 轉藍（最常用的非主要按鈕）
  *   text       無底色無邊框，hover 顯示灰底（工具列、密集 UI）
- *   link       外觀像連結的按鈕（本質仍是 button）
+ *   link       外觀像連結的按鈕（本質仍是 button）;句子裡的動作加 `inline`(沒有盒子、字跟著句子,見 INLINE_LINK_CLASSES)
  *
  * ── danger prop ──
  *   danger     套用危險色（紅色）；僅 primary / secondary / text 支援（tertiary / link 不支援，見 spec 禁止事項）
@@ -142,17 +175,8 @@ const buttonVariants = cva(
           'disabled:bg-transparent disabled:text-fg-disabled',
           'disabled:hover:bg-transparent disabled:hover:text-fg-disabled disabled:active:bg-transparent disabled:active:text-fg-disabled',
         ],
-        link: [
-          'bg-transparent text-primary border-transparent',
-          'hover:text-primary-hover',
-          'active:text-primary-active',
-          // 開啟中 = 自己的 hover(link 的 hover 只換字色;同 primary 分支註解,2026-09-29 C13)
-          'data-[state=open]:text-primary-hover',
-          // aria-disabled 釘住(同 primary 註解;link 無 pressed 視覺,不需 not-aria-pressed)
-          'aria-disabled:hover:text-primary aria-disabled:active:text-primary',
-          'disabled:text-fg-disabled',
-          'disabled:hover:text-fg-disabled disabled:active:text-fg-disabled',
-        ],
+        // 底、框、字色那一組住 LINK_TONE(句中的 `inline` 連結共用同一組,不另抄;見下方 INLINE_LINK_CLASSES)
+        link: LINK_TONE,
       },
       danger: {
         true: '', // 實際樣式由 compoundVariants 提供
@@ -342,6 +366,14 @@ export interface ButtonProps
   asChild?: boolean
   /** 按鈕視覺強調等級。 */
   variant?: 'primary' | 'secondary' | 'tertiary' | 'text' | 'link'
+  /**
+   * 句中的動作連結(只配 `variant="link"`;2026-12-10,BL-411)。按鈕變成句子裡的一段字:沒有高度 / 內距 / 框,
+   * 字型、字級、字重、行高跟著所在的句子,換成連結色、平常就有底線(滑過 / 按住 / 停用的顏色同 link)。用在「動作本身就是句子的一部分」,
+   * 例:擴選提示列「已選取本頁全部 50 個。點此選取全部 5,370 個項目」。不收 size / startIcon / endIcon / badge /
+   * overlayBadge / iconOnly / dismiss / loading / pressed / width(開發期警告);`disabled` + `disabledReason` 照常。
+   * 規則與世界級出處:button.spec.md「句中的動作連結(inline)」。
+   */
+  inline?: boolean
   /** 套用危險色（紅色）。僅 primary / secondary / text 支援（tertiary / link 不支援，見 spec 禁止事項）。 */
   danger?: boolean
   /**
@@ -452,6 +484,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     {
       className,
       variant: variantProp,
+      inline = false,
       danger: dangerProp,
       size,
       asChild = false,
@@ -461,7 +494,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       endIcon: EndIcon,
       iconOnly = false,
       dismiss = false,
-      loading = false,
+      loading: loadingProp = false,
       width,
       pressed,
       pressedTone, // 2026-06-05 fix(deep-audit P0):原漏 destructure → 落入 ...props 噴到 DOM + 永遠用 cva default
@@ -475,11 +508,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // ── FieldContext：在 Field 內自動讀 size，讓 Button 跟 Input 同高(SSOT:useResolvedFieldSize)──
     const resolvedSize = useResolvedFieldSize(size, 'md')
     const fieldCtx = useFieldContext()
+    // 句中的連結(inline)沒有載入態(不收 loading,見下方 inline 警告)
+    const loading = loadingProp && !inline
 
     // ── Dismiss 視覺類 override(2026-04-22 cross-implementation dimming canonical) ──
     // dismiss=true 強制:variant="text" + iconOnly=true + icon 色弱化(fg-muted → hover fg-secondary)
     // 跟 Inline Action dismiss 視覺一致。詳見 button.spec.md「Dismiss 視覺類」。
-    const resolvedIconOnly = iconOnly || dismiss
+    // 句中的連結(inline)沒有「只有圖示 / 關閉鈕」這兩型(不收 iconOnly / dismiss,見下方 inline 警告)
+    const resolvedIconOnly = (iconOnly || dismiss) && !inline
 
     // ── Dev-mode warning:overlayBadge 只適用 iconOnly ──
     // 有 label 的 Button 傳入 overlayBadge 會被忽略(只 render icon / 不渲染 overlay slot),
@@ -506,6 +542,20 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       console.warn(
         '[DS Button] 下拉箭頭(`endIcon`)只畫在有字的鈕上;只有圖示、會開選單的鈕請改 `iconOnly` + `aria-label`,不傳 `endIcon`。SSOT:button.spec.md「iconOnly 的邊界」。'
       )
+    }
+
+    // 句中的動作連結(`inline`,BL-411):只配 variant="link",且沒有盒子 —— 尺寸 / 圖示 / 角標 / 只有圖示 / 關閉 / 載入 / 按下 / 寬度都沒有意義。
+    // 傳了會被忽略,開發期指名哪幾個(button.spec.md「句中的動作連結(inline)」)。
+    if (process.env.NODE_ENV !== 'production' && inline) {
+      const ignored = Object.entries({
+        size, startIcon: StartIcon, endIcon: EndIcon, badge, overlayBadge, width, pressed,
+        iconOnly: iconOnly || undefined, dismiss: dismiss || undefined, loading: loadingProp || undefined,
+      }).filter(([, v]) => v !== undefined && v !== null).map(([k]) => k)
+      if (variantProp !== 'link' || ignored.length > 0) {
+        console.warn(
+          `[DS Button] \`inline\`(句中的動作連結)只配 variant="link"${variantProp !== 'link' ? `(現在是 ${variantProp ?? '未傳'})` : ''}${ignored.length > 0 ? `,而且不收 ${ignored.join(' / ')}(會被忽略)` : ''}。SSOT:button.spec.md「句中的動作連結(inline)」。`
+        )
+      }
     }
 
     // dismiss=true 強制 variant=text(dismiss canonical);override 其他 variant 傳入。
@@ -559,8 +609,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 樣式由 cva data-[state=on] compoundVariants（variant × pressedTone）套用——
     // secondary/tertiary/text 預設 pressedTone='emphasis' 走 primary-subtle，
     // pressedTone='neutral' 才走 neutral-selected family；primary/link 不定義 on 分支，傳入無效果。
+    // 句中的連結(inline)不收 pressed(見上方 inline 警告),不寫 toggle 屬性
     const toggleAttrs =
-      pressed === undefined
+      pressed === undefined || inline
         ? {}
         : { 'aria-pressed': pressed, 'data-state': pressed ? 'on' : 'off' }
 
@@ -571,13 +622,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     //  「touch target」正名為命中區 —— 本 DS 以滑鼠精度為前提,尺寸不以觸控門檻推導)。
     // 詳 patterns/overlay-surface/overlay-chrome-sizing.spec.md「Chrome dismiss size canonical」(2026-09-27 自 overlay-surface.spec.md 拆出)
     const unboundedAttr =
-      resolvedVariant === 'text' || dismiss ? { 'data-unbounded': 'true' } : {}
+      !inline && (resolvedVariant === 'text' || dismiss) ? { 'data-unbounded': 'true' } : {}
 
     // 在 Field 裡、沒有框(text / link)、不是只有圖示 → 掛 data-field-frameless-action(field-context.ts)。只是記號:
     // Field 層純顯示時由 field.css 收掉左右內距、左右框寬、最小寬與標籤字兩端的 px-1,圖示 / 字齊控件欄左緣
     // (field.spec.md「閱讀情境」的「檢視態的按鈕」;user 2026-11-26 C9「反正就是可見元素的邊界要看起來對齊」)。有框的按鈕不掛。
+    // 句中的連結(inline)是句子裡的一段字,不是 Field 的控件,不掛
     const framelessActionAttr = fieldFramelessActionProps(
-      fieldCtx?.hasFieldWrapper === true && (resolvedVariant === 'text' || resolvedVariant === 'link') && !resolvedIconOnly,
+      fieldCtx?.hasFieldWrapper === true && (resolvedVariant === 'text' || resolvedVariant === 'link') && !resolvedIconOnly && !inline,
     )
 
     // Native path 內部結構:[loading spinner | startIcon(+overlayBadge)] [label] [badge + endIcon]。
@@ -585,7 +637,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // (React.Children.only)— 內部多 expression children 變 array 必 runtime throw;
     // asChild 分支只 render consumer child,內容由 consumer 自帶。
     // 詳 CLAUDE.md 失敗記憶索引「asChild ? Slot : Native 內部 JSX 仍渲染多 children」條。
-    const nativeChildren = (
+    // 句中的連結(inline):只有字,不包 label 的 px-1、沒有圖示 / 角標槽(字跟前後文同一條流)
+    const nativeChildren = inline ? children : (
       <>
         {loading ? (
           <CircularProgress size={iconSize} className="text-current" />
@@ -623,8 +676,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     )
 
     // 元件自己的 cva 長相;可聚焦的停用時拿掉 aria-disabled 那一組(consumer 的 className 不動,照舊排在它後面由 twMerge 合併)
-    const ownVariantClasses = buttonVariants({ variant: resolvedVariant, danger: resolvedDanger, size: resolvedSize, pressedTone })
-    const sharedClassName = cn(
+    // 句中的連結(inline)不走 cva:只有連結色、底線與互動狀態(INLINE_LINK_CLASSES),也不加下方的 shrink-0 / iconOnly / dismiss / 寬度 class
+    const ownVariantClasses = inline ? INLINE_LINK_CLASSES : buttonVariants({ variant: resolvedVariant, danger: resolvedDanger, size: resolvedSize, pressedTone })
+    const sharedClassName = inline ? cn(focusableDisabled ? withoutAriaDisabledLook(ownVariantClasses) : ownVariantClasses, className) : cn(
       focusableDisabled ? withoutAriaDisabledLook(ownVariantClasses) : ownVariantClasses,
       // hug(預設)不被 flex 列擠扁(button.spec.md「橫排裡不被擠」,BL-243):sm / md / lg 的 `min-w-*` 取代了 flex 項目
       // 「不小於自己內容」的自動下限,沒有這一條,放進橫排的按鈕會被擠到 min-width、字跑出按鈕。只有圖示的鈕(`min-w-0`)同樣不擠。
@@ -750,7 +804,7 @@ export const buttonMeta = {
     secondary: { purpose: '次要 action(陪襯 primary)' },
     tertiary: { purpose: '第三級 action(tool-like)' },
     text: { purpose: '文字樣式 action(low emphasis / toolbar)' },
-    link: { purpose: '內文連結(inline reading)' },
+    link: { purpose: '內文連結(inline reading);句子裡的動作加 inline prop(沒有盒子、字跟著句子)' },
   },
   sizes: {
     xs: { fieldHeight: 24, iconSize: 16, typography: 'caption' },

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import { Trash2, Archive, Tag as TagIcon, MoveRight, Download } from 'lucide-react'
+import { Trash2, Archive, Tag as TagIcon, MoveRight, Download, Info } from 'lucide-react'
 import { BulkActionBar } from './bulk-action-bar'
 import { Button } from '@/design-system/components/Button/button'
 import { Alert } from '@/design-system/components/Alert/alert'
@@ -46,8 +46,9 @@ export const Default: Story = {
 //   inline 進 count 區、不開 hint banner」規則;展示版無新增約束(earn-existence 2-test 雙 NO)→ retire。
 //   hiddenByFilter inline 呈現 canonical home = principles HintBannerRule。
 
-// Hint banner via Alert primitive(擴 dataset 提示)— 對齊 ref 圖
-// hint banner 唯一 trigger condition:本頁全選 + 還有 dataset 沒選到
+// 擴選提示列(bulk-action-bar.spec.md「擴選提示列」是唯一住處;DataTable「選取 + 批次操作」同一種寫法,閘 scripts/bulk-select-hint-invariant.mjs):
+// 灰底 Alert(neutral)+ 前綴 Info 圖示 + 句中的動作連結 Button variant="link" inline(user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」)。
+// 唯一出現條件:本頁全選 + 資料集還有沒選到的
 export const WithExtendDatasetHint: Story = {
   name: '提示擴選整個資料集',
   render: () => {
@@ -63,33 +64,20 @@ export const WithExtendDatasetHint: Story = {
       <div className="flex flex-col">
         {selection.length > 0 && (
         <Alert
-          variant="info"
+          variant="neutral"
+          icon={Info}
           placement="fixed"
           dismissible={false}
           title={
             allSelected ? (
               <>
                 已選取全部 {TOTAL} 個項目。{' '}
-                {/* @anatomy-exempt-next: 句中文字連結「清除選取項目」(2026-05 既有設計)。BulkActionBar 元件與範例的長相 user 說過原本正確、不要改壞(原話在 bulk-action-bar.anatomy.stories.tsx 檔頭);改成 Alert endContent 的 xs tertiary 按鈕要等 user 決定(BL-379 H-02,2026-12-10 還原) */}
-                <button
-                  type="button"
-                  onClick={() => { setSelection([]); setAllSelected(false) }}
-                  className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset rounded-md"
-                >
-                  清除選取項目
-                </button>
+                <Button variant="link" inline onClick={() => { setSelection([]); setAllSelected(false) }}>清除選取項目</Button>
               </>
             ) : (
               <>
                 已選取本頁全部 {selection.length} 個。{' '}
-                {/* @anatomy-exempt-next: 句中文字連結「點此選取全部」(2026-05 既有設計)。理由同上一則:範例長相的改動沒有 user 同意前不動(user 原話在 bulk-action-bar.anatomy.stories.tsx 檔頭),統一畫法等 user 決定(BL-379 H-02) */}
-                <button
-                  type="button"
-                  onClick={() => setAllSelected(true)}
-                  className="text-primary hover:text-primary-hover focus-visible:focus-ring-inset rounded-md"
-                >
-                  點此選取全部 {TOTAL} 個項目
-                </button>
+                <Button variant="link" inline onClick={() => setAllSelected(true)}>點此選取全部 {TOTAL} 個項目</Button>
               </>
             )
           }
