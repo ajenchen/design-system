@@ -27,7 +27,7 @@ benchmark:
 
 ## Controlled-only rationale（Dim 26）
 
-本元件採 **controlled-only**:`value` + `onCommit`,不支援 `defaultValue` uncontrolled fallback。對齊 Field 家族 7 個 controlled-only 元件慣例(Combobox / DatePicker / TimePicker / SelectMenu / LinkInput / NumberInput / PeoplePicker;家族共同理由只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」)。就地編輯的語意本質 = **值住在 consumer**(detail-pane 資料層),`onCommit` 單向回寫;內部已有 draft 草稿層(進 edit 以 `value` 為初值、結算才 commit),再開 uncontrolled 會產生 draft ↔ internal value 雙層 sync race。未來要改 dual-mode 需 `useControllableState` helper,屬 major API 擴充,目前不在 scope。
+本元件採 **controlled-only**:`value` + `onCommit`,不支援 `defaultValue` uncontrolled fallback。對齊 Field 家族 7 個 controlled-only 元件慣例(Combobox / DatePicker / TimePicker / SelectMenu / LinkInput / NumberInput / PeoplePicker;家族共同理由只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」)。就地編輯的語意本質 = **值住在 consumer**(detail-pane 資料層),`onCommit` 單向回寫;內部已有 draft 草稿層(進 edit 以 `value` 為初值、結算才 commit),再開 uncontrolled 會產生 draft ↔ internal value 雙層 sync race。未來要改 dual-mode 需 `useControllable`(`hooks/use-controllable.ts`),屬 major API 擴充,目前不在 scope。
 
 ## 互動模型（view ↔ edit 二態 canonical;hover 是 view 子態）
 

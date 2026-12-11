@@ -156,11 +156,11 @@ try {
     + 'sxs.textContent+="[data-first-line-fixture] :is([role=cell],[role=gridcell])>*{translate:0 1px!important}";'
     + 'document.head.appendChild(sxs)}'
     // ㉙(2026-12-04,I50「拖曳影子:影子列高 = 被拖那一列」;BL-084):只打第一行夾具裡開了拖曳、沒傳 x 的組合(sm / lg;⑱ 打的是傳了 x 的組),
-    //   影子裡的列當作沒帶 data-row-hug-divider(格子下內距不少那 1px)= BL-084 前影子多區分支的樣子(外殼另起一個 div、只抄 className,
+    //   影子裡的列當作沒帶 data-row-divider(格子下內距不少那 1px)= BL-084 前影子多區分支的樣子(外殼另起一個 div、只抄 className,
     //   列的屬性全丟;有了 DS 自動補的 ⋯ 欄後每一張可拖的表都走這條)→ sm / lg 兩組必紅在「影子 33 / 49」、不是儀器失效。
-    //   修前 build(build-storybook#4)實跑同一組就是 32 / 33、48 / 49;歸因探針:影子列逐一拿掉屬性,只有拿掉 data-row-hug-divider 會變高。
+    //   修前 build(build-storybook#4)實跑同一組就是 32 / 33、48 / 49;歸因探針:影子列逐一拿掉屬性,只有拿掉 data-row-divider 會變高。
     + 'if(/first-line-matrix/.test(rhq)&&/"drag":true/.test(rhq)&&!/"standardRowHeight"/.test(rhq)){var dhd=document.createElement("style");'
-    + 'dhd.textContent="[data-table-size]:not([data-data-table-outer]) [data-row-hug-divider]{--table-cell-pb:var(--table-cell-py)!important}";document.head.appendChild(dhd)}'
+    + 'dhd.textContent="[data-table-size]:not([data-data-table-outer]) [data-row-divider]{--table-cell-pb:var(--table-cell-py)!important}";document.head.appendChild(dhd)}'
     + '</script>'
   const iframeHtml = join(copy, 'iframe.html')
   const html = readFileSync(iframeHtml, 'utf8')
@@ -457,7 +457,7 @@ try {
     if (miss.length) { console.error('✗ ㉘ 樹狀搬移與替代路徑:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
     else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手 / T9 虛擬捲動中段與左右釘選欄 / T10 鍵盤焦點帶出把手 / T11 鎖定的列 / T12 寫回結果三趟 + 同步回 false / 被拒絕 / 晚到 / T13 被擋與三個不該呼叫的放開 / T14 列名 / T15 搬移項三趟 + 非樹狀模式都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 / T10 / T11 / T14 / T15 的對照組、T7 自動 ⋯、T11 鎖定的列當落點照綠')
   }
-  // ㉙ 的判定(獨立一段):影子列當作沒帶 data-row-hug-divider 後,I50 拖曳影子 sm / lg(沒傳 x)兩組紅在「影子比被拖那一列高 1px」、不是儀器失效
+  // ㉙ 的判定(獨立一段):影子列當作沒帶 data-row-divider 後,I50 拖曳影子 sm / lg(沒傳 x)兩組紅在「影子比被拖那一列高 1px」、不是儀器失效
   {
     const lines = text.split('\n')
     const miss = []
@@ -467,8 +467,8 @@ try {
       else if (r[0].includes('儀器失效')) miss.push(`${g} 那組紅在儀器失效,不能算被抓`)
       else if (!r[0].includes(`被拖那列 ${src}、影子 ${src + 1}`)) miss.push(`${g} 那組紅了但不是多 1px(${r[0].slice(-40)})`)
     }
-    if (miss.length) { console.error('✗ ㉙ 影子列沒帶 data-row-hug-divider:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
-    else console.log('✓ ㉙ 影子列沒帶 data-row-hug-divider(BL-084 前多區分支的樣子)→ I50 拖曳影子 sm / lg 兩組紅在多 1px(32 / 33、48 / 49),不是儀器失效')
+    if (miss.length) { console.error('✗ ㉙ 影子列沒帶 data-row-divider:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
+    else console.log('✓ ㉙ 影子列沒帶 data-row-divider(BL-084 前多區分支的樣子)→ I50 拖曳影子 sm / lg 兩組紅在多 1px(32 / 33、48 / 49),不是儀器失效')
   }
 } finally {
   rmSync(copyRoot, { recursive: true, force: true })

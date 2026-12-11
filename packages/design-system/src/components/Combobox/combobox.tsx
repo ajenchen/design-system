@@ -125,7 +125,7 @@ function ComboboxTagStack({
   // `overflow-visible` → `overflow-hidden` 讓 narrow cell width 強制 clip(Tag 內建 truncate
   // 處理 text ellipsis,stack `-ml-0.5` 負 margin 在 wrapper 內不受影響)。對齊
   // `data-table.spec.md`「十一、Cell 單行截斷原則」(空間不足一律 ellipsis,不硬裁)+ MUI X / Ant Table column.ellipsis 共識。
-  // (2026-05-14 nakedCellRowModeAlign 同保留 — DataTable rowHeight="hug" cell first-line align canonical。)
+  // (2026-05-14 nakedCellRowModeAlign 同保留 — DataTable 比一行高的列裡的 cell first-line align canonical。)
   // TAG_ROW_CONTAINER_CLASS:`relative` =「+N」量尺的定位容器、`isolate` = Tag 的疊放值只在這一列裡比(OverflowTagList 檔頭)
   return ( // 表格自動行高的格裡:整區只佔第一行盒的高(nakedCellTagAreaInsetView;單列 / 換行第一列的 Tag 都在第一行中線,不把列撐高)
     <div className={cn(TAG_ROW_CONTAINER_CLASS, 'flex-1 min-w-0 flex items-center', nakedCellRowModeAlign, nakedCellTagAreaInsetView[tagSize], wrap ? 'flex-wrap' : cn(tagRowOverflowClass, tagRowFocusRoomClass))} style={{ gap: GAP }}>

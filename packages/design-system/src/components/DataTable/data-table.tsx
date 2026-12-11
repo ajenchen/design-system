@@ -5905,7 +5905,7 @@ function DataTableInner<TData>(
           // 這一列實際的對齊(rowVerticalAlign;長出內容卻沒宣告的開發提醒只讀置中的列,lib/vertical-align.ts readMiddleRowCells,BL-416)
           data-row-align={rowMiddle ? 'middle' : 'top'}
           // 有下分隔線的列:格子下內距少 1px,分隔線含在列高裡(單行列 = x;data-table.css --table-cell-pb)。
-          data-row-hug-divider={showBorder ? '' : undefined}
+          data-row-divider={showBorder ? '' : undefined}
           style={{
             ...(opts?.virtual ? { transform: `translateY(${opts.start}px)` } : {}),
             // 缺陷 F:列高單一真相來源 —— 三區同一列一律吃 `sharedRowHeights` 算出的同一個數字。

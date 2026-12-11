@@ -21,7 +21,7 @@
 |------|-------|----------------|
 | `lib/{topic}/` | cross-cutting feature module(Provider + hook + types 集合)| 純 hook 一個檔案 → 應 `hooks/use-*.ts` |
 | `hooks/use-*.ts` | 單純 stateless hook(無 Context / 無 Provider)| 帶 Provider → `lib/{topic}/` |
-| `patterns/{topic}/` | runtime visual primitive(`<Item>` / `<ActionBar>` 等渲染 UI)| 沒 visual surface → `lib/` |
+| `patterns/{topic}/` | runtime visual primitive(`<Item>` / `<TruncatedText>` 等渲染 UI)| 沒 visual surface → `lib/` |
 | `components/{Name}/` | user-facing 元件(public API)| internal cross-cutting → `lib/` |
 
 **判斷 flow**:

@@ -425,7 +425,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
       <>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>}
         {/* 2026-05-14 item-anatomy SSOT fix(per codex H2 propagation 斷點):加 nakedCellRowModeAlign
-            → DataTable rowHeight="hug" 的 cell 內 selected renderer 也對齊 first-line,不再 vertical-center 整 row。 */}
+            → DataTable 比一行高的列裡的 cell 內 selected renderer 也對齊 first-line,不再 vertical-center 整 row。 */}
         <span className={cn("flex-1 min-w-0 inline-flex items-center", nakedCellRowModeAlign)}>{selectedItemRenderer(selectedOpt)}</span>
       </>
     )

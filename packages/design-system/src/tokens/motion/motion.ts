@@ -8,10 +8,10 @@
  * scripts/audit-motion-delay-invariants.mjs 的「CSS 對 JS」那一半跟著拿掉。改值只改這裡。
  * (進出場動畫 token 為純 CSS 驅動,由 tw-animate-css 消費,不需 JS 鏡像。)
  *
- * SSOT:本檔(值)+ `motion.spec.md`「三層 tier 系統」(規格名 `--motion-delay-*` 與為什麼)。
+ * SSOT:本檔(值)+ `motion.spec.md`「三層 tier 系統」(各檔用途與為什麼)。
  */
 
-/** 純文字提示(Tooltip)— passive hint。2026-05-20 200→500ms 對齊 Material 3 / Apple HIG / shadcn-Radix 主流 */
+/** 純文字提示(Tooltip)— passive hint。2026-05-20 200→500ms 對齊 Material 3 / Apple HIG(shadcn 預設 0ms、Radix 700ms,見 motion.spec.md「世界級對照」) */
 export const MOTION_DELAY_PLAIN_MS = 500
 
 /** 內容預覽(HoverCard / ProfileCard)— rich preview。2026-05-20 300→700ms 避免列表掃視誤觸發 fetch */

@@ -680,7 +680,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 **2026-11-13 兩顆退場**(AI 照本節的幾何保證與 `../../tokens/token-system.spec.md` 第 0 題做的工程修正,user 沒有決定過這個改法(只問過一句,原話見 `../../tokens/token-system.spec.md`「搬家與收回的紀錄」)):
 
 - **圖示欄不再是 token**(圖示欄曾跟著密度變、畫出來的圖示卻跟著 `size` 變,收合前後各跳 2px 的經過與 commit 出處 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。圖示欄由 `SidebarProvider` 外層設成元件內變數 `--sidebar-rail-icon-slot`(= `ICON_SIZE[size]`),公式在外層重算,`SidebarProvider` 以外用備用值 `1rem`。它**不是 token**:不在 `:root` 宣告、不登記分類表,產品不讀不寫(只有 Sidebar 自己讀、又不隨密度或主題切換的值不開全系統的名字)。舊名 `--sidebar-menu-icon-size` 已不存在。
-- **最小寬收回 AppShell 常數**。`--sidebar-width-min` 只有 AppShell 在讀、固定 240、不隨密度變、產品不讀 → 改成 `../AppShell/app-shell.tsx` 的 `PANEL_WIDTH_MIN_DEFAULT`(同一個 240,畫面零差異);Menu 與 Right panel 仍讀同一個值。
+- **最小寬收回 AppShell 常數**。當時的 `--sidebar-width-min` 只有 AppShell 在讀、固定 240、不隨密度變、產品不讀 → 改成 `../AppShell/app-shell.tsx` 的 `PANEL_WIDTH_MIN_DEFAULT`(同一個 240,畫面零差異);Menu 與 Right panel 仍讀同一個值。
 
 **用 rem**：跟隨 root font-size，支援 accessibility 等比例縮放。**不用 layoutSpace / uiSize 推導**：sidebar width 是容器維度，不是間距或元件內高度，語意不同；耦合會讓寬度跟間距連動。**15rem** = 240,user 2026-05-21 原話定的(逐字見上表 `--sidebar-width` 那列,commit `e58576a6`);浮層與並排共用同一份寬度紀錄,沒有浮層專用寬(2026-10-14 前的 `--sidebar-width-mobile` 18rem 隨 768 抽屜退場)。`--sidebar-width-icon` 用 geometry formula(2026-05-21 v3)`calc(2*loose + 畫出來的圖示寬)` 保證 collapse/expand icon center x 一致。
 
