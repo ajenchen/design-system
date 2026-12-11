@@ -2897,7 +2897,7 @@ test('product workspaces (BL-153): registered shared layers, closed registry, an
 // 對照組 = 同一批殼的匯入,登記檔拿掉 hosts 就轉紅(綠燈來自登記,不是判定放水);
 // 突變 = 本檔對 lib 原始碼做兩個單一改壞版(殼的例外套到所有匯入端 / 殼當目標時放行),各自必須讓指定的格紅。
 test('product workspaces (BL-422): host apps may import apps and shared layers; nothing imports a host', async () => {
-  const { fileURLToPath, pathToFileURL } = await import('node:url')
+  const { fileURLToPath } = await import('node:url')
   const libraryPath = fileURLToPath(new URL('./lib/product-workspaces.mjs', import.meta.url))
   const lib = await import('./lib/product-workspaces.mjs')
   const { boundaryWorkspaceRoles, readSharedWorkspaceRegistry, scanWorkspaceBoundaries, sharedWorkspaceLayout, workspaceImportBlocked } = lib
@@ -2993,17 +2993,27 @@ test('product workspaces (BL-422): host apps may import apps and shared layers; 
     && line.includes('if apps/platform is the host app that puts the other apps together, list it under hosts in governance/shared-workspaces.json')))
   write('governance/shared-workspaces.json', '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["apps/platform","apps/admin"]}\n')
 
-  // 突變:對 lib 原始碼做單一改壞,錨點必須正好出現一次(沒套到 = 儀器失效,不是通過)
+  // 突變:對 lib 原始碼做單一改壞,錨點必須正好出現一次(沒套到 = 儀器失效,不是通過)。
+  // 改壞版寫到 scripts/.gate-bundles/ 的固定檔名、以字面字串 import —— 治理 harness 只允許字面字串的 import()
+  // (infra/governance/lib/harness-source-inventory.mjs「forbidden dynamic module loading」;做法同 scripts/.gate-bundles/README.md)。
+  // 每個改壞版一個檔名,不會吃到模組快取;每次執行先覆寫,不會測到舊的。
   const original = readFileSync(libraryPath, 'utf8')
   const MUTANTS = [
-    ['M1 殼的例外套到所有匯入端', "if (importerKind === 'host' && targetKind === 'app') return false", "if (targetKind === 'app') return false", 'R4 app -> app'],
-    ['M2 殼當目標時放行', "if (targetKind !== 'app' && targetKind !== 'host') return false", "if (targetKind !== 'app') return false", 'R1 app -> host'],
+    ['M1 殼的例外套到所有匯入端', "if (importerKind === 'host' && targetKind === 'app') return false", "if (targetKind === 'app') return false", 'R4 app -> app', 'product-workspaces-mutant-1.mjs'],
+    ['M2 殼當目標時放行', "if (targetKind !== 'app' && targetKind !== 'host') return false", "if (targetKind !== 'app') return false", 'R1 app -> host', 'product-workspaces-mutant-2.mjs'],
   ]
-  for (const [label, anchor, replacement, mustFail] of MUTANTS) {
+  const bundles = fileURLToPath(new URL('./.gate-bundles/', import.meta.url))
+  mkdirSync(bundles, { recursive: true })
+  for (const [label, anchor, replacement, , file] of MUTANTS) {
     assert.equal(original.split(anchor).length - 1, 1, `${label}: anchor must occur exactly once in scripts/lib/product-workspaces.mjs`)
-    const mutantPath = join(repo, `mutant-${MUTANTS.findIndex((entry) => entry[0] === label)}.mjs`)
-    writeFileSync(mutantPath, original.replace(anchor, replacement))
-    const mutant = await import(pathToFileURL(mutantPath).href)
+    writeFileSync(join(bundles, file), original.replace(anchor, replacement))
+  }
+  const mutants = [
+    await import('./.gate-bundles/product-workspaces-mutant-1.mjs'),
+    await import('./.gate-bundles/product-workspaces-mutant-2.mjs'),
+  ]
+  for (const [index, [label, , , mustFail]] of MUTANTS.entries()) {
+    const mutant = mutants[index]
     const failing = cellResults(scanWith(mutant, mutant.sharedWorkspaceLayout(repo, ['apps/*', 'packages/*']))).filter((cell) => !cell.ok).map((cell) => cell.name)
     assert.ok(failing.includes(mustFail), `${label} must turn ${mustFail} red; red cells: ${JSON.stringify(failing)}`)
   }
