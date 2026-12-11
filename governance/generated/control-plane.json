@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:c87e01a35c5ee01c724eb57be2deb02c0e7f71ff20e15e40e9eb5774d4c9a177",
+      "hash": "sha256:c5d89ed7697e44a5f68e72dbf2c3c5109856dba2cbe0798125ff1ca6e781ade8",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:e88b0abe5ac3e88f394573a75723d469efc58f6b728f239862b74f51d8825f52",
+      "hash": "sha256:c7bbf066752d8f3fb7ff226aaa95335642b5527da9ef31d6710fb4c942cea685",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -727,21 +727,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d08ce9a1944ef8b66d4391edc014432745c3526af2f3583e052d81bf21c45a53",
+      "hash": "sha256:444f1be0b112f5a664c28b434e05eb08861cc1817b1fc44c3d0f466b0aa0bd30",
       "id": "design-system-utility-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.json",
-      "size": 31350,
+      "size": 31424,
       "type": "file"
     },
     {
-      "hash": "sha256:bbe3804342586778e75699e0cfd328aceb29be4c5901f9e76754125ebefc8a99",
+      "hash": "sha256:6caa571d57592b1894935d8c6375b8c12efac6ab73c52c85128f0d5c66ec4c23",
       "id": "design-system-utility-registry-schema",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/src/tokens/utility-registry.schema.json",
-      "size": 21727,
+      "size": 21879,
       "type": "file"
     },
     {
@@ -2029,12 +2029,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b6154b316a72446434a5352fe130a79c55325cac1a0dae28b59fb219c17cc448",
+      "hash": "sha256:81ee08fb8447c5758d07730b0226fc246c7f929bac23e4debe65e0ea2db56d69",
       "id": "governance-playwright-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/ensure-playwright-browsers.mjs",
-      "size": 6177,
+      "size": 6859,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 961,
-      "hash": "sha256:4c1ce1157e6b5da761a6d66436f2ea9fde86ed60710a7aba98c6351333ac6beb",
+      "hash": "sha256:029af2294619f8e9b4f7f0805187104b6f1f479f70fa5950fdb721b831f677e1",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3464,10 +3464,10 @@
           "targetDigest": "sha256:8668d198a31950d72da3d48f89849904afbcb49499d02158371c854aada2d68b"
         },
         {
-          "expectedTargetDigest": "sha256:9e2603d7f615c3c2c3038d103160607b2a244814d3731f3fef7c17b2344978cb",
+          "expectedTargetDigest": "sha256:891958aefda77788866df6f824c292261c49483ad6d3f694897404b306113148",
           "name": "consumer-feedback-triage",
-          "sourceDigest": "sha256:cd8067f2f67e37f11531902450a9e8401fd51bccf50ec68eaee217e74a089ae9",
-          "targetDigest": "sha256:9e2603d7f615c3c2c3038d103160607b2a244814d3731f3fef7c17b2344978cb"
+          "sourceDigest": "sha256:cbb92b601f40cde5608e72d11a4d3ba700a83db6bd0e55759c1488027dfc0a40",
+          "targetDigest": "sha256:891958aefda77788866df6f824c292261c49483ad6d3f694897404b306113148"
         },
         {
           "expectedTargetDigest": "sha256:38b29660696d6a64ce5b901e19a8dc72a247c0b74ff30873a69e7e5873fc4037",
@@ -3703,10 +3703,10 @@
           "targetDigest": "sha256:e73c2e52e366bac5dbc8f0ad8a2cc44ce5ad99755ce6b6a47c00b4f1b807f2f2"
         },
         {
-          "expectedTargetDigest": "sha256:b2fbd3cfaa093742275c35e68e6bdb959c708f2142c3525cd5023e90cfc9fd46",
+          "expectedTargetDigest": "sha256:b347f95882a0304a678dfc7190627d06974c5ea73d76aaf88a6bb69960d8c921",
           "name": "consumer-feedback-triage",
-          "sourceDigest": "sha256:cd8067f2f67e37f11531902450a9e8401fd51bccf50ec68eaee217e74a089ae9",
-          "targetDigest": "sha256:b2fbd3cfaa093742275c35e68e6bdb959c708f2142c3525cd5023e90cfc9fd46"
+          "sourceDigest": "sha256:cbb92b601f40cde5608e72d11a4d3ba700a83db6bd0e55759c1488027dfc0a40",
+          "targetDigest": "sha256:b347f95882a0304a678dfc7190627d06974c5ea73d76aaf88a6bb69960d8c921"
         },
         {
           "expectedTargetDigest": "sha256:3760d7967bbeaaad566f49050fe0233c85d57b2112675618d9f7c0a19f75ac4f",
