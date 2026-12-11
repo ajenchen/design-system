@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-11T13:57:22.590Z"
+    "generatedAt": "2026-12-11T20:23:54.863Z"
   },
   "components": {
     "accordion": {
@@ -365,6 +365,7 @@
           "design-system-components-calendar-展示--sidebar-date-navigator-and-sources",
           "design-system-components-calendar-展示--add-event-source-dialog-open-probe",
           "design-system-components-calendar-展示--source-strip-agenda-focus-probe",
+          "design-system-components-calendar-展示--source-strip-week-baseline-probe",
           "design-system-components-calendar-展示--views-coming-soon",
           "design-system-components-calendar-展示--ticket-tiles",
           "design-system-components-calendar-展示--toolbar-parts-default-composition",
@@ -1659,7 +1660,8 @@
           "design-system-internal-selectioncontrol-展示--notification-preferences",
           "design-system-internal-selectioncontrol-展示--plan-picker",
           "design-system-internal-selectioncontrol-展示--with-prefix-icon",
-          "design-system-internal-selectioncontrol-展示--with-prefix-avatar-block"
+          "design-system-internal-selectioncontrol-展示--with-prefix-avatar-block",
+          "design-system-internal-selectioncontrol-展示--mixed-description-groups-probe"
         ],
         "設計規格": [
           "design-system-internal-selectioncontrol-設計規格--overview",
@@ -2085,5 +2087,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1191
+  "totalStories": 1193
 }
