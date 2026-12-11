@@ -16,6 +16,7 @@ import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { OVERLAY_AVAILABLE_HEIGHT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * ProfileCardDefaultActions — canonical 預設 action 組合
@@ -81,8 +82,9 @@ export const ProfileCardDefaultActions = ({
   }
   // Dev-mode warning(對齊本檔 defaultFieldValues dev-warn 先例):預設 actions 沒接 handler
   // = 按鈕點了永遠沒反應(2026-07-06 D4 finding);production 必傳 callback 或自組 actions。
-  if (process.env.NODE_ENV !== 'production' && !onChat && !onCall) {
-    console.warn(
+  if (dsDevChecksEnabled() && !onChat && !onCall) {
+    dsDevWarn(
+      'profile-card/default-actions-without-handlers',
       '[DS ProfileCard] ProfileCardDefaultActions 未接 onChat/onCall——按鈕點擊無反應。請傳入 callback(PersonData.onChat/onCall 會自動 forward)或自組 actions。'
     )
   }
@@ -271,13 +273,15 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     }, [defaultFieldValues, fields, idLabel, employeeNumberLabel])
 
     // Dev warn:consumer 透過 `fields` 傳了跟預設欄位同名的 label → 指出來(預設欄位的值走 `defaultFieldValues`)
-    if (process.env.NODE_ENV !== 'production' && fields) {
+    if (dsDevChecksEnabled() && fields) {
       const duplicateEntry = fields.find((f) => f.label === idLabel || f.label === employeeNumberLabel)
       if (duplicateEntry) {
-        console.warn(
+        dsDevWarn(
+          'profile-card/field-duplicates-default',
           `[ProfileCard] "${name}":fields[].label="${duplicateEntry.label}" duplicates a default field ` +
           `(it replaces the default row). Pass default field values via defaultFieldValues={{ id, employeeNumber }} ` +
           `(NAMECARD_DEFAULT_FIELD_KEYS).`,
+          { subject: name },
         )
       }
     }
@@ -286,11 +290,13 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     // 缺值 = 沒給 key、或值是 null / undefined / 空字串,而且這一欄沒被 consumer `fields` 的同名欄位取代(上方 allFields 同一份去重集合)。
     // 2026-11-26(workspace F 組 F2)前只在「整個 defaultFieldValues 物件沒傳」時警告 —— PersonDisplay / PeoplePicker / DataTable
     // 人員格經 `buildPersonProfileCard` 一律傳 `{ id, employeeNumber }` 物件,兩個值都是 undefined 也不警告。
-    if (process.env.NODE_ENV !== 'production' && missingDefaultKeys.length > 0) {
-      console.warn(
+    if (dsDevChecksEnabled() && missingDefaultKeys.length > 0) {
+      dsDevWarn(
+        'profile-card/default-field-value-missing',
         `[ProfileCard] "${name}":default field value missing for ${missingDefaultKeys.join(', ')} — ` +
         `pass it via defaultFieldValues={{ ${missingDefaultKeys.join(', ')} }} (NAMECARD_DEFAULT_FIELD_KEYS). ` +
         `For other description items (email/phone/department/location etc),use \`fields\` prop array.`,
+        { subject: name },
       )
     }
 

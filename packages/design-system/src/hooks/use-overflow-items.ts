@@ -2,6 +2,7 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { pickRovingTabStop } from '@/design-system/lib/roving-list-keyboard'
+import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * 水平溢出追蹤 hooks — 給 Tabs / ChipGroup 等「一排水平 items 塞不下父容器」的元件共用。
@@ -781,9 +782,9 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       const missing = floorMissing.get(el) === true
       el.toggleAttribute(FLOOR_MISSING_ATTR, missing)
       // 開發期警告(慣例同 select-menu.tsx):同一個元素只警告一次
-      if (missing && process.env.NODE_ENV !== 'production' && !warnedFloorMissing.has(el)) {
+      if (missing && dsDevChecksEnabled() && !warnedFloorMissing.has(el)) {
         warnedFloorMissing.add(el)
-        console.warn('[useOverflowCollapse] 容器裡沒註冊、可壓縮的子項下限是 0(`min-w-0`,或 `truncate` 沒寫下限):它會先被擠到看不見,按鈕永遠不收。請寫明確下限 `min-w-*`(action-bar.spec.md 七「搜尋框 / 標題」第一列)。', el)
+        dsDevWarn('overflow-collapse/item-without-min-width', '[useOverflowCollapse] 容器裡沒註冊、可壓縮的子項下限是 0(`min-w-0`,或 `truncate` 沒寫下限):它會先被擠到看不見,按鈕永遠不收。請寫明確下限 `min-w-*`(action-bar.spec.md 七「搜尋框 / 標題」第一列)。', { detail: el })
       }
     }
     if (contentW <= 0) { apply(new Set(decisionRef.current.indices)); return null }

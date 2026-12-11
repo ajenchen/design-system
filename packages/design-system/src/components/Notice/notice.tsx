@@ -9,6 +9,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ICON_SIZE, ItemContent, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Notice — Toast / Alert 共用的視覺佈局層
@@ -137,9 +138,9 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
     // 零反應;keyboard / SR 使用者按 Enter 零回饋 = 假 affordance)。對齊 Polaris Banner(onDismiss(來源:https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Banner/Banner.tsx#L149-L161 https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/alert/index.en-US.md#L49)
     // 存在才顯示 X)/ Ant Alert(closable 預設 false)。
     const showDismiss = dismissible !== false && onDismiss != null
-    if (process.env.NODE_ENV !== 'production' && dismissible === true && onDismiss == null) {
+    if (dsDevChecksEnabled() && dismissible === true && onDismiss == null) {
       // 只在「顯式傳 dismissible={true} 卻沒接 onDismiss」的消費端矛盾時提示(預設 undefined 不吵)
-      console.warn('[Notice] dismissible=true 但未傳 onDismiss,關閉鈕不會渲染(需同時提供 onDismiss)。')
+      dsDevWarn('notice/dismissible-without-handler', '[Notice] dismissible=true 但未傳 onDismiss,關閉鈕不會渲染(需同時提供 onDismiss)。')
     }
 
     return (

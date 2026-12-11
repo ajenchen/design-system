@@ -197,6 +197,28 @@ list, so violations that already existed block the upgrade PR. On the upgrade br
 accepted product decision, for example a frozen surface owned by another team), and commit
 `governance/a11y-debt-baseline.json` in the same PR.
 
+## Claimed DS dev warnings
+
+`npm run audit:a11y` also collects the design system's dev warnings while it opens each web app's built
+entry page (the DS runs its dev checks in a production build only when the audit's collector is on the
+page). Every warning carries a code registered in the DS (`@qijenchen/design-system/dist/lib/dev-warnings.js`;
+rules in the DS `src/lib/README.md` "dev-warnings.ts"). A **misuse** warning blocks and cannot be claimed:
+change the code that triggers it. A **tradeoff** warning (a legal choice with a consequence, for example
+`datatable/middle-row-height-varies`: an explicit `verticalAlign="middle"` table whose rows differ in height)
+blocks until the product claims it in `governance/ds-dev-warning-claims.txt` (product-owned; a missing file
+claims nothing). One claim per line, `#` starts a comment:
+
+```text
+# code | which one | reason
+datatable/middle-row-height-varies | Approvals | Owner chose centered rows; taller rows drift down by design
+```
+
+"Which one" is the name the warning records (for DataTable: the table's `aria-label`, else its
+`aria-labelledby` text, else its `id`; `-` when it has none). A claimed warning prints and passes; claiming a
+misuse code or a code the DS does not register blocks; a claim that did not fire this run only prints (the
+warning usually depends on data the build does not contain). Residual: the audit sees only the entry page
+of each app, not other routes or states that need interaction.
+
 ## Reasoned exemptions
 
 The shipped content checks (write-time hooks and the same hooks replayed by `governance:check` and

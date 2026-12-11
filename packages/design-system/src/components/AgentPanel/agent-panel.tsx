@@ -49,6 +49,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 
@@ -1718,7 +1719,7 @@ type DecisionError = 'empty' | 'other'
 
 /** 產題守則機械層(agent-decision-card.spec.md §8「產題守則」⚙ 條):DEV 只警告不阻擋,內容規則靠稽核。 */
 function warnDecisionRules(questions: AgentDecisionQuestion[]) {
-  const warn = (msg: string) => console.warn(`[AgentDecisionCard] 產題守則:${msg}`)
+  const warn = (msg: string) => dsDevWarn('agent-decision-card/authoring-rule', `[AgentDecisionCard] 產題守則:${msg}`)
   if (questions.length === 0 || questions.length > 3) warn(`題數 1–3(收到 ${questions.length})。`)
   for (const q of questions) {
     if (!/[??]$/.test(q.label.trim())) warn(`題目必是完整問句、以「?」結尾(${q.id}:「${q.label}」)。`)
@@ -1786,7 +1787,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     const optionIdBase = React.useId()
     const errorId = React.useId()
     const otherFieldRowRef = React.useRef<HTMLDivElement>(null)
-    if (import.meta.env?.DEV) warnDecisionRules(questions)
+    if (dsDevChecksEnabled()) warnDecisionRules(questions)
     const [step, setStep] = React.useState(0)
     const [answers, setAnswers] = React.useState<Record<string, string>>(() =>
       Object.fromEntries(questions.map((q) => [q.id, initialAnswer(q)])),

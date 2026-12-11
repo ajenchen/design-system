@@ -45,6 +45,7 @@ import {
   DropdownMenuGroup,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -114,13 +115,14 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
     // Dev-mode warning(對齊 ProfileCardDefaultActions dev-warn 先例):default 選單項沒接任何
     // handler = item 點了永遠沒反應;production 必接 callback 或自組 children。
     if (
-      process.env.NODE_ENV !== 'production' &&
+      dsDevChecksEnabled() &&
       !children &&
       !onViewProfile &&
       !onOpenSettings &&
       !onSignOut
     ) {
-      console.warn(
+      dsDevWarn(
+        'account-menu/default-items-without-handlers',
         '[DS AccountMenu] default 選單項未接 onViewProfile/onOpenSettings/onSignOut——item 點擊無反應。請傳入 callback 或自組 children。'
       )
     }

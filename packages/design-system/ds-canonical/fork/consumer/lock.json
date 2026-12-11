@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "c25cf46e06bf1f19f1d9a88712aead1ea5355cfeb97025179714d326a8d6d6d7",
+    "forkCorpusLockSha256": "b4d2688085cf7da0feff65dd0a60693817d1755ad9cdb9cb2afc266b1738e082",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "d5e763fc6749f955a710697aa7bb4d20155bfa5faa95276215118eda0ae62d1c",
@@ -72,7 +72,7 @@
     "mergeSurfaceDigests": {
       "claude": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1"
     },
-    "governanceCheckSha256": "10658e1413b1755c3dae4eb71449edf5f5550b47c7deb1f49e21400845668d7c",
+    "governanceCheckSha256": "4dcc429edfc3866d4aec5f34214be35b5e9ba52d2f8d0ef7fe6fc102985a0100",
     "utilityRegistrySha256": "d08ce9a1944ef8b66d4391edc014432745c3526af2f3583e052d81bf21c45a53",
     "sharedSkillsSha256": "f6a3d3e85876ecd58ff78fe0554dedaf7003cae0c2f110d7118597f75beda32f",
     "sharedSkillCount": 12,
@@ -95,7 +95,7 @@
       ".github/workflows/audit.yml": "b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
       ".github/workflows/sync-design-system.yml": "3b202a748c7390006432b2d9f5a02c48669921a05ca0206cb7bcc275c5a018df",
       ".npmrc": "2984e2fb8b6ba8fad758ad0e18c3bc49be706a1e1ed56e1fc2b45ec4dfdc7f07",
-      "governance/consumer-governance.md": "b43f22039d354baabd023b5d6f1b92ce538fb4983f8323b3cae8742013c08d33",
+      "governance/consumer-governance.md": "319b06a46d27edca9ff1100d3489e92f94aafa30d4f1faba7af467b35dcc332f",
       "governance/provider-cli-toolchain.json": "5280bc83de46486d6fd13e29349eee849d347970ed5fdf32412d463629124170",
       "governance/provider-cli-toolchain.package-lock.json": "d0a5fceebe21101b67848e7ace1856e9bc35f6532e4ba4deaf64462fe4fc81bb",
       "governance/schemas/content-debt-baseline.schema.json": "e57421ff52ee68510bf070009f25941aa5ff45126c08e32d571c57fd76b59d3a",
@@ -105,7 +105,7 @@
       "governance/visual-baseline-review-policy.json": "339179f3bb7805f067c40cb22509734fa3f1cf2834129e64f6e0bf08aa70b334",
       "schemas/provider-cli-toolchain.schema.json": "7e5c6c14c8a9295373f56df968afdb8cb8888764ce1b060993a655ccec8ac61d",
       "scripts/.node-version": "75daa0bc10dae1f22b2d13386b55b232adf16930d4325902f37b5033b3a7ca93",
-      "scripts/audit-consumer-a11y.mjs": "88b91561eb108197bce7faf8ca08721002812b7bf8d70b34818f137d978666c8",
+      "scripts/audit-consumer-a11y.mjs": "54fc261c5794d10be03d0d0e9191b70305a7b1fe6dffe2b1a8ebcd63c8558627",
       "scripts/check-plugin-installed.mjs": "eaa07d8447327c10fad03eb850866a05610cad3be33796209dc7bc141d56c154",
       "scripts/cloud-setup.sh": "c2a368281f8816a0e0512425ca9caadf5f23b4bb993aa56fb7dfa258c7de681d",
       "scripts/consumer-source-harness.mjs": "1ae35ad2cc38da06712d7a4418927b35084e59488493fc667f7b2bec92bff488",

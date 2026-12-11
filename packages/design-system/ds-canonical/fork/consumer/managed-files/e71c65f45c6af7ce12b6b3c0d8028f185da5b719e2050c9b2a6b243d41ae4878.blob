@@ -33,13 +33,22 @@
 // 任何一個 app 量不到(INSTRUMENT-FAIL)照舊紅,清單蓋不掉它,--record / --prune 也拒寫。
 // 清單只准經 `npm run audit:a11y -- --record --by <誰> --reason <理由>` 變長(每次變長是一筆帶理由的登記,PR diff 看得到)、
 // 經 `--prune` 變短;`entriesSha256` 綁住登記與條目,手改(包括手加一條沒理由的)→ 紅(同 content-debt-baseline 的作法)。
+//
+// **DS 開發提醒**(2026-12-11 BL-429;規則住 DS 的 `packages/design-system/src/lib/README.md`「dev-warnings.ts:開發提醒的出口與認領」):
+// 開每個 app 之前在頁面放 DS 的收集器(`globalThis.__QIJENCHEN_DS_DEV_WARNINGS__ = []`),DS 在正式建置裡看到收集器就照開發模式做檢查、
+// 把每則提醒記下來(代號 / 類別 / 哪一個 / 字句)。axe 量完再讀回。代號登記表讀已安裝的 DS(`dist/lib/dev-warnings.js`,同一份出口)。判定:
+//   沒認領的提醒 → 紅;寫錯類(misuse)的提醒 → 紅(不能認領,只能改寫法);認領了寫錯類的代號 → 紅;認領了不存在的代號 → 紅;
+//   認領了、這次沒觸發 → 只印(提醒多半取決於資料,測試資料重現不了不代表產品不會觸發;對照 ESLint reportUnusedDisableDirectives 預設只警告)。
+// 認領檔 `governance/ds-dev-warning-claims.txt`(產品自有;沒有這個檔 = 一條都沒認領):一行一條 `代號 | 哪一個 | 理由`,`#` 開頭是註解;
+// 「哪一個」= 提醒記下的名字(DataTable = 根元素的 aria-label → aria-labelledby 指到的字 → id;讀不到名字的寫 `-`)。
+// 殘差:只看得到這支開得到的畫面(每個 app 的入口頁;要互動才出現的狀態看不到)。
 
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveA11yStaticFile, startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, SANDBOX_ARGS, StoryRenderInstrumentError, openStory } from './lib/launch-browser.mjs'
 
@@ -325,6 +334,147 @@ export function emptyA11yDebtBaseline() {
   return { ...document, entriesSha256: a11yDebtDigest(document) }
 }
 
+// ── DS 開發提醒的認領(governance/ds-dev-warning-claims.txt;見檔頭)───────────────────────────────────
+export const DS_DEV_WARNING_CLAIMS_PATH = 'governance/ds-dev-warning-claims.txt'
+const DEV_WARNING_CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/
+/** 讀不到名字的提醒在認領檔與輸出裡都寫成這個 */
+export const DEV_WARNING_NO_SUBJECT = '-'
+
+/** 認領檔 → { claims: [{ code, subject, reason, line }], errors: [{ line, why }] }(純函式;一行一條 `代號 | 哪一個 | 理由`) */
+export function parseDsDevWarningClaims(text) {
+  const claims = []
+  const errors = []
+  const seen = new Set()
+  String(text).split(/\r?\n/).forEach((raw, index) => {
+    const line = index + 1
+    const trimmed = raw.trim()
+    if (!trimmed || trimmed.startsWith('#')) return
+    const first = trimmed.indexOf('|')
+    const second = first < 0 ? -1 : trimmed.indexOf('|', first + 1)
+    if (second < 0) { errors.push({ line, why: '要寫成「代號 | 哪一個 | 理由」三欄' }); return }
+    const code = trimmed.slice(0, first).trim()
+    const subject = trimmed.slice(first + 1, second).trim()
+    const reason = trimmed.slice(second + 1).trim()
+    if (!DEV_WARNING_CODE.test(code)) { errors.push({ line, why: `代號「${code}」不是「元件/情況」的寫法` }); return }
+    if (!subject) { errors.push({ line, why: '「哪一個」是空的(讀不到名字的提醒寫 -)' }); return }
+    if (!reason) { errors.push({ line, why: '理由是空的:每一條認領都要寫為什麼承擔這個代價' }); return }
+    const key = `${code}|${subject}`
+    if (seen.has(key)) { errors.push({ line, why: `「${code} | ${subject}」重複認領` }); return }
+    seen.add(key)
+    claims.push({ code, subject, reason, line })
+  })
+  return { claims, errors }
+}
+
+/** 沒有檔 = 一條都沒認領(present: false);有檔就要是一般檔案 */
+export function loadDsDevWarningClaims(path) {
+  if (!existsSync(path)) return { present: false, claims: [], errors: [] }
+  const info = lstatSync(path)
+  if (!info.isFile() || info.isSymbolicLink()) return { present: true, claims: [], errors: [{ line: 0, why: 'must be a regular file' }] }
+  return { present: true, ...parseDsDevWarningClaims(readFileSync(path, 'utf8')) }
+}
+
+/**
+ * 代號登記表:讀已安裝的 DS 建出來的出口(`@qijenchen/design-system/dist/lib/dev-warnings.js`,DS 端唯一一份)。
+ * 從這支腳本自己的位置解析套件(消費端 = 產品 repo 的 node_modules;DS repo = workspace 連結,要先 build:lib)。
+ * 回 { registry: Map<代號, { kind, summary }>, collectorKey };讀不到 → 丟錯(呼叫端判儀器失效,不讀成「沒有提醒」)。
+ */
+export async function loadDsDevWarningRegistry({ resolveFrom = SCRIPT_PATH, modulePath: explicitPath = null } = {}) {
+  const modulePath = explicitPath
+    ?? join(dirname(createRequire(resolveFrom).resolve('@qijenchen/design-system/package.json')), 'dist/lib/dev-warnings.js')
+  if (!existsSync(modulePath)) throw new Error(`讀不到 DS 開發提醒的代號登記表 ${modulePath}(DS 版本太舊,或 DS repo 還沒 build:lib)`)
+  const mod = await import(pathToFileURL(modulePath).href)
+  if (!isRecord(mod.DS_DEV_WARNINGS) || typeof mod.DS_DEV_WARNING_COLLECTOR_KEY !== 'string') {
+    throw new Error(`${modulePath} 沒有 DS_DEV_WARNINGS / DS_DEV_WARNING_COLLECTOR_KEY`)
+  }
+  const registry = new Map()
+  for (const [code, entry] of Object.entries(mod.DS_DEV_WARNINGS)) {
+    if (!isRecord(entry) || (entry.kind !== 'misuse' && entry.kind !== 'tradeoff')) throw new Error(`代號登記表的「${code}」形狀不對`)
+    registry.set(code, { kind: entry.kind, summary: String(entry.summary ?? '') })
+  }
+  return { registry, collectorKey: mod.DS_DEV_WARNING_COLLECTOR_KEY }
+}
+
+/** 頁面讀回的紀錄:陣列,每筆 { code, subject, message };形狀不對丟錯(不讀成 0 則) */
+export function validateDsDevWarningRecords(records) {
+  if (!Array.isArray(records)) throw new Error('DS dev-warning records must be an array')
+  return records.map((record, index) => {
+    if (!isRecord(record) || typeof record.code !== 'string' || typeof record.message !== 'string') {
+      throw new Error(`DS dev-warning record ${index} must have string code and message`)
+    }
+    const subject = typeof record.subject === 'string' && record.subject.trim() ? record.subject.trim() : DEV_WARNING_NO_SUBJECT
+    return { code: record.code, subject, message: record.message }
+  })
+}
+
+/**
+ * 判定(純函式):recordsByApp = { app: 紀錄[] }、claims = parseDsDevWarningClaims 的 claims、registry = 代號 → { kind }。
+ * 回 { red: [...], claimed: [...], unusedClaims: [...] };red 每筆帶 type:
+ *   unclaimed(乙類沒認領)/ misuse(甲類,不能認領)/ unknown-record(頁面記到登記表沒有的代號)/
+ *   claimed-misuse(認領了甲類代號)/ claimed-unknown(認領了不存在的代號)。
+ * 同一個 app × 代號 × 哪一個只算一次。
+ */
+export function evaluateDsDevWarnings({ recordsByApp, claims, registry }) {
+  const red = []
+  const claimed = []
+  const used = new Set()
+  const claimFor = new Map(claims.map((claim) => [`${claim.code}|${claim.subject}`, claim]))
+  for (const [app, records] of Object.entries(recordsByApp)) {
+    const seen = new Set()
+    for (const record of records) {
+      const key = `${record.code}|${record.subject}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const entry = registry.get(record.code)
+      if (!entry) { red.push({ type: 'unknown-record', app, ...record }); continue }
+      if (entry.kind === 'misuse') { red.push({ type: 'misuse', app, ...record }); continue }
+      const claim = claimFor.get(key)
+      if (claim && registry.get(claim.code)?.kind === 'tradeoff') {
+        used.add(key)
+        claimed.push({ app, ...record, reason: claim.reason, line: claim.line })
+      } else {
+        red.push({ type: 'unclaimed', app, ...record })
+      }
+    }
+  }
+  const unusedClaims = []
+  for (const claim of claims) {
+    const entry = registry.get(claim.code)
+    if (!entry) red.push({ type: 'claimed-unknown', ...claim })
+    else if (entry.kind === 'misuse') red.push({ type: 'claimed-misuse', ...claim })
+    else if (!used.has(`${claim.code}|${claim.subject}`)) unusedClaims.push(claim)
+  }
+  return { red, claimed, unusedClaims }
+}
+
+const DEV_WARNING_RED_TEXT = {
+  unclaimed: '選擇的代價,沒有認領',
+  misuse: '寫錯類,不能認領,要改掉這個寫法',
+  'unknown-record': 'DS 記下了登記表沒有的代號(DS 端的錯,請回報)',
+  'claimed-misuse': '認領了寫錯類的代號(寫錯只能改,不能認領)',
+  'claimed-unknown': '認領了不存在的代號(拼錯,或 DS 已移除這則提醒)',
+}
+
+/** 把判定印出來;回傳要不要紅 */
+export function reportDsDevWarnings({ verdict, claimErrors, logger = console }) {
+  for (const { line, why } of claimErrors) logger.error(`❌ ${DS_DEV_WARNING_CLAIMS_PATH}:${line} ${why}`)
+  for (const item of verdict.claimed) {
+    logger.log(`ℹ️ DS dev warning claimed — ${item.app} › ${item.code} | ${item.subject}(${DS_DEV_WARNING_CLAIMS_PATH}:${item.line}):${item.message}`)
+  }
+  for (const claim of verdict.unusedClaims) {
+    logger.log(`ℹ️ ${DS_DEV_WARNING_CLAIMS_PATH}:${claim.line} 認領了「${claim.code} | ${claim.subject}」,這次沒有觸發(只印、不紅:提醒多半取決於資料)`)
+  }
+  if (verdict.red.length > 0) {
+    logger.error(`❌ ${verdict.red.length} DS dev warning(s) not covered by ${DS_DEV_WARNING_CLAIMS_PATH}:`)
+    for (const item of verdict.red) {
+      const where = item.app ? `${item.app} › ` : `${DS_DEV_WARNING_CLAIMS_PATH}:${item.line} `
+      logger.error(`   - ${where}${item.code} | ${item.subject}:${DEV_WARNING_RED_TEXT[item.type]}${item.message ? `\n     ${item.message}` : ''}`)
+      if (item.type === 'unclaimed') logger.error(`     要承擔就在 ${DS_DEV_WARNING_CLAIMS_PATH} 加一行:${item.code} | ${item.subject} | <理由>`)
+    }
+  }
+  return claimErrors.length > 0 || verdict.red.length > 0
+}
+
 function installedDesignSystemRelease(repo) {
   try {
     const version = JSON.parse(readFileSync(join(repo, 'node_modules/@qijenchen/design-system/package.json'), 'utf8')).version
@@ -360,6 +510,8 @@ export async function auditUrlWithAxe({
   settleFrames = 10,
   // 「根節點出現內容」的等待上限(不是「已渲染」的代理 —— 成功一律由根節點真的有內容決定)。
   healthTimeoutMs = 15_000,
+  // DS 開發提醒的收集器名(代號登記表給的;見檔頭「DS 開發提醒」)。null = 不收集,回傳的 devWarnings 是 null(呼叫端判儀器失效)。
+  devWarningCollectorKey = null,
 } = {}) {
   let browser
   try {
@@ -367,7 +519,10 @@ export async function auditUrlWithAxe({
     // 2026-09-21 夜間 harness 實測:裸 launch 在受限沙箱起不來,而全 repo 其他瀏覽器閘都能跑,
     // 差別就只在這組參數。同一份程式在不同環境給不同答案,本身就是量具問題。
     browser = await browserType.launch({ headless: true, args: [...SANDBOX_ARGS] })
-    const page = await (await browser.newContext()).newPage()
+    const context = await browser.newContext()
+    // 收集器要在 DS 的任何程式跑之前就在(DS 只在看到它時才在正式建置裡做開發檢查)
+    if (devWarningCollectorKey) await context.addInitScript((key) => { globalThis[key] = [] }, devWarningCollectorKey)
+    const page = await context.newPage()
     // 共用的「真的渲染完成了」:document 模式 = 根節點(#root / main / body)有內容、document/script/stylesheet
     // 沒有缺檔、沒有頁面例外、渲染期間發出的請求全部結束、版面靜止 —— 任何一項不成立就丟,不量。
     // images: false(2026-10-14):axe 的裁決不看像素,圖片載到或載不到造成的 DOM 變化(<img> 換成縮寫)在 requestsSettled
@@ -388,10 +543,18 @@ export async function auditUrlWithAxe({
 
     // Exact lockfile dependency: no mutable CDN code enters the protected audit.
     await page.addScriptTag({ path: axeBundlePath })
-    return await page.evaluate(async () => {
+    const violations = await page.evaluate(async () => {
       const results = await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'] })
       return results.violations
     })
+    // 收集器不是陣列(被頁面蓋掉)= null:沒量到,不讀成 0 則
+    const devWarnings = devWarningCollectorKey
+      ? await page.evaluate((key) => {
+        const value = globalThis[key]
+        return Array.isArray(value) ? value.map((record) => ({ code: record?.code, subject: record?.subject ?? null, message: record?.message })) : null
+      }, devWarningCollectorKey)
+      : null
+    return { violations, devWarnings }
   } finally {
     await browser?.close()
   }
@@ -406,12 +569,16 @@ export async function runConsumerA11yAudit({
   // 既有欠債清單:gate(預設)= 照清單判;record / prune = 量完寫出下一份清單(by / reason 只給 record)
   debt = { mode: 'gate' },
   debtPath = join(dirname(appsDir), A11Y_DEBT_BASELINE_PATH),
+  // DS 開發提醒(見檔頭):認領檔 + 代號登記表(預設讀已安裝的 DS)
+  devWarningClaimsPath = join(dirname(appsDir), DS_DEV_WARNING_CLAIMS_PATH),
+  loadDevWarningRegistry = loadDsDevWarningRegistry,
   now = () => new Date(),
 } = {}) {
   let apps
   let skipped
   const errors = []
   const violationsByApp = {}
+  const devWarningsByApp = {}
 
   // 清單先讀:壞掉的清單不能等量完才發現,也絕不讀成「沒有欠債」
   let baseline
@@ -419,6 +586,19 @@ export async function runConsumerA11yAudit({
     baseline = loadA11yDebtBaseline(debtPath)
   } catch (error) {
     logger.error(`❌ invalid a11y debt baseline:${error.message}`)
+    return 1
+  }
+  // 認領檔與代號登記表也先讀:認領檔寫壞、或讀不到登記表(看不到提醒)都不能讀成「沒有提醒」
+  const claims = loadDsDevWarningClaims(devWarningClaimsPath)
+  if (claims.errors.length > 0) {
+    for (const { line, why } of claims.errors) logger.error(`❌ ${DS_DEV_WARNING_CLAIMS_PATH}:${line} ${why}`)
+    return 1
+  }
+  let devWarningRegistry
+  try {
+    devWarningRegistry = await loadDevWarningRegistry()
+  } catch (error) {
+    logger.error(`❌ ${INSTRUMENT_FAIL_MARKER} DS dev-warning registry unreadable — DS 開發提醒看不到,不是「沒有提醒」:${error.message}`)
     return 1
   }
 
@@ -455,15 +635,22 @@ export async function runConsumerA11yAudit({
       if (!server || !/^http:\/\/127\.0\.0\.1:\d+$/.test(server.origin || '') || typeof server.stop !== 'function') {
         throw new Error('static server did not return an owned IPv4 loopback capability')
       }
-      const violations = validateAxeViolations(await auditUrl({
+      const measured = await auditUrl({
         ...auditOptions,
         url: server.origin,
         app,
         // 伺服器端的同源 404 帳本:缺檔時點名是哪個檔(瀏覽器事件可能晚到,伺服器記的不會)
         notFound: Array.isArray(server.notFound) ? server.notFound : null,
-      }))
+        devWarningCollectorKey: devWarningRegistry.collectorKey,
+      })
+      if (!isRecord(measured)) throw new Error('audit result must be { violations, devWarnings }')
+      const violations = validateAxeViolations(measured.violations)
+      // devWarnings 不是陣列 = 收集器沒量到(不讀成 0 則)
+      const devWarnings = validateDsDevWarningRecords(measured.devWarnings)
 
       violationsByApp[app] = violations
+      devWarningsByApp[app] = devWarnings
+      logger.log(devWarnings.length > 0 ? `  ${devWarnings.length} DS dev warning(s)` : '  0 DS dev warnings')
       if (violations.length > 0) {
         logger.log(`  ${violations.length} WCAG violation rule(s):`)
         for (const violation of violations) {
@@ -538,11 +725,13 @@ export async function runConsumerA11yAudit({
     logger.error('   Fix them, or — when an accepted product decision keeps them — register them in the PR with '
       + '`npm run audit:a11y -- --record --by <who> --reason <why>` (docs: governance/consumer-governance.md「Recorded a11y debt」)')
   }
+  const devVerdict = evaluateDsDevWarnings({ recordsByApp: devWarningsByApp, claims: claims.claims, registry: devWarningRegistry.registry })
+  const devWarningsRed = reportDsDevWarnings({ verdict: devVerdict, claimErrors: [], logger })
   if (verdict.improved.length > 0) {
     logger.log(`ℹ️ ${verdict.improved.length} recorded entr${verdict.improved.length === 1 ? 'y' : 'ies'} now below the recorded count — shrink the list with \`npm run audit:a11y -- --prune\`:`)
     for (const { key, recorded, now: count } of verdict.improved) logger.log(`   - ${key.replace('|', ' › ')}:${recorded} recorded → ${count} now`)
   }
-  if (infrastructure.length > 0 || verdict.regressions.length > 0) return 1
+  if (infrastructure.length > 0 || verdict.regressions.length > 0 || devWarningsRed) return 1
   const skippedNote = skipped.length > 0 ? ` (skipped ${skipped.length} non-web app(s): ${skipped.join(', ')})` : ''
   if (fingerprints.size > 0) {
     // 有登記過的違規還在:綠,但不是「通過 WCAG」—— recordedA11yDebt 是登記的欠債,不是合規宣稱

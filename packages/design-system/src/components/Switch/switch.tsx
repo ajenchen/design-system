@@ -9,6 +9,7 @@ import { fieldFramelessValueProps, useFieldContext, useFieldSurface, useResolved
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { fieldRowPaddingY, fieldWrapperStyles } from '@/design-system/components/Field/field-wrapper'
 import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
+import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Switch — 開關控件
@@ -200,9 +201,9 @@ const Switch = React.forwardRef<
     // 水平 Field 裡的開關跟其他控件同起點,不自動靠右(2026-10-21 S1 甲;switch.spec.md「設定列 vs 水平 Field」)。
     // 一列一個開關的設定列改用自帶標題的 <Switch label description>(下方 label 分支:標題在左、開關在列尾)。
     // Field 會忽略自帶的 label / description(field.spec.md「Primitive 的 Field-aware 行為」:誤傳時「開發環境可 warn」)。
-    if (process.env.NODE_ENV !== 'production' && insideField && (label != null || description != null) && !warnedLabelInField) {
+    if (dsDevChecksEnabled() && insideField && (label != null || description != null) && !warnedLabelInField) {
       warnedLabelInField = true
-      console.warn('[Switch] 在 <Field> 裡傳 label / description 會被忽略(由 FieldLabel / FieldDescription 接管);一列一個開關的設定列請改用不包 Field 的 <Switch label description>。')
+      dsDevWarn('switch/label-inside-field', '[Switch] 在 <Field> 裡傳 label / description 會被忽略(由 FieldLabel / FieldDescription 接管);一列一個開關的設定列請改用不包 Field 的 <Switch label description>。')
     }
     // 自帶標題時讀屏名稱 = 標題、說明 = 描述(不把說明併進名稱);consumer 自己傳了名稱就不蓋掉
     const ownTitleId = React.useId()

@@ -657,6 +657,56 @@ export const CellErrorsImportPreview: Story = {
   },
 }
 
+// 明寫置中 × 換行欄(2026-12-11 BL-428;data-table.spec.md「四、行高模式」垂直對齊):財務的費用報銷核准清單 ——
+// 報銷事由是換行欄、最多兩行(meta.maxLines: 2);申請人格每一列都是三行(名字 + 部門 + 員工編號),事由怎麼換行都撐不過它
+// → 不管資料怎麼變,每一列都一樣高,產品可以明寫 verticalAlign="middle":DS 照做置中(不寫時有換行欄會自動靠上),
+// 開發時實量,有一列比其他置中列高才提醒並指名(這張表每一列等高,0 則提醒;data-table-invariants I52 量)。
+interface ExpenseClaim { id: string; person: PersonData; department: string; reason: string; amount: number; submittedAt: string }
+const EXPENSE_CLAIMS: ExpenseClaim[] = [
+  { id: 'EXP-2025-0312', person: SELLERS[0], department: '業務一部', reason: '東京客戶拜訪高鐵與計程車', amount: 3860, submittedAt: '2025/03/12' },
+  { id: 'EXP-2025-0315', person: SELLERS[1], department: '業務二部', reason: '季度經銷商大會場地租借、茶點與講者交通費,依合約分攤三家經銷商後的本公司負擔部分', amount: 48200, submittedAt: '2025/03/15' },
+  { id: 'EXP-2025-0318', person: SELLERS[2], department: '行銷部', reason: '新加坡展覽攤位設計費', amount: 26500, submittedAt: '2025/03/18' },
+  { id: 'EXP-2025-0321', person: SELLERS[4], department: '客戶成功部', reason: '香港客戶教育訓練講義印製與快遞,客戶要求紙本並於訓練前一天送達會場', amount: 5240, submittedAt: '2025/03/21' },
+  { id: 'EXP-2025-0322', person: SELLERS[5], department: '業務三部', reason: '雪梨出差住宿兩晚', amount: 15800, submittedAt: '2025/03/22' },
+]
+export const RowHeightMiddleWrapExpenses: Story = {
+  name: '明寫置中 × 換行欄:費用報銷核准',
+  parameters: {
+    docs: { description: { story: '有換行欄的表,不寫 `verticalAlign` 會自動靠上(換行欄可能撐高某幾列)。這張表的報銷事由最多兩行(`meta.maxLines: 2`),申請人格每一列都是三行,事由怎麼換行都撐不過它 —— 不管資料怎麼變,每一列都一樣高,所以產品明寫 `verticalAlign="middle"`,DS 照做整列置中。判斷只有一句:不管資料怎麼變,每一列都一樣高嗎?是 → 可以寫 `middle`;不是 → 不寫或寫 `top`;仍要置中 → 寫 `middle` 並在消費端認領提醒。DS 開發時會實量,有一列比其他置中列高就提醒並指名那一列與撐高它的欄(規則見規格「四、行高模式」垂直對齊)。' } },
+  },
+  render: () => {
+    const cols: DataTableColumnDef<ExpenseClaim>[] = [
+      // 這一列代表一筆申請 → 申請人名字 medium(item-anatomy.spec.md「名字粗細」);第二、三行字級 / 字色 / 間距同 DataTableCellContent 的 description
+      // (caption 12px + fg-secondary + --item-gap-label-desc-scanning;spec「十一之一」),每一列都三行 = 這一欄每一列一樣高
+      { id: 'applicant', header: '申請人', meta: { width: 240 }, cell: ({ row }) => (
+        <DataTableCellContent>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-medium">{row.original.person.name}</span>
+            <span className="mt-[var(--item-gap-label-desc-scanning)] truncate text-caption text-fg-secondary">{row.original.department}</span>
+            <span className="truncate text-caption text-fg-secondary">{row.original.person.employeeNumber}</span>
+          </span>
+        </DataTableCellContent>
+      ) },
+      { accessorKey: 'reason', header: '報銷事由', meta: { type: 'string', wrap: true, maxLines: 2, width: 300 } },
+      { accessorKey: 'amount', header: '金額', meta: { type: 'currency', prefix: 'NT$', width: 130 } },
+      { accessorKey: 'submittedAt', header: '送出日期', meta: { type: 'date', width: 130 } },
+    ]
+    return (
+      <div className="max-w-4xl">
+        <DataTable
+          aria-label="待核准的費用報銷"
+          columns={cols}
+          data={EXPENSE_CLAIMS}
+          getRowId={(r) => r.id}
+          maxHeight="none"
+          verticalAlign="middle"
+          selectable
+        />
+      </div>
+    )
+  },
+}
+
 // 自動行高 × 縮圖(data-table.spec.md「四、行高模式」):3C 零售品牌的商品影片庫 —— 縮圖比一行字高很多,列照公式自然長高
 // (縮圖那一格 = 縮圖高 + 同一組上下內距),不用自己設列高。2026-12-10 起不傳 standardRowHeight(原本 56),user 同日逐字
 // 「…我覺得自訂列高感覺不用有範例？畢竟我們建議的是用我們公式自動算出的？所以其實直接讓 table row按照我們的公司自然長就好？」(「公司」為原文,指「公式」);

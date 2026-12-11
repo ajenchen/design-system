@@ -373,8 +373,11 @@ export function devMarkerReason(line) {
   return m[1].split('*/')[0].trim()
 }
 
-const NODE_ENV_GUARD = /process\.env\.NODE_ENV\s*!==?\s*['"]production['"]/
-/** 被呼叫的函式本體只是把參數交給 console.*(例 `const warn = (msg) => console.warn(…)`、`warnStepOnce(key, msg)`)→ 它的參數也是開發者訊息 */
+// 只在開發檢查時跑的區塊:舊寫法 `process.env.NODE_ENV !== 'production'`,與 2026-12-11 BL-429 起的 DS 開發提醒出口
+// `dsDevChecksEnabled()`(packages/design-system/src/lib/dev-warnings.ts;正式建置只有測試放了收集器才為真,不上一般使用者的畫面)
+const NODE_ENV_GUARD = /process\.env\.NODE_ENV\s*!==?\s*['"]production['"]|\bdsDevChecksEnabled\(\)/
+/** 被呼叫的函式本體只是把參數交給 console.*(例 `const warn = (msg) => console.warn(…)`、`warnStepOnce(key, msg)`)→ 它的參數也是開發者訊息。
+ *  可以隔幾層:本體呼叫的函式本身會交給 console.*(例 `warnStepOnce` → DS 開發提醒出口 `dsDevWarn` → console.warn;2026-12-11 BL-429) */
 function forwardsToConsole(checker, call, cache) {
   if (!checker) return false
   const e = call.expression
@@ -386,10 +389,12 @@ function forwardsToConsole(checker, call, cache) {
   if (cache.has(d)) return cache.get(d)
   const fn = ts.isVariableDeclaration(d) ? d.initializer : d
   let hit = false
+  cache.set(d, false) // 遞迴中先當「不是」,互相呼叫不會無限遞迴
   if (fn && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn)) && fn.body) {
     const scan = (n) => {
       if (hit) return
       if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'console') hit = true
+      else if (ts.isCallExpression(n) && forwardsToConsole(checker, n, cache)) hit = true
       ts.forEachChild(n, scan)
     }
     scan(fn.body)
@@ -434,7 +439,15 @@ export function scanHardcodedCjk(program, defaultRanges, { dsRoot = DS_ROOT, fil
     const lines = sf.text.split('\n')
     const devMarked = (n) => {
       const ln = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line
-      return [lines[ln], lines[ln - 1] ?? ''].some((l) => !!devMarkerReason(l))
+      if ([lines[ln], lines[ln - 1] ?? ''].some((l) => !!devMarkerReason(l))) return true
+      // 整個宣告標一次(2026-12-11 BL-429,DS 開發提醒的代號登記表):宣告那一行的上一行標 `i18n-dev-only: <理由>` → 整個初始值都算
+      for (let p = n.parent; p; p = p.parent) {
+        if (ts.isVariableStatement(p)) {
+          const at = sf.getLineAndCharacterOfPosition(p.getStart(sf)).line
+          return !!devMarkerReason(lines[at - 1] ?? '')
+        }
+      }
+      return false
     }
     const visit = (node) => {
       let text = null

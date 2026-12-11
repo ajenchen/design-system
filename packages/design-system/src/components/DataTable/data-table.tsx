@@ -51,6 +51,7 @@ import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-hand
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { dsDevChecksEnabled, dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigateValuedType } from './lib/navigate-valued'
@@ -65,7 +66,7 @@ import { columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { resolveColumnName } from './lib/column-meta'
 import { sortingFnForColumnType } from './lib/column-sorting'
-import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
+import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
 import { fitPinnedLeft } from './lib/pinned-fit'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
@@ -308,10 +309,12 @@ export interface DataTableProps<TData>
    */
   standardRowHeight?: number
   /**
-   * 列裡內容的垂直對齊。不寫 = 自動:內容高度可以預期的表整列置中(內容格、選取勾選框 / 單選鈕、
+   * 列裡內容的垂直對齊。以「列高會不會因內容而變」為準(2026-12-11 BL-428)。不寫 = 自動:內容高度可以預期的表整列置中(內容格、選取勾選框 / 單選鈕、
    * 列尾操作、展開箭頭一起置中);兩種表靠上(第一行規則:每一格的第一行在列頂 + 標準列高 ÷ 2、多的往下長)、不警告 ——
-   * 有任一可編輯欄(`meta.editable` 或 `spreadsheetMode`)、任一換行欄(`meta.wrap: true`;換不換行逐欄決定,沒標的文字欄單行截斷)。
-   * `"top"` = 一律靠上(例:縮圖很高的表)。`"middle"` = 置中,遇到上面兩種表退回靠上並在開發時警告。
+   * 有任一可編輯欄(`meta.editable` 或 `spreadsheetMode`)、任一換行欄(`meta.wrap: true`;換不換行逐欄決定,沒標的文字欄單行截斷;自動時當列高會變)。
+   * `"top"` = 一律靠上(例:縮圖很高的表)。`"middle"` = 產品宣告列高不因內容而變:照做置中(有換行欄也置中),開發時實量,
+   * 有一列比其他置中列高(> 0.5px)就提醒並指名那幾列(乙類,可在消費端認領);可編輯的表退回靠上並在開發時警告(甲類寫錯,不能認領)。
+   * 一句判斷:不管資料怎麼變,每一列都一樣高嗎?是 → 可以寫 `"middle"`;不是 → 不寫或寫 `"top"`;仍要置中 → 寫 `"middle"` 並認領提醒。
    * 置中的表裡,此刻有 `cellErrors`、或 `getRowHasExtraContent` 回 true 的那一列照第一行規則靠上,其他列不動。
    * 列高跟對齊無關(同一張表三種寫法每一列一樣高)。規則住 data-table.spec.md「四、行高模式」。
    */
@@ -2091,9 +2094,10 @@ function DataTableInner<TData>(
   // 列高只有一種算法(2026-12-04 BL-168 (3)(7);data-table.spec.md「四、行高模式」):每一列 = 取大者(標準列高, 內容 + 內距),
   // 每一格照第一行規則;0.1.0-beta.160 前的「固定、超出截斷」模式(不寫 rowHeight)與「固定表的錯誤列切成自動列」特例都已退場。
   // scripts/audit-data-table-row-mode-ssot.mjs 守「原始碼沒有第二種列模式」。
-  // 整列置中(`verticalAlign`,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):只給內容高度可以預期的表。不寫 = 自動(可以置中就置中)。
-  // 兩種表不置中、照第一行規則靠上:有可編輯欄(看 meta.editable,不是 inlineEdit 那個視覺參數;試算表模式也算)、
-  // 有換行欄(meta.wrap;換不換行逐欄決定,2026-12-04 BL-168 (2))。明寫 "middle" 被擋才開發時警告。
+  // 整列置中(`verticalAlign`,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):只給列高不因內容而變的表。不寫 = 自動(可以置中就置中)。
+  // 自動時兩種表不置中、照第一行規則靠上:有可編輯欄(看 meta.editable,不是 inlineEdit 那個視覺參數;試算表模式也算)、
+  // 有換行欄(meta.wrap;換不換行逐欄決定,2026-12-04 BL-168 (2))。明寫 "middle":可編輯的表退回靠上並開發時警告(甲類寫錯);
+  // 有換行欄照做置中(2026-12-11 BL-428 user 選甲),開發時實量、有列比其他置中列高才提醒(下方 BL-416 / BL-428 那段)。
   // 逐列(BL-168 (8)(9)):此刻有格子錯誤、或產品宣告有額外內容(getRowHasExtraContent)的那一列照第一行規則,其他列照整張表 ——
   // 每一列 / 每一格只讀 rowVerticalAlign(唯一呼叫 resolveRowVerticalAlign 的地方)。
   // 擋因、三態決議、警告字句、逐列決議只住 lib/vertical-align.ts(純函式;判定表 = scripts/data-table-invariants.mjs I52)
@@ -2104,9 +2108,9 @@ function DataTableInner<TData>(
   const cellLayout = React.useMemo<DataTableCellLayout>(() => ({ size, tableAlign: middleAligned ? 'middle' : 'top' }), [size, middleAligned])
   const warnMiddleBlocked = verticalAlignResolved.warn
   React.useEffect(() => {
-    if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked || middleBlockedBy === null) return
-    console.warn(middleAlignWarning(middleBlockedBy))
-  }, [warnMiddleBlocked, middleBlockedBy])
+    if (!dsDevChecksEnabled() || !warnMiddleBlocked) return
+    dsDevWarn('datatable/middle-on-editable', middleAlignWarning(), { subject: dsDevSubjectOf(tableRef.current) })
+  }, [warnMiddleBlocked])
   // 放進 Field 當控件 = 整塊控件、寬 = 控件列寬(BL-123;data-table.spec.md「放進 Field」):Field 的控件列是 flex(field.tsx「Control area」),
   // flex 子項的寬是內容寬 → 修前表格縮成欄寬總和、不跟上面的欄位同寬,要產品自己寫 w-full。表格在 Field 裡就撐滿最外層,
   // 欄寬再照 distributeColumnWidths 長滿(column-widths.ts);不在 Field 裡不動。consumer 的 className 排在後面,照樣蓋得過
@@ -2458,8 +2462,8 @@ function DataTableInner<TData>(
   // max-height = 無效 CSS;現在它跟其他不是 CSS 長度的字串一樣,由下方開發期警告指出來。
   const isFillHeight = hasHeightConstraint && /^(100%|100vh)$/.test(height)
   React.useEffect(() => {
-    if (process.env.NODE_ENV === 'production' || height === 'auto' || typeof CSS === 'undefined' || CSS.supports('max-height', height)) return
-    console.warn(`[DataTable] maxHeight=${JSON.stringify(maxHeightProp)} 不是有效的 CSS 長度,瀏覽器會丟掉這個上限;要以父層格子為上限用 "100%",不要上限用 "none"(data-table.spec.md「二、高度模式」)`)
+    if (!dsDevChecksEnabled() || height === 'auto' || typeof CSS === 'undefined' || CSS.supports('max-height', height)) return
+    dsDevWarn('datatable/max-height-invalid', `[DataTable] maxHeight=${JSON.stringify(maxHeightProp)} 不是有效的 CSS 長度,瀏覽器會丟掉這個上限;要以父層格子為上限用 "100%",不要上限用 "none"(data-table.spec.md「二、高度模式」)`, { subject: dsDevSubjectOf(tableRef.current) })
   }, [height, maxHeightProp])
   // **Virtualization threshold(2026-05-07 v15.9 Bug G fix)**:小資料集 skip 虛擬化。
   // Root cause:虛擬化器(TanStack Virtual)`getVirtualItems()` 在 scrollElement
@@ -2753,11 +2757,11 @@ function DataTableInner<TData>(
   // 標準列高小於這張表那一區最矮的一檔 → 開發期警告。下限讀這張表那裡 `--table-row-sm` 的生效值(寬鬆密度 40、標準 32),
   // 2026-12-10 BL-379 L-02 前讀模組常數(恆 32),寬鬆密度下 32–39 不會警告;切密度(densityEpoch)重判。
   React.useEffect(() => {
-    if (process.env.NODE_ENV === 'production' || standardRowHeight == null) return
+    if (!dsDevChecksEnabled() || standardRowHeight == null) return
     const el = centerBodyRef.current
     const min = el ? readTableRowPx(el, 'sm') : null
     if (min == null || standardRowHeight >= min) return
-    console.warn(`[DataTable] standardRowHeight ${standardRowHeight} 小於該密度下最矮的一檔(--table-row-sm,這裡生效 ${min}px),照 --table-row-sm 畫(data-table.spec.md「四、行高模式」)。`)
+    dsDevWarn('datatable/standard-row-height-below-min', `[DataTable] standardRowHeight ${standardRowHeight} 小於該密度下最矮的一檔(--table-row-sm,這裡生效 ${min}px),照 --table-row-sm 畫(data-table.spec.md「四、行高模式」)。`, { subject: dsDevSubjectOf(tableRef.current) })
   }, [standardRowHeight, densityEpoch])
   const resolvedEstimate = estimateRowHeight ?? tokenEstimate ?? estimateFallback
   // 2026-05-06 v10 DragOverlay canonical:retire windowed sticky range extractor (v4-v9 workaround)。
@@ -3769,16 +3773,17 @@ function DataTableInner<TData>(
    * 兩道:(1) 型別 —— `columns` 是 `DataTableColumnDef<TData>[]`,欄位群組編譯不過(2026-11-16 起;
    * 之前只在執行期擋,不用型別擋的理由是「收窄會讓把欄位標成 `ColumnDef<Row>[]` 的 consumer 編譯失敗」,
    * 那只是相容理由,props-naming.md「相容政策」);(2) 開發期執行期 —— 給繞過型別的寫法(`as never` / `any`
-   * 轉型,WM 的 DataTable 呼叫點都這樣寫)。production 不進 bundle。
+   * 轉型,WM 的 DataTable 呼叫點都這樣寫)。經 lib/dev-warnings.ts 出口(2026-12-11 BL-429 前是 console.error;正式建置只在測試放了收集器時跑)。
    */
   React.useEffect(() => {
-    if (process.env.NODE_ENV === 'production') return
+    if (!dsDevChecksEnabled()) return
     const grouped = columns.filter((c) => Array.isArray((c as { columns?: unknown[] }).columns))
     if (grouped.length === 0) return
-    console.error(
+    dsDevWarn('datatable/grouped-columns',
       `[DataTable] 尚不支援欄位群組(巢狀 columns):${grouped.length} 個欄位定義帶了 \`columns\`。` +
       '表頭只會渲染最上層並被葉欄位 id 濾光,結果是空白表頭且與資料對不齊。' +
       '請先攤平成單層欄位(見 data-table-known-defects.spec.md 兩容器缺陷清單 D)。',
+      { subject: dsDevSubjectOf(tableRef.current) },
     )
   }, [columns])
   /**
@@ -3972,7 +3977,7 @@ function DataTableInner<TData>(
    * 換行欄(`meta.wrap: true`)、自訂格(沒有 `meta.type`,高度由產品決定)、錯誤訊息;內建欄型不換行時只佔第一行盒,三區自然同高 = x。
    * 沒有這三種內容的表跳過量測(合成前「固定列高的表」不量,這條讓它們照舊不量)。
    */
-  // 自訂格(沒有 meta.type):高度由產品決定,也是「長出內容卻沒宣告」的開發提醒唯一要量的情況(下方 BL-416 那段)
+  // 自訂格(沒有 meta.type):高度由產品決定;「有一列比其他置中列高」的開發提醒要量它(下方 BL-416 / BL-428 那段,另一種是明寫 middle 的表有換行欄)
   const hasCustomCells = columns.some((c) => !c.meta?.type)
   const rowsMayGrow = (cellErrors != null && Object.keys(cellErrors).length > 0)
     || hasCustomCells || columns.some((c) => c.meta?.wrap === true)
@@ -4049,27 +4054,41 @@ function DataTableInner<TData>(
   // 修前不重量:內容消失後列停在長高後的高(55.59 對自然 40)、固定高的表出現時三區錯開(55.59 / 40 / 40)。用「此刻宣告的列 id」當鍵,不拿函式身分(同 cellErrorsKey)。
   const extraContentKey = React.useMemo(() => (getRowHasExtraContent ? rows.filter((r) => getRowHasExtraContent(r.original) === true).map((r) => r.id).join('\u0000') : ''), [rows, getRowHasExtraContent])
   React.useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
-  // 長出內容卻沒宣告的開發提醒(2026-12-11 BL-416;規格「四、行高模式」垂直對齊邊角 ④):整列置中的表裡,某一列比標準列高長高、
-  // 撐高它的格子不是 DS 自己負責置中的兩行格、也不是每一列都有 → 開發時 console.warn 一次、指名那一列。比照上方 middleAlignWarning:
-  // 只在開發模式、只警告 —— 對齊照舊只讀宣告(rowVerticalAlign),DS 不拿量到的內容決定對齊。只有自訂格會長出比一行高的內容
-  // (上方 rowsMayGrow 同一條;換行欄已讓整張表靠上),沒有自訂格的表不量。量此刻畫出來的列(虛擬捲動只量視窗裡的,捲動不重量)。
+  // 置中的表裡「有一列比其他置中列高」的開發提醒(2026-12-11 BL-416、BL-428;規格「四、行高模式」垂直對齊):量此刻畫出來的置中列,
+  // 某一列比其他置中列高(> 0.5px)、撐高它的格子不是 DS 自己負責置中的兩行格、也不是每一列都有 → 開發時提醒一次、逐一指名那幾列與欄。
+  // 撐高的是換行欄 → `datatable/middle-row-height-varies`(明寫 middle 但列高會變,BL-428);其他欄 → `datatable/undeclared-extra-content`
+  // (自訂格長出沒宣告的內容,BL-416)。兩則都是乙類(可在消費端認領),各自每張表一次。只警告 —— 對齊照舊只讀宣告(rowVerticalAlign),
+  // DS 不拿量到的內容決定對齊。要量的表:有自訂格(高度由產品決定),或明寫 middle 的表有換行欄(middleBlockedBy === 'wrap' 而此刻置中 = 明寫 middle;
+  // 不寫時有換行欄整張表靠上、不量);其他內建欄型不換行時只佔第一行盒、不會長高,不量。量此刻畫出來的列(虛擬捲動只量視窗裡的,捲動不重量)。
   // 判準與量法只住 lib/vertical-align.ts;判定表 + 瀏覽器兩面對照 = scripts/data-table-invariants.mjs I52「沒宣告提醒」。
-  const extraContentWarnedRef = React.useRef(false)
+  const extraContentWarnedRef = React.useRef<Set<'wrap' | 'undeclared'>>(new Set())
   React.useEffect(() => {
-    // @row-mode-global-allow: 2026-12-11 只當前置過濾 —— resolveRowVerticalAlign 只會把列從置中改成靠上,整張表不置中 ⇒ 沒有任何置中列、不用量;逐列對齊由 data-row-align(= rowMiddle)讀(data-table.spec.md「四、行高模式」邊角 ④ 開發時提醒)
-    if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current || !middleAligned || !hasCustomCells) return
+    // @row-mode-global-allow: 2026-12-11 只當前置過濾 —— resolveRowVerticalAlign 只會把列從置中改成靠上,整張表不置中 ⇒ 沒有任何置中列、不用量;逐列對齊由 data-row-align(= rowMiddle)讀(data-table.spec.md「四、行高模式」垂直對齊開發時提醒)
+    if (!dsDevChecksEnabled() || extraContentWarnedRef.current.size === 2 || !middleAligned || !(hasCustomCells || middleBlockedBy === 'wrap')) return
     const frame = requestAnimationFrame(() => {
       const root = tableRef.current
       const read = root ? readMiddleRowCells(root, layoutBoxHeight) : null
-      const hit = read ? undeclaredExtraContentRows(read.rows, read.firstLine)[0] : undefined
-      const row = hit ? rows[hit.rowIndex] : undefined
-      if (!hit || !row) return
-      extraContentWarnedRef.current = true
-      console.warn(undeclaredExtraContentWarning(row.id, hit.colIds))
+      if (!read) return
+      const wrapColIds = new Set(table.getAllLeafColumns().filter((c) => (c.columnDef.meta as { wrap?: boolean } | undefined)?.wrap === true).map((c) => c.id))
+      const split = splitExtraContentHits(undeclaredExtraContentRows(read.rows, read.firstLine), wrapColIds)
+      const subject = dsDevSubjectOf(root)
+      const named = (hits: readonly { rowIndex: number; colIds: string[] }[]) =>
+        hits.flatMap((h) => { const row = rows[h.rowIndex]; return row ? [{ rowId: row.id, colIds: h.colIds }] : [] })
+      const warned = extraContentWarnedRef.current
+      const wrapRows = named(split.wrap)
+      if (wrapRows.length > 0 && !warned.has('wrap')) {
+        warned.add('wrap')
+        dsDevWarn('datatable/middle-row-height-varies', rowHeightVariesWarning(wrapRows), { subject })
+      }
+      const undeclaredRows = named(split.undeclared)
+      if (undeclaredRows.length > 0 && !warned.has('undeclared')) {
+        warned.add('undeclared')
+        dsDevWarn('datatable/undeclared-extra-content', undeclaredExtraContentWarning(undeclaredRows), { subject })
+      }
     })
     return () => cancelAnimationFrame(frame)
-    // @row-mode-global-allow: 2026-12-11 同上一個前置過濾(整張表改成置中時要重量一次;data-table.spec.md「四、行高模式」邊角 ④)
-  }, [middleAligned, hasCustomCells, rows, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, resolvedWidthsKey])
+    // @row-mode-global-allow: 2026-12-11 同上一個前置過濾(整張表改成置中時要重量一次;data-table.spec.md「四、行高模式」垂直對齊開發時提醒)
+  }, [middleAligned, hasCustomCells, middleBlockedBy, table, rows, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, resolvedWidthsKey])
   React.useEffect(() => {
     if (!rowsMayGrow || !multiRegion) return
     // 換行取決於欄寬,欄寬取決於容器寬 —— 容器寬變了就要重算(視窗、面板拖曳、字型載入)。

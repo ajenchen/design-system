@@ -97,6 +97,13 @@ export interface FirstLineFixtureConfig {
   /** 表頭可聚焦控件(排序區、⌄ 欄位選單)。不寫 = DataTable 預設(有);false = 全欄不排序 + `enableColumnMenu={false}`,表頭沒有任何 Tab 停點
    *  (BL-360 鍵盤捲動閘的「表頭沒有可聚焦控件」那一組,scripts/data-table-header-scroll-sync.mjs A5) */
   headerControls?: boolean
+  /** 換行欄 t_wrapclamp 的行數上限(`meta.maxLines`;不寫 = 2)。BL-428:上限 2 + 每一列都三行的 c_threeline = 列高不變(明寫置中照做、0 則提醒);
+   *  放寬到 4 再讓某一列的字變長(longNoteRows)= 有一列比別列高(必提醒、指名那一列與換行欄;data-table-invariants I52) */
+  wrapMaxLines?: number
+  /** 這幾列的 note 換成長字(其他列照 rows 的規則)。BL-428:只讓指定那一列的換行欄撐高 */
+  longNoteRows?: string[]
+  /** 表格的 aria-label —— DS 開發提醒記下的「哪一個」就是這個名字(BL-429 認領檔的兩面對照) */
+  label?: string
 }
 
 /** extraRows 的列 id(c_span 格讀它;用 context 傳,改它時欄定義不換身分,量的才是那個輸入本身) */
@@ -121,6 +128,9 @@ const PEOPLE: PersonData[] = [
   { name: 'Diana Huang', avatarUrl: demoPersonPhoto('Diana Huang', 48), description: 'Marketing', id: 'DH004', employeeNumber: 'EMP-1004' },
 ]
 const LONG = 'This product requires special packaging for international shipping. Please verify customs documentation before dispatch.'
+// longNoteRows 用的更長備註(BL-428 夾具):換行欄 220px 寬時約四到五行 —— 上限兩行時被截成兩行(撐不過三行的 c_threeline),
+// 上限放寬到四行就畫滿四行、比別列高(LONG 在這個寬度只有兩行,兩種上限都撐不過三行的格,量不到列高變)
+const LONG_NOTE_ROW = `${LONG} Fragile items must be double-boxed and labelled on every side; lithium batteries ship separately under the carrier's dangerous-goods rules.`
 const SHORT = 'Standard delivery.'
 const CATEGORY_OPTIONS = [
   { value: 'Electronics', label: 'Electronics' },
@@ -175,12 +185,14 @@ function makeRows(kind: 'single' | 'mixed' | 'multi', count: number, nested: boo
 type Col = DataTableColumnDef<FixtureRow>
 const W = 150
 
-function buildColumn(key: string, editable: boolean): Col {
+function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: number } = {}): Col {
   const e = editable
   switch (key) {
     // ── 註冊的欄型(cell-registry 12 型、14 種畫法;title 2026-11-29 加)──
     case 't_string': return { id: key, accessorKey: 'name', header: 'T string', meta: { type: 'string', editable: e, width: W } }
     case 't_wrap': return { id: key, accessorKey: 'note', header: 'T wrap', meta: { type: 'string', editable: e, wrap: true, width: 260 } }
+    // 換行欄有行數上限(BL-428 夾具;上限 = cfg.wrapMaxLines,不寫 2):長字最多畫兩行、短字一行
+    case 't_wrapclamp': return { id: key, accessorKey: 'note', header: 'T wrap clamp', meta: { type: 'string', editable: e, wrap: true, maxLines: opts.wrapMaxLines ?? 2, width: 220 } }
     // 同一份長字、同寬,只差沒標 wrap(BL-168 (2) 逐欄換行:跟內容長的表裡也單行截斷;data-table-invariants I56)
     case 't_nowrap': return { id: key, accessorKey: 'note', header: 'T no wrap', meta: { type: 'string', editable: e, width: 260 } }
     case 't_number': return { id: key, accessorKey: 'qty', header: 'T number', meta: { type: 'number', editable: e, width: 110 } }
@@ -223,6 +235,17 @@ function buildColumn(key: string, editable: boolean): Col {
         {/* @item-gap-exempt: 量測探針 = 產品不包 DataTableCellContent、自己手寫兩行字的格(I14 量格子保證第一行;scripts/data-table-invariants.mjs I57 註明不在範圍;BL-409) */}
         <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </span>
+    ) }
+    // 每一列都三行的自訂格(BL-428 夾具):名字 + email + 部門。同一欄每一列一樣高,列高由它決定 ——
+    // 換行欄上限兩行撐不過它 = 列高不因內容而變(產品可以明寫 verticalAlign="middle",DS 照做、實量不提醒)
+    case 'c_threeline': return { id: key, header: 'C three-line', meta: { width: 200 }, cell: ({ row }) => (
+      <DataTableCellContent>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{row.original.owner.name}</span>
+          <span className="mt-[var(--item-gap-label-desc-scanning)] truncate text-caption text-fg-secondary">{row.original.email}</span>
+          <span className="truncate text-caption text-fg-secondary">{row.original.owner.description}</span>
+        </span>
+      </DataTableCellContent>
     ) }
     case 'c_link': return { id: key, header: 'C link', meta: { width: W }, cell: ({ row }) => <a href={row.original.url} className="text-primary hover:text-primary-hover truncate">{row.original.id}</a> }
     case 'c_linkinput': return { id: key, header: 'C LinkInput', meta: { width: 170 }, cell: ({ row }) => <LinkInput mode="view" value={row.original.url} label={row.original.id} /> }
@@ -352,12 +375,16 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
     const w = cfg.colWidth
     const noSort = cfg.headerControls === false
     return (cfg.cols ?? []).map((k) => {
-      const built = buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true)
+      const built = buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true, { wrapMaxLines: cfg.wrapMaxLines })
       const col = noSort ? { ...built, enableSorting: false } : built
       return w == null ? col : { ...col, meta: { ...col.meta, width: w, minWidth: w, maxWidth: w } }
     })
-  }, [cfg.cols, cfg.editableCols, cfg.editable, cfg.colWidth, cfg.headerControls])
-  const [data, setData] = React.useState<FixtureRow[]>(() => makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true))
+  }, [cfg.cols, cfg.editableCols, cfg.editable, cfg.colWidth, cfg.headerControls, cfg.wrapMaxLines])
+  const [data, setData] = React.useState<FixtureRow[]>(() => {
+    const made = makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true)
+    const long = new Set(cfg.longNoteRows ?? [])
+    return long.size ? made.map((r) => (long.has(r.id) ? { ...r, note: LONG_NOTE_ROW } : r)) : made
+  })
   const [expanded, setExpanded] = React.useState<Record<string, boolean> | true>(true)
   const actions = cfg.actions ?? 0
   const rowActions = actions > 0 ? () => (
@@ -379,6 +406,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   return (
     <ExtraRowsContext.Provider value={extraSet}>
       <DataTable<FixtureRow>
+        aria-label={cfg.label}
         columns={columns}
         data={data}
         size={size}

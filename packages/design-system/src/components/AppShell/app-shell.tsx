@@ -28,6 +28,7 @@ import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-h
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
   PANEL_PLACEMENT_ORDER,
@@ -445,8 +446,8 @@ function useAppShellLayoutEngine(options: {
     registerWidth: (panel, registration, callbacks) => {
       const problem = validatePanelWidthRange(registration.widthRange)
       if (problem) {
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn(`[AppShell] ${panel} 內容類型「${registration.contentType}」的寬度設定不合法 —— ${problem}(「版面規則」§1)`)
+        if (dsDevChecksEnabled()) {
+          dsDevWarn('app-shell/panel-width-range-invalid', `[AppShell] ${panel} 內容類型「${registration.contentType}」的寬度設定不合法 —— ${problem}(「版面規則」§1)`)
         }
         return () => {}
       }
@@ -614,8 +615,8 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     ref
   ) => {
     React.useEffect(() => {
-      if (process.env.NODE_ENV !== 'production' && !(Number.isFinite(mainMinWidth) && mainMinWidth > 0)) {
-        console.warn(`[AppShell] mainMinWidth 必須是正數(「版面規則」§1),收到 ${String(mainMinWidth)}`)
+      if (dsDevChecksEnabled() && !(Number.isFinite(mainMinWidth) && mainMinWidth > 0)) {
+        dsDevWarn('app-shell/main-min-width-invalid', `[AppShell] mainMinWidth 必須是正數(「版面規則」§1),收到 ${String(mainMinWidth)}`)
       }
     }, [mainMinWidth])
     const [asideOpenInternal, setAsideOpenInternal] = React.useState(false)
