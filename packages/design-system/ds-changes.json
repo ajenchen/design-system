@@ -1444,7 +1444,8 @@
         {"paths":["scripts/lib/defense-health.mjs","governance/backlog/README.md"],"reason":"release:status 防線健康多兩個讀數(user 追問才查出的次數、下游回報每版新收 / 做完 / 仍未結);只在 DS repo 內部讀，不出貨給產品，元件畫面與 API 不變。","reviewPage":{"skip":"imperceptible"},"backlog":["BL-341","BL-350"]},
         {"paths":["packages/design-system/src/components/Sidebar/sidebar.anatomy.stories.tsx","packages/design-system/src/components/Sidebar/sidebar.principles.stories.tsx","packages/design-system/src/components/Sidebar/sidebar.stories.tsx","packages/design-system/src/components/Calendar/calendar-toolbar.tsx"],"reason":"header-canonical.spec.md 中段插入「可裝任意內容的容器」一節後,註解裡引用它的行號跟著改(57-72 → 81-96、100 → 124;owner-claims C6 抓到);只改註解,畫面與 API 不變。","reviewPage":{"skip":"text-only"}},
         {"backlog":["BL-318"],"reason":"只改 DS 自己的寫入當下 hook 判法(出貨給消費端的 fork 副本也改了,由 governance:generate 重生、判法逐字相同)、r3 的 CI 那一份、重播基準與 overlay-surface.spec.md 兩句的對象說明;元件畫面、API 與行為不變。"},
-        {"backlog":["BL-420","BL-421"],"reason":"只改 DS 自己的治理工具:release:status「防線健康」加檢查重疊候選(scripts/lib/defense-overlap.mjs)、knowledge-prune 加檢查版、目標缺口表加組成欄與原話覆蓋檢查(scripts/backlog.mjs);元件畫面、API 與行為不變，消費端不受影響。"}
+        {"backlog":["BL-420","BL-421"],"reason":"只改 DS 自己的治理工具:release:status「防線健康」加檢查重疊候選(scripts/lib/defense-overlap.mjs)、knowledge-prune 加檢查版、目標缺口表加組成欄與原話覆蓋檢查(scripts/backlog.mjs);元件畫面、API 與行為不變，消費端不受影響。"},
+        {"backlog":["BL-164","BL-343","BL-440"],"reason":"只改 DS 自己的檢查與驗證:motion-ssot 閘的 M7 擴掃 transition-all、行內 style 與 CSS 的 transition 寫法,進度條填色與開關的圓登記為例外(畫面不變);下游型別檢查(範本與 workspace 的 tsc -b)實跑確認有檢查到產品程式碼,不改指令。元件畫面、API 與行為不變,消費端不受影響。 release:status 防線健康加「檢查總量跟上一個發布點比」的讀數(BL-440),只影響 DS 自己的發版檢查。"}
       ]
     }
   }

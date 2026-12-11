@@ -4605,7 +4605,7 @@
       "id": "BL-164",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "84eb821f7",
       "title": "ProgressBar 的 transition-all duration-300 不在 motion-ssot M7(在畫面上變化同一條曲線)的掃描範圍,M7 只掃 transition-[…] 與 [transition:…] 兩種寫法",
       "rootCause": "motion-ssot-m7-scan-shape-gap",
@@ -4613,8 +4613,11 @@
       "suggestion": "協調者 2026-12-11 判定(不問 user):乙 —— 畫面不變;scripts/motion-ssot-invariant.mjs M7 擴掃 transition-all / transition-[width] 這類寫法補上盲點,ProgressBar 填色寬度明列為例外並指向 tokens/motion/motion.spec.md「不在此段」那一句(:236)。甲(進度條改兩頭緩曲線)是把 user 12-01 Q1 甲的清單外推到清單外的元件(M8 子規則:跨類別外推是新主張),沒有 user 要求、也沒有回報,依 feedback_propose_discipline Sub-rule 9 不開新戰場",
       "evidence": [
         "2026-12-01 U1 規格核對非必修:progress-bar.tsx:103 transition-all duration-300;motion.spec.md:245、motion-ssot-invariant:423 說法比實際掃描範圍寬",
-        "2026-12-11 協調者核對 triage-ro-A 列的「要 user 選」:motion.spec.md:231 user 12-01 Q1 甲的清單(側欄、手風琴、樹、AI 思考塊、表格展開列、側欄群組箭頭)沒有進度條,:236 已寫「進度條填色寬度這一題沒有判,維持現狀」;選乙畫面不變、只補閘的盲點 = 純工程,不屬 AGENTS.md#canonical-decision-authority 的產品真取捨 → 不問 user。user 2026-12-11 原話(逐字):「你看有什麼「真的確定」要我決策的趕快列出來弄成成品讓我決策，如果都沒有就算了」"
-      ]
+        "2026-12-11 協調者核對 triage-ro-A 列的「要 user 選」:motion.spec.md:231 user 12-01 Q1 甲的清單(側欄、手風琴、樹、AI 思考塊、表格展開列、側欄群組箭頭)沒有進度條,:236 已寫「進度條填色寬度這一題沒有判,維持現狀」;選乙畫面不變、只補閘的盲點 = 純工程,不屬 AGENTS.md#canonical-decision-authority 的產品真取捨 → 不問 user。user 2026-12-11 原話(逐字):「你看有什麼「真的確定」要我決策的趕快列出來弄成成品讓我決策，如果都沒有就算了」",
+        "0.1.0-beta.162 miscgov 包(wip/miscgov 4ca4428a)照乙做,畫面不變:scripts/motion-ssot-invariant.mjs M7 改成掃 transition-all(all 算尺寸)、transition-[…]、[transition:…]、[transition-property:…]、行內 style 的 transition / transitionProperty(寫不進 motion-safe,一律紅,除非登記例外)、設計系統 CSS 的 transition / transition-property(motion-safe = 在 @media (prefers-reduced-motion: no-preference) 裡,曲線看同一個規則區塊);例外表每列帶 motion.spec.md 的逐字依據、只蓋一處 —— 第二處、沒命中、依據句不在規格都紅。三個例外:AgentPanel 入口鈕(既有)、ProgressBar 填色寬度(motion.spec.md:236「這一題沒有判,維持現狀」)、Switch 的圓(同一行新加 AI 推導句:寬高是尺寸檔位的固定值、切換只有位移)。motion.spec.md:238「機械強制」改成實際掃的寫法,evidence[0] 說的「說法比實際掃描範圍寬」一起修掉;@implements 重新蓋 sha(判定同 commit 改)",
+        "兩面對照(miscgov 包):scratchpad 副本把 Tag 加 transition-all、改掉進度條依據句、Switch 改成 transition-transform → 新閘 exit 1,指名 tag.tsx:2、進度條依據句不在規格、Switch 例外沒命中;舊閘(500125a9 那一份)同一棵樹 exit 0、只看到 5 處尺寸 transition(盲點重現)。現行樹:node scripts/motion-ssot-invariant.mjs exit 0(7 處尺寸 transition、3 個例外)、--selftest exit 0(10 個新注入形狀各自紅)、node scripts/test-motion-ssot-invariant.mjs exit 0"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-165",
@@ -9788,7 +9791,7 @@
       "id": "BL-343",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "consumer-typecheck-coverage-unverified",
       "valueGate": "recordOnly",
       "title": "下游的型別檢查是 tsc -b,有沒有真的檢查到產品程式碼沒驗證過:設計系統本身的 tsc -b 在 composite 設定下檢查 0 個設計系統原始碼檔(AGENTS.md 失敗記憶索引),下游可能有同樣的陷阱",
@@ -9798,9 +9801,12 @@
         "template/ds-product-template/governance/lock.json requiredScripts:typecheck = tsc -b",
         "0.1.0-beta.162 gov 包:實跑被擋 —— 在 $TMPDIR 放範本副本、apps/demo/src 放一個型別錯的檔、跑 tsc -b(含 --listFilesOnly)的兩面對照那一步被 permission 判定擋下(「Permission to use Bash … has been denied」),照 M36(b'') 停在該步、沒有換指令繞過;唯讀讀到的只有 template/ds-product-template/tsconfig.json 非 composite、include apps/*/src 與 scripts、noEmit,範本裡沒有 apps/ 目錄(要 create-app 之後才有檔可查)—— 這是讀設定推論,不是實跑證據,仍要下一位實作者實跑兩面對照",
         "found-by/user-followup",
-        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判。(a) 範本列檔實測沒跑(本工作樹沒有範本 repo,量不到);(b) user 2026-12-07 那句是問句「下游檢查可以先不用補，要檢查由下游自己決定要檢查什麼就好了？」,協調者據同方向把 BL-342 判 dropped(工程決策),涵蓋本項:下游自己決定 —— 與 BL-342 的不一致已不存在。"
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判。(a) 範本列檔實測沒跑(本工作樹沒有範本 repo,量不到);(b) user 2026-12-07 那句是問句「下游檢查可以先不用補，要檢查由下游自己決定要檢查什麼就好了？」,協調者據同方向把 BL-342 判 dropped(工程決策),涵蓋本項:下游自己決定 —— 與 BL-342 的不一致已不存在。",
+        "0.1.0-beta.162 miscgov 包實跑(scratchpad,唯讀):tsc 5.9.3 的 --listFilesOnly 不能配 --build(error TS5094),所以用同一份根 tsconfig 跑 tsc -p tsconfig.json --listFilesOnly(根 tsconfig 不是 composite、沒有 references,tsc -b 建的就是這一個專案)。範本:node scripts/build-published-template-mirror.mjs --out=<scratchpad> 產出發布版範本(含 apps/template),列出 apps/template/src 5 個檔(App.tsx、App.stories.tsx、CompositionFidelityReplica.stories.tsx、DsImportSmoke.stories.tsx、main.tsx);tsc -b --listFiles --force 也列同 5 個、exit 0。workspace:git clone --depth 1 ajenchen/workspace(54712ab)唯讀進 scratchpad,apps/*/src 下 git 追蹤的 .ts/.tsx 313 個全部在清單裡(漏 0;清單另多 3 個 message-center 的 marks.json),13 個 app 中 12 個有檔被列、repo-health 沒有 src",
+        "有沒有真的檢查到:workspace 跑 tsc -b(借本 repo 的 node_modules,依賴不齊)exit 1、139 個錯,錯都落在 11 個 app 的原始碼(例 apps/agent/src/Agent.tsx(45,52) TS2307)—— 證明 tsc -b 讀的是產品程式碼;這些錯是借來的依賴造成的(缺 workspace 自己的套件、React 型別版本不同),不是 workspace 的問題。兩邊都不是設計系統 repo 的那種陷阱(根 tsconfig 只有 references、files: [] → 0 檔),不需要改指令。故意放型別錯的那一步(apps/demo/src 放一個錯的檔跑 tsc -b 再刪)被 permission 判定擋下,照 M36(b'') 停在該步、沒有換寫法;上面 workspace 的實際錯誤落在產品檔,已能證明有檢查到"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-344",
@@ -15281,19 +15287,22 @@
       "id": "BL-439",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "valueGate": "③",
       "rootCause": "gate-overlap-candidate-verify-authority-vs-focused-governance",
       "goalLink": {
         "block": "sustainable",
         "component": "sus-checks"
       },
-      "title": "檢查重疊候選 2 對(最近 50 次 PR CI,突變確認都量不到):① Verify authority candidate › Execute protected-base governance policy against candidate data 新抓到時,Verify static › Focused governance and release SSOT checks 也新抓到;② Verify static › Verify the shipped Storybook manifest 新抓到時,Verify browser › Axe WCAG 2A + AA regression gate 也新抓到",
+      "title": "檢查重疊候選 2 對已照 knowledge-prune D1 檢查版判完,兩對都留著(理由在 evidence);只剩關項 —— 兩次一起紅還在最近 50 次 PR CI 裡,現在關項兩個發現鍵就沒人點名、release:auto 合併前停,等它們移出窗口再關",
       "suggestion": "兩對都照 knowledge-prune D1 檢查版判,判完在本項寫每一對留著或合併 / 退場的理由再關項;視窗內的一起紅移出最近 50 次 PR CI 後,對應的發現會自然消失。① 突變確認量不到的理由(工具印的):「這一步沒有跑任何 scripts/*.mjs」—— A 跑的是 protected base 那一份 node trusted/…,stepMutantSource 只認 node scripts/…。A 用 base 那一份稽核候選、B 用候選自己那一份,PR 改弱稽核程式本身時只有 A 看得到(AI 判讀,goalgap 包讀 ci.yml),傾向留著。② 突變確認量不到的理由(工具印的):A 跑的 a11y-corpus-invariant / gen-build-info / gen-ds-story-manifest / gen-llms-txt / storybook-third-party-notices-invariant 都沒有匯出 MUTANTS。A 驗出貨的 Storybook 清單,B 驗全 story 的 axe,一起紅的兩次可能是同一個上游(Storybook 建置)壞了,不是兩道在驗同一件事 —— 先查那兩次 run 的紅是不是建置失敗(AI 推測,未查),是的話傾向留著。",
       "evidence": [
         "defense-health/overlap/Verify authority candidate without credentials › Execute protected-base governance policy against candidate data",
         "defense-health/overlap/Verify static(tsc + tests + build) › Verify the shipped Storybook manifest",
-        "0.1.0-beta.162 goalgap 包(BL-420 (6))真實歷史實跑:① a=2 b=0 c=1 看不到=0,突變確認量不到;判定經過見 BL-420 evidence。2026-12-11 在 wip/goalgap 重跑同一條讀法(node scripts/lib/defense-overlap.mjs --json,可用 32、排除 10、排程 6 支都讀到):① 看不到 0 → 1,其餘同;多一對 ② a=2 b=0 c=3 看不到=0(規格核對 goalgap-review.md 第 4 段第 3 點先看到)。兩對的鍵都由本項點名,release:auto 合併前不會停在它們。價值閘 ③:BL-420 是 user 2026-12-11 要的偵測(「這版要做吧？」),候選交 knowledge-prune 判是它的一部分"
+        "0.1.0-beta.162 goalgap 包(BL-420 (6))真實歷史實跑:① a=2 b=0 c=1 看不到=0,突變確認量不到;判定經過見 BL-420 evidence。2026-12-11 在 wip/goalgap 重跑同一條讀法(node scripts/lib/defense-overlap.mjs --json,可用 32、排除 10、排程 6 支都讀到):① 看不到 0 → 1,其餘同;多一對 ② a=2 b=0 c=3 看不到=0(規格核對 goalgap-review.md 第 4 段第 3 點先看到)。兩對的鍵都由本項點名,release:auto 合併前不會停在它們。價值閘 ③:BL-420 是 user 2026-12-11 要的偵測(「這版要做吧？」),候選交 knowledge-prune 判是它的一部分",
+        "0.1.0-beta.162 miscgov 包重跑 node scripts/lib/defense-overlap.mjs --json(2026-12-12,唯讀):兩對仍是候選,突變確認都量不到(① 這一步沒有跑任何 scripts/*.mjs;② 五支腳本都沒有匯出 MUTANTS)—— 照 D1「沒有突變組 = 量不到,不判重疊」,改讀那幾次 run 的失敗原因逐對判",
+        "① 判留著:A(.github/workflows/ci.yml:4559「Execute protected-base governance policy against candidate data」)跑的是 protected main 那一份 trusted/scripts/audit-workflow-security.mjs 與 governance-anchor-version-projection.mjs,稽核候選的資料;B(ci.yml:740「Focused governance and release SSOT checks」)跑候選自己那一份(含 npm run audit:workflow-security)。ci.yml:747-749 寫明這是刻意的兩份(main 那份在 verify-authority-candidate、標「提示性」,候選自己那份在必過的 B);【AI 推導】PR 改弱稽核程式本身時只有 A 看得到,而 A 是提示性的(規格核對 miscgov-review.md N2)。一起紅的兩次(run 48736256031 a1e4f9fa、48532880287 311c70e8)B 的失敗是 governance snapshot / control-plane check 漂移;只 B 紅一次(48010296584)、B 被跳過一次(48791892221)。合併進 B 或退場都會失去「用 base 那一份程式驗候選」這個性質 → 留著",
+        "② 判留著,而且不是同一個上游壞掉:兩次一起紅(run 48791892221 62e47c1c、48123080810 eefd50dc)A 的 Storybook 建置都成功(日誌「Storybook build completed successfully」),A 紅在「加了 story 沒重生」—— 一次是 ds-story-manifest.json 漂移(totalStories 1187 → 1190),一次是 a11y 基線 story 清單 1246 ≠ 建置 1247(mask-hole-paint-probe);B 同兩次紅在同一件事的前提(清單不同就拒絕判定,ci.yml:128-129 寫明這是 B 的前提、清單規則只由 A 守)再加上真的新 axe 違規(48791892221 standalone-link color-contrast 0 → 1;48123080810 也列出新的對比違規)。A 還守 llms.txt、第三方授權聲明、manifest,B 不看;B 抓 axe 違規,A 不看 —— 只在「加 story 沒重生」這一點同時紅,是設計上的前提關係,不是兩道在驗同一件事 → 兩道都留著,不改 ci.yml"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -15301,19 +15310,23 @@
       "id": "BL-440",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "check-total-count-no-reading",
       "goalLink": {
         "block": "sustainable",
         "component": "sus-checks"
       },
-      "title": "檢查的總量沒有讀數:CI job 數、腳本閘數只有目標缺口表裡的一次性數字,變多時沒有任何東西會響(檢查只增不減)",
+      "title": "檢查的總量讀數已落地(release:status 防線健康跟上一個發布點比,變多就點名);只剩 goal-coverage.json:刪 G-24、sus-checks 的 means 加這個手段、defense-health.mjs 位移的行號引用跟著改(改法逐字在 reports/miscgov-goal-coverage.diff),套上後關項",
       "suggestion": "在 release:status 防線健康加總量讀數:數法照 goal-coverage.json sustainable / sus-checks 的 measure 兩條指令(scripts 下 .mjs 支數、ci.yml 頂層 job 數),每次讀回跟上一個發布點比。變多時要怎麼點名(門檻、鍵的寫法)由實作者照 knowledge-prune 的預算慣例訂,出處寫進程式(@value-source)。做完把 G-24 刪掉,在 sus-checks 的 means 加這個手段。",
       "evidence": [
-        "0.1.0-beta.162 goalgap 包(規格核對 goalgap-review.md 第 4 段第 2 點):G-24 原本有兩半 —— 「兩道檢查驗同一件事」那一半由 BL-420 做完(手段 scripts/lib/defense-overlap.mjs:195);「總量」那一半沒有任何讀數,sus-checks 的 measure 只是一次性數字(264c0718:scripts 下 .mjs 866 支、ci.yml 頂層 job 45 個)。核對報告指出:關 BL-420 時若直接刪 G-24,檢查的總量就沒有缺口,重核點名的最大掉落 S1 會再掉一次。所以 G-24 改指本項、只留總量那一半。價值閘 ③:目標原話「可以自動永續發展」與規劃 governance/planning/2026-12-08-goal-coverage-plan.md:39「看的是檢查、規則、例外名單的總量會不會只增不減」;BL-421 是 user 要的目標追蹤不漏"
+        "0.1.0-beta.162 goalgap 包(規格核對 goalgap-review.md 第 4 段第 2 點):G-24 原本有兩半 —— 「兩道檢查驗同一件事」那一半由 BL-420 做完(手段 scripts/lib/defense-overlap.mjs:195);「總量」那一半沒有任何讀數,sus-checks 的 measure 只是一次性數字(264c0718:scripts 下 .mjs 866 支、ci.yml 頂層 job 45 個)。核對報告指出:關 BL-420 時若直接刪 G-24,檢查的總量就沒有缺口,重核點名的最大掉落 S1 會再掉一次。所以 G-24 改指本項、只留總量那一半。價值閘 ③:目標原話「可以自動永續發展」與規劃 governance/planning/2026-12-08-goal-coverage-plan.md:39「看的是檢查、規則、例外名單的總量會不會只增不減」;BL-421 是 user 要的目標追蹤不漏",
+        "0.1.0-beta.162 miscgov 包(wip/miscgov 43fe3adc、f6292250):scripts/lib/defense-health.mjs 加 readCheckTotal / checkTotalGrowth / checkTotalFindings / formatCheckTotalLines。數法照 sus-checks 的兩條 measure(scripts 下 .mjs 支數含子資料夾、ci.yml 頂層 job 數),兩邊都讀 git 物件:現在 = HEAD,上一個發布點 = 版號最大的 v* tag;不讀工作樹。門檻 CHECK_TOTAL_GROWTH_MIN = 1,@value-source 指 knowledge-prune/SKILL.md:26「多 1 個就列」(「When to run」第 26 行接一句,與 session_start Check 7 的 hook 數「比上次多就響」同一種;不另起一行,免得後面行號位移讓 defense-overlap.mjs:48、hook-fire-observability.mjs:35 的出處行號錯)。鍵 defense-health/check-total/<scripts-mjs|ci-jobs>/<現在的數>(帶讀數,同 list-growth);讀不到 = defense-health/unmeasured/check-total[/<對象>],要點名、不當成沒變多。接線三行:defenseFindings、formatDefenseHealthLines、readDefenseHealth",
+        "實測(本分支):v0.1.0-beta.161 → HEAD,.mjs 834 → 866、job 42 → 45,與 sus-checks 兩條 measure 指令手跑的數一致(866 / 834、45 / 42)。兩面對照:拿掉 defenseFindings 那一行接線 → test-defense-health 2 個測試紅;把「量不到」改成當成沒變多 → BL-440 測試紅;把 SKILL 那一句改成「多 2 個就列」→ gate-reachability-invariant exit 1 指名 CHECK_TOTAL_GROWTH_MIN;還原後 test-defense-health 45/45、gate-reachability exit 0、test-defense-overlap exit 0;governance:generate 重生 knowledge-prune 的 provider 檢視",
+        "協調者合回 miscgov(bc7d8cc0)後套上 reports/miscgov-goal-coverage.diff(git apply --check 0):刪 G-24、sus-checks means 加 defense-health.mjs 的總量讀數、位移行號跟著改;規格核對 miscgov-review.md 判 BL-440 程式做到、套修補檔後能結。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-441",
@@ -15329,6 +15342,26 @@
       "suggestion": "照選單的做法(item-anatomy.tsx RowAvatarScope / useRowAvatarScope;menu-item.tsx:237、:244):CheckboxGroup、RadioGroup 包 RowAvatarScope,SelectionItem 用 useRowAvatarScope 決定大小頭像,大頭像卻沒有說明的列照 MenuItem 設 --item-row-min-h 讓列跟頭像一樣高、名字對頭像中間。item-anatomy.spec.md:719 那句補上勾選列群組。量測擴既有 scripts/row-suffix-first-line-invariant.mjs 的前綴段(或同族既有閘),新增 test-only 範例(勾選挑人:有的列沒有說明),兩面對照:拿掉群組登記處 → 沒有說明的列紅在頭像大小不一 / 文字起點錯開;修後綠。既有範例畫面要不變(量給證據)。",
       "evidence": [
         "0.1.0-beta.162 BL-388 寫回時查出:規格核對 notes/b162/reports/review-listrows.md 第七節非必修 1 寫「勾選列群組沒有「一種頭像」機制,有說明的列 40、沒說明的 24 會混 … 已在 BL-NEW-3 追蹤,勾選列群組併進同一項」,但 BL-NEW-3(= BL-390)的題目、建議、證據都只做了以零件自組的清單,勾選列群組沒進任何一項 —— 追蹤掉了。selection-item.tsx 有說明 → block 大頭像、沒說明 → 小頭像,CheckboxGroup / RadioGroup 都沒有 RowAvatarScope(grep 0 筆)。價值閘 ③ user 要求:BL-388 原話「建議不要混著用吧？？」「文字左邊起點對不起來不就會變得亂七八糟？」(quoteCoverage 第 36、37 列)。DS 現有範例沒有這種群組,畫面上目前看不到。"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-442",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "check-total-grew-since-release",
+      "goalLink": {
+        "block": "sustainable",
+        "component": "sus-checks"
+      },
+      "title": "檢查的總量比上一個發布點多(防線健康第一次讀數):scripts 下 .mjs 與 ci.yml 頂層 job 都變多,新加的檢查有沒有既有的可併或該退場還沒判",
+      "suggestion": "照 knowledge-prune SKILL.md:26 與 D1「檢查版」:列出 v0.1.0-beta.161 之後新增的 .mjs 與 ci.yml job(git diff --name-status v0.1.0-beta.161 HEAD -- scripts .github/workflows/ci.yml),逐支判併入既有的、退場或留著(寫理由);判退場照 rule-placement.md 的退場程序。evidence 的兩個鍵帶讀數,每次讀數變了要換成 release:status 印的新鍵",
+      "evidence": [
+        "defense-health/check-total/scripts-mjs/866",
+        "defense-health/check-total/ci-jobs/45",
+        "0.1.0-beta.162 miscgov 包(BL-440)本分支讀數:v0.1.0-beta.161 → HEAD,.mjs 834 → 866、ci.yml 頂層 job 42 → 45。合回其他包後數字會變,協調者以合回後 release:status 印的鍵換掉上面兩條。價值閘 ③:BL-440 的目標原話「可以自動永續發展」與規劃 governance/planning/2026-12-08-goal-coverage-plan.md:39"
       ],
       "verifiedAt": "84eb821f7"
     }

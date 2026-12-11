@@ -76,7 +76,7 @@
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:41",
           "means": [
             { "what": "每道檢查記帳,誤擋過半或連兩版沒抓到真問題就點名", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179" },
-            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:602" },
+            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:603" },
             { "what": "兩道檢查在驗同一件事 → 重疊候選(BL-420)", "ref": "scripts/lib/defense-health.mjs:481" }
           ],
           "gaps": ["G-05"]
@@ -123,7 +123,7 @@
           "plain": "快超時提早列出",
           "quote": "自動檢查快超時會提早列出",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:27",
-          "means": [{"what": "CI job 逼近 timeout → 發現,沒人點名合併前停", "ref": "scripts/lib/defense-health.mjs:542"}]
+          "means": [{"what": "CI job 逼近 timeout → 發現,沒人點名合併前停", "ref": "scripts/lib/defense-health.mjs:543"}]
         },
         {
           "id": "speed-scope",
@@ -156,7 +156,7 @@
           "plain": "下游回報有趨勢讀數",
           "quote": "下游產品回報的問題沒有趨勢讀數",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:31",
-          "means": [{"what": "下游回報每版新收 / 做完 / 仍未結 + 同一處第二次回來", "ref": "scripts/lib/defense-health.mjs:1289"}]
+          "means": [{"what": "下游回報每版新收 / 做完 / 仍未結 + 同一處第二次回來", "ref": "scripts/lib/defense-health.mjs:1292"}]
         },
         {
           "id": "quality-first",
@@ -179,11 +179,11 @@
           "quote": "看的是檢查、規則、例外名單的總量會不會只增不減",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:39",
           "means": [
-            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:602" },
+            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:603" },
             { "what": "兩道檢查在驗同一件事 → 重疊候選,交 knowledge-prune 判合併或退場(BL-420)", "ref": "scripts/lib/defense-overlap.mjs:195" },
-            { "what": "hook 支數上限、比上次清理多就提醒", "ref": "packages/design-system/ds-canonical/hooks/session_start_governance_check.sh:130" }
+            { "what": "hook 支數上限、比上次清理多就提醒", "ref": "packages/design-system/ds-canonical/hooks/session_start_governance_check.sh:130" },
+            { "what": "檢查的總量(scripts 下 .mjs 支數、ci.yml 頂層 job 數)比上一個發布點多 → 發現,交 knowledge-prune 判可併或退場;沒人點名合併前停(BL-440)", "ref": "scripts/lib/defense-health.mjs:537" }
           ],
-          "gaps": ["G-24"],
           "measure": [
             { "what": "scripts 下的 .mjs 支數(含子資料夾)", "cmd": "git ls-tree -r --name-only HEAD scripts | grep -c '\\.mjs$'", "value": 866, "at": "264c0718" },
             {
@@ -256,7 +256,7 @@
           "plain": "追問才查出的次數",
           "quote": "「你追問才查出」的次數沒有人數",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:29",
-          "means": [{"what": "user 追問才查出的項分版計數", "ref": "scripts/lib/defense-health.mjs:1329"}]
+          "means": [{"what": "user 追問才查出的項分版計數", "ref": "scripts/lib/defense-health.mjs:1332"}]
         },
         {
           "id": "self-model",
@@ -353,7 +353,6 @@
     { "id": "G-21", "block": "worth-it", "plain": "寫入當下會擋的 hook 擋了幾次、誤擋幾次沒有帳(結束前檢查有,寫入前沒有)", "backlog": ["BL-274"], "since": "0.1.0-beta.162" },
     { "id": "G-22", "block": "speed", "plain": "「快」只量單次長度,沒量次數(合回退回重合幾次、CI 到綠幾輪)", "backlog": ["BL-313"], "since": "0.1.0-beta.162" },
     { "id": "G-23", "block": "quality", "plain": "靠 AI 稽核的那幾類錯,稽核有沒有真的跑沒有讀數(161 四個技能沒有執行證據)", "backlog": ["BL-327"], "since": "0.1.0-beta.162" },
-    { "id": "G-24", "block": "sustainable", "plain": "檢查的總量(CI job 數、腳本閘數)沒有讀數,變多時沒有任何東西會響,檢查只增不減(兩道檢查驗同一件事的那一半由 BL-420 的重疊候選接上)", "backlog": ["BL-440"], "since": "0.1.0-beta.162" },
     { "id": "G-25", "block": "sustainable", "plain": "規則段數的總量沒有讀數(規劃時 2,778、現在 2,792,變多了沒有東西會響)", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-26", "block": "sustainable", "plain": "凍結名單「變長」的比對只讀兩個檔,其餘名單靠各自的閘,擋不擋同一個 PR 改名單沒逐份查", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-27", "block": "no-miss", "plain": "逐句表合回後沒人回頭翻(過期的翻完了,沒有東西防它再發生)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
