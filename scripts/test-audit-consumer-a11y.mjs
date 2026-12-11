@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url'
 import {
   A11Y_DEBT_BASELINE_PATH,
   DS_DEV_WARNING_CLAIMS_PATH,
+  amendA11yDebtBaseline,
   emptyA11yDebtBaseline,
   evaluateConsumerA11yDebt,
   evaluateDsDevWarnings,
@@ -272,8 +273,41 @@ export async function runDebtDecisionTable() {
   handAdded.entries.push({ app: 'mnp', ruleId: 'scrollable-region-focusable', nodes: 1, registration: 2 })
   assert.throws(() => parseA11yDebtBaseline(handAdded), /does not name a registration/)
 
+  // --amend(BL-434):只換那一筆的說明、重算摘要;其餘(登記人 / 時間 / 版本 / 條目)逐欄不動;手改說明仍紅;不存在的登記、空 / 超過上限的說明 → 丟(不寫檔)
+  {
+    const twoRegistrations = proposeA11yDebtBaseline({
+      mode: 'record', fingerprints: new Map([['chat|color-contrast', 24], ['mnp|scrollable-region-focusable', 2]]), baseline: parseA11yDebtBaseline(recorded),
+      by: 'mnp owner', reason: 'MNP 表格捲動區既有欠債', recordedAt: '2026-12-01T02:00:00.000Z', release: '0.1.0-beta.157',
+    })
+    const amended = amendA11yDebtBaseline({ document: twoRegistrations, id: 1, reason: 'Chat 凍結中;--fg-muted 是 color.spec.md 已定案的值' })
+    assert.equal(amended.changed, true)
+    parseA11yDebtBaseline(amended.document)
+    assert.equal(amended.document.registrations[0].reason, 'Chat 凍結中;--fg-muted 是 color.spec.md 已定案的值')
+    assert.deepEqual({ ...amended.document.registrations[0], reason: null }, { ...twoRegistrations.registrations[0], reason: null }, 'by / recordedAt / release stay')
+    assert.deepEqual(amended.document.registrations[1], twoRegistrations.registrations[1], 'other registrations stay')
+    assert.deepEqual(amended.document.entries, twoRegistrations.entries, 'entries stay')
+    assert.notEqual(amended.document.entriesSha256, twoRegistrations.entriesSha256, 'the digest is recomputed')
+    assert.equal(JSON.stringify(amended.document).includes(recordArgs.reason), false, 'the old reason is not kept anywhere in the file')
+    assert.equal(amendA11yDebtBaseline({ document: amended.document, id: 1, reason: amended.document.registrations[0].reason }).changed, false, 'same reason → unchanged')
+    // 對照組:沒有 --amend 時唯一的改法是手改 → 摘要對不上 → 紅
+    const handAmended = structuredClone(twoRegistrations)
+    handAmended.registrations[0].reason = 'Chat 凍結中;--fg-muted 是 color.spec.md 已定案的值'
+    assert.throws(() => parseA11yDebtBaseline(handAmended), /entriesSha256 does not match/)
+    assert.throws(() => amendA11yDebtBaseline({ document: handAmended, id: 1, reason: 'x' }), /entriesSha256 does not match/, 'a hand-edited list cannot be amended')
+    assert.throws(() => amendA11yDebtBaseline({ document: twoRegistrations, id: 3, reason: 'x' }), /registration 3 does not exist\(registrations: #1, #2\)/)
+    assert.throws(() => amendA11yDebtBaseline({ document: twoRegistrations, id: 1, reason: '   ' }), /registrations\[0\]\.reason must state why/)
+    assert.throws(() => amendA11yDebtBaseline({ document: twoRegistrations, id: 1, reason: 'x'.repeat(2001) }), /registrations\[0\]\.reason must state why[^\n]*1–2000 characters/)
+  }
+
   // CLI 文法
-  assert.deepEqual(parseConsumerA11yArgs([]), { repo: null, mode: 'gate', by: null, reason: null })
+  assert.deepEqual(parseConsumerA11yArgs([]), { repo: null, mode: 'gate', by: null, reason: null, registration: null })
+  assert.deepEqual(parseConsumerA11yArgs(['--amend', '2', '--reason', 'new']), { repo: null, mode: 'amend', by: null, reason: 'new', registration: 2 })
+  assert.throws(() => parseConsumerA11yArgs(['--amend', '2']), /--amend <id> needs --reason/)
+  assert.throws(() => parseConsumerA11yArgs(['--amend', '2', '--reason', 'x', '--by', 'y']), /takes no --by/)
+  assert.throws(() => parseConsumerA11yArgs(['--amend', 'two', '--reason', 'x']), /registration id/)
+  assert.throws(() => parseConsumerA11yArgs(['--amend', '2', '--reason', '']), /--reason needs a value/)
+  assert.throws(() => parseConsumerA11yArgs(['--amend', '2', '--reason', 'x'.repeat(2001)]), /at most 2000 characters/)
+  assert.throws(() => parseConsumerA11yArgs(['--prune', '--amend', '2', '--reason', 'x']), /mutually exclusive/)
   assert.equal(parseConsumerA11yArgs(['--prune']).mode, 'prune')
   assert.throws(() => parseConsumerA11yArgs(['--record']), /needs --by <who> and --reason <why>/)
   assert.throws(() => parseConsumerA11yArgs(['--record', '--by', 'x']), /needs --by <who> and --reason <why>/)
@@ -344,6 +378,24 @@ export async function runDebtDecisionTable() {
     writeFileSync(debtFile, good)
     assert.equal((await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] })).status, 0, 'restored list → green')
 
+    // --amend 走真的 CLI(不 build、不開瀏覽器):改說明 → 寫檔、同樣的量測照舊綠;登記不存在 → 紅並指名、檔案不動
+    {
+      const cli = (...args) => spawnSync(process.execPath, ['--', fileURLToPath(new URL('./audit-consumer-a11y.mjs', import.meta.url)), '--repo', root, ...args], { encoding: 'utf8' })
+      const amendedCli = cli('--amend', '1', '--reason', 'Chat 凍結中(說明更正)')
+      assert.equal(amendedCli.status, 0, `${amendedCli.stdout}${amendedCli.stderr}`)
+      assert.match(amendedCli.stdout, /--amend changed the reason of registration #1[^\n]*entriesSha256 recomputed/)
+      const afterAmend = JSON.parse(readFileSync(debtFile, 'utf8'))
+      assert.equal(afterAmend.registrations[0].reason, 'Chat 凍結中(說明更正)')
+      assert.deepEqual(afterAmend.entries, JSON.parse(good).entries)
+      assert.equal((await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] })).status, 0, 'amended list → the same measurement stays green')
+      const amendedBytes = readFileSync(debtFile, 'utf8')
+      const unknown = cli('--amend', '7', '--reason', 'x')
+      assert.equal(unknown.status, 1, unknown.stderr)
+      assert.match(unknown.stderr, /--amend refused, nothing was written:[^\n]*registration 7 does not exist/)
+      assert.equal(readFileSync(debtFile, 'utf8'), amendedBytes, 'a refused --amend writes nothing')
+      writeFileSync(debtFile, good)
+    }
+
     // 掃描不完整 = 儀器失效:清單蓋不掉、不讀成綠;--record / --prune 拒寫
     const partial = { chat: [violation('color-contrast', 18)], mnp: new Error('fixture: page never rendered') }
     const incomplete = await runDebtProbe(appsDir, partial)
@@ -365,7 +417,7 @@ export async function runDebtDecisionTable() {
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
-  console.log('✅ consumer a11y debt list:判定表 7 格(含量不到的 app 不算變少)+ record 只變長 / prune 只變短 + 沒理由 / 手改 / 指向不存在的登記 → 紅 + 對照組(新增 / 增量 → 紅、減少 → 綠並提示 --prune、掃描不完整 → INSTRUMENT-FAIL 且拒寫、登記過的 app 量不到不提示 --prune)')
+  console.log('✅ consumer a11y debt list:判定表 7 格(含量不到的 app 不算變少)+ record 只變長 / prune 只變短 + --amend 只換說明並重算摘要(手改說明仍紅、不存在的登記 / 空或超長說明拒寫)+ 沒理由 / 手改 / 指向不存在的登記 → 紅 + 對照組(新增 / 增量 → 紅、減少 → 綠並提示 --prune、掃描不完整 → INSTRUMENT-FAIL 且拒寫、登記過的 app 量不到不提示 --prune)')
 }
 
 // ── DS 開發提醒的認領(BL-429)──────────────────────────────────────────────────────────────────────

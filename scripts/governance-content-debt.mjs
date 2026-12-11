@@ -15,8 +15,14 @@
 //                                   把目前所有內容發現登記進基準;新增的條目記在這次登記名下,
 //                                   已修好的同時移除。輸出寫明誰登記、為什麼。基準檔無效
 //                                   (GOV-CONTENT-DEBT-001)時從頭重建,舊檔的登記紀錄無法沿用。
+//   --amend <登記 id> --reason <新說明>
+//                                   只換那一筆登記的說明(BL-434:說明寫錯、或含 repo 擁有者禁用的字);登記人、時間、
+//                                   版本與所有條目不動,entriesSha256 由 checker 重算。登記不存在、新說明為空或超過上限
+//                                   → 照實拒絕並指名,不寫檔。不另記修改紀錄(舊說明不會再寫回檔案;改了什麼看 PR diff)。
+//                                   audit:a11y 的無障礙欠債清單有同一個指令(scripts/audit-consumer-a11y.mjs)。
 //
 // 用法:npm run governance:debt -- --record --by "Ada" --reason "beta.151 升級時既有的版面欠債,排進 Q1 清理"
+//       npm run governance:debt -- --amend 2 --reason "結帳頁既有的版面欠債,排進 Q1 清理"
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -24,10 +30,11 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const CONTENT_DEBT_BASELINE_PATH = 'governance/content-debt-baseline.json'
-const USAGE = 'usage: governance-content-debt.mjs [--repo <dir>] (--list | --prune | --record --by <who> --reason <why>)'
+const USAGE = 'usage: governance-content-debt.mjs [--repo <dir>] (--list | --prune | --record --by <who> --reason <why> | --amend <registration id> --reason <new reason>)'
+const MODES = 'choose exactly one of --list, --prune, --record, --amend'
 
 export function parseContentDebtArgs(argv) {
-  const options = { repo: '.', mode: null, by: undefined, reason: undefined }
+  const options = { repo: '.', mode: null, by: undefined, reason: undefined, registration: undefined }
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index]
     if (flag === '--repo' || flag === '--by' || flag === '--reason') {
@@ -35,27 +42,39 @@ export function parseContentDebtArgs(argv) {
       if (typeof value !== 'string' || value.startsWith('--')) throw new Error(`${flag} needs a value`)
       options[flag.slice(2)] = value
       index += 1
+    } else if (flag === '--amend') {
+      if (options.mode) throw new Error(MODES)
+      const value = argv[index + 1]
+      if (typeof value !== 'string' || !/^[1-9][0-9]{0,15}$/.test(value)) throw new Error('--amend needs the registration id to change (a positive integer, as --list prints it: 登記 #<id>)')
+      options.mode = 'amend'
+      options.registration = value
+      index += 1
     } else if (['--list', '--prune', '--record'].includes(flag)) {
-      if (options.mode) throw new Error('choose exactly one of --list, --prune, --record')
+      if (options.mode) throw new Error(MODES)
       options.mode = flag.slice(2)
     } else {
       throw new Error(`unknown argument:${flag}`)
     }
   }
-  if (!options.mode) throw new Error('choose exactly one of --list, --prune, --record')
+  if (!options.mode) throw new Error(MODES)
   if (options.mode === 'record' && (!options.by?.trim() || !options.reason?.trim())) {
     throw new Error('--record needs --by <who> and --reason <why>: every registration names its owner and reason')
   }
-  if (options.mode !== 'record' && (options.by !== undefined || options.reason !== undefined)) {
-    throw new Error('--by/--reason only apply to --record')
+  // --amend 的新說明是否為空、是否超過上限,由 checker 用驗基準的同一條規則判(只住一處),在這裡只要求有給。
+  if (options.mode === 'amend' && (options.reason === undefined || options.by !== undefined)) {
+    throw new Error('--amend <id> needs --reason <new reason> (and takes no --by: the registrant and time of the registration stay as recorded)')
+  }
+  if (options.mode !== 'record' && options.mode !== 'amend' && (options.by !== undefined || options.reason !== undefined)) {
+    throw new Error('--by/--reason only apply to --record (and --reason to --amend)')
   }
   return options
 }
 
-function runChecker({ checker, repo, mode, by, reason, spawn }) {
-  // 三種模式都走提案旗標:checker 才會每檔每支 hook 重播完,--list 列的才等於 --record 登記的。
+function runChecker({ checker, repo, mode, by, reason, registration, spawn }) {
+  // 四種模式都走提案旗標:checker 才會每檔每支 hook 重播完,--list 列的才等於 --record 登記的;--amend 的雜湊也由 checker 重算。
   const args = [checker, '--repo', repo, '--hooks-off', '--json', '--content-debt-proposal', mode]
   if (mode === 'record') args.push('--by', by, '--reason', reason)
+  if (mode === 'amend') args.push('--registration', registration, '--reason', reason)
   const result = spawn(process.execPath, args, {
     cwd: repo,
     encoding: 'utf8',
@@ -132,7 +151,8 @@ export function runContentDebt({
       out(`  ${entry.ruleId} ${entry.file} ← ${entry.hook} (${entry.event})`)
       for (const item of entry.items) out(`    ${item.fingerprint} ${item.text}`)
     }
-    const other = report.diagnostics.filter((item) => item.severity === 'BLOCKER' && !/^GOV-CONTENT-(00[13]|DEBT-00[12])$/.test(item.ruleId))
+    // checker 收尾算好的「會擋、但不是可登記的內容發現」(同一條規則可能兩種都有:未定義 utility 的逐處發現可登記、它的儀器失效不行)
+    const other = listing.notRecordable || []
     if (other.length) {
       out(`其他會擋的(不是內容欠債,登記不了):${other.length}`)
       for (const item of other) out(`  ${item.ruleId} ${item.message}`)
@@ -142,11 +162,23 @@ export function runContentDebt({
 
   if (proposal.refused) {
     err(`✗ 沒有寫入 ${CONTENT_DEBT_BASELINE_PATH}:${proposal.refused}`)
-    for (const item of report.diagnostics.filter((diagnostic) => diagnostic.severity === 'BLOCKER')) err(`  ${item.ruleId} ${item.message}`)
+    // --amend 只看基準本身與新說明,其他會擋的發現與它無關,不列出來混淆原因
+    if (options.mode !== 'amend') for (const item of report.diagnostics.filter((diagnostic) => diagnostic.severity === 'BLOCKER')) err(`  ${item.ruleId} ${item.message}`)
     return 1
   }
   const exists = existsSync(join(repo, CONTENT_DEBT_BASELINE_PATH))
   const { summary, document } = proposal
+  if (options.mode === 'amend') {
+    if (!summary.changed) {
+      out(`登記 #${summary.registration.id} 的說明已經是這段文字,${CONTENT_DEBT_BASELINE_PATH} 沒有改動。`)
+      return 0
+    }
+    writeBaselineAtomically(repo, document)
+    out(`已改 ${CONTENT_DEBT_BASELINE_PATH} 登記 #${summary.registration.id} 的說明;登記人 ${summary.registration.by}、時間 ${summary.registration.recordedAt}、版本 ${summary.registration.release || 'unknown'} 與 ${summary.entries} 格 / ${summary.findings} 筆條目都沒動,entriesSha256 已重算。`)
+    out(`新說明:${summary.registration.reason}`)
+    out('請把基準檔的改動跟著這次 PR 一起送審(改了什麼看 PR diff)。')
+    return 0
+  }
   if (options.mode === 'prune' && !exists) {
     out(`沒有 ${CONTENT_DEBT_BASELINE_PATH},不需要縮小。`)
     return 0

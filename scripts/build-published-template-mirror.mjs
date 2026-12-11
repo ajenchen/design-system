@@ -100,6 +100,8 @@ const ALLOWLIST = [
   'scripts/lib/governance-dependency-bootstrap.mjs',
   'scripts/lib/npm-registry-mirror.mjs', // BL-217:bootstrap / npm runtime / governance-check 的下載來源解析
   'scripts/lib/product-workspaces.mjs', // BL-153:governance-check / consumer-source-harness 的 workspace 版圖與匯入邊界
+  'scripts/lib/tailwind-utility.cjs', // BL-431:governance-check 的「class 產生不出樣式」判定(ESLint 規則同一份)
+  'scripts/lib/tailwind-utility-worker.cjs', // BL-431:上一支在 worker 執行緒載入的 Tailwind 編譯器端
   'scripts/lib/worktree-fingerprint.mjs',
   'scripts/lib/workspace-post-create.mjs',
   'scripts/setup-governance.mjs',

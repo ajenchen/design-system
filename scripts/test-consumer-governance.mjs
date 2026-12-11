@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
 import { compareVersions } from '../packages/design-system/tools/changes/ledger.mjs'
-import { installShippedTokenFiles } from './lib/shipped-token-files.mjs'
+import { installProductThemeToolchain, installShippedTokenFiles } from './lib/shipped-token-files.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PROPOSED_REPLAY_SHELL_FIXTURE = join(
@@ -222,6 +222,10 @@ try {
       },
     },
   }, null, 2) + '\n')
+
+  // BL-431:GOV-UNDEFINED-UTILITY-001 用產品 repo 自己裝的 typescript / Tailwind 編譯器與已裝 DS 的主題 CSS(清單與理由只住
+  // scripts/lib/shipped-token-files.mjs)。
+  installProductThemeToolchain({ sourceRepoRoot: root, productRoot: mirror, installedDsRoot: dsDest })
 
   // 2026-11-27(上游判定 B2(a) / B3):Verify consumer 的 timeout-minutes 要依一次 hooks-off 全量重播的實測秒數定,這裡印出來(template 規模)。
   const positiveStarted = Date.now()
@@ -892,6 +896,140 @@ try {
     console.log('✅ BL-422: a registered host app may import apps and shared layers (red without hosts); an app importing the host and a missing host app block')
   }
 
+  // ── BL-431:class 裡寫了 DS 主題產生不出樣式的 utility(GOV-UNDEFINED-UTILITY-001)──
+  // workspace 0.1.0-beta.161 寫的四個顏色(DS 沒有),Tailwind 不報錯、不產生樣式,畫面變繼承色,governance:check 全綠。
+  // 判定 = ESLint 規則 no-undefined-tailwind-utility 的同一份(consumer/lib/tailwind-utility.cjs)。
+  // (a) 範本形狀(apps/template,入口 = 範本的 globals.css):四個名字各紅並指名 檔:行:欄;同檔的 DS 合法顏色與字級不紅;
+  //     這四格以外沒有任何別的 BLOCKER(= 拿掉這道檢查,四個都綠:原本的洞)。
+  // (b) workspace 形狀(另一個 app,入口自己加 @theme 顏色 / @utility / 一般 class,程式標 @ds-workaround 且有登記):不紅 —— 靠判定本身
+  //     讀那個 app 自己的入口,不看標記。
+  // (c) 儀器失效:Tailwind 編譯器或 typescript 載不起來 → 照擋並寫原因,不當成「沒有發現」。
+  {
+    const REPORTED = ['text-fg-placeholder', 'text-fg-success', 'text-fg-link', 'text-fg-danger']
+    const templateRow = join(mirror, 'apps/template/src/InvoiceStatusRow.tsx')
+    writeFileSync(templateRow, [
+      "import { cn } from '@qijenchen/design-system'",
+      '',
+      'export const InvoiceStatusRow = ({ overdue }: { overdue: boolean }) => (',
+      '  <div className="flex items-center text-body text-fg-secondary">',
+      `    <span className="text-caption ${REPORTED[0]}">Due date</span>`,
+      `    <span className={cn('text-fg-muted', overdue && '${REPORTED[1]}')}>Paid</span>`,
+      `    <a className="text-caption ${REPORTED[2]}" href="/invoices/1042">INV-1042</a>`,
+      `    <span className={overdue ? '${REPORTED[3]}' : 'bg-brand text-on-emphasis'}>Overdue</span>`,
+      '  </div>',
+      ')',
+      '',
+    ].join('\n'))
+    const red = expectFailure('GOV-UNDEFINED-UTILITY-001')
+    const reds = red.report.diagnostics.filter((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+    const expectedAt = [[5, 35, REPORTED[0]], [6, 54, REPORTED[1]], [7, 32, REPORTED[2]], [8, 33, REPORTED[3]]]
+    for (const [line, column, cls] of expectedAt) {
+      if (!reds.some((d) => d.message.startsWith(`apps/template/src/InvoiceStatusRow.tsx:${line}:${column} "${cls}" looks like a Tailwind utility`)
+        && d.message.includes('apps/template/src/globals.css') && String(d.evidence).includes('color.spec.md'))) {
+        throw new Error(`${cls} must block at apps/template/src/InvoiceStatusRow.tsx:${line}:${column} naming the app's CSS entry and the token list:${JSON.stringify(reds, null, 2)}`)
+      }
+    }
+    if (reds.length !== REPORTED.length) throw new Error(`only the four undefined names may block (DS colors and type sizes are defined):${JSON.stringify(reds, null, 2)}`)
+    const otherBlockers = red.report.diagnostics.filter((d) => d.severity === 'BLOCKER' && d.ruleId !== 'GOV-UNDEFINED-UTILITY-001')
+    if (otherBlockers.length) throw new Error(`the four names must be caught only by GOV-UNDEFINED-UTILITY-001; with that check removed this fixture must be green:${JSON.stringify(otherBlockers, null, 2)}`)
+    if (red.report.evidence?.undefinedUtilities?.findings !== 4 || !red.report.evidence.undefinedUtilities.themes.includes('apps/template/src/globals.css')) {
+      throw new Error(`evidence.undefinedUtilities must count the findings and name the theme:${JSON.stringify(red.report.evidence?.undefinedUtilities)}`)
+    }
+    console.log('✅ negative: the four undefined color utilities in a template-shaped app block as GOV-UNDEFINED-UTILITY-001 with file:line:column; DS colors and type sizes in the same file do not; no other check catches them (removing this check = all four green)')
+
+    // (b) workspace 形狀:另一個 app,入口自己加的 @theme 顏色、@utility、一般 class;程式是標了 @ds-workaround 的暫時做法
+    const ledger = JSON.parse(readFileSync(join(dsDest, 'ds-changes.json'), 'utf8'))
+    const resolvedIds = new Set()
+    for (const section of Object.values(ledger.releases)) {
+      for (const kind of ['changes', 'added', 'updated', 'errata', 'noVisibleChange']) for (const entry of section[kind] || []) for (const id of entry.backlog || []) resolvedIds.add(id)
+    }
+    const waitingId = JSON.parse(readFileSync(join(root, 'governance/backlog/items.json'), 'utf8')).items
+      .find((item) => item.status === 'open' && !resolvedIds.has(item.id))?.id
+    if (!waitingId) throw new Error('undefined-utility workaround fixture could not pick an unresolved design-system id')
+    const backlogPath = join(mirror, 'governance/backlog/items.json')
+    const seededBacklog = readFileSync(backlogPath)
+    const put = (path, text) => { mkdirSync(dirname(join(mirror, path)), { recursive: true }); writeFileSync(join(mirror, path), text) }
+    put('apps/approvals/package.json', JSON.stringify({ name: '@product/approvals', private: true, scripts: { build: 'tsc -b && vite build', typecheck: 'tsc --noEmit' } }, null, 2) + '\n')
+    put('apps/approvals/src/globals.css', [
+      "@import 'tailwindcss';",
+      "@import '@qijenchen/design-system/styles/tokens';",
+      '',
+      '@theme inline {',
+      '  --color-approval-accent: var(--primary);',
+      '}',
+      '',
+      '@utility approvals-tab-row {',
+      '  display: flex;',
+      '}',
+      '',
+      '.approval-card {',
+      '  display: block;',
+      '}',
+      '',
+    ].join('\n'))
+    put('apps/approvals/src/ApprovalsTabs.tsx', [
+      `// @ds-workaround ${waitingId}: 分頁先放在捲動內容第一排,等右側面板標頭的分頁插槽`,
+      'export const ApprovalsTabs = () => (',
+      '  <div className="approvals-tab-row approval-card text-approval-accent text-fg-muted">Pending · Approved</div>',
+      ')',
+      '',
+    ].join('\n'))
+    writeFileSync(backlogPath, JSON.stringify({ schemaVersion: 1, items: [
+      { id: 'APR-1', title: '核准詳情的分頁先放在捲動內容第一排', status: 'waiting-upstream', dsBacklog: [waitingId], evidence: ['apps/approvals/src/ApprovalsTabs.tsx:1'] },
+    ] }, null, 2) + '\n')
+    rmSync(templateRow)
+    const workaround = runCheck()
+    if (
+      workaround.report.diagnostics.some((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+      || !workaround.report.evidence?.undefinedUtilities?.themes.includes('apps/approvals/src/globals.css')
+    ) throw new Error(`classes the app defines in its own CSS entry (and a registered @ds-workaround patch) must not block:${JSON.stringify(workaround.report.diagnostics, null, 2)}\n${JSON.stringify(workaround.report.evidence?.undefinedUtilities)}`)
+    // 同一個 app 寫四個回報的名字照紅(各一行)—— 不紅是因為入口真的有定義,不是因為這個 app 或標記被略過
+    put('apps/approvals/src/ApprovalsTabs.tsx', [
+      `// @ds-workaround ${waitingId}: 分頁先放在捲動內容第一排,等右側面板標頭的分頁插槽`,
+      'export const ApprovalsTabs = () => (',
+      '  <div className="approvals-tab-row approval-card text-approval-accent">',
+      `    <span className="${REPORTED[0]}">Search approvals</span>`,
+      `    <span className="${REPORTED[1]}">Approved · 12</span>`,
+      `    <span className="${REPORTED[2]}">View history</span>`,
+      `    <span className="${REPORTED[3]}">Rejected · 2</span>`,
+      '  </div>',
+      ')',
+      '',
+    ].join('\n'))
+    const workaroundRed = expectFailure('GOV-UNDEFINED-UTILITY-001')
+    const workaroundReds = workaroundRed.report.diagnostics.filter((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+    const workaroundMissing = REPORTED.filter((name, index) => !workaroundReds.some((d) => d.message.startsWith(`apps/approvals/src/ApprovalsTabs.tsx:${index + 4}:`)
+      && d.message.includes(`"${name}"`) && d.message.includes('apps/approvals/src/globals.css')))
+    if (workaroundMissing.length || workaroundReds.length !== REPORTED.length) {
+      throw new Error(`each reported name inside a workaround file must still block by file:line, judged with that app's own entry (missing ${workaroundMissing.join(', ') || 'none'}; ${workaroundReds.length} GOV-UNDEFINED-UTILITY-001 cells):${JSON.stringify(workaroundRed.report.diagnostics, null, 2)}`)
+    }
+    rmSync(join(mirror, 'apps/approvals'), { recursive: true, force: true })
+    writeFileSync(backlogPath, seededBacklog)
+    console.log('✅ positive: classes an app defines in its own CSS entry (@theme color, @utility, plain class) in a registered @ds-workaround patch do not block; the four reported names in the same file still block, each by file:line')
+
+    // (c) 儀器失效:Tailwind 編譯器 / typescript 載不起來 → 照擋並寫原因(不當成「沒有發現」)
+    writeFileSync(templateRow, `export const Paid = () => <span className="text-caption ${REPORTED[2]}">Paid</span>\n`)
+    const compilerLink = join(mirror, 'node_modules/@tailwindcss/node')
+    const compilerTarget = realpathSync(compilerLink)
+    rmSync(compilerLink)
+    const noCompiler = expectFailure('GOV-UNDEFINED-UTILITY-001')
+    if (!noCompiler.report.diagnostics.some((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001' && d.message.includes('instrument failure') && String(d.evidence).includes('@tailwindcss/node'))) {
+      throw new Error(`a theme that cannot load must block as an instrument failure naming the missing compiler:${JSON.stringify(noCompiler.report.diagnostics, null, 2)}`)
+    }
+    symlinkSync(compilerTarget, compilerLink)
+    const typescriptLink = join(mirror, 'node_modules/typescript')
+    const typescriptTarget = realpathSync(typescriptLink)
+    rmSync(typescriptLink)
+    const noTypescript = expectFailure('GOV-UNDEFINED-UTILITY-001')
+    if (!noTypescript.report.diagnostics.some((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001' && d.message.includes('typescript cannot be loaded') && d.message.includes('instrument failure'))) {
+      throw new Error(`missing typescript must block as an instrument failure:${JSON.stringify(noTypescript.report.diagnostics, null, 2)}`)
+    }
+    symlinkSync(typescriptTarget, typescriptLink)
+    rmSync(templateRow)
+    if (runCheck().status !== 0) throw new Error('undefined-utility fixture did not restore a passing snapshot')
+    console.log('✅ negative: when the Tailwind compiler or typescript cannot load, GOV-UNDEFINED-UTILITY-001 blocks as an instrument failure instead of passing')
+  }
+
   // ── 2026-11-26 產品 canary 缺陷 2:內容欠債基準(只擋新增 / 增加,基準只准縮小)──
   const debtWriter = join(dsDest, 'ds-canonical/fork/consumer/governance-content-debt.mjs')
   const runDebt = (...args) => spawnSync(process.execPath, ['--', debtWriter, '--repo', mirror, ...args], { cwd: root, encoding: 'utf8' })
@@ -1228,6 +1366,30 @@ try {
   if (runCheck().status !== 0) throw new Error('BL-157 layout-space fixtures did not restore a passing snapshot')
   console.log('✅ negative: an unrecorded content finding is quoted as the hook printed it, with source line numbers (BL-157)')
 
+  // BL-431:class 產生不出樣式(GOV-UNDEFINED-UTILITY-001)與 hook 重播同一套內容欠債基準。LegacyRefundBanner 的 bg-popover /
+  // text-popover-foreground(shadcn 相容別名:hook 早就擋,DS 主題也產生不出樣式)在 --record 時一起登記成一格,登記後不擋;
+  // 同一檔新寫一個 text-fg-link → 照擋、只指名新的那一個(檔:行:欄)。下面 rmSync 之後 --prune 連這一格一起移除(基準只准縮小)。
+  // 對照組:這一格不收進基準時,上面「recorded content debt still blocks」那條會紅(2026-12-11 實測過)。
+  {
+    const utilityCell = recordedBaseline.entries.find((entry) => entry.ruleId === 'GOV-UNDEFINED-UTILITY-001' && entry.file === 'apps/template/src/LegacyRefundBanner.tsx')
+    if (
+      !utilityCell
+      || utilityCell.hook !== 'undefined-tailwind-utility'
+      || utilityCell.event !== 'governance:check'
+      || utilityCell.items.map((item) => item.text).sort().join(' | ') !== '"bg-popover" at #:# | "text-popover-foreground" at #:#'
+    ) throw new Error(`classes that produce no style must be recorded as one content-debt cell per file:${JSON.stringify(recordedBaseline.entries)}`)
+    writeFileSync(legacyRefund, `${legacyRefundContent}export const LegacyRefundTag = () => <span className="text-fg-link">RF-2041</span>\n`)
+    const utilityGrown = expectFailure('GOV-UNDEFINED-UTILITY-001').report.diagnostics.filter((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+    if (
+      utilityGrown.length !== 1
+      || !utilityGrown[0].message.startsWith('apps/template/src/LegacyRefundBanner.tsx:3:')
+      || !utilityGrown[0].message.includes('"text-fg-link"')
+    ) throw new Error(`a recorded no-style cell that grows must block on exactly the new class:${JSON.stringify(utilityGrown)}`)
+    writeFileSync(legacyRefund, legacyRefundContent)
+    if (runCheck().status !== 0) throw new Error('BL-431 content-debt fixture did not restore a passing snapshot')
+    console.log('✅ ratchet: classes that produce no style are recorded content debt like hook findings; a new one in the same file still blocks by file:line')
+  }
+
   rmSync(legacyRefund)
   const staleBlocked = expectFailure('GOV-CONTENT-DEBT-002')
   if (!staleBlocked.report.diagnostics.some((d) => d.ruleId === 'GOV-CONTENT-DEBT-002' && d.message.includes('LegacyRefundBanner.tsx') && d.message.includes('--prune'))) {
@@ -1246,6 +1408,48 @@ try {
     throw new Error('an unchanged prune must not rewrite the baseline')
   }
   console.log('✅ ratchet: a fixed finding blocks as GOV-CONTENT-DEBT-002 until --prune shrinks the baseline')
+
+  // --amend(BL-434;workspace 2026-12-11:登記的說明寫錯或含擁有者禁用的字,手改會被 entriesSha256 擋,工具又沒有改法)。
+  // 只換那一筆的說明、checker 重算雜湊 → governance:check 照舊綠;by / recordedAt / release / note / 條目逐欄不動,舊說明不留在檔裡。
+  // 對照組:沒有 --amend 時唯一的改法是手改 → GOV-CONTENT-DEBT-001;登記不存在 / 新說明為空或超過上限 → 拒絕並指名、不寫檔。
+  {
+    const beforeAmendBytes = readFileSync(debtBaselinePath)
+    const beforeAmend = JSON.parse(beforeAmendBytes.toString('utf8'))
+    const oldReason = beforeAmend.registrations[0].reason
+    const newReason = 'Invoice and refund screens predate the 0.1.0-beta.151 upgrade; cleanup planned for Q1 (wording corrected)'
+    const amended = runDebt('--amend', String(beforeAmend.registrations[0].id), '--reason', newReason)
+    const amendedBaseline = JSON.parse(readFileSync(debtBaselinePath, 'utf8'))
+    if (
+      amended.status !== 0
+      || amendedBaseline.registrations[0].reason !== newReason
+      || JSON.stringify({ ...amendedBaseline.registrations[0], reason: null }) !== JSON.stringify({ ...beforeAmend.registrations[0], reason: null })
+      || JSON.stringify(amendedBaseline.entries) !== JSON.stringify(beforeAmend.entries)
+      || amendedBaseline.note !== beforeAmend.note
+      || amendedBaseline.entriesSha256 === beforeAmend.entriesSha256
+      || JSON.stringify(amendedBaseline).includes(oldReason)
+      || !amended.stdout.includes('entriesSha256 已重算')
+      || runCheck().status !== 0
+    ) throw new Error(`content-debt --amend must change only that reason and keep the check green:${amended.stdout}\n${amended.stderr}\n${JSON.stringify(amendedBaseline, null, 2)}`)
+    const amendedBytes = readFileSync(debtBaselinePath)
+    const refusals = [
+      [['--amend', '9', '--reason', 'x'], 'registration #9 does not exist'],
+      [['--amend', '1', '--reason', ''], 'the new reason is empty'],
+      [['--amend', '1', '--reason', 'x'.repeat(2001)], 'the new reason is 2001 characters; the limit is 2000'],
+    ]
+    for (const [args, named] of refusals) {
+      const refused = runDebt(...args)
+      if (refused.status !== 1 || !refused.stderr.includes(named) || !readFileSync(debtBaselinePath).equals(amendedBytes)) {
+        throw new Error(`content-debt ${args.slice(0, 2).join(' ')} must refuse, name it (${named}), and write nothing:${refused.stdout}\n${refused.stderr}`)
+      }
+    }
+    const handAmended = JSON.parse(amendedBytes.toString('utf8'))
+    handAmended.registrations[0].reason = 'Hand-corrected wording'
+    writeFileSync(debtBaselinePath, JSON.stringify(handAmended, null, 2) + '\n')
+    expectFailure('GOV-CONTENT-DEBT-001')
+    writeFileSync(debtBaselinePath, beforeAmendBytes)
+    if (runCheck().status !== 0) throw new Error('content-debt --amend fixture did not restore a passing snapshot')
+    console.log('✅ positive/negative: --amend changes one registration reason and recomputes entriesSha256 (check stays green); a hand edit of the reason blocks as GOV-CONTENT-DEBT-001; an unknown id, an empty or an over-long reason is refused by name without writing')
+  }
 
   // 2026-11-27(產品 canary 回報):workspace 的 checker --json 報告 182,001 bytes,governance:debt 經 spawnSync 的管線
   // 只收到 146,176 bytes —— checker 寫完立刻 process.exit(),還沒送出的部分被丟掉,JSON.parse 失敗,--list / --record 都做不了。

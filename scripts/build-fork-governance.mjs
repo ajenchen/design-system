@@ -407,6 +407,10 @@ const MANAGED_FILE_SOURCES = {
   'scripts/lib/npm-registry-mirror.mjs': join(ROOT, 'scripts/lib/npm-registry-mirror.mjs'),
   // BL-153:產品 workspace 版圖(登記過的共用層)與跨 app 匯入邊界唯一判定處;governance-check / consumer-source-harness 都 import 它。
   'scripts/lib/product-workspaces.mjs': join(ROOT, 'scripts/lib/product-workspaces.mjs'),
+  // BL-431:class 裡寫了主題產生不出樣式的 utility 唯一判定處;governance-check import 它,它再以 worker 執行緒載入 worker 檔(不是 import,
+  // 所以 runtime 閉包看不到 worker,這裡明列)。ESLint 規則 no-undefined-tailwind-utility 引用套件裡出貨的同一份。
+  'scripts/lib/tailwind-utility.cjs': join(ROOT, 'scripts/lib/tailwind-utility.cjs'),
+  'scripts/lib/tailwind-utility-worker.cjs': join(ROOT, 'scripts/lib/tailwind-utility-worker.cjs'),
   'scripts/lib/verified-exact-npm-runtime.mjs': join(ROOT, 'scripts/lib/verified-exact-npm-runtime.mjs'),
   'scripts/lib/worktree-fingerprint.mjs': join(ROOT, 'scripts/lib/worktree-fingerprint.mjs'),
   'scripts/lib/workspace-post-create.mjs': join(ROOT, 'scripts/lib/workspace-post-create.mjs'),
@@ -1820,6 +1824,18 @@ export function buildCorpus({
     sha256: createHash('sha256').update(productWorkspacesBody).digest('hex'),
     source: 'scripts/lib/product-workspaces.mjs',
   })
+  // 已安裝的 checker 同樣 import ./lib/tailwind-utility.cjs(BL-431:class 裡寫了 DS 主題產生不出樣式的 utility = GOV-UNDEFINED-UTILITY-001),
+  // 它再以 worker 執行緒載 tailwind-utility-worker.cjs;兩支都隨 corpus 出貨、進 lock。ESLint 規則 no-undefined-tailwind-utility
+  // 也引用套件裡出貨的這一份(packages/eslint-plugin/lib/ds-tailwind-utility.js),判定只有一份。
+  for (const name of ['tailwind-utility.cjs', 'tailwind-utility-worker.cjs']) {
+    const body = readFileSync(assertRegularSource(join(ROOT, 'scripts/lib', name), `undefined Tailwind utility judgment ${name}`))
+    writeFileSync(join(corpusConsumerDir, 'lib', name), body, { mode: 0o444 })
+    lockEntries.push({
+      file: `consumer/lib/${name}`,
+      sha256: createHash('sha256').update(body).digest('hex'),
+      source: `scripts/lib/${name}`,
+    })
+  }
 
   // Every file whose digest is enforced by the immutable consumer BOM must also be shipped as an
   // authenticated body. A digest-only BOM can validate day-0 scaffolds but cannot materialize a

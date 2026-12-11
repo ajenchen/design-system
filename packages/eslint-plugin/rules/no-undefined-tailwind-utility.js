@@ -21,7 +21,11 @@
  *   decoration / shadow / from / via / to)與其他所有 utility 根一起涵蓋,DS 加 token、Tailwind 升版都不用改本檔。
  *   編譯器載不起來(沒裝 Tailwind v4、cssEntry 路徑錯、DS 套件找不到)= 儀器失效,每個檔紅一次並寫原因,不默默放行。
  *
- * 哪些字串要判(class 情境,lib/class-string.js#isInClassContext):
+ * 判定只住一處(BL-431):@qijenchen/design-system 出貨的 ds-canonical/fork/consumer/lib/tailwind-utility.cjs
+ * (正本 scripts/lib/tailwind-utility.cjs;本外掛經 lib/ds-tailwind-utility.js 引用)。消費端 governance:check 的
+ * GOV-UNDEFINED-UTILITY-001 讀同一份,所以產品 repo 不用另裝 ESLint 也擋得到同一批字。
+ *
+ * 哪些字串要判(class 情境,tailwind-utility.cjs#isInClassContext):
  *   JSX 的 class / className / xxxClassName / classNames 屬性、cn / clsx / cx / classnames / twMerge / twJoin 的參數
  *   (物件語法只有鍵是 class)、cva / tv 設定裡放 class 的位置(defaultVariants 與 compoundVariants 的條件不是)、
  *   名字表示 class 的變數 / 屬性 / 指派(`const rowClassName = …`、`{ className: … }`)。
@@ -56,8 +60,8 @@
  * 無 escape marker:產生不出樣式的 class 沒有合法用途(同 no-undefined-layout-token)。
  */
 
-const { createStringVisitors, isInClassContext, classTokens } = require('../lib/class-string');
-const { getOracle } = require('../lib/tailwind-oracle');
+const { createStringVisitors } = require('../lib/class-string');
+const { getOracle, findUndefinedUtilities } = require('../lib/ds-tailwind-utility');
 
 function cwdOf(context) {
   return context.cwd || (typeof context.getCwd === 'function' ? context.getCwd() : process.cwd());
@@ -101,24 +105,7 @@ module.exports = {
 
     const stringVisitors = createStringVisitors(context, null, 'undefinedUtility', (rawText, node) => {
       if (unavailable) return [];
-      const tokens = classTokens(rawText, node);
-      if (tokens.length === 0) return [];
-      const verdicts = oracle.judge(tokens.map(({ token }) => token));
-      if (!verdicts) return [];
-      const inClassContext = isInClassContext(node);
-      if (!inClassContext) {
-        // class 情境以外:每個字都是 utility(或 group / peer 標記)、至少一個產生得出樣式,才算「明顯是一串 class」
-        if (!tokens.every(({ token }) => verdicts.get(token).looksLikeUtility || verdicts.get(token).isMarker)) return [];
-        if (!tokens.some(({ token }) => verdicts.get(token).generates)) return [];
-      }
-      return tokens
-        .filter(({ token }) => {
-          const verdict = verdicts.get(token);
-          // 只抓「根 + 值」(`text-fg-link` 的根 text、值 fg-link):只有根的 `text` / `h` / `row` 是英文字或函式參數
-          // ('hidden text' 測試標題、自訂 ctl('h')、messages 的 dynamicClass 文案),不是寫錯的 token
-          return verdict.looksLikeUtility && !verdict.generates && verdict.hasValue;
-        })
-        .map(({ token, index }) => ({ index, length: token.length, data: { cls: token } }));
+      return findUndefinedUtilities(rawText, node, oracle.judge);
     });
 
     return {
