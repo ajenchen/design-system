@@ -1048,7 +1048,7 @@
     {
       "id": "BL-026",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "oldIds": [
         "DIM74-overlay-backlog"
@@ -1061,8 +1061,12 @@
         "2026-12-01 重核(main c706cbf7):只剩 —— 6 檔:Breadcrumb/breadcrumb.principles、Dialog/dialog.principles、Input/input.principles、Input/input、Sheet/sheet.anatomy、Tooltip/tooltip.principles(.stories.tsx)。Separator/separator.principles 已不在名單。",
         "2026-12-01 重核(main c706cbf7):6 檔 grep `defaultOpen|open={|play:|useState(true)|@overlay-open-skip` 仍為 0,且都有浮層觸發點:breadcrumb.principles :243 DropdownMenu、dialog.principles :64 Dialog、input.principles :98 Tooltip、input :36 Tooltip、sheet.anatomy :33 Sheet、tooltip.principles :59-61 Dialog + Tooltip;對照組 Dialog/dialog.stories.tsx 同一條 grep 14 筆",
         "2026-12-01 重核(main c706cbf7):Separator/separator.principles.stories.tsx 已沒有浮層觸發點(只剩 :38 StoryLink 與說明文字),DropdownMenu 範例在 8eb473c7(0.1.0-beta.148)就拿掉了,舊 evidence 搬遷時已過時",
-        "下列檔 grep `defaultOpen|open={|play:|useState(true)|@overlay-open-skip` 為 0:Breadcrumb/breadcrumb.principles、Dialog/dialog.principles、Input/input.principles、Input/input、Separator/separator.principles、Sheet/sheet.anatomy、Tooltip/tooltip.principles(.stories.tsx)"
-      ]
+        "下列檔 grep `defaultOpen|open={|play:|useState(true)|@overlay-open-skip` 為 0:Breadcrumb/breadcrumb.principles、Dialog/dialog.principles、Input/input.principles、Input/input、Separator/separator.principles、Sheet/sheet.anatomy、Tooltip/tooltip.principles(.stories.tsx)",
+        "0.1.0-beta.162 wip/docs dfaf891f:6 檔逐檔判 —— 都加檔層 // @overlay-open-skip(帶日期與指標):breadcrumb.principles(⋯ 選單 = DropdownMenu,dropdown-menu.stories.tsx test-only「開啟狀態」拍)、dialog.principles(設計原則頁 6 個模態對話框,story-rules「預設開啟的模態浮層 story」;dialog.stories.tsx test-only「開啟狀態」「長內容:開啟狀態」「主體放清單:開啟狀態」拍)、input.principles / input(停用欄位的 Tooltip,tooltip.stories.tsx「基本用法」與 tooltip.anatomy defaultOpen 拍)、sheet.anatomy(模態浮層,sheet.stories.tsx test-only「開啟狀態」拍)、tooltip.principles(同上兩者);同族:sheet.principles 舊註解寫 sheet.anatomy「Inspector defaultOpen」已不實,更正;suggestion 後半(hook 認 controlled open={expr} 與 bare open)2026-07-16 dim 74 已在 check_overlay_open_focus_escape_probe.sh",
+        "兩面對照:check_overlay_open_focus_escape_probe.sh 以整檔 Write 重播 —— 6 檔修前(HEAD 08387490 版)exit 2、修後 exit 0;check_escape_marker_abuse.sh 7 檔 exit 0;exemption-expiry-invariant exit 0(新增 0 筆無主 / 過期);修前修後 9 則相關 story 全頁截圖逐像素相同",
+        "0.1.0-beta.162 docs 規格核對 N1(協調者 2026-12-11 判只記,不另開項):同一支 hook(check_overlay_open_focus_escape_probe.sh「只有觸發點、沒有打開狀態」)仍有 3 格在 scripts/hook-ci-replay-baseline.json 凍結基準內 —— src/components/Breadcrumb/breadcrumb.anatomy.stories.tsx、DropdownMenu/dropdown-menu.anatomy.stories.tsx、Sidebar/sidebar.stories.tsx(brief 2026-12-01 名單漏列;CI 不紅、使用者看不到)。之後動這三檔時一起補打開狀態範例並縮基準。"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-027",
@@ -1396,7 +1400,7 @@
     {
       "id": "BL-033",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "oldIds": [
         "C2",
@@ -1410,7 +1414,9 @@
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Tag/tag.spec.md:282 仍寫「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(icon)」,還沒改成照實(先從寬)",
         "2026-12-01 重核(main c706cbf7):C2 表頭排序箭頭:user 決定維持(OPEN-ITEMS.md:162 原話),無需改程式",
         "tmp/wip-2026-11-25-backup/notes/migration/open-items-carryover.json(對 a3330afe 查證;本線未改動所列檔)",
-        "packages/design-system/src/components/Tag/tag.spec.md:282 仍寫「WCAG AA contrast ≥ 4.5:1(text)」"
+        "packages/design-system/src/components/Tag/tag.spec.md:282 仍寫「WCAG AA contrast ≥ 4.5:1(text)」",
+        "0.1.0-beta.162 wip/docs 8db8d2ef:packages/design-system/src/components/Tag/tag.spec.md:282「驗證」改照實寫 —— 字 4.5:1 / 圖示 3:1 是目標,淡底(subtle)step-7 前景與實心底(solid)的字 / 移除 × 先從寬、不拿 AA 門檻當改色理由,各指向 color.spec.md 既有定案(「文字色 Step 原則」例外段;「已定案(禁再問):類別色實心底的前景以綠色為基準」)與 a11y 基線;C2 表頭排序箭頭照 user 決定不改程式,grep 規格無相衝句、不改字",
+        "0.1.0-beta.162 wip/docs 68a6cdee:tag.spec.md:282 新指向 color.spec.md → packages/design-system/src/tokens/color/color.spec.md「被引用」清單補 tag.spec.md(npm run test:reciprocal-pointers 修前紅、修後綠)"
       ],
       "parts": [
         {
@@ -1425,7 +1431,8 @@
           "evidence": "packages/design-system/src/components/Tag/tag.spec.md:282 仍寫 ≥ 4.5:1,user 說對比先從寬;等 deep audit 或專題研究",
           "userQuote": "我認為就只是針對某些地方的對比度的檢查可以先從寬 而不是叫你完全耍廢忽視真的是問題的問題欸"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-034",
@@ -2281,17 +2288,20 @@
       "title": "dialog.spec.md:174「不提供 fill(撐滿)」的理由寫成跟 user A18 句一致,但 user 原話是「不要限制上限」—— 理由引不出原文(M36)",
       "kind": "engineering",
       "rootCause": "dialog-fill-rationale-not-quotable",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Dialog/dialog.spec.md:173(原 :174 漂移)「不提供 \"fill\"(撐滿)…【AI 推導 2026-11-15】:撐滿與上面 user 那句『螢幕太大時仍想要確保其寬度不會大到內容變得難以閱讀』相反」理由未改",
         "2026-12-01 重核(main c706cbf7):同檔 :146 A18 原話後半「我是覺得不要限制上限但可能有一個建議的上限吧?」;:167(原 :168)數字寬「不設上限、不擋、不警告」—— 理由與原話方向不一致的問題仍在",
         "2026-12-01 重核(main c706cbf7):dialog.spec.md 在 155 / 157 有改動,但 :173 這句沒動(git log -3 -- dialog.spec.md:c706cbf7 / 50cb44a4 / a40acfca)",
         "dialog.spec.md:174 標【AI 推導 2026-11-15】,依據引 :147 user A18 句「…當螢幕太大時仍想要確保其寬度不會大到內容變得難以閱讀…」;同節 :168 數字寬「不設上限、不擋、不警告」來自 user「不要限制上限但可能有一個建議的上限吧?」",
-        "workspace 2026-11-29 撤回撐滿請求(consumer-feedback/2026-11-29-workspace-dialog-fill.md「tt 撤回」)"
+        "workspace 2026-11-29 撤回撐滿請求(consumer-feedback/2026-11-29-workspace-dialog-fill.md「tt 撤回」)",
+        "0.1.0-beta.162 wip/docs 8db8d2ef:packages/design-system/src/components/Dialog/dialog.spec.md:171「不提供 fill」理由改寫為「撐滿已寫得出來:給不小於所在區塊的數字寬,實際寬停在所在區塊寬 − 2 × 48」,不是因為要替內容限寬;附來源更正(舊理由引不出原文,A18 原話是「我是覺得不要限制上限但可能有一個建議的上限吧?」,M36);行為不變",
+        "0.1.0-beta.162 wip/docs 68a6cdee:規則出處閘紅「寬度檔位」段變了 → scripts/dialog-width-invariant.mjs 加 @implements-reviewed 2026-12-11(宣告那句一字未改、判定不用改)並 --stamp-files 重蓋雜湊"
       ],
       "valueGate": "recordOnly",
-      "suggestion": "改寫 :174 理由:不另設 fill 值是因為數字寬已可撐滿(只受四邊 48 夾住),不是因為 user 要限寬;不改行為"
+      "suggestion": "改寫 :174 理由:不另設 fill 值是因為數字寬已可撐滿(只受四邊 48 夾住),不是因為 user 要限寬;不改行為",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-069",
@@ -2824,7 +2834,7 @@
       "id": "BL-090",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "84eb821f7",
       "title": "155 新公開名 control-row(data-layout-region 值)與 overflowsAfterCollapse(useOverflowCollapse 回傳)命名三重 test 第 (2) 題不足(沒有兩家逐字用過),也沒寫出 DS 內部依據",
       "rootCause": "public-name-triple-test-q2-unmet",
@@ -2834,10 +2844,13 @@
         "2026-12-01 重核(main c706cbf7):suggestion 寫「BL-082 合表時一併定名」—— BL-082 合表尚未落地(見 BL-082 partial),本項仍未處理",
         "155 fix 線實作者與規格核對者(2026-11-30):control-row 只有 WAI-ARIA APG toolbar 概念;overflowsAfterCollapse 沿用 hasOverflow + Fluent「overflows」;兩者都不是同字不同義;control-row 寫「它是什麼」、bounded / unbounded 寫「邊緣長什麼樣」,分類軸不完全同一軸",
         "公開後改名 = 破壞性變更(ds-changes.json 相容政策,props-naming.md)",
-        "2026-12-10 triage-ro-A 重核(pkg/b162 c484dbf0):仍在 —— packages/design-system/src/hooks/use-overflow-items.ts:418-423 overflowsAfterCollapse 命名說明寫「接在既有的 hasOverflow 後面」+ Fluent「overflows」一家,沒標【AI 推導】;control-row 只在 packages/design-system/src/tokens/layoutSpace/layoutSpace.css:60、:135 與 data-table.spec.md:673 以「有框區塊自己的控件列」描述。BL-092 第 (4) 子項(兩者命名說明沒在 JSDoc / 規格當處標【AI 推導】)同根,併入本項;BL-092 已結案"
+        "2026-12-10 triage-ro-A 重核(pkg/b162 c484dbf0):仍在 —— packages/design-system/src/hooks/use-overflow-items.ts:418-423 overflowsAfterCollapse 命名說明寫「接在既有的 hasOverflow 後面」+ Fluent「overflows」一家,沒標【AI 推導】;control-row 只在 packages/design-system/src/tokens/layoutSpace/layoutSpace.css:60、:135 與 data-table.spec.md:673 以「有框區塊自己的控件列」描述。BL-092 第 (4) 子項(兩者命名說明沒在 JSDoc / 規格當處標【AI 推導】)同根,併入本項;BL-092 已結案",
+        "0.1.0-beta.162 wip/docs 8db8d2ef:兩個名字都改寫 DS 內部依據並標【AI 推導】、不改名 —— packages/design-system/src/hooks/use-overflow-items.ts:421 overflowsAfterCollapse(overflow = 同回傳的 hasOverflow / overflowIndices、Collapse = hook 名 useOverflowCollapse / action-bar.spec.md 七「群組繼續收合」;動詞形照 Fluent 一家;無同字不同義);packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:225 規則 4 邊緣標記列舉補 control-row(= 總原則 ③ 第 1 條「控件列」的字面譯名,BL-082 已併表)與命名段、已宣告邊緣補 DataTable 分頁列",
+        "0.1.0-beta.162 wip/docs 68a6cdee:規則出處閘紅「規則 4」「規則 4:底部」段變了 → scripts/layout-body-edges-invariant.mjs(ROLES 早已含 control-row)、form-example-card-invariant.mjs、header-content-sides-invariant.mjs 各加 @implements-reviewed 2026-12-11 並 --stamp-files 重蓋雜湊"
       ],
       "valueGate": "recordOnly",
-      "suggestion": "0.1.0-beta.156 BL-082 合表時一併定名:control-row 併入「控件列」類別說明並寫 DS 內部依據(規格「控件列」詞),或改名;overflowsAfterCollapse 補 ≥2 家 cite 或寫 DS 內部依據;改名走 deprecated 別名一版"
+      "suggestion": "0.1.0-beta.156 BL-082 合表時一併定名:control-row 併入「控件列」類別說明並寫 DS 內部依據(規格「控件列」詞),或改名;overflowsAfterCollapse 補 ≥2 家 cite 或寫 DS 內部依據;改名走 deprecated 別名一版",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-091",
@@ -3817,7 +3830,7 @@
       "id": "BL-131",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "「從零開一個產品」兩個入口(範本 repo / npx qijenchen-ds-init)的說明都沒寫「要自己建 GitHub 遠端、把 main 設成受保護 + 必過 Verify consumer」,但產品端 AGENTS.md 的流程以受保護 main 為前提",
       "rootCause": "new-product-docs-missing-remote-protection",
@@ -3827,8 +3840,10 @@
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/README.md「從零開一個產品」段(:13-39)只有 init / --setup / 重開 / 台灣簽章疑難排解,grep「branch protection|ruleset|保護|git remote」0 筆",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):template/ds-product-template/README.md grep「branch protection|ruleset|protected main|git remote add」0 筆",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):template/ds-product-template/AGENTS.md:10「Merge enforcement is protected `main` requiring exactly one `Verify consumer` check」、:102「one PR into protected `main`」",
-        "2026-12-01 遺漏掃描(reconcile-158/missing.json):progress-157.md:61 當時判「既有缺口、非 ①②③、不修,記此」—— 只記在交接檔,沒進正本"
-      ]
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):progress-157.md:61 當時判「既有缺口、非 ①②③、不修,記此」—— 只記在交接檔,沒進正本",
+        "0.1.0-beta.162 wip/docs 8db8d2ef:packages/design-system/README.md:30 與 template/ds-product-template/README.md:38(First setup 第 1 步)補:兩個入口都要自己建 GitHub 遠端、main 設受保護(合併走 PR、核准 0、對話串要解決、必過只有 Verify consumer(audit.yml)、禁 force push 與刪除),產品端 AGENTS.md 以它為前提;範本 README 有雜湊鎖 → npm run governance:generate 重生範本 payload / control-plane 鎖(governance:check 修前紅 product-template-payload、修後綠)"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-132",
@@ -3850,15 +3865,18 @@
       "id": "BL-133",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "「並排編輯面板:任務類型設定」範例:面板裡改了沒存就點另一列或關面板,修改直接丟掉、沒有任何提示(範例情境不真實,交接寫「記」)",
       "rootCause": "side-panel-example-drops-unsaved-edits",
       "valueGate": "recordOnly",
       "suggestion": "範例改成真實:切列 / 關面板前若有未存修改,照 DS 既有確認對話框做法提示(story-rules 範例最高準則)",
       "evidence": [
-        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Dialog/dialog.stories.tsx:1014 只有「重設」看 form.isDirty;:1063 切列直接 setOpenId(row.id)、:1068 / :1075 關面板直接 setOpenId(null),都不看 isDirty"
-      ]
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Dialog/dialog.stories.tsx:1014 只有「重設」看 form.isDirty;:1063 切列直接 setOpenId(row.id)、:1068 / :1075 關面板直接 setOpenId(null),都不看 isDirty",
+        "0.1.0-beta.162 wip/docs dfaf891f + ed4bf355 + 7c5b8e52(只改註解):packages/design-system/src/components/Dialog/dialog.stories.tsx「並排編輯面板:任務類型設定」—— 面板回報 isDirty(:999),點另一列(:1097 handleRowOpen)、按面板 ×(:1110 requestClose)、關整個對話框(× / Esc / 點外面,Dialog onOpenChange)遇未存修改先跳疊在上面的 sm 確認框「要放棄未儲存的修改?」(:1196;body 寫是哪一筆與後果,取消 tertiary + 不儲存並切換 / 不儲存並關閉 primary danger,寫法照 agent-panel.stories.tsx ConfirmLeaveDialog);沒改過 / 再點同一列不問;docs 說明補一句",
+        "兩面對照(本機建置量瀏覽器):修前建置改名稱後點「待驗收」→ 無確認框、面板直接換成「待驗收」、修改丟掉;修後 → 確認框出現,取消後修改留著、焦點回剛按的列;不儲存並切換 → 換列、焦點到面板標題;面板 × → 確認框寫「關閉面板」,確認後焦點回列;對話框 × 與欄位外 Esc → 確認框寫「關閉任務類型設定」,確認後對話框關、焦點回「任務類型設定」(ed4bf355 修:dfaf891f 時落在 body);截圖 tmp/wip-2026-11-25-backup/notes/b162/shots/docs-bl133-*.png"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-134",
@@ -3880,7 +3898,7 @@
       "id": "BL-135",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "分頁尾端「+」(TabsList endContent)只有放在獨立外框裡的範例,沒有「放在頁首 ChromeHeader tabsSlot 裡」的範例 —— 下游 Tasks 正是這樣用",
       "rootCause": "tabs-endcontent-in-header-example-missing",
@@ -3888,14 +3906,17 @@
       "suggestion": "補一則頁首 ChromeHeader tabsSlot 裡放 TabsList endContent「+」的範例(下游 Tasks 實際用法)",
       "evidence": [
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):有 tabsSlot 的 6 份 stories(header-canonical / dialog.anatomy / app-shell / dialog / layoutSpace / agent-panel)grep endContent 0 筆",
-        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Tabs/tabs.stories.tsx:453-471 ProjectViewTabs(:466 外框、:471 endContent)放在 `border … p-loose` 的獨立框裡,不在頁首"
-      ]
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Tabs/tabs.stories.tsx:453-471 ProjectViewTabs(:466 外框、:471 endContent)放在 `border … p-loose` 的獨立框裡,不在頁首",
+        "0.1.0-beta.162 wip/docs dfaf891f:packages/design-system/src/components/Tabs/tabs.stories.tsx:503 新增「專案檢視分頁 — 放在頁首」—— 同一份 ProjectViewTabs 傳 headerTitle 就把同一條 TabsList(endContent「+」、⌄ 面板、拖曳排序)放進 ChromeHeader tabsSlot(:440-:460,外框照 header-canonical.stories.tsx WithTabs);Header Anatomy「含分頁列」docs 說明指過去(header-canonical.stories.tsx:206);故事清單與 a11y 基線 story 清單重生(1257 → 1258)",
+        "本機建置驗證:「+」在 <header> 裡、按了開「新增檢視」對話框;截圖 tmp/wip-2026-11-25-backup/notes/b162/shots/docs-bl135-after.png"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-136",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "按鈕與分段控制的規格把「清單 / 看板 / 行事曆」檢視切換一律指向 SegmentedControl,沒寫「工具列尺度」這個條件;頁面層級、使用者自建的檢視分頁(下游 Tasks,0.1.0-beta.154 起 Tabs 尾端「+」)用的是 Tabs,兩處說法讀起來衝突",
       "rootCause": "view-switch-spec-missing-toolbar-scale-condition",
@@ -3904,8 +3925,11 @@
       "evidence": [
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Button/button.spec.md:82「Toggle filter / view-mode 多選一(列表 / 看板 / 時間軸)| SegmentedControl」、:431「視圖切換(清單 / 看板 / 時間軸,三選一)… 應使用 Segmented Control」",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:46「表單內的互斥選項:… 檢視模式(清單 / 看板 / 行事曆)」",
-        "2026-12-01 遺漏掃描(reconcile-158/missing.json):對照 packages/design-system/src/components/Tabs/tabs.spec.md:51-59「Tabs 與 SegmentedControl 的分界」(規模 / 角色 / 生命週期)與 :194 尾端「+」= 專案的自建檢視"
-      ]
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):對照 packages/design-system/src/components/Tabs/tabs.spec.md:51-59「Tabs 與 SegmentedControl 的分界」(規模 / 角色 / 生命週期)與 :194 尾端「+」= 專案的自建檢視",
+        "0.1.0-beta.162 wip/docs 8db8d2ef:packages/design-system/src/components/Button/button.spec.md:82、:432 與 packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:46-47 檢視切換補「工具列尺度(跟其他控件並排)」條件,頁面層級、使用者自建的檢視分頁(尾端「+」)用 Tabs,指向 tabs.spec.md「Tabs 與 SegmentedControl 的分界」「尾端插槽」;segmented-control.spec 的「檢視模式」從「表單內」移到「Filter / toolbar」那一條;同族 packages/design-system/src/components/Pagination/pagination.spec.md:48 一併補(M10)",
+        "0.1.0-beta.162 wip/docs 68a6cdee:規則出處閘紅「Button 設計原則」段變了 → scripts/button-variant-invariant.mjs 加 @implements-reviewed 2026-12-11(danger 那句一字未改、R5 不涉視圖切換尺度,判定不用改)並 --stamp-files 重蓋雜湊"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-137",
@@ -6446,14 +6470,16 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "recordOnly",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380",
       "title": "AppShell 範例頁首(PageHeader)的 JSDoc 把「單一按鈕的群組不需要溢出」標成「末端溢出」:原文在 action-bar.spec.md「群組溢出的操作列」第 3 條",
       "rootCause": "pageheader-jsdoc-overflow-section-mislabel",
       "evidence": [
-        "packages/design-system/src/components/AppShell/_demo-helpers.tsx:366 寫「末端溢出:單一按鈕的群組不需要溢出」;這句原文是 action-bar.spec.md:365(「群組溢出的操作列」:360 起的第 3 條),不在「末端溢出的操作列」(:351-359)底下 —— 引的字對、節名標錯。c407ac509 寫入,規格核對必修修正 95c86a0ec 照搬;第一輪核對漏看,再驗時發現(bl183-review.md 第 6 節 N8)"
+        "packages/design-system/src/components/AppShell/_demo-helpers.tsx:366 寫「末端溢出:單一按鈕的群組不需要溢出」;這句原文是 action-bar.spec.md:365(「群組溢出的操作列」:360 起的第 3 條),不在「末端溢出的操作列」(:351-359)底下 —— 引的字對、節名標錯。c407ac509 寫入,規格核對必修修正 95c86a0ec 照搬;第一輪核對漏看,再驗時發現(bl183-review.md 第 6 節 N8)",
+        "0.1.0-beta.162 wip/docs 08387490:packages/design-system/src/components/AppShell/_demo-helpers.tsx:380 註解「末端溢出:」改成「action-bar.spec.md 七「群組溢出的操作列」第 3 條:」(只動註解,畫面不變)"
       ],
-      "suggestion": "價值閘 recordOnly(只記):不是 user 看得到的錯、CI 不紅、user 沒要求,且 work-process 第 4 點規定再驗之後只有過價值閘才再修。之後動到這段註解時,順手把「末端溢出」改成「群組溢出第 3 條」(只動註解,畫面不變)"
+      "suggestion": "價值閘 recordOnly(只記):不是 user 看得到的錯、CI 不紅、user 沒要求,且 work-process 第 4 點規定再驗之後只有過價值閘才再修。之後動到這段註解時,順手把「末端溢出」改成「群組溢出第 3 條」(只動註解,畫面不變)",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-237",
@@ -7890,7 +7916,7 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "recordOnly",
-      "status": "open",
+      "status": "dropped",
       "verifiedAt": "eae977678",
       "rootCause": "chrome-header-does-not-collapse-own-actions",
       "title": "ChromeHeader 不自己收合標題列的動作:產品要自己在 children 那一列接 useOverflowCollapse(0.1.0-beta.161 BL-253 已開 contentRowRef 讓它接得上)",
@@ -7900,8 +7926,10 @@
         "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:266「ChromeHeader 仍只負責 slot 排版、不自己收合」",
         "packages/design-system/src/components/Calendar/calendar-toolbar-context.ts:121 useCalendarToolbarCollapse(元件自己收合的先例)",
         "governance/backlog/items.json:6373(6fa5c6ff;BL-253 evidence 第 3 條)「待 user 決定(product-ui-ux-decision):甲 ChromeHeader 自己收合(同 calendar-toolbar 做法,AI 建議)/ 乙 開放第一列 ref」;協調者 2026-12-06 判定維持乙、甲轉只記",
-        "0.1.0-beta.161 cui 規格核對非必修 N1(reports/cui-review.md 第 4 節;價值閘 recordOnly,動本項時一起改):packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:266「ChromeHeader 仍只負責 slot 排版、不自己收合(下方「Action loading / disabled 歸屬」同一句」—— :277 那段只寫「只負責 slot 排版」,「不自己收合」是 :266 新加的界線,出處涵蓋範圍寫寬了;改成「「只負責 slot 排版」同下方…」"
-      ]
+        "0.1.0-beta.161 cui 規格核對非必修 N1(reports/cui-review.md 第 4 節;價值閘 recordOnly,動本項時一起改):packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:266「ChromeHeader 仍只負責 slot 排版、不自己收合(下方「Action loading / disabled 歸屬」同一句」—— :277 那段只寫「只負責 slot 排版」,「不自己收合」是 :266 新加的界線,出處涵蓋範圍寫寬了;改成「「只負責 slot 排版」同下方…」",
+        "0.1.0-beta.162 wip/docs 08387490:packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:266 括號改成「「只負責 slot 排版」同下方「Action loading / disabled 歸屬」那一句;「不自己收合」是 BL-253 協調者 2026-12-06 判定維持乙(開放第一列 ref)時新加的界線」(cui 規格核對 N1)"
+      ],
+      "droppedReason": "甲(ChromeHeader 自己收合)不做:協調者 2026-12-06 判定維持乙(contentRowRef,BL-253 已解消費端回報),本項 suggestion 亦寫「不做」;evidence[4] 的出處範圍已在 0.1.0-beta.162 wip/docs 08387490 改正"
     },
     {
       "id": "BL-290",
@@ -14650,6 +14678,20 @@
         "scripts 與 packages 下沒有任何消費端範本測試把 console.warn 當失敗(2026-12-11 grep failOnConsole / page.on('console') 只命中 DS 自己的閘,例 scripts/storybook-smoke-test.mjs)",
         "user 2026-12-11 對 BL-428 甲的條件之一逐字「且確保沒有漂移」(完整原話在 BL-428 evidence);價值閘 ③"
       ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-430",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "status": "open",
+      "title": "從疊在對話框上的確認框裡關掉整個對話框時,對話框收起後焦點落在 body、沒回到觸發鈕(直接按 × 關會回觸發鈕)",
+      "rootCause": "dialog-close-from-nested-confirm-focus-return",
+      "evidence": [
+        "0.1.0-beta.162 wip/docs dfaf891f 建置實測(本機 Chromium):Dialog 展示「並排編輯面板:任務類型設定」改了名稱 → 按對話框 × → 疊上的確認框按「不儲存並關閉」(確認框 onCloseAutoFocus 先 preventDefault,再把外層 open 設 false)→ 外層收起後 document.activeElement = body(50 / 150 / 300 / 600 / 1200ms 都是);同一則沒改過直接按 × → 焦點回「任務類型設定」。範例已在 ed4bf355 自己把焦點放回觸發鈕繞過;是 DS 的 useExitStartFocusReturn / focusReturn 判準造成、還是消費端擋了確認框的預設還焦點才造成,未讀原始碼確認"
+      ],
+      "suggestion": "價值閘 ①(協調者 2026-12-11 改判,原實作者判只記):鍵盤 / 讀屏使用者關掉對話框後焦點掉到 body = 使用者看得到的錯;DS 自己的範例要繞過(dialog.stories.tsx focusTriggerAfterClose)才正常,照文件寫的消費者一定踩到;對到目標「做出來的東西是對的」。本版(0.1.0-beta.162)做,排在目前各包合回之後的下一波:(1) 先讀 lib/overlay-focus-return.ts 與確認框的還焦點路徑,判定是 DS 判準漏了「從子確認框關掉父對話框」還是範例擋了預設;(2) DS 的錯 → 修還焦點判準(父對話框關閉時還給父對話框的開啟者),dialog.spec.md「A11y 預設」Focus return 補這一格,拿掉範例的繞法;範例的錯 → 改範例;(3) 鍵盤兩面對照進既有焦點閘(escape-and-focus-contract-invariant 一類,先 grep 擴充、不新開):修前紅、修後綠;(4) 同族掃描:Sheet / AlertDialog 疊在 Dialog 上的同一種關法。",
       "verifiedAt": "84eb821f7"
     }
   ]
