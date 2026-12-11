@@ -112,7 +112,7 @@ const pick = (classes: string, keep: (token: string) => boolean = () => true) =>
 const ClassTd = ({ entries }: { entries: Array<[key: string, classes: string]> }) => (
   <td className="p-2 border-b border-divider align-top whitespace-nowrap text-caption font-mono">
     {entries.map(([key, classes]) => (
-      <span key={key} className="block"><span className="text-fg-muted">{key}:</span> {classes}</span>
+      <span key={key} className="block">{key}: {classes}</span>
     ))}
   </td>
 )
