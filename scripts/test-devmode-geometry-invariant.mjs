@@ -21,9 +21,12 @@ if (existsSync(LEGACY_LOCAL_ADDON)) {
   throw new Error('[geometry-invariant] legacy repo-local ds-devmode addon must be absent')
 }
 const storybookMain = readFileSync(STORYBOOK_MAIN, 'utf8')
-const sharedAddonSpreads = storybookMain.match(/\.\.\.sharedAddons\b/g) ?? []
-if (sharedAddonSpreads.length !== 1) {
-  throw new Error(`[geometry-invariant] DS Storybook must consume the shared addon preset exactly once; found ${sharedAddonSpreads.length}`)
+// 「吃進共用外掛清單恰好一次」認兩種寫法:展開 `...sharedAddons`,或 packages/storybook-config/README.md「第三方授權」
+// 給外掛傳 options 的 `sharedAddons.map(...)`(779cd6b1 起 DS 自己就是這種;只認展開時這裡數到 0、整支紅,CI 48689831127)。
+// 兩種寫法都不准出現第二次 —— 合計 ≠ 1 就紅(0 = 沒吃進共用清單、ds-devmode 不會載;2 = 重複吃進)。
+const sharedAddonConsumptions = storybookMain.match(/\.\.\.sharedAddons\b|\bsharedAddons\.map\(/g) ?? []
+if (sharedAddonConsumptions.length !== 1) {
+  throw new Error(`[geometry-invariant] DS Storybook must consume the shared addon preset exactly once (\`...sharedAddons\` or \`sharedAddons.map(\`); found ${sharedAddonConsumptions.length}`)
 }
 if (storybookMain.includes('./addons/ds-devmode/preset')) {
   throw new Error('[geometry-invariant] DS Storybook must not register a repo-local ds-devmode preset')
