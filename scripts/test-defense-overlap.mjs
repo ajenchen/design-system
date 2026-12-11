@@ -6,11 +6,10 @@
 // 結果取 health.overlap(判定式注入成受測的那一份,突變版才量得到)—— 那個值是誰算的也一起測(M37 驗法),
 // 而且測序列:同一份歷史一次多一筆,候選何時出現、何時消失。最後一段把判定式逐個改壞(拿掉 b = 0 等),每一個都必須讓這張表紅。
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync, writeSync } from 'node:fs'
 import test from 'node:test'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 import * as real from './lib/defense-overlap.mjs'
 import { defenseFindings, readDefenseHealth } from './lib/defense-health.mjs'
@@ -241,12 +240,6 @@ function runTable(m) {
   return wrong
 }
 
-test('判定表:現行原始碼每一列都對', () => {
-  assert.ok(realDoc?.jobs, '真的 ci.yml 讀不到(js-yaml / 路徑)')
-  assert.ok(FAN_IN_NAME, 'ci.yml 沒有 fan-in job 的名字')
-  assert.deepEqual(runTable(real), [])
-})
-
 // ── 對照組:判定式逐個改壞,每一個都必須讓判定表至少一列不符 ──
 const LIB_SOURCE = readFileSync(LIB, 'utf8')
 const libDir = new URL('./lib/', import.meta.url)
@@ -262,24 +255,47 @@ const MUTANTS = [
   ['排程連紅每一次都讀', (src) => src.replace("else if (conclusion === 'failure' && previous !== 'failure') keep.push(run)", "else if (conclusion === 'failure') keep.push(run)")],
 ]
 
-test('對照組:判定式逐個改壞,每一個都讓判定表紅', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'defense-overlap-mutant-'))
-  try {
-    // 突變版放暫存目錄;相對 import 與 repo 根改成指回真的 scripts/lib(只改這幾處,其餘逐字相同)
-    const relocate = (src) => src.replace(/from '\.\/([\w-]+\.mjs)'/g, (_, file) => `from '${new URL(file, libDir).href}'`)
-      .replace("new URL('../..', import.meta.url)", `new URL('../..', '${LIB.href}')`)
-    const results = []
-    for (const [index, [name, mutate]] of MUTANTS.entries()) {
-      const mutated = mutate(LIB_SOURCE)
-      assert.notEqual(mutated, LIB_SOURCE, `對照組「${name}」沒套上(找不到要改的那一段)`)
-      const file = join(dir, `mutant-${index}.mjs`)
-      writeFileSync(file, relocate(mutated))
-      const wrong = runTable(await import(pathToFileURL(file).href))
-      results.push([name, wrong.length])
-    }
-    t.diagnostic(`每個對照組紅幾列:${results.map(([name, count]) => `${name} ${count}`).join(';')}`)
-    assert.deepEqual(results.filter(([, count]) => count === 0), [], `這些對照組沒讓判定表紅:${JSON.stringify(results)}`)
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
+// 改壞版在自己的子行程裡載入:治理 harness 只准字面字串的 import()(infra/governance/lib/harness-source-inventory.mjs
+// 「forbidden dynamic module loading」;與 scripts/test-app-shell-layout-model.mjs 同一做法,見 scripts/.gate-bundles/README.md)。
+// 子行程把改壞的原始碼寫到固定檔名、相對 import 與 repo 根改成指回真的 scripts/lib(只改這幾處,其餘逐字相同),
+// 再以字面字串 import;每個子行程只 import 一次,不會吃到模組快取。
+if (process.argv.includes('--mutant-run')) {
+  const report = (result) => writeSync(1, `MUTANT_RESULT ${JSON.stringify(result)}\n`)
+  const index = Number(process.env.DEFENSE_OVERLAP_MUTANT_INDEX)
+  const entry = Number.isInteger(index) ? MUTANTS[index] : undefined
+  if (!entry) { report({ error: `沒有第 ${process.env.DEFENSE_OVERLAP_MUTANT_INDEX} 個改壞版` }); process.exit(2) }
+  const [name, mutate] = entry
+  const mutated = mutate(LIB_SOURCE)
+  if (mutated === LIB_SOURCE) { report({ error: `對照組「${name}」沒套上(找不到要改的那一段)` }); process.exit(2) }
+  const relocated = mutated.replace(/from '\.\/([\w-]+\.mjs)'/g, (_, file) => `from '${new URL(file, libDir).href}'`)
+    .replace("new URL('../..', import.meta.url)", `new URL('../..', '${LIB.href}')`)
+  mkdirSync(new URL('./.gate-bundles/', import.meta.url), { recursive: true })
+  writeFileSync(new URL('./.gate-bundles/defense-overlap-mutant.mjs', import.meta.url), relocated)
+  const mutant = await import('./.gate-bundles/defense-overlap-mutant.mjs')
+  report({ wrong: runTable(mutant) })
+  process.exit(0)
+}
+
+test('判定表:現行原始碼每一列都對', () => {
+  assert.ok(realDoc?.jobs, '真的 ci.yml 讀不到(js-yaml / 路徑)')
+  assert.ok(FAN_IN_NAME, 'ci.yml 沒有 fan-in job 的名字')
+  assert.deepEqual(runTable(real), [])
+})
+
+test('對照組:判定式逐個改壞,每一個都讓判定表紅', (t) => {
+  const env = { ...process.env }
+  delete env.NODE_TEST_CONTEXT
+  const results = []
+  for (const [index, [name]] of MUTANTS.entries()) {
+    const child = spawnSync(process.execPath, ['--', fileURLToPath(import.meta.url), '--mutant-run'], {
+      encoding: 'utf8',
+      env: { ...env, DEFENSE_OVERLAP_MUTANT_INDEX: String(index) },
+    })
+    const line = (child.stdout ?? '').split('\n').find((l) => l.startsWith('MUTANT_RESULT '))
+    const result = line ? JSON.parse(line.slice('MUTANT_RESULT '.length)) : null
+    assert.ok(child.status === 0 && Array.isArray(result?.wrong), `對照組「${name}」的子行程沒有回報判定結果(exit ${child.status}):${result?.error ?? ''}${(child.stderr ?? '').slice(0, 300)}`)
+    results.push([name, result.wrong.length])
   }
+  t.diagnostic(`每個對照組紅幾列:${results.map(([name, count]) => `${name} ${count}`).join(';')}`)
+  assert.deepEqual(results.filter(([, count]) => count === 0), [], `這些對照組沒讓判定表紅:${JSON.stringify(results)}`)
 })
