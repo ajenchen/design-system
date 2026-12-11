@@ -44,6 +44,7 @@ import {
   settleAfterInteraction, StoryRenderInstrumentError,
 } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ARGS = process.argv.slice(2)
@@ -482,7 +483,7 @@ async function selftest() {
   return ok
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   try {
     if (ARGS.includes('--selftest')) {

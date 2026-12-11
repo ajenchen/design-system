@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { loadActiveDeepAuditRun, stableStringify } from './lib/deep-audit-evidence-contract.mjs'
 import { collectStandardFiveStepLiveObservation } from './lib/standard-ci-evidence-live-observer.mjs'
 import { loadStandardCiEvidencePlan } from './lib/standard-ci-evidence.mjs'
 import { publishStandardFiveStepCiEvidence } from './lib/standard-ci-evidence-publisher.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 function fail(message) { throw new Error(`standard CI evidence command blocked:${message}`) }
 
@@ -38,7 +37,7 @@ export async function runStandardCiEvidenceCommand(argv = process.argv.slice(2),
   return report
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   try { await runStandardCiEvidenceCommand() } catch (error) { console.error(error.message); process.exitCode = 1 }
 }

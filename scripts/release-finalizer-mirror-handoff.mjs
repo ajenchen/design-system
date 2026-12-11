@@ -6,7 +6,6 @@
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   validateGitHubActionsArtifactIdentityDocument,
   validateGitHubActionsRunArtifactsApiSnapshot,
@@ -16,6 +15,7 @@ import {
   resolveImmutableReleaseSnapshot,
   validateImmutableReleaseSnapshot,
 } from './verify-upgrade-provenance.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export const FINALIZER_WORKFLOW_PATH = '.github/workflows/release-finalize.yml'
 export const FINALIZER_WORKFLOW_EVENT = 'repository_dispatch'
@@ -316,7 +316,7 @@ async function main() {
   console.log(`✅ finalizer→mirror handoff is bound to ${document.release.tag} and run ${document.finalizerRun.runId}/${document.finalizerRun.runAttempt}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     console.error(`❌ ${error.message}`)
     process.exitCode = 1

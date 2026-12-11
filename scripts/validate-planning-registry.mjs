@@ -4,6 +4,7 @@ import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DIRECTORY = resolve(ROOT, 'governance/planning')
@@ -127,7 +128,7 @@ export function validatePlanningRegistry({ root = ROOT } = {}) {
   return { documents: registry.documents.length, active: registry.documents.filter(document => document.status === 'active').map(document => document.path) }
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   try {
     const result = validatePlanningRegistry()

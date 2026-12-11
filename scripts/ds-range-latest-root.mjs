@@ -52,6 +52,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
 import { GOVERNANCE_DEPENDENCY_REGISTRY } from './lib/governance-dependency-bootstrap.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -200,7 +201,7 @@ export function auditSignaturesSelftest() {
 }
 
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
-const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 
 if (isMain && process.argv.includes('--selftest')) {
   const problems = auditSignaturesSelftest()

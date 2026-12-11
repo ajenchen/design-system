@@ -83,6 +83,7 @@ import { constants as osConstants, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export const WORKFLOW_COMMAND = /^::(error|warning|notice)( [^:]*)?::/
 
@@ -376,7 +377,7 @@ function selftest() {
   console.log('✓ ci-tail-keep-annotations selftest:濾器模式(對照組 tail -12 吃掉指名行)與 shell 模式(對照組 bash -e 放過 false|true、runner 從頭截 4096 字切掉最後一行、以字元數裁時 GitHub 依 4096 位元組截掉最後一行)兩面,純函式 + CLI')
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectRun(import.meta.url)) {
   const arg = process.argv[2]
   if (arg === '--selftest') selftest()
   else if (arg === '--shell') {

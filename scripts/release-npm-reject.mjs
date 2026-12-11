@@ -4,7 +4,6 @@
 
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   assertInteractivePromotionEnvironment,
   loadReleaseContext,
@@ -19,6 +18,7 @@ import {
   requestGitHubJson,
   resolveRemoteTagIdentity,
 } from './release-remote-tag.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 function parseArgs(argv) {
   const allowed = new Set([
@@ -105,7 +105,7 @@ async function main() {
   console.log(`✅ rejected exact stage ${receiptItem.stageId} for ${item.name}@${item.version}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     console.error(`❌ ${error.message}`)
     process.exitCode = 1

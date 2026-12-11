@@ -2,7 +2,6 @@
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#When to run 「PR CI 已跑過的維度用 `run-deterministic-deep-audit.mjs --from-ci` 讀同一個 commit 的 CI 結果、不在本機重跑」 sha:29945ec3f06a
 import { spawn, spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import {
   buildDeepAuditEvidenceEnvelope,
   deepAuditEvidenceContract,
@@ -43,6 +42,7 @@ import {
   verifyDisposableSnapshotToolProfile,
   verifySnapshotAgainstManifest,
 } from './lib/disposable-repository-snapshot.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const PROFILE_VALUES = new Set(['all', ...DETERMINISTIC_CAPABILITY_ORDER])
 
@@ -904,7 +904,7 @@ function printHuman(result) {
   for (const dimension of result.selectedDimensions) console.log(`  dim ${dimension.dim}: ${dimension.commandIds.join(',')} [${dimension.capabilities.join(',')}]${dimension.ciAttestable === true ? ' (PR CI runs it: --from-ci)' : ''}`)
 }
 
-const isMain = process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   runDeterministicDeepAudit().then((result) => {
     if (process.argv.includes('--json')) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)

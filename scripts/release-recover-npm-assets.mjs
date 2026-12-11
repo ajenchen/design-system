@@ -14,9 +14,9 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { npmRegistry, npmView, validateRegistryPackage } from './release-npm-lib.mjs'
 import { TRUSTED_UPGRADE_POLICY } from './verify-upgrade-provenance.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 function parseArgs(argv) {
   const allowed = new Set(['--version', '--artifacts', '--git-head'])
@@ -69,7 +69,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     console.error(`❌ ${error.message}`)
     process.exitCode = 1

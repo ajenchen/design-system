@@ -68,6 +68,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from './lib/ci-job-names.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(join(ROOT, 'package.json'))
@@ -1255,7 +1256,7 @@ export function scopeReport(sel, basis = null) {
   return out
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   const bad = argProblems(args)
   if (bad) { console.error(`✗ ci-steps-for-changes:${bad}`); process.exit(2) }
   if (FAN_IN) {

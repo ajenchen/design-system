@@ -37,6 +37,7 @@ import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-stat
 import { MAX_INSTRUMENT_FAILURES } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { AllowSetError, parseRadiusScale } from './lib/token-allow-sets.mjs'
 import { RULE_TEXT, entryMatch, judgeRadius } from './lib/radius-usage.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -355,4 +356,4 @@ async function main() {
   } finally { await server.stop() }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main()
+if (isDirectRun(import.meta.url)) await main()

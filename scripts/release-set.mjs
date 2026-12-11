@@ -4,8 +4,8 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const sha256 = (body) => createHash('sha256').update(body).digest('hex')
 
@@ -90,4 +90,4 @@ function main() {
   for (const item of result.files) console.log(`   ${item.name} sha256:${item.sha256}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

@@ -3,7 +3,6 @@
 import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   TRUSTED_UPGRADE_POLICY,
   resolveImmutableReleaseSnapshot,
@@ -13,6 +12,7 @@ import {
   PRODUCT_TEMPLATE_SCAFFOLD_LOCK_ASSET,
   validateProductTemplateScaffoldLock,
 } from './product-template-scaffold-lock.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const SHA = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/
 const invariant = (condition, message) => { if (!condition) throw new Error(message) }
@@ -111,6 +111,6 @@ async function main() {
   process.stdout.write(`${JSON.stringify(result)}\n`)
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectRun(import.meta.url)) {
   main().catch(error => { console.error(error.message); process.exitCode = 1 })
 }

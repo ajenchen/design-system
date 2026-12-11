@@ -53,6 +53,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, resolve, basename, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { removedNamesProjection } from '../packages/design-system/tools/changes/ledger.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SRC = join(ROOT, 'packages/design-system/src')
@@ -346,5 +347,5 @@ function main() {
   return 0
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) process.exit(process.argv.includes('--selftest') ? (selftest() ? 0 : 1) : main())

@@ -16,6 +16,7 @@ import {
   runClosedGh,
 } from './lib/closed-tool-execution.mjs'
 import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_GITHUB_API_VERSION = '2022-11-28'
@@ -435,6 +436,6 @@ export function runBranchProtectionCli(argv = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   process.exitCode = runBranchProtectionCli()
 }

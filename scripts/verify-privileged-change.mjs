@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   validateIssuerRegistry,
   validateIssuerRegistryLineage,
@@ -12,6 +11,7 @@ import {
 } from '../infra/governance/lib/issuer-registry.mjs'
 import { validateAttestationPolicy } from '../infra/governance/lib/attestation.mjs'
 import { validateRuntimeProfile } from '../infra/governance/lib/provider-runtime-conformance.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 // Phase A of the activation-cluster retirement (2026-08-04, baton §8.1): this verifier no longer
 // reads or validates the external-activation / release-tag-authorization ceremony policies. It
 // runs from the PROTECTED BASE against candidate trees (ci.yml verify-authority-candidate; the
@@ -418,4 +418,4 @@ async function main() {
   console.log(`privileged executable closure verified structurally (${result.changedPaths.length} changed paths)`)
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch(error => { console.error(error.message); process.exit(1) })
+if (isDirectRun(import.meta.url)) main().catch(error => { console.error(error.message); process.exit(1) })

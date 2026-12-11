@@ -37,6 +37,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowserOrSkip } from './lib/launch-browser.mjs'
 import { DS_ROOT, REGISTRY_PATH } from './token-creation-invariant.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DS = join(REPO, 'packages/design-system/src')
@@ -306,7 +307,7 @@ async function selftest(page) {
   return ok
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectRun(import.meta.url)) {
   const browser = await launchBrowserOrSkip({}, { hint: '這支只需要 Chromium,不需要 storybook 建置' })
   const page = await browser.newPage()
   let code = 0

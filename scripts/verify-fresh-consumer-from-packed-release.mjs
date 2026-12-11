@@ -86,6 +86,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { compareReleaseVersions } from './lib/consumer-control-plane-policy.mjs'
 import { spawnFakeNpmMirror } from './lib/fake-npm-mirror.mjs'
 import { extractNpmTarball } from './test-product-template-init.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const NPM_CLI = join(REPO_ROOT, 'node_modules/npm/bin/npm-cli.js')
@@ -853,7 +854,7 @@ function reportOutcome(outcome, message) {
   if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `### 全新專案檢查:${outcome}\n\n${message}\n`, { flag: 'a' })
 }
 
-const isMain = Boolean(process.argv[1]) && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   let mode = 'packed'
   try {

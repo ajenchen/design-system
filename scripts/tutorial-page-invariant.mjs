@@ -1075,6 +1075,7 @@ export const CLEAN = `import type { Meta, StoryObj } from '@storybook/react-vite
 import { Button } from '@/design-system/components/Button/button'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, TutorialSection, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const meta: Meta = { title: 'Design System/Components/Demo/設計原則', component: Button }
 export default meta
@@ -1399,4 +1400,4 @@ function main() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

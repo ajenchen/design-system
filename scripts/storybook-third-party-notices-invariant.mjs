@@ -55,6 +55,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync, inflateSync } from 'node:zlib'
 import { INSTRUMENT_FAIL_MARKER, requireFreshStorybookBuild } from './lib/launch-browser.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** 與 packages/storybook-config/addons/third-party-notices/plugin.ts 同名常數必須同值。 */
@@ -913,4 +914,4 @@ function main() {
     throw e
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

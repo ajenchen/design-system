@@ -20,6 +20,7 @@ import {
   assertPluginAliasDestination,
   resolvePluginAliasPlan,
 } from './lib/plugin-alias-contract.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -243,7 +244,7 @@ export function retirePluginAliases(root, aliases, { check = false } = {}) {
   return planned.map((record) => ({ alias: record.alias, changed: record.exists }))
 }
 
-const IS_MAIN = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const IS_MAIN = isDirectRun(import.meta.url)
 if (IS_MAIN) {
   try {
     const check = process.argv.includes('--check')

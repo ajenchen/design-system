@@ -46,6 +46,7 @@ import {
   recoverInterruptedAuthorityGeneration,
   runAtomicAuthorityGenerationTransaction,
 } from './lib/canonical-sync-transaction.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = canonicalRepositoryRoot(join(dirname(fileURLToPath(import.meta.url)), '..'))
 const GOVERNANCE_RUNTIME_PREFIX = 'infra/governance/runtime/'
@@ -1134,7 +1135,7 @@ function precommit(graph) {
   }
 }
 
-const IS_MAIN = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const IS_MAIN = isDirectRun(import.meta.url)
 if (IS_MAIN) {
   try {
     if (process.argv.includes('--check') || process.argv.includes('--list-json')) {

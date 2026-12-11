@@ -63,6 +63,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { GOAL_COVERAGE_PATH, GOAL_COVERAGE_SCHEMA_PATH, ITEMS_PATH, SCHEMA_PATH, goalCoverageProblems, ledgerBacklogProblems, quoteCoverageProblems, validateBacklog } from './backlog.mjs'
 import { ledgerShapeProblems } from '../packages/design-system/tools/changes/ledger.mjs'
 import { LEDGER_PATH, formatLedgerText, lastReleaseLayoutProblems, replaceLastRelease } from './lib/ledger-layout.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
@@ -810,7 +811,7 @@ async function selftest() {
   return fails.length ? 1 : 0
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   const args = process.argv.slice(2)
   const flag = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)

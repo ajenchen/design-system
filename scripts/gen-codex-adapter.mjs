@@ -20,7 +20,7 @@ import {
 } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { runClosedGit } from '../packages/governance/src/closed-tool-execution.mjs'
@@ -52,6 +52,7 @@ import {
   PROVIDER_HOOK_GROUP_ID_IN_VIEWS,
   projectProviderHookMatcher,
 } from './lib/provider-hook-output-transport.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export { buildProviderDiscoveryPolicy, buildProviderLifecycle, projectProviderNativeEvent, resolveProviderMaterializer } from './lib/provider-contract-validation.mjs'
 
@@ -1628,7 +1629,7 @@ export function verifyEligibility({ registry = PROVIDER_REGISTRY, semantics = PR
   return [...new Set(errors)].sort()
 }
 
-const isMain = import.meta.url === pathToFileURL(process.argv[1] || '').href
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   const check = process.argv.includes('--check')
   const pluginOnly = process.argv.includes('--plugin-only')

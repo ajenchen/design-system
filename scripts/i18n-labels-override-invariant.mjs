@@ -61,7 +61,6 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from './lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, dsSourceDir, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
 
@@ -377,6 +376,7 @@ import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const N = ${OV_COUNT}
 const TABS_PROP = { ...${JSON.stringify(OV_TABS_PROP)}, overflowMenu: (n: number) => 'Tab menu (' + n + ')' }
@@ -814,7 +814,7 @@ async function main() {
   console.log(`\n✓ selftest:${MUTANTS.length} 個根因突變各自剛好紅了該紅的格(契約 ${ROW_IDS.length} 格全被覆蓋)—— 量具會紅`)
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   main().then(() => browser?.close()).catch(async (error) => {
     await browser?.close().catch(() => {})

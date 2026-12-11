@@ -39,7 +39,7 @@
 //   .github/workflows/mirror-to-published-template.yml after an immutable release finalizer
 
 import { existsSync, mkdirSync, cpSync, rmSync, readFileSync, writeFileSync, readdirSync, lstatSync } from 'node:fs'
-import { join, dirname, relative, resolve } from 'node:path'
+import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateMirrorRoot } from './verify-mirror-evidence.mjs'
 import { assertRuntimeDependencyClosureDirectory } from './lib/runtime-dependency-closure.mjs'
@@ -48,6 +48,7 @@ import {
   loadVerifiedForkSurfaceAuthority,
   publishedCompatibilitySourcePaths,
 } from './lib/published-template-provider-surfaces.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -489,7 +490,7 @@ console.log(`   Next: protected release mirror opens the ordinary Verify consume
 return Object.freeze({ outDir: OUT_DIR })
 }
 
-const isMain = Boolean(process.argv[1]) && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   const args = Object.fromEntries(process.argv.slice(2).map(a => a.startsWith('--') ? a.slice(2).split('=') : [a, true]))
   try {

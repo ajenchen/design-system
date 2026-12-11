@@ -6,10 +6,11 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import standaloneCode from 'ajv/dist/standalone/index.js'
 import { buildSync } from 'esbuild'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCES = {
@@ -109,7 +110,7 @@ export function writeProviderRuntimeValidator({
   return target
 }
 
-const isMain = import.meta.url === pathToFileURL(process.argv[1] || '').href
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   const check = process.argv.includes('--check')
   const result = checkProviderRuntimeValidator()

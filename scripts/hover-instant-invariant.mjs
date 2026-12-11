@@ -71,6 +71,7 @@ import ts from 'typescript'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = fileURLToPath(new URL('../packages/design-system/src', import.meta.url))
 /** escape 註解要寫在過渡那一行上方幾行內 */
@@ -440,7 +441,7 @@ const walkDir = (dir, out = []) => {
 }
 
 // 被 import 當模組時不得有副作用(判定函式要能單獨拿來驗)
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]
+const isMain = isDirectRun(import.meta.url)
 
 if (isMain && process.argv.includes('--selftest')) {
   // 對照組:儀器要先證明它該紅的時候會紅(M32)

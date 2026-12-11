@@ -17,6 +17,7 @@ import {
   validateRegistryPackage,
   waitForPublishedPackage,
 } from './release-npm-lib.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const OBJECT_ID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
 
@@ -172,7 +173,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     console.error(`❌ ${error.message}`)
     process.exitCode = 1

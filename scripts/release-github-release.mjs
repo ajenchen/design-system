@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { captureClosedGitHubToken, runClosedGh, runClosedGit } from './lib/closed-tool-execution.mjs'
 import { LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, releaseNotesMissingFromText, renderReleaseNotes } from '../packages/design-system/tools/changes/ledger.mjs'
 import { inspectReleaseSet } from './release-set.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds))
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -360,7 +361,7 @@ async function main() {
   await verifyPublishedRelease(ghContext, expected, expectedFiles)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch(error => {
     console.error(`❌ ${error.message}`)
     process.exitCode = 1

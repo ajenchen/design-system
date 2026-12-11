@@ -4,6 +4,7 @@ import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // ajv 只在完整驗證時才載入:SessionStart Check 8 經 --index-budget 叫本檔時,不該依賴 node_modules。
@@ -88,7 +89,7 @@ export function validateMemoryContract({ root = ROOT } = {}) {
   return { entries: linkMatches.length, files: contentFiles.length, planningPointers }
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   const args = process.argv.slice(2)
   if (args.length === 1 && args[0] === '--index-budget') {

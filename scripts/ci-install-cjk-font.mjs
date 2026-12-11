@@ -45,7 +45,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export const PINNED = Object.freeze({
   package: 'fonts-wqy-zenhei',
@@ -159,7 +159,7 @@ async function main() {
   console.log(`✓ 中文字型 ${pinned.package} ${pinned.version} 已裝(sha256 ${pinned.sha256.slice(0, 12)}… 對上;來源 ${new URL(url).host};下載 ${((downloaded - started) / 1000).toFixed(1)} 秒、安裝與確認 ${seconds(downloaded)} 秒)`)
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     console.error(`✗ 中文字型沒裝成:${error.message}`)
     process.exit(1)

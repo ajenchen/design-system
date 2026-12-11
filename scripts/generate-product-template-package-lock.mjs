@@ -4,13 +4,13 @@
 // The lock metadata and the exact npm argv both derive from product-template-scaffold-lock.mjs.
 
 import { readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import {
   PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR,
   productTemplatePackageLockNpmArgs,
 } from './product-template-scaffold-lock.mjs'
 import { runVerifiedNpm } from './run-verified-npm.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const invariant = (condition, message) => { if (!condition) throw new Error(`SCAFFOLD-GENERATOR-001:${message}`) }
 
@@ -54,7 +54,7 @@ function parseArgs(argv) {
   return { prefix: argv[1], expectedVersion: rest.length === 2 ? rest[1] : null }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   try {
     const result = await generateProductTemplatePackageLock(parseArgs(process.argv.slice(2)))
     console.log(`product-template package-lock generated with ${result.generator}`)

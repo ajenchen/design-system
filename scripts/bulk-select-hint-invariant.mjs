@@ -18,6 +18,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const SCAN_ROOTS = ['packages/design-system/src', 'apps']
@@ -195,7 +196,7 @@ function selftest() {
 /** selftest 案例數(由 selftest() 填;不手寫數字,M17)。 */
 let SELFTEST_TOTAL = 0
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+if (isDirectRun(import.meta.url)) {
   if (process.argv.includes('--selftest')) {
     if (!selftest()) process.exit(1)
     console.log(`✅ bulk-select-hint-invariant --selftest PASS(${SELFTEST_TOTAL}/${SELFTEST_TOTAL} 個對照組在該紅時紅、該綠時綠)`)

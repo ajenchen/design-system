@@ -29,6 +29,7 @@
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const SCOPE = ['packages/design-system/src/components', 'packages/design-system/src/patterns']
@@ -144,7 +145,7 @@ function selftest() {
   return { ok: bad === 0, total: cases.length }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+if (isDirectRun(import.meta.url)) {
   const args = process.argv.slice(2)
   if (args.some((a) => a !== '--selftest')) {
     console.error('usage: node scripts/nested-header-background-invariant.mjs [--selftest]')

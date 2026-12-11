@@ -79,6 +79,7 @@ import {
   PRODUCT_VISIBLE, buildFiveStepStatus, classifyVersionBump, collectLiveObservation, loadReleaseWorkflow, packageVersion,
   productContentDigest, readCommitCheckRuns, readVersionBump, releaseContentDigest, versionBumpMessage,
 } from './release-orchestrator.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const SELF_PATH = fileURLToPath(import.meta.url)
 const ROOT = resolve(dirname(SELF_PATH), '..')
@@ -957,4 +958,4 @@ function main(argv) {
   return 1
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === SELF_PATH) process.exitCode = main(process.argv.slice(2))
+if (isDirectRun(import.meta.url)) process.exitCode = main(process.argv.slice(2))

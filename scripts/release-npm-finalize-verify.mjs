@@ -30,6 +30,7 @@ import {
   prepareVerifiedExactNpmRuntime,
   resolveExactNpmRuntimeContract,
 } from './lib/verified-exact-npm-runtime.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 function parseArgs(argv) {
   const allowed = new Set([
@@ -211,7 +212,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     console.error(`❌ ${error.message}`)
     process.exitCode = 1

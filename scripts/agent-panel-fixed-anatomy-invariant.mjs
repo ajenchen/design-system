@@ -16,6 +16,7 @@
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const TARGET = 'packages/design-system/src/components/AgentPanel/agent-panel.tsx'
@@ -101,7 +102,7 @@ function selftest() {
 /** selftest 案例數(由 selftest() 填);印在通過訊息裡,避免手寫數字漂移。 */
 let SELFTEST_TOTAL = 0
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+if (isDirectRun(import.meta.url)) {
   if (!selftest()) process.exit(2)
   const src = readFileSync(path.join(ROOT, TARGET), 'utf8')
   const issues = checkSource(src)

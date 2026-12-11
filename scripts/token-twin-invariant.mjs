@@ -42,6 +42,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lookup, DS_ROOT, REGISTRY_PATH } from './token-creation-invariant.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:repo 路徑含中文,pathname 是百分號編碼,直接拿去 resolve 會指到不存在的目錄
 //(第一版就這樣寫,閘以「讀不到 = 儀器失效」紅掉,沒有被讀成通過 —— M37 第八個形狀的反面證據)。
@@ -401,7 +402,7 @@ export function readTwinRecord(tsConst) {
   try { return readTsRecord(readFileSync(resolve(ROOT, p.ts), 'utf8'), tsConst) } catch { return null }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (isDirectRun(import.meta.url)) {
   if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1)
   const read = (f) => { try { return readFileSync(resolve(ROOT, f), 'utf8') } catch { return null } }
   const pairs = withCssHomes(TWIN_PAIRS, read(REGISTRY_PATH) ?? '')

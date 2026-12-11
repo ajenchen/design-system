@@ -4,7 +4,6 @@
 
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   assertInteractivePromotionEnvironment,
   loadReleaseContext,
@@ -21,6 +20,7 @@ import {
   requestGitHubJson,
   resolveRemoteTagIdentity,
 } from './release-remote-tag.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 function parseArgs(argv) {
   const allowed = new Set([
@@ -117,7 +117,7 @@ async function main() {
   console.log(`✅ all native stages are approved under the unchanged verified tag object ${receipt.releaseTrust.tagObject}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     console.error(`❌ ${error.message}`)
     process.exitCode = 1

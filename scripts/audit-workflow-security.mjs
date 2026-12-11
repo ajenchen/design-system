@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const WORKFLOW_DIRS = ['.github/workflows', 'template/ds-product-template/.github/workflows']
@@ -576,7 +577,7 @@ export function auditRepository(root = ROOT) {
   return auditWorkflowSources(sources, { rootNpmrc, releaseNpmPublisher, releaseGithubPublisher })
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectRun(import.meta.url)) {
   const rootAt = process.argv.indexOf('--root')
   if (rootAt >= 0 && (!process.argv[rootAt + 1] || process.argv[rootAt + 1].startsWith('--'))) {
     console.error('usage: audit-workflow-security.mjs [--root <repository>]')

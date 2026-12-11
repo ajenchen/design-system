@@ -22,7 +22,6 @@
 import { closeSync, existsSync, fchmodSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, cpSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { join, dirname, resolve, sep, isAbsolute, relative } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   compareUtf8Bytes,
   portableRepositoryPathKey,
@@ -32,6 +31,7 @@ import {
 import { assertNoRootNpmShrinkwrap } from './lib/governance-dependency-bootstrap.mjs'
 import { isRegistryTarballForPolicy, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 import { SKIPPED_RELEASE_RULE, skippedReleaseUpgradeMessage } from './lib/consumer-control-plane-policy.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 // Consumer upgrades run repository-owned code against attacker-editable working trees. Lexical
 // containment alone is insufficient: an in-repo parent symlink can redirect copy/rename/remove to
@@ -2454,7 +2454,7 @@ export function refreshLaunchers(projectDir, opts = {}) {
 
 // 允許直接 `node scripts/refresh-fork-launchers.mjs [--dry-run] [--json]`(inject hook self-heal 用);
 // 被 import(sync-all)時不執行。--dry-run 只算不寫;--json 輸出 machine-readable 結果(§15 契約)。
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectRun(import.meta.url)) {
   const apply = process.argv.includes('--apply')
   if (apply) {
     console.error('refresh-fork-launchers: --apply requires the durable sync-all transaction; run sync-all --apply --to <exact-version>')

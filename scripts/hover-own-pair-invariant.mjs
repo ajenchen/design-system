@@ -76,6 +76,7 @@ import ts from 'typescript'
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, resolve, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 const SRC = join(REPO, 'packages/design-system/src')
@@ -815,4 +816,4 @@ function main() {
   console.log('\n✓ 滑過 / 按住的底色回饋全部是元素自己靜止底色的那一種(配對、「底」疊一層、或釘住)')
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

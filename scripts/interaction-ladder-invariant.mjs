@@ -45,8 +45,8 @@
 // Run: `node scripts/interaction-ladder-invariant.mjs`(`--selftest` 跑正反例)
 
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const SEMANTIC = fileURLToPath(new URL('../packages/design-system/src/tokens/color/semantic.css', import.meta.url))
 const PRIMITIVES = fileURLToPath(new URL('../packages/design-system/src/tokens/color/primitives.css', import.meta.url))
@@ -253,4 +253,4 @@ function main() {
   notes.forEach((n) => console.log('  · ' + n))
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

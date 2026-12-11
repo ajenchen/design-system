@@ -46,6 +46,7 @@ import { dirname, join, posix, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { resolveBase } from './story-layer-drift-invariant.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const SELF_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DS = 'packages/design-system/src'
@@ -884,4 +885,4 @@ function main() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

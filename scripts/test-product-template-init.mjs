@@ -42,6 +42,7 @@ import { gunzipSync } from 'node:zlib'
 import { buildMirrorQuietly, inventoryPayloadTree } from './build-product-template-payload.mjs'
 import { buildProductTemplateScaffoldLock, scaffoldTreeSha256 } from './product-template-scaffold-lock.mjs'
 import { materializeInstalledCheckerClosure } from './setup-governance.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const NPM_CLI = join(REPO_ROOT, 'node_modules/npm/bin/npm-cli.js')
@@ -386,7 +387,7 @@ function main() {
   }
 }
 
-const isMain = Boolean(process.argv[1]) && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   if (process.argv.length > 2) {
     console.error('usage: node scripts/test-product-template-init.mjs')

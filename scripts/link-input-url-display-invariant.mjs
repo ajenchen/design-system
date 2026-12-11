@@ -212,6 +212,7 @@ import { Paperclip } from 'lucide-react'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Select } from '@/design-system/components/Select/select'
+import { isDirectRun } from './lib/direct-run.mjs'
 const UrlCell = resolveCellComponent('url')
 const TitleCell = resolveCellComponent('title')
 // icon:值的前綴圖示(LinkInput icon / 表格 meta.linkIcon);不給 = 原本的量法
@@ -453,7 +454,7 @@ function selftest() {
   return ok
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1)
   const measured = measure()

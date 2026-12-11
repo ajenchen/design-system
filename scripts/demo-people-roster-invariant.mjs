@@ -27,8 +27,9 @@
  * 用法: node scripts/demo-people-roster-invariant.mjs [--selftest]
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
-import { join, relative, dirname, resolve } from 'node:path'
+import { join, relative, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SRC = 'packages/design-system/src'
@@ -234,7 +235,7 @@ function selftest() {
   console.log(`selftest 通過 ${cases.length + 1} / ${cases.length + 1}`)
 }
 
-if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   if (process.argv.includes('--selftest')) selftest()
   else {
     const tree = readTree()

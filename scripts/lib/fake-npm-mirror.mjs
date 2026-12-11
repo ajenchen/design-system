@@ -18,6 +18,7 @@ import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
 import { createServer as createHttpServer } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
 import { gunzipSync } from 'node:zlib'
+import { isDirectRun } from './direct-run.mjs'
 
 const UPSTREAM_DEFAULT = 'https://registry.npmjs.org/'
 
@@ -314,7 +315,7 @@ export async function serveFakeNpmMirrorFromConfig(configPath) {
   return mirror
 }
 
-const invokedDirectly = Boolean(process.argv[1]) && import.meta.url === new URL(`file://${process.argv[1]}`).href
+const invokedDirectly = isDirectRun(import.meta.url)
 if (invokedDirectly) {
   const index = process.argv.indexOf('--config')
   if (index < 0 || !process.argv[index + 1]) {

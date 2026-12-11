@@ -30,8 +30,9 @@
  * 夜間 harness(governance-harnesses.yml,非必過)跑,也沒有對照組。M37「閘存在 = 檔案存在」;現在由 PR 必過的 CI 呼叫。
  */
 import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const readDisk = rel => readFileSync(join(ROOT, rel), 'utf8')
@@ -194,7 +195,7 @@ function selftest() {
   return ok
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1)
   const failures = checkDividerContract(readDisk)
   for (const f of failures) console.error(`✗ ${f}`)

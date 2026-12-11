@@ -98,6 +98,7 @@ import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
 import { compatPolicyFor, readCompatPolicy, POLICY_DOC } from './lib/compat-policy.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** C10 的相容政策(唯一判斷住 scripts/lib/compat-policy.mjs);讀不到回 error,由 C10 判紅 */
@@ -1346,7 +1347,7 @@ function selftest() {
   process.exit(ok ? 0 : 1)
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectRun(import.meta.url)) {
   if (process.argv.includes('--selftest')) selftest()
   else main()
 }

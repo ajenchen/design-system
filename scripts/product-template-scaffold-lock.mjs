@@ -17,6 +17,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION } from './lib/governance-dependency-bootstrap.mjs'
 import { isRegistryTarballForPolicy, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export const PRODUCT_TEMPLATE_SCAFFOLD_LOCK_ASSET = 'product-template-scaffold.lock.json'
 export const PRODUCT_TEMPLATE_SCAFFOLD_LOCK_SCHEMA_VERSION = 1
@@ -317,6 +318,6 @@ function main() {
   console.log(`✅ product-template scaffold lock built: ${output} (${lock.publishedPathCount} published paths)`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   try { main() } catch (error) { console.error(error.message); process.exit(1) }
 }

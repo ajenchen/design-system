@@ -6,7 +6,6 @@
 
 import { existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { requestGitHubJson } from './release-remote-tag.mjs'
 import {
   resolveGitHubActionsRunArtifacts,
@@ -14,6 +13,7 @@ import {
   validateGitHubActionsRunArtifactsApiSnapshot,
   validateGitHubActionsRunIdentityDocument,
 } from './lib/github-actions-artifact-identity.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export const STAGE_WORKFLOW_PATH = '.github/workflows/release.yml'
 export const STAGE_WORKFLOW_EVENT = 'repository_dispatch'
@@ -219,7 +219,7 @@ async function main() {
   console.log(`✅ original successful stage run and both v4 artifact identities verified: ${identity.workflow.runId}/${identity.workflow.runAttempt}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     console.error(`❌ ${error.message}`)
     process.exitCode = 1

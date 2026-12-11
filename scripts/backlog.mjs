@@ -34,6 +34,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { runClosedGit } from './lib/closed-tool-execution.mjs'
 import { hasWords, orderedPartsLeftover, splitSentences, wordsOf } from './lib/sentence-segments.mjs'
 import { backlogMentions, compareVersions, LEDGER_REPO_PATH, ledgerSections } from '../packages/design-system/tools/changes/ledger.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const ITEMS_PATH = 'governance/backlog/items.json'
@@ -1035,7 +1036,7 @@ function selftest(root = ROOT) {
   return failed === 0
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   const mode = process.argv[2]
   const rootArg = process.argv.indexOf('--root')

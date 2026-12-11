@@ -34,8 +34,9 @@
  * 用法: node scripts/gate-control-group-invariant.mjs [--selftest] [--update-baseline]
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const BASELINE = join(ROOT, 'scripts/gate-control-group-baseline.json')
@@ -185,4 +186,4 @@ function main() {
 }
 
 // 被 import 當模組時不得有副作用 —— 判定表要 import readGateContract
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

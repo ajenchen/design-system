@@ -37,6 +37,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : null }
@@ -354,7 +355,7 @@ export function applyMutant(inputs, [label, target, fn]) {
   return null
 }
 
-const isMain = path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   let inputs
   try { inputs = loadInputs(ROOT) } catch (error) {

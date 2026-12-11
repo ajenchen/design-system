@@ -93,6 +93,7 @@ import {
   resolveOwnership,
 } from '../infra/governance/lib/managed-repository-ownership.mjs'
 import { buildProviderHookLaunchArgv } from './lib/provider-hook-output-transport.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CANONICAL_ROOT = join(ROOT, 'packages/design-system/ds-canonical')
@@ -2241,7 +2242,7 @@ export function collectForkGovernanceDrift({
   ]
 }
 
-const IS_MAIN = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1])
+const IS_MAIN = isDirectRun(import.meta.url)
 if (IS_MAIN && CHECK) {
   assertRetiredScriptsAliasAbsent()
   // Pure check:只在系統 temp tree 生成，絕不先覆寫真實 generated outputs。

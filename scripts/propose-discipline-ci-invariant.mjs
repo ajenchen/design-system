@@ -24,6 +24,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { interpretProviderHookChildResult } from './lib/provider-hook-output-transport.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const HOOK = 'packages/design-system/ds-canonical/hooks/check_propose_discipline.sh'
@@ -239,7 +240,7 @@ function main() {
   console.log('PASS')
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   try { main() } catch (error) {
     if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL:${error.message}`); process.exit(2) }
     console.error(error)

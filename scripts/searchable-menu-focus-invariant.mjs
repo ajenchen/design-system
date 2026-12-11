@@ -92,6 +92,7 @@ import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-stat
 import { MAX_INSTRUMENT_FAILURES } from './lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { describeCjkFont, probeCjkFont } from './lib/cjk-font-probe.mjs'
 import { isImeComposing } from '../packages/design-system/src/lib/ime-composition.ts'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
@@ -2014,7 +2015,7 @@ async function selftest(server, stories, family, requireDirs) {
   return 0
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   try {
     process.exit(await main())

@@ -5,7 +5,6 @@
 
 import { existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   GITHUB_ACTIONS_RUN_LIFECYCLES,
   resolveGitHubActionsRunArtifacts,
@@ -13,6 +12,7 @@ import {
   validateGitHubActionsRunArtifactsApiSnapshot,
   validateGitHubActionsRunIdentityDocument,
 } from './lib/github-actions-artifact-identity.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export const MIRROR_WORKFLOW_PATH = '.github/workflows/mirror-to-published-template.yml'
 export const MIRROR_HEAD_BRANCH = 'main'
@@ -219,7 +219,7 @@ async function main() {
   console.log(`✅ active same-run mirror identity and exact v4 artifact verified: ${identity.workflow.runId}/${identity.workflow.runAttempt}/${identity.artifact.id}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     console.error(`❌ ${error.message}`)
     process.exitCode = 1

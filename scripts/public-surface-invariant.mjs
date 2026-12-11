@@ -65,6 +65,7 @@ import {
 } from '../packages/design-system/tools/changes/ledger.mjs'
 import { releaseCreateArgs, releaseLedgerNotes, releaseNotesMissing } from './release-github-release.mjs'
 import { lastReleaseLayoutProblems } from './lib/ledger-layout.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const PS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PS_PKG = 'packages/design-system'
@@ -561,4 +562,4 @@ function main() {
     throw e
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

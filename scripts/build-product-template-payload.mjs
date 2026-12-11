@@ -38,6 +38,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildPublishedTemplateMirror } from './build-published-template-mirror.mjs'
 import { runClosedGit } from './lib/closed-tool-execution.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const PRODUCT_TEMPLATE_PAYLOAD_DIR = 'packages/design-system/product-template'
@@ -234,7 +235,7 @@ export function checkProductTemplatePayload({ payloadRoot = join(REPO_ROOT, PROD
   return { model, drift: payloadDrift(model, payloadRoot) }
 }
 
-const isMain = Boolean(process.argv[1]) && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   const args = process.argv.slice(2)
   if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {

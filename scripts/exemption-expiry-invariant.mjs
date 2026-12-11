@@ -97,7 +97,8 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, posix, relative, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:24 「上次 prune 超過 180 天」
@@ -627,7 +628,7 @@ function writeBaseline(r) {
   console.log(`baseline 已更新:${entries.length} 筆(無主 ${json.byKind.unanchored} / 過期 ${json.byKind.expired};recordedAt ${json.recordedAt})→ ${relative(REPO, BASELINE)}`)
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isDirectRun(import.meta.url)) {
   const argv = process.argv.slice(2)
   const now = parseNow(argv)
   if (argv.includes('--selftest')) process.exit(selftest(now) ? 0 : 1)

@@ -20,6 +20,7 @@
  *   node scripts/i18n-hardcoded-cjk-invariant.mjs --selftest            對照組
  */
 import { DS_ROOT, collectCatalog, devMarkerReason, loadProgram, makeSyntheticDs, scanHardcodedCjk, shippedFiles } from './lib/i18n-catalog.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export function run(dsRoot = DS_ROOT, filter = null) {
   const program = loadProgram({ dsRoot })
@@ -81,7 +82,7 @@ function selftest() {
   process.exit(ok ? 0 : 1)
 }
 
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   if (process.argv.includes('--selftest')) selftest()
   else {

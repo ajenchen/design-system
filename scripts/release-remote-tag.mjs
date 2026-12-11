@@ -3,12 +3,12 @@
 
 import { appendFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   assertVerifiedReleaseTag,
   resolveVerifiedReleaseTag,
   validateVerifiedReleaseTagSnapshot,
 } from '../infra/governance/lib/signed-release-tag.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const objectIdPattern = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
 
@@ -87,7 +87,7 @@ async function main() {
   console.log(`✅ release tag is exact and acceptable [${signatureState}]: ${identity.tag} (${identity.tagObject}) -> ${identity.commit}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     console.error(`❌ ${error.message}`)
     process.exitCode = 1

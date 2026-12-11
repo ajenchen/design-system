@@ -56,6 +56,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { load as loadYaml } from 'js-yaml'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const CANONICAL_PATH = '.node-version'
@@ -382,7 +383,7 @@ async function measureImage(ref) {
   if (versions.size !== 1) throw new Error('amd64 / arm64 的 Node 版本不一致或讀不到')
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   const measureAt = process.argv.indexOf('--measure-image')
   if (measureAt !== -1) {

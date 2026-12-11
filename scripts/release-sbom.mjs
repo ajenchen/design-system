@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const RELEASE_TAG_PATTERN = /^v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:beta|next|rc)\.[0-9]+)?$/
 const GIT_TREE_PATTERN = /^[0-9a-f]{40}$/
@@ -157,7 +157,7 @@ function main() {
   console.log(`✅ canonical release SBOM written: ${output}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   try {
     main()
   } catch (error) {

@@ -44,6 +44,7 @@ import { archiveTree, lastReleaseTag, resolveCurrentVersion, specProblem } from 
 import {
   LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, LedgerError, ledgerShapeProblems, pathCovers, releaseNotesMissingFromText, renderReleaseNotes,
 } from '../packages/design-system/tools/changes/ledger.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PKG = 'packages/design-system'
@@ -456,4 +457,4 @@ function main() {
     throw e
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

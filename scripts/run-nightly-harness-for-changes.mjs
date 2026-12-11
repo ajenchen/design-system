@@ -51,6 +51,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { changedFiles, ciSteps, importClosure } from './ci-steps-for-changes.mjs'
 import { gateMetaLaneMemberBudgets } from './lib/gate-meta-test-inventory.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const INVENTORY = 'infra/governance/providers/harness-source-inventory.json'
@@ -183,7 +184,7 @@ export function runNightlyHarnessMember(candidate, { harnessEnv, removeHome, roo
   return { status, seconds, timedOut, exit: r.status ?? `signal:${r.signal}`, output, cleanupError }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   const args = process.argv.slice(2)
   const known = /^--(?:base|files|shard)=.+$|^--(?:list|all)$/
   const bad = args.find((a) => !known.test(a))

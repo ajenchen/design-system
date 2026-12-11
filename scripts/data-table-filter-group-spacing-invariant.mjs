@@ -85,6 +85,7 @@ import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 // B(收尾內距)借姊妹閘的量具與規則 4 的期望值;K 的「看得見的東西」借 pageKit —— 同一種量法只有一個住所(本檔不另寫一份)
 import { classifyFirst, installPageKit } from './header-first-gap-invariant.mjs'
 import { FOLLOW_STEP, bottomWant, classifyBox, probeSides } from './header-content-sides-invariant.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const staticArg = process.argv.find((a) => a.startsWith('--static='))
@@ -651,7 +652,7 @@ async function selftest() {
   return ok ? 0 : code || 1
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   try {
     if (process.argv.includes('--selftest')) process.exit(await selftest())

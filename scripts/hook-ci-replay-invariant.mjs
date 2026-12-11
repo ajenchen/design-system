@@ -58,6 +58,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { interpretProviderHookChildResult } from './lib/provider-hook-output-transport.mjs'
 import { parseReplayPathScope, replayPathInScope, REPLAY_PATH_SCOPE_MARKER } from './lib/replay-path-scope.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const SELF = 'scripts/hook-ci-replay-invariant.mjs'
@@ -533,7 +534,7 @@ async function main() {
   console.log(`PASS:紅 ${observed.size} 格全在基準內(這一片基準 ${Object.keys(baselineCells).length} 格)`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch((error) => {
     if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL:${error.message}`); process.exit(2) }
     console.error(error)

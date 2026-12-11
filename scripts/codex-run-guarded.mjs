@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
 import { printRetiredModelResult, runRetiredModelEntrypoint } from './lib/retired-model-entrypoint.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export function classify(status, signal, out, lastMsg) {
   const text = out || ''
@@ -36,7 +36,7 @@ async function main(argv) {
   return 0
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   main(process.argv.slice(2)).then((code) => { process.exitCode = code }).catch((error) => {
     process.stderr.write(`${error.message}\n`)

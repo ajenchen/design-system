@@ -22,6 +22,7 @@ import { join } from 'node:path'
 import {
   CATALOG_TS_REL, DS_ROOT, README_REL, README_START, catalogTable, collectCatalog, loadProgram, makeSyntheticDs, renderCatalogTs, renderReadmeSection, spliceReadme,
 } from './lib/i18n-catalog.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 /** 讀一棵樹 → { errors, ts, readmeSection } */
 export function generate(dsRoot = DS_ROOT) {
@@ -124,7 +125,7 @@ function selftest() {
   process.exit(ok ? 0 : 1)
 }
 
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   if (process.argv.includes('--selftest')) selftest()
   else if (process.argv.includes('--write')) write()

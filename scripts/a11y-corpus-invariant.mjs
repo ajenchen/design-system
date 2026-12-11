@@ -22,6 +22,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createA11yStoryCorpus } from './lib/a11y-gate.mjs'
 import { INSTRUMENT_FAIL_MARKER, requireStorybookBuild } from './lib/launch-browser.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BASELINE = 'infra/governance/baseline/a11y-baseline.json'
@@ -98,4 +99,4 @@ function main() {
     throw e
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

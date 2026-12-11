@@ -10,6 +10,7 @@
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const CSS = 'packages/design-system/src/tokens/color/primitives.css'
@@ -147,7 +148,7 @@ function selftest() {
   return bad === 0
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+if (isDirectRun(import.meta.url)) {
   if (!selftest()) process.exit(2)
   const result = check(readFileSync(path.join(ROOT, CSS), 'utf8'), readFileSync(path.join(ROOT, TSX), 'utf8'))
   if (result.issues.length) {

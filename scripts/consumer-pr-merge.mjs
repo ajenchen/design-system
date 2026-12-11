@@ -7,8 +7,8 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 // 合併前置的判定(純函式,供 scripts/test-consumer-pr-merge-evidence.mjs 驗四種情況)。
 // **「看不到」不等於「通過」**(2026-09-18 beta.134 錨例):原本的寫法是
@@ -172,4 +172,4 @@ function main() {
 
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) main()

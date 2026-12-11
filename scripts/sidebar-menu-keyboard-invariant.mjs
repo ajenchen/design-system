@@ -42,8 +42,9 @@
  * 其他頁面(例:本閘的 scratch 探針)可 import 下方匯出的 runSidebarKeyboardChecks,對已渲染好的頁面跑同一份檢查。
  */
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { settleAfterInteraction } from './lib/launch-browser.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 export const STORY_IDS = {
   mixed: 'design-system-components-sidebar-展示--mixed-content',
@@ -385,4 +386,4 @@ async function main() {
   process.exit(failed ? 1 : 0)
 }
 
-if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) await main()
+if (isDirectRun(import.meta.url)) await main()

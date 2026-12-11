@@ -220,6 +220,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { useDragAccessibility, type DragOutcome, type DragItemRef } from '@/design-system/lib/drag-announcements'
 import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const NAMES: Record<string, string> = ${JSON.stringify(NAMES)}
 const POSITIONS: Record<string, number> = ${JSON.stringify(POSITIONS)}
@@ -464,7 +465,7 @@ async function main() {
   console.log(`✓ drag-announcement:${rows.length} 格全符合 —— 播報經 I18nProvider 換字、念名稱 + 位置、永不念內部 id`)
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   main().catch((error) => {
     if (error instanceof InstrumentError) { console.error(`${INSTRUMENT_FAIL_MARKER} drag-announcement:${error.message}`); process.exit(2) }

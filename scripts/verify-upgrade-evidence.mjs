@@ -26,7 +26,6 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   assertNoSymlinkPath,
   authorizeDisposableProviderRefreshTransaction,
@@ -81,6 +80,7 @@ import {
   pinExactWorkspaceDependencies,
   verifyExactWorkspaceDependencies,
 } from './lib/exact-workspace-dependencies.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const RECEIPT_KEYS = Object.freeze([
   'schemaVersion', 'baseSha', 'version', 'patchSha256', 'treeSha256', 'paths', 'operations',
@@ -1252,6 +1252,6 @@ async function main() {
   console.log(`${action} (${result.paths.length} paths)`)
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectRun(import.meta.url)) {
   Promise.resolve(main()).catch(error => { console.error(error.message); process.exit(1) })
 }

@@ -63,6 +63,7 @@
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 // ── 純判定(scripts/test-dropdown-menu-keyboard-invariant.mjs 用判定表測這幾支,含「沒量到」那幾格)──
 
@@ -150,7 +151,7 @@ export function judgeChipSinglePick({ openAfter, chipOnText, picked }) {
 }
 
 // ── 瀏覽器量測 ──
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) await main()
 
 async function main() {

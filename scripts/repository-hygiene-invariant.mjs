@@ -42,7 +42,8 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, readlinkSync, statSync } from 'node:fs'
 import { basename, dirname, join, posix, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const POLICY_PATH = resolve(SCRIPT_DIR, '../packages/design-system/ds-canonical/references/repository-hygiene-policy.json')
@@ -855,4 +856,4 @@ async function main() {
 
 // 只設結束碼、自然結束(2026-11-27,同 governance-check.mjs 結尾):--json 的違規清單沒有上限,
 // stdout 是管線時寫完立刻 process.exit() 會截掉還沒送出的部分。main() 只等一次動態 import,不會掛住。
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) main().then((code) => { process.exitCode = code })
+if (isDirectRun(import.meta.url)) main().then((code) => { process.exitCode = code })
