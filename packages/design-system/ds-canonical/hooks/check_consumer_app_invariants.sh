@@ -12,7 +12,8 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」 sha:32e59bcb8797
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」 sha:3de9e8b6b0cf
-# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:1aa75fb68066
+# @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」 sha:bba0b8aaa033
+# @implements-reviewed 2026-12-11: 同段 AppShellAside 標頭那條 ❌ 改成「分頁走 `tabsSlot`、右側操作走 `actions`」(BL-427,原本禁標頭放 actions);本檔宣告的是同段「slot 必餵 DS 元件」那條(sidebar / aside 不准餵 raw div),判定不用改
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#分隔線幾何 「也不再用 `<Separator>` 畫 action region 群組線」 sha:3e3b9b6e0abe
 # @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#兩欄 dialog 組合 canonical 「**各欄自帶 `<ScrollArea>` 獨立捲動**——禁兩欄共用單一 ScrollArea / 共用一條捲軸」 sha:0caba9cfe7f6
 # @implements packages/design-system/ds-canonical/rules/story-rules.md#Title 命名 「**Consumer apps**(template / fork repos)`apps/**/*.stories.tsx` | `Apps/{app-kebab-name}/{Page Purpose}`」 sha:c12ec3c674a5

@@ -20,7 +20,8 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#禁止事項 「❌ Hardcode `h-16` / `h-14` / `h-12` 自寫 chrome header 高度 — 必 `--chrome-header-height`」 sha:09b4f8cd2db1
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#primary-header = primary-sidebar 「`primary-header` mode = `primary-sidebar` mode 的所有東西 + **額外一條 global header 在頂**」 sha:0190c28128f6
-# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#tabsSlot 連動 「Tabs 進 header 只有一條路:`tabsSlot`」 sha:00d034599221
+# @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#tabsSlot 連動 「Tabs 進 header 只有一條路:`tabsSlot`」 sha:ff69d0a1f00f
+# @implements-reviewed 2026-12-11: 段首「Tabs 進 header 只有一條路」的列舉加了「與右側面板 `AppShellAside` 的 `tabsSlot`」(BL-427);AppShellAside 的標頭是元件內部的 ChromeHeader(tabsSlot 原樣轉交),`title` 型別是 string,consumer 沒有別的路把 Tabs 放進它的標頭,W1 判定不用改
 # @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 1 「`--tab-height-lg`(同檔「衍生值」段 `var(--chrome-header-height)`,2026-11-15 起)」 sha:04198b326582
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
