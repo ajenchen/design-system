@@ -292,6 +292,34 @@ for (const { rel, from, to } of [
   }
 }
 
+// 11d) 退役的密度用字「一般密度 / 大密度」(Detects 8,2026-12-11 BL-165)。紅面比對該條訊息 + 檔名 + 行號;
+//      綠面:同一處改寫成「標準 / 寬鬆」、白名單原文片段原封不動 → exit 0;白名單那一行另加一個舊用字 → 仍紅(白名單只包住原文片段)。
+const DENSITY_RULE = /退役的密度用字/
+const densityFaces = [
+  { red: true, rel: 'packages/design-system/src/components/Field/field.spec.md', what: '規格加一句「大密度」', edit: (t) => t + '\n大密度下欄位高 40。\n' },
+  { red: false, rel: 'packages/design-system/src/components/Field/field.spec.md', what: '同一句改「寬鬆密度」', edit: (t) => t + '\n寬鬆密度下欄位高 40。\n' },
+  { red: true, rel: 'packages/design-system/src/components/Button/button.stories.tsx', what: 'story 字串寫「一般密度」', edit: (t) => t + "\nexport const InjectedDensityWording = {\n  name: '一般密度的按鈕',\n};\n" },
+  { red: true, rel: 'packages/design-system/src/components/AppShell/_board-layout.ts', what: '元件註解改回「一般密度」(2026-12-11 修好的那一處)', edit: (t) => t.replace('鎖標準密度,見 _board-card.tsx', '鎖一般密度,見 _board-card.tsx') },
+  { red: false, rel: 'packages/design-system/src/components/Field/field-group.spec.md', what: '白名單的 user 原話原封不動', edit: (t) => t },
+  { red: true, rel: 'packages/design-system/src/components/Field/field-group.spec.md', what: '白名單那一行另加一個「一般密度」', edit: (t) => t.replace('列距從 16(大密度 24)改成 12(大密度 16)', '列距從 16(大密度 24)改成 12(大密度 16)(一般密度另計)') },
+]
+for (const face of densityFaces) {
+  const realTarget = join(repoRoot, face.rel)
+  const realOrig = readFileSync(realTarget, 'utf8')
+  const edited = face.edit(realOrig)
+  if (face.red && edited === realOrig) { console.error(`✗ ${face.what}:注入錨點不在 ${face.rel} — 注入基礎失效`); process.exit(1) }
+  try {
+    writeFileSync(realTarget, edited)
+    const r = runOut()
+    const hit = (r.status ?? 1) !== 0 && DENSITY_RULE.test(r.stdout) && r.stdout.includes(face.rel + ':')
+    if (face.red && !hit) { console.error(`✗ ${face.what} 未被抓(exit ${r.status})`); ok = false }
+    else if (!face.red && r.status !== 0) { console.error(`✗ ${face.what} 被誤判(exit ${r.status})`); ok = false }
+    else console.log(`✓ ${face.what} → ${face.red ? '紅' : '綠'}(exit ${r.status})`)
+  } finally {
+    writeFileSync(realTarget, realOrig)
+  }
+}
+
 // 12) 還原後必 PASS
 if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }
 console.log(ok ? '✅ meta-test PASS' : '❌ meta-test FAIL')

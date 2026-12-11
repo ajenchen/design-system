@@ -2,6 +2,7 @@ import * as React from 'react'
 import LinkTo from '@storybook/addon-links/react'
 import { cn } from '@/lib/utils'
 import { CaptionedExamples, type CaptionedExamplesProps } from './example-captions'
+import { SectionTitle, SectionDescription } from './section-heading'
 
 /**
  * 教學頁的共用版面(2026-10-14):頁 → 段落 → 規則 → 範例。全 DS 的教學頁(設計原則頁 `*.principles.stories.tsx`,
@@ -155,18 +156,9 @@ export function StoryLink({ kind, name, children }: StoryLinkProps) {
   )
 }
 
-/**
- * 範例區段的標題(2026-10-27 A4):`text-h6` 半粗體。規則標題、展示頁的範例區段標題、設計規格頁的 `H3` 都是這一個
- * (category-templates.md「教學框的間距與標題」;字重 600:user 2026-10-27 21:31 回「Q2照你建議」③ 維持 600,定案句在 typography.spec.md 字重刻度那句)。
- */
-export const SectionTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(function SectionTitle({ className, ...rest }, ref) {
-  return <h3 ref={ref} className={cn('text-h6 font-semibold text-foreground', className)} {...rest} />
-})
-
-/** 範例區段的說明:`text-caption` + `text-fg-muted`(color.spec.md「文字 / Icon 層級」caption 列),最寬 720px。 */
-export const SectionDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(function SectionDescription({ className, ...rest }, ref) {
-  return <p ref={ref} className={cn('text-caption max-w-[720px] text-fg-muted', className)} {...rest} />
-})
+// SectionTitle / SectionDescription 住 ./section-heading(BL-024 DT6:非 story 的 `_*.tsx` 探針也要用標題,
+// 從本檔匯入會讓 tsc 替本檔與它匯入的 storybook 套件產型別宣告跟著套件出貨;那支只匯入 react 與 cn)。從本檔匯入的照舊可用。
+export { SectionTitle, SectionDescription } from './section-heading'
 
 /* ═══════════════════════════════════════════════════════════════════════════
    標題區 → 內容:文件頁用「幾塊」自動近似規格的三題(2026-11-11;2026-11-12 示範塊緊排也算兩塊以上)

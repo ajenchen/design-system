@@ -726,7 +726,7 @@ const FIRST_LINE_SLOT = 'flex items-center h-[var(--table-first-line)]'
 // ── 標準列高 x(2026-12-01 BL-159;data-table.spec.md「四、行高模式」標準列高)──
 // 一行內容的列有多高;內距、第一行中線(列頂 + x ÷ 2)、固定列高、虛擬捲動估計值都由它推。表頭不跟(2026-12-10,下方 headerRowHeight)。
 // 不傳 `standardRowHeight` = 該 size 的 `--table-row-{size}`(size × 密度那一檔,畫面與 2026-12-01 前相同);
-// 傳 px 數字 = 標準密度下的值:寬鬆密度跟三檔同一條規則 +8(data-table.css「大密度:三檔統一 +0.5rem」—— 差值 = 當下的
+// 傳 px 數字 = 標準密度下的值:寬鬆密度跟三檔同一條規則 +8(data-table.css「寬鬆密度:三檔統一 +0.5rem」—— 差值 = 當下的
 // `--table-row-sm` 減掉標準密度的 sm 2rem),下限 = 該密度下最矮的一檔 `--table-row-sm`(傳更小 → 夾到下限、開發時警告)。
 // 生效值住元件內變數 `--table-standard-row`(token-system.spec.md:29 / :115:只在主人自己的元素上設值、只有主人自己讀,不是 token、
 // 不在 :root 宣告、不登記;先例 Sidebar `--sidebar-rail-icon-slot`,sidebar.css:16-18)。**每張表的根元素都宣告自己的值**:

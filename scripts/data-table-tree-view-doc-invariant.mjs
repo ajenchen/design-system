@@ -8,10 +8,10 @@
  *         P1(指向 data-table.tsx / tree-view.tsx 的行號指標)2026-11-04 收進 owner-claims C6(d)(`scripts/owner-claims-invariant.mjs`
  *            的 `SYMBOL_ONLY_TARGETS`:引用解析、歷史引用與合成夾具的排除只有 C6 一份實作),本閘不再重量;
  *         P2 虛擬捲動門檻寫的數字 ≠ data-table.tsx 的 VIRTUAL_THRESHOLD;P3 規格說列拖曳「無客製 live region」而程式其實渲染了 drag.liveRegion;
- *         P4 tree-view 把 indicator 寫成畫步驟結果的位置(退役說法 stepper status dot);P5 data-table.stories.tsx 在 Section 以外手抄區段標題;
+ *         P4 tree-view 把 indicator 寫成畫步驟結果的位置(退役說法 stepper status dot);P5 data-table.stories.tsx 在 Section 以外手抄區段標題(2026-12-11 BL-024 起全 DS 的程式碼行都不准手抄,見 dsHeadingCopyHits);
  *         P6 DataTable 設計規格「無障礙與鍵盤」沒寫格內鍵盤(F2)與編輯器名稱;它指回的 data-table.spec.md「Keyboard 行為」沒有
  *            一般模式 Enter / F2 那一條(頁面寫了、規格段落沒有),或那一條指的 `cellIsTabStop` 已不在 data-table.tsx;
- *         P7 兩個元件的 story 名稱有中文字之間的機翻空格;
+ *         P7 story 名稱有中文字之間的機翻空格(2026-12-11 BL-024 起全 DS 的 story,不只這兩個元件);
  *         P8 進版控的檔案指向不進版控的東西(「交付報告」、`tmp/wip-…`、invention-audit 的 decisions.json、只存在那裡的「待決題 D12」編號、
  *            工作資料夾的 `ssot-consolidated/` 與 `user-answers-<日期>.md` 原話檔 —— 不寫 tmp/ 前綴也是同一個死指標,2026-11-03 n4 兩支閘漏網;
  *            只抓「資料夾 /」與「檔名 .md」,不抓不帶 .md 的字串(t5 provenance 測試裡的 `/user-answers-2026-10-21/` 是比對用的正規式,不是指標))。
@@ -27,11 +27,13 @@
  *   P2 `data-table.spec.md`「二、高度模式」→「虛擬捲動什麼時候啟用」(數字只住那一句與常數)。
  *   P3 `data-table-known-defects.spec.md`「列重排的鍵盤與單指標路徑」的「拖曳播報(已有,不是待補)」(2026-12-04 從 data-table.spec.md 搬去;兩份規格都掃)。
  *   P4 `tree-view.spec.md` 禁止事項「❌ 不得用 indicator 畫步驟結果——用 status」。
- *   P5 `data-table.stories.tsx` 檔頭「範例區段」(M17:同一段標題 markup 不准再手抄)。
+ *   P5 `data-table.stories.tsx` 檔頭「範例區段」(M17:同一段標題 markup 不准再手抄);全 DS(BL-024 DT6,原 R1b-DT6)的住所是
+ *      `stories-helpers/examples/tutorial-page.tsx` 的 ExampleSection 註解「不再手寫 `<h3 className="text-h6 font-semibold …">`」——
+ *      標題用 `SectionTitle`(定義住 `stories-helpers/examples/section-heading.tsx`)/ `ExampleSection`。註解行不算(那句規則本身就引了這段 markup)。
  *   P6 `data-table.spec.md`「Keyboard 行為」與「試算表模式」(規格頁要指得到,不重抄按鍵細節;頁面寫的規則,指回的段落裡必須有 ——
  *      2026-10-21 r1b NEW-2 複驗缺陷 4:頁面寫「可就地編輯的格本身就是 Tab 停靠點,Enter / F2 進編輯」,規格段落 Enter / F2 只寫試算表)。
- *   P7 AGENTS.md「命名與語言一致性」(story 名稱是給人讀的中文,中文字之間不留機翻空格)。全 DS 還有 61 則同病的 story 名,屬各自的元件家族,
- *      轉交登記在待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` R1b-DT4(用本閘 P7 的正規式對全 DS 重跑即得清單);本閘只守這兩個元件(已清零)。
+ *   P7 AGENTS.md「命名與語言一致性」(story 名稱是給人讀的中文,中文字之間不留機翻空格)。2026-12-11(BL-024,原 R1b-DT4)全 DS 剩的兩則
+ *      (BulkActionBar 原則頁)清掉後,範圍由這兩個元件擴到 packages/design-system/src 底下每一個 *.stories.tsx(p7Scope)。
  *   P8 `.gitignore`「tmp/」(整個 tmp/ 不進版控,clone 下來沒有):進版控的程式 / 規格 / 閘指向它 = 死指標,與 DT-08「見 Vs*Rule stories」同一種病
  *      (2026-10-21 r1b 複驗缺陷 3:四處指向「交付報告」與只存在 tmp/ 的待決題編號)。轉交 / 待決改指待辦總帳(進版控)的列,或直接寫出題目本身。
  *
@@ -118,6 +120,16 @@ export function handCopiedHeadingHits(path, text) {
     .concat(own.length === 1 || (own.length === 0 && /<ExampleSection\b/.test(text)) ? [] : [{ rule: 'P5', path, line: own[0] ?? 1, found: `Section 小元件 ${own.length} 份`, fix: 'Section 小元件只准一份(或改用共用的 ExampleSection)' }])
 }
 
+/** P5 全 DS(BL-024 DT6):data-table.stories.tsx 以外的 DS 檔,程式碼行(不含註解行)出現手抄的區段標題 = 紅。 */
+export function dsHeadingCopyHits(path, text) {
+  return text.split('\n').flatMap((line, i) => {
+    const code = line.trim()
+    if (!line.includes(SECTION_HEADING) || /^(\/\/|\/\*|\*|\{\/\*)/.test(code)) return []
+    return [{ rule: 'P5', path, line: i + 1, found: code.slice(0, 60), fix: '改用 SectionTitle(stories-helpers/examples/section-heading.tsx)或 ExampleSection,標題樣式只住一份' }]
+  })
+}
+export const p5DsScope = (f) => f.startsWith('packages/design-system/src/') && /\.tsx$/.test(f) && f !== FILES.dataTableStories
+
 // ── P6:無障礙頁 ───────────────────────────────────────────────────────────────────────────────
 export function a11yStoryText(anatomyText) {
   const start = anatomyText.indexOf("name: '無障礙與鍵盤'")
@@ -155,6 +167,8 @@ export function specKeyboardHits(path, specText, tsxText) {
 
 // ── P7:story 名稱的機翻空格 ───────────────────────────────────────────────────────────────────
 const CJK_SPACE_CJK = /[一-鿿] [一-鿿]/
+/** P7 的範圍:全 DS 的 story 檔(BL-024 前只看 DataTable / TreeView 兩個目錄) */
+export const p7Scope = (f) => f.startsWith('packages/design-system/src/') && /\.stories\.tsx$/.test(f)
 export function storyNameHits(path, text) {
   const hits = []
   text.split('\n').forEach((line, i) => {
@@ -213,6 +227,9 @@ export function analyze(files, read) {
   for (const f of [FILES.treeViewTsx, FILES.treeViewSpec]) hits.push(...retiredPhraseHits(f, read(f)))
   // P5
   hits.push(...handCopiedHeadingHits(FILES.dataTableStories, read(FILES.dataTableStories)))
+  const p5ds = files.filter(p5DsScope)
+  if (p5ds.length === 0) instrument.push('P5 全 DS 掃到 0 個 .tsx')
+  for (const f of p5ds) hits.push(...dsHeadingCopyHits(f, read(f)))
   // P6
   const p6 = a11yPageHits(FILES.dataTableAnatomy, read(FILES.dataTableAnatomy))
   if (p6 == null) instrument.push('P6 讀不到 DataTable 設計規格「無障礙與鍵盤」那則 story')
@@ -221,7 +238,7 @@ export function analyze(files, read) {
   if (p6spec == null) instrument.push('P6 讀不到 data-table.spec.md「Keyboard 行為」段')
   else hits.push(...p6spec)
   // P7
-  const named = files.filter((f) => (f.startsWith(`${DT}/`) || f.startsWith(`${TV}/`)) && /\.stories\.tsx$/.test(f))
+  const named = files.filter(p7Scope)
   if (named.length === 0) instrument.push('P7 掃到 0 個 story 檔')
   for (const f of named) hits.push(...storyNameHits(f, read(f)))
   // P8
@@ -296,6 +313,15 @@ function selftest() {
   expect(specKeyboardHits('x', 'no keyboard section', '') === null, 'P6 讀不到「Keyboard 行為」段應回報儀器失效(null)')
   // P7
   expect(storyNameHits('x', "  name: '用 欄類型 自動渲染,不手寫 儲存格',\n  name: '展開 與 Select 語意分離',\n  name: '空 / 錯誤 / 載入中 的對應元件',").length === 3, 'P7 修前三則 story 名應紅')
+  // P5 全 DS(BL-024 DT6):_field-contract-probes.tsx 修前那一行紅;改用 SectionTitle 與註解裡引用這段 markup 的那句不算;data-table.stories.tsx 走自己的判法
+  const probeBefore = '        <h3 className="text-h6 font-semibold text-foreground">只選「不限」· 依內容寬(欄位內搜尋 / 不可搜尋對照)</h3>'
+  expect(dsHeadingCopyHits('x', ['      <div>', probeBefore].join('\n')).map((h) => h.line).join() === '2', 'P5 全 DS:手抄的區段標題那一行(:2)應紅')
+  expect(dsHeadingCopyHits('x', ['        <SectionTitle>只選「不限」· 依內容寬</SectionTitle>', ' * 一律用這支,不再手寫 `<h3 className="text-h6 font-semibold …">`;', '  // 修前:<h3 className="text-h6 font-semibold text-foreground">'].join('\n')).length === 0, 'P5 全 DS:SectionTitle 與註解行應 0 筆')
+  expect(p5DsScope('packages/design-system/src/components/Field/_field-contract-probes.tsx') && !p5DsScope(FILES.dataTableStories) && !p5DsScope('packages/design-system/src/components/Field/field.spec.md'), 'P5 全 DS 範圍:含元件資料夾的 .tsx、不含 data-table.stories.tsx(它走 Section 判法)與規格檔')
+  // P7 範圍(BL-024):DataTable / TreeView 以外的 story 也在範圍內;規格 / 腳本不在
+  expect(['packages/design-system/src/components/BulkActionBar/bulk-action-bar.principles.stories.tsx', `${DT}/data-table.stories.tsx`, `${TV}/tree-view.stories.tsx`].every(p7Scope), 'P7 範圍應含全 DS 的 *.stories.tsx(含 DataTable / TreeView 以外的元件)')
+  expect(![`${DT}/data-table.spec.md`, 'scripts/test-x.stories.tsx', 'apps/template/src/x.stories.tsx'].some(p7Scope), 'P7 範圍不含規格檔與 packages/design-system/src 以外的檔')
+  expect(storyNameHits('x', "  name: '動作 變體 規則（不用 主要）',\n  name: '提示 橫幅 — 用 Alert 不自刻',").length === 2, 'P7 BulkActionBar 原則頁修前兩則應紅')
   expect(storyNameHits('x', "  name: '用欄類型自動渲染,不手寫儲存格',\n  name: '展開與 Select 語意分離',\n  name: '空 / 錯誤 / 載入中的對應元件',\n  name: '進階篩選 — 各種狀態',").length === 0, 'P7 修後(英文 / 符號兩側的空格照留)應 0 筆')
   // P8(複驗抓到的四處原文)
   const p8Before = [
