@@ -250,7 +250,7 @@ try {
     if (hits) { writeFileSync(p, text.replace(BLOCKED_RE, '$1[inert]$1')); blockedHits += hits }
   }
   if (blockedHits === 0) { console.error('✗ 建置裡找不到把手「被浮層擋住」的選擇器 [inert],[aria-hidden="true"](改名或改寫法了?)—— ㉘ (h) 打不到,meta-test 無效'); process.exit(1) }
-  // ㉘ (l)–(r)(2026-12-06,T11–T15;BL-257 產品自己的規則):建置複本的 JS 裡改壞,但改壞的那段只在網址帶指定的 bl084=<趟名> 時生效
+  // ㉘ (l)–(t)(2026-12-06,T11–T15;BL-257 產品自己的規則;(s)(t) 2026-12-11 BL-296):建置複本的 JS 裡改壞,但改壞的那段只在網址帶指定的 bl084=<趟名> 時生效
   //   (同一則量測頁的其他趟、對照組不受影響)。每一項打中 0 處 = meta-test 無效。
   //   (l) T11:rowCanDrag 一律可以 = getRowCanDrag 不看 → 鎖定的列把手可用、拖得起來,⋯ 搬移項不停用、沒有原因(BL-316 起 T11 要的是停用帶原因)
   //   (m) T12ok / T12fail / T12drag:寫回回呼的結果不看、當下就算寫進去了(= 修前)→ 成功那趟念「已移動」時順序還沒換、失敗兩趟念了「已移動」
@@ -291,7 +291,7 @@ try {
   }
   const bl257Miss = Object.entries(bl257Hits).filter(([, n]) => n === 0).map(([k]) => k)
   if (bl257Miss.length) { console.error(`✗ 建置裡找不到 ㉘ ${bl257Miss.join(' ')} 要改壞的那段(壓縮後的寫法變了?)—— meta-test 無效`); process.exit(1) }
-  console.log(`  ㉘ (l)–(r) 打中:${Object.entries(bl257Hits).map(([k, n]) => `${k} ${n} 處`).join('、')}`)
+  console.log(`  ㉘ (l)–(t) 打中:${Object.entries(bl257Hits).map(([k, n]) => `${k} ${n} 處`).join('、')}`)
   const INJECT_28 = '<script>(function(){var q=decodeURIComponent(location.search);'
     + 'var ghost=function(){return[].some.call(document.querySelectorAll("[aria-hidden=\\"true\\"]"),function(el){return el.querySelector(":scope > [role=\\"row\\"]")&&!el.closest("[data-data-table-outer]")})};'
     + 'if(/bl084=T1on(&|$)/.test(q)){var s=document.createElement("style");s.textContent="[data-hover-row-index]{display:none!important}";document.head.appendChild(s)}'
