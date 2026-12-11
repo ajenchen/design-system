@@ -95,18 +95,15 @@
     { "id": "G-02", "block": "no-miss", "plain": "你的話記在 AI 自己發現的項時不逐句對(上次點名的 21 項還剩 17 項)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
     { "id": "G-04", "block": "worth-it", "plain": "治理花費只有這一版寫了上限,實際佔多少量不到;以後每版的預設上限還沒定", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
     { "id": "G-05", "block": "worth-it", "plain": "每道檢查的帳有了,但讀數大半是空的:規格核對讀成 0 包(實際有做),自動檢查與技能抓到幾次真問題量不到", "backlog": ["BL-338"], "since": "0.1.0-beta.162" },
-    { "id": "G-06", "block": "worth-it", "plain": "回覆結束前的檢查還有 8 支在判回覆用字;三種少見的誤擋還沒修", "backlog": ["BL-330"], "since": "0.1.0-beta.162" },
     { "id": "G-07", "block": "takeover", "plain": "盤點出 18 個由機器接手產出的機制,只有檢視頁逐句點過以後誰做", "backlog": ["BL-328"], "since": "0.1.0-beta.162" },
     { "id": "G-09", "block": "speed", "plain": "「如期」沒有讀數(多久發一版、卡在哪)", "backlog": ["BL-313"], "since": "0.1.0-beta.162" },
     { "id": "G-10", "block": "ssot", "plain": "規則 2,792 段裡 2,258 段還沒判過有沒有檢查在守;這次改到也不會被要求判", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-11", "block": "ssot", "plain": "一條規則只守了一半,看不出來", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-12", "block": "ssot", "plain": "技能的內容有沒有跟著規則走,沒量過", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
-    { "id": "G-13", "block": "self-improve", "plain": "「你追問才查出」的次數沒有人數", "backlog": ["BL-341"], "since": "0.1.0-beta.162" },
     { "id": "G-14", "block": "self-improve", "plain": "每包實作用哪個模型,帳上有了;核對那一輪是哪個模型做的,帳上讀不到", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-15", "block": "sustainable", "plain": "39 份例外名單的到期日是同一天,到時會一起卡住發版", "backlog": ["BL-311"], "since": "0.1.0-beta.162" },
     { "id": "G-16", "block": "sustainable", "plain": "腳本 734 支平放一層(這一版又多 14 支)", "backlog": ["BL-315"], "since": "0.1.0-beta.162" },
     { "id": "G-17", "block": "quality", "plain": "夜間定期檢查 6 支全紅:5 支卡在裝套件那一步、沒跑到檢查本身", "backlog": ["BL-055", "BL-212", "BL-311"], "since": "0.1.0-beta.162" },
-    { "id": "G-18", "block": "quality", "plain": "下游產品回報的問題沒有趨勢讀數", "backlog": ["BL-350"], "since": "0.1.0-beta.162" },
     { "id": "G-19", "block": "ssot", "plain": "治理的做法有沒有對照業界最佳實務,沒有逐項查過", "backlog": ["BL-311"], "since": "0.1.0-beta.162" }
   ],
   "review": {
