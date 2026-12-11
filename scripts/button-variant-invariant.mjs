@@ -459,6 +459,7 @@ export const LINK_PLACEMENT_DEV_CASES = [
   ['r9-inline-wrap', '句尾的 inline 在窄欄換到第二行(擴選提示)', null],
   ['r9-standalone-wrap', '句尾的 standalone 在窄欄換到第二行', 'button/standalone-link-in-sentence'],
   ['r9-button-wrap', '句尾的按鈕型連結在窄欄換到第二行', 'button/link-button-in-sentence'],
+  ['r9-inline-after-br', '<br> 之後自己一行的 inline(寫明的換行 = 不同行)', 'button/inline-link-on-own-line'],
 ]
 /** 這幾格要真的換到第二行才量得到「換行」這件事;沒換 = 儀器失效 */
 const LINK_PLACEMENT_WRAP_CASES = ['r9-inline-wrap', 'r9-standalone-wrap', 'r9-button-wrap']
@@ -486,6 +487,7 @@ const cases = [
   <p key="w1" style={{ margin: 0, width: 250 }}>已選取本頁全部 50 個。<Button id="r9-inline-wrap" variant="link" inline>點此選取全部 5,370 個項目</Button></p>,
   <p key="w2" style={{ margin: 0, width: 250 }}>已選取本頁全部 50 個。<Button id="r9-standalone-wrap" variant="link" standalone>點此選取全部 5,370 個項目</Button></p>,
   <p key="w3" style={{ margin: 0, width: 250 }}>已選取本頁全部 50 個。<Button id="r9-button-wrap" variant="link" size="sm">點此選取全部 5,370 個項目</Button></p>,
+  <p key="br" style={{ margin: 0 }}>本月共 12 筆差旅報銷待審核。<br /><Button id="r9-inline-after-br" variant="link" inline>查看全部</Button></p>,
 ]
 ;(async () => {
   await document.fonts.ready
