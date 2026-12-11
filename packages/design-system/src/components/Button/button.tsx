@@ -469,7 +469,7 @@ export interface ButtonProps
    * 給了原因的停用鈕不轉原生 `disabled`:Tab 停得到、按了不做事(擋法同可聚焦的停用,`lib/focusable-disabled.ts`)、滑過或聚焦出 Tooltip 說原因
    * (只有圖示的鈕:名稱一行、原因一行,同 SegmentedControl)、讀屏固定念原因(`aria-describedby`)。長相 = button.spec.md「狀態疊加」表 `aria-disabled` 列
    * (保留指標事件讓 Tooltip 出現的那一套)。沒給原因照舊原生 `disabled`(Tab 跳過)。`asChild` 不適用。
-   * 規則:`ds-canonical/references/keyboard-model-canonical.md`「停用但說明原因」。
+   * 規則:`ds-canonical/references/keyboard-model-canonical.md`「一串裡停用、但說明原因的項目:停得到」。
    */
   disabledReason?: string
   /**

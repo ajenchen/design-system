@@ -53,7 +53,7 @@ import { InFieldWidthFixture } from './_in-field-width-fixture'
 // ── Person sample data canonical ──
 // 對齊 ProfileCard.stories「Default」預設呈現:name + subtitle + status + statusMessage + fields
 // avatar.spec.md DS-wide:所有 person avatar hover 必出現 ProfileCard,展示資訊一致(不可精簡)
-// 兩個預設欄位(ID / 員工編號)走 PersonData 的 id / employeeNumber,不寫進 fields —— 2026-10-21 前 ID 寫在 fields:被去重後排到「員工編號」後面,員工編號則是「-」、副標卻寫著 EMP-xxxx(profile-card.spec.md「舊寫法用 `fields` 傳同名欄位的 story 已全部改走 `defaultFieldValues`」;閘 overlay-story-contract S8)
+// 兩個預設欄位(ID / 員工編號)走 PersonData 的 id / employeeNumber,不寫進 fields —— 2026-10-21 前 ID 寫在 fields:被去重後排到「員工編號」後面,員工編號則是「-」、副標卻寫著 EMP-xxxx(profile-card.spec.md「兩個預設欄位」;閘 overlay-story-contract S8)
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { productCatalog } from '@/design-system/stories-helpers/data/product-catalog'
 import { orderColumns, ORDER_ROWS } from '@/design-system/stories-helpers/data/order-table'

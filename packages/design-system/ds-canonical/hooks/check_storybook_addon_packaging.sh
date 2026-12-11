@@ -10,8 +10,9 @@
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「addon 主檔(`.storybook/addons/*/` + `packages/storybook-config/addons/*/`)import `./utils/*` 等 relative subdir 但對應 dir 沒一起 ship」 sha:ea10e885999d
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「**Storybook addon preset 必為合法 ESM**」 sha:ea10e885999d
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「addon 主檔(`.storybook/addons/*/` + `packages/storybook-config/addons/*/`)import `./utils/*` 等 relative subdir 但對應 dir 沒一起 ship」 sha:61b53138e52e
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「**Storybook addon preset 必為合法 ESM**」 sha:61b53138e52e
+# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 # @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire

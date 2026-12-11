@@ -242,7 +242,7 @@ M23(c)要求:
   // ✅ Use DS density-aware
   { accessorKey: 'name', meta: { width: 'md' } }
 
-對應 canonical:meta-patterns.md M23(c) + components/DataTable/data-table.spec.md「Column width SSOT」。
+對應 canonical:meta-patterns.md M23(c) + components/DataTable/data-table.spec.md「六之二、Column 寬度 API + 不變條件」。
 EOF
 
 exit 0

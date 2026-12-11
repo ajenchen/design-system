@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「區間格(`--primary-subtle`)在它那一列被滑過時**維持原色,淺深一致**;同一列的非區間格照常變 `--neutral-hover`,顏色與沒有區間的列相同」 sha:f91a62394b72
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「區間格(`--primary-subtle`)在它那一列被滑過時**維持原色,淺深一致**;同一列的非區間格照常變 `--neutral-hover`,顏色與沒有區間的列相同」 sha:763b1e28903e
+ * @implements-reviewed 2026-12-12: 段內「判斷流程」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
  * @gate-contract
  *   保證: DataTable I31(區間格 × 列滑過兩主題釘住)的判定分得出三種情形 —— 產品沒釘住(fail)、儀器看不到滑過(instrument)、真的釘住(pass)
  *   紅: 區間格滑過前後差 > 1 → fail;同一列非區間格沒變色 / 列沒帶 data-hovered / 取樣點不屬於那一格 / 主題沒切到 / 區間沒建立 → instrument

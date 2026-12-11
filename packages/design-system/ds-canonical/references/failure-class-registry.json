@@ -717,8 +717,9 @@
    "reason": "T4",
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:ea10e885999d",
-    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:61b53138e52e",
+    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改",
+    "@implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改"
    ]
   },
   {
@@ -750,8 +751,9 @@
    ],
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Fork fresh/cached checkout 必顯式跑公開入口 `npm run setup:all`:先依 committed exact package/lock 安裝、驗簽並執行 role hard gate」 sha:ea10e885999d",
-    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Fork fresh/cached checkout 必顯式跑公開入口 `npm run setup:all`:先依 committed exact package/lock 安裝、驗簽並執行 role hard gate」 sha:61b53138e52e",
+    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改",
+    "@implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改"
    ]
   },
   {
@@ -797,9 +799,10 @@
    "deviation": "跟 workflow:a11y-and-size.yml 同一件事(原因、實測、歸位條件寫在那一列):成本裝得下 PR,只因 size-limit 目前紅(Button / AppShell / Dialog 超預算)不得帶紅進 CI;修綠後把計畫指令 npx --no-install size-limit 逐字接進 ci.yml、本列改 pr-ci",
    "retire": "移進 PR CI 後改 pr-ci",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%」 sha:ea10e885999d",
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:ea10e885999d",
-    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%」 sha:61b53138e52e",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:61b53138e52e",
+    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改",
+    "@implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改"
    ]
   },
   {
@@ -2070,7 +2073,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/ui-development.md#Token 命名 4 條硬規則",
-   "sha": "e4d7e4cbbc09",
+   "sha": "2a3d4a4c36dc",
    "reason": "token 命名判斷(籠統 / 孤立 / 自創縮寫 / 語義混色名)要讀名字的語意,沒有確定性條件;「禁 primitive 色名作 utility」住 Tailwind 5 條核心,由 check_naming_and_abstraction.sh 管"
   },
   {

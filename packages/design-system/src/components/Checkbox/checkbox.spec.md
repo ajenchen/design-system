@@ -179,7 +179,7 @@ Checkbox/Radio 控件本體不畫 label——label 由 `SelectionItem` 承載:�
 
 垂直排列和水平排列共用 `SelectionItem`,各值 SSOT 不重述:
 - **Item padding / 單行高度 = field-height / 多行撐高公式** → `selection-item.spec.md`「Padding 公式」(`py = (field-height - 1lh) / 2`)
-- **Label ↔ Description 2px gap** → `item-anatomy.spec.md`「Label ↔ Desc 間距」(`--item-gap-label-desc-reading[-lg]`,size-aware)
+- **Label ↔ Description 2px gap** → `item-anatomy.spec.md`「兩種閱讀模式」(`--item-gap-label-desc-reading[-lg]`,size-aware)
 - **Item 間距**(垂直 0 / 水平 `gap-4`)→ 下方「群組模式」zero-gap 鐵律 + Orientation 段
 
 ---

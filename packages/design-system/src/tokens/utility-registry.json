@@ -8,7 +8,7 @@
       "packages/design-system/ds-canonical/hooks/check_opacity_token_usage.sh",
       "packages/design-system/ds-canonical/hooks/check_layout_space_magic_numbers.sh",
       "packages/design-system/ds-canonical/hooks/check_escape_marker_abuse.sh",
-      "packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md#Dim-5",
+      "packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md#5. Token 消費紀律",
       "packages/design-system/ds-canonical/hooks/lib/_token_hygiene.sh",
       "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh"
     ],
@@ -542,7 +542,7 @@
         "text-red-7",
         "border-blue-3"
       ],
-      "rationale": "primitive 色名作 utility = 越過 semantic 層。依用途選語意色(color.spec.md「表面分層」「文字層級」「muted / secondary」等用途表),不要換成 var() bracket 讀原料(bg-[var(--color-blue-6)] 同樣是越過語意層,color.spec.md「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外,token-registry.json --color- 那一列)。enforcement primitive-color-family 的色相 ⊇ primitives.css 的色相 ∪ Tailwind 預設色相(閘 scripts/token-allowlist-invariant.mjs)"
+      "rationale": "primitive 色名作 utility = 越過 semantic 層。依用途選語意色(color.spec.md「Surface 分層」「文字層級」「muted / secondary」等用途表),不要換成 var() bracket 讀原料(bg-[var(--color-blue-6)] 同樣是越過語意層,color.spec.md「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外,token-registry.json --color- 那一列)。enforcement primitive-color-family 的色相 ⊇ primitives.css 的色相 ∪ Tailwind 預設色相(閘 scripts/token-allowlist-invariant.mjs)"
     }
   }
 }

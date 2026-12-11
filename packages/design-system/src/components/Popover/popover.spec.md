@@ -25,7 +25,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 **視覺對齊 Dialog**：外殼 token 與 Dialog 完全一致（`bg-surface-raised` / `border-border` / `rounded-lg` / `elevation-200`）。差別僅兩點：(1) Popover 是 non-modal 輕量浮層不阻斷背景，(2) **layout-space 鎖 `md`** — header / footer padding 不隨頁面放大（輕量 chrome 保持精簡）；**ui-size 不鎖、跟觸發點那一區** — 內部控件跟觸發點同一檔(2026-06-15 起不鎖,原 `data-density` master switch;2026-11-11 起來源從「整頁」改成「觸發點那一區」,user「浮層密度:跟按鈕」,`tokens/density/density.spec.md`「浮層跟觸發點」、`lib/overlay-density.tsx`)。
 
 **Content size canonical**:Popover 內欄位(Input / Select / Checkbox)與 footer 按鈕用哪一檔 size,只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Size canonical」表的 Popover 列(本檔不重述檔位);那一檔的實際高度跟觸發點那一區的 ui-size 走(上一段)。2026-12-11 前本段另寫「預設 `size="md"`」,與該表的 sm 矛盾(BL-380 M-11)。其餘細節走 SSOT pointer:
-- Chrome corner buttons(close X / refresh / dismiss)→ `patterns/overlay-surface/overlay-surface.spec.md`「Chrome dismiss size canonical」(sm native + v5 trick)
+- Chrome corner buttons(close X / refresh / dismiss)→ `patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」(sm native + v5 trick)
 - Row inline action(panel list row 內 Eye / drag / suffix toggle)→ `patterns/element-anatomy/inline-action.spec.md`「尺寸對照」table(md = 16+18 hover bg)
 - Footer action button → `action-bar.spec.md`(輕量 chrome,sm canonical)
 
@@ -53,7 +53,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 > **跨家族 SSOT pointer**:PopoverHeader 屬 **Padding-based overlay header 家族**;border / padding / dismiss size / tabsSlot(tabs 進 header 時 border auto-suppress + tabs size sm)的跨家族視覺契約 SSOT 詳 `patterns/header-canonical/header-canonical.spec.md`。本節僅 codify Popover 特有 close X v5 unbounded canonical。
 
-**Close X 按鈕(2026-04-22 v5 unbounded canonical)**:所有 `PopoverHeader` 內建右上 X 按鈕,`<Button data-dismiss iconOnly dismiss size="sm" />` native sm(28 md / 32 lg)。透過 SurfaceHeader 的 v5 CSS rule 自動套負 margin 讓 layout 佔位;PopoverHeader 走 `COMPACT_HEADER_SLOT`(= calc(--font-body-size×1.5) = 21 = title line-box,衍生)→ 佔位 21(輕量 chrome,見 `popover.tsx` docblock),非 Dialog 的 24。`hideClose` prop 可讓 composition 元件(如 Coachmark)選擇隱藏。詳 `patterns/overlay-surface/overlay-surface.spec.md`「Chrome dismiss size canonical」。 標題列操作放 `<PopoverHeader actions={…}>`(與 × 之間的分隔線由 SurfaceHeader 放,`../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」右側按鈕位)。× 的讀屏名稱可用 `closeAriaLabel` 換(見「A11y 預設」)。標題位放可以就地改的 `InlineEdit`(不是 `PopoverTitle`)時,Header 加 `EDITABLE_TITLE_HEADER_SLOT`:× 佔位改成一列 sm 欄位高、標題欄尾端讓出欄位內距(`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「可編輯標題的標題列」)。
+**Close X 按鈕(2026-04-22 v5 unbounded canonical)**:所有 `PopoverHeader` 內建右上 X 按鈕,`<Button data-dismiss iconOnly dismiss size="sm" />` native sm(28 md / 32 lg)。透過 SurfaceHeader 的 v5 CSS rule 自動套負 margin 讓 layout 佔位;PopoverHeader 走 `COMPACT_HEADER_SLOT`(= calc(--font-body-size×1.5) = 21 = title line-box,衍生)→ 佔位 21(輕量 chrome,見 `popover.tsx` docblock),非 Dialog 的 24。`hideClose` prop 可讓 composition 元件(如 Coachmark)選擇隱藏。詳 `patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」。 標題列操作放 `<PopoverHeader actions={…}>`(與 × 之間的分隔線由 SurfaceHeader 放,`../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」右側按鈕位)。× 的讀屏名稱可用 `closeAriaLabel` 換(見「A11y 預設」)。標題位放可以就地改的 `InlineEdit`(不是 `PopoverTitle`)時,Header 加 `EDITABLE_TITLE_HEADER_SLOT`:× 佔位改成一列 sm 欄位高、標題欄尾端讓出欄位內距(`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「可編輯標題的標題列」)。
 
 **Header / Footer 高度 canonical**:padding-based(繼承 SurfaceHeader / SurfaceFooter),高度 = max(child layout) + 2×tight。header:slot 佔位 21(`COMPACT_HEADER_SLOT` = title line-box,衍生)→ max(21 title, 21 slot) + 2×12 = **45**,自然比 Dialog / Sheet 48 輕一級(`popover.tsx` PopoverHeader docblock + overlay-surface.tsx 對照);footer:SurfaceFooter **不**套 unbounded slot trick(僅 padding + `border-t`,見 `overlay-surface.spec.md`「為什麼 SurfaceHeader 是 padding-based」)→ 高度 = max(child layout) + 2×tight(sm action button 28 → **52** md)。詳 `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」。
 
@@ -216,4 +216,3 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 - `overlay-chrome-sizing.spec.md`
 - `overlay-surface.spec.md`
 - `select-menu.spec.md`
-- `tooltip.spec.md`

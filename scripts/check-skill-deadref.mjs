@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q — Fork-shipped packaging integrity 「`node scripts/check-skill-deadref.mjs --check`(禁 provider instruction 的 brittle line ref」 sha:4e766328325a
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q — Fork-shipped packaging integrity 「`node scripts/check-skill-deadref.mjs --check`(禁 provider instruction 的 brittle line ref」 sha:46c72be88321
+// @implements-reviewed 2026-12-12: 段內「該用 token(縮放)vs 刻意固定」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 // check-skill-deadref.mjs — provider-view cross-ref integrity lint(2026-05-30 ship;precise form)
 //
 // Why: 2026-05-30 抓出 skill/reference 引用「CLAUDE.md「<section>」」但該 section 已改名/刪除

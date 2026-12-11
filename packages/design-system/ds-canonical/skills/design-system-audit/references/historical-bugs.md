@@ -624,7 +624,7 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 > - 每 finding 必 **materiality 三分類**(material=影響使用者/contract/a11y;marginal=措辭 nit;false-positive)+ adversarial 二次驗證 filter audit 高估,再決定修不修。
 > - **doc-alignment「改一處看 N 處」**:component 有多面向(spec frontmatter / tsx meta / props 表 / Inspector argTypes / ColorMatrix / ModeMatrix / Accessibility prose / principles / showcase / jsDoc),改一處要全掃 — reruns 一直抓我這缺口。
 > - 收斂靠決定性 CI gate + 寫入時紀律,非稽核 loop;deep-audit = 週期性工具(release/季度)非對沒變內容反覆跑。
-> - **已 codify(2026-06-01)**:`deep-audit-cross-codex/SKILL.md` Phase C.0 rerun-stop-gate anchor + `references/triage-rubric.md`「收斂判準」完整三分類表 + 「改一處看 N 處」。放 skill 而非新 M-rule(velocity cap + skill-specific,不增 every-session context)。
+> - **已 codify(2026-06-01)**:`deep-audit-cross-codex/SKILL.md` Phase C.0 rerun-stop-gate anchor + `references/triage-rubric.md`(當時的「收斂判準」段,現併入「Triage and convergence rubric」)完整三分類表 + 「改一處看 N 處」。放 skill 而非新 M-rule(velocity cap + skill-specific,不增 every-session context)。
 >
 > ## Sub-rule 5 — Audit-FIX triage 別過度保守:非-SSOT-UI/UX 一律 AUTO 修到完美(2026-06-28,user 連兩次糾正「為何沒做」)
 >
@@ -638,7 +638,7 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 >
 > **驗證鐵律(user「不要改A壞B」)**:加 optional prop = 跑 `build:lib`(型別 surface);動 aria = a11y audit **per-story 比對 committed baseline**(總數可能 axe flake ±2,要看「我改的元件有沒有新增 violation」而非總數)。
 >
-> **Sub-rule 5b — 「magic number 使用」≠「原則違規」(2026-07-01 layout-space 雙向翻車 anchor)**:audit sweep 抓「該用 token 卻硬寫值」時**禁把所有 magic number 當違規**——原則本質是**判斷**(regex 分不出),有明文邊界。錨例:layout-space sweep 我先 over-reach 全改(把 ProfileCard 內距 / apps scaffold / list 列間距 = 刻意固定值都 token 化)→ user 罵 → 我**過度縮手全撤**(連真違規 Sheet gap-4 也撤)→ user 再罵「這才是真違規你還放」。**穩定判準**:並列區塊/卡片/表單欄位、chrome 內距、header→content、content→action = **該 token**;同質 list 列間距 / micro-icon / 刻意視覺平衡 / 元件內部不對外的微幾何 = **magic number 合法不碰**。**教訓**:別把原則做成 binary(全違規/全沒事);SSOT-spec 定邊界,窄 hook 抓明確 pattern,LLM sweep 抓判斷題,其餘設計裁量。邊界已 codify → `tokens/layoutSpace/layoutSpace.spec.md`「該用 token vs 刻意固定」段 + audit dim 90 + hook Check 2。
+> **Sub-rule 5b — 「magic number 使用」≠「原則違規」(2026-07-01 layout-space 雙向翻車 anchor)**:audit sweep 抓「該用 token 卻硬寫值」時**禁把所有 magic number 當違規**——原則本質是**判斷**(regex 分不出),有明文邊界。錨例:layout-space sweep 我先 over-reach 全改(把 ProfileCard 內距 / apps scaffold / list 列間距 = 刻意固定值都 token 化)→ user 罵 → 我**過度縮手全撤**(連真違規 Sheet gap-4 也撤)→ user 再罵「這才是真違規你還放」。**穩定判準**:並列區塊/卡片/表單欄位、chrome 內距、header→content、content→action = **該 token**;同質 list 列間距 / micro-icon / 刻意視覺平衡 / 元件內部不對外的微幾何 = **magic number 合法不碰**。**教訓**:別把原則做成 binary(全違規/全沒事);SSOT-spec 定邊界,窄 hook 抓明確 pattern,LLM sweep 抓判斷題,其餘設計裁量。邊界已 codify → `tokens/layoutSpace/layoutSpace.spec.md`「該用 token(縮放)vs 刻意固定」段 + audit dim 90 + hook Check 2。
 
 ### feedback_push_always_call.md 推播閘修補史(2026-09-10 / 09-11)
 
@@ -1710,7 +1710,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 - 規則 4「容器自己判」:「起因:2026-11-17 Dialog「大檔位:對話框裡放表格」最後是有框的表格,底部卻是 DialogBody 寫死的 48(照第 2 列應 16 / 24);清單制的閘沒登記那則範例,所以沒被量到。user 同日原話(逐字):「‘表格底部留白依規則該用 loose‘若規格真是這樣，你這次又亂搞的root cause是什麼？layout space的設計原則為何每次都能搞錯…之前不知道做了多少個機械匣，啊還不是沒屁用？到底要怎樣才能根本解？確保你每次該遵循layout space設計原則的地方都有遵循？」」
 - 規則 4 Note:「(2026-11-17 前 DialogBody / SheetBody 把 48 寫死,不看最後一個是什麼)」
 - 規則 4「沒寫到的三種容器」:「2026-11-28 更正:修前本句寫「不擋頁面時 = 第 4 列,底部與頂部同值(與 Popover 同一邊,被上限卡住在捲的 Popover 同樣不給 48)」,沒跟上 2026-11-27 改版的第 1 列,與實作(`layoutSpace.css` 「貼內容的容器後面接 footer」那一條)相反。」
-- 「該用 token vs 刻意固定」表下註:
+- 「該用 token(縮放)vs 刻意固定」表下註:
 > **2026-09-12 更正**:右欄原本舉的例子是「FieldGroup 三級固定 gap,不隨 density」——**那個例子跟左欄第一列自相矛盾**:
 > 左欄逐字說「並列獨立 區塊 / 卡片 / **表單欄位** 之間 → 規則 3 parallel = loose」,而 FieldGroup 管的正是表單欄位之間的間距。
 > 同一個概念同時出現在兩欄,是真矛盾不是細節。該例子來自 `31383ac4`(2026-07-02)的防漂移補強,

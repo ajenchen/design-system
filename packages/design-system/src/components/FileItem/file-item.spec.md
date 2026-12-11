@@ -227,7 +227,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 ### Description ReactNode 可含 clickable 元素
 
 Description 是 ReactNode,**不限純文字**。常見場景:
-- Error 描述含「查看紀錄」需可點 → 用 `<a href="紀錄頁的真實路徑" className="underline">查看紀錄</a>`。用 `<a>` 不用 `<Button variant="link" inline>`,因為「查看紀錄」是**導覽**(開這一筆上傳的紀錄頁):`../Button/button.spec.md`「句中的動作連結(inline)」—— 句子裡的導覽(換頁 / 開網址)→ HTML `<a href>`,不換頁的動作才用 inline 按鈕。`href` 寫真的頁面路徑,不寫 `#` 假網址(2026-12-11 協調者定,BL-419;AI 推導,user 定的是下段的長相):
+- Error 描述含「查看紀錄」需可點 → 用 `<a href="紀錄頁的真實路徑" className="underline">查看紀錄</a>`。用 `<a>` 不用 `<Button variant="link" inline>`,因為「查看紀錄」是**導覽**(開這一筆上傳的紀錄頁):`../Button/button.spec.md`「連結的三種樣子(按鈕型 / 句中 / 獨立文字)」—— 句子裡的導覽(換頁 / 開網址)→ HTML `<a href>`,不換頁的動作才用 inline 按鈕。`href` 寫真的頁面路徑,不寫 `#` 假網址(2026-12-11 協調者定,BL-419;AI 推導,user 定的是下段的長相):
 
 ```tsx
 <FileItem

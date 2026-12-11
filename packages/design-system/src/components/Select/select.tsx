@@ -731,7 +731,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
         style={fieldWidthStyle(width)}
         data-field-mode="edit" data-error={error ? '' : undefined}>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>}
-        {/* 與桌機同一條(select.spec.md「display-layer renderer props 必雙分支同消費」):值前綴 = 選中項的前綴(SelectedValuePrefix) */}
+        {/* 與桌機同一條(select.spec.md「顯示模式 › 雙分支同 SSOT」):值前綴 = 選中項的前綴(SelectedValuePrefix) */}
         {!StartIcon && value && <SelectedValuePrefix icon={SelectedOptIcon} iconClassName={selectedOpt?.iconClassName} startContent={selectedOpt?.startContent} iconSize={iconSize} />}
         {selectEl}
         {clearEl}

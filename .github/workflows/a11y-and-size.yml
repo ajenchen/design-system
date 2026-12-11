@@ -1,6 +1,7 @@
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:f8f952edefa6
 # @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`」 sha:ea10e885999d
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`」 sha:61b53138e52e
+# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 # @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
 name: Bundle Size
 

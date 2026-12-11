@@ -30,7 +30,7 @@ export const LAPTOP_NAME = '輕薄筆電 13 吋'
 
 /** 同一台筆電的八張照片(Picsum 第 0–9 張是同一組桌面系列,第 7 張沒有筆電、第 4 張只拍到一角,不用)。
  *  label = 這張拍的是什麼,給讀屏的圖片名稱用。前四張 = 展示頁「商品圖片輪播」;八張全部 = 原則頁「8 張商品總覽用 Grid」。
- *  第一張(輪播預設畫面)選底部中央偏暗的那張:指示點是白色、疊在照片上(carousel.spec.md「dots 疊在深色 / 圖片內容上」),
+ *  第一張(輪播預設畫面)選底部中央偏暗的那張:指示點是白色、疊在照片上(carousel.spec.md「視覺規格(photo overlay convention)」),
  *  原本第一張是亮白溪水,指示點對比 1.05(實量,見 8337d81c 的 commit 訊息)。 */
 export const LAPTOP_PHOTOS = [
   { label: '使用情境', seed: 'demo-1977' }, // Picsum 5:雙手在筆電上打字

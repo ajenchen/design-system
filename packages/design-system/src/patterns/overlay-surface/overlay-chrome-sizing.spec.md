@@ -200,4 +200,5 @@ const CHROME_UNBOUNDED_SLOT =
 - `density.spec.md`
 - `overlay-surface.spec.md`
 - `popover.spec.md`
+- `sheet.spec.md`
 - `uiSize.spec.md`

@@ -323,7 +323,7 @@ export const SettingsScenario: Story = {
         title="SidebarGroup 扁平化"
         note="若子頁等重要且需一鍵直達,用 SidebarGroupLabel 當純視覺分段標題,子項全部是獨立頂層 SidebarMenuItem。少見,只在子項確實高頻使用時才用。"
       >
-        {/* 導覽項必帶穩定 id(sidebar.spec.md「禁止:SidebarMenuButton 不傳 id」)—
+        {/* 導覽項必帶穩定 id(sidebar.spec.md「Single selection › SidebarMenuButton 不傳 `id`」)—
             id 進 SidebarProvider 單一 activeId selection 模型,漏 id = 啞 item 無法 active。 */}
         <MiniSidebar activeId="settings-general">
           <SidebarContent>

@@ -226,7 +226,7 @@ const DISMISS_FIRST_LINE = '[&>[data-dismiss]]:self-start'
 
 /**
  * 標題區小標(eyebrow):放在標題正上方、同一欄。字樣 / 間距 / 行數 / 與說明不並用 → overlay-surface.spec.md「SurfaceHeader」標題區。
- * 一行:超出截斷,截斷時滑過出全文(tooltip.spec.md「截斷文字 → tooltip」,同 DialogTitle 的 TruncatedText display="block")。
+ * 一行:超出截斷,截斷時滑過出全文(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」,同 DialogTitle 的 TruncatedText display="block")。
  * 與標題的距離由小標自己帶(mb),同 DialogDescription 由說明自己帶 mt —— 標題元件不必知道上下有沒有東西。
  * × 不因小標而移動:× 的佔位是標題一行高、靠上(CHROME_UNBOUNDED_SLOT + DISMISS_FIRST_LINE),小標只把左欄撐高。
  */

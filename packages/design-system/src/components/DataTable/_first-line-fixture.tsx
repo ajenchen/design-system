@@ -5,10 +5,10 @@
 // 2026-12-08 起也給 I58(BL-362:不限高的表外框縮窄後捲軸凹槽要重量)與 scripts/data-table-header-scroll-sync.mjs A5
 // (BL-360:只用 Tab 與方向鍵捲到最右欄與最後一列;`headerControls: false` = 表頭沒有可聚焦控件)。
 // 一張表、設定可換:量測腳本經網址參數 `tblcfg`(JSON)或 `window.__tblSet(cfg)` 換組合,不必每個組合各寫一則 story。
-// 規則出處:data-table.spec.md「Row Height 雙模式」的第一行規則。
+// 規則出處:data-table.spec.md「四、行高模式」的第一行規則。
 //
 // ── 消費的 SSOT ──
-// - DataTable / DataTableCellContent(本資料夾 data-table.tsx;第一行規則 = data-table.spec.md「Row Height 雙模式」)
+// - DataTable / DataTableCellContent(本資料夾 data-table.tsx;第一行規則 = data-table.spec.md「四、行高模式」)
 // - Dialog / DialogContent / DialogHeader / DialogTitle / DialogBody(components/Dialog;只當表格的容器,量進場縮放)
 // - ItemPrefix(patterns/element-anatomy/item-anatomy.tsx;比一行字高的東西放 h-[1lh] 槽 = item-anatomy.spec.md「Prefix 垂直對齊」)
 // - Button / Tag / Avatar / Badge / ProgressBar / Checkbox / Switch / LinkInput(各自元件 SSOT;只當格子內容,不改樣式)

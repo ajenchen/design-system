@@ -94,7 +94,7 @@ export const LinkPreview: Story = {
             style={{ width: 320 }}
           >
             {/* 預覽卡三段(來源 / 標題 + 摘要 / meta)之間 = tight(layoutSpace 規則 3:來源與 meta 都在說明同一則標題);
-                標題 ↔ 摘要是同一個文字塊 = --item-gap-label-desc-scanning(item-anatomy.spec.md「Label ↔ Desc 間距」;body 14 + caption 12 = scanning) */}
+                標題 ↔ 摘要是同一個文字塊 = --item-gap-label-desc-scanning(item-anatomy.spec.md「兩種閱讀模式」;body 14 + caption 12 = scanning) */}
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
               {/* @layout-space-magic-ok: 圖示 ↔ 來源文字 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
               <div className="flex items-center gap-2 text-footnote text-fg-muted">

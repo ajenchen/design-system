@@ -792,7 +792,7 @@ export function dataTableStandardRowHeight(size: TableSize = 'md', standardRowHe
  * 上下透明框(一條 `--field-border-width`),所以第一行字的中線落在格子的第一行線上,換成兩行時第一行不動、多的往下長。
  * 比一行字高的東西(24px 頭像 / Tag / xs 鈕)放進 `ItemPrefix`(`h-[1lh]` 槽)—— 佔一行字的高、置中、不把列撐高。
  * 排版同 item-anatomy 的列(`flex items-start gap-2`):前綴對第一行、文字欄往下長。整列置中的列整塊置中、靠上的列對第一行(單行時兩者相同)。
- * 裡面的 `ItemAvatar` / `ItemIcon` 照這張表的尺寸查表(`RowSizeProvider`,item-anatomy.spec.md「Helper 程式化封裝」)。
+ * 裡面的 `ItemAvatar` / `ItemIcon` 照這張表的尺寸查表(`RowSizeProvider`,item-anatomy.spec.md「asChild pattern 的責任」)。
  * 「頭像 + 兩行字」用 `avatar` + `description`:頭像大小由整張表的對齊決定(spec「十一之一」,BL-168 (10))。
  * 名字 + 說明由 item-anatomy 的 `ItemContent`(快速找)畫,不另寫一份(BL-409):說明的字級、顏色、與名字的間距都住那裡;
  * 名字行高 = 外層的列給(表格的第一行行高),item-anatomy.spec.md「兩種閱讀模式」「名字行高」那一列。
@@ -4608,7 +4608,7 @@ function DataTableInner<TData>(
       }
       : undefined
     // 非 spreadsheet 的 Tab 停靠:點格即編輯的格,**連結格除外** —— 它的鍵盤入口是格裡的連結與鉛筆
-    // (同 link-input.spec.md「外框本身不是 tab stop,鍵盤走 Pencil」;否則一格三個停靠點)。
+    // (同 link-input.spec.md「A11y 預設 › 外框本身不是 tab stop」;否則一格三個停靠點)。
     // 「格裡畫的是連結 + 鉛筆」= 網址格(有沒有網址都有鉛筆)與有可開目標的 title 格;沒有目標的 title 格畫的是文字格,照文字格停靠
     // (2026-11-29 L12 f 實跑抓到:修前整個 title 型別都不停靠,沒有 onRowOpen 的 title 格鍵盤進不了編輯)。判斷 = cellDrawsShell(同上)。
     const cellIsTabStop = !!onEditableCellClick && !spreadsheetMode && !cellDrawsShell
