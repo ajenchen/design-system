@@ -637,7 +637,7 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 '
 expect_pass_silent "28j. R12 Button 自家展示場 → 不檢查"
 
-# 28k–28n(2026-11-27 r72):同一個元素帶 danger 的 secondary 是 button.spec.md:228 明文允許的組合 → 不算;照元素判
+# 28k–28n(2026-11-27 r72):同一個元素帶 danger 的 secondary 是 button.spec.md:229 明文允許的組合 → 不算;照元素判
 # 28k. 單行 variant="secondary" danger → silent
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.principles.stories.tsx" '
 <Button variant="secondary" danger startIcon={Trash2}>永久刪除專案</Button>

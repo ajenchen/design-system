@@ -56,6 +56,8 @@ import {
   calendarEventOpensDetail,
   calendarMonthRangeText,
   calendarPeriodTitle,
+  calendarDefaultView,
+  calendarViewsOrderProblem,
   eventsWithVisibleSources,
   layoutMonth,
   normalizeEvents,
@@ -264,18 +266,25 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const createLabel = createLabelProp ?? t('calendar', 'create', '新事件') // i18n-allow: DS 預設
   // 外框跟著貼邊走(calendar.spec.md「外殼」):不貼邊 = 一定有框、貼邊 = 一定沒框;四種檢視讀同一個值
   const framed = !flush
-  // ── 檢視(calendar-views.spec.md「API」):受控 / 非受控同慣例;不在 views 裡或停用了 → 開發期警告、畫第一個沒停用的 ──
+  // ── 檢視(calendar-views.spec.md「API」):受控 / 非受控同慣例;不在 views 裡或停用了 → 開發期警告、畫預設檢視 ──
   // views 的一項可帶停用與原因(BL-096):viewOptions = 照畫在切換裡的全部(含停用),enabledViews = 切得過去的那幾種。
   const viewOptions = resolveCalendarViewOptions(views.length > 0 ? views : DEFAULT_VIEWS)
   const shownViews = viewOptions.map((item) => item.view)
   const enabledViews = viewOptions.filter((item) => !item.disabled).map((item) => item.view)
-  // 全部停用 = 違反「停用項不得是目前的值」的契約;仍畫第一項、不讓畫面空掉(開發期警告見下)
-  const firstEnabledView = enabledViews[0] ?? shownViews[0]
-  const [internalView, setInternalView] = React.useState<CalendarView>(() => defaultView ?? firstEnabledView)
+  // 預設檢視(BL-435):有月而且月沒停用 → 月;否則第一個沒停用的;全部停用 = 違反「停用項不得是目前的值」的契約,仍畫第一項、不讓畫面空掉
+  //(只問 calendar-layout.ts calendarDefaultView;判定表 scripts/test-calendar-layout.mjs V2)
+  const fallbackView = calendarDefaultView(viewOptions) ?? shownViews[0]
+  const [internalView, setInternalView] = React.useState<CalendarView>(() => defaultView ?? fallbackView)
   const requestedView = viewProp ?? internalView
-  const view: CalendarView = enabledViews.includes(requestedView) ? requestedView : firstEnabledView
+  const view: CalendarView = enabledViews.includes(requestedView) ? requestedView : fallbackView
   if (process.env.NODE_ENV !== 'production' && view !== requestedView) {
     dsDevWarn('calendar/view-not-enabled', `[Calendar] view「${requestedView}」不在 views(${shownViews.join(' / ')})裡或已停用,先畫「${view}」。`)
+  }
+  // 檢視切換的順序(BL-435):產品照 views 陣列決定順序、DS 不自動排序;不是時間跨度由小到大(日 → 週 → 月)、議程最後 → 開發提醒(寫錯類)
+  //(只問 calendar-layout.ts calendarViewsOrderProblem;判定表 scripts/test-calendar-layout.mjs V1)
+  if (process.env.NODE_ENV !== 'production') {
+    const order = calendarViewsOrderProblem(shownViews)
+    if (order) dsDevWarn('calendar/views-order', `[Calendar] views 的順序「${shownViews.join(' / ')}」不是時間跨度由小到大(日 → 週 → 月)、議程最後 → 改成「${order.expected.join(' / ')}」(停用的項目也照這個順序)。SSOT:calendar-views.spec.md「API」views。`)
   }
   const setView = (next: CalendarView) => {
     if (viewProp === undefined) setInternalView(next)

@@ -145,7 +145,7 @@ function Scene() {
         </Popover>
       </div>
       <div style={{ height: 700, display: 'flex' }}>
-        <Calendar key={s.view} aria-label="團隊行事曆" views={['month', 'week']} defaultView={s.view} referenceDate={new Date(2026, 2, 12)} today={new Date(2026, 2, 1)}
+        <Calendar key={s.view} aria-label="團隊行事曆" views={['week', 'month']} defaultView={s.view} referenceDate={new Date(2026, 2, 12)} today={new Date(2026, 2, 1)}
           locale="zh-TW" scrollTime="09:00" events={EVENTS}
           onDateClick={() => { counts.date++ }} onEventClick={() => { counts.event++ }} onCreateEvent={() => { counts.create++ }} />
       </div>

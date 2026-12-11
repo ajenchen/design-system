@@ -608,7 +608,7 @@ export const LateNightShortEvents: Story = {
         defaultReferenceDate={now}
         today={now}
         locale={LOCALE}
-        views={['week', 'day']}
+        views={['day', 'week']}
         defaultView={args.defaultView === 'day' ? 'day' : 'week'}
         scrollTime="22:00"
         flush={args.flush}

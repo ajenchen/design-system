@@ -96,6 +96,7 @@ Button 是最基礎的互動元件，用於觸發操作或導覽。
 - 單行不 wrap
 - Label 兩側隱性 4px 呼吸(icon ↔ label / label ↔ suffix 對稱)
 - 右側 suffix(badge + endIcon)內部 4px
+- `badge` 傳入 Badge 元件（通知計數指示器）。Badge 層級受按鈕底色的 contrast floor 約束——深色底按鈕（primary、secondary+danger）floor 為 `high`（`high` / `critical` 可直接用；`low` / `medium` 被迫 bump 是設計錯配訊號），詳見 `badge.spec.md`「各容器的 contrast floor 對照」
 
 **間距機制(對齊 button.tsx 實作)**:
 - Has-label → 外層 `gap-1`(sm/md/lg;xs 為 `gap-0`)+ label 兩側隱性 `px-1` **並用**:label 兩側對稱呼吸由 `px-1` 單一規則產生;icon ↔ label 實際視覺間距 = gap + padding = 8px(xs 為 4px)
@@ -161,18 +162,6 @@ Tag md 和 Button xs 同 24px，但：
 
 ---
 
-## 內部結構（簡要，完整見 Pill Layout SSOT）
-
-```
-[startIcon?]  [label]  [badge? + endIcon?]
-```
-
-- `startIcon`：最多一個，放在最左側
-- `badge` 和 `endIcon` 可同時出現在右側
-- `badge` 傳入 Badge 元件（通知計數指示器）。Badge 層級受按鈕底色的 contrast floor 約束——深色底按鈕（primary、secondary+danger）floor 為 `high`（`high` / `critical` 可直接用；`low` / `medium` 被迫 bump 是設計錯配訊號），詳見 `badge.spec.md`「各容器的 contrast floor 對照」
-
----
-
 ## Variant — 視覺強調等級
 
 Variant 控制**視覺強調等級**（visual weight），不決定語意意圖。
@@ -223,7 +212,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 
 **底線**:② 平常就有底線(`underline`,寫法同 FileItem 錯誤說明裡的「查看紀錄」,`../FileItem/file-item.spec.md`「Description ReactNode 可含 clickable 元素」);滑過只換色、底線不增不減(同 `tokens/color/color.spec.md`「連結 hover = 換色」)。① 與 ③ 不在句子裡,不加。依據:句中連結若只靠顏色跟前後文區分,W3C F73 判為不合格 1.4.1,原文「Link underlines or some other non-color visual distinction are required」(範圍:對看得到顏色的人可辨認時;https://www.w3.org/WAI/WCAG22/Techniques/failures/F73);G183 只在連結「only distinguished from the surrounding static text through the use of a different color」時才放行,條件是連結字對周圍文字至少 3:1(https://www.w3.org/WAI/WCAG22/Techniques/general/G183),而 2026-12-11 實測 `text-primary` 對周圍文字只有 2.92:1。底線只看位置,不拿來分站內站外(見下方「世界級對照」)。這條是 AI 推導(2026-12-11 協調者依上述量測判定,BL-411),不是 user 拍板。
 
-**擺錯位置時的開發提醒**(三種都算「寫錯」,不可認領 —— 分類是 AI 推導,經 user「就照你建議」採納):(a) 按鈕型連結單獨放在內容裡 —— 同一行沒有其他按鈕、也沒有字,且字左緣比同容器上一個區塊的字左緣多縮的量 = 它自己的左留白(容差 1px;靠右擺的量右緣;整寬或置中的不報)→ 提醒改用 ③;(b) ③ 放進句子 —— 同一行前後有非空白文字 → 提醒改用 ②;(c) ② 自己一行 —— 同一行前後沒有文字 → 提醒改用 ③。判斷式是純函式 `link-placement.ts` 的 `judgeLinkPlacement`(判定表與兩面對照組:`scripts/button-variant-invariant.mjs` R6);只在開發模式、瀏覽器端、掛載後量,只為提醒、不拿來改排版。**現況**:判斷式與判定表已落地;掛載後實量與印出要走 DS 開發提醒的唯一出口(BL-429 的 `lib/dev-warnings.ts`),那個出口合回之前畫面上不會出這三則提醒。
+**擺錯位置時的開發提醒**(四種都算「寫錯」,不可認領 —— 分類是 AI 推導,經 user「就照你建議」採納;(d) 是 AI 決定,2026-12-11 依 BL-432【剩餘】(4)「並決定按鈕型連結放進句子要不要提醒改 ②」補上):(a) 按鈕型連結單獨放在內容裡 —— 同一行沒有其他按鈕、也沒有字,且字左緣比同容器上一個區塊的字左緣多縮的量 = 它自己的左留白(容差 1px;靠右擺的量右緣;整寬或置中的不報)→ 提醒改用 ③;(b) ③ 放進句子 —— 同一行前後有非空白文字 → 提醒改用 ②;(c) ② 自己一行 —— 同一行前後沒有文字 → 提醒改用 ③;(d) 按鈕型連結放進句子 —— 同一行前後有非空白文字 → 提醒改用 ②(句子裡的連結一律 ②,上面三列表「句子裡、前後有字」那一列不分樣子;同一行有字時判 (d)、不判 (a))。「同一行」= 跟連結在同一個行內排版:flex / grid 的子項不算(區塊標題列右側的「查看全部」不算放進句子)。四個代號、類別與說明只住 DS 開發提醒出口的登記表(`lib/dev-warnings.ts` 的 `DS_DEV_WARNINGS`:`button/link-button-alone-in-content`、`button/standalone-link-in-sentence`、`button/inline-link-on-own-line`、`button/link-button-in-sentence`),`link-placement.ts` 的 `LinkPlacementCode` 從登記表推出、不另寫一份。判斷式是純函式 `link-placement.ts` 的 `judgeLinkPlacement`(判定表與兩面對照組:`scripts/button-variant-invariant.mjs` R6);量在 `link-placement-measure.ts`:只在開發模式(`process.env.NODE_ENV !== 'production'`,正式建置整段連同 import 被刪)、瀏覽器端、掛載後量一次;只讀 —— 字與盒的位置(`getBoundingClientRect`、`Range`),以及判斷「是不是行內的一段、是不是絕對定位、左右方向、內距與最小寬」要讀的計算樣式(`getComputedStyle`)—— 不寫任何樣式,只為提醒、不拿來改排版。**現況**:已接上(2026-12-11)—— Button 掛載後量一次,擺錯就經唯一出口 `dsDevWarn` 印出;開發模式建置的兩面對照是 `scripts/button-variant-invariant.mjs` R9(`--browser`:審核意見下方的按鈕型連結要報、改成 ③ 不報、跟按鈕排一組不報、句中 ③ 要報、自己一行的 ② 要報、句中按鈕型連結要報;正式建置同一份夾具 0 則、打包裡沒有提醒字句)。
 
 **世界級對照**:連結的樣子看位置 —— Carbon 把連結分成 Standalone「Used on their own or directly following content and do not use underlines.」與 Inline「Used within a sentence or paragraph and is styled with an underline.」(https://carbondesignsystem.com/components/link/usage/ ,2026-12-11 讀;範圍:Carbon 的獨立連結「only have an underline in the hover state, focus state, and active state.」—— 本 DS 的 ③ 滑過不出底線,照 DS 自己的「連結 hover = 換色」與本段開頭的 user 原話,M23);Atlassian 預設有底線「The default link appearance has an underline and color, making it distinguishable from regular text」,動作與導覽分元素「Links are for navigation and URL changes, while buttons are for on-page actions such as form submissions or opening modals.」(https://atlassian.design/components/link/usage ,2026-12-11 讀;範圍:這句講的是元素選擇,本 DS 的動作一律是原生 button、只借連結的外觀);GOV.UK 預設底線「Links are blue and underlined by default.」,拿掉底線只在「Only do this if the context tells the user that the text is a link, even without the underline.」(https://design-system.service.gov.uk/styles/links/ ,2026-12-11 讀;範圍:只在情境本身讓人看得出那段字是連結時 —— ③ 自己一行、緊跟在內容後面算不算,是 AI 依 Carbon Standalone「Used on their own or directly following content」的定義判定為算);Primer Link 的 `inline`「Set to true for links adjacent to text, underlining them for clear visibility and improved accessibility.」(https://primer.style/product/components/link/ ;原始碼 https://github.com/primer/react/blob/main/packages/react/src/Link/Link.tsx#L23-L28,2026-12-10 讀 main)。沒有網址的連結用 `<button>`、放進文字裡 —— MUI 文件「If a link doesn't have a meaningful href, it should be rendered using a `<button>` element」(https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/docs/data/material/components/links/links.md#L46);Polaris Link 沒傳 `url` 時渲染 `<button type="button">`(https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Link/Link.tsx#L58-L82),放在 Banner 文字裡自動改單色(https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Link/Link.tsx#L50)。**命名**:`inline` 同 Carbon Link 的 `inline`「Specify whether you want the inline version of this control」(https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Link/Link.tsx#L44-L47)與 Primer Link 的 `inline`(同上);`standalone` 同 Carbon usage 的 Standalone(同上)與 React Spectrum S2 Link 的 `isStandalone`「Whether the link is on its own vs inside a longer string of text.」(https://github.com/adobe/react-spectrum/blob/main/packages/@react-spectrum/s2/src/Link.tsx ,2026-12-11 讀 main;本 DS 的布林參數不加 `is`,同 `inline` / `iconOnly` / `loading`)。用 prop 不另開元件(M18 Sub-rule M21 第 1 題:Button 加 prop 就做得到同一個 DOM)。
 

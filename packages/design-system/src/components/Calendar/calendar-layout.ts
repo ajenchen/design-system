@@ -804,3 +804,28 @@ export function calendarEventIsReadOnly(
 ): boolean {
   return readOnlyEvents === true || event.readOnly === true || source?.readOnly === true
 }
+
+// ── 檢視的順序與預設(calendar-views.spec.md「API」views;BL-435,user 2026-12-11 採乙 + 「預設開月、沒有月才開第一個」)──
+
+/** 檢視依時間跨度由小到大(日 → 週 → 月),議程放最後;views 的順序照這個先後(停用的項目一樣算) */
+export const CALENDAR_VIEW_ORDER = ['day', 'week', 'month', 'agenda'] as const
+
+/**
+ * views 的順序對不對(產品照陣列決定畫的順序,DS 不自動排序;排錯 → 開發提醒,寫錯類):
+ * 後一項排在前一項之前(照 CALENDAR_VIEW_ORDER)就是排錯,回該怎麼排;排對 → null。同一種寫兩次不在這條規則裡。
+ */
+export function calendarViewsOrderProblem(views: readonly string[]): { expected: string[] } | null {
+  const rank = (view: string) => CALENDAR_VIEW_ORDER.indexOf(view as (typeof CALENDAR_VIEW_ORDER)[number])
+  for (let i = 1; i < views.length; i++) {
+    if (rank(views[i]) < rank(views[i - 1])) return { expected: [...views].sort((a, b) => rank(a) - rank(b)) }
+  }
+  return null
+}
+
+/**
+ * 沒寫 defaultView 也沒受控 view 時開哪一個,也是 view 指到停用 / 不在 views 裡的項目時改畫的那一個:
+ * views 裡有月、而且月沒停用 → 月;否則第一個沒停用的;全部停用(違反契約)→ 第一項,不讓畫面空掉。
+ */
+export function calendarDefaultView<V extends string>(options: readonly { view: V; disabled: boolean }[]): V | undefined {
+  return options.find((item) => item.view === 'month' && !item.disabled)?.view ?? options.find((item) => !item.disabled)?.view ?? options[0]?.view
+}

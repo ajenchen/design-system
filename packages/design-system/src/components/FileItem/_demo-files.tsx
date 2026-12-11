@@ -51,7 +51,7 @@ function ErrorWithLog({ text, file, uid }: { text: string; file: string; uid: st
   return (
     <>
       {text}{' '}
-      {/* 導覽 → <a href>(button.spec.md:214「句子裡的**導覽**(換頁 / 開網址)→ HTML `<a href>`」),href 是這一筆上傳的紀錄頁、不是 `#` 假網址(2026-12-11 協調者定,BL-419);
+      {/* 導覽 → <a href>(button.spec.md「何時不用」表「句子裡的導覽(換頁 / 開網址)」那列:`<Button variant="link" inline asChild>` 包 `<a href>`),href 是這一筆上傳的紀錄頁、不是 `#` 假網址(2026-12-11 協調者定,BL-419);
           長相照 user 2026-09-26 選的乙案:紅字加底線、滑過不變(file-item.spec.md:247)。
           範例環境離開頁面會讓 story 變空白,所以攔下點擊、改開對話框顯示紀錄頁內容 —— 同 breadcrumb.stories.tsx 真實路徑 + preventDefault 的範例寫法 */}
       <a href={`/uploads/${uid}/log`} className="underline" onClick={(e) => { e.preventDefault(); setOpen(true) }}>
