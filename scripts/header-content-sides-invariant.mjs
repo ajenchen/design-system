@@ -3,7 +3,7 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「任何內容左右 padding 最終 = `loose`(對齊 inline 元件邊緣);**寫哪看元件本質**,不是 either-or。」 sha:0ca6ff0e48ac
  * @implements-reviewed 2026-12-10: 規則 1 段 Pattern C 那一列的例子改成現況(Command gutter="surface" / SortableList / Calendar 日期導覽 / Sidebar,列吃 `--item-px`、值只住 item-anatomy「Token: `--item-px`」;BL-383 M-08),規則本身與本檔引用那一句一字未改,判定不用改
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:b4da4f8a033e
- * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:183」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
+ * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:185」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1094)」因漂移包 6(BL-382,稽核 L-39)在 agent-panel.tsx 加一行 import 與兩行註解,那一行原封不動移到 1097,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-11: 規則 4「容器自己判」那段的邊緣標記列舉補 `"control-row"`(控件列 = 總原則 ③ 第 1 條,最後一塊 → `tight`;DataTable 分頁列早在 data-table.tsx 宣告)與這個名字的 DS 內部依據(BL-090);本檔引用的「同一段距離只由一層給」一字未改、本檔也不判邊緣標記,判定不用改
  * @gate-contract

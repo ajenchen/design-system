@@ -647,7 +647,7 @@ if grep -qE '<(DS\.)?(Select|Combobox|DatePicker|PeoplePicker)\b[^>]*className="
   VIOLATIONS="${VIOLATIONS}  - Field 家族控件 className 硬寬(w-N / w-[Npx])→ 用 width=\"hug\"(內容自適)或預設 fill(field-controls.spec.md「寬度」;WM 詳情 metadata 全 hug 拍板錨例)。特例 → @field-width-ok: <rationale>\n"
 fi
 # C24(2026-11-27,上游判定 E21):header 內的 field-height 控件一律 size="sm"
-# (patterns/header-canonical/header-canonical.spec.md:73「永遠 size="sm"…header 內所有 field-height 控件一律 sm」;
+# (patterns/header-canonical/header-canonical.spec.md:97「永遠 size="sm"…header 內所有 field-height 控件一律 sm」;
 # Button 預設 md,沒寫 size 就違規)。範圍 = Surface/Dialog/Sheet/PopoverHeader 的 actions={…} 與 <ChromeHeader> 子樹裡的
 # Button / Input / Select / SegmentedControl / Combobox;唯一例外「Tabs 取代整個 header 的 standalone size="lg"」不是這幾種控件。
 # 開標籤以大括號深度判結尾(actions={<Button>…</Button>} 裡的 > 不算)。
@@ -693,7 +693,7 @@ if [ "$HEADER_SIZE_HITS" = '__PARSE_FAILED__' ]; then
   exit 70
 fi
 if [ -n "$HEADER_SIZE_HITS" ] && ! grep -q '@header-control-size-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - header 內 field-height 控件沒寫 size=\"sm\"(或寫了 md / lg)→ 一律 size=\"sm\"(header-canonical.spec.md:73;Button 預設 md):$(printf '%s' "$HEADER_SIZE_HITS" | tr '\n' ';')。特例 → @header-control-size-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - header 內 field-height 控件沒寫 size=\"sm\"(或寫了 md / lg)→ 一律 size=\"sm\"(header-canonical.spec.md:97;Button 預設 md):$(printf '%s' "$HEADER_SIZE_HITS" | tr '\n' ';')。特例 → @header-control-size-ok: <rationale>\n"
 fi
 # C25(2026-11-27,上游判定 E24 (b)):<DropdownMenuItem> 的 badge= / tag= 或子元素裡放 <Switch> / <Checkbox>
 # → 選單裡的開關用 DropdownMenuCheckboxItem(dropdown-menu.spec.md「Item 類型」CheckboxItem 列;「禁止事項」

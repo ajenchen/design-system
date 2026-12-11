@@ -475,7 +475,7 @@ expect_silent "64a. P10 bounded rich-text document inserts table via template li
 run_hook "$PROD_TSX" 'export function MemberGrid({ members }) { const html = `<table><thead><tr><th>Name</th></tr></thead><tbody>${memberRows(members)}</tbody></table>`; return <div dangerouslySetInnerHTML={{ __html: html }} /> }'
 expect_block "64b. P10 app template-literal data table without document evidence → BLOCK" "手刻 raw <table>"
 
-# ── C24(2026-11-27,上游判定 E21):header 內 field-height 控件一律 size="sm"(header-canonical.spec.md:73)──
+# ── C24(2026-11-27,上游判定 E21):header 內 field-height 控件一律 size="sm"(header-canonical.spec.md:97)──
 # 65. DialogHeader actions 裡的 Button 沒寫 size → BLOCK(Button 預設 md)
 run_hook "$PROD_TSX" 'export const D = () => <DialogHeader title="編輯成員" actions={<Button variant="secondary">匯出</Button>} />'
 expect_block "65. DialogHeader actions 的 Button 沒寫 size → BLOCK" 'header 內 field-height 控件'
