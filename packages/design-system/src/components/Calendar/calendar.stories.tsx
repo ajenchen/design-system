@@ -1124,6 +1124,10 @@ function SidebarNavigatorCalendar() {
           events={workspaceSourceEvents}
           locale={LOCALE}
           views={ALL_VIEWS}
+          // 開頁是日檢視(貼邊的時間格):0.1.0-beta.161 以前沒寫 defaultView 就開第一個(日),beta.162 起沒寫會開月
+          //(calendar-views.spec.md「API」預設檢視【DEFAULT-MONTH(定)】)→ 明寫,畫面維持原樣。
+          // 貼邊時間格的例外登記(scripts/layout-body-edges-exceptions.json calendar-flush-time-grid-sidebar-sources)量的就是開頁這一格
+          defaultView="day"
           eventSources={WORKSPACE_SOURCES}
           eventSourceVisibility={visibility}
           categories={WORKSPACE_CATEGORIES}

@@ -29,10 +29,12 @@
  *         PO1-order 逐 1px 縮:收的先後 = 檢視切換換成下拉鈕 → 篩選離開列(量的是列上還畫不畫得出來,不是 hidden 屬性)→「新增任務」收,
  *             收了就不再回到列上;PO1-single 每一格工具列裡只有一顆「…」(BL-244);PO1-menu 篩選收起、新增還在時「…」選單 =
  *             匯出成 .ics / 行事曆設定 / 分隔線 / 篩選(子選單裡有「只看指派給我的」),新增也收起時 = 同上再接「新增任務」(照列上的先後)。
+ *             NW8 / NW9 / PO1-menu 讀的一律是「這一次點開、開著的那一份」(openMenuFrom:先關掉 play 留著的選單、等卸載,
+ *             點了等鈕 aria-expanded=true 與 data-state=open 的選單;收起動畫中還掛著的不算 —— 2026-12-12 cifix10)。
  *         PR1 同一則把篩選的 priority 換成 2(test-only 量測頁):收的先後跟著變成 檢視切換 → 「新增任務」→ 篩選,且與上面那一則不同。
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):改一處預設排法(新事件搬到檢視切換前面)、子項間距改 12、標題不再撐開、
  *       標題下限被壓成 40、檢視切換多出 40 的左外距(hook 量不到)、下拉選單少一項、「…」選單空了;
- *       收起的產品項仍留在列上(外框 hidden 被行內樣式蓋掉)、「…」選單裡少了收起的篩選;
+ *       收起的產品項仍留在列上(外框 hidden 被行內樣式蓋掉)、「…」選單裡少了收起的篩選、篩選的子選單少了「只看指派給我的」;
  *       另以判定表(純函式 judgeNarrow / judgeFocusRoundtrip / judgeProductCollapse,拿正式量到的資料改一格)證明 NW3 / NW4 / NW5 / NW11 會紅,
  *       以及「改了 priority 收的順序沒跟著變」(PR1)、「篩選比新增晚收」(PO1-order)、「同時兩顆「…」」(PO1-single)會紅。
  *       NW11 修前(use-overflow-items.ts 只在焦點「不在」新元素裡才接力)的建置上實跑是紅的(2026-12-04,cal2 報告 (12))。
@@ -115,7 +117,17 @@ const MUTANTS = [
     dom: () => { for (const el of document.querySelectorAll('[data-calendar-toolbar-item]')) el.style.setProperty('display', 'flex', 'important') } },
   { name: '「…」裡少了收起的篩選', expect: ['PO1-menu'], productMenu: true,
     moreDom: (name) => { for (const el of document.querySelectorAll('[role="menu"] [role="menuitem"]')) if (el.textContent?.trim() === name) el.remove() } },
+  // 子選單那一半也要證明會紅(2026-12-12 cifix10 前沒有這一組:子選單那條只靠「讀到淡出中的選單」才綠,沒人發現它其實沒在量開著的選單)
+  { name: '「…」裡篩選的子選單少了「只看指派給我的」', expect: ['PO1-menu'], productMenu: true,
+    subDom: (name) => {
+      const drop = () => { for (const el of document.querySelectorAll('[role="menuitemcheckbox"]')) if (el.textContent?.trim() === name) el.remove() }
+      drop()
+      new MutationObserver(drop).observe(document.body, { childList: true, subtree: true })
+    } },
 ]
+
+/** 開著的選單:Radix 內容 data-state=open。收起動畫中還掛著的那一份是 closed(BL-415 起 inert),不算 */
+const OPEN_MENU = '[role="menu"][data-state="open"]'
 
 // ── 判定(純函式;--selftest 的判定表直接餵它)────────────────────────────────────────────────
 
@@ -378,6 +390,24 @@ async function main() {
     if (mutant) await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   }
 
+  /**
+   * 點開一顆選單觸發鈕,等**這一次打開的那一份**(M37:畫面上有 [role=menu] ≠ 這顆鈕的選單開著)。
+   * 為什麼要有(2026-12-12 cifix10,CI run 48819974653 PO1-menu 紅):範例的 play 會把選單留著開 ——「工具列由產品自己組」停在「…」打開
+   *(M15:截圖要看得到)。這時再點同一顆鈕 = Radix 觸發鈕切換、把它關掉,讀到的是收起動畫中的那一份:
+   * BL-415(20152de1)起它是 inert,焦點進不去、→ 開不出子選單 → 紅;BL-415 之前它不 inert,在正在關的選單上照樣開得出子選單 → 一直是假綠。
+   * 做法:還有開著的選單 → 先 Esc 關,等全部卸載(收起中的也算);點下去後等鈕 aria-expanded=true、開著的選單裡有要的項目。
+   * 等不到 = 儀器失效(exit 2),不當成產品紅。
+   */
+  async function openMenuFrom(page, triggerSel, itemSel) {
+    const fail = (reason) => { throw new StoryRenderInstrumentError({ storyId: page.url(), kind: 'probe', reason }) }
+    for (let i = 0; i < 3 && await page.evaluate((sel) => !!document.querySelector(sel), OPEN_MENU); i++) await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('[role="menu"]'), null, { timeout: 5000 }).catch(() => fail('點觸發鈕之前,開著 / 收起中的選單 5 秒內沒有卸載'))
+    await page.locator(triggerSel).click()
+    await page.waitForFunction(({ triggerSel, openItem }) => document.querySelector(triggerSel)?.getAttribute('aria-expanded') === 'true' && !!document.querySelector(openItem),
+      { triggerSel, openItem: `${OPEN_MENU} ${itemSel}` }, { timeout: 5000 }).catch(() => fail(`點了 ${triggerSel},5 秒內沒有「鈕展開 + 開著的選單裡有 ${itemSel}」`))
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  }
+
   async function measure(page, id, mutant) {
     await open(page, id, { mutant })
     return page.evaluate(readToolbar)
@@ -424,10 +454,9 @@ async function main() {
     if (await menuBtn.count() !== 1) { check('NW8-menu 第二階是下拉鈕', false, '量到的第二階寬沒有下拉鈕'); return results }
     const visibleText = (await menuBtn.evaluate((el) => [...el.querySelectorAll('.inline-grid > span')].find((s) => !s.classList.contains('invisible'))?.textContent ?? '')).trim()
     const name = (await menuBtn.getAttribute('aria-label')) ?? ''
-    await menuBtn.click()
-    await page.waitForSelector('[role="menu"] [role="menuitemradio"]', { timeout: 5000 })
+    await openMenuFrom(page, '[data-calendar-toolbar] > [data-calendar-view-menu]', '[role="menuitemradio"]')
     if (mutant?.menuDom) await page.evaluate(mutant.menuDom)
-    const items = await page.evaluate(() => [...document.querySelectorAll('[role="menu"] [role="menuitemradio"]')].map((el) => ({ name: el.textContent?.trim() ?? '', checked: el.getAttribute('aria-checked') })))
+    const items = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} [role="menuitemradio"]`)].map((el) => ({ name: el.textContent?.trim() ?? '', checked: el.getAttribute('aria-checked') })), OPEN_MENU)
     check('NW8-menu 下拉鈕名稱以看得到的字開頭、選單 = views 順序、目前那一項打勾',
       visibleText === CURRENT_VIEW && name.startsWith(visibleText) && JSON.stringify(items.map((i) => i.name)) === JSON.stringify(VIEW_NAMES) && items.filter((i) => i.checked === 'true').map((i) => i.name).join() === CURRENT_VIEW,
       `按鈕字「${visibleText}」名稱「${name}」;選單 ${items.map((i) => `${i.name}${i.checked === 'true' ? '✓' : ''}`).join(' / ')}`)
@@ -435,11 +464,10 @@ async function main() {
     await page.evaluate(setWidthInPage, Math.floor((req[1] + req[2]) / 2))
     const more = page.locator('[data-calendar-toolbar] > [data-calendar-toolbar-more]')
     if (!(await more.isVisible())) { check('NW9-more 「…」裡有新事件', false, '量到的第三階寬沒有出現「…」'); return results }
-    await more.click()
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 })
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    // NW8 剛按 Esc 關掉的下拉選單可能還在收起動畫中:openMenuFrom 等它卸載才點「…」,讀的只是開著的那一份
+    await openMenuFrom(page, '[data-calendar-toolbar] > [data-calendar-toolbar-more]', '[role="menuitem"]')
     if (mutant?.moreDom) await page.evaluate(mutant.moreDom)
-    const moreItems = await page.evaluate(() => [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((el) => el.textContent?.trim() ?? ''))
+    const moreItems = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} [role="menuitem"]`)].map((el) => el.textContent?.trim() ?? ''), OPEN_MENU)
     check('NW9-more 「…」裡有新事件', moreItems.includes('新事件'), `選單 ${moreItems.join(' / ') || '(空)'}`)
     await page.keyboard.press('Escape')
     return results
@@ -454,9 +482,11 @@ async function main() {
     const check = (id, ok, detail = '') => results.push({ id, ok: Boolean(ok), detail })
     const { widthAt } = collapseOrder(productSweep.samples)
     if (!(widthAt.item > 0 && widthAt.create > 0)) { check('PO1-menu 量得到篩選與新增各自收起的寬', false, JSON.stringify(widthAt)); return results }
-    const readMenu = () => [...document.querySelectorAll('[role="menu"]')].at(0)
-      ? [...document.querySelector('[role="menu"]').querySelectorAll('[role="menuitem"], [role="separator"]')].map((el) => (el.getAttribute('role') === 'separator' ? '—' : el.textContent?.trim() ?? ''))
-      : null
+    // 讀開著的那一份(收起動畫中還掛著的不算;OPEN_MENU)
+    const readMenu = (sel) => {
+      const menu = document.querySelector(sel)
+      return menu ? [...menu.querySelectorAll('[role="menuitem"], [role="separator"]')].map((el) => (el.getAttribute('role') === 'separator' ? '—' : el.textContent?.trim() ?? '')) : null
+    }
     const cases = [
       { w: Math.floor((widthAt.item + widthAt.create) / 2), expect: [...PRODUCT_FIXED, '—', PRODUCT_ITEM], sub: true },
       { w: Math.max(SWEEP_NARROW, widthAt.create - 20), expect: [...PRODUCT_FIXED, '—', PRODUCT_ITEM, PRODUCT_CREATE], sub: false },
@@ -464,18 +494,17 @@ async function main() {
     for (const c of cases) {
       await open(page, STORY_PRODUCT)
       await page.evaluate(setWidthInPage, c.w)
-      const more = page.locator('[data-calendar-toolbar] [data-calendar-toolbar-more]')
-      await more.click()
-      await page.waitForSelector('[role="menu"] [role="menuitem"]', { timeout: 5000 })
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      // 範例的 play 停在「…」打開:openMenuFrom 先關掉它、等卸載,再點開「這一次」的「…」(不讀收起中的那一份)
+      await openMenuFrom(page, '[data-calendar-toolbar] [data-calendar-toolbar-more]', '[role="menuitem"]')
       if (mutant?.moreDom) await page.evaluate(mutant.moreDom, PRODUCT_ITEM)
-      const items = await page.evaluate(readMenu)
+      const items = await page.evaluate(readMenu, OPEN_MENU)
       let subDetail = ''
       let subOk = true
       if (c.sub && items?.includes(PRODUCT_ITEM)) {
-        await page.getByRole('menuitem', { name: PRODUCT_ITEM }).focus()
+        if (mutant?.subDom) await page.evaluate(mutant.subDom, PRODUCT_ITEM_OPTION)
+        await page.locator(OPEN_MENU).first().getByRole('menuitem', { name: PRODUCT_ITEM }).focus()
         await page.keyboard.press('ArrowRight')
-        subOk = Boolean(await page.waitForFunction((name) => [...document.querySelectorAll('[role="menuitemcheckbox"]')].some((el) => el.textContent?.trim() === name), PRODUCT_ITEM_OPTION, { timeout: 3000 }).catch(() => null))
+        subOk = Boolean(await page.waitForFunction(({ sel, name }) => [...document.querySelectorAll(`${sel} [role="menuitemcheckbox"]`)].some((el) => el.textContent?.trim() === name), { sel: OPEN_MENU, name: PRODUCT_ITEM_OPTION }, { timeout: 3000 }).catch(() => null))
         subDetail = `;子選單${subOk ? `有「${PRODUCT_ITEM_OPTION}」` : `沒有「${PRODUCT_ITEM_OPTION}」`}`
         await page.keyboard.press('Escape')
       }
