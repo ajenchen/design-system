@@ -8,9 +8,11 @@
  *(量只為提醒 —— 垂直置中原則同一句話)。量不到(沒畫出來、沒有字)= 不報。
  *
  * 量的是要保證的那件事本身(meta-patterns M37):
- *   - 同一行前後有沒有字:跟連結**同一個行內排版**(連結是行內的一段,不是被 flex / grid 父層改成區塊的子項)、
- *     跟連結的字垂直重疊的非空白字。別的按鈕的字、絕對定位(讀屏專用)與藏起來的字不算。區塊標題列右側的「查看全部」是 flex 子項,
- *     跟左邊的標題不在同一個行內排版 → 不算句子。
+ *   - 同一行前後有沒有字:跟連結在**同一個行內排版**裡、排在連結前 / 後的非空白字(button.spec.md「同一行」的定義)。
+ *     連結是行內的一段(不是被 flex / grid 父層改成區塊的子項),往上到第一個區塊為止;中間隔著區塊層級的盒子(另起一段)就不算。
+ *     不看畫出來的行框:原生 <button> 是不可拆的整塊,句尾的連結在窄欄會整顆換到下一行,但它仍是那個句子的一部分(視覺行框只是代理,
+ *     寬度一變就跟「在不在句子裡」分開 —— M37)。別的按鈕的字、絕對定位(讀屏專用)與藏起來的字不算。
+ *     區塊標題列右側的「查看全部」是 flex 子項,跟左邊的標題不在同一個行內排版 → 不算句子。
  *   - 同一行別的按鈕:連結所在那一塊的容器裡,跟連結的盒垂直重疊的按鈕 / 連結。
  *   - 擺法:盒比自己的內容寬(被撐開,例 ProfileCard 底部 w-full)= 整寬;否則看它在第一個比它寬的外層裡靠哪一邊。
  *   - 多縮的量與自己的留白:字邊 − 同容器上一個區塊的字邊、盒邊到字邊(靠起點量起點那一側、靠終點量終點那一側;右到左的版面左右對調)。
@@ -53,6 +55,13 @@ function textRectsIn(root: Element, skip?: Element): DOMRect[] {
     out.push(...trimmedTextRects(n as Text))
   }
   return out
+}
+
+/** 區塊層級的盒子:在行內排版裡另起一段(行內的一段、不產生盒子的、藏起來的、絕對定位的都不算) */
+function breaksInlineRun(el: Element): boolean {
+  const style = getComputedStyle(el)
+  if (flowsInLine(style.display) || style.display === 'none') return false
+  return style.position !== 'absolute' && style.position !== 'fixed'
 }
 
 /** 這個文字節點跟連結在同一個行內排版、而且是一般的字(不在別的按鈕裡、不是絕對定位或藏起來的) */
@@ -109,7 +118,8 @@ export function measureLinkPlacement(el: HTMLElement, shape: LinkShape): LinkPla
   const rtl = getComputedStyle(el).direction === 'rtl'
   const T = LINK_PLACEMENT_TOLERANCE_PX
 
-  // 同一行前後的字:連結是行內的一段時,往上找它那一行所在的區塊,逐一看同一個行內排版裡的字
+  // 同一行前後的字:連結是行內的一段時,往上找它那一行所在的區塊,照文件順序走一遍:
+  // 連結之前(自上一個區塊層級的盒子之後)有字 = textBefore;連結之後(到下一個區塊層級的盒子之前)有字 = textAfter。
   let lineBlock: Element | null = null
   if (flowsInLine(displayOf(el))) {
     lineBlock = el.parentElement
@@ -118,15 +128,21 @@ export function measureLinkPlacement(el: HTMLElement, shape: LinkShape): LinkPla
   let textBefore = false
   let textAfter = false
   if (lineBlock) {
-    const walker = document.createTreeWalker(lineBlock, NodeFilter.SHOW_TEXT)
+    let passedLink = false
+    let pendingBefore = false
+    const walker = document.createTreeWalker(lineBlock, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (el.contains(n) || !isSentenceText(n as Text, lineBlock)) continue
-      const before = (n.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
-      const line = before ? first : last
-      if (trimmedTextRects(n as Text).some((r) => sameLine(r, line))) {
-        if (before) textBefore = true
-        else textAfter = true
+      if (n === el) { textBefore = pendingBefore; passedLink = true; continue }
+      if (el.contains(n)) continue
+      if (n.nodeType === Node.ELEMENT_NODE) {
+        if (!breaksInlineRun(n as Element)) continue
+        if (passedLink) break
+        pendingBefore = false
+        continue
       }
+      if (!/\S/.test((n as Text).data) || !isSentenceText(n as Text, lineBlock)) continue
+      if (passedLink) { textAfter = true; break }
+      pendingBefore = true
     }
   }
   const base: LinkPlacement = { shape, textBefore, textAfter, otherButtonsOnLine: 0, alignment: 'start', textIndent: null, ownInset: 0 }

@@ -400,7 +400,7 @@ function textLinkRenderSelftest(real) {
 // button.spec.md「連結的三種樣子」② ③ 共同的部分「任何容器都是字的盒」。量的是字形本身(Range)的左緣與盒寬,不是 class 有沒有出現(M37)。
 // 三種容器(480px 寬):會撐開子項的 flex flex-col、grid,與一般區塊(對照:本來就不會錯的那一種)。
 // 同一次量測裡另做一份「拿掉 w-fit text-start」的複本:flex / grid 至少一種必須紅並指名差值,否則儀器看不到這種錯 = INSTRUMENT-FAIL。
-// @value-source: packages/design-system/src/components/Button/button.spec.md:222 「三種容器裡字左緣與內文、盒寬與字寬各差 ≤ 1px」
+// @value-source: packages/design-system/src/components/Button/button.spec.md:211 「三種容器裡字左緣與內文、盒寬與字寬各差 ≤ 1px」
 export const TEXT_LINK_BOX_TOLERANCE_PX = 1
 export function judgeTextLinkBox(m) {
   const bad = []
@@ -455,7 +455,13 @@ export const LINK_PLACEMENT_DEV_CASES = [
   ['r9-header-standalone', '區塊標題列右側的 standalone(flex 子項,不算句子)', null],
   ['r9-button-in-sentence', '句中的按鈕型連結', 'button/link-button-in-sentence'],
   ['r9-fill-button', '整寬的按鈕型連結(ProfileCard 底部「查看更多」)', null],
+  // 窄欄:句尾的連結整顆換到第二行,仍是那個句子的一部分(「同一行」= 同一個行內排版,不是畫出來的行框;linkcal 規格核對必修 1)
+  ['r9-inline-wrap', '句尾的 inline 在窄欄換到第二行(擴選提示)', null],
+  ['r9-standalone-wrap', '句尾的 standalone 在窄欄換到第二行', 'button/standalone-link-in-sentence'],
+  ['r9-button-wrap', '句尾的按鈕型連結在窄欄換到第二行', 'button/link-button-in-sentence'],
 ]
+/** 這幾格要真的換到第二行才量得到「換行」這件事;沒換 = 儀器失效 */
+const LINK_PLACEMENT_WRAP_CASES = ['r9-inline-wrap', 'r9-standalone-wrap', 'r9-button-wrap']
 /** 只在 link-placement.ts 提醒字句裡出現的一段:開發打包要有(看得到)、正式打包要沒有(整段被刪) */
 const LINK_PLACEMENT_MESSAGE_MARKER = '單獨放在內容裡:字比上一個區塊多縮了自己的留白'
 const LINK_PLACEMENT_FIXTURE = `
@@ -477,6 +483,9 @@ const cases = [
   <div key="h" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><h3 style={{ margin: 0 }}>最近的審核</h3><Button id="r9-header-standalone" variant="link" standalone>查看全部</Button></div>,
   <p key="d" style={{ margin: 0 }}>找不到發票檔案?<Button id="r9-button-in-sentence" variant="link" size="sm">重新上傳</Button>後再送出。</p>,
   <div key="f" style={col}>{p('產品設計部 · 資深設計師')}<Button id="r9-fill-button" variant="link">查看更多</Button></div>,
+  <p key="w1" style={{ margin: 0, width: 250 }}>已選取本頁全部 50 個。<Button id="r9-inline-wrap" variant="link" inline>點此選取全部 5,370 個項目</Button></p>,
+  <p key="w2" style={{ margin: 0, width: 250 }}>已選取本頁全部 50 個。<Button id="r9-standalone-wrap" variant="link" standalone>點此選取全部 5,370 個項目</Button></p>,
+  <p key="w3" style={{ margin: 0, width: 250 }}>已選取本頁全部 50 個。<Button id="r9-button-wrap" variant="link" size="sm">點此選取全部 5,370 個項目</Button></p>,
 ]
 ;(async () => {
   await document.fonts.ready
@@ -489,8 +498,13 @@ const cases = [
   flushSync(() => root.render(<StrictMode>{cases}</StrictMode>))
   const records = ((globalThis as Record<string, unknown>)[DS_DEV_WARNING_COLLECTOR_KEY] as { code: string; subject: string | null }[]).map((r) => ({ code: r.code, subject: r.subject }))
   const rendered = [...host.querySelectorAll('[id^="r9-"]')].map((el) => el.id)
+  // 連結的盒頂比段落頂低超過半行 = 換到第二行了
+  const wrapped = ['r9-inline-wrap', 'r9-standalone-wrap', 'r9-button-wrap'].filter((id) => {
+    const el = document.getElementById(id)
+    return !!el && !!el.parentElement && el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top > 10
+  })
   root.unmount(); host.remove()
-  ;(window as unknown as Record<string, unknown>).__R9_RESULT__ = { mode: R9_MODE, records, rendered }
+  ;(window as unknown as Record<string, unknown>).__R9_RESULT__ = { mode: R9_MODE, records, rendered, wrapped }
 })()
 `
 export function judgeLinkPlacementDevBuild(m) {
@@ -499,6 +513,8 @@ export function judgeLinkPlacementDevBuild(m) {
   for (const mode of ['dev', 'prod']) {
     const missing = LINK_PLACEMENT_DEV_CASES.filter(([id]) => !(m[mode].rendered ?? []).includes(id)).map(([id]) => id)
     if (missing.length) bad.push(`INSTRUMENT:${mode} 那一份沒畫出 ${missing.join('、')}`)
+    const unwrapped = LINK_PLACEMENT_WRAP_CASES.filter((id) => !(m[mode].wrapped ?? []).includes(id))
+    if (unwrapped.length) bad.push(`INSTRUMENT:${mode} 那一份 ${unwrapped.join('、')} 沒換到第二行(量不到「句尾換行」這件事)`)
   }
   const dev = m.dev.records ?? []
   if (dev.length === 0) bad.push('INSTRUMENT:開發模式建置一則也沒記到(收集器或接線沒接上,0 則不能讀成都對)')
@@ -515,8 +531,8 @@ export function judgeLinkPlacementDevBuild(m) {
   return bad
 }
 const R9_OK = () => ({
-  dev: { records: LINK_PLACEMENT_DEV_CASES.filter(([, , w]) => w).map(([id, , code]) => ({ code, subject: id })), rendered: LINK_PLACEMENT_DEV_CASES.map(([id]) => id) },
-  prod: { records: [], rendered: LINK_PLACEMENT_DEV_CASES.map(([id]) => id) },
+  dev: { records: LINK_PLACEMENT_DEV_CASES.filter(([, , w]) => w).map(([id, , code]) => ({ code, subject: id })), rendered: LINK_PLACEMENT_DEV_CASES.map(([id]) => id), wrapped: [...LINK_PLACEMENT_WRAP_CASES] },
+  prod: { records: [], rendered: LINK_PLACEMENT_DEV_CASES.map(([id]) => id), wrapped: [...LINK_PLACEMENT_WRAP_CASES] },
   devBundleHasMessage: true,
   prodBundleHasMessage: false,
 })
@@ -530,6 +546,10 @@ const R9_TABLE = [
   ['正式打包留著提醒字句', { ...R9_OK(), prodBundleHasMessage: true }, false],
   ['開發一則都沒記到 = 儀器失效', (() => { const m = R9_OK(); m.dev.records = []; return m })(), false],
   ['正式那一份沒畫出來 = 儀器失效', (() => { const m = R9_OK(); m.prod.rendered = []; return m })(), false],
+  ['句尾的 inline 換行被報成自己一行', (() => { const m = R9_OK(); m.dev.records.push({ code: 'button/inline-link-on-own-line', subject: 'r9-inline-wrap' }); return m })(), false],
+  ['句尾的 standalone 換行就漏報', (() => { const m = R9_OK(); m.dev.records = m.dev.records.filter((r) => r.subject !== 'r9-standalone-wrap'); return m })(), false],
+  ['句尾的按鈕型連結換行落到 a(建議改 standalone)', (() => { const m = R9_OK(); m.dev.records = m.dev.records.map((r) => (r.subject === 'r9-button-wrap' ? { ...r, code: 'button/link-button-alone-in-content' } : r)); return m })(), false],
+  ['窄欄那幾格沒換行 = 儀器失效', (() => { const m = R9_OK(); m.dev.wrapped = []; return m })(), false],
 ]
 function linkPlacementDevSelftest() {
   const problems = []

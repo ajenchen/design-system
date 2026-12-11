@@ -89,16 +89,16 @@ export function judgeLinkPlacement(p: LinkPlacement): LinkPlacementVerdict | nul
 
 /** 提醒的字句(寫出哪裡錯、改成什麼、規則住處) */
 export function linkPlacementMessage(v: LinkPlacementVerdict): string {
-  const rule = 'SSOT:button.spec.md「連結的三種樣子」。'
+  const rule = 'SSOT:button.spec.md「連結的三種樣子」。' // i18n-dev-only: 開發時提醒全文,只交給 dsDevWarn → console.warn(link-placement-measure.ts 呼叫端),正式建置整段被刪、不上畫面
   if (v.code === LINK_PLACEMENT_CODES.standaloneInSentence) {
-    return `[DS Button] \`standalone\`(獨立文字連結,沒有底線)放在句子裡:同一行前後有字 → 改 \`inline\`(句中連結,有底線;句中連結只靠顏色跟前後文區分不合格)。${rule}`
+    return `[DS Button] \`standalone\`(獨立文字連結,沒有底線)放在句子裡:同一行前後有字 → 改 \`inline\`(句中連結,有底線;句中連結只靠顏色跟前後文區分不合格)。${rule}` // i18n-dev-only: 同上
   }
   if (v.code === LINK_PLACEMENT_CODES.inlineOnOwnLine) {
-    return `[DS Button] \`inline\`(句中連結)自己一行:同一行前後沒有字 → 改 \`standalone\`(獨立文字連結,沒有底線、字跟內文同一條邊)。${rule}`
+    return `[DS Button] \`inline\`(句中連結)自己一行:同一行前後沒有字 → 改 \`standalone\`(獨立文字連結,沒有底線、字跟內文同一條邊)。${rule}` // i18n-dev-only: 同上
   }
   if (v.code === LINK_PLACEMENT_CODES.buttonInSentence) {
-    return `[DS Button] 按鈕型連結(variant="link")放在句子裡:同一行前後有字 → 改 \`inline\`(句中連結:沒有高度與內距、有底線,字跟前後文同一條基線)。${rule}`
+    return `[DS Button] 按鈕型連結(variant="link")放在句子裡:同一行前後有字 → 改 \`inline\`(句中連結:沒有高度與內距、有底線,字跟前後文同一條基線)。${rule}` // i18n-dev-only: 同上
   }
   const px = v.indent === undefined ? '' : ` ${Math.round(v.indent * 10) / 10}px`
-  return `[DS Button] 按鈕型連結(variant="link")單獨放在內容裡:字比上一個區塊多縮了自己的留白${px},跟內文沒對齊 → 改 \`standalone\`(獨立文字連結);跟其他按鈕排成一組時才用按鈕型連結。${rule}`
+  return `[DS Button] 按鈕型連結(variant="link")單獨放在內容裡:字比上一個區塊多縮了自己的留白${px},跟內文沒對齊 → 改 \`standalone\`(獨立文字連結);跟其他按鈕排成一組時才用按鈕型連結。${rule}` // i18n-dev-only: 同上
 }

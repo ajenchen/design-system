@@ -108,6 +108,7 @@ user 2026-12-01(逐字):「我覺得應該是要跟表格一樣可以組，然�
 
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `calendar-decision-ledger.spec.md`
 - `calendar.spec.md`
 - `checkbox.spec.md`
 - `sidebar.spec.md`
