@@ -873,31 +873,30 @@ import {
   parseReleaseTagDates, readAdapterFailureLog, summarizeAdapterFailures, USER_FOLLOWUP_MARKER, userFollowupCount, versionOfDate,
 } from './lib/defense-health.mjs'
 
-test('BL-337:入口出錯 / 降級的帳 —— 近 7 天分兩種、原因排序;沒有目錄 = absent(不是 0 次);讀不到 git 目錄 = 量不到', () => {
-  const now = new Date('2026-12-11T00:00:00Z')
+test('BL-337:入口出錯 / 降級的帳 —— 全部紀錄分兩種、原因排序、最早 / 最近;沒有目錄 = absent(不是 0 次);讀不到 git 目錄 = 量不到', () => {
   const summary = summarizeAdapterFailures([
     { at: '2026-12-10T01:00:00Z', kind: 'entry-error', cause: 'event/group payload mismatch' },
     { at: '2026-12-10T02:00:00Z', kind: 'entry-error', cause: 'event/group payload mismatch' },
     { at: '2026-12-09T02:00:00Z', kind: 'hook-degraded', cause: 'check_x.sh' },
     { at: '2026-11-01T00:00:00Z', kind: 'entry-error', cause: 'old' },
     { at: 'not a date', kind: 'entry-error' },
-  ], { now })
+  ])
   assert.equal(summary.total, 4, '時間讀不懂的那行不算')
-  assert.equal(summary.recent.count, 3, '7 天外的不算進近 7 天')
-  assert.equal(summary.recent.entryErrors, 2)
-  assert.equal(summary.recent.degraded, 1)
-  assert.deepEqual(summary.recent.causes[0], ['event/group payload mismatch', 2])
+  assert.equal(summary.entryErrors, 3, '沒有自訂的天數窗:一個月前那筆照算')
+  assert.equal(summary.degraded, 1)
+  assert.deepEqual(summary.causes[0], ['event/group payload mismatch', 2])
+  assert.deepEqual([summary.firstAt, summary.lastAt], ['2026-11-01T00:00:00Z', '2026-12-10T02:00:00Z'])
   const root = mkdtempSync(join(tmpdir(), 'adapter-failures-'))
   try {
-    assert.equal(readAdapterFailureLog(root, { now }).state, 'absent')
-    assert.match(formatAdapterFailureLines(readAdapterFailureLog(root, { now }))[0], /沒紀錄 ≠ 沒出錯/)
+    assert.equal(readAdapterFailureLog(root).state, 'absent')
+    assert.match(formatAdapterFailureLines(readAdapterFailureLog(root))[0], /沒紀錄 ≠ 沒出錯/)
     const dir = join(root, 'governance-runtime', ADAPTER_FAILURE_DIR)
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, '2026-12-10.jsonl'), `${JSON.stringify({ at: '2026-12-10T01:00:00Z', kind: 'entry-error', cause: 'prompt must be a string' })}\n{broken\n`)
-    const log = readAdapterFailureLog(root, { now })
-    assert.equal(log.recent.count, 1)
+    const log = readAdapterFailureLog(root)
+    assert.equal(log.total, 1)
     assert.equal(log.bad, 1, '讀不懂的行照實數出來')
-    assert.match(formatAdapterFailureLines(log)[0], /近 7 天 1 次\(入口出錯 1、單支降級 0\);最多:prompt must be a string 1 次/)
+    assert.match(formatAdapterFailureLines(log)[0], /共 1 次\(入口出錯 1、單支降級 0\);最多:prompt must be a string 1 次;最早 2026-12-10T01:00:00Z、最近 2026-12-10T01:00:00Z/)
   } finally { rmSync(root, { recursive: true, force: true }) }
   assert.match(formatAdapterFailureLines(readAdapterFailureLog(null))[0], /量不到/)
   assert.deepEqual(formatAdapterFailureLines(undefined), [], '沒注入讀法 = 不印(測試與舊呼叫端)')

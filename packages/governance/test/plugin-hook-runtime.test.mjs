@@ -776,9 +776,9 @@ test('BL-337: ordinary-lane skips are recorded for defense health; read-only lan
 
   const log = readAdapterFailureLog(commonDir)
   assert.equal(log.state, 'read')
-  assert.equal(log.recent.count, 2)
-  assert.equal(log.recent.entryErrors, 1)
-  assert.equal(log.recent.degraded, 1)
+  assert.equal(log.total, 2)
+  assert.equal(log.entryErrors, 1)
+  assert.equal(log.degraded, 1)
 })
 
 // N47 ① 複核:Bash 的工作目錄要經正式入口轉交給 hook。改前入口把 cwd 丟掉,hook 退回專案根目錄解析,

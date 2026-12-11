@@ -1111,25 +1111,24 @@ export function newestDeepAuditEvidence(gitDirectory) {
 
 /** BL-337:hook 入口一般模式放行的紀錄目錄(寫入端 = scripts/run-provider-hook.mjs recordAdapterFailure;兩邊的目錄名由 plugin-hook-runtime.test.mjs「BL-337」對)。 */
 export const ADAPTER_FAILURE_DIR = 'adapter-failures'
-export const ADAPTER_FAILURE_WINDOW_DAYS = 7
 
 /**
  * 入口出錯 / hook 降級的帳(純函式)。records = 每行一筆 { at, kind: 'entry-error' | 'hook-degraded', cause, event, reason }。
- * 回 { state: 'read', total, firstAt, lastAt, recent: { days, count, entryErrors, degraded, causes: [[cause, n]…] } }。
+ * 回 { state: 'read', total, entryErrors, degraded, firstAt, lastAt, causes: [[cause, n]…] }。
+ * 不切「近 N 天」:沒有任何規則寫過那個天數(gate-reachability 擋沒有出處的門檻),所以照實數全部紀錄、附最早 / 最近時間。
  */
-export function summarizeAdapterFailures(records, { now = new Date(), windowDays = ADAPTER_FAILURE_WINDOW_DAYS } = {}) {
+export function summarizeAdapterFailures(records) {
   const rows = (records || []).filter((row) => row && typeof row.at === 'string' && Number.isFinite(Date.parse(row.at)))
-  const since = now.getTime() - windowDays * 86_400_000
-  const recent = rows.filter((row) => Date.parse(row.at) >= since)
   const causes = new Map()
-  for (const row of recent) {
+  for (const row of rows) {
     const key = `${row.kind === 'hook-degraded' ? '降級 ' : ''}${row.cause || '(沒寫原因)'}`
     causes.set(key, (causes.get(key) ?? 0) + 1)
   }
   const sorted = rows.map((row) => row.at).sort()
   return {
     state: 'read', total: rows.length, firstAt: sorted[0] ?? null, lastAt: sorted[sorted.length - 1] ?? null,
-    recent: { days: windowDays, count: recent.length, entryErrors: recent.filter((row) => row.kind !== 'hook-degraded').length, degraded: recent.filter((row) => row.kind === 'hook-degraded').length, causes: [...causes].sort((a, b) => b[1] - a[1]) },
+    entryErrors: rows.filter((row) => row.kind !== 'hook-degraded').length, degraded: rows.filter((row) => row.kind === 'hook-degraded').length,
+    causes: [...causes].sort((a, b) => b[1] - a[1]),
   }
 }
 
@@ -1137,7 +1136,7 @@ export function summarizeAdapterFailures(records, { now = new Date(), windowDays
  * 讀 <git 共用目錄>/governance-runtime/adapter-failures/*.jsonl(寫入端用同一個 clone 的共用 git 目錄,各 worktree 寫同一處)。
  * 目錄不存在 = absent(這份 clone 沒有紀錄 —— 不等於沒出錯:紀錄從 0.1.0-beta.162 起才有,而且只記在 session 專案那一份 clone)。
  */
-export function readAdapterFailureLog(gitCommonDir, { now = new Date() } = {}) {
+export function readAdapterFailureLog(gitCommonDir) {
   if (!gitCommonDir) return { state: 'unreadable', reason: 'git rev-parse --git-common-dir 失敗' }
   const directory = join(gitCommonDir, 'governance-runtime', ADAPTER_FAILURE_DIR)
   if (!existsSync(directory)) return { state: 'absent', directory }
@@ -1149,15 +1148,15 @@ export function readAdapterFailureLog(gitCommonDir, { now = new Date() } = {}) {
       try { records.push(JSON.parse(line)) } catch { bad += 1 }
     }
   }
-  return { ...summarizeAdapterFailures(records, { now }), directory, bad }
+  return { ...summarizeAdapterFailures(records), directory, bad }
 }
 
 export function formatAdapterFailureLines(log) {
   if (log === undefined) return []
   if (!log || log.state === 'unreadable') return [`   ⚠️ hook 入口出錯 / 降級(一般模式放行,檢查等於沒做):量不到(${log?.reason || '沒有讀回'})`]
   if (log.state === 'absent') return [`   ⓘ hook 入口出錯 / 降級:這份 clone 沒有紀錄(${log.directory};紀錄從 0.1.0-beta.162 起、只寫在 session 專案那一份 clone —— 沒紀錄 ≠ 沒出錯)`]
-  const top = log.recent.causes.slice(0, 3).map(([cause, n]) => `${cause} ${n} 次`).join('、')
-  return [`   ${log.recent.count ? '⚠️' : 'ⓘ'} hook 入口出錯 / 降級(一般模式放行,檢查等於沒做):近 ${log.recent.days} 天 ${log.recent.count} 次(入口出錯 ${log.recent.entryErrors}、單支降級 ${log.recent.degraded})${top ? `;最多:${top}` : ''};累計 ${log.total} 次,最早 ${log.firstAt ?? '—'}${log.bad ? `;${log.bad} 行讀不懂` : ''}(${log.directory})`]
+  const top = log.causes.slice(0, 3).map(([cause, n]) => `${cause} ${n} 次`).join('、')
+  return [`   ${log.total ? '⚠️' : 'ⓘ'} hook 入口出錯 / 降級(一般模式放行,檢查等於沒做):共 ${log.total} 次(入口出錯 ${log.entryErrors}、單支降級 ${log.degraded})${top ? `;最多:${top}` : ''};最早 ${log.firstAt ?? '—'}、最近 ${log.lastAt ?? '—'}${log.bad ? `;${log.bad} 行讀不懂` : ''}(${log.directory})`]
 }
 
 /** 版號 → 可比的數字陣列(0.1.0-beta.161 → [0,1,0,161])。 */
