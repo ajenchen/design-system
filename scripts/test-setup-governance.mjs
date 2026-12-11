@@ -2008,7 +2008,7 @@ test('consumer governance guide is canonical, protected, exact-hash managed and 
   const checker = readFileSync('scripts/governance-check.mjs', 'utf8')
   assert.match(
     checker,
-    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'lock\.json', 'lock\.schema\.json', 'npm-registry\.json', 'overlay\.md',\s*'shared-workspaces\.json',\s*\]\)/,
+    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'ds-dev-warning-claims\.txt', 'lock\.json', 'lock\.schema\.json',\s*'npm-registry\.json', 'overlay\.md', 'shared-workspaces\.json',\s*\]\)/,
   )
   const refresh = readFileSync('scripts/refresh-fork-launchers.mjs', 'utf8')
   assert.match(refresh, /launcherDestination\.split\('\/'\)\.slice\(0, -1\)\.join\('\/'\)/)

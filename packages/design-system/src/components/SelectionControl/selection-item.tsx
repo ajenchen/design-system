@@ -8,6 +8,7 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // ── Selection Item Styles ───────────────────────────────────────────────────
 // Checkbox 和 RadioGroup 共用的 item 佈局。
@@ -244,7 +245,7 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
   ) => {
     const sizeKey: SizeKey = size ?? 'md'
     if (process.env.NODE_ENV !== 'production' && Icon && avatar) {
-      console.warn('[SelectionItem] `icon` 和 `avatar` 互斥,只會渲染 icon。')
+      dsDevWarn('selection-item/icon-and-avatar', '[SelectionItem] `icon` 和 `avatar` 互斥,只會渲染 icon。')
     }
     // Block 對齊:control 跟 prefix(avatar)一起走 block 高度,「selection + identity」視覺單元不歪斜
     // 大頭像依 `readingMode` 查 item-anatomy 那張表(item-anatomy.spec.md「Avatar 尺寸選擇」)

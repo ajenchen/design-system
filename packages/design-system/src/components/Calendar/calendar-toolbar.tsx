@@ -55,6 +55,7 @@ import {
 } from './calendar-toolbar-context'
 // 末端「…」的實作(產品放的與 Calendar 自己接上的同一份;@internal)
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * 導覽區:把今天 / 上一段 / 下一段包成 `<nav aria-label>`(calendar.spec.md「A11y 預設」第一條)。名稱跟著檢視換
@@ -199,7 +200,7 @@ export function CalendarCreateButton({ priority = DEFAULT_CREATE_PRIORITY }: Cal
   const registerCreate = register(priority)
   if (create === 'hidden') {
     if (process.env.NODE_ENV !== 'production') {
-      console.warn('[Calendar] 傳了 hideCreate(新增入口由頁面提供)又在 toolbar 裡放 <CalendarCreateButton>:這一顆不畫。')
+      dsDevWarn('calendar/create-button-hidden', '[Calendar] 傳了 hideCreate(新增入口由頁面提供)又在 toolbar 裡放 <CalendarCreateButton>:這一顆不畫。')
     }
     return null
   }

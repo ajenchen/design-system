@@ -1,6 +1,7 @@
 // code-quality-allow: file-size — foundational composite(TreeView owns tree logic + TreeItem + drag-drop + keyboard;拆 sub-component 會把 register/unregister 跨檔傳 ref 複雜化超過可讀性 gain)
 import * as React from 'react'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
+import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { radixTriggerOf, replaceRemovedOpener } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
@@ -264,10 +265,10 @@ const hasAccessibleName = (el: Element) =>
 const warnedUnnamedAction = new WeakSet<Element>()
 /** 開發模式警告只發一次(同一個訊息鍵) */
 const warnedStepMisuse = new Set<string>()
-const warnStepOnce = (key: string, message: string) => {
+const warnStepOnce = (key: string, code: DsDevWarningCode, message: string) => {
   if (process.env.NODE_ENV === 'production' || warnedStepMisuse.has(key)) return
   warnedStepMisuse.add(key)
-  console.warn(message)
+  dsDevWarn(code, message)
 }
 
 // 步驟結果的讀屏文字(列的 aria-describedby 指過去;tree-view.spec.md「步驟結果」)。
@@ -482,7 +483,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // ── Accessible name dev-warn(2026-07-18:兌現 spec「Accessible name 必填契約」段承諾 —
     //    原 spec 宣稱有此 console.warn 但 code 缺,spec-code drift;補上使兩者一致)──
     //    role="treegrid" 名稱無法從子節點推導,缺 aria-label / aria-labelledby → SR 只讀出角色名。
-    //    對齊 Button / Tag 的 dev-only 誤用警告 idiom;production 不觸發。
+    //    對齊 Button / Tag 的 dev-only 誤用警告 idiom(經 dsDevWarn 印);production 不觸發、不進 bundle。
     const ariaLabel = props['aria-label']
     const ariaLabelledby = props['aria-labelledby']
     React.useEffect(() => {
@@ -491,7 +492,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         ariaLabel == null &&
         ariaLabelledby == null
       ) {
-        console.warn(
+        dsDevWarn(
+          'tree-view/missing-accessible-name',
           '[DS] TreeView:role="treegrid" 缺 accessible name — 請傳 aria-label(直接字串)或 aria-labelledby(指向可見標題 id)其一。' +
             '兩者皆缺時螢幕閱讀器只讀出角色名、無法辨識用途(WAI-ARIA 要求 treegrid 具 accessible name)。',
         )
@@ -847,7 +849,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     const stepTree = stepNavigation && selectionMode === 'single'
     const expandOnSelect = expandOnSelectProp || stepTree
     if (process.env.NODE_ENV !== 'production' && stepNavigation && selectionMode !== 'single') {
-      warnStepOnce(`step-mode:${ariaLabel ?? ariaLabelledby ?? ''}`, '[DS] TreeView:stepNavigation 只用在單選的樹(selectionMode="single";tree-view.spec.md「步驟導覽樹」),其他選取模式不會變成步驟導覽。')
+      warnStepOnce(`step-mode:${ariaLabel ?? ariaLabelledby ?? ''}`, 'tree-view/step-navigation-needs-single-selection', '[DS] TreeView:stepNavigation 只用在單選的樹(selectionMode="single";tree-view.spec.md「步驟導覽樹」),其他選取模式不會變成步驟導覽。')
     }
     // 只展開、永不收合:點大步驟的文字「會換位置」時用(2026-10-07 前這裡一律 toggleExpand —— 從別處點已展開的大步驟會選它又把它收起,總帳 T5)
     const expandIds = React.useCallback(
@@ -905,7 +907,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         else pagelessBig = true
       }
       if (pageBig && pagelessBig) {
-        warnStepOnce(`mixed:${ariaLabel ?? ariaLabelledby ?? ''}`,
+        warnStepOnce(`mixed:${ariaLabel ?? ariaLabelledby ?? ''}`, 'tree-view/step-tree-mixed-big-steps',
           '[DS] TreeView 步驟導覽樹:同一棵樹同時有「有自己頁面」與「沒有自己頁面」(selectable={false})兩種大步驟 —— 規格要求一棵樹只用其中一種(tree-view.spec.md「步驟導覽樹」),否則灰底代顯與列尾結果在同一棵樹裡會有兩套規則。')
       }
     })
@@ -1578,10 +1580,10 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       : null
     const statusTextId = React.useId()
     if (process.env.NODE_ENV !== 'production') {
-      if (!selectable && !hasChildren) warnStepOnce(`inert:${id}`, `[DS] TreeItem「${id}」:selectable={false} 用在沒有子步驟的列 —— 沒有自己頁面、底下也沒有步驟可去,點了不會有任何反應(tree-view.spec.md「步驟導覽樹」)。`)
-      if (!selectable && !stepTree) warnStepOnce(`scope:${id}`, `[DS] TreeItem「${id}」:selectable={false} 只用在步驟導覽樹(TreeView stepNavigation;tree-view.spec.md「步驟導覽樹」)。`)
-      if (pageless && status !== undefined) warnStepOnce(`pageless-status:${id}`, `[DS] TreeItem「${id}」:沒有自己頁面的大步驟沒有自己的結果,status 被忽略 —— 它收起時由 TreeView 替子步驟代顯(tree-view.spec.md「步驟結果」)。`)
-      if (status !== undefined && !stepTree) warnStepOnce(`status-scope:${id}`, `[DS] TreeItem「${id}」:status 只在步驟導覽樹(TreeView stepNavigation)畫出來(tree-view.spec.md「步驟結果」)。`)
+      if (!selectable && !hasChildren) warnStepOnce(`inert:${id}`, 'tree-view/unselectable-leaf-step', `[DS] TreeItem「${id}」:selectable={false} 用在沒有子步驟的列 —— 沒有自己頁面、底下也沒有步驟可去,點了不會有任何反應(tree-view.spec.md「步驟導覽樹」)。`)
+      if (!selectable && !stepTree) warnStepOnce(`scope:${id}`, 'tree-view/unselectable-outside-step-tree', `[DS] TreeItem「${id}」:selectable={false} 只用在步驟導覽樹(TreeView stepNavigation;tree-view.spec.md「步驟導覽樹」)。`)
+      if (pageless && status !== undefined) warnStepOnce(`pageless-status:${id}`, 'tree-view/status-on-pageless-step', `[DS] TreeItem「${id}」:沒有自己頁面的大步驟沒有自己的結果,status 被忽略 —— 它收起時由 TreeView 替子步驟代顯(tree-view.spec.md「步驟結果」)。`)
+      if (status !== undefined && !stepTree) warnStepOnce(`status-scope:${id}`, 'tree-view/status-outside-step-tree', `[DS] TreeItem「${id}」:status 只在步驟導覽樹(TreeView stepNavigation)畫出來(tree-view.spec.md「步驟結果」)。`)
     }
 
     // 點列的文字 / 按 Enter / 空白鍵:一支判斷(resolveStepActivation),指標與鍵盤只差 source
@@ -1729,7 +1731,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
         controls.forEach((el) => {
           if (!hasAccessibleName(el) && !warnedUnnamedAction.has(el)) {
             warnedUnnamedAction.add(el)
-            console.warn(`[DS] TreeItem「${id}」:inlineActionsSlot 裡有一個可聚焦元素沒有可讀名稱 —— 請加 aria-label 或可見文字。`, el)
+            dsDevWarn('tree-view/inline-action-unnamed', `[DS] TreeItem「${id}」:inlineActionsSlot 裡有一個可聚焦元素沒有可讀名稱 —— 請加 aria-label 或可見文字。`, { detail: el })
           }
         })
       }
@@ -2214,9 +2216,12 @@ function readStepNodes(children: React.ReactNode, ownerId: string): StepNode[] {
       })
       return
     }
-    warnStepOnce(`unknown-child:${ownerId}`,
-      `[DS] TreeItem「${ownerId}」:步驟導覽樹的子步驟要直接寫成 <TreeItem>(可用 Fragment / 陣列 / 條件渲染)—— 包了一層的子項讀不到,` +
-        '它的結果不會算進收起時的代顯,點大步驟也找不到它(tree-view.spec.md「禁止事項」)。')
+    // 呼叫端也要包判斷:warnStepOnce 內部的開頭 return 擋不住這裡組好的字句與代號進正式建置
+    if (process.env.NODE_ENV !== 'production') {
+      warnStepOnce(`unknown-child:${ownerId}`, 'tree-view/step-child-not-tree-item',
+        `[DS] TreeItem「${ownerId}」:步驟導覽樹的子步驟要直接寫成 <TreeItem>(可用 Fragment / 陣列 / 條件渲染)—— 包了一層的子項讀不到,` +
+          '它的結果不會算進收起時的代顯,點大步驟也找不到它(tree-view.spec.md「禁止事項」)。')
+    }
   })
   return nodes
 }

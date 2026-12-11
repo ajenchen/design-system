@@ -1741,6 +1741,7 @@
      "test-disabled-reason-invariant.mjs",
      "test-doc-heading-inventory-invariant.mjs",
      "test-drag-announcement-invariant.mjs",
+     "test-ds-dev-warning-invariant.mjs",
      "test-escape-and-focus-contract-invariant.mjs",
      "test-field-label-binding-invariant.mjs",
      "test-field-open-border-invariant.mjs",

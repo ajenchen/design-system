@@ -6,6 +6,7 @@ import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useRes
 import { fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Rating — 星星評分元件
@@ -102,8 +103,9 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     ref,
   ) => {
     // 2026-07-18 決策4:max dev-warn(spec canonical ≤7;維持 number 型別不收窄,對齊 MUI Rating.max)。
-    if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production' && (max > 7 || max < 1 || Math.round(max) !== max)) {
-      console.warn(`[DS] Rating max ${max} 超出 canonical 範圍 1-7(或非整數)。建議 ≤7 顆星(對齊世界級 review-stars)。`)
+    // 都是寫錯類(BL-429;rating.spec.md「`max` 不設超過 7」):小於 1 或非整數、超過 7 各一個代號,都不能認領
+    if (process.env.NODE_ENV !== 'production' && (max > 7 || max < 1 || Math.round(max) !== max)) {
+      dsDevWarn(max < 1 || Math.round(max) !== max ? 'rating/max-invalid' : 'rating/max-above-recommended', `[DS] Rating max ${max} 超出 canonical 範圍 1-7(或非整數)。建議 ≤7 顆星(對齊世界級 review-stars)。`)
     }
     const fieldCtx = useFieldContext()  // 保留:aria-labelledby 用 fieldCtx.labelId
     const { t } = useI18n()

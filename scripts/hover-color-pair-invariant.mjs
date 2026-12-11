@@ -5,7 +5,7 @@
  *
  * user 截圖回報:Switch hover 時白色圓浮出一圈灰邊。根因(switch.tsx `SwitchPrimitives.Thumb` 的 className 修前)——
  * `2ac80297:packages/design-system/src/components/Switch/switch.spec.md:100` 逐字要求 OFF thumb 邊框「neutral-5,**與 OFF track 同色**」,
- * 而 2026-07-06 給 track 加了 hover 升階(`switch.tsx:71-72`)卻**沒給 thumb 邊框對應的 hover**
+ * 而 2026-07-06 給 track 加了 hover 升階(`switch.tsx:72-73`)卻**沒給 thumb 邊框對應的 hover**
  * → 實測 hover 下 track `oklch(0 0 0 / 0.25)`、thumb 邊框仍 `oklch(0 0 0 / 0.15)`,
  * 那圈本來刻意「看不見」的邊就浮出來了。
  *

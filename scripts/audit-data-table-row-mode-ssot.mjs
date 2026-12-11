@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**模型**(user 2026-12-01 定,BL-159):每一列的高 = 取大者(**標準列高 x**, 內容 + 由 x 推出的上下內距)」 sha:99d0c124825d
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**會長高的範圍決定對齊的單位**(0.1.0-beta.160 BL-168 (8)(9)):整欄都可能長高(上面兩種)→ 整張表照第一行規則,只看欄定義;只有某些列在某些時候會長高 → 只有那一列照第一行規則(內容齊頂、多的往下長;勾選框、列尾操作、展開箭頭在第一行槽,拖曳把手照「Row drag」在列中心),其他列照整張表的對齊、完全不動」 sha:99d0c124825d
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「每一格、列尾操作、浮層編輯器的對齊只讀 `resolveRowVerticalAlign`」 sha:99d0c124825d
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**模型**(user 2026-12-01 定,BL-159):每一列的高 = 取大者(**標準列高 x**, 內容 + 由 x 推出的上下內距)」 sha:8fb53ba2a929
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**會長高的範圍決定對齊的單位**(0.1.0-beta.160 BL-168 (8)(9);0.1.0-beta.162 BL-428 起以「列高會不會因內容而變」為準):整欄都可能讓列高變(可編輯欄;換行欄在不寫的表)→ 整張表照第一行規則,只看欄定義與明寫的值(明寫 `"middle"` 的換行欄 = 產品宣告列高不變,照做置中);只有某些列在某些時候會長高 → 只有那一列照第一行規則(內容齊頂、多的往下長;勾選框、列尾操作、展開箭頭在第一行槽,拖曳把手照「Row drag」在列中心),其他列照整張表的對齊、完全不動」 sha:8fb53ba2a929
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「每一格、列尾操作、浮層編輯器的對齊只讀 `resolveRowVerticalAlign`」 sha:8fb53ba2a929
 // @implements-reviewed 2026-12-10: 「四、行高模式」模型段把表頭從「表頭高與虛擬捲動估計值一起跟著 x」改成「表頭高 = 尺寸 × 密度那一檔」、不跟 standardRowHeight(0.1.0-beta.162,user 2026-12-10 要求);本檔判的是列高只有一套、每一格讀自己那一列的對齊,不量表頭,判定不用改
 // @implements-reviewed 2026-12-10: 「四、行高模式」「想矮一點」段後補「**比一行高的內容(縮圖、兩行字)不用設列高**」、範例「影片素材庫」改成不傳 x(0.1.0-beta.162,user 2026-12-10「我覺得自訂列高感覺不用有範例？」);只改範例與說明字句,列高公式與對齊規則沒變,判定不用改
 // @implements-reviewed 2026-12-11: 「四、行高模式」垂直對齊邊角 ④ 後補「開發時提醒」(BL-416:長出內容卻沒宣告時開發模式 console.warn 一次),同句寫明「對齊照舊只讀宣告」;機械閘段補 I52 沒宣告提醒一句。列高公式與逐列對齊沒變,本檔判定不用改;提醒那段讀整張表 middleAligned 只當前置過濾,兩處以 @row-mode-global-allow 寫明理由
 // @implements-reviewed 2026-12-11: 「四、行高模式」開發時提醒的判準補「第一行真的錯開 —— 第一行(最上面那行字;沒有字才取最上面的控件)的中線離第一行盒中線超過 1px」,範圍改寫成「只在有自訂格(沒有 `meta.type`)的表量,量那張表每一個置中列的每一格」;只動開發提醒的判準,列高公式與逐列對齊沒變,本檔判定不用改
+// @implements-reviewed 2026-12-11: 「四、行高模式」垂直對齊改以「列高會不會因內容而變」為準(BL-428):「明寫 `"middle"` 的換行欄 = 產品宣告列高不變,照做置中」,不寫的表遇換行欄照舊整張表靠上;開發時提醒改經「`dsDevWarn`」印並補一件「那一列比此刻置中列裡最矮的一列高」;第 3 行引文跟著換成新句。本檔判的是列高只有一套、每一格讀自己那一列的對齊 —— `rowVerticalAlign` 那一行的輸入沒變,整張表的值仍只由 `resolveVerticalAlign` 給,判定不用改
+// @implements-reviewed 2026-12-11: 「四、行高模式」規格核對後協調者採乙案:提醒分兩類那段改成「開發提醒只在非正式建置跑(正式建置不帶登記表與字句)」、消費端另建開發模式建置收提醒,機械閘段 I52 提醒收集改量閘自己建的開發模式 Storybook;只動開發提醒在哪一份建置跑,列高公式與逐列對齊沒變,本檔判定不用改
 // audit-data-table-row-mode-ssot.mjs — DataTable 列高只有一套、每一格讀自己那一列的對齊
 //
 // 0.1.0-beta.160(BL-168 (3)(7),規劃檔 governance/planning/2026-12-01-datatable-row-height.md 5.6 (3a)(7)):

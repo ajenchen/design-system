@@ -19,7 +19,9 @@
 // row 的範圍變成掃全文件 —— 2026-09-07 我自己機械替換時就踩了這個,
 // I23 當場多量到別列的儲存格、Δ 406px。
 import { inflateSync as zlibInflate } from 'node:zlib'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { StorybookBuildNotStableError } from './lib/storybook-static-snapshot.mjs'
@@ -29,7 +31,9 @@ import { measureRangeHoverPin, rangeHoverPinVerdict, rangeHoverVerdictCases, for
 // I40:select 欄依列可選項的純函式(DataTable 內部 lib;判定表直接拿真的那支跑,不抄一份)
 import { rowSelectOptions } from '../packages/design-system/src/components/DataTable/lib/row-select-options.ts'
 // I52:整列置中能不能生效的純函式(DataTable 內部 lib;判定表直接拿真的那支跑)
-import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, undeclaredExtraContentRows, undeclaredExtraContentWarning } from '../packages/design-system/src/components/DataTable/lib/vertical-align.ts'
+import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from '../packages/design-system/src/components/DataTable/lib/vertical-align.ts'
+// I52「提醒收集」(BL-428 / BL-429):代號登記表、記錄驗形與認領判定用消費端範本測試的同一份(不抄一份)
+import { evaluateDsDevWarnings, loadDsDevWarningRegistry, parseDsDevWarningClaims, validateDsDevWarningRecords } from './audit-consumer-a11y.mjs'
 // T 段判定表:樹狀搬移的純函式(拖曳與列選單共用的那一份,2026-12-04 BL-084)
 import * as rowMove from '../packages/design-system/src/components/DataTable/lib/row-move.ts'
 
@@ -125,9 +129,9 @@ function recordUnverified(invariant, label, reason) {
 // 以影格計,慢的機器只會等久一點,不會提早量)。
 // 等不到 = 儀器失效:點名 story、附 Storybook 錯誤原文與 404,exit 1 —— 不是產品裁決,已記的結果也不算數。
 const SETTLE_FRAMES = 10
-async function loadStory(url, waitFor) {
+async function loadStory(url, waitFor, notFound = server.notFound) {
   try {
-    return await openStory(page, url, { waitFor, settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+    return await openStory(page, url, { waitFor, settleFrames: SETTLE_FRAMES, notFound })
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     console.error(`\n✗ ${error.message}`)
@@ -137,6 +141,37 @@ async function loadStory(url, waitFor) {
     await server.stop()
     process.exit(1)
   }
+}
+
+// ── 開發模式 Storybook(I52「提醒收集」用;2026-12-11 協調者採乙案:DS 的開發檢查只在非正式建置跑,靜態 Storybook 是正式建置)──
+// `--dev-build=<dir>`:用一份已建好的開發模式建置(照樣過 stale-build 守衛);沒給 = 這一輪自己建到獨佔的暫存資料夾
+// (`NODE_ENV=development storybook build`;CI 的 DataTable job 不另加步驟、ci.yml 不動)。建不出來 = 儀器失效 exit 1。只在第一次用到時建。
+let devStorybookServer = null
+let devStorybookTemp = null
+async function devStorybook() {
+  if (devStorybookServer) return devStorybookServer
+  const given = process.argv.find((a) => a.startsWith('--dev-build='))?.slice('--dev-build='.length)
+  let dir
+  if (given) {
+    dir = resolve(ROOT, given)
+    requireFreshStorybookBuild(dir, ['packages/design-system/src/components/DataTable', 'packages/design-system/src/lib'], { hint: '用 `NODE_ENV=development npx storybook build --output-dir <dir>` 重建,或拿掉 --dev-build 讓閘自己建' })
+  } else {
+    devStorybookTemp = mkdtempSync(join(tmpdir(), 'dt-dev-storybook-'))
+    dir = devStorybookTemp
+    console.log(`\n開發模式 Storybook:NODE_ENV=development storybook build → ${dir}`)
+    const built = spawnSync(process.execPath, [join(ROOT, 'node_modules/storybook/dist/bin/dispatcher.js'), 'build', '--output-dir', dir, '--quiet'], {
+      cwd: ROOT, env: { ...process.env, NODE_ENV: 'development' }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+    })
+    if (built.status !== 0) {
+      console.error(`✗ 儀器失效:開發模式 Storybook 建不出來(exit ${built.status ?? built.signal})—— I52 提醒收集量不到,不讀成 0 則\n${`${built.stderr || ''}${built.stdout || ''}`.trim().split('\n').slice(-30).join('\n')}`)
+      await browser.close().catch(() => {})
+      await server.stop()
+      rmSync(devStorybookTemp, { recursive: true, force: true })
+      process.exit(1)
+    }
+  }
+  devStorybookServer = await startA11yStaticServer({ rootDirectory: dir, defaultFile: 'index.html' })
+  return devStorybookServer
 }
 
 // ── S1:未掛載區骨架底只准消費 Skeleton 同一顆 token(2026-09-15,user 問「骨架底跟 Skeleton 有 SSOT 嗎」)──
@@ -1112,7 +1147,7 @@ const firstLineCases = (size) => [
   ['空的多行文字格', { size, hug: true, cols: ['t_wrap'], rows: 'single', rowCount: 2, emptyNote: true, editable: true, inlineEdit: true }, { single: true }],
   ['錯誤訊息列', { size, hug: true, cols: ['t_string', 't_select', 't_currency', 'c_span'], rows: 'single', rowCount: 4, errors: true, editable: true, inlineEdit: true }],
 ]
-const firstLineUrl = (cfg) => `${BASE}/iframe.html?id=${encodeURIComponent(FIRST_LINE_STORY)}&viewMode=story&tblcfg=${encodeURIComponent(JSON.stringify(cfg))}`
+const firstLineUrl = (cfg, base = BASE) => `${base}/iframe.html?id=${encodeURIComponent(FIRST_LINE_STORY)}&viewMode=story&tblcfg=${encodeURIComponent(JSON.stringify(cfg))}`
 /**
  * 「字」的第一行中線量**行盒**中線,不量字面盒中線(2026-12-02,驗證者 fable-r7/framing-i50.md;CI Linux 第一次跑 I50 紅 2 條的根因之一)。
  * `Range.getClientRects()` 給的是字型的字面盒(上緣 = 基線 − 上升高度、下緣 = 基線 + 下降高度);行高減字面盒高是奇數時,瀏覽器把字面盒放進行盒會差半個像素
@@ -1248,12 +1283,14 @@ for (const size of ['sm', 'md', 'lg']) {
 // I51 整列置中:各格內容、選取勾選框、列尾操作、展開箭頭的中線 = 列中線(±0.5);同一張表明寫 top 時至少一格偏離(儀器對照:量得出差別);
 //     列高跟對齊無關:同一張表明寫 top / middle 逐列等高,全部單行的表每一格第一行中線也相同;不寫 verticalAlign = 自動:
 //     沒有擋因的表 = 明寫 middle(2026-12-01 預設改成自動;「不寫」不再等於靠上,凡是要靠上的對照一律明寫 top)。
-// I52 擋下的兩種表(可編輯欄 / 換行欄)寫 middle → 照第一行規則畫(每一格第一行中線 = x ÷ 2);不寫 = 明寫 top;
+// I52 擋下的兩種表(可編輯欄 / 換行欄)不寫 verticalAlign → 照第一行規則畫 = 明寫 top;明寫 middle:可編輯的表退回第一行規則
+//     (每一格第一行中線 = x ÷ 2),有換行欄的表照做置中(2026-12-11 BL-428 user 選甲;各格內容中線 = 列中線);
 //     格子錯誤逐列(BL-168 (8)):置中的表只有此刻有錯的那一列照第一行規則,其他列逐像素不動(sm / md / lg、三區);
 //     判定的純函式 lib/vertical-align.ts(擋因 middleAlignBlockedBy、三態決議 resolveVerticalAlign、警告字句 middleAlignWarning、逐列 resolveRowVerticalAlign)
 //     跑判定表 + 突變對照組 + 呼叫端(data-table.tsx 真的拿它們決定整張表 / 每一列的對齊與警不警告)。
-// 開發時警告(x 太小、置中被擋)只在開發建置出現 —— 靜態 Storybook 是正式建置(process.env.NODE_ENV = production),瀏覽器量不到;
-// 警告的條件與 I50 夾到下限 / I52 判定表同一個值,警告字句本身靠程式碼核對(2026-12-01 第一版在這裡量警告,正式建置恆 0 則 = 量不到,已拿掉)。
+// 開發時提醒(BL-429 起一律經 lib/dev-warnings.ts 的出口 dsDevWarn):只在非正式建置跑(2026-12-11 協調者採乙案),靜態 Storybook 是正式建置、
+//     一則都不做 —— I52「提醒收集」另開閘自己建的開發模式 Storybook、網址帶 dsdevwarn 時在頁面程式之前放收集器記下每一則,其他量測照正式建置跑。
+//     x 太小的提醒(I50)仍靠程式碼核對(2026-12-01 第一版在這裡量警告,當時正式建置恆 0 則 = 量不到,已拿掉)。
 // 不傳兩個參數 = 改前的樣子:由既有 I7 / I14 與視覺基線守(本段不重驗)。
 const expectStandardRow = (x, density) => Math.max(32, x) + (density === 'lg' ? 8 : 0)
 /** 表頭列高 = 尺寸 × 密度那一檔(標準密度 sm 32 / md 40 / lg 48,寬鬆 +8;data-table.spec.md「一、Table Size」),從參數算、不從頁面讀 token */
@@ -1574,8 +1611,8 @@ for (const [label, cfg] of [
   const differs = [...kt].some(([k, v]) => km.has(k) && Math.abs(km.get(k) - v) > 0.5)
   record('I51', `不寫 = 自動|${label}:儀器對照 —— 明寫 top 與明寫 middle 量得出差別`, differs, '明寫 top 與 middle 每一塊都一樣 —— 這組量不出對齊差別')
 }
-// I52 擋下的兩種表不寫 verticalAlign = 明寫 "top"(每一格第一行中線、列高相同);開發時警告(明寫 middle 才警告、自動被擋不警告)
-// 在正式建置裡被編譯掉、瀏覽器量不到 —— 警不警告由下方三態判定表的「警告」欄守,這裡不宣稱量了警告
+// I52 擋下的兩種表不寫 verticalAlign = 明寫 "top"(每一格第一行中線、列高相同);自動被擋不提醒 —— 由下方三態判定表的「警告」欄
+// 與「提醒收集」(換行欄的表不寫 = 0 則)守,這裡只量畫面
 for (const [label, cfg] of [
   ['有可編輯欄', { size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_assignee'], rows: 'single', rowCount: 3, editable: true, inlineEdit: true }],
   ['有換行欄', { size: 'md', hug: true, cols: ['c_span', 't_wrap'], rows: 'mixed', rowCount: 3 }],
@@ -1594,11 +1631,11 @@ for (const [label, cfg] of [
   record('I52', `${label} + 不寫 verticalAlign:= 明寫 top(量到 ${ft.size} 處)`, !probeBad && ft.size > 0 && grown && diff.length === 0,
     probeBad || (!grown ? '沒有比標準列高高的列(兩種對齊畫起來一樣,分不出靠上與否;儀器失效)' : diff.slice(0, 8).join(' | ') || `處數 ${ft.size} / ${fa.size}`))
 }
-// I52 擋下的兩種表:寫 middle → 照第一行規則(每一格第一行中線 = 標準列高 ÷ 2)
-for (const [label, cfg] of [
-  ['有可編輯欄', { size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_assignee'], rows: 'single', rowCount: 3, editable: true, inlineEdit: true, verticalAlign: 'middle' }, '可編輯欄'],
-  ['有換行欄', { size: 'md', hug: true, cols: ['c_span', 't_wrap'], rows: 'mixed', rowCount: 3, verticalAlign: 'middle' }, '換行欄'],
-]) {
+// I52 明寫 middle(2026-12-11 BL-428 起兩種表分開):可編輯的表 → 退回第一行規則(每一格第一行中線 = 標準列高 ÷ 2);
+// 有換行欄的表 → 照做置中(各格內容中線 = 列中線;user 選甲「產品寫了置中就照做」)。對照組:同一張換行欄表明寫 top 至少一格不在列中線
+// (儀器量得出置中與靠上的差別;BL-428 前這張表的期望是「退回第一行規則」,改回去兩條都會紅)
+{
+  const cfg = { size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_assignee'], rows: 'single', rowCount: 3, editable: true, inlineEdit: true, verticalAlign: 'middle' }
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
   const m = await measureStandardRows()
   const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - m.xPx / 2) > 0.5).map((k) => `r${row.idx} ${k.col} ${(k.mid - m.xPx / 2).toFixed(2)}`))
@@ -1606,8 +1643,27 @@ for (const [label, cfg] of [
   const grown = m.rows.some((row) => Math.max(...row.heights) > m.xPx + 4)
   const probeBad = lineProbeProblem(m)
   const worst = Math.max(0, ...m.rows.flatMap((row) => row.first.map((k) => Math.abs(k.mid - m.xPx / 2))))
-  record('I52', `${label} + verticalAlign="middle":退回第一行規則(每一格第一行中線 = ${m.xPx} ÷ 2;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && grown && off.length === 0,
+  record('I52', `有可編輯欄 + verticalAlign="middle":退回第一行規則(每一格第一行中線 = ${m.xPx} ÷ 2;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && grown && off.length === 0,
     probeBad || (!grown ? '沒有比標準列高高的列(兩種對齊畫起來一樣,分不出退回與否;儀器失效)' : off.slice(0, 10).join(' | ')))
+}
+/** 各塊(內容 / 選取 / 列操作 / 展開箭頭)中線離列中線超過 0.5 的那幾塊(同 I51 整列置中的量法) */
+const offRowCenter = (m) => m.rows.flatMap((row) => {
+  const center = Math.max(...row.heights) / 2
+  return row.blocks.filter((b) => Math.abs(b.mid - center) > 0.5).map((b) => `r${row.idx} ${b.col} ${b.what} ${(b.mid - center).toFixed(2)}`)
+})
+{
+  const cfg = { size: 'md', hug: true, cols: ['c_span', 't_wrap'], rows: 'mixed', rowCount: 3 }
+  await loadStory(firstLineUrl({ ...cfg, verticalAlign: 'middle' }), '[data-first-line-fixture] [role="row"][data-row-index]')
+  const mid = await measureStandardRows()
+  await loadStory(firstLineUrl({ ...cfg, verticalAlign: 'top' }), '[data-first-line-fixture] [role="row"][data-row-index]')
+  const top = await measureStandardRows()
+  const blocks = mid.rows.reduce((n, row) => n + row.blocks.length, 0)
+  const grown = mid.rows.some((row) => Math.max(...row.heights) > mid.xPx + 4)
+  const off = offRowCenter(mid)
+  record('I52', `有換行欄 + verticalAlign="middle":照做置中(各格內容中線 = 列中線,±0.5;量到 ${blocks} 處)`, blocks > 0 && grown && off.length === 0,
+    !grown ? '沒有比標準列高高的列(置中與靠上畫起來一樣;儀器失效)' : off.slice(0, 10).join(' | '))
+  const topOff = offRowCenter(top)
+  record('I52', '有換行欄 + verticalAlign="middle":儀器對照 —— 同一張表明寫 top 至少一格不在列中線', topOff.length > 0, `明寫 top 全部 ${top.rows.reduce((n, row) => n + row.blocks.length, 0)} 處都在列中線 —— 量具分不出兩種對齊`)
 }
 // I52 逐列(BL-168 (8);user 2026-12-04「錯誤訊息的對齊要回到逐列」):置中的表執行期加一列錯誤(__tblPatch,PRD-002 的金額格),
 // sm / md / lg 逐檔、三區(左釘選 / 中 / 列尾操作)一起量 ——
@@ -1723,16 +1779,17 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     return { ok: got === want, got: String(got) }
   }
   for (const c of CASES) { const v = judge(middleAlignBlockedBy, c); record('I52', `判定表|${c[0]}`, v.ok, `得 ${v.got},期望 ${c[4]}`) }
-  // 判定表多一欄:警告字句(lib/vertical-align.ts middleAlignWarning)寫出原因與退回的規則 —— 期望的關鍵字是手寫的,不是抄輸出
+  // 判定表多一欄:警告字句(lib/vertical-align.ts middleAlignWarning)寫出原因與退回的規則 —— 期望的關鍵字是手寫的,不是抄輸出。
+  // BL-428 起只剩可編輯一種(明寫 middle 遇換行欄照做置中,那一則是量到列高變了才提醒,見下方「沒宣告提醒」的 rowHeightVariesWarning)
   const WARN = [
-    ['editable', ['verticalAlign="middle" 不適用', '可編輯欄', 'meta.editable', 'spreadsheetMode', '第一行規則']],
-    ['wrap', ['verticalAlign="middle" 不適用', '換行欄', 'meta.wrap', '第一行規則']],
+    ['editable', ['verticalAlign="middle" 不適用', '可編輯欄', 'meta.editable', 'spreadsheetMode', '第一行規則', '四、行高模式']],
   ]
-  const judgeWarn = (impl, [block, words]) => { const t = impl(block); return { ok: typeof t === 'string' && t.startsWith('[DataTable]') && words.every((w) => t.includes(w)), got: t } }
+  const judgeWarn = (impl, [, words]) => { const t = impl(); return { ok: typeof t === 'string' && t.startsWith('[DataTable]') && words.every((w) => t.includes(w)), got: t } }
   for (const w of WARN) { const v = judgeWarn(middleAlignWarning, w); record('I52', `判定表|警告字句(${w[0]})寫出原因與退回的規則`, v.ok, `得「${v.got}」`) }
   const WARN_MUTANTS = [
     ['警告不寫原因', () => '[DataTable] verticalAlign="middle" 不適用,照第一行規則靠上畫'],
-    ['換行欄的原因漏寫 meta.wrap', (b) => middleAlignWarning(b).replace('(meta.wrap)', '')],
+    ['警告漏寫試算表模式', () => middleAlignWarning().replace(',或 spreadsheetMode', '')],
+    ['警告不寫規格出處', () => middleAlignWarning().replace('「四、行高模式」', '')],
   ]
   for (const [name, impl] of WARN_MUTANTS) {
     const caught = WARN.filter((w) => !judgeWarn(impl, w).ok).length
@@ -1774,11 +1831,14 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     const caught = ROW_CASES.filter((c) => !judgeRow(impl, c).ok).length
     record('I52', `逐列判定表對照組|突變「${name}」被抓到 ${caught} 格(必須 ≥ 1)`, caught >= 1)
   }
-  // 三態判定表(lib/vertical-align.ts resolveVerticalAlign,真的那支):要求值(不寫 / top / middle)× 擋因(沒有 / 兩種)= 9 格,期望值手寫
+  // 三態判定表(lib/vertical-align.ts resolveVerticalAlign,真的那支):要求值(不寫 / top / middle)× 擋因(沒有 / 兩種)= 9 格,期望值手寫。
+  // 2026-12-11 BL-428(user 選甲):明寫 middle × 換行欄 → 照做置中、不警告(列高變了由「沒宣告提醒」實量後提醒);明寫 middle × 可編輯 → 照舊退回並警告;
+  // 不寫 × 換行欄 → 照舊靠上(自動仍讀 middleBlockedBy)
   const RV = [undefined, 'top', 'middle']
   const BLOCKS = [null, 'editable', 'wrap']
   const wantRV = (req, block) => req === 'top' ? { middle: false, warn: false }
     : block === null ? { middle: true, warn: false }
+    : block === 'wrap' && req === 'middle' ? { middle: true, warn: false }
     : { middle: false, warn: req === 'middle' }
   const rvCases = RV.flatMap((req) => BLOCKS.map((block) => [req, block]))
   const judgeRV = (impl, [req, block]) => { const got = impl(req, block); const w = wantRV(req, block); return { ok: !!got && got.middle === w.middle && got.warn === w.warn, got: JSON.stringify(got) } }
@@ -1791,6 +1851,9 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     ['自動被擋也警告', (req, block) => { const r = resolveVerticalAlign(req, block); return block !== null && req !== 'top' ? { ...r, warn: true } : r }],
     ['明寫 top 仍置中', (req, block) => req === 'top' && block === null ? { middle: true, warn: false } : resolveVerticalAlign(req, block)],
     ['明寫 middle 被擋不警告', (req, block) => ({ ...resolveVerticalAlign(req, block), warn: false })],
+    ['明寫 middle 遇換行欄仍退回(BL-428 前)', (req, block) => (req === 'middle' && block === 'wrap' ? { middle: false, warn: true } : resolveVerticalAlign(req, block))],
+    ['可編輯也放行(明寫 middle 照做)', (req, block) => (req === 'middle' && block === 'editable' ? { middle: true, warn: false } : resolveVerticalAlign(req, block))],
+    ['不寫遇換行欄也置中(自動不讀擋因)', (req, block) => (req === undefined && block === 'wrap' ? { middle: true, warn: false } : resolveVerticalAlign(req, block))],
   ]
   for (const [name, impl] of RV_MUTANTS) {
     const caught = rvCases.filter((c) => !judgeRV(impl, c).ok).length
@@ -1805,13 +1868,13 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     && /const verticalAlignResolved = resolveVerticalAlign\(verticalAlign, middleBlockedBy\)/.test(t)
     && /const middleAligned = verticalAlignResolved\.middle\b/.test(t)
     && /const warnMiddleBlocked = verticalAlignResolved\.warn\b/.test(t)
-    && /if \(process\.env\.NODE_ENV === 'production' \|\| !warnMiddleBlocked \|\| middleBlockedBy === null\) return\s*console\.warn\(middleAlignWarning\(middleBlockedBy\)\)/.test(t)
+    && /if \(process\.env\.NODE_ENV === 'production' \|\| !warnMiddleBlocked\) return\s*dsDevWarn\('datatable\/middle-on-editable', middleAlignWarning\(\), \{ subject: dsDevSubjectOf\(tableRef\.current\) \}\)/.test(t)
     && /const rowVerticalAlign = \(row: [^)]*\): 'top' \| 'middle' => resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', \{\s*cellError: cellErrors != null && row\.getVisibleCells\(\)\.some\(\(c\) => \{\s*const e = cellErrors\[`\$\{row\.id\}:\$\{c\.column\.id\}`\]\s*return e != null && \(!Array\.isArray\(e\) \|\| e\.length > 0\)\s*\}\),\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*\}\)/.test(t)
     && (t.match(/resolveRowVerticalAlign\(/g) ?? []).length === 1
     && /const rowMiddle = rowVerticalAlign\(row\) === 'middle'/.test(t)
     && /cellEl\(cell, isLastInRegion\(ci, arr\.length, isRight\), rowMiddle\)/.test(t)
     && /rowVerticalAlign\(row\) === 'middle' \? 'items-center' : 'items-start'/.test(t)
-  record('I52', '呼叫端|data-table.tsx 以 middleAlignBlockedBy(columns, { spreadsheetMode }) + resolveVerticalAlign 決定整張表的對齊與警不警告(只在 warn 為真時印)、警告用 middleAlignWarning;列 / 格(rowMiddle 傳進 cellEl)/ 浮層編輯器都讀 rowVerticalAlign(row),它是唯一呼叫 resolveRowVerticalAlign(…, { cellError, extraContent: getRowHasExtraContent?.(row.original) === true }) 的地方', holds(src))
+  record('I52', '呼叫端|data-table.tsx 以 middleAlignBlockedBy(columns, { spreadsheetMode }) + resolveVerticalAlign 決定整張表的對齊與警不警告(只在 warn 為真時經 dsDevWarn 印、代號 datatable/middle-on-editable)、警告用 middleAlignWarning;列 / 格(rowMiddle 傳進 cellEl)/ 浮層編輯器都讀 rowVerticalAlign(row),它是唯一呼叫 resolveRowVerticalAlign(…, { cellError, extraContent: getRowHasExtraContent?.(row.original) === true }) 的地方', holds(src))
   const brokenRow = src.replace('    cellError: cellErrors != null && row.getVisibleCells().some((c) => {', '    cellError: false && row.getVisibleCells().some((c) => {')
   record('I52', '呼叫端對照組|列的對齊無視這一列的錯誤後規則式必須不成立', brokenRow !== src && !holds(brokenRow), brokenRow === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   const brokenSignal = src.replace('    extraContent: getRowHasExtraContent?.(row.original) === true,', '    extraContent: false,')
@@ -1822,24 +1885,36 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   record('I52', '呼叫端對照組|把 cellErrors 加回表層擋因後規則式必須不成立', brokenTable !== src && !holds(brokenTable), brokenTable === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   const broken3 = src.replace('resolveVerticalAlign(verticalAlign, middleBlockedBy)', "resolveVerticalAlign(verticalAlign ?? 'top', middleBlockedBy)")
   record('I52', '呼叫端對照組|預設改回靠上(不寫當 top)後規則式必須不成立', broken3 !== src && !holds(broken3), broken3 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
-  // 開發時警告在正式建置被編譯掉、瀏覽器量不到(上方檔頭);「自動被擋不警告」由三態判定表的警告欄 + 這條守:警告只在 warnMiddleBlocked 為真時印
-  const broken4 = src.replace('|| !warnMiddleBlocked || middleBlockedBy === null', '|| middleBlockedBy === null')
+  // 「自動被擋不警告」由三態判定表的警告欄 + 這條 + 下方「提醒收集」(換行欄的表不寫 = 0 則)守:警告只在 warnMiddleBlocked 為真時印
+  const broken4 = src.replace("if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked) return", "if (process.env.NODE_ENV === 'production' || middleBlockedBy === null) return")
   record('I52', '呼叫端對照組|警告改成只看有沒有擋因(自動被擋也警告)後規則式必須不成立', broken4 !== src && !holds(broken4), broken4 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
-  const broken2 = src.replace('console.warn(middleAlignWarning(middleBlockedBy))', "console.warn('[DataTable] verticalAlign 不適用')")
+  const broken2 = src.replace("dsDevWarn('datatable/middle-on-editable', middleAlignWarning(), {", "dsDevWarn('datatable/middle-on-editable', '[DataTable] verticalAlign 不適用', {")
   record('I52', '呼叫端對照組|警告改成自己寫字句後規則式必須不成立', broken2 !== src && !holds(broken2), broken2 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+  const broken5 = src.replace("if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked) return", 'if (!warnMiddleBlocked) return')
+  record('I52', '呼叫端對照組|拿掉開發判斷(正式建置也檢查、帶著字句)後規則式必須不成立', broken5 !== src && !holds(broken5), broken5 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 
-// ── I52「沒宣告提醒」(2026-12-11 BL-416;規格「四、行高模式」垂直對齊邊角 ④):置中的表裡長出內容卻沒宣告 → 開發時警告一次、指名那一列 ──
-// 判準(lib/vertical-align.ts undeclaredExtraContentRows):盒比一行高 + 不是 DS 自己負責置中的兩行格撐的 + 比同一欄在其他置中列裡最矮的還高(條件出現)
-// + 第一行真的錯開(第一行中線離盒中線 > 1px;2026-12-11 核對後補 —— 只有部分列是 32 下拉這種單一控件時,前三件都成立但畫面沒錯開)。
-// 開發時警告在正式建置被編譯掉(上方三態那段同一個理由),所以分三層驗:(a) 判定表 + 突變(真的那支);(b) 警告字句;(c) 呼叫端規則式 + 對照組;
-// (d) 瀏覽器兩面對照:把真的 readMiddleRowCells + undeclaredExtraContentRows 原始碼注入頁面(data-table.tsx 開發模式跑的同一支),
-//     DS 的成員表與全部單行的表不得報、每一列都手寫兩行的表不得報、宣告了的不得報;第一行對齊夾具「長出內容卻沒宣告」必報且指名那一列那一欄。
+// ── I52「沒宣告提醒」(2026-12-11 BL-416;BL-428 加第 (5) 件與換行欄那一則;規格「四、行高模式」垂直對齊開發時提醒)──
+// 置中的表裡有一列比其他置中列高 → 開發時提醒一次、逐一指名那幾列與撐高它的欄:撐高的是換行欄 → datatable/middle-row-height-varies
+// (明寫置中、列高卻會變),其他欄 → datatable/undeclared-extra-content(長出沒宣告的內容);分則 = lib/vertical-align.ts splitExtraContentHits。
+// 判準(lib/vertical-align.ts undeclaredExtraContentRows):格 (1) 盒比一行高 + (2) 不是 DS 自己負責置中的兩行格撐的 + (3) 比同一欄在其他置中列裡最矮的還高
+// + (4) 第一行真的錯開(第一行中線離盒中線 > 1px;只有部分列是 32 下拉這種單一控件時,前三件都成立但畫面沒錯開);
+// 列 (5) 比此刻置中列裡最矮的一列高(> 0.5px,沒有「差一點可以」的容許值;BL-428 —— 換行欄最多兩行、同一列另一格每一列三行時 (1)–(4) 都成立、列高卻不變)。
+// 分五層驗:(a) 判定表 + 突變(真的那支);(b) 兩則字句 + 分則判定表;(c) 呼叫端規則式 + 對照組;
+// (d) 瀏覽器兩面對照:把真的 readMiddleRowCells + undeclaredExtraContentRows 原始碼注入頁面(data-table.tsx 開發檢查跑的同一支),
+//     DS 的成員表與全部單行的表不得報、每一列都手寫兩行的表不得報、宣告了的不得報;第一行對齊夾具「長出內容卻沒宣告」必報且指名那一列那一欄;
+// (e) 提醒收集(BL-428 / BL-429):閘自己建的開發模式 Storybook 在載入前放收集器,讀回 DS 真的記下的提醒(代號、哪一張表、字句),再交給消費端的認領判定;正式建置那一份同一個夾具 0 則當對照組。
 {
   const F = 22 // 判定表用的第一行盒高(md:一行 20 + 上下框 1;數字只要自洽,判定與尺寸無關)
   // lineOff(第一行中線離盒中線)預設 = 內容往下疊(第一行在盒頂,離中線半個多出來的高);單一控件(32 下拉)寫 0
-  const row = (rowIndex, cells) => ({ rowIndex, cells: cells.map(([colId, box, dsTwoLine = null, lineOff = Math.max(0, (box - F) / 2)]) => ({ colId, box, dsTwoLine, lineOff })) })
+  // 列高預設 = 那一列最高的盒(列由最高的格撐);要單獨驗 (5) 的格另外寫列高
+  const row = (rowIndex, cells, height) => {
+    const cs = cells.map(([colId, box, dsTwoLine = null, lineOff = Math.max(0, (box - F) / 2)]) => ({ colId, box, dsTwoLine, lineOff }))
+    return { rowIndex, height: height ?? Math.max(...cs.map((c) => c.box)), cells: cs }
+  }
   const single = (n, cols) => Array.from({ length: n }, (_, i) => row(i, cols.map((c) => [c, F])))
+  // 列高不變的換行欄表:換行欄最多兩行(40)、c_threeline 每一列三行(58)
+  const clamp = (wrapBox, height) => [row(0, [['t_wrapclamp', F], ['c_threeline', 58]]), row(1, [['t_wrapclamp', wrapBox], ['c_threeline', 58]], height), row(2, [['t_wrapclamp', F], ['c_threeline', 58]])]
   // [名稱, 列, 期望(列號 → 欄)];期望值是手寫的規則,不是抄輸出
   const CASES = [
     ['全部單行的表 → 不報', single(4, ['name', 'amount']), []],
@@ -1849,21 +1924,33 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     ['第一行量不到(NaN)→ 不報(看不到不指控)', [row(0, [['c_span', F]]), row(1, [['c_span', 40, null, NaN]])], []],
     ['夾具:只有一列的自訂格多一行提示、沒宣告 → 報那一列那一欄', [row(0, [['c_span', F], ['amount', F]]), row(1, [['c_span', 40], ['amount', F]]), row(2, [['c_span', F], ['amount', F]])], [[1, ['c_span']]]],
     ['每一列都手寫兩行的格(同一欄每一列一樣高)→ 不報(每一列都有的第二行不用宣告)', [0, 1, 2].map((i) => row(i, [['owner', 36], ['amount', F]])), []],
+    ['同一列另一欄每一列都兩行、只有一欄長出來 → 只報長出來的那一欄(每一列都有的不算)', [row(0, [['a', F], ['owner', 36]]), row(1, [['a', 54], ['owner', 36]]), row(2, [['a', F], ['owner', 36]])], [[1, ['a']]]],
     ['DS 兩行格只出現在某一列(description 條件出現)→ 不報(DS 自己負責置中)', [row(0, [['member', 38, 38]]), row(1, [['member', F]]), row(2, [['member', F]])], []],
     ['DS 兩行格外又多一行產品內容(盒比那一塊高)、只有那一列 → 報', [row(0, [['member', 38, 38]]), row(1, [['member', 54, 38]]), row(2, [['member', 38, 38]])], [[1, ['member']]]],
     ['只有一列置中(比不出是不是每一列都有)→ 不報', [row(0, [['c_span', 40]])], []],
     ['比同欄最矮的高 0.4px(容差內;第一行錯開寫成 5px,只驗盒高容差這一件)→ 不報', [row(0, [['c_span', F]]), row(1, [['c_span', F + 0.4, null, 5]])], []],
     ['兩列各長出不同欄 → 依列序各報各的欄', [row(0, [['a', F], ['b', F]]), row(1, [['a', 40], ['b', F]]), row(2, [['a', F], ['b', 44]])], [[1, ['a']], [2, ['b']]]],
     ['量到比一行矮的盒(儀器讀錯第一行盒高;不可能的輸入;第一行錯開寫成 5px,只驗「比一行高」這一件)→ 不報', [row(0, [['a', 10]]), row(1, [['a', 20, null, 5]])], []],
+    // (5)(BL-428):列高不變的表不報;列高變了 —— 哪怕只多 1px —— 就報
+    ['換行欄最多兩行、同一列另一格每一列三行(列高不變)→ 不報((5);換行那一格 (1)–(4) 都成立)', clamp(40), []],
+    ['換行欄撐過每一列三行的格(那一列比其他列高)→ 報那一列的換行欄', clamp(76), [[1, ['t_wrapclamp']]]],
+    ['那一列比最矮的列高 1px(超過次像素就報;沒有「差一點可以」的容許值)→ 報', clamp(59), [[1, ['t_wrapclamp']]]],
+    ['那一列比最矮的列高 0.4px(次像素捨入)→ 不報', clamp(40, 58.4), []],
+    ['那一列列高量不到(NaN)→ 不報(看不到不指控)', [row(0, [['c_span', F]]), row(1, [['c_span', 40]], NaN), row(2, [['c_span', F]])], []],
   ]
   const fmt = (r) => JSON.stringify(r.map((x) => [x.rowIndex, x.colIds]))
   const judge = (impl, [, rows, want]) => { let got; try { got = impl(rows, F) } catch (error) { return { ok: false, got: `丟例外 ${error.message}` } } return { ok: fmt(got) === JSON.stringify(want), got: fmt(got) } }
   for (const c of CASES) { const v = judge(undeclaredExtraContentRows, c); record('I52', `沒宣告提醒判定表|${c[0]}`, v.ok, `得 ${v.got},期望 ${JSON.stringify(c[2])}`) }
   // 突變:同一條規則拿掉或改壞其中一件(寫成可調的一份,只給對照組用;正本只有 lib 那支)
-  const variant = ({ tol = 0.5, line = true, sameCol = true, ds = 'compare', off = true, offTol = 1 }) => (rows, f) => {
+  const variant = ({ tol = 0.5, line = true, sameCol = true, ds = 'compare', off = true, offTol = 1, rowCheck = true, rowTol = tol, nanAsTall = false }) => (rows, f) => {
     const colMin = new Map()
-    for (const r of rows) for (const c of r.cells) colMin.set(c.colId, Math.min(colMin.get(c.colId) ?? Infinity, c.box))
-    return rows.map((r) => ({ rowIndex: r.rowIndex, colIds: r.cells.filter((c) => (!line || c.box > f + tol)
+    let rowMin = Infinity
+    for (const r of rows) {
+      if (Number.isFinite(r.height)) rowMin = Math.min(rowMin, r.height)
+      for (const c of r.cells) colMin.set(c.colId, Math.min(colMin.get(c.colId) ?? Infinity, c.box))
+    }
+    const heightOf = (r) => (nanAsTall && !Number.isFinite(r.height) ? Infinity : r.height)
+    return rows.filter((r) => !rowCheck || heightOf(r) > rowMin + rowTol).map((r) => ({ rowIndex: r.rowIndex, colIds: r.cells.filter((c) => (!line || c.box > f + tol)
       && !(ds === 'compare' ? c.dsTwoLine != null && c.box <= c.dsTwoLine + tol : ds === 'always' ? c.dsTwoLine != null : false)
       && (!sameCol || c.box > colMin.get(c.colId) + tol)
       && (!off || c.lineOff > offTol)).map((c) => c.colId) })).filter((r) => r.colIds.length > 0)
@@ -1874,8 +1961,11 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     ['DS 兩行格一律放行(不比那一塊的高)', variant({ ds: 'always' })],
     ['拿掉容差', variant({ tol: 0 })],
     ['不看比一行高', variant({ line: false })],
-    ['不看第一行有沒有錯開(只看列高 = 核對前的判準)', variant({ off: false })],
+    ['不看第一行有沒有錯開(只看盒高 = 核對前的判準)', variant({ off: false })],
     ['第一行錯開不留容差', variant({ offTol: 0 })],
+    ['拿掉 (5)(列高不變的表也報 = BL-428 前的判準)', variant({ rowCheck: false })],
+    ['列高留「差一點可以」的容許值(4px)', variant({ rowTol: 4 })],
+    ['列高量不到當成最高(看不到也指控)', variant({ nanAsTall: true })],
     ['只報第一列', (rows, f) => undeclaredExtraContentRows(rows, f).slice(0, 1)],
   ]
   // 對照組的對照:突變產生器什麼都不改時必須跟正本同一個答案(否則上面「被抓到」可能只是產生器自己寫錯)
@@ -1884,29 +1974,72 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     const caught = CASES.filter((c) => !judge(impl, c).ok).length
     record('I52', `沒宣告提醒判定表對照組|突變「${name}」被抓到 ${caught} 格(必須 ≥ 1)`, caught >= 1)
   }
-  // (b) 警告字句:指名那一列與那些欄、寫出兩種做法與規格出處(期望的關鍵字手寫)
-  const WARN_WORDS = ['[DataTable]', '列「PRD-002」', '「c_span」', 'getRowHasExtraContent', 'verticalAlign="top"', '邊角 ④']
-  const warnOk = (impl) => { const t = impl('PRD-002', ['c_span']); return typeof t === 'string' && WARN_WORDS.every((w) => t.includes(w)) }
-  record('I52', '沒宣告提醒判定表|警告字句指名那一列與那一欄、寫出兩種做法與規格出處', warnOk(undeclaredExtraContentWarning), `得「${undeclaredExtraContentWarning('PRD-002', ['c_span'])}」`)
-  record('I52', '沒宣告提醒判定表對照組|突變「警告不指名列」被抓到', !warnOk((id, cols) => undeclaredExtraContentWarning('', cols)))
-  // (c) 呼叫端:只在開發模式、只在整張表置中而且有自訂格時量;量法 = readMiddleRowCells(表格根節點, 版面盒高),判定 = undeclaredExtraContentRows,
-  //     警告 = undeclaredExtraContentWarning(那一列的 id, 欄),每張表一次;記號:第一行盒兩支(有錯 / 沒錯)都標 data-dt-cell-box、列標 data-row-align
+  // (b) 兩則字句:逐一指名每一列與每一欄、寫出三個做法(整張表 top / 那一列宣告 / 消費端認領)與規格出處(期望的關鍵字手寫)
+  const SENTENCES = [
+    ['長出沒宣告的內容(undeclaredExtraContentWarning)', undeclaredExtraContentWarning, 'c_span', 'c_flex', ['[DataTable]', 'getRowHasExtraContent', 'verticalAlign="top"', '認領', '邊角 ④']],
+    ['明寫置中但列高會變(rowHeightVariesWarning)', rowHeightVariesWarning, 't_wrapclamp', 't_wrap', ['[DataTable]', 'verticalAlign="middle"', 'verticalAlign="top"', 'getRowHasExtraContent', '認領', '四、行高模式']],
+  ]
+  for (const [name, fn, colA, colB, words] of SENTENCES) {
+    const ONE = [{ rowId: 'PRD-002', colIds: [colA] }]
+    const TWO = [{ rowId: 'PRD-002', colIds: [colA] }, { rowId: 'PRD-004', colIds: [colA, colB] }]
+    const sentenceOk = (impl) => [ONE, TWO].every((rows) => {
+      const t = impl(rows)
+      return typeof t === 'string' && words.every((w) => t.includes(w)) && rows.every((r) => t.includes(`列「${r.rowId}」`) && r.colIds.every((c) => t.includes(`「${c}」`)))
+    })
+    record('I52', `沒宣告提醒判定表|${name}逐一指名每一列與每一欄、寫出三個做法與規格出處`, sentenceOk(fn), `得「${fn(TWO)}」`)
+    for (const [mutant, impl] of [
+      ['不指名列', (rows) => fn(rows.map((r) => ({ ...r, rowId: '' })))],
+      ['只指名第一列', (rows) => fn(rows.slice(0, 1))],
+      ['不寫可以認領', (rows) => fn(rows).replaceAll('認領', '')],
+    ]) record('I52', `沒宣告提醒判定表對照組|${name}突變「${mutant}」被抓到`, !sentenceOk(impl))
+  }
+  // 分則判定表(lib/vertical-align.ts splitExtraContentHits,真的那支):撐高的欄是換行欄 → 換行那一則;其他 → 沒宣告那一則;同一列兩種都有 → 兩則各帶自己那幾欄
+  const WRAP_COLS = new Set(['t_wrapclamp', 't_wrap'])
+  const SPLIT = [
+    ['沒有命中 → 兩則都空', [], { wrap: [], undeclared: [] }],
+    ['換行欄撐高 → 換行那一則', [{ rowIndex: 1, colIds: ['t_wrapclamp'] }], { wrap: [[1, ['t_wrapclamp']]], undeclared: [] }],
+    ['自訂格撐高 → 沒宣告那一則', [{ rowIndex: 1, colIds: ['c_span'] }], { wrap: [], undeclared: [[1, ['c_span']]] }],
+    ['同一列兩種都有 → 兩則各列一次、各帶自己那幾欄', [{ rowIndex: 2, colIds: ['c_span', 't_wrap'] }], { wrap: [[2, ['t_wrap']]], undeclared: [[2, ['c_span']]] }],
+    ['兩列各一種 → 各歸各的', [{ rowIndex: 1, colIds: ['t_wrapclamp'] }, { rowIndex: 3, colIds: ['c_span'] }], { wrap: [[1, ['t_wrapclamp']]], undeclared: [[3, ['c_span']]] }],
+  ]
+  const fmtSplit = (r) => JSON.stringify({ wrap: r.wrap.map((x) => [x.rowIndex, x.colIds]), undeclared: r.undeclared.map((x) => [x.rowIndex, x.colIds]) })
+  const judgeSplit = (impl, [, hits, want]) => { let got; try { got = impl(hits, WRAP_COLS) } catch (error) { return { ok: false, got: `丟例外 ${error.message}` } } return { ok: fmtSplit(got) === JSON.stringify(want), got: fmtSplit(got) } }
+  for (const c of SPLIT) { const v = judgeSplit(splitExtraContentHits, c); record('I52', `沒宣告提醒分則判定表|${c[0]}`, v.ok, `得 ${v.got},期望 ${JSON.stringify(c[2])}`) }
+  const copy = (h) => ({ rowIndex: h.rowIndex, colIds: [...h.colIds] })
+  for (const [name, impl] of [
+    ['全部算沒宣告(BL-416 原樣:換行欄也報成沒宣告)', (hits) => ({ wrap: [], undeclared: hits.map(copy) })],
+    ['同一列兩種都有只算換行', (hits, w) => { const r = splitExtraContentHits(hits, w); const inWrap = new Set(r.wrap.map((x) => x.rowIndex)); return { wrap: r.wrap, undeclared: r.undeclared.filter((x) => !inWrap.has(x.rowIndex)) } }],
+    ['整列的欄一起帶走(不分欄)', (hits, w) => ({ wrap: hits.filter((h) => h.colIds.some((c) => w.has(c))).map(copy), undeclared: hits.filter((h) => h.colIds.some((c) => !w.has(c))).map(copy) })],
+  ]) {
+    const caught = SPLIT.filter((c) => !judgeSplit(impl, c).ok).length
+    record('I52', `沒宣告提醒分則判定表對照組|突變「${name}」被抓到 ${caught} 格(必須 ≥ 1)`, caught >= 1)
+  }
+  // (c) 呼叫端:只在非正式建置(process.env.NODE_ENV !== 'production';2026-12-11 協調者採乙案)、整張表置中、而且有自訂格或有換行欄(= 明寫 middle;BL-428)時量;
+  //     量法 = readMiddleRowCells(表格根節點, 版面盒高),判定 = undeclaredExtraContentRows,分則 = splitExtraContentHits(換行欄 = meta.wrap 的欄),
+  //     兩則各經 dsDevWarn 印一次、記下這張表(dsDevSubjectOf(根節點))、逐一指名那幾列;記號:第一行盒兩支(有錯 / 沒錯)都標 data-dt-cell-box、列標 data-row-align
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /if \(process\.env\.NODE_ENV === 'production' \|\| extraContentWarnedRef\.current \|\| !middleAligned \|\| !hasCustomCells\) return/.test(t)
+  const holds = (t) => /if \(process\.env\.NODE_ENV === 'production' \|\| extraContentWarnedRef\.current\.size === 2 \|\| !middleAligned \|\| !\(hasCustomCells \|\| middleBlockedBy === 'wrap'\)\) return/.test(t)
     && /const read = root \? readMiddleRowCells\(root, layoutBoxHeight\) : null/.test(t)
-    && /const hit = read \? undeclaredExtraContentRows\(read\.rows, read\.firstLine\)\[0\] : undefined/.test(t)
-    && /const row = hit \? rows\[hit\.rowIndex\] : undefined/.test(t)
-    && /extraContentWarnedRef\.current = true\s*console\.warn\(undeclaredExtraContentWarning\(row\.id, hit\.colIds\)\)/.test(t)
+    && /const wrapColIds = new Set\(table\.getAllLeafColumns\(\)\.filter\(\(c\) => \(c\.columnDef\.meta as \{ wrap\?: boolean \} \| undefined\)\?\.wrap === true\)\.map\(\(c\) => c\.id\)\)/.test(t)
+    && /const split = splitExtraContentHits\(undeclaredExtraContentRows\(read\.rows, read\.firstLine\), wrapColIds\)/.test(t)
+    && /const subject = dsDevSubjectOf\(root\)/.test(t)
+    && /hits\.flatMap\(\(h\) => \{ const row = rows\[h\.rowIndex\]; return row \? \[\{ rowId: row\.id, colIds: h\.colIds \}\] : \[\] \}\)/.test(t)
+    && /const wrapRows = named\(split\.wrap\)\s*if \(wrapRows\.length > 0 && !warned\.has\('wrap'\)\) \{\s*warned\.add\('wrap'\)\s*dsDevWarn\('datatable\/middle-row-height-varies', rowHeightVariesWarning\(wrapRows\), \{ subject \}\)/.test(t)
+    && /const undeclaredRows = named\(split\.undeclared\)\s*if \(undeclaredRows\.length > 0 && !warned\.has\('undeclared'\)\) \{\s*warned\.add\('undeclared'\)\s*dsDevWarn\('datatable\/undeclared-extra-content', undeclaredExtraContentWarning\(undeclaredRows\), \{ subject \}\)/.test(t)
     && /const hasCustomCells = columns\.some\(\(c\) => !c\.meta\?\.type\)/.test(t)
     && (t.match(/data-dt-cell-box=\{firstLineBox \? cell\.column\.id : undefined\}/g) ?? []).length === 2
     && /data-row-align=\{rowMiddle \? 'middle' : 'top'\}/.test(t)
-  record('I52', '沒宣告提醒呼叫端|data-table.tsx 只在開發模式、整張表置中且有自訂格時以 readMiddleRowCells(根節點, layoutBoxHeight) + undeclaredExtraContentRows 判、undeclaredExtraContentWarning(列 id, 欄) 警告一次;第一行盒兩支都標 data-dt-cell-box、列標 data-row-align', holds(src))
+  record('I52', '沒宣告提醒呼叫端|data-table.tsx 只在非正式建置、整張表置中且有自訂格或換行欄時以 readMiddleRowCells(根節點, layoutBoxHeight) + undeclaredExtraContentRows 判、splitExtraContentHits 分則,兩則各經 dsDevWarn 印一次(記下這張表、逐一指名那幾列);第一行盒兩支都標 data-dt-cell-box、列標 data-row-align', holds(src))
   const CALL_BROKEN = [
-    ['正式建置也量', "process.env.NODE_ENV === 'production' || extraContentWarnedRef.current", 'extraContentWarnedRef.current'],
-    ['不只警告一次', 'extraContentWarnedRef.current = true\n', '\n'],
+    ['拿掉開發判斷(正式建置也量、帶著字句)', "if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current.size === 2", 'if (extraContentWarnedRef.current.size === 2'],
+    ['明寫置中的換行欄表不量(只量有自訂格的表 = BL-416 原樣)', "!(hasCustomCells || middleBlockedBy === 'wrap')", '!hasCustomCells'],
+    ['換行那一則不只提醒一次', "warned.add('wrap')\n", '\n'],
     ['有錯誤訊息的格沒標第一行盒', "<span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格", "<span className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格"],
     ['列不標實際對齊', "data-row-align={rowMiddle ? 'middle' : 'top'}", "data-row-align={middleAligned ? 'middle' : 'top'}"],
-    ['警告改成自己寫字句', 'console.warn(undeclaredExtraContentWarning(row.id, hit.colIds))', "console.warn('[DataTable] 有列沒宣告')"],
+    ['換行那一則改成自己寫字句', 'rowHeightVariesWarning(wrapRows)', "'[DataTable] 列高會變'"],
+    ['沒宣告那一則改成自己寫字句', 'undeclaredExtraContentWarning(undeclaredRows)', "'[DataTable] 有列沒宣告'"],
+    ['不分兩則(換行欄也報成沒宣告)', 'splitExtraContentHits(undeclaredExtraContentRows(read.rows, read.firstLine), wrapColIds)', '{ wrap: [], undeclared: undeclaredExtraContentRows(read.rows, read.firstLine) }'],
+    ['只指名第一列', 'hits.flatMap((h) =>', 'hits.slice(0, 1).flatMap((h) =>'],
   ]
   for (const [name, from, to] of CALL_BROKEN) {
     const broken = src.replace(from, to)
@@ -1955,14 +2088,130 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     const roleOff = roleTall.length ? Math.max(...roleTall.map((c) => c.lineOff)) : NaN
     record('I52', `沒宣告提醒瀏覽器|${size} 成員表角色欄(擁有者純文字、其他列 32 的角色下拉)第一行沒錯開 → 不報(${role ? show(role) : '沒有表'};下拉第一行離盒中線最多 ${Number.isFinite(roleOff) ? roleOff.toFixed(2) : 'NaN'}px)`,
       roleSeen && roleOff <= 1 && role.hits.length === 0, roleSeen ? '' : '儀器失效:量不到四列置中的列、看不到三格 32 的下拉、或認不出 DS 兩行格')
-    const oldRule = roleSeen ? JSON.stringify(variant({ off: false })(role.samples, role.firstLine).map((h) => [h.rowIndex, h.colIds])) : '(沒量到)'
-    record('I52', `沒宣告提醒瀏覽器對照組|${size} 同一份量測交給「不看第一行有沒有錯開」(核對前的判準)→ 必報第 2-4 列的 c_role(得 ${oldRule})`,
+    const oldRule = roleSeen ? JSON.stringify(variant({ off: false, rowCheck: false })(role.samples, role.firstLine).map((h) => [h.rowIndex, h.colIds])) : '(沒量到)'
+    record('I52', `沒宣告提醒瀏覽器對照組|${size} 同一份量測交給「不看第一行有沒有錯開、也不看列高」(核對前的判準)→ 必報第 2-4 列的 c_role(得 ${oldRule})`,
       oldRule === JSON.stringify([[1, ['c_role']], [2, ['c_role']], [3, ['c_role']]]))
     const twoLine = await load({ ...base, cols: ['t_string', 'c_twoline', 't_currency'] })
     record('I52', `沒宣告提醒瀏覽器|${size} 每一列都手寫兩行的格不報(每一列都有的第二行不用宣告;${twoLine ? show(twoLine) : '沒有表'})`, !!twoLine && !twoLine.err && twoLine.rows === 4 && twoLine.tall >= 4 && twoLine.hits.length === 0, twoLine && !twoLine.err && twoLine.tall >= 4 ? '' : '儀器失效:看不到每一列都比一行高的格(不報是空轉)')
   }
-  console.log('\n--- I52 沒宣告提醒(BL-416)---')
-  console.log([...passes, ...failures].filter((l) => l.includes(' I52 | 沒宣告提醒')).join('\n'))
+  // (e) 提醒收集(2026-12-11 BL-428 / BL-429):DS 的開發檢查只在非正式建置跑(協調者採乙案),靜態 Storybook 是正式建置、什麼都不會記 ——
+  //     這一節開閘自己建的**開發模式 Storybook**(devStorybookOrigin:`NODE_ENV=development storybook build`,或 `--dev-build=<dir>` 給一份新鮮的)。
+  //     網址帶 dsdevwarn 的那幾次在任何頁面程式跑之前放收集器(key = lib/dev-warnings.ts DS_DEV_WARNING_COLLECTOR_KEY,讀登記表用消費端測試的
+  //     同一支 loadDsDevWarningRegistry),DS 記下每一則。讀回 = 真的記下的代號 / 哪一張表 / 字句;頁面沒有收集器 = 儀器失效(不讀成「0 則」)。
+  const { registry, collectorKey } = await loadDsDevWarningRegistry({ modulePath: join(ROOT, 'packages/design-system/src/lib/dev-warnings.ts') })
+  const dev = await devStorybook()
+  await page.addInitScript((key) => { if (new URLSearchParams(location.search).has('dsdevwarn')) globalThis[key] = [] }, collectorKey)
+  const readRecords = async () => {
+    const raw = await page.evaluate((key) => (Array.isArray(globalThis[key]) ? JSON.parse(JSON.stringify(globalThis[key])) : null), collectorKey)
+    return raw == null ? null : validateDsDevWarningRecords(raw)
+  }
+  const noCollector = '儀器失效:頁面沒有收集器(沒在頁面程式之前放、或網址沒帶 dsdevwarn)—— 不讀成 0 則'
+  // 對照組:同一個夾具(列高會變、該記一則)開在正式建置的靜態 Storybook → 收集器在、0 則(正式建置不做開發檢查);開發模式那一份才記得到
+  await loadStory(`${firstLineUrl({ size: 'md', hug: true, cols: ['t_string', 't_wrapclamp'], rows: 'single', rowCount: 4, wrapMaxLines: 4, longNoteRows: ['PRD-002'], verticalAlign: 'middle', label: 'Approvals' })}&dsdevwarn=1`, '[data-first-line-fixture] [role="row"][data-row-index]')
+  const prodRecords = await readRecords()
+  record('I52', `提醒收集對照組|同一個列高會變的夾具開在正式建置的靜態 Storybook → 0 則(得 ${prodRecords ? JSON.stringify(prodRecords.map((r) => r.code)) : '沒有收集器'};正式建置不做開發檢查,這一節才開開發模式建置)`,
+    !!prodRecords && prodRecords.length === 0, !prodRecords ? noCollector : JSON.stringify(prodRecords))
+  const collect = async (cfg) => {
+    await loadStory(`${firstLineUrl(cfg, dev.origin)}&dsdevwarn=1`, '[data-first-line-fixture] [role="row"][data-row-index]', dev.notFound)
+    const records = await readRecords()
+    const m = await measureStandardRows()
+    const [t] = await detect()
+    return { records, m, t }
+  }
+  const codesOf = (x) => JSON.stringify((x.records ?? []).map((r) => [r.code, r.subject]))
+  const heightsOf = (m) => m.rows.map((r) => Math.max(...r.heights))
+  // 列高不變:換行欄最多兩行(PRD-002 的字變長也只到兩行)、c_threeline 每一列三行 → 照做置中、0 則
+  const CONST = { size: 'md', hug: true, cols: ['t_wrapclamp', 'c_threeline'], rows: 'single', rowCount: 4, longNoteRows: ['PRD-002'], verticalAlign: 'middle', label: 'Approvals' }
+  const k = await collect(CONST)
+  const kHeights = heightsOf(k.m)
+  const kSame = kHeights.length === 4 && Math.max(...kHeights) - Math.min(...kHeights) <= 0.5
+  const kWrapTall = !!k.t && !k.t.err && k.t.samples.some((r) => r.rowIndex === 1 && r.cells.some((c) => c.colId === 't_wrapclamp' && c.box > k.t.firstLine + 0.5))
+  const kOff = offRowCenter(k.m)
+  record('I52', `提醒收集|明寫置中 × 換行欄最多兩行 × 每一列三行的自訂格(列高不變)→ 照做置中、0 則提醒(得 ${k.records ? codesOf(k) : '沒有收集器'};列高 ${kHeights.join('/')})`,
+    !!k.records && kSame && kWrapTall && kOff.length === 0 && k.records.length === 0,
+    !k.records ? noCollector : !kWrapTall ? '儀器失效:PRD-002 的換行欄沒有比一行高(這組測不到 (5))' : !kSame ? `列高不一樣:${kHeights.join('/')}` : kOff.length ? `沒有置中:${kOff.slice(0, 6).join(' | ')}` : codesOf(k))
+  // (5) 兩面:同一份量測交給拿掉 (5) 的判準(BL-428 前)→ 必誤報 PRD-002 的換行欄;真的那支 → 不報
+  const noRowCheck = kWrapTall ? fmt(variant({ rowCheck: false })(k.t.samples, k.t.firstLine)) : '(沒量到)'
+  record('I52', `提醒收集對照組|同一份量測交給拿掉 (5) 的判準 → 必誤報第 2 列(PRD-002)的 t_wrapclamp(得 ${noRowCheck});真的那支不報(得 ${kWrapTall ? fmt(k.t.hits) : '沒量到'})`,
+    noRowCheck === JSON.stringify([[1, ['t_wrapclamp']]]) && kWrapTall && k.t.hits.length === 0)
+  // 列高會變:換行欄放寬到四行、PRD-002 的字變長 → 照做置中 + 一則 datatable/middle-row-height-varies(乙類),記下 Approvals、指名 PRD-002 與 t_wrapclamp
+  const isVaries = (x) => !!x.records && x.records.length === 1 && x.records[0].code === 'datatable/middle-row-height-varies' && x.records[0].subject === 'Approvals'
+    && x.records[0].message.includes('列「PRD-002」') && x.records[0].message.includes('「t_wrapclamp」') && registry.get(x.records[0].code)?.kind === 'tradeoff'
+  const v = await collect({ ...CONST, wrapMaxLines: 4 })
+  const vHeights = heightsOf(v.m)
+  const vOff = offRowCenter(v.m)
+  record('I52', `提醒收集|明寫置中 × 換行欄放寬到四行、PRD-002 字變長(列高會變)→ 照做置中 + 一則 datatable/middle-row-height-varies,記下 Approvals、指名 PRD-002 與 t_wrapclamp(得 ${v.records ? codesOf(v) : '沒有收集器'};列高 ${vHeights.join('/')})`,
+    isVaries(v) && vOff.length === 0 && vHeights[1] > Math.min(...vHeights) + 0.5,
+    !v.records ? noCollector : vOff.length ? `沒有照做置中:${vOff.slice(0, 6).join(' | ')}` : !(vHeights[1] > Math.min(...vHeights) + 0.5) ? `儀器失效:PRD-002 沒有比其他列高(${vHeights.join('/')})` : JSON.stringify(v.records))
+  // 沒有自訂格也量(BL-428 放寬量的表):只有內建欄 t_string + 換行欄
+  const NO_CUSTOM = { size: 'md', hug: true, cols: ['t_string', 't_wrapclamp'], rows: 'single', rowCount: 4, wrapMaxLines: 4, longNoteRows: ['PRD-002'], verticalAlign: 'middle', label: 'Approvals' }
+  const n = await collect(NO_CUSTOM)
+  record('I52', `提醒收集|沒有自訂格、明寫置中的換行欄表列高會變 → 也量、一則 datatable/middle-row-height-varies(得 ${n.records ? codesOf(n) : '沒有收集器'})`, isVaries(n), !n.records ? noCollector : JSON.stringify(n.records))
+  // 同一張表明寫 top、不寫(自動被擋)→ 0 則
+  const nTop = await collect({ ...NO_CUSTOM, verticalAlign: 'top' })
+  const nAuto = await collect({ ...NO_CUSTOM, verticalAlign: undefined })
+  record('I52', `提醒收集|同一張表明寫 top / 不寫(自動靠上)→ 0 則(得 top ${nTop.records ? codesOf(nTop) : '沒有收集器'}、不寫 ${nAuto.records ? codesOf(nAuto) : '沒有收集器'})`,
+    !!nTop.records && !!nAuto.records && nTop.records.length === 0 && nAuto.records.length === 0, !nTop.records || !nAuto.records ? noCollector : `${codesOf(nTop)} / ${codesOf(nAuto)}`)
+  // 可編輯的表明寫 middle → 一則 datatable/middle-on-editable(甲類寫錯)
+  const e = await collect({ size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_assignee'], rows: 'single', rowCount: 3, editable: true, inlineEdit: true, verticalAlign: 'middle', label: 'Approvals' })
+  const eOk = !!e.records && e.records.length === 1 && e.records[0].code === 'datatable/middle-on-editable' && e.records[0].subject === 'Approvals' && registry.get(e.records[0].code)?.kind === 'misuse'
+  record('I52', `提醒收集|可編輯的表明寫 middle → 一則 datatable/middle-on-editable(寫錯類),記下 Approvals(得 ${e.records ? codesOf(e) : '沒有收集器'})`, eOk, !e.records ? noCollector : JSON.stringify(e.records))
+  // 消費端判定兩面(scripts/audit-consumer-a11y.mjs 同一支 parseDsDevWarningClaims + evaluateDsDevWarnings;認領檔一行 = 代號 | 哪一個 | 理由)
+  const CLAIM = 'datatable/middle-row-height-varies | Approvals | 擁有者決定置中:事由換行的那幾列往下漂是已知代價'
+  const judgeApp = (records, claimText) => {
+    const parsed = parseDsDevWarningClaims(claimText)
+    return { errors: parsed.errors, ...evaluateDsDevWarnings({ recordsByApp: { fixture: records ?? [] }, claims: parsed.claims, registry }) }
+  }
+  const types = (j) => j.red.map((r) => r.type).sort().join(',')
+  const consumer = [
+    ['列高會變、沒認領 → 紅(unclaimed)', judgeApp(v.records, ''), (j) => types(j) === 'unclaimed'],
+    ['同一張表明寫 top → 綠', judgeApp(nTop.records, ''), (j) => j.red.length === 0 && j.claimed.length === 0],
+    ['列高會變、認領了 → 綠且印出認領', judgeApp(v.records, CLAIM), (j) => j.errors.length === 0 && j.red.length === 0 && j.claimed.length === 1 && j.claimed[0].reason.includes('擁有者決定置中')],
+    ['認領拿掉 → 紅(unclaimed)', judgeApp(v.records, '# 認領拿掉了\n'), (j) => types(j) === 'unclaimed'],
+    ['列高不變的表認領了、這次沒觸發 → 綠、只印', judgeApp(k.records, CLAIM), (j) => j.red.length === 0 && j.unusedClaims.length === 1],
+    ['可編輯的表寫 middle 還認領 → 紅(misuse + claimed-misuse)', judgeApp(e.records, 'datatable/middle-on-editable | Approvals | 想保留置中'), (j) => types(j) === 'claimed-misuse,misuse'],
+  ]
+  for (const [name, j, ok] of consumer) {
+    const live = !!v.records && !!nTop.records && !!k.records && !!e.records
+    record('I52', `提醒收集|消費端判定:${name}(紅 ${types(j) || '無'})`, live && ok(j), live ? JSON.stringify({ red: j.red.map((r) => [r.type, r.code]), claimed: j.claimed.length, unused: j.unusedClaims.length }) : noCollector)
+  }
+  // 公開範例「明寫置中 × 換行欄:費用報銷核准」:每一列等高(事由最多兩行、申請人每一列三行)→ 照做置中、0 則;
+  // 儀器必須看得到事由真的換行(有一列事由那一格比一行高),否則「0 則」是空轉
+  await loadStory(`${dev.origin}/iframe.html?id=design-system-components-datatable-展示--row-height-middle-wrap-expenses&viewMode=story&dsdevwarn=1`, '[role="row"][data-row-index]', dev.notFound)
+  {
+    const records = await readRecords()
+    const [t] = await detect()
+    const geo = await page.evaluate(() => {
+      const root = [...document.querySelectorAll('[data-data-table-outer]')].find((el) => !el.parentElement?.closest('[data-data-table-outer]'))
+      const byIndex = new Map()
+      for (const rowEl of root.querySelectorAll('[role="row"][data-row-index]')) {
+        if (rowEl.closest('[data-data-table-outer]') !== root) continue
+        const idx = Number(rowEl.getAttribute('data-row-index'))
+        const rr = rowEl.getBoundingClientRect()
+        const e = byIndex.get(idx) ?? { idx, h: 0, mids: [] }
+        e.h = Math.max(e.h, rr.height)
+        for (const cell of rowEl.children) {
+          if (!/^(cell|gridcell)$/.test(cell.getAttribute('role') ?? '')) continue
+          const col = cell.getAttribute('data-column-id') ?? '列操作'
+          const content = col === '__select__' ? cell.querySelector('[role="checkbox"]') : cell.lastElementChild?.firstElementChild
+          if (!content) continue
+          const r = content.getBoundingClientRect()
+          if (r.height > 0) e.mids.push({ col, mid: (r.top + r.bottom) / 2 - rr.top })
+        }
+        byIndex.set(idx, e)
+      }
+      return [...byIndex.values()]
+    })
+    const hs = geo.map((r) => r.h)
+    const same = hs.length === 5 && Math.max(...hs) - Math.min(...hs) <= 0.5
+    const off = geo.flatMap((r) => r.mids.filter((x) => Math.abs(x.mid - r.h / 2) > 0.5).map((x) => `r${r.idx} ${x.col} ${(x.mid - r.h / 2).toFixed(2)}`))
+    const reasonWraps = !!t && !t.err && t.samples.some((r) => r.cells.some((c) => c.colId === 'reason' && c.box > t.firstLine + 0.5))
+    record('I52', `提醒收集|公開範例「明寫置中 × 換行欄:費用報銷核准」每一列等高 → 照做置中、0 則(得 ${records ? records.length : '沒有收集器'} 則;列高 ${hs.map((h) => h.toFixed(2)).join('/')})`,
+      !!records && records.length === 0 && same && reasonWraps && off.length === 0 && geo.reduce((n, r) => n + r.mids.length, 0) > 0,
+      !records ? noCollector : !reasonWraps ? '儀器失效:報銷事由沒有一格換行(0 則是空轉)' : !same ? `列高不一樣:${hs.join('/')}` : off.length ? `沒有置中:${off.slice(0, 6).join(' | ')}` : JSON.stringify(records))
+  }
+  console.log('\n--- I52 沒宣告提醒(BL-416 / BL-428)與提醒收集(BL-429)---')
+  console.log([...passes, ...failures].filter((l) => l.includes(' I52 | 沒宣告提醒') || l.includes(' I52 | 提醒收集')).join('\n'))
 }
 
 // ── I57(2026-12-04,BL-168 (10)):「頭像 + 兩行字」的頭像大小跟整張表的對齊(data-table.spec.md「十一之一」)──
@@ -6646,6 +6895,8 @@ if (unverified.length > 0) {
 
 await browser.close()
 await server.stop()
+await devStorybookServer?.stop()
+if (devStorybookTemp) rmSync(devStorybookTemp, { recursive: true, force: true })
 
 if (failures.length > 0) {
   console.error(`\n✗ ${failures.length} invariant(s) failed. Block commit.`)

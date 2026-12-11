@@ -45,6 +45,7 @@ import {
   DropdownMenuGroup,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -120,7 +121,8 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
       !onOpenSettings &&
       !onSignOut
     ) {
-      console.warn(
+      dsDevWarn(
+        'account-menu/default-items-without-handlers',
         '[DS AccountMenu] default 選單項未接 onViewProfile/onOpenSettings/onSignOut——item 點擊無反應。請傳入 callback 或自組 children。'
       )
     }

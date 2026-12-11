@@ -9,7 +9,8 @@ import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
 
 const GATE = 'scripts/public-surface-invariant.mjs'
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')).scripts
-assert.equal(pkg['test:public-surface'], `node ${GATE} && node ${GATE} --selftest`, 'package.json 的 test:public-surface 必須同時跑判定與對照組')
+// 2026-12-11 BL-429:同一支 npm script 接著跑 DS 開發提醒代號的閘(代號是消費端認領檔讀的對外約定;ci.yml 待 ci2 合回後另列一行,見 valign 報告)
+assert.equal(pkg['test:public-surface'], `node ${GATE} && node ${GATE} --selftest && node scripts/ds-dev-warning-invariant.mjs && node scripts/ds-dev-warning-invariant.mjs --selftest`, 'package.json 的 test:public-surface 必須同時跑判定與對照組(含 ds-dev-warning-invariant)')
 const ci = readFileSync('.github/workflows/ci.yml', 'utf8')
 assert.match(ci, /\n\s+npm run test:public-surface\n/, 'ci.yml 必須呼叫 npm run test:public-surface(註解不算)')
 const ds = JSON.parse(readFileSync('packages/design-system/package.json', 'utf8'))

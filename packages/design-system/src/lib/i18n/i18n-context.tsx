@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { dsDevWarn } from '../dev-warnings'
 
 /**
  * DS i18n Route B — additive I18nProvider + useI18n hook
@@ -161,7 +162,7 @@ function makeTranslate(labels: I18nLabels | null): I18nTranslate {
       const id = `${componentKey}.${labelKey}`
       if (process.env.NODE_ENV !== 'production' && !warnedMismatch.has(id)) {
         warnedMismatch.add(id)
-        console.warn(`[I18nProvider] ${id} 要的是${typeof fallback === 'function' ? '函式(帶參數的句子)' : '字串'},字表給的是${typeof value === 'function' ? '函式' : '字串'} —— 不採用,用 DS 預設`)
+        dsDevWarn('i18n/label-type-mismatch', `[I18nProvider] ${id} 要的是${typeof fallback === 'function' ? '函式(帶參數的句子)' : '字串'},字表給的是${typeof value === 'function' ? '函式' : '字串'} —— 不採用,用 DS 預設`)
       }
       return fallback
     }

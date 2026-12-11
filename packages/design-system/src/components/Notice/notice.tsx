@@ -9,6 +9,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ICON_SIZE, ItemContent, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Notice — Toast / Alert 共用的視覺佈局層
@@ -139,7 +140,7 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
     const showDismiss = dismissible !== false && onDismiss != null
     if (process.env.NODE_ENV !== 'production' && dismissible === true && onDismiss == null) {
       // 只在「顯式傳 dismissible={true} 卻沒接 onDismiss」的消費端矛盾時提示(預設 undefined 不吵)
-      console.warn('[Notice] dismissible=true 但未傳 onDismiss,關閉鈕不會渲染(需同時提供 onDismiss)。')
+      dsDevWarn('notice/dismissible-without-handler', '[Notice] dismissible=true 但未傳 onDismiss,關閉鈕不會渲染(需同時提供 onDismiss)。')
     }
 
     return (

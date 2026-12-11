@@ -6,9 +6,14 @@
  *         vite build 過;出貨檔含 ds-canonical 與 scoped AGENTS/CLAUDE、bin qijenchen-ds-init 可執行且開出的產品 repo 釘剛打包的版號
  *         —— 抓「裝完才發現少宣告的 peer」(beta.1–10 的 lucide-react / react-is 類)。2026-12-07 起每個 PR 在 ci.yml
  *         verify-fresh-consumer 跑(BL-279 規格 (4);原本只在叫 deep audit 時才跑,第 87 項)。
+ *         Step 6(2026-12-11 BL-429 s0 / s6,協調者採乙案):DS 開發提醒走消費端整條路 —— 裝好的 DS(dist/lib/dev-warnings.js)、
+ *         消費端自己的 Vite 建置、消費端認領檔:正式建置不帶提醒的收集器名與登記表字句、開發模式建置帶;只存在暫存資料夾的夾具 app
+ *         (明寫置中、換行欄、列高會變的一張表)經 scripts/audit-consumer-a11y.mjs 四面判定。
  *   紅: 任一步失敗即 exit 1 並印該步:Step 0 鏡像漂移 / Step 3 安裝 / 4.5 出貨清單指名缺哪個檔 / 4.6 bin 沒裝、執行失敗或釘錯版號 /
- *       Step 5 vite build(附完整輸出)。弄壞一次看它紅的兩面對照組**還沒做**(本機 npm 封閉跑不了;接進 PR CI 時記為 BL-279 待補)。
- *   綠: 五步都過才 exit 0。安裝刻意不鎖版、跟 registry 最新相容版走,結果會隨上游變 —— 上游 peer 變了就該紅,這正是它要抓的;
+ *       Step 5 vite build(附完整輸出)/ Step 6 正式建置帶了提醒字句、開發模式建置沒帶,或四面任一面不符(印該面與稽核輸出)。
+ *       Step 0–5 弄壞一次看它紅的兩面對照組**還沒做**(本機 npm 封閉跑不了;接進 PR CI 時記為 BL-279 待補);Step 6 本身就是兩面對照
+ *       (沒認領 → 紅且指名 datatable/middle-row-height-varies;改 top → 綠;認領 → 綠且照印;拿掉認領 → 紅)。
+ *   綠: 六步都過才 exit 0。安裝刻意不鎖版、跟 registry 最新相容版走,結果會隨上游變 —— 上游 peer 變了就該紅,這正是它要抓的;
  *       網路失敗也是 exit 1(不分「上游壞」與「連不上」,紅了先看 Step 3 輸出)。
  */
 // dogfood-prepublish-verify.mjs — pre-publish 真實 consumer install + vite build verify
@@ -28,11 +33,11 @@
 //
 // 加進 release.yml audit gates → fail 該 block publish。
 
-import { mkdtempSync, writeFileSync, mkdirSync, existsSync, readFileSync, rmSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
-import { join, resolve, dirname } from 'node:path'
+import { mkdtempSync, writeFileSync, mkdirSync, existsSync, readFileSync, readdirSync, rmSync, copyFileSync, symlinkSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { join, resolve, dirname, relative } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DS = join(REPO_ROOT, 'packages/design-system')
@@ -211,17 +216,185 @@ if (scaffoldPin !== installedVersion) {
 console.log(`✓ qijenchen-ds-init 建出產品 repo(釘 @qijenchen/design-system ${installedVersion})`)
 rmSync(dirname(initTarget), { recursive: true, force: true })
 
+// Step 6 的零件 ── DS 開發提醒走消費端整條路(2026-12-11 BL-429 s0 / s6;協調者採乙案:開發檢查只在非正式建置跑)
+const AUDIT_SCRIPT = 'scripts/audit-consumer-a11y.mjs'
+const FIXTURE_TABLE = '待核准的費用報銷'
+const VARIES = 'datatable/middle-row-height-varies'
+
+/** 稽核腳本與它相對 import 的檔(範本也是這樣放在 scripts/ + scripts/lib/) */
+function relativeImportClosure(entry) {
+  const seen = new Set()
+  const queue = [entry]
+  while (queue.length > 0) {
+    const rel = queue.pop()
+    if (seen.has(rel)) continue
+    seen.add(rel)
+    const text = readFileSync(join(REPO_ROOT, rel), 'utf8')
+    for (const match of text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
+      queue.push(relative(REPO_ROOT, resolve(dirname(join(REPO_ROOT, rel)), match[1])))
+    }
+  }
+  return [...seen]
+}
+
+/** 夾具 app 的原始碼(只存在暫存消費端;範本畫面不動):一張明寫對齊、有換行欄、其中一列事由特別長的表 */
+function writeFixtureApp(fixtureDir, verticalAlign) {
+  mkdirSync(join(fixtureDir, 'src'), { recursive: true })
+  writeFileSync(join(fixtureDir, 'index.html'), `<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>費用報銷核准</title></head>
+<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+`)
+  writeFileSync(join(fixtureDir, 'vite.config.ts'), `import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+export default defineConfig({ plugins: [react(), tailwindcss()] })
+`)
+  writeFileSync(join(fixtureDir, 'src/globals.css'), `@import 'tailwindcss';
+@import '@qijenchen/design-system/styles/tokens';
+@source '../../../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}';
+`)
+  writeFileSync(join(fixtureDir, 'src/align.ts'), `export const VERTICAL_ALIGN = ${JSON.stringify(verticalAlign)} as const\n`)
+  writeFileSync(join(fixtureDir, 'src/main.tsx'), `import { createRoot } from 'react-dom/client'
+import { TooltipProvider, DataTable, type DataTableColumnDef } from '@qijenchen/design-system'
+import { VERTICAL_ALIGN } from './align'
+import './globals.css'
+interface Claim { id: string; applicant: string; reason: string; amount: number }
+const CLAIMS: Claim[] = [
+  { id: 'EXP-0312', applicant: '林雅婷', reason: '東京客戶拜訪高鐵與計程車', amount: 3860 },
+  { id: 'EXP-0315', applicant: '陳柏翰', reason: '季度經銷商大會場地租借、茶點與講者交通費,依合約分攤三家經銷商後的本公司負擔部分,含會後餐敘與場地清潔費用', amount: 48200 },
+  { id: 'EXP-0318', applicant: '王怡君', reason: '新加坡展覽攤位設計費', amount: 26500 },
+]
+const columns: DataTableColumnDef<Claim>[] = [
+  { accessorKey: 'applicant', header: '申請人', meta: { type: 'string', width: 160 } },
+  { accessorKey: 'reason', header: '報銷事由', meta: { type: 'string', wrap: true, maxLines: 4, width: 240 } },
+  { accessorKey: 'amount', header: '金額', meta: { type: 'currency', prefix: 'NT$', width: 130 } },
+]
+createRoot(document.getElementById('root')!).render(
+  <TooltipProvider>
+    <main>
+      <h1>費用報銷核准</h1>
+      <DataTable aria-label="${FIXTURE_TABLE}" columns={columns} data={CLAIMS} getRowId={(r) => r.id} maxHeight="none" verticalAlign={VERTICAL_ALIGN} />
+    </main>
+  </TooltipProvider>,
+)
+`)
+}
+
+function bundleText(dir) {
+  const parts = []
+  const walk = (d) => {
+    for (const name of readdirSync(d, { withFileTypes: true })) {
+      if (name.isDirectory()) walk(join(d, name.name))
+      else if (/\.(js|html)$/.test(name.name)) parts.push(readFileSync(join(d, name.name), 'utf8'))
+    }
+  }
+  walk(dir)
+  return parts.join('\n')
+}
+
+async function verifyDevWarningsConsumerPath() {
+  console.log('=== Step 6: DS 開發提醒走消費端整條路(裝好的 DS → 消費端 Vite 建置 → 消費端認領檔;四面)===')
+  // 6.1 稽核腳本照範本的位置放進暫存消費端:代號登記表因此從這個消費端 node_modules 裡裝好的 DS(dist/lib/dev-warnings.js)讀
+  for (const rel of relativeImportClosure(AUDIT_SCRIPT)) {
+    mkdirSync(dirname(join(consumerDir, rel)), { recursive: true })
+    copyFileSync(join(REPO_ROOT, rel), join(consumerDir, rel))
+  }
+  // 量測工具沿用 DS repo 鎖定的那一份(符號連結,不另外裝、不漂版)。瀏覽器由這裡自己確保:verify-fresh-consumer job 沒有裝瀏覽器的步驟,
+  // 而 ci.yml 不改 —— 先用稽核同一組沙箱參數開一次,開得起來就不動;開不起來才跑其他 CI job 同一個 `playwright install chromium`
+  //(本機沙箱寫不進瀏覽器快取,已裝好時去跑 install 會卡在快取鎖,所以不無條件跑)
+  for (const pkg of ['playwright', 'playwright-core', 'axe-core']) {
+    const link = join(consumerDir, 'node_modules', pkg)
+    if (!existsSync(link)) symlinkSync(join(REPO_ROOT, 'node_modules', pkg), link, 'dir')
+  }
+  const { chromium } = await import(pathToFileURL(join(REPO_ROOT, 'node_modules/playwright/index.mjs')).href)
+  const { SANDBOX_ARGS } = await import(pathToFileURL(join(REPO_ROOT, 'scripts/lib/launch-browser.mjs')).href)
+  const browserStarts = () => chromium.launch({ headless: true, args: [...SANDBOX_ARGS] }).then((browser) => browser.close().then(() => true), () => false)
+  if (await browserStarts()) console.log('✓ Chromium 開得起來(不用裝)')
+  else {
+    runNode(join(REPO_ROOT, 'node_modules/playwright/cli.js'), ['install', 'chromium'])
+    if (!(await browserStarts())) throw new Error('裝完 Chromium 仍開不起來 —— 四面量不到(儀器失效,不是提醒有問題)')
+  }
+
+  const fixtureDir = join(consumerDir, 'apps/approvals')
+  const viteBin = join(consumerDir, 'node_modules/vite/bin/vite.js')
+  const buildFixture = (verticalAlign) => {
+    writeFixtureApp(fixtureDir, verticalAlign)
+    runNode(viteBin, ['build', '--logLevel', 'warn'], { cwd: fixtureDir })
+  }
+
+  // 6.2 乙案在消費端成立:正式建置不帶收集器名與登記表字句;開發模式建置(NODE_ENV=development vite build)帶
+  const registryModule = await import(pathToFileURL(join(dsRoot, 'dist/lib/dev-warnings.js')).href)
+  const markers = [registryModule.DS_DEV_WARNING_COLLECTOR_KEY, registryModule.DS_DEV_WARNINGS[VARIES].summary]
+  buildFixture('middle')
+  const devProbe = mkdtempSync(join(tmpdir(), 'ds-dogfood-devbuild-'))
+  console.log(`$ NODE_ENV=development node ${viteBin} build --outDir ${devProbe}`)
+  execFileSync(process.execPath, ['--', viteBin, 'build', '--outDir', devProbe, '--emptyOutDir', '--logLevel', 'warn'], {
+    cwd: fixtureDir, env: { ...process.env, NODE_ENV: 'development' }, stdio: 'inherit',
+  })
+  const productionText = bundleText(join(fixtureDir, 'dist'))
+  const developmentText = bundleText(devProbe)
+  rmSync(devProbe, { recursive: true, force: true })
+  const inProduction = markers.filter((m) => productionText.includes(m))
+  const inDevelopment = markers.filter((m) => developmentText.includes(m))
+  if (inProduction.length > 0 || inDevelopment.length !== markers.length) {
+    throw new Error(`正式建置帶了 ${JSON.stringify(inProduction)}(應為 []);開發模式建置帶了 ${JSON.stringify(inDevelopment)}(應為全部 ${JSON.stringify(markers)})`)
+  }
+  console.log(`✓ 正式建置不帶提醒的收集器名與登記表字句、開發模式建置帶(${markers.length} 個記號)`)
+
+  // 6.3 四面:每一面都是「改夾具 / 認領檔 → 消費端正式建置 → 稽核(它自己另建開發模式建置收提醒)」
+  const claimsPath = join(consumerDir, 'governance/ds-dev-warning-claims.txt')
+  mkdirSync(dirname(claimsPath), { recursive: true })
+  const unclaimedLine = `approvals › ${VARIES} | ${FIXTURE_TABLE}:選擇的代價,沒有認領`
+  const claimedLine = `DS dev warning claimed — approvals › ${VARIES} | ${FIXTURE_TABLE}`
+  const audit = () => {
+    const run = spawnSync(process.execPath, ['--', join(consumerDir, AUDIT_SCRIPT)], { cwd: consumerDir, encoding: 'utf8', env: process.env, maxBuffer: 16 * 1024 * 1024 })
+    return { status: run.status, text: `${run.stdout || ''}\n${run.stderr || ''}${run.error ? `\n${run.error.message}` : ''}` }
+  }
+  const sides = [
+    ['明寫 middle、列高會變、沒認領 → 紅且指名代號', 'middle', null, (r) => r.status === 1 && r.text.includes(unclaimedLine)],
+    ['改成 top → 綠(0 則)', 'top', null, (r) => r.status === 0 && r.text.includes('0 DS dev warnings')],
+    ['改回 middle、認領 → 綠且照印認領', 'middle', `${VARIES} | ${FIXTURE_TABLE} | 擁有者決定置中:事由很長的那幾列往下漂是已知代價\n`, (r) => r.status === 0 && r.text.includes(claimedLine)],
+    ['拿掉認領 → 紅', 'middle', '# 認領拿掉了\n', (r) => r.status === 1 && r.text.includes(unclaimedLine)],
+  ]
+  let built = 'middle'
+  for (const [label, verticalAlign, claims, ok] of sides) {
+    if (verticalAlign !== built) { buildFixture(verticalAlign); built = verticalAlign }
+    if (claims === null) rmSync(claimsPath, { force: true })
+    else writeFileSync(claimsPath, claims)
+    const result = audit()
+    // 紅面要紅在提醒上,不是紅在量不到或 axe 違規上(否則對照組空轉)
+    const confounded = /INSTRUMENT-FAIL|have a11y issues/.test(result.text)
+    if (!ok(result) || confounded) {
+      console.error(result.text)
+      throw new Error(`四面之「${label}」不符(exit ${result.status}${confounded ? ';稽核輸出有儀器失效或 axe 違規,這一面不是在量提醒' : ''})`)
+    }
+    const evidence = result.text.split('\n').map((line) => line.trim()).filter((line) => line.includes(VARIES) || /DS dev warning/.test(line))
+    console.log(`✓ ${label}(exit ${result.status}):${evidence.slice(0, 2).join(' / ') || '(無提醒行)'}`)
+  }
+}
+
 // Step 5: vite build
 console.log('=== Step 5: vite build(catches missing peer deps)===')
 try {
-  runNode(join(consumerDir, 'node_modules/vite/bin/vite.js'), ['build'], { cwd: consumerDir })
-  console.log('')
-  console.log('✅ DOGFOOD PASS — consumer install + canonical ship + vite build success')
-} catch (e) {
-  console.error('')
-  console.error('❌ DOGFOOD FAIL — consumer build broke. Likely missing transitive peer dep.')
-  console.error('   Check vite build output above for `Rollup failed to resolve` errors.')
-  process.exit(1)
+  try {
+    runNode(join(consumerDir, 'node_modules/vite/bin/vite.js'), ['build'], { cwd: consumerDir })
+  } catch {
+    console.error('')
+    console.error('❌ DOGFOOD FAIL — consumer build broke. Likely missing transitive peer dep.')
+    console.error('   Check vite build output above for `Rollup failed to resolve` errors.')
+    process.exitCode = 1
+  }
+  if (!process.exitCode) {
+    try {
+      await verifyDevWarningsConsumerPath()
+      console.log('')
+      console.log('✅ DOGFOOD PASS — consumer install + canonical ship + vite build + DS dev warnings on the consumer path')
+    } catch (error) {
+      console.error('')
+      console.error(`❌ DOGFOOD FAIL — Step 6 DS 開發提醒的消費端整條路:${error.message}`)
+      process.exitCode = 1
+    }
+  }
 } finally {
   // Cleanup
   try { rmSync(packDir, { recursive: true, force: true }) } catch {}

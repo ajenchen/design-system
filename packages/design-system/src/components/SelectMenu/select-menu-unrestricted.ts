@@ -9,6 +9,7 @@
  * - 搜尋字在觸發欄位時的比對:select-menu.tsx 的 labelMatchesSearch(一條規則,由呼叫端傳進來,這裡不另寫)
  */
 import { defaultFilter } from 'cmdk'
+import { dsDevWarn } from '../../lib/dev-warnings'
 
 // ── 不限:什麼時候出現(2026-09-18 user 拍板)────────────────────────────────
 //
@@ -69,11 +70,11 @@ export function showUnrestrictedRow(s: UnrestrictedRowState): boolean {
 export function warnUnrestrictedMisuse(s: { unrestricted: boolean; multiple: boolean; isRemote: boolean; unrestrictedValue: string; options: readonly { value: string }[] }) {
   // 保留值跟真實選項撞名 → cmdk 以 value 當 identity,撞名會雙亮 + 選錯(同 `__create__` 的病)
   if (process.env.NODE_ENV !== 'production' && s.unrestricted && s.options.some((o) => o.value === s.unrestrictedValue)) {
-    console.warn(`[SelectMenu] unrestrictedValue「${s.unrestrictedValue}」跟某個選項的 value 撞名了,改傳一個不會撞的 unrestrictedValue。`)
+    dsDevWarn('select-menu/unrestricted-value-collision', `[SelectMenu] unrestrictedValue「${s.unrestrictedValue}」跟某個選項的 value 撞名了,改傳一個不會撞的 unrestrictedValue。`)
   }
   // 開了「不限」卻一個可選選項都沒有 = 這個選單根本不給選,設定本身沒有意義
   //(user 原話:「那就表示這個東西根本不給選啊，怪設計」)
   if (process.env.NODE_ENV !== 'production' && s.unrestricted && s.multiple && !s.isRemote && s.options.length === 0) {
-    console.warn('[SelectMenu] 開了 unrestricted 但一個選項都沒有 —— 只有「不限」可選的選單沒有意義,請確認選項來源。')
+    dsDevWarn('select-menu/unrestricted-without-options', '[SelectMenu] 開了 unrestricted 但一個選項都沒有 —— 只有「不限」可選的選單沒有意義,請確認選項來源。')
   }
 }

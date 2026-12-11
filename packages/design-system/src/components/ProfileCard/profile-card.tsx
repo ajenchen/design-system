@@ -16,6 +16,7 @@ import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { OVERLAY_AVAILABLE_HEIGHT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * ProfileCardDefaultActions — canonical 預設 action 組合
@@ -82,7 +83,8 @@ export const ProfileCardDefaultActions = ({
   // Dev-mode warning(對齊本檔 defaultFieldValues dev-warn 先例):預設 actions 沒接 handler
   // = 按鈕點了永遠沒反應(2026-07-06 D4 finding);production 必傳 callback 或自組 actions。
   if (process.env.NODE_ENV !== 'production' && !onChat && !onCall) {
-    console.warn(
+    dsDevWarn(
+      'profile-card/default-actions-without-handlers',
       '[DS ProfileCard] ProfileCardDefaultActions 未接 onChat/onCall——按鈕點擊無反應。請傳入 callback(PersonData.onChat/onCall 會自動 forward)或自組 actions。'
     )
   }
@@ -274,10 +276,12 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     if (process.env.NODE_ENV !== 'production' && fields) {
       const duplicateEntry = fields.find((f) => f.label === idLabel || f.label === employeeNumberLabel)
       if (duplicateEntry) {
-        console.warn(
+        dsDevWarn(
+          'profile-card/field-duplicates-default',
           `[ProfileCard] "${name}":fields[].label="${duplicateEntry.label}" duplicates a default field ` +
           `(it replaces the default row). Pass default field values via defaultFieldValues={{ id, employeeNumber }} ` +
           `(NAMECARD_DEFAULT_FIELD_KEYS).`,
+          { subject: name },
         )
       }
     }
@@ -287,10 +291,12 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     // 2026-11-26(workspace F 組 F2)前只在「整個 defaultFieldValues 物件沒傳」時警告 —— PersonDisplay / PeoplePicker / DataTable
     // 人員格經 `buildPersonProfileCard` 一律傳 `{ id, employeeNumber }` 物件,兩個值都是 undefined 也不警告。
     if (process.env.NODE_ENV !== 'production' && missingDefaultKeys.length > 0) {
-      console.warn(
+      dsDevWarn(
+        'profile-card/default-field-value-missing',
         `[ProfileCard] "${name}":default field value missing for ${missingDefaultKeys.join(', ')} — ` +
         `pass it via defaultFieldValues={{ ${missingDefaultKeys.join(', ')} }} (NAMECARD_DEFAULT_FIELD_KEYS). ` +
         `For other description items (email/phone/department/location etc),use \`fields\` prop array.`,
+        { subject: name },
       )
     }
 

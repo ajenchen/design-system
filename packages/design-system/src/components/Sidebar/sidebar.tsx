@@ -27,6 +27,7 @@ import { layoutBorderBox, layoutOuterInlineSize } from "@/design-system/lib/layo
 import { captureFocusOrigin, returnFocusToOpener } from "@/design-system/lib/overlay-focus-return"
 import { ResizeHandle } from "@/design-system/patterns/resize-handle/resize-handle"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
   useAppShellPanel,
   useAppShellPanelOpen,
@@ -506,12 +507,12 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // 開發階段警告(掛上或條件改變時一次,不是每次 render)
     const missingRange = !widthRange
     React.useEffect(() => {
-      if (process.env.NODE_ENV === "production" || !inShell) return
+      if (process.env.NODE_ENV === 'production' || !inShell) return
       if (collapsible === "none") {
-        console.warn('[Sidebar] AppShell 的 Menu 不能用 collapsible="none" —— AppShell 的面板皆可開關(app-shell.spec.md「版面規則」§12)。')
+        dsDevWarn('sidebar/collapsible-none-in-app-shell', '[Sidebar] AppShell 的 Menu 不能用 collapsible="none" —— AppShell 的面板皆可開關(app-shell.spec.md「版面規則」§12)。')
       }
       if (missingRange) {
-        console.warn("[Sidebar] AppShell 的 Menu 需要 widthRange(最小 / 初始 / 最大);Menu 的最大寬 DS 沒有既有值,產品必給(app-shell.spec.md「版面規則」§1)。")
+        dsDevWarn('sidebar/width-range-missing-in-app-shell', "[Sidebar] AppShell 的 Menu 需要 widthRange(最小 / 初始 / 最大);Menu 的最大寬 DS 沒有既有值,產品必給(app-shell.spec.md「版面規則」§1)。")
       }
     }, [inShell, collapsible, missingRange])
 

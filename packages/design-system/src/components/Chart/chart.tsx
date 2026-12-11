@@ -2,6 +2,7 @@ import * as React from 'react'
 import * as RechartsPrimitive from 'recharts'
 import { cn } from '@/lib/utils'
 import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Chart — shadcn-style wrapper over Recharts + 本 DS token(來源:https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L366-L373)
@@ -70,7 +71,8 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
       if (process.env.NODE_ENV === 'production') return
       const hits = Object.keys(config).filter((key) => RAW_COLOR_KEY.test(key))
       if (hits.length) {
-        console.warn(
+        dsDevWarn(
+          'chart/series-name-collides-raw-color',
           `[Chart] 系列名 ${hits.map((k) => `「${k}」`).join('、')} 跟原料色同名:圖表容器會把 --color-${hits[0]} 換成系列色,` +
             '圖表裡直接讀原料色的東西(分類色)與帶 data-theme 的子元素重算的語意色會跟著變。請換一個系列名(chart.spec.md「邊界案例」)。',
         )

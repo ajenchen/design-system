@@ -68,6 +68,33 @@
 | `overlay-coexistence.ts`(公開;2026-10-07 前已在 root 出口) | 浮層並存的唯一住所:浮層開著時,指定的區域仍可用 —— `useOverlayCoexistence` / `CoexistenceMask`(保留節點以外整棵樹設原生 `inert`,不支援時退回 `aria-hidden` 的 `hideOthers`;頁面上的播報區 `[aria-live]` 一律保留)、`createPersistentGuard`(這一下按壓 / 焦點移動落在保留區、從保留區開出的浮層、或疊在上面的另一個對話框裡 → 不算點在浮層外,並存的浮層不關)。不認識 agent,誰要保留由呼叫端決定 | Dialog(`dialog.tsx` 的 `persistentElements`)/ FileViewer / AgentPanel | 出處住檔頭:Radix Dialog modal 分支(`hideOthers` / trapFocus / disableOutsidePointerEvents 寫死,不能傳白名單)、HTML `inert` |
 | `overlay-mask-geometry.ts`(`@internal`,2026-12-03 BL-215;2026-12-09 改畫法) | 並存遮罩的形狀(純函式):`maskShape`(一段遮罩替常駐節點挖洞:`mask-image` 的畫法 —— 圓洞一層放射漸層、其他洞拼成多層 mask —— 加命中區的一筆畫 evenodd path;**不用 clip-path**)、`yieldStrips`(宿主那段讓出舞台 = 舞台盒子以外最多四條矩形)。下游 owner 的 Chrome 156 在並存定位框裡把每一種 clip-path 挖洞都畫錯(2026-12-09 探針讀回),mask-image 漸層挖洞畫對 | `overlay-coexistence.ts` `CoexistenceMask`;閘 `scripts/test-overlay-mask-geometry.mjs`、`scripts/dialog-coexistence-invariant.mjs` AS8(判定 `scripts/lib/clip-path-shape.mjs`) | 下游 owner 實機讀回(測試頁七格、DS 探針九格;檔頭) |
 | `overlay-nesting.ts`(`@internal`;2026-11-24)| 「從這一層開出來的另一層,算這一層的內部」的唯一判準(`isInChildLayer`):框外事件的目標落在另一層浮層裡,而那一層**錨點在這一層裡、而且比這一層晚開**(含它再往下開的層)→ 不算外面,這一層不關。`useOverlayLayer` / `registerOverlayLayer`:浮層內容掛上時登記錨點與開啟順序(同一個節點重掛不換號)。只多認這一種 —— 不得放寬成「按在任何一層浮層裡」(閘的對照組造的就是它)。為什麼需要:「清單浮層點一項、在旁邊開詳情」的詳情常是產品畫在清單元件樹外的(Calendar 把被點的那一列交給 `onEventClick`),照元件樹認,點詳情、詳情一打開搶焦點都會關清單。規則住 `patterns/overlay-surface/overlay-surface.spec.md`「Esc / 點外面關閉」 | PopoverContent(`onInteractOutside` 問);登記:PopoverContent / DropdownMenuContent / DropdownMenuSubContent(錨點 = SubTrigger)/ HoverCardContent;閘 `scripts/overlay-nested-dismiss-invariant.mjs` N 列 | Radix DismissableLayer 以元件樹認「按在這一層裡」、Esc 只由最上層處理(https://github.com/radix-ui/primitives/blob/d8b1ffadc6fe0bd2486816751953dfadf14b3357/packages/react/dismissable-layer/src/dismissable-layer.tsx#L221-L296);本模組把同一個關係延伸到元件樹外、以錨點 + 開啟順序認 |
+| `dev-warnings.ts`(`@internal`;2026-12-11 BL-429)| DS 開發提醒的唯一出口與代號登記表:`dsDevWarn(代號, 字句, { subject })`(全 DS 的開發提醒只准經它印;代號 → 類別 寫錯 `misuse` / 代價 `tradeoff` → 一句說明的 `DS_DEV_WARNINGS` 只住這一份)、`dsDevSubjectOf(元素)`(記下的「哪一個」= aria-label → aria-labelledby 的字 → id);開發檢查只在非正式建置跑(呼叫端包在 `process.env.NODE_ENV !== 'production'` 底下,正式建置整段刪掉)。規則見下方「dev-warnings.ts:開發提醒的出口與認領」 | 全 DS 會發開發提醒的元件(DataTable、Calendar、TreeView、Button 等;清單 = `grep -rl dsDevWarn`)、消費端範本的 `scripts/audit-consumer-a11y.mjs`(讀 build 出來的 `dist/lib/dev-warnings.js`) | TypeScript `// @ts-expect-error`、ESLint 停用註解附說明、Stylelint `reportDescriptionlessDisables`(出處在下方那一段) |
+
+
+## dev-warnings.ts:開發提醒的出口與認領
+
+(2026-12-11 BL-429;user 對最終說法「明寫置中 = 豁免、DS 照做並提醒、認領後測試不紅」逐字確認,原話在 `components/DataTable/data-table.spec.md`「四、行高模式」垂直對齊的依據。)
+
+**出口**:DS 原始碼裡任何開發提醒一律 `dsDevWarn('元件/情況', 字句, { subject })`,不直接 `console.warn` / `console.error`;呼叫一律包在 `if (process.env.NODE_ENV !== 'production')` 底下(effect 開頭寫 `if (process.env.NODE_ENV === 'production') return`),不用 `import.meta.env`(DS 的 lib 建置會把它換成常數,消費端的建置模式傳不進來)。字句尾巴由出口補上代號與能不能認領。新提醒先在 `DS_DEV_WARNINGS` 登記代號(`元件/情況` kebab-case)、類別、一句說明。機械 = `scripts/ds-dev-warning-invariant.mjs`(CI 經 `npm run test:public-surface`):出口以外的 `console.warn` / `console.error`、不在開發判斷底下的 `dsDevWarn`、`import.meta.env`、沒登記或不是字面值的代號、沒人用的代號都紅;出口 `dsDevWarn` 本體也必須整段包在 `if (process.env.NODE_ENV !== 'production') { … }` 裡、不寫開頭 return(開頭 return 的寫法下 esbuild —— size-limit 量體積用的打包器 —— 會把整份登記表留在正式建置,2026-12-11 實測)。
+
+**兩類**(一翻兩瞪眼):
+- **寫錯(`misuse`)**:寫的值沒作用、被退回、被夾或被拒(例:可編輯的 DataTable 寫 `verticalAlign="middle"` 退回靠上、`maxHeight` 不是有效長度、`standardRowHeight` 夾到下限)→ **不能認領**,只能改掉那個寫法。
+- **選擇的代價(`tradeoff`)**:寫法合法、有後果(例:明寫 `verticalAlign="middle"` 但有一列因換行欄比其他列高 `datatable/middle-row-height-varies`)→ 產品決定承擔就**在消費端認領**。
+
+**收集**:開發檢查只在非正式建置跑(2026-12-11 協調者採乙案):正式建置裡消費端打包器把判斷、字句與登記表整段刪掉,畫面與 bundle 都不變 —— 同 React 對開發提醒的說法「make React larger and slower」(https://legacy.reactjs.org/docs/optimizing-performance.html ),MUI 的提醒也包在 `process.env.NODE_ENV !== 'production'` 底下(例:Tooltip 的 `console.error`,https://github.com/mui/material-ui/blob/v7.3.1/packages/mui-material/src/Tooltip/Tooltip.js )。開發建置照常印 console;頁面在任何 DS 程式跑之前放了收集器 `globalThis.__QIJENCHEN_DS_DEV_WARNINGS__ = []`(鍵 = `DS_DEV_WARNING_COLLECTOR_KEY`)就同時把每一則記成 `{ code, kind, subject, message }` 推進去。消費端範本的 `npm run audit:a11y`(Verify consumer,`scripts/audit-consumer-a11y.mjs`)另建每個網頁 app 的開發模式建置(`NODE_ENV=development vite build`,https://vite.dev/guide/env-and-mode )、在那一份放收集器;axe 照舊量正式建置(使用者拿到的那一份)。
+
+**認領檔**(產品自有,`governance/ds-dev-warning-claims.txt`;沒有這個檔 = 一條都沒認領):一行一條 `代號 | 哪一個 | 理由`,`#` 開頭是註解、空行略過。「哪一個」= 提醒記下的名字(`dsDevSubjectOf`:根元素的 `aria-label` → `aria-labelledby` 指到的字 → `id`;讀不到寫 `-`)。例:
+
+```text
+# 代號 | 哪一個 | 理由
+datatable/middle-row-height-varies | 待核准的費用報銷 | 擁有者決定置中;事由換行的那幾列往下漂是已知代價
+```
+
+**四種判定**(同一支 `scripts/audit-consumer-a11y.mjs`):沒認領的代價類 → 紅;寫錯類 → 紅(認領了也紅);認領了寫錯類的代號 → 紅;認領了不存在的代號 → 紅;認領了、這次沒觸發 → 只印、不紅(提醒多半取決於資料,測試資料重現不了不代表產品不會觸發)。認領檔一行寫壞(少欄、代號格式不對、理由空、重複)→ 紅;讀不到 DS 的登記表或頁面沒回報提醒 → 儀器失效紅,不讀成「沒有提醒」。**殘差**:只看得到測試開得到的畫面(每個 app 的入口頁);其他路由與要互動才出現的狀態只有開發時的 console。
+
+**可認領的代號**(`kind: 'tradeoff'`;正本是 `DS_DEV_WARNINGS`,這裡只列 0.1.0-beta.162 當時的三個):`datatable/middle-row-height-varies`、`datatable/undeclared-extra-content`、`profile-card/default-field-value-missing`。(`rating/max-above-recommended` 是寫錯類:`components/Rating/rating.spec.md`「❌ **`max` 不設超過 7**」。)
+
+**世界級對照**:認領要寫理由 —— ESLint「Configuration comments can include descriptions to explain why the comment is necessary.」(https://eslint.org/docs/latest/use/configure/rules )、Stylelint `reportDescriptionlessDisables`「Report configuration comments without a description.」(https://stylelint.io/user-guide/options );認領了卻沒用到 —— ESLint `reportUnusedDisableDirectives`「This setting defaults to `"warn"`.」(同上 configure/rules 頁;命令列 `--report-unused-disable-directives`,https://eslint.org/docs/latest/use/command-line-interface )、Stylelint `reportNeedlessDisables`「Report configuration comments that don’t actually match any lints that need to be disabled.」(同上 options 頁);TypeScript `// @ts-expect-error` 下一行沒錯時「TypeScript will report that `// @ts-expect-error` wasn’t necessary」(https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-9.html )—— 那是靜態、每次都重現的錯,本 DS 的提醒取決於資料,所以照 ESLint 預設只印。
 
 ---
 
