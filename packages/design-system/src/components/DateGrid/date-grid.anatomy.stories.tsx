@@ -439,7 +439,7 @@ export const SizeMatrix = {
               <Td mono>月份之間</Td>
               <Td mono>不設 gap(兩份內距,md 24)</Td>
               <Td mono>{DATE_GRID_CLASSNAMES.months}</Td>
-              <Td>多月並排時(numberOfMonths ≥ 2);間距來自每張月曆自己的左右內距,見 date-grid.tsx `months` 註解</Td>
+              <Td>多月並排時(numberOfMonths ≥ 2);間距來自每張月曆自己的左右內距(date-grid.spec.md「Spacing canonical」)</Td>
             </tr>
           </tbody>
         </table>
