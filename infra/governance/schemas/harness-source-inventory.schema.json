@@ -125,7 +125,7 @@
   },
   "$defs": {
     "gateMetaLaneBudgetMs": {"type": "integer", "minimum": 1000, "maximum": 21540000},
-    "gateMetaLaneMemberPath": {"type": "string", "pattern": "^scripts/test-[A-Za-z0-9._-]+\\.mjs$"},
+    "gateMetaLaneMemberPath": {"type": "string", "pattern": "^scripts/tests/(?:[a-z]+/)*test-[A-Za-z0-9._-]+\\.mjs$"},
     "gateMetaLaneId": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
     "gateMetaLaneMembership": {"enum": ["declared", "remainder"]},
     "gateMetaLaneOverrides": {

@@ -1,6 +1,13 @@
 #!/usr/bin/env node
 // script-placement-invariant.mjs 的配對測試(BL-315 ①):在暫存 repo 造各種放錯,閘必紅並指名;全放對必綠。
 // 判定 lib(scripts/lib/script-placement.mjs 與它 import 的兩支)從本 repo 複製進暫存 repo,閘以 --root 判那一份。
+//
+// @gate-contract
+//   保證: scripts/gates/static/script-placement-invariant.mjs 在該紅的時候會紅 —— 暫存 repo 造九種放錯(第一層放檔、測試沒跟受測檔、
+//         已接線的閘放 tools、只在發布 workflow 跑的放 gates、瀏覽器閘放 static、資料檔放 tools、出貨給消費端的檔搬進 tools、
+//         provider hook 入口搬進 tools、同名),每一種都要 exit 1 並指名該搬去哪;全放對的暫存 repo 要 exit 0 並數對支數
+//   紅: 任一格的結束碼或指名不對 → 印出該格名稱與閘的整段輸出,本測試 exit 1
+//   綠: 十格全照預期才 exit 0;每格各用一份全新的暫存 repo(判定 lib 從本 repo 複製),不靠時序、網路或隨機,重跑結果相同
 
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -57,7 +64,7 @@ function makeRepo(files) {
 }
 
 function runGate(dir) {
-  const r = spawnSync(process.execPath, [GATE, `--root=${dir}`], { encoding: 'utf8' })
+  const r = spawnSync(process.execPath, ['--', GATE, '--root', dir], { encoding: 'utf8' })
   return { status: r.status, out: `${r.stdout}${r.stderr}` }
 }
 

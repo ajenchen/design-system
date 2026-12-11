@@ -33,7 +33,9 @@ function fixture(governanceCommand) {
         : {}),
     },
   }, null, 2)}\n`)
-  for (const path of ['setup-workspace.mjs', 'setup-authority-governance.mjs', 'setup-governance.mjs', 'setup-governance-hooks.mjs', 'setup-provider-cli-toolchain.mjs']) {
+  // 住處照 scripts/ 子資料夾分類(BL-315):出貨給消費端的留第一層
+  for (const path of ['setup-workspace.mjs', 'gates/static/setup-authority-governance.mjs', 'setup-governance.mjs', 'tools/setup-governance-hooks.mjs', 'setup-provider-cli-toolchain.mjs']) {
+    mkdirSync(dirname(join(root, 'scripts', path)), { recursive: true })
     writeFileSync(join(root, 'scripts', path), '# fixture\n')
   }
   git(root, ['init', '-q'])
@@ -54,7 +56,7 @@ for (const [role, command, expected] of [
       environment: { PATH: process.env.PATH },
       runner(executable, args, options) { calls.push({ executable, args, options }) },
     })
-    assert.equal(result.roleSetup, `scripts/${expected}`)
+    assert.equal(result.roleSetup, command.replace(/^node /, ''))
     assert.equal(result.scope, 'local-bootstrap')
     assert.equal(result.providerCertification, 'not-checked')
     assert.equal(result.externalActivationRequired, false)
@@ -124,8 +126,8 @@ test('setup:all rejects an unregistered role setup instead of executing package 
 
 test('authority All-Harness uses the registry-derived aggregate deadline instead of the old 15-minute default', async () => {
   const authoritySource = readFileSync(join(REPOSITORY_ROOT, 'scripts/gates/static/setup-authority-governance.mjs'), 'utf8')
-  assert.doesNotMatch(authoritySource, /^import[\s\S]*?from ['"]\.\.\/infra\/governance\/lib\/harness-registry\.mjs['"]/m)
-  assert.match(authoritySource, /await import\('\.\.\/infra\/governance\/lib\/harness-registry\.mjs'\)/)
+  assert.doesNotMatch(authoritySource, /^import[\s\S]*?from ['"](?:\.\.\/)+infra\/governance\/lib\/harness-registry\.mjs['"]/m)
+  assert.match(authoritySource, /await import\('(?:\.\.\/)+infra\/governance\/lib\/harness-registry\.mjs'\)/)
   const simulatedDurationMs = 16 * 60 * 1_000
   let observedTimeoutMs = null
   const result = await runAuthorityAllHarnessStep({

@@ -877,7 +877,7 @@ function validateCommandShape(command, label, repoRoot) {
     resolveRepoPath(repoRoot, command[2], `${label} test entrypoint`, { fileOnly: true })
     return
   }
-  if (command.length === 2 && /^scripts\/test-[A-Za-z0-9._-]+\.mjs$/.test(command[1])) {
+  if (command.length === 2 && /^scripts\/tests\/(?:[a-z]+\/)*test-[A-Za-z0-9._-]+\.mjs$/.test(command[1])) {
     resolveRepoPath(repoRoot, command[1], `${label} test entrypoint`, { fileOnly: true })
     return
   }
@@ -955,7 +955,7 @@ function validateRequiredConsumers(runner, repoRoot, packageJson) {
       const setupSource = readFileSync(resolveRepoPath(repoRoot, 'scripts/gates/static/setup-authority-governance.mjs', 'authority setup implementation', { fileOnly: true }), 'utf8')
       invariant(/^\s*const dependencies = await runAuthorityDependencySetup\(/m.test(setupSource), 'authority setup no longer composes the exact dependency bootstrap')
       invariant(/^\s*await runAuthorityAllHarnessStep\(\{ root, environment, runner \}\)\s*$/m.test(setupSource), 'authority setup no longer executes the timeout-derived all-Harness step')
-      invariant(/await import\('\.\.\/infra\/governance\/lib\/harness-registry\.mjs'\)/.test(setupSource), 'authority setup must defer the Harness contract until the exact dependency bootstrap is complete')
+      invariant(/await import\('(?:\.\.\/)+infra\/governance\/lib\/harness-registry\.mjs'\)/.test(setupSource), 'authority setup must defer the Harness contract until the exact dependency bootstrap is complete')
       invariant(/deriveAuthorityAllHarnessTimeoutMs\(registry\)/.test(setupSource), 'authority setup no longer derives its all-Harness timeout from the canonical registry')
       invariant(/runStep\(process\.execPath, \['infra\/governance\/bin\/run-harnesses\.mjs'\], \{ root, env: environment, runner, timeoutMs \}\)/.test(setupSource), 'authority setup no longer passes the derived deadline to the closed runner')
       invariant(/runClosedBootstrapStep\(command, args,/.test(setupSource), 'authority setup no longer delegates to the shared closed runner')

@@ -11,7 +11,7 @@
 //       已接線的閘放 tools、瀏覽器閘放 static、同名檔,各自必紅並指名;全放對必綠
 //   綠: 全部住對 → exit 0,印管了幾支、各子資料夾幾支;只讀 git 清單、workflow、package.json、build graph 與各檔內容,不看時間與網路
 //
-// 用法:node scripts/gates/static/script-placement-invariant.mjs [--root=<repo 根目錄>]
+// 用法:node scripts/gates/static/script-placement-invariant.mjs [--root <repo 根目錄> | --root=<repo 根目錄>]
 
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -46,8 +46,9 @@ export function runPlacementCheck(root) {
 }
 
 if (isDirectRun(import.meta.url)) {
-  const rootArg = process.argv.find((a) => a.startsWith('--root='))
-  const root = rootArg ? resolve(rootArg.slice('--root='.length)) : DEFAULT_ROOT
+  const rootFlag = process.argv.indexOf('--root')
+  const rootArg = rootFlag >= 0 ? process.argv[rootFlag + 1] : process.argv.find((a) => a.startsWith('--root='))?.slice('--root='.length)
+  const root = rootArg ? resolve(rootArg) : DEFAULT_ROOT
   const { code, lines } = runPlacementCheck(root)
   for (const line of lines) (code ? console.error : console.log)(line)
   process.exit(code)

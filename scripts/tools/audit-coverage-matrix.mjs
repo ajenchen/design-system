@@ -314,7 +314,7 @@ const vaporware = []
 const dimActiveRootHooks = new Map()
 for (const [dim, entry] of Object.entries(COVERAGE)) {
   if (/\(planned\)|（planned）/i.test(entry.mechanism)) { vaporware.push({ dim, reason: `「(planned)」未實作: ${entry.mechanism.slice(0, 48)}` }); continue }
-  for (const m of entry.mechanism.matchAll(/scripts\/([\w-]+\.mjs)/g)) {
+  for (const m of entry.mechanism.matchAll(/scripts\/((?:[\w-]+\/)*[\w-]+\.mjs)/g)) {
     if (!fs.existsSync(path.join(ROOT, 'scripts', m[1]))) vaporware.push({ dim, reason: `cited script 不存在: scripts/${m[1]}` })
   }
   // hook 存在性 / 紙上-hook check 只對宣稱 hook 兜底的 tier(HOOK-ENFORCED);PURE-JUDGMENT 的 mechanism

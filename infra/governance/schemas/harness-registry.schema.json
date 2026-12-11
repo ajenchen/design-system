@@ -179,7 +179,7 @@
           "type": "array",
           "prefixItems": [
             {"const": "node"},
-            {"type": "string", "pattern": "^scripts/test-[A-Za-z0-9._-]+\\.mjs$"}
+            {"type": "string", "pattern": "^scripts/tests/(?:[a-z]+/)*test-[A-Za-z0-9._-]+\\.mjs$"}
           ],
           "items": false,
           "minItems": 2,

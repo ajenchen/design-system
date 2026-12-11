@@ -94,14 +94,14 @@ function gatesInRequiredCi() {
   const out = new Map()
   // (a) 經 npm script 呼叫
   for (const name of new Set([...ci.matchAll(/npm run (test:[a-z0-9-]+)/g)].map((m) => m[1]))) {
-    for (const m of `${pkg[name] || ''}`.matchAll(/scripts\/[A-Za-z0-9._-]+\.mjs/g)) {
+    for (const m of `${pkg[name] || ''}`.matchAll(/scripts\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9._-]+\.mjs/g)) {
       if (existsSync(join(ROOT, m[0]))) out.set(m[0], name)
     }
   }
   // (b) **在 ci.yml 裡直接 `node scripts/xxx.mjs` 呼叫**。
   // 漏掉這條的話會放過主角:今天三次誤報的 data-table-fast-scroll.mjs 就是這樣被呼叫的,
   // 只認 npm script 等於量具自己有盲點 —— 而那正是本閘要消滅的東西。
-  for (const m of ci.matchAll(/node (scripts\/[A-Za-z0-9._-]+\.mjs)/g)) {
+  for (const m of ci.matchAll(/node (scripts\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9._-]+\.mjs)/g)) {
     if (existsSync(join(ROOT, m[1]))) out.set(m[1], 'ci.yml 直接呼叫')
   }
   return out

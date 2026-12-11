@@ -94,6 +94,7 @@ import {
 } from '../../infra/governance/lib/managed-repository-ownership.mjs'
 import { buildProviderHookLaunchArgv } from '../lib/provider-hook-output-transport.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { isManagedScriptPath } from '../lib/script-placement.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const CANONICAL_ROOT = join(ROOT, 'packages/design-system/ds-canonical')
@@ -832,10 +833,21 @@ export function validateProductRoleSkillMarkdown(content) {
   return failures
 }
 
+// 技能裡指到 DS 自己 scripts/ 的指標(消費端沒有這些檔,要改寫或擋)。BL-315 之後 DS 的腳本住分類子資料夾
+// (scripts/lib/script-placement.mjs):第一層照舊一律算;子資料夾只算本 repo 分類樹裡真的存在的那支 ——
+// scripts/lib/ 與技能自帶的 scripts/(例:product-story-film 的 scripts/tests/*.mjs)跟搬檔前一樣不算。
+const DS_SCRIPT_POINTER = /scripts\/((?:[a-z0-9_-]+\/)*)([a-z0-9_*<>.-]+\.mjs)/gi
+export function isDsScriptPointer(dir, file) {
+  if (!dir) return true
+  const rel = `scripts/${dir}${file}`
+  return isManagedScriptPath(rel) && existsSync(join(ROOT, rel))
+}
+
 export function annotateForkSkill(content) {
   let changed = false
-  content = content.replace(/(?:node\s+)?scripts\/([a-z0-9_-]+\.mjs)(?:\s+[^\n`]*)?/g, (whole, file) => {
-    if (FORK_SCRIPT_FILES.has(file)) return whole
+  content = content.replace(/(?:node\s+)?scripts\/((?:[a-z0-9_-]+\/)*)([a-z0-9_-]+\.mjs)(?:\s+[^\n`]*)?/g, (whole, dir, file) => {
+    if (!isDsScriptPointer(dir, file)) return whole
+    if (!dir && FORK_SCRIPT_FILES.has(file)) return whole
     changed = true
     if (file === 'visual-audit.mjs' || file === 'scan-asymmetric-icons.mjs') return 'use the active browser/Storybook screenshot workflow and preserve visual evidence'
     if (file === 'code-quality-audit.mjs') return 'npm run typecheck && npm run build && npm run governance:check'
@@ -872,7 +884,8 @@ export function annotateForkSkill(content) {
     changed = true
     return 'the installed immutable governance checker history'
   })
-  content = content.replace(/`?scripts\/[a-z0-9_*<>.-]+\.mjs`?/gi, () => {
+  content = content.replace(/`?scripts\/((?:[a-z0-9_-]+\/)*)([a-z0-9_*<>.-]+\.mjs)`?/gi, (whole, dir, file) => {
+    if (!isDsScriptPointer(dir, file)) return whole
     changed = true
     return 'the product-specific verification workflow (when configured)'
   })
@@ -938,7 +951,8 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
           failures.push(`${rel} hook rewrite corrupted adjacent prose or a hostname`)
         }
         for (const match of body.matchAll(/npm run ([\w:-]+)/g)) if (!scripts.has(match[1])) failures.push(`${rel} missing npm script: ${match[1]}`)
-        for (const pattern of [/scripts\/[a-z0-9_*<>.-]+\.mjs/i, /(?:\.claude\/hooks\/(?:retired\/)?|lib\/)[a-z0-9_*<>.-]+\.sh/i]) {
+        if ([...body.matchAll(DS_SCRIPT_POINTER)].some((m) => isDsScriptPointer(m[1], m[2]))) failures.push(`${rel} unresolved DS-author executable pointer: ${DS_SCRIPT_POINTER}`)
+        for (const pattern of [/(?:\.claude\/hooks\/(?:retired\/)?|lib\/)[a-z0-9_*<>.-]+\.sh/i]) {
           if (pattern.test(body)) failures.push(`${rel} unresolved DS-author executable pointer: ${pattern}`)
         }
       }

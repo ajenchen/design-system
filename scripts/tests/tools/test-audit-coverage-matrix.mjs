@@ -69,7 +69,7 @@ try {
   )
 
   for (const entry of Object.values(canonical.coverage_by_dim)) {
-    for (const match of entry.mechanism.matchAll(/scripts\/([\w-]+\.mjs)/g)) {
+    for (const match of entry.mechanism.matchAll(/scripts\/((?:[\w-]+\/)*[\w-]+\.mjs)/g)) {
       write(`scripts/${match[1]}`, '// isolated existence fixture\n')
     }
     if (entry.tier !== 'HOOK-ENFORCED') continue
