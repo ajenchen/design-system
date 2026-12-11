@@ -322,12 +322,12 @@ const ISSUE_ACTIVITY: Record<string, IssueActivity[]> = {
   ],
 }
 const DEFAULT_ACTIVITY: IssueActivity[] = [{ who: 'Sophia Wang', what: '建立了這個議題', when: '5 月 18 日' }]
-type IssueAttachment = { name: string; size: string }
+type IssueAttachment = { name: string }
 const ISSUE_ATTACHMENTS: Record<string, IssueAttachment[]> = {
   'ENG-1042': [
-    { name: 'redirect-loop.har', size: '1.2 MB' },
-    { name: '登入流程-錄影.mp4', size: '8.4 MB' },
-    { name: 'auth-callback.log', size: '36 KB' },
+    { name: 'redirect-loop.har' },
+    { name: '登入流程-錄影.mp4' },
+    { name: 'auth-callback.log' },
   ],
 }
 
@@ -353,7 +353,7 @@ function IssueAttachmentList({ issue }: { issue: Issue }) {
     // @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1)
     <div data-layout-body="fill" className="flex flex-col gap-1 px-[var(--layout-space-loose)]">
       {files.map((f) => (
-        <FileItem key={f.name} mode="compact" name={f.name} description={f.size} onClick={() => toast({ title: `開啟「${f.name}」` })} />
+        <FileItem key={f.name} mode="compact" name={f.name} onClick={() => toast({ title: `開啟「${f.name}」` })} />
       ))}
     </div>
   )
