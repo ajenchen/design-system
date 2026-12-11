@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#寬度檔位 「檔位與數字都是**最大寬** —— 實際寬 = min(檔位或數字, 所在區塊寬 − 2 × `--layout-space-viewport-inset`(48))。窄了往內縮、四邊至少 48;**沒有下限**」 sha:e4bfd9e1566a
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#寬度檔位 「檔位與數字都是**最大寬** —— 實際寬 = min(檔位或數字, 所在區塊寬 − 2 × `--layout-space-viewport-inset`(48))。窄了往內縮、四邊至少 48;**沒有下限**」 sha:8f90d5a223e9
+ * @implements-reviewed 2026-12-11: 「寬度檔位」這版只改寫「不提供 `"fill"` 與 `"hug"`」的理由(撐滿已寫得出來:數字寬停在所在區塊寬 − 2 × 48,不是要替內容限寬;BL-068,行為不變);本檔實作的那一句「最大寬 = min(檔位或數字, 所在區塊寬 − 2 × 48)、四邊至少 48、沒有下限」一字未改,判定不用改
  * @gate-contract
  *   保證: DialogContent 的寬度照 `components/Dialog/dialog.spec.md`「寬度檔位」走(2026-11-15 A18;user 2026-11-11「對話框寬:訂檔位」,
  *         定義 = AI 建議、user 2026-11-15「其他的部分照你建議我沒有意見」採納):
