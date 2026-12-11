@@ -2003,7 +2003,8 @@
         "0.1.0-beta.161 release:status(e052aa75):排程 governance-harnesses.yml 在 main 上連續 114 次沒綠;161 nightly 包的根因修正合併前不會在 main 排程生效,合併後讀回下一次排程",
         "2026-12-08 0.1.0-beta.162 ci 包讀回(gh api,未下載日誌):最近 10 次夜間全紅;run 47823876954(12-07,eae97767)8 格全紅、47644066896(12-06)7 紅 1 綠(browser-5),都紅在第 8 步跑 harness、第 1–7 步全綠、沒有逾時(最長 79.2 分 / 上限 160–226);47515189875(12-05,f7f55380 單一 job)紅在安裝依賴。16 個失敗 job 的 annotation 只有「Process completed with exit code 1」,搜 form-gap-token / tree-view-step-navigation / SIGSEGV / ⏱ 0 筆 —— eae97767 的 governance-harnesses.yml 還沒有 ci-tail-keep-annotations(84eb821f 才加),要等 main 含 84eb821f 之後的夜間才指得出哪一支",
         "2026-12-08 本機讀數(協調者提供,不再查):harness-runner.test.mjs 在 pkg/b162 基準 be31aeff 本機 2 紅 / 14 綠(「all-Harness entrypoint rejects recursive invocation」「a part run executes only that part…(BL-055)」),ci 包 --all 量測同一支 218.7 秒紅,不是 ci 包改動造成",
-        "2026-12-10 讀回:main 的 Governance harnesses(nightly)12-08 48076133322、12-09 48343662668 都是 8 個 job 全紅,但全部紅在「Install locked dependencies once」(tar 兩則新公告,BL-212),沒有一支 harness 跑到 —— 本項剩的「逾時後下一支紅 2」與「合併後全綠一次」這兩晚量不到(儀器沒跑,不是通過也不是失敗)。要等 0.1.0-beta.162 合併進 main(帶 tar 限期接受)之後的下一輪排程才讀得到。"
+        "2026-12-10 讀回:main 的 Governance harnesses(nightly)12-08 48076133322、12-09 48343662668 都是 8 個 job 全紅,但全部紅在「Install locked dependencies once」(tar 兩則新公告,BL-212),沒有一支 harness 跑到 —— 本項剩的「逾時後下一支紅 2」與「合併後全綠一次」這兩晚量不到(儀器沒跑,不是通過也不是失敗)。要等 0.1.0-beta.162 合併進 main(帶 tar 限期接受)之後的下一輪排程才讀得到。",
+        "BL-292 併入(2026-12-11,同根因):它原本的做法建議 —— 先不修、讀回時觀察,只要「緊接 ⏱ 之後紅」重現就處理;先在 runner 加只印不判的儀器(該支啟動瀏覽器失敗或逾時時印 /dev/shm 用量、可用記憶體、群組外殘留行程)"
       ]
     },
     {
@@ -7947,7 +7948,7 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "recordOnly",
-      "status": "open",
+      "status": "dropped",
       "verifiedAt": "eae977678",
       "rootCause": "gate-meta-member-fails-right-after-timeout-kill-cause-unknown",
       "title": "夜間 gate-meta runner:逾時終止後緊接的下一支紅 2 次(form-gap-token 7m 逾時、tree-view-step-navigation 啟動 Chromium SIGSEGV),根因未明",
@@ -7955,7 +7956,8 @@
       "evidence": [
         "run 47644066896:form-gap-token baseline PASS 後 --selftest 跑滿 7m 被終止(log-146064849364.txt:950-952;PR run 47612195089 同 commit 整支 269 秒),緊接 escape 33m 被終止;tree-view-step-navigation 跑 63 秒後 launchBrowser(scripts/lib/launch-browser.mjs:60)Chromium SIGSEGV(log-146064849595.txt:964-966;PR 107 秒綠),緊接 tag-overflow-room 12:18:03 被終止",
         "反證(0.1.0-beta.161 nightly 規格核對 C9 / C10):照 runner 的 SIGTERM → 2 秒 → SIGKILL 與只 SIGKILL 兩種終止法,Playwright 以 detached(processLauncher.js:112)起的 Chromium 都在 1 秒內自行結束、沒有孤兒(終止前 kill 0 探得到,證明探針有效);7 次 ⏱ 終止之後 5 次下一支正常(browser-2 :937 / :956、browser-6 :977、browser-4 :933、browser-1 :954);SIGSEGV 在 7 個 job 日誌只此 1 筆"
-      ]
+      ],
+      "droppedReason": "同根因併入 BL-055(待辦規則第 2 條:同一個根因只有一項):BL-055 標題已寫「逾時被終止後下一支紅 2(form-gap-token 7m 逾時、tree-view-step-navigation 啟動 Chromium SIGSEGV)根因未明」,本項是同一件事、價值閘卻不同(只記 vs ②)。觀察與儀器建議併進 BL-055 evidence"
     },
     {
       "id": "BL-293",
@@ -9144,14 +9146,15 @@
       "status": "open",
       "rootCause": "write-time-hook-instrument-false-positives",
       "title": "會擋的 hook 有 8 種量具誤判(搬進 PR CI 時逐格判出,現在被基準凍住):wildcard hook 的前提過時、overlay-open 與 story-rules.md:89 衝突、R12 豁免沒涵蓋逐字複本、R5 沒排除 test-only、tabs 簽名 B 只看整檔共現、全選規則認畫面字、radius 規則吃到變數名、manager 面板在 opacity hook 範圍內",
-      "valueGate": "recordOnly",
-      "suggestion": "逐支修 hook 判法,每支附兩面對照(真違規仍紅、誤判那格變綠),修好同 PR 把誤判格從基準移除;overlay-surface.spec.md:54 與 :64 字面互相牴觸(primitive 恆套 overflow-y vs 使用端禁自寫)一併在規格寫清對象。誤判格在基準內不讓 CI 紅,但寫入當下仍會擋 AI(M32:指控不存在的問題比沉默更貴)。",
+      "valueGate": "③",
+      "suggestion": "本版(0.1.0-beta.162)做,排在目前各包合回之後的下一波。逐支修 hook 判法,每支附兩面對照(真違規仍紅、誤判那格變綠),修好同 PR 把誤判格從基準移除;overlay-surface.spec.md:54 與 :64 字面互相牴觸(primitive 恆套 overflow-y vs 使用端禁自寫)一併在規格寫清對象。誤判格在基準內不讓 CI 紅,但寫入當下仍會擋 AI(M32:指控不存在的問題比沉默更貴)。",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/b161/reports/trig2a-impl.md「儀器問題」段:W1–W5、V1–V2、R2、R1、T1–T2、P7、O5 O9、O11,各附 hook 檔:行與誤判原因",
         "分診:CI 不紅(基準)、不是產品錯、無 user 原話要求 → 記追蹤",
-        "第 9 種(核對者再驗量到):check_propose_discipline r3 的 CI 那一份漏抓「搬檔同時加提案」(`--base=HEAD~1` 對照 0 筆),reports/trig2a-review.md「再驗」②"
+        "第 9 種(核對者再驗量到):check_propose_discipline r3 的 CI 那一份漏抓「搬檔同時加提案」(`--base=HEAD~1` 對照 0 筆),reports/trig2a-review.md「再驗」②",
+        "價值閘由只記改 ③(協調者 2026-12-11):它填的是目標「每道檢查要划算」W5(寫入當下 hook 的誤擋)這個零手段組成(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §3.1);user 2026-12-07 問過誤擋會不會持續自動改善(原話逐字在 BL-330 suggestion)。BL-330 管結束前檢查的誤擋、BL-338 管誤擋率的帳,寫入當下 hook 的這 8 種只有本項"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-319",
@@ -9285,7 +9288,7 @@
       "status": "open",
       "rootCause": "release-time-skill-runs-missing",
       "title": "0.1.0-beta.161 合併前有四個技能沒有執行證據:/scan-similar-bugs(這條分支 77 個修正 commit 沒有相似 bug 掃描紀錄)、/canonical-reviewer(改了 133 個治理檔)、/governance-health(本機沒有任何一次紀錄)、/design-system-audit(本機沒有 deep audit 證據)",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "suggestion": "162 開工第一批:(1) /scan-similar-bugs 範圍 = 0.1.0-beta.161 的修正 commit,結果寫進 commit 的 Similar-Bugs-Scan 行;(2) /canonical-reviewer 審 161 改的治理檔;(3) /governance-health 照技能 Phase 5 記一筆;(4) deep audit 照技能觸發條件判是否到期。跑完把對應鍵從 evidence 移掉。",
       "evidence": [
         "defense-health/skill-due/scan-similar-bugs",
@@ -9293,9 +9296,10 @@
         "defense-health/skill-due/governance-health",
         "defense-health/unmeasured/design-system-audit",
         "0.1.0-beta.161 release:status(e052aa75)防線健康列出;各包實作者與規格核對者在包內做過同族盤點(M10 同族全修),但沒有 batch-end 的全庫掃描,也沒有獨立 context 的治理審查紀錄",
-        "分診:不是 user 看得到的錯、CI 不紅、user 沒要求;161 收尾時 user 額度剩約 4%,協調者判記追蹤、照實告知 user(不宣稱已跑)"
+        "分診:不是 user 看得到的錯、CI 不紅、user 沒要求;161 收尾時 user 額度剩約 4%,協調者判記追蹤、照實告知 user(不宣稱已跑)",
+        "價值閘由只記改 ③(協調者 2026-12-11):suggestion 寫「162 開工第一批」與只記自相矛盾;它填的是目標「做出來的東西是對的」Q2(靠 AI 稽核的 5 類沒有執行證據)與「自己會改進」I1,兩個組成目前零手段(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §3.1)。目標原話見 BL-341 evidence(user 2026-12-06)。本版由協調者做,收尾前"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-328",
@@ -14408,11 +14412,14 @@
       "status": "open",
       "rootCause": "goal-measure-components-not-tracked",
       "title": "目標追蹤漏掉一部分沒有任何東西會發現:規劃寫了每塊要量哪幾樣,目標缺口表 goal-coverage.json 沒有這一欄,掉了的那一樣之後的每版核對看不到;新登記的待辦也不必對到目標哪一塊,目標缺口會被判成只記",
-      "suggestion": "本版(0.1.0-beta.162)做。 (1) goal-coverage.json 每塊加「要量哪幾樣」的組成欄,逐字取自規劃(governance/planning/2026-12-08-goal-coverage-plan.md 與 notes/b162/reports/goal-breakdown.md 那塊的量法句);每個組成要嘛有現有手段(檔:行),要嘛有缺口列指到未結待辦;兩者都沒有 → scripts/backlog.mjs --check 紅。兩面對照:拿掉「長久不變肥」的「檢查」組成的手段與缺口 → 紅,補回 → 綠。 (2) 新登記的 engineering / consumer-report 項要寫它對到哪一塊的哪個組成(或寫「無」+ 理由);對到的組成還沒有任何手段(= 目標缺口)時,不得標 recordOnly、而且要進缺口表 → --check 紅。舊項不追溯,從本版起登記的新項才要。 (3) 由 Fable 5.2(claude-fable-5-2)唯讀重核全部八塊「規劃原句 vs 表」,找出所有像「檢查總量」這樣掉了的組成,全部補進 (1);結果與每一處掉落的出處寫進本項 evidence。 (4) 每版覆蓋核對(BL-341 規劃第 3 段步驟 V)的派工指示加一句:逐塊比「組成欄」與規劃原句,找掉了的組成與沒手段的組成,最大的排第一。 先後:governance/backlog/goal-coverage.json 與 scripts/backlog.mjs 跟治理包(BL-341 等)與 BL-420 第二段同檔,等治理包合回後由做 BL-420 第二段的同一位一起做,不兩人同時改同一檔。(3) 是唯讀,可先跑。",
+      "suggestion": "本版(0.1.0-beta.162)做。 (1) goal-coverage.json 每塊加「要量哪幾樣」的組成欄,逐字取自規劃(governance/planning/2026-12-08-goal-coverage-plan.md 與 notes/b162/reports/goal-breakdown.md 那塊的量法句);每個組成要嘛有現有手段(檔:行),要嘛有缺口列指到未結待辦;兩者都沒有 → scripts/backlog.mjs --check 紅。兩面對照:拿掉「長久不變肥」的「檢查」組成的手段與缺口 → 紅,補回 → 綠。 (2) 新登記的 engineering / consumer-report 項要寫它對到哪一塊的哪個組成(或寫「無」+ 理由);對到的組成還沒有任何手段(= 目標缺口)時,不得標 recordOnly、而且要進缺口表 → --check 紅。舊項不追溯,從本版起登記的新項才要。 (3) 由 Fable 5.2(claude-fable-5-2)唯讀重核全部八塊「規劃原句 vs 表」,找出所有像「檢查總量」這樣掉了的組成,全部補進 (1);結果與每一處掉落的出處寫進本項 evidence。 (4) 每版覆蓋核對(BL-341 規劃第 3 段步驟 V)的派工指示加一句:逐塊比「組成欄」與規劃原句,找掉了的組成與沒手段的組成,最大的排第一。 先後:governance/backlog/goal-coverage.json 與 scripts/backlog.mjs 跟治理包(BL-341 等)與 BL-420 第二段同檔,等治理包合回後由做 BL-420 第二段的同一位一起做,不兩人同時改同一檔。(3) 是唯讀,可先跑。 (5) 照重核報告(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §4.3)把 11 個掉落組成、8 個表漏列逐塊填進組成欄;self-improve 塊的手段 infra/governance/release-workflow.json:50 改指 :51–52(:50 是發版同意閘,停點在 :51–52)。 (6) 八塊的引文合起來要蓋滿目標原話(標點、連接詞除外),沒蓋到的字列出 → --check 紅(「如期」「為前提之下」這類就會被抓到);兩面對照。 (7) 防線健康的點名(scripts/lib/defense-health.mjs openItemsNaming,:87–90)只認狀態未結與 evidence 鍵、不看價值閘:valueGate = recordOnly 的待辦不算「有人在處理」,點名失效 → 停點照停;兩面對照(BL-327 那種用只記項點名四個到期技能的情況要紅)。同檔跟治理包與 BL-420 第二段一起改。 (8) 重核判「不確定」的 10 項(BL-322、BL-343、BL-326、BL-325、BL-373、BL-263、BL-264、BL-032、BL-267、BL-297)照報告 §3.2 寫的缺口逐項補資料再判;誤判的改價值閘或排進版次,判不是的在該項 evidence 留一行理由。 (9) Fable 報告本身的缺口由協調者補(user 2026-12-11:不再為此叫 Fable,由協調者照目標補完):(a) 計數要寫成可重現的指令(報告的腳本 / job 數字數法未寫明,協調者重數結果不同),進組成欄的量法;(b) Fable 只掃了只記項,另掃未結且 ①②③ 但沒排版次、對到零手段組成的項;(c) 已 done 且宣稱補了缺口的項,手段有沒有真的接上(gate-reachability、CI 有呼叫)。(8)(9) 由做 BL-420 第二段的實作者一起做。",
       "evidence": [
         "掉落第 1 層(框架):goal-breakdown.md:38(Fable 5.2,2026-12-08)寫「長久不變肥」量的是「檢查、規則、例外名單的總量會不會只增不減」;同一份 :29 與 E7 段的現有手段 / 缺口只列規則與例外名單(另列腳本數),「檢查」沒有任何一列",
         "掉落第 2 層(追蹤表):governance/backlog/goal-coverage.json 每塊欄位只有 id / rank / quote / plain / means(2026-12-11 實讀),沒有「要量哪幾樣」;sustainable 的 means 只有 AGENTS.md:42 與 rule-placement.md:165;每版覆蓋核對(BL-341,reviewerModel claude-fable-5-2,wip/goalreview 094eb9e0)也沒點出",
-        "掉落第 3 層(登記):2026-12-11 協調者把「CI 檢查彼此重疊沒有偵測」登記成 recordOnly,只套 user 12-10 判準、沒對目標缺口表;user 糾正後才查出它在 12-06 目標裡(BL-420)。backlog README 第 4 條的 valueGate 不要求對目標"
+        "掉落第 3 層(登記):2026-12-11 協調者把「CI 檢查彼此重疊沒有偵測」登記成 recordOnly,只套 user 12-10 判準、沒對目標缺口表;user 糾正後才查出它在 12-06 目標裡(BL-420)。backlog README 第 4 條的 valueGate 不要求對目標",
+        "Fable 5.2(claude-fable-5-2)唯讀重核 2026-12-11(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md):掉落組成 11 個,最大的是 S1「檢查的總量會不會只增不減」(goal-breakdown.md:38 寫了;:29、E7、缺口清單與 goal-coverage.json 都沒有);表漏列 8 個(W2、W7、W8、P2、Q5、T5、T6、K5);手段行號指錯 1 個(I1);只記項誤判 5 項、不確定 10 項",
+        "協調者抽查 2026-12-11:release-workflow.json:50 實讀是 \"gate\": \"user-release-consent\"、stops 在 :51–52(屬實);defense-health.mjs openItemsNaming 只看 OPEN_STATUSES 與 evidence 鍵(屬實);檢查總量這一版在變多屬實,但報告的數字(腳本 720 → 738、CI job 42 → 45)數法未寫明,協調者用 git ls-tree 數 scripts 下 .mjs 834 → 859、ci.yml 頂層 job 44 → 47(84eb821f → 414d7a6e)",
+        "每版核對沒發現的原因:機器只驗塊引文是原話一段、手段行號在檔內、缺口指到未結待辦(scripts/backlog.mjs:386–409),沒有一步拿規劃量法句來對,也沒驗原話每一段都有塊接(重核報告 §0 第 5 點)"
       ],
       "source": [
         {
@@ -14559,12 +14566,13 @@
       "kind": "user-directed",
       "status": "open",
       "rootCause": "container-header-capability-parity",
-      "title": "可裝相同內容的容器(Sheet / 對話框 / 右側面板 AppShellAside / 側欄)標頭能力要等價:右側面板標頭開放分頁插槽(同 Sheet / 對話框的 tabsSlot),其餘標頭與底部能力逐項對齊,不等價的要寫理由",
-      "suggestion": "本版(0.1.0-beta.162)做。 (1) AppShellAside 標頭轉傳 ChromeHeader 的 tabsSlot(BL-208),走 header-canonical.spec.md:127 Sidebar / Dialog / Sheet 同一條路;app-shell.spec.md:470 標頭單行的鎖改成「單行 + tabsSlot」,兩份規格同步。 (2) 同族全掃(meta-patterns M10 同族全修):列出能裝相同內容的容器(Sheet、Dialog、AppShellAside、Sidebar;Popover 等浮層判斷是否同族並寫依據)的標頭與底部能力表 —— 分頁插槽、標題 / 副標、標頭動作、關閉、子頁返回鈕、footer、捲動與 sticky 等,先 grep 各元件 props 與規格,不憑記憶。差異逐列判:規格寫了理由的保留並引出處;沒有理由的照 user 原話補成等價。 (3) 規格:header-canonical.spec.md 加一條「可裝相同內容的容器,標頭與底部能力等價;不等價要寫理由」,出處 = user 2026-12-11 原話;能力表放規格(機器可讀或可被閘讀到的形式)。 (4) 閘:先 grep 既有標頭相關閘(header / chrome-header / overlay-header)擴充,不新開;比對各容器實際 props 能力 = 規格能力表,少一格或多一格沒理由 → 紅;兩面對照(拿掉 AppShellAside 的 tabsSlot 轉傳 → 紅、還原 → 綠)。 (5) 範例:AppShellAside 帶分頁一則(真實情境,例:審批詳情的「詳情 / 活動 / 附件」);改前 / 改後截圖列進本版給 user 看的畫面變化頁。補齊的其他能力若有畫面變化,同頁列出。 (6) 變更帳本登記(消費端可用新插槽);workspace 出版後可把 Approvals 詳情面板的分頁從捲動內容第一排移到標頭。",
+      "title": "可裝任意內容的容器(Sheet / 對話框 / 右側面板 AppShellAside)標頭與底部能力要等價:右側面板標頭開放分頁插槽(同 Sheet / 對話框的 tabsSlot),其餘逐項對齊,不等價的要寫理由;左側 Sidebar 是導覽容器,不在等價那一組,只共用標頭的視覺規則",
+      "suggestion": "本版(0.1.0-beta.162)做。 (1) AppShellAside 標頭轉傳 ChromeHeader 的 tabsSlot(BL-208),走 header-canonical.spec.md:127 Sidebar / Dialog / Sheet 同一條路;app-shell.spec.md:470 標頭單行的鎖改成「單行 + tabsSlot」,兩份規格同步。 (2) 同族全掃(meta-patterns M10 同族全修):列出能裝任意內容的容器(Sheet、Dialog、AppShellAside;Popover 等浮層判斷是否同族並寫依據。左側 Sidebar 不列:sidebar.spec.md:38 / :42 / :44 定位是主導覽外殼、內容是 Family 1 選單項、「不是 Sheet / Drawer」;它的 SidebarHeader 建在 ChromeHeader 上,照舊共用 header-canonical 的視覺規則,不做能力等價)的標頭與底部能力表 —— 分頁插槽、標題 / 副標、標頭動作、關閉、子頁返回鈕、footer、捲動與 sticky 等,先 grep 各元件 props 與規格,不憑記憶。差異逐列判:規格寫了理由的保留並引出處;沒有理由的照 user 原話補成等價。 (3) 規格:header-canonical.spec.md 加一條「可裝任意內容的容器(Sheet / Dialog / AppShellAside),標頭與底部能力等價;不等價要寫理由。導覽容器(Sidebar)只共用標頭視覺規則」,出處 = user 2026-12-11 原話;能力表放規格(機器可讀或可被閘讀到的形式)。 (4) 閘:先 grep 既有標頭相關閘(header / chrome-header / overlay-header)擴充,不新開;比對各容器實際 props 能力 = 規格能力表,少一格或多一格沒理由 → 紅;兩面對照(拿掉 AppShellAside 的 tabsSlot 轉傳 → 紅、還原 → 綠)。 (5) 範例:AppShellAside 帶分頁一則(真實情境,例:審批詳情的「詳情 / 活動 / 附件」);改前 / 改後截圖列進本版給 user 看的畫面變化頁。補齊的其他能力若有畫面變化,同頁列出。 (6) 變更帳本登記(消費端可用新插槽);workspace 出版後可把 Approvals 詳情面板的分頁從捲動內容第一排移到標頭。",
       "evidence": [
         "header-canonical.spec.md:127「Tabs 進 header 只有一條路:tabsSlot(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader)」沒有列 AppShellAside;app-shell.spec.md:470 鎖右側面板標頭單行(BL-208 evidence)",
         "BL-208 先前判「套到右側面板是新主張(M8 子規則)、要 user 定」;user 2026-12-11 原話定了方向(見 source):同樣能裝相同內容的容器要盡量等價",
-        "workspace 第十五輪 2026-12-11 轉述擁有者原話「ds要開放才對吧？此前你先補丁之後再同步，這個不要叫ds研究吧？就是直接開就好」(原文 notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md)—— 需求證據,核准以 user 在本 repo 的原話為準"
+        "workspace 第十五輪 2026-12-11 轉述擁有者原話「ds要開放才對吧？此前你先補丁之後再同步，這個不要叫ds研究吧？就是直接開就好」(原文 notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md)—— 需求證據,核准以 user 在本 repo 的原話為準",
+        "範圍更正(協調者 2026-12-11):原標題把左側 Sidebar 列進等價那一組是協調者自己加的,user 原話只講 Sheet、對話框、右側欄;sidebar.spec.md:38 / :42 / :44 寫明 Sidebar 是主導覽外殼、內容是選單項、不是 Sheet / Drawer,所以不納入能力等價。user 同日問「Sidebar 跟其他應該不是等價的吧？」(問句,不當核准;更正依據是既有規格)"
       ],
       "source": [
         {
@@ -14591,6 +14599,32 @@
           "sentence": "那應該要盡量有等價的設計吧？",
           "state": "open"
         }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-428",
+      "oldIds": [],
+      "title": "DataTable 整列置中的擋因「有任一換行欄」是代理值(M37):換行欄有行數上限、而且同一列另一格每一列都比它高、列高其實不會變時,產品明寫 verticalAlign=\"middle\" 仍被退回靠上並警告 —— 明寫置中要不要照做(改成開發模式實量列高才提醒),要 user 定",
+      "kind": "consumer-report",
+      "rootCause": "datatable-middle-align-wrap-flag-proxy",
+      "status": "open",
+      "valueGate": "③",
+      "askUser": true,
+      "suggestion": "進 0.1.0-beta.162 收尾給 user 看的決策頁(題目草稿在 notes/b162/reports/triage-tt1211b.md 第 7 節;附甲乙兩張同一張表的畫面圖:換行欄 maxLines 2 + 每列固定兩行以上的頭像格),user 選了就在 0.1.0-beta.162 做(協調者 2026-12-11 依 user 12-10「待辦越少越好」改:實作量可在 2027-01-13 tar 期限前完成,不另拖一版)。我推甲:不寫 verticalAlign 照舊(有換行欄 → 靠上,DS 不量內容決定對齊);明寫 \"middle\" 時換行欄不再擋(產品宣告列高可預期),可編輯欄照舊擋並警告(user 12-01 轉述原話「此情況其實都是靠上」,且編輯中換行欄的輸入框會長高 = 擁有者 12-11 自己說的動態內容)。要改:lib/vertical-align.ts resolveVerticalAlign('middle' × 'wrap' → 置中、不警告;'editable' 不變;middleAlignBlockedBy 不變、自動仍用它)、middleAlignWarning 只剩可編輯一種原因;開發模式實量沿用 BL-416 那一套(lib/vertical-align.ts undeclaredExtraContentRows / readMiddleRowCells):加第 (5) 件「那一列比此刻置中列裡最矮的一列高(> 0.5px)」才報 —— 要保證的是「列高因內容而變」,現行 (1)(3) 只看格子比一行高、比同欄最矮的高,列高不變時也會報(同族代理,擁有者的情況會被誤報);明寫 middle 且有換行欄的表即使沒有自訂格也要量(data-table.tsx:4058 的 hasCustomCells 前置條件放寬到這種表),警告字句指名那一列與撐高它的換行欄、給兩個做法(整張表寫 top,或那一列宣告 getRowHasExtraContent)。同步:data-table.spec.md:127「\"middle\" = 置中,遇到兩種表退回…」那句、【AI 推導】兩種的判法、邊角 ②、開發時提醒段改寫並引 user 的決定原話;data-table.tsx:309-317 參數說明與 :2094-2096 註解;帳本登一條(明寫 middle + 換行欄 由靠上改置中;DS 公開範例 0 則畫面變,data-table.stories.tsx 只有 :541 / :701 兩處明寫 top)。閘:scripts/data-table-invariants.mjs I52 三態判定表 'middle'×'wrap' 那格改期望 + 突變「明寫 middle 遇換行欄仍退回」「可編輯也放行」各被一格抓到;I52 瀏覽器「擋下的兩種表寫 middle」拆成可編輯照舊第一行規則、換行欄改置中;沒宣告提醒判定表加 (5) 兩面 —— 夾具(_first-line-fixture.tsx)新一組:換行欄 maxLines 2 + 每一列都三行的 DataTableCellContent(列高不變)→ 置中、0 則警告;同表把某一列標題改成撐過另一格 → 必報、指名那一列與欄;對照組:拿掉 (5) 的建置在列高不變那組必誤報。另把全 DataTable 範例探查重跑一次(BL-416 那次 75 則 / 60 張表 0 誤報,加 (5) 只會更少)。乙(維持現況)的後果見分流報告;不建議丙(DS 依 maxLines 自己算):只有上限不保證列高不變,要算「別的格固定多高」得量內容或新增宣告參數。",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-datatable-middle-align-wrap.md(workspace 第十五輪,擁有者 12-11 原話為消費端需求證據、不是本 repo 的核准);分流:tmp/wip-2026-11-25-backup/notes/b162/reports/triage-tt1211b.md",
+        "ds162(pkg/b162 414d7a6e)packages/design-system/src/components/DataTable/lib/vertical-align.ts:43 可編輯擋因 = spreadsheetMode 或任一欄 !!meta.editable(函式也算);:44 任一欄 meta.wrap === true 就回 'wrap',不讀 maxLines、不看列高;:58-60 resolveVerticalAlign 只要 blockedBy 不是 null 就不置中,明寫 'middle' 時 warn;data-table.tsx:2100-2109 呼叫並 console.warn(middleAlignWarning);已發布 v0.1.0-beta.161(84eb821f)兩支函式逐字相同(該檔 77 行,162 只在 :80-184 加 BL-416 的提醒三支)",
+        "maxLines 早就存在而擋因不讀:packages/design-system/src/components/DataTable/column-types.ts:72-79 meta.maxLines「Only effective when wrap=true」;cell-registry.tsx:166-170 換行欄依 maxLines 加 line-clamp",
+        "規格 packages/design-system/src/components/DataTable/data-table.spec.md:127:原則「內容高度可以預期的表整列置中」;「DS 永遠不量內容來決定對齊」;「【AI 推導】兩種的判法…換行只看 meta.wrap」;邊角 ②「整張表的對齊只看欄定義…不看當下的內容」;「明寫 \"middle\" 也退回並開發時警告這個做法是【AI 建議】」",
+        "來源總帳:擋換行欄的 user 原話只有 workspace 轉述(notes/consumer-feedback/2026-12-01-workspace-datatable-row-height-spec.md:36-38「內容最多的行數是否可以預期，像是 wrap content 的那種就無法預期,」「若完全可以預期，此時才建議有能夠垂直置中內容的彈性,」);硬擋三種 = workspace 的 AI 提、owner 在 workspace 接受(同檔 :75 R10);DS 這邊 governance/planning/2026-12-01-datatable-row-height.md:73 決策頁「照做、不用再問」清單裡的「有錯誤訊息或換行欄的表不能置中」照舊是 AI 寫的句子(M36:user 沒回應 ≠ 同意)、:82 協調者推導「置中被擋的完整條件」user 未反對;本 repo 查無 user 對「明寫 middle 遇換行欄」的原話",
+        "M37 分開的情境:要保證的 =「列高不因內容而變」(擁有者 12-11 轉述「只要高度不會因為除了錯誤提示與額外內容之外的動態內容變化的話，應該是要有能力垂直置中」);程式判的 = 有沒有 meta.wrap 欄。換行欄設 maxLines 2、同一列另一格每一列都至少兩行高 → 列高不變卻被擋;反向(自訂格會換行卻沒標 wrap)規格邊角 ① 與 BL-416 提醒已處理。只看 maxLines 也不等於性質:標題一行 / 兩行、其他格都一行的表列高會變",
+        "同族代理(BL-416):lib/vertical-align.ts:107-125 undeclaredExtraContentRows 的 (1)「盒比一行高」(3)「比同一欄其他置中列最矮的高」(4)「第一行離盒中線 > 1px」都不看那一列是否真的比其他列高;擁有者的情況若可置中,標題兩行那幾列會被報;data-table.tsx:4058 只在有自訂格(沒有 meta.type)的表量",
+        "workspace 實量(本機無法重跑,標無法驗證):Approvals 標題換行欄 maxLines 2、申請人 DataTableCellContent 兩行;161 標題一行 55.59 / 兩行 59,162 為 57.59 / 59 —— 兩行頭像格 55.59 → 57.59 與 DS 自量一致(BL-409 evidence,RowHeightMiddleMembers);照擁有者原則 Approvals 本來就該靠上,workspace 不要求改那張表",
+        "世界級(一手,2026-12-11 讀):Polaris DataTable verticalAlign「Vertical alignment of content in the cells.」@default 'top',直接傳給 Cell、檔內沒有依換行或欄設定改寫(https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DataTable/DataTable.tsx#L69-L72);Carbon experimentalAutoAlign「Allows table to align cell contents to the top if there is text wrapping in the content.」實作是逐格量字寬是否大於格寬(canvas measureText,isElementWrappingContent)= 量真的有沒有換行、不是看欄旗標(https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/DataTable/Table.tsx);Ant Design Table 樣式完全沒設 verticalAlign(https://github.com/ant-design/ant-design/blob/master/components/table/style/index.ts),沿用 HTML 預設 `tbody … { vertical-align: middle; }`(https://html.spec.whatwg.org/multipage/rendering.html#tables-2),換不換行都置中。三家都沒有「產品明寫的對齊因欄旗標被退回」",
+        "通用性:已知要的產品 1 個(workspace,而且是擁有者假設的設定);既有寫法組不出來 —— 自訂格自己 line-clamp 不標 wrap 會讓自動置中,但規格邊角 ① 說那一欄本來就是換行欄、BL-416 提醒會報;getRowHasExtraContent 會讓那幾列靠上,不是置中;世界級普遍尊重產品明寫的對齊 → build-in,但改的是元件語意,照 canonical-decision-authority 交 user",
+        "價值閘 ③:user 2026-12-10(逐字,tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:83;正本 governance/backlog/items.json:14064 BL-409 evidence)「反正給我確保最SSOT，然後表格列高的公式和對齊和排版都沒漂移且都能符合預期且沒有衝突且原則都搭得起來」—— 規格原則「內容高度可以預期」與判法「只看 meta.wrap」在這個情況搭不起來;但改法是元件語意的真取捨,原話不構成對確切做法的核准。協調者若判這句範圍只到 BL-409,可改 recordOnly",
+        "協調者覆核分診 2026-12-11:同意是 product-ui-ux-decision 真取捨(AGENTS.md#canonical-decision-authority)—— data-table.spec.md:127「明寫 middle 也退回」自標【AI 建議】、本 repo 無 user 原話;甲(照明寫置中)產品寫錯時列會漂、乙(維持)原則與判法在此類表對不起來,正好是 user 12-10「沒漂移」與「原則都搭得起來」兩個要求互相拉扯。只改排程:出題放 162 收尾決策頁,選了就 162 做"
       ],
       "verifiedAt": "84eb821f7"
     }
