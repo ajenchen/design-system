@@ -2015,6 +2015,11 @@
       "key": "stories|apps-template-appshell-dashboard--default",
       "change": "0.1.0-beta.162 BL-380 跳過連結底色(3c326e63)",
       "reason": "【BL-380】3c326e63(合回 9ecbc763 浮層包)把 AppShell 跳過連結的 class 由 focus:bg-surface 改成 lifted-item focus:bg-surface-raised(app-shell-skip-link.tsx:35,理由註解 :32–34):帶浮層陰影的元素底色必須不透明(elevation.spec.md:31「與 Surface 的配對規則」),修前深色主題聚焦時是 8% 白、蓋在側欄標頭字上透字(BL-380 H-03);lifted-item 是沒有樣式的記號。跳過連結平常 sr-only、只在鍵盤聚焦時出現,截圖當下沒有聚焦 → 像素 0。實量(合併基底 84eb821f 建置 → 27485bb8 建置,同一台機器,--set=stories --only=appshell):元素 428、幾何 0、class 1(跳過連結那一個元素)、style 0、像素 0。CI 48689831127 第 0/6 片「沒宣告卻有變」清單有這一則(規格核對者讀 annotation);這一則在合併基底已有的舊條目(BL-168 / BL-233)不算這一次生效,所以要另宣告"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
+      "change": "0.1.0-beta.162 取證探針字色 class 名改正(93067cc4)",
+      "reason": "93067cc4(合回 14ceb3ff 色彩檢查包)把 AgentPanel 取證探針 _fab-click-probe.tsx:98 的 text-fg 改成 text-foreground(這次提交在 src 只改了這一行與 aspect-ratio.anatomy.stories.tsx 一行):text-fg 不是任何已定義的 utility、從來沒產生樣式,探針掛在 body 下本來就是 body 的 --foreground(styles/base.css:46)→ 畫面不變,只有 class 字串不同。CI 48736256031(pkg/b162 a1e4f9fa)DataTable 基準第 0/6 片「沒宣告卻有變」清單只有這一則(協調者讀 annotation;annotation 只列鍵、未列元素細目,本則未另在本機重量)。這則範例只服務取證(探針),不是給讀者看的範例。"
     }
   ],
   "rewrites": [
