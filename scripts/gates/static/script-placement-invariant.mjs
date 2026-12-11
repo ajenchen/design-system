@@ -4,7 +4,7 @@
 // @gate-contract
 //   保證: scripts/ 底下本分類管的每支檔(第一層的檔 + gates / tests / tools / generators / data 底下的檔)都住在
 //         「它自己是什麼」推出的子資料夾 —— 判定只住 scripts/lib/script-placement.mjs(檔頭有完整順序;寫入當下的 hook 用同一支),不靠手寫清單;
-//         scripts/ 第一層只留出貨給消費端、消費端以同一路徑收到的檔(managed-repos.json / 範本鏡像 ALLOWLIST);本分類樹與 scripts/lib/ 沒有兩支同名的程式(身分 = 檔名:測試靠檔名對受測檔)
+//         scripts/ 第一層只留出貨給消費端、消費端以同一路徑收到的檔(managed-repos.json / 範本鏡像 ALLOWLIST)與 provider hook 入口(providers.json 的 hookEntrypoint);本分類樹與 scripts/lib/ 沒有兩支同名的程式(身分 = 檔名:測試靠檔名對受測檔)
 //   紅: 住錯 / 第一層有檔 → 逐支印「現在的路徑 → 應搬到的路徑(理由)」並 exit 1;同名 → 指名每一份並 exit 1;
 //       配對測試 scripts/tests/gates/static/test-script-placement-invariant.mjs 在暫存 repo 造第一層放檔、測試放錯、
 //       已接線的閘放 tools、瀏覽器閘放 static、同名檔,各自必紅並指名;全放對必綠

@@ -8,6 +8,9 @@
 // 判定順序(先中先贏;每一條都從檔案本身或執行面讀出來):
 //   0. 出貨給消費端、消費端 repo 以同一路徑 scripts/<檔名> 收到的檔(infra/governance/inventory/managed-repos.json 的 scripts/<檔名>
 //      樣式,或範本鏡像 build-published-template-mirror.mjs 的 ALLOWLIST)→ 留在 scripts/ 第一層:搬了等於改消費端的版面
+//      同一條也管 provider hook 入口(packages/governance/canonical/providers.json 各 provider 的 hookEntrypoint):這個路徑寫在
+//      每個 checkout 的 provider 設定裡(.claude/settings.json 等),那份設定不一定跟著 git 走 —— Claude Code 不讓代理寫
+//      .claude/settings.json,主資料夾又標了 skip-worktree —— 搬了它,沒跟上的 checkout 每一支 hook 都叫不到入口
 //   1. 資料(副檔名不是 .mjs / .js / .cjs / .sh / .py)→ data/
 //   2. 測試(檔名 test-*.<ext> 或 *.test.<ext>,或 import node:test)→ tests/<受測檔住的子資料夾>/
 //      受測檔 = 檔名去掉 test- / .test 之後同名的腳本(先找本分類樹,再找 lib/);找不到 → tests/ 第一層
@@ -28,7 +31,7 @@ import { basename, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './direct-run.mjs'
 
-/** 分類樹的第一層資料夾(scripts/ 底下);scripts/ 第一層只留出貨給消費端的檔(判定第 0 條)。 */
+/** 分類樹的第一層資料夾(scripts/ 底下);scripts/ 第一層只留出貨給消費端的檔與 provider hook 入口(判定第 0 條)。 */
 export const CATEGORY_ROOTS = Object.freeze(['data', 'gates', 'generators', 'tests', 'tools'])
 export const DIR = Object.freeze({
   DATA: 'data',
@@ -45,6 +48,7 @@ const BROWSER_PACKAGES = ['playwright', 'playwright-core', '@playwright/test']
 const BUILD_GRAPH_NAME = 'governance-build-graph.json'
 const MANAGED_REPOS = 'infra/governance/inventory/managed-repos.json'
 const TEMPLATE_MIRROR_NAME = 'build-published-template-mirror.mjs'
+const PROVIDERS = 'packages/governance/canonical/providers.json'
 /** 子資料夾(相對 scripts/)+ 檔名 → repo 相對路徑;dir 空字串 = scripts/ 第一層 */
 export const placementPath = (dir, name) => (dir ? `scripts/${dir}/${name}` : `scripts/${name}`)
 
@@ -119,8 +123,9 @@ function namesOfPackageScript(key, pkgScripts, memo, seen = new Set()) {
  *   pkgScripts:  根 package.json 的 scripts
  *   buildGraph:  governance-build-graph.json 的內容(null = 讀不到)
  *   consumerShipped: 出貨給消費端、消費端以同一路徑 scripts/<檔名> 收到的檔名(判定第 0 條)
+ *   hookEntrypoints: 各 provider 的 hook 入口檔名(判定第 0 條)
  */
-export function placementIndex({ files, libNames = [], browserLibs = [], workflows = [], pkgScripts = {}, buildGraph = null, consumerShipped = [] }) {
+export function placementIndex({ files, libNames = [], browserLibs = [], workflows = [], pkgScripts = {}, buildGraph = null, consumerShipped = [], hookEntrypoints = [] }) {
   const memo = new Map()
   const automatic = new Set()
   const manualOnly = new Set()
@@ -143,7 +148,7 @@ export function placementIndex({ files, libNames = [], browserLibs = [], workflo
   }
   const byName = new Map()
   for (const f of files) byName.set(f.name, f)
-  return { files, byName, libNames: new Set(libNames), browserLibs: new Set(browserLibs), automatic, manualOnly, checkScripts, generators, consumerShipped: new Set(consumerShipped) }
+  return { files, byName, libNames: new Set(libNames), browserLibs: new Set(browserLibs), automatic, manualOnly, checkScripts, generators, consumerShipped: new Set(consumerShipped), hookEntrypoints: new Set(hookEntrypoints) }
 }
 
 /**
@@ -153,6 +158,7 @@ export function placementIndex({ files, libNames = [], browserLibs = [], workflo
 export function expectedPlacement(file, index, seen = new Set()) {
   const { name, text = '' } = file
   if (index.consumerShipped.has(name)) return { dir: '', reason: `出貨給消費端(消費端 repo 以同一路徑 scripts/${name} 收到;${MANAGED_REPOS} 或範本鏡像 ALLOWLIST),留在第一層` }
+  if (index.hookEntrypoints?.has(name)) return { dir: '', reason: `provider hook 入口(${PROVIDERS} 的 hookEntrypoint;路徑寫在每個 checkout 的 provider 設定裡,設定不一定跟著 git 走),留在第一層` }
   if (!isCodeFile(name)) return { dir: DIR.DATA, reason: '不是程式(資料 / 設定 / 基準)' }
   if (isTestFile(name, text)) {
     const stem = testSubjectStem(name)
@@ -207,10 +213,11 @@ export function readPlacementInputs(root, paths = presentScriptPaths(root)) {
   const pkgScripts = existsSync(pkgPath) ? (JSON.parse(readFileSync(pkgPath, 'utf8')).scripts ?? {}) : {}
   const graphRel = paths.find((rel) => basename(rel) === BUILD_GRAPH_NAME && isManagedScriptPath(rel))
   const buildGraph = graphRel ? JSON.parse(readFileSync(join(root, graphRel), 'utf8')) : null
-  return { files, libNames, browserLibs, workflows, pkgScripts, buildGraph, graphRel, consumerShipped: readConsumerShipped(root, files) }
+  return { files, libNames, browserLibs, workflows, pkgScripts, buildGraph, graphRel, consumerShipped: readConsumerShipped(root, files), hookEntrypoints: readProviderHookEntrypoints(root) }
 }
 
-/** 判定第 0 條的輸入:managed-repos.json 的 scripts/<檔名> 樣式 + 範本鏡像 ALLOWLIST 的 scripts/<檔名>(兩者都讀不到 = 空) */
+/** 判定第 0 條的輸入:managed-repos.json 的 scripts/<檔名> 樣式 + 範本鏡像 ALLOWLIST 的 scripts/<檔名>(兩者都讀不到 = 空)。
+ * provider hook 入口(providers.json 的 hookEntrypoint)由 readProviderHookEntrypoints 另讀,同樣判第 0 條。 */
 export function readConsumerShipped(root, files) {
   const out = new Set()
   const managedPath = join(root, MANAGED_REPOS)
@@ -228,6 +235,22 @@ export function readConsumerShipped(root, files) {
   const mirror = files.find((f) => f.name === TEMPLATE_MIRROR_NAME)
   const block = mirror?.text.match(/\bconst ALLOWLIST = \[([\s\S]*?)\n\]/)
   if (block) for (const m of block[1].matchAll(/['"]scripts\/([^/'"]+)['"]/g)) out.add(m[1])
+  return [...out].sort()
+}
+
+/** 判定第 0 條的另一半:各 provider 的 hookEntrypoint(路徑寫在每個 checkout 的 provider 設定裡)的檔名;讀不到 = 空 */
+export function readProviderHookEntrypoints(root) {
+  const path = join(root, PROVIDERS)
+  if (!existsSync(path)) return []
+  const out = new Set()
+  const walk = (node) => {
+    if (Array.isArray(node)) node.forEach(walk)
+    else if (node && typeof node === 'object') {
+      if (typeof node.hookEntrypoint === 'string' && /^scripts\//.test(node.hookEntrypoint)) out.add(basename(node.hookEntrypoint))
+      Object.values(node).forEach(walk)
+    }
+  }
+  walk(JSON.parse(readFileSync(path, 'utf8')))
   return [...out].sort()
 }
 
@@ -274,7 +297,7 @@ export function newFileVerdict(rel, text, inputs) {
   const actualDir = parts.slice(1, -1).join('/')
   const where = placementPath(dir, name)
   const block = (why) => ({ ok: false, message: `${rel}:${why}。照它是什麼放 ${where}(${reason};判定 scripts/lib/script-placement.mjs 檔頭)` })
-  if (parts.length === 2) return dir === '' ? { ok: true } : block('scripts/ 第一層只放出貨給消費端的檔(先登記在 managed-repos.json 或範本鏡像 ALLOWLIST)')
+  if (parts.length === 2) return dir === '' ? { ok: true } : block('scripts/ 第一層只放出貨給消費端的檔與 provider hook 入口(先登記在 managed-repos.json、範本鏡像 ALLOWLIST 或 providers.json 的 hookEntrypoint)')
   if (actualDir === dir) return { ok: true }
   if (!isCodeFile(name) || dir === DIR.DATA || actualDir === DIR.DATA) return block('資料檔住 scripts/data/,程式不住 scripts/data/')
   if (isTestFile(name, text)) {

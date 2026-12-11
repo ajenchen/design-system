@@ -47,7 +47,7 @@ if [ -f "$PROJECT_DIR/governance/backlog/items.json" ]; then
   esac
 fi
 
-# scripts/ 子資料夾分類(BL-315 ②,0.1.0-beta.162):新檔直接放 scripts/ 第一層(出貨給消費端、已登記的除外)、或放錯子資料夾(閘 / 測試 / 工具 / 產生器 / 資料)→ 擋並指名該放哪。
+# scripts/ 子資料夾分類(BL-315 ②,0.1.0-beta.162):新檔直接放 scripts/ 第一層(出貨給消費端或 provider hook 入口、已登記的除外)、或放錯子資料夾(閘 / 測試 / 工具 / 產生器 / 資料)→ 擋並指名該放哪。
 # 判定只住 scripts/lib/script-placement.mjs(CI 閘 script-placement-invariant.mjs 用同一支,寫入當下只多一條「還沒接線的閘先放行」);
 # 沒有那支 lib 的 repo(消費端)不擋。lib 叫不起來 = 儀器失效,照本檔其他段 fail closed(exit 70)。
 case "$REL" in

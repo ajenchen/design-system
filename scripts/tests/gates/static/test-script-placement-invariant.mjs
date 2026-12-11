@@ -42,6 +42,9 @@ function makeRepo(files) {
     'scripts/setup-thing.mjs': 'console.log(1)\n',
     'scripts/create-thing.mjs': 'console.log(1)\n',
     'scripts/tests/test-setup-thing.mjs': 'console.log(1)\n',
+    // provider hook 入口(providers.json 的 hookEntrypoint;路徑寫在每個 checkout 的 provider 設定裡)也留第一層
+    'packages/governance/canonical/providers.json': JSON.stringify({ providers: [{ id: 'a', runtime: { hookEntrypoint: 'scripts/run-thing-hook.mjs' } }, { id: 'b', hookEntrypoint: 'scripts/run-thing-hook.mjs' }] }),
+    'scripts/run-thing-hook.mjs': 'console.log(1)\n',
   }
   for (const [rel, text] of Object.entries({ ...base, ...files })) {
     if (text === null) continue
@@ -59,7 +62,7 @@ function runGate(dir) {
 }
 
 const cases = [
-  { name: '全放對 → 綠', files: {}, status: 0, expect: [/✓ scripts\/ 子資料夾分類:15 支都住對/] },
+  { name: '全放對 → 綠', files: {}, status: 0, expect: [/✓ scripts\/ 子資料夾分類:16 支都住對/] },
   { name: '第一層放檔 → 紅,指名該搬去 tools', files: { 'scripts/new-tool.mjs': 'console.log(1)\n' }, status: 1, expect: [/scripts\/new-tool\.mjs → 搬到 scripts\/tools\/new-tool\.mjs/] },
   { name: '測試沒跟受測檔 → 紅', files: { 'scripts/tests/gates/static/test-wired-gate.mjs': null, 'scripts/tests/tools/test-wired-gate.mjs': 'console.log(1)\n' }, status: 1, expect: [/scripts\/tests\/tools\/test-wired-gate\.mjs → 搬到 scripts\/tests\/gates\/static\/test-wired-gate\.mjs/] },
   { name: '已接線的閘放 tools → 紅', files: { 'scripts/gates/static/wired-gate.mjs': null, 'scripts/tools/wired-gate.mjs': 'console.log(1)\n', 'scripts/tests/gates/static/test-wired-gate.mjs': null }, status: 1, expect: [/scripts\/tools\/wired-gate\.mjs → 搬到 scripts\/gates\/static\/wired-gate\.mjs/] },
@@ -67,6 +70,7 @@ const cases = [
   { name: '瀏覽器閘放 static → 紅', files: { 'scripts/gates/browser/page-gate.mjs': null, 'scripts/gates/static/page-gate.mjs': "import { launchBrowserOrSkip } from '../../lib/launch-browser.mjs'\n", 'scripts/tests/gates/browser/test-page-gate.mjs': null }, status: 1, expect: [/scripts\/gates\/static\/page-gate\.mjs → 搬到 scripts\/gates\/browser\/page-gate\.mjs/] },
   { name: '資料檔放 tools → 紅', files: { 'scripts/tools/other-baseline.json': '{}\n' }, status: 1, expect: [/scripts\/tools\/other-baseline\.json → 搬到 scripts\/data\/other-baseline\.json/] },
   { name: '出貨給消費端的檔搬進 tools → 紅(該留第一層)', files: { 'scripts/setup-thing.mjs': null, 'scripts/tools/setup-thing.mjs': 'console.log(1)\n' }, status: 1, expect: [/scripts\/tools\/setup-thing\.mjs → 搬到 scripts\/setup-thing\.mjs/] },
+  { name: 'provider hook 入口搬進 tools → 紅(該留第一層)', files: { 'scripts/run-thing-hook.mjs': null, 'scripts/tools/run-thing-hook.mjs': 'console.log(1)\n' }, status: 1, expect: [/scripts\/tools\/run-thing-hook\.mjs → 搬到 scripts\/run-thing-hook\.mjs/, /provider hook 入口/] },
   { name: '同名 → 紅並指名兩份', files: { 'scripts/gates/static/publish-thing.mjs': 'console.log(1)\n' }, status: 1, expect: [/同名 publish-thing\.mjs/] },
 ]
 
@@ -91,4 +95,4 @@ if (failed) {
   console.error(`✗ test-script-placement-invariant:${failed}/${cases.length} 格不符`)
   process.exit(1)
 }
-console.log(`✓ test-script-placement-invariant:${cases.length} 格(全對綠、八種放錯各自紅並指名)`)
+console.log(`✓ test-script-placement-invariant:${cases.length} 格(全對綠、九種放錯各自紅並指名)`)

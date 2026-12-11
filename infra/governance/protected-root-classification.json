@@ -1095,7 +1095,7 @@
         "path": "scripts",
         "kind": "directory",
         "category": "automation",
-        "accepts": "腳本,依「自己是什麼」分子資料夾:gates / tests / tools / generators / data(判定 scripts/lib/script-placement.mjs),與共用的 lib / schemas / test-fixtures;第一層只留出貨給消費端、消費端以同一路徑收到的檔(managed-repos.json / 範本鏡像 ALLOWLIST)",
+        "accepts": "腳本,依「自己是什麼」分子資料夾:gates / tests / tools / generators / data(判定 scripts/lib/script-placement.mjs),與共用的 lib / schemas / test-fixtures;第一層只留出貨給消費端、消費端以同一路徑收到的檔(managed-repos.json / 範本鏡像 ALLOWLIST)與 provider hook 入口(providers.json 的 hookEntrypoint)",
         "rejects": "產品原始碼、治理正文、一次性輸出與報告(輸出寫 tmp/ 或 runtime 證據根)"
       },
       {
