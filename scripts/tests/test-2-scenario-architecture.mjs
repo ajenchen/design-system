@@ -403,7 +403,8 @@ const requiredWorkflowRoots = [
   'product-template-scaffold-lock.mjs',
   'generate-product-template-package-lock.mjs',
 ]
-const missingWorkflowRoots = requiredWorkflowRoots.filter((path) => !directNodeRoots.includes(path))
+// directNodeRoots 是 scripts/ 底下的相對路徑(BL-315 起含子資料夾,例 tools/release-set.mjs);身分 = 檔名
+const missingWorkflowRoots = requiredWorkflowRoots.filter((name) => !directNodeRoots.some((path) => path.split('/').at(-1) === name))
 const missingRuntimeFiles = authorityRuntimeClosure.runtimeModules.filter((path) => !existsSync(join(REPO_ROOT, path)))
 const releaseOnlyTriggers = workflow?.on?.push === undefined
   && workflow?.on?.workflow_dispatch === undefined

@@ -96,9 +96,11 @@ export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciComman
   const core = (inventory.pairedMeta?.lanes ?? []).find((lane) => lane.id === 'core')
   if (core) {
     const budgets = new Map(gateMetaLaneMemberBudgets(core).map(({ path, budgetMs }) => [path, budgetMs]))
+    // 配對 meta-test 住 scripts/tests/<受測閘的子資料夾>/(BL-315),stem 只對得到檔名 → 由 lane 成員的檔名找實際路徑,不拼一層平放的路徑
+    const laneMemberByName = new Map([...budgets.keys()].map((path) => [path.split('/').at(-1), path]))
     for (const stem of nightlyOnlyPairs) {
-      const path = `scripts/test-${stem}.mjs`
-      if (budgets.has(path) && !out.has(path)) out.set(path, { path, part: 'gate-meta core', timeoutMs: budgets.get(path), suiteMember: false })
+      const path = laneMemberByName.get(`test-${stem}.mjs`)
+      if (path && !out.has(path)) out.set(path, { path, part: 'gate-meta core', timeoutMs: budgets.get(path), suiteMember: false })
     }
   }
   return [...out.values()].filter((c) => !mentionedIn(ciCommandText, c.path) && !excluded.has(c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))

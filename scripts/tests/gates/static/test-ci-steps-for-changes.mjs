@@ -543,7 +543,7 @@ for (const [list, bad] of [
   })
   check('真 ci.yml:四支夜間只跑第 0 片的 meta-test 讀得到分母(3 / 5 / 6 / 5)', () => {
     assert.deepEqual(['calendar-month-invariant', 'data-table-panel-reset-clear-invariant', 'escape-and-focus-contract-invariant', 'overlay-nested-dismiss-invariant']
-      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/${g}.mjs`)), [3, 5, 6, 5])
+      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [3, 5, 6, 5])
   })
 }
 
