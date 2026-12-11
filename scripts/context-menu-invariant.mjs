@@ -394,7 +394,7 @@ const TABLE = [
   ['主模式漏量 B / BD(只有一題標成不量)', { ...GOOD, release: NOT_MEASURED }, false],
   ['按住拖選被擋(攔截不看距離)', { ...GOOD, dragSelect: { ...GOOD.dragSelect, selected: false } }, false],
   ['拖的距離不到門檻(量不到「拖過門檻」)', { ...GOOD, dragSelect: { ...GOOD.dragSelect, distance: 5 } }, false],
-  ['元件自己的 style 被外面展開的參數蓋掉(Z3)', { ...GOOD, styleDropped: ['packages/design-system/src/components/FileItem/file-item.tsx:485(…)'] }, false],
+  ['元件自己的 style 被外面展開的參數蓋掉(Z3)', { ...GOOD, styleDropped: ['packages/design-system/src/components/FileItem/file-item.tsx:495(…)'] }, false],
   ['Z3 沒有掃描結果(儀器失效)', { ...GOOD, styleDropped: undefined }, false],
   ['檔案列左右留白消失(0.1.0-beta.158 的形狀:檔名離列左緣只剩迴紋針 + 間距)', { ...GOOD, filePad: { list: [24, 24, 24], own: [36, 36] } }, false],
   ['量不到 FileItem 自己範例的列(儀器失效)', { ...GOOD, filePad: { list: [36, 36, 36], own: [] } }, false],
