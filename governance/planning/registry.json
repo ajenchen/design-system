@@ -427,6 +427,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Same-version comparison behind packages/design-system/ds-canonical/rules/work-process.md v15 (the per-version goal coverage review additionally compares, block by block, the components column of governance/backlog/goal-coverage.json with the planning sentences and lists dropped or means-less components, largest first): the first 0.1.0-beta.162 review compared the table with itself (gaps 17 to 16) and missed the total number of checks, while a read-only recheck against the planning sentences found 11 dropped components, 8 unlisted mechanisms and 1 wrong line; replaying the new verbatim-coverage judgement on the old table lists 4 uncovered goal segments. Reference only (BL-421); the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-12-scripts-placement-opening-bytes.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Byte measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-315 moved scripts into charter subfolders: the four always-loaded files grew from 82,594 to 82,784 bytes (+190) only because full script paths in them became longer; no rule sentence changed. Reference only (BL-315); the cap lives in check-agents-bootstrap.mjs."
     }
   ]
 }

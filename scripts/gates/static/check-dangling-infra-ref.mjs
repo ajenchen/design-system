@@ -25,6 +25,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, posix, resolve } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
+import { scriptPathsByName } from '../../lib/script-placement.mjs'
 
 const rootIndex = process.argv.indexOf('--root')
 if (rootIndex !== -1 && !process.argv[rootIndex + 1]) {
@@ -79,8 +80,11 @@ const MJS_RE = /(?<![a-z0-9._/-])((?:[a-z0-9._-]+\/)*[a-z0-9][a-z0-9._-]*\.mjs)\
 // 含 hook-consolidation lib form:`check_X.sh`/`stop_X.sh` 的 logic 常被搬成 `_X.sh`
 // lib helper(被 post_edit_dispatcher / chrome_header_dispatcher source,降 hook count),
 // 跟 `check_token_hygiene→_token_hygiene` 同 pattern。視 lib form 為 live(functionally 存在)。
+// scripts/ 依「自己是什麼」分子資料夾(BL-315):裸的 .mjs 檔名照分類樹 + 第一層找(身分 = 檔名),不只看 scripts/<檔名>
+let scriptsByName = null
 function resolvesOnDisk(name) {
   if (name.includes('/') && existsSync(join(ROOT, name))) return true
+  if (name.endsWith('.mjs') && !name.includes('/') && (scriptsByName ??= scriptPathsByName(ROOT)).has(name)) return true
   const variants = [name]
   const libForm = name.replace(/^(?:check|stop|inject|pre_edit|post_edit|enforce|auto_regen|block)_/, '_')
   if (libForm !== name) variants.push(libForm)

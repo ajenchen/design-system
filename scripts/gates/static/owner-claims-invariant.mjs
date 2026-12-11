@@ -627,7 +627,9 @@ export function scanCites(root, { argv = [], env = process.env, fix = false } = 
   let base = null
   try { base = resolveBase(root, argv, env) } catch (e) { throw new InstrumentError(`C6(b) ${e.message}`) }
   if (base) {
-    const r = spawnSync('git', ['diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', base.mergeBase], { cwd: root, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 })
+    // 對 base 要認得搬檔(--find-renames):搬了位置的檔不算「整檔新寫」—— 否則搬檔 PR 裡每個被搬的檔,沒改過的引用都被當成
+    // 這次才寫、拿 blame 的邊界 commit 比,指控沒動過的歷史引用(2026-12-12 BL-315 scripts/ 分子資料夾時量到)。純改名沒有 +++ 段 = 沒改過。
+    const r = spawnSync('git', ['diff', '-U0', '--no-color', '--no-ext-diff', '--find-renames', base.mergeBase], { cwd: root, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 })
     if (r.error || r.status !== 0) throw new InstrumentError(`C6(b) git diff ${base.mergeBase.slice(0, 8)} 失敗:${String(r.stderr ?? r.error?.message).trim().slice(0, 160)}`)
     const diff = parseUnifiedDiff(r.stdout)
     const inScope = new Set(scope)

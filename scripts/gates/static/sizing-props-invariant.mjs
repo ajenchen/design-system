@@ -43,7 +43,7 @@
 // 判準住 props-naming.md「尺寸參數」;本檔只放機器要用的清單。
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
-import { basename, join, relative, sep } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
@@ -296,11 +296,12 @@ export function checkJsxSource(path, text) {
 // scripts/.gate-bundles/ 是建置產物(walk 跳過 . 開頭的目錄)。
 const GATE_FIXTURE_DIR = 'scripts'
 const SCRIPT_EXT = /\.(mjs|js|cjs)$/
-const SELF_FILE = basename(fileURLToPath(import.meta.url))
+// 豁免以 repo 相對路徑列名。本檔住 scripts/ 的分類子資料夾(BL-315),由本檔位置推,不拼「scripts/<檔名>」
+const SELF_REL = relative(fileURLToPath(new URL('../../../', import.meta.url)), fileURLToPath(import.meta.url)).split(sep).join('/')
 /** 不掃的腳本:repo 相對路徑 → 理由。正式掃描照樣對它們跑一次抽取 —— 檔不在了、或裡面已經沒有舊名,就是豁免過期(staleExemptions)。 */
 export const FIXTURE_EXEMPT = new Map([
-  [`${GATE_FIXTURE_DIR}/${SELF_FILE}`, 'selftest 與修法訊息本來就要寫出舊名'],
-  [`${GATE_FIXTURE_DIR}/test-design-system-codemod.mjs`, 'codemod 的輸入本來就要寫舊名(把 `<DataTable height="auto" />` 餵給 codemod、斷言它改成 maxHeight)'],
+  [SELF_REL, 'selftest 與修法訊息本來就要寫出舊名'],
+  ['scripts/tests/test-design-system-codemod.mjs', 'codemod 的輸入本來就要寫舊名(把 `<DataTable height="auto" />` 餵給 codemod、斷言它改成 maxHeight)'],
 ])
 /** 哪些腳本要掃(純函式,selftest 直接驗範圍):scripts/ 底下(含子目錄)的 .mjs / .js / .cjs,不在 FIXTURE_EXEMPT。 */
 export const isGateFixtureFile = (rel) => rel.startsWith(`${GATE_FIXTURE_DIR}/`) && SCRIPT_EXT.test(rel) && !FIXTURE_EXEMPT.has(rel)

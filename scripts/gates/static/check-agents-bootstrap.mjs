@@ -217,8 +217,11 @@ try {
 // 2026-12-11 BL-421(0.1.0-beta.162)明改 82,367 → 82,594(+227;改前開場正好等於上限):work-process.md v15「合回點」每版目標覆蓋核對
 // 加一句「另逐塊比組成欄與規劃原句,找掉了與沒手段的組成,最大的排第一」、版本紀錄一列。初稿 +308 已壓過。第一次核對拿表對表、漏掉「檢查的總量」,
 // 重核拿規劃原句才找到 11 個掉落組成(governance/planning/2026-12-11-work-process-evidence-v15.md)—— 做核對的模型開場就要讀到這一步。
-// @value-source: governance/planning/2026-12-11-work-process-evidence-v15.md:37 「**開場固定載入上限 = 82594 bytes**:改後實量,照 A6 慣例釘回實量、不留空位。」
-const OPENING_FILES_MAX_BYTES = 82_594
+// 2026-12-12 BL-315(0.1.0-beta.162)明改 82,594 → 82,784(+190;改前開場正好等於上限):scripts/ 依「自己是什麼」分子資料夾,
+// 開場四檔裡 16 行寫的腳本完整路徑變長(AGENTS.md +57、CLAUDE.md +5、meta-patterns.md +59、work-process.md +69),句子一字未改;
+// 改回舊路徑會讓懸空引用閘紅,縮回去只能刪規則句(不在搬檔範圍)。實量表在出處檔。
+// @value-source: governance/planning/2026-12-12-scripts-placement-opening-bytes.md:24 「**開場固定載入上限 = 82784 bytes**:BL-315 搬檔後實量,照 A6 慣例釘回實量、不留空位。」
+const OPENING_FILES_MAX_BYTES = 82_784
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {
