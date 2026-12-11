@@ -1116,8 +1116,17 @@ function WorkflowStatusesDialog() {
     if (!discard) return
     if (discard.kind === 'switch') openRow(discard.to, discard.opener)
     else if (discard.kind === 'close-pane') close()
-    else setOpen(false)
+    else { focusTriggerAfterClose.current = true; setOpen(false) }
   }
+  // 從確認框關掉整個對話框:確認框收起時焦點已不在對話框裡,對話框收起不會自己還焦點(實測落在 body)→
+  // 等它關了再把焦點放回「任務類型設定」(同直接按 × 關的去處,dialog.spec.md「焦點交接」)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const focusTriggerAfterClose = useRef(false)
+  useEffect(() => {
+    if (open || !focusTriggerAfterClose.current) return
+    focusTriggerAfterClose.current = false
+    triggerRef.current?.focus()
+  }, [open])
   const remove = () => {
     if (!status || !fallback) return
     // 焦點先回這一列,再拿掉這一列 → DataTable 內建接力交給下一列同一顆(沒有下一列 → 上一列)
@@ -1136,7 +1145,7 @@ function WorkflowStatusesDialog() {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="tertiary">任務類型設定</Button>
+        <Button ref={triggerRef} variant="tertiary">任務類型設定</Button>
       </DialogTrigger>
       <DialogContent width="xl" height="fill">
         <DialogHeader>
