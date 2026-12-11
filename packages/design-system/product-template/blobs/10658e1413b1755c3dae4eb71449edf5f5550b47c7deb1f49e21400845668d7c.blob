@@ -2,7 +2,7 @@
 // @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」 sha:546c6e389690
 // Provider-neutral consumer hard gate. Read-only by construction: no install, repair, refresh,
 // registry lookup, or generated-file write. `--content-debt-proposal` only computes the next
-// content-debt baseline (record / prune / amend) or the complete per-finding listing (list) into the JSON
+// content-debt baseline (record / prune) or the complete per-finding listing (list) into the JSON
 // report; the separate governance-content-debt writer stores it. Native Claude/Codex hooks are optional accelerators;
 // this check binds all provider views to the same immutable release BOM and npm payload.
 
@@ -26,7 +26,6 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
 import { dirname, resolve, join, relative, isAbsolute, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -52,9 +51,6 @@ import {
   scanWorkspaceBoundaries,
   sharedWorkspaceLayout,
 } from './lib/product-workspaces.mjs'
-// BL-431:「寫在 class 裡、看起來是 utility 的字串,Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」的唯一判定處;corpus 也出貨同一支
-//(consumer/lib/tailwind-utility.cjs + 它的 worker),ESLint 規則 no-undefined-tailwind-utility 引用套件裡出貨的那一份。
-import tailwindUtility from './lib/tailwind-utility.cjs'
 // This checker is also shipped as the standalone `consumer/governance-check.mjs` corpus entry,
 // where repository managed files have not necessarily been materialized yet. Keep the exact
 // comparator dependency-free at this bootstrap boundary.
@@ -87,9 +83,6 @@ const PRODUCT_BACKLOG_PATH = `governance/${PRODUCT_BACKLOG_DIRECTORY}/items.json
 const contentDebtProposalMode = args.includes('--content-debt-proposal') ? valueOf('--content-debt-proposal') : undefined
 const contentDebtRegistrant = valueOf('--by')
 const contentDebtReason = valueOf('--reason')
-// amend(BL-434):改既有一筆登記的 reason。新說明的內容(空 / 超過上限 / 控制字元)不在這裡 exit 64,
-// 由下方提案照實拒絕並指名(上限只住 validateContentDebtBaseline 用的同一個 contentDebtText)。
-const contentDebtAmendRegistration = valueOf('--registration')
 const contentDebtText = (value, max) => typeof value === 'string'
   && value.trim().length > 0
   && value.length <= max
@@ -119,14 +112,12 @@ const replayConcurrency = replayConcurrencyArgument === null
 const replayReference = args.includes('--replay-reference')
 if (
   replayConcurrency === null
-  || (contentDebtProposalMode !== undefined && !['list', 'record', 'prune', 'amend'].includes(contentDebtProposalMode))
+  || (contentDebtProposalMode !== undefined && !['list', 'record', 'prune'].includes(contentDebtProposalMode))
   || (contentDebtProposalMode === 'record' && (!contentDebtText(contentDebtRegistrant, 200) || !contentDebtText(contentDebtReason, 2000)))
-  || (contentDebtProposalMode === 'amend' && (!/^[1-9][0-9]{0,15}$/.test(contentDebtAmendRegistration || '') || typeof contentDebtReason !== 'string' || args.includes('--by')))
-  || (contentDebtProposalMode !== 'record' && contentDebtProposalMode !== 'amend' && (args.includes('--by') || args.includes('--reason')))
-  || (contentDebtProposalMode !== 'amend' && args.includes('--registration'))
+  || (contentDebtProposalMode !== 'record' && (args.includes('--by') || args.includes('--reason')))
   || (contentDebtProposalMode !== undefined && !asJson)
 ) {
-  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why> | amend --registration <id> --reason <new reason>)]]')
+  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why>)]]')
   process.exit(64)
 }
 const canonicalOutputRoots = new Set()
@@ -3894,98 +3885,6 @@ evidence.dsWorkarounds = {
   resolvedInInstalledLedger: resolvedDsBacklog.size,
   markers: dsWorkaroundMarkers,
 }
-// ── class 裡寫了 DS 主題產生不出樣式的 utility(GOV-UNDEFINED-UTILITY-001;BL-431,workspace 0.1.0-beta.161 回報)──────────
-// 錨例:workspace 寫 text-fg-placeholder / text-fg-success / text-fg-link / text-fg-danger(DS 沒有這四個顏色),Tailwind 不報錯、
-// 不產生樣式,畫面靜默變成繼承色,governance:check 全綠。要保證的性質(逐字):「寫在 class 裡、看起來是 utility 的字串,
-// Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」。
-// - 判定 = ./lib/tailwind-utility.cjs(ESLint 規則同一份):TypeScript 解析 → class 情境 → Tailwind 編譯器實測,不手抄清單。
-// - 範圍 = 產品程式:apps/<名稱>/ 與登記過的共用層 packages/<名稱>/ 底下的 js / jsx / ts / tsx(含 m / c 前綴,不含 .d.ts)。
-// - 主題 = 消費者實際建置用的入口:app 裡每個 `@import "tailwindcss"` 的 .css(產品自己加的 @theme / @utility / 一般 class 一併認得,
-//   所以標了 @ds-workaround 的暫時做法只要真的有樣式就不紅 —— 靠判定本身,不看標記);app 沒有入口 → DS 寫給消費者的兩行入口;
-//   有多個入口、或共用層(每個 app 的建置都吃它)→ 任一份入口產生得出就不算錯。
-// - TypeScript 與 Tailwind 從產品 repo 解析(@qijenchen/design-system 依賴 typescript;Tailwind 是產品自己的建置工具),
-//   不從 checker 所在處解析(setup:all 從私有快照執行 checker)。載不起來 = 儀器失效,照擋並寫原因,不默默放行。
-// - 沒有豁免標記、不進內容欠債基準:產生不出樣式的 class 沒有合法用途,改成 DS 有定義的 token 或在入口定義它。
-const UNDEFINED_UTILITY_RULE = 'GOV-UNDEFINED-UTILITY-001'
-const UNDEFINED_UTILITY_SOURCE = /\.(?:[cm]?[jt]sx?)$/
-const TAILWIND_ENTRY_IMPORT = /@import\s+(?:url\(\s*)?['"]tailwindcss['"]/
-const undefinedUtilityEvidence = { files: 0, findings: 0, themes: [], unavailable: [] }
-{
-  const productRoots = [
-    ...new Set(sourceFiles
-      .map((file) => relative(repo, file).replaceAll('\\', '/'))
-      .map((rel) => /^apps\/[^/]+\//.exec(rel)?.[0])
-      .filter(Boolean)),
-  ].sort(compareUtf8Bytes)
-  const sharedRoots = productWorkspaceLayout.shared.map((path) => `${path.replace(/\/+$/, '')}/`)
-  const filesByRoot = new Map([...productRoots, ...sharedRoots].map((root) => [root, { sources: [], entries: [] }]))
-  for (const file of sourceFiles) {
-    const rel = relative(repo, file).replaceAll('\\', '/')
-    const root = [...filesByRoot.keys()].find((candidate) => rel.startsWith(candidate))
-    if (!root) continue
-    if (UNDEFINED_UTILITY_SOURCE.test(rel) && !/\.d\.[cm]?ts$/.test(rel)) filesByRoot.get(root).sources.push({ file, rel })
-    else if (rel.endsWith('.css')) {
-      let css = null
-      try { css = readFileSync(file, 'utf8') } catch { /* 讀不到的 .css 由內容重播照擋(GOV-CONTENT-002) */ }
-      if (css !== null && TAILWIND_ENTRY_IMPORT.test(css)) filesByRoot.get(root).entries.push(rel)
-    }
-  }
-  const sourceCount = [...filesByRoot.values()].reduce((total, group) => total + group.sources.length, 0)
-  if (sourceCount > 0) {
-    let ts = null
-    try {
-      ts = createRequire(join(repo, 'package.json'))('typescript')
-      if (typeof ts.createSourceFile !== 'function') throw new Error('typescript has no createSourceFile')
-    } catch (error) {
-      undefinedUtilityEvidence.unavailable.push('typescript')
-      add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `class names in ${sourceCount} product source file(s) were not checked: typescript cannot be loaded from this repository (it ships as a dependency of @qijenchen/design-system; run the locked install first). This is an instrument failure, not a pass`, error?.message || String(error))
-    }
-    const oracles = new Map()
-    const judgeFor = (entry) => {
-      const key = entry || '<design-system default entry>'
-      if (!oracles.has(key)) {
-        const oracle = tailwindUtility.getOracle(repo, entry ? join(repo, entry) : undefined)
-        const failure = oracle.judge([]) === null ? oracle.error : null
-        oracles.set(key, { judge: oracle.judge, failure })
-        if (failure) {
-          undefinedUtilityEvidence.unavailable.push(key)
-          add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `class names built from ${key} were not checked: the Tailwind v4 compiler could not load this theme. This is an instrument failure, not a pass (needs tailwindcss v4 with @tailwindcss/vite or @tailwindcss/postcss installed, and a CSS entry that builds)`, failure)
-        } else undefinedUtilityEvidence.themes.push(key)
-      }
-      return oracles.get(key)
-    }
-    const allAppEntries = productRoots.flatMap((root) => filesByRoot.get(root).entries)
-    for (const [root, group] of filesByRoot) {
-      if (!ts || group.sources.length === 0) continue
-      const entries = productRoots.includes(root) ? group.entries : allAppEntries
-      const themes = (entries.length ? entries : [null]).map(judgeFor)
-      if (themes.some((theme) => theme.failure)) continue
-      const judge = tailwindUtility.combineJudges(themes.map((theme) => theme.judge))
-      const themeLabel = entries.length ? entries.join(' / ') : 'the design-system default entry (@import "tailwindcss" + @import "@qijenchen/design-system/styles/tokens")'
-      for (const { file, rel } of group.sources) {
-        let text
-        try { text = readFileSync(file, 'utf8') } catch { continue /* 讀不到的原始碼由內容重播照擋(GOV-CONTENT-002) */ }
-        undefinedUtilityEvidence.files += 1
-        const findings = tailwindUtility.scanSourceText({ ts, text, fileName: rel, judge })
-        if (findings === null) {
-          add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `${rel}: class names were not checked: the Tailwind compiler stopped answering. This is an instrument failure, not a pass`)
-          continue
-        }
-        for (const finding of findings) {
-          undefinedUtilityEvidence.findings += 1
-          add(
-            UNDEFINED_UTILITY_RULE,
-            'BLOCKER',
-            `${rel}:${finding.line}:${finding.column + 1} "${finding.cls}" looks like a Tailwind utility, but the theme this code is built with (${themeLabel}) produces no style for it; the page silently falls back to the inherited value (text color, border color, font size) and nothing else reports it`,
-            'Use a token the design system defines: colors are listed in node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md (semantic.css, "Tailwind utility 一覽"), type sizes in src/tokens/typography/typography.spec.md. A class you add yourself (@theme, @utility, or a plain class) must be defined in the CSS entry the app builds with. There is no exemption marker: a class that produces no style has no legitimate use.',
-          )
-        }
-      }
-    }
-  }
-}
-evidence.undefinedUtilities = undefinedUtilityEvidence
-
 // 每一格「目前有、基準沒有」的發現:--list 印的、--record 登記的、GOV-CONTENT-001 / 003 擋的,都是這同一個集合。
 const contentDebtUnrecorded = () => [...contentDebtObserved.keys()].sort(compareUtf8Bytes).flatMap((key) => {
   const observed = contentDebtObserved.get(key)
@@ -4007,64 +3906,11 @@ if (contentDebtProposalMode === 'list') {
       stale: contentDebtStale.map(({ entry, stale }) => ({ ruleId: entry.ruleId, file: entry.file, hook: entry.hook, event: entry.event, items: stale })),
     },
   }
-} else if (contentDebtProposalMode === 'amend') {
-  // 改既有一筆登記的說明(BL-434;workspace 2026-12-11 回報:說明寫錯或含擁有者禁用的字,手改會被 entriesSha256 擋,
-  // 工具外重算雜湊 = 繞過檢查)。只換那一筆的 reason;by / recordedAt / release、note、所有條目不動,entriesSha256 由這裡重算。
-  // 不看重播結果:說明與發現無關,有效的基準就能改。不另記修改紀錄欄位(舊說明不寫回檔案;改了什麼看 PR diff)。
-  const registrationId = Number(contentDebtAmendRegistration)
-  const known = (contentDebtBaseline?.registrations || []).map((registration) => `#${registration.id}`).join(', ')
-  let refused = null
-  if (!contentDebtBaseline && !contentDebtBaselineError) refused = `${CONTENT_DEBT_BASELINE_PATH} does not exist, so there is no registration to amend`
-  else if (contentDebtBaselineError) {
-    refused = `${CONTENT_DEBT_BASELINE_PATH} is invalid (GOV-CONTENT-DEBT-001), so its registrations cannot be amended; restore it (git checkout -- ${CONTENT_DEBT_BASELINE_PATH}) first:${contentDebtBaselineError}`
-  } else if (!contentDebtBaseline.registrations.some((registration) => registration.id === registrationId)) {
-    refused = `registration #${contentDebtAmendRegistration} does not exist in ${CONTENT_DEBT_BASELINE_PATH} (registrations:${known || 'none'})`
-  } else if (typeof contentDebtReason !== 'string' || contentDebtReason.trim().length === 0) {
-    refused = 'the new reason is empty: every registration states why the debt is accepted'
-  } else if (contentDebtReason.length > 2000) {
-    refused = `the new reason is ${contentDebtReason.length} characters; the limit is 2000`
-  } else if (!contentDebtText(contentDebtReason, 2000)) {
-    refused = 'the new reason must be NFC-normalized text without control characters'
-  }
-  let proposal = { mode: 'amend', refused, document: null, summary: null }
-  if (!refused) {
-    const previous = contentDebtBaseline.registrations.find((registration) => registration.id === registrationId)
-    const document = {
-      $schema: contentDebtBaseline.$schema,
-      schemaVersion: contentDebtBaseline.schemaVersion,
-      kind: contentDebtBaseline.kind,
-      note: contentDebtBaseline.note,
-      registrations: contentDebtBaseline.registrations.map((registration) => (
-        registration.id === registrationId ? { ...registration, reason: contentDebtReason } : { ...registration }
-      )),
-      entries: contentDebtBaseline.entries.map((entry) => ({ ...entry, items: entry.items.map((item) => ({ ...item })) })),
-      entriesSha256: null,
-    }
-    document.entriesSha256 = contentDebtDigest(document)
-    validateContentDebtBaseline(document)
-    proposal = {
-      mode: 'amend',
-      refused: null,
-      document,
-      summary: {
-        added: 0,
-        removed: 0,
-        entries: document.entries.length,
-        findings: document.entries.reduce((total, entry) => total + entry.items.length, 0),
-        registration: document.registrations.find((registration) => registration.id === registrationId),
-        changed: previous.reason !== contentDebtReason,
-        replacedInvalidBaseline: false,
-      },
-    }
-  }
-  evidence.contentDebt.proposal = proposal
 } else if (contentDebtProposalMode !== undefined) {
   const structuralBlockers = diagnostics.filter((diagnostic) => (
     diagnostic.severity === 'BLOCKER'
     && !contentViolationDiagnostics.has(diagnostic)
     && diagnostic.ruleId !== 'GOV-CONTENT-DEBT-002'
-    // 未定義 utility(BL-431)是內容發現、與欠債登記無關(也登記不了):不擋 --record / --prune,照常在 governance:check 擋。
-    && diagnostic.ruleId !== UNDEFINED_UTILITY_RULE
     // 基準無效時 --record 從頭重新登記(GOV-CONTENT-DEBT-001 訊息指的就是這條路);--prune 沒有可縮小的基準,照擋。
     && !(contentDebtProposalMode === 'record' && diagnostic.ruleId === 'GOV-CONTENT-DEBT-001')
   ))

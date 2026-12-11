@@ -33,9 +33,6 @@
 // 任何一個 app 量不到(INSTRUMENT-FAIL)照舊紅,清單蓋不掉它,--record / --prune 也拒寫。
 // 清單只准經 `npm run audit:a11y -- --record --by <誰> --reason <理由>` 變長(每次變長是一筆帶理由的登記,PR diff 看得到)、
 // 經 `--prune` 變短;`entriesSha256` 綁住登記與條目,手改(包括手加一條沒理由的)→ 紅(同 content-debt-baseline 的作法)。
-// 既有登記的說明寫錯(或含 repo 擁有者禁用的字)→ `npm run audit:a11y -- --amend <登記 id> --reason <新說明>`(BL-434,
-// 與 governance:debt --amend 同參數、同行為):只換那一筆的 reason,其他不動、重算 entriesSha256;不用 build、不開瀏覽器;
-// 登記不存在、新說明為空或超過上限 → 紅並指名,不寫檔。不另記修改紀錄欄位(舊說明不寫回檔案;改了什麼看 PR diff)。
 
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
@@ -322,61 +319,6 @@ export function proposeA11yDebtBaseline({ mode, fingerprints, baseline, by, reas
   return { ...document, entriesSha256: a11yDebtDigest(document) }
 }
 
-/**
- * --amend 寫出的下一份清單(純函式):只換登記 `id` 的 reason;by / recordedAt / release、note、所有條目不動,重算 entriesSha256。
- * 輸入先照 parseA11yDebtBaseline 驗(手改過的清單不能拿來改,先從 Git 還原);新說明的空 / 上限由同一支 parseA11yDebtBaseline 判。
- * 回傳 { document, changed, registration };丟錯 = 不寫檔。
- */
-export function amendA11yDebtBaseline({ document, id, reason }) {
-  parseA11yDebtBaseline(document)
-  const previous = document.registrations.find(registration => registration.id === id)
-  if (!previous) {
-    debtFail(`registration ${id} does not exist(registrations: ${document.registrations.map(registration => `#${registration.id}`).join(', ') || 'none'})`)
-  }
-  const next = {
-    schemaVersion: document.schemaVersion,
-    kind: document.kind,
-    note: document.note,
-    registrations: document.registrations.map(registration => (registration.id === id ? { ...registration, reason } : { ...registration })),
-    entries: document.entries.map(entry => ({ ...entry })),
-  }
-  const amended = { ...next, entriesSha256: a11yDebtDigest(next) }
-  parseA11yDebtBaseline(amended)
-  return { document: amended, changed: previous.reason !== reason, registration: amended.registrations.find(registration => registration.id === id) }
-}
-
-/** --amend 的執行端:不量、不 build,只讀清單、改一筆說明、寫回(拒絕時不寫) */
-export function runConsumerA11yAmend({ debtPath, id, reason, logger = console }) {
-  if (!existsSync(debtPath)) {
-    logger.error(`❌ --amend refused:${A11Y_DEBT_BASELINE_PATH} does not exist, so there is no registration to amend; nothing was written`)
-    return 1
-  }
-  let result
-  try {
-    const info = lstatSync(debtPath)
-    if (!info.isFile() || info.isSymbolicLink()) debtFail('must be a regular file')
-    let document
-    try {
-      document = JSON.parse(readFileSync(debtPath, 'utf8'))
-    } catch (error) {
-      debtFail(`is not valid JSON(${error.message})`)
-    }
-    result = amendA11yDebtBaseline({ document, id, reason })
-  } catch (error) {
-    logger.error(`❌ --amend refused, nothing was written:${error.message}`)
-    return 1
-  }
-  if (!result.changed) {
-    logger.log(`✅ --amend:registration #${id} already has this reason; ${A11Y_DEBT_BASELINE_PATH} unchanged`)
-    return 0
-  }
-  writeFileSync(debtPath, `${JSON.stringify(result.document, null, 2)}\n`)
-  logger.log(`✅ --amend changed the reason of registration #${id} in ${A11Y_DEBT_BASELINE_PATH}; its registrant (${result.registration.by}), `
-    + `time (${result.registration.recordedAt}), release and all ${result.document.entries.length} entr${result.document.entries.length === 1 ? 'y' : 'ies'} are unchanged, entriesSha256 recomputed. `
-    + 'Commit it in this PR so reviewers see the diff.')
-  return 0
-}
-
 /** 空清單(範本附的那一份;與 --prune 清空後寫出的形狀相同) */
 export function emptyA11yDebtBaseline() {
   const document = { schemaVersion: 1, kind: A11Y_DEBT_KIND, note: A11Y_DEBT_NOTE, registrations: [], entries: [] }
@@ -615,26 +557,19 @@ export async function runConsumerA11yAudit({
   return 0
 }
 
-const USAGE = 'usage: audit-consumer-a11y.mjs [--repo <candidate>] [--record --by <who> --reason <why> | --prune | --amend <registration id> --reason <new reason>]'
+const USAGE = 'usage: audit-consumer-a11y.mjs [--repo <candidate>] [--record --by <who> --reason <why> | --prune]'
 
-/** 封閉的 CLI 文法:未知 / 重複參數、record 缺 by / reason、prune 帶 by / reason、amend 缺 reason 或帶 by 一律拒絕 */
+/** 封閉的 CLI 文法:未知 / 重複參數、record 缺 by / reason、prune 帶 by / reason 一律拒絕 */
 export function parseConsumerA11yArgs(argv) {
-  const parsed = { repo: null, mode: 'gate', by: null, reason: null, registration: null }
+  const parsed = { repo: null, mode: 'gate', by: null, reason: null }
   const seen = new Set()
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index]
     if (seen.has(argument)) throw new Error(`duplicate argument:${argument}`)
     seen.add(argument)
     if (argument === '--record' || argument === '--prune') {
-      if (parsed.mode !== 'gate') throw new Error('--record, --prune and --amend are mutually exclusive')
+      if (parsed.mode !== 'gate') throw new Error('--record and --prune are mutually exclusive')
       parsed.mode = argument.slice(2)
-    } else if (argument === '--amend') {
-      if (parsed.mode !== 'gate') throw new Error('--record, --prune and --amend are mutually exclusive')
-      const value = argv[index + 1]
-      if (typeof value !== 'string' || !/^[1-9][0-9]{0,15}$/.test(value)) throw new Error('--amend needs the registration id to change (a positive integer)')
-      parsed.mode = 'amend'
-      parsed.registration = Number(value)
-      index += 1
     } else if (argument === '--repo' || argument === '--by' || argument === '--reason') {
       const value = argv[index + 1]
       if (typeof value !== 'string' || !value.trim() || value.startsWith('--')) throw new Error(`${argument} needs a value`)
@@ -645,8 +580,7 @@ export function parseConsumerA11yArgs(argv) {
     }
   }
   if (parsed.mode === 'record' && (!parsed.by || !parsed.reason)) throw new Error('--record needs --by <who> and --reason <why>: every growth of the list carries a reason')
-  if (parsed.mode === 'amend' && (!parsed.reason || parsed.by)) throw new Error('--amend <id> needs --reason <new reason> and takes no --by (the registrant and time stay as recorded)')
-  if (parsed.mode !== 'record' && parsed.mode !== 'amend' && (parsed.by || parsed.reason)) throw new Error('--by / --reason only go with --record (and --reason with --amend)')
+  if (parsed.mode !== 'record' && (parsed.by || parsed.reason)) throw new Error('--by / --reason only go with --record')
   if (parsed.by && (parsed.by.length > 200 || /[\0\r\n]/.test(parsed.by))) throw new Error('--by must be one line of at most 200 characters')
   if (parsed.reason && parsed.reason.length > 2000) throw new Error('--reason must be at most 2000 characters')
   return parsed
@@ -662,10 +596,8 @@ if (IS_MAIN) {
     process.exit(2)
   }
   const repo = resolve(args.repo ?? process.cwd())
-  process.exitCode = args.mode === 'amend'
-    ? runConsumerA11yAmend({ debtPath: join(repo, A11Y_DEBT_BASELINE_PATH), id: args.registration, reason: args.reason })
-    : await runConsumerA11yAudit({
-      appsDir: join(repo, APPS_DIR),
-      debt: { mode: args.mode, by: args.by, reason: args.reason },
-    })
+  process.exitCode = await runConsumerA11yAudit({
+    appsDir: join(repo, APPS_DIR),
+    debt: { mode: args.mode, by: args.by, reason: args.reason },
+  })
 }
