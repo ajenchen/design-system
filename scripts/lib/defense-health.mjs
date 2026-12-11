@@ -5,7 +5,7 @@
 //
 // 本檔分兩層:純函式(判定,test-defense-health.mjs 用判定表測)與 readDefenseHealth(讀 GitHub / git / 本機,注入式)。
 // 只讀:每一個 GitHub 請求都是 GET。誰印:scripts/release-orchestrator.mjs printReport;誰擋:release:auto 合併前 ——
-// 每一種發現(排程升級、從沒成功過、量不到、假紅、零捕獲退場候選、技能到期、該由人看、凍結名單變長、合回點超預算 / 必修數連續上升 /
+// 每一種發現(排程升級、從沒成功過、量不到、假紅、零捕獲退場候選、檢查總量變多、技能到期、該由人看、凍結名單變長、合回點超預算 / 必修數連續上升 /
 // CI 第一次讀回連續沒綠、每個合回點有沒有紀錄、CI 時間餘裕)都要有一項未結待辦的 evidence 有一條整條等於它的鍵,否則不合併
 // (BL-313 閉合;點名 = openItemsNaming;判定 = defenseFindings + defenseMergeStop,
 // 停點登記在 infra/governance/release-workflow.json 合併那一步的 stops)。規則正本仍是 rule-placement.md「觸發層級」。
@@ -534,6 +534,7 @@ export function defenseFindings(health, backlogItems) {
     }
     // 失效類別 × 儀器(G8):protected 類沒有會紅的防線、或整張表讀不到(鍵 = lib/failure-class-coverage.mjs failureClassFindings)
     if (health.failureClasses !== undefined) for (const item of failureClassFindings(health.failureClasses)) push(item.kind, item.key, item.detail)
+    if (health.checkTotal !== undefined) for (const item of checkTotalFindings(health.checkTotal)) push(item.kind, item.key, item.detail)
     const headroom = health.ciHeadroom
     if (headroom !== undefined) {
       if (!headroom?.ok) push('unmeasured', U('ci-headroom'), `CI 時間餘裕:${headroom?.reason || '沒有讀回'}`)
@@ -859,6 +860,7 @@ export function formatDefenseHealthLines(health) {
     const [head, ...rest] = formatOverlapLines(health.overlap)
     lines.push(`   ${health.overlap?.state !== 'measured' ? '⚠️' : health.overlap.candidates?.length ? '🔴' : 'ⓘ'} ${head}(候選交 /knowledge-prune D1 檢查版判;有候選或量不到而沒有未結待辦點名 → 合併前停)`, ...rest.map((line) => `     ${line.trim()}`))
   }
+  lines.push(...formatCheckTotalLines(health?.checkTotal))
   for (const item of health?.aiSkills || []) {
     const mark = item.state === 'due' ? '🔔' : item.state === 'unmeasured' ? '⚠️' : 'ⓘ'
     lines.push(`   ${mark} ${item.skill}:${item.state === 'due' ? '到期 —— 這一批收尾前跑一次。' : item.state === 'unmeasured' ? '量不到 —— ' : ''}${item.reason}`)
@@ -1128,6 +1130,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.checkLedger = ledger ? checkLedger({ ledger, version, backlogItems, stopChecks: failureRegistry?.stopChecks ?? null }) : { ok: false, reason: `讀不到 ${MERGE_POINT_LEDGER}` }
   // 失效類別 × 儀器(G8)要在算 findings 之前讀進來,停點(defenseMergeStop 只讀 health.findings)才收得到
   try { health.failureClasses = readFailureClasses() } catch (error) { health.failureClasses = { error: error instanceof Error ? error.message : String(error) } }
+  health.checkTotal = readCheckTotal({ git, tags: tagDates, ciWorkflowFile })
   health.findings = defenseFindings(health, backlogItems)
   // 顯示用的舊欄位跟停點同一個判法(避免「處理中:BL-x」與停點列出同一項並存)
   const trackedOf = (key) => health.findings.find((item) => item.key === key)?.trackedBy ?? (Array.isArray(backlogItems) ? [] : null)
@@ -1344,6 +1347,87 @@ export function formatUserFollowupLines(count) {
   return [`   ⓘ user 追問才查出(待辦 evidence 有一條整條等於 ${USER_FOLLOWUP_MARKER};共 ${count.total} 項;只印不擋):` +
     count.rows.map((row) => `${row.version} ${row.ids.length} 項${row.ids.length ? `(${row.ids.join('、')})` : ''}`).join(' → ') +
     (count.undated.length ? `;分不了版 ${count.undated.join('、')}` : '')]
+}
+
+// ── 檢查的總量(BL-440;目標缺口表 sustainable 塊的組成 sus-checks「看的是檢查、規則、例外名單的總量會不會只增不減」)──────────
+// 數法照 goal-coverage.json sus-checks 的兩條 measure:scripts 下的 .mjs 支數(含子資料夾;`git ls-tree -r --name-only <rev> scripts`
+// 數 .mjs 結尾)、ci.yml 頂層 job 數(js-yaml 解析後 jobs 的 key 數)。兩邊同一種數法、都讀 git 物件:現在 = HEAD,上一個發布點 =
+// 版號最大的 v* tag(release:auto 從 protected main 發布時打的那一個)—— 不讀工作樹(還沒 commit 的改動不算進這一版)。
+// 變多就是一項發現,鍵 defense-health/check-total/<對象>/<現在的數>:帶讀數,數字一變舊的點名就對不上、再停一次(同凍結名單 list-growth)。
+// 讀不到(沒有 tag、ls-tree 失敗或數到 0、ci.yml 解析不出 jobs)= 量不到,同樣要點名,不當成沒變多(M37 第八種形狀)。
+/** 比上一個發布點多幾個就列一項發現(knowledge-prune 的預算慣例:hook 數比上次 prune 收尾時多就響,session_start Check 7)。 */
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:26 「多 1 個就列」
+export const CHECK_TOTAL_GROWTH_MIN = 1
+/** 量哪幾樣(id 進鍵;plain 印在防線健康)。 */
+export const CHECK_TOTAL_SUBJECTS = [
+  { id: 'scripts-mjs', plain: 'scripts 下的 .mjs 支數(含子資料夾)' },
+  { id: 'ci-jobs', plain: 'ci.yml 頂層 job 數' },
+]
+/** `git ls-tree -r --name-only <rev> -- scripts` 的輸出 → .mjs 支數;0 支 = 證明不了讀得到,回 null(臨時查詢回 0 筆先證明拿得到資料,M32)。 */
+export function countScriptsMjs(stdout) {
+  const count = String(stdout ?? '').split('\n').filter((line) => /\.mjs$/.test(line.trim())).length
+  return count > 0 ? count : null
+}
+/** 解析後的 workflow → 頂層 job 數;沒有 jobs 物件或 0 個 = null(量不到)。 */
+export function countCiJobs(doc) {
+  const jobs = doc && typeof doc === 'object' ? doc.jobs : null
+  const count = jobs && typeof jobs === 'object' && !Array.isArray(jobs) ? Object.keys(jobs).length : 0
+  return count > 0 ? count : null
+}
+
+/**
+ * 檢查的總量跟上一個發布點比(純函式)。baseRef = 上一個發布點的 tag(讀不到 = null);base / head = { <對象 id>: 數 | null }。
+ * 回 { ok, baseRef, min, items: [{ id, plain, base, now, grew }] };grew = null 表示那一樣量不到。
+ */
+export function checkTotalGrowth({ baseRef, base, head, min = CHECK_TOTAL_GROWTH_MIN }) {
+  if (!baseRef) return { ok: false, reason: '讀不到上一個發布點(沒有 v* tag)—— 不當成沒變多' }
+  return {
+    ok: true, baseRef, min,
+    items: CHECK_TOTAL_SUBJECTS.map(({ id, plain }) => {
+      const before = Number.isInteger(base?.[id]) ? base[id] : null
+      const now = Number.isInteger(head?.[id]) ? head[id] : null
+      return { id, plain, base: before, now, grew: before === null || now === null ? null : now - before >= min }
+    }),
+  }
+}
+
+/** 檢查的總量 → 防線健康的發現(純函式;defenseFindings 接)。 */
+export function checkTotalFindings(total) {
+  const U = (subject) => `${FINDING_KEY_PREFIX}unmeasured/${subject}`
+  if (!total?.ok) return [{ kind: 'unmeasured', key: U('check-total'), detail: `檢查的總量:${total?.reason || '沒有讀回'}` }]
+  const out = []
+  for (const item of total.items) {
+    if (item.grew === null) out.push({ kind: 'unmeasured', key: U(`check-total/${item.id}`), detail: `檢查的總量 ${item.plain}:量不到(${total.baseRef} ${item.base ?? '讀不到'}、現在 ${item.now ?? '讀不到'})` })
+    else if (item.grew) out.push({ kind: 'check-total', key: `${FINDING_KEY_PREFIX}check-total/${item.id}/${item.now}`, detail: `檢查的總量 ${item.plain}:${total.baseRef} ${item.base} → 現在 ${item.now}(多 ${item.now - item.base})—— 交 /knowledge-prune 判新加的有沒有既有的可併或該退場(D1「檢查版」)` })
+  }
+  return out
+}
+
+/** 防線健康那一行(沒讀 = 不印)。 */
+export function formatCheckTotalLines(total) {
+  if (total === undefined) return []
+  if (!total?.ok) return [`   ⚠️ 檢查的總量:量不到(${total?.reason || '沒有讀回'})`]
+  const grew = total.items.some((item) => item.grew)
+  const blind = total.items.some((item) => item.grew === null)
+  const text = total.items.map((item) => `${item.plain} ${item.base ?? '量不到'} → ${item.now ?? '量不到'}${item.grew === null ? '' : `(${item.now - item.base >= 0 ? '+' : ''}${item.now - item.base})`}`).join('、')
+  return [`   ${grew ? '🔴' : blind ? '⚠️' : 'ⓘ'} 檢查的總量(比上一個發布點 ${total.baseRef};多 ${total.min} 個就列,交 /knowledge-prune 判可併或退場;變多或量不到而沒有未結待辦點名 → 合併前停):${text}`]
+}
+
+/**
+ * 讀檢查的總量(注入 git;tags = parseReleaseTagDates 的結果,依版號排序,最後一個 = 上一個發布點)。
+ * loadYaml 延遲載入 js-yaml(沒 npm ci 時只讓這一項量不到,不讓整支載入失敗 —— 同 readWorkflowYaml)。
+ */
+export function readCheckTotal({ git, tags, ciWorkflowFile = 'ci.yml', loadYaml = (text) => createRequire(join(REPO_ROOT, 'package.json'))('js-yaml').load(text) }) {
+  const latest = Array.isArray(tags) && tags.length ? tags[tags.length - 1].version : null
+  const baseRef = latest ? `v${latest}` : null
+  const measure = (rev) => {
+    const tree = git(['ls-tree', '-r', '--name-only', rev, '--', 'scripts'])
+    const shown = git(['show', `${rev}:.github/workflows/${ciWorkflowFile}`])
+    let jobs = null
+    if (shown?.ok) { try { jobs = countCiJobs(loadYaml(String(shown.stdout ?? ''))) } catch { jobs = null } }
+    return { 'scripts-mjs': tree?.ok ? countScriptsMjs(tree.stdout) : null, 'ci-jobs': jobs }
+  }
+  return checkTotalGrowth({ baseRef, base: baseRef ? measure(baseRef) : null, head: measure('HEAD') })
 }
 
 /** governance/backlog/items.json 的 items。讀不到 = null。 */

@@ -18,6 +18,7 @@ import {
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, implementsDueFindings, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth,
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS,
+  CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
 } from './lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from './lib/governance-runtime-evidence.mjs'
 
@@ -92,6 +93,9 @@ const FINDING_CASES = [
   ['檢查重疊候選(BL-420)', { overlap: { state: 'measured', candidates: [{ a: 'Verify static › Focus (static)', b: 'Verify browser (a) › Overlay', together: 2, onlyA: 0, onlyB: 1, blind: 0, mutantSource: { state: 'unmeasured', reason: '沒有匯出 MUTANTS' } }], scheduledUnread: [] } }, 'defense-health/overlap/Verify static › Focus (static)'],
   ['量不到(檢查重疊)', { overlap: { state: 'unmeasured', reason: '沒有任何一步「抓到東西時另一步也有跑完」達 2 次', candidates: [] } }, 'defense-health/unmeasured/overlap'],
   ['量不到(檢查重疊的排程)', { overlap: { state: 'measured', candidates: [], scheduledUnread: ['governance-harnesses.yml'] } }, 'defense-health/unmeasured/overlap/scheduled'],
+  ['檢查的總量變多(BL-440)', { checkTotal: { ok: true, baseRef: 'v0.1.0-beta.161', min: 1, items: [{ id: 'scripts-mjs', plain: 'scripts', base: 834, now: 866, grew: true }, { id: 'ci-jobs', plain: 'ci', base: 45, now: 45, grew: false }] } }, 'defense-health/check-total/scripts-mjs/866'],
+  ['量不到(檢查的總量,沒有 tag)', { checkTotal: { ok: false, reason: '讀不到上一個發布點' } }, 'defense-health/unmeasured/check-total'],
+  ['量不到(檢查的總量,其中一樣)', { checkTotal: { ok: true, baseRef: 'v1', min: 1, items: [{ id: 'scripts-mjs', plain: 's', base: 10, now: 10, grew: false }, { id: 'ci-jobs', plain: 'c', base: null, now: 45, grew: null }] } }, 'defense-health/unmeasured/check-total/ci-jobs'],
 ]
 
 test('合併前停點(defenseMergeStop,BL-313):每一種發現 —— 沒人點名 → 停並指名鍵;未結待辦逐字寫了鍵 → 不停;已完成的不算;待辦讀不到 → 停', () => {
@@ -1017,4 +1021,39 @@ test('BL-421 (7):0.1.0-beta.161 BL-327 那種 —— 一項只記的待辦點名
   assert.equal(stopOf(health, [...items, { ...parked, valueGate: '③' }]).stop, false, '對照組:價值閘 ③ → 放行')
   assert.deepEqual(openItemsNaming([parked], keys[0]), [], 'openItemsNaming 本身就不認只記項')
   assert.deepEqual(openItemsNaming([{ id: 'BL-313', status: 'in-progress', kind: 'user-directed', evidence: [keys[0]] }], keys[0]), ['BL-313'], 'user 類沒有價值閘,照算')
+})
+
+test('BL-440 檢查的總量:數法同 sus-checks 的 measure(兩邊都讀 git 物件)、跟上一個發布點(版號最大的 tag)比;變多 → 發現帶讀數;一樣多 → 沒有;讀不到 → 量不到', () => {
+  assert.equal(CHECK_TOTAL_GROWTH_MIN, 1, '多 1 個就列(knowledge-prune SKILL「When to run」那一句)')
+  assert.equal(countScriptsMjs('scripts/a.mjs\nscripts/lib/b.mjs\nscripts/c.sh\nscripts/d.json\n'), 2, '含子資料夾、只數 .mjs')
+  assert.equal(countScriptsMjs(''), null, '0 支 = 證明不了讀得到,不是 0')
+  assert.equal(countCiJobs({ jobs: { a: {}, b: {} } }), 2)
+  assert.equal(countCiJobs({ name: 'x' }), null, '沒有 jobs = 量不到')
+  const tree = (n) => Array.from({ length: n }, (_, i) => `scripts/s${i}.mjs`).join('\n')
+  const yaml = (n) => `jobs:\n${Array.from({ length: n }, (_, i) => `  j${i}:\n    runs-on: x\n`).join('')}`
+  const gitAt = (counts) => (args) => {
+    if (args[0] === 'ls-tree') return counts[args[3]] ? { ok: true, stdout: tree(counts[args[3]].mjs) } : { ok: false, stdout: '' }
+    if (args[0] === 'show') { const rev = args[1].split(':')[0]; return counts[rev] ? { ok: true, stdout: yaml(counts[rev].jobs) } : { ok: false, stdout: '' } }
+    return { ok: false, stdout: '' }
+  }
+  const tags = [{ version: '0.1.0-beta.160', date: '2026-12-06' }, { version: '0.1.0-beta.161', date: '2026-12-07' }]
+  // 紅面:HEAD 比 v0.1.0-beta.161 多 2 支 .mjs → 指名那一樣、鍵帶現在的數;job 數一樣 → 不列
+  const grew = readCheckTotal({ git: gitAt({ HEAD: { mjs: 12, jobs: 3 }, 'v0.1.0-beta.161': { mjs: 10, jobs: 3 }, 'v0.1.0-beta.160': { mjs: 1, jobs: 1 } }), tags })
+  assert.equal(grew.baseRef, 'v0.1.0-beta.161', '上一個發布點 = 版號最大的 tag')
+  assert.deepEqual(defenseFindings({ checkTotal: grew }, items).filter((f) => f.key.includes('check-total')).map((f) => f.key), ['defense-health/check-total/scripts-mjs/12'])
+  assert.match(formatCheckTotalLines(grew).join('\n'), /🔴 檢查的總量\(比上一個發布點 v0\.1\.0-beta\.161.*10 → 12\(\+2\).*3 → 3\(\+0\)/)
+  // 綠面(對照組):一樣多、變少 → 沒有發現
+  const same = readCheckTotal({ git: gitAt({ HEAD: { mjs: 10, jobs: 2 }, 'v0.1.0-beta.161': { mjs: 10, jobs: 3 } }), tags })
+  assert.deepEqual(defenseFindings({ checkTotal: same }, items).filter((f) => f.key.includes('check-total')), [], '沒變多 → 不列')
+  assert.match(formatCheckTotalLines(same)[0], /^   ⓘ 檢查的總量/)
+  // 量不到:沒有 tag、tag 那一份讀不到 → 量不到(要點名),不當成沒變多
+  assert.deepEqual(defenseFindings({ checkTotal: readCheckTotal({ git: gitAt({ HEAD: { mjs: 10, jobs: 3 } }), tags: [] }) }, items).map((f) => f.key).filter((key) => key.includes('check-total')), ['defense-health/unmeasured/check-total'])
+  assert.deepEqual(defenseFindings({ checkTotal: readCheckTotal({ git: gitAt({ HEAD: { mjs: 10, jobs: 3 } }), tags }) }, items).map((f) => f.key).filter((key) => key.includes('check-total')).sort(), ['defense-health/unmeasured/check-total/ci-jobs', 'defense-health/unmeasured/check-total/scripts-mjs'])
+  assert.equal(checkTotalGrowth({ baseRef: null }).ok, false)
+  assert.deepEqual(formatCheckTotalLines(undefined), [], '沒讀 = 不印')
+  // 接線:readDefenseHealth 讀 for-each-ref 的 tag、把總量接進 findings 與防線健康那一行
+  const git = (args) => (args[0] === 'for-each-ref' ? { ok: true, stdout: 'v0.1.0-beta.161\t2026-12-07\n' } : gitAt({ HEAD: { mjs: 11, jobs: 3 }, 'v0.1.0-beta.161': { mjs: 10, jobs: 3 } })(args))
+  const health = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: (paths) => paths.map(() => ({ ok: false, code: 0, text: '' })), git })
+  assert.ok(health.findings.some((f) => f.key === 'defense-health/check-total/scripts-mjs/11'), 'findings 有總量那一項')
+  assert.match(formatDefenseHealthLines(health).join('\n'), /檢查的總量\(比上一個發布點 v0\.1\.0-beta\.161/)
 })

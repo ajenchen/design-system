@@ -4,7 +4,7 @@
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:05159a469b0e
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:05159a469b0e
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」 sha:360fef18adf1
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:側欄收合 「**規則**:在畫面上開始、也在畫面上結束的尺寸變化,一律吃上一段那一顆兩頭緩曲線 `--motion-easing-standard`(開始慢、中間快、結束慢),時長照各自原本的值不變;只宣告在 `motion-safe:` 底下」 sha:b9176e9e2e66
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:側欄收合 「**規則**:在畫面上開始、也在畫面上結束的尺寸變化,一律吃上一段那一顆兩頭緩曲線 `--motion-easing-standard`(開始慢、中間快、結束慢),時長照各自原本的值不變;只宣告在 `motion-safe:` 底下」 sha:77e64086154f
  * @implements-reviewed 2026-12-09: motion.spec.md「展開箭頭跟它打開的東西同步」這版加了「Select / Combobox 的箭頭有一種情形不轉」(打開時換成搜尋圖示,不是方向切換)的例外(dptype,user 2026-12-09 選 §11-5 甲);旋轉的那幾處箭頭仍消費 overlayIndicatorMotion、登記身分沒變(本檔 M6e 實跑 exit 0),判定不用改
  * @implements-reviewed 2026-12-11: motion.spec.md「開合動畫」只在「同一條的鍵盤面」那句的消費者清單補「與 DropdownMenuContent / ContextMenuContent」(BL-415:關閉那一刻還焦點,接同一支 useExitStartFocusReturn);動畫宣告在 motion-safe: 底下、關閉後的樣子由 CSS 保持這兩條沒改,DropdownMenu 仍是本檔成員,判定不用改(本檔在 20152de1 建置實跑 exit 0)
  * @gate-contract
@@ -28,15 +28,19 @@
  *             照樣綠(獨立驗證 OV-05,M37:用「這個檔有箭頭」代替「登記的那一行是箭頭」))—— 用了另一組、沒登記(新箭頭或宣告改名)、
  *             登記的宣告裡沒有箭頭(登記過期)、用行號登記,都紅
  *         (M7)在畫面上變化(開始與結束都在畫面上的尺寸變化)一律兩頭緩曲線 --motion-easing-standard、只在 motion-safe: 底下過渡(motion.spec.md「在畫面上變化」,
- *             BL-071 / BL-083):原地展開 SSOT 的內容與箭頭曲線;DS 原始碼(story 除外)每處寬 / 高 / 內距過渡同一行吃這顆曲線、過渡寫在 motion-safe: 底下;
- *             不在範圍的一處(AgentPanel 入口鈕形態切換)登記在 EXEMPT 附理由,登記了卻找不到 = 過期,紅
+ *             BL-071 / BL-083):原地展開 SSOT 的內容與箭頭曲線;DS 原始碼(story 除外)每一種會過渡寬 / 高 / 內距的寫法(`transition-[…]`、
+ *             `[transition:…]`、`transition-all`、`[transition-property:…]`、inline style、DS CSS;BL-164 前只認前兩種)同一行吃這顆曲線、
+ *             過渡寫在 motion-safe: 底下;規格「不在此段」的三處(AgentPanel 入口鈕、進度條填色、開關的圓)登記在 EXEMPT 附理由與逐字依據句,
+ *             一筆只涵蓋一處、登記了卻找不到 = 過期、依據句不在規格裡了,都紅
  *   紅: --selftest 對 M1–M6 各注入一個舊形狀(TreeView 修前那串 `data-[state=closed]:animate-collapsible-up … motion-reduce:animate-none`、
  *       少了 holdClosedEndState 的 SSOT 常數、舊 base.css 的 `@utility animate-collapsible-up { … 150ms … }`、不綁時長的 SSOT 常數、
  *       規格寫錯的毫秒數、Tooltip 修前的 `data-[state=open]:fade-in-0`、1ef86547 的三種箭頭寫法(TreeView `transition-transform duration-150`、
  *       Select 裸 `transition-transform`、Accordion 父層 `[&[data-state=open]>svg]:rotate-180`)、時長 150ms 的箭頭常數、
  *       側欄群組形狀的箭頭登記在原地展開那一列卻吃 `overlayIndicatorMotion(true)`、未登記的新箭頭、登記了卻沒有箭頭的宣告、用行號登記的一筆、
  *       宣告改名後還用舊名登記;M7:BL-083 修前的側欄寬度 `transition-[width] duration-200 ease-linear motion-reduce:duration-0` 與輪播指示點
- *       `transition-[width] motion-reduce:duration-0`,原地展開 ease-out 的箭頭常數),每條各自必須紅在注入的那一筆;
+ *       `transition-[width] motion-reduce:duration-0`,原地展開 ease-out 的箭頭常數;BL-164 加:進度條形狀的 `transition-all`、
+ *       `[transition:all_…]`、`[transition-property:max-height] … ease-out`、inline style transition、CSS transition、同檔第二處吃同一筆例外、
+ *       依據句不在規格裡的例外),每條各自必須紅在注入的那一筆;
  *       少一條沒紅 → exit 1。`--root=<修前的樹>` 直接跑:M1 / M2 / M3 / M4 紅(待辦總帳 T6–T8);`--root=<1ef86547>`:M1c / M6a / M6b / M6c / M6d / M6e 紅
  *   綠: 沒弄壞時必須綠;每一條都要先證明有東西可驗(掃到的檔案數、SSOT 常數數、外掛動畫名數、規格裡的 token 引用數、旋轉箭頭數都 > 0),
  *       掃到 0 = 儀器失效(exit 2),不是通過
@@ -86,6 +90,8 @@ const specFiles = walk(DS, /\.spec\.md$/).map((p) => ({ path: rel(p), text: read
 const twAnimate = TW_ANIMATE ? readFileSync(TW_ANIMATE, 'utf8') : ''
 // M6e 的登記簿:motion.spec.md「展開箭頭跟它打開的東西同步」的消費者表
 const MOTION_SPEC = 'packages/design-system/src/tokens/motion/motion.spec.md'
+// M7 的例外登記(selftest 在這裡追加注入的登記;判定照常讀 EXEMPT,不分支)
+const SELFTEST_EXEMPT = []
 
 if (SELFTEST) {
   // M1:TreeView 修前那一串(權重 (0,2,0) 的開合動畫 + 輸給它的 (0,1,0) 守衛,寫在元件裡)
@@ -119,6 +125,20 @@ if (SELFTEST) {
   //     indicator-150.ts(`[--tw-ease:ease-out]`)一併當注入
   codeFiles.push({ path: '__selftest__/sidebar-width-before.tsx', text: 'const s = cn("group peer", panel?.resizing ? "transition-none" : "transition-[width] duration-200 ease-linear motion-reduce:duration-0")' })
   codeFiles.push({ path: '__selftest__/carousel-dot-before.tsx', text: "const d = cn('h-1.5 rounded-full transition-[width] motion-reduce:duration-0', active ? 'w-4' : 'w-1.5')" })
+  // M7 的其他寫法(BL-164,0.1.0-beta.162 前 M7 只認 `transition-[…]` 與 `[transition:…]`):進度條那種 `transition-all`、
+  // arbitrary 的 `[transition:all_…]` 與 `[transition-property:…]`、inline style 物件的 transition、DS CSS 檔的 transition 宣告
+  codeFiles.push({ path: '__selftest__/progress-fill-before.tsx', text: "const p = <Indicator className={cn('h-full rounded-full transition-all duration-300 motion-reduce:duration-0', fill)} style={{ width: `${v}%` }} />" })
+  codeFiles.push({ path: '__selftest__/arbitrary-all-before.tsx', text: "const q = cn('motion-safe:[transition:all_200ms_ease-in-out]', open ? 'h-40' : 'h-0')" })
+  codeFiles.push({ path: '__selftest__/arbitrary-property-before.tsx', text: "const r = cn('motion-safe:[transition-property:max-height] duration-200 ease-out', open ? 'max-h-96' : 'max-h-0')" })
+  codeFiles.push({ path: '__selftest__/inline-style-before.tsx', text: "const u = <div style={{ transition: 'height 200ms ease', height: open ? h : 0 }} />" })
+  cssFiles.push({ path: '__selftest__/styles/panel-before.css', text: '.panel {\n  transition: max-height 200ms ease;\n}' })
+  // 例外登記本身:一筆只涵蓋一處(同檔第二處不吃同一筆登記)、依據句不在規格裡 = 例外要重判
+  codeFiles.push({ path: '__selftest__/exempt-twice.tsx', text: "const w1 = cn('transition-all duration-300')\nconst w2 = cn('transition-all duration-300')" })
+  codeFiles.push({ path: '__selftest__/exempt-no-basis.tsx', text: "const w3 = cn('transition-all duration-300')" })
+  SELFTEST_EXEMPT.push(
+    { file: '__selftest__/exempt-twice.tsx', base: 'transition-all', why: 'selftest:一筆登記只涵蓋一處', basis: { file: MOTION_SPEC, quote: '進度條填色寬度(`ProgressBar` 的 `transition-all duration-300`)這一題沒有判,維持現狀' } },
+    { file: '__selftest__/exempt-no-basis.tsx', base: 'transition-all', why: 'selftest:依據句不在規格裡', basis: { file: MOTION_SPEC, quote: '這一句不在 motion.spec.md 裡(selftest 注入)' } },
+  )
   const spec = specFiles.find((f) => f.path === MOTION_SPEC)
   if (spec) {
     spec.text = spec.text
@@ -425,9 +445,14 @@ const tokenValues = new Map([...motionCss.matchAll(/(--motion-[\w-]+)\s*:\s*([^;
 // ── M7:在畫面上變化(開始與結束都在畫面上的尺寸變化)一律兩頭緩曲線、只在 motion-safe: 底下過渡 ─────────────
 // motion.spec.md「在畫面上變化」(BL-071 對話框換寬;2026-12-01 BL-083 擴到側欄收合、原地展開、輪播指示點)。
 // (a)原地展開的內容與箭頭:SSOT 常數 disclosureMotion / disclosureIndicatorMotion 的 --tw-ease = var(--motion-easing-standard);
-// (b)DS 原始碼(story 除外)裡寬 / 高 / 內距的過渡(`transition-[width]` 這類、`[transition:max-width_…]`):同一行吃
-//    var(--motion-easing-standard),而且過渡本身寫在 motion-safe: 底下(減少動態時直接換,motion.spec.md「何時播」)。
-// 量的是「寫在畫面上變化的那一行用的曲線」本身;不在範圍的唯一一處登記在 EXEMPT(附理由,登記了卻找不到 = 登記過期,紅)。
+// (b)DS 原始碼(story 除外)裡每一種會過渡寬 / 高 / 內距的寫法:同一行(CSS 為同一個規則區塊)吃 var(--motion-easing-standard),
+//    而且過渡本身寫在 motion-safe: 底下(減少動態時直接換,motion.spec.md「何時播」)。寫法(BL-164 前只認前兩種,進度條的
+//    `transition-all` 因此沒被掃到):Tailwind `transition-[…]`、arbitrary `[transition:…]`、`transition-all`(all 涵蓋寬高)、
+//    arbitrary `[transition-property:…]`、inline style 物件的 `transition` / `transitionProperty`(寫不進 motion-safe:,一律紅)、
+//    DS CSS 檔的 `transition` / `transition-property` 宣告(motion-safe = 包在 @media (prefers-reduced-motion: no-preference))。
+//    不帶後綴的 `transition` 不算:Tailwind v4 它的屬性清單(color … pointer-events)不含寬高內距(node_modules/tailwindcss/dist/lib.js)。
+// 量的是「寫在畫面上變化的那一行用的曲線」本身;不在範圍的登記在 EXEMPT(附理由與 motion.spec.md「不在此段」的依據句):
+// 一筆只涵蓋一處(同檔第二處不吃同一筆)、登記了卻找不到 = 登記過期、依據句不在規格裡了 = 例外要重判,三者都紅。
 {
   const STANDARD = 'var(--motion-easing-standard)'
   const m7 = []
@@ -438,39 +463,99 @@ const tokenValues = new Map([...motionCss.matchAll(/(--motion-[\w-]+)\s*:\s*([^;
     const ease = v.match(/(?:^|\s)\[--tw-ease:([^\]\s]+)\]/)?.[1] ?? null
     if (ease !== STANDARD) m7.push(`${defPath(n)} ${n} 的曲線是 ${ease ?? '外掛預設 ease-out'},不是 ${STANDARD}(原地展開屬「在畫面上變化」)`)
   }
-  const SIZE_PROPS = new Set(['width', 'height', 'padding', 'max-width', 'min-width', 'max-height', 'min-height', 'inline-size', 'block-size'])
+  const SIZE_PROPS = new Set(['all', 'width', 'height', 'padding', 'max-width', 'min-width', 'max-height', 'min-height', 'inline-size', 'block-size'])
+  const isSized = (props) => props.some((p) => SIZE_PROPS.has(p.trim()))
+  // 依據句一律引 motion.spec.md「在畫面上變化:側欄收合、原地展開、輪播指示點」段的「不在此段」那一句裡的字(逐字)
   const EXEMPT = [
     { file: 'packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx', base: 'transition-[width,height,transform]',
-      why: 'AgentPanel 入口鈕形態切換(家 ↔ 貼邊)150ms + 進場曲線,agent-panel-fab.spec.md「動作」2026-09-03 對照四家後另定,不在 BL-083 範圍' },
+      why: 'AgentPanel 入口鈕形態切換(家 ↔ 貼邊)150ms + 進場曲線,agent-panel-fab.spec.md「動作」2026-09-03 對照四家後另定,不在 BL-083 範圍',
+      basis: { file: MOTION_SPEC, quote: 'AgentPanel 入口鈕形態切換(`../../components/AgentPanel/agent-panel-fab.spec.md`「動作」2026-09-03 另定 150ms + 進場曲線)' } },
+    { file: 'packages/design-system/src/components/ProgressBar/progress-bar.tsx', base: 'transition-all',
+      why: '進度條填色寬度不在 2026-12-01 Q1 選項甲的清單裡,沒有判、維持現狀(BL-164 協調者 2026-12-11 判乙:畫面不變、只補閘的盲點)',
+      basis: { file: MOTION_SPEC, quote: '進度條填色寬度(`ProgressBar` 的 `transition-all duration-300`)這一題沒有判,維持現狀' } },
+    { file: 'packages/design-system/src/components/Switch/switch.tsx', base: 'transition-all',
+      why: '開關的圓寬高是尺寸檔位的固定值(style 的 spec.thumb),切換時只有 translate 位移;transition-all 帶到寬高只是寫法寬,不是尺寸變化',
+      basis: { file: MOTION_SPEC, quote: '開關的圓(`Switch` 圓的 `transition-all duration-150`)寬高是尺寸檔位的固定值,切換時只有位移,不是尺寸變化' } },
+    ...SELFTEST_EXEMPT,
   ]
-  const exemptHit = new Set()
+  const exemptHits = new Map()
   let sized = 0
+  // 一處會過渡寬 / 高 / 內距的宣告:例外 → 計數;否則判曲線與 motion-safe
+  const judge = ({ file, where, base, label, easeProblem, safeProblem }) => {
+    sized++
+    const ex = EXEMPT.find((x) => x.file === file && x.base === base)
+    if (ex) {
+      const n = (exemptHits.get(ex) ?? 0) + 1
+      exemptHits.set(ex, n)
+      if (n > 1) m7.push(`${where} ${label}:例外登記只涵蓋 ${ex.file} 的一處 ${ex.base},這是同檔第 ${n} 處(新的一處要自己符合規則,或另寫一筆登記附理由)`)
+      return
+    }
+    if (easeProblem) m7.push(`${where} ${label}:${easeProblem},應吃 ${STANDARD}`)
+    if (safeProblem) m7.push(`${where} ${label}:${safeProblem}`)
+  }
   for (const f of codeFiles) {
     if (!(f.path.startsWith('packages/design-system/src/') || f.path.startsWith('__selftest__/')) || /\.stories\.[jt]sx?$/.test(f.path)) continue
     stripComments(f.text).split('\n').forEach((line, i) => {
+      const where = `${f.path}:${i + 1}`
+      const literalEase = line.match(/(?:^|[\s'"`:])(ease-(?:linear|in|out|in-out))(?=[\s'"`]|$)/)?.[1]
+      const lineEaseOk = line.includes(`ease-[${STANDARD}]`) || line.includes(`[--tw-ease:${STANDARD}]`)
       for (const tok of line.split(/[\s'"`]+/).filter(Boolean)) {
-        const { variants, utility: base } = splitVariants(tok)
+        const { variants, utility } = splitVariants(tok)
+        const base = utility.replace(/^!|!$/g, '')
         let props = null
         let inlineEase = null
         const util = base.match(/^transition-\[([^\]]+)\]$/)
         const arb = base.match(/^\[transition:([^\]]+)\]$/)
-        if (util) props = util[1].split(',')
+        const arbProp = base.match(/^\[transition-property:([^\]]+)\]$/)
+        if (base === 'transition-all') props = ['all']
+        else if (util) props = util[1].split(',')
         else if (arb) { props = arb[1].split(',').map((p) => p.split('_')[0]); inlineEase = arb[1] }
-        if (!props || !props.some((p) => SIZE_PROPS.has(p))) continue
-        sized++
-        const where = `${f.path}:${i + 1}`
-        const ex = EXEMPT.find((x) => x.file === f.path && x.base === base)
-        if (ex) { exemptHit.add(ex); continue }
-        const easeOk = inlineEase ? inlineEase.includes(STANDARD) : (line.includes(`ease-[${STANDARD}]`) || line.includes(`[--tw-ease:${STANDARD}]`))
-        const literalEase = line.match(/(?:^|[\s'"`:])(ease-(?:linear|in|out|in-out))(?=[\s'"`]|$)/)?.[1]
-        if (!easeOk || literalEase) m7.push(`${where} ${tok}:曲線${literalEase ? ` ${literalEase}` : '沒有寫(吃 Tailwind 預設)'},應吃 ${STANDARD}`)
-        if (!variants.includes('motion-safe')) m7.push(`${where} ${tok}:過渡沒有寫在 motion-safe: 底下(減少動態時要直接換,不靠 motion-reduce:duration-0)`)
+        else if (arbProp) props = arbProp[1].split(',')
+        if (!props || !isSized(props)) continue
+        const easeProblem = inlineEase
+          ? (inlineEase.includes(STANDARD) ? null : `曲線不是這顆(寫的是 ${inlineEase})`)
+          : (!lineEaseOk || literalEase ? `曲線${literalEase ? ` ${literalEase}` : '沒有寫(吃 Tailwind 預設)'}` : null)
+        judge({ file: f.path, where, base, label: tok, easeProblem,
+          safeProblem: variants.includes('motion-safe') ? null : '過渡沒有寫在 motion-safe: 底下(減少動態時要直接換,不靠 motion-reduce:duration-0)' })
+      }
+      // inline style 物件:`transition: 'height 200ms ease'` / `transitionProperty: 'width'`
+      for (const m of line.matchAll(/(?<![\w-])(transition(?:Property)?)\s*:\s*(['"`])([^'"`]*)\2/g)) {
+        const props = m[3].split(',').map((p) => p.trim().split(/\s+/)[0])
+        if (!isSized(props)) continue
+        judge({ file: f.path, where, base: `style ${m[1]}`, label: `style ${m[1]}: '${m[3]}'`,
+          easeProblem: m[3].includes(STANDARD) ? null : '曲線不是這顆',
+          safeProblem: 'inline style 的過渡寫不進 motion-safe:(減少動態時要直接換),改寫成 class' })
       }
     })
   }
-  for (const x of EXEMPT) if (!exemptHit.has(x)) m7.push(`${x.file} 例外登記過期:找不到 ${x.base}(理由:${x.why})`)
+  // DS 的 CSS 檔:`transition` / `transition-property` 宣告;曲線看同一個規則區塊,motion-safe 看外層有沒有 no-preference 的媒體查詢
+  for (const f of cssFiles) {
+    const text = f.text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    for (const m of text.matchAll(/(?<![\w-])(transition(?:-property)?)\s*:\s*([^;{}]+)/g)) {
+      const props = m[2].split(',').map((p) => p.trim().split(/\s+/)[0])
+      if (!isSized(props)) continue
+      const headers = []
+      let head = 0
+      for (let k = 0; k < m.index; k++) {
+        if (text[k] === '{') { headers.push(text.slice(head, k).trim()); head = k + 1 }
+        else if (text[k] === '}') { headers.pop(); head = k + 1 }
+        else if (text[k] === ';') head = k + 1
+      }
+      const open = text.lastIndexOf('{', m.index)
+      const close = text.indexOf('}', m.index)
+      const block = text.slice(open + 1, close === -1 ? text.length : close)
+      judge({ file: f.path, where: `${f.path}:${text.slice(0, m.index).split('\n').length}`, base: `css ${m[1]}`, label: `${m[1]}: ${m[2].trim()}`,
+        easeProblem: block.includes(STANDARD) ? null : '曲線不是這顆',
+        safeProblem: headers.some((h) => /prefers-reduced-motion\s*:\s*no-preference/.test(h)) ? null : '過渡沒有包在 @media (prefers-reduced-motion: no-preference) 底下' })
+    }
+  }
+  for (const x of EXEMPT) {
+    if (!exemptHits.has(x)) m7.push(`${x.file} 例外登記過期:找不到 ${x.base}(理由:${x.why})`)
+    const basis = specFiles.find((s) => s.path === x.basis.file)
+    if (!basis || !basis.text.includes(x.basis.quote)) m7.push(`${x.file} 例外的依據不在 ${x.basis.file} 了(找不到「${x.basis.quote}」)—— 規格改了,這筆例外要重判`)
+  }
   if (sized === 0) instrument.push('M7 掃不到任何寬 / 高 / 內距的過渡 —— 什麼都沒驗到')
-  ck('M7', m7.length === 0, `在畫面上變化一律 ${STANDARD}、只在 motion-safe: 底下過渡(原地展開 SSOT 2 個常數 + 元件裡 ${sized} 處寬 / 高 / 內距過渡,例外 ${EXEMPT.length} 處附理由)`, m7)
+  ck('M7', m7.length === 0, `在畫面上變化一律 ${STANDARD}、只在 motion-safe: 底下過渡(原地展開 SSOT 2 個常數 + 元件裡 ${sized} 處寬 / 高 / 內距過渡,含 transition-all、inline style、CSS;例外 ${EXEMPT.length} 處附理由與規格依據句)`, m7)
 }
 
 // ── 判定 ─────────────────────────────────────────────────────────────────────
@@ -486,7 +571,7 @@ if (instrument.length) {
 if (SELFTEST) {
   // 每一條都要紅在**注入的那一筆**上(__selftest__/…),不是紅在 repo 本來就有的問題上 —— 後者證明不了量具抓得到這個形狀
   // 同一條注入了好幾種舊形狀的,每一種都要點名到(只紅其中一種 = 另一種量具沒在量)
-  const REQUIRED = { M6a: ['tree-chevron-before', 'select-chevron-before', 'accordion-trigger-before'], M6b: ['tree-chevron-before', 'select-chevron-before'], M6c: ['accordion-trigger-before', 'sidebar-chevron-ancestor'], M6e: ['sidebar-chevron-wrong-set.tsx:1 用錯箭頭常數', 'unregistered-chevron.tsx:1 未登記', 'removed-chevron.tsx#removed 登記過期', 'line-registered.tsx:1 用行號登記', 'renamed-chevron.tsx#oldRow 登記過期', 'renamed-chevron.tsx:1 未登記'], M7: ['sidebar-width-before.tsx:1 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:過渡沒有寫在 motion-safe:', 'carousel-dot-before.tsx:1 transition-[width]:曲線沒有寫', 'tokens/motion/indicator-150.ts disclosureIndicatorMotion 的曲線是 ease-out'] }
+  const REQUIRED = { M6a: ['tree-chevron-before', 'select-chevron-before', 'accordion-trigger-before'], M6b: ['tree-chevron-before', 'select-chevron-before'], M6c: ['accordion-trigger-before', 'sidebar-chevron-ancestor'], M6e: ['sidebar-chevron-wrong-set.tsx:1 用錯箭頭常數', 'unregistered-chevron.tsx:1 未登記', 'removed-chevron.tsx#removed 登記過期', 'line-registered.tsx:1 用行號登記', 'renamed-chevron.tsx#oldRow 登記過期', 'renamed-chevron.tsx:1 未登記'], M7: ['sidebar-width-before.tsx:1 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:過渡沒有寫在 motion-safe:', 'carousel-dot-before.tsx:1 transition-[width]:曲線沒有寫', 'tokens/motion/indicator-150.ts disclosureIndicatorMotion 的曲線是 ease-out', 'progress-fill-before.tsx:1 transition-all:曲線沒有寫', 'progress-fill-before.tsx:1 transition-all:過渡沒有寫在 motion-safe:', 'arbitrary-all-before.tsx:1 motion-safe:[transition:all_200ms_ease-in-out]:曲線不是這顆', 'arbitrary-property-before.tsx:1 motion-safe:[transition-property:max-height]:曲線 ease-out', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':曲線不是這顆', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':inline style 的過渡寫不進 motion-safe:', 'styles/panel-before.css:2 transition: max-height 200ms ease:曲線不是這顆', 'styles/panel-before.css:2 transition: max-height 200ms ease:過渡沒有包在 @media', 'exempt-twice.tsx:2 transition-all:例外登記只涵蓋', 'exempt-no-basis.tsx 例外的依據不在'] }
   const missed = ['M1a', 'M1b', 'M1c', 'M2', 'M3', 'M4', 'M5', 'M6a', 'M6b', 'M6c', 'M6d', 'M6e', 'M7'].filter((id) => {
     const r = results.find((x) => x.id === id)
     return !r || r.ok || !r.detail.some((d) => d.includes('__selftest__/')) || (REQUIRED[id] ?? []).some((k) => !r.detail.some((d) => d.includes(`__selftest__/${k}`)))
