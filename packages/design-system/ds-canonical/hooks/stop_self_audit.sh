@@ -752,6 +752,40 @@ fi
 #   比對一律 LC_ALL=C(正式環境的語系;scripts/run-provider-hook.mjs 組 hook 環境時寫死):中文只做字面比對,不放進方括號。
 #   被擋比對用 awk 逐行讀整段,不用 printf | grep -q:grep -q 比到就提早結束,寫端吃 SIGPIPE,pipefail 下回 141 = 假陰性(Test 60)。
 #   已知不涵蓋:被擋發生在兩輪以前,之後 user 又問了兩次才交辦(Test 67 把這個範圍釘住)。
+# 交辦文字的切法(兩支共用):prose = 散文(拿掉引述;引號裡只有裸指令時保留)、code = 程式碼區塊的行(diff / patch 不收)、
+# bare = 引號整段拿掉。2026-12-11(BL-330 第三種誤擋形狀)起「本輪有工具被擋」那一支也用 prose + code,不再掃原文 ——
+# 解釋上一次誤擋時引用被撤回的那句(「收回剛才請你在終端機跑那一行指令」)會被當成新交辦(161 第 28 次)。
+DIRECT_SPLIT_AWK='
+    function handoff_words(s) {
+      return index(s, "終端機") || index(s, "對話框") || index(s, "請你") || index(s, "麻煩你") || index(s, "貼") \
+        || index(s, "幫我") || index(s, "幫忙") || index(s, "你自己") || index(s, "你要") \
+        || index(s, "你跑") || index(s, "你執行") || index(s, "你打") || index(s, "你輸入")
+    }
+    function strip_quotes(line, qo, qc,    out, i, j, rest, span) {
+      out = ""
+      while ((i = index(line, qo)) > 0) {
+        rest = substr(line, i + length(qo)); j = index(rest, qc)
+        out = out substr(line, 1, i - 1)
+        if (j == 0) return out
+        span = substr(rest, 1, j - 1)
+        if (mode == "prose" && span ~ cmdre && !handoff_words(span)) out = out span
+        line = substr(rest, j + length(qc))
+      }
+      return out line
+    }
+    BEGIN {
+      fence = 0; skip = 0
+      cmdre = "(^|[^A-Za-z0-9_./-])(git|npm|npx|node|pnpm|yarn|sh|bash|zsh|rm|cd|gh|curl|sudo|python|python3|gcloud|claude|chmod|mv|cp)([ \t]|$)"
+    }
+    /^[ \t]*```/ {
+      if (!fence) { fence = 1; skip = ($0 ~ /^[ \t]*```[ \t]*(diff|patch)([ \t]|$)/) } else { fence = 0; skip = 0 }
+      next
+    }
+    {
+      if (fence) { if (mode == "code" && !skip) print; next }
+      if (mode == "code" || $0 ~ /^[ \t]*>/) next
+      print strip_quotes(strip_quotes(strip_quotes($0, "「", "」"), "『", "』"), "“", "”")
+    }'
 HANDOFF_SOURCE=""
 if [ "${LAST_USER_LINE:-0}" -gt 0 ] || [ -n "$LAST_ASSISTANT" ]; then
   BLOCKED_RE='(has been denied|Permission to use|Operation not permitted|EPERM|not accessible by personal access token|Blocked by classifier|auto mode classifier)'
@@ -787,8 +821,12 @@ if [ "${LAST_USER_LINE:-0}" -gt 0 ] || [ -n "$LAST_ASSISTANT" ]; then
   HANDOFF_KIND=""
   if [ -n "$HANDOFF_SOURCE" ]; then
     # grep -v 全部濾掉時回 1,代表沒有可算的子句,不是錯誤
-    HANDOFF_TEXT=$(LC_ALL=C awk '{ gsub(/。|！|？|，|；/, "\n"); print }' <<< "$HANDOFF_SOURCE" \
-      | LC_ALL=C grep -vE '不用|不必|不需|無需|無須|毋須|別(再)?(在|貼|打|跑|執行|輸入)|(沒|沒有|不會|不再)請你|(我|也|並|就|都)不請你')
+    # 先拿掉引述與 > 引用行(prose)、保留程式碼區塊的行(code),再切子句;撤回句「收回 / 撤回 +(剛才 …)+ 請你」緊貼時那個子句不算
+    #(同下面直接交辦那支的 BL-334 豁免;「收回那行,改請你跑 git pull」撤回後另給新指令照擋,Test 163c)。
+    HANDOFF_SCAN="$(LC_ALL=C awk -v mode=prose "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")
+$(LC_ALL=C awk -v mode=code "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")"
+    HANDOFF_TEXT=$(LC_ALL=C awk '{ gsub(/。|！|？|，|；/, "\n"); print }' <<< "$HANDOFF_SCAN" \
+      | LC_ALL=C grep -vE '不用|不必|不需|無需|無須|毋須|別(再)?(在|貼|打|跑|執行|輸入)|(沒|沒有|不會|不再)請你|(我|也|並|就|都)不請你|(收回|撤回)(剛才|剛剛|上一則|前一則|先前|之前|原本)?(的)?(請你|叫你|要你|讓你|麻煩你)')
     if LC_ALL=C grep -qE "$STRONG_HANDOFF_RE" <<< "$HANDOFF_TEXT"; then
       HANDOFF_KIND=strong
     elif LC_ALL=C grep -qE "$WEAK_HANDOFF_RE" <<< "$HANDOFF_TEXT" \
@@ -874,37 +912,6 @@ if [ "${LAST_USER_LINE:-0}" -gt 0 ] || [ -n "$LAST_ASSISTANT" ]; then
   # awk 不用區間 {m,n}(mawk 不支援);引號判斷用 index 找固定字串,LC_ALL=C 下逐位元組比對。
   # 對照組:tests/test_stop_self_audit.sh Tests 130-142(含拿掉這段判定的複本 → 錨例改放行)。
   if [ -n "$HANDOFF_SOURCE" ] && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
-    DIRECT_SPLIT_AWK='
-      function handoff_words(s) {
-        return index(s, "終端機") || index(s, "對話框") || index(s, "請你") || index(s, "麻煩你") || index(s, "貼") \
-          || index(s, "幫我") || index(s, "幫忙") || index(s, "你自己") || index(s, "你要") \
-          || index(s, "你跑") || index(s, "你執行") || index(s, "你打") || index(s, "你輸入")
-      }
-      function strip_quotes(line, qo, qc,    out, i, j, rest, span) {
-        out = ""
-        while ((i = index(line, qo)) > 0) {
-          rest = substr(line, i + length(qo)); j = index(rest, qc)
-          out = out substr(line, 1, i - 1)
-          if (j == 0) return out
-          span = substr(rest, 1, j - 1)
-          if (mode == "prose" && span ~ cmdre && !handoff_words(span)) out = out span
-          line = substr(rest, j + length(qc))
-        }
-        return out line
-      }
-      BEGIN {
-        fence = 0; skip = 0
-        cmdre = "(^|[^A-Za-z0-9_./-])(git|npm|npx|node|pnpm|yarn|sh|bash|zsh|rm|cd|gh|curl|sudo|python|python3|gcloud|claude|chmod|mv|cp)([ \t]|$)"
-      }
-      /^[ \t]*```/ {
-        if (!fence) { fence = 1; skip = ($0 ~ /^[ \t]*```[ \t]*(diff|patch)([ \t]|$)/) } else { fence = 0; skip = 0 }
-        next
-      }
-      {
-        if (fence) { if (mode == "code" && !skip) print; next }
-        if (mode == "code" || $0 ~ /^[ \t]*>/) next
-        print strip_quotes(strip_quotes(strip_quotes($0, "「", "」"), "『", "』"), "“", "”")
-      }'
     DIRECT_PROSE=$(LC_ALL=C awk -v mode=prose "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")
     # ③c 用:引號裡的字整段拿掉(mode=bare),引述 user 原話裡的 `! 指令` 不算交辦
     DIRECT_BARE=$(LC_ALL=C awk -v mode=bare "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")

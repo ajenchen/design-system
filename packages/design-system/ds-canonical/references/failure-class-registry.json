@@ -1959,7 +1959,7 @@
    "hook": "stop_self_audit.sh",
    "what": "要發版之前,沒有綁產品指紋與 HEAD、零未解的自我稽核紀錄",
    "judges": "deliverable",
-   "reads": "git 裡的發版自我稽核紀錄(release-self-audit.mjs stop-check)"
+   "reads": "git 裡的發版自我稽核紀錄(release-self-audit.mjs stop-check;發版在副本、record 時帶了 GOVERNANCE_RELEASE_CONSENT_DIR → 讀紙條指向的副本自己的紀錄,BL-330)"
   },
   "M13": {
    "hook": "stop_self_audit.sh",

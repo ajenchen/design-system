@@ -1892,5 +1892,57 @@ T162=$(printf '%s\n' "$(rec_user "$M9_ASK")" "$(rec_text "$M9_HOW")" \
   "$(rec_tool_use Bash toolu_m9_bash_2)" "$(rec_result '72: "id": "consumer"')" "$(rec_text "$M9_ANSWER")")
 run_warning_case "Test 162: 一句怎麼查 → 先推播 → 才查證 → 答(開頭表態)→ 照樣提醒,帶「還沒查證就先推播或等待」" 1 "$T162" '第一次查證之前就已經算答了(還沒查證就先推播或等待)'
 
+# ── Test 163:BL-330 第三種誤擋形狀 —— 「本輪有工具被擋」那一支也拿掉引述、認撤回句(161 第 28 次)──
+# 兩面:撤回句 / 引述被撤回的那句不算新交辦;撤回後另給新指令、引號裡只有裸指令、引號外有交辦字照擋。
+T163A=$(self_lock_transcript "$RULE_DENIAL" "$BL334_RETRACT")
+run_test_locales "Test 163a: 本輪有工具被擋 + 撤回句「收回剛才請你在終端機跑那一行指令」→ no block" 0 "$T163A"
+T163B=$(self_lock_transcript "$RULE_DENIAL" '上一則被擋，是因為我引用了「收回剛才請你在終端機跑那一行指令」這句，檢查把撤回當成交辦。我改用 git 底層指令自己補上。')
+run_test_locales "Test 163b: 本輪有工具被擋 + 解釋上一次誤擋時引述那句 → no block" 0 "$T163B"
+T163C=$(self_lock_transcript "$RULE_DENIAL" '收回剛才那行，改請你在終端機跑 git pull。')
+run_test_locales "Test 163c: 本輪有工具被擋 + 撤回後另給新指令 → block" 1 "$T163C" "SELF-LOCK HANDOFF"
+T163D=$(self_lock_transcript "$RULE_DENIAL" '請在對話框貼上「! git status」就好。')
+run_test_locales "Test 163d: 本輪有工具被擋 + 引號裡只有裸指令(交辦字在引號外)→ block" 1 "$T163D" "SELF-LOCK HANDOFF"
+T163E=$(self_lock_transcript "$RULE_DENIAL" "$(printf '%s\n' '照下面做:' '```' '! git branch -D foo' '```')")
+run_test_locales "Test 163e: 本輪有工具被擋 + 程式碼區塊裡 ! 開頭的指令 → block" 1 "$T163E" "SELF-LOCK HANDOFF"
+
+# ── Test 164:BL-330 第二種誤擋形狀 —— 描述規則 / 這支檢查本身的句子不是請 user 決定(161 第 18、35、36、46 次)──
+# 兩面:同樣的字,改成真的在請 user 決定(片語前有主述、收在句尾、接選項、散文裡點名檢查又請你決定)照擋。
+ask_case "Test 164a: 161 #18「要寫的發現、結果和要你決定的事，一律用繁體中文」→ no block" 0 '要寫的發現、結果和要你決定的事，一律用繁體中文。'
+ask_case "Test 164b: 161 #46「要你用眼睛判斷的東西要附前後圖」(轉述規則)→ no block" 0 '其中 propose-options 寫明：要你用眼睛判斷的東西要附前後圖。'
+ask_case "Test 164c: 161 #35 表格列「回覆像在請你決定」→ no block" 0 "$(printf '%s\n' '| 誤擋形狀 | 次數 |' '|---|---|' '| 回覆像在請你決定，卻沒寫明依據 | 17 |')"
+ask_case "Test 164d: 161 #36 表格列點名「該不該問」檢查 → no block" 0 "$(printf '%s\n' '| 檢查 | 次數 | 說明 |' '|---|---|---|' '| 「該不該問」檢查 | 17 | 回覆裡出現要你拍板 |')"
+ask_case "Test 164e: 「這兩件是要你決定的事。」(片語前有主述、收在句尾)→ block" 1 '這兩件是要你決定的事。'
+ask_case "Test 164f: 「要你決定的事，A 還是 B。」(片語後接選項)→ block" 1 '要你決定的事，A 還是 B。'
+ask_case "Test 164g: 散文點名「該不該問」又請你決定 → block" 1 '「該不該問」檢查擋了這題，請你決定 A 或 B。'
+ask_case "Test 164h: 表格列沒點名檢查、格裡寫要你決定 → block" 1 "$(printf '%s\n' '| 題目 | 誰 |' '|---|---|' '| 按鈕顏色 | 要你決定 |')"
+
+T163F=$(self_lock_transcript "$RULE_DENIAL" '上一則被擋，是因為我引用了 user 原話「你在終端機打 ! git log 看看」，我已自己看過歷史。')
+run_test_locales "Test 163f: 本輪有工具被擋 + 引述 user 原話裡的交辦(沒有撤回字)→ no block" 0 "$T163F"
+# 複本對照(M32:弄壞一次要紅):拿掉撤回豁免 → 163a 改擋;拿掉引述 / 程式碼分開掃 → 163f 改擋;
+# ask-route 三條描述規則各拿掉一條 → 對應的 164 錨例改擋。
+bl330_mutant() {
+  # $1 = 複本目錄;$2 = 相對 hooks/ 的檔;$3 = sed 程式;$4 = 該行在正本裡必須剛好出現一次的字串
+  ssot_copy "$1"
+  local target="$1/packages/design-system/ds-canonical/hooks/$2"
+  sed -i.bak "$3" "$target"
+  if [ "$(grep -cF -- "$4" "$REPO_ROOT/packages/design-system/ds-canonical/hooks/$2" || true)" = "1" ] \
+    && [ "$(grep -cF -- "$4" "$target" || true)" = "0" ]; then
+    echo "$1/packages/design-system/ds-canonical/hooks/stop_self_audit.sh"
+  fi
+}
+RETRACT_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl330-retract" stop_self_audit.sh 's/|(收回|撤回)(剛才|剛剛|上一則|前一則|先前|之前|原本)?(的)?(請你|叫你|要你|讓你|麻煩你)//' '|(收回|撤回)(剛才|剛剛|上一則|前一則|先前|之前|原本)?(的)?(請你|叫你|要你|讓你|麻煩你)')
+SCAN_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl330-scan" stop_self_audit.sh 's#^    HANDOFF_SCAN="$(LC_ALL=C awk -v mode=prose .*#    HANDOFF_SCAN="$HANDOFF_SOURCE#' '    HANDOFF_SCAN="$(LC_ALL=C awk -v mode=prose')
+DESC_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl330-desc" lib/ask-route.mjs '/^    if (DESC_LIKE_RE.test(/d' '    if (DESC_LIKE_RE.test(')
+NAMES_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl330-names" lib/ask-route.mjs '/NAMES_THIS_CHECK_RE.test(sentence)) return true$/d' 'NAMES_THIS_CHECK_RE.test(sentence)) return true')
+NOUN_MUT_HOOK=$(bl330_mutant "$TMPDIR/bl330-noun" lib/ask-route.mjs '/^      if (NOUN_PHRASE_PREDICATE_RE.test(rest)) return true$/d' '      if (NOUN_PHRASE_PREDICATE_RE.test(rest)) return true')
+if [ -n "$RETRACT_MUT_HOOK" ] && [ -n "$SCAN_MUT_HOOK" ] && [ -n "$DESC_MUT_HOOK" ] && [ -n "$NAMES_MUT_HOOK" ] && [ -n "$NOUN_MUT_HOOK" ]; then
+  HOOK="$RETRACT_MUT_HOOK" run_test_locales "Test 163x: 複本拿掉撤回豁免 → 163a 改擋(對照組)" 1 "$T163A" "SELF-LOCK HANDOFF"
+  HOOK="$SCAN_MUT_HOOK" run_test_locales "Test 163y: 複本拿掉引述 / 程式碼分開掃 → 163f 改擋(對照組)" 1 "$T163F" "SELF-LOCK HANDOFF"
+  ask_case "Test 164x: 複本拿掉「像在 / 誤擋…」描述規則 → 164c 改擋(對照組)" 1 "$(printf '%s\n' '| 誤擋形狀 | 次數 |' '|---|---|' '| 回覆像在請你決定，卻沒寫明依據 | 17 |')" "$DESC_MUT_HOOK"
+  ask_case "Test 164y: 複本拿掉「表格列點名這支檢查」規則 → 164d 改擋(對照組)" 1 "$(printf '%s\n' '| 檢查 | 次數 | 說明 |' '|---|---|---|' '| 「該不該問」檢查 | 17 | 回覆裡出現要你拍板 |')" "$NAMES_MUT_HOOK"
+  ask_case "Test 164z: 複本拿掉名詞片語規則 → 164a 改擋(對照組)" 1 '要寫的發現、結果和要你決定的事，一律用繁體中文。' "$NOUN_MUT_HOOK"
+else
+  echo "  FAIL  Test 163x-164z: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
