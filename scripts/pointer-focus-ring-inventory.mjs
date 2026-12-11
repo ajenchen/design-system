@@ -57,7 +57,7 @@ const arg = (n, d) => process.argv.find((x) => x.startsWith(`--${n}=`))?.slice(n
 const SELFTEST = process.argv.includes('--selftest')
 const ASSERT = process.argv.includes('--assert') || SELFTEST
 const S = resolve(arg('static', join(process.cwd(), 'storybook-static')))
-/** `--focused`:PR 閘只量已知會在按下時自己聚焦的兩種控件(Tabs 分頁、Slider 把手);全 DS 那一遍在 focus-deep-gates.yml 排程跑 */
+/** `--focused`:PR 閘的主掃描只量已知會在按下時自己聚焦的兩種控件(Tabs 分頁、Slider 把手;選單那一面另由 MENU_CLOSE_PROBES 量,不受這個篩選);全 DS 那一遍在 focus-deep-gates.yml 排程跑 */
 const FOCUSED = process.argv.includes('--focused') || SELFTEST
 const ONLY = arg('only', FOCUSED ? 'components-(tabs|slider)-' : null)
 const EMULATE_TABS = process.argv.includes('--emulate-tabs-mousedown-focus') || SELFTEST
