@@ -6992,15 +6992,17 @@
       "id": "BL-263",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380a",
       "valueGate": "recordOnly",
       "title": "data-table-scroll-performance.spec.md 仍把列殼機制寫成在作用(程式 SHELL_ENGAGE_DISABLED = true)、門檻寫 120ms(程式 60ms)",
       "rootCause": "scroll-perf-spec-describes-disabled-mechanism",
       "suggestion": "由 DataTable 捲動效能的 owner 照現行程式重寫該段並重量一次(不是減噪,要量測);改之前先讀 data-table.tsx SHELL_ENGAGE_DISABLED 附近的註解與閘",
       "evidence": [
-        "0.1.0-beta.160 knowledge-prune S1 逐字讀 data-table-scroll-performance.spec.md(/private/tmp/claude-501/prune-S1-notes.md)"
-      ]
+        "0.1.0-beta.160 knowledge-prune S1 逐字讀 data-table-scroll-performance.spec.md(/private/tmp/claude-501/prune-S1-notes.md)",
+        "0.1.0-beta.162 dt2 包 22e0d37d + b0711beb + 0b09687c:data-table-scroll-performance.spec.md「快速捲動的列殼」段首加現況(SHELL_ENGAGE_DISABLED = true 自 beta.132 a7b2be94 起、停用的連鎖、骨架帶接手、仍在作用的三件)、出殼判準段標停用與門檻 60(初版 120、09-12 改 60 的實測逐字自 data-table.tsx 註解)、預掛緩衝段 / scrollTop / 根因段 / hover 對照組句更正、檔頭 decideShell 註明停用;data-table.tsx 兩行 120ms 舊數字加註。重量(data-table-fast-scroll.mjs gesture 6000px/s):1400×800 / 1400×400 / CPU×4 / CPU×6+dpr2 四組列殼 0 幀、補齊 0ms(後兩組閘自判畫不動 692 / 910ms > 60ms 仍 0 殼 = 停用生效);空白幀 0–21 幀,同跑交錯量起點建置 17/9/11 vs 本版 8/18/0 分不開(本機 load 47–72),零空白以 CI 判"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-264",
@@ -7020,15 +7022,17 @@
       "id": "BL-265",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380a",
       "valueGate": "recordOnly",
       "title": "filter-operators.spec.md 檔頭說 ClickUp 沒留網址,檔尾卻列了 4 條 ClickUp 官方網址 —— 證據效力要重判",
       "rootCause": "filter-operators-benchmark-provenance-inconsistent",
       "suggestion": "重讀那 4 條來源,判斷是否支持檔內對 ClickUp 的每一句;不支持的改寫或拿掉(M22)",
       "evidence": [
-        "0.1.0-beta.160 knowledge-prune S1 逐字讀(/private/tmp/claude-501/prune-S1-notes.md)"
-      ]
+        "0.1.0-beta.160 knowledge-prune S1 逐字讀(/private/tmp/claude-501/prune-S1-notes.md)",
+        "0.1.0-beta.162 dt2 包 22e0d37d:重讀 filter-operators.spec.md 檔尾 4 條 ClickUp 網址(2026-12-11):help.clickup.com 兩條 403 讀不到;developer.clickup.com filter-views 寫「All Custom Field types support the EQ (equals) and NOT (not equals) filter operators.」且全頁沒有 contains 運算子,與 CU 欄(文字欄有 contains、沒有 is)相反;range 只講 RANGE。四條都不支持 CU 欄 → CU 欄、依它寫的句子與 4 條網址拿掉,設計理由改寫成 DS 自己的,檔頭寫明重判經過;運算子組合不變"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-266",
@@ -8015,7 +8019,7 @@
       "id": "BL-296",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "data-table-row-write-async-settlement-edges",
       "title": "DataTable 列移動寫回(回 Promise)的非同步收尾:結果晚到時(表格已卸載、或下一趟拖曳已開始)仍念上一趟的結果;閘沒覆蓋同步回 false、Promise 被拒絕、只傳 onRowReorder 時 ⋯ 不出現這三條路",
       "valueGate": "recordOnly",
@@ -8023,9 +8027,11 @@
       "evidence": [
         "packages/design-system/src/components/DataTable/data-table.tsx:4223(鍵盤 / 選單)與 :6844(指標拖曳)settleRowWrite 的回呼直接 announceMoved / announceUnchanged,沒有判這一趟是否還是最新、表格是否還在",
         "scripts/data-table-invariants.mjs:6046-6071 T12 只測 Promise 解成 true / false 與指標拖曳失敗;:6139 起 T15 只測樹狀模式的 moveMenu 參數",
-        "出處:tmp/wip-2026-11-25-backup/notes/b161/reports/cui-review.md 第 4 節非必修 N3、N6(核對判不修、記一行)"
+        "出處:tmp/wip-2026-11-25-backup/notes/b161/reports/cui-review.md 第 4 節非必修 N3、N6(核對判不修、記一行)",
+        "0.1.0-beta.162 dt2 包 22e0d37d + 0206b8f1 + 0b09687c:lib/row-move.ts createRowWriteTrips(每一趟一個號 + 掛載旗標),data-table.tsx 拖曳開始 / 選單搬移各開一趟,commitRowMove 與 handleDragEnd 的寫回收尾只念「最新一趟、表格還掛著」的結果;data-table-invariants.mjs TP 序列 5 格(含兩個對照組:不看趟號 → 紅在晚到那格、不看掛載 → 紅在卸載那格)、T12 補同步回 false / Promise 被拒絕 / 結果晚到三格、T15 補只傳 onRowReorder(沒有 ⋯)與對照組;test-data-table-invariants.mjs ㉘ 加 (s)(t) 並擴 (m),每項弄壞都紅在指名那一列。data-table.spec.md「樹狀搬移」末段 (b) 與 T11–T15 閘清單同步"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "eae977678",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-297",
