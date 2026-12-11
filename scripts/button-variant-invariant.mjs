@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `primary` + `danger` | **立即且不可逆**」 sha:ab81c12b435d
 // @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認」 sha:ab81c12b435d
-// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」 sha:9b20f93c7707
+// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」 sha:4b544902ea33
 // @implements-reviewed 2026-12-11: 「Button 設計原則」這版改的是 link 能不能放進句子(禁止事項改成「不帶 `inline` 的 `link` 不得嵌入段落文字」、對照表那列改成「句子裡的導覽(換頁 / 開網址)」,並新增小節「句中的動作連結(inline)」,BL-411;同日再補「`inline` 平常就有底線」,同屬 BL-411);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」沒變,R1–R5 都不看 link / inline,判定不用改
 // @implements-reviewed 2026-12-11: 「Button 設計原則」這版另在「多選一不要用 `pressed`」那段把視圖切換限成「工具列尺度」,頁面層級、使用者自建的檢視分頁改指 Tabs(BL-136,同段 :82 對照表那列同改);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」沒變,R5 看的 pressed 篩選鈕與 SegmentedControl「釘選」也不涉視圖切換的尺度,判定不用改
 // @implements-reviewed 2026-12-11: 「Button 設計原則」這版把「句中的動作連結(inline)」改寫成「連結的三種樣子」(按鈕型 / 句中 `inline` / 獨立文字 `standalone`,依位置選樣子、依功能選元素,BL-432),禁止事項的 link 兩行跟著改(`link` + danger 與 pressed 的括號改成指向 Variant 表、不再寫「link 是導覽」);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」的開頭沒變,R1–R5 不看 link 的樣子,判定不用改;三種擺錯位置的判斷式另加 R6 判定表與改壞對照組
+// @implements-reviewed 2026-12-11: 「Button 設計原則」這版(BL-432 linkcal)把「擺錯位置時的開發提醒」補上 (d) 按鈕型連結放進句子 → 改 `inline`、代號住在 lib/dev-warnings.ts、量測只讀不寫,「現況」改成已接上;另把重複的「內部結構」段併進 Pill Layout(badge 那條原文照搬,只刪與 Pill Layout 重複的圖與兩條)。:4 引的 danger 那句一字未動、danger 判定不用改;新的提醒判定由本檔 R6(20 格)與 R9(開發模式建置兩面)證明
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed |」 sha:1f2aa5d88aa6
 // @implements-reviewed 2026-12-11: action-bar.spec.md「三、Variant 與排序」這版只把「允許 variant」列的括號從「`link` 是導覽語意」改成指向 button.spec.md Variant 表與「連結的三種樣子」(BL-432;link 仍不屬於操作列);本檔實作的 Standalone / labeled 那一列沒變,R5 判定不用改
 // @font-independent: R8 用 Range 取「查看全部」與上一段內文的字左緣、比盒寬與字寬;兩者都靠左排、盒寬跟著字縮,字多寬左緣都不變、盒寬差都是 0;拿掉 w-fit text-start 的對照組只要字寬大於 0 就被撐滿置中而差出幾百 px,不依賴中文字寬

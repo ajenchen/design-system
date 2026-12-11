@@ -1727,8 +1727,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 26,
-      "hash": "sha256:245c3cb895b23f1176952b13b422279905f1eca2149ffb4d45dc40aefd44e7c9",
+      "files": 27,
+      "hash": "sha256:35413444a66197ee3b7042b5ea4690ce93549e56f334db4af218f84bc49d2303",
       "id": "governance-control-plane-libraries",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3095,8 +3095,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 968,
-      "hash": "sha256:33736d5d9a857219640d7159aecf490ac023439e6cb44fd5fd28ef1e2cf14290",
+      "files": 979,
+      "hash": "sha256:53f3dba92a7eb81d521a6655e1686075d5bad592a607b9cbe2fc4fd466a90e81",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -901,43 +901,61 @@ const VIEWS_CASES = [
   ['日 週 月!(月停用)', "['day', 'week', { view: 'month', disabled: true, disabledReason: '即將推出' }]", 'day', false],
 ]
 async function viewsDevBuild(mode) {
-  const { spawnSync } = await import('node:child_process')
-  const { mkdtempSync, rmSync, existsSync } = await import('node:fs')
-  const { tmpdir } = await import('node:os')
-  const dir = mkdtempSync(join(tmpdir(), 'calendar-views-dev-'))
-  if (!dir || !existsSync(dir)) instrumentFail('V3 mkdtemp 失敗(回空)')
+  // 打包成固定檔名、用字面 import() 在本行程裡跑(scripts/.gate-bundles/README.md):本檔在 harness 原始碼清單裡(scripts/test-*.mjs),
+  // 不准另開子行程跑產生出來的檔、也不准亂數路徑的動態載入(infra/governance/lib/harness-source-inventory.mjs)。
+  // NODE_ENV 在打包時定死(define),開發 / 正式兩份各自帶一份 React 與 DS,模組狀態互不相干。
+  const { build } = await import('esbuild')
+  const { mkdirSync } = await import('node:fs')
   const probe = `import { renderToStaticMarkup } from 'react-dom/server'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DS_DEV_WARNING_COLLECTOR_KEY } from '@/design-system/lib/dev-warnings'
-const print = console.log
-console.warn = () => {}; console.error = () => {}
-const out = []
-const cases = [${VIEWS_CASES.map(([, views]) => views).join(', ')}]
-for (const views of cases) {
-  globalThis[DS_DEV_WARNING_COLLECTOR_KEY] = []
-  const html = renderToStaticMarkup(<TooltipProvider><Calendar views={views as never} referenceDate={new Date(2026, 6, 15)} today={new Date(2026, 6, 15)} events={[]} locale="zh-TW" onDateClick={() => {}} onEventClick={() => {}} /></TooltipProvider>)
-  const radios = [...html.matchAll(/role="radio" aria-checked="(true|false)"/g)].map((m) => m[1] === 'true')
-  const shown = views.map((v) => (typeof v === 'string' ? v : v.view))
-  out.push({ records: globalThis[DS_DEV_WARNING_COLLECTOR_KEY].map((r) => r.code), opened: radios.length === shown.length ? shown[radios.indexOf(true)] ?? null : null })
-}
-print(JSON.stringify(out))
-`
+export function run() {
+  const ow = console.warn, oe = console.error
+  console.warn = () => {}; console.error = () => {}
+  const before = globalThis[DS_DEV_WARNING_COLLECTOR_KEY]
   try {
-    const src = join(dir, 'probe.tsx')
-    const bundled = join(dir, 'probe.cjs')
-    writeFileSync(src, probe)
-    // 探針在 repo 外的暫存目錄,裸模組靠 NODE_PATH 指回 repo 的 node_modules(同 button-variant-invariant.mjs R7)
-    const env = { ...process.env, NODE_PATH: join(ROOT, 'node_modules'), NODE_ENV: mode }
-    const built = spawnSync(join(ROOT, 'node_modules/.bin/esbuild'), [src, '--bundle', '--platform=node', '--format=cjs', '--jsx=automatic', `--tsconfig=${join(ROOT, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=error', `--define:process.env.NODE_ENV="${mode}"`, `--outfile=${bundled}`], { cwd: ROOT, encoding: 'utf8', env })
-    if (built.status !== 0) instrumentFail(`V3 esbuild 打包(${mode})失敗:${built.stderr}`)
-    const run = spawnSync(process.execPath, [bundled], { cwd: ROOT, encoding: 'utf8', env })
-    if (run.status !== 0) instrumentFail(`V3 探針(${mode})執行失敗:${run.stderr.slice(-800)}`)
-    const json = run.stdout.trim().split('\n').pop()
-    if (!json) instrumentFail(`V3 探針(${mode})沒有輸出`)
-    return JSON.parse(json)
+    const out = []
+    const cases = [${VIEWS_CASES.map(([, views]) => views).join(', ')}]
+    for (const views of cases) {
+      globalThis[DS_DEV_WARNING_COLLECTOR_KEY] = []
+      const html = renderToStaticMarkup(<TooltipProvider><Calendar views={views as never} referenceDate={new Date(2026, 6, 15)} today={new Date(2026, 6, 15)} events={[]} locale="zh-TW" onDateClick={() => {}} onEventClick={() => {}} /></TooltipProvider>)
+      const radios = [...html.matchAll(/role="radio" aria-checked="(true|false)"/g)].map((m) => m[1] === 'true')
+      const shown = views.map((v) => (typeof v === 'string' ? v : v.view))
+      out.push({ records: globalThis[DS_DEV_WARNING_COLLECTOR_KEY].map((r) => r.code), opened: radios.length === shown.length ? shown[radios.indexOf(true)] ?? null : null })
+    }
+    return out
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    console.warn = ow; console.error = oe
+    if (before === undefined) delete globalThis[DS_DEV_WARNING_COLLECTOR_KEY]
+    else globalThis[DS_DEV_WARNING_COLLECTOR_KEY] = before
+  }
+}
+`
+  mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
+  const file = mode === 'production' ? 'calendar-views-prod.mjs' : 'calendar-views-dev.mjs'
+  try {
+    await build({
+      stdin: { contents: probe, resolveDir: ROOT, loader: 'tsx', sourcefile: 'calendar-views-probe.tsx' },
+      bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+      tsconfig: join(ROOT, 'tsconfig.app.json'), loader: { '.css': 'empty' },
+      define: { 'process.env.NODE_ENV': JSON.stringify(mode) },
+      // 打包檔在 gitignore 的 scripts/.gate-bundles/:去掉空白與註解,不把原始碼註解帶進工作樹(同 calendar-render-contract-invariant.mjs)
+      minifyWhitespace: true, legalComments: 'none',
+      // react-dom/server 等 CommonJS 套件 require Node 內建模組:ESM 輸出補一個 require
+      banner: { js: "import { createRequire as __viewsProbeRequire } from 'node:module'; const require = __viewsProbeRequire(import.meta.url);" },
+      outfile: join(ROOT, 'scripts/.gate-bundles', file),
+    })
+  } catch (e) {
+    instrumentFail(`V3 esbuild 打包(${mode})失敗:${String(e?.message ?? e).slice(0, 800)}`)
+  }
+  // import() 只准字面字串(scripts/.gate-bundles/README.md);每個行程每份只載入一次(ESM 快取)
+  const mod = mode === 'production' ? await import('./.gate-bundles/calendar-views-prod.mjs') : await import('./.gate-bundles/calendar-views-dev.mjs')
+  if (typeof mod.run !== 'function') instrumentFail(`V3 探針(${mode})沒有 run 出口`)
+  try {
+    return mod.run()
+  } catch (e) {
+    instrumentFail(`V3 探針(${mode})執行失敗:${String(e?.message ?? e).slice(0, 800)}`)
   }
 }
 async function viewsDevBuildFindings() {
