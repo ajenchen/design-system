@@ -611,9 +611,6 @@ canonicalReplayExcludedFiles.add(resolve(repo, CONTENT_DEBT_BASELINE_PATH))
 // 產品自有的 a11y 欠債清單(2026-11-30,BL-101):讀它、驗它的是 Verify consumer 的 scripts/audit-consumer-a11y.mjs,
 // 這裡只給它一個固定住處(下方 fixedGovernanceEntryNames),同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, 'governance/a11y-debt-baseline.json'))
-// 產品自有的 DS 開發提醒認領檔(2026-12-11,BL-429):讀它、驗它的同樣是 scripts/audit-consumer-a11y.mjs(一行一條「代號 | 哪一個 | 理由」),
-// 同理只給固定住處、不當產品原始碼重播(理由欄是產品自己寫的字)。
-canonicalReplayExcludedFiles.add(resolve(repo, 'governance/ds-dev-warning-claims.txt'))
 // 產品待辦正本(2026-12-01,BL-066):是資料、由下方「DS 待辦與暫時做法」驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
 // 共用層登記檔(BL-153):是資料、由上方 GOV-WORKSPACE-001 驗,同理不當產品原始碼重播。
@@ -2668,12 +2665,11 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
   }
   // content-debt-baseline.json:產品自有的內容欠債基準(2026-11-26),固定住處,形狀與 digest 由下方內容重播前驗證。
   // a11y-debt-baseline.json:產品自有的 a11y 欠債清單(2026-11-30,BL-101),形狀與 digest 由 audit-consumer-a11y.mjs 驗。
-  // ds-dev-warning-claims.txt:產品自有、可省略的 DS 開發提醒認領檔(2026-12-11,BL-429),格式與四種判定由 audit-consumer-a11y.mjs 驗。
   // npm-registry.json:產品自有、可省略的下載來源設定(BL-217),形狀由 scripts/lib/npm-registry-mirror.mjs 驗(上方 GOV-NPM-REGISTRY-001)。
   // shared-workspaces.json:產品自有、可省略的共用層登記(BL-153),形狀由 scripts/lib/product-workspaces.mjs 驗(上方 GOV-WORKSPACE-001)。
   const fixedGovernanceEntryNames = new Set([
-    'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'ds-dev-warning-claims.txt', 'lock.json', 'lock.schema.json',
-    'npm-registry.json', 'overlay.md', 'shared-workspaces.json',
+    'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'lock.json', 'lock.schema.json', 'npm-registry.json', 'overlay.md',
+    'shared-workspaces.json',
   ])
   const directGovernanceDataName = /^[a-z0-9][a-z0-9._-]*\.json$/
   const authenticatedManagedGovernanceEntries = []

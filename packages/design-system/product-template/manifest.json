@@ -1205,7 +1205,7 @@
     },
     {
       "path": ".github/workflows/audit.yml",
-      "sha256": "b123977ad7977ab76c30c42a900b59891ab411b5cedb0d970a4b041d8a3b0a38",
+      "sha256": "b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
       "mode": "644"
     },
     {
@@ -1405,12 +1405,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "9666c30c57dd7d109192e91f88a9d2f7771e8206e3e95baca6a385fddd9317c3",
+      "sha256": "b43f22039d354baabd023b5d6f1b92ce538fb4983f8323b3cae8742013c08d33",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "fd9e638643a731137f312e001f2b22fc330951e04b2f0cbdd55de7d9dedb710d",
+      "sha256": "59e806aeb773a2dd4a49efbb0f35dd3af10dbb2b2a02a6d3b15ec3578e8456a0",
       "mode": "644"
     },
     {
@@ -1480,7 +1480,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "7bce673d2938caf6afd1ed898889dbbace6e270f767c2b00bfa07470c811df35",
+      "sha256": "88b91561eb108197bce7faf8ca08721002812b7bf8d70b34818f137d978666c8",
       "mode": "755"
     },
     {
@@ -1510,7 +1510,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "4dcc429edfc3866d4aec5f34214be35b5e9ba52d2f8d0ef7fe6fc102985a0100",
+      "sha256": "10658e1413b1755c3dae4eb71449edf5f5550b47c7deb1f49e21400845668d7c",
       "mode": "755"
     },
     {
