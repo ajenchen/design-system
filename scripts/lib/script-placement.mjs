@@ -272,8 +272,26 @@ export function placementProblems(inputs) {
   return { problems, duplicates, index }
 }
 
+/** 磁碟上本分類管的檔(scripts/ 第一層 + 分類樹;不經 git,夾具目錄也能用),repo 相對路徑、排序 */
+export function managedScriptPathsOnDisk(root) {
+  const out = []
+  const base = join(root, 'scripts')
+  if (!existsSync(base)) return out
+  const walk = (dirRel) => {
+    for (const entry of readdirSync(join(root, dirRel), { withFileTypes: true })) {
+      const rel = `${dirRel}/${entry.name}`
+      if (entry.isDirectory()) {
+        if (dirRel === 'scripts' && !CATEGORY_ROOTS.includes(entry.name)) continue
+        walk(rel)
+      } else if (entry.isFile() && isManagedScriptPath(rel)) out.push(rel)
+    }
+  }
+  walk('scripts')
+  return out.sort()
+}
+
 /** 檔名 → repo 相對路徑(分類樹 + 第一層);給要「依檔名找腳本」的程式用,不必知道它住哪個子資料夾 */
-export function scriptPathsByName(root, paths = presentScriptPaths(root)) {
+export function scriptPathsByName(root, paths = managedScriptPathsOnDisk(root)) {
   const map = new Map()
   for (const rel of paths) if (isManagedScriptPath(rel)) map.set(basename(rel), rel)
   return map

@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { compareUtf8Bytes } from './provider-lifecycle.mjs'
+import { scriptPathsByName } from './script-placement.mjs'
 
 export const GATE_META_TEST_EXCLUSIONS = 'scripts/data/gate-meta-test-exclusions.json'
 export const GATE_META_TEST_EXECUTION_CLASSES = Object.freeze([
@@ -21,8 +22,9 @@ export function isCheckerGateFile(file) {
   return checker && !exempt
 }
 
+/** 閘的檔名(不論住 scripts/ 哪個子資料夾;路徑用 scriptPathsByName 查) */
 export function discoverCheckerGates(root) {
-  return readdirSync(join(resolve(root), 'scripts'))
+  return [...scriptPathsByName(resolve(root)).keys()]
     .filter(file => file.endsWith('.mjs') && isCheckerGateFile(file))
     .sort()
 }
@@ -64,12 +66,14 @@ function assertNonEmptyString(value, label) {
   if (typeof value !== 'string' || !value.trim()) fail(`${label} must be a non-empty string`)
 }
 
+/** 配對:test-<stem>.mjs 與 <stem>.mjs(各自住哪個子資料夾都行);rel = 配對測試的 repo 相對路徑,gateRel = 閘的 */
 export function discoverGateMetaTestPairs(root) {
-  const scripts = join(resolve(root), 'scripts')
-  return readdirSync(scripts)
+  const byName = scriptPathsByName(resolve(root))
+  return [...byName.keys()]
     .filter((file) => /^test-.+\.mjs$/.test(file))
-    .map((file) => ({ file, stem: file.replace(/^test-/, '').replace(/\.mjs$/, '') }))
-    .filter(({ stem }) => existsSync(join(scripts, `${stem}.mjs`)))
+    .map((file) => ({ file, stem: file.replace(/^test-/, '').replace(/\.mjs$/, ''), rel: byName.get(file) }))
+    .filter(({ stem }) => byName.has(`${stem}.mjs`))
+    .map((pair) => ({ ...pair, gateRel: byName.get(`${pair.stem}.mjs`) }))
     .sort((left, right) => compareUtf8Bytes(left.file, right.file))
 }
 
@@ -137,9 +141,9 @@ function validateExclusion(root, entry, discoverableByStem) {
     fail(`entry stem is invalid:${entry.stem}`)
   }
   const pair = discoverableByStem.get(entry.stem)
-  if (!pair) fail(`${entry.stem} is inert:there is no scripts/${entry.stem}.mjs + scripts/test-${entry.stem}.mjs pair`)
-  if (entry.harness !== `scripts/${pair.file}`) {
-    fail(`${entry.stem} harness must identify its discovered pair:scripts/${pair.file}`)
+  if (!pair) fail(`${entry.stem} is inert:there is no ${entry.stem}.mjs + test-${entry.stem}.mjs pair under scripts/`)
+  if (entry.harness !== pair.rel) {
+    fail(`${entry.stem} harness must identify its discovered pair:${pair.rel}`)
   }
   assertNonEmptyString(entry.reason, `${entry.stem}.reason`)
   if (!GATE_META_TEST_EXECUTION_CLASSES.includes(entry.executionClass)) {
@@ -236,7 +240,7 @@ export const GATE_META_LANE_MEMBERSHIPS = Object.freeze(['declared', 'remainder'
 export const GATE_META_LANE_CLEANUP_RESERVE_MS = 120_000
 export const GATE_META_LANE_OUTER_RESERVE_MS = 60_000
 const LANE_ID = /^[a-z][a-z0-9-]*$/
-const META_TEST_PATH = /^scripts\/test-[A-Za-z0-9._-]+\.mjs$/
+const META_TEST_PATH = /^scripts\/(?:[A-Za-z0-9_-]+\/)*test-[A-Za-z0-9._-]+\.mjs$/
 // @value-source: infra/governance/schemas/harness-registry.schema.json:82 「"timeoutMs": {"type": "integer", "minimum": 1000, "maximum": 21600000}」 —— 與 MAX_LANE_TOTAL_MS 同一行
 const MIN_BUDGET_MS = 1_000
 // @value-source: infra/governance/schemas/harness-registry.schema.json:82 「"timeoutMs": {"type": "integer", "minimum": 1000, "maximum": 21600000}」 —— harness 那一列 = lane 預算 + 外層保留,infra/governance/lib/harness-registry.mjs 逐值比對

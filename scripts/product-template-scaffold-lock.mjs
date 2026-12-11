@@ -17,7 +17,17 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION } from './lib/governance-dependency-bootstrap.mjs'
 import { isRegistryTarballForPolicy, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
-import { isDirectRun } from './lib/direct-run.mjs'
+
+// 出貨給消費端的檔(消費端以同一路徑收到),不 import 沒出貨的 scripts/lib/direct-run.mjs;判法與它的 isDirectRun 相同:
+// 兩邊 realpath 後比(經 /tmp → /private/tmp 這類符號連結呼叫也認得;BL-325)。
+const isDirectRun = (importMetaUrl, argv1 = process.argv[1]) => {
+  if (!argv1) return false
+  try {
+    return realpathSync(resolve(argv1)) === realpathSync(fileURLToPath(importMetaUrl))
+  } catch {
+    return false
+  }
+}
 
 export const PRODUCT_TEMPLATE_SCAFFOLD_LOCK_ASSET = 'product-template-scaffold.lock.json'
 export const PRODUCT_TEMPLATE_SCAFFOLD_LOCK_SCHEMA_VERSION = 1

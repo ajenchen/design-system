@@ -51,7 +51,7 @@ function synchronizeHarnessAuthorityBindings() {
   // = 現行 runnable − 其他 lane 的宣告。宣告裡有不再 runnable 的成員時丟例外點名,不默默丟掉。
   // 需要 storybook-static 的 meta-test 落在 remainder(storybook: "absent")→ 這裡丟例外點名;--check 是 governance:check
   // 的一個階段,所以每個 PR 都會跑到(2026-12-06,BL-055;判定住 scripts/lib/gate-meta-test-inventory.mjs)。
-  const runnablePaths = gateMeta.runnable.map(({ file }) => `scripts/${file}`).sort(compareUtf8Bytes)
+  const runnablePaths = gateMeta.runnable.map(({ rel }) => rel).sort(compareUtf8Bytes)
   nextInventory.pairedMeta = synchronizeGateMetaLaneMembers(nextInventory.pairedMeta, {
     runnablePaths,
     storybookRequiredPaths: gateMetaStorybookRequiredPaths(ROOT, runnablePaths),

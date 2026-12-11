@@ -2323,7 +2323,7 @@ export function validateHarnessSourceInventory(inventory, {
   // 每支 gate meta-test 恰好屬於一個 lane(各自一條 `node scripts/tools/run-gate-meta-tests.mjs --lane <id>`、
   // 各自明文的單支 / lane 預算);形狀、預算與「恰好分割現行 runnable」的判定只有一份實作
   //(scripts/lib/gate-meta-test-inventory.mjs validateGateMetaLanes),這裡不另寫。
-  const expectedPaired = canonicalGateMeta.runnable.map(({ file }) => `scripts/${file}`).sort(compareUtf8Bytes)
+  const expectedPaired = canonicalGateMeta.runnable.map(({ rel }) => rel).sort(compareUtf8Bytes)
   try {
     validateGateMetaLanes(inventory.pairedMeta, {
       runnablePaths: expectedPaired,

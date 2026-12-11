@@ -114,7 +114,7 @@ try {
 {
   // 現行 repo:harness-source-inventory.json 的 lane 宣告恰好分割現行 runnable(與 harness 驗證同一份實作)
   const document = JSON.parse(readFileSync(join(ROOT, 'infra/governance/providers/harness-source-inventory.json'), 'utf8'))
-  const runnablePaths = inventory.runnable.map(({ file }) => `scripts/${file}`)
+  const runnablePaths = inventory.runnable.map(({ rel }) => rel)
   assert.equal(validateGateMetaLanes(document.pairedMeta, { runnablePaths }), document.pairedMeta)
   assert.deepEqual(
     synchronizeGateMetaLaneMembers(document.pairedMeta, { runnablePaths }),

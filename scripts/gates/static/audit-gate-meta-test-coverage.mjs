@@ -93,7 +93,7 @@ export function classifyRedSurfaces(pairs, surfaces) {
     return null
   }
   return pairs.map((pair) => {
-    const metaTest = `scripts/${pair.file}`
+    const metaTest = pair.rel
     for (const redSurface of ['pr', 'nightly']) {
       const via = on(surfaces[redSurface], pair)
       if (via) return { stem: pair.stem, metaTest, redSurface, via }

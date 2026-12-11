@@ -998,7 +998,7 @@ export function deriveHarnessCheckerMutationCoverage({
       gaps.push({ stem, reason: 'missing paired mutation test' })
       continue
     }
-    const harness = `scripts/${pair.file}`
+    const harness = pair.rel
     if (runnable.has(stem) && pairedMembers.has(harness)) {
       covered.push({ stem, owner: 'paired-meta' })
       continue

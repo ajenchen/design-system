@@ -259,7 +259,7 @@ export async function runGateMetaTests({
     snapshot = createDisposableRepositorySnapshot({ root: callerRoot, dependencyRoot, manifest })
     runtime.snapshot = snapshot
     const inventory = collectGateMetaTestInventory(snapshot.snapshotRoot, { exclusionDocument })
-    const runnablePaths = inventory.runnable.map(({ file }) => `scripts/${file}`)
+    const runnablePaths = inventory.runnable.map(({ rel }) => rel)
     const pairedMeta = pairedMetaDocument ?? readGateMetaLaneDocument(snapshot.snapshotRoot)
     try {
       validateGateMetaLanes(pairedMeta, { runnablePaths })

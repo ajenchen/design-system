@@ -110,6 +110,8 @@
         "scripts/lib/provider-lifecycle.mjs",
         "scripts/lib/provider-runtime-contract.mjs",
         "scripts/lib/verified-exact-npm-runtime.mjs",
+        "scripts/lib/direct-run.mjs",
+        "scripts/lib/browser-gate-markers.mjs",
         "scripts/data/provider-skill-semantics.json",
         "scripts/refresh-fork-launchers.mjs",
         "scripts/run-provider-hook.mjs",
@@ -155,6 +157,8 @@
         "packages/governance/canonical/schemas/providers.schema.json",
         "packages/governance/src/closed-tool-execution.mjs",
         "scripts/generators/sync-plugin-aliases.mjs",
+        "scripts/lib/browser-gate-markers.mjs",
+        "scripts/lib/direct-run.mjs",
         "scripts/lib/plugin-alias-contract.mjs",
         "scripts/tests/generators/test-sync-plugin-aliases.mjs",
         "scripts/tests/lib/test-plugin-alias-contract.mjs"
@@ -203,6 +207,9 @@
         "scripts/lib/closed-tool-execution.mjs",
         "scripts/lib/gate-meta-test-inventory.mjs",
         "scripts/lib/provider-lifecycle.mjs",
+        "scripts/lib/script-placement.mjs",
+        "scripts/lib/direct-run.mjs",
+        "scripts/lib/browser-gate-markers.mjs",
         "scripts/generators/sync-harness-authority-bindings.mjs"
       ],
       "sourceResolvers": [],
@@ -499,7 +506,9 @@
         "packages/governance/src/closed-tool-execution.mjs",
         "scripts/generators/backlog.mjs",
         "scripts/lib/closed-tool-execution.mjs",
-        "scripts/lib/sentence-segments.mjs"
+        "scripts/lib/sentence-segments.mjs",
+        "scripts/lib/direct-run.mjs",
+        "scripts/lib/browser-gate-markers.mjs"
       ],
       "sourceResolvers": [],
       "sourceExcludes": [

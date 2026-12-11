@@ -80,7 +80,18 @@ import {
   pinExactWorkspaceDependencies,
   verifyExactWorkspaceDependencies,
 } from './lib/exact-workspace-dependencies.mjs'
-import { isDirectRun } from './lib/direct-run.mjs'
+import { fileURLToPath } from 'node:url'
+
+// 出貨給消費端的檔(消費端以同一路徑收到),不 import 沒出貨的 scripts/lib/direct-run.mjs;判法與它的 isDirectRun 相同:
+// 兩邊 realpath 後比(經 /tmp → /private/tmp 這類符號連結呼叫也認得;BL-325)。
+const isDirectRun = (importMetaUrl, argv1 = process.argv[1]) => {
+  if (!argv1) return false
+  try {
+    return realpathSync(resolve(argv1)) === realpathSync(fileURLToPath(importMetaUrl))
+  } catch {
+    return false
+  }
+}
 
 const RECEIPT_KEYS = Object.freeze([
   'schemaVersion', 'baseSha', 'version', 'patchSha256', 'treeSha256', 'paths', 'operations',

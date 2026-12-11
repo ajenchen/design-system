@@ -39,7 +39,7 @@ export function runPlacementCheck(root) {
     const dir = f.rel.split('/').slice(1, -1).join('/')
     counts.set(dir, (counts.get(dir) ?? 0) + 1)
   }
-  const summary = [...counts].sort(([a], [b]) => (a < b ? -1 : 1)).map(([d, n]) => `${d} ${n}`).join(' / ')
+  const summary = [...counts].sort(([a], [b]) => (a < b ? -1 : 1)).map(([d, n]) => `${d || '第一層'} ${n}`).join(' / ')
   lines.push(`✓ scripts/ 子資料夾分類:${inputs.files.length} 支都住對(${summary});自動觸發 workflow 提到 ${index.automatic.size} 支、test / check 指令 ${index.checkScripts.size} 支、產生器 ${index.generators.size} 支`)
   return { code: 0, lines }
 }
