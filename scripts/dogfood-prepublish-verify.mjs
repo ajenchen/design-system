@@ -10,7 +10,8 @@
  *         消費端自己的 Vite 建置、消費端認領檔:正式建置不帶提醒的收集器名與登記表字句、開發模式建置帶;只存在暫存資料夾的夾具 app
  *         (明寫置中、換行欄、列高會變的一張表)經 scripts/audit-consumer-a11y.mjs 四面判定。
  *   紅: 任一步失敗即 exit 1 並印該步:Step 0 鏡像漂移 / Step 3 安裝 / 4.5 出貨清單指名缺哪個檔 / 4.6 bin 沒裝、執行失敗或釘錯版號 /
- *       Step 5 vite build(附完整輸出)/ Step 6 正式建置帶了提醒字句、開發模式建置沒帶,或四面任一面不符(印該面與稽核輸出)。
+ *       Step 5 vite build(附完整輸出)/ Step 6 正式建置帶了提醒字句、開發模式建置沒帶,或四面任一面不符(印該面與稽核輸出);
+ *       夾具的中文不是由真的中文字型畫(scripts/lib/cjk-font-probe.mjs probeCjkFont;夾具靠中文換行撐高一列)= 儀器失效,四面不跑。
  *       Step 0–5 弄壞一次看它紅的兩面對照組**還沒做**(本機 npm 封閉跑不了;接進 PR CI 時記為 BL-279 待補);Step 6 本身就是兩面對照
  *       (沒認領 → 紅且指名 datatable/middle-row-height-varies;改 top → 綠;認領 → 綠且照印;拿掉認領 → 紅)。
  *   綠: 六步都過才 exit 0。安裝刻意不鎖版、跟 registry 最新相容版走,結果會隨上游變 —— 上游 peer 變了就該紅,這正是它要抓的;
@@ -38,6 +39,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { join, resolve, dirname, relative } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { describeCjkFont, probeCjkFont } from './lib/cjk-font-probe.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DS = join(REPO_ROOT, 'packages/design-system')
@@ -299,9 +301,13 @@ async function verifyDevWarningsConsumerPath() {
     mkdirSync(dirname(join(consumerDir, rel)), { recursive: true })
     copyFileSync(join(REPO_ROOT, rel), join(consumerDir, rel))
   }
-  // 量測工具沿用 DS repo 鎖定的那一份(符號連結,不另外裝、不漂版)。瀏覽器由這裡自己確保:verify-fresh-consumer job 沒有裝瀏覽器的步驟,
-  // 而 ci.yml 不改 —— 先用稽核同一組沙箱參數開一次,開得起來就不動;開不起來才跑其他 CI job 同一個 `playwright install chromium`
-  //(本機沙箱寫不進瀏覽器快取,已裝好時去跑 install 會卡在快取鎖,所以不無條件跑)
+  // 量測工具沿用 DS repo 鎖定的那一份(符號連結,不另外裝、不漂版)。瀏覽器由這裡自己確保:verify-fresh-consumer job 沒有裝瀏覽器的步驟
+  //(ci.yml 裝 Chromium 的 job 會被當成「依改動略過」的瀏覽器 job —— ci-steps-for-changes.mjs browserJobsToScope;這個 job 每個 PR 都要跑,
+  // 發版自稽核逐字讀它的 check run)—— 先用稽核同一組沙箱參數開一次,開得起來就不動;開不起來才跑其他 CI job 同一個 `playwright install chromium`
+  //(本機沙箱寫不進瀏覽器快取,已裝好時去跑 install 會卡在快取鎖,所以不無條件跑)。
+  // 中文字型同理(2026-12-11 cifix9):其他瀏覽器 job 緊接在 Chromium 之後跑的同一支 scripts/ci-install-cjk-font.mjs(BL-276 寫死版本;
+  // 本機非 Linux 印略過、已裝同一版只重驗)。沒有它,CI runner 的中文每字約 0.57em,夾具那列事由一行就放得下 → 列高不變、
+  // DS 照實 0 則提醒,四面第一面誤紅(PR 190 合回點 9 實例)。裝完由下面 6.2 的 probeCjkFont 量前提,不成立 = 儀器失效
   for (const pkg of ['playwright', 'playwright-core', 'axe-core']) {
     const link = join(consumerDir, 'node_modules', pkg)
     if (!existsSync(link)) symlinkSync(join(REPO_ROOT, 'node_modules', pkg), link, 'dir')
@@ -314,6 +320,7 @@ async function verifyDevWarningsConsumerPath() {
     runNode(join(REPO_ROOT, 'node_modules/playwright/cli.js'), ['install', 'chromium'])
     if (!(await browserStarts())) throw new Error('裝完 Chromium 仍開不起來 —— 四面量不到(儀器失效,不是提醒有問題)')
   }
+  runNode(join(REPO_ROOT, 'scripts/ci-install-cjk-font.mjs'), [])
 
   const fixtureDir = join(consumerDir, 'apps/approvals')
   const viteBin = join(consumerDir, 'node_modules/vite/bin/vite.js')
@@ -333,7 +340,25 @@ async function verifyDevWarningsConsumerPath() {
   })
   const productionText = bundleText(join(fixtureDir, 'dist'))
   const developmentText = bundleText(devProbe)
+  // 夾具「列高會變」靠中文換行撐高一列:中文不是由真的中文字型畫(CI runner 沒裝時每字約 0.57em,事由一行就放得下)→ 列高不變、
+  // DS 照實 0 則提醒,四面第一面會誤紅、指控 DS(2026-12-11 PR 190 合回點 9 實例)。量之前用共用的那一份確認前提(BL-276),
+  // 不成立 = 儀器失效,不在這裡自己補字寬
+  const { startA11yStaticServer } = await import(pathToFileURL(join(REPO_ROOT, 'scripts/lib/a11y-static-server.mjs')).href)
+  const fontServer = await startA11yStaticServer({ rootDirectory: devProbe, defaultFile: 'index.html' })
+  const fontBrowser = await chromium.launch({ headless: true, args: [...SANDBOX_ARGS] })
+  let font
+  try {
+    const page = await fontBrowser.newPage()
+    await page.goto(fontServer.origin, { waitUntil: 'load' })
+    await page.waitForSelector(`[aria-label="${FIXTURE_TABLE}"] [data-row-index]`, { timeout: 15_000 })
+    font = await probeCjkFont(page, { within: `[aria-label="${FIXTURE_TABLE}"]` })
+  } finally {
+    await fontBrowser.close()
+    await fontServer.stop()
+  }
   rmSync(devProbe, { recursive: true, force: true })
+  if (!font.ok) throw new Error(`${describeCjkFont(font)} —— 夾具量不到「列高會變」(儀器失效,不是 DS 提醒有問題;字型由上面 scripts/ci-install-cjk-font.mjs 裝)`)
+  console.log(`✓ 夾具表格的${describeCjkFont(font)}`)
   const inProduction = markers.filter((m) => productionText.includes(m))
   const inDevelopment = markers.filter((m) => developmentText.includes(m))
   if (inProduction.length > 0 || inDevelopment.length !== markers.length) {

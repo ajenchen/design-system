@@ -12,20 +12,29 @@
 // 量(真建置、真滑鼠):側欄「混合內容」最愛那一列、樹「列上的動作」第一列 ——
 //   H0 指標離開列、選單關著:⋯ 所在後綴的 computed opacity = 0(對照:量具看得到「藏起來」)
 //   H1 滑過那一列、點 ⋯ 開選單、等選單停穩,再把指標移到頁面右下角(不在列上、也不在選單上)→ ⋯ 所在後綴 opacity = 1
-//   H2 按 Esc 關選單、指標仍在遠處 → opacity 回到 0(開著才留,不是一直亮)
-// 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:H1 = 0 必紅;一直亮:H2 = 1 必紅;量不到必紅)。
+//   H2 在遠處點一下(列與選單以外)關選單、等選單卸載、指標仍在遠處 → opacity 回到 0(開著才留,不是一直亮;
+//      點外面收起焦點留在點的地方,dropdown-menu.spec.md「A11y 預設」Focus —— 列裡沒有鍵盤焦點,出現的理由只剩「選單開著」那一條)
+//   H3 再開一次、按 Esc 關選單、等選單卸載、指標仍在遠處 → 焦點回到 ⋯ 且是鍵盤焦點(:focus-visible),⋯ opacity = 1
+//      (Esc → 回觸發鈕:dropdown-menu.spec.md「A11y 預設」;列裡有鍵盤焦點就出現、浮層關掉焦點回得去:
+//      item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」的規則與實作兩段 —— 這時亮著是規格要的,不是「一直亮」)
+// 2026-12-11 改(cifix9):舊 H2 用 Esc 關、在 data-state 一離開 open 就量 —— 量到的是收起動畫中、焦點還沒回 ⋯ 的那一段空窗
+//(BL-415 前 Radix 等卸載才還焦點;5e708177 的建置實量:收起那一刻焦點在 body、opacity 0,卸載後焦點回 ⋯、opacity 1)。
+// BL-415 把還焦點提前到關閉那一刻,空窗消失,舊 H2 就紅了 —— 被量的性質沒變,是舊量法拿「動畫中」代替「關掉了」(M37)。
+// 現在兩題都等選單卸載(停穩的終態)再量,鍵盤關與指標關各量各的。
+// 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:H1 = 0 必紅;一直亮:H2 = 1 必紅;Esc 後焦點沒回 ⋯ / 回了卻藏起來必紅;量不到必紅)。
 // 天然對照組:830ff4b6 的建置(修前)跑主判定 H1 兩格紅(實跑紀錄見 BL-173 修正 commit 訊息)。
 //
 // Run: `node scripts/hover-reveal-open-menu-invariant.mjs [--selftest]`(要 storybook-static)
 //
 // @gate-contract
 //   保證: ItemSuffix hoverReveal 的列尾動作(側欄最愛、樹的列上動作)在它自己開的選單開著時,指標離開列仍看得見(opacity 1);
-//         選單關掉、指標不在列上時照舊藏起來(opacity 0)。
-//   紅: --selftest 判定表:修前形狀(選單開著、指標離開 → 0)、一直亮(關掉後仍 1)、量不到,各必紅;
+//         選單被指標關掉、指標不在列上時照舊藏起來(opacity 0);被 Esc 關掉時焦點回 ⋯、是鍵盤焦點、⋯ 看得見(opacity 1)。
+//   紅: --selftest 判定表:修前形狀(選單開著、指標離開 → 0)、一直亮(指標關掉後仍 1)、Esc 後焦點沒回 ⋯、Esc 後焦點在 ⋯ 卻藏起來、量不到,各必紅;
 //       天然對照組 = 830ff4b6 的建置(SUFFIX_HOVER_REVEAL_BY_GROUP 還沒有開著那一條)主判定 H1 兩格紅;
 //       meta-test scripts/test-hover-reveal-open-menu-invariant.mjs 兩面都跑。
-//   綠: 修後建置必綠;先等 story 裡的 ⋯ 本身(openStory waitFor)、選單 data-state=open 且位置連續 3 格不變再量,
-//       量的是 computed opacity(靜態樣式,不受動畫時序影響:hover 回饋不做過渡),重跑結果相同;等不到元素 = 儀器失效(exit 1)。
+//   綠: 修後建置必綠;先等 story 裡的 ⋯ 本身(openStory waitFor)、選單 data-state=open 且位置連續 3 格不變再量;
+//       關掉後等選單節點卸載(收起動畫播完)再量,不在動畫中途量;量的是 computed opacity 與 activeElement / :focus-visible
+//       (靜態樣式,hover 回饋不做過渡),重跑結果相同;等不到元素 = 儀器失效(exit 1)。
 
 import { join } from 'node:path'
 
@@ -37,17 +46,23 @@ export function judge(rows) {
     if (r.closedAway !== '0') bad.push(`${r.name} H0 選單關著、指標不在列上:⋯ opacity ${r.closedAway} ≠ 0(量具看不到藏起來,或一直亮)`)
     if (!r.menuOpened) bad.push(`${r.name} H1 前提:點 ⋯ 沒打開選單`)
     else if (r.openAway !== '1') bad.push(`${r.name} H1 選單開著、指標離開列:⋯ opacity ${r.openAway} ≠ 1(⋯ 消失,選單指向看不見的鈕)`)
-    if (r.afterClose !== '0') bad.push(`${r.name} H2 關掉選單、指標仍在遠處:⋯ opacity ${r.afterClose} ≠ 0`)
+    if (r.afterClose !== '0') bad.push(`${r.name} H2 在遠處點一下關掉選單、指標仍在遠處:⋯ opacity ${r.afterClose} ≠ 0`)
+    if (!r.escReopened) bad.push(`${r.name} H3 前提:再點 ⋯ 沒打開選單`)
+    else if (!r.escFocusVisible) bad.push(`${r.name} H3 Esc 關掉選單後焦點不在 ⋯ 上、或不是鍵盤焦點(:focus-visible)—— Esc 應回觸發鈕(dropdown-menu.spec.md「A11y 預設」)`)
+    else if (r.afterEsc !== '1') bad.push(`${r.name} H3 Esc 關掉選單、焦點回 ⋯(鍵盤焦點):⋯ opacity ${r.afterEsc} ≠ 1(列裡有鍵盤焦點就出現,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)`)
   }
   return bad
 }
 
-const ROW = (name, o = {}) => ({ name, closedAway: '0', menuOpened: true, openAway: '1', afterClose: '0', ...o })
+const ROW = (name, o = {}) => ({ name, closedAway: '0', menuOpened: true, openAway: '1', afterClose: '0', escReopened: true, escFocusVisible: true, afterEsc: '1', ...o })
 const GOOD = [ROW('側欄'), ROW('樹')]
 const TABLE = [
   ['正確形狀', GOOD, true],
   ['修前形狀:選單開著、指標離開列 → ⋯ 消失', [ROW('側欄', { openAway: '0' }), ROW('樹', { openAway: '0' })], false],
-  ['一直亮:關掉選單後仍看得見', [ROW('側欄', { afterClose: '1' }), ROW('樹')], false],
+  ['一直亮:指標關掉選單後仍看得見', [ROW('側欄', { afterClose: '1' }), ROW('樹')], false],
+  ['Esc 關掉後焦點沒回 ⋯(或不是鍵盤焦點)', [ROW('側欄', { escFocusVisible: false }), ROW('樹')], false],
+  ['Esc 關掉後焦點在 ⋯ 上卻藏起來', [ROW('側欄'), ROW('樹', { afterEsc: '0' })], false],
+  ['Esc 那一題再點 ⋯ 沒開選單', [ROW('側欄', { escReopened: false }), ROW('樹')], false],
   ['量具看不到藏起來', [ROW('側欄', { closedAway: '1' }), ROW('樹')], false],
   ['點了沒開選單', [ROW('側欄', { menuOpened: false }), ROW('樹')], false],
   ['少一個情境', [ROW('側欄')], false],
@@ -105,25 +120,40 @@ try {
     // 滑過那一列 → 點 ⋯(真滑鼠)。⋯ 的位置要在**滑過之後**量:BL-221 起收起時後綴寬 0、不佔位,
     // 出現時內容讓位、⋯ 才移到它真正的位置(收起時量到的是被裁掉、疊在列尾外側的那一顆)—— 使用者也是先滑過、看到了才點
     const boxOf = () => pg.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, c.trigger)
-    const collapsedBox = await boxOf()
-    await pg.mouse.move(collapsedBox.x - 60, collapsedBox.y)
-    await frames()
-    const box = await boxOf()
-    await pg.mouse.move(box.x, box.y)
+    // 滑過那一列、點 ⋯、等選單停穩、指標移到遠處;回傳選單有沒有打開
+    const openFromRow = async () => {
+      const collapsedBox = await boxOf()
+      await pg.mouse.move(collapsedBox.x - 60, collapsedBox.y)
+      await frames()
+      const box = await boxOf()
+      await pg.mouse.move(box.x, box.y)
+      await pg.mouse.down()
+      await pg.mouse.up()
+      let opened = false
+      try { await pg.waitForSelector(OPEN_MENU, { timeout: 3000 }); opened = true } catch { /* 前提失敗,judge 判紅 */ }
+      if (opened) await settle()
+      await pg.mouse.move(away.x, away.y)
+      await frames()
+      return opened
+    }
+    // 關掉 = 選單節點卸載(收起動畫播完的終態);等不到由 judge 從量到的值判(卸載不了的選單,H2 / H3 的前提就不成立)
+    const waitUnmounted = () => pg.waitForFunction(() => !document.querySelector('[data-radix-menu-content]'), null, { timeout: 3000 }).catch(() => {})
+    const menuOpened = await openFromRow()
+    const openAway = await suffixOpacity(c.trigger)
+    // H2:在遠處點一下關掉(點外面收起,焦點留在點的地方 —— 列裡沒有鍵盤焦點)
     await pg.mouse.down()
     await pg.mouse.up()
-    let menuOpened = false
-    try { await pg.waitForSelector(OPEN_MENU, { timeout: 3000 }); menuOpened = true } catch { /* 前提失敗,judge 判紅 */ }
-    if (menuOpened) await settle()
-    await pg.mouse.move(away.x, away.y)
-    await frames()
-    const openAway = await suffixOpacity(c.trigger)
-    await pg.keyboard.press('Escape')
-    try { await pg.waitForFunction((sel) => !document.querySelector(sel), OPEN_MENU, { timeout: 3000 }) } catch { /* judge 判 */ }
-    await pg.mouse.move(away.x, away.y)
+    await waitUnmounted()
     await frames()
     const afterClose = await suffixOpacity(c.trigger)
-    rows.push({ name: c.name, closedAway, menuOpened, openAway, afterClose })
+    // H3:再開一次,按 Esc 關掉(焦點回 ⋯、是鍵盤焦點)
+    const escReopened = await openFromRow()
+    await pg.keyboard.press('Escape')
+    await waitUnmounted()
+    await frames()
+    const escFocusVisible = await pg.evaluate((s) => { const t = document.querySelector(s); return !!t && document.activeElement === t && t.matches(':focus-visible') }, c.trigger)
+    const afterEsc = await suffixOpacity(c.trigger)
+    rows.push({ name: c.name, closedAway, menuOpened, openAway, afterClose, escReopened, escFocusVisible, afterEsc })
   }
 } catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
@@ -134,5 +164,5 @@ await br.close(); await sv.stop()
 const bad = judge(rows)
 console.log(JSON.stringify(rows))
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(選單開著時列尾 ⋯ 不消失;關掉後照舊藏起來)')
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(選單開著時列尾 ⋯ 不消失;指標關掉後照舊藏起來;Esc 關掉後焦點回 ⋯、看得見)')
 process.exit(bad.length ? 1 : 0)

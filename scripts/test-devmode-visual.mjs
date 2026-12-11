@@ -28,6 +28,8 @@
  *     兩者都 exit 1 並點名案例;只有全部案例都產出截圖才 exit 0。
  *     失效的 4 個案例改指向同一批元素現在所在的 story(Button 設計原則「變體 選擇」有同一組
  *     新增 / 取消 / 前往設定;Tag 設計原則「圖示」有同一種 border-transparent 的 Tag)。
+ *     2026-12-11(BL-432 連結三種樣子之後):「變體選擇」的 link 那一條不再放範例,「前往設定」不在了 ——
+ *     button-link-span 改量「三種連結怎麼選」按鈕組裡的按鈕型連結「匯入既有專案」,far-sibling 的遠端改成「查看更多」。
  *   · 固定睡眠一律換成等「那件事本身」:工具列按鈕變成 Disable、iframe 裡出現紅線 overlay、
  *     面板出現 Layer properties / Sibling distance。
  *   · 滑鼠點完面板分頁後停在分頁上,視窗拉高後那個位置落進預覽 iframe,真實 hover 會把釘選模式的 sibling
@@ -75,9 +77,11 @@ const tests = [
     desc: 'Avatar status dot — position:absolute, tiny ~8x8',
   },
   {
+    // 按鈕型連結(variant="link",有高度與內距、字包在 span.px-1 裡)。2026-12-11 起「變體選擇」只留指向「三種連結怎麼選」的說明
+    //(BL-432 連結三種樣子),按鈕型連結的範例搬到那一則的按鈕組(「匯入既有專案」)—— 量的仍是 link 鈕裡那個 span 的內部距離
     name: 'button-link-span',
-    storyId: 'design-system-components-button-設計原則--variant-rule',
-    targetSelector: 'button:has-text("前往設定") span.px-1',
+    storyId: 'design-system-components-button-設計原則--link-shape-rule',
+    targetSelector: 'button:has-text("匯入既有專案") span.px-1',
     desc: 'Button link span — distance interior idiom(parent padding 12 扣後 = 0)',
   },
   {
@@ -96,8 +100,10 @@ const tests = [
     name: 'far-sibling',
     storyId: 'design-system-components-button-設計原則--variant-rule',
     targetSelector: 'button:has-text("新增")',
-    desc: 'Pin 新增 + hover 前往設定(far sibling,超過 MAX_LINE 200px)— check sibling MAX_LINE 一致性',
-    siblingHover: 'button:has-text("前往設定")',
+    // 遠的 sibling = 同一則 story 裡離「新增」超過 200px 的鈕。2026-12-11 前是 link 那一條的「前往設定」(BL-432 後那一條不再放範例),
+    // 改用 text 那一條的「查看更多」(同樣沒有框,距離在 sibling-distance 的「取消」196px 之下再隔一條規則)
+    desc: 'Pin 新增 + hover 查看更多(far sibling,超過 MAX_LINE 200px)— check sibling MAX_LINE 一致性',
+    siblingHover: 'button:has-text("查看更多")',
   },
   {
     name: 'sibling-distance',
@@ -217,7 +223,7 @@ async function runCase(t) {
       page.getByText('Layer properties', { exact: true }).first().waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS }))
     // 滑鼠停到 manager 左上角(任何視窗高度都在預覽 iframe 之外)。不停開的話它留在分頁上,
     // 下面把視窗拉高後分頁的位置會落進預覽 iframe → 真實的 mouseover 把釘選模式的 sibling 換成滑鼠底下那個元素
-    //(2026-09-25 實測:far-sibling 截圖裡量的是「pressed prop」說明文字,不是「前往設定」)。
+    //(2026-09-25 實測:far-sibling 截圖裡量的是「pressed prop」說明文字,不是當時的遠端「前往設定」)。
     await page.mouse.move(1, 1)
 
     // sibling 測距:hover 另一個元素,等面板出現 Sibling distance。放在最後一個版面變動(拉高視窗)之後、截圖之前

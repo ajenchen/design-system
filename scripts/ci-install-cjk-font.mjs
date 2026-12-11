@@ -23,6 +23,8 @@
  *
  * 誰跑:ci.yml 每個裝 Chromium 的 job,緊接在 `npx --no-install playwright install chromium` 下一行
  * (infra/governance/test/ci-workflow-scope.test.mjs 釘:裝 Chromium 的 job 都要有、而且就在下一行;沒裝 Chromium 的 job 不准有)。
+ * 唯一的例外是 scripts/dogfood-prepublish-verify.mjs Step 6:verify-fresh-consumer job 在 ci.yml 不裝 Chromium(那會讓它變成依改動略過的瀏覽器 job),
+ * Step 6 在腳本裡自己確保 Chromium,緊接著跑這一支(2026-12-11 cifix9;沒有它夾具的中文換行撐不高那一列)。
  * 本機(不是 Linux)印一行略過、結束碼 0 —— 本機字型由作業系統提供;在 GitHub Actions 上卻不是 Linux = 紅。
  * 每次印下載與安裝各花幾秒(job 時間的影響以 CI 讀回為準)。
  *
