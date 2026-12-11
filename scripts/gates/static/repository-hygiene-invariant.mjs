@@ -3,10 +3,10 @@
 // packages/design-system/ds-canonical/references/repository-hygiene{,-policy.json}.
 // 2026-11-20 起由 ci.yml verify-static 直呼 `--profile=authority --check`(knowledge-prune WP-21),原本只經配對測試在夜間 harness 跑。
 //
-// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「R1: temporary/editor/OS artifacts are not repository content;」 sha:3d8e67634f5e
-// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「R3: every tracked symlink and target is declared;」 sha:3d8e67634f5e
-// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「追蹤 / 未忽略的文字檔不准有本機家目錄絕對路徑」 sha:3d8e67634f5e
-// @implements-reviewed 2026-12-12: Mechanical core 這版只改 R9 那句(scripts/ 已分子資料夾、拿掉 charter 的 review 到期豁免,BL-315);判定程式不變,豁免本來就只讀 charter 的 review 欄位
+// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「R1: temporary/editor/OS artifacts are not repository content;」 sha:abdae6c5353c
+// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「R3: every tracked symlink and target is declared;」 sha:abdae6c5353c
+// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Mechanical core 「追蹤 / 未忽略的文字檔不准有本機家目錄絕對路徑」 sha:abdae6c5353c
+// @implements-reviewed 2026-12-12: Mechanical core 這版只改 R9 那句的現況描述(「0.1.0-beta.162 分完子資料夾後拿掉」,BL-315 scripts/ 已分子資料夾、拿掉 charter 的 review 到期豁免);判定程式不變,豁免本來就只讀 charter 的 review 欄位
 // @gate-contract
 //   保證: Git 工作樹的檔案清單(git ls-files --cached --others --exclude-standard)照 repository-hygiene-policy.json 該 profile:
 //         沒有暫存 / 編輯器 / 作業系統殘留(R1)、每個頂層目錄都有宣告用途(R2)、symlink 只有宣告過的那幾條而且目標正確(R3)、
