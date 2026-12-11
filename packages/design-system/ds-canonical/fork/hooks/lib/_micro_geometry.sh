@@ -562,9 +562,12 @@ def is_assist_chip_row(lines, node):
 # 判準只住規格;這裡只認結構證據(registry chain.rationale)。每一步拿不出證據 = 不是一串 = 不放行。
 # map 的回傳:元素本身緊接在 `{xs.map((x) => (` 或 `{xs.map((x) => { …; return (` 後面(只容許中間的參數、型別與不含 JSX 的敘述)。
 # 只看「元素是不是那個 callback 的回傳值」,不看「內容裡有沒有 .map(」(BL-166 記的語意清單判法那種寬)。
-_MAP_ARROW_RE = re.compile(r"^\{\s*[^{}<]*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*(?:\(\s*)?$")
+# 呼叫 .map 的對象可含一層物件字面值(`Array.from({ length: 4 }).map(`);箭頭 / return 到元素之間允許空白與 JS 註解(`=> (\n  // @layout-space-magic-ok: …\n  <li>`):註解不改變「回傳的就是這個元素」。
+# 2026-12-11 BL-166 後語意清單只認 map_return,CircularProgress 原則頁的這個寫法因此被誤判(story-layer-drift 抓到)。
+_MAP_GAP = r"(?:\s|//[^\n]*(?:\n|$)|/\*(?:[^*]|\*(?!/))*\*/)*"
+_MAP_ARROW_RE = re.compile(r"^\{\s*(?:[^{}<]|\{[^{}<]*\})*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>" + _MAP_GAP + r"(?:\(" + _MAP_GAP + r")?$")
 _MAP_BLOCK_RE = re.compile(
-    r"^\{\s*[^{}<]*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*\{[^<]*?\breturn\s*(?:\(\s*)?$"
+    r"^\{\s*(?:[^{}<]|\{[^{}<]*\})*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*\{[^<]*?\breturn" + _MAP_GAP + r"(?:\(" + _MAP_GAP + r")?$"
 )
 _DECL_RE = re.compile(
     r"^(?:export[ \t]+)?(?:default[ \t]+)?(?:declare[ \t]+)?(?:async[ \t]+)?"

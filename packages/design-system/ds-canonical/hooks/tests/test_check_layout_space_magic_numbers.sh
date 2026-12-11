@@ -1824,6 +1824,26 @@ run_hook "Write" "$APP_TSX" "content" 'const Milestones = () => (
   </ul>
 );'
 expect_silent "BL166-1c. 語意清單:.map( 的 return 區塊回傳 li → silent"
+# BL166-1d. 對照(story-layer-drift 抓到的誤判,CircularProgress 原則頁原句):對象含物件字面值、箭頭與 li 之間隔一行註解 → 放行
+run_hook "Write" "$APP_TSX" "content" 'const Loading = () => (
+  <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
+    {Array.from({ length: 4 }).map((_, i) => (
+      // 列內 旋轉指示 ↔ 文字 8px
+      <li key={i}>載入項目 {i + 1}</li>
+    ))}
+  </ul>
+);'
+expect_silent "BL166-1d. 語意清單:Array.from({…}).map( 的回傳、中間隔註解 → silent"
+# BL166-1e. 反面:同一份,註解後面接的是條件式(li 不是回傳值)→ 照擋
+run_hook "Write" "$APP_TSX" "content" 'const Loading = () => (
+  <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
+    {Array.from({ length: 4 }).map((_, i) => (
+      // 只顯示第一列
+      i === 0 && <li key={i}>載入項目 {i + 1}</li>
+    ))}
+  </ul>
+);'
+expect_block "BL166-1e. 語意清單:註解後是條件式的 li(不是回傳值)→ BLOCK"
 # BL166-2. chip 列:唯一的 li 是條件式,.map( 在 li 裡面(chip 不是一顆一個 li)→ 照擋
 run_hook "Write" "$APP_TSX" "content" 'const QuickPrompts = () => (
   <ul role="list" className="flex flex-wrap gap-1">
