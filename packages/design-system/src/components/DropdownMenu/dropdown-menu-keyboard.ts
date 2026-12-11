@@ -17,9 +17,14 @@
  */
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import type { DropdownMenuContentProps } from '@radix-ui/react-dropdown-menu'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
 import { takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+
+/**
+ * Radix 「點到 / 聚焦到外面」事件(與 @radix-ui/react-dismissable-layer dist/index.d.ts 的 PointerDownOutsideEvent | FocusOutsideEvent 同形)。
+ * 在這裡寫形狀、不 import Radix:匯入錨定浮層套件的檔要登記在擺放閘(scripts/overlay-placement-ssot-invariant.mjs P2c),這支只是鍵盤接線
+ */
+type MenuOutsideInteractionEvent = CustomEvent<{ originalEvent: PointerEvent }> | CustomEvent<{ originalEvent: FocusEvent }>
 
 /** 能拿焦點的元素(判斷「觸發點本身能不能當開啟者」用) */
 const FOCUSABLE = 'a[href], area[href], button, input, select, textarea, iframe, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]'
@@ -307,7 +312,7 @@ export function useSubMenuTriggerRef<T extends HTMLElement>(ref: React.Forwarded
  * 下方 `onInteractOutside`;W3C APG menubar「Escape: …return focus to the element…from which the menu was opened」)。
  * 例外一:Tab 離開 —— 焦點已由使用者帶到下一站,沒有「關閉後自動聚焦」這回事 → 擋掉 Radix 的還觸發點,
  * 也不轉給 consumer 的 onCloseAutoFocus(否則像「還焦點給編輯器」的 consumer 會把焦點拉回去,X21)。
- * 例外二:開啟者跟著被移除的那一項走了(BL-064,下方 closeAutoFocus 末段)。
+ * 例外二:開啟者跟著被移除的那一項走了(BL-064,下方交給 useExitStartFocusReturn 的 onCloseAutoFocus 末段)。
  *
  * **什麼時候還:關閉的那一刻,不等收起動畫**(2026-12-11,BL-415;規則 keyboard-model-canonical.md「關了之後焦點去哪」:336,
  * 實作 = 全 DS 一支 `lib/overlay-focus-return.ts` `useExitStartFocusReturn`,同 Popover / Dialog / Sheet / FileViewer)。
@@ -323,7 +328,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   onKeyDown: React.KeyboardEventHandler<T> | undefined,
   onCloseAutoFocus: ((event: Event) => void) | undefined,
   onEscapeKeyDown: ((event: KeyboardEvent) => void) | undefined,
-  onInteractOutside: DropdownMenuContentProps['onInteractOutside'],
+  onInteractOutside: ((event: MenuOutsideInteractionEvent) => void) | undefined,
 ) {
   const keyboard = React.useContext(DropdownMenuKeyboardContext)
   const { open, modal } = React.useContext(DropdownMenuOpenStateContext)
@@ -332,23 +337,23 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   if (session.open !== open) setSession({ open, key: open ? session.key + 1 : session.key })
   // 與 Radix 同一個判準記「互動過外面」(Radix 的那一份不外露):非 modal 任何外面的互動、modal 只有右鍵 → 關閉時不還觸發鈕
   const interactedOutsideRef = React.useRef(false)
-  const closeAutoFocus = (event: Event) => {
-    if (keyboard?.tabbedOutRef.current) {
-      keyboard.tabbedOutRef.current = false
-      event.preventDefault()
-      return
-    }
-    onCloseAutoFocus?.(event)
-    if (event.defaultPrevented) return
-    // 觸發鈕跟著被移除的那一項走了(列上 ⋯ 選單的「刪除」;BL-064):Radix 照常還給它 = 還給不在文件裡的元素、焦點掉到 body →
-    // 改還給移除那一刻登記的接力落點(lib/overlay-focus-return.ts replaceRemovedOpener;觸發鈕還在就不動,照 Radix 原樣)
-    const replacement = takeRemovedOpenerReplacement(event.currentTarget instanceof Element ? event.currentTarget : null)
-    if (!replacement) return
-    event.preventDefault()
-    replacement.focus()
-  }
   const exitFocus = useExitStartFocusReturn({
-    onCloseAutoFocus: closeAutoFocus,
+    // 關閉時的判斷鏈(Tab 離開 → consumer → 移除接力),關閉那一刻由這支 hook 呼叫一次
+    onCloseAutoFocus: (event: Event) => {
+      if (keyboard?.tabbedOutRef.current) {
+        keyboard.tabbedOutRef.current = false
+        event.preventDefault()
+        return
+      }
+      onCloseAutoFocus?.(event)
+      if (event.defaultPrevented) return
+      // 觸發鈕跟著被移除的那一項走了(列上 ⋯ 選單的「刪除」;BL-064):Radix 照常還給它 = 還給不在文件裡的元素、焦點掉到 body →
+      // 改還給移除那一刻登記的接力落點(lib/overlay-focus-return.ts replaceRemovedOpener;觸發鈕還在就不動,照 Radix 原樣)
+      const replacement = takeRemovedOpenerReplacement(event.currentTarget instanceof Element ? event.currentTarget : null)
+      if (!replacement) return
+      event.preventDefault()
+      replacement.focus()
+    },
     // 開啟落點不傳:Radix Menu 的 onOpenAutoFocus 是私有參數(react-menu 2.2.2 dist/index.d.ts:63-64 MenuContentImplPrivateProps),
     // 它自己的落點就是「聚焦選單本身」(dist/index.mjs:302-305)= 這支的預設 node.focus();而且每次打開換一份新內容,收起中重開走不到那條路
     // consumer 沒擋時 Radix 自己會做的那一步(同上 dist/index.mjs:114-117):沒互動過外面就還給觸發鈕
@@ -395,14 +400,14 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       onEscapeKeyDown?.(event)
     },
     // consumer 先跑;沒擋 = 照 Radix DropdownMenuContent 的 onInteractOutside 記(右鍵 = button 2 或 Ctrl+左鍵)
-    onInteractOutside: ((event) => {
+    onInteractOutside: (event: MenuOutsideInteractionEvent) => {
       onInteractOutside?.(event)
       if (event.defaultPrevented) return
       const original = event.detail.originalEvent
       const isRightClick = 'button' in original && (original.button === 2 || (original.button === 0 && original.ctrlKey === true))
       if (!modal || isRightClick) interactedOutsideRef.current = true
-    }) satisfies NonNullable<DropdownMenuContentProps['onInteractOutside']>,
-    // 交給 Radix:關閉那一刻已經還過 → 擋掉卸載時的第二次;沒有收起動畫(減少動態)→ 照 closeAutoFocus + Radix 原樣在卸載時還
+    },
+    // 交給 Radix:關閉那一刻已經還過 → 擋掉卸載時的第二次;沒有收起動畫(減少動態)→ 照上面的判斷鏈 + Radix 原樣在卸載時還
     onCloseAutoFocus: exitFocus.onCloseAutoFocus,
   }
 }
