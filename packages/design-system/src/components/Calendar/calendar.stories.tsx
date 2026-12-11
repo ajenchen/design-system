@@ -1168,7 +1168,7 @@ export const AddEventSourceDialogOpenProbe: Story = {
 }
 
 // ── 量測夾具(test-only,不進文件頁):有來源色條的議程列,鍵盤焦點框要畫在色條上面 ──
-// 議程列 / 清單列的焦點框往內畫在外層按鈕上;2026-12-01 規格核對 A:色條若讓畫顏色的內層變成定位元素,框會被蓋住(淺色整個不見)。
+// 議程列 / 清單列的焦點框往內畫在外層按鈕上;2026-12-01 規格核對 A:畫顏色的內層若變成定位元素,框會被蓋住(淺色整個不見)。
 // 切到週檢視:時間格「上線演練」方塊(方塊圓角比色條大)的色條四角要左右對稱 —— 方塊不得裁到色條(user 2026-12-02「圖一這裡的圓角沒有對稱欸」)。
 // scripts/calendar-month-invariant.mjs sourceStrip 區塊 SS5 / SS9 量這一則;只服務量測(story-rules.md「Technical probe visibility」)。
 const sourceStripAgendaEvents: CalendarEvent[] = [
@@ -1191,6 +1191,31 @@ export const SourceStripAgendaFocusProbe: Story = {
         views={['week', 'agenda']}
         scrollTime="09:00"
         defaultView="agenda"
+      />
+    </div>
+  ),
+}
+
+// ── 量測夾具(test-only,不進文件頁):多個來源的週檢視 —— 視覺基準圖(BL-186)──
+// curated 視覺基準的行事曆場景原本都是月檢視、沒有來源:週檢視的來源色條(有時段方塊的四角、全天列的有底色長相)與
+// 週 / 日 / 議程縮短後的標題(「2026年7月」)跑掉,Visual Regression 比不到。這一則開在 7/5–7/11 那一週(「衝刺規劃會議」1.5 小時、
+// 「設計審查」1 小時、「結帳頁改版設計稿」綠底綠條、「下半年規劃日」藍底藍條);今天不在這一週,沒有現在時間線。
+// 只服務視覺回歸(scripts/visual-assertions.json;story-rules.md「Technical probe visibility」)。
+export const SourceStripWeekBaselineProbe: Story = {
+  name: '量測夾具:多個來源的週檢視(視覺基準)',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo
+        defaultReferenceDate={new Date(2026, 6, 8)}
+        today={now}
+        locale={LOCALE}
+        events={workspaceSourceEvents}
+        eventSources={WORKSPACE_SOURCES}
+        categories={WORKSPACE_CATEGORIES}
+        views={ALL_VIEWS}
+        scrollTime="09:00"
+        defaultView="week"
       />
     </div>
   ),

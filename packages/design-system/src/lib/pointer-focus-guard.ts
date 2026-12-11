@@ -30,7 +30,8 @@
  * 列勾選框與表格根節點(Shift+點擊選一段區間;點選取格的空白處焦點落在根節點)。全 DS `shiftKey` / `metaKey` / `ctrlKey` 的其他用處都在鍵盤處理裡(2026-11-05 grep)。
  * 新增「修飾鍵+點擊」的控件時一起掛,閘 `scripts/modifier-click-focus-invariant.mjs`。
  * 2026-12-01 起另掛在「指標按下時元件自己 focus()」的控件:Tabs 分頁、Slider 把手(下方「按著指標的那一下被程式聚焦」;BL-106,
- * 全 DS 實測 `scripts/pointer-focus-ring-inventory.mjs` 找出的就是這兩種)。
+ * 全 DS 實測 `scripts/pointer-focus-ring-inventory.mjs` 找出的就是這兩種);2026-12-12 加 DatePicker.Range 起訖兩顆鈕(點外框空白處時
+ * 外框的 onMouseDown 程式聚焦離指標最近的那一端,BL-301;同一支閘的 FRAME_PROBES 量)。
  *
  * **第二個使用者:唯讀欄位(2026-11-11,`installReadonlyPointerFocusGuard`,見檔尾)** —— 同一個屬性、同一個「真的按了鍵才拿掉」,
  * 只多補瀏覽器的第二個差異:唯讀的 `<input>` / `<textarea>` 滑鼠點下去瀏覽器照樣判 `:focus-visible`。

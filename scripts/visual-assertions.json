@@ -77,6 +77,16 @@
       "file": "calendar-event-empty.png"
     },
     {
+      "id": "design-system-components-calendar-展示--sidebar-date-navigator-and-sources",
+      "file": "calendar-event-sources-month.png",
+      "rationale": "BL-186:有來源(eventSources)的月檢視 —— 有底色長相的來源色條(「v2.0 上線」紅底綠條、跨週「上線前程式碼凍結」、「結帳頁改版設計稿」綠底綠條、「下半年規劃日」藍底藍條)與只有色條的有時段列(「設計審查」「上線演練」);上面三張行事曆場景都沒設來源,看不到 CLICKUP-BAR / BAR-2PX 的有底色長相。"
+    },
+    {
+      "id": "design-system-components-calendar-展示--source-strip-week-baseline-probe",
+      "file": "calendar-event-sources-week.png",
+      "rationale": "BL-186:有來源的週檢視(7/5–7/11)—— 時間格方塊的來源色條四角(「衝刺規劃會議」1.5 小時、「設計審查」1 小時)、全天列的有底色長相,以及週 / 日 / 議程縮短後的標題「2026年7月」。test-only 夾具,只服務視覺回歸。"
+    },
+    {
       "id": "design-system-components-timepicker-展示--meeting-slot",
       "file": "timepicker-meeting.png"
     },

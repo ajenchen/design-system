@@ -51,6 +51,7 @@ import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { POINTER_FOCUS_ATTR, pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { resolveI18nLabels, useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── Format ──────────────────────────────────────────────────────────────────
@@ -1109,7 +1110,8 @@ const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'
 //     「gap-2 + 箭頭 mx-2 − 內縮」;結束端右側撐到「gap-2 − 內縮」,不碰右側圖示)。
 //   · 面板開著那一端(`data-active-end`)= 狀態 → 鋪 `--primary-subtle`(focus-canonical.md「底色只有兩個主人:滑鼠 hover 與『選中』」);
 //     欄位錯誤時換 `--error-subtle`(作用端指示的顏色跟外框走,同 2026-11-26 線色 = 框色的原則)【AI 推導】。
-//   · 面板關著、鍵盤停在那一顆 = 規則二畫框:`focus-visible:focus-ring-inset`(淨空 = 內縮 < 4 → 往內;一個元件一種畫法,大尺寸 5 也往內);
+//   · 面板關著、鍵盤停在那一顆 = 規則二畫框:`focus-visible:not-data-pointer-focus:focus-ring-inset`(淨空 = 內縮 < 4 → 往內;一個元件一種畫法,大尺寸 5 也往內);
+//     滑鼠點外框空白處時外框程式聚焦的那一顆帶 data-pointer-focus,不畫(base.css「用 focus-ring-inset 的元素」那一句;BL-301 —— 只掛守衛、這裡沒排除標記,框照畫)。
 //     欄位外框照 field-wrapper.tsx `focus-within:!border-primary` 一起轉主色(框中框,同 Combobox 裡 Tag 的 × 被 Tab 到的長相)。
 //   · 高對比模式(forced-colors):背景色會被強制換成底色(W3C css-color-adjust-1),淺藍底改用系統色 `Highlight` 鋪底、`HighlightText` 字
 //     (`forced-color-adjust: none` 只開在作用端;React Spectrum 同做法 https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css L185-190);
@@ -1122,7 +1124,7 @@ const RANGE_END_INSET = {
   lg: '[--range-end-inset:calc((var(--field-height-lg)_-_2_*_var(--field-border-width)_-_var(--tag-height-lg))_/_2)]',
 } as const
 const RANGE_END_HEIGHT = { sm: 'h-[var(--tag-height-sm)]', md: 'h-[var(--tag-height-md)]', lg: 'h-[var(--tag-height-lg)]' } as const
-const RANGE_END_BOX = 'rounded-md focus-visible:focus-ring-inset forced-colors:data-[active-end=true]:forced-color-adjust-none forced-colors:data-[active-end=true]:bg-[color:Highlight] forced-colors:data-[active-end=true]:text-[color:HighlightText]'
+const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset forced-colors:data-[active-end=true]:forced-color-adjust-none forced-colors:data-[active-end=true]:bg-[color:Highlight] forced-colors:data-[active-end=true]:text-[color:HighlightText]'
 const RANGE_END_BOX_START = '-ml-[calc(var(--field-px)_-_var(--range-end-inset))] pl-[calc(var(--field-px)_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))]'
 const RANGE_END_BOX_END = '-ml-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pl-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))]'
 
@@ -1534,7 +1536,12 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               const mid = s && en ? (s.right + en.left) / 2 : Number.POSITIVE_INFINITY
               const which = e.clientX <= mid ? 'start' : 'end'
               e.preventDefault()
-              ;(which === 'start' ? startBtnRef : endBtnRef).current?.focus()
+              // 這是指標按著的那一下程式聚焦那一端 = 滑鼠點,不畫鍵盤焦點框(focus-canonical.md「什麼時候畫」第三個差異;BL-301:
+              // 先用過鍵盤時 Chromium 把這次程式聚焦判成 :focus-visible)。那一顆已經聚焦時不會再有 focus 事件,所以先標再聚焦;
+              // 沒聚焦的那一顆聚焦時由它自己的 pointerFocusGuard.onFocus 照「指標按著」再標一次,之後真的按鍵 / 失焦由同一支拿掉
+              const endBtn = (which === 'start' ? startBtnRef : endBtnRef).current
+              endBtn?.setAttribute(POINTER_FOCUS_ATTR, '')
+              endBtn?.focus()
               openWithActive(which)
             }}
             {...props}
@@ -1551,6 +1558,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   type="button"
                   ref={startBtnRef}
                   onClick={() => openWithActive('start')}
+                  // 指標按著時落下的焦點不畫框、真的按鍵才畫(外框空白處按下時程式聚焦這一顆,見上方外框 onMouseDown;BL-301)
+                  onPointerDown={pointerFocusGuard.onPointerDown}
+                  onFocus={pointerFocusGuard.onFocus}
+                  onKeyDown={pointerFocusGuard.onKeyDown}
+                  onBlur={pointerFocusGuard.onBlur}
                   data-active-end={open && activeEnd === 'start' ? 'true' : undefined}
                   aria-label={startAriaLabel}
                   aria-haspopup="dialog"
@@ -1577,6 +1589,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   type="button"
                   ref={endBtnRef}
                   onClick={() => openWithActive('end')}
+                  // 同起始端那顆(BL-301)
+                  onPointerDown={pointerFocusGuard.onPointerDown}
+                  onFocus={pointerFocusGuard.onFocus}
+                  onKeyDown={pointerFocusGuard.onKeyDown}
+                  onBlur={pointerFocusGuard.onBlur}
                   data-active-end={open && activeEnd === 'end' ? 'true' : undefined}
                   aria-label={endAriaLabel}
                   aria-haspopup="dialog"

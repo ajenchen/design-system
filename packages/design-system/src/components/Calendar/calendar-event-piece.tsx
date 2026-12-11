@@ -318,9 +318,10 @@ export function MonthEventPiece({
   const accentClass = bar.color === 'neutral' ? CAT_EVENT_NEUTRAL.accent : CAT_ACCENT[bar.color]
   // 有底色的長相裡的來源色條(calendar.spec.md「事件的兩種長相」前綴列【CLICKUP-BAR(定)】,幾何【BAR-2PX(定)】= 上方 CALENDAR_BAR_GEOMETRY,
   // 與有時段列的色條同一份):字前面、離方塊左 / 上 / 下各 2、寬 2、圓角;接續段方塊左緣維持直角(user 2026-12-02「還是維持現狀好了？」),色條照樣內縮。
-  // 字的左緣照舊離方塊左緣 --calendar-text-inset(8):離左 2 + 色條 2 + 文字自己的左內距 4(--calendar-gap)。**不定位**:色條是畫顏色那一層裡的
-  // flex 子項,那一層與色條都不是定位元素 —— 清單列 / 議程列的焦點框往內畫在外層按鈕上(MonthEventPieceShell 的 focus-ring-inset),
-  // 定位的那一層會蓋住它(2026-12-01 規格核對實量;量測 scripts/calendar-month-invariant.mjs SS5)。滑過 / 詳情開著 / 唯讀只換底色,色條不變。
+  // 字的左緣照舊離方塊左緣 --calendar-text-inset(8):離左 2 + 色條 2 + 文字自己的左內距 4(--calendar-gap)。色條是畫顏色那一層裡的
+  // flex 子項;**畫顏色那一層不能是定位元素** —— 清單列 / 議程列的焦點框往內 2px 畫在外層按鈕上(MonthEventPieceShell 的 focus-ring-inset),
+  // 那一層鋪滿整列、定位了會整個蓋住它(2026-12-01 規格核對實量;量測 scripts/calendar-month-invariant.mjs SS5)。色條離邊 2、在框那 2px 帶的內側,
+  // 它本身定位也蓋不到框(calendar.spec.md「事件的兩種長相」組合列),現行不定位。滑過 / 詳情開著 / 唯讀只換底色,色條不變。
   // 裝飾,讀屏不念(aria-hidden)。
   const fillBar = bar.onFill ? (
     <span aria-hidden data-calendar-source-bar={bar.color} className={cn(CALENDAR_BAR_GEOMETRY, accentClass)} />
