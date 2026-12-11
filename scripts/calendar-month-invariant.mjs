@@ -4,7 +4,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「工具列兩端預設對齊格子區兩緣(第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣」 sha:0e4235088f67
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」 sha:0e6c56f25946
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」 sha:ba6c438b4186
-// @implements-reviewed 2026-12-11: BL-384 改的是「間距」那條元件內變數的列舉方式(改成以 CALENDAR_GEOMETRY_STYLE 為準、不逐一列舉),日期框 24 × 24、離格頂 4、離格左 4 與本檔量的像素都沒變,判定不用改
+// @implements-reviewed 2026-12-11: BL-384 改的是「間距」那條元件內變數的列舉方式(改成以 CALENDAR_GEOMETRY_STYLE 為準、「本處不逐一列舉」),日期框 24 × 24、離格頂 4、離格左 4 與本檔量的像素都沒變,判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 月檢視畫出來的骨架與間距照 calendar.spec.md(量像素與讀屏樹,不看 class —— M32):

@@ -2,7 +2,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#禁止事項 「- ❌ 格內不寫死尺寸(`p-1.5` / `gap-0.5` / `min-h-28` 這類)—— 一律從「間距」表的 token / 元件規格推」 sha:faeaeddd9ec1
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「**格內所有空隙 = 4,事件列 = Tag md**」 sha:ba6c438b4186
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「數值的唯一住處是 `calendar-geometry.ts`(列高 24 = Tag md 盒高,與 `../Tag/tag.tsx` 的 `TAG_HEIGHT_PX.md` 同值」 sha:ba6c438b4186
-// @implements-reviewed 2026-12-11: BL-384 把「間距」那條的元件內變數從逐一列舉 6 個改成「以 CALENDAR_GEOMETRY_STYLE 為準、不逐一列舉」,「禁止事項」浮層標題列那條的守門從「閘 R9」改寫成真的守住的那道閘;本檔判定的「class 不寫數字、class 讀到的 --calendar-* 都有設值、列高 / 空隙 / 格線 / 色條常數」都沒變,判定不用改
+// @implements-reviewed 2026-12-11: BL-384 把「間距」那條的元件內變數從逐一列舉 6 個改成以 CALENDAR_GEOMETRY_STYLE 為準、「本處不逐一列舉」,「禁止事項」浮層標題列那條的守門從「閘 R9」改寫成真的守住的那道閘;本檔判定的「class 不寫數字、class 讀到的 --calendar-* 都有設值、列高 / 空隙 / 格線 / 色條常數」都沒變,判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 元件檔(components/Calendar/*.tsx,不含 *.stories.tsx 與 `_` 開頭的示範殼)的 class 字串裡,內距 / 外距 / 間距 /
