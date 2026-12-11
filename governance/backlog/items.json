@@ -4718,15 +4718,17 @@
       "title": "calendar-month-invariant 的 DT-esc4 每按一下 Esc 後固定睡 350ms 就判(BL-088 同族,DT-nest 已改等元素本身、這段沒改)—— 機器忙時收起動畫還沒跑完就被判成「沒關」",
       "kind": "engineering",
       "rootCause": "calendar-month-dt-esc4-fixed-sleep",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "a17339b1",
       "valueGate": "recordOnly",
       "suggestion": "只記(目標 0.1.0-beta.160):press(k) 改成按下後等「該關的那一層從 DOM 消失」(waitSel closed / present(),與 DT-nest 1ccfe79d 同一套),逾時 10 秒才照實判紅;對照組 escDoubleAt 的第二下仍要等上一層收起動畫跑完。CI 上沒有紅過(本機負載很重時重現一次),不屬 ①②③,本版不修;CI 一旦因此紅就升 ②。",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 協調者合回點(P2 合進 ds、同機另有 3 個代理在建置 / 跑瀏覽器):test-calendar-month-invariant 的 selftest 1 個突變「關清單那一下 Esc 又往外傳」沒紅在 DT-esc4-L4、反而紅 L1–L3(第一下 Esc 後日期浮層還在);同一份建置立即重跑 --selftest --block=detail 35 / 35 全抓到",
-        "scripts/calendar-month-invariant.mjs press(k):Escape 後 page.waitForTimeout(350) + frames(4) 就讀 state();DT-nest 在 1ccfe79d 已改成等元素本身(BL-088)"
-      ]
+        "scripts/calendar-month-invariant.mjs press(k):Escape 後 page.waitForTimeout(350) + frames(4) 就讀 state();DT-nest 在 1ccfe79d 已改成等元素本身(BL-088)",
+        "2026-12-12 cal2 包:scripts/calendar-month-invariant.mjs 四層 Esc(DT-esc4)每一下與截斷提示收起、DT-time-fit 收尾迴圈的固定睡 350 / 400ms 改等元素本身(該關的那一層從 DOM 消失 + 其餘浮層 layersSettled:不在或 data-state=open 且動畫停),DT-nest 的 settled 共用同一支 layersSettled;新兩面對照突變「收起動畫拖到 1.5 秒(慢機器)」:舊判法 DT-esc4-sleep 紅、DT-esc4-L1–L4 綠。本機 --block=detail 現況 58 格綠 exit 0;--selftest --block=detail 43 個突變全抓到 exit 0(全部 201 個)。第 938 行「提示不該開」前的固定 900ms 是另一族(證明沒發生,需要等滿一段時間),未改、記在報告。"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-173",
@@ -5102,23 +5104,24 @@
       "id": "BL-186",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "a17339b1",
-      "title": "視覺基準圖沒有涵蓋行事曆的來源色條(CLICKUP-BAR)與週 / 日 / 議程縮短後的標題:curated 的三張行事曆場景都是月檢視、沒有設定來源 —— 這兩項之後跑掉 Visual Regression 不會比到",
+      "status": "in-progress",
+      "verifiedAt": "84eb821f7",
+      "title": "只剩:行事曆有來源的兩張視覺基準(calendar-event-sources-month.png / calendar-event-sources-week.png)由協調者在最後分支提交 rebake-request.json、user 對重拍審查包說「可以改」後寫入 curated 基準;場景與 test-only 週檢視夾具已在 0.1.0-beta.162 加上",
       "rootCause": "visual-baseline-missing-calendar-source-strip-and-period-title",
       "valueGate": "recordOnly",
       "suggestion": "在 scripts/visual-assertions.json / curated 場景加一則有 eventSources 的月檢視(有底色 + 只有色條兩種)與一則週檢視(含 1.5 小時方塊色條四角 + 標題「2026年7月」);新增場景的基準圖照 rebake-request 流程交 user「可以改」。目標 0.1.0-beta.160",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 0.1.0-beta.158 重拍審核包(run 46780999606):calendar-event-team / publishing / empty 三張只有星期列(11-29 WEEKDAY-HEAD-PLAIN)與文字色差,看不到 158 的來源色條與標題;user 問「所以意思是你給我一個本來規格就沒有變的圖？」",
-        "2026-12-02 更正(user 指出「有時段的事件有吧？」):curated 三張行事曆場景**有**有時段事件的色條(沒設來源、用事件自己的顏色,例「上午10:00 設計審查」),BAR-2PX 改色條幾何後這三張會變;本列沒涵蓋的只有「有底色長相上的來源色條」與週 / 日 / 議程縮短後的標題"
+        "2026-12-02 更正(user 指出「有時段的事件有吧？」):curated 三張行事曆場景**有**有時段事件的色條(沒設來源、用事件自己的顏色,例「上午10:00 設計審查」),BAR-2PX 改色條幾何後這三張會變;本列沒涵蓋的只有「有底色長相上的來源色條」與週 / 日 / 議程縮短後的標題",
+        "2026-12-12 cal2 包:scripts/visual-assertions.json 加兩則場景(design-system-components-calendar-展示--sidebar-date-navigator-and-sources → calendar-event-sources-month.png;新 test-only 夾具 SourceStripWeekBaselineProbe → calendar-event-sources-week.png,週 7/5–7/11 含時間格方塊與全天列的來源色條);本機 visual-audit --static --scope=component:Calendar --no-diff --no-a11y exit 0(5 個場景、對比 / 幾何 / 渲染錯誤皆 0);候選圖 notes/b162/reports/cal2-shots/bl186-candidate-*.png(1440×900,macOS,只供預覽,不是 Ubuntu 基準)。新場景在基準寫入前,每週 Visual Regression 會記 diff error。"
       ]
     },
     {
       "id": "BL-188",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "a17339b1",
       "title": "行事曆色條改 2px(BAR-2PX)規格核對的三則非必修:月檢視閘 SS5 訊息與檔頭、calendar.spec.md 寫「色條與畫顏色那一層都不能是定位元素」偏嚴;SS1 圓角判定降成「算出的圓角 > 0」;「月格長條色條不內縮」突變因選擇器同時命中週時間格而多紅幾格",
       "rootCause": "calendar-bar-2px-review-nonblocking",
@@ -5126,8 +5129,10 @@
       "suggestion": "只記(目標 0.1.0-beta.160):(1) 措辭改成「畫顏色那一層不能是定位元素;色條內縮 2 後本身定位不會蓋住往內 2px 的焦點框」(規格核對者兩面實驗已證);(2) SS1 補回角落畫素檢查,或在註解寫明由 SS8 / SS9 左右對稱兜底;(3) 該突變的選擇器限定月格。都不是 user 看得到的錯、CI 不紅,不屬 ①②③。",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
-        "2026-12-02 BAR-2PX(57c537fd)規格核對報告「非必修」第 2–4 條:scripts/calendar-month-invariant.mjs 檔頭 :54 與 SS5 訊息、packages/design-system/src/components/Calendar/calendar.spec.md:298「定位的子元素會蓋住它」;focus-pos 兩面對照(色條設定位元素 → 焦點框照樣看得見;畫顏色那一層設定位 → 全被蓋、SS5 紅)"
-      ]
+        "2026-12-02 BAR-2PX(57c537fd)規格核對報告「非必修」第 2–4 條:scripts/calendar-month-invariant.mjs 檔頭 :54 與 SS5 訊息、packages/design-system/src/components/Calendar/calendar.spec.md:298「定位的子元素會蓋住它」;focus-pos 兩面對照(色條設定位元素 → 焦點框照樣看得見;畫顏色那一層設定位 → 全被蓋、SS5 紅)",
+        "2026-12-12 cal2 包:(1) calendar.spec.md「事件的兩種長相」組合那條、calendar-event-piece.tsx 註解、calendar.stories.tsx 夾具註解、閘檔頭 / SS5 訊息改成「畫顏色那一層不能是定位元素;色條內縮 2、在焦點框那 2px 帶內側,本身定位不會蓋住框」—— 本機暫時突變實量:色條本身 position:relative → SS5 綠;畫顏色那一層 position:relative → SS5 紅。(2) SS1–SS3 / SS6 的 barShapeOk 補回角落畫素判定 cornersOf(四角比色條中間那一欄晚 ≥ 1 個裝置像素才是色條色):現況淺 3 / 深 2;新突變「圓角近乎 0(0.01px)」計算圓角 0.01 > 0、角落畫素 0 → SS1–SS3 紅。(3) SS8 突變選擇器收窄到月格長條(:not([data-calendar-block])),實跑:新選擇器紅 SS1–SS4 / SS8、舊選擇器另加 SS9。--block=sourceStrip 現況 16 格綠、--selftest --block=sourceStrip 全抓到,皆 exit 0。"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-189",
@@ -7878,16 +7883,18 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "recordOnly",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "eae977678",
       "rootCause": "spec-measured-widths-depend-on-installed-font",
-      "title": "規格裡實量的字寬只對量的那台機器的字型成立:DS 字型堆疊第一順位 Roboto 假設系統已有、不載入字型檔(例:行事曆英文日檢視標題 macOS 154px、雲端 Linux 158px)",
+      "title": "規格註明實量的字寬只對量的那台機器的字型成立(DS 字型堆疊第一順位 Roboto 假設系統已有、不載入字型檔;行事曆英文日檢視標題 macOS 154px、雲端 Linux 158px),titleMinWidth 建議值維持 156",
       "suggestion": "不修(user 沒看到錯、CI 沒紅、沒被要求)。處理 BL-276(CI 沒中文字型)時一起看:規格寫實量值時註明量測字型與平台;要不要載入字型檔屬產品決定,另有需要再問。titleMinWidth 是下限,工具列窄到下限時才截,影響小。",
       "evidence": [
         "packages/design-system/src/tokens/typography/typography.css:73-77 --font-sans 第一順位 Roboto(註解「假設系統已有」),其後 -apple-system / Segoe UI / system-ui",
         "packages/design-system/src/components/Calendar/calendar.spec.md:205 en-US 日檢視 154 是 macOS Chromium 實量",
-        "workspace 2026-12-06 回報第 6 條(存檔同 BL-277):雲端 Linux Chromium 沒有 Roboto,量到 158px"
-      ]
+        "workspace 2026-12-06 回報第 6 條(存檔同 BL-277):雲端 Linux Chromium 沒有 Roboto,量到 158px",
+        "2026-12-12 cal2 包:本機 Chromium 字型探針 —— Roboto 不在、DS 字型堆疊與 system-ui 同寬(en-US 日標題 153.9);typography.css --font-sans 寫「假設系統已有」。calendar.spec.md「工具列」標題那條加註量到的是系統 UI 字型、字寬只對量的那個字型成立、雲端 Linux Chromium 量到 158(傳 156 時工具列窄到下限差 2px、截成「…」有全文提示)、要不要由 DS 載字型是產品決定本段不定;calendar-props.tsx titleMinWidth 說明同步。156 照協調者決定維持(本項 suggestion「另有需要再問」)。"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-286",
@@ -8223,15 +8230,17 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "recordOnly",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "eae977678",
       "rootCause": "datepicker-range-frame-press-programmatic-focus-inherits-focus-visible",
       "title": "DatePicker 區間:先用過鍵盤後,滑鼠點外框空白處,被程式聚焦的那一端畫出鍵盤焦點框(BL-106 同族;升版前同一情境框畫在日曆的「上一個月」)",
       "suggestion": "不修(非 ①②③,不是這次升版造成:舊鎖檔建置同一情境也畫框,只是畫在別的元素)。下次動 pointer-focus-guard 或區間外框時一起看:外框的 onMouseDown 程式聚焦端點前標記成指標聚焦(lib/pointer-focus-guard.ts 同一機制)。",
       "evidence": [
         "2026-12-06 radix 包探針(probe-d3.mjs,story datepicker-展示--range-popover-open,story 開場焦點在日曆裡且 :focus-visible):點外框右側空白 → 焦點「結束日期」:focus-visible、outline solid 2px;舊鎖檔建置同一點 → 焦點「上一個月」:focus-visible、outline solid 2px",
-        "date-picker.tsx:1495-1506 外框 onMouseDown preventDefault 後 (which === 'start' ? startBtnRef : endBtnRef).current?.focus()"
-      ]
+        "date-picker.tsx:1495-1506 外框 onMouseDown preventDefault 後 (which === 'start' ? startBtnRef : endBtnRef).current?.focus()",
+        "2026-12-12 cal2 包:DatePicker.Range 起訖兩顆接 pointer-focus-guard,外框 onMouseDown 程式聚焦前先標 data-pointer-focus;作用端盒子的焦點框 class 改成 focus-visible:not-data-pointer-focus:focus-ring-inset(只掛守衛時框照畫 —— 舊閘判準「沒標記才算」讓它綠)。閘 scripts/pointer-focus-ring-inventory.mjs:判準改看真的畫出的框(不看標記)、加 FRAME_PROBES(點外框右緣往內 4px);兩面:只掛守衛的建置 --assert 紅 1 筆並指名「結束日期」,修後 --assert --focused 綠 0 筆、--selftest(拿掉標記 / 標了但 class 不排除標記)綠;datepicker-range-active-underline 現況 420 列綠。截圖 cal2-shots/bl301-before|after-range-frame-click.png(1280×800 淺色)。"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-302",
