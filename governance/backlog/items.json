@@ -14672,11 +14672,12 @@
       "rootCause": "consumer-tests-blind-to-ds-dev-warnings",
       "title": "消費端的自動測試抓不到 DS 開發時提醒:產品明寫置中但列高其實會變時,只有開發時 console.warn(data-table.tsx:4060–4066,非正式建置、每張表一次),消費端範本沒有任何測試把它當失敗,正式網站可能帶著漂移出貨",
       "valueGate": "③",
-      "suggestion": "本版(0.1.0-beta.162)先查再定做法:(1) 盤消費端範本(scripts/create-app.mjs 產出的 app、template 的 canonical app,test:template-canonical-app)與 workspace 目前有沒有測試執行器(Storybook 冒煙 / 端到端 / 單元)會載入用到 DataTable 的畫面;(2) 有 → 加「DS 開發提醒當失敗」:DS 的開發提醒走同一個出口(不是散在各處的 console.warn),出口在測試環境可被收集,範本預設的測試遇到就紅;兩面對照(範本裡一張明寫置中、列高會變的表 → 紅;改 top → 綠)。(3) 沒有測試執行器 → 先在範本加最小的一支(開每個路由、收集 DS 開發提醒),再接 (2)。同一個出口也收 BL-416 沒宣告提醒、standardRowHeight 夾到下限的提醒等其他 DS 開發提醒(先 grep 全部 console.warn 列清單)。不改任何正式建置的畫面。",
+      "suggestion": "本版(0.1.0-beta.162)先查再定做法:(1) 盤消費端範本(scripts/create-app.mjs 產出的 app、template 的 canonical app,test:template-canonical-app)與 workspace 目前有沒有測試執行器(Storybook 冒煙 / 端到端 / 單元)會載入用到 DataTable 的畫面;(2) 有 → 加「DS 開發提醒當失敗」:DS 的開發提醒走同一個出口(不是散在各處的 console.warn),出口在測試環境可被收集,範本預設的測試遇到就紅;兩面對照(範本裡一張明寫置中、列高會變的表 → 紅;改 top → 綠)。(3) 沒有測試執行器 → 先在範本加最小的一支(開每個路由、收集 DS 開發提醒),再接 (2)。同一個出口也收 BL-416 沒宣告提醒、standardRowHeight 夾到下限的提醒等其他 DS 開發提醒(先 grep 全部 console.warn 列清單)。不改任何正式建置的畫面。 【2026-12-11 協調者補,對齊 user 兩句:BL-428 的條件「依然讓消費者有足夠的空間決定是否要垂直置中內容」與同日「不建議置中或是不允許置中之類的都仍讓消費者可以用豁免標記置中，ds有提醒即可」】(2) 的紅只算**沒被消費者認領**的提醒:每則 DS 開發提醒帶固定代號(例 datatable/middle-row-height-varies),消費端在範本測試設定的一個檔逐條認領(代號 + 哪張表 + 理由,一條一行),認領的照印、不紅;沒認領的紅。=「沒有不知情的漂移」+「消費者仍可選擇」兩件同時成立;不新增 DS 元件參數(認領住消費端測試設定,不住元件)。兩面對照加一組:同一張表認領 → 綠且提醒照印;拿掉認領 → 紅。",
       "evidence": [
         "data-table.tsx:4060–4066:置中表的實量提醒只 console.warn、每張表一次、正式建置不跑;lib/vertical-align.ts:128 讀的是 DataTable 自己標的列記號,沒有給外部讀的提醒記號",
         "scripts 與 packages 下沒有任何消費端範本測試把 console.warn 當失敗(2026-12-11 grep failOnConsole / page.on('console') 只命中 DS 自己的閘,例 scripts/storybook-smoke-test.mjs)",
-        "user 2026-12-11 對 BL-428 甲的條件之一逐字「且確保沒有漂移」(完整原話在 BL-428 evidence);價值閘 ③"
+        "user 2026-12-11 對 BL-428 甲的條件之一逐字「且確保沒有漂移」(完整原話在 BL-428 evidence);價值閘 ③",
+        "user 2026-12-11 逐字「那所以 workspace 那種不可編輯，但是列高可能會變的到底可否用豁免垂直置中？」→ 協調者答:可以(0.1.0-beta.162 BL-428 之後明寫 verticalAlign=\"middle\" 就是豁免,DS 照做置中並在開發時指名提醒);為了不讓 BL-429 把這條合法選擇變成測試紅,改成「沒認領的提醒才紅」"
       ],
       "verifiedAt": "84eb821f7"
     },
