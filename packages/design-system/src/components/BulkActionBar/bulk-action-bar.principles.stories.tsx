@@ -127,7 +127,7 @@ export const VsToastRule: Story = {
 }
 
 export const ActionVariantRule: Story = {
-  name: '動作 變體 規則（不用 主要）',
+  name: '動作變體規則（不用主要）',
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -168,7 +168,7 @@ export const ActionVariantRule: Story = {
 }
 
 export const HintBannerRule: Story = {
-  name: '提示 橫幅 — 用 Alert 不自刻',
+  name: '提示橫幅 — 用 Alert 不自刻',
   render: () => (
     <TutorialPage>
       <TutorialRule

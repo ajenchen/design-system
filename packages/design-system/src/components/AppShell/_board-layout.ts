@@ -46,7 +46,7 @@ export const BOARD_SCROLL_BLEED = {
   content: 'px-[var(--layout-space-loose)] pb-[var(--layout-space-loose)]',
 } as const
 
-/** 卡片裡的列內微距(卡片內距本身用 tight / loose token,鎖一般密度,見 _board-card.tsx) */
+/** 卡片裡的列內微距(卡片內距本身用 tight / loose token,鎖標準密度,見 _board-card.tsx) */
 export const BOARD_CARD_LAYOUT = {
   /** 第一列(類型｜編號、頭像)→ 標題 */
   title: 'mt-1', // @layout-space-magic-ok: 下游 Tasks owner 指定卡片第一列 → 標題 4(照抄 2026-12-05)

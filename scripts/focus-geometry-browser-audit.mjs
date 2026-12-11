@@ -113,9 +113,26 @@ async function loadStory(pg, origin, storyId) {
 
 // 畫面上「Tab 應該走得到」的元素數。只在 Tab 走訪一站都沒抵達時用來分辨兩種情形:
 // 真的沒有可聚焦元素(本閘對這則 story 無裁決)vs. 有元素卻沒走到(儀器沒在量 → 失效)。
-const countTabbable = () => [...document.querySelectorAll('a[href],area[href],button,input,select,textarea,iframe,summary,[tabindex],[contenteditable]')]
-  .filter((e) => e.tabIndex >= 0 && !e.disabled && e.type !== 'hidden' && !e.closest('[inert]') &&
-    e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible').length
+// 候選清單與「實際 tabindex」照產品端已修的判法(packages/design-system/src/lib/focus-after-trigger.ts 的 TABBABLE_CANDIDATES、
+// isEditableAttribute、tabIndexOf;依據 focus-trap/tabbable getTabIndex,BL-019):Chromium 對沒寫 tabindex 的 contenteditable、
+// 沒有 summary 的 details 回 tabIndex = -1,按 Tab 卻照樣停在上面 —— 修前直接拿 e.tabIndex >= 0 判,這種畫面被數成 0 個、
+// 讀成「真的沒有可聚焦元素」而放行(M37:沒數到 ≠ 沒有)。有 summary 的 details 停的是 summary,不另算 details 本身。
+// effectiveTabIndex 只讀 tabIndex / tagName / getAttribute,真元素與 instrumentSelfCheck 的假元素共用同一份;
+// 送進頁面時以原始碼字串嵌進 COUNT_TABBABLE(page.evaluate 只收得到自帶的程式,不能引用外層的函式)。
+function effectiveTabIndex(el) {
+  const hasTabIndexAttribute = !Number.isNaN(Number.parseInt(el.getAttribute('tabindex') ?? '', 10))
+  const editable = ['', 'true', 'plaintext-only'].includes(String(el.getAttribute('contenteditable')).toLowerCase())
+  if (el.tabIndex < 0 && !hasTabIndexAttribute && (/^(AUDIO|VIDEO|DETAILS)$/.test(el.tagName) || editable)) return 0
+  return el.tabIndex
+}
+const TABBABLE_CANDIDATES = 'a[href],area[href],button,input,select,textarea,iframe,summary,details,audio[controls],video[controls],[contenteditable]:not([contenteditable="false"]),[tabindex]'
+const COUNT_TABBABLE = `(() => {
+  const effectiveTabIndex = ${effectiveTabIndex.toString()}
+  return [...document.querySelectorAll(${JSON.stringify(TABBABLE_CANDIDATES)})]
+    .filter((e) => effectiveTabIndex(e) >= 0 && !(e.tagName === 'DETAILS' && [...e.children].some((c) => c.tagName === 'SUMMARY')) &&
+      !e.disabled && e.type !== 'hidden' && !e.closest('[inert]') &&
+      e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible').length
+})()`
 
 // ── 儀器判定(純函式;判定表在 instrumentSelfCheck 每次執行都跑)──────────────
 // 儀器失效優先於任何產品裁決:沒量到的東西不能被讀成「沒問題」,也不能被讀成「元件壞了」。
@@ -148,6 +165,23 @@ function instrumentSelfCheck() {
   const wrong = table.filter(([, input, red]) => (instrumentVerdict(input).length > 0) !== red).map(([name]) => name)
   if (wrong.length) problems.push(`判定表不成立:${wrong.join('、')}`)
   else lines.push(`✓ 判定表 ${table.length}/${table.length}(載入失敗 / 零量測 / 空清單必紅,正常必綠)`)
+  // 「畫面上有沒有 Tab 走得到的東西」的 tabindex 判法(BL-019):前三列是修前 e.tabIndex >= 0 數不到的情形,
+  // 後幾列是真的不在 Tab 路上的對照。另驗修前判法在這張表上確實會錯(表本身分得出新舊判法,不是空轉)。
+  const fakeEl = (tagName, tabIndex, attrs = {}) => ({ tagName, tabIndex, getAttribute: (name) => (name in attrs ? attrs[name] : null) })
+  const tabTable = [
+    ['沒寫 tabindex 的 contenteditable(Chromium 回 -1)', fakeEl('DIV', -1, { contenteditable: '' }), true],
+    ['contenteditable="plaintext-only"(沒寫 tabindex)', fakeEl('DIV', -1, { contenteditable: 'plaintext-only' }), true],
+    ['沒有 summary 的 details(沒寫 tabindex)', fakeEl('DETAILS', -1), true],
+    ['一般按鈕', fakeEl('BUTTON', 0), true],
+    ['寫了 tabindex="-1" 的 contenteditable', fakeEl('DIV', -1, { contenteditable: 'true', tabindex: '-1' }), false],
+    ['contenteditable="false"', fakeEl('DIV', -1, { contenteditable: 'false' }), false],
+    ['寫了 tabindex="-1" 的 div', fakeEl('DIV', -1, { tabindex: '-1' }), false],
+  ]
+  const tabWrong = tabTable.filter(([, el, tabbable]) => (effectiveTabIndex(el) >= 0) !== tabbable).map(([name]) => name)
+  const oldWrong = tabTable.filter(([, el, tabbable]) => (el.tabIndex >= 0) !== tabbable).length
+  if (tabWrong.length) problems.push(`Tab 路判定表不成立:${tabWrong.join('、')}`)
+  else if (oldWrong === 0) problems.push('Tab 路判定表分不出修前判法(e.tabIndex >= 0)—— 對照組空轉')
+  else lines.push(`✓ Tab 路判定表 ${tabTable.length}/${tabTable.length}(沒寫 tabindex 的 contenteditable / details 算得到;修前判法在 ${oldWrong} 列會錯)`)
   return { problems, lines }
 }
 
@@ -505,7 +539,7 @@ try {
 
         // 一站都沒走到:先問「畫面上有沒有 Tab 該走得到的東西」,不直接當成「沒有問題」
         if (!rows.length) {
-          const tabbable = await pg.evaluate(countTabbable)
+          const tabbable = await pg.evaluate(COUNT_TABBABLE)
           if (tabbable > 0) {
             failures.push({ label, theme, storyId, reason: `Tab 走訪 45 次沒抵達任何元素,但畫面上有 ${tabbable} 個可聚焦元素 —— 儀器沒在量` })
             continue

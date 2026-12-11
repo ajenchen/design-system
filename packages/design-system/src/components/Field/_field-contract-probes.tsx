@@ -20,6 +20,8 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { Field, FieldLabel } from './field'
+// 區段標題用共用的 SectionTitle(BL-024 DT6;只匯入輕量的 section-heading,不經 tutorial-page,免得 storybook 套件的型別宣告跟著出貨)
+import { SectionTitle } from '@/design-system/stories-helpers/examples/section-heading'
 
 // ── 欄位內搜尋讓位 × 欄寬(test-only 契約 probe,2026-10-07 待辦總帳 K4 驗證回報;2026-10-13 加 K6 / K7) ──────────────────────
 // 欄位上用文字畫的值(只選「不限」、PeoplePicker 多人只選 1 位的名字)打開時讓位給欄位內搜尋框;讓位**不改欄寬**——
@@ -64,13 +66,13 @@ export function InlineSearchYieldWidthProbe() {
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">只選「不限」· 依內容寬(欄位內搜尋 / 不可搜尋對照)</h3>
+        <SectionTitle>只選「不限」· 依內容寬(欄位內搜尋 / 不可搜尋對照)</SectionTitle>
         <Combobox width="hug" unrestricted searchable searchIn="trigger" options={yieldCategoryOptions} value={hug} onChange={setHug}
           aria-label="商品類別(依內容寬,欄位內搜尋)" />
         <Combobox width="hug" unrestricted options={yieldCategoryOptions} value={hugPlain} onChange={setHugPlain} aria-label="商品類別(依內容寬,對照)" />
       </div>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">只選「不限」· 窄欄位長標籤(欄位內搜尋 / 不可搜尋對照)</h3>
+        <SectionTitle>只選「不限」· 窄欄位長標籤(欄位內搜尋 / 不可搜尋對照)</SectionTitle>
         <div className="w-40 flex flex-col gap-[var(--layout-space-tight)]">
           <Combobox unrestricted unrestrictedLabel={longLabel} searchable searchIn="trigger" options={yieldCategoryOptions} value={long} onChange={setLong}
             aria-label="商品類別(窄欄位長標籤,欄位內搜尋)" />
@@ -79,7 +81,7 @@ export function InlineSearchYieldWidthProbe() {
         </div>
       </div>
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">PeoplePicker 多人只選 1 位 · 依內容寬 / 窄欄位(單人對照)</h3>
+        <SectionTitle>PeoplePicker 多人只選 1 位 · 依內容寬 / 窄欄位(單人對照)</SectionTitle>
         <PeoplePicker width="hug" searchIn="trigger" value={reviewerHug} people={yieldReviewers} onChange={setReviewerHug} aria-label="審核人(依內容寬,欄位內搜尋)" />
         <div className="w-48">
           <PeoplePicker searchIn="trigger" value={reviewerNarrow} people={yieldReviewers} onChange={setReviewerNarrow} aria-label="審核人(窄欄位,欄位內搜尋)" />
@@ -89,13 +91,13 @@ export function InlineSearchYieldWidthProbe() {
         </div>
       </div>
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">單選 · 依內容寬(打開前後欄寬不變)</h3>
+        <SectionTitle>單選 · 依內容寬(打開前後欄寬不變)</SectionTitle>
         <PeoplePicker width="hug" value={ownerHug} people={yieldReviewers} onChange={(v) => setOwnerHug(v[0] ?? null)} aria-label="負責人(依內容寬,單人)" />
         <Select width="hug" searchable options={shipCountries} value={country} onChange={(v) => setCountry(v || null)} aria-label="出貨國家(依內容寬,可搜尋)" />
       </div>
       <F3Cells />
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">多選文字標籤 · 依內容寬(放得下 / 容器放不下)</h3>
+        <SectionTitle>多選文字標籤 · 依內容寬(放得下 / 容器放不下)</SectionTitle>
         <Combobox width="hug" options={yieldCategoryOptions} value={tagsHug} onChange={setTagsHug} aria-label="商品類別(依內容寬,多選三顆)" />
         <div className="w-48">
           <Combobox width="hug" options={yieldCategoryOptions} value={tagsHugNarrow} onChange={setTagsHugNarrow} aria-label="商品類別(依內容寬,窄容器)" />
@@ -119,26 +121,26 @@ function F3Cells() {
   return (
     <>
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">空值 · 依內容寬(欄位內搜尋 / 不可搜尋對照)</h3>
+        <SectionTitle>空值 · 依內容寬(欄位內搜尋 / 不可搜尋對照)</SectionTitle>
         <Combobox width="hug" searchable searchIn="trigger" options={yieldCategoryOptions} value={cbEmpty} onChange={setCbEmpty} aria-label="商品類別(依內容寬,空值,欄位內搜尋)" />
         <Combobox width="hug" options={yieldCategoryOptions} value={cbEmptyPlain} onChange={setCbEmptyPlain} aria-label="商品類別(依內容寬,空值,對照)" />
         <PeoplePicker width="hug" searchIn="trigger" value={ppEmpty} people={yieldReviewers} onChange={setPpEmpty} aria-label="出席者(依內容寬,空值,欄位內搜尋)" />
         <PeoplePicker width="hug" value={ppEmptyPlain} people={yieldReviewers} onChange={setPpEmptyPlain} aria-label="出席者(依內容寬,空值,對照)" />
       </div>
       <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">每人一顆標籤 · 換行 · 窄欄位 · 可一鍵清空(欄位內搜尋 / 不可搜尋對照)</h3>
+        <SectionTitle>每人一顆標籤 · 換行 · 窄欄位 · 可一鍵清空(欄位內搜尋 / 不可搜尋對照)</SectionTitle>
         <div className="w-48 flex flex-col gap-[var(--layout-space-tight)]">
           <PeoplePicker multiDisplay="pill" pillWrap clearable searchIn="trigger" value={pills} people={f3LongPeople} onChange={setPills} aria-label="出席者(換行窄欄位,欄位內搜尋)" />
           <PeoplePicker multiDisplay="pill" pillWrap clearable value={pillsPlain} people={f3LongPeople} onChange={setPillsPlain} aria-label="出席者(換行窄欄位,對照)" />
         </div>
       </div>
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
-        <h3 className="text-h6 font-semibold text-foreground">頭像堆疊 · 依內容寬 · 編輯欄位(2 人 / 6 人)</h3>
+        <SectionTitle>頭像堆疊 · 依內容寬 · 編輯欄位(2 人 / 6 人)</SectionTitle>
         <PeoplePicker width="hug" value={two} people={f3People} onChange={setTwo} aria-label="協作者(依內容寬,2 人)" />
         <PeoplePicker width="hug" value={six} people={f3People} onChange={setSix} aria-label="協作者(依內容寬,6 人)" />
       </div>
       <div className="flex flex-col gap-[var(--layout-space-tight)] w-60">
-        <h3 className="text-h6 font-semibold text-foreground">空值 · 換行 / 單行(提示字同高)</h3>
+        <SectionTitle>空值 · 換行 / 單行(提示字同高)</SectionTitle>
         <Combobox wrap options={yieldCategoryOptions} value={wrapEmpty} onChange={setWrapEmpty} aria-label="商品類別(換行,空值)" />
         <Combobox options={yieldCategoryOptions} value={lineEmpty} onChange={setLineEmpty} aria-label="商品類別(單行,空值)" />
       </div>

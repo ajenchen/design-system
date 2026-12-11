@@ -1797,6 +1797,114 @@ run_hook "Write" "$APP_TSX" "content" \
 export const Rows = () => <div className="flex">內容</div>;'
 expect_silent "M6. 多行 /* … */ 裡的 gap-2 不算 → silent"
 
+# ── BL-166(2026-12-11):語意清單 / chip 列 / 檔案清單的「map 產生」要求清單項本身是 .map( 的回傳 ─────────────────
+# 修前三格(BL166-1 / 2 / 3 的 BLOCK)都放行:語意清單與 chip 列只看「內容裡有 .map(」,檔案清單只看「子樹任何深度有 FileItem」。
+# BL166-1. 探針(規格核對 S3 原句):唯一的 li 是條件式產生,.map( 在別的元素裡 → 照擋
+run_hook "Write" "$APP_TSX" "content" 'const Milestones = () => (
+  <ul className="flex flex-col gap-2">
+    {open && <li>Q3 roadmap</li>}
+    <Hidden>{rows.map((r) => <span key={r.id}>{r.title}</span>)}</Hidden>
+  </ul>
+);'
+expect_block "BL166-1. 語意清單:唯一的 li 不是 .map( 的回傳(.map( 在 Hidden 裡)→ BLOCK"
+# BL166-1b. 對照:同一份,li 改成 .map( 的回傳 → 放行
+run_hook "Write" "$APP_TSX" "content" 'const Milestones = () => (
+  <ul className="flex flex-col gap-2">
+    {rows.map((r) => <li key={r.id}>{r.title}</li>)}
+  </ul>
+);'
+expect_silent "BL166-1b. 語意清單:li 是 .map( 的回傳 → silent"
+# BL166-1c. 對照:return 區塊寫法的 map 回傳 → 放行
+run_hook "Write" "$APP_TSX" "content" 'const Milestones = () => (
+  <ul className="flex flex-col gap-2">
+    {rows.map((r) => {
+      const done = r.state === "done"
+      return <li key={r.id}>{done ? "✓ " : ""}{r.title}</li>
+    })}
+  </ul>
+);'
+expect_silent "BL166-1c. 語意清單:.map( 的 return 區塊回傳 li → silent"
+# BL166-1d. 對照(story-layer-drift 抓到的誤判,CircularProgress 原則頁原句):對象含物件字面值、箭頭與 li 之間隔一行註解 → 放行
+run_hook "Write" "$APP_TSX" "content" 'const Loading = () => (
+  <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
+    {Array.from({ length: 4 }).map((_, i) => (
+      // 列內 旋轉指示 ↔ 文字 8px
+      <li key={i}>載入項目 {i + 1}</li>
+    ))}
+  </ul>
+);'
+expect_silent "BL166-1d. 語意清單:Array.from({…}).map( 的回傳、中間隔註解 → silent"
+# BL166-1e. 反面:同一份,註解後面接的是條件式(li 不是回傳值)→ 照擋
+run_hook "Write" "$APP_TSX" "content" 'const Loading = () => (
+  <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
+    {Array.from({ length: 4 }).map((_, i) => (
+      // 只顯示第一列
+      i === 0 && <li key={i}>載入項目 {i + 1}</li>
+    ))}
+  </ul>
+);'
+expect_block "BL166-1e. 語意清單:註解後是條件式的 li(不是回傳值)→ BLOCK"
+# BL166-2. chip 列:唯一的 li 是條件式,.map( 在 li 裡面(chip 不是一顆一個 li)→ 照擋
+run_hook "Write" "$APP_TSX" "content" 'const QuickPrompts = () => (
+  <ul role="list" className="flex flex-wrap gap-1">
+    {open && <li>{prompts.map((p) => <Chip key={p.id} variant="assist">{p.text}</Chip>)}</li>}
+  </ul>
+);'
+expect_block "BL166-2. assist chip 列:唯一的 li 不是 .map( 的回傳 → BLOCK"
+# BL166-3. 檔案清單:FileItem 在別的元件裡(不是這個清單的清單項)→ 照擋
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <FileUpload accept="image/*" />
+    <Preview>{files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}</Preview>
+  </div>
+);'
+expect_block "BL166-3. 檔案清單:FileItem 不是這個元素的清單項(包在 Preview 裡)→ BLOCK"
+# BL166-3b. 對照:.map( 產生、Fragment 包著的 FileItem(直屬子元素經 map)→ 放行
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <FileUpload accept="image/*" />
+    {files.map((f) => (
+      <Fragment key={f.id}>
+        <FileItem mode="rich" name={f.name} />
+      </Fragment>
+    ))}
+  </div>
+);'
+expect_silent "BL166-3b. 檔案清單:.map( 產生、Fragment 包著的 FileItem → silent"
+# ── 規格核對必修 1(2026-12-11):file-item.spec.md「List wrapper 本身不加視覺」明文「上傳控件到它的清單同包一層 flex-col gap-N」。
+# BL166-3c. 規格那句的寫法:FileUpload 與一個本身就是檔案清單的直屬子節點並排(清單在 {cond && …} 裡)→ 放行(1a0b8b97 誤擋)
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <FileUpload accept="image/*" />
+    {files.length > 0 && (
+      <div className="flex flex-col gap-2">
+        {files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}
+      </div>
+    )}
+  </div>
+);'
+expect_silent "BL166-3c. 上傳控件 + 本身就是檔案清單的直屬子節點 → silent"
+# BL166-3d. 反面:並排的那一個不是檔案清單(FileItem 在它下面的 Card 裡、任意深度)→ 照擋(外層自己的 gap-2)
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <FileUpload accept="image/*" />
+    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      <Card>{files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}</Card>
+    </div>
+  </div>
+);'
+expect_block "BL166-3d. 上傳控件 + 並排的包裝裡 FileItem 在任意深度 → BLOCK"
+# BL166-3e. 反面:有檔案清單、但並排的不是上傳控件 → 照擋(只認 item_companions 列的元件)
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <SectionHeader title="附件" />
+    <div className="flex flex-col gap-2">
+      {files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}
+    </div>
+  </div>
+);'
+expect_block "BL166-3e. 檔案清單旁邊並排的不是上傳控件 → BLOCK"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

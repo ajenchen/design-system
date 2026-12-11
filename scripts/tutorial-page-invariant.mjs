@@ -104,6 +104,10 @@ import ts from 'typescript'
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const SELF = 'scripts/tutorial-page-invariant.mjs'
 export const HELPER = 'packages/design-system/src/stories-helpers/examples/tutorial-page.tsx'
+// 規則標題 / 說明(SectionTitle / SectionDescription)的定義住同資料夾的 section-heading.tsx,由 tutorial-page.tsx 匯入再轉出
+// (BL-024 DT6:非 story 的探針檔要用區段標題,又不能把範例層 —— 含 @storybook/addon-links —— 帶進 build:dts 的宣告檔)。
+// R8 量共用元件的標題字級時一併讀它;tutorial-page.tsx 沒有從 './section-heading' 匯入時不讀(不拿無關的檔充數)。
+export const HEADING_HELPER = 'packages/design-system/src/stories-helpers/examples/section-heading.tsx'
 const SRC = 'packages/design-system/src'
 
 export class InstrumentError extends Error {}
@@ -819,19 +823,25 @@ export function checkLooseTimesTwo(file, text) {
 }
 
 /** (R8) 共用元件本身仍是 ② */
-export function checkHelper(text) {
+export function checkHelper(text, headingText = '') {
   const out = []
   const sf = ts.createSourceFile(HELPER, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const importsHeading = sf.statements.some((st) => ts.isImportDeclaration(st) && ts.isStringLiteral(st.moduleSpecifier) && st.moduleSpecifier.text === './section-heading')
+  const headingSf = importsHeading && headingText ? ts.createSourceFile(HEADING_HELPER, headingText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX) : null
   const strings = []
   const walk = (n) => { if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) strings.push(n.text); ts.forEachChild(n, walk) }
   walk(sf)
+  if (headingSf) walk(headingSf)
   const code = strings.join('\n')
   if (!/gap-\[calc\(var\(--layout-space-loose\)\*2\)\]/.test(code)) out.push({ rule: 'R8', file: HELPER, line: 1, message: '共用元件的塊距不是 gap-[calc(var(--layout-space-loose)*2)](② = 規則之間 = 段落之間 = loose × 2,user 2026-10-07)' })
   if (/--layout-space-bottom/.test(code)) out.push({ rule: 'R8', file: HELPER, line: 1, message: '共用元件用到 --layout-space-bottom —— 那是「結論留白:一塊 body 的最後一個 element(含按鈕)→ body 底」(layoutSpace.spec.md:13),段落之間不借它' })
   const headingClass = (tag) => {
     let found = null
-    const v = (n) => { if (isJsx(n) && tagName(sf, n) === tag) found = classNameOf(n); if (!found) ts.forEachChild(n, v) }
-    v(sf)
+    for (const file of headingSf ? [sf, headingSf] : [sf]) {
+      const v = (n) => { if (isJsx(n) && tagName(file, n) === tag) found = classNameOf(n); if (!found) ts.forEachChild(n, v) }
+      v(file)
+      if (found) break
+    }
     return found ?? ''
   }
   const h2 = headingClass('h2').split(/\s+/)
@@ -952,7 +962,8 @@ export function scanTree(root) {
   const helperPath = join(root, HELPER)
   if (existsSync(helperPath)) {
     const helperText = readFileSync(helperPath, 'utf8')
-    hits.push(...checkHelper(helperText))
+    const headingPath = join(root, HEADING_HELPER)
+    hits.push(...checkHelper(helperText, existsSync(headingPath) ? readFileSync(headingPath, 'utf8') : ''))
     const anatomyPath = join(root, ANATOMY_UTILS)
     const layoutCssPath = join(root, LAYOUT_SPACE_CSS)
     hits.push(...checkHeadingProximity(helperText, existsSync(anatomyPath) ? readFileSync(anatomyPath, 'utf8') : null, existsSync(layoutCssPath) ? readFileSync(layoutCssPath, 'utf8') : null))
@@ -1276,9 +1287,15 @@ export function runSelftest(root = SCRIPT_ROOT) {
   }
   // R8:共用元件被改成借 bottom / 換標題 → 紅;現況 → 綠
   const helper = readFileSync(join(root, HELPER), 'utf8')
-  expect(checkHelper(helper).length === 0, '現況的 tutorial-page.tsx 仍是 ②')
-  expect(checkHelper(helper.replace('gap-[calc(var(--layout-space-loose)*2)]', 'gap-[var(--layout-space-bottom)]')).filter((h) => h.rule === 'R8').length === 2, '塊距改成 --layout-space-bottom → R8 兩筆(值不對 + 借 bottom)')
-  expect(checkHelper(helper.replace('text-h3 font-semibold', 'text-h5 font-semibold')).length === 1, '段落標題改回 text-h5 → R8')
+  const heading = readFileSync(join(root, HEADING_HELPER), 'utf8')
+  expect(checkHelper(helper, heading).length === 0, '現況的 tutorial-page.tsx(+ 它匯入的 section-heading.tsx)仍是 ②')
+  // BL-024 DT6:規則標題 / 說明搬到 section-heading.tsx 後,改那邊照紅;不讀它 = 量不到(紅,不是放行);tutorial-page 不再從它匯入 → 不拿它充數
+  expect(checkHelper(helper, heading.replace('text-h6 font-semibold', 'text-h5 font-semibold')).some((h) => h.message.includes('規則標題')), 'section-heading.tsx 的規則標題改成 text-h5 → R8')
+  expect(checkHelper(helper, heading.replace('text-caption max-w-[720px] text-fg-muted', 'text-body max-w-[720px] text-fg-muted')).some((h) => h.message.includes('規則說明')), 'section-heading.tsx 的規則說明改成 text-body → R8')
+  expect(checkHelper(helper).some((h) => h.message.includes('規則標題')), '不給 section-heading.tsx → 規則標題量不到 → R8')
+  expect(checkHelper(helper.replace("from './section-heading'", "from './other-heading'"), heading).some((h) => h.message.includes('規則標題')), 'tutorial-page 不再從 ./section-heading 匯入 → 不讀它 → R8')
+  expect(checkHelper(helper.replace('gap-[calc(var(--layout-space-loose)*2)]', 'gap-[var(--layout-space-bottom)]'), heading).filter((h) => h.rule === 'R8').length === 2, '塊距改成 --layout-space-bottom → R8 兩筆(值不對 + 借 bottom)')
+  expect(checkHelper(helper.replace('text-h3 font-semibold', 'text-h5 font-semibold'), heading).length === 1, '段落標題改回 text-h5 → R8')
   expect(checkLooseTimesTwo(HELPER, helper).length === 0, 'loose × 2 寫在共用元件裡 → 不算(那是它唯一的住所)')
   const LT2 = 'className="gap-[calc(var(--layout-space-loose)*2)]"'
   expect(checkLooseTimesTwo(`${SRC}/components/FileViewer/file-viewer.tsx`, LT2).length === 0, '產品元件原始碼的區塊 ↔ 區塊 → 不算(layoutSpace 規則 3「組 ↔ 組」)')
@@ -1306,7 +1323,7 @@ export function runSelftest(root = SCRIPT_ROOT) {
   const cbWant = cbBad.split('\n').findIndex((l) => l.includes(cbDiv)) + 1
   expect(checkLooseTimesTwo(cbFile, cbBad).map((h) => h.line).join() === String(cbWant), `真檔 ${cbFile.split('/').pop()} 按鈕容器混進說明 → R7 :${cbWant}`)
   // R8(2026-10-20):頁根字級 / 三段段名 / noteTone / Children.count —— 現況綠、各注入一種舊形狀紅、be2f1324 的原檔紅
-  const r8 = (t) => checkHelper(t).filter((h) => h.rule === 'R8').map((h) => h.message)
+  const r8 = (t) => checkHelper(t, heading).filter((h) => h.rule === 'R8').map((h) => h.message)
   expect(r8(helper.replace("const PAGE_TEXT = 'text-body'", "const PAGE_TEXT = ''")).some((m) => m.includes('text-body')), '頁根拿掉 text-body → R8')
   expect(r8(helper.replace("siblings: '和相近元件怎麼選'", "siblings: 'vs 近親'")).some((m) => m.includes('段名')), '段名改回「vs 近親」→ R8')
   expect(r8(helper.replace('React.Children.toArray(children)', 'React.Children.count(children)')).some((m) => m.includes('toArray')), '改回 Children.count → R8')

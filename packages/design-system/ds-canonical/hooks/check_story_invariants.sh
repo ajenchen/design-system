@@ -242,17 +242,29 @@ rule_anatomy() {
   governance_mask_comments < "$TMP" > "$TMP_MASKED" \
     || governance_hook_integrity_fail 'story invariant anatomy comment mask failed'
 
+  # BL-232(1)(2026-12-11):proposed-text-v1(runner-v1)交來的是整份寫完的檔,磁碟上的同一個檔就是寫入前的樣子。
+  # 有寫入前內容 → 同一套判法也算一次寫入前的違規,只報「寫入後多出來的」(以 規則 + 該行原文 為鍵,數量相減;
+  # 同 check_item_list_gap.sh 的作法)—— 沒動到的既有違規不再擋這次寫入;改到的行、新加的行、拿掉 asChild / 檔首豁免
+  # 這類「沒改那一行、但讓那一行變成違規」的改動照擋。寫入前整檔豁免(檔首 @anatomy-exempt)= 寫入前 0 筆。
+  # CI 靜態重播(GOVERNANCE_STATIC_REPLAY=1)磁碟 = 同一份,相減會全歸零 → 重播照舊整份判。
+  BEFORE_SRC="-"; BEFORE_MASKED="-"  # 不用 local:RETURN trap 要讀得到
+  if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = "runner-v1" ] && [ "${GOVERNANCE_STATIC_REPLAY:-0}" != "1" ] && [ -f "$FILE_PATH" ] \
+    && ! sed -n '1,3p' "$FILE_PATH" 2>/dev/null | grep -qE '//[[:space:]]*@anatomy-exempt:'; then
+    BEFORE_SRC=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants-anatomy-before.XXXXXX") || governance_hook_integrity_fail 'story invariant anatomy before-image scratch file unavailable'
+    BEFORE_MASKED=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants-anatomy-before-masked.XXXXXX") || { rm -f -- "$BEFORE_SRC"; governance_hook_integrity_fail 'story invariant anatomy before-image masked scratch file unavailable'; }
+    trap 'rm -f -- "$TMP" "$TMP_MASKED" "$BEFORE_SRC" "$BEFORE_MASKED"' RETURN
+    cat -- "$FILE_PATH" > "$BEFORE_SRC" || governance_hook_integrity_fail 'story invariant anatomy before-image read failed'
+    governance_mask_comments < "$BEFORE_SRC" > "$BEFORE_MASKED" \
+      || governance_hook_integrity_fail 'story invariant anatomy before-image comment mask failed'
+  fi
+
   local violations
-  violations=$(python3 - "$FILE_PATH" "$TMP" "$TMP_MASKED" <<'PY'
+  violations=$(python3 - "$FILE_PATH" "$TMP" "$TMP_MASKED" "$BEFORE_SRC" "$BEFORE_MASKED" <<'PY'
 import re
 import sys
+from collections import Counter
 
-file_path, source_path, masked_path = sys.argv[1:]
-with open(source_path, encoding='utf-8') as source:
-    lines = source.read().splitlines()
-# 遮罩是逐位元組換成空白(perl 不解碼),所以用位元組算位置
-with open(masked_path, 'rb') as masked_source:
-    masked_bytes = masked_source.read()
+file_path, after_source_path, after_masked_path, before_source_path, before_masked_path = sys.argv[1:]
 
 allowed_first_tags = {
     'MenuItem', 'ItemIcon', 'ItemAvatar', 'ItemLabel', 'ItemSuffix',
@@ -274,8 +286,10 @@ raw_field = re.compile(r'<input\b[^>]*className="[^"]*\bh-field-')
 # 全域 :focus-visible 藍框、樣式跟 DS 元件不一致(agent 並存範例用滑鼠開 modal 就出鍵盤框)。
 # 豁免:前 3 行內有 asChild(Radix 觸發殼慣例)、同行 sr-only(測試輔助)、@anatomy-exempt-next。
 raw_control = re.compile(r'<(button|input|textarea|select)\b')
+# 開標籤的屬性裡 {…}(含 `=>`、巢狀到三層)整段跳過:以前 `[^>]*` 在 onClick={() => …} 的 `>` 停住,有字的關閉鈕漏抓(BL-232(3))
+_braced = r'\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}'
 dismiss_button = re.compile(
-    r'<Button\b[^>]*>\s*(關閉|Close|Dismiss|取消|Cancel)\s*</Button>',
+    r'<Button\b(?:[^>{}]|' + _braced + r')*>\s*(關閉|Close|Dismiss|取消|Cancel)\s*</Button>',
 )
 dismiss_context = re.compile(
     r'onClose\b|onDismiss\b|<(Dialog|Sheet|Popover|Coachmark|Surface)Header\b'
@@ -298,100 +312,140 @@ footer_close = re.compile(rb'</(?:Dialog|Sheet|Popover|Surface|Coachmark|AlertDi
 # 等換行,讀檔時 \r\n 也被轉成 \n),逐行累加會和只認 \n、逐位元組的遮罩錯位(fd654d52 前一個 U+2028 就把位置推到下一行,
 # 「關閉」下一行是 <DialogFooter> 時被當成在頁腳裡放行;h46 再驗 K2)。所以只給 in_footer 另讀一份原文(newline='' 不轉換行),
 # 用同一個 splitlines(keepends=True) 切 → 行號與 lines 一一對應,每行在原文的起點 + 行內字數 = 原文位置,再換成 UTF-8 位元組數。
+# A.2 / A.5 也用同一份遮罩切出的行(masked_lines,BL-232(2)):以前用未遮的 lines,`// 不用 <table>`、`{/* <input> */}` 都命中。
 # 其他規則照舊用 lines。
-with open(source_path, encoding='utf-8', newline='') as raw_source:
-    raw_text = raw_source.read()
-raw_line_starts = []
-_offset = 0
-for _raw_line in raw_text.splitlines(keepends=True):
-    raw_line_starts.append(_offset)
-    _offset += len(_raw_line)
-
-
-def in_footer(index, char_start):
-    if index >= len(raw_line_starts):  # 行數對不上(不該發生)→ 不放行(照 B 判)
-        return False
-    position = len(raw_text[:raw_line_starts[index] + char_start].encode('utf-8'))
-    before = masked_bytes[:position]
-    depth = len(footer_open.findall(before)) - len(footer_self_closing.findall(before)) - len(footer_close.findall(before))
-    return depth > 0
 overlay_surface = re.compile(
     r'<div[^>]*className="[^"]*\babsolute\b[^"]*(bg-|shadow-|border)',
 )
 overlay_dismiss = re.compile(r'onClose\b|onDismiss\b|setOpen\(false\)')
 
-findings = []
-skip_next = False
-for index, line in enumerate(lines):
-    row = index + 1
-    if skip_next:
-        skip_next = False
-        continue
-    if exempt_next.search(line):
-        skip_next = True
-        continue
 
-    preview = line.lstrip()[:120]
-    match = item_row.search(line)
-    if match and match.group(1) not in allowed_first_tags:
-        findings.append(
-            f'\n[A.1 hand-craft item-anatomy] {file_path}:{row}\n'
-            f'  > {preview}\n'
-            '  改用 <MenuItem> + slot components'
-        )
+def scan(source_path, masked_path):
+    """一份內容的 R1 違規:[(鍵 = 規則 + 該行原文, 訊息)]。寫入前 / 寫入後各算一次(BL-232(1))。"""
+    with open(source_path, encoding='utf-8') as source:
+        lines = source.read().splitlines()
+    # 遮罩是逐位元組換成空白(perl 不解碼),所以用位元組算位置
+    with open(masked_path, 'rb') as masked_source:
+        masked_bytes = masked_source.read()
+    with open(source_path, encoding='utf-8', newline='') as raw_source:
+        raw_text = raw_source.read()
+    raw_line_starts = []
+    masked_lines = []
+    _offset = 0
+    _byte_offset = 0
+    for _raw_line in raw_text.splitlines(keepends=True):
+        raw_line_starts.append(_offset)
+        _body = (_raw_line.splitlines() or [''])[0]
+        _body_bytes = len(_body.encode('utf-8'))
+        masked_lines.append(masked_bytes[_byte_offset:_byte_offset + _body_bytes].decode('utf-8', errors='replace'))
+        _offset += len(_raw_line)
+        _byte_offset += len(_raw_line.encode('utf-8'))
 
-    if '/DataTable/' not in file_path and raw_table.search(line):
-        findings.append(
-            f'\n[A.2 raw <table>] {file_path}:{row}\n'
-            f'  > {preview}\n'
-            '  改用 <DataTable columns={...} data={...} />'
-        )
+    def in_footer(index, char_start):
+        if index >= len(raw_line_starts):  # 行數對不上(不該發生)→ 不放行(照 B 判)
+            return False
+        position = len(raw_text[:raw_line_starts[index] + char_start].encode('utf-8'))
+        before = masked_bytes[:position]
+        depth = len(footer_open.findall(before)) - len(footer_self_closing.findall(before)) - len(footer_close.findall(before))
+        return depth > 0
 
-    if loading_surface.search(line):
-        lookahead = '\n'.join(lines[index + 1:index + 5])
-        if re.search(r'\bCircularProgress\b', f'{line} {lookahead}'):
-            findings.append(
-                f'\n[A.3 hand-craft loading] {file_path}:{row}\n'
+    def masked(index):
+        # 行數對不上(不該發生)→ 用未遮的行(寧可多擋,不漏)
+        return masked_lines[index] if index < len(masked_lines) else lines[index]
+
+    findings = []
+    skip_next = False
+    for index, line in enumerate(lines):
+        row = index + 1
+        if skip_next:
+            skip_next = False
+            continue
+        if exempt_next.search(line):
+            skip_next = True
+            continue
+
+        preview = line.lstrip()[:120]
+        match = item_row.search(line)
+        if match and match.group(1) not in allowed_first_tags:
+            findings.append((
+                'A.1 hand-craft item-anatomy\t' + line.strip(),
+                f'\n[A.1 hand-craft item-anatomy] {file_path}:{row}\n'
                 f'  > {preview}\n'
-                '  改用 <Empty icon={<CircularProgress />} description="..." />'
-            )
+                '  改用 <MenuItem> + slot components'
+            ))
 
-    if raw_control.search(line) and 'sr-only' not in line and '/anatomy' not in file_path and '.principles.' not in file_path:
-        lookbehind = '\n'.join(lines[max(0, index - 3):index + 1])
-        if 'asChild' not in lookbehind:
-            findings.append(
-                f'\n[A.5 raw form control] {file_path}:{row}\n'
+        if '/DataTable/' not in file_path and raw_table.search(masked(index)):
+            findings.append((
+                'A.2 raw <table>\t' + line.strip(),
+                f'\n[A.2 raw <table>] {file_path}:{row}\n'
                 f'  > {preview}\n'
-                '  改用 <Button> / <Input> / <Textarea> / <Select>(asChild 觸發殼與 sr-only 測試輔助除外)'
-            )
+                '  改用 <DataTable columns={...} data={...} />'
+            ))
 
-    if raw_field.search(line):
-        findings.append(
-            f'\n[A.4 hand-craft field] {file_path}:{row}\n'
-            f'  > {preview}\n'
-            '  改用 <Input> / <NumberInput> / <Select> / <Combobox>'
-        )
+        if loading_surface.search(line):
+            lookahead = '\n'.join(lines[index + 1:index + 5])
+            if re.search(r'\bCircularProgress\b', f'{line} {lookahead}'):
+                findings.append((
+                    'A.3 hand-craft loading\t' + line.strip(),
+                    f'\n[A.3 hand-craft loading] {file_path}:{row}\n'
+                    f'  > {preview}\n'
+                    '  改用 <Empty icon={<CircularProgress />} description="..." />'
+                ))
 
-    dismiss_match = dismiss_button.search(line)
-    if dismiss_match and not in_footer(index, dismiss_match.start()):
-        context = '\n'.join(lines[max(0, index - 4):index + 5])
-        if dismiss_context.search(context):
-            findings.append(
-                f'\n[B dismiss via label] {file_path}:{row}\n'
+        if raw_control.search(masked(index)) and 'sr-only' not in line and '/anatomy' not in file_path and '.principles.' not in file_path:
+            lookbehind = '\n'.join(lines[max(0, index - 3):index + 1])
+            if 'asChild' not in lookbehind:
+                findings.append((
+                    'A.5 raw form control\t' + line.strip(),
+                    f'\n[A.5 raw form control] {file_path}:{row}\n'
+                    f'  > {preview}\n'
+                    '  改用 <Button> / <Input> / <Textarea> / <Select>(asChild 觸發殼與 sr-only 測試輔助除外)'
+                ))
+
+        if raw_field.search(line):
+            findings.append((
+                'A.4 hand-craft field\t' + line.strip(),
+                f'\n[A.4 hand-craft field] {file_path}:{row}\n'
                 f'  > {preview}\n'
-                '  改用 iconOnly X Button'
-            )
+                '  改用 <Input> / <NumberInput> / <Select> / <Combobox>'
+            ))
 
-    if overlay_surface.search(line):
-        lookahead = '\n'.join(lines[index:index + 7])
-        if overlay_dismiss.search(lookahead):
-            findings.append(
-                f'\n[C hand-craft overlay] {file_path}:{row}\n'
-                f'  > {preview}\n'
-                '  改用 <Popover> / <HoverCard> / <Tooltip> / <Dialog>'
-            )
+        dismiss_match = dismiss_button.search(line)
+        if dismiss_match and not in_footer(index, dismiss_match.start()):
+            context = '\n'.join(lines[max(0, index - 4):index + 5])
+            if dismiss_context.search(context):
+                findings.append((
+                    'B dismiss via label\t' + line.strip(),
+                    f'\n[B dismiss via label] {file_path}:{row}\n'
+                    f'  > {preview}\n'
+                    '  改用 iconOnly X Button'
+                ))
 
-sys.stdout.write('\n'.join(findings))
+        if overlay_surface.search(line):
+            lookahead = '\n'.join(lines[index:index + 7])
+            if overlay_dismiss.search(lookahead):
+                findings.append((
+                    'C hand-craft overlay\t' + line.strip(),
+                    f'\n[C hand-craft overlay] {file_path}:{row}\n'
+                    f'  > {preview}\n'
+                    '  改用 <Popover> / <HoverCard> / <Tooltip> / <Dialog>'
+                ))
+
+    return findings
+
+
+after_findings = scan(after_source_path, after_masked_path)
+if before_source_path != '-':
+    # BL-232(1):寫入前已有的同一筆(規則 + 該行原文)不算這次的;數量相減(多抄一份一模一樣的照算新的)
+    remaining = Counter(key for key, _ in scan(before_source_path, before_masked_path))
+    fresh = []
+    for key, message in after_findings:
+        if remaining[key] > 0:
+            remaining[key] -= 1
+            continue
+        fresh.append((key, message))
+    after_findings = fresh
+sys.stdout.write('\n'.join(message for _, message in after_findings))
 PY
 ) || governance_hook_integrity_fail 'story invariant anatomy scan failed'
 

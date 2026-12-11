@@ -34,6 +34,10 @@
 //      第二個參數不是 neutral 等其他變體就算)/ DemoMenu 選單項 { done: title }(沒給 doneVariant 或給 success)。
 //      「複製類」= 標題提到剪貼簿,或「複製 / 拷貝」連同「連結 / 網址」—— 只認讀者在 Toast 上看得到的那句話;
 //      「已複製一份」「已複製專案範本」(另做一份新的東西)不是剪貼簿,不收。
+//   8. 退役的密度用字「一般密度 / 大密度」寫回來(2026-12-11 BL-165):BL-126 已統一成「標準 / 寬鬆」(density.spec.md:34 的歷史說明)。
+//      範圍 = packages/design-system/src 底下的規格(.md)、story 與元件原始碼(.tsx / .ts / .css,含註解 —— 註解也是下一個人讀到的說法)。
+//      白名單 = RETIRED_DENSITY_ALLOW:user 逐字原話引文與 density.spec.md 的歷史說明,各以「檔案 + 那一行必有的一段原文」認,
+//      不認行號(上面加一行就漂);同一行另寫一個沒被白名單包住的舊用字照樣紅。
 //
 // Usage from Stop hook: `node scripts/audit-content-quality.mjs --check` (silent if OK, warn if drift).
 
@@ -226,6 +230,35 @@ function findCopyToastSuccess(file, content) {
   visit(sourceFile);
   return hits;
 }
+// Detects 8(BL-165):退役的密度用字。白名單每筆 = 檔案 + 那一行裡被允許的原文片段(片段本身含舊用字);
+// 判法:把該行裡每個白名單片段挖掉後,還剩舊用字 → 紅。
+const RETIRED_DENSITY_WORDING = /一般密度|大密度/g;
+export const RETIRED_DENSITY_ALLOW = Object.freeze([
+  // user 2026-11-28 否定時的逐字原話(引的是當時 AI 寫的舊句)
+  { file: 'packages/design-system/src/components/Field/field-group.spec.md', quote: '列距從 16(大密度 24)改成 12(大密度 16)' },
+  // calendar.spec.md 記錄 2026-11-28 前本段的舊寫法(更正紀錄,不是現行說法)
+  { file: 'packages/design-system/src/components/Calendar/calendar.spec.md', quote: '把大檔寫成「T1 甲大密度' },
+  // density.spec.md 說明為什麼退役「大密度」(歷史說明)
+  { file: 'packages/design-system/src/tokens/density/density.spec.md', quote: '「大密度」字面讀起來是更擠' },
+]);
+export function findRetiredDensityWording(file, content, allow = RETIRED_DENSITY_ALLOW) {
+  const quotes = allow.filter(a => a.file === file).map(a => a.quote);
+  const hits = [];
+  content.split('\n').forEach((line, i) => {
+    let rest = line;
+    for (const q of quotes) rest = rest.split(q).join('');
+    const words = rest.match(RETIRED_DENSITY_WORDING);
+    if (words) hits.push({ line: i + 1, words: [...new Set(words)].join(' / ') });
+  });
+  return hits;
+}
+function* walkDensityScope(dir) {
+  for (const entry of readdirSync(dir)) {
+    const p = join(dir, entry);
+    if (statSync(p).isDirectory()) yield* walkDensityScope(p);
+    else if (/\.(?:md|tsx|ts|css)$/.test(p)) yield p;
+  }
+}
 function* walkTsx(dir) {
   for (const entry of readdirSync(dir)) {
     const p = join(dir, entry);
@@ -343,6 +376,7 @@ const violations = {
   literalMarkdownCode: [],  // 教學頁 JSX canvas 會原樣顯示 `反引號`(2026-10-20 T12)
   storyVisibility: [],     // technical probes 必保留 index/test 但退出 sidebar + Autodocs
   copyToastSuccess: [],    // 複製到剪貼簿的 Toast 用了 success(Detects 7,2026-11-26)
+  retiredDensityWording: [], // 「一般密度 / 大密度」舊用字(Detects 8,2026-12-11 BL-165)
 };
 let autoFixed = 0;
 
@@ -730,6 +764,14 @@ for (const file of walkTsx(join(STORIES_DIR, 'stories-helpers'))) {
   for (const hit of findCopyToastSuccess(file, readFileSync(file, 'utf-8'))) violations.copyToastSuccess.push({ file, ...hit });
 }
 
+// Detects 8:規格 / story / 元件原始碼的退役密度用字(BL-165)。先數掃到幾個檔,0 個 = 量具失效,不讀成通過。
+let densityScanned = 0;
+for (const file of walkDensityScope(STORIES_DIR)) {
+  densityScanned++;
+  for (const hit of findRetiredDensityWording(file, readFileSync(file, 'utf-8'))) violations.retiredDensityWording.push({ file, ...hit });
+}
+if (densityScanned === 0) violations.retiredDensityWording.push({ file: STORIES_DIR, line: 0, words: '掃到 0 個檔(量具失效)' });
+
 // Consumer-template technical probes share the same Storybook runtime but are
 // outside the DS content corpus above. Scan their tags without applying DS prose
 // or three-layer requirements.
@@ -864,6 +906,12 @@ if (violations.literalMarkdownCode.length > 0) {
 if (violations.storyVisibility.length > 0) {
   console.log(`\n[P0] Storybook technical-probe visibility drift: ${violations.storyVisibility.length}`);
   violations.storyVisibility.slice(0, 10).forEach(v => console.log(`  • ${v.file}: ${v.issue}`));
+}
+
+if (violations.retiredDensityWording.length > 0) {
+  console.log(`\n[P0] 退役的密度用字「一般密度 / 大密度」(BL-126 已統一成「標準 / 寬鬆」,density.spec.md 歷史說明): ${violations.retiredDensityWording.length}`);
+  console.log(`  改成「標準密度 / 寬鬆密度」;user 逐字原話與歷史說明才進 RETIRED_DENSITY_ALLOW(檔案 + 原文片段)`);
+  violations.retiredDensityWording.slice(0, 20).forEach(v => console.log(`  • ${v.file}:${v.line} ${v.words}`));
 }
 
 if (violations.copyToastSuccess.length > 0) {

@@ -81,20 +81,25 @@ if not isinstance(policy, dict) or set(policy) != expected_keys:
 # 帶這個寫死間距的元素本身是欄位群組(field_group_elements / field_group_roles)、橫排,直屬子元素裡至少 N 個是欄位
 # 或包著欄位(field_control_elements)。以前數「這一行往下 16 行內有幾個 <Field」,Combobox 屬性一長第二個欄位就落在範圍外被擋。
 # 2026-12-01(BL-158,同族):其餘各條也全部改看 JSX 結構,不再有任何「往下 / 往上 N 行」或「同一行」的證據(M37:行數是代理,
-# 屬性一長就誤擋、元素關掉以後的東西還會被算進來)。每一條都對「帶這個寫死間距的元素」(owner,nodes_at_line)判:
+# 屬性一長就誤擋、元素關掉以後的東西還會被算進來)。每一條都對「帶這個寫死間距的元素」(owner:開標籤自己帶著這個寫死間距的那個元素)判:
 #   utilities / utilities_any / utilities_none、magic_tokens_exact / _subset —— owner 自己的 class 與寫死間距;
 #   owner_any —— owner 的開標籤(`<名字 屬性…`)符合其中一個正規式(取代 same_line_any);
 #   subtree_text_all —— owner 開標籤之後、關標籤之前的內容(註解已遮罩)含這些字(例:.map();
 #   subtree_components + subtree_min —— owner 的子樹裡至少 N 個這些元件(取代 nearby_components / nearby_all 的 <元件);
+#   item_components + item_min —— owner 的清單項(直屬子元素、攤開 Fragment;寫在 {…} 運算式裡的只算 .map( 的回傳,map_item)
+#     至少 N 個是這些元件(2026-12-11 BL-166:file-item-list 以前用 subtree_*,子樹任何深度有 FileItem 就放行);
+#   item_companions(要配 item_components)—— 清單項不夠時的另一種證據:owner 的直屬子元素有這些元件之一(例:FileUpload),
+#     且另有一個直屬子元素(可在 {cond && …} 裡)本身就是這筆登記的清單(同一組條件、不含 item_companions,只接一層);
+#     file-item.spec.md「List wrapper 本身不加視覺」:上傳控件到它的清單同包一層 flex-col gap-N(BL-166 規格核對必修 1)。
 #   ancestor_any —— owner 的祖先鏈(parent 一路往上)有這些元件之一(取代 ancestor_line_limit 的「往上 24 行」);
 #   direct_children_all + direct_children_min、field_children_min —— 見上。
 SPEC_PATTERN_KEYS = {
     "id", "utilities", "utilities_any", "utilities_none", "magic_tokens_exact", "magic_tokens_subset", "owner_any",
-    "subtree_text_all", "subtree_components", "subtree_min", "ancestor_any",
+    "subtree_text_all", "subtree_components", "subtree_min", "item_components", "item_min", "item_companions", "ancestor_any",
     "direct_children_all", "direct_children_min", "field_children_min", "source",
 }
 # 整數鍵的 (下限, 上限);field_children_min 下限 2:規則 5 是「並列」,一個欄位不成列
-SPEC_PATTERN_INT_KEYS = {"subtree_min": (1, 8), "direct_children_min": (1, 8), "field_children_min": (2, 8)}
+SPEC_PATTERN_INT_KEYS = {"subtree_min": (1, 8), "item_min": (1, 8), "direct_children_min": (1, 8), "field_children_min": (2, 8)}
 spec_patterns = policy["spec_registered_patterns"]
 if not isinstance(spec_patterns, list) or not spec_patterns:
     raise ValueError("canonical micro-geometry spec patterns are invalid")
@@ -105,6 +110,8 @@ for pattern in spec_patterns:
         or not {"id", "utilities", "source"} <= set(pattern)
         or ("magic_tokens_exact" in pattern) == ("magic_tokens_subset" in pattern)
         or ("subtree_components" in pattern) != ("subtree_min" in pattern)
+        or ("item_components" in pattern) != ("item_min" in pattern)
+        or ("item_companions" in pattern and "item_components" not in pattern)
         or ("direct_children_all" in pattern) != ("direct_children_min" in pattern)
     ):
         raise ValueError("canonical micro-geometry spec pattern shape is invalid")
@@ -443,20 +450,6 @@ def jsx_tree(lines):
     return root
 
 
-def nodes_at_line(lines, index, utilities):
-    """這一行落在哪些元素的開標籤裡、而且那個開標籤自己帶著這幾個 utility(className 可以寫在 `<DataTable` 的下一行;
-    同一行有好幾個開標籤時只算真的帶這個寫死間距的那幾個)。"""
-    found = []
-    todo = list(jsx_tree(lines)["children"])
-    while todo:
-        node = todo.pop()
-        first, last = node["open_lines"]
-        if first <= index <= last and all(has_utility(node["attrs"], u) for u in utilities):
-            found.append(node)
-        todo.extend(rendered_kids(node))
-    return found
-
-
 def rendered_kids(node):
     """子元素加上屬性裡的 JSX(props):都會畫在這個元素裡;「直屬子元素」另用 dom_children(不含 props)。"""
     return node["children"] + node.get("props", [])
@@ -534,7 +527,8 @@ def has_class_attr(node):
 
 def is_semantic_list(lines, node):
     """語意清單(同質列表,列距由清單自己決定):元素本身是 ul / ol 或 role="list"、直排 flex-col,直屬子元素(攤開 Fragment)
-    至少兩個 li / role="listitem";或只寫一個,但它是 {….map(…)} 產生的(寫在運算式裡、元素內容有 .map()。
+    至少兩個 li / role="listitem";或只寫一個,但它本身是 `.map(` 的回傳(map_item;2026-12-11 BL-166 起 —— 以前只看
+    「寫在運算式裡、元素內容有 .map(」,`{open && <li/>}` 加上別處的 .map( 就放行)。
     以前數「這一行往下 16 行內的 <li」:li 的內容一長第二個就落在範圍外,清單關掉以後的 li 也會被算進來。"""
     attrs = node["attrs"]
     if not has_utility(attrs, "flex-col") or not (node["name"] in list_containers or has_role(attrs, list_container_roles)):
@@ -543,15 +537,14 @@ def is_semantic_list(lines, node):
         (kid, expr) for kid, expr in dom_children(node)
         if kid["name"] in list_items or has_role(kid["attrs"], list_item_roles)
     ]
-    return len(items) >= 2 or (
-        len(items) >= 1 and any(expr for _, expr in items) and ".map(" in node_inner_text(lines, node)
-    )
+    return len(items) >= 2 or any(map_item(lines, node, kid) for kid, _ in items)
 
 
 def is_assist_chip_row(lines, node):
     """chip.spec.md「一排 assist chip(訊息附件以外)」:元素本身是 ul / ol 而且寫了 role="list"、flex + flex-wrap(不是 flex-col),
     直屬子元素(攤開 Fragment)有 li;子樹裡的 Chip 全是 variant="assist"(字面值;寫成運算式判不出 = 不算);
-    li 與 assist chip 各至少兩個,或內容有 .map(。以前在「往下 16 行、截到第一個 </ul>」的範圍裡數。"""
+    li 與 assist chip 各至少兩個,或 li 本身是 `.map(` 的回傳(map_item;2026-12-11 BL-166 起,以前只看內容有 .map()。
+    以前在「往下 16 行、截到第一個 </ul>」的範圍裡數。"""
     attrs = node["attrs"]
     if not (
         has_utility(attrs, "flex") and not has_utility(attrs, "flex-col")
@@ -562,7 +555,7 @@ def is_assist_chip_row(lines, node):
     items = [kid for kid, _ in dom_children(node) if kid["name"] in list_items]
     chips = [n for n in iter_subtree(node) if n["name"] == chip_row["item_component"]]
     assist = [c for c in chips if jsx_prop(c, "variant") == ("literal", chip_row["item_variant"])]
-    mapped = ".map(" in node_inner_text(lines, node)
+    mapped = any(map_item(lines, node, kid) for kid in items)
     return (
         len(chips) >= 1 and len(chips) == len(assist) and len(items) >= 1
         and (mapped or (len(items) >= 2 and len(assist) >= 2))
@@ -573,9 +566,12 @@ def is_assist_chip_row(lines, node):
 # 判準只住規格;這裡只認結構證據(registry chain.rationale)。每一步拿不出證據 = 不是一串 = 不放行。
 # map 的回傳:元素本身緊接在 `{xs.map((x) => (` 或 `{xs.map((x) => { …; return (` 後面(只容許中間的參數、型別與不含 JSX 的敘述)。
 # 只看「元素是不是那個 callback 的回傳值」,不看「內容裡有沒有 .map(」(BL-166 記的語意清單判法那種寬)。
-_MAP_ARROW_RE = re.compile(r"^\{\s*[^{}<]*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*(?:\(\s*)?$")
+# 呼叫 .map 的對象可含一層物件字面值(`Array.from({ length: 4 }).map(`);箭頭 / return 到元素之間允許空白與 JS 註解(`=> (\n  // @layout-space-magic-ok: …\n  <li>`):註解不改變「回傳的就是這個元素」。
+# 2026-12-11 BL-166 後語意清單只認 map_return,CircularProgress 原則頁的這個寫法因此被誤判(story-layer-drift 抓到)。
+_MAP_GAP = r"(?:\s|//[^\n]*(?:\n|$)|/\*(?:[^*]|\*(?!/))*\*/)*"
+_MAP_ARROW_RE = re.compile(r"^\{\s*(?:[^{}<]|\{[^{}<]*\})*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>" + _MAP_GAP + r"(?:\(" + _MAP_GAP + r")?$")
 _MAP_BLOCK_RE = re.compile(
-    r"^\{\s*[^{}<]*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*\{[^<]*?\breturn\s*(?:\(\s*)?$"
+    r"^\{\s*(?:[^{}<]|\{[^{}<]*\})*?\.map\(\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=()]*)?=>\s*\{[^<]*?\breturn" + _MAP_GAP + r"(?:\(" + _MAP_GAP + r")?$"
 )
 _DECL_RE = re.compile(
     r"^(?:export[ \t]+)?(?:default[ \t]+)?(?:declare[ \t]+)?(?:async[ \t]+)?"
@@ -603,6 +599,20 @@ def map_return(lines, kid):
         return False
     prefix = jsx_tree(lines)["text"][start:kid["start_offset"]]
     return _MAP_ARROW_RE.match(prefix) is not None or _MAP_BLOCK_RE.match(prefix) is not None
+
+
+def map_item(lines, owner, kid):
+    """owner 的清單項(dom_children 攤開 Fragment 後的直屬子元素)是不是 `.map(` 的回傳:它本身,或它與 owner 之間包著它的
+    Fragment(`{xs.map((x) => <Fragment key>…</Fragment>)}`)是 map_return。2026-12-11 BL-166:語意清單 / chip 列 / 檔案清單的
+    「map 產生」只認這個,不再看「內容裡有沒有 .map(」。"""
+    node = kid
+    while True:
+        if map_return(lines, node):
+            return True
+        parent = node["parent"]
+        if parent is None or parent is owner or parent["name"] not in FRAGMENT_NAMES:
+            return False
+        node = parent
 
 
 def icon_imports(lines):
@@ -1158,6 +1168,20 @@ def owner_micro_route(lines, node, line_tokens):
     return bool(here) and here <= allowed_gaps and owner_is_micro(lines, node, here)
 
 
+def companion_list_ok(lines, node, pattern):
+    """item_companions:owner 的直屬子元素有其中一個元件(例:FileUpload),另有一個直屬子元素本身就是這筆登記的清單
+    (同一組條件判,但拿掉 item_companions —— 只接一層,不讓「上傳控件 + 另一個並排包」一路往下疊)。清單換成任意深度才有
+    FileItem 的包裝(`<Preview>{files.map(…)}</Preview>`)不算,照擋。"""
+    companions = set(pattern.get("item_companions", ()))
+    if not companions:
+        return False
+    kids = [kid for kid, _ in dom_children(node)]
+    if not any(kid["name"] in companions for kid in kids):
+        return False
+    inner = {key: value for key, value in pattern.items() if key != "item_companions"}
+    return any(kid["name"] not in companions and spec_pattern_owner_ok(lines, kid, inner) for kid in kids)
+
+
 def spec_pattern_owner_ok(lines, node, pattern):
     """一個 owner 符合一筆規格登記的寫法:每個條件都對 owner 自己(開標籤、子樹、祖先鏈)判,見檔頭 SPEC_PATTERN_KEYS 的說明。"""
     attrs = node["attrs"]
@@ -1181,6 +1205,11 @@ def spec_pattern_owner_ok(lines, node, pattern):
     if "subtree_components" in pattern:
         wanted = set(pattern["subtree_components"])
         if sum(1 for child in iter_subtree(node) if child["name"] in wanted) < pattern["subtree_min"]:
+            return False
+    if "item_components" in pattern:
+        wanted = set(pattern["item_components"])
+        items = [kid for kid, expr in dom_children(node) if kid["name"] in wanted and (not expr or map_item(lines, node, kid))]
+        if len(items) < pattern["item_min"] and not companion_list_ok(lines, node, pattern):
             return False
     if "ancestor_any" in pattern and not has_ancestor(node, set(pattern["ancestor_any"])):
         return False
