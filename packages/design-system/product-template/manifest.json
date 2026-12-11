@@ -1280,7 +1280,7 @@
     },
     {
       "path": "apps/template/src/App.tsx",
-      "sha256": "2797810bba4d40bed9b794630bf8e9220854a39793a7919096c5fc3c59fb3726",
+      "sha256": "b90b63867b838d2c8e0dc6638bca9e26ca259600d2e018a2b2a0d67f5a6590ee",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "59e806aeb773a2dd4a49efbb0f35dd3af10dbb2b2a02a6d3b15ec3578e8456a0",
+      "sha256": "77b1373525a00baa5a7c5217ce1c4f6bff5882a96211da08b9e96a29820883d1",
       "mode": "644"
     },
     {
