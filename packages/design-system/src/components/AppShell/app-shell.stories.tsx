@@ -350,8 +350,9 @@ function IssueAttachmentList({ issue }: { issue: Issue }) {
     return <div data-layout-body="fill" className="px-[var(--layout-space-loose)] text-fg-muted">這個議題還沒有附件</div>
   }
   return (
+    // 最後是一串條目(精簡檔案列):底照 layoutSpace.spec.md 總原則 ③ 第 3 條 = 預設 tight;撐滿的容器認不出一串、自判會給 48,所以手寫
     // @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1)
-    <div data-layout-body="fill" className="flex flex-col gap-1 px-[var(--layout-space-loose)]">
+    <div data-layout-body="fill" className="flex flex-col gap-1 px-[var(--layout-space-loose)] pb-[var(--layout-space-tight)]">
       {files.map((f) => (
         <FileItem key={f.name} mode="compact" name={f.name} onClick={() => toast({ title: `開啟「${f.name}」` })} />
       ))}
