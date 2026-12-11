@@ -504,6 +504,16 @@ expect_block "S1. 登記過的共用層:同一份 3 種標記照每檔額度擋"
 printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"extra":true}\n' > "$TMP_DIR/governance/shared-workspaces.json"
 run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
 expect_not_block "S2. 登記檔形狀不對 → hook 視同沒有共用層(由 governance:check 擋登記檔)"
+# BL-422:登記檔可省略的 hosts(組合殼 apps/<名>)。只認兩個鍵的讀檔會在這格靜默放行(修前 = 紅,證明測得到)
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["apps/platform"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_block "S2b. 登記檔帶 hosts:共用層照樣認得、照每檔額度擋" "$BLOCK_NEEDLE"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["packages/platform"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_not_block "S2c. hosts 寫成 packages/<名>(形狀不對,與 checker 同判)→ hook 視同沒有共用層"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["apps/platform","apps/platform"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
+run_hook "Write" "$SHARED_FILE" "content" "$C_3DISTINCT"
+expect_not_block "S2d. hosts 重複(形狀不對)→ hook 視同沒有共用層"
 printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' > "$TMP_DIR/governance/shared-workspaces.json"
 i=1
 while [ "$i" -le 11 ]; do

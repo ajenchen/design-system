@@ -257,6 +257,13 @@ expect_pass "Test 9b-control unregistered packages/ui out of scope"
 printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' >"$PROJECT_ROOT/governance/shared-workspaces.json"
 run_hook "packages/ui/src/violation.tsx"
 expect_block "Test 9b registered shared layer production import blocked" "Blocked"
+# BL-422:登記檔可省略的 hosts(組合殼 apps/<名>)。只認兩個鍵的讀檔會在這格靜默放行(修前 = 紅,證明測得到)
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["apps/platform"]}\n' >"$PROJECT_ROOT/governance/shared-workspaces.json"
+run_hook "packages/ui/src/violation.tsx"
+expect_block "Test 9c registry with hosts still registers the shared layer" "Blocked"
+printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["packages/platform"]}\n' >"$PROJECT_ROOT/governance/shared-workspaces.json"
+run_hook "packages/ui/src/violation.tsx"
+expect_pass "Test 9c-control malformed hosts (not apps/<name>) = registry ignored, same as the checker"
 rm -rf "$PROJECT_ROOT/packages" "$PROJECT_ROOT/governance"
 
 # ── Test 10: telemetry is off by default and never recreates .claude/ ────────

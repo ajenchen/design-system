@@ -847,6 +847,33 @@ try {
       throw new Error(`a cross-app import must block and name the file:line:${JSON.stringify(crossBlocked.report.diagnostics)}`)
     }
     rmSync(join(mirror, 'apps/billing/src/cross.ts'))
+    // BL-422:組合殼 apps/platform 匯入各 app。對照組 = 沒登記 hosts 時同一批匯入紅並指名;登記後綠;
+    // 反方向(app 匯入殼)照紅並說明是殼;hosts 寫了不存在的 app → GOV-WORKSPACE-001。
+    put('apps/platform/package.json', JSON.stringify({ name: '@product/platform', private: true, scripts: { build: 'tsc -b && vite build', typecheck: 'tsc --noEmit' } }, null, 2) + '\n')
+    put('apps/platform/src/apps.ts', "import { total } from '@product/billing'\nimport { App } from '../../template/src/App'\nimport { formatMoney } from '@product/shared'\n\nexport const composed = [total, App, formatMoney]\n")
+    const hostUnregistered = expectFailure('GOV-WORKSPACE-BOUNDARY-001')
+    const hostLines = hostUnregistered.report.diagnostics.filter((d) => d.ruleId === 'GOV-WORKSPACE-BOUNDARY-001').map((d) => d.message)
+    if (hostLines.length !== 2 || !hostLines.some((m) => m.startsWith('apps/platform/src/apps.ts:1 ') && m.includes('apps/platform -> apps/billing'))
+      || !hostLines.some((m) => m.startsWith('apps/platform/src/apps.ts:2 ') && m.includes('apps/platform -> apps/template'))) {
+      throw new Error(`without hosts, a shell importing apps must block once per import and name file:line:${JSON.stringify(hostUnregistered.report.diagnostics)}`)
+    }
+    put('governance/shared-workspaces.json', '{ "schemaVersion": 1, "sharedWorkspaces": ["packages/shared"], "hosts": ["apps/platform"] }\n')
+    const hostGreen = runCheck()
+    if (hostGreen.status !== 0 || !hostGreen.report.ok) throw new Error(`a registered host app importing apps and a shared layer must pass:${JSON.stringify(hostGreen.report.diagnostics)}`)
+    put('apps/billing/src/back.ts', "import { composed } from '@product/platform'\n\nexport const back = composed\n")
+    const intoHost = expectFailure('GOV-WORKSPACE-BOUNDARY-001')
+    if (!intoHost.report.diagnostics.some((d) => d.ruleId === 'GOV-WORKSPACE-BOUNDARY-001' && d.message.startsWith('apps/billing/src/back.ts:1 ')
+      && d.message.includes('apps/billing -> apps/platform') && d.message.includes('imports the host app apps/platform'))) {
+      throw new Error(`an app importing the host app must block and say so:${JSON.stringify(intoHost.report.diagnostics)}`)
+    }
+    rmSync(join(mirror, 'apps/billing/src/back.ts'))
+    put('governance/shared-workspaces.json', '{ "schemaVersion": 1, "sharedWorkspaces": ["packages/shared"], "hosts": ["apps/missing"] }\n')
+    const missingHost = expectFailure('GOV-WORKSPACE-001')
+    if (!missingHost.report.diagnostics.some((d) => d.ruleId === 'GOV-WORKSPACE-001' && d.message.includes('registered host app apps/missing is missing'))) {
+      throw new Error(`a hosts entry that is not an existing app must block:${JSON.stringify(missingHost.report.diagnostics)}`)
+    }
+    rmSync(join(mirror, 'apps/platform'), { recursive: true, force: true })
+    put('governance/shared-workspaces.json', '{ "schemaVersion": 1, "sharedWorkspaces": ["packages/shared"] }\n')
     put('packages/shared/src/Stack.tsx', 'export function Stack({ gap }: { gap: number }) {\n  return <div className={`flex flex-col gap-${gap}`}>stack</div>\n}\n')
     const sharedContent = expectFailure('GOV-CONTENT-001')
     if (!sharedContent.report.diagnostics.some((d) => d.ruleId === 'GOV-CONTENT-001' && d.message.includes('packages/shared/src/Stack.tsx') && d.message.includes('check_dynamic_tailwind_class.sh'))) {
@@ -862,6 +889,7 @@ try {
     writeFileSync(rootManifestPath, originalRootManifest)
     if (runCheck().status !== 0) throw new Error('shared workspace fixture did not restore a passing snapshot')
     console.log('✅ BL-153: registered shared layer passes; unregistered packages/*, cross-app imports, shared-layer content and version splits block and name the file')
+    console.log('✅ BL-422: a registered host app may import apps and shared layers (red without hosts); an app importing the host and a missing host app block')
   }
 
   // ── 2026-11-26 產品 canary 缺陷 2:內容欠債基準(只擋新增 / 增加,基準只准縮小)──
