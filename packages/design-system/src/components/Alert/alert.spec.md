@@ -163,7 +163,7 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 
 | 動作和句子的關係 | 寫法 | 例 |
 |---|---|---|
-| 動作是句子的一部分(讀完那句話就讀到動作) | 放在 `title` 的句子裡:`<Button variant="link" inline>`(字跟著句子,見 `../Button/button.spec.md`「句中的動作連結(inline)」) | 擴選提示列「已選取本頁全部 50 個。點此選取全部 5,370 個項目」 |
+| 動作是句子的一部分(讀完那句話就讀到動作) | 放在 `title` 的句子裡:`<Button variant="link" inline>`(字跟著句子,見 `../Button/button.spec.md`「連結的三種樣子」) | 擴選提示列「已選取本頁全部 50 個。點此選取全部 5,370 個項目」 |
 | 動作是另一個獨立的解法,跟句子分開讀 | `endContent`:`<Button variant="tertiary" size="xs">`(右側操作區,見「Chrome corner close X canonical」) | 「前往設定」「立即更新」 |
 
 句中連結的 title 仍是單行截斷(`ItemContent` 預設,見「邊界案例」極長字串):整句要短到 Alert 的寬度放得下,否則連結會被截掉。

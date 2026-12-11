@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#擴選提示列(唯一住處) 「**寫法只住這裡**」 sha:ce096527de83
+// @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#擴選提示列(唯一住處) 「**寫法只住這裡**」 sha:b886858f2228
+// @implements-reviewed 2026-12-11: 「擴選提示列(唯一住處)」這版只把「動作」列指向的 Button 規格段名從「句中的動作連結(inline)」改成「連結的三種樣子」(BL-432 改寫該段;`inline` 名稱與寫法不變);本檔判的「`variant="link" inline`」沒變,判定不用改
 /**
  * @gate-contract
  *   保證: 擴選提示列(本頁全選後提示擴到整個資料集)只有一種寫法、只住一處 —— bulk-action-bar.spec.md「擴選提示列(唯一住處)」:

@@ -122,7 +122,7 @@ benchmark:
 |---|---|---|
 | 底色 | `variant="neutral"`(灰底 `bg-muted`,不用 info 藍底) | user 2026-12-10 原話「提示改成灰底加句中連結，然後提示要有前綴 info icon」;選取範圍是中性資訊,不是狀態訊息(`../Notice/notice.spec.md`「Variant」neutral 列) |
 | 前綴圖示 | `icon={Info}`(顏色照 neutral = `text-fg-muted`) | 同一句原話「提示要有前綴 info icon」;`icon` 的規則住 `../Notice/notice.spec.md`「前綴圖示」 |
-| 動作 | 放在 `title` 句子裡的 `<Button variant="link" inline>`,**不用 `endContent`**(那會把動作推到最右邊、離開句子) | 同一句原話「句中連結」;`inline` 的規則住 `../Button/button.spec.md`「句中的動作連結(inline)」 |
+| 動作 | 放在 `title` 句子裡的 `<Button variant="link" inline>`,**不用 `endContent`**(那會把動作推到最右邊、離開句子) | 同一句原話「句中連結」;`inline` 的規則住 `../Button/button.spec.md`「連結的三種樣子」 |
 | 位置 | `placement="fixed"`(直角、無框)黏在 BulkActionBar 正上方 | 下方「Placement」 |
 | 關閉 | `dismissible={false}` —— 提示跟著選取狀態出現 / 消失,沒有「關掉」這件事 | 「禁止事項」最後兩條 |
 
@@ -260,5 +260,5 @@ BulkActionBar 高度由內容自然撐高(`py-[var(--layout-space-tight)]` + md 
 - `../../patterns/action-bar/action-bar.spec.md` — toolbar 操作排列規則,本元件繼承 batch action 排序原則
 - `../Button/button.spec.md` — Action button variant 規則
 - `../Notice/notice.spec.md` — 擴選提示列視覺繼承(role / aria-live 同源;前綴圖示 `icon`)
-- `../Button/button.spec.md`「句中的動作連結(inline)」— 擴選提示列的句中連結
+- `../Button/button.spec.md`「連結的三種樣子」— 擴選提示列的句中連結(`inline`)
 - `../../tokens/color/color.spec.md` — toolbar bg / divider semantic token
