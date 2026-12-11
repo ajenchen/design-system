@@ -12783,7 +12783,7 @@
       "id": "BL-388",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "list-row-text-padding-avatar-rules-1209-1210",
       "title": "清單列的字(快速找 / 閱讀單一判準,帶字的元件可指定 readingMode)、上下留白一張表(範例手寫上下留白有閘)、頭像六格表與同一份清單一種頭像、名字粗細(名字 / 選項一條)、頭像到文字的間距理由、分享名單範例 —— 0.1.0-beta.162 已合回(pkg/b162 e82fb5ea);規格核對再驗後原話 0 / 13 / 16 三則還不是「做到」(名字粗細設定列在 1a17ec45 改成一般、沒有再驗;自組清單混頭像缺口 BL-390)",
       "suggestion": "規格只住 item-anatomy.spec.md(「兩種閱讀模式」「名字粗細」「Avatar 尺寸選擇」「列的上下留白」「可以調的地方」「消費元件預設」),其他規格只放指向;程式 item-anatomy.tsx ROW_TEXT_PADDING / AVATAR_SIZE.blockReading / blockAvatarSize / ItemAvatar(依同列 ItemContent 的字查表、size 換一欄)/ RowAvatarScope,MenuItem(含 DropdownMenu / Command 的選項)與 Checkbox / Radio 收 readingMode(預設各自不變),公式只住 field-wrapper.tsx fieldRowPaddingY;閘 token-twin-invariant 從 token 重算頭像六格表、story-layer-drift-invariant (e) 擋範例的列手寫上下留白。規格核對照 work-process 第 2 點逐列判定本表後,協調者寫回 review、改 done。",
@@ -13555,8 +13555,24 @@
             {
               "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:749",
               "anchor": "export function RowAvatarScope("
+            },
+            {
+              "at": "packages/design-system/src/components/Checkbox/checkbox-group.tsx:86",
+              "anchor": "<RowAvatarScope>"
+            },
+            {
+              "at": "packages/design-system/src/components/RadioGroup/radio-group.tsx:234",
+              "anchor": "<RowAvatarScope>{children}"
+            },
+            {
+              "at": "packages/design-system/src/components/SelectionControl/selection-item.tsx:256",
+              "anchor": "const bigAvatar = useRowAvatarScope(hasAvatar, !!description)"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "選單:notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 13 列「做到(選單)」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69);自組清單:BL-390 done;勾選列群組:notes/b162/reports/selavatar-review.md「一、原話逐句判定(第一張表;BL-388 quoteCoverage 第 36、37 列)」第 36、37 列「做到」,必修 1 再驗通過(規格核對,Opus,2026-12-12,wip/selavatar 31fe623b,BL-441)"
+          }
         },
         {
           "source": 17,
@@ -13570,8 +13586,24 @@
             {
               "at": "packages/design-system/src/components/Menu/menu-item.tsx:237",
               "anchor": "const bigAvatar = useRowAvatarScope("
+            },
+            {
+              "at": "packages/design-system/src/components/Checkbox/checkbox-group.tsx:86",
+              "anchor": "<RowAvatarScope>"
+            },
+            {
+              "at": "packages/design-system/src/components/RadioGroup/radio-group.tsx:234",
+              "anchor": "<RowAvatarScope>{children}"
+            },
+            {
+              "at": "packages/design-system/src/components/SelectionControl/selection-item.tsx:256",
+              "anchor": "const bigAvatar = useRowAvatarScope(hasAvatar, !!description)"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "選單:notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 13 列「做到(選單)」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69);自組清單:BL-390 done;勾選列群組:notes/b162/reports/selavatar-review.md「一、原話逐句判定(第一張表;BL-388 quoteCoverage 第 36、37 列)」第 36、37 列「做到」,必修 1 再驗通過(規格核對,Opus,2026-12-12,wip/selavatar 31fe623b,BL-441)"
+          }
         },
         {
           "source": 18,
@@ -13718,7 +13750,8 @@
           }
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-389",
@@ -15332,7 +15365,7 @@
       "id": "BL-441",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "selection-group-avatar-scope-missing",
       "goalLink": {
@@ -15341,9 +15374,12 @@
       "title": "勾選列群組(CheckboxGroup / RadioGroup 裡帶頭像的 SelectionItem)沒有「同一份名單只用一種頭像」:有說明的列大頭像、沒說明的列小頭像,混在同一份裡文字起點錯開",
       "suggestion": "照選單的做法(item-anatomy.tsx RowAvatarScope / useRowAvatarScope;menu-item.tsx:237、:244):CheckboxGroup、RadioGroup 包 RowAvatarScope,SelectionItem 用 useRowAvatarScope 決定大小頭像,大頭像卻沒有說明的列照 MenuItem 設 --item-row-min-h 讓列跟頭像一樣高、名字對頭像中間。item-anatomy.spec.md:719 那句補上勾選列群組。量測擴既有 scripts/row-suffix-first-line-invariant.mjs 的前綴段(或同族既有閘),新增 test-only 範例(勾選挑人:有的列沒有說明),兩面對照:拿掉群組登記處 → 沒有說明的列紅在頭像大小不一 / 文字起點錯開;修後綠。既有範例畫面要不變(量給證據)。",
       "evidence": [
-        "0.1.0-beta.162 BL-388 寫回時查出:規格核對 notes/b162/reports/review-listrows.md 第七節非必修 1 寫「勾選列群組沒有「一種頭像」機制,有說明的列 40、沒說明的 24 會混 … 已在 BL-NEW-3 追蹤,勾選列群組併進同一項」,但 BL-NEW-3(= BL-390)的題目、建議、證據都只做了以零件自組的清單,勾選列群組沒進任何一項 —— 追蹤掉了。selection-item.tsx 有說明 → block 大頭像、沒說明 → 小頭像,CheckboxGroup / RadioGroup 都沒有 RowAvatarScope(grep 0 筆)。價值閘 ③ user 要求:BL-388 原話「建議不要混著用吧？？」「文字左邊起點對不起來不就會變得亂七八糟？」(quoteCoverage 第 36、37 列)。DS 現有範例沒有這種群組,畫面上目前看不到。"
+        "0.1.0-beta.162 BL-388 寫回時查出:規格核對 notes/b162/reports/review-listrows.md 第七節非必修 1 寫「勾選列群組沒有「一種頭像」機制,有說明的列 40、沒說明的 24 會混 … 已在 BL-NEW-3 追蹤,勾選列群組併進同一項」,但 BL-NEW-3(= BL-390)的題目、建議、證據都只做了以零件自組的清單,勾選列群組沒進任何一項 —— 追蹤掉了。selection-item.tsx 有說明 → block 大頭像、沒說明 → 小頭像,CheckboxGroup / RadioGroup 都沒有 RowAvatarScope(grep 0 筆)。價值閘 ③ user 要求:BL-388 原話「建議不要混著用吧？？」「文字左邊起點對不起來不就會變得亂七八糟？」(quoteCoverage 第 36、37 列)。DS 現有範例沒有這種群組,畫面上目前看不到。",
+        "2026-12-12 selavatar 包實作:CheckboxGroup(checkbox-group.tsx)與 RadioGroup(radio-group.tsx,edit 分支的 Radix Root 內)包 item-anatomy.tsx 的 RowAvatarScope;SelectionItem(selection-item.tsx)改用 useRowAvatarScope 決定大小頭像(同 menu-item.tsx bigAvatar),大頭像卻沒有說明的列照 MenuItem 設 --item-row-min-h = 頭像直徑(列跟著頭像長高、控件與名字對頭像中間),每一列都設、沒有就 0。規格 item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」補上勾選列群組、「消費元件預設」SelectionItem 頭像那一列、selection-item.spec.md avatar block 例外那一條。閘 scripts/row-suffix-first-line-invariant.mjs 前綴段加 uniform(同一個名單容器頭像一樣大、文字起點同一個 x)、test-only「勾選挑人:有的列沒有說明」(selection-item.stories.tsx MixedDescriptionGroupsProbe)、對照組 (q),(p) 加勾選列群組閱讀那一份。兩面:拿掉兩個群組的 RowAvatarScope 的建置跑主跑 → 沒有說明的 4 列 × 2 密度共 8 處紅在「只能用一種頭像」(快速找 24 vs 32、閱讀 24 vs 40,文字起點錯開 −8 / −16),其餘全綠;修後主跑與 --selftest 綠。既有畫面:受影響的 139 則 story × 2 密度修前(ds162 建置,DS 原始碼與起點相同)/ 修後逐像素比對,268 / 278 張 0 差,其餘 10 張是 AgentPanel 標誌 SMIL 動畫(同一份建置自己比自己也有同樣的差)。commit fddd4214。",
+        "2026-12-12 規格核對必修 1(會讓 CI 紅):token-registry.json --item-row-min-h 的 home 補新寫入者 components/SelectionControl/selection-item.tsx、why 同步;同一句寫入者清單同族補齊 field-wrapper.tsx fieldRowPaddingY 註解與 item-anatomy.spec.md「列的上下留白」最後一句(story-layer-drift-invariant.mjs 該段雜湊重蓋 + @implements-reviewed)。commit b976df38(+ 31fe623b 治理快照重生);token-creation-invariant 主跑與 --selftest exit 0。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-442",
