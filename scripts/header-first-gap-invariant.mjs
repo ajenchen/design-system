@@ -5,8 +5,9 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:903a86c53bf7
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:a781ad4c8500
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:64b0dbf9012d
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:64b0dbf9012d
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:aa09818c2453
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:aa09818c2453
+ * @implements-reviewed 2026-12-12: 規格核對必修 2 —— 分頁內容那一列收窄成「主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態」,其他沒有外框的分頁內容放回傳 placement 那一列(自己寫的有框卡片裡的分頁不再被擺成無框)。本檔引用的兩句一字未改;判定跟著改:selftest (d) 的上外距 class 換成 tabs.tsx 只在主內容區直接放的分頁面板、Empty 沒傳 placement 時才有的那一個,拿掉 DS 自動擺只算 layoutSpace.css 的規則(Tailwind 產生的 class 選擇器帶反斜線,不算)
  * @implements-reviewed 2026-12-12: 「垂直定位」加 DS 自動擺的三種容器(BL-392:Empty 沒傳 placement、是唯一的東西時,AppShell 主內容區 / TabsContent = 無框靠上、AppShellAside 主體 = 有框置中)與情境表兩列。判定跟著改:CASES 加 appshell-board-tab-empty(無框)/ appshell-aside-empty-centered(置中),整頁 404 / 403 改量自動擺;--selftest (d) 在真建置拿掉那幾條 DS 規則必紅、放回綠。本檔引用的兩句一字未改
  * @implements-reviewed 2026-12-10: 「垂直定位」加「自己寫的有框卡片裡,靠上的空狀態是最後一塊 → 卡片底內距寫 0,空狀態底 → 卡片框 = 2 × bottom」(BL-401)。判定跟著改:BELOW_CONTENT_CASES 加對話 / 通知面板兩格(登記 frame,另比「空狀態內容底 → 卡片框」),上方的內容找不到兄弟時往上一層找;對照組 (e) 加 ④ 卡片底內距改回 loose 紅
  * @implements-reviewed 2026-12-10: 「垂直定位」只把範例名「列尾移除後的焦點」改成「分享名單:角色選擇器與移除確認」(story id 不變,本檔量的就是這一則清空後的空狀態);本檔引用的那一句一字未改,判定不用改
@@ -897,13 +898,14 @@ async function selftestFullPage() {
         console.log(`  (d) ${where}:中間層不撐滿紅 ${hugging.length} 筆 / 還原綠`)
       }
     }
-    // DS 自動擺(2026-12-12 BL-392):同一頁先量現況(綠),再從樣式表裡拿掉 layoutSpace.css「其他 DS 容器」那幾條(選擇器含 [data-app-shell-)
+    // DS 自動擺(2026-12-12 BL-392):同一頁先量現況(綠),再從樣式表裡拿掉 layoutSpace.css「其他 DS 容器」那幾條(選擇器含 [data-app-shell-;
+    // tabs.tsx 上外距那兩條是 Tailwind 產生的 class,選擇器帶反斜線跳脫,不算在內)
     // = 修前:Empty 沒傳 placement 就沒有上下留白、右側面板主體的內容層回到 Radix 預設的 display:table → 必紅、不判儀器失效;放回後綠。
     // 看板那一格另驗 TabsContent 的「只有一個 Empty 就不給上外距」(tabs.tsx):範例寫了 mt-0,換回預設上外距仍綠,再拿掉那個 class → 紅
     const dsRules = (restore) => page.evaluate((restore) => {
       if (restore) { const saved = window.__dsAutoSaved ?? []; for (const s of saved) s.parent.insertRule(s.text, s.index); window.__dsAutoSaved = []; return saved.length }
       const found = []
-      const walk = (parent) => { for (let i = 0; i < parent.cssRules.length; i++) { const r = parent.cssRules[i]; if (r instanceof CSSStyleRule) { if (r.selectorText.includes('[data-app-shell-')) found.push({ parent, index: i, text: r.cssText }) } else if (r.cssRules) walk(r) } }
+      const walk = (parent) => { for (let i = 0; i < parent.cssRules.length; i++) { const r = parent.cssRules[i]; if (r instanceof CSSStyleRule) { if (r.selectorText.includes('[data-app-shell-') && !r.selectorText.includes('\\[')) found.push({ parent, index: i, text: r.cssText }) } else if (r.cssRules) walk(r) } }
       for (const sheet of document.styleSheets) { try { walk(sheet) } catch { /* 跨來源樣式表讀不到 cssRules,不是這幾條的住處 */ } }
       for (const s of [...found].reverse()) s.parent.deleteRule(s.index)
       window.__dsAutoSaved = found
@@ -927,7 +929,7 @@ async function selftestFullPage() {
       expect(restored.length === 0, `${where} 放回後應綠,實得 ${plain(restored)}`)
       console.log(`  (d) ${where}:現況綠 / 拿掉 DS 自動擺(${removed} 條)紅 ${broken.length} 筆 / 放回綠`)
       if (c.id !== 'appshell-board-tab-empty') continue
-      const HAS = 'has-[>[data-empty]:only-child]:mt-0', DEF = 'mt-[var(--layout-space-tight)]'
+      const HAS = '[[data-app-shell-main-column]>main>&]:has-[>[data-empty]:not([data-empty-placement]):only-child]:mt-0', DEF = 'mt-[var(--layout-space-tight)]'
       const mt = (mode) => page.evaluate(({ mode, HAS, DEF }) => {
         const tp = document.querySelector('#app-shell-main [role="tabpanel"]:not([hidden])')
         if (!tp) return false

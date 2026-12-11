@@ -1567,7 +1567,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "feb2c71366c41a708bc990fb42c1edbc1ae4a040c6991de399ba3ad07b9a7547",
+      "sha256": "e09d347bcc89eb051154881124ad6c90681d65021c6f987680de58bb27f82141",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1599,7 +1599,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tabs_content_chrome_body_double_gap.sh",
-      "sha256": "a11d4f4294954056a278f8ff6d7740482ab6b873cb7ce1614ac94482fd7937fe",
+      "sha256": "5f3c8105925df9cca847c674be83b990ce554aee189223bed794bcaf8eb7b4f7",
       "source": "check_tabs_content_chrome_body_double_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
