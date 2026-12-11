@@ -377,7 +377,7 @@ export function PageHeader({
    * 標題 flex-1 推開、操作靠右、按鈕一律 size="sm"(同 header-canonical.stories.tsx SingleRow)。
    * 空間不足時照 action-bar.spec.md 七「搜尋框 / 標題」:標題先縮到下限,操作群不被擠(shrink-0)。這個範例頁首不接收合:
    * `actions` 包在 shrink-0 的 ButtonGroup 裡、寬由內容決定,不合 useOverflowCollapse 的前提(use-overflow-items.ts「前提」:容器的寬不由內容決定);
-   * 現有呼叫端(Calendar 範例頁的 CalendarPage)只放一顆「建立」,末端溢出:單一按鈕的群組不需要溢出。要收好幾顆有字按鈕 → 不走 `actions`,照 action-bar.stories.tsx TitleRow 拿頁首本身當容器。
+   * 現有呼叫端(Calendar 範例頁的 CalendarPage)只放一顆「建立」,action-bar.spec.md 七「群組溢出的操作列」第 3 條:單一按鈕的群組不需要溢出。要收好幾顆有字按鈕 → 不走 `actions`,照 action-bar.stories.tsx TitleRow 拿頁首本身當容器。
    */
   actions?: React.ReactNode
 }) {
