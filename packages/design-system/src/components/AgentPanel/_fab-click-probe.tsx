@@ -95,7 +95,7 @@ export function FabClickProbe() {
   }, [])
   if (typeof document === 'undefined') return null
   return createPortal(
-    <pre data-fab-probe-box="" className="pointer-events-none fixed bottom-2 left-2 m-0 max-w-md overflow-hidden whitespace-pre-wrap rounded-md border border-border bg-surface px-2 py-1 font-mono text-caption text-fg">
+    <pre data-fab-probe-box="" className="pointer-events-none fixed bottom-2 left-2 m-0 max-w-md overflow-hidden whitespace-pre-wrap rounded-md border border-border bg-surface px-2 py-1 font-mono text-caption text-foreground">
       {['入口鈕探針 ' + envLine, '關面板後照平常點入口鈕;每按一下記一行(600ms 後判有沒有打開)', ...lines].join('\n')}
     </pre>,
     document.body,
