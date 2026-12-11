@@ -27,8 +27,18 @@ npm install -D @qijenchen/eslint-plugin-design-system eslint
 import ds from '@qijenchen/eslint-plugin-design-system';
 
 export default [
-  ds.configs.recommended, // 3 條規則全 error
+  ds.configs.recommended, // 5 條規則全 error
 ];
+```
+
+`no-undefined-tailwind-utility` 用專案裡的 Tailwind v4 編譯器實測(見下方規則表):從專案根跑 ESLint、專案裝了
+`tailwindcss` v4 與 `@tailwindcss/vite`(或 `@tailwindcss/postcss` / `@tailwindcss/node`)。CSS 入口不是 DS 給消費者的兩行
+(`@import "tailwindcss"` + `@import "@qijenchen/design-system/styles/tokens"`)時,用選項指給它:
+
+```js
+rules: {
+  'design-system/no-undefined-tailwind-utility': ['error', { cssEntry: 'apps/web/src/index.css' }], // 相對 ESLint cwd
+},
 ```
 
 或逐條控制:
@@ -44,6 +54,7 @@ export default [
       'design-system/no-shadcn-compat-alias': 'error',
       'design-system/no-undefined-layout-token': 'error',
       'design-system/no-dynamic-tailwind-class': 'error',
+      'design-system/no-undefined-tailwind-utility': 'error',
     },
   },
 ];
@@ -57,8 +68,9 @@ export default [
 | `no-shadcn-compat-alias` | shadcn compat alias:`bg-popover` / `text-popover-foreground` / `text-muted-foreground` / `bg-accent` / `text-accent-foreground` / `bg-destructive` / `bg-background` / `text-background` / `border-input`(不聯動 DS dark mode)| DS semantic utility:`bg-surface-raised` / `text-foreground` / `text-fg-muted` / `bg-neutral-hover` / `bg-error` / `bg-canvas` / `text-on-emphasis` / `border-border`。清單 SSOT:`tokens/utility-registry.json` `shadcn_alias.block` | `check_opacity_token_usage.sh` 第 8 類 | 行內(或上一行)`@token-registry-ok: <rationale>` |
 | `no-undefined-layout-token` | `var(--layout-space-X)` 的 X 不在 SSOT:僅 `loose` / `tight` / `bottom` 存在(`tokens/layoutSpace/layoutSpace.css`)。幻覺 token(如 `--layout-space-distant`)silent 失效 → spacing 0 | 3 個真 token 擇一(選哪個 → `layoutSpace.spec.md`);真需要新間距級 → 先進 layoutSpace.css SSOT + spec,再 allow 進本 rule | (無單一 hook;WM PDF 案新洞)| 無(幻覺 token 無合法場景)|
 | `no-dynamic-tailwind-class` | class 名本身含 `${…}` 插值的動態 Tailwind class:`h-table-row-${size}` / `w-${col}` / `gap-${g}` / `py-${p}`(尺寸/間距 utility)。Tailwind 靜態掃描看不到 → **靜默不生成規則** → 塌版(2026-07-09 DataTable row-height regression 實證)。arbitrary value `h-[calc(${x})]` / `var(--x-${i})` 排除 | 完整 literal class 對照表:`{ sm: 'h-table-row-sm', md: 'h-table-row-md', lg: 'h-table-row-lg' }[size]` | `check_dynamic_tailwind_class.sh` | 行內(或上一行)`@dynamic-tailwind-allow: <rationale>` |
+| `no-undefined-tailwind-utility` | class 裡看起來是 Tailwind utility(根 + 值,含 `md:` / `!` / `/50`)、但 Tailwind 用這份 DS 主題**產生不出任何樣式**的字:`text-fg-link` / `text-fg-placeholder` / `text-fg-success` / `text-fg-danger`(DS 沒有這四個顏色,2026-12-11 workspace 回報,BL-431)、`ring-dashed`(v4 沒有)。畫面靜默變成繼承值,build / runtime 全綠。判定 = Tailwind 編譯器實測(`@tailwindcss/node` 的 `__unstable__loadDesignSystem`:`parseCandidate` 認得 utility 根、`candidatesToCss` 回 null、樣式表也沒有這個 class),不手抄清單 —— 吃顏色的根與其他所有 utility 根一起涵蓋。class 情境 = JSX `class` / `className` / `xxxClassName`、`cn` / `clsx` / `cx` / `classnames` / `twMerge` / `twJoin` 參數、`cva` / `tv` 放 class 的位置、名字表示 class 的變數 / 屬性;其他字串只在每個字都是 utility、至少一個產生得出樣式時判(`'border-box'` / `'top-right'` / `'text/csv'` 不判)。編譯器載不起來 = 每個檔紅一次並寫原因(不默默放行)| 改用 DS 有定義的 token:顏色 → `tokens/color/color.spec.md`(`semantic.css`「Tailwind utility 一覽」);字級 → `tokens/typography/typography.spec.md`。自己在入口加的 `@theme` / `@utility` / 一般 class → 選項 `cssEntry` 指到那個入口 | (無;寫入當下沒有同源 hook)| 無(產生不出樣式的 class 沒有合法用途)|
 
-前三條規則**全量掃所有字串**(JSX `className`、`cva()` / `cn()` / `clsx()`、先存變數再用、template literal、style 物件字串),不只掃 JSX attribute;`no-dynamic-tailwind-class` 專掃 template literal 的「靜態↔插值邊界」——regex 都要求 Tailwind class 專屬簽名,誤判風險極低。
+前三條規則**全量掃所有字串**(JSX `className`、`cva()` / `cn()` / `clsx()`、先存變數再用、template literal、style 物件字串),不只掃 JSX attribute;`no-dynamic-tailwind-class` 專掃 template literal 的「靜態↔插值邊界」——regex 都要求 Tailwind class 專屬簽名,誤判風險極低。`no-undefined-tailwind-utility` 不用 regex,改由 class 情境判哪些字串是 class(`lib/class-string.js` 的 `isInClassContext`),每個字交給編譯器判;編譯器在 worker 執行緒裡載一次、逐 class 快取,入口 CSS 與它 import 的檔改了 2 秒內重載(`lib/tailwind-oracle.js`)。DS repo 自己由根目錄 `eslint.config.mjs`(`npm run check:react-hooks`,CI 必跑)對 DS 原始碼、stories 與 apps 跑這條。
 
 ## 與 DS write-time hooks 的同源關係 + 規則新增流程
 

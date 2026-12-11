@@ -38,7 +38,7 @@ export const Overview: Story = {
         <Desc>AspectRatio 是 container 型 primitive:外層(container)鎖定 <code>ratio</code> 數值,內層 children 填滿。典型 consumer 傳 img + <code>className=&quot;w-full h-full object-cover&quot;</code> 讓圖填滿不變形。</Desc>
         <div className="flex gap-6 items-start">
           <div className="w-[320px]">
-            <AspectRatio ratio={16 / 9} className="bg-muted rounded-md overflow-hidden ring-1 ring-dashed ring-border">
+            <AspectRatio ratio={16 / 9} className="bg-muted rounded-md overflow-hidden ring-1 ring-border">
               <div className="w-full h-full flex items-center justify-center text-caption text-fg-muted">
                 children(fills)
               </div>
