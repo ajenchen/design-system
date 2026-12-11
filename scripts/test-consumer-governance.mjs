@@ -955,22 +955,29 @@ try {
       workaround.report.diagnostics.some((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001')
       || !workaround.report.evidence?.undefinedUtilities?.themes.includes('apps/approvals/src/globals.css')
     ) throw new Error(`classes the app defines in its own CSS entry (and a registered @ds-workaround patch) must not block:${JSON.stringify(workaround.report.diagnostics, null, 2)}\n${JSON.stringify(workaround.report.evidence?.undefinedUtilities)}`)
-    // 同一個 app 寫回報的名字照紅 —— 不紅是因為入口真的有定義,不是因為這個 app 或標記被略過
+    // 同一個 app 寫四個回報的名字照紅(各一行)—— 不紅是因為入口真的有定義,不是因為這個 app 或標記被略過
     put('apps/approvals/src/ApprovalsTabs.tsx', [
       `// @ds-workaround ${waitingId}: 分頁先放在捲動內容第一排,等右側面板標頭的分頁插槽`,
       'export const ApprovalsTabs = () => (',
-      `  <div className="approvals-tab-row approval-card text-approval-accent ${REPORTED[2]}">Pending · Approved</div>`,
+      '  <div className="approvals-tab-row approval-card text-approval-accent">',
+      `    <span className="${REPORTED[0]}">Search approvals</span>`,
+      `    <span className="${REPORTED[1]}">Approved · 12</span>`,
+      `    <span className="${REPORTED[2]}">View history</span>`,
+      `    <span className="${REPORTED[3]}">Rejected · 2</span>`,
+      '  </div>',
       ')',
       '',
     ].join('\n'))
     const workaroundRed = expectFailure('GOV-UNDEFINED-UTILITY-001')
-    if (!workaroundRed.report.diagnostics.some((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001' && d.message.startsWith(`apps/approvals/src/ApprovalsTabs.tsx:3:`) && d.message.includes(`"${REPORTED[2]}"`) && d.message.includes('apps/approvals/src/globals.css'))
-      || workaroundRed.report.diagnostics.filter((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001').length !== 1) {
-      throw new Error(`a reported name inside a workaround file must still block, judged with that app's own entry:${JSON.stringify(workaroundRed.report.diagnostics, null, 2)}`)
+    const workaroundReds = workaroundRed.report.diagnostics.filter((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+    const workaroundMissing = REPORTED.filter((name, index) => !workaroundReds.some((d) => d.message.startsWith(`apps/approvals/src/ApprovalsTabs.tsx:${index + 4}:`)
+      && d.message.includes(`"${name}"`) && d.message.includes('apps/approvals/src/globals.css')))
+    if (workaroundMissing.length || workaroundReds.length !== REPORTED.length) {
+      throw new Error(`each reported name inside a workaround file must still block by file:line, judged with that app's own entry (missing ${workaroundMissing.join(', ') || 'none'}; ${workaroundReds.length} GOV-UNDEFINED-UTILITY-001 cells):${JSON.stringify(workaroundRed.report.diagnostics, null, 2)}`)
     }
     rmSync(join(mirror, 'apps/approvals'), { recursive: true, force: true })
     writeFileSync(backlogPath, seededBacklog)
-    console.log('✅ positive: classes an app defines in its own CSS entry (@theme color, @utility, plain class) in a registered @ds-workaround patch do not block; a reported name in the same file still does')
+    console.log('✅ positive: classes an app defines in its own CSS entry (@theme color, @utility, plain class) in a registered @ds-workaround patch do not block; the four reported names in the same file still block, each by file:line')
 
     // (c) 儀器失效:Tailwind 編譯器 / typescript 載不起來 → 照擋並寫原因(不當成「沒有發現」)
     writeFileSync(templateRow, `export const Paid = () => <span className="text-caption ${REPORTED[2]}">Paid</span>\n`)
