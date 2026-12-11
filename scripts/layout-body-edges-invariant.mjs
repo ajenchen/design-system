@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」 sha:a27cebfaf6e5
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」 sha:a27cebfaf6e5
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」 sha:a27cebfaf6e5
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 3 列(**Spatial 邊界**)= ③ 第 6 條「自帶上下內距的清單」(unbounded region → 容器底)」 sha:a27cebfaf6e5
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 4 列(**Spatial 邊界,上下對稱**)= ③ 第 1 條預設與第 5 條(貼內容的小容器後面沒有 footer、內容直接碰到它自己的框:看得見框的欄位 / 按鈕 `loose`,其餘與頂部同值」 sha:a27cebfaf6e5
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」 sha:1b4d56c181d3
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」 sha:1b4d56c181d3
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」 sha:1b4d56c181d3
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 3 列(**Spatial 邊界**)= ③ 第 6 條「自帶上下內距的清單」(unbounded region → 容器底)」 sha:1b4d56c181d3
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 4 列(**Spatial 邊界,上下對稱**)= ③ 第 1 條預設與第 5 條(貼內容的小容器後面沒有 footer、內容直接碰到它自己的框:看得見框的欄位 / 按鈕 `loose`,其餘與頂部同值」 sha:1b4d56c181d3
+ * @implements-reviewed 2026-12-12: 同段引用的範例行號因 BL-392 在 app-shell.stories.tsx 新增範例「右側面板還沒選議題」,附件清單那一行原封不動移到 368,引用改成「app-shell.stories.tsx:368」(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:185」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1095)」因漂移包 6(BL-382,稽核 L-39)在 agent-panel.tsx 加一行 import 與兩行註解,那一行原封不動移到 1097,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-11: 規則 4「容器自己判」那段的邊緣標記列舉補 `"control-row"`(控件列 = 總原則 ③ 第 1 條,最後一塊 → `tight`)與這個名字的 DS 內部依據(BL-090);本檔 ROLES 早已含 control-row(2026-11-29 BL-081 / 2026-12-03 BL-082),規格是補寫既有判定,引用的五句一字未改,判定不用改

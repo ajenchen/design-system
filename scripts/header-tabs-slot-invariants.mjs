@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:74a8fe4db285
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「TabsList **不設自己的左右 padding**,**繼承** parent header 的 `var(--layout-space-loose)` padding。」 sha:b1ec9f58d806
+// @implements-reviewed 2026-12-12: 「tabsSlot 連動」Rule W2 的範例(DialogBody 裡的 TabsContent)補 `className="mt-0"` 與一行註解(分頁列抬進標頭後 TabsContent 預設上外距會跟 DialogBody 上內距疊兩層;BL-382 稽核 M-16),範例改成照規則寫;本檔引用的那一句一字未改,判定不用改
 // Header tabsSlot W2 invariants test — 守 header-canonical.spec.md Rule W1/W2 的 render-level 契約
 // (契約實體 = chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS `[&_[data-tabs-inset]]:px-[...]`
 //  + tabs.tsx 在要吃內距的那一層標 data-tabs-inset(TABS_INSET_ATTR;2026-11-29 v5,之前注入在 data-slot="tabs-list")):

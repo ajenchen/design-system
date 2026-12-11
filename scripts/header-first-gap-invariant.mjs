@@ -5,8 +5,9 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:903a86c53bf7
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:a781ad4c8500
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:dbce1db64346
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:dbce1db64346
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:64b0dbf9012d
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:64b0dbf9012d
+ * @implements-reviewed 2026-12-12: 「垂直定位」加 DS 自動擺的三種容器(BL-392:Empty 沒傳 placement、是唯一的東西時,AppShell 主內容區 / TabsContent = 無框靠上、AppShellAside 主體 = 有框置中)與情境表兩列。判定跟著改:CASES 加 appshell-board-tab-empty(無框)/ appshell-aside-empty-centered(置中),整頁 404 / 403 改量自動擺;--selftest (d) 在真建置拿掉那幾條 DS 規則必紅、放回綠。本檔引用的兩句一字未改
  * @implements-reviewed 2026-12-10: 「垂直定位」加「自己寫的有框卡片裡,靠上的空狀態是最後一塊 → 卡片底內距寫 0,空狀態底 → 卡片框 = 2 × bottom」(BL-401)。判定跟著改:BELOW_CONTENT_CASES 加對話 / 通知面板兩格(登記 frame,另比「空狀態內容底 → 卡片框」),上方的內容找不到兄弟時往上一層找;對照組 (e) 加 ④ 卡片底內距改回 loose 紅
  * @implements-reviewed 2026-12-10: 「垂直定位」只把範例名「列尾移除後的焦點」改成「分享名單:角色選擇器與移除確認」(story id 不變,本檔量的就是這一則清空後的空狀態);本檔引用的那一句一字未改,判定不用改
  * @implements-reviewed 2026-12-09: 規格三處補了靠上的空狀態下面那一段怎麼給 —— empty.spec「垂直定位」無框那一列「下面那一段也只由 Empty 給」(下面留多少由 user 定:「上下各 96（建議）」)、layoutSpace.spec 總原則第 6 條「整頁狀態與靠上的空狀態」、規則 2「它是主體最後一塊時,下面那一段只由 Empty 給、主體的底內距歸 0」;本檔引用的六句一字未改,頂部各格與「空狀態上方是別的內容」那一格的判定不用改(下面那一段到主體底由 layout-body-edges 的 exceptions 登記量);同日 empty.spec「垂直定位」再收說法 —— 兩張表合成一張(原有框 / 無框兩列那張表的做法搬到「每一列怎麼做到」、沿革搬到段尾「來由」),判準兩條與本檔引用的那一句一字未改,量的值與判定不用改

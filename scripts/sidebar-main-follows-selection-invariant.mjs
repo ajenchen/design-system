@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**主區只有一塊內容時,不在主區重複放標題與說明**」 sha:e97bc717959c
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**主區只有一塊內容時,不在主區重複放標題與說明**」 sha:53fd24674818
+ * @implements-reviewed 2026-12-12: 「Main slot」的「整頁 404 / 403」補一句「主內容區只放它時 DS 自動擺、不傳 `placement`」(BL-392,empty.spec.md「垂直定位」);留白值不變(仍是無框靠上、上下各 2 × bottom),本檔引用的那一句一字未改,判定不用改
  * @gate-contract
  *   保證: Sidebar 展示五則有主區的範例,主區內容跟著選到的項目走(user 2026-11-06 #56 選甲):
  *         · 資料夾 → 那個資料夾裡的檔案清單(DataTable,欄位 名稱 / 最後修改 / 修改者);

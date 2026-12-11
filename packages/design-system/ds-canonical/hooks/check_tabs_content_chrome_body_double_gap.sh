@@ -29,7 +29,8 @@
 #   控 false-positive。Escape:`// @tabs-content-gap-ok: <rationale>`(同行或前一註解行)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「此時 TabsContent **必 `className="mt-0"`** 把 ownership 轉」 sha:f57e1100795e
+# @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「此時 TabsContent **必 `className="mt-0"`** 把 ownership 轉」 sha:50620becdf02
+# @implements-reviewed 2026-12-12: 「焦點框不壓字」段的「TabsContent 與 TabsList 間距」補一句「面板裡只有一個 Empty 時不給上外距」(BL-392;tabs.tsx 的 has-[>[data-empty]:only-child]:mt-0,DS 自己給、消費端不寫);本檔管的「TabsContent 在 chrome body 裡必寫 mt-0」那一句一字未改,判定不用改
 # @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#該用 token 「**核心**:layout-space token(density-scaling)只管 **macro 結構間距**」 sha:f99b58b39c0a
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire

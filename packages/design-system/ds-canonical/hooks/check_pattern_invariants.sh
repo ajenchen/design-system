@@ -40,7 +40,8 @@
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
 # @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
 # @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
-# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」 sha:dbce1db64346
+# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」 sha:64b0dbf9012d
+# @implements-reviewed 2026-12-12: 「垂直定位」加 DS 自動擺的三種容器(BL-392:AppShell 主內容區 / TabsContent / AppShellAside 主體裡唯一的 Empty 不傳 placement,DS 擺);「消費端不寫上下 class」那一句一字未改,C.8 的判定不用改(擋的仍是消費端在 Empty 與直接外層手寫上下 class)
 # @implements-reviewed 2026-12-10: 「垂直定位」加「自己寫的有框卡片裡,靠上的空狀態是最後一塊 → 卡片底內距寫 0」(BL-401),本檔引用那一句的括號補「只有一個例外…見下方」;C.8 管的是 Empty 自己與直接包住它的外層,有框的外層(卡片)本來就不擋、底內距寫 0 也不擋,判定不用改(卡片底的距離由 header-first-gap-invariant.mjs 量)
 # @implements-reviewed 2026-12-10: 「垂直定位」只把範例名「列尾移除後的焦點」改成「分享名單:角色選擇器與移除確認」(story id 不變);本檔引用的那一句一字未改,C.8 判定不用改
 # @implements-reviewed 2026-12-09: 「垂直定位」段加判準(有框 / 無框看的是空狀態取代的那一塊的四邊,不是外面的容器)與情境表、卡片那一句由「尚未定」改定案;

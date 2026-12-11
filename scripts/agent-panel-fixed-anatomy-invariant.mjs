@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#2. AgentPanelHeader 「**固定 anatomy 恆渲染**:標題觸發、新對話 +、關閉 × 不因缺 callback 而消失」 sha:2cedc1b52add
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#2. AgentPanelHeader 「**固定 anatomy 恆渲染**:標題觸發、新對話 +、關閉 × 不因缺 callback 而消失」 sha:e032a93d2080
+// @implements-reviewed 2026-12-12: 「2. AgentPanelHeader」只更正其餘 ChromeHeader 消費者的列舉:舊版「(Dialog / AppShell)」改成「Dialog 的標頭是 SurfaceHeader,不在這一家」並列 Sidebar / AppShell / FileViewer(BL-382 稽核 L-34);固定 anatomy 那一句一字未改,判定不用改
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「`+`(`onAddAttachment` 必填)恆渲染」 sha:ec29d120aecb
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**禁以「callback 有無」當渲染閘**」 sha:c611805bd874
 // agent-panel-fixed-anatomy-invariant — 防「固定 anatomy 因缺 callback 而消失」復發
