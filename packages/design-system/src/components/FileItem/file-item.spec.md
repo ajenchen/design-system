@@ -227,7 +227,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 ### Description ReactNode 可含 clickable 元素
 
 Description 是 ReactNode,**不限純文字**。常見場景:
-- Error 描述含「查看紀錄」需可點 → 用 `<a className="underline">查看紀錄</a>` 或 inline Button:
+- Error 描述含「查看紀錄」需可點 → 用 `<a href="紀錄頁的真實路徑" className="underline">查看紀錄</a>`。用 `<a>` 不用 `<Button variant="link" inline>`,因為「查看紀錄」是**導覽**(開這一筆上傳的紀錄頁):`../Button/button.spec.md`「句中的動作連結(inline)」—— 句子裡的導覽(換頁 / 開網址)→ HTML `<a href>`,不換頁的動作才用 inline 按鈕。`href` 寫真的頁面路徑,不寫 `#` 假網址(2026-12-11 協調者定,BL-419;AI 推導,user 定的是下段的長相):
 
 ```tsx
 <FileItem
@@ -237,7 +237,7 @@ Description 是 ReactNode,**不限純文字**。常見場景:
   description={
     <>
       網路連線逾時。{' '}
-      <a href="#logs" className="underline">查看紀錄</a>
+      <a href={`/uploads/${upload.uid}/log`} className="underline">查看紀錄</a>
     </>
   }
   onRetry={noop}
@@ -347,6 +347,7 @@ upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」
 - **怎麼做到**:框改畫在與列同形同大的 `::before`「框圖層」上(`FILE_ITEM_RING_LAYER_CLASS`),遮罩只挖這一層(`fileItemRingCutoutStyle`,位置與進度條同源 —— 都讀 `compactBarInset`)。框若畫在列本身,列是進度條的祖先,遮罩會連進度條一起挖掉。線寬、顏色、往內 2px、圓角全部照舊是 `focus-ring-inset`,不是第四種幾何(`ds-canonical/references/focus-canonical.md`「框怎麼畫」框圖層列)。FileUpload 的清單列用同一個框圖層與同一個遮罩(`../FileUpload/file-upload.spec.md`「A11y 預設 › 檔案清單鍵盤」)。
 - **代價(寫明)**:框的底邊在進度條那一段(含兩端縫)不畫,框在那一段由進度條本身接上;框的上、左、右三邊與底邊兩端(含圓角)完整。這是「進度條留在框上面」這個方向本身的代價,不是實作取捨。
 - **平常的樣子一個像素都不動**:框圖層只在聚焦時有東西可畫,遮罩也只作用在這一層;進度條的位置、顏色、高度都不變(user 2026-09-26:「我他媽不想要動到這邊的一般視覺」)。
+- **列尾按鈕(2026-12-11,BL-179;適用範圍比上面的框圖層寬)**:compact 列有 `status` 而且只有檔名一行(沒有說明)時,列尾每一顆鈕(狀態格的下載 / 重試換位鈕、`actions` 裡的刪除 / 移除 / ⋯)的焦點框往內畫(`focus-ring-inset`)。量法照 `ds-canonical/references/focus-canonical.md`「問題二」:列尾對齊的那一行就是緊貼進度條的那一行,鈕底到進度條頂 3.09px < 4,往外 4px 的框會壓到進度條約 0.9px;進度條在上傳中的列是「正當障礙」(拿掉畫面就壞),把鈕抬高又會動到平常的樣子(上一條)→ 往內。form 與 upload-manager 兩種 surface 實測都是 3.09px,都適用;有說明(compact 只有錯誤說明)時列尾在第一行、離進度條 20.69px,rich 的列尾離進度條 14.11px,兩者照全域往外。往內的決定由 FileItem 承擔(寫在列尾盒上,`file-item.tsx` `rowEndAboveBar`),鈕本身維持預設往外(focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」);FileUpload 清單列的移除鈕走同一個列尾,一起適用。本條是 AI 依既有判準推導(判準原句是 user 2026-09-07 逐字,見 focus-canonical.md「問題二」),不是 user 拍板。
 - 不走的其他改法(逐條對應的規則):聚焦時把填色換成別的顏色 → `focus-canonical.md`「一個項目只有一個指示器」且狀態色被改掉;框往內多退 → 同檔「只准三種幾何」禁手寫其他退距;聚焦時把進度條抬離框 → 不是 user 選的方向。
 
 ## Actions（suffix,row dedicated region canonical）

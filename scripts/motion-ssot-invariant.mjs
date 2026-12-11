@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「由 Radix `data-state`(open / closed)驅動的開合動畫,只有三份 SSOT 可以宣告」 sha:ce6bdc6611c5
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:ce6bdc6611c5
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:ce6bdc6611c5
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「由 Radix `data-state`(open / closed)驅動的開合動畫,只有三份 SSOT 可以宣告」 sha:05159a469b0e
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」 sha:05159a469b0e
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」 sha:05159a469b0e
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」 sha:360fef18adf1
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:側欄收合 「**規則**:在畫面上開始、也在畫面上結束的尺寸變化,一律吃上一段那一顆兩頭緩曲線 `--motion-easing-standard`(開始慢、中間快、結束慢),時長照各自原本的值不變;只宣告在 `motion-safe:` 底下」 sha:b9176e9e2e66
  * @implements-reviewed 2026-12-09: motion.spec.md「展開箭頭跟它打開的東西同步」這版加了「Select / Combobox 的箭頭有一種情形不轉」(打開時換成搜尋圖示,不是方向切換)的例外(dptype,user 2026-12-09 選 §11-5 甲);旋轉的那幾處箭頭仍消費 overlayIndicatorMotion、登記身分沒變(本檔 M6e 實跑 exit 0),判定不用改
+ * @implements-reviewed 2026-12-11: motion.spec.md「開合動畫」只在「同一條的鍵盤面」那句的消費者清單補「與 DropdownMenuContent / ContextMenuContent」(BL-415:關閉那一刻還焦點,接同一支 useExitStartFocusReturn);動畫宣告在 motion-safe: 底下、關閉後的樣子由 CSS 保持這兩條沒改,DropdownMenu 仍是本檔成員,判定不用改(本檔在 20152de1 建置實跑 exit 0)
  * @gate-contract
  *   保證: 全 DS 的開合動畫(data-state 驅動的浮層進出場與原地展開收合)只由 tokens/motion 底下的 SSOT 宣告,而且
  *         (M1)任何會提高權重的變體(data-[state=…]、group-*、aria-*、hover、[&…] 等)上的 animate-* 都包在 motion-safe: 底下

@@ -48,7 +48,7 @@
 // `--control`:同一份建置,在頁面上把透明錨點釘回 (0,0)(= 選單不跟指標 / 焦點元素)→ P 與 K 必紅,證明位置量得到。
 // TS 的天然對照組 = 24a0b4ff 的建置(觸發層還寫 data-state):跑主判定 TS 紅(實跑紀錄見該修正 commit 訊息)。
 //
-// Run: `node scripts/context-menu-invariant.mjs [--selftest | --control]`(要 storybook-static)
+// Run: `node scripts/context-menu-invariant.mjs [--selftest | --control] [--static-dir <Storybook 建置>]`(要 storybook-static;`--static-dir` 預設 ./storybook-static)
 //
 // @gate-contract
 //   保證: ContextMenu 右鍵開在指標右邊 2px、上緣對齊指標並擋掉瀏覽器自己的選單;Shift+F10 開在焦點元素左下、第一項取得焦點;
@@ -57,10 +57,18 @@
 //         DS 裡沒有第二份自組的右鍵選單(onContextMenu 只住 components/ContextMenu/);
 //         合到分頁鈕上時分頁自己的 data-state 不變、觸發層不寫 data-state / data-disabled;範例的動作都另有看得見、鍵盤走得到的 ⋯;
 //         DS 裡沒有「TooltipTrigger 在外側包另一個觸發層」的寫法;元件自己的 style 不被展開進來的外面 style 取代或丟掉(Z3);
-//         包在右鍵觸發層裡的檔案列,檔名離列左緣的距離與 FileItem 自己範例的列相同(FP)。
+//         包在右鍵觸發層裡的檔案列,檔名離列左緣的距離與 FileItem 自己範例的列相同(FP);
+//         DropdownMenu 觸發鈕 ⋯ 只用鍵盤:Esc 後選單還在收起動畫中焦點就已回 ⋯,此時立刻按 Enter 不執行剛關掉的選單裡反白的項目、
+//         重新打開並落第一項(同等卸載後再按),立刻按 Tab 的落點同等卸載後再按(OX,BL-415);
+//         ContextMenu 自己的選單(Shift+F10 打開,開啟者 = 當下的焦點元素)同一套:Esc 後收起動畫中焦點就已回開啟者,
+//         立刻按 Enter / Tab 的結果同等卸載後再按、不執行剛關掉的選單裡反白的項目(CX,BL-415)。
 //   紅: --selftest 判定表每一格各造一種壞掉的形狀(開在觸發元素而不是指標、沒擋瀏覽器選單、Esc 焦點掉到 body、Tab 落點不對、捲動不收、
 //       長按不開、click 沒吞、移動後仍開、表頭也開、別處又出現 onContextMenu、分頁選中記號被蓋、少了 ⋯、⋯ 與右鍵項目不同、觸發層寫 data-state、
-//       Tooltip 疊在外側、打開選單的那一下放開選了項目、按住拖選被擋、檔案列左右留白不等、元件自己的 style 被外面蓋掉)必紅;
+//       Tooltip 疊在外側、打開選單的那一下放開選了項目、按住拖選被擋、檔案列左右留白不等、元件自己的 style 被外面蓋掉、
+//       收起動畫中按 Enter / Tab 執行了項目、收起中焦點沒還到 ⋯、收起中重開沒落第一項、量的那一刻選單已卸載、toast 記錄器看不到 toast;
+//       CX 同一組壞形狀 + 立刻按 Enter 的結果與等卸載後不同、對照組 Enter 沒落到開啟者)必紅;
+//       修前的建置(0.1.0-beta.162 起點 5e708177 的原始碼,`--static-dir` 指過去)上本閘實跑 exit 1,OX / CX 各紅 4 條:
+//       Esc 後焦點還在淡出中的「複製連結」、立刻按 Enter 執行了它(toast「已複製連結」)—— ⋯ 與 ContextMenu 自己的選單兩份都中;
 //       Z3 另以現行 file-item.tsx 改回 0.1.0-beta.158 的寫法(拿掉 style 解構、style 只寫自己的)必紅兩處、現行檔 0 筆;
 //       修前的建置(94439a2f 以前)FP 必紅 —— 列左右留白 0;--control 在真建置上把錨點釘到 (0,0) → P / K 必紅;24a0b4ff 的建置 TS 必紅;
 //       修前的建置(a715c2b9、0.1.0-beta.160 都是)B 必紅 —— 定位後放開就中,升版只是讓「按下立刻放開」也落在定位後;
@@ -69,7 +77,7 @@
 //       量的是 getBoundingClientRect 的像素與 activeElement,重跑結果相同;等不到元素 = 儀器失效(exit 1),不算通過。
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import ts from 'typescript'
 
 const ROOT = process.cwd()
@@ -255,6 +263,40 @@ export function judge(m) {
   if (o?.key && !o.key.gone) bad.push('O 按 Esc 後 3 秒內選單沒卸載 —— 量不到「鍵盤重新打開」的落點(儀器失效,不是落點裁決)')
   else if (!o?.key?.open) bad.push('O 焦點在 ⋯ 按 Enter 沒有打開選單')
   else if (!o.key.firstItemFocused || o.key.highlighted !== 1) bad.push(`O 焦點在 ⋯ 按 Enter 打開後焦點${o.key.firstItemFocused ? '在' : '不在'}第一項、反白 ${o.key.highlighted} 項(應:第一項、1 項)`)
+  // OX:收起動畫中,只用鍵盤(BL-415;keyboard-model-canonical.md「什麼時候還:關閉的那一刻,不等收起動畫」)
+  const x = o?.exit
+  if (!x) bad.push('OX 儀器失效:沒量收起動畫中的鍵盤')
+  else if (!x.control) bad.push('OX 儀器失效:選單開著按 Enter 沒記到 toast —— 記錄器看不到 toast,「沒有 toast」不是證據')
+  else {
+    for (const [tag, r] of [['Enter', x.enter], ['Tab', x.tab]]) {
+      if (r?.mountedAtEsc !== 1) bad.push(`OX 儀器失效:Esc 後量的那一刻選單掛著 ${r?.mountedAtEsc} 份(應 1 份、正在收起)—— 量不到收起動畫中立刻按 ${tag}`)
+      else if (r.focusAtEsc !== x.expected) bad.push(`OX Esc 後(收起動畫中)焦點「${r.focusAtEsc}」≠ ⋯「${x.expected}」—— 關閉的那一刻就該還(按 ${tag} 前量)`)
+      if (r?.toasts?.length) bad.push(`OX Esc 後立刻按 ${tag},執行了剛關掉的選單裡的「${r.toasts.join('/')}」(BL-415)`)
+    }
+    if (x.afterGoneEnter?.toasts?.length) bad.push(`OX 對照組:等卸載後按 Enter 也執行了「${x.afterGoneEnter.toasts.join('/')}」`)
+    if (!x.afterGoneEnter?.reopened || !x.afterGoneEnter.onFirst) bad.push('OX 對照組:等卸載後按 Enter 沒有重新打開並落第一項')
+    else if (!x.enter?.reopened || !x.enter.onFirst) bad.push(`OX Esc 後立刻按 Enter ${x.enter?.reopened ? '重新打開但沒落第一項(沿用了上次反白的那一項)' : '沒有重新打開選單'}(應同等卸載後按:重新打開、落第一項)`)
+    if (!x.afterGoneTab?.landed || x.afterGoneTab.landed === 'BODY') bad.push(`OX 對照組:等卸載後按 Tab 落點「${x.afterGoneTab?.landed}」(量不到下一站)`)
+    else if (x.tab?.landed !== x.afterGoneTab.landed) bad.push(`OX Esc 後立刻按 Tab 落點「${x.tab?.landed}」≠ 等卸載後按 Tab 的「${x.afterGoneTab.landed}」`)
+  }
+  // CX:ContextMenu 自己的選單(Shift+F10 打開,開啟者 = 當下的焦點元素)收起動畫中,只用鍵盤(BL-415「ContextMenu 同一套要一起量」)。
+  // 開啟者自己按 Enter 也會出 toast,所以 Enter 判「跟等卸載後按的結果相同」+「沒出現選單項的那一則」;Tab 不該執行任何東西
+  const c = m.ctxExit
+  if (!c) bad.push('CX 儀器失效:沒量 ContextMenu 自己的選單收起動畫中的鍵盤')
+  else if (!c.itemToast) bad.push('CX 儀器失效:選單開著按 Enter 沒記到選單項的 toast —— 記錄器看不到 toast,「沒有誤執行」不是證據')
+  else {
+    for (const [tag, r] of [['Enter', c.enter], ['Tab', c.tab]]) {
+      if (r?.mountedAtEsc !== 1) bad.push(`CX 儀器失效:Esc 後量的那一刻選單掛著 ${r?.mountedAtEsc} 份(應 1 份、正在收起)—— 量不到收起動畫中立刻按 ${tag}`)
+      else if (r.focusAtEsc !== c.expected) bad.push(`CX Esc 後(收起動畫中)焦點「${r.focusAtEsc}」≠ 開啟者「${c.expected}」—— 關閉的那一刻就該還(按 ${tag} 前量)`)
+      if (r?.toasts?.includes(c.itemToast)) bad.push(`CX Esc 後立刻按 ${tag},執行了剛關掉的 ContextMenu 選單裡的「${c.itemToast}」(BL-415)`)
+    }
+    const g = c.afterGoneEnter
+    if (!g?.toasts?.length || g.toasts.includes(c.itemToast)) bad.push(`CX 對照組:等卸載後在開啟者上按 Enter 應執行開啟者自己的動作,量到「${g?.toasts?.join('/') ?? '—'}」`)
+    else if ((c.enter?.toasts ?? []).join('/') !== g.toasts.join('/')) bad.push(`CX Esc 後立刻按 Enter 的結果「${(c.enter?.toasts ?? []).join('/') || '沒有反應'}」≠ 等卸載後按的「${g.toasts.join('/')}」`)
+    if (c.tab?.toasts?.length) bad.push(`CX Esc 後立刻按 Tab 執行了「${c.tab.toasts.join('/')}」`)
+    if (!c.afterGoneTab?.landed || c.afterGoneTab.landed === 'BODY') bad.push(`CX 對照組:等卸載後按 Tab 落點「${c.afterGoneTab?.landed}」(量不到下一站)`)
+    else if (c.tab?.landed !== c.afterGoneTab.landed) bad.push(`CX Esc 後立刻按 Tab 落點「${c.tab?.landed}」≠ 等卸載後按 Tab 的「${c.afterGoneTab.landed}」`)
+  }
   if (e?.open !== false) bad.push('E 按 Esc 後選單沒關')
   else if (e.focus !== e.expected) bad.push(`E 按 Esc 後焦點「${e.focus}」≠ 開啟者「${e.expected}」`)
   if (!k?.open) bad.push('K Shift+F10 沒有打開選單')
@@ -292,7 +334,23 @@ export function judge(m) {
 
 const GOOD = {
   point: { open: true, prevented: true, x: 300, y: 120, menuLeft: 302, menuTop: 120, dropdownSurface: true, items: 4, landing: { onMenu: true, highlighted: 0 } },
-  kebab: { pointer: { open: true, onMenu: true, highlighted: 0 }, key: { gone: true, open: true, firstItemFocused: true, highlighted: 1 } },
+  kebab: {
+    pointer: { open: true, onMenu: true, highlighted: 0 }, key: { gone: true, open: true, firstItemFocused: true, highlighted: 1 },
+    exit: {
+      control: true, expected: '檔案 的更多動作',
+      enter: { mountedAtEsc: 1, focusAtEsc: '檔案 的更多動作', toasts: [], reopened: true, onFirst: true },
+      afterGoneEnter: { toasts: [], reopened: true, onFirst: true },
+      tab: { mountedAtEsc: 1, focusAtEsc: '檔案 的更多動作', toasts: [], landed: 'BUTTON:開啟 下一個檔案' },
+      afterGoneTab: { landed: 'BUTTON:開啟 下一個檔案' },
+    },
+  },
+  ctxExit: {
+    itemToast: '已複製連結', expected: '開啟 品牌識別規範 v2.fig',
+    enter: { mountedAtEsc: 1, focusAtEsc: '開啟 品牌識別規範 v2.fig', toasts: ['開啟「品牌識別規範 v2.fig」'] },
+    afterGoneEnter: { toasts: ['開啟「品牌識別規範 v2.fig」'] },
+    tab: { mountedAtEsc: 1, focusAtEsc: '開啟 品牌識別規範 v2.fig', toasts: [], landed: 'BUTTON:品牌識別規範 v2.fig 的更多動作' },
+    afterGoneTab: { toasts: [], landed: 'BUTTON:品牌識別規範 v2.fig 的更多動作' },
+  },
   esc: { open: false, focus: '清單', expected: '清單' },
   key: { open: true, firstItemFocused: true, focus: '開啟', menuTop: 168, btnBottom: 160, menuLeft: 40, btnLeft: 40, highlighted: 1, onMenu: false },
   tab: { open: false, landed: 'BUTTON:開啟 客戶訪談逐字稿.docx', expected: 'BUTTON:開啟 客戶訪談逐字稿.docx' },
@@ -325,6 +383,39 @@ const TABLE = [
   ['焦點在 ⋯ 按 Enter 沒落第一項', { ...GOOD, kebab: { ...GOOD.kebab, key: { gone: true, open: true, firstItemFocused: false, highlighted: 0 } } }, false],
   ['Esc 後選單沒卸載就量鍵盤打開(退場中重開,儀器失效)', { ...GOOD, kebab: { ...GOOD.kebab, key: { gone: false, open: true, firstItemFocused: true, highlighted: 1 } } }, false],
   ['⋯ 沒量(儀器失效)', { ...GOOD, kebab: undefined }, false],
+  ...(() => {
+    const ox = (patch) => ({ ...GOOD, kebab: { ...GOOD.kebab, exit: patch === undefined ? undefined : { ...GOOD.kebab.exit, ...patch } } })
+    const X = GOOD.kebab.exit
+    return [
+      ['Esc 後立刻按 Enter 執行了反白項(BL-415 修前的形狀:焦點還在淡出中的選單項)', ox({ enter: { ...X.enter, focusAtEsc: '複製連結', toasts: ['已複製連結'], reopened: false, onFirst: false } }), false],
+      ['收起動畫中焦點沒還到 ⋯(卸載才還)', ox({ enter: { ...X.enter, focusAtEsc: '複製連結' } }), false],
+      ['Esc 後立刻按 Tab 執行了項目', ox({ tab: { ...X.tab, toasts: ['已複製連結'] } }), false],
+      ['Esc 後立刻按 Tab 落點與等卸載後不同', ox({ tab: { ...X.tab, landed: 'BODY' } }), false],
+      ['收起中重開落在上次反白的那一項(沿用同一份內容)', ox({ enter: { ...X.enter, onFirst: false } }), false],
+      ['收起中按 Enter 沒重開', ox({ enter: { ...X.enter, reopened: false, onFirst: false } }), false],
+      ['Esc 後量的那一刻選單已卸載(量不到收起動畫中,儀器失效)', ox({ enter: { ...X.enter, mountedAtEsc: 0 } }), false],
+      ['toast 記錄器看不到 toast(儀器失效)', ox({ control: false }), false],
+      ['對照組:等卸載後按 Enter 沒落第一項(儀器 / 落點壞了)', ox({ afterGoneEnter: { ...X.afterGoneEnter, onFirst: false } }), false],
+      ['對照組:等卸載後按 Tab 量不到下一站', ox({ afterGoneTab: { landed: 'BODY' } }), false],
+      ['收起動畫中的鍵盤沒量(儀器失效)', ox(undefined), false],
+    ]
+  })(),
+  ...(() => {
+    const cx = (patch) => ({ ...GOOD, ctxExit: patch === undefined ? undefined : { ...GOOD.ctxExit, ...patch } })
+    const C = GOOD.ctxExit
+    return [
+      ['CX ContextMenu 選單 Esc 後立刻按 Enter 執行了反白項(BL-415 修前的形狀:焦點還在淡出中的「複製連結」)', cx({ enter: { ...C.enter, focusAtEsc: '複製連結', toasts: ['已複製連結'] } }), false],
+      ['CX 收起動畫中焦點沒還到開啟者(卸載才還)', cx({ enter: { ...C.enter, focusAtEsc: '複製連結' } }), false],
+      ['CX Esc 後立刻按 Enter 沒有反應(與等卸載後執行開啟者的動作不同)', cx({ enter: { ...C.enter, toasts: [] } }), false],
+      ['CX Esc 後立刻按 Tab 執行了項目', cx({ tab: { ...C.tab, toasts: ['已複製連結'] } }), false],
+      ['CX Esc 後立刻按 Tab 落點與等卸載後不同', cx({ tab: { ...C.tab, landed: 'BODY' } }), false],
+      ['CX Esc 後量的那一刻選單已卸載(量不到收起動畫中,儀器失效)', cx({ tab: { ...C.tab, mountedAtEsc: 0 } }), false],
+      ['CX toast 記錄器看不到選單項的 toast(儀器失效)', cx({ itemToast: null }), false],
+      ['CX 對照組:等卸載後按 Enter 沒執行開啟者的動作(Enter 沒落到開啟者,儀器失效)', cx({ afterGoneEnter: { toasts: [] } }), false],
+      ['CX 對照組:等卸載後按 Tab 量不到下一站', cx({ afterGoneTab: { toasts: [], landed: 'BODY' } }), false],
+      ['CX ContextMenu 自己的選單收起動畫中的鍵盤沒量(儀器失效)', cx(undefined), false],
+    ]
+  })(),
   ['Shift+F10 開在指標舊位置', { ...GOOD, key: { ...GOOD.key, menuTop: 120, menuLeft: 302 } }, false],
   ['Tab 落點不對', { ...GOOD, tab: { ...GOOD.tab, landed: 'BODY' } }, false],
   ['外面捲動不收', { ...GOOD, scroll: { openBefore: true, openAfter: true } }, false],
@@ -347,7 +438,7 @@ const TABLE = [
   ['主模式漏量 B / BD(只有一題標成不量)', { ...GOOD, release: NOT_MEASURED }, false],
   ['按住拖選被擋(攔截不看距離)', { ...GOOD, dragSelect: { ...GOOD.dragSelect, selected: false } }, false],
   ['拖的距離不到門檻(量不到「拖過門檻」)', { ...GOOD, dragSelect: { ...GOOD.dragSelect, distance: 5 } }, false],
-  ['元件自己的 style 被外面展開的參數蓋掉(Z3)', { ...GOOD, styleDropped: ['packages/design-system/src/components/FileItem/file-item.tsx:485(…)'] }, false],
+  ['元件自己的 style 被外面展開的參數蓋掉(Z3)', { ...GOOD, styleDropped: ['packages/design-system/src/components/FileItem/file-item.tsx:495(…)'] }, false],
   ['Z3 沒有掃描結果(儀器失效)', { ...GOOD, styleDropped: undefined }, false],
   ['檔案列左右留白消失(0.1.0-beta.158 的形狀:檔名離列左緣只剩迴紋針 + 間距)', { ...GOOD, filePad: { list: [24, 24, 24], own: [36, 36] } }, false],
   ['量不到 FileItem 自己範例的列(儀器失效)', { ...GOOD, filePad: { list: [36, 36, 36], own: [] } }, false],
@@ -416,7 +507,10 @@ if (SELFTEST) { const f = selftest(); process.exit(f ? 1 : 0) }
 
 const { startA11yStaticServer } = await import('./lib/a11y-static-server.mjs')
 const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } = await import('./lib/launch-browser.mjs')
-const S = join(ROOT, 'storybook-static')
+// `--static-dir <目錄>`:改量另一份 Storybook 建置(預設 ./storybook-static;修前建置的對照組用,寫法同 radio-group-tab-stop-invariant.mjs)
+const staticDirArg = process.argv.find((a) => a.startsWith('--static-dir='))?.slice('--static-dir='.length)
+  ?? (process.argv.includes('--static-dir') ? process.argv[process.argv.indexOf('--static-dir') + 1] : null)
+const S = resolve(staticDirArg ?? join(ROOT, 'storybook-static'))
 requireStorybookBuild(join(S, 'index.json'))
 if (selftest()) { console.error('✗ INSTRUMENT-FAIL 判定表不符'); process.exit(2) }
 const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
@@ -493,9 +587,9 @@ try {
     m.kebab.pointer = { open: oOpen, ...(await landing()) }
     await pg.keyboard.press('Escape')
     await waitMenu(false)
-    // 等關閉動畫跑完、選單整個卸載再按 Enter:data-state 一變 closed 選單還掛著(退場動畫),這時重開會沿用同一份內容、
-    // FocusScope 不重新掛載 → 焦點留在 ⋯、不反白 —— 量到的是「退場中重開」,不是鍵盤打開的落點(2026-12-10 實跑抓到:
-    // 只等 data-state 時 O 紅、等卸載後落第一項反白 1 項;沒碰過滑鼠、只用鍵盤打開的同一顆 ⋯ 也落第一項)
+    // 等關閉動畫跑完、選單整個卸載再按 Enter:這一題量的是「鍵盤打開的落點」本身。退場中重開是另一題(下方 OX):
+    // 2026-12-10 實跑時退場中重開會沿用同一份內容、焦點留在 ⋯、不反白(只等 data-state 時 O 紅);2026-12-11 BL-415 起
+    // 每次打開換一份新內容、關閉那一刻就還焦點,退場中重開也落第一項 —— 由 OX 用純鍵盤量,這一題不靠 pg.focus 蓋過那一段
     const oGone = await pg.waitForFunction(() => document.querySelectorAll('[role="menu"]').length === 0, null, { timeout: 3000, polling: 'raf' }).then(() => true, () => false)
     await pg.focus(FILE_KEBAB)
     await pg.keyboard.press('Enter')
@@ -505,6 +599,100 @@ try {
     m.kebab.key = { gone: oGone, open: oKeyOpen, firstItemFocused: !!lk?.onFirst, highlighted: lk?.highlighted }
     await pg.keyboard.press('Escape')
     await waitMenu(false)
+  }
+
+  // OX:收起動畫中,只用鍵盤(BL-415)。焦點在 ⋯(= Tab 走到它)按 Enter 打開、↓ 反白第二項「複製連結」,Esc 後**不等卸載**
+  // (只等 data-state 不是 open,選單還掛著、正在淡出)立刻按 Enter / Tab;對照組 = 同樣的步驟等卸載後再按。Esc 之後全程不呼叫 pg.focus
+  // (2026-12-10 的 O 在 Esc 後 pg.focus(⋯) —— 程式把焦點搬回去,蓋掉了「焦點還在淡出中的選單項」這一段,BL-415 evidence[2])。
+  // toast 用記錄器記「出現過」,不看當下還在不在;正向對照 = 選單開著按 Enter 一定記到(M37「沒觀察到 ≠ 沒發生」)。
+  m.kebab.exit = { expected: `${FILE2.replace(/^開啟 /, '')} 的更多動作` }
+  const toastsSeen = () => pg.evaluate(() => [...window.__cmToastNodes].map((n) => (n.textContent ?? '').trim()))
+  const recordToasts = () => pg.evaluate(() => {
+    window.__cmToastNodes = new Set()
+    const seen = () => document.querySelectorAll('[data-sonner-toast]').forEach((n) => window.__cmToastNodes.add(n))
+    new MutationObserver(seen).observe(document.body, { childList: true, subtree: true })
+  })
+  const kebabByKeyboard = async () => {
+    await open('file-list', `[data-probe="file-list"] [aria-haspopup="menu"][aria-label="${m.kebab.exit.expected}"]`)
+    await recordToasts()
+    await pg.focus(`[data-probe="file-list"] [aria-haspopup="menu"][aria-label="${m.kebab.exit.expected}"]`)
+    await pg.keyboard.press('Enter')
+    const opened = await waitMenu(true)
+    await settle()
+    await pg.keyboard.press('ArrowDown')
+    return opened
+  }
+  const menusMounted = () => pg.evaluate(() => document.querySelectorAll('[role="menu"]').length)
+  const toastOrOpen = () => pg.waitForFunction((sel) => window.__cmToastNodes.size > 0 || !!document.querySelector(sel), OPEN_MENU, { timeout: 1500, polling: 'raf' }).then(() => true, () => false)
+  const afterPress = async () => {
+    await toastOrOpen()
+    const reopened = await isOpen()
+    if (reopened) await settle()
+    await pg.waitForTimeout(300) // 給同一下按鍵可能晚到的 toast(sonner 掛上有延遲);判定只看「出現過」
+    const lk = reopened ? await landing() : null
+    return { toasts: await toastsSeen(), reopened, onFirst: !!lk?.onFirst }
+  }
+  const gone = () => pg.waitForFunction(() => document.querySelectorAll('[role="menu"]').length === 0, null, { timeout: 3000, polling: 'raf' }).then(() => true, () => false)
+  // 正向對照:選單開著(反白「複製連結」)按 Enter → 記錄器一定記到 toast
+  if (await kebabByKeyboard()) {
+    await pg.keyboard.press('Enter')
+    await pg.waitForFunction(() => window.__cmToastNodes.size > 0, null, { timeout: 1500, polling: 'raf' }).catch(() => {})
+    m.kebab.exit.control = (await toastsSeen()).length > 0
+  }
+  for (const [key, wait] of [['enter', false], ['afterGoneEnter', true], ['tab', false], ['afterGoneTab', true]]) {
+    if (!(await kebabByKeyboard())) { m.kebab.exit[key] = null; continue }
+    await pg.keyboard.press('Escape')
+    await waitMenu(false)
+    const r = wait ? {} : { mountedAtEsc: await menusMounted(), focusAtEsc: await focusName() }
+    if (wait) await gone()
+    if (key.toLowerCase().endsWith('enter')) Object.assign(r, await pg.keyboard.press('Enter').then(afterPress))
+    else {
+      await pg.keyboard.press('Tab')
+      // 等焦點離開 ⋯ 與選單(= Tab 已經落地);等不到就照當下量,由判定的對照組指名
+      await pg.waitForFunction((label) => { const a = document.activeElement; return !!a && a !== document.body && a.getAttribute('aria-label') !== label && !a.closest('[role="menu"]') }, m.kebab.exit.expected, { timeout: 1500, polling: 'raf' }).catch(() => {})
+      Object.assign(r, { landed: await activeKey(), toasts: await toastsSeen() })
+    }
+    m.kebab.exit[key] = r
+  }
+
+  // CX:ContextMenu 自己的選單,收起動畫中只用鍵盤(BL-415「ContextMenu 同一套要一起量」)。OX 量的 ⋯ 是 DropdownMenu,還焦點走觸發鈕;
+  // 這一份由 Shift+F10 打開、開啟者 = 當下的焦點元素(context-menu.tsx returnFocusToOpener 沒有觸發鈕的那一條),⋯ 的量測走不到。
+  // 焦點在第一列「開啟」鈕(= Tab 走到它)→ Shift+F10 → ↓ 反白「複製連結」→ Esc 後不等卸載立刻按 Enter / Tab;對照組等卸載後再按。
+  // Esc 之後全程不呼叫 pg.focus。正向對照 = 選單開著按 Enter 記到「複製連結」的那一則 toast,判定拿它當「誤執行」的記號。
+  m.ctxExit = { expected: FILE2 }
+  const ctxByKeyboard = async () => {
+    await open('file-list', btnSel(FILE2))
+    await recordToasts()
+    await pg.focus(btnSel(FILE2))
+    await pg.keyboard.press('Shift+F10')
+    const opened = await waitMenu(true)
+    await settle()
+    await pg.keyboard.press('ArrowDown')
+    return opened
+  }
+  const anyToast = () => pg.waitForFunction(() => window.__cmToastNodes.size > 0, null, { timeout: 1500, polling: 'raf' }).then(() => true, () => false)
+  if (await ctxByKeyboard()) {
+    await pg.keyboard.press('Enter')
+    await anyToast()
+    m.ctxExit.itemToast = (await toastsSeen())[0] ?? null
+  }
+  for (const [key, wait] of [['enter', false], ['afterGoneEnter', true], ['tab', false], ['afterGoneTab', true]]) {
+    if (!(await ctxByKeyboard())) { m.ctxExit[key] = null; continue }
+    await pg.keyboard.press('Escape')
+    await waitMenu(false)
+    const r = wait ? {} : { mountedAtEsc: await menusMounted(), focusAtEsc: await focusName() }
+    if (wait) await gone()
+    if (key.toLowerCase().endsWith('enter')) {
+      await pg.keyboard.press('Enter')
+      await anyToast()
+      await pg.waitForTimeout(300) // 給同一下按鍵可能晚到的第二則 toast;判定只看「出現過」
+      r.toasts = await toastsSeen()
+    } else {
+      await pg.keyboard.press('Tab')
+      await pg.waitForFunction((label) => { const a = document.activeElement; return !!a && a !== document.body && a.getAttribute('aria-label') !== label && !a.closest('[role="menu"]') }, FILE2, { timeout: 1500, polling: 'raf' }).catch(() => {})
+      Object.assign(r, { landed: await activeKey(), toasts: await toastsSeen() })
+    }
+    m.ctxExit[key] = r
   }
 
   // E:右鍵點在可聚焦的東西上(檢視分頁鈕;Radix Tabs 右鍵按下時擋掉聚焦,焦點不會自己跑到鈕上)→ Esc → 焦點 = 那顆分頁鈕。

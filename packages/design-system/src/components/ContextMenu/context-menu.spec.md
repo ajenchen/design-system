@@ -135,7 +135,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 - `Esc` —— 只關最內層;關掉主選單時焦點回開啟者(右鍵 / 選單鍵當下的那個可聚焦元素)
 - `Tab` / `Shift+Tab` —— 收起全部層,焦點從開啟者往下 / 往上走一站;右鍵點在不能聚焦的地方時,從被點的元素在文件裡的位置算
 
-**Focus**:預設非 modal(同 DropdownMenu 的理由)。開啟時焦點進選單(鍵盤打開 → 第一項;指標打開 → 選單本身,不反白任何一項);關閉:`Esc` / 選了項目 → 回開啟者,點外面 → 留在點的地方,`Tab` → 下一站,在外面捲動 → 回開啟者但不把頁面捲回去。規則住 `../../lib/overlay-focus-return.ts`「沒有觸發點 + 非 modal」。開啟者 = 右鍵點到的那個可聚焦元素(分頁鈕、列上的鈕;Radix Tabs 這類按下右鍵不會自己聚焦的也算),點到的地方不能聚焦(例:`FileItem` 整列可點、列本身不能聚焦)時取當下握著焦點的元素;兩者都沒有 = 沒有開啟者,`Esc` 後焦點不搬(停在右鍵前的地方)。
+**Focus**:預設非 modal(同 DropdownMenu 的理由)。開啟時焦點進選單(鍵盤打開 → 第一項;指標打開 → 選單本身,不反白任何一項);關閉:`Esc` / 選了項目 → 回開啟者,點外面 → 留在點的地方,`Tab` → 下一站,在外面捲動 → 回開啟者但不把頁面捲回去。規則住 `../../lib/overlay-focus-return.ts`「沒有觸發點 + 非 modal」;還的時機與收起動畫中的 `inert` 同 DropdownMenu(`../DropdownMenu/dropdown-menu.spec.md`「A11y 預設」Focus,BL-415)。開啟者 = 右鍵點到的那個可聚焦元素(分頁鈕、列上的鈕;Radix Tabs 這類按下右鍵不會自己聚焦的也算),點到的地方不能聚焦(例:`FileItem` 整列可點、列本身不能聚焦)時取當下握著焦點的元素;兩者都沒有 = 沒有開啟者,`Esc` 後焦點不搬(停在右鍵前的地方)。
 
 **觸控**:長按 700ms 打開;iOS 不出系統的連結 / 圖片選單(觸發區 `-webkit-touch-callout: none`,同 Radix,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L162>);Android 自己派的 `contextmenu` 也算長按。
 

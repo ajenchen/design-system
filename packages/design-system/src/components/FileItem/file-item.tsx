@@ -229,6 +229,13 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // ds-canonical/references/hit-area-canonical.md;2026-09-24 把原文的「touch target」正名為命中區)。
     const slotHw = 'var(--field-height-xs)'
 
+    // 列尾按鈕(狀態格的換位鈕 + actions)的焦點框往內畫的唯一情形(BL-179;file-item.spec.md「焦點框 × 貼著列底的進度條」→「列尾按鈕」):
+    // compact 列有 status(列底有進度條)而且只有檔名一行(沒有說明)—— 列尾對齊的那一行就是緊貼進度條的那一行,
+    // 鈕底到進度條頂 3.09px < 4(form / upload-manager 兩種 surface 實測相同),往外 4px 的框會壓到進度條;
+    // 進度條在上傳中的列是正當障礙(拿掉畫面就壞)→ 往內(ds-canonical/references/focus-canonical.md「問題二」)。
+    // 有說明(compact 只有錯誤說明)時列尾在第一行、離進度條 20.69px;rich 的列尾離進度條 14.11px → 兩者照全域往外。
+    const rowEndAboveBar = !isRich && hasStatus && !showDesc
+
     const hoverAction =
       status === 'completed' && onDownload ? { icon: Download, onClick: onDownload, label: t('file-item', 'download', (fileName: string) => `下載 ${fileName}`)(name) } :
       status === 'error' && onRetry        ? { icon: RotateCw, onClick: onRetry,    label: t('file-item', 'retry', (fileName: string) => `重試 ${fileName}`)(name) } :
@@ -291,6 +298,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           // wrapper **直接子元素**(statusSlot span、actions Button)套 margin,
           // 避免 status slot 內部 hover-swap Button(nested)也套造成 layout 跳動。
           '[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]',
+          // 緊貼進度條的那一行 → 列尾每一顆鈕的焦點框往內(見上方 rowEndAboveBar;外層元件承擔往內的決定,
+          // 鈕本身維持預設往外 —— focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」,寫法同 tag.tsx 頭像槽)
+          rowEndAboveBar && '[&_*:focus-visible]:focus-ring-inset',
         )}
       >
         {status === 'uploading' && isRich && (

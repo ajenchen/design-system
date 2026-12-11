@@ -28,6 +28,7 @@ import {
   DropdownMenuLevelProvider,
   useDropdownMenuRootKeyboard,
   useDropdownMenuSubKeyboard,
+  useDropdownMenuOpenState,
   useMenuContentKeyboard,
   useMenuTriggerRef,
   useSubMenuContentKeyboard,
@@ -123,9 +124,7 @@ const radixGrab = (e: React.PointerEvent) => { if (e.pointerType === 'mouse') ma
 // modal 時另有一件要處理:Radix 會把 trigger 所在的 app subtree 設成 aria-hidden,瀏覽器仍
 // 讓 subtree 內原本的 trigger 留在 sequential focus order,axe 因而正確報 aria-hidden-focus。
 // 由 Root SSOT 對所有 DropdownMenu 統一同步 trigger tab stop;Portal 仍保留 React context,
-// 所以不需要 consumer/story 各自 patch。non-modal 沒有 aria-hidden,這段自然是 no-op。
-const DropdownMenuModalOpenContext = React.createContext(false)
-
+// 所以不需要 consumer/story 各自 patch。non-modal 沒有 aria-hidden,這段自然是 no-op。(開關狀態 + modal 由 dropdown-menu-keyboard.ts 的 context 給)
 const DropdownMenu = ({
   open,
   defaultOpen,
@@ -134,21 +133,19 @@ const DropdownMenu = ({
   ...props
 }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root>) => {
   // 開關狀態由本層擁有、受控地交給 Radix(Tab 離開與子選單 Esc 傳到根都要從 DS 這一側關掉選單;見 dropdown-menu-keyboard.ts)
-  const { resolvedOpen, handleOpenChange, keyboard, level } = useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange })
+  const { resolvedOpen, handleOpenChange, keyboard, level, openState } = useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange, modal })
   return (
-    <DropdownMenuModalOpenContext.Provider value={modal && resolvedOpen}>
-      <DropdownMenuKeyboardProvider keyboard={keyboard} level={level}>
-        {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」) */}
-        <OverlayAnchorScope family="dropdown-menu">
-          <DropdownMenuPrimitive.Root
-            open={resolvedOpen}
-            onOpenChange={handleOpenChange}
-            modal={modal}
-            {...props}
-          />
-        </OverlayAnchorScope>
-      </DropdownMenuKeyboardProvider>
-    </DropdownMenuModalOpenContext.Provider>
+    <DropdownMenuKeyboardProvider keyboard={keyboard} level={level} openState={openState}>
+      {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」) */}
+      <OverlayAnchorScope family="dropdown-menu">
+        <DropdownMenuPrimitive.Root
+          open={resolvedOpen}
+          onOpenChange={handleOpenChange}
+          modal={modal}
+          {...props}
+        />
+      </OverlayAnchorScope>
+    </DropdownMenuKeyboardProvider>
   )
 }
 DropdownMenu.displayName = DropdownMenuPrimitive.Root.displayName
@@ -157,7 +154,8 @@ const DropdownMenuTrigger = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Trigger>
 >(({ className, tabIndex, ...props }, ref) => {
-  const modalOpen = React.useContext(DropdownMenuModalOpenContext)
+  const { open: rootOpen, modal } = useDropdownMenuOpenState()
+  const modalOpen = modal && rootOpen
   // 記下觸發點:選單開著按 Tab 時從它算下一站(B11;dropdown-menu-keyboard.ts)
   const setMenuTriggerRef = useMenuTriggerRef(ref)
   // 同一個節點也登記成密度來源(lib/overlay-density.tsx)
@@ -257,10 +255,10 @@ interface DropdownMenuContentProps
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   DropdownMenuContentProps
->(({ className, size = 'md', side = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.side, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align, minWidth, maxHeight, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, style, ...props }, ref) => {
-  // 記下根內容(觸發點是透明錨點時靠它的 id 找開啟者)+ 開著按 Tab(B11)+ Tab 離開時不自動還焦點
-  // + 子選單剛開時收到的 Esc 交給最上層(B10;dropdown-menu-keyboard.ts)
-  const menuKeyboard = useMenuContentKeyboard(ref, onKeyDown, onCloseAutoFocus, onEscapeKeyDown)
+>(({ className, size = 'md', side = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.side, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align, minWidth, maxHeight, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside, style, ...props }, ref) => {
+  // 記下根內容(觸發點是透明錨點時靠它的 id 找開啟者)+ 開著按 Tab(B11)+ Tab 離開時不自動還焦點 + 子選單剛開時收到的 Esc 交給最上層(B10)
+  // + 關閉的那一刻就還焦點、淡出中的選單 inert、每次打開換一份新的內容(BL-415)—— 全在 dropdown-menu-keyboard.ts
+  const menuKeyboard = useMenuContentKeyboard(ref, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside)
   // 登記進浮層疊(lib/overlay-nesting.ts):選單是從觸發鈕開出來的一層 —— 觸發鈕住在另一層浮層裡時(清單旁的詳情標題列的「⋯」),點選單不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("dropdown-menu")
   const layerRef = useOverlayLayer<React.ElementRef<typeof DropdownMenuPrimitive.Content>>(() => regionSourceNode(anchorRegistry), menuKeyboard.ref)
@@ -283,6 +281,7 @@ const DropdownMenuContent = React.forwardRef<
   return (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
+      key={menuKeyboard.contentKey}
       ref={contentRef}
       {...regionDensity}
       // 不必改擺 → 使用端的值原樣;左右都放不下 → useOverlayPlacement 判的值,內容掛 data-side-fallback = 改到哪一側
@@ -297,12 +296,9 @@ const DropdownMenuContent = React.forwardRef<
       // Density:不鎖,跟觸發點那一區(上方 regionDensity;2026-11-11 user「浮層密度:跟按鈕」,在那之前是跟整頁)。
       // menu item 高度 = field-height-{size},而 field-height 隨 density 變(md 28/32/36 → lg 32/36/40)→ 鎖 data-density="md"
       // 會把選單釘在 md-scale,對不上 lg 觸發點(2026-06-15 移除 409b91da a11y 批次順手加的 data-density)。tier 仍由 size prop 決定。
-      // Focus return on close:除了 Tab 離開(B11)之外不 override `onCloseAutoFocus` — 用 Radix 內建 default
-      // (close 時 focus 還 trigger;outside-interaction 例外由 Radix `hasInteractedOutsideRef` 自管;
-      // W3C APG menubar「Escape: …return focus to the element…from which the menu was opened」,https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/menubar/menu-and-menubar-pattern.html#L153)。
-      // 2026-06-11 移除 2026-04-08 的 `(e) => e.preventDefault()` hardcode:它跑在 Radix
-      // composeEventHandlers 內建 handler 之前,defaultPrevented → trigger focus 被 skip →
-      // Esc 關閉後 focus 掉到 body(APG violation)。Tab 離開那一條例外的理由住 dropdown-menu-keyboard.ts。
+      // Focus return on close:還給誰照 Radix 內建 default(close 時 focus 還 trigger;W3C APG menubar「Escape: …return focus to the element…from which the menu was opened」,
+      // https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/menubar/menu-and-menubar-pattern.html#L153),
+      // 時機改成關閉的那一刻(BL-415);Tab 離開 / 開啟者被移除兩條例外與時機的理由都住 dropdown-menu-keyboard.ts useMenuContentKeyboard。
       className={cn(floatingLayerClass, 'flex flex-col min-h-0', ANCHOR_VISIBILITY_CLASS /* 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts) */, className)}
       style={{
         boxShadow: 'var(--elevation-200)',
@@ -320,6 +316,7 @@ const DropdownMenuContent = React.forwardRef<
       onKeyDown={menuKeyboard.onKeyDown}
       onCloseAutoFocus={menuKeyboard.onCloseAutoFocus}
       onEscapeKeyDown={menuKeyboard.onEscapeKeyDown}
+      onInteractOutside={menuKeyboard.onInteractOutside}
     >
       <RowSizeProvider value={size}>
         {/* body 恆在 flex-1 ScrollArea 內:超過 clamped 高度即跨-OS 一致捲動(不吃寬度);

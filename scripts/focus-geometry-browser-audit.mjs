@@ -7,7 +7,7 @@
 // SSOT:`packages/design-system/ds-canonical/references/focus-canonical.md`「問題二」
 //
 // @gate-contract
-//   保證: 每個元件的代表 story 在淺色 / 深色主題下**確實渲染完成後**,焦點框不被裁、不撞鄰居;無框站點有看得見的承擔者;宣告內描邊的站點確實需要往內。沒量到的 story 一律以「儀器失效」紅,不讀成通過
+//   保證: 每個元件的代表 story(FileItem / FileUpload 另加緊湊列帶進度條那一則,EXTRA_STORIES)在淺色 / 深色主題下**確實渲染完成後**,焦點框不被裁、不撞鄰居;無框站點有看得見的承擔者;宣告內描邊的站點確實需要往內。沒量到的 story 一律以「儀器失效」紅,不讀成通過
 //   紅: 焦點框被裁 / 撞鄰居超過基準線、承擔者零差異、內描邊其實放得下 → 指名該站;story 載不起來(id 不存在、chunk 404、render 出錯)或零量測 → 以儀器失效紅並點名 story。--selftest / --selftest-inset 分別把焦點視覺釘死 / 釘成內描邊,必須紅;每次執行先跑儀器判定表(載入失敗 / 零量測 / 空清單必紅),不過就不掃
 //   綠: 現況全 DS 兩主題全部載入且量到焦點站、產品清單都在基準線內時綠。「載入成功」的判定是共用的 openStory(lib/launch-browser.mjs),它的兩面對照(不存在的 id / 被擋的 chunk 必判失敗、真實 story 必載得起來)在 scripts/test-open-story.mjs,每個 PR 都跑
 //
@@ -362,6 +362,13 @@ const pickStory = (comp) => {
   const cands = Object.values(idx.entries).filter(e=>e.title.replace(/\s/g,'').includes(`/${comp}/`) && !/--docs$/.test(e.id) && !/usage-guidance|inspector|-rule$/.test(e.id))
   return cands.find(e=>/展示/.test(e.title)) || cands.find(e=>/state-behavior|overview|accessibility/.test(e.id)) || cands[0]
 }
+// 代表 story 量不到、但規格允許的「貼著正當障礙」位置,另加量的那幾則(2026-12-11,BL-179):
+// FileItem 的代表 story 是豐富樣式、FileUpload 的是單檔上傳 —— 緊湊列帶進度條 + 列尾按鈕(鈕底離進度條 3.09px)都不在裡面,
+// 列尾按鈕壓到進度條整整存活到 2026-12-02 才被別的元件的範例撞出來。id 不在索引裡 = 儀器失效(載入判定點名它),不是「沒問題」。
+const EXTRA_STORIES = {
+  FileItem: ['design-system-components-fileitem-展示--compact'],
+  FileUpload: ['design-system-components-fileupload-展示--with-file-list'],
+}
 // `--component`(2026-09-29,待辦總帳 OE4 changed-scope):只量這些元件。名字對不到索引 = 儀器失效,不是「沒問題」——
 // 改到的目錄名跟 storybook 標題不一致(改名 / 沒有 story)時,靜默量到 0 個等於這次什麼都沒驗(M37)。
 const unknownComponents = ONLY_COMPONENTS.filter((name) => !COMPS.includes(name))
@@ -376,7 +383,10 @@ const SWEEP = SELFTEST ? SCOPED.slice(0, 4) : SCOPED
 // 要量的每一則 story。`--story` 只給除錯與對照組用:指定的 id 不在索引裡也照樣去載 —— 由載入判定點名它。
 const TARGETS = ONLY_STORIES.length
   ? ONLY_STORIES.map((id) => ({ label: compOf(idx.entries[id]) ?? id, storyId: id, inIndex: Boolean(idx.entries[id]) }))
-  : SWEEP.map((comp) => ({ label: comp, storyId: pickStory(comp)?.id ?? null, inIndex: true }))
+  : SWEEP.flatMap((comp) => [
+      { label: comp, storyId: pickStory(comp)?.id ?? null, inIndex: true },
+      ...(EXTRA_STORIES[comp] ?? []).map((id) => ({ label: comp, storyId: id, inIndex: Boolean(idx.entries[id]) })),
+    ])
 { const seenLabels = new Set(); for (const t of TARGETS) { t.key = seenLabels.has(t.label) ? `${t.label}#${t.storyId}` : t.label; seenLabels.add(t.label) } }
 console.log(ONLY_STORIES.length
   ? `只量指定的 ${TARGETS.length} 則 story(--story)\n`
