@@ -1356,7 +1356,7 @@ export function formatUserFollowupLines(count) {
 // 變多就是一項發現,鍵 defense-health/check-total/<對象>/<現在的數>:帶讀數,數字一變舊的點名就對不上、再停一次(同凍結名單 list-growth)。
 // 讀不到(沒有 tag、ls-tree 失敗或數到 0、ci.yml 解析不出 jobs)= 量不到,同樣要點名,不當成沒變多(M37 第八種形狀)。
 /** 比上一個發布點多幾個就列一項發現(knowledge-prune 的預算慣例:hook 數比上次 prune 收尾時多就響,session_start Check 7)。 */
-// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:27 「多 1 個就列」
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:26 「多 1 個就列」
 export const CHECK_TOTAL_GROWTH_MIN = 1
 /** 量哪幾樣(id 進鍵;plain 印在防線健康)。 */
 export const CHECK_TOTAL_SUBJECTS = [

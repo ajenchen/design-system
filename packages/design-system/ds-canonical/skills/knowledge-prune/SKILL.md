@@ -23,8 +23,7 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 - memory 索引條數超過 `governance/memory/contract.json` 的 `maxIndexEntries`(由 `scripts/validate-memory-contract.mjs` 判,CI 會紅)
 - 上次 prune 超過 180 天(`session_start_governance_check.sh` Check 2 出 BLOCKER;原寫「季度健檢」沒有任何機械觸發,2026-12-06 BL-279 改成實話)
 - `npm run release:status`「防線健康」列出零捕獲退場候選時(CI job 最近 50 次 PR CI 一次都沒擋過;判是否退場照 D6,觸發層級見 `design-system-audit/references/rule-placement.md`「觸發層級」)
-- `npm run release:status`「防線健康」列出檢查重疊候選時(鍵 `defense-health/overlap/<步驟>`;兩道檢查在驗同一件事,判合併或退場照 D1「檢查版」)
-- `npm run release:status`「防線健康」列出檢查的總量比上一個發布點多時(scripts 下 `.mjs` 支數、`ci.yml` 頂層 job 數;多 1 個就列,與 session_start Check 7 的 hook 數同一種「比上次多就響」;鍵 `defense-health/check-total/<對象>/<現在的數>`;判新加的檢查有沒有既有的可併或該退場,照 D1「檢查版」)
+- `npm run release:status`「防線健康」列出檢查重疊候選時(鍵 `defense-health/overlap/<步驟>`;兩道檢查在驗同一件事,判合併或退場照 D1「檢查版」),或檢查的總量比上一個發布點多時(scripts 下 `.mjs` 支數、`ci.yml` 頂層 job 數;多 1 個就列,與 session_start Check 7 的 hook 數同一種「比上次多就響」;鍵 `defense-health/check-total/<對象>/<現在的數>`;判新加的檢查有沒有既有的可併或該退場,同照 D1「檢查版」)
 - `/design-system-audit --deep` Phase 4.5 自動 chain
 - 單一 spec.md 超過 `check_file_size_budget.sh` case 表的上限(寫入當下判:超過預算只警告;寫完超過過渡上限而且這次變長才擋)
 
