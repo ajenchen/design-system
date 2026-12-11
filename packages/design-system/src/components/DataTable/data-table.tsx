@@ -70,7 +70,7 @@ import { fitPinnedLeft } from './lib/pinned-fit'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { relayFocusFromDetachingRow } from './data-table-removal-focus'
-import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
+import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
 
 export type { DataTableRowMoveAction, DataTableRowMovePosition } from './lib/row-move'
@@ -2883,6 +2883,7 @@ function DataTableInner<TData>(
     // 判準 = 視窗列數 × 每列成本 + 每次 commit 的固定成本 ≤ `SHELL_ENGAGE_VIEWPORT_MS`(理由見該常數)。
     // user 的機器實測:14 列 × 3.9ms + 10ms = 64.6ms ≤ 120 → 不出殼(量到 0 個骨架、DOM 103ms 穩定)。
     // 真的畫不完的機器(4× 節流:18 列 × 15.6ms + 10 = 291ms > 120)仍然會出殼,那是這個機制存在的理由。
+    // (上面兩組數字是門檻還是 120 時量的;2026-09-12 改 60(見 SHELL_ENGAGE_VIEWPORT_MS),2026-09-16 起列殼整個停用(SHELL_ENGAGE_DISABLED)。)
     const visibleRowCount = Math.max(1, Math.ceil(viewportHeight / Math.max(1, resolvedEstimate)))
     const viewportDrawMs = visibleRowCount * S.costPerRow + S.fixedCost
     // ── 預掛緩衝:機器付得起多少就給多少(2026-09-12)──
@@ -2912,6 +2913,7 @@ function DataTableInner<TData>(
     // 判準 = 視窗列數 × 每列成本 + 每次 commit 的固定成本 ≤ `SHELL_ENGAGE_VIEWPORT_MS`(理由見該常數)。
     // user 的機器實測:14 列 × 3.9ms + 10ms = 64.6ms ≤ 120 → 不出殼(量到 0 個骨架、DOM 89ms 穩定)。
     // 真的畫不完的機器(4× 節流:17 列 × 15.6ms + 10 = 275ms > 120)仍然會出殼,那是這個機制存在的理由。
+    // (同上:門檻 120 時的數字;現行 60,且列殼已停用。)
     //
     // **試過並撤回(2026-09-11)**:曾加上「估計值沒收斂前一律當畫不動」(`costSamples` 門檻),
     // 動機是怕慢機器前幾個 commit 拿樂觀的初始種子(3 / 2)誤放行。撤回有兩個理由:
@@ -4327,13 +4329,24 @@ function DataTableInner<TData>(
   // 「移到…」對話框開著的那一列(null = 關著)
   const [moveDialogRowId, setMoveDialogRowId] = React.useState<string | null>(null)
   const { announceMoved, announceUnchanged } = drag
+  // 寫回結果晚到時只念最新一趟(BL-296;./lib/row-move.ts createRowWriteTrips):拖曳開始(handleDragStart)與選單搬移各開一趟,
+  // Promise 的結果出來時表格已卸載、或已經是下一趟 → 不念
+  const [rowWriteTrips] = React.useState(createRowWriteTrips)
+  React.useEffect(() => {
+    rowWriteTrips.setMounted(true)
+    return () => rowWriteTrips.setMounted(false)
+  }, [rowWriteTrips])
   // 選單路徑(上移 / 下移 / 「移到…」)的寫回 + 播報:寫進去了才念「已移動…」,沒寫進去念「未變更順序」(BL-257 (b));Promise 等結果出來再念
   const commitRowMove = React.useCallback((sourceId: string, targetId: string, position: DataTableRowMovePosition) => {
     const outcome = rowMoveOutcome(sourceId, targetId, position)
-    const settled = (ok: boolean) => { if (!ok) announceUnchanged(); else if (outcome) announceMoved(outcome) }
+    const trip = rowWriteTrips.begin()
+    const settled = (ok: boolean) => {
+      if (!rowWriteTrips.isCurrent(trip)) return
+      if (!ok) announceUnchanged(); else if (outcome) announceMoved(outcome)
+    }
     const sync = settleRowWrite(writeRowMove(sourceId, targetId, position), settled)
     if (sync !== 'pending') settled(sync)
-  }, [rowMoveOutcome, writeRowMove, announceMoved, announceUnchanged])
+  }, [rowMoveOutcome, writeRowMove, announceMoved, announceUnchanged, rowWriteTrips])
   const rowMoveController = React.useMemo<RowMoveController | null>(() => {
     if (!rowMoveEnabled) return null
     const noop = () => {}
@@ -6854,6 +6867,8 @@ function DataTableInner<TData>(
     const id = String(e.active.id)
     const type = e.active.data?.current?.type ?? 'row'
     rejectedDropRef.current = null // 上一趟取消(Esc)時沒經 handleDragEnd 清掉的那一筆
+    // 新的一趟(列或欄都算:播報區是同一個):上一趟還沒出來的寫回結果不念(BL-296)
+    rowWriteTrips.begin()
     // v15.3:drag 啟動清掉非 source row 的 data-hovered(避免其他 row 殘留 hover bg + drag button)。
     // **保留 source row 的 hover** — 對齊 Linear / Jira「source 維持 active 視覺」world-class canonical。
     const keep = type === 'row'
@@ -6898,7 +6913,7 @@ function DataTableInner<TData>(
         setDragOverlayWidth(ghost.width)
       }
     }
-  }, [])
+  }, [rowWriteTrips])
 
   // SSOT helpers `isReorderNoop` + `reconstructFullRowGhost` 已搬到 `lib/drag-visual.ts`
   // —— TreeView / DataTable row / DataTable column drag 三處 consumer 共享同一 invariant。
@@ -7031,9 +7046,13 @@ function DataTableInner<TData>(
     const sourceId = String(active.id)
     const targetId = String(over.id)
     // 寫回 → 放下的播報(BL-257 (b)):同步就知道結果 → 交給 dnd-kit 的放下播報(沒寫進去 = 未變更順序);
-    // Promise → 放下那一刻不念('pending'),結果出來再念
+    // Promise → 放下那一刻不念('pending'),結果出來再念 —— 這一趟(handleDragStart 開的那一號)還是最新、表格還在才念(BL-296)
     const afterRowWrite = (result: RowWriteResult, outcome: DragOutcome | null): DragOutcome | null | 'pending' => {
-      const sync = settleRowWrite(result, (ok) => { if (!ok) announceUnchanged(); else if (outcome) announceMoved(outcome) })
+      const trip = rowWriteTrips.current()
+      const sync = settleRowWrite(result, (ok) => {
+        if (!rowWriteTrips.isCurrent(trip)) return
+        if (!ok) announceUnchanged(); else if (outcome) announceMoved(outcome)
+      })
       return sync === 'pending' ? 'pending' : sync ? outcome : null
     }
 
@@ -7086,7 +7105,7 @@ function DataTableInner<TData>(
     if (isReorderNoop(oldIdx, newIdx, position)) return
     // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
     reorderOutcomeRef.current = afterRowWrite(onRowReorder?.(sourceId, targetId, position), { kind: 'row', name: describeDragItem(active).name, position: newIdx + 1, count: siblings.length })
-  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, announceMoved, announceUnchanged])
+  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, announceMoved, announceUnchanged, rowWriteTrips])
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
   // 只保留 column id(避免 over 觸發 row);drag row 走 rowDropCollisionDetection。

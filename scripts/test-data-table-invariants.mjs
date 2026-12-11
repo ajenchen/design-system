@@ -260,11 +260,14 @@ try {
   //   (p) T14:getRowName 不看 = 列名只認標題欄 → 提起念標題、「上層」下拉列標題
   //   (q) T15only / T15order:rowMoveActions 不看 = 一律上移、下移、移到…(= 修前)→ 只留「移到…」與換順序兩趟都紅
   //   (r) T15none:一項都不放時 DS 照樣補 ⋯ → 每一列冒出空的 ⋯
+  //   (m) 另打 T12sync / T12reject(2026-12-11 BL-296):同步回 false、Promise 被拒絕也當成寫進去了 → 兩趟念了「已移動」
+  //   (s) T15reorder(BL-296):非樹狀模式不濾掉「移到…」= 只傳 onRowReorder 時 ['move-to'] 照留 → DS 補出 ⋯
+  //   (t) T12late(BL-296):寫回結果不看是哪一趟(isCurrent 只看表格在不在,= 修前)→ 第一筆的「已移動」在下一趟拖曳中念出來
   const q28 =(tags) => `/bl084=(${tags})(&|$)/.test(decodeURIComponent(location.search))`
   const ID = '[A-Za-z_$][\\w$]*'
   const BL257_PATCHES = [
     ['(l)', new RegExp(`return!!(${ID})&&(${ID})\\(\\1\\.original\\)\\}`, 'g'), (_, row, fn) => `return(${q28('T11')})||!!${row}&&${fn}(${row}.original)}`],
-    ['(m)', new RegExp(`function (${ID})\\((${ID}),(${ID})\\)\\{return \\2!=null&&typeof \\2\\.then=="function"\\?`, 'g'), (_, f, a, b) => `function ${f}(${a},${b}){if(${q28('T12ok|T12fail|T12drag')})return!0;return ${a}!=null&&typeof ${a}.then=="function"?`],
+    ['(m)', new RegExp(`function (${ID})\\((${ID}),(${ID})\\)\\{return \\2!=null&&typeof \\2\\.then=="function"\\?`, 'g'), (_, f, a, b) => `function ${f}(${a},${b}){if(${q28('T12ok|T12fail|T12drag|T12sync|T12reject')})return!0;return ${a}!=null&&typeof ${a}.then=="function"?`],
     ['(n)', new RegExp(`==="rejected"&&\\((${ID})\\.current=(${ID})\\)`, 'g'), (_, ref, id) => `==="rejected"&&!(${q28('T13')})&&(${ref}.current=${id})`],
     ['(o)', new RegExp(`!(${ID})&&(${ID})==="row"&&(${ID})!=null&&`, 'g'), (_, over, type, rej) => `!${over}&&${type}==="row"&&(${rej}!=null||${q28('T13out|T13home')})&&`],
     ['(o2)', new RegExp(`onDragCancel:(${ID}),onDragEnd:(${ID})`, 'g'), (_, cancel, end) => `onDragCancel:(${q28('T13esc')}?${end}:${cancel}),onDragEnd:${end}`],
@@ -272,6 +275,8 @@ try {
     ['(q)', new RegExp(`\\[\\.\\.\\.new Set\\((${ID})\\.split\\(" "\\)\\.filter\\(Boolean\\)\\)\\]\\.filter\\((${ID})=>\\2!=="move-to"`, 'g'),
       (_, key, a) => `[...new Set(((${q28('T15only|T15order')})?"up down move-to":${key}).split(" ").filter(Boolean))].filter(${a}=>${a}!=="move-to"`],
     ['(r)', new RegExp(`\\?\\?\\((${ID})&&(${ID})\\.length>0\\?(${ID}):void 0\\)`, 'g'), (_, on, list, auto) => `??(${on}&&(${list}.length>0||${q28('T15none')})?${auto}:void 0)`],
+    ['(s)', new RegExp(`\\.filter\\((${ID})=>\\1!=="move-to"\\|\\|(${ID})\\)`, 'g'), (_, a, tree) => `.filter(${a}=>${a}!=="move-to"||${tree}||${q28('T15reorder')})`],
+    ['(t)', new RegExp(`isCurrent:(${ID})=>(${ID})&&\\1===(${ID})`, 'g'), (_, n, on, latest) => `isCurrent:${n}=>${on}&&(${n}===${latest}||${q28('T12late')})`],
   ]
   const bl257Hits = Object.fromEntries(BL257_PATCHES.map(([k]) => [k, 0]))
   for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
@@ -424,6 +429,9 @@ try {
       ['T12 | 寫回成功', '(m) 寫回結果不看(修前)'],
       ['T12 | 寫回失敗(Promise', '(m) 寫回結果不看(修前)'],
       ['T12 | 寫回失敗(指標拖曳)', '(m) 寫回結果不看(修前)'],
+      ['T12 | 寫回失敗(同步回 false', '(m) 寫回結果不看(修前)'],
+      ['T12 | 寫回被拒絕', '(m) 寫回結果不看(修前)'],
+      ['T12 | 結果晚到、下一趟已開始', '(t) 不看是哪一趟(修前)'],
       ['T13 | 「會員登入改用單一登入」(有子任務)', '(n) 被擋的列不記'],
       ['T13 | 對照組|同一列拖到表格外', '(o) 沒有落點一律呼叫'],
       ['T13 | 對照組|同一列拖起來在原位', '(o) 沒有落點一律呼叫'],
@@ -432,6 +440,7 @@ try {
       ["T15 | rowMoveActions={['move-to']}", '(q) rowMoveActions 不看'],
       ["T15 | rowMoveActions={['move-to', 'up', 'down']}", '(q) rowMoveActions 不看'],
       ['T15 | rowMoveActions={[]}', '(r) 一項都不放也補 ⋯'],
+      ['T15 | 非樹狀模式(只傳 onRowReorder)', '(s) 非樹狀模式不濾掉「移到…」'],
     ]) {
       const r = red(p)
       if (r.length !== 1) miss.push(`「${p}…」${why}後沒有紅(找到 ${r.length} 行)`)
@@ -446,7 +455,7 @@ try {
       if (r.length === 1 && !r[0].includes(name)) miss.push(`「${p}…」紅了但沒有指名「${name}」`)
     }
     if (miss.length) { console.error('✗ ㉘ 樹狀搬移與替代路徑:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
-    else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手 / T9 虛擬捲動中段與左右釘選欄 / T10 鍵盤焦點帶出把手 / T11 鎖定的列 / T12 寫回結果三趟 / T13 被擋與三個不該呼叫的放開 / T14 列名 / T15 搬移項三趟都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 / T10 / T11 / T14 / T15 的對照組、T7 自動 ⋯、T11 鎖定的列當落點照綠')
+    else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手 / T9 虛擬捲動中段與左右釘選欄 / T10 鍵盤焦點帶出把手 / T11 鎖定的列 / T12 寫回結果三趟 + 同步回 false / 被拒絕 / 晚到 / T13 被擋與三個不該呼叫的放開 / T14 列名 / T15 搬移項三趟 + 非樹狀模式都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 / T10 / T11 / T14 / T15 的對照組、T7 自動 ⋯、T11 鎖定的列當落點照綠')
   }
   // ㉙ 的判定(獨立一段):影子列當作沒帶 data-row-hug-divider 後,I50 拖曳影子 sm / lg(沒傳 x)兩組紅在「影子比被拖那一列高 1px」、不是儀器失效
   {
