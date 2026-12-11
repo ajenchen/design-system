@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「面板關著、鍵盤 Tab 到一端:那一顆畫自己的焦點框 `focus-visible:focus-ring-inset`」 sha:16d5095d8979
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「面板關著、鍵盤 Tab 到一端:那一顆畫自己的焦點框 `focus-visible:not-data-pointer-focus:focus-ring-inset`」 sha:a53fa6451c2f
  * @implements-reviewed 2026-12-08: date-picker.spec.md「Active-end 機制」只把閘說明的量測列舉拿掉「Calendar 詳情時間欄」(BL-353 起訖拆兩欄後 Calendar 詳情不再用 DatePicker.Range,閘的 Calendar 那段已拿掉);作用端盒子與焦點框的規則一字未改,本閘判定不用改
+ * @implements-reviewed 2026-12-12: date-picker.spec.md「Active-end 機制」把焦點框 class 字面改成「focus-visible:not-data-pointer-focus:focus-ring-inset」並加「滑鼠點外框空白處時外框程式聚焦的那一顆帶」標記不畫(BL-301);鍵盤 Tab 進來不帶標記、框照畫,本閘 H2c 量的是鍵盤 Tab 那一面,判定不用改
  * 兩題的真瀏覽器取證(2026-09-08):
  *
  * H2c — DatePicker 範圍模式的起訖兩顆 button 罩在同一圈欄位邊框裡。
