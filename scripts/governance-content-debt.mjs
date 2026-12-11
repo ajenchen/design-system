@@ -151,7 +151,8 @@ export function runContentDebt({
       out(`  ${entry.ruleId} ${entry.file} ← ${entry.hook} (${entry.event})`)
       for (const item of entry.items) out(`    ${item.fingerprint} ${item.text}`)
     }
-    const other = report.diagnostics.filter((item) => item.severity === 'BLOCKER' && !/^GOV-CONTENT-(00[13]|DEBT-00[12])$/.test(item.ruleId))
+    // checker 收尾算好的「會擋、但不是可登記的內容發現」(同一條規則可能兩種都有:未定義 utility 的逐處發現可登記、它的儀器失效不行)
+    const other = listing.notRecordable || []
     if (other.length) {
       out(`其他會擋的(不是內容欠債,登記不了):${other.length}`)
       for (const item of other) out(`  ${item.ruleId} ${item.message}`)

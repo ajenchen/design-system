@@ -3094,6 +3094,11 @@ const interpretReplayResult = ({ hook, status, stdout, stderr }) => {
 const contentDebtByFingerprint = (left, right) => compareUtf8Bytes(left.fingerprint, right.fingerprint)
   || compareUtf8Bytes(left.text, right.text)
   || (left.registration ?? 0) - (right.registration ?? 0)
+// 內容欠債基準收的規則:hook 重播的兩條,加上 governance:check 自己的未定義 utility 檢查(BL-431;它的「hook / event」固定為下兩個名字)。
+const UNDEFINED_UTILITY_RULE = 'GOV-UNDEFINED-UTILITY-001'
+const UNDEFINED_UTILITY_DEBT_HOOK = 'undefined-tailwind-utility'
+const UNDEFINED_UTILITY_DEBT_EVENT = 'governance:check'
+const CONTENT_DEBT_RULES = ['GOV-CONTENT-001', 'GOV-CONTENT-003', UNDEFINED_UTILITY_RULE]
 const contentDebtEntryKey = (entry) => [entry.file, entry.hook, entry.event, entry.ruleId].join('\u0000')
 const contentDebtPairKey = (file, hook, event) => [file, hook, event].join('\u0000')
 const contentDebtDigest = ({ registrations, entries }) => sha256(JSON.stringify({
@@ -3181,7 +3186,7 @@ const validateContentDebtBaseline = (document) => {
   let previousKey = null
   for (const [index, entry] of document.entries.entries()) {
     closed(entry, ['ruleId', 'file', 'hook', 'event', 'items'], `entry[${index}]`)
-    if (!['GOV-CONTENT-001', 'GOV-CONTENT-003'].includes(entry.ruleId)) fail(`entry[${index}].ruleId is not a content rule`)
+    if (!CONTENT_DEBT_RULES.includes(entry.ruleId)) fail(`entry[${index}].ruleId is not a content rule`)
     if (!canonicalManagedRepositoryPath(entry.file)) fail(`entry[${index}].file is not a canonical repository path`)
     if (!contentDebtText(entry.hook, 512) || !contentDebtText(entry.event, 128)) fail(`entry[${index}] hook/event is invalid`)
     const key = contentDebtEntryKey(entry)
@@ -3617,10 +3622,121 @@ if (verifiedReplayCorpus) {
   }
 }
 
+// ── class 裡寫了 DS 主題產生不出樣式的 utility(GOV-UNDEFINED-UTILITY-001;BL-431,workspace 0.1.0-beta.161 回報)──────────
+// 錨例:workspace 寫 text-fg-placeholder / text-fg-success / text-fg-link / text-fg-danger(DS 沒有這四個顏色),Tailwind 不報錯、
+// 不產生樣式,畫面靜默變成繼承色,governance:check 全綠。要保證的性質(逐字):「寫在 class 裡、看起來是 utility 的字串,
+// Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」。
+// - 判定 = ./lib/tailwind-utility.cjs(ESLint 規則同一份):TypeScript 解析 → class 情境 → Tailwind 編譯器實測,不手抄清單。
+// - 範圍 = 產品程式:apps/<名稱>/ 與登記過的共用層 packages/<名稱>/ 底下的 js / jsx / ts / tsx(含 m / c 前綴,不含 .d.ts)。
+// - 主題 = 消費者實際建置用的入口:app 裡每個 `@import "tailwindcss"` 的 .css(產品自己加的 @theme / @utility / 一般 class 一併認得,
+//   所以標了 @ds-workaround 的暫時做法只要真的有樣式就不紅 —— 靠判定本身,不看標記);app 沒有入口 → DS 寫給消費者的兩行入口;
+//   有多個入口、或共用層(每個 app 的建置都吃它)→ 任一份入口產生得出就不算錯。
+// - TypeScript 與 Tailwind 從產品 repo 解析(@qijenchen/design-system 依賴 typescript;Tailwind 是產品自己的建置工具),
+//   不從 checker 所在處解析(setup:all 從私有快照執行 checker)。載不起來 = 儀器失效,照擋並寫原因,不默默放行。
+// - 沒有豁免標記(不看 @ds-workaround 或任何標記)。已經存在的發現與 hook 重播的內容發現同一套內容欠債基準:
+//   npm run governance:debt -- --record 登記(要寫誰、為什麼)、登記數照報、新增的照擋、修掉的要 --prune(基準只准縮小)。
+//   不另開第二條路;也因為不收進基準的話,升級前已登記的欠債(例:shadcn 相容別名 bg-popover,hook 早就擋、已登記)
+//   升級後會被這道新檢查重擋、而且沒有任何出路(2026-12-11 test-consumer-governance 內容欠債夾具實測)。
+// - 欠債的一格 = 規則 + 檔 + hook(undefined-tailwind-utility)+ event(governance:check);一行 = `"class" at 行:欄`,
+//   比對時數字正規化(行號變動不算新發現),同名多處照數量比。儀器失效不算完整掃描:--record / --list 照拒絕。
+// 位置:必須在「內容欠債收尾」之前(收尾要看到這裡的發現,才算得出待移除與未登記)。
+const UNDEFINED_UTILITY_SOURCE = /\.(?:[cm]?[jt]sx?)$/
+const TAILWIND_ENTRY_IMPORT = /@import\s+(?:url\(\s*)?['"]tailwindcss['"]/
+const undefinedUtilityEvidence = { files: 0, findings: 0, themes: [], unavailable: [] }
+let undefinedUtilityComplete = true
+{
+  const productRoots = [
+    ...new Set(sourceFiles
+      .map((file) => relative(repo, file).replaceAll('\\', '/'))
+      .map((rel) => /^apps\/[^/]+\//.exec(rel)?.[0])
+      .filter(Boolean)),
+  ].sort(compareUtf8Bytes)
+  const sharedRoots = productWorkspaceLayout.shared.map((path) => `${path.replace(/\/+$/, '')}/`)
+  const filesByRoot = new Map([...productRoots, ...sharedRoots].map((root) => [root, { sources: [], entries: [] }]))
+  for (const file of sourceFiles) {
+    const rel = relative(repo, file).replaceAll('\\', '/')
+    const root = [...filesByRoot.keys()].find((candidate) => rel.startsWith(candidate))
+    if (!root) continue
+    if (UNDEFINED_UTILITY_SOURCE.test(rel) && !/\.d\.[cm]?ts$/.test(rel)) filesByRoot.get(root).sources.push({ file, rel })
+    else if (rel.endsWith('.css')) {
+      let css = null
+      try { css = readFileSync(file, 'utf8') } catch { /* 讀不到的 .css 由內容重播照擋(GOV-CONTENT-002) */ }
+      if (css !== null && TAILWIND_ENTRY_IMPORT.test(css)) filesByRoot.get(root).entries.push(rel)
+    }
+  }
+  const sourceCount = [...filesByRoot.values()].reduce((total, group) => total + group.sources.length, 0)
+  if (sourceCount > 0) {
+    let ts = null
+    try {
+      ts = createRequire(join(repo, 'package.json'))('typescript')
+      if (typeof ts.createSourceFile !== 'function') throw new Error('typescript has no createSourceFile')
+    } catch (error) {
+      undefinedUtilityEvidence.unavailable.push('typescript')
+      undefinedUtilityComplete = false
+      add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `class names in ${sourceCount} product source file(s) were not checked: typescript cannot be loaded from this repository (it ships as a dependency of @qijenchen/design-system; run the locked install first). This is an instrument failure, not a pass`, error?.message || String(error))
+    }
+    const oracles = new Map()
+    const judgeFor = (entry) => {
+      const key = entry || '<design-system default entry>'
+      if (!oracles.has(key)) {
+        const oracle = tailwindUtility.getOracle(repo, entry ? join(repo, entry) : undefined)
+        const failure = oracle.judge([]) === null ? oracle.error : null
+        oracles.set(key, { judge: oracle.judge, failure })
+        if (failure) {
+          undefinedUtilityEvidence.unavailable.push(key)
+          undefinedUtilityComplete = false
+          add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `class names built from ${key} were not checked: the Tailwind v4 compiler could not load this theme. This is an instrument failure, not a pass (needs tailwindcss v4 with @tailwindcss/vite or @tailwindcss/postcss installed, and a CSS entry that builds)`, failure)
+        } else undefinedUtilityEvidence.themes.push(key)
+      }
+      return oracles.get(key)
+    }
+    const allAppEntries = productRoots.flatMap((root) => filesByRoot.get(root).entries)
+    for (const [root, group] of filesByRoot) {
+      if (!ts || group.sources.length === 0) continue
+      const entries = productRoots.includes(root) ? group.entries : allAppEntries
+      const themes = (entries.length ? entries : [null]).map(judgeFor)
+      if (themes.some((theme) => theme.failure)) continue
+      const judge = tailwindUtility.combineJudges(themes.map((theme) => theme.judge))
+      const themeLabel = entries.length ? entries.join(' / ') : 'the design-system default entry (@import "tailwindcss" + @import "@qijenchen/design-system/styles/tokens")'
+      for (const { file, rel } of group.sources) {
+        let text
+        try { text = readFileSync(file, 'utf8') } catch { continue /* 讀不到的原始碼由內容重播照擋(GOV-CONTENT-002) */ }
+        undefinedUtilityEvidence.files += 1
+        const findings = tailwindUtility.scanSourceText({ ts, text, fileName: rel, judge })
+        if (findings === null) {
+          undefinedUtilityComplete = false
+          add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `${rel}: class names were not checked: the Tailwind compiler stopped answering. This is an instrument failure, not a pass`)
+          continue
+        }
+        contentDebtReplayedPairs.add(contentDebtPairKey(rel, UNDEFINED_UTILITY_DEBT_HOOK, UNDEFINED_UTILITY_DEBT_EVENT))
+        if (findings.length === 0) continue
+        undefinedUtilityEvidence.findings += findings.length
+        const detail = findings.map((finding) => `"${finding.cls}" at ${finding.line}:${finding.column + 1}`).join('\n')
+        const observed = { ruleId: UNDEFINED_UTILITY_RULE, file: rel, hook: UNDEFINED_UTILITY_DEBT_HOOK, event: UNDEFINED_UTILITY_DEBT_EVENT, items: contentDebtItems(detail) }
+        contentDebtObserved.set(contentDebtEntryKey(observed), observed)
+        // 基準外的那幾處才擋(沒有基準 = 全部);同名多處只比數量,多出來的是報告裡較後面的那幾處(與 hook 重播同一個規則)。
+        const rows = contentDebtReportLines(detail).map((row, index) => ({ ...row, finding: findings[index] }))
+        const shown = completeContentReplay ? contentDebtMinus(rows, contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || []) : rows
+        for (const { finding } of shown) {
+          add(
+            UNDEFINED_UTILITY_RULE,
+            'BLOCKER',
+            `${rel}:${finding.line}:${finding.column + 1} "${finding.cls}" looks like a Tailwind utility, but the theme this code is built with (${themeLabel}) produces no style for it; the page silently falls back to the inherited value (text color, border color, font size) and nothing else reports it`,
+            `Use a token the design system defines: colors are listed in node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md (semantic.css, "Tailwind utility 一覽"), type sizes in src/tokens/typography/typography.spec.md. A class you add yourself (@theme, @utility, or a plain class) must be defined in the CSS entry the app builds with. There is no exemption marker; a finding that already existed before this check can be recorded as content debt with ${CONTENT_DEBT_COMMAND} -- --record (it stays reported, and new ones still block).`,
+          )
+          contentViolationDiagnostics.add(diagnostics.at(-1))
+        }
+      }
+    }
+  }
+}
+evidence.undefinedUtilities = undefinedUtilityEvidence
+
 // 內容欠債收尾:基準裡已不存在的要求移除;已登記數量照實報出(登記 ≠ 合規)。
 const contentReplayComplete = Boolean(verifiedReplayCorpus)
   && !replaySkippedForPreexistingBlocker
   && !diagnostics.some((diagnostic) => diagnostic.ruleId === 'GOV-CONTENT-002')
+  && undefinedUtilityComplete
 const sourceFileSet = new Set(sourceFiles.map((file) => relative(repo, file).replaceAll('\\', '/')))
 const contentDebtStale = []
 if (contentDebtBaseline && contentReplayComplete) {
@@ -3894,97 +4010,6 @@ evidence.dsWorkarounds = {
   resolvedInInstalledLedger: resolvedDsBacklog.size,
   markers: dsWorkaroundMarkers,
 }
-// ── class 裡寫了 DS 主題產生不出樣式的 utility(GOV-UNDEFINED-UTILITY-001;BL-431,workspace 0.1.0-beta.161 回報)──────────
-// 錨例:workspace 寫 text-fg-placeholder / text-fg-success / text-fg-link / text-fg-danger(DS 沒有這四個顏色),Tailwind 不報錯、
-// 不產生樣式,畫面靜默變成繼承色,governance:check 全綠。要保證的性質(逐字):「寫在 class 裡、看起來是 utility 的字串,
-// Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」。
-// - 判定 = ./lib/tailwind-utility.cjs(ESLint 規則同一份):TypeScript 解析 → class 情境 → Tailwind 編譯器實測,不手抄清單。
-// - 範圍 = 產品程式:apps/<名稱>/ 與登記過的共用層 packages/<名稱>/ 底下的 js / jsx / ts / tsx(含 m / c 前綴,不含 .d.ts)。
-// - 主題 = 消費者實際建置用的入口:app 裡每個 `@import "tailwindcss"` 的 .css(產品自己加的 @theme / @utility / 一般 class 一併認得,
-//   所以標了 @ds-workaround 的暫時做法只要真的有樣式就不紅 —— 靠判定本身,不看標記);app 沒有入口 → DS 寫給消費者的兩行入口;
-//   有多個入口、或共用層(每個 app 的建置都吃它)→ 任一份入口產生得出就不算錯。
-// - TypeScript 與 Tailwind 從產品 repo 解析(@qijenchen/design-system 依賴 typescript;Tailwind 是產品自己的建置工具),
-//   不從 checker 所在處解析(setup:all 從私有快照執行 checker)。載不起來 = 儀器失效,照擋並寫原因,不默默放行。
-// - 沒有豁免標記、不進內容欠債基準:產生不出樣式的 class 沒有合法用途,改成 DS 有定義的 token 或在入口定義它。
-const UNDEFINED_UTILITY_RULE = 'GOV-UNDEFINED-UTILITY-001'
-const UNDEFINED_UTILITY_SOURCE = /\.(?:[cm]?[jt]sx?)$/
-const TAILWIND_ENTRY_IMPORT = /@import\s+(?:url\(\s*)?['"]tailwindcss['"]/
-const undefinedUtilityEvidence = { files: 0, findings: 0, themes: [], unavailable: [] }
-{
-  const productRoots = [
-    ...new Set(sourceFiles
-      .map((file) => relative(repo, file).replaceAll('\\', '/'))
-      .map((rel) => /^apps\/[^/]+\//.exec(rel)?.[0])
-      .filter(Boolean)),
-  ].sort(compareUtf8Bytes)
-  const sharedRoots = productWorkspaceLayout.shared.map((path) => `${path.replace(/\/+$/, '')}/`)
-  const filesByRoot = new Map([...productRoots, ...sharedRoots].map((root) => [root, { sources: [], entries: [] }]))
-  for (const file of sourceFiles) {
-    const rel = relative(repo, file).replaceAll('\\', '/')
-    const root = [...filesByRoot.keys()].find((candidate) => rel.startsWith(candidate))
-    if (!root) continue
-    if (UNDEFINED_UTILITY_SOURCE.test(rel) && !/\.d\.[cm]?ts$/.test(rel)) filesByRoot.get(root).sources.push({ file, rel })
-    else if (rel.endsWith('.css')) {
-      let css = null
-      try { css = readFileSync(file, 'utf8') } catch { /* 讀不到的 .css 由內容重播照擋(GOV-CONTENT-002) */ }
-      if (css !== null && TAILWIND_ENTRY_IMPORT.test(css)) filesByRoot.get(root).entries.push(rel)
-    }
-  }
-  const sourceCount = [...filesByRoot.values()].reduce((total, group) => total + group.sources.length, 0)
-  if (sourceCount > 0) {
-    let ts = null
-    try {
-      ts = createRequire(join(repo, 'package.json'))('typescript')
-      if (typeof ts.createSourceFile !== 'function') throw new Error('typescript has no createSourceFile')
-    } catch (error) {
-      undefinedUtilityEvidence.unavailable.push('typescript')
-      add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `class names in ${sourceCount} product source file(s) were not checked: typescript cannot be loaded from this repository (it ships as a dependency of @qijenchen/design-system; run the locked install first). This is an instrument failure, not a pass`, error?.message || String(error))
-    }
-    const oracles = new Map()
-    const judgeFor = (entry) => {
-      const key = entry || '<design-system default entry>'
-      if (!oracles.has(key)) {
-        const oracle = tailwindUtility.getOracle(repo, entry ? join(repo, entry) : undefined)
-        const failure = oracle.judge([]) === null ? oracle.error : null
-        oracles.set(key, { judge: oracle.judge, failure })
-        if (failure) {
-          undefinedUtilityEvidence.unavailable.push(key)
-          add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `class names built from ${key} were not checked: the Tailwind v4 compiler could not load this theme. This is an instrument failure, not a pass (needs tailwindcss v4 with @tailwindcss/vite or @tailwindcss/postcss installed, and a CSS entry that builds)`, failure)
-        } else undefinedUtilityEvidence.themes.push(key)
-      }
-      return oracles.get(key)
-    }
-    const allAppEntries = productRoots.flatMap((root) => filesByRoot.get(root).entries)
-    for (const [root, group] of filesByRoot) {
-      if (!ts || group.sources.length === 0) continue
-      const entries = productRoots.includes(root) ? group.entries : allAppEntries
-      const themes = (entries.length ? entries : [null]).map(judgeFor)
-      if (themes.some((theme) => theme.failure)) continue
-      const judge = tailwindUtility.combineJudges(themes.map((theme) => theme.judge))
-      const themeLabel = entries.length ? entries.join(' / ') : 'the design-system default entry (@import "tailwindcss" + @import "@qijenchen/design-system/styles/tokens")'
-      for (const { file, rel } of group.sources) {
-        let text
-        try { text = readFileSync(file, 'utf8') } catch { continue /* 讀不到的原始碼由內容重播照擋(GOV-CONTENT-002) */ }
-        undefinedUtilityEvidence.files += 1
-        const findings = tailwindUtility.scanSourceText({ ts, text, fileName: rel, judge })
-        if (findings === null) {
-          add(UNDEFINED_UTILITY_RULE, 'BLOCKER', `${rel}: class names were not checked: the Tailwind compiler stopped answering. This is an instrument failure, not a pass`)
-          continue
-        }
-        for (const finding of findings) {
-          undefinedUtilityEvidence.findings += 1
-          add(
-            UNDEFINED_UTILITY_RULE,
-            'BLOCKER',
-            `${rel}:${finding.line}:${finding.column + 1} "${finding.cls}" looks like a Tailwind utility, but the theme this code is built with (${themeLabel}) produces no style for it; the page silently falls back to the inherited value (text color, border color, font size) and nothing else reports it`,
-            'Use a token the design system defines: colors are listed in node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md (semantic.css, "Tailwind utility 一覽"), type sizes in src/tokens/typography/typography.spec.md. A class you add yourself (@theme, @utility, or a plain class) must be defined in the CSS entry the app builds with. There is no exemption marker: a class that produces no style has no legitimate use.',
-          )
-        }
-      }
-    }
-  }
-}
-evidence.undefinedUtilities = undefinedUtilityEvidence
 
 // 每一格「目前有、基準沒有」的發現:--list 印的、--record 登記的、GOV-CONTENT-001 / 003 擋的,都是這同一個集合。
 const contentDebtUnrecorded = () => [...contentDebtObserved.keys()].sort(compareUtf8Bytes).flatMap((key) => {
@@ -4063,8 +4088,6 @@ if (contentDebtProposalMode === 'list') {
     diagnostic.severity === 'BLOCKER'
     && !contentViolationDiagnostics.has(diagnostic)
     && diagnostic.ruleId !== 'GOV-CONTENT-DEBT-002'
-    // 未定義 utility(BL-431)是內容發現、與欠債登記無關(也登記不了):不擋 --record / --prune,照常在 governance:check 擋。
-    && diagnostic.ruleId !== UNDEFINED_UTILITY_RULE
     // 基準無效時 --record 從頭重新登記(GOV-CONTENT-DEBT-001 訊息指的就是這條路);--prune 沒有可縮小的基準,照擋。
     && !(contentDebtProposalMode === 'record' && diagnostic.ruleId === 'GOV-CONTENT-DEBT-001')
   ))
@@ -4228,6 +4251,13 @@ if (replayMemoDirectory) {
   try {
     rmSync(replayMemoDirectory, { recursive: true, force: true, maxRetries: 3 })
   } catch {}
+}
+// --list 的「其他會擋的(登記不了)」:收尾才算,才看得到所有檢查的結果。可登記的 = 內容發現(hook 重播與未定義 utility 逐處的那些);
+// 同一條規則的儀器失效(例:typescript 載不起來)不是發現,登記不了,列在這裡。
+if (evidence.contentDebt?.proposal?.listing) {
+  evidence.contentDebt.proposal.listing.notRecordable = diagnostics
+    .filter((diagnostic) => diagnostic.severity === 'BLOCKER' && !contentViolationDiagnostics.has(diagnostic) && !/^GOV-CONTENT-(00[13]|DEBT-00[12])$/.test(diagnostic.ruleId))
+    .map(({ ruleId, message }) => ({ ruleId, message }))
 }
 const ok = !diagnostics.some((diagnostic) => diagnostic.severity === 'BLOCKER')
 // Content-address the complete compliance input, not merely the package version. Two products at

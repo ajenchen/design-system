@@ -1331,6 +1331,30 @@ try {
   if (runCheck().status !== 0) throw new Error('BL-157 layout-space fixtures did not restore a passing snapshot')
   console.log('✅ negative: an unrecorded content finding is quoted as the hook printed it, with source line numbers (BL-157)')
 
+  // BL-431:class 產生不出樣式(GOV-UNDEFINED-UTILITY-001)與 hook 重播同一套內容欠債基準。LegacyRefundBanner 的 bg-popover /
+  // text-popover-foreground(shadcn 相容別名:hook 早就擋,DS 主題也產生不出樣式)在 --record 時一起登記成一格,登記後不擋;
+  // 同一檔新寫一個 text-fg-link → 照擋、只指名新的那一個(檔:行:欄)。下面 rmSync 之後 --prune 連這一格一起移除(基準只准縮小)。
+  // 對照組:這一格不收進基準時,上面「recorded content debt still blocks」那條會紅(2026-12-11 實測過)。
+  {
+    const utilityCell = recordedBaseline.entries.find((entry) => entry.ruleId === 'GOV-UNDEFINED-UTILITY-001' && entry.file === 'apps/template/src/LegacyRefundBanner.tsx')
+    if (
+      !utilityCell
+      || utilityCell.hook !== 'undefined-tailwind-utility'
+      || utilityCell.event !== 'governance:check'
+      || utilityCell.items.map((item) => item.text).sort().join(' | ') !== '"bg-popover" at #:# | "text-popover-foreground" at #:#'
+    ) throw new Error(`classes that produce no style must be recorded as one content-debt cell per file:${JSON.stringify(recordedBaseline.entries)}`)
+    writeFileSync(legacyRefund, `${legacyRefundContent}export const LegacyRefundTag = () => <span className="text-fg-link">RF-2041</span>\n`)
+    const utilityGrown = expectFailure('GOV-UNDEFINED-UTILITY-001').report.diagnostics.filter((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+    if (
+      utilityGrown.length !== 1
+      || !utilityGrown[0].message.startsWith('apps/template/src/LegacyRefundBanner.tsx:3:')
+      || !utilityGrown[0].message.includes('"text-fg-link"')
+    ) throw new Error(`a recorded no-style cell that grows must block on exactly the new class:${JSON.stringify(utilityGrown)}`)
+    writeFileSync(legacyRefund, legacyRefundContent)
+    if (runCheck().status !== 0) throw new Error('BL-431 content-debt fixture did not restore a passing snapshot')
+    console.log('✅ ratchet: classes that produce no style are recorded content debt like hook findings; a new one in the same file still blocks by file:line')
+  }
+
   rmSync(legacyRefund)
   const staleBlocked = expectFailure('GOV-CONTENT-DEBT-002')
   if (!staleBlocked.report.diagnostics.some((d) => d.ruleId === 'GOV-CONTENT-DEBT-002' && d.message.includes('LegacyRefundBanner.tsx') && d.message.includes('--prune'))) {
