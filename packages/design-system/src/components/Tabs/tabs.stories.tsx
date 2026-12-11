@@ -22,6 +22,9 @@ import {
   DropdownMenuItem,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Button } from '@/design-system/components/Button/button'
+import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
 const meta: Meta<typeof Tabs> = {
   title: 'Design System/Components/Tabs/展示',
@@ -402,8 +405,12 @@ function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpen
   )
 }
 
-/** 專案檢視分頁:放得下 → 尾端「+」;放不下 → 只剩 ⌄,⌄ 打開產品自己的面板(面板底部也能新增) */
-function ProjectViewTabs({ initialViews, frameClassName }: { initialViews: ProjectView[]; frameClassName: string }) {
+/**
+ * 專案檢視分頁:放得下 → 尾端「+」;放不下 → 只剩 ⌄,⌄ 打開產品自己的面板(面板底部也能新增)。
+ * 傳 headerTitle = 分頁列放進頁首(ChromeHeader tabsSlot,待辦 BL-135:產品端任務頁就是這樣用 —— 第一列專案名稱、第二列檢視分頁);
+ * 分頁列、尾端「+」、⌄ 面板與「新增檢視」都是同一份,只換外層容器。
+ */
+function ProjectViewTabs({ initialViews, frameClassName, headerTitle }: { initialViews: ProjectView[]; frameClassName: string; headerTitle?: string }) {
   const [views, setViews] = React.useState(initialViews)
   const [value, setValue] = React.useState(initialViews[0].id)
   const [adding, setAdding] = React.useState(false)
@@ -414,25 +421,52 @@ function ProjectViewTabs({ initialViews, frameClassName }: { initialViews: Proje
   }
   // ⌄ 面板拖完:分頁列照新順序排
   const reorder = (ids: string[]) => setViews((prev) => ids.flatMap((id) => prev.filter((v) => v.id === id)))
+  const tabsList = (
+    <TabsList
+      overflow="menu"
+      aria-label="專案檢視"
+      // 分頁列上直接拖曳排序(BL-061):與 ⌄ 面板裡的拖曳排序改同一份順序(views),兩邊同一個 reorder
+      enableReorder
+      onReorder={reorder}
+      endContent={({ overflowing }) => (overflowing ? null : <AddViewButton onClick={() => setAdding(true)} />)}
+      renderOverflowMenu={(menu) => <ProjectViewsPanel {...menu} views={views} onReorder={reorder} onAdd={() => setAdding(true)} />}
+    >
+      {views.map((v) => (
+        <TabsTrigger key={v.id} value={v.id} startIcon={PROJECT_VIEW_TYPES[v.type].icon}>{v.name}</TabsTrigger>
+      ))}
+    </TabsList>
+  )
+  const viewText = (v: ProjectView) => `${v.name}:${PROJECT_VIEW_TYPES[v.type].content}`
+  if (headerTitle) {
+    // 頁首版:外框照 Header Anatomy「含分頁列」(header-canonical.stories.tsx WithTabs)—— tabsSlot 讓標頭自動進兩列、分頁列全寬畫線;
+    // 分頁列左右對齊標頭內容、「+」與 ⌄ 的右緣離標頭邊一份 loose,都由標頭給(header-canonical.spec.md W2;tabs.spec.md「尾端插槽」幾何表「在 header tabsSlot 裡」)。
+    // 標題後面沒有操作 → 不加標題 ↔ 操作群的外距(title-row.ts TITLE_ROW_TITLE_GAP 註解)
+    return (
+      <div className={cn('rounded-md border border-divider bg-surface', frameClassName)}>
+        <Tabs value={value} onValueChange={setValue}>
+          <ChromeHeader tabsSlot={tabsList}>
+            <h2 className={cn('flex-1 text-body-lg font-medium text-foreground', TITLE_ROW_TITLE_MIN)}>
+              <TruncatedText display="block">{headerTitle}</TruncatedText>
+            </h2>
+          </ChromeHeader>
+          {/* TabsContent 內建 mt-tight 已擁有標頭 → 內容;內層只補水平 loose + 底部 tight(同 WithTabs) */}
+          {views.map((v) => (
+            <TabsContent key={v.id} value={v.id}>
+              <p className="px-[var(--layout-space-loose)] pb-[var(--layout-space-tight)] text-body text-fg-secondary">{viewText(v)}</p>
+            </TabsContent>
+          ))}
+        </Tabs>
+        <AddViewDialog open={adding} onOpenChange={setAdding} onCreate={create} />
+      </div>
+    )
+  }
   return (
     <div className={cn('border border-divider rounded-md p-[var(--layout-space-loose)]', frameClassName)}>
       <Tabs value={value} onValueChange={setValue}>
-        <TabsList
-          overflow="menu"
-          aria-label="專案檢視"
-          // 分頁列上直接拖曳排序(BL-061):與 ⌄ 面板裡的拖曳排序改同一份順序(views),兩邊同一個 reorder
-          enableReorder
-          onReorder={reorder}
-          endContent={({ overflowing }) => (overflowing ? null : <AddViewButton onClick={() => setAdding(true)} />)}
-          renderOverflowMenu={(menu) => <ProjectViewsPanel {...menu} views={views} onReorder={reorder} onAdd={() => setAdding(true)} />}
-        >
-          {views.map((v) => (
-            <TabsTrigger key={v.id} value={v.id} startIcon={PROJECT_VIEW_TYPES[v.type].icon}>{v.name}</TabsTrigger>
-          ))}
-        </TabsList>
+        {tabsList}
         {views.map((v) => (
           <TabsContent key={v.id} value={v.id} className="text-body text-fg-secondary">
-            {v.name}:{PROJECT_VIEW_TYPES[v.type].content}
+            {viewText(v)}
           </TabsContent>
         ))}
       </Tabs>
@@ -464,6 +498,20 @@ export const ProjectViewsSingle: Story = {
     },
   },
   render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS.slice(0, 1)} frameClassName="w-[560px]" />,
+}
+
+export const ProjectViewsInHeader: Story = {
+  name: '專案檢視分頁 — 放在頁首',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '任務頁的頁首:第一列是專案名稱,第二列是檢視分頁,尾端「+」新增一個檢視(標頭的分頁列插槽;Header Anatomy「含分頁列」)。' +
+          '「+」、⌄ 面板、拖曳排序都與上面「專案檢視分頁」同一份;放進頁首後,分頁列左右對齊標頭內容,「+」與 ⌄ 的右緣離標頭邊一段標準留白,分頁列底線橫跨整個標頭。',
+      },
+    },
+  },
+  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS} frameClassName="w-[560px]" headerTitle="官網改版" />,
 }
 
 export const ProjectViewsOverflow: Story = {

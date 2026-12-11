@@ -1,4 +1,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
+// @overlay-open-skip: 2026-12-11 BL-026 —— 本檔為設計原則頁,每則規則並排一顆關著的觸發鈕(按了才開);對話框是模態浮層,讀者看的 story 一律按了才開、
+// 開著的畫面集中在 test-only「開啟狀態」(story-rules.md「預設開啟的模態浮層 story」),同一頁六個對話框全部預設打開也只會疊成一團(同 popover / sheet 設計原則頁)。
+// 這裡的對話框與展示頁同一套 DialogHeader / DialogBody / DialogFooter 組合:開著的 sm 確認框由 dialog.stories.tsx 的 test-only「開啟狀態」拍,長內容 / 清單主體由同檔「長內容:開啟狀態」「主體放清單:開啟狀態」拍。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Trash2 } from 'lucide-react'
 import {

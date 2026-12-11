@@ -1,5 +1,5 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ChevronUp, ChevronDown, MoreVertical, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
 import {
@@ -942,6 +942,10 @@ function focusRowOpener(scope: HTMLElement | null, recorded: HTMLElement | null,
 // 面板標頭 = DialogPaneHeader closable:標題 + 右側「刪除狀態」+ 分隔線 + ×,分隔線與 × 由 DS 畫(header 內控件一律 sm,header-canonical.spec.md)。
 // 刪除走疊在上面的確認框(sm、hug;dialog.spec.md「寬度檔位」疊在別的對話框上的確認框):對話框開著時 Toast 的按鈕按不到(背景被 modal 擋住),
 // 「復原」這條後手不成立(toast.spec.md「禁止事項」:Toast 的按鈕不能是唯一的路)。這個狀態的任務移到第一個狀態(清單上方那句說明;確認框寫出後果)。
+// 未儲存的修改(2026-12-11,待辦 BL-133):面板裡改了還沒儲存,點另一列、按面板的 ×、或關掉整個對話框(× / Esc / 點外面)都會丟掉修改 →
+// 先停下來問,同一個 sm 確認框疊在上面(dialog.spec.md「何時用」破壞性動作確認的「離開不儲存」;疊層照「禁止事項」第 1 條收窄後允許)。
+// 寫法照 AgentPanel 展示的 ConfirmLeaveDialog(header 一行問句、body 說是哪一筆與後果、footer 取消(tertiary)+ 不儲存並…(primary danger))。
+// 沒改過 / 再點同一列 = 沒有東西會丟,不問。
 type StatusCategory = 'todo' | 'doing' | 'done'
 const STATUS_CATEGORY_OPTIONS: { value: StatusCategory; label: string }[] = [
   { value: 'todo', label: '未開始' },
@@ -963,7 +967,7 @@ const workflowStatusColumns = (onRowOpen: (row: WorkflowStatus) => void): DataTa
 ]
 
 /** 右側編輯面板。換一列 = 換一個 key 重掛,表單回到那一列存下的值;儲存後比對基準換成剛存的值(useFormValidation intent 'update') */
-function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, onSave, onDelete, onClose }: {
+function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, onSave, onDelete, onClose, onDirtyChange }: {
   status: WorkflowStatus
   statuses: WorkflowStatus[]
   titleRef: RefObject<HTMLHeadingElement>
@@ -972,6 +976,8 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
   onSave: (next: WorkflowStatus) => void
   onDelete: () => void
   onClose: () => void
+  /** 有沒有還沒儲存的修改(切列 / 關面板 / 關對話框前要不要先問,由外層判) */
+  onDirtyChange: (dirty: boolean) => void
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const confirmed = useRef(false)
@@ -988,6 +994,11 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
       toast({ variant: 'success', title: `已儲存「${name}」` })
     },
   })
+  // 面板收掉(關面板 / 換一列重掛)時這一份修改跟著消失 → 回報「沒有未儲存的修改」
+  useEffect(() => {
+    onDirtyChange(form.isDirty)
+    return () => onDirtyChange(false)
+  }, [form.isDirty, onDirtyChange])
   return (
     <aside aria-label="狀態設定" className="flex min-h-0 w-80 shrink-0 flex-col overflow-hidden border-l border-divider">
       <DialogPaneHeader
@@ -1049,26 +1060,63 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
   )
 }
 
+/** 會丟掉面板裡未儲存修改的三種動作;from = 正在編輯的那個狀態(確認框的 body 要寫出是哪一筆) */
+type PendingDiscard =
+  | { kind: 'switch'; from: string; to: WorkflowStatus; opener: HTMLElement | null }
+  | { kind: 'close-pane'; from: string }
+  | { kind: 'close-dialog'; from: string }
+
 function WorkflowStatusesDialog() {
+  const [open, setOpen] = useState(false)
   const [statuses, setStatuses] = useState<WorkflowStatus[]>(WORKFLOW_STATUSES)
   const [openId, setOpenId] = useState<string | null>('st-doing')
   const [focusRequest, setFocusRequest] = useState(0)
   const mainRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const paneTitleRef = useRef<HTMLHeadingElement>(null)
+  // 面板回報有沒有未儲存的修改(只在點擊 / 關閉當下讀,不需要重畫)
+  const dirtyRef = useRef(false)
+  const reportDirty = useCallback((dirty: boolean) => { dirtyRef.current = dirty }, [])
+  // 確認框的內容在它收起的淡出期間也要留著 → 內容與開關分兩個 state
+  const [discard, setDiscard] = useState<PendingDiscard | null>(null)
+  const [discardOpen, setDiscardOpen] = useState(false)
+  const discardConfirmed = useRef(false)
+  const discardConsequenceId = useId()
+  const askDiscard = (pending: PendingDiscard) => { setDiscard(pending); setDiscardOpen(true) }
   const status = statuses.find((s) => s.id === openId) ?? null
   // 刪掉的狀態裡的任務移到剩下的第一個狀態(新建的任務也從它開始);只剩一個狀態時不能刪
   const fallback = status ? statuses.find((s) => s.id !== status.id) ?? null : null
   // 打開(含再點同一列)→ 焦點到面板標題;預設打開那一次不搬(開對話框的焦點由 Dialog 管)
   useEffect(() => { if (focusRequest) paneTitleRef.current?.focus() }, [focusRequest])
-  const columns = useMemo(() => workflowStatusColumns((row) => {
-    openerRef.current = document.activeElement as HTMLElement | null
+  const openRow = (row: WorkflowStatus, opener: HTMLElement | null) => {
+    openerRef.current = opener
     setOpenId(row.id)
     setFocusRequest((n) => n + 1)
-  }), [])
+  }
+  // 點列:換到另一列又有未儲存的修改 → 先問;再點同一列沒有東西會丟,照舊只把焦點搬到面板標題
+  const handleRowOpen = (row: WorkflowStatus) => {
+    const opener = document.activeElement as HTMLElement | null
+    if (status && row.id !== status.id && dirtyRef.current) askDiscard({ kind: 'switch', from: status.name, to: row, opener })
+    else openRow(row, opener)
+  }
+  // 欄位只建一次(DataTable 的 columns 不跟著每次重畫換新);點列時呼叫的是當下這一版 handleRowOpen
+  const rowOpenRef = useRef(handleRowOpen)
+  useEffect(() => { rowOpenRef.current = handleRowOpen })
+  const columns = useMemo(() => workflowStatusColumns((row) => rowOpenRef.current(row)), [])
   const close = () => {
     if (status) focusRowOpener(mainRef.current, openerRef.current, status.id, 'name')
     setOpenId(null)
+  }
+  const requestClose = () => {
+    if (status && dirtyRef.current) askDiscard({ kind: 'close-pane', from: status.name })
+    else close()
+  }
+  // 確認放棄:等確認框收起(焦點不再鎖在它裡面)才做原本要做的事,焦點照那件事原本的去處走
+  const runDiscarded = () => {
+    if (!discard) return
+    if (discard.kind === 'switch') openRow(discard.to, discard.opener)
+    else if (discard.kind === 'close-pane') close()
+    else setOpen(false)
   }
   const remove = () => {
     if (!status || !fallback) return
@@ -1079,7 +1127,14 @@ function WorkflowStatusesDialog() {
     toast({ variant: 'success', title: `已刪除「${status.name}」`, description: status.tasks ? `${status.tasks} 筆任務已移到「${fallback.name}」` : undefined })
   }
   return (
-    <Dialog>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // 關整個對話框(× / Esc / 點外面)也會丟掉面板裡的修改 → 先問
+        if (!next && status && dirtyRef.current) askDiscard({ kind: 'close-dialog', from: status.name })
+        else setOpen(next)
+      }}
+    >
       <DialogTrigger asChild>
         <Button variant="tertiary">任務類型設定</Button>
       </DialogTrigger>
@@ -1109,10 +1164,45 @@ function WorkflowStatusesDialog() {
                 : `確定要刪除「${status.name}」?`)}
               onSave={(next) => setStatuses((prev) => prev.map((s) => (s.id === next.id ? next : s)))}
               onDelete={remove}
-              onClose={close}
+              onClose={requestClose}
+              onDirtyChange={reportDirty}
             />
           )}
         </div>
+        {/* 放棄修改的確認框(疊在這個對話框上):按「取消」焦點回到剛才按的那一顆(DialogContent 預設還給開啟者),修改原樣留著;
+            按「不儲存並…」改在它收起時才做原本那件事(同上方刪除確認框的交接寫法) */}
+        <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
+          <DialogContent
+            height="hug"
+            width="sm"
+            aria-describedby={discardConsequenceId}
+            onCloseAutoFocus={(e) => {
+              if (!discardConfirmed.current) return
+              discardConfirmed.current = false
+              e.preventDefault()
+              runDiscarded()
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>要放棄未儲存的修改?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <p id={discardConsequenceId} className="text-body">
+                {discard && `「${discard.from}」的修改還沒儲存,${
+                  discard.kind === 'switch' ? `改看「${discard.to.name}」` : discard.kind === 'close-pane' ? '關閉面板' : '關閉任務類型設定'
+                }會遺失這些修改。`}
+              </p>
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="tertiary">取消</Button>
+              </DialogClose>
+              <Button variant="primary" danger onClick={() => { discardConfirmed.current = true; setDiscardOpen(false) }}>
+                {discard?.kind === 'switch' ? '不儲存並切換' : '不儲存並關閉'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   )
@@ -1127,7 +1217,8 @@ export const SidePanelInDialog = {
           '對話框裡可以單獨關掉的一欄:點左邊的狀態名稱,右邊打開這個狀態的編輯面板。面板佔一個欄位、不是浮在上面的一層,' +
           '它的標頭右端有自己的 ×,只關這一欄(讀屏念「關閉狀態設定」,和關掉整個對話框的那顆分得出來);整個對話框的 × 照樣留在最上面那條標題列。' +
           '「刪除狀態」放在面板標頭右側,和 × 之間有一條分隔線;面板自己的「重設 / 儲存」放在面板底部。' +
-          '刪除前先跳一個小確認框,寫出這個狀態的任務會移到哪裡。焦點跟著走:打開時移到面板標題,按 × 回到剛才點的那一列,刪除後落在下一列(刪的是最後一列就落在上一列)。',
+          '刪除前先跳一個小確認框,寫出這個狀態的任務會移到哪裡。焦點跟著走:打開時移到面板標題,按 × 回到剛才點的那一列,刪除後落在下一列(刪的是最後一列就落在上一列)。' +
+          '面板裡改了還沒儲存,就點另一列、按面板的 × 或關掉整個對話框,會先跳一個小確認框問要不要放棄修改:按「取消」修改原樣留著,按「不儲存並切換 / 不儲存並關閉」才照原本那一步走。',
       },
     },
   },

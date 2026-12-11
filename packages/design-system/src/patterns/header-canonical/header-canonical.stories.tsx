@@ -203,7 +203,7 @@ export const WithTabs = () => (
   </Closable>
 )
 WithTabs.parameters = {
-  docs: { description: { story: '標頭內含分頁列:第一列是標題,第二列是全寬的分頁列,底線改由分頁列畫。檔案預覽的資訊面板是這一型。' } },
+  docs: { description: { story: '標頭內含分頁列:第一列是標題,第二列是全寬的分頁列,底線改由分頁列畫。檔案預覽的資訊面板是這一型。分頁列尾端要放「+」新增分頁(使用者自建的檢視)時,見 Tabs 展示「專案檢視分頁 — 放在頁首」。' } },
 }
 WithTabs.storyName = '含分頁列'
 
