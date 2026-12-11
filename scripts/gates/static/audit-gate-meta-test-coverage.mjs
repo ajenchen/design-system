@@ -56,7 +56,7 @@
 // 用法:node scripts/gates/static/audit-gate-meta-test-coverage.mjs [--check] [--write-baseline] [--json] [--root <dir>]
 //   --root 只給對照組用(合成 repo);CI 與 harness 一律不帶。
 
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { basename, dirname, join, resolve } from 'node:path'
 import { MANAGED_REPOSITORY_ROLE_POLICY } from '../../../infra/governance/lib/common.mjs'
@@ -237,6 +237,8 @@ function main(argv) {
         return 1
       }
     }
+    // baseline 住 scripts/data/(BL-315 子資料夾分類);還沒有這層的 repo(例:配對測試的暫存 repo)先建
+    mkdirSync(dirname(join(root, BASELINE_PATH)), { recursive: true })
     writeFileSync(join(root, BASELINE_PATH), `${JSON.stringify({
       _note: BASELINE_NOTE,
       knownDebt: [],
