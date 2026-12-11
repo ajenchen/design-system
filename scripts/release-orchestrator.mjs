@@ -1069,10 +1069,22 @@ function shimRowFromStatus(status, conclusionRaw, name, workflow) {
     : conclusion === 'cancelled' ? 'cancel' : 'fail'
   return { bucket, name, state: done ? conclusion : 'pending', workflow }
 }
-function shimCheckRows(repository, headSha, transport = curlGitHub) {
-  const response = transport('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100`)
+export function shimCheckRows(repository, headSha, transport = curlGitHub) {
+  const response = transport('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100&page=1`)
   if (response.ok) {
-    const runs = JSON.parse(response.text).check_runs || []
+    // BL-288:一頁最多 100 筆;以前只讀第一頁 —— 超過 100 個 check 時後面的被截掉,讀到的那幾個綠就被讀成全綠。
+    // 逐頁讀到 total_count(或某頁不滿 100);任一頁讀不到 = 整份讀不到(null,交給呼叫端 fail closed)。
+    const runs = []
+    let body = JSON.parse(response.text)
+    for (let page = 1; ; page += 1) {
+      const batch = body.check_runs || []
+      runs.push(...batch)
+      const total = Number.isInteger(body.total_count) ? body.total_count : null
+      if (batch.length < 100 || (total !== null && runs.length >= total)) break
+      const next = transport('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100&page=${page + 1}`)
+      if (!next.ok) return null
+      body = JSON.parse(next.text)
+    }
     return runs.map(item => shimRowFromStatus(item.status, item.conclusion, item.name, item.app?.name || ''))
   }
   // 2026-08-12 fallback:fine-grained token 的 Checks 讀取權可能只涵蓋部分 repo(403),
@@ -2773,8 +2785,19 @@ export function buildPullRequestLookupArgs(repository, branch) {
   const fields = 'number,state,mergeStateStatus,mergeable,headRefOid,baseRefOid,url,isDraft'
   return {
     view: ['pr', 'view', '--repo', repository, branch, '--json', fields],
-    allStates: ['pr', 'list', '--repo', repository, '--state', 'all', '--head', branch, '--limit', '1', '--json', fields],
+    // BL-288(0.1.0-beta.161 rel 規格核對 N2):以前 --limit 1 只取最新一筆 —— 同 head 的已關閉重複 PR(160 的 #188)會蓋住已合併那筆(#187)。
+    // 全取,由 pickBranchPullRequest 挑。
+    allStates: ['pr', 'list', '--repo', repository, '--state', 'all', '--head', branch, '--limit', '100', '--json', fields],
   }
+}
+
+/**
+ * 同一條分支有好幾個 PR 時挑哪一個(純函式;rows = GitHub 的順序,新的在前):開著的 > 已合併的 > 其餘(都取最新)。
+ * 沒合併就關掉的 PR 不帶任何內容進 main,不得蓋住同分支已合併的那一筆(160:[#188 關閉未合併, #187 已合併])。
+ */
+export function pickBranchPullRequest(rows) {
+  if (!Array.isArray(rows) || !rows.length) return null
+  return rows.find(row => row?.state === 'OPEN') || rows.find(row => row?.state === 'MERGED') || rows[0]
 }
 
 /**
@@ -2795,7 +2818,10 @@ export function classifyPullRequestLookup({ view, list = null }) {
   if (!list.ok) return { state: 'unreadable', detail: ghFailureDetail('pr list --state all', list) }
   const rows = parseGhJson(list)
   if (!Array.isArray(rows)) return { state: 'unreadable', detail: ghFailureDetail('pr list --state all', { ok: true }) }
-  if (rows.length) return isPullRequest(rows[0]) ? { state: 'found', pullRequest: rows[0] } : { state: 'unreadable', detail: 'pr list --state all 的第一列不是一個 PR' }
+  if (rows.length) {
+    const picked = pickBranchPullRequest(rows)
+    return isPullRequest(picked) ? { state: 'found', pullRequest: picked } : { state: 'unreadable', detail: 'pr list --state all 挑出的那一列不是一個 PR' }
+  }
   return viewSaysNone ? { state: 'none' } : { state: 'unreadable', detail: `pr list --state all 是空的,但 ${ghFailureDetail('pr view', view)}` }
 }
 
@@ -2893,7 +2919,9 @@ function withRequiredChecks(repository, pullRequest) {
  */
 export { nextConsumerVersion }
 
-export function consumerStepAction({ delivery, branchExists, dispatched = false, pullRequestOpened = false } = {}) {
+export function consumerStepAction({ delivery, branchExists, branchUnreadable = false, dispatched = false, pullRequestOpened = false } = {}) {
+  // BL-288:讀不到分支 ≠ 分支還沒上來 —— 不開 PR、不派工
+  if (branchUnreadable) return 'fail-closed'
   if (branchExists) return pullRequestOpened ? 'wait' : 'create-pr'
   if (delivery === 'repository-dispatch-pr') return dispatched ? 'wait' : 'dispatch'
   return 'wait' // release-published-pr:分支由上游 release 事件推上來,這裡只能等
@@ -2914,14 +2942,16 @@ export function consumerStepAction({ delivery, branchExists, dispatched = false,
  * 它的 main 已經是這一版、或升級 PR 已經存在(開著、已被它自己合併、檢查紅或綠都一樣)→ 'settled'。
  * **這張表沒有「合併」這個輸出** —— 合不合由 consumer 自己決定。
  */
-export function consumerOwnedStepAction({ exactVersion = false, hasPullRequest = false, ...rest } = {}) {
+export function consumerOwnedStepAction({ exactVersion = false, hasPullRequest = false, pullRequestUnreadable = false, ...rest } = {}) {
   if (exactVersion || hasPullRequest) return 'settled'
+  // BL-288:升級 PR 讀不到 ≠ 沒有 PR —— 不開、不派
+  if (pullRequestUnreadable) return 'fail-closed'
   return consumerStepAction(rest)
 }
 
 /** `merge: consumer-owned` 的 consumer 這一版升級的現況(給回報用,只講不擋)。 */
 export function consumerOwnedUpgradeState(item = {}) {
-  if (item.readError) return 'unreadable'
+  if (item.readError || item.pullRequestReadState === 'unreadable') return 'unreadable'
   if (item.exactVersion) return 'up-to-date'
   if (item.pullRequest?.state === 'MERGED') return 'merged'
   if (item.pullRequest) return 'pull-request-open'
@@ -2991,14 +3021,45 @@ export function matchesConsumerPullRequest(target, row, version, releaseCommit) 
     && binding.includes(releaseCommit)
 }
 
-function matchingConsumerPullRequest(target, version, releaseCommit) {
-  const rows = ghJson([
-    'pr', 'list', '--repo', target.repository, '--state', 'all', '--limit', '100',
+export function buildConsumerPullRequestListArgs(target, version) {
+  // --head:只列升級分支的 PR(以前列整個 repo 最近 100 個,PR 多了相符的那筆會被擠出清單 = 讀成沒有)
+  return [
+    'pr', 'list', '--repo', target.repository, '--state', 'all', '--head', expectedConsumerBranch(target, version), '--limit', '100',
     '--json', 'number,title,body,state,headRefName,headRefOid,baseRefName,baseRefOid,mergeCommit,url',
-  ], { allowFailure: true })
-  if (!Array.isArray(rows)) return null
-  const found = rows.find(row => matchesConsumerPullRequest(target, row, version, releaseCommit)) || null
-  return found ? withRequiredChecks(target.repository, found) : null
+  ]
+}
+
+/**
+ * BL-288:consumer 升級 PR 讀回三態(BL-281 同一套寫法;純函式,`result` = gh(…, { allowFailure: true }) 的回傳)。
+ *   found      —— 讀到清單,有一筆相符(matches)
+ *   none       —— 讀到清單(陣列),確定沒有相符的
+ *   unreadable —— HTTP 失敗、回的不是陣列
+ * 以前讀不到回 null = 「沒有」→ runner 開 PR(GitHub 對同一個 head 重開回 422)或重派工。只有 none 准開 / 派。
+ */
+export function classifyConsumerPullRequestRead(result, matches) {
+  if (!result?.ok) return { state: 'unreadable', detail: ghFailureDetail('consumer pr list', result) }
+  const rows = parseGhJson(result)
+  if (!Array.isArray(rows)) return { state: 'unreadable', detail: ghFailureDetail('consumer pr list', { ok: true }) }
+  const found = rows.find(row => matches(row)) || null
+  return found ? { state: 'found', pullRequest: found } : { state: 'none' }
+}
+
+/** 讀 consumer 的升級 PR:分類見 classifyConsumerPullRequestRead;讀不到有限次重試(retryUnreadable)。`read` 只給測試注入。 */
+export function readConsumerPullRequest(target, version, releaseCommit, { read = gh, ...retry } = {}) {
+  return retryUnreadable(() => classifyConsumerPullRequestRead(
+    read(buildConsumerPullRequestListArgs(target, version), { allowFailure: true }),
+    row => matchesConsumerPullRequest(target, row, version, releaseCommit),
+  ), retry)
+}
+
+function matchingConsumerPullRequest(target, version, releaseCommit) {
+  const lookup = readConsumerPullRequest(target, version, releaseCommit)
+  return lookup.state === 'found' ? { ...lookup, pullRequest: withRequiredChecks(target.repository, lookup.pullRequest) } : lookup
+}
+
+export function consumerReadUnreadableMessage(target, what, lookup) {
+  return `讀不到 consumer ${target.repository} 的${what}(試了 ${lookup?.attempts ?? '?'} 次;${lookup?.detail || '沒有說明'})—— ` +
+    '讀不到 ≠ 沒有:不開 PR、不派工(BL-288;GitHub 對同一個 head 重開 PR 會回 422,重派會重跑一次接收 workflow)。GitHub API 恢復後重跑 npm run release:auto(安全,live state 保留)。'
 }
 
 function normalizeWorkflowPath(path) {
@@ -3140,11 +3201,21 @@ function releaseCommitForTag(repository, tag) {
   return sha
 }
 
-function consumerAutomationBranchExists(target, version) {
+/** BL-288:`gh api repos/<r>/branches/<b>` → found / none(只有 404 才是確定沒有)/ unreadable。以前讀不到 = false = 「分支還沒上來」→ 重派工。 */
+export function classifyBranchRead(result) {
+  if (result?.ok) {
+    const branch = parseGhJson(result)
+    return branch && typeof branch === 'object' && typeof branch.name === 'string'
+      ? { state: 'found' }
+      : { state: 'unreadable', detail: ghFailureDetail('branch', { ok: true }) }
+  }
+  if (/\bHTTP 404\b|Branch not found|Not Found/i.test(`${result?.stderr || ''}`)) return { state: 'none' }
+  return { state: 'unreadable', detail: ghFailureDetail('branch', result) }
+}
+
+export function readConsumerAutomationBranch(target, version, { read = gh, ...retry } = {}) {
   const branch = expectedConsumerBranch(target, version)
-  return Boolean(ghJson([
-    'api', `repos/${target.repository}/branches/${encodeURIComponent(branch)}`,
-  ], { allowFailure: true }))
+  return retryUnreadable(() => classifyBranchRead(read(['api', `repos/${target.repository}/branches/${encodeURIComponent(branch)}`], { allowFailure: true })), retry)
 }
 
 function readConsumerLock(target) {
@@ -3362,7 +3433,10 @@ export function buildFiveStepStatus(workflow, observation) {
   // 的 consumer(產品 canary)只開升級 PR、讀回狀態:它沒合併、它的檢查紅,都不讓這一步停在 pending。
   const consumer = readback === 'complete'
     ? observation.consumers.filter(consumerBlocksRelease)
-      .every(item => item.exactVersion && item.checkReadback?.trusted === true) ? 'complete' : 'pending'
+      .every(item => item.exactVersion && item.checkReadback?.trusted === true) ? 'complete'
+      // BL-288:升級 PR 讀不到 ≠ 還沒開 —— 照實報 unreadable(runner 在第 5 步 fail closed,不開不派)
+      : observation.consumers.filter(consumerBlocksRelease)
+        .some(item => !item.exactVersion && item.pullRequestReadState === 'unreadable') ? 'unreadable' : 'pending'
     : 'blocked'
   return [
     { id: 'pr-checks', authority: 'AUTO', status: prChecksResolved },
@@ -3431,11 +3505,15 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
       const upgrade = release && !consumerBlocksRelease(target) && !exactVersion
         ? consumerOwnedUpgradeTarget(target, { repository, version, releaseCommitSha })
         : { version, commit: releaseCommitSha }
-      const targetPullRequest = release ? matchingConsumerPullRequest(target, upgrade.version, upgrade.commit) : null
+      const targetLookup = release ? matchingConsumerPullRequest(target, upgrade.version, upgrade.commit) : null
+      const targetPullRequest = targetLookup?.state === 'found' ? targetLookup.pullRequest : null
       return {
         ...target,
         exactVersion,
         pullRequest: targetPullRequest,
+        // BL-288:讀不到 ≠ 沒有(found / none / unreadable;沒讀 = null)
+        pullRequestReadState: targetLookup?.state ?? null,
+        pullRequestReadDetail: targetLookup?.state === 'unreadable' ? consumerReadUnreadableMessage(target, '升級 PR', targetLookup) : null,
         checkReadback: release ? consumerCheckReadback(target, targetPullRequest, desired) : { trusted: false, reason: 'release is unavailable' },
         ...(consumerBlocksRelease(target) ? {} : { upgradeVersion: upgrade.version, upgradeCommit: upgrade.commit }),
       }
@@ -3755,14 +3833,22 @@ function advanceConsumerOwnedUpgrades(observation, { dispatchedConsumers, opened
       const commit = target.upgradeCommit ?? observation.releaseCommitSha
       const key = `${target.repository}@${version}`
       const hasPullRequest = Boolean(target.pullRequest)
+      const pullRequestUnreadable = target.pullRequestReadState === 'unreadable'
+      const branchRead = target.exactVersion || hasPullRequest || pullRequestUnreadable ? null : readConsumerAutomationBranch(target, version)
       const step = consumerOwnedStepAction({
         exactVersion: target.exactVersion,
         hasPullRequest,
+        pullRequestUnreadable,
         delivery: target.delivery,
-        branchExists: target.exactVersion || hasPullRequest ? false : consumerAutomationBranchExists(target, version),
+        branchExists: branchRead?.state === 'found',
+        branchUnreadable: branchRead?.state === 'unreadable',
         dispatched: dispatchedConsumers.has(key),
         pullRequestOpened: openedConsumerPullRequests.has(key),
       })
+      if (step === 'fail-closed') {
+        console.log(`   ⚠️ ${pullRequestUnreadable ? target.pullRequestReadDetail : consumerReadUnreadableMessage(target, '升級分支', branchRead)}(不擋發版)`)
+        return 'failed'
+      }
       if (step === 'create-pr') {
         gh(buildConsumerPullRequestCreateArgs(target, { version, commit }).args)
         openedConsumerPullRequests.add(key)
@@ -3972,7 +4058,9 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       if (mainRollup === 'pending') {
         if (noWait) return report
         console.log(`   等 protected main 的 CI 跑完(${String(observation.protectedMainSha).slice(0, 12)})`)
-        gh(['pr', 'checks', '--repo', observation.repository, '--watch', '--interval', '15'], { allowFailure: true })
+        // BL-288:以前這裡是沒帶 PR 編號的 `gh pr checks --watch` —— shim 把 --repo 當 PR 編號、立刻失敗被 allowFailure 吞掉,
+        // 等於沒等、馬上回圈頂重讀(空轉打 API)。main 的 check-runs 由回圈頂的 protectedMainCiRows 重讀,這裡只要等一下。
+        sleep(15_000)
         continue
       }
       // 版號沒 bump:這個版號早就發布過,而 protected main 上有它不包含的內容。
@@ -4096,7 +4184,12 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       const chainVersion = nextConsumerVersion(installed, releaseTags, observation.version)
       const chainIsCurrent = chainVersion === observation.version
       const chainCommit = chainIsCurrent ? observation.releaseCommitSha : releaseCommitForTag(observation.repository, `v${chainVersion}`)
-      const chainPullRequest = chainIsCurrent ? target.pullRequest : matchingConsumerPullRequest(target, chainVersion, chainCommit)
+      // BL-288:升級 PR 讀不到 ≠ 沒有 —— fail closed(不開 PR、不派工)
+      const chainLookup = chainIsCurrent
+        ? { state: target.pullRequestReadState ?? (target.pullRequest ? 'found' : 'none'), pullRequest: target.pullRequest, detail: target.pullRequestReadDetail }
+        : matchingConsumerPullRequest(target, chainVersion, chainCommit)
+      invariant(chainLookup.state !== 'unreadable', chainIsCurrent ? (chainLookup.detail || consumerReadUnreadableMessage(target, '升級 PR', chainLookup)) : consumerReadUnreadableMessage(target, '升級 PR', chainLookup))
+      const chainPullRequest = chainLookup.state === 'found' ? chainLookup.pullRequest : null
       const chainCheck = chainIsCurrent ? target.checkReadback : consumerCheckReadback(target, chainPullRequest, desired)
       const chainKey = `${target.repository}@${chainVersion}`
       if (!chainIsCurrent) {
@@ -4129,12 +4222,15 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         // credential 開 PR(見 buildConsumerPullRequestCreateArgs 的註解:consumer workflow 用
         // 自家 GITHUB_TOKEN 開的 PR,GitHub 不讓它的 workflow 跑,出處鏈結構上湊不齊)。
         // 判斷本身在 consumerStepAction(純函式,判定表驗得到);這裡只負責執行。
+        const branchRead = readConsumerAutomationBranch(target, chainVersion)
         const action = consumerStepAction({
           delivery: target.delivery,
-          branchExists: consumerAutomationBranchExists(target, chainVersion),
+          branchExists: branchRead.state === 'found',
+          branchUnreadable: branchRead.state === 'unreadable',
           dispatched: dispatchedConsumers.has(chainKey),
           pullRequestOpened: openedConsumerPullRequests.has(chainKey),
         })
+        invariant(action !== 'fail-closed', consumerReadUnreadableMessage(target, '升級分支', branchRead))
         if (action === 'create-pr') {
           gh(buildConsumerPullRequestCreateArgs(target, {
             version: chainVersion,

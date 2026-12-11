@@ -3018,3 +3018,94 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   ghShim(['pr', 'create', '--repo', 'o/r', '--base', 'main', '--head', 'b', '--title', 't', '--body', 'x', '--draft'], { transport: (method, path, opts) => { created.push(JSON.parse(opts.body)); return { ok: true, code: 201, text: JSON.stringify({ html_url: 'u' }) } } })
   assert.equal(created[0].draft, true)
 })
+
+test('BL-288 第 5 步讀不到 ≠ 沒有:consumer 升級 PR / 升級分支三態、main CI 等待、shim check-runs 翻頁、同分支 PR 挑已合併那筆', async () => {
+  const {
+    buildConsumerPullRequestListArgs, classifyBranchRead, classifyConsumerPullRequestRead, pickBranchPullRequest,
+    readConsumerAutomationBranch, readConsumerPullRequest, shimCheckRows,
+  } = await import('../../../scripts/release-orchestrator.mjs')
+  const ok = value => ({ ok: true, stdout: JSON.stringify(value), stderr: '' })
+  const fail = stderr => ({ ok: false, stdout: '', stderr })
+  const template = workflow.automation.consumers.find(target => target.repository === 'ajenchen/ds-product-template')
+  const canary = workflow.automation.consumers.find(target => !consumerBlocksRelease(target))
+  const version = '0.1.0-beta.162'
+  const commit = 'c'.repeat(40)
+  const listArgs = buildConsumerPullRequestListArgs(template, version)
+  const branch = listArgs[listArgs.indexOf('--head') + 1]
+  assert.ok(branch && branch.includes(version), '只列升級分支的 PR(--head),不再列整個 repo 最近 100 個')
+  const row = { number: 9, title: `chore: mirror design system v${version}`, body: `from ${commit}`, state: 'OPEN', headRefName: branch, headRefOid: 'd'.repeat(40), baseRefName: template.defaultBranch }
+  const matches = item => matchesConsumerPullRequest(template, item, version, commit)
+
+  // (1) 升級 PR 讀回三態 —— 修前讀不到回 null = 「沒有」→ 開 PR(同 head 重開 GitHub 回 422)
+  assert.equal(classifyConsumerPullRequestRead(ok([row]), matches).state, 'found')
+  assert.equal(classifyConsumerPullRequestRead(ok([]), matches).state, 'none', '讀到空清單 = 確定沒有')
+  assert.equal(classifyConsumerPullRequestRead(ok([{ ...row, state: 'CLOSED' }]), matches).state, 'none', '關掉的不算')
+  for (const [label, result] of [['HTTP 502', fail('HTTP 502')], ['回的不是陣列', ok({ message: 'rate limited' })], ['不是 JSON', { ok: true, stdout: '<html>', stderr: '' }]]) {
+    const read = classifyConsumerPullRequestRead(result, matches)
+    assert.equal(read.state, 'unreadable', label)
+    assert.ok(read.detail, `${label}:要說明讀不到什麼`)
+  }
+  const prDown = fakeGitHubRest([[/\/pulls\?state=all/, 502]])
+  const waits = []
+  const prRead = readConsumerPullRequest(template, version, commit, { read: prDown.read, wait: ms => waits.push(ms) })
+  assert.deepEqual([prRead.state, prRead.attempts, waits.length], ['unreadable', GH_READ_ATTEMPTS, GH_READ_ATTEMPTS - 1], '經 shim:讀不到有限次重試後回 unreadable')
+  assert.ok(prDown.calls.every(call => call.startsWith('GET ') && call.includes(`head=${template.repository.split('/')[0]}:${encodeURIComponent(branch)}`)), '只有 GET,且帶 head 篩選')
+  const prRest = { ...openPull({ number: 9, title: row.title, body: row.body, head: { ref: branch, sha: row.headRefOid }, base: { ref: template.defaultBranch, sha: 'b'.repeat(40) } }) }
+  assert.equal(readConsumerPullRequest(template, version, commit, { read: fakeGitHubRest([[/\/pulls\?state=all/, [prRest]]]).read }).pullRequest.number, 9)
+  assert.equal(readConsumerPullRequest(template, version, commit, { read: fakeGitHubRest([[/\/pulls\?state=all/, []]]).read }).state, 'none')
+
+  // (2) 升級分支三態 —— 修前讀不到 = false = 「還沒上來」→ 重派工
+  assert.equal(classifyBranchRead(ok({ name: branch })).state, 'found')
+  assert.equal(classifyBranchRead(fail('HTTP 404')).state, 'none', 'shim 的 404')
+  assert.equal(classifyBranchRead(fail('gh: Branch not found (HTTP 404)')).state, 'none', '真 gh 的 404')
+  assert.equal(classifyBranchRead(fail('HTTP 502')).state, 'unreadable')
+  assert.equal(classifyBranchRead(ok({ message: 'x' })).state, 'unreadable', '回的不是分支')
+  assert.deepEqual([readConsumerAutomationBranch(canary, version, { read: fakeGitHubRest([]).read }).state], ['none'], '經 shim:404 = 確定沒有,不重試')
+  const branchDown = readConsumerAutomationBranch(canary, version, { read: fakeGitHubRest([[/\/branches\//, 503]]).read, wait: () => {} })
+  assert.deepEqual([branchDown.state, branchDown.attempts], ['unreadable', GH_READ_ATTEMPTS])
+
+  // (3) 判定表:讀不到 → fail-closed(修前同樣輸入回 dispatch / create-pr)
+  assert.equal(consumerStepAction({ delivery: 'repository-dispatch-pr', branchExists: false, branchUnreadable: true }), 'fail-closed')
+  assert.equal(consumerStepAction({ delivery: 'release-published-pr', branchExists: false, branchUnreadable: true }), 'fail-closed')
+  assert.equal(consumerStepAction({ delivery: 'repository-dispatch-pr', branchExists: false }), 'dispatch', '對照組:確定沒有才派工')
+  assert.equal(consumerOwnedStepAction({ delivery: 'repository-dispatch-pr', pullRequestUnreadable: true, branchExists: false }), 'fail-closed')
+  assert.equal(consumerOwnedStepAction({ delivery: 'repository-dispatch-pr', pullRequestUnreadable: true, hasPullRequest: true }), 'settled', '讀到 PR 就照舊 settled')
+  assert.equal(consumerOwnedUpgradeState({ pullRequestReadState: 'unreadable' }), 'unreadable')
+  const fiveStep = over => buildFiveStepStatus(workflow, {
+    onProtectedMain: true, branch: 'main', headSha: 'a'.repeat(40), versionBump: null, releaseConsent: null,
+    release: { tagName: `v${version}`, isImmutable: true, isDraft: false, publishedAt: "2026-12-11T00:00:00Z" }, tagCommitSha: commit, protectedMainSha: commit, releaseCommitSha: commit,
+    publishRun: null, publishedConsumer: { status: 'completed', conclusion: 'success' }, publishedConsumerReadState: 'read',
+    npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: true })), ...over,
+  }).find(step => step.id === 'consumer').status
+  const blocked = workflow.automation.consumers.map(target => ({ ...target, exactVersion: false, pullRequest: null, pullRequestReadState: consumerBlocksRelease(target) ? 'unreadable' : 'none' }))
+  assert.equal(fiveStep({ consumers: blocked }), 'unreadable', '第 5 步讀不到升級 PR 照實報 unreadable,不報 pending')
+  assert.equal(fiveStep({ consumers: blocked.map(target => ({ ...target, pullRequestReadState: 'none' })) }), 'pending', '對照組:確定沒有 → pending')
+
+  // (4) 呼叫端真的用三態(兩份平行實作 = 沒修)
+  const src = readFileSync(resolve(ROOT, 'scripts/release-orchestrator.mjs'), 'utf8')
+  assert.doesNotMatch(src, /consumerAutomationBranchExists/, '舊的二態讀法不得留著')
+  assert.doesNotMatch(src, /\['pr', 'checks', '--repo'/, 'pr checks 一定要帶 PR 編號(shim 把 args[2] 當 PR 號)')
+  assert.match(src, /invariant\(action !== 'fail-closed'/, '完成條件內的 consumer:讀不到分支 → fail closed')
+  assert.match(src, /invariant\(chainLookup\.state !== 'unreadable'/, '完成條件內的 consumer:讀不到升級 PR → fail closed')
+  assert.match(src, /if \(step === 'fail-closed'\) \{/, 'consumer-owned:讀不到 → 記 failed,不開不派')
+
+  // (5) shim check-runs 翻頁:101 個 check、第 101 個紅 —— 修前只讀第一頁 = 100 個綠
+  const page = n => Array.from({ length: n }, (_, index) => ({ name: `job ${index}`, status: 'completed', conclusion: 'success', app: { name: 'GitHub Actions' } }))
+  const pages = [[/check-runs\?per_page=100&page=1$/, { total_count: 101, check_runs: page(100) }], [/check-runs\?per_page=100&page=2$/, { total_count: 101, check_runs: [{ name: 'job 100', status: 'completed', conclusion: 'failure', app: { name: 'GitHub Actions' } }] }]]
+  const rows = shimCheckRows('o/r', 'a'.repeat(40), fakeGitHubRest(pages).transport)
+  assert.equal(rows.length, 101)
+  assert.equal(rows.filter(item => item.bucket === 'fail').length, 1, '第二頁的紅看得到')
+  assert.equal(shimCheckRows('o/r', 'a'.repeat(40), fakeGitHubRest([pages[0], [/page=2$/, 502]]).transport), null, '任一頁讀不到 = 整份讀不到')
+  assert.equal(shimCheckRows('o/r', 'a'.repeat(40), fakeGitHubRest([[/page=1$/, { total_count: 3, check_runs: page(3) }]]).transport).length, 3, '不滿一頁不多讀')
+
+  // (6) 同分支 PR:[#188 關閉未合併(新), #187 已合併(舊)] → 挑 #187(0.1.0-beta.161 rel 規格核對 N2)
+  const closed188 = { number: 188, state: 'CLOSED', headRefOid: 'a'.repeat(40) }
+  const merged187 = { number: 187, state: 'MERGED', headRefOid: 'a'.repeat(40) }
+  assert.equal(pickBranchPullRequest([closed188, merged187]).number, 187)
+  assert.equal(pickBranchPullRequest([closed188, merged187, { number: 190, state: 'OPEN' }]).number, 190, '開著的優先')
+  assert.equal(pickBranchPullRequest([closed188]).number, 188, '只有關掉的就是它')
+  assert.equal(classifyPullRequestLookup({ view: fail('no pull requests found for branch "pkg/b160"'), list: ok([closed188, merged187]) }).pullRequest.number, 187)
+  assert.ok(buildPullRequestLookupArgs('o/r', 'pkg/b160').allStates.includes('100'), '全取,不再 --limit 1')
+  const viaShim = lookupBranchPullRequest(BL281_REPO, 'pkg/b160', { read: fakeGitHubRest([[/\/pulls\?state=open/, []], [/\/pulls\?state=all/, [restPull({ number: 188, merged_at: null, merge_commit_sha: null }), restPull()]]]).read })
+  assert.deepEqual([viaShim.state, viaShim.pullRequest.number, viaShim.pullRequest.state], ['found', 187, 'MERGED'], '經 shim:160 實況挑到已合併的 #187')
+})
