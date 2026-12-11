@@ -133,6 +133,13 @@
         "valueGate": { "enum": ["①", "②", "③", "recordOnly"] },
         "suggestion": { "type": "string", "minLength": 4 },
         "askUser": { "const": true },
+        "goalLink": {
+          "description": "對到目標缺口表 goal-coverage.json 哪一塊的哪個組成;對不到寫 none + 理由(BL-421 (2);README 第 4 條,編號大於 BL-438 的 engineering / consumer-report 必填)",
+          "oneOf": [
+            { "type": "object", "additionalProperties": false, "required": ["block", "component"], "properties": { "block": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "component": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } } },
+            { "type": "object", "additionalProperties": false, "required": ["none"], "properties": { "none": { "type": "string", "minLength": 4 } } }
+          ]
+        },
         "parts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/part" } },
         "verifyCmd": { "type": "string", "minLength": 4 },
         "fixedSignal": { "type": "string", "minLength": 1 },

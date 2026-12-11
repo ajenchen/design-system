@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/merge-point.mjs`(形狀與用法見檔頭)。」 sha:196a42579551
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿;交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/merge-point.mjs`(形狀與用法見檔頭)。」 sha:b87c40aee625
  * @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的共用檔草稿那一段沒變,判定不用改
+ * @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的共用檔草稿那一段沒變,判定不改。
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),
@@ -677,7 +678,9 @@ async function selftest() {
   const cov = JSON.parse(inputs.coverageText)
   const gap = cov.gaps.find((g) => g.backlog.length === 1)
   const covText = inputs.coverageText.replace(new RegExp(`("id": "${gap.id}"[^\\n]*"backlog": \\[)"${gap.backlog[0]}"`), '$1"BL-NEW-1"')
-  const newItem = { id: 'BL-NEW-1', oldIds: [], title: 'selftest 新項:趨勢讀數', kind: 'engineering', rootCause: 'selftest-merge-point-new-item', status: 'open', valueGate: 'recordOnly', suggestion: 'selftest 建議一句', evidence: ['selftest 證據一句'] }
+  // 新登記的 engineering 項要寫 goalLink(BL-421 (2)):對到這個缺口掛的組成;那個組成沒手段時不得只記,所以價值閘寫 ③
+  const gapOwner = cov.blocks.flatMap((block) => (block.components || []).map((component) => ({ block: block.id, component: component.id, gaps: component.gaps || [] }))).find((entry) => entry.gaps.includes(gap.id))
+  const newItem = { id: 'BL-NEW-1', oldIds: [], title: 'selftest 新項:趨勢讀數', kind: 'engineering', rootCause: 'selftest-merge-point-new-item', status: 'open', valueGate: '③', goalLink: gapOwner ? { block: gapOwner.block, component: gapOwner.component } : { none: 'selftest:這個缺口沒有掛在任何組成上' }, suggestion: 'selftest 建議一句', evidence: ['selftest 證據一句'] }
   expect(covText.includes('"BL-NEW-1"'), '對照組前提:合成的目標缺口表真的有佔號')
   const withoutDraft = applyDrafts({ ...base, coverageText: covText, drafts: [{ pkg: 'coord', raw: {} }] })
   expect(withoutDraft.carriedOver?.some((p) => p.includes('指向佔號 BL-NEW-1')), '沒有草稿定義佔號 → 佔號留著(檢查照報「還沒取號」)')

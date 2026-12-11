@@ -421,6 +421,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v14 (the merge-point sentence no longer says every PR push runs the full CI suite: draft PRs select browser jobs by change through scripts/ci-steps-for-changes.mjs, and release:auto requires one full-suite green run on the exact PR head before merge): read-only GitHub API check-runs, jobs and compare reads (no logs) for the last 24 pushes of the 0.1.0-beta.161 and 0.1.0-beta.162 PRs, replayed through the same selection, with per-push changed-file types, selected versus skipped browser jobs and saved machine minutes. Reference only (BL-340); the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-11-work-process-evidence-v15.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Same-version comparison behind packages/design-system/ds-canonical/rules/work-process.md v15 (the per-version goal coverage review additionally compares, block by block, the components column of governance/backlog/goal-coverage.json with the planning sentences and lists dropped or means-less components, largest first): the first 0.1.0-beta.162 review compared the table with itself (gaps 17 to 16) and missed the total number of checks, while a read-only recheck against the planning sentences found 11 dropped components, 8 unlisted mechanisms and 1 wrong line; replaying the new verbatim-coverage judgement on the old table lists 4 uncovered goal segments. Reference only (BL-421); the rule lives in work-process.md."
     }
   ]
 }

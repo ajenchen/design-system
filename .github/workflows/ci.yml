@@ -4285,6 +4285,8 @@ jobs:
           # release:status「防線健康」的判定表(排程升級 / 該出手 vs 成功 / 假紅歸族 / 零捕獲 / 到期的 T5 技能;BL-313 起每一種發現
           # 沒有未結待辦點名它的鍵 → 合併前停、合回點趨勢、凍結名單變長)
           node --test scripts/test-defense-health.mjs
+          # 檢查重疊(BL-420):判定表(歷史一律經 readDefenseHealth 讀假 GitHub 回應,含排程)+ 對照組(含拿掉 b = 0)各自必紅。不連網,約 1 秒。
+          node --test scripts/test-defense-overlap.mjs
           # 合回點實測的寫入者(BL-313;work-process.md「合回點」):讀本機對話紀錄的 usage(同一則回覆去重)、派工預算行、預算對實際、
           # ledger 形狀。CI 沒有對話紀錄,這裡只跑夾具判定表 + 真 ledger 檔的形狀。約 1 秒。
           node --test scripts/test-agent-token-readback.mjs
