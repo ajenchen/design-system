@@ -36,6 +36,8 @@
 //   D「內距搬回 tablist」(2026-11-29;見 W2-溢出 段)→ scroll / menu 兩則的 W2-溢出 都必須變紅。
 //   任一組沒有如期變紅 = 那一段的綠燈不算證據,exit 1。
 // (W4)尾端插槽 endContent 與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸到它底下、overflowing 與幾何一致、[插槽][⌄](tabs.spec.md「尾端插槽」)。
+// (能力等價)2026-12-11 BL-427:header-canonical.spec.md「可裝任意內容的容器:標頭與底部能力等價」能力表 ↔ Sheet / Dialog / AppShellAside 的型別逐格對
+//   (不需要 Storybook,最先跑;`--parity-only` 只跑這段),右側面板的分頁列另在 STORIES 量 W1 / W2(分頁列必須在面板自己的標頭裡)。
 //
 // 病根(2026-07-30 F1):beta.86 inlineAction overlay 包 `<div class="relative">` 把 v3
 // direct-child selector `[&>[role=tablist]]` 斷鏈 → px-loose 靜默消失(computed 0px),
@@ -56,6 +58,149 @@ const ROOT = join(__dirname, '..')
 const { PNG } = createRequire(join(ROOT, 'package.json'))('pngjs')
 // `--build=<dir>`(預設 storybook-static):量另一份建置。給對照組用 —— 在建置的複本上注入違規,不必動工作樹的 storybook-static。
 const STATIC = resolve(ROOT, process.argv.find((a) => a.startsWith('--build='))?.slice('--build='.length) ?? 'storybook-static')
+
+// ── 能力等價(2026-12-11,BL-427;header-canonical.spec.md「可裝任意內容的容器:標頭與底部能力等價」)─────────────
+// 不需要 Storybook,在建置檢查之前跑。讀規格的能力表(<!-- container-capability-parity:start/end --> 之間),逐格對元件型別:
+//   `元件.prop` → 那個元件(TypeScript 型別檢查器解出來的 props 型別,Omit / extends 都算)上必須真的有這個 prop;
+//   `元件`      → 那個元件必須有匯出;
+//   `—`         → 那一列最後一欄(不等價的理由)不得空白;
+// 另外右側面板的 `tabsSlot` 必須真的轉給標頭的 ChromeHeader(AppShellAside 本體裡的 <ChromeHeader … tabsSlot={tabsSlot}>;
+// render-level 由下方 STORIES 的「右側面板」那則量 W1 / W2)。
+// 對照組(--selftest):判定表(少 prop / 沒寫理由 / 沒匯出 必紅)+ 真的型別檢查器吃改過的原始碼(拿掉 AppShellAside 的 tabsSlot → 紅、
+// 拿掉轉傳 → 紅、原樣 → 綠)。`--parity-only`:只跑這一段(本機不建 Storybook 時用)。
+const PARITY_SPEC = join(ROOT, 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md')
+const PARITY_FILES = {
+  Sheet: 'packages/design-system/src/components/Sheet/sheet.tsx',
+  Dialog: 'packages/design-system/src/components/Dialog/dialog.tsx',
+  AppShellAside: 'packages/design-system/src/components/AppShell/app-shell.tsx',
+}
+const PARITY_COLUMNS = ['Sheet', 'Dialog', 'AppShellAside']
+
+/** 規格能力表 → [{ capability, cells: { Sheet, Dialog, AppShellAside }, reason }] */
+function parseParityTable(md) {
+  const m = md.match(/<!-- container-capability-parity:start -->([\s\S]*?)<!-- container-capability-parity:end -->/)
+  if (!m) return null
+  const lines = m[1].split('\n').map((l) => l.trim()).filter((l) => l.startsWith('|'))
+  const cells = (l) => l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
+  const head = cells(lines[0] ?? '')
+  if (head.slice(1, 4).join(',') !== PARITY_COLUMNS.join(',')) return { headError: head.join(' | ') }
+  return lines.slice(2).map((l) => {
+    const c = cells(l)
+    return { capability: c[0], cells: { Sheet: c[1], Dialog: c[2], AppShellAside: c[3] }, reason: c[4] ?? '' }
+  })
+}
+
+/** 一格 → { component, prop } | { none: true } | { error } */
+function parseParityCell(cell) {
+  if (/^[—-]$/.test(cell)) return { none: true }
+  const m = cell.match(/^`([A-Z][A-Za-z]*)(?:\.([a-zA-Z]+))?`$/)
+  return m ? { component: m[1], prop: m[2] ?? null } : { error: `看不懂的格「${cell}」(要寫 \`元件\`、\`元件.prop\` 或 —)` }
+}
+
+/** 純判定:has(component, prop|null) → boolean;forwarded = 右側面板 tabsSlot 有沒有轉給 ChromeHeader */
+function judgeParity(rows, has, forwarded) {
+  const bad = []
+  if (!rows) return ['INSTRUMENT:規格裡找不到能力表(<!-- container-capability-parity:start/end -->)']
+  if (rows.headError) return [`INSTRUMENT:能力表欄名不是 能力 | Sheet | Dialog | AppShellAside | …(讀到「${rows.headError}」)`]
+  if (rows.length < 5) return [`INSTRUMENT:能力表只讀到 ${rows.length} 列(下限 5),表或解析壞了`]
+  for (const row of rows) {
+    let anyNone = false
+    for (const col of PARITY_COLUMNS) {
+      const c = parseParityCell(row.cells[col] ?? '')
+      if (c.error) { bad.push(`「${row.capability}」${col}:${c.error}`); continue }
+      if (c.none) { anyNone = true; continue }
+      if (!has(c.component, c.prop)) bad.push(`「${row.capability}」${col}:表寫 ${c.component}${c.prop ? '.' + c.prop : ''},元件${c.prop ? '型別上沒有這個 prop' : '沒有匯出'}`)
+    }
+    if (anyNone && !row.reason.trim()) bad.push(`「${row.capability}」有不等價的格(—),最後一欄沒寫理由`)
+  }
+  if (!forwarded) bad.push('AppShellAside 有 tabsSlot,但沒有轉給標頭的 ChromeHeader(<ChromeHeader … tabsSlot={tabsSlot}>)')
+  return bad
+}
+
+/** 右側面板本體裡,標頭的 ChromeHeader 有沒有收到 tabsSlot */
+function asideForwardsTabsSlot(src) {
+  const start = src.indexOf('const AppShellAside = React.forwardRef')
+  const end = src.indexOf('AppShellAside.displayName', start)
+  if (start < 0 || end < 0) return false
+  return /<ChromeHeader\b[^>]*\btabsSlot=\{tabsSlot\}/.test(src.slice(start, end))
+}
+
+/** 用 TypeScript 型別檢查器解三個容器的匯出與 props;overrides = { 檔案路徑: 改過的原始碼 }(對照組用) */
+async function loadParityTypes(overrides = {}) {
+  const ts = createRequire(join(ROOT, 'package.json'))('typescript')
+  const cfgPath = join(ROOT, 'packages/design-system/tsconfig.json')
+  const parsed = ts.getParsedCommandLineOfConfigFile(cfgPath, {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} })
+  if (!parsed) throw new Error('讀不到 packages/design-system/tsconfig.json')
+  const abs = Object.fromEntries(Object.entries(overrides).map(([k, v]) => [join(ROOT, k), v]))
+  const host = ts.createCompilerHost(parsed.options)
+  const readFile = host.readFile.bind(host)
+  host.readFile = (f) => (abs[f] ?? readFile(f))
+  const getSourceFile = host.getSourceFile.bind(host)
+  host.getSourceFile = (f, lang, onErr, create) => (abs[f] != null ? ts.createSourceFile(f, abs[f], lang, true) : getSourceFile(f, lang, onErr, create))
+  const roots = Object.values(PARITY_FILES).map((f) => join(ROOT, f))
+  const program = ts.createProgram({ rootNames: roots, options: { ...parsed.options, noEmit: true }, host })
+  const checker = program.getTypeChecker()
+  const exportsBy = {}
+  for (const f of roots) {
+    const sf = program.getSourceFile(f)
+    const mod = sf && checker.getSymbolAtLocation(sf)
+    if (!mod) throw new Error(`型別檢查器讀不到 ${f}`)
+    for (const sym of checker.getExportsOfModule(mod)) exportsBy[sym.getName()] = { sym, sf }
+  }
+  const has = (component, prop) => {
+    const e = exportsBy[component]
+    if (!e) return false
+    if (!prop) return true
+    const sym = e.sym.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(e.sym) : e.sym
+    const type = checker.getTypeOfSymbolAtLocation(sym, e.sf)
+    for (const sig of type.getCallSignatures()) {
+      const p = sig.getParameters()[0]
+      if (p && checker.getTypeOfSymbolAtLocation(p, e.sf).getProperty(prop)) return true
+    }
+    return false
+  }
+  return { has, asideSrc: overrides[PARITY_FILES.AppShellAside] ?? (await import('node:fs')).readFileSync(join(ROOT, PARITY_FILES.AppShellAside), 'utf8') }
+}
+
+async function runParity({ selftest }) {
+  const { readFileSync } = await import('node:fs')
+  const rows = parseParityTable(readFileSync(PARITY_SPEC, 'utf8'))
+  const real = await loadParityTypes()
+  const bad = judgeParity(rows, real.has, asideForwardsTabsSlot(real.asideSrc))
+  if (!selftest) {
+    if (bad.length) { console.log(`✗ 能力等價(header-canonical.spec.md 能力表 ↔ 元件型別):\n  ${bad.join('\n  ')}`); return false }
+    console.log(`✓ 能力等價:能力表 ${rows.length} 列 × 3 個容器逐格對過型別;右側面板 tabsSlot 有轉給標頭`)
+    return true
+  }
+  // 對照組:每一組都必須如期變紅(原樣必須綠,否則下面的紅不算證據)
+  const missing = []
+  if (bad.length) missing.push(`原樣就紅了(對照組無效):${bad.join(';')}`)
+  const fake = (drop) => (c, p) => !(c === drop.c && p === drop.p) && real.has(c, p)
+  const T = [
+    ['表寫 AppShellAside.tabsSlot、型別沒有', judgeParity(rows, fake({ c: 'AppShellAside', p: 'tabsSlot' }), true)],
+    ['表寫 SheetHeader.actions、型別沒有', judgeParity(rows, fake({ c: 'SheetHeader', p: 'actions' }), true)],
+    ['表寫 DialogFooter、沒有匯出', judgeParity(rows, fake({ c: 'DialogFooter', p: null }), true)],
+    ['有 — 卻沒寫理由', judgeParity(rows.map((r) => (r.cells.AppShellAside === '—' ? { ...r, reason: '' } : r)), real.has, true)],
+    ['能力表不見了', judgeParity(null, real.has, true)],
+  ]
+  for (const [name, r] of T) { if (r.length === 0) missing.push(`判定表「${name}」該紅沒紅`); else console.log(`✓ selftest 能力等價「${name}」→ 紅(${r[0]})`) }
+  // 真的型別檢查器吃改過的原始碼
+  const src = real.asideSrc
+  const noProp = src.replace(/\n\s*tabsSlot\?: React\.ReactNode\n/, '\n')
+  const noForward = src.replace('<ChromeHeader tabsSlot={tabsSlot}>', '<ChromeHeader>')
+  if (noProp === src || noForward === src) missing.push('INSTRUMENT:對照組改不到 app-shell.tsx(原始碼形狀變了,對照組要跟著改)')
+  else {
+    const t1 = await loadParityTypes({ [PARITY_FILES.AppShellAside]: noProp })
+    const r1 = judgeParity(rows, t1.has, asideForwardsTabsSlot(noProp))
+    if (!r1.some((b) => b.includes('AppShellAside.tabsSlot'))) missing.push('拿掉 AppShellAside 的 tabsSlot prop 該紅沒紅'); else console.log('✓ selftest 能力等價「型別檢查器:拿掉 AppShellAside 的 tabsSlot」→ 紅')
+    const r2 = judgeParity(rows, real.has, asideForwardsTabsSlot(noForward))
+    if (!r2.some((b) => b.includes('沒有轉給標頭'))) missing.push('拿掉 tabsSlot 轉傳該紅沒紅'); else console.log('✓ selftest 能力等價「拿掉 tabsSlot 轉給 ChromeHeader」→ 紅')
+  }
+  if (missing.length) { console.log(`✗ selftest 能力等價:\n  ${missing.join('\n  ')}`); return false }
+  return true
+}
+const PARITY_OK = await runParity({ selftest: process.argv.includes('--selftest') })
+if (process.argv.includes('--parity-only')) process.exit(PARITY_OK ? 0 : 1)
 
 // 沒有建置 → MISSING-BUILD(缺前置,不是產品裁決;lib/launch-browser.mjs 的共用標記與退出碼)
 requireStorybookBuild(join(STATIC, 'iframe.html'))
@@ -154,12 +299,15 @@ async function loadStory(id, label, { beforeSettle = null, query = '' } = {}) {
   }
 }
 
-// 3 個 tabsSlot × overflow story(story ID = export name;改 export 名 = 此處同步改,
+// tabsSlot story(三則 header-anatomy × overflow 模式 + 右側面板一則;story ID = export name;改 export 名 = 此處同步改,
 // story 載入失敗 → 儀器失效(exit 1),禁 silent skip 假綠)
 const STORIES = [
   { id: 'design-system-patterns-header-anatomy--with-tabs', mode: 'none', label: 'tabsSlot×none' },
   { id: 'design-system-patterns-header-anatomy--with-tabs-overflow-scroll', mode: 'scroll', label: 'tabsSlot×scroll' },
   { id: 'design-system-patterns-header-anatomy--with-tabs-overflow-menu', mode: 'menu', label: 'tabsSlot×menu' },
+  // 右側面板標頭分頁(2026-12-11,BL-427):AppShellAside 的 tabsSlot 轉給標頭的 ChromeHeader。header = 量哪一個標頭(頁面上還有頁首、側欄標頭),
+  // 分頁列必須在**這個**標頭裡 —— 沒轉傳時分頁列不在面板標頭裡 → 量不到,記成 LOAD 紅(不是略過)
+  { id: 'design-system-components-appshell-展示--aside-header-tabs', mode: 'none', label: 'AppShellAside tabsSlot×none', header: 'aside[data-app-shell-panel="right"] header' },
 ]
 
 const fmt = (v) => (v == null ? 'null' : typeof v === 'number' ? v.toFixed(2) : String(v))
@@ -168,10 +316,10 @@ const SELFTEST = process.argv.includes('--selftest')
 
 /** W2 + W1-寬(輔助)+ 結構檢查。story 已由呼叫端載入。 */
 async function measureLayout(story) {
-  const d = await page.evaluate(() => {
-    const header = document.querySelector('header')
-    const tl = document.querySelector('[data-slot="tabs-list"]')
-    if (!header || !tl) return { error: 'header 或 [data-slot=tabs-list] 不存在' }
+  const d = await page.evaluate((headerSel) => {
+    const header = document.querySelector(headerSel ?? 'header')
+    const tl = headerSel ? header?.querySelector('[data-slot="tabs-list"]') : document.querySelector('[data-slot="tabs-list"]')
+    if (!header || !tl) return { error: `${headerSel ?? 'header'} 或${headerSel ? '它裡面的' : ''} [data-slot=tabs-list] 不存在` }
     const cs = getComputedStyle(tl)
     const hr = header.getBoundingClientRect()
     const tr = tl.getBoundingClientRect()
@@ -204,7 +352,7 @@ async function measureLayout(story) {
       rowWidth: rowr ? rowr.width : null,
       baselineLeft: br ? br.left : null, baselineWidth: br ? br.width : null,
     }
-  })
+  }, story.header ?? null)
   if (d.error) {
     record('LOAD', `${story.label} story 量測(${story.id})`, false, d.error)
     return
@@ -415,11 +563,11 @@ async function measureBaselinePixels(story, tag = '') {
     }
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
   }
-  const g = await page.evaluate((scope) => {
-    const root = scope ? document.querySelector(scope) : document
+  const g = await page.evaluate(({ scope, headerSel }) => {
+    const root = scope ? document.querySelector(scope) : headerSel ? document.querySelector(headerSel) : document
     const tl = root?.querySelector('[data-slot="tabs-list"]')
-    const header = scope ? root?.querySelector('[data-tabs-baseline]')?.parentElement : document.querySelector('header')
-    if (!header || !tl) return { error: `${scope ? `${scope} 的灰線那一列` : 'header'} 或 [data-slot=tabs-list] 不存在` }
+    const header = scope ? root?.querySelector('[data-tabs-baseline]')?.parentElement : headerSel ? root : document.querySelector('header')
+    if (!header || !tl) return { error: `${scope ? `${scope} 的灰線那一列` : headerSel ?? 'header'} 或 [data-slot=tabs-list] 不存在` }
     const hr = header.getBoundingClientRect()
     const tr = tl.getBoundingClientRect()
     const sel = tl.querySelector('[role="tab"][aria-selected="true"]')
@@ -439,7 +587,7 @@ async function measureBaselinePixels(story, tag = '') {
         atEnd: parent.scrollLeft + parent.clientWidth >= parent.scrollWidth - 1,
       } : null,
     }
-  }, scope)
+  }, { scope, headerSel: story.header ?? null })
   if (g.error) { instrumentFailures.push(`✗ ${label} | W1 像素量測前提:${g.error}`); return }
   // 前提:DPR 1、分隔線與 header 左右緣都落在整數像素上 —— 否則「那一列」不是一列,逐點判讀沒有意義
   const offGrid = [g.bottom, g.left, g.right].some((v) => Math.abs(v - Math.round(v)) > 0.01)
@@ -457,15 +605,15 @@ async function measureBaselinePixels(story, tag = '') {
 
   // 灰線本身對背景的差:在 header 底下同一塊背景放一個 bg-divider 探針實拍(掛在 header 裡,吃同一套主題 token),拍完拿掉
   const probeTop = y + BG_ROW_OFFSET + 1
-  const probe = await page.evaluate(({ left, top, scope }) => {
+  const probe = await page.evaluate(({ left, top, scope, headerSel }) => {
     const p = document.createElement('div')
     p.setAttribute('data-w1-divider-probe', '')
     p.className = 'bg-divider'
     Object.assign(p.style, { position: 'fixed', left: `${left}px`, top: `${top}px`, width: '8px', height: '1px', pointerEvents: 'none', zIndex: '2147483647' })
-    ;(scope ? document.querySelector(scope) : document.querySelector('header')).appendChild(p)
+    ;(scope ? document.querySelector(scope) : document.querySelector(headerSel ?? 'header')).appendChild(p)
     const r = p.getBoundingClientRect()
     return { left: r.left, top: r.top, width: r.width, height: r.height }
-  }, { left: x0 + 2, top: probeTop, scope })
+  }, { left: x0 + 2, top: probeTop, scope, headerSel: story.header ?? null })
   let contrast = null
   if (probe.left === x0 + 2 && probe.top === probeTop && probe.width === 8 && probe.height === 1) {
     const ref = await grab({ x: x0 + 2, y: probeTop - 1, width: 8, height: 2 }) // 列 0 = 背景、列 1 = 探針
@@ -838,6 +986,7 @@ if (SELFTEST) {
   const w3 = failures.filter((f) => f.includes('W3-'))
   if (w3.length < 2) missing.push(`W3-a / W3-b | 清空 overlay(只紅了 ${w3.length} 條)`)
   missing.push(...w4ControlMisses)
+  if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
   if (missing.length === 0) {
     console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅 —— 儀器有效`)
     process.exit(0)
@@ -845,6 +994,7 @@ if (SELFTEST) {
   console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)
   process.exit(1)
 }
+if (!PARITY_OK) failures.push('✗ 能力等價 | header-canonical.spec.md 能力表 ↔ 元件型別(見最上方)')
 if (failures.length > 0) {
   console.error(`\n✗ ${failures.length} invariant(s) failed. Block commit.`)
   process.exit(1)

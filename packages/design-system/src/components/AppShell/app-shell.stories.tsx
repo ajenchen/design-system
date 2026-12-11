@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { userEvent, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, type LucideIcon } from 'lucide-react'
+import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, Link2, ExternalLink, type LucideIcon } from 'lucide-react'
 import { AppShell, AppShellAside, SkipToMain, useAppShell } from './app-shell'
 import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
@@ -19,6 +19,8 @@ import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-pane
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { DataTableFilterPanel, createEmptyFilterTree, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
@@ -293,6 +295,116 @@ export const AsideFooterComposer: Story = {
             >
               <IssueDetail issue={selected} />
             </AppShellAside>
+          }
+          asideOpen={asideOpen}
+          onAsideOpenChange={setAsideOpen}
+        >
+          <IssuesView selectedId={selected?.id} onSelectIssue={setSelected} />
+        </AppShell>
+        <Toaster />
+      </SidebarProvider>
+    )
+  },
+}
+
+// 右側面板標頭分頁(2026-12-11,BL-427;app-shell.spec.md「Aside 標頭」):
+// - AppShellAside 的 tabsSlot 轉給標頭的 ChromeHeader(header-canonical.spec.md「tabsSlot 連動」W1–W4,同 SheetHeader / DialogHeader)
+// - <Tabs className="contents"> 包住整個 AppShellAside:TabsList(標頭)與 TabsContent(children)同一個 Tabs;contents 讓 aside 仍是版面列的直接子節點
+// - actions = 標頭右側操作(複製連結 / 在新分頁開啟),× 前的分隔線由 AppShellAside 放(action-bar.spec.md「五、分隔線規則」第 3 條)
+// - 分頁內容照「Aside body padding」由內容自帶內距;TabsContent mt-0(上緣留白由 data-layout-body 給,同沒有分頁的右側面板)
+// - 分頁內容撐滿面板寬、四邊貼著捲動容器 → 焦點框往內(focus-canonical.md「框怎麼畫」:撐滿容器寬度的區塊)
+type IssueActivity = { who: string; what: string; when: string }
+const ISSUE_ACTIVITY: Record<string, IssueActivity[]> = {
+  'ENG-1042': [
+    { who: 'Alan Chen', what: '把狀態從 Backlog 改成 In Progress', when: '今天 10:24' },
+    { who: 'Jamie Lin', what: '把優先度從 P1 改成 P0', when: '昨天 18:02' },
+    { who: 'Sophia Wang', what: '建立了這個議題', when: '5 月 18 日' },
+  ],
+}
+const DEFAULT_ACTIVITY: IssueActivity[] = [{ who: 'Sophia Wang', what: '建立了這個議題', when: '5 月 18 日' }]
+type IssueAttachment = { name: string; size: string }
+const ISSUE_ATTACHMENTS: Record<string, IssueAttachment[]> = {
+  'ENG-1042': [
+    { name: 'redirect-loop.har', size: '1.2 MB' },
+    { name: '登入流程-錄影.mp4', size: '8.4 MB' },
+    { name: 'auth-callback.log', size: '36 KB' },
+  ],
+}
+
+function IssueActivityList({ issue }: { issue: Issue }) {
+  const items = ISSUE_ACTIVITY[issue.id] ?? DEFAULT_ACTIVITY
+  return (
+    <ol data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-tight)] px-[var(--layout-space-loose)]">
+      {items.map((a) => (
+        <li key={`${a.when}-${a.what}`}>
+          <ItemContent label={`${a.who} ${a.what}`} description={a.when} descriptionTone="muted" labelTruncate={false} />
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function IssueAttachmentList({ issue }: { issue: Issue }) {
+  const files = ISSUE_ATTACHMENTS[issue.id] ?? []
+  if (files.length === 0) {
+    return <div data-layout-body="fill" className="px-[var(--layout-space-loose)] text-fg-muted">這個議題還沒有附件</div>
+  }
+  return (
+    // @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1)
+    <div data-layout-body="fill" className="flex flex-col gap-1 px-[var(--layout-space-loose)]">
+      {files.map((f) => (
+        <FileItem key={f.name} mode="compact" name={f.name} description={f.size} onClick={() => toast({ title: `開啟「${f.name}」` })} />
+      ))}
+    </div>
+  )
+}
+
+const ASIDE_TABS = [
+  { value: 'detail', label: '詳情' },
+  { value: 'activity', label: '活動' },
+  { value: 'attachments', label: '附件' },
+] as const
+
+export const AsideHeaderTabs: Story = {
+  name: '右側面板標頭分頁:議題詳情 / 活動 / 附件',
+  parameters: {
+    docs: { description: { story: '右側面板的標頭和 Sheet、對話框一樣可以放一列分頁:議題詳情分成「詳情 / 活動 / 附件」,標題列右側放「複製連結」「在新分頁開啟」,× 前面的分隔線由面板自己放。分頁內容在面板的捲動區裡切換。' } },
+  },
+  render: function AsideHeaderTabsStory() {
+    const [activeId, setActiveId] = React.useState<string>('inbox')
+    const [asideOpen, setAsideOpen] = React.useState(true)
+    const [selected, setSelected] = React.useState<Issue>(ISSUES[0])
+    const [tab, setTab] = React.useState<string>('detail')
+    return (
+      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+        <AppShell
+          layout="primary-sidebar"
+          mainMinWidth={MAIN_MIN_WIDTH}
+          sidebar={<AcmeSidebar />}
+          header={<PageHeader title={navLabel(activeId)} />}
+          aside={
+            <Tabs value={tab} onValueChange={setTab} className="contents">
+              <AppShellAside
+                title={`${selected.id} ${selected.title}`}
+                contentType="issue-detail"
+                widthRange={ISSUE_DETAIL_WIDTH}
+                tabsSlot={
+                  <TabsList size="sm">
+                    {ASIDE_TABS.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
+                  </TabsList>
+                }
+                actions={
+                  <>
+                    <Button variant="text" size="sm" iconOnly startIcon={Link2} aria-label="複製議題連結" onClick={() => toast({ title: `已複製 ${selected.id} 的連結` })} />
+                    <Button variant="text" size="sm" iconOnly startIcon={ExternalLink} aria-label="在新分頁開啟" onClick={() => toast({ title: `在新分頁開啟 ${selected.id}` })} />
+                  </>
+                }
+              >
+                <TabsContent value="detail" className="mt-0 focus-visible:focus-ring-inset"><IssueDetail issue={selected} /></TabsContent>
+                <TabsContent value="activity" className="mt-0 focus-visible:focus-ring-inset"><IssueActivityList issue={selected} /></TabsContent>
+                <TabsContent value="attachments" className="mt-0 focus-visible:focus-ring-inset"><IssueAttachmentList issue={selected} /></TabsContent>
+              </AppShellAside>
+            </Tabs>
           }
           asideOpen={asideOpen}
           onAsideOpenChange={setAsideOpen}

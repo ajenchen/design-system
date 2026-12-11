@@ -110,6 +110,11 @@
  *                      淡出中的內容 inert;另一格「對話框裡的儲存鈕非同步關閉(setTimeout 後 setOpen(false))」同樣要求(不是離散事件裡的更新)
  *                     (修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕)。FileViewer 那一格(2026-11-04,data 家族 DA-esc-tab):一般按鈕以受控 open
  *                     開 FileViewer(沒有 Radix 觸發點,開啟者由 useTriggerlessFocusReturn 記)→ 同上三件事
+ *   F-confirm-close-parent(2026-12-11,BL-430)觸發鈕開的 Dialog / Sheet 上疊確認框(受控、沒有觸發點):按外層 × → 跳確認框 →「不儲存並關閉」
+ *                      (確認框在自己收起那一刻擋掉還焦點、再把外層關掉;dialog.stories.tsx「並排編輯面板:任務類型設定」同一個寫法)→ 兩層收完後焦點在外層的觸發鈕,
+ *                      鍵盤與滑鼠各一次(修前落 body:外層收起時焦點還困在收起中、已 inert 的確認框裡,被 returnFocusToOpener 當成「已被別的東西接走」)。
+ *                      要有收起動畫才量得到(在注入 STYLE 的那一段量;沒有動畫時兩層當下卸載,修前也回得去)
+ *   CTRL-confirm-close-parent(對照)同一個疊法、確認框不擋還焦點(先還給外層 ×、外層再關)→ 焦點在外層的觸發鈕
  *   CTRL-leave(對照)  彈出層關著時 Tab 離開必填 Select → 驗證跑一次
  *   B-overflow         必填 Combobox(非搜尋型,窄欄位、四個 Tag)焦點在觸發區,用滑鼠按「+N」浮出清單裡的 ×(焦點搬進卡)→ consumer 的 onBlur 不跑;
  *                      焦點移到欄位外的按鈕 → 跑一次
@@ -155,6 +160,7 @@
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal;
+ *   焦點困在另一層收起中(inert)的浮層裡仍當成「已被接走」→ F-confirm-close-parent;
  *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
@@ -610,6 +616,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!insideRef\.current \|\| !latest\.current\.onBlur\) return/, 'return'),
   },
   {
+    id: 'confirm-parent-stranded-as-taken',
+    what: '焦點困在另一層收起中(inert)的浮層裡時,仍當成「已被別的東西接走」不還(2026-12-11 BL-430 前的判準:疊在對話框上的確認框關掉整個外層後焦點落 body)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-confirm-close-parent'],
+    apply: (src) => replaceOnce(src, /const strandedIn = active && active !== doc\.body && !surface\?\.contains\(active\) \? active\.closest\('\[inert\]'\) : null/, 'const strandedIn: Element | null = null'),
+  },
+  {
     id: 'exit-start-focus-return-off',
     what: '收起動畫期間不提早還焦點(等內容卸載才由 Radix 還;T11 之後 2026-10-21 r1b fields N1 前的形狀;Dialog / Sheet 到 2026-10-27 都是這樣)',
     file: 'lib/overlay-focus-return.ts',
@@ -665,7 +678,7 @@ const MUTANTS = [
     what: '還焦點時「焦點被接走」只認 body(2026-12-04 前的寫法:modal 的 FocusScope 把焦點停在對話框外框 = 被當成接走,不還)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-select-pick-in-dialog'],
-    apply: (src) => replaceOnce(src, /if \(active && !lost && !surface\?\.contains\(active\)\) \{/, 'if (active && active !== doc.body && !surface?.contains(active)) {'),
+    apply: (src) => replaceOnce(src, /if \(active && !lost && !surface\?\.contains\(active\) && !strandedIn\) \{/, 'if (active && active !== doc.body && !surface?.contains(active) && !strandedIn) {'),
   },
   {
     id: 'return-focus-defer-parked',
@@ -677,7 +690,7 @@ const MUTANTS = [
     //(同環境乾淨基準必須全綠)
     env: FOCUS_SCOPE_BRANCH_FLOOR_ENV,
     expectRed: ['F-select-pick-in-dialog'],
-    apply: (src) => replaceOnce(src, /if \(!noTrigger && !pointerInside && !parkedOnShell\) return/, 'if (!noTrigger && !pointerInside) return'),
+    apply: (src) => replaceOnce(src, /if \(!noTrigger && !pointerInside && !parkedOnShell && !strandedIn\) return/, 'if (!noTrigger && !pointerInside && !strandedIn) return'),
   },
   {
     id: 'open-focus-no-combobox',
@@ -801,7 +814,7 @@ const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody } from '@/design-system/components/Sheet/sheet'
 import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from '@/design-system/components/Popover/popover'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -1569,6 +1582,49 @@ function ModalExitScene() {
     </div>
   )
 }
+// F-confirm-close-parent(2026-12-11,BL-430):觸發鈕開的 Dialog / Sheet 上疊一個確認框(受控、沒有觸發點)。按外層 × 不直接關、改問要不要放棄修改,
+// 按「不儲存並關閉」→ 確認框在自己收起那一刻擋掉還焦點(要關的是整個外層)、再把外層關掉(dialog.stories.tsx「並排編輯面板:任務類型設定」同一個寫法)。
+// prevent = false 是對照:確認框不擋,先把焦點還給外層的 ×、外層再關(修前就回觸發鈕 —— 證明量具看得到「回到觸發鈕」)
+function ConfirmParentScene({ kind, prevent }) {
+  const [open, setOpen] = React.useState(false)
+  const [confirm, setConfirm] = React.useState(false)
+  const confirmed = React.useRef(false)
+  window.__closeScene = () => { setConfirm(false); setOpen(false) }
+  const sheet = kind === 'sheet'
+  const Root = sheet ? Sheet : Dialog
+  const Trigger = sheet ? SheetTrigger : DialogTrigger
+  const Content = sheet ? SheetContent : DialogContent
+  const Header = sheet ? SheetHeader : DialogHeader
+  const Title = sheet ? SheetTitle : DialogTitle
+  const Body = sheet ? SheetBody : DialogBody
+  return (
+    <div style={{ display: 'flex', gap: 12, padding: 16 }}>
+      <Root open={open} onOpenChange={(next) => { if (next) setOpen(true); else setConfirm(true) }}>
+        <Trigger asChild><Button data-parent-trigger>任務類型設定</Button></Trigger>
+        <Content data-parent-probe>
+          <Header><Title>任務類型設定</Title></Header>
+          <Body><label>狀態名稱<input defaultValue="進行中" /></label></Body>
+          <Dialog open={confirm} onOpenChange={setConfirm}>
+            <DialogContent data-confirm-probe width="sm" height="hug" onCloseAutoFocus={(e) => {
+              if (!confirmed.current) return
+              confirmed.current = false
+              if (prevent) e.preventDefault()
+              setOpen(false)
+            }}>
+              <DialogHeader><DialogTitle>要放棄未儲存的修改?</DialogTitle></DialogHeader>
+              <DialogBody><p>「進行中」的修改還沒儲存,關閉任務類型設定會遺失這些修改。</p></DialogBody>
+              <DialogFooter>
+                <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
+                <Button data-discard variant="primary" danger onClick={() => { confirmed.current = true; setConfirm(false) }}>不儲存並關閉</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </Content>
+      </Root>
+      <button type="button">之後</button>
+    </div>
+  )
+}
 // 觸發鈕到 <html> 的祖先鏈上帶 aria-hidden="true" 的節點(收起動畫期間量;應為空)
 window.__hiddenPath = (sel) => {
   const out = []
@@ -1595,6 +1651,10 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Tab' && window.__ta
 const SCENES = {
   leave: () => <LeaveScene />,
   modalExit: () => <ModalExitScene />,
+  confirmParentDialog: () => <ConfirmParentScene kind="dialog" prevent />,
+  confirmParentSheet: () => <ConfirmParentScene kind="sheet" prevent />,
+  confirmParentDialogDefault: () => <ConfirmParentScene kind="dialog" prevent={false} />,
+  confirmParentSheetDefault: () => <ConfirmParentScene kind="sheet" prevent={false} />,
   link: () => <LinkScene initial="https://acme.com/docs" />,
   linkEmpty: () => <LinkScene initial="" />,
   inline: () => <InlineScene />,
@@ -2453,6 +2513,29 @@ async function runChecks(page) {
   }
   check('N-esc-tab-modal', 'contract', 'Dialog / Sheet 由觸發鈕開、FileViewer 由一般按鈕受控開:Esc 收起後、收起動畫還在播時按 Tab → 焦點走到觸發鈕的下一格;同一段空窗裡觸發鈕的祖先鏈沒有 aria-hidden、淡出中的內容 inert;對話框裡的「儲存」非同步關閉也一樣(修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕,期間觸發鈕在 aria-hidden 底下)',
     MODAL_EXIT.every((c) => modalExit[c.key].active === c.next && modalExit[c.key].during.hidden.length === 0 && modalExit[c.key].during.inert === true), modalExit)
+  // ── F-confirm-close-parent(2026-12-11,BL-430):從疊在 Dialog / Sheet 上的確認框關掉整個外層 → 焦點回外層的觸發鈕 ──
+  // 要有收起動畫才量得到(確認框先進收起、外層後進收起,兩段重疊):本段在注入 STYLE 的範圍內(沒有動畫時兩層當下卸載,修前也回得去)
+  const confirmParent = {}
+  for (const name of ['confirmParentDialog', 'confirmParentSheet', 'confirmParentDialogDefault', 'confirmParentSheetDefault']) {
+    for (const how of ['keyboard', 'mouse']) {
+      await scene(name)
+      const act = async (sel) => { if (how === 'keyboard') { await d.focus(sel); await d.press('Enter') } else await d.click(sel) }
+      await act('[data-parent-trigger]')
+      await waitSel('[data-parent-probe][data-state="open"]', `${name} ${how}:外層沒開`)
+      await act('[data-parent-probe] [data-dismiss]')
+      await waitSel('[data-confirm-probe][data-state="open"]', `${name} ${how}:按外層 × 沒有跳出確認框`)
+      await act('[data-discard]')
+      await page.waitForFunction(() => !document.querySelector('[data-parent-probe]') && !document.querySelector('[data-confirm-probe]'), null, { timeout: WAIT_CAP_MS })
+        .catch(() => { throw new InstrumentError(`${name} ${how}:外層與確認框收不掉`) })
+      await d.settle(); await d.focusStable()
+      confirmParent[`${name}:${how}`] = (await snap()).active
+    }
+  }
+  const atTrigger = (prefix) => ['keyboard', 'mouse'].every((how) => confirmParent[`${prefix}:${how}`] === 'BUTTON:任務類型設定')
+  check('F-confirm-close-parent', 'contract', '觸發鈕開的 Dialog / Sheet 上疊確認框,按外層 × → 確認框「不儲存並關閉」(確認框擋掉自己的還焦點、再關外層)→ 兩層收完後焦點在外層的觸發鈕;鍵盤與滑鼠各一次(修前落 body:外層收起時焦點還困在收起中的確認框裡,被當成「已被接走」)',
+    atTrigger('confirmParentDialog') && atTrigger('confirmParentSheet'), confirmParent)
+  check('CTRL-confirm-close-parent', 'control', '對照:同一個疊法、確認框不擋還焦點(先還給外層 ×、外層再關)→ 焦點在外層的觸發鈕(量具看得到「回到觸發鈕」)',
+    atTrigger('confirmParentDialogDefault') && atTrigger('confirmParentSheetDefault'), confirmParent)
   // 對照:彈出層關著時 Tab 離開 —— 量具看得到 blur 與錯誤(全部突變都必須綠)
   await scene('leave')
   await d.focus(LEAVE[0].sel); await d.press('Tab')

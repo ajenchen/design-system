@@ -23,8 +23,10 @@
 import * as React from 'react'
 import { X as XIcon } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
+import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
@@ -115,6 +117,17 @@ export interface AppShellAsideProps {
   defaultWidth?: number
   /** 一次調整寬度結束時的新紀錄(拖曳放開且有位移、鍵盤每按一下;只點一下不發)。要跨重新整理記住就存這個值。 */
   onWidthCommit?: (width: number) => void
+  /**
+   * 標頭分頁列(2026-12-11,BL-427;`app-shell.spec.md`「Aside 標頭」、`header-canonical.spec.md`「tabsSlot 連動」):轉給標頭的 ChromeHeader,
+   * 標題那一列下面多一列分頁(分隔線改由分頁列畫、跨滿面板寬)。傳 `<TabsList size="sm">…</TabsList>`;`<Tabs className="contents">` 包住整個
+   * `<AppShellAside>`(TabsList 與放在 children 裡的 TabsContent 要在同一個 Tabs 底下;`contents` 讓 aside 仍是版面列的直接子節點)。同 SheetHeader / DialogHeader 的 `tabsSlot`。
+   */
+  tabsSlot?: React.ReactNode
+  /**
+   * 標頭右側操作(2026-12-11,BL-427):排在 × 左邊,兩者之間 DS 自動放分隔線(`action-bar.spec.md`「五、分隔線規則」第 3 條;
+   * 同 SheetHeader / DialogHeader 的 `actions`)。只傳按鈕,標題列的控件一律 `size="sm"`、預設 `variant="text"`。
+   */
+  actions?: React.ReactNode
   /** Children content */ children: React.ReactNode
   /** 選填的底部區(2026-12-01,BL-147;`app-shell.spec.md`「Aside body padding」同一條 Pattern B):放在捲動區之外、不跟著捲(例:討論串的輸入盒);內容與內距由產品自帶。 */ footer?: React.ReactNode
   className?: string
@@ -752,7 +765,7 @@ AppShell.displayName = 'AppShell'
  *   - 2026-10-14 前「viewport < 768 走右側 Sheet」整支退場(D:30 清單 #49)
  */
 const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
-  ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, children, footer, className }, ref) => {
+  ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, tabsSlot, actions, children, footer, className }, ref) => {
     const { setAsideOpen } = useAppShell()
     const range = widthRange ?? {
       min: PANEL_WIDTH_MIN_DEFAULT,
@@ -765,6 +778,16 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
     // × 的讀屏名稱:I18nProvider 的 `app-shell.closePanel` → DS 預設「關閉」(同 Dialog / Sheet / Popover 標題列 ×,lib/i18n/README.md「Fallback chain」)
     const { t } = useI18n()
     if (!panel || panel.display !== 'side-by-side' || panel.width === undefined || !panel.range) return null
+    const dismiss = (
+      <Button
+        iconOnly
+        dismiss
+        size="sm"
+        startIcon={XIcon}
+        aria-label={t('app-shell', 'closePanel', '關閉') /* i18n-allow: DS 預設 */}
+        onClick={() => setAsideOpen(false)}
+      />
+    )
 
     return (
       <aside
@@ -796,19 +819,22 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
           onValueCommit={panel.onResizeCommit}
           onDraggingChange={panel.onDraggingChange}
         />
-        {/* always-on header(title + close X)+ body(ScrollArea;padding 由內容自帶,spec「Aside body padding」)。
+        {/* always-on header(title + 右側操作 + close X;給了 tabsSlot 多一列分頁)+ body(ScrollArea;padding 由內容自帶,spec「Aside body padding」)。
             2026-05-20 migrate 消費 ChromeHeader primitive(header-canonical.spec.md「6. Background ownership」:
-            nested chrome header 透明繼承 parent,aside 自身已 bg-surface)。 */}
-        <ChromeHeader>
-          <h2 className="text-body-lg font-medium flex-1 truncate">{title}</h2>
-          <Button
-            iconOnly
-            dismiss
-            size="sm"
-            startIcon={XIcon}
-            aria-label={t('app-shell', 'closePanel', '關閉') /* i18n-allow: DS 預設 */}
-            onClick={() => setAsideOpen(false)}
-          />
+            nested chrome header 透明繼承 parent,aside 自身已 bg-surface)。
+            2026-12-11(BL-427):tabsSlot / actions 與 SheetHeader / DialogHeader 等價(app-shell.spec.md「Aside 標頭」能力表)。
+            標題截斷時滑過出全文(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」;同 SheetTitle / DialogTitle 的 TruncatedText,display="block":h2 是 block container)。 */}
+        <ChromeHeader tabsSlot={tabsSlot}>
+          <h2 className="text-body-lg font-medium flex-1 min-w-0 truncate"><TruncatedText display="block">{title}</TruncatedText></h2>
+          {/* 右側按鈕位:〔操作 …〕〔分隔線〕〔×〕,× 永遠最右;只有 × 時 × 直接是標題列的子節點(同 overlay-surface.tsx surfaceHeaderRow 的排法;
+              分隔線 = action-bar.spec.md「五、分隔線規則」第 3 條)。gap-2 = action-bar.spec.md「分隔線幾何」自身兩端各 4px 於 gap-2 容器(兩側 12 對稱) */}
+          {actions != null ? (
+            <div data-slot="app-shell-aside-header-actions" className="flex shrink-0 items-center gap-2">
+              {actions}
+              <ButtonDivider />
+              {dismiss}
+            </div>
+          ) : dismiss}
         </ChromeHeader>
         <ScrollArea className="flex-1 min-h-0">
           {children}
