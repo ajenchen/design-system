@@ -14794,7 +14794,8 @@
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-content-debt-amend.md(workspace session 2026-12-11;轉述的「repo 擁有者要求 repo 裡完全不出現他列的禁用字」是消費端需求證據,不是 user 在本 repo 的核准)",
         "協調者查證(pkg/b162 19a6418d):packages/design-system/ds-canonical/fork/consumer/governance-check.mjs:3084「基準檔只能經 `npm run governance:debt` 改:entriesSha256 對不上 = 手改 → 擋」;:3090-3093 contentDebtDigest 涵蓋 registrations 與 entries;:3191 對不上即 fail;governance-content-debt.mjs:27、:38 只收 --list / --prune / --record(scripts/ 與 fork/consumer/ 兩份內容相同)",
         "同族(M10):scripts/audit-consumer-a11y.mjs 的無障礙欠債基準同樣以雜湊綁住登記(:35),只准 --record 變長、--prune 變短(:34、:153),登記有 reason 欄(:192、:197)—— 同一個缺口",
-        "分診紀錄:tmp/wip-2026-11-25-backup/notes/b162/reports/triage-tt1211b.json;通用性:每個裝 DS 治理的產品都有這兩份基準,產品組不出來(手改被擋、工具無此模式)→ build-in"
+        "分診紀錄:tmp/wip-2026-11-25-backup/notes/b162/reports/triage-tt1211b.json;通用性:每個裝 DS 治理的產品都有這兩份基準,產品組不出來(手改被擋、工具無此模式)→ build-in",
+        "workspace 2026-12-11 第二則回報(notes/consumer-feedback/2026-12-11-workspace-app-folder-rename-comments.md 第 2 條):Message Center 資料夾改名後用 governance:debt --prune 再 --record 把同一批 23 格欠債搬到新路徑(內容沒變);登記 #2 的理由也含舊資料夾名,與先前那一筆一起等本項的修改說明功能出來後改 —— 交付時通知 TT 這兩筆都能用"
       ],
       "suggestion": "價值閘 ①(擁有者看得到的禁用字留在 workspace repo,DS 沒有受支援的改法;工具外重算雜湊 = 繞過檢查)。本版(0.1.0-beta.162)做:排在 valign 包合回之後,與 BL-431「送到消費端」同一包(都改 ds-canonical/fork/consumer/ 的治理工具與 lock.json,不與其他包同時碰)。做法:(1) governance:debt 加 `--amend <登記 id> --reason <新說明>`:只換那一筆登記的 reason,by / recordedAt / release 與所有條目不動,由工具重算 entriesSha256;登記 id 不存在、新說明為空或超過既有長度上限 → 紅並指名,不寫檔。(2) 同族 audit:a11y 的無障礙欠債基準加同一個指令,參數名與行為一致(M10 同族全修)。(3) 修改紀錄:不新增會把舊說明再寫回檔案的欄位(否則禁用字仍在檔裡);改了什麼由 PR diff 看得到。要不要加「最後修改時間 / 修改人」欄位,實作者讀兩份 schema(infra/governance/schemas/content-debt-baseline.schema.json 與 a11y 基準的封閉欄位,audit-consumer-a11y.mjs:192)後決定並在報告寫理由;改 schema 要照 schemaVersion 規則。(4) 正本與產物:scripts/ 與 fork/consumer/ 兩份同內容,照 infra/governance/protected-root-classification.json 與 governance build graph 判哪份是正本,只改正本再生成,不手改產物。(5) 兩面對照:--record 一筆 → --amend 改說明 → governance:check(或 audit:a11y)綠且雜湊相符;手改說明仍紅;id 不存在紅;拿掉 amend 模式的建置,對照組「改說明」只能手改 → 紅。(6) 帳本登一條(消費端新指令,do 寫用法 `npm run governance:debt -- --amend <id> --reason <新說明>` 與 a11y 同款),backlog 帶本項;發版通知 workspace 用法(它說發版後用新指令改掉第 24 行那筆)。",
       "verifiedAt": "84eb821f7"
@@ -14849,6 +14850,24 @@
         }
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-436",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "valueGate": "①",
+      "rootCause": "ds-managed-comment-names-product-folder",
+      "title": "DS 管理、會送到產品的三支程式(governance-check.mjs、lib/consumer-output-roots.mjs、lint-ds-internal-imports.mjs)註解裡,巢狀子專案輸出的例子路徑寫的是某個產品的真實資料夾名;產品改名後那個舊名成了擁有者的禁用字,產品又不能改 DS 管理的檔",
+      "suggestion": "例子改成通用寫法 apps/<app>/<名稱>/dist,不點名任何產品資料夾;同一句說明在 hook 共用函式庫 _micro_geometry.sh 一起改。往後 DS 出貨檔的例子一律用通用佔位,不用任何產品的真實名稱",
+      "evidence": [
+        "回報原文:notes/consumer-feedback/2026-12-11-workspace-app-folder-rename-comments.md(TT 轉來;回報給的行號是 workspace 那份,DS 這份在 governance-check.mjs:582、consumer-output-roots.mjs:6、lint-ds-internal-imports.mjs:30)",
+        "出貨查證:product-template/manifest.json 與 fork/consumer/lock.json 都列這三支;兩支測試(test-setup-governance.mjs、test-audit-consumer-a11y.mjs)與 _micro_geometry.sh 不在兩份清單",
+        "同族判定:四處來源改(三支程式 + _micro_geometry.sh,鏡像與範本 blob 由 governance:generate 重生);兩支測試的假資料 24 處與待辦正本舊紀錄 6 處不改(只在 DS 內部、消費端看不到、CI 不紅、user 沒要求)",
+        "根因:BL-138 寫例子時拿了當時回報那個產品的真實資料夾當例子,沒有通用佔位的慣例",
+        "回報第 3 條(BL-138 判斷不依賴資料夾名)查證:改的只有註解,判斷程式不動;governance:check 0、lint-ds-internal-imports 0"
+      ],
+      "doneRef": "0.1.0-beta.162"
     }
   ]
 }

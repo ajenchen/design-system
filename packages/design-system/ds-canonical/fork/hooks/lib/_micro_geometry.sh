@@ -1320,7 +1320,7 @@ elif mode == "repo-markers":
     # root 是 apps/<name> 時 app 根 = root;root 是 apps/ 時 app 根 = root 的每個子資料夾。
     output_names = ('node_modules', 'dist', 'build', 'coverage', 'storybook-static', '.next', '.turbo', '.cache', '.vite')
     app_depth = 0 if os.path.basename(os.path.dirname(root)) == "apps" else 1
-    # 巢狀子專案的輸出(apps/mnp/<名稱>/dist;BL-138):名字在清單裡、而且 git 把整個資料夾列為未追蹤且被忽略才略過。
+    # 巢狀子專案的輸出(apps/<app>/<名稱>/dist;BL-138):名字在清單裡、而且 git 把整個資料夾列為未追蹤且被忽略才略過。
     # 判定與理由同 scripts/lib/consumer-output-roots.mjs untrackedIgnoredOutputDirectories(參數逐字相同由
     # scripts/test-setup-governance.mjs 守);專案根不是 git 頂層 / git 跑不起來 → 不略過(照舊全掃)。
     untracked_ignored_git_args = ('ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory')

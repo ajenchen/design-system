@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "59e806aeb773a2dd4a49efbb0f35dd3af10dbb2b2a02a6d3b15ec3578e8456a0",
+      "sha256": "54ee6b66ae608fc0a068e4cfba0956cd2e1c247e4f15c420e9e054da03d606c9",
       "mode": "644"
     },
     {
@@ -1510,7 +1510,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "10658e1413b1755c3dae4eb71449edf5f5550b47c7deb1f49e21400845668d7c",
+      "sha256": "bd2aec740359e0ad179fca0aa1546e7641e0ab66e824edadcce78687059d3bc8",
       "mode": "755"
     },
     {
@@ -1540,7 +1540,7 @@
     },
     {
       "path": "scripts/lib/consumer-output-roots.mjs",
-      "sha256": "11db69d1383dd2b86838648a38978a019a341d14f56e4c958632664f8fac4709",
+      "sha256": "706684620fc16cb72f7e20e2529042dcb5206eb907b464bfc18bb668463991a2",
       "mode": "644"
     },
     {
@@ -1600,7 +1600,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "4ff0c2f9355b322127b5d37f54fd09f92fbc062724b574731561e016da9858d7",
+      "sha256": "7b59b6c8e139a25baceb593e136de12a6cdf69724edb5a42eee649ed07507ca2",
       "mode": "644"
     },
     {

@@ -579,7 +579,7 @@ for (const scanRoot of canonicalScanRoots) {
   }
 }
 for (const path of canonicalOutputRoots) canonicalReplayExcludedRoots.add(path)
-// BL-138(2026-12-03):巢狀子專案的建置輸出(apps/mnp/<名稱>/dist)。規範位置以外只在兩個條件都由機器證明時略過:
+// BL-138(2026-12-03):巢狀子專案的建置輸出(apps/<app>/<名稱>/dist)。規範位置以外只在兩個條件都由機器證明時略過:
 // 名字在 generatedOutputNames 裡,而且 git 把整個資料夾列為未追蹤且被忽略(判定與理由見 scripts/lib/consumer-output-roots.mjs
 // untrackedIgnoredOutputDirectories;本檔以單一檔出貨,同一段判定寫在這裡,參數逐字相同由 scripts/test-setup-governance.mjs 守)。
 // 追蹤中的檔一律照掃,未追蹤但沒被忽略的新檔照掃,CI 乾淨 checkout 結果不變;git 不是本 repo 頂層 / 讀不到 → 不略過。
