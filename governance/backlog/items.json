@@ -1193,7 +1193,7 @@
       "id": "BL-032",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "f7f55380",
+      "verifiedAt": "84eb821f7",
       "oldIds": [
         "A34",
         "A39",
@@ -1235,7 +1235,8 @@
       "evidence": [
         "2026-12-01 重核(main c706cbf7):可機械查的 part 逐項重查,全部仍如記載(沒有一項已解):A39 主資料夾仍有分支 claude/post-release-closure-2026-09-27、empty-home/ 仍在;A41 git worktree list 13 個;A44 scripts/agent-decision-card-clear-invariant.mjs:336 仍「最多 8 步」;A49 註解「同 pixel」移到 packages/design-system/src/components/DataTable/data-table.tsx:4049;A51 Coachmark/coachmark.spec.md:106 仍 Popover asChild;A64② Dialog/dialog.tsx:7(檔頭)仍「Body pt = layout-space-tight」;A74⑦ DropdownMenu/dropdown-menu.stories.tsx:141「重設檢視」仍在;A92 仍有 15 個 src 檔帶 `var(--item-px,` 後備值、token-registry.json:767 起 --item-px 條目仍寫「沒有預設宣告…待修」(行號從 :741 漂移);A93 scripts/overlay-footer-gutter-invariant.mjs:244-247 仍對 --layout-space-loose / tight / --item-px 直接 parseFloat(行號從 :185-187 漂移);A65① 定義句仍逐字散在 layoutSpace.spec.md、agent-decision-card.spec.md、agent-decision-card-validation-invariant.mjs(另有 4 支閘也引用);A71① data-filter-group 閘 :38 仍寫「不保證」;A79 scripts/lib/fast-scroll-gate-policy.mjs:322 仍「3 對 3 完全分開 = 0.05 → 當場紅」;D12 .github/workflows/ci.yml:575(從 :551 漂移)每次跑 governance-build-graph --check",
         "2026-12-01 重核(main c706cbf7):其餘 part(A34、A53、A54、A60、A62、A63、A75、A77、A89、A116、B8、B11、C8、C10、D6、D13、D19、D22)是「只記」的判定紀錄,依據在 tmp/wip-2026-10-13/batch1-2026-11-10/handoff-2026-11-12/OPEN-ITEMS.md(:65、:66、:72、:77、:83、:85、:91、:101、:128、:148、:151、:168、:170、:181、:186、:191、:193 已逐行讀過);154–157 發版訊息沒有任何一個舊編號被處理",
-        "tmp/wip-2026-11-25-backup/notes/migration/open-items-carryover.json(對 a3330afe 查證;本線未改動所列檔)"
+        "tmp/wip-2026-11-25-backup/notes/migration/open-items-carryover.json(對 a3330afe 查證;本線未改動所列檔)",
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:集合項整體維持只記;其中 hook 誤擋那一小列(A53)與 BL-318 同族,屬 worth-write(寫入當下的 hook 誤擋),那個組成的缺口 G-21 → BL-318 / BL-274,修法跟 BL-318 走。"
       ],
       "parts": [
         {
@@ -5603,7 +5604,7 @@
         "ws UP-35 後半"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "84eb821f7",
       "title": "右側面板(AppShellAside)標頭不能放分頁(tabsSlot):app-shell.spec.md 鎖標頭單行,產品只能把分頁放進捲動內容第一排",
       "rootCause": "appshell-aside-header-no-tabs-slot",
@@ -5622,8 +5623,10 @@
         "同一則的「沒有底部動作列」不屬實:0.1.0-beta.158 已有 AppShellAsideProps.footer(ds-changes 0.1.0-beta.158/AppShellAsideProps.footer,BL-147),workspace 升 158(PR #57)後可改用、拿掉自己分的固定底部",
         "分頁放捲動內容第一排時會不會出現兩條分隔線【待實測】",
         "workspace 第十五輪 2026-12-11 轉述擁有者原話(逐字):「ds要開放才對吧？此前你先補丁之後再同步，這個不要叫ds研究吧？就是直接開就好」—— 原文 notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md「補充回報」",
-        "user 2026-12-11 在 DS 對話的原話(逐字):「右側標頭要可開分頁反正就是SSOT ,sheet和對話框都可以，結果右側欄不行不是很怪嗎？他們不是都是可以裝相同內容的容器？那應該要盡量有等價的設計吧？」—— 價值閘 ③,範圍與做法見 BL-427"
-      ]
+        "user 2026-12-11 在 DS 對話的原話(逐字):「右側標頭要可開分頁反正就是SSOT ,sheet和對話框都可以，結果右側欄不行不是很怪嗎？他們不是都是可以裝相同內容的容器？那應該要盡量有等價的設計吧？」—— 價值閘 ③,範圍與做法見 BL-427",
+        "2026-12-11 dlg 包隨 BL-427 一起做:AppShellAside 標頭轉傳 ChromeHeader 的 tabsSlot,app-shell.spec.md 原「不准第二行 / actions」改成分頁走 tabsSlot、右側操作走 actions(header-canonical.spec.md「可裝任意內容的容器:標頭與底部能力等價」)。workspace 升 0.1.0-beta.162 後可把 Approvals 詳情面板的分頁從捲動內容第一排移到標頭(變更帳本 0.1.0-beta.162/AppShellAsideProps.tabsSlot 的 backlog 欄是 BL-208:workspace 升版後,GOV-DS-WORKAROUND-001 靠這一欄對到標 BL-208 的暫時做法與等上游列、提示拿掉;BL-427 由協調者核對後另加進同一欄)。"
+      ],
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-209",
@@ -7054,7 +7057,8 @@
       "suggestion": "由 DataTable 捲動效能的 owner 照現行程式重寫該段並重量一次(不是減噪,要量測);改之前先讀 data-table.tsx SHELL_ENGAGE_DISABLED 附近的註解與閘",
       "evidence": [
         "0.1.0-beta.160 knowledge-prune S1 逐字讀 data-table-scroll-performance.spec.md(/private/tmp/claude-501/prune-S1-notes.md)",
-        "0.1.0-beta.162 dt2 包 22e0d37d + b0711beb + 0b09687c:data-table-scroll-performance.spec.md「快速捲動的列殼」段首加現況(SHELL_ENGAGE_DISABLED = true 自 beta.132 a7b2be94 起、停用的連鎖、骨架帶接手、仍在作用的三件)、出殼判準段標停用與門檻 60(初版 120、09-12 改 60 的實測逐字自 data-table.tsx 註解)、預掛緩衝段 / scrollTop / 根因段 / hover 對照組句更正、檔頭 decideShell 註明停用;data-table.tsx 兩行 120ms 舊數字加註。重量(data-table-fast-scroll.mjs gesture 6000px/s):1400×800 / 1400×400 / CPU×4 / CPU×6+dpr2 四組列殼 0 幀、補齊 0ms(後兩組閘自判畫不動 692 / 910ms > 60ms 仍 0 殼 = 停用生效);空白幀 0–21 幀,同跑交錯量起點建置 17/9/11 vs 本版 8/18/0 分不開(本機 load 47–72),零空白以 CI 判"
+        "0.1.0-beta.162 dt2 包 22e0d37d + b0711beb + 0b09687c:data-table-scroll-performance.spec.md「快速捲動的列殼」段首加現況(SHELL_ENGAGE_DISABLED = true 自 beta.132 a7b2be94 起、停用的連鎖、骨架帶接手、仍在作用的三件)、出殼判準段標停用與門檻 60(初版 120、09-12 改 60 的實測逐字自 data-table.tsx 註解)、預掛緩衝段 / scrollTop / 根因段 / hover 對照組句更正、檔頭 decideShell 註明停用;data-table.tsx 兩行 120ms 舊數字加註。重量(data-table-fast-scroll.mjs gesture 6000px/s):1400×800 / 1400×400 / CPU×4 / CPU×6+dpr2 四組列殼 0 幀、補齊 0ms(後兩組閘自判畫不動 692 / 910ms > 60ms 仍 0 殼 = 停用生效);空白幀 0–21 幀,同跑交錯量起點建置 17/9/11 vs 本版 8/18/0 分不開(本機 load 47–72),零空白以 CI 判",
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判。規劃 ssot 塊只列「規則改了 → 檢查跟著」;本項是程式改了、規格沒跟的個別過期句,沒有 user 看得到的錯;本包沒把反方向加成組成(規劃沒寫,加了是 AI 自創組成)。"
       ],
       "doneRef": "0.1.0-beta.162"
     },
@@ -7063,13 +7067,14 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "f7f55380a",
+      "verifiedAt": "84eb821f7",
       "valueGate": "recordOnly",
       "title": "data-table-known-defects.spec.md H / I / N 列寫「CI 是 overlay 捲軸」,與 data-table.spec.md「2026-10-13 更正」(CI 改 15px classic)不符;M / N / K 列狀態疑已過時",
       "rootCause": "known-defects-ledger-not-reverified",
       "suggestion": "逐列重跑對應的閘,照實改狀態;不能只改字",
       "evidence": [
-        "0.1.0-beta.160 knowledge-prune S1 逐字讀(/private/tmp/claude-501/prune-S1-notes.md)"
+        "0.1.0-beta.160 knowledge-prune S1 逐字讀(/private/tmp/claude-501/prune-S1-notes.md)",
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判(同 BL-263):規格把 CI 捲軸寫成 overlay、與 data-table.spec.md 2026-10-13 更正不符,是個別過期句;規劃 ssot 塊沒有程式 → 規格方向的組成。"
       ]
     },
     {
@@ -7111,7 +7116,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "valueGate": "recordOnly",
       "title": "0.1.0-beta.160 knowledge-prune 與工程批留下的小項(都判不修:user 看不到、CI 不紅;集中一處免得散失)",
       "rootCause": "prune-160-residuals",
@@ -7130,7 +7135,8 @@
         "行數貼上限:file-item.spec.md 手寫 498 / 500、data-table.spec.md 約 790 / 800、button.spec.md 約 496 / 500",
         "0.1.0-beta.160 knowledge-prune S2 D4-S2-01 / 02 / 04:motion L32 / L91(shadcn 500ms vs 同檔 delayDuration = 0)、typography 設計哲學 (4) 標題「3 階對齊 Carbon / Polaris」與同段 Polaris 四階、uiSize L232 / L233 行號已漂 —— 三行都帶 @benchmark-unverified,豁免閘以整行雜湊當鍵,改字會變成一筆沒有主人的新豁免;要改得連豁免一起重登",
         "0.1.0-beta.160 knowledge-prune E3 只回報的 P2E(要重新設計,不是減噪):item-anatomy-recipe 4 條 grep guard 現況全非空;ui-dev-rules:41 第 2 層「Tailwind p-N」與固定 token 的關係;category-templates:44 isMatrixHeavy 與 story-rules:71 衝突;src/explorations/ 不在任何 Storybook glob;checkpoints:89「AI 自己 shortlist 不問 user」寫成絕對式;product-story-film「不改原 repo」與「bundle 後開 PR」衝突;codex-collab 不綁 author;multi-agent-orchestration 第 9 條與 work-process「本機檢查」衝突;孤兒檔 structural-token-retention.md、certified-surfaces.md 待確認沒有消費端再退場",
-        "2026-12-07 share 第二輪重核(ds161 d8ef7f26,只查得到機械證據的幾條):仍在 —— packages/design-system/ds-canonical/hooks/stop_passive_logging.sh:171-173 hooks_total 仍取註冊數;scripts/lib/npm-registry-mirror.mjs:23 與 fork 副本 packages/design-system/ds-canonical/fork/consumer/lib/npm-registry-mirror.mjs:23 仍寫「governance-dependency-bootstrap.mjs HOSTILE_NAME」(npm_config_* 那一族已搬到同檔 :106 起的 NPM_CONFIG_NAME);structural-token-retention.md、certified-surfaces.md 兩個孤兒候選仍在;行數(hooks/lib/_size_budget.sh governance_size_measure)file-item.spec.md 498 / 500、button.spec.md 497 / 500、data-table.spec.md 776 / 800(從約 790 降下,0.1.0-beta.161 BL-273 查證)。161 規格核對的同類小項另收 BL-297(本項只收 160)"
+        "2026-12-07 share 第二輪重核(ds161 d8ef7f26,只查得到機械證據的幾條):仍在 —— packages/design-system/ds-canonical/hooks/stop_passive_logging.sh:171-173 hooks_total 仍取註冊數;scripts/lib/npm-registry-mirror.mjs:23 與 fork 副本 packages/design-system/ds-canonical/fork/consumer/lib/npm-registry-mirror.mjs:23 仍寫「governance-dependency-bootstrap.mjs HOSTILE_NAME」(npm_config_* 那一族已搬到同檔 :106 起的 NPM_CONFIG_NAME);structural-token-retention.md、certified-surfaces.md 兩個孤兒候選仍在;行數(hooks/lib/_size_budget.sh governance_size_measure)file-item.spec.md 498 / 500、button.spec.md 497 / 500、data-table.spec.md 776 / 800(從約 790 降下,0.1.0-beta.161 BL-273 查證)。161 規格核對的同類小項另收 BL-297(本項只收 160)",
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:集合項(160 knowledge-prune 與工程批留下的小項)整體維持只記;關鍵字掃沒有對到零手段組成的小列(沒逐列判,照實記)。"
       ]
     },
     {
@@ -7369,7 +7375,9 @@
         "0.1.0-beta.161 gov 規格核對非必修 N4(reports/gov-review.md 第 5 節;實作者 gov-impl.md 第 6 節同判「不修,記追蹤」):點名待辦時的範圍來自 items.json 的 evidence(AI 寫的),AI 改它就能擴大範圍 —— packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs:1213-1214 已註明權威只來自 user 那句話、待辦內容只提供範圍;要收緊可只認 user 同意當下 HEAD 的 items.json。價值閘 recordOnly",
         "2026-12-07 0.1.0-beta.161 合回點又一批誤擋(主資料夾 main 上的舊閘,gov 包的修正還沒上 main):協調者以 git apply -R 做未修對照被判成寫 apps/__bulk_target__.tsx;管線批次執行、echo 寫筆記(筆記內容含 DS 路徑字樣)同樣被擋;bl310 包在 Bash 內用 node 腳本改 scripts/ 的測試檔,腳本字串裡有 packages/design-system/src/… 夾具路徑 → BLOCKER(notes/b161/reports/bl310-impl.md 第 4 段)。都改用 Edit 工具或另一份 clone 完成,沒有換指令繞過。git apply 進另一份複本照 BL-234 E9 是刻意擋(判不出寫到哪);其餘三種在 gov 包修正上 main 後重放確認,仍擋就照 (2) 收窄(價值閘 ②:擋到工程動作)",
         "0.1.0-beta.162 gov 包 e70c8325:evidence[13] 的三種誤擋在 161 gov 包修正上 main 後重放(原指令沒有逐字留檔,照報告描述的形狀重建)—— test_check_substantive_edit_approval_preflight.sh §18w1 管線批次唯讀(git ls-files … | grep | xargs wc -l)、§18w2 echo 寫筆記到暫存檔(內容是 DS 路徑字樣)、§18w3 Bash 裡 node 腳本改 scripts/ 測試檔(字串有 DS 夾具路徑)都放行;對照組 §18w4 管線最後 tee 進受管檔、§18w5 echo 重導進受管檔、§18w6 node 腳本改的就是受管檔照擋。429/429。重放全放行 → 不需照 (2) 再收窄;git apply -R 進另一份複本照 BL-234 E9 刻意擋,不動",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "0.1.0-beta.162 goalgap 包 BL-421 (9)(b):本項對到目標缺口表 worth-it / worth-write(寫入當下的 hook 擋了幾次、誤擋幾次,零手段),已加進缺口 G-21 的待辦。",
+        "2026-12-11 協調者(合回點):BL-318 本版關項(只修 9 種誤判，沒做擋下 / 誤擋次數的帳)→ 目標缺口 G-21「寫入當下會擋的 hook 擋了幾次、誤擋幾次沒有帳」只剩本項掛著。本項關項前要嘛把寫入前 hook 的擋下 / 誤擋次數帳做進來，要嘛把 G-21 改指專做這本帳的項，不得讓 G-21 隨本項關閉而被刪。"
       ]
     },
     {
@@ -8103,7 +8111,8 @@
       "valueGate": "recordOnly",
       "suggestion": "每一小項各自只在它變成 user 看得到的錯、CI 紅或 user 要求時才開工;改到對應的檔或閘時順手修。照 BL-267(160 小項)前例集中:各小項沒有對應的未結項、單獨開項是灌水。",
       "evidence": [
-        "0.1.0-beta.161 合回點 share 第二輪逐條判各包規格核對報告的非必修(對照表在 tmp/wip-2026-11-25-backup/notes/b161/reports/share-impl.md「第二輪」);下列每一項都在 ds161 d8ef7f26 重核過現況(檔:行見各 part)"
+        "0.1.0-beta.161 合回點 share 第二輪逐條判各包規格核對報告的非必修(對照表在 tmp/wip-2026-11-25-backup/notes/b161/reports/share-impl.md「第二輪」);下列每一項都在 ds161 d8ef7f26 重核過現況(檔:行見各 part)",
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:集合項整體維持只記;SurfaceBody 那一小列是 hook 誤擋,與 BL-318 同族,屬 worth-write,缺口 G-21 → BL-318 / BL-274,修法跟 BL-318 走。"
       ],
       "parts": [
         {
@@ -8152,7 +8161,7 @@
           "evidence": "packages/design-system/ds-canonical/hooks/lib/_size_budget.sh governance_size_measure(扣自動維護的「被引用」段):item-anatomy.spec.md 1195(上限 :69-70 的 1200)、uiSize.spec.md 499(上限 :85-86 的 500);ds161 d8ef7f26 實量"
         }
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-298",
@@ -8529,7 +8538,10 @@
         "defense-health/schedule/packaging-canary.yml",
         "2026-12-08 0.1.0-beta.162:packaging-canary 排程連 2 次沒綠 —— 11-30 run 46495557325 是 161 已退場的「Monitor packaging integrity」job;12-07 run 47904799887 是本項 161 新加的「Rule-provenance debt due dates」job:沒有安裝步驟,scripts/lib/implements-trace.mjs --due → direct-run.mjs → launch-browser.mjs → import playwright 起不來。162 修:五個標記值搬到 scripts/lib/browser-gate-markers.mjs(零 import;launch-browser.mjs 轉出口,fork / 範本四份出貨清單登記),infra/governance/test/ci-workflow-scope.test.mjs 新題「沒裝套件的 job 只跑不需要套件的腳本」逐 workflow 走靜態 import(兩面:改回 import launch-browser → 紅並指名整條路徑;無套件目錄實跑 --due 修前 exit 1「Cannot find package playwright」、修後 exit 0)。發版後第一次排程(2026-12-14)讀回綠才算收",
         "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)",
-        "2026-12-10 讀回:main 的 Packaging canary 12-07 排程 47904799887 唯一紅的 job「Rule-provenance debt due dates(BL-311)」146926505557 失敗步「implementsDue vs today」註解 = ERR_MODULE_NOT_FOUND playwright(scripts/lib/launch-browser.mjs 被沒裝套件的 job 間接載入)—— 正是 80af4c1a 修的那一型;80af4c1a 已在 pkg/b162(git merge-base --is-ancestor 確認),main 上還是 161,所以 12-07 之後沒有新的 canary 排程可讀。合併後讀回下一輪 Packaging canary 那一個 job。"
+        "2026-12-10 讀回:main 的 Packaging canary 12-07 排程 47904799887 唯一紅的 job「Rule-provenance debt due dates(BL-311)」146926505557 失敗步「implementsDue vs today」註解 = ERR_MODULE_NOT_FOUND playwright(scripts/lib/launch-browser.mjs 被沒裝套件的 job 間接載入)—— 正是 80af4c1a 修的那一型;80af4c1a 已在 pkg/b162(git merge-base --is-ancestor 確認),main 上還是 161,所以 12-07 之後沒有新的 canary 排程可讀。合併後讀回下一輪 Packaging canary 那一個 job。",
+        "0.1.0-beta.162 goalgap 包 BL-421:目標缺口表 schemaVersion 2 —— goal 加 frame、gaps 13 → 24(新缺口 G-20 / G-25 指本項),凍結名單「變長」發現由本項點名(這兩個長度只在 162 分支與 main 比時出現;G-24 改指 BL-440、不刪,BL-420 關項後仍是 gaps/24)。",
+        "defense-health/list-growth/goal/3",
+        "defense-health/list-growth/gaps/24"
       ],
       "verifiedAt": "84eb821f7",
       "quoteCoverage": [
@@ -9209,7 +9221,7 @@
       "id": "BL-318",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "write-time-hook-instrument-false-positives",
       "title": "會擋的 hook 有 8 種量具誤判(搬進 PR CI 時逐格判出,現在被基準凍住):wildcard hook 的前提過時、overlay-open 與 story-rules.md:89 衝突、R12 豁免沒涵蓋逐字複本、R5 沒排除 test-only、tabs 簽名 B 只看整檔共現、全選規則認畫面字、radius 規則吃到變數名、manager 面板在 opacity hook 範圍內",
       "valueGate": "③",
@@ -9218,9 +9230,13 @@
         "tmp/wip-2026-11-25-backup/notes/b161/reports/trig2a-impl.md「儀器問題」段:W1–W5、V1–V2、R2、R1、T1–T2、P7、O5 O9、O11,各附 hook 檔:行與誤判原因",
         "分診:CI 不紅(基準)、不是產品錯、無 user 原話要求 → 記追蹤",
         "第 9 種(核對者再驗量到):check_propose_discipline r3 的 CI 那一份漏抓「搬檔同時加提案」(`--base=HEAD~1` 對照 0 筆),reports/trig2a-review.md「再驗」②",
-        "價值閘由只記改 ③(協調者 2026-12-11):它填的是目標「每道檢查要划算」W5(寫入當下 hook 的誤擋)這個零手段組成(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §3.1);user 2026-12-07 問過誤擋會不會持續自動改善(原話逐字在 BL-330 suggestion)。BL-330 管結束前檢查的誤擋、BL-338 管誤擋率的帳,寫入當下 hook 的這 8 種只有本項"
+        "價值閘由只記改 ③(協調者 2026-12-11):它填的是目標「每道檢查要划算」W5(寫入當下 hook 的誤擋)這個零手段組成(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §3.1);user 2026-12-07 問過誤擋會不會持續自動改善(原話逐字在 BL-330 suggestion)。BL-330 管結束前檢查的誤擋、BL-338 管誤擋率的帳,寫入當下 hook 的這 8 種只有本項",
+        "0.1.0-beta.162 hookfix 包(wip/hookfix 00e08bc3..30c31940)逐支修 8 種量具誤判 + 第 9 種:W1–W5 check_tailwind_wildcard_in_docs.sh(DS src 的 md / json 與 css 註解不判,前提守衛 S1:@source 收 md 就紅)、V1–V2 check_overlay_open_focus_escape_probe.sh(Dialog / Sheet 模態浮層不要求預設開啟,與 story-rules.md「預設開啟的模態浮層 story」對齊;design-system-audit SKILL Group P 第 74 列同步、同段實作者加 @implements-reviewed 重蓋)、R2 check_story_invariants.sh R12(Button stories 的 composition-fidelity pixel / structural 複本跟著豁免)、R1 同支 R5(test-only story 名稱不判,判定 = scripts/lib/reader-visible-story.mjs 新增 readerHiddenLineRanges / --hidden-lines,既有輸出 225 支 story 檔雜湊不變)、T1–T2 check_tabs_content_chrome_body_double_gap.sh 簽名 B(元素包含關係,含同檔元件間接與 children 包裝元件,註解不算)、P7 lib/_select_all_canonical.sh 判定 (2)(handler 只寫非陣列 state 且不交給 on…( callback 才不算)、O5/O9 check_opacity_token_usage.sh(識別字形名字 rounded / shadow 在 .tsx 只算字串內與物件 key)、O11 同支(import manager-api 的 Storybook manager 端不判)、第 9 種 scripts/propose-discipline-ci-invariant.mjs(--name-status -M --diff-filter=AMR,搬檔同時加提案讀得到那一行)。overlay-surface.spec.md :54 / :64 寫清各自對象(primitive 自己的捲動底線 / 使用端與 DialogBody / SheetBody 內容層)。",
+        "兩面對照(hookfix 包;新測試對 00e08bc3 的舊 hook 暫換跑、cmp 驗還原):wildcard 舊 25/28 新 28/28(W1–W3 舊紅);overlay 舊 14/17 新 17/17(V1 / V2 / P1b 舊紅);story invariants 舊 88/92 新 92/92(28q / 28u / 28v' / 28w 舊紅,28r / 28s / 28t / 28v / 28x 真違規兩邊都紅);tabs 舊 13/17 新 17/17(8a / 8e / 8h / 8i 舊紅,8b / 8c / 8d / 8f(Tv5 小寫變數)/ 8g(Tv6 小寫函式)真違規仍擋;8f / 8g 在規格核對前只認大寫元件的 c7190111 版紅 = 必修 1 已修);post_edit dispatcher 舊 104/106 新 106/106(S-10a / S-10d 舊紅,S-10b / S-10c / S-10e 仍擋);opacity 舊 132/137 新 137/137(23 / 24 / 25b / 27 / 27c 舊紅,23b / 24b / 25 / 25c / 26 / 27b / 27d 仍擋);propose-discipline --selftest 加真 git commit 的 S6–S8 PASS。重播基準 160 → 146 格(移除 13 格本包誤判格 + 1 格基底已不紅,只減不加)。",
+        "0.1.0-beta.162 goalgap 包 BL-421:目標缺口表新缺口 G-21(worth-it / worth-write,寫入當下的 hook 誤擋沒有帳)指本項與 BL-274;BL-032 的 A53、BL-297 的 SurfaceBody 那兩小列與本項同族(Fable 重核 §3.2)。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-319",
@@ -9282,9 +9298,10 @@
       "suggestion": "派工前把各包預定改的手寫檔(defense-health.mjs、release-orchestrator.mjs、work-process.md、ci.yml、gate-reachability-baseline.json 等)列出取交集,交集大的串行派或併成一包;交件前要求實作者先合整合分支最新 HEAD。改流程要照 work-process.md「迭代」附量測證據。",
       "evidence": [
         "notes/b161/schedule.md 14:0x「trig2c ③ 再驗全做到 → 直接合有 5 個手寫檔衝突 → abort」、14:5x「cost … 合回時 7 個手寫檔衝突 → abort,退回 cost 合 ds161」、15:2x「lists 再驗 3 條過、合回撞手寫檔 → 退回」「trace … 退回(先合 e31384f1)」",
-        "分診:多花的是來回輪數與 token,不是 user 看得到的錯、不讓 CI 紅、不是 user 要求 → 記追蹤;合回點 token 讀回(scripts/agent-token-readback.mjs)有了之後可量每次退回的花費"
+        "分診:多花的是來回輪數與 token,不是 user 看得到的錯、不讓 CI 紅、不是 user 要求 → 記追蹤;合回點 token 讀回(scripts/agent-token-readback.mjs)有了之後可量每次退回的花費",
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判(依目前資料)。84eb821f7..wip/goalgap 有 94 個 merge commit,標題寫「重合 / 再合 / 退回」的 0 個;次數量不到屬新缺口 G-22(→ BL-313),有再發生的讀數再改價值閘。"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-323",
@@ -9328,9 +9345,10 @@
       "suggestion": "抽一支共用 isMain(兩邊都先 realpathSync 再比),62 支改呼叫它;附兩面對照:經連結路徑呼叫 --check 會跑、會紅。CI(Linux、沒有連結)不受影響,本機照 CI 跑時才踩到。",
       "evidence": [
         "notes/b161/reports/rangefix-impl.md「附帶發現」3(本次用 pwd -P 的真實路徑繞過);scripts/ds-range-latest-root.mjs:109 const isMain = …;git grep -l \"resolve(process.argv\\[1\\]) === fileURLToPath(import.meta.url)\" -- scripts | wc -l → 62(ds161 0d0dee65)",
-        "分診:CI 不受影響、不是 user 看得到的錯 → 記追蹤"
+        "分診:CI 不受影響、不是 user 看得到的錯 → 記追蹤",
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判。實測:node /tmp/claude-501/b162-goalgap/scripts/ds-range-latest-root.mjs --check 無輸出 rc 0(主程式沒跑),同一支經實體路徑印 ✓;但各包本機檢查走 ci-steps-for-changes.mjs --run,從 ROOT(import.meta.url 的實體路徑)以相對路徑跑,cd /tmp/… 再相對路徑也印 ✓(node 的 cwd 是實體路徑)—— 只有手打 /tmp 絕對路徑會發作。同族腳本現在 64 支(git grep -l)。"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-326",
@@ -9343,9 +9361,10 @@
       "suggestion": "評估在 Stop hook 加一條:回覆帶圖片 / 預覽圖連結、又像檢視內容(字表與 lib/review-page-guard.mjs 同一份)→ 擋,要改由產生器出頁;附兩面對照。BL-312 原話要防的是 161 那份手寫檢視頁(artifact),那條路已由發布 hook 擋,所以記追蹤、不判 BL-312 漏做。",
       "evidence": [
         "scripts/user-review-page.mjs:52「不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛)」;packages/design-system/ds-canonical/hooks/stop_self_audit.sh:77 LAST_ASSISTANT=$(jq -r '.last_assistant_message // \"\"' …)、:641 Mechanism 10",
-        "share2 合回點 BL-312 逐句覆蓋表核對時發現(規格核對者判 BL-312 五列做到,這一條是非必修)"
+        "share2 合回點 BL-312 逐句覆蓋表核對時發現(規格核對者判 BL-312 五列做到,這一條是非必修)",
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判。真要擋也是判回覆用字的新檢查,與規劃 2.B「結束前檢查判的對象先是交付物」方向相反;檢視頁放哪些已由機器決定(goal-coverage takeover / take-page 有手段)。161 那七條漏路的清單在交接夾、不在 repo,沒逐條重查(照實記)。"
       ],
-      "verifiedAt": "eae977678"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-327",
@@ -9777,7 +9796,8 @@
         "user 2026-12-07「為何又要我問才發現有不合理的地方？難道我一開始原話說明的目標不夠清楚嗎？到底是否又有一堆你漏掉的地方？到底何時你才真的能有完整的配套來符合我預期的目標？ 此外，圖一，就下游產品來說，檢查這幾個是合理的？到底應該要檢查什麼最有效率？」",
         "template/ds-product-template/governance/lock.json requiredScripts:typecheck = tsc -b",
         "0.1.0-beta.162 gov 包:實跑被擋 —— 在 $TMPDIR 放範本副本、apps/demo/src 放一個型別錯的檔、跑 tsc -b(含 --listFilesOnly)的兩面對照那一步被 permission 判定擋下(「Permission to use Bash … has been denied」),照 M36(b'') 停在該步、沒有換指令繞過;唯讀讀到的只有 template/ds-product-template/tsconfig.json 非 composite、include apps/*/src 與 scripts、noEmit,範本裡沒有 apps/ 目錄(要 create-app 之後才有檔可查)—— 這是讀設定推論,不是實跑證據,仍要下一位實作者實跑兩面對照",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:不是誤判。(a) 範本列檔實測沒跑(本工作樹沒有範本 repo,量不到);(b) user 2026-12-07 那句是問句「下游檢查可以先不用補，要檢查由下游自己決定要檢查什麼就好了？」,協調者據同方向把 BL-342 判 dropped(工程決策),涵蓋本項:下游自己決定 —— 與 BL-342 的不一致已不存在。"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -11138,14 +11158,15 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "row-specs-over-size-budget-after-rowrules",
       "title": "item-anatomy.spec.md 手寫量 1285 行超過 item-anatomy 例外上限 1200、file-item.spec.md 503 行超過一般 spec 過渡上限 500(rowrules 合回後),先用檔頭 @size-budget-allow 放行;要拆檔或精簡後拿掉豁免;Field/field-controls.spec.md 同一種情形(手寫量超過一般 spec 過渡上限 500,檔頭 @size-budget-allow 放行;併入 BL-387)",
       "suggestion": "item-anatomy.spec.md:把「列後面的東西:三個位置」「列尾移除:要不要先確認」或各段的沿革(「來由」)拆到 element-anatomy 資料夾自己的一份規格,其他規格的段名指標、scripts 裡 @implements 的檔#段錨點、待辦逐句覆蓋的落地處與 add-reciprocal-pointers 一起改;file-item.spec.md 精簡 3 行以上即回到 500 內。回到上限內後拿掉兩檔檔頭的 @size-budget-allow 那一行(換回空行)。",
       "evidence": [
         "0.1.0-beta.162 合回點 1(pkg/b162 1e259ea8):governance-control-plane「Deterministic checks」第一行 bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree 紅兩條 ——「file-item.spec.md(spec.md):503 lines,超過過渡上限 500(預算 300)」「item-anatomy.spec.md(super-foundational SSOT spec.md(item-anatomy 例外)):1285 lines,超過過渡上限 1200(預算 800)」;同一支在 wip/rowrules b5647bf3 單獨跑也是這兩條紅,基底 0c1c841c 綠(rowrules 實作與規格核對的本機紀錄都沒走到這一行)",
         "放行:兩檔檔頭(file-item.spec.md:14、item-anatomy.spec.md:2,取代原本的空行、行號不移)寫 @size-budget-allow 指向本項;同版先例 dptype 對 field-controls.spec.md 的同一種做法",
-        "併入 BL-387(2026-12-10 唯讀分診 triage-ro-B,同根因):packages/design-system/src/components/Field/field-controls.spec.md:10 檔頭 @size-budget-allow(dptype 收據 notes/b162/reports/dptype-impl.md §12-4:check_file_size_budget.sh --check-tree 紅「field-controls.spec.md:518 lines,超過過渡上限 500」;基底 98223118 手寫量 472 行,dptype 新段加 44 行)。原 BL-387 修法:把跨元件的互動段(「點欄位開關浮層、清除 ×、打開時焦點去哪」,必要時連「字數計數」)拆到 Field 資料夾自己的一份規格,14 份元件規格的段名指標、scripts 裡 @implements 的檔#段錨點(searchable-field-keys、inner-click-outside-dismiss、datepicker-typeable-open 等)與 add-reciprocal-pointers 一起改;拆完拿掉檔頭 @size-budget-allow(上限依據 packages/design-system/ds-canonical/references/spec-rules.md「Foundational SSOT rationale 與行數上限」:field-controls 走一般 spec 300 / 500)"
+        "併入 BL-387(2026-12-10 唯讀分診 triage-ro-B,同根因):packages/design-system/src/components/Field/field-controls.spec.md:10 檔頭 @size-budget-allow(dptype 收據 notes/b162/reports/dptype-impl.md §12-4:check_file_size_budget.sh --check-tree 紅「field-controls.spec.md:518 lines,超過過渡上限 500」;基底 98223118 手寫量 472 行,dptype 新段加 44 行)。原 BL-387 修法:把跨元件的互動段(「點欄位開關浮層、清除 ×、打開時焦點去哪」,必要時連「字數計數」)拆到 Field 資料夾自己的一份規格,14 份元件規格的段名指標、scripts 裡 @implements 的檔#段錨點(searchable-field-keys、inner-click-outside-dismiss、datepicker-typeable-open 等)與 add-reciprocal-pointers 一起改;拆完拿掉檔頭 @size-budget-allow(上限依據 packages/design-system/ds-canonical/references/spec-rules.md「Foundational SSOT rationale 與行數上限」:field-controls 走一般 spec 300 / 500)",
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:誤判,改 ③。檔頭 @size-budget-allow 豁免現在 3 份(item-anatomy.spec.md、field-controls.spec.md、file-item.spec.md),判定只要求寫理由(check_file_size_budget.sh:17–18、:122),沒有到期日、不在任何到期名單(gate-reachability-baseline.json、frozen-list-due.mjs grep 0 筆)—— 違反 rule-placement.md:165「每一份只准縮的名單 / baseline / 豁免清單」寫到期日,那條規則出自 user 類 BL-311;進新缺口 G-30(sustainable / sus-lists)。"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -14489,9 +14510,9 @@
       "id": "BL-420",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "gate-overlap-has-no-detector",
-      "title": "CI 檢查彼此重疊時自動點名、交 knowledge-prune 判合併或退場(跟規則重複同一套):現在 knowledge-prune 的「重複」只掃規則文字,防線健康只抓零捕獲與時間餘裕,「兩道檢查在驗同一件事」既不會被列成候選、也不會被退場",
+      "title": "CI 檢查彼此重疊時自動點名、交 knowledge-prune 判合併或退場:(1)–(7) 都已做(overlap 包第一段 + goalgap 包)",
       "suggestion": "本版(0.1.0-beta.162)做。 (1) 量具 —— 純函式 + 判定表,新檔(名照 naming-conventions 三重測試):輸入 = 最近 N 輪 PR CI 與 nightly 每一步(job › step)的結果;讀 CI 歷史重用防線健康讀零捕獲的同一支(scripts/lib/defense-health.mjs,不另寫第二份讀法)。每兩步算「一起紅 a / 只 A 紅 b / 只 B 紅 c」;候選 = a ≥ k 且 b = 0(A 紅時 B 必紅 → A 沒有多抓到任何東西)。只算「抓到東西」的紅:儀器失效、取消、逾時、環境紅不算 —— 量不到 ≠ 沒發生(meta-patterns M37 第八個形狀)。觀察窗與 k 是 AI 推導,常數旁寫理由。 (2) 確認 —— 候選對拿兩支既有的 --selftest 突變交叉跑:A 的每個突變 B 也紅,才判 A 被 B 涵蓋;沒有突變組的標「量不到」,不判重疊。 (3) 接進 npm run release:status「防線健康」當新的一類:鍵 defense-health/overlap/<A>,讀數放 detail(同 BL-348 的鍵規則);有候選而沒有未結待辦點名 → 合併前停(同零捕獲);量不到 → 照實印 unmeasured。 (4) knowledge-prune:SKILL.md「When to run」加一行(防線健康列出重疊候選時);Phase 1 D1「Duplicate across homes」加檢查版的掃法(同一件事由兩道檢查守 = 檢查的 Rule-of-3,讀防線健康的候選)。合併或退場仍由 knowledge-prune 逐項判,不自動刪。 (5) 兩面對照(測試登記進 CI):合成歷史「兩步總是一起紅」→ 紅;「各自單獨紅過」→ 綠;「資料空 / 全是環境紅」→ 量不到;拿掉 b = 0 那個判斷 → 測試紅。 (6) 本版實跑一次真實歷史,量到的候選寫進 evidence;真重疊交 knowledge-prune 判,判退場的照 rule-placement.md 的退場程序做。 (7) governance/backlog/goal-coverage.json:sustainable 與 worth-it 兩塊的 means 補這個手段(檔:行);缺口表加一列指本項,做完關。 先後:治理包(BL-337 / BL-341 等)正在改 scripts/lib/defense-health.mjs 與 scripts/test-defense-health.mjs。本項 (1)(2)(5)(6) 先做、只碰新檔;(3)(4)(7) 等治理包合回後在它上面做,兩包不同時改同一個檔(work-process.md 第 1 點)。",
       "evidence": [
         "user 2026-12-11 三則原話見 source;第三則糾正協調者把本項判成 recordOnly。查證屬實:目標原話(2026-12-06,逐字在 BL-341 evidence)「你確保想出一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」;governance/planning/2026-12-08-goal-coverage-plan.md:39「加「長久不變肥」…看的是檢查、規則、例外名單的總量會不會只增不減」",
@@ -14499,7 +14520,14 @@
         "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:73-83 D1 只掃「同概念出現在 ≥ 3 個 home 寫完整 rule」,範例全是規則文字;:25 對 CI 的觸發只有零捕獲退場候選",
         "scripts/lib/defense-health.mjs:67 / :469 零捕獲(最近 50 次 PR CI 沒擋過)、:524 CI 時間餘裕;全檔與 knowledge-prune 目錄 grep「重複 / 重疊 / duplicate / overlap」配「閘 / gate / job」0 筆;待辦正本同條件 0 筆",
         "為什麼零捕獲抓不到:兩道檢查驗同一件事時,出錯兩道一起紅,兩道都「有擋過東西」,永遠不會被列成零捕獲候選",
-        "同族:BL-340(照改到的檔挑 job,治理包本版做)、BL-338(每道檢查的帳)、BL-279(防線觸發模型)、BL-046(快超時的 job 拆格)"
+        "同族:BL-340(照改到的檔挑 job,治理包本版做)、BL-338(每道檢查的帳)、BL-279(防線觸發模型)、BL-046(快超時的 job 拆格)",
+        "0.1.0-beta.162 overlap 包第一段(wip/overlap a23497a1,只新增檔):scripts/lib/defense-overlap.mjs —— 讀 CI 歷史整支叫 defense-health.mjs 的 readDefenseHealth(零捕獲那一份讀法),只在它的 githubBatch 外包一層記下回應(readStepHistory);它判零捕獲量不到,這裡就量不到。每一步鍵 = job 名(去掉分片後綴)› step 名;彙整 job(ci-job-names FAN_IN_JOB 與兩個全套名字)與環境準備步驟(ci.yml 的 uses: 與只裝東西的 run,ciStepRoles 由真的 ci.yml 算)不算;逾時 / 取消 / 啟動失敗 job 裡的紅不算抓到;第 2 次以上嘗試仍紅整次不算。抓到只算新抓到(同一條分支上前一次被看到時不是紅的);a 一起新紅 / b 只 A 紅(B 跑完且綠)/ c 只 B 紅 / 看不到另計;候選 = a ≥ 2 且 b = 0(OVERLAP_MIN_TOGETHER,AI 推導,理由寫在常數旁);沒有任何一對 a + b ≥ 2 → 量不到(不讀成沒重疊)。突變確認:judgeMutationCoverage(沒有突變組 / B 沒突變就紅 / 有一次沒量到 → 量不到;全紅 covered;一個沒紅 not-covered)、crossRunMutants(套上 → 跑 B → 寫回並讀回比對)、stepMutantSource(靜態判 A 這一步跑到的每支腳本有沒有 export const MUTANTS 與 isDirectRun 守門)。",
+        "0.1.0-beta.162 goalgap 包(BL-420 第二段,wip/goalgap a028f12b,起點 00e08bc3):(3) scripts/lib/defense-health.mjs readDefenseHealth 在同一次讀回裡把 PR CI 失敗 run 的 job 清單(帶 steps)與排程 run(每段連紅只讀第一次)交給 defense-overlap.mjs measureOverlap,結果放 health.overlap;defenseFindings 新一類 defense-health/overlap/<A 的步驟鍵>(讀數放 detail,同 BL-348 鍵規則),量不到 = defense-health/unmeasured/overlap、排程讀不到另一項 unmeasured/overlap/scheduled;release:status 防線健康印一行。轉接層 readStepHistory 退場(defense-overlap 不再 import defense-health,避免 ESM 環);CLI 改 then(頂層 await 在 release-orchestrator → defense-health → defense-overlap 的環上卡死,exit 13,實測)。",
+        "0.1.0-beta.162 goalgap 包:(4) knowledge-prune SKILL.md「When to run」加一行(防線健康列出重疊候選時)、D1 加「檢查版」掃法:一起新紅至少 2 次、A 從沒單獨紅過 → 候選;候選不是判決,先看突變確認(沒有突變組 = 量不到,不判重疊),再逐項判合併 / 退場 / 留著;退場照 rule-placement.md 退場程序,不自動刪。OVERLAP_MIN_TOGETHER 的 @value-source 指這一句(解第一段留下的「門檻沒有出處」)。",
+        "0.1.0-beta.162 goalgap 包:(5) ci.yml governance-control-plane 登記 node --test scripts/test-defense-overlap.mjs(解第一段留下的新孤兒,gate-reachability rc 1 → 0);測試改經 readDefenseHealth 跑(判定式注入受測那一份),加排程三列(夜間候選、只讀連紅第一次、排程清單讀不到 → unmeasured)與發現鍵一列;突變組 +1(排程連紅每一次都讀)。每個突變至少紅一列;test-defense-health 加三種發現。",
+        "0.1.0-beta.162 goalgap 包:(6) 真實歷史實跑(node scripts/lib/defense-overlap.mjs --json,2026-12-11,兩次結果相同):ajenchen/design-system 最近 50 次 PR CI 可用 32 次、排除 10 次(紅的只有彙整 / 環境準備 / 取消 / 逾時);排程 6 支都讀到(a11y-and-size / focus-deep-gates / governance-harnesses / packaging-canary / verify-published-consumer / visual-regression);候選 1 對:A = Verify authority candidate without credentials › Execute protected-base governance policy against candidate data,B = Verify static(tsc + tests + build) › Focused governance and release SSOT checks,a=2 b=0 c=1 看不到=0,突變確認量不到(A 那一步是兩行 node 指令,不是帶 --selftest 的 npm 腳本)。",
+        "0.1.0-beta.162 goalgap 包:(6) 候選照 knowledge-prune D1 檢查版判:不判重疊(突變確認量不到)。讀 ci.yml 的 AI 判讀:A 用 protected base(main)那一份 audit-workflow-security.mjs 與 governance-anchor-version-projection.mjs 稽核候選,B 跑候選自己那一份 audit:workflow-security —— PR 改弱稽核程式本身時只有 A 看得到,B 涵蓋不了 A;兩次一起紅是同一支稽核程式沒被改的時候。傾向留著;沒有退場。防線健康照樣列這一條(視窗內那兩次一起紅還在),點名交新項(本包草稿 newItems BL-439)。",
+        "0.1.0-beta.162 goalgap 包:(7) goal-coverage.json:sustainable 塊組成 sus-checks(檢查的總量)手段 = 零捕獲(defense-health.mjs:602)、重疊候選(defense-overlap.mjs:195)、hook 數(session_start_governance_check.sh:130);worth-it 塊組成 worth-check 手段加重疊候選(defense-health.mjs:481);缺口表加 G-24 指本項;規格核對(goalgap-review.md 第 4 段第 2 點)後 G-24 改指 BL-440 —— 重疊那一半由本項接上(手段 defense-overlap.mjs:195),總量那一半(CI job 數、腳本閘數的讀數)還沒有任何手段,所以 G-24 不刪,本項關項時不用動缺口表。"
       ],
       "source": [
         {
@@ -14524,38 +14552,93 @@
         {
           "source": 0,
           "sentence": "CI太多太雜亂也會有類似prune knowledge的東西自動檢查提醒要清除，對嗎？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/defense-health.mjs:481",
+              "anchor": "檢查重疊候選"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:26",
+              "anchor": "列出檢查重疊候選時"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/goalgap-review.md 第一張表 與「再驗(a028f12b)」"
+          }
         },
         {
           "source": 0,
           "sentence": "之前應該有在其他session討論到類似的待辦,對吧",
-          "state": "open"
+          "state": "out-of-scope",
+          "to": "BL-279",
+          "reason": "問句,協調者已答(同族 BL-340 / BL-338 / BL-279 / BL-046)。最近的同族是 BL-279:release:status 防線健康 —— 本項的重疊候選與零捕獲退場候選都掛在那裡讀出;BL-338 管治理花費佔比的上限,不管哪道檢查該清",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/goalgap-review.md 第一張表 與「再驗(a028f12b)」"
+          }
         },
         {
           "source": 1,
           "sentence": "但其實目標跟 prune knowlegde應該要是異曲同工？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:84",
+              "anchor": "同一件事由兩道檢查守 = 檢查的 Rule-of-3"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/goalgap-review.md 第一張表 與「再驗(a028f12b)」"
+          }
         },
         {
           "source": 2,
           "sentence": "這版要做吧？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/defense-overlap.mjs:195",
+              "anchor": "export function overlapVerdict"
+            },
+            {
+              "at": ".github/workflows/ci.yml:4289",
+              "anchor": "node --test scripts/test-defense-overlap.mjs"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/goalgap-review.md 第一張表 與「再驗(a028f12b)」"
+          }
         },
         {
           "source": 2,
           "sentence": "目標就是彷彿可以自動 prune knowledge 一樣，而且這明明就有在當初我的原話的目標之中吧？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "governance/backlog/goal-coverage.json:177",
+              "anchor": "sus-checks"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/goalgap-review.md 第一張表 與「再驗(a028f12b)」"
+          }
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-421",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "goal-measure-components-not-tracked",
-      "title": "目標追蹤漏掉一部分沒有任何東西會發現:規劃寫了每塊要量哪幾樣,目標缺口表 goal-coverage.json 沒有這一欄,掉了的那一樣之後的每版核對看不到;新登記的待辦也不必對到目標哪一塊,目標缺口會被判成只記",
+      "title": "目標缺口表的組成欄、原話覆蓋、新待辦對到目標、只記項不算點名:(1)–(9) 都已做(goalgap 包)",
       "suggestion": "本版(0.1.0-beta.162)做。 (1) goal-coverage.json 每塊加「要量哪幾樣」的組成欄,逐字取自規劃(governance/planning/2026-12-08-goal-coverage-plan.md 與 notes/b162/reports/goal-breakdown.md 那塊的量法句);每個組成要嘛有現有手段(檔:行),要嘛有缺口列指到未結待辦;兩者都沒有 → scripts/backlog.mjs --check 紅。兩面對照:拿掉「長久不變肥」的「檢查」組成的手段與缺口 → 紅,補回 → 綠。 (2) 新登記的 engineering / consumer-report 項要寫它對到哪一塊的哪個組成(或寫「無」+ 理由);對到的組成還沒有任何手段(= 目標缺口)時,不得標 recordOnly、而且要進缺口表 → --check 紅。舊項不追溯,從本版起登記的新項才要。 (3) 由 Fable 5.2(claude-fable-5-2)唯讀重核全部八塊「規劃原句 vs 表」,找出所有像「檢查總量」這樣掉了的組成,全部補進 (1);結果與每一處掉落的出處寫進本項 evidence。 (4) 每版覆蓋核對(BL-341 規劃第 3 段步驟 V)的派工指示加一句:逐塊比「組成欄」與規劃原句,找掉了的組成與沒手段的組成,最大的排第一。 先後:governance/backlog/goal-coverage.json 與 scripts/backlog.mjs 跟治理包(BL-341 等)與 BL-420 第二段同檔,等治理包合回後由做 BL-420 第二段的同一位一起做,不兩人同時改同一檔。(3) 是唯讀,可先跑。 (5) 照重核報告(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §4.3)把 11 個掉落組成、8 個表漏列逐塊填進組成欄;self-improve 塊的手段 infra/governance/release-workflow.json:50 改指 :51–52(:50 是發版同意閘,停點在 :51–52)。 (6) 八塊的引文合起來要蓋滿目標原話(標點、連接詞除外),沒蓋到的字列出 → --check 紅(「如期」「為前提之下」這類就會被抓到);兩面對照。 (7) 防線健康的點名(scripts/lib/defense-health.mjs openItemsNaming,:87–90)只認狀態未結與 evidence 鍵、不看價值閘:valueGate = recordOnly 的待辦不算「有人在處理」,點名失效 → 停點照停;兩面對照(BL-327 那種用只記項點名四個到期技能的情況要紅)。同檔跟治理包與 BL-420 第二段一起改。 (8) 重核判「不確定」的 10 項(BL-322、BL-343、BL-326、BL-325、BL-373、BL-263、BL-264、BL-032、BL-267、BL-297)照報告 §3.2 寫的缺口逐項補資料再判;誤判的改價值閘或排進版次,判不是的在該項 evidence 留一行理由。 (9) Fable 報告本身的缺口由協調者補(user 2026-12-11:不再為此叫 Fable,由協調者照目標補完):(a) 計數要寫成可重現的指令(報告的腳本 / job 數字數法未寫明,協調者重數結果不同),進組成欄的量法;(b) Fable 只掃了只記項,另掃未結且 ①②③ 但沒排版次、對到零手段組成的項;(c) 已 done 且宣稱補了缺口的項,手段有沒有真的接上(gate-reachability、CI 有呼叫)。(8)(9) 由做 BL-420 第二段的實作者一起做。",
       "evidence": [
         "掉落第 1 層(框架):goal-breakdown.md:38(Fable 5.2,2026-12-08)寫「長久不變肥」量的是「檢查、規則、例外名單的總量會不會只增不減」;同一份 :29 與 E7 段的現有手段 / 缺口只列規則與例外名單(另列腳本數),「檢查」沒有任何一列",
@@ -14563,7 +14646,18 @@
         "掉落第 3 層(登記):2026-12-11 協調者把「CI 檢查彼此重疊沒有偵測」登記成 recordOnly,只套 user 12-10 判準、沒對目標缺口表;user 糾正後才查出它在 12-06 目標裡(BL-420)。backlog README 第 4 條的 valueGate 不要求對目標",
         "Fable 5.2(claude-fable-5-2)唯讀重核 2026-12-11(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md):掉落組成 11 個,最大的是 S1「檢查的總量會不會只增不減」(goal-breakdown.md:38 寫了;:29、E7、缺口清單與 goal-coverage.json 都沒有);表漏列 8 個(W2、W7、W8、P2、Q5、T5、T6、K5);手段行號指錯 1 個(I1);只記項誤判 5 項、不確定 10 項",
         "協調者抽查 2026-12-11:release-workflow.json:50 實讀是 \"gate\": \"user-release-consent\"、stops 在 :51–52(屬實);defense-health.mjs openItemsNaming 只看 OPEN_STATUSES 與 evidence 鍵(屬實);檢查總量這一版在變多屬實,但報告的數字(腳本 720 → 738、CI job 42 → 45)數法未寫明,協調者用 git ls-tree 數 scripts 下 .mjs 834 → 859、ci.yml 頂層 job 44 → 47(84eb821f → 414d7a6e)",
-        "每版核對沒發現的原因:機器只驗塊引文是原話一段、手段行號在檔內、缺口指到未結待辦(scripts/backlog.mjs:386–409),沒有一步拿規劃量法句來對,也沒驗原話每一段都有塊接(重核報告 §0 第 5 點)"
+        "每版核對沒發現的原因:機器只驗塊引文是原話一段、手段行號在檔內、缺口指到未結待辦(scripts/backlog.mjs:386–409),沒有一步拿規劃量法句來對,也沒驗原話每一段都有塊接(重核報告 §0 第 5 點)",
+        "0.1.0-beta.162 goalgap 包(BL-421,wip/goalgap a028f12b):(1)(5) goal-coverage.json 每塊加組成欄 components(schemaVersion 2;quote 逐字取自 from 那一行或那則原話,from = 檔:行 或 BL-xxx source[n]);8 塊共 49 個組成,照 Fable 重核 §4.3 填 11 個掉落、8 個表漏列(另把 S4 到期日同一天、K3 其他接手機制拆成獨立組成);每個組成有手段或缺口,兩者都沒有 → backlog.mjs --check 紅(兩面對照:拿掉 sus-checks 的手段與缺口 → 紅,補回 → 綠)。self-improve 手段改指 infra/governance/release-workflow.json:52(停點那一行;ref 只收一行,:51 是 stops 陣列開頭)。",
+        "0.1.0-beta.162 goalgap 包:(1) 新缺口 G-20~G-30(→ BL-311、BL-318 / BL-274、BL-313、BL-327、BL-420、BL-311、BL-279、BL-314、BL-314、BL-328、BL-373),每個缺口要掛在它那一塊的某個組成上(沒掛 → 紅)。缺口 13 → 24(G-24 規格核對後改指 BL-440 的總量讀數,BL-420 關時不刪,仍是 24)。",
+        "0.1.0-beta.162 goalgap 包:(2) 編號大於 BL-438 的 engineering / consumer-report 項要寫 goalLink({ block, component } 或 { none: 理由 });對到沒手段的組成不得只記、要在那個組成的缺口列(backlog.schema.json goalLink、README 第 4 條、backlog.mjs goalCoverageProblems;selftest 五格兩面)。舊項不追溯;merge-point selftest 的合成新項同步補 goalLink。",
+        "0.1.0-beta.162 goalgap 包:(4) work-process.md v15「合回點」每版目標覆蓋核對加「另逐塊比組成欄(components)與規劃原句,找掉了與沒手段的組成,最大的排第一」;證據 governance/planning/2026-12-11-work-process-evidence-v15.md;開場固定載入上限 82,367 → 82,594(+227,初稿 +308 已壓;check-agents-bootstrap.mjs 檔頭記理由)。",
+        "0.1.0-beta.162 goalgap 包:(6) 八塊 quotes(可多段)+ goal.frame「確保做完會是一個」合起來要蓋滿目標原話(BL-313 source[0] 的「」內;標點、空白與連接詞 且 / 並 除外),沒蓋到的段列出 → --check 紅。舊表回放:沒蓋到「確保做完會是一個」「確保所有都是以」「如期」「為前提之下」;新表 0 段。兩面對照:拿掉「如期」→ 紅、補回 → 綠。frame 與連接詞清單是 AI 推導(原話沒列哪些算連接詞)。",
+        "0.1.0-beta.162 goalgap 包:(7) defense-health.mjs openItemsNaming 只認 valueGate 不是 recordOnly 的未結項(兩面對照:每一種發現用只記項點名 → 停;③ → 不停;BL-327 那種四個技能用只記項點名 → 停)。本包讀回時 BL-327 已是 ③,四個技能的點名仍算;BL-293(只記)點名的 merge-point/ci-first-red 這次讀回沒有這個發現,不受影響。",
+        "0.1.0-beta.162 goalgap 包:(3) Fable 5.2 唯讀重核(notes/b162/reports/goal-measures-audit.md,2026-12-11)結論:掉落組成 11 個(最大 = 檢查的總量,掉在規劃自己 :29 / E7 / 缺口清單與表)、表漏列 8 個(W2 W7 W8 P2 Q5 T5 T6 K5)、行號指錯 1 個(I1 release-workflow.json:50)、只記項誤判 5 項(BL-318 BL-232 BL-327 BL-292 BL-110)、不確定 10 項;為什麼第一次核對沒發現:拿表對表,沒有一步拿規劃量法句來對、也沒驗原話每一段有塊接。",
+        "0.1.0-beta.162 goalgap 包:(9)(a) 計數改成可重現指令,寫進組成的 measure(指令 + 值 + commit):scripts 全部 .mjs 866、第一層 741、ci.yml 頂層 job 45(84eb821f7 時 42)、還沒宣告規則出處的腳本 110、抄了值的 67,都在 264c0718 跑出。Fable 報告的 720 → 738 / 42 → 45 沒寫數法,這版以指令為準。",
+        "0.1.0-beta.162 goalgap 包:(9)(b) 掃未結、價值閘 ①②③、kind engineering / consumer-report、不在任何缺口列的項 28 項(關鍵字 + 逐條標題判讀,AI 判讀):對到零手段組成的 1 項 —— BL-274(寫入前放行的還原,對到 worth-write「寫入當下的 hook 擋了幾次、誤擋幾次」)→ 加進 G-21;其餘 27 項對到有手段的組成或不屬八塊(例 BL-340 → speed-scope、BL-433 → quality-classes、BL-378 → ssot-trace)。",
+        "0.1.0-beta.162 goalgap 包:(9)(c) 已結而且刪過缺口的手段逐條查接線:G-01 每版重拆(work-process.md:47 + defense-health reviewDue 發現,停點 release-workflow.json:52)、G-06 結束前檢查標籤(_stop_block.sh 被 stop_self_audit.sh 用 3 處,stop_self_audit.sh 在 hooks/registrations.json)、G-08 依改動選 job(ci.yml:39 ci-scope job)、G-13 追問次數(defense-health.mjs:1094 userFollowupCount 在 readDefenseHealth 裡呼叫)、G-18 下游回報趨勢(:1093 consumerReportTrend)—— 都接上;G-03(逐句表回頭翻)刪的時候只清了存量、沒有手段 → 本包補 G-27。",
+        "0.1.0-beta.162 goalgap 包:(8) 不確定 10 項補資料後的判定逐項寫在各項 evidence(BL-322 BL-343 BL-326 BL-325 BL-373 BL-263 BL-264 BL-032 BL-267 BL-297);誤判 1 項:BL-373 改 ③ 並進新缺口 G-30。"
       ],
       "source": [
         {
@@ -14578,15 +14672,44 @@
         {
           "source": 0,
           "sentence": "這段目標當初還叫你用fable 5.2超高算力定框架並驗證，結果還做得七零八落？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/backlog.mjs:449",
+              "anchor": "組成(BL-421 (1))"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:47",
+              "anchor": "另逐塊比組成欄"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/goalgap-review.md 第一張表 與「再驗(a028f12b)」"
+          }
         },
         {
           "source": 0,
           "sentence": "可以確保任務是一直符合目標在進行的嗎？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/backlog.mjs:484",
+              "anchor": "新登記的待辦要對到目標"
+            },
+            {
+              "at": "governance/backlog/README.md:19",
+              "anchor": "編號大於 BL-438 的"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/goalgap-review.md 第一張表 與「再驗(a028f12b)」"
+          }
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-422",
@@ -14713,7 +14836,7 @@
       "id": "BL-427",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "container-header-capability-parity",
       "title": "可裝任意內容的容器(Sheet / 對話框 / 右側面板 AppShellAside)標頭與底部能力要等價:右側面板標頭開放分頁插槽(同 Sheet / 對話框的 tabsSlot),其餘逐項對齊,不等價的要寫理由;左側 Sidebar 是導覽容器,不在等價那一組,只共用標頭的視覺規則",
       "suggestion": "本版(0.1.0-beta.162)做。 (1) AppShellAside 標頭轉傳 ChromeHeader 的 tabsSlot(BL-208),走 header-canonical.spec.md:127 Sidebar / Dialog / Sheet 同一條路;app-shell.spec.md:470 標頭單行的鎖改成「單行 + tabsSlot」,兩份規格同步。 (2) 同族全掃(meta-patterns M10 同族全修):列出能裝任意內容的容器(Sheet、Dialog、AppShellAside;Popover 等浮層判斷是否同族並寫依據。左側 Sidebar 不列:sidebar.spec.md:38 / :42 / :44 定位是主導覽外殼、內容是 Family 1 選單項、「不是 Sheet / Drawer」;它的 SidebarHeader 建在 ChromeHeader 上,照舊共用 header-canonical 的視覺規則,不做能力等價)的標頭與底部能力表 —— 分頁插槽、標題 / 副標、標頭動作、關閉、子頁返回鈕、footer、捲動與 sticky 等,先 grep 各元件 props 與規格,不憑記憶。差異逐列判:規格寫了理由的保留並引出處;沒有理由的照 user 原話補成等價。 (3) 規格:header-canonical.spec.md 加一條「可裝任意內容的容器(Sheet / Dialog / AppShellAside),標頭與底部能力等價;不等價要寫理由。導覽容器(Sidebar)只共用標頭視覺規則」,出處 = user 2026-12-11 原話;能力表放規格(機器可讀或可被閘讀到的形式)。 (4) 閘:先 grep 既有標頭相關閘(header / chrome-header / overlay-header)擴充,不新開;比對各容器實際 props 能力 = 規格能力表,少一格或多一格沒理由 → 紅;兩面對照(拿掉 AppShellAside 的 tabsSlot 轉傳 → 紅、還原 → 綠)。 (5) 範例:AppShellAside 帶分頁一則(真實情境,例:審批詳情的「詳情 / 活動 / 附件」);改前 / 改後截圖列進本版給 user 看的畫面變化頁。補齊的其他能力若有畫面變化,同頁列出。 (6) 變更帳本登記(消費端可用新插槽);workspace 出版後可把 Approvals 詳情面板的分頁從捲動內容第一排移到標頭。",
@@ -14723,7 +14846,9 @@
         "workspace 第十五輪 2026-12-11 轉述擁有者原話「ds要開放才對吧？此前你先補丁之後再同步，這個不要叫ds研究吧？就是直接開就好」(原文 notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md)—— 需求證據,核准以 user 在本 repo 的原話為準",
         "範圍更正(協調者 2026-12-11):原標題把左側 Sidebar 列進等價那一組是協調者自己加的,user 原話只講 Sheet、對話框、右側欄;sidebar.spec.md:38 / :42 / :44 寫明 Sidebar 是主導覽外殼、內容是選單項、不是 Sheet / Drawer,所以不納入能力等價。user 同日問「Sidebar 跟其他應該不是等價的吧？」(問句,不當核准;更正依據是既有規格)",
         "下游(TT 2026-12-11):workspace 先在 161 把 Approvals 詳情面板分頁固定在標題列下,擁有者看了說跟 DS 不一樣(兩條線、內容在沒到邊的線下被切),已撤回(workspace 72acb06),分頁回到捲動內容第一排並標 @ds-workaround BL-427,等本版標頭 tabsSlot。→ 0.1.0-beta.162 發版通知寫:改用右側面板標頭分頁的正式寫法,拿掉捲動內容第一排的暫時分頁",
-        "下游請求(TT 2026-12-11):本項實作時,packages/design-system/ds-changes.json 這一版的條目必須在 backlog 欄寫 BL-427(workspace 的暫時做法標 @ds-workaround BL-427,升級後它們的 governance:check GOV-DS-WORKAROUND-001 靠帳本的 backlog 編號擋沒換回的補丁;漏標只能靠人核)。協調者發版前逐一比對帳本。"
+        "下游請求(TT 2026-12-11):本項實作時,packages/design-system/ds-changes.json 這一版的條目必須在 backlog 欄寫 BL-427(workspace 的暫時做法標 @ds-workaround BL-427,升級後它們的 governance:check GOV-DS-WORKAROUND-001 靠帳本的 backlog 編號擋沒換回的補丁;漏標只能靠人核)。協調者發版前逐一比對帳本。",
+        "2026-12-11 dlg 包實作:AppShellAsideProps 加 tabsSlot(轉給標頭 ChromeHeader,column mode 照 header-canonical「tabsSlot 連動」W1–W4)與 actions(× 左邊,之間 DS 放 ButtonDivider,同 SurfaceHeader 右側按鈕位;只有 × 時 DOM 不變);標題改用 TruncatedText(截斷時滑過出全文,同 SheetTitle / DialogTitle,tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」)。接法:<Tabs className=\"contents\"> 包住整個 AppShellAside(標頭在面板自己裡面;contents 讓面板仍是版面列的直接子節點,同 agent-panel.stories.tsx 包舞台的寫法),TabsContent mt-0。規格:header-canonical.spec.md 新增「可裝任意內容的容器:標頭與底部能力等價」(規則 + 範圍 + 能力表,引 user 原話)、:148 tabsSlot 路徑列入 AppShellAside;app-shell.spec.md API skeleton、「Aside 標頭」段、Right panel 段、:471 單行鎖改寫。",
+        "2026-12-11 dlg 包量測:scripts/header-tabs-slot-invariants.mjs 擴充(不新開閘)—— (1)「能力等價」段(不需 Storybook,--parity-only):讀規格能力表逐格用 TypeScript 型別檢查器對 Sheet / Dialog / AppShellAside 的匯出與 props,並查 AppShellAside 有沒有把 tabsSlot 轉給 ChromeHeader;--selftest 兩面:判定表(少 prop / 沒匯出 / — 沒理由 / 表不見)與真的型別檢查器吃改過的 app-shell.tsx(拿掉 tabsSlot prop → 紅、拿掉轉傳 → 紅、原樣綠)。(2) STORIES 加右側面板那則(只量面板自己的標頭):W2-a/b/c、W1-寬 / 連續 / 選中底線全綠,150 條全過。截圖 notes/b162/reports/dlg-shots/(改前主側欄佈局右側面板、改後同一則不變、改後標頭分頁三個分頁)。"
       ],
       "source": [
         {
@@ -14738,20 +14863,74 @@
         {
           "source": 0,
           "sentence": "右側標頭要可開分頁反正就是SSOT ,sheet和對話框都可以，結果右側欄不行不是很怪嗎？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/AppShell/app-shell.tsx:810",
+              "anchor": "<ChromeHeader tabsSlot={tabsSlot}>"
+            },
+            {
+              "at": "packages/design-system/src/components/AppShell/app-shell.spec.md:73",
+              "anchor": "**Aside 標頭(`tabsSlot` / `actions`,選填;2026-12-11,BL-427)**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:148",
+              "anchor": "與右側面板 `AppShellAside` 的 `tabsSlot`"
+            },
+            {
+              "at": "packages/design-system/src/components/AppShell/app-shell.stories.tsx:369",
+              "anchor": "export const AsideHeaderTabs: Story = {"
+            }
+          ],
+          "reason": "AppShellAside 加 tabsSlot、轉給標頭的 ChromeHeader(同 SheetHeader / DialogHeader 的 tabsSlot);app-shell.spec.md:471 原本「不准第二行 / actions」的 AI 防線改寫;範例「右側面板標頭分頁:議題詳情 / 活動 / 附件」;閘 header-tabs-slot-invariants W1 / W2 量這則範例的面板標頭",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文、型別、範例與閘，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/dlg-review.md 表 1 與「再驗(28f30b76)」"
+          }
         },
         {
           "source": 0,
           "sentence": "他們不是都是可以裝相同內容的容器？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:52",
+              "anchor": "可裝任意內容的容器 —— Sheet、Dialog、右側面板(`AppShellAside`)"
+            }
+          ],
+          "reason": "規格寫明這一組 = Sheet / Dialog / AppShellAside;左側 Sidebar(導覽容器,sidebar.spec.md:38 / :42 / :44)與 Popover(錨在觸發點的輕量浮層,popover.spec.md:25 / :77)不在這一組,各附出處",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文、型別、範例與閘，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/dlg-review.md 表 1 與「再驗(28f30b76)」"
+          }
         },
         {
           "source": 0,
           "sentence": "那應該要盡量有等價的設計吧？",
-          "state": "open"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:58",
+              "anchor": "<!-- container-capability-parity:start -->"
+            },
+            {
+              "at": "packages/design-system/src/components/AppShell/app-shell.tsx:127",
+              "anchor": "actions?: React.ReactNode"
+            },
+            {
+              "at": "scripts/header-tabs-slot-invariants.mjs:165",
+              "anchor": "async function runParity({ selftest }) {"
+            }
+          ],
+          "reason": "能力表 9 列(標題 / 說明與小標 / 分頁列 / 標頭右側操作 / × / 返回鈕 / 底部區 / 內容捲動 / 內容內距):右側面板本包補 tabsSlot、actions、標題截斷提示;不等價的兩格(說明與小標:B. Fixed-height 家族一列高;內容內距:Aside body padding 刻意)與三者都沒有的返回鈕各寫理由與出處。閘逐格對型別(TypeScript 型別檢查器),少一格或多一格沒理由 → 紅",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文、型別、範例與閘，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/dlg-review.md 表 1 與「再驗(28f30b76)」"
+          }
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-428",
@@ -14812,14 +14991,17 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "①",
-      "status": "open",
+      "status": "done",
       "title": "從疊在對話框上的確認框裡關掉整個對話框時,對話框收起後焦點落在 body、沒回到觸發鈕(直接按 × 關會回觸發鈕)",
       "rootCause": "dialog-close-from-nested-confirm-focus-return",
       "evidence": [
-        "0.1.0-beta.162 wip/docs dfaf891f 建置實測(本機 Chromium):Dialog 展示「並排編輯面板:任務類型設定」改了名稱 → 按對話框 × → 疊上的確認框按「不儲存並關閉」(確認框 onCloseAutoFocus 先 preventDefault,再把外層 open 設 false)→ 外層收起後 document.activeElement = body(50 / 150 / 300 / 600 / 1200ms 都是);同一則沒改過直接按 × → 焦點回「任務類型設定」。範例已在 ed4bf355 自己把焦點放回觸發鈕繞過;是 DS 的 useExitStartFocusReturn / focusReturn 判準造成、還是消費端擋了確認框的預設還焦點才造成,未讀原始碼確認"
+        "0.1.0-beta.162 wip/docs dfaf891f 建置實測(本機 Chromium):Dialog 展示「並排編輯面板:任務類型設定」改了名稱 → 按對話框 × → 疊上的確認框按「不儲存並關閉」(確認框 onCloseAutoFocus 先 preventDefault,再把外層 open 設 false)→ 外層收起後 document.activeElement = body(50 / 150 / 300 / 600 / 1200ms 都是);同一則沒改過直接按 × → 焦點回「任務類型設定」。範例已在 ed4bf355 自己把焦點放回觸發鈕繞過;是 DS 的 useExitStartFocusReturn / focusReturn 判準造成、還是消費端擋了確認框的預設還焦點才造成,未讀原始碼確認",
+        "2026-12-11 dlg 包判定:DS 判準的錯,不是範例的錯(範例照 dialog.spec.md「consumer 要送去別處就在 onCloseAutoFocus 先 preventDefault()」寫,是合法用法)。根因:lib/overlay-focus-return.ts returnFocusToOpener 的 (a)「焦點已被別的東西接走就不搶」把「焦點困在另一層正在收起、已 inert 的確認框裡」也算成被接走 —— 外層收起那一刻焦點還在確認框的「不儲存並關閉」上(確認框在自己收起那一刻被設成 inert,useExitStartFocusReturn),外層因此不還,瀏覽器隨後把焦點丟到 body。只在有收起動畫時發生(沒有動畫時兩層當下卸載、修前也回得去)。Radix Dialog 1.3 起觸發點關閉後不帶 aria-controls,Dialog / Sheet 一律走 DS 自己的還焦點路徑。修法:(a″) 焦點困在 inert 子樹裡(且不在正在關的浮層裡)不算被接走,照常還給這一層的開啟者;按在那一層裡收起不算「按在外面」(overlay-focus-return.ts:257-276)。dialog.spec.md「A11y 預設」Focus return 補「從疊在上面的確認框關掉整個對話框 → 回這個對話框的開啟者」一格、keyboard-model-canonical.md「關了之後焦點去哪」加同一格;範例「並排編輯面板:任務類型設定」的 focusTriggerAfterClose 繞法拿掉。",
+        "2026-12-11 dlg 包量測(閘 scripts/escape-and-focus-contract-invariant.mjs,擴充既有焦點閘):F-confirm-close-parent(Dialog / Sheet × 鍵盤 / 滑鼠四格,確認框 preventDefault 再關外層 → 焦點在外層觸發鈕)+ 對照 CTRL-confirm-close-parent(確認框不擋,修前就回觸發鈕)+ 突變 confirm-parent-stranded-as-taken(expectRed F-confirm-close-parent)。修前樹(d11d0a36 的 git archive,--root)四格全是 BODY、對照四格都回「任務類型設定」、整支 66/67 只紅這一條;修後 67 條全綠。同族:Sheet 同一支 lib 同病同修(閘四格含 Sheet);DS 沒有 AlertDialog 元件(確認框就是 Dialog sm);AgentPanel「不儲存並前往」是導到別頁、焦點去目的地,不是同一種關法。"
       ],
       "suggestion": "價值閘 ①(協調者 2026-12-11 改判,原實作者判只記):鍵盤 / 讀屏使用者關掉對話框後焦點掉到 body = 使用者看得到的錯;DS 自己的範例要繞過(dialog.stories.tsx focusTriggerAfterClose)才正常,照文件寫的消費者一定踩到;對到目標「做出來的東西是對的」。本版(0.1.0-beta.162)做,排在目前各包合回之後的下一波:(1) 先讀 lib/overlay-focus-return.ts 與確認框的還焦點路徑,判定是 DS 判準漏了「從子確認框關掉父對話框」還是範例擋了預設;(2) DS 的錯 → 修還焦點判準(父對話框關閉時還給父對話框的開啟者),dialog.spec.md「A11y 預設」Focus return 補這一格,拿掉範例的繞法;範例的錯 → 改範例;(3) 鍵盤兩面對照進既有焦點閘(escape-and-focus-contract-invariant 一類,先 grep 擴充、不新開):修前紅、修後綠;(4) 同族掃描:Sheet / AlertDialog 疊在 Dialog 上的同一種關法。",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-431",
@@ -14849,8 +15031,8 @@
       "oldIds": [],
       "kind": "consumer-report",
       "valueGate": "①",
-      "status": "blocked",
-      "title": "連結三種樣子只剩擺錯位置的開發提醒接線:三種樣子、standalone、規格、判斷式 link-placement.ts judgeLinkPlacement 與判定表已落地(0.1.0-beta.162 links 包),缺開發模式掛載後實量、經 BL-429 出口 dsDevWarn 印出、三個代號登記為寫錯、開發模式建置的兩面對照",
+      "status": "done",
+      "title": "連結三種樣子(按鈕型 / 句中 inline / 獨立文字 standalone)與擺錯位置的開發提醒:三種樣子、規格、判斷式與判定表(links 包)+ 開發模式掛載後實量、經 dsDevWarn 印出、四個代號登記為寫錯、開發模式建置兩面對照(linkcal 包)",
       "rootCause": "frameless-button-content-flow-text-offset",
       "evidence": [
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-text-button-indent-undefined-color-utility.md 第 1 條(workspace apps/approvals/src/ApprovalRoute.tsx PersonRow「查看全部」,開 Dialog 的動作)",
@@ -14869,11 +15051,19 @@
         "wip/links ea9bb49c:展示「獨立文字連結」(審核意見內文下方「查看全部」)、設計原則「三種連結怎麼選」;本機 Chromium 實量 storybook-static:standalone 連結字左緣 = 內文字左緣(差 0),按鈕型連結錯例多縮 17px,滑過只換字色、底線不出現;ds-story-manifest 與 a11y 基線 story 清單 1258 → 1260",
         "wip/links b7405233 / d7ac4ce8:收尾修正 —— 規格段內兩處指向寫準、展示頁導讀拿掉引號(內容品質閘)、判定表改壞字串不帶 const(同名常數閘);治理快照重生(閘腳本與 a11y 基線的雜湊);實作報告 tmp/wip-2026-11-25-backup/notes/b162/reports/links-impl.md",
         "wip/links 9d437126(規格核對必修 1):TEXT_LINK_CLASSES 加 w-fit text-start(button.tsx:48),③ 放進 flex flex-col / grid 也不被撐滿、字不置中;scripts/button-variant-invariant.mjs R8 `--browser`(CI 接在 verify-browser-focus-inputs)量三種容器的字形左緣與盒寬,同次另量拿掉這兩個 class 的複本:實測真的那份三種容器差 0、盒寬 56 = 字寬 56;拿掉的那份 flex / grid 字左緣 228 vs 內文 40、差 188px,盒寬 432 被指名",
-        "接線沒做:BL-429 出口還沒合進 pkg/b162(git ls-tree 0bf27faf -- packages/design-system/src/lib/dev-warnings.ts 回空);規格核對 tmp/wip-2026-11-25-backup/notes/b162/reports/links-review.md 必修 2 判定本項維持未結、不另開新項"
+        "接線沒做:BL-429 出口還沒合進 pkg/b162(git ls-tree 0bf27faf -- packages/design-system/src/lib/dev-warnings.ts 回空);規格核對 tmp/wip-2026-11-25-backup/notes/b162/reports/links-review.md 必修 2 判定本項維持未結、不另開新項",
+        "wip/linkcal afb07ce2【剩餘】(1):lib/dev-warnings.ts 登記 button/link-button-alone-in-content、button/standalone-link-in-sentence、button/inline-link-on-own-line(misuse),另加 button/link-button-in-sentence(見 (4));link-placement.ts 的 LINK_PLACEMENT_CODES 逐一 satisfies DsDevWarningCode、LinkPlacementCode 從它推出,字句判斷也改讀它(代號字面值只住登記表與這一處);ds-dev-warning-invariant 綠(登記 59 個、每個都有人用)",
+        "wip/linkcal afb07ce2【剩餘】(2):新檔 Button/link-placement-measure.ts —— useLinkPlacementCheck 在正式建置是原樣交回 ref 的一行函式(esbuild 正式打包裡量測、判斷式與字句整段不見,R9 實測);開發時掛載後量一次(StrictMode 不重量)、只讀 getBoundingClientRect / Range / getComputedStyle、不寫樣式,組成 LinkPlacement → judgeLinkPlacement → dsDevWarn(v.code, linkPlacementMessage(v), { subject, detail });button.tsx 兩個分支的 ref 都經它。「同一行」= 同一個行內排版(flex / grid 子項不算,標題列右側的「查看全部」不誤報)",
+        "wip/linkcal afb07ce2【剩餘】(3):scripts/button-variant-invariant.mjs R9(--browser,CI 已在 verify-browser-focus-inputs 跑同一支):esbuild 打包同一份夾具成開發 / 正式兩份注入 storybook-static 頁面、flushSync 畫出來讀收集器 —— 開發:審核意見下方的按鈕型連結(多縮 17px)、句中 standalone、自己一行的 inline、句中按鈕型連結各一則,改成 standalone、跟按鈕排一組、句中 inline、標題列 flex 裡的 standalone、整寬按鈕型連結 0 則;正式 0 則、打包裡沒有提醒字句;實跑 exit 0。對照組:button.tsx 的 ref 不經 hook → exit 2(開發一則都沒記到 = 儀器失效);量測把多縮量寫死 0 → exit 1 指名審核意見那一格",
+        "wip/linkcal afb07ce2【剩餘】(4):AI 決定按鈕型連結放進句子要提醒改 ②(button/link-button-in-sentence,寫錯類):三列表「句子裡、前後有字」那一列不分樣子;規則 a 原本的 `|| textOnLine` 改成先判 d。R6 判定表 16 → 20 格(補按鈕型連結前面有字 / 只有後面有字 / 有字且多縮 17 / 有字也有別的按鈕),改壞 8 → 10 種(拿掉 d、拿掉 d 且 a 不排除同一行有字),每種都讓判定表紅",
+        "wip/linkcal afb07ce2【剩餘】(5)(6):inline / standalone 的開發期警告本來就走 dsDevWarn('button/text-link-props')(button.tsx 約 :579–590,登記表說明已涵蓋 standalone),只確認未改;button.spec.md「擺錯位置時的開發提醒」補 (d)、代號住處、量測只讀什麼,「現況」改成已接上並指向 R9",
+        "wip/linkcal fc4298e1:button.spec.md 手寫量 510 → 499(上限 500;起點就紅,links 包三個提交留下):刪與 Pill Layout 重複的「內部結構(簡要)」整段,唯一不重複的 badge contrast floor 那條原文搬進 Pill Layout;「連結的三種樣子」一字未動;check_file_size_budget.sh --check-tree 改前 1、改後 0。6fee7239:a11y 基線 story 清單補回起點掉的 3 則(含本項的「獨立文字連結」「三種連結怎麼選」)",
+        "wip/linkcal 2efae37f + d334c07e(規格核對必修 1、3、4):link-placement-measure.ts「同一行前後有沒有字」改量同一個行內排版裡排在連結前 / 後的字(button.spec.md「同一行」的定義),不再拿畫出來的行框 —— 句尾的連結在窄欄整顆換到第二行時,inline 不誤報自己一行、standalone 照報 b、按鈕型照報 d;R9 加窄欄換行三格與「沒換行 = 儀器失效」,判定表 9 → 13 格;量法改回行框時三格全紅(exit 1)。同族補正(d334c07e):<br> 是寫明的換行,跟區塊盒一樣另起一行,R9 加「<br> 之後自己一行的 inline → 報」一格,拿掉 <br> 判斷時這格紅(exit 1);--browser exit 0。link-placement.ts 提醒字句加 i18n-dev-only 標記(i18n-hardcoded-cjk 與它的 test 0);button.spec.md 行號位移的三處引用改正(test:owner-claims 只剩起點的 scroll-perception-budget.mjs:74)",
+        "實作報告 tmp/wip-2026-11-25-backup/notes/b162/reports/linkcal-impl.md"
       ],
       "suggestion": "價值閘 ①(下游回報看得見的 17px 不對齊)。user 2026-12-11 已定(evidence 末幾條逐字):連結分三種樣子、依擺的位置選,底層元素依點了做什麼選。做法:(1) 三種樣子 —— ① 按鈕型連結 `<Button variant=\"link\">`(現狀不動:跟按鈕同高、有左右內距、沒有底線、滑過換字色):內容區裡跟其他按鈕排成一組時用(表單底部、卡片底部、空狀態的按鈕組);工具列照舊不用(action-bar.spec.md:119)。② 句中連結(現有 `inline`,BL-411:沒有高度、內距、最小寬與框,字型字級字重行高跟著句子,平常有底線,滑過只換色):句子裡、前後有字時用。③ 獨立文字連結(新增):與 ② 同一個無盒外形與字型繼承,只差沒有底線;滑過只換字色,底線不出現也不消失(color.spec.md「連結 hover = 換色」):內容裡自己一行時用(例:內文下方「查看全部」「顯示更多」、區塊標題列右側「查看全部」)。(2) 接口:`inline` 還沒發布(origin/main 的 button.tsx 沒有這個 prop),可直接重塑,不需相容層。② 與 ③ 必須是兩個明寫的值,DS 不自動判斷;命名照 references/naming-conventions.md 三重 test,報告附 test 結果與世界級命名對照(Carbon / Primer 的 `inline` = 緊鄰內文才加底線;每家附一手來源)。②③ 只配 variant=\"link\",不收的 prop 沿用現行 inline 警告那一套(button.tsx 的 inline 開發期警告)。底、框、字色仍只住 LINK_TONE / INLINE_LINK_CLASSES 一處(button.tsx 檔頭),③ 與 ② 共用無盒那一組 class、只差底線,不另抄。(3) 換頁 / 開網址:同一種樣子包 `<a href>`(asChild),外觀與三種一致、底層是真連結(button.spec.md:79「純 navigation 跨頁 → Link / HTML <a>」);②③ 要能與 asChild 並用並實測(asChild 分支只傳 consumer child,AGENTS.md 失敗記憶索引);站外網址開新分頁與讀屏預告照 link-input.spec.md:152,只放指向不重述。(4) 開發時提醒(走 BL-429 的提醒出口,三種都歸「寫錯」、不可認領):a 按鈕型連結單獨放在內容裡 —— 同一行沒有其他按鈕,且字左緣比同容器上一個區塊的字左緣多縮的量 = 它自己的左留白(容差 1px;右對齊量右緣;整寬或置中的不報)→ 提醒改用 ③;b ③ 放進句子 —— 同一行前後有非空白文字 → 提醒改用 ②;c ② 自己一行 —— 同一行前後沒有文字 → 提醒改用 ③。判斷式抽成純函式 + 判定表測試,附兩面對照組(弄壞會紅、正確不紅;直接量要保證的性質,M32 / M37);只在開發模式、瀏覽器端、掛載後量,不拿來改排版(本版垂直置中原則:量只為提醒)。BL-429 出口若還沒合進 pkg/b162,先做純函式與測試,接線列為報告剩餘項。(5) 規格:button.spec.md Variant 表 link 列(:186)改成三種樣子與各自時機、換頁用 asChild 包 <a>,消除「帶使用者前往其他頁面的按鈕」與 :79 的矛盾;「句中的動作連結(inline)」段(:210 起)改寫成涵蓋 ②③,「用哪一個」那句(:212)改成依位置三列 + 依功能選元素;「底線」段保留(已寫「獨立一顆、不在句子裡的 link 不加」)。世界級對照逐家附一手來源(component spec 零 evidence-debt,M22):Carbon https://carbondesignsystem.com/components/link/usage/ 、Atlassian https://atlassian.design/components/link/usage 、GOV.UK https://design-system.service.gov.uk/styles/links/ 、Primer https://primer.style/product/components/link/ ;引禁令要連範圍逐字抄(M22 子規則)。action-bar.spec.md:119 括號「link 是導覽語意」與 BL-411 起 link 也做句中動作不一致 → 保留排除、括號改成指向 button.spec.md Variant 表,不自編理由(M36)。命中區:③ 滑過換字色、命中 = 字的盒,符合 hit-area-canonical.md:34,不改該檔。(6) 全庫用法(M10):盤 DS src / stories / apps 所有 variant=\"link\" 與 inline 用法,逐一歸三種,用錯的改;改到 user 定過的畫面(決策紀錄或規格出處有 user 原話)就停下回報(work-process.md 第 1 點)。ProfileCard 底部整寬「查看更多」(profile-card.tsx:396)照規則判,判不出就回報。(7) 範例:Button 範例加真實情境的 ③(例:審核意見卡內文下方「查看全部」)與「三種連結怎麼選」原則範例(story-rules.md 範例最高準則);新增 / 改名 story 後重生 story 清單與 a11y 基線。(8) 發版說明:登記 ledger dsChanges,backlog 帶 BL-432(workspace GOV-DS-WORKAROUND-001 靠它換回補丁)。不做:站外連結看得見的標示(與底線無關、未證明是問題,user 12-11 問答已說明)。\n\n【剩餘(2026-12-11 links 包之後,只剩接線)】要等 BL-429 的 DS 開發提醒出口(lib/dev-warnings.ts)合進 pkg/b162,之後:(1) 三個代號 button/link-button-alone-in-content、button/standalone-link-in-sentence、button/inline-link-on-own-line 登記進出口的登記表,類別「寫錯」(misuse、不可認領);LinkPlacementCode(link-placement.ts)改成從登記表推導,只住一處。(2) 檢查只在 `process.env.NODE_ENV !== 'production'` 執行(正式建置整段連同 import 可被刪掉):瀏覽器端、掛載後量一次(只讀 getBoundingClientRect / Range,不寫任何樣式)——同一行前後有沒有字、同一行別的按鈕、字左緣比同容器上一個區塊多縮的量與自己的左留白、對齊方式——組成 LinkPlacement 交給 judgeLinkPlacement,有結果就 `dsDevWarn(v.code, linkPlacementMessage(v), …)`;量的結果不拿來改排版。(3) 兩面對照用開發模式建置(Storybook 靜態建置是正式模式、看不到提醒):審核意見下方的按鈕型連結(多縮 17px)要報、改成 standalone 不報、跟按鈕排一組不報、句中 standalone 要報、自己一行的 inline 要報;沿用 scripts/button-variant-invariant.mjs R6 判定表的格子。(4) 規則 a 的程式多一條「同一行有字也不報」(link-placement.ts:69;--brief 原句只有「同一行沒有其他按鈕」):判定表補「按鈕型連結、同一行有字」那一格,讓改壞掉 `|| textOnLine` 會紅,並決定按鈕型連結放進句子要不要提醒改 ②。(5) 合回 valign 時 button.tsx 的 inline / standalone 開發期警告改走 `dsDevWarn('button/inline-props', …)`,登記表 button/inline-props 的說明擴到 standalone。(6) 規格 button.spec.md「擺錯位置時的開發提醒」的「現況」句改成已接上。(7) 接線做完、本項改 done 時,同版帳本 0.1.0-beta.162/ButtonProps.standalone 與 0.1.0-beta.162/Button.link-three-shapes-rule 加回 backlog [\"BL-432\"](workspace GOV-DS-WORKAROUND-001 靠它換回補丁)。",
       "verifiedAt": "84eb821f7",
-      "blockedReason": "等 BL-429 出口 lib/dev-warnings.ts 合進 pkg/b162(實作時 pkg/b162 = 0bf27faf 還沒有它,只在 wip/valign);合進來後接線,做法見 suggestion【剩餘】段"
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-433",
@@ -14913,7 +15103,7 @@
     {
       "id": "BL-435",
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "title": "行事曆檢視切換的順序沒有規則、也不擋排錯;沒寫預設時開陣列第一個 —— 改成:順序照時間跨度由小到大(日 → 週 → 月)、議程最後,排錯發開發提醒(寫錯類);沒寫預設時有月開月,沒有月才開第一個沒停用的",
       "rootCause": "calendar-views-order-and-default-unspecified",
       "source": [
@@ -14933,7 +15123,14 @@
         "協調者實量(本機 Storybook 13:41 建置,46 則行事曆範例,畫面 x 座標 = DOM 順序;b162 預覽 team-week-view 截圖):主範例與窄寬下拉都是日週月議程;不一致 3 則 —— 週日(calendar.anatomy.stories.tsx:611,已寫 defaultView)、月週(calendar.stories.tsx:754,靠「第一個」開月)、議程週(calendar.stories.tsx:1191,已寫 defaultView=\"agenda\");workspace apps/calendar/src/CalendarPage.tsx:105 = [day, week, month, agenda]、:174-175 自己控制 view",
         "現行:順序 = views 陣列順序(calendar-props.tsx:509);沒寫預設 = 第一個沒停用的(calendar-props.tsx:517、calendar.tsx:272-275、calendar-parts.spec.md:81);沒有任何順序規則或提醒",
         "世界級(2026-12-11 查):Google 日曆電腦版 日、週、月、年、排程、4 天(support.google.com/calendar/answer/37189,搜尋摘要);Outlook 日、工作週、週、月(support.microsoft.com change-how-you-view-your-outlook-calendar,搜尋摘要);Apple 行事曆「Click Day, Week, or Month at the top of the Calendar window.」(support.apple.com,讀到原頁);Syncfusion「the Scheduler is configured with Day, Week, Work Week, Month, and Agenda views」(help.syncfusion.com/scheduler-sdk/react/schedule/views,讀到原頁);FullCalendar 由作者排(fullcalendar.io/docs/headerToolbar),社群範例多為月週日清單",
-        "預設檢視依據:FullCalendar initialView 預設 dayGridMonth(fullcalendar.io/docs/initialView);Syncfusion 預設 Week、views 沒有 Week 時開第一個(help.syncfusion.com/scheduler-sdk/javascript/schedule/views);DS 0.1.0-beta.153 以前只有月、views 預設 [month](calendar.tsx:193)"
+        "預設檢視依據:FullCalendar initialView 預設 dayGridMonth(fullcalendar.io/docs/initialView);Syncfusion 預設 Week、views 沒有 Week 時開第一個(help.syncfusion.com/scheduler-sdk/javascript/schedule/views);DS 0.1.0-beta.153 以前只有月、views 預設 [month](calendar.tsx:193)",
+        "wip/linkcal afb07ce2:calendar-layout.ts 新增 CALENDAR_VIEW_ORDER / calendarViewsOrderProblem / calendarDefaultView;calendar.tsx 起始檢視與退回改問 calendarDefaultView(viewOptions),render 時在 NODE_ENV !== 'production' 底下問 calendarViewsOrderProblem(shownViews)(全部的項目,含停用)、排錯 dsDevWarn('calendar/views-order');lib/dev-warnings.ts 登記 calendar/views-order(misuse),calendar/view-not-enabled 說明改成退回預設檢視",
+        "wip/linkcal afb07ce2:規格 calendar-views.spec.md「API」新增預設檢視【DEFAULT-MONTH(定)】與 views 的順序【VIEWS-ORDER(定)】(Google 日曆 / Syncfusion / MUI X 逐家一手來源、逐字引),calendar-parts.spec.md:81、calendar-props.tsx JSDoc、calendar-decision-ledger.spec.md 新增 user 決定一節",
+        "wip/linkcal afb07ce2:scripts/test-calendar-layout.mjs V1(順序判定表:日週月議程 / 單一 / 週議程 / 週月 / 日週月 綠;日月週 / 週日 / 月週 / 議程週 / 月議程週 / 日週議程月 紅)、V2(預設檢視 7 格:有月 / 月不在第一個 / 前面停用 / 月停用 / 沒有月 / 沒有月且第一個停用 / 全部停用)、V4 calendar.tsx 接線靜態檢查、V3 開發模式建置兩面(esbuild + react-dom/server,開發排錯的記一則、正式 0 則,打開的檢視兩份一樣);--selftest 6 個突變 + 3 個靜態突變全被抓到;改壞 calendar.tsx(拿掉提醒 + 預設改回第一個)實跑 7 處紅",
+        "wip/linkcal afb07ce2:範例照日 → 週 → 月、議程最後重排(calendar.anatomy.stories.tsx:611 [day, week];calendar.stories.tsx:754 [week, month];:1191 [week, agenda]),閘夾具同改(calendar-month-invariant WN6、calendar-outside-dismiss、calendar-render-contract);全庫 NO-SAMPLE 掃 views:其餘都已照順序;「側欄:導覽小月曆與來源」沒寫 defaultView,打開的檢視由日變月(user 定的預設);前後截圖 tmp/wip-2026-11-25-backup/notes/b162/reports/linkcal-shots/",
+        "wip/linkcal fc4298e1:V3 改成 esbuild JS API 打包到 scripts/.gate-bundles/ 固定檔名、字面 import() 在本行程跑(harness 原始碼不准另開子行程跑產生出來的檔);harness-registry 測試 0、test-calendar-layout 0 / --selftest 0;對照組拆 calendar.tsx 提醒 + 預設改回第一個 → 1(7 處)",
+        "wip/linkcal 2efae37f(規格核對必修 2):calendar-parts.spec.md「被引用」段重生,補 calendar-decision-ledger.spec.md(test:reciprocal-pointers 0)",
+        "workspace 不受影響:CalendarPage.tsx:105 的 views 已是日週月議程、:174-175 自己控制 view(協調者查證,本包沒改 workspace)"
       ],
       "suggestion": "本版(0.1.0-beta.162)做,排在 valign 包合回之後(要用 BL-429 的開發提醒出口 lib/dev-warnings.ts 與「只在非正式建置檢查」的設計)。(1) 規格:calendar-views.spec.md「API」views 段與 calendar-parts.spec.md 檢視切換段寫規則 —— views 仍決定開哪幾種與畫的順序,順序必須照時間跨度由小到大(日 → 週 → 月),議程放最後;停用項目一樣算順序。世界級引文照 evidence,M22 逐家附一手來源,搜尋摘要層級的標明。(2) 預設檢視:沒寫 defaultView 也沒受控 view 時 —— views 裡有月且月沒停用 → 開月;否則開第一個沒停用的。改 calendar.tsx:272-275、calendar-props.tsx:517 JSDoc、calendar-parts.spec.md:81;view / defaultView 指到停用項目的既有警告與退回不變(退回目標同改成這條規則)。(3) 開發提醒:新代號(例 calendar/views-order)登記為寫錯(misuse,不能認領),只在 NODE_ENV !== 'production' 檢查、經 dsDevWarn;判斷式抽純函式 + 判定表(日週月議程 / 單一檢視 / 週議程 / 含停用的日週月 → 綠;日月週 / 週日 / 月週 / 議程週 / 月議程週 → 紅)與突變;兩面對照用開發模式建置。預設檢視規則也進同一張判定表(有月 / 月停用 / 沒有月 / 有 defaultView 四格)。(4) 範例:anatomy:611 改 [day, week](defaultView 已寫);stories:754 改 [week, month](靠新預設開月,打開的檢視不變);stories:1191 改 [week, agenda](defaultView 已寫);再全庫 NO-SAMPLE 掃 views 與 CalendarViewSwitch 用法。打開時看到的檢視不變、只有切換鈕順序變 → 合回時給 user 3 則前後截圖。(5) 帳本兩條:順序規則與提醒(rule);預設改變(behavior:有開月、沒寫預設、陣列第一個不是月的產品,打開會從原本第一個變成月;寫 defaultView 或自己控制 view 的不變)。backlog 帶本項。(6) 發版通知 workspace:它自己控制 view(CalendarPage.tsx:174-175)、順序已是日週月議程(:105),不受影響。",
       "oldIds": [],
@@ -14943,23 +15140,71 @@
         {
           "source": 0,
           "sentence": "照你建議，所以消費者可以選擇預設開啟哪個對吧？",
-          "state": "open",
-          "reason": "本版做,排在 valign 包合回之後的行事曆包(還沒派工);預定落地:calendar-views.spec.md「API」views 段:順序由小到大、議程最後 / 開發提醒 calendar/views-order(寫錯類,只在非正式建置) / 問句已在對話回答:defaultView 或受控 view(calendar-props.tsx:517-521)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:28",
+              "anchor": "產品照舊用陣列決定順序,排錯時 DS 發開發提醒、算不能認領的寫錯"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:27",
+              "anchor": "產品要別的起始檢視 → 寫 `defaultView`,或自己控制 `view`"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.tsx:286",
+              "anchor": "const order = calendarViewsOrderProblem(shownViews)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/linkcal-review.md 第一張表「BL-435」與「再驗(d334c07e)」"
+          }
         },
         {
           "source": 0,
           "sentence": "我覺得ds可以預設開啟月？",
-          "state": "open",
-          "reason": "本版做,排在 valign 包合回之後的行事曆包(還沒派工);預定落地:calendar.tsx:272-275 沒寫預設時有月開月 / calendar-props.tsx:517 JSDoc 與 calendar-parts.spec.md:81"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:27",
+              "anchor": "`views` 裡有月而且月沒停用 → 開月"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-layout.ts:829",
+              "anchor": "export function calendarDefaultView"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.tsx:276",
+              "anchor": "const fallbackView = calendarDefaultView(viewOptions) ?? shownViews[0]"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/linkcal-review.md 第一張表「BL-435」與「再驗(d334c07e)」"
+          }
         },
         {
           "source": 1,
           "sentence": "可以",
-          "state": "open",
-          "reason": "本版做,排在 valign 包合回之後的行事曆包(還沒派工);預定落地:沒有月時開第一個沒停用的(同上兩處)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:27",
+              "anchor": "否則開第一個沒停用的"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:81",
+              "anchor": "有月而且月沒停用 → 月,否則第一個沒停用的"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;Opus 5.5 claude-opus-5-5,2026-12-11):逐列對原話讀落地處原文與判定表，依據見 tmp/wip-2026-11-25-backup/notes/b162/reports/linkcal-review.md 第一張表「BL-435」與「再驗(d334c07e)」"
+          }
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-436",
@@ -15006,6 +15251,44 @@
         "0.1.0-beta.162 deliver 包規格核對 notes/b162/reports/deliver-review.md 三 N1:97ac2d3f 讓這道檢查的發現走內容欠債;scripts/governance-check.mjs:3725 訊息寫「升級前就已存在的可以登記」但工具不檢查;packages/eslint-plugin/rules/no-undefined-tailwind-utility.js:60「沒有合法用途、無 escape」",
         "不能完全不准登記：實測已登記的 shadcn 別名 bg-popover 升級後會被新檢查重擋、沒有出路(deliver 包 deliver-tcg3.log:47-50)",
         "價值閘：不是 user 看得到的錯、CI 不紅、user 沒要求 → recordOnly;判定依 rules/work-process.md「每一包」第 6 點"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-439",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "gate-overlap-candidate-verify-authority-vs-focused-governance",
+      "goalLink": {
+        "block": "sustainable",
+        "component": "sus-checks"
+      },
+      "title": "檢查重疊候選 2 對(最近 50 次 PR CI,突變確認都量不到):① Verify authority candidate › Execute protected-base governance policy against candidate data 新抓到時,Verify static › Focused governance and release SSOT checks 也新抓到;② Verify static › Verify the shipped Storybook manifest 新抓到時,Verify browser › Axe WCAG 2A + AA regression gate 也新抓到",
+      "suggestion": "兩對都照 knowledge-prune D1 檢查版判,判完在本項寫每一對留著或合併 / 退場的理由再關項;視窗內的一起紅移出最近 50 次 PR CI 後,對應的發現會自然消失。① 突變確認量不到的理由(工具印的):「這一步沒有跑任何 scripts/*.mjs」—— A 跑的是 protected base 那一份 node trusted/…,stepMutantSource 只認 node scripts/…。A 用 base 那一份稽核候選、B 用候選自己那一份,PR 改弱稽核程式本身時只有 A 看得到(AI 判讀,goalgap 包讀 ci.yml),傾向留著。② 突變確認量不到的理由(工具印的):A 跑的 a11y-corpus-invariant / gen-build-info / gen-ds-story-manifest / gen-llms-txt / storybook-third-party-notices-invariant 都沒有匯出 MUTANTS。A 驗出貨的 Storybook 清單,B 驗全 story 的 axe,一起紅的兩次可能是同一個上游(Storybook 建置)壞了,不是兩道在驗同一件事 —— 先查那兩次 run 的紅是不是建置失敗(AI 推測,未查),是的話傾向留著。",
+      "evidence": [
+        "defense-health/overlap/Verify authority candidate without credentials › Execute protected-base governance policy against candidate data",
+        "defense-health/overlap/Verify static(tsc + tests + build) › Verify the shipped Storybook manifest",
+        "0.1.0-beta.162 goalgap 包(BL-420 (6))真實歷史實跑:① a=2 b=0 c=1 看不到=0,突變確認量不到;判定經過見 BL-420 evidence。2026-12-11 在 wip/goalgap 重跑同一條讀法(node scripts/lib/defense-overlap.mjs --json,可用 32、排除 10、排程 6 支都讀到):① 看不到 0 → 1,其餘同;多一對 ② a=2 b=0 c=3 看不到=0(規格核對 goalgap-review.md 第 4 段第 3 點先看到)。兩對的鍵都由本項點名,release:auto 合併前不會停在它們。價值閘 ③:BL-420 是 user 2026-12-11 要的偵測(「這版要做吧？」),候選交 knowledge-prune 判是它的一部分"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-440",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "check-total-count-no-reading",
+      "goalLink": {
+        "block": "sustainable",
+        "component": "sus-checks"
+      },
+      "title": "檢查的總量沒有讀數:CI job 數、腳本閘數只有目標缺口表裡的一次性數字,變多時沒有任何東西會響(檢查只增不減)",
+      "suggestion": "在 release:status 防線健康加總量讀數:數法照 goal-coverage.json sustainable / sus-checks 的 measure 兩條指令(scripts 下 .mjs 支數、ci.yml 頂層 job 數),每次讀回跟上一個發布點比。變多時要怎麼點名(門檻、鍵的寫法)由實作者照 knowledge-prune 的預算慣例訂,出處寫進程式(@value-source)。做完把 G-24 刪掉,在 sus-checks 的 means 加這個手段。",
+      "evidence": [
+        "0.1.0-beta.162 goalgap 包(規格核對 goalgap-review.md 第 4 段第 2 點):G-24 原本有兩半 —— 「兩道檢查驗同一件事」那一半由 BL-420 做完(手段 scripts/lib/defense-overlap.mjs:195);「總量」那一半沒有任何讀數,sus-checks 的 measure 只是一次性數字(264c0718:scripts 下 .mjs 866 支、ci.yml 頂層 job 45 個)。核對報告指出:關 BL-420 時若直接刪 G-24,檢查的總量就沒有缺口,重核點名的最大掉落 S1 會再掉一次。所以 G-24 改指本項、只留總量那一半。價值閘 ③:目標原話「可以自動永續發展」與規劃 governance/planning/2026-12-08-goal-coverage-plan.md:39「看的是檢查、規則、例外名單的總量會不會只增不減」;BL-421 是 user 要的目標追蹤不漏"
       ],
       "verifiedAt": "84eb821f7"
     }
