@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // 代理花費讀回(BL-313;work-process.md「合回點」每個合回點記一次實測的寫入者)。
-// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:196a42579551
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」 sha:b87c40aee625
 // @implements-reviewed 2026-12-08: 「合回點」v13 加了「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿」一段(BL-321,判定在 merge-point.mjs);本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
 // @implements-reviewed 2026-12-09: 「合回點」v14 把「CI 每個 PR 都跑全套」改成「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」(BL-340);本檔負責的「每個合回點記一次實測」那一句沒變,判定不用改
+// @implements-reviewed 2026-12-11: 「合回點」v15 只在每版目標覆蓋核對那一段加「另逐塊比組成欄(`components`)與規劃原句,找掉了與沒手段的組成,最大的排第一」(BL-421);本檔負責的「每個合回點記一次實測」那一句沒變,判定不改。
 // 檢查的帳(BL-338):
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」 sha:0b1dea415155
 //

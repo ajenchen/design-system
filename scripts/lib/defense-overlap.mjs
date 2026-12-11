@@ -356,12 +356,15 @@ export function candidateMutantSources(result, { packageScripts, readScript }) {
 
 // 直接跑:node scripts/lib/defense-overlap.mjs [--json] [--repo=<owner/repo>] —— 只讀,讀法 = release:status 防線健康那一份
 //(release-orchestrator defenseHealthForReport → readDefenseHealth;每個請求都是 GET)。只是報告,不是閘:量得到 / 量不到都 exit 0;丟錯才非 0。
+// 不用頂層 await:release-orchestrator → defense-health → 本檔是一個環,本檔還在求值時等它會卡死(Node 報 unsettled top-level await、exit 13);
+// 用 then 讓本檔先求值完,環上再回來讀本檔時已經是求值完的模組。
 if (isDirectRun(import.meta.url)) {
   const args = process.argv.slice(2)
-  const { defenseHealthForReport, loadReleaseWorkflow, scheduledMonitorsForReport } = await import('../release-orchestrator.mjs')
-  const repository = args.find((arg) => arg.startsWith('--repo='))?.slice('--repo='.length) || loadReleaseWorkflow().automation.repository
-  const health = defenseHealthForReport(repository, scheduledMonitorsForReport(repository))
-  if (health?.error) throw new Error(health.error)
-  if (args.includes('--json')) console.log(JSON.stringify({ repository, ...health.overlap }, null, 2))
-  else for (const line of formatOverlapLines(health.overlap)) console.log(line)
+  import('../release-orchestrator.mjs').then(({ defenseHealthForReport, loadReleaseWorkflow, scheduledMonitorsForReport }) => {
+    const repository = args.find((arg) => arg.startsWith('--repo='))?.slice('--repo='.length) || loadReleaseWorkflow().automation.repository
+    const health = defenseHealthForReport(repository, scheduledMonitorsForReport(repository))
+    if (health?.error) throw new Error(health.error)
+    if (args.includes('--json')) console.log(JSON.stringify({ repository, ...health.overlap }, null, 2))
+    else for (const line of formatOverlapLines(health.overlap)) console.log(line)
+  }).catch((error) => { console.error(error?.stack || String(error)); process.exitCode = 1 })
 }

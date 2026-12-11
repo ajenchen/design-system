@@ -356,6 +356,53 @@ export function ledgerBacklogProblems(doc, ledger) {
 export const GOAL_COVERAGE_PATH = 'governance/backlog/goal-coverage.json'
 export const GOAL_COVERAGE_SCHEMA_PATH = 'infra/governance/schemas/goal-coverage.schema.json'
 const MEANS_REF_RE = /^([^\s:]+):(\d+)$/
+const SOURCE_FROM_RE = /^(BL-\d{3,}) source\[(\d+)\]$/
+/** 目標原話覆蓋時不必有塊接的連接詞(BL-421 (6)「標點、連接詞除外」;單字比對)。 */
+export const GOAL_CONNECTORS = ['且', '並']
+/** goalLink 必填的類別與起始號(BL-421 (2):舊項不追溯,規則上線時正本最大號 BL-438)。 */
+const GOAL_LINK_KINDS = new Set(['engineering', 'consumer-report'])
+// @value-source: governance/backlog/README.md:19 「編號大於 BL-438 的」
+export const GOAL_LINK_AFTER = 438
+
+/** 組成的出處(from):`檔:行` = quote 逐字在那一行(repo 追蹤的檔);`BL-xxx source[n]` = quote 逐字在那則 user 原話。沒問題回 null。 */
+function componentFromProblem(component, { files, items }) {
+  const source = SOURCE_FROM_RE.exec(component.from ?? '')
+  if (source) {
+    const text = items.get(source[1])?.source?.[Number(source[2])]?.quote
+    if (typeof text !== 'string') return `的出處 ${component.from} 不存在`
+    return text.includes(component.quote) ? null : `的 quote「${component.quote}」不是 ${component.from} 的逐字片段`
+  }
+  const match = MEANS_REF_RE.exec(component.from ?? '')
+  if (!match) return `的出處「${component.from}」要是 檔:行 或 BL-xxx source[n]`
+  const [, path, line] = match
+  if (!files.has(path)) return `的出處 ${path} 不在 repo 追蹤的檔裡`
+  const text = files.get(path)().split('\n')[Number(line) - 1]
+  if (typeof text !== 'string') return `的出處 ${component.from} 超出檔案行數`
+  return text.includes(component.quote) ? null : `的 quote「${component.quote}」不在 ${component.from} 那一行 —— 組成要逐字取自出處(規劃的量法句、規則句或 user 原話);行號移了就改行號`
+}
+
+/**
+ * 目標原話裡沒有被任何片段蓋到的段落(純函式;BL-421 (6))。原話用「」框起目標時只看框內(BL-313 source[0] 是 user 引自己的目標再問「理想是這樣？」);
+ * 標點、空白與 GOAL_CONNECTORS 不算。回傳沒蓋到的段落(照順序)。
+ */
+export function uncoveredGoalText(goalQuote, fragments) {
+  const open = goalQuote.indexOf('「')
+  const close = open >= 0 ? goalQuote.indexOf('」', open + 1) : -1
+  const target = close > open ? goalQuote.slice(open + 1, close) : goalQuote
+  const covered = new Array(target.length).fill(false)
+  for (const fragment of fragments) {
+    if (typeof fragment !== 'string' || !fragment) continue
+    for (let at = target.indexOf(fragment); at >= 0; at = target.indexOf(fragment, at + 1)) covered.fill(true, at, at + fragment.length)
+  }
+  const out = []
+  let run = ''
+  for (let index = 0; index < target.length; index += 1) {
+    const char = target[index]
+    if (covered[index] || /[\s\p{P}]/u.test(char) || GOAL_CONNECTORS.includes(char)) { if (run) out.push(run); run = '' } else run += char
+  }
+  if (run) out.push(run)
+  return out
+}
 
 /**
  * 目標缺口表的問題清單(空 = 符合)。純函式。coverage = goal-coverage.json 解析後;doc = 待辦正本;
@@ -376,36 +423,80 @@ export function goalCoverageProblems({ coverage, doc, files, schema = null }) {
   const goalQuote = goalItem?.source?.[coverage.goal?.source]?.quote
   if (!goalItem) fail(errors, `${at}: goal.backlog ${coverage.goal?.backlog} 不在待辦正本`)
   else if (typeof goalQuote !== 'string') fail(errors, `${at}: goal 指的 ${goalItem.id} source[${coverage.goal?.source}] 不存在 —— 目標原話只住待辦正本的 source`)
+  const gapById = new Map((coverage.gaps || []).map((gap) => [gap.id, gap]))
+  const gapIds = new Set()
   const blockIds = new Set()
   const ranks = new Map()
+  const components = new Map()
+  const meansProblem = (where, mean) => {
+    const match = MEANS_REF_RE.exec(mean.ref)
+    if (!match) return `${where}的手段「${mean.what}」ref「${mean.ref}」要是 檔:行`
+    const [, path, line] = match
+    if (!files.has(path)) return `${where}的手段「${mean.what}」指的 ${path} 不在 repo 追蹤的檔裡`
+    const lineCount = files.get(path)().split('\n').length
+    return Number(line) < 1 || Number(line) > lineCount ? `${where}的手段「${mean.what}」指的 ${mean.ref} 超出檔案行數(${lineCount} 行)` : null
+  }
   for (const block of coverage.blocks || []) {
     if (blockIds.has(block.id)) fail(errors, `${at}: 塊 ${block.id} 重複`)
     blockIds.add(block.id)
     if (ranks.has(block.rank)) fail(errors, `${at}: 塊 ${block.id} 與 ${ranks.get(block.rank)} 同一個 rank ${block.rank}(最缺的那一塊要唯一)`)
     ranks.set(block.rank, block.id)
-    if (typeof goalQuote === 'string' && !goalQuote.includes(block.quote)) {
-      fail(errors, `${at}: 塊 ${block.id} 的 quote「${block.quote}」不是 ${goalItem.id} source[${coverage.goal.source}] 的逐字片段 —— 目標原話只住待辦正本,這裡只能引它的逐字片段(不改字、不意譯)`)
+    for (const quote of block.quotes || []) {
+      if (typeof goalQuote === 'string' && !goalQuote.includes(quote)) {
+        fail(errors, `${at}: 塊 ${block.id} 的 quotes「${quote}」不是 ${goalItem.id} source[${coverage.goal.source}] 的逐字片段 —— 目標原話只住待辦正本,這裡只能引它的逐字片段(不改字、不意譯)`)
+      }
     }
-    for (const mean of block.means || []) {
-      const match = MEANS_REF_RE.exec(mean.ref)
-      if (!match) { fail(errors, `${at}: 塊 ${block.id} 的手段「${mean.what}」ref「${mean.ref}」要是 檔:行`); continue }
-      const [, path, line] = match
-      if (!files.has(path)) { fail(errors, `${at}: 塊 ${block.id} 的手段「${mean.what}」指的 ${path} 不在 repo 追蹤的檔裡`); continue }
-      const lineCount = files.get(path)().split('\n').length
-      if (Number(line) < 1 || Number(line) > lineCount) fail(errors, `${at}: 塊 ${block.id} 的手段「${mean.what}」指的 ${mean.ref} 超出檔案行數(${lineCount} 行)`)
+    // 組成(BL-421 (1)):這一塊要量的每一樣,逐字取自出處(規劃 / 規則的那一行,或 user 原話);每一樣要嘛有現有手段、要嘛有缺口列
+    for (const component of block.components || []) {
+      const where = `${at}: 塊 ${block.id} 組成 ${component.id}「${component.plain}」`
+      if (components.has(component.id)) fail(errors, `${where} 的 id 與塊 ${components.get(component.id).block} 重複`)
+      components.set(component.id, { block: block.id, component })
+      const fromProblem = componentFromProblem(component, { files, items })
+      if (fromProblem) fail(errors, `${where} ${fromProblem}`)
+      for (const mean of component.means || []) { const problem = meansProblem(where, mean); if (problem) fail(errors, problem) }
+      if (!component.means?.length && !component.gaps?.length) {
+        fail(errors, `${where} 沒有現有手段、也沒有缺口列 —— 這一樣掉了:有在做的寫手段(檔:行),沒有的在 gaps 開一列指到接手的未結待辦,再寫進這個組成的 gaps`)
+      }
+      for (const gapId of component.gaps || []) if (!gapById.has(gapId)) fail(errors, `${where} 指的缺口 ${gapId} 不在 gaps`)
     }
   }
-  const gapIds = new Set()
+  // 原話每一段都要有塊接(BL-421 (6)):八塊的 quotes 與 goal.frame 合起來蓋滿目標原話,標點與連接詞(GOAL_CONNECTORS)除外
+  if (typeof goalQuote === 'string') {
+    const uncovered = uncoveredGoalText(goalQuote, [coverage.goal?.frame, ...(coverage.blocks || []).flatMap((block) => block.quotes || [])])
+    if (uncovered.length) fail(errors, `${at}: 目標原話有 ${uncovered.length} 段沒有任何一塊接:「${uncovered.join('」「')}」—— 把它併進某一塊的 quotes(逐字),或開一塊;原話每一段都要有人量`)
+    if (coverage.goal?.frame && !goalQuote.includes(coverage.goal.frame)) fail(errors, `${at}: goal.frame「${coverage.goal.frame}」不是目標原話的逐字片段`)
+  }
   for (const gap of coverage.gaps || []) {
     if (gapIds.has(gap.id)) fail(errors, `${at}: 缺口 ${gap.id} 重複`)
     gapIds.add(gap.id)
     if (!blockIds.has(gap.block)) fail(errors, `${at}: 缺口 ${gap.id} 的 block「${gap.block}」不是任何一塊`)
+    else if (![...components.values()].some((entry) => entry.block === gap.block && (entry.component.gaps || []).includes(gap.id))) {
+      fail(errors, `${at}: 缺口 ${gap.id} 沒有掛在塊 ${gap.block} 的任何一個組成上 —— 每個缺口是某一樣量不到,寫進那個組成的 gaps`)
+    }
     if (!Array.isArray(gap.backlog) || !gap.backlog.length) { fail(errors, `${at}: 缺口 ${gap.id} 沒有寫待辦編號 —— 每個缺口要有一項未結待辦接手(沒有就先在正本開一項)`); continue }
     for (const id of gap.backlog) {
       if (/^BL-NEW-\d+$/.test(id)) { fail(errors, `${at}: 缺口 ${gap.id} 指向佔號 ${id} —— 還沒取號:共用檔草稿套進正本後換成正式編號`); continue }
       const item = items.get(id)
       if (!item) fail(errors, `${at}: 缺口 ${gap.id} 指向不存在的 ${id}`)
       else if (!OPEN_STATUSES.has(item.status)) fail(errors, `${at}: 缺口 ${gap.id} 指向 ${id},它已 ${item.status} —— 缺口補上了就刪掉這一列(缺口只准縮);沒補上就換成接手它的未結項`)
+    }
+  }
+  // 新登記的待辦要對到目標(BL-421 (2);README 第 4 條):編號大於 GOAL_LINK_AFTER 的 engineering / consumer-report 項寫 goalLink;
+  // 對到的組成沒有任何現有手段(= 目標缺口)時,未結項不得只記,而且要在那個組成的缺口列裡
+  for (const item of doc.items) {
+    const number = Number(/^BL-(\d+)$/.exec(item.id)?.[1])
+    const link = item.goalLink
+    if (!link) {
+      if (GOAL_LINK_KINDS.has(item.kind) && number > GOAL_LINK_AFTER) fail(errors, `${item.id}: 編號大於 BL-${GOAL_LINK_AFTER} 的 ${item.kind} 項要寫 goalLink —— 它對到 ${at} 哪一塊的哪個組成({ block, component }),對不到寫 { none: 理由 }`)
+      continue
+    }
+    if (typeof link.none === 'string') continue
+    const entry = components.get(link.component)
+    if (!entry || entry.block !== link.block) { fail(errors, `${item.id}: goalLink 指的 ${link.block} / ${link.component} 不在 ${at}`); continue }
+    if (!OPEN_STATUSES.has(item.status) || entry.component.means?.length) continue
+    if (item.valueGate === 'recordOnly') fail(errors, `${item.id}: 對到的組成 ${link.component}「${entry.component.plain}」沒有任何現有手段(= 目標缺口),不得標 recordOnly —— 改價值閘或排進版次`)
+    if (!(entry.component.gaps || []).some((gapId) => gapById.get(gapId)?.backlog?.includes(item.id))) {
+      fail(errors, `${item.id}: 對到的組成 ${link.component}「${entry.component.plain}」沒有任何現有手段(= 目標缺口),要進缺口表 —— 在它的缺口列(${(entry.component.gaps || []).join('、') || '還沒有,開一列'})的 backlog 加 ${item.id}`)
     }
   }
   return errors
@@ -844,21 +935,61 @@ function selftest(root = ROOT) {
     const goalBase = judge(coverage)
     const goalDelta = (table) => judge(table).filter(error => !goalBase.includes(error))
     const cloneCoverage = () => JSON.parse(JSON.stringify(coverage))
+    const only = (errors, needle) => errors.filter(error => error.includes(needle))
     const broken = cloneCoverage()
-    broken.blocks[0].quote = `${broken.blocks[0].quote.slice(0, -1)}囗`
+    broken.blocks[0].quotes[0] = `${broken.blocks[0].quotes[0].slice(0, -1)}囗`
     expect(`弄壞:目標缺口表塊「${coverage.blocks[0].id}」的原話片段換一個字`, goalDelta(broken), true)
     const doneItem = doc.items.find(item => item.status === 'done')
     const toDone = cloneCoverage(); toDone.gaps[0].backlog = [doneItem.id]
     expect(`弄壞:缺口 ${coverage.gaps[0].id} 指向已做完的 ${doneItem.id}`, goalDelta(toDone), true)
     const bare = cloneCoverage(); delete bare.gaps[0].backlog
     expect(`弄壞:缺口 ${coverage.gaps[0].id} 沒寫待辦`, goalDelta(bare), true)
-    const farLine = cloneCoverage(); farLine.blocks[0].means[0].ref = `${farLine.blocks[0].means[0].ref.split(':')[0]}:999999`
+    const withMeans = (table) => table.blocks.flatMap(block => block.components).find(component => component.means?.length)
+    const farLine = cloneCoverage(); withMeans(farLine).means[0].ref = `${withMeans(farLine).means[0].ref.split(':')[0]}:999999`
     expect('弄壞:現有手段的行號超出檔案', goalDelta(farLine), true)
     // 還原:同一份弄壞的表把四處改回原樣 → 沒有比原樣多出來的錯(判定只看內容、不記狀態)
-    broken.blocks[0].quote = coverage.blocks[0].quote
+    broken.blocks[0].quotes[0] = coverage.blocks[0].quotes[0]
     broken.gaps[0].backlog = [...coverage.gaps[0].backlog]
-    broken.blocks[0].means[0].ref = coverage.blocks[0].means[0].ref
+    withMeans(broken).means[0].ref = withMeans(coverage).means[0].ref
     expect('還原:四處改回原樣', goalDelta(broken), false)
+    // BL-421 (1) 組成:拿掉「長久不變肥」的「檢查」組成的手段與缺口 → 紅(指名那一樣掉了);補回 → 綠
+    const checksOf = (table) => table.blocks.find(block => block.id === 'sustainable')?.components.find(component => component.id === 'sus-checks')
+    if (!checksOf(coverage)) expect('找不到 sustainable / sus-checks 組成(對照組的受測物不在)', ['缺受測物'], false)
+    else {
+      const dropped = cloneCoverage(); delete checksOf(dropped).means; delete checksOf(dropped).gaps
+      expect('弄壞:長久不變肥的「檢查」組成拿掉手段與缺口', only(goalDelta(dropped), '組成 sus-checks'), true)
+      if (checksOf(coverage).means) checksOf(dropped).means = JSON.parse(JSON.stringify(checksOf(coverage).means))
+      if (checksOf(coverage).gaps) checksOf(dropped).gaps = [...checksOf(coverage).gaps]
+      expect('還原:「檢查」組成補回手段與缺口', goalDelta(dropped), false)
+    }
+    const misquote = cloneCoverage(); withMeans(misquote).quote = `${withMeans(misquote).quote}囗`
+    expect('弄壞:組成的 quote 不在它出處那一行', only(goalDelta(misquote), '的 quote'), true)
+    // BL-421 (6) 原話覆蓋:拿掉 speed 塊的「如期」→ 紅且列出「如期」;補回 → 綠
+    const speedOf = (table) => table.blocks.find(block => (block.quotes || []).includes('如期'))
+    if (!speedOf(coverage)) expect('沒有任何一塊接「如期」(對照組的受測物不在)', ['缺受測物'], false)
+    else {
+      const speedId = speedOf(coverage).id
+      const uncovered = cloneCoverage(); const speedBlock = uncovered.blocks.find(block => block.id === speedId)
+      speedBlock.quotes = speedBlock.quotes.filter(quote => quote !== '如期')
+      expect('弄壞:拿掉「如期」那一段 → 列出沒蓋到的「如期」', only(goalDelta(uncovered), '「如期」'), true)
+      speedBlock.quotes = [...speedOf(coverage).quotes]
+      expect('還原:補回「如期」', goalDelta(uncovered), false)
+    }
+    // BL-421 (2) 新待辦對到目標:合成一項編號大於 GOAL_LINK_AFTER 的 engineering(編號用組字串拼,理由同下方)
+    const gapless = coverage.blocks.flatMap(block => block.components.map(component => ({ block: block.id, component }))).find(entry => !entry.component.means?.length)
+    if (!gapless) expect('找不到沒有手段的組成(對照組的受測物不在)', ['缺受測物'], false)
+    else {
+      const synthId = `BL-${GOAL_LINK_AFTER + 600}`
+      const withItem = (extra) => ({ ...doc, items: [...doc.items, { id: synthId, kind: 'engineering', status: 'open', valueGate: '③', title: '合成', ...extra }] })
+      const judgeWith = (table, document) => goalCoverageProblems({ coverage: table, doc: document, files: repoFiles, schema: goalSchema }).filter(error => !goalBase.includes(error) && error.startsWith(`${synthId}: `))
+      expect('弄壞:新登記的 engineering 項沒寫 goalLink', judgeWith(coverage, withItem({})), true)
+      expect('對照:寫 goalLink { none: 理由 }', judgeWith(coverage, withItem({ goalLink: { none: '合成:對不到任何一塊' } })), false)
+      const link = { block: gapless.block, component: gapless.component.id }
+      expect(`弄壞:對到沒手段的組成 ${link.component} 卻標只記`, only(judgeWith(coverage, withItem({ goalLink: link, valueGate: 'recordOnly' })), 'recordOnly'), true)
+      expect(`弄壞:對到沒手段的組成 ${link.component} 卻不在缺口表`, only(judgeWith(coverage, withItem({ goalLink: link })), '要進缺口表'), true)
+      const listed = cloneCoverage(); const gapId = gapless.component.gaps[0]; listed.gaps.find(gap => gap.id === gapId).backlog.push(synthId)
+      expect(`還原:合成項寫進缺口 ${gapId}、價值閘 ③`, judgeWith(listed, withItem({ goalLink: link })), false)
+    }
   }
   const failed = results.filter(ok => !ok).length
   console.log(`\n═══ backlog selftest ${results.length - failed}/${results.length} PASS ═══`)
