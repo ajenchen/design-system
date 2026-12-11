@@ -74,9 +74,8 @@ registered in the product-owned `governance/shared-workspaces.json`:
 - Without the file (the template default) the root `package.json` `workspaces` stays exactly
   `["apps/*"]`. With at least one registered layer it is exactly `["apps/*", "packages/*"]` and every
   folder under `packages/` is registered. Other `workspaces` block as `GOV-CONTENT-001`; a registry with
-  keys other than `schemaVersion`, `sharedWorkspaces` and the optional `hosts` (below), a name that is not
-  `packages/<lowercase-name>`, a duplicate, or a registered folder that is missing, has no `package.json`,
-  or has the same name as an `apps/<name>` blocks as `GOV-WORKSPACE-001`.
+  other keys, a name that is not `packages/<lowercase-name>`, a duplicate, or a registered folder that is
+  missing, has no `package.json`, or has the same name as an `apps/<name>` blocks as `GOV-WORKSPACE-001`.
 - A shared layer is `@product/<name>`, `private: true`, with `build` and `typecheck` both
   `tsc --noEmit`. The apps that import it bundle it, so `Verify consumer` type-checks it with the apps
   and runs `vite build` only for apps.
@@ -86,15 +85,6 @@ registered in the product-owned `governance/shared-workspaces.json`:
   specifiers are seen, not a `tsconfig` `paths` alias or a computed path, so import across workspaces
   by `@product/<name>`. A reasoned exemption is `// @workspace-boundary-allow: <reason>` on that line or
   the line above.
-- Host apps: an app that puts the other apps together into one product (for example a platform shell
-  that renders each app in its main area) is listed in the same file under the optional `hosts`:
-  `{ "schemaVersion": 1, "sharedWorkspaces": [], "hosts": ["apps/platform"] }` (`sharedWorkspaces` may
-  be empty). A host app may import other apps and shared layers; no app, shared layer, or other host app
-  may import it. It is still an app in every other way: same `build` / `typecheck`, the app exemption
-  quota, `Apps/<name>/` story titles, and `workspaces` stays as described above. A `hosts` entry that is
-  not `apps/<lowercase-name>`, is listed twice, or is not an existing app folder with a `package.json`
-  blocks as `GOV-WORKSPACE-001`. Without its `hosts` entry, every import of another app from that app
-  blocks as `GOV-WORKSPACE-BOUNDARY-001`, so register the host app instead of exempting each line.
 - The replayed content checks cover registered shared layers like app code, and each shared layer has
   its own exemption quota (Reasoned exemptions) that does not count toward any app. The app story title
   rule (`Apps/<name>/…`) does not apply to them: a story in `packages/<name>` is titled

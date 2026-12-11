@@ -48,7 +48,6 @@ import {
 import {
   PRODUCT_SHARED_WORKSPACES_PATH,
   WORKSPACE_BOUNDARY_ESCAPE,
-  boundaryWorkspaceRoles,
   scanWorkspaceBoundaries,
   sharedWorkspaceLayout,
 } from './lib/product-workspaces.mjs'
@@ -540,7 +539,6 @@ if (
 // children of the protected apps/* workspaces and of the registered shared layers (BL-153) used by
 // the base-owned consumer source harness.
 // BL-153:共用層 = 產品自有 governance/shared-workspaces.json 登記過的 packages/<名稱>;沒登記 → workspaces 照舊只能是 apps/*。
-// BL-422:同一份登記檔可省略的 hosts 列組合殼(存在的 apps/<名稱>);殼仍是 app,只在下方匯入邊界多一個角色。
 const productWorkspaceLayout = sharedWorkspaceLayout(repo, pkg?.workspaces)
 const canonicalWorkspacePatterns = productWorkspaceLayout.expectedWorkspaces
 if (productWorkspaceLayout.workspacesProblem) {
@@ -687,15 +685,14 @@ for (const [entryPath, entry] of Object.entries(packageLock?.packages || {})) {
   }
 }
 
-// BL-153:跨 app 匯入邊界(判定正本 scripts/lib/product-workspaces.mjs 的 workspaceImportBlocked)。app 不得匯入別的 app、
-// 共用層不得匯入任何 app;app → 共用層、共用層 → 共用層可以。BL-422:登記檔 hosts 列的 app 標成組合殼 —— 殼可以匯入 app 與
-// 共用層,任何 app、共用層與別的殼都不得匯入殼。建置輸出與 node_modules 不掃(同上方重播排除);讀不到 / 太大的檔照擋(沒讀到 ≠ 沒越界)。
+// BL-153:跨 app 匯入邊界(判定正本 scripts/lib/product-workspaces.mjs)。app 不得匯入別的 app、共用層不得匯入任何 app;
+// app → 共用層、共用層 → 共用層可以。建置輸出與 node_modules 不掃(同上方重播排除);讀不到 / 太大的檔照擋(沒讀到 ≠ 沒越界)。
 if (repositoryRootSafe) {
-  const boundaryWorkspaces = boundaryWorkspaceRoles(
-    canonicalScanRoots.filter((root) => root !== repo && !sharedWorkspaceRoots.includes(root))
-      .map((root) => relative(repo, root).replaceAll('\\', '/')),
-    productWorkspaceLayout,
-  )
+  const boundaryWorkspaces = [
+    ...canonicalScanRoots.filter((root) => root !== repo && !sharedWorkspaceRoots.includes(root))
+      .map((root) => ({ path: relative(repo, root).replaceAll('\\', '/'), kind: 'app' })),
+    ...productWorkspaceLayout.shared.map((path) => ({ path, kind: 'shared' })),
+  ]
   const boundaryScan = scanWorkspaceBoundaries(repo, boundaryWorkspaces, {
     isExcludedDirectory: (absolute) => canonicalReplayExcludedRoots.has(resolve(absolute)),
     maxFileBytes: maxReplaySourceBytes,
@@ -2669,7 +2666,7 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
   // content-debt-baseline.json:產品自有的內容欠債基準(2026-11-26),固定住處,形狀與 digest 由下方內容重播前驗證。
   // a11y-debt-baseline.json:產品自有的 a11y 欠債清單(2026-11-30,BL-101),形狀與 digest 由 audit-consumer-a11y.mjs 驗。
   // npm-registry.json:產品自有、可省略的下載來源設定(BL-217),形狀由 scripts/lib/npm-registry-mirror.mjs 驗(上方 GOV-NPM-REGISTRY-001)。
-  // shared-workspaces.json:產品自有、可省略的共用層登記(BL-153;可省略的組合殼 hosts,BL-422),形狀由 scripts/lib/product-workspaces.mjs 驗(上方 GOV-WORKSPACE-001)。
+  // shared-workspaces.json:產品自有、可省略的共用層登記(BL-153),形狀由 scripts/lib/product-workspaces.mjs 驗(上方 GOV-WORKSPACE-001)。
   const fixedGovernanceEntryNames = new Set([
     'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'lock.json', 'lock.schema.json', 'npm-registry.json', 'overlay.md',
     'shared-workspaces.json',
