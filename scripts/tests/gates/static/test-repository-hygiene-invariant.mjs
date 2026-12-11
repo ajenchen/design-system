@@ -8,7 +8,8 @@
 //         拿掉一條、或弄斷一條的目標 → 1 且印出 R3 訊息;每次還原後閘都必須 exit 0
 //   紅: 任一斷言不成立 → 丟例外,exit 非 0
 //         資訊架構(BL-315):同一輪再寫一個沒分類的頂層資料夾與一個沒人引用的 docs 檔 → 閘非 0,而且逐條指名 R1 暫存檔 / R4 重複群組 /
-//         R5 未分類路徑 / R6 孤兒;--now 釘在最早到期日當天 → 非 0 並指名 R8 過期(現行最早一筆 2027-01-31),前一天 → 0
+//         R5 未分類路徑 / R6 孤兒;--now 釘在最早到期日當天 → 非 0 並指名 R8 過期,前一天 → 0(R8 最早一筆不早於 future-reserved
+//         lifecycle 時暫補一筆比它早一天的 review、finally 寫回);lifecycle 那天 → 非 0 並指名 lifecycle lapsed
 //         (證明過期判定只看日期、不看今天幾號);夾具 repo 沒有分類檔 → 印「資訊架構:略過」,不冒充跑過;
 //         同一輪:孤兒路徑寫進待辦生成頁(登記帳)仍被指名、寫進一般文件就不算孤兒;經 tsconfig 別名匯入的檔不算孤兒、
 //         同類沒人匯入的檔被指名;一個資料夾直接放上限 + 1 個檔 → R9 指名(待辦生成頁在 finally 逐位元寫回)
@@ -208,25 +209,48 @@ try {
 }
 
 // 過期:時鐘釘在最早到期日當天必紅並指名;前一天必綠 —— 只看日期,與今天幾號無關(M37 第九種形狀)
+// future-reserved 的 lifecycle 日期也是到期日,而且到了閘直接丟例外、不走 R8:R8 最早的一筆若不早於它,現況資料測不到 R8
+// (2026-12-12 BL-315 處理完 2027-01-31 那批登記後,R8 最早一筆是 2027-06-05,晚於 lifecycle 2027-02-20)。
+// 這時暫時在一區 charter 補一筆比 lifecycle 早一天的 review,R8 兩面照測,finally 逐位元寫回;lifecycle 那天另測一次必紅並指名。
 {
-  const areas = JSON.parse(readFileSync('infra/governance/protected-root-classification.json', 'utf8')).repositoryAreas
-  const dates = [...areas.findings.map((finding) => finding.expiresOn), ...areas.areas.filter((area) => area.review).map((area) => area.review.date)].sort()
-  const earliest = dates[0]
-  const dayBefore = new Date(Date.parse(`${earliest}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
-  const lapsed = runFull(`--now=${earliest}`)
-  if ((lapsed.status ?? 1) === 0 || !/R8 \S+: expired /.test(lapsed.stderr)) throw new Error(`lapsed review / finding dates must fail closed and be named (--now=${earliest}):\n${lapsed.stderr}`)
-  // R10 pendingRemovals(BL-412)有自己的到期日(等合回點套草稿):比 R8 最早到期日還早的,前一天那一輪只准它被指名、R8 不准出現
+  const classificationPath = 'infra/governance/protected-root-classification.json'
+  const classificationBytes = readFileSync(classificationPath)
   const policy = JSON.parse(readFileSync('packages/design-system/ds-canonical/references/repository-hygiene-policy.json', 'utf8'))
-  const pendingLapsed = (policy.profiles.authority.developerHomePaths?.pendingRemovals ?? []).filter((entry) => entry.expiresOn <= dayBefore)
-  const before = runFull(`--now=${dayBefore}`)
-  if (pendingLapsed.length === 0) {
-    if ((before.status ?? 1) !== 0) throw new Error(`the day before the earliest expiry (${dayBefore}) must pass:\n${before.stderr}`)
-  } else {
-    const lines = before.stderr.split('\n').filter((line) => /^\s+- R\d+ /.test(line))
-    const unexpected = lines.filter((line) => !pendingLapsed.some((entry) => line.includes(`R10 ${entry.path}: pendingRemovals 到期 ${entry.expiresOn}`)))
-    if (/R8 \S+: expired /.test(before.stderr) || unexpected.length > 0 || lines.length !== pendingLapsed.length) {
-      throw new Error(`the day before the earliest R8 expiry (${dayBefore}) may only name the lapsed R10 pendingRemovals:\n${before.stderr}`)
+  const dayBeforeOf = (date) => new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+  const lifecycleDates = (policy.profiles.authority.futureReservedEntries ?? []).map((entry) => entry.lifecycle.date).sort()
+  try {
+    const classification = JSON.parse(classificationBytes.toString('utf8'))
+    const areas = classification.repositoryAreas
+    const r8Dates = () => [...areas.findings.map((finding) => finding.expiresOn), ...areas.areas.filter((area) => area.review).map((area) => area.review.date)].sort()
+    if (lifecycleDates.length > 0 && !(r8Dates()[0] < lifecycleDates[0])) {
+      const host = areas.areas.find((area) => !area.review)
+      host.review = { date: dayBeforeOf(lifecycleDates[0]), note: 'test-repository-hygiene-invariant 暫時補的到期日(R8 兩面對照,finally 寫回)' }
+      writeFileSync(classificationPath, `${JSON.stringify(classification, null, 2)}\n`)
     }
+    const earliest = r8Dates()[0]
+    const dayBefore = dayBeforeOf(earliest)
+    const lapsed = runFull(`--now=${earliest}`)
+    if ((lapsed.status ?? 1) === 0 || !/R8 \S+: expired /.test(lapsed.stderr)) throw new Error(`lapsed review / finding dates must fail closed and be named (--now=${earliest}):\n${lapsed.stderr}`)
+    // R10 pendingRemovals(BL-412)有自己的到期日(等合回點套草稿):比 R8 最早到期日還早的,前一天那一輪只准它被指名、R8 不准出現
+    const pendingLapsed = (policy.profiles.authority.developerHomePaths?.pendingRemovals ?? []).filter((entry) => entry.expiresOn <= dayBefore)
+    const before = runFull(`--now=${dayBefore}`)
+    if (pendingLapsed.length === 0) {
+      if ((before.status ?? 1) !== 0) throw new Error(`the day before the earliest expiry (${dayBefore}) must pass:\n${before.stderr}`)
+    } else {
+      const lines = before.stderr.split('\n').filter((line) => /^\s+- R\d+ /.test(line))
+      const unexpected = lines.filter((line) => !pendingLapsed.some((entry) => line.includes(`R10 ${entry.path}: pendingRemovals 到期 ${entry.expiresOn}`)))
+      if (/R8 \S+: expired /.test(before.stderr) || unexpected.length > 0 || lines.length !== pendingLapsed.length) {
+        throw new Error(`the day before the earliest R8 expiry (${dayBefore}) may only name the lapsed R10 pendingRemovals:\n${before.stderr}`)
+      }
+    }
+    if (lifecycleDates.length > 0) {
+      const lifecycleLapsed = runFull(`--now=${lifecycleDates[0]}`)
+      if ((lifecycleLapsed.status ?? 1) === 0 || !lifecycleLapsed.stderr.includes(`future-reserved lifecycle lapsed:${lifecycleDates[0]}`)) {
+        throw new Error(`a lapsed future-reserved lifecycle must fail closed and be named (--now=${lifecycleDates[0]}):\n${lifecycleLapsed.stderr}`)
+      }
+    }
+  } finally {
+    writeFileSync(classificationPath, classificationBytes)
   }
 }
 
