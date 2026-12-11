@@ -64,7 +64,8 @@ try {
     write(repo, 'packages/design-system/src/components/X/x.tsx', 'export const X = 1\n')
     write(repo, 'governance/notes.md', '# notes\n')
     // 截圖程式:visual-audit.mjs → lib/launch-browser.mjs → lib/storybook-render-health.mjs(遞移);lib/unrelated.mjs 不在鏈上
-    write(repo, 'scripts/gates/browser/visual-audit.mjs', "import { openStory } from './lib/launch-browser.mjs'\n// capture v1\n")
+    // 截圖程式住 scripts/gates/browser/,import 照它的實際位置寫(BL-315 搬檔後)
+    write(repo, 'scripts/gates/browser/visual-audit.mjs', "import { openStory } from '../../lib/launch-browser.mjs'\n// capture v1\n")
     write(repo, 'scripts/lib/launch-browser.mjs', "import { health } from './storybook-render-health.mjs'\nexport const openStory = health\n")
     write(repo, 'scripts/lib/storybook-render-health.mjs', 'export const health = 1\n')
     write(repo, 'scripts/lib/unrelated.mjs', 'export const unrelated = 1\n')

@@ -44,6 +44,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './direct-run.mjs'
+import { scriptPathsByName } from './script-placement.mjs'
 import { uncoveredSentences } from './sentence-segments.mjs'
 
 /** canonical 檔的範圍(任務規格:AGENTS.md、ds-canonical/rules|references|skills、*.spec.md、infra/governance 的 contract 檔)。 */
@@ -90,7 +91,18 @@ export function discoverRuleFiles(root, listFiles = (dir) => { try { return read
 const DECL = /@implements\s+([^\s#「]+)#([^「\n]+?)\s*「(.*)」(?:\s+value:([A-Za-z_$][\w$]*))?(?:\s+sha:([0-9a-f]{12}))?/
 const REVIEWED = /@implements-reviewed\s+(\d{4}-\d{2}-\d{2})\s*[:：]\s*(\S.*)$/
 export const squash = (text) => String(text ?? '').replace(/\s+/g, '')
-export const hashSection = (section) => createHash('sha256').update(squash(section)).digest('hex').slice(0, 12)
+// 規則段落裡提到的腳本路徑先收成檔名形(scripts/<分類子資料夾>/x.mjs → scripts/x.mjs;身分 = 檔名、同名不准重複):
+// 腳本搬子資料夾不是規則改了,不該讓宣告這段的實作全部變舊(BL-315 一次搬 751 支時 306 筆宣告會一起紅)
+const SCRIPT_SUBDIR = /scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)(?=[A-Za-z0-9._-]+\.[a-z]+\b)/g
+const SCRIPT_REL = /^scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)?[^/]+\.mjs$/
+let scriptPathMap = null
+/** check:gate/<名> 的檔:閘住 scripts/ 哪個子資料夾都行(scripts/lib/script-placement.mjs 的 scriptPathsByName);找不到照舊回第一層路徑 */
+const scriptPathByName = (name) => {
+  if (!scriptPathMap) { try { scriptPathMap = scriptPathsByName(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')) } catch { scriptPathMap = new Map() } }
+  return scriptPathMap.get(name) ?? `scripts/${name}`
+}
+export const scriptPathInvariant = (text) => String(text ?? '').replace(SCRIPT_SUBDIR, 'scripts/')
+export const hashSection = (section) => createHash('sha256').update(squash(scriptPathInvariant(section))).digest('hex').slice(0, 12)
 
 /** 一行是不是註解行(只有註解行裡的宣告算數;程式字串裡的範例、夾具不算)。 */
 const commentLine = (line, kind) => {
@@ -516,17 +528,17 @@ export function declarationHome(id, { planCommands = {}, packageScripts = {}, re
   // lists 包新種類(0.1.0-beta.161):hook / husky / check:gate 都有自己的檔,宣告寫在檔頭;protection / consumer / adapter 沒有單一檔,宣告寫在列上
   if ((m = /^hook:(.+)$/.exec(id))) return { kind: 'file', path: `${HOOKS_DIR}/${m[1]}` }
   if ((m = /^husky:(.+)$/.exec(id))) return { kind: 'file', path: `.husky/${m[1]}` }
-  if ((m = /^check:gate\/(.+)$/.exec(id))) return { kind: 'file', path: `scripts/${m[1]}.mjs` }
+  if ((m = /^check:gate\/(.+)$/.exec(id))) return { kind: 'file', path: scriptPathByName(`${m[1]}.mjs`) }
   if ((m = /^check:knowledge-prune\/(D\d+)$/.exec(id))) {
     const path = KP_FILES.find((file) => new RegExp(`^#### ${m[1]} —`, 'm').test(readText(file) ?? '')) ?? KP_FILES[0]
     return { kind: 'section', path, anchor: `${m[1]} —` }
   }
   if ((m = /^check:deep-audit\/(.+)$/.exec(id))) {
     const argv = planCommands[m[1]] ?? []
-    if (argv[0] === 'node' && /^scripts\/[^/]+\.mjs$/.test(argv[1] ?? '')) return { kind: 'file', path: argv[1] }
+    if (argv[0] === 'node' && SCRIPT_REL.test(argv[1] ?? '')) return { kind: 'file', path: argv[1] }
     if (argv[0] === 'npm' && argv[1] === 'run') {
       const alias = argv.slice(2).find((token) => !token.startsWith('-'))
-      const only = /^node\s+(?:--test\s+)?(scripts\/[^\s/]+\.mjs)(?:\s+--\S+)*$/.exec(String(packageScripts[alias] ?? '').trim())?.[1]
+      const only = /^node\s+(?:--test\s+)?(scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)?[^\s/]+\.mjs)(?:\s+--\S+)*$/.exec(String(packageScripts[alias] ?? '').trim())?.[1]
       if (only) return { kind: 'file', path: only }
     }
     return { kind: 'row' }

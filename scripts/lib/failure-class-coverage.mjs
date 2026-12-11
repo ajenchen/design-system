@@ -6,7 +6,7 @@
  *   - defenses[]    = 每一道防線;`catches: [類別 id]` = 這道防線宣告它抓哪幾類(每一類的防線由這個欄位反算,不讀 note 散文)
  *   - hookCiCopies  = 會擋的 hook → 守同一件事的 CI 指令(hook 列的儀器另含它)
  * 「紅燈證明」= 這道防線的儀器裡至少一支有「該紅的時候會紅」的紀錄,機器讀得到的三種:
- *   (1) 閘腳本 scripts/<x>.mjs 有配對 meta-test scripts/test-<x>.mjs(run-gate-meta-tests 的配對定義;紅面由誰跑歸
+ *   (1) 閘腳本 scripts/<子資料夾>/<x>.mjs 有配對 meta-test scripts/tests/<子資料夾>/test-<x>.mjs(run-gate-meta-tests 的配對定義;紅面由誰跑歸
  *       audit-gate-meta-test-coverage.mjs 管,沒有執行面跑的配對在那裡紅)
  *   (2) 閘腳本自己帶 --selftest(原始碼裡有這個參數)
  *   (3) hook 有自己的測試 packages/design-system/ds-canonical/hooks/tests/test_<hook 去副檔名>.sh(CI 的 hooks:test 全跑)
@@ -45,9 +45,12 @@ export function defenseInstruments(row, hookCiCopies = {}) {
 export function redProofOf(instrument, { exists, read }) {
   const path = String(instrument ?? '').split(/\s+/)[0]
   if (path.startsWith(`${HOOK_TESTS_RELATIVE}/`)) return exists(path) ? { proven: true, via: 'hook-test', evidence: path } : { proven: false, via: null, evidence: null }
-  const script = /^scripts\/([^/]+)\.mjs$/.exec(path)?.[1]
-  if (!script) return { proven: false, via: null, evidence: null }
-  if (exists(`scripts/test-${script}.mjs`)) return { proven: true, via: 'meta-test', evidence: `scripts/test-${script}.mjs` }
+  // 閘住 scripts/ 哪個子資料夾都行;配對 meta-test 照 scripts/lib/script-placement.mjs 的住處規則住 scripts/tests/<閘的子資料夾>/(BL-315)
+  const m = /^scripts\/((?:[A-Za-z0-9_-]+\/)*)([^/]+)\.mjs$/.exec(path)
+  if (!m) return { proven: false, via: null, evidence: null }
+  const [, dir, script] = m
+  const metaTest = [`scripts/tests/${dir}test-${script}.mjs`, `scripts/test-${script}.mjs`].find((candidate) => exists(candidate))
+  if (metaTest) return { proven: true, via: 'meta-test', evidence: metaTest }
   if (String(read(path) ?? '').includes('--selftest')) return { proven: true, via: 'selftest', evidence: `${path} --selftest` }
   return { proven: false, via: null, evidence: null }
 }

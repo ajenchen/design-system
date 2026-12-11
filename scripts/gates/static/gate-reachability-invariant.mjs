@@ -115,6 +115,7 @@ import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseWorkflowSemantics } from '../../../infra/governance/lib/workflow-trust.mjs'
 import { discoverGateMetaTestPairs } from '../../lib/gate-meta-test-inventory.mjs'
+import { scriptPathsByName } from '../../lib/script-placement.mjs'
 import {
   execShapedText,
   executableLanguageOf,
@@ -260,11 +261,15 @@ const lanes = Object.fromEntries(Object.entries(workflows).map(([name, text]) =>
 const workflowsIn = (...wanted) => Object.fromEntries(Object.entries(workflows).filter(([name]) => wanted.includes(lanes[name])))
 
 const SELF = 'gate-reachability-invariant.mjs'
-const scripts = readdirSync(join(ROOT, 'scripts')).filter((f) => f.endsWith('.mjs'))
+// 腳本身分 = 檔名(scripts/ 第一層與分類子資料夾;同名不准重複由 script-placement-invariant 守);路徑用 pathOf 查
+const scriptPathOf = scriptPathsByName(ROOT)
+const pathOf = (f) => scriptPathOf.get(f) ?? `scripts/${f}`
+const SCRIPT_REL = /^scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)?([^/\s]+\.mjs)$/
+const scripts = [...scriptPathOf.keys()].filter((f) => f.endsWith('.mjs')).sort()
 // 量具自己不當「呼叫者」:它的原始碼提到 baseline 裡每一支孤兒的檔名(還有對照組的合成名),
 // 不排除的話它一被接進 CI,就會把所有它列出來的孤兒都「變成可達」——量具把自己量綠。
 // 2026-09-18 實測:接進 CI 後對照組立刻假綠,就是這個自我參照。
-const source = Object.fromEntries(scripts.filter((f) => f !== SELF).map((f) => [f, read(join(ROOT, 'scripts', f))]))
+const source = Object.fromEntries(scripts.filter((f) => f !== SELF).map((f) => [f, read(join(ROOT, pathOf(f)))]))
 // 門檻出處另掃 scripts/lib 每一支(閘的判準常住在 lib 的 policy 模組裡;BL-279 剩餘 (2),0.1.0-beta.161 trig2c)—— 只給門檻那一段讀,不當呼叫者
 const libSource = Object.fromEntries(readdirSync(join(ROOT, 'scripts/lib')).filter((f) => f.endsWith('.mjs')).map((f) => [f, read(join(ROOT, 'scripts/lib', f))]))
 // gate-meta pair 是**動態探索**出來的:run-gate-meta-tests.mjs 掃 `scripts/test-<stem>.mjs`
@@ -430,7 +435,7 @@ const lanesOf = (test) => Object.fromEntries(Object.entries(ROUNDS).map(([lane, 
 /** implementedBy / 指令探針 → 被哪幾輪跑到;`scripts/x.mjs` 走遞移展開,其餘(hook 加參數、npm script、可執行檔名)比對該輪的指令語料 */
 const reachOf = (target) => {
   const text = String(target)
-  const script = /^scripts\/([^/\s]+\.mjs)$/.exec(text)?.[1]
+  const script = SCRIPT_REL.exec(text)?.[1]
   if (script) return scripts.includes(script) ? lanesOf((round) => round.reachable.has(script)) : null
   const npm = /^npm:(.+)$/.exec(text)?.[1]
   if (npm) return lanesOf((round) => round.invocation.npmScripts.has(npm))
@@ -439,7 +444,7 @@ const reachOf = (target) => {
   return lanesOf((round) => round.invocation.corpus.includes(text))
 }
 const probeOf = (argv) => {
-  if (argv[0] === 'node' && /^scripts\/[^/]+\.mjs$/.test(argv[1] ?? '')) return argv[1]
+  if (argv[0] === 'node' && SCRIPT_REL.test(argv[1] ?? '')) return argv[1]
   if (argv[0] === 'npm' && argv[1] === 'run') return `npm:${argv.slice(2).find((token) => !token.startsWith('-'))}`
   if (argv[0] === 'npx') return argv.slice(1).find((token) => !token.startsWith('-'))
   return argv.join(' ')
@@ -496,10 +501,10 @@ for (let grew = true; grew;) {
   }
 }
 // release:status 每輪印的防線健康:orchestrator 本體 + 它的判定模組(到期的 T5 技能在那裡提出)
-triggerSurfaces.set(`scripts/${RELEASE_ORCHESTRATOR}`, stripCommentOnlyLines(source[RELEASE_ORCHESTRATOR] ?? ''))
+triggerSurfaces.set(pathOf(RELEASE_ORCHESTRATOR), stripCommentOnlyLines(source[RELEASE_ORCHESTRATOR] ?? ''))
 const DEFENSE_HEALTH_LIB = 'scripts/lib/defense-health.mjs'
 if (!existsSync(join(ROOT, DEFENSE_HEALTH_LIB))) instrumentFail(`找不到 ${DEFENSE_HEALTH_LIB}(release:status 防線健康的判定模組)`)
-if (!(source[RELEASE_ORCHESTRATOR] ?? '').includes("from './lib/defense-health.mjs'")) instrumentFail(`${RELEASE_ORCHESTRATOR} 沒有 import ${DEFENSE_HEALTH_LIB} —— 它提出的觸發不會被印出來,不能算觸發`)
+if (!(source[RELEASE_ORCHESTRATOR] ?? '').match(/from '(?:\.\/|(?:\.\.\/)+)lib\/defense-health\.mjs'/)) instrumentFail(`${RELEASE_ORCHESTRATOR} 沒有 import ${DEFENSE_HEALTH_LIB} —— 它提出的觸發不會被印出來,不能算觸發`)
 triggerSurfaces.set(DEFENSE_HEALTH_LIB, stripCommentOnlyLines(read(join(ROOT, DEFENSE_HEALTH_LIB))))
 const skillWiring = (name, text, parents = skillTexts) => {
   const claims = skillClaims(skillDescription(text))
@@ -783,10 +788,10 @@ for (const path of unregisteredTopLevel) infraErrors.push(`hook ${path}:在 hook
 // 那支執行器 PR 不可達)/ scheduled-workflow(其餘:排程 workflow 跑到);清單 nightlyTests.groups.<via>.members 要與算出來的逐支相同。
 const harnessText = harnessSurfaces.filter((surface) => !surface.path.startsWith('synthetic-')).map((surface) => surface.text).join('\n')
 const pairFiles = new Set(pairs.map(({ file }) => file))
-const nightlyTestVia = (file) => (harnessText.includes(`scripts/${file}`) ? 'harness' : pairFiles.has(file) ? 'gate-meta' : 'scheduled-workflow')
+const nightlyTestVia = (file) => (harnessText.includes(pathOf(file)) ? 'harness' : pairFiles.has(file) ? 'gate-meta' : 'scheduled-workflow')
 // 只在其他非 PR 面被提到的 test-(技能文件 / 註解 / 發布或手動 workflow):沒有任何逐列清單收它 → 紅(現況 0 支;要嘛接 PR、要嘛進夜間)
 const elsewhereTests = [...byClass.elsewhere.filter((file) => file.startsWith('test-') && !SYNTHETICS.includes(file)), ...(SELFTEST ? ['test-synthetic-elsewhere-only.mjs'] : [])]
-for (const file of elsewhereTests) infraErrors.push(`scripts/${file}:test- 腳本只在其他非 PR 面被提到(技能文件 / 註解 / 發布或手動 workflow),沒有逐列清單收它 —— 接上 PR(ci.yml)或夜間(harness inventory 會把它列進 nightlyTests)`)
+for (const file of elsewhereTests) infraErrors.push(`${pathOf(file)}:test- 腳本只在其他非 PR 面被提到(技能文件 / 註解 / 發布或手動 workflow),沒有逐列清單收它 —— 接上 PR(ci.yml)或夜間(harness inventory 會把它列進 nightlyTests)`)
 const nightlyTestsActual = byClass.nightly.filter((file) => file.startsWith('test-') && !SYNTHETICS.includes(file)).sort()
 const nightlyGroups = registry.nightlyTests?.groups
 if (!nightlyGroups || typeof nightlyGroups !== 'object') infraErrors.push('failure-class-registry.json 沒有 nightlyTests.groups —— 只在夜間的 test- 腳本沒有逐支列')
@@ -1035,7 +1040,7 @@ const implementsMissing = []    // 清單列 / 會擋的 hook 沒有宣告
 const gatesWithoutImplements = [] // 必須宣告的腳本沒有宣告(PR / 排程 / 發版實際呼叫的,扣掉配對測試;名字像閘的照舊)
 const traceSeen = new Set()
 const addProgram = (program, parsed, text = '') => { if (!traceSeen.has(program)) { traceSeen.add(program); tracePrograms.push({ program, text, ...parsed }) } }
-const sourceOf = (f) => (f === SELF ? read(join(ROOT, 'scripts', SELF)) : source[f] ?? '')
+const sourceOf = (f) => (f === SELF ? read(join(ROOT, pathOf(SELF))) : source[f] ?? '')
 const traceRowText = new Map()  // 清單列 id → 宣告原文(selftest 也走這裡)
 const TRACE_RULES = 'packages/design-system/ds-canonical/rules/synthetic-trace.md'
 const TRACE_RULES_TEXT = '# 合成規則\n\n## 第一條(確定性檢查)\n\n確定性檢查一律進 PR 必過,不得只住在技能裡。連續 2 次排程沒綠就升級。照 T3 升級的另一句。\n\n## 第二條\n\n引文對不上目前的規則就紅,並列出同一段的所有實作。\n' +
@@ -1123,11 +1128,11 @@ const executedScripts = new Set(Object.values(ROUNDS).flatMap((round) => [...rou
 const mustDeclareScript = (f) => (executedScripts.has(f) && !(pairGateOf.has(f) && scripts.includes(pairGateOf.get(f)))) || RATCHETED_GATE(f)
 for (const f of [...scripts.filter(mustDeclareScript), ...(mustDeclareScript(SELF) ? [SELF] : [])].sort()) {
   const parsed = parseImplements(sourceOf(f), 'js')
-  addProgram(`scripts/${f}`, parsed, sourceOf(f))
+  addProgram(pathOf(f), parsed, sourceOf(f))
   if (!parsed.decls.length) gatesWithoutImplements.push(f)
 }
 // 不在三份名單裡、但寫了宣告的程式(非閘名的腳本、scripts/lib、其他 hook、workflow、技能):宣告了就照樣驗逐字
-for (const f of scripts) addProgram(`scripts/${f}`, parseImplements(sourceOf(f), 'js'), sourceOf(f))
+for (const f of scripts) addProgram(pathOf(f), parseImplements(sourceOf(f), 'js'), sourceOf(f))
 for (const f of readdirSync(join(ROOT, 'scripts/lib')).filter((name) => name.endsWith('.mjs'))) addProgram(`scripts/lib/${f}`, parseImplements(read(join(ROOT, 'scripts/lib', f)), 'js'), read(join(ROOT, 'scripts/lib', f)))
 for (const s of hookFiles) addProgram(s.path, parseImplements(s.text, kindOf(s.path)), s.text)
 for (const name of Object.keys(workflows)) addProgram(`.github/workflows/${name}`, parseImplements(workflows[name], 'sh'))
@@ -1232,9 +1237,9 @@ if (!SELFTEST && !UPDATE) {
       if (!changedFiles.has(path)) continue
       const sectionAnchor = program.includes('#') ? program.slice(program.indexOf('#') + 1) : null
       const pick = (text) => (text === null ? null : sectionAnchor ? markdownSection(text, sectionAnchor) ?? '' : text)
-      const test = /^scripts\/([^/]+\.mjs)$/.exec(path)?.[1]
+      const test = SCRIPT_REL.exec(path)?.[1]
       const hook = /hooks\/([^/]+)\.(?:sh|py)$/.exec(path)?.[1]
-      const testPath = test ? `scripts/test-${test}` : hook ? `${HOOKS_ROOT.replace(ROOT + '/', '')}/tests/test_${hook}.sh` : null
+      const testPath = test ? (scriptPathOf.get(`test-${test}`) ?? `scripts/tests/${path.slice('scripts/'.length, -test.length)}test-${test}`) : hook ? `${HOOKS_ROOT.replace(ROOT + '/', '')}/tests/test_${hook}.sh` : null
       const testTouched = Boolean(testPath && changedFiles.has(testPath))
       changed.push({ program, kind: kindOf(path), base: pick(atBase(path)), head: pick(readRepoText(path)), testKind: testPath ? kindOf(testPath) : 'js',
         testBase: testTouched ? atBase(testPath) : null, testHead: testTouched ? readRepoText(testPath) : null, sectionsOf })

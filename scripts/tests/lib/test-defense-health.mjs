@@ -614,7 +614,7 @@ test('門檻名單摘要(readThresholdLedger):沒有出處幾個、@value-role �
   const root = mkdtempSync(join(tmpdir(), 'threshold-ledger-'))
   try {
     assert.equal(readThresholdLedger(root).state, 'unreadable', '沒有 baseline → 量不到,不當成 0')
-    mkdirSync(join(root, 'scripts'))
+    mkdirSync(join(root, 'scripts', 'data'), { recursive: true })
     writeFileSync(join(root, 'scripts', 'data', 'gate-reachability-baseline.json'), JSON.stringify({ unsourcedThresholds: ['a.mjs:X_MAX=1'] }))
     assert.equal(readThresholdLedger(root).state, 'unreadable', '沒有 valueRoles 陣列 → 量不到')
     writeFileSync(join(root, 'scripts', 'data', 'gate-reachability-baseline.json'), JSON.stringify({ unsourcedThresholds: ['a.mjs:X_MAX=1', 'b.mjs:Y_MS=2'], valueRoles: ['c.mjs:W_PX=fixture', 'd.mjs:Z_MS=control-injection', 'e.mjs:V_PX=fixture'] }))

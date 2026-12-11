@@ -47,8 +47,9 @@ function fixtureWith(mutate = (registry) => registry) {
     for (const instrument of defenseInstruments(row, canonical.hookCiCopies)) {
       const path = instrument.split(/\s+/)[0]
       copyRelative(root, path)
-      const stem = /^scripts\/([^/]+)\.mjs$/.exec(path)?.[1]
-      if (stem) copyRelative(root, `scripts/test-${stem}.mjs`)
+      // 配對 meta-test 住 scripts/tests/<閘的子資料夾>/(scripts/lib/script-placement.mjs 的住處規則)
+      const m = /^scripts\/((?:[A-Za-z0-9_-]+\/)*)([^/]+)\.mjs$/.exec(path)
+      if (m && existsSync(join(ROOT, `scripts/tests/${m[1]}test-${m[2]}.mjs`))) copyRelative(root, `scripts/tests/${m[1]}test-${m[2]}.mjs`)
     }
   }
   return root

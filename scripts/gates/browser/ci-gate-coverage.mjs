@@ -31,6 +31,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'
+import { discoverGateMetaTestPairs } from '../../lib/gate-meta-test-inventory.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts ?? {}
@@ -59,7 +60,7 @@ try { harnessRegistry = readFileSync(join(ROOT, 'infra/governance/providers/harn
 const reachable = new Set()
 for (const name of Object.keys(pkg)) {
   if (ci.includes(`npm run ${name}`) || ci.includes(`npm run --silent ${name}`)) reachable.add(name)
-  const files = pkg[name].match(/scripts\/[\w.-]+\.mjs/g) ?? []
+  const files = pkg[name].match(/scripts\/(?:[\w-]+\/)*[\w.-]+\.mjs/g) ?? []
   if (files.some((f) => ci.includes(f) || harnessRegistry.includes(f))) reachable.add(name)
   if (harnessRegistry.includes(name)) reachable.add(name)
 }
@@ -108,12 +109,10 @@ export function browserGateControlGroupGaps(wrappers, text) {
     .filter((w) => !new RegExp(`${esc(w.stem)}\\.mjs[^\\n]*--selftest`).test(text) && !text.includes(`test-${w.stem}.mjs`))
     .map((w) => w.stem)
 }
-const wrappers = readdirSync(join(ROOT, 'scripts'))
-  .filter((f) => /^test-.+\.mjs$/.test(f))
-  .map((f) => ({ file: f, stem: f.replace(/^test-/, '').replace(/\.mjs$/, '') }))
-  .filter(({ file, stem }) => existsSync(join(ROOT, 'scripts', `${stem}.mjs`))
-    && readFileSync(join(ROOT, 'scripts', file), 'utf8').includes('runGateSelftestMeta('))
-  .map((w) => ({ ...w, browser: /launch-browser\.mjs|from 'playwright'|playwright-core/.test(readFileSync(join(ROOT, 'scripts', `${w.stem}.mjs`), 'utf8')) }))
+// 配對 = test-<stem>.mjs 與 <stem>.mjs(各住 scripts/ 哪個子資料夾都行;與 run-gate-meta-tests 同一支探索)
+const wrappers = discoverGateMetaTestPairs(ROOT)
+  .filter(({ rel }) => readFileSync(join(ROOT, rel), 'utf8').includes('runGateSelftestMeta('))
+  .map((w) => ({ ...w, browser: /launch-browser\.mjs|from 'playwright'|playwright-core/.test(readFileSync(join(ROOT, w.gateRel), 'utf8')) }))
 const browserWrappers = wrappers.filter((w) => w.browser)
 const controlGroupGaps = browserGateControlGroupGaps(wrappers, reachableText)
 console.log(`meta-test 包裝 ${wrappers.length} 支,其中需要瀏覽器 ${browserWrappers.length} 支;對照組(--selftest)有 CI 瀏覽器 job 跑的 ${browserWrappers.length - controlGroupGaps.length},沒人跑的 ${controlGroupGaps.length}`)

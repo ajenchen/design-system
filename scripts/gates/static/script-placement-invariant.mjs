@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // scripts/ 子資料夾分類的 CI 閘(BL-315 ①,0.1.0-beta.162)。
+// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Information architecture(BL-315,authority profile) 「住戶符合子資料夾 charter 由」 sha:194de123d3aa
 //
 // @gate-contract
 //   保證: scripts/ 底下本分類管的每支檔(第一層的檔 + gates / tests / tools / generators / data 底下的檔)都住在

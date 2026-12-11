@@ -33,6 +33,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
+import { managedScriptPathsOnDisk } from '../lib/script-placement.mjs'
 import { classifyImageFailure, demoImagePng, demoImageRoute, demoImageSize, describeDeterministicImageFailures, installPendingTimerLedger, launchBrowser, openStory, ownSurfacePosition, parkPointer, PENDING_TIMER_HORIZON_MS, prepareStableScreenshot, serveDemoImagesLocally, settleAfterInteraction, StoryRenderInstrumentError, trackImageRequests, waitForDocsRender, waitForFocusStable, waitForImages, waitForStoryRender } from '../lib/launch-browser.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -1061,9 +1062,9 @@ try {
   // openStory 預設 demoImages='local'(棋盤格合成圖)只給不寫、不比基準的閘;寫基準的程式用預設 = 把棋盤格寫進已提交基準
   // (peoplepicker-baseline 曾經如此)。靜態查:呼叫 prepareVisualBaselineFile 的程式,它的每個 openStory( 呼叫都要明寫 demoImages。
   {
-    const SCRIPTS = join(ROOT, 'scripts')
-    const writers = readdirSync(SCRIPTS).filter((name) => name.endsWith('.mjs') && !name.startsWith('test-'))
-      .map((name) => [name, readFileSync(join(SCRIPTS, name), 'utf8')])
+    // scripts/ 第一層與分類子資料夾的每支程式(scripts/lib/script-placement.mjs);測試不算
+    const writers = managedScriptPathsOnDisk(ROOT).filter((rel) => rel.endsWith('.mjs') && !basename(rel).startsWith('test-'))
+      .map((rel) => [basename(rel), readFileSync(join(ROOT, rel), 'utf8')])
       .filter(([, text]) => /prepareVisualBaselineFile\(/.test(text) && /\bopenStory\(/.test(text))
     // 一個呼叫 = 從 `await openStory(` 到第一個「行尾的 })」(單行與多行選項物件都適用)
     const callOptions = (text) => [...text.matchAll(/\bawait openStory\(/g)].map((match) => text.slice(match.index).split(/\}\)[ \t]*(?:\n|$)/)[0])

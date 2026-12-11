@@ -19,7 +19,9 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 
-const SCRIPT_TOKEN = /scripts\/([A-Za-z0-9._-]+\.mjs)\b/g
+// 腳本住 scripts/ 第一層或分類子資料夾(gates/browser、tools、tests/gates/static…;scripts/lib/script-placement.mjs);身分 = 檔名(同名不准重複),只取檔名
+export const SCRIPT_PATH_SOURCE = String.raw`scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)?([A-Za-z0-9._-]+\.mjs)\b`
+const SCRIPT_TOKEN = new RegExp(SCRIPT_PATH_SOURCE, 'g')
 // `npm run x` / `npm run --silent x` / `npm run-script x` / `npm run --workspace=pkg x`(旗標可以夾在中間)
 const NPM_RUN = /\bnpm\s+(?:run|run-script)\s+((?:--?[A-Za-z0-9-]+(?:=\S+)?\s+)*)([A-Za-z0-9:_.-]+)/g
 // `npm -w pkg run x` / `npm --workspace pkg run x` / `npm -w pkg test`
@@ -407,7 +409,7 @@ export function selftestScriptInvocations(text) {
   const commands = String(text ?? '').replace(/\\\r?\n/g, ' ').split(/\r?\n|&&|\|\||;|\|/)
   for (const command of commands) {
     if (!/(?:^|\s)--selftest(?![\w-])/.test(command)) continue
-    const first = /scripts\/([A-Za-z0-9._-]+\.mjs)\b/.exec(command)
+    const first = new RegExp(SCRIPT_PATH_SOURCE).exec(command)
     if (first) found.add(first[1])
   }
   return found

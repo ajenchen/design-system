@@ -53,6 +53,7 @@ import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
 import { GOVERNANCE_DEPENDENCY_REGISTRY } from '../../lib/governance-dependency-bootstrap.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { scriptPathsByName } from '../../lib/script-placement.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -98,17 +99,19 @@ export const NOT_IN_LANE = {
 }
 
 /** lane 歸類的問題(空陣列 = 齊全) */
-export function laneClassificationProblems(scriptsDir = join(REPO_ROOT, 'scripts')) {
+// 閘住 scripts/ 哪個子資料夾都行(身分 = 檔名;scripts/lib/script-placement.mjs 的 scriptPathsByName)
+export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT)) {
   const problems = []
-  const harnessUsers = readdirSync(scriptsDir).filter((f) => f.endsWith('.mjs'))
-    .filter((f) => /from '\.\/lib\/ds-source-harness\.mjs'/.test(readFileSync(join(scriptsDir, f), 'utf8')))
+  const harnessUsers = [...byName].filter(([f]) => f.endsWith('.mjs'))
+    .filter(([, rel]) => /from '(?:\.\/|(?:\.\.\/)+)lib\/ds-source-harness\.mjs'/.test(readFileSync(join(REPO_ROOT, rel), 'utf8')))
+    .map(([f]) => f)
   if (!harnessUsers.length) problems.push('scripts/ 裡找不到任何 import ./lib/ds-source-harness.mjs 的檔 —— 掃描本身壞了')
   const inLane = new Set(RANGE_LATEST_LANE.map((g) => g.gate))
   for (const f of harnessUsers) {
     if (!inLane.has(f) && !(f in NOT_IN_LANE)) problems.push(`${f} 用到 ds-source-harness、卻不在 RANGE_LATEST_LANE 也不在 NOT_IN_LANE(新閘要歸類)`)
   }
   for (const gate of inLane) {
-    const p = join(scriptsDir, gate)
+    const p = byName.has(gate) ? join(REPO_ROOT, byName.get(gate)) : join(REPO_ROOT, 'scripts', gate)
     if (!existsSync(p)) { problems.push(`${gate} 在 RANGE_LATEST_LANE 裡、檔案不存在`); continue }
     if (!/\bresolveSourceRoot\(/.test(readFileSync(p, 'utf8'))) problems.push(`${gate} 不認 --root(沒呼叫 resolveSourceRoot):在這棵樹上跑等於量本 repo 的鎖檔版本`)
   }
@@ -286,7 +289,7 @@ if (isMain) {
     const verdictLine = (text) => text.split('\n').filter((l) => /^(✓|✗|✅|❌)/.test(l.trim())).pop()?.trim() ?? '(沒有裁決行)'
     const runGate = ({ gate, args }) => new Promise((done) => {
       const started = Date.now()
-      const child = spawn(process.execPath, [join(REPO_ROOT, 'scripts', gate), ...args, `--root=${OUT}`], { cwd: REPO_ROOT, env: process.env })
+      const child = spawn(process.execPath, [join(REPO_ROOT, scriptPathsByName(REPO_ROOT).get(gate) ?? join('scripts', gate)), ...args, `--root=${OUT}`], { cwd: REPO_ROOT, env: process.env })
       let text = ''
       // 逾時 = 紅(不是略過):程序掛住不結束本身就是這棵樹上的問題,或量具的問題 —— 兩者都不准讀成綠
       let timedOut = false

@@ -13,6 +13,7 @@ import { APPROVALS_PATH } from '../../../scripts/gates/static/visual-approved-ba
 import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb } from '../../../scripts/gates/static/ci-install-cjk-font.mjs'
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, browserJobsToScope, scopeCondition, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
+import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -174,7 +175,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       const steps = raw.steps.filter((s) => new RegExp(`^\\s*npm run ${alias}\\s*$`, 'm').test(s.run ?? ''))
       assert.equal(steps.length, 1, `verify-browser-sweeps 必須剛好一步跑 ${alias}`)
       assert.equal(steps[0].if, `matrix.part == '${part}'`, `${alias} 只在第 ${part} 格跑(兩格都跑 = 同一支全 story 掃描一次 CI 跑兩次)`)
-      assert.match(pkgScripts[alias], new RegExp(`node scripts/${file}\\.mjs && node scripts/${file}\\.mjs --selftest`), `${alias} 必須是「判定 && --selftest」(對照組跟著閘走)`)
+      assert.match(pkgScripts[alias], new RegExp(`node (scripts/(?:[\\w-]+/)*${file}\\.mjs) && node \\1 --selftest`), `${alias} 必須是「判定 && --selftest」(對照組跟著閘走)`)
       assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && new RegExp(`${alias}|${file}`).test(line)).length, 1, `ci.yml 只准一處跑 ${alias}(同一支閘一次 CI 只跑一次)`)
     }
     assert.ok(raw.steps.some((s) => !s.if && (s.run ?? '').trim() === CHROMIUM_INSTALL_RUN), 'Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次')
@@ -638,13 +639,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // (同一個 runVariant、同一組瀏覽器設定;基準紅會印判定那一行並 exit 1)。同一次 CI 再跑判定模式 = 同一趟判定跑兩次。
   // 從腳本的標記反推名單(不寫死):ci.yml 的指令行與 package.json 的別名都只准出現 --selftest 那一種形狀。
   {
-    const scriptsDir = resolve(ROOT, 'scripts')
-    const baselineGates = readdirSync(scriptsDir).filter((f) => f.endsWith('.mjs') && readFileSync(join(scriptsDir, f), 'utf8').includes('現行原始碼(selftest 基準'))
+    // scripts/ 第一層與分類子資料夾的每支程式(scripts/lib/script-placement.mjs);file = repo 相對路徑
+    const baselineGates = managedScriptPathsOnDisk(ROOT).filter((f) => f.endsWith('.mjs') && readFileSync(resolve(ROOT, f), 'utf8').includes('現行原始碼(selftest 基準'))
     assert.ok(baselineGates.length >= 8, `「selftest 基準 = 一趟完整判定」的閘應至少 8 支,實得 ${baselineGates.length}(標記字樣改了就跟著改這裡)`)
     const pkgScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
     const ciCommands = source.split('\n').filter((line) => !/^\s*#/.test(line))
     for (const file of baselineGates) {
-      const invoke = new RegExp(`node scripts/${file.replace('.', '\\.')}(?![\\w.-])`)
+      const invoke = new RegExp(`node ${file.replace(/\./g, '\\.')}(?![\\w.-])`)
       for (const line of ciCommands) {
         if (invoke.test(line)) assert.match(line, /--selftest/, `ci.yml 以判定模式跑 ${file}:「${line.trim()}」—— 它的 --selftest 基準就是同一趟判定,同一次 CI 只准跑一次`)
       }
@@ -1572,7 +1573,7 @@ test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看�
       return r.stdout.trim()
     }
     const repo = join(base, 'repo')
-    mkdirSync(join(repo, 'scripts'), { recursive: true })
+    mkdirSync(join(repo, 'scripts', 'gates', 'static'), { recursive: true })
     git(repo, ['init', '-q'])
     for (const [i, tag] of ['v0.1.0-beta.1', 'v0.1.0-beta.2'].entries()) {
       writeFileSync(join(repo, 'f.txt'), `${i}\n`)
@@ -1630,7 +1631,7 @@ test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看�
       if (evaluateExpression(gateJob.if, { github: { event_name: event } })) {
         // 稀疏簽出:只有請求檔(若在)與判定腳本 —— 腳本若多 import 任何東西,這裡就跑不起來
         const sparse = mkdtempSync(join(base, 'sparse-'))
-        mkdirSync(join(sparse, 'scripts'))
+        mkdirSync(join(sparse, 'scripts', 'gates', 'static'), { recursive: true })
         writeFileSync(join(sparse, 'scripts/gates/static/visual-rebake-request.mjs'), cli)
         placeRequest(sparse, request)
         const gate = runStep(gateStep.run, pushEnv, sparse)
@@ -1748,7 +1749,8 @@ const FONT_PREMISE_UNCLASSIFIED_MAX = 12
 /** 量字幾何的訊號(只看程式碼行,註解不算):量文字範圍、量字寬、單字字形、處理中文字型 */
 const TEXT_GEOMETRY_SIGNAL = /createRange\(|measureText\(|字寬|glyph|中文字型/i
 const codeOnlyLines = (src) => src.split('\n').filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line)).map((line) => line.replace(/\s\/\/.*$/, '')).join('\n')
-const callsCjkProbe = (src) => /(?:from|import\()\s*'\.\/lib\/cjk-font-probe\.mjs'/.test(src) && /\bprobeCjkFont\(/.test(codeOnlyLines(src))
+// import 指名的檔(相對於閘自己的位置解開)必須就是 scripts/lib/cjk-font-probe.mjs —— 閘住哪個子資料夾都一樣判(BL-315)
+const callsCjkProbe = (src, file) => [...src.matchAll(/(?:from|import\()\s*'(\.{1,2}\/[^']*cjk-font-probe\.mjs)'/g)].some((m) => join(dirname(file), m[1]) === join('scripts', 'lib', 'cjk-font-probe.mjs')) && /\bprobeCjkFont\(/.test(codeOnlyLines(src))
 const declaresFontIndependent = (src) => /@font-independent:\s*\S.{11,}/.test(src)
 
 /** 純函式:哪些量字幾何的瀏覽器閘沒有前提(呼叫共用確認 / 宣告理由),凍結名單有沒有過期 */
@@ -1758,7 +1760,7 @@ function fontPremiseProblems({ browserGates, read, pinned = FONT_PROBE_GATES, un
     const src = read(file)
     if (src == null) { problems.push(`${file}:檔案不見了`); continue }
     if (!browserGates.has(file)) problems.push(`${file}:不在任何裝 Chromium 的 job 裡跑`)
-    if (!callsCjkProbe(src)) problems.push(`${file}:沒有 import scripts/lib/cjk-font-probe.mjs 並呼叫 probeCjkFont(五支閘的中文字型前提只認這一份)`)
+    if (!callsCjkProbe(src, file)) problems.push(`${file}:沒有 import scripts/lib/cjk-font-probe.mjs 並呼叫 probeCjkFont(五支閘的中文字型前提只認這一份)`)
     if (declaresFontIndependent(src)) problems.push(`${file}:這支靠中文字寬,不得宣告 @font-independent`)
     for (const re of RETIRED_FONT_WORKAROUNDS) if (re.test(codeOnlyLines(src))) problems.push(`${file}:拿掉的各自補洞 ${re} 回來了 —— 前提不成立要以儀器失效紅,不在閘裡自己補`)
   }
@@ -1766,7 +1768,7 @@ function fontPremiseProblems({ browserGates, read, pinned = FONT_PROBE_GATES, un
     if (pinned.includes(file)) continue
     const src = read(file)
     if (src == null || !TEXT_GEOMETRY_SIGNAL.test(codeOnlyLines(src))) continue
-    const ok = callsCjkProbe(src) || declaresFontIndependent(src)
+    const ok = callsCjkProbe(src, file) || declaresFontIndependent(src)
     if (ok && unclassified.includes(file)) problems.push(`${file}:已呼叫 probeCjkFont / 已宣告 @font-independent,從凍結名單拿掉`)
     if (!ok && !unclassified.includes(file)) {
       const hit = codeOnlyLines(src).match(TEXT_GEOMETRY_SIGNAL)[0]

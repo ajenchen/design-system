@@ -29,7 +29,7 @@
  */
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   createDisposableRepositorySnapshot,
@@ -307,7 +307,7 @@ export async function runGateMetaTests({
     for (const [index, { path, budgetMs }] of members.entries()) {
       if (storybookBuild && storybookBuild.status !== 'passed') break
       const file = path.replace(/^scripts\//, '')
-      const stem = file.replace(/^test-/, '').replace(/\.mjs$/, '')
+      const stem = basename(file).replace(/^test-/, '').replace(/\.mjs$/, '')
       const position = `[gate-meta ${lane.id} ${index + 1}/${members.length}]`
       const remaining = deadlineAt - Date.now()
       if (remaining < 1_000) {
