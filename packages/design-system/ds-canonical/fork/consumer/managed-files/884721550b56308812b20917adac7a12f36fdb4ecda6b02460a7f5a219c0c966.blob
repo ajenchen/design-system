@@ -74,8 +74,9 @@ registered in the product-owned `governance/shared-workspaces.json`:
 - Without the file (the template default) the root `package.json` `workspaces` stays exactly
   `["apps/*"]`. With at least one registered layer it is exactly `["apps/*", "packages/*"]` and every
   folder under `packages/` is registered. Other `workspaces` block as `GOV-CONTENT-001`; a registry with
-  other keys, a name that is not `packages/<lowercase-name>`, a duplicate, or a registered folder that is
-  missing, has no `package.json`, or has the same name as an `apps/<name>` blocks as `GOV-WORKSPACE-001`.
+  keys other than `schemaVersion`, `sharedWorkspaces` and the optional `hosts` (below), a name that is not
+  `packages/<lowercase-name>`, a duplicate, or a registered folder that is missing, has no `package.json`,
+  or has the same name as an `apps/<name>` blocks as `GOV-WORKSPACE-001`.
 - A shared layer is `@product/<name>`, `private: true`, with `build` and `typecheck` both
   `tsc --noEmit`. The apps that import it bundle it, so `Verify consumer` type-checks it with the apps
   and runs `vite build` only for apps.
@@ -85,6 +86,15 @@ registered in the product-owned `governance/shared-workspaces.json`:
   specifiers are seen, not a `tsconfig` `paths` alias or a computed path, so import across workspaces
   by `@product/<name>`. A reasoned exemption is `// @workspace-boundary-allow: <reason>` on that line or
   the line above.
+- Host apps: an app that puts the other apps together into one product (for example a platform shell
+  that renders each app in its main area) is listed in the same file under the optional `hosts`:
+  `{ "schemaVersion": 1, "sharedWorkspaces": [], "hosts": ["apps/platform"] }` (`sharedWorkspaces` may
+  be empty). A host app may import other apps and shared layers; no app, shared layer, or other host app
+  may import it. It is still an app in every other way: same `build` / `typecheck`, the app exemption
+  quota, `Apps/<name>/` story titles, and `workspaces` stays as described above. A `hosts` entry that is
+  not `apps/<lowercase-name>`, is listed twice, or is not an existing app folder with a `package.json`
+  blocks as `GOV-WORKSPACE-001`. Without its `hosts` entry, every import of another app from that app
+  blocks as `GOV-WORKSPACE-BOUNDARY-001`, so register the host app instead of exempting each line.
 - The replayed content checks cover registered shared layers like app code, and each shared layer has
   its own exemption quota (Reasoned exemptions) that does not count toward any app. The app story title
   rule (`Apps/<name>/…`) does not apply to them: a story in `packages/<name>` is titled
@@ -93,6 +103,35 @@ registered in the product-owned `governance/shared-workspaces.json`:
 - Storybook and Tailwind configuration stay product-owned: to show shared-layer stories and generate
   their classes, add the layer to `.storybook/main.ts` `stories` and an `@source` for it in
   `.storybook/storybook.css` and in each importing app's CSS entry.
+
+## Classes that produce no style
+
+Tailwind does not report a class it does not know: `text-fg-link` (the design system has no such
+color) generates no CSS, the text silently takes the inherited color, and build, typecheck, and the
+browser stay quiet. `governance:check` therefore asks Tailwind itself, with the same theme the app
+builds with, whether each class in the product code produces a style (`GOV-UNDEFINED-UTILITY-001`).
+
+- Checked: `.js` / `.jsx` / `.ts` / `.tsx` files (also `.mjs` / `.cjs` / `.mts` / `.cts`, not `.d.ts`)
+  under `apps/<name>/` and registered `packages/<name>/`. A string counts as class names where it is
+  used as classes: `class` / `className` / `*ClassName` attributes, `cn` / `clsx` / `cx` / `classnames` /
+  `twMerge` / `twJoin` arguments, `cva` / `tv` class positions, and variables or properties named like
+  `className`; elsewhere only a string made entirely of utilities is checked. Only words with a
+  utility root and a value are judged (`text-fg-link`, not `text`).
+- Theme: every `.css` file in the app that has `@import "tailwindcss"` (its CSS entry, including the
+  `@theme`, `@utility`, and plain classes the product adds there); an app without one uses the design
+  system's two-line entry. If an app has several entries, or for a shared layer (built by every app),
+  a class is fine when any of those entries produces it.
+- Fix: use a token the design system defines (colors:
+  `node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md`, the "Tailwind utility 一覽"
+  list of `semantic.css`; type sizes: `src/tokens/typography/typography.spec.md`), or define the class
+  in the app's CSS entry. There is no exemption marker. A finding that already existed when you
+  upgraded can be recorded as content debt like any other content finding (see "Recorded content
+  debt"; it shows up as hook `undefined-tailwind-utility`, event `governance:check`): it stays
+  reported, a new one still blocks, and a fixed one must be pruned.
+- The check loads `typescript` (a dependency of `@qijenchen/design-system`) and the product's own
+  Tailwind v4 compiler (`tailwindcss` with `@tailwindcss/vite` or `@tailwindcss/postcss`) from the
+  repository, after the locked install. If either cannot load, or an entry does not build, it blocks
+  as an instrument failure that names the reason; that is never a pass.
 
 ## Exact upgrades and `sync-all`
 
@@ -166,13 +205,19 @@ they are not hidden prerequisites for the standard release path.
 `governance/content-debt-baseline.json` is product-owned; its schema is the upstream-managed
 `governance/schemas/content-debt-baseline.schema.json`. The installed checker reads it in
 `setup:all`, `governance:check`, and `Verify consumer`: recorded findings do not block, findings the
-hooks did not report when the baseline was recorded block (by file, rule, hook, and reported finding
-line), recorded findings that no longer occur block until
+hooks (and the check for classes that produce no style) did not report when the baseline was recorded
+block (by file, rule, hook, and reported finding line), recorded findings that no longer occur block until
 `npm run governance:debt -- --prune` removes them (the baseline only shrinks), and a hand edit fails
 `entriesSha256` (`GOV-CONTENT-DEBT-001`; restore it from Git, or rebuild it from scratch with
 `--record`, which does not keep the old registrations). It grows only through
 `npm run governance:debt -- --record --by <who> --reason <why>`, whose registration is reviewed in the
-PR diff. `npm run governance:debt -- --list` prints every finding without writing; its unrecorded part
+PR diff. To correct the reason of an existing registration (a typo, or words the repository owner
+does not allow), run `npm run governance:debt -- --amend <id> --reason <new reason>` (`--list` prints
+each registration as `#<id>`): only that reason changes, its registrant, time, release, and every
+entry stay, and the command recomputes `entriesSha256`; an unknown id or an empty or over-long reason
+(2,000 characters) is refused without writing. No amendment history is kept in the file, so the old
+text does not stay in the repository; the PR diff shows the change.
+`npm run governance:debt -- --list` prints every finding without writing; its unrecorded part
 is exactly what `--record` registers. Without the file every content finding blocks. `recordedContentDebt=<N>` reports registered
 debt; it is not a content-compliance claim. Creating and shrinking it: `docs/01-first-time-setup.md`
 and `docs/04-ds-upgrade.md`.
@@ -187,6 +232,9 @@ shrink with `npm run audit:a11y -- --prune` (the list only shrinks). An app that
 (`INSTRUMENT-FAIL`) blocks whatever the list says, and `--record` / `--prune` refuse to write after an
 incomplete scan. The list grows only through `npm run audit:a11y -- --record --by <who> --reason <why>`
 (after `npm run build`): every growth is one registration with its reason, reviewed in the PR diff.
+`npm run audit:a11y -- --amend <id> --reason <new reason>` corrects the reason of registration `<id>`
+the same way as for content debt (nothing else changes, no build or browser needed, the command
+recomputes `entriesSha256`; an unknown id or an empty or over-long reason is refused without writing).
 `entriesSha256` binds registrations and entries, so a hand edit, or an entry without a registration and
 reason, blocks; restore the file from Git and use the commands. A green run with entries left reports
 `recordedA11yDebt=<N>`; that is registered debt, not a WCAG compliance claim.
@@ -196,6 +244,30 @@ list, so violations that already existed block the upgrade PR. On the upgrade br
 `npm run build`, then `npm run audit:a11y -- --record --by <who> --reason <why>` (the reason names the
 accepted product decision, for example a frozen surface owned by another team), and commit
 `governance/a11y-debt-baseline.json` in the same PR.
+
+## Claimed DS dev warnings
+
+`npm run audit:a11y` also collects the design system's dev warnings. The DS runs its dev checks only in
+non-production builds (a production build carries none of the checks, messages or code registry), so for
+each web app the audit makes one more build in development mode (`NODE_ENV=development vite build`, with the
+app's own Vite and config, into a temporary folder) and opens that build's entry page with its collector on
+the page; axe still measures `apps/*/dist`, the production build users get. Every warning carries a code registered in the DS (`@qijenchen/design-system/dist/lib/dev-warnings.js`;
+rules in the DS `src/lib/README.md` "dev-warnings.ts"). A **misuse** warning blocks and cannot be claimed:
+change the code that triggers it. A **tradeoff** warning (a legal choice with a consequence, for example
+`datatable/middle-row-height-varies`: an explicit `verticalAlign="middle"` table whose rows differ in height)
+blocks until the product claims it in `governance/ds-dev-warning-claims.txt` (product-owned; a missing file
+claims nothing). One claim per line, `#` starts a comment:
+
+```text
+# code | which one | reason
+datatable/middle-row-height-varies | Approvals | Owner chose centered rows; taller rows drift down by design
+```
+
+"Which one" is the name the warning records (for DataTable: the table's `aria-label`, else its
+`aria-labelledby` text, else its `id`; `-` when it has none). A claimed warning prints and passes; claiming a
+misuse code or a code the DS does not register blocks; a claim that did not fire this run only prints (the
+warning usually depends on data the build does not contain). Residual: the audit sees only the entry page
+of each app, not other routes or states that need interaction.
 
 ## Reasoned exemptions
 

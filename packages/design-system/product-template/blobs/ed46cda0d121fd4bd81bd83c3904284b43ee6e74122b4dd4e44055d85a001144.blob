@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qijenchen.dev/schemas/content-debt-baseline-v1.json",
   "title": "Product content-debt baseline (ratchet)",
-  "description": "Recorded pre-existing content findings of the installed provider-neutral governance check (governance/content-debt-baseline.json in a product repository). Findings listed here do not block; findings not in the baseline still block; findings that disappear must be removed (the baseline may only shrink). Each cell is one rule + file + hook + event; items are the normalized, line-number-free fingerprints of the hook output lines, matched as a multiset. The file is written only by `npm run governance:debt` (governance-content-debt.mjs); entriesSha256 binds registrations and entries so a hand edit fails the check. Ordering, uniqueness and the digest are enforced by governance-check.mjs.",
+  "description": "Recorded pre-existing content findings of the installed provider-neutral governance check (governance/content-debt-baseline.json in a product repository). Findings listed here do not block; findings not in the baseline still block; findings that disappear must be removed (the baseline may only shrink). Each cell is one rule + file + hook + event; items are the normalized, line-number-free fingerprints of the hook output lines (for GOV-UNDEFINED-UTILITY-001, of the class names governance:check reports, with hook undefined-tailwind-utility and event governance:check), matched as a multiset. The file is written only by `npm run governance:debt` (governance-content-debt.mjs); entriesSha256 binds registrations and entries so a hand edit fails the check. Ordering, uniqueness and the digest are enforced by governance-check.mjs.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "schemaVersion", "kind", "note", "registrations", "entries", "entriesSha256"],
@@ -33,7 +33,7 @@
         "additionalProperties": false,
         "required": ["ruleId", "file", "hook", "event", "items"],
         "properties": {
-          "ruleId": {"enum": ["GOV-CONTENT-001", "GOV-CONTENT-003"]},
+          "ruleId": {"enum": ["GOV-CONTENT-001", "GOV-CONTENT-003", "GOV-UNDEFINED-UTILITY-001"]},
           "file": {"type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))[^\\\\]+$"},
           "hook": {"type": "string", "minLength": 1, "maxLength": 512},
           "event": {"type": "string", "minLength": 1, "maxLength": 128},

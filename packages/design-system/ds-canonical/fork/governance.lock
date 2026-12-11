@@ -967,7 +967,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "bd2aec740359e0ad179fca0aa1546e7641e0ab66e824edadcce78687059d3bc8",
+      "sha256": "7dd17d97f07d8a9ec7dae67f96492151ffe7b16986b26ce25a66f0fd53ec0c6a",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -975,7 +975,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-content-debt.mjs",
-      "sha256": "1c9bc383702d364667cffc9bb4a5d5847c3c392f6986d09ba4da3fb991fa1b24",
+      "sha256": "f4c1dcf707e7a68f1b5de5ba44200849aa2dc3e044667a8be6a755233625cc30",
       "source": "scripts/governance-content-debt.mjs",
       "classification": null,
       "destination": null
@@ -999,8 +999,24 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/product-workspaces.mjs",
-      "sha256": "7bf705d41655a4f534e8159dac48eeb75663ca52840554b25115717b2788673d",
+      "sha256": "88f3620cb6ed84ba5254317b0cf72f047900ce25635211313a1b7856fb12c2ad",
       "source": "scripts/lib/product-workspaces.mjs",
+      "classification": null,
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/lib/tailwind-utility-worker.cjs",
+      "sha256": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
+      "source": "scripts/lib/tailwind-utility-worker.cjs",
+      "classification": null,
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/lib/tailwind-utility.cjs",
+      "sha256": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
+      "source": "scripts/lib/tailwind-utility.cjs",
       "classification": null,
       "destination": null
     },
@@ -1063,7 +1079,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/3c86a5e4ebab690ca3a4ea40e456036c6568190d900e57885b4da25a510c1352.blob",
-      "sha256": "e57421ff52ee68510bf070009f25941aa5ff45126c08e32d571c57fd76b59d3a",
+      "sha256": "ed46cda0d121fd4bd81bd83c3904284b43ee6e74122b4dd4e44055d85a001144",
       "source": "infra/governance/schemas/content-debt-baseline.schema.json",
       "classification": null,
       "destination": "governance/schemas/content-debt-baseline.schema.json"
@@ -1247,10 +1263,18 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "b43f22039d354baabd023b5d6f1b92ce538fb4983f8323b3cae8742013c08d33",
+      "sha256": "7b5b2c961091642b3fb4717eb1eaf309ba64f729dc6902ed6fb23fd02957d021",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/91e4dbb760fbe335e8e06fdeadda104511abc271e29d5fdbab44bf343bc632c8.blob",
+      "sha256": "2374460f460d7186b37d4d461f964871618065fc4aa5ab046846ac1d3f619ab9",
+      "source": "scripts/lib/tailwind-utility.cjs",
+      "classification": null,
+      "destination": "scripts/lib/tailwind-utility.cjs"
     },
     {
       "schemaVersion": 1,
@@ -1271,7 +1295,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/93a89f16f6717d1e4e4e27ec20ef916e3355c7aa890ca74cd9b12db30d8a899f.blob",
-      "sha256": "b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
+      "sha256": "b123977ad7977ab76c30c42a900b59891ab411b5cedb0d970a4b041d8a3b0a38",
       "source": "template/ds-product-template/.github/workflows/audit.yml",
       "classification": null,
       "destination": ".github/workflows/audit.yml"
@@ -1303,7 +1327,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/a5c6c26f97dbdf1fc12fdc19ebcef68382f837e008cc838e9a8c28aed9f0ce36.blob",
-      "sha256": "7bf705d41655a4f534e8159dac48eeb75663ca52840554b25115717b2788673d",
+      "sha256": "88f3620cb6ed84ba5254317b0cf72f047900ce25635211313a1b7856fb12c2ad",
       "source": "scripts/lib/product-workspaces.mjs",
       "classification": null,
       "destination": "scripts/lib/product-workspaces.mjs"
@@ -1315,6 +1339,14 @@
       "source": "scripts/sync-all.mjs",
       "classification": null,
       "destination": "scripts/sync-all.mjs"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/baeba9beebb63f0902c0655007734b403f91ed0f6d70c6f32f18288aadac0c28.blob",
+      "sha256": "904bc4aacbd1c34f7717fa6929f7fc22c88135d48e015f5c0e139044f7966bf7",
+      "source": "scripts/lib/tailwind-utility-worker.cjs",
+      "classification": null,
+      "destination": "scripts/lib/tailwind-utility-worker.cjs"
     },
     {
       "schemaVersion": 1,
@@ -1335,7 +1367,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/c4aa767f11714467de0038a2149cf78074baddc17fc6a9e074b6aed7544c6f3c.blob",
-      "sha256": "a16545ea8d4f5224d8133f0bb0b68d5489d8e106fe7594488a78e0e5718b99cc",
+      "sha256": "fb7689d36087d175d55f96f5fc6b2f924e99c3068cde7e1bc1c6c2201f77f605",
       "source": "scripts/verify-consumer-css-entry.mjs",
       "classification": null,
       "destination": "scripts/verify-consumer-css-entry.mjs"
@@ -1391,7 +1423,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "88b91561eb108197bce7faf8ca08721002812b7bf8d70b34818f137d978666c8",
+      "sha256": "8a1b25d19c2c68f5e119c4f44c3fc6035ec082c79ff0b51d529b4fdaa64ba916",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -1447,7 +1479,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/block_prototype_imports.py",
-      "sha256": "c0c2c519d404e45c14dccf477ed673507e60c3ac40941fa5279a83f856b867f3",
+      "sha256": "c95cfa3358832fbb33d37920df6d4863f70e9fb597e2bd3c4c7fefdccb22d459",
       "source": "block_prototype_imports.py",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1615,7 +1647,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "b191984aa1917b25c47ebac3e7e9407f02d68db52b8e29fdfd1cd6a2ddcf529a",
+      "sha256": "946087eaa43bc81403eb78e8bf2f7b4bc11f00450b48b17e0440622f7522201f",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null
@@ -1623,7 +1655,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_provider_paths.sh",
-      "sha256": "95ec89f710260d2f44c31ebbe51cab3d80d8b0fb56e8b678198f1f4972d52363",
+      "sha256": "df84018bd81573ccde3efde7b52c529d5b9d5150aabfdb1332422dc3cfb7352f",
       "source": "lib/_provider_paths.sh",
       "classification": "HELPER",
       "destination": null
@@ -1735,7 +1767,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "2a2b9129e6976c7e9263acf4fddec1159ad7d35429dcc7dddde89ce63a71d156",
+      "sha256": "024647c45fb42e2afad42c4c6344be3ec56559b7b6856b32474418bb4dc1feb5",
       "source": null,
       "classification": null,
       "destination": null
@@ -3631,7 +3663,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "d08ce9a1944ef8b66d4391edc014432745c3526af2f3583e052d81bf21c45a53",
+      "sha256": "8dd0d471de730a3251ed05a5ea0103142fbf9b696689e995b23dca25095f4ea1",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
@@ -3639,7 +3671,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.schema.json",
-      "sha256": "bbe3804342586778e75699e0cfd328aceb29be4c5901f9e76754125ebefc8a99",
+      "sha256": "e00267b15e3eb78eb2829c914cbc656f0e23007d38edf3429ed1d112b00156ba",
       "source": "packages/design-system/src/tokens/utility-registry.schema.json",
       "classification": null,
       "destination": null

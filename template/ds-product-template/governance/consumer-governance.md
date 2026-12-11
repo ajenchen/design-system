@@ -124,8 +124,10 @@ builds with, whether each class in the product code produces a style (`GOV-UNDEF
 - Fix: use a token the design system defines (colors:
   `node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md`, the "Tailwind utility 一覽"
   list of `semantic.css`; type sizes: `src/tokens/typography/typography.spec.md`), or define the class
-  in the app's CSS entry. There is no exemption marker and it cannot be recorded as content debt: a
-  class that produces no style has no legitimate use.
+  in the app's CSS entry. There is no exemption marker. A finding that already existed when you
+  upgraded can be recorded as content debt like any other content finding (see "Recorded content
+  debt"; it shows up as hook `undefined-tailwind-utility`, event `governance:check`): it stays
+  reported, a new one still blocks, and a fixed one must be pruned.
 - The check loads `typescript` (a dependency of `@qijenchen/design-system`) and the product's own
   Tailwind v4 compiler (`tailwindcss` with `@tailwindcss/vite` or `@tailwindcss/postcss`) from the
   repository, after the locked install. If either cannot load, or an entry does not build, it blocks
@@ -203,8 +205,8 @@ they are not hidden prerequisites for the standard release path.
 `governance/content-debt-baseline.json` is product-owned; its schema is the upstream-managed
 `governance/schemas/content-debt-baseline.schema.json`. The installed checker reads it in
 `setup:all`, `governance:check`, and `Verify consumer`: recorded findings do not block, findings the
-hooks did not report when the baseline was recorded block (by file, rule, hook, and reported finding
-line), recorded findings that no longer occur block until
+hooks (and the check for classes that produce no style) did not report when the baseline was recorded
+block (by file, rule, hook, and reported finding line), recorded findings that no longer occur block until
 `npm run governance:debt -- --prune` removes them (the baseline only shrinks), and a hand edit fails
 `entriesSha256` (`GOV-CONTENT-DEBT-001`; restore it from Git, or rebuild it from scratch with
 `--record`, which does not keep the old registrations). It grows only through
