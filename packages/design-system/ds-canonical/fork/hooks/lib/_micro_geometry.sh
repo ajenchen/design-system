@@ -88,11 +88,14 @@ if not isinstance(policy, dict) or set(policy) != expected_keys:
 #   subtree_components + subtree_min —— owner 的子樹裡至少 N 個這些元件(取代 nearby_components / nearby_all 的 <元件);
 #   item_components + item_min —— owner 的清單項(直屬子元素、攤開 Fragment;寫在 {…} 運算式裡的只算 .map( 的回傳,map_item)
 #     至少 N 個是這些元件(2026-12-11 BL-166:file-item-list 以前用 subtree_*,子樹任何深度有 FileItem 就放行);
+#   item_companions(要配 item_components)—— 清單項不夠時的另一種證據:owner 的直屬子元素有這些元件之一(例:FileUpload),
+#     且另有一個直屬子元素(可在 {cond && …} 裡)本身就是這筆登記的清單(同一組條件、不含 item_companions,只接一層);
+#     file-item.spec.md「List wrapper 本身不加視覺」:上傳控件到它的清單同包一層 flex-col gap-N(BL-166 規格核對必修 1)。
 #   ancestor_any —— owner 的祖先鏈(parent 一路往上)有這些元件之一(取代 ancestor_line_limit 的「往上 24 行」);
 #   direct_children_all + direct_children_min、field_children_min —— 見上。
 SPEC_PATTERN_KEYS = {
     "id", "utilities", "utilities_any", "utilities_none", "magic_tokens_exact", "magic_tokens_subset", "owner_any",
-    "subtree_text_all", "subtree_components", "subtree_min", "item_components", "item_min", "ancestor_any",
+    "subtree_text_all", "subtree_components", "subtree_min", "item_components", "item_min", "item_companions", "ancestor_any",
     "direct_children_all", "direct_children_min", "field_children_min", "source",
 }
 # 整數鍵的 (下限, 上限);field_children_min 下限 2:規則 5 是「並列」,一個欄位不成列
@@ -108,6 +111,7 @@ for pattern in spec_patterns:
         or ("magic_tokens_exact" in pattern) == ("magic_tokens_subset" in pattern)
         or ("subtree_components" in pattern) != ("subtree_min" in pattern)
         or ("item_components" in pattern) != ("item_min" in pattern)
+        or ("item_companions" in pattern and "item_components" not in pattern)
         or ("direct_children_all" in pattern) != ("direct_children_min" in pattern)
     ):
         raise ValueError("canonical micro-geometry spec pattern shape is invalid")
@@ -1164,6 +1168,20 @@ def owner_micro_route(lines, node, line_tokens):
     return bool(here) and here <= allowed_gaps and owner_is_micro(lines, node, here)
 
 
+def companion_list_ok(lines, node, pattern):
+    """item_companions:owner 的直屬子元素有其中一個元件(例:FileUpload),另有一個直屬子元素本身就是這筆登記的清單
+    (同一組條件判,但拿掉 item_companions —— 只接一層,不讓「上傳控件 + 另一個並排包」一路往下疊)。清單換成任意深度才有
+    FileItem 的包裝(`<Preview>{files.map(…)}</Preview>`)不算,照擋。"""
+    companions = set(pattern.get("item_companions", ()))
+    if not companions:
+        return False
+    kids = [kid for kid, _ in dom_children(node)]
+    if not any(kid["name"] in companions for kid in kids):
+        return False
+    inner = {key: value for key, value in pattern.items() if key != "item_companions"}
+    return any(kid["name"] not in companions and spec_pattern_owner_ok(lines, kid, inner) for kid in kids)
+
+
 def spec_pattern_owner_ok(lines, node, pattern):
     """一個 owner 符合一筆規格登記的寫法:每個條件都對 owner 自己(開標籤、子樹、祖先鏈)判,見檔頭 SPEC_PATTERN_KEYS 的說明。"""
     attrs = node["attrs"]
@@ -1191,7 +1209,7 @@ def spec_pattern_owner_ok(lines, node, pattern):
     if "item_components" in pattern:
         wanted = set(pattern["item_components"])
         items = [kid for kid, expr in dom_children(node) if kid["name"] in wanted and (not expr or map_item(lines, node, kid))]
-        if len(items) < pattern["item_min"]:
+        if len(items) < pattern["item_min"] and not companion_list_ok(lines, node, pattern):
             return False
     if "ancestor_any" in pattern and not has_ancestor(node, set(pattern["ancestor_any"])):
         return False

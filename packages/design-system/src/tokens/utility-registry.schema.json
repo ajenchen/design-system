@@ -275,6 +275,7 @@
                   "subtree_min": { "type": "integer", "minimum": 1, "maximum": 8 },
                   "item_components": { "$ref": "#/$defs/tokenArray" },
                   "item_min": { "type": "integer", "minimum": 1, "maximum": 8 },
+                  "item_companions": { "$ref": "#/$defs/tokenArray" },
                   "ancestor_any": { "$ref": "#/$defs/tokenArray" },
                   "direct_children_all": { "$ref": "#/$defs/tokenArray" },
                   "direct_children_min": { "type": "integer", "minimum": 1, "maximum": 8 },

@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
  * (category-templates.md「教學框的間距與標題」;字重 600:user 2026-10-27 21:31 回「Q2照你建議」③ 維持 600,定案句在 typography.spec.md 字重刻度那句)。
  */
 export const SectionTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(function SectionTitle({ className, ...rest }, ref) {
-  return <h3 ref={ref} className={cn('text-h6 font-semibold text-foreground', className)} {...rest} />
+  return <h3 ref={ref} className={cn('text-h6 font-semibold text-foreground', className)} {...rest} /> // @token-registry-ok: 原樣搬自 tutorial-page.tsx(BL-024 DT6);text-h6 不帶字重(packages/design-system/src/tokens/typography/typography.css 檔頭「font-weight 永遠由使用端疊加」),600 是教學頁規則標題的定案字重(packages/design-system/src/tokens/typography/typography.spec.md 字重刻度那句),拿掉會變 400
 })
 
 /** 範例區段的說明:`text-caption` + `text-fg-muted`(color.spec.md「文字 / Icon 層級」caption 列),最寬 720px。 */

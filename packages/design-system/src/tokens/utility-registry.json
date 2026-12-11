@@ -433,7 +433,8 @@
           "subtree_text_all": [".map("],
           "item_components": ["FileItem"],
           "item_min": 1,
-          "source": "packages/design-system/src/components/FileItem/file-item.spec.md:294「List wrapper 本身不加視覺」(rich gap-2 / compact gap-1;上傳控件 + 清單同包一層 flex-col gap-N,不用 mt-*;證據 = 這個元素自己的清單項(直屬子元素,或 .map( 的回傳)有 <FileItem、內容有 .map(;2026-12-11 BL-166 前是子樹任何深度)"
+          "item_companions": ["FileUpload"],
+          "source": "packages/design-system/src/components/FileItem/file-item.spec.md:294「List wrapper 本身不加視覺」(rich gap-2 / compact gap-1;上傳控件 + 清單同包一層 flex-col gap-N,不用 mt-*;證據 = 這個元素自己的清單項(直屬子元素,或 .map( 的回傳)有 <FileItem、內容有 .map(,或直屬子元素有 <FileUpload 且另一個直屬子元素本身就是這樣的清單;2026-12-11 BL-166 前是子樹任何深度)"
         },
         {
           "id": "page-list-row",

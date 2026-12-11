@@ -1871,6 +1871,39 @@ run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
   </div>
 );'
 expect_silent "BL166-3b. 檔案清單:.map( 產生、Fragment 包著的 FileItem → silent"
+# ── 規格核對必修 1(2026-12-11):file-item.spec.md「List wrapper 本身不加視覺」明文「上傳控件到它的清單同包一層 flex-col gap-N」。
+# BL166-3c. 規格那句的寫法:FileUpload 與一個本身就是檔案清單的直屬子節點並排(清單在 {cond && …} 裡)→ 放行(1a0b8b97 誤擋)
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <FileUpload accept="image/*" />
+    {files.length > 0 && (
+      <div className="flex flex-col gap-2">
+        {files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}
+      </div>
+    )}
+  </div>
+);'
+expect_silent "BL166-3c. 上傳控件 + 本身就是檔案清單的直屬子節點 → silent"
+# BL166-3d. 反面:並排的那一個不是檔案清單(FileItem 在它下面的 Card 裡、任意深度)→ 照擋(外層自己的 gap-2)
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <FileUpload accept="image/*" />
+    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      <Card>{files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}</Card>
+    </div>
+  </div>
+);'
+expect_block "BL166-3d. 上傳控件 + 並排的包裝裡 FileItem 在任意深度 → BLOCK"
+# BL166-3e. 反面:有檔案清單、但並排的不是上傳控件 → 照擋(只認 item_companions 列的元件)
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <div className="flex flex-col gap-2">
+    <SectionHeader title="附件" />
+    <div className="flex flex-col gap-2">
+      {files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}
+    </div>
+  </div>
+);'
+expect_block "BL166-3e. 檔案清單旁邊並排的不是上傳控件 → BLOCK"
 
 echo ""
 echo "=== Summary ==="
