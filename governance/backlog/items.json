@@ -13784,7 +13784,7 @@
         }
       ],
       "valueGate": "③",
-      "verifiedAt": "500125a9"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-393",
@@ -15330,7 +15330,7 @@
       "evidence": [
         "0.1.0-beta.162 BL-388 寫回時查出:規格核對 notes/b162/reports/review-listrows.md 第七節非必修 1 寫「勾選列群組沒有「一種頭像」機制,有說明的列 40、沒說明的 24 會混 … 已在 BL-NEW-3 追蹤,勾選列群組併進同一項」,但 BL-NEW-3(= BL-390)的題目、建議、證據都只做了以零件自組的清單,勾選列群組沒進任何一項 —— 追蹤掉了。selection-item.tsx 有說明 → block 大頭像、沒說明 → 小頭像,CheckboxGroup / RadioGroup 都沒有 RowAvatarScope(grep 0 筆)。價值閘 ③ user 要求:BL-388 原話「建議不要混著用吧？？」「文字左邊起點對不起來不就會變得亂七八糟？」(quoteCoverage 第 36、37 列)。DS 現有範例沒有這種群組,畫面上目前看不到。"
       ],
-      "verifiedAt": "6ff7bd82"
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
