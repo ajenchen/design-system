@@ -916,16 +916,16 @@ test('BL-350 / G-13 分版:tag 依版號排(beta.10 在 beta.9 後面);收到那
 
 test('收到那天:資料夾名裡的日期不算(162 規格核對必修 1),檔名裡的照算;只有資料夾名裡有日期 = 分不了版,照實印', () => {
   const tags = parseReleaseTagDates(tagOut)
-  // 真實形狀(BL-253 / BL-258):evidence 第一個日期在 tmp/wip-2026-11-25-backup/ 這個資料夾名裡 —— 修前讀成 2026-11-25(落在 beta.10),
+  // 真實形狀(BL-253 / BL-258):evidence 第一個日期在備份資料夾名 wip-2026-11-25-backup/ 裡 —— 修前讀成 2026-11-25(落在 beta.10),
   // 修後取下游原文存檔檔名的 2026-12-05(beta.11)
-  const folderFirst = { id: 'BL-76', kind: 'consumer-report', status: 'open', title: 'Calendar 週檢視', evidence: ['下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-upgrade.md 第 1 條', '協調者 2026-12-06 判定'] }
+  const folderFirst = { id: 'BL-76', kind: 'consumer-report', status: 'open', title: 'Calendar 週檢視', evidence: ['下游原文:notes/wip-2026-11-25-backup/consumer-feedback/2026-12-05-workspace-160-upgrade.md 第 1 條', '協調者 2026-12-06 判定'] }
   assert.equal(itemReceivedOn(folderFirst), '2026-12-05', '資料夾名 wip-2026-11-25-backup 不是收到那天;存檔檔名的日期是')
-  assert.equal(itemReceivedOn({ evidence: ['見 tmp/wip-2026-11-25-backup 底下;workspace 2026-12-03 回報'] }), '2026-12-03', '路徑最後一段沒有副檔名 = 當資料夾')
+  assert.equal(itemReceivedOn({ evidence: ['見 notes/wip-2026-11-25-backup 底下;workspace 2026-12-03 回報'] }), '2026-12-03', '路徑最後一段沒有副檔名 = 當資料夾')
   assert.equal(itemReceivedOn({ evidence: ['todo-consolidated-2026-11-28.md:175 本條'] }), '2026-11-28', '不在資料夾裡的檔名照算')
   assert.equal(itemReceivedOn({ evidence: ['上游 2026-12-01T01:30 發布'] }), '2026-12-01', '時間戳照算')
   assert.equal(itemReceivedOn({ evidence: ['區間 2026-11-26~12-06'] }), '2026-11-26', '區間照算')
   // 真實形狀(BL-329):唯一的完整日期在資料夾名裡,敘述裡只有「12-07」沒有年 —— 修前讀成 2026-11-25,修後分不了版(不猜)
-  const folderOnly = { id: 'BL-77', kind: 'consumer-report', status: 'open', title: 'Tabs 溢出', evidence: ['tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 13 行(user 12-07 問)', USER_FOLLOWUP_MARKER] }
+  const folderOnly = { id: 'BL-77', kind: 'consumer-report', status: 'open', title: 'Tabs 溢出', evidence: ['wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 13 行(user 12-07 問)', USER_FOLLOWUP_MARKER] }
   assert.equal(itemReceivedOn(folderOnly), null, '只有資料夾名裡的日期 = 分不了版')
   const trend = consumerReportTrend({ items: [folderFirst, folderOnly], tags, version: '0.1.0-beta.12' })
   assert.deepEqual(trend.rows.map((row) => [row.version, row.received]), [['0.1.0-beta.10', 0], ['0.1.0-beta.11', 1], ['0.1.0-beta.12', 0]], '修前兩筆都落在 beta.10')
