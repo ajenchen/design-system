@@ -14474,7 +14474,8 @@
         "2026-12-11 修(wip/items 20152de1、ab67f435、b06099b9):DropdownMenuContent 接上全 DS 那一支 lib/overlay-focus-return.ts useExitStartFocusReturn(dropdown-menu-keyboard.ts useMenuContentKeyboard)—— 內容的 data-state 一變成 closed 就把焦點還出去、淡出中的選單 inert,卸載時不再搬第二次;還給誰照 Radix 原樣(沒互動過外面才還觸發鈕,判準同 @radix-ui/react-dropdown-menu 2.2.2 dist/index.mjs:114-117 / onInteractOutside)。每次打開換一份新的內容(Content 的 key),收起中又被打開時照全新打開的落點(鍵盤 → 第一項、指標 → 選單本身)。ContextMenuContent 包著 DropdownMenuContent,一起修好。根因層:Radix Menu 只在 FocusScope 卸載(收起動畫播完)時還焦點,這段期間焦點留在淡出中的選單項上,Enter 經 MenuItem keydown → click → onSelect 執行。",
         "兩面對照(只用鍵盤,ContextMenu「檔案清單右鍵」第二列的 ⋯):修前建置(5e708177)Esc 後焦點在淡出中的「開啟」/「複製連結」,立刻按 Enter 記到 toast「開啟「品牌識別規範 v2.fig」」/「已複製連結」;修後 Esc 那一刻焦點已在 ⋯,立刻按 Enter 重新打開並落第一項、0 個 toast(同等卸載後再按)。立刻按 Tab 修前修後都落「開啟 客戶訪談逐字稿.docx」(DS 自己的 Tab 離開本來就接住)。正向對照:選單開著按 Enter 一定記到 toast。",
         "閘:scripts/context-menu-invariant.mjs 新 OX(收起動畫中立刻按 Enter / Tab vs 等卸載後按;Esc 後不呼叫 pg.focus)+ 判定表 11 格,--selftest 綠、修後建置全綠;本閘在修前建置上的實跑本機被沙箱擋下(複製修前建置那一步被拒),修前那一面由同一套按鍵步驟的探針量到(上一條)。",
-        "2026-12-11 規格核對必修 1(wip/items 238a7dcf):context-menu-invariant.mjs 加 CX —— ContextMenu 自己的選單(Shift+F10 打開、開啟者 = 當下焦點元素,還焦點走 context-menu.tsx returnFocusToOpener 沒有觸發鈕那一條)在收起動畫中只用鍵盤:Esc 後不等卸載立刻 Enter / Tab 對照等卸載後再按,Esc 後不呼叫 pg.focus;判定表補 10 格。兩面:修前建置(5e708177 原始碼,--static-dir)exit 1,OX / CX 各紅 4 條(Esc 後焦點「複製連結」、立刻 Enter 執行「已複製連結」);893684e7 建置 exit 0(CX 立刻 Enter = 等卸載後 = 開啟者自己的「開啟「品牌識別規範 v2.fig」」)。原「OX 在修前建置上的實跑待補」一併補上。"
+        "2026-12-11 規格核對必修 1(wip/items 238a7dcf):context-menu-invariant.mjs 加 CX —— ContextMenu 自己的選單(Shift+F10 打開、開啟者 = 當下焦點元素,還焦點走 context-menu.tsx returnFocusToOpener 沒有觸發鈕那一條)在收起動畫中只用鍵盤:Esc 後不等卸載立刻 Enter / Tab 對照等卸載後再按,Esc 後不呼叫 pg.focus;判定表補 10 格。兩面:修前建置(5e708177 原始碼,--static-dir)exit 1,OX / CX 各紅 4 條(Esc 後焦點「複製連結」、立刻 Enter 執行「已複製連結」);893684e7 建置 exit 0(CX 立刻 Enter = 等卸載後 = 開啟者自己的「開啟「品牌識別規範 v2.fig」」)。原「OX 在修前建置上的實跑待補」一併補上。",
+        "2026-12-12 cifix10 0a6fc5f0(合回點 CI calendar-toolbar-parts PO1-menu 紅,62e47c1c 起):本項讓收起中的選單 inert 是對的;紅的是閘 —— 範例 play 停在「…」打開,閘再點一次 = 關掉,讀的是收起中的那一份,修前在它上面照樣開得出子選單(假綠)。實驗:拿掉收起中選單的 inert,舊開法又變綠;真實使用者路徑(選單關著再點「…」)子選單正常。閘改成讀開著的那一份(openMenuFrom)"
       ],
       "verifiedAt": "84eb821f7",
       "doneRef": "0.1.0-beta.162"
@@ -15192,7 +15193,8 @@
         "wip/linkcal afb07ce2:範例照日 → 週 → 月、議程最後重排(calendar.anatomy.stories.tsx:611 [day, week];calendar.stories.tsx:754 [week, month];:1191 [week, agenda]),閘夾具同改(calendar-month-invariant WN6、calendar-outside-dismiss、calendar-render-contract);全庫 NO-SAMPLE 掃 views:其餘都已照順序;「側欄:導覽小月曆與來源」沒寫 defaultView,打開的檢視由日變月(user 定的預設);前後截圖 tmp/wip-2026-11-25-backup/notes/b162/reports/linkcal-shots/",
         "wip/linkcal fc4298e1:V3 改成 esbuild JS API 打包到 scripts/.gate-bundles/ 固定檔名、字面 import() 在本行程跑(harness 原始碼不准另開子行程跑產生出來的檔);harness-registry 測試 0、test-calendar-layout 0 / --selftest 0;對照組拆 calendar.tsx 提醒 + 預設改回第一個 → 1(7 處)",
         "wip/linkcal 2efae37f(規格核對必修 2):calendar-parts.spec.md「被引用」段重生,補 calendar-decision-ledger.spec.md(test:reciprocal-pointers 0)",
-        "workspace 不受影響:CalendarPage.tsx:105 的 views 已是日週月議程、:174-175 自己控制 view(協調者查證,本包沒改 workspace)"
+        "workspace 不受影響:CalendarPage.tsx:105 的 views 已是日週月議程、:174-175 自己控制 view(協調者查證,本包沒改 workspace)",
+        "2026-12-12 cifix10 0a6fc5f0(合回點 CI run 48819974653 layout-body-edges 紅的根因):範例「側欄:導覽小月曆與來源」views 全開、沒寫 defaultView,本項的「有月開月」讓開頁從日檢視變成月 → 例外登記 calendar-flush-time-grid-sidebar-sources 對不到容器(過期)。linkcal 的同族掃描只列了重排 views 的範例,漏了「沒寫預設、靠第一個」這一類。修法:範例明寫 defaultView=\"day\"(calendar.stories.tsx SidebarNavigatorCalendar),畫面回到 0.1.0-beta.161;其餘沒寫預設檢視的範例與閘夾具逐一判過,開頁檢視都沒變"
       ],
       "suggestion": "本版(0.1.0-beta.162)做,排在 valign 包合回之後(要用 BL-429 的開發提醒出口 lib/dev-warnings.ts 與「只在非正式建置檢查」的設計)。(1) 規格:calendar-views.spec.md「API」views 段與 calendar-parts.spec.md 檢視切換段寫規則 —— views 仍決定開哪幾種與畫的順序,順序必須照時間跨度由小到大(日 → 週 → 月),議程放最後;停用項目一樣算順序。世界級引文照 evidence,M22 逐家附一手來源,搜尋摘要層級的標明。(2) 預設檢視:沒寫 defaultView 也沒受控 view 時 —— views 裡有月且月沒停用 → 開月;否則開第一個沒停用的。改 calendar.tsx:272-275、calendar-props.tsx:517 JSDoc、calendar-parts.spec.md:81;view / defaultView 指到停用項目的既有警告與退回不變(退回目標同改成這條規則)。(3) 開發提醒:新代號(例 calendar/views-order)登記為寫錯(misuse,不能認領),只在 NODE_ENV !== 'production' 檢查、經 dsDevWarn;判斷式抽純函式 + 判定表(日週月議程 / 單一檢視 / 週議程 / 含停用的日週月 → 綠;日月週 / 週日 / 月週 / 議程週 / 月議程週 → 紅)與突變;兩面對照用開發模式建置。預設檢視規則也進同一張判定表(有月 / 月停用 / 沒有月 / 有 defaultView 四格)。(4) 範例:anatomy:611 改 [day, week](defaultView 已寫);stories:754 改 [week, month](靠新預設開月,打開的檢視不變);stories:1191 改 [week, agenda](defaultView 已寫);再全庫 NO-SAMPLE 掃 views 與 CalendarViewSwitch 用法。打開時看到的檢視不變、只有切換鈕順序變 → 合回時給 user 3 則前後截圖。(5) 帳本兩條:順序規則與提醒(rule);預設改變(behavior:有開月、沒寫預設、陣列第一個不是月的產品,打開會從原本第一個變成月;寫 defaultView 或自己控制 view 的不變)。backlog 帶本項。(6) 發版通知 workspace:它自己控制 view(CalendarPage.tsx:174-175)、順序已是日週月議程(:105),不受影響。",
       "oldIds": [],
@@ -15398,6 +15400,25 @@
         "defense-health/check-total/scripts-mjs/866",
         "defense-health/check-total/ci-jobs/45",
         "0.1.0-beta.162 miscgov 包(BL-440)本分支讀數:v0.1.0-beta.161 → HEAD,.mjs 834 → 866、ci.yml 頂層 job 42 → 45。合回其他包後數字會變,協調者以合回後 release:status 印的鍵換掉上面兩條。價值閘 ③:BL-440 的目標原話「可以自動永續發展」與規劃 governance/planning/2026-12-08-goal-coverage-plan.md:39"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-443",
+      "kind": "engineering",
+      "status": "open",
+      "title": "11 支瀏覽器閘讀 [role=menu] 時沒分「開著的那一份」與「收起動畫中還掛著的那一份」(潛在假綠;cifix10 同族,現在都不紅)",
+      "oldIds": [],
+      "rootCause": "gate-reads-closing-menu-as-open",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "suggestion": "要動到其中某一支閘時順手改成讀 [role=\"menu\"][data-state=\"open\"](同 scripts/calendar-toolbar-parts-invariant.mjs openMenuFrom:先關掉 play 留著的選單、等卸載,點了等鈕 aria-expanded=true);其餘照價值閘不主動開工",
+      "evidence": [
+        "2026-12-12 cifix10:calendar-toolbar-parts PO1-menu 一直是讀「正在關的選單」才綠 —— 範例 play 停在「…」打開,閘再點一次 = 關掉,讀的是收起中的那一份;BL-415(20152de1)起收起中的選單 inert,焦點進不去才轉紅(CI run 48819974653)。實驗:把收起中選單的 inert 拿掉,同一個開法又變綠",
+        "2026-12-12 cifix10 掃描(git grep -l '[role=\"menu\"]\\|[role=menu]' -- scripts 共 20 支,其中 7 支有 data-state=open 篩選):沒有篩選的 13 支裡,同一形狀的 11 支閘 = agent-url-registry-demo-invariant(有 closingGone 等收起的卸載)、data-table-header-scroll-sync(只看有無)、data-table-invariants(關後等 hidden)、data-table-multi-sort-invariant(取最後一份)、dialog-focus-trap-poc(只看有無)、layout-body-edges-invariant(用高度 > 2 判開著)、open-close-motion-invariant、overflow-reveal-selected-invariant(關後等 detached)、sidebar-menu-keyboard-invariant(關後等 detached)、tree-view-move-menu-invariant、virtual-cursor-modality-invariant;另 2 支共用模組(lib/hover-reveal-probe.mjs:17 清單容器選擇器、lib/storybook-render-health.mjs:8 浮層選擇器)不判選單開關,不是同一形狀;在 6ff7bd82 的 CI 都不紅,也不是使用者看得到的錯 → recordOnly(work-process 第 6 點)"
       ],
       "verifiedAt": "84eb821f7"
     }
