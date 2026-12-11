@@ -218,11 +218,11 @@ export const SLOT_OWNERS = {
   'DialogHeader.actions': { align: 'end', titled: true, cite: 'components/Dialog/dialog.spec.md:220「Header actions slot」' },
   // 右側操作區(對齊第一行、靠右)
   'Alert.endContent': { align: 'end', titled: true, cite: 'components/Alert/alert.spec.md:94 / :113「右側操作區」' },
-  'Notice.endContent': { align: 'end', titled: true, cite: 'components/Notice/notice.spec.md:68「Layout」[title + description] [endContent] [dismiss X]' },
+  'Notice.endContent': { align: 'end', titled: true, cite: 'components/Notice/notice.spec.md「Layout」[title + description] [endContent] [dismiss X]' },
   // 列的尾端操作(名稱在左)
   'FileItem.actions': { align: 'end', titled: true, cite: 'components/FileItem/file-item.spec.md:318 / :430(trailing actions)' },
   // 等寬均分整條寬度 —— 不是靠左也不是靠右,action-bar.spec.md:109 / :121 沒有定這種列的順序(ProfileCard spec 寫「無主次之分」)→ 不判
-  'ProfileCard.actions': { align: 'fill', titled: false, cite: 'components/ProfileCard/profile-card.spec.md:86「Action 行」等寬均分' },
+  'ProfileCard.actions': { align: 'fill', titled: false, cite: 'components/ProfileCard/profile-card.spec.md「Action 行」等寬均分' },
   // 置中的空狀態(SSOT 沒定順序)
   'Empty.action': { align: 'center', titled: false, cite: 'components/Empty/empty.spec.md:59(Action 居中)' },
 }
@@ -370,7 +370,7 @@ export function checkActionRows(file, text) {
           }
           // 對齊:沒有標題卻靠右(owner 規定的浮層 footer 與 mr-auto 右群除外)
           if (g.align === 'end' && !g.titled && !p.owner && !allowed && g.slots.some((s) => s.alts.some((x) => isButton(x) && buttonKey(x)))) {
-            hits.push({ rule: 'A2', file, line, message: `<${tagOf(n)}> 這一列沒有標題卻靠右 —— 沒有標題的操作列按鈕靠左(action-bar.spec.md:109「空白放在右邊不會造成視覺斷裂,放在左邊會讓按鈕群組像是漂在半空」);靠右只給有標題的列與 owner 已規定的浮層 footer` })
+            hits.push({ rule: 'A2', file, line, message: `<${tagOf(n)}> 這一列沒有標題卻靠右 —— 沒有標題的操作列按鈕靠左(action-bar.spec.md「二、標準結構」:「空白放在右邊不會造成視覺斷裂，但空白放在左邊會讓按鈕群組像是漂在半空」);靠右只給有標題的列與 owner 已規定的浮層 footer` })
           }
         }
         // 手寫的 ButtonGroup:stories 裡 intrinsic flex 列、子節點只有 ≥ 2 顆有字按鈕、鈕距就是 ButtonGroup 的 gap-2

@@ -14,12 +14,12 @@
     ],
     "provider_view_policy": ".claude/.agents/.codex projections are generated discovery adapters only; they are never registry owners or edit targets.",
     "spec_sources": [
-      "packages/design-system/src/tokens/typography/typography.spec.md L118-156",
+      "packages/design-system/src/tokens/typography/typography.spec.md「同尺寸但不同角色的選法」「禁止事項」",
       "packages/design-system/src/tokens/radius/radius.spec.md「四檔」「禁止事項」",
-      "packages/design-system/src/tokens/opacity/opacity.spec.md L53-57",
+      "packages/design-system/src/tokens/opacity/opacity.spec.md「設計哲學」",
       "packages/design-system/src/tokens/color/color.spec.md(hardcoded hex/rgb canonical)",
       "packages/design-system/src/tokens/elevation/elevation.spec.md(shadow-{sm,md,lg,xl,2xl} 禁)",
-      "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md L240-249,L265-284"
+      "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「規則 5:橫排 Input Gap」「該用 token(縮放)vs 刻意固定」"
     ],
     "rationale": "World-class DS(Atlassian @atlaskit/tokens / Carbon @carbon/themes / Ant ConfigProvider / Polaris polaris-tokens)用 registry + lint, 不靠 grep 各處 spec.md。Rule-of-3 violation 已存在(典型禁止 list 在 3 個 spec.md 各寫一份)— 本檔抽 SSOT。",
     "exceptions": {
@@ -65,8 +65,8 @@
           "Avatar/avatar.tsx — initial letter in fixed w-N h-N circle",
           "OverflowIndicator/overflow-indicator.tsx — `+N` numeric in fixed h-5/h-6 circle",
           "Steps/steps.tsx — step-number in fixed-diameter circle",
-          "Button/button.tsx:465 — overlayBadge inline-block positioning anchor(documented 2026-04-20)",
-          "Chart/chart.tsx:247 — recharts tooltip tight flex layout"
+          "Button/button.tsx 的 overlayBadge 包層(`relative inline-block leading-none`)— inline-block positioning anchor(documented 2026-04-20)",
+          "Chart/chart.tsx 的 `ChartTooltipContent` — recharts tooltip tight flex layout"
         ],
         "non_goal": "本 canonical 不適用 body / paragraph / heading typography(那些走 typography.allow `leading-compact` / `leading-normal` token)"
       }
@@ -241,7 +241,7 @@
       ],
       "tracking_raw_rationale": "Block raw Tailwind tracking-* utility(unscoped letter-spacing leaks 跨元件不一致)。需要 wider letter-spacing 場景必 codify role-specific semantic utility — 例如 `tracking-shortcut`(鍵盤快捷鍵 hint,0.1em,對應 --tracking-shortcut token)。新 role 必走 typography.css 新增 `--tracking-<role>` + `@utility tracking-<role>`,再 allow 進本 registry。",
       "inline_style": "style={{ fontSize: ..., lineHeight: ... }}",
-      "rationale_path": "packages/design-system/src/tokens/typography/typography.spec.md L118-156"
+      "rationale_path": "packages/design-system/src/tokens/typography/typography.spec.md「同尺寸但不同角色的選法」「禁止事項」"
     }
   },
   "radius": {
@@ -295,7 +295,7 @@
         "opacity-95"
       ],
       "arbitrary_value": "opacity-[0.N](use --opacity-disabled or token swap)",
-      "rationale_path": "packages/design-system/src/tokens/opacity/opacity.spec.md L53-57",
+      "rationale_path": "packages/design-system/src/tokens/opacity/opacity.spec.md「設計哲學」",
       "philosophy": "Single semantic token(0.45)vs Tailwind multi-tier(對齊 Polaris / Material / Apple 單值哲學)"
     }
   },
@@ -424,7 +424,7 @@
         "rationale_path": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md 規則 3「標題塊(標題 + 它標示的有框內容)」"
       },
       "rationale": "gap-1/2 只在 JSX 結構證據(帶這個間距的元素自己的開標籤、直屬子元素、子樹與祖先鏈;不看往下 / 往上幾行、不借同一行別的元素)可機械證明為 inline item/control、semantic homogeneous list、toolbar、layoutSpace rule-5 grouped horizontal fields(結構:帶間距的元素本身是欄位群組、直屬子元素至少兩個是欄位或包著欄位)、一排 assist chip(assist_chip_row)、或 layoutSpace 總原則 ③ 第 3 條的一串(chain:縫 gap-2 與每一筆自己那一列)時是固定 micro geometry;只有 inline-flex 的 class 字串(含 const 字串)直接看 class。一般 flex/grid/section gap-1/2 仍屬 macro 候選並阻擋；同行混入 p-/m-/space-* magic 也不能被 micro 證據隱藏。",
-      "rationale_path": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md L240-249,L265-284;packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md L869-900; packages/design-system/src/components/Button/button.spec.md L87-122; packages/design-system/src/components/Chip/chip.spec.md「一排 assist chip(訊息附件以外)」",
+      "rationale_path": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「規則 5:橫排 Input Gap」「該用 token(縮放)vs 刻意固定」;packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「Uniform prefix slot」「其他 row primitive 怎麼接」; packages/design-system/src/components/Button/button.spec.md「Pill Layout（Family 3 SSOT）」; packages/design-system/src/components/Chip/chip.spec.md「一排 assist chip(訊息附件以外)」",
       "spec_registered_patterns": [
         {
           "id": "file-item-list",
@@ -434,7 +434,7 @@
           "item_components": ["FileItem"],
           "item_min": 1,
           "item_companions": ["FileUpload"],
-          "source": "packages/design-system/src/components/FileItem/file-item.spec.md:294「List wrapper 本身不加視覺」(rich gap-2 / compact gap-1;上傳控件 + 清單同包一層 flex-col gap-N,不用 mt-*;證據 = 這個元素自己的清單項(直屬子元素,或 .map( 的回傳)有 <FileItem、內容有 .map(,或直屬子元素有 <FileUpload 且另一個直屬子元素本身就是這樣的清單;2026-12-11 BL-166 前是子樹任何深度)"
+          "source": "packages/design-system/src/components/FileItem/file-item.spec.md「List wrapper 本身不加視覺」(rich gap-2 / compact gap-1;上傳控件 + 清單同包一層 flex-col gap-N,不用 mt-*;證據 = 這個元素自己的清單項(直屬子元素,或 .map( 的回傳)有 <FileItem、內容有 .map(,或直屬子元素有 <FileUpload 且另一個直屬子元素本身就是這樣的清單;2026-12-11 BL-166 前是子樹任何深度)"
         },
         {
           "id": "page-list-row",
@@ -461,7 +461,7 @@
           "magic_tokens_exact": ["py-2"],
           "owner_any": ["\\brole\\s*=\\s*['\"]list['\"]", "^<ul\\b", "\\bdata-layout-region\\s*=\\s*['\"]unbounded['\"]"],
           "ancestor_any": ["DialogBody", "SheetBody", "SurfaceBody"],
-          "source": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md:94「List-as-region in overlay body」(判定條件:list outer wrapper 自帶 py-2;證據 = 帶 py-2 的元素本身是 ul / role=list / data-layout-region=unbounded,而且它的祖先鏈有 DialogBody / SheetBody / SurfaceBody)"
+          "source": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md「List-as-region in overlay body」(判定條件:list outer wrapper 自帶 py-2;證據 = 帶 py-2 的元素本身是 ul / role=list / data-layout-region=unbounded,而且它的祖先鏈有 DialogBody / SheetBody / SurfaceBody)"
         },
         {
           "id": "rule5-field-groups-row",
@@ -469,7 +469,7 @@
           "utilities_none": ["flex-col"],
           "magic_tokens_exact": ["gap-4"],
           "field_children_min": 2,
-          "source": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:247 規則 5「橫排 Input Gap」非緊密(不同組值並列)gap-4(16,固定不隨 density;證據與 gap-2 那一格同一個判法:帶 gap-4 的元素本身是 fieldset 或 role=group、橫排 flex(flex-wrap 也算),直屬子元素裡至少兩個是欄位或包著欄位;看 JSX 結構、不看行數,field_group_elements / field_group_roles / field_control_elements 同上)"
+          "source": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「規則 5:橫排 Input Gap」非緊密(不同組值並列)gap-4(16,固定不隨 density;證據與 gap-2 那一格同一個判法:帶 gap-4 的元素本身是 fieldset 或 role=group、橫排 flex(flex-wrap 也算),直屬子元素裡至少兩個是欄位或包著欄位;看 JSX 結構、不看行數,field_group_elements / field_group_roles / field_control_elements 同上)"
         },
         {
           "id": "item-slot-row",
@@ -479,7 +479,7 @@
           "magic_tokens_exact": ["gap-2"],
           "direct_children_all": ["ItemPrefix", "ItemIcon", "ItemAvatar", "ItemLabel", "ItemContent", "ItemSuffix", "ItemInlineAction"],
           "direct_children_min": 2,
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1101「消費元件預設」prefix ↔ content gap 8(gap-2)、:1113 suffix 之間 8(gap-2)(右端後綴與內容的最小距離另讀列的右內距,見同檔「列的右端後綴與內容的最小距離」,不在本條 gap-2 內;公開 slot 零件組的一列:直屬子元素全是 Item 零件、至少兩個)"
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8(gap-2)、suffix 之間 8(gap-2)(右端後綴與內容的最小距離另讀列的右內距,見同檔「列的右端後綴與內容的最小距離」,不在本條 gap-2 內;公開 slot 零件組的一列:直屬子元素全是 Item 零件、至少兩個)"
         }
       ]
     },

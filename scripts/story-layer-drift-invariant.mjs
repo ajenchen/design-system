@@ -75,7 +75,7 @@
 //   check_layout_space_magic_numbers.sh 整個跳過 packages/design-system/src/;story hook 只認一串具名的壞形狀;
 //   不存在的字級 class(text-body-sm)不會產生 CSS,畫面上靜默變成繼承字級。
 //
-// 範圍 = story 三層(story-rules.md:15-17「三層定位」)裡給人看的 story,各層收的規則不同(層由檔名決定,見 LAYERS):
+// 範圍 = story 三層(story-rules.md「三層定位」)裡給人看的 story,各層收的規則不同(層由檔名決定,見 LAYERS):
 //   · 展示層(*.stories.tsx,:15)四條全收:展示層是「真實業務場景的產品範例」—— 消費者照抄的是這一層
 //     (story-rules.md「範例最高準則」「Production-grade composition fidelity」)。
 //   · 設計原則層(*.principles.stories.tsx,:17)四條全收(2026-10-01 起;第一版不收):一則 UsageGuidance 的 ✅ / ❌ 範例組合
@@ -295,7 +295,7 @@ const CLIPPED_TEXT = /^(?:truncate|text-ellipsis|line-clamp-\d+)$/
 const COUNTER_MARKER = /@story-counter-example:\s*(.*)$/
 
 /**
- * story 三層(story-rules.md:15-17「三層定位」)與各層收的規則。層由檔名決定;理由見檔頭「範圍」。
+ * story 三層(story-rules.md「三層定位」)與各層收的規則。層由檔名決定;理由見檔頭「範圍」。
  * 改這張表 = 改閘的範圍:selftest 的分層兩面對照與 meta-test 會跟著驗。
  */
 export const LAYERS = Object.freeze({

@@ -649,7 +649,7 @@ if grep -qE '<(DS\.)?(Select|Combobox|DatePicker|PeoplePicker)\b[^>]*className="
   VIOLATIONS="${VIOLATIONS}  - Field 家族控件 className 硬寬(w-N / w-[Npx])→ 用 width=\"hug\"(內容自適)或預設 fill(field-controls.spec.md「寬度」;WM 詳情 metadata 全 hug 拍板錨例)。特例 → @field-width-ok: <rationale>\n"
 fi
 # C24(2026-11-27,上游判定 E21):header 內的 field-height 控件一律 size="sm"
-# (patterns/header-canonical/header-canonical.spec.md:97「永遠 size="sm"…header 內所有 field-height 控件一律 sm」;
+# (patterns/header-canonical/header-canonical.spec.md「4. Dismiss icon button(close X)」:「永遠 size="sm"」,header 內「所有 field-height 控件」一律 sm;
 # Button 預設 md,沒寫 size 就違規)。範圍 = Surface/Dialog/Sheet/PopoverHeader 的 actions={…}、AppShellAside 的 actions={…} 那一段
 # (2026-12-11 BL-427 右側面板標頭開了 actions;同一個開標籤的 footer={…} 是底部區、不歸這條)與 <ChromeHeader> 子樹裡的
 # Button / Input / Select / SegmentedControl / Combobox;唯一例外「Tabs 取代整個 header 的 standalone size="lg"」不是這幾種控件。

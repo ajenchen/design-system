@@ -35,7 +35,7 @@ export const HEADER_TABS_SLOT_WRAPPER_CLASS =
  *   flex items-center gap-2 shrink-0 h-[var(--chrome-header-height)] border-b border-divider px-[var(--layout-space-loose)]
  *
  * Consumers:Sidebar / FileViewer Toolbar / FileViewer InfoPanel / 未來 page top bar / Drawer
- * 跟 SurfaceHeader(overlay padding-based)是兩個並存家族(per header-canonical.spec.md L23-30)。
+ * 跟 SurfaceHeader(overlay padding-based)是兩個並存家族(per header-canonical.spec.md「選哪個 header」)。
  *
  * ── 實作基礎 ──
  * 消費:--chrome-header-height(48/56 density-responsive)/ --layout-space-loose / border-divider
@@ -44,7 +44,7 @@ export const HEADER_TABS_SLOT_WRAPPER_CLASS =
  * ── 消費的 SSOT ──
  * - tokens: [--chrome-header-height, --layout-space-loose, --divider]
  * - patterns: [header-canonical(本 pattern), overlay-surface(姊妹 SurfaceHeader)]
- * - spec refs: patterns/header-canonical/header-canonical.spec.md(L23-30 家族區分 / W1 border / W3 tabs size / Layer 3 ChromeHeader API)
+ * - spec refs: patterns/header-canonical/header-canonical.spec.md(「選哪個 header」家族區分 / W1 border / W3 tabs size / Layer 3 ChromeHeader API)
  *
  * ── API(per M31 codex 比稿 Step 5 — narrow API,避免 M21 prop variant 風險)──
  * tabsSlot?: ReactNode

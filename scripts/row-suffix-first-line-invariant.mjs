@@ -725,7 +725,7 @@ async function runHorizontal(page, sv, sabotage) {
 // 對照組(--selftest):(g) 判定表(修前實量數字必紅);(h) 頁面上把每一個「> 24px + 有說明」頭像的前綴槽打回一行高(= 修前的 h-[1lh])
 //   → 那些列每一處都紅、而且都往上(≤ −5px),其他列照綠;(p) 每一列的 --item-row-min-h 歸 0(= BL-390 修前)→ 自組名單閱讀那一份沒有說明的列紅在「超出列」。另:拿修前的建置(--static=<修前建置>)跑主跑,「列尾移除後的焦點」四列成員必須紅
 //   (指令與輸出記在 0.1.0-beta.162 交件報告 avatarblock-impl.md)。
-// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:683 「> 24px(+ 有 description)」
+// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:594 「> 24px(+ 有 description)」
 const PREFIX_THRESHOLD_PX = 24 // > 24 且有說明才對齊文字塊;≤ 24 或沒有說明 → 第一行
 const P_TOL = 1
 const P_TARGETS = [

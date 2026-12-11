@@ -416,7 +416,7 @@ Textarea.displayName = 'Textarea'
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // sizes 只反映 Textarea 真實控制的軸:typography(size 只控字體,不綁 field-height、無 icon slot —
-//   高度由 rows + resize-y 決定,per textarea.spec.md L88-92 / L64 / L113)。
+//   高度由 rows + resize-y 決定,per textarea.spec.md「為什麼不完全對齊 `--field-height-*`」與「與 Input 的差異」)。
 export const textareaMeta = {
   component: 'Textarea',
   family: 4,
