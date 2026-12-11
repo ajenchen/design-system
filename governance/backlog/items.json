@@ -14762,6 +14762,23 @@
       ],
       "suggestion": "ci2 包合回後(.github/workflows/ci.yml 與 scripts/ci-steps-for-changes.mjs 目前由 ci2 凍結):verify-static 加一步 npm test --prefix packages/eslint-plugin(或 node --test packages/eslint-plugin/tests/*.test.js),ci-steps-for-changes 的對照把 packages/eslint-plugin/** 對到這一步;加之前把 no-undefined-tailwind-utility 的判定改成永不回報跑一次確認那一步會紅。",
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-434",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "valueGate": "①",
+      "status": "open",
+      "title": "產品的兩份欠債基準(governance:debt 的內容欠債、audit:a11y 的無障礙欠債)沒有受支援的方法改既有登記的說明 —— 說明寫錯或含擁有者禁用的字時,手改會被雜湊擋,工具又只有登記 / 列出 / 刪除",
+      "rootCause": "debt-baseline-registration-reason-not-amendable",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-content-debt-amend.md(workspace session 2026-12-11;轉述的「repo 擁有者要求 repo 裡完全不出現他列的禁用字」是消費端需求證據,不是 user 在本 repo 的核准)",
+        "協調者查證(pkg/b162 19a6418d):packages/design-system/ds-canonical/fork/consumer/governance-check.mjs:3084「基準檔只能經 `npm run governance:debt` 改:entriesSha256 對不上 = 手改 → 擋」;:3090-3093 contentDebtDigest 涵蓋 registrations 與 entries;:3191 對不上即 fail;governance-content-debt.mjs:27、:38 只收 --list / --prune / --record(scripts/ 與 fork/consumer/ 兩份內容相同)",
+        "同族(M10):scripts/audit-consumer-a11y.mjs 的無障礙欠債基準同樣以雜湊綁住登記(:35),只准 --record 變長、--prune 變短(:34、:153),登記有 reason 欄(:192、:197)—— 同一個缺口",
+        "分診紀錄:tmp/wip-2026-11-25-backup/notes/b162/reports/triage-tt1211b.json;通用性:每個裝 DS 治理的產品都有這兩份基準,產品組不出來(手改被擋、工具無此模式)→ build-in"
+      ],
+      "suggestion": "價值閘 ①(擁有者看得到的禁用字留在 workspace repo,DS 沒有受支援的改法;工具外重算雜湊 = 繞過檢查)。本版(0.1.0-beta.162)做:排在 valign 包合回之後,與 BL-431「送到消費端」同一包(都改 ds-canonical/fork/consumer/ 的治理工具與 lock.json,不與其他包同時碰)。做法:(1) governance:debt 加 `--amend <登記 id> --reason <新說明>`:只換那一筆登記的 reason,by / recordedAt / release 與所有條目不動,由工具重算 entriesSha256;登記 id 不存在、新說明為空或超過既有長度上限 → 紅並指名,不寫檔。(2) 同族 audit:a11y 的無障礙欠債基準加同一個指令,參數名與行為一致(M10 同族全修)。(3) 修改紀錄:不新增會把舊說明再寫回檔案的欄位(否則禁用字仍在檔裡);改了什麼由 PR diff 看得到。要不要加「最後修改時間 / 修改人」欄位,實作者讀兩份 schema(infra/governance/schemas/content-debt-baseline.schema.json 與 a11y 基準的封閉欄位,audit-consumer-a11y.mjs:192)後決定並在報告寫理由;改 schema 要照 schemaVersion 規則。(4) 正本與產物:scripts/ 與 fork/consumer/ 兩份同內容,照 infra/governance/protected-root-classification.json 與 governance build graph 判哪份是正本,只改正本再生成,不手改產物。(5) 兩面對照:--record 一筆 → --amend 改說明 → governance:check(或 audit:a11y)綠且雜湊相符;手改說明仍紅;id 不存在紅;拿掉 amend 模式的建置,對照組「改說明」只能手改 → 紅。(6) 帳本登一條(消費端新指令,do 寫用法 `npm run governance:debt -- --amend <id> --reason <新說明>` 與 a11y 同款),backlog 帶本項;發版通知 workspace 用法(它說發版後用新指令改掉第 24 行那筆)。",
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
