@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-11T06:50:45.102Z"
+    "generatedAt": "2026-12-11T01:03:53.800Z"
   },
   "components": {
     "accordion": {
@@ -306,7 +306,6 @@
       "tiers": {
         "展示": [
           "design-system-components-button-展示--default",
-          "design-system-components-button-展示--standalone-link",
           "design-system-components-button-展示--pressed",
           "design-system-components-button-展示--danger",
           "design-system-components-button-展示--with-badge",
@@ -329,7 +328,6 @@
         "設計原則": [
           "design-system-components-button-設計原則--usage-guidance",
           "design-system-components-button-設計原則--variant-rule",
-          "design-system-components-button-設計原則--link-shape-rule",
           "design-system-components-button-設計原則--primary-rule",
           "design-system-components-button-設計原則--danger-rule",
           "design-system-components-button-設計原則--icon-rule",
@@ -2083,5 +2081,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1189
+  "totalStories": 1187
 }
