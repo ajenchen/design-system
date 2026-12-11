@@ -2821,7 +2821,7 @@ test('product workspaces (BL-153): registered shared layers, closed registry, an
   write('apps/orders/package.json', '{"name":"@product/orders","private":true}\n')
 
   // 沒有登記檔 = 沒有共用層,workspaces 只能是 apps/*(與修前相同)
-  assert.deepEqual(readSharedWorkspaceRegistry(repo), { present: false, registered: [], problems: [] })
+  assert.deepEqual(readSharedWorkspaceRegistry(repo), { present: false, registered: [], hosts: [], problems: [] })
   assert.deepEqual(sharedWorkspaceLayout(repo, ['apps/*']).problems, [])
   assert.equal(sharedWorkspaceLayout(repo, ['apps/*']).workspacesProblem, null)
   assert.match(sharedWorkspaceLayout(repo, ['apps/*', 'packages/*']).workspacesProblem, /register shared layers/)
@@ -2890,5 +2890,122 @@ test('product workspaces (BL-153): registered shared layers, closed registry, an
   ], { isExcludedDirectory: (absolute) => absolute === join(realpathSync(repo), 'apps/billing/dist') || absolute === join(repo, 'apps/billing/dist'), maxFileBytes: 64 })
   assert.deepEqual(scan.violations.map((entry) => `${entry.file}:${entry.line}`), ['apps/billing/src/Invoice.tsx:1'])
   assert.deepEqual(scan.unreadable.map((entry) => entry.split(':')[0]), ['packages/ui/src/huge.ts'])
+})
+
+// 2026-12-11(BL-422):組合殼 = 登記檔可省略的 hosts 列的 apps/<名稱>(把各 app 組成一個平台的那個 app)。
+// 判定表 = 匯入端 × 目標角色全九格(workspaceImportBlocked)+ 實際 import 字串的格(相對路徑與 @product/<名稱>);
+// 對照組 = 同一批殼的匯入,登記檔拿掉 hosts 就轉紅(綠燈來自登記,不是判定放水);
+// 突變 = 本檔對 lib 原始碼做兩個單一改壞版(殼的例外套到所有匯入端 / 殼當目標時放行),各自必須讓指定的格紅。
+test('product workspaces (BL-422): host apps may import apps and shared layers; nothing imports a host', async () => {
+  const { fileURLToPath, pathToFileURL } = await import('node:url')
+  const libraryPath = fileURLToPath(new URL('./lib/product-workspaces.mjs', import.meta.url))
+  const lib = await import('./lib/product-workspaces.mjs')
+  const { boundaryWorkspaceRoles, readSharedWorkspaceRegistry, scanWorkspaceBoundaries, sharedWorkspaceLayout, workspaceImportBlocked } = lib
+  const repo = mkdtempSync(join(tmpdir(), 'product-workspaces-hosts-'))
+  temporary.push(repo)
+  const write = (path, text) => { mkdirSync(dirname(join(repo, path)), { recursive: true }); writeFileSync(join(repo, path), text) }
+  for (const name of ['platform', 'admin', 'billing', 'orders']) write(`apps/${name}/package.json`, `{"name":"@product/${name}","private":true}\n`)
+  write('packages/ui/package.json', '{"name":"@product/ui","private":true}\n')
+
+  // ── 登記檔形狀:hosts 可省略;有就要是存在的 apps/<小寫名>、有 package.json、不重複 ──
+  write('governance/shared-workspaces.json', '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["apps/platform","apps/admin"]}\n')
+  const layout = sharedWorkspaceLayout(repo, ['apps/*', 'packages/*'])
+  assert.deepEqual(layout.problems, [])
+  assert.deepEqual(layout.hosts, ['apps/platform', 'apps/admin'])
+  assert.deepEqual(layout.expectedWorkspaces, ['apps/*', 'packages/*'], 'hosts do not change the workspaces patterns')
+  // 只有殼、沒有共用層:workspaces 照舊只能是 apps/*
+  write('governance/shared-workspaces.json', '{"schemaVersion":1,"sharedWorkspaces":[],"hosts":["apps/platform"]}\n')
+  assert.equal(sharedWorkspaceLayout(repo, ['apps/*']).workspacesProblem, null)
+  assert.deepEqual(sharedWorkspaceLayout(repo, ['apps/*']).hosts, ['apps/platform'])
+  // 沒寫 hosts = 沒有殼(與修前同一個形狀照樣合法)
+  write('governance/shared-workspaces.json', '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n')
+  assert.deepEqual(readSharedWorkspaceRegistry(repo), { present: true, registered: ['packages/ui'], hosts: [], problems: [] })
+  mkdirSync(join(repo, 'apps/nopkg'), { recursive: true })
+  for (const [text, needle] of [
+    ['{"schemaVersion":1,"sharedWorkspaces":[],"hosts":["packages/ui"]}\n', /hosts\[0\] must look like apps\/<lowercase-name>/],
+    ['{"schemaVersion":1,"sharedWorkspaces":[],"hosts":["apps/Platform"]}\n', /hosts\[0\] must look like apps\/<lowercase-name>/],
+    ['{"schemaVersion":1,"sharedWorkspaces":[],"hosts":["apps/platform","apps/platform"]}\n', /lists apps\/platform twice/],
+    ['{"schemaVersion":1,"sharedWorkspaces":[],"hosts":"apps/platform"}\n', /hosts must be an array/],
+    ['{"schemaVersion":1,"sharedWorkspaces":[],"hosts":["apps/missing"]}\n', /host app apps\/missing is missing/],
+    ['{"schemaVersion":1,"sharedWorkspaces":[],"hosts":["apps/nopkg"]}\n', /host app apps\/nopkg has no regular package\.json/],
+    ['{"schemaVersion":1,"sharedWorkspaces":[],"hosts":[],"extra":1}\n', /exactly schemaVersion and sharedWorkspaces, plus optional hosts/],
+  ]) {
+    write('governance/shared-workspaces.json', text)
+    const broken = sharedWorkspaceLayout(repo, ['apps/*'])
+    assert.match(broken.problems.join('\n'), needle, text)
+    assert.deepEqual(broken.hosts, [], `a broken registry never marks a host: ${text}`)
+  }
+  rmSync(join(repo, 'apps/nopkg'), { recursive: true })
+  // 登記檔半壞(共用層那半錯)→ hosts 一起不算:不拿半壞的登記判邊界
+  write('governance/shared-workspaces.json', '{"schemaVersion":1,"sharedWorkspaces":["apps/ui"],"hosts":["apps/platform"]}\n')
+  assert.deepEqual(readSharedWorkspaceRegistry(repo).hosts, [])
+
+  // ── 判定表:匯入端 × 目標角色(兩個不同的 workspace)──
+  const ROLE_TABLE = [
+    ['host', 'app', false], ['host', 'shared', false], ['host', 'host', true],
+    ['app', 'app', true], ['app', 'shared', false], ['app', 'host', true],
+    ['shared', 'app', true], ['shared', 'shared', false], ['shared', 'host', true],
+  ]
+  for (const [importer, target, blocked] of ROLE_TABLE) assert.equal(workspaceImportBlocked(importer, target), blocked, `${importer} -> ${target}`)
+  assert.throws(() => workspaceImportBlocked('app', 'shell'), /unknown workspace kind "shell"/)
+
+  // ── 實際 import 字串的格:角色由 boundaryWorkspaceRoles 從版圖算(governance-check 用同一支)──
+  // 每格 = [名稱, 匯入端檔, 原始碼, 期望的 from->to(空 = 綠), 訊息要含的字]
+  const CELLS = [
+    ['G1 host -> app (relative path)', 'apps/platform/src/apps.ts', "import { BillingApp } from '../../billing/src/BillingApp'\n", [], null],
+    ['G2 host -> app (@product/<name>)', 'apps/platform/src/Workspace.tsx', "import { OrdersApp } from '@product/orders'\n", [], null],
+    ['G3 host -> shared layer', 'apps/platform/src/Frame.tsx', "import { Badge } from '@product/ui'\n", [], null],
+    ['R1 app -> host', 'apps/billing/src/Back.tsx', "import { PlatformNav } from '@product/platform'\n", ['apps/billing->apps/platform'], 'imports the host app apps/platform'],
+    ['R2 shared layer -> host', 'packages/ui/src/Chrome.tsx', "import { PlatformNav } from '../../../apps/platform/src/PlatformNav'\n", ['packages/ui->apps/platform'], 'shared layer packages/ui imports the host app apps/platform'],
+    ['R3 host -> another host', 'apps/platform/src/Admin.tsx', "import { AdminApp } from '@product/admin'\n", ['apps/platform->apps/admin'], 'imports another host app apps/admin'],
+    ['R4 app -> app', 'apps/billing/src/Invoice.tsx', "import { OrderRow } from '@product/orders'\n", ['apps/billing->apps/orders'], 'imports another app apps/orders'],
+    ['R5 shared layer -> app', 'packages/ui/src/Total.tsx', "import { total } from '@product/billing'\n", ['packages/ui->apps/billing'], 'shared layer packages/ui imports app apps/billing'],
+  ]
+  for (const [, file, source] of CELLS) write(file, source)
+  write('governance/shared-workspaces.json', '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["apps/platform","apps/admin"]}\n')
+  const appPaths = ['apps/admin', 'apps/billing', 'apps/orders', 'apps/platform']
+  const scanWith = (library, hostsLayout) => library.scanWorkspaceBoundaries(repo, library.boundaryWorkspaceRoles(appPaths, hostsLayout)).violations
+  const cellResults = (violations) => CELLS.map(([name, file, , expected, needle]) => {
+    const found = violations.filter((entry) => entry.file === file)
+    const ok = JSON.stringify(found.map((entry) => `${entry.from}->${entry.to}`)) === JSON.stringify(expected)
+      && (!needle || found.every((entry) => entry.reason.includes(needle)))
+    return { name, ok, found: found.map((entry) => `${entry.from}->${entry.to}: ${entry.reason}`) }
+  })
+  const registered = sharedWorkspaceLayout(repo, ['apps/*', 'packages/*'])
+  assert.deepEqual(registered.problems, [])
+  assert.deepEqual(boundaryWorkspaceRoles(appPaths, registered).map((entry) => `${entry.path}:${entry.kind}`),
+    ['apps/admin:host', 'apps/billing:app', 'apps/orders:app', 'apps/platform:host', 'packages/ui:shared'])
+  const current = cellResults(scanWith(lib, registered))
+  assert.deepEqual(current.filter((cell) => !cell.ok), [], 'every cell holds with hosts registered')
+  // 訊息白話、指名兩端;豁免標記照舊只管那一行
+  const scanned = scanWorkspaceBoundaries(repo, boundaryWorkspaceRoles(appPaths, registered)).violations
+  assert.ok(scanned.every((entry) => !/BL-\d/.test(entry.reason)), 'consumer-facing reasons carry no internal backlog ids')
+
+  // 對照組:同一批檔,登記檔拿掉 hosts → 殼的 G1 / G2 轉紅(殼回到一般 app),R1 / R3 照紅
+  write('governance/shared-workspaces.json', '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n')
+  const unregistered = sharedWorkspaceLayout(repo, ['apps/*', 'packages/*'])
+  assert.deepEqual(unregistered.hosts, [])
+  const control = cellResults(scanWith(lib, unregistered))
+  assert.deepEqual(control.filter((cell) => !cell.ok).map((cell) => cell.name).filter((name) => name.startsWith('G')),
+    ['G1 host -> app (relative path)', 'G2 host -> app (@product/<name>)'], 'without hosts the host imports of apps turn red')
+  // 訊息指出正解:殼就登記進 hosts(不是逐行豁免)
+  assert.ok(control.find((cell) => cell.name.startsWith('G1')).found.some((line) => line.startsWith('apps/platform->apps/billing: app apps/platform imports another app apps/billing')
+    && line.includes('if apps/platform is the host app that puts the other apps together, list it under hosts in governance/shared-workspaces.json')))
+  write('governance/shared-workspaces.json', '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"],"hosts":["apps/platform","apps/admin"]}\n')
+
+  // 突變:對 lib 原始碼做單一改壞,錨點必須正好出現一次(沒套到 = 儀器失效,不是通過)
+  const original = readFileSync(libraryPath, 'utf8')
+  const MUTANTS = [
+    ['M1 殼的例外套到所有匯入端', "if (importerKind === 'host' && targetKind === 'app') return false", "if (targetKind === 'app') return false", 'R4 app -> app'],
+    ['M2 殼當目標時放行', "if (targetKind !== 'app' && targetKind !== 'host') return false", "if (targetKind !== 'app') return false", 'R1 app -> host'],
+  ]
+  for (const [label, anchor, replacement, mustFail] of MUTANTS) {
+    assert.equal(original.split(anchor).length - 1, 1, `${label}: anchor must occur exactly once in scripts/lib/product-workspaces.mjs`)
+    const mutantPath = join(repo, `mutant-${MUTANTS.findIndex((entry) => entry[0] === label)}.mjs`)
+    writeFileSync(mutantPath, original.replace(anchor, replacement))
+    const mutant = await import(pathToFileURL(mutantPath).href)
+    const failing = cellResults(scanWith(mutant, mutant.sharedWorkspaceLayout(repo, ['apps/*', 'packages/*']))).filter((cell) => !cell.ok).map((cell) => cell.name)
+    assert.ok(failing.includes(mustFail), `${label} must turn ${mustFail} red; red cells: ${JSON.stringify(failing)}`)
+  }
 })
 

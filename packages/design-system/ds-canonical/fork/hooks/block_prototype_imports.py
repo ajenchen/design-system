@@ -181,11 +181,15 @@ REPLAY_PATH_SUFFIXES = (".ts", ".tsx")
 
 SHARED_WORKSPACES_REGISTRY = "governance/shared-workspaces.json"
 SHARED_WORKSPACE_ENTRY = re.compile(r"^packages/[a-z0-9][a-z0-9._-]*$")
+HOST_WORKSPACE_ENTRY = re.compile(r"^apps/[a-z0-9][a-z0-9._-]*$")
+SHARED_WORKSPACES_KEY_SETS = (["schemaVersion", "sharedWorkspaces"], ["hosts", "schemaVersion", "sharedWorkspaces"])
 
 
 def registered_shared_workspaces():
     # 產品登記過的共用層(BL-153):與 hooks/lib/_provider_paths.sh governance_shared_workspace_for_path 讀同一份登記、
     # 同一個形狀判定;沒有登記檔、是連結或形狀不對 → 視同沒有共用層(登記檔壞了由 governance:check 擋)。
+    # 可省略的 hosts(BL-422 組合殼,apps/<小寫名>)照 scripts/lib/product-workspaces.mjs 同一個寫法驗;只認兩個鍵的話,
+    # 產品一加 hosts,這裡會靜默當成沒有共用層。
     if not PROJECT_ROOT:
         return set()
     path = os.path.join(PROJECT_ROOT, SHARED_WORKSPACES_REGISTRY)
@@ -196,7 +200,7 @@ def registered_shared_workspaces():
             value = json.load(handle)
     except (OSError, ValueError):
         return set()
-    if not isinstance(value, dict) or sorted(value) != ["schemaVersion", "sharedWorkspaces"]:
+    if not isinstance(value, dict) or sorted(value) not in SHARED_WORKSPACES_KEY_SETS:
         return set()
     version = value["schemaVersion"]
     if isinstance(version, bool) or not isinstance(version, (int, float)) or version != 1:
@@ -205,6 +209,11 @@ def registered_shared_workspaces():
     if not isinstance(entries, list) or not all(isinstance(entry, str) and SHARED_WORKSPACE_ENTRY.match(entry) for entry in entries):
         return set()
     if len(set(entries)) != len(entries):
+        return set()
+    hosts = value.get("hosts", [])
+    if not isinstance(hosts, list) or not all(isinstance(entry, str) and HOST_WORKSPACE_ENTRY.match(entry) for entry in hosts):
+        return set()
+    if len(set(hosts)) != len(hosts):
         return set()
     return set(entries)
 
