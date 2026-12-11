@@ -678,23 +678,27 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 元件自己的 cva 長相;可聚焦的停用時拿掉 aria-disabled 那一組(consumer 的 className 不動,照舊排在它後面由 twMerge 合併)
     // 句中的連結(inline)不走 cva:只有連結色、底線與互動狀態(INLINE_LINK_CLASSES),也不加下方的 shrink-0 / iconOnly / dismiss / 寬度 class
     const ownVariantClasses = inline ? INLINE_LINK_CLASSES : buttonVariants({ variant: resolvedVariant, danger: resolvedDanger, size: resolvedSize, pressedTone })
-    const sharedClassName = inline ? cn(focusableDisabled ? withoutAriaDisabledLook(ownVariantClasses) : ownVariantClasses, className) : cn(
+    // 「可聚焦的停用拿掉 aria-disabled 長相」這一句只寫一次,inline 與一般按鈕共用(2026-12-11:BL-411 曾把它複製進 inline 分支,
+    // escape-and-focus 契約閘的突變 button-focusable-keeps-aria-disabled-look 因此命中兩處、整片判儀器失效)
+    const sharedClassName = cn(
       focusableDisabled ? withoutAriaDisabledLook(ownVariantClasses) : ownVariantClasses,
-      // hug(預設)不被 flex 列擠扁(button.spec.md「橫排裡不被擠」,BL-243):sm / md / lg 的 `min-w-*` 取代了 flex 項目
-      // 「不小於自己內容」的自動下限,沒有這一條,放進橫排的按鈕會被擠到 min-width、字跑出按鈕。只有圖示的鈕(`min-w-0`)同樣不擠。
-      // fill 不加:橫排兩顆 fill 靠收縮各分一半。排在 consumer className 前面 —— consumer 明寫 `shrink` / `flex-1` / `flex-auto` 照舊勝出(twMerge:`shrink` 與 `shrink-0` 同組後者勝;`flex-*` 是另一組但與 shrink 組衝突,一樣拿掉 `shrink-0`)。
-      resolvedWidth === 'hug' && 'shrink-0',
-      className,
-      // iconOnly 鐵律:padding-free + aspect-square + flex-center (Polaris idiom)
-      // 0 magic-number 0 公式自動正方形。詳 ICON_ONLY_BASE rationale。
-      resolvedIconOnly && ICON_ONLY_BASE,
-      // Dismiss 視覺弱化:override Button text variant 預設 foreground 為 fg-muted → hover fg-secondary
-      // 跟 Inline Action dismiss 視覺一致(cross-implementation dimming canonical)
-      // 弱化 icon hover 一階(item-anatomy.tsx ItemInlineActionButton 同階梯 SSOT)
-      dismiss && 'text-fg-muted hover:text-fg-secondary',
-      // aria-disabled 的 dismiss hover 釘在 fg-muted(button.spec.md「狀態疊加」表 aria-disabled 列);可聚焦的停用不是那個長相(見上方 ownVariantClasses)
-      dismiss && !focusableDisabled && 'aria-disabled:hover:text-fg-muted',
-      resolvedWidth === 'fill' && 'w-full',
+      inline ? className : [
+        // hug(預設)不被 flex 列擠扁(button.spec.md「橫排裡不被擠」,BL-243):sm / md / lg 的 `min-w-*` 取代了 flex 項目
+        // 「不小於自己內容」的自動下限,沒有這一條,放進橫排的按鈕會被擠到 min-width、字跑出按鈕。只有圖示的鈕(`min-w-0`)同樣不擠。
+        // fill 不加:橫排兩顆 fill 靠收縮各分一半。排在 consumer className 前面 —— consumer 明寫 `shrink` / `flex-1` / `flex-auto` 照舊勝出(twMerge:`shrink` 與 `shrink-0` 同組後者勝;`flex-*` 是另一組但與 shrink 組衝突,一樣拿掉 `shrink-0`)。
+        resolvedWidth === 'hug' && 'shrink-0',
+        className,
+        // iconOnly 鐵律:padding-free + aspect-square + flex-center (Polaris idiom)
+        // 0 magic-number 0 公式自動正方形。詳 ICON_ONLY_BASE rationale。
+        resolvedIconOnly && ICON_ONLY_BASE,
+        // Dismiss 視覺弱化:override Button text variant 預設 foreground 為 fg-muted → hover fg-secondary
+        // 跟 Inline Action dismiss 視覺一致(cross-implementation dimming canonical)
+        // 弱化 icon hover 一階(item-anatomy.tsx ItemInlineActionButton 同階梯 SSOT)
+        dismiss && 'text-fg-muted hover:text-fg-secondary',
+        // aria-disabled 的 dismiss hover 釘在 fg-muted(button.spec.md「狀態疊加」表 aria-disabled 列);可聚焦的停用不是那個長相(見上方 ownVariantClasses)
+        dismiss && !focusableDisabled && 'aria-disabled:hover:text-fg-muted',
+        resolvedWidth === 'fill' && 'w-full',
+      ],
     )
 
     // 2026-07-05 D4 修:asChild 原 silently drop loading/disabled 語意(無 aria-busy/aria-disabled/
