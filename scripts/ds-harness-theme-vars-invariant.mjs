@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+/**
+ * 量測頁(scripts/lib/ds-source-harness.mjs compileDsCss)產出的主題變數 = 真實建置會產出的那一份(BL-394)。
+ *
+ * 為什麼有這支(2026-12-09 協調者實測):overlay-placement-invariant --shots 重拍的頭像特寫裡,沒照片的頭像是方形;
+ * 預覽站 Avatar 總覽 --radius-full = 9999px、頭像本體 border-radius 9999px。原因:avatar.tsx 以行內 style 讀 `var(--radius-full)`,
+ * radius.css 是 `@theme inline`,tailwind 只產出「被用到」的主題變數 —— 真實建置的掃描器會從 `var(--radius-full)` 抽出 `--radius-full`,
+ * compileDsCss 修前只以空白與引號切候選,`var(--radius-full)` 不是候選,變數沒被產出,量測頁上的圓角變 0。
+ *
+ * @gate-contract
+ *   保證: (1) 靜態:DS 原始碼(.ts / .tsx)裡每個 `var(--x)` 的 --x 只要是 DS 樣式 `@theme` 區塊宣告的主題變數,compileDsCss 編出的 CSS
+ *         就有 `--x:` 宣告(量測頁與真實建置同一份變數);(2) 瀏覽器:量測頁(DS 原始碼打包進空白頁 + compileDsCss)與 Storybook
+ *         (Avatar 展示「備援顯示」)量同一顆沒照片的圓形頭像(size 40、無 alt),頭像本體的 computed border-radius 相等。
+ *   紅: 任一主題變數沒被產出 → 指名變數與原始碼出處,exit 1;兩邊圓角不相等 → 印兩邊的值,exit 1。
+ *       --selftest(對照組):compileDsCss 以修前的候選法(cssVars: false)重編 —— 靜態那一層必須紅、而且指名 --radius-full;
+ *       用修前 CSS 的量測頁對 Storybook 量同一顆頭像必須紅(修前 0px ≠ 9999px);用現行 CSS 必須綠。
+ *   綠: 0 個沒產出的變數、兩邊圓角相等時 exit 0。只讀原始碼與建置;純幾何、無動畫,重複跑恆等。
+ *       量不到(主題變數 / var 引用少於下限、找不到頭像、Storybook 開不起來)= 儀器失效:印 INSTRUMENT-FAIL、exit 2,不讀成通過。
+ *
+ * 用法:
+ *   node scripts/ds-harness-theme-vars-invariant.mjs                 判定(靜態 + 瀏覽器;瀏覽器那層要 storybook-static,先 npm run build-storybook)
+ *   node scripts/ds-harness-theme-vars-invariant.mjs --selftest      對照組(同樣要 storybook-static)
+ *   node scripts/ds-harness-theme-vars-invariant.mjs --static=<dir>  量另一份 Storybook 建置(不檢查新舊)
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild } from './lib/launch-browser.mjs'
+import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, dsSourceDir, dsSourceTexts, mountHarness } from './lib/ds-source-harness.mjs'
+
+const SELFTEST = process.argv.includes('--selftest')
+const STATIC = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length) ?? null
+const MIN_THEME_VARS = 50
+const MIN_VAR_REFS = 20
+const STORY = { title: 'Design System/Components/Avatar/展示', name: '備援顯示' }
+const AVATAR_SEL = '[data-avatar-size="40"]'
+
+/** DS 樣式(.css)裡 `@theme` 區塊(含 inline / static)宣告的變數名 */
+export function themeVariables(cssTexts) {
+  const out = new Set()
+  for (const css of cssTexts) {
+    const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const m of text.matchAll(/@theme\b[^{]*\{/g)) {
+      let depth = 1
+      let i = m.index + m[0].length
+      const start = i
+      while (i < text.length && depth > 0) { if (text[i] === '{') depth++; else if (text[i] === '}') depth--; i++ }
+      for (const d of text.slice(start, i - 1).matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)) out.add(d[1])
+    }
+  }
+  return out
+}
+
+/** 編出的 CSS 裡有宣告的自訂屬性名 */
+export function declaredVariables(css) {
+  return new Set([...css.matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)].map((m) => m[1]))
+}
+
+/** 純判定:原始碼用到的主題變數裡,哪些沒被產出(回 [{ name, from }]) */
+export function missingThemeVars({ themeVars, refs, declared }) {
+  const missing = []
+  for (const [name, from] of refs) if (themeVars.has(name) && !declared.has(name)) missing.push({ name, from })
+  return missing.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+function walkCss(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'node_modules') continue
+    const p = path.join(dir, e.name)
+    if (e.isDirectory()) walkCss(p, out)
+    else if (e.name.endsWith('.css')) out.push(fs.readFileSync(p, 'utf8'))
+  }
+  return out
+}
+
+/** 原始碼裡 var(--x) 的引用:名字 → 第一個出處(檔:行) */
+function varRefs(root) {
+  const refs = new Map()
+  const srcDir = dsSourceDir(root)
+  const files = []
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules') continue
+      const p = path.join(dir, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (/\.tsx?$/.test(e.name)) files.push(p)
+    }
+  }
+  walk(srcDir)
+  for (const f of files) {
+    const lines = fs.readFileSync(f, 'utf8').split('\n')
+    lines.forEach((line, i) => {
+      for (const m of line.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) if (!refs.has(m[1])) refs.set(m[1], `${path.relative(root, f)}:${i + 1}`)
+    })
+  }
+  return refs
+}
+
+async function staticLayer(cssVars) {
+  const themeVars = themeVariables(walkCss(dsSourceDir(REPO_ROOT)))
+  const refs = varRefs(REPO_ROOT)
+  if (themeVars.size < MIN_THEME_VARS) throw new InstrumentError(`只讀到 ${themeVars.size} 個主題變數(下限 ${MIN_THEME_VARS})—— @theme 解析壞了`)
+  if (refs.size < MIN_VAR_REFS) throw new InstrumentError(`原始碼只讀到 ${refs.size} 個 var(--x) 引用(下限 ${MIN_VAR_REFS})`)
+  if (dsSourceTexts(REPO_ROOT).length < 100) throw new InstrumentError('DS 原始碼檔數不到 100')
+  const css = await compileDsCss({ root: REPO_ROOT, cssVars })
+  return { css, missing: missingThemeVars({ themeVars, refs, declared: declaredVariables(css) }), used: [...refs.keys()].filter((n) => themeVars.has(n)).length }
+}
+
+const HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Avatar } from '@/design-system/components/Avatar/avatar'
+createRoot(document.getElementById('root')).render(<main id="ready"><Avatar size={40} color="yellow" /></main>)
+`
+
+const radiusOf = (sel) => {
+  const els = [...document.querySelectorAll(sel)]
+  const el = els[els.length - 1]
+  if (!el) return null
+  return { radius: getComputedStyle(el).borderRadius, w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height }
+}
+
+async function browserLayer(cssList) {
+  const root = STATIC ? path.resolve(STATIC) : path.join(REPO_ROOT, 'storybook-static')
+  if (!STATIC) requireFreshStorybookBuild(root, ['packages/design-system/src/components/Avatar/avatar.tsx', 'packages/design-system/src/components/Avatar/avatar.stories.tsx', 'packages/design-system/src/tokens/radius/radius.css'])
+  const index = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'))
+  const entry = Object.values(index.entries ?? {}).find((e) => e.type === 'story' && e.title === STORY.title && e.name === STORY.name)
+  if (!entry) throw new InstrumentError(`Storybook 建置裡找不到「${STORY.title} › ${STORY.name}」`)
+  const server = await startA11yStaticServer({ rootDirectory: root })
+  const browser = await launchBrowserOrSkip({}, { cleanup: () => server.stop?.(), hint: 'ds-harness-theme-vars-invariant 要 Chromium' })
+  try {
+    const page = await browser.newPage({ deviceScaleFactor: 1, viewport: { width: 1280, height: 800 } })
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(entry.id)}&viewMode=story`, { waitFor: AVATAR_SEL, settleFrames: 3, label: entry.id })
+    const sb = await page.evaluate(radiusOf, AVATAR_SEL)
+    if (!sb) throw new InstrumentError('Storybook 頁上找不到 size 40 的頭像')
+    const code = await bundleDsHarness({ root: REPO_ROOT, harness: HARNESS, harnessName: 'ds-harness-theme-vars.tsx' })
+    const harness = []
+    for (const css of cssList) {
+      const { dispose } = await mountHarness(page, code, '#ready')
+      try {
+        await page.addStyleTag({ content: css })
+        const got = await page.evaluate(radiusOf, AVATAR_SEL)
+        if (!got) throw new InstrumentError('量測頁上找不到 size 40 的頭像')
+        harness.push(got)
+      } finally { dispose() }
+    }
+    return { sb, harness }
+  } finally {
+    await browser.close()
+    await server.stop?.()
+  }
+}
+
+async function main() {
+  const lines = []
+  let red = 0
+  if (!SELFTEST) {
+    const s = await staticLayer(true)
+    for (const m of s.missing) { lines.push(`✗ 主題變數 ${m.name} 沒被量測頁產出(原始碼 ${m.from} 讀它)`); red++ }
+    if (!s.missing.length) lines.push(`✓ 原始碼用到的 ${s.used} 個主題變數,量測頁全部產出`)
+    const b = await browserLayer([s.css])
+    const ok = b.sb.radius === b.harness[0].radius
+    if (!ok) red++
+    lines.push(`${ok ? '✓' : '✗'} 沒照片的頭像圓角:Storybook ${b.sb.radius}、量測頁 ${b.harness[0].radius}`)
+  } else {
+    const now = await staticLayer(true)
+    const before = await staticLayer(false)
+    const names = before.missing.map((m) => m.name)
+    const c1 = now.missing.length === 0 && names.includes('--radius-full')
+    lines.push(`${c1 ? '✓' : '✗'} 靜態對照:現行 0 個沒產出;修前候選法 ${names.length} 個沒產出${names.includes('--radius-full') ? '(含 --radius-full)' : '(沒指名 --radius-full)'}`)
+    if (!c1) red++
+    const b = await browserLayer([now.css, before.css])
+    const c2 = b.sb.radius === b.harness[0].radius && b.sb.radius !== b.harness[1].radius
+    lines.push(`${c2 ? '✓' : '✗'} 瀏覽器對照:Storybook ${b.sb.radius};量測頁現行 ${b.harness[0].radius}(應相等)、修前 ${b.harness[1].radius}(應不等)`)
+    if (!c2) red++
+  }
+  for (const l of lines) console.log(l)
+  console.log(red ? `❌ ${red} 項紅` : (SELFTEST ? '✅ 對照組兩面都成立' : '✅ 量測頁與真實建置同一份主題變數'))
+  process.exit(red ? 1 : 0)
+}
+
+main().catch((e) => {
+  if (e instanceof InstrumentError) { console.error(`${INSTRUMENT_FAIL_MARKER} ${e.message}`); process.exit(2) }
+  console.error(e)
+  process.exit(2)
+})
