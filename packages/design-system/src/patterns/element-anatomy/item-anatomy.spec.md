@@ -716,7 +716,7 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 
 兩行字高 = 名字一行 + 2 + 說明一行(字級與行高見「兩種閱讀模式」);列高 = 欄位高(sm 28 / md 32 / lg 36)+ 2 + 說明一行(下方「列的上下留白」的公式)。機械:`scripts/token-twin-invariant.mjs` 從字級、間距、欄位高這幾組設定值重算這張表,跟 `AVATAR_SIZE` 對不上就紅。
 
-- **同一份選單 / 名單只用一種頭像**:任一列有說明 → 每一列都用大頭像(沒有說明的那幾列也是)—— 混著用,每一列文字的起點會左右錯開。DropdownMenu / Command 裡的 MenuItem 自動做到(`RowAvatarScope`;沒有說明的那幾列跟著頭像長高、名字對頭像中間);以零件自組的清單,每一列都寫 `mode="block"`,沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間(`ItemAvatar` 在列上設最矮高度,同 MenuItem;下方「列的上下留白」),不用手寫數字。
+- **同一份選單 / 名單只用一種頭像**:任一列有說明 → 每一列都用大頭像(沒有說明的那幾列也是)—— 混著用,每一列文字的起點會左右錯開。DropdownMenu / Command 裡的 MenuItem、CheckboxGroup / RadioGroup 裡帶頭像的勾選 / 單選列自動做到(`RowAvatarScope`;沒有說明的那幾列跟著頭像長高、名字(與勾選框 / 圓圈)對頭像中間);以零件自組的清單,每一列都寫 `mode="block"`,沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間(`ItemAvatar` 在列上設最矮高度,同 MenuItem;下方「列的上下留白」),不用手寫數字。
 - **跟著 size 走的對齊**:> 24px 而且有說明 → 對齊「名字 + 說明」文字塊的中間(上方「24px 閾值對齊規則」);≤ 24px 或沒有說明 → 對齊第一行。消費者自己指定小頭像配說明也合法,那時頭像對齊第一行。
 - **哪些地方照這張表**:MenuItem 的 `avatar`(AvatarData 沒有 size 欄位,自動選;`menu-item.spec.md`「startIcon vs avatar」)、Checkbox / Radio 選項的 `avatar`(照 `readingMode`,預設閱讀那一列)、以零件自組的列(`<ItemAvatar>`)、DataTable 格子(`DataTableCellContent avatar`:大小頭像跟整張表的對齊走 —— 置中用大頭像(快速找那一列)、靠上用小頭像,不看有沒有說明,見 `../../components/DataTable/data-table.spec.md`「十一之一」)。
 - **出處**:user 2026-12-10(逐字)「第三題，我總覺得好像要一律往小的選，因為字高加總不一定等於字的視覺總高？你認為呢」→「可以照你建議」;「此外上面頭像尺寸的規則我覺得視覺上看起來可以接受，但是否有意想不到的副作用或是不一致？因為目前感覺頭像的規則偏複雜，你研究一下」;「建議不要混著用吧？？文字左邊起點對不起來不就會變得亂七八糟？」;「所以頭像規則就會變成根據右側內容會有一翻兩瞪眼的尺寸建議的意思？消費者仍然可以調整？若是的話，確保規則乾淨整齊且SSOT且有邏輯且合理且符合我們一致的設計語言就照你建議」。① ② 兩條與「取 4 的倍數」是 AI 擬的【AI 推導 2026-12-10,user 照建議】。2026-12-10 前是「consumer 依視覺重量意圖」在兩組預設裡自選、MenuItem 逐列判斷;快速找那一列的值不變(32 / 32 / 40),閱讀那一列是新的。
@@ -1135,7 +1135,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 | 列和列之間有分隔線(設定頁一條一條的列) | `--layout-space-tight`,最後一列下面不留(底由容器給) | 設定頁、檔案資訊 |
 | 這一列是某一塊的標頭,外層已經留了白 | 0 | 留言最上面那一列(頭像 + 名字 + 時間) |
 
-- **公式只住一處**:`../../components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`。程式裡用 `item-anatomy.tsx` 的 **`ROW_TEXT_PADDING[scanning 快速找 | reading 閱讀][sm | md | lg]`**:字級 + 上下留白一起給,以零件自組的列一律用它(MenuItem、SelectionItem 照自己的 `readingMode` 查同一張,都是它)。機械:`scripts/story-layer-drift-invariant.mjs` 的 (e) 列留白 —— DS 範例裡,列有頭像 / 名字零件(`ItemAvatar` / `ItemContent` / `ItemLabel`)又寫死上下留白就紅,`@layout-space-magic-ok` 不放行。列裡的大頭像比字高時(大頭像、沒有說明),列跟著頭像長高:同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`;MenuItem 自己設,以零件自組的列由 `ItemAvatar mode="block"` 設在它的父元素 = 列上)。量測:`scripts/row-suffix-first-line-invariant.mjs` 前綴段「頭像不超出列」。
+- **公式只住一處**:`../../components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`。程式裡用 `item-anatomy.tsx` 的 **`ROW_TEXT_PADDING[scanning 快速找 | reading 閱讀][sm | md | lg]`**:字級 + 上下留白一起給,以零件自組的列一律用它(MenuItem、SelectionItem 照自己的 `readingMode` 查同一張,都是它)。機械:`scripts/story-layer-drift-invariant.mjs` 的 (e) 列留白 —— DS 範例裡,列有頭像 / 名字零件(`ItemAvatar` / `ItemContent` / `ItemLabel`)又寫死上下留白就紅,`@layout-space-magic-ok` 不放行。列裡的大頭像比字高時(大頭像、沒有說明),列跟著頭像長高:同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`;MenuItem 與 CheckboxGroup / RadioGroup 裡的 SelectionItem 自己設,以零件自組的列由 `ItemAvatar mode="block"` 設在它的父元素 = 列上)。量測:`scripts/row-suffix-first-line-invariant.mjs` 前綴段「頭像不超出列」。
 - **有分隔線那一列** = `../../components/DescriptionList/description-list.spec.md`「Horizontal orientation(divided=true)」同一個做法;**最後一列不留、當標頭給 0** = `../../tokens/layoutSpace/layoutSpace.spec.md`「同一段距離只由一層給」。
 - **出處**:user 2026-12-10(逐字)「為何不直接套用 select menu item 的高度邏輯？」「這樣反而又不一致了吧？而且select menu item不是有一個運算公式嗎？拿第一行行高來算的公式？你直接拿算好的padding 來套用反而很奇怪吧？」;「此外在設定頁面很常會有一條一條的 item 用分隔線分隔，這種情況我就覺得item上下可以直接用 tight 當內距，這是消費者可以自訂義的範疇，對吧？」;「1.我聽不懂你具體要幹麻，但反正如果是需要靠分隔線才能比較清楚明確劃分的，就會讓 item 上下變成tight間距，此外，感覺 item anatomy也要可以有被消費者客製化的能力，例如把上下左有內距都拿掉拿來作為 comment 的 header 之類的，然後每個 comment 之間可能是 loose的間距，這些都是有可能發生的吧」;「所以之後 item 大部分都會長得跟選單內的item的高度邏輯很類似?若是的話，這次會如何ssot?」;「1.規格可以寫但範例不一定要有，其他沒意見」(第二、三列只寫規格,範例不另加)。2026-12-10 前頁面列表寫死 `py-3`(12)。
 
@@ -1177,7 +1177,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 | padding-x | 無（由外層容器決定） | 表單佈局各異 |
 | prefix ↔ content gap | 8px (`gap-2`) | 控件與 label 的標準間距 |
 | 閱讀模式 | 閱讀 | 說明是選項的解釋(要讀完的句子) |
-| 頭像 | 有說明 → 大頭像(「Avatar 尺寸選擇」閱讀那一列) | 同上 |
+| 頭像 | 任一列有說明 → 整個群組大頭像(「Avatar 尺寸選擇」閱讀那一列) | CheckboxGroup / RadioGroup 內建 `RowAvatarScope` |
 
 ### 頁面列表（以 slot 零件組）
 

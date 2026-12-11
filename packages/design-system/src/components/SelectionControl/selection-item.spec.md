@@ -61,7 +61,7 @@ Checkbox 和 Radio 視覺幾乎完全一致（差異只在形狀 `rounded-md` vs
 - `flex items-start gap-2`：控件與 content 對齊第一行
 - 控件包在 `h-[1lh]` 容器中，跟第一行文字垂直置中
 - 多行 label 時，控件保持對齊第一行（不跳到中間）
-- **例外——avatar block 模式**:`avatar` + `description`(大頭像,尺寸照 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」照 `readingMode` 查:預設閱讀那一列(選項的說明多半是要讀的句子);說明是辨認用的短資料時傳 `readingMode="scanning"`,查快速找那一列)時,控件與 avatar 一起切 text-block 垂直置中,不對齊第一行——「selection + identity」是同一視覺單元,不歪斜(SSOT:selection-item.tsx `useBlock` jsDoc;anatomy story「Prefix 對齊規則」)
+- **例外——avatar block 模式**:`avatar` + `description`(大頭像,尺寸照 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」照 `readingMode` 查:預設閱讀那一列(選項的說明多半是要讀的句子);說明是辨認用的短資料時傳 `readingMode="scanning"`,查快速找那一列)時,控件與 avatar 一起切 text-block 垂直置中,不對齊第一行——「selection + identity」是同一視覺單元,不歪斜(SSOT:selection-item.tsx `useBlock` jsDoc;anatomy story「Prefix 對齊規則」)。同一個 CheckboxGroup / RadioGroup 裡任一列有頭像 + 說明 → 整個群組都用大頭像,沒有說明的那幾列控件與名字對頭像中間、列跟著頭像長高(`item-anatomy.spec.md`「Avatar 尺寸選擇」同一份選單 / 名單只用一種頭像)
 
 ### 字體
 

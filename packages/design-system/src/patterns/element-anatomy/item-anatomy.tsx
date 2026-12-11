@@ -734,7 +734,7 @@ export function useRowSize(fallback: RowSize = "md"): RowSize {
 // ── 同一份清單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」)──────────────────
 //
 // 清單裡只要有一列「頭像 + 說明」,整份清單的頭像都用大頭像:頭像大小不一,文字的左邊起點就對不齊。
-// 列各自 render、看不到兄弟,所以由清單容器(DropdownMenuContent / SubContent、Command)放一個登記處:
+// 列各自 render、看不到兄弟,所以由清單容器(DropdownMenuContent / SubContent、Command、CheckboxGroup / RadioGroup)放一個登記處:
 // 有說明的頭像列掛上時登記、卸下時撤銷;每一列讀「這份清單有沒有人登記」。useLayoutEffect 在畫面畫出來之前就重排,
 // 首繪不會先錯一次。不在任何容器裡的列(單獨展示)只看自己。
 
@@ -745,7 +745,7 @@ interface RowAvatarScopeValue {
 
 const RowAvatarScopeContext = React.createContext<RowAvatarScopeValue | null>(null)
 
-/** @internal — 清單容器用(DropdownMenuContent / SubContent、Command);產品端不需要直接用 */
+/** @internal — 清單容器用(DropdownMenuContent / SubContent、Command、CheckboxGroup / RadioGroup);產品端不需要直接用 */
 export function RowAvatarScope({ children }: { children?: React.ReactNode }) {
   const [count, setCount] = React.useState(0)
   const register = React.useCallback(() => {

@@ -7,7 +7,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // ── Selection Item Styles ───────────────────────────────────────────────────
@@ -102,6 +102,8 @@ export interface SelectionItemProps extends React.HTMLAttributes<HTMLDivElement>
    * 尺寸由 `description` 自動決定(跟 MenuItem 同 convention):
    * - 無 desc → inline(20/24/24px),跟 control 同步在 label 第一行
    * - 有 desc → block(item-anatomy.spec.md「Avatar 尺寸選擇」依 `readingMode` 查表:閱讀 36/40/44px、快速找 32/32/40px),跟 control 同步在 text block center
+   * - 同一份名單只用一種頭像:在 CheckboxGroup / RadioGroup 裡,任一列有頭像 + 說明 → 整個群組都用大頭像;
+   *   沒有說明的那幾列也是大頭像,列跟著頭像長高、control 與名字對頭像中間(同 MenuItem;item-anatomy.spec.md 同段)
    *
    * Block 模式時 **control(checkbox/radio)也一起走 block 高度**——兩者都在
    * text block center,不會歪斜。與 `icon` 互斥。
@@ -239,6 +241,7 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
       labelMaxLines = 'none',
       descMaxLines = 'none',
       className,
+      style,
       ...props
     },
     ref
@@ -247,15 +250,25 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
     if (process.env.NODE_ENV !== 'production' && Icon && avatar) {
       dsDevWarn('selection-item/icon-and-avatar', '[SelectionItem] `icon` 和 `avatar` 互斥,只會渲染 icon。')
     }
-    // Block 對齊:control 跟 prefix(avatar)一起走 block 高度,「selection + identity」視覺單元不歪斜
-    // 大頭像依 `readingMode` 查 item-anatomy 那張表(item-anatomy.spec.md「Avatar 尺寸選擇」)
-    const blockPx = blockAvatarSize(readingMode, sizeKey)
-    const useBlock = !!avatar && !Icon && !!description && blockPx > 24
-    const avatarPx = useBlock ? blockPx : AVATAR_PX.inline[sizeKey]
+    // 同一份名單只用一種頭像(item-anatomy.spec.md「Avatar 尺寸選擇」):這一列、或同一個群組(CheckboxGroup / RadioGroup 的 RowAvatarScope)
+    // 裡任一列「頭像 + 說明」→ 大頭像,依 `readingMode` 查那張表;整個群組都沒有說明 → 小頭像。不在群組裡的列(單獨展示)只看自己。同 MenuItem(menu-item.tsx bigAvatar)。
+    const hasAvatar = !!avatar && !Icon
+    const bigAvatar = useRowAvatarScope(hasAvatar, !!description)
+    const avatarPx = bigAvatar ? blockAvatarSize(readingMode, sizeKey) : AVATAR_PX.inline[sizeKey]
+    // Block 對齊:大頭像 + 有說明 → control 跟 prefix(avatar)一起走 block 高度,「selection + identity」視覺單元不歪斜;沒有說明 → 兩者對第一行
+    const useBlock = hasAvatar && avatarPx > 24 && !!description
     const alignClass = itemPrefixAlignVariants({ align: useBlock ? prefixBlockAlign(readingMode, sizeKey) : 'inline' })
+    // 大頭像卻沒有說明:列至少跟頭像一樣高、control 與名字對頭像中間(fieldRowPaddingY 的 --item-row-min-h;同 menu-item.tsx rowMinH)。
+    // 每一列都設(沒有就 0),不從外層繼承。
+    const rowMinH = bigAvatar && !description ? avatarPx : 0
 
     return (
-      <div ref={ref} className={cn(selectionItemStyles({ readingMode, size }), className)} {...props}>
+      <div
+        ref={ref}
+        className={cn(selectionItemStyles({ readingMode, size }), className)}
+        style={{ '--item-row-min-h': `${rowMinH}px`, ...style } as React.CSSProperties}
+        {...props}
+      >
         <div className={cn(alignClass, 'flex items-center shrink-0')}>{control}</div>
         <PrefixSlot icon={Icon} avatar={avatar} sizeKey={sizeKey} alignClass={alignClass} avatarPx={avatarPx} disabled={disabled} />
         <ContentSlot
