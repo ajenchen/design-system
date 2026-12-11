@@ -34,6 +34,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - memory 索引條數超過 `governance/memory/contract.json` 的 `maxIndexEntries`(由 `scripts/validate-memory-contract.mjs` 判,CI 會紅)
 - 上次 prune 超過 180 天(`session_start_governance_check.sh` Check 2 出 BLOCKER;原寫「季度健檢」沒有任何機械觸發,2026-12-06 BL-279 改成實話)
 - `npm run release:status`「防線健康」列出零捕獲退場候選時(CI job 最近 50 次 PR CI 一次都沒擋過;判是否退場照 D6,觸發層級見 `design-system-audit/references/rule-placement.md`「觸發層級」)
+- `npm run release:status`「防線健康」列出檢查重疊候選時(鍵 `defense-health/overlap/<步驟>`;兩道檢查在驗同一件事,判合併或退場照 D1「檢查版」)
 - `/design-system-audit --deep` Phase 4.5 自動 chain
 - 單一 spec.md 超過 `check_file_size_budget.sh` case 表的上限(寫入當下判:超過預算只警告;寫完超過過渡上限而且這次變長才擋)
 
@@ -90,6 +91,8 @@ Example violations(historic — 2026-05-22 prune verify 後均已收斂為 point
 - `Portal 逃脫 theme`:過去在 hover-card.spec.md / avatar.spec.md / color.spec.md 各重述;現只 M3 SSOT + 各 spec pointer。2026-05-22 audit verify 為已對齊(僅 ui-development.md / meta-patterns.md 2 home 涉及,clean pointer)
 - `Inline Action vs Button predicate`:過去 `AGENTS.md` / item-anatomy.spec.md / button.spec.md 各完整;現 `inline-action.spec.md` 為 SSOT,其他 cross-link
 - 新範例(2026-05-22 抓):**hook count threshold** 在當年 `AGENTS.md` `# 治理 canonical` 行數預算表(現已移除)/ meta-patterns M14 / M20 / `session_start_governance_check.sh` 4 處 drift 3 值(40/35/30)→ M14/M20 strip 數字改 pointer SSOT 修
+
+**檢查版(同一件事由兩道檢查守 = 檢查的 Rule-of-3)**:規則文字以外,CI 檢查也會重複。讀 `npm run release:status`「防線健康」的檢查重疊候選(判法 `scripts/lib/defense-overlap.mjs`):最近 50 次 PR CI 與排程裡,A 新抓到東西時 B 也新抓到,**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選。候選不是判決:先看同一行的突變確認(A 的突變組套上後 B 全紅才算涵蓋;沒有突變組 = 量不到,不判重疊),再逐項判合併、退場或留著(寫理由);判退場照 `design-system-audit/references/rule-placement.md` 的退場程序,不自動刪。
 
 **Output**:duplicate cluster 清單 + 建議 SSOT home。
 

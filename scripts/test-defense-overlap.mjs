@@ -1,6 +1,9 @@
-// scripts/lib/defense-overlap.mjs 的判定表(CI 檢查重疊偵測,0.1.0-beta.162 規格 (5)):每一格都是兩面 ——
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3) 「**一起新紅至少 2 次、A 從沒單獨紅過**(B 有跑完而且綠的那幾次 = A 單獨紅)→ A 是被 B 涵蓋的候選」 sha:747bb9b35ab6
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#D1 — Duplicate across homes(Rule-of-3) 「沒有突變組 = 量不到,不判重疊」 sha:747bb9b35ab6
+// scripts/lib/defense-overlap.mjs 的判定表(BL-420 檢查重疊,0.1.0-beta.162 規格 (5)):每一格都是兩面 ——
 // 「兩步總是一起紅」→ 候選;「各自單獨紅過」→ 不是候選;「資料空 / 全是環境紅」→ 量不到(不讀成沒重疊,M37 第八個形狀)。
-// 歷史一律經 defense-health.mjs 的 readDefenseHealth(零捕獲那一份讀法)讀假的 GitHub 回應 —— 那個值是誰算的也一起測(M37 驗法),
+// 歷史一律經 defense-health.mjs 的 readDefenseHealth(零捕獲那一份讀法,release:status 防線健康同一支)讀假的 GitHub 回應、
+// 結果取 health.overlap(判定式注入成受測的那一份,突變版才量得到)—— 那個值是誰算的也一起測(M37 驗法),
 // 而且測序列:同一份歷史一次多一筆,候選何時出現、何時消失。最後一段把判定式逐個改壞(拿掉 b = 0 等),每一個都必須讓這張表紅。
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -10,6 +13,7 @@ import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import * as real from './lib/defense-overlap.mjs'
+import { defenseFindings, readDefenseHealth } from './lib/defense-health.mjs'
 
 const LIB = new URL('./lib/defense-overlap.mjs', import.meta.url)
 const REPO = 'acme/widgets'
@@ -23,12 +27,23 @@ const run = (id, conclusion, { branch = 'feature/a', at, attempt = 1 } = {}) => 
 })
 const step = (name, conclusion) => ({ name, conclusion })
 const job = (name, conclusion, steps) => ({ name, conclusion, steps: [step('Set up job', 'success'), step('Checkout reviewed source', 'success'), ...steps, step('Complete job', 'success')] })
-/** history = [{ run, jobs }];綠的 run 不給 jobs 時自動給一份全綠的(零捕獲那一份讀法要讀最近一次綠的 job 清單) */
-function fakeGitHub(history, { brokenRunId = null } = {}) {
-  const byId = new Map(history.map(({ run: r, jobs }) => [String(r.id), jobs ?? [job('Lint', 'success', [step('ESLint', 'success')])]]))
+/**
+ * history = [{ run, jobs }];綠的 run 不給 jobs 時自動給一份全綠的(零捕獲那一份讀法要讀最近一次綠的 job 清單)。
+ * schedules = { 檔名: [{ run, jobs }] }(排程;run 的 event 是 schedule),unreadable = 清單回 502 的排程檔名;requested 記下每個請求路徑。
+ */
+function fakeGitHub(history, { brokenRunId = null, schedules = {}, unreadable = [], requested = [] } = {}) {
+  const all = [...history, ...Object.values(schedules).flat()]
+  const byId = new Map(all.map(({ run: r, jobs }) => [String(r.id), jobs ?? [job('Lint', 'success', [step('ESLint', 'success')])]]))
   return (paths) => paths.map((path) => {
+    requested.push(path)
     if (path === `repos/${REPO}/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page=50`) {
       const runs = [...history].reverse().map(({ run: r }) => r)
+      return { ok: true, code: 200, text: JSON.stringify({ total_count: runs.length, workflow_runs: runs }) }
+    }
+    const scheduleList = /^repos\/acme\/widgets\/actions\/workflows\/([\w.-]+)\/runs\?event=schedule&status=completed&per_page=50$/.exec(path)
+    if (scheduleList) {
+      if (unreadable.includes(scheduleList[1]) || !schedules[scheduleList[1]]) return { ok: false, code: 502, text: '{}' }
+      const runs = [...schedules[scheduleList[1]]].reverse().map(({ run: r }) => r)
       return { ok: true, code: 200, text: JSON.stringify({ total_count: runs.length, workflow_runs: runs }) }
     }
     const match = /^repos\/acme\/widgets\/actions\/runs\/(\d+)\/(?:attempts\/\d+\/)?jobs\?/.exec(path)
@@ -39,7 +54,22 @@ function fakeGitHub(history, { brokenRunId = null } = {}) {
     return { ok: false, code: 404, text: '{}' }
   })
 }
-const measure = (m, history, options = {}) => m.measureOverlap({ history: m.readStepHistory({ repository: REPO, githubBatch: fakeGitHub(history, options) }), doc: realDoc, ...options.measure })
+/** 排程那一支的 workflow(假的;角色照真的 ciStepRoles 算) */
+const NIGHTLY_DOC = { jobs: { harness: { name: 'Nightly harness', steps: [{ name: 'Checkout reviewed source', uses: 'actions/checkout@v4' }, { name: 'Gate X', run: 'node scripts/x.mjs' }, { name: 'Gate Y', run: 'node scripts/y.mjs' }] } } }
+/** 跑一次真的 readDefenseHealth(只餵 CI 歷史需要的;其餘給不讀檔、不跑 git 的版本),判定式用受測的 m.measureOverlap */
+function readHealth(m, history, options = {}) {
+  const schedules = options.schedules || {}
+  const files = [...Object.keys(schedules), ...(options.unreadable || [])]
+  return readDefenseHealth({
+    repository: REPO, ciWorkflowFile: 'ci.yml', workflowRunFiles: [], githubBatch: fakeGitHub(history, options),
+    monitors: files.length ? Object.fromEntries(files.map((file) => [file, { file, verdict: 'green', kind: 'ok', nonGreenStreak: 0 }])) : null,
+    git: () => ({ ok: false, stdout: '' }), readBacklog: () => null, deepAuditLastAt: () => null,
+    readMergeLedger: () => null, readFrozenList: () => null, readFailureRegistry: () => null, readImplementsDebt: () => null,
+    readRepoText: () => null, readFailureClasses: () => ({ error: '這裡不讀' }), readRepositoryIa: () => ({ error: '這裡不讀' }),
+    readWorkflowDoc: (file) => (file === 'ci.yml' ? realDoc : NIGHTLY_DOC), measureStepOverlap: (args) => m.measureOverlap({ ...args, ...options.measure }),
+  })
+}
+const measure = (m, history, options = {}) => readHealth(m, history, options).overlap
 
 const A = (conclusion) => job('Verify static(tsc + tests + build)', conclusion === 'success' ? 'success' : 'failure', [step('Focus and drag invariants (static)', conclusion)])
 const B = (conclusion) => job('Verify browser(overlay gates) (a)', conclusion === 'success' ? 'success' : 'failure', [step('Overlay invariants (browser)', conclusion)])
@@ -67,7 +97,7 @@ const ROWS = [
   }],
   ['資料空(PR CI 回 0 筆)→ 量不到,理由是讀法給的', (m) => {
     const r = measure(m, [])
-    return (r.state === 'unmeasured' && /0 筆/.test(r.reason)) || JSON.stringify(r)
+    return (r.state === 'unmeasured' && /零捕獲那一份讀法量不到/.test(r.reason) && /0 筆/.test(r.reason)) || JSON.stringify(r)
   }],
   ['全是環境紅(裝依賴、uses 動作、彙整 job、逾時、取消)→ 量不到,不讀成沒重疊', (m) => {
     const env = job('Verify static(tsc + tests + build)', 'failure', [step('Install locked dependencies once', 'failure'), step('Focus and drag invariants (static)', 'skipped')])
@@ -129,6 +159,33 @@ const ROWS = [
     const three = measure(m, history, { measure: { minTogether: 3 } })
     const two = measure(m, history, { measure: { minTogether: 2 } })
     return (three.state === 'unmeasured' && !!pairOf(two, KEY_A, KEY_B)) || JSON.stringify([three.state, two.candidates])
+  }],
+  ['排程(nightly)也在輸入裡:Gate X 與 Gate Y 每段連紅的第一次都一起紅 → 候選;PR CI 那一份另算', (m) => {
+    const sched = (id, conclusion, x, y) => ({ run: { ...run(id, conclusion, { branch: 'main' }), event: 'schedule', workflow_id: 77 }, jobs: x ? [job('Nightly harness', 'failure', [step('Gate X', x), step('Gate Y', y)])] : undefined })
+    const r = measure(m, [red(1, [A('failure'), B('success')]), green(2)], { schedules: { 'nightly.yml': [sched(10, 'failure', 'failure', 'failure'), sched(11, 'success'), sched(12, 'failure', 'failure', 'failure'), sched(13, 'success')] } })
+    const pair = pairOf(r, 'Nightly harness › Gate X', 'Nightly harness › Gate Y')
+    return (r.state === 'measured' && pair?.together === 2 && pair.onlyA === 0 && JSON.stringify(r.scheduled) === '["nightly.yml"]') || JSON.stringify(r)
+  }],
+  ['排程連紅只讀第一次的 job 清單(請求數有上限):紅紅紅綠紅 → 只讀第 1 與第 5 次', (m) => {
+    const sched = (id, conclusion) => ({ run: { ...run(id, conclusion, { branch: 'main' }), event: 'schedule', workflow_id: 77 }, jobs: conclusion === 'failure' ? [job('Nightly harness', 'failure', [step('Gate X', 'failure'), step('Gate Y', 'success')])] : undefined })
+    const requested = []
+    measure(m, [red(1, [A('failure'), B('success')]), green(2)], { requested, schedules: { 'nightly.yml': [sched(20, 'failure'), sched(21, 'failure'), sched(22, 'failure'), sched(23, 'success'), sched(24, 'failure')] } })
+    const read = requested.map((path) => /runs\/(2\d)\/jobs/.exec(path)?.[1]).filter(Boolean).sort()
+    const picked = m.scheduledRunsToRead([20, 21, 22, 23, 24].map((id) => sched(id, id === 23 ? 'success' : 'failure').run)).fetch.map((r) => String(r.id))
+    return (JSON.stringify(read) === '["20","24"]' && JSON.stringify(picked) === '["20","24"]') || JSON.stringify({ read, picked })
+  }],
+  ['排程清單讀不到 → 那一支記成讀不到、另出一項量不到的發現;PR CI 那一份照量', (m) => {
+    const health = readHealth(m, [red(1, [A('failure'), B('success')]), green(2), red(3, [A('failure'), B('success')]), green(4)], { unreadable: ['broken.yml'] })
+    const keys = defenseFindings(health, []).map((item) => item.key)
+    return (health.overlap.state === 'measured' && JSON.stringify(health.overlap.scheduledUnread) === '["broken.yml"]' && keys.includes('defense-health/unmeasured/overlap/scheduled')) || JSON.stringify({ overlap: health.overlap, keys })
+  }],
+  ['發現鍵:候選一個 A 一項 defense-health/overlap/<A 的步驟鍵>,讀數放 detail;量不到 → defense-health/unmeasured/overlap', (m) => {
+    const cand = readHealth(m, [red(1, [A('failure'), B('failure')]), green(2), red(3, [A('failure'), B('failure')]), green(4)])
+    const none = readHealth(m, [])
+    const keys = defenseFindings(cand, []).filter((item) => item.kind === 'overlap')
+    const ok = keys.map((item) => item.key).sort().join('|') === [`defense-health/overlap/${KEY_A}`, `defense-health/overlap/${KEY_B}`].sort().join('|')
+      && /a=2 b=0/.test(keys[0]?.detail ?? '') && defenseFindings(none, []).some((item) => item.key === 'defense-health/unmeasured/overlap')
+    return ok || JSON.stringify(keys)
   }],
   ['ci.yml 角色由真的 ci.yml 算:fan-in 與全套是彙整、裝依賴與 uses 是準備、axe 閘是檢查', (m) => {
     const roles = m.ciStepRoles(realDoc)
@@ -201,7 +258,8 @@ const MUTANTS = [
   ['看不夠也判量得到', (src) => src.replace('if (!measurable.length) {', 'if (false) {')],
   ['彙整 job 不跳過', (src) => src.replace('if (!jobName || skipJobs.has(jobName)) continue', 'if (!jobName) continue')],
   ['逾時 / 取消的 job 裡的紅也算抓到', (src) => src.replace("conclusion === 'failure' && jobFailed ? 'caught'", "conclusion === 'failure' ? 'caught'")],
-  ['零捕獲那一份讀法量不到時照樣往下讀', (src) => src.replace("if (!health?.zeroCatch?.ok) return { ok: false, reason: `零捕獲那一份讀法量不到", "if (false) return { ok: false, reason: `零捕獲那一份讀法量不到")],
+  ['零捕獲那一份讀法量不到時照樣往下讀', (src) => src.replace("if (!history?.ok) return { state: 'unmeasured'", "if (false) return { state: 'unmeasured'")],
+  ['排程連紅每一次都讀', (src) => src.replace("else if (conclusion === 'failure' && previous !== 'failure') keep.push(run)", "else if (conclusion === 'failure') keep.push(run)")],
 ]
 
 test('對照組:判定式逐個改壞,每一個都讓判定表紅', async (t) => {

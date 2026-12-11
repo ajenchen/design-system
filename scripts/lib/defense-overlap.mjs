@@ -1,12 +1,11 @@
-// 檢查重疊(CI 檢查重疊偵測;0.1.0-beta.162,規格 = 協調者草稿「CI 檢查重疊偵測」的 (1)(2)(5)(6)):
+// 檢查重疊(BL-420;0.1.0-beta.162):
 // 兩道 CI 步驟在驗同一件事時,出錯兩道一起紅 —— 兩道都「擋過東西」,零捕獲(defense-health.mjs zeroCatchCandidates)永遠列不到它們。
-// 本檔量「A 紅的時候 B 是不是一定也紅」,列出候選交 /knowledge-prune 判合併或退場;不自動刪任何東西。
+// 本檔量「A 紅的時候 B 是不是一定也紅」,列出候選交 /knowledge-prune 判合併或退場(SKILL.md D1「檢查版」);不自動刪任何東西。
 //
-// 分兩層,同 defense-health.mjs:純函式(判定,scripts/test-defense-overlap.mjs 用判定表測)與讀法(注入式)。
-// 讀 CI 歷史不另寫讀法:readStepHistory 把 defense-health.mjs 的 readDefenseHealth(零捕獲那一份讀法)整支叫一次,
-// 只在它的 githubBatch 外面包一層記下回應 —— 篩選、驗證、0 筆 ≠ 沒有、讀不全 = 量不到,全照它;它判零捕獲量不到,這裡就量不到。
-// 它沒有把每一步(job › step)的結果交出來(只交失敗的 job 名),所以這層轉接從它讀回的同一份 job 清單取 steps;
-// 接防線健康(規格 (3))時改成由它直接交出,見 overlap-impl 報告「接防線健康要改的行」。
+// 本檔只放純函式(判定;scripts/test-defense-overlap.mjs 用判定表測)。讀 CI 歷史不另寫讀法:defense-health.mjs 的 readDefenseHealth
+//(零捕獲那一份讀法)在同一次讀回裡把 run 清單與每次失敗的 job 清單(job 物件帶 steps)交給 measureOverlap,結果放 health.overlap,
+// 防線健康的發現鍵 defense-health/overlap/<A 的步驟鍵>(讀數放 detail);量不到 = defense-health/unmeasured/overlap。
+// 排程(nightly)同一套:readDefenseHealth 另讀每支排程 workflow 最近的排程 run,只取每段連紅的第一次(見檔頭 3h)。
 //
 // M37 三問:
 // (1) 要保證的性質:「A 抓到的每一件事,B 也抓得到」(A 被 B 涵蓋 → A 沒有多抓到任何東西,才可能是可以合併或退場的那一道)。
@@ -28,13 +27,13 @@
 //        殘留:窗口最早那一次之前的狀態看不到,一律當新抓到;兩件不相干的事剛好在同一次推送一起壞 → 仍會一起計。方向:多列候選。
 //     f. B 只跑改到的那一部分(例:依改動挑的 harness 測試)→ B 綠不代表全套的 B 抓不到 → 多算 b、少列候選。方向:漏列,看不見。
 //     g. 歷史只證明「到目前為止」;突變也只證明「這幾個突變」—— 所以只產生候選,合併或退場由 /knowledge-prune 逐項判。
-// 讀數鍵(接防線健康時用,規格 (3)):defense-health/overlap/<A 的步驟鍵>,讀數放 detail。
+//     h. 排程一支一天跑一次、常連紅很多天:每段連紅只讀第一次的 job 清單(請求數有上限),連紅中途才新紅的步驟看不到。
+//        方向:少算 a / b → 漏列(看不見);連紅的第一次照樣算新抓到。「新抓到」以 workflow + 分支為單位,PR CI 與排程互不影響。
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { CI_HISTORY_WINDOW, readDefenseHealth } from './defense-health.mjs'
 import { FAN_IN_JOB } from './ci-job-names.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME } from './ci-full-suite.mjs'
 import { isDirectRun } from './direct-run.mjs'
@@ -44,11 +43,10 @@ const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
 /**
  * 一起紅幾次才列候選(k)。AI 推導,不是 user 定的值:一次一起紅可能只是一個壞 commit 同時弄壞兩件不相干的事;
  * 兩次以上、而且 A 從沒單獨紅過,才值得拿突變確認。候選不是判決 —— 列錯的由突變確認(多半「量不到」)與 /knowledge-prune 收,
- * 漏列的沒有人會再看到,所以取能排除單次巧合的最小值。
+ * 漏列的沒有人會再看到,所以取能排除單次巧合的最小值。觀察窗 = 零捕獲那一份讀法的窗(defense-health.mjs CI_HISTORY_WINDOW,同一次讀回)。
  */
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:84 「一起新紅至少 2 次、A 從沒單獨紅過」
 export const OVERLAP_MIN_TOGETHER = 2
-/** 觀察窗 = 零捕獲那一份讀法的窗(同一次讀回,不另開一個窗;值與理由住 defense-health.mjs CI_HISTORY_WINDOW)。 */
-export const OVERLAP_WINDOW = CI_HISTORY_WINDOW
 /** 步驟鍵:`<job 名(去掉分片後綴)> › <step 名>`。 */
 export const STEP_SEPARATOR = ' › '
 /** 分片後綴 ` (2/6)` / `(0/3)`:同一個 job 切成幾片跑同一組步驟,合成一步看(與 defense-health.mjs 假紅歸族去後綴同一個樣式)。 */
@@ -131,7 +129,8 @@ export function historyRuns({ runs, jobsByRun, roles }) {
     .sort((x, y) => String(x.created_at ?? '').localeCompare(String(y.created_at ?? '')) || Number(x.id) - Number(y.id))
   const lastSeen = new Map()
   for (const run of ordered) {
-    const branch = String(run.head_branch ?? '')
+    // 「新抓到」以 workflow + 分支為單位(PR CI 與排程同一條 main 也互不影響;檔頭 3h)
+    const branch = `${run.workflow_id ?? ''}\u0000${String(run.head_branch ?? '')}`
     const conclusion = lower(run.conclusion)
     if (conclusion === 'success') { lastSeen.set(branch, new Map()); continue }
     if (conclusion !== 'failure') continue
@@ -143,7 +142,7 @@ export function historyRuns({ runs, jobsByRun, roles }) {
     if (![...outcomes.values()].includes('caught')) { excluded.push({ runId, why: '沒有一步算得上抓到(紅的只有彙整 / 環境準備 / 取消 / 逾時)' }); continue }
     const prior = lastSeen.get(branch) || new Map()
     const fresh = new Set([...outcomes].filter(([key, outcome]) => outcome === 'caught' && prior.get(key) !== 'caught').map(([key]) => key))
-    usable.push({ runId, branch, outcomes, fresh })
+    usable.push({ runId, branch: String(run.head_branch ?? ''), outcomes, fresh })
     const next = new Map(prior)
     for (const [key, outcome] of outcomes) if (outcome !== 'unobserved') next.set(key, outcome)
     lastSeen.set(branch, next)
@@ -291,59 +290,54 @@ export function stepMutantSource({ step, roles, packageScripts, readScript }) {
 }
 
 /**
- * 讀 CI 歷史(轉接層):整支叫 readDefenseHealth(零捕獲那一份讀法),在它的 githubBatch 外面記下每個請求與回應。
- * 它判零捕獲量不到 → 這裡也量不到(理由照抄);讀得到 → 從它讀回的同一份 run 清單與 `jobs?filter=latest` 清單取 steps。
- * 重跑綠的前一次(`/attempts/<n>/jobs`)是假紅,不取。回 { ok, window, runs, jobsByRun } 或 { ok: false, reason }。
+ * 排程 run 該讀哪幾次的 job 清單(純函式;檔頭 3h):runs = 一支排程 workflow 的排程 run 清單。依時間排,
+ * keep = 綠的每一次 + 每段連紅的第一次(窗口最早那一次就是紅 = 當作連紅的第一次),fetch = keep 裡紅的那幾次(要讀 job 清單)。
+ * 連紅中途的那幾次不交給 historyRuns(交了會被算成「job 清單沒讀到」而排除,讀數看起來像讀不全)。
  */
-export function readStepHistory({ repository, githubBatch, ciWorkflowFile = 'ci.yml', read = readDefenseHealth }) {
-  const seen = []
-  const tap = (paths) => {
-    const responses = githubBatch(paths)
-    paths.forEach((path, index) => seen.push({ path, response: responses?.[index] }))
-    return responses
+export function scheduledRunsToRead(runs) {
+  const ordered = (Array.isArray(runs) ? runs : []).filter((run) => run && run.id != null)
+    .sort((x, y) => String(x.created_at ?? '').localeCompare(String(y.created_at ?? '')) || Number(x.id) - Number(y.id))
+  const keep = []
+  let previous = null
+  for (const run of ordered) {
+    const conclusion = lower(run.conclusion)
+    if (conclusion === 'success') keep.push(run)
+    else if (conclusion === 'failure' && previous !== 'failure') keep.push(run)
+    if (conclusion === 'success' || conclusion === 'failure') previous = conclusion
   }
-  let health
-  try {
-    health = read({
-      repository, ciWorkflowFile, workflowRunFiles: [], githubBatch: tap,
-      // 下面這些只餵 CI 歷史以外的段落(這裡不用),給不讀檔、不跑 git 的版本
-      git: () => ({ ok: false, stdout: '' }), readBacklog: () => null, deepAuditLastAt: () => null,
-      readMergeLedger: () => null, readFrozenList: () => null, readFailureRegistry: () => null, readImplementsDebt: () => null,
-      readRepoText: () => null, readFailureClasses: () => ({ error: '這裡不讀' }),
-    })
-  } catch (error) {
-    return { ok: false, reason: `零捕獲那一份讀法丟錯:${error instanceof Error ? error.message : error}` }
-  }
-  if (!health?.zeroCatch?.ok) return { ok: false, reason: `零捕獲那一份讀法量不到:${health?.zeroCatch?.reason || '沒有讀回'}` }
-  const listPrefix = `repos/${repository}/actions/workflows/${encodeURIComponent(ciWorkflowFile)}/runs?`
-  const parse = (response) => { try { return JSON.parse(response?.text) } catch { return null } }
-  const list = seen.find(({ path }) => path.startsWith(listPrefix))
-  const runs = parse(list?.response)?.workflow_runs
-  if (!Array.isArray(runs)) return { ok: false, reason: '零捕獲讀回了,但轉接層找不到同一份 run 清單' }
-  const jobsByRun = new Map()
-  const jobsPath = new RegExp(`^repos/${repository.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/actions/runs/(\\d+)/jobs\\?filter=latest`)
-  for (const { path, response } of seen) {
-    const match = jobsPath.exec(path)
-    const jobs = match ? parse(response)?.jobs : null
-    if (match && Array.isArray(jobs)) jobsByRun.set(match[1], jobs)
-  }
-  return { ok: true, window: health.zeroCatch.window, runs, jobsByRun }
+  return { keep, fetch: keep.filter((run) => lower(run.conclusion) === 'failure') }
 }
 
-/** 讀 + 判一次(注入式):history = readStepHistory 的結果、doc = ci.yml。讀不到 / ci.yml 讀不懂 = 量不到。 */
+/** 幾份 workflow 的角色合成一份(PR CI + 各支排程;任一份是彙整 / 準備就算)。純函式;任一份讀不懂 = null。 */
+export function mergeStepRoles(rolesList) {
+  if (!Array.isArray(rolesList) || !rolesList.length || rolesList.some((roles) => !roles)) return null
+  const runsByStep = new Map()
+  for (const roles of rolesList) for (const [name, runs] of roles.runsByStep) runsByStep.set(name, [...(runsByStep.get(name) || []), ...runs])
+  const setupSteps = new Set(rolesList.flatMap((roles) => [...roles.setupSteps]).filter((name) => !runsByStep.has(name)))
+  return { skipJobs: new Set(rolesList.flatMap((roles) => [...roles.skipJobs])), setupSteps, runsByStep }
+}
+
+/**
+ * 判一次(純函式):history = { ok, window, runs, jobsByRun } 或 { ok: false, reason }(readDefenseHealth 交來,與零捕獲同一次讀回;
+ * 零捕獲量不到它就交 ok: false,這裡照抄理由);doc = 已 parse 的 workflow(PR CI 一份,或連同排程的陣列)。讀不到 / 讀不懂 = 量不到。
+ */
 export function measureOverlap({ history, doc, minTogether = OVERLAP_MIN_TOGETHER }) {
   if (!history?.ok) return { state: 'unmeasured', reason: history?.reason || 'CI 歷史沒有讀回', candidates: [] }
-  const roles = ciStepRoles(doc)
-  if (!roles) return { state: 'unmeasured', reason: 'ci.yml 讀不懂(沒有 jobs),分不出彙整與環境準備', candidates: [] }
+  const roles = Array.isArray(doc) ? mergeStepRoles(doc.map((one) => ciStepRoles(one))) : ciStepRoles(doc)
+  if (!roles) return { state: 'unmeasured', reason: 'workflow 讀不懂(沒有 jobs),分不出彙整與環境準備', candidates: [] }
   const { usable, excluded } = historyRuns({ runs: history.runs, jobsByRun: history.jobsByRun, roles })
   return { window: history.window, ...overlapVerdict({ usable, excluded, minTogether }), roles }
 }
 
-/** 給人看的幾行(候選逐對列 a / b / c)。純函式。 */
+/** 給人看的幾行(候選逐對列 a / b / c 與突變確認的第一步)。純函式。 */
 export function formatOverlapLines(result) {
   if (result?.state !== 'measured') return [`檢查重疊:量不到 —— ${result?.reason || '沒有讀回'}`]
-  const lines = [`檢查重疊:最近 ${result.window ?? '?'} 次 PR CI,可用的失敗 ${result.usableRuns} 次(不算 ${result.excluded.length} 次);量得到 ${result.measurablePairs} 對,其中 ${result.distinctPairs} 對證明不涵蓋、候選 ${result.candidates.length} 對;看不夠 ${result.insufficientPairs} 對`]
-  for (const pair of result.candidates) lines.push(`  候選:${pair.a} 紅時 ${pair.b} 也紅 —— a=${pair.together} b=${pair.onlyA} c=${pair.onlyB} 看不到=${pair.blind}${pair.mutual ? '(反方向也是)' : ''}`)
+  const scheduled = Array.isArray(result.scheduled) ? `;排程 ${result.scheduled.length} 支${result.scheduledUnread?.length ? `(讀不到 ${result.scheduledUnread.join('、')})` : ''}` : ''
+  const lines = [`檢查重疊:最近 ${result.window ?? '?'} 次 PR CI${scheduled},可用的失敗 ${result.usableRuns ?? '?'} 次(不算 ${result.excluded?.length ?? '?'} 次);量得到 ${result.measurablePairs} 對,其中 ${result.distinctPairs} 對證明不涵蓋、候選 ${result.candidates?.length ?? 0} 對;看不夠 ${result.insufficientPairs} 對`]
+  for (const pair of result.candidates || []) {
+    const source = pair.mutantSource ? `;突變確認:${pair.mutantSource.state === 'importable' ? '可跨跑' : '量不到'}(${pair.mutantSource.reason})` : ''
+    lines.push(`  候選:${pair.a} 紅時 ${pair.b} 也紅 —— a=${pair.together} b=${pair.onlyA} c=${pair.onlyB} 看不到=${pair.blind}${pair.mutual ? '(反方向也是)' : ''}${source}`)
+  }
   return lines
 }
 
@@ -360,24 +354,14 @@ export function candidateMutantSources(result, { packageScripts, readScript }) {
   return (result?.candidates || []).map((pair) => ({ ...pair, mutantSource: stepMutantSource({ step: pair.a, roles: result.roles, packageScripts, readScript }) }))
 }
 
-// 直接跑:node scripts/lib/defense-overlap.mjs [--json] [--repo=<owner/repo>] —— 只讀(每個請求都是 GET,傳輸 = release-orchestrator 的 curlGitHubParallel)。
-// 只是報告,不是閘:量得到 / 量不到都 exit 0;丟錯才非 0。
+// 直接跑:node scripts/lib/defense-overlap.mjs [--json] [--repo=<owner/repo>] —— 只讀,讀法 = release:status 防線健康那一份
+//(release-orchestrator defenseHealthForReport → readDefenseHealth;每個請求都是 GET)。只是報告,不是閘:量得到 / 量不到都 exit 0;丟錯才非 0。
 if (isDirectRun(import.meta.url)) {
   const args = process.argv.slice(2)
-  const { curlGitHubParallel, loadReleaseWorkflow } = await import('../release-orchestrator.mjs')
-  const workflow = loadReleaseWorkflow()
-  const repository = args.find((arg) => arg.startsWith('--repo='))?.slice('--repo='.length) || workflow.automation.repository
-  const ciWorkflowFile = workflow.automation.ciWorkflow.file
-  const history = readStepHistory({ repository, ciWorkflowFile, githubBatch: (paths) => curlGitHubParallel(paths) })
-  const result = measureOverlap({ history, doc: await readCiDoc(REPO_ROOT, ciWorkflowFile) })
-  const packageScripts = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).scripts || {}
-  const readScript = (path) => { try { return readFileSync(join(REPO_ROOT, path), 'utf8') } catch { return null } }
-  const candidates = candidateMutantSources(result, { packageScripts, readScript })
-  if (args.includes('--json')) {
-    const { roles, ...rest } = result
-    console.log(JSON.stringify({ repository, ...rest, candidates }, null, 2))
-  } else {
-    for (const line of formatOverlapLines(result)) console.log(line)
-    for (const pair of candidates) console.log(`    突變確認 ${pair.a}:${pair.mutantSource.state === 'unmeasured' ? '量不到' : pair.mutantSource.state} —— ${pair.mutantSource.reason}`)
-  }
+  const { defenseHealthForReport, loadReleaseWorkflow, scheduledMonitorsForReport } = await import('../release-orchestrator.mjs')
+  const repository = args.find((arg) => arg.startsWith('--repo='))?.slice('--repo='.length) || loadReleaseWorkflow().automation.repository
+  const health = defenseHealthForReport(repository, scheduledMonitorsForReport(repository))
+  if (health?.error) throw new Error(health.error)
+  if (args.includes('--json')) console.log(JSON.stringify({ repository, ...health.overlap }, null, 2))
+  else for (const line of formatOverlapLines(health.overlap)) console.log(line)
 }

@@ -89,6 +89,9 @@ const FINDING_CASES = [
   ['目標缺口變多(BL-341 G2)', { frozenLists: [{ ok: true, file: 'governance/backlog/goal-coverage.json', grew: [{ file: 'governance/backlog/goal-coverage.json', list: 'gaps', before: 18, now: 19 }] }] }, 'defense-health/list-growth/gaps/19'],
   ['這一版沒有覆蓋核對(BL-341 G2)', { goalCoverage: { ok: true, gaps: 18, baseGaps: 18, baseState: 'read', top: null, reviewerModel: 'claude-fable-5-2', reviewVersion: '0.1.0-beta.162', reviewModel: 'claude-fable-5-2', version: '0.1.0-beta.163', reviewDue: true } }, 'defense-health/goal-review/version-0.1.0-beta.163'],
   ['量不到(目標缺口表)', { goalCoverage: { ok: false, reason: '讀不到' } }, 'defense-health/unmeasured/goal-coverage'],
+  ['檢查重疊候選(BL-420)', { overlap: { state: 'measured', candidates: [{ a: 'Verify static › Focus (static)', b: 'Verify browser (a) › Overlay', together: 2, onlyA: 0, onlyB: 1, blind: 0, mutantSource: { state: 'unmeasured', reason: '沒有匯出 MUTANTS' } }], scheduledUnread: [] } }, 'defense-health/overlap/Verify static › Focus (static)'],
+  ['量不到(檢查重疊)', { overlap: { state: 'unmeasured', reason: '沒有任何一步「抓到東西時另一步也有跑完」達 2 次', candidates: [] } }, 'defense-health/unmeasured/overlap'],
+  ['量不到(檢查重疊的排程)', { overlap: { state: 'measured', candidates: [], scheduledUnread: ['governance-harnesses.yml'] } }, 'defense-health/unmeasured/overlap/scheduled'],
 ]
 
 test('合併前停點(defenseMergeStop,BL-313):每一種發現 —— 沒人點名 → 停並指名鍵;未結待辦逐字寫了鍵 → 不停;已完成的不算;待辦讀不到 → 停', () => {
@@ -105,6 +108,9 @@ test('合併前停點(defenseMergeStop,BL-313):每一種發現 —— 沒人點�
     assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', title: key, evidence: [] }]).stop, true, `${name}:title 寫鍵不算(只認 evidence 的整條)`)
     assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', evidence: [`${key}s`, key.slice(0, -1)] }]).stop, true, `${name}:前綴相撞(多一個字 / 少一個字的鍵)不算`)
     assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'done', evidence: [key] }]).stop, true, `${name}:已完成的待辦不算`)
+    // BL-421 (7):只記(recordOnly)= 判了不修,不算有人在處理;同一項改成 ③ 就算
+    assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', kind: 'engineering', valueGate: 'recordOnly', evidence: [key] }]).stop, true, `${name}:只記的待辦點名不算`)
+    assert.equal(stopOf(health, [...items, { id: 'BL-9', status: 'open', kind: 'engineering', valueGate: '③', evidence: [key] }]).stop, false, `${name}:對照組 —— 同一項價值閘 ③ 就算點名`)
     assert.equal(stopOf(health, [...items, { id: 'BL-8', status: 'open', evidence: ['defense-health/other/kind-x'] }]).stop, true, `${name}:寫的是別的鍵不算(鍵逐字比,不認同前綴)`)
     assert.equal(stopOf(health, null).stop, true, `${name}:待辦讀不到 → 停`)
     assert.match(formatDefenseHealthLines({ ...health, findings: defenseFindings(health, items) }).join('\n'), new RegExp(`🚫 發現 1 項[\\s\\S]*${key.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`), `${name}:印出來的那一行指名鍵、講清楚會擋`)
@@ -998,4 +1004,17 @@ test('三個讀數接進 readDefenseHealth / 印出,但不進 findings(只印不
   const noTags = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: (args) => (args[0] === 'for-each-ref' ? { ok: false, stdout: '' } : { ok: true, stdout: '' }), readBacklog: () => reports, version: '0.1.0-beta.12', componentNames: () => [] })
   assert.equal(noTags.consumerReports.ok, false, 'tag 讀不到 → 量不到,不當成 0')
   assert.equal(noTags.adapterFailures, undefined, '沒注入讀法 → 不印')
+})
+
+test('BL-421 (7):0.1.0-beta.161 BL-327 那種 —— 一項只記的待辦點名四個到期技能 → 照停並逐一指名;價值閘改 ③ → 放行', () => {
+  const skills = ['scan-similar-bugs', 'canonical-reviewer', 'governance-health']
+  const health = fullHealth({ aiSkills: [...skills.map((skill) => ({ skill: `/${skill}`, state: 'due', reason: '到期' })), { skill: '/design-system-audit', state: 'unmeasured', reason: '本機沒有證據' }] })
+  const keys = [...skills.map((skill) => `defense-health/skill-due/${skill}`), 'defense-health/unmeasured/design-system-audit']
+  const parked = { id: 'BL-327', status: 'open', kind: 'engineering', valueGate: 'recordOnly', evidence: keys }
+  const out = stopOf(health, [...items, parked])
+  assert.equal(out.stop, true, '只記項點名 → 照停')
+  assert.deepEqual(out.findings.map((item) => item.key).sort(), [...keys].sort(), '四個鍵逐一指名')
+  assert.equal(stopOf(health, [...items, { ...parked, valueGate: '③' }]).stop, false, '對照組:價值閘 ③ → 放行')
+  assert.deepEqual(openItemsNaming([parked], keys[0]), [], 'openItemsNaming 本身就不認只記項')
+  assert.deepEqual(openItemsNaming([{ id: 'BL-313', status: 'in-progress', kind: 'user-directed', evidence: [keys[0]] }], keys[0]), ['BL-313'], 'user 類沒有價值閘,照算')
 })
