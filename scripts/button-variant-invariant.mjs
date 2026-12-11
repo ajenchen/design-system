@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `primary` + `danger` | **立即且不可逆**」 sha:ab81c12b435d
 // @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認」 sha:ab81c12b435d
-// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」 sha:1f00e1a891ba
+// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」 sha:0bf975b7814a
 // @implements-reviewed 2026-12-11: 「Button 設計原則」這版改的是 link 能不能放進句子(禁止事項改成「不帶 `inline` 的 `link` 不得嵌入段落文字」、對照表那列改成「句子裡的導覽(換頁 / 開網址)」,並新增小節「句中的動作連結(inline)」,BL-411;同日再補「`inline` 平常就有底線」,同屬 BL-411);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」沒變,R1–R5 都不看 link / inline,判定不用改
 // @implements-reviewed 2026-12-11: 「Button 設計原則」這版另在「多選一不要用 `pressed`」那段把視圖切換限成「工具列尺度」,頁面層級、使用者自建的檢視分頁改指 Tabs(BL-136,同段 :82 對照表那列同改);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」沒變,R5 看的 pressed 篩選鈕與 SegmentedControl「釘選」也不涉視圖切換的尺度,判定不用改
 // @implements-reviewed 2026-12-11: 「Button 設計原則」這版把「句中的動作連結(inline)」改寫成「連結的三種樣子」(按鈕型 / 句中 `inline` / 獨立文字 `standalone`,依位置選樣子、依功能選元素,BL-432),禁止事項的 link 兩行跟著改(`link` + danger 與 pressed 的括號改成指向 Variant 表、不再寫「link 是導覽」);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」的開頭沒變,R1–R5 不看 link 的樣子,判定不用改;三種擺錯位置的判斷式另加 R6 判定表與改壞對照組
@@ -218,7 +218,7 @@ const LINK_PLACEMENT_TABLE = [
 ]
 const LINK_PLACEMENT_MUTANTS = [
   ['容差改成嚴格小於', '<= LINK_PLACEMENT_TOLERANCE_PX', '< LINK_PLACEMENT_TOLERANCE_PX'],
-  ['容差放大成 2px', 'export const LINK_PLACEMENT_TOLERANCE_PX = 1', 'export const LINK_PLACEMENT_TOLERANCE_PX = 2'],
+  ['容差放大成 2px', 'LINK_PLACEMENT_TOLERANCE_PX = 1', 'LINK_PLACEMENT_TOLERANCE_PX = 2'], // 不帶 const:這是改壞用的字串,不是第二份常數(named-constant-drift-invariant 只認 const NAME = 數字)
   ['只要多縮就報(拿「有縮排」當代理)', 'return Math.abs(p.textIndent - p.ownInset) <= LINK_PLACEMENT_TOLERANCE_PX', 'return p.textIndent > 0'],
   ['不看同一行別的按鈕', 'if (p.otherButtonsOnLine > 0 || textOnLine) return null', 'if (textOnLine) return null'],
   ['置中也報', "if (p.alignment === 'center' || p.alignment === 'fill') return null", "if (p.alignment === 'fill') return null"],

@@ -19,7 +19,7 @@ const meta: Meta<typeof Button> = {
   parameters: {
     docs: {
       description: {
-        component: '用於觸發送出、儲存、確認或工具列動作，並以強調等級表達操作優先序。外觀像連結時用 `variant="link"`,依擺的位置分三種樣子(按鈕組裡 / 句子裡 `inline` / 內容裡自己一行 `standalone`);純跨頁導覽底層用 `<a href>`(要連結的外觀就 `asChild` 包它)；多選一的持續狀態改用 SegmentedControl。',
+        component: '用於觸發送出、儲存、確認或工具列動作，並以強調等級表達操作優先序。外觀像連結時用 `link` 變體,依擺的位置分三種樣子(按鈕組裡 / 句子裡 `inline` / 內容裡自己一行 `standalone`);純跨頁導覽底層用 `<a href>`(要連結的外觀就 `asChild` 包它)；多選一的持續狀態改用 SegmentedControl。',
       },
     },
   },
