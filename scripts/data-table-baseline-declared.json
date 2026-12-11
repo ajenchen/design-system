@@ -1954,32 +1954,67 @@
     {
       "key": "edit|sm|fixed|t_multiperson",
       "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
-      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 這 6 則分在第 0 / 2 / 4 / 5 片(0/6 兩則、2/6 一則、4/6 兩則、5/6 一則;規格核對者讀各片 annotation 的「沒宣告卻有變」清單),六片合計沒宣告卻有變 13 則 —— 另 7 則是 AppShell 跳過連結(同檔 0.1.0-beta.162 BL-380 那 7 筆)"
     },
     {
       "key": "edit|sm|hug|t_multiperson",
       "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
-      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 這 6 則分在第 0 / 2 / 4 / 5 片(0/6 兩則、2/6 一則、4/6 兩則、5/6 一則;規格核對者讀各片 annotation 的「沒宣告卻有變」清單),六片合計沒宣告卻有變 13 則 —— 另 7 則是 AppShell 跳過連結(同檔 0.1.0-beta.162 BL-380 那 7 筆)"
     },
     {
       "key": "edit|md|fixed|t_multiperson",
       "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
-      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 這 6 則分在第 0 / 2 / 4 / 5 片(0/6 兩則、2/6 一則、4/6 兩則、5/6 一則;規格核對者讀各片 annotation 的「沒宣告卻有變」清單),六片合計沒宣告卻有變 13 則 —— 另 7 則是 AppShell 跳過連結(同檔 0.1.0-beta.162 BL-380 那 7 筆)"
     },
     {
       "key": "edit|md|hug|t_multiperson",
       "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
-      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 這 6 則分在第 0 / 2 / 4 / 5 片(0/6 兩則、2/6 一則、4/6 兩則、5/6 一則;規格核對者讀各片 annotation 的「沒宣告卻有變」清單),六片合計沒宣告卻有變 13 則 —— 另 7 則是 AppShell 跳過連結(同檔 0.1.0-beta.162 BL-380 那 7 筆)"
     },
     {
       "key": "edit|lg|fixed|t_multiperson",
       "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
-      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 這 6 則分在第 0 / 2 / 4 / 5 片(0/6 兩則、2/6 一則、4/6 兩則、5/6 一則;規格核對者讀各片 annotation 的「沒宣告卻有變」清單),六片合計沒宣告卻有變 13 則 —— 另 7 則是 AppShell 跳過連結(同檔 0.1.0-beta.162 BL-380 那 7 筆)"
     },
     {
       "key": "edit|lg|hug|t_multiperson",
       "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
-      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 這 6 則分在第 0 / 2 / 4 / 5 片(0/6 兩則、2/6 一則、4/6 兩則、5/6 一則;規格核對者讀各片 annotation 的「沒宣告卻有變」清單),六片合計沒宣告卻有變 13 則 —— 另 7 則是 AppShell 跳過連結(同檔 0.1.0-beta.162 BL-380 那 7 筆)"
+    },
+    {
+      "key": "stories|design-system-components-appshell-設計規格--overview",
+      "change": "0.1.0-beta.162 BL-380 跳過連結底色(3c326e63)",
+      "reason": "【BL-380】3c326e63(合回 9ecbc763 浮層包)把 AppShell 跳過連結的 class 由 focus:bg-surface 改成 lifted-item focus:bg-surface-raised(app-shell-skip-link.tsx:35,理由註解 :32–34):帶浮層陰影的元素底色必須不透明(elevation.spec.md:31「與 Surface 的配對規則」),修前深色主題聚焦時是 8% 白、蓋在側欄標頭字上透字(BL-380 H-03);lifted-item 是沒有樣式的記號。跳過連結平常 sr-only、只在鍵盤聚焦時出現,截圖當下沒有聚焦 → 像素 0。實量(合併基底 84eb821f 建置 → 27485bb8 建置,同一台機器,--set=stories --only=appshell):元素 416、幾何 0、class 1(跳過連結那一個元素)、style 0、像素 0。CI 48689831127 第 3/6 片「沒宣告卻有變」清單有這一則(規格核對者讀 annotation);這一則在合併基底已有的舊條目(BL-168 / BL-233)不算這一次生效,所以要另宣告"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-sidebar",
+      "change": "0.1.0-beta.162 BL-380 跳過連結底色(3c326e63)",
+      "reason": "【BL-380】3c326e63(合回 9ecbc763 浮層包)把 AppShell 跳過連結的 class 由 focus:bg-surface 改成 lifted-item focus:bg-surface-raised(app-shell-skip-link.tsx:35,理由註解 :32–34):帶浮層陰影的元素底色必須不透明(elevation.spec.md:31「與 Surface 的配對規則」),修前深色主題聚焦時是 8% 白、蓋在側欄標頭字上透字(BL-380 H-03);lifted-item 是沒有樣式的記號。跳過連結平常 sr-only、只在鍵盤聚焦時出現,截圖當下沒有聚焦 → 像素 0。實量(合併基底 84eb821f 建置 → 27485bb8 建置,同一台機器,--set=stories --only=appshell):元素 503、幾何 0、class 1(跳過連結那一個元素)、style 0、像素 0。CI 48689831127 第 2/6 片「沒宣告卻有變」清單有這一則(規格核對者讀 annotation);這一則在合併基底已有的舊條目(BL-168 / BL-233)不算這一次生效,所以要另宣告"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--aside-footer-composer",
+      "change": "0.1.0-beta.162 BL-380 跳過連結底色(3c326e63)",
+      "reason": "【BL-380】3c326e63(合回 9ecbc763 浮層包)把 AppShell 跳過連結的 class 由 focus:bg-surface 改成 lifted-item focus:bg-surface-raised(app-shell-skip-link.tsx:35,理由註解 :32–34):帶浮層陰影的元素底色必須不透明(elevation.spec.md:31「與 Surface 的配對規則」),修前深色主題聚焦時是 8% 白、蓋在側欄標頭字上透字(BL-380 H-03);lifted-item 是沒有樣式的記號。跳過連結平常 sr-only、只在鍵盤聚焦時出現,截圖當下沒有聚焦 → 像素 0。實量(合併基底 84eb821f 建置 → 27485bb8 建置,同一台機器,--set=stories --only=appshell):元素 514、幾何 0、class 1(跳過連結那一個元素)、style 0、像素 0。CI 48689831127 第 3/6 片「沒宣告卻有變」清單有這一則(規格核對者讀 annotation);這一則在合併基底已有的舊條目(BL-168 / BL-233)不算這一次生效,所以要另宣告"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--four-regions",
+      "change": "0.1.0-beta.162 BL-380 跳過連結底色(3c326e63)",
+      "reason": "【BL-380】3c326e63(合回 9ecbc763 浮層包)把 AppShell 跳過連結的 class 由 focus:bg-surface 改成 lifted-item focus:bg-surface-raised(app-shell-skip-link.tsx:35,理由註解 :32–34):帶浮層陰影的元素底色必須不透明(elevation.spec.md:31「與 Surface 的配對規則」),修前深色主題聚焦時是 8% 白、蓋在側欄標頭字上透字(BL-380 H-03);lifted-item 是沒有樣式的記號。跳過連結平常 sr-only、只在鍵盤聚焦時出現,截圖當下沒有聚焦 → 像素 0。實量(合併基底 84eb821f 建置 → 27485bb8 建置,同一台機器,--set=stories --only=appshell):元素 571、幾何 0、class 1(跳過連結那一個元素)、style 0、像素 0。CI 48689831127 第 4/6 片「沒宣告卻有變」清單有這一則(規格核對者讀 annotation);這一則在合併基底已有的舊條目(BL-168 / BL-233)不算這一次生效,所以要另宣告"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--menu-overlay",
+      "change": "0.1.0-beta.162 BL-380 跳過連結底色(3c326e63)",
+      "reason": "【BL-380】3c326e63(合回 9ecbc763 浮層包)把 AppShell 跳過連結的 class 由 focus:bg-surface 改成 lifted-item focus:bg-surface-raised(app-shell-skip-link.tsx:35,理由註解 :32–34):帶浮層陰影的元素底色必須不透明(elevation.spec.md:31「與 Surface 的配對規則」),修前深色主題聚焦時是 8% 白、蓋在側欄標頭字上透字(BL-380 H-03);lifted-item 是沒有樣式的記號。跳過連結平常 sr-only、只在鍵盤聚焦時出現,截圖當下沒有聚焦 → 像素 0。實量(合併基底 84eb821f 建置 → 27485bb8 建置,同一台機器,--set=stories --only=appshell):元素 599、幾何 0、class 1(跳過連結那一個元素)、style 0、像素 0。CI 48689831127 第 0/6 片「沒宣告卻有變」清單有這一則(規格核對者讀 annotation);這一則在合併基底已有的舊條目(BL-168 / BL-233)不算這一次生效,所以要另宣告"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog",
+      "change": "0.1.0-beta.162 BL-380 跳過連結底色(3c326e63)",
+      "reason": "【BL-380】3c326e63(合回 9ecbc763 浮層包)把 AppShell 跳過連結的 class 由 focus:bg-surface 改成 lifted-item focus:bg-surface-raised(app-shell-skip-link.tsx:35,理由註解 :32–34):帶浮層陰影的元素底色必須不透明(elevation.spec.md:31「與 Surface 的配對規則」),修前深色主題聚焦時是 8% 白、蓋在側欄標頭字上透字(BL-380 H-03);lifted-item 是沒有樣式的記號。跳過連結平常 sr-only、只在鍵盤聚焦時出現,截圖當下沒有聚焦 → 像素 0。實量(合併基底 84eb821f 建置 → 27485bb8 建置,同一台機器,--set=stories --only=appshell):元素 563、幾何 0、class 1(跳過連結那一個元素)、style 0、像素 0。CI 48689831127 第 1/6 片「沒宣告卻有變」清單有這一則(規格核對者讀 annotation);這一則在合併基底已有的舊條目(BL-168 / BL-233)不算這一次生效,所以要另宣告"
+    },
+    {
+      "key": "stories|apps-template-appshell-dashboard--default",
+      "change": "0.1.0-beta.162 BL-380 跳過連結底色(3c326e63)",
+      "reason": "【BL-380】3c326e63(合回 9ecbc763 浮層包)把 AppShell 跳過連結的 class 由 focus:bg-surface 改成 lifted-item focus:bg-surface-raised(app-shell-skip-link.tsx:35,理由註解 :32–34):帶浮層陰影的元素底色必須不透明(elevation.spec.md:31「與 Surface 的配對規則」),修前深色主題聚焦時是 8% 白、蓋在側欄標頭字上透字(BL-380 H-03);lifted-item 是沒有樣式的記號。跳過連結平常 sr-only、只在鍵盤聚焦時出現,截圖當下沒有聚焦 → 像素 0。實量(合併基底 84eb821f 建置 → 27485bb8 建置,同一台機器,--set=stories --only=appshell):元素 428、幾何 0、class 1(跳過連結那一個元素)、style 0、像素 0。CI 48689831127 第 0/6 片「沒宣告卻有變」清單有這一則(規格核對者讀 annotation);這一則在合併基底已有的舊條目(BL-168 / BL-233)不算這一次生效,所以要另宣告"
     }
   ],
   "rewrites": [
