@@ -1950,6 +1950,36 @@
       "key": "stories-lg|design-system-components-datatable-展示--cell-errors-import-preview",
       "change": "BL-409",
       "reason": "【BL-409】DataTableCellContent 的名字 + 說明改用 ItemContent 快速找(data-table.tsx:827;item-anatomy.spec.md「名字行高」一列、data-table.spec.md「十一之一」):名字與說明之間 0 → 2px(--item-gap-label-desc-scanning),兩行字整塊 36.59 → 38.59;名字行高仍 = 表格第一行(21px),第一行與頭像對齊不變。寬鬆密度(density:lg;說明仍 12px、間距同 2px):列 63.59 / 88.59 / 119 / 63.59 / 63.59 → 65.59 / 90.59 / 119 / 65.59 / 65.59(第 3 列由錯誤清單撐高、不變);齊頂列名字字頂 − 同列其他格第一行 0 → 0,32 頭像對齊兩行字整塊中心 0 → 0;角色格的產品提示改用同一個間距 token(下移 2px);名字 400 → 500。實量(7999fcfd 建置 → 候選建置(內容 = 1bcb5ee4),同一支量測,globals=density:lg):表身 398.36 → 406.36;本則比對元素 287 → 292、幾何 149、class 115、style 45、像素 40737。"
+    },
+    {
+      "key": "edit|sm|fixed|t_multiperson",
+      "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+    },
+    {
+      "key": "edit|sm|hug|t_multiperson",
+      "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+    },
+    {
+      "key": "edit|md|fixed|t_multiperson",
+      "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+    },
+    {
+      "key": "edit|md|hug|t_multiperson",
+      "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+    },
+    {
+      "key": "edit|lg|fixed|t_multiperson",
+      "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
+    },
+    {
+      "key": "edit|lg|hug|t_multiperson",
+      "change": "0.1.0-beta.162 BL-248 頭像移除鈕 × 改深色(a5296ec7)",
+      "reason": "【BL-248】a5296ec7(合回 76677dd5 PeoplePicker 字色包)把多人格的頭像移除鈕 × 由白字 text-on-emphasis 改成深字 text-on-emphasis-dark(person-display.tsx:442,註解 :408):底色 --surface-strong(neutral-6-opaque)淺色主題白字對比只有 1.84、低於「實心底字色原則」的綠色基準 2.47 → 深字(color.spec.md:418「中性 step-6 實心底同樣適用」,底色不動)。人員格點進編輯後每顆頭像都帶移除鈕,所以 class 差在那幾顆移除鈕;移除鈕平常 opacity-0、滑過頭像才出現(person-display.tsx:450),截圖當下看不到 → 像素 0。實量(合併基底 84eb821f 建置 → 414d7a6e 建置,同一台機器,--set=edit):元素 312、幾何 0、class 2(#146 text-on-emphasis → text-on-emphasis-dark)、style 0、像素 0;CI 48689831127 六片同樣這 6 則沒宣告卻有變"
     }
   ],
   "rewrites": [
