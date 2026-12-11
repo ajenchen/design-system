@@ -1,6 +1,6 @@
 # DataTable 捲動效能設計原則(虛擬捲動 / 預掛緩衝 / 列殼 / 捲動中的 hover;獨立 SSOT)
 
-> **本 spec 是 DataTable 捲動效能的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「預掛緩衝(overscan)— 隨機器能力自適應」與「六之三、Runtime perf budget canonical」兩段,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭與檔尾指標)。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 仍住 `./data-table.spec.md`,缺陷登記住 `./data-table-known-defects.spec.md`;程式碼對應 `data-table.tsx`(虛擬化、`decideShell`、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`);機械閘 `scripts/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs` / `runtime-perf-datatable.mjs`。
+> **本 spec 是 DataTable 捲動效能的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「預掛緩衝(overscan)— 隨機器能力自適應」與「六之三、Runtime perf budget canonical」兩段,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭與檔尾指標)。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 仍住 `./data-table.spec.md`,缺陷登記住 `./data-table-known-defects.spec.md`;程式碼對應 `data-table.tsx`(虛擬化、`decideShell`(列殼,2026-09-16 起停用,見「快速捲動的列殼」段首)、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`);機械閘 `scripts/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs` / `runtime-perf-datatable.mjs`。
 >
 > **Layout Family**:同 `data-table.spec.md`(composite / multi-section);本檔不另立 family(sub-spec,Dim 16 豁免)。
 
@@ -99,7 +99,10 @@ A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不
 > 停用依據逐字住該常數上方註解(dpr2 + CPU×6,同一台機器交錯三組):列殼開「空白 0/1/2 幀,同時 61-67 列灰殼,停捲後 518-681ms 才補完(有一次沒補完)」、列殼關「空白 0/0/1 幀,灰殼 0 列,補齊 0ms,長工最長還比 main 短」。
 > 程式碼留著供回退(該註解寫「保留程式碼一個版本供回退,下一輪連同 aheadRows / budgetRows / prevShells 一併清除」,到 0.1.0-beta.162 還沒清)。
 > **還在作用的**只有:預掛緩衝自適應(上方;每列成本 `costPerRow` / 固定成本 `fixedCost` 的學習仍每次 commit 更新,緩衝公式要用)、`scrollTop` 讀 DOM 現值(判「還在捲」,緩衝只在捲動中重算)、指標底下那一列的 hover 同步(下方「指標底下那一列永遠有 hover 反應」第 2 點)。
-> 下面到「每列成本」之前是機制作用期間(2026-09-09 → 09-16)的設計與量測紀錄,不是現行行為;CI 仍跑的兩條相關斷言 `--assert-max-shell-frames=0`、`--assert-max-fill-ms=1000` 在停用後恆為 0 幀 / 0ms(見本段末「2026-12-11 重量」)。
+> 下面到「每列成本」之前是機制作用期間(2026-09-09 → 09-16)的設計與量測紀錄,不是現行行為;CI 仍跑的兩條相關斷言 `--assert-max-shell-frames=0`、`--assert-max-fill-ms=1000` 在停用後恆為 0 幀 / 0ms(見下一段「2026-12-11 重量」)。
+> **2026-12-11 重量**(本機 `node scripts/data-table-fast-scroll.mjs --mode=gesture --gesture-speed=6000`;量的當下 load average 47–72,機器被別的工作佔滿,所以只拿「殼」兩欄下結論):
+> 列殼幀數與停捲後補齊時間在四組條件全是 0 —— 1400×800 不節流 3 趟殼 0/0/0 幀、補齊 0/0/0ms;1400×400(CI `--assert-max-shell-frames=0` 那組)2 趟 0/0;CPU×4 3 趟 0/0/0、CPU×6 + dpr2 3 趟 0/0/0。後兩組閘自己判「一個視窗要 692ms / 910ms > 60ms,畫不動」—— 列殼還在作用的話這兩組會出殼,實測沒有 = 停用確實生效。
+> 同一時段每趟空白幀 0–21 幀(CI 的目的地斷言是 0);同一跑交錯量起點 5e708177 的建置(另一個工作樹在該 commit 後 3 分鐘建的,推定同版)是 17/9/11 幀、這一版 8/18/0 幀,兩邊分不開 → 是機器當時的負載,不是程式差異;零空白不變條件照舊以 CI 判定。
 
 上面的不變條件管的是「主執行緒做了多少事」,但使用者看到的是合成器送出的幀 ——
 真實呈現幀量測(`scripts/data-table-fast-scroll.mjs --mode=gesture`,CDP screencast + 合成手勢)抓到 **main 與分支都有**的白:滾輪一甩
