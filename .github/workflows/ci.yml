@@ -2430,6 +2430,9 @@ jobs:
           npm run test:agent-message-overflow
           # AppShellAside 底部區不跟著捲、貼底(BL-147;app-shell.spec.md「Aside 底部區」);--selftest 判定表
           npm run test:app-shell-aside-footer
+          # 獨立文字連結在任何容器裡都是字的盒、字跟內文對齊(BL-432;button.spec.md「連結的三種樣子」② ③ 共同的部分):flex flex-col / grid / 一般區塊
+          # 三種容器量字形左緣與盒寬;同一次另量「拿掉 w-fit text-start」的複本,撐開型容器必須被指名(對照組),否則 INSTRUMENT-FAIL。靜態那半在 verify-static 的 test:button-variants
+          node scripts/button-variant-invariant.mjs --browser
 
   verify-browser-field-dialog-steps:
     # 2026-10-14 拆自 verify-browser-interaction(待辦總帳 G10;照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。

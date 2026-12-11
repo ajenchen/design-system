@@ -40,9 +40,12 @@ const LINK_TONE = [
  * 焦點框往內(focus-ring-inset):句中的字上下貼著同一行的邊(單行標題的 truncate 會把往外的框上下裁掉,多行段落貼著上下行),
  * 四周淨空 < 4px = focus-canonical.md「框怎麼畫」的「被裁切／貼鄰居」那一列。2026-12-11 實測:往外的全域框在擴選提示列只剩左右兩條。
  * 獨立文字連結共用同一個焦點框,不另寫一套(兩者只差底線)。
+ * `w-fit text-start`:任何容器裡盒都是字的寬、字從盒的左緣起排。放進會撐開子項的容器(`flex flex-col` 沒寫 `items-start`、`grid`)時,
+ * 原生 `<button>` 會被撐滿整列、瀏覽器預設 `text-align: center` 讓字置中(2026-12-11 核對實量:480px 容器裡字左緣差 212px);
+ * 這兩個 class 讓字仍跟內文對齊、命中區仍是字的盒(兩面對照:scripts/button-variant-invariant.mjs --browser)。
  */
 const TEXT_LINK_CLASSES = [
-  'inline rounded-md focus-visible:focus-ring-inset',
+  'inline w-fit text-start rounded-md focus-visible:focus-ring-inset',
   'cursor-pointer select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
   'aria-disabled:opacity-[var(--opacity-disabled)]', // @token-registry-ok: 2026-12-11 與 buttonVariants 基底同一行(aria-disabled 變體不與自訂 @utility opacity-disabled 組合,opacity.css 的 @utility;理由見基底註解)
   ...LINK_TONE,
@@ -387,7 +390,8 @@ export interface ButtonProps
   inline?: boolean
   /**
    * 獨立文字連結(只配 `variant="link"`;2026-12-11,BL-432)。內容裡自己一行的連結(內文下方的「查看全部」「顯示更多」、區塊標題列右側的「查看全部」):
-   * 與 `inline` 同一個沒有盒子的外形(字型、字級、字重、行高跟著所在的那段文字,字的左緣 = 盒的左緣,跟上下的內文對齊),只差**沒有底線**;
+   * 與 `inline` 同一個沒有盒子的外形(字型、字級、字重、行高跟著所在的那段文字,字的左緣 = 盒的左緣,跟上下的內文對齊;
+   * 放在任何容器裡盒都是字的寬,flex / grid 也不會撐滿或置中),只差**沒有底線**;
    * 滑過只換字色,底線不出現。換頁 / 開網址同一個樣子:`asChild` 包 `<a href>`。不收的參數同 `inline`(開發期警告);與 `inline` 擇一。
    * 規則與世界級出處:button.spec.md「連結的三種樣子」。
    */

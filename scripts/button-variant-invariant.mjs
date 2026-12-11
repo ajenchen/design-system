@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `primary` + `danger` | **立即且不可逆**」 sha:ab81c12b435d
 // @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認」 sha:ab81c12b435d
-// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」 sha:0bf975b7814a
+// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」 sha:9b20f93c7707
 // @implements-reviewed 2026-12-11: 「Button 設計原則」這版改的是 link 能不能放進句子(禁止事項改成「不帶 `inline` 的 `link` 不得嵌入段落文字」、對照表那列改成「句子裡的導覽(換頁 / 開網址)」,並新增小節「句中的動作連結(inline)」,BL-411;同日再補「`inline` 平常就有底線」,同屬 BL-411);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」沒變,R1–R5 都不看 link / inline,判定不用改
 // @implements-reviewed 2026-12-11: 「Button 設計原則」這版另在「多選一不要用 `pressed`」那段把視圖切換限成「工具列尺度」,頁面層級、使用者自建的檢視分頁改指 Tabs(BL-136,同段 :82 對照表那列同改);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」沒變,R5 看的 pressed 篩選鈕與 SegmentedControl「釘選」也不涉視圖切換的尺度,判定不用改
 // @implements-reviewed 2026-12-11: 「Button 設計原則」這版把「句中的動作連結(inline)」改寫成「連結的三種樣子」(按鈕型 / 句中 `inline` / 獨立文字 `standalone`,依位置選樣子、依功能選元素,BL-432),禁止事項的 link 兩行跟著改(`link` + danger 與 pressed 的括號改成指向 Variant 表、不再寫「link 是導覽」);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」的開頭沒變,R1–R5 不看 link 的樣子,判定不用改;三種擺錯位置的判斷式另加 R6 判定表與改壞對照組
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed |」 sha:1f2aa5d88aa6
 // @implements-reviewed 2026-12-11: action-bar.spec.md「三、Variant 與排序」這版只把「允許 variant」列的括號從「`link` 是導覽語意」改成指向 button.spec.md Variant 表與「連結的三種樣子」(BL-432;link 仍不屬於操作列);本檔實作的 Standalone / labeled 那一列沒變,R5 判定不用改
+// @font-independent: R8 用 Range 取「查看全部」與上一段內文的字左緣、比盒寬與字寬;兩者都靠左排、盒寬跟著字縮,字多寬左緣都不變、盒寬差都是 0;拿掉 w-fit text-start 的對照組只要字寬大於 0 就被撐滿置中而差出幾百 px,不依賴中文字寬
 /**
  * @gate-contract
  *   保證: 全 DS 的 <Button> 照 button.spec.md / action-bar.spec.md 選變體 —— R1 danger 必附 explicit variant;R2 / R3 對話框類 footer 的動作鈕
@@ -16,12 +17,16 @@
  *         R6 連結三種樣子擺錯位置的判斷式(button.spec.md「連結的三種樣子」的開發提醒 a / b / c)照判定表判對;
  *         R7 三種樣子真的渲染出來:按鈕型有盒子、句中有底線、獨立文字沒有底線,兩種沒有盒子的裡面只有字;asChild 包 <a href> 時根元素就是那個 <a>;
  *         兩個都傳 / 傳了不收的參數有開發期警告(esbuild + react-dom/server,NODE_ENV=development)。
+ *         R8(`--browser`,CI 跑在 verify-browser-focus-inputs):獨立文字連結在 flex flex-col / grid / 一般區塊裡都是字的盒、字左緣跟內文差 ≤ 1px
+ *         (量字形 Range 與盒寬,不是看 class 有沒有出現)。
  *   紅: --selftest 用內建錯誤片段(確認框 danger 吃預設、footer「儲存」吃預設、ProfileCard 箭頭直接撥出、SegmentedControl「釘選」修前那一行
  *       與工具列外單獨一顆帶字的 text + pressed 篩選鈕)跑同一套解析,每條規則都必須指名該行並紅;正式跑任一顆違規 → 印檔:行、exit 1。
  *       R6:--selftest 把 link-placement.ts 逐一改壞(容差、拿「有縮排」當代理、不看同行按鈕、置中也報、只看前面的字、句中判定反了…),
  *       每一種都必須讓判定表至少一格不對;正式跑判定表任一格不對 → 指名那一格、exit 1。
  *       R7:--selftest 餵 7 種錯的渲染形狀(standalone 帶底線、inline 沒底線、asChild 外多包 button、留著高度內距、多包 label、兩種警告缺席)
  *       與空結果必紅,並確認真的渲染裡 inline / standalone 的底線分得開(儀器看得到);正式跑任一格不符 → exit 1。
+ *       R8:--selftest 跑判定表(撐滿、字置中、差 1.5px、量不到必紅);--browser 每次同時量一份拿掉 w-fit text-start 的複本,
+ *       flex / grid 必須被指名並印出差值,看不到 = INSTRUMENT-FAIL(exit 2);建置裡的連結沒有這兩個 class 也紅。
  *   綠: 現行原始碼全部合規 → exit 0;--selftest 的合法片段(0 primary 正負配對、觸發點包著的箭頭鈕、iconOnly text + pressed、tertiary + pressed 帶字、
  *       工具列裡帶字的 text + pressed)不得誤報;R6 判定表照真的判斷式全對(含容差邊界、整寬 / 置中 / 同行有按鈕 / 量不到都不報);
  *       純靜態解析與純函式、重複跑結果相同。
@@ -377,6 +382,98 @@ function textLinkRenderSelftest(real) {
   return problems
 }
 
+// ── R8(瀏覽器,`--browser`):獨立文字連結在任何容器裡都是字的盒、字跟內文對齊 ──
+// button.spec.md「連結的三種樣子」② ③ 共同的部分「任何容器都是字的盒」。量的是字形本身(Range)的左緣與盒寬,不是 class 有沒有出現(M37)。
+// 三種容器(480px 寬):會撐開子項的 flex flex-col、grid,與一般區塊(對照:本來就不會錯的那一種)。
+// 同一次量測裡另做一份「拿掉 w-fit text-start」的複本:flex / grid 至少一種必須紅並指名差值,否則儀器看不到這種錯 = INSTRUMENT-FAIL。
+// @value-source: packages/design-system/src/components/Button/button.spec.md:222 「三種容器裡字左緣與內文、盒寬與字寬各差 ≤ 1px」
+export const TEXT_LINK_BOX_TOLERANCE_PX = 1
+export function judgeTextLinkBox(m) {
+  const bad = []
+  if (!m || !Array.isArray(m.real) || m.real.length !== 3) return ['INSTRUMENT:量不到三種容器(範例改了?)']
+  for (const c of m.real) {
+    if (!(c.textWidth > 0)) { bad.push(`INSTRUMENT:${c.container} 量不到連結字`); continue }
+    const dx = Math.round((c.linkTextLeft - c.paraTextLeft) * 10) / 10
+    const dw = Math.round((c.boxWidth - c.textWidth) * 10) / 10
+    if (Math.abs(dx) > TEXT_LINK_BOX_TOLERANCE_PX) bad.push(`${c.container}:連結字左緣 ${c.linkTextLeft} vs 內文 ${c.paraTextLeft},差 ${dx}px(字要跟內文對齊)`)
+    if (Math.abs(dw) > TEXT_LINK_BOX_TOLERANCE_PX) bad.push(`${c.container}:盒寬 ${c.boxWidth} vs 字寬 ${c.textWidth},多 ${dw}px(命中區要是字的盒)`)
+  }
+  return bad
+}
+export function judgeTextLinkBoxControl(m) {
+  // 對照組:拿掉 w-fit text-start 的複本,撐開型容器至少一種要被 judgeTextLinkBox 指名
+  if (!m || !Array.isArray(m.broken) || m.broken.length !== 3) return ['INSTRUMENT:沒有對照組量測']
+  const named = judgeTextLinkBox({ real: m.broken }).filter((b) => !b.startsWith('INSTRUMENT') && !b.startsWith('一般區塊'))
+  return named.length ? [] : ['INSTRUMENT:拿掉 w-fit text-start 後 flex / grid 仍判綠 —— 儀器看不到「被撐滿、字置中」這種錯']
+}
+const BOX_OK = (container) => ({ container, linkTextLeft: 40, paraTextLeft: 40, boxWidth: 56, textWidth: 56 })
+const BOX_TABLE = [
+  ['三種容器都對齊、盒 = 字', { real: [BOX_OK('flex flex-col'), BOX_OK('grid'), BOX_OK('一般區塊')] }, true],
+  ['容差邊界:差 1px 不報', { real: [{ ...BOX_OK('flex flex-col'), linkTextLeft: 41 }, BOX_OK('grid'), BOX_OK('一般區塊')] }, true],
+  ['flex 裡被撐滿、字置中(核對實量 252 vs 40、盒 480)', { real: [{ ...BOX_OK('flex flex-col'), linkTextLeft: 252, boxWidth: 480 }, BOX_OK('grid'), BOX_OK('一般區塊')] }, false],
+  ['grid 裡盒撐滿但字靠左(只看字會漏)', { real: [BOX_OK('flex flex-col'), { ...BOX_OK('grid'), boxWidth: 480 }, BOX_OK('一般區塊')] }, false],
+  ['差 1.5px 要報', { real: [BOX_OK('flex flex-col'), BOX_OK('grid'), { ...BOX_OK('一般區塊'), linkTextLeft: 41.5 }] }, false],
+  ['量不到字 = 儀器失效', { real: [{ ...BOX_OK('flex flex-col'), textWidth: 0 }, BOX_OK('grid'), BOX_OK('一般區塊')] }, false],
+  ['少一種容器 = 儀器失效', { real: [BOX_OK('flex flex-col'), BOX_OK('grid')] }, false],
+]
+function textLinkBoxSelftest() {
+  const problems = []
+  for (const [name, m, want] of BOX_TABLE) if ((judgeTextLinkBox(m).length === 0) !== want) problems.push(`R8 判定表「${name}」判錯(應${want ? '綠' : '紅'})`)
+  if (judgeTextLinkBoxControl({ broken: [{ ...BOX_OK('flex flex-col'), linkTextLeft: 252, boxWidth: 480 }, BOX_OK('grid'), BOX_OK('一般區塊')] }).length) problems.push('R8 對照組:撐開型容器錯了卻判儀器失效')
+  if (!judgeTextLinkBoxControl({ broken: [BOX_OK('flex flex-col'), BOX_OK('grid'), { ...BOX_OK('一般區塊'), linkTextLeft: 252 }] }).length) problems.push('R8 對照組:只有一般區塊錯不算看得到撐開型的錯')
+  return problems
+}
+
+if (process.argv.includes('--browser')) {
+  const r8Table = textLinkBoxSelftest()
+  if (r8Table.length) { console.log('✗ INSTRUMENT-FAIL R8 判定表\n' + r8Table.join('\n')); process.exit(2) }
+  const { join: joinPath } = await import('node:path')
+  const { startA11yStaticServer } = await import('./lib/a11y-static-server.mjs')
+  const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } = await import('./lib/launch-browser.mjs')
+  const S = joinPath(process.cwd(), 'storybook-static')
+  requireStorybookBuild(joinPath(S, 'index.json'))
+  const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
+  const br = await launchBrowserOrSkip({}, { cleanup: () => sv.stop() })
+  const pg = await br.newPage({ viewport: { width: 1280, height: 800 } })
+  const ID = 'design-system-components-button-展示--standalone-link'
+  try { await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(ID)}&viewMode=story`, { waitFor: 'button[aria-controls]', settleFrames: 6, notFound: sv.notFound }) }
+  catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; console.log(`✗ INSTRUMENT-FAIL ${e.message}`); await br.close(); await sv.stop(); process.exit(1) }
+  const m = await pg.evaluate(() => {
+    const src = document.querySelector('#storybook-root button[aria-controls]')
+    if (!src) return null
+    const n = (v) => Math.round(v * 10) / 10
+    const textRect = (el) => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      for (let t = w.nextNode(); t; t = w.nextNode()) if (t.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(t); return r.getBoundingClientRect() }
+      return null
+    }
+    const kinds = [['flex flex-col', 'display:flex;flex-direction:column;gap:8px'], ['grid', 'display:grid;gap:8px'], ['一般區塊', 'display:block']]
+    const run = (strip) => kinds.map(([container, style]) => {
+      const box = document.createElement('div')
+      box.setAttribute('style', `${style};width:480px;padding:0 24px;font-size:14px;line-height:21px`)
+      const p = document.createElement('p'); p.textContent = '請款金額與發票不符,請補上差額說明後再送出。'; p.style.margin = '0'
+      const link = src.cloneNode(true); link.removeAttribute('id'); link.removeAttribute('aria-controls')
+      if (strip) link.classList.remove('w-fit', 'text-start')
+      box.append(p, link); document.body.append(box)
+      const pr = textRect(p), lr = textRect(link), br = link.getBoundingClientRect()
+      const out = { container, paraTextLeft: pr ? n(pr.left) : null, linkTextLeft: lr ? n(lr.left) : null, textWidth: lr ? n(lr.width) : 0, boxWidth: n(br.width) }
+      box.remove()
+      return out
+    })
+    return { hasClasses: src.classList.contains('w-fit') && src.classList.contains('text-start'), real: run(false), broken: run(true) }
+  })
+  await br.close(); await sv.stop()
+  console.log(JSON.stringify(m))
+  if (!m) { console.log('✗ INSTRUMENT-FAIL 範例裡找不到獨立文字連結(button[aria-controls])'); process.exit(1) }
+  const bad = [...judgeTextLinkBox(m), ...judgeTextLinkBoxControl(m)]
+  const brokenNamed = judgeTextLinkBox({ real: m.broken })
+  console.log(`對照組(拿掉 w-fit text-start):\n${brokenNamed.map((b) => `  · ${b}`).join('\n') || '  (沒有指名任何一格)'}`)
+  if (!m.hasClasses) bad.push('建置裡的獨立文字連結沒有 w-fit text-start(storybook-static 舊了,或 class 被拿掉)')
+  for (const b of bad) console.log(`✗ R8 ${b}`)
+  console.log(bad.length ? `\n✗ R8 ${bad.length} 項未通過` : '\n✓ R8 獨立文字連結在 flex flex-col / grid / 一般區塊裡都是字的盒、字跟內文對齊(差 ≤ 1px);拿掉 w-fit text-start 的對照組被指名')
+  process.exit(bad.some((b) => b.startsWith('INSTRUMENT')) ? 2 : bad.length ? 1 : 0)
+}
+
 if (SELFTEST) {
   const bad = `
 <DialogFooter>
@@ -459,6 +556,9 @@ if (SELFTEST) {
   if (r6Real.length || r6Mutants.length) process.exit(1)
   const r7Problems = textLinkRenderSelftest(await renderTextLinks())
   if (r7Problems.length) { console.log('✗ selftest R7\n' + r7Problems.join('\n')); process.exit(1) }
+  const r8Problems = textLinkBoxSelftest()
+  if (r8Problems.length) { console.log('✗ selftest R8\n' + r8Problems.join('\n')); process.exit(1) }
+  console.log(`✓ selftest R8:${BOX_TABLE.length} 格判定表照判定全對(撐滿 / 字置中 / 差 1.5px / 量不到都紅,差 1px 不報);對照組判讀兩面都對`)
   console.log('✓ selftest R7:真的渲染照判定全對、inline / standalone 底線分得開、asChild 的根是 <a>;7 種錯的形狀與空結果都被抓到')
   console.log(ok ? '✓ selftest:danger 無 variant、動作鈕吃預設、confirm 型 footer 再放 danger、箭頭鈕直接執行(ProfileCard 修前那一行)、工具列外帶字的 text + pressed(單獨的篩選鈕、「釘選」修前)都被抓到;0 primary 的正負配對 / 只有關閉 / 確認框 primary danger / 觸發點包著的箭頭鈕 / icon-only text + pressed / tertiary + pressed 帶字 / 工具列裡帶字的 text + pressed / Button 目錄檔都不誤報' : '✗ selftest 不符\n' + [...f, ...fd, ...ft, ...[...g, ...gd, ...gt].map((x) => '(誤報)' + x)].join('\n'))
   process.exit(ok ? 0 : 1)
