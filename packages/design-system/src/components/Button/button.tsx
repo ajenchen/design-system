@@ -12,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { useLinkPlacementCheck } from './link-placement-measure'
 
 /**
  * `link` 的底、框與字色和互動狀態 —— 連結的三種樣子(button.spec.md「連結的三種樣子」)共用這一組,只寫一次:
@@ -630,6 +631,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Comp = asChild ? Slot : 'button'
     const iconSize = resolvedSize === 'lg' ? 20 : 16
 
+    // 連結擺錯位置的開發提醒(button.spec.md「連結的三種樣子」的「擺錯位置時的開發提醒」,BL-432):三種樣子之一才量,
+    // 非正式建置掛載後量一次、擺錯經 dsDevWarn 提醒;正式建置原樣交回 ref(./link-placement-measure.ts)。量的結果不改排版。
+    const linkShape = inline ? 'inline' : standalone ? 'standalone' : resolvedVariant === 'link' ? 'button' : null
+    const elementRef = useLinkPlacementCheck(ref, linkShape)
+
     // loading 行為：spinner 永遠在 prefix 位置
     //   有 prefix icon → icon 換成 spinner（同位置，零 layout shift）
     //   無 prefix icon → spinner 加在文字左邊（按鈕略微變寬，可接受）
@@ -745,7 +751,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       // 內部 slot(loading/startIcon/badge)不渲染;不硬塞 type/disabled(consumer child 可能是 <a>)。
       <Comp
         className={sharedClassName}
-        ref={ref}
+        ref={elementRef}
         aria-label={ariaLabel}
         aria-busy={loading || undefined}
         aria-disabled={disabled || loading || undefined}
@@ -762,7 +768,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ) : (
       <Comp
         className={sharedClassName}
-        ref={ref}
+        ref={elementRef}
         type="button"
         // 可聚焦的停用(見檔頭):忙碌一律、disabled 在握有焦點時 → 不轉原生 disabled;其餘照舊原生
         disabled={focusable.nativeDisabled}

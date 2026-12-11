@@ -48,6 +48,12 @@
  *        月份區間標題字樣(S8,TITLE-MONTH 的字樣【AI 推導,依 calendar.tsx 長條讀屏日期與 range-format.ts formatRangeWithDateSegment 前例】):
  *        calendarMonthRangeText —— formatRange 每一段與單一月份標題同樣式 → 照 formatRange;不同 → 兩端各寫單一月份標題、中間接 Intl 的區間連接字。
  *        zh-TW / en-US / ja-JP × 同月 / 跨月 / 跨年;S4 靜態另驗週 / 議程跨月經它。`--selftest` 另 2 個突變 + 1 個靜態突變。
+ *        檢視的順序與預設檢視(V1–V4,2026-12-11,BL-435;calendar-views.spec.md「API」VIEWS-ORDER / DEFAULT-MONTH):calendarViewsOrderProblem
+ *        (日 → 週 → 月、議程最後,停用的也算;排錯回該怎麼排)V1、calendarDefaultView(有月而且月沒停用 → 月,否則第一個沒停用的)V2;
+ *        V4 靜態:calendar.tsx 起始與退回只問 calendarDefaultView、順序只在開發判斷底下問 calendarViewsOrderProblem(全部的項目)經 dsDevWarn;
+ *        V3 開發模式建置兩面:esbuild 打包真的 Calendar(development / production 各一)、react-dom/server 渲染 6 種 views,讀收集器 ——
+ *        開發排錯的各一則 calendar/views-order、排對 0 則,正式全部 0 則,打開的檢視兩份一樣;開發一則都沒記到 = 儀器失效(紅)。
+ *        `--selftest` 另 6 個突變 + V4 的 3 個靜態突變。
  *   紅: 判定表任一格不符(期望值照規格逐格手寫,不是抄輸出)→ exit 1,逐格印出實得 / 應得;任何月格版面違反全域不變式
  *        (同車道同一欄兩塊重疊、continuesBefore 為真時 isStart 也為真、塊超出這一週)→ exit 1。
  *        `--selftest` 對照組:每條規則一個突變(拿掉排序五條各一、標題改用 < 比、清單不排序、Q7 改用日曆日、滿 24 小時改成超過、
@@ -105,7 +111,7 @@ async function bundle(file, sources) {
   }).catch((e) => instrumentFail(`esbuild 打包 calendar-layout.ts 失敗:${e.message}`))
   writeFileSync(join(ROOT, 'scripts/.gate-bundles', file), result.outputFiles[0].text)
 }
-const EXPORTS = ['isDateOnlyString', 'parseEventDate', 'classifyEvent', 'normalizeEvents', 'getTitleCollator', 'createEventComparator', 'layoutMonth', 'layoutDay', 'layoutTimeDay', 'calendarEventOpensDetail', 'eventsWithVisibleSources', 'calendarEventColor', 'calendarEventIsReadOnly', 'calendarEventBar', 'calendarPeriodTitle', 'calendarMonthRangeText']
+const EXPORTS = ['isDateOnlyString', 'parseEventDate', 'classifyEvent', 'normalizeEvents', 'getTitleCollator', 'createEventComparator', 'layoutMonth', 'layoutDay', 'layoutTimeDay', 'calendarEventOpensDetail', 'eventsWithVisibleSources', 'calendarEventColor', 'calendarEventIsReadOnly', 'calendarEventBar', 'calendarPeriodTitle', 'calendarMonthRangeText', 'calendarViewsOrderProblem', 'calendarDefaultView']
 const assertExports = (lib, label) => {
   const missing = EXPORTS.filter((name) => typeof lib?.[name] !== 'function')
   if (missing.length) instrumentFail(`${label} 取不到出口:${missing.join('、')}(出口名稱改了?)`)
@@ -629,6 +635,34 @@ const ROWS = [
     expectEq(b, 'ja-JP 跨年 → 兩端各寫、接「～」', text('ja-JP', d(2026, 12, 27), d(2027, 1, 2)), '2026年12月～2027年1月')
     return b
   }],
+  ['V1', '檢視的順序(user 2026-12-11 VIEWS-ORDER,BL-435):照時間跨度由小到大(日 → 週 → 月)、議程最後;停用的項目一樣算;排錯回該怎麼排', (lib) => {
+    const b = []
+    const order = (views) => { const p = lib.calendarViewsOrderProblem(views); return p ? `排錯 → ${p.expected.join(' / ')}` : '照順序' }
+    expectEq(b, '日 週 月 議程', order(['day', 'week', 'month', 'agenda']), '照順序')
+    expectEq(b, '只開月', order(['month']), '照順序')
+    expectEq(b, '週 議程', order(['week', 'agenda']), '照順序')
+    expectEq(b, '週 月', order(['week', 'month']), '照順序')
+    expectEq(b, '日 週 月(週 / 日停用,停用的照排;Calendar 傳全部的項目)', order(['day', 'week', 'month']), '照順序')
+    expectEq(b, '日 月 週', order(['day', 'month', 'week']), '排錯 → day / week / month')
+    expectEq(b, '週 日', order(['week', 'day']), '排錯 → day / week')
+    expectEq(b, '月 週', order(['month', 'week']), '排錯 → week / month')
+    expectEq(b, '議程 週', order(['agenda', 'week']), '排錯 → week / agenda')
+    expectEq(b, '月 議程 週(只有最後一對排錯)', order(['month', 'agenda', 'week']), '排錯 → week / month / agenda')
+    expectEq(b, '日 週 議程 月(議程不在最後)', order(['day', 'week', 'agenda', 'month']), '排錯 → day / week / month / agenda')
+    return b
+  }],
+  ['V2', '預設檢視(user 2026-12-11 DEFAULT-MONTH,BL-435):有月而且月沒停用 → 月;否則第一個沒停用的;全部停用 → 第一項', (lib) => {
+    const b = []
+    const opt = (spec) => spec.split(' ').map((x) => ({ view: x.replace('!', ''), disabled: x.endsWith('!') }))
+    expectEq(b, '日 週 月 議程 → 月', lib.calendarDefaultView(opt('day week month agenda')), 'month')
+    expectEq(b, '週 月(月不在第一個)→ 月', lib.calendarDefaultView(opt('week month')), 'month')
+    expectEq(b, '日! 週! 月(週 / 日停用)→ 月', lib.calendarDefaultView(opt('day! week! month')), 'month')
+    expectEq(b, '日 週 月!(月停用)→ 第一個沒停用的:日', lib.calendarDefaultView(opt('day week month!')), 'day')
+    expectEq(b, '週 議程(沒有月)→ 第一個:週', lib.calendarDefaultView(opt('week agenda')), 'week')
+    expectEq(b, '日! 週 議程(沒有月、第一個停用)→ 週', lib.calendarDefaultView(opt('day! week agenda')), 'week')
+    expectEq(b, '日! 週!(全部停用,違反契約)→ 第一項:日', lib.calendarDefaultView(opt('day! week!')), 'day')
+    return b
+  }],
   ['S3', '唯讀:整個月曆唯讀、這一筆唯讀、或來源整本唯讀,任一成立就唯讀', (lib) => {
     const b = []
     expectEq(b, '都不唯讀', lib.calendarEventIsReadOnly({}, { readOnly: false }, undefined), false)
@@ -839,6 +873,89 @@ function checkRouteWiring(src) {
   return bad
 }
 
+/**
+ * V4 檢視的預設與順序是誰算的(M37:呼叫端必須真的消費那兩支純函式;BL-435):起始檢視與「指到停用 / 不在 views 裡」的退回都只問
+ * calendarDefaultView(viewOptions);順序只問 calendarViewsOrderProblem(shownViews)(全部的項目,含停用),包在開發判斷底下、經 dsDevWarn('calendar/views-order')。
+ */
+function checkViewsWiring(src) {
+  const bad = []
+  const code = stripComments(src)
+  if (!/const fallbackView = calendarDefaultView\(viewOptions\) \?\? shownViews\[0\]/.test(code)) bad.push('[V4] 預設檢視沒有問 calendarDefaultView(viewOptions)')
+  if (!/React\.useState<CalendarView>\(\(\) => defaultView \?\? fallbackView\)/.test(code)) bad.push('[V4] 起始檢視(沒寫 defaultView)不是 fallbackView')
+  if (!/const view: CalendarView = enabledViews\.includes\(requestedView\) \? requestedView : fallbackView/.test(code)) bad.push('[V4] 指到停用 / 不在 views 裡的退回不是 fallbackView')
+  if (!/if \(process\.env\.NODE_ENV !== 'production'\) \{\s*const order = calendarViewsOrderProblem\(shownViews\)\s*if \(order\) dsDevWarn\('calendar\/views-order'/.test(code)) bad.push("[V4] 順序沒有在開發判斷底下問 calendarViewsOrderProblem(shownViews)(全部的項目,含停用)、經 dsDevWarn('calendar/views-order')")
+  return bad
+}
+
+/**
+ * V3 開發模式建置兩面對照(BL-435):esbuild 打包真的 Calendar(NODE_ENV=development 與 production 各一份)、react-dom/server 渲染,
+ * 頁面程式之前放收集器(lib/dev-warnings.ts DS_DEV_WARNING_COLLECTOR_KEY),讀回記下的代號與打開的檢視(檢視切換裡 aria-checked 那一顆)。
+ * 開發:排錯的記一則 calendar/views-order、排對的 0 則;正式:同樣排錯也 0 則(正式建置不做開發檢查)、打開的檢視一樣(預設檢視不是開發限定)。
+ */
+const VIEWS_CASES = [
+  ['日 週 月 議程', "['day', 'week', 'month', 'agenda']", 'month', false],
+  ['週 月(月不在第一個)', "['week', 'month']", 'month', false],
+  ['月 週(排錯)', "['month', 'week']", 'month', true],
+  ['議程 週(排錯、沒有月)', "['agenda', 'week']", 'agenda', true],
+  ['週 議程(沒有月)', "['week', 'agenda']", 'week', false],
+  ['日 週 月!(月停用)', "['day', 'week', { view: 'month', disabled: true, disabledReason: '即將推出' }]", 'day', false],
+]
+async function viewsDevBuild(mode) {
+  const { spawnSync } = await import('node:child_process')
+  const { mkdtempSync, rmSync, existsSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const dir = mkdtempSync(join(tmpdir(), 'calendar-views-dev-'))
+  if (!dir || !existsSync(dir)) instrumentFail('V3 mkdtemp 失敗(回空)')
+  const probe = `import { renderToStaticMarkup } from 'react-dom/server'
+import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { DS_DEV_WARNING_COLLECTOR_KEY } from '@/design-system/lib/dev-warnings'
+const print = console.log
+console.warn = () => {}; console.error = () => {}
+const out = []
+const cases = [${VIEWS_CASES.map(([, views]) => views).join(', ')}]
+for (const views of cases) {
+  globalThis[DS_DEV_WARNING_COLLECTOR_KEY] = []
+  const html = renderToStaticMarkup(<TooltipProvider><Calendar views={views as never} referenceDate={new Date(2026, 6, 15)} today={new Date(2026, 6, 15)} events={[]} locale="zh-TW" onDateClick={() => {}} onEventClick={() => {}} /></TooltipProvider>)
+  const radios = [...html.matchAll(/role="radio" aria-checked="(true|false)"/g)].map((m) => m[1] === 'true')
+  const shown = views.map((v) => (typeof v === 'string' ? v : v.view))
+  out.push({ records: globalThis[DS_DEV_WARNING_COLLECTOR_KEY].map((r) => r.code), opened: radios.length === shown.length ? shown[radios.indexOf(true)] ?? null : null })
+}
+print(JSON.stringify(out))
+`
+  try {
+    const src = join(dir, 'probe.tsx')
+    const bundled = join(dir, 'probe.cjs')
+    writeFileSync(src, probe)
+    // 探針在 repo 外的暫存目錄,裸模組靠 NODE_PATH 指回 repo 的 node_modules(同 button-variant-invariant.mjs R7)
+    const env = { ...process.env, NODE_PATH: join(ROOT, 'node_modules'), NODE_ENV: mode }
+    const built = spawnSync(join(ROOT, 'node_modules/.bin/esbuild'), [src, '--bundle', '--platform=node', '--format=cjs', '--jsx=automatic', `--tsconfig=${join(ROOT, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=error', `--define:process.env.NODE_ENV="${mode}"`, `--outfile=${bundled}`], { cwd: ROOT, encoding: 'utf8', env })
+    if (built.status !== 0) instrumentFail(`V3 esbuild 打包(${mode})失敗:${built.stderr}`)
+    const run = spawnSync(process.execPath, [bundled], { cwd: ROOT, encoding: 'utf8', env })
+    if (run.status !== 0) instrumentFail(`V3 探針(${mode})執行失敗:${run.stderr.slice(-800)}`)
+    const json = run.stdout.trim().split('\n').pop()
+    if (!json) instrumentFail(`V3 探針(${mode})沒有輸出`)
+    return JSON.parse(json)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+async function viewsDevBuildFindings() {
+  const bad = []
+  const dev = await viewsDevBuild('development')
+  const prod = await viewsDevBuild('production')
+  // 儀器看得到:開發那一份至少記到一則(否則「排對 0 則」是空轉)
+  if (!dev.some((r) => r.records.length > 0)) bad.push('[V3] 儀器失效:開發模式建置一則也沒記到(收集器沒接上,0 則不能讀成排對)')
+  VIEWS_CASES.forEach(([name, , opened, warns], i) => {
+    const d = dev[i]; const p = prod[i]
+    const want = warns ? ['calendar/views-order'] : []
+    if (!d || JSON.stringify(d.records) !== JSON.stringify(want)) bad.push(`[V3] 開發模式「${name}」記到 ${JSON.stringify(d?.records)},應為 ${JSON.stringify(want)}`)
+    if (!p || p.records.length !== 0) bad.push(`[V3] 正式建置「${name}」記到 ${JSON.stringify(p?.records)}(正式建置不做開發檢查,應 0 則)`)
+    if (d?.opened !== opened || p?.opened !== opened) bad.push(`[V3] 「${name}」打開的檢視:開發 ${d?.opened} / 正式 ${p?.opened},應為 ${opened}`)
+  })
+  return bad
+}
+
 if (!SELFTEST) {
   await bundle('calendar-layout.mjs', [source])
   const { m0: lib } = await import('./.gate-bundles/calendar-layout.mjs')
@@ -877,6 +994,12 @@ if (!SELFTEST) {
   const routeWiringBad = checkRouteWiring(calendarSource)
   if (routeWiringBad.length === 0) console.log('✓ R6 靜態:calendar.tsx 先擋唯讀,開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail)')
   else { console.log('✗ R6 靜態'); for (const x of routeWiringBad) console.log(`   - ${x}`); fail += routeWiringBad.length }
+  const viewsWiringBad = checkViewsWiring(calendarSource)
+  if (viewsWiringBad.length === 0) console.log('✓ V4 靜態:起始檢視與退回只問 calendarDefaultView(viewOptions);順序只在開發判斷底下問 calendarViewsOrderProblem(shownViews)、經 dsDevWarn')
+  else { console.log('✗ V4 靜態'); for (const x of viewsWiringBad) console.log(`   - ${x}`); fail += viewsWiringBad.length }
+  const viewsDevBad = await viewsDevBuildFindings()
+  if (viewsDevBad.length === 0) console.log(`✓ V3 開發模式建置兩面:${VIEWS_CASES.length} 種 views 在開發建置排錯的各記一則 calendar/views-order、排對 0 則;正式建置全部 0 則;打開的檢視兩邊一樣(有月開月,沒有月開第一個沒停用的)`)
+  else { console.log('✗ V3 開發模式建置兩面'); for (const x of viewsDevBad) console.log(`   - ${x}`); fail += viewsDevBad.length }
   if (fail) { console.log(`\n✗ ${fail} 處不符`); process.exit(1) }
   console.log(`\n✓ Calendar 事件版面:${ROWS.length} 格判定表、k 的算式與接線、靜態檢查全部相符`)
   process.exit(0)
@@ -974,6 +1097,12 @@ MUTANTS.push(
   ['標題:跨月也只寫第一天的月份', (s) => replaceOnce(s, "start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()\n    ? { kind: 'month', date: start }", "true\n    ? { kind: 'month', date: start }", '跨月'), ['S7']],
   ['標題:只比月份不比年(跨年同月份當成同月)', (s) => replaceOnce(s, "start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()", "start.getMonth() === end.getMonth()", '跨年'), ['S7']],
   ['月份區間:一律照 formatRange(zh-TW 變數字式)', (s) => replaceOnce(s, "return sameStyle ? parts.map((part) => part.value).join('') : `${formatter.format(start)}${connector.text}${formatter.format(end)}`", "return parts.map((part) => part.value).join('')", '照 formatRange'), ['S8']],
+  ['檢視順序:只比第一對(後面排錯看不到)', (s) => replaceOnce(s, 'for (let i = 1; i < views.length; i++) {\n    if (rank(views[i]) < rank(views[i - 1]))', 'for (let i = 1; i < Math.min(views.length, 2); i++) {\n    if (rank(views[i]) < rank(views[i - 1]))', '只比第一對'), ['V1']],
+  ['檢視順序:議程排在日前面(先後表改壞)', (s) => replaceOnce(s, "export const CALENDAR_VIEW_ORDER = ['day', 'week', 'month', 'agenda'] as const", "export const CALENDAR_VIEW_ORDER = ['agenda', 'day', 'week', 'month'] as const", '議程最前'), ['V1']],
+  ['檢視順序:一律不報', (s) => replaceOnce(s, 'if (rank(views[i]) < rank(views[i - 1])) return', 'if (false) return', '不報'), ['V1']],
+  ['預設檢視:月停用也開月', (s) => replaceOnce(s, "item.view === 'month' && !item.disabled", "item.view === 'month'", '月停用'), ['V2']],
+  ['預設檢視:回到第一個沒停用的(0.1.0-beta.161 以前)', (s) => replaceOnce(s, "options.find((item) => item.view === 'month' && !item.disabled)?.view ?? ", '', '第一個'), ['V2']],
+  ['預設檢視:全部停用時回空(畫面空掉)', (s) => replaceOnce(s, ' ?? options[0]?.view\n', '\n', '回空'), ['V2']],
   ['月份區間:連接字寫死「 – 」', (s) => replaceOnce(s, "`${formatter.format(start)}${connector.text}${formatter.format(end)}`", "`${formatter.format(start)} – ${formatter.format(end)}`", '寫死連接字'), ['S8']],
 )
 const STATIC_MUTANTS = [
@@ -1094,5 +1223,17 @@ for (const [name, mutate] of ROUTE_WIRING_MUTANTS) {
   console.log(`${caught ? '✓' : '✗'} 靜態對照組「${name}」${caught ? '被抓到' : `沒被抓到(實得:${bad.join(' / ') || '0 筆'})`}`)
   if (!caught) missed++
 }
+if (checkViewsWiring(calendarSource).length) instrumentFail(`calendar.tsx 檢視預設 / 順序接線未突變時本身就紅:${checkViewsWiring(calendarSource).join(' / ')}`)
+const VIEWS_WIRING_MUTANTS = [
+  ['預設檢視回到第一個沒停用的(不問 calendarDefaultView)', (s) => replaceOnce(s, 'const fallbackView = calendarDefaultView(viewOptions) ?? shownViews[0]', 'const fallbackView = enabledViews[0] ?? shownViews[0]', '第一個')],
+  ['起始檢視不看 fallbackView(寫死月)', (s) => replaceOnce(s, 'React.useState<CalendarView>(() => defaultView ?? fallbackView)', "React.useState<CalendarView>(() => defaultView ?? 'month')", '寫死月')],
+  ['順序只看沒停用的(停用的不算順序)', (s) => replaceOnce(s, 'calendarViewsOrderProblem(shownViews)', 'calendarViewsOrderProblem(enabledViews)', '只看沒停用的')],
+]
+for (const [name, mutate] of VIEWS_WIRING_MUTANTS) {
+  const bad = checkViewsWiring(mutate(calendarSource))
+  const caught = bad.some((b) => /\[V4\]/.test(b))
+  console.log(`${caught ? '✓' : '✗'} 靜態對照組「${name}」${caught ? '被抓到' : `沒被抓到(實得:${bad.join(' / ') || '0 筆'})`}`)
+  if (!caught) missed++
+}
 if (missed) { console.log(`\n✗ selftest:${missed} 個對照組沒被抓到 —— 判定表沒在驗那一條`); process.exit(1) }
-console.log(`\n✓ selftest:${MUTANTS.length + STATIC_MUTANTS.length + 1 + K_MUTANTS.length + K_WIRING_MUTANTS.length + TIME_WIRING_MUTANTS.length + ROUTE_WIRING_MUTANTS.length} 個對照組都被指定的格抓到`)
+console.log(`\n✓ selftest:${MUTANTS.length + STATIC_MUTANTS.length + 1 + K_MUTANTS.length + K_WIRING_MUTANTS.length + TIME_WIRING_MUTANTS.length + ROUTE_WIRING_MUTANTS.length + VIEWS_WIRING_MUTANTS.length} 個對照組都被指定的格抓到`)

@@ -508,14 +508,17 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 開哪幾種檢視,也是工具列切換鈕的順序;預設 `['month']`(週 / 日 / 議程看產品的資料決定開不開,理由見 calendar.tsx DEFAULT_VIEWS)——
    * 只開一種時不畫切換鈕(看 `views` 有幾項,不看回呼有沒有傳)【AI 推導】。
+   * 順序必須照時間跨度由小到大(日 → 週 → 月)、議程放最後,停用的項目一樣算;DS 照陣列畫、不自動排序,排錯 → 開發提醒 `calendar/views-order`
+   *(寫錯類,不能認領;BL-435,user 2026-12-11 採乙;規則 calendar-views.spec.md「API」)。
    * 一項可以寫成 `{ view: 'week', disabled: true, disabledReason: '即將推出' }`:照畫在切換裡、不能切過去,給了原因的方向鍵停得到、
    * 滑過與聚焦出原因、讀屏念得到(BL-096,2026-12-01;規則 segmented-control.spec.md「狀態 › disabled」)。停用的項目也算一項 ——
    * 月 + 停用的週 / 日 = 3 項,照畫切換。
    */
   views?: readonly CalendarViewOption[]
   /**
-   * 目前的檢視(受控);`defaultView` 預設 = `views` 裡第一個沒停用的(BL-096;2026-12-01 前 = `views[0]`)。
-   * 不在 `views` 裡或那一項停用了 → 開發期警告、畫第一個沒停用的(停用項不得是目前的檢視,同 SegmentedControl 契約)。
+   * 目前的檢視(受控);`defaultView` 預設 = `views` 裡有月而且月沒停用 → 月,否則第一個沒停用的(BL-435,user 2026-12-11
+   * 「我覺得ds可以預設開啟月？」+「可以」;2026-12-01 到 0.1.0-beta.161 = 第一個沒停用的,更早 = `views[0]`)。
+   * 不在 `views` 裡或那一項停用了 → 開發期警告、畫同一條規則的預設檢視(停用項不得是目前的檢視,同 SegmentedControl 契約)。
    */
   view?: CalendarView
   defaultView?: CalendarView

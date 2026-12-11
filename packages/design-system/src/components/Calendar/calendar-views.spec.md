@@ -14,8 +14,8 @@
 
 ```tsx
 <Calendar
-  views={['day', 'week', 'month', 'agenda']}  // 開哪幾種、切換鈕的順序;預設 ['month'](只開一種 → 不畫切換)
-  view="week" / defaultView="week"            // 目前的檢視;defaultView 預設 = views 裡第一個沒停用的(2026-12-01 前 = views[0]);onViewChange 同慣例
+  views={['day', 'week', 'month', 'agenda']}  // 開哪幾種、切換鈕的順序(日 → 週 → 月、議程最後);預設 ['month'](只開一種 → 不畫切換)
+  view="week" / defaultView="week"            // 目前的檢視;defaultView 預設 = 有月開月、沒有月開第一個沒停用的(BL-435);onViewChange 同慣例
   onViewChange={(view) => …}
   onDateClick={(date, { allDay }) => …}       // 月格與全天列 allDay: true(date = 那天 00:00);時間格 allDay: false(date = 被點那一格的開始時刻)
   scrollTime="07:00"                          // 週 / 日一開始捲到哪個時刻(HH:mm),預設 07:00(D21)
@@ -23,7 +23,9 @@
 />
 ```
 
-- 型別 `CalendarView = 'month' | 'week' | 'day' | 'agenda'` 從根出口匯出。`views` 的一項也可以寫成 `{ view, disabled, disabledReason }`(型別 `CalendarViewOption`,0.1.0-beta.158,BL-096):照畫在切換裡、不能切,規則住 `./calendar-parts.spec.md`「檢視先開一種」。`view` 不在 `views` 裡或那一項停用了 → 開發期警告、畫第一個沒停用的。
+- 型別 `CalendarView = 'month' | 'week' | 'day' | 'agenda'` 從根出口匯出。`views` 的一項也可以寫成 `{ view, disabled, disabledReason }`(型別 `CalendarViewOption`,0.1.0-beta.158,BL-096):照畫在切換裡、不能切,規則住 `./calendar-parts.spec.md`「檢視先開一種」。`view` 不在 `views` 裡或那一項停用了 → 開發期警告、畫預設檢視(下一條)。
+- **預設檢視**【DEFAULT-MONTH(定)】(user 2026-12-11「我覺得ds可以預設開啟月？」,協調者問「預設開月、沒有月才開第一個」後回「可以」;原話與出處 `governance/backlog/items.json` BL-435 `source`):沒寫 `defaultView` 也沒受控 `view` 時,`views` 裡有月而且月沒停用 → 開月;否則開第一個沒停用的(全部停用 = 違反契約,仍畫第一項)。產品要別的起始檢視 → 寫 `defaultView`,或自己控制 `view`。判斷只住 `./calendar-layout.ts` `calendarDefaultView`(全在 `scripts/test-calendar-layout.mjs`:判定表 V2、`calendar.tsx` 起始與退回只問它 V4、開發 / 正式兩份建置打開的檢視 V3)。0.1.0-beta.161 以前 = 第一個沒停用的(2026-12-01 前 = `views[0]`):沒寫預設、陣列第一個不是月的產品,升級後打開的檢視從第一個變成月。
+- **`views` 的順序**【VIEWS-ORDER(定)】(user 2026-12-11「照你建議」= 協調者建議的乙:產品照舊用陣列決定順序,排錯時 DS 發開發提醒、算不能認領的寫錯;不採 DS 自動排序。出處同上 BL-435):順序必須照時間跨度由小到大 —— 日 → 週 → 月,議程放最後;停用的項目一樣算順序。DS 照陣列畫、不自動排序;排錯 → 開發提醒 `calendar/views-order`(寫錯類、不能認領,只在非正式建置檢查,出口 `../../lib/dev-warnings.ts`)。判斷只住 `./calendar-layout.ts` `calendarViewsOrderProblem`(同一支閘:判定表 V1、`calendar.tsx` 只在開發判斷底下問它 V4、開發模式建置兩面對照 V3)。世界級同一個先後:Google 日曆「In the top right, choose a view: Day, Week, Month, Year, Schedule, or 4 days.」(<https://support.google.com/calendar/answer/37189?hl=en&co=GENIE.Platform%3DDesktop>);Syncfusion Scheduler「By default, the Scheduler is configured with Day, Week, Work Week, Month, and Agenda views.」(<https://help.syncfusion.com/scheduler-sdk/react/schedule/views>);MUI X Scheduler 不傳時 `DEFAULT_VIEWS = ['day', 'week', 'month', 'agenda']`(<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler-internals/src/use-event-calendar/EventCalendarStore.ts>)。
 - **`views` 預設 `['month']`**【AI 推導】:不傳 `views` 的產品升級後畫面不變(0.1.0-beta.153 以前只有月檢視、沒有切換鈕),週 / 日 / 議程由產品明寫才開;留下的月檢視是 `calendar.spec.md`「何時用」放在哪裡已定的「月檢視是主區的主角」。週 / 日另外還要看產品的事件有沒有時段 —— 只有全天事件的行事曆(公司假日、休假表)開週 / 日只會是一片空的時間格,DS 不知道產品的資料(這一句只管週 / 日,議程列全天事件照樣有內容)。MUI X 不傳時四種全開、起始是週(`DEFAULT_VIEWS = ['day', 'week', 'month', 'agenda']`、`DEFAULT_VIEW = 'week'`,<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler-internals/src/use-event-calendar/EventCalendarStore.ts#L22-L23>),DS 依上面的理由不照它。設計原則範例「檢視切換」。
 - `referenceDate` 在各檢視的意思:月 = 那個月;週 = 含它的那一週(週起始日照【WS(定)】);日 = 那一天;議程 = 從那一天起 `agendaDayCount` 天。
 - **`onDateClick` 第二個參數 `{ allDay }`**【AI 推導】:時間格點空白 = 在那個時刻新增(D10),與月格的「在這天新增」是同一個動作,不另開回呼;多一個參數不破壞只收一個參數的寫法。同義先例 FullCalendar `dateClick`「Triggered when the user clicks on a date or a time.」、資訊帶 `allDay`(<https://fullcalendar.io/docs/dateClick>)。`readOnlyDates` 時時段與全天列也不能點(D13)。
@@ -39,7 +41,7 @@
 
 ## 工具列(各檢視)【AI 推導,除非另標】
 
-- **檢視切換**:`SegmentedControl` `sm`,放「新事件」左邊(`calendar.spec.md`「工具列」檢視切換條;工具列放不下時換成下拉鈕,同檔窄寬那條);項目順序 = `views` 的順序(下拉選單裡同順序);只開一種檢視時不畫。切檢視時 `referenceDate` 不變(週 → 日 = `referenceDate` 那一天)。
+- **檢視切換**:`SegmentedControl` `sm`,放「新事件」左邊(`calendar.spec.md`「工具列」檢視切換條;工具列放不下時換成下拉鈕,同檔窄寬那條);項目順序 = `views` 的順序(下拉選單裡同順序;順序規則見「API」`views` 的順序);只開一種檢視時不畫。切檢視時 `referenceDate` 不變(週 → 日 = `referenceDate` 那一天)。
 - **標題**【TITLE-MONTH(定)】(user 2026-12-02,原話見 `./calendar-decision-ledger.spec.md` TITLE-MONTH 列;取代研究推導的 D4 寫法「週 / 議程 = 起訖日期區間、日 = `dateStyle: 'full'`」):週 / 議程 = 這一段的年月(`{ year: 'numeric', month: 'long' }`,同 `calendar.spec.md` 月檢視標題那一支);第一天與最後一天不在同一個月(含跨年)= 月份區間;日 = 年月日、不寫星期(`dateStyle: 'long'`)。**月份區間的字樣要與單一月份標題一致**【AI 推導,依兩條前例:`./calendar-formatters.ts` 長條讀屏日期「不用 formatRange:zh-TW 的區間會換成…數字樣式、與單日…不一致」、`../DatePicker/range-format.ts` `formatRangeWithDateSegment`「日期段分屬兩端 → 兩端各自整段寫,中間接 Intl 這個語系的區間連接字」】:`Intl` `formatRange` 排出來的每一段(年 / 月與字面字,區間連接字除外)都與單一月份標題同樣式 → 照 formatRange;有任何一段不同(zh-TW / ja-JP 的區間換成數字式「2026/7至2026/8」)→ 兩端各用單一月份標題整段寫,中間接 Intl 這個語系的區間連接字(`rangeConnectorSpan`,不寫死「至」「–」)。2026-12-02 實測:zh-TW 同月「2026年7月」、跨月「2026年7月至2026年8月」、跨年「2026年12月至2027年1月」、日「2026年7月15日」(同月 / 跨月 / 日是 Storybook 的 Chromium 畫出來的字,閘 VT1–VT5);en-US 同月「July 2026」、跨月「July – August 2026」、跨年「December 2026 – January 2027」(連接字兩側是細空白)、日「July 15, 2026」;ja-JP 跨月「2026年7月～2026年8月」(zh-TW 跨年、en-US、ja-JP 是 Node 24 的 Intl,判定表 S8)。判斷住 `./calendar-layout.ts` `calendarPeriodTitle`(寫哪一種,判定表 `scripts/test-calendar-layout.mjs` S7)與 `calendarMonthRangeText`(月份區間的字,S8);畫出來的字 `scripts/calendar-month-invariant.mjs` VT1–VT5。格陣 / 清單的讀屏名稱照舊收這個標題(`weekGrid` / `dayGrid` / `agenda`,見「週 / 日檢視」A11y),所以名稱一起變短;日期由欄頭 / 每一天的標題念。
 - **‹ ›**(D3):週 ±1 週、日 ±1 天、議程 ±`agendaDayCount` 天。**今天**:跳到含今天的那一段(議程 = 從今天起),鍵盤停靠點落在今天。
 

@@ -751,7 +751,7 @@ function ProjectTasksCalendar({ filterPriority = 0 }: { filterPriority?: number 
       locale={LOCALE}
       noun="任務"
       createLabel="新增任務"
-      views={['month', 'week']}
+      views={['week', 'month']}
       toolbar={
         <>
           <CalendarNavigation>
@@ -1188,7 +1188,7 @@ export const SourceStripAgendaFocusProbe: Story = {
         events={sourceStripAgendaEvents}
         eventSources={WORKSPACE_SOURCES}
         categories={WORKSPACE_CATEGORIES}
-        views={['agenda', 'week']}
+        views={['week', 'agenda']}
         scrollTime="09:00"
         defaultView="agenda"
       />

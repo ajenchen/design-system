@@ -110,7 +110,7 @@ export function run() {
   const createHidden = capture(() => html(React.createElement(Calendar, { ...base, hideCreate: true })))
   // I I18nProvider(2026-11-29):componentKey calendar 的字換上;參數勝過它;不包 = DS 預設
   const I18N = { calendar: { previous: 'Previous month', next: 'Next month', navigation: 'Month navigation', today: 'Today', create: 'New event', weekNumberHeader: 'Wk', viewMonth: 'Month' } }
-  const i18nBase = { ...base, onCreateEvent: noop, showWeekNumbers: true, views: ['month', 'week'] }
+  const i18nBase = { ...base, onCreateEvent: noop, showWeekNumbers: true, views: ['week', 'month'] }
   const i18nCtx = capture(() => html(React.createElement(I18nProvider, { labels: I18N }, React.createElement(Calendar, i18nBase))))
   const i18nProp = capture(() => html(React.createElement(I18nProvider, { labels: I18N }, React.createElement(Calendar, { ...i18nBase, todayLabel: 'Jump to today', labels: { weekNumberHeader: 'Week' } }))))
   const i18nNone = capture(() => html(React.createElement(Calendar, i18nBase)))

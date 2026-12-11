@@ -1705,7 +1705,7 @@ const BLOCKS = {
     // ── WN6 開了週檢視:週數是按鈕、格陣的一站(calendar.spec.md「Cell 規則」週數欄第二段【Q10b(定)】、「A11y 預設」按鍵表「週數鈕」列;
     // user 2026-12-04 選「方向鍵走得到」:一週第一個看得見的日子按 ← 到週數、Enter 切週檢視、Home / End 只在日子之間,BL-004)。
     // Inspector 開在 2026 年 7 月、zh-TW 週日起:各列第一天 6/28、7/5、7/12、7/19、7/26 = 第 27–31 週
-    const WN6_ARGS = 'showWeekNumbers:!true;views[0]:month;views[1]:week'
+    const WN6_ARGS = 'showWeekNumbers:!true;views[0]:week;views[1]:month' // views 照日 → 週 → 月排(BL-435);開月檢視靠 Inspector 的 defaultView 預設 month
     const stopState = () => page.evaluate(() => {
       const g = document.querySelector('[role="grid"]')
       const tag = (el) => (el?.hasAttribute('data-calendar-week') ? `W${el.getAttribute('data-calendar-week')}` : el?.getAttribute('data-calendar-day') ?? null)

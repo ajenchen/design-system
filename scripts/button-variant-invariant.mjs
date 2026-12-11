@@ -14,19 +14,24 @@
  *         明寫 variant、primary 最多一顆且在最右、confirm 型 footer 不放 danger;R4 下拉箭頭的鈕必是開下一層的觸發點;
  *         R5 工具列外、帶字的可切換鈕(pressed)不用 text(action-bar.spec.md「Variant 選擇 narrow scope」Standalone / labeled sole state carrier 列
  *         「(toolbar 外 / 單獨 filter UI 非 DataTable context)| `tertiary` + pressed」;工具列裡 R5 不判);
- *         R6 連結三種樣子擺錯位置的判斷式(button.spec.md「連結的三種樣子」的開發提醒 a / b / c)照判定表判對;
+ *         R6 連結三種樣子擺錯位置的判斷式(button.spec.md「連結的三種樣子」的開發提醒 a / b / c / d)照判定表判對;
  *         R7 三種樣子真的渲染出來:按鈕型有盒子、句中有底線、獨立文字沒有底線,兩種沒有盒子的裡面只有字;asChild 包 <a href> 時根元素就是那個 <a>;
  *         兩個都傳 / 傳了不收的參數有開發期警告(esbuild + react-dom/server,NODE_ENV=development)。
  *         R8(`--browser`,CI 跑在 verify-browser-focus-inputs):獨立文字連結在 flex flex-col / grid / 一般區塊裡都是字的盒、字左緣跟內文差 ≤ 1px
  *         (量字形 Range 與盒寬,不是看 class 有沒有出現)。
+ *         R9(`--browser`,同一頁):擺錯位置的開發提醒真的接上 —— esbuild 把同一份夾具打包成開發 / 正式兩份注入頁面,開發那份逐格對
+ *         (審核意見下方的按鈕型連結、句中 standalone、自己一行的 inline、句中按鈕型連結各報一則;改成 standalone、跟按鈕排一組、句中 inline、
+ *         標題列 flex 裡的 standalone、整寬的都不報),正式那份 0 則、打包裡沒有提醒字句。
  *   紅: --selftest 用內建錯誤片段(確認框 danger 吃預設、footer「儲存」吃預設、ProfileCard 箭頭直接撥出、SegmentedControl「釘選」修前那一行
  *       與工具列外單獨一顆帶字的 text + pressed 篩選鈕)跑同一套解析,每條規則都必須指名該行並紅;正式跑任一顆違規 → 印檔:行、exit 1。
- *       R6:--selftest 把 link-placement.ts 逐一改壞(容差、拿「有縮排」當代理、不看同行按鈕、置中也報、只看前面的字、句中判定反了…),
+ *       R6:--selftest 把 link-placement.ts 逐一改壞(容差、拿「有縮排」當代理、不看同行按鈕、置中也報、只看前面的字、句中判定反了、拿掉 d…),
  *       每一種都必須讓判定表至少一格不對;正式跑判定表任一格不對 → 指名那一格、exit 1。
  *       R7:--selftest 餵 7 種錯的渲染形狀(standalone 帶底線、inline 沒底線、asChild 外多包 button、留著高度內距、多包 label、兩種警告缺席)
  *       與空結果必紅,並確認真的渲染裡 inline / standalone 的底線分得開(儀器看得到);正式跑任一格不符 → exit 1。
  *       R8:--selftest 跑判定表(撐滿、字置中、差 1.5px、量不到必紅);--browser 每次同時量一份拿掉 w-fit text-start 的複本,
  *       flex / grid 必須被指名並印出差值,看不到 = INSTRUMENT-FAIL(exit 2);建置裡的連結沒有這兩個 class 也紅。
+ *       R9:--selftest 跑判定表(漏報、改成 standalone 仍報、同一個報兩次、誤報、正式也報、正式打包留著字句必紅;開發 0 則 / 正式沒畫出 = 儀器失效);
+ *       --browser 開發那一份一則都沒記到 = INSTRUMENT-FAIL(exit 2),任一格不對 → 指名那一格、exit 1。
  *   綠: 現行原始碼全部合規 → exit 0;--selftest 的合法片段(0 primary 正負配對、觸發點包著的箭頭鈕、iconOnly text + pressed、tertiary + pressed 帶字、
  *       工具列裡帶字的 text + pressed)不得誤報;R6 判定表照真的判斷式全對(含容差邊界、整寬 / 置中 / 同行有按鈕 / 量不到都不報);
  *       純靜態解析與純函式、重複跑結果相同。
@@ -220,16 +225,24 @@ const LINK_PLACEMENT_TABLE = [
   ['c 自己一行', lp('inline'), 'button/inline-link-on-own-line'],
   ['c 前面有字(擴選提示列)', lp('inline', { textBefore: true }), null],
   ['c 只有後面有字(句首的連結)', lp('inline', { textAfter: true }), null],
+  // d 按鈕型連結放進句子(2026-12-11 linkcal 包,BL-432【剩餘】(4)):同一行前或後有字就報、建議改 ②;句子優先於 a
+  //(拿掉 d、或 a 不先排除「同一行有字」,這幾格都會紅 —— 原本 a 的 `|| textOnLine` 那一條)
+  ['d 按鈕型連結、前面有字(句中)', lp('button', { textBefore: true }), 'button/link-button-in-sentence'],
+  ['d 按鈕型連結、只有後面有字(句首)', lp('button', { textAfter: true }), 'button/link-button-in-sentence'],
+  ['d 按鈕型連結、同一行有字而且字多縮 17(句子優先,不報 a)', lp('button', { textBefore: true, textIndent: 17 }), 'button/link-button-in-sentence'],
+  ['d 按鈕型連結、同一行有字也有別的按鈕', lp('button', { textBefore: true, otherButtonsOnLine: 1 }), 'button/link-button-in-sentence'],
 ]
 const LINK_PLACEMENT_MUTANTS = [
   ['容差改成嚴格小於', '<= LINK_PLACEMENT_TOLERANCE_PX', '< LINK_PLACEMENT_TOLERANCE_PX'],
   ['容差放大成 2px', 'LINK_PLACEMENT_TOLERANCE_PX = 1', 'LINK_PLACEMENT_TOLERANCE_PX = 2'], // 不帶 const:這是改壞用的字串,不是第二份常數(named-constant-drift-invariant 只認 const NAME = 數字)
   ['只要多縮就報(拿「有縮排」當代理)', 'return Math.abs(p.textIndent - p.ownInset) <= LINK_PLACEMENT_TOLERANCE_PX', 'return p.textIndent > 0'],
-  ['不看同一行別的按鈕', 'if (p.otherButtonsOnLine > 0 || textOnLine) return null', 'if (textOnLine) return null'],
+  ['不看同一行別的按鈕', 'if (p.otherButtonsOnLine > 0) return null', ''],
   ['置中也報', "if (p.alignment === 'center' || p.alignment === 'fill') return null", "if (p.alignment === 'fill') return null"],
   ['量不到當成多縮 0 以外的值', 'if (p.textIndent === null) return null', 'if (p.textIndent === null) return { code: \'button/link-button-alone-in-content\', use: \'standalone\' }'],
   ['只看前面有沒有字', 'const textOnLine = p.textBefore || p.textAfter', 'const textOnLine = p.textBefore'],
-  ['句中連結的判定反了', "return textOnLine ? null : { code: 'button/inline-link-on-own-line', use: 'standalone' }", "return textOnLine ? { code: 'button/inline-link-on-own-line', use: 'standalone' } : null"],
+  ['句中連結的判定反了', "return textOnLine ? null : { code: LINK_PLACEMENT_CODES.inlineOnOwnLine, use: 'standalone' }", "return textOnLine ? { code: LINK_PLACEMENT_CODES.inlineOnOwnLine, use: 'standalone' } : null"],
+  ['按鈕型連結放進句子不報(拿掉 d)', "if (textOnLine) return { code: LINK_PLACEMENT_CODES.buttonInSentence, use: 'inline' }", 'if (textOnLine) return null'],
+  ['按鈕型連結放進句子照 a 判(拿掉 d、a 也不排除同一行有字)', "if (textOnLine) return { code: LINK_PLACEMENT_CODES.buttonInSentence, use: 'inline' }", ''],
 ]
 function linkPlacementFindings(mod, label) {
   const out = []
@@ -424,9 +437,136 @@ function textLinkBoxSelftest() {
   return problems
 }
 
+// ── R9(瀏覽器,`--browser`):擺錯位置的開發提醒真的接上了 —— 開發模式建置兩面對照(BL-432【剩餘】(2)(3))──
+// Storybook 靜態建置是正式模式、看不到提醒,所以另用 esbuild 把同一份夾具打包兩次(NODE_ENV=development / production,瀏覽器格式),
+// 注入 R8 同一頁(借建置裡的 DS 樣式),flushSync 畫出來(React 18 同步提交後 effect 同步跑完,不靠等時間),讀收集器
+//(lib/dev-warnings.ts DS_DEV_WARNING_COLLECTOR_KEY)。每一格的連結帶自己的 id,提醒的 subject(dsDevSubjectOf)就是那個 id。
+// 開發:R6 判定表那幾種擺法逐格對(要報的剛好一則、不報的 0 則、夾具以外 0 則);正式:同一份夾具畫得出來、0 則,
+// 而且打包裡找不到提醒字句(量測、判斷式與字句整段連同 import 被刪掉)。開發那一份一則都沒記到 = INSTRUMENT-FAIL(0 則不能讀成都對)。
+// @value-source: packages/design-system/src/components/Button/button.spec.md 「擺錯位置時的開發提醒」(a / b / c / d 四種與不報的情況)
+export const LINK_PLACEMENT_DEV_CASES = [
+  ['r9-review-button', '審核意見內文下方的按鈕型連結(小尺寸,字多縮 17px)', 'button/link-button-alone-in-content'],
+  ['r9-review-standalone', '同一處改成 standalone', null],
+  ['r9-button-group', '跟按鈕排一組(表單底部「查看填寫說明」)', null],
+  ['r9-standalone-in-sentence', '句中的 standalone', 'button/standalone-link-in-sentence'],
+  ['r9-inline-own-line', '自己一行的 inline', 'button/inline-link-on-own-line'],
+  ['r9-inline-in-sentence', '句中的 inline(擴選提示)', null],
+  ['r9-header-standalone', '區塊標題列右側的 standalone(flex 子項,不算句子)', null],
+  ['r9-button-in-sentence', '句中的按鈕型連結', 'button/link-button-in-sentence'],
+  ['r9-fill-button', '整寬的按鈕型連結(ProfileCard 底部「查看更多」)', null],
+]
+/** 只在 link-placement.ts 提醒字句裡出現的一段:開發打包要有(看得到)、正式打包要沒有(整段被刪) */
+const LINK_PLACEMENT_MESSAGE_MARKER = '單獨放在內容裡:字比上一個區塊多縮了自己的留白'
+const LINK_PLACEMENT_FIXTURE = `
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { Button } from '@/design-system/components/Button/button'
+import { DS_DEV_WARNING_COLLECTOR_KEY } from '@/design-system/lib/dev-warnings'
+declare const R9_MODE: string
+const p = (text: string) => <p style={{ margin: 0 }}>{text}</p>
+const col = { display: 'flex', flexDirection: 'column', gap: 4 } as const
+const cases = [
+  <div key="a" style={{ ...col, alignItems: 'flex-start' }}>{p('發票抬頭與統一編號不符,請財務確認後再核准。')}<Button id="r9-review-button" variant="link" size="sm">查看全部</Button></div>,
+  <div key="a2" style={{ ...col, alignItems: 'flex-start' }}>{p('發票抬頭與統一編號不符,請財務確認後再核准。')}<Button id="r9-review-standalone" variant="link" standalone>查看全部</Button></div>,
+  <div key="g">{p('送出後由部門主管審核,約需 1 個工作天。')}<div style={{ display: 'flex', gap: 8, marginTop: 8 }}><Button variant="primary">送出申請</Button><Button variant="secondary">儲存草稿</Button><Button id="r9-button-group" variant="link">查看填寫說明</Button></div></div>,
+  <p key="b" style={{ margin: 0 }}>付款期限已過 3 天,<Button id="r9-standalone-in-sentence" variant="link" standalone>查看逾期規則</Button>後再補件。</p>,
+  <div key="c">{p('本月共 12 筆差旅報銷待審核。')}<div><Button id="r9-inline-own-line" variant="link" inline>查看全部</Button></div></div>,
+  <p key="c2" style={{ margin: 0 }}>已選取本頁 20 筆,<Button id="r9-inline-in-sentence" variant="link" inline>選取全部 248 筆</Button></p>,
+  <div key="h" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><h3 style={{ margin: 0 }}>最近的審核</h3><Button id="r9-header-standalone" variant="link" standalone>查看全部</Button></div>,
+  <p key="d" style={{ margin: 0 }}>找不到發票檔案?<Button id="r9-button-in-sentence" variant="link" size="sm">重新上傳</Button>後再送出。</p>,
+  <div key="f" style={col}>{p('產品設計部 · 資深設計師')}<Button id="r9-fill-button" variant="link">查看更多</Button></div>,
+]
+;(async () => {
+  await document.fonts.ready
+  ;(globalThis as Record<string, unknown>)[DS_DEV_WARNING_COLLECTOR_KEY] = []
+  const host = document.createElement('div')
+  host.setAttribute('data-r9', R9_MODE)
+  host.setAttribute('style', 'width:480px;padding:0 24px;font-size:14px;line-height:21px;display:flex;flex-direction:column;gap:16px')
+  document.body.append(host)
+  const root = createRoot(host)
+  flushSync(() => root.render(<StrictMode>{cases}</StrictMode>))
+  const records = ((globalThis as Record<string, unknown>)[DS_DEV_WARNING_COLLECTOR_KEY] as { code: string; subject: string | null }[]).map((r) => ({ code: r.code, subject: r.subject }))
+  const rendered = [...host.querySelectorAll('[id^="r9-"]')].map((el) => el.id)
+  root.unmount(); host.remove()
+  ;(window as unknown as Record<string, unknown>).__R9_RESULT__ = { mode: R9_MODE, records, rendered }
+})()
+`
+export function judgeLinkPlacementDevBuild(m) {
+  const bad = []
+  if (!m?.dev || !m?.prod) return ['INSTRUMENT:沒有開發 / 正式兩份量測']
+  for (const mode of ['dev', 'prod']) {
+    const missing = LINK_PLACEMENT_DEV_CASES.filter(([id]) => !(m[mode].rendered ?? []).includes(id)).map(([id]) => id)
+    if (missing.length) bad.push(`INSTRUMENT:${mode} 那一份沒畫出 ${missing.join('、')}`)
+  }
+  const dev = m.dev.records ?? []
+  if (dev.length === 0) bad.push('INSTRUMENT:開發模式建置一則也沒記到(收集器或接線沒接上,0 則不能讀成都對)')
+  for (const [id, desc, want] of LINK_PLACEMENT_DEV_CASES) {
+    const got = dev.filter((r) => r.subject === id).map((r) => r.code)
+    const expect = want ? [want] : []
+    if (JSON.stringify(got) !== JSON.stringify(expect)) bad.push(`開發模式「${desc}」記到 ${JSON.stringify(got)},應為 ${JSON.stringify(expect)}`)
+  }
+  const stray = dev.filter((r) => !LINK_PLACEMENT_DEV_CASES.some(([id]) => id === r.subject))
+  if (stray.length) bad.push(`開發模式記到夾具連結以外的提醒(誤報):${JSON.stringify(stray)}`)
+  if ((m.prod.records ?? []).length) bad.push(`正式建置記到 ${JSON.stringify(m.prod.records)}(正式建置不做這個檢查,應 0 則)`)
+  if (!m.devBundleHasMessage) bad.push('INSTRUMENT:開發模式的打包裡找不到提醒字句(看不到「正式打包刪掉了」這件事)')
+  if (m.prodBundleHasMessage) bad.push('正式建置的打包裡還留著提醒字句(量測、判斷式與字句應整段連同 import 被刪掉)')
+  return bad
+}
+const R9_OK = () => ({
+  dev: { records: LINK_PLACEMENT_DEV_CASES.filter(([, , w]) => w).map(([id, , code]) => ({ code, subject: id })), rendered: LINK_PLACEMENT_DEV_CASES.map(([id]) => id) },
+  prod: { records: [], rendered: LINK_PLACEMENT_DEV_CASES.map(([id]) => id) },
+  devBundleHasMessage: true,
+  prodBundleHasMessage: false,
+})
+const R9_TABLE = [
+  ['開發逐格對、正式 0 則、正式打包刪乾淨', R9_OK(), true],
+  ['審核意見下方的按鈕型連結沒報(a 沒接上)', (() => { const m = R9_OK(); m.dev.records = m.dev.records.filter((r) => r.subject !== 'r9-review-button'); return m })(), false],
+  ['改成 standalone 仍報', (() => { const m = R9_OK(); m.dev.records.push({ code: 'button/link-button-alone-in-content', subject: 'r9-review-standalone' }); return m })(), false],
+  ['同一個連結報兩次(StrictMode 重量)', (() => { const m = R9_OK(); m.dev.records.push({ code: 'button/inline-link-on-own-line', subject: 'r9-inline-own-line' }); return m })(), false],
+  ['夾具以外的元素被報', (() => { const m = R9_OK(); m.dev.records.push({ code: 'button/link-button-alone-in-content', subject: null }); return m })(), false],
+  ['正式建置也報', (() => { const m = R9_OK(); m.prod.records = [{ code: 'button/standalone-link-in-sentence', subject: 'r9-standalone-in-sentence' }]; return m })(), false],
+  ['正式打包留著提醒字句', { ...R9_OK(), prodBundleHasMessage: true }, false],
+  ['開發一則都沒記到 = 儀器失效', (() => { const m = R9_OK(); m.dev.records = []; return m })(), false],
+  ['正式那一份沒畫出來 = 儀器失效', (() => { const m = R9_OK(); m.prod.rendered = []; return m })(), false],
+]
+function linkPlacementDevSelftest() {
+  const problems = []
+  for (const [name, m, want] of R9_TABLE) if ((judgeLinkPlacementDevBuild(m).length === 0) !== want) problems.push(`R9 判定表「${name}」判錯(應${want ? '綠' : '紅'})`)
+  if (!judgeLinkPlacementDevBuild({ ...R9_OK(), dev: { ...R9_OK().dev, records: [] } }).some((b) => b.startsWith('INSTRUMENT'))) problems.push('R9 開發一則都沒記到沒有判成儀器失效')
+  return problems
+}
+/** esbuild 把夾具打包成瀏覽器格式(mode = development / production);回 JS 字串 */
+async function buildLinkPlacementFixture(mode) {
+  const { spawnSync } = await import('node:child_process')
+  const { mkdtempSync, writeFileSync, readFileSync: readFile, rmSync, existsSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const ESBUILD = join(REPO, 'node_modules', '.bin', 'esbuild')
+  if (!existsSync(ESBUILD)) throw new Error(`R9 找不到 esbuild:${ESBUILD}(先 npm install)`)
+  const dir = mkdtempSync(join(tmpdir(), 'button-link-placement-'))
+  if (!dir || !existsSync(dir)) throw new Error('R9 mkdtemp 失敗(回空)')
+  try {
+    const src = join(dir, 'fixture.tsx')
+    const out = join(dir, 'fixture.js')
+    writeFileSync(src, LINK_PLACEMENT_FIXTURE)
+    // 夾具在暫存目錄(repo 外),裸模組靠 NODE_PATH 指回 repo 的 node_modules(同 R7);--charset=utf8:esbuild 預設把中文跳脫成 \uXXXX,不加就找不到提醒字句(2026-12-11 實測,開發那一份也是 0)
+    const env = { ...process.env, NODE_PATH: join(REPO, 'node_modules') }
+    const build = spawnSync(ESBUILD, [src, '--bundle', '--platform=browser', '--format=iife', '--jsx=automatic', `--tsconfig=${join(REPO, 'tsconfig.app.json')}`, '--loader:.css=empty', '--log-level=warning', '--charset=utf8', `--define:process.env.NODE_ENV="${mode}"`, `--define:R9_MODE="${mode}"`, `--outfile=${out}`], { cwd: REPO, encoding: 'utf8', env })
+    if (build.status !== 0) throw new Error(`R9 esbuild 打包(${mode})失敗:\n${build.stderr}`)
+    const js = readFile(out, 'utf8')
+    if (!js) throw new Error(`R9 打包(${mode})是空的(儀器失效)`)
+    return js
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 if (process.argv.includes('--browser')) {
   const r8Table = textLinkBoxSelftest()
   if (r8Table.length) { console.log('✗ INSTRUMENT-FAIL R8 判定表\n' + r8Table.join('\n')); process.exit(2) }
+  const r9Table = linkPlacementDevSelftest()
+  if (r9Table.length) { console.log('✗ INSTRUMENT-FAIL R9 判定表\n' + r9Table.join('\n')); process.exit(2) }
+  const r9Bundles = { development: await buildLinkPlacementFixture('development'), production: await buildLinkPlacementFixture('production') }
   const { join: joinPath } = await import('node:path')
   const { startA11yStaticServer } = await import('./lib/a11y-static-server.mjs')
   const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } = await import('./lib/launch-browser.mjs')
@@ -462,6 +602,16 @@ if (process.argv.includes('--browser')) {
     })
     return { hasClasses: src.classList.contains('w-fit') && src.classList.contains('text-start'), real: run(false), broken: run(true) }
   })
+  // R9:同一頁(借建置裡的 DS 樣式)依序注入開發 / 正式兩份夾具,各讀一次收集器
+  const r9 = { devBundleHasMessage: r9Bundles.development.includes(LINK_PLACEMENT_MESSAGE_MARKER), prodBundleHasMessage: r9Bundles.production.includes(LINK_PLACEMENT_MESSAGE_MARKER) }
+  for (const [mode, key] of [['development', 'dev'], ['production', 'prod']]) {
+    await pg.evaluate(() => { delete window.__R9_RESULT__ })
+    await pg.addScriptTag({ content: r9Bundles[mode] })
+    try {
+      await pg.waitForFunction((m) => window.__R9_RESULT__?.mode === m, mode, { timeout: 15000 })
+      r9[key] = await pg.evaluate(() => window.__R9_RESULT__)
+    } catch (e) { r9[key] = null; console.log(`✗ INSTRUMENT-FAIL R9 ${mode} 夾具沒有回結果:${e.message.split('\n')[0]}`) }
+  }
   await br.close(); await sv.stop()
   console.log(JSON.stringify(m))
   if (!m) { console.log('✗ INSTRUMENT-FAIL 範例裡找不到獨立文字連結(button[aria-controls])'); process.exit(1) }
@@ -471,7 +621,12 @@ if (process.argv.includes('--browser')) {
   if (!m.hasClasses) bad.push('建置裡的獨立文字連結沒有 w-fit text-start(storybook-static 舊了,或 class 被拿掉)')
   for (const b of bad) console.log(`✗ R8 ${b}`)
   console.log(bad.length ? `\n✗ R8 ${bad.length} 項未通過` : '\n✓ R8 獨立文字連結在 flex flex-col / grid / 一般區塊裡都是字的盒、字跟內文對齊(差 ≤ 1px);拿掉 w-fit text-start 的對照組被指名')
-  process.exit(bad.some((b) => b.startsWith('INSTRUMENT')) ? 2 : bad.length ? 1 : 0)
+  console.log(JSON.stringify(r9))
+  const r9Bad = judgeLinkPlacementDevBuild(r9)
+  for (const b of r9Bad) console.log(`✗ R9 ${b}`)
+  console.log(r9Bad.length ? `\n✗ R9 ${r9Bad.length} 項未通過` : `\n✓ R9 開發模式建置:${LINK_PLACEMENT_DEV_CASES.length} 種擺法逐格對(要報的各一則 ${LINK_PLACEMENT_DEV_CASES.filter(([, , w]) => w).length} 則、其餘 0 則、夾具以外 0 則);正式建置同一份夾具 0 則、打包裡沒有提醒字句`)
+  const all = [...bad, ...r9Bad]
+  process.exit(all.some((b) => b.startsWith('INSTRUMENT')) ? 2 : all.length ? 1 : 0)
 }
 
 if (SELFTEST) {
@@ -558,6 +713,9 @@ if (SELFTEST) {
   if (r7Problems.length) { console.log('✗ selftest R7\n' + r7Problems.join('\n')); process.exit(1) }
   const r8Problems = textLinkBoxSelftest()
   if (r8Problems.length) { console.log('✗ selftest R8\n' + r8Problems.join('\n')); process.exit(1) }
+  const r9Problems = linkPlacementDevSelftest()
+  if (r9Problems.length) { console.log('✗ selftest R9\n' + r9Problems.join('\n')); process.exit(1) }
+  console.log(`✓ selftest R9:${R9_TABLE.length} 格判定表照判定全對(漏報 / 改成 standalone 仍報 / 報兩次 / 誤報 / 正式也報 / 正式打包留著字句 / 開發 0 則 / 正式沒畫出都紅)`)
   console.log(`✓ selftest R8:${BOX_TABLE.length} 格判定表照判定全對(撐滿 / 字置中 / 差 1.5px / 量不到都紅,差 1px 不報);對照組判讀兩面都對`)
   console.log('✓ selftest R7:真的渲染照判定全對、inline / standalone 底線分得開、asChild 的根是 <a>;7 種錯的形狀與空結果都被抓到')
   console.log(ok ? '✓ selftest:danger 無 variant、動作鈕吃預設、confirm 型 footer 再放 danger、箭頭鈕直接執行(ProfileCard 修前那一行)、工具列外帶字的 text + pressed(單獨的篩選鈕、「釘選」修前)都被抓到;0 primary 的正負配對 / 只有關閉 / 確認框 primary danger / 觸發點包著的箭頭鈕 / icon-only text + pressed / tertiary + pressed 帶字 / 工具列裡帶字的 text + pressed / Button 目錄檔都不誤報' : '✗ selftest 不符\n' + [...f, ...fd, ...ft, ...[...g, ...gd, ...gt].map((x) => '(誤報)' + x)].join('\n'))
