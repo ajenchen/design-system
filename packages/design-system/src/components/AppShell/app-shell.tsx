@@ -446,9 +446,7 @@ function useAppShellLayoutEngine(options: {
     registerWidth: (panel, registration, callbacks) => {
       const problem = validatePanelWidthRange(registration.widthRange)
       if (problem) {
-        if (dsDevChecksEnabled()) {
-          dsDevWarn('app-shell/panel-width-range-invalid', `[AppShell] ${panel} 內容類型「${registration.contentType}」的寬度設定不合法 —— ${problem}(「版面規則」§1)`)
-        }
+        dsDevWarn('app-shell/panel-width-range-invalid', `[AppShell] ${panel} 內容類型「${registration.contentType}」的寬度設定不合法 —— ${problem}(「版面規則」§1)`)
         return () => {}
       }
       const entry: Registered = { registration, callbacks }

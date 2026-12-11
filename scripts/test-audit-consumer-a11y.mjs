@@ -8,7 +8,7 @@
  *   DS 開發提醒的認領(2026-12-11 BL-429;認領檔 governance/ds-dev-warning-claims.txt,規則住 DS src/lib/README.md「dev-warnings.ts」):
  *   保證: 沒認領的代價類提醒紅、寫錯類提醒紅(認領了也紅)、認領寫錯類代號紅、認領不存在的代號紅、認領了這次沒觸發只印;
  *         認領檔寫壞紅;讀不到代號登記表 / 頁面沒回報提醒(收集器沒量到)= INSTRUMENT-FAIL 紅,不讀成「沒有提醒」。
- *   紅 / 綠: `--decision-table` 的 runDevWarningDecisionTable —— 解析表 7 格、判定表 9 格、經 runConsumerA11yAudit 的兩面對照
+ *   紅 / 綠: `--decision-table` 的 runDevWarningDecisionTable —— 解析表 6 格(合法一份 + 寫壞五種)、判定表 10 格、經 runConsumerA11yAudit 的兩面對照
  *         (沒認領紅 → 認領綠且照印 → 拿掉認領紅)、登記表讀取三格(合成模組:讀得到 / 類別不對 / 不存在)。
  *         真瀏覽器那一面在完整 meta-test(runMetaTest:頁面在收集器裡記一則 → 紅 / 認領 → 綠 / 拿掉 → 紅),收集器由
  *         auditUrlWithAxe 在頁面程式跑之前放;DS 真的記得進去(正式建置)在 data-table-invariants I52(Storybook 靜態建置)。
