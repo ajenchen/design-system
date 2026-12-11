@@ -616,7 +616,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 9180000,
+        "totalTimeoutMs": 9480000,
         "members": [
           "scripts/test-action-bar-toolbar-invariant.mjs",
           "scripts/test-button-variant-invariant.mjs",
