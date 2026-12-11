@@ -5,7 +5,7 @@
 // (user 2026-09-08「一堆按鈕都無法正常反應」〔UD-A16〕)。行為只用 FileItem 規格寫過的:
 // - 刪除 = 那一列拿掉;重試 = 回到上傳中、跑完變完成;下載 = 跳一則通知(Toast);
 // - 點已上傳 / 已完成的列 = 用 FileViewer 開(file-item.spec.md「`surface="upload-manager"`」表的 Row-click 列);
-// - 錯誤說明裡的「查看紀錄」= 開上傳紀錄(連結長相照 file-item.spec.md「Description ReactNode 可含 clickable 元素」;規格那段程式範例 2026-11-21 起也寫「查看紀錄」,與範例畫面同一個字樣 —— AGENTS.md「單一檔案不中英夾雜」)。
+// - 錯誤說明裡的「查看紀錄」= 導覽到這一筆上傳的紀錄頁(範例環境改開對話框顯示;連結長相照 file-item.spec.md「Description ReactNode 可含 clickable 元素」;規格那段程式範例 2026-11-21 起也寫「查看紀錄」,與範例畫面同一個字樣 —— AGENTS.md「單一檔案不中英夾雜」)。
 // 進度只在按下「重試」之後才開始跑:靜止畫面沒有任何計時器,截圖每次相同。
 // 用到通知的 story 自己掛 <Toaster />(toast.spec.md:每個獨立 story root 一個)。
 import * as React from 'react'
@@ -45,14 +45,16 @@ export interface DemoFile {
   url?: string
 }
 
-/** 錯誤說明裡的「查看紀錄」:點了開這個檔案的上傳紀錄(Dialog,按 × / Esc / 點外面關) */
-function ErrorWithLog({ text, file }: { text: string; file: string }) {
+/** 錯誤說明裡的「查看紀錄」:導覽到這一筆上傳的紀錄頁。範例環境不離開頁面,點了改用 Dialog 顯示那一頁的內容(按 × / Esc / 點外面關) */
+function ErrorWithLog({ text, file, uid }: { text: string; file: string; uid: string }) {
   const [open, setOpen] = React.useState(false)
   return (
     <>
       {text}{' '}
-      {/* 長相照 user 2026-09-26 選的乙案:紅字加底線、滑過不變(file-item.spec.md「Description ReactNode 可含 clickable 元素」) */}
-      <a href="#" className="underline" onClick={(e) => { e.preventDefault(); setOpen(true) }}>
+      {/* 導覽 → <a href>(button.spec.md:214「句子裡的**導覽**(換頁 / 開網址)→ HTML `<a href>`」),href 是這一筆上傳的紀錄頁、不是 `#` 假網址(2026-12-11 協調者定,BL-419);
+          長相照 user 2026-09-26 選的乙案:紅字加底線、滑過不變(file-item.spec.md:247)。
+          範例環境離開頁面會讓 story 變空白,所以攔下點擊、改開對話框顯示紀錄頁內容 —— 同 breadcrumb.stories.tsx 真實路徑 + preventDefault 的範例寫法 */}
+      <a href={`/uploads/${uid}/log`} className="underline" onClick={(e) => { e.preventDefault(); setOpen(true) }}>
         查看紀錄
       </a>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -121,7 +123,7 @@ export function useFileDemo(initial: readonly DemoFile[], { clickable = true }: 
     description:
       f.status === 'uploading' ? (f.uploadingText ?? `上傳中 ${f.progress ?? 0}%`)
         : f.status === 'error'
-          ? (f.errorLog === false ? (f.errorText ?? DEFAULT_ERROR_TEXT) : <ErrorWithLog text={f.errorText ?? DEFAULT_ERROR_TEXT} file={f.name} />)
+          ? (f.errorLog === false ? (f.errorText ?? DEFAULT_ERROR_TEXT) : <ErrorWithLog text={f.errorText ?? DEFAULT_ERROR_TEXT} file={f.name} uid={f.uid} />)
           : (f.description ?? f.size),
     onDownload: f.status === 'completed' ? () => download(f) : undefined,
     onRetry: f.status === 'error' ? () => retry(f.uid) : undefined,
