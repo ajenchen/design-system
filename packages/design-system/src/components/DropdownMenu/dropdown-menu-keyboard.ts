@@ -18,7 +18,8 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
-import { takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+import { returnFocusToOpener, takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 
 /**
  * Radix 「點到 / 聚焦到外面」事件(與 @radix-ui/react-dismissable-layer dist/index.d.ts 的 PointerDownOutsideEvent | FocusOutsideEvent 同形)。
@@ -294,6 +295,29 @@ export function useMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef
   )
 }
 
+type TriggerFocusHandlers = {
+  [K in 'onPointerDown' | 'onFocus' | 'onKeyDown' | 'onBlur']?: React.DOMAttributes<HTMLButtonElement>[K]
+}
+
+/**
+ * 觸發鈕:滑鼠點觸發鈕收起選單,不畫鍵盤焦點框(2026-12-12,BL-444)。
+ * 選單在指標**按下**的那一下就收起(Radix DropdownMenuTrigger onPointerDown),關閉那一刻(BL-415,下方 useMenuContentKeyboard)
+ * 由 DS 程式聚焦觸發鈕 —— 這一下比瀏覽器自己的滑鼠聚焦早:Chromium 依之前的互動判程式聚焦(指標打開時 Radix 擋掉了按下的聚焦,
+ * 頁上沒有過滑鼠聚焦,或剛用過鍵盤)→ 判 `:focus-visible`;接著的滑鼠聚焦碰到已經聚焦的鈕不重判,框就留著(0.1.0-beta.162 實測,
+ * BL-415 前等收起動畫播完才還、瀏覽器的滑鼠聚焦先落地,沒有這個框)。
+ * = `lib/pointer-focus-guard.ts` 的第三個差異「按著指標時落下的焦點就是指標給的」(focus-canonical.md「什麼時候畫(真焦點)」),
+ * 同 Tabs 分頁 / Slider 把手掛 `pointerFocusGuard`:全域外描邊寫 `:focus-visible:not([data-pointer-focus])`;鍵盤打開再 `Esc`、
+ * 鍵盤 Tab 進來照畫。consumer 的同名 handler 先跑(asChild 子元件自己的 handler 由 Radix Slot 再合併)。
+ */
+export function triggerPointerFocusHandlers(own: TriggerFocusHandlers): Required<TriggerFocusHandlers> {
+  return {
+    onPointerDown: (e) => { own.onPointerDown?.(e); pointerFocusGuard.onPointerDown(e) },
+    onFocus: (e) => { own.onFocus?.(e); pointerFocusGuard.onFocus(e) },
+    onKeyDown: (e) => { own.onKeyDown?.(e); pointerFocusGuard.onKeyDown(e) },
+    onBlur: (e) => { own.onBlur?.(e); pointerFocusGuard.onBlur(e) },
+  }
+}
+
 /** 子選單觸發項:記下它,子選單按 Esc 只關這一層時焦點回到它(B10) */
 export function useSubMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef<T>) {
   const level = React.useContext(DropdownMenuLevelContext)
@@ -350,9 +374,15 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       // 觸發鈕跟著被移除的那一項走了(列上 ⋯ 選單的「刪除」;BL-064):Radix 照常還給它 = 還給不在文件裡的元素、焦點掉到 body →
       // 改還給移除那一刻登記的接力落點(lib/overlay-focus-return.ts replaceRemovedOpener;觸發鈕還在就不動,照 Radix 原樣)
       const replacement = takeRemovedOpenerReplacement(event.currentTarget instanceof Element ? event.currentTarget : null)
-      if (!replacement) return
-      event.preventDefault()
-      replacement.focus()
+      if (replacement) {
+        event.preventDefault()
+        replacement.focus()
+        return
+      }
+      // 指標造成的收起(點觸發鈕收起、滑鼠點選項;BL-444 同族):還給觸發鈕時明說 focusVisible: false,不畫鍵盤框 ——
+      // 全 DS 一支 returnFocusToOpener 的「Radix 有觸發點」那一條(同 SelectMenu;keyboard-model-canonical.md「指標收起不畫鍵盤框」)。
+      // 鍵盤收起、按在外面收起它不動,照下面 radixDefault(Radix 原樣)。修前滑鼠點選項後觸發鈕畫框(BL-415 前後都是,0.1.0-beta.162 實測)。
+      returnFocusToOpener(event, keyboard?.triggerRef.current)
     },
     // 開啟落點不傳:Radix Menu 的 onOpenAutoFocus 是私有參數(react-menu 2.2.2 dist/index.d.ts:63-64 MenuContentImplPrivateProps),
     // 它自己的落點就是「聚焦選單本身」(dist/index.mjs:302-305)= 這支的預設 node.focus();而且每次打開換一份新內容,收起中重開走不到那條路
