@@ -6402,7 +6402,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "eae977678",
+      "verifiedAt": "84eb821f7",
       "title": "只剩:0.1.0-beta.161 維護後鎖檔的 PR CI 全套讀回(storybook 型瀏覽器閘、視覺回歸、a11y 基線、bundle size;Radix 1.1.x → 1.2–1.5、tailwindcss 4.3.5 只有 CI 量得到)—— 本版鎖檔維護與每週唯讀落後檢查已做",
       "rootCause": "ds-lockfile-no-scheduled-maintenance",
       "valueGate": "①",
@@ -6421,7 +6421,8 @@
         "2026-12-07 本機量測(同一支 visual-audit、示範圖走真站、145 場景):b161 連拍兩次 0 張不是逐位元組相同、b160 連拍兩次 0 張、b161 CPU ×4 降速再拍一次對未降速 0 張;storybook 重建兩次只有 build-info.json / project.json 不同。scripts/visual-assertions.json 兩個選擇器改指回原本量的元素(期望值與斷言類型不動):舊選擇器在 b161 紅、新選擇器綠,新選擇器注入 gap 12px → 紅、標題列 padding-top 12px → [37.09,32,32,32] 紅;照第 16 → 17 步在拋棄式複本重跑:修前斷言 16 rc=0 / 17 rc=1(幾何 2、像素超預算 0),修後 16 rc=0 / 17 rc=0(五個計數全 0、145 張 diffPixels 全 0)(reports/vis-impl.md)。",
         "2026-12-07 b160 → b161 在 145 個 curated 場景的畫面差異(本機兩份建置各拍一次逐張比):只有 BL-270 箭頭線寬 5 張(button-state-behavior、dropdownmenu-basic / groups / item-hover / open-snapshot;各 22–38 個像素、pixelmatch 0.1 判 0);Radix 升版、radix 包修正、BL-266 Tag 高度寫法 0 張。12-03 排程紅(run 47021000950,main f7f55380)紅在第 8 步「Install and audit with the lock-verified npm runtime」,不是視覺比對(只讀 jobs API 的步驟結論,未讀日誌)。只剩:合併前在 pkg 分支重推重拍請求,讀回第 17 步綠與審核包(apply-approved-baselines.mjs 把 scripts/visual-assertions.json 算進「拍照後被改要重拍」)。",
         "2026-12-07 0.1.0-beta.161 vis2 包(wp/vis2 8fc563c5):第二次重拍 run 47713406771(pkg/b161 61b84bd9)第 17 步再紅的原因 = 合回 5555f083 時 scripts/visual-assertions.json 衝突取了另一包的版本,那份只改了 AccountMenu 等高那條(選擇器 :not([data-radix-scroll-area-viewport] > *),與 vis 包等價),Chip 間距那條仍是 #storybook-root [role=\"group\"] —— toggle-group 1.2.2 多選根是 toolbar → selectorMissing。本機照第 16 → 17 步在 61b84bd9 重跑:16 rc=0、17 rc=1,幾何違規 1(就是這條)、對比 / render / diff error 0、像素 145 張 diffPixels 全 0;8fc563c5 把選擇器改回 [role=\"toolbar\"] 後(判準與期望值不動),同一個 Chip 場景 rc=0。",
-        "同包 M32 第四問(機器慢時還綠嗎):CDP Emulation.setCPUThrottlingRate 4×(對照組:同一段 JS 2e7 迴圈 19ms → 76ms → 18ms,節流真的掛上;跑時每頁 74–126ms)在 8fc563c5 照第 16 → 17 步跑:16 rc=0、17 兩次結果見 reports/vis-impl.md §8.3。"
+        "同包 M32 第四問(機器慢時還綠嗎):CDP Emulation.setCPUThrottlingRate 4×(對照組:同一段 JS 2e7 迴圈 19ms → 76ms → 18ms,節流真的掛上;跑時每頁 74–126ms)在 8fc563c5 照第 16 → 17 步跑:16 rc=0、17 兩次結果見 reports/vis-impl.md §8.3。",
+        "0.1.0-beta.162 cifix7(d9eab0d6,合進 pkg/b162 190f7f60):scripts/data-table-baseline-declared.json 裡 BL-233 名下(鎖檔維護那次)的舊條目,對 BL-380 跳過連結底色造成的 7 則 AppShell 像素差異不生效,另補 7 筆 BL-380 名下的宣告;BL-233 本身剩下的事(0.1.0-beta.161 維護後鎖檔的 PR CI 全套讀回)不變"
       ]
     },
     {
@@ -14702,6 +14703,38 @@
         "0.1.0-beta.162 wip/docs dfaf891f 建置實測(本機 Chromium):Dialog 展示「並排編輯面板:任務類型設定」改了名稱 → 按對話框 × → 疊上的確認框按「不儲存並關閉」(確認框 onCloseAutoFocus 先 preventDefault,再把外層 open 設 false)→ 外層收起後 document.activeElement = body(50 / 150 / 300 / 600 / 1200ms 都是);同一則沒改過直接按 × → 焦點回「任務類型設定」。範例已在 ed4bf355 自己把焦點放回觸發鈕繞過;是 DS 的 useExitStartFocusReturn / focusReturn 判準造成、還是消費端擋了確認框的預設還焦點才造成,未讀原始碼確認"
       ],
       "suggestion": "價值閘 ①(協調者 2026-12-11 改判,原實作者判只記):鍵盤 / 讀屏使用者關掉對話框後焦點掉到 body = 使用者看得到的錯;DS 自己的範例要繞過(dialog.stories.tsx focusTriggerAfterClose)才正常,照文件寫的消費者一定踩到;對到目標「做出來的東西是對的」。本版(0.1.0-beta.162)做,排在目前各包合回之後的下一波:(1) 先讀 lib/overlay-focus-return.ts 與確認框的還焦點路徑,判定是 DS 判準漏了「從子確認框關掉父對話框」還是範例擋了預設;(2) DS 的錯 → 修還焦點判準(父對話框關閉時還給父對話框的開啟者),dialog.spec.md「A11y 預設」Focus return 補這一格,拿掉範例的繞法;範例的錯 → 改範例;(3) 鍵盤兩面對照進既有焦點閘(escape-and-focus-contract-invariant 一類,先 grep 擴充、不新開):修前紅、修後綠;(4) 同族掃描:Sheet / AlertDialog 疊在 Dialog 上的同一種關法。",
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-431",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "valueGate": "①",
+      "status": "open",
+      "title": "寫了 DS 沒定義的顏色 utility(text-fg-placeholder / text-fg-success / text-fg-link / text-fg-danger)時 Tailwind 靜默不產生樣式,lint 與治理檢查全綠 —— 同族的「未定義版面 token」已有 ESLint 規則擋,顏色這一族沒有",
+      "rootCause": "undefined-utility-silent-no-css",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-text-button-indent-undefined-color-utility.md 第 2 條(workspace 0.1.0-beta.161 實測,已在 workspace fe0b6a6 拿掉,畫面逐像素不變)",
+        "協調者查證(0.1.0-beta.162 pkg/b162 190f7f60):四個名字在 packages/design-system/src/tokens 下都沒有 --color-* 定義(git grep 0 筆);packages/eslint-plugin/rules/ 只有 no-arbitrary-tailwind-values / no-dynamic-tailwind-class / no-shadcn-compat-alias / no-undefined-layout-token 四支,最後一支只管 --layout-space-*(no-undefined-layout-token.js:4,同一個「幻覺 token 靜默失效」理由寫在 :9-11);utility-registry.json 沒有顏色允許清單;DS 自己的 packages 與 apps 目前 0 處用到這四個"
+      ],
+      "suggestion": "價值閘 ①:寫錯的顏色在畫面上靜默變成繼承色,消費者與 AI 都看不到錯,檢查卻全綠。本版(0.1.0-beta.162)做,獨立一包(不碰其他包的檔)。要保證的性質逐字是「寫在 class 裡、看起來是 utility 的字串,Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」—— 判定直接量這件事,不手抄一份顏色清單(M37 代理、M17 單一住處):(1) 先 WebFetch 核對世界級先例(eslint-plugin-tailwindcss 的 no-custom-classname 與它對 Tailwind v4 的支援狀態、Tailwind 官方 IntelliSense 對未知 class 的診斷),附出處寫進規則檔頭;(2) 擴既有機制不新開體系:在 packages/eslint-plugin 加與 no-undefined-layout-token 同族的規則(共用 lib/class-string 的字串走訪),允許集合由 DS 主題 CSS 推導(@theme 的 --color-* 與各命名空間),或改用 Tailwind 編譯器實測該 class 產不產生 CSS —— 由實作者兩面實測後選,選擇與理由寫進報告;範圍至少涵蓋所有吃顏色的 utility 根(text / bg / border 各邊 / ring / outline / divide / fill / stroke / placeholder / caret / accent / decoration / shadow / from / via / to),若編譯器實測法能零誤判涵蓋所有 utility 根就一併涵蓋;(3) 放進 recommended 設定為 error,消費端 lint 自動吃到;DS 自己的 src 與 stories 全掃 0 誤判(誤判 = 規則錯,修規則,不加豁免);(4) 兩面對照:四個回報的名字各紅、DS 既有合法顏色(fg-muted / fg-secondary / 品牌與狀態色)與 text-body 這類字級 class 不紅,拿掉規則的建置四個都綠;(5) 帳本登一條(消費端 lint 新增一條 error,附遇到時怎麼改:改用 DS 有定義的 token,清單在 tokens 規格)。",
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-432",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "valueGate": "①",
+      "askUser": true,
+      "status": "open",
+      "title": "沒有框的按鈕(link / text)獨立放在內文下方(不在 Field 純顯示裡)時,字比上方內文往右縮 17px —— user C9「可見元素的邊界要看起來對齊」目前只在 Field 純顯示落地,延伸到一般內容流要 user 定做法",
+      "rootCause": "frameless-button-content-flow-text-offset",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-text-button-indent-undefined-color-utility.md 第 1 條(workspace apps/approvals/src/ApprovalRoute.tsx PersonRow「查看全部」,開 Dialog 的動作)",
+        "協調者查證(190f7f60):17px = button.tsx:199 的 sm px-3(12)+ 框寬 1 + 標籤 button.tsx:667 的 px-1(4);field.spec.md:346「檢視態的按鈕」只在 Field 純顯示收掉這段(出處 user 2026-11-26 第五輪決策卡 C9 逐字「…但視覺的原則就是很一致吧？反正就是可見元素的邊界要看起來對齊」);button.spec.md:186 / :214 寫「獨立一顆、不在句子裡 → variant=\"link\"(有高度與內距,跟同列按鈕對齊)」,所以照現行規格這 17px 是規定內的結果,不是 bug",
+        "世界級核對(2026-12-11 web-fetch,一手來源):Primer Button variant=\"link\" padding 0(https://github.com/primer/react/blob/main/packages/react/src/Button/ButtonBase.module.css);Polaris plain 用負邊距抵銷內距、字貼齊外層左緣(https://github.com/Shopify/polaris-react-archive/blob/main/polaris-react/src/components/Button/Button.module.css,封存版);Atlassian 新版 Button spacing 只有 default / compact,舊版才有 none 且即將淘汰(https://atlassian.design/components/button/code 、https://atlassian.design/components/button/button-legacy/code);MUI text 預設左右 8px、沒有收內距的 prop(https://github.com/mui/material-ui/blob/master/packages/mui-material/src/Button/Button.js)"
+      ],
+      "suggestion": "價值閘 ①(看得見的不對齊;通用性:內文下方的「查看全部 / 顯示更多」是常見情境,不是單一產品的需求,消費端用既有接口組不出來 —— 只能手寫負邊距,會被 no-arbitrary-tailwind-values 擋、也會漂移)。這是把 C9 從 Field 外推到一般內容流,照 M8 子規則是新主張,要 user 定。出題前先做:(1) 盤點 DS src / stories 與範本裡所有 variant=\"link\" / \"text\"(不含只有圖示)的用法,分「獨立在內容流」與「跟其他按鈕同一列」兩類;(2) 甲乙兩案各出前後對照截圖。候選:甲 = link 本來就只放內容區(button.spec.md:186「放在內容區,不用於操作列」),讓 link 預設就收掉左右內距 / 框寬 / 最小寬 / 標籤 px-1、保留高度(同 Primer link、Polaris plain;與 Field 純顯示同一條收法、同一處 CSS),text 不動(操作列用、要留滑過底色的空間),內容流裡的動作文案改用 link;乙 = 加一個明寫的選項(命名沿用 Calendar 的 flush「貼邊擺法」)讓消費者在內容流裡自己打開(同 Atlassian 舊版 spacing=\"none\",但它正要淘汰,且消費者會忘)。AI 建議傾向甲(一翻兩瞪眼、不新增 API),但要等盤點確認 link 沒有跟其他按鈕同一列的用法才成立;user 定之後照該案實作、規格 button.spec.md:186 / :214 與 field.spec.md:346 同步改寫、閘擴 reading-context-invariant 同一組量測。",
       "verifiedAt": "84eb821f7"
     }
   ]
