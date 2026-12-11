@@ -89,7 +89,12 @@ export function ensurePlaywrightBrowsers({
     if (!cliInfo.isFile() || cliInfo.isSymbolicLink() || cliInfo.nlink !== 1 || realpathSync(cli) !== cli) {
       throw new Error('Playwright setup blocked:installed lock-resolved CLI is not one regular no-link file')
     }
-    // 瀏覽器下載與鎖定 npm 同一條 TLS 信任規則(內建 bundle + 主機系統憑證庫,不取自環境變數;2026-11-26 P0)。
+    // 瀏覽器下載與鎖定 npm 用同一個 TLS 旗標(`--use-system-ca`:內建 bundle 之外加上主機系統憑證庫;2026-11-26 P0)。
+    // 「信任錨不受 CA 環境變數影響」只在經 setup:governance / setup:all 進來時成立:setup-authority-governance.mjs 以
+    // sanitizeGovernanceBootstrapEnvironment 剝過的環境呼叫本檔(lib/governance-dependency-bootstrap.mjs 的 HOSTILE_NAME
+    // 剝掉 SSL_CERT_FILE / SSL_CERT_DIR / NODE_EXTRA_CA_CERTS)。直接跑 `npm run setup:playwright` 時,本檔的
+    // BLOCKED_PLAYWRIGHT_ENVIRONMENT 只剝 PLAYWRIGHT_* / NODE_OPTIONS / NODE_PATH / LD_PRELOAD / DYLD_*,這三個變數會照樣
+    // 傳進下載子行程(NODE_EXTRA_CA_CERTS 多信任它指的 CA;Linux 上 SSL_CERT_FILE / SSL_CERT_DIR 改由它們指定系統憑證庫的位置)。
     // Playwright CLI 以不帶 options 的 child_process.fork() 開下載子行程,execArgv 預設 = process.execArgv,旗標會傳下去
     //(依據與出處:scripts/lib/verified-exact-npm-runtime.mjs「TLS 信任錨」段;fork 呼叫形狀由 test-verified-exact-npm-runtime.mjs 守)。
     const installArgs = [...verifiedNodeTrustArgs(), cli, 'install', ...(args.includes('--with-deps') ? ['--with-deps'] : []), 'chromium']

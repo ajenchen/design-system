@@ -25,8 +25,8 @@
  *   | 種類 | 判準 | 真實命中(本 repo) |
  *   |---|---|---|
  *   | M-rule | `M1`〜`M39`,前面不是 `Material`(Material M3 是設計語言版本,不是規則) | `@benchmark-unverified-blanket: … per M22 (d)`(141 處) |
- *   | 檔案路徑 | 帶副檔名(spec.md / md / tsx / ts / mjs / sh / json / css)且**在 repo 裡真的存在**;只有檔名時用全 repo 檔名索引找;指向自己不算 | `@hover-transition-allow: …(清單見 motion.spec.md「唯一的例外」)`、`@placeholder-vocabulary-allow: 2026-07-04 Q4 完成 field-controls.spec.md …` |
- *   | 待辦總帳項 | 同一窗格有「總帳」/「待辦」字樣 + 項號(如 `C5`、`OE23`) | 本閘自己的檔頭(OE23);產品標記現況 0 筆 |
+ *   | 檔案路徑 | 帶副檔名(spec.md / md / tsx / ts / mjs / sh / json / css)且**在 repo 裡真的存在**;只有檔名時用全 repo 檔名索引找;`../` 開頭的以標記所在檔案的目錄解析(BL-109);指向自己不算 | `@hover-transition-allow: …(清單見 motion.spec.md「唯一的例外」)`、`@placeholder-vocabulary-allow: 2026-07-04 Q4 完成 field-controls.spec.md …` |
+ *   | 待辦總帳項 | 同一窗格有「總帳」/「待辦」字樣 + 項號(如 `C5`、`OE23`、待辦編號 `BL-080`;BL-109) | 本閘自己的檔頭(OE23);file-viewer.tsx 的 `@theme-boundary-ok`(待辦 BL-080) |
  *   | PR / issue | `#` + 2〜5 位數字(前面是空白或括號;後面不是十六進位字母,避免色碼) | 現況 0 筆(對照組驗) |
  *   | commit | 7〜40 位十六進位、含至少一個字母與一個數字 | 現況 0 筆(對照組驗) |
  *   | URL | `http(s)://…`、`www.…`、`github.com/…` | field-control-group.tsx:1 的 `github.com/ant-design/…/compact-item.ts` |
@@ -85,7 +85,7 @@
  *   node scripts/exemption-expiry-invariant.mjs --now=2026-09-27    釘住今天(以上任一模式都可加)
  *
  * ## M32 四問(寫完閘立刻答)
- *   1. 弄壞它會紅嗎 —— --selftest 注入 12 筆該紅(無主 10 / 過期 2)+ 15 筆該放 + 5 筆長得像的;test-exemption-expiry-invariant.mjs 再把合成違規檔塞進真實掃描證明 fresh 會紅。
+ *   1. 弄壞它會紅嗎 —— --selftest 注入 15 筆該紅(無主 13 / 過期 2)+ 17 筆該放 + 5 筆長得像的;test-exemption-expiry-invariant.mjs 再把合成違規檔塞進真實掃描證明 fresh 會紅。
  *   2. 誰呼叫它 —— scripts/test-exemption-expiry-invariant.mjs:ci.yml verify-static「Static gates that used to run only nightly」
  *      每支 PR 跑(2026-11-21 WP-24 接上;時鐘釘在 baseline.recordedAt),夜間 gate-meta lane 也跑;真實時鐘那次見上一段。
  *   3. 受不受時序影響 —— 「今天」是唯一的時間輸入,用 --now 釘住;沒有瀏覽器、沒有計時器。
@@ -96,7 +96,7 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -164,11 +164,13 @@ export function datesIn(text) {
 
 const MRULE_RE = /(?<!Material\s*)(?<![\w-])M(?:[1-9]|[1-3]\d)\b(?![-.]\d)/
 const LEDGER_WORD_RE = /待辦總帳|總帳|待辦/
-const LEDGER_ITEM_RE = /\b(?:OE|OD|FD|CB|INV|[A-Z])\d{1,3}(?:[-.]\d{1,2})?\b/
+// BL-###(governance/backlog/items.json 的待辦編號,2026-11-28 起待辦只住那裡)與舊總帳的項號(OE23、C5…)都算;BL-109
+const LEDGER_ITEM_RE = /\b(?:BL-\d{3,}|(?:OE|OD|FD|CB|INV|[A-Z])\d{1,3}(?:[-.]\d{1,2})?)\b/
 const PR_RE = /(?:^|[\s(（])#\d{2,5}\b(?![0-9a-fA-F])/
 const URL_RE = /\b(?:https?:\/\/|www\.|github\.com\/)[^\s)）>」]+/
 const SHA_RE = /\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/
-const PATH_RE = /(?<![\w@./-])[\w@][\w@./-]*\.(?:spec\.md|md|mdx|tsx|ts|mjs|cjs|js|sh|json|css)\b/g
+// 開頭可以是一段以上的 `../`(相對於標記所在檔案的目錄解析,見 anchorsOf;BL-109)
+const PATH_RE = /(?<![\w@./-])(?:\.\.\/)*[\w@][\w@./-]*\.(?:spec\.md|md|mdx|tsx|ts|mjs|cjs|js|sh|json|css)\b/g
 const PATH_BASES = ['', 'packages/design-system/src', 'packages/design-system/ds-canonical', 'scripts', 'packages/design-system']
 
 let basenameIndex = null
@@ -192,9 +194,10 @@ export function fileIndex() {
 /**
  * 窗格裡的指標(anchor)種類與斷掉的路徑。
  * @param {string} text 窗格文字
- * @param {{ selfBase?: string, index?: Map<string, number>, exists?: (rel: string) => boolean }} [options]
+ * `../` 開頭的路徑以標記所在檔案的目錄(selfDir,repo 相對)解析;解析後跑出 repo 外、或該處沒有這個檔 = 斷掉的指標。
+ * @param {{ selfBase?: string, selfDir?: string, index?: Map<string, number>, exists?: (rel: string) => boolean }} [options]
  */
-export function anchorsOf(text, { selfBase = '', index = fileIndex(), exists = (rel) => existsSync(join(REPO, rel)) } = {}) {
+export function anchorsOf(text, { selfBase = '', selfDir = '', index = fileIndex(), exists = (rel) => existsSync(join(REPO, rel)) } = {}) {
   const anchors = []
   const dangling = []
   if (MRULE_RE.test(text)) anchors.push('mrule')
@@ -206,7 +209,11 @@ export function anchorsOf(text, { selfBase = '', index = fileIndex(), exists = (
   for (const m of text.matchAll(PATH_RE)) {
     const raw = m[0].replace(/^\.\//, '').replace(/^\/+/, '')
     if (basename(raw) === selfBase) continue
-    if (raw.includes('/')) {
+    if (raw.startsWith('../')) {
+      const resolved = posix.normalize(posix.join(selfDir || '.', raw))
+      if (!resolved.startsWith('../') && resolved !== '..' && exists(resolved)) pathHit = true
+      else dangling.push(raw)
+    } else if (raw.includes('/')) {
       if (PATH_BASES.some((base) => exists(base ? `${base}/${raw}` : raw))) pathHit = true
       else dangling.push(raw)
     } else if (index.has(raw)) pathHit = true
@@ -340,7 +347,7 @@ export function classify(marker, now, anchorOptions = {}) {
   const dates = datesIn(marker.window)
   const newest = dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null
   const ageDays = newest ? Math.floor((now.getTime() - newest.getTime()) / DAY) : null
-  const { anchors, dangling } = anchorsOf(marker.window, { selfBase: basename(marker.file), ...anchorOptions })
+  const { anchors, dangling } = anchorsOf(marker.window, { selfBase: basename(marker.file), selfDir: posix.dirname(marker.file), ...anchorOptions })
   let kind
   if (newest) kind = ageDays > REVIEW_AFTER_DAYS ? 'expired' : 'ok'
   else kind = anchors.length ? 'pointer-only' : 'unanchored'
@@ -520,10 +527,20 @@ export function selftest(now = todayUtc(), log = console.log) {
     '}',
     '// @upsilon-allow: scripts 裡的家族標記不掃(偵測器定義)',                             // 長得像:scripts 不掃 escape 家族
   ].join('\n')
+  // BL-109:`../` 開頭的路徑以標記所在檔案的目錄解析(這個合成檔放在 FileViewer 目錄,`../AppShell/app-shell.spec.md` 真的存在);
+  // 待辦編號 BL-### 與「待辦」字樣同窗格 = 總帳項。修前兩條正規式都比不到:`../` 那段整段不算路徑、BL-080 不算項號。
+  const relative = [
+    '// @relup-allow: 並存遮罩見 ../AppShell/app-shell.spec.md「並存」',                  // 有主(../ 相對路徑,存在)
+    '// @reldead-allow: 見 ../NoSuchComponent/never-there.spec.md',                     // 10 無主(../ 相對路徑,不存在)
+    '// @relout-allow: 見 ../../../../../../../outside-repo.md',                        // 11 無主(../ 跑出 repo 外)
+    '// @blword-allow: 待辦 BL-080 追蹤',                                               // 有主(總帳項:BL-### + 待辦字樣)
+    '// @blbare-allow: BL-080',                                                         // 12 無主(只有編號、沒有待辦 / 總帳字樣,同 C5 的判法)
+  ].join('\n')
   const files = [
     { rel: 'selftest/a.tsx', scope: 'content', text: tsx },
     { rel: 'selftest/b.spec.md', scope: 'content', text: md },
     { rel: 'selftest/c.mjs', scope: 'script', text: mjs },
+    { rel: 'packages/design-system/src/components/FileViewer/selftest-relative.tsx', scope: 'content', text: relative },
   ]
   const registries = [{ file: 'scripts/gate-meta-test-exclusions.json', pick: () => [{ label: 'reg-old', reason: `see M10 ${d(400)}` }, { label: 'reg-new', reason: `${d(30)} ok` }] }]
   const r = evaluate({ now, files, registries, baseline: { reviewAfterDays: REVIEW_AFTER_DAYS, entries: [] } })
@@ -535,6 +552,7 @@ export function selftest(now = todayUtc(), log = console.log) {
     '@xi-allow': 'pointer-only', '@omicron-allow': 'pointer-only', '@pi-allow': 'pointer-only', '@rho-allow': 'unanchored',
     '@benchmark-unverified': null, 'ALLOWLIST.ONE': 'unanchored', 'ALLOWLIST.TWO': 'ok', 'reg-old': 'expired', 'reg-new': 'ok',
     'code-quality-allow': 'unanchored', 'any-allow': 'ok',
+    '@relup-allow': 'pointer-only', '@reldead-allow': 'unanchored', '@relout-allow': 'unanchored', '@blword-allow': 'pointer-only', '@blbare-allow': 'unanchored',
   }
   const absent = ['@theta-allow', '@iota-allow', '@sigma-allow', '@tau-exempt', '@upsilon-allow']
   let bad = 0
@@ -548,6 +566,12 @@ export function selftest(now = todayUtc(), log = console.log) {
   for (const name of absent) check(!kinds.has(name), `${name} 長得像但不是標記 → 不掃到(實得 ${kinds.has(name) ? '掃到了' : '沒掃到'})`)
   const zeta = r.markers.find((m) => m.marker === '@zeta-allow')
   check(zeta?.dangling.length === 1, `路徑斷掉的指標被列進 dangling(實得 ${JSON.stringify(zeta?.dangling)})`)
+  const relup = r.markers.find((m) => m.marker === '@relup-allow')
+  check(relup?.anchors.includes('path') && relup.dangling.length === 0, `../ 相對路徑以所在目錄解析、存在 → 算路徑指標(實得 anchors=${JSON.stringify(relup?.anchors)} dangling=${JSON.stringify(relup?.dangling)})`)
+  const reldead = r.markers.find((m) => m.marker === '@reldead-allow')
+  check(JSON.stringify(reldead?.dangling) === '["../NoSuchComponent/never-there.spec.md"]', `../ 相對路徑不存在 → 列進 dangling(實得 ${JSON.stringify(reldead?.dangling)})`)
+  const blword = r.markers.find((m) => m.marker === '@blword-allow')
+  check(JSON.stringify(blword?.anchors) === '["ledger"]', `待辦 BL-080 → 總帳項指標(實得 ${JSON.stringify(blword?.anchors)})`)
   check(r.markers.filter((m) => m.marker === 'as any').length === 1, `有 any-allow 註解的 as any 不另算 cast(cast 家族的 as any 實得 ${r.markers.filter((m) => m.marker === 'as any').length} 筆,應為 1)`)
   const mu = r.markers.find((m) => m.marker === '@mu-allow')
   check(mu?.newest === d(3), `多個日期取最新(實得 ${mu?.newest})`)

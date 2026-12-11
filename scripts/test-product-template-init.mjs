@@ -134,10 +134,19 @@ function packAndExtract(packDir, extractDir) {
   mkdirSync(packDir)
   mkdirSync(extractDir)
   if (!existsSync(NPM_CLI)) throw new InstrumentError(`找不到 repo 內的 npm:${NPM_CLI}(先 npm ci)`)
+  // npm 不讀使用者設定、不寫使用者快取(BL-189):使用者設定指向暫存的空檔、快取指向暫存資料夾。
+  // 真實發版打包(release.yml「Pack the exact three-package release train」經 run-verified-npm.mjs)同樣不讀 ~/.npmrc;
+  // 不明設時本機沙箱讀 ~/.npmrc 得 EPERM、寫 ~/.npm 也被擋,本閘一律 INSTRUMENT-FAIL —— 量的是使用者環境,不是套件。
+  // 環境裡原有的同名變數(大小寫不拘,npm 兩種都認)先拿掉,免得蓋過這裡的值。
+  const npmHome = join(dirname(packDir), 'npm-isolated')
+  mkdirSync(join(npmHome, 'cache'), { recursive: true })
+  writeFileSync(join(npmHome, 'userconfig'), '')
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^npm_config_(?:userconfig|cache)$/i.test(name)))
   const pack = spawnSync(process.execPath, ['--', NPM_CLI, 'pack', './packages/design-system', '--pack-destination', packDir, '--json', '--ignore-scripts'], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
+    env: { ...inherited, NPM_CONFIG_USERCONFIG: join(npmHome, 'userconfig'), NPM_CONFIG_CACHE: join(npmHome, 'cache') },
   })
   if (pack.status !== 0) throw new InstrumentError(`npm pack 失敗(exit ${pack.status}):${pack.stderr}`)
   const tarballs = readdirSync(packDir).filter((name) => name.endsWith('.tgz'))
