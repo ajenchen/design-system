@@ -494,6 +494,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `alert.spec.md`
+- `app-shell.spec.md`
 - `bulk-action-bar.spec.md`
 - `button.spec.md`
 - `calendar-parts.spec.md`

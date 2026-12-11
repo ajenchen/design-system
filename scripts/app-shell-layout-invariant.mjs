@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#版面規則 「**本節是 AppShell 四區版面的唯一住所**(2026-10-14)。可執行版本 = `./layout-model.ts`」 sha:b05943c79444
+// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#版面規則 「**本節是 AppShell 四區版面的唯一住所**(2026-10-14)。可執行版本 = `./layout-model.ts`」 sha:61fec1f5b4e6
+// @implements-reviewed 2026-12-11: 同段右側面板那幾條多一行「標頭:標題 + 右側操作(`actions`)+ ×,可多一列分頁(`tabsSlot`)」(BL-427);只講標頭裡放什麼,不動寬度、並排與連帶關閉,版面模型判定不用改
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#3. 誰並排 —— 放得下就並排,沒有任何固定門檻 「**只看最小寬,不看初始寬或使用者設的寬**」 sha:41848c4e3494
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#4. 唯一的連帶關閉 「使用者**主動要求** Right panel 顯示內容(打開它,或切換它目前顯示的內容)時,Main 最小寬 + Right panel「新內容」最小寬 + 已開啟 AI agent 的最小寬(+ 細列,第 6 點;不含 Menu 的最小寬,U:12 只列這三區)合計超過視窗寬 → 關閉 AI agent」 sha:640f1566ef49
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#5. 可拉上限 「所以**所有並排面板都拉到上限時 Main 剛好剩最小寬**」 sha:55ca969d69b3

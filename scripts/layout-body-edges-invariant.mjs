@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」 sha:101f08f00373
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」 sha:101f08f00373
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」 sha:101f08f00373
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 3 列(**Spatial 邊界**)= ③ 第 6 條「自帶上下內距的清單」(unbounded region → 容器底)」 sha:101f08f00373
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 4 列(**Spatial 邊界,上下對稱**)= ③ 第 1 條預設與第 5 條(貼內容的小容器後面沒有 footer、內容直接碰到它自己的框:看得見框的欄位 / 按鈕 `loose`,其餘與頂部同值」 sha:101f08f00373
- * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:183」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」 sha:a27cebfaf6e5
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 1 列(**結論留白**)= ④ 收尾 —— 讀得完的內容最後是一般元素、容器是整頁尺度或後面接 footer → `bottom`」 sha:a27cebfaf6e5
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 2 列(**Spatial 邊界**)= ③ 第 2 條「一整塊」(bounded region → 容器底)」 sha:a27cebfaf6e5
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 3 列(**Spatial 邊界**)= ③ 第 6 條「自帶上下內距的清單」(unbounded region → 容器底)」 sha:a27cebfaf6e5
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「第 4 列(**Spatial 邊界,上下對稱**)= ③ 第 1 條預設與第 5 條(貼內容的小容器後面沒有 footer、內容直接碰到它自己的框:看得見框的欄位 / 按鈕 `loose`,其餘與頂部同值」 sha:a27cebfaf6e5
+ * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:185」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-09: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1095)」因漂移包 6(BL-382,稽核 L-39)在 agent-panel.tsx 加一行 import 與兩行註解,那一行原封不動移到 1097,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
  * @implements-reviewed 2026-12-11: 規則 4「容器自己判」那段的邊緣標記列舉補 `"control-row"`(控件列 = 總原則 ③ 第 1 條,最後一塊 → `tight`)與這個名字的 DS 內部依據(BL-090);本檔 ROLES 早已含 control-row(2026-11-29 BL-081 / 2026-12-03 BL-082),規格是補寫既有判定,引用的五句一字未改,判定不用改
  * @implements-reviewed 2026-12-11: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1098)」因 BL-429 在 agent-panel.tsx 加一行 import(開發提醒改經 dsDevWarn),那一行原封不動移到 1098,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
+ * @implements-reviewed 2026-12-11: 同段引用的範例行號因 BL-427 在 app-shell.stories.tsx 的 import 多兩行,從「app-shell.stories.tsx:183」改成「app-shell.stories.tsx:185」,指的仍是同一個範例;規則意思沒變,判定不用改
  * @gate-contract
  *   保證: 建置好的 Storybook 裡全部 story 逐則開、不抽樣,下面這些入口看得到的每一個會給上下內距的容器:開頁就看得到的;
  *         story 根節點裡每個 aria-haspopup="dialog" 觸發點點開之後的;每個一般按鈕(button / role=button,同一則裡字一樣的只點第一個,
@@ -286,6 +287,8 @@ const INLINE_FRAME_HEADER = '設計審查'
 const DECISION_HEADER = '公告要用哪種語氣'
 /** --selftest σ:並存對話框傳 maskContainer(AppShell「並存對話框開啟狀態」:一開場就開著 ENG-1042;遮罩兩段,見 lib/overlay-coexistence.ts CoexistenceMask) */
 const COEXIST_STORY = 'design-system-components-appshell-展示--coexisting-dialog-open'
+/** --selftest π:右側面板標頭分頁(分頁內容包在 TabsContent 裡,放在面板的 ScrollArea 裡;app-shell.spec.md「Aside 標頭」接法) */
+const ASIDE_TABS_STORY = 'design-system-components-appshell-展示--aside-header-tabs'
 /** --selftest τ (2):同一個頁面、一開頁沒有開對話框(「篩選」照常點得到) */
 const COEXIST_PLAIN_STORY = 'design-system-components-appshell-展示--coexisting-dialog'
 /** --selftest α:同一層疊著兩列 chrome 標頭(action-bar「溢出機制」的「標題列空間不足」:同一寬度上下兩列標題列,BL-183) */
@@ -420,8 +423,10 @@ export const probeContainer = ({ k, followStep, exSel }) => {
   // 容器在 ScrollArea 的捲動區裡時(Radix:viewport > display:table 的包層 > 容器),容器種類量捲動區那一層 —— 那才是看得見的那一塊
   // 容器自己不捲、往上兩層內有捲動容器(Radix viewport 或 overflow auto / scroll 的 main 之類)時,種類量那一層 —— 容器本身是內容高的包層
   const scrollable = (n) => n.hasAttribute('data-radix-scroll-area-viewport') || /(auto|scroll)/.test(getComputedStyle(n).overflowY)
+  // 分頁內容(role=tabpanel,Radix Tabs.Content)是內容高的包層,往上數時不算一層:右側面板的分頁內容在 ScrollArea 裡是 viewport > display:table 的包層 > tabpanel > 容器,
+  // 同一個容器直接當面板內容時是 viewport > 包層 > 容器;只多一層分頁包層就把撐滿量成貼內容(2026-12-11 BL-427 核對必修 3;對照組 --selftest π)
   let boxEl = body
-  if (!scrollable(body)) for (let n = body.parentElement, up = 0; n && up < 2; n = n.parentElement, up++) if (scrollable(n)) { boxEl = n; break }
+  if (!scrollable(body)) for (let n = body.parentElement, up = 0; n && up < 2; n = n.parentElement) { if (scrollable(n)) { boxEl = n; break } if (n.getAttribute('role') !== 'tabpanel') up++ }
   const things = K.collectThings(body)
   if (!things.length) return { ...base, empty: true }
   // 量外框的東西(底):按鈕 / 連結裡的圖示或字 → 按鈕外框(同 header-content-sides 的 asBox);設定列 / 選項列(<label> 裡有勾選 / 開關 / 單選)→ 列外框
@@ -2267,6 +2272,25 @@ async function selftestBrowser(browser, server, ex) {
       const ok = now.length === 1 && now[0].modal === true && !nowRed.length && bare.length === 1 && bare[0].modal === false && bRed.some((s) => s.includes('宣告 data-layout-body="fill"'))
       if (!ok) problems.push(`σ @${density}:並存對話框(傳 maskContainer)應認得出擋住頁面、DialogBody 量成 fill、綠;拿掉遮罩應量成 hug、紅;實得 ${JSON.stringify(now.map((r) => ({ modal: r.modal, header: r.headerText })))} ${JSON.stringify(nowRed)} / 拿掉遮罩 ${JSON.stringify(bare.map((r) => ({ modal: r.modal })))} ${JSON.stringify(bRed)}`)
       else out(`  ✓ σ @${density}:並存對話框(傳 maskContainer)→ 擋住頁面、DialogBody 量成 fill、綠;拿掉遮罩 → 量成 hug、紅「宣告 fill」`)
+    }
+    // π(2026-12-11 BL-427 核對必修 3):分頁內容包層(role=tabpanel)往上數時不算一層 —— 三個分頁的撐滿容器都量成 fill、綠;
+    // 對照組把 tabpanel 的 role 拿掉(= 一般包層)→ 回到「往上兩層內沒有捲動區」、量成貼內容、紅「宣告 fill」(證明綠是這一條規則給的,不是量不到)
+    for (const density of DENSITIES) {
+      const pickF = (got) => got.rows.filter((r) => r.declared === 'fill' && (r.containerDesc ?? '').length > 0)
+      const tabTo = (name) => (p) => p.getByRole('tab', { name }).click()
+      const tabs = [['詳情', null], ['活動', tabTo('活動')], ['附件', tabTo('附件')]]
+      for (const [name, go] of tabs) {
+        const got = pickF(await measureStory(page, server.origin, server.notFound, ASIDE_TABS_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure: go }))
+        const red = got.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+        if (!(got.length >= 1 && !red.length)) problems.push(`π @${density}「${name}」:分頁內容的撐滿容器應量成 fill、綠;實得 ${JSON.stringify(got.map((r) => ({ c: r.containerDesc, bottom: r.bottom, grow: r.grow, free: r.free })))} / ${JSON.stringify(red).slice(0, 300)}`)
+        else out(`  ✓ π @${density}「${name}」:${got.length} 個撐滿容器包在 tabpanel 裡 → 量成 fill、綠`)
+      }
+      const bare = pickF(await measureStory(page, server.origin, server.notFound, ASIDE_TABS_STORY, density, {
+        exSel, triggers: false, explore: false, beforeMeasure: (p) => p.evaluate(() => document.querySelectorAll('aside[data-app-shell-panel="right"] [role="tabpanel"]').forEach((el) => el.removeAttribute('role'))),
+      }))
+      const bRed = bare.flatMap((r) => judgeRow(r, ex).failures)
+      if (!(bare.length >= 1 && bRed.some((s) => s.includes('宣告 data-layout-body="fill"')))) problems.push(`π @${density} 對照組:拿掉 tabpanel 的 role 應量成貼內容、紅「宣告 fill」;實得 ${JSON.stringify(bRed).slice(0, 300)}`)
+      else out(`  ✓ π @${density} 對照組:拿掉 tabpanel 的 role(= 一般包層)→ 量成貼內容、紅「宣告 fill」`)
     }
     // τ(2026-11-29):被一開頁就開著的浮層蓋住的觸發點 —— 三面對照(取代例外檔 triggers 的 *-covered 整則略過)
     {

@@ -47,6 +47,30 @@ benchmark:
 
 **為什麼兩家族?** 因 overlay 標題區可能附小標 / 說明(Dialog / Sheet 標題 + 說明、決策卡小標 + 題目)— 剛性高度會切掉。Chrome 家族 永遠 single-row(toolbar / nav)— 剛性高度給 layout 預測性。兩 pattern 並存(對齊 `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」的「Decision tree(必走)」)。
 
+## 可裝任意內容的容器:標頭與底部能力等價(2026-12-11,BL-427)
+
+**規則**:可裝任意內容的容器 —— Sheet、Dialog、右側面板(`AppShellAside`)—— 標頭與底部能力等價;不等價的那一格要在下表最後一欄寫理由。依據:user 2026-12-11 原話(逐字)「右側標頭要可開分頁反正就是SSOT ,sheet和對話框都可以，結果右側欄不行不是很怪嗎？他們不是都是可以裝相同內容的容器？那應該要盡量有等價的設計吧？」(待辦 BL-427)。等價指**能力**(有沒有那個位置、怎麼傳),不是長相:三者各照自己的家族畫(Sheet / Dialog = A. Padding-based,右側面板 = B. Fixed-height,上方「定位」)。
+
+**不在這一組**:左側 Sidebar 是導覽容器(`../../components/Sidebar/sidebar.spec.md`:38「應用程式的主導覽外殼」、:42 內容是 Family 1 選單項、:44「不是 … Sheet / Drawer」),只共用本檔的標頭視覺規則,不做能力等價(協調者 2026-12-11 依既有規格更正範圍);Popover 是錨在觸發點的輕量浮層(`../../components/Popover/popover.spec.md`:25「non-modal 輕量浮層」、:77「若需要大 title,視為該用 Dialog 而非 Popover」),不裝「跟對話框相同的內容」,不在這一組【AI 依既有規格判定】。
+
+**能力表**(閘 `scripts/header-tabs-slot-invariants.mjs`「能力等價」段逐格讀:寫成 `元件.prop` 的格,那個元件的型別上必須真的有這個 prop;寫 `元件` 的格,那個元件必須有匯出;寫 `—` 的格,那一列最後一欄必須寫理由;右側面板的 `tabsSlot` 還要真的轉給標頭的 ChromeHeader。改了 props 沒改表、或改了表沒改 props → 紅):
+
+<!-- container-capability-parity:start -->
+| 能力 | Sheet | Dialog | AppShellAside | 不等價的理由 |
+|---|---|---|---|---|
+| 標題(截斷時滑過出全文) | `SheetTitle` | `DialogTitle` | `AppShellAside.title` | |
+| 標題下的說明 / 標題上的小標 | `SheetDescription` | `DialogDescription` | — | 右側面板標頭是 B. Fixed-height 家族(上方「定位」:chrome 家族永遠一列、剛性高度給版面預測性,跟頁首同高);說明放面板內容的第一段(`../../components/AppShell/app-shell.spec.md`「Aside 標頭」) |
+| 分頁列 | `SheetHeader.tabsSlot` | `DialogHeader.tabsSlot` | `AppShellAside.tabsSlot` | |
+| 標頭右側操作(與 × 之間 DS 放分隔線) | `SheetHeader.actions` | `DialogHeader.actions` | `AppShellAside.actions` | |
+| 關閉 ×(內建、恆渲染) | `SheetHeader` | `DialogHeader` | `AppShellAside` | |
+| 標題前的返回鈕 | — | — | — | 三者的主標頭都沒有(SheetHeader / DialogHeader 的型別拿掉了 `back`);只有對話框裡的欄內標頭有(`DialogPaneHeader.onBack`,`../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」) |
+| 底部區(在捲動區之外、不跟著捲) | `SheetFooter` | `DialogFooter` | `AppShellAside.footer` | |
+| 內容捲動(ScrollArea) | `SheetBody` | `DialogBody` | `AppShellAside.children` | |
+| 內容自帶左右內距 | `SheetBody` | `DialogBody` | — | 刻意:右側面板內容異質(清單貼邊、表格 flush、表單才要內距),由內容自帶(`../../components/AppShell/app-shell.spec.md`「Aside body padding」) |
+<!-- container-capability-parity:end -->
+
+**分頁怎麼接**:三者同一個寫法 —— `tabsSlot={<TabsList size="sm">…</TabsList>}`,`TabsContent` 放在內容裡,`<Tabs>` 要同時包住標頭與內容:Sheet / Dialog 包在 `SheetContent` / `DialogContent` 裡面(下方 Rule W2「Consumer 用法」);右側面板的標頭在 `AppShellAside` 自己裡面,所以 `<Tabs className="contents">` 包住整個 `<AppShellAside>`(`contents` 讓面板仍是版面列的直接子節點,同 `../../components/AgentPanel/agent-panel.stories.tsx` 包整個舞台的寫法)。
+
 ---
 
 ## 跨家族共同視覺契約(both A + B)
@@ -121,7 +145,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 
 ## tabsSlot 連動(本 SSOT 最核心契約)
 
-當 header 帶 Tabs 時,**6 條 lockstep 規則**。Tabs 進 header 只有一條路:`tabsSlot`(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader);把 `<Tabs>` / `<TabsList>` 寫進 header 的 children 由 hook `_header_with_tabs_border.sh` 擋。舊的 `withTabs` 布林 2026-11-16 移除(`../../../ds-canonical/references/props-naming.md`「相容政策」;登記在變更帳本 `../../../ds-changes.json`;移除理由原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+當 header 帶 Tabs 時,**6 條 lockstep 規則**。Tabs 進 header 只有一條路:`tabsSlot`(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader,與右側面板 `AppShellAside` 的 `tabsSlot` —— 2026-12-11 起,轉給它標頭的 ChromeHeader,見下方「可裝任意內容的容器」);把 `<Tabs>` / `<TabsList>` 寫進 header 的 children 由 hook `_header_with_tabs_border.sh` 擋。舊的 `withTabs` 布林 2026-11-16 移除(`../../../ds-canonical/references/props-naming.md`「相容政策」;登記在變更帳本 `../../../ds-changes.json`;移除理由原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 ### Rule W1:Border ownership = semantic vs paint 拆分
 

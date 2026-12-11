@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#版面規則 「**本節是 AppShell 四區版面的唯一住所**(2026-10-14)。可執行版本 = `./layout-model.ts`」 sha:b05943c79444
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#版面規則 「**本節是 AppShell 四區版面的唯一住所**(2026-10-14)。可執行版本 = `./layout-model.ts`」 sha:61fec1f5b4e6
+ * @implements-reviewed 2026-12-11: 同段右側面板那幾條多一行「標頭:標題 + 右側操作(`actions`)+ ×,可多一列分頁(`tabsSlot`)」(BL-427);只講標頭裡放什麼,不動寬度、並排與連帶關閉,版面模型判定不用改
  * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#11. 算例 「| 1100,最小 600 / 300 / 300,AI agent 開著時打開 Right | 合計 1200 > 1100 → 關閉 AI agent |」 sha:ddcabd21ef30
  * @gate-contract
  *   保證: AppShell 四區版面模型(packages/design-system/src/components/AppShell/layout-model.ts)對 user 2026-10-14 規格寫的每一個數字例子、
