@@ -85,11 +85,11 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 43 個 componentKey、461 個鍵(其中 74 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 43 個 componentKey、462 個鍵(其中 75 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
-| `account-menu` | `profile` · `settings` · `signOut` · `triggerAriaLabel` |
+| `account-menu` | `profile` · `settings` · `signOut` · `triggerAriaLabel` · `triggerWithStatus()` |
 | `agent-panel` | `addAttachment` · `attachment()` · `cancel` · `closePanel` · `copy` · `decisionCancel` · `decisionClearSelection` · `decisionErrorMulti` · `decisionErrorOther` · `decisionErrorSingle` · `decisionNext` · `decisionOptionalSuffix` · `decisionOther` · `decisionOtherAriaLabel` · `decisionOtherPlaceholder` · `decisionPrevious` · `decisionRecommendedSuffix` · `decisionSubmit` · `delete` · `deleteConfirm()` · `deleteDialogTitle` · `dislike` · `fabDock` · `fabHome` · `fabOpen` · `fabTooltip` · `fabTooltipDock` · `historyEmptyText` · `historyLabel` · `historyListLabel` · `historySearchPlaceholder` · `like` · `messageInputLabel` · `newConversation` · `panelLabel` · `placeholder` · `rename` · `renameDialogTitle` · `renameErrorEmpty` · `renameNameLabel` · `resizePanel` · `responding` · `save` · `send` · `stopGenerating` · `titleDone` · `titleThinking` |
 | `app-shell` | `closePanel` · `resizePanel()` · `skipLinks` · `skipToMain` |
 | `avatar` | `badgeAriaLabel()` · `hoverTriggerLabel` · `nameWithBadge()` |

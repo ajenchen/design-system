@@ -883,6 +883,9 @@ const TabsContent = React.forwardRef<
       // 收斂原 DS-wide 四種土法(無間距 / mt-4 / p-4 / pt-4 — M17 假 SSOT)。
       // full-height 佈局(AppShell pane)用 className="mt-0" 覆寫(tailwind-merge)。
       'mt-[var(--layout-space-tight)]',
+      // 面板裡只有一個 Empty → 不給上外距:分頁列 → 空狀態那一段只由 Empty 給(靠上 2 × bottom / 置中由容器給;layoutSpace.css「分頁內容」,
+      // layoutSpace.spec.md 規則 4「同一段距離只由一層給」;BL-392,2026-12-12)
+      'has-[>[data-empty]:only-child]:mt-0',
       className
     )}
     {...props}

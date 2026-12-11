@@ -96,16 +96,20 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 |---|---|---|---|
 | 表格沒有資料 | 表頭、表格的框 → 有框 | 置中 | DataTable `emptyState`,不傳 `placement` |
 | 對話框 / 側滑面板的主體只有空狀態(含標頭內含分頁的某一頁、左導覽 + 右內容的右欄) | 標頭、底部列、框 → 有框 | 置中 | `DialogBody` / `SheetBody` 裡只放一個 Empty,不傳 `placement` |
+| AppShell 右側面板(`AppShellAside`)的主體只有空狀態(含面板標頭內含分頁的某一頁) | 面板標頭、左側分隔線、視窗底 → 有框 | 置中 | 面板主體裡只放一個 Empty,不傳 `placement` |
 | 有框、高度固定或撐滿的區域(AI 面板新對話、預覽舞台、定高面板) | 標頭、輸入框、框線 → 有框 | 置中 | `<Empty placement="framed">` |
 | 有框、高度跟著內容走的卡片,裡面只有空狀態 | 卡片的框 → 有框 | 置中(由判準推出:卡片貼著內容,所以上下 = 卡片自己的內距) | 卡片照常寫自己的內距;Empty 不傳 `placement`、不另加上下、不給最小高度 |
 | 對話框 / 卡片 / 面板裡,**上方還有別的內容**(邀請欄下的清單清空、表單下的清單) | 上緣是別的內容 → 無框 | 靠上 | `<Empty placement="page">` |
-| 頁面區段、整頁 404 / 403、沒有外框的分頁內容、看板搜尋無結果 | 沒有邊 → 無框 | 靠上 | `<Empty placement="page">` |
+| AppShell 主內容區只有空狀態(整頁 404 / 403)、分頁內容(`TabsContent`)只有空狀態 | 沒有邊(分頁內容上緣是分頁列)→ 無框 | 靠上 | 主內容區 / `TabsContent` 裡只放一個 Empty,不傳 `placement` |
+| 其他頁面區段、看板搜尋無結果 | 沒有邊 → 無框 | 靠上 | `<Empty placement="page">` |
 | 下拉選單 / 選擇器 0 筆 | — | 不用 Empty | 選單訊息列(「現有消費者」SelectMenu 那一列) |
 
 **每一列怎麼做到**(實作細節,不是另一套規則;放哪只看上表)
 
 - **表格**:空狀態放進 DataTable 的 `emptyState`,表格自己擺(「現有消費者」DataTable 那一列)。
 - **對話框 / 側滑面板的主體只有空狀態**:不用寫 class。主體至少撐滿看得到的高(ScrollArea `fillY` + 內層 `min-h-full`),只放一個 Empty 時由 `layoutSpace.css` 擺在看得到的範圍正中、上下同值(範例 Dialog 展示「主體只有空狀態」)。兩種設定對話框一樣算:**標頭內含分頁**的某一頁只放一個 Empty(沒選中的分頁是藏起來的,不算);**左導覽 + 右內容**的右欄只放一個 Empty(右欄的 ScrollArea 同樣 `fillY` + 內層 `min-h-full`,`../../patterns/overlay-surface/overlay-surface.spec.md`「Body overflow canonical」模板)。整個表單的儲存 / 還原這類按鈕放 `DialogFooter` 或該欄欄底,不是 Empty 的動作(`../Dialog/dialog.spec.md`「Footer 按鈕」)。
+- **AppShell 右側面板的主體只有空狀態**:不用寫 class。面板主體(`AppShellAside` 的捲動區)裡唯一看得見的是 Empty(或唯一看得見的分頁面板裡只有一個 Empty)時,`layoutSpace.css`「其他 DS 容器」把捲動區的內容層改成撐滿可視高的上下排,Empty 撐滿剩下的高、內容置中 —— 結果同 `placement="framed"`(上下同值、放不下整區捲動);其他內容的捲動區不受影響。左右照面板內容自帶(`../AppShell/app-shell.spec.md`「Aside body padding」;範例 `AppShell`「右側面板還沒選議題」左右 `loose`)。
+- **AppShell 主內容區 / 分頁內容只有空狀態**:不用寫 class。主內容區(`<main>`)裡唯一看得見的是 Empty,或分頁面板(`TabsContent`)裡只有一個 Empty → `layoutSpace.css`「其他 DS 容器」給 Empty 上下各 `calc(var(--layout-space-bottom) * 2)`(同 `placement="page"`);這時 `TabsContent` 不給它預設的上外距(`../Tabs/tabs.spec.md`「TabsContent 與 TabsList 間距」),分頁列 → 空狀態那一段只由 Empty 給。分頁面板若是有框主體(對話框 / 側滑面板主體、右側面板主體)裡唯一看得見的一塊,由那個主體置中(上兩條),不套這裡的上下留白。範例 `AppShell`「整頁 404 / 403」、「看板檢視頁」的另外兩個分頁。
 - **`placement="framed"`**:Empty 撐滿那個區域剩下的高、內容置中、上下同值。那個區域要是上下排的容器(`flex flex-col`),或裡面只放這一個 Empty。
 - **置中的空狀態放不下時(視窗很矮、說明很長)→ 放得下置中,放不下整區捲動**:和對話框主體同一套 —— 那一區本身是捲動區(`ScrollArea` `fillY`),裡面至少撐滿看得到的高再置中;放不下時跟著內容長高、整區從頂開始捲,視窗縮放時位置連續、不跳,不會上下兩頭被標頭 / 輸入框蓋住;放得下時和置中的畫面相同。自己置中的捲動區:`<ScrollArea fillX fillY>` 裡直接放 `<Empty placement="framed">`,內距寫在 Empty 上、四邊或左右同值(AgentPanel 新對話 `../../stories-helpers/scene/agent-demo.tsx#DemoConversation` 左右 `loose`;FileViewer 不支援的檔案 `../FileViewer/file-viewer.tsx#FallbackRenderer` 四邊 `p-8`,帶豁免標記與理由)。捲動區照 ScrollArea 預設可用 Tab 聚焦,放不下時鍵盤捲得到。
 - **卡片(高度跟著內容走)**:由判準推出,不是另外定的 —— 卡片的框就是那一塊的四邊 → 置中;卡片貼著內容、沒有多出來的高,置中的結果就是上下 = 卡片自己的內距。所以 Empty 不傳 `placement`、不另加上下留白、不給最小高度。
@@ -138,6 +142,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 - **2026-11-28**:「放得下置中,放不下整區捲動」【AI 推導:同 DialogBody 的最小高度 + 整區捲動;起因 = 研究頁第 2 節「內容量」表那一列與 AI 面板 1440×220 實測兩頭溢出,user 2026-11-28 追問(問句,逐字節錄)「難道不是在正確的地方設定最小高度然後視窗過小可以捲動？」】。
 - **2026-12-01**(BL-151):同一條也認兩種設定對話框(標頭內含分頁、左導覽 + 右內容)【AI 推導:既有規則的落地】。
 - **2026-12-08**(BL-357):起因 = user 2026-12-08 在 0.1.0-beta.162 對話裡回報(逐字)「題外話，empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣」,並補充(逐字)「補充一下，我講得不是 workspace是其他地方」。修前本段標題是「Consumer 容器的責任」,值只寫在本段散文裡,各處照散文各寫一份:有框的容器寫「`flex items-center justify-center min-h-[...]`」(最小高度沒有給值)、無框的容器手寫 `py-[calc(var(--layout-space-bottom)*2)]`、自己置中的捲動區手寫一層 `flex min-h-full flex-col items-center justify-center` 包 Empty。收進 `placement` 與寫入檢查(「不寫的上下 class」)是【AI 推導 2026-12-08:既有規則的落地,值不變】。
+- **2026-12-12**(BL-392,0.1.0-beta.162):AppShell 主內容區、分頁內容(`TabsContent`)、AppShell 右側面板只放一個 Empty 時也由 DS 擺,不傳 `placement`。依據 = BL-357 建議原句(協調者轉述 user 2026-12-12「這版做」):「有框 / 無框兩種擺法由 DS 自動處理(比照 layoutSpace.css 對 DialogBody / SheetBody「只放一個 Empty」的做法,延伸到 AppShell 主內容區、Card、Tabs 內容、側板等;做不到自動的才開 prop…),消費端不必寫任何上下 class」。三處的位置照上表判準(主內容區、分頁內容無框 → 靠上;右側面板有框 → 置中),值與 `placement` 同一組【AI 推導:判準的落地】;`TabsContent` 只放 Empty 時不給上外距是 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 的落地【AI 推導】。Card:DS 沒有卡片元件,上表卡片那一列本來就不傳 `placement`(卡片貼著內容,置中 = 卡片自己的內距),不另做。有傳 `placement` 的照舊。
 - **2026-12-09**:判準由 user 定(原話在判準下面)。之前本段只看「容器有沒有外框」;表裡各列的值與既有畫面都不變,變的是「有框」「無框」看的對象(容器 → 空狀態那一塊)。
 - **2026-12-09**:卡片那一列 —— 2026-12-08 BL-357 實作時列為待 user;user 看過選項後表示沒有意見,協調者照建議的這一個定,結論和判準推出來的相同(「每一列怎麼做到」卡片那一條)。
 - **2026-12-09**:靠上的空狀態下面留多少由 user 定 —— 兩個選項(上下各 96 / 上 96、下 48)裡選了「上下各 96（建議）」;「主體的底內距歸 0」是照 layoutSpace 規則 4 落地的做法【AI 推導 2026-12-09】。
@@ -151,7 +156,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 1. **位置**:AppShell 主內容區(`../AppShell/app-shell.spec.md`「Main slot」),導覽照常 —— 全域標頭、Menu、帳號入口都在,使用者可以直接去別的地方。
 2. **標題是 h1**:傳 Empty 的 `title` + `titleAs="h1"`(同「A11y 預設」的 Title slot heading level);這是這一頁唯一的 h1。2026-12-08(BL-357)前的寫法是不傳 `title`、在外層自包 `<h1>` —— 外層一包,上下內距與標題 → 說明的距離都得手寫,畫面相同。
 3. **一定附動作**(同「禁止事項」整頁 Empty 但無 action):404 → 回首頁或上一頁;403 → 申請權限 / 聯絡擁有者(同「何時用」容器級無權限提示那一條的 request-access 規則)。
-4. **靠上,照「垂直定位」那一張表「整頁 404 / 403」那一列**:主內容區裡空狀態那一塊沒有邊 → `placement="page"`(靠上,上下 `calc(var(--layout-space-bottom) * 2)`)、左右 `loose` 寫在 Empty 的 `className`(主內容區 padding 0;`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 1);1440×900 時狀態頂 = 全域標頭底 48 + 96 = 144,視窗變高位置不動。整頁讀取(Empty + 轉圈,`../CircularProgress/circular-progress.spec.md`)、整頁 500、整頁結果之後也站同一個位置(讀完換上別的狀態時不跳)。出處:user 2026-11-28 在 0.1.0-beta.153 協調對話裡看過研究頁([狀態擺放研究](https://claude.ai/artifact/WptDhHVVvqXnBDAs26mGaY))後回覆(逐字節錄)「我覺得是照你建議的甲，因為原本ds就這樣定義」—— 甲 = 研究頁第 6 節「整頁貼上、有框置中」(回到上方「垂直定位」的兩分);同一則後段是三個追問研究的問句,不是另一個決定。取代 C22 選項裡的「狀態置中」(2026-11-26 起整頁曾在主內容區正中)。
+4. **靠上,照「垂直定位」那一張表「整頁 404 / 403」那一列**:主內容區裡空狀態那一塊沒有邊 → 靠上,上下 `calc(var(--layout-space-bottom) * 2)`(主內容區只放這一個 Empty 時由 DS 擺、不傳 `placement`,2026-12-12 BL-392;之前寫 `placement="page"`,值相同)、左右 `loose` 寫在 Empty 的 `className`(主內容區 padding 0;`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 1);1440×900 時狀態頂 = 全域標頭底 48 + 96 = 144,視窗變高位置不動。整頁讀取(Empty + 轉圈,`../CircularProgress/circular-progress.spec.md`)、整頁 500、整頁結果之後也站同一個位置(讀完換上別的狀態時不跳)。出處:user 2026-11-28 在 0.1.0-beta.153 協調對話裡看過研究頁([狀態擺放研究](https://claude.ai/artifact/WptDhHVVvqXnBDAs26mGaY))後回覆(逐字節錄)「我覺得是照你建議的甲，因為原本ds就這樣定義」—— 甲 = 研究頁第 6 節「整頁貼上、有框置中」(回到上方「垂直定位」的兩分);同一則後段是三個追問研究的問句,不是另一個決定。取代 C22 選項裡的「狀態置中」(2026-11-26 起整頁曾在主內容區正中)。
 
 【AI 推導 2026-11-26】以下是照上面四點與既有規格推出來的畫面細節,範例照這樣做、等 user 看預覽:
 - 主內容欄不放本頁標頭(那一頁不存在 / 看不到,沒有本頁的標題與動作可放);範例用 `primary-header` 版面,側欄開關住在全域標頭裡,拿掉本頁標頭不影響導覽。
@@ -162,7 +167,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 
 世界級:Atlassian EmptyState 把整頁與錯誤頁放進同一個空狀態元件([usage](https://atlassian.design/components/empty-state/usage)「An empty state can appear as a full screen message or within panels, tables, and other containers.」「Some error messages, such as not found errors, may also fit this component layout.」);Adobe Spectrum IllustratedMessage 同樣兼顧空狀態與錯誤頁([IllustratedMessage](https://react-spectrum.adobe.com/react-spectrum/IllustratedMessage.html)「An IllustratedMessage displays an illustration and a message, usually for an empty state or an error page.」,範例「Error 404: Page not found」「Error 403: Access not allowed」);皆 2026-11-26 讀回。
 
-範例:AppShell 展示「整頁 404 — 打開已刪除的專案連結」「整頁 403 — 沒有權限的私人專案」(`../AppShell/app-shell.stories.tsx#UnreachablePageShell`;組法 = 同檔 `FullPageState`:`<Empty placement="page" titleAs="h1" title description action className="px-[var(--layout-space-loose)]" />`)。閘:`scripts/header-first-gap-invariant.mjs` 的 `appshell-full-page-404` / `appshell-full-page-403`(全域標頭底 → 狀態頂 = 2 × `--layout-space-bottom`、頁面唯一的 h1 = 狀態標題、有動作)。
+範例:AppShell 展示「整頁 404 — 打開已刪除的專案連結」「整頁 403 — 沒有權限的私人專案」(`../AppShell/app-shell.stories.tsx#UnreachablePageShell`;組法 = 同檔 `FullPageState`:`<Empty titleAs="h1" title description action className="px-[var(--layout-space-loose)]" />`,直接當主內容區唯一的內容)。閘:`scripts/header-first-gap-invariant.mjs` 的 `appshell-full-page-404` / `appshell-full-page-403`(全域標頭底 → 狀態頂 = 2 × `--layout-space-bottom`、頁面唯一的 h1 = 狀態標題、有動作)。
 
 **來源說明(2026-11-26 更正)**:2026-11-26 前本規格寫「整頁級別的 404 / 無權限 → 專屬錯誤頁面」,並在「何時用」容器級那一行寫「整頁級 403 / 404 仍禁用」。DS 從來沒有「專屬錯誤頁面」這個東西。整頁那句最早在 2026-04-18 的 commit 02f4141b 由 AI 寫入(commit 訊息「新增 何時不用 table(Skeleton loading / Alert error / 專屬 404 / …)」),沒有 user 原話;容器級那一行標的「2026-07-04 Q7 拍板」只涵蓋容器級(Q7 題目只問容器級可否用 Empty),「整頁級仍禁用」是 2026-07-05 commit 7e69aad7 一起寫進來的 AI 建議文字,不是拍板內容。之前的判讀把整頁禁令說成 2026-07-04 拍板,是誤植。
 
@@ -293,6 +298,7 @@ Empty 是 **pure layout primitive**(排列 icon / title / description / action �
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel.spec.md`
+- `app-shell.spec.md`
 - `carousel.spec.md`
 - `circular-progress.spec.md`
 - `date-picker.spec.md`

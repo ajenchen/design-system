@@ -13,6 +13,7 @@ export interface I18nLabelCatalog {
     settings: string
     signOut: string
     triggerAriaLabel: string
+    triggerWithStatus: (label: string, status: string) => string
   }
   'agent-panel': {
     addAttachment: string

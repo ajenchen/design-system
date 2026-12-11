@@ -22,7 +22,7 @@
 
 import * as React from 'react'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
-import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { ChromeHeader, ChromeHeaderDefaultRoleContext } from '@/design-system/patterns/header-canonical/chrome-header'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
@@ -689,11 +689,9 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     const mainColumn = (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden" style={{ minWidth: mainMinWidth }} data-app-shell-main-column="">
         {header && (
-          // Header 在 main column 內(main col sibling,非 main descendant)。ChromeHeader 自
-          // 2026-05-20 起 render `<header>`(chrome-header.tsx);依 W3C HTML-AAM,`<div>` wrapper
-          // 不 scope out banner(只有 main/article/aside/nav/section 能)→ 仍得 implicit banner ✓
-          // (對齊 app-shell.spec.md「W3C ARIA in HTML banner rule」段)。
-          <div className="flex-shrink-0">{header}</div>
+          // Header 在 main column 內(非 main descendant;`<div>` 不 scope out banner)。整頁只有一個 banner = 頁頂那一條(app-shell.spec.md「A11y landmark」):
+          // primary-sidebar 這條就是頁頂 → 原生 banner;primary-header 頁頂是 globalHeader → 這條裡的 ChromeHeader role="none"(2026-12-12 前兩條都是 banner,稽核 M-01)
+          <div className="flex-shrink-0">{layout === 'primary-header' ? <ChromeHeaderDefaultRoleContext.Provider value="none">{header}</ChromeHeaderDefaultRoleContext.Provider> : header}</div>
         )}
         <main
           id="app-shell-main"
@@ -804,12 +802,12 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
           onValueCommit={panel.onResizeCommit}
           onDraggingChange={panel.onDraggingChange}
         />
-        {/* always-on header + body(ScrollArea;padding 由內容自帶,spec「Aside body padding」)。2026-05-20 起消費 ChromeHeader(header-canonical.spec.md
-            「6. Background ownership」:nested chrome header 透明繼承 parent,aside 自身已 bg-surface);標題列內容 → ./app-shell-aside-header.tsx(BL-427) */}
+        {/* always-on header + body(ScrollArea;padding 由內容自帶,spec「Aside body padding」;主體只放一個 Empty → 在可視高置中,layoutSpace.css 認 data-app-shell-aside-body,BL-392)。
+            2026-05-20 起消費 ChromeHeader(header-canonical.spec.md「6. Background ownership」:aside 自身已 bg-surface);標題列內容 → ./app-shell-aside-header.tsx(BL-427) */}
         <ChromeHeader tabsSlot={tabsSlot}>
           <AppShellAsideHeaderContent title={title} actions={actions} onClose={() => setAsideOpen(false)} />
         </ChromeHeader>
-        <ScrollArea className="flex-1 min-h-0">
+        <ScrollArea className="flex-1 min-h-0" data-app-shell-aside-body="">
           {children}
         </ScrollArea>{footer != null && <div data-app-shell-aside-footer="" className="shrink-0">{footer}</div>}{/* 底部區:捲動區之外、不捲(BL-147) */}
       </aside>

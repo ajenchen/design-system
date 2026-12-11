@@ -119,6 +119,9 @@ export const SIDES = {
   // empty.spec.md「垂直定位」無框那一列),左右由包層給 loose(規則 1);最後一個東西是動作鈕(控件 = element)。原閘用 CASES body 指名主內容區(全域標頭的下一塊是整列),本檔量同一塊。
   'appshell-full-page-404': { last: 'element', box: 'fill', pattern: 'AB' },
   'appshell-full-page-403': { last: 'element', box: 'fill', pattern: 'AB' },
+  // DS 自動擺(2026-12-12 BL-392):看板分頁內容只有空狀態 = 無框 → 底 2 × bottom(原閘 unframed);右側面板還沒選 = 有框 → 置中、底不套規則 4(原閘 centered)
+  'appshell-board-tab-empty': { last: 'element', box: 'fill', pattern: 'AB' },
+  'appshell-aside-empty-centered': { last: 'element', box: 'fill', pattern: 'AB' },
 }
 
 /**
@@ -255,7 +258,7 @@ function selftest() {
   // 置中的格(原閘 centered;user 2026-11-14 在 A5 成品頁的留言 ②):底不套規則 4 —— 修後實量 0 綠;A5 建置的 48 也不在本閘紅(上下由原閘驗在可用範圍正中);
   // 左右照舊(改 tight 必紅);底沒量到照樣儀器失效。對照組:拿掉 centered(= A5 的判法:撐滿 → 第 1 列 48)→ 修後的底 0 必紅「應 48」,證明這一支真的在起作用
   const CENTERED = CASES.filter((c) => c.centered).map((c) => c.id)
-  expect(JSON.stringify([...CENTERED].sort()) === JSON.stringify(['agentpanel-new-conversation', 'dialog-column-empty-centered', 'dialog-empty-centered', 'dialog-tab-empty-centered']), `置中的格應是新對話空白頁、對話框主體只有空狀態、兩種設定對話框的空狀態(BL-151;與原閘同一份登記;整頁 404 / 403 2026-11-28 起是 unframed),實得 ${CENTERED.join(', ')}`)
+  expect(JSON.stringify([...CENTERED].sort()) === JSON.stringify(['agentpanel-new-conversation', 'appshell-aside-empty-centered', 'dialog-column-empty-centered', 'dialog-empty-centered', 'dialog-tab-empty-centered']), `置中的格應是新對話空白頁、對話框主體只有空狀態、兩種設定對話框的空狀態(BL-151)、右側面板還沒選(BL-392;與原閘同一份登記;整頁 404 / 403 2026-11-28 起是 unframed),實得 ${CENTERED.join(', ')}`)
   for (const id of CENTERED.filter((x) => x !== 'agentpanel-new-conversation')) {
     expect(judge(DENSITIES.map((d) => row(id, d, { bottom: 0 }))).length === 0, `${id} 置中的格底 0 應綠`)
     expect(judge([row(id, 'md', { left: 12 })]).some((s) => s.includes('左 = 12px')), `${id} 左改 tight 應紅`)
@@ -263,7 +266,7 @@ function selftest() {
   // 整頁 404 / 403(2026-11-28 起原閘登記 unframed;empty.spec.md「垂直定位」無框 → 上下 2 × bottom):底 = 96 綠;改回置中的底 0、規則 4 第 1 列的 48 都紅「無框」;
   // 左改 tight 紅;對照組:拿掉 unframed(= 當一般撐滿容器)→ 修後的底 96 紅「應 48」,證明這一支真的在起作用
   const UNFRAMED = CASES.filter((c) => c.unframed).map((c) => c.id)
-  expect(JSON.stringify([...UNFRAMED].sort()) === JSON.stringify(['appshell-full-page-403', 'appshell-full-page-404']), `無框的格應是整頁 404 / 403(與原閘同一份登記),實得 ${UNFRAMED.join(', ')}`)
+  expect(JSON.stringify([...UNFRAMED].sort()) === JSON.stringify(['appshell-board-tab-empty', 'appshell-full-page-403', 'appshell-full-page-404']), `無框的格應是整頁 404 / 403 與看板分頁只有空狀態(BL-392;與原閘同一份登記),實得 ${UNFRAMED.join(', ')}`)
   for (const id of UNFRAMED) {
     expect(judge(DENSITIES.map((d) => row(id, d, { bottom: 96 }))).length === 0, `${id} 無框的格底 96 應綠,實得 ${JSON.stringify(judge(DENSITIES.map((d) => row(id, d, { bottom: 96 }))))}`)
     for (const b of [0, 48]) expect(judge(DENSITIES.map((d) => row(id, d, { bottom: b }))).filter((s) => s.includes(`底 = ${b}px,應 96`) && s.includes('無框')).length === DENSITIES.length, `${id} 無框的格底 ${b} 應兩密度都紅「應 96 … 無框」`)

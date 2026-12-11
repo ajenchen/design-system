@@ -101,6 +101,13 @@ export interface ChromeHeaderProps
   contentRowRef?: React.Ref<HTMLElement>
 }
 
+/**
+ * @internal 外層給裡面 ChromeHeader 的預設 role(2026-12-12,BL-382 M-01):AppShell `primary-header` 版面的頁標頭欄給 `'none'` = 不當 banner
+ * (整頁只有頁頂那一條是 banner —— header-canonical.spec.md「7. Element contract」、app-shell.spec.md「A11y landmark」)。
+ * 只給 DS 內部的殼層用,不進 npm front door;consumer 要讓單一標頭不當 banner 直接傳 `role="none"`(HTML 屬性照常往下傳,不另開 prop)。
+ */
+export const ChromeHeaderDefaultRoleContext = React.createContext<'none' | undefined>(undefined)
+
 /** 把元素交給一個 ref(物件或函式;LinkInput setRef idiom,link-input.tsx#setRef) */
 function assignRef<T>(ref: React.Ref<T> | undefined, el: T | null) {
   if (typeof ref === 'function') ref(el)
@@ -112,6 +119,8 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     { className, tabsSlot, leadingRail, contentRowRef, children, ...props },
     ref,
   ) => {
+    // 外層給的預設 role(沒給 = 不寫 role,交給瀏覽器依位置判 banner);寫在 {...props} 前面:consumer 明寫的 role 優先
+    const role = React.useContext(ChromeHeaderDefaultRoleContext)
     // 單列模式 header 本身就是 content row:兩個 ref 都指向它(hook 一律呼叫,Rules of Hooks)
     const singleRowRef = React.useCallback((el: HTMLElement | null) => {
       assignRef(ref, el)
@@ -125,6 +134,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
       return (
         <header
           ref={ref}
+          role={role}
           className={cn('flex flex-col shrink-0', className)}
           {...props}
         >
@@ -161,6 +171,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
       return (
         <header
           ref={ref}
+          role={role}
           className={cn(
             'flex items-center shrink-0',
             'h-[var(--chrome-header-height)]',
@@ -188,6 +199,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     return (
       <header
         ref={singleRowRef}
+        role={role}
         className={cn(
           'flex items-center gap-2 shrink-0',
           'h-[var(--chrome-header-height)]',

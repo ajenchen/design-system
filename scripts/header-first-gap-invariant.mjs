@@ -110,7 +110,7 @@ const AGENT_PANEL_HEADER = '[data-agent-panel-mode] header'
  * centered = 內容在撐滿的容器裡垂直置中的格:不比規則 2 的值,改驗「標頭底 → 內容頂」=「內容底 → 下一塊頂」(在可用範圍正中;量法見檔頭);
  *   nextBlock = 那個「下一塊」在訊息裡的稱呼(例:輸入框)。availableEnd = 'body':那一塊之後沒有下一塊(例:主內容區),可用範圍到那一塊的內容框底 ——
  *   「內容底 → 下一塊頂」改量「內容底 → 那一塊底」。
- * unframed = 無框容器裡的狀態(empty.spec.md「垂直定位」無框 → 頂部對齊 + 上下 2 × bottom;目前只有整頁 404 / 403):不比規則 2 的值,
+ * unframed = 無框容器裡的狀態(empty.spec.md「垂直定位」無框 → 頂部對齊 + 上下 2 × bottom;目前:整頁 404 / 403、看板分頁內容只有空狀態):不比規則 2 的值,
  *   改驗「標頭底 → 內容頂」= 2 × `--layout-space-bottom`(從第一個內容的外層讀,同 loose / tight);底由姊妹閘比(bottomWant 的 unframed)。
  * body = 標頭之後那一塊的選擇器(沒寫 = pageKit.findBody 找同層下一個看得見的兄弟)。只給「標頭的下一塊不是內容區」的格(整頁狀態:全域標頭的下一塊是 Menu + 主內容欄整列)。
  * fullPage = { heading, action }:整頁 404 / 403(empty.spec.md「整頁狀態」)—— 頁面上看得見的 h1 只能有一個、在那一塊裡、字 = heading;
@@ -186,6 +186,11 @@ export const CASES = [
   // 全域標頭的下一塊是整列(Menu + 主內容欄),所以用 body 指名主內容區。fullPage:頁面唯一的 h1 = 狀態標題、在主內容區裡;主內容區裡有這顆動作鈕。
   { id: 'appshell-full-page-404', story: `${C}appshell-展示--full-page-not-found`, header: 'header', headerText: 'Acme Inc', body: '#app-shell-main', waitFor: '#app-shell-main h1', role: 'element', unframed: true, fullPage: { heading: '找不到這個專案', action: '回到 Dashboard' }, src: `${DS}components/AppShell/app-shell.stories.tsx#FullPageState`, label: 'AppShell 整頁 404 → 狀態(無框、貼上方:全域標頭底 → 標題頂 = 2 × bottom;唯一的 h1 = 狀態標題;有「回到 Dashboard」)' },
   { id: 'appshell-full-page-403', story: `${C}appshell-展示--full-page-no-access`, header: 'header', headerText: 'Acme Inc', body: '#app-shell-main', waitFor: '#app-shell-main h1', role: 'element', unframed: true, fullPage: { heading: '你沒有這個專案的存取權限', action: '申請存取' }, src: `${DS}components/AppShell/app-shell.stories.tsx#FullPageState`, label: 'AppShell 整頁 403 → 狀態(無框、貼上方:全域標頭底 → 標題頂 = 2 × bottom;唯一的 h1 = 狀態標題;有「申請存取」)' },
+  // DS 容器只放一個 Empty、不傳 placement → DS 自動擺(2026-12-12 BL-392;layoutSpace.css「其他 DS 容器」,empty.spec.md「垂直定位」)。上面 404 / 403 兩格
+  // 同日起也是測自動擺(FullPageState 不再傳 placement)。看板的分頁內容 = 無框 → 貼上方(分頁列底 → 空狀態頂 = 2 × bottom);右側面板主體 = 有框 → 在面板
+  // 可視高正中(面板之後沒有下一塊 → 量到面板主體底)。兩格第一個看得見的都是 Empty 的圖示圈 → bounded(同 dialog-empty-centered)。對照組在 --selftest (d)
+  { id: 'appshell-board-tab-empty', story: `${C}appshell-展示--board-view-by-status`, header: 'header', headerText: 'Mobile App v2', body: '#app-shell-main', waitFor: '#app-shell-main [role="tabpanel"]', steps: [{ click: 'List', waitFor: '#app-shell-main [role="tabpanel"] [data-empty]' }], role: 'bounded', unframed: true, src: `${DS}components/AppShell/app-shell.stories.tsx#BoardPageNote`, label: 'AppShell 看板 List 分頁只有空狀態 → Empty(無框、貼上方:分頁列底 → 空狀態頂 = 2 × bottom,DS 自動擺)' },
+  { id: 'appshell-aside-empty-centered', story: `${C}appshell-展示--aside-nothing-selected`, header: 'header', headerText: '詳情', waitFor: '[data-app-shell-aside-body] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, availableEnd: 'body', nextBlock: '右側面板底', src: `${DS}components/AppShell/_demo-helpers.tsx#IssueDetail`, label: 'AppShell 右側面板還沒選議題 → Empty(有框、在面板可視區正中:標頭底 → 空狀態頂 = 空狀態底 → 面板主體底,DS 自動擺)' },
   { id: 'agentpanel-new-conversation', story: `${C}agentpanel-展示--new-conversation`, header: AGENT_PANEL_HEADER, waitFor: `${AGENT_PANEL_HEADER} + div svg[role="img"]`, role: 'element', centered: true, nextBlock: '輸入框', src: `${DS}stories-helpers/scene/agent-demo.tsx#DemoConversation`, label: 'AgentPanel 新對話空白頁 → 空狀態(在可用範圍正中:標頭底 → 空狀態頂 = 空狀態底 → 輸入框頂)' },
 ]
 
@@ -336,10 +341,24 @@ function selftest() {
   const FULL = ['appshell-full-page-404', 'appshell-full-page-403']
   const DIALOG_EMPTY = 'dialog-empty-centered'
   const SETTINGS_EMPTY = ['dialog-tab-empty-centered', 'dialog-column-empty-centered'] // 2026-12-01 BL-151
+  const ASIDE_EMPTY = 'appshell-aside-empty-centered' // 2026-12-12 BL-392(DS 自動擺)
+  const BOARD_TAB_EMPTY = 'appshell-board-tab-empty' // 2026-12-12 BL-392(DS 自動擺)
   const centeredIds = CASES.filter((c) => c.centered).map((c) => c.id).sort()
-  expect(JSON.stringify(centeredIds) === JSON.stringify([EMPTY, DIALOG_EMPTY, ...SETTINGS_EMPTY].sort()), `置中的格目前只有 ${EMPTY}、${DIALOG_EMPTY}、${SETTINGS_EMPTY.join('、')}(整頁 404 / 403 2026-11-28 起是 unframed;新增置中的格要在這裡補對照),實得 ${centeredIds.join(', ')}`)
-  // 兩種設定對話框的空狀態(BL-151):修前的形狀 = 空狀態貼著標頭底(分頁面板不是撐滿層的直接子元素 / 右欄內層沒撐滿)→ 必紅、不判儀器失效;上下同值綠。真建置的對照在 (d)
-  for (const id of SETTINGS_EMPTY) {
+  expect(JSON.stringify(centeredIds) === JSON.stringify([EMPTY, DIALOG_EMPTY, ...SETTINGS_EMPTY, ASIDE_EMPTY].sort()), `置中的格目前只有 ${EMPTY}、${DIALOG_EMPTY}、${SETTINGS_EMPTY.join('、')}、${ASIDE_EMPTY}(整頁 404 / 403 2026-11-28 起是 unframed;新增置中的格要在這裡補對照),實得 ${centeredIds.join(', ')}`)
+  // 看板分頁內容只有空狀態(BL-392,無框):頂距 2 × bottom 綠;DS 不擺(= 修前沒傳 placement,0)紅;分頁內容又給上外距(TabsContent 預設 tight 疊在 Empty 上面)紅
+  const boardCase = CASES.find((c) => c.id === BOARD_TAB_EMPTY)
+  expect(boardCase?.unframed && !boardCase.centered && boardCase.body === '#app-shell-main', `${BOARD_TAB_EMPTY} 應登記 unframed + body #app-shell-main`)
+  for (const d of DENSITIES) {
+    const want = 2 * T[d].bottom
+    expect(judge([unframedRow(BOARD_TAB_EMPTY, d, want)]).length === 0, `${BOARD_TAB_EMPTY} @${d} 頂距 ${want} 應綠`)
+    for (const [gap, what] of [[0, 'DS 不擺(沒傳 placement、沒有上下留白)'], [want + T[d].tight, '分頁內容又給上外距 tight']]) {
+      const bad = judge([unframedRow(BOARD_TAB_EMPTY, d, gap)])
+      expect(bad.length === 1 && bad[0].includes('無框') && !bad[0].includes(INSTRUMENT_FAIL_MARKER), `${BOARD_TAB_EMPTY} @${d} ${what}(頂距 ${gap})應紅「無框」、不判儀器失效,實得 ${JSON.stringify(bad)}`)
+    }
+  }
+  // 兩種設定對話框的空狀態(BL-151)與右側面板還沒選(BL-392):修前的形狀 = 空狀態貼著標頭底(分頁面板不是撐滿層的直接子元素 / 右欄內層沒撐滿 /
+  // 面板主體的內容層是 Radix 預設的 display:table、只有內容高)→ 必紅、不判儀器失效;上下同值綠。真建置的對照在 (d)
+  for (const id of [...SETTINGS_EMPTY, ASIDE_EMPTY]) {
     const min = CASES.find((c) => c.id === id)?.minCenteredGap
     expect(min > 0, `${id} 應登記 minCenteredGap(主體沒撐滿時上下也相等,要另證主體撐滿)`)
     const stuck = judge([{ ...centeredRow(id, 'md', 12, 560), afterWhat: '頁尾', minCenteredGap: min }])
@@ -697,7 +716,7 @@ export async function measureCase(page, origin, c, density) {
   return opened ?? probeCase(page, c)
 }
 
-const freshSources = () => [...new Set([...CASES, ...BELOW_CONTENT_CASES].map(srcFile))].concat(['packages/design-system/src/components/Empty/empty.tsx', 'packages/design-system/src/components/Dialog/dialog.tsx', 'packages/design-system/src/tokens/layoutSpace/layoutSpace.css', 'packages/design-system/src/components/DataTable/data-table.tsx', 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx'])
+const freshSources = () => [...new Set([...CASES, ...BELOW_CONTENT_CASES].map(srcFile))].concat(['packages/design-system/src/components/Empty/empty.tsx', 'packages/design-system/src/components/Dialog/dialog.tsx', 'packages/design-system/src/tokens/layoutSpace/layoutSpace.css', 'packages/design-system/src/components/DataTable/data-table.tsx', 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', 'packages/design-system/src/components/Tabs/tabs.tsx', 'packages/design-system/src/components/AppShell/app-shell.tsx'])
 
 /** --selftest (c) 試的視窗高(本閘正式量用 900):由高到矮,第一個讓對話真的捲得動的就用。2026-11-13 實測:第一則是我方氣泡那則 ≤ 600 就溢出、第一則是代理文字那則要 ≤ 300。 */
 const OVERFLOW_HEIGHTS = [300, 240, 200, 160]
@@ -758,6 +777,8 @@ async function selftestOverflow() {
  *   注入 CSS 把包層改回置中(撐滿高、justify-content: center、上下內距 0 = 2026-11-26 的寫法)→ 必須紅「無框」;h1 換成 div → 必須紅「唯一的 h1」;
  *   藏起動作鈕 → 必須紅「一定附動作」。
  *   三種都不得判成儀器失效(量具真的看到了東西,只是產品壞了)。
+ *   DS 自動擺(2026-12-12 BL-392;404、看板分頁、右側面板還沒選三格):從樣式表拿掉 layoutSpace.css「其他 DS 容器」那 4 條 → 必須紅(無框 / 在可用範圍正中),
+ *   放回 → 綠;看板那格另把分頁面板換回 TabsContent 預設上外距(綠)、再拿掉「只有一個 Empty 就不給上外距」的 class(紅「無框」)。
  */
 async function selftestFullPage() {
   if (!staticArg) requireFreshStorybookBuild(STATIC, freshSources())
@@ -874,6 +895,58 @@ async function selftestFullPage() {
         expect(back.length === 0, `${where} 還原後應綠,實得 ${plain(back)}`)
         console.log(`  (d) ${where}:中間層不撐滿紅 ${hugging.length} 筆 / 還原綠`)
       }
+    }
+    // DS 自動擺(2026-12-12 BL-392):同一頁先量現況(綠),再從樣式表裡拿掉 layoutSpace.css「其他 DS 容器」那幾條(選擇器含 [data-app-shell-)
+    // = 修前:Empty 沒傳 placement 就沒有上下留白、右側面板主體的內容層回到 Radix 預設的 display:table → 必紅、不判儀器失效;放回後綠。
+    // 看板那一格另驗 TabsContent 的「只有一個 Empty 就不給上外距」(tabs.tsx):範例寫了 mt-0,換回預設上外距仍綠,再拿掉那個 class → 紅
+    const dsRules = (restore) => page.evaluate((restore) => {
+      if (restore) { const saved = window.__dsAutoSaved ?? []; for (const s of saved) s.parent.insertRule(s.text, s.index); window.__dsAutoSaved = []; return saved.length }
+      const found = []
+      const walk = (parent) => { for (let i = 0; i < parent.cssRules.length; i++) { const r = parent.cssRules[i]; if (r instanceof CSSStyleRule) { if (r.selectorText.includes('[data-app-shell-')) found.push({ parent, index: i, text: r.cssText }) } else if (r.cssRules) walk(r) } }
+      for (const sheet of document.styleSheets) { try { walk(sheet) } catch { /* 跨來源樣式表讀不到 cssRules,不是這幾條的住處 */ } }
+      for (const s of [...found].reverse()) s.parent.deleteRule(s.index)
+      window.__dsAutoSaved = found
+      return found.length
+    }, restore)
+    for (const c of CASES.filter((x) => ['appshell-full-page-404', 'appshell-board-tab-empty', 'appshell-aside-empty-centered'].includes(x.id))) {
+      const density = 'md'
+      const where = `${c.id} @${density}`
+      const opened = await openCase(page, server.origin, c, density)
+      if (opened) { expect(false, `${where} 開不起來:${opened.err}`); continue }
+      const measureNow = async () => judge([{ id: c.id, density, declared: c.role, ...(await probeCase(page, c)) }]).filter((s) => !s.includes('密度沒套上'))
+      const now = await measureNow()
+      expect(now.length === 0, `${where} 現況應綠,實得 ${plain(now)}`)
+      const removed = await dsRules(false)
+      expect(removed > 0 && removed % 4 === 0, `${where} 樣式表裡找到 ${removed} 條含 [data-app-shell- 的規則,應是 4 的倍數(layoutSpace.css「其他 DS 容器」那 4 條)—— 對照組沒造成`)
+      const broken = await measureNow()
+      const wantMsg = c.centered ? '在可用範圍正中' : '無框'
+      expect(broken.length > 0 && broken.every((s) => !s.includes(INSTRUMENT_FAIL_MARKER)) && broken.some((s) => s.includes(wantMsg)), `${where} 拿掉 DS 自動擺應紅「${wantMsg}」、不判儀器失效,實得 ${plain(broken)}`)
+      expect((await dsRules(true)) === removed, `${where} 放回的規則數與拿掉的不同`)
+      const restored = await measureNow()
+      expect(restored.length === 0, `${where} 放回後應綠,實得 ${plain(restored)}`)
+      console.log(`  (d) ${where}:現況綠 / 拿掉 DS 自動擺(${removed} 條)紅 ${broken.length} 筆 / 放回綠`)
+      if (c.id !== 'appshell-board-tab-empty') continue
+      const HAS = 'has-[>[data-empty]:only-child]:mt-0', DEF = 'mt-[var(--layout-space-tight)]'
+      const mt = (mode) => page.evaluate(({ mode, HAS, DEF }) => {
+        const tp = document.querySelector('#app-shell-main [role="tabpanel"]:not([hidden])')
+        if (!tp) return false
+        if (mode === 'default') { // = consumer 沒寫 mt-0:TabsContent 預設上外距 + 「只有一個 Empty 就不給」那個 class 都在
+          if (!tp.classList.contains('mt-0') || !tp.classList.contains(HAS)) return false
+          tp.classList.remove('mt-0'); tp.classList.add(DEF); return true
+        }
+        if (mode === 'noHas') { if (!tp.classList.contains(HAS)) return false; tp.classList.remove(HAS); return true }
+        tp.classList.remove(DEF); tp.classList.add('mt-0', HAS); return true
+      }, { mode, HAS, DEF })
+      expect(await mt('default'), `${where} 分頁面板上找不到 mt-0 或 TabsContent 的「${HAS}」—— 對照組沒造成`)
+      const asDefault = await measureNow()
+      expect(asDefault.length === 0, `${where} 分頁面板換回 TabsContent 預設上外距(consumer 沒寫 mt-0)仍應綠(只有一個 Empty 就不給上外距),實得 ${plain(asDefault)}`)
+      expect(await mt('noHas'), `${where} 拿掉「${HAS}」沒成功 —— 對照組沒造成`)
+      const stacked = await measureNow()
+      expect(stacked.some((s) => s.includes('無框')) && stacked.every((s) => !s.includes(INSTRUMENT_FAIL_MARKER)), `${where} 預設上外距疊在空狀態上面應紅「無框」、不判儀器失效,實得 ${plain(stacked)}`)
+      await mt('restore')
+      const back = await measureNow()
+      expect(back.length === 0, `${where} 還原後應綠,實得 ${plain(back)}`)
+      console.log(`  (d) ${where}:預設上外距 + 只有 Empty 不給上外距綠 / 拿掉那個 class 紅 ${stacked.length} 筆 / 還原綠`)
     }
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error

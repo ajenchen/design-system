@@ -287,5 +287,6 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 - `dialog.spec.md`
 - `file-upload.spec.md`
 - `hover-card.spec.md`
+- `scroll-area.spec.md`
 - `sidebar.spec.md`
 - `tree-view.spec.md`
