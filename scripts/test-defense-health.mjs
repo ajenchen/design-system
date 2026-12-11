@@ -918,27 +918,27 @@ test('BL-350 / G-13 分版:tag 依版號排(beta.10 在 beta.9 後面);收到那
 test('BL-350:下游回報每版新收 / 做完 / 仍未結 + 同一個元件或根因第二次回來;讀不到 = 量不到', () => {
   const tags = parseReleaseTagDates(tagOut)
   const reports = [
-    { id: 'BL-901', kind: 'consumer-report', status: 'done', doneRef: '0.1.0-beta.10', rootCause: 'calendar-popover', title: 'Calendar 月檢視 +N 不顯示', evidence: ['workspace 2026-12-01 回報'] },
-    { id: 'BL-902', kind: 'consumer-report', status: 'open', rootCause: 'calendar-popover', title: 'Calendar 浮層不關', evidence: ['workspace 2026-12-05 回報'] },
-    { id: 'BL-903', kind: 'consumer-report', status: 'done', doneRef: 'abc1234', rootCause: 'table-x', title: 'DataTable 列高', evidence: ['workspace 2026-12-09 回報'] },
-    { id: 'BL-904', kind: 'consumer-report', status: 'dropped', rootCause: 'other', title: 'DataTable 欄寬', evidence: ['workspace 2026-12-09 回報'] },
-    { id: 'BL-905', kind: 'engineering', status: 'open', title: 'Calendar 不是下游回報', evidence: ['2026-12-09'] },
+    { id: 'BL-71', kind: 'consumer-report', status: 'done', doneRef: '0.1.0-beta.10', rootCause: 'calendar-popover', title: 'Calendar 月檢視 +N 不顯示', evidence: ['workspace 2026-12-01 回報'] },
+    { id: 'BL-72', kind: 'consumer-report', status: 'open', rootCause: 'calendar-popover', title: 'Calendar 浮層不關', evidence: ['workspace 2026-12-05 回報'] },
+    { id: 'BL-73', kind: 'consumer-report', status: 'done', doneRef: 'abc1234', rootCause: 'table-x', title: 'DataTable 列高', evidence: ['workspace 2026-12-09 回報'] },
+    { id: 'BL-74', kind: 'consumer-report', status: 'dropped', rootCause: 'other', title: 'DataTable 欄寬', evidence: ['workspace 2026-12-09 回報'] },
+    { id: 'BL-75', kind: 'engineering', status: 'open', title: 'Calendar 不是下游回報', evidence: ['2026-12-09'] },
   ]
   const trend = consumerReportTrend({ items: reports, tags, version: '0.1.0-beta.12', components: ['Calendar', 'DataTable', 'Table'] })
   assert.equal(trend.ok, true)
   assert.equal(trend.total, 4, 'engineering 不算')
   assert.deepEqual(trend.rows.map((row) => [row.version, row.received, row.done, row.stillOpen]), [
     ['0.1.0-beta.10', 1, 1, []],
-    ['0.1.0-beta.11', 1, 0, ['BL-902']],
+    ['0.1.0-beta.11', 1, 0, ['BL-72']],
     ['0.1.0-beta.12', 2, 0, []],
   ])
-  assert.deepEqual(trend.doneWithoutVersion, ['BL-903'], 'doneRef 是 commit 的照實列「分不了版」')
+  assert.deepEqual(trend.doneWithoutVersion, ['BL-73'], 'doneRef 是 commit 的照實列「分不了版」')
   const subjects = trend.recurring.map((group) => group.subject)
   assert.ok(subjects.includes('元件 Calendar') && subjects.includes('根因 calendar-popover') && subjects.includes('元件 DataTable'))
   assert.ok(!subjects.includes('元件 Table'), '整字比對:DataTable 不算 Table')
   const lines = formatConsumerReportLines(trend)
   assert.match(lines[0], /0\.1\.0-beta\.11 新收 1 \/ 做完 0 \/ 仍未結 1/)
-  assert.match(lines[1], /元件 Calendar 2 次\(BL-901、BL-902\)/)
+  assert.match(lines[1], /元件 Calendar 2 次\(BL-71、BL-72\)/)
   assert.match(formatConsumerReportLines(consumerReportTrend({ items: null, tags, version: 'x' }))[0], /量不到\(待辦正本讀不到\)/)
   assert.match(formatConsumerReportLines(consumerReportTrend({ items: reports, tags: [], version: 'x' }))[0], /量不到\(讀不到發布 tag/)
   assert.match(formatConsumerReportLines(consumerReportTrend({ items: [], tags, version: 'x' }))[0], /0 筆 consumer-report/, '0 筆 ≠ 沒有回報(查詢拿不到資料)')
@@ -947,23 +947,23 @@ test('BL-350:下游回報每版新收 / 做完 / 仍未結 + 同一個元件或�
 test('BL-341 G-13:user 追問才查出 —— 只數整條等於標記的 evidence(寫在敘述裡不算),分版', () => {
   const tags = parseReleaseTagDates(tagOut)
   const list = [
-    { id: 'BL-911', evidence: ['user 2026-12-09 追問', USER_FOLLOWUP_MARKER] },
-    { id: 'BL-912', evidence: ['2026-12-01 ...', USER_FOLLOWUP_MARKER] },
-    { id: 'BL-913', evidence: [`2026-12-09 敘述裡提到 ${USER_FOLLOWUP_MARKER}`] },
-    { id: 'BL-914', evidence: [USER_FOLLOWUP_MARKER] },
+    { id: 'BL-81', evidence: ['user 2026-12-09 追問', USER_FOLLOWUP_MARKER] },
+    { id: 'BL-82', evidence: ['2026-12-01 ...', USER_FOLLOWUP_MARKER] },
+    { id: 'BL-83', evidence: [`2026-12-09 敘述裡提到 ${USER_FOLLOWUP_MARKER}`] },
+    { id: 'BL-84', evidence: [USER_FOLLOWUP_MARKER] },
   ]
   const count = userFollowupCount({ items: list, tags, version: '0.1.0-beta.12' })
   assert.equal(count.total, 3)
-  assert.deepEqual(count.rows.map((row) => [row.version, row.ids]), [['0.1.0-beta.10', ['BL-912']], ['0.1.0-beta.11', []], ['0.1.0-beta.12', ['BL-911']]])
-  assert.deepEqual(count.undated, ['BL-914'])
-  assert.match(formatUserFollowupLines(count)[0], /0\.1\.0-beta\.12 1 項\(BL-911\)/)
+  assert.deepEqual(count.rows.map((row) => [row.version, row.ids]), [['0.1.0-beta.10', ['BL-82']], ['0.1.0-beta.11', []], ['0.1.0-beta.12', ['BL-81']]])
+  assert.deepEqual(count.undated, ['BL-84'])
+  assert.match(formatUserFollowupLines(count)[0], /0\.1\.0-beta\.12 1 項\(BL-81\)/)
   assert.match(formatUserFollowupLines(userFollowupCount({ items: list, tags: null, version: 'x' }))[0], /量不到/)
 })
 
 test('三個讀數接進 readDefenseHealth / 印出,但不進 findings(只印不擋)', () => {
   const reports = [
-    { id: 'BL-921', kind: 'consumer-report', status: 'open', title: 'Calendar 浮層', rootCause: 'r', evidence: ['2026-12-09'] },
-    { id: 'BL-922', kind: 'consumer-report', status: 'done', doneRef: '0.1.0-beta.11', title: 'Calendar 月檢視', rootCause: 'r', evidence: ['2026-12-03', USER_FOLLOWUP_MARKER] },
+    { id: 'BL-91', kind: 'consumer-report', status: 'open', title: 'Calendar 浮層', rootCause: 'r', evidence: ['2026-12-09'] },
+    { id: 'BL-92', kind: 'consumer-report', status: 'done', doneRef: '0.1.0-beta.11', title: 'Calendar 月檢視', rootCause: 'r', evidence: ['2026-12-03', USER_FOLLOWUP_MARKER] },
   ]
   const git = (args) => (args[0] === 'for-each-ref' ? { ok: true, stdout: tagOut } : { ok: true, stdout: '' })
   const batch = (paths) => paths.map(() => ({ ok: false, code: 0, text: '' }))
