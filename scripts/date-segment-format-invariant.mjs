@@ -47,6 +47,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { INSTRUMENT_FAIL_MARKER } from './lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, dsSourceDir, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const SOURCE_ROOT = resolveSourceRoot()
 const RANGE_FORMAT = 'components/DatePicker/range-format.ts'
@@ -67,7 +68,6 @@ import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { DateGrid } from '@/design-system/components/DateGrid/date-grid'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
-import { isDirectRun } from './lib/direct-run.mjs'
 
 // 平台的日期段寫法(同 calendar.stories.tsx「英文介面、平台統一日期寫法」):年 / 兩位數月 / 兩位數日
 const platformDate = (d: Date) => d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0')

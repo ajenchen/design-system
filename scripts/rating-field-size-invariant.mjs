@@ -21,6 +21,7 @@ import { mkdtempSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ESBUILD = path.join(ROOT, 'node_modules', '.bin', 'esbuild')
@@ -57,7 +58,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Rating } from '@/design-system/components/Rating/rating'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { FieldSurfaceSizeProvider } from '@/design-system/components/Field/field-context'
-import { isDirectRun } from './lib/direct-run.mjs'
 
 function root(html: string): { size: string | null; cls: string | null } | null {
   const i = html.search(/role="(slider|img)"/)

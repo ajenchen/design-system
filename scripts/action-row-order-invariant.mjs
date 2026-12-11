@@ -60,6 +60,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { testOnlyRanges } from './story-layer-drift-invariant.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const SELF = 'scripts/action-row-order-invariant.mjs'
@@ -451,7 +452,6 @@ export const CASES = [
   ['標題在左、按鈕列在 justify-between 右邊 → 綠', 'x.stories.tsx', T(`<div className="flex items-center justify-between">\n  <h3>成員</h3>\n  <ButtonGroup>\n    <Button variant="tertiary">匯出</Button>\n    <Button variant="primary">邀請</Button>\n  </ButtonGroup>\n</div>`), []],
   ['標題在左的框元件(ToolbarFrame)裡靠右 → primary 在左 → A1', 'x.stories.tsx', `import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
-import { isDirectRun } from './lib/direct-run.mjs'
 const ToolbarFrame = ({ title, children }) => (<div className="flex items-center justify-between"><span>{title}</span>{children}</div>)
 export const A = { render: () => (
 <ToolbarFrame title="專案">

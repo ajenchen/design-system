@@ -45,6 +45,7 @@ import path, { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { INSTRUMENT_FAIL_MARKER } from './lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 // 路徑含中文 → 必須用 fileURLToPath 解碼,不能用 .pathname(會留下 %E6 這種百分號編碼)
 const ROOT = fileURLToPath(new URL('../packages/design-system/src', import.meta.url))
@@ -220,7 +221,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { useDragAccessibility, type DragOutcome, type DragItemRef } from '@/design-system/lib/drag-announcements'
 import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
-import { isDirectRun } from './lib/direct-run.mjs'
 
 const NAMES: Record<string, string> = ${JSON.stringify(NAMES)}
 const POSITIONS: Record<string, number> = ${JSON.stringify(POSITIONS)}

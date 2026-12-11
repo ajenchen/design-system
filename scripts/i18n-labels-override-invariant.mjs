@@ -63,6 +63,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from './lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, dsSourceDir, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const SOURCE_ROOT = resolveSourceRoot()
 const PAGINATION = 'components/Pagination/pagination.tsx'
@@ -376,7 +377,6 @@ import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
-import { isDirectRun } from './lib/direct-run.mjs'
 
 const N = ${OV_COUNT}
 const TABS_PROP = { ...${JSON.stringify(OV_TABS_PROP)}, overflowMenu: (n: number) => 'Tab menu (' + n + ')' }

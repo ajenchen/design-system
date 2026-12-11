@@ -101,6 +101,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { isDirectRun } from './lib/direct-run.mjs'
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const SELF = 'scripts/tutorial-page-invariant.mjs'
@@ -1075,7 +1076,6 @@ export const CLEAN = `import type { Meta, StoryObj } from '@storybook/react-vite
 import { Button } from '@/design-system/components/Button/button'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, TutorialSection, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { isDirectRun } from './lib/direct-run.mjs'
 
 const meta: Meta = { title: 'Design System/Components/Demo/設計原則', component: Button }
 export default meta
