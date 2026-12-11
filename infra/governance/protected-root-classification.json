@@ -1251,13 +1251,6 @@
         "rejects": "手寫子代理;改 canonical 再生成"
       },
       {
-        "path": ".claude/baselines",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "Claude 本機保留的 a11y 基線檔",
-        "rejects": "新的基線(基線正本住 infra/governance/baseline)"
-      },
-      {
         "path": ".claude/benchmarks",
         "kind": "directory",
         "category": "provider-view",
@@ -1294,17 +1287,6 @@
         "category": "provider-view",
         "accepts": "Claude 依 paths 自動載入的規則視圖(從 ds-canonical/rules 生成)",
         "rejects": "手寫規則"
-      },
-      {
-        "path": ".claude/scratch",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "舊 session 的暫存(codex brief、重現紀錄)",
-        "rejects": "任何新檔(暫存寫 tmp/ 或 $TMPDIR)",
-        "review": {
-          "date": "2027-01-31",
-          "note": "追蹤中的暫存檔,建議整個刪除(交協調者);到期前處理"
-        }
       },
       {
         "path": ".claude/scripts",
@@ -1570,25 +1552,9 @@
           "scripts/consumer-pr-open.mjs",
           "scripts/consumer-run-approve.mjs",
           "scripts/data-table-hover-follow.mjs",
-          "scripts/enable-agent-push.mjs",
-          "scripts/gen-codex-a1b-brief.mjs",
-          "scripts/migrate-stories-meta-width.py",
-          "scripts/release-published-integrity.mjs",
-          "scripts/run-codex-judgment-autoresume.sh",
-          "scripts/run-codex-phaseB-autoresume.sh"
+          "scripts/migrate-stories-meta-width.py"
         ],
-        "disposition": "沒有任何執行面、文件或匯出提到的 scripts/ 工具。0.1.0-beta.162 依 BL-315 分子資料夾時逐支決定:接進執行面、在新子資料夾 charter 寫明用途,或刪除(建議刪除清單見 BL-315 證據)",
-        "expiresOn": "2027-01-31"
-      },
-      {
-        "id": "retired-or-stale-copies",
-        "kind": "orphan",
-        "paths": [
-          ".claude/baselines/a11y-baseline.json",
-          "infra/governance/schemas/fleet-recovery-authorization.schema.json",
-          "infra/governance/schemas/governance-completion-readiness.schema.json"
-        ],
-        "disposition": "舊基線複本(現行正本 infra/governance/baseline/a11y-baseline.json,scripts/audit-a11y.mjs 讀那一份)、沒有任何程式讀的兩份 schema:建議刪除(BL-315 證據列出),刪除前沒有讀者",
+        "disposition": "沒有任何執行面、文件或匯出提到的 scripts/ 工具。0.1.0-beta.162 依 BL-315 刪掉建議刪的 5 支(BL-315 evidence[7]);剩下這幾支到期前逐支決定:接進執行面、在 scripts/tools charter 寫明用途,或刪除",
         "expiresOn": "2027-01-31"
       },
       {
