@@ -51,7 +51,7 @@ footer 按鈕左緣 vs header 標題),閘要量就得先指得到那三個部位
 - 根節點帶 `data-slot="surface-body"`
 - 左右 `px-[var(--layout-space-loose)]`;上下內距由容器自己給 —— 根節點宣告 `data-layout-body="hug"`(不擋頁面、貼內容),底依最後一個東西照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判,不由寫的人挑值」(實作 `layoutSpace.css`)。本規格不寫上下內距的值(2026-11-17 前的寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **內文字級繼承整頁預設,外殼不另設**(2026-11-24):`SurfaceBody` 與各浮層外殼(`PopoverContent` / `HoverCardContent` / `DialogContent` / `SheetContent`,含 `DialogBody` / `SheetBody` 的 ScrollArea 內層)都不設字級;浮層經 Portal 掛在 `body` 底下,沒自己設字級的內文吃整頁預設字級 —— 值與住處只在 `../../tokens/typography/typography.spec.md`「整頁預設字級」,本檔不重述。要別的字級,在那段文字(或使用端自己包它的容器)上設 `text-*`(例:Coachmark 內文區的主標 `text-body-lg`、說明 `text-body`,`components/Coachmark/coachmark.tsx`);DS 的外殼與 `SurfaceBody` 原始碼不加字級 class,免得成為整頁預設以外的第二個住處。Tooltip 不在此列:泡泡本身就是那段文字,自帶 `text-body`(`components/Tooltip/tooltip.tsx` 的 `TooltipContent`)。
-- **永遠套 `flex-1 min-h-0 overflow-y-auto`**(viewport-aware scroll:視窗太小時 body 內捲動;非 flex-col parent 內 flex-1/min-h-0 不起作用,放在任何容器都安全;`overlay-surface.tsx#SurfaceBody` 恆套;2026-05-31 更正前的矛盾寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。consumer 依浮層類型:
+- **永遠套 `flex-1 min-h-0 overflow-y-auto`**(viewport-aware scroll:視窗太小時 body 內捲動;非 flex-col parent 內 flex-1/min-h-0 不起作用,放在任何容器都安全;`overlay-surface.tsx#SurfaceBody` 恆套;2026-05-31 更正前的矛盾寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**這句的對象是 primitive 自己**:恆套的 `overflow-y-auto` 是 SurfaceBody 給 bare consume 浮層(Popover 等)的捲動底線,不是給使用端照抄的寫法;使用端不自寫 overflow,Dialog / Sheet 的 body 也不直接用 SurfaceBody(下節「Body overflow canonical」的對象,2026-12-11 釐清,BL-318)。consumer 依浮層類型:
 - **Focus ownership**:SurfaceBody 不預設 `tabIndex`——短內容時它不是 scroll region,一律塞進 sequential focus order 會製造多餘 tab stop。當 bare SurfaceBody 在定高/viewport 壓縮下**實際 overflow**時,consumer 必須傳 `tabIndex={0}` + `role="region"` + 語意明確的 `aria-label`;SurfaceBody runtime 內建 inset DS focus ring。`BodyScrollKeyboard` story(test-only)的 play assertion 機械驗證該具名節點確實 overflow 且可聚焦。Dialog / Sheet 正式 consumer 仍優先走下節 ScrollArea canonical。
   - **Popover**:多數 bare consume,padding 即是總 padding
   - **Dialog / Sheet**:consumer **不直接 wrap SurfaceBody**——走 ScrollArea canonical(下節),padding 搬到 ScrollArea viewport 內層 div
@@ -61,7 +61,7 @@ footer 按鈕左緣 vs header 標題),閘要量就得先指得到那三個部位
 
 ## Body overflow canonical(Dialog / Sheet 必用 ScrollArea)
 
-**規則**:Dialog / Sheet 的 body 會 viewport-fill + 長內容需捲動時,**必須用 `<ScrollArea>` wrap**,禁止自寫 `overflow-y-auto` / `overflow-auto`。
+**規則**:Dialog / Sheet 的 body 會 viewport-fill + 長內容需捲動時,**必須用 `<ScrollArea>` wrap**,禁止自寫 `overflow-y-auto` / `overflow-auto`。**對象**(2026-12-11 釐清,BL-318):使用端,以及 `DialogBody` / `SheetBody` 的內容層;上節 SurfaceBody 恆套的 `overflow-y-auto` 是 primitive 自己的捲動底線,不在此列 —— Dialog / Sheet 不直接 wrap SurfaceBody,所以兩句不會落在同一個元素上。
 
 **Rationale**:
 - Native scrollbar 跨 OS 不一致(macOS overlay / Windows 永遠吃 ~17px 寬度)——Dialog / Sheet 內容會因 OS 不同跑版

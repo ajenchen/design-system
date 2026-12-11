@@ -79,6 +79,60 @@ run_hook_file "$TMP_DIR/packages/ui/src/SettingsDialog.tsx" '<DialogBody><Tabs v
 expect_block "7b. 登記過的共用層 DialogBody 內 TabsContent 無 mt-0 → BLOCK"
 rm -rf "$TMP_DIR/packages/ui" "$TMP_DIR/governance"
 
+# 8.(2026-12-11 BL-318 T1/T2)Check 3 (b) 照元素包含關係判,不再只看兩個字同檔出現。
+# 8a. 錨例:同檔一支 story 的 Dialog 用 DialogBody、另一支 story 用頁面級 Tabs(accordion / segmented-control principles)→ silent
+run_hook_file "$DS_DIR/case8a.principles.stories.tsx" 'export const WhenDialog = () => (
+  <Dialog><DialogContent><DialogBody><p>工作區裡的專案會一起刪除。</p></DialogBody></DialogContent></Dialog>
+)
+export const WhenTabs = () => (
+  <Tabs defaultValue="overview"><TabsList><TabsTrigger value="overview">總覽</TabsTrigger></TabsList></Tabs>
+)'
+expect_silent "8a. DialogBody 與 TabsList 分屬兩支 story → silent"
+
+# 8b. 真違規(多行):TabsList 在 SheetBody 裡 → BLOCK
+run_hook_file "$DS_DIR/case8b.stories.tsx" 'export const Settings = () => (
+  <Sheet><SheetContent>
+    <SheetBody className="flex flex-col">
+      <Tabs defaultValue="general">
+        <TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>
+      </Tabs>
+    </SheetBody>
+  </SheetContent></Sheet>
+)'
+expect_block "8b. 多行 SheetBody 內 TabsList → BLOCK"
+
+# 8c. 真違規(同檔元件間接):SurfaceBody 裡放會畫出 TabsList 的同檔元件 → BLOCK
+run_hook_file "$DS_DIR/case8c.stories.tsx" 'function SettingsTabs() {
+  return <Tabs defaultValue="a"><TabsList><TabsTrigger value="a">A</TabsTrigger></TabsList></Tabs>
+}
+export const Panel = () => (
+  <SurfaceBody>
+    <SettingsTabs />
+  </SurfaceBody>
+)'
+expect_block "8c. SurfaceBody 內放同檔會畫 TabsList 的元件 → BLOCK"
+
+# 8d. 真違規(同檔包裝元件):把 children 放進 DialogBody 的包裝元件,裡面放 TabsList → BLOCK
+run_hook_file "$DS_DIR/case8d.stories.tsx" 'function SettingsShell({ children }: { children: React.ReactNode }) {
+  return <Dialog><DialogContent><DialogBody>{children}</DialogBody></DialogContent></Dialog>
+}
+export const Shelled = () => (
+  <SettingsShell>
+    <Tabs defaultValue="a"><TabsList><TabsTrigger value="a">A</TabsTrigger></TabsList></Tabs>
+  </SettingsShell>
+)'
+expect_block "8d. 包裝元件把 children 放進 DialogBody、children 含 TabsList → BLOCK"
+
+# 8e. 註解裡寫 <TabsList> 不算(DialogBody 裡只有說明註解,TabsList 本體在頁面級)→ silent
+run_hook_file "$DS_DIR/case8e.stories.tsx" 'export const Confirm = () => (
+  <DialogBody>
+    {/* 不要把 <TabsList> 放這裡,改放到標頭 */}
+    <p>確定要封存?</p>
+  </DialogBody>
+)
+export const Page = () => <Tabs defaultValue="a"><TabsList><TabsTrigger value="a">A</TabsTrigger></TabsList></Tabs>'
+expect_silent "8e. 註解裡的 <TabsList> 不算 → silent"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

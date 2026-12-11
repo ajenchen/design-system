@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「headless axe 對每 story 跑 wcag2a/wcag2aa 含 color-contrast AA + baseline-diff gate)」 sha:921321c025de
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」 sha:921321c025de
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「headless axe 對每 story 跑 wcag2a/wcag2aa 含 color-contrast AA + baseline-diff gate)」 sha:ea10e885999d
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」 sha:ea10e885999d
+// @implements-reviewed 2026-12-11: SKILL.md Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列 / 別段,觸發與判定不變,判定不用改
 /**
  * audit-a11y.mjs — Run axe-core against every Storybook story headlessly
  *

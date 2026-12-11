@@ -6,8 +6,9 @@
 #   - 只在 file_path 匹配 \.stories\.tsx$ 才作用,否則 exit 0 silent。
 #   - File-level escapes(任一命中 → silent):
 #       `@overlay-open-skip:` OR `@story-trait-allow:.*missing-opensnapshot`
-#   - 偵測 overlay primitive trigger usage:
-#       <(DS\.)?(Tooltip|Popover|Dialog|Sheet|DropdownMenu|HoverCard)Trigger\b
+#   - 偵測非模態 overlay primitive trigger usage(2026-12-11 BL-318:Dialog / Sheet 是模態浮層,
+#     story-rules.md 規定讀者 story 按了才開,不要求開啟機制):
+#       <(DS\.)?(Tooltip|Popover|DropdownMenu|HoverCard)Trigger\b
 #   - 若用了 overlay trigger 但無 open-state mechanism →
 #       BLOCK exit 2 + stderr「OVERLAY-OPEN-PROBE BLOCKER」。
 #     open-state mechanism = defaultOpen | open={true|isOpen|isVisible}
@@ -15,7 +16,7 @@
 #
 # M34 broad-vs-narrow symmetry:
 #   - near-miss(over-broad guard):<DialogTriggerWrapper> 不該 fire(\b 阻擋)
-#   - real violation(over-narrow guard):<DialogTrigger> 無 open → 必 fire
+#   - real violation(over-narrow guard):<TooltipTrigger> 等非模態 trigger 無 open → 必 fire
 
 set -u
 
@@ -105,10 +106,15 @@ echo "=== check_overlay_open_focus_escape_probe tests ==="
 # POSITIVE cases — SHOULD trigger BLOCKER (exit 2)
 # ---------------------------------------------------------------------------
 
-# P1. Dialog trigger, no open mechanism → BLOCK (over-narrow guard: real violation)
+# P1. 模態 + 非模態並存、沒有開啟機制 → BLOCK,而且只列非模態那個(BL-318 V1 的真違規面)
 run_hook "Edit" "$STORY" \
-  'export const Basic = () => (<Dialog><DialogTrigger>Open</DialogTrigger><DialogContent>Hi</DialogContent></Dialog>)'
-expect_block "P1. DialogTrigger no open → BLOCK" "$BLOCK_NEEDLE"
+  'export const Basic = () => (<><Dialog><DialogTrigger>Open</DialogTrigger><DialogContent>Hi</DialogContent></Dialog><Tooltip><TooltipTrigger>?</TooltipTrigger><TooltipContent>tip</TooltipContent></Tooltip></>)'
+expect_block "P1. DialogTrigger + TooltipTrigger no open → BLOCK" "<TooltipTrigger"
+if printf '%s' "$STDERR_TEXT" | grep -q '<DialogTrigger'; then
+  echo "  FAIL  P1b. 訊息不該列模態的 <DialogTrigger>"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - P1b"
+else
+  echo "  PASS  P1b. 訊息只列非模態的 trigger"; PASS=$((PASS+1))
+fi
 
 # P2. Namespaced DS.PopoverTrigger, no open mechanism → BLOCK
 run_hook "Write" "$STORY" \
@@ -123,8 +129,8 @@ expect_block "P3. TooltipTrigger open={false} (not real open) → BLOCK" "$BLOCK
 
 # P4. content field (Write convention) instead of new_string → still BLOCK (field fallback)
 run_hook_content_field "Write" "$STORY" \
-  'export const S = () => (<Sheet><SheetTrigger>menu</SheetTrigger><SheetContent>side</SheetContent></Sheet>)'
-expect_block "P4. SheetTrigger via tool_input.content fallback → BLOCK" "$BLOCK_NEEDLE"
+  'export const S = () => (<DropdownMenu><DropdownMenuTrigger>menu</DropdownMenuTrigger><DropdownMenuContent>side</DropdownMenuContent></DropdownMenu>)'
+expect_block "P4. DropdownMenuTrigger via tool_input.content fallback → BLOCK" "$BLOCK_NEEDLE"
 
 # ---------------------------------------------------------------------------
 # NEGATIVE cases — should NOT trigger (silent exit 0)
@@ -177,6 +183,16 @@ expect_pass_silent "N8. tool=Read → silent (event excluded)"
 run_hook "Edit" "$STORY" \
   'export const W = () => (<DialogTriggerWrapper>custom non-DS wrapper, not a real overlay trigger</DialogTriggerWrapper>)'
 expect_pass_silent "N9. near-miss <DialogTriggerWrapper> → silent (over-broad guard)"
+
+# V1 / V2(BL-318,2026-12-11):只有模態浮層(Dialog / Sheet)的讀者 story、沒有開啟機制 → silent。
+#   story-rules.md「預設開啟的模態浮層 story」:讀者看的 story 一律按了才開,開著的快照只放 test-only「開啟狀態」。
+#   (舊版這兩格判 BLOCK = 逼人寫 defaultOpen,反而違規。)
+run_hook "Edit" "$STORY" \
+  'export const Basic = () => (<Dialog><DialogTrigger>Open</DialogTrigger><DialogContent>Hi</DialogContent></Dialog>)'
+expect_pass_silent "V1. 只有 DialogTrigger、按了才開 → silent(模態浮層照 story-rules.md 不得預設開)"
+run_hook_content_field "Write" "$STORY" \
+  'export const S = () => (<Sheet><SheetTrigger>menu</SheetTrigger><SheetContent>side</SheetContent></Sheet>)'
+expect_pass_silent "V2. 只有 SheetTrigger、按了才開 → silent"
 
 # N10. Empty content payload → silent (hook guards [ -z CONTENT ])
 run_hook "Edit" "$STORY" ''

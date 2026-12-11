@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "f932be7e26232b49238416e01ca1a4db1756f546a7e98295a978bdb078f851b2",
+      "sha256": "3858f4052f184df33adab98cc352342333a9a59b951127dc1f6fdfc6964b79c4",
       "mode": "644"
     },
     {
@@ -1505,7 +1505,7 @@
     },
     {
       "path": "scripts/deploy-url.mjs",
-      "sha256": "bf6b97c3f30c7983043c5e8f7de5e185a866c1eea7c6309393ba984473cc5515",
+      "sha256": "76b89adae71e0af3c4261db35f191312ff23365bdb6ec9f0182379e146cc99ce",
       "mode": "755"
     },
     {

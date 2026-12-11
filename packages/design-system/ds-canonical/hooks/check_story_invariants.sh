@@ -744,20 +744,45 @@ rule_name_jargon() {
     governance_hook_integrity_fail 'R5 story target is unavailable or unsafe'
   fi
 
+  # 2026-12-11(BL-318 R1):R5 管的是讀者看得到的 story 名稱。標 `tags: ['test-only']` 的 story 不在側欄、不進 Autodocs
+  # (story-rules.md「Technical probe visibility」),它的名字讀者看不到。哪些行讀者看不到 = scripts/lib/reader-visible-story.mjs
+  # 的判定(發版同意算「user 看得到的內容」用的同一份;本檔不另寫解析):整檔看不到 → 不判;部分看不到 → 那幾行換成空行
+  # (行號不變)再判;檔裡沒有 test-only、解析器載不到、語法錯誤 → 照整檔判(保守)。
+  local SCAN_FILE="$SAFE_FILE" READER_CLI READER_VERDICT READER_SCRATCH=""
+  if grep -qF 'test-only' "$SAFE_FILE"; then
+    READER_CLI="$(cd "$(dirname "$0")/../../../.." 2>/dev/null && pwd -P)/scripts/lib/reader-visible-story.mjs"
+    if [ -f "$READER_CLI" ] \
+      && READER_VERDICT=$(cd "$(dirname "$READER_CLI")" && node -- "$READER_CLI" --hidden-lines "$SAFE_FILE" 2>/dev/null); then
+      case "$READER_VERDICT" in
+        hidden) return 0 ;;
+        ranges\ *)
+          READER_SCRATCH=$(mktemp "${TMPDIR:-/tmp}/check-story-invariants-r5.XXXXXX") \
+            || governance_hook_integrity_fail 'R5 reader-visible scratch file unavailable'
+          awk -v ranges="${READER_VERDICT#ranges }" '
+            BEGIN { n = split(ranges, parts, " "); for (i = 1; i <= n; i++) { split(parts[i], ab, "-"); lo[i] = ab[1] + 0; hi[i] = ab[2] + 0 } }
+            { hide = 0; for (i = 1; i <= n; i++) if (NR >= lo[i] && NR <= hi[i]) hide = 1; print (hide ? "" : $0) }
+          ' "$SAFE_FILE" > "$READER_SCRATCH" \
+            || { rm -f -- "$READER_SCRATCH"; governance_hook_integrity_fail 'R5 reader-visible masking failed'; }
+          SCAN_FILE="$READER_SCRATCH"
+          ;;
+      esac
+    fi
+  fi
+
   local violations=""
-  LAYER_HITS=$(grep -m 5 -nE "name:\s*['\"][^'\"]*\bL[0-9]\b" "$SAFE_FILE" 2>/dev/null)
+  LAYER_HITS=$(grep -m 5 -nE "name:\s*['\"][^'\"]*\bL[0-9]\b" "$SCAN_FILE" 2>/dev/null)
   [ -n "$LAYER_HITS" ] && violations="${violations}
 ⚠️ story name 含 L<n> layer 代號:
 ${LAYER_HITS}
   → 改人話描述"
 
-  CANON_HITS=$(grep -m 5 -nE "name:\s*['\"][^'\"]*\bcanonical\b" "$SAFE_FILE" 2>/dev/null)
+  CANON_HITS=$(grep -m 5 -nE "name:\s*['\"][^'\"]*\bcanonical\b" "$SCAN_FILE" 2>/dev/null)
   [ -n "$CANON_HITS" ] && violations="${violations}
 ⚠️ story name 含 'canonical' spec 內部術語:
 ${CANON_HITS}
   → 移除 canonical 後綴"
 
-  SPEC_HITS=$(grep -m 3 -nE "name:\s*['\"][^'\"]*\(spec\b" "$SAFE_FILE" 2>/dev/null)
+  SPEC_HITS=$(grep -m 3 -nE "name:\s*['\"][^'\"]*\(spec\b" "$SCAN_FILE" 2>/dev/null)
   [ -n "$SPEC_HITS" ] && violations="${violations}
 ⚠️ story name 引用 spec:
 ${SPEC_HITS}"
@@ -766,7 +791,7 @@ ${SPEC_HITS}"
   # 對齊 story-rules.md「name: 必中文人話」+ M10 proactive scan。
   # Exempt list:framework / brand / DS API value names(中英並列習慣保留英)
   # Python single-file 一次掃整檔(grep regex 對 unicode + word-boundary 在 macOS bash 不穩)
-  MIXED_HITS=$(python3 - "$SAFE_FILE" <<'PY'
+  MIXED_HITS=$(python3 - "$SCAN_FILE" <<'PY'
 import re
 import sys
 
@@ -788,7 +813,8 @@ with open(sys.argv[1], encoding='utf-8') as story:
             if hits >= 10:
                 break
 PY
-) || governance_hook_integrity_fail 'R5 mixed-language story-name scan failed'
+) || { [ -n "$READER_SCRATCH" ] && rm -f -- "$READER_SCRATCH"; governance_hook_integrity_fail 'R5 mixed-language story-name scan failed'; }
+  [ -n "$READER_SCRATCH" ] && rm -f -- "$READER_SCRATCH"
   [ -n "$MIXED_HITS" ] && violations="${violations}
 ⚠️ story name 中英夾雜(common-word jargon 應中文化):
 ${MIXED_HITS}
@@ -1278,7 +1304,7 @@ rule_component_in_render() {
 # 扣掉 Button 自家的 variant 展示 22 處,其餘 30 處**一處都沒有並存的負面選項**(機械驗過無 danger 兄弟),
 # 全是單獨的觸發鈕 / 輔助動作,照表都該是 tertiary。同日一次改完。
 # 豁免:同檔 `// @secondary-pair: <並存的負面選項>` —— 真的成對時寫出那個負面選項是什麼。
-# Button 自家 stories 是 variant 展示場,天然豁免。
+# Button 自家 stories 是 variant 展示場,天然豁免;它們的逐字複本(composition-fidelity identity 比對)跟著豁免(BL-318 R2)。
 # ─────────────────────────────────────────────────────────────────────────────
 rule_secondary_variant_pair() {
   [ "$EVENT" = "PostToolUse" ] && return 0
@@ -1289,6 +1315,22 @@ rule_secondary_variant_pair() {
   case "$FILE_PATH" in
     */components/Button/*) return 0 ;;
   esac
+  # 2026-12-11(BL-318 R2):Button 自家 stories 的逐字複本跟著原檔豁免。標了 identity 比對(`@composition-fidelity-mode: pixel`
+  # 或 `structural`,ds-canonical/references/composition-fidelity.md 層 3)且 `@story-baseline:` 指向 Button 自家 stories 的檔,
+  # 內容必須與原 story 逐字一致(CI composition-fidelity 比像素 + DOM);照 R12 改它只會讓複本與原檔不同、那支 CI 紅。
+  # 只認這兩個標記同時在檔頭 15 行內(apps/template/src/CompositionFidelityReplica.stories.tsx 第 1–2 行);
+  # shell-only(內容刻意不同)與 baseline 指向別的元件照判 —— 那些原檔本身就受 R12 管,不是展示場。
+  # Edit 只帶片段:片段沒有檔頭時讀磁碟上的檔頭(與 R7 的 @story-baseline-allow 同一個讀法)。
+  local R12_HEAD
+  R12_HEAD=$(head -15 <<< "$NEW_CONTENT")
+  if ! grep -qE '^//[[:space:]]*@composition-fidelity-mode:' <<< "$R12_HEAD" \
+    && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$FILE_PATH" ]; then
+    R12_HEAD=$(head -15 "$FILE_PATH" 2>/dev/null || true)
+  fi
+  if grep -qE '^//[[:space:]]*@composition-fidelity-mode:[[:space:]]*(pixel|structural)([[:space:]]|$)' <<< "$R12_HEAD" \
+    && grep -qE '^//[[:space:]]*@story-baseline:[[:space:]]*[^[:space:]]*components/Button/button\.stories\.tsx#' <<< "$R12_HEAD"; then
+    return 0
+  fi
   grep -q '@secondary-pair:' <<< "$NEW_CONTENT" && return 0
   local hits
   # 2026-11-27 r72(協調者追加):同一個 JSX 元素帶 `danger` 的 secondary 不算 —— button.spec.md「danger 組合」表

@@ -1519,7 +1519,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_escape_marker_abuse.sh",
-      "sha256": "5a9096b60830af950473120c0324eb5d8acfb3a7785f4db14bd609d641cb1114",
+      "sha256": "99249ca73d5656ae5a46d6bfe829d873984b94c7dcd2eb9a7826fb47447f604d",
       "source": "check_escape_marker_abuse.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1559,7 +1559,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_opacity_token_usage.sh",
-      "sha256": "a3d0b563d21af54e24814c30daba852c7c8dc07c7cc8cc9343c776f2cb7d7ffd",
+      "sha256": "2ed28bf40fdf0bdab116d3e94f18fcd13a64cb58e24aa95aa511515ab6394593",
       "source": "check_opacity_token_usage.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null
@@ -1599,7 +1599,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tabs_content_chrome_body_double_gap.sh",
-      "sha256": "63d9e5fdf55812ba6a256b8c97cf6d1ec6f057463f025c11dfb3e08c4dd9c616",
+      "sha256": "fa0e56adb86c519d9dec82482f1ec8da5bc1aa9068a1244aead4d95380edb84a",
       "source": "check_tabs_content_chrome_body_double_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -1607,7 +1607,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tailwind_wildcard_in_docs.sh",
-      "sha256": "2671980483e5f10a4f3af533178f35ec372807b1788d18d03ab51b28f57c695c",
+      "sha256": "c402fe72f9b7abfed38afa380b3a9527c0b27c5764192536c173363a51b5ac72",
       "source": "check_tailwind_wildcard_in_docs.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

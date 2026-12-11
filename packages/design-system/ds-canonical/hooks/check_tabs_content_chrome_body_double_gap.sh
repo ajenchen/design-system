@@ -46,7 +46,7 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
 set -uo pipefail
 
 governance_hook_load_input
-governance_hook_require_commands awk cat grep head sed
+governance_hook_require_commands awk cat grep head python3 sed
 TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'tabs-body tool extraction failed'
 
@@ -75,22 +75,181 @@ fi
 CONTENT=$(cat "$FILE" 2>/dev/null) || governance_hook_integrity_fail 'tabs-body target read failed'
 [ -z "$CONTENT" ] && exit 0
 
+# Check 3 (b) 的包含關係判定(BL-318):印出落在 chrome body 裡的 <TabsList 行號,空 = 沒有。
+#   用 read -d '' 收 heredoc(不放進 $(…):bash 3.2 解析 $(…) 裡 heredoc 的引號會出錯)。
+TABS_IN_BODY_PY=''
+IFS= read -r -d '' TABS_IN_BODY_PY <<'PY_TABS_IN_BODY'
+import re
+import sys
+
+BODY_TAGS = ('DialogBody', 'SheetBody', 'SurfaceBody')
+
+
+def mask_comments(text):
+    """註解換成等長空白(保留換行與字串);JSX 的 {/* */} 一併遮掉。"""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        nxt = text[i + 1] if i + 1 < n else ''
+        if c == '/' and nxt == '/':
+            j = text.find('\n', i)
+            j = n if j < 0 else j
+            for k in range(i, j):
+                out[k] = ' '
+            i = j
+            continue
+        if c == '/' and nxt == '*':
+            j = text.find('*/', i + 2)
+            j = n if j < 0 else j + 2
+            for k in range(i, j):
+                if out[k] != '\n':
+                    out[k] = ' '
+            i = j
+            continue
+        if c in '\'"`':
+            j = i + 1
+            while j < n and text[j] != c:
+                if text[j] == '\\':
+                    j += 1
+                elif c != '`' and text[j] == '\n':
+                    break
+                j += 1
+            i = j + 1
+            continue
+        i += 1
+    return ''.join(out)
+
+
+def open_tag_end(text, start):
+    """從 `<Name` 起找開標籤的 `>`(略過 {…} 運算式與字串);回 (結束位置, 是否自閉合)。"""
+    depth, i, n = 0, start + 1, len(text)
+    while i < n:
+        c = text[i]
+        if c in '\'"' and depth == 0:
+            j = text.find(c, i + 1)
+            i = n if j < 0 else j + 1
+            continue
+        if c == '{':
+            depth += 1
+        elif c == '}':
+            depth = max(0, depth - 1)
+        elif c == '>' and depth == 0:
+            return i + 1, text[i - 1] == '/'
+        i += 1
+    return n, False
+
+
+def element_spans(text, name):
+    """每個非自閉合 `<name …>` 到配對 `</name>` 的區間;找不到配對 → 到檔尾(保守)。"""
+    spans = []
+    tag = re.compile(r'<(/?)' + re.escape(name) + r'\b')
+    for m in re.finditer(r'<' + re.escape(name) + r'\b', text):
+        end, self_closing = open_tag_end(text, m.start())
+        if self_closing:
+            continue
+        depth, pos, close_end = 1, end, len(text)
+        for t in tag.finditer(text, end):
+            if t.group(1):
+                depth -= 1
+                if depth == 0:
+                    close_end = t.end()
+                    break
+            else:
+                _, inner_self = open_tag_end(text, t.start())
+                if not inner_self:
+                    depth += 1
+        spans.append((m.start(), close_end))
+    return spans
+
+
+def top_level_components(text):
+    """頂層宣告的大寫名稱 → 宣告範圍(到下一個頂層宣告前);照行首判,寧可多算。"""
+    decl = re.compile(r'^(?:export\s+)?(?:default\s+)?(?:const|let|var|function)\s+([A-Z][A-Za-z0-9_]*)', re.M)
+    marks = [(m.start(), m.group(1)) for m in decl.finditer(text)]
+    extents = {}
+    for idx, (start, name) in enumerate(marks):
+        end = marks[idx + 1][0] if idx + 1 < len(marks) else len(text)
+        extents.setdefault(name, []).append((start, end))
+    return extents
+
+
+def inside(spans, pos):
+    return any(a <= pos < b for a, b in spans)
+
+
+def tabs_list_in_chrome_body(source):
+    text = mask_comments(source)
+    extents = top_level_components(text)
+    # 1. 會畫出 TabsList 的同檔元件(遞移)
+    tabs_names = {'TabsList'}
+    changed = True
+    while changed:
+        changed = False
+        for name, ranges in extents.items():
+            if name in tabs_names:
+                continue
+            for a, b in ranges:
+                chunk = text[a:b]
+                if any(re.search(r'<' + re.escape(t) + r'\b', chunk) for t in tabs_names):
+                    tabs_names.add(name)
+                    changed = True
+                    break
+    # 2. chrome body 區間;本身把 children 放進 chrome body 的同檔元件,它的元素區間也算(遞移)
+    body_names = set(BODY_TAGS)
+    changed = True
+    while changed:
+        changed = False
+        for name, ranges in extents.items():
+            if name in body_names:
+                continue
+            for a, b in ranges:
+                chunk = text[a:b]
+                for body in list(body_names):
+                    if any(re.search(r'\bchildren\b', chunk[s:e]) for s, e in element_spans(chunk, body)):
+                        body_names.add(name)
+                        changed = True
+                        break
+                if name in body_names:
+                    break
+    spans = []
+    for body in body_names:
+        spans.extend(element_spans(text, body))
+    hits = []
+    for t in tabs_names:
+        for m in re.finditer(r'<' + re.escape(t) + r'\b', text):
+            if inside(spans, m.start()):
+                hits.append(text.count('\n', 0, m.start()) + 1)
+    return sorted(set(hits))
+
+
+print(' '.join(str(n) for n in tabs_list_in_chrome_body(sys.stdin.read())))
+PY_TABS_IN_BODY
+[ -n "$TABS_IN_BODY_PY" ] || governance_hook_integrity_fail 'tabs-body containment analyzer unavailable'
+
 # ── Check 3(2026-07-08 WM 戰役 R4:root 偵測,不只 symptom)──
 # WM 實證:app 把 TabsList 塞 DialogBody + `!pt-0` hack 對抗 primitive,TabsContent 加了 mt-0
 # 就繞過 Check 2 —— 但 root 錯誤是「沒用 DialogHeader tabsSlot canonical」(雙線 + 底線內縮 +
 # spacing owner 自組)。偵測兩個 root 簽名(任一 → BLOCK 指路 tabsSlot):
 #   (a) DialogBody/SheetBody/SurfaceBody className 含 `!pt-0`(important 對抗 primitive 的 pt owner)
-#   (b) <TabsList 出現在含 DialogBody 的同段 new content 且無 tabsSlot 字樣
+#   (b) <TabsList 落在 DialogBody/SheetBody/SurfaceBody 元素裡、且檔裡無 tabsSlot 字樣
 governance_hook_grep_capture ROOT_SIG_A_CANDIDATES 'tabs-body root signature matcher failed' \
   "$CONTENT" -nE '(DialogBody|SheetBody|SurfaceBody)[^>]*className=[^>]*!pt-0'
 governance_hook_grep_capture ROOT_SIG_A 'tabs-body root signature escape filter failed' \
   "$ROOT_SIG_A_CANDIDATES" -v '@tabs-content-gap-ok:'
+#   (b) 判「TabsList 真的在 chrome body 裡」(2026-12-11 BL-318 T1/T2):原本只看兩個字在同檔出現,
+#       同檔一支 story 用 Tabs、另一支 story 的 Dialog 用 DialogBody 就被當成 TabsList 塞進 body(accordion /
+#       segmented-control principles 的「何時用 Tabs」對照)。改成元素包含關係:<TabsList(或同檔會畫出它的元件)
+#       落在 <DialogBody|SheetBody|SurfaceBody …>…</…> 區間內(同檔把 children 放進 body 的包裝元件也算 body)。
+#       註解裡的字不算;找不到配對的結束標籤 → 區間到檔尾(照擋)。兩個字都出現才叫解析器(大檔不付成本)。
 ROOT_SIG_B=""
 if governance_hook_grep_q 'tabs-body TabsList matcher failed' "$CONTENT" -q '<TabsList' \
   && governance_hook_grep_q 'tabs-body chrome-body matcher failed' "$CONTENT" -qE '<(DialogBody|SheetBody|SurfaceBody)\b' \
   && ! governance_hook_grep_q 'tabs-body tabsSlot matcher failed' "$CONTENT" -q 'tabsSlot' \
   && ! governance_hook_grep_q 'tabs-body root escape matcher failed' "$CONTENT" -q '@tabs-content-gap-ok:'; then
-  ROOT_SIG_B="found"
+  ROOT_SIG_B_LINES=$(python3 -c "$TABS_IN_BODY_PY" <<< "$CONTENT") \
+    || governance_hook_integrity_fail 'tabs-body containment analysis failed'
+  [ -n "$ROOT_SIG_B_LINES" ] && ROOT_SIG_B="found"
 fi
 if [ -n "$ROOT_SIG_A" ] || [ -n "$ROOT_SIG_B" ]; then
   cat >&2 << 'EOF_C3'

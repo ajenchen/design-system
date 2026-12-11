@@ -22,6 +22,7 @@
 #   - `checkAll =` / `selectAll =` 不再吃到 `==` / `===` / `=>`(比較與箭頭不是在指定 handler)。
 #   - 「有沒有用 SSOT」從「這次寫入的文字裡有沒有出現 applySelectAll」改成「寫完的檔有沒有呼叫 applySelectAll(」:
 #     否則改 select-menu.tsx 的 `handleSelectAll` 那一行(它的呼叫在下幾行)也會被擋,擋到的是 SSOT 唯一的消費端自己。
+#   - 2026-12-11(BL-318 P7)判定 (2) 再看 handler 寫的 state:只寫非陣列 state(Record / 物件 / 布林)的全選鈕不算(見下方)。
 #   已知不會中的寫法:「全選」標籤與事件屬性分寫在不同行、handler 又不叫上面那幾個名字
 #   (例:DataTable 表頭 `aria-label="全選可見列"`;它走 DataTable 自己的選取模型,不是值陣列的排序)。這類交給稽核全掃。
 
@@ -74,6 +75,122 @@ governance_hook_grep_capture LABEL_LINES 'select-all label matcher failed' "$COD
 LABEL_HITS=""
 if [ -n "$LABEL_LINES" ]; then
   governance_hook_grep_capture LABEL_HITS 'select-all label-handler matcher failed' "$LABEL_LINES" -E 'on[A-Z][A-Za-z]*=\{'
+fi
+# 判定 (2) 只認得畫面上的「全選」二字,認不出動作寫的是什麼(2026-12-11 BL-318 P7)。SSOT 管的是「值陣列」全選後的順序;
+# 選取狀態是 Record<key, boolean> / 物件 / 布林的全選鈕(menu-item.stories.tsx 勾選選單的頁尾鈕)沒有順序可言。
+# 判 (2) 的命中再看 handler:handler 裡每個 setX(…) 都對得到非陣列的 useState、又沒把值交給 on…( callback → 拿掉;
+# 對不到定義 / 是陣列 / 有 callback → 留著(保守,寧可多擋)。判定 (1)(handler 名字)不變。
+if [ -n "$LABEL_HITS" ]; then
+  SELECT_ALL_STATE_PY=''
+  IFS= read -r -d '' SELECT_ALL_STATE_PY <<'PY_SELECT_ALL_STATE'
+import re
+import sys
+
+# 判定 (2) 的命中行 → 留下「動作可能寫值陣列」的那幾行(BL-318 P7)。
+# 只在確定「handler 只寫非陣列的 React state」時拿掉:handler 裡至少一個 setX(…)、每個 setX 都對得到
+# useState<Record<…>> / useState<{…}> / useState<boolean> / useState({…}) / useState(true|false),
+# 而且 handler 沒呼叫任何 on…( callback(那是把值交給元件外,可能是陣列)。其餘一律留下(保守)。
+
+text = open(sys.argv[1], encoding='utf-8').read()
+lines = text.split('\n')
+hit_lines = [line for line in sys.stdin.read().split('\n') if line]
+
+
+def match_close(src, start, open_ch, close_ch):
+    depth = 0
+    for i in range(start, len(src)):
+        if src[i] == open_ch:
+            depth += 1
+        elif src[i] == close_ch:
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def nearest(pattern, before):
+    """同名定義可能有好幾份(每支 story 各一份):取命中位置之前最近的那份,沒有就取第一份。"""
+    found = list(re.finditer(pattern, text))
+    if not found:
+        return None
+    earlier = [m for m in found if m.start() < before]
+    return earlier[-1] if earlier else found[0]
+
+
+def handler_body(expr, at):
+    expr = expr.strip()
+    if not re.fullmatch(r'[A-Za-z_$][\w$]*', expr):
+        return expr  # 行內箭頭函式 / 運算式本身就是 body
+    name = re.escape(expr)
+    f = nearest(r'\bfunction\s+' + name + r'\s*\(', at)
+    if f:
+        brace = text.find('{', match_close(text, f.end() - 1, '(', ')'))
+        end = match_close(text, brace, '{', '}') if brace >= 0 else -1
+        return text[f.start():end + 1] if end >= 0 else None
+    d = nearest(r'\b(?:const|let|var)\s+' + name + r'\b[^=\n]*=(?!=)', at)
+    if not d:
+        return None
+    line_end = text.find('\n', d.end())
+    line_end = len(text) if line_end < 0 else line_end
+    arrow = text.find('=>', d.end(), line_end)
+    if arrow >= 0:
+        after = arrow + 2
+        while after < len(text) and text[after] in ' \t':
+            after += 1
+        if after < len(text) and text[after] == '{':
+            end = match_close(text, after, '{', '}')
+            return text[d.start():end + 1] if end >= 0 else None
+    return text[d.start():line_end]
+
+
+def state_is_non_array(setter, at):
+    m = nearest(r'const\s*\[\s*[\w$]+\s*,\s*' + re.escape(setter) + r'\s*\]\s*=\s*(?:React\.)?useState\b', at)
+    if not m:
+        return False
+    rest = text[m.end():].lstrip()
+    if rest.startswith('<'):
+        end = match_close(rest, 0, '<', '>')
+        if end < 0:
+            return False
+        generic = rest[1:end].strip()
+        return bool(re.match(r'(Record\s*<|\{|boolean\s*$)', generic))
+    if rest.startswith('('):
+        init = rest[1:].lstrip()
+        return init.startswith('{') or bool(re.match(r'(true|false)\b', init))
+    return False
+
+
+def keep(line_no):
+    code = lines[line_no - 1] if 0 < line_no <= len(lines) else ''
+    at = sum(len(line) + 1 for line in lines[:line_no - 1])
+    handlers = []
+    for m in re.finditer(r'\bon[A-Z][A-Za-z]*=\{', code):
+        end = match_close(code, m.end() - 1, '{', '}')
+        if end < 0:
+            return True
+        handlers.append(code[m.end():end])
+    if not handlers:
+        return True
+    for expr in handlers:
+        body = handler_body(expr, at)
+        if body is None:
+            return True
+        if re.search(r'\bon[A-Z][A-Za-z]*\s*(?:\?\.)?\s*\(', body):
+            return True
+        setters = set(re.findall(r'\b(set[A-Z][\w$]*)\s*\(', body))
+        if not setters or not all(state_is_non_array(s, at) for s in setters):
+            return True
+    return False
+
+
+for hit in hit_lines:
+    number = int(hit.split(':', 1)[0])
+    if keep(number):
+        print(hit)
+PY_SELECT_ALL_STATE
+  [ -n "$SELECT_ALL_STATE_PY" ] || governance_hook_integrity_fail 'select-all state-shape analyzer unavailable'
+  LABEL_HITS=$(python3 -c "$SELECT_ALL_STATE_PY" "$ABS_PATH" <<< "$LABEL_HITS") \
+    || governance_hook_integrity_fail 'select-all state-shape analysis failed'
 fi
 [ -n "$HANDLER_HITS" ] || [ -n "$LABEL_HITS" ] || exit 0
 

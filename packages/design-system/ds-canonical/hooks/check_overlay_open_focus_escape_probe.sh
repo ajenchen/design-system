@@ -5,8 +5,8 @@
 # states, but active hooks check overlay handcraft/static code only;沒 runtime
 # probe Tooltip/Popover/Dialog/Sheet/DropdownMenu/HoverCard 真 open / focus / Esc.
 #
-# Triggers on consumer apps/**/*.stories.tsx edit. For each story using overlay
-# primitive, verify story contains:
+# Triggers on consumer apps/**/*.stories.tsx edit. For each story using a non-modal overlay
+# primitive(Tooltip / Popover / DropdownMenu / HoverCard;Dialog / Sheet 見下方 2026-12-11 段), verify story contains:
 #   - `defaultOpen` prop OR
 #   - controlled `open={...}` / bare `open` boolean attr(2026-07-16 dim 74 加廣)OR
 #   - `play()` interaction function clicking trigger OR
@@ -18,7 +18,8 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M15 「任何 stakeholder-facing flow 必含 OpenSnapshot 類 stories(`defaultOpen` / `useState(true)` / `play()`)。禁留「需真人點擊才能看到的 state」未截圖」 sha:553a3ab100ba
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Consumer story 用 Tooltip / Popover / Dialog / Sheet / DropdownMenu / HoverCard Trigger 必含 `defaultOpen` OR `open={true}` OR `play()` interaction click」 sha:921321c025de
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Consumer story 用 Tooltip / Popover / DropdownMenu / HoverCard Trigger 必含 `defaultOpen` OR `open={true}` OR `play()` interaction click」 sha:ea10e885999d
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Dialog / Sheet(模態浮層)不在此列:讀者看的 story 按了才開」 sha:ea10e885999d
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -56,7 +57,12 @@ if governance_hook_grep_q 'overlay-open skip matcher failed' "$CONTENT" -q '@ove
 if governance_hook_grep_q 'overlay-open trait escape matcher failed' "$CONTENT" -q '@story-trait-allow:.*missing-opensnapshot'; then exit 0; fi
 
 # Detect overlay primitive usage
-OVERLAY_PRIMITIVES='Tooltip|Popover|Dialog|Sheet|DropdownMenu|HoverCard'
+# 2026-12-11(BL-318 V1–V2):只看非模態浮層。Dialog / Sheet 是 position: fixed 的模態浮層,
+#   ds-canonical/rules/story-rules.md「預設開啟的模態浮層 story」規定讀者看的 story 一律按了才開(不寫 defaultOpen /
+#   open={true} / useState(true)),開著的快照只放 test-only「開啟狀態」那則 —— 照舊規則要它們在讀者 story 加開啟機制,
+#   等於逼人違反後來定的規則(本 hook 2026-05-27,該規則 2026-09-09)。非模態浮層(Tooltip / Popover / DropdownMenu /
+#   HoverCard)照舊要開啟機制或 skip 理由;同一檔兩種都有時,只列非模態的那幾個。
+OVERLAY_PRIMITIVES='Tooltip|Popover|DropdownMenu|HoverCard'
 governance_hook_grep_capture USED_UNSORTED 'overlay-open primitive matcher failed' \
   "$CONTENT" -oE "<(DS\.)?($OVERLAY_PRIMITIVES)Trigger\b"
 USED=$(sort -u <<< "$USED_UNSORTED" 2>/dev/null) \

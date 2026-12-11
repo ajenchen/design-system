@@ -677,6 +677,83 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 '
 expect_pass_silent "28p. R12 danger={變數} → silent"
 
+# 28q–28t(2026-12-11 BL-318 R2):Button 自家 stories 的逐字複本(composition-fidelity identity 比對)跟著豁免;
+# 其餘複本照判(兩面對照:同一段內容只換檔頭)。
+R12_REPLICA_BODY='
+<Button size="sm" iconOnly variant="secondary" startIcon={Download} aria-label="下載" />
+'
+run_hook "PreToolUse" "Write" "/foo/my-project/apps/template/src/CompositionFidelityReplica.stories.tsx" "// @composition-fidelity-mode: pixel
+// @story-baseline: @qijenchen/design-system/components/Button/button.stories.tsx#IconOnly
+$R12_REPLICA_BODY"
+expect_pass_silent "28q. R12 Button stories 的 pixel 複本 → silent"
+
+run_hook "PreToolUse" "Write" "/foo/my-project/apps/template/src/CompositionFidelityReplica.stories.tsx" "// @composition-fidelity-mode: shell-only
+// @story-baseline: @qijenchen/design-system/components/Button/button.stories.tsx#IconOnly
+$R12_REPLICA_BODY"
+expect_block "28r. R12 shell-only(內容刻意不同)→ 照判 P0 block" "R12 secondary_variant_pair"
+
+run_hook "PreToolUse" "Write" "/foo/my-project/apps/template/src/CompositionFidelityReplica.stories.tsx" "// @composition-fidelity-mode: pixel
+// @story-baseline: @qijenchen/design-system/components/Toast/toast.stories.tsx#Default
+$R12_REPLICA_BODY"
+expect_block "28s. R12 baseline 指向別的元件 → 照判 P0 block" "R12 secondary_variant_pair"
+
+R12_FILLER=$(printf '<p>第 %s 段說明</p>\n' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16)
+run_hook "PreToolUse" "Write" "/foo/my-project/apps/template/src/CompositionFidelityReplica.stories.tsx" "$R12_FILLER
+$R12_REPLICA_BODY
+// @composition-fidelity-mode: pixel
+// @story-baseline: @qijenchen/design-system/components/Button/button.stories.tsx#IconOnly"
+expect_block "28t. R12 標記不在檔頭(寫在檔尾)→ 照判 P0 block" "R12 secondary_variant_pair"
+
+# 28u–28x(2026-12-11 BL-318 R1):R5 只管讀者看得到的 story 名稱;test-only story 不在側欄、不進 Autodocs。
+# 判定 = scripts/lib/reader-visible-story.mjs(發版同意算可見內容的同一份)。
+R5_DISK="$TMP_DIR/r5-mixed.stories.tsx"
+cat > "$R5_DISK" <<'R5A'
+const meta = { title: 'Fixtures/R5' }
+export default meta
+export const Probe = {
+  name: '量測用(canonical)',
+  tags: ['test-only'],
+}
+R5A
+run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
+expect_pass_silent "28u. R5 test-only story 的名稱 → silent"
+
+cat > "$R5_DISK" <<'R5B'
+const meta = { title: 'Fixtures/R5' }
+export default meta
+export const Probe = {
+  name: '量測用(canonical)',
+  tags: ['test-only'],
+}
+export const Visible = {
+  name: '基本(canonical)',
+}
+R5B
+run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
+expect_warn "28v. R5 同檔讀者看得到的 story 仍警告" "8:"
+if grep -qF '4:' <<< "$STDOUT_TEXT"; then
+  echo "  FAIL  28v'. 警告不該列 test-only 那一行(第 4 行)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 28v'"
+else
+  echo "  PASS  28v'. 警告只列讀者看得到的那一行"; PASS=$((PASS+1))
+fi
+
+cat > "$R5_DISK" <<'R5C'
+const meta = { title: 'Fixtures/R5', tags: ['test-only'] }
+export default meta
+export const Probe = { name: 'L2 量測' }
+R5C
+run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
+expect_pass_silent "28w. R5 meta 整檔 test-only → silent"
+
+cat > "$R5_DISK" <<'R5D'
+const meta = { title: 'Fixtures/R5' }
+export default meta
+// 只在註解提到 test-only,沒有任何 story 標它
+export const Visible = { name: 'L2 基本' }
+R5D
+run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
+expect_warn "28x. R5 檔裡只有 test-only 字樣、沒標 story → 照判" "L<n>"
+
 # 29. Multiple PostToolUse warnings from independent rules must become one exact envelope.
 STORIES_MULTI="$TMP_DIR/multi-warning.stories.tsx"
 cat > "$STORIES_MULTI" <<'EOF'

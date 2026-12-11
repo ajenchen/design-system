@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%。」 sha:921321c025de
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「已建成:兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`」 sha:921321c025de
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%。」 sha:ea10e885999d
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「已建成:兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`」 sha:ea10e885999d
+// @implements-reviewed 2026-12-11: SKILL.md Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列 / 別段,觸發與判定不變,判定不用改
 /**
  * @gate-contract
  *   保證: DS 的兩種體積上限住在同一份檔(packages/design-system/bundle-budget.json),由同一支程式重設:
