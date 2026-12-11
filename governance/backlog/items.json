@@ -12916,7 +12916,11 @@
               "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1125",
               "anchor": "每一列自己的上下留白只看一件事"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 0 列「做錯(部分)」→ 必修 7、10、11 於再驗 8-1 判修好(51813fe5 / 99690eec);必修 9(名字粗細打架)再驗剩 1,1a17ec45 照協調者定的解讀修好(檢查全 0),該解讀 user 12/10 在檢視頁確認「上面成品頁面都照你建議」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69)"
+          }
         },
         {
           "source": 0,
@@ -12935,7 +12939,11 @@
               "at": "scripts/token-twin-invariant.mjs:214",
               "anchor": "大頭像六格表(快速找 / 閱讀 × sm / md / lg)不是手挑的數字"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 0 列「做錯(部分)」→ 必修 7、10、11 於再驗 8-1 判修好(51813fe5 / 99690eec);必修 9(名字粗細打架)再驗剩 1,1a17ec45 照協調者定的解讀修好(檢查全 0),該解讀 user 12/10 在檢視頁確認「上面成品頁面都照你建議」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69)"
+          }
         },
         {
           "source": 0,
@@ -12954,7 +12962,11 @@
               "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1190",
               "anchor": "- **角色選擇器的出處**"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 0 列「做錯(部分)」→ 必修 7、10、11 於再驗 8-1 判修好(51813fe5 / 99690eec);必修 9(名字粗細打架)再驗剩 1,1a17ec45 照協調者定的解讀修好(檢查全 0),該解讀 user 12/10 在檢視頁確認「上面成品頁面都照你建議」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69)"
+          }
         },
         {
           "source": 0,
@@ -12969,7 +12981,11 @@
               "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:700",
               "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "notes/b162/reports/review-listrows.md「一、原話逐句判定(第一張表)」第 0 列「做錯(部分)」→ 必修 7、10、11 於再驗 8-1 判修好(51813fe5 / 99690eec);必修 9(名字粗細打架)再驗剩 1,1a17ec45 照協調者定的解讀修好(檢查全 0),該解讀 user 12/10 在檢視頁確認「上面成品頁面都照你建議」(規格核對,Opus,2026-12-10,wip/listrows b63c1b69)"
+          }
         },
         {
           "source": 1,
@@ -15291,6 +15307,23 @@
         "0.1.0-beta.162 goalgap 包(規格核對 goalgap-review.md 第 4 段第 2 點):G-24 原本有兩半 —— 「兩道檢查驗同一件事」那一半由 BL-420 做完(手段 scripts/lib/defense-overlap.mjs:195);「總量」那一半沒有任何讀數,sus-checks 的 measure 只是一次性數字(264c0718:scripts 下 .mjs 866 支、ci.yml 頂層 job 45 個)。核對報告指出:關 BL-420 時若直接刪 G-24,檢查的總量就沒有缺口,重核點名的最大掉落 S1 會再掉一次。所以 G-24 改指本項、只留總量那一半。價值閘 ③:目標原話「可以自動永續發展」與規劃 governance/planning/2026-12-08-goal-coverage-plan.md:39「看的是檢查、規則、例外名單的總量會不會只增不減」;BL-421 是 user 要的目標追蹤不漏"
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-441",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "③",
+      "rootCause": "selection-group-avatar-scope-missing",
+      "goalLink": {
+        "none": "元件行為缺口:item-anatomy.spec.md:719「同一份名單只用一種頭像」在勾選列群組沒落地;目標覆蓋表的組成是治理流程目標,沒有「元件照規格」這一塊"
+      },
+      "title": "勾選列群組(CheckboxGroup / RadioGroup 裡帶頭像的 SelectionItem)沒有「同一份名單只用一種頭像」:有說明的列大頭像、沒說明的列小頭像,混在同一份裡文字起點錯開",
+      "suggestion": "照選單的做法(item-anatomy.tsx RowAvatarScope / useRowAvatarScope;menu-item.tsx:237、:244):CheckboxGroup、RadioGroup 包 RowAvatarScope,SelectionItem 用 useRowAvatarScope 決定大小頭像,大頭像卻沒有說明的列照 MenuItem 設 --item-row-min-h 讓列跟頭像一樣高、名字對頭像中間。item-anatomy.spec.md:719 那句補上勾選列群組。量測擴既有 scripts/row-suffix-first-line-invariant.mjs 的前綴段(或同族既有閘),新增 test-only 範例(勾選挑人:有的列沒有說明),兩面對照:拿掉群組登記處 → 沒有說明的列紅在頭像大小不一 / 文字起點錯開;修後綠。既有範例畫面要不變(量給證據)。",
+      "evidence": [
+        "0.1.0-beta.162 BL-388 寫回時查出:規格核對 notes/b162/reports/review-listrows.md 第七節非必修 1 寫「勾選列群組沒有「一種頭像」機制,有說明的列 40、沒說明的 24 會混 … 已在 BL-NEW-3 追蹤,勾選列群組併進同一項」,但 BL-NEW-3(= BL-390)的題目、建議、證據都只做了以零件自組的清單,勾選列群組沒進任何一項 —— 追蹤掉了。selection-item.tsx 有說明 → block 大頭像、沒說明 → 小頭像,CheckboxGroup / RadioGroup 都沒有 RowAvatarScope(grep 0 筆)。價值閘 ③ user 要求:BL-388 原話「建議不要混著用吧？？」「文字左邊起點對不起來不就會變得亂七八糟？」(quoteCoverage 第 36、37 列)。DS 現有範例沒有這種群組,畫面上目前看不到。"
+      ],
+      "verifiedAt": "6ff7bd82"
     }
   ]
 }
