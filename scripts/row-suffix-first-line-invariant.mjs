@@ -4,8 +4,11 @@
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:bd9c83c0fb5b
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:bd9c83c0fb5b
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:34786e65ba38
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:9bc1fccb910d
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:9bc1fccb910d
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:ae367f7ffaa3
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:ae367f7ffaa3
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:ae367f7ffaa3
+ * @implements-reviewed 2026-12-12: 「同一份選單 / 名單只用一種頭像」補上 CheckboxGroup / RadioGroup 裡帶頭像的勾選 / 單選列也自動做到(BL-441),「消費元件預設」SelectionItem 頭像那一列跟著改。
+ *   判定跟著改:前綴段加 uniform(同一個名單容器頭像一樣大、文字起點同一個 x)、test-only「勾選挑人:有的列沒有說明」一則、對照組 (q),(p) 加勾選列群組閱讀那一份;對齊的兩句一字未改
  * @implements-reviewed 2026-12-10: 「同一份選單 / 名單只用一種頭像」把「自組清單沒有說明的列,列高目前不會跟著頭像長高」改成「一樣跟著長高(ItemAvatar 在列上設最矮高度)」(BL-390)。判定跟著改:前綴段加「沒有說明的大頭像列,頭像不超出列」與 test-only「自組名單:有的列沒有說明」一則、對照組 (p);對齊的那一句一字未改
  * @implements-reviewed 2026-12-10: 「列的右端後綴與內容的最小距離」加一段「列距不是 8 的列也一樣」(BL-371),實作段改寫成「右內距 − 列距」、使用處表加頁面列表列;
  *   判定跟著改:水平段加頁面列表列(列距 gap-3)三則、A 在列給 0 時改量外面給留白的那一層、對照組 (f) 打回修前的預期值改成該列的列距(gap-2 的列照舊 8)
@@ -718,12 +721,19 @@ async function runHorizontal(page, sv, sabotage) {
 // 紅:|頭像中線 − 目標中線| > 1px。
 // 沒有說明的大頭像列(BL-390,2026-12-10):頭像不超出列(列 = 前綴槽的父元素的外框)—— 同一份名單只用一種頭像,有的列沒說明時,
 //   列的上下留白式子要把欄位高換成頭像直徑(--item-row-min-h;MenuItem 內建,自組的列由 ItemAvatar 設)。修前閱讀 md:列高 32、頭像 40 上下各超出 4。
+// 同一份名單只用一種頭像(BL-441,2026-12-12;item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」,user 2026-12-10「建議不要混著用吧？？
+//   文字左邊起點對不起來不就會變得亂七八糟？」):標了 uniform 的則,同一個名單容器(勾選列群組 role=group / radiogroup、自組名單 ul)裡
+//   每一列的頭像大小 = 第一個有說明的列的頭像大小、內容欄左緣(文字起點)= 它的內容欄左緣,差 > 0.5 → 紅。修前勾選列群組沒有登記處:
+//   沒有說明的列小頭像 24、有說明的列 32(快速找 md),文字起點錯開 8。名單裡要同時有「有說明」與「沒有說明」的列才算量到(否則儀器失效)。
 // 對照組(--selftest):(g) 判定表(修前實量數字必紅);(h) 頁面上把每一個「> 24px + 有說明」頭像的前綴槽打回一行高(= 修前的 h-[1lh])
-//   → 那些列每一處都紅、而且都往上(≤ −5px),其他列照綠;(p) 每一列的 --item-row-min-h 歸 0(= BL-390 修前)→ 自組名單閱讀那一份沒有說明的列紅在「超出列」。另:拿修前的建置(--static=<修前建置>)跑主跑,「列尾移除後的焦點」四列成員必須紅
-//   (指令與輸出記在 0.1.0-beta.162 交件報告 avatarblock-impl.md)。
+//   → 那些列每一處都紅、而且都往上(≤ −5px),其他列照綠;(p) 每一列的 --item-row-min-h 歸 0(= BL-390 修前)→ 自組名單 / 勾選列群組閱讀那一份沒有說明的列紅在「超出列」;
+//   (q) uniform 名單裡沒有說明的列頭像打回小頭像 24(= BL-441 修前)→ 這些列每一處紅在「只能用一種頭像」,其餘照綠。另:拿修前的建置(--static=<修前建置>)跑主跑,「列尾移除後的焦點」四列成員必須紅
+//   (指令與輸出記在 0.1.0-beta.162 交件報告 avatarblock-impl.md);拿掉 CheckboxGroup / RadioGroup 的 RowAvatarScope 的建置跑主跑,勾選列群組沒有說明的列必須紅在
+//   「只能用一種頭像」(BL-441,指令與輸出記在 selavatar-impl.md)。
 // @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:683 「> 24px(+ 有 description)」
 const PREFIX_THRESHOLD_PX = 24 // > 24 且有說明才對齊文字塊;≤ 24 或沒有說明 → 第一行
 const P_TOL = 1
+const U_TOL = 0.5 // 同一份名單:頭像大小、文字起點都在同一個容器裡排出來,沒有字型誤差,只留小數點捨入
 const P_TARGETS = [
   // user 截圖的那一則:產品以 slot 零件組的列(2026-12-10 起快速找:ItemAvatar mode="block" 查表 32 + ItemContent 名字 + 職稱 · email)
   // 2026-12-09 起這份清單住在分享對話框裡(「分享名單:角色選擇器與移除確認」按了才開;2026-12-10 前叫「列尾移除後的焦點」)→ 量 test-only 的開啟狀態;對話框渲染在 #storybook-root 外,scope 指它
@@ -738,12 +748,20 @@ const P_TARGETS = [
   { id: 'design-system-internal-selectioncontrol-展示--with-prefix-avatar-block', min: { block: 3 }, waitFor: ['[data-avatar-size]'] },
   { id: 'design-system-internal-selectioncontrol-設計規格--prefix-alignment', min: { block: 1, inline: 1 }, waitFor: ['[data-avatar-size]'] },
   // 自組名單有的列沒有說明(BL-390,test-only):每一列都寫 ItemAvatar mode="block",沒有說明的列 → 對第一行(inline)且頭像不超出列;快速找 / 閱讀各一份
-  { id: 'design-system-patterns-item-anatomy--mixed-description-rows-probe', min: { block: 4, inline: 4 }, waitFor: ['ul[aria-label^="值班聯絡人"] [data-avatar-size]'] },
+  // uniform(BL-441,前綴段註解「同一份名單只用一種頭像」):同一份名單(ul)頭像一樣大、文字起點同一個 x
+  { id: 'design-system-patterns-item-anatomy--mixed-description-rows-probe', min: { block: 4, inline: 4 }, uniform: { selector: 'ul[aria-label^="值班聯絡人"]', groups: 2 }, waitFor: ['ul[aria-label^="值班聯絡人"] [data-avatar-size]'] },
+  // 勾選列群組有的列沒有說明(BL-441,test-only):CheckboxGroup(快速找)/ RadioGroup(閱讀)各一份;群組內建 RowAvatarScope →
+  // 沒有說明的列也是大頭像、對第一行且不超出列;uniform = 同一個群組頭像一樣大、文字起點同一個 x(拿掉群組登記處 → 沒有說明的列紅在這裡)
+  { id: 'design-system-internal-selectioncontrol-展示--mixed-description-groups-probe', min: { block: 4, inline: 4 }, uniform: { selector: '[role="group"], [role="radiogroup"]', groups: 2 }, waitFor: ['[role="radiogroup"] [data-avatar-size]'] },
 ]
 const P_KIND_NAME = { block: '列首大頭像(> 24px + 說明 → 文字塊中心)', inline: '列首頭像(≤ 24px 或沒有說明 → 第一行中心)' }
 
-/** 頁面端:量每一個列首頭像的中線與目標中線。sabotage:'one-line-slot' = 量之前把「> 24px + 有說明」頭像的前綴槽打回一行高(對照組 h) */
-function measurePrefix({ sabotage, threshold, scope }) {
+/**
+ * 頁面端:量每一個列首頭像的中線與目標中線。sabotage:'one-line-slot' = 量之前把「> 24px + 有說明」頭像的前綴槽打回一行高(對照組 h);
+ * 'no-row-min' = 每一列的 --item-row-min-h 歸 0(對照組 p);'bare-small-avatar' = uniform 群組裡沒有說明的列頭像打回小頭像 24(對照組 q)。
+ * uniform(BL-441)= 名單容器的選擇器:同一個容器裡的列頭像一樣大、文字起點(內容欄左緣)同一個 x;基準 = 容器裡第一個有說明的列(沒有就第一列)。
+ */
+function measurePrefix({ sabotage, threshold, scope, uniform }) {
   const out = []
   const errors = []
   let skipped = 0
@@ -781,7 +799,14 @@ function measurePrefix({ sabotage, threshold, scope }) {
     if (Math.round(contentHeight(b1) / lh1) > 1) { skipped++; continue }
     const b1r = b1.getBoundingClientRect()
     const dt = ts.find((t) => { const b = blockOf(t); return b !== b1 && !b.contains(b1) && !b1.contains(b) && contentTop(b) >= b1r.bottom - 0.5 })
-    rows.push({ A, slot, row: slot.parentElement, b1, lh1, b2: dt ? blockOf(dt) : null, textKind: content.getAttribute('data-item-text'), label: ts[0].textContent.trim().slice(0, 16) })
+    // uniform 群組 = 頭像往上第一個符合選擇器的祖先(名單容器);群組名 = 它的 aria-label
+    const group = uniform ? A.closest(uniform) : null
+    rows.push({ A, slot, content, group, row: slot.parentElement, b1, lh1, b2: dt ? blockOf(dt) : null, textKind: content.getAttribute('data-item-text'), label: ts[0].textContent.trim().slice(0, 16) })
+  }
+  // 對照組 q(BL-441):uniform 群組裡沒有說明的列頭像打回小頭像 24(= 修前:勾選列群組沒有登記處,沒有說明的列各自用小頭像)
+  if (sabotage === 'bare-small-avatar') {
+    for (const r of rows) if (r.group && !r.b2) { r.A.style.setProperty('width', '24px', 'important'); r.A.style.setProperty('height', '24px', 'important') }
+    void root.offsetHeight
   }
   // 對照組 p(BL-390):量之前把每一列的 `--item-row-min-h` 歸 0(= 修前:只有 MenuItem 會設,自組的列沒人設)
   if (sabotage === 'no-row-min') {
@@ -793,10 +818,27 @@ function measurePrefix({ sabotage, threshold, scope }) {
     for (const r of rows) if (r.b2 && r.A.getBoundingClientRect().height > threshold) r.slot.style.setProperty('height', '1lh', 'important')
     void root.offsetHeight
   }
+  // uniform 基準:每個群組第一個有說明的列(沒有就第一列)的頭像大小與文字起點
+  const refOf = new Map()
+  for (const r of rows) {
+    if (!r.group) continue
+    const cur = refOf.get(r.group)
+    if (!cur || (!cur.b2 && r.b2)) refOf.set(r.group, r)
+  }
+  const groupSize = new Map()
+  for (const r of rows) if (r.group) groupSize.set(r.group, (groupSize.get(r.group) ?? 0) + 1)
   for (const r of rows) {
     const ar = r.A.getBoundingClientRect()
     const avatarPx = r2(ar.height)
     const kind = r.b2 && avatarPx > threshold ? 'block' : 'inline'
+    const ref = r.group ? refOf.get(r.group) : null
+    const uni = ref ? {
+      group: r.group.getAttribute('aria-label') ?? '(沒有名字的群組)',
+      groupRows: groupSize.get(r.group),
+      refPx: r2(ref.A.getBoundingClientRect().height),
+      sizeDelta: r2(avatarPx - ref.A.getBoundingClientRect().height),
+      startDelta: r2(r.content.getBoundingClientRect().left - ref.content.getBoundingClientRect().left),
+    } : { group: null }
     const top1 = contentTop(r.b1)
     const target = kind === 'block'
       ? (top1 + contentTop(r.b2) + parseFloat(getComputedStyle(r.b2).lineHeight)) / 2
@@ -805,7 +847,7 @@ function measurePrefix({ sabotage, threshold, scope }) {
     const rr = r.row ? r.row.getBoundingClientRect() : null
     const checkFit = !r.b2 && avatarPx > threshold && !!rr
     out.push({ kind, avatarPx, hasDesc: !!r.b2, textKind: r.textKind, text: r.label, avatarC: r2(ar.top + ar.height / 2), target: r2(target), delta: r2(ar.top + ar.height / 2 - target),
-      checkFit, rowH: rr ? r2(rr.height) : null, overflow: rr ? r2(Math.max(0, rr.top - ar.top, ar.bottom - rr.bottom)) : null })
+      checkFit, rowH: rr ? r2(rr.height) : null, overflow: rr ? r2(Math.max(0, rr.top - ar.top, ar.bottom - rr.bottom)) : null, ...uni })
   }
   return { out, errors, skipped, density: document.documentElement.dataset.density ?? null }
 }
@@ -816,7 +858,11 @@ export function judgePrefix(p, tol = P_TOL) {
   if (Math.abs(p.delta) > tol) return { ok: false, why: `頭像 ${p.avatarPx}px 中線比${what}${p.delta > 0 ? '低' : '高'} ${Math.abs(p.delta)}px(容差 ${tol})` }
   // 沒有說明的大頭像列:列至少跟頭像一樣高(item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」;列的上下留白式子把欄位高換成頭像直徑)
   if (p.checkFit && p.overflow > tol) return { ok: false, why: `頭像 ${p.avatarPx}px 超出列 ${p.overflow}px(列高 ${p.rowH}):沒有說明的大頭像列,列要至少跟頭像一樣高(--item-row-min-h)` }
-  return { ok: true, why: `頭像 ${p.avatarPx}px 對${what},差 ${p.delta}` }
+  // 同一份名單只用一種頭像(BL-441;item-anatomy.spec.md「同一份選單 / 名單只用一種頭像」):頭像大小不一 / 文字起點錯開 → 紅
+  if (p.group && (Math.abs(p.sizeDelta) > U_TOL || Math.abs(p.startDelta) > U_TOL)) {
+    return { ok: false, why: `名單「${p.group}」只能用一種頭像:這一列頭像 ${p.avatarPx}px、有說明的列 ${p.refPx}px(頭像大小不一 ${p.sizeDelta}),文字起點錯開 ${p.startDelta}px(容差 ${U_TOL})` }
+  }
+  return { ok: true, why: `頭像 ${p.avatarPx}px 對${what},差 ${p.delta}${p.group ? `;名單「${p.group}」頭像一樣大、文字起點同一個 x` : ''}` }
 }
 const P_JUDGE_TABLE = [
   ['成員列 32px 頭像 + 名字 / 職稱兩行(修前 97482f79 實量:頭像中線 163.5、兩行字整塊 153–197 中線 175)', { kind: 'block', avatarPx: 32, delta: -11.5 }, false],
@@ -829,6 +875,11 @@ const P_JUDGE_TABLE = [
   ['自組名單沒有說明的列:列高照欄位高 32、頭像 40 上下各超出 4(修前)', { kind: 'inline', avatarPx: 40, delta: 0, checkFit: true, overflow: 4, rowH: 32 }, false],
   ['自組名單沒有說明的列:列高跟著頭像 40(修後)', { kind: 'inline', avatarPx: 40, delta: 0, checkFit: true, overflow: 0, rowH: 40 }, true],
   ['有說明的列不量超出(頭像對文字塊中心)', { kind: 'block', avatarPx: 40, delta: 0, checkFit: false, overflow: 3, rowH: 54 }, true],
+  // BL-441:勾選列群組沒有說明的列(實量數字見交件報告 selavatar-impl.md 的兩面對照)
+  ['勾選列群組沒有說明的列:群組沒有登記處 → 小頭像 24、有說明的列 32,文字起點錯開 −8(修前)', { kind: 'inline', avatarPx: 24, delta: 0, group: '加入審核人', refPx: 32, sizeDelta: -8, startDelta: -8 }, false],
+  ['勾選列群組沒有說明的列:跟著有說明的列用大頭像 32(修後)', { kind: 'inline', avatarPx: 32, delta: 0, checkFit: true, overflow: 0, rowH: 32, group: '加入審核人', refPx: 32, sizeDelta: 0, startDelta: 0 }, true],
+  ['頭像一樣大、文字起點卻錯開(假想:某一列多了間距)', { kind: 'inline', avatarPx: 40, delta: 0, group: '指派值班人', refPx: 40, sizeDelta: 0, startDelta: 4 }, false],
+  ['不在名單容器裡的列不比(單獨展示)', { kind: 'inline', avatarPx: 24, delta: 0, group: null }, true],
 ]
 
 async function runPrefix(page, sv, sabotage) {
@@ -846,7 +897,7 @@ async function runPrefix(page, sv, sabotage) {
         waitFor: ([sel, text]) => [...document.querySelectorAll(sel)].some((e) => !text || e.textContent.trim().startsWith(text)),
         waitForArg: t.waitFor,
         probe: measurePrefix,
-        probeArg: { sabotage, threshold: PREFIX_THRESHOLD_PX, scope: t.scope ?? null },
+        probeArg: { sabotage, threshold: PREFIX_THRESHOLD_PX, scope: t.scope ?? null, uniform: t.uniform?.selector ?? null },
       })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -860,6 +911,13 @@ async function runPrefix(page, sv, sabotage) {
     for (const kind of kinds) {
       const n = m.out.filter((p) => p.kind === kind).length
       if (n < t.min[kind]) instrument.push(`${t.id}(${density}):${P_KIND_NAME[kind]} 只量到 ${n} 個(下限 ${t.min[kind]})`)
+    }
+    // uniform:要比的名單至少 groups 份、每份至少兩列而且有說明 / 沒有說明的列都有(只有一種列 = 量不到「混著用」,不是通過)
+    if (t.uniform) {
+      const mixed = new Set()
+      const byGroup = Map.groupBy(m.out.filter((p) => p.group), (p) => p.group)
+      for (const [name, list] of byGroup) if (list.length >= 2 && list.some((p) => p.hasDesc) && list.some((p) => !p.hasDesc)) mixed.add(name)
+      if (mixed.size < t.uniform.groups) instrument.push(`${t.id}(${density}):有說明 / 沒有說明混在一起的名單只量到 ${mixed.size} 份(下限 ${t.uniform.groups};量到的名單:${[...byGroup.keys()].join(' / ') || '無'})`)
     }
     for (const p of m.out) {
       const j = judgePrefix(p)
@@ -1185,6 +1243,9 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/SelectionControl/selection-item.tsx',
   'packages/design-system/src/components/SelectionControl/selection-item.stories.tsx',
   'packages/design-system/src/components/SelectionControl/selection-item.anatomy.stories.tsx',
+  'packages/design-system/src/components/Checkbox/checkbox.tsx',
+  'packages/design-system/src/components/Checkbox/checkbox-group.tsx',
+  'packages/design-system/src/components/RadioGroup/radio-group.tsx',
   'packages/design-system/src/components/Avatar/avatar.tsx',
   // 位置段另外量的(分享對話框裡的成員清單、名字後面的標籤、行尾的未讀數)
   'packages/design-system/src/components/Dialog/dialog.tsx',
@@ -1301,13 +1362,29 @@ if (SELFTEST) {
   // 其餘沒有說明的大頭像列(MenuItem、快速找那一份:頭像有的剛好等於欄位高)不管
   const pNoMin = await runPrefix(page, sv, 'no-row-min')
   if (pNoMin.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 p):\n  ${pNoMin.instrument.join('\n  ')}`); await finish(1) }
-  const isProbeReadingBare = (r) => r.label.includes('mixed-description-rows-probe') && r.textKind === 'reading' && !r.hasDesc
+  // BL-441 起也含勾選列群組閱讀那一份(RadioGroup「指派值班人」,頭像 40 比欄位高大;SelectionItem 自己設 --item-row-min-h)
+  const isSelfBuiltReadingBare = (r) => r.label.includes('mixed-description-rows-probe') && r.textKind === 'reading' && !r.hasDesc
+  const isGroupReadingBare = (r) => r.label.includes('mixed-description-groups-probe') && r.group === '指派值班人' && !r.hasDesc
+  const isProbeReadingBare = (r) => isSelfBuiltReadingBare(r) || isGroupReadingBare(r)
   const pTarget = pNoMin.rows.filter(isProbeReadingBare)
+  const pTargetCounts = [pNoMin.rows.filter(isSelfBuiltReadingBare).length, pNoMin.rows.filter(isGroupReadingBare).length]
   const pNoMinOff = pNoMin.rows.filter((r) => (isProbeReadingBare(r) ? r.ok || !r.why.includes('超出列') : r.hasDesc && !r.ok))
-  if (pNoMin.rows.length === pBase.rows.length && pTarget.length >= 4 && pNoMinOff.length === 0) {
-    console.log(`✓ 對照組 (p)「每一列的 --item-row-min-h 歸 0(BL-390 修前)」→ 自組名單閱讀那一份沒有說明的 ${pTarget.length} 列全紅在超出列、有說明的列照綠(例:${pTarget[0].label}:${pTarget[0].why})`)
+  if (pNoMin.rows.length === pBase.rows.length && pTargetCounts.every((n) => n >= 4) && pNoMinOff.length === 0) {
+    console.log(`✓ 對照組 (p)「每一列的 --item-row-min-h 歸 0(BL-390 修前)」→ 自組名單 / 勾選列群組閱讀那一份沒有說明的 ${pTargetCounts.join(' / ')} 列全紅在超出列、有說明的列照綠(例:${pTarget[0].label}:${pTarget[0].why})`)
   } else {
-    problems.push(`對照組 (p) 沒有讓自組名單沒有說明的列紅在「超出列」(量到 ${pTarget.length} 列,至少要 4;${pNoMin.rows.length} 處,基準 ${pBase.rows.length})—— 量具無效;不符的:${pNoMinOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
+    problems.push(`對照組 (p) 沒有讓自組名單 / 勾選列群組沒有說明的列紅在「超出列」(量到 ${pTargetCounts.join(' / ')} 列,各至少要 4;${pNoMin.rows.length} 處,基準 ${pBase.rows.length})—— 量具無效;不符的:${pNoMinOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
+  }
+  // 對照組 (q)(BL-441):uniform 名單裡沒有說明的列頭像打回小頭像 24(= 修前:勾選列群組沒有登記處)→ 這些列每一處紅在「只能用一種頭像」,其餘照綠
+  const pSmall = await runPrefix(page, sv, 'bare-small-avatar')
+  if (pSmall.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 q):\n  ${pSmall.instrument.join('\n  ')}`); await finish(1) }
+  const isUniformBare = (r) => r.group && !r.hasDesc
+  const qTarget = pSmall.rows.filter(isUniformBare)
+  const qGroups = new Set(qTarget.map((r) => r.group))
+  const qOff = pSmall.rows.filter((r) => (isUniformBare(r) ? r.ok || !r.why.includes('只能用一種頭像') : !r.ok))
+  if (pSmall.rows.length === pBase.rows.length && qGroups.size >= 4 && qOff.length === 0) {
+    console.log(`✓ 對照組 (q)「名單裡沒有說明的列頭像打回小頭像 24(BL-441 修前)」→ ${qGroups.size} 份名單沒有說明的 ${qTarget.length} 列全紅在只能用一種頭像、其餘 ${pSmall.rows.length - qTarget.length} 處照綠(例:${qTarget[0].label}:${qTarget[0].why})`)
+  } else {
+    problems.push(`對照組 (q) 沒有讓名單裡沒有說明的列紅在「只能用一種頭像」(${qGroups.size} 份名單、${qTarget.length} 列,至少要 4 份;${pSmall.rows.length} 處,基準 ${pBase.rows.length})—— 量具無效;不符的:${qOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   }
   // 位置段:前提 = 未破壞的頁面全綠;五個頁面對照組各自讓指定的那幾處紅、其餘照綠
   const sBaseBad = sBase.rows.filter((r) => !r.ok)
@@ -1348,9 +1425,9 @@ if (problems.length) {
 }
 console.log(SELFTEST
   ? '\n✓ selftest:判定表、群組動作打回舊寫法、控件整體下移 3px(含停在四分之一圈的轉圈)、Notice 打回置中、水平段判定表與「右端後綴打回修前」「行尾打回 1rem」、'
-    + '前綴段判定表與「大頭像前綴槽打回一行高」、位置段判定表與「列尾打回一行高 / 列尾整列置中 / 下移 3px / 名字後面推到最右 / 塞一顆列尾」各自讓閘紅 —— 量具會紅'
+    + '前綴段判定表與「大頭像前綴槽打回一行高」「列最矮高度歸 0」「名單裡沒有說明的列打回小頭像」、位置段判定表與「列尾打回一行高 / 列尾整列置中 / 下移 3px / 名字後面推到最右 / 塞一顆列尾」各自讓閘紅 —— 量具會紅'
   : `\n✅ 列上圖示對齊第一行文字:${TARGETS.length} 則 story × ${THEMES.length * DENSITIES.length} 種主題 / 密度,共 ${base.rows.length} 處全部 ≤ ${TOL}px;`
     + `右端後綴與內容的最小距離 = 列的右內距、欄位箭頭 = ${FIELD_GAP}:${H_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${hBase.rows.length} 處;`
-    + `列首頭像照 24px 閾值(> ${PREFIX_THRESHOLD_PX}px + 說明 → 文字塊中心,其餘 → 第一行):${P_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${pBase.rows.length} 處全部 ≤ ${P_TOL}px;`
+    + `列首頭像照 24px 閾值(> ${PREFIX_THRESHOLD_PX}px + 說明 → 文字塊中心,其餘 → 第一行;同一份名單一種頭像、文字起點同一個 x):${P_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${pBase.rows.length} 處全部 ≤ ${P_TOL}px;`
     + `列後面的三個位置(名字後面 / 行尾對自己那一行、列尾跟前綴同一條線、大前綴 + 說明的列行尾和列尾不同時出現):${S_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${sBase.rows.length} 處全部 ≤ ${S_TOL}px`)
 await finish(0)

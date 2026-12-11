@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
 import { useFieldContext, useResolvedFieldMode, useResolvedFieldDisabled, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { SelectionItem, selectionItemStyles, selectionGroupLayoutClass } from "@/design-system/components/SelectionControl/selection-item"
-import type { RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { RowAvatarScope, type RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { fieldWrapperStyles, fieldDisplayTextClass } from "@/design-system/components/Field/field-wrapper"
@@ -229,7 +229,9 @@ const RadioGroup = React.forwardRef<
           disabled={resolvedMode === 'disabled'}
           ref={setRef}
         >
-          {children}
+          {/* RowAvatarScope:同一份名單只用一種頭像 —— 任一個選項有頭像 + 說明,整個群組都用大頭像(item-anatomy.spec.md「Avatar 尺寸選擇」;
+              SelectionItem 自己登記,consumer 不用寫;同 CheckboxGroup、DropdownMenu / Command 的選單) */}
+          <RowAvatarScope>{children}</RowAvatarScope>
         </RadioGroupPrimitive.Root>
       </RadioGroupDisabledContext.Provider>
     </RadioGroupReadonlyContext.Provider>

@@ -3,6 +3,7 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useFieldContext } from '@/design-system/components/Field/field-context'
 import { selectionGroupLayoutClass } from '@/design-system/components/SelectionControl/selection-item'
+import { RowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 // ── CheckboxGroupContext ────────────────────────────────────────────────────
 // 讓內部 `<Checkbox>` 知道「我在 CheckboxGroup 裡」→ 即使 Field context 也存在,
@@ -80,20 +81,24 @@ const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps>(
     const fieldCtx = useFieldContext()
     return (
       <CheckboxGroupContext.Provider value={CHECKBOX_GROUP_CTX_VALUE}>
-        <div
-          ref={ref}
-          role="group"
-          aria-labelledby={fieldCtx?.labelId}
-          aria-describedby={fieldCtx?.descriptionId}
-          aria-invalid={fieldCtx?.invalid || undefined}
-          className={cn(
-            // 垂直 CheckboxGroup:zero gap(間距由 SelectionItem py 獨家擁有,見 docblock canonical)
-            // 水平:短 label 並排需水平 gap-4(label 沒有 py 擴散,需要顯式 gap)—— 字串住 selectionGroupLayoutClass,與 RadioGroup 共用
-            selectionGroupLayoutClass(orientation),
-            className
-          )}
-          {...props}
-        />
+        {/* RowAvatarScope:同一份名單只用一種頭像 —— 任一個選項有頭像 + 說明,整個群組都用大頭像(item-anatomy.spec.md「Avatar 尺寸選擇」;
+            SelectionItem 自己登記,consumer 不用寫;同 DropdownMenu / Command 的選單) */}
+        <RowAvatarScope>
+          <div
+            ref={ref}
+            role="group"
+            aria-labelledby={fieldCtx?.labelId}
+            aria-describedby={fieldCtx?.descriptionId}
+            aria-invalid={fieldCtx?.invalid || undefined}
+            className={cn(
+              // 垂直 CheckboxGroup:zero gap(間距由 SelectionItem py 獨家擁有,見 docblock canonical)
+              // 水平:短 label 並排需水平 gap-4(label 沒有 py 擴散,需要顯式 gap)—— 字串住 selectionGroupLayoutClass,與 RadioGroup 共用
+              selectionGroupLayoutClass(orientation),
+              className
+            )}
+            {...props}
+          />
+        </RowAvatarScope>
       </CheckboxGroupContext.Provider>
     )
   }
