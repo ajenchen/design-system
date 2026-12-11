@@ -27,6 +27,8 @@ Tailwind v4 + React 18+ project required. License: MIT (see `LICENSE`).
 npx --package @qijenchen/design-system@<確切版本> qijenchen-ds-init my-product --setup
 ```
 
+**GitHub 遠端與受保護的 `main` 要你自己設**:npm 入口建好的資料夾沒有遠端,先在 GitHub 建一個空 repo,`git remote add origin <網址>` 再推 `main`;兩個入口都要在 GitHub 把 `main` 設成受保護(branch ruleset:合併要走 PR、核准數 0、對話串要解決,必過的檢查只有一個 `Verify consumer`(範本的 `.github/workflows/audit.yml`),禁 force push 與刪除)。產品端 `AGENTS.md` 的流程(一件工作一條分支、一個 PR,進受保護的 `main`)以它為前提,範本裡沒有任何東西能替你開這個設定。
+
 **最後一步要你自己做:在專案資料夾重開 Claude Code**(第一次會問要不要信任這個資料夾,選信任;用 Codex 也在這個資料夾開)。在別的資料夾開,專案的規則(`AGENTS.md` / `CLAUDE.md`)、hooks、skills 都不會載入,也沒有提示;資料夾沒選信任,專案的 `AGENTS.md` / `CLAUDE.md` 不會載入。重開只能由你做,`qijenchen-ds-init` 建好時(有沒有 `--setup` 都一樣)會再醒目提示一次。既有專案只要用元件,照下面「Quick start」即可,不必跑它。
 
 **疑難排解:台灣本機卡在簽章驗證(`npm audit signatures`)**。npm registry 的台北節點對 `esbuild@0.28.2` 的簽章資料(attestations)回了一個不是 JSON 的「OK」(其他地區正常),`npm run setup:all` 會停在簽章驗證。**不要跳過簽章驗證**;改成在 init 之後、產生鎖之前,於專案資料夾跑下面這一行,在 `package.json` 的 `overrides` 加上 `"storybook": { "esbuild": "0.28.1" }`(原有的 overrides 保留),再照常產生鎖、跑 `npm run setup:all`:

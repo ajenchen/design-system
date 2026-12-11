@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-10T19:30:56.523Z"
+    "generatedAt": "2026-12-11T01:03:53.800Z"
   },
   "components": {
     "accordion": {
@@ -1886,6 +1886,7 @@
           "design-system-components-tabs-展示--state-contract",
           "design-system-components-tabs-展示--project-views",
           "design-system-components-tabs-展示--project-views-single",
+          "design-system-components-tabs-展示--project-views-in-header",
           "design-system-components-tabs-展示--project-views-overflow",
           "design-system-components-tabs-展示--project-views-panel-open",
           "design-system-components-tabs-展示--reorder-contract",
@@ -2080,5 +2081,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1186
+  "totalStories": 1187
 }

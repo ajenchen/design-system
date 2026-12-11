@@ -45,7 +45,7 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 | 無盡瀏覽 feed(activity stream / 通知列表) | 虛擬滾動或 load-more,不是頁碼 |
 | 資料表且已用 `<DataTable>` | `<DataTable pagination>` 內建(不要自己在表格下手排 standalone Pagination) |
 | 精靈流程「上一步 / 下一步」 | `Steps`(流程進度)+ Button——頁碼是**位置導覽**,不是流程推進 |
-| 檢視切換(清單 / 看板 / 時間軸) | `SegmentedControl`(互斥選值) |
+| 檢視切換(清單 / 看板 / 時間軸) | 工具列尺度用 `SegmentedControl`(互斥選值);頁面層級、使用者自建的檢視分頁用 `Tabs`(`../Tabs/tabs.spec.md`「Tabs 與 SegmentedControl 的分界」) |
 | 資料不足 2 頁且未來也不會成長 | 不放 Pagination(元件本身單頁仍照常渲染;`total <= 0` 才不渲染——見邊界案例) |
 
 ## 近親分界

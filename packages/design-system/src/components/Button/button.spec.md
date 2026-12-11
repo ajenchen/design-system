@@ -79,7 +79,7 @@ Button 是最基礎的互動元件，用於觸發操作或導覽。
 | 純 navigation 跨頁(無 state change)| `Link` / HTML `<a>` | Button 語義是「觸發動作」,navigation 用 anchor SR 朗讀「link」而非「button」 |
 | 句子裡的導覽(換頁 / 開網址)| HTML `<a href>` | navigation 用 anchor;句子裡的**動作**(不換頁)用 `link` + `inline`,見「句中的動作連結(inline)」 |
 | Tab-style 同層切換(總覽 / 成員 / 設定)| `Tabs` / `SegmentedControl` | 「多選一」radio 語義,不是動作觸發 |
-| Toggle filter / view-mode 多選一(列表 / 看板 / 時間軸)| `SegmentedControl` | 同上,不是 `pressed` button |
+| Toggle filter / view-mode 多選一,工具列尺度(列表 / 看板 / 時間軸,跟其他控件並排)| `SegmentedControl`;頁面層級、使用者自建的檢視分頁(尾端「+」新增一個檢視)用 `Tabs` | 同上,不是 `pressed` button;分界照 `../Tabs/tabs.spec.md`「Tabs 與 SegmentedControl 的分界」與「尾端插槽」 |
 | Status / data indicator(non-action,例「3 件待處理」label)| `Tag` / `Badge` | Indicator passive 語義(font-normal / cursor-text),Button 是 action(font-medium / cursor-pointer) |
 | Avatar / icon 純展示(non-clickable)| `Avatar` / `Icon` | 無 interactive 語義不應 Button |
 
@@ -429,7 +429,7 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 - ❌ Dismiss Button 用 `variant="primary/secondary/tertiary"` — `dismiss` prop 內部強制 text,傳其他 variant 無效
 - ❌ X close 用 Inline Action 在 chrome corner — corner 屬 action group region(多 action 排列 + Separator),必 Button
 
-> **多選一（radio group）不要用 `pressed`。** 視圖切換（清單 / 看板 / 時間軸，三選一）是 radio group 語意，應使用 Segmented Control。`pressed` 只描述「這個按鈕自己的功能是否開啟」。
+> **多選一（radio group）不要用 `pressed`。** 工具列尺度的視圖切換（清單 / 看板 / 時間軸，三選一）是 radio group 語意，應使用 Segmented Control；頁面層級、使用者自建的檢視分頁用 Tabs（`../Tabs/tabs.spec.md`「Tabs 與 SegmentedControl 的分界」）。`pressed` 只描述「這個按鈕自己的功能是否開啟」。
 
 > **`pressed` 與 `:active` 的差異**——`:active` 是 CSS 瞬間 click 回饋（按下去那一刻），`pressed` 是 ARIA 持續 toggle on 狀態（按下後一直維持）。Button text variant 的 pressed 狀態同時支援 `:active`（再次點擊時的深一階回饋），兩者透過不同 token 表達（見 `color.spec.md` 的「active vs selected」段落）。
 

@@ -418,7 +418,10 @@ export interface UseOverflowCollapseResult<C extends HTMLElement> {
   /**
    * 能收的都收了仍放不下(只剩群組代表、觸發鈕與分隔線,工具列仍比容器寬)。窄到這一步怎麼辦(改橫向捲動、換排法、整列收成一顆)
    * 由消費端決定 —— DS 只做到收合(action-bar.spec.md 七「搜尋框」表「空間連下限都放不下」那一列,user 2026-11-26 C30「應該是消費者自己去定義 rwd吧？」)。
-   * 命名:接在既有的 `hasOverflow` 後面的狀態;動詞用 Fluent UI 的「overflows」(「A higher priority means the item overflows later.」,同 `priority` 的出處)。
+   * 命名【AI 推導,2026-12-11 BL-090 補依據】:沒有兩家世界級逐字用過這個名字(命名三重 test 第 (2) 題不足),依據是 DS 內部詞 ——
+   * 由這支 hook 既有的兩個字組成:`overflow` = 同一份回傳的 `hasOverflow` / `overflowIndices`,`Collapse` = hook 名 `useOverflowCollapse`
+   *(action-bar.spec.md 第七節「群組繼續收合」的「收合」),合起來就是「收合之後仍溢出」;動詞形 `overflows` 照 Fluent UI `OverflowItem`
+   * 的用法(「A higher priority means the item overflows later.」,出處同上方 `priority`,一家)。DS 內沒有同字不同義(第 (3) 題)。
    */
   overflowsAfterCollapse: boolean
 }
