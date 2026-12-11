@@ -1423,7 +1423,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "8a1b25d19c2c68f5e119c4f44c3fc6035ec082c79ff0b51d529b4fdaa64ba916",
+      "sha256": "283c86d7469199cf78cb41df68c43e785ebec9be8e9bd9bcc9edbd3f248776d4",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"

@@ -45,12 +45,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:7f428ceb740ffd868e500d434c22ff17ca20187fe69cc1ef5300c87eb8c3be1b",
+      "hash": "sha256:6db0ff2e70500557adcb1b3d7bc4c52b69ea4b12f688627d0e39a836bd2a92fa",
       "id": "bundle-size-gate",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/check-bundle-size.mjs",
-      "size": 19243,
+      "size": 19533,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 968,
-      "hash": "sha256:16eaf4dd58449dde0a520bbb3fee39964f4280c2a09bbf6dfdb4c2e2aaa9970d",
+      "hash": "sha256:189d4c1034f522304db150ac58346a24b85b016fd5e60d75f1700a37fe4cd978",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
