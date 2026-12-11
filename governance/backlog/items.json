@@ -5555,7 +5555,7 @@
       ],
       "kind": "consumer-report",
       "status": "open",
-      "verifiedAt": "a17339b1",
+      "verifiedAt": "84eb821f7",
       "title": "右側面板(AppShellAside)標頭不能放分頁(tabsSlot):app-shell.spec.md 鎖標頭單行,產品只能把分頁放進捲動內容第一排",
       "rootCause": "appshell-aside-header-no-tabs-slot",
       "source": [
@@ -5565,13 +5565,15 @@
           "ref": "workspace 跨 session 訊息 2026-12-02 晚(DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md「Approvals 三項」)"
         }
       ],
-      "valueGate": "recordOnly",
-      "suggestion": "單一產品要、有暫時做法(分頁放捲動內容第一排,必要時 sticky)→ 先記錄;第二個產品要、或實測到分頁與標頭兩條分隔線疊在一起(標頭 border-b + TabsList border-b;header-canonical 的 tabsSlot 契約正是為了避免這個)時升 ①。要開的話是產品 / UI 真取捨(放寬 app-shell.spec.md:470 標頭單行的鎖,讓 AppShellAside 轉傳 ChromeHeader 的 tabsSlot),先研究 ≥3 家一手再交 user(product-ui-ux-decision,AGENTS.md#canonical-decision-authority)。",
+      "valueGate": "③",
+      "suggestion": "本版(0.1.0-beta.162)跟 BL-427(可裝相同內容的容器標頭能力等價)一起做:AppShellAside 標頭轉傳 ChromeHeader 的 tabsSlot,app-shell.spec.md:470 單行鎖改成「單行 + tabsSlot」,同 header-canonical.spec.md:127 Sidebar / Dialog / Sheet 的路。",
       "evidence": [
         "查證(a17339b1 = main;引用的規格與程式在 159 分支 f275a312 上逐字相同):app-shell.spec.md:470「❌ 禁:AppShellAside header 加第二行 / actions(header = 單行 title + close X,API typed title: string 結構鎖)」—— 屬實;AppShellAside 標頭是 ChromeHeader(app-shell.tsx:802),ChromeHeader 有 tabsSlot,但 AppShellAside 沒有轉傳",
         "header-canonical.spec.md:127「Tabs 進 header 只有一條路:tabsSlot(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader)」沒有列 AppShellAside —— 套到右側面板是新主張(M8 子規則),不是 bug",
         "同一則的「沒有底部動作列」不屬實:0.1.0-beta.158 已有 AppShellAsideProps.footer(ds-changes 0.1.0-beta.158/AppShellAsideProps.footer,BL-147),workspace 升 158(PR #57)後可改用、拿掉自己分的固定底部",
-        "分頁放捲動內容第一排時會不會出現兩條分隔線【待實測】"
+        "分頁放捲動內容第一排時會不會出現兩條分隔線【待實測】",
+        "workspace 第十五輪 2026-12-11 轉述擁有者原話(逐字):「ds要開放才對吧？此前你先補丁之後再同步，這個不要叫ds研究吧？就是直接開就好」—— 原文 notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md「補充回報」",
+        "user 2026-12-11 在 DS 對話的原話(逐字):「右側標頭要可開分頁反正就是SSOT ,sheet和對話框都可以，結果右側欄不行不是很怪嗎？他們不是都是可以裝相同內容的容器？那應該要盡量有等價的設計吧？」—— 價值閘 ③,範圍與做法見 BL-427"
       ]
     },
     {
@@ -14332,6 +14334,263 @@
         "packages/design-system/src/components/FileItem/_demo-files.tsx:55 <a href=\"#\" className=\"underline\" onClick={(e) => { e.preventDefault(); setOpen(true) }}>;button.spec.md「句中的動作連結(inline)」「句子裡的**動作**(不換頁…)→ `<Button variant=\"link\" inline>`;句子裡的**導覽**(換頁 / 開網址)→ HTML `<a href>`」",
         "同族全掃(git grep '<a href=\"#\"'、'<button[ >]'、text-primary 手刻連結色,範圍 packages/design-system/src 與 apps、template):句子裡用連結當動作的只有這一處;breadcrumb 解剖頁的 <a href=\"#\"> 是麵包屑本身的示範、DescriptionList / Dialog 解剖頁 / apps/template DsImportSmoke 的 <a href=…> 是真的換頁,照規則用 <a>;BulkActionBar 三個範例原本的手刻原生 <button> 已在本包換成 inline",
         "不在本包修(協調者 2026-12-11 指示);排不排進 0.1.0-beta.162 由協調者定"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-420",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "gate-overlap-has-no-detector",
+      "title": "CI 檢查彼此重疊時自動點名、交 knowledge-prune 判合併或退場(跟規則重複同一套):現在 knowledge-prune 的「重複」只掃規則文字,防線健康只抓零捕獲與時間餘裕,「兩道檢查在驗同一件事」既不會被列成候選、也不會被退場",
+      "suggestion": "本版(0.1.0-beta.162)做。 (1) 量具 —— 純函式 + 判定表,新檔(名照 naming-conventions 三重測試):輸入 = 最近 N 輪 PR CI 與 nightly 每一步(job › step)的結果;讀 CI 歷史重用防線健康讀零捕獲的同一支(scripts/lib/defense-health.mjs,不另寫第二份讀法)。每兩步算「一起紅 a / 只 A 紅 b / 只 B 紅 c」;候選 = a ≥ k 且 b = 0(A 紅時 B 必紅 → A 沒有多抓到任何東西)。只算「抓到東西」的紅:儀器失效、取消、逾時、環境紅不算 —— 量不到 ≠ 沒發生(meta-patterns M37 第八個形狀)。觀察窗與 k 是 AI 推導,常數旁寫理由。 (2) 確認 —— 候選對拿兩支既有的 --selftest 突變交叉跑:A 的每個突變 B 也紅,才判 A 被 B 涵蓋;沒有突變組的標「量不到」,不判重疊。 (3) 接進 npm run release:status「防線健康」當新的一類:鍵 defense-health/overlap/<A>,讀數放 detail(同 BL-348 的鍵規則);有候選而沒有未結待辦點名 → 合併前停(同零捕獲);量不到 → 照實印 unmeasured。 (4) knowledge-prune:SKILL.md「When to run」加一行(防線健康列出重疊候選時);Phase 1 D1「Duplicate across homes」加檢查版的掃法(同一件事由兩道檢查守 = 檢查的 Rule-of-3,讀防線健康的候選)。合併或退場仍由 knowledge-prune 逐項判,不自動刪。 (5) 兩面對照(測試登記進 CI):合成歷史「兩步總是一起紅」→ 紅;「各自單獨紅過」→ 綠;「資料空 / 全是環境紅」→ 量不到;拿掉 b = 0 那個判斷 → 測試紅。 (6) 本版實跑一次真實歷史,量到的候選寫進 evidence;真重疊交 knowledge-prune 判,判退場的照 rule-placement.md 的退場程序做。 (7) governance/backlog/goal-coverage.json:sustainable 與 worth-it 兩塊的 means 補這個手段(檔:行);缺口表加一列指本項,做完關。 先後:治理包(BL-337 / BL-341 等)正在改 scripts/lib/defense-health.mjs 與 scripts/test-defense-health.mjs。本項 (1)(2)(5)(6) 先做、只碰新檔;(3)(4)(7) 等治理包合回後在它上面做,兩包不同時改同一個檔(work-process.md 第 1 點)。",
+      "evidence": [
+        "user 2026-12-11 三則原話見 source;第三則糾正協調者把本項判成 recordOnly。查證屬實:目標原話(2026-12-06,逐字在 BL-341 evidence)「你確保想出一個可以自動永續發展且確保SSOT的最佳實務，並確保所有都是以確保產出品質如期完美完整為前提之下盡可能地加速且最有效率且不浪費token且彷彿有腦袋一樣能夠自動自我迭代更新以確保永遠符合目標」;governance/planning/2026-12-08-goal-coverage-plan.md:39「加「長久不變肥」…看的是檢查、規則、例外名單的總量會不會只增不減」",
+        "governance/backlog/goal-coverage.json blocks sustainable(quote「可以自動永續發展」)的 means 只有規則檔行數上限(AGENTS.md:42)與例外名單只准變短(rule-placement.md:165);worth-it(quote「不浪費token」)的 means 管每道檢查的帳(rule-placement.md:179),沒有一個手段管「檢查彼此重疊」",
+        "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:73-83 D1 只掃「同概念出現在 ≥ 3 個 home 寫完整 rule」,範例全是規則文字;:25 對 CI 的觸發只有零捕獲退場候選",
+        "scripts/lib/defense-health.mjs:67 / :469 零捕獲(最近 50 次 PR CI 沒擋過)、:524 CI 時間餘裕;全檔與 knowledge-prune 目錄 grep「重複 / 重疊 / duplicate / overlap」配「閘 / gate / job」0 筆;待辦正本同條件 0 筆",
+        "為什麼零捕獲抓不到:兩道檢查驗同一件事時,出錯兩道一起紅,兩道都「有擋過東西」,永遠不會被列成零捕獲候選",
+        "同族:BL-340(照改到的檔挑 job,治理包本版做)、BL-338(每道檢查的帳)、BL-279(防線觸發模型)、BL-046(快超時的 job 拆格)"
+      ],
+      "source": [
+        {
+          "date": "2026-12-11",
+          "quote": "CI太多太雜亂也會有類似prune knowledge的東西自動檢查提醒要清除，對嗎？之前應該有在其他session討論到類似的待辦,對吧",
+          "ref": "DS 0.1.0-beta.162 對話(協調者 session,user 問 CI 是否有類似 knowledge-prune 的自動清理)"
+        },
+        {
+          "date": "2026-12-11",
+          "quote": "但其實目標跟 prune knowlegde應該要是異曲同工？",
+          "ref": "DS 0.1.0-beta.162 對話(協調者 session,user 問 CI 是否有類似 knowledge-prune 的自動清理);協調者前一則回覆查證:只有零捕獲與時間餘裕兩類,檢查重疊沒有偵測"
+        },
+        {
+          "date": "2026-12-11",
+          "quote": "這版要做吧？目標就是彷彿可以自動 prune knowledge 一樣，而且這明明就有在當初我的原話的目標之中吧？",
+          "ref": "DS 0.1.0-beta.162 對話(協調者 session,user 問 CI 是否有類似 knowledge-prune 的自動清理);協調者原判 recordOnly 被 user 糾正,查證屬實:12-06 目標原話「可以自動永續發展」「不浪費token」已拆進 goal-coverage.json 的 sustainable / worth-it 兩塊"
+        }
+      ],
+      "order": 65,
+      "orderReason": "你 2026-12-11 說這版要做,而且本來就在你 12-06 目標原話裡(「可以自動永續發展」「不浪費token」);本版(0.1.0-beta.162)做,量具先做、接防線健康等治理包合回後接上",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "CI太多太雜亂也會有類似prune knowledge的東西自動檢查提醒要清除，對嗎？",
+          "state": "open"
+        },
+        {
+          "source": 0,
+          "sentence": "之前應該有在其他session討論到類似的待辦,對吧",
+          "state": "open"
+        },
+        {
+          "source": 1,
+          "sentence": "但其實目標跟 prune knowlegde應該要是異曲同工？",
+          "state": "open"
+        },
+        {
+          "source": 2,
+          "sentence": "這版要做吧？",
+          "state": "open"
+        },
+        {
+          "source": 2,
+          "sentence": "目標就是彷彿可以自動 prune knowledge 一樣，而且這明明就有在當初我的原話的目標之中吧？",
+          "state": "open"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-421",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "goal-measure-components-not-tracked",
+      "title": "目標追蹤漏掉一部分沒有任何東西會發現:規劃寫了每塊要量哪幾樣,目標缺口表 goal-coverage.json 沒有這一欄,掉了的那一樣之後的每版核對看不到;新登記的待辦也不必對到目標哪一塊,目標缺口會被判成只記",
+      "suggestion": "本版(0.1.0-beta.162)做。 (1) goal-coverage.json 每塊加「要量哪幾樣」的組成欄,逐字取自規劃(governance/planning/2026-12-08-goal-coverage-plan.md 與 notes/b162/reports/goal-breakdown.md 那塊的量法句);每個組成要嘛有現有手段(檔:行),要嘛有缺口列指到未結待辦;兩者都沒有 → scripts/backlog.mjs --check 紅。兩面對照:拿掉「長久不變肥」的「檢查」組成的手段與缺口 → 紅,補回 → 綠。 (2) 新登記的 engineering / consumer-report 項要寫它對到哪一塊的哪個組成(或寫「無」+ 理由);對到的組成還沒有任何手段(= 目標缺口)時,不得標 recordOnly、而且要進缺口表 → --check 紅。舊項不追溯,從本版起登記的新項才要。 (3) 由 Fable 5.2(claude-fable-5-2)唯讀重核全部八塊「規劃原句 vs 表」,找出所有像「檢查總量」這樣掉了的組成,全部補進 (1);結果與每一處掉落的出處寫進本項 evidence。 (4) 每版覆蓋核對(BL-341 規劃第 3 段步驟 V)的派工指示加一句:逐塊比「組成欄」與規劃原句,找掉了的組成與沒手段的組成,最大的排第一。 先後:governance/backlog/goal-coverage.json 與 scripts/backlog.mjs 跟治理包(BL-341 等)與 BL-420 第二段同檔,等治理包合回後由做 BL-420 第二段的同一位一起做,不兩人同時改同一檔。(3) 是唯讀,可先跑。",
+      "evidence": [
+        "掉落第 1 層(框架):goal-breakdown.md:38(Fable 5.2,2026-12-08)寫「長久不變肥」量的是「檢查、規則、例外名單的總量會不會只增不減」;同一份 :29 與 E7 段的現有手段 / 缺口只列規則與例外名單(另列腳本數),「檢查」沒有任何一列",
+        "掉落第 2 層(追蹤表):governance/backlog/goal-coverage.json 每塊欄位只有 id / rank / quote / plain / means(2026-12-11 實讀),沒有「要量哪幾樣」;sustainable 的 means 只有 AGENTS.md:42 與 rule-placement.md:165;每版覆蓋核對(BL-341,reviewerModel claude-fable-5-2,wip/goalreview 094eb9e0)也沒點出",
+        "掉落第 3 層(登記):2026-12-11 協調者把「CI 檢查彼此重疊沒有偵測」登記成 recordOnly,只套 user 12-10 判準、沒對目標缺口表;user 糾正後才查出它在 12-06 目標裡(BL-420)。backlog README 第 4 條的 valueGate 不要求對目標"
+      ],
+      "source": [
+        {
+          "date": "2026-12-11",
+          "quote": "這段目標當初還叫你用fable 5.2超高算力定框架並驗證，結果還做得七零八落？可以確保任務是一直符合目標在進行的嗎？",
+          "ref": "DS 0.1.0-beta.162 對話(協調者 session;user 先逐字貼上 12-06 目標原話「你確保想出一個可以自動永續發展且確保SSOT的最佳實務…以確保永遠符合目標」再問;起因是 CI 檢查重疊被協調者判成只記,見 BL-420)"
+        }
+      ],
+      "order": 67,
+      "orderReason": "你 2026-12-11 問能不能確保任務一直對準目標;本版(0.1.0-beta.162)把三層漏洞補上機械面,先由 Fable 5.2 重核全部八塊",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "這段目標當初還叫你用fable 5.2超高算力定框架並驗證，結果還做得七零八落？",
+          "state": "open"
+        },
+        {
+          "source": 0,
+          "sentence": "可以確保任務是一直符合目標在進行的嗎？",
+          "state": "open"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-422",
+      "oldIds": [],
+      "title": "跨 app 匯入邊界(GOV-WORKSPACE-BOUNDARY-001)只有 app / 共用層兩種角色,沒有「組合殼」:組合各 app 的平台殼每一行匯入都被擋(workspace 實跑 20 處),只能逐行豁免;登記檔也登記不了殼",
+      "kind": "consumer-report",
+      "rootCause": "workspace-boundary-no-host-role",
+      "status": "open",
+      "valueGate": "②",
+      "suggestion": "併進 0.1.0-beta.162(BL-153 的新規則還沒發版,現在補可免下游先寫 19 個之後要拆的豁免)。governance/shared-workspaces.json 加可省略的 hosts: [\"apps/<小寫名>\"](schemaVersion 照 1:登記檔本身是 162 新增、未發版);殼仍是 app(照舊 vite build、app 的豁免額度與 Apps/<名>/ story title)。邊界:殼可匯入 app 與共用層;app、共用層、別的殼都不得匯入殼;app 不得匯入 app、共用層不得匯入 app 不變。要改:scripts/lib/product-workspaces.mjs(readSharedWorkspaceRegistry 收 hosts、sharedWorkspaceLayout 驗殼是存在的 apps/<名>、workspaceBoundaryViolations 加 host 角色與訊息)、scripts/governance-check.mjs 的 boundaryWorkspaces 標出殼;同族兩支只認兩個鍵的讀檔要一起放寬,否則一加 hosts 這兩支就靜默當成沒有共用層:hooks/lib/_provider_paths.sh governance_shared_workspace_for_path 的 jq 與 hooks/block_prototype_imports.py registered_shared_workspaces;fork 副本由 governance:generate 重生;consumer-governance.md「Shared workspaces…」補一條;帳本同版兩條(product-cross-app-import-boundary、product-shared-workspaces)改寫。兩面:殼→app、殼→共用層綠;app→殼、共用層→殼、殼→別的殼、app→app 紅並指名;拿掉 hosts 登記同一批殼的匯入轉紅(對照組);突變「殼豁免套到所有匯入端」與「殼當目標時放行」各要讓一格紅;登記檔帶 hosts 時兩支 hook 仍認得共用層(修前那兩格會靜默放行 = 證明測得到);丟棄式產品 repo 端到端重跑一次(同 BL-153 做法)",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md 第 1 條;分流:notes/b162/reports/triage-tt1211.md 第 1 節",
+        "ds162(pkg/b162 5e708177)scripts/lib/product-workspaces.mjs:8 只有兩種角色「app 不得匯入別的 app;共用層不得匯入任何 app」、:367 target.kind !== 'app' 才放行;:28 / :89 登記只收 packages/<名>、:77-78 鍵必須正好兩個",
+        "實跑純函式(scratchpad sim-host.mjs):殼→app 紅;把殼當共用層 → 殼→app 仍紅、app→殼反向放行;登記 apps/platform → 形狀錯;加 hosts 鍵 → must contain exactly schemaVersion and sharedWorkspaces;對照組 app→app 紅",
+        "同族讀檔:packages/design-system/ds-canonical/hooks/lib/_provider_paths.sh:192-200(keys == [schemaVersion, sharedWorkspaces])、hooks/block_prototype_imports.py:198(sorted(value) != [...] → set())",
+        "豁免額度出處:packages/design-system/ds-canonical/hooks/check_escape_marker_abuse.sh:188(每檔 ≥5 個 = 超過)、:231 REPO_CAP=10、:284-285、:128-163(超過時每個理由至少 10 字、同一份內容不重複);@workspace-boundary-allow 符合 lib/_micro_geometry.sh:265-269 marker_re 的 -allow 家族,計入額度",
+        "原始需求:notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:10「範本沒有平台層(共用層、平台殼、登記式 App Bar、跨 app 邊界檢查)」;DS 自己的分流 notes/decisions/ws-upstream-triage-final.json B6 推薦乙「一個平台 app 掛唯一一個 AppShell…各 app 渲染在主內容區」= 殼要匯入各 app",
+        "「平台殼由產品自己設計」出處:BL-153 suggestion 與 evidence 第 3 條(round5-answers.md:10 user 問句、協調者判讀「是,DS 不提供」),範圍是殼 / App Bar 元件,沒有談匯入邊界",
+        "世界級:Nx enforce-module-boundaries 預設 'Imports of apps are forbidden',唯一例外是 module federation 的 remote(appIsMFERemote)= 組合殼載入 app 是公認例外(https://raw.githubusercontent.com/nrwl/nx/master/packages/eslint-plugin/src/rules/enforce-module-boundaries.ts);Turborepo Boundaries 以 tag 設 dependencies / dependents 的 allow / deny(https://turborepo.dev/docs/reference/boundaries,實驗功能);eslint-plugin-boundaries 以元素類型 + allow / disallow 表(https://github.com/javierbrea/eslint-plugin-boundaries)",
+        "價值閘 ②:帳本 0.1.0-beta.162/product-cross-app-import-boundary 把這條規則寫成本版破壞性變更;不補,唯一的下游升級即 20 個 BLOCKER(實跑數字為回報者所報,本機無法重跑 workspace)"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-423",
+      "oldIds": [],
+      "title": "AccountMenu 的頭像收不到在線狀態:AccountMenuUser.avatar 取自 AvatarData(沒有 status),Avatar 本身有 status 卻傳不進觸發鈕",
+      "kind": "consumer-report",
+      "rootCause": "account-menu-avatar-drops-presence-status",
+      "status": "open",
+      "valueGate": "③",
+      "suggestion": "AccountMenuUser.avatar 加 status(型別直接取 Avatar 的 status 參數,不另列四個值),原樣傳給觸發鈕裡的 24px Avatar;有 status 時觸發鈕的讀屏名要帶狀態(avatar.spec.md:93 / :285:狀態點 aria-hidden、狀態要併進頭像自己的名稱;觸發鈕 aria-label 會蓋過頭像 alt,所以接在 aria-label 後面,狀態文字沿用 ProfileCard 的 i18n 鍵);account-menu.spec.md API 表一列、範例一則、帳本 added 一條。外觀照 Avatar 既有狀態點(24px 頭像 → 8px 點),不新增外觀。可併 162(順手、外觀與行為都推得出),排在 BL-422 之後;162 已收包就排 163",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md 第 2 條 ①",
+        "ds162 packages/design-system/src/components/AccountMenu/account-menu.tsx:59 avatar?: Omit<AvatarData, 'hoverCard' | 'alt'>;Avatar/avatar.tsx:586-601 AvatarData 只有 src / alt / color / hoverCard;avatar.tsx:292 AvatarProps.status 有;account-menu.tsx:154 只把 avatar 展開給 Avatar",
+        "沒有 user 決定排除狀態:account-menu.tsx:55-57 只說明刻意排除 hoverCard;account-menu.spec.md / app-shell.spec.md 帳號入口段 grep presence / status 0 筆",
+        "世界級:Microsoft Teams「The little dot on your profile indicates if you're available or not.」與「select your profile picture at the top right of Teams」(https://support.microsoft.com/en-us/office/change-your-status-in-microsoft-teams-ce36ed14-6bc9-4775-a33e-6629ba4ff78e);Atlassian Avatar presence「Indicates a user's online status by showing a small icon on the avatar.」(https://atlassian.design/components/avatar/code)",
+        "價值閘 ③ 照 coord-tt1210-drafts.json BL-422 同一判準(user 2026-12-10 原話,逐字引在該草稿)判修-順手"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-424",
+      "oldIds": [
+        "N29"
+      ],
+      "title": "AccountMenu 選單頂列只有名字,放不了名片式頂列(頭像 + 名字 + 第二行):user 2026-07-30 對「要不要加 email 第二行」說先不動,暫緩中;workspace 2026-12-10 擁有者再提",
+      "kind": "consumer-report",
+      "rootCause": "account-menu-identity-header-second-line",
+      "status": "blocked",
+      "valueGate": "recordOnly",
+      "userHold": {
+        "date": "2026-07-30",
+        "quote": "1.我覺得先不動",
+        "ref": "governance/planning/2026-09-25-interaction-and-hover-remediation.md:368(N29「AccountMenu 要不要加 email 第二行」);account-menu.spec.md:85"
+      },
+      "blockedReason": "user 2026-07-30 對 N29 說「1.我覺得先不動」:不主動出題,user 自己提起再拿出來(governance/backlog/README.md 第 8 條)。下游這次要的名片式頂列含 email 第二行,在那一題的字面範圍內;頂列加頭像 / 狀態是同一個頂列的延伸,一併等。在那之前 children 模式照舊固定畫名字",
+      "suggestion": "user 提起時照 triage-tt1211.md「決策題草稿 B」出題(甲維持 / 乙有第二行資料才畫頭像 + 名字 + 第二行、外觀照選單列既有的頭像 + 說明排法 / 丙開頂列插槽);我推乙。不得用 ProfileCard 當頂列(account-menu.spec.md:107)",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md 第 2 條 ②(workspace UP-46,轉述擁有者 2026-12-10 要求 = 下游需求證據,不是本 repo 的核准)",
+        "ds162 account-menu.tsx:158-162 children 模式固定畫 DropdownMenuLabel{user.name};account-menu.spec.md:63「identity Label 恆由元件渲染」、:85「要顯示 email 第二行 —— 暫緩,不是定案不做…要加第二行時另提 RFC 再擴充 AccountMenuUser」",
+        "這次的需求就是 :85 那個 RFC(第二行)再加頂列頭像 / 狀態;N29 未登記進待辦正本,本項補登",
+        "世界級(備題用):account-menu.tsx:73 自己引的 shadcn nav-user.tsx:70-81 頂列 = Avatar + name + email(https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/nav-user.tsx#L70-L81);Polaris TopBar UserMenu name + detail(https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/TopBar/components/UserMenu/UserMenu.tsx)"
+      ],
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-425",
+      "oldIds": [],
+      "title": "在線狀態點只用顏色分四種(線上 / 離開 / 忙碌 / 離線):色弱看不出差別(WCAG 1.4.1),下游要的「勿擾」跟「忙碌」同色也沒有外觀可用 —— 要 user 定狀態外觀與要不要加勿擾",
+      "kind": "consumer-report",
+      "rootCause": "presence-vocabulary-color-only-four-states",
+      "status": "blocked",
+      "valueGate": "①",
+      "suggestion": "照 triage-tt1211.md「決策題草稿 A」出題,附前後圖:我推丙 —— 照 Teams / Fluent:五種外觀(線上打勾、忙碌實心、勿擾紅底白橫線、離開時鐘、離線打叉),新增 do-not-disturb;下游六個選項對到五種外觀(馬上回來與顯示為離開都用離開,Teams 自己就是同一個圖示),差別靠選單列文字。拍板後跟 BL-426 同一包做:Avatar status、ProfileCard status 與文案、公開狀態點、avatar.spec.md「Status」各段、token、閘(每種狀態兩兩不同形狀 + 拿掉形狀會紅)",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md 第 2 條 ③",
+        "ds162 Avatar/avatar.tsx:72-77 四色、:519-531 實心圓點只有 backgroundColor;ProfileCard/profile-card.tsx:118-126 同一組四值;tokens/color/semantic.css:351-354(綠 6 / 深橘 6 / 黃 6 / 灰 6)",
+        "DS 自己的稽核規則:ds-canonical/skills/product-ui-audit/references/audit-checks.md:226-230 Check 6.3「只用紅色 / 綠色 傳 error / success 無 icon 或 label → 色盲不可辨」P1;tag.spec.md:281 同義",
+        "WCAG 2.2 SC 1.4.1「Color is not used as the only visual means of conveying information…」(https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)",
+        "世界級:Teams 官方圖示表 —— Busy 實心紅圈、Do not disturb 紅圈白線、Away 與 Be right back 同一個黃時鐘、Appear offline 灰圈打叉(https://learn.microsoft.com/en-us/microsoftteams/presence-admins);Fluent PresenceBadgeStatus 八種、每種各自一組圖示(PresenceBadge.types.ts:5-13、presenceIcons.ts,https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-badge/library/src/components/PresenceBadge);Atlassian Presence = online | busy | focus | offline,8×8 圖形狀各不同:實心、白槓、靶心、空心圈(https://unpkg.com/@atlaskit/avatar/dist/types/types.d.ts、https://unpkg.com/@atlaskit/avatar/dist/es2019/presence.js)",
+        "回報那句「BRB 與 Appear away 會同色(Teams 用圖形分)」部分不實:Teams 這兩個是同一個黃時鐘,只有 Busy / Do not disturb 用形狀分"
+      ],
+      "userHold": {
+        "date": "2026-12-11",
+        "quote": "先不管",
+        "ref": "DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)"
+      },
+      "blockedReason": "user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-426",
+      "oldIds": [],
+      "title": "在線狀態點沒有公開元件:同一個點在 Avatar 與 ProfileCard 各寫一份(色表也兩份),產品放進選單列前綴只能自己拿 --status-* 畫",
+      "kind": "consumer-report",
+      "rootCause": "presence-dot-not-a-public-primitive",
+      "status": "blocked",
+      "valueGate": "③",
+      "suggestion": "抽成一個公開的狀態點元件(命名照 naming-conventions 三重測試),Avatar 右下角與 ProfileCard 狀態列都改用它,色表只留一份;選單列照 menu-item.spec.md:39 放進 startContent(節點 16px 對 ICON_SIZE)。外觀照現行(ProfileCard 狀態列 10px 點 / Avatar 依尺寸),BL-425 拍板後只改這一處;最好跟 BL-425 同一包,BL-425 拖久就先照現行外觀單獨做。閘:DS 內除了這個元件不得再寫 var(--status-N)(N∈{online,away,busy,offline})圓點(同族全掃),兩面對照",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md 第 2 條 ④(現行做法:apps/platform-ui/src/account-menu.tsx 用 --status-* token 自畫)",
+        "ds162 兩份私有實作:Avatar/avatar.tsx:72-77 + :519-531、ProfileCard/profile-card.tsx:120-126 + :356-361;git grep StatusDot / PresenceDot / PresenceBadge 公開匯出 0 筆(AppShell/_board-meta.tsx:72 的 StatusIndicator 是任務狀態、內部 demo)",
+        "Badge dot 不能代用:Badge/badge.tsx:18-20 dot 只收 critical / high;avatar.spec.md:212「presence 是這個人的狀態,Badge 是計數 / 通知緊急度」",
+        "插槽已有:menu-item.spec.md:39 startContent 明列「status 組合點等」,DropdownMenu 四種 item 都有(dropdown-menu.tsx:428-433)",
+        "M17:同一個點的寫法 DS 兩處 + 下游一處 = 三處",
+        "世界級:Fluent 公開 PresenceBadge(https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-badge/library/src/components/PresenceBadge);Atlassian @atlaskit/avatar 具名匯出 Presence(https://unpkg.com/@atlaskit/avatar/dist/types/index.d.ts)",
+        "價值閘 ③ 照 coord-tt1210-drafts.json BL-422 同一判準(user 2026-12-10 原話)判修-順手"
+      ],
+      "userHold": {
+        "date": "2026-12-11",
+        "quote": "先不管",
+        "ref": "DS 0.1.0-beta.162 對話(協調者 session;user 引協調者那句「在線狀態點目前只靠顏色分四種,色弱的人分不出來(違反 WCAG 1.4.1)。要不要加形狀,以及要不要多一種「請勿打擾」。公開的在線點元件跟這題同一包,一起做。」後回覆)"
+      },
+      "blockedReason": "user 2026-12-11 說「先不管」(引的是狀態點加形狀、多一種請勿打擾、公開在線點元件同一包那一句):不主動開工、不出題、不研究,user 自己提起才拿出來",
+      "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-427",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "rootCause": "container-header-capability-parity",
+      "title": "可裝相同內容的容器(Sheet / 對話框 / 右側面板 AppShellAside / 側欄)標頭能力要等價:右側面板標頭開放分頁插槽(同 Sheet / 對話框的 tabsSlot),其餘標頭與底部能力逐項對齊,不等價的要寫理由",
+      "suggestion": "本版(0.1.0-beta.162)做。 (1) AppShellAside 標頭轉傳 ChromeHeader 的 tabsSlot(BL-208),走 header-canonical.spec.md:127 Sidebar / Dialog / Sheet 同一條路;app-shell.spec.md:470 標頭單行的鎖改成「單行 + tabsSlot」,兩份規格同步。 (2) 同族全掃(meta-patterns M10 同族全修):列出能裝相同內容的容器(Sheet、Dialog、AppShellAside、Sidebar;Popover 等浮層判斷是否同族並寫依據)的標頭與底部能力表 —— 分頁插槽、標題 / 副標、標頭動作、關閉、子頁返回鈕、footer、捲動與 sticky 等,先 grep 各元件 props 與規格,不憑記憶。差異逐列判:規格寫了理由的保留並引出處;沒有理由的照 user 原話補成等價。 (3) 規格:header-canonical.spec.md 加一條「可裝相同內容的容器,標頭與底部能力等價;不等價要寫理由」,出處 = user 2026-12-11 原話;能力表放規格(機器可讀或可被閘讀到的形式)。 (4) 閘:先 grep 既有標頭相關閘(header / chrome-header / overlay-header)擴充,不新開;比對各容器實際 props 能力 = 規格能力表,少一格或多一格沒理由 → 紅;兩面對照(拿掉 AppShellAside 的 tabsSlot 轉傳 → 紅、還原 → 綠)。 (5) 範例:AppShellAside 帶分頁一則(真實情境,例:審批詳情的「詳情 / 活動 / 附件」);改前 / 改後截圖列進本版給 user 看的畫面變化頁。補齊的其他能力若有畫面變化,同頁列出。 (6) 變更帳本登記(消費端可用新插槽);workspace 出版後可把 Approvals 詳情面板的分頁從捲動內容第一排移到標頭。",
+      "evidence": [
+        "header-canonical.spec.md:127「Tabs 進 header 只有一條路:tabsSlot(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader)」沒有列 AppShellAside;app-shell.spec.md:470 鎖右側面板標頭單行(BL-208 evidence)",
+        "BL-208 先前判「套到右側面板是新主張(M8 子規則)、要 user 定」;user 2026-12-11 原話定了方向(見 source):同樣能裝相同內容的容器要盡量等價",
+        "workspace 第十五輪 2026-12-11 轉述擁有者原話「ds要開放才對吧？此前你先補丁之後再同步，這個不要叫ds研究吧？就是直接開就好」(原文 notes/consumer-feedback/2026-12-11-workspace-hosts-accountmenu.md)—— 需求證據,核准以 user 在本 repo 的原話為準"
+      ],
+      "source": [
+        {
+          "date": "2026-12-11",
+          "quote": "右側標頭要可開分頁反正就是SSOT ,sheet和對話框都可以，結果右側欄不行不是很怪嗎？他們不是都是可以裝相同內容的容器？那應該要盡量有等價的設計吧？",
+          "ref": "DS 0.1.0-beta.162 對話(協調者 session;回協調者「右側面板標頭要不要開放放分頁」那題 —— 該題轉述 workspace 擁有者 12-11 原話,見 BL-208)"
+        }
+      ],
+      "order": 66,
+      "orderReason": "你 2026-12-11 說右側標頭要能開分頁、可裝相同內容的容器應該等價;本版(0.1.0-beta.162)做,workspace 等出版後換掉暫時做法",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "右側標頭要可開分頁反正就是SSOT ,sheet和對話框都可以，結果右側欄不行不是很怪嗎？",
+          "state": "open"
+        },
+        {
+          "source": 0,
+          "sentence": "他們不是都是可以裝相同內容的容器？",
+          "state": "open"
+        },
+        {
+          "source": 0,
+          "sentence": "那應該要盡量有等價的設計吧？",
+          "state": "open"
+        }
       ],
       "verifiedAt": "84eb821f7"
     }
