@@ -14798,6 +14798,57 @@
       ],
       "suggestion": "價值閘 ①(擁有者看得到的禁用字留在 workspace repo,DS 沒有受支援的改法;工具外重算雜湊 = 繞過檢查)。本版(0.1.0-beta.162)做:排在 valign 包合回之後,與 BL-431「送到消費端」同一包(都改 ds-canonical/fork/consumer/ 的治理工具與 lock.json,不與其他包同時碰)。做法:(1) governance:debt 加 `--amend <登記 id> --reason <新說明>`:只換那一筆登記的 reason,by / recordedAt / release 與所有條目不動,由工具重算 entriesSha256;登記 id 不存在、新說明為空或超過既有長度上限 → 紅並指名,不寫檔。(2) 同族 audit:a11y 的無障礙欠債基準加同一個指令,參數名與行為一致(M10 同族全修)。(3) 修改紀錄:不新增會把舊說明再寫回檔案的欄位(否則禁用字仍在檔裡);改了什麼由 PR diff 看得到。要不要加「最後修改時間 / 修改人」欄位,實作者讀兩份 schema(infra/governance/schemas/content-debt-baseline.schema.json 與 a11y 基準的封閉欄位,audit-consumer-a11y.mjs:192)後決定並在報告寫理由;改 schema 要照 schemaVersion 規則。(4) 正本與產物:scripts/ 與 fork/consumer/ 兩份同內容,照 infra/governance/protected-root-classification.json 與 governance build graph 判哪份是正本,只改正本再生成,不手改產物。(5) 兩面對照:--record 一筆 → --amend 改說明 → governance:check(或 audit:a11y)綠且雜湊相符;手改說明仍紅;id 不存在紅;拿掉 amend 模式的建置,對照組「改說明」只能手改 → 紅。(6) 帳本登一條(消費端新指令,do 寫用法 `npm run governance:debt -- --amend <id> --reason <新說明>` 與 a11y 同款),backlog 帶本項;發版通知 workspace 用法(它說發版後用新指令改掉第 24 行那筆)。",
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-435",
+      "kind": "user-directed",
+      "status": "open",
+      "title": "行事曆檢視切換的順序沒有規則、也不擋排錯;沒寫預設時開陣列第一個 —— 改成:順序照時間跨度由小到大(日 → 週 → 月)、議程最後,排錯發開發提醒(寫錯類);沒寫預設時有月開月,沒有月才開第一個沒停用的",
+      "rootCause": "calendar-views-order-and-default-unspecified",
+      "source": [
+        {
+          "date": "2026-12-11",
+          "quote": "照你建議，所以消費者可以選擇預設開啟哪個對吧？我覺得ds可以預設開啟月？",
+          "ref": "0.1.0-beta.162 對話 2026-12-11T08:00Z;「照你建議」= 協調者建議的乙(產品照舊用陣列決定順序,排錯時 DS 發開發提醒、算不能認領的寫錯;不採甲 = DS 自動排序)"
+        },
+        {
+          "date": "2026-12-11",
+          "quote": "可以",
+          "ref": "0.1.0-beta.162 對話 2026-12-11T08:07Z;協調者問「「預設開月、沒有月才開第一個」這條…請回「可以」照做,或回「沒有月開最大」」"
+        }
+      ],
+      "evidence": [
+        "user 2026-12-11 先問「行事曆的檢視從日月週這樣排序是合理的嗎？世界級的設計是怎樣？」,澄清為檢視切換鈕(SegmentedControl)內的順序、再問「日週月議程這樣的排序是合理的嗎」:協調者答合理、維持",
+        "協調者實量(本機 Storybook 13:41 建置,46 則行事曆範例,畫面 x 座標 = DOM 順序;b162 預覽 team-week-view 截圖):主範例與窄寬下拉都是日週月議程;不一致 3 則 —— 週日(calendar.anatomy.stories.tsx:611,已寫 defaultView)、月週(calendar.stories.tsx:754,靠「第一個」開月)、議程週(calendar.stories.tsx:1191,已寫 defaultView=\"agenda\");workspace apps/calendar/src/CalendarPage.tsx:105 = [day, week, month, agenda]、:174-175 自己控制 view",
+        "現行:順序 = views 陣列順序(calendar-props.tsx:509);沒寫預設 = 第一個沒停用的(calendar-props.tsx:517、calendar.tsx:272-275、calendar-parts.spec.md:81);沒有任何順序規則或提醒",
+        "世界級(2026-12-11 查):Google 日曆電腦版 日、週、月、年、排程、4 天(support.google.com/calendar/answer/37189,搜尋摘要);Outlook 日、工作週、週、月(support.microsoft.com change-how-you-view-your-outlook-calendar,搜尋摘要);Apple 行事曆「Click Day, Week, or Month at the top of the Calendar window.」(support.apple.com,讀到原頁);Syncfusion「the Scheduler is configured with Day, Week, Work Week, Month, and Agenda views」(help.syncfusion.com/scheduler-sdk/react/schedule/views,讀到原頁);FullCalendar 由作者排(fullcalendar.io/docs/headerToolbar),社群範例多為月週日清單",
+        "預設檢視依據:FullCalendar initialView 預設 dayGridMonth(fullcalendar.io/docs/initialView);Syncfusion 預設 Week、views 沒有 Week 時開第一個(help.syncfusion.com/scheduler-sdk/javascript/schedule/views);DS 0.1.0-beta.153 以前只有月、views 預設 [month](calendar.tsx:193)"
+      ],
+      "suggestion": "本版(0.1.0-beta.162)做,排在 valign 包合回之後(要用 BL-429 的開發提醒出口 lib/dev-warnings.ts 與「只在非正式建置檢查」的設計)。(1) 規格:calendar-views.spec.md「API」views 段與 calendar-parts.spec.md 檢視切換段寫規則 —— views 仍決定開哪幾種與畫的順序,順序必須照時間跨度由小到大(日 → 週 → 月),議程放最後;停用項目一樣算順序。世界級引文照 evidence,M22 逐家附一手來源,搜尋摘要層級的標明。(2) 預設檢視:沒寫 defaultView 也沒受控 view 時 —— views 裡有月且月沒停用 → 開月;否則開第一個沒停用的。改 calendar.tsx:272-275、calendar-props.tsx:517 JSDoc、calendar-parts.spec.md:81;view / defaultView 指到停用項目的既有警告與退回不變(退回目標同改成這條規則)。(3) 開發提醒:新代號(例 calendar/views-order)登記為寫錯(misuse,不能認領),只在 NODE_ENV !== 'production' 檢查、經 dsDevWarn;判斷式抽純函式 + 判定表(日週月議程 / 單一檢視 / 週議程 / 含停用的日週月 → 綠;日月週 / 週日 / 月週 / 議程週 / 月議程週 → 紅)與突變;兩面對照用開發模式建置。預設檢視規則也進同一張判定表(有月 / 月停用 / 沒有月 / 有 defaultView 四格)。(4) 範例:anatomy:611 改 [day, week](defaultView 已寫);stories:754 改 [week, month](靠新預設開月,打開的檢視不變);stories:1191 改 [week, agenda](defaultView 已寫);再全庫 NO-SAMPLE 掃 views 與 CalendarViewSwitch 用法。打開時看到的檢視不變、只有切換鈕順序變 → 合回時給 user 3 則前後截圖。(5) 帳本兩條:順序規則與提醒(rule);預設改變(behavior:有開月、沒寫預設、陣列第一個不是月的產品,打開會從原本第一個變成月;寫 defaultView 或自己控制 view 的不變)。backlog 帶本項。(6) 發版通知 workspace:它自己控制 view(CalendarPage.tsx:174-175)、順序已是日週月議程(:105),不受影響。",
+      "oldIds": [],
+      "order": 68,
+      "orderReason": "user 2026-12-11 已拍板(乙 + 預設開月、沒有月開第一個);本版做,排在 valign 包合回之後(要用它的開發提醒出口)",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "照你建議，所以消費者可以選擇預設開啟哪個對吧？",
+          "state": "open",
+          "reason": "本版做,排在 valign 包合回之後的行事曆包(還沒派工);預定落地:calendar-views.spec.md「API」views 段:順序由小到大、議程最後 / 開發提醒 calendar/views-order(寫錯類,只在非正式建置) / 問句已在對話回答:defaultView 或受控 view(calendar-props.tsx:517-521)"
+        },
+        {
+          "source": 0,
+          "sentence": "我覺得ds可以預設開啟月？",
+          "state": "open",
+          "reason": "本版做,排在 valign 包合回之後的行事曆包(還沒派工);預定落地:calendar.tsx:272-275 沒寫預設時有月開月 / calendar-props.tsx:517 JSDoc 與 calendar-parts.spec.md:81"
+        },
+        {
+          "source": 1,
+          "sentence": "可以",
+          "state": "open",
+          "reason": "本版做,排在 valign 包合回之後的行事曆包(還沒派工);預定落地:沒有月時開第一個沒停用的(同上兩處)"
+        }
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
