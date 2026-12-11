@@ -371,18 +371,21 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       }
       onCloseAutoFocus?.(event)
       if (event.defaultPrevented) return
+      // 指標造成的收起(點觸發鈕收起、滑鼠點選項;BL-444 同族):觸發鈕還在就還給它、明說 focusVisible: false,不畫鍵盤框 ——
+      // 全 DS 一支 returnFocusToOpener 的「Radix 有觸發點」那一條(同 SelectMenu;keyboard-model-canonical.md「指標收起不畫鍵盤框」)。
+      // 鍵盤收起、按在外面收起它不動(不 preventDefault),往下照移除接力 / radixDefault(Radix 原樣)。觸發鈕不在了不經這裡:
+      // 它會自己去拿移除接力的落點,鍵盤收起時又不還 → 接力被用掉、焦點掉到 body;交給下面那一段。修前滑鼠點選項後觸發鈕畫框(BL-415 前後都是,0.1.0-beta.162 實測)。
+      const trigger = keyboard?.triggerRef.current
+      if (trigger?.isConnected) {
+        returnFocusToOpener(event, trigger)
+        if (event.defaultPrevented) return
+      }
       // 觸發鈕跟著被移除的那一項走了(列上 ⋯ 選單的「刪除」;BL-064):Radix 照常還給它 = 還給不在文件裡的元素、焦點掉到 body →
       // 改還給移除那一刻登記的接力落點(lib/overlay-focus-return.ts replaceRemovedOpener;觸發鈕還在就不動,照 Radix 原樣)
       const replacement = takeRemovedOpenerReplacement(event.currentTarget instanceof Element ? event.currentTarget : null)
-      if (replacement) {
-        event.preventDefault()
-        replacement.focus()
-        return
-      }
-      // 指標造成的收起(點觸發鈕收起、滑鼠點選項;BL-444 同族):還給觸發鈕時明說 focusVisible: false,不畫鍵盤框 ——
-      // 全 DS 一支 returnFocusToOpener 的「Radix 有觸發點」那一條(同 SelectMenu;keyboard-model-canonical.md「指標收起不畫鍵盤框」)。
-      // 鍵盤收起、按在外面收起它不動,照下面 radixDefault(Radix 原樣)。修前滑鼠點選項後觸發鈕畫框(BL-415 前後都是,0.1.0-beta.162 實測)。
-      returnFocusToOpener(event, keyboard?.triggerRef.current)
+      if (!replacement) return
+      event.preventDefault()
+      replacement.focus()
     },
     // 開啟落點不傳:Radix Menu 的 onOpenAutoFocus 是私有參數(react-menu 2.2.2 dist/index.d.ts:63-64 MenuContentImplPrivateProps),
     // 它自己的落點就是「聚焦選單本身」(dist/index.mjs:302-305)= 這支的預設 node.focus();而且每次打開換一份新內容,收起中重開走不到那條路
