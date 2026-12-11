@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "9c0072f4b12927ad51b36d1ad6ea22ddabf7dbed504154414b96d56efd55f8c6",
+      "sha256": "995173cfd76e76a0a8ee9d3aa355ec48d6b20c4ac9ed2cc3cf0240b60879b74c",
       "mode": "644"
     },
     {
@@ -1665,7 +1665,7 @@
     },
     {
       "path": "scripts/verify-consumer-css-entry.mjs",
-      "sha256": "d099aaa57bdee8c871fcb9589cc47265743716817ed9c8ef31f2cade08a2eb47",
+      "sha256": "fb7689d36087d175d55f96f5fc6b2f924e99c3068cde7e1bc1c6c2201f77f605",
       "mode": "644"
     },
     {

@@ -16,6 +16,17 @@
 //   登記在 TOKENS_ONLY_ENTRIES(每筆寫理由)。登記不是放行:閘照樣要求第 1、2 片段,並且直接量「不渲染 DS 元件」這件事 ——
 //   入口所在資料夾底下任何程式 import 了 `@qijenchen/design-system` 的 JS(`/styles/` 以外)就紅;登記的入口找不到檔也紅(例外不得腐爛)。
 // 用法:node scripts/verify-consumer-css-entry.mjs(CI:ci.yml verify-static;手動)。fork repo 同 script 自驗。
+//
+// @gate-contract
+//   保證: apps/ .storybook/ template/ src/ 底下每個 Tailwind 入口(DS-internal 開發入口除外)都有三片段 —— tailwind、tokens、
+//        掃 DS 原始碼的 @source;登記在 TOKENS_ONLY_ENTRIES 的入口免第三片段,但前兩片段照樣要、它的資料夾不得 import DS 的 JS
+//        (/styles/ 以外),登記的檔也必須存在
+//   紅: 2026-12-11 逐項弄壞再還原過(BL-377):拿掉 apps/template/src/globals.css 的 @source → 指名該檔缺 @source 並 exit 1;
+//       在影片引擎 src/main.tsx 加 import DS 元件 → 指名「登記成只用 tokens 的入口,但它的資料夾 import 了 DS 元件」與 main.tsx:行號並 exit 1;
+//       拿掉引擎 styles.css 的 tokens import → 指名缺 tokens 片段並 exit 1;登記一個不存在的路徑 → 指名「找不到檔」並 exit 1
+//   綠: 同一天還原後 exit 0,現行四個入口(apps/template globals.css、範本 .storybook/storybook.css、影片引擎 .claude / .agents 兩份)
+//       各印一行 ✓;fork / 產品 repo 沒有 template/ds-product-template 時登記整筆跳過、不會誤紅。本檔沒有 --selftest,
+//       上面「紅」那四種弄壞與還原的實跑結果記在 DS 待辦 BL-377 的證據
 
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
