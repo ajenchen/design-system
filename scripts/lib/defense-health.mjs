@@ -1176,11 +1176,34 @@ export function versionOfDate(date, tags, current) {
   return tags.find((tag) => tag.date >= day)?.version ?? current ?? null
 }
 
-/** 這筆待辦是哪天收到的:source[].date 最早的一天;沒有 source 就取 evidence 裡第一個日期。都沒有 = null。 */
+/**
+ * 日期落在資料夾名裡 = 那是建資料夾那天,不是收到那天(162 規格核對必修 1:`tmp/wip-2026-11-25-backup/…` 讓 15 筆下游回報被算成
+ * 2026-11-25)。判法:日期前後連著的「路徑字元」那一串裡,日期後面還有 `/`(下面還有一層),或日期在 `/` 之後那一段、而那一段沒有副檔名
+ * (看不出是檔案就當資料夾)。檔名裡的日期照算:下游原文存檔 `consumer-feedback/2026-12-02-workspace-158-prep-questions.md` 的日期
+ * 就是收到那天的紀錄(BL-202:連檔名一起排除會跳到第二次回報的 12-06,錯一版)。時間戳(`2026-12-01T01:30`)、區間(`2026-11-26~12-06`)照算。
+ */
+const PATH_CHAR = /[\w.\-/~@+]/
+function isFolderDate(text, start, end) {
+  let from = start
+  let to = end
+  while (from > 0 && PATH_CHAR.test(text[from - 1])) from -= 1
+  while (to < text.length && PATH_CHAR.test(text[to])) to += 1
+  if (text.slice(end, to).includes('/')) return true
+  return text.slice(from, start).includes('/') && !/\.[A-Za-z][A-Za-z0-9]{0,5}$/.test(text.slice(from, to).replace(/\.+$/, ''))
+}
+
+/**
+ * 這筆待辦是哪天收到的(規則 = governance/backlog/README.md「user 追問才查出」那段):source[].date 最早的一天優先;
+ * 沒有 source 才依序取 evidence 第一個完整日期(YYYY-MM-DD),資料夾名裡的不算(isFolderDate)。都沒有 = null(分不了版,不猜)。
+ */
 export function itemReceivedOn(item) {
   const dates = (item?.source || []).map((entry) => String(entry?.date || '').slice(0, 10)).filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)).sort()
   if (dates.length) return dates[0]
-  return JSON.stringify(item?.evidence || []).match(/20\d{2}-\d{2}-\d{2}/)?.[0] ?? null
+  for (const entry of item?.evidence || []) {
+    const text = typeof entry === 'string' ? entry : JSON.stringify(entry)
+    for (const match of text.matchAll(/20\d{2}-\d{2}-\d{2}/g)) if (!isFolderDate(text, match.index, match.index + match[0].length)) return match[0]
+  }
+  return null
 }
 
 const CLOSED_STATUSES = new Set(['done', 'dropped'])
@@ -1223,6 +1246,7 @@ export function formatConsumerReportLines(trend) {
     trend.rows.map((row) => `${row.version} 新收 ${row.received} / 做完 ${row.done} / 仍未結 ${row.stillOpen.length}`).join(' → ')]
   if (trend.recurring.length) lines.push(`      同一個元件或根因第二次回來(最近 ${trend.rows.length} 版有新收的):${trend.recurring.slice(0, 6).map((group) => `${group.subject} ${group.count} 次(${group.ids.join('、')})`).join(';')}${trend.recurring.length > 6 ? ' …' : ''}`)
   if (trend.doneWithoutVersion.length) lines.push(`      做完但 doneRef 不是版號(分不了版):${trend.doneWithoutVersion.join('、')}`)
+  if (trend.undated.length) lines.push(`      收到那天分不了版(沒有 source 日期,evidence 也沒有完整日期;資料夾名裡的不算),不在上面任何一版的新收裡:${trend.undated.join('、')}`)
   return lines
 }
 

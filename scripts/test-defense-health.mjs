@@ -914,6 +914,26 @@ test('BL-350 / G-13 分版:tag 依版號排(beta.10 在 beta.9 後面);收到那
   assert.equal(itemReceivedOn({ evidence: ['workspace 2026-12-05 回報', '2026-11-01 舊事'] }), '2026-12-05', '沒有 source 取 evidence 第一個日期')
 })
 
+test('收到那天:資料夾名裡的日期不算(162 規格核對必修 1),檔名裡的照算;只有資料夾名裡有日期 = 分不了版,照實印', () => {
+  const tags = parseReleaseTagDates(tagOut)
+  // 真實形狀(BL-253 / BL-258):evidence 第一個日期在 tmp/wip-2026-11-25-backup/ 這個資料夾名裡 —— 修前讀成 2026-11-25(落在 beta.10),
+  // 修後取下游原文存檔檔名的 2026-12-05(beta.11)
+  const folderFirst = { id: 'BL-76', kind: 'consumer-report', status: 'open', title: 'Calendar 週檢視', evidence: ['下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-upgrade.md 第 1 條', '協調者 2026-12-06 判定'] }
+  assert.equal(itemReceivedOn(folderFirst), '2026-12-05', '資料夾名 wip-2026-11-25-backup 不是收到那天;存檔檔名的日期是')
+  assert.equal(itemReceivedOn({ evidence: ['見 tmp/wip-2026-11-25-backup 底下;workspace 2026-12-03 回報'] }), '2026-12-03', '路徑最後一段沒有副檔名 = 當資料夾')
+  assert.equal(itemReceivedOn({ evidence: ['todo-consolidated-2026-11-28.md:175 本條'] }), '2026-11-28', '不在資料夾裡的檔名照算')
+  assert.equal(itemReceivedOn({ evidence: ['上游 2026-12-01T01:30 發布'] }), '2026-12-01', '時間戳照算')
+  assert.equal(itemReceivedOn({ evidence: ['區間 2026-11-26~12-06'] }), '2026-11-26', '區間照算')
+  // 真實形狀(BL-329):唯一的完整日期在資料夾名裡,敘述裡只有「12-07」沒有年 —— 修前讀成 2026-11-25,修後分不了版(不猜)
+  const folderOnly = { id: 'BL-77', kind: 'consumer-report', status: 'open', title: 'Tabs 溢出', evidence: ['tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-161.md 第 13 行(user 12-07 問)', USER_FOLLOWUP_MARKER] }
+  assert.equal(itemReceivedOn(folderOnly), null, '只有資料夾名裡的日期 = 分不了版')
+  const trend = consumerReportTrend({ items: [folderFirst, folderOnly], tags, version: '0.1.0-beta.12' })
+  assert.deepEqual(trend.rows.map((row) => [row.version, row.received]), [['0.1.0-beta.10', 0], ['0.1.0-beta.11', 1], ['0.1.0-beta.12', 0]], '修前兩筆都落在 beta.10')
+  assert.deepEqual(trend.undated, ['BL-77'])
+  assert.match(formatConsumerReportLines(trend).at(-1), /收到那天分不了版.*BL-77/, '分不了版的照實印,不默默掉出各版新收')
+  assert.deepEqual(userFollowupCount({ items: [folderOnly], tags, version: '0.1.0-beta.12' }).undated, ['BL-77'], 'G-13 同一個判法:修前被算進 2026-11-25 那版、也不在分不了版')
+})
+
 test('BL-350:下游回報每版新收 / 做完 / 仍未結 + 同一個元件或根因第二次回來;讀不到 = 量不到', () => {
   const tags = parseReleaseTagDates(tagOut)
   const reports = [

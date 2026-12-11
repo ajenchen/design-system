@@ -4064,7 +4064,9 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         if (noWait) return report
         console.log(`   等 protected main 的 CI 跑完(${String(observation.protectedMainSha).slice(0, 12)})`)
         // BL-288:以前這裡是沒帶 PR 編號的 `gh pr checks --watch` —— shim 把 --repo 當 PR 編號、立刻失敗被 allowFailure 吞掉,
-        // 等於沒等、馬上回圈頂重讀(空轉打 API)。main 的 check-runs 由回圈頂的 protectedMainCiRows 重讀,這裡只要等一下。
+        // 等於沒等、馬上回圈頂重讀(空轉打 API)。回圈頂的 protectedMainCiRows 重讀 main 的 CI 執行紀錄
+        // (actions/runs?head_sha;刻意不用 check-runs —— 上方 2026-09-21 那段:main 的 check-runs 會掛著發布流程自己失敗的那一輪),
+        // 這裡只要等一下。
         sleep(15_000)
         continue
       }
