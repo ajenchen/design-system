@@ -15421,6 +15421,25 @@
         "2026-12-12 cifix10 掃描(git grep -l '[role=\"menu\"]\\|[role=menu]' -- scripts 共 20 支,其中 7 支有 data-state=open 篩選):沒有篩選的 13 支裡,同一形狀的 11 支閘 = agent-url-registry-demo-invariant(有 closingGone 等收起的卸載)、data-table-header-scroll-sync(只看有無)、data-table-invariants(關後等 hidden)、data-table-multi-sort-invariant(取最後一份)、dialog-focus-trap-poc(只看有無)、layout-body-edges-invariant(用高度 > 2 判開著)、open-close-motion-invariant、overflow-reveal-selected-invariant(關後等 detached)、sidebar-menu-keyboard-invariant(關後等 detached)、tree-view-move-menu-invariant、virtual-cursor-modality-invariant;另 2 支共用模組(lib/hover-reveal-probe.mjs:17 清單容器選擇器、lib/storybook-render-health.mjs:8 浮層選擇器)不判選單開關,不是同一形狀;在 6ff7bd82 的 CI 都不紅,也不是使用者看得到的錯 → recordOnly(work-process 第 6 點)"
       ],
       "verifiedAt": "84eb821f7"
+    },
+    {
+      "id": "BL-444",
+      "kind": "engineering",
+      "status": "open",
+      "title": "全 DS 滑鼠點框掃描 3 筆紅：選單開著的範例再點一次觸發鈕，畫出鍵盤焦點框(AccountMenu open-snapshot「帳號與設定」、TreeView move-from-row-menu-open「更多操作」、Horizontal Overflow menu-mode「頁籤選單」)",
+      "oldIds": [],
+      "rootCause": "pointer-click-open-menu-trigger-draws-focus-ring",
+      "valueGate": "②",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "suggestion": "先查清是真的使用者會看到(真人用滑鼠打開選單、再用滑鼠點觸發鈕關掉，觸發鈕畫出鍵盤焦點框 → 照 BL-106 的滑鼠點不畫框規則修元件)還是範例狀態造成的假紅(play 以非滑鼠方式打開選單，瀏覽器把下一次焦點當鍵盤 → 修掃描或範例，不准用豁免名單蓋掉);兩種都要做兩面對照，並在 ds162 上跑全 DS 掃描 `node scripts/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus --emulate-focus-visible-option-ignored` 0 紅。順帶判斷 0.1.0-beta.162 的 BL-415(收起中選單 inert)是否改變了焦點歸還",
+      "evidence": [
+        "2026-12-12 cal2 實作者在 wip/cal2 全 DS 掃描(cal2-impl.md 本機檢查表「pointer-focus-ring-inventory 全 DS」列):1263 則、1078 次點擊紅 3 筆，全是 guarded=false,舊判準一樣紅;規格核對(cal2-review.md 非必修表第 1 列)判不是 cal2 造成",
+        "2026-12-12 每週排程 focus-deep-gates.yml 的 Pointer focus ring full-DS sweep:最後一次跑完是 11-24(run 45406963598,2e5c1b0c)綠;12-01(46745940799)、12-08(48082273181)兩次停在安裝步驟(tar 通報 GOV-DEPENDENCY-BOOTSTRAP-001,BL-212)、掃描沒跑 —— 0.1.0-beta.162 發版解掉安裝後，下一次排程就會讓 main 紅(價值閘 ②);若證實真人看得到則屬 ①"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
