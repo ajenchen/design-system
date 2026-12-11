@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的**」 sha:c57f63f6a053
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**送出的任何一幀,中央捲動區都不得有任何一帶是空的**」 sha:0f458a57effe
+ * @implements-reviewed 2026-12-11: 六之三這版(BL-263)段首補「列殼機制已停用,任何機器、任何速度都不出殼」、門檻 120 改 60、補 2026-12-11 重量;零空白這句沒變,判定不用改
  * 虛擬捲動壓力測試(2026-09-08 建)
  *
  * 由來:user 報過「50 筆虛擬表捲一捲就會出錯」(總帳 E1)。三種假設都複現不出 ——

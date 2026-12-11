@@ -70,7 +70,7 @@ export const longTaskLimit = (absoluteLimit, viewportDrawMs) =>
  * 那一版對 main 的比值是 0.55,**不會誤紅**;而把主執行緒最長任務從 66 推到 661ms 的那一版,
  * 對應的空白會遠超過 main 的 1.25 倍。
  */
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:292 「快速捲動閘(`scripts/data-table-fast-scroll.mjs`)對參考建置的比值門檻 1.25」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:308 「快速捲動閘(`scripts/data-table-fast-scroll.mjs`)對參考建置的比值門檻 1.25」
 export const BLANK_RATIO_LIMIT = 1.25
 
 /** 回傳 'pass' | 'fail';ref 缺席時回 'skip'(呼叫端要印出來,不可靜默)。 */
@@ -118,9 +118,9 @@ export const refRatioVerdict = (buildMedian, refMedian, limit = BLANK_RATIO_LIMI
  * 對數 t p = 0.25),不在 R1d 重判的 72 個 job 裡(早於 09-29),這裡另外算過。
  * 判定表在 `scripts/test-fast-scroll-gate-policy.mjs`(CI 真實數字,逐列註明 commit)。
  */
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:299 「fail-cap 且這一項不放寬(中央區最長連續空白超過 1.5×,`capBasis = no-noise-allowance`)」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:315 「fail-cap 且這一項不放寬(中央區最長連續空白超過 1.5×,`capBasis = no-noise-allowance`)」
 export const RATIO_HARD_CAP = 1.5
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:312 「單項 α = 0.05(3 對 3 完全分開恰好 p = 0.05)」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:328 「單項 α = 0.05(3 對 3 完全分開恰好 p = 0.05)」
 export const RATIO_ALPHA = 0.05
 /**
  * 灰區加量的上限(2026-10-14 覆核後改):每種跑法最多再交錯量 `MAX_EXTRA_ROUNDS` 輪(每輪每個 build 一趟);
@@ -150,7 +150,7 @@ export const RATIO_ALPHA = 0.05
  * 期望 ≈ 11.8 分、最壞(全落慢峰、追蹤開銷每趟 10 秒)≈ 17.2 分 + 60 秒 ≈ 18.2 分,仍在 22 分線以下(ci.yml 該 job 檔頭)。
  */
 export const MAX_EXTRA_ROUNDS = 2
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:421 「兩個 job 各自一份 60 秒預算」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:437 「兩個 job 各自一份 60 秒預算」
 export const EXTRA_ROUNDS_JOB_BUDGET_MS = 60 * 1000
 
 /** 一輪加量的牆鐘估計 = 這種跑法目前最慢那一趟 × build 數(理由見上);沒有任何一趟的時間 → NaN(呼叫端不得開輪)。 */

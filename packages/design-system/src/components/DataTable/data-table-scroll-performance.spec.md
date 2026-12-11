@@ -1,6 +1,6 @@
 # DataTable 捲動效能設計原則(虛擬捲動 / 預掛緩衝 / 列殼 / 捲動中的 hover;獨立 SSOT)
 
-> **本 spec 是 DataTable 捲動效能的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「預掛緩衝(overscan)— 隨機器能力自適應」與「六之三、Runtime perf budget canonical」兩段,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭與檔尾指標)。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 仍住 `./data-table.spec.md`,缺陷登記住 `./data-table-known-defects.spec.md`;程式碼對應 `data-table.tsx`(虛擬化、`decideShell`、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`);機械閘 `scripts/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs` / `runtime-perf-datatable.mjs`。
+> **本 spec 是 DataTable 捲動效能的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「預掛緩衝(overscan)— 隨機器能力自適應」與「六之三、Runtime perf budget canonical」兩段,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭與檔尾指標)。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 仍住 `./data-table.spec.md`,缺陷登記住 `./data-table-known-defects.spec.md`;程式碼對應 `data-table.tsx`(虛擬化、`decideShell`(列殼,2026-09-16 起停用,見「快速捲動的列殼」段首)、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`);機械閘 `scripts/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs` / `runtime-perf-datatable.mjs`。
 >
 > **Layout Family**:同 `data-table.spec.md`(composite / multi-section);本檔不另立 family(sub-spec,Dim 16 豁免)。
 
@@ -48,7 +48,7 @@ overscan = clamp(⌊(50 − fixedCost − 視窗列數 × costPerRow) ÷ (2 × c
 | 1×(一般機器) | +21.8ms | **10** | 30 → **5–9** | 67ms → **17–33ms** |
 | 2× 以上 | 負值 | **5**(下限) | 與改前相同 | 與改前相同 |
 
-也就是說:**只有真的有餘裕的機器才擴緩衝**;慢機器行為與改前一致,由列殼機制接手。
+也就是說:**只有真的有餘裕的機器才擴緩衝**;慢機器行為與改前一致(落回下限 5)。當時寫「由列殼機制接手」;列殼 2026-09-16 起停用(見下方「快速捲動的列殼」段首「現況」),現在接手的是「零空白不變條件」的骨架帶。
 
 **量測紀律**:3× 節流的長工在同一份程式碼上跑出 **220ms 與 404ms**(雜訊主導),
 所以這條不可用本機單跑判定,要看 CI 的同窗交錯 `--ref=main` 比值。
@@ -90,7 +90,21 @@ A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不
 
 **機械閘**:`scripts/data-table-fast-scroll.mjs --assert-max-blank-frames=0`(**絕對**判準,判每趟最大值不判中位數 —— 空白幀是缺陷不是雜訊);對偶的「不得變卡」仍由同檔 `--ref=main` 的相對閘擋。
 
-**快速捲動的列殼(2026-09-09 codify;Codex R8 解法 (b))**:上面的不變條件管的是「主執行緒做了多少事」,但使用者看到的是合成器送出的幀 ——
+**快速捲動的列殼(2026-09-09 codify;Codex R8 解法 (b))**
+
+> **現況(2026-12-11 照現行程式重寫,BL-263):列殼機制已停用,任何機器、任何速度都不出殼。**
+> `data-table.tsx` `SHELL_ENGAGE_DISABLED = true`(0.1.0-beta.132,`a7b2be94`,2026-09-16 起)→ `cannotDrawViewport` 恆為 false →
+> 緊急跳轉(`ahead`)與幀預算(`budgeted`)永不成立、`budgetRows` 恆為不限、前掛殼 `aheadRows` 恆為 0、預排隊不跑;`decideShell` 只會讓「上一輪是殼」的列繼續當殼,而那個集合從空開始、永遠是空的。
+> 「捲動時不要看到空白」改由上方「零空白不變條件」的骨架帶(`[data-row-shell-band]`)負責:它在幾何上恆蓋住未掛載區、由合成執行緒貼圖,不需要主執行緒趕上捲動;列殼相反,要主執行緒先畫出殼,在慢機器上一路輸。
+> 停用依據逐字住該常數上方註解(dpr2 + CPU×6,同一台機器交錯三組):列殼開「空白 0/1/2 幀,同時 61-67 列灰殼,停捲後 518-681ms 才補完(有一次沒補完)」、列殼關「空白 0/0/1 幀,灰殼 0 列,補齊 0ms,長工最長還比 main 短」。
+> 程式碼留著供回退(該註解寫「保留程式碼一個版本供回退,下一輪連同 aheadRows / budgetRows / prevShells 一併清除」,到 0.1.0-beta.162 還沒清)。
+> **還在作用的**只有:預掛緩衝自適應(上方;每列成本 `costPerRow` / 固定成本 `fixedCost` 的學習仍每次 commit 更新,緩衝公式要用)、`scrollTop` 讀 DOM 現值(判「還在捲」,緩衝只在捲動中重算)、指標底下那一列的 hover 同步(下方「指標底下那一列永遠有 hover 反應」第 2 點)。
+> 下面到「每列成本」之前是機制作用期間(2026-09-09 → 09-16)的設計與量測紀錄,不是現行行為;CI 仍跑的兩條相關斷言 `--assert-max-shell-frames=0`、`--assert-max-fill-ms=1000` 在停用後恆為 0 幀 / 0ms(見下一段「2026-12-11 重量」)。
+> **2026-12-11 重量**(本機 `node scripts/data-table-fast-scroll.mjs --mode=gesture --gesture-speed=6000`;量的當下 load average 47–72,機器被別的工作佔滿,所以只拿「殼」兩欄下結論):
+> 列殼幀數與停捲後補齊時間在四組條件全是 0 —— 1400×800 不節流 3 趟殼 0/0/0 幀、補齊 0/0/0ms;1400×400(CI `--assert-max-shell-frames=0` 那組)2 趟 0/0;CPU×4 3 趟 0/0/0、CPU×6 + dpr2 3 趟 0/0/0。後兩組閘自己判「一個視窗要 692ms / 910ms > 60ms,畫不動」—— 列殼還在作用的話這兩組會出殼,實測沒有 = 停用確實生效。
+> 同一時段每趟空白幀 0–21 幀(CI 的目的地斷言是 0);同一跑交錯量起點 5e708177 的建置(另一個工作樹在該 commit 後 3 分鐘建的,推定同版)是 17/9/11 幀、這一版 8/18/0 幀,兩邊分不開 → 是機器當時的負載,不是程式差異;零空白不變條件照舊以 CI 判定。
+
+上面的不變條件管的是「主執行緒做了多少事」,但使用者看到的是合成器送出的幀 ——
 真實呈現幀量測(`scripts/data-table-fast-scroll.mjs --mode=gesture`,CDP screencast + 合成手勢)抓到 **main 與分支都有**的白:滾輪一甩
 (每秒 6,000–12,000px)時,每側只預掛 5 列 = 200px 緩衝,而把整窗 27 列有錢的儲存格重畫一次要 100ms 以上,合成器一幀就把視窗推到
 還沒掛任何列的區域,連續 17 幀(約 280ms)中央整片白、左右釘選面板停在舊位置。修法對齊 AG Grid `cellRendererParams.deferRender`(https://www.ag-grid.com/javascript-data-grid/component-cell-renderer/)
@@ -136,7 +150,7 @@ A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不
 - **標籤溢出只量一次**(`Combobox`,1,080 → 540):細節見 `combobox.spec.md`「單行溢出」。
 - **`clientHeight` 只在權威更新點讀**(掛載 + ResizeObserver),render 與 layout effect 讀快取。
   **`scrollTop` 反過來必須讀 DOM 現值**:下面「機器跟不跟得上」的判準用它算位移,而長 commit 期間捲動事件送不進來,
-  讀快取等於永遠看到舊位置、永遠判成跟得上,慢機器的殼列安全網就不會啟動。
+  讀快取等於永遠看到舊位置、永遠判成跟得上,慢機器的殼列安全網就不會啟動。(列殼停用後,這個值仍用來判「還在捲」—— 預掛緩衝只在捲動中重算。)
 
 **同一輪量到、但**沒有**採用的三條(留檔免得重走;每條都附擋下它的數字)**:
 1. **`useFlushSync: false`**(捲動事件裡不同步重畫)。`@tanstack/react-virtual` 3.13.23 的預設是在每個 scroll 事件的處理器裡
@@ -151,7 +165,7 @@ A4 有餘裕時機制必須真的動(沒餘裕的機器明白標為不適用,不
    CI 的 2 vCPU runner 上更是 528ms(閘上限 400ms)。
 3. **捲動中一律方向預掛**。同樣在快機器上很好、慢機器上更糟(5× 節流最長連續空白 359 → 1,080ms)。
 
-**根因(下一輪的前提條件,沒解決之前 2、3 不能上)**:殼列安全網的觸發條件是「視窗移動距離 ÷ 預掛緩衝」與「每列成本」,
+**根因(下一輪的前提條件,沒解決之前 2、3 不能上;2026-12-11 註:這段的前提是「殼列安全網」,它 2026-09-16 起已停用,2、3 要不要重試沒有重量過,結論不動)**:殼列安全網的觸發條件是「視窗移動距離 ÷ 預掛緩衝」與「每列成本」,
 兩者都是 **commit 成本的代理值**。它們之所以在 main 上準,是因為 main 的 commit 恰好把量測也算進去、與慢光柵正相關;
 一旦把量測移出手勢窗、commit 變便宜、render 變密,同樣的速度下每次位移變小 → 判準說「跟得上」→ 安全網不啟動 →
 慢機器整片白。**代理值被自己的改善打敗了。** 兩種替代判準都試過並量過,都沒有還原殼列:
@@ -205,6 +219,8 @@ commit 後那個 layout effect(自身時間 292.6ms / 18.7%)—— 它只讀一�
 
 **出殼的判準:機器畫不動,不是使用者捲很遠(2026-09-11 根因;user:「還是非常卡頓…比 main 還明顯超多」)**
 
+> 現況:列殼已停用(見「快速捲動的列殼」段首),本段的判準不再作用;`SHELL_ENGAGE_VIEWPORT_MS` 以 **60** 留在程式裡供回退(2026-09-11 初版 120,09-12 改 60,下文標明各數字是哪一版量的)。
+
 **怎麼量到的**:在 user 的**真實 Chrome** 裡用 `MutationObserver`(不受背景分頁的 rAF / timer 節流影響)+ 真實滾輪輸入。
 先前每一輪都在沙箱 headless 裡量,那裡每列成本 1–2ms,這套機制幾乎不會啟動 —— 所以 bug 一直藏著。
 
@@ -228,20 +244,20 @@ costPerRow=2.1–4.6ms   fixed=10.0ms   budgetRows=4   slow=1   ahead=1
    「可見列 ÷ 4」的下限,也就是 **3/4 視窗固定變骨架**。
 
 **修法**:加一條前提 —— **這一個視窗畫得完嗎**。
-`視窗列數 × 每列成本 + commit 固定成本 ≤ SHELL_ENGAGE_VIEWPORT_MS(120ms)` → 畫得完就不出殼,直接畫完。
+`視窗列數 × 每列成本 + commit 固定成本 ≤ SHELL_ENGAGE_VIEWPORT_MS` → 畫得完就不出殼,直接畫完。門檻現行 **60ms**(初版 120,見下)。
 60 = 我們對標的 AG Grid 每幀建列預算。**cite 換成可驗證的來源**(2026-09-12):原本引
 `ag-grid-community.js:34143`(打包後行號),但 AG Grid **不在本 repo 的依賴裡**,那個 cite 誰都驗不了;
 改引原始碼 https://github.com/ag-grid/ag-grid/blob/latest/packages/ag-grid-community/src/misc/animationFrameService.ts
 逐字 `const callback = this.executeFrame.bind(this, 60)`。原本取兩倍(120),該取捨已被實測推翻;
 取兩倍的理由是「一個視窗的內容晚 120ms 出現,比先看到一片灰色骨架再換成真資料好」—— main 在同一台機器上就是花 148ms
-一次畫完、全程沒有佔位。
+一次畫完、全程沒有佔位。推翻它的實測(2026-09-12,逐字住 `data-table.tsx` 該常數上方註解):2× 節流下模型算出 65ms「畫得完」所以不出殼,實際整片空白 1.1 秒(判準只問「一個視窗」,那 1.1 秒裡視窗移動了 165 列);門檻降回 60 之後最長連續空白 1086–1193ms → 183ms,1×(27ms)仍遠低於門檻、零骨架。
 
 **兩個常數必須分開**(我一度合併,被實測擋下):
-- `SHELL_ENGAGE_VIEWPORT_MS = 120` —— 要不要出殼的量尺。
+- `SHELL_ENGAGE_VIEWPORT_MS = 60`(初版 120,2026-09-12 改)—— 要不要出殼的量尺。
 - `SHELL_FRAME_BUDGET_MS = 12` —— 既然要出殼,一次 commit 補幾列。把它拉到 60 會讓慢機器的 commit 變長:
   4× 節流實測長工 132 → 261ms、最長連續空白 418 → **1156ms**。撤回。
 
-**驗證**:user 的真實 Chrome,連續三次 1000px 捲動 → **骨架 0、空列 0**,DOM 89ms 穩定(main 148ms)。
+**驗證**(門檻還是 120 的那一版量的):user 的真實 Chrome,連續三次 1000px 捲動 → **骨架 0、空列 0**,DOM 89ms 穩定(main 148ms)。
 慢機器保證沒破:4× 節流最長連續空白中位 452ms(修前 417ms)、骨架 10 幀(修前 11)、長工 131ms(修前 131)。
 不節流全閘綠(空白中位 52ms)。新增斷言 `--assert-max-shell-frames=0`:**畫得動的機器不准出殼**,
 對照組(修前建置)在同一條斷言下 11 幀、必紅。
@@ -285,7 +301,7 @@ costPerRow=2.1–4.6ms   fixed=10.0ms   budgetRows=4   slow=1   ahead=1
 
 **驗證**:`data-table-row-under-pointer-invariant.mjs` —— 指標放到中央後完全不動,跑 6,000px/s 手勢,
 逐幀用 `elementFromPoint` 取指標底下那一列。修前 6 幀沒有 hover 反應(最後一次在 935ms),修後 **0/140 幀**。
-對照組把殼列那條 hover class 拿掉 → 必須量到沒反應(證明閘在該紅時會紅)。
+對照組把殼列那條 hover class 拿掉 → 必須量到沒反應(證明閘在該紅時會紅)。2026-12-11 註:列殼停用後量不到殼列,閘現行的 `--selftest` 改成注入 CSS 把 `[data-hovered]` 的底色改透明 → 必須紅(`scripts/data-table-row-under-pointer-invariant.mjs` 檔頭);第 1 點的殼列 hover 底色仍在程式裡、目前不會被畫到。
 
 ### 比值閘的 A/A 修正子與雜訊底(2026-11-16,A28)【AI 推導 2026-11-16】
 

@@ -5748,12 +5748,17 @@ for (const [label, r, c, kind] of [
  *       上移 / 下移 / 移到… 全部停用帶同一句;其餘列照常(對照組);被鎖的列照樣是別的列的落點。弄壞的那一面在 ㉘ (l)
  *   T12 寫回回呼的結果:Promise 解成 true → 結果出來的那一刻才念「已移動」(念的時候順序已換);解成 false → 順序不變、念「未變更順序」、
  *       從頭到尾沒念過「已移動」(選單與指標拖曳兩條路各一條)。修前(回傳值不看、當下就念)的那一面在 ㉘ (m)
+ *       2026-12-11 BL-296 補三條(量測頁 rowWrite 參數):同步回 false(選單)、Promise 被拒絕(指標拖曳)→ 同上;
+ *       結果晚到、下一趟已開始(選單下移等 1.5 秒,其間拖起另一列)→ 不念第一筆的「已移動」(對照組 = 寫回成功那條:沒有下一趟照念)。
+ *       一趟一趟的代號(lib/row-move.ts createRowWriteTrips)的序列另在 TP 判定表(晚到 / 卸載 / 卸載再掛回;兩個修前樣子的對照組)
  *   T13 指標放開在這張表、判斷回呼擋下的列上 → onRowDropRejected(來源, 那一列)一次(產品提示出現、指名那一列);
  *       放開在表格外、原位、按 Esc 取消 → 不呼叫(三個對照組)。弄壞兩面(不呼叫 / 亂呼叫)在 ㉘ (n)(o)
  *   T14 getRowName:提起的播報與「移到…」的「上層」下拉念產品給的名字(工作項目編號);沒傳的表念標題欄(對照組)。弄壞的那一面在 ㉘ (p)
  *   T15 rowMoveActions(BL-257 (e);同 TreeView moveActions):量測頁的 moveMenu 參數(網址 &args=moveMenu:<名>)切換 ——
  *       預設 ⋯ 依序上移 / 下移 / 移到…(對照組);['move-to'] 只剩移到…、把手照舊;['move-to', 'up', 'down'] 照陣列順序;
  *       [] 每一列都沒有 DS 補的 ⋯、把手照舊。頁面 data-move-menu 回報拿到的參數,拿錯 = 儀器失效。弄壞的那一面在 ㉘ (q)(r)
+ *       2026-12-11 BL-296:非樹狀模式(量測頁 reorderOnly,只傳 onRowReorder)× ['move-to'] → 「移到…」略過、一項不剩 → 沒有 ⋯、把手照舊;
+ *       對照組 = 同一模式不傳 rowMoveActions → ⋯ 是上移、下移。弄壞的那一面在 ㉘ (s)
  * story:展示「任務與子任務 × 搬移」(兩層規則)/ test-only「任務與子任務 × 搬移:不限層級(量測頁)」「…:虛擬捲動 + 釘選欄(量測頁)」「…:產品規則(量測頁)」/ 既有「巢狀列 × 拖曳重排」(沒開 enableSubRowDrag)。
  * 順序一律讀 data-sortable-row-id;層級讀標題字的左緣(縮排 = 使用者看得到的層級)。等元素一律 waitForSelector / settleAfterInteraction,不用固定睡眠。 */
 {
@@ -5847,6 +5852,27 @@ for (const [label, r, c, kind] of [
     ['不能放進去、展開有子列:下半 = 沒有', m.rowDropZone(0.6, false, true), null],
     ['不能放進去:上半 = 之前', m.rowDropZone(0.4, false, true), 'before'],
     ['量不到比例 = 沒有', m.rowDropZone(Number.NaN, true, false), null],
+    // 寫回結果晚到時只念最新一趟(BL-296;createRowWriteTrips):量序列,不是靜態幾格 —— 選單搬移(第 1 趟)→ 結果還沒出來就拖起另一列(第 2 趟)
+    // → 第 1 趟的結果晚到;再量拖曳放開時的寫回(屬於拖曳開始那一趟)、表格卸載、StrictMode 卸載再掛回
+    ...((s) => [
+      ['寫回第 1 趟的結果馬上出來 = 念', s.firstNow, true],
+      ['第 1 趟的結果晚到、第 2 趟已開始 = 不念', s.firstLate, false],
+      ['第 2 趟(拖曳開始開的號,放開時寫回)的結果 = 念', s.secondNow, true],
+      ['表格卸載後才出來的結果 = 不念', s.afterUnmount, false],
+      ['卸載再掛回(StrictMode)後的結果 = 念', s.afterRemount, true],
+    ])((() => {
+      const trips = m.createRowWriteTrips()
+      const first = trips.begin()
+      const firstNow = trips.isCurrent(first)
+      trips.begin()
+      const second = trips.current()
+      const firstLate = trips.isCurrent(first)
+      const secondNow = trips.isCurrent(second)
+      trips.setMounted(false)
+      const afterUnmount = trips.isCurrent(second)
+      trips.setMounted(true)
+      return { firstNow, firstLate, secondNow, afterUnmount, afterRemount: trips.isCurrent(second) }
+    })()),
   ]
   for (const [label, got, want] of tpTable(rowMove)) record('TP', `判定表|${label}`, got === want, `得到 ${got},應為 ${want}`)
   // 對照組(弄壞會紅且指名):各換掉一支產品函式,判定表必須正好在那一格紅(其他格照綠 = 表格認得出是哪一件事壞了)
@@ -5854,6 +5880,9 @@ for (const [label, r, c, kind] of [
     ['拿掉子孫防護(isRowMoveStructurallyValid 只擋自己)', { isRowMoveStructurallyValid: (t, s, g) => s !== g }, ['A 不能放到自己的子列 A1(循環)']],
     ['拿掉「放進去」區(rowDropZone 一律當成不能放進去)', { rowDropZone: (r, _inside, expanded) => rowMove.rowDropZone(r, false, expanded) },['能放進去:中段 = 放進去', '能放進去、展開有子列:下 10% = 放進去']],
     ['原位判斷一律「不是原位」(isRowMoveNoop 回 false)', { isRowMoveNoop: () => false }, ['A1 放在 A2 之前 = 原位', 'A2 放進 A = 原位(本來就是最後一個子列)']],
+    // BL-296 修前的樣子:不看是哪一趟(結果出來就念)/ 不看表格還在不在
+    ['寫回結果不看是哪一趟(只看表格在不在)', { createRowWriteTrips: () => { const t = rowMove.createRowWriteTrips(); let on = true; return { ...t, isCurrent: () => on, setMounted: (v) => { on = v } } } }, ['第 1 趟的結果晚到、第 2 趟已開始 = 不念']],
+    ['寫回結果不看表格還在不在', { createRowWriteTrips: () => { const t = rowMove.createRowWriteTrips(); return { ...t, isCurrent: (n) => n === t.current() } } }, ['表格卸載後才出來的結果 = 不念']],
   ]) {
     const red = tpTable({ ...rowMove, ...broken }).filter(([, got, want]) => got !== want).map(([l]) => l)
     record('TP', `對照組|${what} → 判定表正好紅在 ${expectRed.join('、')}`, J(red) === J(expectRed), `實際紅:${red.join('、') || '沒有'}`)
@@ -6424,6 +6453,59 @@ for (const [label, r, c, kind] of [
     return { ok: tMarks(during).join() === 'SHOP-103:before' && tIds(released) === before && tIds(after) === before && (await tDragLive()) === '未變更順序' && moved.length === 0,
       detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};最後 ${tIds(after)}(之前 ${before});播報「${await tDragLive()}」;念過「已移動」${moved.length} 次${moved.length ? `(${moved[0]})` : ''}` }
   })
+  // T12 其餘三條(BL-296):寫回的另外兩種失敗(同步回 false、Promise 被拒絕)與「結果晚到、下一趟已開始」。
+  //   量測頁 rowWrite 參數切換寫回怎麼回(網址 &args=rowWrite:<名>);頁面 data-row-write 回報實際拿到的參數(拿錯 = 儀器失效)
+  const t12Load = async (tag, rowWrite) => {
+    await loadStory(`${tUrl(T_RULES, tag)}&args=rowWrite:${rowWrite}`, T_READY)
+    const got = await page.evaluate(() => document.querySelector('[data-row-write]')?.getAttribute('data-row-write') ?? null)
+    return got === rowWrite ? null : `量測頁拿到的 rowWrite 是 ${got}(要 ${rowWrite};網址參數沒有生效)`
+  }
+  await tRun('T12', '寫回失敗(同步回 false,前端當場擋下):「撰寫結帳流程端對端測試」⋯ → 上移,順序不變、念「未變更順序」、從頭到尾沒念過「已移動」', async () => {
+    const bad = await t12Load('T12sync', 'local-check'); if (bad) return { instrument: bad }
+    const before = tIds(await tState())
+    await tRecord()
+    await tOpenMenu('SHOP-104'); await tClickItem('up')
+    if (!(await page.waitForSelector('[data-row-move-notice]', { state: 'visible', timeout: 10000 }).catch(() => null))) return { instrument: '產品的寫回 10 秒內沒有回結果(提示沒出現)' }
+    await page.waitForFunction(() => document.querySelector('[data-drag-live-region]')?.textContent.trim() === '未變更順序', null, { timeout: 5000 }).catch(() => null)
+    const log = await tLog(); const after = await tState()
+    const moved = log.filter((r) => /已移動/.test(r.live)).map((r) => r.live)
+    return { ok: tIds(after) === before && (await tDragLive()) === '未變更順序' && moved.length === 0, detail: `最後 ${tIds(after)}(之前 ${before});播報「${await tDragLive()}」;念過「已移動」${moved.length} 次${moved.length ? `(${moved[0]})` : ''}` }
+  })
+  await tRun('T12', '寫回被拒絕(網路斷線,Promise 被拒絕;指標拖曳):「撰寫結帳流程端對端測試」拖到「串接新版金流 API」上緣放開,順序不變、念「未變更順序」、沒念過「已移動」', async () => {
+    const bad = await t12Load('T12reject', 'offline'); if (bad) return { instrument: bad }
+    const before = tIds(await tState())
+    await tRecord()
+    const { during, after: released, instrument } = await tDragTo('SHOP-104', 'SHOP-103', 0.12)
+    if (instrument) return { instrument }
+    if (!(await page.waitForSelector('[data-row-move-notice]', { state: 'visible', timeout: 10000 }).catch(() => null))) return { instrument: `產品的寫回 10 秒內沒有回結果(提示沒出現;拖曳中 ${tMarks(during).join('、') || '沒有落點'})` }
+    await page.waitForFunction(() => document.querySelector('[data-drag-live-region]')?.textContent.trim() === '未變更順序', null, { timeout: 5000 }).catch(() => null)
+    const log = await tLog(); const after = await tState()
+    const moved = log.filter((r) => /已移動/.test(r.live)).map((r) => r.live)
+    return { ok: tMarks(during).join() === 'SHOP-103:before' && tIds(released) === before && tIds(after) === before && (await tDragLive()) === '未變更順序' && moved.length === 0,
+      detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};最後 ${tIds(after)}(之前 ${before});播報「${await tDragLive()}」;念過「已移動」${moved.length} 次${moved.length ? `(${moved[0]})` : ''}` }
+  })
+  // 晚到:選單「下移」送出(伺服器忙 1.5 秒)→ 結果還沒出來就拖起「修正行動版購物車跑版」(下一趟)→ 第一筆的結果在拖曳中出來(順序換了)
+  //   → 不念第一筆的「已移動」(會蓋掉此刻的拖曳播報)。對照組 = 上面「寫回成功」那條:沒有下一趟時結果出來照念
+  await tRun('T12', '結果晚到、下一趟已開始:「串接新版金流 API」⋯ → 下移(伺服器 1.5 秒)後馬上拖起「修正行動版購物車跑版」,第一筆的結果在拖曳中出來 → 不念第一筆的「已移動」', async () => {
+    const bad = await t12Load('T12late', 'slow'); if (bad) return { instrument: bad }
+    const want = 'SHOP-101 SHOP-102 SHOP-104 SHOP-103 SHOP-110 SHOP-120 SHOP-121'
+    await tRecord()
+    await tOpenMenu('SHOP-103'); await tClickItem('down')
+    await tGrab('SHOP-120')
+    const landed = await page.waitForFunction((w) => {
+      const c = document.querySelector('[data-data-table-outer] [data-datatable-panel="center"]')
+      return !!c && [...c.querySelectorAll('[role="row"][data-row-index]')].sort((a, b) => Number(a.dataset.rowIndex) - Number(b.dataset.rowIndex)).map((r) => r.dataset.sortableRowId).join(' ') === w
+    }, want, { timeout: 10000 }).then(() => true, () => false)
+    await settleAfterInteraction(page)
+    const live = await tDragLive()
+    const s = await tState()
+    await page.keyboard.press('Escape'); await page.mouse.up(); await settleAfterInteraction(page)
+    if (!landed) return { instrument: `第一筆寫回 10 秒內沒有出來(順序沒換成 ${want})` }
+    if (!s.ghost) return { instrument: '第一筆結果出來時已經沒有拖影(下一趟沒有在進行)' }
+    const log = await tLog()
+    const stale = log.filter((r) => /已移動列『SHOP-103』/.test(r.live)).map((r) => r.live)
+    return { ok: stale.length === 0 && /^已提起列『SHOP-120』/.test(live ?? ''), detail: `第一筆結果出來後播報「${live}」;念過第一筆的「已移動」${stale.length} 次${stale.length ? `(${stale[0]})` : ''}` }
+  })
 
   // T13
   await tRun('T13', '「會員登入改用單一登入」(有子任務)拖到子任務「串接新版金流 API」上緣放開(判斷回呼擋下):沒有落點、onRowDropRejected 指名那一列', async () => {
@@ -6522,6 +6604,24 @@ for (const [label, r, c, kind] of [
     const h = await t15Handle('SHOP-103'); if (h == null) return { instrument: '找不到 SHOP-103' }
     const menus = await tMenuRows()
     return { ok: h && menus.length === 0, detail: `把手 ${h ? '有' : '沒有'};有 ⋯ 的列 ${menus.join(' ') || '沒有'}` }
+  })
+  // 非樹狀模式(BL-296):只傳 onRowReorder 時「移到…」略過(data-table.tsx rowMoveActions 的 treeMove 過濾)——
+  //   ['move-to'] 濾完一項都不剩 = DS 不補 ⋯;量測頁 reorderOnly 參數切換,頁面 data-reorder-only 回報實際拿到的參數
+  const t15ReorderLoad = async (tag, menu) => {
+    await loadStory(`${tUrl(T_RULES, tag)}&args=${menu ? `moveMenu:${menu};` : ''}reorderOnly:!true`, T_READY)
+    const got = await page.evaluate(() => [document.querySelector('[data-move-menu]')?.getAttribute('data-move-menu') ?? null, document.querySelector('[data-reorder-only]')?.getAttribute('data-reorder-only') ?? null])
+    return J(got) === J([menu ?? 'all', 'true']) ? null : `量測頁拿到的 moveMenu / reorderOnly 是 ${got.join(' / ')}(要 ${menu ?? 'all'} / true;網址參數沒有生效)`
+  }
+  await tRun('T15', "非樹狀模式(只傳 onRowReorder)× rowMoveActions={['move-to']}:「移到…」略過、一項都不剩 → 每一列都沒有 DS 補的 ⋯;把手照舊", async () => {
+    const bad = await t15ReorderLoad('T15reorder', 'move-to-only'); if (bad) return { instrument: bad }
+    const h = await t15Handle('SHOP-103'); if (h == null) return { instrument: '找不到 SHOP-103' }
+    const menus = await tMenuRows()
+    return { ok: h && menus.length === 0, detail: `把手 ${h ? '有' : '沒有'};有 ⋯ 的列 ${menus.join(' ') || '沒有'}` }
+  })
+  await tRun('T15', '對照組|非樹狀模式 × 預設(不傳 rowMoveActions):「串接新版金流 API」的 ⋯ 是上移、下移(沒有「移到…」)', async () => {
+    const bad = await t15ReorderLoad('T15reorderc'); if (bad) return { instrument: bad }
+    const kinds = await t15Items('SHOP-103')
+    return { ok: J(kinds) === J(['up', 'down']), detail: `⋯ 裡 ${kinds.join(' / ') || '沒有搬移項'}` }
   })
 
   console.log('\n--- T0–T15 樹狀搬移、點得到的替代路徑、把手只在滑過時出現、產品自己的規則 ---')

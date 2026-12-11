@@ -2074,14 +2074,25 @@ const SPRINT_MOVE_MENUS = {
   none: [],
 } satisfies Record<string, readonly DataTableRowMoveAction[] | undefined>
 type SprintMoveMenu = keyof typeof SPRINT_MOVE_MENUS
+/**
+ * 產品規則量測頁(BL-296):寫回怎麼回。閘以網址 `&args=rowWrite:<名>` 切換(data-table-invariants T12)
+ * - `server` = 等伺服器 300ms;SHOP-104 剛被別人改過 → 伺服器回 false(預設)
+ * - `local-check` = SHOP-104 有還沒儲存的編輯 → 前端當場擋下、回 false(不送伺服器)
+ * - `offline` = 網路斷線 → SHOP-104 的請求失敗(Promise 被拒絕)
+ * - `slow` = 伺服器忙,每一筆等 1.5 秒(量「結果出來之前使用者已經開始下一趟」)
+ */
+const SPRINT_ROW_WRITES = ['server', 'local-check', 'offline', 'slow'] as const
+type SprintRowWrite = (typeof SPRINT_ROW_WRITES)[number]
+const SPRINT_SLOW_SAVE_DELAY_MS = 1500
 
 /**
  * `twoLevels` = 這個團隊的「子任務底下不能再有子任務」規則(傳給 canDropRow);量測頁關掉它,只剩 DS 自己擋的結構(自己 / 子孫 / 原位)。
  * `long` = 長清單、表格有高度上限(虛擬捲動)、編號欄釘在左邊、狀態欄釘在右邊(量測頁)
  * `productRules` = 產品規則量測頁(BL-257):已完成的鎖定(getRowCanDrag;BL-316 起把手與 ⋯ 搬移項停用、帶原因 getRowDragDisabledReason)、
  *   念編號(getRowName)、寫回等伺服器且可能失敗(onRowMove 回 Promise)、放到不能放的列上方跳提示(onRowDropRejected)
+ * `reorderOnly` = 只傳 `onRowReorder`(非樹狀模式,只能同一層前後換;BL-296 量 rowMoveActions 在這個模式略過「移到…」)
  */
-function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = false, moveMenu = 'all', lockReason = 'product' }: { twoLevels?: boolean; long?: boolean; productRules?: boolean; moveMenu?: SprintMoveMenu; lockReason?: SprintLockReason }) {
+function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = false, moveMenu = 'all', lockReason = 'product', rowWrite = 'server', reorderOnly = false }: { twoLevels?: boolean; long?: boolean; productRules?: boolean; moveMenu?: SprintMoveMenu; lockReason?: SprintLockReason; rowWrite?: SprintRowWrite; reorderOnly?: boolean }) {
   const [tasks, setTasks] = React.useState<SprintTask[]>(long ? SPRINT_TASKS_LONG : SPRINT_TASKS)
   const [expanded, setExpanded] = React.useState<ExpandedState>(long ? true : { 'SHOP-101': true })
   // 產品規則量測頁的提示:寫回失敗 = error(動作沒成功),放到不能放的地方 = warning(說明規則)
@@ -2102,14 +2113,26 @@ function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = fal
   }
   // 產品規則量測頁:先送伺服器,成功才改畫面;失敗回 false(DS 念「未變更順序」),畫面上說明原因
   const saveRowMove = async (sourceId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
-    await new Promise((resolve) => { setTimeout(resolve, SPRINT_SAVE_DELAY_MS) })
-    if (sourceId === SPRINT_CONFLICT_ID) {
+    await new Promise((resolve) => { setTimeout(resolve, rowWrite === 'slow' ? SPRINT_SLOW_SAVE_DELAY_MS : SPRINT_SAVE_DELAY_MS) })
+    if (rowWrite === 'offline' && sourceId === SPRINT_CONFLICT_ID) {
+      setNotice({ variant: 'error', text: `網路連線中斷,${sourceId} 沒有移動。連線恢復後再試一次。` })
+      throw new Error(`${sourceId}:網路連線中斷`)
+    }
+    if (rowWrite === 'server' && sourceId === SPRINT_CONFLICT_ID) {
       setNotice({ variant: 'error', text: `${sourceId} 剛被張家豪改過,沒有移動。重新整理後再試一次。` })
       return false
     }
     setNotice(null)
     handleRowMove(sourceId, targetId, position)
     return true
+  }
+  // 前端先檢查(`local-check`):有還沒儲存的編輯就當場擋下(同步回 false,不送伺服器)
+  const writeRowMove = (sourceId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
+    if (rowWrite === 'local-check' && sourceId === SPRINT_CONFLICT_ID) {
+      setNotice({ variant: 'error', text: `${sourceId} 有還沒儲存的編輯,先儲存再移動。` })
+      return false
+    }
+    return saveRowMove(sourceId, targetId, position)
   }
   // 放開在不能放的列上:說明是哪一條規則擋下(放進自己的子任務 = DS 擋的結構;其餘 = 這個團隊的兩層規則)
   const rejectDrop = (sourceId: string, targetId: string) => {
@@ -2119,7 +2142,13 @@ function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = fal
   }
   return (
     // 提示與表格之間 = tight(同一塊的說明與內容);只有產品規則量測頁有提示,其餘維持原本的單層外框
-    <div className={productRules ? 'flex max-w-3xl flex-col gap-[var(--layout-space-tight)]' : 'max-w-3xl'} data-move-menu={productRules ? moveMenu : undefined} data-lock-reason={productRules ? lockReason : undefined}>
+    <div
+      className={productRules ? 'flex max-w-3xl flex-col gap-[var(--layout-space-tight)]' : 'max-w-3xl'}
+      data-move-menu={productRules ? moveMenu : undefined}
+      data-lock-reason={productRules ? lockReason : undefined}
+      data-row-write={productRules ? rowWrite : undefined}
+      data-reorder-only={productRules ? String(reorderOnly) : undefined}
+    >
       {notice && <div data-row-move-notice=""><Alert variant={notice.variant} title={notice.text} dismissible={false} /></div>}
       <DataTable
         columns={long ? SPRINT_TASK_COLUMNS_PINNED : SPRINT_TASK_COLUMNS}
@@ -2130,8 +2159,9 @@ function SprintTaskMoveDemo({ twoLevels = true, long = false, productRules = fal
         getRowId={(row) => row.id}
         enableRowDrag
         enableSubRowDrag
-        canDropRow={twoLevels ? canDropRow : undefined}
-        onRowMove={productRules ? saveRowMove : handleRowMove}
+        canDropRow={twoLevels && !reorderOnly ? canDropRow : undefined}
+        onRowMove={reorderOnly ? undefined : productRules ? writeRowMove : handleRowMove}
+        onRowReorder={reorderOnly ? writeRowMove : undefined}
         getRowCanDrag={productRules ? sprintTaskCanDrag : undefined}
         getRowDragDisabledReason={productRules && lockReason === 'product' ? sprintTaskDragDisabledReason : undefined}
         getRowName={productRules ? sprintTaskName : undefined}
@@ -2173,18 +2203,22 @@ export const SubtaskMoveUnrestricted: Story = {
 // 滑上去說原因;⋯ 搬移項照列、停用、帶同一句原因)、播報與「移到…」念編號、寫回等伺服器 300ms 且 SHOP-104 會被拒絕
 // (版本衝突:不念「已移動」、順序不變)、放到判斷回呼擋下的列上方跳提示;
 // `moveMenu` = 列 ⋯ 放哪幾個搬移項(rowMoveActions,T15 以網址參數切換;預設 all = 不傳);
-// `lockReason` = 鎖定原因由產品給或用表格預設(T11 以網址參數切換;預設 product)
+// `lockReason` = 鎖定原因由產品給或用表格預設(T11 以網址參數切換;預設 product);
+// `rowWrite` = 寫回怎麼回(T12 以網址參數切換;預設 server,見 SPRINT_ROW_WRITES);
+// `reorderOnly` = 只傳 onRowReorder 的非樹狀模式(T15 以網址參數切換;預設 false)
 export const SubtaskMoveProductRules: Story = {
   name: '任務與子任務 × 搬移:產品規則(量測頁)',
   tags: ['test-only'],
-  args: { moveMenu: 'all', lockReason: 'product' },
+  args: { moveMenu: 'all', lockReason: 'product', rowWrite: 'server', reorderOnly: false },
   argTypes: {
     moveMenu: { control: 'select', options: Object.keys(SPRINT_MOVE_MENUS), description: '列 ⋯ 放哪幾個搬移項(DataTable rowMoveActions)' },
     lockReason: { control: 'select', options: ['product', 'default'], description: '鎖定原因:產品給(getRowDragDisabledReason)/ 表格預設(labels.rowDragDisabledReason)' },
+    rowWrite: { control: 'select', options: SPRINT_ROW_WRITES, description: '寫回怎麼回:等伺服器 / 前端當場擋下 / 網路斷線(Promise 被拒絕)/ 伺服器忙(1.5 秒)' },
+    reorderOnly: { control: 'boolean', description: '只傳 onRowReorder(非樹狀模式,只能同一層前後換)' },
   },
   render: (args) => {
-    const { moveMenu, lockReason } = args as { moveMenu: SprintMoveMenu; lockReason: SprintLockReason }
-    return <SprintTaskMoveDemo productRules moveMenu={moveMenu} lockReason={lockReason} />
+    const { moveMenu, lockReason, rowWrite, reorderOnly } = args as { moveMenu: SprintMoveMenu; lockReason: SprintLockReason; rowWrite: SprintRowWrite; reorderOnly: boolean }
+    return <SprintTaskMoveDemo productRules moveMenu={moveMenu} lockReason={lockReason} rowWrite={rowWrite} reorderOnly={reorderOnly} />
   },
 }
 
