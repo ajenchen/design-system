@@ -1119,7 +1119,7 @@ function WorkflowStatusesDialog() {
     else { focusTriggerAfterClose.current = true; setOpen(false) }
   }
   // 從確認框關掉整個對話框:確認框收起時焦點已不在對話框裡,對話框收起不會自己還焦點(實測落在 body)→
-  // 等它關了再把焦點放回「任務類型設定」(同直接按 × 關的去處,dialog.spec.md「焦點交接」)
+  // 等它關了再把焦點放回「任務類型設定」(同直接按 × 關的去處;dialog.spec.md「A11y 預設」Focus return:返回開啟它的元素)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const focusTriggerAfterClose = useRef(false)
   useEffect(() => {
