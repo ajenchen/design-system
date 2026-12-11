@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-11T16:16:08.048Z"
+    "generatedAt": "2026-12-11T13:57:22.590Z"
   },
   "components": {
     "accordion": {
@@ -1659,8 +1659,7 @@
           "design-system-internal-selectioncontrol-展示--notification-preferences",
           "design-system-internal-selectioncontrol-展示--plan-picker",
           "design-system-internal-selectioncontrol-展示--with-prefix-icon",
-          "design-system-internal-selectioncontrol-展示--with-prefix-avatar-block",
-          "design-system-internal-selectioncontrol-展示--mixed-description-groups-probe"
+          "design-system-internal-selectioncontrol-展示--with-prefix-avatar-block"
         ],
         "設計規格": [
           "design-system-internal-selectioncontrol-設計規格--overview",
@@ -2086,5 +2085,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1192
+  "totalStories": 1191
 }
