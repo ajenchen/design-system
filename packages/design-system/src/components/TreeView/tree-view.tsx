@@ -2216,9 +2216,12 @@ function readStepNodes(children: React.ReactNode, ownerId: string): StepNode[] {
       })
       return
     }
-    warnStepOnce(`unknown-child:${ownerId}`, 'tree-view/step-child-not-tree-item',
-      `[DS] TreeItem「${ownerId}」:步驟導覽樹的子步驟要直接寫成 <TreeItem>(可用 Fragment / 陣列 / 條件渲染)—— 包了一層的子項讀不到,` +
-        '它的結果不會算進收起時的代顯,點大步驟也找不到它(tree-view.spec.md「禁止事項」)。')
+    // 呼叫端也要包判斷:warnStepOnce 內部的開頭 return 擋不住這裡組好的字句與代號進正式建置
+    if (process.env.NODE_ENV !== 'production') {
+      warnStepOnce(`unknown-child:${ownerId}`, 'tree-view/step-child-not-tree-item',
+        `[DS] TreeItem「${ownerId}」:步驟導覽樹的子步驟要直接寫成 <TreeItem>(可用 Fragment / 陣列 / 條件渲染)—— 包了一層的子項讀不到,` +
+          '它的結果不會算進收起時的代顯,點大步驟也找不到它(tree-view.spec.md「禁止事項」)。')
+    }
   })
   return nodes
 }
