@@ -1,7 +1,7 @@
 Reading additional input from stdin...
 OpenAI Codex v0.134.0
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -24,12 +24,12 @@ ERROR: Reconnecting... 5/5
 codex
 我會按你列的 Phase A 規則做獨立 audit。先讀規格、元件、stories 和包裝到的第三方 source；不會用列檔結果當交差，也不會推測 Claude 的結論。
 exec
-/bin/zsh -lc "find packages/design-system/src/components/Calendar packages/design-system/src/components/DatePicker packages/design-system/src/components/DateGrid packages/design-system/src/components/TimePicker -maxdepth 4 -type f -name 'package.json' -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components/Calendar packages/design-system/src/components/DatePicker packages/design-system/src/components/DateGrid packages/design-system/src/components/TimePicker -maxdepth 4 -type f -name 'package.json' -print" in .
 exec
-/bin/zsh -lc "pwd && find packages/design-system/src/components/Calendar packages/design-system/src/components/DatePicker packages/design-system/src/components/DateGrid packages/design-system/src/components/TimePicker -maxdepth 3 -type f \\( -name '*.tsx' -o -name 'spec.md' -o -name '*.stories.*' -o -name '*.ts' \\) -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "pwd && find packages/design-system/src/components/Calendar packages/design-system/src/components/DatePicker packages/design-system/src/components/DateGrid packages/design-system/src/components/TimePicker -maxdepth 3 -type f \\( -name '*.tsx' -o -name 'spec.md' -o -name '*.stories.*' -o -name '*.ts' \\) -print" in .
  succeeded in 0ms:
  succeeded in 0ms:
-/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.
 packages/design-system/src/components/Calendar/calendar.stories.tsx
 packages/design-system/src/components/Calendar/calendar.principles.stories.tsx
 packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx
@@ -55,7 +55,7 @@ packages/design-system/src/components/TimePicker/time-picker.principles.stories.
 codex
 目前 scope 目錄沒有找到 `spec.md`，但我會再查相鄰/命名變體；主要檔案是四個元件的 `.tsx`、`index.ts` 與全部 stories。接著我會直接讀 source 內容並追進 import 的 wrapper/lib source。
 exec
-/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/DatePicker/date-picker.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/DatePicker/date-picker.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — foundational composite(DatePicker single + Range + showTime + format/ISO helpers + TimePickerSidePanel sub-components),拆 sub-file 會 (a) 增 cross-file context binding 複雜度 (b) M21 過度抽象(每 helper 1 consumer)。等 inline filter UI 真接入第 2 consumer 再拆。
@@ -319,7 +319,7 @@ function CalendarTimeContainer({ showTime, showSeconds, calendar, timePanel }: C
       {/* TimePicker absolute 撐滿 DateGrid 高度(top-0 bottom-0),right-0 對齊 spacer */}
 
 exec
-/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/DateGrid/date-grid.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/DateGrid/date-grid.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // M22 retrofit DONE 2026-05-03 v11(real source URLs added inline at lines 38 + 111)
@@ -532,7 +532,7 @@ export const dateGridMeta = {
 export { DateGrid }
 
 exec
-/bin/zsh -lc "sed -n '1,280p' packages/design-system/src/components/TimePicker/time-picker.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,280p' packages/design-system/src/components/TimePicker/time-picker.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
@@ -816,7 +816,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             <ItemSuffix className="pointer-events-none">
 
 exec
-/bin/zsh -lc "sed -n '1,240p' packages/design-system/src/components/Calendar/calendar.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,240p' packages/design-system/src/components/Calendar/calendar.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
@@ -1062,7 +1062,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
 codex
 讀到第一段後有幾個需要後續驗證的熱點：DateGrid/DatePicker/TimePicker 都有大量檔頭與 inline canonical 宣稱，且 DateGrid 明確包 `react-day-picker`。我會補完剩餘段落，再讀 `time-columns`、stories，以及 RDP 的實際 source。
 exec
-/bin/zsh -lc "sed -n '241,520p' packages/design-system/src/components/Calendar/calendar.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '241,520p' packages/design-system/src/components/Calendar/calendar.tsx" in .
  succeeded in 0ms:
           />
         </div>
@@ -1243,7 +1243,7 @@ export const calendarMeta = {
 export { Calendar }
 
 exec
-/bin/zsh -lc "sed -n '261,620p' packages/design-system/src/components/DatePicker/date-picker.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '261,620p' packages/design-system/src/components/DatePicker/date-picker.tsx" in .
  succeeded in 0ms:
       <div className={cn('absolute top-0 right-0 bottom-0', TIME_PANEL_WIDTH(showSeconds))}>
         {timePanel}
@@ -1607,7 +1607,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                   />
 
 exec
-/bin/zsh -lc "sed -n '1,320p' packages/design-system/src/components/TimePicker/time-columns.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,320p' packages/design-system/src/components/TimePicker/time-columns.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 /**
@@ -1871,7 +1871,7 @@ export function TimeColumns({
 }
 
 exec
-/bin/zsh -lc "sed -n '281,620p' packages/design-system/src/components/TimePicker/time-picker.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '281,620p' packages/design-system/src/components/TimePicker/time-picker.tsx" in .
  succeeded in 0ms:
               <EndIconCmp
                 size={iconSize}
@@ -2029,7 +2029,7 @@ export const timePickerMeta = {
 export { TimePicker }
 
 exec
-/bin/zsh -lc "sed -n '621,980p' packages/design-system/src/components/DatePicker/date-picker.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '621,980p' packages/design-system/src/components/DatePicker/date-picker.tsx" in .
  succeeded in 0ms:
                 }
                 timePanel={
@@ -2393,7 +2393,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   // 造成「點一次沒反應 / 要點兩次」bug)。改自管 modifiers 控視覺。
 
 exec
-/bin/zsh -lc "sed -n '1,220p' packages/design-system/src/components/Calendar/calendar.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Calendar/calendar.principles.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,220p' packages/design-system/src/components/Calendar/calendar.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Calendar/calendar.principles.stories.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { Meta, StoryObj } from '@storybook/react'
@@ -2846,7 +2846,7 @@ export const MvpScope: Story = {
 }
 
 exec
-/bin/zsh -lc "find packages/design-system/src/components -path '*spec.md' -print | sed -n '1,120p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components -path '*spec.md' -print | sed -n '1,120p'" in .
  succeeded in 0ms:
 packages/design-system/src/components/RadioGroup/radio-group.spec.md
 packages/design-system/src/components/Tabs/tabs.spec.md
@@ -2914,7 +2914,7 @@ packages/design-system/src/components/Badge/badge.spec.md
 packages/design-system/src/components/CircularProgress/circular-progress.spec.md
 
 exec
-/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/DateGrid/date-grid.stories.tsx && sed -n '1,260p' packages/design-system/src/components/DateGrid/date-grid.anatomy.stories.tsx && sed -n '1,260p' packages/design-system/src/components/DateGrid/date-grid.principles.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/DateGrid/date-grid.stories.tsx && sed -n '1,260p' packages/design-system/src/components/DateGrid/date-grid.anatomy.stories.tsx && sed -n '1,260p' packages/design-system/src/components/DateGrid/date-grid.principles.stories.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { Meta, StoryObj } from '@storybook/react'
@@ -3635,9 +3635,9 @@ export const VisualTokenRule: Story = {
 codex
 補查到真正的 spec 檔名是 `<component>.spec.md`，不是裸 `spec.md`；我會把這四份納入 SSOT 檢查。也注意到 DateGrid principles 裡把 DateGrid 稱作「Calendar inline primitive」這類命名宣稱，需要跟實際元件職責逐句對。
 exec
-/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/Calendar/calendar.spec.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/Calendar/calendar.spec.md" in .
 exec
-/bin/zsh -lc "sed -n '981,1320p' packages/design-system/src/components/DatePicker/date-picker.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '981,1320p' packages/design-system/src/components/DatePicker/date-picker.tsx" in .
  succeeded in 0ms:
                   // showTime Range:rangeModifiers 為空(不顯示 range track,對齊 Ant)
                   mode="single"
@@ -4032,7 +4032,7 @@ MVP 無內建 error 狀態(無 `error` / `onRetry` prop)——載入失敗由 co
 
 
 exec
-/bin/zsh -lc "sed -n '1,320p' packages/design-system/src/components/DateGrid/date-grid.spec.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,320p' packages/design-system/src/components/DateGrid/date-grid.spec.md" in .
  succeeded in 0ms:
 ---
 component: DateGrid
@@ -4251,7 +4251,7 @@ DateGrid 本元件是**對 `react-day-picker` 的 `<DayPicker>` 元件薄包裝*
 - `date-picker.spec.md`
 
 exec
-/bin/zsh -lc "sed -n '1,320p' packages/design-system/src/components/TimePicker/time-picker.spec.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,320p' packages/design-system/src/components/TimePicker/time-picker.spec.md" in .
  succeeded in 0ms:
 ---
 component: TimePicker
@@ -4527,7 +4527,7 @@ trigger 的互動狀態(focus / invalid / disabled / readonly)完全繼承 `../F
 codex
 我已經開始形成候選 false-claim，但會先做你要求的三重驗證：DS-wide grep 找同宣稱/例外、讀確切行號、再查 canonical exception。下一步重點是 DatePicker spec、RDP/Radix wrapper source，以及候選行號定位。
 exec
-/bin/zsh -lc "sed -n '1,360p' packages/design-system/src/components/DatePicker/date-picker.spec.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,360p' packages/design-system/src/components/DatePicker/date-picker.spec.md" in .
  succeeded in 0ms:
 ---
 component: DatePicker
@@ -4864,7 +4864,7 @@ DatePicker 套 `React.forwardRef` + `displayName`,但**不 `...props` spread DOM
 - `../Field/field-controls.spec.md` — Field Control 共用規則（mode / size / endAction / error）
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/DateGrid/date-grid.spec.md | sed -n '1,320p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/DateGrid/date-grid.spec.md | sed -n '1,320p'" in .
  succeeded in 0ms:
      1	---
      2	component: DateGrid
@@ -5083,7 +5083,7 @@ exec
    215	- `date-picker.spec.md`
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Calendar/calendar.spec.md | sed -n '1,260p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Calendar/calendar.spec.md | sed -n '1,260p'" in .
  succeeded in 0ms:
      1	---
      2	component: Calendar
@@ -5331,7 +5331,7 @@ exec
    244	
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/TimePicker/time-picker.spec.md | sed -n '1,300p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/TimePicker/time-picker.spec.md | sed -n '1,300p'" in .
  succeeded in 0ms:
      1	---
      2	component: TimePicker
@@ -5605,7 +5605,7 @@ exec
    270	- `../../patterns/element-anatomy/item-anatomy.spec.md`「Dismiss 按鈕 canonical」 — clear button 規則
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/DatePicker/date-picker.spec.md | sed -n '1,360p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/DatePicker/date-picker.spec.md | sed -n '1,360p'" in .
  succeeded in 0ms:
      1	---
      2	component: DatePicker
@@ -5942,7 +5942,7 @@ exec
    333	- `../Field/field-controls.spec.md` — Field Control 共用規則（mode / size / endAction / error）
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/DateGrid/date-grid.tsx | sed -n '90,210p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/DateGrid/date-grid.tsx | sed -n '90,210p'" in .
  succeeded in 0ms:
     90	        // table-row layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。
     91	        // 所有 cells 自動同寬同高(td 的 w/h-field-sm),無 grid hack。
@@ -6066,7 +6066,7 @@ exec
    209	export { DateGrid }
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/TimePicker/time-picker.tsx | sed -n '220,420p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/TimePicker/time-picker.tsx | sed -n '220,420p'" in .
  succeeded in 0ms:
    220	      const s = showSeconds
    221	        ? Math.round(now.getSeconds() / secondStep) * secondStep
@@ -6271,7 +6271,7 @@ exec
    420	  variants: {
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/DatePicker/date-picker.tsx | sed -n '320,520p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/DatePicker/date-picker.tsx | sed -n '320,520p'" in .
  succeeded in 0ms:
    320	   * Behavior(opt-in `typeable=true`):
    321	   *   - `<input>` 取代 `<span>` displayValue,user 可直接打字
@@ -6476,7 +6476,7 @@ exec
    520	            aria-expanded={open}
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/DatePicker/date-picker.tsx | sed -n '520,680p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/DatePicker/date-picker.tsx | sed -n '520,680p'" in .
  succeeded in 0ms:
    520	            aria-expanded={open}
    521	            data-field-mode="edit"
@@ -6641,7 +6641,7 @@ exec
    680	    Omit<
 
 exec
-/bin/zsh -lc "rg -n \"range track|inset-y-0\\.5|inset-y-0|week header 同寬|Density|固定不隨 density|h-field-sm\" packages/design-system/src/components/DateGrid packages/design-system/src/components/DatePicker packages/design-system/src/components/TimePicker -g '*.{md,tsx}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"range track|inset-y-0\\.5|inset-y-0|week header 同寬|Density|固定不隨 density|h-field-sm\" packages/design-system/src/components/DateGrid packages/design-system/src/components/DatePicker packages/design-system/src/components/TimePicker -g '*.{md,tsx}'" in .
  succeeded in 0ms:
 packages/design-system/src/components/DatePicker/date-picker.anatomy.stories.tsx:53:  sm: { heightToken: 'h-field-sm', height: '28px', pxToken: 'px-3', px: 12, gapToken: 'gap-2', gap: 8, fontToken: 'text-body',    font: '14px', icon: 16, clearHover: 18 },
 packages/design-system/src/components/DatePicker/date-picker.anatomy.stories.tsx:839:                    <Td>range track(中間日期)</Td>
@@ -6690,7 +6690,7 @@ packages/design-system/src/components/DateGrid/date-grid.anatomy.stories.tsx:384
 packages/design-system/src/components/DateGrid/date-grid.anatomy.stories.tsx:429:              <Td mono>h-field-sm w-[var(--field-height-sm)]</Td>
 
 exec
-/bin/zsh -lc "rg -n \"Radix Popover.*Enter|PopoverTrigger.*Enter|asChild.*Enter|只 compose onClick|不 inject|Trigger 鍵盤|自動 inject\" packages/design-system/src node_modules/@radix-ui -g '*.{ts,tsx,js,mjs,md}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"Radix Popover.*Enter|PopoverTrigger.*Enter|asChild.*Enter|只 compose onClick|不 inject|Trigger 鍵盤|自動 inject\" packages/design-system/src node_modules/@radix-ui -g '*.{ts,tsx,js,mjs,md}'" in .
  succeeded in 0ms:
 packages/design-system/src/components/TimePicker/time-picker.spec.md:25:- **Trigger**:`<div role="combobox">` + `fieldWrapperStyles`(視覺 = Input wrapper;**不用 `<button>`** —— 避免內層 `ItemInlineAction` 清除 button 構成 nested-interactive,對齊 Select / Combobox 同 pattern。Radix Popover 在 `asChild` 下會自動 inject Enter / Space 開啟 handler + 正確 aria attributes)
 packages/design-system/src/components/SelectMenu/select-menu.anatomy.stories.tsx:808:      <p className="whitespace-pre-line">{"詳 `select-menu.spec.md` 「A11y 預設」段。摘要:\n\n  ARIA / Pattern  :基於  cmdk  library a11y(combobox / listbox / option role + aria-activedescendant)。詳 [cmdk a11y](https://cmdk.paco.me/#accessibility)。\n\n  Keyboard 行為  :\n\n- Tab — focus trigger\n- Enter / Space — 開啟 menu(trigger 由 consumer 經 PopoverTrigger asChild 提供:Select / Combobox 的 trigger 是 role=\"combobox\" 容器自綁 Enter / Space handler;若 consumer 用 DS Button 則由 native click 觸發)\n- ↑/↓ — 導覽 options(menu 開啟後)\n- Enter — 選擇\n- 字母鍵 — type-ahead 過濾(search 模式)\n- Esc — 關閉\n\n  Focus  :menu 開啟時 active-descendant 虛擬焦點落在第一個 / 已選 option(aria-activedescendant 高亮,非 DOM focus);searchable 時 DOM focus 給搜尋 input;option 無 tabIndex,DOM focus 不落在 option 上。關閉時 focus 回 trigger。\n\n  驗證  :Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。"}</p>
@@ -6707,7 +6707,7 @@ packages/design-system/src/components/PeoplePicker/people-picker.spec.md:165:**A
 packages/design-system/src/components/Breadcrumb/breadcrumb.anatomy.stories.tsx:455:      <p className="whitespace-pre-line">{"Breadcrumb 結構是原生 HTML(nav + ol + li + a/span);asChild 多型渲染用 Radix Slot,但 Slot 只合併 prop、不管理焦點 / ARIA / 鍵盤(非行為型 primitive)。摘要:\n\n  ARIA  :外層 nav 帶 aria-label=\"Breadcrumb\";當前頁 BreadcrumbPage 帶 aria-current=\"page\";分隔符 aria-hidden 不進無障礙樹。a11y 行為來自原生 HTML 語意,非 Slot 提供。\n\n  Keyboard 行為  :\n\n- Tab — 逐個 link 依序聚焦(每個連結都是獨立 tab stop,無 focus trap)\n- Enter — 觸發連結導覽\n\n  Focus  :聚焦時顯示 visible ring — BreadcrumbLink 用 ring-2 ring-ring ring-offset-1(box-shadow ring),BreadcrumbEllipsis 按鈕用 outline-2 outline-ring;連結逐個依序聚焦,不攔截焦點。\n\n  驗證  :Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。"}</p>
 
 exec
-/bin/zsh -lc 'rg -n "Toolbar navigation|<nav aria-label|calendar navigation|DatePicker 的內部 calendar grid primitive|CalendarTokens|StateBehavior|無 `StateBehavior`|hasInteractiveStates" packages/design-system/src/components/Calendar packages/design-system/src/components/DatePicker packages/design-system/src/components/DateGrid -g '"'*.{md,tsx}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "Toolbar navigation|<nav aria-label|calendar navigation|DatePicker 的內部 calendar grid primitive|CalendarTokens|StateBehavior|無 `StateBehavior`|hasInteractiveStates" packages/design-system/src/components/Calendar packages/design-system/src/components/DatePicker packages/design-system/src/components/DateGrid -g '"'*.{md,tsx}'" in .
  succeeded in 0ms:
 zsh:1: command not found: StateBehavior
 packages/design-system/src/components/DateGrid/date-grid.spec.md:7:  - hasInteractiveStates

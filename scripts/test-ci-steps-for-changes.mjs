@@ -56,9 +56,11 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { argProblems, CHANGE_DRIVEN, ciSteps, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
+import { argProblems, buildReceipt, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
+import Ajv2020 from 'ajv/dist/2020.js'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from './ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
+import { baseCandidates } from './story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, expandedCiCommandText, INVENTORY, NIGHTLY_ONLY, nightlyHarnessCandidates, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness } from './run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -169,9 +171,60 @@ check('runnerUnits:只在 CI 的行 → skip 有理由;其餘 skip = null', () =
   assert.deepEqual(units.map((u) => Boolean(u.skip)), [false, false, false, true, false, false])
   assert.match(units[3].skip, /GITHUB_STEP_SUMMARY/)
 })
-check('runnerUnits:env = CI=true + job / 步驟 env 的字面值(`${{ … }}` 不帶)', () => {
-  assert.deepEqual(units[4].env, { CI: 'true', GOVERNANCE_BROWSER_REQUIRED: '1', DT_GAP: '130' })
+check('runnerUnits:env = CI=true + GITHUB_BASE_REF=main + job / 步驟 env 的字面值(`${{ … }}` 不帶)', () => {
+  assert.deepEqual(units[4].env, { CI: 'true', GITHUB_BASE_REF: 'main', GOVERNANCE_BROWSER_REQUIRED: '1', DT_GAP: '130' })
   assert.equal(units[4].cwd, 'apps/template')
+})
+// 跟合併基底比的閘在本機要比到 PR 的基底(origin/main),不是 HEAD^:拿掉 GITHUB_BASE_REF 這一格就紅(兩面:CI=true 單獨 → HEAD^)
+check('runnerUnits:env 讓跟合併基底比的閘照 PR 那一輪比 origin/main(不退回 HEAD^)', () => {
+  assert.equal(baseCandidates([], units[4].env)[0], 'origin/main')
+  assert.equal(baseCandidates([], { CI: 'true' })[0], 'HEAD^', '對照組:只有 CI=true 時退回 HEAD^(這一格要防的就是它)')
+})
+// 前一步只在 CI 沒跑、後一步讀它寫的 tmp/<名> → 後一步一起 SKIP(缺前置不是判定);別的 job、讀別的 tmp 照跑(兩面)
+check('runnerUnits:讀到只在 CI 那一步產物的後一步一起 skip,同 job 其他步與別的 job 照跑', () => {
+  const refJob = (name, commands, job = 'ref') => step(name, commands, { job })
+  const chain = runnerUnits([
+    refJob('建參考 Storybook', ['git worktree add tmp/ref-src "$REF_SHA"', 'node "$GITHUB_WORKSPACE/scripts/setup.mjs" --root=tmp/ref-src', 'mv tmp/ref-src/storybook-static tmp/ref-storybook']),
+    refJob('比例閘', ['node scripts/gate.mjs --builds=main=tmp/ref-storybook,branch=storybook-static --json=tmp/gate/out.json']),
+    refJob('同 job 不讀它', ['node scripts/other.mjs --out=tmp/other']),
+    refJob('別的 job 讀同名路徑', ['node scripts/gate.mjs tmp/ref-storybook'], 'elsewhere'),
+  ])
+  assert.deepEqual(chain.map((u) => Boolean(u.skip)), [true, true, false, false])
+  assert.match(chain[1].skip, /讀 tmp\/ref-storybook,它由同一個 job 只在 CI 跑的前一步「建參考 Storybook」產出/)
+})
+// 本機範圍(BL-385(2) 括號、work-process.md:29 / :34):瀏覽器步驟只跑理由屬四種的;axe 只由 CI 判;非瀏覽器照跑(兩面)
+check('runnerUnits:瀏覽器步驟只因原始碼路徑列入 → SKIP 寫理由;腳本 / ci.yml 行 / job 環境 / 別名改到 → 照跑;非瀏覽器照跑', () => {
+  const b = (name, reasons, extra = {}) => step(name, ['node scripts/gate.mjs'], { job: 'browser-x', browser: true, reasons, ...extra })
+  const u = runnerUnits([
+    b('只因原始碼路徑', ['原始碼寫到的路徑 packages', '這一行有對不出它讀什麼的指令(x),無法精確對應 —— 保守列出']),
+    b('腳本改了', ['腳本本身或它 import 的 scripts/gate.mjs', '原始碼寫到的路徑 packages']),
+    b('ci.yml 這一行改了', ['ci.yml 裡這一行指令是新的 / 改了(或它用的 matrix 改了)']),
+    b('job 環境改了', ['ci.yml 裡這個 job 的執行環境改了(env / runs-on / container / services)']),
+    b('別名改了', ['package.json 的別名改了:test:x']),
+    b('產品建置輸入', ['瀏覽器 job 的閘掃建置出來的 story / 原始碼;改到 3 個產品原始碼 / 建置設定檔(例 packages/a.tsx)']),
+    step('非瀏覽器只因原始碼路徑', ['true'], { reasons: ['原始碼寫到的路徑 packages'] }),
+  ])
+  assert.deepEqual(u.map((x) => Boolean(x.skip)), [true, false, false, false, false, true, false])
+  assert.match(u[0].skip, /瀏覽器步驟只因「原始碼寫到的路徑 packages;這一行有對不出它讀什麼的指令\(x\),無法精確對應」列入;照 work-process\.md:29/)
+  assert.ok(Object.keys(CI_JUDGED_JOBS).every((j) => steps.some((s) => s.job === j)), '量具拿得到資料:CI_JUDGED_JOBS 的 job 真的在 ci.yml')
+  const axe = runnerUnits([step('axe 全 story', ['node scripts/a11y.mjs'], { job: 'verify-browser-a11y', browser: true, reasons: ['腳本本身或它 import 的 scripts/a11y.mjs'] })])[0]
+  assert.match(axe.skip, /^只由 CI 判:work-process\.md:34/, 'axe 連腳本改了也只由 CI 判')
+})
+// uses: 步驟簽出的資料夾(trusted / candidate)本機沒有 —— 讀它的步驟 SKIP;同 job 不讀它的照跑;真 ci.yml 解析得出來(兩面 + 量具)
+check('runnerUnits:讀 uses: 簽出資料夾的步驟 SKIP,不讀的照跑;env 是 needs / runner.temp 的步驟 SKIP', () => {
+  const co = [{ dir: 'trusted', by: 'Checkout protected base(actions/checkout@x,path: trusted)' }]
+  const u = runnerUnits([
+    step('讀 trusted', ['node trusted/scripts/install.mjs --candidate candidate'], { checkoutDirs: co }),
+    step('不讀 trusted', ['node scripts/trustedness.mjs --mode=trusted-ish'], { checkoutDirs: co }),
+    step('fan-in', ['node scripts/x.mjs --fan-in'], { env: { CI_NEEDS: '${{ toJSON(needs) }}' } }),
+    step('runner.temp', ['npm run setup'], { env: { NPM_CONFIG_USERCONFIG: '${{ runner.temp }}/npmrc' } }),
+    step('matrix 值照跑', ['true'], { env: { SHARD: '${{ matrix.shard }}' } }),
+  ])
+  assert.deepEqual(u.map((x) => Boolean(x.skip)), [true, false, true, true, false])
+  assert.match(u[0].skip, /讀 trusted\/,它由同一個 job 的 uses: 步驟「Checkout protected base/)
+  assert.match(u[2].skip, /env CI_NEEDS 是只在 CI 有的值/)
+  const real = steps.filter((s) => s.job === 'verify-authority-candidate')
+  assert.ok(real.length && real.every((s) => ['trusted', 'candidate'].every((d) => s.checkoutDirs.some((c) => c.dir === d))), '真 ci.yml:verify-authority-candidate 每一步都帶 trusted / candidate 兩個簽出資料夾')
 })
 check('runnerUnits:matrix 那一段照 localCommand 拿掉', () => {
   const u = runnerUnits([step('分片', ['node scripts/layout-body-edges-invariant.mjs --shard="$SHARD"'])])[0]
@@ -210,6 +263,104 @@ try {
     assert.ok(lines.some((l) => l.startsWith('  SKIP [4]')))
   })
   check('全部 OK / SKIP → exit code 0', () => assert.equal(runSummary(results.filter((r) => r.status !== 'FAIL')).exitCode, 0))
+  // BL-385(2):收據形狀 = 共用檔草稿 schema 的 $defs/localChecks(生產端與 merge-point 讀的是同一份形狀)
+  check('收據:同一批結果 → fails / ok / skipped 與摘要一致,失敗與略過逐步列名;形狀過草稿 schema 的 localChecks', () => {
+    const sha = 'a'.repeat(40)
+    const r = buildReceipt({ base: sha, head: sha, dirty: false, files: 7, results, exitCode: runSummary(results).exitCode })
+    assert.deepEqual([r.tool, r.fails, r.ok, r.skipped, r.steps, r.exitCode], [RECEIPT_TOOL, 2, 3, 1, 6, 1])
+    assert.equal(r.failed.length, 2); assert.ok(r.failed[0].startsWith('[1] '), r.failed[0])
+    assert.equal(r.skippedSteps.length, 1)
+    const schema = JSON.parse(readFileSync(join(ROOT, 'scripts/schemas/shared-drafts.schema.json'), 'utf8'))
+    const validate = new Ajv2020({ allErrors: true, strict: false }).compile({ ...schema, $ref: '#/$defs/localChecks', properties: undefined, additionalProperties: undefined, type: undefined })
+    assert.ok(validate(r), JSON.stringify(validate.errors))
+    // 對照組:少一欄 / 工具名不對 → schema 拒收(證明上一行的綠不是空驗)
+    const { fails, ...noFails } = r
+    assert.equal(validate(noFails), false, '少了 fails 仍過 schema —— 量具是空的')
+    assert.equal(validate({ ...r, tool: 'my-own-runner' }), false, '工具名不對仍過 schema')
+  })
+  // 環境前提(BL-385(2) 追加):步驟需要的前提 × 這台機器的事實 → SKIP「由 CI 判」;前提成立照跑,真紅仍是 FAIL(兩面)
+  // 特徵全文用片段拼:本檔自己不得含特徵全文(本檔被別的步驟跑到時,不能讓那一步被誤判成需要前提)
+  const STDERR_ASSERT = ['assert.equal(r.std', "err, '')"].join('')
+  const CA_READ = ["require('node:tls').getCA", "Certificates('system')"].join('')
+  const SETUP_ON_TREE = ['await runGovernance', 'Setup({ root: process.cwd(), runner })'].join('')
+  const SETUP_ON_TMP = ['await runGovernance', 'Setup({ root: tmpRoot, runner })'].join('')
+  const NM_CHECK = ["throw new Error('preexisting node_modules ", "must be one real directory')"].join('')
+  const PW_CHECK = ["if (env.GOVERNANCE_BROWSER_REQUIRED === '1' && !", 'isolation.playwrightRuntime) throw x'].join('')
+  const files = {
+    't/stderr-ca.mjs': STDERR_ASSERT, 'lib/ca.mjs': CA_READ,
+    't/stderr-only.mjs': STDERR_ASSERT,
+    't/ca-only.mjs': 'const x = 1',
+    't/setup-tree.mjs': SETUP_ON_TREE, 't/setup-tmp.mjs': SETUP_ON_TMP, 'lib/setup.mjs': NM_CHECK,
+    't/harness.mjs': PW_CHECK,
+    'scripts/x-setup-tree.mjs': SETUP_ON_TREE,
+  }
+  const closures = { 't/stderr-ca.mjs': ['t/stderr-ca.mjs', 'lib/ca.mjs'], 't/stderr-only.mjs': ['t/stderr-only.mjs'], 't/ca-only.mjs': ['t/ca-only.mjs', 'lib/ca.mjs'],
+    't/setup-tree.mjs': ['t/setup-tree.mjs', 'lib/setup.mjs'], 't/setup-tmp.mjs': ['t/setup-tmp.mjs', 'lib/setup.mjs'], 't/harness.mjs': ['t/harness.mjs'], 'scripts/x-setup-tree.mjs': ['scripts/x-setup-tree.mjs', 'lib/setup.mjs'] }
+  const io = { readText: (f) => files[f] ?? '', closureOf: (f) => closures[f] ?? [f] }
+  const keys = (scripts, browser = false) => envPrereqNeeds({ scripts, browser, ...io }).map((n) => n.key)
+  check('envPrereqNeeds 判定表:(a) 斷言 stderr 為空且閉包讀系統憑證庫 / (b) 對工作樹本身跑 setup 且閉包有 node_modules 檢查 / (c) 必需瀏覽器 job 且閉包要 lock 的 Playwright;缺一半都不算', () => {
+    assert.deepEqual(keys(['t/stderr-ca.mjs']), ['stderr-clean'])
+    assert.deepEqual(keys(['t/stderr-only.mjs']), [], '只斷言 stderr 為空、不讀憑證庫 → 不受那一句污染,照跑')
+    assert.deepEqual(keys(['t/ca-only.mjs']), [], '讀憑證庫但不斷言 stderr → 照跑')
+    assert.deepEqual(keys(['t/setup-tree.mjs']), ['real-node-modules'])
+    assert.deepEqual(keys(['t/setup-tmp.mjs']), [], '在臨時資料夾跑 setup → 不看工作樹的 node_modules,照跑')
+    assert.deepEqual(keys(['t/harness.mjs'], true), ['playwright-lock-runtime'])
+    assert.deepEqual(keys(['t/harness.mjs'], false), [], '不是必需瀏覽器的 job → 照跑')
+  })
+  check('stderrOnlyTrustNoise:只認那一句完整格式;空的、混了別的行、格式不同都不認', () => {
+    const line = 'ERROR: failed to copy trust settings of system certificate-25291'
+    assert.equal(stderrOnlyTrustNoise(`${line}\n${line}\n`), true)
+    assert.equal(stderrOnlyTrustNoise(''), false)
+    assert.equal(stderrOnlyTrustNoise(`${line}\nWarning: something else\n`), false)
+    assert.equal(stderrOnlyTrustNoise('ERROR: failed to copy trust settings of system certificate\n'), false)
+  })
+  check('envPrereqSkip:前提不成立 → 理由寫缺什麼與「由 CI 判」;成立或沒量到 → null', () => {
+    const needs = [{ key: 'real-node-modules', file: 't/setup-tree.mjs' }]
+    assert.match(envPrereqSkip(needs, { 'real-node-modules': false }), /^環境前提不成立:工作樹的 node_modules 是捷徑.*t\/setup-tree\.mjs.*由 CI 判$/)
+    assert.equal(envPrereqSkip(needs, { 'real-node-modules': true }), null)
+    assert.equal(envPrereqSkip(needs, {}), null, '沒量到 ≠ 不成立:照跑')
+  })
+  {
+    // M8:(c) 探針自己丟錯 = 沒量到 → 照跑不 SKIP(與 (b) 同一種處理);量到「沒有」才 SKIP。測真的 probeLocalEnvironment(值是誰算的一起測)
+    const needsC = [{ key: 'playwright-lock-runtime', file: 't/harness.mjs' }]
+    const thrown = await probeLocalEnvironment(ROOT, { loadPlaywrightRuntime: () => { throw new Error('探針壞了') } })
+    const rejected = await probeLocalEnvironment(ROOT, { loadPlaywrightRuntime: async () => { throw new Error('探針壞了') } })
+    const absent = await probeLocalEnvironment(ROOT, { loadPlaywrightRuntime: () => null })
+    const present = await probeLocalEnvironment(ROOT, { loadPlaywrightRuntime: () => ({ executablePath: '/x' }) })
+    check('probeLocalEnvironment (c):探針丟錯(同步或 reject)→ undefined、照跑不 SKIP、印「沒量到」;回 null → false、SKIP;回 runtime → true、照跑', () => {
+      for (const facts of [thrown, rejected]) {
+        assert.equal(facts['playwright-lock-runtime'], undefined, '探針丟錯不得記成「前提不成立」')
+        assert.equal(envPrereqSkip(needsC, facts), null, '沒量到 → 照跑')
+      }
+      assert.match(envFactLabel(thrown['playwright-lock-runtime']), /^沒量到/)
+      assert.equal(absent['playwright-lock-runtime'], false)
+      assert.match(envPrereqSkip(needsC, absent) ?? '', /^環境前提不成立:.*由 CI 判$/, '對照組:量到沒有 → 仍 SKIP')
+      assert.equal(present['playwright-lock-runtime'], true)
+      assert.equal(envPrereqSkip(needsC, present), null)
+    })
+  }
+  check('directScriptsOf:`node --test a b` 每一支都收、npm run 別名遞迴展開(真 package.json 的 test:setup-governance)', () => {
+    assert.deepEqual(directScriptsOf(['node --test scripts/a.mjs scripts/b.mjs']), ['scripts/a.mjs', 'scripts/b.mjs'])
+    assert.ok(directScriptsOf(['npm run --silent test:setup-governance']).includes('scripts/test-setup-governance.mjs'), '量具拿得到資料:別名第二支也收')
+  })
+  {
+    // 同一步、同一個會紅的指令:前提不成立 → SKIP;前提成立 → 照跑,真紅仍是 FAIL(SKIP 不吃掉真紅);不需要前提的步驟環境壞了也照跑
+    const envStep = (name, commands) => step(name, commands, { scripts: [] })
+    const picked2 = [envStep('需要 (b) 且會紅', ['node --test scripts/x-setup-tree.mjs || true', 'false']), envStep('不需要前提', ['true'])]
+    const opts = (facts) => ({ envFacts: facts, ...io })
+    const broken = runnerUnits(picked2, opts({ 'stderr-clean': false, 'real-node-modules': false, 'playwright-lock-runtime': false }))
+    const fine = runnerUnits(picked2, opts({ 'stderr-clean': true, 'real-node-modules': true, 'playwright-lock-runtime': true }))
+    check('runnerUnits:前提不成立 → SKIP 寫「環境前提不成立 … 由 CI 判」;不需要前提的步驟照跑', () => {
+      assert.match(broken[0].skip ?? '', /^環境前提不成立:.*由 CI 判$/)
+      assert.equal(broken[1].skip, null)
+    })
+    const ran = runUnits(fine, { logDir, root: ROOT, print: () => {} })
+    check('runnerUnits + runUnits:前提成立 → 照跑,同一步的真紅仍是 FAIL', () => {
+      assert.equal(fine[0].skip, null)
+      assert.equal(ran[0].status, 'FAIL')
+      assert.equal(ran[1].status, 'OK')
+    })
+  }
 } finally {
   rmSync(logDir, { recursive: true, force: true })
 }
@@ -222,6 +373,11 @@ for (const [list, bad] of [
   [['--log-dir=/tmp/x'], true],
   [['--run', '--run'], true],
   [['--job', 'verify-static', '--run'], true],
+  // BL-385(2):--receipt 只跟 --run、要搭 --base、不跟 --job(只跑幾個 job 不是整包)
+  [['--base=abc', '--run', '--receipt=/tmp/r.json'], false],
+  [['--run', '--receipt=/tmp/r.json'], true],
+  [['--base=abc', '--receipt=/tmp/r.json'], true],
+  [['--base=abc', '--run', '--job=verify-static', '--receipt=/tmp/r.json'], true],
 ]) check(`參數 ${list.join(' ')} → ${bad ? '報錯' : '可用'}`, () => assert.equal(argProblems(list) !== null, bad, String(argProblems(list))))
 
 // (五)BL-291:夜間才跑的 harness 測試依改動進 PR

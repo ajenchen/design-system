@@ -11,7 +11,7 @@
 // 留在同一個 --out 的舊 summary 去判「停頓 → 重跑」或「慢機器判準 → 綠」。
 import { launchBrowser, openStory, StoryRenderInstrumentError } from "./lib/launch-browser.mjs";
 import { dtVisibleBand } from './lib/data-table-visible-band.mjs'
-import { MAX_ATTEMPTS as SHARED_MAX_ATTEMPTS, retryBackoffMs, EXTENSION_COOLDOWN_MS, deadlineMsFromEnv, extensionRoundPlan, attemptFits } from "./lib/scroll-perception-budget.mjs";
+import { MAX_ATTEMPTS as SHARED_MAX_ATTEMPTS, retryBackoffMs, EXTENSION_COOLDOWN_MS, deadlineMsFromEnv, extensionRoundPlan, attemptFits, STALL_FRACTION } from "./lib/scroll-perception-budget.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { PNG } from "pngjs";
@@ -61,7 +61,7 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
   const RUN_NONCE = `${process.pid}-${Date.now()}`;
   // 送幀缺口門檻同樣要跟機器走(2026-09-11):50ee1d3b 那一跑五次的最長缺口是 114/110/116/103/109ms,
   // 全部只差門檻 100ms 一點點,而同一個 job 裡固定工作量的對照組顯示那台 runner 比校準點慢 ~40%。
-  // `DT_PERCEPTION_GAP_MS` 讓 CI 在 dpr2(每張 PNG 四倍畫素)放寬到 130ms;預設仍是 100ms。
+  // 門檻依量到的 dpr 決定(captureGapLimitMs,唯一住處 lib/data-table-content-metrics.mjs:dpr1 100ms / dpr2 130ms);`DT_PERCEPTION_GAP_MS` 只剩本機覆寫。
   // 這條是**擷取有效性**判定,不是表格的品質判定 —— 放寬它不會放過任何表格的回歸,
   // 而其餘覆蓋率守衛(≥10 幀、≥10 個解碼位置、涵蓋 90% 輸入區間與行程、首尾偏移準確)一條都沒動。
   // 每次嘗試的證據(attempts.json):擷取幀數、截圖時間戳、缺口分布 —— 「送幀缺口」紅的時候,每一次都看得到
@@ -622,7 +622,7 @@ try {
   // 停頓判準 = 單一 scroll 事件跳過視窗高的 3/4(2026-09-10,918a2821 讀回:runner 上 4500 inertia 一次跳 464px、視窗 466px,差 2px 沒被判成停頓,
   // 那一跑延遲 p95 45ms 全是那次停頓;正常 4500 的最大單步 235–244px,350px 留一倍餘裕)。dpr2 在共享 runner 上單步 350–600px 是常態
   //(079748fc / 75d33696),三次都停頓不再是紅 —— 父程序改以慢機器判準判定(零空白 / 擷取有效 / 輸入完整),殼幀是設計上的「先出殼不留白」。
-  const stallFraction = 0.75;
+  const stallFraction = STALL_FRACTION; // 共用 lib/scroll-perception-budget.mjs(對照組的停頓容忍度由它推導)
   const stalled = maxScrollEventJumpPx >= stallFraction * (setup.rect?.height ?? Infinity);
   if (wheelCoalesced)
     console.log(

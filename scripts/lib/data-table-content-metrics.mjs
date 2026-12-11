@@ -8,12 +8,28 @@ export function quantileSummary(values) {
   };
 }
 
+/**
+ * 送幀缺口門檻(擷取有效性,不是表格的品質判定)依**這次量到的** dpr 決定(BL-345,0.1.0-beta.162):dpr1 100ms、dpr2 130ms;
+ * `DT_PERCEPTION_GAP_MS` 仍可覆寫(本機實驗用)。130 的理由(dpr2 每張 PNG 是 dpr1 的四倍畫素,慢 runner 上編碼一慢就整排踩線)
+ * 寫在 ci.yml「DataTable dpr2 perception gates」該步。
+ * 原本 130 只是那一步的環境變數 —— 同樣跑 dpr2 的對照組(test-data-table-scroll-perception.mjs,另一個 job)拿到的是 dpr1 的 100,
+ * 對照組的擷取判準比它要證明的那支閘還嚴:pkg/b162 連三輪紅(run 48532880287 / 48554004740 與 0.1.0-beta.161 的 check run 146665980116)
+ * 的對照組各 5 次全部作廢,最長缺口 115/110/174/108/144、105/145/130/128/104、106/…/164ms —— 每一輪都有沒停頓、缺口 ≤ 130 的一次,
+ * 照 dpr2 閘自己的門檻那一次就是有效擷取、偵測器照常紅。dpr 取 setup.dpr(頁面量到的 devicePixelRatio),量不到 → 100(最嚴)。
+ */
+export const CAPTURE_GAP_LIMIT_MS = { 1: 100, 2: 130 }
+export function captureGapLimitMs(dpr, env = process.env) {
+  const override = env.DT_PERCEPTION_GAP_MS
+  if (override != null && override !== "") return Number(override)
+  return Number(dpr) >= 2 ? CAPTURE_GAP_LIMIT_MS[2] : CAPTURE_GAP_LIMIT_MS[1]
+}
+
 // A correct final DOM offset cannot prove the PNG stream covered the input.
-// The 100 ms capture-gap bound is an instrumentation completeness check, not a
+// The capture-gap bound (captureGapLimitMs) is an instrumentation completeness check, not a
 // claim that unobserved content latencies below that bound were measured.
 export function assessContentCoverage(
   rawSamples,
-  { inputStart, inputEnd, inputDistance, finalY }
+  { inputStart, inputEnd, inputDistance, finalY, dpr }
 ) {
   // 依時間戳排序後評估;亂序只記數(CDP 幀送達順序不保證),非有限值才是無效樣本
   const reorderedSamples = rawSamples.reduce(
@@ -70,12 +86,12 @@ export function assessContentCoverage(
     reasons.push("PNGs cover less than 90% of the input interval");
   if (travelRatio < 0.9)
     reasons.push("active PNGs cover less than 90% of requested travel");
-  // 送幀缺口門檻預設 100ms,`DT_PERCEPTION_GAP_MS` 可調(2026-09-11)。
+  // 送幀缺口門檻:captureGapLimitMs(dpr)(dpr1 100ms / dpr2 130ms,見上方說明;2026-09-11 起 dpr2 放寬,0.1.0-beta.162 起依 dpr 決定)。
   // 這是**擷取有效性**判定(這次量到的東西可不可信),不是表格的品質判定 —— 調它不會放過表格的回歸。
   // 需要調的原因:dpr2 每張 PNG 是 dpr1 的四倍畫素,慢 runner 上編碼一慢就整排踩線
   // (50ee1d3b 五次的最長缺口是 114 / 110 / 116 / 103 / 109ms,而同 job 的固定工作量對照顯示那台機器慢 ~40%)。
   // 其餘覆蓋率守衛(≥10 幀、≥10 個解碼位置、涵蓋 90% 輸入區間與行程、首尾偏移準確)一條都沒動。
-  const GAP_LIMIT_MS = Number(process.env.DT_PERCEPTION_GAP_MS ?? 100);
+  const GAP_LIMIT_MS = captureGapLimitMs(dpr);
   if (maxActiveGapMs == null || maxActiveGapMs > GAP_LIMIT_MS)
     reasons.push(`active PNG gap exceeds ${GAP_LIMIT_MS} ms`);
   if (!first || Math.abs(first.scrollY) > 2)
@@ -215,6 +231,7 @@ export function analyzeContent(rawPixels, setup, inputEnd, input = {}) {
     inputEnd,
     inputDistance: input.inputDistance,
     finalY: input.finalY,
+    dpr: setup.dpr,
   });
   return {
     rows,

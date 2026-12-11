@@ -40,8 +40,8 @@ function valueOf(flag) {
 
 const ROOT = realpathSync(resolve(valueOf('--root') || process.cwd()))
 const BARE_CLAUDE_MD = /(?<![A-Za-z0-9_.\\/-])CLAUDE\.md(?![A-Za-z0-9_.\\/-])/i
-const LITERAL_POSIX_USER_HOME = /(?:^|[\s`"'(:=]|file:\/\/)\/(?:Users|home|mnt\/[A-Za-z]\/Users)\/(?!<|\$|\{|\\)[A-Za-z0-9._-]+(?:\/|[\s`"'),:;]|$)/i
-const LITERAL_WINDOWS_USER_HOME = /(?:^|[\s`"'(:=]|file:\/\/\/?)[A-Za-z]:(?:\\|\/)Users(?:\\|\/)(?!<|%|\$|\{|\\)[^\\/\s`"'):,;]+(?:\\|\/|[\s`"'),:;]|$)/i
+const LITERAL_POSIX_USER_HOME = /(?:^|[^A-Za-z0-9._~/-]|file:\/\/)\/(?:[Uu]sers|home|mnt\/[A-Za-z]\/[Uu]sers)\/(?!<|\$|\{|\\)[A-Za-z0-9._-]+(?:\/|[\s`"'),:;]|$)/
+const LITERAL_WINDOWS_USER_HOME = /(?:^|[^A-Za-z0-9._~/-]|file:\/\/\/?)[A-Za-z]:(?:\\|\/)Users(?:\\|\/)(?!<|%|\$|\{|\\)[^\\/\s`"'):,;]+(?:\\|\/|[\s`"'),:;]|$)/i
 const errors = []
 
 function contained(path) {

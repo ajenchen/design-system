@@ -45,7 +45,12 @@ const sv=await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.ht
 process.once('exit', (code) => { if (code && sv.notFound.length) console.error('同源 404:', [...new Set(sv.notFound)].join(', ')) })
 const B=sv.origin
 // 起不了 Chromium:一般環境 SKIPPED-ENV exit 0;GOVERNANCE_BROWSER_REQUIRED=1 的 CI 瀏覽器 job → exit 1(lib/launch-browser.mjs)
-const br = await launchBrowserOrSkip({}, { cleanup: () => sv.stop() })
+// 計時帳(BL-404):CI 慢在哪要從日誌讀得到 —— 開瀏覽器幾次、共幾秒;開頁(openStory)幾次、共幾秒;其餘 = 互動與等靜止
+const ledger={launch:{n:0,ms:0},open:{n:0,ms:0},t0:Date.now()}
+const timed=async(kind,fn)=>{ const t=Date.now(); try { return await fn() } finally { ledger[kind].n++; ledger[kind].ms+=Date.now()-t } }
+const ledgerLine=()=>{ const s=(ms)=>(ms/1000).toFixed(1); const total=Date.now()-ledger.t0
+  return `計時:總 ${s(total)} 秒;開瀏覽器 ${ledger.launch.n} 次共 ${s(ledger.launch.ms)} 秒;開頁 ${ledger.open.n} 次共 ${s(ledger.open.ms)} 秒;其餘(互動 / 等靜止)${s(total-ledger.launch.ms-ledger.open.ms)} 秒` }
+const br = await timed('launch',()=>launchBrowserOrSkip({}, { cleanup: () => sv.stop() }))
 const pg=await br.newPage({viewport:{width:1280,height:900}})
 const ID='design-system-components-datepicker-展示--typed-input'
 const st=()=>pg.evaluate(()=>({日曆:!!document.querySelector('[data-radix-popper-content-wrapper]'),焦點:document.activeElement?.tagName,值:document.querySelector('input')?.value}))
@@ -53,7 +58,7 @@ const st=()=>pg.evaluate(()=>({日曆:!!document.querySelector('[data-radix-popp
 // 改由共用的 openStory:Storybook 回報渲染完成 → 被量的 input 出現 → 連續 10 影格靜止(接著就要量 input 的框)。
 // 等不到 = 儀器失效:exit 1、點名 story、附 404 —— 不是產品裁決,也不准當通過。
 const reload=async()=>{
-  try { await openStory(pg,`${B}/iframe.html?id=${ID}&viewMode=story`,{waitFor:'input',settleFrames:10,notFound:sv.notFound}) }
+  try { await timed('open',()=>openStory(pg,`${B}/iframe.html?id=${ID}&viewMode=story`,{waitFor:'input',settleFrames:10,notFound:sv.notFound})) }
   catch (e) {
     if (!(e instanceof StoryRenderInstrumentError)) throw e
     console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1)
@@ -172,7 +177,7 @@ ck('點「上午」→ 上下午欄選在上午、時留在 02、標題與框裡
 
 // D) TimePicker 精度對照(設計規格頁):zh-TW / en-US 有上下午欄、en-GB 沒有;三個語系的空白提示字
 const TP_ID='design-system-components-timepicker-設計規格--precision-matrix'
-try { await openStory(pg,`${B}/iframe.html?id=${TP_ID}&viewMode=story`,{waitFor:'[role="combobox"][aria-label="倫敦辦公室週會結束時間"]',settleFrames:10,notFound:sv.notFound}) }
+try { await timed('open',()=>openStory(pg,`${B}/iframe.html?id=${TP_ID}&viewMode=story`,{waitFor:'[role="combobox"][aria-label="倫敦辦公室週會結束時間"]',settleFrames:10,notFound:sv.notFound})) }
 catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
   console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1)
@@ -197,7 +202,7 @@ ck('空白提示字跟 12 / 24:zh-TW「上午/下午HH:MM」、en-US「HH:MM AM/
 // 選取的那天用 RDP 掛的 data-selected 認,不認讀屏文字(文字可能隨語系換)。
 const pop=()=>pg.evaluate(()=>!!document.querySelector('[data-radix-popper-content-wrapper]'))
 const openStoryOrFail=async(id,waitFor)=>{
-  try { await openStory(pg,`${B}/iframe.html?id=${id}&viewMode=story`,{waitFor,settleFrames:10,notFound:sv.notFound}) }
+  try { await timed('open',()=>openStory(pg,`${B}/iframe.html?id=${id}&viewMode=story`,{waitFor,settleFrames:10,notFound:sv.notFound})) }
   catch (e) {
     if (!(e instanceof StoryRenderInstrumentError)) throw e
     console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1)
@@ -239,7 +244,7 @@ for(const [end,sel] of [['開始端',START],['結束端',END]]){
 }
 
 // ── G) 按下不失焦、開著點不關、點圖示焦點留輸入框、打一半不被驗證、× 清一半的字(2026-12-09,dptype)────────────────
-// 規則:field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;每一流程開新頁,量事件(focusout / 焦點進過日曆)不只量最後狀態。
+// 規則:field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;每一流程換一份新文件(整頁導覽),量事件(focusout / 焦點進過日曆)不只量最後狀態。
 const SELFTEST=process.argv.includes('--selftest')
 const G_ROWS={
   G1:'點文字區打開 → 日曆開、焦點在輸入框、輸入框零 focusout、焦點沒進過日曆',
@@ -292,19 +297,18 @@ const G_CONTROLS=[
 ]
 // G5 / G7 要「可打字 + 可清除」:展示頁的 test-only 範例(date-picker.stories.tsx TypedClearable;TypedInput 兩格都不可清除)
 const ID_CLEAR='design-system-components-datepicker-展示--typed-clearable'
-async function runG(init,IDX=0,SUF=''){
+async function runG(gp,IDX=0,SUF=''){
   const res={}
   const onlyOpen=IDX!==0 // 第二格(日期加時間)只跑 G1–G4;G5 / G7 要可清除的範例,由第一格那一輪負責
-  // 每一流程一個新瀏覽器(沙箱要 --single-process,同一個瀏覽器開不了第二個 context —— lib/launch-browser.mjs 檔頭)
+  // 每一流程換一份新文件:openStory 是整頁導覽(page.goto),文件、init script 的閉包、計數器、焦點都從頭來;
+  // 指標先放回 (0,0) = 新分頁的起點(上一流程最後點的位置不得變成新文件的 hover)。
+  // BL-404:原本每一流程開一個新瀏覽器(共 40 次,CI 788 秒 / 本機 101 秒);分頁在 runAll 開,組內共用(HTTP 快取熱的)。
   const page=async(id=ID)=>{
-    const b=await launchBrowser()
-    const p=await b.newPage({viewport:{width:1280,height:900}})
-    p.__br=b
-    if(init) await p.addInitScript(init)
-    try { await openStory(p,`${B}/iframe.html?id=${id}&viewMode=story`,{waitFor:'input',settleFrames:10,notFound:sv.notFound}) }
+    await gp.mouse.move(0,0)
+    try { await timed('open',()=>openStory(gp,`${B}/iframe.html?id=${id}&viewMode=story`,{waitFor:'input',settleFrames:10,notFound:sv.notFound})) }
     catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1) }
-    await p.evaluate(G_INSTRUMENT,IDX)
-    return p
+    await gp.evaluate(G_INSTRUMENT,IDX)
+    return gp
   }
   const geo=(p)=>p.evaluate((IDX)=>{ const inp=document.querySelectorAll('input')[IDX]; const f=inp.closest('[data-field-mode]'); const ic=f.querySelector('svg.lucide-calendar'); const x=f.querySelector('[data-field-clear] button')
     const c=(el)=>{ if(!el) return null; const r=el.getBoundingClientRect(); return r.width?{x:r.x+r.width/2,y:r.y+r.height/2}:null }
@@ -318,7 +322,7 @@ async function runG(init,IDX=0,SUF=''){
   // G1
   let p=await page(); let g=await geo(p)
   await click(p,g.text,'G1 點文字區'); let a=await state(p)
-  put('G1',a.open&&a.focus&&a.out===0&&a.pop===0,JSON.stringify(a)); await p.__br.close()
+  put('G1',a.open&&a.focus&&a.out===0&&a.pop===0,JSON.stringify(a))
   // G2 + G3(同一頁:第一次就點圖示,接著開著再點三處)
   p=await page(); g=await geo(p)
   const hasIcon=await click(p,g.icon,'G2 點圖示'); a=await state(p)
@@ -327,12 +331,12 @@ async function runG(init,IDX=0,SUF=''){
   const out0=(await state(p)).out; const seen=[]
   for(const [k,pt] of [['文字區',g.text],['圖示',g.icon],['左側內距',g.pad]]){ await click(p,pt,`G3 開著點${k}`); const s=await state(p); seen.push(`${k}:開=${s.open} 焦點=${s.focus}`); if(!s.open) await click(p,g.text,'G3 重開') }
   a=await state(p)
-  put('G3',seen.every(x=>x.includes('開=true 焦點=true'))&&a.out===out0,`${seen.join(' / ')} focusout ${out0}→${a.out}`); await p.__br.close()
+  put('G3',seen.every(x=>x.includes('開=true 焦點=true'))&&a.out===out0,`${seen.join(' / ')} focusout ${out0}→${a.out}`)
   // G4(TypedInput 第 IDX 格:全選換成打一半的字 → 點圖示)
   p=await page(); g=await geo(p)
   await click(p,g.text,'G4 點文字區'); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('2026/0'); await settleP(p,'G4 打字')
   g=await geo(p); await click(p,g.icon,'G4 點圖示'); a=await state(p)
-  put('G4',a.text==='2026/0'&&!a.invalid&&a.open,JSON.stringify(a)); await p.__br.close()
+  put('G4',a.text==='2026/0'&&!a.invalid&&a.open,JSON.stringify(a))
   if(onlyOpen) return res
   // G5(可清除那一則:先按 × 清掉值 → 點開 → 打一半 → 按 ×)
   p=await page(ID_CLEAR); g=await geo(p)
@@ -342,18 +346,25 @@ async function runG(init,IDX=0,SUF=''){
   const pressed=before.clear?await click(p,g.clear,'G5 按 ×(只有打的字)'):false
   a=await state(p)
   put('G5',before.clear&&pressed&&a.text===''&&!a.invalid&&!a.open&&a.focus,JSON.stringify({按前:before,按後:a}))
-  await p.__br.close()
   // G7(可清除那一則,有值)
   p=await page(ID_CLEAR); g=await geo(p)
   await click(p,g.text,'G7 點文字區打開'); g=await geo(p); const b7=await state(p)
   await click(p,g.clear,'G7 開著按 ×'); a=await state(p)
   put('G7',b7.open&&b7.clear&&a.text===''&&!a.open&&a.focus,JSON.stringify({按前:b7,按後:a}))
-  await p.__br.close()
   return res
 }
 // 第二格 = 日期加時間(showTime):G1–G4 再各跑一次,列號加 t(2026-12-10 核對 M1:閘原本只量第一格)
 const G_T=['G1','G2','G3','G4']
-const runAll=async(init)=>({...await runG(init),...await runG(init,1,'t')})
+// 每一組(現況 / 每個對照組)一個瀏覽器、一個分頁:init script 裝上後整個分頁有效、拿不掉,組與組之間就換瀏覽器
+//(沙箱要 --single-process,同一個瀏覽器開不了第二個 context —— lib/launch-browser.mjs 檔頭);一趟 --selftest 共 5 組 = 5 次
+const runAll=async(init)=>{
+  const b=await timed('launch',()=>launchBrowser())
+  try {
+    const gp=await b.newPage({viewport:{width:1280,height:900}})
+    if(init) await gp.addInitScript(init)
+    return {...await runG(gp),...await runG(gp,1,'t')}
+  } finally { await b.close() }
+}
 const g0=await runAll(null)
 for(const [id,t] of Object.entries(G_ROWS)) ck(`${id} ${t}`, g0[id]?.ok, g0[id]?.detail??'沒有量到')
 for(const id of G_T) ck(`${id}t 日期加時間那一格:${G_ROWS[id]}`, g0[id+'t']?.ok, g0[id+'t']?.detail??'沒有量到')
@@ -368,5 +379,5 @@ if(SELFTEST){
   }
 }
 
-console.log(out.join('\n')); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
+console.log(out.join('\n')); console.log(`\n${ledgerLine()}`); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
 await br.close(); await sv.stop(); process.exit(fail?1:0)

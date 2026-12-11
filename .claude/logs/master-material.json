@@ -2096,7 +2096,7 @@
  {
   "src": "language",
   "unit": "OverflowIndicator",
-  "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/OverflowIndicator/overflow-indicator.principles.stories.tsx:46",
+  "fileLine": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.principles.stories.tsx:46",
   "問題": "中英亂夾(collapse / item / +1 visual / expand)且語意含糊,「看不下去」「點開展開或 expand」冗贅重複,讀起來像草稿。",
   "severity": "material",
   "fixHint": "改乾淨中文:「項目數量已知且不多時,顯示前幾個、其餘折成 +N,點開看完整清單」。"
@@ -2104,7 +2104,7 @@
  {
   "src": "language",
   "unit": "Pagination",
-  "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Pagination/pagination.stories.tsx:20",
+  "fileLine": "packages/design-system/src/components/Pagination/pagination.stories.tsx:20",
   "問題": "展示頁 caption 把 anatomy 級的視覺/狀態規格與 aria 屬性全塞進來(這些在設計規格頁已詳述),展示層應只說這個 demo 給人看什麼。",
   "severity": "material",
   "fixHint": "開頭「客服工單佇列 128 筆、每頁 20」保留即可,狀態/描邊細節刪掉留給設計規格頁。"
@@ -2112,7 +2112,7 @@
  {
   "src": "language",
   "unit": "Pagination",
-  "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Pagination/pagination.stories.tsx:38",
+  "fileLine": "packages/design-system/src/components/Pagination/pagination.stories.tsx:38",
   "問題": "冗長且中英夾雜:「own 在本元件」是 Chinglish,「SSOT」「對齊 Ant 源碼結構」「layout =」是內部/實作黑話,不適合展示頁對使用者的說明。",
   "severity": "material",
   "fixHint": "精簡成「搜尋結果頁:顯示總筆數 + 每頁筆數選單,左資訊右操作;換每頁筆數會自動回第 1 頁」。"

@@ -1,7 +1,7 @@
 Reading additional input from stdin...
 OpenAI Codex v0.134.0
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -24,9 +24,9 @@ ERROR: Reconnecting... 5/5
 codex
 我會按這份 brief 當成獨立 audit，不引用或推測 Claude 結果。先直接讀 scope 內實作、spec 和 stories，再逐元件做 claim-vs-code/docblock/spec-internal 對照；不會用檔案清單當交付依據。
 exec
-/bin/zsh -lc "pwd && rg -n \"(AspectRatio|ScrollArea|Tabs|TreeView|Accordion|FileItem|FileUpload|FileViewer)\" . --glob '"'!node_modules/.cache/**'"' --glob '"'!dist/**'"' --glob '"'!build/**'"'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "pwd && rg -n \"(AspectRatio|ScrollArea|Tabs|TreeView|Accordion|FileItem|FileUpload|FileViewer)\" . --glob '"'!node_modules/.cache/**'"' --glob '"'!dist/**'"' --glob '"'!build/**'"'" in .
  succeeded in 0ms:
-/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.
 ./package.json:153:      "name": "FileViewer(complex composition)",
 ./package.json:154:      "path": "packages/design-system/dist/components/FileViewer/file-viewer.js",
 ./packages/design-system/src/tokens/typography/typography.stories.tsx:108:          '（Button / Tabs trigger / Chip / Notice / MenuItem 等），避免 1lh > chrome height 造成垂直偏移。' +
@@ -2459,7 +2459,7 @@ exec
 ./packages/design-system/ds-canonical/references/ssot-index.md:22:| **DataTable scroll**(3-region synced + cross-OS scrollbar)| `data-table.spec.md:245-251` | 「center body 用 native overflow-x-auto(非 ScrollArea),pinned column 三 region 同步」 | ✅ aligned(v15.13 interim CSS parity for Windows Bug H,deferred ScrollArea full migration)| 2026-04-30 / 2026-05-07 |
 
 exec
-/bin/zsh -lc "find . -path './node_modules' -prune -o \\( -name 'spec.md' -o -name '*.stories.tsx' -o -name '*.tsx' \\) -print | sed 's#"'^./##'"' | sort | rg \"(AspectRatio|ScrollArea|Tabs|TreeView|Accordion|FileItem|FileUpload|FileViewer|aspect|scroll|tabs|tree|accordion|file)\"" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find . -path './node_modules' -prune -o \\( -name 'spec.md' -o -name '*.stories.tsx' -o -name '*.tsx' \\) -print | sed 's#"'^./##'"' | sort | rg \"(AspectRatio|ScrollArea|Tabs|TreeView|Accordion|FileItem|FileUpload|FileViewer|aspect|scroll|tabs|tree|accordion|file)\"" in .
  succeeded in 0ms:
 packages/design-system/src/components/Accordion/accordion.anatomy.stories.tsx
 packages/design-system/src/components/Accordion/accordion.principles.stories.tsx
@@ -2502,7 +2502,7 @@ packages/design-system/src/components/TreeView/tree-view.tsx
 codex
 目前定位到 8 個 component 目錄都有 tsx 與三類 stories；接下來我會讀每個 spec.md 和實作本體，再只針對 wrapper 真的用到的第三方 source 追進 node_modules。前一個搜尋輸出很大，我會縮到 scope 目錄本身，避免把跨 DS mention 誤當元件宣稱。
 exec
-/bin/zsh -lc "rg -n \"from '@radix-ui|from '@dnd-kit|from 'react-dropzone|from '.*'\" packages/design-system/src/components/{AspectRatio,ScrollArea,Tabs,TreeView,Accordion,FileItem,FileUpload,FileViewer}/*.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"from '@radix-ui|from '@dnd-kit|from 'react-dropzone|from '.*'\" packages/design-system/src/components/{AspectRatio,ScrollArea,Tabs,TreeView,Accordion,FileItem,FileUpload,FileViewer}/*.tsx" in .
  succeeded in 0ms:
 packages/design-system/src/components/AspectRatio/aspect-ratio.anatomy.stories.tsx:7:import React from 'react'
 packages/design-system/src/components/AspectRatio/aspect-ratio.anatomy.stories.tsx:8:import type { Meta, StoryObj } from '@storybook/react'
@@ -2694,7 +2694,7 @@ packages/design-system/src/components/FileViewer/file-viewer.anatomy.stories.tsx
 packages/design-system/src/components/FileViewer/file-viewer.anatomy.stories.tsx:1058:import { PDFRenderer } from './pdf-renderer'
 
 exec
-/bin/zsh -lc 'for d in AspectRatio ScrollArea Tabs TreeView Accordion FileItem FileUpload FileViewer; do find packages/design-system/src/components/$d -maxdepth 1 -type f '"\\( -name '*.tsx' -o -name '*.md' \\) -print; done" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'for d in AspectRatio ScrollArea Tabs TreeView Accordion FileItem FileUpload FileViewer; do find packages/design-system/src/components/$d -maxdepth 1 -type f '"\\( -name '*.tsx' -o -name '*.md' \\) -print; done" in .
  succeeded in 0ms:
 packages/design-system/src/components/AspectRatio/aspect-ratio.tsx
 packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx
@@ -2739,7 +2739,7 @@ packages/design-system/src/components/FileViewer/image-renderer.tsx
 packages/design-system/src/components/FileViewer/file-viewer.tsx
 
 exec
-/bin/zsh -lc "find packages/design-system/src/components/{AspectRatio,ScrollArea,Tabs,TreeView,Accordion,FileItem,FileUpload,FileViewer} -maxdepth 1 -name '*spec.md' -print -exec wc -l {} \\;" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components/{AspectRatio,ScrollArea,Tabs,TreeView,Accordion,FileItem,FileUpload,FileViewer} -maxdepth 1 -name '*spec.md' -print -exec wc -l {} \\;" in .
  succeeded in 0ms:
 packages/design-system/src/components/AspectRatio/aspect-ratio.spec.md
      134 packages/design-system/src/components/AspectRatio/aspect-ratio.spec.md
@@ -2761,7 +2761,7 @@ packages/design-system/src/components/FileViewer/file-viewer.spec.md
 codex
 我已確認第三方 wrapper：Radix AspectRatio/ScrollArea/Tabs/Accordion/Collapsible/Dialog、dnd-kit、react-zoom-pan-pinch。現在進入逐檔讀取與 line reference 建立，尤其會先查 AspectRatio 的 wrapper 結構宣稱和 FileItem/FileUpload docblock 是否重構後過期。
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/FileItem/file-item.tsx && nl -ba packages/design-system/src/components/FileItem/file-item.spec.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/FileItem/file-item.tsx && nl -ba packages/design-system/src/components/FileItem/file-item.spec.md' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -3602,7 +3602,7 @@ exec
    491	- `../../tokens/color/color.spec.md` — Track 底色（`bg-secondary` 使用原則）
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/AspectRatio/aspect-ratio.tsx && nl -ba packages/design-system/src/components/AspectRatio/aspect-ratio.spec.md && nl -ba packages/design-system/src/components/AspectRatio/aspect-ratio.anatomy.stories.tsx && nl -ba packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx && nl -ba packages/design-system/src/components/AspectRatio/aspect-ratio.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/AspectRatio/aspect-ratio.tsx && nl -ba packages/design-system/src/components/AspectRatio/aspect-ratio.spec.md && nl -ba packages/design-system/src/components/AspectRatio/aspect-ratio.anatomy.stories.tsx && nl -ba packages/design-system/src/components/AspectRatio/aspect-ratio.principles.stories.tsx && nl -ba packages/design-system/src/components/AspectRatio/aspect-ratio.stories.tsx' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -4481,7 +4481,7 @@ exec
    170	}
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/FileUpload/file-upload.tsx && nl -ba packages/design-system/src/components/FileUpload/file-upload.spec.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/FileUpload/file-upload.tsx && nl -ba packages/design-system/src/components/FileUpload/file-upload.spec.md' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -4994,7 +4994,7 @@ exec
    134	- Polaris `DropZone` 原始參考 <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
 
 exec
-/bin/zsh -lc "nl -ba node_modules/@radix-ui/react-aspect-ratio/src/aspect-ratio.tsx 2>/dev/null || nl -ba node_modules/@radix-ui/react-aspect-ratio/dist/index.mjs | sed -n '1,140p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba node_modules/@radix-ui/react-aspect-ratio/src/aspect-ratio.tsx 2>/dev/null || nl -ba node_modules/@radix-ui/react-aspect-ratio/dist/index.mjs | sed -n '1,140p'" in .
  succeeded in 0ms:
      1	// src/aspect-ratio.tsx
      2	import * as React from "react";
@@ -5044,7 +5044,7 @@ exec
     46	//# sourceMappingURL=index.mjs.map
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/ScrollArea/scroll-area.tsx && nl -ba packages/design-system/src/components/ScrollArea/scroll-area.spec.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/ScrollArea/scroll-area.tsx && nl -ba packages/design-system/src/components/ScrollArea/scroll-area.spec.md' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -5303,7 +5303,7 @@ exec
    145	- `overlay-surface.spec.md`
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Accordion/accordion.tsx && nl -ba packages/design-system/src/components/Accordion/accordion.spec.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Accordion/accordion.tsx && nl -ba packages/design-system/src/components/Accordion/accordion.spec.md' in .
  succeeded in 0ms:
      1	import * as React from 'react'
      2	import * as AccordionPrimitive from '@radix-ui/react-accordion'
@@ -5530,9 +5530,9 @@ exec
 codex
 已抓到幾個需要 triple-check 的候選：AspectRatio anatomy 對 Radix wrapper/inner 的描述、FileUpload button variant 的 Button variant、FileUpload disabled 行為、FileItem clickable keyboard 宣稱。接下來我會用 DS-wide grep 和實際行號確認這些不是 canonical exception，再掃其餘元件是否有同級 false claim。
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/TreeView/tree-view.tsx && nl -ba packages/design-system/src/components/TreeView/tree-view.spec.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/TreeView/tree-view.tsx && nl -ba packages/design-system/src/components/TreeView/tree-view.spec.md' in .
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Tabs/tabs.tsx && nl -ba packages/design-system/src/components/Tabs/tabs.spec.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Tabs/tabs.tsx && nl -ba packages/design-system/src/components/Tabs/tabs.spec.md' in .
  succeeded in 0ms:
      1	// code-quality-allow: file-size — foundational composite(TreeView owns tree logic + TreeItem + drag-drop + keyboard;拆 sub-component 會把 register/unregister 跨檔傳 ref 複雜化超過可讀性 gain)
      2	import * as React from 'react'
@@ -7822,7 +7822,7 @@ exec
    316	- `steps.spec.md`
 
 exec
-/bin/zsh -lc "rg -n \"variant=\\\"secondary\\\"|pointer-events|keyboard|hover \\+ cursor|className.*內層|data-radix-aspect-ratio-wrapper|aria-disabled|role=\\\"region\\\"|type=\\\"single\\\"|collapsible\" packages/design-system/src/components/{AspectRatio,FileUpload,FileItem,Accordion,ScrollArea,Tabs,TreeView,FileViewer} packages/design-system/src/patterns packages/design-system/ds-canonical/references" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"variant=\\\"secondary\\\"|pointer-events|keyboard|hover \\+ cursor|className.*內層|data-radix-aspect-ratio-wrapper|aria-disabled|role=\\\"region\\\"|type=\\\"single\\\"|collapsible\" packages/design-system/src/components/{AspectRatio,FileUpload,FileItem,Accordion,ScrollArea,Tabs,TreeView,FileViewer} packages/design-system/src/patterns packages/design-system/ds-canonical/references" in .
  succeeded in 0ms:
 packages/design-system/src/components/AspectRatio/aspect-ratio.anatomy.stories.tsx:51:            <div><span className="font-mono text-foreground">children</span> — 放在內層容器(絕對定位 inset:0 的視覺盒)的正常流中,需自行加 w-full h-full(+ object-cover)才會填滿;通常是 img / video / illustration</div>
 packages/design-system/src/components/AspectRatio/aspect-ratio.anatomy.stories.tsx:64:              <tr><Td mono>className</Td><Td mono>string</Td><Td mono>—</Td><Td>套在內層容器(絕對定位的視覺可見層,放 bg-muted / rounded-lg / overflow-hidden)</Td></tr>
@@ -7932,7 +7932,7 @@ packages/design-system/ds-canonical/references/drag-canonical.md:129:- 改用 `p
 packages/design-system/ds-canonical/references/audit-coverage-vs-24-checklist.md:20:| #7 A11y 核心 | Radix 內建 keyboard / ARIA / SR |
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/FileViewer/file-viewer.tsx | sed -n '1,220p;700,1068p' && nl -ba packages/design-system/src/components/FileViewer/file-viewer.spec.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/FileViewer/file-viewer.tsx | sed -n '1,220p;700,1068p' && nl -ba packages/design-system/src/components/FileViewer/file-viewer.spec.md" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	// code-quality-allow: file-size — composite 拼裝(Toolbar / ZoomInput / InfoPanel / Filmstrip + Dialog shell + renderer registry);拆檔會把 useState/useEffect/key handler 跨檔同步過於複雜
@@ -8903,7 +8903,7 @@ exec
    380	- `popover.spec.md`
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/FileViewer/image-renderer.tsx && nl -ba packages/design-system/src/components/FileViewer/file-viewer-types.ts 2>/dev/null' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/FileViewer/image-renderer.tsx && nl -ba packages/design-system/src/components/FileViewer/file-viewer-types.ts 2>/dev/null' in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -9239,7 +9239,7 @@ exec
     76	}
 
 exec
-/bin/zsh -lc "rg -n \"variant=\\\"tertiary\\\"|variant=\\\"secondary\\\"|pointer-events-none|hover \\+ cursor \\+ keyboard|className.*內層容器|套在內層|role=\\\"region\\\"|aria-labelledby|bg-primary\\b|bg-primary-hover|Default: 'compact'|FileUpload 在 drop zone 下方\" packages/design-system/src/components packages/design-system/src/patterns packages/design-system/ds-canonical/references" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"variant=\\\"tertiary\\\"|variant=\\\"secondary\\\"|pointer-events-none|hover \\+ cursor \\+ keyboard|className.*內層容器|套在內層|role=\\\"region\\\"|aria-labelledby|bg-primary\\b|bg-primary-hover|Default: 'compact'|FileUpload 在 drop zone 下方\" packages/design-system/src/components packages/design-system/src/patterns packages/design-system/ds-canonical/references" in .
  succeeded in 0ms:
 packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:116:| **Decorative indicator** | 純視覺提示(點了不做事,host 是 click target)| Host 內 `<Icon aria-hidden pointer-events-none />` |
 packages/design-system/src/components/CircularProgress/circular-progress.stories.tsx:51:      <Button variant="secondary" loading>儲存草稿</Button>
@@ -9919,12 +9919,12 @@ packages/design-system/src/components/Switch/switch.anatomy.stories.tsx:181:    
 packages/design-system/src/components/NumberInput/number-input.anatomy.stories.tsx:121:      active ? 'bg-primary text-white font-semibold' : 'bg-neutral-hover text-fg-secondary hover:bg-neutral-active'
 
 exec
-/bin/zsh -lc "rg -n \"無 wrapper|無.*wrapper|wrapper|四層|role=\\\"region\\\"|variant=\\\"secondary\\\"|pointer-events 關|hover \\+ cursor \\+ keyboard|bg-primary"'` 底線|bg-primary 底線|b-primary" packages/design-system/src/components/{AspectRatio,ScrollArea,Tabs,TreeView,Accordion,FileItem,FileUpload,FileViewer}' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"無 wrapper|無.*wrapper|wrapper|四層|role=\\\"region\\\"|variant=\\\"secondary\\\"|pointer-events 關|hover \\+ cursor \\+ keyboard|bg-primary"'` 底線|bg-primary 底線|b-primary" packages/design-system/src/components/{AspectRatio,ScrollArea,Tabs,TreeView,Accordion,FileItem,FileUpload,FileViewer}' in .
  exited 1 in 0ms:
 zsh:1: unmatched "
 
 exec
-/bin/zsh -lc "rg -n \"role=\\\"region\\\"|aria-labelledby|aria-controls|aria-expanded|AccordionContent|Content\" node_modules/@radix-ui/react-accordion/dist/index.mjs node_modules/@radix-ui/react-tabs/dist/index.mjs node_modules/@radix-ui/react-dialog/dist/index.mjs | head -120" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"role=\\\"region\\\"|aria-labelledby|aria-controls|aria-expanded|AccordionContent|Content\" node_modules/@radix-ui/react-accordion/dist/index.mjs node_modules/@radix-ui/react-tabs/dist/index.mjs node_modules/@radix-ui/react-dialog/dist/index.mjs | head -120" in .
  succeeded in 0ms:
 node_modules/@radix-ui/react-dialog/dist/index.mjs:69:        "aria-expanded": context.open,
 node_modules/@radix-ui/react-dialog/dist/index.mjs:70:        "aria-controls": context.contentId,
@@ -9966,7 +9966,7 @@ node_modules/@radix-ui/react-accordion/dist/index.mjs:313:  Content2 as Content,
 codex
 其餘掃描結果：Tabs/TreeView/FileViewer 的主要 spec 與 code 大致對齊；Accordion 的 ARIA region 需按 Radix source 校正，因 Radix Accordion Content 目前是 Collapsible content 加 aria-labelledby，沒有 role="region"。我正在整理每個 finding 成指定的一行格式，並把乾淨元件附上 claim count。
 exec
-/bin/zsh -lc "rg -n '無 wrapper|無.*wrapper|wrapper|四層|role=\"region\"|variant=\"secondary\"|pointer-events 關|hover \\+ cursor \\+ keyboard|bg-primary"'` 底線|bg-primary 底線|primary` 底線'"' packages/design-system/src/components/AspectRatio packages/design-system/src/components/ScrollArea packages/design-system/src/components/Tabs packages/design-system/src/components/TreeView packages/design-system/src/components/Accordion packages/design-system/src/components/FileItem packages/design-system/src/components/FileUpload packages/design-system/src/components/FileViewer" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n '無 wrapper|無.*wrapper|wrapper|四層|role=\"region\"|variant=\"secondary\"|pointer-events 關|hover \\+ cursor \\+ keyboard|bg-primary"'` 底線|bg-primary 底線|primary` 底線'"' packages/design-system/src/components/AspectRatio packages/design-system/src/components/ScrollArea packages/design-system/src/components/Tabs packages/design-system/src/components/TreeView packages/design-system/src/components/Accordion packages/design-system/src/components/FileItem packages/design-system/src/components/FileUpload packages/design-system/src/components/FileViewer" in .
  succeeded in 0ms:
 packages/design-system/src/components/Tabs/tabs.spec.md:96:- **suffix 內 gap-1**（4px），對標 **Button** suffix wrapper（`button.tsx:288`）
 packages/design-system/src/components/Tabs/tabs.spec.md:104:Tabs trigger = **item-layout 橫向變體 + Button 高度系統**。對標 item-layout 的:slot gap-2 / startIcon-label-suffix 三格固定 / suffix 可組合容器。對標 Button 的:固定高度 token(`--tab-height-*`)/ icon size 查表 / suffix wrapper gap-1。

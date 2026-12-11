@@ -57,6 +57,7 @@ import { build } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { SELFTEST_STALE_MARKER } from './lib/selftest-stale-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DIR = 'packages/design-system/src/components/DatePicker'
@@ -511,7 +512,7 @@ if (!SELFTEST) {
 
 // ── --selftest:每一條規則一個突變,必須讓指定的格紅 ───────────────────────────────────────────────
 const replaceOnce = (src, from, to, label) => {
-  if (src.split(from).length !== 2) instrumentFail(`對照組「${label}」要改的片段不是剛好出現一次(原始碼改了,對照組要跟著改):${from}`)
+  if (src.split(from).length !== 2) instrumentFail(`${SELFTEST_STALE_MARKER} 對照組「${label}」要改的片段不是剛好出現一次(原始碼改了,對照組要跟著改):${from}`)
   return src.replace(from, to)
 }
 const MUTANTS = [

@@ -1630,13 +1630,14 @@ jobs:
         run: npm run build-storybook
 
       - name: DataTable dpr2 perception gates (browser)
-        # DT_PERCEPTION_GAP_MS=130(2026-09-11):dpr2 每張 PNG 是 dpr1 的四倍畫素,慢 runner 上編碼一慢就整排踩線 ——
+        # dpr2 送幀缺口門檻 130ms(2026-09-11):dpr2 每張 PNG 是 dpr1 的四倍畫素,慢 runner 上編碼一慢就整排踩線 ——
         # 50ee1d3b 五次重跑的最長送幀缺口是 114 / 110 / 116 / 103 / 109ms(預設門檻 100),而同一輪 CI 裡
         # 固定工作量的對照組顯示那台 runner 比校準點慢約 40%。這條是**擷取有效性**判定(這次量到的可不可信),
         # **不是表格的品質判定** —— 放寬它不會放過任何表格回歸;其餘覆蓋率守衛(≥10 幀、≥10 個解碼位置、
         # 涵蓋 90% 輸入區間與行程、首尾偏移準確)一條都沒動,dpr1 仍用預設 100ms。
-        env:
-          DT_PERCEPTION_GAP_MS: '130'
+        # 數值只住 scripts/lib/data-table-content-metrics.mjs captureGapLimitMs(依量到的 dpr;BL-345,0.1.0-beta.162):原本是本步的環境變數
+        # DT_PERCEPTION_GAP_MS,同樣跑 dpr2 的對照組(verify-browser-datatable-perception 的 test-data-table-scroll-perception.mjs)拿不到,
+        # 用的是 dpr1 的 100 —— 對照組比它要證明的閘還嚴,pkg/b162 連三輪對照組紅在擷取無效。test-data-table-scroll-perception.mjs 斷言本檔不再設它。
         run: |
           # 感知閘「冷卻後再一輪」的截止(2026-11-17,A26;同上一個 job 的說明):本步約在 job 第 2.2 分開始(ca46a310:20:32:57 → 20:35:07),
           # 截止 = 本步開始 + 15 分 ≈ job 第 17.2 分;之後 bursts + wheel ≈ 82 秒、快速捲動對照組兩支 CI 實測合計 188 秒、上傳 artifact
@@ -2312,6 +2313,10 @@ jobs:
     # 滑過後綴不佔位 132 / 點擊不畫框 145 / 首次掛上 33 / 看板捲動 9 / 分頁拖曳 38 / 訊息溢出 38 / Aside 底部 5;準備(簽出到 Chromium)約 2 分。
     # 那一次 a 格 18.9 分(75%),照 CI 秒數重切:a 拖曳 + DatePicker 打字開啟 = 803 秒(估 15.4 分,62%);b 焦點指示 + 區間預覽 + LinkInput 兩支 + Textarea +
     # 共用承擔者 = 504 秒(估 10.5 分);c 其餘十一支 = 539 秒(估 11 分;右鍵選單與滑過後綴兩支在這一格,合回中的 stylemerge / hoverhit 會把這兩支加長)。
+    # 2026-12-11(BL-404):a 格 CI 968 秒(約上限 65%)幾乎全是 datepicker-typeable-open(788 秒):--selftest 每一流程開一個新瀏覽器(41 次)。
+    # 改成每一組(現況 + 4 個對照組)一個瀏覽器、組內各流程用 openStory 整頁導覽換新文件:本機 103.8 → 71.0 秒(開瀏覽器 41 → 6 次),
+    # 判定不變(34 行全綠、4 個對照組各自只紅指定的格)。閘尾印「計時:…」一行(開瀏覽器 / 開頁 / 其餘各幾秒)= CI 讀回慢在哪;
+    # 目標 a 格 < 750 秒(上限一半),不調高上限 —— 讀回仍超過就把 datepicker-typeable-open 單獨切一格。
     name: Verify browser(focus, drag, date picker and link input gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25

@@ -1,6 +1,6 @@
 OpenAI Codex v0.128.0 (research preview)
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -100,7 +100,7 @@ Codex 跑 read-only grep:
 codex
 我會先把本地 DS 相關實作讀清楚，再查 Ant Design 和其他 design systems 的原始碼/文件。這輪只做 verify 和判斷，不改檔。
 exec
-/bin/zsh -lc 'rg --files . | rg "(avatar-stack-overflow|combobox|people-picker|person-display|select|transfer|table)"' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg --files . | rg "(avatar-stack-overflow|combobox|people-picker|person-display|select|transfer|table)"' in .
  succeeded in 0ms:
 ./src/design-system/components/DataTable/data-table-interaction-layer.tsx
 ./src/design-system/components/DataTable/data-table-column-visibility-panel.tsx
@@ -151,7 +151,7 @@ exec
 ./snapshots-baseline/combobox-modes.png
 
 exec
-/bin/zsh -lc 'rg -n "getAvatarStackVisibleCount|overflowWrapperClassName|OverflowIndicator|MultiPersonDisplay|PeoplePicker|Combobox" .' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "getAvatarStackVisibleCount|overflowWrapperClassName|OverflowIndicator|MultiPersonDisplay|PeoplePicker|Combobox" .' in .
  succeeded in 0ms:
 ./scripts/peoplepicker-baseline.mjs:2:// PeoplePicker baseline screenshots — Task 2 SSOT refactor 前的視覺基準
 ./scripts/runtime-verify-peoplepicker-full.mjs:3: * Full visual verification for PeoplePicker 3 bugs — capture ALL original user scenarios
@@ -790,7 +790,7 @@ exec
 ./src/design-system/components/Select/select.principles.stories.tsx:118:        <Section title="vs 近親 — Select / RadioGroup / SegmentedControl / Combobox">
 
 exec
-/bin/zsh -lc 'git status --short' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'git status --short' in .
  succeeded in 0ms:
 git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
 git: error: couldn't create cache file '/tmp/xcrun_db-5nzAlTLP' (errno=Operation not permitted)
@@ -801,7 +801,7 @@ git: error: couldn't create cache file '/tmp/xcrun_db-Ew9gZn7E' (errno=Operation
 codex
 本地 grep 已確認核心檔案在 `PeoplePicker`/`Combobox`/`DataTable`。接著我會讀具體行號，分開判斷公式、overlap hook、readonly display path 和一般文字 tag consumer。
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/avatar-stack-overflow.ts | sed -n '1,130p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/avatar-stack-overflow.ts | sed -n '1,130p'" in .
  succeeded in 0ms:
      1	/**
      2	 * avatar-stack-overflow — Deterministic SSOT primitive for avatar stack overflow math
@@ -905,7 +905,7 @@ exec
    100	}
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '130,225p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '130,225p'" in .
  succeeded in 0ms:
    130	}
    131	
@@ -1005,7 +1005,7 @@ exec
    225	// Phase B2(2026-05-05):原 ComboboxDisplay sub-component 已 retire,改 inline `<Combobox mode="display">`。
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '390,430p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '390,430p'" in .
  succeeded in 0ms:
    390	      defaultOpen={defaultOpen}
    391	      onOpenChange={onOpenChange}
@@ -1050,7 +1050,7 @@ exec
    430	      renderHiddenTag={(item) => {
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/person-display.tsx | sed -n '160,230p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/person-display.tsx | sed -n '160,230p'" in .
  succeeded in 0ms:
    160	
    161	function MultiPersonDisplay({
@@ -1125,7 +1125,7 @@ exec
    230	        // 都用同一視覺 — 紅圈 X 對齊 avatar 右上,hover/focus-visible 才顯。
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/person-display.tsx | sed -n '224,285p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/person-display.tsx | sed -n '224,285p'" in .
  succeeded in 0ms:
    224	    <span ref={containerRef} className="inline-flex items-start min-w-0">
    225	      <ItemPrefix className="!justify-start"><span className="inline-flex items-center min-w-0">
@@ -1191,7 +1191,7 @@ exec
    285	//     (light=neutral-5 / dark=neutral-7,跨 mode 對稱)
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '330,390p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '330,390p'" in .
  succeeded in 0ms:
    330	  // measurement。`MultiPersonDisplay`(display path)同 primitive,display + edit 結果一致。
    331	  // 對齊 user verbatim SSOT「同 cell width 同 overflow 判斷」+ codex Q3 consensus shared primitive。
@@ -1256,7 +1256,7 @@ exec
    390	      defaultOpen={defaultOpen}
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/DataTable/cell-registry.tsx | sed -n '310,395p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/DataTable/cell-registry.tsx | sed -n '310,395p'" in .
  succeeded in 0ms:
    310	      options={meta?.options ?? []}
    311	      value={value as string | null | undefined}
@@ -1346,7 +1346,7 @@ exec
    395	
 
 exec
-/bin/zsh -lc 'rg -n "overflowWrapperClassName|tagWrapperClassName|overflowShape|visibleCountOverride|tagAreaGapPx|<Combobox" src/design-system/components src/design-system/patterns' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "overflowWrapperClassName|tagWrapperClassName|overflowShape|visibleCountOverride|tagAreaGapPx|<Combobox" src/design-system/components src/design-system/patterns' in .
  succeeded in 0ms:
 src/design-system/components/DataTable/cell-registry.tsx:327:      <Combobox
 src/design-system/components/DataTable/cell-registry.tsx:342:    <Combobox
@@ -1451,7 +1451,7 @@ src/design-system/components/Combobox/combobox.anatomy.stories.tsx:843:         
 src/design-system/components/Combobox/combobox.anatomy.stories.tsx:870:            <Combobox
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '240,320p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '240,320p'" in .
  succeeded in 0ms:
    240	    : Array.isArray(value)
    241	      ? value.map(v => resolvePerson(v).name)
@@ -1536,7 +1536,7 @@ exec
    320	        }}
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '1,130p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '1,130p'" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	// @renderer-symmetry-allow: ComboboxTagStack(display path)接 consumer tagRenderer 是 Stream C 下 cycle 工作 — 2026-05-12 先 ship Issues 2/3/4 surgical fixes(placeholder vocabulary + cell surface metrics + placeholder truncate),tagRenderer display-path unify deferred per field-controls.spec.md 共享 contract a。當前 multi=1 顯示已透過 PeoplePicker tagRenderer 線 314 PersonDisplay SSOT 對齊;其他 Combobox consumer 走 default `<Tag>` 純文字 backward-compat。
@@ -1670,7 +1670,7 @@ exec
    130	}
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '300,365p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '300,365p'" in .
  succeeded in 0ms:
    300	   * 設了 → 每個 selected tag pill 走 consumer 提供的 ReactNode(收 item={value, label}
    301	   * + onRemove,consumer 自己組 onDismiss);沒設 → 走預設 `<Tag>` text-only pill。
@@ -1740,7 +1740,7 @@ exec
    365	  showDisplayEndIcon?: boolean
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '585,615p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Combobox/combobox.tsx | sed -n '585,615p'" in .
  succeeded in 0ms:
    585	    <div
    586	      ref={__triggerRef}
@@ -1811,7 +1811,7 @@ web search: https://mui.com/material-ui/api/autocomplete/
 codex
 Ant 這邊初步結論已經跟 Round 1 不一樣：Ant Select 本身沒有內建 Select All；有內建全選語意的是 Transfer / Table filter / Table row selection。接著我會把可引用的行號收斂成 verdict，並補世界級對照。
 exec
-/bin/zsh -lc 'rg -n "selectAll|Select All|全選|onSelectAll|onItemSelectAll|selectedRowKeys|setSelectedKeys|selectedKeys|append|source order|click order" src/design-system/components src/design-system/patterns' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "selectAll|Select All|全選|onSelectAll|onItemSelectAll|selectedRowKeys|setSelectedKeys|selectedKeys|append|source order|click order" src/design-system/components src/design-system/patterns' in .
  succeeded in 0ms:
 src/design-system/patterns/action-bar/action-bar.stories.tsx:140:        note="按視覺重量由高至低：primary > secondary > tertiary > text。靠右對齊時，primary 在業務層最右端（使用者視線最先落到的位置）。danger 是顏色疊加，不影響跨 variant 排序；同 variant 內 danger 排在非 danger 之後（遠離主要焦點，減少誤觸——NNGroup Fitts' Law：危險選項與安全選項之間要有空間距離）。排序完成後，再在功能域切換處加分隔線形成群組。不要先定義群組再各組內各自排序——這樣會讓多個 primary 彼此競爭焦點"
 src/design-system/components/Menu/menu-item.spec.md:202:典型用途：「全選」checkbox item，使用 `checked="indeterminate"` 在部分選中時顯示 minus 圖示。
@@ -1850,7 +1850,7 @@ src/design-system/components/SelectMenu/select-menu.tsx:376:              - 搜�
 src/design-system/components/RadioGroup/radio-group.spec.md:29:RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個選項中挑恰好一個，每個選項一行獨立呈現（支援 label + description + 完整閱讀）。
 
 exec
-/bin/zsh -lc "rg -n \"getAvatarStackVisibleCount\\(|AVATAR_STACK_AVATAR_PX|AVATAR_STACK_OVERFLOW_CHIP_PX\" src/design-system" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"getAvatarStackVisibleCount\\(|AVATAR_STACK_AVATAR_PX|AVATAR_STACK_OVERFLOW_CHIP_PX\" src/design-system" in .
  succeeded in 0ms:
 src/design-system/components/PeoplePicker/avatar-stack-overflow.ts:42:export function getAvatarStackVisibleCount({
 src/design-system/components/PeoplePicker/avatar-stack-overflow.ts:86:export const AVATAR_STACK_AVATAR_PX: Record<'sm' | 'md' | 'lg', number> = {
@@ -1867,7 +1867,7 @@ src/design-system/components/PeoplePicker/people-picker.tsx:358:        avatarPx
 src/design-system/components/PeoplePicker/people-picker.tsx:359:        overflowChipPx: AVATAR_STACK_OVERFLOW_CHIP_PX[size],
 
 exec
-/bin/zsh -lc "node -e \"function get(o){const availablePx=o.availablePx,total=o.total,avatarPx=o.avatarPx,overlapPx=o.overlapPx??2;if(total<=0||availablePx<=0)return 0;const step=avatarPx-overlapPx;if(step<=0)return Math.min(total,1);const slots=1+Math.floor((availablePx-avatarPx)/step);if(slots<=0)return 0;if(total<=slots)return total;return Math.max(0,slots-1)};for(const w of [24,46,68,90,112,134]){const row=[];for(const n of [1,2,3,4,5,6])row.push(n+'->'+get({availablePx:w,total:n,avatarPx:24}));console.log('w='+w+': '+row.join(' '))}\"" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "node -e \"function get(o){const availablePx=o.availablePx,total=o.total,avatarPx=o.avatarPx,overlapPx=o.overlapPx??2;if(total<=0||availablePx<=0)return 0;const step=avatarPx-overlapPx;if(step<=0)return Math.min(total,1);const slots=1+Math.floor((availablePx-avatarPx)/step);if(slots<=0)return 0;if(total<=slots)return total;return Math.max(0,slots-1)};for(const w of [24,46,68,90,112,134]){const row=[];for(const n of [1,2,3,4,5,6])row.push(n+'->'+get({availablePx:w,total:n,avatarPx:24}));console.log('w='+w+': '+row.join(' '))}\"" in .
  succeeded in 0ms:
 w=24: 1->1 2->0 3->0 4->0 5->0 6->0
 w=46: 1->1 2->2 3->1 4->1 5->1 6->1
@@ -1877,7 +1877,7 @@ w=112: 1->1 2->2 3->3 4->4 5->5 6->4
 w=134: 1->1 2->2 3->3 4->4 5->5 6->6
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/SelectMenu/select-menu.tsx | sed -n '340,400p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/SelectMenu/select-menu.tsx | sed -n '340,400p'" in .
  succeeded in 0ms:
    340	                        checked={isSelected(opt.value)}
    341	                        selected={!multiple && isSelected(opt.value)}
@@ -1942,7 +1942,7 @@ exec
    400	export const selectMenuMeta = {
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/SelectMenu/select-menu.tsx | sed -n '250,340p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/SelectMenu/select-menu.tsx | sed -n '250,340p'" in .
  succeeded in 0ms:
    250	          minWidth: minWidth ?? 'max(var(--radix-popover-trigger-width), 15rem)',
    251	        }}
@@ -2037,7 +2037,7 @@ exec
    340	                        checked={isSelected(opt.value)}
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/DataTable/filter-tree.ts | sed -n '220,255p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/DataTable/filter-tree.ts | sed -n '220,255p'" in .
  succeeded in 0ms:
    220	  if (cellIsPerson || filterIsPerson) {
    221	    const cellIds = Array.isArray(cellValue) ? cellValue.map(personId) : [personId(cellValue)]
@@ -2077,13 +2077,13 @@ exec
    255	    case 'gt':         return Number(cellValue) > Number(filterValue)
 
 exec
-/bin/zsh -lc 'rg -n "const handleSelectAll|function handleSelectAll|handleSelectAll" src/design-system/components/SelectMenu/select-menu.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "const handleSelectAll|function handleSelectAll|handleSelectAll" src/design-system/components/SelectMenu/select-menu.tsx' in .
  succeeded in 0ms:
 195:  const handleSelectAll = React.useCallback(() => {
 383:                onClick={handleSelectAll}
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/SelectMenu/select-menu.tsx | sed -n '175,210p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/SelectMenu/select-menu.tsx | sed -n '175,210p'" in .
  succeeded in 0ms:
    175	        setOpen(false)
    176	      }
@@ -2135,7 +2135,7 @@ web search: "filterCheckall" "selectedKeys" "setSelectedKeys" "antd"
 web search: 
 web search: 
 exec
-/bin/zsh -lc 'test -d node_modules/antd && rg -n "filterCheck|setSelectedKeys|selectedKeys" node_modules/antd/es/table/hooks/useFilter node_modules/antd/lib/table/hooks/useFilter || true' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'test -d node_modules/antd && rg -n "filterCheck|setSelectedKeys|selectedKeys" node_modules/antd/es/table/hooks/useFilter node_modules/antd/lib/table/hooks/useFilter || true' in .
  succeeded in 0ms:
 web search: 
 web search: raw.githubusercontent.com ant-design ant-design master components table hooks useFilter FilterDropdown.tsx setSelectedKeys

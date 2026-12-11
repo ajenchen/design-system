@@ -27,6 +27,13 @@
   ],
   "profiles": {
     "authority": {
+      "developerHomePaths": {
+        "reason": "BL-412:公開 repo 的追蹤檔不准寫本機家目錄絕對路徑(路徑裡有帳號名與雲端硬碟資料夾名 / 信箱);換成 repo 相對路徑或 <佔位>。R10,scripts/repository-hygiene-invariant.mjs developerHomePathViolations",
+        "placeholderUsers": ["alice", "example", "linuxbrew", "reviewer", "runner", "test", "x"],
+        "pendingRemovals": [
+          { "path": "governance/backlog/items.json", "reason": "共用檔只由合回點套草稿改(BL-412 的 ci2 草稿 evidenceReplace 兩句);套完這個檔就沒有家目錄字面,本筆隨之不成立、要在同一個合回 commit 拿掉", "expiresOn": "2026-12-31" }
+        ]
+      },
       "declaredSymlinks": {
         ".claude/snapshots-baseline": "../infra/governance/baseline/visual/targeted",
         "hooks/scripts": "../packages/design-system/ds-canonical/hooks",

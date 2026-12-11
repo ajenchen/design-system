@@ -1,7 +1,7 @@
 Reading additional input from stdin...
 OpenAI Codex v0.134.0
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -24,9 +24,9 @@ ERROR: Reconnecting... 5/5
 codex
 我會按你列的四個 invariant 做獨立 Phase A，不引用也不推測 Claude。先讀 scope 內元件的實作、spec、stories，以及包裝到的第三方 lib source，再逐句對照。
 exec
-/bin/zsh -lc 'pwd && rg -n "(Dialog|Popover|Sheet|HoverCard|Tooltip|DropdownMenu|Dropdown Menu|Menu)" -S .' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'pwd && rg -n "(Dialog|Popover|Sheet|HoverCard|Tooltip|DropdownMenu|Dropdown Menu|Menu)" -S .' in .
  succeeded in 0ms:
-/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.
 ./src/main.tsx:4:import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 ./src/main.tsx:8:    <TooltipProvider delayDuration={500} skipDelayDuration={300}>
 ./src/main.tsx:13:    </TooltipProvider>
@@ -5243,7 +5243,7 @@ exec
 ./packages/design-system/ds-canonical/references/props-naming.md:11:| `onClose` | **關閉 overlay session** — 浮層關閉回背景 | Dialog / Sheet / Popover / FileViewer / HoverCard | React Aria `onClose` / Material `DialogProps.onClose` |
 
 exec
-/bin/zsh -lc "find . -name 'spec.md' -o -name '*.stories.*' -o -name '*.tsx' | sed 's#"'^./##'"'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find . -name 'spec.md' -o -name '*.stories.*' -o -name '*.tsx' | sed 's#"'^./##'"'" in .
  succeeded in 272ms:
 node_modules/react-redux/src/components/connect.tsx
 node_modules/react-redux/src/components/Provider.tsx
@@ -5601,7 +5601,7 @@ src/main.tsx
 codex
 第一輪搜尋只用來定位實際 scope；接下來我會直接讀各元件 source/spec/stories 和 Radix wrapped source。重點會放在可驗證宣稱：focus trap、方向鍵、ARIA role、預設值、token/class 與 prop surface。
 exec
-/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/Dialog/dialog.tsx && sed -n '1,260p' packages/design-system/src/components/Dialog/dialog.spec.md 2>/dev/null || true && sed -n '1,260p' packages/design-system/src/components/Dialog/dialog.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Dialog/dialog.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Dialog/dialog.principles.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/Dialog/dialog.tsx && sed -n '1,260p' packages/design-system/src/components/Dialog/dialog.spec.md 2>/dev/null || true && sed -n '1,260p' packages/design-system/src/components/Dialog/dialog.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Dialog/dialog.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Dialog/dialog.principles.stories.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
@@ -6766,7 +6766,7 @@ export const HeightBehaviorRule: Story = {
               <Button variant="tertiary">取消</Button>
 
 exec
-/bin/zsh -lc "sed -n '1,280p' packages/design-system/src/components/Popover/popover.tsx && sed -n '1,280p' packages/design-system/src/components/Popover/popover.spec.md 2>/dev/null || true && sed -n '1,260p' packages/design-system/src/components/Popover/popover.stories.tsx && sed -n '1,240p' packages/design-system/src/components/Popover/popover.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Popover/popover.principles.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,280p' packages/design-system/src/components/Popover/popover.tsx && sed -n '1,280p' packages/design-system/src/components/Popover/popover.spec.md 2>/dev/null || true && sed -n '1,260p' packages/design-system/src/components/Popover/popover.stories.tsx && sed -n '1,240p' packages/design-system/src/components/Popover/popover.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Popover/popover.principles.stories.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
@@ -7729,7 +7729,7 @@ export const UsageGuidance: Story = {
               <div className="grid">
 
 exec
-/bin/zsh -lc "sed -n '1,300p' packages/design-system/src/components/Sheet/sheet.tsx && sed -n '1,300p' packages/design-system/src/components/Sheet/sheet.spec.md 2>/dev/null || true && sed -n '1,260p' packages/design-system/src/components/Sheet/sheet.stories.tsx && sed -n '1,240p' packages/design-system/src/components/Sheet/sheet.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Sheet/sheet.principles.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,300p' packages/design-system/src/components/Sheet/sheet.tsx && sed -n '1,300p' packages/design-system/src/components/Sheet/sheet.spec.md 2>/dev/null || true && sed -n '1,260p' packages/design-system/src/components/Sheet/sheet.stories.tsx && sed -n '1,240p' packages/design-system/src/components/Sheet/sheet.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Sheet/sheet.principles.stories.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
@@ -8751,7 +8751,7 @@ export const UsageGuidance: Story = {
 codex
 已讀 Dialog/Popover/Sheet：目前看到幾個需要 triple-check 的候選點，特別是 Popover/Sheet 對「modal/focus trap/背景互動」和 Sheet side consumer 禁用之間的文件互撞。現在繼續讀 HoverCard/Tooltip/DropdownMenu/Menu 與 Radix source，不先下結論。
 exec
-/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/HoverCard/hover-card.tsx && sed -n '1,300p' packages/design-system/src/components/HoverCard/hover-card.spec.md 2>/dev/null || true && sed -n '1,240p' packages/design-system/src/components/HoverCard/hover-card.stories.tsx && sed -n '1,240p' packages/design-system/src/components/HoverCard/hover-card.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/HoverCard/hover-card.principles.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/HoverCard/hover-card.tsx && sed -n '1,300p' packages/design-system/src/components/HoverCard/hover-card.spec.md 2>/dev/null || true && sed -n '1,240p' packages/design-system/src/components/HoverCard/hover-card.stories.tsx && sed -n '1,240p' packages/design-system/src/components/HoverCard/hover-card.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/HoverCard/hover-card.principles.stories.tsx" in .
  succeeded in 0ms:
 import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
@@ -9596,9 +9596,9 @@ export const PureBehaviorPrimitiveRule: Story = {
     </div>
 
 exec
-/bin/zsh -lc "sed -n '1,360p' packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx && sed -n '1,360p' packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 2>/dev/null || true && sed -n '1,260p' packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx && sed -n '1,260p' packages/design-system/src/components/DropdownMenu/dropdown-menu.anatomy.stories.tsx && sed -n '1,240p' packages/design-system/src/components/DropdownMenu/dropdown-menu.principles.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,360p' packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx && sed -n '1,360p' packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 2>/dev/null || true && sed -n '1,260p' packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx && sed -n '1,260p' packages/design-system/src/components/DropdownMenu/dropdown-menu.anatomy.stories.tsx && sed -n '1,240p' packages/design-system/src/components/DropdownMenu/dropdown-menu.principles.stories.tsx" in .
 exec
-/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/Tooltip/tooltip.tsx && sed -n '1,300p' packages/design-system/src/components/Tooltip/tooltip.spec.md 2>/dev/null || true && sed -n '1,240p' packages/design-system/src/components/Tooltip/tooltip.stories.tsx && sed -n '1,240p' packages/design-system/src/components/Tooltip/tooltip.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' packages/design-system/src/components/Tooltip/tooltip.tsx && sed -n '1,300p' packages/design-system/src/components/Tooltip/tooltip.spec.md 2>/dev/null || true && sed -n '1,240p' packages/design-system/src/components/Tooltip/tooltip.stories.tsx && sed -n '1,240p' packages/design-system/src/components/Tooltip/tooltip.anatomy.stories.tsx && sed -n '1,220p' packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx" in .
  succeeded in 0ms:
 import * as React from "react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
@@ -11756,7 +11756,7 @@ export const ItemTypeRule: Story = {
               <DropdownMenuCheckboxItem checked={showDue} onCheckedChange={setShowDue}>到期日</DropdownMenuCheckboxItem>
 
 exec
-/bin/zsh -lc "sed -n '1,360p' packages/design-system/src/components/Menu/menu-item.tsx && sed -n '1,360p' packages/design-system/src/components/Menu/menu-item.spec.md 2>/dev/null || true && sed -n '1,260p' packages/design-system/src/components/Menu/menu-item.stories.tsx && sed -n '1,260p' packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx && sed -n '1,240p' packages/design-system/src/components/Menu/menu-item.principles.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,360p' packages/design-system/src/components/Menu/menu-item.tsx && sed -n '1,360p' packages/design-system/src/components/Menu/menu-item.spec.md 2>/dev/null || true && sed -n '1,260p' packages/design-system/src/components/Menu/menu-item.stories.tsx && sed -n '1,260p' packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx && sed -n '1,240p' packages/design-system/src/components/Menu/menu-item.principles.stories.tsx" in .
  succeeded in 0ms:
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
@@ -12944,7 +12944,7 @@ export const CompositionRules: Story = {
 codex
 第二輪讀完後，候選 findings 我會只保留能過三驗的：DS-wide grep 確認不是別處改寫、file:line 確認實作、再看 spec 內是否明確列例外。接著補 Radix primitive source，避免把第三方已提供的 focus/keyboard 行為誤判成假宣稱。
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Menu/menu-item.tsx | sed -n '1,260p' && nl -ba packages/design-system/src/components/Menu/menu-item.spec.md | sed -n '1,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Menu/menu-item.tsx | sed -n '1,260p' && nl -ba packages/design-system/src/components/Menu/menu-item.spec.md | sed -n '1,220p'" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -13428,7 +13428,7 @@ exec
    220	
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx | sed -n '80,180p' && nl -ba packages/design-system/src/components/Tooltip/tooltip.spec.md | sed -n '1,220p' && nl -ba packages/design-system/src/components/Tooltip/tooltip.tsx | sed -n '1,120p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx | sed -n '80,180p' && nl -ba packages/design-system/src/components/Tooltip/tooltip.spec.md | sed -n '1,220p' && nl -ba packages/design-system/src/components/Tooltip/tooltip.tsx | sed -n '1,120p'" in .
  succeeded in 0ms:
     80	          title="❌ 欄位驗證錯誤不放 tooltip"
     81	          note="錯誤訊息必須 persistent 顯示——使用者不應該 hover 才知道哪裡填錯。用 Field 的 inline error message(Field 下方)"
@@ -13740,7 +13740,7 @@ exec
     68	export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
 
 exec
-/bin/zsh -lc 'rg -n "trapFocus|onFocusOutside|DismissableLayer|FocusScope|RovingFocus|ArrowDown|ArrowUp|tabindex|aria-describedby|role=|role|aria-" node_modules/@radix-ui/react-{dialog,popover,hover-card,tooltip,dropdown-menu,menu}/src -S' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "trapFocus|onFocusOutside|DismissableLayer|FocusScope|RovingFocus|ArrowDown|ArrowUp|tabindex|aria-describedby|role=|role|aria-" node_modules/@radix-ui/react-{dialog,popover,hover-card,tooltip,dropdown-menu,menu}/src -S' in .
  exited 2 in 0ms:
 rg: node_modules/@radix-ui/react-dialog/src: No such file or directory (os error 2)
 rg: node_modules/@radix-ui/react-popover/src: No such file or directory (os error 2)
@@ -13750,7 +13750,7 @@ rg: node_modules/@radix-ui/react-dropdown-menu/src: No such file or directory (o
 rg: node_modules/@radix-ui/react-menu/src: No such file or directory (os error 2)
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Sheet/sheet.spec.md | sed -n '1,220p' && nl -ba packages/design-system/src/components/Sheet/sheet.tsx | sed -n '1,240p' && nl -ba packages/design-system/src/components/Sheet/sheet.anatomy.stories.tsx | sed -n '1,260p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Sheet/sheet.spec.md | sed -n '1,220p' && nl -ba packages/design-system/src/components/Sheet/sheet.tsx | sed -n '1,240p' && nl -ba packages/design-system/src/components/Sheet/sheet.anatomy.stories.tsx | sed -n '1,260p'" in .
  succeeded in 0ms:
      1	---
      2	component: Sheet
@@ -14404,9 +14404,9 @@ exec
 codex
 Radix source 不在 `src/` 路徑，應該是套件發佈後的 dist。這不改變流程，我改讀 `dist`/package 內容來驗證 role、focus trap、方向鍵與 tooltip hover 行為。
 exec
-/bin/zsh -lc 'rg -n "disabled 時所有元素|fg-disabled|Avatar|disabled item 內|所有子元件" packages/design-system/src/components/Menu packages/design-system/src/components/DropdownMenu packages/design-system/src/patterns/element-anatomy -S' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "disabled 時所有元素|fg-disabled|Avatar|disabled item 內|所有子元件" packages/design-system/src/components/Menu packages/design-system/src/components/DropdownMenu packages/design-system/src/patterns/element-anatomy -S' in .
 exec
-/bin/zsh -lc "find node_modules/@radix-ui -path '*react-dialog*' -o -path '*react-popover*' -o -path '*react-hover-card*' -o -path '*react-tooltip*' -o -path '*react-dropdown-menu*' -o -path '*react-menu*' | head -200" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find node_modules/@radix-ui -path '*react-dialog*' -o -path '*react-popover*' -o -path '*react-hover-card*' -o -path '*react-tooltip*' -o -path '*react-dropdown-menu*' -o -path '*react-menu*' | head -200" in .
  succeeded in 0ms:
 node_modules/@radix-ui/react-tooltip
 node_modules/@radix-ui/react-tooltip/LICENSE
@@ -14648,7 +14648,7 @@ packages/design-system/src/components/Menu/menu-item.spec.md:248:- **Disabled**:
 packages/design-system/src/components/Menu/menu-item.spec.md:259:- `../Avatar/avatar.spec.md` — Prefix 的 Avatar 尺寸
 
 exec
-/bin/zsh -lc 'rg -n "離開 trigger 後有短暫關閉延遲|滑鼠離開即消失|Tooltip 不可點擊|不可點擊|可 hover|查看 profile|tooltip 裡放" packages/design-system/src/components/Tooltip packages/design-system/src/components/HoverCard packages/design-system/src/components/Button -S' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "離開 trigger 後有短暫關閉延遲|滑鼠離開即消失|Tooltip 不可點擊|不可點擊|可 hover|查看 profile|tooltip 裡放" packages/design-system/src/components/Tooltip packages/design-system/src/components/HoverCard packages/design-system/src/components/Button -S' in .
  succeeded in 0ms:
 packages/design-system/src/components/Tooltip/tooltip.spec.md:50:| 內容需要互動（按鈕 / 連結 / 輸入框）| `HoverCard` | Tooltip 不可點擊，HoverCard 才支援互動元素 |
 packages/design-system/src/components/Tooltip/tooltip.spec.md:91:- ❌ 不要在 tooltip 裡放互動元素——改用 HoverCard
@@ -14660,7 +14660,7 @@ packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx:134
 packages/design-system/src/components/Tooltip/tooltip.principles.stories.tsx:138:          <Label warn>↑ tooltip 裡放「查看 profile」按鈕 → 滑鼠離開就消失,點不到 → 改用 HoverCard</Label>
 
 exec
-/bin/zsh -lc "rg -n \"side=\\\"top\\\"|side=\\\"bottom\\\"|side=\\\"left\\\"|SheetContent side=|side:\\s*'top'|options: \\['top'\" packages/design-system/src packages/design-system/ds-canonical -S" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"side=\\\"top\\\"|side=\\\"bottom\\\"|side=\\\"left\\\"|SheetContent side=|side:\\s*'top'|options: \\['top'\" packages/design-system/src packages/design-system/ds-canonical -S" in .
  succeeded in 0ms:
 packages/design-system/src/components/Tooltip/tooltip.stories.tsx:71:        <TooltipContent side="top">上方提示</TooltipContent>
 packages/design-system/src/components/Tooltip/tooltip.stories.tsx:79:        <TooltipContent side="left">左方提示</TooltipContent>
@@ -14695,7 +14695,7 @@ packages/design-system/src/components/Popover/popover.anatomy.stories.tsx:70:  s
 packages/design-system/src/components/Popover/popover.anatomy.stories.tsx:99:      options: ['top', 'right', 'bottom', 'left'],
 
 exec
-/bin/zsh -lc 'rg -n "onPointerEnter|onPointerLeave|disableHoverableContent|role:|role=|aria-describedby|trigger|contentId|DismissableLayer|onFocusOutside|trapFocus|FocusScope|ArrowDown|ArrowUp|Home|End" node_modules/@radix-ui/react-tooltip/dist/index.mjs node_modules/@radix-ui/react-hover-card/dist/index.mjs node_modules/@radix-ui/react-dialog/dist/index.mjs node_modules/@radix-ui/react-popover/dist/index.mjs node_modules/@radix-ui/react-menu/dist/index.mjs node_modules/@radix-ui/react-dropdown-menu/dist/index.mjs -S' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "onPointerEnter|onPointerLeave|disableHoverableContent|role:|role=|aria-describedby|trigger|contentId|DismissableLayer|onFocusOutside|trapFocus|FocusScope|ArrowDown|ArrowUp|Home|End" node_modules/@radix-ui/react-tooltip/dist/index.mjs node_modules/@radix-ui/react-hover-card/dist/index.mjs node_modules/@radix-ui/react-dialog/dist/index.mjs node_modules/@radix-ui/react-popover/dist/index.mjs node_modules/@radix-ui/react-menu/dist/index.mjs node_modules/@radix-ui/react-dropdown-menu/dist/index.mjs -S' in .
  succeeded in 0ms:
 node_modules/@radix-ui/react-dropdown-menu/dist/index.mjs:32:  const triggerRef = React.useRef(null);
 node_modules/@radix-ui/react-dropdown-menu/dist/index.mjs:43:      triggerId: useId(),
@@ -14851,7 +14851,7 @@ node_modules/@radix-ui/react-tooltip/dist/index.mjs:345:                "--radix
 node_modules/@radix-ui/react-tooltip/dist/index.mjs:350:              /* @__PURE__ */ jsx(VisuallyHiddenContentContextProvider, { scope: __scopeTooltip, isInside: true, children: /* @__PURE__ */ jsx(VisuallyHiddenPrimitive.Root, { id: context.contentId, role: "tooltip", children: ariaLabel || children }) })
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Sheet/sheet.principles.stories.tsx | sed -n '230,295p' && nl -ba packages/design-system/src/components/Sheet/sheet.spec.md | sed -n '17,60p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Sheet/sheet.principles.stories.tsx | sed -n '230,295p' && nl -ba packages/design-system/src/components/Sheet/sheet.spec.md | sed -n '17,60p'" in .
  succeeded in 0ms:
    230	  name: 'Side 屬性：消費者用 right（其餘內部基建）',
    231	  render: () => (
@@ -14965,7 +14965,7 @@ exec
     60	
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx | sed -n '265,290p;548,558p' && nl -ba packages/design-system/src/components/Menu/menu-item.tsx | sed -n '184,260p' && nl -ba packages/design-system/src/components/Menu/menu-item.spec.md | sed -n '146,166p;206,214p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx | sed -n '265,290p;548,558p' && nl -ba packages/design-system/src/components/Menu/menu-item.tsx | sed -n '184,260p' && nl -ba packages/design-system/src/components/Menu/menu-item.spec.md | sed -n '146,166p;206,214p'" in .
  succeeded in 0ms:
    265	
    266	      {/* Props */}

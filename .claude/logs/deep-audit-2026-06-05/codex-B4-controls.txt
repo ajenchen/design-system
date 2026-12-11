@@ -1,7 +1,7 @@
 Reading additional input from stdin...
 OpenAI Codex v0.134.0
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -24,9 +24,9 @@ ERROR: Reconnecting... 5/5
 codex
 我會按你給的 audit 規則執行：先直接讀 scope 內元件、spec、stories 和包裝到的 library source，再逐句做 claim 對照。這輪不會推測 Claude 結果，也不會用列檔當成果。
 exec
-/bin/zsh -lc 'pwd && rg -n "Checkbox|RadioGroup|Switch|Slider|SelectionControl|Rating|SegmentedControl" -S .' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'pwd && rg -n "Checkbox|RadioGroup|Switch|Slider|SelectionControl|Rating|SegmentedControl" -S .' in .
  succeeded in 0ms:
-/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.
 ./tsconfig.node.json:26:    "noFallthroughCasesInSwitch": true,
 ./tsconfig.app.json:33:    "noFallthroughCasesInSwitch": true,
 ./apps/template/src/AllDsComponents.stories.tsx:12: *   4. **禁** PW 重寫 `<DS.X minimal props>` — 必 drift(2026-05-27 5+ bug 錨例:CircularProgress size=32 / RadioGroup raw item 沒 SelectionItem / DataTable one-col / LinkInput placeholder mock / Empty 缺 icon)
@@ -1973,7 +1973,7 @@ exec
 ./packages/design-system/ds-canonical/hooks/tests/test_check_naming_and_abstraction.sh:87:const meta = { title: 'Design System/Internal/SelectionControl/Foo' }
 
 exec
-/bin/zsh -lc "find . -maxdepth 4 \\( -name 'spec.md' -o -name '*.stories.*' -o -name '*Checkbox*.tsx' -o -name '*RadioGroup*.tsx' -o -name '*Switch*.tsx' -o -name '*Slider*.tsx' -o -name '*SelectionControl*.tsx' -o -name '*Rating*.tsx' -o -name '*SegmentedControl*.tsx' \\) -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find . -maxdepth 4 \\( -name 'spec.md' -o -name '*.stories.*' -o -name '*Checkbox*.tsx' -o -name '*RadioGroup*.tsx' -o -name '*Switch*.tsx' -o -name '*Slider*.tsx' -o -name '*SelectionControl*.tsx' -o -name '*Rating*.tsx' -o -name '*SegmentedControl*.tsx' \\) -print" in .
  succeeded in 0ms:
 ./packages/design-system/tsconfig.stories.json
 ./apps/template/src/App.stories.tsx
@@ -1982,7 +1982,7 @@ exec
 codex
 初步定位到 scope 都在 `packages/design-system/src/components/...`，而且有些 anatomy/principles stories 也在同資料夾。接下來我會逐個元件讀實際 `.tsx`、`spec.md`、全部 stories，以及 import 到的 wrapper library source。
 exec
-/bin/zsh -lc "find packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl -type f \\( -name '*.tsx' -o -name '*.ts' -o -name '*.md' \\) -print" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl -type f \\( -name '*.tsx' -o -name '*.ts' -o -name '*.md' \\) -print" in .
  succeeded in 0ms:
 packages/design-system/src/components/Checkbox/checkbox.spec.md
 packages/design-system/src/components/Checkbox/checkbox.anatomy.stories.tsx
@@ -2029,7 +2029,7 @@ packages/design-system/src/components/SegmentedControl/index.ts
 packages/design-system/src/components/SegmentedControl/segmented-control.spec.md
 
 exec
-/bin/zsh -lc "find packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl -type f -name '*.spec.md' -exec sed -n '1,260p' {} \\;" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl -type f -name '*.spec.md' -exec sed -n '1,260p' {} \\;" in .
  succeeded in 0ms:
 ---
 component: Checkbox
@@ -3513,7 +3513,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 - **無 ColorMatrix**:SegmentedControl 沒有 Button 那種強調層級 variant(primary / secondary / tertiary / text)——只有「選中 / 未選」兩種 **state**,色彩變化純由 state 驅動(底色恆為 `bg-surface` 不變;選中 = `text-primary-hover` + `border-primary-hover`;未選 hover = `text-foreground`,詳「狀態」段)。這是 pill 風格元件(Chip / SegmentedControl)共用的選中規則,非 Button variant。因此 ColorMatrix(逐 variant 列色)不適用,狀態色已在 `StateBehavior` 完整覆蓋。
 
 exec
-/bin/zsh -lc "find packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl -type f -name '*.tsx' -exec sed -n '1,260p' {} \\;" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl -type f -name '*.tsx' -exec sed -n '1,260p' {} \\;" in .
  succeeded in 0ms:
 import type { Meta } from '@storybook/react'
 import { useState } from 'react'
@@ -9218,19 +9218,19 @@ export const FullWidthRule: Story = {
 codex
 已讀到各 spec 的主體和 stories 片段，但一次輸出太大被截斷；我改用帶行號的定點讀法，針對每個候選宣稱回到原文行、實作行、Radix wrapper/source 行做三點驗證。
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/Checkbox/checkbox.tsx packages/design-system/src/components/Checkbox/checkbox-group.tsx packages/design-system/src/components/RadioGroup/radio-group.tsx packages/design-system/src/components/Switch/switch.tsx packages/design-system/src/components/Slider/slider.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/Checkbox/checkbox.tsx packages/design-system/src/components/Checkbox/checkbox-group.tsx packages/design-system/src/components/RadioGroup/radio-group.tsx packages/design-system/src/components/Switch/switch.tsx packages/design-system/src/components/Slider/slider.tsx' in .
  exited 1 in 0ms:
 usage: nl [-p] [-b type] [-d delim] [-f type] [-h type] [-i incr] [-l num]
           [-n format] [-s sep] [-v startnum] [-w width] [file]
 
 exec
-/bin/zsh -lc 'nl -ba packages/design-system/src/components/SelectionControl/selection-item.tsx packages/design-system/src/components/Rating/rating.tsx packages/design-system/src/components/SegmentedControl/segmented-control.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba packages/design-system/src/components/SelectionControl/selection-item.tsx packages/design-system/src/components/Rating/rating.tsx packages/design-system/src/components/SegmentedControl/segmented-control.tsx' in .
  exited 1 in 0ms:
 usage: nl [-p] [-b type] [-d delim] [-f type] [-h type] [-i incr] [-l num]
           [-n format] [-s sep] [-v startnum] [-w width] [file]
 
 exec
-/bin/zsh -lc "rg -n \"readOnly|readonly|role=|role\\\"|keyboard|Arrow|Home|End|Space|aria-|tabIndex|default|defaultValue|defaultChecked|disabled|pointer|fieldLayout|fullWidth|tooltip|Tooltip|labelMaxLines|descMaxLines|loading|max|precision|overflow|scroll|indeterminate|checked|value=null|no options|focus trap|roving|Switch|Slider\" packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl -S" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"readOnly|readonly|role=|role\\\"|keyboard|Arrow|Home|End|Space|aria-|tabIndex|default|defaultValue|defaultChecked|disabled|pointer|fieldLayout|fullWidth|tooltip|Tooltip|labelMaxLines|descMaxLines|loading|max|precision|overflow|scroll|indeterminate|checked|value=null|no options|focus trap|roving|Switch|Slider\" packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl -S" in .
  succeeded in 0ms:
 packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:17:    world-class: ["Ant Segmented default", "Material ToggleButtonGroup default", "Carbon ContentSwitcher default"]
 packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:29:  - Carbon ContentSwitcher: github.com/carbon-design-system/carbon/tree/main/packages/react/src/components/ContentSwitcher
@@ -10547,7 +10547,7 @@ packages/design-system/src/components/Rating/rating.spec.md:206:> 本節由 `scr
 codex
 目前已有幾個高風險候選：SegmentedControl 的 tooltip/default value 宣稱、Rating 的 `aria-label` 必填/disabled semantics、RadioGroup 空值與鍵盤語意。我要先用原始碼和 Radix package source 確認，不把 stories 或 guideline 當成 code truth。
 exec
-/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/SegmentedControl/segmented-control.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/SegmentedControl/segmented-control.tsx" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -10856,7 +10856,7 @@ exec
    305	export type { SegmentedControlSize }
 
 exec
-/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/Rating/rating.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/Rating/rating.tsx" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -11166,7 +11166,7 @@ exec
    306	export { Rating }
 
 exec
-/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/RadioGroup/radio-group.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/RadioGroup/radio-group.tsx" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from "react"
@@ -11420,7 +11420,7 @@ exec
    250	export { RadioGroup, RadioGroupItem, radioItemVariants }
 
 exec
-/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/Slider/slider.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/Slider/slider.tsx" in .
  succeeded in 0ms:
      1	import * as React from 'react'
      2	import * as SliderPrimitive from '@radix-ui/react-slider'
@@ -11596,7 +11596,7 @@ exec
    172	export { Slider, sliderRootVariants }
 
 exec
-/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/SelectionControl/selection-item.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/SelectionControl/selection-item.tsx" in .
  succeeded in 0ms:
      1	import * as React from 'react'
      2	import { cva, type VariantProps } from 'class-variance-authority'
@@ -11861,9 +11861,9 @@ exec
    261	export { SelectionItem }
 
 exec
-/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/Checkbox/checkbox.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/Checkbox/checkbox.tsx" in .
 exec
-/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/Switch/switch.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "awk '{printf \"%6d\\t%s\\n\", NR, "'$0}'"' packages/design-system/src/components/Switch/switch.tsx" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import * as React from 'react'
@@ -12393,10 +12393,10 @@ exec
 codex
 逐檔對照後，很多看似可疑的點其實被 `...props` 或 Radix primitive 合法承接，不能 flag。剩下我只保留能用 DS-wide grep、行號讀檔、canonical exception 三者同時站住的 false-claim。
 exec
-/bin/zsh -lc "rg -n \"createToggleGroup|ToggleGroup|onValueChange|rovingFocus|role=|aria-pressed|aria-orientation|deselect|''|value =\" node_modules/@radix-ui/react-toggle-group node_modules/@radix-ui/react-radio-group node_modules/@radix-ui/react-slider node_modules/@radix-ui/react-checkbox node_modules/@radix-ui/react-switch -S" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"createToggleGroup|ToggleGroup|onValueChange|rovingFocus|role=|aria-pressed|aria-orientation|deselect|''|value =\" node_modules/@radix-ui/react-toggle-group node_modules/@radix-ui/react-radio-group node_modules/@radix-ui/react-slider node_modules/@radix-ui/react-checkbox node_modules/@radix-ui/react-switch -S" in .
  exited 1 in 0ms:
 exec
-/bin/zsh -lc 'rg -n "自動|tooltip|必填|未傳 `value`|default value|全都未選|No value selected|value=null|aria-label|role='"\\\"img\\\"|aria-disabled|readOnly|disabled|field-height|40|36|lg density|defaultSize|family: 4|Family\" packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl packages/design-system/src/patterns packages/design-system/src/tokens -S" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "自動|tooltip|必填|未傳 `value`|default value|全都未選|No value selected|value=null|aria-label|role='"\\\"img\\\"|aria-disabled|readOnly|disabled|field-height|40|36|lg density|defaultSize|family: 4|Family\" packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl packages/design-system/src/patterns packages/design-system/src/tokens -S" in .
  succeeded in 0ms:
 zsh:1: command not found: value
 packages/design-system/src/components/Rating/rating.stories.tsx:15:          '星星評分元件——離散 1–5 分。interactive 送出評分 / readOnly 展示平均分；precision full 整星 / half 半星。',
@@ -13783,7 +13783,7 @@ packages/design-system/src/tokens/color/color.stories.tsx:355:              <spa
 codex
 我也檢查了 token/canonical exception：Switch opacity、Slider 灰階、SelectionItem 不截斷都已有明文 SSOT，屬合法例外或實作一致；不列成問題。現在整理每個元件的 verdict 和 claim count。
 exec
-/bin/zsh -lc "find node_modules/@radix-ui/react-toggle-group node_modules/@radix-ui/react-radio-group node_modules/@radix-ui/react-slider node_modules/@radix-ui/react-checkbox node_modules/@radix-ui/react-switch -maxdepth 3 -type f \\( -name '*.js' -o -name '*.mjs' -o -name '*.d.ts' \\) -print | head -80" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find node_modules/@radix-ui/react-toggle-group node_modules/@radix-ui/react-radio-group node_modules/@radix-ui/react-slider node_modules/@radix-ui/react-checkbox node_modules/@radix-ui/react-switch -maxdepth 3 -type f \\( -name '*.js' -o -name '*.mjs' -o -name '*.d.ts' \\) -print | head -80" in .
  succeeded in 0ms:
 node_modules/@radix-ui/react-toggle-group/dist/index.js
 node_modules/@radix-ui/react-toggle-group/dist/index.mjs
@@ -13802,7 +13802,7 @@ node_modules/@radix-ui/react-switch/dist/index.mjs
 node_modules/@radix-ui/react-switch/dist/index.d.ts
 
 exec
-/bin/zsh -lc "rg -n 'role=\"slider\"|role=\"img\"|aria-label|aria-disabled|aria-busy|tabIndex|defaultValue|onValueChange|type=\"single\"|Tooltip|TooltipContent|disabled=|orientation|readOnly' packages/design-system/src/components/Rating/rating.tsx packages/design-system/src/components/SegmentedControl/segmented-control.tsx packages/design-system/src/components/Slider/slider.tsx packages/design-system/src/components/RadioGroup/radio-group.tsx -S" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n 'role=\"slider\"|role=\"img\"|aria-label|aria-disabled|aria-busy|tabIndex|defaultValue|onValueChange|type=\"single\"|Tooltip|TooltipContent|disabled=|orientation|readOnly' packages/design-system/src/components/Rating/rating.tsx packages/design-system/src/components/SegmentedControl/segmented-control.tsx packages/design-system/src/components/Slider/slider.tsx packages/design-system/src/components/RadioGroup/radio-group.tsx -S" in .
  succeeded in 0ms:
 packages/design-system/src/components/Slider/slider.tsx:58:>(({ className, size, value, defaultValue, 'aria-label': ariaLabel, ...props }, ref) => {
 packages/design-system/src/components/Slider/slider.tsx:59:  // 推導要渲染幾個 thumb:controlled 用 value,uncontrolled 用 defaultValue,
@@ -13869,7 +13869,7 @@ packages/design-system/src/components/Rating/rating.tsx:169:        tabIndex={is
 packages/design-system/src/components/Rating/rating.tsx:177:          // disabled 跟 loading 視覺相同(composite uniform dim),semantic 由 aria-disabled / aria-busy 區分
 
 exec
-/bin/zsh -lc "rg -n '未傳|全都未選|自動以|tooltip|aria-label|role=\"img\"|aria-disabled|value=null|Mode / readonly|readonly 等同|field-height-sm/md/lg|fieldHeight: 40|fieldHeight: 36|family: 4|Layout Family' packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl -S" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n '未傳|全都未選|自動以|tooltip|aria-label|role=\"img\"|aria-disabled|value=null|Mode / readonly|readonly 等同|field-height-sm/md/lg|fieldHeight: 40|fieldHeight: 36|family: 4|Layout Family' packages/design-system/src/components/Checkbox packages/design-system/src/components/RadioGroup packages/design-system/src/components/Switch packages/design-system/src/components/Slider packages/design-system/src/components/SelectionControl packages/design-system/src/components/Rating packages/design-system/src/components/SegmentedControl -S" in .
  succeeded in 0ms:
 packages/design-system/src/components/Rating/rating.stories.tsx:44:                aria-label={`平均評分 ${p.rating} 星，共 5 星,${p.count} 則評論`}
 packages/design-system/src/components/Rating/rating.stories.tsx:75:              aria-label="為這次服務給 1 到 5 星"

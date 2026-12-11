@@ -4,7 +4,7 @@
     "round": 11,
     "scope": "最終唯讀深研(禁改 code)。站 round7/9/10 上,解兩題:(Q1) DataTable『灰化鎖定 cell』現在逐行吃哪些 token/class(TD 層 vs field-wrapper 層)+ DS 有沒有把 readonly 跟 disabled 的視覺 token 分開定義 + 若真要保留『灰化鎖定 = readonly(htDimmed 式,可讀可選)』該吃哪邊 SSOT + 現吃 bg-disabled 是不是錯配根源。(Q2) DataTable cell 各狀態命名逐項列 + WebFetch MUI X / AG Grid / Handsontable cell 狀態 API 命名 + 對照我方 field 4-mode + InlineEdit read/edit 找 drift + 最該叫什麼。",
     "method": "逐行讀 data-table.tsx(isCellDisabled :1048 / cellMode :1530-1533 / TD className :1785-1829,bg-disabled :1826)+ cell-registry.tsx(CellMode :58 / displayOrDisabled :119-120 / 各 cell display branch mode= :145-462)+ column-types.ts(meta.editable :164 / meta.disabled :180 / self-doc :177)+ field-wrapper.tsx(naked disabled compound :240-245 / readonly×default bg-readonly :137-152 / bareInputStyles text-fg-disabled cascade :280-281)+ semantic.css token 定義(:181-182,:340-341)+ color.spec.md 邊界段(:663);fresh WebFetch MUI X editing / AG Grid cell-editing / Handsontable disabled-cells 取 cell 狀態 API verbatim。",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project",
+    "repoRoot": ".",
     "builds_on": [".claude/logs/inline-edit-round7.json", ".claude/logs/inline-edit-round9-final.json", ".claude/logs/inline-edit-round10-final.json"]
   },
 

@@ -38,6 +38,7 @@ import { build } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { SELFTEST_STALE_MARKER } from './lib/selftest-stale-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CAL = 'packages/design-system/src/components/Calendar'
@@ -126,7 +127,7 @@ export function run() {
 // 少了它打包直接失敗、整支閘儀器失效)
 const STUB_STORYBOOK_TEST = 'export const fn = () => () => {}\nexport const expect = () => ({})\nexport const userEvent = {}\nexport const within = () => ({})\nexport const waitFor = async () => {}\n'
 const replaceOnce = (src, from, to, label) => {
-  if (src.split(from).length !== 2) instrumentFail(`對照組「${label}」要改的片段不是剛好出現一次(原始碼改了,對照組要跟著改):${from}`)
+  if (src.split(from).length !== 2) instrumentFail(`${SELFTEST_STALE_MARKER} 對照組「${label}」要改的片段不是剛好出現一次(原始碼改了,對照組要跟著改):${from}`)
   return src.split(from).join(to)
 }
 /** mutations: { 'repo 相對路徑': (原始碼) => 突變後原始碼 } */

@@ -3,7 +3,7 @@
     "date": "2026-07-15",
     "scope": "唯讀深度研究(禁改 code)。回答 InlineEdit 重整前的 display-height SSOT 架構問題 + DataTable 破壞風險評估。",
     "method": "逐行 code/spec/token 查證,每 claim 帶 file:line cite;禁憑印象。承接既有研究 inline-edit-geometry-ssot.json + inline-edit-worldclass.json。",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project",
+    "repoRoot": ".",
     "tokenBaseline": {
       "field-height": "sm=28 / md=32 / lg=36px(預設密度)— tokens/uiSize/uiSize.css:23-25",
       "table-row": "sm=32 / md=40 / lg=48px(預設密度)— tokens/uiSize/uiSize.css:33-35",

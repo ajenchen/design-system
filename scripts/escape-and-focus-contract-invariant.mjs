@@ -179,6 +179,7 @@ import {
   INSTRUMENT_FAIL_MARKER,
   launchBrowserOrSkip,
 } from './lib/launch-browser.mjs'
+import { SELFTEST_STALE_MARKER } from './lib/selftest-stale-marker.mjs'
 import {
   InstrumentError,
   POINTERDOWN_OUTSIDE_ENV,
@@ -391,7 +392,7 @@ const MUTANTS = [
     apply: (src) => {
       const out = src.replace(/\n +name=\{name\}(?=\n)/g, '')
       const removed = src.split('\n').length - out.split('\n').length
-      if (removed !== 3) throw new InstrumentError(`突變錨點命中 ${removed} 次(應為 3):PeoplePicker 的 name={name} —— 原始碼改了,selftest 的突變要跟著改`)
+      if (removed !== 3) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變錨點命中 ${removed} 次(應為 3):PeoplePicker 的 name={name} —— 原始碼改了,selftest 的突變要跟著改`)
       return out
     },
   },

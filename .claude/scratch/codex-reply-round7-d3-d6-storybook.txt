@@ -1,6 +1,6 @@
 OpenAI Codex v0.128.0 (research preview)
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -104,7 +104,7 @@ Stage progress + per-stage findings table + final consolidated summary。
 codex
 我會把這輪當成稽核交付處理：先確認 repo 的稽核腳本、規格檔與 190 個 stories 的實際清單，再跑能在 read-only sandbox 下執行的檢查。這個環境目前是唯讀、不可請求提升權限，所以我只能讀檔與執行不寫入的命令；任何會產生 baseline/output 的 visual 腳本若需要寫檔，我會標成 deferred。
 exec
-/bin/zsh -lc "rg --files -g '*.stories.tsx' | wc -l && rg --files -g '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg --files -g '*.stories.tsx' | wc -l && rg --files -g '*.stories.tsx'" in .
  succeeded in 0ms:
      190
 src/design-system/tokens/elevation/elevation.stories.tsx
@@ -299,9 +299,9 @@ src/design-system/components/Sidebar/sidebar.anatomy.stories.tsx
 src/design-system/components/Sidebar/sidebar.principles.stories.tsx
 
 exec
-/bin/zsh -lc "pwd && rg --files | wc -l && rg --files -g 'package.json' -g 'CLAUDE.md' -g 'scripts/*perf*' -g '*audit*' -g '.claude/**' | sed -n '1,160p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "pwd && rg --files | wc -l && rg --files -g 'package.json' -g 'CLAUDE.md' -g 'scripts/*perf*' -g '*audit*' -g '.claude/**' | sed -n '1,160p'" in .
  succeeded in 0ms:
-/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.
      605
 CLAUDE.md
 package.json
@@ -330,7 +330,7 @@ scripts/visual-audit-roadmap-demo.mjs
 scripts/visual-audit-row-alignment.mjs
 
 exec
-/bin/zsh -lc "git status --short && git show --stat --oneline --decorate --no-renames 0bcfed5e && git show --name-only --format='' 0bcfed5e" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "git status --short && git show --stat --oneline --decorate --no-renames 0bcfed5e && git show --name-only --format='' 0bcfed5e" in .
  succeeded in 0ms:
 git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
 git: error: couldn't create cache file '/tmp/xcrun_db-lr36uT8H' (errno=Operation not permitted)
@@ -373,7 +373,7 @@ src/design-system/components/TreeView/tree-view.tsx
 codex
 目前確認到 `*.stories.tsx` 正好是 190 個，且 `0bcfed5e` touching 10 files。接下來我會讀稽核規則與 package scripts，然後用 repo 既有腳本先跑機械檢查；若腳本因唯讀環境寫暫存檔失敗，我會把失敗原因與可重跑命令列清楚。
 exec
-/bin/zsh -lc "sed -n '1,220p' package.json" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,220p' package.json" in .
  succeeded in 0ms:
 {
   "name": "ui-playground",
@@ -468,7 +468,7 @@ exec
 }
 
 exec
-/bin/zsh -lc "sed -n '1,260p' CLAUDE.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' CLAUDE.md" in .
  succeeded in 0ms:
 # 每次任務前的 6 條 mindset(世界級設計系統的工作底色)
 
@@ -668,9 +668,9 @@ merge 前 invoke `/component-quality-gate`(45 項 + visual + clean-code 三層)�
 正式 `src/design-system/` vs 比稿 `src/explorations/`(hook `block_prototype_imports.py` 強制隔離)。比稿 `*.v1.stories.tsx` + `notes.md`,定案升級 patterns/ 或 components/。Skills:`/prototype` / `/component-quality-gate` / `/delivery-handoff`。
 
 exec
-/bin/zsh -lc "rg --files .claude/skills .claude | rg 'design-system-audit|performance|ux|principle|example-selection|story-rules'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg --files .claude/skills .claude | rg 'design-system-audit|performance|ux|principle|example-selection|story-rules'" in .
 exec
-/bin/zsh -lc "sed -n '1,260p' scripts/check-perf-story.mjs" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' scripts/check-perf-story.mjs" in .
  succeeded in 0ms:
 .claude/skills/story-writing/references/example-selection.md
 .claude/skills/story-writing/references/example-selection.md
@@ -725,7 +725,7 @@ for (const id of ['design-system-components-datatable-展示--roadmap-all-in-one
 await browser.close()
 
 exec
-/bin/zsh -lc "sed -n '1,260p' .claude/skills/performance-audit/SKILL.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' .claude/skills/performance-audit/SKILL.md" in .
  succeeded in 0ms:
 ---
 name: performance-audit
@@ -836,7 +836,7 @@ description: Performance audit for design-system components and product UI. Chec
 - `.claude/skills/component-quality-gate/SKILL.md` — Phase 4.5 進階模式 chain 本 skill
 
 exec
-/bin/zsh -lc "sed -n '1,260p' .claude/skills/ux-audit/SKILL.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' .claude/skills/ux-audit/SKILL.md" in .
  succeeded in 0ms:
 ---
 name: ux-audit
@@ -970,7 +970,7 @@ description: UX behavior audit for design-system components and product UI. Chec
 - `.claude/skills/component-quality-gate/SKILL.md` — Phase 4.5 進階模式 chain 本 skill
 
 exec
-/bin/zsh -lc "sed -n '1,260p' .claude/skills/design-system-audit/references/principle-audit-protocol.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' .claude/skills/design-system-audit/references/principle-audit-protocol.md" in .
  succeeded in 0ms:
 # D6 設計原則稽核 Protocol(SSOT)
 
@@ -1234,7 +1234,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 ### 跨 canonical 矛盾需仲裁
 
 exec
-/bin/zsh -lc "sed -n '1,260p' .claude/rules/story-rules.md && sed -n '1,220p' .claude/skills/story-writing/references/example-selection.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "sed -n '1,260p' .claude/rules/story-rules.md && sed -n '1,220p' .claude/skills/story-writing/references/example-selection.md" in .
  succeeded in 0ms:
 ---
 paths:
@@ -1355,31 +1355,31 @@ Storybook 是**公開文件**,受眾是任何打開的設計師 / 開發者 / PM
 codex
 `/performance-audit` 與 `/ux-audit` 的本地 skill 規格已讀；兩者都要求 report-only、不自動修。ToolSearch 沒找到額外可用的 audit tool，只 lazy-loaded 了 Google Drive 搜尋，和這個本地 repo 稽核不相關，所以後續以 repo 腳本 + grep/AST-ish 掃描為主。
 exec
-/bin/zsh -lc 'node scripts/check-perf-story.mjs' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/check-perf-story.mjs' in .
 exec
-/bin/zsh -lc 'npm run visual-audit' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'npm run visual-audit' in .
 exec
-/bin/zsh -lc 'npm run build' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'npm run build' in .
  exited 1 in 145ms:
 node:internal/modules/run_main:107
     triggerUncaughtException(
     ^
 
 browserType.launch: EPERM: operation not permitted, mkdtemp '/var/folders/v4/yjl2bvsj5cn_1q5b4lgv3n280000gn/T/playwright-artifacts-lkHzTo'
-    at /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/scripts/check-perf-story.mjs:2:32 {
+    at scripts/check-perf-story.mjs:2:32 {
   name: 'Error'
 }
 
 Node.js v24.14.0
 
  exited 1 in 12668ms:
-error TS5033: Could not write file '/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/node_modules/.tmp/tsconfig.app.tsbuildinfo': EPERM: operation not permitted, open '/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/node_modules/.tmp/tsconfig.app.tsbuildinfo'.
-error TS5033: Could not write file '/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/node_modules/.tmp/tsconfig.node.tsbuildinfo': EPERM: operation not permitted, open '/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/node_modules/.tmp/tsconfig.node.tsbuildinfo'.
+error TS5033: Could not write file 'node_modules/.tmp/tsconfig.app.tsbuildinfo': EPERM: operation not permitted, open 'node_modules/.tmp/tsconfig.app.tsbuildinfo'.
+error TS5033: Could not write file 'node_modules/.tmp/tsconfig.node.tsbuildinfo': EPERM: operation not permitted, open 'node_modules/.tmp/tsconfig.node.tsbuildinfo'.
 
 codex
 機械腳本開始跑了，但唯讀 sandbox 已經擋下兩類寫入：Playwright 不能在系統 temp 建 artifact，`tsc -b` 不能寫 `.tsbuildinfo`。我會繼續等 `visual-audit` 結束或失敗，然後用純讀檔掃描補 D3/D4/D5/D6/Q5/Q6 的 semantic findings。
 exec
-/bin/zsh -lc "rg -n \"React\\.memo|memo\\(|useMemo|useCallback|useEffect|createContext|Provider value=|requestAnimationFrame|cancelAnimationFrame|setTimeout|clearTimeout|ResizeObserver|IntersectionObserver|getBoundingClientRect|offsetWidth|offsetHeight|scrollHeight|clientHeight|import \\* as|react-virtual|useVirtualizer|virtual\" src/design-system --glob '*.{tsx,ts}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"React\\.memo|memo\\(|useMemo|useCallback|useEffect|createContext|Provider value=|requestAnimationFrame|cancelAnimationFrame|setTimeout|clearTimeout|ResizeObserver|IntersectionObserver|getBoundingClientRect|offsetWidth|offsetHeight|scrollHeight|clientHeight|import \\* as|react-virtual|useVirtualizer|virtual\" src/design-system --glob '*.{tsx,ts}'" in .
  succeeded in 0ms:
 src/design-system/hooks/use-is-touch-device.ts:1:import { useState, useEffect } from 'react'
 src/design-system/hooks/use-is-touch-device.ts:12:  useEffect(() => {
@@ -2020,9 +2020,9 @@ src/design-system/components/PeoplePicker/people-picker.stories.tsx:1:import * a
 src/design-system/components/PeoplePicker/people-picker.stories.tsx:144:  React.useEffect(() => {
 
 exec
-/bin/zsh -lc "rg -n \"onClick=|onKeyDown=|tabIndex|role=|aria-|ariaLabel|aria-label|focus\\(|autoFocus|Escape|Enter|Space|Arrow|prefers-reduced-motion|duration-|transition|animate-|loading|Loading|empty|Empty|error|Error\" src/design-system --glob '*.{tsx,ts}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"onClick=|onKeyDown=|tabIndex|role=|aria-|ariaLabel|aria-label|focus\\(|autoFocus|Escape|Enter|Space|Arrow|prefers-reduced-motion|duration-|transition|animate-|loading|Loading|empty|Empty|error|Error\" src/design-system --glob '*.{tsx,ts}'" in .
 exec
-/bin/zsh -lc "rg -n \"title:\\s*['\\\"]Design System/|export const|storyName|name:\\s*['\\\"]|Option A|Option B|Lorem|foo|bar|Test value|按鈕一|按鈕二|Variant X|Rule [A-Z]|│|→\" src/design-system --glob '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"title:\\s*['\\\"]Design System/|export const|storyName|name:\\s*['\\\"]|Option A|Option B|Lorem|foo|bar|Test value|按鈕一|按鈕二|Variant X|Rule [A-Z]|│|→\" src/design-system --glob '*.stories.tsx'" in .
  succeeded in 0ms:
 src/design-system/tokens/color/color.stories.tsx:89:          '**已映射為語義 token 的色相：** blue → primary、deep-orange → error + notification、green → success、yellow → warning\n\n' +
 src/design-system/tokens/color/color.stories.tsx:97:      'deep-orange': 'error + notification',
@@ -8936,7 +8936,7 @@ src/design-system/components/Select/select.principles.stories.tsx:287:export con
 src/design-system/components/Select/select.principles.stories.tsx:288:  name: '為什麼用原生 select',
 
 exec
-/bin/zsh -lc "find src/design-system -name '*.spec.md' -maxdepth 5 | wc -l && rg -n \"canonical|SSOT|必須|禁止|Layout Family|為什麼|rationale|fg-muted|fg-secondary|dismiss|close|onDismiss|onClose|loading|empty|disabled|dark mode|density|icon-only|decision tree|Q1|Q2|Q3\" CLAUDE.md .claude/rules src/design-system --glob '*.md'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find src/design-system -name '*.spec.md' -maxdepth 5 | wc -l && rg -n \"canonical|SSOT|必須|禁止|Layout Family|為什麼|rationale|fg-muted|fg-secondary|dismiss|close|onDismiss|onClose|loading|empty|disabled|dark mode|density|icon-only|decision tree|Q1|Q2|Q3\" CLAUDE.md .claude/rules src/design-system --glob '*.md'" in .
  succeeded in 0ms:
       77
 CLAUDE.md:5:1. **對標世界級 + 不取巧省工**——每個設計決策都要能回答「Polaris / Material / Atlassian / Ant / Carbon / Apple HIG 怎麼做?」沒對齊又說不出理由 = 設計 bug。視覺整齊度不輸原版 + 符合 DS 語言**同時成立**。**禁止以「選較簡單」「省 N edits」為由選 shortcut**——一律最世界級做法。說「快速修」「省工程」是 yellow flag,停下重想。
@@ -10882,7 +10882,7 @@ src/design-system/components/Checkbox/checkbox.spec.md:328:- `../SelectionContro
 src/design-system/components/Checkbox/checkbox.spec.md:333:> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 exec
-/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('rg --files -g \\\"*.stories.tsx\\\"').toString().trim().split(/\\n/);let bad=[];for(const f of files){const s=fs.readFileSync(f,'utf8');const m=s.match(/title:\\s*['\\\"](["'^'"'\\\"]+)['\\\"]/);const title=m&&m[1];let expected;if(f.includes('/tokens/')){const name=f.split('/tokens/')[1].split('/')[0].replace(/("'^|-)([a-z])/g,(_,p,c)=>c.toUpperCase()); expected='"'Design System/Tokens/'+name;} else if(f.includes('/patterns/')){const dir=f.split('/patterns/')[1].split('/')[0]; const name=dir.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '); expected='Design System/Patterns/'+name+(f.includes('.anatomy.')?'/設計規格':f.includes('.principles.')?'/設計原則':f.includes('.stories.')?'':'');} else if(f.includes('/components/')){const name=f.split('/components/')[1].split('/')[0]; expected='Design System/Components/'+name+(f.includes('.anatomy.')?'/設計規格':f.includes('.principles.')?'/設計原則':f.endsWith('.stories.tsx')?'/展示':'');} if(title"'!==expected) bad.push({f,title,expected,line:s.slice(0,m?m.index:0).split('"'\\n').length});} console.log(JSON.stringify({count:files.length,bad},null,2));\"" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('rg --files -g \\\"*.stories.tsx\\\"').toString().trim().split(/\\n/);let bad=[];for(const f of files){const s=fs.readFileSync(f,'utf8');const m=s.match(/title:\\s*['\\\"](["'^'"'\\\"]+)['\\\"]/);const title=m&&m[1];let expected;if(f.includes('/tokens/')){const name=f.split('/tokens/')[1].split('/')[0].replace(/("'^|-)([a-z])/g,(_,p,c)=>c.toUpperCase()); expected='"'Design System/Tokens/'+name;} else if(f.includes('/patterns/')){const dir=f.split('/patterns/')[1].split('/')[0]; const name=dir.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '); expected='Design System/Patterns/'+name+(f.includes('.anatomy.')?'/設計規格':f.includes('.principles.')?'/設計原則':f.includes('.stories.')?'':'');} else if(f.includes('/components/')){const name=f.split('/components/')[1].split('/')[0]; expected='Design System/Components/'+name+(f.includes('.anatomy.')?'/設計規格':f.includes('.principles.')?'/設計原則':f.endsWith('.stories.tsx')?'/展示':'');} if(title"'!==expected) bad.push({f,title,expected,line:s.slice(0,m?m.index:0).split('"'\\n').length});} console.log(JSON.stringify({count:files.length,bad},null,2));\"" in .
  succeeded in 0ms:
 {
   "count": 190,
@@ -11065,7 +11065,7 @@ exec
 }
 
 exec
-/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('rg --files -g \\\"*.stories.tsx\\\"').toString().trim().split(/\\n/);let hits=[];const pats=['Option A','Option B','Option C','Lorem','foo','bar','Test value','按鈕一','按鈕二','Variant X','Rule A','Rule B','Rule C','│','->'];for(const f of files){const lines=fs.readFileSync(f,'utf8').split(/\\n/);lines.forEach((line,i)=>{for(const p of pats){if(line.includes(p)) hits.push({f,line:i+1,p,text:line.trim().slice(0,220)});}})} console.log(JSON.stringify({hits:hits.length,items:hits.slice(0,200)},null,2));\"" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('rg --files -g \\\"*.stories.tsx\\\"').toString().trim().split(/\\n/);let hits=[];const pats=['Option A','Option B','Option C','Lorem','foo','bar','Test value','按鈕一','按鈕二','Variant X','Rule A','Rule B','Rule C','│','->'];for(const f of files){const lines=fs.readFileSync(f,'utf8').split(/\\n/);lines.forEach((line,i)=>{for(const p of pats){if(line.includes(p)) hits.push({f,line:i+1,p,text:line.trim().slice(0,220)});}})} console.log(JSON.stringify({hits:hits.length,items:hits.slice(0,200)},null,2));\"" in .
  succeeded in 0ms:
 {
   "hits": 1046,
@@ -12274,7 +12274,7 @@ exec
 }
 
 exec
-/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('rg --files -g \\\"*.stories.tsx\\\"').toString().trim().split(/\\n/);let bad=[];for(const f of files){const s=fs.readFileSync(f,'utf8');const re=/export const (\\w+)\\s*[:=][\\s\\S]*?name:\\s*['\\\"](["'^'"'\\\"]+)['\\\"]/g;let m;while((m=re.exec(s))){const name=m[2]; if(/[A-Z][a-z]+[A-Z]|Default|Overview|Determinate|Inspector|ColorMatrix|SizeMatrix|StateBehavior|Accessibility|Type Scale|Font Weight|Line Height|UI Size|Page Layout|Layout Space|Interactive ellipsis|Two Levels|asChild prop|Button loading|Inline action/.test(name)){bad.push({f,line:s.slice(0,m.index).split('\\n').length,export:m[1],name});}}} console.log(JSON.stringify({bad:bad.length,items:bad.slice(0,300)},null,2));\"" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('rg --files -g \\\"*.stories.tsx\\\"').toString().trim().split(/\\n/);let bad=[];for(const f of files){const s=fs.readFileSync(f,'utf8');const re=/export const (\\w+)\\s*[:=][\\s\\S]*?name:\\s*['\\\"](["'^'"'\\\"]+)['\\\"]/g;let m;while((m=re.exec(s))){const name=m[2]; if(/[A-Z][a-z]+[A-Z]|Default|Overview|Determinate|Inspector|ColorMatrix|SizeMatrix|StateBehavior|Accessibility|Type Scale|Font Weight|Line Height|UI Size|Page Layout|Layout Space|Interactive ellipsis|Two Levels|asChild prop|Button loading|Inline action/.test(name)){bad.push({f,line:s.slice(0,m.index).split('\\n').length,export:m[1],name});}}} console.log(JSON.stringify({bad:bad.length,items:bad.slice(0,300)},null,2));\"" in .
  succeeded in 0ms:
 {
   "bad": 56,
@@ -12619,7 +12619,7 @@ exec
 }
 
 exec
-/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('rg --files -g \\\"*.stories.tsx\\\"').toString().trim().split(/\\n/);let bad=[];for(const f of files){const s=fs.readFileSync(f,'utf8');const m=s.match(/title:\\s*['\\\"](["'^'"'\\\"]+)['\\\"]/);const title=m&&m[1]; const parts=title?title.split('/'):[]; const ok=parts[0]=='Design System'&&['Tokens','Patterns','Components','Internal'].includes(parts[1])&&parts[2]&&['展示','設計規格','設計原則'].includes(parts[3]); if("'!ok) bad.push({f,line:m?s.slice(0,m.index).split('"'\\n').length:0,title,parts});} console.log(JSON.stringify({count:files.length,bad:bad.length,items:bad},null,2));\"" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('rg --files -g \\\"*.stories.tsx\\\"').toString().trim().split(/\\n/);let bad=[];for(const f of files){const s=fs.readFileSync(f,'utf8');const m=s.match(/title:\\s*['\\\"](["'^'"'\\\"]+)['\\\"]/);const title=m&&m[1]; const parts=title?title.split('/'):[]; const ok=parts[0]=='Design System'&&['Tokens','Patterns','Components','Internal'].includes(parts[1])&&parts[2]&&['展示','設計規格','設計原則'].includes(parts[3]); if("'!ok) bad.push({f,line:m?s.slice(0,m.index).split('"'\\n').length:0,title,parts});} console.log(JSON.stringify({count:files.length,bad:bad.length,items:bad},null,2));\"" in .
  succeeded in 0ms:
 {
   "count": 190,
@@ -12707,7 +12707,7 @@ exec
 }
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Dialog/dialog.stories.tsx | sed -n '1,70p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Dialog/dialog.stories.tsx | sed -n '1,70p'" in .
  succeeded in 0ms:
      1	// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
      2	import { useState } from 'react'
@@ -12781,7 +12781,7 @@ exec
     70	          </div>
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Avatar/avatar.tsx | sed -n '80,170p;340,380p' && nl -ba src/design-system/components/Button/button.tsx | sed -n '1,220p' && nl -ba src/design-system/components/Tag/tag.tsx | sed -n '1,230p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Avatar/avatar.tsx | sed -n '80,170p;340,380p' && nl -ba src/design-system/components/Button/button.tsx | sed -n '1,220p' && nl -ba src/design-system/components/Tag/tag.tsx | sed -n '1,230p'" in .
  succeeded in 0ms:
     80	// ── useDocumentTheme(2026-04-23;M3 Portal 逃脫防線,scope verified 2026-04-25)──
     81	// 讀 `<html data-theme>` 並 observe mutation。用於 Avatar hoverCard NameCard:
@@ -13354,7 +13354,7 @@ exec
    230	  defaultSize: 'md',
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '320,390p' && nl -ba src/design-system/components/PeoplePicker/person-display.tsx | sed -n '90,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/PeoplePicker/people-picker.tsx | sed -n '320,390p' && nl -ba src/design-system/components/PeoplePicker/person-display.tsx | sed -n '90,220p'" in .
  succeeded in 0ms:
    320	              onDismiss={onRemove}
    321	            >
@@ -13560,7 +13560,7 @@ exec
    220	
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table.tsx | sed -n '2010,2260p;2560,2668p;2800,2835p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table.tsx | sed -n '2010,2260p;2560,2668p;2800,2835p'" in .
  succeeded in 0ms:
   2010	  // ── Region helpers ──
   2011	  // hoist region id Sets 一次,避免 n_rows × n_regions 重建(virtual mode 1000+ rows 場景效益顯著)
@@ -13960,7 +13960,7 @@ exec
   2835	        //   user directive「ghost-cursor SSOT」一致。
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Button/button.tsx | sed -n '220,420p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Button/button.tsx | sed -n '220,420p'" in .
  succeeded in 0ms:
    220	  variant?: 'primary' | 'secondary' | 'tertiary' | 'text' | 'link' | (string & {})
    221	  /** 套用危險色（紅色）。可與任何 variant 組合使用。 */
@@ -14165,7 +14165,7 @@ exec
    420	              <span className="absolute top-0 right-0 translate-x-1/2 -translate-y-1/2 pointer-events-auto">
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Button/button.tsx | sed -n '420,560p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Button/button.tsx | sed -n '420,560p'" in .
  succeeded in 0ms:
    420	              <span className="absolute top-0 right-0 translate-x-1/2 -translate-y-1/2 pointer-events-auto">
    421	                {overlayBadge}
@@ -14240,7 +14240,7 @@ exec
    490	export { Button, buttonVariants, ButtonGroupContext }
 
 exec
-/bin/zsh -lc 'rg -n "<[''^>]*Provider value='"\\{\\{|Provider value=\\{["'^}'"\\n]+\\}\" src/design-system --glob '*.{tsx,ts}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "<[''^>]*Provider value='"\\{\\{|Provider value=\\{["'^}'"\\n]+\\}\" src/design-system --glob '*.{tsx,ts}'" in .
  succeeded in 0ms:
 src/design-system/lib/i18n/i18n-context.tsx:91:  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 src/design-system/components/SelectMenu/select-menu.tsx:250:      <RowSizeProvider value={size}>
@@ -14275,7 +14275,7 @@ src/design-system/components/Field/field.tsx:503:      <FieldGroupContext.Provid
 src/design-system/components/Chart/chart.tsx:59:      <ChartContext.Provider value={ctxValue}>
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table.tsx | sed -n '420,510p' && nl -ba src/design-system/components/TreeView/tree-view.tsx | sed -n '580,625p;850,995p' && nl -ba src/design-system/components/Sidebar/sidebar.tsx | sed -n '540,578p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/DataTable/data-table.tsx | sed -n '420,510p' && nl -ba src/design-system/components/TreeView/tree-view.tsx | sed -n '580,625p;850,995p' && nl -ba src/design-system/components/Sidebar/sidebar.tsx | sed -n '540,578p'" in .
  succeeded in 0ms:
    420	  const draggable = useDraggable({ id, disabled, data: { type: 'row' } })
    421	  const droppable = useDroppable({ id, disabled, data: { type: 'row' } })
@@ -14601,7 +14601,7 @@ exec
    578	        open={open}
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Tag/tag.tsx | sed -n '140,170p' && nl -ba src/design-system/hooks/use-overflow-items.ts | sed -n '190,250p' && nl -ba src/design-system/components/Breadcrumb/breadcrumb.tsx | sed -n '40,60p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Tag/tag.tsx | sed -n '140,170p' && nl -ba src/design-system/hooks/use-overflow-items.ts | sed -n '190,250p' && nl -ba src/design-system/components/Breadcrumb/breadcrumb.tsx | sed -n '40,60p'" in .
  succeeded in 0ms:
    140	function TagInner(
    141	  { className, color, size, icon: Icon, avatar, onDismiss, solid, unbounded = false, children, ...props }: TagProps,
@@ -14718,7 +14718,7 @@ exec
     60	  }, [])
 
 exec
-/bin/zsh -lc "rg -n \"setTimeout\\(|requestAnimationFrame\\(|new ResizeObserver|new IntersectionObserver|addEventListener\\(\" src/design-system --glob '*.{tsx,ts}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"setTimeout\\(|requestAnimationFrame\\(|new ResizeObserver|new IntersectionObserver|addEventListener\\(\" src/design-system --glob '*.{tsx,ts}'" in .
  succeeded in 0ms:
 src/design-system/hooks/use-is-touch-device.ts:16:    mq.addEventListener('change', handler)
 src/design-system/hooks/use-overflow-items.ts:81:    el.addEventListener('scroll', update, { passive: true })
@@ -14780,7 +14780,7 @@ src/design-system/components/DropdownMenu/dropdown-menu.stories.tsx:286:      aw
 src/design-system/components/Command/command.stories.tsx:60:    document.addEventListener('keydown', down)
 
 exec
-/bin/zsh -lc 'rg -n "<Button[''^>]*iconOnly(?![''^>]*aria-label)|<Button[''^>]*aria-label(?![''^>]*iconOnly)[''^>]*iconOnly" src/design-system --glob '"'*.{tsx,stories.tsx}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "<Button[''^>]*iconOnly(?![''^>]*aria-label)|<Button[''^>]*aria-label(?![''^>]*iconOnly)[''^>]*iconOnly" src/design-system --glob '"'*.{tsx,stories.tsx}'" in .
  exited 2 in 0ms:
 rg: regex parse error:
     (?:<Button[^>]*iconOnly(?![^>]*aria-label)|<Button[^>]*aria-label(?![^>]*iconOnly)[^>]*iconOnly)
@@ -14791,9 +14791,9 @@ Consider enabling PCRE2 with the --pcre2 flag, which can handle backreferences
 and look-around.
 
 exec
-/bin/zsh -lc 'rg -n "<div[''^>]*onClick=|<span[''^>]*onClick=|<li[''^>]*onClick=|<p[''^>]*onClick=" src/design-system --glob '"'*.{tsx,stories.tsx}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "<div[''^>]*onClick=|<span[''^>]*onClick=|<li[''^>]*onClick=|<p[''^>]*onClick=" src/design-system --glob '"'*.{tsx,stories.tsx}'" in .
 exec
-/bin/zsh -lc "rg -n \"duration-\\[|duration-[0-9]+|transition-all|animate-|prefers-reduced-motion|motion-reduce\" src/design-system --glob '*.{tsx,css,stories.tsx}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"duration-\\[|duration-[0-9]+|transition-all|animate-|prefers-reduced-motion|motion-reduce\" src/design-system --glob '*.{tsx,css,stories.tsx}'" in .
  exited 1 in 0ms:
  succeeded in 0ms:
 src/design-system/patterns/element-anatomy/item-anatomy.tsx:703:    "opacity-0 group-hover/menu-item:opacity-100 group-has-[:focus-visible]/menu-item:opacity-100 transition-opacity duration-150",
@@ -14869,7 +14869,7 @@ src/design-system/components/Sheet/sheet.tsx:68:  "fixed z-50 flex flex-col bg-s
 src/design-system/components/Skeleton/skeleton.tsx:10:    className={cn("animate-pulse rounded-md bg-muted motion-reduce:animate-none", className)}
 
 exec
-/bin/zsh -lc "rg --pcre2 -n \"<Button(?=[\\s\\S]*?iconOnly)(?"'![''^>]*aria-label)[''^>]*>" src/design-system --glob '"'*.{tsx,stories.tsx}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg --pcre2 -n \"<Button(?=[\\s\\S]*?iconOnly)(?"'![''^>]*aria-label)[''^>]*>" src/design-system --glob '"'*.{tsx,stories.tsx}'" in .
  succeeded in 0ms:
 src/design-system/patterns/horizontal-overflow/horizontal-overflow.tsx:17: * 所有 horizontal overflow 的 affordance 一律是 `<Button variant="text" size="sm" iconOnly>`。
 src/design-system/patterns/horizontal-overflow/horizontal-overflow.tsx:142: * Root 是 `<Button variant="text" size="sm" iconOnly>`——跟 Tabs / Chip /
@@ -14880,7 +14880,7 @@ src/design-system/components/FileViewer/file-viewer.tsx:390:        {/* Close X 
 src/design-system/components/FileViewer/file-viewer.tsx:464:        {/* InfoPanel close 走 dismiss canonical `<Button iconOnly dismiss />`,對齊 button.spec.md
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/FileViewer/image-renderer.tsx | sed -n '100,180p;220,320p' && nl -ba src/design-system/components/FileViewer/file-viewer.tsx | sed -n '830,875p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/FileViewer/image-renderer.tsx | sed -n '100,180p;220,320p' && nl -ba src/design-system/components/FileViewer/file-viewer.tsx | sed -n '830,875p'" in .
  succeeded in 0ms:
    100	    return Math.floor(clamped * 100)
    101	  }, [])
@@ -15048,7 +15048,7 @@ exec
    875	    // files 為空或 index 超界 — 不渲染
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/FileViewer/image-renderer.tsx | sed -n '180,222p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/FileViewer/image-renderer.tsx | sed -n '180,222p'" in .
  succeeded in 0ms:
    180	  }, [fitRequest, loaded, computeFitScale, clampToPct, onZoomChange])
    181	
@@ -15095,7 +15095,7 @@ exec
    222	      >
 
 exec
-/bin/zsh -lc "rg -n \"from ['\\\"]recharts|from ['\\\"]react-day-picker|from ['\\\"]date-fns|from ['\\\"]lucide-react|import \\* as .*lucide\" src/design-system --glob '*.{tsx,ts}'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"from ['\\\"]recharts|from ['\\\"]react-day-picker|from ['\\\"]date-fns|from ['\\\"]lucide-react|import \\* as .*lucide\" src/design-system --glob '*.{tsx,ts}'" in .
  succeeded in 0ms:
 src/design-system/tokens/radius/radius.stories.tsx:3:import { Plus } from 'lucide-react'
 src/design-system/patterns/element-anatomy/item-anatomy.tsx:4:import type { LucideIcon } from "lucide-react"
@@ -15261,9 +15261,9 @@ src/design-system/components/FieldControlGroup/field-control-group.principles.st
 src/design-system/components/Avatar/avatar.stories.tsx:2:import { User, Building2 } from 'lucide-react'
 
 exec
-/bin/zsh -lc 'du -sh node_modules/lucide-react node_modules/recharts node_modules/react-day-picker node_modules/date-fns node_modules/@dnd-kit 2>/dev/null || true' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'du -sh node_modules/lucide-react node_modules/recharts node_modules/react-day-picker node_modules/date-fns node_modules/@dnd-kit 2>/dev/null || true' in .
 exec
-/bin/zsh -lc "find . -maxdepth 3 -type f \\( -path './dist/*' -o -path './storybook-static/*' \\) | head -50 && du -sh dist storybook-static 2>/dev/null || true" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find . -maxdepth 3 -type f \\( -path './dist/*' -o -path './storybook-static/*' \\) | head -50 && du -sh dist storybook-static 2>/dev/null || true" in .
  succeeded in 202ms:
  45M	node_modules/lucide-react
 8.5M	node_modules/recharts
@@ -15276,7 +15276,7 @@ exec
  13M	storybook-static
 
 exec
-/bin/zsh -lc "find storybook-static/assets -type f -name '*.js' -exec wc -c {} + | sort -nr | head -30" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find storybook-static/assets -type f -name '*.js' -exec wc -c {} + | sort -nr | head -30" in .
  succeeded in 0ms:
  8732061 total
   874075 storybook-static/assets/DocsRenderer-CFRXHY34-NIdq05cn.js
@@ -15310,7 +15310,7 @@ exec
    42365 storybook-static/assets/field.stories-CST8OMQR.js
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Chart/chart.tsx | sed -n '1,80p' && nl -ba src/design-system/components/Chart/chart.stories.tsx | sed -n '1,40p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Chart/chart.tsx | sed -n '1,80p' && nl -ba src/design-system/components/Chart/chart.stories.tsx | sed -n '1,40p'" in .
  succeeded in 0ms:
      1	import * as React from 'react'
      2	import * as RechartsPrimitive from 'recharts'
@@ -15434,7 +15434,7 @@ exec
     40	
 
 exec
-/bin/zsh -lc "wc -l CLAUDE.md .claude/skills/performance-audit/SKILL.md .claude/skills/ux-audit/SKILL.md .claude/skills/design-system-audit/references/principle-audit-protocol.md .claude/rules/story-rules.md .claude/rules/meta-patterns.md && find src/design-system -name '*.spec.md' -maxdepth 5 -print0 | xargs -0 wc -l | sort -nr | head -30" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "wc -l CLAUDE.md .claude/skills/performance-audit/SKILL.md .claude/skills/ux-audit/SKILL.md .claude/skills/design-system-audit/references/principle-audit-protocol.md .claude/rules/story-rules.md .claude/rules/meta-patterns.md && find src/design-system -name '*.spec.md' -maxdepth 5 -print0 | xargs -0 wc -l | sort -nr | head -30" in .
  succeeded in 0ms:
      196 CLAUDE.md
      107 .claude/skills/performance-audit/SKILL.md
@@ -15475,7 +15475,7 @@ exec
      253 src/design-system/components/Carousel/carousel.spec.md
 
 exec
-/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('find src/design-system/components src/design-system/patterns -name \\\"*.spec.md\\\" -maxdepth 5').toString().trim().split(/\\n/).filter(Boolean);let miss=[];for(const f of files){const s=fs.readFileSync(f,'utf8'); if("'!s.includes('"'Layout Family')) miss.push({f,line:1,first:s.split(/\\n/).slice(0,8).join(' | ')});} console.log(JSON.stringify({total:files.length,missing:miss.length,items:miss.slice(0,100)},null,2));\"" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('find src/design-system/components src/design-system/patterns -name \\\"*.spec.md\\\" -maxdepth 5').toString().trim().split(/\\n/).filter(Boolean);let miss=[];for(const f of files){const s=fs.readFileSync(f,'utf8'); if("'!s.includes('"'Layout Family')) miss.push({f,line:1,first:s.split(/\\n/).slice(0,8).join(' | ')});} console.log(JSON.stringify({total:files.length,missing:miss.length,items:miss.slice(0,100)},null,2));\"" in .
  succeeded in 0ms:
 {
   "total": 69,
@@ -15490,7 +15490,7 @@ exec
 }
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/FieldControlGroup/field-control-group.spec.md | sed -n '1,40p' && rg -n \"picsum|images.unsplash|source.unsplash|https://\" src/design-system/components/Carousel/carousel.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/FieldControlGroup/field-control-group.spec.md | sed -n '1,40p' && rg -n \"picsum|images.unsplash|source.unsplash|https://\" src/design-system/components/Carousel/carousel.stories.tsx" in .
  succeeded in 0ms:
      1	---
      2	component: FieldControlGroup
@@ -15542,7 +15542,7 @@ exec
 38:  { label: '情境', image: 'https://picsum.photos/seed/headphones-lifestyle/480/480' },
 
 exec
-/bin/zsh -lc 'git show --no-ext-diff --unified=80 -- src/design-system/components/FieldControlGroup/field-control-group.spec.md src/design-system/components/Carousel/carousel.stories.tsx src/design-system/components/DataTable/data-table.stories.tsx src/design-system/components/DatePicker/date-picker.stories.tsx src/design-system/components/TimePicker/time-picker.principles.stories.tsx src/design-system/components/Chip/chip.tsx src/design-system/components/LinkInput/link-input.tsx src/design-system/components/OverflowIndicator/overflow-indicator.tsx src/design-system/components/Tabs/tabs.tsx src/design-system/components/TreeView/tree-view.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'git show --no-ext-diff --unified=80 -- src/design-system/components/FieldControlGroup/field-control-group.spec.md src/design-system/components/Carousel/carousel.stories.tsx src/design-system/components/DataTable/data-table.stories.tsx src/design-system/components/DatePicker/date-picker.stories.tsx src/design-system/components/TimePicker/time-picker.principles.stories.tsx src/design-system/components/Chip/chip.tsx src/design-system/components/LinkInput/link-input.tsx src/design-system/components/OverflowIndicator/overflow-indicator.tsx src/design-system/components/Tabs/tabs.tsx src/design-system/components/TreeView/tree-view.tsx' in .
  succeeded in 0ms:
 git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
 git: error: couldn't create cache file '/tmp/xcrun_db-it2FPJU4' (errno=Operation not permitted)
@@ -17300,7 +17300,7 @@ index 6e90a407..1aab6002 100644
              // 找 parent 來放
 
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Chip/chip.tsx | sed -n '250,295p' && nl -ba src/design-system/components/LinkInput/link-input.tsx | sed -n '145,180p' && nl -ba src/design-system/components/OverflowIndicator/overflow-indicator.tsx | sed -n '35,82p' && nl -ba src/design-system/components/Tabs/tabs.tsx | sed -n '260,290p' && nl -ba src/design-system/components/TreeView/tree-view.tsx | sed -n '375,392p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Chip/chip.tsx | sed -n '250,295p' && nl -ba src/design-system/components/LinkInput/link-input.tsx | sed -n '145,180p' && nl -ba src/design-system/components/OverflowIndicator/overflow-indicator.tsx | sed -n '35,82p' && nl -ba src/design-system/components/Tabs/tabs.tsx | sed -n '260,290p' && nl -ba src/design-system/components/TreeView/tree-view.tsx | sed -n '375,392p'" in .
  succeeded in 0ms:
    250	        return Array.isArray(groupValue) && groupValue.includes(chipValue)
    251	      }
@@ -17491,15 +17491,16 @@ web search:
 web search: 
 web search: https://picsum.photos/seed/kyoto/960/360
 exec
-/bin/zsh -lc 'curl -I -L --max-time 10 https://picsum.photos/seed/kyoto/960/360' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'curl -I -L --max-time 10 https://picsum.photos/seed/kyoto/960/360' in .
  exited 6 in 0ms:
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
-  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0curl: (6) Could not resolve host: picsum.photos
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0curl: (6) Could not resolve host: picsum.photos
 
 2026-05-16T15:00:11.129426Z ERROR codex_core::tools::router: error=write_stdin failed: stdin is closed for this session; rerun exec_command with tty=true to keep stdin open
 exec
-/bin/zsh -lc "nl -ba src/design-system/components/Menu/menu-item.tsx | sed -n '168,205p' && nl -ba src/design-system/components/Menu/menu-item.stories.tsx | sed -n '35,45p;135,146p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba src/design-system/components/Menu/menu-item.tsx | sed -n '168,205p' && nl -ba src/design-system/components/Menu/menu-item.stories.tsx | sed -n '35,45p;135,146p'" in .
  succeeded in 0ms:
    168	      return (
    169	        <div
@@ -17564,7 +17565,7 @@ exec
    146	      </MenuFooter>
 
 exec
-/bin/zsh -lc 'rg -n "const meta|title:|export default meta" src/design-system/components/Dialog/dialog.stories.tsx' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "const meta|title:|export default meta" src/design-system/components/Dialog/dialog.stories.tsx' in .
  succeeded in 0ms:
 36:    { key: 'email', title: '電子郵件通知', desc: '接收每日摘要到信箱', checked: email, onChange: setEmail },
 37:    { key: 'push', title: '推播通知', desc: '即時推送到桌面與手機', checked: push, onChange: setPush },
@@ -17575,7 +17576,7 @@ exec
 154:    //   - title:name(body font-medium)
 
 exec
-/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('rg --files -g \\\"*.stories.tsx\\\"').toString().trim().split(/\\n/);let bad=[];for(const f of files){const s=fs.readFileSync(f,'utf8');const idx=s.search(/const meta|export default \\{/);const sub=idx>=0?s.slice(idx):s;const m=sub.match(/title:\\s*['\\\"](["'^'"'\\\"]+)['\\\"]/);const title=m&&m[1]; const line=m?s.slice(0,idx+m.index).split('\\n').length:0; const parts=title?title.split('/'):[]; const ok=parts[0]=='Design System'&&['Tokens','Patterns','Components','Internal'].includes(parts[1])&&parts[2]&&['展示','設計規格','設計原則'].includes(parts[3]); if("'!ok) bad.push({f,line,title});} console.log(JSON.stringify({count:files.length,bad:bad.length,items:bad},null,2));"' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "node -e \"const fs=require('fs'),cp=require('child_process');const files=cp.execSync('rg --files -g \\\"*.stories.tsx\\\"').toString().trim().split(/\\n/);let bad=[];for(const f of files){const s=fs.readFileSync(f,'utf8');const idx=s.search(/const meta|export default \\{/);const sub=idx>=0?s.slice(idx):s;const m=sub.match(/title:\\s*['\\\"](["'^'"'\\\"]+)['\\\"]/);const title=m&&m[1]; const line=m?s.slice(0,idx+m.index).split('\\n').length:0; const parts=title?title.split('/'):[]; const ok=parts[0]=='Design System'&&['Tokens','Patterns','Components','Internal'].includes(parts[1])&&parts[2]&&['展示','設計規格','設計原則'].includes(parts[3]); if("'!ok) bad.push({f,line,title});} console.log(JSON.stringify({count:files.length,bad:bad.length,items:bad},null,2));"' in .
  succeeded in 0ms:
 {
   "count": 190,
@@ -17625,16 +17626,16 @@ Progress: `node scripts/check-perf-story.mjs` attempted, blocked by read-only sa
 
 | Finding | Type | Evidence | Action |
 |---|---|---|---|
-| Storybook built chunk has one DS-owned over-200KB chunk: `chart-BDOwKhQz.js` = `442,601` bytes | Absolute | [chart.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Chart/chart.tsx:2): `import * as RechartsPrimitive from 'recharts'` | Autonomous-fix candidate: split Chart docs/examples or lazy-load chart stories; production import policy needs user decision only if Chart API changes |
-| DataTable row DnD context creates fresh provider value per row render | AI judgement | [data-table.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.tsx:437): `const ctxValue: SortableRowCtxValue = {` and provider at line 454 | Perf candidate: memoize `ctxValue` / `style` if profiler confirms row subtree churn |
-| Hot paths mostly have existing mitigations | Consistency | Avatar has `React.memo` at [avatar.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Avatar/avatar.tsx:365); DataTable uses `useVirtualizer` and scroll-defer at [data-table.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.tsx:2237) | No finding |
+| Storybook built chunk has one DS-owned over-200KB chunk: `chart-BDOwKhQz.js` = `442,601` bytes | Absolute | [chart.tsx](src/design-system/components/Chart/chart.tsx:2): `import * as RechartsPrimitive from 'recharts'` | Autonomous-fix candidate: split Chart docs/examples or lazy-load chart stories; production import policy needs user decision only if Chart API changes |
+| DataTable row DnD context creates fresh provider value per row render | AI judgement | [data-table.tsx](src/design-system/components/DataTable/data-table.tsx:437): `const ctxValue: SortableRowCtxValue = {` and provider at line 454 | Perf candidate: memoize `ctxValue` / `style` if profiler confirms row subtree churn |
+| Hot paths mostly have existing mitigations | Consistency | Avatar has `React.memo` at [avatar.tsx](src/design-system/components/Avatar/avatar.tsx:365); DataTable uses `useVirtualizer` and scroll-defer at [data-table.tsx](src/design-system/components/DataTable/data-table.tsx:2237) | No finding |
 
 **Q2 D4 UX**
 | Finding | Type | Evidence | Action |
 |---|---|---|---|
-| `MenuItem` renders clickable `div role="option"` but does not supply default Enter/Space activation | Absolute | [menu-item.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Menu/menu-item.tsx:185): `<div`; line 187 `role="option"`; line 201 `onClick={...props.onClick}`; line 202 only forwards `props.onKeyDown` | Autonomous-fix candidate if keeping custom listbox; SSOT-UX decision required if migrating to Radix menu/select primitives |
-| Story examples use `MenuItem checkbox ... onClick` without keyboard handler | Absolute | [menu-item.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Menu/menu-item.stories.tsx:139): `onClick={() => toggle('email')}` | Fix with component-level key handling, not per-story patch |
-| Animation token timing mostly aligned | Consistency | Common `duration-150`; Sheet explicitly documents 300ms at [sheet.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Sheet/sheet.tsx:67) | No global violation found |
+| `MenuItem` renders clickable `div role="option"` but does not supply default Enter/Space activation | Absolute | [menu-item.tsx](src/design-system/components/Menu/menu-item.tsx:185): `<div`; line 187 `role="option"`; line 201 `onClick={...props.onClick}`; line 202 only forwards `props.onKeyDown` | Autonomous-fix candidate if keeping custom listbox; SSOT-UX decision required if migrating to Radix menu/select primitives |
+| Story examples use `MenuItem checkbox ... onClick` without keyboard handler | Absolute | [menu-item.stories.tsx](src/design-system/components/Menu/menu-item.stories.tsx:139): `onClick={() => toggle('email')}` | Fix with component-level key handling, not per-story patch |
+| Animation token timing mostly aligned | Consistency | Common `duration-150`; Sheet explicitly documents 300ms at [sheet.tsx](src/design-system/components/Sheet/sheet.tsx:67) | No global violation found |
 
 **Q3 D5 視覺**
 Progress: `npm run visual-audit` attempted. Result: `[visual-audit] storybook 120s 未就緒`. Layer A pixel verify is deferred to a writable/local browser run.
@@ -17642,13 +17643,13 @@ Progress: `npm run visual-audit` attempted. Result: `[visual-audit] storybook 12
 | Finding | Type | Evidence | Action |
 |---|---|---|---|
 | Layer A mechanical pixel check not completed in this sandbox | Absolute | visual-audit timed out waiting for Storybook; Playwright/temp writes are blocked | User should rerun `npm run visual-audit` locally |
-| Carousel now uses real remote photos, but seeded Picsum labels are not semantically guaranteed to match “Kyoto/headphones” | AI judgement | [carousel.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Carousel/carousel.stories.tsx:28): `seed/kyoto`; line 35: `seed/headphones-front` | Autonomous-fix candidate: use checked-in assets or verified image IDs; external-content policy is user decision if DS wants offline-stable stories |
+| Carousel now uses real remote photos, but seeded Picsum labels are not semantically guaranteed to match “Kyoto/headphones” | AI judgement | [carousel.stories.tsx](src/design-system/components/Carousel/carousel.stories.tsx:28): `seed/kyoto`; line 35: `seed/headphones-front` | Autonomous-fix candidate: use checked-in assets or verified image IDs; external-content policy is user decision if DS wants offline-stable stories |
 
 **Q4 D6 原則自檢**
 | Finding | Type | Evidence | Action |
 |---|---|---|---|
-| Governance budget drift: many ordinary component specs exceed `spec ≤ 300` unless explicitly marked foundational | Consistency | CLAUDE budget at [CLAUDE.md](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/CLAUDE.md:35); examples: `FileItem` 467 lines, `Button` 450, `Steps` 445 | Requires user decision for pruning priority; do not auto-delete canonical content |
-| `principle-audit-protocol.md` has 5 D6 sub-dims, while this round request names 4 | Consistency | [principle-audit-protocol.md](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/skills/design-system-audit/references/principle-audit-protocol.md:17): `D6 5 子維` | Treat D6e predicate self-test as canonical extra, not a failure |
+| Governance budget drift: many ordinary component specs exceed `spec ≤ 300` unless explicitly marked foundational | Consistency | CLAUDE budget at [CLAUDE.md](CLAUDE.md:35); examples: `FileItem` 467 lines, `Button` 450, `Steps` 445 | Requires user decision for pruning priority; do not auto-delete canonical content |
+| `principle-audit-protocol.md` has 5 D6 sub-dims, while this round request names 4 | Consistency | [principle-audit-protocol.md](.claude/skills/design-system-audit/references/principle-audit-protocol.md:17): `D6 5 子維` | Treat D6e predicate self-test as canonical extra, not a failure |
 | Component/pattern specs almost all declare Layout Family | Absolute | Only `item-anatomy.spec.md` lacks literal `Layout Family`, but it is the super-foundational owner of Family 1/2 | No actionable bug unless you require literal wording in owner specs |
 
 **Q5 190 stories exhaustive**
@@ -17656,16 +17657,16 @@ Progress: all `190` `*.stories.tsx` files inventoried. Title canonical check ran
 
 | Finding | Type | Evidence | Action |
 |---|---|---|---|
-| 7 story files violate canonical 4-part title shape | Absolute | Tokens: [elevation.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/tokens/elevation/elevation.stories.tsx:5), [typography.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/tokens/typography/typography.stories.tsx:4), [radius.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/tokens/radius/radius.stories.tsx:6), [density.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/tokens/density/density.stories.tsx:4), [color.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/tokens/color/color.stories.tsx:5); Patterns: [item-anatomy.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/patterns/element-anatomy/item-anatomy.stories.tsx:40), [action-bar.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/patterns/action-bar/action-bar.stories.tsx:14) | Autonomous-fix candidate: append `/展示` or correct category suffix |
-| Several story names still read as implementation labels, e.g. `Default`, `Overview`, `SizeMatrix` | Consistency | Example [breadcrumb.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Breadcrumb/breadcrumb.stories.tsx:31): `name: 'Default'`; [field-control-group.anatomy.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/FieldControlGroup/field-control-group.anatomy.stories.tsx:50): `name: 'SizeMatrix'` | Autonomous-fix candidate: rename to reader-facing Chinese labels |
+| 7 story files violate canonical 4-part title shape | Absolute | Tokens: [elevation.stories.tsx](src/design-system/tokens/elevation/elevation.stories.tsx:5), [typography.stories.tsx](src/design-system/tokens/typography/typography.stories.tsx:4), [radius.stories.tsx](src/design-system/tokens/radius/radius.stories.tsx:6), [density.stories.tsx](src/design-system/tokens/density/density.stories.tsx:4), [color.stories.tsx](src/design-system/tokens/color/color.stories.tsx:5); Patterns: [item-anatomy.stories.tsx](src/design-system/patterns/element-anatomy/item-anatomy.stories.tsx:40), [action-bar.stories.tsx](src/design-system/patterns/action-bar/action-bar.stories.tsx:14) | Autonomous-fix candidate: append `/展示` or correct category suffix |
+| Several story names still read as implementation labels, e.g. `Default`, `Overview`, `SizeMatrix` | Consistency | Example [breadcrumb.stories.tsx](src/design-system/components/Breadcrumb/breadcrumb.stories.tsx:31): `name: 'Default'`; [field-control-group.anatomy.stories.tsx](src/design-system/components/FieldControlGroup/field-control-group.anatomy.stories.tsx:50): `name: 'SizeMatrix'` | Autonomous-fix candidate: rename to reader-facing Chinese labels |
 
 **Q6 commit `0bcfed5e` 8 fixes verify**
 | Item | Verdict | Evidence |
 |---|---|---|
-| FieldControlGroup Layout Family | PASS | [field-control-group.spec.md](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/FieldControlGroup/field-control-group.spec.md:21): `Layout Family:self-contained...frontmatter family: self-contained` |
+| FieldControlGroup Layout Family | PASS | [field-control-group.spec.md](src/design-system/components/FieldControlGroup/field-control-group.spec.md:21): `Layout Family:self-contained...frontmatter family: self-contained` |
 | Carousel real photo URLs | PARTIAL | Picsum official docs confirm seeded URL format. Local `curl` failed DNS due sandbox network. Semantic risk remains: seeds do not guarantee city/product content. |
 | 3 story name cleanup | PASS | Commit diff shows DatePicker/DataTable names cleaned; TimePicker `Rule:` prefixes removed. |
-| 5 rAF/setTimeout cleanup | PASS | LinkInput [line 163](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/LinkInput/link-input.tsx:163), OverflowIndicator [line 44](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/OverflowIndicator/overflow-indicator.tsx:44), Chip [line 278](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Chip/chip.tsx:278), Tabs [line 275](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Tabs/tabs.tsx:275), TreeView [line 381](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/TreeView/tree-view.tsx:381) |
+| 5 rAF/setTimeout cleanup | PASS | LinkInput [line 163](src/design-system/components/LinkInput/link-input.tsx:163), OverflowIndicator [line 44](src/design-system/components/OverflowIndicator/overflow-indicator.tsx:44), Chip [line 278](src/design-system/components/Chip/chip.tsx:278), Tabs [line 275](src/design-system/components/Tabs/tabs.tsx:275), TreeView [line 381](src/design-system/components/TreeView/tree-view.tsx:381) |
 | Silent regression | AI judgement | Carousel stories now depend on external background images; offline or DNS failure degrades visuals. |
 
 **Consolidated**
@@ -17677,16 +17678,16 @@ Progress: `node scripts/check-perf-story.mjs` attempted, blocked by read-only sa
 
 | Finding | Type | Evidence | Action |
 |---|---|---|---|
-| Storybook built chunk has one DS-owned over-200KB chunk: `chart-BDOwKhQz.js` = `442,601` bytes | Absolute | [chart.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Chart/chart.tsx:2): `import * as RechartsPrimitive from 'recharts'` | Autonomous-fix candidate: split Chart docs/examples or lazy-load chart stories; production import policy needs user decision only if Chart API changes |
-| DataTable row DnD context creates fresh provider value per row render | AI judgement | [data-table.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.tsx:437): `const ctxValue: SortableRowCtxValue = {` and provider at line 454 | Perf candidate: memoize `ctxValue` / `style` if profiler confirms row subtree churn |
-| Hot paths mostly have existing mitigations | Consistency | Avatar has `React.memo` at [avatar.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Avatar/avatar.tsx:365); DataTable uses `useVirtualizer` and scroll-defer at [data-table.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/DataTable/data-table.tsx:2237) | No finding |
+| Storybook built chunk has one DS-owned over-200KB chunk: `chart-BDOwKhQz.js` = `442,601` bytes | Absolute | [chart.tsx](src/design-system/components/Chart/chart.tsx:2): `import * as RechartsPrimitive from 'recharts'` | Autonomous-fix candidate: split Chart docs/examples or lazy-load chart stories; production import policy needs user decision only if Chart API changes |
+| DataTable row DnD context creates fresh provider value per row render | AI judgement | [data-table.tsx](src/design-system/components/DataTable/data-table.tsx:437): `const ctxValue: SortableRowCtxValue = {` and provider at line 454 | Perf candidate: memoize `ctxValue` / `style` if profiler confirms row subtree churn |
+| Hot paths mostly have existing mitigations | Consistency | Avatar has `React.memo` at [avatar.tsx](src/design-system/components/Avatar/avatar.tsx:365); DataTable uses `useVirtualizer` and scroll-defer at [data-table.tsx](src/design-system/components/DataTable/data-table.tsx:2237) | No finding |
 
 **Q2 D4 UX**
 | Finding | Type | Evidence | Action |
 |---|---|---|---|
-| `MenuItem` renders clickable `div role="option"` but does not supply default Enter/Space activation | Absolute | [menu-item.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Menu/menu-item.tsx:185): `<div`; line 187 `role="option"`; line 201 `onClick={...props.onClick}`; line 202 only forwards `props.onKeyDown` | Autonomous-fix candidate if keeping custom listbox; SSOT-UX decision required if migrating to Radix menu/select primitives |
-| Story examples use `MenuItem checkbox ... onClick` without keyboard handler | Absolute | [menu-item.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Menu/menu-item.stories.tsx:139): `onClick={() => toggle('email')}` | Fix with component-level key handling, not per-story patch |
-| Animation token timing mostly aligned | Consistency | Common `duration-150`; Sheet explicitly documents 300ms at [sheet.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Sheet/sheet.tsx:67) | No global violation found |
+| `MenuItem` renders clickable `div role="option"` but does not supply default Enter/Space activation | Absolute | [menu-item.tsx](src/design-system/components/Menu/menu-item.tsx:185): `<div`; line 187 `role="option"`; line 201 `onClick={...props.onClick}`; line 202 only forwards `props.onKeyDown` | Autonomous-fix candidate if keeping custom listbox; SSOT-UX decision required if migrating to Radix menu/select primitives |
+| Story examples use `MenuItem checkbox ... onClick` without keyboard handler | Absolute | [menu-item.stories.tsx](src/design-system/components/Menu/menu-item.stories.tsx:139): `onClick={() => toggle('email')}` | Fix with component-level key handling, not per-story patch |
+| Animation token timing mostly aligned | Consistency | Common `duration-150`; Sheet explicitly documents 300ms at [sheet.tsx](src/design-system/components/Sheet/sheet.tsx:67) | No global violation found |
 
 **Q3 D5 視覺**
 Progress: `npm run visual-audit` attempted. Result: `[visual-audit] storybook 120s 未就緒`. Layer A pixel verify is deferred to a writable/local browser run.
@@ -17694,13 +17695,13 @@ Progress: `npm run visual-audit` attempted. Result: `[visual-audit] storybook 12
 | Finding | Type | Evidence | Action |
 |---|---|---|---|
 | Layer A mechanical pixel check not completed in this sandbox | Absolute | visual-audit timed out waiting for Storybook; Playwright/temp writes are blocked | User should rerun `npm run visual-audit` locally |
-| Carousel now uses real remote photos, but seeded Picsum labels are not semantically guaranteed to match “Kyoto/headphones” | AI judgement | [carousel.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Carousel/carousel.stories.tsx:28): `seed/kyoto`; line 35: `seed/headphones-front` | Autonomous-fix candidate: use checked-in assets or verified image IDs; external-content policy is user decision if DS wants offline-stable stories |
+| Carousel now uses real remote photos, but seeded Picsum labels are not semantically guaranteed to match “Kyoto/headphones” | AI judgement | [carousel.stories.tsx](src/design-system/components/Carousel/carousel.stories.tsx:28): `seed/kyoto`; line 35: `seed/headphones-front` | Autonomous-fix candidate: use checked-in assets or verified image IDs; external-content policy is user decision if DS wants offline-stable stories |
 
 **Q4 D6 原則自檢**
 | Finding | Type | Evidence | Action |
 |---|---|---|---|
-| Governance budget drift: many ordinary component specs exceed `spec ≤ 300` unless explicitly marked foundational | Consistency | CLAUDE budget at [CLAUDE.md](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/CLAUDE.md:35); examples: `FileItem` 467 lines, `Button` 450, `Steps` 445 | Requires user decision for pruning priority; do not auto-delete canonical content |
-| `principle-audit-protocol.md` has 5 D6 sub-dims, while this round request names 4 | Consistency | [principle-audit-protocol.md](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/.claude/skills/design-system-audit/references/principle-audit-protocol.md:17): `D6 5 子維` | Treat D6e predicate self-test as canonical extra, not a failure |
+| Governance budget drift: many ordinary component specs exceed `spec ≤ 300` unless explicitly marked foundational | Consistency | CLAUDE budget at [CLAUDE.md](CLAUDE.md:35); examples: `FileItem` 467 lines, `Button` 450, `Steps` 445 | Requires user decision for pruning priority; do not auto-delete canonical content |
+| `principle-audit-protocol.md` has 5 D6 sub-dims, while this round request names 4 | Consistency | [principle-audit-protocol.md](.claude/skills/design-system-audit/references/principle-audit-protocol.md:17): `D6 5 子維` | Treat D6e predicate self-test as canonical extra, not a failure |
 | Component/pattern specs almost all declare Layout Family | Absolute | Only `item-anatomy.spec.md` lacks literal `Layout Family`, but it is the super-foundational owner of Family 1/2 | No actionable bug unless you require literal wording in owner specs |
 
 **Q5 190 stories exhaustive**
@@ -17708,16 +17709,16 @@ Progress: all `190` `*.stories.tsx` files inventoried. Title canonical check ran
 
 | Finding | Type | Evidence | Action |
 |---|---|---|---|
-| 7 story files violate canonical 4-part title shape | Absolute | Tokens: [elevation.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/tokens/elevation/elevation.stories.tsx:5), [typography.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/tokens/typography/typography.stories.tsx:4), [radius.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/tokens/radius/radius.stories.tsx:6), [density.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/tokens/density/density.stories.tsx:4), [color.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/tokens/color/color.stories.tsx:5); Patterns: [item-anatomy.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/patterns/element-anatomy/item-anatomy.stories.tsx:40), [action-bar.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/patterns/action-bar/action-bar.stories.tsx:14) | Autonomous-fix candidate: append `/展示` or correct category suffix |
-| Several story names still read as implementation labels, e.g. `Default`, `Overview`, `SizeMatrix` | Consistency | Example [breadcrumb.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Breadcrumb/breadcrumb.stories.tsx:31): `name: 'Default'`; [field-control-group.anatomy.stories.tsx](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/FieldControlGroup/field-control-group.anatomy.stories.tsx:50): `name: 'SizeMatrix'` | Autonomous-fix candidate: rename to reader-facing Chinese labels |
+| 7 story files violate canonical 4-part title shape | Absolute | Tokens: [elevation.stories.tsx](src/design-system/tokens/elevation/elevation.stories.tsx:5), [typography.stories.tsx](src/design-system/tokens/typography/typography.stories.tsx:4), [radius.stories.tsx](src/design-system/tokens/radius/radius.stories.tsx:6), [density.stories.tsx](src/design-system/tokens/density/density.stories.tsx:4), [color.stories.tsx](src/design-system/tokens/color/color.stories.tsx:5); Patterns: [item-anatomy.stories.tsx](src/design-system/patterns/element-anatomy/item-anatomy.stories.tsx:40), [action-bar.stories.tsx](src/design-system/patterns/action-bar/action-bar.stories.tsx:14) | Autonomous-fix candidate: append `/展示` or correct category suffix |
+| Several story names still read as implementation labels, e.g. `Default`, `Overview`, `SizeMatrix` | Consistency | Example [breadcrumb.stories.tsx](src/design-system/components/Breadcrumb/breadcrumb.stories.tsx:31): `name: 'Default'`; [field-control-group.anatomy.stories.tsx](src/design-system/components/FieldControlGroup/field-control-group.anatomy.stories.tsx:50): `name: 'SizeMatrix'` | Autonomous-fix candidate: rename to reader-facing Chinese labels |
 
 **Q6 commit `0bcfed5e` 8 fixes verify**
 | Item | Verdict | Evidence |
 |---|---|---|
-| FieldControlGroup Layout Family | PASS | [field-control-group.spec.md](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/FieldControlGroup/field-control-group.spec.md:21): `Layout Family:self-contained...frontmatter family: self-contained` |
+| FieldControlGroup Layout Family | PASS | [field-control-group.spec.md](src/design-system/components/FieldControlGroup/field-control-group.spec.md:21): `Layout Family:self-contained...frontmatter family: self-contained` |
 | Carousel real photo URLs | PARTIAL | Picsum official docs confirm seeded URL format. Local `curl` failed DNS due sandbox network. Semantic risk remains: seeds do not guarantee city/product content. |
 | 3 story name cleanup | PASS | Commit diff shows DatePicker/DataTable names cleaned; TimePicker `Rule:` prefixes removed. |
-| 5 rAF/setTimeout cleanup | PASS | LinkInput [line 163](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/LinkInput/link-input.tsx:163), OverflowIndicator [line 44](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/OverflowIndicator/overflow-indicator.tsx:44), Chip [line 278](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Chip/chip.tsx:278), Tabs [line 275](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/Tabs/tabs.tsx:275), TreeView [line 381](/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/src/design-system/components/TreeView/tree-view.tsx:381) |
+| 5 rAF/setTimeout cleanup | PASS | LinkInput [line 163](src/design-system/components/LinkInput/link-input.tsx:163), OverflowIndicator [line 44](src/design-system/components/OverflowIndicator/overflow-indicator.tsx:44), Chip [line 278](src/design-system/components/Chip/chip.tsx:278), Tabs [line 275](src/design-system/components/Tabs/tabs.tsx:275), TreeView [line 381](src/design-system/components/TreeView/tree-view.tsx:381) |
 | Silent regression | AI judgement | Carousel stories now depend on external background images; offline or DNS failure degrades visuals. |
 
 **Consolidated**

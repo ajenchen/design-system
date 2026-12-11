@@ -111,5 +111,5 @@ User 原話可能跟我 paraphrase 不同。請以「你直接看 user 原話該
 
 ---
 
-工作目錄:`/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project`
+工作目錄:`.`
 分支:`fix-story-name-jargon-2026-05-17`(包含 Phase A commits `c26c996c → 6c0cfef3`)

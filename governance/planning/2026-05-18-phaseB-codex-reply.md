@@ -2,7 +2,7 @@
 Reading prompt from stdin...
 OpenAI Codex v0.128.0 (research preview)
 --------
-workdir: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+workdir: .
 model: gpt-5.5
 provider: openai
 approval: never
@@ -124,7 +124,7 @@ User 原話可能跟我 paraphrase 不同。請以「你直接看 user 原話該
 
 ---
 
-工作目錄:`/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project`
+工作目錄:`.`
 分支:`fix-story-name-jargon-2026-05-17`(包含 Phase A commits `c26c996c → 6c0cfef3`)
 
 codex
@@ -136,7 +136,7 @@ codex
   • Gather world-class comparison citations for disagreements
   • Write concise evidence-only Phase B report in Chinese
 exec
-/bin/zsh -lc 'rg --files .claude | sort' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg --files .claude | sort' in .
  succeeded in 0ms:
 .claude/agents/README.md
 .claude/agents/canonical-reviewer.md
@@ -505,9 +505,9 @@ governance/planning/team-distribution-roadmap.md
 .claude/tracker/m22-citation-backlog.md
 
 exec
-/bin/zsh -lc 'pwd && git status --short --branch' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'pwd && git status --short --branch' in .
  succeeded in 0ms:
-/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.
 git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
 git: error: couldn't create cache file '/tmp/xcrun_db-U9ZSSYqv' (errno=Operation not permitted)
 git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
@@ -518,7 +518,7 @@ git: error: couldn't create cache file '/tmp/xcrun_db-DfSlgO7D' (errno=Operation
 ?? governance/planning/2026-05-18-phaseB-codex-reply.md
 
 exec
-/bin/zsh -lc "rg --files 'src/design-system' -g '*.spec.md' | sort | wc -l && rg --files 'src/design-system' -g '*.spec.md' | sort" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg --files 'src/design-system' -g '*.spec.md' | sort | wc -l && rg --files 'src/design-system' -g '*.spec.md' | sort" in .
  succeeded in 0ms:
       78
 packages/design-system/src/components/Accordion/accordion.spec.md
@@ -603,7 +603,7 @@ packages/design-system/src/tokens/uiSize/uiSize.spec.md
 codex
 目前看到 repo 分支正確，且工作樹已有使用者或前序流程留下的 `governance/planning/*` 與 log 變更；我會避開寫入與 revert。下一步先讀 cross-codex workflow 與 53-dim audit 定義，避免用 brief 的摘要代替本地 SSOT。
 exec
-/bin/zsh -lc 'nl -ba CLAUDE.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba CLAUDE.md' in .
  succeeded in 0ms:
      1	# 每次任務前的 6 條 mindset(世界級設計系統的工作底色)
      2
@@ -803,7 +803,7 @@ exec
    196	正式 `packages/design-system/src/` vs 比稿 `src/explorations/`(hook `block_prototype_imports.py` 強制隔離)。比稿 `*.v1.stories.tsx` + `notes.md`,定案升級 patterns/ 或 components/。Skills:`/prototype` / `/component-quality-gate` / `/delivery-handoff`。
 
 exec
-/bin/zsh -lc 'nl -ba .claude/skills/deep-audit-cross-codex/SKILL.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/skills/deep-audit-cross-codex/SKILL.md' in .
  succeeded in 0ms:
      1	---
      2	name: deep-audit-cross-codex
@@ -1049,7 +1049,7 @@ exec
    242	- **Anthropic constitutional AI critic + revise**:同 model 不同 prompt 互審 → 本 skill 升級成跨 model
 
 exec
-/bin/zsh -lc 'nl -ba .claude/skills/deep-audit-cross-codex/references/phase-a-workflow.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/skills/deep-audit-cross-codex/references/phase-a-workflow.md' in .
  succeeded in 0ms:
      1	# Phase A — Claude solo full audit workflow
      2
@@ -1176,7 +1176,7 @@ exec
    123	```
 
 exec
-/bin/zsh -lc 'nl -ba .claude/skills/design-system-audit/SKILL.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/skills/design-system-audit/SKILL.md' in .
  succeeded in 0ms:
      1	---
      2	name: design-system-audit
@@ -1520,7 +1520,7 @@ exec
    340	- [references/checkpoints.md](references/checkpoints.md) — Detailed examples of each MUST-ASK scenario
 
 exec
-/bin/zsh -lc 'nl -ba .claude/rules/meta-patterns.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/rules/meta-patterns.md' in .
  succeeded in 0ms:
      1	# Meta-Pattern 預警(32 active M-rules)
      2
@@ -1626,7 +1626,7 @@ exec
    102	Meta-principle 是**上游**(預防);具體 bug 歷史詳解移到 `.claude/skills/design-system-audit/references/historical-bugs.md`。CLAUDE.md 只留 meta-principle one-liner anchor + pointer。
 
 exec
-/bin/zsh -lc 'wc -l .claude/rules/*.md .claude/references/*.md .claude/memory/*.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'wc -l .claude/rules/*.md .claude/references/*.md .claude/memory/*.md' in .
  succeeded in 0ms:
       34 .claude/rules/README.md
      102 .claude/rules/meta-patterns.md
@@ -1669,7 +1669,7 @@ exec
     2409 total
 
 exec
-/bin/zsh -lc 'nl -ba .claude/rules/spec-rules.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/rules/spec-rules.md' in .
  succeeded in 0ms:
      1	---
      2	paths:
@@ -1697,7 +1697,7 @@ exec
     24	詳 `.claude/references/spec-rules.md` — SSOT 深度判斷 / reciprocal 規則 / 目前 6 個 SSOT anchors / 邊界案例 scope 預設(Field 家族 / dark mode / density / 純 wrapper)/ spec 與 tsx 職責分離 / calc() 公式表達。
 
 exec
-/bin/zsh -lc 'nl -ba .claude/rules/ui-development.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/rules/ui-development.md' in .
  succeeded in 0ms:
      1	---
      2	paths:
@@ -1770,7 +1770,7 @@ exec
     69	**元件不得自包全域 Provider**(Tooltip / Theme / Toast / Portal)— 由應用層統一設定。**判斷**:Context 是行為狀態(open / size)→ 可包;全域外觀配置(delay / theme / portal / variant defaults)→ 禁止。
 
 exec
-/bin/zsh -lc 'nl -ba .claude/rules/story-rules.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/rules/story-rules.md' in .
  succeeded in 0ms:
      1	---
      2	paths:
@@ -1825,9 +1825,9 @@ exec
     51	❌ 佔位符 / 抽象代號 / 極端不現實 / 視覺符號 / spec 內部代號。詳 → `/story-writing` skill。
 
 exec
-/bin/zsh -lc 'nl -ba .claude/rules/README.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/rules/README.md' in .
 exec
-/bin/zsh -lc 'nl -ba .claude/rules/self-verify.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/rules/self-verify.md' in .
  succeeded in 0ms:
      1	# .claude/rules/ Charter
      2
@@ -1920,7 +1920,7 @@ exec
     53	對應 CLAUDE.md `# 自主執行 canonical` + meta-patterns M10/M11/M20/M32。
 
 exec
-/bin/zsh -lc "for f in .claude/references/ssot-index.md .claude/references/ssot-consultation.md .claude/references/build-ui-canonicals.md .claude/references/naming-conventions.md .claude/references/ui-dev-rules.md .claude/references/props-naming.md .claude/references/tailwind-gotchas.md .claude/references/spec-rules.md .claude/references/structural-token-retention.md; do printf '\\n### %s\\n' \""'$f"; nl -ba "$f"; done' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "for f in .claude/references/ssot-index.md .claude/references/ssot-consultation.md .claude/references/build-ui-canonicals.md .claude/references/naming-conventions.md .claude/references/ui-dev-rules.md .claude/references/props-naming.md .claude/references/tailwind-gotchas.md .claude/references/spec-rules.md .claude/references/structural-token-retention.md; do printf '\\n### %s\\n' \""'$f"; nl -ba "$f"; done' in .
  succeeded in 0ms:
 
 ### .claude/references/ssot-index.md
@@ -2463,7 +2463,7 @@ exec
 codex
 我已讀到幾個可能會進報告的 governance 層線索：audit skill 本身同時出現「description: 46」與標題「53 dimensions」，而 cross-codex skill 又明令不要在本 skill hardcode dim count。這還不能直接定罪；我會再查 hooks、preflight log、prompt coverage，確認是不是實際 SSOT 會漂移。
 exec
-/bin/zsh -lc "nl -ba .claude/memory/MEMORY.md && for f in .claude/memory/project_*.md .claude/memory/feedback_audit_full_sweep_not_sample.md .claude/memory/feedback_audit_preflight_全盤查.md .claude/memory/feedback_codex_dual_track_synthesizer.md .claude/memory/feedback_propose_in_plain_chinese.md .claude/memory/feedback_skill_trigger_precision.md .claude/memory/feedback_concrete_not_vague.md; do printf '\\n### %s\\n' \""'$f"; nl -ba "$f"; done' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/memory/MEMORY.md && for f in .claude/memory/project_*.md .claude/memory/feedback_audit_full_sweep_not_sample.md .claude/memory/feedback_audit_preflight_全盤查.md .claude/memory/feedback_codex_dual_track_synthesizer.md .claude/memory/feedback_propose_in_plain_chinese.md .claude/memory/feedback_skill_trigger_precision.md .claude/memory/feedback_concrete_not_vague.md; do printf '\\n### %s\\n' \""'$f"; nl -ba "$f"; done' in .
  succeeded in 0ms:
      1	# Memory Index
      2
@@ -3011,7 +3011,7 @@ exec
     15	- **禁止**籠統描述("這類找到 N 處"而不給 sample)
 
 exec
-/bin/zsh -lc "find src/design-system -name '*.spec.md' -type f -print0 | xargs -0 wc -l | tail -n 1 && find src/design-system -name '*.spec.md' -type f | sort | sed 's#"'^#SPEC #'"'; find src/design-system -type f \\( -name '*.tsx' -o -name '*.ts' -o -name '*.css' -o -name '*.md' \\) | wc -l" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find src/design-system -name '*.spec.md' -type f -print0 | xargs -0 wc -l | tail -n 1 && find src/design-system -name '*.spec.md' -type f | sort | sed 's#"'^#SPEC #'"'; find src/design-system -type f \\( -name '*.tsx' -o -name '*.ts' -o -name '*.css' -o -name '*.md' \\) | wc -l" in .
  succeeded in 0ms:
    19415 total
 SPEC packages/design-system/src/components/Accordion/accordion.spec.md
@@ -3095,7 +3095,7 @@ SPEC packages/design-system/src/tokens/uiSize/uiSize.spec.md
      379
 
 exec
-/bin/zsh -lc "ls -la ~/.claude 2>/dev/null; find ~/.claude -path '*/memory/MEMORY.md' -maxdepth 5 -type f 2>/dev/null | sort" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "ls -la ~/.claude 2>/dev/null; find ~/.claude -path '*/memory/MEMORY.md' -maxdepth 5 -type f 2>/dev/null | sort" in .
  succeeded in 0ms:
 total 1200
 drwxr-xr-x  18 chenqiren  staff     576 May 16 01:00 .
@@ -3116,11 +3116,11 @@ drwx------@  3 chenqiren  staff      96 May 16 01:00 sessions
 drwxr-xr-x   3 chenqiren  staff      96 May  8 11:46 shell-snapshots
 drwxr-xr-x  11 chenqiren  staff     352 May  8 11:45 tasks
 drwxr-xr-x   2 chenqiren  staff      64 May 14 15:03 telemetry
-/Users/chenqiren/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/MEMORY.md
-/Users/chenqiren/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------stock/memory/MEMORY.md
+~/.claude/projects/<my-project 專案資料夾>/memory/MEMORY.md
+~/.claude/projects/<stock 專案資料夾>/memory/MEMORY.md
 
 exec
-/bin/zsh -lc 'nl -ba ~/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/MEMORY.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba ~/.claude/projects/<my-project 專案資料夾>/memory/MEMORY.md' in .
  succeeded in 0ms:
      1	# Memory Index
      2
@@ -3155,10 +3155,10 @@ exec
     31	- [reference_deploy_targets.md](reference_deploy_targets.md) — Storybook GitHub Pages + Netlify per-branch preview + main = production
 
 exec
-/bin/zsh -lc "find ~/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory -maxdepth 1 -type f -name 'project_*.md' -print | sort | while read f; do printf '\\n### %s\\n' \""'$f"; nl -ba "$f"; done' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find ~/.claude/projects/<my-project 專案資料夾>/memory -maxdepth 1 -type f -name 'project_*.md' -print | sort | while read f; do printf '\\n### %s\\n' \""'$f"; nl -ba "$f"; done' in .
  succeeded in 0ms:
 
-### /Users/chenqiren/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/project_bug_h_windows_scrollbar_2026_05_08.md
+### ~/.claude/projects/<my-project 專案資料夾>/memory/project_bug_h_windows_scrollbar_2026_05_08.md
      1	---
      2	name: Bug H — Windows scrollbar overflow（DataTable rounded outer + native scrollbar mask）
      3	description: PR #7 codex 討論結論 + 2026-04-30 interim CSS parity 落地 + 完整 ScrollArea 遷移仍 deferred(post-v1 RFC,需 dual-track 評估 7 個 architectural concern)
@@ -3209,7 +3209,7 @@ exec
     48	## 為何 user 這次再提
     49	Interim fix 也許還沒完全消除偏移(我猜:10px 仍跨過圓角,只是不那麼明顯),或截圖跟 spec 視覺差異 user 仍可感。**下一步**：跑 Windows VM(or 請 user 給 Windows 截圖)visual verify 現狀 → decide:(a) interim 再加強(eg. 加 inner padding 抵 scrollbar 寬度),(b) 啟動 ScrollArea full RFC,(c) 接受現狀 + 文件化 known limitation。
 
-### /Users/chenqiren/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/project_goal.md
+### ~/.claude/projects/<my-project 專案資料夾>/memory/project_goal.md
      1	---
      2	name: project_goal
      3	description: The ultimate goal of this repo — a world-class design system where CLAUDE.md + specs ensure AI can faithfully execute design principles every time
@@ -3227,7 +3227,7 @@ exec
     15
     16	**How to apply:** Every change must be audited against all relevant specs. No new components without verifying reuse. All design decisions must trace back to documented principles. CLAUDE.md is the enforcement layer — it must be comprehensive enough that AI never deviates.
 
-### /Users/chenqiren/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory/project_hover_overlay_decisions_2026_05_09.md
+### ~/.claude/projects/<my-project 專案資料夾>/memory/project_hover_overlay_decisions_2026_05_09.md
      1	---
      2	name: hover overlay 架構 Q1-Q7 已決事項(2026-05-09 Claude own)
      3	description: 7 題 hover overlay 架構 review 中,Q1/Q2/Q4/Q5/Q7 五題 Claude own 決定不送 codex,只 Q3(edit field IN overlay)送 codex 比稿。記錄已決事項避免下次重討
@@ -3291,7 +3291,7 @@ exec
     61	5. 撤回 codex 5-token 提案(已記錄 Q7)
 
 exec
-/bin/zsh -lc 'find ~/.claude/projects/-Users-chenqiren-Library-CloudStorage-GoogleDrive-qijenchen-gmail-com--------my-project/memory -maxdepth 1 -type f -print | sort | xargs -n1 basename' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'find ~/.claude/projects/<my-project 專案資料夾>/memory -maxdepth 1 -type f -print | sort | xargs -n1 basename' in .
  succeeded in 0ms:
 MEMORY.md
 README.md
@@ -3315,7 +3315,7 @@ user_role.md
 codex
 本地 memory 與 home memory 的 index 內容一致，active project memory 是 `project_goal`、Windows scrollbar、hover overlay decisions；它們都強調 spec/code/story 與 DS-wide audit 不能憑印象。接著我會用機械掃描覆蓋 78 個 spec 與 DS source，先抓「一定能 grep 驗證」的 drift，再處理需要 AI 判斷的 dim。
 exec
-/bin/zsh -lc 'rg -n "''^(#|##|###|---|name:|description:|variants:|sizes:|traits:|Layout Family|實作基礎|A11y 預設|何時用|何時不用|與.*分界|相關|禁止|邊界|Loading|Empty|Disabled|Dark mode|Density)" src/design-system -g '"'*.spec.md'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "''^(#|##|###|---|name:|description:|variants:|sizes:|traits:|Layout Family|實作基礎|A11y 預設|何時用|何時不用|與.*分界|相關|禁止|邊界|Loading|Empty|Disabled|Dark mode|Density)" src/design-system -g '"'*.spec.md'" in .
  succeeded in 0ms:
 packages/design-system/src/tokens/elevation/elevation.spec.md:1:# Elevation 設計原則
 packages/design-system/src/tokens/elevation/elevation.spec.md:15:## 層級
@@ -6023,7 +6023,7 @@ packages/design-system/src/components/Menu/menu-item.spec.md:246:## 相關
 packages/design-system/src/components/Menu/menu-item.spec.md:254:## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 exec
-/bin/zsh -lc "find src/design-system -type f \\( -name '*.tsx' -o -name '*.ts' -o -name '*.css' -o -name '*.md' \\) | sort | wc -l; find packages/design-system/src/components -maxdepth 2 -type f | sed 's#"'^#COMPFILE #'"' | sort | head -n 300" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find src/design-system -type f \\( -name '*.tsx' -o -name '*.ts' -o -name '*.css' -o -name '*.md' \\) | sort | wc -l; find packages/design-system/src/components -maxdepth 2 -type f | sed 's#"'^#COMPFILE #'"' | sort | head -n 300" in .
  succeeded in 0ms:
      379
 COMPFILE packages/design-system/src/components/Accordion/accordion.anatomy.stories.tsx
@@ -6328,7 +6328,7 @@ COMPFILE packages/design-system/src/components/Tag/tag.anatomy.stories.tsx
 COMPFILE packages/design-system/src/components/Tag/tag.principles.stories.tsx
 
 exec
-/bin/zsh -lc "find packages/design-system/src/components -maxdepth 1 -type d | sort | sed '1d' | xargs -n1 basename | nl -ba" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "find packages/design-system/src/components -maxdepth 1 -type d | sort | sed '1d' | xargs -n1 basename | nl -ba" in .
  succeeded in 0ms:
      1	Accordion
      2	Alert
@@ -6393,7 +6393,7 @@ exec
     61	TreeView
 
 exec
-/bin/zsh -lc "rg -n \"audit-content-quality|extract-canonical-rules|audit-preflight|compile-stories|code-quality-audit|size-limit|axe|visual-audit\" package.json scripts .claude/skills .claude/hooks src/design-system -g '*.mjs' -g '*.js' -g '*.json' -g '*.md' -g '*.sh'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"audit-content-quality|extract-canonical-rules|audit-preflight|compile-stories|code-quality-audit|size-limit|axe|visual-audit\" package.json scripts .claude/skills .claude/hooks src/design-system -g '*.mjs' -g '*.js' -g '*.json' -g '*.md' -g '*.sh'" in .
  succeeded in 0ms:
 package.json:13:    "visual-audit": "node scripts/visual-audit.mjs --auto-start",
 package.json:14:    "visual-audit:headed": "node scripts/visual-audit.mjs --auto-start --headed",
@@ -6588,7 +6588,7 @@ scripts/datepicker-interaction-walkthrough.mjs:7: * 補 visual-audit Layer A 只
 scripts/ensure-playwright-browsers.mjs:8: *   沒這步 `npm run visual-audit` 會報「Executable doesn't exist」。
 
 exec
-/bin/zsh -lc 'node scripts/extract-canonical-rules.mjs' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/extract-canonical-rules.mjs' in .
  succeeded in 0ms:
 
 === Canonical rule coverage analysis ===
@@ -6600,10 +6600,10 @@ Audit keyword coverage gaps: 0
 ✅ All extracted rule keywords covered by audit-content-quality.mjs
 
 exec
-/bin/zsh -lc 'node scripts/audit-content-quality.mjs --check' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/audit-content-quality.mjs --check' in .
  succeeded in 105ms:
 exec
-/bin/zsh -lc "nl -ba scripts/audit-preflight.mjs | sed -n '1,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba scripts/audit-preflight.mjs | sed -n '1,220p'" in .
  succeeded in 0ms:
      1	#!/usr/bin/env node
      2	/**
@@ -6774,7 +6774,7 @@ exec
    167	process.exit(gaps.length > 0 ? 1 : 0)
 
 exec
-/bin/zsh -lc "nl -ba package.json | sed -n '1,130p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba package.json | sed -n '1,130p'" in .
  succeeded in 0ms:
      1	{
      2	  "name": "ui-playground",
@@ -6887,7 +6887,7 @@ exec
    109	}
 
 exec
-/bin/zsh -lc "nl -ba .claude/logs/audit-preflight-2026-05-17.json | sed -n '1,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/logs/audit-preflight-2026-05-17.json | sed -n '1,220p'" in .
  succeeded in 0ms:
      1	{
      2	  "ts": "2026-05-17T17:01:41.424Z",
@@ -6917,9 +6917,9 @@ exec
 codex
 這裡已出現一個經 Q0 驗證的 Phase A 盲區候選：既有 preflight log 顯示 53 dims 但 coverageGaps=2，兩個 hook invariant 沒對應到 audit dim。這直接關聯 user 原話「新增稽核項目/流程要同步」，我會查 `principle-dim-map.json` 與相關 hook，確認不是舊 log 或 false positive。
 exec
-/bin/zsh -lc "nl -ba .claude/references/principle-dim-map.json | sed -n '1,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/references/principle-dim-map.json | sed -n '1,220p'" in .
 exec
-/bin/zsh -lc 'rg -n "dim_count_drift|propose_pre_grep_verify|M18|M31|M34|check_dim_count|check_propose" .claude/references/principle-dim-map.json .claude/hooks/check_dim_count_drift.sh .claude/hooks/check_propose_pre_grep_verify.sh .claude/skills/design-system-audit/SKILL.md .claude/skills/design-system-audit/references/audit-prompts.md .claude/skills/deep-audit-cross-codex/SKILL.md .claude/rules/meta-patterns.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "dim_count_drift|propose_pre_grep_verify|M18|M31|M34|check_dim_count|check_propose" .claude/references/principle-dim-map.json .claude/hooks/check_dim_count_drift.sh .claude/hooks/check_propose_pre_grep_verify.sh .claude/skills/design-system-audit/SKILL.md .claude/skills/design-system-audit/references/audit-prompts.md .claude/skills/deep-audit-cross-codex/SKILL.md .claude/rules/meta-patterns.md' in .
  succeeded in 0ms:
      1	{
      2	  "_meta": {
@@ -7063,7 +7063,7 @@ exec
 .claude/rules/meta-patterns.md:76:## M34 ⚠️ Hook detection regex 必對齊 spec wording 廣度(2026-05-18 codify per user gap finding)
 
 exec
-/bin/zsh -lc 'nl -ba .claude/hooks/check_dim_count_drift.sh' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/hooks/check_dim_count_drift.sh' in .
  succeeded in 0ms:
      1	#!/bin/bash
      2	set -uo pipefail
@@ -7139,7 +7139,7 @@ exec
     72	exit 0
 
 exec
-/bin/zsh -lc 'nl -ba .claude/hooks/check_propose_pre_grep_verify.sh' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'nl -ba .claude/hooks/check_propose_pre_grep_verify.sh' in .
  succeeded in 0ms:
      1	#!/bin/bash
      2	set -uo pipefail
@@ -7213,7 +7213,7 @@ exec
     70	exit 0
 
 exec
-/bin/zsh -lc "rg -n '"'^## [0-9]+'"\\.' .claude/skills/design-system-audit/references/audit-prompts.md | tail -n 80" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n '"'^## [0-9]+'"\\.' .claude/skills/design-system-audit/references/audit-prompts.md | tail -n 80" in .
  succeeded in 0ms:
 55:## 1. cva defaultVariants 三方漂移
 76:## 2. SSOT dead link
@@ -7271,9 +7271,9 @@ exec
 1189:## 51. Theme / density visual matrix(2026-05-17 新增,codex Q5 verdict)
 
 exec
-/bin/zsh -lc "rg -n '"'^## [0-9]+'"\\.' .claude/skills/design-system-audit/references/audit-prompts.md | wc -l; rg -n '"'^'"\\| [0-9]+ \\| \\*\\*' .claude/skills/design-system-audit/SKILL.md | wc -l" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n '"'^## [0-9]+'"\\.' .claude/skills/design-system-audit/references/audit-prompts.md | wc -l; rg -n '"'^'"\\| [0-9]+ \\| \\*\\*' .claude/skills/design-system-audit/SKILL.md | wc -l" in .
 exec
-/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/references/audit-prompts.md | sed -n '1,130p' && nl -ba .claude/skills/design-system-audit/references/audit-prompts.md | sed -n '1168,1210p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/references/audit-prompts.md | sed -n '1,130p' && nl -ba .claude/skills/design-system-audit/references/audit-prompts.md | sed -n '1168,1210p'" in .
  succeeded in 0ms:
       54
       53
@@ -7285,7 +7285,7 @@ exec
      4
      5	All prompts start with:
      6	```
-     7	Working directory: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+     7	Working directory: .
      8	```
      9
     10	## ⚠️ 必先讀的 canonical(所有 sub-agent 跑前強制)
@@ -7437,13 +7437,13 @@ exec
   1193	Deep mode 每 core story 跑 light/dark/high-contrast/density-md/density-lg/RTL 6-cell matrix screenshot diff;baseline drift > 5% pixel-diff → flag。對齊 Polaris visual regression + Carbon dark token matrix + Material 3 dynamic color + Apple HIG Dynamic Type。Chain `/visual-audit --scope=all --matrix=theme-density-rtl`。
 
 exec
-/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/references/checkpoints.md .claude/skills/design-system-audit/references/principle-audit-protocol.md .claude/skills/design-system-audit/references/rule-placement.md | sed -n '1,260p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/references/checkpoints.md .claude/skills/design-system-audit/references/principle-audit-protocol.md .claude/skills/design-system-audit/references/rule-placement.md | sed -n '1,260p'" in .
  succeeded in 0ms:
 usage: nl [-p] [-b type] [-d delim] [-f type] [-h type] [-i incr] [-l num]
           [-n format] [-s sep] [-v startnum] [-w width] [file]
 
 exec
-/bin/zsh -lc "rg -n '\\b(46|53)([- ]?dim| audit dimensions| dims|維| dimensions)|22 audits|Group A-O|Group A–P|Dim 24-28/31-46|46-dim|53-dim' .claude/skills/design-system-audit .claude/skills/deep-audit-cross-codex .claude/references/principle-dim-map.json .claude/rules .claude/memory CLAUDE.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n '\\b(46|53)([- ]?dim| audit dimensions| dims|維| dimensions)|22 audits|Group A-O|Group A–P|Dim 24-28/31-46|46-dim|53-dim' .claude/skills/design-system-audit .claude/skills/deep-audit-cross-codex .claude/references/principle-dim-map.json .claude/rules .claude/memory CLAUDE.md" in .
  succeeded in 0ms:
 CLAUDE.md:35:CLAUDE.md target ≤ 200(Anthropic best-practice)/ transition ≤ 400 / hard cap 800。SKILL ≤ 250 / spec ≤ 300(foundational SSOT 例外 ≤ 800-1200)/ memory **per-file ≤ 100 lines** + **MEMORY.md index ≤ 20 entries**(soft 18 / hard 20,session-start hook 攔)。Hooks **26 soft / 35 hard**(SSOT = `session_start_governance_check.sh:173`,2026-05-17 升 30→35:DS governance complexity 53 dims + 32 M-rules + codex collab justified higher count,32 hooks 全 active 無 dead candidate)。
 .claude/references/principle-dim-map.json:75:    "audit_post_report_validator":      { "dims": [], "note": "2026-05-17 ship;governance-only — validates `/design-system-audit` final report quality(NO-SAMPLE / 46-dim coverage / audit-prompts.md coverage / @benchmark-unverified-blanket debt drift),emit prune-chain-trigger signal。不屬 component scope" },
@@ -7457,7 +7457,7 @@ CLAUDE.md:35:CLAUDE.md target ≤ 200(Anthropic best-practice)/ transition ≤ 4
 .claude/memory/feedback_audit_preflight_全盤查.md:47:6. Read `design-system-audit/SKILL.md` audit dim list(Group A-O,Dim 1-46+)
 
 exec
-/bin/zsh -lc "rg -n '"'^## 5[23]'"\\.|Header canonical cross-family|Code-to-spec reverse drift|Dim 53|Dim 52|52 \\| \\*\\*Header|53 \\| \\*\\*Code' .claude/skills/design-system-audit/SKILL.md .claude/skills/design-system-audit/references/audit-prompts.md .claude/references/principle-dim-map.json" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n '"'^## 5[23]'"\\.|Header canonical cross-family|Code-to-spec reverse drift|Dim 53|Dim 52|52 \\| \\*\\*Header|53 \\| \\*\\*Code' .claude/skills/design-system-audit/SKILL.md .claude/skills/design-system-audit/references/audit-prompts.md .claude/references/principle-dim-map.json" in .
  succeeded in 0ms:
 .claude/references/principle-dim-map.json:80:    "spec_class_drift":                 { "dims": [53], "note": "2026-05-17 ship(audit Dim 53 reverse drift):spec.md 寫「固定 h-NN/寫死/硬寫」keyword 但對應 tsx 已消費 token → soft P1 warn。互補既有 forward direction(spec-to-code),起因 Phase 1 抓不到 FileViewer h-14 spec drift" },
 .claude/references/principle-dim-map.json:91:    "52": { "name": "Header canonical cross-family invariants(W1-W6)", "ssot": "patterns/header-canonical/header-canonical.spec.md", "hook": "tab_lg_chrome_header_equal + header_with_tabs_border + chrome_header_handcraft" },
@@ -7467,7 +7467,7 @@ exec
 .claude/skills/design-system-audit/SKILL.md:171:| 53 | **Code-to-spec reverse drift check**(2026-05-17 user 抓 Phase 1 漏抓 FileViewer h-14 spec drift,新加 dim)| 對每 component grep `packages/design-system/src/components/<X>/<X>.tsx` 的 className 硬寫 utility(`h-14` / `w-80` / `px-loose` 類)→ 反向掃對應 `<X>.spec.md` 是否仍寫「固定 h-NN」「寫死」keyword 但 code 已 migrate to token = drift。互補既有 forward Dim 15/20(spec → code)。Hook `check_spec_class_drift.sh` write-time soft P1 warn,本 dim batch verify 既有 60+ 元件 spec.md。錨例:2026-05-17 Phase 1 我 file-viewer.spec.md L103 寫「Known drift:h-14 硬寫不消費 token」但 file-viewer.tsx:333 已 `h-[var(--chrome-header-height)]`,3+ 次 `/design-system-audit --deep` 都沒抓到反向 drift |
 
 exec
-/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/SKILL.md | sed -n '1,40p;160,175p;330,340p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/SKILL.md | sed -n '1,40p;160,175p;330,340p'" in .
  succeeded in 0ms:
      1	---
      2	name: design-system-audit
@@ -7538,7 +7538,7 @@ exec
    340	- [references/checkpoints.md](references/checkpoints.md) — Detailed examples of each MUST-ASK scenario
 
 exec
-/bin/zsh -lc "nl -ba .claude/skills/deep-audit-cross-codex/SKILL.md | sed -n '7,14p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/deep-audit-cross-codex/SKILL.md | sed -n '7,14p'" in .
  succeeded in 0ms:
      7	# Deep Audit Cross-Codex — 雙 model adversarial 完整 DS 稽核
      8
@@ -7550,9 +7550,9 @@ exec
     14
 
 exec
-/bin/zsh -lc "rg -n \"\\[[a-zA-Z-]*--[a-zA-Z0-9-]+\\]\" src/design-system .claude -g '*.tsx' -g '*.ts' -g '*.css' -g '*.md'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"\\[[a-zA-Z-]*--[a-zA-Z0-9-]+\\]\" src/design-system .claude -g '*.tsx' -g '*.ts' -g '*.css' -g '*.md'" in .
 exec
-/bin/zsh -lc "rg -n \"#[0-9a-fA-F]{3,8}|rgb\\(|rgba\\(|hsl\\(|hsla\\(\" src/design-system -g '*.tsx' -g '*.ts' -g '*.css'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"#[0-9a-fA-F]{3,8}|rgb\\(|rgba\\(|hsl\\(|hsla\\(\" src/design-system -g '*.tsx' -g '*.ts' -g '*.css'" in .
  succeeded in 0ms:
 .claude/skills/design-system-audit/SKILL.md:45:| 4 | **Tailwind v4 / tailwind-merge grep** | `className="[--foo]"` (needs `var()`) / unused Swatch helper / registered group mismatch |
 .claude/skills/design-system-audit/references/historical-bugs.md:103:| 4. Tailwind v4 / tailwind-merge grep | `[--foo]` silent fail | Unregistered utility strip |
@@ -7769,10 +7769,10 @@ packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx:167:  s
 packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx:168:  dim:     { text: '#d04040' },
 
 exec
-/bin/zsh -lc "rg -n \"\\b(bg-popover|text-popover-foreground|text-muted-foreground|bg-accent|text-accent-foreground|bg-destructive|bg-background)\\b\" src/design-system -g '*.tsx' -g '*.ts' -g '*.css'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"\\b(bg-popover|text-popover-foreground|text-muted-foreground|bg-accent|text-accent-foreground|bg-destructive|bg-background)\\b\" src/design-system -g '*.tsx' -g '*.ts' -g '*.css'" in .
  exited 1 in 0ms:
 exec
-/bin/zsh -lc "rg -n \"shadow-(sm|md|lg|xl|2xl)|\\btext-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl)\\b|\\bfont-(thin|light|semibold|black)\\b|\\brounded-(xl|2xl|3xl)\\b|\\bgap-(px|0\\.5|1\\.5)\\b|\\bleading-[0-9]|\\btracking-\" src/design-system -g '*.tsx' -g '*.ts' -g '*.css'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"shadow-(sm|md|lg|xl|2xl)|\\btext-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl)\\b|\\bfont-(thin|light|semibold|black)\\b|\\brounded-(xl|2xl|3xl)\\b|\\bgap-(px|0\\.5|1\\.5)\\b|\\bleading-[0-9]|\\btracking-\" src/design-system -g '*.tsx' -g '*.ts' -g '*.css'" in .
  succeeded in 0ms:
 packages/design-system/src/tokens/elevation/elevation.stories.tsx:28:    <p className="mb-3 text-caption font-medium uppercase tracking-wider text-fg-muted">
 packages/design-system/src/tokens/typography/typography.css:51:  /* ─ Letter-spacing(role-specific only;raw tracking-* utility 禁用)─
@@ -8242,7 +8242,7 @@ packages/design-system/src/components/Notice/notice.anatomy.stories.tsx:561:    
 packages/design-system/src/components/Notice/notice.anatomy.stories.tsx:567:                  <span className="inline-flex items-center gap-1.5">
 
 exec
-/bin/zsh -lc "nl -ba .claude/skills/story-writing/references/anatomy-standard.md | sed -n '1,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/story-writing/references/anatomy-standard.md | sed -n '1,220p'" in .
  succeeded in 0ms:
      1	# anatomy Story 標準(`{name}.anatomy.stories.tsx`)
      2
@@ -8463,7 +8463,7 @@ exec
    217	**預防法**:改 `defaultVariants` 前,grep 該元件所有檔案(`grep "★\|預設\|default" packages/design-system/src/components/{Name}/`),一次改完所有出現位置,不單改 code 就收工。
 
 exec
-/bin/zsh -lc 'rg -n "hardcoded|hex|rgba|token-first|Swatch|ColorMatrix|anatomy|設計規格|硬寫色|primitive token" .claude/skills/story-writing/references/anatomy-standard.md .claude/rules/story-rules.md .claude/skills/design-system-audit/SKILL.md .claude/skills/design-system-audit/references/audit-prompts.md' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "hardcoded|hex|rgba|token-first|Swatch|ColorMatrix|anatomy|設計規格|硬寫色|primitive token" .claude/skills/story-writing/references/anatomy-standard.md .claude/rules/story-rules.md .claude/skills/design-system-audit/SKILL.md .claude/skills/design-system-audit/references/audit-prompts.md' in .
  succeeded in 0ms:
 .claude/rules/story-rules.md:8:僅在編 `*.stories.tsx`(showcase / anatomy / principles 三層)時 load。
 .claude/rules/story-rules.md:16:| 2 設計規格 | `*.anatomy.stories.tsx` | 6-canonical(Overview / Inspector / ColorMatrix / SizeMatrix / StateBehavior / Accessibility)| `check_story_anatomy.sh` | 13 |
@@ -8570,14 +8570,14 @@ exec
 .claude/skills/story-writing/references/anatomy-standard.md:215:**曾發生的 bug**:SegmentedControl 的 cva `defaultVariants.size` 是 `md`,spec.md + docblock + anatomy 都寫 `sm ★default`——三方不一致持續存在到 audit 才發現(2026-04-18 修正)。
 
 exec
-/bin/zsh -lc 'node scripts/compile-stories.mjs --all --check' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/compile-stories.mjs --all --check' in .
  succeeded in 0ms:
 ✅ 61 component(s) canonical aligned; 0 skipped(migration 未做)
 
 exec
-/bin/zsh -lc 'node scripts/code-quality-audit.mjs --scope=all --check' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/code-quality-audit.mjs --scope=all --check' in .
 exec
-/bin/zsh -lc 'npx tsc --noEmit --pretty false' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'npx tsc --noEmit --pretty false' in .
  succeeded in 204ms:
 
 ━━━ Code Quality Audit(scope=all,94 files scanned)━━━
@@ -8597,7 +8597,7 @@ Total: 2(P0=0 / P1=2)
 codex
 `compile-stories --all --check` 全 61 個 component aligned；TypeScript `--noEmit` 也過。`code-quality-audit --scope=all --check` 沒 P0，但有 2 個 P1 long-function，這跟 Phase A「clean code 全 PASS」不同，會列為「Claude 漏 / Codex 抓」候選並附 script + file line。
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Tabs/tabs.tsx | sed -n '220,380p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Tabs/tabs.tsx | sed -n '220,380p'" in .
  succeeded in 0ms:
    220	//   - Menu 永遠顯示全部 tabs,active 的用 checked 標記 (單選語意)
    221	//   - 點 menu item = onValueChange + scrollIntoView(center),把該 tab 捲到視圖中央
@@ -8762,7 +8762,7 @@ exec
    380	      // 2026-05-17 從 'md' 改 'sm'(M31 codex 比稿後)— production consumer = 0,
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/Chip/chip.tsx | sed -n '200,350p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/Chip/chip.tsx | sed -n '200,350p'" in .
  succeeded in 0ms:
    200	//
    201	// Menu trigger 使用 canonical `<OverflowMenuTriggerButton>`(= Button text sm iconOnly
@@ -8917,7 +8917,7 @@ exec
    350	  },
 
 exec
-/bin/zsh -lc "nl -ba .claude/skills/code-quality-audit/SKILL.md | sed -n '1,80p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/code-quality-audit/SKILL.md | sed -n '1,80p'" in .
  succeeded in 0ms:
      1	---
      2	name: code-quality-audit
@@ -8984,7 +8984,7 @@ exec
     63	- 相關:`check_token_hygiene.sh`(正交 — token 紀律 vs code 紀律)
 
 exec
-/bin/zsh -lc "nl -ba scripts/code-quality-audit.mjs | sed -n '1,80p;250,340p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba scripts/code-quality-audit.mjs | sed -n '1,80p;250,340p'" in .
  succeeded in 0ms:
      1	#!/usr/bin/env node
      2	/**
@@ -9151,7 +9151,7 @@ exec
    332	process.exit(0)
 
 exec
-/bin/zsh -lc "nl -ba scripts/code-quality-audit.mjs | sed -n '130,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba scripts/code-quality-audit.mjs | sed -n '130,220p'" in .
  succeeded in 0ms:
    130	  // Naive: find function declarations + count lines until matching closing brace
    131	  const fnStartRe = /^(\s*)(export\s+)?(async\s+)?(function|const)\s+(\w+)\s*[=(<]/
@@ -9246,7 +9246,7 @@ exec
    220	      let found = false
 
 exec
-/bin/zsh -lc "rg -n \"title:\\s*['\\\"]Design System/(?"'!Tokens/[''^/]+['"'\\\"]|Patterns/["'^/]+['"'\\\"]|Components/["'^/]+/(展示|設計規格|設計原則)['"'\\\"]|Internal/["'^/]+/(展示|設計規格|設計原則)['"'\\\"])\" src/design-system -g '*.stories.tsx' -g '*.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"title:\\s*['\\\"]Design System/(?"'!Tokens/[''^/]+['"'\\\"]|Patterns/["'^/]+['"'\\\"]|Components/["'^/]+/(展示|設計規格|設計原則)['"'\\\"]|Internal/["'^/]+/(展示|設計規格|設計原則)['"'\\\"])\" src/design-system -g '*.stories.tsx' -g '*.tsx'" in .
  exited 2 in 0ms:
 rg: regex parse error:
     (?:title:\s*['"]Design System/(?!Tokens/[^/]+['"]|Patterns/[^/]+['"]|Components/[^/]+/(展示|設計規格|設計原則)['"]|Internal/[^/]+/(展示|設計規格|設計原則)['"]))
@@ -9257,7 +9257,7 @@ Consider enabling PCRE2 with the --pcre2 flag, which can handle backreferences
 and look-around.
 
 exec
-/bin/zsh -lc "rg -n \"name:\\s*['\\\"]["'^'"'\\\"]*(L[1-7]|canonical|spec [0-9A-Za-z]|phase [0-9A-Za-z]|stream [A-Z]|row|overlay|tag|chrome|default|pressed|size matrix|all variants)["'^'"'\\\"]*['\\\"]\" src/design-system -g '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"name:\\s*['\\\"]["'^'"'\\\"]*(L[1-7]|canonical|spec [0-9A-Za-z]|phase [0-9A-Za-z]|stream [A-Z]|row|overlay|tag|chrome|default|pressed|size matrix|all variants)["'^'"'\\\"]*['\\\"]\" src/design-system -g '*.stories.tsx'" in .
  succeeded in 0ms:
 packages/design-system/src/components/DataTable/data-table.stories.tsx:56:  { sku: 'PRD-006', name: 'Mechanical Keyboard with Cherry MX Brown Switches and RGB Backlight', category: 'Electronics', stock: 'In stock', seller: SELLERS[5], updatedAt: '2025/03/20', price: 3200 },
 packages/design-system/src/components/Carousel/carousel.principles.stories.tsx:212:  name: 'Arrow hover-only 顯示',
@@ -9267,7 +9267,7 @@ packages/design-system/src/components/Sidebar/sidebar.anatomy.stories.tsx:541:  
 packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx:221:                { name: 'tag', color: 'warning' },
 
 exec
-/bin/zsh -lc "rg -n \"Option [ABC]|按鈕[一二三]|Foo|Bar|Baz|Lorem ipsum|Hello World|Test [0-9]|TODO|Example [0-9]\" src/design-system -g '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"Option [ABC]|按鈕[一二三]|Foo|Bar|Baz|Lorem ipsum|Hello World|Test [0-9]|TODO|Example [0-9]\" src/design-system -g '*.stories.tsx'" in .
  succeeded in 0ms:
 packages/design-system/src/components/ProgressBar/progress-bar.anatomy.stories.tsx:6://   StateBehavior represented as AffixBehavior — ProgressBar 的非互動元件,沒
 packages/design-system/src/components/ProgressBar/progress-bar.anatomy.stories.tsx:13:import { ProgressBar } from './progress-bar'
@@ -9690,7 +9690,7 @@ packages/design-system/src/components/SelectionControl/selection-item.anatomy.st
 packages/design-system/src/patterns/action-bar/action-bar.stories.tsx:14:  title: 'Design System/Patterns/Action Bar',
 
 exec
-/bin/zsh -lc "rg -n \"export const (WithStartIcon|WithEndIcon|Primary|Secondary|Tertiary|Default|AllVariants|AllSizes|WithIcon)\\b|@story-split-rationale|@manual-trait-allow\" packages/design-system/src/components -g '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"export const (WithStartIcon|WithEndIcon|Primary|Secondary|Tertiary|Default|AllVariants|AllSizes|WithIcon)\\b|@story-split-rationale|@manual-trait-allow\" packages/design-system/src/components -g '*.stories.tsx'" in .
  succeeded in 0ms:
 packages/design-system/src/components/CircularProgress/circular-progress.stories.tsx:29:export const Default: Story = {
 packages/design-system/src/components/Menu/menu-item.stories.tsx:45:export const Default: Story = {
@@ -9713,7 +9713,7 @@ packages/design-system/src/components/Textarea/textarea.stories.tsx:16:export co
 codex
 故事層掃描抓到一批不是單純 placeholder 的候選：多個 anatomy Accessibility story 仍顯示 `[TODO] 本元件 spec.md 尚無「## A11y 預設」段`。我會逐一對應 spec，確認是「真的缺 a11y 主檔」還是舊文案沒更新造成的 false positive。
 exec
-/bin/zsh -lc "rg -n \"\\[TODO\\] 本元件 spec\\.md 尚無「## A11y 預設」段\" packages/design-system/src/components -g '*.anatomy.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"\\[TODO\\] 本元件 spec\\.md 尚無「## A11y 預設」段\" packages/design-system/src/components -g '*.anatomy.stories.tsx'" in .
  succeeded in 0ms:
 packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx:525:      <p className="whitespace-pre-line">{"[TODO] 本元件 spec.md 尚無「## A11y 預設」段。後續補:ARIA role / keyboard map / focus 行為。對齊 DataTable 對應 Radix / Material / Polaris a11y 規範。"}</p>
 packages/design-system/src/components/Field/field.anatomy.stories.tsx:517:      <p className="whitespace-pre-line">{"[TODO] 本元件 spec.md 尚無「## A11y 預設」段。後續補:ARIA role / keyboard map / focus 行為。對齊 Field 對應 Radix / Material / Polaris a11y 規範。"}</p>
@@ -9747,7 +9747,7 @@ packages/design-system/src/components/Textarea/textarea.anatomy.stories.tsx:285:
 packages/design-system/src/components/SelectionControl/selection-item.anatomy.stories.tsx:568:      <p className="whitespace-pre-line">{"[TODO] 本元件 spec.md 尚無「## A11y 預設」段。後續補:ARIA role / keyboard map / focus 行為。對齊 SelectionControl 對應 Radix / Material / Polaris a11y 規範。"}</p>
 
 exec
-/bin/zsh -lc "nl -ba .claude/rules/spec-rules.md | sed -n '18,21p'; nl -ba .claude/skills/story-writing/references/anatomy-standard.md | sed -n '133,149p'; nl -ba .claude/skills/design-system-audit/SKILL.md | sed -n '151,159p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/rules/spec-rules.md | sed -n '18,21p'; nl -ba .claude/skills/story-writing/references/anatomy-standard.md | sed -n '133,149p'; nl -ba .claude/skills/design-system-audit/SKILL.md | sed -n '151,159p'" in .
  succeeded in 0ms:
     18	- 每個元件 spec「定位」段必明確宣告實作基礎:`基於 Radix X` / `基於 cmdk / sonner` / native / `自建 + 理由`(自建必說明為何不用現有 primitive)
     19	- Spec 文字品質:不描述視覺形狀 / 實作細節(「窄長形」「會變寬」「zero layout shift」屬 story 不進 spec);術語一致;「禁止事項(❌)」列所有常見誤用
@@ -9781,13 +9781,13 @@ exec
    159	| 46 | **Manual vs Mechanical boundary**(2026-05-15 user-mandated)| Per-元件 grep `.stories.tsx`(非 anatomy/principles),若含 trait-derived `AllSizes` / `AllVariants` / `WithIcon` hand-written export 而非 import auto-compile 結果 = anti-pattern(該 migrate 進 auto-compile)。對應 SSOT:`category-templates.md` v2 trait-based。例外 allowlist:`// @manual-trait-allow: <reason>` 檔頭 |
 
 exec
-/bin/zsh -lc 'rg -n "''^## A11y 預設" packages/design-system/src/components -g '"'*.spec.md' | wc -l; rg -n \"A11y 預設|a11y 預設|無障礙|ARIA|Keyboard|鍵盤\" packages/design-system/src/components -g '*.spec.md' | wc -l" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "''^## A11y 預設" packages/design-system/src/components -g '"'*.spec.md' | wc -l; rg -n \"A11y 預設|a11y 預設|無障礙|ARIA|Keyboard|鍵盤\" packages/design-system/src/components -g '*.spec.md' | wc -l" in .
  succeeded in 0ms:
       17
      118
 
 exec
-/bin/zsh -lc "for f in packages/design-system/src/components/*/*.anatomy.stories.tsx; do if rg -q \"\\[TODO\\] 本元件 spec\\.md 尚無「## A11y 預設」段\" \""'$f"; then comp=$(basename "$(dirname "$f")"); spec=$(find "$(dirname "$f")" -maxdepth 1 -name '"'*.spec.md' | head -1); printf '\\n### %s %s\\n' \""'$comp" "$spec"; rg -n "''^## .*A11y|''^## .*a11y|a11y|ARIA|Keyboard|鍵盤|無障礙|本元件無互動" "$spec"; fi; done' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "for f in packages/design-system/src/components/*/*.anatomy.stories.tsx; do if rg -q \"\\[TODO\\] 本元件 spec\\.md 尚無「## A11y 預設」段\" \""'$f"; then comp=$(basename "$(dirname "$f")"); spec=$(find "$(dirname "$f")" -maxdepth 1 -name '"'*.spec.md' | head -1); printf '\\n### %s %s\\n' \""'$comp" "$spec"; rg -n "''^## .*A11y|''^## .*a11y|a11y|ARIA|Keyboard|鍵盤|無障礙|本元件無互動" "$spec"; fi; done' in .
  succeeded in 501ms:
 
 ### DataTable packages/design-system/src/components/DataTable/data-table.spec.md
@@ -9891,15 +9891,15 @@ exec
 333:對應 anatomy story:保留 `Overview` + `SizeMatrix` + `ColorMatrix` + 元件特有 `IndentMatrix` + `StateBehavior` + `KeyboardMatrix`。
 
 exec
-/bin/zsh -lc "rg --pcre2 -n \"title:\\s*['\\\"]Design System/(?"'!Tokens/[''^/]+['"'\\\"]|Patterns/["'^/]+['"'\\\"]|Components/["'^/]+/(展示|設計規格|設計原則)['"'\\\"]|Internal/["'^/]+/(展示|設計規格|設計原則)['"'\\\"])\" src/design-system -g '*.stories.tsx' -g '*.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg --pcre2 -n \"title:\\s*['\\\"]Design System/(?"'!Tokens/[''^/]+['"'\\\"]|Patterns/["'^/]+['"'\\\"]|Components/["'^/]+/(展示|設計規格|設計原則)['"'\\\"]|Internal/["'^/]+/(展示|設計規格|設計原則)['"'\\\"])\" src/design-system -g '*.stories.tsx' -g '*.tsx'" in .
  exited 1 in 0ms:
 exec
-/bin/zsh -lc "rg -n \"name:\\s*['\\\"]["'^'"'\\\"]*(L[1-7]|canonical|spec [0-9A-Za-z]|phase [0-9A-Za-z]|stream [A-Z])["'^'"'\\\"]*['\\\"]\" src/design-system -g '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"name:\\s*['\\\"]["'^'"'\\\"]*(L[1-7]|canonical|spec [0-9A-Za-z]|phase [0-9A-Za-z]|stream [A-Z])["'^'"'\\\"]*['\\\"]\" src/design-system -g '*.stories.tsx'" in .
  exited 1 in 0ms:
 exec
-/bin/zsh -lc "rg -n \"\\[TODO\\]|TODO\" packages/design-system/src/components -g '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"\\[TODO\\]|TODO\" packages/design-system/src/components -g '*.stories.tsx'" in .
 exec
-/bin/zsh -lc "rg -n \"Option [ABC]|按鈕[一二三]|Foo|Bar|Baz|Lorem ipsum|Hello World|Test [0-9]\" packages/design-system/src/components -g '*.stories.tsx'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"Option [ABC]|按鈕[一二三]|Foo|Bar|Baz|Lorem ipsum|Hello World|Test [0-9]\" packages/design-system/src/components -g '*.stories.tsx'" in .
  succeeded in 0ms:
 packages/design-system/src/components/Tabs/tabs.anatomy.stories.tsx:411:      <p className="whitespace-pre-line">{"[TODO] 本元件 spec.md 尚無「## A11y 預設」段。後續補:ARIA role / keyboard map / focus 行為。對齊 Tabs 對應 Radix / Material / Polaris a11y 規範。"}</p>
 packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx:525:      <p className="whitespace-pre-line">{"[TODO] 本元件 spec.md 尚無「## A11y 預設」段。後續補:ARIA role / keyboard map / focus 行為。對齊 DataTable 對應 Radix / Material / Polaris a11y 規範。"}</p>
@@ -10323,7 +10323,7 @@ packages/design-system/src/components/Dialog/dialog.principles.stories.tsx:300: 
 packages/design-system/src/components/Separator/separator.principles.stories.tsx:124:        note="Input 外框、Dialog Header/Footer 底線、Card 輪廓等——這些不是 consumer 決定的分隔,是元件結構本身的一部分。不需要語意標記,用 CSS `border` / `border-t` 即可"
 
 exec
-/bin/zsh -lc "ls .claude/hooks/check_*token* .claude/hooks/check_tailwind* 2>/dev/null; nl -ba .claude/hooks/check_opacity_token_usage.sh | sed -n '1,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "ls .claude/hooks/check_*token* .claude/hooks/check_tailwind* 2>/dev/null; nl -ba .claude/hooks/check_opacity_token_usage.sh | sed -n '1,220p'" in .
  succeeded in 0ms:
 zsh:1: no matches found: .claude/hooks/check_tailwind*
      1	#!/bin/bash
@@ -10391,7 +10391,7 @@ zsh:1: no matches found: .claude/hooks/check_tailwind*
     63	exit 0
 
 exec
-/bin/zsh -lc "ls -l packages/design-system/src/tokens/utility-registry.json 2>/dev/null; nl -ba packages/design-system/src/tokens/utility-registry.json 2>/dev/null | sed -n '1,220p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "ls -l packages/design-system/src/tokens/utility-registry.json 2>/dev/null; nl -ba packages/design-system/src/tokens/utility-registry.json 2>/dev/null | sed -n '1,220p'" in .
  succeeded in 0ms:
 -rw-r--r--@ 1 chenqiren  staff  7144 May 17 18:48 packages/design-system/src/tokens/utility-registry.json
      1	{
@@ -10501,7 +10501,7 @@ exec
    105	}
 
 exec
-/bin/zsh -lc "rg -n \"tailwind_token_registry|utility-registry|leading-N|tracking-|gap-px|rounded-xl|text-xs|font-semibold\" .claude/hooks .claude/references/principle-dim-map.json .claude/skills/design-system-audit/SKILL.md packages/design-system/src/tokens -g '*.sh' -g '*.json' -g '*.md' -g '*.css'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"tailwind_token_registry|utility-registry|leading-N|tracking-|gap-px|rounded-xl|text-xs|font-semibold\" .claude/hooks .claude/references/principle-dim-map.json .claude/skills/design-system-audit/SKILL.md packages/design-system/src/tokens -g '*.sh' -g '*.json' -g '*.md' -g '*.css'" in .
  succeeded in 0ms:
 .claude/references/principle-dim-map.json:76:    "tailwind_token_registry":          { "dims": [47], "note": "2026-05-17 升級(原 opacity_token_usage 擴):讀 packages/design-system/src/tokens/utility-registry.json SSOT,擋 leading-N / tracking-* / gap-px|0.5|1.5 / w-fraction / text-(xs|sm|...) / font-(thin|light|...) / rounded-(xl|2xl|3xl) 等 untracked utility" },
 .claude/references/principle-dim-map.json:86:    "47": { "name": "Tailwind utility registry compliance", "ssot": "packages/design-system/src/tokens/utility-registry.json", "hook": "tailwind_token_registry" },
@@ -10539,7 +10539,7 @@ packages/design-system/src/tokens/radius/radius.spec.md:62:<div className="round
 packages/design-system/src/tokens/radius/radius.spec.md:87:對齊 M8(binary strict rule 必 ≥3 家世界級對照),「禁 `rounded-xl` / `rounded-2xl` raw utility」+「禁硬寫 `rounded-[6px]`」是本 spec 的 binary strict rule,以下為支撐 rationale。
 
 exec
-/bin/zsh -lc "nl -ba .claude/settings.json | sed -n '1,240p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/settings.json | sed -n '1,240p'" in .
  succeeded in 0ms:
      1	{
      2	  "permissions": {
@@ -10783,7 +10783,7 @@ exec
    240	          },
 
 exec
-/bin/zsh -lc 'rg -n "check_opacity_token_usage|tailwind_token_registry|check_tailwind|opacity_token_usage" .claude/settings.json .claude/hooks .claude/references/principle-dim-map.json packages/design-system/src/tokens/utility-registry.json' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "check_opacity_token_usage|tailwind_token_registry|check_tailwind|opacity_token_usage" .claude/settings.json .claude/hooks .claude/references/principle-dim-map.json packages/design-system/src/tokens/utility-registry.json' in .
  succeeded in 0ms:
 packages/design-system/src/tokens/utility-registry.json:7:      ".claude/hooks/check_opacity_token_usage.sh(rename → check_tailwind_token_registry.sh)",
 .claude/references/principle-dim-map.json:65:    "opacity_token_usage":              { "dims": [5] },
@@ -10796,7 +10796,7 @@ packages/design-system/src/tokens/utility-registry.json:7:      ".claude/hooks/c
 .claude/hooks/tests/test_check_opacity_token_usage.sh:59:echo "=== check_opacity_token_usage tests ==="
 
 exec
-/bin/zsh -lc "nl -ba .claude/settings.json | sed -n '237,270p'; nl -ba .claude/hooks/README.md | sed -n '24,35p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/settings.json | sed -n '237,270p'; nl -ba .claude/hooks/README.md | sed -n '24,35p'" in .
  succeeded in 0ms:
    237	          {
    238	            "type": "command",
@@ -10849,7 +10849,7 @@ context compacted
 codex
 我已完成主要本地掃描，現在補最後兩塊證據：一是核對 Phase A 已落地項目的現況，二是用官方設計系統文件補「真 disagreement」需要的外部對照引用。
 exec
-/bin/zsh -lc "rg -n \"被引用|button\\.spec|inline-action|Inline Action|InlineAction\" packages/design-system/src/patterns/element-anatomy/inline-action.spec.md packages/design-system/src/components/Button/button.spec.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"被引用|button\\.spec|inline-action|Inline Action|InlineAction\" packages/design-system/src/patterns/element-anatomy/inline-action.spec.md packages/design-system/src/components/Button/button.spec.md" in .
  succeeded in 0ms:
 packages/design-system/src/components/Button/button.spec.md:43:  SSOT-anchor: "button.spec.md → Pill Layout(Family 3 SSOT)"
 packages/design-system/src/components/Button/button.spec.md:339:**Dismiss 語意嚴格 = 「關閉 surface / 忽略訊息」— 只屬 X(close)icon**。Trash / Delete / Remove / Clear **不是 dismiss**(見 inline-action.spec.md「Dismiss canonical — X close only」)。
@@ -10903,7 +10903,7 @@ packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:300:##
 packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:306:- `button.spec.md`
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/components/ScrollArea/scroll-area.anatomy.stories.tsx | sed -n '165,205p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/components/ScrollArea/scroll-area.anatomy.stories.tsx | sed -n '165,205p'" in .
  succeeded in 0ms:
    165	        <div className="flex flex-col gap-5 min-w-[340px]">
    166	          <div className="px-6 py-6 rounded-lg bg-canvas border border-divider">
@@ -10948,9 +10948,9 @@ exec
    205	          <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
 
 exec
-/bin/zsh -lc "rg -n \"@story-trait-rationale|ColorMatrix|Inspector|variants: \\{}|sizes: \\{}|traits: \\[]\" packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md packages/design-system/src/components/FieldControlGroup/field-control-group.anatomy.stories.tsx" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"@story-trait-rationale|ColorMatrix|Inspector|variants: \\{}|sizes: \\{}|traits: \\[]\" packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md packages/design-system/src/components/FieldControlGroup/field-control-group.anatomy.stories.tsx" in .
 exec
-/bin/zsh -lc "nl -ba .claude/hooks/lib/_governance_coverage_check.sh | sed -n '20,40p' && nl -ba scripts/audit-preflight.mjs | sed -n '1,22p;130,146p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/hooks/lib/_governance_coverage_check.sh | sed -n '20,40p' && nl -ba scripts/audit-preflight.mjs | sed -n '1,22p;130,146p'" in .
  succeeded in 0ms:
 packages/design-system/src/components/FieldControlGroup/field-control-group.anatomy.stories.tsx:1:// @story-trait-rationale: Inspector + ColorMatrix N/A — FieldControlGroup 是
 packages/design-system/src/components/FieldControlGroup/field-control-group.anatomy.stories.tsx:3:// spec frontmatter `variants: {}` / `sizes: {}` / `traits: []`(明示 layout-primitive 無 trait variants)。
@@ -11023,7 +11023,7 @@ packages/design-system/src/components/FieldControlGroup/field-control-group.spec
    146	  console.log('=== Audit Preflight Report ===')
 
 exec
-/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/references/audit-prompts.md | sed -n '180,210p;1184,1198p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/references/audit-prompts.md | sed -n '180,210p;1184,1198p'" in .
  succeeded in 0ms:
    180	End: `N .tsx files checked, M violations.` Under 400 words. Don't fix.
    181	```
@@ -11068,7 +11068,7 @@ exec
   1193	Deep mode 每 core story 跑 light/dark/high-contrast/density-md/density-lg/RTL 6-cell matrix screenshot diff;baseline drift > 5% pixel-diff → flag。對齊 Polaris visual regression + Carbon dark token matrix + Material 3 dynamic color + Apple HIG Dynamic Type。Chain `/visual-audit --scope=all --matrix=theme-density-rtl`。
 
 exec
-/bin/zsh -lc 'rg -n "hardcoded|hard-coded|hex|#[0-9a-fA-F]|raw color|color token|色.*token|Token-first|hardcode" .claude/rules .claude/references .claude/skills/design-system-audit/SKILL.md packages/design-system/src/tokens/**/*.spec.md packages/design-system/src/patterns/**/*.spec.md | head -120' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "hardcoded|hard-coded|hex|#[0-9a-fA-F]|raw color|color token|色.*token|Token-first|hardcode" .claude/rules .claude/references .claude/skills/design-system-audit/SKILL.md packages/design-system/src/tokens/**/*.spec.md packages/design-system/src/patterns/**/*.spec.md | head -120' in .
  succeeded in 0ms:
 packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:15:> **Foundational SSOT rationale**(cap 800):本 pattern 統一**所有 header 家族**(chrome page header + overlay header)的視覺契約 — border ownership / padding / 高度策略 / tabs 連動 / dismiss canonical。6 個 consumer(`SidebarHeader` / `FileViewer Toolbar+InfoPanel` / `DialogHeader` / `SheetHeader` / `PopoverHeader` / 未來 Drawer)pointer 指向本 SSOT,**禁各自 hardcode**。
 packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:170:- `check_chrome_header_handcraft.sh` — grep 是否仍有 hardcoded `h-[var(--chrome-header-height)] border-b` 自刻 chrome header(該消費 ChromeHeader primitive)
@@ -11140,22 +11140,22 @@ packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md:366:
 .claude/references/drag-canonical.md:325:- [shadcn TreeView feature request #4642](https://github.com/shadcn-ui/ui/issues/4642)
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/tokens/color.spec.md | sed -n '1,80p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/tokens/color.spec.md | sed -n '1,80p'" in .
  succeeded in 0ms:
 nl: packages/design-system/src/tokens/color.spec.md: No such file or directory
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/tokens/semantic-tokens.spec.md | sed -n '1,120p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/tokens/semantic-tokens.spec.md | sed -n '1,120p'" in .
  succeeded in 0ms:
 nl: packages/design-system/src/tokens/semantic-tokens.spec.md: No such file or directory
 
 exec
-/bin/zsh -lc "nl -ba .claude/references/anatomy-standard.md | sed -n '1,180p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/references/anatomy-standard.md | sed -n '1,180p'" in .
  succeeded in 0ms:
 nl: .claude/references/anatomy-standard.md: No such file or directory
 
 exec
-/bin/zsh -lc "nl -ba .claude/rules/ui-development.md | sed -n '1,80p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/rules/ui-development.md | sed -n '1,80p'" in .
  succeeded in 0ms:
      1	---
      2	paths:
@@ -11228,7 +11228,7 @@ exec
     69	**元件不得自包全域 Provider**(Tooltip / Theme / Toast / Portal)— 由應用層統一設定。**判斷**:Context 是行為狀態(open / size)→ 可包;全域外觀配置(delay / theme / portal / variant defaults)→ 禁止。
 
 exec
-/bin/zsh -lc "nl -ba .claude/references/tailwind-gotchas.md | sed -n '50,70p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/references/tailwind-gotchas.md | sed -n '50,70p'" in .
  succeeded in 0ms:
     50	| 類別 | 允許 utility | 備註 |
     51	|------|-------------|------|
@@ -11253,7 +11253,7 @@ exec
     70	`semantic.css` 的「shadcn Compat Aliases」段(`--popover`, `--popover-foreground`, `--muted-foreground`, `--accent`, `--accent-foreground` 等)**只是 `npx shadcn add X` 複製貼上時的安全網**,讓 shadcn 原生 className 不會因找不到 CSS variable 而 fallback。
 
 exec
-/bin/zsh -lc "rg --files .claude | rg 'anatomy|story'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg --files .claude | rg 'anatomy|story'" in .
  succeeded in 0ms:
 .claude/snapshots-baseline/people-picker/anatomy-state-behavior.png
 .claude/snapshots-baseline/people-picker/anatomy-color-matrix.png
@@ -11285,7 +11285,7 @@ exec
 .claude/rules/story-rules.md
 
 exec
-/bin/zsh -lc "nl -ba .claude/skills/story-writing/references/anatomy-standard.md | sed -n '120,155p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/story-writing/references/anatomy-standard.md | sed -n '120,155p'" in .
  succeeded in 0ms:
    120
    121	## 尺寸對照表(SizeMatrix)
@@ -11335,7 +11335,7 @@ web search: site:polaris.shopify.com/components accessibility keyboard Polaris c
 codex
 最後的 Q0 交叉檢查顯示，有幾個問題不是元件實作壞掉，而是「稽核機器本身」的 SSOT 或 hook 覆蓋漂移。這類我會跟元件缺陷分開，不會混成同一種嚴重度。
 exec
-/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/SKILL.md | sed -n '1,12p;30,38p;158,175p;188,205p;270,278p;334,340p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/SKILL.md | sed -n '1,12p;30,38p;158,175p;188,205p;270,278p;334,340p'" in .
  succeeded in 0ms:
      1	---
      2	name: design-system-audit
@@ -11412,7 +11412,7 @@ exec
    340	- [references/checkpoints.md](references/checkpoints.md) — Detailed examples of each MUST-ASK scenario
 
 exec
-/bin/zsh -lc "nl -ba .claude/skills/deep-audit-cross-codex/SKILL.md | sed -n '1,15p;37,53p;130,150p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/deep-audit-cross-codex/SKILL.md | sed -n '1,15p;37,53p;130,150p'" in .
  succeeded in 0ms:
      1	---
      2	name: deep-audit-cross-codex
@@ -11469,7 +11469,7 @@ exec
    150	- evidence stronger 勝;evidence 對等 → STOP 給 user 拍板
 
 exec
-/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/references/audit-prompts.md | sed -n '1,8p;690,902p;1184,1198p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/design-system-audit/references/audit-prompts.md | sed -n '1,8p;690,902p;1184,1198p'" in .
  succeeded in 0ms:
      1	# Audit Subagent Prompts (22 audits)
      2
@@ -11477,7 +11477,7 @@ exec
      4
      5	All prompts start with:
      6	```
-     7	Working directory: /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+     7	Working directory: .
      8	```
    690
    691	End: `N specs checked, M hardcoded violations, top 5: [list]`. Under 400 words. Don't fix.
@@ -11704,7 +11704,7 @@ exec
   1193	Deep mode 每 core story 跑 light/dark/high-contrast/density-md/density-lg/RTL 6-cell matrix screenshot diff;baseline drift > 5% pixel-diff → flag。對齊 Polaris visual regression + Carbon dark token matrix + Material 3 dynamic color + Apple HIG Dynamic Type。Chain `/visual-audit --scope=all --matrix=theme-density-rtl`。
 
 exec
-/bin/zsh -lc "nl -ba .claude/references/principle-dim-map.json | sed -n '50,95p' && nl -ba .claude/logs/audit-preflight-2026-05-17.json | sed -n '16,27p' && nl -ba .claude/settings.json | sed -n '214,246p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/references/principle-dim-map.json | sed -n '50,95p' && nl -ba .claude/logs/audit-preflight-2026-05-17.json | sed -n '16,27p' && nl -ba .claude/settings.json | sed -n '214,246p'" in .
  succeeded in 0ms:
     50	    "isInputLike":           { "dims": [26, 34, 37], "note": "Dim 26 dual-mode + Field state machine" },
     51	    "isMatrixHeavy":         { "dims": [13], "note": "anatomy matrix completeness" },
@@ -11796,7 +11796,7 @@ exec
    246	            "type": "command",
 
 exec
-/bin/zsh -lc "nl -ba packages/design-system/src/tokens/utility-registry.json | sed -n '1,16p;38,60p;76,86p' && nl -ba .claude/hooks/check_opacity_token_usage.sh | sed -n '1,80p' && ls .claude/hooks/check_tailwind* 2>&1" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba packages/design-system/src/tokens/utility-registry.json | sed -n '1,16p;38,60p;76,86p' && nl -ba .claude/hooks/check_opacity_token_usage.sh | sed -n '1,80p' && ls .claude/hooks/check_tailwind* 2>&1" in .
  exited 1 in 0ms:
      1	{
      2	  "$schema": "./utility-registry.schema.json",
@@ -11914,7 +11914,7 @@ exec
 zsh:1: no matches found: .claude/hooks/check_tailwind*
 
 exec
-/bin/zsh -lc "printf 'prompt_heading_count='; rg -n '"'^## [0-9]+'"\\.' .claude/skills/design-system-audit/references/audit-prompts.md | wc -l; rg -n '"'^## (5[0-3]|2[1-3])'"\\.' .claude/skills/design-system-audit/references/audit-prompts.md" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "printf 'prompt_heading_count='; rg -n '"'^## [0-9]+'"\\.' .claude/skills/design-system-audit/references/audit-prompts.md | wc -l; rg -n '"'^## (5[0-3]|2[1-3])'"\\.' .claude/skills/design-system-audit/references/audit-prompts.md" in .
  succeeded in 0ms:
 prompt_heading_count=      54
 696:## 21. Stories / consumer code 手刻繞 DS canonical(視覺對齊盲點的可機械化前哨)
@@ -11927,7 +11927,7 @@ prompt_heading_count=      54
 1189:## 51. Theme / density visual matrix(2026-05-17 新增,codex Q5 verdict)
 
 exec
-/bin/zsh -lc "nl -ba scripts/code-quality-audit.mjs | sed -n '126,162p' && nl -ba packages/design-system/src/components/Tabs/tabs.tsx | sed -n '238,255p' && nl -ba packages/design-system/src/components/Chip/chip.tsx | sed -n '216,233p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba scripts/code-quality-audit.mjs | sed -n '126,162p' && nl -ba packages/design-system/src/components/Tabs/tabs.tsx | sed -n '238,255p' && nl -ba packages/design-system/src/components/Chip/chip.tsx | sed -n '216,233p'" in .
  succeeded in 0ms:
    126
    127	function checkLongFunctions(f) {
@@ -12004,7 +12004,7 @@ exec
    233	  const menuMaskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: 0 })
 
 exec
-/bin/zsh -lc "nl -ba .claude/rules/story-rules.md | sed -n '45,52p' && nl -ba .claude/rules/spec-rules.md | sed -n '16,22p' && nl -ba .claude/skills/story-writing/references/anatomy-standard.md | sed -n '133,148p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/rules/story-rules.md | sed -n '45,52p' && nl -ba .claude/rules/spec-rules.md | sed -n '16,22p' && nl -ba .claude/skills/story-writing/references/anatomy-standard.md | sed -n '133,148p'" in .
  succeeded in 0ms:
     45	**展示 v2 trait-based**:spec.md frontmatter `traits:` array → required core stories 衍生 + hook `check_story_category.sh` 攔。
     46
@@ -12038,7 +12038,7 @@ exec
    148	- `/design-system-audit` Dim 10(a11y 覆蓋)擴充:發現 interactive 元件缺 Accessibility story → flag
 
 exec
-/bin/zsh -lc "rg -n \"\\[TODO\\] 本元件 spec\\.md 尚無「## A11y 預設」段\" packages/design-system/src/components" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "rg -n \"\\[TODO\\] 本元件 spec\\.md 尚無「## A11y 預設」段\" packages/design-system/src/components" in .
  succeeded in 0ms:
 packages/design-system/src/components/Menu/menu-item.anatomy.stories.tsx:777:      <p className="whitespace-pre-line">{"[TODO] 本元件 spec.md 尚無「## A11y 預設」段。後續補:ARIA role / keyboard map / focus 行為。對齊 Menu 對應 Radix / Material / Polaris a11y 規範。"}</p>
 packages/design-system/src/components/Breadcrumb/breadcrumb.anatomy.stories.tsx:453:      <p className="whitespace-pre-line">{"[TODO] 本元件 spec.md 尚無「## A11y 預設」段。後續補:ARIA role / keyboard map / focus 行為。對齊 Breadcrumb 對應 Radix / Material / Polaris a11y 規範。"}</p>
@@ -12072,7 +12072,7 @@ packages/design-system/src/components/Tabs/tabs.anatomy.stories.tsx:411:      <p
 packages/design-system/src/components/Tooltip/tooltip.anatomy.stories.tsx:410:      <p className="whitespace-pre-line">{"[TODO] 本元件 spec.md 尚無「## A11y 預設」段。後續補:ARIA role / keyboard map / focus 行為。對齊 Tooltip 對應 Radix / Material / Polaris a11y 規範。"}</p>
 
 exec
-/bin/zsh -lc 'node scripts/extract-canonical-rules.mjs' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/extract-canonical-rules.mjs' in .
  succeeded in 0ms:
 
 === Canonical rule coverage analysis ===
@@ -12084,7 +12084,7 @@ Audit keyword coverage gaps: 0
 ✅ All extracted rule keywords covered by audit-content-quality.mjs
 
 exec
-/bin/zsh -lc 'node scripts/audit-content-quality.mjs --check' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/audit-content-quality.mjs --check' in .
  succeeded in 0ms:
 === Content quality audit ===
 
@@ -12093,15 +12093,15 @@ Mode: check
 ✅ No content drift detected
 
 exec
-/bin/zsh -lc 'node scripts/compile-stories.mjs --all --check' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/compile-stories.mjs --all --check' in .
  succeeded in 0ms:
 ✅ 61 component(s) canonical aligned; 0 skipped(migration 未做)
 
 exec
-/bin/zsh -lc 'npx tsc --noEmit --pretty false' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'npx tsc --noEmit --pretty false' in .
  succeeded in 297ms:
 exec
-/bin/zsh -lc 'node scripts/code-quality-audit.mjs --scope=all --check' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'node scripts/code-quality-audit.mjs --scope=all --check' in .
  succeeded in 201ms:
 
 ━━━ Code Quality Audit(scope=all,94 files scanned)━━━
@@ -12118,7 +12118,7 @@ exec
 Total: 2(P0=0 / P1=2)
 
 exec
-/bin/zsh -lc "nl -ba package.json | sed -n '60,112p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba package.json | sed -n '60,112p'" in .
  succeeded in 0ms:
     60	    "react-day-picker": "^9.14.0",
     61	    "react-dom": "^18.3.1",
@@ -12172,7 +12172,7 @@ exec
    109	}
 
 exec
-/bin/zsh -lc 'rg -n "axe|contrast|a11y|size-limit|bundle|visual-audit|matrix=theme|density|RTL" scripts .storybook package.json .claude/skills .claude/references | head -160' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "axe|contrast|a11y|size-limit|bundle|visual-audit|matrix=theme|density|RTL" scripts .storybook package.json .claude/skills .claude/references | head -160' in .
  succeeded in 0ms:
 package.json:13:    "visual-audit": "node scripts/visual-audit.mjs --auto-start",
 package.json:14:    "visual-audit:headed": "node scripts/visual-audit.mjs --auto-start --headed",
@@ -12336,7 +12336,7 @@ scripts/runtime-verify-bulk-action-bar.mjs:30:// 對齊 visual-audit.mjs STORYBO
 .claude/skills/ux-audit/SKILL.md:81:1. **Null-safety**:`null / undefined` label/value/children 不 crash(e.g. `{label}` 為 undefined render 空字串,不 `Cannot read properties of undefined`);空 array `.map()` 不 crash;emoji / 超長單字 / RTL 字元不爆版
 
 exec
-/bin/zsh -lc 'rg -n "M19|nakedCellRowModeAlign|cellRowMode|rowModeAlign|hook" .claude/rules .claude/hooks src/design-system | head -120' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "M19|nakedCellRowModeAlign|cellRowMode|rowModeAlign|hook" .claude/rules .claude/hooks src/design-system | head -120' in .
  succeeded in 0ms:
 packages/design-system/src/tokens/utility-registry.json:7:      ".claude/hooks/check_opacity_token_usage.sh(rename → check_tailwind_token_registry.sh)",
 packages/design-system/src/tokens/utility-registry.json:8:      ".claude/hooks/check_token_hygiene.sh",
@@ -12460,12 +12460,12 @@ packages/design-system/src/tokens/uiSize/uiSize.spec.md:72:**audit hook 未來�
 .claude/hooks/stop_self_audit.sh:12:# Why: M14 / M19 markdown rules rely on AI memory(unreliable). 本 hook 是 mechanical
 
 exec
-/bin/zsh -lc 'rg -n "--brand|brand|structural-token|0 consumer|unused token|orphan" packages/design-system/src/tokens .claude/references/structural-token-retention.md | head -120' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "--brand|brand|structural-token|0 consumer|unused token|orphan" packages/design-system/src/tokens .claude/references/structural-token-retention.md | head -120' in .
  succeeded in 0ms:
 rg: unrecognized flag --brand|brand|structural-token|0 consumer|unused token|orphan
 
 exec
-/bin/zsh -lc 'rg -n "check_tailwind_token_registry|tailwind_token_registry" .claude src/design-system scripts package.json' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "check_tailwind_token_registry|tailwind_token_registry" .claude src/design-system scripts package.json' in .
  succeeded in 0ms:
 packages/design-system/src/tokens/utility-registry.json:7:      ".claude/hooks/check_opacity_token_usage.sh(rename → check_tailwind_token_registry.sh)",
 .claude/planning/2026-05-18-phaseB-codex-reply.md:1344:   165	| 47 | **Tailwind utility registry compliance**(對齊 Atlassian `@atlaskit/tokens` / Carbon / Ant / Polaris token-first)| `check_opacity_token_usage.sh` 升 `check_tailwind_token_registry.sh`,讀 `packages/design-system/src/tokens/utility-registry.json` SSOT。檢 `leading-N` / `tracking-*` / `gap-px|0.5|1.5` / `w-fraction` / `text-(xs|sm|base|lg|xl|...)` / `font-(thin|light|semibold|black)` / `rounded-(xl|2xl|3xl)` 等繞 SSOT utility |
@@ -12475,12 +12475,12 @@ packages/design-system/src/tokens/utility-registry.json:7:      ".claude/hooks/c
 .claude/planning/2026-05-18-phaseB-codex-reply.md:7516:   165	| 47 | **Tailwind utility registry compliance**(對齊 Atlassian `@atlaskit/tokens` / Carbon / Ant / Polaris token-first)| `check_opacity_token_usage.sh` 升 `check_tailwind_token_registry.sh`,讀 `packages/design-system/src/tokens/utility-registry.json` SSOT。檢 `leading-N` / `tracking-*` / `gap-px|0.5|1.5` / `w-fraction` / `text-(xs|sm|base|lg|xl|...)` / `font-(thin|light|semibold|black)` / `rounded-(xl|2xl|3xl)` 等繞 SSOT utility |
 .claude/planning/2026-05-18-phaseB-codex-reply.md:8483:.claude/skills/design-system-audit/SKILL.md:165:| 47 | **Tailwind utility registry compliance**(對齊 Atlassian `@atlaskit/tokens` / Carbon / Ant / Polaris token-first)| `check_opacity_token_usage.sh` 升 `check_tailwind_token_registry.sh`,讀 `packages/design-system/src/tokens/utility-registry.json` SSOT。檢 `leading-N` / `tracking-*` / `gap-px|0.5|1.5` / `w-fraction` / `text-(xs|sm|base|lg|xl|...)` / `font-(thin|light|semibold|black)` / `rounded-(xl|2xl|3xl)` 等繞 SSOT utility |
 .claude/planning/2026-05-18-phaseB-codex-reply.md:10402:     7	      ".claude/hooks/check_opacity_token_usage.sh(rename → check_tailwind_token_registry.sh)",
-.claude/planning/2026-05-18-phaseB-codex-reply.md:10503:/bin/zsh -lc "rg -n \"tailwind_token_registry|utility-registry|leading-N|tracking-|gap-px|rounded-xl|text-xs|font-semibold\" .claude/hooks .claude/references/principle-dim-map.json .claude/skills/design-system-audit/SKILL.md packages/design-system/src/tokens -g '*.sh' -g '*.json' -g '*.md' -g '*.css'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.claude/planning/2026-05-18-phaseB-codex-reply.md:10503:/bin/zsh -lc "rg -n \"tailwind_token_registry|utility-registry|leading-N|tracking-|gap-px|rounded-xl|text-xs|font-semibold\" .claude/hooks .claude/references/principle-dim-map.json .claude/skills/design-system-audit/SKILL.md packages/design-system/src/tokens -g '*.sh' -g '*.json' -g '*.md' -g '*.css'" in .
 .claude/planning/2026-05-18-phaseB-codex-reply.md:10505:.claude/references/principle-dim-map.json:76:    "tailwind_token_registry":          { "dims": [47], "note": "2026-05-17 升級(原 opacity_token_usage 擴):讀 packages/design-system/src/tokens/utility-registry.json SSOT,擋 leading-N / tracking-* / gap-px|0.5|1.5 / w-fraction / text-(xs|sm|...) / font-(thin|light|...) / rounded-(xl|2xl|3xl) 等 untracked utility" },
 .claude/planning/2026-05-18-phaseB-codex-reply.md:10506:.claude/references/principle-dim-map.json:86:    "47": { "name": "Tailwind utility registry compliance", "ssot": "packages/design-system/src/tokens/utility-registry.json", "hook": "tailwind_token_registry" },
 .claude/planning/2026-05-18-phaseB-codex-reply.md:10507:.claude/skills/design-system-audit/SKILL.md:165:| 47 | **Tailwind utility registry compliance**(對齊 Atlassian `@atlaskit/tokens` / Carbon / Ant / Polaris token-first)| `check_opacity_token_usage.sh` 升 `check_tailwind_token_registry.sh`,讀 `packages/design-system/src/tokens/utility-registry.json` SSOT。檢 `leading-N` / `tracking-*` / `gap-px|0.5|1.5` / `w-fraction` / `text-(xs|sm|base|lg|xl|...)` / `font-(thin|light|semibold|black)` / `rounded-(xl|2xl|3xl)` 等繞 SSOT utility |
 .claude/planning/2026-05-18-phaseB-codex-reply.md:10510:packages/design-system/src/tokens/utility-registry.json:7:      ".claude/hooks/check_opacity_token_usage.sh(rename → check_tailwind_token_registry.sh)",
-.claude/planning/2026-05-18-phaseB-codex-reply.md:10785:/bin/zsh -lc 'rg -n "check_opacity_token_usage|tailwind_token_registry|check_tailwind|opacity_token_usage" .claude/settings.json .claude/hooks .claude/references/principle-dim-map.json packages/design-system/src/tokens/utility-registry.json' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+.claude/planning/2026-05-18-phaseB-codex-reply.md:10785:/bin/zsh -lc 'rg -n "check_opacity_token_usage|tailwind_token_registry|check_tailwind|opacity_token_usage" .claude/settings.json .claude/hooks .claude/references/principle-dim-map.json packages/design-system/src/tokens/utility-registry.json' in .
 .claude/planning/2026-05-18-phaseB-codex-reply.md:10787:packages/design-system/src/tokens/utility-registry.json:7:      ".claude/hooks/check_opacity_token_usage.sh(rename → check_tailwind_token_registry.sh)",
 .claude/planning/2026-05-18-phaseB-codex-reply.md:10789:.claude/references/principle-dim-map.json:76:    "tailwind_token_registry":          { "dims": [47], "note": "2026-05-17 升級(原 opacity_token_usage 擴):讀 packages/design-system/src/tokens/utility-registry.json SSOT,擋 leading-N / tracking-* / gap-px|0.5|1.5 / w-fraction / text-(xs|sm|...) / font-(thin|light|...) / rounded-(xl|2xl|3xl) 等 untracked utility" },
 .claude/planning/2026-05-18-phaseB-codex-reply.md:10790:.claude/references/principle-dim-map.json:86:    "47": { "name": "Tailwind utility registry compliance", "ssot": "packages/design-system/src/tokens/utility-registry.json", "hook": "tailwind_token_registry" },
@@ -12495,7 +12495,7 @@ packages/design-system/src/tokens/utility-registry.json:7:      ".claude/hooks/c
 .claude/skills/design-system-audit/references/audit-prompts.md:1169:對齊 Atlassian `@atlaskit/tokens` + Carbon `@carbon/themes` + Ant ConfigProvider + Polaris `polaris-tokens` registry + lint enforcement。Hook `check_tailwind_token_registry.sh`(由 `check_opacity_token_usage.sh` 升級)同源,本 dim DS-wide batch。
 
 exec
-/bin/zsh -lc "nl -ba .claude/hooks/lib/_token_hygiene.sh | sed -n '1,130p' && rg -n \"utility-registry|registry|text-xs|rounded-xl|tracking-|gap-px|font-semibold\" .claude/hooks/lib/_token_hygiene.sh .claude/hooks/check_token_hygiene.sh 2>/dev/null" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/hooks/lib/_token_hygiene.sh | sed -n '1,130p' && rg -n \"utility-registry|registry|text-xs|rounded-xl|tracking-|gap-px|font-semibold\" .claude/hooks/lib/_token_hygiene.sh .claude/hooks/check_token_hygiene.sh 2>/dev/null" in .
  exited 2 in 0ms:
      1	#!/bin/bash
      2	# PostToolUse hook: catch 4 classes of token hygiene / cross-OS violations on component/pattern tsx edits.
@@ -12594,7 +12594,7 @@ exec
     95	fi
 
 exec
-/bin/zsh -lc "nl -ba .storybook/main.ts | sed -n '15,24p' && nl -ba scripts/visual-audit.mjs | sed -n '340,386p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .storybook/main.ts | sed -n '15,24p' && nl -ba scripts/visual-audit.mjs | sed -n '340,386p'" in .
  succeeded in 0ms:
     15	    //   options key,只能整包關 backgrounds 才連 grid 一起消失。
     16	    {
@@ -12655,7 +12655,7 @@ exec
    386	    }
 
 exec
-/bin/zsh -lc 'rg -n "matrix|theme-density|RTL|rtl|high-contrast|density-lg|data-density|globals|scenario" scripts/visual-audit.mjs .storybook/preview.tsx scripts/visual-scenarios.json 2>/dev/null | head -120' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg -n "matrix|theme-density|RTL|rtl|high-contrast|density-lg|data-density|globals|scenario" scripts/visual-audit.mjs .storybook/preview.tsx scripts/visual-scenarios.json 2>/dev/null | head -120' in .
  succeeded in 0ms:
 .storybook/preview.tsx:3:import "../src/globals.css";
 .storybook/preview.tsx:59:      const theme = (context.globals.theme ?? 'light') as string;
@@ -12692,7 +12692,7 @@ scripts/visual-audit.mjs:549:    const r = await auditScenario(browser, scenario
 scripts/visual-audit.mjs:582:    scenarios: results,
 
 exec
-/bin/zsh -lc "nl -ba scripts/visual-audit.mjs | sed -n '54,76p;301,316p;532,552p' && nl -ba .storybook/preview.tsx | sed -n '52,66p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba scripts/visual-audit.mjs | sed -n '54,76p;301,316p;532,552p' && nl -ba .storybook/preview.tsx | sed -n '52,66p'" in .
  succeeded in 0ms:
     54	const ARGS_SET = new Set(ARG_LIST.filter((a) => !a.includes('=')))
     55	const ARGS_KV = Object.fromEntries(
@@ -12771,7 +12771,7 @@ exec
     66
 
 exec
-/bin/zsh -lc 'rg --files packages/design-system/src/tokens | sort' in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc 'rg --files packages/design-system/src/tokens | sort' in .
  succeeded in 0ms:
 packages/design-system/src/tokens/README.md
 packages/design-system/src/tokens/color/color.spec.md
@@ -12806,7 +12806,7 @@ web search: https://atlassian.design/foundations/accessibility
 web search:
 web search: https://carbondesignsystem.com/components/tabs/accessibility/
 exec
-/bin/zsh -lc "nl -ba .claude/references/structural-token-retention.md | sed -n '1,35p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/references/structural-token-retention.md | sed -n '1,35p'" in .
  succeeded in 0ms:
      1	# 結構性保留 token canonical(audit Dim 48 SSOT,2026-05-17 codified)
      2
@@ -12845,7 +12845,7 @@ exec
     35	User verbatim 2026-05-17:「每次抓出的問題你他媽要給我基於我們所有的檔案包括設計原則去再三確認到底是不是問題,避免明明就不是問題卻一直要我決策浪費我的時間」。
 
 exec
-/bin/zsh -lc "nl -ba .claude/skills/deep-audit-cross-codex/SKILL.md | sed -n '15,35p' && nl -ba .claude/rules/meta-patterns.md | sed -n '56,63p;72,76p' && nl -ba .claude/memory/feedback_codex_dual_track_synthesizer.md | sed -n '14,24p;56,64p' && nl -ba .claude/memory/feedback_propose_in_plain_chinese.md | sed -n '11,22p'" in /Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project
+/bin/zsh -lc "nl -ba .claude/skills/deep-audit-cross-codex/SKILL.md | sed -n '15,35p' && nl -ba .claude/rules/meta-patterns.md | sed -n '56,63p;72,76p' && nl -ba .claude/memory/feedback_codex_dual_track_synthesizer.md | sed -n '14,24p;56,64p' && nl -ba .claude/memory/feedback_propose_in_plain_chinese.md | sed -n '11,22p'" in .
  succeeded in 0ms:
     15	**生態位**:`/design-system-audit --deep` 是 Claude solo 全 dim 稽核 SSOT;本 skill 是**雙 model 完整 sweep**(Claude solo → codex parallel → 比稿辯論共識 → 落地),chain 既有 audit dim 不 fork。對齊 mindset #1「不取巧省工」+ M31 dual-track + 用戶 2026-05-18 directive(verbatim):
     16

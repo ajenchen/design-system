@@ -136,6 +136,7 @@ import { fileURLToPath } from 'node:url'
 import { build as esbuild } from 'esbuild'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from './lib/launch-browser.mjs'
+import { SELFTEST_STALE_MARKER } from './lib/selftest-stale-marker.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
@@ -1182,7 +1183,7 @@ async function bundleStrict(patch) {
             if (args.path !== STRICT_HOOK) return undefined
             let src = fs.readFileSync(args.path, 'utf8')
             for (const [from, to] of patch.edits) {
-              if (src.split(from).length !== 2) throw new Error(`對照組「${patch.name}」要改的片段不是剛好出現一次(原始碼改了,對照組要跟著改):${from.trim()}`)
+              if (src.split(from).length !== 2) throw new Error(`${SELFTEST_STALE_MARKER} 對照組「${patch.name}」要改的片段不是剛好出現一次(原始碼改了,對照組要跟著改):${from.trim()}`)
               src = src.split(from).join(to)
               edited++
             }

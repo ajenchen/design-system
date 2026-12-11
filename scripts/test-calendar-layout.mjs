@@ -72,6 +72,7 @@ import { build } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { SELFTEST_STALE_MARKER } from './lib/selftest-stale-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CALENDAR_DIR = 'packages/design-system/src/components/Calendar'
@@ -883,13 +884,13 @@ if (!SELFTEST) {
 
 // ── --selftest:每一條規則一個突變,必須讓指定的格紅 ───────────────────────────────────────────────
 const replaceOnce = (src, from, to, label) => {
-  if (src.split(from).length !== 2) instrumentFail(`對照組「${label}」要改的片段不是剛好出現一次(原始碼改了,對照組要跟著改):${from}`)
+  if (src.split(from).length !== 2) instrumentFail(`${SELFTEST_STALE_MARKER} 對照組「${label}」要改的片段不是剛好出現一次(原始碼改了,對照組要跟著改):${from}`)
   return src.replace(from, to)
 }
 /** 把整個具名函式換掉(大括號配對;函式本體裡沒有字串大括號) */
 const replaceFunction = (src, name, replacement, label) => {
   const at = src.indexOf(`function ${name}`)
-  if (at === -1) instrumentFail(`對照組「${label}」找不到 function ${name}`)
+  if (at === -1) instrumentFail(`${SELFTEST_STALE_MARKER} 對照組「${label}」找不到 function ${name}`)
   let i = src.indexOf('{', src.indexOf(')', at))
   let depth = 0
   for (; i < src.length; i++) {

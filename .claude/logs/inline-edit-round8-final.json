@@ -4,7 +4,7 @@
     "round": 8,
     "scope": "最終唯讀深研(禁改 code)。定案『乾淨簡潔 + 對齊世界級 DS + 世界級程式』的最終狀態模型。三題:(Q1) InlineEdit 窮舉幾態 + disabled 使用時機世界級判準 /(Q2) 驗證 display 收斂(default 補 !h-auto)不破任何 display 消費者尤其 DataTable 高度 /(Q3) 『非可編-display』vs『readonly 灰化鎖定』世界級分不分 + 為何 + 最簡潔 cell 狀態模型。",
     "method": "站 round5/6/7 已確定結論上(不重跑);逐行核對 inline-edit.tsx / field-wrapper.tsx / cell-registry.tsx / field.tsx / data-table-invariants.mjs;fresh grep 全庫 default×display 消費點;fresh WebFetch MDN disabled 定義 + Handsontable readOnly-vs-editor:false rationale + AG Grid editable + WebSearch disabled-vs-readonly 使用時機判準。",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project",
+    "repoRoot": ".",
     "builds_on": [".claude/logs/inline-edit-round5.json", ".claude/logs/inline-edit-round6.json", ".claude/logs/inline-edit-round7.json"]
   },
 

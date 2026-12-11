@@ -7,7 +7,10 @@
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),
  *         有任何「套用前沒有、套用後才有」的問題就一個檔都不寫,並指名哪一包、哪一條;帳本只經共用寫回函式(scripts/lib/ledger-layout.mjs)寫;
  *         (b) 這個 PR 的 merge commit 裡有衝突的檔,若整份等於某一邊(git show :2 / :3 整份取用)而把另一邊沒衝突、git 自動併進來的改動
- *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊
+ *         一起蓋掉 → 紅;只有 build graph 宣告的生成檔(governance:generate 會重生)可以整份取一邊;
+ *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks 缺、fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;
+ *         交件時 head 不是工作樹的 HEAD、合回時 head 還沒合進來 → 紅(manifest 的 localChecksWaiver 寫理由才略過,照印);
+ *         核對者那一半(reviewChecksProblems):manifest 沒寫 reviewChecks、引用實作者收據卻不是同一個 commit、自己的收據有紅 / 早於實作者收據 → 紅
  *   紅: --selftest 對真實正本與合成草稿、臨時 git repo 逐一造出 b162 合回點實際踩到的形狀(askUser: false、帳本寫未結的編號、
  *       noVisibleChange 只剩 reason、不認得的欄位、整份 JSON.stringify 重寫帳本)與 b161 的整份取 :2(5555f083 那一型),每一種都必須紅並指名
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡
@@ -19,8 +22,15 @@
 // 用法:
 //   node scripts/merge-point.mjs --check-draft <草稿.json> [--pkg=<包名>]
 //       實作者交件前:形狀照 scripts/schemas/shared-drafts.schema.json,再對這個工作樹在記憶體裡試套(不寫檔)。紅了照訊息改草稿。
+//       另驗本機檢查收據 localChecks(BL-385(2);localChecksProblems):缺 / 有紅 / dirty / 不是這個工作樹的 HEAD → 紅。
 //   node scripts/merge-point.mjs --apply <manifest.json> [--dry-run] [--no-generate] [--verified-at=<sha>] [--message=<commit 說明檔>]
-//       合回點:manifest = { version, drafts: [{ pkg, path, pending? }] }(path 相對 manifest 所在資料夾;pending = "<理由>" 只印待補)。
+//       合回點:manifest = { version, drafts: [{ pkg, path, pending?, localChecksWaiver? }] }(path 相對 manifest 所在資料夾;pending = "<理由>" 只印待補;
+//       localChecksWaiver = "<理由>" 這一份不驗本機檢查收據(協調者自己的草稿、BL-385 之前派工的包),照印出來)。
+//       其餘每一份草稿的 localChecks 要 fails 0、exitCode 0、dirty false,head 已合進來(BL-385(2))。
+//       reviewChecks = 核對者的收據(BL-385(2)「核對者的報告必附」;reviewChecksProblems),兩種寫法:
+//         { "reviewedHead": "<核對者看的 commit>" } —— 同一個 commit 引用實作者收據、不重跑(work-process.md:17),reviewedHead 要等於草稿 localChecks.head;
+//         { "reviewedHead": "<sha>", "receipt": "<核對者自己跑的收據檔,相對 manifest>" } —— 收據同一套驗法、head = reviewedHead,且等於實作者收據的 head 或在它之後。
+//       localChecksWaiver 同時略過兩半。
 //       套進 governance/backlog/items.json、packages/design-system/ds-changes.json(releases["<version>"],只動最後一節)、
 //       governance/backlog/goal-coverage.json(佔號換正式號),再跑 scripts/backlog.mjs --generate。
 //       --message:合回 commit 的說明先對套用後的正本跑 backlog-reconcile 的 R1 / R2(BL-321(c)),紅了不寫檔。
@@ -359,6 +369,55 @@ function printResult(res, { out, err }) {
   if (res.carriedOver.length) out(`套用前就有、套用後仍在的問題 ${res.carriedOver.length} 筆(不是這次套用造成;另行處理):\n    ${res.carriedOver.join('\n    ')}`)
 }
 
+// ── 本機檢查收據(BL-385(2))──────────────────────────────────────────────────
+// 分包實作 / 規格核對「有列沒跑」(ci-steps-for-changes 列了瀏覽器閘與基準、包裡沒跑,PR #190 合回後才紅;BL-052 同族第二次)→
+// 交件與合回都讀收據:缺、有紅、跑的時候工作樹不乾淨、跑的不是最後一個 commit(交件)/ 還沒合進來(合回)一律拒收。
+// 收據由 scripts/ci-steps-for-changes.mjs --run --receipt 寫(buildReceipt);形狀 = shared-drafts.schema.json $defs/localChecks(applyDrafts 已驗)。
+export const RECEIPT_COMMAND = 'node scripts/ci-steps-for-changes.mjs --base=<包基底> --run --receipt=<檔>'
+/**
+ * 核對者那一半(BL-385(2)「實作者與核對者的報告必附」;work-process.md:17「同一個 commit 有紀錄的引用、不重跑」)。
+ * @param {object|undefined} rc  manifest 這一列的 reviewChecks
+ * @param {object|undefined} lc  實作者草稿的 localChecks
+ * @param {{ repo: string, baseDir: string }} opts
+ * @returns {string[]} 問題(空 = 收)
+ */
+export function reviewChecksProblems(rc, lc, { repo, baseDir }) {
+  if (rc == null) return ['manifest 這一列沒有 reviewChecks(核對者收據)—— 同一個 commit 引用實作者收據寫 { "reviewedHead": "<sha>" }(work-process.md:17);核對者自己有跑就再加 "receipt": "<收據檔>"']
+  if (typeof rc !== 'object' || Array.isArray(rc) || !/^[0-9a-f]{40}$/.test(rc.reviewedHead ?? '') || Object.keys(rc).some((k) => !['reviewedHead', 'receipt'].includes(k))) return ['reviewChecks 形狀不對(只有 reviewedHead(完整 SHA)與選填的 receipt)']
+  const short = (sha) => String(sha).slice(0, 8)
+  if (rc.receipt == null) {
+    return rc.reviewedHead === lc?.head ? [] : [`核對者看的是 ${short(rc.reviewedHead)},實作者收據跑在 ${short(lc?.head ?? '(沒有)')}:不是同一個 commit 不能引用(work-process.md:17)—— 核對者在那個 commit 跑收據,寫進 receipt`]
+  }
+  let own
+  try { own = JSON.parse(readFileSync(resolve(baseDir, String(rc.receipt)), 'utf8')) } catch (e) { return [`讀不到核對者收據 ${rc.receipt}:${e.message}`] }
+  const problems = localChecksProblems(own, { repo, mode: 'apply' }).map((p) => `核對者收據 ${rc.receipt}:${p}`)
+  if (own?.head !== rc.reviewedHead) problems.push(`核對者收據跑在 ${short(own?.head)},reviewedHead 寫 ${short(rc.reviewedHead)}—— 兩者要是同一個 commit`)
+  else if (lc?.head && !git(repo, ['merge-base', '--is-ancestor', lc.head, own.head]).ok) problems.push(`核對者收據跑在 ${short(own.head)},早於(或不在)實作者收據的 ${short(lc.head)} 之後 —— 在實作者最後一個 commit 或之後重跑`)
+  return problems
+}
+
+/**
+ * @param {object|undefined} lc  草稿的 localChecks
+ * @param {{ repo: string, mode: 'check-draft'|'apply' }} opts
+ * @returns {string[]} 問題(空 = 收)
+ */
+export function localChecksProblems(lc, { repo, mode }) {
+  if (lc == null) return [`沒有 localChecks(本機檢查收據)—— 在這一包最後一個 commit、乾淨的工作樹跑 ${RECEIPT_COMMAND},把寫出的 JSON 原樣放進草稿的 localChecks`]
+  if (typeof lc !== 'object' || !/^[0-9a-f]{40}$/.test(lc.head ?? '') || !/^[0-9a-f]{40}$/.test(lc.base ?? '')) return ['localChecks 形狀不對(要 ci-steps-for-changes --receipt 寫出的 JSON 原樣;head / base 是完整 SHA)']
+  const problems = []
+  const short = (sha) => String(sha).slice(0, 8)
+  if (lc.fails !== 0 || lc.exitCode !== 0) problems.push(`本機檢查有紅:fails=${lc.fails}、exitCode=${lc.exitCode}${lc.failed?.length ? `(${lc.failed.join(';')})` : ''}—— 修到 0 再交`)
+  if (lc.dirty) problems.push('收據是在工作樹有未提交改動時跑的(dirty: true)—— 驗的不是任何一個 commit;commit 之後在乾淨的工作樹重跑')
+  const exists = (sha) => git(repo, ['cat-file', '-e', `${sha}^{commit}`]).ok
+  if (!exists(lc.head)) return [...problems, `收據的 head ${short(lc.head)} 在這個 repo 找不到`]
+  if (!exists(lc.base)) return [...problems, `收據的 base ${short(lc.base)} 在這個 repo 找不到`]
+  if (!git(repo, ['merge-base', '--is-ancestor', lc.base, lc.head]).ok) problems.push(`收據的 base ${short(lc.base)} 不是 head ${short(lc.head)} 的祖先(--base 要寫這一包的基底)`)
+  const here = git(repo, ['rev-parse', 'HEAD']).out.trim()
+  if (mode === 'check-draft' && lc.head !== here) problems.push(`收據跑在 ${short(lc.head)},這個工作樹的 HEAD 是 ${short(here)}(之後又 commit 了)—— 在最後一個 commit 重跑`)
+  if (mode === 'apply' && !git(repo, ['merge-base', '--is-ancestor', lc.head, 'HEAD']).ok) problems.push(`收據的 head ${short(lc.head)} 還沒合進這一條(HEAD ${short(here)})—— 先合回那一包,或收據跑的不是合進來的那個 commit`)
+  return problems
+}
+
 export function runCheckDraft({ repo = ROOT, file, pkg, out = console.log, err = console.error }) {
   let raw
   try { raw = JSON.parse(readFileSync(resolve(file), 'utf8')) } catch (e) { err(`讀不到草稿 ${file}:${e.message}`); return 2 }
@@ -366,6 +425,7 @@ export function runCheckDraft({ repo = ROOT, file, pkg, out = console.log, err =
   const version = dsVersion(repo)
   const { sha } = defaultVerifiedAt(repo)
   const res = applyDrafts({ version, drafts: [{ pkg: pkg ?? file, raw }], ...inputs, verifiedAt: sha })
+  for (const p of localChecksProblems(raw.localChecks, { repo, mode: 'check-draft' })) res.problems.push(`${pkg ?? file} localChecks:${p}`)
   out(`=== 共用檔草稿交件檢查(${file};對 ${version} 試套,不寫檔)===`)
   printResult(res, { out, err })
   if (res.problems.length) { err(`草稿 FAIL:${res.problems.length} 項(形狀:${DRAFT_SCHEMA_PATH})`); return 1 }
@@ -381,7 +441,8 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
   if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(manifest.version || '')) mProblems.push('manifest.version 不是版號')
   if (!Array.isArray(manifest.drafts)) mProblems.push('manifest.drafts 要是陣列')
   for (const [i, d] of (manifest.drafts ?? []).entries()) {
-    for (const k of Object.keys(d)) if (!['pkg', 'path', 'pending'].includes(k)) mProblems.push(`manifest.drafts[${i}]:不認得的欄位「${k}」(只有 pkg、path、pending)`)
+    for (const k of Object.keys(d)) if (!['pkg', 'path', 'pending', 'localChecksWaiver', 'reviewChecks'].includes(k)) mProblems.push(`manifest.drafts[${i}]:不認得的欄位「${k}」(只有 pkg、path、pending、localChecksWaiver、reviewChecks)`)
+    if ('localChecksWaiver' in d && (typeof d.localChecksWaiver !== 'string' || d.localChecksWaiver.trim().length < 6)) mProblems.push(`manifest.drafts[${i}](${d.pkg}):localChecksWaiver 要寫理由(至少 6 個字)`)
     if (typeof d.pkg !== 'string' || !d.pkg) mProblems.push(`manifest.drafts[${i}]:沒有 pkg`)
     if (!d.pending && typeof d.path !== 'string') mProblems.push(`manifest.drafts[${i}](${d.pkg}):沒有 path`)
   }
@@ -389,7 +450,7 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
   const baseDir = dirname(manifestPath)
   const drafts = []
   for (const d of manifest.drafts.filter((x) => !x.pending)) {
-    try { drafts.push({ pkg: d.pkg, raw: JSON.parse(readFileSync(resolve(baseDir, d.path), 'utf8')) }) } catch (e) { err(`  ✗ ${d.pkg}:讀不到草稿 ${d.path}:${e.message}`); return 2 }
+    try { drafts.push({ pkg: d.pkg, raw: JSON.parse(readFileSync(resolve(baseDir, d.path), 'utf8')), waiver: d.localChecksWaiver ?? null, review: d.reviewChecks }) } catch (e) { err(`  ✗ ${d.pkg}:讀不到草稿 ${d.path}:${e.message}`); return 2 }
   }
   const inputs = repoInputs(repo)
   const va = verifiedAt ? { sha: verifiedAt, ref: '--verified-at' } : defaultVerifiedAt(repo)
@@ -397,6 +458,11 @@ export async function runApply({ repo = ROOT, manifestPath, dryRun = false, gene
   const res = applyDrafts({ version: manifest.version, drafts, ...inputs, verifiedAt: va.sha })
   out(`=== 合回點套共用檔草稿(版本 ${manifest.version};verifiedAt = ${va.sha}(${va.ref});${drafts.length} 份)===`)
   for (const d of manifest.drafts.filter((x) => x.pending)) out(`待補 ${d.pkg}:${d.pending}(這一列沒有套)`)
+  for (const d of drafts) {
+    if (d.waiver) { out(`不驗本機檢查收據 ${d.pkg}:${d.waiver}`); continue }
+    for (const p of localChecksProblems(d.raw.localChecks, { repo, mode: 'apply' })) res.problems.push(`${d.pkg} localChecks:${p}`)
+    for (const p of reviewChecksProblems(d.review, d.raw.localChecks, { repo, baseDir })) res.problems.push(`${d.pkg} reviewChecks:${p}`)
+  }
   printResult(res, { out, err })
   if (!res.problems.length && messageFile) {
     const { checkPendingMessage } = await import('./backlog-reconcile.mjs')
@@ -677,6 +743,65 @@ async function selftest() {
   let threw = false
   try { pickSide('a\n<<<<<<< x\nb\n', 'ours') } catch (e) { threw = e instanceof InstrumentError }
   expect(threw, '衝突標記不成對 → 儀器失效(不當成通過)')
+
+  // (c) 本機檢查收據(BL-385(2)):收據用 ci-steps-for-changes 的 buildReceipt 造(生產端同一支),臨時 repo 的 commit 當 head / base
+  const { buildReceipt } = await import('./ci-steps-for-changes.mjs')
+  const okRun = [{ index: 1, jobName: 'Verify static', step: 'Focus', status: 'OK' }, { index: 2, jobName: 'Verify browser', step: 'CI-only', status: 'SKIP' }]
+  const prevHead = g('rev-parse', `${mainHead}~1`)
+  const vis2Tip = g('rev-parse', 'vis2')
+  const receipt = (over = {}, results = okRun) => ({ ...buildReceipt({ base: prevHead, head: mainHead, dirty: false, files: 3, results, exitCode: results.some((r) => r.status === 'FAIL') ? 1 : 0 }), ...over })
+  const lcp = (lc, mode) => localChecksProblems(lc, { repo: dir, mode })
+  const hasP = (ps, needle) => ps.some((p) => p.includes(needle))
+  expect(g('rev-parse', 'HEAD') === mainHead, '對照組前提:臨時 repo 的 HEAD = mainHead(交件那一格的「最後一個 commit」)')
+  expect(lcp(receipt(), 'check-draft').length === 0 && lcp(receipt(), 'apply').length === 0, `收據合格(最後一個 commit、0 紅、乾淨)→ 交件與合回都收(實得 ${[...lcp(receipt(), 'check-draft'), ...lcp(receipt(), 'apply')].join(' | ')})`)
+  expect(hasP(lcp(undefined, 'check-draft'), '沒有 localChecks') && hasP(lcp(undefined, 'apply'), RECEIPT_COMMAND), '沒有收據 → 交件與合回都紅,訊息給出要跑的指令')
+  const redRun = [...okRun, { index: 3, jobName: 'Verify browser(DataTable pixel baseline gate)', step: 'Pixel baseline', status: 'FAIL' }]
+  expect(hasP(lcp(receipt({}, redRun), 'apply'), 'fails=1') && hasP(lcp(receipt({}, redRun), 'apply'), 'DataTable pixel baseline gate'), '收據有紅(PR #190 那一型:列了沒跑 / 跑了是紅)→ 紅,指名哪一步')
+  expect(hasP(lcp(receipt({ dirty: true }), 'check-draft'), 'dirty: true'), '工作樹有未提交改動時跑的收據 → 紅')
+  expect(hasP(lcp(receipt({ head: prevHead, base: prevHead }), 'check-draft'), '之後又 commit 了'), '交件:收據跑在較早的 commit(之後又 commit)→ 紅')
+  expect(lcp(receipt({ head: prevHead, base: prevHead }), 'apply').length === 0, '對照:同一張較早的收據在合回時只要已合進來就收(合回驗「合進來了」,交件才驗「最後一個」)')
+  expect(hasP(lcp(receipt({ head: vis2Tip, base: prevHead }), 'apply'), '還沒合進這一條'), '合回:收據的 head 不在這一條(那一包還沒合)→ 紅')
+  expect(hasP(lcp(receipt({ base: vis2Tip }), 'apply'), '不是 head'), '收據的 base 不是 head 的祖先(--base 寫錯)→ 紅')
+  expect(hasP(lcp(receipt({ head: 'f'.repeat(40) }), 'apply'), '找不到'), '收據的 head 在 repo 找不到 → 紅')
+  // runApply 端到端(真正本、--dry-run):缺收據 → 1;manifest 寫 localChecksWaiver → 0 並照印
+  const mdir = mkdtempSync(join(tmpdir(), 'merge-point-manifest-'))
+  if (!mdir || !existsSync(mdir)) throw new Error('mktemp 失敗')
+  // 核對者那一半(reviewChecksProblems):同 commit 引用收、不同 commit 引用紅;自己的收據照同一套驗、不得早於實作者收據(兩面)
+  const rcp = (rc, lc = receipt()) => reviewChecksProblems(rc, lc, { repo: dir, baseDir: mdir })
+  const writeOwn = (name, r) => { writeFileSync(join(mdir, name), JSON.stringify(r)); return name }
+  expect(hasP(rcp(undefined), '沒有 reviewChecks'), '核對者:manifest 沒寫 reviewChecks → 紅,訊息給兩種寫法')
+  expect(rcp({ reviewedHead: mainHead }).length === 0, '核對者:同一個 commit 引用實作者收據(work-process.md:17)→ 收')
+  expect(hasP(rcp({ reviewedHead: prevHead }), '不是同一個 commit 不能引用'), '核對者:看的 commit ≠ 實作者收據的 head 卻只引用 → 紅')
+  expect(rcp({ reviewedHead: mainHead, receipt: writeOwn('rv-ok.json', receipt()) }).length === 0, '核對者:自己的收據(同 head、0 紅)→ 收')
+  expect(hasP(rcp({ reviewedHead: mainHead, receipt: writeOwn('rv-red.json', receipt({}, redRun)) }), 'fails=1'), '核對者:自己的收據有紅 → 紅,指名哪一步')
+  expect(hasP(rcp({ reviewedHead: prevHead, receipt: writeOwn('rv-old.json', receipt({ head: prevHead, base: prevHead })) }), '早於'), '核對者:自己的收據早於實作者收據 → 紅')
+  expect(hasP(rcp({ reviewedHead: mainHead, receipt: 'nope.json' }), '讀不到核對者收據'), '核對者:收據檔不存在 → 紅')
+  expect(hasP(rcp({ reviewedHead: mainHead, extra: 1 }), '形狀不對'), '核對者:不認得的欄位 → 紅')
+  writeFileSync(join(mdir, 'syn.json'), JSON.stringify(good))
+  const applyWith = async (entry) => {
+    writeFileSync(join(mdir, 'm.json'), JSON.stringify({ version, drafts: [{ pkg: 'syn', path: 'syn.json', ...entry }] }))
+    const said = []
+    const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'm.json'), dryRun: true, generate: false, verifiedAt: '0000000', out: (m) => said.push(m), err: (m) => said.push(m) })
+    return { code, said: said.join('\n') }
+  }
+  let ar = await applyWith({})
+  expect(ar.code === 1 && ar.said.includes('syn localChecks:沒有 localChecks'), `合回:草稿沒有收據、manifest 沒寫略過 → 拒收(實得 exit ${ar.code})`)
+  ar = await applyWith({ localChecksWaiver: '協調者自己的草稿,沒有分包實作' })
+  expect(ar.code === 0 && ar.said.includes('不驗本機檢查收據 syn:協調者自己的草稿'), `合回:manifest 寫 localChecksWaiver(有理由)→ 收並照印(實得 exit ${ar.code})`)
+  ar = await applyWith({ localChecksWaiver: '略' })
+  expect(ar.code === 2 && ar.said.includes('localChecksWaiver 要寫理由'), 'localChecksWaiver 沒寫理由 → 用法錯(exit 2)')
+  // runCheckDraft 端到端(真正本):缺收據 → 1;收據 head = 這個工作樹的 HEAD → 0
+  const rootHead = git(ROOT, ['rev-parse', 'HEAD']).out.trim()
+  const checkWith = (draft) => {
+    writeFileSync(join(mdir, 'c.json'), JSON.stringify(draft))
+    const said = []
+    const code = runCheckDraft({ repo: ROOT, file: join(mdir, 'c.json'), pkg: 'syn', out: (m) => said.push(m), err: (m) => said.push(m) })
+    return { code, said: said.join('\n') }
+  }
+  let cr = checkWith(good)
+  expect(cr.code === 1 && cr.said.includes('syn localChecks:沒有 localChecks'), `交件:草稿沒有收據 → 拒收(實得 exit ${cr.code})`)
+  cr = checkWith({ ...good, localChecks: buildReceipt({ base: rootHead, head: rootHead, dirty: false, files: 1, results: okRun, exitCode: 0 }) })
+  expect(cr.code === 0, `交件:收據 head = 這個工作樹的 HEAD、0 紅 → 收(實得 exit ${cr.code}:${cr.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
 
   console.log(fails.length ? `merge-point selftest FAIL:${fails.length} 組不如預期` : 'merge-point selftest PASS')
   return fails.length ? 1 : 0

@@ -4,7 +4,7 @@
     "round": 7,
     "scope": "唯讀深研(禁改 code)。三題:(Q1) InlineEdit 需不需要 disabled?條件停用(選國家前的城市)怎麼處理,世界級怎麼做 /(Q2) display 該不該留 default + naked 兩個 variant(逐字比對 cva compound diff)/(Q3) DataTable 現在幾種 cell 狀態,那個叫 disabled 的是真 disabled 還是 readonly。",
     "method": "逐行讀 field-wrapper.tsx / cell-registry.tsx / data-table.tsx / inline-edit.tsx;grep clipboard/select-none/isCellDisabled 判實際行為;WebFetch 世界級 editable-in-place(Atlassian inline-edit type defs / Chakra Editable / MUI X isCellEditable / PrimeReact)。承接 round5 + round6 + final-ssot,站其上再驗 + 補 user 新 framing(條件停用 ≠ 永久 readonly)。",
-    "repoRoot": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project"
+    "repoRoot": "."
   },
 
   "Q1_inlineedit_disabled_verdict": {

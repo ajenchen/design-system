@@ -145,7 +145,7 @@
   },
   {
    "title": "TreeView 單一 context 收納高頻 drag/focus state — 拖曳中每個 pointermove 造成全樹 TreeItem re-render",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/TreeView/tree-view.tsx:393",
+   "fileLine": "packages/design-system/src/components/TreeView/tree-view.tsx:393",
    "mechanism": "handleDragOver(tree-view.tsx:324-404)在每個 dnd-kit dragOver 事件(≈每次 pointermove)呼叫 setDropTarget({id, position, depth})— 新 object identity、無欄位相等 bail-out(:393),即使 drop target 完全沒變也觸發 state update → contextValue useMemo(:465-506)重建 → 所有 TreeItem 經 useTreeView()(:779-798)消費整包 context 全數 re-render。每個 TreeItem render 含 useDraggable+useDroppable(dnd-kit 拖曳期間本身已在 re-render)、6+ 次 cn() 組合、chevron/prefix/suffix slot 重建。同一 root cause 的第二路徑:鍵盤導覽 ArrowUp/Down 每按一次 setFocusedId → 同樣全樹 re-render(focusedId 也在同一 context,:498)。50 節點以下無感;200-500 節點(檔案總管場景)拖曳時每 mousemove 全樹 render 可吃掉大半 frame budget,鍵盤快速上下移每鍵 10ms+。",
    "impact": "P1",
    "suggestion": "第一步(低風險高收益):setDropTarget 改 functional update 加 bail-out — prev && prev.id===nextId && prev.position===position && prev.depth===finalDepth 時回傳 prev,把 context churn 從「每 mousemove」降到「target 實際改變時」;draggingId/focusedId 的 setState React 已自帶 Object.is bail-out 不用改。第二步(規模化才做):把 context 拆 static(size/context/selectionMode/draggable/callbacks/registry — 幾乎不變)與 dynamic(expandedIds/selectedIds/focusedId/draggingId/dropTarget)兩層,讓 render 變薄;真正 per-node subscription(registry + useSyncExternalStore)屬重構,先不建議。",
@@ -158,7 +158,7 @@
   },
   {
    "title": "Calendar 每次 render 對每個 cell 全掃 events — O(42 cells × N events) 且每次比較配 ~5 個 new Date() 配置",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Calendar/calendar.tsx:298",
+   "fileLine": "packages/design-system/src/components/Calendar/calendar.tsx:298",
    "mechanism": "cell 迴圈內每格呼叫 eventsOnDate(events, date)(:298),而 eventsOnDate(:117-127)對全部 events 跑 filter,每個 event 每格做 coerceDate×2 + new Date()×3(共 ~5 個 Date 物件配置)。月格 42 cells × 500 events = 21,000 次 filter + ~10 萬個 Date 配置,每次 render 都重算(無 useMemo)— 不只換月,父層任何 state 造成的 re-render 也全額重付;之後每格還 slice().sort()。另外 monthTitle 的 new Intl.DateTimeFormat(:189-192)每 render 重建(Intl 建構是已知貴的 ~0.1-1ms),未如 weekdayNames 一樣 memo。數十 events 內是噪音;數百-上千 events(行事曆真實規模)單次 render 可達數十 ms,可感。",
    "impact": "P1",
    "suggestion": "用 useMemo([events, days]) 一次 bucketing:走一遍 events,依 [start..end] 展開寫入 Map<'yyyy-MM-dd', CalendarEvent[]>(每 event 只 parse Date 一次),bucketing 時順便完成 allDay 排序;cell 內改 map.get(key) ?? []。monthTitle 的 Intl.DateTimeFormat 用 useMemo([locale]) 快取 formatter(對齊 weekdayNames 既有做法)。",
@@ -171,7 +171,7 @@
   },
   {
    "title": "FileViewer wheel-zoom 熱路徑:每個 wheel tick 把 zoom state 提升到 shell → Toolbar+Filmstrip+InfoPanel 全 chrome re-render",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/FileViewer/file-viewer.tsx:801",
+   "fileLine": "packages/design-system/src/components/FileViewer/file-viewer.tsx:801",
    "mechanism": "ImageRenderer handleTransformed(image-renderer.tsx:184-194)在使用者 wheel/pinch 縮放時每 tick 呼叫 onZoomChange → shell setZoom(:801)→ 整個 FileViewer subtree re-render:Toolbar(6 個 Button 各含 Tooltip wrapper + cva/cn)、ZoomInput(zoom 變 → useEffect setDraft 再多一輪 render,file-viewer.tsx:192-194)、Filmstrip(N 個 thumb 各跑 cn + buildFadeMask)、InfoPanel(若開啟)。trackpad wheel 事件可達 60Hz+,每 tick ~1-3ms chrome render,多檔 filmstrip(20+ thumbs)時在低階機器可感卡頓。對照:pan(拖移)已正確 — scale 不變時 handleTransformed 不 setState,react-zoom-pan-pinch 純 CSS transform,零 React render。附帶:zoom round 誤差恰為 0.005 時(:164 用 < 0.005)會誤觸 centerView 200ms programmatic 動畫跟使用者手勢打架,建議一併放寬為 <= 0.005 或 0.006。",
    "impact": "P1",
    "suggestion": "三條件成立(child 貴 + parent 高頻 render + props 可穩定),對 Filmstrip 與 InfoPanel 上 React.memo:Filmstrip props(files/activeIndex/onSelect=setIndex useCallback/labels useMemo)已穩定,直接 memo 即生效;InfoPanel 需先把 onClose={() => setInfoOpen(false)} 與 Toolbar 的 onInfoToggle 抽成 useCallback。Toolbar 因消費 zoom 必然重繪,保持現狀可接受(單一 header row 夠薄)。",
@@ -270,12 +270,12 @@
   },
   {
    "title": "DateGrid 在 render body 內定義 PreviousMonthButton/NextMonthButton — 每次 re-render 元件型別變新 → 兩顆 nav 按鈕(含 Tooltip subtree)強制 unmount/remount",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/DateGrid/date-grid.tsx:179",
+   "fileLine": "packages/design-system/src/components/DateGrid/date-grid.tsx:179",
    "reason": "機制全部屬實:date-grid.tsx:179-188 確在 render body 內定義 inline nav 元件;RDP v9(DayPicker.js:255/:282)以 JSX element type 渲染 components.PreviousMonthButton,故每次 DateGrid render 新 function identity = 新 type = 強制 unmount/remount;iconOnly Button 確自動包 Radix Tooltip(button.tsx「自動包 Tooltip」分支);date-picker.tsx:609/:982 inline onSelect + 無任何 memo,DatePicker 每次 state 變確會 re-render DateGrid。但 impact 有一處被高估:DateGrid 只傳 defaultMonth(非 controlled month),month state 在 RDP 內部——點 nav 按鈕本身不會 re-render DateGrid、不觸發重掛,焦點停在 nav 按鈕的主場景(連點換月)安全;重掛只發生在 DatePicker 外部 state 變時,那時焦點幾乎必在 day cell 或 time input。殘餘行為風險縮到「滑鼠 hover nav tooltip 同時打字」的 flicker 邊角。單次重掛 <1ms(兩顆 xs 按鈕 + Tooltip wrapper),遠低於 10ms 門檻;修法是 module-level hoist 的 hygiene,非效能問題。"
   },
   {
    "title": "Avatar 每個 instance 無條件掛一個 documentElement MutationObserver — 大表格數百 Avatar 時 observer 與 mount 成本堆疊,但 theme 值只有 hoverCard 分支用到",
-   "fileLine": "/Users/chenqiren/Library/CloudStorage/GoogleDrive-qijenchen@gmail.com/我的雲端硬碟/my-project/packages/design-system/src/components/Avatar/avatar.tsx:148",
+   "fileLine": "packages/design-system/src/components/Avatar/avatar.tsx:148",
    "reason": "機制宣稱逐條驗證屬實:avatar.tsx:148 無條件呼叫 useDocumentTheme,:79-93 每 instance 在 useEffect 掛一個 documentElement MutationObserver(attributeFilter data-theme),documentTheme 只在 :313 hoverCard 分支的 HoverCardContent 消費(:296 early return),grep 確認 DS-wide 無其他消費者 — 無 hoverCard 的 Avatar 確實白付 observer。memo(:363)與 scroll-defer(:296)存在但無法跳過 hook 本身,finding 描述準確。但 impact 屬 noise:(1)「500-row = 500+ observer」情境被 data-table.tsx:1074 VIRTUAL_THRESHOLD=30 虛擬化推翻 — height-constrained 大表只 mount 可視列+overscan(約 15-40 個);(2) DataTable person cell 正是有 hoverCard、會消費 theme 的場景,最不浪費;(3) 單 observer 建置成本 µs 級,即使病態 500 個未虛擬化也僅約 2-5ms mount 開銷 + 遠低於 1MB 記憶體,theme 切換是罕見事件且 finding 自認可接受。Finding 自己也定性為「常數級 hygiene」,低於 10ms noise 門檻。singleton store + useSyncExternalStore 是合理 hygiene 修法但無可量測的 user-facing 影響。"
   },
   {
