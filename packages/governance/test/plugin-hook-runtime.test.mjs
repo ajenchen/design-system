@@ -736,6 +736,51 @@ test('N34: an ordinary-lane whole-batch failure is announced to the model, not o
   assert.match(JSON.parse(ordinary.stdout).hookSpecificOutput.additionalContext, /治理檢查這次整批沒有執行/)
 })
 
+// BL-337:一般模式放行(整批沒跑 / 一支降級)要照實記一筆,防線健康讀得到發生幾次 —— 改前只在當次 context 提醒。
+// 兩面:唯讀模式(CI replay / hooks:test)不寫;寫入端與讀取端(scripts/lib/defense-health.mjs readAdapterFailureLog)用同一個目錄名。
+test('BL-337: ordinary-lane skips are recorded for defense health; read-only lanes record nothing', async (t) => {
+  const { data, group, names, transcript } = await userPromptGroupFixture(t, ([first, second, third]) => ({
+    [first]: "cat >/dev/null; printf 'GOVERNANCE_INTEGRITY: helper failed for this hook only\\n' >&2; exit 70",
+    [second]: 'cat >/dev/null; exit 0',
+    [third]: 'cat >/dev/null; exit 0',
+  }))
+  const { ADAPTER_FAILURE_DIR, readAdapterFailureLog } = await import('../../../scripts/lib/defense-health.mjs')
+  const commonDir = await realpath(resolve(data.target, '.git'))
+  const logDir = resolve(commonDir, 'governance-runtime', ADAPTER_FAILURE_DIR)
+  const records = async () => {
+    const files = await readdir(logDir).catch(() => [])
+    const lines = []
+    for (const file of files) lines.push(...(await readFile(resolve(logDir, file), 'utf8')).split('\n').filter(Boolean).map((line) => JSON.parse(line)))
+    return lines
+  }
+  const whole = { hook_event_name: 'UserPromptSubmit', prompt: { not: 'a string' }, transcript_path: transcript }
+  const readOnly = directGroupRun(data, { event: 'UserPromptSubmit', group, payload: whole })
+  assert.equal(readOnly.status, 0, readOnly.stderr)
+  assert.match(readOnly.stderr, /hooks skipped \(fail-open\)/)
+  assert.deepEqual(await records(), [], 'read-only lanes (CI replay / hooks:test) must not write runtime state')
+
+  const skipped = directGroupRun(data, { event: 'UserPromptSubmit', group, payload: whole, env: { GOVERNANCE_READ_ONLY: '0' } })
+  assert.equal(skipped.status, 0, skipped.stderr)
+  assert.match(skipped.stderr, /hooks skipped \(fail-open\)/)
+  let rows = await records()
+  assert.equal(rows.length, 1, `the whole-batch skip must leave exactly one record under ${logDir}\n${skipped.stderr}`)
+  assert.equal(rows[0].kind, 'entry-error')
+  assert.ok(rows[0].reason.length > 0 && Number.isFinite(Date.parse(rows[0].at)))
+
+  const degraded = directGroupRun(data, { event: 'UserPromptSubmit', group, payload: { hook_event_name: 'UserPromptSubmit', prompt: 'hi', transcript_path: transcript }, env: { GOVERNANCE_READ_ONLY: '0' } })
+  assert.equal(degraded.status, 0, degraded.stderr)
+  rows = await records()
+  assert.equal(rows.length, 2, 'a single degraded hook is recorded too (its check did not run either)')
+  assert.equal(rows[1].kind, 'hook-degraded')
+  assert.ok(rows[1].reason.includes(names[0]), 'the degraded hook is named in the record')
+
+  const log = readAdapterFailureLog(commonDir)
+  assert.equal(log.state, 'read')
+  assert.equal(log.recent.count, 2)
+  assert.equal(log.recent.entryErrors, 1)
+  assert.equal(log.recent.degraded, 1)
+})
+
 // N47 ① 複核:Bash 的工作目錄要經正式入口轉交給 hook。改前入口把 cwd 丟掉,hook 退回專案根目錄解析,
 // 在 apps/demo 底下下 `sed -i … src/Bad.tsx` 經入口放行(直接呼叫 hook 才擋 —— 繞過入口的測試是假綠)。
 test('N47 ①: the Bash working directory reaches the approval gate through the provider entry point', async (t) => {

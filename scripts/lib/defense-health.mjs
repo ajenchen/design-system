@@ -897,6 +897,7 @@ export function formatDefenseHealthLines(health) {
       merges.trend.map((point) => `${point.id} ${fmt(point.fresh)} / ${fmt(point.total)}、產品類 ${point.productShare === null ? '量不到' : `${point.productShare}%`}、必修 ${fmt(point.requiredFixes)}、CI 首讀 ${point.ciFirst ?? '量不到'}${point.ciRounds === null ? '' : `(到綠 ${point.ciRounds} 輪)`}`).join(' → '))
   }
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
+  lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))
   const findings = Array.isArray(health?.findings) ? health.findings : null
   if (!findings) lines.push('   🚫 發現清單:沒有讀回 —— release:auto 不合併(證明不了每一項發現都有人點名)')
   else {
@@ -932,7 +933,7 @@ const parseJson = (response) => { try { return JSON.parse(response.text) } catch
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readAdapterFailures, componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -1011,6 +1012,14 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.humanRowsDeclared = humanRows.length
   health.humanReviews = dueHumanReviews({ rows: humanRows, branchChanges: changes?.ok ? parseBranchChanges(changes.stdout) : null, lastRun: skillLastRun })
   try { health.thresholds = thresholdLedger() } catch (error) { health.thresholds = { state: 'unreadable', reason: error.message } }
+  // 只印不擋的三個讀數(BL-337 / BL-350 / BL-341 G-13;不進 findings,見 summarizeAdapterFailures 上方說明)
+  if (readAdapterFailures) { try { health.adapterFailures = readAdapterFailures() } catch (error) { health.adapterFailures = { state: 'unreadable', reason: error.message } } }
+  const tagList = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)', 'refs/tags/v*'])
+  const tagDates = tagList?.ok ? parseReleaseTagDates(tagList.stdout) : null
+  let components = []
+  try { components = componentNames() } catch { components = [] }
+  health.consumerReports = consumerReportTrend({ items: backlogItems, tags: tagDates, version, components })
+  health.userFollowups = userFollowupCount({ items: backlogItems, tags: tagDates, version })
   // 凍結名單:這條分支那一份 vs origin/main 那一份(git show;讀不到 = 量不到)。origin/main 讀得到(cat-file 是 commit)但 ls-tree 沒有這個檔
   // = 這條分支新加的名單檔(absent,從 0 算);其餘 git 失敗都是 unreadable(量不到),不當成 0
   const pairs = new Map()
@@ -1095,6 +1104,151 @@ export function newestDeepAuditEvidence(gitDirectory) {
   }
   walk(root, 0)
   return newest ? new Date(newest) : null
+}
+
+// ── 只印不擋的三個讀數(BL-337 / BL-350 / BL-341 G-13)────────────────────────────────────────────
+// 都是「先量」:rule-placement.md「檢查的帳」沒列成發現的,只印在防線健康、不進 findings(不進合併前停點);讀不到 = 量不到。
+
+/** BL-337:hook 入口一般模式放行的紀錄目錄(寫入端 = scripts/run-provider-hook.mjs recordAdapterFailure;兩邊的目錄名由 plugin-hook-runtime.test.mjs「BL-337」對)。 */
+export const ADAPTER_FAILURE_DIR = 'adapter-failures'
+export const ADAPTER_FAILURE_WINDOW_DAYS = 7
+
+/**
+ * 入口出錯 / hook 降級的帳(純函式)。records = 每行一筆 { at, kind: 'entry-error' | 'hook-degraded', cause, event, reason }。
+ * 回 { state: 'read', total, firstAt, lastAt, recent: { days, count, entryErrors, degraded, causes: [[cause, n]…] } }。
+ */
+export function summarizeAdapterFailures(records, { now = new Date(), windowDays = ADAPTER_FAILURE_WINDOW_DAYS } = {}) {
+  const rows = (records || []).filter((row) => row && typeof row.at === 'string' && Number.isFinite(Date.parse(row.at)))
+  const since = now.getTime() - windowDays * 86_400_000
+  const recent = rows.filter((row) => Date.parse(row.at) >= since)
+  const causes = new Map()
+  for (const row of recent) {
+    const key = `${row.kind === 'hook-degraded' ? '降級 ' : ''}${row.cause || '(沒寫原因)'}`
+    causes.set(key, (causes.get(key) ?? 0) + 1)
+  }
+  const sorted = rows.map((row) => row.at).sort()
+  return {
+    state: 'read', total: rows.length, firstAt: sorted[0] ?? null, lastAt: sorted[sorted.length - 1] ?? null,
+    recent: { days: windowDays, count: recent.length, entryErrors: recent.filter((row) => row.kind !== 'hook-degraded').length, degraded: recent.filter((row) => row.kind === 'hook-degraded').length, causes: [...causes].sort((a, b) => b[1] - a[1]) },
+  }
+}
+
+/**
+ * 讀 <git 共用目錄>/governance-runtime/adapter-failures/*.jsonl(寫入端用同一個 clone 的共用 git 目錄,各 worktree 寫同一處)。
+ * 目錄不存在 = absent(這份 clone 沒有紀錄 —— 不等於沒出錯:紀錄從 0.1.0-beta.162 起才有,而且只記在 session 專案那一份 clone)。
+ */
+export function readAdapterFailureLog(gitCommonDir, { now = new Date() } = {}) {
+  if (!gitCommonDir) return { state: 'unreadable', reason: 'git rev-parse --git-common-dir 失敗' }
+  const directory = join(gitCommonDir, 'governance-runtime', ADAPTER_FAILURE_DIR)
+  if (!existsSync(directory)) return { state: 'absent', directory }
+  const records = []
+  let bad = 0
+  for (const name of readdirSync(directory).filter((file) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(file))) {
+    for (const line of readFileSync(join(directory, name), 'utf8').split('\n')) {
+      if (!line.trim()) continue
+      try { records.push(JSON.parse(line)) } catch { bad += 1 }
+    }
+  }
+  return { ...summarizeAdapterFailures(records, { now }), directory, bad }
+}
+
+export function formatAdapterFailureLines(log) {
+  if (log === undefined) return []
+  if (!log || log.state === 'unreadable') return [`   ⚠️ hook 入口出錯 / 降級(一般模式放行,檢查等於沒做):量不到(${log?.reason || '沒有讀回'})`]
+  if (log.state === 'absent') return [`   ⓘ hook 入口出錯 / 降級:這份 clone 沒有紀錄(${log.directory};紀錄從 0.1.0-beta.162 起、只寫在 session 專案那一份 clone —— 沒紀錄 ≠ 沒出錯)`]
+  const top = log.recent.causes.slice(0, 3).map(([cause, n]) => `${cause} ${n} 次`).join('、')
+  return [`   ${log.recent.count ? '⚠️' : 'ⓘ'} hook 入口出錯 / 降級(一般模式放行,檢查等於沒做):近 ${log.recent.days} 天 ${log.recent.count} 次(入口出錯 ${log.recent.entryErrors}、單支降級 ${log.recent.degraded})${top ? `;最多:${top}` : ''};累計 ${log.total} 次,最早 ${log.firstAt ?? '—'}${log.bad ? `;${log.bad} 行讀不懂` : ''}(${log.directory})`]
+}
+
+/** 版號 → 可比的數字陣列(0.1.0-beta.161 → [0,1,0,161])。 */
+const versionKey = (version) => String(version).replace(/^v/, '').split(/[.-]/).map((part) => (/^\d+$/.test(part) ? Number(part) : part)).filter((part) => typeof part === 'number')
+const compareVersions = (a, b) => { const x = versionKey(a); const y = versionKey(b); for (let i = 0; i < Math.max(x.length, y.length); i += 1) { const d = (x[i] ?? -1) - (y[i] ?? -1); if (d) return d } return 0 }
+
+/** `git for-each-ref --format=%(refname:short)%09%(creatordate:short) refs/tags/v*` 的輸出 → [{ version, date }](依版號排序)。 */
+export function parseReleaseTagDates(stdout) {
+  return String(stdout || '').split('\n').map((line) => line.trim().split('\t')).filter(([tag, date]) => /^v\d/.test(tag || '') && /^\d{4}-\d{2}-\d{2}$/.test(date || ''))
+    .map(([tag, date]) => ({ version: tag.slice(1), date })).sort((a, b) => compareVersions(a.version, b.version))
+}
+
+/** 某天收到的事算哪一版:第一個發布日 ≥ 那天的版;比最新 tag 還晚 = 這一版(current,還沒發)。發布當天收到的算那一版(近似,tag 只有日期)。 */
+export function versionOfDate(date, tags, current) {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(String(date || ''))) return null
+  const day = String(date).slice(0, 10)
+  return tags.find((tag) => tag.date >= day)?.version ?? current ?? null
+}
+
+/** 這筆待辦是哪天收到的:source[].date 最早的一天;沒有 source 就取 evidence 裡第一個日期。都沒有 = null。 */
+export function itemReceivedOn(item) {
+  const dates = (item?.source || []).map((entry) => String(entry?.date || '').slice(0, 10)).filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)).sort()
+  if (dates.length) return dates[0]
+  return JSON.stringify(item?.evidence || []).match(/20\d{2}-\d{2}-\d{2}/)?.[0] ?? null
+}
+
+const CLOSED_STATUSES = new Set(['done', 'dropped'])
+const lastVersions = (tags, current, count) => [...new Set([...tags.map((tag) => tag.version), ...(current ? [current] : [])])].sort(compareVersions).slice(-count)
+
+/**
+ * BL-350:下游產品回報(kind consumer-report)每版新收 / 做完 / 仍未結,與同一個元件(或同一個 rootCause)第二次回來(純函式)。
+ * 新收 = 收到那天(itemReceivedOn)對到的版;做完 = doneRef 是版號的那一版(doneRef 是 commit 的記「版號讀不到」);仍未結 = 那一版新收、現在還沒 done / dropped。
+ * components = 設計系統元件名(packages/design-system/src/components 的資料夾名);標題裡以整字出現就算那個元件。
+ */
+export function consumerReportTrend({ items, tags, version, components = [], recent = 3 }) {
+  if (!Array.isArray(items)) return { ok: false, reason: '待辦正本讀不到' }
+  if (!Array.isArray(tags) || !tags.length) return { ok: false, reason: '讀不到發布 tag 的日期(git for-each-ref refs/tags/v*),分不了版' }
+  const reports = items.filter((item) => item?.kind === 'consumer-report')
+  if (!reports.length) return { ok: false, reason: '待辦正本裡 0 筆 consumer-report —— 證明不了讀得到' }
+  const versions = lastVersions(tags, version, recent)
+  const rows = versions.map((v) => {
+    const received = reports.filter((item) => versionOfDate(itemReceivedOn(item), tags, version) === v)
+    return { version: v, received: received.length, done: reports.filter((item) => item.status === 'done' && item.doneRef === v).length, stillOpen: received.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id) }
+  })
+  const undated = reports.filter((item) => !itemReceivedOn(item)).map((item) => item.id)
+  const doneWithoutVersion = reports.filter((item) => item.status === 'done' && !/^\d+\.\d+\.\d+/.test(String(item.doneRef || ''))).map((item) => item.id)
+  const groups = new Map()
+  const add = (key, item) => { const list = groups.get(key) ?? []; list.push(item); groups.set(key, list) }
+  for (const item of reports) {
+    const title = String(item.title || '')
+    for (const name of components) if (new RegExp(`(^|[^A-Za-z0-9])${name}([^A-Za-z0-9]|$)`).test(title)) add(`元件 ${name}`, item)
+    if (item.rootCause) add(`根因 ${item.rootCause}`, item)
+  }
+  const recentSet = new Set(versions)
+  const recurring = [...groups].filter(([, list]) => list.length >= 2 && list.some((item) => recentSet.has(versionOfDate(itemReceivedOn(item), tags, version))))
+    .map(([subject, list]) => ({ subject, ids: list.map((item) => item.id), count: list.length })).sort((a, b) => b.count - a.count)
+  return { ok: true, total: reports.length, open: reports.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id), rows, recurring, undated, doneWithoutVersion }
+}
+
+export function formatConsumerReportLines(trend) {
+  if (trend === undefined) return []
+  if (!trend?.ok) return [`   ⚠️ 下游回報趨勢(consumer-report):量不到(${trend?.reason || '沒有讀回'})`]
+  const lines = [`   ⓘ 下游回報趨勢(consumer-report 共 ${trend.total} 筆,現在未結 ${trend.open.length}${trend.open.length ? `:${trend.open.join('、')}` : ''};只印不擋):` +
+    trend.rows.map((row) => `${row.version} 新收 ${row.received} / 做完 ${row.done} / 仍未結 ${row.stillOpen.length}`).join(' → ')]
+  if (trend.recurring.length) lines.push(`      同一個元件或根因第二次回來(最近 ${trend.rows.length} 版有新收的):${trend.recurring.slice(0, 6).map((group) => `${group.subject} ${group.count} 次(${group.ids.join('、')})`).join(';')}${trend.recurring.length > 6 ? ' …' : ''}`)
+  if (trend.doneWithoutVersion.length) lines.push(`      做完但 doneRef 不是版號(分不了版):${trend.doneWithoutVersion.join('、')}`)
+  return lines
+}
+
+/** BL-341 G-13:「user 追問才查出」的待辦在 evidence 加一條整條等於這個鍵(governance/backlog/README.md 規則)。 */
+export const USER_FOLLOWUP_MARKER = 'found-by/user-followup'
+
+/** 每版幾項是 user 追問才查出(純函式;版 = 收到那天對到的版,同 consumerReportTrend)。 */
+export function userFollowupCount({ items, tags, version, recent = 3 }) {
+  if (!Array.isArray(items)) return { ok: false, reason: '待辦正本讀不到' }
+  if (!Array.isArray(tags) || !tags.length) return { ok: false, reason: '讀不到發布 tag 的日期(git for-each-ref refs/tags/v*),分不了版' }
+  const marked = items.filter((item) => (item?.evidence || []).includes(USER_FOLLOWUP_MARKER))
+  const versions = lastVersions(tags, version, recent)
+  return {
+    ok: true, total: marked.length,
+    rows: versions.map((v) => ({ version: v, ids: marked.filter((item) => versionOfDate(itemReceivedOn(item), tags, version) === v).map((item) => item.id) })),
+    undated: marked.filter((item) => !itemReceivedOn(item)).map((item) => item.id),
+  }
+}
+
+export function formatUserFollowupLines(count) {
+  if (count === undefined) return []
+  if (!count?.ok) return [`   ⚠️ user 追問才查出:量不到(${count?.reason || '沒有讀回'})`]
+  return [`   ⓘ user 追問才查出(待辦 evidence 有一條整條等於 ${USER_FOLLOWUP_MARKER};共 ${count.total} 項;只印不擋):` +
+    count.rows.map((row) => `${row.version} ${row.ids.length} 項${row.ids.length ? `(${row.ids.join('、')})` : ''}`).join(' → ') +
+    (count.undated.length ? `;分不了版 ${count.undated.join('、')}` : '')]
 }
 
 /** governance/backlog/items.json 的 items。讀不到 = null。 */

@@ -8,7 +8,7 @@ import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
 import { classifyFullSuite, expectedCiJobNames, runIsFullSuiteGreen } from './lib/ci-full-suite.mjs'
-import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from './lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, defenseMergeStop, formatDefenseHealthLines, lastSkillRun, newestDeepAuditEvidence, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage } from './lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -3681,6 +3681,11 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       readRepositoryIa: () => readRepositoryIaViaGate(ROOT),
       // 失效類別 × 儀器 × 紅燈證明(G8):本機讀 registry 與證明檔就算得出,不連網;readDefenseHealth 在算停點之前讀,發現才進得了合併前停點
       readFailureClasses: () => readFailureClassCoverage(ROOT),
+      // BL-337:hook 入口一般模式放行的紀錄(寫入端 run-provider-hook.mjs recordAdapterFailure 寫在共用 git 目錄;只印不擋)
+      readAdapterFailures: () => {
+        const common = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' })
+        return readAdapterFailureLog(common.status === 0 ? common.stdout.trim() : null)
+      },
     })
     const complete = readout.falseReds?.ok && readout.zeroCatch?.ok && readout.shouldFire.every(item => item.verdict !== 'unmeasured')
     defenseHealthCache = complete ? { repository, at: nowMs, readout } : null

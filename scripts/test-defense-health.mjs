@@ -865,3 +865,118 @@ test('檢查的帳讀真的合回點紀錄(161 的兩筆,C1 之前的形狀):讀
   assert.match(account.share.reason, /沒有 BL 編號欄/)
   assert.ok(account.reviews.reviewed > 0, '規格核對讀得到(證明儀器拿得到資料)')
 })
+
+// ── 只印不擋的三個讀數:BL-337 入口出錯 / BL-350 下游回報趨勢 / BL-341 G-13 user 追問才查出 ──
+// 兩面:讀得到的照實數、讀不到的印「量不到」;三個都不得進 findings(不進合併前停點,rule-placement.md「檢查的帳」沒列成發現)。
+import {
+  ADAPTER_FAILURE_DIR, consumerReportTrend, formatAdapterFailureLines, formatConsumerReportLines, formatUserFollowupLines, itemReceivedOn,
+  parseReleaseTagDates, readAdapterFailureLog, summarizeAdapterFailures, USER_FOLLOWUP_MARKER, userFollowupCount, versionOfDate,
+} from './lib/defense-health.mjs'
+
+test('BL-337:入口出錯 / 降級的帳 —— 近 7 天分兩種、原因排序;沒有目錄 = absent(不是 0 次);讀不到 git 目錄 = 量不到', () => {
+  const now = new Date('2026-12-11T00:00:00Z')
+  const summary = summarizeAdapterFailures([
+    { at: '2026-12-10T01:00:00Z', kind: 'entry-error', cause: 'event/group payload mismatch' },
+    { at: '2026-12-10T02:00:00Z', kind: 'entry-error', cause: 'event/group payload mismatch' },
+    { at: '2026-12-09T02:00:00Z', kind: 'hook-degraded', cause: 'check_x.sh' },
+    { at: '2026-11-01T00:00:00Z', kind: 'entry-error', cause: 'old' },
+    { at: 'not a date', kind: 'entry-error' },
+  ], { now })
+  assert.equal(summary.total, 4, '時間讀不懂的那行不算')
+  assert.equal(summary.recent.count, 3, '7 天外的不算進近 7 天')
+  assert.equal(summary.recent.entryErrors, 2)
+  assert.equal(summary.recent.degraded, 1)
+  assert.deepEqual(summary.recent.causes[0], ['event/group payload mismatch', 2])
+  const root = mkdtempSync(join(tmpdir(), 'adapter-failures-'))
+  try {
+    assert.equal(readAdapterFailureLog(root, { now }).state, 'absent')
+    assert.match(formatAdapterFailureLines(readAdapterFailureLog(root, { now }))[0], /沒紀錄 ≠ 沒出錯/)
+    const dir = join(root, 'governance-runtime', ADAPTER_FAILURE_DIR)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, '2026-12-10.jsonl'), `${JSON.stringify({ at: '2026-12-10T01:00:00Z', kind: 'entry-error', cause: 'prompt must be a string' })}\n{broken\n`)
+    const log = readAdapterFailureLog(root, { now })
+    assert.equal(log.recent.count, 1)
+    assert.equal(log.bad, 1, '讀不懂的行照實數出來')
+    assert.match(formatAdapterFailureLines(log)[0], /近 7 天 1 次\(入口出錯 1、單支降級 0\);最多:prompt must be a string 1 次/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+  assert.match(formatAdapterFailureLines(readAdapterFailureLog(null))[0], /量不到/)
+  assert.deepEqual(formatAdapterFailureLines(undefined), [], '沒注入讀法 = 不印(測試與舊呼叫端)')
+})
+
+const tagOut = 'v0.1.0-beta.9\t2026-11-20\nv0.1.0-beta.10\t2026-12-02\nv0.1.0-beta.11\t2026-12-07\nnot-a-tag\t2026-12-01\n'
+test('BL-350 / G-13 分版:tag 依版號排(beta.10 在 beta.9 後面);收到那天對到第一個發布日 ≥ 那天的版,比最新 tag 晚 = 這一版', () => {
+  const tags = parseReleaseTagDates(tagOut)
+  assert.deepEqual(tags.map((tag) => tag.version), ['0.1.0-beta.9', '0.1.0-beta.10', '0.1.0-beta.11'])
+  assert.equal(versionOfDate('2026-12-01', tags, '0.1.0-beta.12'), '0.1.0-beta.10')
+  assert.equal(versionOfDate('2026-12-07', tags, '0.1.0-beta.12'), '0.1.0-beta.11', '發布當天收到的算那一版')
+  assert.equal(versionOfDate('2026-12-09', tags, '0.1.0-beta.12'), '0.1.0-beta.12')
+  assert.equal(versionOfDate(null, tags, '0.1.0-beta.12'), null)
+  assert.equal(itemReceivedOn({ source: [{ date: '2026-12-08' }, { date: '2026-12-03' }], evidence: ['2026-11-01'] }), '2026-12-03', 'source 取最早')
+  assert.equal(itemReceivedOn({ evidence: ['workspace 2026-12-05 回報', '2026-11-01 舊事'] }), '2026-12-05', '沒有 source 取 evidence 第一個日期')
+})
+
+test('BL-350:下游回報每版新收 / 做完 / 仍未結 + 同一個元件或根因第二次回來;讀不到 = 量不到', () => {
+  const tags = parseReleaseTagDates(tagOut)
+  const reports = [
+    { id: 'BL-901', kind: 'consumer-report', status: 'done', doneRef: '0.1.0-beta.10', rootCause: 'calendar-popover', title: 'Calendar 月檢視 +N 不顯示', evidence: ['workspace 2026-12-01 回報'] },
+    { id: 'BL-902', kind: 'consumer-report', status: 'open', rootCause: 'calendar-popover', title: 'Calendar 浮層不關', evidence: ['workspace 2026-12-05 回報'] },
+    { id: 'BL-903', kind: 'consumer-report', status: 'done', doneRef: 'abc1234', rootCause: 'table-x', title: 'DataTable 列高', evidence: ['workspace 2026-12-09 回報'] },
+    { id: 'BL-904', kind: 'consumer-report', status: 'dropped', rootCause: 'other', title: 'DataTable 欄寬', evidence: ['workspace 2026-12-09 回報'] },
+    { id: 'BL-905', kind: 'engineering', status: 'open', title: 'Calendar 不是下游回報', evidence: ['2026-12-09'] },
+  ]
+  const trend = consumerReportTrend({ items: reports, tags, version: '0.1.0-beta.12', components: ['Calendar', 'DataTable', 'Table'] })
+  assert.equal(trend.ok, true)
+  assert.equal(trend.total, 4, 'engineering 不算')
+  assert.deepEqual(trend.rows.map((row) => [row.version, row.received, row.done, row.stillOpen]), [
+    ['0.1.0-beta.10', 1, 1, []],
+    ['0.1.0-beta.11', 1, 0, ['BL-902']],
+    ['0.1.0-beta.12', 2, 0, []],
+  ])
+  assert.deepEqual(trend.doneWithoutVersion, ['BL-903'], 'doneRef 是 commit 的照實列「分不了版」')
+  const subjects = trend.recurring.map((group) => group.subject)
+  assert.ok(subjects.includes('元件 Calendar') && subjects.includes('根因 calendar-popover') && subjects.includes('元件 DataTable'))
+  assert.ok(!subjects.includes('元件 Table'), '整字比對:DataTable 不算 Table')
+  const lines = formatConsumerReportLines(trend)
+  assert.match(lines[0], /0\.1\.0-beta\.11 新收 1 \/ 做完 0 \/ 仍未結 1/)
+  assert.match(lines[1], /元件 Calendar 2 次\(BL-901、BL-902\)/)
+  assert.match(formatConsumerReportLines(consumerReportTrend({ items: null, tags, version: 'x' }))[0], /量不到\(待辦正本讀不到\)/)
+  assert.match(formatConsumerReportLines(consumerReportTrend({ items: reports, tags: [], version: 'x' }))[0], /量不到\(讀不到發布 tag/)
+  assert.match(formatConsumerReportLines(consumerReportTrend({ items: [], tags, version: 'x' }))[0], /0 筆 consumer-report/, '0 筆 ≠ 沒有回報(查詢拿不到資料)')
+})
+
+test('BL-341 G-13:user 追問才查出 —— 只數整條等於標記的 evidence(寫在敘述裡不算),分版', () => {
+  const tags = parseReleaseTagDates(tagOut)
+  const list = [
+    { id: 'BL-911', evidence: ['user 2026-12-09 追問', USER_FOLLOWUP_MARKER] },
+    { id: 'BL-912', evidence: ['2026-12-01 ...', USER_FOLLOWUP_MARKER] },
+    { id: 'BL-913', evidence: [`2026-12-09 敘述裡提到 ${USER_FOLLOWUP_MARKER}`] },
+    { id: 'BL-914', evidence: [USER_FOLLOWUP_MARKER] },
+  ]
+  const count = userFollowupCount({ items: list, tags, version: '0.1.0-beta.12' })
+  assert.equal(count.total, 3)
+  assert.deepEqual(count.rows.map((row) => [row.version, row.ids]), [['0.1.0-beta.10', ['BL-912']], ['0.1.0-beta.11', []], ['0.1.0-beta.12', ['BL-911']]])
+  assert.deepEqual(count.undated, ['BL-914'])
+  assert.match(formatUserFollowupLines(count)[0], /0\.1\.0-beta\.12 1 項\(BL-911\)/)
+  assert.match(formatUserFollowupLines(userFollowupCount({ items: list, tags: null, version: 'x' }))[0], /量不到/)
+})
+
+test('三個讀數接進 readDefenseHealth / 印出,但不進 findings(只印不擋)', () => {
+  const reports = [
+    { id: 'BL-921', kind: 'consumer-report', status: 'open', title: 'Calendar 浮層', rootCause: 'r', evidence: ['2026-12-09'] },
+    { id: 'BL-922', kind: 'consumer-report', status: 'done', doneRef: '0.1.0-beta.11', title: 'Calendar 月檢視', rootCause: 'r', evidence: ['2026-12-03', USER_FOLLOWUP_MARKER] },
+  ]
+  const git = (args) => (args[0] === 'for-each-ref' ? { ok: true, stdout: tagOut } : { ok: true, stdout: '' })
+  const batch = (paths) => paths.map(() => ({ ok: false, code: 0, text: '' }))
+  const health = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git, readBacklog: () => reports, version: '0.1.0-beta.12', componentNames: () => ['Calendar'], readAdapterFailures: () => ({ state: 'unreadable', reason: '測試' }) })
+  assert.equal(health.consumerReports.ok, true)
+  assert.equal(health.userFollowups.total, 1)
+  assert.equal(health.adapterFailures.state, 'unreadable')
+  const text = formatDefenseHealthLines(health).join('\n')
+  assert.match(text, /下游回報趨勢/)
+  assert.match(text, /user 追問才查出/)
+  assert.match(text, /hook 入口出錯 \/ 降級.*量不到/)
+  assert.ok(!(health.findings || []).some((item) => /consumer|followup|adapter/.test(item.key)), '只印不擋:不得產生發現鍵')
+  const noTags = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: (args) => (args[0] === 'for-each-ref' ? { ok: false, stdout: '' } : { ok: true, stdout: '' }), readBacklog: () => reports, version: '0.1.0-beta.12', componentNames: () => [] })
+  assert.equal(noTags.consumerReports.ok, false, 'tag 讀不到 → 量不到,不當成 0')
+  assert.equal(noTags.adapterFailures, undefined, '沒注入讀法 → 不印')
+})
