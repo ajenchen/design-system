@@ -204,7 +204,7 @@ const PREFIX_BLOCK_AUTO = [
   "[&:has(~[data-item-desc=reading-lg])]:h-[var(--item-prefix-block-reading-lg)]",
 ].join(" ")
 
-// ── 列尾跟前綴同一條線(item-anatomy.spec.md「列後面的東西:三個位置」列尾那一列)──────────────
+// ── 列尾跟前綴同一條線(row-suffix.spec.md「列後面的東西:三個位置」列尾那一列)──────────────
 //
 // 列尾(`<ItemSuffix>`)的對齊盒 = 同一列前綴的對齊盒:前綴 ≤ 24px 或沒有說明 → 一行高(對第一行);
 // 大前綴(`data-prefix-align="block"`)+ 有說明的 `<ItemContent>` → 同一條 24px 閾值公式的高度(對前綴那條線,不是整列中間:
@@ -457,7 +457,7 @@ ItemLabel.displayName = "ItemLabel"
  * - `descriptionWrap`:desc 多行 wrap(預設 true)/ false = truncate
  * - `labelClassName` / `descriptionClassName`:escape hatches(明文 rationale 才用)
  * - `labelEndContent` / `labelLineEndContent` / `descriptionLineEndContent`:列後面三個位置裡的「名字後面」與「行尾(第一行 / 第二行)」
- *   (item-anatomy.spec.md「列後面的東西:三個位置」;第三個位置「列尾」= `<ItemSuffix>`)。對齊由本元件固定,產品只選位置與內容
+ *   (row-suffix.spec.md「列後面的東西:三個位置」;第三個位置「列尾」= `<ItemSuffix>`)。對齊由本元件固定,產品只選位置與內容
  *
  * ── World-class benchmark ──
  * 6 家 DS(Material / Polaris / Atlassian / Apple HIG / Carbon / Ant)一致用
@@ -514,7 +514,7 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
    * **名字後面**:緊接在名字的字後面、同一行(間距 8)。名字太長時名字先截斷,這裡留著。
    * 放跟著名字一起讀的註記(「外部」「你」標籤、已驗證 / 釘選圖示、狀態文字)。要上下比較的東西不放這裡(起點會跟著名字長短參差),
    * 改放行尾或列尾。名字設成可換行(`labelTruncate={false}`)時它排在名字那一塊的右邊、對第一行,不會接在最後一個字後面 —— 那種列改放行尾。
-   * 規則:item-anatomy.spec.md「列後面的東西:三個位置」。
+   * 規則:row-suffix.spec.md「列後面的東西:三個位置」。
    */
   labelEndContent?: React.ReactNode
   /**
@@ -530,7 +530,7 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   descriptionLineEndContent?: React.ReactNode
   /**
    * 行尾就是這一列最右端的東西(後面沒有列尾)時,傳該列的右內距(CSS 值,同 `<ItemSuffix rowPaddingEnd>`):
-   * 行尾與字的最小距離 = 這個值(item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。不傳 = 8。
+   * 行尾與字的最小距離 = 這個值(row-suffix.spec.md「列的右端後綴與內容的最小距離」)。不傳 = 8。
    */
   rowPaddingEnd?: string
 }
@@ -593,7 +593,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
     // escape 兩路;description 只在單行截斷(`descriptionClamp === 1` 或 !descriptionWrap 的
     // truncate 分支,含 className escape)顯示——多行 clamp(≥2)由量測 gate 機械排除
     // (truncated-text.spec.md「何時不用」(a):本 primitive 不處理多行)。
-    // 名字後面 / 行尾(item-anatomy.spec.md「列後面的東西:三個位置」):那一行有東西才把那一行包成橫排 ——
+    // 名字後面 / 行尾(row-suffix.spec.md「列後面的東西:三個位置」):那一行有東西才把那一行包成橫排 ——
     // 沒用到的列 DOM 與修前相同。包 / 不包切換時字的 span 會重新掛載,所以量截斷的訂閱跟著這兩個旗標重綁(deps)。
     const hasLabelEnd = labelEndContent != null && labelEndContent !== false
     const hasLabelLineEnd = labelLineEndContent != null && labelLineEndContent !== false
@@ -1090,7 +1090,7 @@ ItemInlineAction.displayName = "ItemInlineAction"
 // ── 列的右端後綴與內容的最小距離(2026-11-29 user 決定)──────────────────────
 //
 // 推到列最右端的後綴(開關 / 快捷鍵 / 標籤 / 計數 / 列尾動作…)與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**
-// (item-anatomy.spec.md「列的右端後綴與內容的最小距離」;原本是整列共用的 gap-2 = 8)。
+// (row-suffix.spec.md「列的右端後綴與內容的最小距離」;原本是整列共用的 gap-2 = 8)。
 // 列的 flex gap(列距)已經在內容與後綴之間放了一段,後綴自己再補「右內距 − 列距」;寬度跟內容的選單(w-max),
 // 最長那一列的距離就剛好等於右內距,其他列更寬。
 // `rowPaddingEnd` 必須是**列自己寫右內距的同一個運算式**(例 MenuItem 的 `var(--item-px,var(--field-px))`),不寫死數字 ——
@@ -1115,7 +1115,7 @@ export function rowEndSuffixStyle(rowPaddingEnd: string, rowColumnGap: string = 
 
 // ── Item suffix slot ──────────────────────────────────────────────────────
 //
-// `<ItemSuffix>` — 列尾:整列最右邊的容器(item-anatomy.spec.md「列後面的東西:三個位置」;另兩個位置「名字後面」「行尾」在 `<ItemContent>`)。
+// `<ItemSuffix>` — 列尾:整列最右邊的容器(row-suffix.spec.md「列後面的東西:三個位置」;另兩個位置「名字後面」「行尾」在 `<ItemContent>`)。
 // - 對齊前綴那條線(ROW_END_FOLLOW_PREFIX):前綴 ≤ 24px 或沒有說明 → 一行高、對第一行;大前綴 + 說明 → 前綴的對齊盒(同一條公式)。
 //   2026-12-09 前是「一律一行高、對第一行,跟前綴各自獨立」(取代紀錄見規格同段「來由」)
 // - `ml-auto`:靠右
@@ -1123,7 +1123,7 @@ export function rowEndSuffixStyle(rowPaddingEnd: string, rowColumnGap: string = 
 // - `rowPaddingEnd` opt-in:這顆是列的右端後綴時,與內容的最小距離 = 列的右內距(見上方 rowEndSuffixStyle);
 //   列距不是 8 的列另傳 `rowColumnGap`(列自己寫 gap 的值,例頁面列表 `gap-3` → "0.75rem")
 // - `hoverReveal` opt-in:父層 row 滑過 / 鍵盤焦點 / 裡面選單開著才出現;**沒出現不佔位、出現時內容截斷讓位**
-//   (2026-12-03 user 逐表面拍板,BL-221;規則 = item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;
+//   (2026-12-03 user 逐表面拍板,BL-221;規則 = row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;
 //   兩態的 CSS 只住 styles/base.css `hover-reveal-collapsed` / `hover-reveal-expanded`)。
 //   **瞬間出現,不淡入**(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))
 //
@@ -1171,7 +1171,7 @@ const SUFFIX_HOVER_REVEAL_BY_GROUP = {
 /**
  * 格內(`hoverGroup="cell"`,DataTable 格 = `group/cell`)滑過才出現的鈕:收起同上(寬 0 + 透明 + 裁掉),**出現時浮在字上** ——
  * 寬仍是 0、貼齊內容右緣往左長出去,內容不讓位(不擠字、不重新換行、列高不變),被蓋住的那段字由前一個元素的遮罩淡出
- *(2026-12-06 BL-251;item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
+ *(2026-12-06 BL-251;row-suffix.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
  * 出現條件(那一格滑過 / 格裡有鍵盤焦點 / 裡面的選單開著)與兩塊的樣子都只住 `styles/base.css` `hover-reveal-overlay` /
  * `hover-reveal-overlay-content`(要對前一個元素下遮罩,只有 CSS 選擇器做得到,所以條件不寫成這裡的 Tailwind 變體)。
  * 宿主要做的只有一件:ItemSuffix 前一個元素(撐滿的內容格)掛 `hover-reveal-overlay-content`(LinkInput 檢視外殼已掛)。
@@ -1213,9 +1213,9 @@ export function hoverRevealSelfClassName(group: ItemSuffixPushGroup): string {
 export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
   /**
    * Hover-reveal:預設收起,父層 row 滑過 / 列裡有鍵盤焦點(focus-visible)/ 裡面的選單開著時才出現(瞬間,不淡入;tokens/motion/motion.spec.md)。
-   * **收起時不佔位**(寬 0 + 透明 + 裁掉,仍可聚焦),出現時內容截斷讓位(2026-12-03 user,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+   * **收起時不佔位**(寬 0 + 透明 + 裁掉,仍可聚焦),出現時內容截斷讓位(2026-12-03 user,row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
    * `hoverGroup="cell"`(表格的格)出現時**不讓位、浮在字上**,被蓋住的字淡出;前一個元素要掛 `hover-reveal-overlay-content`,最多兩顆
-   *(2026-12-06 BL-251,item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
+   *(2026-12-06 BL-251,row-suffix.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
    * 對齊 TreeView / SidebarMenuButton inline action 行為。預設 false(永遠顯示,如 Badge)。
    * 宿主要另加出現條件時掛 `<條件>:hover-reveal-expanded`(例 TreeView `group-focus-visible/tree-item:hover-reveal-expanded`),不要只掛 `opacity-100` —— 那樣仍是寬 0。
    *
@@ -1234,14 +1234,14 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
   hoverGroup?: ItemSuffixHoverGroup
   /**
    * 這顆是**列的右端後綴**時,傳該列的右內距(CSS 值,與列自己寫右內距的運算式相同,例 `'var(--layout-space-loose)'`):
-   * 與內容(字 / 說明)的最小距離 = 這個值(2026-11-29 user 決定;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+   * 與內容(字 / 說明)的最小距離 = 這個值(2026-11-29 user 決定;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
    * 不傳 = 與內容只隔列的 gap(列距)—— 欄位控件(Family 4)的值 → 清除 / 下拉箭頭就是不傳的那一種。
    */
   rowPaddingEnd?: string
   /**
    * 這一列的列距(列的 flex 橫向 gap,CSS 值,與列自己寫 gap 的值相同),預設 `'0.5rem'`(`gap-2`,DS 內建的列都是)。
    * 列距不是 8 的列要傳,`rowPaddingEnd` 補的距離才會是「右內距 − 列距」、與內容的最小距離剛好 = 右內距:
-   * 以 slot 零件組的頁面列表(`gap-3`)傳 `'0.75rem'`(item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+   * 以 slot 零件組的頁面列表(`gap-3`)傳 `'0.75rem'`(row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
    * 只在有 `rowPaddingEnd` 或 `hoverReveal` 時有作用。
    */
   rowColumnGap?: string

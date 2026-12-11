@@ -520,7 +520,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 不擋事件:Radix 的開關只認 preventDefault(`composeEventHandlers(onClick, onOpenToggle)`),那會連卡片裡連結的預設動作一起擋;
   // 事件照常往上冒,觸發欄位的祖先(例:DataTable 儲存格)收到的跟以前一樣。只讓這一次開關不生效:
   // 旗標在這一次 click 的同步派發裡設,緊接著被 Radix 的開關(→ 下方 onOpenChange)用掉;事件已被別人 preventDefault 時 Radix 不開關,旗標也不設。按在欄位裡另有動作的零件(Tag / 頭像 ×、一鍵清空 ×)同樣不開關 —— 零件不擋冒泡(BL-214;判準 lib/pointer-press.ts)
-  // 開著時點觸發欄位本身收不收起(2026-12-09 dptype;規則只住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
+  // 開著時點觸發欄位本身收不收起(2026-12-09 dptype;規則只住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
   // 字打在欄位裡(受控 search、本元件不畫搜尋框)的單選 = 只開不關;多選 = 框裡有字只開不關、沒字切換;不能打字 = 切換。判準全 DS 一支 lib/pointer-press.ts fieldClickToggles
   const ignoreToggleRef = React.useRef(false)
   const handleTriggerClick = React.useCallback((e: React.MouseEvent<HTMLElement>) => {

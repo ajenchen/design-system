@@ -82,7 +82,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
    └─ 或自訂列:用 `useSortableListItem(id)` 接把手(例:排序面板的「欄位下拉 + 方向下拉 + 刪除」欄位列)
 ```
 
-- **列的長相全部來自 `MenuItem` md**:列高、上下內距、字級、滑過與選中底色、後綴與名稱的最小距離(= 本列右內距,`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」)。本元件不另寫列的樣式,只有名稱的截斷方式不同(見下「名稱」)。
+- **列的長相全部來自 `MenuItem` md**:列高、上下內距、字級、滑過與選中底色、後綴與名稱的最小距離(= 本列右內距,`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」)。本元件不另寫列的樣式,只有名稱的截斷方式不同(見下「名稱」)。
 - **清單外框**(`gutter="surface"`,預設)= List-as-region(`../../patterns/overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」判定條件:清單外框自帶 `py-2`、標 `data-layout-region="unbounded"`、列自帶 `px-loose`):上下 8px 是 DS 選單清單的固定內距(MenuGroup / DropdownMenuContent 同值);左右內距 = `--layout-space-loose`,`SortableList` 在自己身上設 `--item-px`(MenuItem 的客製點,「在清單容器設一次」),前緣對齊面板標題。這一塊原本由產品在清單外自己包(Dialog / Sheet 的註解寫法),三處同形狀後收進元件,產品不再寫死間距。`gutter="none"` 不給任何版面,給自訂列用(排序面板)。
 - **名稱**單行截斷:不換行,放不下時尾端「…」,截斷了才在滑過時顯示全文(`../../patterns/element-anatomy/truncated-text.spec.md`「單行文字可能溢出 → 溢出時 `text-ellipsis` 截斷」;名稱用 `ItemLabel`,同改用前的欄位顯示面板)。不用 MenuItem 預設的 `line-clamp-1`:它遇到中間沒有斷點的名稱(例:`customer_acquisition_cost` 這種欄位 id)會硬裁、沒有「…」。
 - **把手** = `ItemInlineActionButton` md + `GripVertical`,游標只有 grab(`../../lib/drag-visual.ts` `dragHandleCursorClass`;該檔記為 2026-05-07 v15.7 user directive「只 cursor-grab,不變 grabbing」,原話不在 repo,以該檔記載為準)。

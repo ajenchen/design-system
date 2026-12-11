@@ -642,7 +642,7 @@ export const WithCheckboxKeyboardContract: Story = {
 /** 鍵盤路線夾具用的樹:按鈕執行後把動作寫在下方讀數,play 用它驗證「Enter 執行按鈕自己的動作、焦點留在按鈕」。只在 test-only 那一則用 */
 const RowActionsContractTree = () => {
   const [lastAction, setLastAction] = React.useState<string | null>(null)
-  // 每一列都是 ⋯ + ＋(item-anatomy.spec.md「滑過才出現的列尾後綴」第一段:同一區塊每列滑過出現的操作一樣;BL-272)
+  // 每一列都是 ⋯ + ＋(row-suffix.spec.md「滑過才出現的列尾後綴」第一段:同一區塊每列滑過出現的操作一樣;BL-272)
   const more = (name: string) => ({ icon: MoreVertical, label: '更多操作', onClick: () => setLastAction(`更多操作 —「${name}」`) })
   const add = (name: string) => ({ icon: Plus, label: '新增頁面', onClick: () => setLastAction(`新增頁面 —「${name}」`) })
   return (
@@ -764,7 +764,7 @@ export const RowActionsKeyboardContract: Story = {
 
 // ── 列上的動作(讀者看的版本)────────────────────────────────────────────
 // 知識庫的文件樹:每一列的「更多操作」打開選單(複製連結 / 建立副本),「新增頁面」在這一頁底下加一頁並展開 —— 每一列都有這兩顆
-//(同一區塊每列滑過出現的操作一樣 = item-anatomy.spec.md「滑過才出現的列尾後綴」第一段,BL-272;Notion 側欄任何一頁都能再放子頁:
+//(同一區塊每列滑過出現的操作一樣 = row-suffix.spec.md「滑過才出現的列尾後綴」第一段,BL-272;Notion 側欄任何一頁都能再放子頁:
 // 「if you hover over any existing page in your sidebar, you'll see a `+` appear. Click that to add a page nested inside that page.」
 // https://www.notion.com/help/navigate-with-the-sidebar )。
 // 平常隱藏、滑過或鍵盤焦點在這一列時出現;鍵盤路線見 docs 說明,自動驗證在 test-only「列上的動作 — 鍵盤路線」。

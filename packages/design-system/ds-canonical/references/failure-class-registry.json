@@ -2252,6 +2252,21 @@
    "sha": "56d3e3e5573d",
    "quote": "讓人一看就懂",
    "reason": "AI 仍要做:看不看得懂機器判不出,AI 在說明區塊(ai-note)寫完自己讀一遍"
+  },
+  {
+   "ref": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西(Row suffix)設計原則",
+   "sha": "9feac48d5d5b",
+   "reason": "AI 仍要做:檔頭只寫 Layout Family 與搬出沿革(2026-12-12 從 item-anatomy.spec.md 搬出,BL-373),不是畫面規則;AI 在搬段 / 新增段落時照寫"
+  },
+  {
+   "ref": "packages/design-system/src/components/Field/field-interaction.spec.md#欄位互動:點欄位開關浮層、清除 ×、打開時焦點去哪",
+   "sha": "66fbec325572",
+   "reason": "AI 仍要做:檔頭只寫 Layout Family 與搬出沿革(2026-12-12 從 field-controls.spec.md 搬出,BL-373 / BL-387),不是畫面規則;AI 在搬段 / 新增段落時照寫"
+  },
+  {
+   "ref": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列尾移除:要不要先確認",
+   "sha": "20daa6e94a29",
+   "reason": "AI 仍要做:「什麼時候生效」決定要不要先跳確認框是產品流程的判斷,機器分不出畫面上有沒有「儲存」;AI 在寫列尾移除(範例與產品頁)時照這張表選做法。確認框的後果句綁成說明由 scripts/overlay-story-contract-invariant.mjs R7 量(成員名單的移除確認框那一格)"
   }
  ],
  "frozenListDue": {

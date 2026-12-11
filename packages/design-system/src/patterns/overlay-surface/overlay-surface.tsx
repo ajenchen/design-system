@@ -216,7 +216,7 @@ SurfaceFooter.displayName = 'SurfaceFooter'
 // (本檔尾:別處以行號引用本檔前段,新增的常數放這裡不讓行號位移;module 層 const 在 render 時已初始化)
 // 關閉 × 對齊標題第一行(2026-10-27,OV-ga02):標題區有說明(DialogDescription,dialog.spec.md「Header 可成長」)時,`items-center` 把 ×
 // 放在「標題 + 說明」兩行塊的正中(實測比標題第一行低 11.5px)。× 經 CHROME_UNBOUNDED_SLOT 的縮位佔位 = 標題行高(slot),所以只要它靠上,
-// 就落在第一行;單行標題時兩者等高,位置不變。規則照列尾的同一條:item-anatomy.spec.md「列後面的東西:三個位置」
+// 就落在第一行;單行標題時兩者等高,位置不變。規則照列尾的同一條:row-suffix.spec.md「列後面的東西:三個位置」
 //(沒有大前綴的列,列尾對第一行)。世界級(2026-10-28 讀原始碼):shadcn(Radix)Dialog 關閉鈕 `absolute top-4 right-4`
 //(https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx)、Carbon modal `.cds--modal-close-button`
 // `inset-block-start: 0`(https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/modal/_modal.scss)、

@@ -773,7 +773,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
 
     const [open, setOpen] = React.useState(defaultOpen)
     const [search, setSearchState] = React.useState('')
-    // 一鍵清空 × 有值、或可搜尋時框裡有打的字就出現(2026-12-09 dptype;規則與 user 原話住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
+    // 一鍵清空 × 有值、或可搜尋時框裡有打的字就出現(2026-12-09 dptype;規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     const showClear = clearable && (!!value || (searchable && search !== '')) && resolvedMode === 'edit'
     // onSearchChange 走 ref(同 agent-panel.tsx onModeChangeRef 的寫法):setSearch 身分因此穩定 —— 它以 `onSearchChange` 交給 SelectMenu,
     // SelectMenu 的 setSearch 與依賴它的 effect(關閉時清空、欄位內多選挑選後清空)才不會隨消費端的 inline 箭頭函式(select.stories.tsx
@@ -869,7 +869,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
     // 2026-12-09 起這一支只給關鍵字空白時的 Backspace(K1:鍵盤刪值 = 打字中的修改,清單開著不收)
     const clearValue = () => { setValue(''); setSearch(''); if (open) moveHighlightToFirst(listboxId) }
     // 按 ×(2026-12-09 dptype):清掉打的字與值,單選清完一律收起 —— 取代 K2「清單開著按 × 不收、反白回第一列」在單選的那一半
-    // (規則與 user 原話住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)。沒有值、只清打的字時不送 onChange。
+    // (規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)。沒有值、只清打的字時不送 onChange。
     // 收起照選完的路通知 consumer 的 onOpenChange(DataTable 格子編輯器收到 false = 結束編輯);焦點由 SelectMenu 的 onCloseAutoFocus 還給觸發欄位
     const pressClear = () => {
       if (value) setValue('')

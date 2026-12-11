@@ -278,7 +278,7 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 
 ## Clearable
 
-`clearable` 在有值時顯示 clear 按鈕;可搜尋時只打了字(還沒有值)也顯示(2026-12-09)。何時出現、清什麼、清完收不收、讀屏名稱,全欄位家族一條,住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二;下列只記 Select 的落地。
+`clearable` 在有值時顯示 clear 按鈕;可搜尋時只打了字(還沒有值)也顯示(2026-12-09)。何時出現、清什麼、清完收不收、讀屏名稱,全欄位家族一條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二;下列只記 Select 的落地。
 
 - Clear 按鈕在 ChevronDown 左側
 - 清除後回到 placeholder 狀態;可搜尋時打到一半的關鍵字一起清(2026-09-30,規則與三家查證住 `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」一鍵清空列)
@@ -369,7 +369,7 @@ Select 是 **Field Controls family 成員**——互動狀態(focus / invalid / 
 - 字母鍵(searchable,焦點在觸發點本身、選單關著:Tab 進來、Esc 收起、選完 / 清空之後)— 打開選單,這個字進搜尋框;輸入法第一鍵同樣(2026-10-07 待辦總帳 K3,規則住 `../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard 段)
 - Backspace(clearable,關鍵字空白;不可搜尋時清單關著)— 清掉值,清的東西同清除 ×,但清單不收(見上方「Clearable」)
 
-**Focus**:欄位外框的焦點指示(含關閉時的觸發器、選單開著時、唯讀態)照 `../Field/field.spec.md`「A11y 預設」Focus 段,本元件不重述(owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列 + 「唯讀的 Field 控件」列;本段重述時的兩次更正原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。打開時焦點去哪、開著點欄位關不關,全欄位家族一條,住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」(可搜尋 = 能打字:開著點欄位不關、打開時箭頭換成搜尋圖示,`../Field/field-controls.spec.md`「下拉箭頭」段)。Select 自己的部分:**選單開著時**可搜尋 → 焦點在欄位內的搜尋輸入框(插入點控件;滑鼠點選項與 `Enter` 相同,收起前焦點不離開它,`../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段),不可搜尋 → 焦點搬進浮層;**關閉時**觸發器本身是焦點站(`tabIndex=0`,選完 / Esc 後 Radix 把焦點還給它;按 Tab 收起時焦點直接走到下一格,不回觸發器)。手機原生 `<select>` 另有系統 focus ring。閘:`virtual-cursor-modality-invariant.mjs` G 段(Select / SelectMenu / PeoplePicker)、H 段(DatePicker / TimePicker / Combobox 觸發器);唯讀 `readonly-focus-pointer-invariant.mjs`。
+**Focus**:欄位外框的焦點指示(含關閉時的觸發器、選單開著時、唯讀態)照 `../Field/field.spec.md`「A11y 預設」Focus 段,本元件不重述(owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列 + 「唯讀的 Field 控件」列;本段重述時的兩次更正原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。打開時焦點去哪、開著點欄位關不關,全欄位家族一條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」(可搜尋 = 能打字:開著點欄位不關、打開時箭頭換成搜尋圖示,`../Field/field-controls.spec.md`「下拉箭頭」段)。Select 自己的部分:**選單開著時**可搜尋 → 焦點在欄位內的搜尋輸入框(插入點控件;滑鼠點選項與 `Enter` 相同,收起前焦點不離開它,`../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段),不可搜尋 → 焦點搬進浮層;**關閉時**觸發器本身是焦點站(`tabIndex=0`,選完 / Esc 後 Radix 把焦點還給它;按 Tab 收起時焦點直接走到下一格,不回觸發器)。手機原生 `<select>` 另有系統 focus ring。閘:`virtual-cursor-modality-invariant.mjs` G 段(Select / SelectMenu / PeoplePicker)、H 段(DatePicker / TimePicker / Combobox 觸發器);唯讀 `readonly-focus-pointer-invariant.mjs`。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

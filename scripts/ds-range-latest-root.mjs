@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:bb5501ab005c
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:5787b3f04969
+ * @implements-reviewed 2026-12-12: 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(dptype);本檔負責的「延後判的那一下以範圍內最新版那棵樹跑」沒變,判定不用改
  * @implements-reviewed 2026-12-11: 同段 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔負責的那一句沒變,判定不用改
  * @gate-contract

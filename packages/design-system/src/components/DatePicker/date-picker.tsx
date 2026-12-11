@@ -650,7 +650,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 只給 onBlur 用:組字中失焦不提交半截(失焦不是鍵盤事件,isImeComposing 判不了;鍵盤那一側走 isImeComposing)
     const composingRef = React.useRef(false)
     // 一鍵清空 × 有值、或可打字時框裡有字(含打到一半、還不是日期的字)就出現(2026-12-09 dptype;
-    // 規則與 user 原話住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
+    // 規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     const showClear = clearable && (!!(needConfirm ? draft : value) || (typeable && inputDraft !== '')) && isEditable
     // 可打字時,浮層打開的那一下焦點去哪(規則同上一份 spec 的「打開時焦點去哪」;date-picker.spec.md「可輸入模式的開啟行為」指回去):
     // 指標打開(點輸入框、日曆圖示、欄位空白)→ 焦點留在輸入框,日曆不拿焦點;鍵盤 ↓ / Alt+↓ 打開 → 焦點進日期格(W3C APG date-picker combobox
@@ -794,7 +794,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 面板與欄位上的字:labels prop → I18nProvider `date-picker.*` → 預設(hook 在上方 early return 之前取 t,這裡只解析)
     const labels: DatePickerLabels = resolveI18nLabels(t, 'date-picker', DEFAULT_DATE_PICKER_LABELS, labelsOverride)
 
-    // 觸發欄位的點擊(規則住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;preventDefault = Radix 不跑自己的開關):
+    // 觸發欄位的點擊(規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;preventDefault = Radix 不跑自己的開關):
     // 按在一鍵清空 × 上不開關浮層(× 不擋冒泡 —— BL-214,擋了別的浮層「點外面關閉」會失效 —— 由這裡略過);
     // 開著時點欄位(輸入框、日曆圖示、空白):可打字 = 只開不關,不可打字 = 切換(判準 lib/pointer-press.ts fieldClickToggles,SelectMenu 同一支;2026-12-09 dptype)。
     // 可打字時指標打開 → 日曆不拿焦點(上方 openFocusInGrid)
@@ -956,7 +956,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     // 不走 needConfirm「等確定」語義 — X 在 trigger 上是 standard clear affordance,
                     // 應立刻清空。dual-state 必同步:value('') + draft(null),否則 popover 開
                     // 著時 displayValue=draft 仍顯示舊值(displayValue = needConfirm ? draft : value)。
-                    // 2026-12-09 dptype(規則與 user 原話住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
+                    // 2026-12-09 dptype(規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
                     // 連輸入框裡打的字一起清(修前靠「值變了 → 同步輸入框」,值本來就空時打的字清不掉);沒有值、只清打的字時不送 onChange;
                     // 單日 / 日期加時間清完一律收起(修前是 × 隨清空卸載、Radix 誤判成點外面才關,不是規則)
                     onClear={() => {
@@ -1381,7 +1381,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     // 按鈕隨清空卸載:焦點在它身上先交給起始日那顆鈕,不掉到 body(Field 共用的 × ../Field/field-clear-button.tsx 先交接再呼叫這支)。
     // Clear = 立刻 commit + 同步 draft(對齊 single mode + user 體感)
     // dual-state 同步,否則 popover 開著時 displayValue=draft 仍顯示舊 [start, end]
-    // 清完一律收起(2026-12-09 dptype;單一值欄位 = 單選、單日、日期加時間、時間、區間都收,規則住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
+    // 清完一律收起(2026-12-09 dptype;單一值欄位 = 單選、單日、日期加時間、時間、區間都收,規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     const handleClearRange = () => {
       onChange?.([null, null])
       setDraft([null, null])

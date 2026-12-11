@@ -284,7 +284,7 @@ const ListItemPreview = ({ size, startIcon, avatar, label, description, suffix, 
         description={description}
         descriptionClamp={typeof descMaxLines === 'number' ? descMaxLines : undefined}
       />
-      {/* 列尾(前往箭頭 = 整列的指示):跟前綴同一條線(item-anatomy.spec.md「列後面的東西:三個位置」);
+      {/* 列尾(前往箭頭 = 整列的指示):跟前綴同一條線(row-suffix.spec.md「列後面的東西:三個位置」);
           與字的最小距離 = 右內距 16(px-4),列距是 12(gap-3)→ 兩個都傳(同檔「列的右端後綴與內容的最小距離」) */}
       {suffix && <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">{suffix}</ItemSuffix>}
     </div>
@@ -1449,7 +1449,7 @@ export const InlineActionHoverState = {
   name: '行內動作懸停狀態',
   tags: ['test-only'],
   render: () => (
-    // 列尾動作住 ItemSuffix,對齊標題第一行 —— 不是整塊「標題 + 說明」的中間(item-anatomy.spec.md「列後面的東西:三個位置」:沒有大前綴的列,列尾對第一行);
+    // 列尾動作住 ItemSuffix,對齊標題第一行 —— 不是整塊「標題 + 說明」的中間(row-suffix.spec.md「列後面的東西:三個位置」:沒有大前綴的列,列尾對第一行);
     // 容器設 text-body 讓 1lh = 標題那一行的行高(2026-10-27 前這列是 items-center,⋮ 比標題中線低約 8px)
     <div className="flex w-[360px] items-start gap-3 rounded-md border border-divider bg-surface px-3 py-2 text-body">
       <div className="min-w-0 flex-1">
@@ -1634,7 +1634,7 @@ export const IconActionPrimitiveDecision = {
           />
         </div>
         <ExampleCaption>✅ 都用 Button xs iconOnly(24 固定,同一個列尾槽)</ExampleCaption>
-        {/* @layout-space-magic-ok: 內容 ↔ 動作群 12px = 本列的右內距(item-anatomy.spec.md「列的右端後綴與內容的最小距離」);左右 = 欄位同一段 --field-px,上下 = ROW_TEXT_PADDING(同檔「列的上下留白」) */}
+        {/* @layout-space-magic-ok: 內容 ↔ 動作群 12px = 本列的右內距(row-suffix.spec.md「列的右端後綴與內容的最小距離」);左右 = 欄位同一段 --field-px,上下 = ROW_TEXT_PADDING(同檔「列的上下留白」) */}
         <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--field-px)]', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
           {/* 列尾動作群消費 suffix 槽 primitive(ItemSuffix 自帶 8px 槽距、h-[1lh] 對齊第一行) */}
@@ -1645,7 +1645,7 @@ export const IconActionPrimitiveDecision = {
           </ItemSuffix>
         </div>
         <ExampleCaption>✅ 精簡列:都用 Inline Action(icon 16,hover-bg 18,size="sm",同一個列尾槽)</ExampleCaption>
-        {/* @layout-space-magic-ok: 內容 ↔ 動作群 12px = 本列的右內距(item-anatomy.spec.md「列的右端後綴與內容的最小距離」);左右 = 欄位同一段 --field-px,上下 = ROW_TEXT_PADDING(同檔「列的上下留白」) */}
+        {/* @layout-space-magic-ok: 內容 ↔ 動作群 12px = 本列的右內距(row-suffix.spec.md「列的右端後綴與內容的最小距離」);左右 = 欄位同一段 --field-px,上下 = ROW_TEXT_PADDING(同檔「列的上下留白」) */}
         <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--field-px)]', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
           <ItemSuffix>
@@ -1688,7 +1688,7 @@ const MEMBER_ROLE_SELECTOR = '[data-member-role]'
 /**
  * 移除成員的確認框(分享名單、「列後面的三個位置」成員名單共用一份):只有一件事 → sm;開著時內容不變 → hug;
  * 後果句綁成說明(dialog.spec.md「A11y 預設」)。取消 / Esc:焦點回到開啟它的那一顆(Dialog 預設;開啟者在已收起的選單裡 → 還給選單的觸發鈕)。
- * 標題寫動作 + 對象、內文寫後果、寫名字不用代名詞(item-anatomy.spec.md「列尾移除:要不要先確認」的「確認框怎麼寫」)。
+ * 標題寫動作 + 對象、內文寫後果、寫名字不用代名詞(row-suffix.spec.md「列尾移除:要不要先確認」的「確認框怎麼寫」)。
  */
 function RemoveMemberConfirm({ member, open, onOpenChange, onConfirm }: {
   member: ProjectMember | null
@@ -1723,7 +1723,7 @@ function RemoveMemberConfirm({ member, open, onOpenChange, onConfirm }: {
  * - 列:成員名單 = 快速找 → `ROW_TEXT_PADDING.scanning.md`(上下 = (欄位高 − 第一行行高)/2)、ItemContent `mode="scanning"`、
  *   頭像查表 32、頭像到文字 12、左右 0(留白歸對話框主體)。
  * - 角色選擇器:檢視者 / 編輯者 單選,最下面隔一條線放「移除」(破壞性,紅字)→ 疊一層確認框,按「移除」才移出;
- *   沒有草稿可以反悔(改了就生效),所以移除一定先確認(item-anatomy.spec.md「列尾移除:要不要先確認」)。
+ *   沒有草稿可以反悔(改了就生效),所以移除一定先確認(row-suffix.spec.md「列尾移除:要不要先確認」)。
  * - 焦點:確認移除 → 下一列的角色選擇器 → 上一列的 → 邀請欄;取消 / Esc → 回到開啟它的那個角色選擇器(Dialog 預設還給開啟者)。
  * - 清空後的空狀態在邀請欄下面靠上(empty.spec.md「垂直定位」)。頁面上要排序、篩選的成員管理用表格(DataTable「自動行高 × 整列置中:專案成員」)。
  */
@@ -1895,7 +1895,7 @@ export const MixedDescriptionRowsProbe = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   8. 列後面的三個位置(item-anatomy.spec.md「列後面的東西:三個位置」)
+   8. 列後面的三個位置(row-suffix.spec.md「列後面的東西:三個位置」)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const CONVERSATIONS: { id: string; name: DemoPersonName; preview: string; time: string; unread: number; external?: boolean }[] = [

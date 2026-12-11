@@ -1251,7 +1251,7 @@ const SidebarGroupLabel = React.forwardRef<
 SidebarGroupLabel.displayName = "SidebarGroupLabel"
 
 // 標題列的列尾槽 = item-anatomy 的 suffix slot(`ItemSuffix`:`h-[1lh]` + `ml-auto` + 槽距 gap-2;
-// item-anatomy.spec.md「列後面的東西:三個位置」的列尾 —— 標題列沒有說明,列尾對第一行)。收合箭頭與 SidebarGroupAction 都住這裡,
+// row-suffix.spec.md「列後面的東西:三個位置」的列尾 —— 標題列沒有說明,列尾對第一行)。收合箭頭與 SidebarGroupAction 都住這裡,
 // 所以兩者的垂直位置都由標題列自己的版面公式(ROW_PADDING_BY_SIZE 的 py + 1lh)決定,sm / md / lg、兩種密度都不需要任何常數。
 // `group-action-slot` 是 SidebarGroupAction 的掛載點(display: contents,不佔版位);沒有箭頭、也沒有群組動作時整個槽不顯示,
 // 標題列與從前逐像素相同。
@@ -1260,7 +1260,7 @@ function SidebarGroupLabelSuffix({ children }: { children?: React.ReactNode }) {
   return (
     <ItemSuffix
       data-sidebar="group-label-suffix"
-      // 列的右端後綴:與標題字的最小距離 = 標題列的右內距(sidebarGroupLabelVariants 的 px,2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)
+      // 列的右端後綴:與標題字的最小距離 = 標題列的右內距(sidebarGroupLabelVariants 的 px,2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
       rowPaddingEnd="var(--layout-space-loose)"
       className={cn(!children && "has-[>[data-sidebar=group-action-slot]:empty]:hidden")}
     >
@@ -1520,7 +1520,7 @@ SidebarMenu.displayName = "SidebarMenu"
 
 /**
  * @internal 列尾徽章回報自己的寬(SidebarMenuBadge → 所在的 SidebarMenuItem)。徽章絕對定位在列尾、寬度隨數字變,
- * 列鈕要讓出 `loose + 徽章寬 + loose`(item-anatomy.spec.md「列的右端後綴與內容的最小距離」;2026-12-03 BL-067)——
+ * 列鈕要讓出 `loose + 徽章寬 + loose`(row-suffix.spec.md「列的右端後綴與內容的最小距離」;2026-12-03 BL-067)——
  * 徽章是列鈕的同層兄弟,列鈕量不到它,所以由徽章量自己、寫到列(li)的 `--sidebar-menu-badge-w`,列鈕的 cva 讀它。
  */
 const SidebarMenuBadgeWidthContext = React.createContext<((width: number | null) => void) | null>(null)
@@ -1616,7 +1616,7 @@ const sidebarMenuButtonVariants = cva(
     // 2026-09-07「A5畫框」只補了當前項,2026-09-09 user 拍板後全部畫框、焦點不再改底色)。
     "data-[active=true]:hover:bg-neutral-selected",
     // 列裡放了 SidebarMenuAction(絕對定位在列尾)→ 右內距讓出:loose(動作到列右緣)+ 動作寬 + loose(動作到字的最小距離 = 列的右內距,
-    // 2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。值由 SidebarMenuButton 依 size 寫在 --sidebar-menu-action-reserve。
+    // 2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。值由 SidebarMenuButton 依 size 寫在 --sidebar-menu-action-reserve。
     // 修前是 shadcn 帶進來的 pr-8(32):md 標準 = 16 + 16 圖示 + 0,字可以貼到動作;寬鬆 loose 24 → 32 − 24 − 16 = −8,字跑到動作底下。
     // 常駐的一直讓出;`showOnHover`(帶 data-hover-reveal)**沒出現不佔位**,只在出現時讓出(BL-221,item-anatomy.spec.md
     // 「滑過才出現的列尾後綴:沒出現不佔位」)—— 出現條件同 SidebarMenuButton 的 revealReserve(滑過這一列 / 列裡有鍵盤焦點 / 它的選單開著)。
@@ -1721,7 +1721,7 @@ const SidebarMenuButton = React.forwardRef<
      * 10% config 表達不出時走 slot。
      *
      * Padding budget:slot mode 量插槽實際寬度預留 paddingRight(不需 consumer 再用 className 補;
-     * 滑過才出現時寫死的 `!pr-` 會讓收起時也佔位,違反 item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+     * 滑過才出現時寫死的 `!pr-` 會讓收起時也佔位,違反 row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
      * Reveal / collapsed-hide / 絕對定位 chrome 跟 inlineActions 共用,consumer 不需重做。
      */
     inlineActionsSlot?: React.ReactNode
@@ -1839,12 +1839,12 @@ const SidebarMenuButton = React.forwardRef<
     const n = hasSlot ? 1 : (inlineActions?.length ?? 0)
     const suffixContentWidth = hasSlot && slotWidth !== null ? slotWidth : n > 0 ? n * iconSz + (n - 1) * 8 : 0
     // Button 的 paddingRight = loose(後綴到列右緣)+ suffix 寬度 + loose(後綴到 label 的最小距離 = 列的右內距,
-    // 2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」—— 修前最後一段是 gap-2 = 8)
+    // 2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」—— 修前最後一段是 gap-2 = 8)
     // 用 CSS calc 表達 loose token,不硬寫 px(loose 會隨 density 變)
     const buttonPaddingRight = hasActions
       ? `calc(var(--layout-space-loose) + ${suffixContentWidth}px + var(--layout-space-loose))`
       : undefined
-    // 滑過才出現(actionsReveal="hover")的列尾動作**沒出現不佔位**(2026-12-03 user,BL-221;item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」):
+    // 滑過才出現(actionsReveal="hover")的列尾動作**沒出現不佔位**(2026-12-03 user,BL-221;row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」):
     // 後綴絕對定位、不在列鈕的排版裡,預留在列鈕的右內距 —— 收起時只留 cva 的 loose(字用滿整列),出現時才讓出上面那一段(字截斷讓位)。
     // 出現條件 = 後綴 ItemSuffix hoverGroup="menu-item" 那三條(滑過這一列 / 列裡有鍵盤焦點 / 後綴裡的選單開著),逐字同
     // item-anatomy.tsx SUFFIX_HOVER_REVEAL_BY_GROUP["menu-item"] + SUFFIX_HOVER_REVEAL_BASE(兩邊不同步 = 動作蓋到字或字讓出空位;
@@ -1972,7 +1972,7 @@ const SidebarMenuAction = React.forwardRef<
   <ItemInlineActionButton
     ref={ref}
     data-sidebar="menu-action"
-    // 滑過才出現:沒出現不佔位(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)—— 兩態與出現條件(滑過這一列 /
+    // 滑過才出現:沒出現不佔位(BL-221,row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)—— 兩態與出現條件(滑過這一列 /
     // 列裡有鍵盤焦點 / 它自己的選單開著)只住 item-anatomy.tsx,這裡消費 hoverRevealSelfClassName("menu-item"),與 ItemSuffix hoverReveal 同一份
     // (不包 ItemSuffix:要保留下面跟列鈕的 peer 關係)。列鈕的右內距只在同一組條件下讓出(上方 cva 的 data-hover-reveal 那三條)。
     // 寬交給兩態(收起 0、出現 = 圖示寬):拿掉 primitive 寫在 style 的固定寬,inline style 會蓋過 class。修前只切透明度、列一直預留。

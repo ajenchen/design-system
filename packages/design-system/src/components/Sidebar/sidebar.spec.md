@@ -572,7 +572,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - 指定 icon 尺寸(host 從 row size 查 `ICON_SIZE`)
 - 寫 hover background span 的絕對定位 JSX(`ItemInlineAction` 內部封裝)
 - 處理 Tooltip / `aria-label` / `cursor-pointer`(宣告式 config 自動帶)
-- 計算 button 的 `paddingRight`(host 用 `N×icon + (N-1)×gap + loose + loose` 公式自動算:最後一段 = 動作與字的最小距離 = 列的右內距,`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29 起;之前是 gap。`SidebarMenuAction` 同一條:列鈕讓出 `loose + 動作寬 + loose`,修前是固定 `pr-8`,寬鬆密度下字會跑到動作底下;`SidebarMenuBadge` 也同一條,徽章寬隨數字變、由徽章量自己寫到列上,2026-12-03 BL-067,範例「導覽計數徽章」)
+- 計算 button 的 `paddingRight`(host 用 `N×icon + (N-1)×gap + loose + loose` 公式自動算:最後一段 = 動作與字的最小距離 = 列的右內距,`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29 起;之前是 gap。`SidebarMenuAction` 同一條:列鈕讓出 `loose + 動作寬 + loose`,修前是固定 `pr-8`,寬鬆密度下字會跑到動作底下;`SidebarMenuBadge` 也同一條,徽章寬隨數字變、由徽章量自己寫到列上,2026-12-03 BL-067,範例「導覽計數徽章」)
 
 **規格**(完全繼承 `inline-action.spec.md`):
 
@@ -583,7 +583,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 | Hover bg 圓角 | `rounded-md`(全尺寸一致) |
 | Icon 顏色 | `fg-muted` → `fg-secondary` on hover/active |
 | 多個 action 間距 | `gap-2`(8px) |
-| 出現時機 | 預設永遠顯示;`actionsReveal="hover"` → 滑過這一列、或鍵盤焦點在這一列(列或它的動作鈕)時才出現,**瞬間出現、不淡入**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到滑過才出現的按鈕,user:「確定這樣才是一致設計語言就做」;SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。容器消費 `ItemSuffix` 的 `hoverReveal`(`../../patterns/element-anatomy/item-anatomy.tsx`),出現規則只住那一份;**沒出現不佔位**:列鈕只在出現時讓出右內距,收起時字用滿整列(2026-12-03 user,BL-221,`../../patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」) |
+| 出現時機 | 預設永遠顯示;`actionsReveal="hover"` → 滑過這一列、或鍵盤焦點在這一列(列或它的動作鈕)時才出現,**瞬間出現、不淡入**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到滑過才出現的按鈕,user:「確定這樣才是一致設計語言就做」;SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。容器消費 `ItemSuffix` 的 `hoverReveal`(`../../patterns/element-anatomy/item-anatomy.tsx`),出現規則只住那一份;**沒出現不佔位**:列鈕只在出現時讓出右內距,收起時字用滿整列(2026-12-03 user,BL-221,`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」) |
 | Icon 模式 | 整個 suffix 隱藏 |
 | Host disabled 時 | 不渲染(遵守宿主 disabled 規則) |
 
@@ -614,7 +614,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 ### 行內動作的命中區 = 懸停底色(2026-09-24 兩次修正;標題 2026-09-27 從「= 可視形狀」改正 —— 行內動作平時只看得到圖示,判準是懸停回饋形狀,`ds-canonical/references/hit-area-canonical.md`「為什麼不寫成『命中區 = 可視形狀』」)
 
-`SidebarGroupAction` / `SidebarMenuAction` **委派 `ItemInlineActionButton`**(`patterns/element-anatomy/item-anatomy.tsx`),所以它們的尺寸(按鈕盒 / 懸停底色)由那顆 primitive 的常數決定,本檔不重述數值 —— owner 是`patterns/element-anatomy/inline-action.spec.md` 的尺寸表,跨元件規則是`ds-canonical/references/hit-area-canonical.md`;垂直位置不歸 primitive,由宿主那一列決定 —— `SidebarGroupAction` 住 `SidebarGroupLabel` 的列尾槽(`ItemSuffix`,`../../patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」的列尾:跟前綴同一條線,群組標題這一列沒有說明 → 對第一行)。同一個群組同時可收合又有群組動作時,兩顆並排在這個槽裡:群組動作在左、收合箭頭在最右(每個可收合群組的箭頭維持同一欄),Tab 順序 = 畫面由左到右(2026-10-27 AI 推導;目前沒有消費端這樣組合,user 未裁示)。
+`SidebarGroupAction` / `SidebarMenuAction` **委派 `ItemInlineActionButton`**(`patterns/element-anatomy/item-anatomy.tsx`),所以它們的尺寸(按鈕盒 / 懸停底色)由那顆 primitive 的常數決定,本檔不重述數值 —— owner 是`patterns/element-anatomy/inline-action.spec.md` 的尺寸表,跨元件規則是`ds-canonical/references/hit-area-canonical.md`;垂直位置不歸 primitive,由宿主那一列決定 —— `SidebarGroupAction` 住 `SidebarGroupLabel` 的列尾槽(`ItemSuffix`,`../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」的列尾:跟前綴同一條線,群組標題這一列沒有說明 → 對第一行)。同一個群組同時可收合又有群組動作時,兩顆並排在這個槽裡:群組動作在左、收合箭頭在最右(每個可收合群組的箭頭維持同一欄),Tab 順序 = 畫面由左到右(2026-10-27 AI 推導;目前沒有消費端這樣組合,user 未裁示)。
 
 實測(1280×900,`展示 — 側邊欄動作懸停狀態`):按鈕盒 **16×16**、懸停底色 **18×18**、圖示 **16×16**;懸停底色邊緣**內** 1px 的四面探針全部打到 `menu-action` 自己,邊緣**外** 2px 的四面分別打到`menu-button` / `menu-label`(列鈕與列文字)。**命中區 = 懸停底色,外面沒有任何隱形帶。**
 

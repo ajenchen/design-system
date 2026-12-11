@@ -389,7 +389,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
                 id={id}
                 locked={locked}
                 dragHandleLabel={labels.dragToReorder}
-                // 列的右端後綴(顯示 / 隱藏):與欄名的最小距離 = 本列右內距 loose(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)
+                // 列的右端後綴(顯示 / 隱藏):與欄名的最小距離 = 本列右內距 loose(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
                 endContent={
                   <ItemInlineActionButton
                     icon={visible ? Eye : EyeOff}

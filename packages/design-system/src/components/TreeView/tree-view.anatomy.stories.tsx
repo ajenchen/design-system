@@ -458,7 +458,7 @@ function RenameMemberForm({ member, onSave }: { member: TeamMember; onSave: (lab
 function StateBehaviorDemo() {
   const [selected, setSelected] = React.useState<Set<string>>(new Set(['resume']))
   // 團隊與成員同一份資料:每一列(團隊或人)滑過都出同一組「重新命名」「刪除」
-  //(同一區塊每列滑過出現的操作一樣 = item-anatomy.spec.md「滑過才出現的列尾後綴」第一段,BL-272;2026-12-06 前只有人有、團隊列滑過什麼都沒有)
+  //(同一區塊每列滑過出現的操作一樣 = row-suffix.spec.md「滑過才出現的列尾後綴」第一段,BL-272;2026-12-06 前只有人有、團隊列滑過什麼都沒有)
   const [team, setTeam] = React.useState<TeamNode[]>([
     { id: 'eng', label: 'Engineering', children: [
       { id: 'frontend', label: 'Frontend', children: [

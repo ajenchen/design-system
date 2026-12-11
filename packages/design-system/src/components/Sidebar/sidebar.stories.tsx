@@ -474,7 +474,7 @@ export const GroupAction: Story = {
 
 // ── 1c. 導覽計數徽章(SidebarMenuBadge)──────────────────────────────────
 // 列尾的計數徽章:Inbox 未讀、Notifications、各專案的待處理議題數(2026-12-03 BL-067;下游 workspace 已用)。
-// 徽章絕對定位在列尾,列鈕替它讓出 loose + 徽章寬 + loose(item-anatomy.spec.md「列的右端後綴與內容的最小距離」)——
+// 徽章絕對定位在列尾,列鈕替它讓出 loose + 徽章寬 + loose(row-suffix.spec.md「列的右端後綴與內容的最小距離」)——
 // 長專案名在徽章前截斷、不跑到徽章底下;數字變寬(3 → 99+)讓出的寬跟著變。level 照 badge.spec.md「選 level 的流程」:
 // 未讀 / 通知 = 有感影響的待辦 → high;專案的議題數 = 次級計數 → medium。徽章是列鈕的同層兄弟、不在按鈕裡,
 // 所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」:由父層整合主內容 + 計數,不念兩次)。

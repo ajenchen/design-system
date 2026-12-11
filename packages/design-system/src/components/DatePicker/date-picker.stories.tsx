@@ -126,7 +126,7 @@ export const Clearable: Story = {
 }
 
 // test-only(2026-12-09 dptype):scripts/datepicker-typeable-open.mjs G5 / G7 量「可打字 + 可清除」的 ×
-//(規則住 ../Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二)。
+//(規則住 ../Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二)。
 export const TypedClearable: Story = {
   name: '可直接輸入日期且可清除',
   tags: ['test-only'],

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「- **命中區**【Q6(定)、總帳更正 #3】:滑過有樣式變化的位置,按下去就必須觸發它」 sha:f03a2f57ef32
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「| 可點的事件列 / 長條 | 開詳情(或呼叫 `onEventClick`);**不新增**(格子略過)」 sha:f03a2f57ef32
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)」 sha:bb5501ab005c
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)」 sha:5787b3f04969
+// @implements-reviewed 2026-12-12: 「- **命中區**【Q6(定)、總帳更正 #3】:滑過有樣式變化的位置,按下去就必須觸發它」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+// @implements-reviewed 2026-12-12: 「- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
 // @implements-reviewed 2026-12-11: overlay-surface.spec.md「A11y 預設」只在 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔量的「Esc / 點外面關閉」沒變,判定不用改
 // @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(舊句「consumer 自管 `onOpenAutoFocus`」改成「預設已接好」、欄位類浮層的開啟焦點指到 field-controls.spec.md 一處;dptype);本檔量的「Esc / 點外面關閉」那一句沒變,判定不用改
 /**

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:de9c1127e68b
  * 量測頁(scripts/lib/ds-source-harness.mjs compileDsCss)產出的主題變數 = 真實建置會產出的那一份(BL-394)。
  *
  * 為什麼有這支(2026-12-09 協調者實測):overlay-placement-invariant --shots 重拍的頭像特寫裡,沒照片的頭像是方形;
@@ -15,7 +16,7 @@
  *       --selftest(對照組):compileDsCss 以修前的候選法(cssVars: false)重編 —— 靜態那一層必須紅、而且指名 --radius-full;
  *       用修前 CSS 的量測頁對 Storybook 量同一顆頭像必須紅(修前 0px ≠ 9999px);用現行 CSS 必須綠。
  *   綠: 0 個沒產出的變數、兩邊圓角相等時 exit 0。只讀原始碼與建置;純幾何、無動畫,重複跑恆等。
- *       量不到(主題變數 / var 引用少於下限、找不到頭像、Storybook 開不起來)= 儀器失效:印 INSTRUMENT-FAIL、exit 2,不讀成通過。
+ *       量不到(@theme 或 var() 引用裡讀不到 --radius-full、找不到頭像、Storybook 開不起來)= 儀器失效:印 INSTRUMENT-FAIL、exit 2,不讀成通過。
  *
  * 用法:
  *   node scripts/ds-harness-theme-vars-invariant.mjs                 判定(靜態 + 瀏覽器;瀏覽器那層要 storybook-static,先 npm run build-storybook)
@@ -30,8 +31,8 @@ import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, dsSourceDir,
 
 const SELFTEST = process.argv.includes('--selftest')
 const STATIC = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length) ?? null
-const MIN_THEME_VARS = 50
-const MIN_VAR_REFS = 20
+// 量具真的在讀的錨:BL-394 那一顆變數必須同時被解析成主題變數、也在原始碼的 var() 引用裡讀到(讀不到 = 解析壞了,儀器失效)
+const ANCHOR_VAR = '--radius-full'
 const STORY = { title: 'Design System/Components/Avatar/展示', name: '備援顯示' }
 const AVATAR_SEL = '[data-avatar-size="40"]'
 
@@ -99,9 +100,9 @@ function varRefs(root) {
 async function staticLayer(cssVars) {
   const themeVars = themeVariables(walkCss(dsSourceDir(REPO_ROOT)))
   const refs = varRefs(REPO_ROOT)
-  if (themeVars.size < MIN_THEME_VARS) throw new InstrumentError(`只讀到 ${themeVars.size} 個主題變數(下限 ${MIN_THEME_VARS})—— @theme 解析壞了`)
-  if (refs.size < MIN_VAR_REFS) throw new InstrumentError(`原始碼只讀到 ${refs.size} 個 var(--x) 引用(下限 ${MIN_VAR_REFS})`)
-  if (dsSourceTexts(REPO_ROOT).length < 100) throw new InstrumentError('DS 原始碼檔數不到 100')
+  if (!themeVars.has(ANCHOR_VAR)) throw new InstrumentError(`DS 樣式的 @theme 區塊裡讀不到 ${ANCHOR_VAR}(共 ${themeVars.size} 個)—— @theme 解析壞了`)
+  if (!refs.has(ANCHOR_VAR)) throw new InstrumentError(`原始碼的 var() 引用裡讀不到 ${ANCHOR_VAR}(共 ${refs.size} 個)—— 引用解析壞了`)
+  if (dsSourceTexts(REPO_ROOT).length === 0) throw new InstrumentError('讀不到 DS 原始碼')
   const css = await compileDsCss({ root: REPO_ROOT, cssVars })
   return { css, missing: missingThemeVars({ themeVars, refs, declared: declaredVariables(css) }), used: [...refs.keys()].filter((n) => themeVars.has(n)).length }
 }

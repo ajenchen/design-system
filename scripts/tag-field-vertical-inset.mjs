@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/Tag/tag.spec.md#圓角與間距 「Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。」 sha:36c666664cfb
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」 sha:d3df15552208
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」 sha:43b12d5c7e88
+ * @implements-reviewed 2026-12-12: 「Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: 「下拉箭頭」段只把多行那一條的出處由「suffix 永遠 `h-[1lh]` 對齊第一行」改指 item-anatomy「列後面的東西:三個位置」的列尾(沒有說明的列 → 對第一行),
  *   箭頭鎖第一行 tag 中線、右緣內距 = `--field-px` 都一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-09: field-controls.spec.md「下拉箭頭」這版加了「打開時箭頭換成 Search」(字打在欄位裡的欄位;dptype,user 2026-12-09 選 §11-5 甲);本檔量關著的欄位,右側元素右緣內距那一句沒變,判定不用改

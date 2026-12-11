@@ -55,7 +55,7 @@ Notice 是純視覺 primitive，不是獨立使用的元件。消費者：
 | px | `px-4`（16px;寫在元件的值 `--notice-px`:主人 Notice,Alert fixed 也寫,登記在 `../../tokens/token-registry.json`;產品不讀不寫） | 與 Alert / Toast 通知家族的內容邊距一致 |
 | py | `py-3`（12px） | 介於 row（7px）和 section（16px）之間，通知的 sweet spot |
 | gap | `gap-2`（8px） | 跟 item-layout icon-text gap 一致 |
-| 右側操作區 ↔ 標題 / 說明的最小距離 | = px(讀同一顆 `--notice-px`) | 右側操作區是列的右端後綴(`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29) |
+| 右側操作區 ↔ 標題 / 說明的最小距離 | = px(讀同一顆 `--notice-px`) | 右側操作區是列的右端後綴(`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29) |
 
 不隨 density 變——Toast/Alert 是通知，不是工作區域元件。
 

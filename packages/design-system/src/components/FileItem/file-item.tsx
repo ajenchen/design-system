@@ -217,7 +217,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
       />
     ) : null
 
-    // 列尾對哪裡(item-anatomy.spec.md「列後面的東西:三個位置」;file-item.spec.md「Suffix 24px 閾值」):
+    // 列尾對哪裡(row-suffix.spec.md「列後面的東西:三個位置」;file-item.spec.md「Suffix 24px 閾值」):
     //   compact(小圖示的列)→ 一行高、對檔名那一行(ItemSuffix 預設);
     //   rich(48 縮圖 = 大前綴)+ 有說明 → 對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定;說明換成兩行以上也留在前兩行中間);
     //   rich 沒有說明 → 對檔名那一行。列尾放的東西都 ≤ 24px(百分比字、16 的狀態圖示、Button xs)。
@@ -282,7 +282,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // 2026-12-09:rich + 有說明時對齊盒改成兩行字的高(下方 ROW_END_BLOCK_WHEN_DESCRIBED);其餘仍是一行高。
     const suffix = (
       <ItemSuffix
-        // 列的右端後綴:與檔名 / 說明的最小距離 = 列的右內距(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+        // 列的右端後綴:與檔名 / 說明的最小距離 = 列的右內距(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
         // 值 = fileItemRowPadX:rich 與 compact 兩種列的 paddingInline 都讀同一份
         rowPaddingEnd={fileItemRowPadX(surface)}
         className={cn(

@@ -360,6 +360,9 @@ export function ownSection(text, file, anchor) {
   return outline.lines.slice(heading.start, heading.ownEnd).filter((line, k) => !rowLines.has(heading.start + k)).join('\n')
 }
 
+/** add-reciprocal-pointers.mjs 維護的「## 被引用(auto-maintained…)」段標題(反方向不把它當規則段) */
+export const AUTO_MAINTAINED_HEADING = /^被引用\(auto-maintained/
+
 /**
  * (h)反方向:規則檔每一段的覆蓋。單位 = 標題自己的文字(到下一個任何級的標題,扣掉 M-rule 列)、每一列 M-rule。
  * 標題單位由「宣告 / textOnly 指到它或它的上層標題」覆蓋;M-rule 列只由指到那一列的覆蓋(上層標題不代表每一條 M-rule 都有實作)。
@@ -383,6 +386,8 @@ export function ruleCoverage(ruleFiles, read, coveredRefs, textOnlyRefs = new Se
     const rowLines = new Set(outline.rows.map((r) => r.start))
     for (const h of outline.headings) {
       if (h.start < scope.start || h.start >= scope.end) continue
+      // add-reciprocal-pointers.mjs 自動維護的「被引用」清單不是規則(內容只取決於誰指向本檔;同 _size_budget.sh 量手寫量時扣掉它)
+      if (AUTO_MAINTAINED_HEADING.test(h.title.trim())) continue
       const own = outline.lines.slice(h.start + 1, h.ownEnd).filter((line, i) => !rowLines.has(h.start + 1 + i))
       if (!own.some((line) => line.trim() && !/^\s*<!--.*-->\s*$/.test(line))) continue
       const ref = `${file}#${h.title.trim()}`

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」 sha:fad7f8e56062
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」 sha:f7a3686377e6
+ * @implements-reviewed 2026-12-12: 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @gate-contract
  *   保證: 可搜尋的選單欄位(Select / Combobox / PeoplePicker;欄位內搜尋與浮層內搜尋兩條路)在「欄位上的按鍵與值的顯示」這五件事上照規格走
  *        —— 待辦總帳 2026-09-25-interaction-and-hover-remediation.md K1–K4:
@@ -9,7 +10,7 @@
  *        那句話只在它還是現況時掛著 —— 值又變了、焦點離開欄位就清掉(select-menu-removal-status.tsx (a)(b),2026-10-07 驗證回報「過期文字」)。
  *     K2 清單開著按一鍵清空 × → 反白回到第一個可選列(同打開一個空欄位;只選「不限」時第一列就是「不限」本身,照實量)。2026-12-09 起只管清完清單還開著的:
  *        多選的 ×、Select 單選的 Backspace(單選的 × 清完收起 → X 族)。
- *     X(2026-12-09)一鍵清空 ×(field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二):框裡只有打的字也出現;單選清完收起、焦點回觸發欄位;
+ *     X(2026-12-09)一鍵清空 ×(field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二):框裡只有打的字也出現;單選清完收起、焦點回觸發欄位;
  *        多選清完不收、反白回第一列;沒值也沒字時不出現(對照列)。
  *     C(2026-12-09)開著時點欄位(同上「一」):能打字的單選(Select 可搜尋)點箭頭那一側 / 搜尋框不收;能打字的多選框裡有字時點欄位不收;
  *        框裡沒字時點欄位照舊收起(F1-inline-click-close 對照列)。
@@ -51,7 +52,7 @@
  *   `packages/design-system/src/components/SelectMenu/select-menu.spec.md`「A11y 預設」(Keyboard Backspace / 打字列、Focus 段)與「搜尋關鍵字何時保留、何時清空」;
  *   `packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」;
  *   `packages/design-system/src/components/PeoplePicker/people-picker.spec.md` §C;`packages/design-system/src/components/Select/select.spec.md`「Clearable」;
- *   `packages/design-system/src/components/Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」與「下拉箭頭」段(X / C / I 族)。
+ *   `packages/design-system/src/components/Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」與「下拉箭頭」段(X / C / I 族)。
  * 2026-10-21(r1b fields F3 / N2):K1 補「不可搜尋 + clearable 的 Select」那一格(K1-select-plain;修前只認可搜尋的 Select);
  *   K3 補「打字把焦點搬進欄位內搜尋框之後,讀屏名稱仍是欄位名」(K3-inline-name / K3-people-name,CDP 算好的 AX 名稱;修前「搜尋選項 / 搜尋人員」),
  *   對照組「欄位內搜尋框的名字又變回『搜尋選項』」。
@@ -176,7 +177,7 @@ export const ROWS = [
   { id: 'K1-select-required', family: 'GUARD', name: 'Select 單選沒開 clearable(必須有值):Backspace 不清值(開著、關著都一樣)',
     judge: (m) => check(m.open.mirror === PERSON && m.closed.mirror === PERSON, `開著按後=「${m.open.mirror}」 關著按後=「${m.closed.mirror}」`) },
   // ── K2 一鍵清空後反白 ──
-  // ── X 一鍵清空 ×(2026-12-09;field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二)──
+  // ── X 一鍵清空 ×(2026-12-09;field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」二)──
   // alsoUnder F1:按 × 收起後焦點回觸發欄位,「按在觸發欄位上被記成按在外面」(F1 對照組)時焦點掉到頁面上 —— 同一下的兩面;
   // X-inline-typed 另 alsoUnder K2:多選只清到打的字也是「一鍵清空之後反白回第一列」那一格(K2 對照組擋掉反白搬移時同一列紅)
   { id: 'X-select-close', family: 'X', alsoUnder: ['F1'], name: 'Select 單選:清單開著按 × → 清掉值、收起、焦點回觸發欄位(2026-12-09 前不收、反白回第一列)',

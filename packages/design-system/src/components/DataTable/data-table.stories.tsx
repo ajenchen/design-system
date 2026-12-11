@@ -509,7 +509,7 @@ export const RowAutoHeightCustomCells: Story = {
   },
 }
 
-// 自訂儲存格裡滑過才出現的鈕(2026-12-06 BL-251;item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」):
+// 自訂儲存格裡滑過才出現的鈕(2026-12-06 BL-251;row-suffix.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」):
 // 團隊文件清單的標題格,滑過 / 鍵盤走到才出現「在側邊預覽」「複製連結」兩顆。閘 scripts/hover-reveal-no-reserve-invariant.mjs 量第一列
 // (兩顆、換行的格:出現時不擠字、不重新換行、列高不變、鈕底下的字淡出)。
 interface TeamDoc { id: string; title: string; owner: string; updatedAt: string }
