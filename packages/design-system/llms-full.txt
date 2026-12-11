@@ -82,7 +82,7 @@ Source(AI 讀此看官方範例): src/components/Button/
 - **secondary**: 陪襯 primary 的次要 action
 - **tertiary**: **labeled 按鈕預設** / 第三級 action(tool-like / icon-heavy)。中性外框、清楚可點性,再按重要程度升 primary
 - **text**: 文字樣式 — low emphasis / toolbar embedded。**iconOnly 按鈕預設**(對齊 action-bar「純動作工具→text」+ Material 3「icon-only = no fill」)
-- **link**: 內文連結 — inline reading context
+- **link**: 外觀像連結。依擺的位置分三種樣子:跟其他按鈕排一組 = 不加 / 句子裡 = `inline` / 內容裡自己一行 = `standalone`;依點了做什麼選元素:做動作 = 原生 button、換頁 = `asChild` 包 `<a href>`(見「連結的三種樣子」)
 
 ### Sizes
 - **xs**: row-embedded inline(FileItem rich action / DataTable row action)
