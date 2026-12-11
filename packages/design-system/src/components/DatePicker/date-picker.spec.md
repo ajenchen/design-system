@@ -97,16 +97,9 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
 </Popover>
 ```
 
-### Cell state canonical(5 種語意視覺)
+### Cell state canonical
 
-DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混淆:
-
-- **正常(未 hover)** — 黑字透明底(base reading state)
-- **today** — 文字下方藍色底線(**非 ring circle**,避免與 hover 混淆)；today 是持續參考點，不與 hover 的瞬時 outline 共用形狀
-- **disabled** — 灰底圓圈 + 淺灰字(與 outside month 視覺略有區隔)
-- **selected**(single / range 端點) — **藍底白字圓**
-- **range track**(中間日期) — 灰底矩形橫條,與端點圓接縫形成連續 bar(實作層級詳 `date-grid.tsx` cell anatomy 註解)
-- **hover**(未選中) — 藍圈 outline **無 fill**(非 filled 避免跟 selected 混淆)
+日期格每種狀態(正常 / today / disabled / outside / selected 與 range 端點 / range track / hover / range 預覽框 / focus-visible)的視覺與 token 角色,正本是 `../DateGrid/date-grid.spec.md`「五種 cell state canonical」狀態表與「組合狀態」,本處不重抄清單(2026-12-11 前這裡列了 6 種、漏了 outside、range 預覽框與 focus-visible)。共同語言:每種狀態用不同形狀 / 色彩避免混淆 —— today 是數字下方的藍色短線(**非 ring circle**,不與 hover 的瞬時圈共用形狀)、selected 是**藍底白字圓**、hover 是藍圈 outline **無 fill**。
 
 **為什麼 selected 用 primary 非 neutral**:DatePicker 的 selected 是「**最終選定日期**」強 affordance,用 primary 顯示確定性。**對照 TimePicker 選項 selected 用 `bg-neutral-selected`**(見 `time-picker.spec.md`),因為 TimePicker panel 是「**列表選中**」語意(user 在時分選項間切換),跟 SelectMenu 同流派。兩者差異 codified 在各 spec,不互調。
 
@@ -117,14 +110,13 @@ DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混�
 
 其他區塊(月份 caption / Nav 按鈕 / 星期標頭)視覺層級:月份 caption 與 SelectMenu 標題同等、Nav 按鈕消費 `Button variant="text" size="xs" iconOnly`(色彩走 Button 預設 text-foreground)、星期標頭與 caption 同視覺權重(不弱化,2026-05-03 撤銷 fg-secondary)。
 
-完整 class / token 對照見 anatomy `CalendarTokens` story。
+完整 class 對照見 anatomy `CalendarTokens` story(class 欄直接 import `../DateGrid/date-grid.tsx` 的 `DATE_GRID_CLASSNAMES` 等,不手抄)。
 
 ### Spacing canonical(2026-04-21 對齊 user 附圖)
 
-- Popover padding **四邊對稱** 12px(= `--layout-space-tight` @ md density,實作走 `p-3`)
-- **左右對稱**:prev/next chevron button 中心 = 第一/最後一欄日期 cell 中心;chevron 到 popover 邊距 = 最邊欄日期到 popover 邊距 = 12px
-- **上下對稱**:month caption 到 popover top 距離 = 最後一排日期到 popover bottom 距離 = 12px(均從 `p-3` 繼承)
-- day cell 與 week header 尺寸 SSOT → `../DateGrid/date-grid.spec.md`「Spacing canonical」(消費 `--field-height-sm` token,density-aware:md=28×28 / lg=32×32)
+- 面板內距、chevron 與日期格的對稱、day cell 與 week header 尺寸的正本都是 `../DateGrid/date-grid.spec.md`「Spacing canonical」,本處不重述數值:
+  內距住在每一張月曆身上(左右讀 `--item-px`、上下讀 `--field-px`,沒有容器換它時 md 四邊都 12),chevron 到面板邊距 = 最邊欄日期格到面板邊距、
+  年月列到面板頂 = 最後一排日期到面板底。2026-12-11 前這裡寫「實作走 `p-3`」—— 實作 2026-09-18 起就不是 `p-3`,只是 md 時剛好都是 12
 
 ### Typed input(Issue 10,2026-05-10 opt-in)
 
@@ -321,7 +313,7 @@ DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混�
 - showTime=true:popover 右側出現 `<TimePickerSidePanel>`(內部消費 TimeColumns),通過 `<CalendarTimeContainer>` absolute positioning 讓 DateGrid 主導 row 高度(TimeColumns 不撐高)
 - TimePickerSidePanel **header dynamic 顯示當前 active time**(`HH:MM` / `HH:MM:SS`),對齊 Ant `<DatePicker showTime />` panel header(rc-picker TimePanel 標題列顯示目前值,https://github.com/react-component/picker/blob/9ecb0508645e1c0d9f3181263eecafdd1e262f6b/src/PickerPanel/TimePanel/index.tsx#L33-L35;canonical 2026-05-03 v9)。**面板跟欄位同一份 12 / 24(TIME-12H-PANEL(定)2026-11-26)**:user 第三輪決策卡點選「A:12 小時語系時,面板加一欄「上午 / 下午」,時欄改成 1–12;面板標題和空白提示字也用 12 小時」,對話內確認「可以,照 A 做」;24 小時語系不變。12 小時語系(例預設 zh-TW)面板最後多一欄上下午、時欄只列這半天的 `12`、`01`…`11`,標題與欄位同一份時間寫法(「下午2:30」,`range-format.ts` `formatPanelTime`);24 小時語系照舊 `HH:MM`。判斷、欄位順序、上下午的字、世界級對照都與 TimePicker 同一條(`../TimePicker/time-picker.spec.md`「顯示格式化」的面板 12 / 24 小時);單日與 Range 的面板都經 `resolveTimePanelFormat(locale, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), …)`,`formatOptions` 寫了 `hourCycle: 'h23'` 的面板也是 24 小時。面板寬隨欄數(`../TimePicker/time-columns.tsx` `timeColumnsWidthClass`,`CalendarTimeContainer` 的佔位讀同一支),12 小時制多上下午一欄、加寬約 80px【AI 推導,列入預覽清單】;空值時標題的「--:--」不變【AI 推導】
 - 欄位裡的字(edit 觸發文字、view / readonly / disabled、可打字輸入框):日期 + 時間一次交給 `Intl.DateTimeFormat`,日期兩位數月日、時間 12 / 24 跟語系 —— zh-TW「2026/07/05 下午2:30」、en-US「07/05/2026, 2:30 PM」、en-GB「05/07/2026, 14:30」(DATE-TIME(定)2026-11-26,規則與原話見「區間檢視合併(formatRange)」日期寫法);改前時間一律接 24 小時 `HH:MM`、不看語系也不看 `formatOptions`
-- TimePickerSidePanel 結構:**pt-3 + h-field-xs flex center + mb-3**(top 對齊 DateGrid month_caption 同 Y baseline;**bottom = 0,讓 time list 連續延伸到 SurfaceFooter border-t**,對齊 Ant time-picker 「continuous scroll」idiom — canonical 2026-05-03 v10)
+- TimePickerSidePanel 結構:**上內距 `var(--field-px)` + h-field-xs flex center + mb-3**(與 `../DateGrid/date-grid.spec.md`「Caption row alignment canonical」同一個運算式;top 對齊 DateGrid month_caption 同 Y baseline;**bottom = 0,讓 time list 連續延伸到 SurfaceFooter border-t**,對齊 Ant time-picker 「continuous scroll」idiom — canonical 2026-05-03 v10)
 - TimePickerSidePanel header **下方無 divider**(對齊 DateGrid month_caption 也無 border-b),DS internal canonical M23 優先於 Ant time-picker header divider 慣例 — 兩 panel 同層級 caption 視覺對稱(canonical 2026-05-03 v10)
 - 底部 footer **消費 SurfaceFooter SSOT**(`patterns/overlay-surface`)— border-t + py-tight,**不**自寫 Separator + p-2 + ml-auto wrapper(canonical 2026-05-03 v8)。
   **左右內距覆寫成 12px**(`px-[var(--item-px,var(--field-px))]`,與 `DateGrid` 根同一個運算式):判準 owner 是

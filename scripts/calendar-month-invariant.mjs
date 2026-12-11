@@ -3,7 +3,8 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「- **工具列 → 格子區 = `tight`**」 sha:0e4235088f67
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼 「工具列兩端預設對齊格子區兩緣(第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣」 sha:0e4235088f67
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」 sha:0e6c56f25946
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」 sha:4622d77f199e
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」 sha:ba6c438b4186
+// @implements-reviewed 2026-12-11: BL-384 改的是「間距」那條元件內變數的列舉方式(改成以 CALENDAR_GEOMETRY_STYLE 為準、「本處不逐一列舉」),日期框 24 × 24、離格頂 4、離格左 4 與本檔量的像素都沒變,判定不用改
 /**
  * @gate-contract
  *   保證: Calendar 月檢視畫出來的骨架與間距照 calendar.spec.md(量像素與讀屏樹,不看 class —— M32):
@@ -2365,10 +2366,11 @@ const BLOCKS = {
   },
   // ── SS 來源色條(calendar.spec.md「事件的兩種長相」前綴列與「色條永遠代表來源」;user 2026-12-01 定 CLICKUP-BAR,BL-161;展示「多個來源:會議、任務與公司活動」)──
   // 淺 / 深兩個主題各量(格名帶 -light / -dark),畫素從截圖讀(畫面合成後的顏色,M32),期望色由 token 在頁面上現算。
-  // 四角圓要分得出 2px 圓角與直角:這一區開在 4 倍像素的分頁(hiDprPage)—— 色條寬 4 = 16 個裝置像素、圓角 8 個,
+  // 四角圓要分得出圓角與直角:這一區開在 4 倍像素的分頁(hiDprPage)—— 色條寬 2(SPEC.accentW,BAR-2PX(定))= 8 個裝置像素,`rounded-sm` 在寬 2 時兩端半圓,
   // 角落往內 0.25px(1 個裝置像素)那一點:直角 = 色條色,圓角 = 色條外面的底(與方塊落在幾分之幾像素無關)。
-  // SS1 設了類別、來源不同色(「v2.0 上線」紅底 + Orion 專案任務綠):有來源色條(data-calendar-source-bar="green")—— 貼方塊左緣、寬 4、
-  //     高 = 方塊高;色條中線上 / 中 / 下三點 = --color-green-6、往內 6px = 方塊底;四個角往內 0.25px 都不是色條色(四角圓)、計算圓角 2px;
+  // SS1 設了類別、來源不同色(「v2.0 上線」紅底 + Orion 專案任務綠):有來源色條(data-calendar-source-bar="green")—— 離方塊左 / 上 / 下各 2(SPEC.accentInset)、
+  //     寬 2(SPEC.accentW)、高 = 方塊高 − 4;色條中線上 / 中 / 下三點 = --color-green-6,方塊左緣往內 0.75px、頂往內 0.75px、往內 6px 都不是色條色;
+  //     計算圓角四個角都 > 0(四角左右對稱另由 SS8 / SS9 量)。2026-12-02 BAR-2PX 前是「貼方塊左緣、寬 4、高 = 方塊高」;
   // SS2 跨週(「上線前程式碼凍結」7/17–7/21,7/19 週日換列):兩段都照 SS1;接續段方塊左端直角(圓角 0,user「還是維持現狀好了？」),色條四角照樣圓;
   // SS3 類別色 = 來源色(「下半年規劃日」規劃藍 + 團隊會議藍)與沒設類別(「結帳頁改版設計稿」):同樣有色條(藍 / 綠,照 SS1 量)—— 色條永遠代表來源;
   // SS4 字的左緣:有色條的長條(v2.0 上線、凍結接續段、結帳頁、規劃日)與有時段的透明列(上線演練),第一個字都離方塊左緣 8(--calendar-text-inset;±0.5);

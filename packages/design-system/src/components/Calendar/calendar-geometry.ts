@@ -210,8 +210,10 @@ export const CALENDAR_GEOMETRY_STYLE = {
   // 三項都讀既有的值:空隙與格線是上面兩個變數(CALENDAR_GAP_PX / CALENDAR_GRID_LINE_PX),框寬是 Tag 的 --tag-height-md(日期框的 min-w-[var(--tag-height-md)] 同一個)。
   // 2026-11-26 前是 calc(2 × 空隙 + 2ch)≈ 25.6:週數貼著欄寬算、左右實際各約 3.6,與日期數字離格線約 7.2 對不上(WEEKNUM-BOX 起因)。
   '--calendar-week-number-w': 'calc(2 * var(--calendar-gap) + var(--tag-height-md) + var(--calendar-grid-line))',
-  // 時間格:事件方塊四周的縫(CALENDAR_TIME_INSET_X_PX / _Y_PX)與現在時間線的粗細(兩條格線寬;calendar-views.spec.md「現在時間線」)
+  // 時間格:事件方塊左右的縫(CALENDAR_TIME_INSET_X_PX;並排時的 left / width 由 CSS 算)與現在時間線的粗細(兩條格線寬;calendar-views.spec.md「現在時間線」)。
+  // 上下的縫只在 JS 用(calendarTimeBlockBox 直接讀 CALENDAR_TIME_INSET_Y_PX 算 top / height),不設 CSS 變數 ——
+  // 2026-12-11 前這裡有一個 `--calendar-time-inset-y: var(--calendar-grid-line)`(= 1,SLOT-29 前的值),沒有任何 class 讀它,
+  // 與 JS 常數 2 對不上卻沒人發現(BL-384),所以刪掉,不留第二個要同步的值。
   '--calendar-time-inset-x': 'calc(var(--calendar-gap) / 2)',
-  '--calendar-time-inset-y': 'var(--calendar-grid-line)',
   '--calendar-now-line-w': 'calc(2 * var(--calendar-grid-line))',
 } as React.CSSProperties
