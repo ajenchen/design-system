@@ -87,8 +87,11 @@ README:第二層有一半是生成視圖 / provider 目錄,放不了手寫 READM
 「容易查找、看懂」現在靠什麼(照實寫,不說成已有檢查):
 
 - 機械面只有三個:R5 逼每一區都有 charter(`accepts` 就是「找什麼來這裡」那一句,必填)、R6 逼每個檔
-  被引用或寫明用途、R9 擋「全部平放在一層」(`scripts/` 的 charter 2027-01-31 到期,逼 0.1.0-beta.162 分子資料夾)。
-- 沒有機械面、只靠 charter 文字與人讀的:住戶是否真的符合 charter 的收 / 不收(`rejects` 只驗有寫)、
+  被引用或寫明用途、R9 擋「全部平放在一層」(`scripts/` 已在 0.1.0-beta.162 分子資料夾,不再豁免)。
+  `scripts/` 另有第四個:住戶符合子資料夾 charter 由 `scripts/gates/static/script-placement-invariant.mjs` 逐檔判
+  (閘 / 測試 / 工具 / 產生器 / 資料從檔案本身與執行面推出,判定 `scripts/lib/script-placement.mjs`;寫入當下
+  `enforce_home_charter.sh` 用同一支擋第一層放檔與放錯子資料夾)。
+- 沒有機械面、只靠 charter 文字與人讀的:`scripts/` 以外的住戶是否真的符合 charter 的收 / 不收(`rejects` 只驗有寫)、
   檔名看不看得懂、同一種用途是否分住兩處(例:`generated/governance` 與 `governance/generated`、
   `.claude/benchmarks` 與 `governance/benchmarks`,內容不同所以 R4 抓不到)。
 - 評估過但不做:另加必填「找什麼來這裡」欄 —— 與 `accepts` 同一句話,加了是第二份;

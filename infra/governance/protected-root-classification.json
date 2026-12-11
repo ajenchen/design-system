@@ -1095,12 +1095,8 @@
         "path": "scripts",
         "kind": "directory",
         "category": "automation",
-        "accepts": "閘、測試、工具、產生器與它們的夾具 / schema / lib",
-        "rejects": "產品原始碼、治理正文、一次性輸出與報告(輸出寫 tmp/ 或 runtime 證據根)",
-        "review": {
-          "date": "2027-01-31",
-          "note": "暫時一層平放,0.1.0-beta.162 依 BL-315 分子資料夾(閘 / 測試 / 工具 / 產生器)"
-        }
+        "accepts": "腳本,依「自己是什麼」分子資料夾:gates / tests / tools / generators / data(判定 scripts/lib/script-placement.mjs),與共用的 lib / schemas / test-fixtures;第一層只留出貨給消費端、消費端以同一路徑收到的檔(managed-repos.json / 範本鏡像 ALLOWLIST)",
+        "rejects": "產品原始碼、治理正文、一次性輸出與報告(輸出寫 tmp/ 或 runtime 證據根)"
       },
       {
         "path": "src",
@@ -1475,6 +1471,13 @@
         "rejects": "打包產物"
       },
       {
+        "path": "scripts/data",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "腳本讀寫的資料:基準、清單、例外表、計畫、設定(JSON 等非程式檔)",
+        "rejects": "程式(閘 / 測試 / 工具 / 產生器住各自的子資料夾)、JSON schema(住 scripts/schemas)、執行輸出"
+      },
+      {
         "path": "scripts/fork-hook-overrides",
         "kind": "directory",
         "category": "automation",
@@ -1489,11 +1492,25 @@
         "rejects": "設計系統 repo 自己的 bootstrap"
       },
       {
+        "path": "scripts/gates",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "閘:自動觸發的 workflow 或 package.json test / check 指令呼叫的檢查;gates/browser 直接開瀏覽器,gates/static 不開(判定 scripts/lib/script-placement.mjs)",
+        "rejects": "測試(住 scripts/tests)、只手動跑的工具(住 scripts/tools)、產生器、共用模組(住 scripts/lib)"
+      },
+      {
+        "path": "scripts/generators",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "產生器:governance-build-graph.json 某個 stage 的 generate 入口",
+        "rejects": "閘、測試、工具、共用模組"
+      },
+      {
         "path": "scripts/lib",
         "kind": "directory",
         "category": "automation",
         "accepts": "閘與工具共用的模組",
-        "rejects": "可直接執行的閘本體(住 scripts/ 一層,0.1.0-beta.162 起依 BL-315 分子資料夾)"
+        "rejects": "可直接執行的閘 / 工具 / 產生器本體(住 scripts/gates、scripts/tools、scripts/generators)"
       },
       {
         "path": "scripts/package-role-sources",
@@ -1521,6 +1538,20 @@
             "purpose": "腳本測試以資料夾為單位載入的夾具"
           }
         ]
+      },
+      {
+        "path": "scripts/tests",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "測試:test-*.mjs / *.test.mjs / import node:test 的檔;住處照受測檔的子資料夾(tests/gates/static/test-x.mjs 測 gates/static/x.mjs),沒有同名受測腳本的住 tests/ 第一層",
+        "rejects": "閘本體、工具、夾具(住 scripts/test-fixtures)"
+      },
+      {
+        "path": "scripts/tools",
+        "kind": "directory",
+        "category": "automation",
+        "accepts": "工具:人或代理手動跑、被別的腳本呼叫、只在手動 / 發布 workflow 跑的腳本",
+        "rejects": "閘(自動觸發的 workflow 或 test / check 指令呼叫的)、測試、產生器、共用模組"
       },
       {
         "path": "scripts/user-probe",
