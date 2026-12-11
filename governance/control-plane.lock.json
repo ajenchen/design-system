@@ -10,7 +10,7 @@
   "contractDigest": "sha256:9e705472eb7c984e9f8b53f57115f71bd2a3c5acb431c6f163f07767cbc47994",
   "files": [
     {
-      "hash": "sha256:0cde37b8515649afd62512312b00a17210bc83a9e795df24ad1830dda74a48f6",
+      "hash": "sha256:a1d1427549a21274f8269f1990b78e72603b478dc5cd0ef6ea5b295aa9a06b28",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59258,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:36ccd57606c757c8e210e97c8fccdc3333cdd8aa2019e57cf60bc08ea5bfe62f",
+      "hash": "sha256:5c430f2bce29d5f181918efa0e39ccba5fb5530b34e29105000c16f4e9c55530",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141972,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:5ebf0be77652d4c434a833eaf368a0a4871cb49f05c9c158beef9ac6ba7cbb8a",
+  "inputDigest": "sha256:bc2229a4efeae467a1749c1416a7077319dc6308887ae6805d04e3c6b94cc478",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:059147b43c32a09b67b74a751d3c6927d21d587cfe05072f5620c493d4f61f69",
+  "snapshotDigest": "sha256:2f4d2ec37d0625a67bd36293e04be31101f96ef9986122c18ace974140f12b2c",
   "sources": [
     {
       "hash": "sha256:2ed31b66dc397761801011d7c73b97ee0cf2e5a9653f78a4fe271fc775a1a6d6",
@@ -697,7 +697,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:6c6a0923e9d60bdbb6edccfb021433607349bb74b6f445692939aedd3855bcb8",
+      "hash": "sha256:c11173fb450336d40dad15acca094262cd4bc42beeaab26a1ff642c5350ca21f",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2975,12 +2975,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
+      "hash": "sha256:b123977ad7977ab76c30c42a900b59891ab411b5cedb0d970a4b041d8a3b0a38",
       "id": "product-template-audit-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/.github/workflows/audit.yml",
-      "size": 1811,
+      "size": 2291,
       "type": "file"
     },
     {
@@ -3640,7 +3640,7 @@
         "scripts/generated/"
       ],
       "files": 963,
-      "hash": "sha256:4a178e05976ecff30a317529764e62b496e79eb39653d3e3ab8ad6b751d0aa86",
+      "hash": "sha256:1b189530dd9134159ed0d9aa8576b19be47dec46783629ba396750f17d24dc95",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

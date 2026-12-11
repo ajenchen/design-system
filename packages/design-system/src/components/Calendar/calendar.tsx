@@ -75,7 +75,7 @@ import { useCalendarMonthMeasure } from './calendar-month-measure'
 import { CalendarMonthGrid } from './calendar-month-grid'
 import { TimeGridView, alwaysShown } from './calendar-time-grid'
 import { AgendaView } from './calendar-agenda'
-import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Calendar — 月事件檢視 canvas
@@ -274,7 +274,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const [internalView, setInternalView] = React.useState<CalendarView>(() => defaultView ?? firstEnabledView)
   const requestedView = viewProp ?? internalView
   const view: CalendarView = enabledViews.includes(requestedView) ? requestedView : firstEnabledView
-  if (dsDevChecksEnabled() && view !== requestedView) {
+  if (process.env.NODE_ENV !== 'production' && view !== requestedView) {
     dsDevWarn('calendar/view-not-enabled', `[Calendar] view「${requestedView}」不在 views(${shownViews.join(' / ')})裡或已停用,先畫「${view}」。`)
   }
   const setView = (next: CalendarView) => {

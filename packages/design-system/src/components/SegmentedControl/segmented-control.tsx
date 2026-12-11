@@ -9,7 +9,7 @@ import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
-import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * SegmentedControl — 互斥多選一的 value 選擇器
@@ -278,7 +278,7 @@ const SegmentedControlItem = React.forwardRef<
   const hasSuffix = badge != null
 
   // Dev-mode 語意契約檢查：group iconOnly = true 時，item 必須有 startIcon + aria-label
-  if (dsDevChecksEnabled() && groupIconOnly) {
+  if (process.env.NODE_ENV !== 'production' && groupIconOnly) {
     if (!StartIcon) {
       dsDevWarn(
         'segmented-control/icon-only-item-missing-icon',

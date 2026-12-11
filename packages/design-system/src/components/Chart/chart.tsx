@@ -2,7 +2,7 @@ import * as React from 'react'
 import * as RechartsPrimitive from 'recharts'
 import { cn } from '@/lib/utils'
 import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
-import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Chart — shadcn-style wrapper over Recharts + 本 DS token(來源:https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L366-L373)
@@ -68,7 +68,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     const ctxValue = React.useMemo(() => ({ config }), [config])
     // 開發期:系列名撞原料色名就警告(見上方 RAW_COLOR_KEY;只印訊息,不改行為)
     React.useEffect(() => {
-      if (!dsDevChecksEnabled()) return
+      if (process.env.NODE_ENV === 'production') return
       const hits = Object.keys(config).filter((key) => RAW_COLOR_KEY.test(key))
       if (hits.length) {
         dsDevWarn(

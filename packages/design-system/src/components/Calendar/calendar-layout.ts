@@ -9,7 +9,7 @@
  * - date math: date-fns(addDays / addHours / isBefore / startOfDay / subMilliseconds / differenceInCalendarDays / format)—— 逐日一律日曆日,不寫固定毫秒;
  *   詳情開始 / 結束兩欄與全天切換寫回事件的時刻一律是牆上時間字串("YYYY-MM-DDTHH:mm"),不拿毫秒加減
  * - i18n: Intl.Collator(標題排序,依 locale memo)
- * - 慣例: 開發期警告一律經 DS 開發提醒出口(`lib/dev-warnings.ts` 的 `dsDevChecksEnabled()` + `dsDevWarn(代號, '[元件名] …')`;2026-12-11 BL-429)
+ * - 慣例: 開發期警告一律經 DS 開發提醒出口(`lib/dev-warnings.ts` 的 `process.env.NODE_ENV !== 'production'` + `dsDevWarn(代號, '[元件名] …')`;2026-12-11 BL-429)
  *
  * ── 輸入用結構型別 ──
  * 只讀 `CalendarLayoutEvent` 那四個欄位,不 import calendar.tsx(免循環 import);Calendar 的 `CalendarEvent` 天生符合,
@@ -24,7 +24,7 @@
  */
 import { addDays, addHours, differenceInCalendarDays, format, isBefore, startOfDay, subMilliseconds } from 'date-fns'
 import { rangeConnectorSpan, type DateRangePart } from '../DatePicker/range-format'
-import { dsDevChecksEnabled, dsDevWarn } from '../../lib/dev-warnings'
+import { dsDevWarn } from '../../lib/dev-warnings'
 
 // ── 型別 ─────────────────────────────────────────────────────────────────────────────
 
@@ -189,19 +189,19 @@ export function normalizeEvents<E extends CalendarLayoutEvent>(events: readonly 
     const start = parseEventDate(event.start)
     let end = parseEventDate(event.end)
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-      if (dsDevChecksEnabled()) {
+      if (process.env.NODE_ENV !== 'production') {
         dsDevWarn('calendar/event-date-unparseable', `[Calendar] 事件「${event.title}」的 start / end 解析不了(收 "YYYY-MM-DD"、"YYYY-MM-DDTHH:mm"、帶 offset 或 Z 的時間、Date),這一筆不畫。`)
       }
       continue
     }
     const allDay = event.allDay ?? (isDateOnlyString(event.start) && isDateOnlyString(event.end))
     if (isBefore(end, start)) {
-      if (dsDevChecksEnabled()) {
+      if (process.env.NODE_ENV !== 'production') {
         dsDevWarn('calendar/event-start-after-end', `[Calendar] 事件「${event.title}」的 start 晚於 end,先當成開始那一刻的零長度事件、畫在開始那天。`)
       }
       end = start
     } else if (allDay && end.getTime() === start.getTime()) {
-      if (dsDevChecksEnabled()) {
+      if (process.env.NODE_ENV !== 'production') {
         dsDevWarn('calendar/all-day-end-not-exclusive', `[Calendar] 全天事件「${event.title}」的 end 與 start 相同:end 一律不含(RFC 5545),一天的全天事件 end 要寫隔天(例 start "2026-07-20"、end "2026-07-21")。先當成零長度、畫在開始那天。`)
       }
     }

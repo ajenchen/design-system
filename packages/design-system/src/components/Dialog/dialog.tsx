@@ -18,7 +18,7 @@ import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } fr
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
-import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Dialog (Modal) — Radix Dialog + 設計系統 token
@@ -253,7 +253,7 @@ const DialogContent = React.forwardRef<
   const availableH = MODAL_AVAILABLE_HEIGHT
   // 寬:width(檔位名或 px)> 預設 md。
   const tierPx = typeof width === 'string' ? DIALOG_WIDTH_TIERS[width] : undefined
-  if (dsDevChecksEnabled() && typeof width === 'string' && tierPx === undefined) {
+  if (process.env.NODE_ENV !== 'production' && typeof width === 'string' && tierPx === undefined) {
     dsDevWarn('dialog/unknown-width-tier', `[DialogContent] 不認得的寬度檔位 \`${width}\`(只有 sm / md / lg / xl,或傳數字 px);這次以 md 為準。`)
   }
   const widthCss = typeof width === 'number' ? `${width}px` : `${tierPx ?? DIALOG_WIDTH_TIERS.md}px`

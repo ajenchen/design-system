@@ -17,7 +17,7 @@ import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAncho
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
-import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * Popover — Radix Popover + 設計系統 token
@@ -391,7 +391,7 @@ const PopoverContent = React.forwardRef<
   }, [ref, attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry])
   // 開發期提醒:coverAnchor 的位置由 PopoverAnchor 的虛擬錨點算,沒有它就只是一般擺法(Anchor 的登記在 layout effect,這裡讀得到)
   React.useEffect(() => {
-    if (dsDevChecksEnabled() && coverAnchor && anchorRegistry && !anchorRegistry.virtualAnchor.current) {
+    if (process.env.NODE_ENV !== 'production' && coverAnchor && anchorRegistry && !anchorRegistry.virtualAnchor.current) {
       dsDevWarn('popover/cover-anchor-without-virtual-anchor', '[PopoverContent] coverAnchor 要用 <PopoverAnchor virtualRef> 指定錨點;目前沒有,浮層照一般擺法貼在觸發點旁。')
     }
   }, [coverAnchor, anchorRegistry])

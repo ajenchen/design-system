@@ -1,7 +1,7 @@
 // code-quality-allow: file-size — foundational composite(TreeView owns tree logic + TreeItem + drag-drop + keyboard;拆 sub-component 會把 register/unregister 跨檔傳 ref 複雜化超過可讀性 gain)
 import * as React from 'react'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
-import { dsDevChecksEnabled, dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { radixTriggerOf, replaceRemovedOpener } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
@@ -266,7 +266,7 @@ const warnedUnnamedAction = new WeakSet<Element>()
 /** 開發模式警告只發一次(同一個訊息鍵) */
 const warnedStepMisuse = new Set<string>()
 const warnStepOnce = (key: string, code: DsDevWarningCode, message: string) => {
-  if (!dsDevChecksEnabled() || warnedStepMisuse.has(key)) return
+  if (process.env.NODE_ENV === 'production' || warnedStepMisuse.has(key)) return
   warnedStepMisuse.add(key)
   dsDevWarn(code, message)
 }
@@ -483,12 +483,12 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // ── Accessible name dev-warn(2026-07-18:兌現 spec「Accessible name 必填契約」段承諾 —
     //    原 spec 宣稱有此 console.warn 但 code 缺,spec-code drift;補上使兩者一致)──
     //    role="treegrid" 名稱無法從子節點推導,缺 aria-label / aria-labelledby → SR 只讀出角色名。
-    //    對齊 Button / Tag 的 dev-only 誤用警告 idiom;production 不觸發。
+    //    對齊 Button / Tag 的 dev-only 誤用警告 idiom(經 dsDevWarn 印);production 不觸發、不進 bundle。
     const ariaLabel = props['aria-label']
     const ariaLabelledby = props['aria-labelledby']
     React.useEffect(() => {
       if (
-        dsDevChecksEnabled() &&
+        process.env.NODE_ENV !== 'production' &&
         ariaLabel == null &&
         ariaLabelledby == null
       ) {
@@ -848,7 +848,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // 拿組合當「這是步驟樹」的代理,M37;NJ-12)。步驟導覽樹包含 expandOnSelect 的點文字展開。
     const stepTree = stepNavigation && selectionMode === 'single'
     const expandOnSelect = expandOnSelectProp || stepTree
-    if (dsDevChecksEnabled() && stepNavigation && selectionMode !== 'single') {
+    if (process.env.NODE_ENV !== 'production' && stepNavigation && selectionMode !== 'single') {
       warnStepOnce(`step-mode:${ariaLabel ?? ariaLabelledby ?? ''}`, 'tree-view/step-navigation-needs-single-selection', '[DS] TreeView:stepNavigation 只用在單選的樹(selectionMode="single";tree-view.spec.md「步驟導覽樹」),其他選取模式不會變成步驟導覽。')
     }
     // 只展開、永不收合:點大步驟的文字「會換位置」時用(2026-10-07 前這裡一律 toggleExpand —— 從別處點已展開的大步驟會選它又把它收起,總帳 T5)
@@ -898,7 +898,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // 開發模式:同一棵步驟樹不混用「有自己頁面」與「沒有自己頁面」兩種大步驟(tree-view.spec.md「步驟導覽樹」指引;總帳 T3b)。
     // 只看得到已掛載的列(收起的子樹不在 registry),所以是盡力而為的提醒,不是保證。
     React.useEffect(() => {
-      if (!dsDevChecksEnabled() || !stepTree) return
+      if (process.env.NODE_ENV === 'production' || !stepTree) return
       let pageBig = false
       let pagelessBig = false
       for (const node of nodesRef.current.values()) {
@@ -1579,7 +1579,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       ? stepRowResult({ selectable, hasChildren, expanded: isExpanded, ownResult: status, descendantResults: pagelessContext?.descendantResults ?? [] })
       : null
     const statusTextId = React.useId()
-    if (dsDevChecksEnabled()) {
+    if (process.env.NODE_ENV !== 'production') {
       if (!selectable && !hasChildren) warnStepOnce(`inert:${id}`, 'tree-view/unselectable-leaf-step', `[DS] TreeItem「${id}」:selectable={false} 用在沒有子步驟的列 —— 沒有自己頁面、底下也沒有步驟可去,點了不會有任何反應(tree-view.spec.md「步驟導覽樹」)。`)
       if (!selectable && !stepTree) warnStepOnce(`scope:${id}`, 'tree-view/unselectable-outside-step-tree', `[DS] TreeItem「${id}」:selectable={false} 只用在步驟導覽樹(TreeView stepNavigation;tree-view.spec.md「步驟導覽樹」)。`)
       if (pageless && status !== undefined) warnStepOnce(`pageless-status:${id}`, 'tree-view/status-on-pageless-step', `[DS] TreeItem「${id}」:沒有自己頁面的大步驟沒有自己的結果,status 被忽略 —— 它收起時由 TreeView 替子步驟代顯(tree-view.spec.md「步驟結果」)。`)
@@ -1727,7 +1727,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
         const controls = cell.querySelectorAll<HTMLElement>(ROVING_CONTROL_SELECTOR)
         removeRovingControlsFromTabOrder(controls)
         // 每顆列上按鈕都要有可讀名稱(總帳 B9 驗收;inlineActions 由 ItemInlineAction 的 aria-label 保證,這裡管 slot)
-        if (!dsDevChecksEnabled()) return
+        if (process.env.NODE_ENV === 'production') return
         controls.forEach((el) => {
           if (!hasAccessibleName(el) && !warnedUnnamedAction.has(el)) {
             warnedUnnamedAction.add(el)

@@ -3,7 +3,7 @@ import * as React from 'react'
 import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
 import { cn } from '@/lib/utils'
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
-import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 // (本行原是 Tooltip 的 import;2026-11-27 標籤旁的 ⓘ 改用公開元件 InfoTooltip,這一行保留成註解,別處以行號引用本檔不位移)
 
 /**
@@ -251,7 +251,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     // 沒有 FieldLabel 就沒有標籤行 = 沒有這個位置 → 不畫(同 Polaris Labelled:`labelMarkup = label ? (…{actionMarkup}…) : null`,
     // https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/Labelled/Labelled.tsx )
     const labelAction = labelActionNodes.length > 0 ? labelActionNodes : null
-    if (dsDevChecksEnabled() && labelAction && labelNodes.length === 0) {
+    if (process.env.NODE_ENV !== 'production' && labelAction && labelNodes.length === 0) {
       dsDevWarn('field/label-action-without-label', '[Field] <FieldLabelAction> 只畫在標籤行右端;這個 Field 沒有 <FieldLabel>,所以不畫(field.spec.md「Field 次要 action 的預留位置」)')
     }
     const labelArea = labelAction

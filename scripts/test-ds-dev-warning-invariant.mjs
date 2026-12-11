@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// meta-test for ds-dev-warning-invariant —— 現況必綠 + 對照組(--selftest:合成樹 W1–W5 逐條一紅一綠、真實 button.tsx 換回 console.warn 與
+// meta-test for ds-dev-warning-invariant —— 現況必綠 + 對照組(--selftest:合成樹 W1–W6 逐條一紅一綠、真實 button.tsx 換回 console.warn 與
 // 登記表加孤兒代號兩面)必紅 / 必綠,外加「真的有人跑它」:package.json 的 test:public-surface 入口(ci.yml 已呼叫 npm run test:public-surface)。
 // 跑法與判準的單一實作住在 scripts/lib/gate-selftest-meta.mjs。
 import assert from 'node:assert/strict'

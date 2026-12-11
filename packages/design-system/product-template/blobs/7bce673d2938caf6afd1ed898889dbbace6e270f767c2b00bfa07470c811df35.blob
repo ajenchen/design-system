@@ -35,16 +35,22 @@
 // 經 `--prune` 變短;`entriesSha256` 綁住登記與條目,手改(包括手加一條沒理由的)→ 紅(同 content-debt-baseline 的作法)。
 //
 // **DS 開發提醒**(2026-12-11 BL-429;規則住 DS 的 `packages/design-system/src/lib/README.md`「dev-warnings.ts:開發提醒的出口與認領」):
-// 開每個 app 之前在頁面放 DS 的收集器(`globalThis.__QIJENCHEN_DS_DEV_WARNINGS__ = []`),DS 在正式建置裡看到收集器就照開發模式做檢查、
-// 把每則提醒記下來(代號 / 類別 / 哪一個 / 字句)。axe 量完再讀回。代號登記表讀已安裝的 DS(`dist/lib/dev-warnings.js`,同一份出口)。判定:
+// DS 的開發檢查只在非正式建置跑(2026-12-11 協調者採乙案:正式建置不帶登記表與字句),所以每個網頁 app 另建一份**開發模式建置**
+// (`NODE_ENV=development vite build`,用 app 自己的 vite 與 vite.config,輸出到這次獨佔的暫存資料夾;見 buildDevModeApp),
+// 在那一份的頁面程式跑之前放 DS 的收集器(`globalThis.__QIJENCHEN_DS_DEV_WARNINGS__ = []`),DS 把每則提醒記下來(代號 / 類別 / 哪一個 / 字句)。
+// **axe 照舊量正式建置**(apps/*/dist = 使用者拿到的那一份):開發模式建置的 DOM 不保證等於正式建置 —— app 自己 `import.meta.env.DEV`
+// 才出現的東西(除錯面板等)在開發模式建置裡會出現(Vite 文件:NODE_ENV 不是 production 時 import.meta.env.PROD 為假),拿它量 a11y 是拿代理量。
+// 代號登記表讀已安裝的 DS(`dist/lib/dev-warnings.js`,同一份出口)。判定:
 //   沒認領的提醒 → 紅;寫錯類(misuse)的提醒 → 紅(不能認領,只能改寫法);認領了寫錯類的代號 → 紅;認領了不存在的代號 → 紅;
 //   認領了、這次沒觸發 → 只印(提醒多半取決於資料,測試資料重現不了不代表產品不會觸發;對照 ESLint reportUnusedDisableDirectives 預設只警告)。
 // 認領檔 `governance/ds-dev-warning-claims.txt`(產品自有;沒有這個檔 = 一條都沒認領):一行一條 `代號 | 哪一個 | 理由`,`#` 開頭是註解;
 // 「哪一個」= 提醒記下的名字(DataTable = 根元素的 aria-label → aria-labelledby 指到的字 → id;讀不到名字的寫 `-`)。
 // 殘差:只看得到這支開得到的畫面(每個 app 的入口頁;要互動才出現的狀態看不到)。
 
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
@@ -153,6 +159,32 @@ export function discoverBuiltApps(appsDir = APPS_DIR) {
 
 export async function startStaticServer({ distPath } = {}) {
   return startA11yStaticServer({ rootDirectory: distPath, defaultFile: 'index.html' })
+}
+
+/**
+ * 開發模式建置(收 DS 開發提醒用;見檔頭)。Vite 第一手文件 https://vite.dev/guide/env-and-mode 「NODE_ENV and Modes」:
+ * `NODE_ENV=development vite build` 建出 process.env.NODE_ENV = 'development' 的 bundle(`--mode development` 不會)。
+ * 用 app 自己裝的 vite 與它自己的 vite.config;輸出到 outDir(呼叫端給的獨佔暫存資料夾),不碰 dist/。
+ * 建不出來 = 看不到提醒 → 丟錯,呼叫端判儀器失效(不讀成「沒有提醒」)。
+ */
+export function buildDevModeApp({ appDir, outDir }) {
+  let viteBin
+  try {
+    viteBin = join(dirname(createRequire(join(appDir, 'package.json')).resolve('vite/package.json')), 'bin/vite.js')
+  } catch (error) {
+    throw new Error(`開發模式建置:找不到 app 自己的 vite(${error.message.split('\n')[0]})`)
+  }
+  const result = spawnSync(process.execPath, [viteBin, 'build', '--outDir', outDir, '--emptyOutDir', '--logLevel', 'warn'], {
+    cwd: appDir,
+    env: { ...process.env, NODE_ENV: 'development' },
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  if (result.status !== 0) {
+    const output = `${result.stderr || ''}${result.stdout || ''}`.trim().split('\n').slice(-20).join('\n')
+    throw new Error(`開發模式建置失敗(exit ${result.status ?? result.signal}):${output || result.error?.message || '沒有輸出'}`)
+  }
+  if (!resolveA11yStaticFile(outDir, '/index.html')) throw new Error('開發模式建置沒產出 index.html')
 }
 
 // ── 既有欠債清單(governance/a11y-debt-baseline.json;見檔頭)──────────────────────────────────────────
@@ -510,8 +542,11 @@ export async function auditUrlWithAxe({
   settleFrames = 10,
   // 「根節點出現內容」的等待上限(不是「已渲染」的代理 —— 成功一律由根節點真的有內容決定)。
   healthTimeoutMs = 15_000,
-  // DS 開發提醒的收集器名(代號登記表給的;見檔頭「DS 開發提醒」)。null = 不收集,回傳的 devWarnings 是 null(呼叫端判儀器失效)。
+  // DS 開發提醒的收集器名(代號登記表給的;見檔頭「DS 開發提醒」)與開發模式建置的網址。任一個沒給 = 不收集,
+  // 回傳的 devWarnings 是 null(呼叫端判儀器失效)。axe 一律量 url(正式建置)。
   devWarningCollectorKey = null,
+  devWarningUrl = null,
+  devWarningNotFound = null,
 } = {}) {
   let browser
   try {
@@ -520,8 +555,6 @@ export async function auditUrlWithAxe({
     // 差別就只在這組參數。同一份程式在不同環境給不同答案,本身就是量具問題。
     browser = await browserType.launch({ headless: true, args: [...SANDBOX_ARGS] })
     const context = await browser.newContext()
-    // 收集器要在 DS 的任何程式跑之前就在(DS 只在看到它時才在正式建置裡做開發檢查)
-    if (devWarningCollectorKey) await context.addInitScript((key) => { globalThis[key] = [] }, devWarningCollectorKey)
     const page = await context.newPage()
     // 共用的「真的渲染完成了」:document 模式 = 根節點(#root / main / body)有內容、document/script/stylesheet
     // 沒有缺檔、沒有頁面例外、渲染期間發出的請求全部結束、版面靜止 —— 任何一項不成立就丟,不量。
@@ -547,13 +580,31 @@ export async function auditUrlWithAxe({
       const results = await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'] })
       return results.violations
     })
+    // DS 開發提醒:另開一頁開開發模式建置(另一個 origin),收集器只掛在這一頁、在 DS 的任何程式跑之前就放;同一套「真的渲染完成」才讀。
+    // 同一個 context 開第二頁、不開第二個 context:SANDBOX_ARGS 的 --single-process 下第二個 context 一開就被關(2026-12-11 本機實測)。
     // 收集器不是陣列(被頁面蓋掉)= null:沒量到,不讀成 0 則
-    const devWarnings = devWarningCollectorKey
-      ? await page.evaluate((key) => {
+    let devWarnings = null
+    if (devWarningCollectorKey && devWarningUrl) {
+      const devPage = await context.newPage()
+      await devPage.addInitScript((key) => { globalThis[key] = [] }, devWarningCollectorKey)
+      try {
+        await openStory(devPage, devWarningUrl, {
+          storybook: false,
+          label: `${app}(開發模式建置)`,
+          notFound: devWarningNotFound,
+          requestsSettled: true,
+          images: false,
+          settleFrames,
+          healthTimeoutMs,
+        })
+      } catch (error) {
+        throw new ConsumerAppRenderError({ app, cause: error })
+      }
+      devWarnings = await devPage.evaluate((key) => {
         const value = globalThis[key]
         return Array.isArray(value) ? value.map((record) => ({ code: record?.code, subject: record?.subject ?? null, message: record?.message })) : null
       }, devWarningCollectorKey)
-      : null
+    }
     return { violations, devWarnings }
   } finally {
     await browser?.close()
@@ -572,6 +623,8 @@ export async function runConsumerA11yAudit({
   // DS 開發提醒(見檔頭):認領檔 + 代號登記表(預設讀已安裝的 DS)
   devWarningClaimsPath = join(dirname(appsDir), DS_DEV_WARNING_CLAIMS_PATH),
   loadDevWarningRegistry = loadDsDevWarningRegistry,
+  // 開發模式建置(收 DS 開發提醒;見 buildDevModeApp)
+  buildDevApp = buildDevModeApp,
   now = () => new Date(),
 } = {}) {
   let apps
@@ -630,11 +683,17 @@ export async function runConsumerA11yAudit({
     logger.log(`\n=== Auditing ${app} ===`)
     const distPath = join(appsDir, app, 'dist')
     let server
+    let devServer
+    let devOutDir
+    const ownedLoopback = (candidate) => candidate && /^http:\/\/127\.0\.0\.1:\d+$/.test(candidate.origin || '') && typeof candidate.stop === 'function'
     try {
       server = await startServer({ app, distPath })
-      if (!server || !/^http:\/\/127\.0\.0\.1:\d+$/.test(server.origin || '') || typeof server.stop !== 'function') {
-        throw new Error('static server did not return an owned IPv4 loopback capability')
-      }
+      if (!ownedLoopback(server)) throw new Error('static server did not return an owned IPv4 loopback capability')
+      // DS 開發提醒只在開發模式建置裡有(見檔頭):另建一份到這次獨佔的暫存資料夾,a11y 量的 dist/ 不動
+      devOutDir = mkdtempSync(join(tmpdir(), 'ds-dev-warnings-'))
+      await buildDevApp({ app, appDir: join(appsDir, app), outDir: devOutDir })
+      devServer = await startServer({ app, distPath: devOutDir })
+      if (!ownedLoopback(devServer)) throw new Error('static server (development-mode build) did not return an owned IPv4 loopback capability')
       const measured = await auditUrl({
         ...auditOptions,
         url: server.origin,
@@ -642,6 +701,8 @@ export async function runConsumerA11yAudit({
         // 伺服器端的同源 404 帳本:缺檔時點名是哪個檔(瀏覽器事件可能晚到,伺服器記的不會)
         notFound: Array.isArray(server.notFound) ? server.notFound : null,
         devWarningCollectorKey: devWarningRegistry.collectorKey,
+        devWarningUrl: devServer.origin,
+        devWarningNotFound: Array.isArray(devServer.notFound) ? devServer.notFound : null,
       })
       if (!isRecord(measured)) throw new Error('audit result must be { violations, devWarnings }')
       const violations = validateAxeViolations(measured.violations)
@@ -672,6 +733,8 @@ export async function runConsumerA11yAudit({
       errors.push({ app, auditError: error.message })
     } finally {
       await server?.stop()
+      await devServer?.stop()
+      if (devOutDir) rmSync(devOutDir, { recursive: true, force: true })
     }
   }
 

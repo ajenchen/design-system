@@ -51,7 +51,7 @@ const FUNCTION_LENGTH_BUDGET = 80
 // 同一條政策,這裡是 CI 那一份。
 // 2026-12-08 select-menu.tsx 拆出 select-menu-unrestricted.ts 後 787 行,降到 cap 以下移除(名單只准縮)。
 const FILE_SIZE_FROZEN = {
-  'AppShell/app-shell.tsx': 846, // 2026-12-11 847 → 846(BL-429:多一行 import、拿掉一處多餘的開發模式外層判斷,dsDevWarn 自己會判)
+  'AppShell/app-shell.tsx': 846, // 2026-12-11 847 → 846(BL-429:多一行 import;一處開發提醒的 if 外層併成同一行 if (process.env.NODE_ENV !== 'production') dsDevWarn(…))
   'AgentPanel/agent-panel-fab.tsx': 959,
 }
 const frozenKey = (f) => path.relative(`${DS_ROOT}/components`, f).split(path.sep).join('/')

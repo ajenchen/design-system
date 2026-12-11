@@ -51,7 +51,7 @@ import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-hand
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { dsDevChecksEnabled, dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigateValuedType } from './lib/navigate-valued'
@@ -2108,7 +2108,7 @@ function DataTableInner<TData>(
   const cellLayout = React.useMemo<DataTableCellLayout>(() => ({ size, tableAlign: middleAligned ? 'middle' : 'top' }), [size, middleAligned])
   const warnMiddleBlocked = verticalAlignResolved.warn
   React.useEffect(() => {
-    if (!dsDevChecksEnabled() || !warnMiddleBlocked) return
+    if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked) return
     dsDevWarn('datatable/middle-on-editable', middleAlignWarning(), { subject: dsDevSubjectOf(tableRef.current) })
   }, [warnMiddleBlocked])
   // 放進 Field 當控件 = 整塊控件、寬 = 控件列寬(BL-123;data-table.spec.md「放進 Field」):Field 的控件列是 flex(field.tsx「Control area」),
@@ -2462,7 +2462,7 @@ function DataTableInner<TData>(
   // max-height = 無效 CSS;現在它跟其他不是 CSS 長度的字串一樣,由下方開發期警告指出來。
   const isFillHeight = hasHeightConstraint && /^(100%|100vh)$/.test(height)
   React.useEffect(() => {
-    if (!dsDevChecksEnabled() || height === 'auto' || typeof CSS === 'undefined' || CSS.supports('max-height', height)) return
+    if (process.env.NODE_ENV === 'production' || height === 'auto' || typeof CSS === 'undefined' || CSS.supports('max-height', height)) return
     dsDevWarn('datatable/max-height-invalid', `[DataTable] maxHeight=${JSON.stringify(maxHeightProp)} 不是有效的 CSS 長度,瀏覽器會丟掉這個上限;要以父層格子為上限用 "100%",不要上限用 "none"(data-table.spec.md「二、高度模式」)`, { subject: dsDevSubjectOf(tableRef.current) })
   }, [height, maxHeightProp])
   // **Virtualization threshold(2026-05-07 v15.9 Bug G fix)**:小資料集 skip 虛擬化。
@@ -2757,7 +2757,7 @@ function DataTableInner<TData>(
   // 標準列高小於這張表那一區最矮的一檔 → 開發期警告。下限讀這張表那裡 `--table-row-sm` 的生效值(寬鬆密度 40、標準 32),
   // 2026-12-10 BL-379 L-02 前讀模組常數(恆 32),寬鬆密度下 32–39 不會警告;切密度(densityEpoch)重判。
   React.useEffect(() => {
-    if (!dsDevChecksEnabled() || standardRowHeight == null) return
+    if (process.env.NODE_ENV === 'production' || standardRowHeight == null) return
     const el = centerBodyRef.current
     const min = el ? readTableRowPx(el, 'sm') : null
     if (min == null || standardRowHeight >= min) return
@@ -3773,10 +3773,10 @@ function DataTableInner<TData>(
    * 兩道:(1) 型別 —— `columns` 是 `DataTableColumnDef<TData>[]`,欄位群組編譯不過(2026-11-16 起;
    * 之前只在執行期擋,不用型別擋的理由是「收窄會讓把欄位標成 `ColumnDef<Row>[]` 的 consumer 編譯失敗」,
    * 那只是相容理由,props-naming.md「相容政策」);(2) 開發期執行期 —— 給繞過型別的寫法(`as never` / `any`
-   * 轉型,WM 的 DataTable 呼叫點都這樣寫)。經 lib/dev-warnings.ts 出口(2026-12-11 BL-429 前是 console.error;正式建置只在測試放了收集器時跑)。
+   * 轉型,WM 的 DataTable 呼叫點都這樣寫)。經 lib/dev-warnings.ts 出口(2026-12-11 BL-429 前是 console.error;只在非正式建置跑)。
    */
   React.useEffect(() => {
-    if (!dsDevChecksEnabled()) return
+    if (process.env.NODE_ENV === 'production') return
     const grouped = columns.filter((c) => Array.isArray((c as { columns?: unknown[] }).columns))
     if (grouped.length === 0) return
     dsDevWarn('datatable/grouped-columns',
@@ -4064,7 +4064,7 @@ function DataTableInner<TData>(
   const extraContentWarnedRef = React.useRef<Set<'wrap' | 'undeclared'>>(new Set())
   React.useEffect(() => {
     // @row-mode-global-allow: 2026-12-11 只當前置過濾 —— resolveRowVerticalAlign 只會把列從置中改成靠上,整張表不置中 ⇒ 沒有任何置中列、不用量;逐列對齊由 data-row-align(= rowMiddle)讀(data-table.spec.md「四、行高模式」垂直對齊開發時提醒)
-    if (!dsDevChecksEnabled() || extraContentWarnedRef.current.size === 2 || !middleAligned || !(hasCustomCells || middleBlockedBy === 'wrap')) return
+    if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current.size === 2 || !middleAligned || !(hasCustomCells || middleBlockedBy === 'wrap')) return
     const frame = requestAnimationFrame(() => {
       const root = tableRef.current
       const read = root ? readMiddleRowCells(root, layoutBoxHeight) : null

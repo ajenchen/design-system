@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from 'clsx'
 import { extendTailwindMerge } from 'tailwind-merge'
-import { dsDevChecksEnabled, dsDevWarn } from './dev-warnings'
+import { dsDevWarn } from './dev-warnings'
 
 /**
  * 擴充 tailwind-merge,讓它認識設計系統的自訂 typography 與 text-color utilities。
@@ -116,7 +116,7 @@ export function lineClampClass(n: number | undefined | null): string | undefined
   if (n == null || n <= 0) return undefined
   const rounded = Math.round(n)
   if (rounded !== n || n > 6) {
-    if (dsDevChecksEnabled()) {
+    if (process.env.NODE_ENV !== 'production') {
       dsDevWarn('line-clamp/out-of-range', `[DS] line-clamp 值 ${n} 超出 canonical 範圍 1-6(或非整數)→ clamp 回 6。請傳 1-6 整數。`)
     }
   }

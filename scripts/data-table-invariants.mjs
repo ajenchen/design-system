@@ -19,7 +19,9 @@
 // row 的範圍變成掃全文件 —— 2026-09-07 我自己機械替換時就踩了這個,
 // I23 當場多量到別列的儲存格、Δ 406px。
 import { inflateSync as zlibInflate } from 'node:zlib'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { StorybookBuildNotStableError } from './lib/storybook-static-snapshot.mjs'
@@ -127,9 +129,9 @@ function recordUnverified(invariant, label, reason) {
 // 以影格計,慢的機器只會等久一點,不會提早量)。
 // 等不到 = 儀器失效:點名 story、附 Storybook 錯誤原文與 404,exit 1 —— 不是產品裁決,已記的結果也不算數。
 const SETTLE_FRAMES = 10
-async function loadStory(url, waitFor) {
+async function loadStory(url, waitFor, notFound = server.notFound) {
   try {
-    return await openStory(page, url, { waitFor, settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+    return await openStory(page, url, { waitFor, settleFrames: SETTLE_FRAMES, notFound })
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     console.error(`\n✗ ${error.message}`)
@@ -139,6 +141,37 @@ async function loadStory(url, waitFor) {
     await server.stop()
     process.exit(1)
   }
+}
+
+// ── 開發模式 Storybook(I52「提醒收集」用;2026-12-11 協調者採乙案:DS 的開發檢查只在非正式建置跑,靜態 Storybook 是正式建置)──
+// `--dev-build=<dir>`:用一份已建好的開發模式建置(照樣過 stale-build 守衛);沒給 = 這一輪自己建到獨佔的暫存資料夾
+// (`NODE_ENV=development storybook build`;CI 的 DataTable job 不另加步驟、ci.yml 不動)。建不出來 = 儀器失效 exit 1。只在第一次用到時建。
+let devStorybookServer = null
+let devStorybookTemp = null
+async function devStorybook() {
+  if (devStorybookServer) return devStorybookServer
+  const given = process.argv.find((a) => a.startsWith('--dev-build='))?.slice('--dev-build='.length)
+  let dir
+  if (given) {
+    dir = resolve(ROOT, given)
+    requireFreshStorybookBuild(dir, ['packages/design-system/src/components/DataTable', 'packages/design-system/src/lib'], { hint: '用 `NODE_ENV=development npx storybook build --output-dir <dir>` 重建,或拿掉 --dev-build 讓閘自己建' })
+  } else {
+    devStorybookTemp = mkdtempSync(join(tmpdir(), 'dt-dev-storybook-'))
+    dir = devStorybookTemp
+    console.log(`\n開發模式 Storybook:NODE_ENV=development storybook build → ${dir}`)
+    const built = spawnSync(process.execPath, [join(ROOT, 'node_modules/storybook/dist/bin/dispatcher.js'), 'build', '--output-dir', dir, '--quiet'], {
+      cwd: ROOT, env: { ...process.env, NODE_ENV: 'development' }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+    })
+    if (built.status !== 0) {
+      console.error(`✗ 儀器失效:開發模式 Storybook 建不出來(exit ${built.status ?? built.signal})—— I52 提醒收集量不到,不讀成 0 則\n${`${built.stderr || ''}${built.stdout || ''}`.trim().split('\n').slice(-30).join('\n')}`)
+      await browser.close().catch(() => {})
+      await server.stop()
+      rmSync(devStorybookTemp, { recursive: true, force: true })
+      process.exit(1)
+    }
+  }
+  devStorybookServer = await startA11yStaticServer({ rootDirectory: dir, defaultFile: 'index.html' })
+  return devStorybookServer
 }
 
 // ── S1:未掛載區骨架底只准消費 Skeleton 同一顆 token(2026-09-15,user 問「骨架底跟 Skeleton 有 SSOT 嗎」)──
@@ -1114,7 +1147,7 @@ const firstLineCases = (size) => [
   ['空的多行文字格', { size, hug: true, cols: ['t_wrap'], rows: 'single', rowCount: 2, emptyNote: true, editable: true, inlineEdit: true }, { single: true }],
   ['錯誤訊息列', { size, hug: true, cols: ['t_string', 't_select', 't_currency', 'c_span'], rows: 'single', rowCount: 4, errors: true, editable: true, inlineEdit: true }],
 ]
-const firstLineUrl = (cfg) => `${BASE}/iframe.html?id=${encodeURIComponent(FIRST_LINE_STORY)}&viewMode=story&tblcfg=${encodeURIComponent(JSON.stringify(cfg))}`
+const firstLineUrl = (cfg, base = BASE) => `${base}/iframe.html?id=${encodeURIComponent(FIRST_LINE_STORY)}&viewMode=story&tblcfg=${encodeURIComponent(JSON.stringify(cfg))}`
 /**
  * 「字」的第一行中線量**行盒**中線,不量字面盒中線(2026-12-02,驗證者 fable-r7/framing-i50.md;CI Linux 第一次跑 I50 紅 2 條的根因之一)。
  * `Range.getClientRects()` 給的是字型的字面盒(上緣 = 基線 − 上升高度、下緣 = 基線 + 下降高度);行高減字面盒高是奇數時,瀏覽器把字面盒放進行盒會差半個像素
@@ -1255,8 +1288,8 @@ for (const size of ['sm', 'md', 'lg']) {
 //     格子錯誤逐列(BL-168 (8)):置中的表只有此刻有錯的那一列照第一行規則,其他列逐像素不動(sm / md / lg、三區);
 //     判定的純函式 lib/vertical-align.ts(擋因 middleAlignBlockedBy、三態決議 resolveVerticalAlign、警告字句 middleAlignWarning、逐列 resolveRowVerticalAlign)
 //     跑判定表 + 突變對照組 + 呼叫端(data-table.tsx 真的拿它們決定整張表 / 每一列的對齊與警不警告)。
-// 開發時提醒(BL-429 起一律經 lib/dev-warnings.ts 的出口 dsDevWarn):靜態 Storybook 是正式建置,預設不做開發檢查;頁面在載入前放了收集器
-//     (globalThis[DS_DEV_WARNING_COLLECTOR_KEY] = [])才做並記下每一則 —— 本閘只在網址帶 dsdevwarn 的那幾次放(I52「提醒收集」),其他量測照正式建置跑。
+// 開發時提醒(BL-429 起一律經 lib/dev-warnings.ts 的出口 dsDevWarn):只在非正式建置跑(2026-12-11 協調者採乙案),靜態 Storybook 是正式建置、
+//     一則都不做 —— I52「提醒收集」另開閘自己建的開發模式 Storybook、網址帶 dsdevwarn 時在頁面程式之前放收集器記下每一則,其他量測照正式建置跑。
 //     x 太小的提醒(I50)仍靠程式碼核對(2026-12-01 第一版在這裡量警告,當時正式建置恆 0 則 = 量不到,已拿掉)。
 // 不傳兩個參數 = 改前的樣子:由既有 I7 / I14 與視覺基線守(本段不重驗)。
 const expectStandardRow = (x, density) => Math.max(32, x) + (density === 'lg' ? 8 : 0)
@@ -1835,7 +1868,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     && /const verticalAlignResolved = resolveVerticalAlign\(verticalAlign, middleBlockedBy\)/.test(t)
     && /const middleAligned = verticalAlignResolved\.middle\b/.test(t)
     && /const warnMiddleBlocked = verticalAlignResolved\.warn\b/.test(t)
-    && /if \(!dsDevChecksEnabled\(\) \|\| !warnMiddleBlocked\) return\s*dsDevWarn\('datatable\/middle-on-editable', middleAlignWarning\(\), \{ subject: dsDevSubjectOf\(tableRef\.current\) \}\)/.test(t)
+    && /if \(process\.env\.NODE_ENV === 'production' \|\| !warnMiddleBlocked\) return\s*dsDevWarn\('datatable\/middle-on-editable', middleAlignWarning\(\), \{ subject: dsDevSubjectOf\(tableRef\.current\) \}\)/.test(t)
     && /const rowVerticalAlign = \(row: [^)]*\): 'top' \| 'middle' => resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', \{\s*cellError: cellErrors != null && row\.getVisibleCells\(\)\.some\(\(c\) => \{\s*const e = cellErrors\[`\$\{row\.id\}:\$\{c\.column\.id\}`\]\s*return e != null && \(!Array\.isArray\(e\) \|\| e\.length > 0\)\s*\}\),\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*\}\)/.test(t)
     && (t.match(/resolveRowVerticalAlign\(/g) ?? []).length === 1
     && /const rowMiddle = rowVerticalAlign\(row\) === 'middle'/.test(t)
@@ -1853,12 +1886,12 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   const broken3 = src.replace('resolveVerticalAlign(verticalAlign, middleBlockedBy)', "resolveVerticalAlign(verticalAlign ?? 'top', middleBlockedBy)")
   record('I52', '呼叫端對照組|預設改回靠上(不寫當 top)後規則式必須不成立', broken3 !== src && !holds(broken3), broken3 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   // 「自動被擋不警告」由三態判定表的警告欄 + 這條 + 下方「提醒收集」(換行欄的表不寫 = 0 則)守:警告只在 warnMiddleBlocked 為真時印
-  const broken4 = src.replace('if (!dsDevChecksEnabled() || !warnMiddleBlocked) return', 'if (!dsDevChecksEnabled() || middleBlockedBy === null) return')
+  const broken4 = src.replace("if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked) return", "if (process.env.NODE_ENV === 'production' || middleBlockedBy === null) return")
   record('I52', '呼叫端對照組|警告改成只看有沒有擋因(自動被擋也警告)後規則式必須不成立', broken4 !== src && !holds(broken4), broken4 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   const broken2 = src.replace("dsDevWarn('datatable/middle-on-editable', middleAlignWarning(), {", "dsDevWarn('datatable/middle-on-editable', '[DataTable] verticalAlign 不適用', {")
   record('I52', '呼叫端對照組|警告改成自己寫字句後規則式必須不成立', broken2 !== src && !holds(broken2), broken2 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
-  const broken5 = src.replace('if (!dsDevChecksEnabled() || !warnMiddleBlocked) return', "if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked) return")
-  record('I52', '呼叫端對照組|不經出口判開發模式(放了收集器的正式建置不警告)後規則式必須不成立', broken5 !== src && !holds(broken5), broken5 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+  const broken5 = src.replace("if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked) return", 'if (!warnMiddleBlocked) return')
+  record('I52', '呼叫端對照組|拿掉開發判斷(正式建置也檢查、帶著字句)後規則式必須不成立', broken5 !== src && !holds(broken5), broken5 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 
 // ── I52「沒宣告提醒」(2026-12-11 BL-416;BL-428 加第 (5) 件與換行欄那一則;規格「四、行高模式」垂直對齊開發時提醒)──
@@ -1870,7 +1903,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
 // 分五層驗:(a) 判定表 + 突變(真的那支);(b) 兩則字句 + 分則判定表;(c) 呼叫端規則式 + 對照組;
 // (d) 瀏覽器兩面對照:把真的 readMiddleRowCells + undeclaredExtraContentRows 原始碼注入頁面(data-table.tsx 開發檢查跑的同一支),
 //     DS 的成員表與全部單行的表不得報、每一列都手寫兩行的表不得報、宣告了的不得報;第一行對齊夾具「長出內容卻沒宣告」必報且指名那一列那一欄;
-// (e) 提醒收集(BL-428 / BL-429):正式建置的 Storybook 在載入前放收集器,讀回 DS 真的記下的提醒(代號、哪一張表、字句),再交給消費端的認領判定。
+// (e) 提醒收集(BL-428 / BL-429):閘自己建的開發模式 Storybook 在載入前放收集器,讀回 DS 真的記下的提醒(代號、哪一張表、字句),再交給消費端的認領判定;正式建置那一份同一個夾具 0 則當對照組。
 {
   const F = 22 // 判定表用的第一行盒高(md:一行 20 + 上下框 1;數字只要自洽,判定與尺寸無關)
   // lineOff(第一行中線離盒中線)預設 = 內容往下疊(第一行在盒頂,離中線半個多出來的高);單一控件(32 下拉)寫 0
@@ -1981,11 +2014,11 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     const caught = SPLIT.filter((c) => !judgeSplit(impl, c).ok).length
     record('I52', `沒宣告提醒分則判定表對照組|突變「${name}」被抓到 ${caught} 格(必須 ≥ 1)`, caught >= 1)
   }
-  // (c) 呼叫端:只在開發檢查開著(dsDevChecksEnabled:開發建置,或頁面放了收集器)、整張表置中、而且有自訂格或有換行欄(= 明寫 middle;BL-428)時量;
+  // (c) 呼叫端:只在非正式建置(process.env.NODE_ENV !== 'production';2026-12-11 協調者採乙案)、整張表置中、而且有自訂格或有換行欄(= 明寫 middle;BL-428)時量;
   //     量法 = readMiddleRowCells(表格根節點, 版面盒高),判定 = undeclaredExtraContentRows,分則 = splitExtraContentHits(換行欄 = meta.wrap 的欄),
   //     兩則各經 dsDevWarn 印一次、記下這張表(dsDevSubjectOf(根節點))、逐一指名那幾列;記號:第一行盒兩支(有錯 / 沒錯)都標 data-dt-cell-box、列標 data-row-align
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /if \(!dsDevChecksEnabled\(\) \|\| extraContentWarnedRef\.current\.size === 2 \|\| !middleAligned \|\| !\(hasCustomCells \|\| middleBlockedBy === 'wrap'\)\) return/.test(t)
+  const holds = (t) => /if \(process\.env\.NODE_ENV === 'production' \|\| extraContentWarnedRef\.current\.size === 2 \|\| !middleAligned \|\| !\(hasCustomCells \|\| middleBlockedBy === 'wrap'\)\) return/.test(t)
     && /const read = root \? readMiddleRowCells\(root, layoutBoxHeight\) : null/.test(t)
     && /const wrapColIds = new Set\(table\.getAllLeafColumns\(\)\.filter\(\(c\) => \(c\.columnDef\.meta as \{ wrap\?: boolean \} \| undefined\)\?\.wrap === true\)\.map\(\(c\) => c\.id\)\)/.test(t)
     && /const split = splitExtraContentHits\(undeclaredExtraContentRows\(read\.rows, read\.firstLine\), wrapColIds\)/.test(t)
@@ -1996,9 +2029,9 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     && /const hasCustomCells = columns\.some\(\(c\) => !c\.meta\?\.type\)/.test(t)
     && (t.match(/data-dt-cell-box=\{firstLineBox \? cell\.column\.id : undefined\}/g) ?? []).length === 2
     && /data-row-align=\{rowMiddle \? 'middle' : 'top'\}/.test(t)
-  record('I52', '沒宣告提醒呼叫端|data-table.tsx 只在開發檢查開著、整張表置中且有自訂格或換行欄時以 readMiddleRowCells(根節點, layoutBoxHeight) + undeclaredExtraContentRows 判、splitExtraContentHits 分則,兩則各經 dsDevWarn 印一次(記下這張表、逐一指名那幾列);第一行盒兩支都標 data-dt-cell-box、列標 data-row-align', holds(src))
+  record('I52', '沒宣告提醒呼叫端|data-table.tsx 只在非正式建置、整張表置中且有自訂格或換行欄時以 readMiddleRowCells(根節點, layoutBoxHeight) + undeclaredExtraContentRows 判、splitExtraContentHits 分則,兩則各經 dsDevWarn 印一次(記下這張表、逐一指名那幾列);第一行盒兩支都標 data-dt-cell-box、列標 data-row-align', holds(src))
   const CALL_BROKEN = [
-    ['不經出口判開發模式(放了收集器的正式建置不量)', 'if (!dsDevChecksEnabled() || extraContentWarnedRef.current.size === 2', "if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current.size === 2"],
+    ['拿掉開發判斷(正式建置也量、帶著字句)', "if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current.size === 2", 'if (extraContentWarnedRef.current.size === 2'],
     ['明寫置中的換行欄表不量(只量有自訂格的表 = BL-416 原樣)', "!(hasCustomCells || middleBlockedBy === 'wrap')", '!hasCustomCells'],
     ['換行那一則不只提醒一次', "warned.add('wrap')\n", '\n'],
     ['有錯誤訊息的格沒標第一行盒', "<span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格", "<span className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格"],
@@ -2061,18 +2094,25 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     const twoLine = await load({ ...base, cols: ['t_string', 'c_twoline', 't_currency'] })
     record('I52', `沒宣告提醒瀏覽器|${size} 每一列都手寫兩行的格不報(每一列都有的第二行不用宣告;${twoLine ? show(twoLine) : '沒有表'})`, !!twoLine && !twoLine.err && twoLine.rows === 4 && twoLine.tall >= 4 && twoLine.hits.length === 0, twoLine && !twoLine.err && twoLine.tall >= 4 ? '' : '儀器失效:看不到每一列都比一行高的格(不報是空轉)')
   }
-  // (e) 提醒收集(2026-12-11 BL-428 / BL-429):靜態 Storybook 是正式建置,預設不做開發檢查;網址帶 dsdevwarn 的那幾次在任何頁面程式跑之前放收集器
-  //     (key = lib/dev-warnings.ts DS_DEV_WARNING_COLLECTOR_KEY,讀登記表用消費端測試的同一支 loadDsDevWarningRegistry),DS 才做開發檢查、記下每一則。
-  //     讀回 = 真的記下的代號 / 哪一張表 / 字句;頁面沒有收集器 = 儀器失效(不讀成「0 則」)。
+  // (e) 提醒收集(2026-12-11 BL-428 / BL-429):DS 的開發檢查只在非正式建置跑(協調者採乙案),靜態 Storybook 是正式建置、什麼都不會記 ——
+  //     這一節開閘自己建的**開發模式 Storybook**(devStorybookOrigin:`NODE_ENV=development storybook build`,或 `--dev-build=<dir>` 給一份新鮮的)。
+  //     網址帶 dsdevwarn 的那幾次在任何頁面程式跑之前放收集器(key = lib/dev-warnings.ts DS_DEV_WARNING_COLLECTOR_KEY,讀登記表用消費端測試的
+  //     同一支 loadDsDevWarningRegistry),DS 記下每一則。讀回 = 真的記下的代號 / 哪一張表 / 字句;頁面沒有收集器 = 儀器失效(不讀成「0 則」)。
   const { registry, collectorKey } = await loadDsDevWarningRegistry({ modulePath: join(ROOT, 'packages/design-system/src/lib/dev-warnings.ts') })
+  const dev = await devStorybook()
   await page.addInitScript((key) => { if (new URLSearchParams(location.search).has('dsdevwarn')) globalThis[key] = [] }, collectorKey)
   const readRecords = async () => {
     const raw = await page.evaluate((key) => (Array.isArray(globalThis[key]) ? JSON.parse(JSON.stringify(globalThis[key])) : null), collectorKey)
     return raw == null ? null : validateDsDevWarningRecords(raw)
   }
   const noCollector = '儀器失效:頁面沒有收集器(沒在頁面程式之前放、或網址沒帶 dsdevwarn)—— 不讀成 0 則'
+  // 對照組:同一個夾具(列高會變、該記一則)開在正式建置的靜態 Storybook → 收集器在、0 則(正式建置不做開發檢查);開發模式那一份才記得到
+  await loadStory(`${firstLineUrl({ size: 'md', hug: true, cols: ['t_string', 't_wrapclamp'], rows: 'single', rowCount: 4, wrapMaxLines: 4, longNoteRows: ['PRD-002'], verticalAlign: 'middle', label: 'Approvals' })}&dsdevwarn=1`, '[data-first-line-fixture] [role="row"][data-row-index]')
+  const prodRecords = await readRecords()
+  record('I52', `提醒收集對照組|同一個列高會變的夾具開在正式建置的靜態 Storybook → 0 則(得 ${prodRecords ? JSON.stringify(prodRecords.map((r) => r.code)) : '沒有收集器'};正式建置不做開發檢查,這一節才開開發模式建置)`,
+    !!prodRecords && prodRecords.length === 0, !prodRecords ? noCollector : JSON.stringify(prodRecords))
   const collect = async (cfg) => {
-    await loadStory(`${firstLineUrl(cfg)}&dsdevwarn=1`, '[data-first-line-fixture] [role="row"][data-row-index]')
+    await loadStory(`${firstLineUrl(cfg, dev.origin)}&dsdevwarn=1`, '[data-first-line-fixture] [role="row"][data-row-index]', dev.notFound)
     const records = await readRecords()
     const m = await measureStandardRows()
     const [t] = await detect()
@@ -2137,7 +2177,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   }
   // 公開範例「明寫置中 × 換行欄:費用報銷核准」:每一列等高(事由最多兩行、申請人每一列三行)→ 照做置中、0 則;
   // 儀器必須看得到事由真的換行(有一列事由那一格比一行高),否則「0 則」是空轉
-  await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--row-height-middle-wrap-expenses&viewMode=story&dsdevwarn=1`, '[role="row"][data-row-index]')
+  await loadStory(`${dev.origin}/iframe.html?id=design-system-components-datatable-展示--row-height-middle-wrap-expenses&viewMode=story&dsdevwarn=1`, '[role="row"][data-row-index]', dev.notFound)
   {
     const records = await readRecords()
     const [t] = await detect()
@@ -6855,6 +6895,8 @@ if (unverified.length > 0) {
 
 await browser.close()
 await server.stop()
+await devStorybookServer?.stop()
+if (devStorybookTemp) rmSync(devStorybookTemp, { recursive: true, force: true })
 
 if (failures.length > 0) {
   console.error(`\n✗ ${failures.length} invariant(s) failed. Block commit.`)

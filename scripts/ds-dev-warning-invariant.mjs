@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「代號 → 類別的登記表只住出口 `../../lib/dev-warnings.ts` 的 `DS_DEV_WARNINGS`」 sha:e400125b1420
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「經 `../../lib/dev-warnings.ts` 的出口 `dsDevWarn` 印」 sha:e400125b1420
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「代號 → 類別的登記表只住出口 `../../lib/dev-warnings.ts` 的 `DS_DEV_WARNINGS`」 sha:8fb53ba2a929
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「經 `../../lib/dev-warnings.ts` 的出口 `dsDevWarn` 印」 sha:8fb53ba2a929
+ * @implements-reviewed 2026-12-11: 「四、行高模式」規格核對後協調者採乙案,提醒分兩類那段改成「開發提醒只在非正式建置跑(正式建置不帶登記表與字句)」;本檔 W2 同一個 PR 改成「dsDevWarn 呼叫必須在開發判斷底下、import.meta.env 一律紅」配對這句(--selftest 四紅三綠 + 真實 rating.tsx 兩面),登記表與出口兩句引文沒變
  * @gate-contract
  *   保證: DS 開發提醒只有一個出口(`packages/design-system/src/lib/dev-warnings.ts` 的 `dsDevWarn`),每一則帶一個登記過的代號,
  *         代號登記表(代號 → 類別 寫錯 misuse / 代價 tradeoff → 說明)只住出口那一份(2026-12-11 BL-429;認領規則 → 該資料夾 README.md
@@ -10,17 +11,23 @@
  *   紅: 下列任一筆,逐一指名 file:line,exit 1 ——
  *     W1 出貨原始碼(packages/design-system/src 底下的 .ts / .tsx,範例 *.stories.tsx、測試 *.test.* / *.spec.ts、宣告檔 .d.ts 除外)
  *        在出口以外用到 `console.warn` / `console.error`(呼叫、別名、`console['warn']` 都算)。
- *     W2 出口以外用 `process.env.NODE_ENV` / `import.meta.env` 判開發模式 —— 開發檢查一律問 `dsDevChecksEnabled()`,
- *        否則消費端測試(開正式建置、放收集器)看不見那一則(BL-429:正式建置裡 NODE_ENV 判斷已被打包器刪掉)。
+ *     W2 `dsDevWarn(` 的呼叫不在開發判斷底下 —— 開發檢查只在非正式建置跑(2026-12-11 協調者採乙案):呼叫必須在
+ *        `if (process.env.NODE_ENV !== 'production'[ && …])` 的成立分支、`process.env.NODE_ENV !== 'production' && …` 的右邊,
+ *        或同一個區塊前面已有 `if (process.env.NODE_ENV === 'production'[ || …]) return`;否則消費端正式建置刪不掉那一則的字句與登記表。
+ *        另外 `import.meta.env` 一律紅(DS 的 lib 建置會把它換成常數,消費端的建置模式傳不進來)。
  *     W3 `dsDevWarn(` 的第一個參數不是登記過的代號字面值:只收字串字面值、兩邊都是字面值的三元式,或外層函式型別寫明 `DsDevWarningCode`
  *        的參數(呼叫端的字面值由型別擋,`npm run build:lib`);`as` 轉型一律紅。
  *     W4 登記表本身:讀不到 `DS_DEV_WARNINGS`、代號不是 `元件/情況` 的 kebab-case、重複、`kind` 不是 misuse / tradeoff、`summary` 空。
  *     W5 登記了卻沒有任何出貨檔用到的代號(孤兒;字面值只在出口檔出現不算)。
- *   綠: W1–W5 都 0 筆。純靜態讀檔(TypeScript 只做語法樹,不開型別檢查),同一棵樹重跑結果相同,不量時間。
+ *     W6 出口 `dsDevWarn` 本體不是「整段包在 `if (process.env.NODE_ENV !== 'production') { … }` 裡、沒有 else」(含找不到這支函式):
+ *        開頭 return 的寫法下,esbuild(size-limit 量體積用的打包器)只要呼叫端也是開頭 return,就把整份登記表留在正式建置
+ *        (2026-12-11 實測:DataTable / TreeView / Sidebar 的量測 bundle 都帶著登記表;Vite 的 Rollup 會刪,esbuild 不會)。
+ *   綠: W1–W6 都 0 筆。純靜態讀檔(TypeScript 只做語法樹,不開型別檢查),同一棵樹重跑結果相同,不量時間。
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 掃到 0 個出貨檔、或出口檔不存在 —— 不讀成通過。
- *   `--selftest`: 合成樹逐條一紅一綠(W1 三種寫法、W2 兩種、W3 五種、W4 四種、W5 一種,範例檔不算);
+ *   `--selftest`: 合成樹逐條一紅一綠(W1 三種寫法、W2 四種紅三種綠、W3 五種、W4 四種、W5 一種、W6 兩種,範例檔不算);
  *       外加真實資料兩面:把真的 button.tsx 第一個 dsDevWarn 換回 console.warn → 必紅且只指名 button.tsx;
- *       在真的登記表加一個沒人用的代號 → 必紅且只指名那個代號;還原 → 綠。
+ *       拿掉真的 rating.tsx 那一處開發判斷 → 必紅且只指名 rating.tsx 的 W2;
+ *       在真的登記表加一個沒人用的代號 → 必紅且只指名那個代號;把真的出口本體改回開頭 return → 必紅且只指名出口的 W6;還原 → 綠。
  *
  * 用法:node scripts/ds-dev-warning-invariant.mjs [--selftest]
  */
@@ -112,6 +119,55 @@ function typedCodeParam(node, name) {
   return false
 }
 
+// W2 開發判斷:`process.env.NODE_ENV` 與 'production' 比較(打包器在正式建置換成常數、整段刪掉)
+const unparen = (e) => { while (ts.isParenthesizedExpression(e)) e = e.expression; return e }
+const isNodeEnv = (e, sf) => ts.isPropertyAccessExpression(e) && e.name.text === 'NODE_ENV' && /^process\.env\??$/.test(e.expression.getText(sf))
+const isProduction = (e) => ts.isStringLiteral(e) && e.text === 'production'
+function comparesNodeEnv(e, sf, ops) {
+  e = unparen(e)
+  if (!ts.isBinaryExpression(e) || !ops.includes(e.operatorToken.kind)) return false
+  const [l, r] = [unparen(e.left), unparen(e.right)]
+  return (isNodeEnv(l, sf) && isProduction(r)) || (isNodeEnv(r, sf) && isProduction(l))
+}
+const NOT_EQUAL = [ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken]
+const EQUAL = [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken]
+/** 條件成立 ⇒ 一定不是正式建置(`!== 'production'` 或含它的 && 串) */
+function assertsDev(e, sf) {
+  e = unparen(e)
+  if (comparesNodeEnv(e, sf, NOT_EQUAL)) return true
+  return ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && (assertsDev(e.left, sf) || assertsDev(e.right, sf))
+}
+/** 正式建置時條件一定成立(`=== 'production'` 或含它的 || 串) */
+function trueInProduction(e, sf) {
+  e = unparen(e)
+  if (comparesNodeEnv(e, sf, EQUAL)) return true
+  return ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.BarBarToken && (trueInProduction(e.left, sf) || trueInProduction(e.right, sf))
+}
+const leaves = (s) => ts.isReturnStatement(s) || ts.isThrowStatement(s) || (ts.isBlock(s) && s.statements.length > 0 && leaves(s.statements[s.statements.length - 1]))
+/** 這個節點只在非正式建置跑得到:往上找開發判斷(跨過函式邊界也算 —— 包在判斷裡的 callback 一樣被刪) */
+export function underDevGuard(node, sf) {
+  for (let child = node, a = node.parent; a; child = a, a = a.parent) {
+    if (ts.isIfStatement(a) && child === a.thenStatement && assertsDev(a.expression, sf)) return true
+    if (ts.isBinaryExpression(a) && a.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && child === a.right && assertsDev(a.left, sf)) return true
+    if (ts.isConditionalExpression(a) && child === a.whenTrue && assertsDev(a.condition, sf)) return true
+    if (ts.isBlock(a) || ts.isSourceFile(a)) {
+      const before = a.statements.slice(0, Math.max(0, a.statements.indexOf(child)))
+      if (before.some((st) => ts.isIfStatement(st) && trueInProduction(st.expression, sf) && leaves(st.thenStatement))) return true
+    }
+  }
+  return false
+}
+
+/** W6:出口 dsDevWarn 的本體只有一句 `if (開發判斷) { … }`、沒有 else */
+export function exitBodyProblems(text, rel = EXIT_FILE) {
+  const sf = parse(rel, text)
+  const fn = sf.statements.find((st) => ts.isFunctionDeclaration(st) && st.name?.text === 'dsDevWarn')
+  if (!fn?.body) return [{ rule: 'W6', file: rel, line: 1, why: '出口檔裡找不到 function dsDevWarn' }]
+  const [only, ...rest] = fn.body.statements
+  const ok = rest.length === 0 && only && ts.isIfStatement(only) && !only.elseStatement && assertsDev(only.expression, sf)
+  return ok ? [] : [{ rule: 'W6', file: rel, line: lineOf(sf, fn), why: "dsDevWarn 本體要整段包在 if (process.env.NODE_ENV !== 'production') { … } 裡、不寫開頭 return —— 開頭 return 的寫法 esbuild 會把整份登記表留在正式建置" }]
+}
+
 /**
  * 掃一棵樹(Map<相對路徑, 原始碼>)。回傳 { problems, scanned, registry }。
  * `files` 只放出貨原始碼(isShippedSource);出口檔(EXIT_FILE)必須在裡面。
@@ -142,12 +198,12 @@ export function scanDevWarnings(files) {
           && ts.isStringLiteralLike(node.argumentExpression) && /^(warn|error)$/.test(node.argumentExpression.text)) {
           problems.push({ rule: 'W1', file: rel, line: lineOf(sf, node), why: `直接用 ${node.getText(sf)} —— 開發提醒一律經 dsDevWarn` })
         }
-        // W2 開發模式判斷不經出口
-        if (ts.isPropertyAccessExpression(node) && node.name.text === 'NODE_ENV' && /\bprocess\.env\??$/.test(node.expression.getText(sf).replace(/\?$/, '?'))) {
-          problems.push({ rule: 'W2', file: rel, line: lineOf(sf, node), why: '用 process.env.NODE_ENV 判開發模式 —— 改問 dsDevChecksEnabled()(正式建置放了收集器時也要跑)' })
+        // W2 開發提醒只在非正式建置跑
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'dsDevWarn' && !underDevGuard(node, sf)) {
+          problems.push({ rule: 'W2', file: rel, line: lineOf(sf, node), why: "dsDevWarn 不在開發判斷底下 —— 包進 if (process.env.NODE_ENV !== 'production'),或在同一區塊前面 if (process.env.NODE_ENV === 'production') return;否則正式建置帶著字句與登記表" })
         }
         if (ts.isPropertyAccessExpression(node) && node.name.text === 'env' && ts.isMetaProperty(node.expression)) {
-          problems.push({ rule: 'W2', file: rel, line: lineOf(sf, node), why: '用 import.meta.env 判開發模式 —— DS 的 lib 建置會把它換成常數(消費端永遠看不到);改問 dsDevChecksEnabled()' })
+          problems.push({ rule: 'W2', file: rel, line: lineOf(sf, node), why: "用 import.meta.env 判開發模式 —— DS 的 lib 建置會把它換成常數(消費端的建置模式傳不進來);改用 process.env.NODE_ENV !== 'production'" })
         }
         // W3 dsDevWarn 的代號
         if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'dsDevWarn') {
@@ -173,6 +229,8 @@ export function scanDevWarnings(files) {
     }
     visit(sf)
   }
+  // W6 出口本體整段包在開發判斷裡(開頭 return 的寫法 esbuild 刪不掉登記表)
+  problems.push(...exitBodyProblems(files.get(EXIT_FILE)))
   // W5 孤兒
   for (const [code, { line }] of registry.codes) {
     if (!used.has(code)) problems.push({ rule: 'W5', file: EXIT_FILE, line, why: `代號「${code}」登記了,出口以外沒有任何出貨檔用到(刪掉或接上它的提醒)` })
@@ -203,12 +261,11 @@ export const DS_DEV_WARNINGS = {
   'demo/misuse-case': { kind: 'misuse', summary: '寫錯' },
   'demo/tradeoff-case': { kind: 'tradeoff', summary: '代價' },
 } as const
-export function dsDevChecksEnabled() { return process.env.NODE_ENV !== 'production' }
-export function dsDevWarn(code: DsDevWarningCode, message: string) { console.warn(message) }
+export function dsDevWarn(code: DsDevWarningCode, message: string) { if (process.env.NODE_ENV !== 'production') { console.warn(message) } }
 `
-  const COMP = `import { dsDevChecksEnabled, dsDevWarn } from '../lib/dev-warnings'
-export function A() { if (dsDevChecksEnabled()) dsDevWarn('demo/misuse-case', 'x'); return null }
-export function B(n: number) { if (dsDevChecksEnabled()) dsDevWarn(n > 1 ? 'demo/tradeoff-case' : 'demo/misuse-case', 'y') }
+  const COMP = `import { dsDevWarn } from '../lib/dev-warnings'
+export function A() { if (process.env.NODE_ENV !== 'production') dsDevWarn('demo/misuse-case', 'x'); return null }
+export function B(n: number) { if (process.env.NODE_ENV !== 'production' && n > 1) dsDevWarn(n > 1 ? 'demo/tradeoff-case' : 'demo/misuse-case', 'y') }
 `
   const tree = (extra = {}, exit = EXIT) => new Map([[EXIT_FILE, exit], [`${SRC}/components/A.tsx`, COMP], ...Object.entries(extra)])
   const rulesOf = (files) => scanDevWarnings(files).problems.map((p) => p.rule).sort().join(',')
@@ -221,20 +278,26 @@ export function B(n: number) { if (dsDevChecksEnabled()) dsDevWarn(n > 1 ? 'demo
     ['W1 globalThis.console.warn', tree({ [`${SRC}/components/C.tsx`]: `export const C = () => globalThis.console.warn('x')` }), 'W1'],
     ['範例檔裡的 console.warn 不算', new Map([...tree(), [`${SRC}/components/C.stories.tsx`, `console.warn('x')`]]), ''],
     ['console.log 不算', tree({ [`${SRC}/components/_probe.tsx`]: `console.log('x')` }), ''],
-    ['W2 process.env.NODE_ENV', tree({ [`${SRC}/components/C.tsx`]: `export const C = () => { if (process.env.NODE_ENV !== 'production') return 1 }` }), 'W2'],
-    ['W2 process.env?.NODE_ENV', tree({ [`${SRC}/components/C.tsx`]: `export const C = () => { if (process.env?.NODE_ENV !== 'production') return 1 }` }), 'W2'],
+    ['W2 沒包開發判斷', tree({ [`${SRC}/components/C.tsx`]: `export const C = () => { dsDevWarn('demo/misuse-case', 'x') }` }), 'W2'],
+    ['W2 判斷寫反(=== production 的成立分支)', tree({ [`${SRC}/components/C.tsx`]: `export const C = () => { if (process.env.NODE_ENV === 'production') dsDevWarn('demo/misuse-case', 'x') }` }), 'W2'],
+    ['W2 || 串(正式建置也可能成立)', tree({ [`${SRC}/components/C.tsx`]: `export const C = (x: boolean) => { if (process.env.NODE_ENV !== 'production' || x) dsDevWarn('demo/misuse-case', 'x') }` }), 'W2'],
     ['W2 import.meta.env', tree({ [`${SRC}/components/C.tsx`]: `export const C = () => { if (import.meta.env?.DEV) return 1 }` }), 'W2'],
-    ['W3 沒登記的代號', tree({ [`${SRC}/components/C.tsx`]: `dsDevWarn('demo/unknown-case', 'x')` }), 'W3'],
-    ['W3 三元式一邊沒登記', tree({ [`${SRC}/components/C.tsx`]: `dsDevWarn(ok ? 'demo/misuse-case' : 'demo/nope', 'x')` }), 'W3'],
-    ['W3 as 轉型', tree({ [`${SRC}/components/C.tsx`]: `dsDevWarn('demo/nope' as DsDevWarningCode, 'x')` }), 'W3'],
-    ['W3 沒標型別的變數', tree({ [`${SRC}/components/C.tsx`]: `function f(code: string) { dsDevWarn(code, 'x') }` }), 'W3'],
-    ['W3 樣板字串', tree({ [`${SRC}/components/C.tsx`]: 'dsDevWarn(`demo/${k}`, \'x\')' }), 'W3'],
-    ['型別寫明 DsDevWarningCode 的參數可以轉交', tree({ [`${SRC}/components/C.tsx`]: `const once = (code: DsDevWarningCode, m: string) => { dsDevWarn(code, m) }\nonce('demo/misuse-case', 'x')` }), ''],
+    ['effect 開頭 if (=== production) return 之後的呼叫算有包', tree({ [`${SRC}/components/C.tsx`]: `export const C = (x: boolean) => { useEffect(() => { if (process.env.NODE_ENV === 'production' || !x) return\n dsDevWarn('demo/misuse-case', 'x') }) }` }), ''],
+    ['&& 右邊、process.env?.NODE_ENV 都算有包', tree({ [`${SRC}/components/C.tsx`]: `export const C = (x: boolean) => { process.env?.NODE_ENV !== 'production' && x && dsDevWarn('demo/misuse-case', 'x') }` }), ''],
+    ['包在判斷裡的 callback 算有包', tree({ [`${SRC}/components/C.tsx`]: `export const C = (xs: string[]) => { if (process.env.NODE_ENV !== 'production') xs.forEach(() => dsDevWarn('demo/misuse-case', 'x')) }` }), ''],
+    ['W3 沒登記的代號', tree({ [`${SRC}/components/C.tsx`]: `if (process.env.NODE_ENV !== 'production') dsDevWarn('demo/unknown-case', 'x')` }), 'W3'],
+    ['W3 三元式一邊沒登記', tree({ [`${SRC}/components/C.tsx`]: `if (process.env.NODE_ENV !== 'production') dsDevWarn(ok ? 'demo/misuse-case' : 'demo/nope', 'x')` }), 'W3'],
+    ['W3 as 轉型', tree({ [`${SRC}/components/C.tsx`]: `if (process.env.NODE_ENV !== 'production') dsDevWarn('demo/nope' as DsDevWarningCode, 'x')` }), 'W3'],
+    ['W3 沒標型別的變數', tree({ [`${SRC}/components/C.tsx`]: `function f(code: string) { if (process.env.NODE_ENV !== 'production') dsDevWarn(code, 'x') }` }), 'W3'],
+    ['W3 樣板字串', tree({ [`${SRC}/components/C.tsx`]: 'if (process.env.NODE_ENV !== \'production\') dsDevWarn(`demo/${k}`, \'x\')' }), 'W3'],
+    ['型別寫明 DsDevWarningCode 的參數可以轉交', tree({ [`${SRC}/components/C.tsx`]: `const once = (code: DsDevWarningCode, m: string) => { if (process.env.NODE_ENV !== 'production') dsDevWarn(code, m) }\nonce('demo/misuse-case', 'x')` }), ''],
     ['W4 kind 不對', tree({}, EXIT.replace("kind: 'tradeoff'", "kind: 'maybe'")), 'W4'],
     ['W4 summary 空', tree({}, EXIT.replace("summary: '代價'", "summary: ''")), 'W4'],
     ['W4 代號不是 元件/情況', tree({}, EXIT.replace("'demo/tradeoff-case'", "'DemoTradeoff'")), 'W3,W4,W5'],
     ['W4 重複登記', tree({}, EXIT.replace("  'demo/tradeoff-case': { kind: 'tradeoff', summary: '代價' },", "  'demo/tradeoff-case': { kind: 'tradeoff', summary: '代價' },\n  'demo/tradeoff-case': { kind: 'tradeoff', summary: '代價' },")), 'W4'],
     ['W5 孤兒代號', tree({}, EXIT.replace("} as const", "  'demo/orphan-case': { kind: 'misuse', summary: '沒人用' },\n} as const")), 'W5'],
+    ['W6 出口本體寫開頭 return', tree({}, EXIT.replace("{ if (process.env.NODE_ENV !== 'production') { console.warn(message) } }", "{ if (process.env.NODE_ENV === 'production') return; console.warn(message) }")), 'W6'],
+    ['W6 判斷外面還有別的句子', tree({}, EXIT.replace("{ if (process.env.NODE_ENV !== 'production') { console.warn(message) } }", "{ const k = code; if (process.env.NODE_ENV !== 'production') { console.warn(message + k) } }")), 'W6'],
   ]
   let ok = true
   for (const [name, files, want] of cases) {
@@ -262,12 +325,26 @@ export function B(n: number) { if (dsDevChecksEnabled()) dsDevWarn(n > 1 ? 'demo
   const b1Ok = b1.length > 0 && b1.every((p) => p.file === BTN && p.rule === 'W1')
   ok &&= b1Ok
   console.log(`${b1Ok ? '✓' : '✗'} 真實 button.tsx 第一個 dsDevWarn 換回 console.warn → 紅、只指名 button.tsx(${b1.map((p) => `${p.rule} ${p.file}:${p.line}`).join(';') || '沒紅'})`)
+  const RATING = `${SRC}/components/Rating/rating.tsx`
+  const unguarded = new Map(real)
+  unguarded.set(RATING, real.get(RATING).replace("if (process.env.NODE_ENV !== 'production' && (max > 7", 'if ((max > 7'))
+  const bg = scanDevWarnings(unguarded).problems
+  const bgOk = unguarded.get(RATING) !== real.get(RATING) && bg.length === 1 && bg[0].rule === 'W2' && bg[0].file === RATING
+  ok &&= bgOk
+  console.log(`${bgOk ? '✓' : '✗'} 拿掉真實 rating.tsx 的開發判斷 → 紅、只指名 rating.tsx 的 W2(${bg.map((p) => `${p.rule} ${p.file}:${p.line}`).join(';') || '沒紅'})`)
   const orphan = new Map(real)
   orphan.set(EXIT_FILE, real.get(EXIT_FILE).replace('} as const satisfies', "  'demo/never-used': { kind: 'misuse', summary: '沒人用' },\n} as const satisfies"))
   const b2 = scanDevWarnings(orphan).problems
   const b2Ok = b2.length === 1 && b2[0].rule === 'W5' && b2[0].why.includes('demo/never-used')
   ok &&= b2Ok
   console.log(`${b2Ok ? '✓' : '✗'} 真實登記表加一個沒人用的代號 → 紅、只指名它(${b2.map((p) => p.why).join(';') || '沒紅'})`)
+  const early = new Map(real)
+  const wrapped = "  if (process.env.NODE_ENV !== 'production') {\n    const { kind } = DS_DEV_WARNINGS[code]"
+  early.set(EXIT_FILE, real.get(EXIT_FILE).replace(wrapped, "  if (process.env.NODE_ENV === 'production') return\n  {\n    const { kind } = DS_DEV_WARNINGS[code]"))
+  const b3 = early.get(EXIT_FILE) === real.get(EXIT_FILE) ? null : scanDevWarnings(early).problems
+  const b3Ok = !!b3 && b3.length === 1 && b3[0].rule === 'W6' && b3[0].file === EXIT_FILE
+  ok &&= b3Ok
+  console.log(`${b3Ok ? '✓' : '✗'} 真實出口改回開頭 return → 紅、只指名出口的 W6(${b3 ? b3.map((p) => `${p.rule} ${p.file}:${p.line}`).join(';') || '沒紅' : '儀器失效:找不到出口本體那一段,改壞的替換沒生效'})`)
   const restored = scanDevWarnings(real).problems.length === 0
   ok &&= restored
   console.log(`${restored ? '✓' : '✗'} 還原 → 綠`)

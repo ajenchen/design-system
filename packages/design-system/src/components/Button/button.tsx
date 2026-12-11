@@ -11,7 +11,7 @@ import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
-import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
  * `link` 的底、框與字色和互動狀態 —— 獨立的 link 鈕(cva `variant.link`)與句中的 `inline` 連結(INLINE_LINK_CLASSES)共用這一組,只寫一次。
@@ -522,7 +522,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 有 label 的 Button 傳入 overlayBadge 會被忽略(只 render icon / 不渲染 overlay slot),
     // 靜默忽略會讓 consumer 誤以為「傳了但位置錯」。Dev mode 印 warning 引導改用 `badge` prop
     // (inline 位置,跟 label 並列)或改 `iconOnly`。Spec SSOT:badge.spec.md「Overlay 適用元件」。
-    if (dsDevChecksEnabled() && overlayBadge && !iconOnly) {
+    if (process.env.NODE_ENV !== 'production' && overlayBadge && !iconOnly) {
       dsDevWarn(
         'button/overlay-badge-without-icon-only',
         '[DS Button] `overlayBadge` 只適用於 `iconOnly` Button。有 label 的 Button 請改用 `badge` prop(inline 位置,跟 label 並列),或移除 label 改為 iconOnly。SSOT:badge.spec.md「Overlay 適用元件 canonical」節。'
@@ -533,7 +533,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Spec SSOT:button.spec.md「iconOnly 的邊界」(只有一個 icon、正方形,不可與 endIcon 或 badge 並用)。
     // 例外:overlayBadge 跟 iconOnly 並用 canonical(上方 overlayBadge 反向 warn 已 cover;相對指法,免行號漂移)。
     // 沒有 iconOnly 卻「沒有字 + endIcon」的那一型(2026-11-28 退役,下拉箭頭只畫在有字的鈕上)由下一段警告管,不在這裡。
-    if (dsDevChecksEnabled() && iconOnly && (EndIcon !== undefined || badge != null)) {
+    if (process.env.NODE_ENV !== 'production' && iconOnly && (EndIcon !== undefined || badge != null)) {
       dsDevWarn(
         'button/icon-only-with-end-icon-or-badge',
         '[DS Button] `iconOnly` 嚴格定義為「只有一個 icon,正方形」,不可與 `endIcon` 或 `badge` 並用。只有圖示、會開選單的鈕 → iconOnly + aria-label,不畫下拉箭頭;若需 icon + 角標 → iconOnly + overlayBadge。SSOT:button.spec.md `iconOnly 的邊界` 節 + `badge.spec.md` Overlay 適用元件 canonical。'
@@ -541,7 +541,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }
     // 2026-11-28 user 核准甲(待辦 BL-043「工具列箭頭照你建議」):下拉箭頭只畫在有字的鈕上;只有圖示、會開選單的鈕(含 ⋯、群組收合 ∨)不畫,
     // 改 iconOnly + aria-label(button.spec.md「iconOnly 的邊界」)。畫面上沒有字卻傳了 endIcon = 舊的「圖示 + 下拉指示」寫法。
-    if (dsDevChecksEnabled() && !iconOnly && EndIcon !== undefined && (children == null || children === false || children === '')) {
+    if (process.env.NODE_ENV !== 'production' && !iconOnly && EndIcon !== undefined && (children == null || children === false || children === '')) {
       dsDevWarn(
         'button/end-icon-without-label',
         '[DS Button] 下拉箭頭(`endIcon`)只畫在有字的鈕上;只有圖示、會開選單的鈕請改 `iconOnly` + `aria-label`,不傳 `endIcon`。SSOT:button.spec.md「iconOnly 的邊界」。'
@@ -550,7 +550,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     // 句中的動作連結(`inline`,BL-411):只配 variant="link",且沒有盒子 —— 尺寸 / 圖示 / 角標 / 只有圖示 / 關閉 / 載入 / 按下 / 寬度都沒有意義。
     // 傳了會被忽略,開發期指名哪幾個(button.spec.md「句中的動作連結(inline)」)。
-    if (dsDevChecksEnabled() && inline) {
+    if (process.env.NODE_ENV !== 'production' && inline) {
       const ignored = Object.entries({
         size, startIcon: StartIcon, endIcon: EndIcon, badge, overlayBadge, width, pressed,
         iconOnly: iconOnly || undefined, dismiss: dismiss || undefined, loading: loadingProp || undefined,
@@ -578,7 +578,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // tertiary / link + danger 無匹配 compound → **靜默渲染成一般 tertiary / link**(灰、無紅色
     // danger 視覺)— consumer 可能出「不紅的刪除鍵」而不自知。Spec SSOT:button.spec.md
     // 「禁止事項」danger 條(2026-07-14 deep-audit 補 warn,對齊既有 overlayBadge / iconOnly warn pattern)。
-    if (dsDevChecksEnabled() && resolvedDanger && (resolvedVariant === 'tertiary' || resolvedVariant === 'link')) {
+    if (process.env.NODE_ENV !== 'production' && resolvedDanger && (resolvedVariant === 'tertiary' || resolvedVariant === 'link')) {
       dsDevWarn(
         'button/danger-unsupported-variant',
         `[DS Button] \`danger\` 不支援 variant="${resolvedVariant}"(無對應 compoundVariant,會靜默渲染成一般 ${resolvedVariant},無紅色 danger 視覺)。危險操作請改用 primary(立即不可逆)/ secondary(可反悔)/ text(低度)。SSOT:button.spec.md「禁止事項」danger 條。`

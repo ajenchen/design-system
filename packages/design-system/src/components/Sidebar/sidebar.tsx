@@ -27,7 +27,7 @@ import { layoutBorderBox, layoutOuterInlineSize } from "@/design-system/lib/layo
 import { captureFocusOrigin, returnFocusToOpener } from "@/design-system/lib/overlay-focus-return"
 import { ResizeHandle } from "@/design-system/patterns/resize-handle/resize-handle"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
-import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
   useAppShellPanel,
   useAppShellPanelOpen,
@@ -507,7 +507,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // 開發階段警告(掛上或條件改變時一次,不是每次 render)
     const missingRange = !widthRange
     React.useEffect(() => {
-      if (!dsDevChecksEnabled() || !inShell) return
+      if (process.env.NODE_ENV === 'production' || !inShell) return
       if (collapsible === "none") {
         dsDevWarn('sidebar/collapsible-none-in-app-shell', '[Sidebar] AppShell 的 Menu 不能用 collapsible="none" —— AppShell 的面板皆可開關(app-shell.spec.md「版面規則」§12)。')
       }

@@ -153,7 +153,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:6c6a0923e9d60bdbb6edccfb021433607349bb74b6f445692939aedd3855bcb8",
+      "hash": "sha256:c11173fb450336d40dad15acca094262cd4bc42beeaab26a1ff642c5350ca21f",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2431,12 +2431,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
+      "hash": "sha256:b123977ad7977ab76c30c42a900b59891ab411b5cedb0d970a4b041d8a3b0a38",
       "id": "product-template-audit-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/.github/workflows/audit.yml",
-      "size": 1811,
+      "size": 2291,
       "type": "file"
     },
     {
@@ -3096,7 +3096,7 @@
         "scripts/generated/"
       ],
       "files": 963,
-      "hash": "sha256:4a178e05976ecff30a317529764e62b496e79eb39653d3e3ab8ad6b751d0aa86",
+      "hash": "sha256:1b189530dd9134159ed0d9aa8576b19be47dec46783629ba396750f17d24dc95",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

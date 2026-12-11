@@ -373,9 +373,7 @@ export function devMarkerReason(line) {
   return m[1].split('*/')[0].trim()
 }
 
-// 只在開發檢查時跑的區塊:舊寫法 `process.env.NODE_ENV !== 'production'`,與 2026-12-11 BL-429 起的 DS 開發提醒出口
-// `dsDevChecksEnabled()`(packages/design-system/src/lib/dev-warnings.ts;正式建置只有測試放了收集器才為真,不上一般使用者的畫面)
-const NODE_ENV_GUARD = /process\.env\.NODE_ENV\s*!==?\s*['"]production['"]|\bdsDevChecksEnabled\(\)/
+const NODE_ENV_GUARD = /process\.env\.NODE_ENV\s*!==?\s*['"]production['"]/
 /** 被呼叫的函式本體只是把參數交給 console.*(例 `const warn = (msg) => console.warn(…)`、`warnStepOnce(key, msg)`)→ 它的參數也是開發者訊息。
  *  可以隔幾層:本體呼叫的函式本身會交給 console.*(例 `warnStepOnce` → DS 開發提醒出口 `dsDevWarn` → console.warn;2026-12-11 BL-429) */
 function forwardsToConsole(checker, call, cache) {

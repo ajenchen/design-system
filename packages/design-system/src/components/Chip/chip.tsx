@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
-import { dsDevChecksEnabled, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { blockActivation, stripActivationHandlers } from '@/design-system/lib/focusable-disabled'
 import {
   DropdownMenu,
@@ -395,7 +395,7 @@ const MenuChipGroup = React.forwardRef<
   const toggleFromMenu = React.useCallback(
     (chipValue: string) => {
       if (!groupOnValueChange) {
-        if (dsDevChecksEnabled()) {
+        if (process.env.NODE_ENV !== 'production') {
           dsDevWarn(
             'chip-group/menu-layout-uncontrolled',
             '[ChipGroup] layout="menu" 需要 controlled 使用（請傳 value + onValueChange），否則 menu items 無法同步主 chip 選擇狀態。'

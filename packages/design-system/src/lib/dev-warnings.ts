@@ -7,21 +7,22 @@
  * 規則住處:認領規則 → 本資料夾 `README.md`「dev-warnings.ts:開發提醒的出口與認領」;DataTable 的兩類提醒與給消費者的判斷句 →
  * `components/DataTable/data-table.spec.md`「四、行高模式」。這裡只放程式。
  *
- * 三支:
- *   - `dsDevChecksEnabled()`:這一刻要不要做開發檢查。開發建置(`process.env.NODE_ENV !== 'production'`)一律要;
- *     正式建置只有在測試先放了收集器(`globalThis.__QIJENCHEN_DS_DEV_WARNINGS__ = []`)時要 —— 消費端的自動測試開的是正式建置,
- *     這是它看得見 DS 提醒的唯一辦法。沒有收集器的正式網站:條件是假,檢查與提醒都不跑,畫面不變。
- *     代價(BL-429 報告「AI 自定」):提醒的判斷式與字句留在消費端的正式 bundle 裡(消費端打包器不能再把它們整段刪掉)。
+ * 開發檢查只在非正式建置跑(協調者 2026-12-11 採乙案):呼叫端一律包在 `process.env.NODE_ENV !== 'production'` 底下
+ *(effect 用 `if (process.env.NODE_ENV === 'production') return` 開頭),消費端打包器在正式建置把整段連同這支出口、登記表與字句一起刪掉。
+ * 消費端要收提醒就另建一份開發模式建置(`NODE_ENV=development vite build`,範本 `npm run audit:a11y` 這樣做)。
+ *
+ * 兩支:
  *   - `dsDevWarn(code, message, { subject, detail })`:印一則提醒。代號必須登記在 `DS_DEV_WARNINGS`(型別擋 + `scripts/ds-dev-warning-invariant.mjs`
- *     擋:src 裡 console.warn / console.error 不經這裡 = 紅、代號沒登記 = 紅)。字句原樣印、句尾加代號與類別;有收集器就同時記一筆
- *     `{ code, kind, subject, message }`。`subject` = 哪一個(例:哪張表),消費端認領檔的「哪張表」比對的就是它。
+ *     擋:src 裡 console.warn / console.error 不經這裡 = 紅、呼叫不在 NODE_ENV 判斷底下 = 紅、代號沒登記 = 紅)。字句原樣印、句尾加代號與類別;
+ *     頁面放了收集器(`globalThis.__QIJENCHEN_DS_DEV_WARNINGS__ = []`)就同時記一筆 `{ code, kind, subject, message }`。
+ *     `subject` = 哪一個(例:哪張表),消費端認領檔的「哪張表」比對的就是它。
  *   - `dsDevSubjectOf(el)`:從元件根元素讀「哪一個」—— `aria-label` → `aria-labelledby` 指到的字 → `id`;都沒有 = null(不能逐張認領)。
  *
  * 兩類(一翻兩瞪眼,BL-429):
  *   - `misuse`(甲類,寫錯):寫的值沒作用、被退回或被夾 —— 只能改掉那個寫法,**不可認領**。
  *   - `tradeoff`(乙類,選擇的代價):寫法合法、有後果 —— 產品決定承擔就在消費端認領,認領了照印、測試不紅。
  *
- * 不改任何正式建置的畫面:這支只印字、記紀錄,不回傳任何會影響渲染的值。
+ * 不改任何畫面:這支只印字、記紀錄,不回傳任何會影響渲染的值;正式建置裡它整支不在。
  */
 
 /** 甲類 `misuse` = 寫錯(不可認領);乙類 `tradeoff` = 選擇的代價(可認領) */
@@ -68,7 +69,7 @@ export const DS_DEV_WARNINGS = {
   'profile-card/field-duplicates-default': { kind: 'misuse', summary: 'fields 的欄名跟預設欄位同名(預設欄位的值走 defaultFieldValues)' },
   'profile-card/default-field-value-missing': { kind: 'tradeoff', summary: 'ProfileCard 預設欄位缺值,顯示 - placeholder' },
   'rating/max-invalid': { kind: 'misuse', summary: 'Rating max 小於 1 或非整數' },
-  'rating/max-above-recommended': { kind: 'tradeoff', summary: 'Rating max 超過 7,難以快速掃視' },
+  'rating/max-above-recommended': { kind: 'misuse', summary: 'Rating max 超過 7(rating.spec.md 禁止;要更細的分度改用 Slider)' },
   'segmented-control/icon-only-item-missing-icon': { kind: 'misuse', summary: 'iconOnly 群組的項目沒有 startIcon' },
   'segmented-control/icon-only-item-missing-label': { kind: 'misuse', summary: 'iconOnly 群組的項目沒有 aria-label' },
   'select-menu/unrestricted-value-collision': { kind: 'misuse', summary: 'unrestrictedValue 跟某個選項 value 撞名' },
@@ -94,7 +95,7 @@ export const DS_DEV_WARNINGS = {
 
 export type DsDevWarningCode = keyof typeof DS_DEV_WARNINGS
 
-/** 收集器放在 globalThis 的這個名字(一個陣列;測試在頁面載入前放 `[]`,讀回每一筆 `DsDevWarningRecord`) */
+/** 收集器放在 globalThis 的這個名字(一個陣列;測試開開發模式建置、在頁面載入前放 `[]`,讀回每一筆 `DsDevWarningRecord`) */
 export const DS_DEV_WARNING_COLLECTOR_KEY = '__QIJENCHEN_DS_DEV_WARNINGS__'
 
 export interface DsDevWarningRecord {
@@ -110,22 +111,19 @@ function collector(): DsDevWarningRecord[] | undefined {
   return Array.isArray(value) ? (value as DsDevWarningRecord[]) : undefined
 }
 
-/** 這一刻要不要做開發檢查(見檔頭):開發建置一律要;正式建置只在測試放了收集器時要 */
-export function dsDevChecksEnabled(): boolean {
-  return process.env.NODE_ENV !== 'production' || collector() !== undefined
-}
-
 /** 印一則 DS 開發提醒(唯一出口;見檔頭)。`detail` 原樣附在字句後面(例:沒有名稱的那個元素) */
 export function dsDevWarn(code: DsDevWarningCode, message: string, options: { subject?: string | null; detail?: unknown } = {}): void {
-  if (!dsDevChecksEnabled()) return
-  const { kind } = DS_DEV_WARNINGS[code]
-  const subject = options.subject ?? null
-  collector()?.push({ code, kind, subject, message })
-  const tail = kind === 'tradeoff'
-    ? `${code};選擇的代價,要承擔就在消費端認領(lib/README.md「dev-warnings.ts」)` // i18n-dev-only: 開發提醒的句尾,只進 console.warn
-    : `${code};寫錯,不能認領,請改掉這個寫法` // i18n-dev-only: 同上
-  if (options.detail === undefined) console.warn(`${message}(${tail})`)
-  else console.warn(`${message}(${tail})`, options.detail)
+  // 整段包在判斷裡、不寫開頭 return:esbuild(size-limit 量體積用的打包器)遇到開頭 return 後面的程式只刪印出來的字,登記表仍算有人用、整份留下(2026-12-11 實測;ds-dev-warning-invariant W6)
+  if (process.env.NODE_ENV !== 'production') {
+    const { kind } = DS_DEV_WARNINGS[code]
+    const subject = options.subject ?? null
+    collector()?.push({ code, kind, subject, message })
+    const tail = kind === 'tradeoff'
+      ? `${code};選擇的代價,要承擔就在消費端認領(lib/README.md「dev-warnings.ts」)` // i18n-dev-only: 開發提醒的句尾,只進 console.warn
+      : `${code};寫錯,不能認領,請改掉這個寫法` // i18n-dev-only: 同上
+    if (options.detail === undefined) console.warn(`${message}(${tail})`)
+    else console.warn(`${message}(${tail})`, options.detail)
+  }
 }
 
 /** 從元件根元素讀「哪一個」:`aria-label` → `aria-labelledby` 指到的字 → `id`;都沒有 = null */

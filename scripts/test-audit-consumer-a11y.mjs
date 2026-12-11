@@ -9,14 +9,17 @@
  *   保證: 沒認領的代價類提醒紅、寫錯類提醒紅(認領了也紅)、認領寫錯類代號紅、認領不存在的代號紅、認領了這次沒觸發只印;
  *         認領檔寫壞紅;讀不到代號登記表 / 頁面沒回報提醒(收集器沒量到)= INSTRUMENT-FAIL 紅,不讀成「沒有提醒」。
  *   紅 / 綠: `--decision-table` 的 runDevWarningDecisionTable —— 解析表 6 格(合法一份 + 寫壞五種)、判定表 10 格、經 runConsumerA11yAudit 的兩面對照
- *         (沒認領紅 → 認領綠且照印 → 拿掉認領紅)、登記表讀取三格(合成模組:讀得到 / 類別不對 / 不存在)。
- *         真瀏覽器那一面在完整 meta-test(runMetaTest:頁面在收集器裡記一則 → 紅 / 認領 → 綠 / 拿掉 → 紅),收集器由
- *         auditUrlWithAxe 在頁面程式跑之前放;DS 真的記得進去(正式建置)在 data-table-invariants I52(Storybook 靜態建置)。
+ *         (沒認領紅 → 認領綠且照印 → 拿掉認領紅)、開發模式建置建不出來 = INSTRUMENT-FAIL、登記表讀取三格(合成模組:讀得到 / 類別不對 / 不存在)。
+ *         真瀏覽器那一面在完整 meta-test(runMetaTest:開發模式建置的頁面在收集器裡記一則 → 紅 / 認領 → 綠 / 拿掉 → 紅;
+ *         同一則只記在正式建置的頁面 → 不算,提醒只從開發模式建置讀),收集器由 auditUrlWithAxe 在開發模式建置的頁面程式跑之前放
+ *         (2026-12-11 協調者採乙案:DS 的開發檢查只在非正式建置跑)。這裡的「開發模式建置」是 apps/<app>/dist-dev 的複本(靜態頁,
+ *         不跑 vite);真的 `NODE_ENV=development vite build` + 真的 DS 記得進去在 dogfood-prepublish-verify.mjs 的暫存消費端
+ *         (裝好的 DS、消費端 Vite 建置、消費端認領檔四面)與 data-table-invariants I52(開發模式 Storybook)。
  */
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -49,7 +52,12 @@ const FIXTURE_REGISTRY = new Map([
   ['datatable/max-height-invalid', { kind: 'misuse', summary: 'maxHeight 不是有效長度' }],
 ])
 const fixtureRegistry = async () => ({ registry: FIXTURE_REGISTRY, collectorKey: FIXTURE_COLLECTOR })
-const runConsumerA11yAudit = (options) => runConsumerA11yAuditWithRegistry({ loadDevWarningRegistry: fixtureRegistry, ...options })
+// 開發模式建置的替身:apps/<app>/dist-dev 有就複製它,沒有就複製 dist(靜態頁在兩種建置裡相同)。真的 vite 建置在 dogfood 那一步。
+const copyDevBuild = async ({ appDir, outDir }) => {
+  const source = existsSync(join(appDir, 'dist-dev')) ? join(appDir, 'dist-dev') : join(appDir, 'dist')
+  cpSync(source, outDir, { recursive: true })
+}
+const runConsumerA11yAudit = (options) => runConsumerA11yAuditWithRegistry({ loadDevWarningRegistry: fixtureRegistry, buildDevApp: async () => {}, ...options })
 const auditResult = (violations, devWarnings = []) => ({ violations, devWarnings })
 
 const SELF = fileURLToPath(import.meta.url)
@@ -68,7 +76,7 @@ const VALID_PAGE = `<!doctype html>
   </body>
 </html>
 `
-// 頁面在收集器裡記一則代價類提醒(模擬 DS 正式建置看到收集器時的行為;收集器由 auditUrlWithAxe 在頁面程式跑之前放)
+// 頁面在收集器裡記一則代價類提醒(模擬 DS 在開發模式建置看到收集器時的行為;收集器由 auditUrlWithAxe 在開發模式那一頁的程式跑之前放)
 const DEV_WARNING_PAGE = VALID_PAGE.replace('</body>', `<script>
 if (Array.isArray(globalThis.${FIXTURE_COLLECTOR})) globalThis.${FIXTURE_COLLECTOR}.push({ code: 'datatable/middle-row-height-varies', kind: 'tradeoff', subject: 'Approvals', message: '[DataTable] fixture taller row' })
 </script>
@@ -480,6 +488,11 @@ export async function runDevWarningDecisionTable() {
     assert.match(noRegistry.text, /INSTRUMENT-FAIL DS dev-warning registry unreadable/, '讀不到登記表 = 儀器失效,不是「沒有提醒」')
     assert.deepEqual(noRegistry.seen, [], '讀不到登記表就不量(不讀成 0 則)')
 
+    const noDevBuild = await run([], { buildDevApp: async () => { throw new Error('fixture: vite build failed') } })
+    assert.equal(noDevBuild.status, 1, '開發模式建置建不出來 → 紅')
+    assert.match(noDevBuild.text, /INSTRUMENT-FAIL[^\n]*fixture: vite build failed/, '建不出來 = 儀器失效(看不到提醒),不是「沒有提醒」')
+    assert.deepEqual(noDevBuild.seen, [], '建不出開發模式建置就不量')
+
     // (4) 登記表讀取(合成模組檔,同 DS dist/lib/dev-warnings.js 的形狀)
     const modulePath = join(root, 'dev-warnings.js')
     writeFileSync(modulePath, FIXTURE_REGISTRY_SOURCE)
@@ -493,12 +506,12 @@ export async function runDevWarningDecisionTable() {
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
-  console.log('✅ DS dev-warning claims:解析表 6 格 + 判定表 10 格 + 經 audit 的兩面對照(沒認領紅 → 認領綠且照印 → 拿掉紅)+ 認領寫錯類 / 不存在 / 寫壞紅 + 讀不到登記表 = INSTRUMENT-FAIL + 登記表讀取 3 格')
+  console.log('✅ DS dev-warning claims:解析表 6 格 + 判定表 10 格 + 經 audit 的兩面對照(沒認領紅 → 認領綠且照印 → 拿掉紅)+ 認領寫錯類 / 不存在 / 寫壞紅 + 讀不到登記表 / 建不出開發模式建置 = INSTRUMENT-FAIL + 登記表讀取 3 格')
 }
 
 // 子行程用真的登記表讀取(loadDsDevWarningRegistry 讀合成模組檔,同 DS dist 的形狀)
 async function runFixtureChild(appsDir, registryModulePath) {
-  return runConsumerA11yAuditWithRegistry({ appsDir, loadDevWarningRegistry: () => loadDsDevWarningRegistry({ modulePath: registryModulePath }) })
+  return runConsumerA11yAuditWithRegistry({ appsDir, loadDevWarningRegistry: () => loadDsDevWarningRegistry({ modulePath: registryModulePath }), buildDevApp: copyDevBuild })
 }
 
 function runFixture(appsDir) {
@@ -649,12 +662,15 @@ async function runMetaTest() {
       `restored fixture must pass\nstdout:\n${restored.stdout}\nstderr:\n${restored.stderr}`,
     )
 
-    // ── DS 開發提醒(BL-429)真瀏覽器兩面:頁面記一則代價類提醒 → 沒認領紅 → 認領綠且照印 → 拿掉認領紅 ──
+    // ── DS 開發提醒(BL-429)真瀏覽器兩面:開發模式建置的頁面記一則代價類提醒 → 沒認領紅 → 認領綠且照印 → 拿掉認領紅 ──
+    // 正式建置(dist)放乾淨的頁、開發模式建置(dist-dev)放會記提醒的頁:讀到提醒 = 讀的是開發模式建置
     const devRoot = join(fixtureRoot, 'dev-warning')
     const devAppsDir = join(devRoot, 'apps')
     mkdirSync(join(devAppsDir, 'approvals', 'dist'), { recursive: true })
+    mkdirSync(join(devAppsDir, 'approvals', 'dist-dev'), { recursive: true })
     writeFileSync(join(devAppsDir, 'approvals', 'index.html'), SOURCE_ENTRY)
-    writeFileSync(join(devAppsDir, 'approvals', 'dist', 'index.html'), DEV_WARNING_PAGE)
+    writeFileSync(join(devAppsDir, 'approvals', 'dist', 'index.html'), VALID_PAGE)
+    writeFileSync(join(devAppsDir, 'approvals', 'dist-dev', 'index.html'), DEV_WARNING_PAGE)
     const devClaims = join(devRoot, DS_DEV_WARNING_CLAIMS_PATH)
     mkdirSync(join(devRoot, 'governance'), { recursive: true })
     const devUnclaimed = runFixture(devAppsDir)
@@ -668,6 +684,12 @@ async function runMetaTest() {
     writeFileSync(devClaims, '')
     const devRemoved = runFixture(devAppsDir)
     assert.equal(devRemoved.status, 1, 'removing the claim must block again')
+    // 反過來:只有正式建置的頁面記提醒、開發模式建置乾淨 → 0 則、綠(提醒只從開發模式建置讀,正式建置的頁面不算)
+    writeFileSync(join(devAppsDir, 'approvals', 'dist', 'index.html'), DEV_WARNING_PAGE)
+    writeFileSync(join(devAppsDir, 'approvals', 'dist-dev', 'index.html'), VALID_PAGE)
+    const devOnlyInProduction = runFixture(devAppsDir)
+    assert.equal(devOnlyInProduction.status, 0, `a warning recorded only by the production page must not count\n${devOnlyInProduction.stdout}\n${devOnlyInProduction.stderr}`)
+    assert.match(devOnlyInProduction.stdout, /0 DS dev warnings/)
 
     // ── 空白 app / bundle 缺檔:必須是「儀器失效」的紅,絕不是「0 個違規 → 通過」(兩面對照)──
     const spaAppsDir = join(fixtureRoot, 'spa-apps')
