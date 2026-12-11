@@ -4,6 +4,7 @@
  * 標題 h2 與右側按鈕仍是 ChromeHeader 那一列的直接子節點。
  * 能力與 SheetHeader / DialogHeader 等價:`./app-shell.spec.md`「Aside 標頭」、`../../patterns/header-canonical/header-canonical.spec.md`
  * 「可裝任意內容的容器:標頭與底部能力等價」能力表。
+ * @story-baseline: packages/design-system/src/components/AppShell/app-shell.stories.tsx#AsideHeaderTabs (分頁 + 右側操作 + ×;只有 × 的形狀見同檔 PrimarySidebar)
  *
  * ── 消費的 SSOT ──
  * - 標題截斷:`../../patterns/element-anatomy/truncated-text` TruncatedText(`../Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容」;
