@@ -1599,7 +1599,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_tabs_content_chrome_body_double_gap.sh",
-      "sha256": "fa0e56adb86c519d9dec82482f1ec8da5bc1aa9068a1244aead4d95380edb84a",
+      "sha256": "6502be93a3a2ba3f413e9a01db90c0d95f258668eb73a7519c60bc4b8d918df2",
       "source": "check_tabs_content_chrome_body_double_gap.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

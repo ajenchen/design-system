@@ -133,6 +133,53 @@ run_hook_file "$DS_DIR/case8e.stories.tsx" 'export const Confirm = () => (
 export const Page = () => <Tabs defaultValue="a"><TabsList><TabsTrigger value="a">A</TabsTrigger></TabsList></Tabs>'
 expect_silent "8e. 註解裡的 <TabsList> 不算 → silent"
 
+# 8f / 8g.(2026-12-11 BL-318 規格核對必修 1:Tv5 / Tv6)小寫變數 / 小寫函式裝 TabsList、再讀進 chrome body → BLOCK
+run_hook_file "$DS_DIR/case8f.stories.tsx" 'export const Settings = () => {
+  const tabs = (
+    <Tabs defaultValue="general">
+      <TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>
+    </Tabs>
+  )
+  return (
+    <Dialog><DialogContent>
+      <DialogBody>{tabs}</DialogBody>
+    </DialogContent></Dialog>
+  )
+}'
+expect_block "8f(Tv5). 小寫變數裝 TabsList、{tabs} 放進 DialogBody → BLOCK"
+
+run_hook_file "$DS_DIR/case8g.stories.tsx" 'export const Settings = () => {
+  const renderTabs = () => <TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>
+  return (
+    <Dialog><DialogContent>
+      <DialogBody><Tabs defaultValue="general">{renderTabs()}</Tabs></DialogBody>
+    </DialogContent></Dialog>
+  )
+}'
+expect_block "8g(Tv6). 小寫函式畫 TabsList、{renderTabs()} 放進 DialogBody → BLOCK"
+
+# 8h. 對照:小寫變數裝 TabsList 但只用在頁面級,DialogBody 讀的是另一個不畫 TabsList 的小寫變數 → silent
+run_hook_file "$DS_DIR/case8h.principles.stories.tsx" 'export const WhenDialog = () => {
+  const summary = <p>工作區裡的專案會一起刪除。</p>
+  return <Dialog><DialogContent><DialogBody>{summary}</DialogBody></DialogContent></Dialog>
+}
+export const WhenTabs = () => {
+  const tabs = <Tabs defaultValue="a"><TabsList><TabsTrigger value="a">A</TabsTrigger></TabsList></Tabs>
+  return <div>{tabs}</div>
+}'
+expect_silent "8h. 小寫變數裝 TabsList 只在頁面級、body 讀別的變數 → silent"
+
+# 8i. 對照:同名小寫變數在兩支 story 各宣告一次,body 讀的是自己那份(不畫 TabsList)→ silent
+run_hook_file "$DS_DIR/case8i.principles.stories.tsx" 'export const WhenTabs = () => {
+  const content = <Tabs defaultValue="a"><TabsList><TabsTrigger value="a">A</TabsTrigger></TabsList></Tabs>
+  return <div>{content}</div>
+}
+export const WhenDialog = () => {
+  const content = <p>封存後成員就看不到這個專案。</p>
+  return <Dialog><DialogContent><DialogBody>{content}</DialogBody></DialogContent></Dialog>
+}'
+expect_silent "8i. 同名小寫變數各自宣告、body 讀的那份不畫 TabsList → silent"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

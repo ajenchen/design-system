@@ -174,27 +174,123 @@ def top_level_components(text):
     return extents
 
 
+LOWER_DECL = re.compile(r'^([ \t]*)(?:export\s+)?(?:default\s+)?(?:const|let|var|function)\s+([a-z_$][\w$]*)', re.M)
+CONTINUATION = (')', ']', '}', '</', '/>', '.', '?', ':', '&&', '||', '??', '+')
+
+
+def mask_strings(text):
+    """字串內容換成空白(保留引號與換行);只給找小寫名稱的引用用。"""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in '\'"`':
+            j = i + 1
+            while j < n and text[j] != c:
+                if text[j] == '\\':
+                    j += 1
+                elif c != '`' and text[j] == '\n':
+                    break
+                j += 1
+            for k in range(i + 1, min(j, n)):
+                if out[k] != '\n':
+                    out[k] = ' '
+            i = j + 1
+            continue
+        i += 1
+    return ''.join(out)
+
+
+def lower_declarations(text):
+    """小寫名稱的宣告(變數 / 函式,任何縮排)→ [(名稱, 起點, 終點)]。
+    終點 = 之後第一個縮排不深於宣告、而且不是接續行(收尾括號、`.`、`?`、`&&` …)的非空行。"""
+    decls = []
+    for m in LOWER_DECL.finditer(text):
+        indent = len(m.group(1))
+        end = len(text)
+        pos = text.find('\n', m.end())
+        while pos >= 0:
+            line_start = pos + 1
+            nl = text.find('\n', line_start)
+            line = text[line_start:nl if nl >= 0 else len(text)]
+            stripped = line.lstrip(' \t')
+            if stripped and len(line) - len(stripped) <= indent and not stripped.startswith(CONTINUATION):
+                end = line_start
+                break
+            pos = nl
+        decls.append((m.group(2), m.start(), end))
+    return decls
+
+
+def lower_reads(masked, start, end, names):
+    """區間裡小寫名稱被「讀」的位置:在 {…} 裡(大括號深度相對區間起點),或緊接在 = / => / return 之後。
+    不算:屬性存取(.name)、宣告名本身、屬性名或指派(name=)。回 [(名稱, 位置)]。"""
+    if not names:
+        return []
+    pat = re.compile(r'(?<![\w$.])(' + '|'.join(re.escape(x) for x in sorted(names)) + r')(?![\w$])')
+    seg = masked[start:end]
+    depth_at, d = [], 0
+    for ch in seg:
+        depth_at.append(d)
+        if ch == '{':
+            d += 1
+        elif ch == '}':
+            d = max(0, d - 1)
+    reads = []
+    for m in pat.finditer(seg):
+        k = m.start()
+        before = seg[max(0, k - 40):k].rstrip()
+        if re.search(r'\b(?:const|let|var|function)$', before):
+            continue
+        if re.match(r'\s*=(?![=>])', seg[m.end():]):
+            continue
+        if depth_at[k] > 0 or before.endswith('=') or before.endswith('=>') or re.search(r'\breturn$', before):
+            reads.append((m.group(1), start + k))
+    return reads
+
+
+def resolve(decls, name, pos):
+    """引用 → 同名宣告:取引用位置之前最近的那份;之前沒有就取之後第一份(函式宣告可先用後宣告)。"""
+    same = [d for d in decls if d[0] == name]
+    prior = [d for d in same if d[1] <= pos]
+    if prior:
+        return max(prior, key=lambda d: d[1])
+    return min(same, key=lambda d: d[1]) if same else None
+
+
 def inside(spans, pos):
     return any(a <= pos < b for a, b in spans)
 
 
 def tabs_list_in_chrome_body(source):
     text = mask_comments(source)
+    masked = mask_strings(text)
     extents = top_level_components(text)
-    # 1. 會畫出 TabsList 的同檔元件(遞移)
+    lowers = lower_declarations(text)
+    lower_names = {d[0] for d in lowers}
+    # 1. 會畫出 TabsList 的同檔元件(大寫,以 <Name 用)與小寫變數 / 函式(以 {name}、name() 用)(遞移)
     tabs_names = {'TabsList'}
+    tabs_decls = set()
+
+    def renders_tabs(a, b):
+        chunk = text[a:b]
+        if any(re.search(r'<' + re.escape(t) + r'\b', chunk) for t in tabs_names):
+            return True
+        return any(resolve(lowers, name, pos) in tabs_decls for name, pos in lower_reads(masked, a, b, lower_names))
+
     changed = True
     while changed:
         changed = False
         for name, ranges in extents.items():
             if name in tabs_names:
                 continue
-            for a, b in ranges:
-                chunk = text[a:b]
-                if any(re.search(r'<' + re.escape(t) + r'\b', chunk) for t in tabs_names):
-                    tabs_names.add(name)
-                    changed = True
-                    break
+            if any(renders_tabs(a, b) for a, b in ranges):
+                tabs_names.add(name)
+                changed = True
+        for decl in lowers:
+            if decl not in tabs_decls and renders_tabs(decl[1], decl[2]):
+                tabs_decls.add(decl)
+                changed = True
     # 2. chrome body 區間;本身把 children 放進 chrome body 的同檔元件,它的元素區間也算(遞移)
     body_names = set(BODY_TAGS)
     changed = True
@@ -220,6 +316,11 @@ def tabs_list_in_chrome_body(source):
         for m in re.finditer(r'<' + re.escape(t) + r'\b', text):
             if inside(spans, m.start()):
                 hits.append(text.count('\n', 0, m.start()) + 1)
+    # 3. body 區間裡讀到「會畫出 TabsList 的小寫變數 / 函式」({tabs}、{renderTabs()})也算
+    for a, b in spans:
+        for name, pos in lower_reads(masked, a, b, lower_names):
+            if resolve(lowers, name, pos) in tabs_decls:
+                hits.append(text.count('\n', 0, pos) + 1)
     return sorted(set(hits))
 
 
@@ -241,6 +342,8 @@ governance_hook_grep_capture ROOT_SIG_A 'tabs-body root signature escape filter 
 #       同檔一支 story 用 Tabs、另一支 story 的 Dialog 用 DialogBody 就被當成 TabsList 塞進 body(accordion /
 #       segmented-control principles 的「何時用 Tabs」對照)。改成元素包含關係:<TabsList(或同檔會畫出它的元件)
 #       落在 <DialogBody|SheetBody|SurfaceBody …>…</…> 區間內(同檔把 children 放進 body 的包裝元件也算 body)。
+#       間接層:大寫元件以 <Name 用;小寫變數 / 函式(`const tabs = (<Tabs><TabsList…)`、`const renderTabs = () => …`)
+#       以 {tabs}、{renderTabs()} 讀進 body 也算(核對者 Tv5 / Tv6:這兩種舊判法擋、只認大寫的版本漏放)。
 #       註解裡的字不算;找不到配對的結束標籤 → 區間到檔尾(照擋)。兩個字都出現才叫解析器(大檔不付成本)。
 ROOT_SIG_B=""
 if governance_hook_grep_q 'tabs-body TabsList matcher failed' "$CONTENT" -q '<TabsList' \
