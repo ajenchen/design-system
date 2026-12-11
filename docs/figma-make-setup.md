@@ -34,7 +34,7 @@ export default function App() {
   return (
     <div className="bg-canvas text-foreground p-8">
       <Button variant="primary">Hello from DS</Button>
-      <Avatar name="Wendy" />
+      <Avatar alt="Wendy" />
     </div>
   )
 }

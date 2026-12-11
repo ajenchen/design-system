@@ -12,12 +12,17 @@
     "probe-skeleton-band-raster.mjs": "刻意只手動跑(2026-11-18 記):它是決策紀錄的可重跑依據,不是閘 —— 檔頭 :7「這是決策紀錄的可重跑依據,不是 CI 閘;數字會隨 Chromium 版本浮動,看的是倍數關係」。它用 CDP LayerTree.profileSnapshot 量四種骨架底畫法的光柵毫秒數,只印數字、沒有任何紅綠斷言;數字與結論收在 packages/design-system/src/components/DataTable/data-table.tsx:1004–1012(骨架底 docblock 的四種畫法實測,:1006 指名這支探針),而那份光柵成本在同檔 :1034–1037 寫明「已知且接受」(行號 2026-12-07 trig2b 重核;原寫 :645–655 / :677–680 已漂移),所以沒有、也不該有守這個數的 CI 閘。同一層使用者看得到的行為(快速捲動零空白幀、畫得動的機器不出骨架)由 scripts/data-table-fast-scroll.mjs 在 ci.yml verify-browser-datatable 的「DataTable pixel invariants (browser)」那一步守(同一步的 --assert-max-blank-frames=0 與 --assert-max-shell-frames=0;原寫的行號 :512 / :523 在合回第一波後已不對,2026-11-20 WP-21 改指步驟名)。",
     "probe-windows-scrollbar.mjs": "刻意只手動跑(2026-09-27 記):它是截圖探針 —— 輸出 tmp/scrollbar-probe/{story}-baseline.png / -windows-sim.png / -corner-zoom.png 與 report.json 給人看右下角捲軸與圓角外框的關係,沒有任何「溢出多少算紅」的斷言可以讓 CI 判紅綠;同一個幾何(Bug H:Windows 傳統捲軸溢出圓角外框)的 CI 閘是 scripts/data-table-scrollbar-visibility.mjs(斷言 B 捲動區落在裁切祖先 padding-box 內 / C 捲軸內外側 hit-test / D 外側半條像素,ci.yml verify-browser-datatable `--quick` + focus-deep-gates.yml 全矩陣 + --selftest),它同樣拿掉 --hide-scrollbars。2026-09-25 補的「沒捲軸 = exit 1」只是讓手動跑時不印假 complete。"
   },
-  "nightlyOnlyCount": 1,
+  "nightlyOnlyCount": 3,
   "nightlyOnly": [
-    "run-gate-meta-tests.mjs"
+    "run-gate-meta-tests.mjs",
+    "verify-mirror-release.mjs",
+    "verify-published-deploy.mjs"
   ],
-  "elsewhereOnlyCount": 0,
-  "elsewhereOnly": [],
+  "elsewhereOnlyCount": 2,
+  "elsewhereOnly": [
+    "verify-backlog.mjs",
+    "verify-preview-head.mjs"
+  ],
   "triggerDeviationsCount": 7,
   "triggerDeviations": [
     "check:deep-audit/bundle-size",
@@ -35,7 +40,7 @@
     "skill:bug-fix-rhythm",
     "skill:story-writing"
   ],
-  "unsourcedThresholdsCount": 115,
+  "unsourcedThresholdsCount": 116,
   "unsourcedThresholds": [
     "action-bar-toolbar-invariant.mjs:COLLAPSE_EPS=0.5",
     "action-bar-toolbar-invariant.mjs:SCALE_MAX_EDGES=8",
@@ -111,6 +116,7 @@
     "switch-thumb-ring-invariant.mjs:DISC_TOLERANCE=1",
     "tag-overflow-room-invariant.mjs:ROOM_TOLERANCE_PX=0.5",
     "tag-overflow-room-invariant.mjs:MIN_FRAMES=5",
+    "verify-fresh-consumer-from-packed-release.mjs:PROPAGATION_INTERVAL_MS=30_000",
     "lib/a11y-gate.mjs:A11Y_SHARD_MAX=8",
     "lib/browser-gate-limits.mjs:MAX_INSTRUMENT_FAILURES=25",
     "lib/browser-gate-limits.mjs:GEOMETRY_TOLERANCE_PX=1",
@@ -160,7 +166,7 @@
     "hook:check_tailwind_wildcard_in_docs.sh",
     "hook:log_governance_fires.sh"
   ],
-  "gatesWithoutImplementsCount": 107,
+  "gatesWithoutImplementsCount": 110,
   "gatesWithoutImplements": [
     "anatomy-chip-palette-invariant.mjs",
     "audit-linkto-integrity.mjs",
@@ -260,8 +266,11 @@
     "test-sync-atomicity.mjs",
     "test-sync-version-safety.mjs",
     "test-upgrade-provenance-shape.mjs",
+    "verify-backlog.mjs",
+    "verify-consumer-css-entry.mjs",
     "verify-mirror-evidence.mjs",
     "verify-mirror-release.mjs",
+    "verify-preview-head.mjs",
     "verify-privileged-change.mjs",
     "verify-upgrade-provenance.mjs",
     "visual-baseline-diff-report.mjs",
@@ -1715,6 +1724,18 @@
     "hook:log_governance_fires.sh": {
       "expires": "2027-01-31",
       "why": "T6:opt-in 遙測紀錄器,不判不擋;knowledge-prune / governance-health 只把 log 當讀取來源,沒有規則句規定要記。檔頭引的「M18 governance must be instrumented」與現行 M18 對不上(過期引用),應改指 knowledge-prune/SKILL.md 資料來源段"
+    },
+    "verify-consumer-css-entry.mjs": {
+      "expires": "2027-02-28",
+      "why": "BL-377 名稱篩選補 verify- 才進名單:消費端 CSS 入口三片段的規則只住 packages/design-system/README.md「Quick start」與閘檔頭,不在任何規則檔 —— 先寫進 ds-canonical 規則檔(例 ui-development.md)再宣告"
+    },
+    "verify-backlog.mjs": {
+      "expires": "2027-02-28",
+      "why": "BL-377 名稱篩選補 verify- 才進名單:待辦對帳工具(有 OPEN 就 exit 1,不能當 PR 閘);它對應的規則只住 governance/backlog/README.md 規則 6,不在規則檔 —— 改名成不像閘的名字或寫進規則檔再宣告"
+    },
+    "verify-preview-head.mjs": {
+      "expires": "2027-02-28",
+      "why": "BL-377 名稱篩選補 verify- 才進名單:交預覽連結前手動跑的查核工具(要連 Netlify);「預覽不是這個 commit 就不要叫 user 去看」只住 governance/memory/reference_deploy_targets.md,不在規則檔 —— 寫進 AGENTS.md「# Git / release canonical」第 1 步或改名再宣告"
     }
   },
   "valueRolesCount": 20,
