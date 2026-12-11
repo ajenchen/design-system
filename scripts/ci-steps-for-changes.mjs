@@ -1085,15 +1085,19 @@ export const stderrOnlyTrustNoise = (stderr) => {
   const lines = String(stderr ?? '').split('\n').filter((l) => l.trim())
   return lines.length > 0 && lines.every((l) => TRUST_SETTINGS_NOISE.test(l))
 }
-/** 探這台機器一次(有副作用:起子行程、讀檔系統)→ facts */
-export async function probeLocalEnvironment(root = ROOT) {
+/** (c) 的預設探針:動態載入(不進任何閉包),回 lock 的 Playwright runtime 或 null */
+const loadLockedPlaywrightRuntime = async (root) => (await import(join(root, 'infra/governance/lib/playwright-runtime.mjs'))).resolveProvisionedPlaywrightRuntime({ repoRoot: root, environment: process.env })
+/** 探這台機器一次(有副作用:起子行程、讀檔系統)→ facts。探針自己丟錯 = 沒量到 → 該格留 undefined(照跑,不 SKIP);只有量到「沒有」才是 false */
+export async function probeLocalEnvironment(root = ROOT, { loadPlaywrightRuntime = loadLockedPlaywrightRuntime } = {}) {
   const probe = spawnSync(process.execPath, ['-e', `require('node:tls').${SYSTEM_CA_READER}?.('system')`], { encoding: 'utf8' })
   let realNodeModules = true
   try { realNodeModules = !lstatSync(join(root, 'node_modules')).isSymbolicLink() } catch { realNodeModules = true }
-  let runtime = null
-  try { runtime = (await import(join(root, 'infra/governance/lib/playwright-runtime.mjs'))).resolveProvisionedPlaywrightRuntime({ repoRoot: root, environment: process.env }) } catch { runtime = null }
-  return { 'stderr-clean': !stderrOnlyTrustNoise(probe.stderr), 'real-node-modules': realNodeModules, 'playwright-lock-runtime': Boolean(runtime) }
+  let playwrightLockRuntime
+  try { playwrightLockRuntime = Boolean(await loadPlaywrightRuntime(root)) } catch { playwrightLockRuntime = undefined }
+  return { 'stderr-clean': !stderrOnlyTrustNoise(probe.stderr), 'real-node-modules': realNodeModules, 'playwright-lock-runtime': playwrightLockRuntime }
 }
+/** 純函式:一格事實 → 印給人看的字(undefined = 沒量到,不是不成立) */
+export const envFactLabel = (value) => (value === undefined ? '沒量到(照跑)' : value ? '成立' : '不成立')
 
 /** 步驟腳本寫到的 tmp/ 產物路徑(前一步產出、後一步讀的交接點) */
 const TMP_PATH = /(?:^|[\s"'=(])(tmp\/[A-Za-z0-9._-]+)/g
@@ -1331,7 +1335,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const textCache = new Map()
     const readText = (f) => { if (!textCache.has(f)) { try { textCache.set(f, readFileSync(join(ROOT, f), 'utf8')) } catch { textCache.set(f, '') } } return textCache.get(f) }
     const units = runnerUnits(result.picked.filter((s) => !jobs || jobs.includes(s.job)), { envFacts, readText, closureOf: (f) => footprint([f]).closure })
-    console.log(`本機環境前提:${Object.entries(envFacts).map(([k, v]) => `${k}=${v ? '成立' : '不成立'}`).join('、')}`)
+    console.log(`本機環境前提:${Object.entries(envFacts).map(([k, v]) => `${k}=${envFactLabel(v)}`).join('、')}`)
     const logDir = argValue('--log-dir') ?? mkdtempSync(join(tmpdir(), 'ci-steps-run-'))
     const dirty = git('status', '--porcelain', '--untracked-files=no').trim() !== ''
     console.log(`改到的檔 ${files.length} 個 → 本機實跑 ${units.length} 步(CI 會跑、跟這些檔有關的${jobs ? `,限 job ${jobs.join(', ')}` : ''});HEAD ${git('rev-parse', 'HEAD').trim()}${dirty ? '(工作樹有未提交的改動)' : ''};日誌 ${logDir}`)

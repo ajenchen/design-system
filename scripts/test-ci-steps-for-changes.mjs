@@ -56,7 +56,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { argProblems, buildReceipt, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envPrereqNeeds, envPrereqSkip, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
+import { argProblems, buildReceipt, CHANGE_DRIVEN, CI_JUDGED_JOBS, ciSteps, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits } from './ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges } from './ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from './lib/ci-shard-count.mjs'
@@ -320,6 +320,25 @@ try {
     assert.equal(envPrereqSkip(needs, { 'real-node-modules': true }), null)
     assert.equal(envPrereqSkip(needs, {}), null, '沒量到 ≠ 不成立:照跑')
   })
+  {
+    // M8:(c) 探針自己丟錯 = 沒量到 → 照跑不 SKIP(與 (b) 同一種處理);量到「沒有」才 SKIP。測真的 probeLocalEnvironment(值是誰算的一起測)
+    const needsC = [{ key: 'playwright-lock-runtime', file: 't/harness.mjs' }]
+    const thrown = await probeLocalEnvironment(ROOT, { loadPlaywrightRuntime: () => { throw new Error('探針壞了') } })
+    const rejected = await probeLocalEnvironment(ROOT, { loadPlaywrightRuntime: async () => { throw new Error('探針壞了') } })
+    const absent = await probeLocalEnvironment(ROOT, { loadPlaywrightRuntime: () => null })
+    const present = await probeLocalEnvironment(ROOT, { loadPlaywrightRuntime: () => ({ executablePath: '/x' }) })
+    check('probeLocalEnvironment (c):探針丟錯(同步或 reject)→ undefined、照跑不 SKIP、印「沒量到」;回 null → false、SKIP;回 runtime → true、照跑', () => {
+      for (const facts of [thrown, rejected]) {
+        assert.equal(facts['playwright-lock-runtime'], undefined, '探針丟錯不得記成「前提不成立」')
+        assert.equal(envPrereqSkip(needsC, facts), null, '沒量到 → 照跑')
+      }
+      assert.match(envFactLabel(thrown['playwright-lock-runtime']), /^沒量到/)
+      assert.equal(absent['playwright-lock-runtime'], false)
+      assert.match(envPrereqSkip(needsC, absent) ?? '', /^環境前提不成立:.*由 CI 判$/, '對照組:量到沒有 → 仍 SKIP')
+      assert.equal(present['playwright-lock-runtime'], true)
+      assert.equal(envPrereqSkip(needsC, present), null)
+    })
+  }
   check('directScriptsOf:`node --test a b` 每一支都收、npm run 別名遞迴展開(真 package.json 的 test:setup-governance)', () => {
     assert.deepEqual(directScriptsOf(['node --test scripts/a.mjs scripts/b.mjs']), ['scripts/a.mjs', 'scripts/b.mjs'])
     assert.ok(directScriptsOf(['npm run --silent test:setup-governance']).includes('scripts/test-setup-governance.mjs'), '量具拿得到資料:別名第二支也收')
