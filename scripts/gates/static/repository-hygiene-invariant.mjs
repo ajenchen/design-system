@@ -430,7 +430,7 @@ function auditInformationArchitecture({ root, present, areasDoc, classify, untra
     orphans.push(path)
   }
 
-  // R9 擠成一層:一個資料夾直接放的非生成檔超過上限 → 不好找;只准是帶 review 到期日的 charter 區(現行唯一 = scripts/,0.1.0-beta.162 分子資料夾)
+  // R9 擠成一層:一個資料夾直接放的非生成檔超過上限 → 不好找;只准是帶 review 到期日的 charter 區(分子資料夾排定中的暫時豁免;唯一用過的 scripts/ 在 0.1.0-beta.162 分完後拿掉,現在沒有區靠它)
   const directCounts = new Map()
   for (const path of present) {
     if (classify(path) === 'generated-output') continue

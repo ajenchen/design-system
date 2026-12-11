@@ -1247,13 +1247,6 @@
         "rejects": "手寫子代理;改 canonical 再生成"
       },
       {
-        "path": ".claude/benchmarks",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "世界級設計系統原始碼抓取腳本與說明(抓下來的內容被 .gitignore 擋)",
-        "rejects": "抓下來的第三方原始碼"
-      },
-      {
         "path": ".claude/logs",
         "kind": "directory",
         "category": "provider-view",
@@ -1299,17 +1292,6 @@
         "rejects": "新快照(視覺基線住 infra/governance/baseline)"
       },
       {
-        "path": ".claude/tracker",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "M22 引用待補清單",
-        "rejects": "待辦(待辦只住 governance/backlog/items.json)",
-        "review": {
-          "date": "2027-01-31",
-          "note": "與「待辦只住 governance/backlog」衝突的舊追蹤檔;到期前併入待辦正本或刪除"
-        }
-      },
-      {
         "path": ".claude/skills",
         "kind": "directory",
         "category": "provider-view",
@@ -1334,8 +1316,8 @@
         "path": "generated/governance",
         "kind": "directory",
         "category": "governance",
-        "accepts": "build graph 產生的治理計數、覆蓋矩陣與 runtime validator",
-        "rejects": "手寫的檔案;改內容改上游正本再 governance:generate"
+        "accepts": "build graph 步驟(scripts/data/governance-build-graph.json)產生的治理計數、覆蓋矩陣與 runtime validator;整個資料夾也是 Claude plugin 執行期的根目錄之一(infra/governance/lib/managed-host-assurance.mjs)",
+        "rejects": "手寫的檔案;治理編譯器(@qijenchen/governance)的輸出 —— 那住 governance/generated。改內容改上游正本再 governance:generate"
       },
       {
         "path": "governance/archive",
@@ -1368,8 +1350,8 @@
         "path": "governance/generated",
         "kind": "directory",
         "category": "governance",
-        "accepts": "build graph 產生的治理投影",
-        "rejects": "手寫的檔案;改內容改上游正本再 governance:generate"
+        "accepts": "治理編譯器(@qijenchen/governance;packages/governance/canonical/manifest.json 的 outputDirectory)產生的控制面投影與 provider adapter,由 governance/control-plane.lock.json 整包封存",
+        "rejects": "手寫的檔案;build graph 步驟產生的計數 / 矩陣 —— 那住 generated/governance(這裡多放一個檔,編譯器的封存比對 GOV-SNAPSHOT-001 就紅)。改內容改上游正本再 governance:generate"
       },
       {
         "path": "governance/memory",
@@ -1551,7 +1533,17 @@
         "kind": "directory",
         "category": "automation",
         "accepts": "工具:人或代理手動跑、被別的腳本呼叫、只在手動 / 發布 workflow 跑的腳本",
-        "rejects": "閘(自動觸發的 workflow 或 test / check 指令呼叫的)、測試、產生器、共用模組"
+        "rejects": "閘(自動觸發的 workflow 或 test / check 指令呼叫的)、測試、產生器、共用模組",
+        "purposeGlobs": [
+          {
+            "glob": "scripts/tools/branch-cleanup.mjs",
+            "purpose": "手動工具:squash 合併後清本機分支 —— 分支尖端等於某個已合併 PR 的 head 才刪(squash 後 git 的祖先判定恆為未合併),對不上就跳過;用法見檔頭"
+          },
+          {
+            "glob": "scripts/tools/data-table-hover-follow.mjs",
+            "purpose": "手動量測:游標連續移動時 DataTable 列高亮跟不跟得上(固定節奏送滑鼠移動,量頁面實收次數與最大間隔);與 data-table-hover-after-scroll.mjs(單次延遲)、measure:data-table-hover-scroll-cost 同族,回報 hover 卡頓時跑"
+          }
+        ]
       },
       {
         "path": "scripts/user-probe",
@@ -1575,28 +1567,6 @@
       }
     ],
     "findings": [
-      {
-        "id": "scripts-unreferenced-tools",
-        "kind": "orphan",
-        "paths": [
-          "scripts/tools/branch-cleanup.mjs",
-          "scripts/tools/consumer-pr-open.mjs",
-          "scripts/tools/consumer-run-approve.mjs",
-          "scripts/tools/data-table-hover-follow.mjs",
-          "scripts/tools/migrate-stories-meta-width.py"
-        ],
-        "disposition": "沒有任何執行面、文件或匯出提到的 scripts/ 工具。0.1.0-beta.162 依 BL-315 刪掉建議刪的 5 支(BL-315 evidence[7]);剩下這幾支到期前逐支決定:接進執行面、在 scripts/tools charter 寫明用途,或刪除",
-        "expiresOn": "2027-01-31"
-      },
-      {
-        "id": "fork-template-readme-name",
-        "kind": "orphan",
-        "paths": [
-          "packages/design-system/ds-canonical/templates/_README.md"
-        ],
-        "disposition": "fork-template 階段整個資料夾複製的說明檔,檔名不是 README.md 慣例所以沒被認出;到期前改名 README.md 或併進 ds-canonical 的說明",
-        "expiresOn": "2027-01-31"
-      },
       {
         "id": "backlog-user-view-beside-source",
         "kind": "mixed",

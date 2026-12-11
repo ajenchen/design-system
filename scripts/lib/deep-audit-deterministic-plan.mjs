@@ -10,7 +10,7 @@ import {
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_REPO_ROOT = resolve(SCRIPT_ROOT, '..')
-export const DEFAULT_DETERMINISTIC_PLAN_PATH = resolve(SCRIPT_ROOT, 'deep-audit-deterministic-plan.json')
+export const DEFAULT_DETERMINISTIC_PLAN_PATH = resolve(SCRIPT_ROOT, 'data/deep-audit-deterministic-plan.json')
 const DEFAULT_SCHEMA_PATH = resolve(SCRIPT_ROOT, 'schemas/deep-audit-deterministic-plan.schema.json')
 export const DETERMINISTIC_CAPABILITY_ORDER = Object.freeze(['local', 'build', 'network', 'published-release'])
 export const NETLIFY_LIVE_UNOBSERVED_REASON = 'NETLIFY_LIVE_CREDENTIAL_REFERENCE_ABSENT'

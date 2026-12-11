@@ -47,7 +47,6 @@ const USER_KINDS = new Set(['user-directed', 'user-decision'])
 // 檔名像待辦清單、但已改成歷史 reference(內容指向 BL 編號)或本身是工具的已提交檔。新增一筆要寫理由。
 export const ALLOWED_LIST_FILES = new Map([
   ['governance/planning/m22-citation-backlog.md', '歷史優先序快照;未結的驗證債已搬到 BL-025'],
-  ['.claude/tracker/m22-citation-backlog.md', '同上一份的舊版鏡像(本機狀態區);檔頭指向 BL-025'],
   ['.claude/logs/dim74-overlay-backlog.md', '2026-07-16 重掃紀錄;未結的 7 檔已搬到 BL-026'],
   ['infra/governance/schemas/backlog.schema.json', '正本自己的欄位規格,不是另開的清單'],
 ])

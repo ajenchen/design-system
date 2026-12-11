@@ -71,7 +71,7 @@ export const STALL_FRACTION = 0.75
  * 1500px/s = 一般速度閘在 CI 斷言的最低速(ci.yml dpr1 / dpr2 迴圈的第一格),容忍 ≈ 233ms,是上面最大停頓的 1.8 倍;
  * 弄壞的延遲(160ms 殼)與一般判準(零殼)都與速度無關,所以換速度不改這格要證明的東西(本機 1500 dpr2 --sabotage=on:殼 18 幀、延遲 150ms,照紅)。
  */
-// @value-source: .github/workflows/ci.yml:1666 「for peak in 1500 3000 4500; do dpr2_run "perception-$peak"」(dpr2 迴圈第一格)
+// @value-source: .github/workflows/ci.yml:1671 「for peak in 1500 3000 4500; do dpr2_run "perception-$peak"」(dpr2 迴圈第一格)
 export const CONTROL_PEAK_PX_S = 1500
 export const CONTROL_DPR = 2
 /** 這個速度下,停頓多久才會讓那一次被判整窗跳轉(毫秒)。 */
