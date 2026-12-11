@@ -296,7 +296,8 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
  *
  * 消費者:`components/Popover/popover.tsx` PopoverContent(SelectMenu → Select / Combobox / PeoplePicker、DatePicker、TimePicker、
  * DataTable 篩選 / 欄位顯示面板、AgentPanel 歷史浮層、Coachmark 全部經它);2026-10-27 起 DialogContent / SheetContent 的 modal 路徑
- * (`modal: true`,下段;待辦總帳 R1b-FN1b)。
+ * (`modal: true`,下段;待辦總帳 R1b-FN1b);2026-12-11 起 DropdownMenuContent(ContextMenuContent 包它;
+ * `components/DropdownMenu/dropdown-menu-keyboard.ts` useMenuContentKeyboard,BL-415:修前 Esc 後立刻按 Enter 執行了剛關掉的選單裡反白的那一項)。
  *
  * **modal 浮層多兩件事**(`modal: true`;Dialog / Sheet 這種 Radix modal):Radix modal 在內容**掛上**時對旁邊整頁做 `hideOthers(content)`
  * (`@radix-ui/react-dialog` 1.1.15 `dist/index.mjs` DialogContentModal 的 useEffect,`aria-hidden` 套件),**卸載**才撤 —— 收起動畫期間觸發點
