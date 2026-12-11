@@ -1099,6 +1099,64 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 52. TMPDIR cleanup safety"
 fi
 
+# ── BL-232(2026-12-11):R1 三個比對缺口,每項兩面 ─────────────────────────────────────────────
+# (2) A.2 / A.5 用共用遮罩(lib/_comment_mask.sh)切出的行:註解裡寫的 <table> / <button> / {/* <input> */} 不算;真控件照擋。
+run_hook "PreToolUse" "Write" "$STORIES_BTN" '
+// 這裡不用 <table>,改用 DataTable
+// 這裡不要用 <button>
+export const Demo = { render: () => (
+  <div>
+    {/* <input> 是舊寫法 */}
+    <Button>送出</Button>
+  </div>
+) };
+'
+expect_pass_silent "BL232-2a. 註解裡的 <table> / <button> / {/* <input> */} → silent"
+run_hook "PreToolUse" "Write" "$STORIES_BTN" '
+// 這裡不要用 <button>
+export const Demo = { render: () => <button type="button" className="rounded-md border px-3 py-2">送出</button> };
+'
+expect_block "BL232-2b. 註解之外的真 <button>(同檔也有註解)→ BLOCK" "A.5 raw form control"
+run_hook "PreToolUse" "Write" "$STORIES_BTN" '
+// 這裡不用 <table>
+export const Demo = { render: () => <table><tbody><tr><td>x</td></tr></tbody></table> };
+'
+expect_block "BL232-2c. 註解之外的真 <table> → BLOCK" "A.2 raw <table>"
+
+# (3) B:開標籤裡的 {…}(含 =>)不再截斷比對
+run_hook "PreToolUse" "Write" "$STORIES_BTN" '
+export const Demo = { render: () => <Button onClick={() => setOpen(false)}>關閉</Button> };
+'
+expect_block "BL232-3a. <Button onClick={() => setOpen(false)}>關閉</Button> → BLOCK" "B dismiss via label"
+run_hook "PreToolUse" "Write" "$STORIES_BTN" '
+export const Demo = { render: () => <Button onClick={() => { setOpen(false) }}>儲存</Button> };
+'
+expect_pass_silent "BL232-3b. 同樣的 onClick、標籤不是關閉類(儲存)→ silent"
+
+# (1) proposed-text-v1 有寫入前內容(磁碟上的檔)→ 只報這次寫入新出現的違規;CI 靜態重播照舊整份判
+DIFF_REL="packages/design-system/src/components/Foo/before-image.stories.tsx"
+DIFF_FP="$TMP_DIR/$DIFF_REL"
+mkdir -p "$(dirname "$DIFF_FP")"
+printf '%s\n' '<table><tr><td>舊表</td></tr></table>' > "$DIFF_FP"
+trusted_payload() {
+  jq -cn --arg fp "$DIFF_FP" --arg rel "$DIFF_REL" --arg proposed "$1" \
+    '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,governance_write_state:{schemaVersion:1,path:$rel,kind:"text",content:$proposed}}}'
+}
+run_raw_trusted "$(trusted_payload $'<table><tr><td>舊表</td></tr></table>\n<p>新增說明</p>')"
+expect_pass_silent "BL232-1a. 既有的 <table> 沒動、只加一行無關內容 → silent"
+run_raw_trusted "$(trusted_payload $'<table><tr><td>舊表</td></tr></table>\n<table><tr><td>新表</td></tr></table>')"
+expect_block "BL232-1b. 新加一個 <table> → BLOCK" "新表"
+run_raw_trusted "$(trusted_payload $'<table><tr><td>舊表</td></tr></table>\n<table><tr><td>舊表</td></tr></table>')"
+expect_block "BL232-1c. 一模一樣的 <table> 再加一份(數量多了)→ BLOCK" "A.2 raw <table>"
+printf '%s\n' '<DropdownMenuTrigger asChild>' '  <button type="button" aria-label="帳號">A</button>' '</DropdownMenuTrigger>' > "$DIFF_FP"
+run_raw_trusted "$(trusted_payload $'<DropdownMenuTrigger>\n  <button type="button" aria-label="帳號">A</button>\n</DropdownMenuTrigger>')"
+expect_block "BL232-1d. 沒改 <button> 那行、但拿掉上一行的 asChild(違規是這次才出現的)→ BLOCK" "A.5 raw form control"
+printf '%s\n' '<table><tr><td>舊表</td></tr></table>' > "$DIFF_FP"
+export GOVERNANCE_STATIC_REPLAY=1
+run_raw_trusted "$(trusted_payload $'<table><tr><td>舊表</td></tr></table>\n<p>新增說明</p>')"
+unset GOVERNANCE_STATIC_REPLAY
+expect_block "BL232-1e. CI 靜態重播(磁碟 = 同一份)照舊整份判,既有的 <table> 照擋" "A.2 raw <table>"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

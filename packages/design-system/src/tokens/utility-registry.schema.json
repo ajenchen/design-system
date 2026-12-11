@@ -273,6 +273,8 @@
                   "subtree_text_all": { "$ref": "#/$defs/tokenArray" },
                   "subtree_components": { "$ref": "#/$defs/tokenArray" },
                   "subtree_min": { "type": "integer", "minimum": 1, "maximum": 8 },
+                  "item_components": { "$ref": "#/$defs/tokenArray" },
+                  "item_min": { "type": "integer", "minimum": 1, "maximum": 8 },
                   "ancestor_any": { "$ref": "#/$defs/tokenArray" },
                   "direct_children_all": { "$ref": "#/$defs/tokenArray" },
                   "direct_children_min": { "type": "integer", "minimum": 1, "maximum": 8 },
