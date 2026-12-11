@@ -7,7 +7,7 @@
  *         代號登記表(代號 → 類別 寫錯 misuse / 代價 tradeoff → 說明)只住出口那一份(2026-12-11 BL-429;認領規則 → 該資料夾 README.md
  *         「dev-warnings.ts:開發提醒的出口與認領」)。這是消費端認領檔(scripts/audit-consumer-a11y.mjs)判「認領了甲類 / 不存在的代號」
  *         的依據 —— 新提醒不登記就進不來,DS 這側不漂移。
- *   紅(逐一指名 file:line,exit 1):
+ *   紅: 下列任一筆,逐一指名 file:line,exit 1 ——
  *     W1 出貨原始碼(packages/design-system/src 底下的 .ts / .tsx,範例 *.stories.tsx、測試 *.test.* / *.spec.ts、宣告檔 .d.ts 除外)
  *        在出口以外用到 `console.warn` / `console.error`(呼叫、別名、`console['warn']` 都算)。
  *     W2 出口以外用 `process.env.NODE_ENV` / `import.meta.env` 判開發模式 —— 開發檢查一律問 `dsDevChecksEnabled()`,
