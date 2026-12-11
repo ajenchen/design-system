@@ -21,12 +21,8 @@
  */
 
 import * as React from 'react'
-import { X as XIcon } from 'lucide-react'
-import { Button } from '@/design-system/components/Button/button'
-import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
-import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
@@ -54,6 +50,7 @@ import {
 } from './app-shell-context'
 import { AppShellAgentHost, AppShellCoexistenceFrame, useAppShellCoexistence, type AppShellCoexistence } from './app-shell-coexistence'
 import { SkipToMain } from './app-shell-skip-link'
+import { AppShellAsideHeaderContent } from './app-shell-aside-header'
 
 export type { PanelDisplay, PanelWidthRange, AppShellCoexistence }
 
@@ -775,19 +772,8 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
     const panel = useAppShellPanel('right', { contentType, widthRange: range, defaultWidth }, { onWidthCommit })
     // 把手以 aria-controls 指向自己調整的這一欄(W3C APG Window Splitter;resize-handle.spec.md API `ariaControls`;Menu 的把手早已如此)(來源:https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/windowsplitter/windowsplitter-pattern.html#L95)
     const asideId = React.useId()
-    // × 的讀屏名稱:I18nProvider 的 `app-shell.closePanel` → DS 預設「關閉」(同 Dialog / Sheet / Popover 標題列 ×,lib/i18n/README.md「Fallback chain」)
     const { t } = useI18n()
     if (!panel || panel.display !== 'side-by-side' || panel.width === undefined || !panel.range) return null
-    const dismiss = (
-      <Button
-        iconOnly
-        dismiss
-        size="sm"
-        startIcon={XIcon}
-        aria-label={t('app-shell', 'closePanel', '關閉') /* i18n-allow: DS 預設 */}
-        onClick={() => setAsideOpen(false)}
-      />
-    )
 
     return (
       <aside
@@ -819,22 +805,10 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
           onValueCommit={panel.onResizeCommit}
           onDraggingChange={panel.onDraggingChange}
         />
-        {/* always-on header(title + 右側操作 + close X;給了 tabsSlot 多一列分頁)+ body(ScrollArea;padding 由內容自帶,spec「Aside body padding」)。
-            2026-05-20 migrate 消費 ChromeHeader primitive(header-canonical.spec.md「6. Background ownership」:
-            nested chrome header 透明繼承 parent,aside 自身已 bg-surface)。
-            2026-12-11(BL-427):tabsSlot / actions 與 SheetHeader / DialogHeader 等價(app-shell.spec.md「Aside 標頭」能力表)。
-            標題截斷時滑過出全文(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」;同 SheetTitle / DialogTitle 的 TruncatedText,display="block":h2 是 block container)。 */}
+        {/* always-on header + body(ScrollArea;padding 由內容自帶,spec「Aside body padding」)。2026-05-20 起消費 ChromeHeader(header-canonical.spec.md
+            「6. Background ownership」:nested chrome header 透明繼承 parent,aside 自身已 bg-surface);標題列內容 → ./app-shell-aside-header.tsx(BL-427) */}
         <ChromeHeader tabsSlot={tabsSlot}>
-          <h2 className="text-body-lg font-medium flex-1 min-w-0 truncate"><TruncatedText display="block">{title}</TruncatedText></h2>
-          {/* 右側按鈕位:〔操作 …〕〔分隔線〕〔×〕,× 永遠最右;只有 × 時 × 直接是標題列的子節點(同 overlay-surface.tsx surfaceHeaderRow 的排法;
-              分隔線 = action-bar.spec.md「五、分隔線規則」第 3 條)。gap-2 = action-bar.spec.md「分隔線幾何」自身兩端各 4px 於 gap-2 容器(兩側 12 對稱) */}
-          {actions != null ? (
-            <div data-slot="app-shell-aside-header-actions" className="flex shrink-0 items-center gap-2">
-              {actions}
-              <ButtonDivider />
-              {dismiss}
-            </div>
-          ) : dismiss}
+          <AppShellAsideHeaderContent title={title} actions={actions} onClose={() => setAsideOpen(false)} />
         </ChromeHeader>
         <ScrollArea className="flex-1 min-h-0">
           {children}
