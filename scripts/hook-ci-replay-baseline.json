@@ -1,6 +1,6 @@
 {
  "note": "scripts/hook-ci-replay-invariant.mjs 的既有違規凍結名單:每格(hook \\t event \\t 檔)記違規行的指紋(正規化同 governance-check.mjs contentDebtItems:去掉根目錄、數字換 #),只准縮;texts 只給人讀。改動只經 --update-baseline,新增的格會出現在 PR diff。",
- "cellCount": 160,
+ "cellCount": 159,
  "cells": {
   "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AccountMenu/account-menu.tsx": [
    "391e7049c97695a8",
@@ -1137,20 +1137,6 @@
    "cd471759fbee8fec",
    "e3bed078d2711c7e",
    "f7759ddc636038cb",
-   "fc8b830882cf0378",
-   "ffc7a36f9e5deffc"
-  ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Field/_field-contract-probes.tsx": [
-   "2199a3a0d00aa0aa",
-   "363f188d8e8e96c3",
-   "3f70911353b7b230",
-   "3f7ee827b2d629e2",
-   "4f0defa88c5a17ff",
-   "518044bd03651feb",
-   "9f9fcc312d0b4e33",
-   "cb9ff328173a1dac",
-   "cd471759fbee8fec",
-   "e3bed078d2711c7e",
    "fc8b830882cf0378",
    "ffc7a36f9e5deffc"
   ],
@@ -2594,20 +2580,6 @@
    "background: 'rgba(#,#,#,.#)', color: '#fff', padding: '#px #px',",
    "font: '#px/#.# ui-monospace, SFMono-Regular, Menlo, monospace',",
    "borderRadius:",
-   "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
-   "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
-   "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
-   "字級 / 字重 / 行高 / 字距 → tokens/typography/typography.spec.md「Token 表」「line-height 覆蓋」(字重只有 normal / medium / bold)",
-   "圓角 → tokens/radius/radius.spec.md「四檔」(sm #px 只給短邊 ≤ #px;一般元件 md;浮層外殼 lg;膠囊 full)",
-   "透明度 → tokens/opacity/opacity.spec.md(只負責停用;多層元件換色)",
-   "陰影 → tokens/elevation/elevation.spec.md「層級」(頁面內容層 # / 浮層 #)",
-   "shadcn 別名 / 原料色 → tokens/color/color.spec.md 依用途選語意色(原料 var() 只有 Tag / Avatar / Calendar 例外)",
-   "詳 utility-registry.json `_meta.spec_sources` + M#「DS 內既有 canonical 優先」。",
-   "Per-line escape:行尾註解 `@token-registry-ok: <rationale>`(audit 可追)。"
-  ],
-  "check_opacity_token_usage.sh\tPreToolUse\tpackages/design-system/src/components/Field/_field-contract-probes.tsx": [
-   "⚠️ M# / Dim # violation:Tailwind utility 繞 SSOT registry。",
-   "[typography weight] font-semibold",
    "SSOT:packages/design-system/src/tokens/utility-registry.json(block list per category)",
    "修法:不要照 Tailwind 名字換一個名字 —— 先判斷「這個元素是哪一種東西」,再查那一類規格的用途表選檔",
    "(#-#-# user:「所有要用 token的地方在用的時候本來就要動腦想怎樣才符合ds的SSOT」):",
