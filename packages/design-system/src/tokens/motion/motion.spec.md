@@ -29,7 +29,7 @@ Hover delay token 是「hover 觸發 → 延遲 N ms → overlay 顯示」的延
 
 | 名字(程式常數,`tokens/motion/motion.ts`) | 值 | 用於 | 為何 |
 |---|---|---|---|
-| `MOTION_DELAY_PLAIN_MS` | `500ms` | Tooltip 純文字提示 | 被動 hint,需 user「真停留」才觸發,避免滑過列表時 N 次視覺擾動。對齊 Material 3 plain tooltip 500ms / Apple HIG ~500ms(Radix 預設 700ms、shadcn 預設 0ms,不算在內,見「世界級對照」) | <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
+| `MOTION_DELAY_PLAIN_MS` | `500ms` | Tooltip 純文字提示 | 被動 hint,需 user「真停留」才觸發,避免滑過列表時 N 次視覺擾動。對齊 Material 3 plain tooltip 500ms / Apple HIG ~500ms(Radix 預設 700ms、shadcn 預設 0ms,不算在內,見「世界級對照」) | <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL;2026-12-12 待辦 BL-378 L-08 改寫此句時對過同檔「世界級對照」表 -->
 | `MOTION_DELAY_RICH_MS` | `700ms` | HoverCard / ProfileCard 內容預覽 | 含 avatar / fields / actions 的 rich content(可能含 fetch)。User 必須「真的想看」才停留 700ms,避免列表掃視時誤觸發 N 個 fetch waterfall |
 | `MOTION_DELAY_CLOSE_MS` | `200ms` | 所有 overlay 關閉 | Mouse leave 後給 200ms 緩衝(user 可能誤滑出再回來)。對齊 UX 共識「close delay ≤ open delay」+ 既有 Avatar `closeDelay={200}` 值 |
 | `MOTION_DELAY_SKIP_MS` | `300ms` | Tooltip 掃描窗口(Provider `skipDelayDuration`) | 剛關掉一個提示後的這段時間內滑到下一個觸發點,下一個提示不再等 plain 的 500ms、立即出現(同一行為的第二階段,`../../components/Tooltip/tooltip.spec.md`「出現時機」)。值沿用 Radix Tooltip Provider 的預設 300ms([Radix Tooltip API Reference · Provider](https://www.radix-ui.com/primitives/docs/components/tooltip#provider)),畫面與行為不變;2026-12-01 BL-148 起由 DS 給,產品的 `<TooltipProvider>` 不帶數字 |
@@ -88,7 +88,7 @@ Hover delay token 是「hover 觸發 → 延遲 N ms → overlay 顯示」的延
 | MUI Tooltip | 100ms(`enterDelay = 100`)| —([來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Tooltip/Tooltip.js#L247)) |
 | **DS canonical(本 spec)** | **500ms** | **700ms** |
 
-500ms 對齊 Material 3 / Apple HIG(兩家集中在 500ms;shadcn 包 Radix、預設 0ms,見上表,不算在內),避 MUI/Ant 100ms(form input fast-tier 不適通用 chrome)+ Radix 700(過保守)兩極端。Rich 700ms 比 plain 多 200ms 反映 fetch / multi-section content「真的想看」門檻。 <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
+500ms 對齊 Material 3 / Apple HIG(兩家集中在 500ms;shadcn 包 Radix、預設 0ms,見上表,不算在內),避 MUI/Ant 100ms(form input fast-tier 不適通用 chrome)+ Radix 700(過保守)兩極端。Rich 700ms 比 plain 多 200ms 反映 fetch / multi-section content「真的想看」門檻。 <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL;2026-12-12 待辦 BL-378 L-08 改寫此句時對過同檔「世界級對照」表 -->
 
 ## 相關
 
