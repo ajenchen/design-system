@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-11T01:03:53.800Z"
+    "generatedAt": "2026-12-11T09:16:21.220Z"
   },
   "components": {
     "accordion": {
@@ -139,6 +139,7 @@
         "展示": [
           "design-system-components-appshell-展示--primary-sidebar",
           "design-system-components-appshell-展示--aside-footer-composer",
+          "design-system-components-appshell-展示--aside-header-tabs",
           "design-system-components-appshell-展示--primary-sidebar-with-tabs",
           "design-system-components-appshell-展示--board-view-by-status",
           "design-system-components-appshell-展示--board-view-swimlanes",
@@ -2081,5 +2082,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1187
+  "totalStories": 1188
 }
