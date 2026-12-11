@@ -12126,16 +12126,17 @@
       "id": "BL-379",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "drift-162-datatable-area",
-      "title": "漂移包 3 DataTable 一帶只剩擴選提示列的長相(H-02)與 L-12 字樣「個被 filter 隱藏」→「個被篩選隱藏」:兩件都併入擴選提示列統一那一包(同在 bulk-action-bar 檔;H-02 照 user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」,L-12 屬介面文字中英一致、協調者已判「篩選」dt-impl.md:226,7af0ff8a 還原長相時一併退回);其餘 M-07、M-09、M-10、L-01、L-02、L-09–L-11、L-13–L-15 已在 0.1.0-beta.162 做完",
+      "title": "漂移包 3 DataTable 一帶(H-02 擴選提示列兩種寫法、L-12「個被 filter 隱藏」字樣與 M-07、M-09、M-10、L-01、L-02、L-09–L-11、L-13–L-15)全部做完",
       "valueGate": "③",
       "suggestion": "合回後另開一包:DataTable WithBulkActions 與 BulkActionBar(元件、三個範例、spec)的擴選提示照 user 2026-12-10 決定統一成灰底 + 句中連結 + 前綴 info icon(原話由協調者轉述,開包前到對話紀錄逐字核對);L-12 字樣併進那包前先問 user。tmp/wip-2026-11-25-backup/notes/b162/reports/dt-bab-unify.patch 與 dt-bab-unify-drafts.json(統一成 Alert neutral + endContent xs tertiary)已被該決定取代,不要套。依據:BulkActionBar 元件與範例的長相 user 說過原本正確、不要改壞(bulk-action-bar.anatomy.stories.tsx 檔頭 2026-10-21 原話與 2026-11-15 更正範圍),work-process「每一包」第 1 點",
       "evidence": [
         "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 13 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts",
         "0.1.0-beta.162 wip/dt 940e4436(L-10 在 a9187181)做完:M-07 DataTable 解剖頁布林列、M-09 Action Bar 範例刪除收進末端溢出、M-10 BulkActionBar 停用動作改 Button disabledReason(規格「a11y 預設」、解剖範例)、L-01 maxHeight 不再收 \"fill\"(data-table.tsx isFillHeight + 開發期警告)、L-02 readTableRowPx 讀 --table-row-* 生效值、L-09 規格 role、L-11 原則頁分組、L-13 規格自然高度 57 / 69、L-14 pagination.tsx 檔頭、L-15 tree-view.spec.md hover-reveal-expanded",
         "0.1.0-beta.162 wip/dt 7af0ff8a(規格核對必修後的修正):M-07 括號照 cell-registry.tsx boolean 寫成「Checkbox,或 meta.control='switch' 時的 Switch」;BulkActionBar 元件與三個範例的提示列、「個被 filter 隱藏」字樣還原成 b20d5032(940e4436 曾改成 neutral + 右側按鈕、篩選)。7af0ff8a 也曾把 DataTable 擴選提示的動作鈕由 Button link 改 xs tertiary(連同 data-table.spec.md「七、BulkActionBar 整合」那句),a15e08ef 依協調者轉述的 user 2026-12-10 決定撤回,data-table.stories.tsx 與 b20d5032 逐字相同、data-table.spec.md 那句回到 b20d5032;這包不再碰提示列的長相",
-        "2801a913:scripts/data-table-baseline-declared.json color-matrix 那筆照修正後的字重量(b1be6858 建置 → 7af0ff8a 建置:元素 252 → 253、幾何 56、class 3、style 4、像素 50970);data-table-baseline-invariant --set=stories,stories-lg --only=datatable exit 0(planned 150、same 138、有變 2 則與宣告相符,WithBulkActions 預設畫面兩組都相同)"
+        "2801a913:scripts/data-table-baseline-declared.json color-matrix 那筆照修正後的字重量(b1be6858 建置 → 7af0ff8a 建置:元素 252 → 253、幾何 56、class 3、style 4、像素 50970);data-table-baseline-invariant --set=stories,stories-lg --only=datatable exit 0(planned 150、same 138、有變 2 則與宣告相符,WithBulkActions 預設畫面兩組都相同)",
+        "0.1.0-beta.162 hint 22a137f7:H-02 擴選提示列統一成一種寫法(灰底 Alert neutral + 前綴 Info + 句中 Button link inline,唯一住處 bulk-action-bar.spec.md「擴選提示列(唯一住處)」,詳 BL-411);L-12 預設字「· {M} 個被 filter 隱藏」→「· {M} 個被篩選隱藏」:bulk-action-bar.tsx:33(預設值)/ :46(JSDoc)、bulk-action-bar.spec.md:69 / :84 / :99 / :172 / :184、data-table.spec.md:419(清單照 dt-review.md:25);principles 範例字幕同改"
       ],
       "parts": [
         {
@@ -12204,7 +12205,8 @@
           "evidence": "packages/design-system/src/components/TreeView/tree-view.spec.md:426;tree-view.tsx:2018–2030"
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-380",
@@ -14089,28 +14091,87 @@
     {
       "id": "BL-411",
       "oldIds": [],
-      "title": "擴選提示列(本頁全選 → 點此選取全部 M 個)全 DS 統一成灰底 + 句中連結 + 前綴 info icon:BulkActionBar 規格為唯一住處,DataTable 只放指向;Alert 灰底要能帶前綴圖示;句中動作連結用 DS 正本元件,不手刻",
+      "title": "擴選提示列全 DS 統一成灰底 + 句中連結 + 前綴 info icon:0.1.0-beta.162 hint 包已實作(BulkActionBar 規格唯一住處、DataTable 只放指向、Alert / Notice 加 icon、Button link 加 inline、閘 bulk-select-hint-invariant),只剩規格核對逐句判定",
       "kind": "user-directed",
       "rootCause": "bulk-select-escalation-hint-two-specs-drift",
-      "status": "open",
+      "status": "in-progress",
       "suggestion": "bulk-action-bar.spec.md:105/:117/:169 改成灰底(Alert neutral)+ 句中連結 + 前綴 info icon,data-table.spec.md:424 只留指向;Notice / Alert 加可傳前綴圖示的寫法(neutral 預設仍無圖示,alert.spec / notice 同步並附 ≥3 家一手出處);句中動作連結先找 DS 既有正本(FileItem 錯誤訊息裡的連結 file-item.spec.md:247、color.spec.md:496),沒有就補正本並改 button.spec.md:80/:186/:468 的說法,把 BulkActionBar 範例手刻按鈕與豁免標記拿掉;BulkActionBar 三個範例檔與 DataTable WithBulkActions 同一種寫法,加閘防兩邊再分岔;同族掃描 DS 內其他手刻句中連結;同包補做 BL-379 剩下的 L-12:「個被 filter 隱藏」改「個被篩選隱藏」(bulk-action-bar.tsx:33 / :46、規格圖與 data-table.spec.md:419,清單照 dt-review.md:25),做完 BL-379 一起結",
       "evidence": [
         "時間線:BulkActionBar 04-28 先定義藍底 + 句中連結(07110dc9),DataTable 05-03 同(9a1c6f6f);07-05 7e69aad7 DataTable 改灰底未附 user 原話;#169 8eb473c7 改右側連結樣式按鈕;0.1.0-beta.162 dt 包曾改 xs tertiary、已請撤回",
         "現況:Notice neutral 無圖示(notice.tsx:49、:231);DS 無句中動作連結元件(bulk-action-bar.stories.tsx:73 豁免標記;button.spec.md:186 link 不嵌入段落)",
-        "外部:Polaris IndexTable 原始碼 BulkActions 列內 UnstyledButton 文字式(web-fetch 2026-12-10;Carbon / Atlassian 未記載)"
+        "外部:Polaris IndexTable 原始碼 BulkActions 列內 UnstyledButton 文字式(web-fetch 2026-12-10;Carbon / Atlassian 未記載)",
+        "0.1.0-beta.162 hint 22a137f7:BulkActionBar 規格新增「擴選提示列(唯一住處)」(bulk-action-bar.spec.md:107,寫法 + 部位表 + ❌ 列),data-table.spec.md:424「七、BulkActionBar 整合」改成只放指向;Notice / Alert 加 icon?: LucideIcon(notice.tsx:84 / :133、alert.tsx:68;規則住 notice.spec.md「前綴圖示」,Polaris / MUI / Ant 一手出處);Button 加 inline(button.tsx:376,只配 variant=\"link\",沒有盒子、字跟著句子,LINK_TONE 與獨立 link 共用;規則住 button.spec.md「句中的動作連結(inline)」:210,MUI / Polaris / Carbon / Primer 一手出處);BulkActionBar 三個範例檔與 DataTable WithBulkActions 改同一寫法(拿掉手刻原生 <button> 與 @anatomy-exempt-next)",
+        "閘 scripts/bulk-select-hint-invariant.mjs(TypeScript AST;ci.yml:625–626 verify-static,meta-test scripts/test-bulk-select-hint-invariant.mjs):--selftest 18 組 exit 0(含修前 BulkActionBar 範例與修前 DataTable 範例各指名 3 處);真檔對照組:data-table.stories.tsx 拿掉 icon 與 inline → exit 1 指名 :2457 / :2470,還原 → exit 0;data-table.spec.md 第七節改回修前那句 → exit 1 指名 :422,還原 → exit 0",
+        "0.1.0-beta.162 hint b9e932e7(本機檢查修正:LINK_TONE 第一行照修前 variant.link 原字串,既有 link 鈕 class 逐字不變;governance:generate 收新 meta-test)、0e876f3e(句中連結焦點框改往內 focus-visible:focus-ring-inset:往外的全域框在 Alert 標題 truncate 裡上下被裁、只剩左右兩條,截圖 shots/hint-DataTable-WithBulkActions-本頁-鍵盤聚焦-往外框被裁(b9e932e7).png;focus-canonical.md「框怎麼畫」被裁切／貼鄰居那一列)、25b97db6(meta-test 補 @gate-contract;button.tsx 四處行號引用改宣告名,owner-claims C6 修前 exit 1 指名 4 處、修後 exit 0)、7d84ca5f + 28acb207(check_story_invariants.sh 補 @implements-reviewed、governance:generate;gate-reachability 與 governance-build-graph --check 修後 exit 0)、4661b015 + bc8a99e8(句中連結平常就有底線:INLINE_LINK_CLASSES 加 underline,寫法同 FileItem「查看紀錄」;button.spec.md 寫成規則 + W3C F73 / G183 原文;AI 推導、協調者 2026-12-11 判定,非 user 拍板。改後實測四個提示列 text-decoration-line = underline、滑過仍 underline 只換色、高 45px、基線不變;獨立的 variant=\"link\" 不動)、b5ac5a10 + 22af31fb(兩處行號引用改宣告名、governance:generate)。hook CI replay 在 bc8a99e8 的原始碼樹(之後只改 hook 註解與 md)exit 0:29 支 hook × 2870 檔、紅 166 格全在基準內,新檔模式相對 7999fcfd 新增 2 檔、執行 12 次。a939564d(規格核對必修 1:alert.spec.md 用法範例裡重寫的擴選提示列拿掉、改一行指向 bulk-action-bar.spec.md「擴選提示列(唯一住處)」;data-table.spec.md 全選兩階段第 2、3 步的自寫文案改成指向同一住處;bulk-select-hint-invariant / test:content-quality / audit-spec-deadlinks --check / test:owner-claims 全 exit 0)。改前改後截圖 tmp/wip-2026-11-25-backup/notes/b162/shots/hint-*-改前.png / -改後.png(同一 story、同一操作)。改後實測(0e876f3e 建置的 storybook,1280×800):四處提示列都是 Alert neutral(底 oklch(0 0 0 / 0.04)、高 45px)、前綴 Info 16×16 text-fg-muted;句中連結字重 400 / 14px / 行高 21px 與前後文相同、字底同一條線(textBottom = linkBottom)、滑過換 primary-hover(那時無底線;bc8a99e8 起平常與滑過都有底線)、鍵盤聚焦 2px 主色框往內(outline-offset −2px,四邊都在);空白鍵與 Enter 都觸發(原生 <button>)"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "提示改成灰底加句中連結，然後提示要有前綴 info icon",
-          "state": "open",
-          "reason": "合回點之後開包實作(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:123",
+              "anchor": "`variant=\"neutral\"`(灰底 `bg-muted`,不用 info 藍底)"
+            },
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:125",
+              "anchor": "放在 `title` 句子裡的 `<Button variant=\"link\" inline>`"
+            },
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:124",
+              "anchor": "`icon={Info}`(顏色照 neutral = `text-fg-muted`)"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:2459",
+              "anchor": "icon={Info}"
+            },
+            {
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.stories.tsx:68",
+              "anchor": "icon={Info}"
+            },
+            {
+              "at": "packages/design-system/src/components/Notice/notice.tsx:133",
+              "anchor": "const StatusIcon = icon ?? VARIANT_ICON[variant]"
+            },
+            {
+              "at": "packages/design-system/src/components/Button/button.tsx:376",
+              "anchor": "inline?: boolean"
+            }
+          ],
+          "reason": "三件(灰底 / 句中連結 / 前綴 info icon)寫在 BulkActionBar 規格「擴選提示列(唯一住處)」表的三列;DataTable WithBulkActions 與 BulkActionBar 三個範例檔照同一寫法;Notice / Alert 新增 icon(neutral 預設仍無圖示)、Button link 新增 inline(句中的動作連結,DS 正本元件,範例手刻原生 <button> 與豁免標記拿掉)。hint 包 22a137f7"
         },
         {
           "source": 1,
           "sentence": "反正給我確保最SSOT，然後表格列高的公式和對齊和排版都沒漂移且都能符合預期且沒有衝突且原則都搭得起來",
-          "state": "open",
-          "reason": "落在 BL-409(DataTableCellContent 改用 ItemContent、列高公式 / 第一行對齊 / 頭像對齊重驗);本項的提示列也照這句確保單一住處、兩處同寫法、加閘"
+          "state": "split",
+          "parts": [
+            {
+              "text": "反正給我確保最SSOT",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:109",
+                  "anchor": "**寫法只住這裡**"
+                },
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:424",
+                  "anchor": "的寫法只住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」,本檔不重述"
+                },
+                {
+                  "at": ".github/workflows/ci.yml:625",
+                  "anchor": "node scripts/bulk-select-hint-invariant.mjs"
+                }
+              ],
+              "reason": "本項只負責提示列這一半:一個住處(BulkActionBar 規格)、DataTable 規格只放指向、四個範例住處同一種寫法,由 scripts/bulk-select-hint-invariant.mjs(CI verify-static)守;表格那一半在下一段(BL-409)"
+            },
+            {
+              "text": "然後表格列高的公式和對齊和排版都沒漂移且都能符合預期且沒有衝突且原則都搭得起來",
+              "state": "out-of-scope",
+              "to": "BL-409",
+              "reason": "表格列高公式、第一行對齊、排版由 BL-409(DataTableCellContent 改用 ItemContent、列高公式 / 對齊重驗)承接;本包照派工不動 data-table.tsx DataTableCellContent 與列高那幾段"
+            }
+          ]
         }
       ],
       "source": [
@@ -14256,6 +14317,23 @@
         "0.1.0-beta.162 779cd6b1:字型 —— 外掛與閘各自讀字型 name 表。storybook 帶進建置的 Nunito Sans 3.006 共 8 個檔(根目錄與 sb-common-assets/ 各 4 個 woff2),一節寫 OFL-1.1、name 表 nameID 0 的版權行「Copyright 2016 The Nunito Sans Project Authors (https://github.com/Fonthausen/NunitoSans)」、檔名,附 SPDX OFL-1.1 全文(OFL-1.1 第 2 條)。真實建置拿掉字型那一節或 OFL 全文 → exit 1 指名,還原 → exit 0。",
         "0.1.0-beta.162 779cd6b1:外掛新增 extraNotices 選項,DS 的 .storybook/main.ts 用它把 packages/design-system/THIRD_PARTY_NOTICES.md(改寫自 shadcn/ui 的 MIT 聲明)逐字併進 THIRD_PARTY_NOTICES.txt,下游沒傳就不併;閘在這份檔存在時要求逐字併入,真實建置拿掉那一節或 main.ts 不傳選項重建 → exit 1,還原 → exit 0。規則正本 third-party-licenses.md「不自己補一份」改成先補上游同版、再退 SPDX 全文的順序,查法第 1 點改掉「CSS 編譯器不隨產物散布」的例子。最終聲明檔:116 個套件、1 個字型(8 個檔)、1 份專案聲明。"
       ]
+    },
+    {
+      "id": "BL-419",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "①",
+      "rootCause": "fileitem-demo-action-as-anchor",
+      "title": "FileItem 範例錯誤說明裡的「查看紀錄」該用 Button link inline 卻用了假網址的 <a>:它是開對話框的動作(href=\"#\" + preventDefault),照 button.spec.md「句中的動作連結(inline)」句子裡的動作要用 <Button variant=\"link\" inline>",
+      "suggestion": "把 _demo-files.tsx:55 改成 <Button variant=\"link\" inline>,file-item.spec.md「Description ReactNode 可含 clickable 元素」的程式碼範例同步。注意外觀:inline 是主色 + 底線,user 2026-09-26 為這個連結選的是「沿用錯誤字色 + 底線、滑過不變」(乙案),兩者顏色不同 —— 改之前先決定 inline 要不要多一種沿用句子字色的外觀(對照 Polaris Link 在 Banner 裡自動單色 Link.tsx#L50),那一步碰到 user 定過的畫面,依 work-process「每一包」第 1 點停下回報",
+      "evidence": [
+        "0.1.0-beta.162 hint 判定(協調者 2026-12-11 重判):看的是連結做的事 —— onClick 先 preventDefault 再 setOpen(true) 開對話框、href=\"#\" 只是假網址、不換頁,所以是動作不是導覽。原生 <a href> 只吃 Enter、空白鍵不觸發是瀏覽器標準行為,本身不算缺陷(b9e932e7 建置實測:空白鍵 0 個 role=dialog、Enter 打開,只當事實記錄)",
+        "packages/design-system/src/components/FileItem/_demo-files.tsx:55 <a href=\"#\" className=\"underline\" onClick={(e) => { e.preventDefault(); setOpen(true) }}>;button.spec.md「句中的動作連結(inline)」「句子裡的**動作**(不換頁…)→ `<Button variant=\"link\" inline>`;句子裡的**導覽**(換頁 / 開網址)→ HTML `<a href>`」",
+        "同族全掃(git grep '<a href=\"#\"'、'<button[ >]'、text-primary 手刻連結色,範圍 packages/design-system/src 與 apps、template):句子裡用連結當動作的只有這一處;breadcrumb 解剖頁的 <a href=\"#\"> 是麵包屑本身的示範、DescriptionList / Dialog 解剖頁 / apps/template DsImportSmoke 的 <a href=…> 是真的換頁,照規則用 <a>;BulkActionBar 三個範例原本的手刻原生 <button> 已在本包換成 inline",
+        "不在本包修(協調者 2026-12-11 指示);排不排進 0.1.0-beta.162 由協調者定"
+      ],
+      "verifiedAt": "84eb821f7"
     }
   ]
 }
