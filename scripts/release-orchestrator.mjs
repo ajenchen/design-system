@@ -3995,7 +3995,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
           ...(pendingConsentOutcome && !pendingConsentOutcome.bound ? { pendingConsentNotBound: pendingConsentOutcome.reason } : {}),
           // user 在 session 專案(停在 main)說的「發版」記在那份 repo 的 receipt 目錄;在暫存副本跑 release:auto 要讀得到它。
           consentDir: consentDir(),
-          ifConsentWasGivenInAnotherCheckout: '同意記在別的資料夾(例:session 專案停在 main)時,以 GOVERNANCE_RELEASE_CONSENT_DIR=<那份 repo>/.git/governance-runtime/release-consent 重跑 release:auto',
+          ifConsentWasGivenInAnotherCheckout: '同意記在別的資料夾(例:session 專案停在 main)時,以 GOVERNANCE_RELEASE_CONSENT_DIR=<那份 repo>/.git/governance-runtime/release-consent 重跑 release:auto;開口要同意前在副本跑 release-self-audit.mjs record 也帶同一個開關,session 專案的結束前檢查才讀得到副本的紀錄(BL-330)',
           // hook 是 write-time 加速器,不是信任邊界:它若因為環境問題整組跳過(stderr 會有一行
           // `GOVERNANCE_WARNING: hooks skipped (fail-open)`),user 明明說了「發版」卻不會有 receipt。
           // 那個方向是安全的(沒 receipt = 不合併不發布),但**沉默會讓人以為自己沒說**。

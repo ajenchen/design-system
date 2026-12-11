@@ -744,8 +744,100 @@ export function verifySelfAuditRecord(record, { currentProductDigest, currentHea
   return { ok: problems.length === 0, problems }
 }
 
-/** 讀 + 驗,一次回答「這份紀錄現在還算不算數」。任何讀取 / git 失敗都算不通過(fail closed)。 */
-export function checkCurrentRecord() {
+// ── BL-330(原 BL-332):發版在暫存副本做、Stop hook 在 session 專案跑 ──────────────────────────────
+// 兩份是不同的 clone、git 目錄不同:副本跑 record 寫在副本的 git 目錄,session 專案(停在 main)的 Stop hook 只讀自己的,
+// 讀到上一版的舊紀錄就擋(161:ds161 已零未解仍被擋兩次)。改法:副本跑 record 時若設了 GOVERNANCE_RELEASE_CONSENT_DIR
+//(release:auto 在副本讀 session 專案發版同意的同一個開關),就在那份 governance-runtime/release-self-audit/ 留一張紙條
+// 指向副本;session 專案自己的紀錄不成立、自己停在 main、紙條指的副本在工作分支上時,改交給副本自己的腳本 verify
+//(在副本的 HEAD 驗,產品指紋也在副本算)。自己的紀錄成立時一律用自己的;副本停在 main / 讀不到分支 → 紙條作廢(fail closed)。
+// 界線:紙條只在設了開關的 record 更新;換一份副本卻沒設開關,紙條仍指舊副本 —— 擋下理由會寫出驗的是哪一份,讀者看得到。
+export const RELEASE_ROOT_POINTER = 'release-root.json'
+const DEFAULT_BRANCH = 'main'
+
+export function currentBranch({ root = ROOT } = {}) {
+  const head = git(['symbolic-ref', '--short', '-q', 'HEAD'], { root })
+  return head.ok ? head.stdout.trim() || null : null
+}
+
+/** record 在副本跑、設了 GOVERNANCE_RELEASE_CONSENT_DIR 而且那份不是自己 → 寫紙條,回傳路徑;其餘回 null。 */
+export function writeReleaseRootPointer({ root = ROOT, env = process.env, now = new Date() } = {}) {
+  if (!env.GOVERNANCE_RELEASE_CONSENT_DIR) return null
+  const runtimeDir = dirname(resolve(env.GOVERNANCE_RELEASE_CONSENT_DIR))
+  const own = selfAuditPaths({ root })
+  // 比 git 目錄(governance-runtime 可能還沒建):開關指向自己這份 = 不是在副本發版,不留紙條
+  if (lstatOrNull(dirname(runtimeDir)) && realpathSync(dirname(runtimeDir)) === own.gitDir) return null
+  const dir = join(runtimeDir, 'release-self-audit')
+  ensureRealDirectory(runtimeDir)
+  ensureRealDirectory(dir)
+  const file = join(dir, RELEASE_ROOT_POINTER)
+  const existing = lstatOrNull(file)
+  if (existing && (existing.isSymbolicLink() || !existing.isFile() || existing.nlink > 1)) throw new Error(`紙條路徑不是一般檔案(拒寫):${file}`)
+  writeFileSync(file, `${JSON.stringify({ root: realpathSync(root), at: now.toISOString() })}\n`, { mode: 0o600 })
+  return file
+}
+
+/** 讀 session 專案這邊的紙條。沒有 = null;符號連結 / 硬連結 / 內容壞 = { problem }。 */
+export function readReleaseRootPointer(paths) {
+  const file = join(paths.dir, RELEASE_ROOT_POINTER)
+  const info = lstatOrNull(file)
+  if (!info) return null
+  if (info.isSymbolicLink() || !info.isFile() || info.nlink > 1) return { problem: `紙條不是一般檔案(拒讀):${file}` }
+  try {
+    const body = JSON.parse(readFileSync(file, 'utf8'))
+    if (typeof body?.root !== 'string' || !body.root.startsWith('/')) return { problem: `紙條沒有絕對路徑 root:${file}` }
+    return { root: body.root, at: body.at ?? null, file }
+  } catch (error) {
+    return { problem: `紙條讀不懂(${error.message}):${file}` }
+  }
+}
+
+/** 交給那份 repo 自己的腳本驗它自己的紀錄(它的 HEAD、它的產品指紋)。跑不起來 = 儀器失效。 */
+export function verifyRecordAt(root) {
+  const script = join(root, 'scripts', 'release-self-audit.mjs')
+  const info = lstatOrNull(script)
+  if (!info || info.isSymbolicLink() || !info.isFile()) return { ok: false, problems: [{ code: 'instrument', clause: 'a', detail: `發版複本沒有 ${script}(儀器失效)` }], file: null }
+  const run = spawnSync(process.execPath, [script, 'verify', '--json'], { cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })
+  try {
+    const body = JSON.parse(run.stdout)
+    if (typeof body?.ok !== 'boolean' || !Array.isArray(body.problems)) throw new Error('形狀不對')
+    if (body.ok !== (run.status === 0)) throw new Error(`exit ${run.status} 與 ok=${body.ok} 不一致`)
+    return { ok: body.ok, problems: body.problems, file: body.file ?? null }
+  } catch (error) {
+    return { ok: false, problems: [{ code: 'instrument', clause: 'a', detail: `在 ${root} 跑 verify 讀不到結果(${error.message};exit ${run.status})` }], file: null }
+  }
+}
+
+/**
+ * 讀 + 驗。先驗 session 專案自己的紀錄;不成立時,只有「自己停在 main + 有紙條 + 紙條指的副本在工作分支上」才改驗副本(BL-330)。
+ * 注入點只給測試用;正式一律走預設。
+ */
+export function checkCurrentRecord({ root = ROOT, checkOwn = checkOwnRecord, verifyAt = verifyRecordAt, branchOf = (where) => currentBranch({ root: where }) } = {}) {
+  const own = checkOwn()
+  if (own.ok) return own
+  let paths
+  try { paths = selfAuditPaths({ root }) } catch { return own }
+  const pointer = readReleaseRootPointer(paths)
+  if (!pointer) return own
+  if (pointer.problem) return { ...own, problems: [...own.problems, { code: 'pointer-invalid', clause: 'c', detail: pointer.problem }] }
+  if (branchOf(root) !== DEFAULT_BRANCH) return own
+  let samePlace = false
+  try { samePlace = realpathSync(pointer.root) === realpathSync(root) } catch { samePlace = false }
+  if (samePlace) return own
+  const branch = branchOf(pointer.root)
+  if (!branch || branch === DEFAULT_BRANCH) {
+    return { ...own, problems: [...own.problems, { code: 'pointer-stale', clause: 'a', detail: `紙條指的發版複本 ${pointer.root} ${branch ? `停在 ${branch}` : '讀不到分支'},不是這次要發的那一份(在副本設 GOVERNANCE_RELEASE_CONSENT_DIR 重跑 record)` }] }
+  }
+  const elsewhere = verifyAt(pointer.root)
+  return {
+    ok: elsewhere.ok,
+    releaseRoot: pointer.root,
+    file: elsewhere.file,
+    problems: elsewhere.problems.map((problem) => ({ ...problem, detail: `(發版複本 ${pointer.root})${problem.detail}` })),
+  }
+}
+
+/** 讀 + 驗 session 專案自己的紀錄,一次回答「這份紀錄現在還算不算數」。任何讀取 / git 失敗都算不通過(fail closed)。 */
+export function checkOwnRecord() {
   let paths
   try {
     paths = selfAuditPaths()
@@ -819,6 +911,7 @@ function main(argv) {
   if (command === 'record') {
     let record
     let file
+    let pointer = null
     try {
       record = collectSelfAudit()
       file = writeSelfAuditRecord(record)
@@ -826,8 +919,16 @@ function main(argv) {
       console.error(`寫不出${SELF_AUDIT_NAME}紀錄(儀器失效,不是沒問題):${error.message}`)
       return 2
     }
-    if (json) console.log(JSON.stringify({ file, ...record }, null, 2))
-    else printRecordSummary(record, file)
+    try {
+      pointer = writeReleaseRootPointer()
+    } catch (error) {
+      console.error(`紀錄已寫,但 session 專案的紙條寫不出(結束前檢查會讀不到這份副本):${error.message}`)
+    }
+    if (json) console.log(JSON.stringify({ file, pointer, ...record }, null, 2))
+    else {
+      printRecordSummary(record, file)
+      if (pointer) console.log(`  已在 session 專案留紙條指向這份副本(結束前檢查讀得到這份紀錄):${pointer}`)
+    }
     return record.unresolvedCount === 0 ? 0 : 1
   }
   if (command === 'verify') {
