@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」 sha:1bcf6e6baf1e
- * @implements AGENTS.md#Git / release canonical 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 只有 user 還沒逐項看過成品的改動要重新確認**」 sha:1bcf6e6baf1e
+ * @implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」 sha:457a92f9222c
+ * @implements AGENTS.md#Git / release canonical 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 從同意那版起算的成品頁(含待決題)0 項才免重新確認**」 sha:457a92f9222c
  * @gate-contract
  *   保證: 發版同意閘真的會擋 —— 沒有有效同意時 merge 停在 awaiting-consent;而**有**同意時
  *         不會因為換了 commit 或換了分支就失效(那正是 user 被迫重講「發版」的原因)
@@ -11,7 +11,9 @@
  *   另驗(第 10 段,BL-224):版號檢查的出貨內容指紋 —— 只改 spec / ds-canonical / ds-changes / tools / governance 包 → 版號已發布沒升必紅
  *       (同一格改前的指紋判放行 = 對照組),只改 repo 治理 / scripts / files 排除的檔 → 綠;發版同意的產品指紋在出貨檔那幾格不變
  *   另驗(第 11 段,BL-228):main 上的同意只記待綁定、本身不覆蓋任何內容;綁到同意當下那條預覽顯示的那一版
- *       (對照組:不看同意時間的判法在同一 fixture 會選到 user 沒看過的那一版);撤回 / 直接落地都清掉待綁定
+ *       (對照組:不看同意時間的判法在同一 fixture 會選到 user 沒看過的那一版);撤回 / 直接落地都清掉待綁定;
+ *       說話當下還沒有成功的預覽 → 綁說話當下 main 的內容(mainHeadSha;BL-458 規格核對必修 2,改前不綁)
+ *   另驗(第 12 段,BL-458):內容變了 → 從同意那一版起算成品頁,0 項才覆蓋;讀取端重判收據原話(問句收據不覆蓋,規格核對必修 3)
  *
  * 2026-09-20 兩次改版:綁 commit → 綁分支 → 綁 **user 看過並認可的預覽內容**。
  * 前兩者都是 agent 切工作的單位,不是 user 授權的單位;改綁分支之後開一條新分支又要重講,
@@ -903,7 +905,11 @@ export const PaidStampProbe: Story = {
     assert.equal(consentedPreviewCommit({ statuses, recordedAt: '2026-12-06T05:30:00Z', pullRequestNumber: 999, preview }).sha, B,
       'BL-228:同意在 B 部署好之後 → 綁 B')
     assert.equal(consentedPreviewCommit({ statuses, recordedAt: '2026-12-06T04:00:00Z', pullRequestNumber: 999, preview }).sha, null,
-      'BL-228:同意當下這個 PR 還沒有成功的預覽 → 不綁')
+      'BL-228:同意當下這個 PR 還沒有成功的預覽 → 預覽這一支選不到')
+    assert.equal(consentedPreviewCommit({ statuses, recordedAt: '2026-12-06T04:00:00Z', pullRequestNumber: 999, preview }).noPreviewBeforeConsent, true,
+      'BL-458 必修 2:「說話前沒有成功的預覽」標得出來(與設定缺 / 時間讀不懂分開)')
+    assert.equal(consentedPreviewCommit({ statuses, recordedAt: 'x', pullRequestNumber: 999, preview }).noPreviewBeforeConsent, undefined,
+      'BL-458 必修 2:時間讀不懂不是「沒有預覽」那一格')
     assert.equal(consentedPreviewCommit({ statuses, recordedAt: 'x', pullRequestNumber: 999, preview }).sha, null, 'BL-228:時間讀不懂 → 不綁')
     assert.equal(consentedPreviewCommit({ statuses, recordedAt: T, pullRequestNumber: 999, preview: { ...preview, statusContextPattern: undefined } }).sha, null,
       'BL-228:SSOT 缺預覽狀態設定 → 不綁')
@@ -926,6 +932,29 @@ export const PaidStampProbe: Story = {
       'BL-228:之後只有版號 / 治理檔變動(產品指紋不變)→ 覆蓋')
     assert.equal(consentCoversHead({ receipt: outcome.receipt, branch, headSha: B, currentProductDigest: digests[B] }).ok, false,
       'BL-228:同意之後預覽看得見的內容變了 → 要重新確認')
+    assert.equal(outcome.receipt.consentBase, 'preview', 'BL-458 必修 2:有預覽時照舊綁預覽那一版(行為不變)')
+
+    // BL-458 規格核對必修 2:main 上事先說「發版」、那時這份工作還沒有成功的預覽 → 綁說話當下 main 的內容(mainHeadSha)。
+    // 改前這一格回「不綁」(事先同意永遠綁不上);沒記 mainHeadSha、預覽設定缺照舊不綁。
+    const MAIN = 'd'.repeat(40)
+    digests[MAIN] = '4'.repeat(64)
+    const early = { ...pending, mainHeadSha: MAIN, recordedAt: '2026-12-06T04:00:00.000Z' }
+    const onMain = bindPendingReleaseConsent({ pending: early, pullRequest: pr, branch: 'pkg/b161', statuses, preview, digestFor: sha => digests[sha] })
+    assert.equal(onMain.bound, true, `BL-458 必修 2:說話前沒有預覽 → 綁說話當下 main 的內容;實得:${onMain.reason}`)
+    assert.equal(onMain.receipt.consentedHeadSha, MAIN, 'BL-458 必修 2:同意那一版 = mainHeadSha')
+    assert.equal(onMain.receipt.productDigest, digests[MAIN], 'BL-458 必修 2:指紋取 mainHeadSha 那一版')
+    assert.equal(onMain.receipt.consentBase, 'main-head-no-preview', 'BL-458 必修 2:收據記下同意那一版從哪裡來')
+    assert.equal(onMain.receipt.previewStatusAt, null, 'BL-458 必修 2:沒有預覽就不寫預覽時間')
+    assert.equal(consentCoversHead({ receipt: onMain.receipt, branch, headSha: B, currentProductDigest: digests[B] }).ok, false,
+      'BL-458 必修 2:綁上之後內容變了、沒有算成品頁 → 不覆蓋(仍由同一支 consentReviewCoverage 判)')
+    const noMain = bindPendingReleaseConsent({ pending: { ...early, mainHeadSha: null }, pullRequest: pr, statuses, preview, digestFor: sha => digests[sha] })
+    assert.equal(noMain.bound, false, 'BL-458 必修 2:待綁定沒記 mainHeadSha → 不綁')
+    assert.match(noMain.reason, /mainHeadSha/, 'BL-458 必修 2:不綁的理由指名缺 mainHeadSha')
+    assert.equal(bindPendingReleaseConsent({ pending: early, pullRequest: pr, statuses, preview: { ...preview, site: undefined }, digestFor: sha => digests[sha] }).bound, false,
+      'BL-458 必修 2:預覽設定缺照舊不綁(不改綁 main)')
+    assert.equal(bindPendingReleaseConsent({ pending: { ...early, recordedAt: 'x' }, pullRequest: pr, statuses, preview, digestFor: sha => digests[sha] }).bound, false,
+      'BL-458 必修 2:時間讀不懂照舊不綁(不改綁 main)')
+
     applyBoundReleaseConsent(outcome.receipt)
     assert.equal(existsSync(PENDING), false, 'BL-228:綁上之後待綁定檔刪掉')
     assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).binding, 'pending-bound')
@@ -942,7 +971,8 @@ export const PaidStampProbe: Story = {
     rmSync(CURRENT, { force: true })
   }
 
-  // 12. BL-458(2026-12-12 第三次修正):同意之後預覽看得見的內容變了 → 只有 user 還沒確認過的改動才要重新確認。
+  // 12. BL-458(2026-12-12 第三次修正):同意之後預覽看得見的內容變了 → 從同意那一版起算成品頁(成品頁同一支),要你看、
+  //     你答過但還沒看過成品、要你決定都是 0 項才覆蓋(要你決定算整份待辦的待決題 —— AI 推導,比原話嚴)。
   //     user 逐字:「有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版」
   //     12a 判定表(純函式 consentReviewCoverage,經 consentCoversHead 呼叫);12b 經 readReleaseConsent 走真的檢視頁判定
   //     (user-review-page.mjs 子行程,同一支 CLI),夾具 commit 只寫進暫存物件庫,不動 repo 的 index / refs / 工作樹 / 待辦正本。
@@ -969,6 +999,16 @@ export const PaidStampProbe: Story = {
     }
     assert.equal(covers({ look: ['x'], decide: [], settled: [] }, '1'.repeat(64)).ok, true, 'BL-458:指紋相同照舊覆蓋(判定結果不參與)')
     assert.equal(covers({ look: [], decide: [], settled: [] }, null).ok, false, 'BL-458:算不出當前指紋照舊不覆蓋')
+    // 規格核對必修 3:讀取端重判收據原話(與落地、待綁定同一支判準)—— 判準修過之後,修之前誤記的問句收據不得繼續覆蓋
+    const sameDigest = (quote) => consentCoversHead({ receipt: { ...differs, quote }, branch, headSha: 'b'.repeat(40), currentProductDigest: '1'.repeat(64) })
+    assert.equal(sameDigest('發版').ok, true, 'BL-458 必修 3 對照:原話「發版」、指紋相同 → 照舊覆蓋')
+    const asked = sameDigest('還要多久才能發版')
+    assert.equal(asked.ok, false, 'BL-458 必修 3:原話「還要多久才能發版」(現行判準 = 問句)→ 不覆蓋,即使指紋相同')
+    assert.match(asked.reason, /還要多久才能發版/, 'BL-458 必修 3:理由指名那句原話')
+    assert.match(asked.reason, /question/, 'BL-458 必修 3:理由寫出現行判準判成什麼')
+    assert.equal(sameDigest('沒有圖要確認就直接發版').ok, false, 'BL-458 必修 3:條件句收據也不覆蓋')
+    assert.equal(consentCoversHead({ receipt: { schemaVersion: 2, branch: 'claude/x', consentedHeadSha: 'a'.repeat(40), quote: '要不要發版?' }, branch: 'claude/x', headSha: 'a'.repeat(40) }).ok, false,
+      'BL-458 必修 3:舊格式(綁分支)的問句收據也不覆蓋 —— 同一支判定')
 
     // 12b 真的檢視頁判定:同意當下那一版 = HEAD,之後加一個預覽看得見的元件檔(指紋一定變)
     const commonDir = resolve(ROOT, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).trim())
@@ -1037,7 +1077,7 @@ export const PaidStampProbe: Story = {
       }
       const ok = read(CASES.confirmed)
       assert.ok(ok.receipt, `BL-458:同意之後的改動 user 逐項看過成品(seen 晚於最後一個改動)→ 覆蓋,不用再說一次;實得:${ok.gaps}`)
-      assert.match(ok.receipt.coverage, /每一處改動/, 'BL-458:覆蓋的理由寫明是逐項確認過')
+      assert.match(ok.receipt.coverage, /每一處改動/, 'BL-458:覆蓋的理由寫明每一處改動都有排除理由')
       // 對照組:不算檢視頁判定(= 改前「指紋一變就失效」)同一格不覆蓋 —— 覆蓋是新判定給的,不是別的路徑
       assert.equal(read(CASES.confirmed, { reviewLookup: () => null }).receipt, null, 'BL-458 對照:不算檢視頁判定 → 不覆蓋')
 
@@ -1053,6 +1093,31 @@ export const PaidStampProbe: Story = {
       const early = read(CASES.seenTooEarly)
       assert.equal(early.receipt, null, 'BL-458:seen 原話早於改到該檔的最後一個 commit → 停(看的不是成品)')
       assert.match(early.gaps, /user 看的時候\(2025-12-31\)這個改動還沒做完/, `BL-458:理由寫明看的時候改動還沒做完(沒看過成品);實得:${early.gaps}`)
+
+      // 規格核對必修 2(兩面,走真的成品頁判定):user 在 main 上事先說「發版」、那時這份工作還沒有任何成功的預覽
+      // → 綁說話當下 main 的內容(這裡 = consentAt);之後的改動照成品頁 0 項才覆蓋,有一項沒確認就停。
+      rmSync(CURRENT, { force: true })
+      const pendingOnMain = writePendingReleaseConsent({ quote: '發版', source: 'test', mainHeadSha: consentAt })
+      const boundOnMain = bindPendingReleaseConsent({
+        pending: pendingOnMain, pullRequest: { number: 999, state: 'OPEN' }, branch, statuses: [], preview: workflow.automation.preview,
+      })
+      assert.equal(boundOnMain.bound, true, `BL-458 必修 2:main 上說「發版」、PR 還沒有預覽 → 綁得上;實得:${boundOnMain.reason}`)
+      assert.equal(boundOnMain.receipt.consentedHeadSha, consentAt, 'BL-458 必修 2:同意那一版 = 說話當下 main 的內容')
+      applyBoundReleaseConsent(boundOnMain.receipt)
+      const mainOk = read(CASES.confirmed)
+      assert.ok(mainOk.receipt, `BL-458 必修 2:之後的改動成品頁 0 項 → 覆蓋;實得:${mainOk.gaps}`)
+      const mainMissing = read(CASES.unregistered)
+      assert.equal(mainMissing.receipt, null, 'BL-458 必修 2:之後有一項沒確認 → 停')
+      assert.ok(mainMissing.gaps.includes(`file:${FIX}`), `BL-458 必修 2:停下時指名那一項;實得:${mainMissing.gaps}`)
+
+      // 規格核對必修 3(兩面,走 readReleaseConsent):current.json 的原話是問句(BL-455 之前的判準把它誤記成同意)→ 不覆蓋且指名;
+      // 原話「發版」→ 照舊覆蓋。兩格的指紋都等於同意那一版(差別只在原話),所以擋下的是重判,不是指紋。
+      writeFileSync(CURRENT, `${JSON.stringify({ ...receipt458, quote: '還要多久才能發版', source: 'hook-user-prompt' }, null, 2)}\n`)
+      const askedReceipt = read(consentAt)
+      assert.equal(askedReceipt.receipt, null, 'BL-458 必修 3:原話「還要多久才能發版」的收據 → 不覆蓋')
+      assert.match(askedReceipt.gaps, /還要多久才能發版/, `BL-458 必修 3:不覆蓋的理由指名那句原話;實得:${askedReceipt.gaps}`)
+      writeFileSync(CURRENT, `${JSON.stringify(receipt458, null, 2)}\n`)
+      assert.ok(read(consentAt).receipt, 'BL-458 必修 3 對照:原話「發版」、同一份指紋 → 照舊覆蓋')
 
       writeFileSync(CURRENT, `${JSON.stringify({ ...receipt458, consentedHeadSha: '1'.repeat(40) }, null, 2)}\n`)
       const unreadable = read(CASES.confirmed)

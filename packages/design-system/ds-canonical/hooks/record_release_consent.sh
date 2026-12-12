@@ -1,7 +1,7 @@
 #!/bin/bash
 # record_release_consent.sh — UserPromptSubmit:user 在對話說「發版」→ 落地發版同意 receipt
-# @implements AGENTS.md#Git / release canonical 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:1bcf6e6baf1e
-# @implements AGENTS.md#Git / release canonical 「問句／否定不算同意」 sha:1bcf6e6baf1e
+# @implements AGENTS.md#Git / release canonical 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:457a92f9222c
+# @implements AGENTS.md#Git / release canonical 「問句／否定不算同意」 sha:457a92f9222c
 #
 # Why(2026-09-02 user verbatim):「按照我們規定的工作流程應該是你要先把我們討論的東西部署到 netlify,
 # 等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main 同時更新 GitHub 上的 storybook 並發版到 NPM」
@@ -12,9 +12,10 @@
 # v3 綁 **user 看過並認可的預覽內容**(2026-09-20):commit 與分支都是 agent 切工作的單位,
 #    不是 user 授權的單位。內容沒變 → 跨 commit、跨分支都算數。
 # 第三次修正(2026-12-12,BL-458;user:「有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版」):
-#    內容變了,只有 user 還沒逐項看過成品、機器也量不出肉眼看不出的改動才要重新確認(判定 = release-orchestrator.mjs
-#    consentReviewCoverage,算法 = 檢視頁同一支 user-review-page.mjs)。本檔只改落地成功時的提示說法;
-#    條件句(例「沒有圖要確認就直接發版」)照 BL-455 仍不記錄,事先直接說「發版」就是事先同意。
+#    內容變了,從同意那一版起算成品頁(扣掉帳本既有的排除理由),要你看、要你決定(含答過但還沒看過成品)都是 0 項
+#    才不用重新確認(細則 = release-workflow.json bindingRationale;判定 = release-orchestrator.mjs consentReviewCoverage,
+#    算法 = 成品頁同一支 user-review-page.mjs)。本檔只改提示說法;條件句(例「沒有圖要確認就直接發版」)照 BL-455 仍不記錄,
+#    事先直接說「發版」就是事先同意(在 main 上說、那時還沒有預覽 → 同意那一版 = 說話當下 main 的內容)。
 #
 # ── 判準只有一份 ───────────────────────────────────────────────────────────
 # 同意詞／問句／否定／「早就說過了」的判定全部住在 infra/governance/release-workflow.json,
@@ -83,7 +84,7 @@ case "$KIND" in
   deferred)
     # 條件/延後的說法(等我看完再發版 / 確認完再發版)。不記錄也不撤回,但一定要出聲 ——
     # 這道閘存在的理由就是「user 看過預覽、確認過,才發」,把條件句當成現在就發等於自廢。
-    emit "⏸ 偵測到發版字眼,但判為**條件或延後**的說法(${REASON}),**未記錄為同意**。等你確認完再說一次「發版」即可。"
+    emit "⏸ 偵測到發版字眼,但判為**條件或延後**的說法(${REASON}),**未記錄為同意**(條件句不記錄)。要事先同意就直接說「發版」:之後的改動,成品頁要你看、要你決定的都是 0 項就直接發,還有就停下列給你。"
     ;;
   question)
     # 保守側:不記錄也不撤回。但一定要說出來,否則 user 會以為自己已經授權了。
@@ -99,7 +100,7 @@ case "$KIND" in
       OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch main --source hook-user-prompt 2>&1 || echo "")
       if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_PENDING; then
         DIR="${GOVERNANCE_RELEASE_CONSENT_DIR:-$REPO_ROOT/.git/governance-runtime/release-consent}"
-        emit "✅ 已記下發版同意(待綁定):目前在 main,還不知道你看的是哪一條預覽。release:auto 讀到這份工作唯一的 PR 時,綁到你說「發版」當下那條預覽顯示的那一版(綁內容指紋;之後的改動你逐項看圖確認過的不用再說一次,只有還沒確認的畫面才會停下找你)。收據在 $DIR/pending.json;在別的資料夾跑 release:auto 時以 GOVERNANCE_RELEASE_CONSENT_DIR 指向這個目錄。"
+        emit "✅ 已記下發版同意(待綁定):目前在 main,還不知道你看的是哪一條預覽。release:auto 讀到這份工作唯一的 PR 時,綁到你說「發版」當下那條預覽顯示的那一版;那時還沒有預覽 → 綁你說話當下 main 的內容(綁內容指紋;之後的改動,成品頁要你看、要你決定的都是 0 項就不用再說一次,還有就停下列給你)。收據在 $DIR/pending.json;在別的資料夾跑 release:auto 時以 GOVERNANCE_RELEASE_CONSENT_DIR 指向這個目錄。"
       else
         emit "⚠️ 判為同意但待綁定落地失敗,未記錄 —— 請看:$(printf '%s' "$OUT" | tail -1)"
       fi
@@ -109,7 +110,7 @@ case "$KIND" in
     # 兩條路的判準相同,但可信度不同,收據要記得下這個差別(2026-09-21)。
     OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch "$BRANCH" --source hook-user-prompt 2>&1 || echo "")
     if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_RECORDED; then
-      emit "✅ 已記錄發版同意(綁「你看過的預覽內容」,不綁 commit 也不綁分支)。版號 bump、CI 修正、換分支都不需要再講一次;之後的改動你逐項看圖確認過的也不用再說一次,只有還沒確認過的畫面才會停下找你。"
+      emit "✅ 已記錄發版同意(綁「你看過的預覽內容」,不綁 commit 也不綁分支)。版號 bump、CI 修正、換分支都不需要再講一次;之後的改動,成品頁要你看、要你決定的都是 0 項就不用再說一次,還有就停下列給你。"
     else
       emit "⚠️ 判為同意但落地失敗,未記錄 —— 請看:$(printf '%s' "$OUT" | tail -1)"
     fi

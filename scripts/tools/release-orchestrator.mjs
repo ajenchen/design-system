@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:1bcf6e6baf1e
+// @implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:457a92f9222c
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
@@ -51,7 +51,8 @@ const consentDir = () => (process.env.GOVERNANCE_RELEASE_CONSENT_DIR
  *   - 合併前仍然必須 required CI 全綠(pr-checks 步驟),所以「後來推壞」由 CI 擋,不是靠再問 user 一次。
  *   - 否定詞(不要發版/先不要)仍然刪 receipt;仍然要 user 逐字原話。
  *   - main 上不直接落地 current.json:只記「待綁定」(pending.json,本身不覆蓋任何內容),release:auto 讀到唯一 PR 時
- *     綁到**同意當下那條預覽顯示的那一版**(BL-228,見 writePendingReleaseConsent)。
+ *     綁到**同意當下那條預覽顯示的那一版**(BL-228,見 writePendingReleaseConsent);那時這份工作還沒有成功的預覽
+ *     → 綁說話當下 main 的內容(BL-458 規格核對必修 2)。
  */
 const consentFileName = (branch) => `branch__${String(branch).replace(/[^A-Za-z0-9._-]/g, '_')}.json`
 
@@ -62,6 +63,13 @@ const consentFileName = (branch) => `branch__${String(branch).replace(/[^A-Za-z0
 export function consentCoversHead({ receipt, branch, headSha, productFilesChanged = false, currentProductDigest = null, reviewSinceConsent = null } = {}) {
   if (!receipt) return { ok: false, reason: '沒有發版同意 receipt' }
   if (typeof receipt.quote !== 'string' || !receipt.quote.trim()) return { ok: false, reason: 'receipt 缺 user 逐字原話' }
+  // 讀取端重判原話(與落地 writeReleaseConsent、待綁定 bindPendingReleaseConsent 同一支判準;BL-458 規格核對必修 3):
+  // 收據是磁碟上的檔,判準只認 user 的字、不認檔案存在。判準修過之後(例 BL-455 把「還要多久才能發版」改判問句),
+  // 修之前誤記的收據不得繼續覆蓋 —— 不重判的話,舊判準寫下的檔會一直替 user 同意下去。
+  const said = classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))
+  if (said.verdict !== 'consent') {
+    return { ok: false, reason: `收據的原話「${receipt.quote.trim().slice(0, 60)}」照現行判準不構成發版同意(判為 ${said.verdict}:${said.reason})—— 不覆蓋;要發版請直接說「發版」` }
+  }
   // schemaVersion 3(2026-09-20 第二次修正):綁**使用者看過的產品內容**,不綁 commit、不綁分支。
   if (receipt.schemaVersion === 3) {
     if (!receipt.productDigest) return { ok: false, reason: 'v3 receipt 缺產品內容指紋' }
@@ -85,26 +93,31 @@ export function consentCoversHead({ receipt, branch, headSha, productFilesChange
 }
 
 /**
- * ── 同意之後內容變了:只有 user 還沒確認過的改動才要重新確認(BL-458,2026-12-12 第三次修正)──────────────────────
+ * ── 同意之後內容變了:從同意那一版起算成品頁,0 項才不用重新確認(BL-458,2026-12-12 第三次修正)──────────────────────
  * user 2026-12-12 逐字:「有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版」
  * 「但我事先說好且最終也確認沒有任何要待我確認的圖，那要可以直接發吧？」「發版閘改成我原話預期的樣子」。
- * 要保證的性質(逐字):合併發布的那一份預覽裡,user 看得見的每一處,user 都已看過並同意 —— 來源只有兩種:
- * (a) 說「發版」當下那份預覽;(b) 之後逐項看過成品(改動後畫面)的確認;或機器量得出肉眼看不出。
- * 改前:產品內容指紋一變就整份失效(M37 代理:「指紋變了」≠「有 user 沒看過的東西」)—— user 逐項看過圖、或改動肉眼看不出,
- * 仍要再說一次「發版」。改後:指紋相同照舊;不同時,算「同意當下那一版 → 現在」的成品頁候選,用的是檢視頁同一支算法
- *(scripts/gates/static/user-review-page.mjs,不另寫第二份「看過沒」的判斷):每一處改動都要有機器驗得過的排除理由
- *(decided:seen 原話日期晚於改到該檔的最後 commit;imperceptible:同機量測;spec-restored / docs-only / text-only 照該支的驗法)。
- * 本函式只判那支算完的結果(純函式,判定表在 scripts/tests/test-release-consent.mjs 5k):
- *   - 沒算 / 算不出(沒同機量測檔不在這格 —— 那會讓 imperceptible 驗不過、項目上頁;這格是整支沒跑完、git 讀不到 commit、輸出壞了)→ 不覆蓋
- *   - 「要你看」「要你決定」任一非 0 → 不覆蓋,逐項列名字
- *   - 「已定案、下一版做」非 0 → 不覆蓋:那一項是 user 答過問題,不是看過改動後的畫面,不在上面兩種來源裡(asked 還在問的歸「要你決定」)
+ * 原話說的「成品頁」就是成品頁那一支(scripts/gates/static/user-review-page.mjs)算出來的頁:候選扣掉帳本既有的排除理由,
+ * 剩下的才上頁 —— 那些排除理由本來就決定成品頁上不上,user 一直照這個在看頁。所以這裡不另寫第二份「看過沒」的判斷,
+ * 而是用同一支算「同意那一版 → 現在」的成品頁(base = 同意那一版,排除理由的比對對象也是它):
+ *   decided       = user 之後看過成品的 seen 原話,日期晚於改到該檔的最後一個 commit;
+ *   spec-restored / docs-only / text-only 照該支的驗法;
+ *   imperceptible = 同機量測裡要有同意那一版的建置才算;平常沒有這份量測 → 那一項上頁(沒有量測 → 上頁)。
+ * 「同意那一版」= receipt.consentedHeadSha:說「發版」當下那條預覽顯示的 commit;在 main 上說、那時這份工作還沒有成功的預覽
+ * → 說話當下 main 的內容(bindPendingReleaseConsent)。
+ * 改前:產品內容指紋一變就整份失效(M37 代理:「指紋變了」≠「頁上有東西」)。改後:指紋相同照舊;不同時判那一頁:
+ * 本函式只判那支算完的結果(純函式,判定表在 scripts/tests/test-release-consent.mjs 第 12 段 12a):
+ *   - 沒算 / 算不出(整支沒跑完、git 讀不到 commit、輸出壞了;沒有同機量測不在這格 —— 那只讓 imperceptible 那一項上頁)→ 不覆蓋
+ *   - 「要你看」非 0 → 不覆蓋,逐項列名字
+ *   - 「你答過、但還沒看過成品」(已定案、下一版做)非 0 → 不覆蓋:那一項 user 答過問題,但沒看過改動後的畫面
+ *   - 「要你決定」非 0 → 不覆蓋。這一類算的是整份待辦正本的待決題(decisionCandidates),不限這次改動,
+ *     比 user 原話(只講圖)嚴 —— **AI 推導**,不是 user 原話;理由:成品頁本來就把待決題一起放上去給 user 答。
  *   - 三類都是 0 → 覆蓋
  * 「一份同意 = 一次 final release」不在這裡判,照舊由 readReleaseConsent 對線上實況算(覆蓋了也一樣擋)。
  */
 export function consentReviewCoverage(review) {
   const changed = '預覽看得見的內容在你說「發版」之後變了'
   if (!review || typeof review !== 'object') {
-    return { ok: false, reason: `${changed},而且沒有算出同意之後的改動你有沒有逐項確認過 —— 需要重新確認` }
+    return { ok: false, reason: `${changed},而且沒有算出從同意那一版起算的成品頁 —— 算不出不當成 0 項,需要重新確認` }
   }
   if (typeof review.problem === 'string' && review.problem.trim()) {
     return { ok: false, reason: `${changed},算不出同意當下那一版之後的成品頁候選(${review.problem})—— 算不出不當成看過,需要重新確認` }
@@ -121,7 +134,7 @@ export function consentReviewCoverage(review) {
     if (settled.length) parts.push(`你答過、但還沒看過成品 ${settled.length} 項:${settled.join('、')}`)
     return { ok: false, reason: `${changed},其中還有你沒確認過的 —— ${parts.join(';')}`, pending: { look, decide, settled } }
   }
-  return { ok: true, reason: `${changed},但同意當下那一版之後的每一處改動,都有機器驗得過的理由(你逐項看過成品,或量得出肉眼看不出):要你看 0 項、要你決定 0 項` }
+  return { ok: true, reason: `${changed},但從同意那一版起算的成品頁是 0 項:每一處改動都有機器驗得過的排除理由(你看過成品 / 量得出肉眼看不出 / 照舊規則修回 / 只改說明或註解),要你看 0 項、要你決定 0 項` }
 }
 
 /** 檢視頁判定(同一支算法)與它讀同機量測的預設位置:`--measure --out=<git 共用目錄>/governance-runtime/review-page/same-machine`。 */
@@ -202,7 +215,7 @@ export const PRODUCT_VISIBLE = [
  * 使用者實際授權的是「我看過的這份產品可以發」。所以綁那個:把預覽看得見的檔案內容做成指紋。
  * 內容一樣 → 他看過的東西沒變 → 同意仍然成立,**不管我在哪條分支、疊了幾個 commit**。
  * 內容變了 → 變了的那幾處他沒看過 → 要重新確認(2026-09-02 那次事故要保護的正是這個性質);2026-12-12 第三次修正(BL-458):
- * 變了的每一處都有機器驗得過的理由(之後逐項看過成品 / 機器量得出肉眼看不出)才算看過,判定 = consentReviewCoverage。
+ * 從同意那一版起算的成品頁(扣掉帳本既有的排除理由)要你看、要你決定都是 0 項才不用重新確認,判定 = consentReviewCoverage。
  *
  * 用 blob sha 而不是逐檔讀內容:git 已經算好了,428 個檔約 30ms。
  *
@@ -489,7 +502,7 @@ export function readReleaseConsent({ branch, headSha, releaseLookup = null, revi
   // 那件事(沒觀察到 ≠ 沒發生)。人看得到的診斷照樣印,只是換條管線。
   const pending = readPendingReleaseConsent()
   if (pending) {
-    verdicts.push(`有一份在 main 上記下、還沒綁定的同意(${pending.recordedAt});release:auto 讀到這份工作唯一的 PR 時,會綁到你說「發版」當下那條預覽顯示的那一版`)
+    verdicts.push(`有一份在 main 上記下、還沒綁定的同意(${pending.recordedAt});release:auto 讀到這份工作唯一的 PR 時,會綁到你說「發版」當下那條預覽顯示的那一版(那時還沒有預覽 → 說話當下 main 的內容)`)
   }
   if (verdicts.length) console.error(`   (發版同意不適用:${verdicts.join(';')})`)
   if (Array.isArray(gaps)) gaps.push(...verdicts)
@@ -565,7 +578,9 @@ export function writeReleaseConsent({ headSha, branch, quote, source }) {
  * 不認它),release:auto 讀到這份工作唯一的 PR 時才綁(bindPendingReleaseConsent)。綁的仍是產品內容指紋,而且是
  * **同意當下那條預覽實際顯示的那一版** —— 該 PR 的 deploy-preview 成功狀態裡,時間不晚於 recordedAt 的最新一筆。
  * 不綁「綁定當下的 PR head」:同意之後又推了預覽看得見的改動,綁 head 就是把 user 沒看過的內容記成他同意的
- *(2026-09-02 事故那一格);綁同意當下那一版,之後內容變了由 consentCoversHead 判(BL-458:之後逐項看過成品的不用再說,還沒看過的要重新確認)。
+ *(2026-09-02 事故那一格);綁同意當下那一版,之後內容變了由 consentCoversHead 判(BL-458:從那一版起算的成品頁 0 項才不用再說)。
+ * 同意當下這份工作還沒有成功的預覽(user 在 main 上事先說「發版」)→ 綁說話當下 main 的內容(mainHeadSha;BL-458 規格核對必修 2):
+ * 改前這一格永遠綁不上,事先同意等於無效;改後之後的改動照樣從那一版起算成品頁,一項沒確認就停。
  * 判準(問句 / 否定 / 條件不算同意)與 writeReleaseConsent 同一支;授權 id 在這裡鑄,綁定後沿用(一份同意一次發布)。
  */
 export const PENDING_CONSENT_FILE = 'pending.json'
@@ -628,7 +643,7 @@ export function consentedPreviewCommit({ statuses, recordedAt, pullRequestNumber
   }
   return best
     ? { sha: best.sha, previewAt: new Date(best.time).toISOString() }
-    : { sha: null, reason: `PR #${pullRequestNumber} 在你說「發版」(${recordedAt})之前沒有成功的預覽 —— 那時看不到這份工作,不綁` }
+    : { sha: null, noPreviewBeforeConsent: true, reason: `PR #${pullRequestNumber} 在你說「發版」(${recordedAt})之前沒有成功的預覽 —— 那時看不到這份工作` }
 }
 
 /** 純函式:把待綁定收據綁成 current.json 的內容。回 { bound, receipt | reason }。 */
@@ -638,8 +653,20 @@ export function bindPendingReleaseConsent({ pending, pullRequest, branch = null,
   const verdict = classifyConsentPrompt(userVoiceOfPrompt(String(pending.quote || '')))
   if (verdict.verdict !== 'consent') return { bound: false, reason: `待綁定收據的原話不構成發版同意(判為 ${verdict.verdict})` }
   if (!pullRequest?.number || pullRequest.state !== 'OPEN') return { bound: false, reason: '讀不到這份工作唯一的開啟中 PR' }
-  const selection = consentedPreviewCommit({ statuses, recordedAt: pending.recordedAt, pullRequestNumber: pullRequest.number, preview })
-  if (!selection.sha) return { bound: false, reason: selection.reason }
+  let selection = consentedPreviewCommit({ statuses, recordedAt: pending.recordedAt, pullRequestNumber: pullRequest.number, preview })
+  let consentBase = 'preview'
+  // BL-458 規格核對必修 2:user 在 main 上事先說「發版」、那時這份工作還沒有成功的預覽 → 綁說話當下 main 的內容
+  // (待綁定收據落地時記下的 mainHeadSha)。改前這一格回「不綁」,事先同意永遠綁不上;改後同意那一版 = 那時 main 的內容,
+  // 之後的改動照樣由 consentCoversHead → consentReviewCoverage 從那一版起算成品頁(同一支判定,不另開放行路)。
+  // 只有「說話前沒有成功的預覽」這一格改綁;預覽設定缺、時間讀不懂、沒有 PR 編號照舊不綁。
+  if (!selection.sha && selection.noPreviewBeforeConsent) {
+    if (!/^[a-f0-9]{40}$/.test(pending.mainHeadSha || '')) {
+      return { bound: false, reason: `${selection.reason};待綁定收據也沒記下說話當下 main 的 commit(mainHeadSha)—— 不綁` }
+    }
+    selection = { sha: pending.mainHeadSha, previewAt: null }
+    consentBase = 'main-head-no-preview'
+  }
+  if (!selection.sha) return { bound: false, reason: `${selection.reason} —— 不綁` }
   const productDigest = digestFor(selection.sha)
   if (!productDigest) return { bound: false, reason: `算不出 ${selection.sha} 的產品內容指紋(本機沒有這個 commit?)—— 不綁` }
   return {
@@ -658,6 +685,8 @@ export function bindPendingReleaseConsent({ pending, pullRequest, branch = null,
       binding: 'pending-bound',
       recordedOnBranch: pending.recordedOnBranch || 'main',
       boundPullRequest: pullRequest.number,
+      // 同意那一版從哪裡來:preview = 說話當下那條預覽顯示的 commit;main-head-no-preview = 那時還沒有預覽,說話當下 main 的內容
+      consentBase,
       previewStatusAt: selection.previewAt,
       boundAt: now.toISOString(),
     },
@@ -4079,7 +4108,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
         if (!pendingConsentOutcome && readPendingReleaseConsent()) {
           pendingConsentOutcome = bindPendingConsentForObservation(workflow, observation)
           if (pendingConsentOutcome.bound) {
-            console.log(JSON.stringify({ status: 'RELEASE_CONSENT_BOUND', pullRequest: observation.pullRequest.number, previewCommit: pendingConsentOutcome.receipt.consentedHeadSha, previewStatusAt: pendingConsentOutcome.receipt.previewStatusAt }, null, 2))
+            console.log(JSON.stringify({ status: 'RELEASE_CONSENT_BOUND', pullRequest: observation.pullRequest.number, previewCommit: pendingConsentOutcome.receipt.consentedHeadSha, consentBase: pendingConsentOutcome.receipt.consentBase, previewStatusAt: pendingConsentOutcome.receipt.previewStatusAt }, null, 2))
             continue
           }
         }
