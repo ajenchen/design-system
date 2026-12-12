@@ -15957,7 +15957,7 @@
         "規格 packages/design-system/src/components/DataTable/data-table.spec.md:374(default false)、:422;程式 data-table.tsx:2043、:4899",
         "違規經過:AI 在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:304 列選項 2「範例 + 功能都拿」含 preserveSelectionOnFilter,user 條件式同意(:329);研究後 :20 寫「留不留另問」,:8 改成 AI 自定保留、沒上頁(2026-12-12 稽核代理確認)",
         "2026-12-12 21:35 user 在決策頁第二份回「三題可以都照你建議」→ 甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉;轉 user-directed 待實作(原話登記在 BL-453 source,同一句話只能對應一項)",
-        "2026-12-12 實作前後圖(dt452 包:scratchpad/shots/dt452/bab-principles-hint-banner-rule-before/after.png、bab-anatomy-inspector-before/after.png,協調者先看過再以 SendUserFile 給 user)user 逐字回「上面那些圖可以」= 實作畫面確認;ds-changes 條目 reviewPage 寫 {skip:asked, backlog:BL-452},收尾成品頁不再放(user 同日「最後成品頁只放我沒確認過的」)。"
+        "2026-12-12 實作前後圖(dt452 包:scratchpad/shots/dt452/bab-principles-hint-banner-rule-before/after.png、bab-anatomy-inspector-before/after.png,協調者先看過再以 SendUserFile 給 user)user 2026-12-12T23:4x+0800 在對話裡看過圖後逐字回「上面那些圖可以」= 實作畫面確認;ds-changes 條目 reviewPage 寫 decided(backlog BL-452、quote = 決策原話、seen =「上面那些圖可以」),收尾成品頁不再放(user 同日「最後成品頁只放我沒確認過的」)。"
       ],
       "source": [
         {
@@ -16203,6 +16203,61 @@
       "goalLink": {
         "none": "治理檢查的可靠性:結束前檢查在換資料夾後靜默不跑(user 看得到的錯)"
       }
+    },
+    {
+      "id": "BL-458",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "84eb821f7",
+      "rootCause": "發版同意 v3 只認「同意當下的產品內容指紋」(scripts/tools/release-orchestrator.mjs consentCoversHead):同意之後任何預覽看得見的改動都讓同意失效,就算那些改動 user 都已逐項看圖確認過;user 要的是「事先說好 + 最後沒有任何待我確認的圖 → 直接發」",
+      "title": "發版閘改成:事先說的「發版」+ 之後每一處預覽看得見的改動都是 user 已看圖確認或機器量得出肉眼看不出 → 直接發;還有沒確認的畫面才停下找 user",
+      "suggestion": "(1) consentCoversHead(v3)指紋不同時,改判「同意當下那份預覽 commit → head」的成品頁候選(scripts/gates/static/user-review-page.mjs 同一支算法,--base = 同意當下綁的預覽 commit):要你看 / 要你決定都是 0 才覆蓋,只要一項沒有機器驗得過的排除理由(decided 要有看過成品的原話且日期晚於該檔最後 commit、imperceptible 要同機量測)就停在 AWAITING_USER_RELEASE_CONSENT 並列出那幾項;算不出(沒量測、缺建置)= 不覆蓋。判定抽純函式 + 判定表,呼叫端消費同一支(M37);兩面測試:確認過 → 過、沒確認 → 停且指名、量測缺 → 停、原話早於最後 commit → 停、一份同意仍只一次 final release。(2) record_release_consent.sh 記錄成功的提示句改成新規則的說法。(3) AGENTS.md「# Git / release canonical」1.5 與 infra/governance/release-workflow.json releaseConsent 改寫範圍句,governance/memory/feedback_solo_dev_workflow.md 沿革加第三次修正與 user 原話;governance:generate / check。條件句(例「沒有圖要確認就直接發版」)仍不記錄(BL-455),事先直接說「發版」即算事先同意。",
+      "source": [
+        {
+          "date": "2026-12-12",
+          "quote": "有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版",
+          "ref": "0.1.0-beta.162 對話(新帳號 session 129174ef)"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "但我事先說好且最終也確認沒有任何要待我確認的圖，那要可以直接發吧？",
+          "ref": "0.1.0-beta.162 對話;回應協調者「照現行規則，不行」"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "發版閘改成我原話預期的樣子",
+          "ref": "0.1.0-beta.162 對話;回應協調者提的改法(事先同意之後每一項看得見的改動都對得上逐項看圖確認的條目就照原同意直接發,對不上就停下找 user)"
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版",
+          "state": "open",
+          "reason": "「有圖給我看就先給我」:協調者流程,有前後圖即 SendUserFile(BL-452 已照做,記在 BL-446);「最後成品頁只放我沒確認過的」:既有 user-review-page.mjs 排除機制(decided + seen),合回時已確認條目寫 decided;「都沒有圖要確認就直接發版」:本項 suggestion (1)–(3)"
+        },
+        {
+          "source": 1,
+          "sentence": "但我事先說好且最終也確認沒有任何要待我確認的圖，那要可以直接發吧？",
+          "state": "open",
+          "reason": "問句,作期待;由 source 2 的指示落地"
+        },
+        {
+          "source": 2,
+          "sentence": "發版閘改成我原話預期的樣子",
+          "state": "open",
+          "reason": "本項 suggestion (1)–(3),派 gov 包接在 BL-455 / 450 / 457 之後(同檔單一寫入者)"
+        }
+      ],
+      "evidence": [
+        "2026-12-12 協調者讀 scripts/tools/release-orchestrator.mjs:59 consentCoversHead(v3 只比 productDigest)與 scripts/gates/static/user-review-page.mjs:35–67 既有排除理由(decided 驗原話與看過成品的時間、imperceptible 同機量測),新判定重用後者、不另造第二份「看過沒」的判斷"
+      ],
+      "goalLink": {
+        "none": "DS 範例須照規格(範例最高準則);user 指出的視覺漂移"
+      },
+      "order": 76,
+      "orderReason": "你 2026-12-12 在對話裡要求改發版閘,這版發版前做完(省去最後等你回話)"
     }
   ]
 }
