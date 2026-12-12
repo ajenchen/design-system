@@ -1567,7 +1567,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_pattern_invariants.sh",
-      "sha256": "9f18a6209f3f3500edf58219a9228f6cc9ca7dc6d25bc037db10de795c82210f",
+      "sha256": "a737910e72fee3e8ca08db4b6a4439ff6943308ad4c7bbededc375af40bbcf71",
       "source": "check_pattern_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -3639,7 +3639,7 @@
     {
       "schemaVersion": 1,
       "file": "references/ds-removed-names.json",
-      "sha256": "572daed9cab25953f1b073d3c0da5a2897ad3fda24e5919bffd52764e9cf1799",
+      "sha256": "7659c5d07979fb08175902f399b3123351996c2be994937a4352e6914455efeb",
       "source": "packages/design-system/ds-changes.json",
       "classification": null,
       "destination": null

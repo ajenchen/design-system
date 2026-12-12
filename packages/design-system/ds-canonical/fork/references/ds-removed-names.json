@@ -322,6 +322,16 @@
     },
     {
       "kind": "prop",
+      "name": "hiddenByFilter",
+      "component": "BulkActionBar",
+      "since": "0.1.0-beta.162",
+      "id": "0.1.0-beta.162/BulkActionBarProps.hiddenByFilter",
+      "to": null,
+      "do": "BulkActionBar 的 hiddenByFilter 拿掉,count 後面不再接「· N 個被篩選隱藏」;count 一律顯示選取總數(DataTable 開 preserveSelectionOnFilter 時,篩選後看不到的已選列也算)。有傳 hiddenByFilter={…} 的直接刪掉,不用補別的寫法。",
+      "spec": "src/components/BulkActionBar/bulk-action-bar.spec.md「API」"
+    },
+    {
+      "kind": "prop",
       "name": "fullWidth",
       "component": "Button",
       "since": "0.1.0-beta.149",
@@ -952,6 +962,15 @@
       "to": null,
       "do": "Tailwind 轉接名 h-tag-* 刪除(標籤盒高產品不讀),沒有替代;標籤高由 Tag 的 size 決定。",
       "spec": "src/components/Tag/tag.spec.md「尺寸」"
+    },
+    {
+      "kind": "token",
+      "name": "--table-cell-pb",
+      "since": "0.1.0-beta.162",
+      "id": "0.1.0-beta.162/--table-cell-pb",
+      "to": null,
+      "do": "DataTable 儲存格的下內距變數 --table-cell-pb 已刪除:上下內距都讀 --table-cell-py(看得到的區域置中,上下同一個值)。列有沒有下分隔線改由列屬性 data-row-divider 標記(0.1.0-beta.161 叫 data-row-hug-divider,同版改名),它同時畫線並把線寬從內距扣掉;自己寫了 [data-row-hug-divider] 選擇器或讀 --table-cell-pb 的程式,改成 [data-row-divider] 與 --table-cell-py。",
+      "spec": "src/components/DataTable/data-table.spec.md「四、行高模式」"
     }
   ]
 }
