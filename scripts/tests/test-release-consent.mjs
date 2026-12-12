@@ -436,6 +436,82 @@ try {
       `「${text.slice(0, 40)}」的判定被 courtesyTails 牽動了 —— 這次只該改「同意詞後面只接禮貌詞」那一類`)
   }
 
+  // 5j. BL-455(2026-12-12):「發版是目的、不是指令」的說法與兩種沒問號 / 條件在 user 身上的說法,先前都判 consent、hook 寫出收據。
+  //     前三句是 user 2026-12-12 的原話逐字(第一、二句的收據在磁碟上:main 資料夾與 ds162 的 pending.json;第三句取自協調者轉述的 user 原話)。
+  const REAL_1212 = [
+    ['照你建議，並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版', 'deferred'], // 「準備發版」= 發版是目的
+    ['沒有我要確認的圖就可以發版', 'deferred'], // 條件在 user 身上(有圖就要先給 user 確認)
+    ['還要多久才能發版', 'question'], // 沒有問號的問句
+  ]
+  //     規格(BL-455 suggestion)列的兩面例句,另加三種同類說法
+  const PURPOSE_NOT_DIRECTIVE = [
+    ['準備發版', 'deferred'],
+    ['發版前先把待辦做完', 'deferred'],
+    ['為了發版把待辦做完', 'deferred'],
+    ['發版之前把 CI 修好，然後發版', 'deferred'],
+    ['這些待辦都是為了發版', 'deferred'],
+    ['沒有需要我看的就直接發版', 'deferred'],
+    ['什麼時候發版', 'question'],
+  ]
+  for (const [text, verdict] of [...REAL_1212, ...PURPOSE_NOT_DIRECTIVE]) {
+    assert.equal(classifyConsentPrompt(text).verdict, verdict, `「${text}」必須判 ${verdict},不得判成同意`)
+    assert.throws(() => writeReleaseConsent({ headSha: head, branch, quote: text, source: 'hook-user-prompt' }), /不構成發版同意/,
+      `「${text}」不得落地成同意`)
+  }
+  //     另一面:明確同意照舊落地;新詞的窄化(前後字)不得吃到這幾句看過預覽之後的同意
+  const STILL_CONSENT_1212 = [
+    '發版', '可以發版了', '發版吧', '現在就可以發版了', '準備好了，發版',
+    '發版前的預覽我看過了，發版', // 「發版前的」是修飾語,不是「發版之前要先做…」
+    '上次發版前改的那些我看過了，發版', // 「上次」講的是別次
+    '因為發版失敗了，重新發版', // 「因為」的「為」不是「為了」
+  ]
+  for (const text of STILL_CONSENT_1212) {
+    assert.equal(classifyConsentPrompt(text).verdict, 'consent', `「${text}」是明確同意,不得被 BL-455 的新詞擋掉`)
+  }
+  //     會紅的對照組(只在記憶體裡複製判準,不寫檔):逐條拿掉新詞,它負責的那一句必須改判回 consent;5e 那一句(ND1)在每一種拿掉的版本下仍是 consent
+  const NEW_CONDITIONAL_ANCHORS = [
+    ['準備(要)?(發版|發布|發佈)', '準備發版'],
+    ['(?<![次回])(發版|發布|發佈)(前|之前)(?![的端台])', '發版之前把 CI 修好，然後發版'],
+    ['(?<![因認以作成行稱視])為(了)?(發版|發布|發佈)', '這些待辦都是為了發版'],
+    ['沒有(要我|需要我|我要|我需要|我得|讓我|給我).{0,12}就.{0,4}(發版|發布|發佈)', '沒有我要確認的圖就可以發版'],
+  ]
+  for (const [marker, anchor] of NEW_CONDITIONAL_ANCHORS) {
+    assert.ok(livePolicy.conditionalMarkers.includes(marker), `清單裡沒有「${marker}」—— 這張對照表跟 release-workflow.json 漂移了`)
+    assert.equal(classifyConsentPrompt(anchor).verdict, 'deferred', `「${anchor}」現在應判 deferred`)
+    assert.equal(classifyConsentPrompt(anchor, withoutMarker(marker)).verdict, 'consent',
+      `拿掉「${marker}」之後「${anchor}」沒有改判 = 這一條詞量不到,綠燈是零證據`)
+    assert.equal(classifyConsentPrompt(AI_SIDE, withoutMarker(marker)).verdict, 'consent', '5e 那一類不得被任何一條詞牽動(ND1)')
+  }
+  //     窄化那一面的對照:換回規格字面(沒有前後字)的寫法,上面三句看過預覽的同意必須改判 deferred —— 證明前後字真的在擋誤判
+  const looseWords = { ...livePolicy, conditionalMarkers: livePolicy.conditionalMarkers.map((item) => ({
+    '(?<![次回])(發版|發布|發佈)(前|之前)(?![的端台])': '(發版|發布|發佈)(前|之前)',
+    '(?<![因認以作成行稱視])為(了)?(發版|發布|發佈)': '為(了)?(發版|發布|發佈)',
+  })[item] ?? item) }
+  for (const text of ['發版前的預覽我看過了，發版', '上次發版前改的那些我看過了，發版', '因為發版失敗了，重新發版']) {
+    assert.equal(classifyConsentPrompt(text, looseWords).verdict, 'deferred', `換回沒有前後字的寫法後「${text}」沒有改判 = 窄化量不到`)
+  }
+  //     疑問詞:逐詞拿掉,它負責的那一句必須改判回 consent(第 6 步問句那一面量得到每一個詞)
+  const NEW_QUESTION_ANCHORS = [
+    ['多久', '還要多久才能發版'], ['什麼時候', '什麼時候發版'], ['何時', '何時發版'],
+    ['幾時', '幾時發版'], ['怎麼', '怎麼發版'], ['為什麼', '為什麼發版'],
+  ]
+  for (const [word, anchor] of NEW_QUESTION_ANCHORS) {
+    assert.ok(livePolicy.questionMarkers.includes(word), `questionMarkers 裡沒有「${word}」—— 這張對照表跟 release-workflow.json 漂移了`)
+    assert.equal(classifyConsentPrompt(anchor).verdict, 'question', `「${anchor}」現在應判 question`)
+    const without = { ...livePolicy, questionMarkers: livePolicy.questionMarkers.filter((item) => item !== word) }
+    assert.equal(classifyConsentPrompt(anchor, without).verdict, 'consent', `拿掉「${word}」之後「${anchor}」沒有改判 = 這一個詞量不到`)
+  }
+  //     5f / 5g 鎖的句子(含 user 真實原話)判定不得被這次的新詞牽動:跟拿掉全部新詞的判準逐句比
+  const before1212 = {
+    ...livePolicy,
+    conditionalMarkers: livePolicy.conditionalMarkers.filter((item) => !NEW_CONDITIONAL_ANCHORS.some(([marker]) => marker === item)),
+    questionMarkers: livePolicy.questionMarkers.filter((item) => !NEW_QUESTION_ANCHORS.some(([word]) => word === item)),
+  }
+  for (const text of LOCKED_BEFORE) {
+    assert.equal(classifyConsentPrompt(text).verdict, classifyConsentPrompt(text, before1212).verdict,
+      `「${text.slice(0, 40)}」的判定被 BL-455 的新詞牽動了 —— 這次只該改「發版是目的 / 條件在 user 身上 / 沒問號的問句」那幾類`)
+  }
+
   // 重新落地一份乾淨的同意,讓後面的格子有東西可用
   writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'test' })
 
@@ -507,14 +583,15 @@ try {
   }
 
   // 2026-11-21 PROC-H:同意第 6 步與 UserPromptSubmit 問句提醒「一題只答一次」共用 isQuestionText(repo 裡另有兩份問句判斷,見它的註解)。
-  // 兩面對照:問句記號 / A-不-A 要認得;陳述句不能誤認;沒有記號的問句是已知缺口(鎖住現況,改要連同意判準一起看)。
-  for (const q of ['確定所有時間都花得有意義?', '這樣可以嗎', '要不要先跑測試', '能不能先停一下', '是否要重跑？']) {
+  // 兩面對照:問句記號 / A-不-A / 疑問詞要認得;陳述句不能誤認。
+  // 2026-12-12 BL-455 第三例:疑問詞(多久 / 什麼時候 / 何時 / 幾時 / 怎麼 / 為什麼)補進 questionMarkers 之後,
+  // 「大概還要多久」這類沒有問號的問句認得到了(先前這裡鎖的是「認不到」的已知缺口;逐詞量得到的對照在 5j)。
+  for (const q of ['確定所有時間都花得有意義?', '這樣可以嗎', '要不要先跑測試', '能不能先停一下', '是否要重跑？', '大概還要多久']) {
     assert.equal(isQuestionText(q), true, `「${q}」是問句`)
   }
   for (const statement of ['把 sidebar 的間距改成 16', '發版', '全部做完再回報']) {
     assert.equal(isQuestionText(statement), false, `「${statement}」不是問句`)
   }
-  assert.equal(isQuestionText('大概還要多久'), false, '沒有問句記號的問句目前認不到(已知缺口,見 isQuestionText 註解)')
   // 第 6 步改用 isQuestionText 之後,同意判定不變:問號 + 同意詞仍是 question,A-不-A + 同意詞仍在第 2 步攔下
   assert.equal(classifyConsentPrompt('可以發版了嗎?').verdict, 'question')
   assert.equal(classifyConsentPrompt('要不要發版').verdict, 'question')

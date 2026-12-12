@@ -26,7 +26,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-provider-marker-regex-helper | `packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs` | `sha256:7395275574a3d3c1b65b6e6fc58aedbbd95caf157e0cd5cf07d0107a4531bd65` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:4193e8f96343ceda5d2f709d4db60125756ea115f79db964fb84d614fe7a4170` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:298b5a9e1d6a01121194235a6bf8c49d1928220ab104ad34cc0f13ec0c794a7b` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:e9f64a78682a6cfe1738ae35cdda1809fb37fc201fe9e75d5ad880b4eba61f5e` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:36c0b4899abd8b6d03d0dd47af956318d3971a3efd7999d95a1ca797f8c43d02` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:8eb904babea35917d98b3d3bef71cb89d765c3b05f07d2f83401299afc588790` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:db65b47f45099edd84cb9015032e89d19180c2158269a59dcf9161ec366677ac` |
@@ -202,7 +202,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-control-plane-clis | `infra/governance/bin/` | `sha256:6733d126a1e0ae46d933f79b13b2fcb4998987ab3f44f3b507755f7bea9344e0` |
 | governance-control-plane-libraries | `infra/governance/lib/` | `sha256:639d9227c5e48fc64195db1559e74fbbe2d5583e0702ae0cba26e0454533dc66` |
 | governance-control-plane-schemas | `infra/governance/schemas/` | `sha256:c27198d1bf7e2b1d4830fc382fc08482b15abbc570de5d29b98ff85a86281090` |
-| governance-control-plane-tests | `infra/governance/test/` | `sha256:5bb72371dd570cc77dc69cb44bfc7f37950506d7c0bf1b3044da7ae979b72526` |
+| governance-control-plane-tests | `infra/governance/test/` | `sha256:f822d5cff31504512d5163af988b3925599edca4b2c96c55f2dc0ecfe5f05375` |
 | governance-counter-metadata | `generated/governance/governance-counters.json` | `sha256:c02a9fc1c114c2573db826345a771bc51189f91f3ce850f93bd786b5d91af6f0` |
 | governance-fleet-inventory | `infra/governance/inventory/` | `sha256:a0218edaeddadba3471f1872d82482262f373e139165b9f38199852b890c6b65` |
 | governance-github-desired-state | `infra/governance/desired/` | `sha256:95204b85f222771b8c0958701f3f5def7b44d168469c22e8f6f8ed7aef756297` |
@@ -229,7 +229,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-package-contract | `packages/governance/package.json` | `sha256:6c31fb793d7f10f7c773adf30aa0a5c92b936c40b885b63c6e0f1b2bf82f42ce` |
 | governance-package-readme | `packages/governance/README.md` | `sha256:fd2091ae09c309a074435010161f5eab859c2d0e42a4587c1995e8805413f4fb` |
 | governance-package-runtime-corpus | `packages/governance/src/` | `sha256:50807b9c3a57b659bd2a451e777eee5bba80523d4bf7c0b887bfdd28645cf226` |
-| governance-package-test-corpus | `packages/governance/test/` | `sha256:7bc7fdc873a11a4cb9f47a13c21c20f6311b9683ce7ca1c30932c516a55b0bbf` |
+| governance-package-test-corpus | `packages/governance/test/` | `sha256:011754099d6d9cdf528708e40c115e2f938286709f740bb9c7a7542e79d36812` |
 | governance-playwright-runtime-library | `infra/governance/lib/playwright-runtime.mjs` | `sha256:62df0bd1c94d1859b9348eb488357a4eae136340d5f016bbeba0c7e87559843a` |
 | governance-playwright-runtime-tests | `infra/governance/test/playwright-runtime.test.mjs` | `sha256:69963b3f2eb758e3d4bb52b30c21b7767e71838e771ad5d952b79229a419583c` |
 | governance-playwright-setup-cli | `scripts/gates/static/ensure-playwright-browsers.mjs` | `sha256:42486d98bd5e1478fbc9d4e4ee0da35586b80070c802438435ccb4c4f020825f` |
@@ -348,7 +348,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:676d91c2a592f596d145c21ef83d6d3fe45dfefdb8f8ba163c985e260c2ce8c8` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:e60363e9310c7e5f38db557c6ea04db5f79cdf3de7c60ae5221920d75f340419` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:29690523a24284947b830bbb497d3e63217072ef77bb8a153f26d41016e14cdf` |
-| repository-automation-corpus | `scripts` | `sha256:1452a2c3be51b38c9bee20fb3876dbf075617bc3ef85406b1f30076d310909f0` |
+| repository-automation-corpus | `scripts` | `sha256:231aa77aedf04b07b295754c4b537f1b8e74bbb0da958e2199b7d82f8da3cead` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |
@@ -358,7 +358,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | signed-release-tag-adversarial-tests | `infra/governance/test/signed-release-tag.test.mjs` | `sha256:3db02827a0d9edce2a07b559131836e3a0efa5ac45537a8388f7f97c37203587` |
 | signed-release-tag-verifier | `infra/governance/lib/signed-release-tag.mjs` | `sha256:d081048b17171cc3f469f2e460fb254023d3c866d35033cb689b366d2ddb8230` |
 | standard-release-orchestrator | `scripts/tools/release-orchestrator.mjs` | `sha256:70fe82a0c3717000f6f14cf561668c66ddaf26f876e067afd1faac1f6cabd257` |
-| standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:2fca5d9d556bdb60ff0cdf556d1f0ce2cc73d5177b2d911b5166f8e260ca5fdb` |
+| standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:680d9913f449f673923db1882fbc2a9b7be30fa4129e45ee17254538323f82d3` |
 | standard-release-workflow-schema | `infra/governance/schemas/release-workflow.schema.json` | `sha256:680a99d166abd776288dd6aba660af4345384a6f9f1f89d1d0c0faf9a50a6c4b` |
 | standard-release-workflow-tests | `infra/governance/test/release-workflow.test.mjs` | `sha256:a585446fc5a7a8219ceb4830e912e689e6f83501c3abf0ad1b25383e6718465c` |
 | storybook-package-contract | `packages/storybook-config/package.json` | `sha256:9fa12259fd6e7b80891a0bb0632f3b9554bedcc1e12919bfd0e2d343b4216fbc` |

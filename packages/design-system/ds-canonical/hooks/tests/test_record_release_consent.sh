@@ -133,6 +133,27 @@ run "發版" 2>/dev/null | envelope_ok "已記錄發版同意"; assert "13d. 落
 run "先不要發版" 2>/dev/null | envelope_ok "已撤回發版同意"; assert "13e. 撤回的提示是合格外殼" $?
 run "今天天氣不錯" 2>/dev/null | wc -c | grep -qx ' *0'; assert "13f. 沒有發版字眼 → 完全安靜(入口判 clean)" $?
 
+# 13g–13l. BL-455(2026-12-12):發版是目的不是指令 / 條件在 user 身上 / 沒有問號的問句 → 不落地、要出聲;明確同意照舊落地。
+#   前三句是 user 原話逐字(判準兩面與逐詞對照組在 scripts/tests/test-release-consent.mjs 5j)。改前這三句都寫出收據。
+rm -f "$FILE"
+for TEXT in "照你建議，並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版" \
+            "沒有我要確認的圖就可以發版" \
+            "還要多久才能發版" \
+            "準備發版" \
+            "發版前先把待辦做完"; do
+  rm -f "$FILE"; run "$TEXT" >/dev/null; check "13g. 「${TEXT}」→ 不落地" no "$FILE"
+done
+run "照你建議，並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版" 2>/dev/null | envelope_ok "條件或延後"
+assert "13h. 「…準備發版」必須出聲(條件或延後,合格外殼)" $?
+run "沒有我要確認的圖就可以發版" 2>/dev/null | envelope_ok "條件或延後"; assert "13i. 「沒有我要確認的圖就可以發版」必須出聲(條件或延後)" $?
+run "還要多久才能發版" 2>/dev/null | envelope_ok "判為問句"; assert "13j. 「還要多久才能發版」必須出聲(問句)" $?
+for TEXT in "發版" "可以發版了"; do
+  rm -f "$FILE"
+  run "$TEXT" >/dev/null; check "13k. 「${TEXT}」→ 仍落地(另一面)" yes "$FILE"
+done
+# 13l. 問句不撤回既有同意(上一格剛落地)
+run "還要多久才能發版" >/dev/null; check "13l. 「還要多久才能發版」不撤回既有同意" yes "$FILE"
+
 # 14. 代理訊息 / 背景通知 / 跨 session 訊息不是 user 打的字(BL-014):不落地、不撤回,判成同意或撤回時說一聲。
 #     框內文字取自真實對話紀錄(全文與出處在 scripts/tests/test-release-consent.mjs「BL-014」段);不剝框時判準給 consent / withdraw。
 CROSS='<cross-session-message from="bridge:session_FIXTURE" from-name="cloud" from-mode="prompting">

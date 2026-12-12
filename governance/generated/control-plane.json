@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:298b5a9e1d6a01121194235a6bf8c49d1928220ab104ad34cc0f13ec0c794a7b",
+      "hash": "sha256:e9f64a78682a6cfe1738ae35cdda1809fb37fc201fe9e75d5ad880b4eba61f5e",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1749,8 +1749,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 54,
-      "hash": "sha256:5bb72371dd570cc77dc69cb44bfc7f37950506d7c0bf1b3044da7ae979b72526",
+      "files": 53,
+      "hash": "sha256:f822d5cff31504512d5163af988b3925599edca4b2c96c55f2dc0ecfe5f05375",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2002,8 +2002,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 18,
-      "hash": "sha256:7bc7fdc873a11a4cb9f47a13c21c20f6311b9683ce7ca1c30932c516a55b0bbf",
+      "files": 17,
+      "hash": "sha256:011754099d6d9cdf528708e40c115e2f938286709f740bb9c7a7542e79d36812",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3095,8 +3095,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 968,
-      "hash": "sha256:1452a2c3be51b38c9bee20fb3876dbf075617bc3ef85406b1f30076d310909f0",
+      "files": 967,
+      "hash": "sha256:231aa77aedf04b07b295754c4b537f1b8e74bbb0da958e2199b7d82f8da3cead",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3186,12 +3186,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2fca5d9d556bdb60ff0cdf556d1f0ce2cc73d5177b2d911b5166f8e260ca5fdb",
+      "hash": "sha256:680d9913f449f673923db1882fbc2a9b7be30fa4129e45ee17254538323f82d3",
       "id": "standard-release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/release-workflow.json",
-      "size": 9423,
+      "size": 9826,
       "type": "file"
     },
     {
