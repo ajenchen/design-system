@@ -2655,7 +2655,7 @@ try {
   // storybook-static-snapshot),WM run 36303338183 第 6 步因此少三個檔而被判「與重建不符」。
   // 修法:live 端用**同一條**指令暫存(add -A -- .)、比同樣的 --cached diff,比完用 `git reset -- .`
   // 把 index 還原(只動 index、不動工作樹),下游契約不變:index 乾淨、HEAD 不動、新檔留在工作樹
-  // 當 untracked 交給 PR 步驟的 `git add --all` 收。對照組:scripts/tests/test-sync-all-transaction.mjs
+  // 當 untracked 交給 PR 步驟的 `git add --all` 收。對照組:scripts/test-sync-all-transaction.mjs
   // 「新增受管檔案」情境(修法前紅、修法後綠)。
   const liveStage = runClosedGit(['add', '-A', '--', '.'], { cwd: repoRoot, output: 'ignore' })
   if (liveStage.error || liveStage.signal !== null || liveStage.status !== 0) {

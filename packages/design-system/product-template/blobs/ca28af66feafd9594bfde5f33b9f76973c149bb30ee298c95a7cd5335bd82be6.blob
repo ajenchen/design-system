@@ -10,7 +10,7 @@
 //   3. Playwright + @axe-core 跑 WCAG 2 A+AA
 //   4. fail = block PR
 //
-// 對齊 DS repo `npm run a11y:check`(scripts/gates/browser/audit-a11y.mjs)的 consumer-side equivalent。
+// 對齊 DS repo `npm run a11y:check`(scripts/audit-a11y.mjs)的 consumer-side equivalent。
 //
 // **「頁面真的渲染出來了」由共用的 openStory(document 模式)證明,不再用固定睡眠代替**(2026-09-25,M37)。
 // 錨例:app 的 bundle 404(dist/assets 缺檔)或 bundle 載入後什麼都沒掛上時,`#root` 是空的,axe 對一個

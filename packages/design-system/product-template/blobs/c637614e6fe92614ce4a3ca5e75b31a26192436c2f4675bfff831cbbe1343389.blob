@@ -12,10 +12,10 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SETUP_ALL_COMMAND = 'node scripts/setup-workspace.mjs'
-const HOOK_SETUP_COMMAND = 'node scripts/tools/setup-governance-hooks.mjs'
+const HOOK_SETUP_COMMAND = 'node scripts/setup-governance-hooks.mjs'
 const ROLE_SETUPS = Object.freeze(new Map([
-  ['node scripts/gates/static/setup-authority-governance.mjs', Object.freeze({
-    path: 'scripts/gates/static/setup-authority-governance.mjs',
+  ['node scripts/setup-authority-governance.mjs', Object.freeze({
+    path: 'scripts/setup-authority-governance.mjs',
     hookSetup: true,
   })],
   ['node scripts/setup-governance.mjs', Object.freeze({
@@ -94,7 +94,7 @@ export function runWorkspaceSetup({
   const governance = regularFile(root, roleSetup.path)
   const providerCli = regularFile(root, 'scripts/setup-provider-cli-toolchain.mjs')
   const hookSetup = roleSetup.hookSetup
-    ? regularFile(root, 'scripts/tools/setup-governance-hooks.mjs')
+    ? regularFile(root, 'scripts/setup-governance-hooks.mjs')
     : null
   if (roleSetup.hookSetup) invariant(manifest.scripts?.['setup:hooks'] === HOOK_SETUP_COMMAND, 'package.json authority hook setup command drifted')
   const before = captureGitVisibleWorktree(root)

@@ -106,7 +106,7 @@ const HOSTILE_NAME = /^(?:ALL_PROXY|BASH_ENV|CURL_HOME|DYLD_|ENV$|GIT_|GH_|HTTPS
 // lib/index.js:346 `if (!/^npm_config_/i.test(envKey) …)`,取前綴之後的鍵再轉小寫),所以 `Npm_Config_Https_Proxy` /
 // `npm_Config_proxy` / `Npm_Config_Cafile` 一樣會被 npm 讀成 https-proxy / proxy / cafile。剝除必須用 npm 自己的比對式;
 // 原本寫在上面那條區分大小寫的 HOSTILE_NAME 裡(只認 NPM_CONFIG_ 與 npm_config_ 兩種寫法),混寫大小寫的直接進 npm 子行程。
-// 對照組直接拿 npm 內建的 @npmcli/config 讀剝除前後的環境(scripts/tests/lib/test-verified-exact-npm-runtime.mjs)。
+// 對照組直接拿 npm 內建的 @npmcli/config 讀剝除前後的環境(scripts/test-verified-exact-npm-runtime.mjs)。
 const NPM_CONFIG_NAME = /^npm_config_/i
 
 function invariant(condition, message, prefix = 'GOV-DEPENDENCY-BOOTSTRAP-001') {
@@ -398,7 +398,7 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 //   4. finding.severity = via 裡最高的嚴重度(CDN 只回子集時跟著變)。
 // 修補層 0.1.0-beta.161 起 7.5.24(BL-194;真修 GHSA-ph3c),7.5.22 是歷史釘版(verified-exact-npm-runtime.mjs
 // NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS,理由寫在那裡:下游 160 → 161 由 160 的程式執行,釘版停在 7.5.22)。
-// TAR_ADVISORY_DISPOSITIONS 只收「對現行修補層仍會被報出」的列 —— 每一列的範圍都必須涵蓋現行修補層版本(scripts/tests/test-setup-governance.mjs
+// TAR_ADVISORY_DISPOSITIONS 只收「對現行修補層仍會被報出」的列 —— 每一列的範圍都必須涵蓋現行修補層版本(scripts/test-setup-governance.mjs
 // 以真實稽核形狀的夾具逐列驗);修補層升版後不再被報出的列移到 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS、掛在仍會被報出的那個
 // 歷史版本底下。發布後的對照組 (f)(verify-fresh-consumer-from-packed-release.mjs selectAdvisoryControlRows)只拿本清單的放行列,
 // 所以拿掉的每一列在現行修補層上都會被報出 —— 不會出現「列還在、但已不被報出」而應紅卻綠(BL-194 第二步)。
@@ -863,7 +863,7 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
     // 2026-10-06(同一輪):GHSA-rj75-hqrm-r3gf(moderate,<7.1.6,扁平選擇器 `.a.a.a…` 解析是平方時間,CPU 耗盡)。
     // 只存在於 npm 11.19.0 內建的 7.1.4(修在 7.1.6;npm 最新的 11.21.0 與 12.2.0 內建的仍是 7.1.4);修補層沒有這個 slot。
     // 曝險:npm 只在 `npm query` / `npm sbom` 經 @npmcli/query 解析選擇器。我們唯一會跑到的是發版的
-    // `npm sbom --workspaces --package-lock-only --sbom-format=cyclonedx`(scripts/tools/run-verified-npm.mjs 鎖死 argv),
+    // `npm sbom --workspaces --package-lock-only --sbom-format=cyclonedx`(scripts/run-verified-npm.mjs 鎖死 argv),
     // 選擇器由 npm 依我們自己的 workspace 名稱在內部組出(npm/lib/commands/sbom.js #buildSelector),沒有外部輸入。
     // 通報原文明說「Ordinary build-time use on trusted sources is not affected」。dev-only CLI 內部,不進產品。
     // 只認列 exact shape;再多一則、換節點、換範圍、嚴重度改變都 fail closed。
@@ -1259,7 +1259,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
 
 // 渲染用參考樹(舊 commit、無憑證、用完即丟)可用它當時認證過的修補層版本;其餘政策 —— 一般安裝、
 // protected-base verifier、consumer 同步 —— 一律只接受現行版本(verified-exact-npm-runtime.mjs 的歷史清單)。
-// 判定表在 scripts/tests/test-setup-governance.mjs。
+// 判定表在 scripts/test-setup-governance.mjs。
 export function acceptsHistoricalNpmOverlay(vulnerabilityPolicy) {
   return vulnerabilityPolicy === 'report-render-only-reference'
 }

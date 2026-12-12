@@ -71,7 +71,7 @@ const NPM_RUNTIME_SECONDARY_OVERLAY_SPEC = secondaryOverlaySpecFor(NPM_RUNTIME_S
 // 它的 runtime 只認 7.5.22,所以範本升 7.5.24 也不改下游釘版(verify-upgrade-evidence.mjs alignTemplateSecurityPins 的
 // certifiedRuntimePins 條件)—— 合併後下游的 setup:all 跑的是 161 的程式,必須接受 7.5.22,否則就是 round6 那句
 // GOV-NPM-RUNTIME-001。161 → 162 起由 161 的程式把 7.5.22 當成範本給過的值(NPM_RUNTIME_HISTORICAL_OVERLAY_PINS)改成範本的現行值,
-// 並依遷移後的樹另建 runtime 套修補層(verifiedRuntimeForInstalledTree;兩面對照在 scripts/tests/lib/test-verified-exact-npm-runtime.mjs)。
+// 並依遷移後的樹另建 runtime 套修補層(verifiedRuntimeForInstalledTree;兩面對照在 scripts/test-verified-exact-npm-runtime.mjs)。
 // 裝上哪一版就以哪一版判:弱點判定(governance-dependency-bootstrap.mjs judgeTarAdvisory)、差集口徑
 //(npmBundledSecurityOverlaySlots)、相容探針都讀**已驗的安裝 receipt** 的 secondaryVersion,不讀這裡的現行常數。
 export const NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS = Object.freeze(['7.5.22'])
@@ -132,7 +132,7 @@ const invariant = (condition, message) => {
 //     https://nodejs.org/docs/latest-v22.x/api/tls.html#tlsgetcacertificatestype)。'bundled' 是編進 Node 的,不受環境影響,
 //     在本行程讀。不用 'default',因為它含 NODE_EXTRA_CA_CERTS(環境變數)。父子兩端因此是同一組錨,兩端都不受 CA 環境變數影響。
 //     下載內容的完整性邊界照舊是 committed lock 的 SHA-512,TLS 錨只決定連不連得上。
-//   · 同一個入口也給 Playwright 的瀏覽器下載(scripts/gates/static/ensure-playwright-browsers.mjs):它的 CLI 以 child_process.fork()
+//   · 同一個入口也給 Playwright 的瀏覽器下載(scripts/ensure-playwright-browsers.mjs):它的 CLI 以 child_process.fork()
 //     開下載子行程、不帶 options,依 Node 文件 fork 的 execArgv 預設 = process.execArgv,`--use-system-ca` 會傳下去
 //    (https://nodejs.org/docs/latest-v22.x/api/child_process.html#child_processforkmodulepath-args-options)。
 //   · 兩個能力同時具備的 Node:22.15.0+ 的 22.x、23.10.0+ 的 23.x、24 以上。契約最低版(22.13.0)到 22.14.x 沒有它們,
@@ -262,7 +262,7 @@ function caseConflict(environment, lower, upper) {
 }
 
 /**
- * 純函式(判定表在 scripts/tests/lib/test-verified-exact-npm-runtime.mjs):從環境決定鎖定安裝鏈要轉送的代理設定。
+ * 純函式(判定表在 scripts/test-verified-exact-npm-runtime.mjs):從環境決定鎖定安裝鏈要轉送的代理設定。
  * 回傳 `forwarded`(要放進子行程環境的鍵值,只會有 HTTPS_PROXY / NO_PROXY)、`proxy`(路由用,不含值以外的祕密)、
  * `noProxy`、`notices`(要印的原因;不含值)。
  */
@@ -514,7 +514,7 @@ function requestThroughTunnel({ url, method, headers, tunnel, ca, signal, reques
 
 /**
  * fetch 相容(只用到 method / headers / signal / redirect):路由照 resolveGovernanceProxyRoute,直連段交回 directFetch。
- * 判定與兩面對照在 scripts/tests/lib/test-verified-exact-npm-runtime.mjs。
+ * 判定與兩面對照在 scripts/test-verified-exact-npm-runtime.mjs。
  */
 export function createGovernanceRoutedFetch({
   environment = process.env,
@@ -747,7 +747,7 @@ export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverl
 // 常見鏡像也有自己的閒置上限)的通知收不到,下一個請求拿到池裡已死的 socket → ECONNRESET / socket hang up。
 // 實測:鏡像下載 npm → npm ci → 讀鏡像 /-/npm/v1/keys 必定 socket hang up,鏡像公鑰因此讀不到。「池裡有 socket」不等於「連線還活著」,
 // 所以不靠池;這些請求一次安裝只有幾個到幾十個,每次重新握手的成本可忽略。代理那條本來就每次新開 tunnel(createConnection),不受影響。
-// 兩面對照:scripts/tests/lib/test-verified-exact-npm-runtime.mjs「registry reads survive a blocked event loop」。
+// 兩面對照:scripts/test-verified-exact-npm-runtime.mjs「registry reads survive a blocked event loop」。
 export async function verifiedRegistryRequest(url, {
   label = 'registry',
   method = 'GET',

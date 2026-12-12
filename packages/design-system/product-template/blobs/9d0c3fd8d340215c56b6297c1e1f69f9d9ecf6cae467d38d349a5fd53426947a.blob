@@ -12,7 +12,7 @@
  *
  * 2026-11-27(上游判定 E18):原檔名 AllDsComponents.stories.tsx 是 catalog 檔名,逼出 consumer-catalog-allow 標記,再加 anatomy-exempt
  * 與兩個 layout-space-magic-ok 標記,範本每建一個 app 就帶進 4 個會被計數的豁免標記。改名成 import smoke 的名字、外框與 code block 改用
- * layout-space token 與語意色後,這個檔 0 個豁免標記(回歸測試 scripts/tests/test-setup-governance.mjs「template import smoke」)。
+ * layout-space token 與語意色後,這個檔 0 個豁免標記(回歸測試 scripts/test-setup-governance.mjs「template import smoke」)。
  */
 
 import type { Meta, StoryObj } from '@storybook/react-vite'

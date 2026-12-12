@@ -236,7 +236,7 @@ function removePrivateSnapshot(root) {
   rmSync(root, { recursive: true, force: true })
 }
 
-// export 給 scripts/tests/test-product-template-init.mjs:對 npm pack 出來的真套件跑消費端 setup:all 的同一段盤點(BL-196)。
+// export 給 scripts/test-product-template-init.mjs:對 npm pack 出來的真套件跑消費端 setup:all 的同一段盤點(BL-196)。
 export function materializeInstalledCheckerClosure(root) {
   const installedFork = join(root, 'node_modules/@qijenchen/design-system/ds-canonical/fork')
   const forkInfo = lstatSync(installedFork)

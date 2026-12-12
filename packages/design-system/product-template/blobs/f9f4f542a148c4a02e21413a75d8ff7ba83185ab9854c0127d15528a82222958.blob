@@ -1002,7 +1002,7 @@ function installTimerLedgerInPage({ key, horizonMs }) {
 // 訂 STORY_RENDER_PHASE_CHANGED('storyRenderPhaseChanged',帶 renderId / storyId / newPhase)與
 // PLAY_FUNCTION_THREW_EXCEPTION('playFunctionThrewException',帶序列化的錯誤);storybookRenderState 看到這一次 render 的
 // renderId 進過 errored,就回 errored(awaitStorybookRender 照舊丟 render-errored)。
-// 對照組:scripts/tests/test-open-story.mjs「play 拋錯但 phase 照樣走到 finished(10.x 形狀)」。
+// 對照組:scripts/test-open-story.mjs「play 拋錯但 phase 照樣走到 finished(10.x 形狀)」。
 export const RENDER_ERROR_LEDGER_KEY = '__dsStorybookRenderErrors'
 function installRenderErrorLedgerInPage(key) {
   if (window[key]) return
@@ -1068,7 +1068,7 @@ export async function installRenderErrorLedger(page) {
 // exit 0,audit-error 0;與 infra/governance/baseline/a11y-baseline.json 逐則逐規則比:756 組裡比基線多 0 組、
 // 比基線少 4 組(color-contrast 節點 −1~−2,coachmark / combobox / field / select 各一則),其餘相同。
 // opts.storybookHighlight = true 保留 Storybook 原樣(要量 highlight 本身的閘用;目前沒有)。
-// 對照組:scripts/tests/test-open-story.mjs 真實建置段「Storybook highlight 關 / 開兩面」。
+// 對照組:scripts/test-open-story.mjs 真實建置段「Storybook highlight 關 / 開兩面」。
 function disableStorybookHighlightInPage() {
   // 只動 preview 文件(iframe.html);管理介面與非 Storybook 頁原樣
   if (!/\/iframe\.html$/.test(location.pathname)) return

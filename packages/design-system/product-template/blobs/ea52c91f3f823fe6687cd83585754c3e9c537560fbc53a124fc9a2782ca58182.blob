@@ -22,6 +22,7 @@
 import { closeSync, existsSync, fchmodSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, cpSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { join, dirname, resolve, sep, isAbsolute, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   compareUtf8Bytes,
   portableRepositoryPathKey,
@@ -31,18 +32,6 @@ import {
 import { assertNoRootNpmShrinkwrap } from './lib/governance-dependency-bootstrap.mjs'
 import { isRegistryTarballForPolicy, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 import { SKIPPED_RELEASE_RULE, skippedReleaseUpgradeMessage } from './lib/consumer-control-plane-policy.mjs'
-import { fileURLToPath } from 'node:url'
-
-// 出貨給消費端的檔(消費端以同一路徑收到),不 import 沒出貨的 scripts/lib/direct-run.mjs;判法與它的 isDirectRun 相同:
-// 兩邊 realpath 後比(經 /tmp → /private/tmp 這類符號連結呼叫也認得;BL-325)。
-const isDirectRun = (importMetaUrl, argv1 = process.argv[1]) => {
-  if (!argv1) return false
-  try {
-    return realpathSync(resolve(argv1)) === realpathSync(fileURLToPath(importMetaUrl))
-  } catch {
-    return false
-  }
-}
 
 // Consumer upgrades run repository-owned code against attacker-editable working trees. Lexical
 // containment alone is insufficient: an in-repo parent symlink can redirect copy/rename/remove to
@@ -1826,7 +1815,7 @@ const assertMonotonicNonProviderAuthority = (previousCorpus, currentCorpus, { ex
 // 跳版(BL-209,2026-12-02 workspace 157 → 159):目標版綁的前一版(immutableHead.releaseVersion)不是現在裝的那一版 →
 // 回一個說人話、指名下一步的錯誤(sync-all 失敗路徑再補上確切的下一版號);前一版相同卻對不上 = 快照被改過,回 null 讓呼叫端照舊擋。
 // 跳版會撞到的四個擋下點(前一版 provider 視圖 / 快照本體 / 前一版雜湊 / immutableHead 三欄)都先問它。
-// 判定看「目標綁的前一版」這個性質本身,不是看兩個快照的雜湊不同(雜湊不同還可能是竄改)。純函式,判定表在 scripts/tests/test-skipped-release-upgrade.mjs。
+// 判定看「目標綁的前一版」這個性質本身,不是看兩個快照的雜湊不同(雜湊不同還可能是竄改)。純函式,判定表在 scripts/test-skipped-release-upgrade.mjs。
 export function skippedReleaseError(previousLifecycle, currentLifecycle) {
   const boundPrevious = currentLifecycle?.immutableHead?.releaseVersion
   const installed = previousLifecycle?.releaseVersion
@@ -2465,7 +2454,7 @@ export function refreshLaunchers(projectDir, opts = {}) {
 
 // 允許直接 `node scripts/refresh-fork-launchers.mjs [--dry-run] [--json]`(inject hook self-heal 用);
 // 被 import(sync-all)時不執行。--dry-run 只算不寫;--json 輸出 machine-readable 結果(§15 契約)。
-if (isDirectRun(import.meta.url)) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const apply = process.argv.includes('--apply')
   if (apply) {
     console.error('refresh-fork-launchers: --apply requires the durable sync-all transaction; run sync-all --apply --to <exact-version>')
