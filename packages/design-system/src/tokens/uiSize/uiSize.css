@@ -37,7 +37,8 @@
      實測整頁 md、區塊 data-density="lg",單行高的多行盒(行高 21px、上下 1px 框)量到 32px,同區塊單行 Input 是 36px)。
      消費者:Textarea edit base + fieldViewGeometry 多行 view(兩者相等 = InlineEdit 多行零跳契約,
      由 scripts/gates/static/inline-edit-view-geometry-invariant.mjs 機械鎖)。
-     DataTable cell 不消費此 token,自有 --table-cell-py 公式——但 2026-09-04 起**兩式同型、都帶 -1px**:
+     DataTable cell 不消費此 token,自有 --table-cell-py 公式(data-table.css「格子的上下內距」段)——但 2026-09-04 起**兩邊都扣上下框寬**
+     (2026-12-12 BL-447 起 DataTable 把框寬收進第一行盒 --table-first-line = 1lh + 2 × 框寬,式子 =(列高 − 第一行盒 − 分隔線)÷ 2):
      原註解寫「cell 的 padding 載體無邊框」所以不需要減,那是錯的(載體無邊框 ≠ 內容無邊框);
      cell 內的內容載體同樣是 view × naked,自帶 1px 透明上下框,自動行高下那 2px 會進總高。 */
 
@@ -61,7 +62,7 @@
   /* Field border width — 欄位外框寬 1px(不隨 size / density)。欄位家族的框**直接讀這一顆畫**(Field/field-wrapper.tsx 的
      fieldWrapperStyles、Textarea、InlineEdit 靜止外框),所以它是「框有多寬」的原因、不是旁邊另抄的一份數字;
      替框寬補位的算式也讀它(本檔 --field-control-py-* 與 --field-bleed、fieldTagInsetX / Y、fieldViewGeometry、
-     DataTable --table-cell-py、Textarea 行數上限、InlineEdit 命中區、LinkInput 延伸區、併排欄位組的重疊)。
+     DataTable 第一行盒 --table-first-line、Textarea 行數上限、InlineEdit 命中區、LinkInput 延伸區、併排欄位組的重疊)。
      欄位家族的框不准寫裸 `border` 這類寫死寬度的樣式:閘 scripts/gates/browser/reading-context-invariant.mjs 靜態段。
      值與理由住 uiSize.spec.md「Field 外框寬與框內字線」。 */
   --field-border-width: 1px;

@@ -133,7 +133,7 @@ try {
     + 'else{dj.verticalAlign="top";dq.set("tblcfg",JSON.stringify(dj));history.replaceState(history.state,"",location.pathname+"?"+dq.toString()+location.hash)}'
     + '}}catch(e){}}'
     // ㉗(2026-12-04,BL-168 (3);規劃檔 5.6 對照組「把某一格的內容截斷(放回超出隱藏)→ 逐列對模型值必紅」):只打「自訂字 / 圖示 + 字」那一組
-    //   (欄序 c_prim … t_wrap 只有它),每一列釘回標準列高、超出隱藏 = 合成前固定列的樣子 → I14「每一列框高 = 取大者(x, 內容 + 2 × 內距)」sm / md / lg 必紅。
+    //   (欄序 c_prim … t_wrap 只有它),每一列釘回標準列高、超出隱藏 = 合成前固定列的樣子 → I14「每一列框高 = 取大者(x, 內容 + 上內距 + 下內距 + 分隔線)」sm / md / lg 必紅。
     //   min-height 一併蓋掉:三區等高寫在列上的行內 min-height 會撐開被釘住的高。
     + 'if(/first-line-matrix/.test(rhq)&&/"cols":\\["c_prim","c_span","c_flex","c_itemprefix","c_num","t_wrap"\\]/.test(rhq)){var ck27=document.createElement("style");'
     + 'ck27.textContent="[data-first-line-fixture] [role=row][data-row-index]{min-height:0!important;height:var(--table-standard-row)!important;overflow:hidden!important}";document.head.appendChild(ck27)}'
@@ -156,11 +156,13 @@ try {
     + 'sxs.textContent+="[data-first-line-fixture] :is([role=cell],[role=gridcell])>*{translate:0 1px!important}";'
     + 'document.head.appendChild(sxs)}'
     // ㉙(2026-12-04,I50「拖曳影子:影子列高 = 被拖那一列」;BL-084):只打第一行夾具裡開了拖曳、沒傳 x 的組合(sm / lg;⑱ 打的是傳了 x 的組),
-    //   影子裡的列當作沒帶 data-row-divider(格子下內距不少那 1px)= BL-084 前影子多區分支的樣子(外殼另起一個 div、只抄 className,
-    //   列的屬性全丟;有了 DS 自動補的 ⋯ 欄後每一張可拖的表都走這條)→ sm / lg 兩組必紅在「影子 33 / 49」、不是儀器失效。
+    //   影子裡的列畫了分隔線、格子卻沒扣那條線寬 = BL-084 前影子多區分支的樣子(外殼另起一個 div、只抄 className —— 線是 class 畫的,
+    //   列的屬性全丟、格子不扣;有了 DS 自動補的 ⋯ 欄後每一張可拖的表都走這條)→ sm / lg 兩組必紅在「影子 33 / 49」、不是儀器失效。
     //   修前 build(build-storybook#4)實跑同一組就是 32 / 33、48 / 49;歸因探針:影子列逐一拿掉屬性,只有拿掉 data-row-divider 會變高。
+    //   2026-12-12 BL-447 起線也由 data-row-divider 畫(旗標同時畫線、讓格子扣線寬),單純拿掉旗標 = 線與扣同時消失、列高不變,
+    //   所以注入改成「線照畫、扣的值歸 0」= 畫線與扣線寬兩件事脫鉤的樣子(這正是單一旗標要擋的那一類)。
     + 'if(/first-line-matrix/.test(rhq)&&/"drag":true/.test(rhq)&&!/"standardRowHeight"/.test(rhq)){var dhd=document.createElement("style");'
-    + 'dhd.textContent="[data-table-size]:not([data-data-table-outer]) [data-row-divider]{--table-cell-pb:var(--table-cell-py)!important}";document.head.appendChild(dhd)}'
+    + 'dhd.textContent="[data-table-size]:not([data-data-table-outer]) [data-row-divider]{--table-row-divider:0px!important;border-bottom:1px solid var(--divider)!important}";document.head.appendChild(dhd)}'
     + '</script>'
   const iframeHtml = join(copy, 'iframe.html')
   const html = readFileSync(iframeHtml, 'utf8')
@@ -346,7 +348,7 @@ try {
   else if (!/✗ I50 \| 虛擬捲動估計值 = x/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「虛擬捲動估計值」那條沒有紅 —— 不能證明估計值跟著 x 會被量到\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 格子裡的表格\(外層 x=56、內層沒傳\):內層列高 = 40/.test(text)) { console.error('✗ 內層表格改成繼承外層後 I50「內層列高 = 40」那條沒有紅 —— 不能證明巢狀表格吃到外層 x 會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 拖曳影子\(合成前的固定表 x=56\):影子列高 = 被拖那一列/.test(text)) { console.error('✗ 影子外殼拿不到 x(影子列也沒有自己的行內 min-height)後 I50「影子列高 = 被拖那一列」那條沒有紅 —— 不能證明影子不跟 x 會被抓\n' + text.slice(-1500)); ok = false }
-  else if (!['sm', 'md', 'lg'].every((g) => text.split('\n').some((l) => l.startsWith(`✗ I14 | ${g} 自訂字 / 圖示 + 字:每一列框高`) && !l.includes('儀器失效')))) { console.error('✗ ㉗ 每一列釘回標準列高、超出隱藏後 I14「每一列框高 = 取大者(x, 內容 + 2 × 內距)」sm / md / lg 沒有都紅 —— 不能證明內容被截斷會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!['sm', 'md', 'lg'].every((g) => text.split('\n').some((l) => l.startsWith(`✗ I14 | ${g} 自訂字 / 圖示 + 字:每一列框高`) && !l.includes('儀器失效')))) { console.error('✗ ㉗ 每一列釘回標準列高、超出隱藏後 I14「每一列框高 = 取大者(x, 內容 + 上內距 + 下內距 + 分隔線)」sm / md / lg 沒有都紅 —— 不能證明內容被截斷會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I51 \| 置中對靠上逐列等高\|只有自訂文字格 md\b(?! x=56)/.test(text)) { console.error('✗ 只拿掉置中盒的最小高後 I51「置中對靠上逐列等高|只有自訂文字格 md」那條沒有紅 —— 不能證明置中改列高會被抓\n' + text.slice(-1500)); ok = false }
   else if (!['sm', 'lg', 'md x=56'].every((g) => text.includes(`✗ I51 | 置中對靠上逐列等高|只有自訂文字格 ${g} |`))) { console.error('✗ 只拿掉置中盒的最小高後 I51「只有自訂文字格」sm / lg / md x=56 三組沒有全紅 —— 驗證者實量這三組都該變矮(33 → 31、49 → 47、57 → 55)\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I53 \| 寬鬆密度載入展示「自動行高」虛擬捲動表 1:已掛上的列不重疊/.test(text)) { console.error('✗ 量回仍掛著的列那段拿掉後 I53「寬鬆密度載入」那條沒有紅 —— 不能證明只清不量會被抓\n' + text.slice(-1500)); ok = false }
@@ -457,7 +459,7 @@ try {
     if (miss.length) { console.error('✗ ㉘ 樹狀搬移與替代路徑:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
     else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手 / T9 虛擬捲動中段與左右釘選欄 / T10 鍵盤焦點帶出把手 / T11 鎖定的列 / T12 寫回結果三趟 + 同步回 false / 被拒絕 / 晚到 / T13 被擋與三個不該呼叫的放開 / T14 列名 / T15 搬移項三趟 + 非樹狀模式都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 / T10 / T11 / T14 / T15 的對照組、T7 自動 ⋯、T11 鎖定的列當落點照綠')
   }
-  // ㉙ 的判定(獨立一段):影子列當作沒帶 data-row-divider 後,I50 拖曳影子 sm / lg(沒傳 x)兩組紅在「影子比被拖那一列高 1px」、不是儀器失效
+  // ㉙ 的判定(獨立一段):影子列畫了線卻不扣線寬後,I50 拖曳影子 sm / lg(沒傳 x)兩組紅在「影子比被拖那一列高 1px」、不是儀器失效
   {
     const lines = text.split('\n')
     const miss = []
@@ -467,8 +469,8 @@ try {
       else if (r[0].includes('儀器失效')) miss.push(`${g} 那組紅在儀器失效,不能算被抓`)
       else if (!r[0].includes(`被拖那列 ${src}、影子 ${src + 1}`)) miss.push(`${g} 那組紅了但不是多 1px(${r[0].slice(-40)})`)
     }
-    if (miss.length) { console.error('✗ ㉙ 影子列沒帶 data-row-divider:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
-    else console.log('✓ ㉙ 影子列沒帶 data-row-divider(BL-084 前多區分支的樣子)→ I50 拖曳影子 sm / lg 兩組紅在多 1px(32 / 33、48 / 49),不是儀器失效')
+    if (miss.length) { console.error('✗ ㉙ 影子列畫線卻不扣線寬:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
+    else console.log('✓ ㉙ 影子列畫線卻不扣線寬(畫線與扣線寬脫鉤;BL-084 前多區分支的樣子)→ I50 拖曳影子 sm / lg 兩組紅在多 1px(32 / 33、48 / 49),不是儀器失效')
   }
 } finally {
   rmSync(copyRoot, { recursive: true, force: true })

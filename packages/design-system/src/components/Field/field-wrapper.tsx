@@ -237,8 +237,8 @@ export const fieldWrapperStyles = cva(
           // 左右內距 = 格子內距 − 框寬(2026-11-25):框畫在格子邊上,字落在格子左右緣往內 --table-cell-px = 表頭字 = 靜止時的字
           // (靜止時 TD 給 --table-cell-px、下面 view×naked 左右不畫框)。修前寫 --table-cell-px,字在 13、表頭在 12,日期 / 選單欄靜止 12、
           // 一進編輯跳到 13。規則住 field-controls.spec.md「軸二 variant」;閘 scripts/gates/browser/reading-context-invariant.mjs G7
-          // 下內距讀 --table-cell-pb(平常 = --table-cell-py;表格跟內容長、有下分隔線的列少 1px,data-table.css 同名段,2026-12-04 BL-168 (1))
-          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-pb)]',
+          // 上下內距讀同一個 --table-cell-py(有下分隔線的列已在格子層扣掉線寬,data-table.css「格子的上下內距」段;2026-12-12 BL-447)
+          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-py)]',
           // 框寬在這裡;框色(靜止 / 滑過)不在這條 —— 灰框只屬於沒有錯誤的那條(下一條)。2026-11-17 A55:灰框原本寫在這裡,
           // 而這條排在共用的錯誤條(FIELD_DEFAULT_CHROME_COMPOUNDS 最後一條,不分 variant)之後,tailwind-merge 保留後寫的
           // `border-border` / `hover:border-border-hover`、拿掉錯誤條的 `border-error` / `hover:border-error-hover` → 無框款 × 驗證錯誤
@@ -272,7 +272,7 @@ export const fieldWrapperStyles = cva(
         // Edit mode 不動(`!h-full` 保留 — border 必滿格對齊 cell border)。
         // 2026-07-16 round16:view×naked 保持 bare(cell substrate,host TD 給 padding)— 與 view×default
         // (edit 幾何減 chrome 與左內距、留 py 與右側)本質不同用途,**不 collapse**(round14 合併是錯的)。
-        // 2026-11-25:透明框只留上下 —— 上下是行高契約(DataTable --table-cell-py 減掉的那一份,data-table.css 第四節註解);
+        // 2026-11-25:透明框只留上下 —— 上下是行高契約(DataTable 第一行盒 --table-first-line 算進去的那 2 × 框寬,data-table.css「格子的上下內距」段);
         // 左右那兩條原本讓字落在 TD 內距 + 1 = 13,比表頭字(12)多 1。字線規則住 field-controls.spec.md「軸二 variant」;閘 G7
         mode: 'view',
         variant: 'naked',

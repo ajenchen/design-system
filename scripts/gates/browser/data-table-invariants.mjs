@@ -1077,7 +1077,7 @@ if (passes.length > 0) console.log(passes.join('\n'))
 // cell 垂直內距的公式假設「內容高 = 1lh」,但 view 態的內容載體(Field / Textarea 的 view × naked)
 // 自帶 1px 透明上下框(read↔edit 零跳的幾何佔位),實際內容高是 1lh + 2px。固定行高把它吸收掉
 // (高度被 h-table-row-* 釘死 + overflow-hidden),自動行高沒有可吸收的地方,於是 md 單行量到 42 而非 40。
-// 公式補上 `- 1px` 後,這條把「單行 = token」變成可量的事實,任何人再把它拿掉就會紅。
+// 公式補上扣框寬(當時寫 `- 1px`;2026-12-12 BL-447 起收進第一行盒 --table-first-line 的 2 × --field-border-width)後,這條把「單行 = token」變成可量的事實,任何人再把它拿掉就會紅。
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--row-auto-height-inline-edit&viewMode=story`, ':is([role="cell"], [role="gridcell"])')
 for (const size of ['sm', 'md', 'lg']) {
   const r = await page.evaluate((sz) => {
@@ -1093,31 +1093,40 @@ for (const size of ['sm', 'md', 'lg']) {
     const tokenPx = probe.getBoundingClientRect().height
     probe.remove()
     // 2026-12-04(BL-168 (4),規劃檔 5.2):原本取「最矮的列」、容差 ±1 —— 最後一列沒有分隔線,永遠是 x,每列 +1px 量不到。
-    // 改成**每一列**的框高 = 模型值 ±0.5:取大者(x, 最高那一格的內容 + 2 × 內距),分隔線含在裡面(BL-168 (1) 起;
-    // data-table.spec.md「四、行高模式」分隔線含在列高裡 —— 收緊當時是「+ 這一列的下分隔線」,抹平後拿掉)。內容高 = 格高 − 實際上下內距(不拿格高本身代替內容 + 內距,
-    // 列上多出來的任何高度 —— 內距、框、外距 —— 都會讓框高 ≠ 模型值)。內距用上內距 × 2(公式是上下對稱的 --table-cell-py)。
+    // 改成**每一列**的框高 = 模型值 ±0.5:取大者(x, 最高那一格的內容 + 上內距 + 下內距 + 這一列的下分隔線)(BL-168 (1) 起分隔線含在列高裡;
+    // 2026-12-12 BL-447 起上下內距各扣半條線寬、上下相等 —— data-table.spec.md「四、行高模式」)。內容高 = 格高 − 實際上下內距(不拿格高本身代替內容 + 內距,
+    // 列上多出來的任何高度 —— 內距、框、外距 —— 都會讓框高 ≠ 模型值)。上下內距分開量、不拿上內距 × 2 代替(修前模型寫死「內容 + 2 × 上內距」,
+    // 上下不等的 0.5px 正好被 ±0.5 放過);另驗每一格上內距 = 下內距(下一條)。
     const rows = [...t.querySelectorAll('[role="row"]')].filter((x) => x.querySelector(':is([role="cell"], [role="gridcell"])'))
     const measured = rows.map((row) => {
       const h = row.getBoundingClientRect().height
       const bb = parseFloat(getComputedStyle(row).borderBottomWidth) || 0
-      let content = 0; let py = null
+      let content = 0; let pads = null; const asym = []
       for (const cell of row.querySelectorAll(':is([role="cell"], [role="gridcell"])')) {
         if (cell.closest('[role="row"]') !== row) continue
         const cs = getComputedStyle(cell)
         const pt = parseFloat(cs.paddingTop) || 0; const pb = parseFloat(cs.paddingBottom) || 0
         content = Math.max(content, cell.getBoundingClientRect().height - pt - pb)
-        if (pt > 0) py = py == null ? pt : Math.max(py, pt)
+        if (pt > 0 || pb > 0) {
+          pads = pads == null ? pt + pb : Math.max(pads, pt + pb)
+          if (Math.abs(pt - pb) > 0.01) asym.push(`${cell.getAttribute('data-column-id') ?? '?'} ${pt}/${pb}`)
+        }
       }
-      const model = Math.max(tokenPx, content + 2 * (py ?? 0))
-      return { h, model, bb }
+      const model = Math.max(tokenPx, content + (pads ?? 0) + bb)
+      return { h, model, bb, asym, padded: pads != null }
     })
     if (prev) host.setAttribute('data-table-size', prev)
-    return { tokenPx: +tokenPx.toFixed(2), rows: measured.map((m) => ({ h: +m.h.toFixed(2), model: +m.model.toFixed(2), bb: m.bb })) }
+    return { tokenPx: +tokenPx.toFixed(2), rows: measured.map((m) => ({ h: +m.h.toFixed(2), model: +m.model.toFixed(2), bb: m.bb, asym: m.asym, padded: m.padded })) }
   }, size)
   const wrong = r.rows.map((row, i) => ({ ...row, i })).filter((row) => Math.abs(row.h - row.model) > 0.5)
-  record('I14', `自動行高每一列框高 @${size} == 取大者(--table-row-${size} ${r.tokenPx}px, 內容 + 2 × 內距),分隔線含在裡面(±0.5;量到 ${r.rows.length} 列)`,
+  record('I14', `自動行高每一列框高 @${size} == 取大者(--table-row-${size} ${r.tokenPx}px, 內容 + 上內距 + 下內距 + 分隔線)(±0.5;量到 ${r.rows.length} 列)`,
     r.rows.length >= 2 && wrong.length === 0,
     r.rows.length < 2 ? `只量到 ${r.rows.length} 列(儀器)` : `${wrong.map((row) => `r${row.i} ${row.h}(應 ${row.model},分隔線 ${row.bb})`).join(' | ')}(多出來的高度 = 列上有內容與內距以外的東西;2026-09-04 的 2px 是內容載體的透明框沒被 cell-py 公式扣掉)`)
+  const lopsided = r.rows.map((row, i) => ({ ...row, i })).filter((row) => row.asym.length > 0)
+  const paddedRows = r.rows.filter((row) => row.padded).length
+  record('I14', `自動行高 @${size}:每一格上內距 = 下內距(±0.01;量到 ${paddedRows} 列有內距的格)`,
+    paddedRows >= 2 && lopsided.length === 0,
+    paddedRows < 2 ? `只量到 ${paddedRows} 列有內距(儀器失效)` : lopsided.map((row) => `r${row.i}(分隔線 ${row.bb}):${row.asym.slice(0, 3).join('、')}`).join(' | '))
 }
 
 // ── I14(2026-11-28 擴,BL-045):**每一格的第一行同一條線**(data-table.spec.md「四、行高模式」第一行規則)──
@@ -1126,8 +1135,9 @@ for (const size of ['sm', 'md', 'lg']) {
 // 這裡用 test-only 夾具「第一行對齊夾具」(_first-line-fixture.tsx;組合經網址參數 tblcfg 換)量整個矩陣:
 //   13 種註冊格(唯讀 + 可編輯)、自訂字 / 圖示 + 字、公開第一行寫法(DataTableCellContent:頭像 + 名字 + email、24px Tag / 頭像 / xs 鈕)、
 //   選取(多選 / 單選)、巢狀展開箭頭、列操作、釘選左右、拖曳、寬鬆密度、空的多行文字格、錯誤列、多列 Tag,× sm / md / lg。
-// 斷言:(a) 每一格第一行中線 − 標準列高 ÷ 2 ≤ 0.5(字在控件裡 —— Tag 的字、按鈕的字 —— 量控件;字在控件外 —— 人員格、頭像 + 名字 —— 字與控件兩個都量);
-//       (b) 單行的列:列高 − 分隔線 = 標準列高(±0.5),三區同高。
+// 斷言:(a) 每一格第一行中線 = 看得到的區域中線 (標準列高 − 這一列的下分隔線) ÷ 2(±0.1;2026-12-12 BL-447 起,修前比 x ÷ 2、±0.5 —— 有分隔線的列
+//           內容低 0.5 剛好卡在容差上放過);字在控件裡 —— Tag 的字、按鈕的字 —— 量控件;字在控件外 —— 人員格、頭像 + 名字 —— 字與控件兩個都量;
+//       (b) 單行的列:列高 = 標準列高(分隔線含在裡面,±0.5),三區同高;(c) 每一格上內距 = 下內距。
 // 對照組(M32,實跑):91a56393 現行碼紅(下拉 −1、勾選框 −3.5、操作鈕列 42、多行列選取格 +21、空多行文字格列 20);修後綠;
 // 拿掉第一行盒的最小高(FIRST_LINE_BOX 的 min-h)再紅。
 const FIRST_LINE_STORY = 'design-system-components-datatable-展示--first-line-matrix'
@@ -1155,7 +1165,8 @@ const firstLineUrl = (cfg, base = BASE) => `${base}/iframe.html?id=${encodeURICo
  * 做法:行盒中線 = 字面盒中線 − 這個字型在行盒裡的偏移。偏移用一個看不見的探針量:區塊的字型 / 行高取那段文字最近的非行內祖先的計算後樣式,
  * 裡面放一個行內元素(字型 / 行高取文字父元素的計算後樣式)放那段文字本身;偏移 = 探針裡字面盒中線 − 探針區塊中線。同一組樣式 + 文字只量一次(快取)。
  * 探針量不到(字面盒或區塊高 0)= NaN → 呼叫端判儀器失效,不當成偏移 0。通過那一行印出量到的偏移(CI 紀錄看得出探針有在作用)。
- * 只用在 measureFirstLines 的「字」(I14)與 measureStandardRows 的 firstTextMid(I50 / I51 / I52);進編輯前後的位移(I1-4)是同一格兩個狀態相減,不用扣。
+ * 用在 measureFirstLines 的「字」(I14)、measureStandardRows 的 firstTextMid(I50 / I51 / I52),與進編輯前後的位移(I1-4,firstLineEditProbe / overlayEditorProbe):
+ * I1-4 檢視量字、編輯量輸入框的內容盒(= 行盒),兩邊量法不同,所以字也要扣(2026-12-12 BL-447 容差收到 ≤0.1 時補;修前「同一格兩個狀態相減,不用扣」不成立)。
  */
 const installLineBoxProbe = () => {
   if (window.__dtLineBox) return
@@ -1222,16 +1233,17 @@ const measureFirstLines = async () => { await page.evaluate(installLineBoxProbe)
   for (const rowEl of root.querySelectorAll('[role="row"][data-row-index]')) {
     const idx = Number(rowEl.getAttribute('data-row-index'))
     const rr = rowEl.getBoundingClientRect()
-    if (!rows.has(idx)) rows.set(idx, { idx, bb: parseFloat(getComputedStyle(rowEl).borderBottomWidth) || 0, heights: [], marks: [], need: 0 })
+    if (!rows.has(idx)) rows.set(idx, { idx, bb: parseFloat(getComputedStyle(rowEl).borderBottomWidth) || 0, heights: [], marks: [], need: 0, asym: [], padded: 0 })
     const e = rows.get(idx); e.heights.push(r2(rr.height))
     for (const cell of rowEl.children) {
       if (!/^(cell|gridcell)$/.test(cell.getAttribute('role') ?? '')) continue
-      // 模型值(BL-168 (3),規劃檔 5.9 第 1 條):這一格要的列高 = 格裡排版中的子元素(不含絕對定位)自己的高 + 2 × 上內距。
+      // 模型值(BL-168 (3),規劃檔 5.9 第 1 條;2026-12-12 BL-447):這一格要的列高 = 格裡排版中的子元素(不含絕對定位)自己的高 + 上內距 + 下內距 + 這一列的下分隔線。
       // 量子元素自己的框,不量格高:列被釘高、超出隱藏時格子跟著被壓,子元素照樣是內容的高 → 模型值 > 列高 → 紅(對照組見 test-data-table-invariants ㉗)。
-      // 刻意溢出的東西(第一行槽裡的 24px 鈕上下各溢出 1px)不在子元素的框裡,不會被算進來。
-      { const pt = parseFloat(getComputedStyle(cell).paddingTop) || 0; let kid = 0
+      // 刻意溢出的東西(第一行槽裡的 24px 鈕上下各溢出 1px)不在子元素的框裡,不會被算進來。上下內距分開量(修前寫死 2 × 上內距)。
+      { const ccs = getComputedStyle(cell); const pt = parseFloat(ccs.paddingTop) || 0; const pb = parseFloat(ccs.paddingBottom) || 0; let kid = 0
         for (const k of cell.children) { const kcs = getComputedStyle(k); if (/^(absolute|fixed)$/.test(kcs.position) || kcs.display === 'none') continue; kid = Math.max(kid, k.getBoundingClientRect().height) }
-        e.need = Math.max(e.need, r2(kid + 2 * pt)) }
+        e.need = Math.max(e.need, r2(kid + pt + pb + e.bb))
+        if (pt > 0 || pb > 0) { e.padded++; if (Math.abs(pt - pb) > 0.01) e.asym.push(`${cell.getAttribute('data-column-id') ?? '列操作'} ${r2(pt)}/${r2(pb)}`) } }
       const col = cell.getAttribute('data-column-id') ?? '列操作'
       const t = firstText(cell); const c = firstCtl(cell)
       const textInCtl = t && c && c.el.contains(t.node)
@@ -1253,18 +1265,23 @@ for (const size of ['sm', 'md', 'lg']) {
   for (const [label, cfg, opts = {}] of firstLineCases(size)) {
     await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
     const m = await measureFirstLines()
-    const target = m.tokenPx / 2
-    const off = m.rows.flatMap((row) => row.marks.filter((k) => Math.abs(k.mid - target) > 0.5).map((k) => `r${row.idx} ${k.col} ${k.what} ${(k.mid - target).toFixed(2)}`))
+    // 看得到的區域中線(2026-12-12 BL-447,data-table.spec.md「四、行高模式」):每一列各自 (x − 那一列的下分隔線) ÷ 2,最後一列沒有分隔線 = x ÷ 2
+    const target = (row) => (m.tokenPx - row.bb) / 2
+    const off = m.rows.flatMap((row) => row.marks.filter((k) => Math.abs(k.mid - target(row)) > 0.1).map((k) => `r${row.idx} ${k.col} ${k.what} ${(k.mid - target(row)).toFixed(2)}`))
     const marks = m.rows.reduce((n, row) => n + row.marks.length, 0)
     const probeBad = lineProbeProblem(m)
-    const worst = Math.max(0, ...m.rows.flatMap((row) => row.marks.map((k) => Math.abs(k.mid - target))))
-    record('I14', `${size} ${label}:每一格第一行中線 = 標準列高 ÷ 2(±0.5;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
+    const worst = Math.max(0, ...m.rows.flatMap((row) => row.marks.map((k) => Math.abs(k.mid - target(row)))))
+    record('I14', `${size} ${label}:每一格第一行中線 = 看得到的區域中線 (標準列高 − 分隔線) ÷ 2(±0.1;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
       probeBad || (marks === 0 ? '一處都沒量到(夾具沒渲染或選擇器失效,不是通過)' : `偏離:${off.slice(0, 12).join(' | ')}${off.length > 12 ? ` …共 ${off.length} 處` : ''}`))
+    const lopsided = m.rows.filter((row) => row.asym.length > 0).map((row) => `r${row.idx}(分隔線 ${row.bb}):${row.asym.slice(0, 4).join('、')}`)
+    const padded = m.rows.reduce((n, row) => n + row.padded, 0)
+    record('I14', `${size} ${label}:每一格上內距 = 下內距(±0.01;量到 ${padded} 格有內距)`, padded > 0 && lopsided.length === 0,
+      padded === 0 ? '一格有內距的都沒量到(儀器失效)' : lopsided.slice(0, 8).join(' | '))
     const spreads = m.rows.filter((row) => Math.max(...row.heights) - Math.min(...row.heights) > 0.5).map((row) => `r${row.idx} ${row.heights.join('/')}`)
     record('I14', `${size} ${label}:同一列各區等高`, spreads.length === 0, spreads.join(' | '))
-    // 列高只有一套(BL-168 (3);規劃檔 5.9 第 1 條):每一列框高 = 取大者(x, 內容 + 2 × 內距)±0.5,單行到多行同一條(夾具的 hug 鍵已不影響畫面)
+    // 列高只有一套(BL-168 (3);規劃檔 5.9 第 1 條):每一列框高 = 取大者(x, 內容 + 上內距 + 下內距 + 分隔線)±0.5,單行到多行同一條(夾具的 hug 鍵已不影響畫面)
     const offModel = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - Math.max(m.tokenPx, row.need)) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(應 ${Math.max(m.tokenPx, row.need)})`)
-    record('I14', `${size} ${label}:每一列框高 = 取大者(${m.tokenPx}, 內容 + 2 × 內距)(±0.5;量到 ${m.rows.length} 列)`, m.rows.length > 0 && offModel.length === 0, m.rows.length ? offModel.join(' | ') : '沒有列')
+    record('I14', `${size} ${label}:每一列框高 = 取大者(${m.tokenPx}, 內容 + 上內距 + 下內距 + 分隔線)(±0.5;量到 ${m.rows.length} 列)`, m.rows.length > 0 && offModel.length === 0, m.rows.length ? offModel.join(' | ') : '沒有列')
     if (opts.single) {
       // BL-168 (1) 起分隔線含在列高裡:單行列高 = x,有沒有分隔線都一樣(修前算式是「列高 − 分隔線 = x」)
       const wrong = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - m.tokenPx) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
@@ -1275,16 +1292,17 @@ for (const size of ['sm', 'md', 'lg']) {
 
 // ── I50–I52(2026-12-01,BL-159):標準列高 `standardRowHeight` 與整列置中 `verticalAlign`(data-table.spec.md「四、行高模式」)──
 // 期望值由這裡從參數算(標準密度 = 傳入值、寬鬆密度 + 8、小於 32 夾到 32 / 寬鬆 40),不從頁面讀 token 回推(M37:被驗的值不能拿來當答案)。
-// I50 標準列高:單行列高 − 分隔線 = x;上下內距 = (x − 一行字高) ÷ 2 − 框寬;每一格第一行中線 = x ÷ 2;
+// I50 標準列高:單行列高 = x(分隔線含在裡面);上下內距相等 = (x − 一行字高 − 2 × 框寬 − 這一列的分隔線) ÷ 2;
+//     每一格第一行中線 = 看得到的區域中線 (x − 分隔線) ÷ 2(2026-12-12 BL-447 起;修前 = x ÷ 2,有分隔線的列內容低 0.5);
 //     表頭不跟 x(2026-12-10,0.1.0-beta.162):傳了 x 的表,三區每一個表頭列的高、表頭格的高與上內距 = 同尺寸同密度沒傳 x 的那張表
 //     (= 尺寸 × 密度那一檔;user 2026-12-10「…table header 的padding似乎不用跟著 table body row走,否則變得好高…」,修前表頭 = x);
 //     虛擬捲動估計值 = x(60 列 × x 的捲動總高,只掛上幾列時估計值錯了就會差;另在 Dialog 裡掛載一次 —— 掛載時對話框正在進場縮放);
 //     x 太小 → 夾到下限;表格格子裡的表格各用自己的 x(外層傳了、內層沒傳 → 內層照自己的檔);拖曳影子的列高 = 被拖那一列。
-// I51 整列置中:各格內容、選取勾選框、列尾操作、展開箭頭的中線 = 列中線(±0.5);同一張表明寫 top 時至少一格偏離(儀器對照:量得出差別);
+// I51 整列置中:各格內容、選取勾選框、列尾操作、展開箭頭的中線 = 列中線(看得到的區域中線 (列高 − 分隔線) ÷ 2,±0.1;BL-447 起);同一張表明寫 top 時至少一格偏離(儀器對照:量得出差別);
 //     列高跟對齊無關:同一張表明寫 top / middle 逐列等高,全部單行的表每一格第一行中線也相同;不寫 verticalAlign = 自動:
 //     沒有擋因的表 = 明寫 middle(2026-12-01 預設改成自動;「不寫」不再等於靠上,凡是要靠上的對照一律明寫 top)。
 // I52 擋下的兩種表(可編輯欄 / 換行欄)不寫 verticalAlign → 照第一行規則畫 = 明寫 top;明寫 middle:可編輯的表退回第一行規則
-//     (每一格第一行中線 = x ÷ 2),有換行欄的表照做置中(2026-12-11 BL-428 user 選甲;各格內容中線 = 列中線);
+//     (每一格第一行中線 = (x − 分隔線) ÷ 2),有換行欄的表照做置中(2026-12-11 BL-428 user 選甲;各格內容中線 = 列中線);
 //     格子錯誤逐列(BL-168 (8)):置中的表只有此刻有錯的那一列照第一行規則,其他列逐像素不動(sm / md / lg、三區);
 //     判定的純函式 lib/vertical-align.ts(擋因 middleAlignBlockedBy、三態決議 resolveVerticalAlign、警告字句 middleAlignWarning、逐列 resolveRowVerticalAlign)
 //     跑判定表 + 突變對照組 + 呼叫端(data-table.tsx 真的拿它們決定整張表 / 每一列的對齊與警不警告)。
@@ -1318,6 +1336,8 @@ const measureStandardRows = async () => { await page.evaluate(installLineBoxProb
   const header = root.querySelector('[role="row"]:not([data-row-index])')
   const anyCell = root.querySelector('[role="row"][data-row-index] [data-cell-id]')
   const cs = anyCell ? getComputedStyle(anyCell) : null
+  const anyRow = anyCell?.closest('[role="row"]')
+  const padRowDivider = anyRow ? parseFloat(getComputedStyle(anyRow).borderBottomWidth) || 0 : null
   const fieldBorder = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--field-border-width')) || 0
   const center = root.querySelector('[data-datatable-panel="center"]')
   const visible = (el) => { const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && el.getBoundingClientRect().height > 0 }
@@ -1360,7 +1380,7 @@ const measureStandardRows = async () => { await page.evaluate(installLineBoxProb
   }
   return {
     xPx: r2(xPx), headerH: header ? r2(header.getBoundingClientRect().height) : null,
-    padTop: cs ? r2(parseFloat(cs.paddingTop)) : null, lineH: cs ? r2(parseFloat(cs.lineHeight)) : null, fieldBorder,
+    padTop: cs ? r2(parseFloat(cs.paddingTop)) : null, padBottom: cs ? r2(parseFloat(cs.paddingBottom)) : null, padRowDivider, lineH: cs ? r2(parseFloat(cs.lineHeight)) : null, fieldBorder,
     scrollH: center ? center.scrollHeight : null, rowCount: root.querySelectorAll('[role="row"][data-row-index]').length,
     rows: [...rows.values()], lineOffsets: lineBox.seen(), lineProbeFails,
   }
@@ -1394,8 +1414,10 @@ for (const [label, cfg, x, density] of STD_CASES) {
     `傳了 x 的表頭列 ${hx.rowH.join('/') || '沒有'};沒傳 x 的 ${h0.rowH.join('/') || '沒有'}`)
   record('I50', `${label}:表頭格高與上內距 = 同尺寸沒傳 standardRowHeight 的表頭格`, sameAs(hx.cellH, h0.cellH) && sameAs(hx.padTop, h0.padTop),
     `傳了 x:格高 ${hx.cellH}、上內距 ${hx.padTop};沒傳 x:格高 ${h0.cellH}、上內距 ${h0.padTop}`)
-  const wantPad = m.lineH != null ? (want - m.lineH) / 2 - m.fieldBorder : NaN
-  record('I50', `${label}:上下內距 = (${want} − 一行字高 ${m.lineH}) ÷ 2 − 框寬 ${m.fieldBorder}`, m.padTop != null && Math.abs(m.padTop - wantPad) <= 0.5, `內距 ${m.padTop},應 ${wantPad}`)
+  // 2026-12-12 BL-447:上下內距相等 = (x − 一行字高 − 2 × 框寬 − 這一格所在列的分隔線) ÷ 2(量的是第 0 列,有分隔線;修前上 = (x − 一行字高) ÷ 2 − 框寬、下少 1)
+  const wantPad = m.lineH != null && m.padRowDivider != null ? (want - m.lineH - 2 * m.fieldBorder - m.padRowDivider) / 2 : NaN
+  record('I50', `${label}:上下內距 = (${want} − 一行字高 ${m.lineH} − 2 × 框寬 ${m.fieldBorder} − 分隔線 ${m.padRowDivider}) ÷ 2,上下相等`,
+    m.padTop != null && m.padBottom != null && Math.abs(m.padTop - wantPad) <= 0.01 && Math.abs(m.padBottom - wantPad) <= 0.01, `上內距 ${m.padTop}、下內距 ${m.padBottom},應 ${wantPad}`)
   // 期望值(2026-12-02,fable-r7/framing-i50.md;CI Linux 原文「md 固定列高 x=56:… r0 t_string -1.00 | … r1 t_select -1.00」
   // 「lg 固定列高 x=20 寬鬆密度(夾到下限 40):… r0 t_string -1.00 | … r1 c_span -1.00」,紅的都是有分隔線的列 0 / 1):
   //   跟內容長:行的中線 = 內距 + 框寬 + 半行高 = x ÷ 2,不受分隔線影響;
@@ -1404,14 +1426,15 @@ for (const [label, cfg, x, density] of STD_CASES) {
   //   再疊上字面盒在 CI 字型下偏上 0.5(installLineBoxProbe)就變 −1.0。容差維持 ±0.5,不放寬:本機有分隔線的列由 −0.5 變 0,判定變嚴。
   // 紅例 / 綠例(驗證者 fable-r7/i50fix.mjs 實跑,同一份建置只注入字型):Arial / Georgia 下舊量法「md 固定列高 x=56」6 / 9、「lg 固定列高 x=20 寬鬆」4 / 6 處 −1.00
   //   (與 CI 逐格相同),新量法六組全部 0 差;每一格內容往下推 1px → 新量法六組全紅,舊量法在那種字型下六組 0 處偏離(漏報)。對照組 = test-data-table-invariants.mjs ㉖。
-  // 0.1.0-beta.160 列高合成一套(BL-168 (3),規劃檔 5.6 (3b′)):沒有「固定列高」了,每一列都照第一行規則 → 中線 = x ÷ 2,不扣分隔線
-  //(合成前的固定表有分隔線的列在 (x − 1) ÷ 2,往下 0.5px = 規劃檔 5.8 庚)。夾具的 hug 鍵不再影響畫面,兩組期望值相同。
-  const targetOf = () => want / 2
-  const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - targetOf(row)) > 0.5).map((k) => `r${row.idx} ${k.col} ${(k.mid - targetOf(row)).toFixed(2)}`))
+  // 0.1.0-beta.160 列高合成一套(BL-168 (3),規劃檔 5.6 (3b′)):沒有「固定列高」了,每一列都照第一行規則;0.1.0-beta.160–161 中線 = x ÷ 2、不扣分隔線
+  //(有分隔線的列比看得到的區域中線低 0.5 = 規劃檔 5.8 庚)。2026-12-12 BL-447(user 選甲:以看得到的區域置中)起回到每一列各自 (x − 分隔線) ÷ 2,
+  // 容差 ±0.5 收到 ±0.1 —— 舊的 x ÷ 2 剛好卡在 ±0.5 上,量不出那 0.5。夾具的 hug 鍵不再影響畫面,兩組期望值相同。
+  const targetOf = (row) => (want - row.bb) / 2
+  const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - targetOf(row)) > 0.1).map((k) => `r${row.idx} ${k.col} ${(k.mid - targetOf(row)).toFixed(2)}`))
   const marks = m.rows.reduce((n, row) => n + row.first.length, 0)
   const probeBad = lineProbeProblem(m)
   const worst = Math.max(0, ...m.rows.flatMap((row) => row.first.map((k) => Math.abs(k.mid - targetOf(row)))))
-  record('I50', `${label}:每一格第一行中線 = ${want} ÷ 2(±0.5;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
+  record('I50', `${label}:每一格第一行中線 = (${want} − 分隔線) ÷ 2(±0.1;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
     probeBad || (marks === 0 ? '一處都沒量到' : off.slice(0, 10).join(' | ')))
 }
 // I50 估計值:60 列 × x=56、表身上限 300(> 30 列 → 虛擬捲動,只掛上一部分列)。估計值錯了,還沒量過的列照估計值排 → 捲動總高 ≠ 60 × 56
@@ -1481,7 +1504,8 @@ const measureNested = () => page.evaluate(() => {
     const header = own(host, '[role="row"]:not([data-row-index])')[0]
     const cell = rows[0]?.querySelector('[data-cell-id]')
     const cs = cell ? getComputedStyle(cell) : null
-    return { rowH: rows.map((r) => r2(r.getBoundingClientRect().height)), headerH: header ? r2(header.getBoundingClientRect().height) : null, padTop: cs ? r2(parseFloat(cs.paddingTop)) : null, lineH: cs ? r2(parseFloat(cs.lineHeight)) : null }
+    const bb = rows[0] ? parseFloat(getComputedStyle(rows[0]).borderBottomWidth) || 0 : null
+    return { rowH: rows.map((r) => r2(r.getBoundingClientRect().height)), headerH: header ? r2(header.getBoundingClientRect().height) : null, padTop: cs ? r2(parseFloat(cs.paddingTop)) : null, padBottom: cs ? r2(parseFloat(cs.paddingBottom)) : null, bb, lineH: cs ? r2(parseFloat(cs.lineHeight)) : null }
   }
   return { outer: info(outer), inner: inner ? info(inner) : null, fieldBorder: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--field-border-width')) || 0 }
 })
@@ -1496,8 +1520,9 @@ for (const [label, cfg, outerX, innerX] of [
   record('I50', `${label}:外層表頭高 = ${expectHeaderRow('md', null)}(不跟外層的 x)`, m.outer.headerH != null && Math.abs(m.outer.headerH - expectHeaderRow('md', null)) <= 0.5, `外層表頭 ${m.outer.headerH}`)
   record('I50', `${label}:內層列高 = ${innerX}`, m.inner.rowH.length > 0 && m.inner.rowH.every((h) => Math.abs(h - innerX) <= 0.5), `內層列高 ${m.inner.rowH.join('/')}`)
   record('I50', `${label}:內層表頭高 = ${expectHeaderRow('md', null)}(不跟內層的 x)`, m.inner.headerH != null && Math.abs(m.inner.headerH - expectHeaderRow('md', null)) <= 0.5, `內層表頭 ${m.inner.headerH}`)
-  const wantPad = m.inner.lineH != null ? (innerX - m.inner.lineH) / 2 - m.fieldBorder : NaN
-  record('I50', `${label}:內層內距 = (${innerX} − 一行字高 ${m.inner.lineH}) ÷ 2 − 框寬`, m.inner.padTop != null && Math.abs(m.inner.padTop - wantPad) <= 0.5, `內層內距 ${m.inner.padTop},應 ${wantPad}`)
+  const wantPad = m.inner.lineH != null && m.inner.bb != null ? (innerX - m.inner.lineH - 2 * m.fieldBorder - m.inner.bb) / 2 : NaN
+  record('I50', `${label}:內層上下內距 = (${innerX} − 一行字高 ${m.inner.lineH} − 2 × 框寬 − 分隔線 ${m.inner.bb}) ÷ 2`,
+    m.inner.padTop != null && m.inner.padBottom != null && Math.abs(m.inner.padTop - wantPad) <= 0.01 && Math.abs(m.inner.padBottom - wantPad) <= 0.01, `內層上內距 ${m.inner.padTop}、下內距 ${m.inner.padBottom},應 ${wantPad}`)
 }
 // I50 拖曳影子:傳了 x 的表,拖曳影子(在根元素外的 DragOverlay)列高 = 被拖那一列(2026-12-01 驗證實量 x=56 固定 56 → 影子 40、自動 57 → 41)
 // 2026-12-04 BL-170 加 sm / lg 沒傳 x 的自動行高表各一組:影子外殼一律帶 data-table-size(修前只有傳了 x 的帶 → sm 影子 41 對 33、lg 41 對 49;
@@ -1541,15 +1566,15 @@ for (const [label, cfg, middle] of [['整列置中', { ...MIDDLE_CFG, verticalAl
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
   const m = await measureStandardRows()
   const offCenter = m.rows.flatMap((row) => {
-    // 列中線 = 列高 ÷ 2:BL-168 (1) 起分隔線含在列高裡(下內距少 1px,內容的位置不變);修前是 (列高 − 分隔線) ÷ 2,兩者指同一條線
-    const center = Math.max(...row.heights) / 2
-    return row.blocks.filter((b) => Math.abs(b.mid - center) > 0.5).map((b) => `r${row.idx} ${b.col} ${b.what} ${(b.mid - center).toFixed(2)}`)
+    // 列中線 = 看得到的區域中線 (列高 − 分隔線) ÷ 2(2026-12-12 BL-447;0.1.0-beta.160–161 是列高 ÷ 2,有分隔線的列低 0.5,±0.5 剛好放過 → 收到 ±0.1)
+    const center = (Math.max(...row.heights) - row.bb) / 2
+    return row.blocks.filter((b) => Math.abs(b.mid - center) > 0.1).map((b) => `r${row.idx} ${b.col} ${b.what} ${(b.mid - center).toFixed(2)}`)
   })
   const blocks = m.rows.reduce((n, row) => n + row.blocks.length, 0)
   const kinds = new Set(m.rows.flatMap((row) => row.blocks.map((b) => b.what)))
   const grown = m.rows.some((row) => Math.max(...row.heights) > m.xPx + 4)
   if (middle) {
-    record('I51', `${label}:各格內容 / 選取 / 列操作 / 展開箭頭中線 = 列中線(±0.5;量到 ${blocks} 處)`, blocks > 0 && ['內容', '選取', '列操作', '展開箭頭'].every((k) => kinds.has(k)) && offCenter.length === 0,
+    record('I51', `${label}:各格內容 / 選取 / 列操作 / 展開箭頭中線 = 列中線 (列高 − 分隔線) ÷ 2(±0.1;量到 ${blocks} 處)`, blocks > 0 && ['內容', '選取', '列操作', '展開箭頭'].every((k) => kinds.has(k)) && offCenter.length === 0,
       blocks === 0 ? '一處都沒量到' : `${[...kinds].join('/')};偏離:${offCenter.slice(0, 10).join(' | ')}`)
     record('I51', `${label}:列跟著內容長(有比標準列高 ${m.xPx} 高的列,置中才有意義)`, grown, `列高 ${m.rows.map((r) => Math.max(...r.heights)).join('/')}`)
   } else {
@@ -1631,25 +1656,26 @@ for (const [label, cfg] of [
   record('I52', `${label} + 不寫 verticalAlign:= 明寫 top(量到 ${ft.size} 處)`, !probeBad && ft.size > 0 && grown && diff.length === 0,
     probeBad || (!grown ? '沒有比標準列高高的列(兩種對齊畫起來一樣,分不出靠上與否;儀器失效)' : diff.slice(0, 8).join(' | ') || `處數 ${ft.size} / ${fa.size}`))
 }
-// I52 明寫 middle(2026-12-11 BL-428 起兩種表分開):可編輯的表 → 退回第一行規則(每一格第一行中線 = 標準列高 ÷ 2);
+// I52 明寫 middle(2026-12-11 BL-428 起兩種表分開):可編輯的表 → 退回第一行規則(每一格第一行中線 = (標準列高 − 分隔線) ÷ 2);
 // 有換行欄的表 → 照做置中(各格內容中線 = 列中線;user 選甲「產品寫了置中就照做」)。對照組:同一張換行欄表明寫 top 至少一格不在列中線
 // (儀器量得出置中與靠上的差別;BL-428 前這張表的期望是「退回第一行規則」,改回去兩條都會紅)
 {
   const cfg = { size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_assignee'], rows: 'single', rowCount: 3, editable: true, inlineEdit: true, verticalAlign: 'middle' }
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
   const m = await measureStandardRows()
-  const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - m.xPx / 2) > 0.5).map((k) => `r${row.idx} ${k.col} ${(k.mid - m.xPx / 2).toFixed(2)}`))
+  const firstAt = (row) => (m.xPx - row.bb) / 2
+  const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - firstAt(row)) > 0.1).map((k) => `r${row.idx} ${k.col} ${(k.mid - firstAt(row)).toFixed(2)}`))
   const marks = m.rows.reduce((n, row) => n + row.first.length, 0)
   const grown = m.rows.some((row) => Math.max(...row.heights) > m.xPx + 4)
   const probeBad = lineProbeProblem(m)
-  const worst = Math.max(0, ...m.rows.flatMap((row) => row.first.map((k) => Math.abs(k.mid - m.xPx / 2))))
-  record('I52', `有可編輯欄 + verticalAlign="middle":退回第一行規則(每一格第一行中線 = ${m.xPx} ÷ 2;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && grown && off.length === 0,
+  const worst = Math.max(0, ...m.rows.flatMap((row) => row.first.map((k) => Math.abs(k.mid - firstAt(row)))))
+  record('I52', `有可編輯欄 + verticalAlign="middle":退回第一行規則(每一格第一行中線 = (${m.xPx} − 分隔線) ÷ 2,±0.1;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && grown && off.length === 0,
     probeBad || (!grown ? '沒有比標準列高高的列(兩種對齊畫起來一樣,分不出退回與否;儀器失效)' : off.slice(0, 10).join(' | ')))
 }
-/** 各塊(內容 / 選取 / 列操作 / 展開箭頭)中線離列中線超過 0.5 的那幾塊(同 I51 整列置中的量法) */
+/** 各塊(內容 / 選取 / 列操作 / 展開箭頭)中線離列中線 (列高 − 分隔線) ÷ 2 超過 0.1 的那幾塊(同 I51 整列置中的量法) */
 const offRowCenter = (m) => m.rows.flatMap((row) => {
-  const center = Math.max(...row.heights) / 2
-  return row.blocks.filter((b) => Math.abs(b.mid - center) > 0.5).map((b) => `r${row.idx} ${b.col} ${b.what} ${(b.mid - center).toFixed(2)}`)
+  const center = (Math.max(...row.heights) - row.bb) / 2
+  return row.blocks.filter((b) => Math.abs(b.mid - center) > 0.1).map((b) => `r${row.idx} ${b.col} ${b.what} ${(b.mid - center).toFixed(2)}`)
 })
 {
   const cfg = { size: 'md', hug: true, cols: ['c_span', 't_wrap'], rows: 'mixed', rowCount: 3 }
@@ -1660,14 +1686,14 @@ const offRowCenter = (m) => m.rows.flatMap((row) => {
   const blocks = mid.rows.reduce((n, row) => n + row.blocks.length, 0)
   const grown = mid.rows.some((row) => Math.max(...row.heights) > mid.xPx + 4)
   const off = offRowCenter(mid)
-  record('I52', `有換行欄 + verticalAlign="middle":照做置中(各格內容中線 = 列中線,±0.5;量到 ${blocks} 處)`, blocks > 0 && grown && off.length === 0,
+  record('I52', `有換行欄 + verticalAlign="middle":照做置中(各格內容中線 = 列中線 (列高 − 分隔線) ÷ 2,±0.1;量到 ${blocks} 處)`, blocks > 0 && grown && off.length === 0,
     !grown ? '沒有比標準列高高的列(置中與靠上畫起來一樣;儀器失效)' : off.slice(0, 10).join(' | '))
   const topOff = offRowCenter(top)
   record('I52', '有換行欄 + verticalAlign="middle":儀器對照 —— 同一張表明寫 top 至少一格不在列中線', topOff.length > 0, `明寫 top 全部 ${top.rows.reduce((n, row) => n + row.blocks.length, 0)} 處都在列中線 —— 量具分不出兩種對齊`)
 }
 // I52 逐列(BL-168 (8);user 2026-12-04「錯誤訊息的對齊要回到逐列」):置中的表執行期加一列錯誤(__tblPatch,PRD-002 的金額格),
 // sm / md / lg 逐檔、三區(左釘選 / 中 / 列尾操作)一起量 ——
-//   ① 錯誤列每一格第一行中線 = x ÷ 2,三區同高;② 沒錯的列(單行表、多行表各一張)在別列出現錯誤前後逐像素相同(第一行中線、內容塊中線、列高;±0.05);
+//   ① 錯誤列每一格第一行中線 = (x − 分隔線) ÷ 2,三區同高;② 沒錯的列(單行表、多行表各一張)在別列出現錯誤前後逐像素相同(第一行中線、內容塊中線、列高;±0.05);
 //   ③ 錯誤訊息從一行變兩行,錯誤列其他格的第一行中線不動。判定是純函式 perRowErrorVerdict,回傳不成立的條號。
 //   對照組:同一張多行表改成整張表靠上(明寫 top)→ 必紅且指名 ②;「錯誤列照樣置中」要改程式,在建置複本注入跑(①③ 指名)。
 //   BL-168 (9) 同一套量法量產品宣告(getRowHasExtraContent):那一列 ①、其他列 ②;對照組 = 長出內容卻沒宣告(無視訊號)必紅且指名 ①。
@@ -1678,7 +1704,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   const byIdx = (m, i) => m.rows.find((r) => r.idx === i)
   const e1 = byIdx(m1, PER_ROW_ERR.idx); const e2 = byIdx(m2, PER_ROW_ERR.idx)
   if (!e1 || !e2 || !e1.first.length) return ['儀器失效:量不到錯誤列']
-  for (const k of e1.first) if (!near(k.mid, m1.xPx / 2, 0.5)) bad.push(`① r${PER_ROW_ERR.idx} ${k.col} 第一行中線 ${k.mid} ≠ ${m1.xPx / 2}`)
+  for (const k of e1.first) if (!near(k.mid, (m1.xPx - e1.bb) / 2, 0.1)) bad.push(`① r${PER_ROW_ERR.idx} ${k.col} 第一行中線 ${k.mid} ≠ ${(m1.xPx - e1.bb) / 2}`)
   if (Math.max(...e1.heights) - Math.min(...e1.heights) > 0.5) bad.push(`① r${PER_ROW_ERR.idx} 三區不同高 ${e1.heights.join('/')}`)
   let compared = 0
   for (const r0 of m0.rows) {
@@ -1726,7 +1752,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     return { instrument, m0, m1 }
   }
   for (const size of ['sm', 'md', 'lg']) {
-    // 多行表用公開第一行寫法的兩行格(f_assignee = DataTableCellContent + ItemPrefix):第一行規則只保證公開寫法的第一行在 x ÷ 2;
+    // 多行表用公開第一行寫法的兩行格(f_assignee = DataTableCellContent + ItemPrefix):第一行規則只保證公開寫法的第一行在 (x − 分隔線) ÷ 2;
     // 沒包 DataTableCellContent 的自訂兩行塊(c_twoline)在靠上的列本來就從第一行盒頂開始(md 19 / 20,任何靠上的表都一樣),不拿它驗 ①
     for (const [kind, cols] of [['單行表', ['c_span', 't_currency']], ['多行表(公開寫法的兩行格)', ['c_span', 't_currency', 'f_assignee']]]) {
       const cfg = { size, hug: true, cols, rows: 'single', rowCount: 4, pinLeft: ['c_span'], actions: 1 }
@@ -1739,7 +1765,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
         const tBad = t.instrument ? [] : perRowErrorVerdict(r.m0, t.m1, t.m2)
         record('I52', `逐列對照組|${size} ${kind}:改成整張表靠上 → 判定必紅且指名 ②`, !t.instrument && tBad.some((b) => b.startsWith('②')), t.instrument ? `儀器失效:${t.instrument}` : `得 ${tBad.slice(0, 3).join(' | ') || '0 條(量不出差別)'}`)
       }
-      // 產品宣告(getRowHasExtraContent):①(那一列每一格第一行中線 = x ÷ 2、三區同高)②(其他列逐像素不動);沒有第二次變化,③ 不適用(m2 = m1)
+      // 產品宣告(getRowHasExtraContent):①(那一列每一格第一行中線 = (x − 分隔線) ÷ 2、三區同高)②(其他列逐像素不動);沒有第二次變化,③ 不適用(m2 = m1)
       const x = await runExtra(cfg, true)
       const xBad = x.instrument ? [] : perRowErrorVerdict(x.m0, x.m1, x.m1)
       record('I52', `逐列|${size} ${kind}:置中的表一列宣告產品額外內容(getRowHasExtraContent)→ 只有那一列照第一行規則(①②)`, !x.instrument && xBad.length === 0, x.instrument ? `儀器失效:${x.instrument}` : xBad.slice(0, 6).join(' | '))
@@ -2188,7 +2214,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
         if (rowEl.closest('[data-data-table-outer]') !== root) continue
         const idx = Number(rowEl.getAttribute('data-row-index'))
         const rr = rowEl.getBoundingClientRect()
-        const e = byIndex.get(idx) ?? { idx, h: 0, mids: [] }
+        const e = byIndex.get(idx) ?? { idx, h: 0, bb: parseFloat(getComputedStyle(rowEl).borderBottomWidth) || 0, mids: [] }
         e.h = Math.max(e.h, rr.height)
         for (const cell of rowEl.children) {
           if (!/^(cell|gridcell)$/.test(cell.getAttribute('role') ?? '')) continue
@@ -2204,7 +2230,8 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     })
     const hs = geo.map((r) => r.h)
     const same = hs.length === 5 && Math.max(...hs) - Math.min(...hs) <= 0.5
-    const off = geo.flatMap((r) => r.mids.filter((x) => Math.abs(x.mid - r.h / 2) > 0.5).map((x) => `r${r.idx} ${x.col} ${(x.mid - r.h / 2).toFixed(2)}`))
+    // 列中線 = 看得到的區域中線 (列高 − 分隔線) ÷ 2(BL-447)
+    const off = geo.flatMap((r) => r.mids.filter((x) => Math.abs(x.mid - (r.h - r.bb) / 2) > 0.5).map((x) => `r${r.idx} ${x.col} ${(x.mid - (r.h - r.bb) / 2).toFixed(2)}`))
     const reasonWraps = !!t && !t.err && t.samples.some((r) => r.cells.some((c) => c.colId === 'reason' && c.box > t.firstLine + 0.5))
     record('I52', `提醒收集|公開範例「明寫置中 × 換行欄:費用報銷核准」每一列等高 → 照做置中、0 則(得 ${records ? records.length : '沒有收集器'} 則;列高 ${hs.map((h) => h.toFixed(2)).join('/')})`,
       !!records && records.length === 0 && same && reasonWraps && off.length === 0 && geo.reduce((n, r) => n + r.mids.length, 0) > 0,
@@ -2351,7 +2378,8 @@ const measureAvatarCells = () => page.evaluate(() => {
         row: Number(rowEl.getAttribute('data-row-index')), col: cell.getAttribute('data-column-id'), size: host?.getAttribute('data-table-size'),
         lines: new Set(leaves.map((el) => Math.round(el.getBoundingClientRect().top))).size,
         avatarPx: r2(a.height), avatarMid: r2((a.top + a.bottom) / 2 - rr.top), textMid: r2((t.top + t.bottom) / 2 - rr.top),
-        firstMid: r2((f.top + f.bottom) / 2 - rr.top), rowMid: r2(rr.height / 2),
+        // 列中線 = 看得到的區域中線 (列高 − 分隔線) ÷ 2(2026-12-12 BL-447)
+        firstMid: r2((f.top + f.bottom) / 2 - rr.top), rowMid: r2((rr.height - (parseFloat(getComputedStyle(rowEl).borderBottomWidth) || 0)) / 2),
       })
     }
   }
@@ -2917,12 +2945,14 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
 // (輸入框 = 框內內容盒中線;多行輸入框 = 框內第一行;Tag / 頭像區 = 第一顆的中線),與這一列的列高。
 // 對照組(實跑):91a56393 現行碼紅(下拉 / 日期 / 時間 / 人員 +1、多人 +1.5–2.5、標籤 md 進編輯列 +2)。
 const EDIT_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_url', 't_title', 't_wrap']
-const firstLineEditProbe = (row, colId) => page.evaluate(({ row, colId }) => {
+// 「字」量行盒中線(字面盒中線 − 字型偏移,installLineBoxProbe):2026-12-12 BL-447 位移容差由 ≤0.5 收到 ≤0.1 時補上 —— 檢視量的是字,編輯量的是輸入框的
+// 內容盒(= 行盒),兩邊量法不同;字型的字面盒在行盒裡偏 0.5 的機器(CI Linux,見 installLineBoxProbe)上不扣就會誤報 0.5。量不到偏移 → textProbeFail(儀器失效)。
+const firstLineEditProbe = async (row, colId) => { await page.evaluate(installLineBoxProbe); return page.evaluate(({ row, colId }) => {
   const rowEl = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"]`)
   const cell = rowEl?.querySelector(`[data-column-id="${colId}"]`)
   if (!cell) return null
   const rr = rowEl.getBoundingClientRect(); const cr = cell.getBoundingClientRect()
-  let text = null
+  let text = null; let textProbeFail = false
   const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); let n
   while ((n = walker.nextNode())) {
     if (!n.textContent.trim()) continue
@@ -2932,7 +2962,9 @@ const firstLineEditProbe = (row, colId) => page.evaluate(({ row, colId }) => {
     const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
     if (!rects.length) continue
     const f = rects.reduce((a, b) => (b.top < a.top - 0.5 ? b : a), rects[0])
-    text = (f.top + f.bottom) / 2 - rr.top; break
+    const off = window.__dtLineBox.offsetOf(p, n.textContent)
+    if (Number.isFinite(off)) text = (f.top + f.bottom) / 2 - off - rr.top; else textProbeFail = true
+    break
   }
   let input = null
   const inp = cell.querySelector('input:not([type="hidden"]):not([aria-hidden="true"]), textarea')
@@ -2944,13 +2976,14 @@ const firstLineEditProbe = (row, colId) => page.evaluate(({ row, colId }) => {
   }
   let ctl = null
   for (const el of cell.querySelectorAll('[data-tag-root], [data-avatar-size]')) { const r = el.getBoundingClientRect(); if (r.width && r.height) { ctl = (r.top + r.bottom) / 2 - rr.top; break } }
-  return { rowH: rr.height, x: cr.left, y: cr.top, w: cr.width, h: cr.height, text, input, ctl, editing: !!cell.querySelector('[data-field-mode="edit"], textarea') }
-}, { row, colId })
+  return { rowH: rr.height, x: cr.left, y: cr.top, w: cr.width, h: cr.height, text, textProbeFail, input, ctl, editing: !!cell.querySelector('[data-field-mode="edit"], textarea') }
+}, { row, colId }) }
 for (const size of ['sm', 'md', 'lg']) {
   await loadStory(firstLineUrl({ size, hug: true, cols: EDIT_COLS, rows: 'mixed', rowCount: 3, width: 2300, editable: true, inlineEdit: true }), '[data-first-line-fixture] [role="row"][data-row-index]')
-  for (const row of [1, 0]) {
+  // 最後一列(r2)沒有分隔線、上下內距不扣線寬:2026-12-12 BL-447 起一起量(有線、沒線兩種內距都要進編輯不位移)
+  for (const row of [1, 0, 2]) {
     for (const colId of EDIT_COLS) {
-      const label = `${size} ${colId} ${row === 1 ? '單行列' : '多行列'}`
+      const label = `${size} ${colId} ${row === 1 ? '單行列' : row === 2 ? '最後一列' : '多行列'}`
       const v = await firstLineEditProbe(row, colId)
       if (!v) { record('I1-4', `${label} 進編輯第一行不位移`, false, 'cell not found(真測路徑未進入)'); continue }
       if (colId === 't_url' || colId === 't_title') {
@@ -2982,7 +3015,8 @@ for (const size of ['sm', 'md', 'lg']) {
       const vm = tagLike ? (v.ctl ?? v.text) : (v.text ?? v.ctl)
       const em = tagLike ? (e.ctl ?? e.input ?? e.text) : (e.input ?? e.text ?? e.ctl)
       const dMid = vm != null && em != null ? em - vm : null
-      record('I1-4', `${label} 進編輯第一行不位移(≤0.5)`, dMid != null && Math.abs(dMid) <= 0.5, dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)
+      const probeFail = v.textProbeFail || e.textProbeFail
+      record('I1-4', `${label} 進編輯第一行不位移(≤0.1)`, !probeFail && dMid != null && Math.abs(dMid) <= 0.1, probeFail ? '儀器失效:字型偏移探針量不到' : dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)
       record('I1-4', `${label} 進編輯列高不變`, Math.abs(e.rowH - v.rowH) <= 0.5, `列高 ${v.rowH} → ${e.rowH}`)
     }
   }
@@ -2990,13 +3024,13 @@ for (const size of ['sm', 'md', 'lg']) {
 // ── I1-4 浮層組(2026-12-04 BL-168 (6) / BL-054):開 experimentalSpreadsheetOverlay + experimentalActiveEditorController(夾具 overlay)時,
 // 編輯框畫在浮層(`[data-active-editor-host]`)、格子留在檢視。量法同上:檢視的第一行中線 vs 浮層編輯框的第一行中線(都對這一列的列頂)、列高不變。
 // 跟內容長的表(單行列 / 多行列)+ 固定列高的表(單行列,修前就對,守它不退)× 三尺寸。修前(浮層寫死單行、整列置中)多行列偏 31.5–37px。
-const overlayEditorProbe = (row) => page.evaluate((row) => {
+const overlayEditorProbe = async (row) => { await page.evaluate(installLineBoxProbe); return page.evaluate((row) => {
   const rowEl = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"]`)
   const host = document.querySelector('[data-active-editor-host]')
   if (!rowEl || !host) return null
   const rr = rowEl.getBoundingClientRect()
-  // 三種量法同就地編輯那一支(firstLineEditProbe):字形、輸入框、標籤 / 頭像盒;只是根節點換成浮層的編輯框宿主
-  let text = null
+  // 三種量法同就地編輯那一支(firstLineEditProbe):字(行盒中線)、輸入框、標籤 / 頭像盒;只是根節點換成浮層的編輯框宿主
+  let text = null; let textProbeFail = false
   const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let n
   while ((n = walker.nextNode())) {
     if (!n.textContent.trim()) continue
@@ -3006,7 +3040,9 @@ const overlayEditorProbe = (row) => page.evaluate((row) => {
     const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
     if (!rects.length) continue
     const f = rects.reduce((a, b) => (b.top < a.top - 0.5 ? b : a), rects[0])
-    text = (f.top + f.bottom) / 2 - rr.top; break
+    const off = window.__dtLineBox.offsetOf(p, n.textContent)
+    if (Number.isFinite(off)) text = (f.top + f.bottom) / 2 - off - rr.top; else textProbeFail = true
+    break
   }
   let input = null
   const inp = host.querySelector('input:not([type="hidden"]):not([aria-hidden="true"]), textarea')
@@ -3018,15 +3054,18 @@ const overlayEditorProbe = (row) => page.evaluate((row) => {
   }
   let ctl = null
   for (const el of host.querySelectorAll('[data-tag-root], [data-avatar-size]')) { const r = el.getBoundingClientRect(); if (r.width && r.height) { ctl = (r.top + r.bottom) / 2 - rr.top; break } }
-  return { rowH: rr.height, text, input, ctl }
-}, row)
+  // 浮層編輯框宿主帶的分隔線旗標要 = 它所在那一列的(2026-12-12 BL-447:宿主掛在列外,旗標決定它的上下內距扣不扣半條線寬)
+  return { rowH: rr.height, text, textProbeFail, input, ctl, hostDivider: host.hasAttribute('data-row-divider'), rowDivider: rowEl.hasAttribute('data-row-divider') }
+}, row) }
 const OVERLAY_COLS = EDIT_COLS.filter((c) => c !== 't_url' && c !== 't_title') // 鉛筆入口的兩種格另由 data-table-link-cell-invariant 量
 for (const size of ['sm', 'md', 'lg']) {
-  for (const [mode, cfg, rowsToProbe] of [['多行列混排', { hug: true, rows: 'mixed' }, [1, 0]], ['全單行(合成前的固定表)', { hug: false, rows: 'single' }, [1]]]) {
+  // 最後一列(r2)沒有分隔線:2026-12-12 BL-447 起一起量,宿主的旗標兩面都看得到(有分隔線的列帶、沒有的不帶)
+  for (const [mode, cfg, rowsToProbe] of [['多行列混排', { hug: true, rows: 'mixed' }, [1, 0, 2]], ['全單行(合成前的固定表)', { hug: false, rows: 'single' }, [1, 2]]]) {
     await loadStory(firstLineUrl({ size, ...cfg, cols: OVERLAY_COLS, rowCount: 3, width: 2100, editable: true, inlineEdit: true, overlay: true }), '[data-first-line-fixture] [role="row"][data-row-index]')
+    const flags = []
     for (const row of rowsToProbe) {
       for (const colId of OVERLAY_COLS) {
-        const label = `浮層 ${size} ${mode} ${colId} ${row === 1 ? '單行列' : '多行列'}`
+        const label = `浮層 ${size} ${mode} ${colId} ${row === 1 ? '單行列' : row === 2 ? '最後一列' : '多行列'}`
         const v = await firstLineEditProbe(row, colId)
         if (!v) { record('I1-4', `${label} 進編輯第一行不位移`, false, 'cell not found(真測路徑未進入)'); continue }
         await page.mouse.click(v.x + v.w - 6, v.y + Math.min(v.h - 4, 14))
@@ -3043,10 +3082,16 @@ for (const size of ['sm', 'md', 'lg']) {
         const vm = tagLike ? (v.ctl ?? v.text) : (v.text ?? v.ctl)
         const em = tagLike ? (e.ctl ?? e.input ?? e.text) : (e.input ?? e.text ?? e.ctl)
         const dMid = vm != null && em != null ? em - vm : null
-        record('I1-4', `${label} 進編輯第一行不位移(≤0.5)`, dMid != null && Math.abs(dMid) <= 0.5, dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)
+        const probeFail = v.textProbeFail || e.textProbeFail
+        record('I1-4', `${label} 進編輯第一行不位移(≤0.1)`, !probeFail && dMid != null && Math.abs(dMid) <= 0.1, probeFail ? '儀器失效:字型偏移探針量不到' : dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)
         record('I1-4', `${label} 進編輯列高不變`, Math.abs(e.rowH - v.rowH) <= 0.5, `列高 ${v.rowH} → ${e.rowH}`)
+        flags.push({ k: `r${row} ${colId}`, host: e.hostDivider, row: e.rowDivider })
       }
     }
+    const wrongFlag = flags.filter((f) => f.host !== f.row)
+    record('I1-4', `浮層 ${size} ${mode}:編輯框宿主的分隔線旗標 = 所在列(量到 ${flags.length} 格,其中所在列有分隔線 ${flags.filter((f) => f.row).length} 格)`,
+      flags.some((f) => f.row) && flags.some((f) => !f.row) && wrongFlag.length === 0,
+      flags.length === 0 ? '一格都沒量到(儀器失效)' : !flags.some((f) => f.row) || !flags.some((f) => !f.row) ? '量到的格所在列全有或全沒有分隔線(分不出帶不帶旗標;儀器失效)' : wrongFlag.slice(0, 6).map((f) => `${f.k} 宿主 ${f.host ? '有' : '沒有'}、列 ${f.row ? '有' : '沒有'}`).join(' | '))
   }
 }
 // ── I1-4 Enter(2026-12-04 BL-168 (2b)):跟內容長的表裡,換行欄(t_wrap,meta.wrap: true)的編輯器是多行輸入、Enter 換行不提交;

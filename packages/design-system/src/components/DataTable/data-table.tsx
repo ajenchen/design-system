@@ -68,6 +68,7 @@ import { resolveColumnName } from './lib/column-meta'
 import { sortingFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
 import { fitPinnedLeft } from './lib/pinned-fit'
+import { rowDividerAttr } from './lib/row-divider'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { relayFocusFromDetachingRow } from './data-table-removal-focus'
@@ -300,8 +301,8 @@ export interface DataTableProps<TData>
   data: TData[]
   size?: TableSize
   /**
-   * 標準列高(px,標準密度下的值):一行內容的列有多高 —— 內距 =(標準列高 − 一行字高)÷ 2 − 框寬、第一行中線 = 列頂 + 標準列高 ÷ 2,
-   * 虛擬捲動估計值一起跟著它算。**表頭不跟**:表頭高 = `size` × 密度那一檔(2026-12-10;想讓整張表含表頭變矮用 `size="sm"`)。不寫 = `size` 那一檔(`--table-row-{size}`)。列高只有一種算法:取大者(標準列高, 內容 + 內距)——
+   * 標準列高(px,標準密度下的值):一行內容的列有多高(列的下分隔線含在裡面)—— 第一行在看得到的區域(列高扣掉分隔線)置中、
+   * 上下內距相等 =(標準列高 − 一行字高 − 2 × 框寬 − 分隔線)÷ 2,虛擬捲動估計值一起跟著它算。**表頭不跟**:表頭高 = `size` × 密度那一檔(2026-12-10;想讓整張表含表頭變矮用 `size="sm"`)。不寫 = `size` 那一檔(`--table-row-{size}`)。列高只有一種算法:取大者(標準列高, 內容 + 內距)——
    * 內容比一行高的列(`meta.wrap` 欄、自訂格、錯誤訊息)照樣往下長,不截斷。寬鬆密度 +8(同三檔);小於該密度下最矮的一檔
    *(`--table-row-sm`,標準 32 / 寬鬆 40)會夾到它並在開發時警告。規則住 data-table.spec.md「四、行高模式」。
    * 0.1.0-beta.160 前另有 `rowHeight="hug"`(跟內容長)與不寫(固定、超出截斷)兩種模式,已合成這一種、參數移除(帳本 `DataTableProps.rowHeight`)。
@@ -310,7 +311,7 @@ export interface DataTableProps<TData>
   standardRowHeight?: number
   /**
    * 列裡內容的垂直對齊。以「列高會不會因內容而變」為準(2026-12-11 BL-428)。不寫 = 自動:內容高度可以預期的表整列置中(內容格、選取勾選框 / 單選鈕、
-   * 列尾操作、展開箭頭一起置中);兩種表靠上(第一行規則:每一格的第一行在列頂 + 標準列高 ÷ 2、多的往下長)、不警告 ——
+   * 列尾操作、展開箭頭一起置中);兩種表靠上(第一行規則:每一格的第一行在標準列高看得到的區域中線、多的往下長)、不警告 ——
    * 有任一可編輯欄(`meta.editable` 或 `spreadsheetMode`)、任一換行欄(`meta.wrap: true`;換不換行逐欄決定,沒標的文字欄單行截斷;自動時當列高會變)。
    * `"top"` = 一律靠上(例:縮圖很高的表)。`"middle"` = 產品宣告列高不因內容而變:照做置中(有換行欄也置中),開發時實量,
    * 有一列比其他置中列高(> 0.5px)就提醒並指名那幾列(乙類,可在消費端認領);可編輯的表退回靠上並在開發時警告(甲類寫錯,不能認領)。
@@ -712,11 +713,11 @@ function applySelectIds(
   ids.forEach((id) => { if (willSelect) set.delete(id); else set.add(id) })
   return { mode: 'all', excluded: Array.from(set) }
 }
-// 下內距讀 --table-cell-pb(平常 = --table-cell-py;跟內容長、有下分隔線的列少 1px,分隔線才含在列高裡 —— data-table.css 同名段,
-// data-table.spec.md「四、行高模式」分隔線含在列高裡;2026-12-04 BL-168 (1))。上內距不動,第一行的位置不變。
-const cellPadding: React.CSSProperties = { paddingTop: 'var(--table-cell-py)', paddingBottom: 'var(--table-cell-pb)', paddingInline: 'var(--table-cell-px)' }
+// 上下內距讀同一個值 --table-cell-py(2026-12-12 BL-447:有下分隔線的列,公式在格子層扣掉線寬 —— 第一行在看得到的區域置中、
+// 上下相等;data-table.css「格子的上下內距」段,規則 = data-table.spec.md「四、行高模式」)。分隔線由列上的 data-row-divider 旗標畫(lib/row-divider.ts)。
+const cellPadding: React.CSSProperties = { paddingTop: 'var(--table-cell-py)', paddingBottom: 'var(--table-cell-py)', paddingInline: 'var(--table-cell-px)' }
 // ── 第一行規則(靠上的列;data-table.spec.md「四、行高模式」)──
-// 同一列每一格的第一行,中線都在「列頂 + 標準列高 ÷ 2」,多出來的高度往下長;由格子保證、不由內容保證。
+// 同一列每一格的第一行,中線都在標準列高看得到的區域中線「列頂 +(標準列高 − 分隔線)÷ 2」,多出來的高度往下長;由格子保證、不由內容保證。
 // 盒高 `--table-first-line` = 一行字 + 上下各一條框寬 = 編輯框的第一行(data-table.css 註冊成長度、在每一格算好)。
 // 第一行盒:不撐滿整列、最小高 = 盒高、比盒矮的內容置中(勾選框 / 裸文字 / 圖示 + 字);比盒高的多行內容從盒頂開始。
 const FIRST_LINE_BOX = 'self-start min-h-[var(--table-first-line)] items-center'
@@ -727,7 +728,7 @@ const FIRST_LINE_BOX_MIDDLE = 'self-center min-h-[var(--table-first-line)] items
 const FIRST_LINE_SLOT = 'flex items-center h-[var(--table-first-line)]'
 
 // ── 標準列高 x(2026-12-01 BL-159;data-table.spec.md「四、行高模式」標準列高)──
-// 一行內容的列有多高;內距、第一行中線(列頂 + x ÷ 2)、固定列高、虛擬捲動估計值都由它推。表頭不跟(2026-12-10,下方 headerRowHeight)。
+// 一行內容的列有多高(含列的下分隔線);內距、第一行中線(列頂 +(x − 分隔線)÷ 2)、固定列高、虛擬捲動估計值都由它推。表頭不跟(2026-12-10,下方 headerRowHeight)。
 // 不傳 `standardRowHeight` = 該 size 的 `--table-row-{size}`(size × 密度那一檔,畫面與 2026-12-01 前相同);
 // 傳 px 數字 = 標準密度下的值:寬鬆密度跟三檔同一條規則 +8(data-table.css「寬鬆密度:三檔統一 +0.5rem」—— 差值 = 當下的
 // `--table-row-sm` 減掉標準密度的 sm 2rem),下限 = 該密度下最矮的一檔 `--table-row-sm`(傳更小 → 夾到下限、開發時警告)。
@@ -851,7 +852,7 @@ const EMPTY_VIRTUAL_ITEMS: VirtualItem[] = []
 // 兩層會疊出兩種深淺(見 renderHeaderRow 的註解)。三個 panel 共用同一個常數 = 單一住所。
 // 下分隔線**不在這裡**:它掛在外層列群組的 `.dtHeaderRowGroup::after`(data-table.css),見下文。
 // **分隔線用偽元素不用 `border-b`**(2026-09-04 對抗式稽核抓到):body row 的線含在 `rowHeight`
-// 的 border-box 之內(40 含線),而 panel 沒有指定高度 —— 掛 `border-b` 會讓表頭變成
+// 的 border-box 之內(40 含線;線寬 = `--table-row-divider-width`,表頭列底部留同一個寬給偽元素),而 panel 沒有指定高度 —— 掛 `border-b` 會讓表頭變成
 // row 40 + border 1 = **41**,比每一列高 1px、分隔線落在 40 的節奏之外,header cell 的置中
 // 也位移 0.5px。改用貼齊底緣的 1px 偽元素:不佔盒模型,表頭回到 40,線照樣橫跨整個 panel
 // (含讓給垂直捲軸的那條 strip —— 那正是把線從 row 搬到 panel 的原因)。
@@ -1070,7 +1071,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 // `top` / `height`。光柵成本(真頁面 `roadmap-all-in-one` 視窗 + 預繪區 9,800px:46.06ms,main 2.60ms)
 // 已知且接受 —— 它不是任何實測症狀的來源(見下方結案)。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何抄 `renderShellRow`
-// 的 `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的 `border-b border-divider`)、
+// 的 `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
 // 已知落差:漸層畫不出 `Skeleton` 的 `rounded-md` 圓角 —— 12px 高的 bar 在快速捲動下看不出來,而且這一層只出現在
 // 「本來會是全白」的地方。
 
@@ -4693,7 +4694,7 @@ function DataTableInner<TData>(
     // 列高只有一種(2026-12-04 BL-168 (3)(7)):原本固定表的列整格置中、錯誤列另切自動列(H1,2026-05-10),兩條都退場。
     const cellTopAligned = !rowMiddle
     // 沒在編輯的格:內層包裝給「第一行盒」(data-table.spec.md「四、行高模式」第一行規則;盒高 = --table-first-line,data-table.css)。
-    // 不撐滿整列(多出來的高度留在下面)、最小高 = 一行字 + 上下各一條框寬、比它矮的內容置中 → 每一種內容的第一行都落在「列頂 + 標準列高 ÷ 2」。
+    // 不撐滿整列(多出來的高度留在下面)、最小高 = 一行字 + 上下各一條框寬、比它矮的內容置中 → 每一種內容的第一行都落在看得到的區域中線「列頂 +(標準列高 − 分隔線)÷ 2」。
     // 編輯中不套:編輯框要填滿整格(`!h-full`),它自己的第一行就是同一個盒。
     const firstLineBox = !isEditingThisCell
     const firstLineBoxClass = rowMiddle ? FIRST_LINE_BOX_MIDDLE : FIRST_LINE_BOX
@@ -4795,7 +4796,7 @@ function DataTableInner<TData>(
           // 之前 `border-r border-divider` 只 right edge → hover overlay outline:-1px 只 right
           // 邊壓 cell border,上左下 sub-pixel 不一致(user 抓:右 1px / 上左下 2px(轉述)bug)。
           // 改 `dtCellGrid`(data-table.css 的 `.dtCellGrid`)box-shadow inset **只保右邊**
-          // `inset -1px 0 0 var(--divider)`(bottom 由 row border-b 接管、本區最後一欄以
+          // `inset -1px 0 0 var(--divider)`(bottom 由列的下分隔線接管 —— 2026-12-12 起由 data-row-divider 旗標畫、本區最後一欄以
           // `[data-dt-last-col]` 設 none 防 2px;2026-07-04 對齊 css 現況 — 原「4 邊 inset」敘述已被
           // v2/v3 取代;2026-09-04 陰影再改 1px 偽元素,見 data-table.css),不佔 layout
           // (per user 轉述:在 cell 內容起始位置不變前提)→ 視覺 4 邊 grid line 由
@@ -5551,13 +5552,14 @@ function DataTableInner<TData>(
     // panel 與 row 各畫一層會在重疊處疊成兩層 → 讓給捲軸的那條 strip(只有 panel)比欄位區
     // 淺一階,深色模式則反過來偏暗(2026-09-03 user 抓到)。只留一層,兩邊才會同色。
     // 對照:MUI X 的 `GridScrollbarFillerCell` 是 row 裡的一格,同樣只疊一次。
-    // `pb-px`:分隔線改由 panel 的偽元素畫(不佔盒模型)之後,若 row 不留這 1px,內容盒會從 39
-    // 變 40,`items-center` 的文字中心跟著下移 0.5px —— body row 的線是含在自己 border-box 內的
-    // (39 內容 + 1 線),留 1px 才是同一個節奏。整列仍是 headerRowHeight(border-box)40,不影響對齊。
+    // 下內距 = 線寬 `--table-row-divider-width`(data-table.css;跟列的下分隔線、表頭偽元素的高同一個值,2026-12-12 BL-447 前寫死 `pb-px`):
+    // 分隔線改由偽元素畫(不佔盒模型)之後,若 row 不留這一條線寬,內容盒會從 39 變 40,`items-center` 的文字中心跟著下移 0.5px ——
+    // body row 的線是含在自己 border-box 內的(39 看得到的區域 + 1 線),留同一條線寬才是同一條規則:表頭格在看得到的區域置中。
+    // 整列仍是 headerRowHeight(border-box)40,不影響對齊。
     // (**註解不可寫成 `return (` 之後的 JSX 註解** —— `tsc -b` 會過但 esbuild 會炸,
     //  見失敗記憶索引「JSX 註解放在根元素前」。)
     return (
-      <RowTag role={rowRole} className={cn('flex items-center pb-px', headerRowHeight)}>
+      <RowTag role={rowRole} className={cn('flex items-center pb-[var(--table-row-divider-width)]', headerRowHeight)}>
         {headers.map((h, i) => {
           // 缺陷 M(2026-09-04 / 2026-09-05 第二次修正):**表頭與列的欄間線必須用同一個判準**。
           // 2026-09-04 那版是兩個不同種類的判準:表頭看陣列索引 + rowActions 旗標,列看 CSS
@@ -5777,6 +5779,8 @@ function DataTableInner<TData>(
           key={row.id}
           data-row-index={idx}
           data-row-shell=""
+          // 下分隔線與格子的上下內距跟真列同一個旗標(lib/row-divider.ts;殼列升級成真列時第一行不跳)
+          {...rowDividerAttr(showBorder)}
           role="row"
           aria-busy="true"
           aria-rowindex={(paginationEnabled ? (currentPage - 1) * pageSizeState : 0) + idx + 2}
@@ -5784,7 +5788,7 @@ function DataTableInner<TData>(
           // `data-hovered` 標到它身上 —— 但它原本沒有這條 class,結果就是「游標在上面、整列沒反應」。
           // 殼是「內容還在路上」,不是「這裡沒有列」;指標指到哪一列要看得出來,對齊 Linear / Jira 的
           // skeleton 列仍是可 hover 表面。把手與動作鈕仍不畫(那些要有真資料才有意義)。
-          className={cn('group/row flex relative items-center overflow-hidden data-[hovered]:bg-neutral-hover', shellHeight == null && rowHeight, opts?.virtual && 'absolute w-full', showBorder && 'border-b border-divider')}
+          className={cn('group/row flex relative items-center overflow-hidden data-[hovered]:bg-neutral-hover', shellHeight == null && rowHeight, opts?.virtual && 'absolute w-full')}
           style={{ ...(opts?.virtual ? { transform: `translateY(${opts.start}px)` } : {}), ...(shellHeight != null ? { height: shellHeight } : {}), ...(sharedRowHeights.has(idx) ? { minHeight: sharedRowHeights.get(idx) } : {}) }}
         >
           {getRegionCells(row, cols).map((cell) => (
@@ -5887,7 +5891,6 @@ function DataTableInner<TData>(
             // 列不釘高、不裁切(列高合成一套,BL-168 (3)):最矮 = x 由格子的第一行盒 + 內距撐出,內容多就往下長。
             rowTopAligned ? 'items-start' : 'items-center',
             opts?.virtual && 'absolute w-full',
-            showBorder && 'border-b border-divider',
             // v15.3 hover bg canonical:hover class 永遠生效,但 onMouseOver delegate
             // 在 drag 期間只允許 source row 寫 data-hovered → 其他 row 自然不顯 bg。
             // (對齊 Linear / Jira:source 維持 active 視覺,其他 row 完全靜止)
@@ -5904,8 +5907,9 @@ function DataTableInner<TData>(
           data-row-auto=""
           // 這一列實際的對齊(rowVerticalAlign;長出內容卻沒宣告的開發提醒只讀置中的列,lib/vertical-align.ts readMiddleRowCells,BL-416)
           data-row-align={rowMiddle ? 'middle' : 'top'}
-          // 有下分隔線的列:格子下內距少 1px,分隔線含在列高裡(單行列 = x;data-table.css --table-cell-pb)。
-          data-row-divider={showBorder ? '' : undefined}
+          // 有下分隔線的列:旗標畫線,格子的上下內距各扣半條線寬 —— 分隔線含在列高裡(單行列 = x)、第一行在看得到的區域置中
+          // (lib/row-divider.ts;data-table.css「格子的上下內距」段)。
+          {...rowDividerAttr(showBorder)}
           style={{
             ...(opts?.virtual ? { transform: `translateY(${opts.start}px)` } : {}),
             // 缺陷 F:列高單一真相來源 —— 三區同一列一律吃 `sharedRowHeights` 算出的同一個數字。

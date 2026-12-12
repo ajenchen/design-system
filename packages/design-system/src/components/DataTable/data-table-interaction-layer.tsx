@@ -20,6 +20,7 @@
 
 import * as React from 'react'
 import { originFromInsetLayer, toLocalRect, VIEWPORT_ORIGIN } from '@/design-system/lib/fixed-layer-origin'
+import { cellRowHasDivider, rowDividerAttr } from './lib/row-divider'
 
 type CellId = string
 
@@ -28,6 +29,11 @@ interface CellRect {
   y: number
   width: number
   height: number
+}
+
+/** 試算表浮層編輯框的位置 + 它所在那一列有沒有下分隔線(2026-12-12 BL-447;編輯框宿主帶同一個旗標,內距才跟格子同一個值) */
+interface ActiveEditorRect extends CellRect {
+  divider: boolean
 }
 
 interface DataTableInteractionLayerProps {
@@ -86,7 +92,7 @@ interface DataTableInteractionLayerProps {
  *
  * Float coords pass-through — no rounding / no snap(v3 fix,見下方 v3 註解;原 RFC 0.5px snap 已撤)。
  */
-function getCellRect(containerEl: HTMLElement | null, cellId: CellId): CellRect | null {
+function getCellRect(containerEl: HTMLElement | null, cellId: CellId): ActiveEditorRect | null {
   if (!containerEl) return null
   const cellEl = containerEl.querySelector<HTMLElement>(`[data-cell-id="${cellId}"]`)
   if (!cellEl) return null
@@ -105,6 +111,9 @@ function getCellRect(containerEl: HTMLElement | null, cellId: CellId): CellRect 
     y: rect.y,
     width: rect.width,
     height: rect.height,
+    // 這一格所在那一列有沒有下分隔線(2026-12-12 BL-447):編輯框宿主帶同一個旗標(下方 ActiveEditorHost),
+    // 編輯框的上下內距才跟格子同一個值 —— 看得到的區域置中、進編輯第一行不位移(data-table.css「格子的上下內距」段)。
+    divider: cellRowHasDivider(cellEl),
   }
 }
 
@@ -487,7 +496,7 @@ function ClipMask({ clipRect, children }: { clipRect: CellRect; children: React.
  *
  * Empty children fallback = dashed debug indicator(no portal Field provided)。
  */
-function ActiveEditorHost({ rect, children }: { rect: CellRect; children: React.ReactNode }) {
+function ActiveEditorHost({ rect, children }: { rect: ActiveEditorRect; children: React.ReactNode }) {
   if (!children) {
     return (
       <div
@@ -513,6 +522,8 @@ function ActiveEditorHost({ rect, children }: { rect: CellRect; children: React.
         background: 'var(--canvas)',
       }}
       data-active-editor-host
+      // 帶它所在那一列的分隔線旗標(只改內距的輸入,不畫線 —— 畫線的選擇器只管 role=row;lib/row-divider.ts)
+      {...rowDividerAttr(rect.divider)}
     >
       {children}
     </div>

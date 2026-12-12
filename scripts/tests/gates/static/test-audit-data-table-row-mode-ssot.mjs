@@ -14,15 +14,25 @@
 //   (j) 格子情境那一行(BL-168 (10):頭像 + 兩行字的頭像大小跟整張表的對齊)多帶一個整張表的值給格子排版(`, rowMiddle: middleAligned`)→ 必紅
 //       (整張表的對齊只准以那一行原樣交給 DataTableCellContent 選頭像大小;格子的排版讀這一列的值)
 //       基準(現況必綠)= 那一行原樣放行
+//   第三段(2026-12-12,BL-447:列的上下內距與分隔線只有一份)八個突變,各自必紅、而且輸出要有對應條號(紅的理由對):
+//   (k) 第二份內距公式(data-table.css 另一個選擇器宣告 --table-cell-py: 4px)→ ①
+//   (l) 退場名回流(field-wrapper.tsx 讀回 --table-cell-pb)→ ②
+//   (m) 列上直接畫線(data-table.tsx 真的列 className 加回 showBorder && 'border-b border-divider',修前的寫法)→ ③
+//   (n) 第二個旗標寫入處(列殼另寫 data-row-divider='')→ ④
+//   (o) 列殼不帶旗標(拿掉列殼的 {...rowDividerAttr(showBorder)})→ ⑤
+//   (p) 試算表浮層不讀所在列的旗標(getCellRect 的 divider 寫死 false)→ ⑥
+//   (q) 公式寫死 1px(扣分隔線那一項換成 1px)→ ⑦
+//   (r) 第二個線寬值(表頭列群組另宣告 --table-row-divider: 1px)→ ⑧
 //
 // 2026-11-20 起由 ci.yml verify-static 直呼(knowledge-prune WP-21),原本只在夜間 harness 跑。
 //
 // @gate-contract
-//   保證: audit-data-table-row-mode-ssot.mjs 在該紅的時候會紅((a)(b)(d)(e)(f)(g)(h)(i)(j) 各自 exit 非 0)、只在註解裡提到時不紅((c) exit 0);
+//   保證: audit-data-table-row-mode-ssot.mjs 在該紅的時候會紅((a)(b)(d)(e)(f)(g)(h)(i)(j)(k)–(r) 各自 exit 非 0,(k)–(r) 另要印出對應條號)、只在註解裡提到時不紅((c) exit 0);
 //         注入前與還原後閘都必須 exit 0
-//   紅: 現況就紅、注入錨點找不到(要更新本測試)、(a)(b)(d)(e)(f)(g)(h)(i)(j) 注入後閘仍 exit 0(偵測失效)、(c) 注入後閘紅(去註解失效)、或還原後不綠
+//   紅: 現況就紅、注入錨點找不到(要更新本測試)、(a)(b)(d)(e)(f)(g)(h)(i)(j)(k)–(r) 注入後閘仍 exit 0(偵測失效)、(k)–(r) 紅了但沒印出對應條號(紅錯理由)、
+//       (c) 注入後閘紅(去註解失效)、或還原後不綠
 //       → 印出是哪一步並 exit 1
-//   綠: 都照預期時 exit 0;被注入的檔在 finally 寫回原文,只讀寫這兩個檔,不讀時間,重複跑結果相同
+//   綠: 都照預期時 exit 0;被注入的檔在 finally 寫回原文,只讀寫閘掃的那幾個檔,不讀時間,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -31,7 +41,8 @@ import { fileURLToPath } from 'node:url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIR = join(__dirname, '../../../../packages/design-system/src/components/DataTable')
 const GATE = join(__dirname, '../../../gates/static/audit-data-table-row-mode-ssot.mjs')
-const run = () => spawnSync(process.execPath, ['--', GATE], { stdio: 'pipe' }).status ?? 1
+const runFull = () => { const r = spawnSync(process.execPath, ['--', GATE], { stdio: 'pipe', encoding: 'utf8' }); return { status: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}` } }
+const run = () => runFull().status
 let ok = true
 
 // 1) 現況必 PASS
@@ -109,6 +120,71 @@ const CASES = [
     inject: (src, m) => src.replace(m[0], "tableAlign: middleAligned ? 'middle' : 'top', rowMiddle: middleAligned }), [size, middleAligned])"),
     expectRed: true,
   },
+  // ── 第三段(BL-447)八個突變:expectWhy = 輸出裡必須出現的條號 ──
+  {
+    name: '(k) 第二份內距公式',
+    file: 'data-table.css',
+    needle: /^\[data-row-divider\] \{$/m,
+    inject: (src, m) => src.replace(m[0], `[data-table-size="sm"] > .dtCellGrid { --table-cell-py: 4px; }\n\n${m[0]}`),
+    expectRed: true,
+    expectWhy: '① 內距公式',
+  },
+  {
+    name: '(l) 退場名 --table-cell-pb 回流',
+    file: '../Field/field-wrapper.tsx',
+    needle: /!pb-\[var\(--table-cell-py\)\]/,
+    inject: (src, m) => src.replace(m[0], '!pb-[var(--table-cell-pb)]'),
+    expectRed: true,
+    expectWhy: '② 退場的下內距',
+  },
+  {
+    name: '(m) 列上直接畫線',
+    file: 'data-table.tsx',
+    needle: /^(\s*)extra\?\.isDragging && 'bg-neutral-hover',$/m,
+    inject: (src, m) => src.replace(m[0], `${m[0]}\n${m[1]}showBorder && 'border-b border-divider',`),
+    expectRed: true,
+    expectWhy: '③ 列上直接畫線',
+  },
+  {
+    name: '(n) 第二個旗標寫入處',
+    file: 'data-table.tsx',
+    needle: /^(\s*)data-row-shell=""$/m,
+    inject: (src, m) => src.replace(m[0], `${m[0]}\n${m[1]}data-row-divider={showBorder ? '' : undefined}`),
+    expectRed: true,
+    expectWhy: '④ 旗標 data-row-divider 的第二個寫入處',
+  },
+  {
+    name: '(o) 列殼不帶旗標',
+    file: 'data-table.tsx',
+    needle: /(data-row-shell=""\n(?:\s*\/\/[^\n]*\n)*)\s*\{\.\.\.rowDividerAttr\(showBorder\)\}\n/,
+    inject: (src, m) => src.replace(m[0], m[1]),
+    expectRed: true,
+    expectWhy: '⑤ 旗標只被 1 種列帶上',
+  },
+  {
+    name: '(p) 試算表浮層不讀所在列的旗標',
+    file: 'data-table-interaction-layer.tsx',
+    needle: /divider: cellRowHasDivider\(cellEl\),/,
+    inject: (src, m) => src.replace(m[0], 'divider: false,'),
+    expectRed: true,
+    expectWhy: '⑥ 試算表浮層沒有從所在列讀旗標',
+  },
+  {
+    name: '(q) 公式寫死 1px',
+    file: 'data-table.css',
+    needle: /- var\(--table-row-divider\)\) \/ 2\);/,
+    inject: (src, m) => src.replace(m[0], '- 1px) / 2);'),
+    expectRed: true,
+    expectWhy: '⑦ 內距公式要讀',
+  },
+  {
+    name: '(r) 第二個線寬值',
+    file: 'data-table.css',
+    needle: /^\.dtHeaderRowGroup \{$/m,
+    inject: (src, m) => src.replace(m[0], `${m[0]}\n  --table-row-divider: 1px;`),
+    expectRed: true,
+    expectWhy: '⑧ --table-row-divider 只准',
+  },
 ]
 
 for (const c of CASES) {
@@ -117,10 +193,14 @@ for (const c of CASES) {
   const m = orig.match(c.needle)
   if (!m) { console.error(`✗ ${c.name}:注入錨點不存在(${c.needle})— 需更新 meta-test`); process.exit(1) }
   try {
-    writeFileSync(target, c.inject(orig, m))
-    const code = run()
+    const injected = c.inject(orig, m)
+    if (injected === orig) { console.error(`✗ ${c.name}:注入沒有改到任何字(錨點的替換空轉)— 需更新 meta-test`); process.exit(1) }
+    writeFileSync(target, injected)
+    const { status: code, out } = runFull()
     const red = code !== 0
-    if (red === c.expectRed) console.log(`✓ ${c.name}:${red ? `被抓(exit ${code})` : '不誤紅(exit 0)'}`)
+    const whyOk = !c.expectWhy || out.includes(c.expectWhy)
+    if (red === c.expectRed && whyOk) console.log(`✓ ${c.name}:${red ? `被抓(exit ${code}${c.expectWhy ? `,理由含「${c.expectWhy}」` : ''})` : '不誤紅(exit 0)'}`)
+    else if (red === c.expectRed) { console.error(`✗ ${c.name}:紅了但理由不對(輸出沒有「${c.expectWhy}」):\n${out.slice(-800)}`); ok = false }
     else { console.error(`✗ ${c.name}:預期${c.expectRed ? '紅' : '綠'},實得 exit ${code}`); ok = false }
   } finally {
     writeFileSync(target, orig)
