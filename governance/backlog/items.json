@@ -15649,7 +15649,7 @@
       ],
       "order": 69,
       "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁與對話裡提出、要在 162 發版前定案(tar 期限 2027-01-13)",
-      "verifiedAt": "8c7f43ac7"
+      "verifiedAt": "84eb821f7"
     },
     {
       "id": "BL-448",
@@ -16136,7 +16136,7 @@
       "kind": "engineering",
       "status": "open",
       "valueGate": "②",
-      "verifiedAt": "8c7f43ac7",
+      "verifiedAt": "84eb821f7",
       "rootCause": "release-consent-prep-phrase-false-positive",
       "title": "發版同意誤判:「準備發版」被記成同意(同意詞只有「發版」單字,沒有「準備 / 發版前」這類排除)",
       "suggestion": "infra/governance/release-workflow.json releaseConsent.conditionalMarkers 加「準備(要)?(發版|發布|發佈)」「(發版|發布|發佈)(前|之前)」「為(了)?(發版|發布|發佈)」;packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh 加兩面案例(「準備發版」「發版前先把待辦做完」不落地;「發版」「可以發版了」仍落地);跑 governance:generate / check 與該 hook 測試。main 資料夾 .git/governance-runtime/release-consent/pending.json 那份待綁定收據(2026-12-12 23:5x 由「…待辦做一做準備發版」誤記)不得被任何 release:auto 讀到:ds162 預設讀自己的 .git,不設 GOVERNANCE_RELEASE_CONSENT_DIR 指向 main。",
