@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#框怎麼畫 「| 線 | `outline: 2px solid var(--ring)`;填色元素上 `outline: 1px solid var(--on-emphasis)` |」 sha:a879c79fdef7
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#框怎麼畫 「| 線 | `outline: 2px solid var(--ring)`;填色元素上 `outline: 1px solid var(--on-emphasis)` |」 sha:bd5f67a262e9
 // @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」 sha:6f89cfc998c1
+// @implements-reviewed 2026-12-12: focus-canonical.md「框怎麼畫」第三個差異那列補「DropdownMenu 觸發鈕也掛」(BL-444)與 PR 閘量的範圍「DropdownMenu 觸發鈕的兩條收起路徑」;本檔靜態掃三種框的幾何,這次只加誰掛守衛、沒動線寬 / 顏色 / 往外往裡,判定不用改
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點框「只有三種幾何」不變條件(靜態掃描)
 // ═══════════════════════════════════════════════════════════════════════════

@@ -31,6 +31,7 @@ import {
   useDropdownMenuOpenState,
   useMenuContentKeyboard,
   useMenuTriggerRef,
+  triggerPointerFocusHandlers,
   useSubMenuContentKeyboard,
   useSubMenuTriggerRef,
 } from './dropdown-menu-keyboard'
@@ -153,7 +154,7 @@ DropdownMenu.displayName = DropdownMenuPrimitive.Root.displayName
 const DropdownMenuTrigger = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Trigger>
->(({ className, tabIndex, ...props }, ref) => {
+>(({ className, tabIndex, onPointerDown, onFocus, onKeyDown, onBlur, ...props }, ref) => {
   const { open: rootOpen, modal } = useDropdownMenuOpenState()
   const modalOpen = modal && rootOpen
   // 記下觸發點:選單開著按 Tab 時從它算下一站(B11;dropdown-menu-keyboard.ts)
@@ -163,6 +164,8 @@ const DropdownMenuTrigger = React.forwardRef<
   return (
     <DropdownMenuPrimitive.Trigger
       ref={setRef}
+      // 滑鼠點觸發鈕收起選單不畫鍵盤焦點框(BL-444;接法與理由住 dropdown-menu-keyboard.ts triggerPointerFocusHandlers)
+      {...triggerPointerFocusHandlers({ onPointerDown, onFocus, onKeyDown, onBlur })}
       // modal open 時 trigger 位於 Radix aria-hidden subtree：移出 sequential focus order；
       // 關閉時仍由 Radix programmatically focus，且恢復 consumer 原 tabIndex。
       tabIndex={modalOpen ? -1 : tabIndex}

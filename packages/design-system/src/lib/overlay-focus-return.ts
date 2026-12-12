@@ -8,7 +8,7 @@
  * 用快捷鍵、普通按鈕的 onClick、錨點(PopoverAnchor)或受控 `open` 開的浮層都是這種 —— 各自記下開啟當下的焦點,關閉時交給這裡。
  *
  * 一支判斷,三種浮層(呼叫端只宣告自己是哪一種):
- * - **Radix 有觸發點**(預設;SelectMenu、AgentPanel 歷史浮層):Radix 自己會還,這裡只接手「指標造成的收起」,
+ * - **Radix 有觸發點**(預設;SelectMenu、AgentPanel 歷史浮層、DropdownMenu(ContextMenu 包著它;2026-12-12 BL-444)):Radix 自己會還,這裡只接手「指標造成的收起」,
  *   還的時候明說 `focusVisible: false`(下方「為什麼」);鍵盤收起、按在外面收起都照 Radix 原樣。
  * - **沒有觸發點 + modal**(`noTrigger` + `modal`;CommandDialog、Sidebar 的 Menu 浮層、FileViewer):一律還,
  *   按遮罩收起也還(Radix modal 對自己的觸發點也是這樣)。

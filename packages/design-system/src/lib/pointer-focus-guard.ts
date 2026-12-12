@@ -31,7 +31,8 @@
  * 新增「修飾鍵+點擊」的控件時一起掛,閘 `scripts/modifier-click-focus-invariant.mjs`。
  * 2026-12-01 起另掛在「指標按下時元件自己 focus()」的控件:Tabs 分頁、Slider 把手(下方「按著指標的那一下被程式聚焦」;BL-106,
  * 全 DS 實測 `scripts/pointer-focus-ring-inventory.mjs` 找出的就是這兩種);2026-12-12 加 DatePicker.Range 起訖兩顆鈕(點外框空白處時
- * 外框的 onMouseDown 程式聚焦離指標最近的那一端,BL-301;同一支閘的 FRAME_PROBES 量)。
+ * 外框的 onMouseDown 程式聚焦離指標最近的那一端,BL-301;同一支閘的 FRAME_PROBES 量);同日加 DropdownMenu 觸發鈕(BL-444):點觸發鈕收起選單,
+ * 選單在按下那一下就收起、關閉那一刻 DS 程式聚焦觸發鈕(`components/DropdownMenu/dropdown-menu-keyboard.ts` `triggerPointerFocusHandlers`)。
  *
  * **第二個使用者:唯讀欄位(2026-11-11,`installReadonlyPointerFocusGuard`,見檔尾)** —— 同一個屬性、同一個「真的按了鍵才拿掉」,
  * 只多補瀏覽器的第二個差異:唯讀的 `<input>` / `<textarea>` 滑鼠點下去瀏覽器照樣判 `:focus-visible`。
