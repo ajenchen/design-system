@@ -12,7 +12,9 @@
  * 什麼攔截都不裝 —— CI(伺服器開得起來)與平常本機的行為一個位元都不變(攔截會關掉 HTTP 快取,不能常駐)。
  *
  * **限制(照實寫)**:只有同一個行程裡、經 `launchBrowser` 開的瀏覽器拿得到;Node 端 `fetch(origin)` 或別的
- * 行程照樣連不上 —— 那是連線失敗(會紅),不是假綠。
+ * 行程照樣連不上 —— 那是連線失敗(會紅),不是假綠。自己在 `page.route` 裡對靜態檔呼叫 `route.continue()` /
+ * `route.fetch()` 的閘也一樣拿不到(請求被送去真的連那個埠;`route.fallback()` 才會交給這裡)—— 2026-12-13 盤到 8 支,
+ * 全部落在連線失敗的紅(儀器失效),沒有假綠。
  */
 
 const routes = new Map() // origin → { predicate, handler }

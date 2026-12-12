@@ -150,7 +150,7 @@ export async function startA11yStaticServer({ rootDirectory, defaultFile = 'inde
     })
   } catch (error) {
     if (staticTransportAfterListenError(error) !== 'route') throw error
-    console.error(`[static] 本機不准開連接埠(${error.code}),${path.basename(liveRoot)} 改由瀏覽器請求攔截供檔 —— 只有 lib/launch-browser.mjs 開的瀏覽器拿得到,Node 端 fetch 會連線失敗`)
+    console.error(`[static] 本機不准開連接埠(${error.code}),${path.basename(liveRoot)} 改由瀏覽器請求攔截供檔 —— 只有 lib/launch-browser.mjs 開的瀏覽器拿得到;Node 端 fetch、在 page.route 裡 route.continue() / route.fetch() 靜態檔的,都會連線失敗`)
     return startRequestRoute({ root, defaultFile, notFound, frozen, snapshotInfo })
   }
   // 伺服器本身不再把事件迴圈釘住(2026-09-18)。

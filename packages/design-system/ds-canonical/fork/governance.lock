@@ -1287,7 +1287,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/92e4828cdcb96ff0d01daa16f6885f24045a8e72820665650f2a1890dc3a446c.blob",
-      "sha256": "9f7345425d593a20866a77c6c63c72fad022191162de65cbeb6b50aa85a5af1b",
+      "sha256": "7c8515c455463955f6929f7e329dea3808b28307846912bc63a2602e078db63b",
       "source": "scripts/lib/a11y-static-server.mjs",
       "classification": null,
       "destination": "scripts/lib/a11y-static-server.mjs"
@@ -1471,7 +1471,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ff57e192eb5ab4ae0a26ee9ba6ef322e815a19e5cfe9bf2370d8c2cb26c1f79b.blob",
-      "sha256": "cf6c6a72719f5b823648f538e5725b8e41d763f8f2b6bff9d4e2073f8e37e54c",
+      "sha256": "18b373de201da826b793bcc031d6b5a9f1254be25f4af0d3107a57a3da7cd10e",
       "source": "scripts/lib/static-route-registry.mjs",
       "classification": null,
       "destination": "scripts/lib/static-route-registry.mjs"
