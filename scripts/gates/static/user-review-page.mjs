@@ -539,6 +539,13 @@ export const NON_RENDERING = [
   /\.md$/,
 ]
 export const renderingChanges = (paths) => paths.filter((p) => !NON_RENDERING.some((re) => re.test(p)))
+/**
+ * 量到的場景圖能不能掛在這個候選下面(pageFigures 的歸屬;BL-446 核對第 6 點)。跟 NON_RENDERING 問的不是同一件事:
+ * NON_RENDERING 答「這個檔改了要不要重拍」(進不進建置),這裡答「這張圖的差異是不是這個候選本身」。
+ * 參考圖(BASELINE)不進建置,但它本身就是那個場景的圖(shotsFor 用同一個檔名對到)→ 能;
+ * 其餘照 NON_RENDERING:規格說明等不進建置的字改不了畫面 → 不能(差異來自同目錄別的改動)。
+ */
+export const ownsPicture = (candidate) => BASELINE.test(candidate.path) || renderingChanges([candidate.path]).length > 0
 
 /**
  * 一個候選要量哪幾張(curated 場景 { file, id, dir, story }):基準圖 = 同一個場景;範例檔 = 從這個檔出的場景;
@@ -1002,9 +1009,9 @@ export function pageFigures(items, ctx) {
       if (miss?.miss && !staticMiss) staticMiss = { kind: miss.kind, detail: miss.miss }
     }
     // 歸屬(BL-446 核對第 6 點):規格說明等不進建置的檔(NON_RENDERING;.md 不進建置)改不了畫面 →
-    // 只靠這種候選量到的圖,差異不會來自這一項,不掛在這一項
+    // 只靠這種候選量到的圖,差異不會來自這一項,不掛在這一項。參考圖也不進建置,但它就是那張圖 → 照掛(ownsPicture)
     const seenAll = [...seen.values()]
-    const shots = seenAll.filter((s) => s.via.some((c) => renderingChanges([c.path]).length))
+    const shots = seenAll.filter((s) => s.via.some(ownsPicture))
     const judged = shots.map((s) => ({ ...s, d: ctx.diffShot(base, head, s.file), trouble: shotTrouble(s, ctx, pair) }))
     // 只在滑過 / 點了 / 聚焦時有變的狀態圖照放(就算整張差異在門檻內:滑過才出現的通常只是一顆小鈕)
     const stateOnly = new Set(judged.every((s) => s.d) ? stateOnlyChanges(shots, ctx, pair).filter((h) => h.still === false).map((h) => h.file) : [])
@@ -2722,6 +2729,13 @@ function selftest() {
     eq([ws.figures.P.shots.map((x) => [x.file, x.maybe]), ws.figures.S.refs, ws.figures.S.measured, /^沒有圖:改到的只有規格說明等不進建置的檔/.test(ws.figures.S.none ?? '')], [[['x.png', ['P']]], [], [], true], '只改規格說明 → 圖不掛在它下面')
     const wsPage = render(withSpec, ws)
     eq([wsPage.html.includes('這一項只改到規格說明文字,不會改變畫面'), wsPage.html.includes('差異可能來自'), probs(wsPage)], [true, false, []], '規格那項寫理由、圖說不寫可能來自(只剩一項)、驗頁綠')
+    // 兩面:只改參考圖的那一項 —— 參考圖不進建置(infra/),但它就是那張圖 → 要有前後圖,不得寫「只改到規格說明」
+    // (0.1.0-beta.162 真量測:16 個參考圖項目全被當成規格說明、6 項的前後圖不見,驗頁 0 條);同一頁只改規格說明的那一項維持沒圖
+    const withBaseline = [{ id: 'G', candidates: [{ type: 'baseline', path: PNG }] }, { id: 'S', candidates: [{ type: 'spec', path: SPEC_PATH, section: '## 尺寸' }] }].map((it) => ({ ...it, reasons: ['條目沒有 reviewPage 排除理由'], rows: [{ entry: { target: `${it.id} 的改動` } }] }))
+    const wg = pageFigures(withBaseline, cShared)
+    eq([wg.figures.G.shots.map((x) => [x.file, x.maybe]), wg.figures.G.none, wg.figures.S.shots.length, wg.figures.S.refs, /^沒有圖:改到的只有規格說明等不進建置的檔/.test(wg.figures.S.none ?? '')], [[['x.png', []]], null, 0, [], true], '只改參考圖 → 有前後圖;只改規格說明 → 維持沒圖')
+    const wgPage = render(withBaseline, wg)
+    eq([(wgPage.html.match(/<figure class="shot"/g) ?? []).length, (wgPage.html.match(/這一項只改到規格說明文字/g) ?? []).length, probs(wgPage)], [1, 1, []], '頁上:參考圖那項一張圖、規格那項一行理由、驗頁綠')
     // 判得出:改到這個場景自己的範例檔的只有一項 → 只掛在它下面;另一項寫「歸別項」;對照組 = 上面 P / Q(都不是範例檔)→ 判不出
     const withStory = [{ id: 'P', candidates: [{ path: TSX }] }, { id: 'V', candidates: [{ type: 'file', path: SHOTS[0].story }] }].map((it) => ({ ...it, reasons: ['條目沒有 reviewPage 排除理由'], rows: [{ entry: { target: `${it.id} 的改動` } }] }))
     const wv = pageFigures(withStory, cShared)
