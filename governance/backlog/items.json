@@ -15592,7 +15592,8 @@
         "2026-12-13 合回:dt447 兩個 commit(6e74d602d、0b8aa482d)以 --no-ff 併入 pkg/b162;帳本衝突 = 主線 BL-452 四條 removed 與本包 --table-cell-py / --table-first-line / --table-cell-pb(removed)並存,舊的 --table-cell-pb(default,BL-378)那條已併入 removed 條目。核對者必修 1(data-table-baseline-declared.json)與「71 → 75」實量,交 CI 像素基準分片與預覽截圖讀回",
         "2026-12-13 協調者讀回實量(核對者非必修 3「71 → 75 只有算術」):實作者截圖 deviceScaleFactor 2(scratchpad shots/dt447,本機建置的 Storybook),影片素材庫相鄰兩條列分隔線的 y 距 前 142 → 後 150 裝置像素 = 71 → 75 CSS px,與範例註解、規格寫的值一致;一般表格(overview)第一欄文字墨跡上緣在有分隔線的 1–4 列各上移 2 裝置像素 = 1 CSS px,最後一列(沒有分隔線)不動 = 甲「看得到的區域置中」的預期。四張前後圖已在對話給 user。",
         "2026-12-13 協調者:第 1 / 2 / 4 列的落地錨點跟著 BL-461(44 → 48)改寫;第 5 列「每列多4即可」由 user 2026-12-13 的再 +4 取代,改指 BL-461",
-        "2026-12-13 01:43(+0800,對話紀錄 17:43:16Z)對話截圖(overview-before.png、overview-after.png:一般表格,協調者先自己看過再以 SendUserFile 傳給 user):user 附自己的一張圖問影片素材庫的表頭底線與縮圖邊距(→ BL-461),接著回「其他圖片沒問題」= 看過一般表格改後的成品;影片素材庫改後的成品見 BL-461 02:49 那則"
+        "2026-12-13 01:43(+0800,對話紀錄 17:43:16Z)對話截圖(overview-before.png、overview-after.png:一般表格,協調者先自己看過再以 SendUserFile 傳給 user;同一則 user 附自己的一張圖問影片素材庫的表頭底線與縮圖邊距 → BL-461):user 回「其他圖片沒問題」= 看過一般表格改後的成品",
+        "2026-12-13 02:49(+0800,對話紀錄 18:49Z)對話截圖(bl461-before-44.png、bl461-after-48.png:影片素材庫,拍 ee8831d97 —— 本項列內距公式與 BL-461 列高 +4 都改完之後的建置):user 回「影片素材庫的圖改後沒問題」= 看過本項最後一次改動之後的成品"
       ],
       "source": [
         {
