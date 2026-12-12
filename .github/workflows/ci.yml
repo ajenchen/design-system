@@ -4300,6 +4300,9 @@ jobs:
           node --test scripts/tests/lib/test-defense-health.mjs
           # 檢查重疊(BL-420):判定表(歷史一律經 readDefenseHealth 讀假 GitHub 回應,含排程)+ 對照組(含拿掉 b = 0)各自必紅。不連網,約 1 秒。
           node --test scripts/tests/lib/test-defense-overlap.mjs
+          # 「現在的路徑在某個 commit 時叫什麼」(scripts/lib/git-path-at-rev.mjs;0.1.0-beta.162):搬過的檔讀到舊路徑那一份、真的新加的 = null、
+          # 讀不到 = 丟錯;另重現 DataTable 逐像素閘「宣告清單搬過檔 → 兩筆舊宣告同時生效」並證明跟著改名讀就不會。暫存 git repo,不連網,約 2 秒。
+          node --test scripts/tests/lib/test-git-path-at-rev.mjs
           # 合回點實測的寫入者(BL-313;work-process.md「合回點」):讀本機對話紀錄的 usage(同一則回覆去重)、派工預算行、預算對實際、
           # ledger 形狀。CI 沒有對話紀錄,這裡只跑夾具判定表 + 真 ledger 檔的形狀。約 1 秒。
           node --test scripts/tests/tools/test-agent-token-readback.mjs

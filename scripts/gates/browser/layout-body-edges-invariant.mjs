@@ -132,6 +132,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 import {
   INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, ownSurfacePosition, requireFreshStorybookBuild, requireStorybookBuild, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
@@ -1096,14 +1097,21 @@ export function readBases(mainRef = MAIN_REF) {
     return { error: `算不出 HEAD 與 ${mainRef} 的分岔點(簽出要 fetch-depth: 0):${String(e.stderr ?? e.message).split('\n')[0].slice(0, 120)}` }
   }
   const out = [], seen = new Set()
+  const paths = createGitPathReader({ root: REPO })
   for (const [ref, label] of [[mb, `與 ${mainRef} 的分岔點`], ['HEAD', 'HEAD']]) {
     let sha
     try { sha = git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).trim() } catch { return { error: `讀不到 ${label}(${ref})` } }
     if (seen.has(sha)) continue
     seen.add(sha)
+    // 例外檔跟著改名走(lib/git-path-at-rev.mjs):BL-315 把它從 scripts/ 搬進 scripts/data/,分岔點還在舊路徑 ——
+    // 用新路徑讀不到就當「分岔點沒有例外檔」,只准變少的比對只剩 HEAD 自己比自己(M37:搬走了 ≠ 沒有)。
+    // null 只在「那時候確定沒有這個檔」;其餘讀不到 = 量不到。
     let data = null
-    try { data = JSON.parse(git(['show', `${sha}:${EXCEPTIONS_PATH}`])) } catch (e) {
-      if (!/does not exist|exists on disk, but not in/.test(String(e.stderr ?? e.message))) return { error: `讀不到 ${label} 的例外檔:${String(e.stderr ?? e.message).split('\n')[0].slice(0, 120)}` }
+    try {
+      const shown = paths.readAt(sha, EXCEPTIONS_PATH)
+      if (shown) data = JSON.parse(shown.text)
+    } catch (e) {
+      return { error: `讀不到 ${label} 的例外檔:${String(e.stderr ?? e.message).split('\n')[0].slice(0, 120)}` }
     }
     out.push({ label: `${label} ${sha.slice(0, 8)}`, data })
   }

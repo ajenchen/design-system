@@ -26,7 +26,7 @@
           "plain": "該宣告規則出處的程式都宣告了",
           "quote": "必須宣告的腳本沒有宣告 107 支",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:95",
-          "means": [{"what": "沒宣告的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1035"}],
+          "means": [{"what": "沒宣告的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1036"}],
           "gaps": ["G-20"],
           "measure": [{"what": "還沒宣告的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').gatesWithoutImplements.length)\"", "value": 110, "at": "264c0718"}]
         },
@@ -35,7 +35,7 @@
           "plain": "程式抄了規則的值",
           "quote": "抄了規則的值、還沒讀正本的程式",
           "from": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:170",
-          "means": [{"what": "抄了值的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1303"}],
+          "means": [{"what": "抄了值的程式列進只准縮、有到期日的欠債名單", "ref": "scripts/gates/static/gate-reachability-invariant.mjs:1309"}],
           "measure": [{"what": "還沒改讀正本的支數", "cmd": "node -e \"console.log(require('./scripts/data/gate-reachability-baseline.json').copiedValues.length)\"", "value": 67, "at": "264c0718"}]
         },
         { "id": "ssot-best", "plain": "每一塊的做法對照業界最佳實務", "quote": "前者是每一塊做法的要求(有沒有對照業界)", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:43", "gaps": ["G-19"] }
@@ -59,7 +59,7 @@
           "plain": "超過預算會停",
           "quote": "超過事先講好的預算會停",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:25",
-          "means": [{"what": "合回點有包超預算 → 發現,沒人點名合併前停", "ref": "scripts/lib/defense-health.mjs:252"}]
+          "means": [{"what": "合回點有包超預算 → 發現,沒人點名合併前停", "ref": "scripts/lib/defense-health.mjs:253"}]
         },
         {
           "id": "worth-cap",
@@ -76,8 +76,8 @@
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:41",
           "means": [
             { "what": "每道檢查記帳,誤擋過半或連兩版沒抓到真問題就點名", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:179" },
-            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:603" },
-            { "what": "兩道檢查在驗同一件事 → 重疊候選(BL-420)", "ref": "scripts/lib/defense-health.mjs:481" }
+            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:604" },
+            { "what": "兩道檢查在驗同一件事 → 重疊候選(BL-420)", "ref": "scripts/lib/defense-health.mjs:482" }
           ],
           "gaps": ["G-05"]
         },
@@ -123,7 +123,7 @@
           "plain": "快超時提早列出",
           "quote": "自動檢查快超時會提早列出",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:27",
-          "means": [{"what": "CI job 逼近 timeout → 發現,沒人點名合併前停", "ref": "scripts/lib/defense-health.mjs:543"}]
+          "means": [{"what": "CI job 逼近 timeout → 發現,沒人點名合併前停", "ref": "scripts/lib/defense-health.mjs:544"}]
         },
         {
           "id": "speed-scope",
@@ -156,7 +156,7 @@
           "plain": "下游回報有趨勢讀數",
           "quote": "下游產品回報的問題沒有趨勢讀數",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:31",
-          "means": [{"what": "下游回報每版新收 / 做完 / 仍未結 + 同一處第二次回來", "ref": "scripts/lib/defense-health.mjs:1292"}]
+          "means": [{"what": "下游回報每版新收 / 做完 / 仍未結 + 同一處第二次回來", "ref": "scripts/lib/defense-health.mjs:1294"}]
         },
         {
           "id": "quality-first",
@@ -179,10 +179,10 @@
           "quote": "看的是檢查、規則、例外名單的總量會不會只增不減",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:39",
           "means": [
-            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:603" },
+            { "what": "CI job 最近 50 次 PR CI 一次都沒擋過 → 退場候選", "ref": "scripts/lib/defense-health.mjs:604" },
             { "what": "兩道檢查在驗同一件事 → 重疊候選,交 knowledge-prune 判合併或退場(BL-420)", "ref": "scripts/lib/defense-overlap.mjs:195" },
             { "what": "hook 支數上限、比上次清理多就提醒", "ref": "packages/design-system/ds-canonical/hooks/session_start_governance_check.sh:130" },
-            { "what": "檢查的總量(scripts 下 .mjs 支數、ci.yml 頂層 job 數)比上一個發布點多 → 發現,交 knowledge-prune 判可併或退場;沒人點名合併前停(BL-440)", "ref": "scripts/lib/defense-health.mjs:537" }
+            { "what": "檢查的總量(scripts 下 .mjs 支數、ci.yml 頂層 job 數)比上一個發布點多 → 發現,交 knowledge-prune 判可併或退場;沒人點名合併前停(BL-440)", "ref": "scripts/lib/defense-health.mjs:538" }
           ],
           "measure": [
             { "what": "scripts 下的 .mjs 支數(含子資料夾)", "cmd": "git ls-tree -r --name-only HEAD scripts | grep -c '\\.mjs$'", "value": 866, "at": "264c0718" },
@@ -234,7 +234,7 @@
           "plain": "防線出問題要有人認領",
           "quote": "每次發版前自動列出 11 種「防線出問題」,沒有待辦認領就不准合併",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:29",
-          "means": [{"what": "防線健康的發現沒有未結待辦點名 → 合併前停(停點登記在合併那一步)", "ref": "infra/governance/release-workflow.json:52"}, {"what": "只記的待辦點名不算有人在處理(BL-421)", "ref": "scripts/lib/defense-health.mjs:93"}]
+          "means": [{"what": "防線健康的發現沒有未結待辦點名 → 合併前停(停點登記在合併那一步)", "ref": "infra/governance/release-workflow.json:52"}, {"what": "只記的待辦點名不算有人在處理(BL-421)", "ref": "scripts/lib/defense-health.mjs:94"}]
         },
         {
           "id": "self-worth",
@@ -255,7 +255,7 @@
           "plain": "追問才查出的次數",
           "quote": "「你追問才查出」的次數沒有人數",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:29",
-          "means": [{"what": "user 追問才查出的項分版計數", "ref": "scripts/lib/defense-health.mjs:1332"}]
+          "means": [{"what": "user 追問才查出的項分版計數", "ref": "scripts/lib/defense-health.mjs:1334"}]
         },
         {
           "id": "self-model",

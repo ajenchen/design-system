@@ -365,6 +365,7 @@
         "scripts/tests/lib/test-defense-overlap.mjs",
         "scripts/tests/lib/test-fast-scroll-gate-policy.mjs",
         "scripts/tests/lib/test-gate-selftest-meta.mjs",
+        "scripts/tests/lib/test-git-path-at-rev.mjs",
         "scripts/tests/lib/test-governance-protected-roots.mjs",
         "scripts/tests/lib/test-governance-runtime-evidence.mjs",
         "scripts/tests/lib/test-governance-visual-baselines.mjs",

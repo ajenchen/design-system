@@ -46,6 +46,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELF_PATH = 'scripts/gates/static/validate-knowledge-prune-run.mjs'
@@ -291,9 +292,17 @@ function isPruneSubject(subject) {
 
 const inForceCache = new Map()
 
-/** 規則生效 = 那個 commit 自己的 tree 已經有本檔。看的是 commit 的內容,不是日期。 */
+// 本檔在某個 commit 那時候的路徑跟著改名走(lib/git-path-at-rev.mjs;git 一樣在 process.cwd() 跑):BL-315 把本檔從 scripts/ 搬進
+// scripts/gates/static/,搬檔之前的 prune commit 用新路徑查不到本檔,會被當成「早於本規則」不檢查(M37:搬走了 ≠ 還沒有)
+const selfPaths = createGitPathReader({ git: gitResult })
+
+/** 規則生效 = 那個 commit 自己的 tree 已經有本檔(改名前的路徑也算)。看的是 commit 的內容,不是日期。 */
 function ruleInForce(sha) {
-  if (!inForceCache.has(sha)) inForceCache.set(sha, git(['ls-tree', '--name-only', sha, '--', SELF_PATH]).trim() !== '')
+  if (!inForceCache.has(sha)) {
+    let at
+    try { at = selfPaths.pathAt(sha, SELF_PATH) } catch (error) { throw new InstrumentError(`查 ${sha.slice(0, 8)} 有沒有 ${SELF_PATH} 失敗:${error.message}`) }
+    inForceCache.set(sha, at !== null)
+  }
   return inForceCache.get(sha)
 }
 

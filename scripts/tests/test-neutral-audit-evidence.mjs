@@ -69,20 +69,26 @@ for (const entrypoint of RETIRED_MODEL_ENTRYPOINTS) {
   assert.doesNotMatch(source, /governance-(?:runtime-evidence|visual-baselines)|prepare(?:RuntimeEvidence|VisualBaseline)File|node:child_process|\bspawnSync\b|\bexecSync\b/, `${entrypoint} retains an independent evidence writer/executor`)
 }
 
+// 中立 runner 的現行路徑(BL-315 起住 scripts/tools/);相容入口 cd 回 repo 根目錄的層數由入口自己所在的目錄算,不寫死
+const NEUTRAL_RUNNER = 'scripts/tools/run-deterministic-deep-audit.mjs'
+assert.ok(existsSync(join(ROOT, NEUTRAL_RUNNER)), `neutral runner ${NEUTRAL_RUNNER} is missing`)
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 for (const [entrypoint, profile] of COMPATIBILITY_ENTRYPOINTS) {
   const source = readFileSync(join(ROOT, entrypoint), 'utf8')
   const executableLines = source.split('\n').filter((line) => line.trim() && !line.startsWith('#'))
+  const toRoot = dirname(entrypoint).split('/').map(() => '..').join('/')
   assert.match(
     source,
-    new RegExp(`exec node scripts/run-deterministic-deep-audit\\.mjs --profile=${profile} "\\$@"`),
+    new RegExp(`exec node ${escapeRegExp(NEUTRAL_RUNNER)} --profile=${profile} "\\$@"`),
     `${entrypoint} must delegate all policy, evidence, and authorization decisions to the neutral runner`,
   )
   assert.deepEqual(
     executableLines,
     [
       'set -euo pipefail',
-      'cd "$(dirname "$0")/.."',
-      `exec node scripts/tools/run-deterministic-deep-audit.mjs --profile=${profile} "$@"`,
+      `cd "$(dirname "$0")/${toRoot}"`,
+      `exec node ${NEUTRAL_RUNNER} --profile=${profile} "$@"`,
     ],
     `${entrypoint} contains a second execution or evidence-writing path`,
   )

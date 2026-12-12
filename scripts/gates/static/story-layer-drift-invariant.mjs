@@ -170,6 +170,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const SELF = 'scripts/gates/static/story-layer-drift-invariant.mjs'
@@ -1859,7 +1860,10 @@ export function treeAtCommit(repo, commit) {
     texts.set(f, buf.subarray(nl + 1, nl + 1 + size).toString('utf8'))
     at = nl + 1 + size + 1
   }
-  const hasGate = git(repo, ['cat-file', '-e', `${commit}:${SELF}`]).ok
+  // 「base 已經有這支閘」跟著改名走(lib/git-path-at-rev.mjs):BL-315 把本檔從 scripts/ 搬進 scripts/gates/static/,用新路徑查合併基底
+  // 會判成「本次變更引入它、沒有更早的基準可比」,基準不得比 base 寬那一道整個略過(M37:搬走了 ≠ 新增)。查不出來 = 儀器失效
+  let hasGate
+  try { hasGate = createGitPathReader({ root: repo }).pathAt(commit, SELF) !== null } catch (error) { throw new InstrumentError(`查 ${commit} 有沒有這支閘(${SELF})失敗:${error.message}`) }
   return { files, read: (rel) => texts.get(rel), hasGate }
 }
 

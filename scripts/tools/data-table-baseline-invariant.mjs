@@ -40,7 +40,7 @@
  *                              註冊欄型 14、自訂格 20、公開寫法 7,另加巢狀列、釘選、錯誤訊息、就地編輯、試算表、單選、拖曳、空的多行格。
  *                  edit        同一個夾具 63 組:真的點第一列那一格進編輯、把滑鼠移開(不讓頭像的人員名片在截圖前冒出來),再比。
  *   --declared   宣告清單檔(預設 scripts/data/data-table-baseline-declared.json);--declared-base = 拿哪一個 commit 的同一個檔當「已經生效過的」
- *                (預設合併基底;該 commit 沒有這個檔 = 清單全部生效)。
+ *                (預設合併基底;同一個檔 = 跟著改名走,lib/git-path-at-rev.mjs;該 commit 確定沒有這個檔 = 清單全部生效,讀不到 = 儀器失效)。
  *   --expect     舊用法:直接給「這一次預期會變」的清單 { "changed": ["<鍵>", …] },不取差(手動比兩份任意建置時用)。
  *                沒宣告卻變了 → 紅;宣告了卻沒變 → 紅(清單過期);全範圍跑時宣告的鍵不在比對範圍 → 紅(打錯字或範例已刪)。
  *   --class-map  預期的機械式 class 替換:[["<正規式>", "<替換>"], …],比 class 前先套在候選那一邊
@@ -77,6 +77,7 @@ import { INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, launchBrowser, openStory,
 import { installShiftedDate } from '../lib/shifted-date.mjs'
 import { activeDeclarations, activeRewrites, judgeBaselineRun, parseDeclarations, parseRewrites, resolveBaseBuild } from '../lib/data-table-baseline-judge.mjs'
 import { printSelftestLine } from '../lib/gate-selftest-meta.mjs'
+import { readFileAtRev } from '../lib/git-path-at-rev.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const require = createRequire(join(ROOT, 'package.json'))
@@ -130,10 +131,14 @@ function loadDeclared() {
   let candidate; let candidateRewrites
   try { const doc = JSON.parse(readFileSync(file, 'utf8')); candidate = parseDeclarations(doc, file); candidateRewrites = parseRewrites(doc, file) } catch (error) { return fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:宣告清單讀不懂 —— ${error.message}`) }
   const baseRef = arg('declared-base') ?? mergeBase()
-  let baseText = null
-  try { baseText = git('show', `${baseRef}:${DECLARED_FILE}`) } catch { baseText = null /* 基準那時還沒有這個檔 = 全部生效 */ }
+  // 基準那一份跟著改名走(lib/git-path-at-rev.mjs):BL-315 把清單從 scripts/ 搬進 scripts/data/,合併基底還在舊路徑 ——
+  // 用新路徑讀不到就當「基準沒有這個檔 = 全部生效」,兩筆舊宣告同時生效、六片全紅(M37:搬走了 ≠ 新增)。
+  // 只有確定「那時候真的沒有這個檔」才是 null(= 全部生效);其餘讀不到 = 儀器失效,不當成沒有。
+  let baseShown = null
+  try { baseShown = readFileAtRev(baseRef, DECLARED_FILE, { root: ROOT }) } catch (error) { return fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:讀不到 ${baseRef} 那一份宣告清單 —— ${error.message}`) }
+  const baseLabel = baseShown ? `${baseRef}:${baseShown.path}` : null
   let base = null; let baseRewrites = null
-  try { if (baseText != null) { const doc = JSON.parse(baseText); base = parseDeclarations(doc, `${baseRef}:${DECLARED_FILE}`); baseRewrites = parseRewrites(doc, `${baseRef}:${DECLARED_FILE}`) } } catch (error) { return fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:基準那一份宣告清單讀不懂 —— ${error.message}`) }
+  try { if (baseShown) { const doc = JSON.parse(baseShown.text); base = parseDeclarations(doc, baseLabel); baseRewrites = parseRewrites(doc, baseLabel) } } catch (error) { return fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:基準那一份宣告清單讀不懂 —— ${error.message}`) }
   try { return { declared: activeDeclarations(candidate, base), rewrites: activeRewrites(candidateRewrites, baseRewrites) } } catch (error) { return fail(1, `✗ ${error.message}`) }
 }
 function changedStoryFiles() {

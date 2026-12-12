@@ -129,6 +129,7 @@ import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenLis
 import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
 import { IMPLEMENTS_DUE_HORIZON_DAYS, RULE_FILES, debtIdsOf, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, hashSection, judgeQuoteChanges, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ruleCoverage, judgeDue, ownSection, sectionOf, takeOverCoverage, verifyDeclarations } from '../../lib/implements-trace.mjs'
 import { spawnSync } from 'node:child_process'
+import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -1216,7 +1217,12 @@ if (!SELFTEST && !UPDATE) {
     const names = git(['diff', '--name-only', mergeBase])
     if (!names.ok) instrumentFail(`git diff --name-only ${mergeBase} 失敗:${names.err.trim().slice(0, 160)}`)
     const changedFiles = new Set(names.out.split('\n').filter(Boolean))
-    const atBase = (path) => { const r = git(['show', `${mergeBase}:${path}`]); return r.ok ? r.out : null }
+    // 合併基底那一份跟著改名走(lib/git-path-at-rev.mjs):BL-315 搬進子資料夾的程式用新路徑讀不到,judgeQuoteChanges 把 base = null
+    // 當成「這次新寫的」略過 —— 搬檔 PR 裡改了宣告的程式全部免檢(M37:搬走了 ≠ 新增)。null 只在合併基底確定沒有這個檔;其餘讀不到 = 量具失效。
+    const basePaths = createGitPathReader({ root: ROOT })
+    const atBase = (path) => {
+      try { return basePaths.readAt(mergeBase, path)?.text ?? null } catch (error) { return instrumentFail(`讀不到合併基底 ${mergeBase.slice(0, 9)} 的 ${path}:${String(error?.message ?? error).slice(0, 160)}`) }
+    }
     const changed = []
     // 段落在合併基底 / 現在的原文(reviewed 理由要引得出改了什麼;宣告被拿掉時要知道那段有沒有變)
     const sectionCache = new Map()

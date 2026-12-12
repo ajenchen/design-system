@@ -43,6 +43,7 @@ import { debtIdsOf, judgeDue } from './implements-debt.mjs'
 import { candidateMutantSources, formatOverlapLines, measureOverlap, scheduledRunsToRead } from './defense-overlap.mjs'
 import { failureClassFindings, formatFailureClassCoverageLines, readFailureClassCoverage as readFailureClassCoverageAt } from './failure-class-coverage.mjs'
 import { FROZEN_LIST_DUE_KEY, locateList, splitListId } from './frozen-list-due.mjs'
+import { createGitPathReader } from './git-path-at-rev.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
 
@@ -1094,19 +1095,20 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   try { components = componentNames() } catch { components = [] }
   health.consumerReports = consumerReportTrend({ items: backlogItems, tags: tagDates, version, components })
   health.userFollowups = userFollowupCount({ items: backlogItems, tags: tagDates, version })
-  // 凍結名單:這條分支那一份 vs origin/main 那一份(git show;讀不到 = 量不到)。origin/main 讀得到(cat-file 是 commit)但 ls-tree 沒有這個檔
-  // = 這條分支新加的名單檔(absent,從 0 算);其餘 git 失敗都是 unreadable(量不到),不當成 0
+  // 凍結名單:這條分支那一份 vs origin/main 那一份(讀不到 = 量不到)。origin/main 那一份跟著改名走(lib/git-path-at-rev.mjs):
+  // BL-315 把 gate-reachability-baseline.json 從 scripts/ 搬進 scripts/data/,用新路徑讀不到就被當成「這條分支新加的名單檔」從 0 算,
+  // 每一筆都算變長(M37:搬走了 ≠ 新增)。只有 origin/main 是 commit、改名表裡沒有、ls-tree 也沒有這個檔才是 absent(從 0 算);
+  // 其餘 git 失敗都是 unreadable(量不到),不當成 0
   const pairs = new Map()
+  const basePaths = createGitPathReader({ git })
   const listPair = (file) => {
     if (pairs.has(file)) return pairs.get(file)
-    const shown = git(['show', `origin/main:${file}`])
     let base = null
     let baseState = 'unreadable'
-    if (shown?.ok) { try { base = JSON.parse(shown.stdout); baseState = 'read' } catch { base = null } }
-    else if (String(git(['cat-file', '-t', 'origin/main'])?.stdout ?? '').trim() === 'commit') {
-      const tree = git(['ls-tree', '--name-only', 'origin/main', '--', file])
-      if (tree?.ok && !String(tree.stdout ?? '').trim()) baseState = 'absent'
-    }
+    let shown
+    try { shown = basePaths.readAt('origin/main', file) } catch { shown = undefined }
+    if (shown === null) baseState = 'absent'
+    else if (shown) { try { base = JSON.parse(shown.text); baseState = 'read' } catch { base = null } }
     let head = null
     try { head = readFrozenList(file) } catch { head = null }
     const pair = { base, head, baseState }
