@@ -5749,7 +5749,9 @@
         "defense-health/schedule/verify-published-consumer.yml",
         "2026-12-10 workspace 第十五輪(session_01S6d91MptmzLG1tTppK1cf4)回報:雲端全新容器以 exact 0.1.0-beta.161 跑 npm run setup:all 失敗,GOV-DEPENDENCY-BOOTSTRAP-001「not-in-allowlist:GHSA-5qxq-cgm8-6j7r / GHSA-343g-5v7x-x325」→ GOV-WORKSPACE-SETUP-002(原文與逐句查證 notes/consumer-feedback/2026-12-10-workspace-r15-tar-setup.md)。= 12-07 兩則公告確實在下游擋全新安裝;兩則已在 0.1.0-beta.162 的 governance-dependency-bootstrap.mjs:502 / :506 限期接受,下游實證仍是升 162 後全新 setup:all。回報裡問的 GHSA-r292-9mhp-454m 照修補版本判(tar 7.5.21),不是清單缺口,錯誤訊息的 not-in-allowlist 也沒列它。",
         "2026-12-10 main(84eb821f7 = 161)排程讀回:12-08、12-09 兩晚 Governance harnesses(48076133322、48343662668,8 個 job 全紅)、Verify published consumer(48072556551、48336538404)、Bundle Size(48062662498、48319993497)全部停在安裝那一步;48343662668 的 core job 148444722226 註解最後一行是同一句 GOV-DEPENDENCY-BOOTSTRAP-001 not-in-allowlist 5qxq / 343g。= 這兩則在 161 的 main 上擋住所有夜間排程,162 合併進 main 後才會解;合併後讀回下一輪排程。",
-        "workspace 2026-12-11 回報(notes/consumer-feedback/2026-12-11-workspace-tar-advisories.md,TT 轉):新容器 npm run setup:all 以 GOV-DEPENDENCY-BOOTSTRAP-001 失敗，指名 GHSA-5qxq-cgm8-6j7r、GHSA-343g-5v7x-x325(npm 11.19.0 內建 tar 7.5.19 與 npm-runtime-tar-patch 節點)。查證：兩列已在 0.1.0-beta.162 判定表(scripts/lib/governance-dependency-bootstrap.mjs:502、:506,accepted-risk 到 2027-01-13,f5ee390b 未進任何 tag),161 沒有 → 擋下是預期的；這是 user 條件「可以正常建置不會因此被阻擋」在 161 的反面實證，升 162 後的 setup:all 綠才是正面那格。workspace 端不改"
+        "workspace 2026-12-11 回報(notes/consumer-feedback/2026-12-11-workspace-tar-advisories.md,TT 轉):新容器 npm run setup:all 以 GOV-DEPENDENCY-BOOTSTRAP-001 失敗，指名 GHSA-5qxq-cgm8-6j7r、GHSA-343g-5v7x-x325(npm 11.19.0 內建 tar 7.5.19 與 npm-runtime-tar-patch 節點)。查證：兩列已在 0.1.0-beta.162 判定表(scripts/lib/governance-dependency-bootstrap.mjs:502、:506,accepted-risk 到 2027-01-13,f5ee390b 未進任何 tag),161 沒有 → 擋下是預期的；這是 user 條件「可以正常建置不會因此被阻擋」在 161 的反面實證，升 162 後的 setup:all 綠才是正面那格。workspace 端不改",
+        "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):排程 visual-regression.yml 連續 2 次沒綠,run 48355671966 擋在安裝依賴,日誌第 552 行 GOV-DEPENDENCY-BOOTSTRAP-001「tar … GHSA-5qxq-cgm8-6j7r not-in-allowlist」—— 與本項其他排程同一個根因(main 的 tar 通報),跟著本項處置",
+        "defense-health/schedule/visual-regression.yml"
       ]
     },
     {
@@ -7580,7 +7582,10 @@
         "2026-12-08 0.1.0-beta.162 ledger 包 C1 1ead9b4b:合回點紀錄每包存 models(對話紀錄讀出的模型,不是自己填的)—— 逐句表第 16 列「核對用哪個模型沒有正式紀錄」的落地處候選:governance/merge-points/ledger.json packages[].models 與 scripts/lib/defense-health.mjs goalReviewRun(每版覆蓋核對的模型比對)",
         "0.1.0-beta.162 bl341fix 291fa712(規格核對 notes/b162/reports/review-bl341.md 必修 6,修法 1):規劃 S0 後半 —— 逐句表 12 處 pending-merge 照現況重判:BL-311 第 1、8 列 split(做到的段 landed、「所有 / 不能用舊的」open)、第 2、3、5 列 landed、第 6 列 open(規則出處沒有世界級對照);BL-279 第 5、14、15 列 landed;BL-313 第 1 列第 1、5 段 landed,第 4 段拆成「加速」open 與「不浪費token」→ BL-338(上限的去處);BL-279 第 16 列 split,評估 Fable 那段指到 goal-coverage.json reviewerModel / work-process.md 合回點,「確保整個」仍 open 並指到合回點紀錄的模型欄(G-14 仍指 BL-279)。逐列核對判定(review)留給再驗的規格核對,協調者照報告寫回(README 第 11 條)。缺口 G-03 補上 → 刪除(goal-coverage.json 18 → 17)",
         "0.1.0-beta.162 calshort ba7fa8e3(BL-353):scripts/calendar-detail-viewport-invariant.mjs 的 PREMISE_MARGIN(對照組情境的前提要離翻轉多遠才算造出來,V / P / S / N 判定不讀它)標 @value-role: fixture,gate-reachability-baseline.json valueRoles 19 → 20(calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture)。凍結名單只准縮、已點名的長度再變長要重新點名(scripts/lib/defense-health.mjs:132),下一條是 release:status 要的鍵",
-        "defense-health/list-growth/valueRoles/20"
+        "defense-health/list-growth/valueRoles/20",
+        "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):凍結名單 nightlyOnly 1 → 3(verify-mirror-release.mjs、verify-published-deploy.mjs)、elsewhereOnly 0 → 2(verify-backlog.mjs、verify-preview-head.mjs)—— 兩支、兩支都是 BL-315 (4) 搬檔後以新路徑分類才進名單,觸發面沒變;照觸發模型逐支判要不要進 PR CI",
+        "defense-health/list-growth/nightlyOnly/3",
+        "defense-health/list-growth/elsewhereOnly/2"
       ],
       "quoteCoverage": [
         {
@@ -8556,7 +8561,13 @@
         "2026-12-10 讀回:main 的 Packaging canary 12-07 排程 47904799887 唯一紅的 job「Rule-provenance debt due dates(BL-311)」146926505557 失敗步「implementsDue vs today」註解 = ERR_MODULE_NOT_FOUND playwright(scripts/lib/launch-browser.mjs 被沒裝套件的 job 間接載入)—— 正是 80af4c1a 修的那一型;80af4c1a 已在 pkg/b162(git merge-base --is-ancestor 確認),main 上還是 161,所以 12-07 之後沒有新的 canary 排程可讀。合併後讀回下一輪 Packaging canary 那一個 job。",
         "0.1.0-beta.162 goalgap 包 BL-421:目標缺口表 schemaVersion 2 —— goal 加 frame、gaps 13 → 24(新缺口 G-20 / G-25 指本項),凍結名單「變長」發現由本項點名(這兩個長度只在 162 分支與 main 比時出現;G-24 改指 BL-440、不刪,BL-420 關項後仍是 gaps/24)。",
         "defense-health/list-growth/goal/3",
-        "defense-health/list-growth/gaps/24"
+        "defense-health/list-growth/gaps/24",
+        "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):凍結名單讀數變長、照實點名 —— gate-reachability-baseline.json gatesWithoutImplements 107 → 110、implementsDue 310 → 313,多出的三支是 verify-backlog.mjs、verify-preview-head.mjs、verify-consumer-css-entry.mjs(BL-315 (4) 搬檔後以新路徑分類成閘、還沒有 @implements);goal-coverage.json main 還沒有這個檔、每份從 0 算:blocks 8、gaps 21(上次點名 24,實際變少)、review 7",
+        "defense-health/list-growth/gatesWithoutImplements/110",
+        "defense-health/list-growth/implementsDue/313",
+        "defense-health/list-growth/blocks/8",
+        "defense-health/list-growth/gaps/21",
+        "defense-health/list-growth/review/7"
       ],
       "verifiedAt": "84eb821f7",
       "quoteCoverage": [
@@ -9671,7 +9682,9 @@
         "2026-12-10 合回點 2:release:status「檢查的帳」治理佔比量不到 —— 原因是合回點紀錄 b162-mp3 的 bl316 包 tokens 為 null、unmeasured: transcript(bl316 的實作紀錄在 mp3 的時間窗外,交接筆記 2026-12-08 夜「bl316 實作紀錄在窗外記量不到」),scripts/lib/defense-health.mjs governanceShare 遇到量不到的包就整版量不到。紀錄只能由腳本追加,不補寫;0.1.0-beta.162 的治理佔比因此只能照實記「量不到」,caps.default 等第三筆實測時要扣掉這一版或另寫理由。下一條是 release:status 要的鍵",
         "defense-health/unmeasured/governance-share/0.1.0-beta.162",
         "2026-12-10 合回點 2 記 b162-mp5(head c6dc4ef2,CI 48469919164 首讀 failure、到綠 5 輪):caltoday 與 searchfix 兩包 tokens 記成量不到 —— 兩包是協調者在主 session 自己做的(交接筆記:「協調者自己實作在 wip/caltoday」),沒有子代理對話紀錄可歸,agent-token-readback --record 照實寫 null(花費算在協調者那一列)。release:status 治理佔比的量不到因此從 bl316 一包變成 bl316、caltoday、searchfix 三包;鍵仍是同一條,紀錄只能由腳本追加、不補寫",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):這一版結束前檢查擋下 257 次沒有 [stop:<id>] 標籤(擋下標籤由 BL-330 在 hook 那邊寫,這一版前段的擋下在它落地之前)—— 量不到是哪一支,治理佔比的上限照本項等第三筆實測",
+        "defense-health/unmeasured/stop-untagged"
       ],
       "verifiedAt": "84eb821f7",
       "parts": [
@@ -15430,7 +15443,10 @@
         "defense-health/check-total/scripts-mjs/866",
         "defense-health/check-total/ci-jobs/45",
         "0.1.0-beta.162 miscgov 包(BL-440)本分支讀數:v0.1.0-beta.161 → HEAD,.mjs 834 → 866、ci.yml 頂層 job 42 → 45。合回其他包後數字會變,協調者以合回後 release:status 印的鍵換掉上面兩條。價值閘 ③:BL-440 的目標原話「可以自動永續發展」與規劃 governance/planning/2026-12-08-goal-coverage-plan.md:39",
-        "2026-12-12 SessionStart 自動整併觸發「Hook count 52 > 上次 prune 收尾時的 51」逐支判:84eb821f7 的 Phase0-After 51 記在 161 的 prune 子 commit,之後 161 才加的 check_review_page_publish.sh(git diff --name-status eae977678 84eb821f7 -- packages/design-system/ds-canonical/hooks 唯一新增的 hook;lib/review-page-guard.mjs 是 .mjs 不計數;162 只加 _stop_block.sh,_ 開頭不計數)→ 判留著:它是發布工具(artifact 發布)唯一的寫入前檢查,沒有既有 hook 管這類工具,可併對象 0;本身的誤判另由 BL-450 修。基準 51 → 52 由本版收尾的 prune commit Phase0-After 更新。"
+        "2026-12-12 SessionStart 自動整併觸發「Hook count 52 > 上次 prune 收尾時的 51」逐支判:84eb821f7 的 Phase0-After 51 記在 161 的 prune 子 commit,之後 161 才加的 check_review_page_publish.sh(git diff --name-status eae977678 84eb821f7 -- packages/design-system/ds-canonical/hooks 唯一新增的 hook;lib/review-page-guard.mjs 是 .mjs 不計數;162 只加 _stop_block.sh,_ 開頭不計數)→ 判留著:它是發布工具(artifact 發布)唯一的寫入前檢查,沒有既有 hook 管這類工具,可併對象 0;本身的誤判另由 BL-450 修。基準 51 → 52 由本版收尾的 prune commit Phase0-After 更新。",
+        "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):兩個發現交本項(knowledge-prune D1 檢查版判可併或退場):scripts 下 .mjs 支數讀數 866 → 868;檢查重疊候選「Verify static › Focused governance and release SSOT checks」與「Verify authority candidate › Execute protected-base governance policy」一起紅 a=2 —— 後者在本 PR 因 BL-293 第二種形狀必紅,重疊讀數受它汙染,合併後再判",
+        "defense-health/check-total/scripts-mjs/868",
+        "defense-health/overlap/Verify static(tsc + tests + build) › Focused governance and release SSOT checks"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -16846,6 +16862,29 @@
       },
       "order": 77,
       "orderReason": "你 2026-12-12 在對話裡交代「把待辦做一做準備發版」,這一版發版前收尾"
+    },
+    {
+      "id": "BL-460",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "260d5fa1d",
+      "valueGate": "③",
+      "rootCause": "「該跑元件品質關卡」的條件拿「components 底下新增了 .spec.md」代替「新增了一個元件」(M37 代理):從既有規格原文搬出的子規格也是新檔,就被當成新元件",
+      "title": "元件品質關卡(與它串起的 code-quality / performance / ux / visual 稽核)把搬出來的子規格當成新元件:0.1.0-beta.162 的 Field/field-interaction.spec.md 是從 field-controls.spec.md 原文搬出(BL-373),沒有新元件,release:status 仍列 5 個該跑",
+      "suggestion": "failure-class-registry.json skill:component-quality-gate 的 humanDue 改量「新增元件」本身:新增的 spec.md 所在資料夾在 origin/main 不存在(= 新元件資料夾)才算,或排除檔頭有 @split-from 的檔;兩面對照:新建元件資料夾 → 仍到期、只搬子規格 → 不到期。這一版的判定:field-interaction.spec.md 只有搬出的原文(檔頭 @split-from: field-controls.spec.md,3df3dcb9b),沒有新元件、沒有新程式碼,五支技能不適用",
+      "evidence": [
+        "packages/design-system/ds-canonical/references/failure-class-registry.json defenses[21] skill:component-quality-gate humanDue = { when: added, paths: [packages/design-system/src/components/], endsWith: [.spec.md] };scripts/lib/defense-health.mjs:684 touches 只看 status A 與路徑",
+        "packages/design-system/src/components/Field/field-interaction.spec.md:1「<!-- @split-from: packages/design-system/src/components/Field/field-controls.spec.md -->」、:5「2026-12-12 從 field-controls.spec.md 原文搬出,BL-373 / BL-387」",
+        "defense-health/skill-due/code-quality-audit",
+        "defense-health/human-due/component-quality-gate",
+        "defense-health/skill-due/performance-audit",
+        "defense-health/skill-due/ux-audit",
+        "defense-health/skill-due/visual-audit"
+      ],
+      "goalLink": {
+        "none": "偵測條件的誤判,不對應目標缺口表的哪一塊"
+      }
     }
   ]
 }
