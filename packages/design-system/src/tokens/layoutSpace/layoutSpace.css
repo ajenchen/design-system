@@ -251,7 +251,8 @@
     --layout-body-start: var(--layout-space-loose);
   }
   /* @generated-end edge-selectors:top-framed-control */
-  /* 置中的狀態(2026-11-27,產品 canary 回報 H10;empty.spec.md「垂直定位」有框 → 垂直置中):撐滿的容器(fill)裡只放一個 Empty
+  /* 置中的狀態(2026-11-27,產品 canary 回報 H10;empty.spec.md「垂直定位」判準第 2 條:上下兩邊都是畫出來的邊 → 垂直置中;
+     側滑面板沒有底部列不在這一條,見下一條):撐滿的容器(fill)裡只放一個 Empty
      → 在可視高裡垂直置中、上下同值 —— 垂直置中的狀態不套規則 4 的結論留白(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(3),
      user 2026-11-14 留言 ②)。容器要真的撐滿可視高才置中得了:DialogBody / SheetBody 的 ScrollArea fillY + 內層 min-h-full。【AI 推導 2026-11-27:既有規則的落地】
      2026-12-01(BL-151)兩種同義的形狀一起認,一樣不用寫 class:(1) Empty 是撐滿層裡「唯一看得見的」子元素(旁邊只有 hidden / sr-only 之類的不算);
@@ -264,6 +265,16 @@
     flex-direction: column;
     justify-content: center;
     --layout-body-end: var(--layout-body-start);
+  }
+  /* 側滑面板沒有底部列(2026-12-12;empty.spec.md「垂直定位」判準第 2 條,user 2026-12-12 方向「基本上是甲的方向」,原話與來源總帳在那一段):
+     SheetBody 撐滿視窗高,下緣是視窗邊緣、不是畫出來的邊 → 不置中、靠上:主體上下內距歸 0,Empty 上下各 2 × bottom(下方「其他 DS 容器」那一條;
+     = placement="page",標頭底 → 空狀態頂 = 2 × bottom)。有 SheetFooter(data-sheet-footer)= 上下兩邊都是畫出來的邊 → 照上一條置中。
+     只認沒傳 placement 的 Empty(有傳的照它自己的)。機械:scripts/header-first-gap-invariant.mjs sheet-empty-no-footer(--selftest (d) 加底部列 → 紅)。 */
+  [role="dialog"]:not(:has([data-sheet-footer])) [data-sheet-body] [data-layout-body="fill"]:has(> [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host]))),
+  [role="dialog"]:not(:has([data-sheet-footer])) [data-sheet-body] [data-layout-body="fill"]:has(> [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child) {
+    justify-content: flex-start;
+    --layout-body-start: 0px;
+    --layout-body-end: 0px;
   }
   /* 靠上的狀態(2026-12-09;empty.spec.md「垂直定位」無框那一列):主體裡最後一個看得見的是靠上的 Empty(placement="page")、上面還有別的內容
      (例:對話框裡邀請欄下面的清單清空)→ 空狀態下面那一段只由 Empty 自己給(2 × bottom),主體不再疊自己的底內距 ——
@@ -279,27 +290,16 @@
      只套在 DS 判得出那一塊有沒有框的地方;自己寫的卡片等 DS 判不出框的容器不碰(照 empty.spec.md 那一張表的其他列寫)。
      (1) 無框 → 靠上、上下各 2 × bottom(= placement="page"):AppShell 主內容區(<main>)裡唯一看得見的是 Empty;主內容區直接放的分頁面板
          (頁首分頁:Radix TabsContent,role=tabpanel,是 <main> 的直接子層)裡只有一個 Empty(分頁列 → 空狀態那一段只由 Empty 給:TabsContent 這時不給上外距,tabs.tsx)。
-     (2) 有框 → 在可視高置中(= placement="framed"):AppShell 右側面板(AppShellAside)主體裡唯一看得見的是 Empty,或唯一看得見的分頁面板裡只有一個 Empty。
-         主體是 ScrollArea:Radix 的內容層預設 display:table(行內樣式),只在這個形狀下改成撐滿可視高的上下排,其他內容(寬表格等)的捲動不受影響。
-     有傳 placement 的 Empty 一律照它自己的 placement,這兩條不碰(TabsContent 的上外距也照舊)。「看得見」的判法與上方各條同一組。 */
+     (2) 右側面板(AppShellAside)主體裡唯一看得見的是 Empty,或唯一看得見的分頁面板裡只有一個 Empty → 也靠上、上下各 2 × bottom:面板撐滿視窗高,
+         下緣是視窗邊緣、不是畫出來的邊(2026-12-12 user 方向「基本上是甲的方向」;BL-392 第一版在面板可視高置中,同日改)。TabsContent 這時也不給上外距(tabs.tsx)。
+     (3) 側滑面板(Sheet)沒有底部列、主體只有一個 Empty → 同 (2);主體的上下內距由上方「側滑面板沒有底部列」那一條歸 0。
+     有傳 placement 的 Empty 一律照它自己的 placement,這三條不碰(TabsContent 的上外距也照舊)。「看得見」的判法與上方各條同一組。 */
   [data-app-shell-main-column] > main > [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
-  [data-app-shell-main-column] > main > [role="tabpanel"] > [data-empty]:not([data-empty-placement]):only-child {
-    padding-block: calc(var(--layout-space-bottom) * 2);
-  }
-  [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > :has(> [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host]))),
-  [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > :has(> [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child) {
-    display: flex !important;
-    flex-direction: column;
-    min-height: 100%;
-  }
-  [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):has(> [data-empty]:not([data-empty-placement]):only-child) {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-  }
+  [data-app-shell-main-column] > main > [role="tabpanel"] > [data-empty]:not([data-empty-placement]):only-child,
   [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
-  [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child {
-    flex: 1 1 auto;
-    justify-content: center;
+  [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child,
+  [role="dialog"]:not(:has([data-sheet-footer])) [data-sheet-body] [data-layout-body="fill"] > [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+  [role="dialog"]:not(:has([data-sheet-footer])) [data-sheet-body] [data-layout-body="fill"] > [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child {
+    padding-block: calc(var(--layout-space-bottom) * 2);
   }
 }

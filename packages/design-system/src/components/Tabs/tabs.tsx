@@ -884,7 +884,7 @@ const TabsContent = React.forwardRef<
       // full-height 佈局(AppShell pane)用 className="mt-0" 覆寫(tailwind-merge)。
       'mt-[var(--layout-space-tight)]',
       // DS 自己擺空狀態的兩處(AppShell 主內容區直接放的分頁面板、右側面板主體裡的分頁面板),面板裡只有一個沒傳 placement 的 Empty → 不給上外距:
-      // 分頁列 → 空狀態那一段只由 Empty 給(靠上 2 × bottom / 置中由容器給;layoutSpace.css「其他 DS 容器」,layoutSpace.spec.md 規則 4
+      // 分頁列 → 空狀態那一段只由 Empty 給(兩處都靠上、上下各 2 × bottom;layoutSpace.css「其他 DS 容器」,layoutSpace.spec.md 規則 4
       // 「同一段距離只由一層給」;BL-392,2026-12-12)。其他地方(自己寫的卡片裡等,DS 判不出框)與有傳 placement 的照舊。
       '[[data-app-shell-main-column]>main>&]:has-[>[data-empty]:not([data-empty-placement]):only-child]:mt-0',
       '[[data-app-shell-aside-body]>[data-radix-scroll-area-viewport]>*>&]:has-[>[data-empty]:not([data-empty-placement]):only-child]:mt-0',

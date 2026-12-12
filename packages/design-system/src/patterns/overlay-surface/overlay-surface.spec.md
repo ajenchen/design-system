@@ -78,7 +78,7 @@ footer 按鈕左緣 vs header 標題),閘要量就得先指得到那三個部位
 </ScrollArea>
 ```
 
-- `flex-1 min-h-0` → 撐滿 Content 剩餘高度(min-h-0 防止 flex child 撐破 container);`fillY` + 內層 `min-h-full` → 內層至少撐滿可視高,只放一個 Empty 時才置中得了(`../../components/Empty/empty.spec.md`「垂直定位」有框;2026-11-27 DialogBody / SheetBody 起、2026-12-01 BL-151 範例的各欄補上),內容多時照常長高、從頂端排
+- `flex-1 min-h-0` → 撐滿 Content 剩餘高度(min-h-0 防止 flex child 撐破 container);`fillY` + 內層 `min-h-full` → 內層至少撐滿可視高,只放一個 Empty 時才置中得了(`../../components/Empty/empty.spec.md`「垂直定位」有框;2026-11-27 DialogBody / SheetBody 起、2026-12-01 BL-151 範例的各欄補上;沒有底部列的側滑面板下緣是視窗底 → 靠上,2026-12-12),內容多時照常長高、從頂端排
 - Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-hidden`,padding 應在捲動內容上)
 - 上下內距由容器自己給(`data-layout-body`;`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判」):Dialog / Sheet 擋住頁面 = `fill`(「大容器底部多一拍」= 規則 4 第 1 列);SurfaceBody(Popover 等)= `hug`,同層後面接 SurfaceFooter 時一般元素也照第 1 列(2026-11-27)。底依最後一個東西的值只住規則 4 表,本規格不寫底距的值(2026-11-17 前的寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 

@@ -259,8 +259,8 @@ export const PrimarySidebar: Story = {
   render: () => <PrimarySidebarIssueTracker initialSelected={ISSUES[0]} />,
 }
 
-// 右側面板開著、還沒選議題(BL-392):面板主體只放一個 Empty、不傳 placement → DS 在面板可視高置中
-// (empty.spec.md「垂直定位」有框;layoutSpace.css 右側面板主體那一條)。閘:scripts/header-first-gap-invariant.mjs 的 appshell-aside-empty-centered
+// 右側面板開著、還沒選議題(BL-392):面板主體只放一個 Empty、不傳 placement → DS 擺成靠上、上下各 2 × bottom
+// (empty.spec.md「垂直定位」:面板下緣是視窗底、不算邊 → 無框;layoutSpace.css「其他 DS 容器」)。閘:scripts/header-first-gap-invariant.mjs 的 appshell-aside-empty-top
 export const AsideNothingSelected: Story = {
   name: '右側面板還沒選議題',
   parameters: {

@@ -494,8 +494,8 @@ const PRIORITY_COLOR = {
  */
 export function IssueDetail({ issue }: { issue: Issue | null }) {
   if (!issue) {
-    // 還沒選議題:面板主體只放一個 Empty、不傳 placement → 面板主體有框(標頭、左側分隔線、視窗底)→ DS 在可視高置中
-    // (empty.spec.md「垂直定位」;layoutSpace.css 右側面板主體那一條,BL-392)。左右照面板內容自帶的 loose(app-shell.spec.md「Aside body padding」)。
+    // 還沒選議題:面板主體只放一個 Empty、不傳 placement → 面板下緣是視窗底、不是畫出來的邊 → 無框 → DS 擺成靠上、上下各 2 × bottom
+    // (empty.spec.md「垂直定位」判準第 2 條;layoutSpace.css「其他 DS 容器」右側面板那兩個選擇器,BL-392,2026-12-12 同日由置中改靠上)。左右照面板內容自帶的 loose(app-shell.spec.md「Aside body padding」)。
     // 2026-12-12 前這裡是一行灰字「選一個 issue 看詳情」包在 data-layout-body 層裡,沒有任何範例走到
     return (
       <Empty

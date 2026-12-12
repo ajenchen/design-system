@@ -40,7 +40,8 @@
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
 # @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
 # @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
-# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」 sha:aa09818c2453
+# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」 sha:24ad1eabcab4
+# @implements-reviewed 2026-12-12: 判準改成「先看容器高度;撐滿 / 固定高時上下兩邊都是畫出來的邊才置中」、加「視窗邊緣不算邊」(右側面板與沒有底部列的側滑面板改靠上,DS 自動擺);本檔引用的「消費端不寫上下 class」那一句一字未改,C.8 判的寫法不變,只改訊息裡的對照(有框改看上下兩邊、AppShell 兩處列進不傳 placement)
 # @implements-reviewed 2026-12-12: 規格核對必修 2 —— 分頁內容那一列收窄成「主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態」,其他沒有外框的分頁內容放回傳 placement 那一列;「消費端不寫上下 class」那一句一字未改,C.8 判定不用改(大寫元件 TabsContent 本來就只判置中,訊息裡「沒有外框的分頁內容 → placement="page"」與放回的那一列一致)
 # @implements-reviewed 2026-12-12: 「垂直定位」加 DS 自動擺的三種容器(BL-392:AppShell 主內容區 / TabsContent / AppShellAside 主體裡唯一的 Empty 不傳 placement,DS 擺);「消費端不寫上下 class」那一句一字未改,C.8 的判定不用改(擋的仍是消費端在 Empty 與直接外層手寫上下 class)
 # @implements-reviewed 2026-12-10: 「垂直定位」加「自己寫的有框卡片裡,靠上的空狀態是最後一塊 → 卡片底內距寫 0」(BL-401),本檔引用那一句的括號補「只有一個例外…見下方」;C.8 管的是 Empty 自己與直接包住它的外層,有框的外層(卡片)本來就不擋、底內距寫 0 也不擋,判定不用改(卡片底的距離由 header-first-gap-invariant.mjs 量)
@@ -490,8 +491,8 @@ esac
 
 # ── C.8 Empty 上下手寫(P0 BLOCK exit 2;2026-12-08,BL-357)──────────────────────────
 # 規則:empty.spec.md「垂直定位(DS 擺,消費端不寫上下 class)」—— Empty 外面的上下由 DS 擺:
-#   無框 `placement="page"`、有框撐滿 `placement="framed"`、DataTable emptyState / DialogBody / SheetBody 不傳(容器擺)。
-#   有框 / 無框看的是空狀態取代的那一塊的四邊(2026-12-09):對話框 / 卡片裡上方還有別的內容(邀請欄下的清單清空)→ 算無框。
+#   無框 `placement="page"`、有框撐滿 `placement="framed"`、DataTable emptyState / DialogBody / SheetBody / AppShell 主內容區與右側面板主體不傳(容器擺)。
+#   有框 / 無框看的是空狀態取代的那一塊(2026-12-09)的上下兩邊(2026-12-12,視窗邊緣不算邊):上方還有別的內容(邀請欄下的清單清空)→ 算無框。
 #   起因:user 2026-12-08 回報下游 AI 用 Empty 時上下間距常跟規格不一樣(不只 workspace);修前規格把外面的上下交給消費端,
 #   值只住散文,DS 自己的範例也各寫一份(py-12 / py-6 / 手寫置中包層)。
 # 判法(perl 掃 JSX,剝註解但保留位置;C.2 已依賴 perl,缺 perl 同樣 fail-closed 擋):
@@ -814,11 +815,11 @@ case "$FILE_PATH" in
 ${C8_SHOW}
 
 Empty 外面的上下(上下留白、垂直置中)由 DS 擺,消費端不寫(empty.spec.md「垂直定位」):
-  無框(頁面區段、AppShell 主內容區、沒有外框的分頁內容)→ <Empty placement="page" …/>(上下各 2 × --layout-space-bottom)
-  有框、高度撐滿(面板、定高的框、捲動區)        → <Empty placement="framed" …/>(撐滿剩下的高、垂直置中;
-                                                    外層是 flex 直欄,或 Empty 是它唯一的子元素)
-  DataTable / DialogBody / SheetBody             → 不傳 placement:DataTable 用 emptyState,對話框 / 側板主體只放一個 Empty
-  有框 / 無框看的是空狀態取代的那一塊:對話框 / 卡片裡上方還有別的內容(例:邀請欄下的清單清空)→ 算無框 → placement="page"
+  無框(頁面區段、沒有外框的分頁內容)            → <Empty placement="page" …/>(上下各 2 × --layout-space-bottom)
+  有框:高度固定、上下兩邊都是畫出來的邊(定高的框) → <Empty placement="framed" …/>(撐滿剩下的高、垂直置中;
+                                                    外層是 flex 直欄,或 Empty 是它唯一的子元素;視窗邊緣不算邊)
+  DataTable / DialogBody / SheetBody / AppShell 主內容區與右側面板主體 → 不傳 placement:DataTable 用 emptyState,其他只放一個 Empty
+  有框 / 無框看的是空狀態取代的那一塊的上下兩邊:上方還有別的內容(例:邀請欄下的清單清空)、下緣是視窗底 → 算無框
 左右(px)照容器規則可寫;整頁標題用 titleAs="h1"(不在外層另包 h1)。
   ❌ <div className="py-12"><Empty …/></div>      ✅ <Empty placement="page" …/>
   ❌ <div className="flex h-full items-center justify-center"><Empty …/></div>

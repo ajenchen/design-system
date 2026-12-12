@@ -83,22 +83,25 @@ Description **不加 max-width**。文字置中(由 `items-center` 居中,span �
 
 Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和那一張表選寫法,值只住 DS(`empty.tsx` `PLACEMENT_CLASS`、`layoutSpace.css`、DataTable)。消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中(例:`<div className="py-12"><Empty …/></div>` 的 `py-12`;有框的外層像卡片,內距是框自己的,照常寫 —— 只有一個例外:卡片裡靠上的空狀態是最後一塊時,卡片的底內距寫 0,見下方「每一列怎麼做到」自己寫的卡片那一條;哪些寫法算數,以表後「不寫的上下 class」為準)。
 
-**判準(2026-12-09 user 定)**:看**空狀態取代的那一塊**的四個邊,不是看外面的容器有沒有框。
+**判準**(2026-12-09 user 定「看空狀態取代的那一塊」;2026-12-12 user 定方向「預設靠上,上下兩邊都是畫出來的邊才置中」;兩次的原話與來源總帳在本段最後「來由」):
 
-- 四邊都是容器自己的邊(框線、分隔線、標頭 / 底部列)→ 這一塊算**有框** → 在這一塊裡**上下置中**。
-- 有任何一邊是別的內容(例:上方的邀請欄),或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。
+1. **先看容器的高度**。高度跟著內容走(表格只有 `maxHeight` 上限、`height="hug"` 的對話框、卡片)→ 空狀態自己撐出那一塊的高,上下 = 那一層自己的留白(表格的空狀態格 `py-12`、對話框主體內距、卡片內距),沒有「置中 / 靠上」之分。
+2. **容器高度固定或撐滿、有多出來的空間時**(`height="fill"` 的對話框〔預設〕、側滑面板、AppShell 右側面板與主內容區、定高的區域)→ 看**空狀態取代的那一塊**的上下兩邊,不是看外面的容器有沒有框:
+   - 上下兩邊都是畫出來的邊(框線、分隔線、標頭、底部列)→ 這一塊算**有框** → 在這一塊裡**上下置中**。
+   - 有任何一邊不是:是別的內容(例:上方的邀請欄)、是視窗邊緣(**視窗邊緣不算邊**)、或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。
 
-例:對話框有框,但「邀請欄 + 成員清單」清空後,空狀態那一塊的上緣是邀請欄、不是框 → 無框 → 靠上。置中要有看得見的上下邊界才看得出「中」;上緣是別的內容時,置中會被看成偏下。user 原話(2026-12-09,逐字):「但其實可以置中的空狀態都是有明確視覺邊線的吧？否則視覺上會很容易有空狀態偏下的情況，例如邀請下的空狀態如果置中就很容易偏下？」
+例:對話框有框,但「邀請欄 + 成員清單」清空後,空狀態那一塊的上緣是邀請欄、不是框 → 無框 → 靠上。置中要有看得見的上下邊界才看得出「中」;上緣是別的內容時,置中會被看成偏下。user 原話(2026-12-09,逐字):「但其實可以置中的空狀態都是有明確視覺邊線的吧？否則視覺上會很容易有空狀態偏下的情況，例如邀請下的空狀態如果置中就很容易偏下？」AppShell 右側面板、沒有底部列的側滑面板:上緣是標頭、下緣是視窗底 → 無框 → 靠上,跟左邊主內容區的空狀態同一種位置。
 
 **一翻兩瞪眼:放在哪就怎麼寫**(放哪只寫在這一張表;「位置」欄都是上面判準的結果)
 
-| 空狀態放在 | 那一塊的四邊 | 位置 | 寫法 |
+| 空狀態放在 | 那一塊的上下兩邊 | 位置 | 寫法 |
 |---|---|---|---|
-| 表格沒有資料 | 表頭、表格的框 → 有框 | 置中 | DataTable `emptyState`,不傳 `placement` |
-| 對話框 / 側滑面板的主體只有空狀態(含標頭內含分頁的某一頁、左導覽 + 右內容的右欄) | 標頭、底部列、框 → 有框 | 置中 | `DialogBody` / `SheetBody` 裡只放一個 Empty,不傳 `placement` |
-| AppShell 右側面板(`AppShellAside`)的主體只有空狀態(含面板標頭內含分頁的某一頁) | 面板標頭、左側分隔線、視窗底 → 有框 | 置中 | 面板主體裡只放一個 Empty,不傳 `placement` |
+| 表格沒有資料 | 高度跟著內容(判準 1) | 自己撐出高度、上下等距(空狀態格 `py-12`) | DataTable `emptyState`,不傳 `placement` |
+| 對話框(`height="fill"`,預設)/ 有底部列的側滑面板,主體只有空狀態(含標頭內含分頁的某一頁、左導覽 + 右內容的右欄) | 上 = 標頭,下 = 底部列或框 → 有框 | 置中 | `DialogBody` / `SheetBody` 裡只放一個 Empty,不傳 `placement` |
+| `height="hug"` 的對話框,主體只有空狀態 | 高度跟著內容(判準 1) | 自己撐出高度、上下等距(主體內距) | 同上一列 |
+| AppShell 右側面板(`AppShellAside`)/ 沒有底部列的側滑面板,主體只有空狀態(含面板標頭內含分頁的某一頁) | 上 = 標頭,下 = 視窗底 → 無框 | 靠上 | 面板主體 / `SheetBody` 裡只放一個 Empty,不傳 `placement` |
 | 有框、高度固定或撐滿的區域(AI 面板新對話、預覽舞台、定高面板) | 標頭、輸入框、框線 → 有框 | 置中 | `<Empty placement="framed">` |
-| 有框、高度跟著內容走的卡片,裡面只有空狀態 | 卡片的框 → 有框 | 置中(由判準推出:卡片貼著內容,所以上下 = 卡片自己的內距) | 卡片照常寫自己的內距;Empty 不傳 `placement`、不另加上下、不給最小高度 |
+| 有框、高度跟著內容走的卡片,裡面只有空狀態 | 高度跟著內容(判準 1) | 自己撐出高度、上下等距(卡片自己的內距) | 卡片照常寫自己的內距;Empty 不傳 `placement`、不另加上下、不給最小高度 |
 | 對話框 / 卡片 / 面板裡,**上方還有別的內容**(邀請欄下的清單清空、表單下的清單) | 上緣是別的內容 → 無框 | 靠上 | `<Empty placement="page">` |
 | AppShell 主內容區只有空狀態(整頁 404 / 403)、主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態 | 沒有邊(分頁內容上緣是分頁列)→ 無框 | 靠上 | 主內容區 / 那個 `TabsContent` 裡只放一個 Empty,不傳 `placement` |
 | 其他頁面區段、其他沒有外框的分頁內容、看板搜尋無結果 | 沒有邊 → 無框 | 靠上 | `<Empty placement="page">` |
@@ -107,12 +110,12 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 **每一列怎麼做到**(實作細節,不是另一套規則;放哪只看上表)
 
 - **表格**:空狀態放進 DataTable 的 `emptyState`,表格自己擺(「現有消費者」DataTable 那一列)。
-- **對話框 / 側滑面板的主體只有空狀態**:不用寫 class。主體至少撐滿看得到的高(ScrollArea `fillY` + 內層 `min-h-full`),只放一個 Empty 時由 `layoutSpace.css` 擺在看得到的範圍正中、上下同值(範例 Dialog 展示「主體只有空狀態」)。兩種設定對話框一樣算:**標頭內含分頁**的某一頁只放一個 Empty(沒選中的分頁是藏起來的,不算);**左導覽 + 右內容**的右欄只放一個 Empty(右欄的 ScrollArea 同樣 `fillY` + 內層 `min-h-full`,`../../patterns/overlay-surface/overlay-surface.spec.md`「Body overflow canonical」模板)。整個表單的儲存 / 還原這類按鈕放 `DialogFooter` 或該欄欄底,不是 Empty 的動作(`../Dialog/dialog.spec.md`「Footer 按鈕」)。
-- **AppShell 右側面板的主體只有空狀態**:不用寫 class。面板主體(`AppShellAside` 的捲動區)裡唯一看得見的是 Empty(或唯一看得見的分頁面板裡只有一個 Empty,這時 `TabsContent` 不給上外距)時,`layoutSpace.css`「其他 DS 容器」把捲動區的內容層改成撐滿可視高的上下排,Empty 撐滿剩下的高、內容置中 —— 結果同 `placement="framed"`(上下同值、放不下整區捲動);其他內容的捲動區不受影響。左右照面板內容自帶(`../AppShell/app-shell.spec.md`「Aside body padding」;範例 `AppShell`「右側面板還沒選議題」左右 `loose`)。
+- **對話框 / 側滑面板的主體只有空狀態**:不用寫 class。主體至少撐滿看得到的高(ScrollArea `fillY` + 內層 `min-h-full`),只放一個 Empty 時由 `layoutSpace.css` 擺在看得到的範圍正中、上下同值(範例 Dialog 展示「主體只有空狀態」、Sheet 展示「主體只有空狀態(有底部列)」);`height="hug"` 的對話框主體跟內容一樣高,同一條規則擺出來就是上下 = 主體內距。**沒有底部列的側滑面板**(`SheetContent` 裡沒有 `SheetFooter`)主體下緣是視窗底 → `layoutSpace.css`「側滑面板沒有底部列」把主體的上下內距歸 0、Empty 上下各 `calc(var(--layout-space-bottom) * 2)`(同 `placement="page"`,範例 Sheet 展示「主體只有空狀態(沒有底部列)」)。兩種設定對話框一樣算:**標頭內含分頁**的某一頁只放一個 Empty(沒選中的分頁是藏起來的,不算);**左導覽 + 右內容**的右欄只放一個 Empty(右欄的 ScrollArea 同樣 `fillY` + 內層 `min-h-full`,`../../patterns/overlay-surface/overlay-surface.spec.md`「Body overflow canonical」模板)。整個表單的儲存 / 還原這類按鈕放 `DialogFooter` 或該欄欄底,不是 Empty 的動作(`../Dialog/dialog.spec.md`「Footer 按鈕」)。
+- **AppShell 右側面板的主體只有空狀態**:不用寫 class。面板主體(`AppShellAside` 的捲動區)裡唯一看得見的是 Empty(或唯一看得見的分頁面板裡只有一個 Empty,這時 `TabsContent` 不給上外距)時,`layoutSpace.css`「其他 DS 容器」給 Empty 上下各 `calc(var(--layout-space-bottom) * 2)` —— 結果同 `placement="page"`(面板標頭底 → 空狀態頂 = 2 × bottom);捲動區的內容層不改。左右照面板內容自帶(`../AppShell/app-shell.spec.md`「Aside body padding」;範例 `AppShell`「右側面板還沒選議題」左右 `loose`)。
 - **AppShell 主內容區 / 主內容區直接放的分頁內容只有空狀態**:不用寫 class。主內容區(`<main>`)裡唯一看得見的是 Empty,或主內容區直接放的分頁面板(`TabsContent` 是 `<main>` 的直接子層,頁首分頁的接法)裡只有一個 Empty → `layoutSpace.css`「其他 DS 容器」給 Empty 上下各 `calc(var(--layout-space-bottom) * 2)`(同 `placement="page"`);這時 `TabsContent` 不給它預設的上外距(`../Tabs/tabs.spec.md`「TabsContent 與 TabsList 間距」),分頁列 → 空狀態那一段只由 Empty 給。DS 只在判得出那一塊沒有框的地方自動擺:其他地方的分頁內容(自己寫的卡片裡、頁面上另包一層的)DS 判不出有沒有框,不自動擺 —— 沒有外框的照上表傳 `placement="page"`,有框的卡片照卡片那一列。有傳 `placement` 的 Empty 一律照它自己的 placement,`TabsContent` 的上外距也照舊。範例 `AppShell`「整頁 404 / 403」、「看板檢視頁」的另外兩個分頁。
 - **`placement="framed"`**:Empty 撐滿那個區域剩下的高、內容置中、上下同值。那個區域要是上下排的容器(`flex flex-col`),或裡面只放這一個 Empty。
 - **置中的空狀態放不下時(視窗很矮、說明很長)→ 放得下置中,放不下整區捲動**:和對話框主體同一套 —— 那一區本身是捲動區(`ScrollArea` `fillY`),裡面至少撐滿看得到的高再置中;放不下時跟著內容長高、整區從頂開始捲,視窗縮放時位置連續、不跳,不會上下兩頭被標頭 / 輸入框蓋住;放得下時和置中的畫面相同。自己置中的捲動區:`<ScrollArea fillX fillY>` 裡直接放 `<Empty placement="framed">`,內距寫在 Empty 上、四邊或左右同值(AgentPanel 新對話 `../../stories-helpers/scene/agent-demo.tsx#DemoConversation` 左右 `loose`;FileViewer 不支援的檔案 `../FileViewer/file-viewer.tsx#FallbackRenderer` 四邊 `p-8`,帶豁免標記與理由)。捲動區照 ScrollArea 預設可用 Tab 聚焦,放不下時鍵盤捲得到。
-- **卡片(高度跟著內容走)**:由判準推出,不是另外定的 —— 卡片的框就是那一塊的四邊 → 置中;卡片貼著內容、沒有多出來的高,置中的結果就是上下 = 卡片自己的內距。所以 Empty 不傳 `placement`、不另加上下留白、不給最小高度。
+- **卡片(高度跟著內容走)**:判準第 1 條,不是另外定的 —— 卡片貼著內容、沒有多出來的高,空狀態自己撐出卡片的高,上下 = 卡片自己的內距。所以 Empty 不傳 `placement`、不另加上下留白、不給最小高度。
 - **`placement="page"`**:Empty 上下各 `calc(var(--layout-space-bottom) * 2)`;左右照容器(主內容區內距 0 時,左右 `--layout-space-loose` 寫在 Empty 的 `className`,同「整頁狀態」)。上方有別的內容時,上面那一段從那個內容的底量到空狀態的頂(範例 `Patterns/Item Anatomy`「分享名單:角色選擇器與移除確認」:對話框裡邀請欄下的成員清單清空;量測 `scripts/header-first-gap-invariant.mjs`)。
 - **靠上的空狀態,下面那一段也只由 Empty 給**:Empty 直接放在 DS 給上下內距的主體裡(DialogBody / SheetBody / SurfaceBody 這類帶 `data-layout-body` 的主體)、又是最後一塊時,主體的底內距歸 0(`../../tokens/layoutSpace/layoutSpace.css`「靠上的狀態」),空狀態底 → 主體底 = 2 × `--layout-space-bottom`,不再加主體自己的 48(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「同一段距離只由一層給」;量測 `scripts/layout-body-edges-invariant.mjs`)。
 - **自己寫的有框卡片裡,靠上的空狀態是最後一塊**(例:搜尋框 + 清單的卡片搜不到):DS 沒有卡片元件(`../../patterns/header-canonical/header-canonical.spec.md`「何時不用」),上一條的自動歸 0 只在 DS 主體上;自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0(例:`p-[var(--layout-space-loose)]` 再加 `pb-0`),空狀態底 → 卡片框 = 2 × `--layout-space-bottom`,跟 DS 主體一樣,不再疊卡片自己的內距。只改底那一邊;上、左右照常。範例 `Patterns/Item Anatomy`「列後面的三個位置」對話 / 通知面板搜不到時;量測 `scripts/header-first-gap-invariant.mjs`。外部做法(2026-12-10 讀原始碼):卡片與空狀態各自帶上下內距、疊在一起不扣 —— PatternFly 空狀態上下各 `spacer--xl`、卡片主體底 `spacer--lg`(https://github.com/patternfly/patternfly/blob/main/src/patternfly/components/EmptyState/empty-state.scss 、https://github.com/patternfly/patternfly/blob/main/src/patternfly/components/Card/card.scss );Polaris 空狀態 `paddingBlockEnd="1600"`、卡片 `padding` 400(https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/EmptyState/EmptyState.tsx 、https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/Card/Card.tsx );shadcn 卡片 `py-6`(https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/card.tsx );本 DS 照自己的規則 4 不疊(`../../tokens/layoutSpace/layoutSpace.spec.md`,DS 內既有規則優先於外部對照)。
@@ -130,11 +133,13 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 
 世界級(整頁靠上、容器裡置中):PatternFly([empty-state.md](https://raw.githubusercontent.com/patternfly/patternfly-org/main/packages/documentation-site/patternfly-docs/content/components/empty-state/empty-state.md)「On a desktop, a full-page empty state should contain a 3xl spacer at the top」「Empty states inside a table, card, or wizard should always be horizontally and vertically centered on their background.」);eBay Playbook([empty states](https://playbook.ebay.com/design-system/patterns/empty-states)「The empty state content is vertically aligned to the top of the page.」);皆 2026-11-28 讀回。
 
-### 為什麼有框置中、無框不置中
+### 為什麼預設靠上、上下兩邊都是畫出來的邊才置中
 
-有框的那一塊四邊都是看得見的邊界 —— 使用者知道「這個框裡面是空的」。置中把 Empty 放在框的正中,看起來安定。
+有框的那一塊上下兩邊都是畫出來的邊 —— 使用者看得出「這個框裡面是空的」,也看得出框的中間在哪。置中把 Empty 放在框的正中,看起來安定。
 
-無框的那一塊沒有完整的邊界 —— 置中的話 Empty 看起來不在中間(上緣是別的內容時看起來偏下;完全沒有邊時不知道空的範圍有多大)。靠上、上下各 2 × `--layout-space-bottom`(`placement="page"`)讓 Empty 有固定的位置,用留白本身說「這裡是空的」,取代框線的作用。
+無框的那一塊少了畫出來的上邊或下邊 —— 置中的話 Empty 看起來不在中間:上緣是別的內容時看起來偏下;下緣是視窗底時,那一塊的高度跟著視窗變、空狀態跟著視窗上下跑,也跟左邊主內容區靠上的空狀態對不齊【AI 推導 2026-12-12】;完全沒有邊時不知道空的範圍有多大。靠上、上下各 2 × `--layout-space-bottom`(`placement="page"`)讓 Empty 有固定的位置,用留白本身說「這裡是空的」,取代框線的作用。
+
+容器高度跟著內容走時沒有多出來的空間,置中和靠上是同一個畫面,上下等距由那一層自己的留白給 —— 所以這種容器不分置中 / 靠上(判準第 1 條)。
 
 ### 來由(變更紀錄;規則只看上面)
 
@@ -143,6 +148,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 - **2026-12-01**(BL-151):同一條也認兩種設定對話框(標頭內含分頁、左導覽 + 右內容)【AI 推導:既有規則的落地】。
 - **2026-12-08**(BL-357):起因 = user 2026-12-08 在 0.1.0-beta.162 對話裡回報(逐字)「題外話，empty state下游在使用的時候，ai 很常常不顧原則，上下的間距看起來都跟我們 ssot不一樣」,並補充(逐字)「補充一下，我講得不是 workspace是其他地方」。修前本段標題是「Consumer 容器的責任」,值只寫在本段散文裡,各處照散文各寫一份:有框的容器寫「`flex items-center justify-center min-h-[...]`」(最小高度沒有給值)、無框的容器手寫 `py-[calc(var(--layout-space-bottom)*2)]`、自己置中的捲動區手寫一層 `flex min-h-full flex-col items-center justify-center` 包 Empty。收進 `placement` 與寫入檢查(「不寫的上下 class」)是【AI 推導 2026-12-08:既有規則的落地,值不變】。
 - **2026-12-12**(BL-392,0.1.0-beta.162):AppShell 主內容區、主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)、AppShell 右側面板只放一個 Empty 時也由 DS 擺,不傳 `placement`。依據 = BL-357 建議原句(協調者轉述 user 2026-12-12「這版做」):「有框 / 無框兩種擺法由 DS 自動處理(比照 layoutSpace.css 對 DialogBody / SheetBody「只放一個 Empty」的做法,延伸到 AppShell 主內容區、Card、Tabs 內容、側板等;做不到自動的才開 prop…),消費端不必寫任何上下 class」。三處的位置照上表判準(主內容區、分頁內容無框 → 靠上;右側面板有框 → 置中),值與 `placement` 同一組【AI 推導:判準的落地】;`TabsContent` 只放 Empty 時不給上外距是 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 的落地【AI 推導】。Card:DS 沒有卡片元件,上表卡片那一列本來就不傳 `placement`(卡片貼著內容,置中 = 卡片自己的內距),不另做。有傳 `placement` 的照舊(Empty 與 `TabsContent` 的上外距都不變)。同日規格核對發現第一版的分頁內容那一條不分容器 —— 自己寫的有框卡片裡的分頁也被擺成無框(上下 96 / 96、上外距 0),與判準和卡片那一列相反;改成只套在主內容區直接放的分頁面板(DS 判得出沒有框),其他地方的分頁內容照修前(沒有外框的傳 `placement="page"`、有框的卡片照卡片那一列),修前舊列「頁面區段、整頁 404 / 403、沒有外框的分頁內容、看板搜尋無結果」的「沒有外框的」放回;`TabsContent` 不給上外距也只在 DS 自動擺的兩處、Empty 沒傳 `placement` 時【AI 推導:判準的落地】。
+- **2026-12-12**(0.1.0-beta.162,同日第二次):判準改成上面的兩條 —— 先看容器高度;高度固定或撐滿時,上下兩邊都是畫出來的邊才置中,其他靠上,視窗邊緣不算邊。起因 = user 看 AppShell 右側面板「右側面板還沒選議題」的畫面,原話(逐字,兩段):「為何我覺得這個空狀態不是置中擺放？如果是其左側主內容區的body區塊的空狀態其實也不是置中吧？那為何右側欄就會變成置中？」「是否應該改為空狀態預設都是靠上，然後我們再找出到底置中的情境和條件是什麼？」協調者提的選項甲(原文):「規則改寫成『預設靠上(上下各 96);空狀態那一塊的上下兩邊都是畫出來的邊線時才置中』,視窗邊緣不算邊線。」user 回覆(逐字,兩段):「基本上是甲的方向」「但是表格的空狀態的高度是否也是空狀態自己撐出來的高度？⏎對話框或是卡片應該也是容器高度已經固定或撐滿才有條件垂直置中？」(⏎ = 原文換行)。**來源總帳**:user 方向核准 =「基本上是甲的方向」;置中須容器固定或撐滿 = user 問句,AI 查證程式後採用(表格只有 `maxHeight` 上限、卡片高度跟內容;對話框分 `fill`(預設,撐滿)與 `hug`(跟內容),`../Dialog/dialog.tsx` `height`)—— 判準第 1 條不是 user 拍板的規則原文。落地:AppShell 右側面板由同日 BL-392 第一版的置中改靠上、沒有底部列的側滑面板改靠上(`../../tokens/layoutSpace/layoutSpace.css`「側滑面板沒有底部列」「其他 DS 容器」),`fill` 對話框、有底部列的側滑面板、`placement="framed"` 照舊置中;表格、`hug` 對話框、卡片的「位置」欄改寫成「自己撐出高度、上下等距」,寫法與畫面不變【AI 推導:判準的落地】。
 - **2026-12-09**:判準由 user 定(原話在判準下面)。之前本段只看「容器有沒有外框」;表裡各列的值與既有畫面都不變,變的是「有框」「無框」看的對象(容器 → 空狀態那一塊)。
 - **2026-12-09**:卡片那一列 —— 2026-12-08 BL-357 實作時列為待 user;user 看過選項後表示沒有意見,協調者照建議的這一個定,結論和判準推出來的相同(「每一列怎麼做到」卡片那一條)。
 - **2026-12-09**:靠上的空狀態下面留多少由 user 定 —— 兩個選項(上下各 96 / 上 96、下 48)裡選了「上下各 96（建議）」;「主體的底內距歸 0」是照 layoutSpace 規則 4 落地的做法【AI 推導 2026-12-09】。
@@ -223,7 +229,7 @@ Empty primitive 不自帶 role；consumer 擁有 table、search region 或 initi
   action={<Button>建立專案</Button>}
 />
 
-// 有框、高度撐滿的區域(面板 / 定高的卡片)→ placement="framed":撐滿剩下的高、垂直置中
+// 有框、高度固定的區域(上下都是框線的定高區)→ placement="framed":撐滿剩下的高、垂直置中
 <div className="flex h-80 flex-col rounded-md border border-border">
   <Empty placement="framed" icon={Inbox} description="這裡還沒有通知" />
 </div>
@@ -252,7 +258,7 @@ Empty primitive 不自帶 role；consumer 擁有 table、search region 或 initi
 
 | 元件 | 消費方式 | Padding 落點 |
 |---|---|---|
-| DataTable | `emptyState`(字串或節點)放進跨全欄的一格,格裡一層 `flex items-center justify-center py-12` 包 Empty(有框置中;`../DataTable/data-table.tsx` `renderBodyRows`) | DataTable 自己的格(消費端不傳 `placement`) |
+| DataTable | `emptyState`(字串或節點)放進跨全欄的一格,格裡一層 `flex items-center justify-center py-12` 包 Empty(高度跟著內容,空狀態自己撐出高度、上下等距;`../DataTable/data-table.tsx` `renderBodyRows`) | DataTable 自己的格(消費端不傳 `placement`) |
 | AgentPanel 新對話(DS 元件本身沒有空狀態容器,這一格住在範例輔助檔 `stories-helpers/scene/agent-demo.tsx` 的 `DemoConversation`) | 這一區本身是捲動區 `<ScrollArea fillX fillY className="min-h-0 flex-1">`,裡面直接放 `<Empty placement="framed" className="px-[var(--layout-space-loose)]" icon={<AgentLogo state="attract" size={48} />} title description />`(有框置中:在標頭與輸入框之間的可用範圍正中;放不下整區捲動,見「垂直定位」「每一列怎麼做到」;2026-12-08 前是手寫一層置中的包層) | Empty:`placement="framed"` 置中、`className` 只給左右 `--layout-space-loose`,上下不給 —— 垂直置中的狀態不套規則 2 / 4 的上下距離(user 2026-11-14 在 A5 成品頁的留言 ②,逐字住 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2「適用範圍與量法三點」(3);面板算有框、左右為什麼留著【AI 推導】住 `../AgentPanel/agent-panel.spec.md`「附:空狀態」) |
 | AppShell 整頁 404 / 403(範例 `../AppShell/app-shell.stories.tsx#FullPageState`) | 主內容區裡直接放 `<Empty titleAs="h1" title description action className="px-[var(--layout-space-loose)]" />`,不傳 `placement`(無框 → 靠上,見「整頁狀態」第 2、4 點;主內容區只放它,DS 擺,2026-12-12 BL-392 前寫 `placement="page"`;2026-12-08 前是手寫包層 + 外層 h1 + Empty 上 `mt-…`) | `layoutSpace.css`「其他 DS 容器」給上下 2 × `--layout-space-bottom`、Empty 的 `className` 給左右 `--layout-space-loose` |
 | AppShell 看板搜尋 / 篩選無結果(`../AppShell/_board-view.tsx`) | `<Empty placement="page" icon description … />`(看板沒有外框) | Empty:`placement="page"` |
