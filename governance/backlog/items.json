@@ -15568,7 +15568,8 @@
         "2026-12-12 23:10 最終形公式查證(user 問「所以目前公式乾淨簡單好維護」):現行 beta.160 同一條式子 (x − 1lh) ÷ 2 − 框寬 寫 6 份(三尺寸 × 內文 / 表頭)+ 下內距另一個值兩條規則 + 寫死 1px,不乾淨;上一則原型是疊在現行上的覆寫,只證數字。最終形(scratchpad final.css,附加在原建置 CSS 後試作、sb-final 已重簽):各尺寸只宣告列高(--table-standard-row 既有、--table-header-row 新);每張表根元素 --table-row-height = 標準列高、--table-row-divider = 0;表頭區 --table-row-height = 表頭高;[data-row-divider] 設 --table-row-divider = 1px;一條公式只宣告一次在既有的格子層選擇器(data-table.css:149 那段,加 [role=columnheader]):--table-cell-py = (--table-row-height − --table-first-line − --table-row-divider) ÷ 2,--table-first-line 同處宣告;--table-cell-pb 退場。表頭代入得 (40 − 22 − 0) ÷ 2 = 9 = 現值。實測(全部原版 vs 最終形):64 支範例 961 列框高 0 變、有分隔線的列不對稱 856 → 0(15 列多區列同前);表頭區 6016 個元素(框、表頭格內距、::after 線、欄寬把手)0 處不同 —— 對照組:表頭高故意 +1px,overview 62 個元素抓到 11 處;閘夾具 42 組 222 列 0 變;就地編輯 117/117 位移 0;浮層 165/165 位移 0(浮層帶所在列旗標;不帶則 99 格 0.5,同原型);真閘 data-table-invariants:只紅 I14 30 條,與原型逐字相同(模型寫死上內距 × 2);另 43 條「第一行中線 = x ÷ 2」仍過但最大差由 0.00 變 0.50(舊定義剛好卡在容差)→ 隨修法改成對可見區、容差收緊。實作時再把 1px 收成一個值:列的 border-b、表頭 ::after 高、表頭 pb-px 都讀 --table-row-divider / 同一個線寬,不再各寫 1px。",
         "2026-12-12 23:40 防漂移與待決題(user「確保ssot不會漂移,然後你要我決策什麼?」,M19 /ensure-canonical):(1) 世界級(web-fetch 讀原始碼):MUI X DataGrid GridRootStyles.ts .MuiDataGrid-cell 上框線含在高度內、lineHeight: calc(var(--height) - 1px) → 置中在可見區、上下等;Polaris IndexTable.module.css .TableRow border-top + .TableCell:not(.TableCell-flush) padding: var(--p-space-150) 四邊等 → 可見區、上下等;Carbon _data-table.scss md padding-block 7px 6px + td border-block-end 1px → 置中在含線整盒、看得到的上 7 下 6(由數字推得,原始碼沒寫理由)= 我們現行做法。世界級分兩派(2:1),所以「置中基準」是產品畫面的真取捨,待 user 拍板:甲 可見區(上下相等,中尺寸 8/8;MUI、Polaris;我們表頭已是)/ 乙 含線整盒(維持現行 8.5/7.5;Carbon)。AI 建議甲。(2) 防漂移四層(實作 session 落地):① 規格 data-table.spec.md「四、行高模式」一句規則 + 一條公式,規劃檔 §5.3 性質 ③ 加取代指向;② 結構:線由 CSS [data-row-divider] 畫(--table-row-divider 同時是畫線寬與公式扣的值,只宣告一次),真列與載入中殼列共用 rowDividerAttr,浮層 getCellRect 讀 closest([data-row-divider]) 帶給宿主 —— 旗標以外無法畫線;③ 靜態閘:擴 scripts/gates/static/audit-data-table-row-mode-ssot.mjs(CI ci.yml:591,已有配對突變測試)加第三段八條:內距公式只宣告一次、--table-cell-pb 不得回流(五檔)、data-table.tsx 列上不得直接寫 border-b、旗標寫入恰一處且兩種列都用、浮層必讀列旗標、公式必讀分隔線變數不得寫死 px、非 0 線寬只宣告一次。兩面已證:現行原始碼紅 17 筆;照最終形改的五檔副本綠;八種注入漂移各自紅且理由正確(drift-proof.mjs);④ 瀏覽器閘 data-table-invariants 擴 I14 / I1-4:每格上內距 = 下內距、單行列第一行中線 = 可見區中線、浮層宿主旗標 = 所在列、進編輯位移容差 ≤0.1、模型 = 內容 + 上 + 下 + 分隔線(兩面:原版 856 列紅、只改列不帶浮層旗標 99 格紅、最終形綠)。草稿補丁與量測腳本存 main 資料夾 tmp/wip-2026-11-25-backup/notes/b162/bl447-ssot/(final-shape-draft.patch 只含五檔,不含規格 / 註解 / token-registry / 閘)。",
         "2026-12-12 23:55 user 決定置中基準 = 甲(原話見 source[4]);同一則的「準備發版」被 record_release_consent.sh 誤記成發版同意(main 資料夾 .git/governance-runtime/release-consent/pending.json,待綁定)—— 判定詞表在 infra/governance/release-workflow.json,「準備發版」應判非同意,另開工程項修;ds162 跑 release:auto 不讀 main 資料夾那份,不會誤用。",
-        "2026-12-13 合回:dt447 兩個 commit(6e74d602d、0b8aa482d)以 --no-ff 併入 pkg/b162;帳本衝突 = 主線 BL-452 四條 removed 與本包 --table-cell-py / --table-first-line / --table-cell-pb(removed)並存,舊的 --table-cell-pb(default,BL-378)那條已併入 removed 條目。核對者必修 1(data-table-baseline-declared.json)與「71 → 75」實量,交 CI 像素基準分片與預覽截圖讀回"
+        "2026-12-13 合回:dt447 兩個 commit(6e74d602d、0b8aa482d)以 --no-ff 併入 pkg/b162;帳本衝突 = 主線 BL-452 四條 removed 與本包 --table-cell-py / --table-first-line / --table-cell-pb(removed)並存,舊的 --table-cell-pb(default,BL-378)那條已併入 removed 條目。核對者必修 1(data-table-baseline-declared.json)與「71 → 75」實量,交 CI 像素基準分片與預覽截圖讀回",
+        "2026-12-13 協調者讀回實量(核對者非必修 3「71 → 75 只有算術」):實作者截圖 deviceScaleFactor 2(scratchpad shots/dt447,本機建置的 Storybook),影片素材庫相鄰兩條列分隔線的 y 距 前 142 → 後 150 裝置像素 = 71 → 75 CSS px,與範例註解、規格寫的值一致;一般表格(overview)第一欄文字墨跡上緣在有分隔線的 1–4 列各上移 2 裝置像素 = 1 CSS px,最後一列(沒有分隔線)不動 = 甲「看得到的區域置中」的預期。四張前後圖已在對話給 user。"
       ],
       "source": [
         {
@@ -16503,7 +16504,8 @@
         "前後圖:tmp/wip-2026-11-25-backup/notes/b162/shots/cellcontent-RowHeightMiddleMembers-改前.png / -改後.png;cellcontent-CellErrorsImportPreview-改前 / 改後;cellcontent-RowHeightStandardThumbnails-改前 / 改後",
         "規格 packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:891–897(:893 仍標「AI 解讀,待 user 在檢視頁確認」—— 清單部分 user 12/10 已同意,出處標記要改);commit 1bcb5ee44(2026-12-11 00:20)",
         "違規經過:items.json BL-409 evidence 自寫「表格兩種格的切法是本包往下推的【AI 推導】…待 user 看圖確認」,BL-409 已標 done 但沒給 user 看(2026-12-12 稽核代理確認)",
-        "2026-12-12 21:35 user 在決策頁第二份回「三題可以都照你建議」→ 甲 維持表格兩種格的名字粗細(一列就是一個人 / 檔案 → medium;屬性格 → 一般);轉 user-directed 待實作"
+        "2026-12-12 21:35 user 在決策頁第二份回「三題可以都照你建議」→ 甲 維持表格兩種格的名字粗細(一列就是一個人 / 檔案 → medium;屬性格 → 一般);轉 user-directed 待實作",
+        "2026-12-13 協調者:甲 = 維持現狀,沒有程式改動;規則已寫在 item-anatomy.spec.md「名字粗細」(清單列包 9c42479de,引 user 2026-12-12「三題可以都照你建議」);原話第 2–5 句是 12-10 那則訊息裡另外兩題(自訂列高範例 → BL-397 / BL-447、Empty 與 item anatomy 進度問句 → BL-376),先前每列 reason 都誤貼成同一句,這次逐句改正去處"
       ],
       "source": [
         {
@@ -16529,32 +16531,45 @@
         {
           "source": 0,
           "sentence": "選單之外的名字粗細感覺可以按照成員列表那樣？",
-          "state": "open",
-          "reason": "已定:甲 維持表格兩種格的名字粗細(一列就是一個人 / 檔案 → medium;屬性格 → 一般)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:893",
+              "anchor": "**一條:名單裡的名字 medium,其餘一般;同一份清單每一列一樣。**"
+            },
+            {
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:897",
+              "anchor": "表格裡一列就是一個人 / 一個檔案的那一格"
+            }
+          ]
         },
         {
           "source": 1,
           "sentence": "上面成品頁面都照你建議，但我覺得自訂列高感覺不用有範例？",
-          "state": "open",
-          "reason": "已定:甲 維持表格兩種格的名字粗細(一列就是一個人 / 檔案 → medium;屬性格 → 一般)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "out-of-scope",
+          "to": "BL-397",
+          "reason": "自訂列高範例那一題(BL-397 原話同句),2026-12-12 再被 BL-447 原話取代;「上面成品頁面都照你建議」回的是 12-10 成品頁,不在本項"
         },
         {
           "source": 1,
           "sentence": "畢竟我們建議的是用我們公式自動算出的？",
-          "state": "open",
-          "reason": "已定:甲 維持表格兩種格的名字粗細(一列就是一個人 / 檔案 → medium;屬性格 → 一般)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "out-of-scope",
+          "to": "BL-397",
+          "reason": "自訂列高範例那一題(BL-397 原話同句)"
         },
         {
           "source": 1,
           "sentence": "所以其實直接讓 table row按照我們的公司自然長就好？",
-          "state": "open",
-          "reason": "已定:甲 維持表格兩種格的名字粗細(一列就是一個人 / 檔案 → medium;屬性格 → 一般)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "out-of-scope",
+          "to": "BL-397",
+          "reason": "自訂列高範例那一題(BL-397 原話同句,落地在 data-table.spec.md「比一行高的內容不用設列高」)"
         },
         {
           "source": 1,
           "sentence": "，empty和item anatomy原則現在處理的進度怎樣",
-          "state": "open",
-          "reason": "已定:甲 維持表格兩種格的名字粗細(一列就是一個人 / 檔案 → medium;屬性格 → 一般)(user 2026-12-12 決策頁第二份「三題可以都照你建議」)"
+          "state": "out-of-scope",
+          "to": "BL-376",
+          "reason": "進度問句,當時在對話回報;Empty 與 item anatomy 原則的漂移修正由全 DS 漂移稽核各包處理(BL-376 追蹤)"
         },
         {
           "source": 2,
@@ -16563,8 +16578,17 @@
           "parts": [
             {
               "text": "三題可以都照你建議",
-              "state": "open",
-              "reason": "已定:BL-451 甲 / BL-452 甲 / BL-453 甲(三題同一句,BL-451、BL-452 的 evidence 指回這裡);待實作"
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:893",
+                  "anchor": "BL-453(表格兩種格,甲 = 維持)"
+                },
+                {
+                  "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:897",
+                  "anchor": "表格裡一列就是一個人 / 一個檔案的那一格"
+                }
+              ]
             },
             {
               "text": "但這個有縮圖的上下間距有對稱嗎",
