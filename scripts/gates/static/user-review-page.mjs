@@ -80,6 +80,8 @@
  *                                                                               超過門檻的場景與狀態圖,裁出變了的那塊、data: URI 內嵌、圖說寫差異 %
  *                                                                               與滑過第幾列 / 點了或聚焦),量不到 / 都在門檻內的寫一行「沒有圖:<機器理由>」;
  *                                                                               有一部分拍不到的(staticMissOf)寫「靜態圖拍不到:…」
+ *   node scripts/gates/static/user-review-page.mjs --page --decisions-only --out=<html> [--images=<json>]
+ *                                                                               只出決策頁:正本的決策題(版本中途先問決策時),不放「要你看」與「已定案」,頁首寫要你看的另出一頁
  *   node scripts/gates/static/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期
  *   node scripts/gates/static/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
  *   node scripts/gates/static/user-review-page.mjs --selftest
@@ -1345,8 +1347,11 @@ function measuredFigures(f, sameMachine, src) {
 /**
  * 產生頁面(純函式)。回 { html, ids, skeletonDigest, manifest } —— html 的標記已帶 digest;manifest = 驗頁要的部分(CLI 另補 base / version / pageSha256)。
  * figures / sameMachine = pageFigures 的結果;沒給 → 每一項寫「沒有圖:…」、manifest.sameMachine = null(驗頁紅:量不到不當成沒有)。
+ * decisionsOnly = 只出決策題的決策頁(--decisions-only):不放「要你看」與「已定案」兩區,頁首照實寫「要你看的另出一頁」,
+ * 免得版本中途先問決策時,頁上的「要你看:沒有」被讀成這一版沒有要看的(2026-12-12,0.1.0-beta.162 第一份決策頁)。
  */
-export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null }) {
+export function renderPage({ version, base, head, repo, items, decisions, settled = [], preview, images = {}, figures = null, sameMachine = null, decisionsOnly = false }) {
+  if (decisionsOnly) { items = []; settled = [] }
   const ids = [...items.map((i) => i.id), ...decisions.map((d) => d.id)]
   // 圖只能經產生器放進骨架(ai-note 不准放圖):只收給看項目的 id,其餘一律拒絕
   const stray = Object.keys(images).filter((id) => !ids.includes(id))
@@ -1395,19 +1400,22 @@ ${sourceBlock([`待辦編號:${d.id}(${d.kind}${d.askUser ? ',askUser' : ''})`])
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="${REVIEW_PAGE_FORMAT};repo=${esc(repo)};head=${esc(head)};digest=">
-<title>${esc(version)} 檢視頁</title>
+<title>${esc(version)} ${decisionsOnly ? '決策頁' : '檢視頁'}</title>
 <style>${PAGE_STYLE}</style>
 </head><body>
-<h1>${esc(version)} 檢視頁</h1>
-<p>這一頁只放這一版(和上一版 ${esc(base)} 相比)需要你決定、或需要你用眼睛看一下的改動;不用給你看的,機器已經先濾掉。</p>
+<h1>${esc(version)} ${decisionsOnly ? '決策頁' : '檢視頁'}</h1>
+${decisionsOnly
+    ? '<p>這一頁只放要你決定的題目(題目都出自待辦正本)。這一版要你用眼睛看的改動不在這一頁,會另外出一頁檢視頁給你。</p>'
+    : `<p>這一頁只放這一版(和上一版 ${esc(base)} 相比)需要你決定、或需要你用眼睛看一下的改動;不用給你看的,機器已經先濾掉。</p>`}
 ${preview ? `<p><a href="${esc(preview)}">打開預覽站</a></p>` : ''}
 <h2>要你決定</h2>
 ${decide || '<p>沒有。</p>'}
-<h2>要你看</h2>
-${look || '<p>沒有。</p>'}
+${decisionsOnly ? '' : `<h2>要你看</h2>\n${look || '<p>沒有。</p>'}`}
 ${done ? `<h2>已定案、下一版做</h2>\n<p>這一版的相關改動不再列進「要你看」:你已經答過,改由下列待辦在下一版做。</p>\n<ul>\n${done}\n</ul>` : ''}
-${empty ? '<p>這一版沒有要你看或決定的項目;看過預覽站沒問題,說「發版」即可。</p>' : ''}
-${sourceBlock([`比較範圍:${base} → ${head.slice(0, 12)}`, `預覽站:${preview || '(沒給)'}`, '產生這一頁的程式:scripts/gates/static/user-review-page.mjs(從差異算出,只放排除理由驗不過或沒寫的項目)'])}
+${empty && !decisionsOnly ? '<p>這一版沒有要你看或決定的項目;看過預覽站沒問題,說「發版」即可。</p>' : ''}
+${sourceBlock(decisionsOnly
+    ? [`程式版本:${head.slice(0, 12)}`, '題目來源:node scripts/generators/backlog.mjs --decisions(待辦正本裡還沒定的決策題)', '產生這一頁的程式:scripts/gates/static/user-review-page.mjs --decisions-only']
+    : [`比較範圍:${base} → ${head.slice(0, 12)}`, `預覽站:${preview || '(沒給)'}`, '產生這一頁的程式:scripts/gates/static/user-review-page.mjs(從差異算出,只放排除理由驗不過或沒寫的項目)'])}
 </body></html>
 `
   const digest = skeletonDigest(draft)
@@ -1688,6 +1696,12 @@ function selftest() {
     const settledPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [], settled: [backlog.get(B8)], preview: '' }).html
     eq(settledPage.includes('<h2>已定案、下一版做</h2>') && settledPage.includes('「<span data-user-quote>可以照你建議，但是b其實也是可以在選單出現移動的選項同時 disable並在hover選原因吧？所以沒啥代價？</span>」') && settledPage.includes('預定在 9.9.10 做'), true, '頁面一行:標題 + 原話逐字 + 目標版')
     eq(renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [], preview: '' }).html.includes('已定案'), false, '沒有已定案就不出這一區')
+    // --decisions-only:只放決策題;頁首寫「要你看的另出一頁」,不出「要你看:沒有」(會被讀成這一版沒有要看的)
+    const fakeLook = { id: '9.9.9/x', candidates: [], reasons: [], rows: [] }
+    const dOnly = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [fakeLook], decisions: [backlog.get(B5)], settled: [backlog.get(B8)], preview: '', decisionsOnly: true })
+    eq([dOnly.ids.join(','), dOnly.html.includes('<h2>要你看</h2>'), dOnly.html.includes('已定案'), dOnly.html.includes('另外出一頁檢視頁'), dOnly.html.includes('9.9.9 決策頁')].join('|'), `${B5}|false|false|true|true`, '只出決策題的頁')
+    const full = renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions: [backlog.get(B5)], preview: '' })
+    eq([full.html.includes('<h2>要你看</h2>'), full.html.includes('另外出一頁檢視頁')].join('|'), 'true|false', '對照組:一般頁照舊有「要你看」')
     eq(reviewPageProblems({ skip: 'asked', backlog: B5, quote: 'x' }, 'r').length > 0, true, '多欄位')
   })
   t('(c) docs-only:說明頁只改字 → 不上頁;改到元件標籤 / 不是說明頁 → 上頁', () => {
@@ -2245,8 +2259,10 @@ if (isMain) {
       const out = opt('out')
       if (!out) throw new Error('--page 要給 --out=<html 路徑>')
       // 「要你看」每一項的前後圖由產生器自己從同機量測放(--images 只是補充);沒帶 --same-machine → 每項寫「沒有圖:沒有同機量測」,驗頁紅
-      const { figures, sameMachine } = pageFigures(r.items, r.ctx)
-      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: r.decisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}, figures, sameMachine })
+      // --decisions-only:只出正本的決策題(版本中途先問決策;要你看的另出一頁),不量、不放「要你看」與「已定案」
+      const decisionsOnly = args.includes('--decisions-only')
+      const { figures, sameMachine } = pageFigures(decisionsOnly ? [] : r.items, r.ctx)
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: r.decisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}, figures, sameMachine, decisionsOnly })
       writeFileSync(out, page.html)
       const file = manifestFile()
       mkdirSync(dirname(file), { recursive: true })
