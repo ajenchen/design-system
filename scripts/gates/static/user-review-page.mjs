@@ -74,6 +74,8 @@
  *                                                                               可能只在點了 / 用鍵盤時才看得到的改動,它的場景另拍點擊與鍵盤聚焦狀態圖
  *   node scripts/gates/static/user-review-page.mjs [--base=<ref>] [--head=<ref>] [--ledger=<草稿>] [--same-machine=<目錄>] [--json]
  *                                                                               候選與分類(預設 base = 上一個發布 tag、head = HEAD)
+ *                                                                               --json 另是發版閘的輸入:release-orchestrator.mjs reviewSinceConsent 以
+ *                                                                               --base=<同意當下那一版> 跑這一支,「要你看 / 要你決定 / 已定案」都 0 才覆蓋(BL-458)
  *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --same-machine=<目錄> [--preview=<網址>]
  *                                                                               產生頁面骨架(只放給看的項目 + 正本的決策題)並寫 manifest;
  *                                                                               「要你看」每一項由產生器自己從同機量測放前後圖(pageFigures:
@@ -2905,7 +2907,7 @@ if (isMain) {
       console.log(`頁面:${out}(${page.ids.length} 項,${Buffer.byteLength(page.html)} bytes);圖檔 ${page.assets.size} 個在 ${join(dirname(resolve(out)), REVIEW_IMAGE_DIR)}(發布時跟頁面一起);manifest:${file}`)
       process.exit(0)
     }
-    if (args.includes('--json')) { console.log(JSON.stringify({ base: r.base, head: r.head, version: r.version, candidates: r.candidates, items: r.items.map((i) => ({ id: i.id, reasons: i.reasons, candidates: i.candidates.map((c) => c.id) })), decisions: r.decisions.map((d) => d.id), settled: r.settled.map((d) => d.id) }, null, 2)); process.exit(0) }
+    if (args.includes('--json')) { console.log(JSON.stringify({ base: r.base, head: r.head, version: r.version, candidates: r.candidates, items: r.items.map((i) => ({ id: i.id, reasons: i.reasons, candidates: i.candidates.map((c) => c.id) })), decisions: r.decisions.map((d) => d.id), settled: r.settled.map((d) => d.id), titles: Object.fromEntries([...r.decisions, ...r.settled].map((d) => [d.id, d.title])) }, null, 2)); process.exit(0) }
     printTable(r)
   } catch (e) {
     console.error(`INSTRUMENT-FAIL user-review-page:${e.message}`)

@@ -22,10 +22,12 @@ echo "Test 1: false-positive case 「答覆了沒」"
 run "答覆了沒" "/tmp/missing-transcript"
 if [ -z "$STDOUT" ]; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL: false-positive inject"; FAIL=$((FAIL+1)); fi
 
-# Test 2:false-positive case「應該怎麼做」(too generic)→ silent
-echo "Test 2: false-positive 「應該怎麼做」"
+# Test 2:false-positive case「應該怎麼做」(too generic)→ M26 propose 段不注入
+#   2026-12-12 BL-455:「怎麼」進了共用問句判準(questionMarkers),這句現在是問句 —— 問句提醒那一段會注入(Test 11 那一面),
+#   本格只管原本的意思:它不是 propose 觸發,M26 那段不得出現。
+echo "Test 2: false-positive 「應該怎麼做」(M26 段不注入)"
 run "應該怎麼做" "/tmp/missing"
-if [ -z "$STDOUT" ]; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL"; FAIL=$((FAIL+1)); fi
+if ! printf '%s' "$STDOUT" | grep -q "M26 Propose-without-benchmark"; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL"; FAIL=$((FAIL+1)); fi
 
 # Test 3:true-positive「propose me 3 options」+ no transcript → silent(early exit on missing transcript)
 echo "Test 3: true-positive but missing transcript skip"
@@ -124,10 +126,11 @@ else
   echo "  FAIL: 兩段沒合在一個 context:$STDOUT"; FAIL=$((FAIL+1))
 fi
 
-# Test 11:已知缺口 —— 沒有問句記號的問句(11-18 14:27:44「大概還要多久」)目前認不到;鎖住現況,收它要改共用判準
-echo "Test 11: 無問句記號的問句(已知缺口,鎖現況)"
+# Test 11:沒有問句記號的問句(11-18 14:27:44「大概還要多久」)—— 2026-12-12 BL-455 起疑問詞(多久 / 何時 / 怎麼 …)進了共用判準,
+#   認得到了(先前本格鎖的是「認不到」的已知缺口);對照組是 Test 9 的陳述句仍安靜,逐詞量得到在 scripts/tests/test-release-consent.mjs 5j。
+echo "Test 11: 無問句記號、帶疑問詞的問句 → 注入問句提醒"
 run "大概還要多久" "/tmp/missing-transcript"
-if [ -z "$STDOUT" ]; then echo "  PASS(現況:不注入)"; PASS=$((PASS+1)); else echo "  FAIL: 判準變了,請同步更新 isQuestionText 註解與本格:$STDOUT"; FAIL=$((FAIL+1)); fi
+if ask_first; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL: 判準變了,請同步更新 isQuestionText 註解與本格:$STDOUT"; FAIL=$((FAIL+1)); fi
 
 # Test 12:判準跑不起來 → 不靜默(放一份找不到 CLI 的 hook 副本)
 echo "Test 12: 判準跑不起來 → context 說沒判斷"

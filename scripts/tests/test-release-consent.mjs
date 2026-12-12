@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」 sha:37f18f7b15fa
- * @implements AGENTS.md#Git / release canonical 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 必須重新確認**」 sha:37f18f7b15fa
+ * @implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意」 sha:457a92f9222c
+ * @implements AGENTS.md#Git / release canonical 「內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 從同意那版起算的成品頁(含待決題)0 項才免重新確認**」 sha:457a92f9222c
  * @gate-contract
  *   保證: 發版同意閘真的會擋 —— 沒有有效同意時 merge 停在 awaiting-consent;而**有**同意時
  *         不會因為換了 commit 或換了分支就失效(那正是 user 被迫重講「發版」的原因)
@@ -11,7 +11,9 @@
  *   另驗(第 10 段,BL-224):版號檢查的出貨內容指紋 —— 只改 spec / ds-canonical / ds-changes / tools / governance 包 → 版號已發布沒升必紅
  *       (同一格改前的指紋判放行 = 對照組),只改 repo 治理 / scripts / files 排除的檔 → 綠;發版同意的產品指紋在出貨檔那幾格不變
  *   另驗(第 11 段,BL-228):main 上的同意只記待綁定、本身不覆蓋任何內容;綁到同意當下那條預覽顯示的那一版
- *       (對照組:不看同意時間的判法在同一 fixture 會選到 user 沒看過的那一版);撤回 / 直接落地都清掉待綁定
+ *       (對照組:不看同意時間的判法在同一 fixture 會選到 user 沒看過的那一版);撤回 / 直接落地都清掉待綁定;
+ *       說話當下還沒有成功的預覽 → 綁說話當下 main 的內容(mainHeadSha;BL-458 規格核對必修 2,改前不綁)
+ *   另驗(第 12 段,BL-458):內容變了 → 從同意那一版起算成品頁,0 項才覆蓋;讀取端重判收據原話(問句收據不覆蓋,規格核對必修 3)
  *
  * 2026-09-20 兩次改版:綁 commit → 綁分支 → 綁 **user 看過並認可的預覽內容**。
  * 前兩者都是 agent 切工作的單位,不是 user 授權的單位;改綁分支之後開一條新分支又要重講,
@@ -49,6 +51,8 @@ const {
 } = await import('../tools/release-orchestrator.mjs')
 const { classifyConsentPrompt, isQuestionText, loadConsentPolicy, userVoiceOfPrompt } = await import('../lib/release-consent-language.mjs')
 const { readerVisibleStorySource } = await import('../lib/reader-visible-story.mjs')
+// BL-458 第 12 段:版號照檢視頁同一支算(import 進來呼叫,不另開子行程 —— 子行程跑 node 會被 harness 來源盤點判成未審查的執行檔)
+const { run: reviewPageRun } = await import('../gates/static/user-review-page.mjs')
 
 const workflow = loadReleaseWorkflow()
 const sha = 'f'.repeat(40)
@@ -110,7 +114,7 @@ try {
   }
   assert.equal(mergeStatus({ releaseConsent: readReleaseConsent({ branch, headSha: head }) }), 'pending')
 
-  // 5. 預覽內容變了 → 必須重新確認(安全面)
+  // 5. 預覽內容變了、又沒有「之後逐項看過」的檢視頁判定 → 要重新確認(安全面;有判定的那一面在第 12 段,BL-458)
   assert.equal(consentCoversHead({ receipt, branch, headSha: head, currentProductDigest: '0'.repeat(64) }).ok, false)
   assert.equal(consentCoversHead({ receipt, branch, headSha: head, currentProductDigest: null }).ok, false, '算不出指紋要保守')
 
@@ -436,6 +440,102 @@ try {
       `「${text.slice(0, 40)}」的判定被 courtesyTails 牽動了 —— 這次只該改「同意詞後面只接禮貌詞」那一類`)
   }
 
+  // 5j. BL-455(2026-12-12):「發版是目的、不是指令」的說法與兩種沒問號 / 條件在 user 身上的說法,先前都判 consent、hook 寫出收據。
+  //     前三句是 user 2026-12-12 的原話逐字(第一、二句的收據在磁碟上:main 資料夾與 ds162 的 pending.json;第三句取自協調者轉述的 user 原話)。
+  const REAL_1212 = [
+    ['照你建議，並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版', 'deferred'], // 「準備發版」= 發版是目的
+    ['沒有我要確認的圖就可以發版', 'deferred'], // 條件在 user 身上(有圖就要先給 user 確認)
+    ['還要多久才能發版', 'question'], // 沒有問號的問句
+  ]
+  //     規格(BL-455 suggestion)列的兩面例句,另加三種同類說法
+  const PURPOSE_NOT_DIRECTIVE = [
+    ['準備發版', 'deferred'],
+    ['發版前先把待辦做完', 'deferred'],
+    ['為了發版把待辦做完', 'deferred'],
+    ['發版之前把 CI 修好，然後發版', 'deferred'],
+    ['這些待辦都是為了發版', 'deferred'],
+    ['沒有需要我看的就直接發版', 'deferred'],
+    ['什麼時候發版', 'question'],
+    // BL-458(2026-12-12)協調者給的條件句例:條件是「沒有圖要確認」,不是現在就發(與 BL-455 第二例同一句型、X 不帶「我」)
+    ['沒有圖要確認就直接發版', 'deferred'],
+    ['沒有要確認的圖就發版', 'deferred'],
+  ]
+  for (const [text, verdict] of [...REAL_1212, ...PURPOSE_NOT_DIRECTIVE]) {
+    assert.equal(classifyConsentPrompt(text).verdict, verdict, `「${text}」必須判 ${verdict},不得判成同意`)
+    assert.throws(() => writeReleaseConsent({ headSha: head, branch, quote: text, source: 'hook-user-prompt' }), /不構成發版同意/,
+      `「${text}」不得落地成同意`)
+  }
+  //     另一面:明確同意照舊落地;新詞的窄化(前後字)不得吃到這幾句看過預覽之後的同意
+  const STILL_CONSENT_1212 = [
+    '發版', '可以發版了', '發版吧', '現在就可以發版了', '準備好了，發版',
+    '發版前的預覽我看過了，發版', // 「發版前的」是修飾語,不是「發版之前要先做…」
+    '上次發版前改的那些我看過了，發版', // 「上次」講的是別次
+    '因為發版失敗了，重新發版', // 「因為」的「為」不是「為了」
+  ]
+  for (const text of STILL_CONSENT_1212) {
+    assert.equal(classifyConsentPrompt(text).verdict, 'consent', `「${text}」是明確同意,不得被 BL-455 的新詞擋掉`)
+  }
+  //     BL-458(2026-12-12)user 三句原話逐字:是在改發版閘的規則,不是同意 —— 第一句是條件(有圖先給我、沒有圖要確認才發)、
+  //     第二句是問句、第三句把發版當名詞。事先同意只認直接說「發版」(上面 STILL_CONSENT_1212 第一格)。
+  const REAL_458 = [
+    ['有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版', 'deferred'],
+    ['但我事先說好且最終也確認沒有任何要待我確認的圖，那要可以直接發吧？', 'none'],
+    ['發版閘改成我原話預期的樣子', 'mention'],
+  ]
+  for (const [text, verdict] of REAL_458) {
+    assert.equal(classifyConsentPrompt(text).verdict, verdict, `BL-458 原話「${text.slice(0, 30)}」必須判 ${verdict}`)
+    assert.throws(() => writeReleaseConsent({ headSha: head, branch, quote: text, source: 'hook-user-prompt' }), /不構成發版同意/,
+      `BL-458 原話「${text.slice(0, 30)}」不得落地成同意`)
+  }
+  //     「沒有圖要確認」中間隔了字:第一版的窄寫法(「沒有」後面緊接「我要 / 要我…」)認不到 → 會紅的對照組
+  const narrow455 = { ...loadConsentPolicy(), conditionalMarkers: loadConsentPolicy().conditionalMarkers.map((item) => (
+    item.startsWith('沒有.{0,8}') ? '沒有(要我|需要我|我要|我需要|我得|讓我|給我).{0,12}就.{0,4}(發版|發布|發佈)' : item)) }
+  assert.equal(classifyConsentPrompt('沒有圖要確認就直接發版', narrow455).verdict, 'consent', 'BL-458 對照:第一版窄寫法把「沒有圖要確認就直接發版」判成同意')
+  assert.equal(classifyConsentPrompt('沒有我要確認的圖就可以發版', narrow455).verdict, 'deferred', 'BL-458 對照:兩版都認得 BL-455 第二例')
+  //     會紅的對照組(只在記憶體裡複製判準,不寫檔):逐條拿掉新詞,它負責的那一句必須改判回 consent;5e 那一句(ND1)在每一種拿掉的版本下仍是 consent
+  const NEW_CONDITIONAL_ANCHORS = [
+    ['準備(要)?(發版|發布|發佈)', '準備發版'],
+    ['(?<![次回])(發版|發布|發佈)(前|之前)(?![的端台])', '發版之前把 CI 修好，然後發版'],
+    ['(?<![因認以作成行稱視])為(了)?(發版|發布|發佈)', '這些待辦都是為了發版'],
+    ['沒有.{0,8}(要|待|需要|得|讓|給)(我)?(確認|看|決定|過目).{0,12}就.{0,4}(發版|發布|發佈)', '沒有我要確認的圖就可以發版'],
+  ]
+  for (const [marker, anchor] of NEW_CONDITIONAL_ANCHORS) {
+    assert.ok(livePolicy.conditionalMarkers.includes(marker), `清單裡沒有「${marker}」—— 這張對照表跟 release-workflow.json 漂移了`)
+    assert.equal(classifyConsentPrompt(anchor).verdict, 'deferred', `「${anchor}」現在應判 deferred`)
+    assert.equal(classifyConsentPrompt(anchor, withoutMarker(marker)).verdict, 'consent',
+      `拿掉「${marker}」之後「${anchor}」沒有改判 = 這一條詞量不到,綠燈是零證據`)
+    assert.equal(classifyConsentPrompt(AI_SIDE, withoutMarker(marker)).verdict, 'consent', '5e 那一類不得被任何一條詞牽動(ND1)')
+  }
+  //     窄化那一面的對照:換回規格字面(沒有前後字)的寫法,上面三句看過預覽的同意必須改判 deferred —— 證明前後字真的在擋誤判
+  const looseWords = { ...livePolicy, conditionalMarkers: livePolicy.conditionalMarkers.map((item) => ({
+    '(?<![次回])(發版|發布|發佈)(前|之前)(?![的端台])': '(發版|發布|發佈)(前|之前)',
+    '(?<![因認以作成行稱視])為(了)?(發版|發布|發佈)': '為(了)?(發版|發布|發佈)',
+  })[item] ?? item) }
+  for (const text of ['發版前的預覽我看過了，發版', '上次發版前改的那些我看過了，發版', '因為發版失敗了，重新發版']) {
+    assert.equal(classifyConsentPrompt(text, looseWords).verdict, 'deferred', `換回沒有前後字的寫法後「${text}」沒有改判 = 窄化量不到`)
+  }
+  //     疑問詞:逐詞拿掉,它負責的那一句必須改判回 consent(第 6 步問句那一面量得到每一個詞)
+  const NEW_QUESTION_ANCHORS = [
+    ['多久', '還要多久才能發版'], ['什麼時候', '什麼時候發版'], ['何時', '何時發版'],
+    ['幾時', '幾時發版'], ['怎麼', '怎麼發版'], ['為什麼', '為什麼發版'],
+  ]
+  for (const [word, anchor] of NEW_QUESTION_ANCHORS) {
+    assert.ok(livePolicy.questionMarkers.includes(word), `questionMarkers 裡沒有「${word}」—— 這張對照表跟 release-workflow.json 漂移了`)
+    assert.equal(classifyConsentPrompt(anchor).verdict, 'question', `「${anchor}」現在應判 question`)
+    const without = { ...livePolicy, questionMarkers: livePolicy.questionMarkers.filter((item) => item !== word) }
+    assert.equal(classifyConsentPrompt(anchor, without).verdict, 'consent', `拿掉「${word}」之後「${anchor}」沒有改判 = 這一個詞量不到`)
+  }
+  //     5f / 5g 鎖的句子(含 user 真實原話)判定不得被這次的新詞牽動:跟拿掉全部新詞的判準逐句比
+  const before1212 = {
+    ...livePolicy,
+    conditionalMarkers: livePolicy.conditionalMarkers.filter((item) => !NEW_CONDITIONAL_ANCHORS.some(([marker]) => marker === item)),
+    questionMarkers: livePolicy.questionMarkers.filter((item) => !NEW_QUESTION_ANCHORS.some(([word]) => word === item)),
+  }
+  for (const text of LOCKED_BEFORE) {
+    assert.equal(classifyConsentPrompt(text).verdict, classifyConsentPrompt(text, before1212).verdict,
+      `「${text.slice(0, 40)}」的判定被 BL-455 的新詞牽動了 —— 這次只該改「發版是目的 / 條件在 user 身上 / 沒問號的問句」那幾類`)
+  }
+
   // 重新落地一份乾淨的同意,讓後面的格子有東西可用
   writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'test' })
 
@@ -507,14 +607,15 @@ try {
   }
 
   // 2026-11-21 PROC-H:同意第 6 步與 UserPromptSubmit 問句提醒「一題只答一次」共用 isQuestionText(repo 裡另有兩份問句判斷,見它的註解)。
-  // 兩面對照:問句記號 / A-不-A 要認得;陳述句不能誤認;沒有記號的問句是已知缺口(鎖住現況,改要連同意判準一起看)。
-  for (const q of ['確定所有時間都花得有意義?', '這樣可以嗎', '要不要先跑測試', '能不能先停一下', '是否要重跑？']) {
+  // 兩面對照:問句記號 / A-不-A / 疑問詞要認得;陳述句不能誤認。
+  // 2026-12-12 BL-455 第三例:疑問詞(多久 / 什麼時候 / 何時 / 幾時 / 怎麼 / 為什麼)補進 questionMarkers 之後,
+  // 「大概還要多久」這類沒有問號的問句認得到了(先前這裡鎖的是「認不到」的已知缺口;逐詞量得到的對照在 5j)。
+  for (const q of ['確定所有時間都花得有意義?', '這樣可以嗎', '要不要先跑測試', '能不能先停一下', '是否要重跑？', '大概還要多久']) {
     assert.equal(isQuestionText(q), true, `「${q}」是問句`)
   }
   for (const statement of ['把 sidebar 的間距改成 16', '發版', '全部做完再回報']) {
     assert.equal(isQuestionText(statement), false, `「${statement}」不是問句`)
   }
-  assert.equal(isQuestionText('大概還要多久'), false, '沒有問句記號的問句目前認不到(已知缺口,見 isQuestionText 註解)')
   // 第 6 步改用 isQuestionText 之後,同意判定不變:問號 + 同意詞仍是 question,A-不-A + 同意詞仍在第 2 步攔下
   assert.equal(classifyConsentPrompt('可以發版了嗎?').verdict, 'question')
   assert.equal(classifyConsentPrompt('要不要發版').verdict, 'question')
@@ -804,7 +905,11 @@ export const PaidStampProbe: Story = {
     assert.equal(consentedPreviewCommit({ statuses, recordedAt: '2026-12-06T05:30:00Z', pullRequestNumber: 999, preview }).sha, B,
       'BL-228:同意在 B 部署好之後 → 綁 B')
     assert.equal(consentedPreviewCommit({ statuses, recordedAt: '2026-12-06T04:00:00Z', pullRequestNumber: 999, preview }).sha, null,
-      'BL-228:同意當下這個 PR 還沒有成功的預覽 → 不綁')
+      'BL-228:同意當下這個 PR 還沒有成功的預覽 → 預覽這一支選不到')
+    assert.equal(consentedPreviewCommit({ statuses, recordedAt: '2026-12-06T04:00:00Z', pullRequestNumber: 999, preview }).noPreviewBeforeConsent, true,
+      'BL-458 必修 2:「說話前沒有成功的預覽」標得出來(與設定缺 / 時間讀不懂分開)')
+    assert.equal(consentedPreviewCommit({ statuses, recordedAt: 'x', pullRequestNumber: 999, preview }).noPreviewBeforeConsent, undefined,
+      'BL-458 必修 2:時間讀不懂不是「沒有預覽」那一格')
     assert.equal(consentedPreviewCommit({ statuses, recordedAt: 'x', pullRequestNumber: 999, preview }).sha, null, 'BL-228:時間讀不懂 → 不綁')
     assert.equal(consentedPreviewCommit({ statuses, recordedAt: T, pullRequestNumber: 999, preview: { ...preview, statusContextPattern: undefined } }).sha, null,
       'BL-228:SSOT 缺預覽狀態設定 → 不綁')
@@ -827,6 +932,29 @@ export const PaidStampProbe: Story = {
       'BL-228:之後只有版號 / 治理檔變動(產品指紋不變)→ 覆蓋')
     assert.equal(consentCoversHead({ receipt: outcome.receipt, branch, headSha: B, currentProductDigest: digests[B] }).ok, false,
       'BL-228:同意之後預覽看得見的內容變了 → 要重新確認')
+    assert.equal(outcome.receipt.consentBase, 'preview', 'BL-458 必修 2:有預覽時照舊綁預覽那一版(行為不變)')
+
+    // BL-458 規格核對必修 2:main 上事先說「發版」、那時這份工作還沒有成功的預覽 → 綁說話當下 main 的內容(mainHeadSha)。
+    // 改前這一格回「不綁」(事先同意永遠綁不上);沒記 mainHeadSha、預覽設定缺照舊不綁。
+    const MAIN = 'd'.repeat(40)
+    digests[MAIN] = '4'.repeat(64)
+    const early = { ...pending, mainHeadSha: MAIN, recordedAt: '2026-12-06T04:00:00.000Z' }
+    const onMain = bindPendingReleaseConsent({ pending: early, pullRequest: pr, branch: 'pkg/b161', statuses, preview, digestFor: sha => digests[sha] })
+    assert.equal(onMain.bound, true, `BL-458 必修 2:說話前沒有預覽 → 綁說話當下 main 的內容;實得:${onMain.reason}`)
+    assert.equal(onMain.receipt.consentedHeadSha, MAIN, 'BL-458 必修 2:同意那一版 = mainHeadSha')
+    assert.equal(onMain.receipt.productDigest, digests[MAIN], 'BL-458 必修 2:指紋取 mainHeadSha 那一版')
+    assert.equal(onMain.receipt.consentBase, 'main-head-no-preview', 'BL-458 必修 2:收據記下同意那一版從哪裡來')
+    assert.equal(onMain.receipt.previewStatusAt, null, 'BL-458 必修 2:沒有預覽就不寫預覽時間')
+    assert.equal(consentCoversHead({ receipt: onMain.receipt, branch, headSha: B, currentProductDigest: digests[B] }).ok, false,
+      'BL-458 必修 2:綁上之後內容變了、沒有算成品頁 → 不覆蓋(仍由同一支 consentReviewCoverage 判)')
+    const noMain = bindPendingReleaseConsent({ pending: { ...early, mainHeadSha: null }, pullRequest: pr, statuses, preview, digestFor: sha => digests[sha] })
+    assert.equal(noMain.bound, false, 'BL-458 必修 2:待綁定沒記 mainHeadSha → 不綁')
+    assert.match(noMain.reason, /mainHeadSha/, 'BL-458 必修 2:不綁的理由指名缺 mainHeadSha')
+    assert.equal(bindPendingReleaseConsent({ pending: early, pullRequest: pr, statuses, preview: { ...preview, site: undefined }, digestFor: sha => digests[sha] }).bound, false,
+      'BL-458 必修 2:預覽設定缺照舊不綁(不改綁 main)')
+    assert.equal(bindPendingReleaseConsent({ pending: { ...early, recordedAt: 'x' }, pullRequest: pr, statuses, preview, digestFor: sha => digests[sha] }).bound, false,
+      'BL-458 必修 2:時間讀不懂照舊不綁(不改綁 main)')
+
     applyBoundReleaseConsent(outcome.receipt)
     assert.equal(existsSync(PENDING), false, 'BL-228:綁上之後待綁定檔刪掉')
     assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).binding, 'pending-bound')
@@ -841,6 +969,173 @@ export const PaidStampProbe: Story = {
     writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'test' })
     assert.equal(existsSync(PENDING), false, 'BL-228:工作分支上直接落地 = 新的一次授權,取代待綁定')
     rmSync(CURRENT, { force: true })
+  }
+
+  // 12. BL-458(2026-12-12 第三次修正):同意之後預覽看得見的內容變了 → 從同意那一版起算成品頁(成品頁同一支),要你看、
+  //     你答過但還沒看過成品、要你決定都是 0 項才覆蓋(要你決定算整份待辦的待決題 —— AI 推導,比原話嚴)。
+  //     user 逐字:「有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版」
+  //     12a 判定表(純函式 consentReviewCoverage,經 consentCoversHead 呼叫);12b 經 readReleaseConsent 走真的檢視頁判定
+  //     (user-review-page.mjs 子行程,同一支 CLI),夾具 commit 只寫進暫存物件庫,不動 repo 的 index / refs / 工作樹 / 待辦正本。
+  {
+    const differs = { schemaVersion: 3, productDigest: '1'.repeat(64), quote: '發版', consentedHeadSha: 'a'.repeat(40) }
+    const covers = (review, digest = '2'.repeat(64)) => consentCoversHead({ receipt: differs, branch, headSha: 'b'.repeat(40), currentProductDigest: digest, reviewSinceConsent: review })
+    const TABLE = [
+      // [格, 檢視頁判定結果, 覆不覆蓋]
+      ['沒有算檢視頁判定(改前就是這一格:指紋一變就失效)', null, false],
+      ['算不出(git 讀不到同意當下那一版)', { problem: 'git 讀不到同意當下那一版的 commit' }, false],
+      ['形狀不對(少一份清單)', { look: [], decide: [] }, false],
+      ['清單裡有空名字', { look: [''], decide: [], settled: [] }, false],
+      ['三類都是 0', { look: [], decide: [], settled: [] }, true],
+      ['要你看 1 項', { look: [`${'BL-'}9001(file:packages/design-system/src/components/Button/button.tsx)`], decide: [], settled: [] }, false],
+      ['要你決定 1 項', { look: [], decide: [`${'BL-'}9002「選哪一種」`], settled: [] }, false],
+      ['你答過、還沒看過成品 1 項', { look: [], decide: [], settled: [`${'BL-'}9003「付款鈕文案」`] }, false],
+    ]
+    for (const [cell, review, ok] of TABLE) {
+      const verdict = covers(review)
+      assert.equal(verdict.ok, ok, `BL-458 判定表「${cell}」:${ok ? '覆蓋' : '不覆蓋'}`)
+      if (!ok && review && (review.look?.length || review.decide?.length || review.settled?.length) && !review.look?.includes('')) {
+        for (const name of [...review.look, ...review.decide, ...review.settled]) assert.ok(verdict.reason.includes(name), `BL-458「${cell}」:逐項列出名字(${name})`)
+      }
+    }
+    assert.equal(covers({ look: ['x'], decide: [], settled: [] }, '1'.repeat(64)).ok, true, 'BL-458:指紋相同照舊覆蓋(判定結果不參與)')
+    assert.equal(covers({ look: [], decide: [], settled: [] }, null).ok, false, 'BL-458:算不出當前指紋照舊不覆蓋')
+    // 規格核對必修 3:讀取端重判收據原話(與落地、待綁定同一支判準)—— 判準修過之後,修之前誤記的問句收據不得繼續覆蓋
+    const sameDigest = (quote) => consentCoversHead({ receipt: { ...differs, quote }, branch, headSha: 'b'.repeat(40), currentProductDigest: '1'.repeat(64) })
+    assert.equal(sameDigest('發版').ok, true, 'BL-458 必修 3 對照:原話「發版」、指紋相同 → 照舊覆蓋')
+    const asked = sameDigest('還要多久才能發版')
+    assert.equal(asked.ok, false, 'BL-458 必修 3:原話「還要多久才能發版」(現行判準 = 問句)→ 不覆蓋,即使指紋相同')
+    assert.match(asked.reason, /還要多久才能發版/, 'BL-458 必修 3:理由指名那句原話')
+    assert.match(asked.reason, /question/, 'BL-458 必修 3:理由寫出現行判準判成什麼')
+    assert.equal(sameDigest('沒有圖要確認就直接發版').ok, false, 'BL-458 必修 3:條件句收據也不覆蓋')
+    assert.equal(consentCoversHead({ receipt: { schemaVersion: 2, branch: 'claude/x', consentedHeadSha: 'a'.repeat(40), quote: '要不要發版?' }, branch: 'claude/x', headSha: 'a'.repeat(40) }).ok, false,
+      'BL-458 必修 3:舊格式(綁分支)的問句收據也不覆蓋 —— 同一支判定')
+
+    // 12b 真的檢視頁判定:同意當下那一版 = HEAD,之後加一個預覽看得見的元件檔(指紋一定變)
+    const commonDir = resolve(ROOT, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).trim())
+    const scratch = mkdtempSync(join(tmpdir(), 'bl458-objects-'))
+    const savedEnv = Object.fromEntries(['GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_INDEX_FILE', 'GOVERNANCE_REVIEW_SAME_MACHINE_DIR'].map(k => [k, process.env[k]]))
+    process.env.GIT_OBJECT_DIRECTORY = join(scratch, 'objects')
+    process.env.GIT_ALTERNATE_OBJECT_DIRECTORIES = join(commonDir, 'objects')
+    process.env.GIT_INDEX_FILE = join(scratch, 'index')
+    // 量測缺那一格要真的缺:指向不存在的目錄(不讀這台機器上可能有的同機量測)
+    process.env.GOVERNANCE_REVIEW_SAME_MACHINE_DIR = join(scratch, 'no-same-machine')
+    mkdirSync(process.env.GIT_OBJECT_DIRECTORY, { recursive: true })
+    const git = (args, input) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024 }).trim()
+    try {
+      const consentAt = git(['rev-parse', 'HEAD^{commit}'])
+      const FIX = 'packages/design-system/src/components/Button/__bl458-fixture__.tsx'
+      const LEDGER = 'packages/design-system/ds-changes.json'
+      const ITEMS = 'governance/backlog/items.json'
+      // 合成編號用組字串拼(寫死會被待辦的單一住處防線當成「指向不存在的待辦」,同 backlog.mjs 的寫法)
+      const FIX_ID = `${'BL-'}${'999'}`
+      const ledgerAtHead = JSON.parse(git(['show', `HEAD:${LEDGER}`]))
+      const itemsAtHead = JSON.parse(git(['show', `HEAD:${ITEMS}`]))
+      const { version } = reviewPageRun({ base: consentAt, head: consentAt })
+      assert.ok(ledgerAtHead.releases[version], `BL-458 夾具:帳本有 ${version} 那一節`)
+      const SAID = '付款鈕改成先確認再送出'
+      const SEEN = '預覽上的付款鈕我看過了可以'
+      const withEntry = (reviewPage) => {
+        const ledger = structuredClone(ledgerAtHead)
+        ledger.releases[version].changes = [...(ledger.releases[version].changes ?? []), {
+          id: `${version}/bl458-fixture`, surface: 'component', target: 'Button 夾具', change: 'behavior', do: '夾具。',
+          spec: 'src/components/Button/button.spec.md「定位」', paths: [FIX], backlog: [FIX_ID], reviewPage,
+        }]
+        return `${JSON.stringify(ledger, null, 2)}\n`
+      }
+      const withItem = (seenDate) => `${JSON.stringify({ ...itemsAtHead, items: [...itemsAtHead.items, {
+        id: FIX_ID, kind: 'user-directed', status: 'done', title: 'BL-458 夾具:付款鈕先確認再送出',
+        source: [{ quote: SAID, date: '2025-12-01', ref: 'chat' }, { quote: SEEN, date: seenDate, ref: '發版前檢視頁 https://deploy-preview-999--fixture.netlify.app' }],
+      }] }, null, 2)}\n`
+      // 改到 FIX 的 commit 在 2026-01-01 10:00(user 的 seen 要晚於它才算看過成品)
+      const commitWith = (files) => {
+        git(['read-tree', consentAt])
+        for (const [path, text] of Object.entries(files)) {
+          git(['update-index', '--add', '--cacheinfo', `100644,${git(['hash-object', '-w', '--stdin'], text)},${path}`])
+        }
+        const tree = git(['write-tree'])
+        const when = '2026-01-01T10:00:00+08:00'
+        return execFileSync('git', ['commit-tree', tree, '-p', consentAt, '-m', 'BL-458 夾具'], {
+          cwd: ROOT, encoding: 'utf8',
+          env: { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when, GIT_AUTHOR_NAME: 'fixture', GIT_AUTHOR_EMAIL: 'fixture@example.invalid', GIT_COMMITTER_NAME: 'fixture', GIT_COMMITTER_EMAIL: 'fixture@example.invalid' },
+        }).trim()
+      }
+      const FIX_TEXT = 'export const bl458FixtureLabel = \'先確認再送出\'\n'
+      const decided = (seenDate) => commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'decided', backlog: FIX_ID, quote: SAID, seen: SEEN }), [ITEMS]: withItem(seenDate) })
+      const CASES = {
+        confirmed: decided('2026-01-02'),
+        unregistered: commitWith({ [FIX]: FIX_TEXT }),
+        unmeasured: commitWith({ [FIX]: FIX_TEXT, [LEDGER]: withEntry({ skip: 'imperceptible' }) }),
+        seenTooEarly: decided('2025-12-31'),
+      }
+      assert.notEqual(productContentDigest(CASES.confirmed), productContentDigest(consentAt), 'BL-458 夾具:同意之後預覽看得見的內容真的變了(不是空跑)')
+
+      rmSync(CURRENT, { force: true })
+      const receipt458 = writeReleaseConsent({ headSha: consentAt, branch, quote: '發版', source: 'test' })
+      const read = (headSha, extra = {}) => {
+        const gaps = []
+        return { receipt: readReleaseConsent({ branch, headSha, releaseLookup: () => false, gaps, ...extra }), gaps: gaps.join(';') }
+      }
+      const ok = read(CASES.confirmed)
+      assert.ok(ok.receipt, `BL-458:同意之後的改動 user 逐項看過成品(seen 晚於最後一個改動)→ 覆蓋,不用再說一次;實得:${ok.gaps}`)
+      assert.match(ok.receipt.coverage, /每一處改動/, 'BL-458:覆蓋的理由寫明每一處改動都有排除理由')
+      // 對照組:不算檢視頁判定(= 改前「指紋一變就失效」)同一格不覆蓋 —— 覆蓋是新判定給的,不是別的路徑
+      assert.equal(read(CASES.confirmed, { reviewLookup: () => null }).receipt, null, 'BL-458 對照:不算檢視頁判定 → 不覆蓋')
+
+      const missing = read(CASES.unregistered)
+      assert.equal(missing.receipt, null, 'BL-458:有一項沒確認(帳本沒登記、沒有排除理由)→ 停')
+      assert.ok(missing.gaps.includes(`file:${FIX}`), `BL-458:停下時指名那一項;實得:${missing.gaps}`)
+
+      const unmeasured = read(CASES.unmeasured)
+      assert.equal(unmeasured.receipt, null, 'BL-458:寫「肉眼看不出」但沒有同機量測 → 停')
+      assert.ok(unmeasured.gaps.includes(FIX_ID), 'BL-458:量測缺時指名那一項')
+      assert.match(unmeasured.gaps, /同機量測/, `BL-458:理由寫明缺同機量測;實得:${unmeasured.gaps}`)
+
+      const early = read(CASES.seenTooEarly)
+      assert.equal(early.receipt, null, 'BL-458:seen 原話早於改到該檔的最後一個 commit → 停(看的不是成品)')
+      assert.match(early.gaps, /user 看的時候\(2025-12-31\)這個改動還沒做完/, `BL-458:理由寫明看的時候改動還沒做完(沒看過成品);實得:${early.gaps}`)
+
+      // 規格核對必修 2(兩面,走真的成品頁判定):user 在 main 上事先說「發版」、那時這份工作還沒有任何成功的預覽
+      // → 綁說話當下 main 的內容(這裡 = consentAt);之後的改動照成品頁 0 項才覆蓋,有一項沒確認就停。
+      rmSync(CURRENT, { force: true })
+      const pendingOnMain = writePendingReleaseConsent({ quote: '發版', source: 'test', mainHeadSha: consentAt })
+      const boundOnMain = bindPendingReleaseConsent({
+        pending: pendingOnMain, pullRequest: { number: 999, state: 'OPEN' }, branch, statuses: [], preview: workflow.automation.preview,
+      })
+      assert.equal(boundOnMain.bound, true, `BL-458 必修 2:main 上說「發版」、PR 還沒有預覽 → 綁得上;實得:${boundOnMain.reason}`)
+      assert.equal(boundOnMain.receipt.consentedHeadSha, consentAt, 'BL-458 必修 2:同意那一版 = 說話當下 main 的內容')
+      applyBoundReleaseConsent(boundOnMain.receipt)
+      const mainOk = read(CASES.confirmed)
+      assert.ok(mainOk.receipt, `BL-458 必修 2:之後的改動成品頁 0 項 → 覆蓋;實得:${mainOk.gaps}`)
+      const mainMissing = read(CASES.unregistered)
+      assert.equal(mainMissing.receipt, null, 'BL-458 必修 2:之後有一項沒確認 → 停')
+      assert.ok(mainMissing.gaps.includes(`file:${FIX}`), `BL-458 必修 2:停下時指名那一項;實得:${mainMissing.gaps}`)
+
+      // 規格核對必修 3(兩面,走 readReleaseConsent):current.json 的原話是問句(BL-455 之前的判準把它誤記成同意)→ 不覆蓋且指名;
+      // 原話「發版」→ 照舊覆蓋。兩格的指紋都等於同意那一版(差別只在原話),所以擋下的是重判,不是指紋。
+      writeFileSync(CURRENT, `${JSON.stringify({ ...receipt458, quote: '還要多久才能發版', source: 'hook-user-prompt' }, null, 2)}\n`)
+      const askedReceipt = read(consentAt)
+      assert.equal(askedReceipt.receipt, null, 'BL-458 必修 3:原話「還要多久才能發版」的收據 → 不覆蓋')
+      assert.match(askedReceipt.gaps, /還要多久才能發版/, `BL-458 必修 3:不覆蓋的理由指名那句原話;實得:${askedReceipt.gaps}`)
+      writeFileSync(CURRENT, `${JSON.stringify(receipt458, null, 2)}\n`)
+      assert.ok(read(consentAt).receipt, 'BL-458 必修 3 對照:原話「發版」、同一份指紋 → 照舊覆蓋')
+
+      writeFileSync(CURRENT, `${JSON.stringify({ ...receipt458, consentedHeadSha: '1'.repeat(40) }, null, 2)}\n`)
+      const unreadable = read(CASES.confirmed)
+      assert.equal(unreadable.receipt, null, 'BL-458:git 讀不到同意當下那一版 → 停(算不出不當成看過)')
+      assert.match(unreadable.gaps, /git 讀不到/, `BL-458:理由寫明讀不到;實得:${unreadable.gaps}`)
+
+      // 一份同意 = 一次 final release 照舊:覆蓋了,但這份授權已經發過一版 → 不得再覆蓋
+      writeFileSync(CURRENT, `${JSON.stringify(receipt458, null, 2)}\n`)
+      recordConsentRelease('0.1.0-beta.996', receipt458.authorizationId)
+      assert.equal(readReleaseConsent({ branch, headSha: CASES.confirmed, releaseLookup: () => true }), null, 'BL-458:一份同意一次發布照舊(已發過 → 不覆蓋)')
+      rmSync(CURRENT, { force: true })
+    } finally {
+      for (const [key, value] of Object.entries(savedEnv)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+      rmSync(scratch, { recursive: true, force: true })
+    }
   }
 
   const urls = previewUrls(workflow, base)

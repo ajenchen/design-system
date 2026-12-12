@@ -31,7 +31,7 @@
 //    例句、「…做完了就發版」為何不收、待辦,寫在函式內第 4 步;
 //    `scripts/tests/test-release-consent.mjs` 5e、5f 鎖住現況(2026-11-18)。
 // 5. 沒有同意詞 → none。
-// 6. **問句**(可以嗎／是否／…嗎／?)→ question。保守側:
+// 6. **問句**(可以嗎／是否／…嗎／?／多久、何時這類疑問詞)→ question。保守側:
 //    不記錄、也不撤回,而且**必須印出來讓人知道它被擋了**(靜默丟棄才是真正的傷害)。
 // 7. **只是提到**(2026-11-21,工作包 RC-LANG-FP)→ mention。每一處同意詞都不是在下指示:
 //    前面緊接 mentionPrefixes(上次 / 已 / 沒 …),或後面接的不是 directiveEndings(句尾或標點,中間可夾語助詞、
@@ -109,7 +109,9 @@ const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
  * 不是 repo 裡唯一的問句判斷(照實列,尚未合併):packages/design-system/ds-canonical/hooks/lib/ask-route.mjs 的 isQuestion
  *(逐句看句尾 ?/嗎/呢),以及 packages/design-system/ds-canonical/hooks/stop_self_audit.sh Mechanism 9 的 ASK_TAIL_RE
  *(user 訊息最後一行是不是徵詢句尾)。三份判的範圍不同,合併要另外對過各自的判定。
- * 已知看不到:沒有問句記號的問句(「大概還要多久」)—— 要收得改 questionMarkers,而那份清單同時決定發版同意,不在這裡擴。
+ * 疑問詞(多久 / 什麼時候 / 何時 / 幾時 / 怎麼 / 為什麼)2026-12-12 起也在 questionMarkers(BL-455 第三例:user 問「還要多久才能發版」
+ * 沒有問號、被記成同意),所以「大概還要多久」這類沒有問號的問句兩邊都認得到;代價照實寫:陳述句裡帶這些詞(「不管怎麼樣」)也算問句 ——
+ * 發版同意那一側是保守側(不記錄也不撤回、hook 會出聲),問句提醒那一側是多提醒一次。仍認不到的:沒有問號也沒有這些詞的問句。
  */
 export function isQuestionText(text, policy = loadConsentPolicy()) {
   const value = typeof text === 'string' ? text : ''
@@ -212,7 +214,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    —— 那句是 2026-09-20 針對「同意綁 commit／分支、切一次工作就要重講」說的;
   //    拿來套到這一類(改判 deferred 會逼 user 再講一次「發版」)是 AI 推導。
   //    以下也是 AI 推導:這類說法是 user 把「做完」交給 AI 判;保護不靠再問 user,而是同意綁產品指紋
-  //    (scripts/tools/release-orchestrator.mjs `consentCoversHead`),預覽看得見的檔一動就失效、要重新確認,
+  //    (scripts/tools/release-orchestrator.mjs `consentCoversHead`),預覽看得見的檔一動,從同意那一版起算的成品頁(含待決題)要 0 項才不必重新確認(BL-458),
   //    合併前 required CI 仍要全綠;AI 誤報「做完」是回報誠實的問題,改判準修不到它。
   //    照 455f1583 的意圖,這一類也算條件句;不收是 ND1 只對這一類的刻意例外,不是放過其他條件句的理由。
   //    (本檔判定順序第 1 點的例句「我不是老早就說滿足我的要求就發版了嗎?」沒標出處、對不到原始對話,
@@ -232,6 +234,18 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    deferred(命中「先…再」「如果」,ND1 只管「…做完了就」那一類)。
   //    磁碟上 user 真的說過、含發版 / 發布字樣的話(2026-09-25 到 11-20 的 transcript 掃出 17 則)在收緊前後判定全部不變;
   //    其中與「要不要發版」同形狀的 10 句 5g 逐句鎖住 —— 補的詞只動到上面那些例句,沒有動到 user 實際講過的任何一句。
+  //
+  //    **2026-12-12 BL-455 再補兩類(5j 逐句鎖住)**:user 兩句原話被記成同意 ——
+  //      (a) 發版是目的、不是指令:「準備(要)發版」「發版前 / 之前…」「為了發版…」(原話「…把該做或是現在可以做的待辦做一做準備發版」)。
+  //          三條都帶前後字擋已看過的同意:「發版前的預覽我看過了，發版」(的 = 修飾語)、「上次發版前…」(講別次)、
+  //          「因為發版失敗了，重新發版」(因為 / 認為 / 以為 / 作為… 的「為」不是「為了」)都仍是 consent。
+  //      (b) 條件在 user 身上、以「沒有…(要 / 待 / 需要 / 得 / 讓 / 給)(我)(確認 / 看 / 決定 / 過目)…就…發版」說的
+  //          (原話「沒有我要確認的圖就可以發版」;BL-458 協調者例句「沒有圖要確認就直接發版」—— 第一版只認「沒有」後面緊接「我要 / 要我…」,
+  //          「沒有圖要確認」中間隔了「圖」就漏,2026-12-12 改成「沒有」與確認動詞之間最多 8 個字)。條件是「有沒有東西要 user 先確認」,
+  //          不是現在就發;user 事先直接說「發版」才是事先同意(BL-458:同意之後的改動由發版閘照成品頁判,不靠這句條件句)。
+  //          只收這個窄形狀,**不收一般的「…就(可以)發版」**:5e「現在該做的任務都做完了就發版」(ND1)、5g 兩句 user 真實同意
+  //          (「…總之確保確認好之後就發版」「…還能發版完成的話就發版」)、5f「CI 綠了就發版」「預覽我看了沒問題就發版」、
+  //          與「現在就可以發版了」都會被一起擋掉 —— 前三類是刻意判 consent 的已定邊界,最後一句是明確同意。
   if (hasAny(value, policy.conditionalMarkers) && hasLiteral(value, policy.consentPhrases)) {
     return { verdict: 'deferred', reason: '這是條件或延後的說法(等/確認後/才/如果…),不是現在就發' }
   }

@@ -1330,7 +1330,8 @@ test('發版同意綁「使用者看過的產品內容」,不綁 commit 也不�
       `分支「${branch}」不該影響同意是否成立 —— 分支是我切工作的單位,不是 user 授權的單位`,
     )
   }
-  // 安全面(2026-09-02 事故那一格)完全保留:user 看過的東西變了就必須重新確認
+  // 安全面(2026-09-02 事故那一格)完全保留:user 看過的東西變了、又沒有「之後逐項看過」的檢視頁判定 → 要重新確認
+  // (有判定的那一面:scripts/tests/test-release-consent.mjs 第 12 段,BL-458)
   assert.equal(consentCoversHead({ receipt, branch: 'claude/a', headSha: 'f'.repeat(40), currentProductDigest: '0'.repeat(64) }).ok, false)
   assert.equal(consentCoversHead({ receipt, branch: 'claude/a', headSha: 'f'.repeat(40), currentProductDigest: null }).ok, false, '算不出指紋要保守視為不覆蓋')
   assert.equal(consentCoversHead({ receipt: { ...receipt, productDigest: null }, currentProductDigest: digest }).ok, false)
@@ -1473,7 +1474,8 @@ test('「讀不到 release」不得當成「那一版沒發出去」—— 一�
   // 兩個消費點都必須真的接上,否則上面整張表是紙上的
   // 同意閘那一側:相依必須**可注入**(否則那一格永遠只測得到一個方向 = M32 參數邊界盲點),
   // 而且**預設要走線上**(否則預設值就是另一個代理)。
-  assert.match(src, /readReleaseConsent\(\{ branch, headSha, releaseLookup = null \}/,
+  // (BL-458 之後同一個參數物件多了 reviewLookup / gaps 兩個可注入相依;releaseLookup 仍要是可注入、預設 null)
+  assert.match(src, /readReleaseConsent\(\{ branch, headSha, releaseLookup = null[,} ]/,
     '同意閘必須把「那一版發出去了嗎」做成可注入的相依')
   // 注入點回三值狀態;預設走線上;fail-closed 的組合在函式內部經同一支純函式(2026-09-22 稽核後的形狀)
   assert.match(src, /const lookupState = releaseLookup\s*\n\s*\|\| \(version => releasePublishedState\(releaseRepository\(\), `v\$\{version\}`\)\)/,
