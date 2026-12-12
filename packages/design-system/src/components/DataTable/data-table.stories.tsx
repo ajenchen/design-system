@@ -707,11 +707,13 @@ export const RowHeightMiddleWrapExpenses: Story = {
   },
 }
 
-// 自訂標準列高(data-table.spec.md「四、行高模式」標準列高):3C 零售品牌的商品影片庫,傳 standardRowHeight={44}(中尺寸那一檔 40)
-// —— 每一列多 4px,縮圖上下的空白也跟著變多(實量列高 71 → 75 = 縮圖 54 + 上下內距各 10 + 分隔線 1);表頭不跟。
+// 自訂標準列高(data-table.spec.md「四、行高模式」標準列高):3C 零售品牌的商品影片庫,傳 standardRowHeight={48}(中尺寸那一檔 40)
+// —— 每一列多 8px,縮圖上下的空白也跟著變多(列高 71 → 79 = 縮圖 54 + 上下內距各 12 + 分隔線 1);表頭不跟。
 // 依據(BL-447;user 2026-12-12 逐字):「我覺得這個範例可以呈現自訂列高標準的範例」「我選「2. 改這個範例來示範自訂列高，例如傳 56:每一列都變高，縮圖上下的空白也變多。」
 // 因為本來自然的東西應該就不用特別說明」「每列多4即可」—— 所以說明只講自訂列高,不說明縮圖照公式長高(那是本來就會的事)。
-// 2026-12-10 → 12-12 這一支曾不傳 standardRowHeight(BL-397);量測在 test-only 夾具 _first-line-fixture.tsx(data-table-invariants I50–I52)。
+// 2026-12-13 44 → 48(BL-461;user 逐字「這樣的話，那個縮圖的範例的列高想再客製化+4」「然後確保第一列真的上下邊距對稱」)。
+// 2026-12-10 → 12-12 這一支曾不傳 standardRowHeight(BL-397);量測在 test-only 夾具 _first-line-fixture.tsx(data-table-invariants I50–I52),
+// 這一支本身另由 I50「有縮圖的範例」量每一列縮圖到上面那條線(第一列 = 表頭線)與到自己分隔線的距離相等、= 公式值;改 x 要一起改那一條。
 // 縮圖很高、每一列內容從同一條線開始比較好讀,所以寫 verticalAlign="top"(這張表沒有擋因,不寫會整列置中)。
 // 縮圖 = AspectRatio 16:9 + 示範照片(寫法同 AspectRatio/aspect-ratio.stories.tsx「4/3 產品照片」;不放手刻灰底佔位 —— story-rules「禁止佔位符」)。
 // 每張照片都是已看過內容的 seed(對照出處:../Carousel/_carousel-demo.ts LAPTOP_PHOTOS、../AspectRatio/aspect-ratio.stories.tsx),影片標題配照片內容。
@@ -725,7 +727,7 @@ const VIDEO_ASSETS: VideoAsset[] = [
 export const RowHeightStandardThumbnails: Story = {
   name: '自訂標準列高:影片素材庫',
   parameters: {
-    docs: { description: { story: '想讓每一列都高一點時傳 `standardRowHeight`:這裡傳 44(中尺寸預設 40),每一列多 4px,縮圖上下的空白也跟著變多;表頭維持該尺寸那一檔。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`。' } },
+    docs: { description: { story: '想讓每一列都高一點時傳 `standardRowHeight`:這裡傳 48(中尺寸預設 40),每一列多 8px,縮圖上下的空白也跟著變多;表頭維持該尺寸那一檔。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<VideoAsset>[] = [
@@ -749,7 +751,7 @@ export const RowHeightStandardThumbnails: Story = {
     ]
     return (
       <div className="max-w-5xl">
-        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" standardRowHeight={44} verticalAlign="top" />
+        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" standardRowHeight={48} verticalAlign="top" />
       </div>
     )
   },

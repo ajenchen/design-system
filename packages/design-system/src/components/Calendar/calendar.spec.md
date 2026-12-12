@@ -496,6 +496,7 @@ DS 以桌機為主(`../../tokens/typography/typography.spec.md`「DS 主場景�
 - `calendar-decision-ledger.spec.md`
 - `calendar-parts.spec.md`
 - `color.spec.md`
+- `date-picker.spec.md`
 - `field-group.spec.md`
 - `header-canonical.spec.md`
 - `layoutSpace.spec.md`

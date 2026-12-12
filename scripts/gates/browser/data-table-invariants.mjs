@@ -1437,6 +1437,60 @@ for (const [label, cfg, x, density] of STD_CASES) {
   record('I50', `${label}:每一格第一行中線 = (${want} − 分隔線) ÷ 2(±0.1;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
     probeBad || (marks === 0 ? '一處都沒量到' : off.slice(0, 10).join(' | ')))
 }
+// I50 比一行高的內容 × 表頭線(2026-12-13,BL-461;user 逐字「然後確保第一列真的上下邊距對稱」):讀者看到的範例「自訂標準列高:影片素材庫」
+//   (data-table.stories.tsx RowHeightStandardThumbnails,standardRowHeight={48}、縮圖 54 比一行高),每一列量「縮圖頂 − 上面那條線的下緣」與
+//   「這一列自己的分隔線上緣 − 縮圖底」:兩者相等(±0.1),而且 = (x − 第一行盒 − 這一列的分隔線) ÷ 2(data-table.css「格子的上下內距」公式)。
+//   上面那條線:第 0 列 = 表頭的下分隔線(.dtHeaderRowGroup::after 畫出來的那條,從表頭群組的框與 ::after 的 bottom / height 算出它的下緣);
+//   其他列 = 上一列的下分隔線(上一列框的下緣)。上面 STD_CASES 量的是列框裡的內距(computed padding),表頭線若畫到第一列裡面(::after 往下伸)
+//   列框與內距都不變、量不到 —— 這一條改量「看得到的那條線」到縮圖的距離。x = 48 是範例傳的參數(期望值從參數算,不讀頁面的 --table-standard-row);
+//   範例改了 x 這條會紅,要一起改。寬鬆密度另跑一次(x + 8)。量不到表頭線 / 縮圖 / 少於 3 列 = 儀器失效,不讀成通過。
+{
+  const THUMB_STORY = 'design-system-components-datatable-展示--row-height-standard-thumbnails'
+  const THUMB_X = 48
+  for (const density of [null, 'lg']) {
+    const url = `${BASE}/iframe.html?id=${encodeURIComponent(THUMB_STORY)}&viewMode=story${density ? `&globals=${encodeURIComponent(`density:${density}`)}` : ''}`
+    await loadStory(url, '[data-datatable-panel="center"] [role="row"][data-row-index] [data-column-id="thumbnail"]')
+    const m = await page.evaluate(() => {
+      const r2 = (n) => Math.round(n * 100) / 100
+      const host = document.querySelector('[data-table-size]')
+      const group = host ? [...host.children].find((el) => el.classList.contains('dtHeaderRowGroup')) : null
+      const after = group ? getComputedStyle(group, '::after') : null
+      const lineBottom = group && after && after.content !== 'none' ? group.getBoundingClientRect().bottom - parseFloat(after.bottom) : NaN
+      const lineH = parseFloat(after?.height ?? '')
+      const anyCell = document.querySelector('[data-datatable-panel="center"] [role="row"][data-row-index] [data-cell-id]')
+      const lh = anyCell ? parseFloat(getComputedStyle(anyCell).lineHeight) : NaN
+      const fieldBorder = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--field-border-width')) || 0
+      const rows = [...document.querySelectorAll('[data-datatable-panel="center"] [role="row"][data-row-index]')]
+        .sort((a, b) => Number(a.getAttribute('data-row-index')) - Number(b.getAttribute('data-row-index')))
+      const out = []
+      let above = lineBottom
+      for (const row of rows) {
+        const rr = row.getBoundingClientRect()
+        const bb = parseFloat(getComputedStyle(row).borderBottomWidth) || 0
+        const thumb = row.querySelector('[data-column-id="thumbnail"]')?.lastElementChild?.firstElementChild
+        const tr = thumb?.getBoundingClientRect()
+        out.push({ idx: Number(row.getAttribute('data-row-index')), bb, rowH: r2(rr.height), thumbH: tr ? r2(tr.height) : null,
+          top: tr ? r2(tr.top - above) : null, bottom: tr ? r2(rr.bottom - bb - tr.bottom) : null })
+        above = rr.bottom
+      }
+      return { lineBottom: r2(lineBottom), lineH: r2(lineH), lh: r2(lh), fieldBorder, rows: out }
+    })
+    const want = expectStandardRow(THUMB_X, density)
+    const tag = `有縮圖的範例(standardRowHeight=${THUMB_X}${density ? '、寬鬆密度' : ''})`
+    const bad = !Number.isFinite(m.lineBottom) || !(m.lineH > 0) ? '量不到表頭的下分隔線(.dtHeaderRowGroup::after)'
+      : !Number.isFinite(m.lh) ? '量不到格子的行高'
+      : m.rows.length < 3 ? `只量到 ${m.rows.length} 列`
+      : m.rows.some((r) => r.thumbH == null || r.thumbH < 40) ? `縮圖量不到或太矮:${m.rows.map((r) => `r${r.idx} ${r.thumbH}`).join(' / ')}`
+      : null
+    if (bad) { record('I50', `${tag}:儀器`, false, `INSTRUMENT-FAIL ${bad}`); continue }
+    const pad = (r) => (want - m.lh - 2 * m.fieldBorder - r.bb) / 2
+    const lines = m.rows.map((r) => `r${r.idx} 上 ${r.top} / 下 ${r.bottom}(應 ${pad(r)},分隔線 ${r.bb})`).join(' | ')
+    record('I50', `${tag}:每一列縮圖到上面那條線 = 到自己的分隔線(第一列從表頭線量起,±0.1)`,
+      m.rows.every((r) => Math.abs(r.top - r.bottom) <= 0.1), lines)
+    record('I50', `${tag}:縮圖上下距離 = (${want} − 一行字高 ${m.lh} − 2 × 框寬 ${m.fieldBorder} − 這一列的分隔線) ÷ 2(±0.1)`,
+      m.rows.every((r) => Math.abs(r.top - pad(r)) <= 0.1 && Math.abs(r.bottom - pad(r)) <= 0.1), lines)
+  }
+}
 // I50 估計值:60 列 × x=56、表身上限 300(> 30 列 → 虛擬捲動,只掛上一部分列)。估計值錯了,還沒量過的列照估計值排 → 捲動總高 ≠ 60 × 56
 {
   await loadStory(firstLineUrl({ size: 'md', hug: false, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 60, standardRowHeight: 56, maxHeight: 300 }), '[data-first-line-fixture] [role="row"][data-row-index]')

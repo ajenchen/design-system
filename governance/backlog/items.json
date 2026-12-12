@@ -15589,7 +15589,8 @@
         "2026-12-12 23:40 防漂移與待決題(user「確保ssot不會漂移,然後你要我決策什麼?」,M19 /ensure-canonical):(1) 世界級(web-fetch 讀原始碼):MUI X DataGrid GridRootStyles.ts .MuiDataGrid-cell 上框線含在高度內、lineHeight: calc(var(--height) - 1px) → 置中在可見區、上下等;Polaris IndexTable.module.css .TableRow border-top + .TableCell:not(.TableCell-flush) padding: var(--p-space-150) 四邊等 → 可見區、上下等;Carbon _data-table.scss md padding-block 7px 6px + td border-block-end 1px → 置中在含線整盒、看得到的上 7 下 6(由數字推得,原始碼沒寫理由)= 我們現行做法。世界級分兩派(2:1),所以「置中基準」是產品畫面的真取捨,待 user 拍板:甲 可見區(上下相等,中尺寸 8/8;MUI、Polaris;我們表頭已是)/ 乙 含線整盒(維持現行 8.5/7.5;Carbon)。AI 建議甲。(2) 防漂移四層(實作 session 落地):① 規格 data-table.spec.md「四、行高模式」一句規則 + 一條公式,規劃檔 §5.3 性質 ③ 加取代指向;② 結構:線由 CSS [data-row-divider] 畫(--table-row-divider 同時是畫線寬與公式扣的值,只宣告一次),真列與載入中殼列共用 rowDividerAttr,浮層 getCellRect 讀 closest([data-row-divider]) 帶給宿主 —— 旗標以外無法畫線;③ 靜態閘:擴 scripts/gates/static/audit-data-table-row-mode-ssot.mjs(CI ci.yml:591,已有配對突變測試)加第三段八條:內距公式只宣告一次、--table-cell-pb 不得回流(五檔)、data-table.tsx 列上不得直接寫 border-b、旗標寫入恰一處且兩種列都用、浮層必讀列旗標、公式必讀分隔線變數不得寫死 px、非 0 線寬只宣告一次。兩面已證:現行原始碼紅 17 筆;照最終形改的五檔副本綠;八種注入漂移各自紅且理由正確(drift-proof.mjs);④ 瀏覽器閘 data-table-invariants 擴 I14 / I1-4:每格上內距 = 下內距、單行列第一行中線 = 可見區中線、浮層宿主旗標 = 所在列、進編輯位移容差 ≤0.1、模型 = 內容 + 上 + 下 + 分隔線(兩面:原版 856 列紅、只改列不帶浮層旗標 99 格紅、最終形綠)。草稿補丁與量測腳本存 main 資料夾 tmp/wip-2026-11-25-backup/notes/b162/bl447-ssot/(final-shape-draft.patch 只含五檔,不含規格 / 註解 / token-registry / 閘)。",
         "2026-12-12 23:55 user 決定置中基準 = 甲(原話見 source[4]);同一則的「準備發版」被 record_release_consent.sh 誤記成發版同意(main 資料夾 .git/governance-runtime/release-consent/pending.json,待綁定)—— 判定詞表在 infra/governance/release-workflow.json,「準備發版」應判非同意,另開工程項修;ds162 跑 release:auto 不讀 main 資料夾那份,不會誤用。",
         "2026-12-13 合回:dt447 兩個 commit(6e74d602d、0b8aa482d)以 --no-ff 併入 pkg/b162;帳本衝突 = 主線 BL-452 四條 removed 與本包 --table-cell-py / --table-first-line / --table-cell-pb(removed)並存,舊的 --table-cell-pb(default,BL-378)那條已併入 removed 條目。核對者必修 1(data-table-baseline-declared.json)與「71 → 75」實量,交 CI 像素基準分片與預覽截圖讀回",
-        "2026-12-13 協調者讀回實量(核對者非必修 3「71 → 75 只有算術」):實作者截圖 deviceScaleFactor 2(scratchpad shots/dt447,本機建置的 Storybook),影片素材庫相鄰兩條列分隔線的 y 距 前 142 → 後 150 裝置像素 = 71 → 75 CSS px,與範例註解、規格寫的值一致;一般表格(overview)第一欄文字墨跡上緣在有分隔線的 1–4 列各上移 2 裝置像素 = 1 CSS px,最後一列(沒有分隔線)不動 = 甲「看得到的區域置中」的預期。四張前後圖已在對話給 user。"
+        "2026-12-13 協調者讀回實量(核對者非必修 3「71 → 75 只有算術」):實作者截圖 deviceScaleFactor 2(scratchpad shots/dt447,本機建置的 Storybook),影片素材庫相鄰兩條列分隔線的 y 距 前 142 → 後 150 裝置像素 = 71 → 75 CSS px,與範例註解、規格寫的值一致;一般表格(overview)第一欄文字墨跡上緣在有分隔線的 1–4 列各上移 2 裝置像素 = 1 CSS px,最後一列(沒有分隔線)不動 = 甲「看得到的區域置中」的預期。四張前後圖已在對話給 user。",
+        "2026-12-13 協調者:第 1 / 2 / 4 列的落地錨點跟著 BL-461(44 → 48)改寫;第 5 列「每列多4即可」由 user 2026-12-13 的再 +4 取代,改指 BL-461"
       ],
       "source": [
         {
@@ -15625,12 +15626,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:726",
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:728",
               "anchor": "name: '自訂標準列高:影片素材庫'"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:710",
-              "anchor": "standardRowHeight={44}"
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:754",
+              "anchor": "standardRowHeight={48}"
             }
           ],
           "review": {
@@ -15644,16 +15645,16 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:726",
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:728",
               "anchor": "name: '自訂標準列高:影片素材庫'"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:728",
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:730",
               "anchor": "想讓每一列都高一點時傳 `standardRowHeight`"
             },
             {
               "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:711",
-              "anchor": "每一列多 4px,縮圖上下的空白也跟著變多"
+              "anchor": "每一列多 8px,縮圖上下的空白也跟著變多"
             }
           ],
           "review": {
@@ -15667,7 +15668,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:728",
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:730",
               "anchor": "想讓每一列都高一點時傳 `standardRowHeight`"
             },
             {
@@ -15686,8 +15687,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:710",
-              "anchor": "standardRowHeight={44}"
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:754",
+              "anchor": "standardRowHeight={48}"
             }
           ],
           "review": {
@@ -15698,21 +15699,13 @@
         {
           "source": 3,
           "sentence": "每列多4即可",
-          "state": "landed",
-          "landed": [
-            {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:710",
-              "anchor": "standardRowHeight={44}"
-            },
-            {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:711",
-              "anchor": "每一列多 4px,縮圖上下的空白也跟著變多"
-            }
-          ],
+          "state": "out-of-scope",
           "review": {
             "verdict": "做到",
             "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-13 dt447 核對,工作樹 agent-a4ac65adf210b4965、commit 0b8aa482d):6 列逐句判定,第 1–5 列與第 6 列「照你建議」做到;必修 1 =scripts/data/data-table-baseline-declared.json 未改(兩條 BL-168 (1) rewrites 已套不到),交 CI 的 DataTable 像素基準分片讀回,紅就補 BL-447 宣告並刪兩條舊 rewrites;「71 → 75」是算術,改預覽截圖讀回"
-          }
+          },
+          "to": "BL-461",
+          "reason": "2026-12-13 user 再要 +4(逐字「這樣的話，那個縮圖的範例的列高想再客製化+4」),「每列多 4」由 BL-461 的 standardRowHeight={48}(每列比預設多 8)取代"
         },
         {
           "source": 4,
@@ -16003,7 +15996,7 @@
       "id": "BL-450",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "②",
       "verifiedAt": "84eb821f7",
       "rootCause": "provider-hook-dispatcher-drops-artifact-publish-input",
@@ -16012,12 +16005,14 @@
       "evidence": [
         "2026-12-12 實測(ds162 @d1779efeb,第 3 群 --group-id g9b38d5bf18f70410):publish_version 帶 content 經派工入口 → 真頁與假頁都 exit 2「publish_version 沒有字串 content」;publish_files 指向 scratchpad 的頁 → 真頁與假頁都 exit 0,GOVERNANCE_WARNING「changed path escapes repository root」(放行)",
         "同樣兩份頁直接餵 packages/design-system/ds-canonical/hooks/check_review_page_publish.sh(不經派工入口):真頁 exit 0、假頁 exit 2(兩種工具都是)→ 閘本身判得對,問題只在派工入口",
-        "原因行:scripts/run-provider-hook.mjs「const compactToolInput = {}」之後只複製 command / prompt / script / skill / args;origin/main 同一段相同"
+        "原因行:scripts/run-provider-hook.mjs「const compactToolInput = {}」之後只複製 command / prompt / script / skill / args;origin/main 同一段相同",
+        "2026-12-13 合回 01c3addaa(治理分支 gov/b162-bl455-450-457-458,c5 895e576a6);規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):第一輪 3 條必修(散文與程式一致、沒有預覽改綁 main、讀收據重判原話)→ 實作者 c5 修 → 修正複驗三項做到、無新必修"
       ],
       "goalLink": {
         "block": "takeover",
         "component": "take-page"
-      }
+      },
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-451",
@@ -16680,7 +16675,7 @@
       "id": "BL-455",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "②",
       "verifiedAt": "84eb821f7",
       "rootCause": "release-consent-prep-phrase-false-positive",
@@ -16688,12 +16683,15 @@
       "suggestion": "infra/governance/release-workflow.json releaseConsent.conditionalMarkers 加「準備(要)?(發版|發布|發佈)」「(發版|發布|發佈)(前|之前)」「為(了)?(發版|發布|發佈)」;packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh 加兩面案例(「準備發版」「發版前先把待辦做完」不落地;「發版」「可以發版了」仍落地);跑 governance:generate / check 與該 hook 測試。main 資料夾 .git/governance-runtime/release-consent/pending.json 那份待綁定收據(2026-12-12 23:5x 由「…待辦做一做準備發版」誤記)不得被任何 release:auto 讀到:ds162 預設讀自己的 .git,不設 GOVERNANCE_RELEASE_CONSENT_DIR 指向 main。",
       "evidence": [
         "2026-12-12 user 訊息「照你建議，並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版」送出時 UserPromptSubmit 回「✅ 已記下發版同意(待綁定)」;infra/governance/release-workflow.json consentPhrases 含「發版」,conditionalMarkers / denialMarkers / questionMarkers 都沒有命中「準備發版」。同意必須是 user 看過預覽後說「發版」(AGENTS.md「# Git / release canonical」1.5;user 2026-12-12 開工指示「…零未解後請我說「發版」」)。",
-        "2026-12-12 23:18(UTC 15:18)第二例:user「沒有我要確認的圖就可以發版」再被記成同意(ds162 .git/governance-runtime/release-consent/pending.json,recordedOnBranch 寫成 main,實際在 pkg/b162)。這句是條件句(先滿足「沒有要確認的圖」才算),照 AGENTS.md「# Git / release canonical」1.5「問句／條件不落地」應判不落地;conditionalMarkers 沒有「…就可以發版」。不會誤發:bindPendingReleaseConsent 綁的是說話當下那條預覽(44226ab30)的內容指紋,本輪合回後內容會變,release:auto 會停在 AWAITING_USER_RELEASE_CONSENT。修法已轉給 gov 包(條件句擋下 + recordedOnBranch 判定修正,各附兩面測試)。",
-        "2026-12-12 第三例:user 問「還要多久才能發版」(問句,沒有問號)又被記成同意;questionMarkers 只有 ? / 是否 / 要不要 / 可以嗎 / 嗎 / 該不該,沒有「多久 / 什麼時候 / 何時 / 怎麼」這類疑問詞。已轉 gov 包一起修(兩面測試)。"
+        "2026-12-12 23:18(UTC 15:18)第二例:user「沒有我要確認的圖就可以發版」再被記成同意(ds162 .git/governance-runtime/release-consent/pending.json,recordedOnBranch 寫成 main,實際在 pkg/b162)。這句是條件句(先滿足「沒有要確認的圖」才算),照 AGENTS.md「# Git / release canonical」1.5「問句／否定不算同意」與 scripts/lib/release-consent-language.mjs 的條件句規則(條件句判 deferred、不落地)應判不落地;conditionalMarkers 沒有「…就可以發版」。不會誤發:bindPendingReleaseConsent 綁的是說話當下那條預覽(44226ab30)的內容指紋,本輪合回後內容會變,release:auto 會停在 AWAITING_USER_RELEASE_CONSENT。修法已轉給 gov 包(條件句擋下 + recordedOnBranch 判定修正,各附兩面測試)。",
+        "2026-12-12 第三例:user 問「還要多久才能發版」(問句,沒有問號)又被記成同意;questionMarkers 只有 ? / 是否 / 要不要 / 可以嗎 / 嗎 / 該不該,沒有「多久 / 什麼時候 / 何時 / 怎麼」這類疑問詞。已轉 gov 包一起修(兩面測試)。",
+        "2026-12-13 合回 01c3addaa(治理分支 gov/b162-bl455-450-457-458,c5 895e576a6);規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):第一輪 3 條必修(散文與程式一致、沒有預覽改綁 main、讀收據重判原話)→ 實作者 c5 修 → 修正複驗三項做到、無新必修",
+        "2026-12-13 協調者更正 evidence[1] 的引文:AGENTS.md 1.5 原文是「問句／否定不算同意」,先前寫成「問句／條件不落地」不實(治理包規格核對 i 項)"
       ],
       "goalLink": {
         "none": "發版同意閘的正確性(2026-09-02 錨:未經同意被發出);ASK 集合 user-release-consent 的機械前提"
-      }
+      },
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-456",
@@ -16750,24 +16748,26 @@
       "id": "BL-457",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "verifiedAt": "84eb821f7",
       "rootCause": "hook-project-root-stale-session-start-hint",
       "title": "session 換資料夾後,結束前檢查拿舊資料夾當專案根:檢查程式用新資料夾的、要檢查的檔卻去舊資料夾找,找不到就整支沒跑(user 手機上看到一長串 Cannot find module)",
       "suggestion": "scripts/run-provider-hook.mjs 約 :1676–1694:專案根優先取明示提示(GOVERNANCE_PROJECT_DIR / CLAUDE_PROJECT_DIR),cwd 只當備援。session 用 change_directory 移到同一專案的另一份 checkout 後,CLAUDE_PROJECT_DIR 仍是開 session 時的資料夾,而 hook 程式本身是新 cwd 那份(settings 指令是相對路徑 node scripts/run-provider-hook.mjs)→ 程式與專案根分屬兩份 checkout(M37:開 session 時的值被當成「現在在哪個專案」)。修法:提示指向的 checkout 與執行中的 hook 程式所在 checkout 是同一專案的不同副本時,以執行中那份為準並警告一次;提示指向 plugin cache 這種非 checkout 的情況維持現行。兩面測試:提示 = 舊副本、程式 = 新副本 → 專案根 = 新副本;提示 = 消費者專案、程式在 plugin cache → 專案根 = 消費者專案。同族:packages/design-system/ds-canonical/hooks 下用 $PROJECT_DIR/scripts/… 的 6 支都受影響,修入口一處即全修。",
       "evidence": [
-        "2026-12-12 user 手機截圖:Stop says: Content-quality Stop check execution failed (exit 1) … Cannot find module /Users/<帳號>/…/my-project/scripts/gates/static/audit-content-quality.mjs。實查:session 已移到 /private/tmp/claude-501/ds162(pkg/b162,scripts 已分子資料夾);.claude/settings.json Stop 指令 = node scripts/run-provider-hook.mjs(相對 cwd = ds162);stop_repository_text_checks.sh:13 PROJECT_DIR=${GOVERNANCE_PROJECT_DIR:-$(pwd)},:24 node \"$PROJECT_DIR/scripts/gates/static/audit-content-quality.mjs\";主資料夾在 main 84eb821f7,該檔在 scripts/audit-content-quality.mjs(舊位置)。同族 6 支 hook 用 $PROJECT_DIR/scripts/…。"
+        "2026-12-12 user 手機截圖:Stop says: Content-quality Stop check execution failed (exit 1) … Cannot find module /Users/<帳號>/…/my-project/scripts/gates/static/audit-content-quality.mjs。實查:session 已移到 /private/tmp/claude-501/ds162(pkg/b162,scripts 已分子資料夾);.claude/settings.json Stop 指令 = node scripts/run-provider-hook.mjs(相對 cwd = ds162);stop_repository_text_checks.sh:13 PROJECT_DIR=${GOVERNANCE_PROJECT_DIR:-$(pwd)},:24 node \"$PROJECT_DIR/scripts/gates/static/audit-content-quality.mjs\";主資料夾在 main 84eb821f7,該檔在 scripts/audit-content-quality.mjs(舊位置)。同族 6 支 hook 用 $PROJECT_DIR/scripts/…。",
+        "2026-12-13 合回 01c3addaa(治理分支 gov/b162-bl455-450-457-458,c5 895e576a6);規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):第一輪 3 條必修(散文與程式一致、沒有預覽改綁 main、讀收據重判原話)→ 實作者 c5 修 → 修正複驗三項做到、無新必修"
       ],
       "goalLink": {
         "none": "治理檢查的可靠性:結束前檢查在換資料夾後靜默不跑(user 看得到的錯)"
-      }
+      },
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-458",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "84eb821f7",
       "rootCause": "發版同意 v3 只認「同意當下的產品內容指紋」(scripts/tools/release-orchestrator.mjs consentCoversHead):同意之後任何預覽看得見的改動都讓同意失效,就算那些改動 user 都已逐項看圖確認過;user 要的是「事先說好 + 最後沒有任何待我確認的圖 → 直接發」",
       "title": "發版閘改成:事先說的「發版」+ 之後每一處預覽看得見的改動都是 user 已看圖確認或機器量得出肉眼看不出 → 直接發;還有沒確認的畫面才停下找 user",
@@ -16781,42 +16781,142 @@
         {
           "date": "2026-12-12",
           "quote": "但我事先說好且最終也確認沒有任何要待我確認的圖，那要可以直接發吧？",
-          "ref": "0.1.0-beta.162 對話;回應協調者「照現行規則，不行」"
+          "ref": "0.1.0-beta.162 對話;回應協調者「對，可以。條件只有一個：那句「發版」要在最終預覽做好之後說，事先說的不算。」"
         },
         {
           "date": "2026-12-12",
           "quote": "發版閘改成我原話預期的樣子",
           "ref": "0.1.0-beta.162 對話;回應協調者提的改法(事先同意之後每一項看得見的改動都對得上逐項看圖確認的條目就照原同意直接發,對不上就停下找 user)"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "我如果有明確說發版且確認沒有任何要待確認的圖要確認，那要可以直接發吧？",
+          "ref": "0.1.0-beta.162 對話;回應協調者「這條規則本身是你的閘。如果你要改成「沒有待確認的圖就自動發」,需要你明說要改規則，我才會動它(user-release-consent,出處同上)。」"
         }
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版",
-          "state": "open",
-          "reason": "「有圖給我看就先給我」:協調者流程,有前後圖即 SendUserFile(BL-452 已照做,記在 BL-446);「最後成品頁只放我沒確認過的」:既有 user-review-page.mjs 排除機制(decided + seen),合回時已確認條目寫 decided;「都沒有圖要確認就直接發版」:本項 suggestion (1)–(3)"
+          "state": "landed",
+          "reason": "「有圖給我看就先給我」:協調者流程,有前後圖即 SendUserFile(BL-452 已照做,記在 BL-446);「最後成品頁只放我沒確認過的」:既有 user-review-page.mjs 排除機制(decided + seen),合回時已確認條目寫 decided;「都沒有圖要確認就直接發版」:本項 suggestion (1)–(3)",
+          "landed": [
+            {
+              "at": "AGENTS.md:107",
+              "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:117",
+              "anchor": "export function consentReviewCoverage(review)"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:69",
+              "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:646",
+              "anchor": "noPreviewBeforeConsent: true"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):第一輪 3 條必修(散文與程式一致、沒有預覽改綁 main、讀收據重判原話)→ 實作者 c5 修 → 修正複驗三項做到、無新必修"
+          }
         },
         {
           "source": 1,
           "sentence": "但我事先說好且最終也確認沒有任何要待我確認的圖，那要可以直接發吧？",
-          "state": "open",
-          "reason": "問句,作期待;由 source 2 的指示落地"
+          "state": "landed",
+          "reason": "問句,作期待;由 source 2 的指示落地",
+          "landed": [
+            {
+              "at": "AGENTS.md:107",
+              "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:117",
+              "anchor": "export function consentReviewCoverage(review)"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:69",
+              "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:646",
+              "anchor": "noPreviewBeforeConsent: true"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):第一輪 3 條必修(散文與程式一致、沒有預覽改綁 main、讀收據重判原話)→ 實作者 c5 修 → 修正複驗三項做到、無新必修"
+          }
         },
         {
           "source": 2,
           "sentence": "發版閘改成我原話預期的樣子",
-          "state": "open",
-          "reason": "本項 suggestion (1)–(3),派 gov 包接在 BL-455 / 450 / 457 之後(同檔單一寫入者)"
+          "state": "landed",
+          "reason": "本項 suggestion (1)–(3),派 gov 包接在 BL-455 / 450 / 457 之後(同檔單一寫入者)",
+          "landed": [
+            {
+              "at": "AGENTS.md:107",
+              "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:117",
+              "anchor": "export function consentReviewCoverage(review)"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:69",
+              "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:646",
+              "anchor": "noPreviewBeforeConsent: true"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):第一輪 3 條必修(散文與程式一致、沒有預覽改綁 main、讀收據重判原話)→ 實作者 c5 修 → 修正複驗三項做到、無新必修"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "我如果有明確說發版且確認沒有任何要待確認的圖要確認，那要可以直接發吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "AGENTS.md:107",
+              "anchor": "從同意那版起算的成品頁(含待決題)0 項才免重新確認"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:117",
+              "anchor": "export function consentReviewCoverage(review)"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:69",
+              "anchor": "classifyConsentPrompt(userVoiceOfPrompt(receipt.quote))"
+            },
+            {
+              "at": "scripts/tools/release-orchestrator.mjs:646",
+              "anchor": "noPreviewBeforeConsent: true"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):第一輪 3 條必修(散文與程式一致、沒有預覽改綁 main、讀收據重判原話)→ 實作者 c5 修 → 修正複驗三項做到、無新必修"
+          }
         }
       ],
       "evidence": [
-        "2026-12-12 協調者讀 scripts/tools/release-orchestrator.mjs:59 consentCoversHead(v3 只比 productDigest)與 scripts/gates/static/user-review-page.mjs:35–67 既有排除理由(decided 驗原話與看過成品的時間、imperceptible 同機量測),新判定重用後者、不另造第二份「看過沒」的判斷"
+        "2026-12-12 協調者讀 scripts/tools/release-orchestrator.mjs:59 consentCoversHead(v3 只比 productDigest)與 scripts/gates/static/user-review-page.mjs:35–67 既有排除理由(decided 驗原話與看過成品的時間、imperceptible 同機量測),新判定重用後者、不另造第二份「看過沒」的判斷",
+        "2026-12-13 合回 01c3addaa(治理分支 gov/b162-bl455-450-457-458,c5 895e576a6);規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):第一輪 3 條必修(散文與程式一致、沒有預覽改綁 main、讀收據重判原話)→ 實作者 c5 修 → 修正複驗三項做到、無新必修。協調者更正 source[1] 的出處(原寫回應「照現行規則，不行」不實,實為回應「對，可以。條件只有一個…」),補第一問原話為 source[3](治理包規格核對 i 項)。比原話嚴的部分(待決題算整份待辦、答過但沒看過成品也擋)在 release-workflow.json bindingRationale 標「AI 推導」"
       ],
       "goalLink": {
         "none": "DS 範例須照規格(範例最高準則);user 指出的視覺漂移"
       },
       "order": 76,
-      "orderReason": "你 2026-12-12 在對話裡要求改發版閘,這版發版前做完(省去最後等你回話)"
+      "orderReason": "你 2026-12-12 在對話裡要求改發版閘,這版發版前做完(省去最後等你回話)",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-459",
@@ -16884,6 +16984,113 @@
       ],
       "goalLink": {
         "none": "偵測條件的誤判,不對應目標缺口表的哪一塊"
+      }
+    },
+    {
+      "id": "BL-461",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "verifiedAt": "220fba120",
+      "rootCause": "user 2026-12-13 看過影片素材庫範例的實量(第一列從表頭線起上下各 10)後,要範例列高再 +4,並把第一列對稱做成保證",
+      "title": "範例「自訂標準列高:影片素材庫」standardRowHeight 44 → 48(每一列比預設多 8px、縮圖上下各 12),並機械保證第一列從表頭線量起上下等距 —— 目標 0.1.0-beta.162",
+      "suggestion": "data-table.stories.tsx RowHeightStandardThumbnails 傳 48、範例說明與 data-table.spec.md「四、行高模式」那一句跟著改;擴既有閘 data-table-invariants I50(不新寫閘):量讀者看到的這則範例每一列「縮圖頂 − 上面那條線的下緣(第 0 列 = 表頭線)」與「自己的分隔線上緣 − 縮圖底」相等且 = (x − 一行字高 − 2 × 框寬 − 分隔線) ÷ 2,標準 / 寬鬆兩組;對照組在 test-data-table-invariants ㉚ 把表頭線往下壓 1px 必紅。改完重拍前後圖給 user 看。",
+      "source": [
+        {
+          "date": "2026-12-13",
+          "quote": "這樣的話，那個縮圖的範例的列高想再客製化+4",
+          "ref": "本 session 對話(2026-12-13,回覆「表頭底線沒有壓到第一列，各列的縮圖上下邊距都是 10」那一則)"
+        },
+        {
+          "date": "2026-12-13",
+          "quote": "然後確保第一列真的上下邊距對稱",
+          "ref": "本 session 對話(2026-12-13,回覆「表頭底線沒有壓到第一列，各列的縮圖上下邊距都是 10」那一則)"
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "這樣的話，那個縮圖的範例的列高想再客製化+4",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:754",
+              "anchor": "standardRowHeight={48} verticalAlign=\"top\""
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:129",
+              "anchor": "傳 48(md 那一檔 40)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):兩句都做到;本包 0 條必修;另自跑探針(標準 79 高 12/12、寬鬆 87 高 16/16)與逐像素讀回(表頭線 y=56 下白 12),對照組壓線 1px → 第 0 列 11/12"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "然後確保第一列真的上下邊距對稱",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/browser/data-table-invariants.mjs:1488",
+              "anchor": "每一列縮圖到上面那條線 = 到自己的分隔線"
+            },
+            {
+              "at": "scripts/tests/gates/browser/test-data-table-invariants.mjs:166",
+              "anchor": "㉚(2026-12-13,BL-461"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):兩句都做到;本包 0 條必修;另自跑探針(標準 79 高 12/12、寬鬆 87 高 16/16)與逐像素讀回(表頭線 y=56 下白 12),對照組壓線 1px → 第 0 列 11/12"
+          }
+        }
+      ],
+      "evidence": [
+        "2026-12-13 協調者改前實量(storybook-static 6f0dd41d3 建置,與新閘同一段量法):x=44 四列縮圖到上面那條線 / 到自己分隔線 = 10/10、10/10、10/10、10.5/10.5(最後一列沒有分隔線),第一列的上面那條線 = 表頭線下緣 57 —— 改前已對稱,user 要的是再高 4 與保證",
+        "2026-12-13 規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):兩句都做到;本包 0 條必修;另自跑探針(標準 79 高 12/12、寬鬆 87 高 16/16)與逐像素讀回(表頭線 y=56 下白 12),對照組壓線 1px → 第 0 列 11/12。範圍外一條(像素基準宣告檔裡影片素材庫兩筆的說明仍寫舊值)轉基準宣告包一起改;非必修:最後一列版面 12.5/12.5、畫到螢幕取整成 13/12(BL-447 以來最後一列沒有分隔線的既有性質)"
+      ],
+      "goalLink": {
+        "none": "user 對單一範例的畫面指示與對稱保證,不對應目標缺口表"
+      },
+      "order": 78,
+      "orderReason": "你 2026-12-13 在對話裡交代,0.1.0-beta.162 發版前做完",
+      "doneRef": "0.1.0-beta.162"
+    },
+    {
+      "id": "BL-462",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "01c3addaa",
+      "valueGate": "③",
+      "rootCause": "成品頁的 spec-restored 排除只驗「引的那行規格在上一個發布 tag 存在、所在段落沒變」,不驗那行跟被排除的改動有沒有關係 —— 拿無關的一行就能把一處看得見的改動排出成品頁",
+      "title": "成品頁排除理由 spec-restored 驗得太鬆:引的規格行跟被排除的改動無關也能過(治理包規格核對 b 項;審查者 e3 拿 frontmatter 那一行就過)",
+      "suggestion": "scripts/gates/static/user-review-page.mjs 驗 spec-restored 時加一條:引的規格檔要是被排除候選所屬元件 / 範例的規格(同元件目錄,或檔頭 @split-from 的來源),規則句(rule)要出現在該候選的改動附近或指名該元件;兩面對照組:無關規格行 → 上頁、相關規格行 → 排除。價值閘 ③:user 原話「最後成品頁只放我沒確認過的」(2026-12-12)—— 鬆的排除會把 user 沒看過的改動排出頁面。這一版的緩解:成品頁候選分類包寫的每一條 spec-restored,由規格核對逐條確認引的規格行就是那個元件的規則",
+      "evidence": [
+        "治理包規格核對報告「6. 非必修」b(審查者 e3 實驗:/private/tmp/claude-501/s/162536156518/scratchpad/rv-gov/e3.mjs)",
+        "2026-09-02 錨:beta.131 在 user 還在看草稿時被自動發出(AGENTS.md「禁止」段)"
+      ],
+      "goalLink": {
+        "none": "發版閘的正確性(user 2026-12-12 要成品頁只放沒確認過的)"
+      }
+    },
+    {
+      "id": "BL-463",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "01c3addaa",
+      "valueGate": "recordOnly",
+      "rootCause": "0.1.0-beta.162 治理包(BL-450 / 455 / 457 / 458)規格核對的非必修,集中一處免得散失",
+      "title": "0.1.0-beta.162 治理包規格核對留下的小項(都判不修:user 看不到、CI 不紅、user 沒要求)",
+      "suggestion": "a 成品頁判 0 項前沒斷言 base / head 等於請求值、指紋不同時沒斷言候選數 > 0(M37 對照組;候選與指紋同一份 PRODUCT_VISIBLE,算錯只會更保守);e run-provider-hook.mjs:1693 siblingCheckoutRoot 舊註解失準;f AGENTS.md 三處做多的刪改(閘照過);g BL-457 改根:GOVERNANCE_PROJECT_DIR 刻意指到同 repo 另一份 checkout 又不帶 --target-role 時會靜默改根(結果 fail-closed);h BL-450 lib 載不到時 publish_files 照改前放行(lib 不在時閘本身也跑不了);另修正複驗留下:record_release_consent.sh 提示只說「要你看、要你決定 0 項」沒提「答過沒看成品」、舊版 <headSha>.json 不覆蓋時不印理由、兩支測試註解仍用「之後逐項看過」說法",
+      "evidence": [
+        "治理包規格核對報告「6. 非必修」a / e / f / g / h;修正複驗「三、非必修」三項(2026-12-13)"
+      ],
+      "goalLink": {
+        "none": "規格核對留下的小項彙整,不對應目標缺口"
       }
     }
   ]

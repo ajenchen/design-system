@@ -163,6 +163,10 @@ try {
     //   所以注入改成「線照畫、扣的值歸 0」= 畫線與扣線寬兩件事脫鉤的樣子(這正是單一旗標要擋的那一類)。
     + 'if(/first-line-matrix/.test(rhq)&&/"drag":true/.test(rhq)&&!/"standardRowHeight"/.test(rhq)){var dhd=document.createElement("style");'
     + 'dhd.textContent="[data-table-size]:not([data-data-table-outer]) [data-row-divider]{--table-row-divider:0px!important;border-bottom:1px solid var(--divider)!important}";document.head.appendChild(dhd)}'
+    // ㉚(2026-12-13,BL-461;user「然後確保第一列真的上下邊距對稱」):只打範例「自訂標準列高:影片素材庫」,表頭的下分隔線往下伸 1px 壓進第一列
+    //   (列框、格子內距都不變 = 只量列框的 STD_CASES 量不到的那一種)→ I50「有縮圖的範例:每一列縮圖到上面那條線 = 到自己的分隔線」標準 / 寬鬆兩組必紅(第 0 列上 11、下 12)。
+    + 'if(/row-height-standard-thumbnails/.test(rhq)){var th30=document.createElement("style");'
+    + 'th30.textContent=".dtHeaderRowGroup::after{bottom:-1px!important}";document.head.appendChild(th30)}'
     + '</script>'
   const iframeHtml = join(copy, 'iframe.html')
   const html = readFileSync(iframeHtml, 'utf8')
@@ -345,6 +349,7 @@ try {
   else if (!/✗ I45 \| 試算表:之後按 ↓ 從那一格走/.test(text)) { console.error('✗ 焦點被搬回輸入框後 I45「之後按 ↓ 從那一格走」那條沒有紅 —— 不能證明方向鍵接不上會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I45 \| 一般模式:捲進畫面、焦點落在那一格/.test(text)) { console.error('✗ 表格程式捲動被吞後 I45「一般模式:捲進畫面」那條沒有紅 —— 不能證明 focusCell 沒捲過去會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| md x=56\(合成前的固定表\):生效標準列高 = 56/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「生效標準列高」那條沒有紅 —— 不能證明 standardRowHeight 沒生效會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I50 \| 有縮圖的範例\(standardRowHeight=48\):每一列縮圖到上面那條線 = 到自己的分隔線/.test(text) || !/✗ I50 \| 有縮圖的範例\(standardRowHeight=48、寬鬆密度\):每一列縮圖到上面那條線 = 到自己的分隔線/.test(text)) { console.error('✗ 表頭線往下壓進第一列 1px 後 I50「有縮圖的範例:每一列縮圖到上面那條線 = 到自己的分隔線」標準 / 寬鬆沒有都紅 —— 不能證明第一列從表頭線量起的對稱會紅(㉚)\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 虛擬捲動估計值 = x/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「虛擬捲動估計值」那條沒有紅 —— 不能證明估計值跟著 x 會被量到\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 格子裡的表格\(外層 x=56、內層沒傳\):內層列高 = 40/.test(text)) { console.error('✗ 內層表格改成繼承外層後 I50「內層列高 = 40」那條沒有紅 —— 不能證明巢狀表格吃到外層 x 會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 拖曳影子\(合成前的固定表 x=56\):影子列高 = 被拖那一列/.test(text)) { console.error('✗ 影子外殼拿不到 x(影子列也沒有自己的行內 min-height)後 I50「影子列高 = 被拖那一列」那條沒有紅 —— 不能證明影子不跟 x 會被抓\n' + text.slice(-1500)); ok = false }
