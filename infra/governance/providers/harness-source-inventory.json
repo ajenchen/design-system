@@ -900,6 +900,7 @@
           "scripts/tests/gates/static/test-release-notes-coverage-invariant.mjs",
           "scripts/tests/gates/static/test-repository-hygiene-invariant.mjs",
           "scripts/tests/gates/static/test-rsync-checksum-invariant.mjs",
+          "scripts/tests/gates/static/test-script-placement-invariant.mjs",
           "scripts/tests/gates/static/test-sizing-props-invariant.mjs",
           "scripts/tests/gates/static/test-status-color-invariant.mjs",
           "scripts/tests/gates/static/test-story-determinism-invariant.mjs",

@@ -112,7 +112,7 @@ function writeBaselineAtomically(repo, document) {
 
 export function runContentDebt({
   argv = process.argv.slice(2),
-  checker = join(dirname(fileURLToPath(import.meta.url)), 'governance-check.mjs'),
+  checker = join(dirname(fileURLToPath(import.meta.url)), '../governance-check.mjs'),
   spawn = spawnSync,
   out = console.log,
   err = console.error,

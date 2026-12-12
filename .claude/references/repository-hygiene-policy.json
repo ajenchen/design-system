@@ -95,14 +95,6 @@
           ],
           "reason": "one MIT license text per distribution unit (BL-406): npm packs only files inside each package folder, so every publishable package carries its own LICENSE, and the template folder's copy becomes the published template repo's root LICENSE (scripts/tools/build-published-template-mirror.mjs ALLOWLIST)",
           "reviewBy": "2027-06-05"
-        },
-        {
-          "paths": [
-            ".claude/scratch/reproduce-after-fix.txt",
-            ".claude/scratch/reproduce-after-fix2.txt"
-          ],
-          "reason": "tracked scratch left by an old session; the whole .claude/scratch area is recommended for deletion (BL-315)",
-          "reviewBy": "2027-01-31"
         }
       ]
     },

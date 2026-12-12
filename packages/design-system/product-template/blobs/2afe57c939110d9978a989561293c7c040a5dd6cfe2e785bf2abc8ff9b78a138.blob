@@ -332,7 +332,7 @@
       "const": "provider-neutral governance check + protected CI"
     },
     "generatedBy": {
-      "const": "scripts/build-fork-governance.mjs"
+      "const": "scripts/generators/build-fork-governance.mjs"
     }
   }
 }

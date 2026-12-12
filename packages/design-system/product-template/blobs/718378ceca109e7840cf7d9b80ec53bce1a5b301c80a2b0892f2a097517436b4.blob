@@ -100,7 +100,7 @@ const contentDebtText = (value, max) => typeof value === 'string'
 // (1292 次 hook 執行)串行約 110 秒,時間幾乎都花在逐一等子行程。子行程最多同時 replayConcurrency 個
 //(預設 min(8, 可用核心數 − 1)、至少 2 —— 時間花在等子行程,2 核的 GitHub 標準 runner 也要並行;2026-12-05 workspace 回報私有 repo CI 只拿到 1;--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
 // 所以診斷、hookExecutions、attestationDigest 與 N = 1(等於以前的串行)逐位元相同;並行度不進報告。
-// 兩面:scripts/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
+// 兩面:scripts/tests/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
 const replayConcurrencyArgument = args.includes('--replay-concurrency') ? String(valueOf('--replay-concurrency')) : null
 const replayConcurrency = replayConcurrencyArgument === null
   ? Math.max(2, Math.min(8, availableParallelism() - 1))
@@ -114,9 +114,9 @@ const replayConcurrency = replayConcurrencyArgument === null
 // - 掃描結果共用(第 2 步):每次執行建一個私有暫存夾經 GOVERNANCE_REPLAY_MEMO_DIR 給子行程,escape 標記的整個 app 計數
 //   同一個 app 只掃一次(hooks/lib/_micro_geometry.sh repo-markers)。
 // --replay-reference = 兩件都不做(每個檔 × 每支 hook 都啟動、每次都重掃 = 2026-12-04 以前的重播;兩面對照與除錯用)。
-// 兩面:scripts/test-consumer-governance.mjs 同一份帶違規的 fixture 以預設與 --replay-reference 各跑一次,診斷逐筆相同、
+// 兩面:scripts/tests/test-consumer-governance.mjs 同一份帶違規的 fixture 以預設與 --replay-reference 各跑一次,診斷逐筆相同、
 // 預設的 hookExecutions + prefilteredPairs = 參照的 hookExecutions;宣告與提早結束條件的一致性由 scripts/lib/replay-path-scope.mjs
-//(build 時)與 scripts/test-replay-path-scope.mjs 守。
+//(build 時)與 scripts/tests/lib/test-replay-path-scope.mjs 守。
 const replayReference = args.includes('--replay-reference')
 if (
   replayConcurrency === null
@@ -578,7 +578,7 @@ if (!repositoryPathIsSafe(appsRoot) || !pathEntryExists(appsRoot) || !lstatSync(
   }
 }
 canonicalScanRoots.push(...sharedWorkspaceRoots)
-// 清單正本 scripts/lib/consumer-output-roots.mjs(本檔以單一檔出貨、不 import;逐字相同由 scripts/test-setup-governance.mjs 守)
+// 清單正本 scripts/lib/consumer-output-roots.mjs(本檔以單一檔出貨、不 import;逐字相同由 scripts/tests/test-setup-governance.mjs 守)
 const generatedOutputNames = ['node_modules', 'dist', 'build', 'coverage', 'storybook-static', '.next', '.turbo', '.cache', '.vite']
 canonicalOutputRoots.add(resolve(repo, '.git'))
 discoveryTraversalExcludedRoots.add(resolve(repo, '.git'))
@@ -592,7 +592,7 @@ for (const scanRoot of canonicalScanRoots) {
 for (const path of canonicalOutputRoots) canonicalReplayExcludedRoots.add(path)
 // BL-138(2026-12-03):巢狀子專案的建置輸出(apps/<app>/<名稱>/dist)。規範位置以外只在兩個條件都由機器證明時略過:
 // 名字在 generatedOutputNames 裡,而且 git 把整個資料夾列為未追蹤且被忽略(判定與理由見 scripts/lib/consumer-output-roots.mjs
-// untrackedIgnoredOutputDirectories;本檔以單一檔出貨,同一段判定寫在這裡,參數逐字相同由 scripts/test-setup-governance.mjs 守)。
+// untrackedIgnoredOutputDirectories;本檔以單一檔出貨,同一段判定寫在這裡,參數逐字相同由 scripts/tests/test-setup-governance.mjs 守)。
 // 追蹤中的檔一律照掃,未追蹤但沒被忽略的新檔照掃,CI 乾淨 checkout 結果不變;git 不是本 repo 頂層 / 讀不到 → 不略過。
 // 只影響原始碼重播:provider 控制面探索(discoveryTraversalExcludedRoots)照舊走進這些資料夾。
 if (closedRepositoryGitReady) {
@@ -631,7 +631,7 @@ canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_SHARED_WORKSPACES_PATH))
 
 if (bom) {
-  if (bom.schemaVersion !== 1 || bom.role !== 'template-consumer' || bom.generatedBy !== 'scripts/build-fork-governance.mjs') {
+  if (bom.schemaVersion !== 1 || bom.role !== 'template-consumer' || bom.generatedBy !== 'scripts/generators/build-fork-governance.mjs') {
     add('GOV-BOM-002', 'BLOCKER', 'governance lock identity/schema is not canonical')
   }
   evidence.bomSha256 = fileSha(bomPath)
@@ -3833,7 +3833,7 @@ evidence.exemptions = {
 //   GOV-DS-WORKAROUND-002 標記格式不對,或編號不在任何未結列的 dsBacklog(沒登記的暫時做法)→ 擋
 //   GOV-DS-WORKAROUND-003 等上游的列沒有 DS 編號(waiting-upstream 沒有 dsBacklog,或其他未結列的字寫「等上游」卻沒有 dsBacklog)→ 擋
 //   GOV-BACKLOG-001 產品待辦檔形狀不對 → 擋
-// 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/test-consumer-governance.mjs。
+// 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/tests/test-consumer-governance.mjs。
 const PRODUCT_BACKLOG_STATUSES = ['open', 'in-progress', 'blocked', 'waiting-upstream', 'done', 'dropped']
 const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'waiting-upstream'])
 const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
@@ -4300,5 +4300,5 @@ else {
 // 2026-11-27(產品 canary 回報):stdout 是管線時 process.stdout.write 是非同步的,寫完立刻 process.exit() 會丟掉
 // 還沒送出的部分 —— workspace 的 --json 報告 182,001 bytes,governance:debt 經 spawnSync 只收到 146,176 bytes,
 // JSON.parse 失敗,--list / --record 都做不了。改成只設結束碼、讓程式自然結束:本檔到這裡已沒有計時器、子行程或
-// 其他會讓程式掛住的東西(子行程全是同步呼叫),自然結束前 Node 會把 stdout 寫完。對照組在 scripts/test-consumer-governance.mjs。
+// 其他會讓程式掛住的東西(子行程全是同步呼叫),自然結束前 Node 會把 stdout 寫完。對照組在 scripts/tests/test-consumer-governance.mjs。
 process.exitCode = ok ? 0 : 1
