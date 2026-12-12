@@ -778,6 +778,8 @@ test('event-group runner parses and materializes once, preserves order, and sepa
     'infra/governance/release-workflow.json',
     'packages/design-system/ds-canonical/adapters/claude-settings-base.json',
     'scripts/lib/release-consent-language.mjs',
+    'scripts/lib/direct-run.mjs',
+    'scripts/lib/browser-gate-markers.mjs',
   ]) await copy(path)
 
   const hookDirectory = resolve(fixture, 'packages/design-system/ds-canonical/hooks')

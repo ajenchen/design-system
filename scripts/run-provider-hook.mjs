@@ -768,6 +768,12 @@ function hookCorpusAuthorityPaths(canonicalRegistry) {
     // check_propose_without_benchmark.sh 的問句提醒「一題只答一次」用這支問句判準(它讀上面的 release-workflow.json);
     // 密封模式少了它,每則 prompt 都會報「問句判斷沒有跑成」(2026-11-21 PROC-H)。
     'scripts/lib/release-consent-language.mjs',
+    // 上一支判「是不是被直接執行」改用 direct-run.mjs 的 isDirectRun(BL-325),direct-run.mjs 再 import 瀏覽器閘標記檔;
+    // 兩支不在密封語料裡,上一支在密封模式一載入就失敗、輸出空白,一樣每則 prompt 都報「問句判斷沒有跑成」(0.1.0-beta.162 CI)。
+    // 本清單裡的 .mjs 用相對路徑 import 的檔都要在清單裡;這一條由 provider-adapter-generator.test.mjs「bounded tail from large transcripts」
+    // 那題的 'Hi' 一格守(測試檔頭設 GOVERNANCE_HOOK_STRICT=1 → 密封模式;漏一支 → 印「問句判斷沒有跑成」→ 紅)。
+    'scripts/lib/direct-run.mjs',
+    'scripts/lib/browser-gate-markers.mjs',
   ]
   if (paths.some((value) => typeof value !== 'string' || !value)) {
     failIntegrity('provider hook corpus authority path declaration is invalid')

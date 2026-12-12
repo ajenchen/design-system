@@ -82,6 +82,8 @@ async function fixture(t) {
     ['infra/governance/release-workflow.json'],
     ['packages/design-system/ds-canonical/adapters/claude-settings-base.json'],
     ['scripts/lib/release-consent-language.mjs'],
+    ['scripts/lib/direct-run.mjs'],
+    ['scripts/lib/browser-gate-markers.mjs'],
     ['packages/design-system/ds-canonical/references'],
     ['packages/design-system/ds-canonical/rules'],
     ['packages/design-system/ds-canonical/skills'],
