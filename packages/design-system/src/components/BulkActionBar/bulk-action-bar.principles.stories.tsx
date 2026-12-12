@@ -217,19 +217,6 @@ export const HintBannerRule: Story = {
         </div>
         <ExampleCaption warn>↑ 手刻 div 當提示列:無 role=&quot;status&quot; / aria-live,讀屏不會念出狀態變化;字級、內距、圖示都跟 Alert 不一致(沒有前綴 Info 圖示);「點此選取」是純文字、不能操作</ExampleCaption>
       </TutorialRule>
-
-      <TutorialRule
-        title="✅ Filter hidden 進主 bar count 區 inline,不開提示列"
-        note="擴選提示列唯一語意是「dataset 擴充入口」。filter hidden 是 minor status,inline 進 count 區即可,不該佔提示列"
-      >
-        <BulkActionBar
-          selection={['a', 'b', 'c']}
-          hiddenByFilter={2}
-          actions={<Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>}
-          onClearSelection={() => {}}
-        />
-        <ExampleCaption>↑ count 文字 inline:「已選 3 項 · 2 個被篩選隱藏」</ExampleCaption>
-      </TutorialRule>
     </TutorialPage>
   ),
 }

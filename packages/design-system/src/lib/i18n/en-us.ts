@@ -119,7 +119,6 @@ export const EN_US_LABELS = {
     ariaLabel: 'Bulk actions',
     clear: 'Clear selection',
     count: (count) => `${n(count)} selected`,
-    hiddenSuffix: (hidden) => ` · ${n(hidden)} hidden by filters`,
   },
   calendar: {
     // 合回時併入(包 B / C 的 CalendarAddEventSourceButton「新增來源」):照 DS 同一顆「加一筆」鈕的英文 Add filter / Add sort 寫法【AI 推導】

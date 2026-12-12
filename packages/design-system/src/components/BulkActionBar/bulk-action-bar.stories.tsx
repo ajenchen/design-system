@@ -45,6 +45,8 @@ export const Default: Story = {
 //   principles.stories.tsx HintBannerRule 第三 Rule 已用同情境(selection 3 + hiddenByFilter=2)且多教「filter hidden
 //   inline 進 count 區、不開 hint banner」規則;展示版無新增約束(earn-existence 2-test 雙 NO)→ retire。
 //   hiddenByFilter inline 呈現 canonical home = principles HintBannerRule。
+//   2026-12-12(0.1.0-beta.162,BL-452):hiddenByFilter / labels.hiddenSuffix 整個拿掉(user 原話與依據 → spec「API」),
+//   principles HintBannerRule 那一則同時刪除;count 一律顯示選取總數。
 
 // 擴選提示列(bulk-action-bar.spec.md「擴選提示列」是唯一住處;DataTable「選取 + 批次操作」同一種寫法,閘 scripts/gates/static/bulk-select-hint-invariant.mjs):
 // 灰底 Alert(neutral)+ 前綴 Info 圖示 + 句中的動作連結 Button variant="link" inline(user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」)。
