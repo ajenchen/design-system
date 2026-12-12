@@ -39,7 +39,7 @@
  *   decided        { skip, backlog: "BL-###", quote, seen }     user 已拍板、而且看過成品:待辦正本那一項 done;quote 逐字、完整子句出現在它的
  *                                                               source[].quote 或 evidence 裡 user 的引號內,而且不是問句(引文後面接問號也算,
  *                                                               scripts/lib/user-verbatim.mjs,與 apply-approved-baselines.mjs 同一支);seen = user
- *                                                               看過改動後畫面時說的原話(同一項、出處指向頁面或預覽、日期晚於改到該檔的最後一個
+ *                                                               看過改動後畫面時說的原話(同一項、出處指向頁面或預覽,或寫明圖檔的對話截圖、日期晚於改到該檔的最後一個
  *                                                               commit;同一天要有時刻)—— 已拍板 ≠ 看過成品(SKILL 第 4 點)
  *   docs-only      { skip }                                     說明頁(非元件非範例):每個候選檔都是 *.anatomy / *.principles.stories.tsx /
  *                                                               *.mdx,改動的行不在元件標籤裡(<大寫開頭 … > 整段,含多行標籤只改屬性的那一行;
@@ -447,8 +447,9 @@ export function verifyReason(reviewPage, candidate, ctx) {
   return { ok: false, detail: `不認得的理由 ${kind}` }
 }
 
-/** seen 那則原話的出處要指向 user 看的頁面或預覽(網址,或寫明是哪一頁)。 */
-const PAGE_REF = /https?:\/\/|檢視頁|發版前檢視|確認頁|總覽頁|預覽|審核頁|查證頁|對照頁|研究頁|deploy-preview|artifact/i
+/** seen 那則原話的出處要指向 user 看的頁面或預覽(網址,或寫明是哪一頁),或寫明圖檔的對話截圖(user 2026-12-12「有圖給我看就先給我，最後成品頁只放我沒確認過的」:
+ *  對話裡傳的成品截圖也是看過成品的管道;只寫「對話」不算 —— 要寫出是哪幾張 .png,證得出看的是畫面、不是聽描述)。 */
+const PAGE_REF = /https?:\/\/|檢視頁|發版前檢視|確認頁|總覽頁|預覽|審核頁|查證頁|對照頁|研究頁|deploy-preview|artifact|對話截圖[^\n]*?\.png/i
 function placeOf(item, found) {
   if (found.kind === 'source') {
     const s = item.source[found.index]
@@ -506,7 +507,7 @@ function verifyDecided(reviewPage, candidate, ctx) {
   const saw = verbatimOnRecord(item, reviewPage.seen)
   if (!saw.ok) return { ok: false, detail: `seen:${saw.reason}` }
   const place = placeOf(item, saw)
-  if (!PAGE_REF.test(place.text)) return { ok: false, detail: `seen 那則原話(${saw.where})的出處沒有指向頁面或預覽(網址,或寫明哪一頁)` }
+  if (!PAGE_REF.test(place.text)) return { ok: false, detail: `seen 那則原話(${saw.where})的出處沒有指向頁面或預覽(網址,或寫明哪一頁),也不是寫明圖檔的對話截圖` }
   if (!place.date) return { ok: false, detail: `seen 那則原話(${saw.where})沒有日期,證不了 user 看的時候改動已經在` }
   const commits = ctx.commitsTouching(candidate.path)
   if (!commits.length) return { ok: false, detail: `找不到改到 ${candidate.path} 的 commit(量不到不當成沒有)` }
@@ -1981,7 +1982,8 @@ function selftest() {
   }
   const backlog = new Map([
     [B1, { id: B1, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了', ref: '對話' }],
-      evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x 第 2 項:user 回「28 看起來對了」(10:30)', '2026-12-08 對話:user 說「這個高度我同意」(10:00)'] }],
+      evidence: ['2026-12-08 檢視頁 https://claude.ai/artifact/x 第 2 項:user 回「28 看起來對了」(10:30)', '2026-12-08 對話:user 說「這個高度我同意」(10:00)',
+        '2026-12-08 對話截圖(協調者傳的 shots/after-28.png,拍改動後的建置):user 回「圖改後沒問題」(10:40)', '2026-12-08 對話截圖:user 回「截圖都看了」(10:45)'] }],
     [B2, { id: B2, status: 'done', evidence: ['2026-12-06 決定:user 回「箭頭跟旁邊主圖示同粗就沒問題」(00:12)'] }],
     [B3, { id: B3, status: 'in-progress', source: [{ quote: '高度改成 28 就對了' }] }],
     [B5, { id: B5, status: 'open', kind: 'engineering', askUser: true, title: '不能搬的列:不出把手 vs 停用把手帶原因', source: [{ date: '2026-12-06', quote: '高度改成 28 就對了', ref: '對話' }] }],
@@ -2110,6 +2112,9 @@ function selftest() {
     const why = (rp) => classify({ candidates: cands.filter((c) => c.path === SPEC_PATH), rows: rowsWith(rp), ctx: ctx() }).candidates[0].checks.map((k) => k.detail).join(' ; ')
     eq(verdicts({ ...ok, seen: '這個高度我同意' }).spec, 'show', 'seen 晚於改動、在案,但出處是對話不是頁面')
     eq(/出處沒有指向頁面或預覽/.test(why({ ...ok, seen: '這個高度我同意' })), true, '理由:出處不是頁面')
+    eq(verdicts({ ...ok, seen: '圖改後沒問題' }).spec, 'skip', '對話截圖、寫明圖檔、晚於改動 → 看過成品(user 12-12「有圖給我看就先給我」)')
+    eq(verdicts({ ...ok, seen: '截圖都看了' }).spec, 'show', '對話截圖沒寫是哪幾張圖 → 證不了看的是畫面')
+    eq(verdicts({ ...ok, seen: '圖改後沒問題' }, ctx({ commitsTouching: () => [{ sha: 'b'.repeat(40), date: '2026-12-08T11:00', message: 'x' }] })).spec, 'show', '對話截圖早於最後一個改動 → 沒看過成品')
     eq(/沒有 user 看過成品的證據/.test(why({ ...ok, seen: undefined })), true, '理由:沒有 seen')
     eq(/^.*seen:/.test(why({ ...ok, seen: '我從來沒說過這句話' })), true, '理由:seen 不在案')
   })

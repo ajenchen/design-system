@@ -17050,7 +17050,8 @@
       ],
       "evidence": [
         "2026-12-13 協調者改前實量(storybook-static 6f0dd41d3 建置,與新閘同一段量法):x=44 四列縮圖到上面那條線 / 到自己分隔線 = 10/10、10/10、10/10、10.5/10.5(最後一列沒有分隔線),第一列的上面那條線 = 表頭線下緣 57 —— 改前已對稱,user 要的是再高 4 與保證",
-        "2026-12-13 規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):兩句都做到;本包 0 條必修;另自跑探針(標準 79 高 12/12、寬鬆 87 高 16/16)與逐像素讀回(表頭線 y=56 下白 12),對照組壓線 1px → 第 0 列 11/12。範圍外一條(像素基準宣告檔裡影片素材庫兩筆的說明仍寫舊值)轉基準宣告包一起改;非必修:最後一列版面 12.5/12.5、畫到螢幕取整成 13/12(BL-447 以來最後一列沒有分隔線的既有性質)"
+        "2026-12-13 規格核對(work-process 第 2 點,沒參與實作的子代理,2026-12-13):兩句都做到;本包 0 條必修;另自跑探針(標準 79 高 12/12、寬鬆 87 高 16/16)與逐像素讀回(表頭線 y=56 下白 12),對照組壓線 1px → 第 0 列 11/12。範圍外一條(像素基準宣告檔裡影片素材庫兩筆的說明仍寫舊值)轉基準宣告包一起改;非必修:最後一列版面 12.5/12.5、畫到螢幕取整成 13/12(BL-447 以來最後一列沒有分隔線的既有性質)",
+        "2026-12-13 02:49 對話截圖(協調者傳的 scratchpad/shots/reshoot/bl461-before-44.png、bl461-after-48.png;建置在最後一次改範例之後才開始,拍的就是 ee8831d97 提交的範例):user 回「影片素材庫的圖改後沒問題」= 看過改動後的成品"
       ],
       "goalLink": {
         "none": "user 對單一範例的畫面指示與對稱保證,不對應目標缺口表"
@@ -17098,19 +17099,20 @@
       "id": "BL-464",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "本機沙箱不准開本機連接埠(listen 回 EPERM),startA11yStaticServer 起不了伺服器 —— 每一支開 storybook-static 再用瀏覽器量的閘、檢視頁同機量測(user-review-page.mjs --measure)在本機都跑不了,只能等 CI;成品頁因此拿不到同機量測,肉眼看不出的改動排不出頁面",
       "title": "本機開不了連接埠時,靜態建置改由瀏覽器請求攔截供檔:瀏覽器閘與檢視頁同機量測在本機也能跑",
       "suggestion": "a11y-static-server.mjs 在 listen 回 EPERM 且不在 CI 時改登記瀏覽器請求攔截(lib/static-route-registry.mjs),同一份快照、同一支 respondA11yStaticRequest;launchBrowser 開的 context 自動接上;visual-audit 加 --static-dir,檢視頁量測改由它自己供檔,供檔方式寫進 report.json 並算進儀器指紋。價值閘 ③:user 原話「最後成品頁只放我沒確認過的」(2026-12-12)—— 沒有同機量測就排不出肉眼看不出的改動",
       "evidence": [
         "2026-12-13 本機 node:net listen → EPERM(data-table-invariants、user-review-page --measure 起不了);改沙箱設定不是 user 的決定也不必要(M36(b′)第 3 題:有已驗證的等價傳輸就換傳輸)",
-        "2026-12-13 煙霧測試:攔截版開影片素材庫範例 4 列、isSecureContext true、缺檔 404 記帳;data-table-invariants 在本機以攔截供檔跑到 I59"
+        "2026-12-13 煙霧測試:攔截版開影片素材庫範例 4 列、isSecureContext true、缺檔 404 記帳;data-table-invariants 在本機以攔截供檔跑到 I59",
+        "2026-12-13 規格核對(work-process 第 2 點,沒參與實作的子代理):8 項做到、1 項做多(無害);4 條必修(測試檔名對齊受測檔、gate-reachability 缺 @implements、測試檔頭「紅」不實 + 沒登記時 0 個攔截那格、commit 的 Similar-Bugs-Scan 更正與 route.continue / route.fetch 限制)已修(78c9f6638 改名、d719f7907 內容);複驗(第 4 點,只驗修正):四條都修好、0 條新必修;突變 m1–m5 各自紅在檔頭寫的那幾格;harness-registry 的紅只差重生成"
       ],
       "goalLink": {
         "none": "本機驗證速度與檢視頁完整性(發版前成品頁只放沒確認過的)"
-      }
+      },
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-465",
