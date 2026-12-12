@@ -15432,7 +15432,8 @@
       "evidence": [
         "defense-health/check-total/scripts-mjs/866",
         "defense-health/check-total/ci-jobs/45",
-        "0.1.0-beta.162 miscgov 包(BL-440)本分支讀數:v0.1.0-beta.161 → HEAD,.mjs 834 → 866、ci.yml 頂層 job 42 → 45。合回其他包後數字會變,協調者以合回後 release:status 印的鍵換掉上面兩條。價值閘 ③:BL-440 的目標原話「可以自動永續發展」與規劃 governance/planning/2026-12-08-goal-coverage-plan.md:39"
+        "0.1.0-beta.162 miscgov 包(BL-440)本分支讀數:v0.1.0-beta.161 → HEAD,.mjs 834 → 866、ci.yml 頂層 job 42 → 45。合回其他包後數字會變,協調者以合回後 release:status 印的鍵換掉上面兩條。價值閘 ③:BL-440 的目標原話「可以自動永續發展」與規劃 governance/planning/2026-12-08-goal-coverage-plan.md:39",
+        "2026-12-12 SessionStart 自動整併觸發「Hook count 52 > 上次 prune 收尾時的 51」逐支判:84eb821f7 的 Phase0-After 51 記在 161 的 prune 子 commit,之後 161 才加的 check_review_page_publish.sh(git diff --name-status eae977678 84eb821f7 -- packages/design-system/ds-canonical/hooks 唯一新增的 hook;lib/review-page-guard.mjs 是 .mjs 不計數;162 只加 _stop_block.sh,_ 開頭不計數)→ 判留著:它是發布工具(artifact 發布)唯一的寫入前檢查,沒有既有 hook 管這類工具,可併對象 0;本身的誤判另由 BL-450 修。基準 51 → 52 由本版收尾的 prune commit Phase0-After 更新。"
       ],
       "verifiedAt": "84eb821f7"
     },
