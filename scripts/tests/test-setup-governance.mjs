@@ -2045,6 +2045,7 @@ test('consumer a11y runtime helpers stay aligned across fork, mirror, workflow, 
     'scripts/lib/canonical-path-containment.mjs',
     'scripts/lib/storybook-static-snapshot.mjs',
     'scripts/lib/launch-browser.mjs',
+    'scripts/lib/static-route-registry.mjs',
     'scripts/lib/storybook-render-health.mjs',
   ]) assert.ok(helpers.includes(known), `${known}: missing from the derived consumer a11y import closure ${JSON.stringify(helpers)}`)
   const forkBuilder = readFileSync('scripts/generators/build-fork-governance.mjs', 'utf8')
