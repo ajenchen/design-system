@@ -77,6 +77,17 @@
       "source": "calendar.spec.md「外殼」貼邊擺法;calendar-views.spec.md「議程」;交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚:D10–D15 user 回覆」D10 定案 = 甲(協調者提案原文:「甲(我傾向):週和議程也照月檢視貼邊(圖 ② 現在的樣子),畫面不變」;user 原話見 userQuote);量測與判讀紀錄 notes/b160/reports/ci3-impl.md 1-4",
       "userQuote": "一,行事曆貼邊那題目照你傾向，維持現狀",
       "quoteDate": "2026-12-04"
+    },
+    {
+      "key": "sheet-empty-body-centered",
+      "stories": [
+        "design-system-components-sheet-展示--empty-body-with-footer"
+      ],
+      "container": "[data-layout-body]:has(> [data-empty]:only-child)",
+      "reason": "有底部列的側滑面板主體只有一個空狀態(test-only 夾具,連結儲存庫還沒有可選的):主體撐滿可視高、上緣是標頭、下緣是底部列 → 空狀態垂直置中、上下同值,不套規則 4 的結論留白(同 dialog-empty-body-centered;上下在不在主體可視區正中由 header-first-gap 的 sheet-empty-with-footer 驗)",
+      "source": "empty.spec.md「垂直定位」判準第 2 條(2026-12-12)。userQuote 是 user 2026-12-12 在 0.1.0-beta.162 協調對話裡回覆協調者選項甲的原話(逐字;甲的原文:「規則改寫成『預設靠上(上下各 96);空狀態那一塊的上下兩邊都是畫出來的邊線時才置中』,視窗邊緣不算邊線。」),由協調者轉述;起因是 user 看右側面板「右側面板還沒選議題」問為何右側欄置中、左側主內容區靠上(原話全文住 empty.spec.md「垂直定位」來由);置中的狀態不給下方 bottom 同 dialog-empty-body-centered 引的 user 2026-11-14 留言 ②(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(3))",
+      "userQuote": "基本上是甲的方向",
+      "quoteDate": "2026-12-12"
     }
   ],
   "exceptions": [
@@ -162,6 +173,19 @@
       "source": "empty.spec.md「垂直定位」判準(2026-12-09)與無框那一列。判準是 user 2026-12-09 的原話(逐字):「但其實可以置中的空狀態都是有明確視覺邊線的吧？否則視覺上會很容易有空狀態偏下的情況，例如邀請下的空狀態如果置中就很容易偏下？」。靠上之後下方留多少:user 同日在協調者的提問(兩個選項:上下各 96 / 上 96、下 48)選了「上下各 96（建議）」—— userQuote 是那個選項的原文,由協調者轉述",
       "userQuote": "上下各 96（建議）",
       "quoteDate": "2026-12-09"
+    },
+    {
+      "key": "empty-top-aligned-window-edge-2x-bottom",
+      "stories": [
+        "design-system-components-sheet-展示--empty-body-no-footer",
+        "design-system-components-appshell-展示--aside-nothing-selected"
+      ],
+      "container": "[data-layout-body]:has(> [data-empty]:only-child), [data-app-shell-aside-body]:has([data-empty])",
+      "want": 96,
+      "reason": "主體只有一個空狀態、主體下緣是視窗底(沒有底部列的側滑面板、AppShell 右側面板還沒選議題):視窗邊緣不算畫出來的邊 → 空狀態靠上、上下各 2 × bottom(DS 自動擺:layoutSpace.css「側滑面板沒有底部列」「其他 DS 容器」),空狀態下面那一段 = 2 × bottom、只由 Empty 給,不是規則 4 的 48。頂(標頭底 → 空狀態頂 = 2 × bottom)由 header-first-gap 的 sheet-empty-no-footer / appshell-aside-empty-top 驗。修前(BL-392 第一版)右側面板在可視高置中、這一格量到 0,側滑面板沒有底部列時也置中",
+      "source": "empty.spec.md「垂直定位」判準第 2 條(2026-12-12)。userQuote 是 user 2026-12-12 在 0.1.0-beta.162 協調對話裡回覆協調者選項甲的原話(逐字;甲的原文:「規則改寫成『預設靠上(上下各 96);空狀態那一塊的上下兩邊都是畫出來的邊線時才置中』,視窗邊緣不算邊線。」),由協調者轉述;起因是 user 看右側面板「右側面板還沒選議題」問為何右側欄置中、左側主內容區靠上(原話全文住 empty.spec.md「垂直定位」來由)",
+      "userQuote": "基本上是甲的方向",
+      "quoteDate": "2026-12-12"
     }
   ],
   "pending": [],
