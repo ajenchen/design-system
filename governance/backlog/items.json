@@ -15695,7 +15695,9 @@
       "evidence": [
         "2026-12-12 截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/4-列尾32-現行對第一行.png / 4-列尾32-提議對兩行中間.png(通知設定清單範例,暫存工作樹拍)",
         "現行規格:packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:30–35;舊規則:git show a342a9717:packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md 第 389、502 行;改掉的 commit 9935caf90",
-        "世界級對照(2026-12-12 研究代理查證 8 家,結果記在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「0000000」段):對齊頂端 Polaris、Carbon、Primer;置中 Material 3、Ant、Atlassian;查不到 2 家"
+        "世界級對照(2026-12-12 研究代理查證 8 家,結果記在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「0000000」段):對齊頂端 Polaris、Carbon、Primer;置中 Material 3、Ant、Atlassian;查不到 2 家",
+        "2026-12-12 21:0x 條件查證:item-anatomy.spec.md:601–603「字後面的東西限 24px 高 … 列尾 … ≤ 24px … 比 24 高的東西沒有位置可放」是 5b220c4f3(2026-12-09,AI 寫,未發布)加的 = 決策頁的丙;決策頁漏寫這一點(只寫「0 家這樣做、不建議」),已在留言串承認。該句與現有範例衝突:分享對話框角色鈕 Button text size sm = h-field-sm 28px(button.tsx:215;md 密度 --field-height-sm 28)放在列尾(item-anatomy.stories.tsx:1780),靠大頭像列的兩行對齊盒才放得下。",
+        "乙的乾淨寫法(一條規則,實作時寫進 item-anatomy.spec.md「24px 閾值對齊規則」、row-suffix.spec.md 對齊表與 601–603):前綴照舊(≤24 對第一行、>24 + 說明對兩行字中間);列尾用同一個 24 判準 —— 有說明時,前綴或列尾任一高過 24 → 列尾對兩行字中間,其餘對第一行;名字後面與行尾仍限 24(一行高的盒子)。row-suffix.spec.md「一條限制」表的條件跟著從「大前綴 + 說明」改成「大前綴或大列尾 + 說明」。數值只用既有 PREFIX_BLOCK_FORMULA / ROW_END_BLOCK_WHEN_DESCRIBED,不新增。世界級 3 / 3 分歧,不違背。"
       ],
       "source": [
         {
@@ -15707,6 +15709,11 @@
           "date": "2026-12-12",
           "quote": "前綴不超過24px,那列尾也應該建議不超過24px?如果列尾超過24px,應該建議用大前綴圖示？",
           "ref": "tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md「user 2026-12-12 晚一則訊息的決定與待辦」"
+        },
+        {
+          "date": "2026-12-12",
+          "quote": "確保符合我們ds一致設計語言且不違背世界級設計且不漂移且SSOT且整個item anatomy設計原則合理乾淨簡潔一氣呵成且沒有衝突且SSOT且在各種情境都有一翻兩瞪眼的建議用法就照你建議",
+          "ref": "0.1.0-beta.162 決策頁 https://claude.ai/artifact/V15itJG6UGyEoszZBVAT3a 留言 c26fe35f(貼在選項乙)"
         }
       ],
       "quoteCoverage": [
@@ -15733,6 +15740,12 @@
           "sentence": "如果列尾超過24px,應該建議用大前綴圖示？",
           "state": "open",
           "reason": "查證:世界級 0 家建議改大前綴,等決策頁"
+        },
+        {
+          "source": 2,
+          "sentence": "確保符合我們ds一致設計語言且不違背世界級設計且不漂移且SSOT且整個item anatomy設計原則合理乾淨簡潔一氣呵成且沒有衝突且SSOT且在各種情境都有一翻兩瞪眼的建議用法就照你建議",
+          "state": "open",
+          "reason": "已定:乙(條件查證見 evidence;603 行一起改),實作包處理並附前後圖"
         }
       ],
       "order": 71,
