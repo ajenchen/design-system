@@ -1664,9 +1664,13 @@ export function lookHere({ state = null, baseRoots, headRoots, staticCount = nul
 /** 範例名(story id 最後一段,kebab)→ 匯出名(Pascal):row-removal-focus → RowRemovalFocus。 */
 export const storyExportOf = (sceneId) => String(sceneId).split('--').pop().split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('')
 /**
- * 規則 B(歸對項目):改到這支範例(匯出的那個物件)的 commit → 帳本項。commit 訊息裡的待辦編號對到項目的 backlog,
- * 或 commit 的 sha 寫在項目的待辦 evidence;只對到一項 → 歸它;對不到唯一一項 → maybe = 依改動行數排的 commit 標題(寫「可能來自」)。
- * commits = [{ sha, subject, message, lines }](git log -L 那支範例的範圍,呼叫端給);items = [{ id, backlog: [編號] }]
+ * 規則 B(歸對項目):改到這支範例(匯出的那個物件)的 commit → 帳本項。歸給唯一一項要兩條都成立:
+ * (1) 對到的項目剛好一項 —— 對到 = commit 訊息裡的待辦編號是該項 backlog 之一,或 commit 的 sha 與該項 commits 裡某一筆互為前綴;
+ * (2) 每個 commit 的訊息都含某一項的某個待辦編號(unexplained 用字串包含比,只看待辦編號、不看 sha)。
+ * 所以只靠 sha 對到、訊息沒有待辦編號的 commit 一律算沒交代,整支落到「可能來自」;sha 對到只會讓對到的項目變多,不會單獨促成歸屬。
+ * 不成立 → owner null、maybe = 依改動行數排的 commit(sha / 標題 / 行數,寫「可能來自」)。
+ * commits = [{ sha, subject, message, lines }](git log -L 那支範例的範圍,呼叫端給);
+ * items = [{ id, backlog: [待辦編號], commits?: [sha 或其前綴] }](commits 由呼叫端給,例如從待辦 evidence 取出的 sha;本函式不讀待辦正本)
  */
 export function exampleSources(commits, items) {
   const hit = new Set()
@@ -1727,8 +1731,14 @@ ${operate.length ? `<h2>到預覽站操作</h2><ul>${operate.map((o) => `<li dat
 </footer></body></html>`
 }
 /**
- * 卡片頁驗的是真正要的性質(不是代理量具):每張卡有「看這裡」且含位置與 A→B 數字;每張卡的圖在範例框裡真的有變(manifest touched === true);
- * 同一張圖只出現一次;出處以外沒有檔名 / 編號;每張卡正文(標題 + 看這裡 + 為什麼)≤ CARD_BODY_MAX 字。
+ * 卡片頁驗頁。下面每一條量的都是代理(字面形狀或別人寫的值),不是性質本身 —— 綠燈只代表形狀對,不代表內容對:
+ * - 「看這裡」有位置:只看有沒有出現位置關鍵字(畫面 / 列 / 塊 / 按鈕 / 對話框),不驗那個位置對不對;
+ * - 「看這裡」有從什麼變什麼:有「X → Y」形狀的箭頭就算(字或數字都可,結構改版可寫字),不驗前後值是不是量到的;
+ * - 圖在範例框裡真的有變:讀 manifest.cards[id].touched === true(或 open = 規則 A 用點開那張)。這個值是產生卡片、呼叫 renderCards
+ *   的那一方自己寫進 manifest 的(本檔沒有寫它的程式),這裡不重新比圖,所以驗的是產生器自己的說法;
+ * - 同一張圖只出現一次(數 <img src>);出處以外沒有檔名 / 待辦編號 / 7–40 碼十六進位;
+ * - 正文 = 卡片拿掉出處、圖說、標籤與空白後的字(標題 + 看這裡 + 「為什麼:」那行連前綴),上限是 CARD_BODY_MAX + 4 = 124 字
+ *   (程式另加「為什麼:」這 4 個字;沒有「為什麼」那行時上限一樣是 124)。
  */
 export function cardProblems(html, manifest) {
   const out = []
