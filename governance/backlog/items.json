@@ -1811,9 +1811,9 @@
       "id": "BL-046",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "84eb821f7",
+      "verifiedAt": "1c13cb28e",
       "oldIds": [],
-      "title": "只剩:合併後 main 一輪讀回與 release:status 另列逼近上限的 job —— 161 拆的四者(escape 對照組、TreeView、searchable fields、footer gutter)與 layout (b) / verify-static / nested-dismiss (0/5) 在 PR 190 全套 run 49015900911 都 < 80%(最高 nested-dismiss 75.8%)",
+      "title": "只剩:合併後 main 一輪讀回(含 0.1.0-beta.162 拆成 a / b 兩格的 Verify static)與 release:status 另列逼近上限的 job —— 161 拆的四者(escape 對照組、TreeView、searchable fields、footer gutter)與 layout (b) / nested-dismiss (0/5) 在 PR 190 全套 run 49015900911 都 < 80%(最高 nested-dismiss 75.8%)",
       "rootCause": "ci-job-timeout-headroom",
       "valueGate": "③",
       "suggestion": "0.1.0-beta.155:照既有做法拆 matrix 分片(CIFIX2「DS-wide story sweeps」那一套,每格各自 timeout-minutes;ci-workflow-scope.test.mjs 釘結構),不調高 timeout。先拆交接點名的兩個 job(DataTable handles + dpr1、field / dialog / steps gates + changed-component visual audit);同族其餘四個以 a40acfca 那輪讀回的耗時重判,仍 ≥ 80% 的一起拆",
@@ -1845,7 +1845,8 @@
         "2026-12-08 0.1.0-beta.162 BL-348:防線健康 ci-headroom 的鍵不再帶 job 數(原 defense-health/ci-headroom/22、/18 兩條併成上面一條 defense-health/ci-headroom);數字照樣印在 detail",
         "2026-12-10 合回點 2:CI 48469919164 的 verify-browser-focus-inputs 撞 25 分上限被取消,照本項拆成三格 matrix(part a / b / c,ci.yml 該 job 檔頭記逐支 CI 秒數),CI 48482228311 三格全綠(a 18.9 分 → 依 CI 秒數重切,估 15.4 分)。之後 release:status 零捕獲退場候選 0 → 4 個:這三格(job 名加了 (a) / (b) / (c),最近 50 次 PR CI 的擋下紀錄是記在舊名底下,新名還沒有歷史,不等於量到它沒擋過東西)與「CI scope(依改動選 job)」(選 job 的那一步,不跑產品判定)。退不退場照 release:status 交 /knowledge-prune 判;下一條是 release:status 要的鍵",
         "defense-health/zero-catch",
-        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911:escape 對照組六格最高 1136 s(75.7% of 25 分)、TreeView 438/380 s(48.7%/42.2% of 15 分)、searchable fields 最高 856 s(57.1%)、footer gutter 347/426 s(38.6%/47.3%);layout (b) 998 s(66.5%)、Verify static 375 s(41.7%)、nested-dismiss (0/5) 1137 s(75.8%);91 個 job 無一 ≥ 80%。"
+        "2026-12-13 CI 讀回(沒參與實作的子代理逐日誌讀,報告 scratchpad/cireadback/report.md):PR 190 全套 run 49015900911:escape 對照組六格最高 1136 s(75.7% of 25 分)、TreeView 438/380 s(48.7%/42.2% of 15 分)、searchable fields 最高 856 s(57.1%)、footer gutter 347/426 s(38.6%/47.3%);layout (b) 998 s(66.5%)、Verify static 375 s(41.7%)、nested-dismiss (0/5) 1137 s(75.8%);91 個 job 無一 ≥ 80%。",
+        "2026-12-13 PR 190 57f54eb09 全套 run 49024810131:Verify static(job 150794728714)913 秒撞 timeout-minutes 15 被取消(停在「Focused governance and release SSOT checks」,沒有任何測試紅);main 上同一個 job 11-30 398 秒 → 12-02 656 秒 → 12-07 587 秒(用到上限 44–73%),這一輪各步又慢約一倍(Focus and drag 448 秒 / main 175–344 秒;Registered test scripts 125 秒 / main 27–61 秒)。照 release-orchestrator.mjs「CI 時間餘裕」只拆不調高:0d0affa33 拆兩格 matrix(part b = Focus and drag invariants (static),part a = 其餘每一步、順序不變;上限 15 與 job id 不變),必過檢查只綁彙總三支(infra/governance/desired/github.json)不受影響;release-workflow.test.mjs BL-340 展開名單跟著改,ci-workflow-scope / test-ci-steps-for-changes / test-deep-audit-ci-attestation / governance:check 本機綠"
       ]
     },
     {
@@ -17207,6 +17208,67 @@
       ],
       "goalLink": {
         "none": "測試檔的執行面盤點,不對應目標缺口"
+      }
+    },
+    {
+      "id": "BL-469",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "1c13cb28e",
+      "valueGate": "recordOnly",
+      "title": "DataTable 快速捲動比值閘偶發誤紅:參考建置(main)那一輪量得特別快,3 對 3 完全分開恰好 p = 0.05 就判紅(PR 190 七輪紅一輪)",
+      "rootCause": "fast-scroll-ratio-gate-sporadic-red-when-reference-runs-fast",
+      "suggestion": "判只記:只紅過一次、下一輪全套會重量、α = 0.05 是規格已定的取捨(data-table-scroll-performance.spec.md:328「單項 α = 0.05(3 對 3 完全分開恰好 p = 0.05)」);再紅一次就改判 ②開工 —— 先看是不是又是參考那份落在它自己的歷史範圍之外,是的話評估把參考的跨輪範圍納入灰區判定(fast-scroll-gate-policy.mjs refRatioDecision),不是的話照真回歸查長工歸因",
+      "evidence": [
+        "PR 190 七輪 Verify browser(DataTable pixel gates) (b) 的 gesture 主執行緒長工合計中位數(branch / main):86c6c5e30 1136 / 1091、6dcb0e53e 1249 / 1373、260d5fa1d 1298 / 1351、7f2043b70 1161 / 1092、173a2b158 1421 / 1368、d48a86ece 1042 / 1172 都綠;57f54eb09(run 49024810131 job 150795042896)1093 / 822 紅(branch 1093 / 892 / 1105、main 878 / 822 / 821,單側 Mann–Whitney p = 0.050,A/A 1.00× 乾淨)。branch 落在自己的範圍(1042–1421)裡,是 main 那份低於它自己的範圍(1091–1373)—— 參考量得快,不是分支變慢;兩份建置在 d48a86ece 與 57f54eb09 之間沒有變(index-BZEQiUWM.js / index-BoBVIOtc.js,套件原始碼零差異)"
+      ],
+      "goalLink": {
+        "none": "單一閘的偶發誤紅,再紅才對目標組成"
+      }
+    },
+    {
+      "id": "BL-470",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "1c13cb28e",
+      "valueGate": "recordOnly",
+      "title": "0.1.0-beta.162 成品頁逐項篩選留下的小項(都判不修:這一版頁上已逐項寫明、CI 不紅、user 沒要求;集中一處免得散失)",
+      "rootCause": "review-page-162-triage-residuals",
+      "suggestion": "每一小項各自只在它變成 user 看得到的錯、CI 紅或 user 要求時才開工;改到 user-review-page.mjs 或寫帳本時順手處理。已修的兩項(沒有 target 的條目沒標題、指向句說「也改到同一個畫面」)在 ee86201d1 / 1c13cb28e",
+      "evidence": [
+        "2026-12-13 協調者逐項讀 0.1.0-beta.162 成品頁 99 項(四位篩選代理 + 協調者補寫 8 項)時記下,每一項都在頁上該項的說明裡處理過"
+      ],
+      "parts": [
+        {
+          "oldId": "page162 a",
+          "text": "同一張場景圖掛到每一個「改到的檔也是這個場景輸入」的項目,量測判不出差異歸誰:清單列訊息數字、清單 / 成員名單、表格列分隔線、影片庫表格、陰影散開那幾項的圖其實是別項的改動(頁上已逐項寫明圖屬於哪一項)。根本解要把像素差異的那一塊對到元件,成本高",
+          "evidence": "scripts/gates/static/user-review-page.mjs:1049-1052 註解「判不出 —— 量測只記範例框、沒記差異那一塊是哪個元件」"
+        },
+        {
+          "oldId": "page162 b",
+          "text": "帳本條目的 paths 列整份 spec 檔時,同檔其他段落(含 AI 推導的段落)一起被算成這一項的候選;只該涵蓋一段的要改用 spec 欄位",
+          "evidence": "user-review-page.mjs selftest「noVisibleChange 的 spec(一段)…paths 會連別段一起算」"
+        },
+        {
+          "oldId": "page162 c",
+          "text": "docs-only 排除認不出由工廠函式產生的 TutorialRule 範例(只看範例檔字面)",
+          "evidence": "0.1.0-beta.162 成品頁篩選代理報告(scratchpad triage/out00–03.json)"
+        },
+        {
+          "oldId": "page162 d",
+          "text": "noVisibleChange 拿掉遮罩探針那一條列了 elevation.spec.md,但三列已回到 0.1.0-beta.161 原文、對上一個發布 tag 淨差為零(只影響出處段,不影響判定)",
+          "evidence": "packages/design-system/ds-changes.json 0.1.0-beta.162 noVisibleChange 第 23 條(app-shell.stories.tsx + elevation.spec.md)"
+        },
+        {
+          "oldId": "page162 e",
+          "text": "參考圖換成 user 12/10 已看過核准那一版的項目用不了 decided 排除(看過的日期早於帳本條目),只能留在頁上加一句說明",
+          "evidence": "0.1.0-beta.162 成品頁該項說明第一句"
+        }
+      ],
+      "goalLink": {
+        "none": "集合項:各小項價值閘判只記,單項開工時才對各自的目標組成"
       }
     }
   ]
