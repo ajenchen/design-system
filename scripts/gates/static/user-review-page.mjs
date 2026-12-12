@@ -1331,13 +1331,33 @@ export const PAGE_STYLE = [
 // 檔名、編號、指令、機器理由一律收進每項最後的「出處」摺疊段(<details data-review-source>);出處段以外的字由
 // review-page-guard.mjs jargonProblems 擋(發布 hook 與 --verify-page 同一支)。
 const AREA_KIND = { components: '元件', patterns: '模式', tokens: '設計變數', lib: '共用程式', explorations: '比稿' }
+/**
+ * 規格段名(白話):段名是規格作者寫的,常帶來源連結、待辦編號、`--變數` 與檔名;這些收進出處段,「改在哪裡」只留字面
+ *(2026-12-12 BL-446 最終頁:AppShell「API skeleton(…)([來源](https://github.com/…))」等 123 處擋下 --verify-page)。
+ */
+export function plainHeading(heading) {
+  return String(heading ?? '')
+    .replace(/^#+\s*/, '')
+    .replace(/[(（]\s*\[[^\]]*\]\([^)]*\)\s*[)）]/g, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/<?https?:\/\/[^\s)）>]+>?/g, '')
+    .replace(/\b([\w-]+)(\.spec)?\.(?:tsx?|jsx?|mjs|cjs|json|mdx?|png|css|html|sh|ya?ml)\b/g, (_, base, spec) => (spec ? `${base} 規格` : base))
+    .replace(/(?<![\w-])--([a-z][\w-]*)/g, '$1')
+    .replace(/\s*[,，;；、]?\s*BL-\d+(?:\s*[,，、]\s*BL-\d+)*/g, '')
+    .replace(/[(（]\s*[,，;；、]\s*/g, (m) => m[0])
+    .replace(/\s*[,，;；、]\s*(?=[)）])/g, '')
+    .replace(/[(（]\s*[)）]/g, '')
+    .replace(/`+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
 /** 候選在哪(白話):元件 / 模式 / 設計變數名 + 規格某段 / 範例 / 說明頁 / 基準截圖 / 本身。 */
 export function plainWhere(c) {
   const path = String(c?.path ?? '')
   const m = /(?:^|\/)(components|patterns|tokens|lib|explorations)\/([^/]+)/.exec(path)
   const shot = BASELINE.test(path) ? /components-([a-z0-9]+(?:-[a-z0-9]+)*?)--/.exec(path) : null
-  const subject = m ? `${m[2]} ${AREA_KIND[m[1]]}` : shot ? `${shot[1]} 元件` : '設計系統的共用部分'
-  if (c?.type === 'spec') return `${subject}的規格「${String(c.section ?? '').replace(/^#+\s*/, '')}」`
+  const subject = m ? `${m[2].replace(/(?:\.spec)?\.[a-z]+$/i, "")} ${AREA_KIND[m[1]]}` : shot ? `${shot[1]} 元件` : '設計系統的共用部分'
+  if (c?.type === 'spec') return `${subject}的規格「${plainHeading(c.section)}」`
   if (BASELINE.test(path)) return `${subject}的基準截圖`
   if (DOCS_PAGE.test(path)) return `${subject}的說明頁`
   if (STORY.test(path)) return `${subject}的範例`
@@ -2325,6 +2345,14 @@ function selftest() {
     // 白話(SKILL「給 user 的決策頁」第 3、6 點,BL-328):產生器的頁(候選帶路徑、編號、場景名)出處段以外沒有術語;
     // 產生器退化把路徑放回「改在哪裡」→ 紅;AI 在說明區塊寫術語 → 紅;user 原話裡的路徑照錄 → 不紅(兩面)
     eq(jargonProblems(page.html), [], '產生器的字白話(出處段以外)')
+    // 規格段名帶來源連結 / 待辦編號 / --變數 / 檔名,共用程式主詞帶副檔名(BL-446 最終頁 123 處):plainWhere 之後白話;原樣段名 → 紅(兩面)
+    {
+      const raw = '## API skeleton(對齊 X)([來源](https://github.com/a/b/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/c.mdx)) · `--item-px` · row-suffix.spec.md(2026-12-11,BL-427)'
+      const where = plainWhere({ path: 'packages/design-system/src/lib/date-locale.ts', type: 'spec', section: raw })
+      eq(jargonProblems(`<p>${esc(where)}</p>`), [], '規格段名與共用程式主詞白話')
+      eq(where, 'date-locale 共用程式的規格「API skeleton(對齊 X) · item-px · row-suffix 規格(2026-12-11)」', '段名只留字面')
+      if (jargonProblems(`<p>${esc(raw)}</p>`).length < 4) throw new Error('原樣段名沒紅(對照組)')
+    }
     const rejig = (html1) => { const h0 = html1.replace(/;digest=[0-9a-f]+"/, ';digest="'); const dg = skeletonDigest(h0); return { html: h0.replace(';digest="', `;digest=${dg}"`), manifest: { ...page.manifest, skeletonDigest: dg } } }
     if (!probs(rejig(page.html.replace('<dt>改在哪裡</dt><dd>', '<dt>改在哪裡</dt><dd>packages/design-system/src/components/X/x.tsx '))).some((p) => p.includes('檔案路徑'))) throw new Error('路徑放回出處段以外沒紅')
     if (!probs({ html: page.html.replace(/(<!--ai-note:9\.9\.9\/x-->)[\s\S]*?(<!--\/ai-note:9\.9\.9\/x-->)/, '$1<p>reviewPage 沒寫</p>$2'), manifest: page.manifest }).some((p) => p.includes('工程術語'))) throw new Error('說明區塊寫術語沒紅')
