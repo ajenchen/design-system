@@ -9411,12 +9411,11 @@
       "suggestion": "162 開工第一批:(1) /scan-similar-bugs 範圍 = 0.1.0-beta.161 的修正 commit,結果寫進 commit 的 Similar-Bugs-Scan 行;(2) /canonical-reviewer 審 161 改的治理檔;(3) /governance-health 照技能 Phase 5 記一筆;(4) deep audit 照技能觸發條件判是否到期。跑完把對應鍵從 evidence 移掉。",
       "evidence": [
         "defense-health/skill-due/scan-similar-bugs",
-        "defense-health/skill-due/canonical-reviewer",
-        "defense-health/skill-due/governance-health",
         "defense-health/unmeasured/design-system-audit",
         "0.1.0-beta.161 release:status(e052aa75)防線健康列出;各包實作者與規格核對者在包內做過同族盤點(M10 同族全修),但沒有 batch-end 的全庫掃描,也沒有獨立 context 的治理審查紀錄",
         "分診:不是 user 看得到的錯、CI 不紅、user 沒要求;161 收尾時 user 額度剩約 4%,協調者判記追蹤、照實告知 user(不宣稱已跑)",
-        "價值閘由只記改 ③(協調者 2026-12-11):suggestion 寫「162 開工第一批」與只記自相矛盾;它填的是目標「做出來的東西是對的」Q2(靠 AI 稽核的 5 類沒有執行證據)與「自己會改進」I1,兩個組成目前零手段(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §3.1)。目標原話見 BL-341 evidence(user 2026-12-06)。本版由協調者做,收尾前"
+        "價值閘由只記改 ③(協調者 2026-12-11):suggestion 寫「162 開工第一批」與只記自相矛盾;它填的是目標「做出來的東西是對的」Q2(靠 AI 稽核的 5 類沒有執行證據)與「自己會改進」I1,兩個組成目前零手段(tmp/wip-2026-11-25-backup/notes/b162/reports/goal-measures-audit.md §3.1)。目標原話見 BL-341 evidence(user 2026-12-06)。本版由協調者做,收尾前",
+        "2026-12-13 協調者:/scan-similar-bugs 這條分支已有 Similar-Bugs-Scan 紀錄(release:status ⓘ);/governance-health 跑完(遙測沒開 → 觸發次數與趨勢量不到、不提名退場 / 升級;死引用 0、技能死連結 0;判準化佔比 PURE-JUDGMENT 25 / 89;外部參考 5 份抓到 4 份)並記執行紀錄;/canonical-reviewer 跑完並記執行紀錄 —— 同一家 provider 審同一家 provider 寫的,結論標 REVIEW-BLOCKED、不算獨立審查;它抓到的 governance:check 產物過時(會讓 CI 紅)與帳本 do 拿掉變數名兩條已在本版修,另兩條既有問題記 BL-466 / BL-467。剩 /design-system-audit 量不到(深度稽核證據不跟 clone 走)"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -15510,7 +15509,8 @@
       "suggestion": "每一小項各自只在它變成 user 看得到的錯、CI 紅或 user 要求時才開工;改到對應的檔或閘時順手修。照 BL-297(161 小項)前例集中:各小項沒有對應的未結項、單獨開項是灌水。",
       "evidence": [
         "0.1.0-beta.162 合回點(ds162 pfocus 52f9a37c、pointers 67a24f35)協調者逐條判各包規格核對報告的非必修;每一小項的現況檔:行在報告原文",
-        "2026-12-13 CI 包(c5145238f)規格核對非必修 1:scripts/tools/apply-approved-baselines.mjs:309-317 用新路徑讀「拍照那個 commit」的 scripts/gates/browser/visual-audit.mjs,拍照 commit 早於 BL-315 搬家時讀不到 → 明說讀不到而紅(誤紅、不是靜默漏判),屬 git-path-at-rev 同族邊緣。判不修:user 看不到、CI 現在不紅、user 沒要求;要補時改用 scripts/lib/git-path-at-rev.mjs readFileAtRev"
+        "2026-12-13 CI 包(c5145238f)規格核對非必修 1:scripts/tools/apply-approved-baselines.mjs:309-317 用新路徑讀「拍照那個 commit」的 scripts/gates/browser/visual-audit.mjs,拍照 commit 早於 BL-315 搬家時讀不到 → 明說讀不到而紅(誤紅、不是靜默漏判),屬 git-path-at-rev 同族邊緣。判不修:user 看不到、CI 現在不紅、user 沒要求;要補時改用 scripts/lib/git-path-at-rev.mjs readFileAtRev",
+        "2026-12-13 /canonical-reviewer:governance:check 的 fork-template 那一步錯誤訊息印的路徑是 template/governance/lock.json(不存在),實際檔是 template/ds-product-template/governance/lock.json —— 判不修:只影響錯誤訊息,檢查本身判得對"
       ],
       "parts": [
         {
@@ -17127,6 +17127,40 @@
       ],
       "goalLink": {
         "none": "成品頁只放 user 沒確認過的(發版前)"
+      }
+    },
+    {
+      "id": "BL-466",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c1bb9c509",
+      "valueGate": "recordOnly",
+      "title": "發版同意收據的「出處」可以手動指定成 hook:release:consent 收 --source hook-user-prompt,而 source 不參與判定(2026-09-21 455f1583a 起)",
+      "rootCause": "收據欄位 source 的註解說它用來分「user 當場打的字」與 agent 手動落地,但手動指令接受同一個值、判定也不讀它 —— 欄位存在被當成區分做到了(M37 名字代替性質)",
+      "suggestion": "scripts/tools/release-orchestrator.mjs release:consent 拒收 --source hook-user-prompt(只准 hook 寫),或判定時把 source 納入(手動落地的收據在預覽頁標明);兩面對照:手動指令帶 hook 值 → 拒、hook 路徑 → 照收。判只記:user 看不到、CI 不紅、user 沒要求;手動落地本來就要 user 原話,判定沒有因此放寬",
+      "evidence": [
+        "2026-12-13 /canonical-reviewer 第 3 點:release-orchestrator.mjs:4400-4405、4437 收 --source;record_release_consent.sh:100、111 用同一個旗標;:512-528 註解說防冒充,判定不讀 source"
+      ],
+      "goalLink": {
+        "none": "發版閘的收據欄位,不對應目標缺口"
+      }
+    },
+    {
+      "id": "BL-467",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c1bb9c509",
+      "valueGate": "recordOnly",
+      "title": "檢視頁發布閘把 Claude Docs 的工具名寫死成 mcp__claude_ai_Claude_Docs__*:connector 名不同的環境(本 session 是 mcp__<id>__batch)hook 不會被派到",
+      "rootCause": "registrations.json:51 與 review-page-guard.mjs:52-54 各手寫一份工具名、沒有測試把兩邊綁在一起;入口測試直接指定群組,沒測「這個工具名會不會被派到這個 hook」(M37:拿名字當性質)",
+      "suggestion": "派送改認 Docs 工具的形狀(server 名可變、工具名 batch / update / create)或由 adapter 產生器依 provider 實際的工具名產 matcher;補「實際工具名 → 派到 review-page 守門」的兩面對照。判只記:本版發布檢視頁只走 claude-artifacts(matcher 有列、hook 派得到);改用 Docs 發布前要先修",
+      "evidence": [
+        "2026-12-13 /canonical-reviewer 第 4 點:registrations.json:51、review-page-guard.mjs:52-54、test_check_review_page_publish.sh:150-176;本 session Docs 工具名 mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__{batch,update,create}"
+      ],
+      "goalLink": {
+        "none": "發布頁的守門派送,不對應目標缺口"
       }
     }
   ]
