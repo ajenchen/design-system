@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「代號 → 類別的登記表只住出口 `../../lib/dev-warnings.ts` 的 `DS_DEV_WARNINGS`」 sha:413450eb74d5
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「經 `../../lib/dev-warnings.ts` 的出口 `dsDevWarn` 印」 sha:413450eb74d5
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「代號 → 類別的登記表只住出口 `../../lib/dev-warnings.ts` 的 `DS_DEV_WARNINGS`」 sha:8fa84ed875e0
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「經 `../../lib/dev-warnings.ts` 的出口 `dsDevWarn` 印」 sha:8fa84ed875e0
  * @implements-reviewed 2026-12-11: 「四、行高模式」規格核對後協調者採乙案,提醒分兩類那段改成「開發提醒只在非正式建置跑(正式建置不帶登記表與字句)」;本檔 W2 同一個 PR 改成「dsDevWarn 呼叫必須在開發判斷底下、import.meta.env 一律紅」配對這句(--selftest 四紅三綠 + 真實 rating.tsx 兩面),登記表與出口兩句引文沒變
  * @implements-reviewed 2026-12-12: 「四、行高模式」模型段改成「第一行在看得到的區域(列高扣掉分隔線)置中、上下內距相等」(BL-447,0.1.0-beta.162),公式段改寫成 --table-cell-py =(H − 第一行盒 − 分隔線)÷ 2、--table-cell-pb 退場,機械閘段跟著改容差;開發提醒的出口與登記表兩句沒變,本檔判定不用改
+ * @implements-reviewed 2026-12-13: 「四、行高模式」「想矮一點」段裡範例「影片素材庫」的數字改成傳 48(每一列多 8px、列高 71 → 79、縮圖上下各 12,附 user 原話;BL-461,0.1.0-beta.162);本檔判的是開發提醒的登記表與出口,範例數字跟它無關,判定不用改
  * @gate-contract
  *   保證: DS 開發提醒只有一個出口(`packages/design-system/src/lib/dev-warnings.ts` 的 `dsDevWarn`),每一則帶一個登記過的代號,
  *         代號登記表(代號 → 類別 寫錯 misuse / 代價 tradeoff → 說明)只住出口那一份(2026-12-11 BL-429;認領規則 → 該資料夾 README.md
