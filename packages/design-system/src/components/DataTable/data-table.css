@@ -80,7 +80,8 @@
    比一行高的內容往下長,第一行留在原處。這一段只宣告公式的三個輸入:
    - 這一區的列高 --table-row-height:資料列 = 標準列高 --table-standard-row;表頭這一區 = 表頭高 --table-header-row。
      兩者每一尺寸各一檔;標準列高傳了 standardRowHeight 由根元素行內樣式蓋(算式在 data-table.tsx `dataTableStandardRowHeight`),
-     表頭高不跟它(2026-12-10,user 原話見 data-table.spec.md「四、行高模式」模型段表頭那一句;表頭列的高在 data-table.tsx headerRowHeight)。
+     表頭高不跟它,表頭格的上下內距也就照表頭高算(2026-12-10,user 原話見 data-table.spec.md「四、行高模式」模型段表頭那一句;
+     表頭列的高在 data-table.tsx headerRowHeight)。
    - 這一列的分隔線寬 --table-row-divider:每張表的根元素 = 0;帶 data-row-divider 旗標的列 = 線寬。同一個旗標同時畫列的下分隔線
      (下方 [role="row"][data-row-divider])—— 畫了線就一定扣、扣了就一定有線,只有一個開關。旗標只由 data-table.tsx `rowDividerAttr` 寫:
      真的列、快速捲動時的列殼、試算表浮層的編輯框宿主(data-table-interaction-layer.tsx ActiveEditorHost,帶它所在那一列的旗標,
