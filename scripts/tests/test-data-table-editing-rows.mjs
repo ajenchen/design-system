@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「找編輯列用格鍵的反函式精確比 `lib/editing-rows.ts` `editingRowIndexesOf`,不用前綴代理」 sha:f1e9153ee5d5
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「找編輯列用格鍵的反函式精確比 `lib/editing-rows.ts` `editingRowIndexesOf`,不用前綴代理」 sha:4110d6aee05c
+ * @implements-reviewed 2026-12-12: 段內虛擬化器出處只有行號的兩處補上檔名「@tanstack/virtual-core/src/index.ts:563-577」「@tanstack/virtual-core/src/index.ts:1181-1200」(行號引用解析不到檔;BL-315 搬檔改寫到這一行的腳本路徑後 owner-claims C6(f) 擋新寫的行),規則沒改,判定不用改
  * @gate-contract
  *   保證: DataTable「哪幾列正在編輯」(components/DataTable/lib/editing-rows.ts `editingRowIndexesOf`)是格鍵 `cellEditId` 的
  *        **反函式精確比**:前綴 `${rowId}__` 之後剩下的必須正好是一個存在的欄 id;列 id 含 `__` 時不會把別列配進來;

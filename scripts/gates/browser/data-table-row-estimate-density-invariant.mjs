@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「沒有傳 `estimateRowHeight` 時,還沒畫出來的列一律用表身讀到的 `--table-row-{size}` 估,不用寫死的數字。表格所在那一區的密度在掛載之後才改變」 sha:f1e9153ee5d5
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「沒有傳 `estimateRowHeight` 時,還沒畫出來的列一律用表身讀到的 `--table-row-{size}` 估,不用寫死的數字。表格所在那一區的密度在掛載之後才改變」 sha:4110d6aee05c
+ * @implements-reviewed 2026-12-12: 段內虛擬化器出處只有行號的兩處補上檔名「@tanstack/virtual-core/src/index.ts:563-577」「@tanstack/virtual-core/src/index.ts:1181-1200」(行號引用解析不到檔;BL-315 搬檔改寫到這一行的腳本路徑後 owner-claims C6(f) 擋新寫的行),規則沒改,判定不用改
  * @gate-contract
  *   保證: DataTable 虛擬捲動的列高估計跟著表格所在那一區的密度走 —— 掛載之後,表格的祖先(html 以外的中間層)只寫 data-ui-size、
  *         或才加上 data-density,虛擬高度那一層的總高必須等於「列數 × 畫出來的列高」(容許 1px;數字都是當場量的,閘裡不寫死 40 / 48 / 10000)。

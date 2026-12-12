@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 40 | **Title 命名 quality**」 sha:9d3658af3059
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 41 | **Story name jargon**(story-rules.md「禁止」)」 sha:9d3658af3059
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 42 | **範例佔位符 / 抽象代號**(story-rules.md「禁止」)」 sha:9d3658af3059
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 40 | **Title 命名 quality**」 sha:702a35f65ea3
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 41 | **Story name jargon**(story-rules.md「禁止」)」 sha:702a35f65ea3
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 42 | **範例佔位符 / 抽象代號**(story-rules.md「禁止」)」 sha:702a35f65ea3
 // @implements-reviewed 2026-12-12: 段內「禁 spec 內部代號」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+// @implements-reviewed 2026-12-12: 第 40 列的出處行號「L18-22」改指段名「Title 命名」(行號引用解析不到檔;BL-315 搬檔改寫到這一行的腳本路徑後 owner-claims C6(f) 擋新寫的行),規則沒改,判定不用改
 /**
  * audit-story-quality.mjs — Deterministic DS-wide story title + name + jargon scan
  *
