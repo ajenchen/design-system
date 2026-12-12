@@ -15434,7 +15434,7 @@
     {
       "id": "BL-444",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "title": "全 DS 滑鼠點框掃描 3 筆紅：選單開著的範例再點一次觸發鈕，畫出鍵盤焦點框(AccountMenu open-snapshot「帳號與設定」、TreeView move-from-row-menu-open「更多操作」、Horizontal Overflow menu-mode「頁籤選單」)",
       "oldIds": [],
       "rootCause": "pointer-click-open-menu-trigger-draws-focus-ring",
@@ -15446,9 +15446,16 @@
       "suggestion": "先查清是真的使用者會看到(真人用滑鼠打開選單、再用滑鼠點觸發鈕關掉，觸發鈕畫出鍵盤焦點框 → 照 BL-106 的滑鼠點不畫框規則修元件)還是範例狀態造成的假紅(play 以非滑鼠方式打開選單，瀏覽器把下一次焦點當鍵盤 → 修掃描或範例，不准用豁免名單蓋掉);兩種都要做兩面對照，並在 ds162 上跑全 DS 掃描 `node scripts/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus --emulate-focus-visible-option-ignored` 0 紅。順帶判斷 0.1.0-beta.162 的 BL-415(收起中選單 inert)是否改變了焦點歸還",
       "evidence": [
         "2026-12-12 cal2 實作者在 wip/cal2 全 DS 掃描(cal2-impl.md 本機檢查表「pointer-focus-ring-inventory 全 DS」列):1263 則、1078 次點擊紅 3 筆，全是 guarded=false,舊判準一樣紅;規格核對(cal2-review.md 非必修表第 1 列)判不是 cal2 造成",
-        "2026-12-12 每週排程 focus-deep-gates.yml 的 Pointer focus ring full-DS sweep:最後一次跑完是 11-24(run 45406963598,2e5c1b0c)綠;12-01(46745940799)、12-08(48082273181)兩次停在安裝步驟(tar 通報 GOV-DEPENDENCY-BOOTSTRAP-001,BL-212)、掃描沒跑 —— 0.1.0-beta.162 發版解掉安裝後，下一次排程就會讓 main 紅(價值閘 ②);若證實真人看得到則屬 ①"
+        "2026-12-12 每週排程 focus-deep-gates.yml 的 Pointer focus ring full-DS sweep:最後一次跑完是 11-24(run 45406963598,2e5c1b0c)綠;12-01(46745940799)、12-08(48082273181)兩次停在安裝步驟(tar 通報 GOV-DEPENDENCY-BOOTSTRAP-001,BL-212)、掃描沒跑 —— 0.1.0-beta.162 發版解掉安裝後，下一次排程就會讓 main 紅(價值閘 ②);若證實真人看得到則屬 ①",
+        "0.1.0-beta.162 pfocus(wip/pfocus 4f4c4925 / 95fb2b63 / 69fb05ee / 52ff158f):判定真人看得到、不是範例假紅 —— 修前建置(3dc23878)不開任何模擬,真滑鼠打開 AccountMenu / TreeView 列尾 ⋯ / Tabs ⌄ 選單、再用真滑鼠點觸發鈕收起,觸發鈕畫出鍵盤焦點框:9 種真人路徑(不按鍵 / 先按 Shift / 先 Tab)與 6 種範例路徑全部畫框;BL-415 前的建置(20152de1 的上一版 DropdownMenu 原始碼)同樣 15 種 0 筆 → 起因是 BL-415 把還焦點提前到關閉那一刻(指標按下那一下、比瀏覽器自己的滑鼠聚焦早,被判 :focus-visible)。同族:滑鼠點選項收起後觸發鈕畫框,BL-415 前後都有(6/6 與 6/6)",
+        "修法(消費既有,不另發明):dropdown-menu-keyboard.ts triggerPointerFocusHandlers 讓觸發鈕掛 lib/pointer-focus-guard.ts pointerFocusGuard(同 Tabs / Slider,第三個差異);關閉時觸發鈕還在就先走 lib/overlay-focus-return.ts returnFocusToOpener「Radix 有觸發點」那一條(指標收起 focusVisible: false,同 SelectMenu;鍵盤收起、按在外面不接手,照 Radix 原樣);觸發鈕跟著被移除的列走了才走原本的移除接力(BL-064,四行逐字保留)—— 95fb2b63 起的順序,行為與 4f4c4925 相同。規格 dropdown-menu.spec.md「A11y 預設」Focus 補「滑鼠收起不畫框」,focus-canonical.md 第三個差異列補 DropdownMenu 觸發鈕",
+        "閘:scripts/pointer-focus-ring-inventory.mjs 加選單兩條(真滑鼠開 → 點觸發鈕收起 / 點選項收起,等卸載再量);修前建置 --assert --focused --emulate-tabs-mousedown-focus exit 1(兩條都指名觸發鈕畫框),修後 npm run test:pointer-focus-ring exit 0(--selftest 拿掉觸發鈕守衛 / 還焦點不帶 focusVisible: false 兩條對照組都抓到框)",
+        "M10 同形狀全掃(1263 則載入就開著的浮層逐一真滑鼠點觸發點收起):修前建置(3dc23878)83 次點擊 8 筆紅,全是 DropdownMenu 觸發鈕(AccountMenu / Calendar 工具列 ⋯ / DropdownMenu 四則 / TreeView / Horizontal Overflow);Popover / Select / Combobox / DatePicker / SelectMenu / Tabs 頁籤面板 / Sidebar 0 筆;12 顆被 modal 遮罩蓋住點不到。修後建置(95fb2b63)同掃 83 次點擊 0 筆、儀器失效 0",
+        "全 DS 掃描(規格指令 node scripts/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus --emulate-focus-visible-option-ignored,最後 commit、建置 95fb2b63):exit 0,1263 則、1078 次點擊、滑鼠點出框 0 筆,鍵盤 2/2 畫框、選單兩條 2/2 不畫框;儀器失效 2 次都在 Breadcrumb default(點麵包屑連結頁面換頁,掃描既有行為,與本包無關)。跑在 wip/pfocus 不是 ds162(派工單不准碰 ds162),合回後在 ds162 重跑由協調者做",
+        "0.1.0-beta.162 合回點(ds162 23132107 合回 pfocus;兩個衝突檔 pointer-focus-ring-inventory.mjs / pointer-focus-guard.ts 與 cal2 的 BL-301 外框量測兩邊都保留):在 ds162 重建的 Storybook 上 `pointer-focus-ring-inventory.mjs --focused --assert` exit 0、`--selftest` exit 0(分頁 / 把手 / 外框兩組 / 選單兩條對照組全抓到)、meta-test exit 0;全 DS 掃描 `--assert --emulate-tabs-mousedown-focus --emulate-focus-visible-option-ignored`:1264 則 story、1079 次滑鼠點擊、滑鼠點出框 0 筆,exit 0(儀器失效 2 次 = Breadcrumb 點連結換頁,與本項無關)。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     }
   ]
 }
