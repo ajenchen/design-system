@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version」 sha:37f18f7b15fa
+// @implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version」 sha:1bcf6e6baf1e
+// @implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「只有 user 還沒逐項看過成品的改動要重新確認」(BL-458,判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。
 // @implements infra/governance/release-workflow.json#steps.id=publish 「npm-publish-success」 sha:b07e5f5bdaee
 // @implements infra/governance/release-workflow.json#steps.id=readback 「github-release-readback」 sha:adbe21f60090
 import assert from 'node:assert/strict'

@@ -908,7 +908,8 @@
    "costSeconds": 1800,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements AGENTS.md#Git / release canonical 「編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved」 sha:37f18f7b15fa",
+    "@implements AGENTS.md#Git / release canonical 「編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved」 sha:1bcf6e6baf1e",
+    "@implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「只有 user 還沒逐項看過成品的改動要重新確認」(BL-458,判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。",
     "@implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「version-bumped-before-merge」 sha:ca325e8b8d74",
     "@implements-reviewed 2026-12-09: 完成條件加了「exact-head-full-ci-green」(BL-340:合併前 exact head 要有一次全套 CI 綠,判定在 scripts/lib/ci-full-suite.mjs,執行在 release-orchestrator.mjs);這一列防線仍是 release 那一步、觸發與代價不變,判定不用改"
    ]
@@ -920,8 +921,9 @@
    "costSeconds": 60,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements AGENTS.md#Git / release canonical 「有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main」 sha:37f18f7b15fa",
-    "@implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:37f18f7b15fa"
+    "@implements AGENTS.md#Git / release canonical 「有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main」 sha:1bcf6e6baf1e",
+    "@implements AGENTS.md#Git / release canonical 「缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布」 sha:1bcf6e6baf1e",
+    "@implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「只有 user 還沒逐項看過成品的改動要重新確認」(BL-458,判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。"
    ]
   },
   {
@@ -931,7 +933,8 @@
    "costSeconds": 1800,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:37f18f7b15fa"
+    "@implements AGENTS.md#Git / release canonical 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:1bcf6e6baf1e",
+    "@implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「只有 user 還沒逐項看過成品的改動要重新確認」(BL-458,判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。"
    ]
   },
   {
@@ -941,7 +944,8 @@
    "costSeconds": 1200,
    "retire": "release-workflow.json 換掉這一步時跟著改",
    "implements": [
-    "@implements AGENTS.md#Git / release canonical 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」 sha:37f18f7b15fa"
+    "@implements AGENTS.md#Git / release canonical 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」 sha:1bcf6e6baf1e",
+    "@implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「只有 user 還沒逐項看過成品的改動要重新確認」(BL-458,判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。"
    ]
   },
   {
@@ -951,7 +955,8 @@
    "costSeconds": 1800,
    "retire": "下游改成自己拉版本時退場",
    "implements": [
-    "@implements AGENTS.md#Git / release canonical 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:37f18f7b15fa"
+    "@implements AGENTS.md#Git / release canonical 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:1bcf6e6baf1e",
+    "@implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「只有 user 還沒逐項看過成品的改動要重新確認」(BL-458,判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。"
    ]
   },
   {

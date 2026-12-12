@@ -154,6 +154,19 @@ done
 # 13l. 問句不撤回既有同意(上一格剛落地)
 run "還要多久才能發版" >/dev/null; check "13l. 「還要多久才能發版」不撤回既有同意" yes "$FILE"
 
+# 13m–13o. BL-458(2026-12-12 第三次修正):落地成功的提示改新規則說法 —— 之後逐項看圖確認過的改動不用再說一次,
+#   只有還沒確認的畫面才會停下找你(判定在 release-orchestrator.mjs consentReviewCoverage,兩面在 test-release-consent.mjs 第 12 段)。
+#   條件句「沒有圖要確認就直接發版」照 BL-455 不落地;事先直接說「發版」= 事先同意(13d / 13k)。
+rm -f "$FILE"
+SAID_OK=$(run "發版" 2>/dev/null)
+printf '%s' "$SAID_OK" | envelope_ok "逐項看圖確認過的也不用再說一次"; assert "13m. 落地成功的提示寫新規則:逐項看圖確認過的不用再說一次" $?
+printf '%s' "$SAID_OK" | envelope_ok "只有還沒確認過的畫面才會停下找你"; assert "13n. 落地成功的提示寫新規則:只有還沒確認過的畫面才停下" $?
+printf '%s' "$SAID_OK" | grep -q '只有預覽看得見的內容變了才需要重新確認'; [ $? -ne 0 ]; assert "13n. 舊說法(內容一變就要重新確認)不再出現" $?
+for TEXT in "沒有圖要確認就直接發版" "有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版"; do
+  rm -f "$FILE"; run "$TEXT" >/dev/null; check "13o. 「${TEXT}」→ 條件句不落地" no "$FILE"
+done
+run "沒有圖要確認就直接發版" 2>/dev/null | envelope_ok "條件或延後"; assert "13o. 「沒有圖要確認就直接發版」必須出聲(條件或延後)" $?
+
 # 14. 代理訊息 / 背景通知 / 跨 session 訊息不是 user 打的字(BL-014):不落地、不撤回,判成同意或撤回時說一聲。
 #     框內文字取自真實對話紀錄(全文與出處在 scripts/tests/test-release-consent.mjs「BL-014」段);不剝框時判準給 consent / withdraw。
 CROSS='<cross-session-message from="bridge:session_FIXTURE" from-name="cloud" from-mode="prompting">

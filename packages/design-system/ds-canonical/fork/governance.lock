@@ -1615,7 +1615,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/inject_deploy_url_after_push.sh",
-      "sha256": "4ebc54f64a4c70e60a8c08a20781be86dfb48f8fcd10ce926877dc6b5c86f8b6",
+      "sha256": "026bf342cb0c00d32d541a089ebf660f6f6856c9345b2d1ddf7b00a112745bb7",
       "source": "inject_deploy_url_after_push.sh",
       "classification": "SHIP_REWRITTEN",
       "destination": null

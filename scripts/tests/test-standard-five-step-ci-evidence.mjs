@@ -1,4 +1,5 @@
-// @implements AGENTS.md#Git / release canonical 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:37f18f7b15fa
+// @implements AGENTS.md#Git / release canonical 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:1bcf6e6baf1e
+// @implements-reviewed 2026-12-12: 這段改了 1.5 發版同意的覆蓋範圍 —— 「必須重新確認」改成「只有 user 還沒逐項看過成品的改動要重新確認」(BL-458,判定在 release-orchestrator.mjs consentReviewCoverage),另刪了退役清單那句重複的檔案指標;本處實作的那一句字沒變、意思沒變,判定不用改。
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

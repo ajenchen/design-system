@@ -1,7 +1,7 @@
 #!/bin/bash
 # record_release_consent.sh — UserPromptSubmit:user 在對話說「發版」→ 落地發版同意 receipt
-# @implements AGENTS.md#Git / release canonical 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:37f18f7b15fa
-# @implements AGENTS.md#Git / release canonical 「問句／否定不算同意」 sha:37f18f7b15fa
+# @implements AGENTS.md#Git / release canonical 「**user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt」 sha:1bcf6e6baf1e
+# @implements AGENTS.md#Git / release canonical 「問句／否定不算同意」 sha:1bcf6e6baf1e
 #
 # Why(2026-09-02 user verbatim):「按照我們規定的工作流程應該是你要先把我們討論的東西部署到 netlify,
 # 等我確認後認為都沒問題,主動說要發版,你才會 push 到 GitHub main 同時更新 GitHub 上的 storybook 並發版到 NPM」
@@ -10,7 +10,11 @@
 # v1 綁 commit:發版必然產生新 commit(版號 bump、CI 修正),user 為同一份工作被迫一再重講。
 # v2 綁分支:改完之後立刻開了新分支,又要一次同意 —— **問題只是換地方發作**。
 # v3 綁 **user 看過並認可的預覽內容**(2026-09-20):commit 與分支都是 agent 切工作的單位,
-#    不是 user 授權的單位。內容沒變 → 跨 commit、跨分支都算數;內容變了 → 必須重新確認。
+#    不是 user 授權的單位。內容沒變 → 跨 commit、跨分支都算數。
+# 第三次修正(2026-12-12,BL-458;user:「有圖給我看就先給我，最後成品頁只放我沒確認過的，都沒有圖要確認就直接發版」):
+#    內容變了,只有 user 還沒逐項看過成品、機器也量不出肉眼看不出的改動才要重新確認(判定 = release-orchestrator.mjs
+#    consentReviewCoverage,算法 = 檢視頁同一支 user-review-page.mjs)。本檔只改落地成功時的提示說法;
+#    條件句(例「沒有圖要確認就直接發版」)照 BL-455 仍不記錄,事先直接說「發版」就是事先同意。
 #
 # ── 判準只有一份 ───────────────────────────────────────────────────────────
 # 同意詞／問句／否定／「早就說過了」的判定全部住在 infra/governance/release-workflow.json,
@@ -95,7 +99,7 @@ case "$KIND" in
       OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch main --source hook-user-prompt 2>&1 || echo "")
       if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_PENDING; then
         DIR="${GOVERNANCE_RELEASE_CONSENT_DIR:-$REPO_ROOT/.git/governance-runtime/release-consent}"
-        emit "✅ 已記下發版同意(待綁定):目前在 main,還不知道你看的是哪一條預覽。release:auto 讀到這份工作唯一的 PR 時,綁到你說「發版」當下那條預覽顯示的那一版(綁內容指紋;之後內容變了仍要重新確認)。收據在 $DIR/pending.json;在別的資料夾跑 release:auto 時以 GOVERNANCE_RELEASE_CONSENT_DIR 指向這個目錄。"
+        emit "✅ 已記下發版同意(待綁定):目前在 main,還不知道你看的是哪一條預覽。release:auto 讀到這份工作唯一的 PR 時,綁到你說「發版」當下那條預覽顯示的那一版(綁內容指紋;之後的改動你逐項看圖確認過的不用再說一次,只有還沒確認的畫面才會停下找你)。收據在 $DIR/pending.json;在別的資料夾跑 release:auto 時以 GOVERNANCE_RELEASE_CONSENT_DIR 指向這個目錄。"
       else
         emit "⚠️ 判為同意但待綁定落地失敗,未記錄 —— 請看:$(printf '%s' "$OUT" | tail -1)"
       fi
@@ -105,7 +109,7 @@ case "$KIND" in
     # 兩條路的判準相同,但可信度不同,收據要記得下這個差別(2026-09-21)。
     OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch "$BRANCH" --source hook-user-prompt 2>&1 || echo "")
     if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_RECORDED; then
-      emit "✅ 已記錄發版同意(綁「你看過的預覽內容」,不綁 commit 也不綁分支)。版號 bump、CI 修正、換分支都不需要再講一次;只有預覽看得見的內容變了才需要重新確認。"
+      emit "✅ 已記錄發版同意(綁「你看過的預覽內容」,不綁 commit 也不綁分支)。版號 bump、CI 修正、換分支都不需要再講一次;之後的改動你逐項看圖確認過的也不用再說一次,只有還沒確認過的畫面才會停下找你。"
     else
       emit "⚠️ 判為同意但落地失敗,未記錄 —— 請看:$(printf '%s' "$OUT" | tail -1)"
     fi
