@@ -12557,7 +12557,7 @@
       "id": "BL-382",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "drift-162-shell-nav-a11y",
       "title": "漂移包 6 殼層、導覽、a11y(剩下的):AppShell 每頁兩個 banner 而且沒有主導覽地標、header / ScrollArea / FileViewer / horizontal-overflow 的規格與程式或同檔前後不一致(M-01、M-16、L-28、L-31、L-33–L-37;H-04、M-17、L-39 已在 0.1.0-beta.162 做完)",
       "valueGate": "③",
@@ -12567,7 +12567,8 @@
         "0.1.0-beta.162 drift6(wip/drift6,見 notes/b162/reports/drift6-impl.md)只做三條 ★:H-04、L-39、M-17;M-01、M-16、L-28、L-31、L-33–L-37 沒有動,移到 0.1.0-beta.163(協調者派工單轉述 user 2026-12-09 的選擇)。",
         "H-04 做完:date-picker.spec.md:468「Loading」、skeleton.spec.md:37「何時不用」整頁 / overlay 那一列、circular-progress.principles.stories.tsx:74 那則說明,改成 empty.spec.md:221「禁止事項」第 1 條的寫法(Skeleton,或具名 role=\"status\" 包 CircularProgress;有文字解釋才用 Empty + description),拿掉全 repo 只有一處的「panel-body loading SSOT」指向。同族全掃(Empty 的 icon 是 CircularProgress)其餘各處都帶 description 或已註明現行寫法;沒有加新閘(草稿 suggestion 沒列)。",
         "L-39 做完:AccountMenu 觸發鈕寬高由寫死 size-6 改讀 CHROME_HEADER_AVATAR_PX(account-menu.tsx:150)、AgentPanel 標頭 AgentLogo 由 size={24} 改讀同一常數(agent-panel.tsx:805),補進 header-canonical.spec.md:96 同步清單(依據同段 :80 Canonical 與 :81 出處的 2026-12-08 兩種密度都 24)與 header-canonical.css 讀者清單。修前(0c1c841c 建置)修後(37e8c592 建置)同機實量:AccountMenu 兩則、AppShell 主標頭、AgentPanel 兩則 × 兩種密度共 22 個元素,觸發鈕 / 頭像 / AgentLogo 都是 24×24、座標逐一相同(不同 0 個;改壞一格的對照組會紅)。",
-        "M-17 做完:sidebar.spec.md 比例表改用 sm 重算(:235–238,標準 48 / 28 / 10、寬鬆 56 / 32 / 12)、「Chrome 內容的約束」按鈕改成永遠 sm(:251,正本 header-canonical.spec.md:73,2026-06-12 user 拍板)、「跟 Modal header 的差別」py-3 改成 SurfaceHeader 實際的 py-[var(--layout-space-tight)](:258;overlay-surface.tsx:119)。程式本來就一致(sidebar.tsx:801 SidebarTrigger size=\"sm\";SidebarHeader 範例沒有 md / lg 控件),畫面不變。"
+        "M-17 做完:sidebar.spec.md 比例表改用 sm 重算(:235–238,標準 48 / 28 / 10、寬鬆 56 / 32 / 12)、「Chrome 內容的約束」按鈕改成永遠 sm(:251,正本 header-canonical.spec.md:73,2026-06-12 user 拍板)、「跟 Modal header 的差別」py-3 改成 SurfaceHeader 實際的 py-[var(--layout-space-tight)](:258;overlay-surface.tsx:119)。程式本來就一致(sidebar.tsx:801 SidebarTrigger size=\"sm\";SidebarHeader 範例沒有 md / lg 控件),畫面不變。",
+        "0.1.0-beta.162 shell 包做完其餘 9 條。M-01:ChromeHeader 不當 banner 的寫法 = role=\"none\"(header-canonical.spec.md:144,§7 element contract 不變;:332 A11y 一句);SidebarHeader 一律 role=\"none\"(sidebar.tsx:866);AppShell primary-header 版面的頁標頭由 @internal ChromeHeaderDefaultRoleContext 預設 role=\"none\"(chrome-header.tsx:109、app-shell.tsx:694),primary-sidebar 的頁標頭照舊是 banner;範例 AcmeSidebar 在 SidebarContent 裡包 <nav aria-label=\"主要導覽\">(_demo-helpers.tsx:237);app-shell.spec.md:414-425 地標表、sidebar.spec.md:744 同步。修前修後同機以 Chrome 無障礙樹實量:primary-sidebar / primary-header / four-regions 由 2 個 banner、只有跳過連結 nav → 1 個 banner + 「主要導覽」nav;Menu 浮層裡的側欄標頭不再是 banner、浮層裡有「主要導覽」。M-16:header-canonical.spec.md:198-200 tabsSlot 範例 TabsContent 加 mt-0。L-28:scroll-area.spec.md:19 / :70、build-ui-canonicals.md:62 註明 DataTable 中央捲動區不用 ScrollArea。L-31:scroll-area.tsx:131 拿掉捲軸本體的 transition-colors、:141 註解改「DataTable 沒有自繪捲軸」,scroll-area.spec.md:81 過渡列改「無」。L-33:header-canonical.spec.md:313 改指向 hook 檔頭。L-34:header-canonical.spec.md:16 消費者清單拿掉 Calendar 工具列、agent-panel.spec.md:184 拿掉 Dialog。L-35:sidebar.tsx:857 註解改成實際的靠左公式。L-36:file-viewer.anatomy.stories.tsx:118-122 / :486 工具列改 h-[var(--chrome-header-height)] + px-loose。L-37:horizontal-overflow.spec.md:11 改指向消費者清單與 Non-consumers。"
       ],
       "parts": [
         {
@@ -12631,7 +12632,8 @@
           "evidence": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:79、:96;src/components/AccountMenu/account-menu.tsx:147、:151;src/components/AgentPanel/agent-panel.tsx:802"
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-383",
@@ -13815,13 +13817,17 @@
       "id": "BL-392",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "empty-without-placement-not-auto-placed",
       "title": "Empty 沒傳 placement 時,除了 DialogBody / SheetBody / DataTable,其他 DS 容器(AppShell 主內容區、TabsContent、側板)不會自動擺;162 只做了寫入檢查擋(甲),乙(DS 容器自動擺)/ 丙(placement 必填)會改預設畫面,沒開追蹤也沒問 user",
       "suggestion": "0.1.0-beta.162(user 2026-12-12「這版做」):做乙 —— 把 BL-357 原建議做完:「有框 / 無框兩種擺法由 DS 自動處理(比照 layoutSpace.css 對 DialogBody / SheetBody「只放一個 Empty」的做法,延伸到 AppShell 主內容區、Card、Tabs 內容、側板等;做不到自動的才開 prop…),消費端不必寫任何上下 class」(items.json BL-357 suggestion)。丙(placement 必填)要消費端自己寫,與該句不合,不做。162 已做的甲(寫入檢查擋手寫上下 class)保留。瀏覽器閘量每種容器 Empty 上下留白 = 規格值(兩面對照);改到的 DS 範例畫面附修前修後進檢視頁,由 user 說「可以改」才換基準圖(product-ui-ux-decision)。下游(TT)升級說明寫明哪些容器改成自動擺。",
       "evidence": [
         "review-empty.md:164「S1 的乙 / 丙若要做會碰預設畫面,屬 UI 取捨」;NEXT-SESSION-162.md:82「開追蹤項,早上…一起問 user」;2026-12-09 qa-audit-162.md 查到 items.json 沒有對應項、對話裡沒問過",
-        "協調者判定(2026-12-12):乙 / 丙之間不是真取捨 —— BL-357 suggestion 已寫明 DS 自動處理、延伸到 AppShell 主內容區 / Card / Tabs 內容 / 側板,消費端不必寫上下 class;162 對這幾處只做到甲(BL-392 title)。剩下要 user 看的只有改到的畫面(檢視頁)。"
+        "協調者判定(2026-12-12):乙 / 丙之間不是真取捨 —— BL-357 suggestion 已寫明 DS 自動處理、延伸到 AppShell 主內容區 / Card / Tabs 內容 / 側板,消費端不必寫上下 class;162 對這幾處只做到甲(BL-392 title)。剩下要 user 看的只有改到的畫面(檢視頁)。",
+        "0.1.0-beta.162 shell 包做乙:Empty 沒傳 placement、是容器裡唯一看得見的東西時由 DS 擺(layoutSpace.css:287-304「其他 DS 容器」)—— AppShell 主內容區(<main>)與主內容區直接放的分頁面板(頁首分頁的 TabsContent)= 無框 → 靠上、上下各 2 × --layout-space-bottom(同 placement=\"page\";那個 TabsContent 這時不給上外距,tabs.tsx:886-890,只在主內容區直接放 / 右側面板主體裡、Empty 沒傳 placement 時)。AppShellAside 主體(app-shell.tsx:810 data-app-shell-aside-body)第一版在面板可視高置中,同日依 user 2026-12-12 方向(原話「基本上是甲的方向」,協調者轉述;起因原話與來源總帳住 empty.spec.md:151)改靠上 2 × bottom;同一條判準也讓沒有 SheetFooter 的 SheetBody 改靠上(layoutSpace.css:269-278「側滑面板沒有底部列」),有 SheetFooter 的照舊置中。判準改寫 empty.spec.md:86-93(先看容器高度;高度固定或撐滿時上下兩邊都是畫出來的邊才置中,視窗邊緣不算邊)、表 :97-108、做法 :113-114、「為什麼」:136-142、來由 :151;其他地方的分頁內容(自己寫的卡片裡等)DS 判不出有沒有框,不自動擺。區塊卡片:見下一句(同日第三次)。有傳 placement 的 Empty 與 TabsContent 上外距都不碰;丙不做、甲保留。其他規格:tabs.spec.md:295、app-shell.spec.md:77 / :371、overlay-surface.spec.md:81。範例:FullPageState 與看板分頁說明不再傳 placement(app-shell.stories.tsx)、新範例「右側面板還沒選議題」(AsideNothingSelected,_demo-helpers.tsx IssueDetail 沒選取那一支)、Sheet 兩則 test-only 夾具(sheet.stories.tsx EmptyBodyNoFooter / EmptyBodyWithFooter)。閘:header-first-gap appshell-board-tab-empty / appshell-aside-empty-top / sheet-empty-no-footer(無框 96)、sheet-empty-with-footer(置中 341.5 / 341.5、331.5 / 331.5),404 / 403 改測自動擺;--selftest 靠上三格判定表(0 / 疊 tight / 置中 360 紅),(d) 真建置拿掉「其他 DS 容器」那一條 → 四格紅、放回綠,無底部列塞底部列紅、有底部列拿掉標記紅;看板格另驗 TabsContent 預設上外距 + has 變體綠、拿掉 has 變體紅。右側面板改前建置(ec748f72)跑新閘 md 360 / lg 356 紅,改後 96 綠。姊妹閘 header-content-sides 同步 SIDES。layout-body-edges 例外帳加 empty-top-aligned-window-edge-2x-bottom(want 96,側滑面板無底部列與右側面板)與 structural sheet-empty-body-centered,userQuote =「基本上是甲的方向」;改前建置同一格紅「底 0,應 96」。沒有登記 appshell-aside-empty-centered。C.8 訊息改看上下兩邊(check_pattern_invariants.sh)。修前修後截圖 notes/b162/shots/shell/(右側面板 after-v2、側滑面板兩張)。基準圖由 user 說「可以改」才換(本包沒換)。規格核對必修 4 條修於 d5ccf2a4:分頁那一條收窄到主內容區直接放的分頁面板、有傳 placement 的上外距照舊、code-quality-audit 凍結值 app-shell.tsx 844、header-canonical.spec.md:314 改指 hook 檔頭(L-33);空狀態垂直定位新判準修於 c4641101 / eda711a0。",
+        "同日第三次(user 2026-12-12 定上下留白的值,原話逐字與「照你建議」住 empty.spec.md「來由」最後一條,來源總帳同處):有框、高度跟著內容(表格、height=\"hug\" 的對話框、區塊卡片)→ 上下各 --layout-space-bottom(48);無框靠上 96、撐滿 / 定高置中都不變。規格:判準第 1 條、表(表格 / hug 對話框 / 區塊卡片三列)、framed 那一條、FileViewer 與卡片做法、「為什麼」加「有框一份、無框兩份」一句(標【AI 推導】,不寫外部比較)、現有消費者 DataTable / FileViewer 兩列;dialog.spec.md「高度軸」補一段。表格:data-table.tsx 空狀態格 py-12 改接 py-[var(--layout-space-bottom)](48 = 48,畫面不變)。hug 對話框:DialogContent 帶 data-dialog-height(dialog.tsx,值 = height),layoutSpace.css「跟著內容高的對話框」把主體只放一個沒傳 placement 的 Empty 時的上下內距改各 bottom(fill 照舊置中);test-only 夾具 Dialog 展示「跟著內容高:主體只有空狀態」(EmptyBodyHug)。區塊卡片:沒有新增 placement 值 —— 既有 placement=\"framed\" 加上下以 bottom 為基準的留白(empty.tsx PLACEMENT_CLASS;第一版用 py,規格核對必修後改成可伸縮的留白,見下一句),卡片改傳 framed、只寫左右內距(Empty 展示「權限不足」上下 32 → 48);FileViewer 不支援的檔案第一版 p-8 改 px-8,規格核對必修後回到四邊 p-8。C.8 擋下訊息加區塊卡片那一列;product-ui-audit common-misuses 那一段照新表改寫。閘:header-first-gap 新格 dialog-hug-empty(framed:標頭底 → 空狀態頂 = bottom)、--selftest 判定表(bottom 綠 / tight、2 × bottom 紅 / 讀不到 bottom 儀器失效)與 (d) 真建置拿掉 data-dialog-height → 紅 1 筆、放回綠;改前建置(只有夾具、沒有改樣式)三支閘同一格紅:header-first-gap md 12 / lg 16(應 48)、layout-body-edges 底 12 / 16(應 48)、header-content-sides 底 12 / 16;改後三支 0。header-content-sides SIDES 加 dialog-hug-empty(box fill)。截圖 notes/b162/shots/shell/dialog-empty-body-hug-before.png(主體上下 12、對話框高 243)/ -after.png(48 / 48、315)。",
+        "同日規格核對再驗兩條必修(957df8dd):(1) framed 第一版用上下內距給各 bottom,撐滿的區域變矮時不再置中(AgentPanel 新對話 1280×300:第一版之前上下 26.5 / 26.5,第一版 md 48 / 5、lg 48 / −15 可捲),改成前後兩個偽元素當上下留白、flex: 1 1 var(--layout-space-bottom)(empty.tsx:43;直接放在 ScrollArea 內容層時基準 0),跟著內容高的卡片仍各 48、撐滿 / 定高與第一版之前相同(像素比對 7 格 0),FileViewer 回到四邊 p-8(與 5ed53f1c 相同);沒有新增 placement 值。(2) 右側面板帶底部區(BL-147 footer)時下緣是底部區上框線 → 置中:layoutSpace.css:309-310 靠上兩條加 :not(:has(> [data-app-shell-aside-footer])),新段「右側面板有底部區」:315-336;規格 empty.spec.md:100 / :102 / :114、app-shell.spec.md:77、common-misuses.md;test-only 範例 AsideEmptyWithFooter(app-shell.stories.tsx 檔尾)。閘:header-first-gap 新格 agentpanel-new-conversation-short、appshell-aside-empty-with-footer,改前建置(ee189ba0 樣式 + 新格)兩格紅(48 / 5、48 / −15;96 / 588、96 / 568),改後綠(26.5 / 26.5、16.5 / 16.5;342 / 342、332 / 332),--selftest (d) 真建置注入第一版內距 / 拿掉底部區標記 → 紅、放回綠;header-content-sides SIDES 同步;layout-body-edges structural appshell-aside-empty-with-footer-centered(拿掉 → 紅 2 筆、放回綠)。截圖 notes/b162/shots/shell/agentpanel-new-conversation-1280x300-before / -after.png、appshell-aside-empty-with-footer-before / -after.png。",
+        "user 2026-12-12 13:32 看過 shell 957df8dd 的修前 / 修後同機截圖(AgentPanel 新對話 1280×300:tmp/wip-2026-11-25-backup/notes/b162/shots/shell/agentpanel-new-conversation-1280x300-before.png / -after.png;右側面板帶底部區:appshell-aside-empty-with-footer-before.png / -after.png)後說「上面的圖看起來都沒有問題」(範圍取字面:這四張)"
       ],
       "source": [
         {
@@ -13836,7 +13842,8 @@
         }
       ],
       "valueGate": "③",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-393",
@@ -14821,7 +14828,7 @@
       "title": "AccountMenu 的頭像收不到在線狀態:AccountMenuUser.avatar 取自 AvatarData(沒有 status),Avatar 本身有 status 卻傳不進觸發鈕",
       "kind": "consumer-report",
       "rootCause": "account-menu-avatar-drops-presence-status",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "suggestion": "AccountMenuUser.avatar 加 status(型別直接取 Avatar 的 status 參數,不另列四個值),原樣傳給觸發鈕裡的 24px Avatar;有 status 時觸發鈕的讀屏名要帶狀態(avatar.spec.md:93 / :285:狀態點 aria-hidden、狀態要併進頭像自己的名稱;觸發鈕 aria-label 會蓋過頭像 alt,所以接在 aria-label 後面,狀態文字沿用 ProfileCard 的 i18n 鍵);account-menu.spec.md API 表一列、範例一則、帳本 added 一條。外觀照 Avatar 既有狀態點(24px 頭像 → 8px 點),不新增外觀。可併 162(順手、外觀與行為都推得出),排在 BL-422 之後;162 已收包就排 163",
       "evidence": [
@@ -14830,9 +14837,11 @@
         "沒有 user 決定排除狀態:account-menu.tsx:55-57 只說明刻意排除 hoverCard;account-menu.spec.md / app-shell.spec.md 帳號入口段 grep presence / status 0 筆",
         "世界級:Microsoft Teams「The little dot on your profile indicates if you're available or not.」與「select your profile picture at the top right of Teams」(https://support.microsoft.com/en-us/office/change-your-status-in-microsoft-teams-ce36ed14-6bc9-4775-a33e-6629ba4ff78e);Atlassian Avatar presence「Indicates a user's online status by showing a small icon on the avatar.」(https://atlassian.design/components/avatar/code)",
         "價值閘 ③ 照 coord-tt1210-drafts.json BL-422 同一判準(user 2026-12-10 原話,逐字引在該草稿)判修-順手",
-        "下游請求(TT 2026-12-11):本項實作時,packages/design-system/ds-changes.json 這一版的條目必須在 backlog 欄寫 BL-423(workspace 的暫時做法標 @ds-workaround BL-423,升級後它們的 governance:check GOV-DS-WORKAROUND-001 靠帳本的 backlog 編號擋沒換回的補丁;漏標只能靠人核)。協調者發版前逐一比對帳本。"
+        "下游請求(TT 2026-12-11):本項實作時,packages/design-system/ds-changes.json 這一版的條目必須在 backlog 欄寫 BL-423(workspace 的暫時做法標 @ds-workaround BL-423,升級後它們的 governance:check GOV-DS-WORKAROUND-001 靠帳本的 backlog 編號擋沒換回的補丁;漏標只能靠人核)。協調者發版前逐一比對帳本。",
+        "0.1.0-beta.162 shell 包做完:AccountMenuUser.avatar 加 status(型別 = AvatarProps['status'],account-menu.tsx:63),原樣傳給觸發鈕裡的 24px Avatar,外觀照 Avatar 既有狀態點;有 status 時觸發鈕讀屏名 = triggerAriaLabel + 狀態文字(account-menu.tsx:138-148;狀態字沿用 profile-card.statusOnline / Away / Busy / Offline,接字新鍵 account-menu.triggerWithStatus,中文「,」、英文字表「, 」en-us.ts:48);account-menu.spec.md:60 API 表一列、:91 A11y 一條;範例「頭像帶在線狀態」(account-menu.stories.tsx:63 WithPresence);帳本 added 0.1.0-beta.162/AccountMenuUser.avatar.status 的 backlog 欄 = BL-423(TT 的 @ds-workaround BL-423 靠它擋)。修後建置實量:觸發鈕讀屏名「帳號與設定,線上」、狀態點 8px(截圖 notes/b162/shots/shell/accountmenu-with-presence-after.png)。"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-424",
@@ -15503,6 +15512,11 @@
           "oldId": "pointers B–G / 再驗 B–F",
           "text": "其餘非必修(死連結閘比字面寬、FileDropzone 字面差異、row-suffix-first-line 檔頭留覆核紀錄、報告引用空轉的大小檢查等)逐條判定與價值閘依據見報告",
           "evidence": "tmp/wip-2026-11-25-backup/notes/b162/reports/pointers-review.md 第四節、第八節"
+        },
+        {
+          "oldId": "shell 再驗(二)非必修",
+          "text": "Empty placement=\"framed\" 放在上下排、有兄弟的定高容器而且比內容矮時，內容會壓到下一個兄弟上(min-h-0 造成);目前沒有任何使用處是這個形狀,empty.spec.md:117 本來就規定放不下時那一區要是捲動區",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/b162/reports/shell-review.md「再驗(二)」"
         }
       ],
       "verifiedAt": "84eb821f7"

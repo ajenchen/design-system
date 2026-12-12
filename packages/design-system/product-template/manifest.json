@@ -495,7 +495,7 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "0781db2287b4cc64fc3bb00855f5b22659c27558d8754b0a51bec55362e6ee9f",
+      "sha256": "a977845de4067b31a1aaf69988b7a5670f3aece1ae216876394c8a21588fc8d3",
       "mode": "644"
     },
     {
@@ -1075,7 +1075,7 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "0781db2287b4cc64fc3bb00855f5b22659c27558d8754b0a51bec55362e6ee9f",
+      "sha256": "a977845de4067b31a1aaf69988b7a5670f3aece1ae216876394c8a21588fc8d3",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "220ae872e03e7345c89422b1e3a96b7335cf5a2678b996bff5c5732ad1576e58",
+      "sha256": "7bcbe09e2f7abaf3c55f171eef4d15f759b77650324093b31aa75bb3d7a26851",
       "mode": "644"
     },
     {
