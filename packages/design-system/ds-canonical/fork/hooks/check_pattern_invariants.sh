@@ -40,7 +40,8 @@
 # @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
 # @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
 # @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
-# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」 sha:bef56a2cd979
+# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」 sha:ee1266785700
+# @implements-reviewed 2026-12-12: 規格核對兩條必修 —— framed 的上下改成可伸縮的留白(撐滿區域變矮時仍置中)、右側面板拆成有底部區(置中)/ 沒有底部區(靠上);引文那一句(消費端不寫上下)一字未改,C.8 判的是消費端寫的 class,判定不用改;擋下訊息「右側面板主體 → 不傳 placement」兩種都成立
 # @implements-reviewed 2026-12-12: 同日第三次,判準第 1 條加值「上下各 `--layout-space-bottom`」、區塊卡片那一列改「`<Empty placement="framed">`;卡片只寫左右內距」、`placement="framed"` 加「上下至少各 `--layout-space-bottom`」(user「照你建議」);本檔引用那一句一字未改,C.8 判定不用改(擋的仍是 Empty 與直接外層手寫上下),擋下訊息加區塊卡片那一列
 # @implements-reviewed 2026-12-12: 判準改成「先看容器高度;撐滿 / 固定高時上下兩邊都是畫出來的邊才置中」、加「視窗邊緣不算邊」(右側面板與沒有底部列的側滑面板改靠上,DS 自動擺);本檔引用的「消費端不寫上下 class」那一句一字未改,C.8 判的寫法不變,只改訊息裡的對照(有框改看上下兩邊、AppShell 兩處列進不傳 placement)
 # @implements-reviewed 2026-12-12: 規格核對必修 2 —— 分頁內容那一列收窄成「主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態」,其他沒有外框的分頁內容放回傳 placement 那一列;「消費端不寫上下 class」那一句一字未改,C.8 判定不用改(大寫元件 TabsContent 本來就只判置中,訊息裡「沒有外框的分頁內容 → placement="page"」與放回的那一列一致)

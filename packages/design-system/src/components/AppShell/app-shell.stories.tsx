@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { userEvent, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, Link2, ExternalLink, type LucideIcon } from 'lucide-react'
+import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, Link2, ExternalLink, MessageSquare, type LucideIcon } from 'lucide-react'
 import { AppShell, AppShellAside, SkipToMain, useAppShell } from './app-shell'
 import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
@@ -264,7 +264,7 @@ export const PrimarySidebar: Story = {
 export const AsideNothingSelected: Story = {
   name: '右側面板還沒選議題',
   parameters: {
-    docs: { description: { story: '詳情面板開著,但還沒選任何議題:面板裡放空狀態,在面板看得到的範圍正中(面板有標頭、左側分隔線與視窗底,四邊都是框)。按清單任一列的「詳情」就換成那一筆。' } },
+    docs: { description: { story: '詳情面板開著,但還沒選任何議題:面板裡放空狀態,靠上擺(面板下緣是視窗底、不是畫出來的邊)。按清單任一列的「詳情」就換成那一筆。' } },
   },
   render: () => <PrimarySidebarIssueTracker initialSelected={null} />,
 }
@@ -1185,4 +1185,58 @@ export const CoexistingDialogOpenStartAppBarOverlay: Story = {
   name: '並存對話框開啟狀態(左側平台導覽列、浮層)',
   tags: ['test-only'],
   render: () => <CoexistShell appBar="start" frameWidth={900} openIssueId="ENG-1042" agent={coexistAgent} />,
+}
+
+// 右側面板主體只有空狀態、帶底部區(2026-12-12 規格核對必修;test-only 夾具):議題的留言面板還沒有人留言,留言輸入盒在底部區。
+// 面板上緣是標頭、下緣是底部區的上框線(SurfaceFooter border-t)→ 上下兩邊都是畫出來的邊 → 空狀態在主體可視高正中
+// (empty.spec.md「垂直定位」判準第 2 條;同有底部列的側滑面板)。Empty 不傳 placement,由 layoutSpace.css「右側面板有底部區」那一條擺。
+// 放在檔尾:不挪動前面各則的行號(別處有「app-shell.stories.tsx:行號」引用)。
+// 閘:scripts/header-first-gap-invariant.mjs 的 appshell-aside-empty-with-footer(--selftest (d) 拿掉底部區標記 → 紅)
+export const AsideEmptyWithFooter: Story = {
+  name: '右側面板主體只有空狀態(有底部區)',
+  tags: ['test-only'],
+  render: function AsideEmptyWithFooterStory() {
+    const [activeId, setActiveId] = React.useState<string>('inbox')
+    const [asideOpen, setAsideOpen] = React.useState(true)
+    const [comment, setComment] = React.useState('')
+    return (
+      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+        <AppShell
+          layout="primary-sidebar"
+          mainMinWidth={MAIN_MIN_WIDTH}
+          sidebar={<AcmeSidebar />}
+          header={<PageHeader title={navLabel(activeId)} />}
+          aside={
+            <AppShellAside
+              title="留言"
+              contentType="issue-comments"
+              widthRange={ISSUE_DETAIL_WIDTH}
+              footer={
+                <form onSubmit={(e) => { e.preventDefault(); if (comment.trim()) { toast({ title: '已送出留言' }); setComment('') } }}>
+                  <SurfaceFooter>
+                    <div className="min-w-0 flex-1">
+                      <Input aria-label="留言" placeholder="寫下第一則留言…" value={comment} onChange={(e) => setComment(e.target.value)} />
+                    </div>
+                    <Button type="submit" variant="primary">送出</Button>
+                  </SurfaceFooter>
+                </form>
+              }
+            >
+              <Empty
+                icon={MessageSquare}
+                title="ENG-1042 還沒有留言"
+                description="在下方輸入框留言,負責人 Alan Chen 會收到通知"
+                className="px-[var(--layout-space-loose)]"
+              />
+            </AppShellAside>
+          }
+          asideOpen={asideOpen}
+          onAsideOpenChange={setAsideOpen}
+        >
+          <IssuesView selectedId={ISSUES[0].id} onSelectIssue={() => undefined} />
+        </AppShell>
+        <Toaster />
+      </SidebarProvider>
+    )
+  },
 }

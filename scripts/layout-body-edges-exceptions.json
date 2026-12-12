@@ -88,6 +88,17 @@
       "source": "empty.spec.md「垂直定位」判準第 2 條(2026-12-12)。userQuote 是 user 2026-12-12 在 0.1.0-beta.162 協調對話裡回覆協調者選項甲的原話(逐字;甲的原文:「規則改寫成『預設靠上(上下各 96);空狀態那一塊的上下兩邊都是畫出來的邊線時才置中』,視窗邊緣不算邊線。」),由協調者轉述;起因是 user 看右側面板「右側面板還沒選議題」問為何右側欄置中、左側主內容區靠上(原話全文住 empty.spec.md「垂直定位」來由);置中的狀態不給下方 bottom 同 dialog-empty-body-centered 引的 user 2026-11-14 留言 ②(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(3))",
       "userQuote": "基本上是甲的方向",
       "quoteDate": "2026-12-12"
+    },
+    {
+      "key": "appshell-aside-empty-with-footer-centered",
+      "stories": [
+        "design-system-components-appshell-展示--aside-empty-with-footer"
+      ],
+      "container": "[data-app-shell-aside-body]:has([data-empty])",
+      "reason": "有底部區的 AppShell 右側面板主體只有一個空狀態(test-only 夾具,議題還沒有留言、底部區是留言輸入框):主體撐滿可視高、上緣是標頭、下緣是底部區的上框線 → 空狀態垂直置中、上下同值,不套規則 4 的結論留白(同 sheet-empty-body-centered;上下在不在主體可視區正中由 header-first-gap 的 appshell-aside-empty-with-footer 驗)。2026-12-12 規格核對必修:第一版不分有沒有底部區、一律靠上",
+      "source": "empty.spec.md「垂直定位」判準第 2 條(2026-12-12)。userQuote 是 user 2026-12-12 在 0.1.0-beta.162 協調對話裡回覆協調者選項甲的原話(逐字;甲的原文:「規則改寫成『預設靠上(上下各 96);空狀態那一塊的上下兩邊都是畫出來的邊線時才置中』,視窗邊緣不算邊線。」),由協調者轉述;起因是 user 看右側面板「右側面板還沒選議題」問為何右側欄置中、左側主內容區靠上(原話全文住 empty.spec.md「垂直定位」來由);置中的狀態不給下方 bottom 同 dialog-empty-body-centered 引的 user 2026-11-14 留言 ②(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(3))",
+      "userQuote": "基本上是甲的方向",
+      "quoteDate": "2026-12-12"
     }
   ],
   "exceptions": [

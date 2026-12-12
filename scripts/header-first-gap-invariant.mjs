@@ -5,8 +5,9 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:903a86c53bf7
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:a781ad4c8500
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊不是:是別的內容(例:上方的邀請欄)、是視窗邊緣(**視窗邊緣不算邊**)、或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:bef56a2cd979
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:bef56a2cd979
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊不是:是別的內容(例:上方的邀請欄)、是視窗邊緣(**視窗邊緣不算邊**)、或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:ee1266785700
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:ee1266785700
+ * @implements-reviewed 2026-12-12: 規格核對兩條必修 —— 表的「有框、高度固定或撐滿的區域」位置欄拿掉「上下至少各 bottom」(framed 改成上下可伸縮的留白,撐滿區域變矮時仍置中)、右側面板拆成有底部區(置中)/ 沒有底部區(靠上);兩句引文一字未改。判定跟著改:新格 agentpanel-new-conversation-short(1280×300 置中,修前 48 / 5 紅)、appshell-aside-empty-with-footer(置中,修前靠上 96 紅),--selftest 判定表與 (d) 真建置對照各加兩格
  * @implements-reviewed 2026-12-12: 同日第三次,判準第 1 條加「上下各 `--layout-space-bottom`」(48,一份結論留白;user「照你建議」);兩句引文一字未改。判定跟著改:新格 dialog-hug-empty(framed:標頭底 → 空狀態頂 = bottom),--selftest 判定表(tight / 2 × bottom 紅)與 (d) 拿掉 data-dialog-height → 紅、放回綠
  * @implements-reviewed 2026-12-12: 判準改成「先看容器高度;撐滿 / 固定高時上下兩邊都是畫出來的邊才置中」,新加「視窗邊緣不算邊」(user 2026-12-12 方向「基本上是甲的方向」)。判定跟著改:右側面板那一格由 centered 改 unframed(id appshell-aside-empty-top),加側滑面板兩格(sheet-empty-no-footer = unframed、sheet-empty-with-footer = centered);--selftest 靠上三格同一組判定表(0 / 疊 tight / 置中 360 紅),(d) 拿掉「其他 DS 容器」那一條紅、無底部列塞底部列紅、有底部列拿掉標記紅
  * @implements-reviewed 2026-12-12: 規格核對必修 2 —— 分頁內容那一列收窄成「主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態」,其他沒有外框的分頁內容放回傳 placement 那一列(自己寫的有框卡片裡的分頁不再被擺成無框)。本檔引用的兩句一字未改;判定跟著改:selftest (d) 的上外距 class 換成 tabs.tsx 只在主內容區直接放的分頁面板、Empty 沒傳 placement 時才有的那一個,拿掉 DS 自動擺只算 layoutSpace.css 的規則(Tailwind 產生的 class 選擇器帶反斜線,不算)
@@ -202,13 +203,24 @@ export const CASES = [
   // empty.spec.md「垂直定位」判準第 2 條)。兩格第一個看得見的都是 Empty 的圖示圈 → bounded(同 dialog-empty-centered)。對照組在 --selftest (d)
   { id: 'appshell-board-tab-empty', story: `${C}appshell-展示--board-view-by-status`, header: 'header', headerText: 'Mobile App v2', body: '#app-shell-main', waitFor: '#app-shell-main [role="tabpanel"]', steps: [{ click: 'List', waitFor: '#app-shell-main [role="tabpanel"] [data-empty]' }], role: 'bounded', unframed: true, src: `${DS}components/AppShell/app-shell.stories.tsx#BoardPageNote`, label: 'AppShell 看板 List 分頁只有空狀態 → Empty(無框、貼上方:分頁列底 → 空狀態頂 = 2 × bottom,DS 自動擺)' },
   { id: 'appshell-aside-empty-top', story: `${C}appshell-展示--aside-nothing-selected`, header: 'header', headerText: '詳情', waitFor: '[data-app-shell-aside-body] [data-empty]', role: 'bounded', unframed: true, src: `${DS}components/AppShell/_demo-helpers.tsx#IssueDetail`, label: 'AppShell 右側面板還沒選議題 → Empty(無框:下緣是視窗底;貼上方:面板標頭底 → 空狀態頂 = 2 × bottom,DS 自動擺)' },
+  // 右側面板有底部區(AppShellAside footer,BL-147)、主體只有空狀態(2026-12-12 規格核對必修):上緣是標頭、下緣是底部區的上框線 → 上下兩邊都是畫出來的邊 →
+  // 置中(empty.spec.md「垂直定位」判準第 2 條;同 sheet-empty-with-footer,面板高 = 視窗高 → minCenteredGap)。修前(9a6a1c84)右側面板一律靠上。
+  // test-only 夾具;對照組在 --selftest (d):拿掉底部區標記(data-app-shell-aside-footer)→ 紅
+  { id: 'appshell-aside-empty-with-footer', story: `${C}appshell-展示--aside-empty-with-footer`, header: 'header', headerText: '留言', waitFor: '[data-app-shell-aside-body] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, nextBlock: '底部區', src: `${DS}components/AppShell/app-shell.stories.tsx#AsideEmptyWithFooter`, label: 'AppShell 右側面板有底部區、主體只有空狀態 → Empty(有框、在主體可視區正中:面板標頭底 → 空狀態頂 = 空狀態底 → 底部區頂)' },
   // 側滑面板主體只有空狀態(2026-12-12,empty.spec.md「垂直定位」判準第 2 條):沒有底部列 = 下緣是視窗底 → 無框 → 貼上方(標頭底 → 空狀態頂 = 2 × bottom;
   // layoutSpace.css「側滑面板沒有底部列」+「其他 DS 容器」);有底部列 = 上下兩邊都是畫出來的邊 → 置中(同 dialog-empty-centered,面板高 = 視窗高 → minCenteredGap)。
   // 兩則都是 test-only 夾具(defaultOpen);對照組在 --selftest (d):無底部列那一則塞一個底部列 → 紅,有底部列那一則拿掉底部列標記 → 紅
   { id: 'sheet-empty-no-footer', story: `${C}sheet-展示--empty-body-no-footer`, header: SURFACE_HEADER, waitFor: '[role="dialog"] [data-empty]', role: 'bounded', unframed: true, src: `${DS}components/Sheet/sheet.stories.tsx#EmptyBodyNoFooter`, label: 'Sheet 沒有底部列、主體只有空狀態 → Empty(無框:下緣是視窗底;貼上方:標頭底 → 空狀態頂 = 2 × bottom)' },
   { id: 'sheet-empty-with-footer', story: `${C}sheet-展示--empty-body-with-footer`, header: SURFACE_HEADER, waitFor: '[role="dialog"] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, nextBlock: '頁尾', src: `${DS}components/Sheet/sheet.stories.tsx#EmptyBodyWithFooter`, label: 'Sheet 有底部列、主體只有空狀態 → Empty(有框、在主體可視區正中:標頭底 → 空狀態頂 = 空狀態底 → 頁尾頂)' },
   { id: 'agentpanel-new-conversation', story: `${C}agentpanel-展示--new-conversation`, header: AGENT_PANEL_HEADER, waitFor: `${AGENT_PANEL_HEADER} + div svg[role="img"]`, role: 'element', centered: true, nextBlock: '輸入框', src: `${DS}stories-helpers/scene/agent-demo.tsx#DemoConversation`, label: 'AgentPanel 新對話空白頁 → 空狀態(在可用範圍正中:標頭底 → 空狀態頂 = 空狀態底 → 輸入框頂)' },
+  // 同一則在矮視窗(2026-12-12 規格核對必修):可用範圍比「空狀態 + 2 × bottom」矮、仍放得下空狀態 → 仍在正中(上下等量縮;empty.spec.md「垂直定位」
+  // 撐滿那一列:撐滿 / 定高照舊置中,不因留白溢出)。修前(9a6a1c84)framed 用上下內距給 bottom,撐滿層的高由內容算 → 1280×300 上 48、下 5 整區捲動
+  // (md;lg 48 / −15)。viewport 只這一格用(measureCase 開之前設、量完還原 1280×900);對照組在 --selftest (d):注入修前的上下內距 → 紅
+  { id: 'agentpanel-new-conversation-short', story: `${C}agentpanel-展示--new-conversation`, header: AGENT_PANEL_HEADER, waitFor: `${AGENT_PANEL_HEADER} + div svg[role="img"]`, role: 'element', centered: true, nextBlock: '輸入框', viewport: { width: 1280, height: 300 }, src: `${DS}stories-helpers/scene/agent-demo.tsx#DemoConversation`, label: 'AgentPanel 新對話空白頁、視窗 1280×300 → 空狀態(仍在可用範圍正中:標頭底 → 空狀態頂 = 空狀態底 → 輸入框頂)' },
 ]
+
+/** 盤點格沒寫 viewport 時用的視窗(正式量與各對照組的預設;寫了 viewport 的格由 measureCase 開之前設、量完還原成這個) */
+export const DEFAULT_VIEWPORT = { width: 1280, height: 900 }
 
 /** 盤點到但不在 CASES 的(報告與檔頭的同一份理由;改動時兩邊一起看)。 */
 export const NOT_COVERED = [
@@ -369,8 +381,21 @@ function selftest() {
   const BOARD_TAB_EMPTY = 'appshell-board-tab-empty' // 2026-12-12 BL-392(DS 自動擺)
   const SHEET_TOP = 'sheet-empty-no-footer' // 2026-12-12(側滑面板沒有底部列 → 靠上)
   const SHEET_CENTER = 'sheet-empty-with-footer' // 2026-12-12(有底部列 → 照舊置中)
+  const ASIDE_CENTER = 'appshell-aside-empty-with-footer' // 2026-12-12 規格核對必修(右側面板有底部區 → 置中)
+  const EMPTY_SHORT = 'agentpanel-new-conversation-short' // 2026-12-12 規格核對必修(矮視窗仍置中)
   const centeredIds = CASES.filter((c) => c.centered).map((c) => c.id).sort()
-  expect(JSON.stringify(centeredIds) === JSON.stringify([EMPTY, DIALOG_EMPTY, ...SETTINGS_EMPTY, SHEET_CENTER].sort()), `置中的格目前只有 ${EMPTY}、${DIALOG_EMPTY}、${SETTINGS_EMPTY.join('、')}、${SHEET_CENTER}(整頁 404 / 403 2026-11-28 起、右側面板 2026-12-12 起是 unframed;新增置中的格要在這裡補對照),實得 ${centeredIds.join(', ')}`)
+  expect(JSON.stringify(centeredIds) === JSON.stringify([EMPTY, EMPTY_SHORT, DIALOG_EMPTY, ...SETTINGS_EMPTY, SHEET_CENTER, ASIDE_CENTER].sort()), `置中的格目前只有 ${EMPTY}、${EMPTY_SHORT}、${DIALOG_EMPTY}、${SETTINGS_EMPTY.join('、')}、${SHEET_CENTER}、${ASIDE_CENTER}(整頁 404 / 403 2026-11-28 起、沒有底部區的右側面板 2026-12-12 起是 unframed;新增置中的格要在這裡補對照),實得 ${centeredIds.join(', ')}`)
+  // 矮視窗那一格:只有它寫 viewport,而且是 1280 寬、比正式量的 900 矮;同一則 story、同一個標頭與下一塊(= 同一處的另一個視窗高)
+  const shortCase = CASES.find((c) => c.id === EMPTY_SHORT)
+  const fullCase = CASES.find((c) => c.id === EMPTY)
+  expect(CASES.filter((c) => c.viewport).map((c) => c.id).join() === EMPTY_SHORT && shortCase.viewport.width === DEFAULT_VIEWPORT.width && shortCase.viewport.height < DEFAULT_VIEWPORT.height
+    && shortCase.story === fullCase.story && shortCase.header === fullCase.header && shortCase.nextBlock === fullCase.nextBlock, `${EMPTY_SHORT} 應是 ${EMPTY} 同一處、只換成較矮的視窗,實得 ${JSON.stringify(shortCase)}`)
+  // 修前(9a6a1c84)真建置實量:md 上 48 / 下 5、lg 上 48 / 下 −15 → 必紅「在可用範圍正中」、不判儀器失效;修後 md 26.5 / 26.5、lg 16.5 / 16.5 綠
+  for (const [d, top, after] of [['md', 48, 5], ['lg', 48, -15]]) {
+    const bad = judge([{ ...centeredRow(EMPTY_SHORT, d, top, after) }])
+    expect(bad.some((s) => s.includes('在可用範圍正中')) && bad.every((s) => !s.includes(INSTRUMENT_FAIL_MARKER)), `${EMPTY_SHORT} @${d} 修前 ${top} / ${after} 應紅(不是儀器失效),實得 ${JSON.stringify(bad)}`)
+  }
+  expect(judge([centeredRow(EMPTY_SHORT, 'md', 26.5), centeredRow(EMPTY_SHORT, 'lg', 16.5)]).length === 0, `${EMPTY_SHORT} 修後 26.5 / 16.5 上下相等應綠`)
   // DS 自動擺的靠上三格(看板分頁內容、右側面板、沒有底部列的側滑面板;無框):頂距 2 × bottom 綠;DS 不擺(= 沒有上下留白,0)紅;
   // 上面又疊一層 tight(分頁內容的預設上外距 / 主體自己的上內距沒歸 0)紅;置中的形狀(BL-392 第一版右側面板 md 實量 360)紅 —— 都紅「無框」、不判儀器失效
   const boardCase = CASES.find((c) => c.id === BOARD_TAB_EMPTY)
@@ -389,7 +414,7 @@ function selftest() {
   }
   // 兩種設定對話框的空狀態(BL-151)與有底部列的側滑面板(2026-12-12):修前 / 壞掉的形狀 = 空狀態貼著標頭底(分頁面板不是撐滿層的直接子元素 /
   // 右欄內層沒撐滿 / 側滑面板被認成沒有底部列)→ 必紅、不判儀器失效;上下同值綠。真建置的對照在 (d)
-  for (const id of [...SETTINGS_EMPTY, SHEET_CENTER]) {
+  for (const id of [...SETTINGS_EMPTY, SHEET_CENTER, ASIDE_CENTER]) {
     const min = CASES.find((c) => c.id === id)?.minCenteredGap
     expect(min > 0, `${id} 應登記 minCenteredGap(主體沒撐滿時上下也相等,要另證主體撐滿)`)
     const stuck = judge([{ ...centeredRow(id, 'md', 12, 560), afterWhat: '頁尾', minCenteredGap: min }])
@@ -757,8 +782,14 @@ async function probeCase(page, c, { scroll = 'top' } = {}) {
 
 /** 開到盤點那一處再量(一格的完整量法;對照用的腳本可以換視窗高度後呼叫同一支)。 */
 export async function measureCase(page, origin, c, density) {
-  const opened = await openCase(page, origin, c, density)
-  return opened ?? probeCase(page, c)
+  // 寫了 viewport 的格(例:矮視窗那一格)開之前換視窗、量完還原;沒寫的照呼叫端當下的視窗(對照用的腳本可以先換高度再呼叫)
+  if (c.viewport) await page.setViewportSize(c.viewport)
+  try {
+    const opened = await openCase(page, origin, c, density)
+    return opened ?? await probeCase(page, c)
+  } finally {
+    if (c.viewport) await page.setViewportSize(DEFAULT_VIEWPORT)
+  }
 }
 
 const freshSources = () => [...new Set([...CASES, ...BELOW_CONTENT_CASES].map(srcFile))].concat(['packages/design-system/src/components/Empty/empty.tsx', 'packages/design-system/src/components/Dialog/dialog.tsx', 'packages/design-system/src/tokens/layoutSpace/layoutSpace.css', 'packages/design-system/src/components/DataTable/data-table.tsx', 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', 'packages/design-system/src/components/Tabs/tabs.tsx', 'packages/design-system/src/components/AppShell/app-shell.tsx'])
@@ -1058,6 +1089,51 @@ async function selftestFullPage() {
       const back = await measureNow()
       expect(back.length === 0, `${where} 放回後應綠,實得 ${plain(back)}`)
       console.log(`  (d) ${where}:現況綠 / 拿掉底部列標記紅 ${unmarked.length} 筆 / 放回綠`)
+    }
+    // 有底部區的右側面板(2026-12-12 規格核對必修):現況置中綠;拿掉底部區的 data-app-shell-aside-footer 標記(= layoutSpace.css 認成沒有底部區)
+    // → 靠上 → 必紅「在可用範圍正中」、不判儀器失效;放回 → 綠。證明右側面板「有底部區 → 置中」真的靠底部區判
+    for (const c of CASES.filter((x) => x.id === 'appshell-aside-empty-with-footer')) {
+      const density = 'md'
+      const where = `${c.id} @${density}`
+      const opened = await openCase(page, server.origin, c, density)
+      if (opened) { expect(false, `${where} 開不起來:${opened.err}`); continue }
+      const measureNow = async () => judge([{ id: c.id, density, declared: c.role, ...(await probeCase(page, c)) }]).filter((s) => !s.includes('密度沒套上'))
+      const now = await measureNow()
+      expect(now.length === 0, `${where} 現況應綠,實得 ${plain(now)}`)
+      const mark = (on) => page.evaluate((on) => {
+        const f = document.querySelector(on ? '[data-probe-unmarked-aside-footer]' : '[data-app-shell-aside-footer]')
+        if (!f) return false
+        if (on) { f.removeAttribute('data-probe-unmarked-aside-footer'); f.setAttribute('data-app-shell-aside-footer', '') } else { f.removeAttribute('data-app-shell-aside-footer'); f.setAttribute('data-probe-unmarked-aside-footer', '') }
+        return true
+      }, on)
+      expect(await mark(false), `${where} 找不到底部區的 data-app-shell-aside-footer —— 對照組沒造成`)
+      const unmarked = await measureNow()
+      expect(unmarked.some((s) => s.includes('在可用範圍正中')) && unmarked.every((s) => !s.includes(INSTRUMENT_FAIL_MARKER)), `${where} 拿掉底部區標記(= 認成沒有底部區、靠上)應紅「在可用範圍正中」、不判儀器失效,實得 ${plain(unmarked)}`)
+      expect(await mark(true), `${where} 放回底部區標記沒成功`)
+      const back = await measureNow()
+      expect(back.length === 0, `${where} 放回後應綠,實得 ${plain(back)}`)
+      console.log(`  (d) ${where}:現況綠 / 拿掉底部區標記紅 ${unmarked.length} 筆 / 放回綠`)
+    }
+    // 矮視窗的新對話空白頁(2026-12-12 規格核對必修):現況置中綠;注入修前(9a6a1c84)的做法 —— framed 的上下內距各 bottom
+    // → 撐滿層的高由內容算、上 bottom 下剩一點 → 必紅「在可用範圍正中」、不判儀器失效;拿掉注入 → 綠。證明這一格量得到「矮視窗因留白溢出」
+    for (const c of CASES.filter((x) => x.id === 'agentpanel-new-conversation-short')) {
+      const density = 'md'
+      const where = `${c.id} @${density}`
+      await page.setViewportSize(c.viewport)
+      try {
+        const opened = await openCase(page, server.origin, c, density)
+        if (opened) { expect(false, `${where} 開不起來:${opened.err}`); continue }
+        const measureNow = async () => judge([{ id: c.id, density, declared: c.role, ...(await probeCase(page, c)) }]).filter((s) => !s.includes('密度沒套上'))
+        const now = await measureNow()
+        expect(now.length === 0, `${where} 現況應綠,實得 ${plain(now)}`)
+        const style = await page.addStyleTag({ content: '[data-empty-placement="framed"] { padding-block: var(--layout-space-bottom) !important }' })
+        const injected = await measureNow()
+        await style.evaluate((el) => el.remove())
+        expect(injected.some((s) => s.includes('在可用範圍正中')) && injected.every((s) => !s.includes(INSTRUMENT_FAIL_MARKER)), `${where} 注入修前的上下內距(各 bottom)應紅「在可用範圍正中」、不判儀器失效,實得 ${plain(injected)}`)
+        const back = await measureNow()
+        expect(back.length === 0, `${where} 拿掉注入後應綠,實得 ${plain(back)}`)
+        console.log(`  (d) ${where}:視窗 ${c.viewport.width}×${c.viewport.height} 現況綠 / 注入修前上下內距紅 ${injected.length} 筆 / 拿掉綠`)
+      } finally { await page.setViewportSize(DEFAULT_VIEWPORT) }
     }
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error

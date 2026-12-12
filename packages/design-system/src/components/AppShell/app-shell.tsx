@@ -802,7 +802,7 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
           onValueCommit={panel.onResizeCommit}
           onDraggingChange={panel.onDraggingChange}
         />
-        {/* always-on header + body(ScrollArea;padding 由內容自帶,spec「Aside body padding」;主體只放一個 Empty → 靠上、上下各 2 × bottom(下緣是視窗底、不算邊),layoutSpace.css 認 data-app-shell-aside-body,BL-392)。
+        {/* always-on header + body(ScrollArea;padding 由內容自帶,spec「Aside body padding」;主體只放一個 Empty → 沒有底部區時靠上、上下各 2 × bottom(下緣是視窗底、不算邊),有底部區時在主體可視高置中(下緣是底部區的上框線),layoutSpace.css 認 data-app-shell-aside-body / data-app-shell-aside-footer,BL-392)。
             2026-05-20 起消費 ChromeHeader(header-canonical.spec.md「6. Background ownership」:aside 自身已 bg-surface);標題列內容 → ./app-shell-aside-header.tsx(BL-427) */}
         <ChromeHeader tabsSlot={tabsSlot}>
           <AppShellAsideHeaderContent title={title} actions={actions} onClose={() => setAsideOpen(false)} />

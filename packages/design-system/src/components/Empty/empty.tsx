@@ -28,14 +28,19 @@ import { useRowSize } from '@/design-system/patterns/element-anatomy/item-anatom
 /**
  * Empty 上下怎麼擺(empty.spec.md「垂直定位」那一張表的「寫法」欄)。值只住這裡:
  * - `page`:無框、靠上(那一塊有一邊是別的內容、視窗邊緣,或沒有邊)→ 上下各 2 × `--layout-space-bottom`(整頁 404 / 403 同,「整頁狀態」第 4 點)
- * - `framed`:有框 → 上下至少各 `--layout-space-bottom`(框已說明範圍,一份結論留白):高度跟著內容的區塊卡片就是上下各 bottom;
- *   高度固定或撐滿的區域另撐滿剩下的高、內容置中(放得下時位置與只置中相同,放不下時上下仍留 bottom、整區捲動)。
- *   `flex-1` 給上下排的容器(`flex flex-col`);`only:min-h-full` 給只放這一個 Empty 的容器(ScrollArea `fillY` 的撐滿層、定高的區塊)。
+ * - `framed`:有框(框已說明範圍,一份結論留白)。上下各一段可伸縮的留白(前後兩個偽元素,`flex: 1 1 var(--layout-space-bottom)`):
+ *   以 bottom 為基準,那一塊多出來的高等量加到上下、不夠時等量縮 ——
+ *   高度跟著內容的區塊卡片沒有多出來的高 → 上下各 bottom;高度固定或撐滿的區域 → 撐滿、內容在正中(比「內容 + 2 × bottom」矮時上下等量縮、仍在正中,
+ *   不因留白溢出;比內容矮時從頂開始、整區捲動)。2026-12-12 同日更正:第一版用上下內距給 bottom,撐滿的區域變矮時不再置中
+ *   (AgentPanel 新對話 1280×300 上 48、下 5;empty.spec.md「垂直定位」來由)。
+ *   `flex-1 min-h-0` 給上下排的容器(`flex flex-col`,撐滿時高 = 剩下的高、不被留白撐大);`only:h-full` 給只放這一個 Empty 的定高區塊。
+ *   直接放在 ScrollArea 的內容層時留白基準 0:那一層(`fillY` 是單格 grid、至少撐滿可視高)的高由內容算,基準會被算進內容高、讓矮的捲動區提早捲動;
+ *   那一層本來就至少等於可視高,上下留白由它等量長出來,結果同上。
  */
 export type EmptyPlacement = 'page' | 'framed'
 const PLACEMENT_CLASS: Record<EmptyPlacement, string> = {
   page: 'py-[calc(var(--layout-space-bottom)*2)]',
-  framed: 'flex-1 only:min-h-full justify-center py-[var(--layout-space-bottom)]',
+  framed: "flex-1 min-h-0 only:h-full before:content-[''] after:content-[''] before:flex-[1_1_var(--layout-space-bottom)] after:flex-[1_1_var(--layout-space-bottom)] [[data-radix-scroll-area-viewport]>*>&]:before:basis-0 [[data-radix-scroll-area-viewport]>*>&]:after:basis-0",
 }
 
 export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {

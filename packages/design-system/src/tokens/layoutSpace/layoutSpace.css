@@ -299,16 +299,38 @@
      只套在 DS 判得出那一塊有沒有框的地方;自己寫的卡片等 DS 判不出框的容器不碰(照 empty.spec.md 那一張表的其他列寫)。
      (1) 無框 → 靠上、上下各 2 × bottom(= placement="page"):AppShell 主內容區(<main>)裡唯一看得見的是 Empty;主內容區直接放的分頁面板
          (頁首分頁:Radix TabsContent,role=tabpanel,是 <main> 的直接子層)裡只有一個 Empty(分頁列 → 空狀態那一段只由 Empty 給:TabsContent 這時不給上外距,tabs.tsx)。
-     (2) 右側面板(AppShellAside)主體裡唯一看得見的是 Empty,或唯一看得見的分頁面板裡只有一個 Empty → 也靠上、上下各 2 × bottom:面板撐滿視窗高,
-         下緣是視窗邊緣、不是畫出來的邊(2026-12-12 user 方向「基本上是甲的方向」;BL-392 第一版在面板可視高置中,同日改)。TabsContent 這時也不給上外距(tabs.tsx)。
+     (2) 右側面板(AppShellAside)沒有底部區、主體裡唯一看得見的是 Empty,或唯一看得見的分頁面板裡只有一個 Empty → 也靠上、上下各 2 × bottom:
+         面板撐滿視窗高,下緣是視窗邊緣、不是畫出來的邊(2026-12-12 user 方向「基本上是甲的方向」;BL-392 第一版在面板可視高置中,同日改)。
+         TabsContent 這時也不給上外距(tabs.tsx)。有底部區(footer,BL-147)的不在這一條,見下一條(置中)。
      (3) 側滑面板(Sheet)沒有底部列、主體只有一個 Empty → 同 (2);主體的上下內距由上方「側滑面板沒有底部列」那一條歸 0。
      有傳 placement 的 Empty 一律照它自己的 placement,這三條不碰(TabsContent 的上外距也照舊)。「看得見」的判法與上方各條同一組。 */
   [data-app-shell-main-column] > main > [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
   [data-app-shell-main-column] > main > [role="tabpanel"] > [data-empty]:not([data-empty-placement]):only-child,
-  [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
-  [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child,
+  :not(:has(> [data-app-shell-aside-footer])) > [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+  :not(:has(> [data-app-shell-aside-footer])) > [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child,
   [role="dialog"]:not(:has([data-sheet-footer])) [data-sheet-body] [data-layout-body="fill"] > [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
   [role="dialog"]:not(:has([data-sheet-footer])) [data-sheet-body] [data-layout-body="fill"] > [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child {
     padding-block: calc(var(--layout-space-bottom) * 2);
+  }
+  /* 右側面板有底部區(AppShellAside footer,BL-147;data-app-shell-aside-footer)、主體只放一個 Empty(2026-12-12 規格核對必修;empty.spec.md「垂直定位」判準第 2 條):
+     上緣是標頭、下緣是底部區的上框線 → 上下兩邊都是畫出來的邊 → 在主體可視高置中、上下同值(同有底部列的側滑面板)。上一條 (2) 只管沒有底部區的。
+     主體是 ScrollArea:Radix 的內容層預設 display:table(行內樣式),只在這個形狀下改成撐滿可視高的上下排(做法同 BL-392 第一版的右側面板置中),
+     其他內容的捲動不受影響;放不下時內容層跟著長高、整區從頂開始捲。分頁面板裡只有一個 Empty 的形狀一起認(TabsContent 這時不給上外距,tabs.tsx)。
+     只認沒傳 placement 的 Empty。機械:scripts/header-first-gap-invariant.mjs appshell-aside-empty-with-footer(--selftest (d) 拿掉底部區標記 → 紅)。 */
+  :has(> [data-app-shell-aside-footer]) > [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > :has(> [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host]))),
+  :has(> [data-app-shell-aside-footer]) > [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > :has(> [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child) {
+    display: flex !important;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  :has(> [data-app-shell-aside-footer]) > [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):has(> [data-empty]:not([data-empty-placement]):only-child) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  :has(> [data-app-shell-aside-footer]) > [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [data-empty]:not([data-empty-placement]):nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+  :has(> [data-app-shell-aside-footer]) > [data-app-shell-aside-body] > [data-radix-scroll-area-viewport] > * > [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:not([data-empty-placement]):only-child {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }

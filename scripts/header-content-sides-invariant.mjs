@@ -65,7 +65,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, requireFreshStorybookBuild, StoryRenderInstrumentError } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
-import { CASES, NOT_COVERED, classifyFirst, expectedGap, installPageKit, openCase, srcFile } from './header-first-gap-invariant.mjs'
+import { CASES, DEFAULT_VIEWPORT, NOT_COVERED, classifyFirst, expectedGap, installPageKit, openCase, srcFile } from './header-first-gap-invariant.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const staticArg = process.argv.find((a) => a.startsWith('--static='))
@@ -129,6 +129,10 @@ export const SIDES = {
   // 有底部列 = 有框 → 置中、底不套規則 4(原閘 centered)。左右照 SheetBody 給 loose
   'sheet-empty-no-footer': { last: 'element', box: 'fill', pattern: 'AB' },
   'sheet-empty-with-footer': { last: 'element', box: 'fill', pattern: 'AB' },
+  // 2026-12-12 規格核對必修:右側面板有底部區、主體只有空狀態 = 上下都是畫出來的邊 → 置中(原閘 centered,同有底部列的側滑面板);
+  // 新對話空白頁在 1280×300 的矮視窗(原閘 centered + viewport;同一處、只換視窗高,左右與 1280×900 那一格同一套)
+  'appshell-aside-empty-with-footer': { last: 'element', box: 'fill', pattern: 'AB' },
+  'agentpanel-new-conversation-short': { last: 'element', box: 'fill', pattern: 'AB' },
 }
 
 /**
@@ -265,8 +269,8 @@ function selftest() {
   // 置中的格(原閘 centered;user 2026-11-14 在 A5 成品頁的留言 ②):底不套規則 4 —— 修後實量 0 綠;A5 建置的 48 也不在本閘紅(上下由原閘驗在可用範圍正中);
   // 左右照舊(改 tight 必紅);底沒量到照樣儀器失效。對照組:拿掉 centered(= A5 的判法:撐滿 → 第 1 列 48)→ 修後的底 0 必紅「應 48」,證明這一支真的在起作用
   const CENTERED = CASES.filter((c) => c.centered).map((c) => c.id)
-  expect(JSON.stringify([...CENTERED].sort()) === JSON.stringify(['agentpanel-new-conversation', 'dialog-column-empty-centered', 'dialog-empty-centered', 'dialog-tab-empty-centered', 'sheet-empty-with-footer']), `置中的格應是新對話空白頁、對話框主體只有空狀態、兩種設定對話框的空狀態(BL-151)、有底部列的側滑面板(2026-12-12;與原閘同一份登記;整頁 404 / 403 2026-11-28 起、右側面板 2026-12-12 起是 unframed),實得 ${CENTERED.join(', ')}`)
-  for (const id of CENTERED.filter((x) => x !== 'agentpanel-new-conversation')) {
+  expect(JSON.stringify([...CENTERED].sort()) === JSON.stringify(['agentpanel-new-conversation', 'agentpanel-new-conversation-short', 'appshell-aside-empty-with-footer', 'dialog-column-empty-centered', 'dialog-empty-centered', 'dialog-tab-empty-centered', 'sheet-empty-with-footer']), `置中的格應是新對話空白頁(1280×900 與 1280×300 兩格)、對話框主體只有空狀態、兩種設定對話框的空狀態(BL-151)、有底部列的側滑面板、有底部區的右側面板(2026-12-12;與原閘同一份登記;整頁 404 / 403 2026-11-28 起、沒有底部區的右側面板 2026-12-12 起是 unframed),實得 ${CENTERED.join(', ')}`)
+  for (const id of CENTERED.filter((x) => !x.startsWith('agentpanel-new-conversation'))) {
     expect(judge(DENSITIES.map((d) => row(id, d, { bottom: 0 }))).length === 0, `${id} 置中的格底 0 應綠`)
     expect(judge([row(id, 'md', { left: 12 })]).some((s) => s.includes('左 = 12px')), `${id} 左改 tight 應紅`)
   }
@@ -538,13 +542,19 @@ export const probeSides = ({ header, headerText = null, nth = 0, followStep, scr
 
 /** 開到盤點那一處再量(一格的完整量法;對照用的腳本可以換視窗高度後呼叫同一支,scroll: 'keep' = 不先捲回頂端)。 */
 export async function measureCase(page, origin, c, density, { scroll = 'top' } = {}) {
-  const opened = await openCase(page, origin, c, density)
-  if (opened) return opened
-  await installPageKit(page)
-  const r = await page.evaluate(probeSides, { header: c.header, headerText: c.headerText ?? null, nth: c.nth ?? 0, followStep: FOLLOW_STEP, scroll, body: c.body ?? null })
-  if (r.err) return r
-  const { lastF, firstF, ...rest } = r
-  return { ...rest, box: classifyBox(rest), last: classifyFirst(lastF), first: classifyFirst(firstF), centered: c.centered, unframed: c.unframed }
+  // 寫了 viewport 的格(原閘 CASES,例:矮視窗那一格)開之前換視窗、量完還原(同原閘 measureCase)
+  if (c.viewport) await page.setViewportSize(c.viewport)
+  try {
+    const opened = await openCase(page, origin, c, density)
+    if (opened) return opened
+    await installPageKit(page)
+    const r = await page.evaluate(probeSides, { header: c.header, headerText: c.headerText ?? null, nth: c.nth ?? 0, followStep: FOLLOW_STEP, scroll, body: c.body ?? null })
+    if (r.err) return r
+    const { lastF, firstF, ...rest } = r
+    return { ...rest, box: classifyBox(rest), last: classifyFirst(lastF), first: classifyFirst(firstF), centered: c.centered, unframed: c.unframed }
+  } finally {
+    if (c.viewport) await page.setViewportSize(DEFAULT_VIEWPORT)
+  }
 }
 
 async function measure() {
