@@ -7248,7 +7248,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1005",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:146",
               "anchor": "**同一區塊裡每個選項滑過時出現的操作都一樣**,才用滑過才出現"
             }
           ],
@@ -7263,7 +7263,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1005",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:146",
               "anchor": "要限制的不是一律都是hover才出現或是一律都是永遠出現吧？"
             }
           ],
@@ -7278,11 +7278,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1006",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:147",
               "anchor": "這時候就會有拆盲盒的問題出現吧？"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1006",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:147",
               "anchor": "那一區不用滑過才出現"
             }
           ],
@@ -7297,7 +7297,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1006",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:147",
               "anchor": "甚至會讓使用者覺得壞掉為何沒出現東西吧"
             },
             {
@@ -7316,7 +7316,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1006",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:147",
               "anchor": "Only use on-demand controls, if the actions are the same for each item."
             }
           ],
@@ -7331,7 +7331,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1007",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:148",
               "anchor": "**停用列例外**"
             }
           ],
@@ -11173,7 +11173,7 @@
       "id": "BL-373",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "③",
       "rootCause": "row-specs-over-size-budget-after-rowrules",
       "title": "item-anatomy.spec.md 手寫量 1285 行超過 item-anatomy 例外上限 1200、file-item.spec.md 503 行超過一般 spec 過渡上限 500(rowrules 合回後),先用檔頭 @size-budget-allow 放行;要拆檔或精簡後拿掉豁免;Field/field-controls.spec.md 同一種情形(手寫量超過一般 spec 過渡上限 500,檔頭 @size-budget-allow 放行;併入 BL-387)",
@@ -11182,9 +11182,11 @@
         "0.1.0-beta.162 合回點 1(pkg/b162 1e259ea8):governance-control-plane「Deterministic checks」第一行 bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree 紅兩條 ——「file-item.spec.md(spec.md):503 lines,超過過渡上限 500(預算 300)」「item-anatomy.spec.md(super-foundational SSOT spec.md(item-anatomy 例外)):1285 lines,超過過渡上限 1200(預算 800)」;同一支在 wip/rowrules b5647bf3 單獨跑也是這兩條紅,基底 0c1c841c 綠(rowrules 實作與規格核對的本機紀錄都沒走到這一行)",
         "放行:兩檔檔頭(file-item.spec.md:14、item-anatomy.spec.md:2,取代原本的空行、行號不移)寫 @size-budget-allow 指向本項;同版先例 dptype 對 field-controls.spec.md 的同一種做法",
         "併入 BL-387(2026-12-10 唯讀分診 triage-ro-B,同根因):packages/design-system/src/components/Field/field-controls.spec.md:10 檔頭 @size-budget-allow(dptype 收據 notes/b162/reports/dptype-impl.md §12-4:check_file_size_budget.sh --check-tree 紅「field-controls.spec.md:518 lines,超過過渡上限 500」;基底 98223118 手寫量 472 行,dptype 新段加 44 行)。原 BL-387 修法:把跨元件的互動段(「點欄位開關浮層、清除 ×、打開時焦點去哪」,必要時連「字數計數」)拆到 Field 資料夾自己的一份規格,14 份元件規格的段名指標、scripts 裡 @implements 的檔#段錨點(searchable-field-keys、inner-click-outside-dismiss、datepicker-typeable-open 等)與 add-reciprocal-pointers 一起改;拆完拿掉檔頭 @size-budget-allow(上限依據 packages/design-system/ds-canonical/references/spec-rules.md「Foundational SSOT rationale 與行數上限」:field-controls 走一般 spec 300 / 500)",
-        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:誤判,改 ③。檔頭 @size-budget-allow 豁免現在 3 份(item-anatomy.spec.md、field-controls.spec.md、file-item.spec.md),判定只要求寫理由(check_file_size_budget.sh:17–18、:122),沒有到期日、不在任何到期名單(gate-reachability-baseline.json、frozen-list-due.mjs grep 0 筆)—— 違反 rule-placement.md:165「每一份只准縮的名單 / baseline / 豁免清單」寫到期日,那條規則出自 user 類 BL-311;進新缺口 G-30(sustainable / sus-lists)。"
+        "0.1.0-beta.162 goalgap 包 BL-421 (8) 重判:誤判,改 ③。檔頭 @size-budget-allow 豁免現在 3 份(item-anatomy.spec.md、field-controls.spec.md、file-item.spec.md),判定只要求寫理由(check_file_size_budget.sh:17–18、:122),沒有到期日、不在任何到期名單(gate-reachability-baseline.json、frozen-list-due.mjs grep 0 筆)—— 違反 rule-placement.md:165「每一份只准縮的名單 / baseline / 豁免清單」寫到期日,那條規則出自 user 類 BL-311;進新缺口 G-30(sustainable / sus-lists)。",
+        "0.1.0-beta.162 指標包 wip/pointers 3df3dcb9:item-anatomy.spec.md 的「列後面的東西」等段原文搬到 row-suffix.spec.md、field-controls.spec.md 的互動段搬到 field-interaction.spec.md、file-item.spec.md「相關」併一條;三檔拿掉 @size-budget-allow(packages/design-system/src 裡 0 個),check_file_size_budget.sh 綠;指向搬走段落的規格、元件註解、閘、@implements 一併改指新檔;e1b0957b 兩份新檔檔頭標 @split-from,發版檢視頁(user-review-page.mjs)把搬到新檔、內容沒變的段與只改指標的段認作沒變,帳本排除理由跟著搬(給看 179 → 180,多的一項是 BL-378 的 FileUpload 版面);cdd07720 新檔多一行後 hover-reveal-no-reserve-invariant.mjs 的 @value-source 行號跟著改"
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-374",
@@ -11327,11 +11329,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:281",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:19",
               "anchor": "還沒按確定 = 還沒選完"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:287",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:25",
               "anchor": "**按下不搶焦點**"
             },
             {
@@ -11350,7 +11352,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11365,11 +11367,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:287",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:25",
               "anchor": "**按下不搶焦點**"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:308",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:46",
               "anchor": "**留在欄位裡的打字處**"
             },
             {
@@ -11388,7 +11390,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:276",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:14",
               "anchor": "後綴圖示(箭頭 / 日曆 / 時鐘 / 搜尋圖示都是裝飾、點擊穿透"
             }
           ],
@@ -11403,11 +11405,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:274",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:12",
               "anchor": "分法看**能不能打字**(字打在欄位裡),不看元件、不看圖示長相"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:343",
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:306",
               "anchor": "**字打在欄位裡的欄位,打開時箭頭換成 Search**"
             }
           ],
@@ -11422,11 +11424,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:276",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:14",
               "anchor": "後綴圖示(箭頭 / 日曆 / 時鐘 / 搜尋圖示都是裝飾、點擊穿透"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11441,7 +11443,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:276",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:14",
               "anchor": "後綴圖示(箭頭 / 日曆 / 時鐘 / 搜尋圖示都是裝飾、點擊穿透"
             }
           ],
@@ -11456,7 +11458,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:276",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:14",
               "anchor": "後綴圖示(箭頭 / 日曆 / 時鐘 / 搜尋圖示都是裝飾、點擊穿透"
             }
           ],
@@ -11471,7 +11473,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:286",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:24",
               "anchor": "**操作項目只做自己的事**"
             }
           ],
@@ -11486,7 +11488,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11501,11 +11503,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:20",
               "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11520,7 +11522,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:281",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:19",
               "anchor": "還沒按確定 = 還沒選完"
             }
           ],
@@ -11535,7 +11537,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11550,7 +11552,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11565,7 +11567,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11580,11 +11582,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:20",
               "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
             }
           ],
@@ -11599,11 +11601,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:276",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:14",
               "anchor": "後綴圖示(箭頭 / 日曆 / 時鐘 / 搜尋圖示都是裝飾、點擊穿透"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:20",
               "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
             }
           ],
@@ -11618,7 +11620,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11633,11 +11635,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:288",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:26",
               "anchor": "多選那一列:user 2026-12-09「你確定這符合我們一致的設計語言且不違背世界級的設計就照你建議」"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11652,7 +11654,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:295",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:33",
               "anchor": "**清完之後**:單一值的欄位"
             }
           ],
@@ -11667,7 +11669,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:39",
               "anchor": "對照 Ant Design:有打的字也出現 ×"
             }
           ],
@@ -11682,7 +11684,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:39",
               "anchor": "對照 Ant Design:有打的字也出現 ×"
             }
           ],
@@ -11697,11 +11699,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:20",
               "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11716,7 +11718,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:20",
               "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
             }
           ],
@@ -11731,7 +11733,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:274",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:12",
               "anchor": "分法看**能不能打字**(字打在欄位裡),不看元件、不看圖示長相"
             }
           ],
@@ -11746,7 +11748,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:274",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:12",
               "anchor": "分法看**能不能打字**(字打在欄位裡),不看元件、不看圖示長相"
             }
           ],
@@ -11761,7 +11763,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:274",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:12",
               "anchor": "分法看**能不能打字**(字打在欄位裡),不看元件、不看圖示長相"
             }
           ],
@@ -11776,11 +11778,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:295",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:33",
               "anchor": "**清完之後**:單一值的欄位"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:294",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:32",
               "anchor": "**按下清什麼**:一律清掉打的字 + 值"
             }
           ],
@@ -11795,7 +11797,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:20",
               "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
             },
             {
@@ -11814,7 +11816,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:311",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:49",
               "anchor": "整條收成一處 = user 2026-12-09「接受（建議）」"
             },
             {
@@ -11833,11 +11835,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:20",
               "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11852,7 +11854,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:20",
               "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
             }
           ],
@@ -11867,7 +11869,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:289",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:27",
               "anchor": "已知不同:① 不能打字的日期欄位我們切換、Ant 只開"
             }
           ],
@@ -11882,7 +11884,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:293",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:31",
               "anchor": "**何時出現**:有值,**或**欄位裡有打的字"
             },
             {
@@ -11901,7 +11903,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:39",
               "anchor": "對照 Ant Design:有打的字也出現 ×"
             }
           ],
@@ -11916,7 +11918,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:39",
               "anchor": "對照 Ant Design:有打的字也出現 ×"
             }
           ],
@@ -11935,11 +11937,11 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/src/components/Field/field-controls.spec.md:288",
+                  "at": "packages/design-system/src/components/Field/field-interaction.spec.md:26",
                   "anchor": "多選那一列:user 2026-12-09「你確定這符合我們一致的設計語言且不違背世界級的設計就照你建議」"
                 },
                 {
-                  "at": "packages/design-system/src/components/Field/field-controls.spec.md:282",
+                  "at": "packages/design-system/src/components/Field/field-interaction.spec.md:20",
                   "anchor": "**框裡有打的字 → 不關;沒字 → 關**"
                 }
               ]
@@ -11949,7 +11951,7 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/src/components/Field/field-controls.spec.md:343",
+                  "at": "packages/design-system/src/components/Field/field-controls.spec.md:306",
                   "anchor": "**字打在欄位裡的欄位,打開時箭頭換成 Search**"
                 },
                 {
@@ -11970,7 +11972,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:39",
               "anchor": "對照 Ant Design:有打的字也出現 ×"
             }
           ],
@@ -11985,7 +11987,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:295",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:33",
               "anchor": "**清完之後**:單一值的欄位"
             },
             {
@@ -12004,7 +12006,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:39",
               "anchor": "對照 Ant Design:有打的字也出現 ×"
             }
           ],
@@ -12019,11 +12021,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:294",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:32",
               "anchor": "**按下清什麼**:一律清掉打的字 + 值"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:301",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:39",
               "anchor": "對照 Ant Design:有打的字也出現 ×"
             }
           ],
@@ -12038,7 +12040,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:293",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:31",
               "anchor": "**何時出現**:有值,**或**欄位裡有打的字"
             }
           ],
@@ -12053,7 +12055,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:293",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:31",
               "anchor": "**何時出現**:有值,**或**欄位裡有打的字"
             },
             {
@@ -12072,15 +12074,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:311",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:49",
               "anchor": "整條收成一處 = user 2026-12-09「接受（建議）」"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:308",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:46",
               "anchor": "**留在欄位裡的打字處**"
             },
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:312",
+              "at": "packages/design-system/src/components/Field/field-interaction.spec.md:50",
               "anchor": "不是欄位的浮層(DataTable 欄位顯示 / 篩選 / 排序面板、DropdownMenu / ContextMenu)不在本段"
             }
           ],
@@ -12095,7 +12097,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Field/field-controls.spec.md:343",
+              "at": "packages/design-system/src/components/Field/field-controls.spec.md:306",
               "anchor": "**字打在欄位裡的欄位,打開時箭頭換成 Search**"
             },
             {
@@ -12233,13 +12235,14 @@
       "id": "BL-378",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "drift-162-pointers-and-removed-names-ungated",
       "title": "漂移包 2 指標與閘:死連結閘只驗檔案存在、不驗段落,全 repo 63 個段落指標指到不存在的段;行號引用偏移;規格還寫已不存在或已移除的名稱;兩份內部 README 過期(M-04、M-06、L-04–L-08、L-16、L-38)",
       "valueGate": "③",
       "suggestion": "死連結閘(audit-spec-deadlinks.mjs)照 design-system-audit SKILL.md 第 2 維補「「」裡的段名要等於目標檔某個 # 標題」;另加行號引用、反引號符號存在、帳本已移除名稱不得以現在式出現三支(或擴既有閘);先清掉它們會抓出的舊指標(63 個段落指標清單在 drift-verify-162.md 附錄 A),再上閘、兩面對照。FileDropzone 改寫成 FileUpload variant=\"dropzone\",FileUpload 照 field.spec.md:234 宣告 fieldLayout = 'block'(協調者重判:規格已決定,不問 user)。",
       "evidence": [
-        "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 9 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts"
+        "dverify 在 ab59e744 逐條重驗(notes/b162/reports/drift-verify-162.md 第 1 段),本包 9 條全部仍成立;每條的兩邊原文與同族全掃結果寫在 parts",
+        "0.1.0-beta.162 指標包 wip/pointers 0559e351 / 2c8c275e / 3710ff79 / fd3a28ba / 6ea3d267:M-04 audit-spec-deadlinks 加段落層(先清 84 個指到不存在段落的指標);M-06 / L-07 段名改指;L-05 useControllable 與 FileUpload variant=\"dropzone\"、FileUpload 依 variant 宣告 fieldLayout(dropzone = block);L-06 / L-08 帳本已移除名稱改過去式、motion.spec 對齊實作,code-pointer-liveness 加規格名稱存在與帳本移除名稱兩條;L-04 行號引用改指段名,owner-claims C6 加 (e) 引文要在被引用那一行、(f) 新寫的行不准用解析不到檔的行號;L-16 / L-38 兩份 README 對齊現況。e1b0957b code-pointer-liveness 第二條擴到反引號裡裸的多段 PascalCase 名(修前樹紅並指名 field.spec.md 的 FileDropzone),帳本 noVisibleChange 可用 spec 只涵蓋一段。每支新閘 / 擴充的閘的兩面對照在 notes/b162/reports/pointers-impl.md"
       ],
       "parts": [
         {
@@ -12288,7 +12291,8 @@
           "evidence": "packages/design-system/src/lib/README.md:43;grep -rln \"useI18n()\" src/components → 40"
         }
       ],
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-379",
@@ -12925,11 +12929,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:965",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:876",
               "anchor": "**判準只有一條:看說明那一行。**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1125",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:978",
               "anchor": "每一列自己的上下留白只看一件事"
             }
           ],
@@ -12944,11 +12948,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1133",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:986",
               "anchor": "- **公式只住一處**:"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1127",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:980",
               "anchor": "| 情況 | 上下留白 | 例 |"
             },
             {
@@ -12967,15 +12971,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1189",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1042",
               "anchor": "沒有一家比左內距大"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:994",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:905",
               "anchor": "- **外部對照**(2026-12-10 讀,一手):選單外兩行列的名字加重"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1190",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1043",
               "anchor": "- **角色選擇器的出處**"
             }
           ],
@@ -12990,11 +12994,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1139",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:992",
               "anchor": "消費者可以照情境改下面這幾樣;改的時候守右欄那一條。"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:700",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:611",
               "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
             }
           ],
@@ -13009,11 +13013,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1148",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1001",
               "anchor": "| 已定的例外 | FileItem 有框的大檔案列(rich、`surface=form`)四邊 12"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:989",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:900",
               "anchor": "| FileItem 的檔名 | 一般(照舊;"
             }
           ],
@@ -13032,7 +13036,7 @@
               "anchor": "function RemoveMemberConfirm("
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1205",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:182",
               "anchor": "- **確認框怎麼寫**"
             }
           ],
@@ -13047,7 +13051,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1198",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:175",
               "anchor": "| 按下去當下就生效(畫面上沒有「儲存」,按了就回不去) | **先跳確認框**"
             },
             {
@@ -13070,7 +13074,7 @@
               "anchor": "data-member-role"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1187",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1040",
               "anchor": "| 列尾改權限(分享名單) |"
             }
           ],
@@ -13085,7 +13089,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1187",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1040",
               "anchor": "兩種都合法,由產品選一種統一"
             }
           ],
@@ -13138,7 +13142,7 @@
               "anchor": "name: '分享名單:角色選擇器與移除確認'"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1205",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:182",
               "anchor": "(從角色選擇器的「移除」開)、同頁「列後面的三個位置」第二段(從列尾 × 開)"
             }
           ],
@@ -13157,7 +13161,7 @@
               "anchor": "name: '分享名單:角色選擇器與移除確認'"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1205",
+              "at": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:182",
               "anchor": "(從角色選擇器的「移除」開)、同頁「列後面的三個位置」第二段(從列尾 × 開)"
             }
           ],
@@ -13172,7 +13176,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1137",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:990",
               "anchor": "### 可以調的地方"
             },
             {
@@ -13191,11 +13195,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1145",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:998",
               "anchor": "| 頭像大小 | 「Avatar 尺寸選擇」那張表 | `<ItemAvatar size=\"lg\">`"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1143",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:996",
               "anchor": "| 上下 | 上一張表 |"
             },
             {
@@ -13214,7 +13218,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:970",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:881",
               "anchor": "成員名單(整頁或對話框都是)"
             },
             {
@@ -13233,7 +13237,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:970",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:881",
               "anchor": "成員名單(整頁或對話框都是)"
             },
             {
@@ -13252,7 +13256,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:708",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:619",
               "anchor": "① 不超過名字 + 說明兩行的行高加總"
             },
             {
@@ -13271,15 +13275,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:965",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:876",
               "anchor": "**判準只有一條:看說明那一行。**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1187",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1040",
               "anchor": "| 列尾改權限(分享名單) |"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:722",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:633",
               "anchor": "① ② 兩條與「取 4 的倍數」是 AI 擬的"
             }
           ],
@@ -13294,7 +13298,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1183",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1036",
               "anchor": "**頭像到文字不超過頭像左邊的留白**"
             }
           ],
@@ -13309,7 +13313,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1183",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1036",
               "anchor": "預設比它小:頭像要看起來屬於自己那段字"
             }
           ],
@@ -13324,7 +13328,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1183",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1036",
               "anchor": "等於也合法,大於就不行"
             }
           ],
@@ -13339,7 +13343,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1160",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1013",
               "anchor": "| prefix ↔ content gap | 8px (`gap-2`) | 頭像 / 圖示到文字不超過頭像左邊的留白(12)"
             }
           ],
@@ -13354,7 +13358,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:708",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:619",
               "anchor": "(字高加總不一定等於字看起來的高度,所以往小取)"
             }
           ],
@@ -13369,7 +13373,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:708",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:619",
               "anchor": "(字高加總不一定等於字看起來的高度,所以往小取)"
             }
           ],
@@ -13403,7 +13407,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1129",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:982",
               "anchor": "| 列和列之間沒有分隔線(預設) | `(欄位高 − 第一行行高) / 2`"
             }
           ],
@@ -13418,7 +13422,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1125",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:978",
               "anchor": "選單、名單、表單選項、頁面列表都查這一張。"
             }
           ],
@@ -13433,7 +13437,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1133",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:986",
               "anchor": "- **公式只住一處**:"
             },
             {
@@ -13452,7 +13456,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1129",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:982",
               "anchor": "| 列和列之間沒有分隔線(預設) | `(欄位高 − 第一行行高) / 2`"
             }
           ],
@@ -13482,7 +13486,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1130",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:983",
               "anchor": "| 列和列之間有分隔線(設定頁一條一條的列) | `--layout-space-tight`,最後一列下面不留"
             }
           ],
@@ -13497,7 +13501,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:700",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:611",
               "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
             },
             {
@@ -13516,7 +13520,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:708",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:619",
               "anchor": "**大頭像怎麼來的**"
             },
             {
@@ -13535,15 +13539,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1130",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:983",
               "anchor": "| 列和列之間有分隔線(設定頁一條一條的列) | `--layout-space-tight`,最後一列下面不留"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1131",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:984",
               "anchor": "| 這一列是某一塊的標頭,外層已經留了白 | 0 |"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1147",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1000",
               "anchor": "| 塊與塊之間 | 列貼列(0) | 一則則留言之間 `loose`"
             }
           ],
@@ -13558,7 +13562,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:719",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:630",
               "anchor": "- **同一份選單 / 名單只用一種頭像**"
             },
             {
@@ -13589,7 +13593,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:719",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:630",
               "anchor": "混著用,每一列文字的起點會左右錯開"
             },
             {
@@ -13620,7 +13624,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:700",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:611",
               "anchor": "**一句話**:列有說明(名字 + 說明兩行)→ **大頭像**"
             },
             {
@@ -13643,7 +13647,7 @@
               "anchor": "指定用哪一個尺寸那一欄查表"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:700",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:611",
               "anchor": "消費者要換大小用 `size` 換一欄查表"
             }
           ],
@@ -13658,7 +13662,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:698",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:609",
               "anchor": "**用於 prefix slot;頭像尺寸只寫在這一節**"
             },
             {
@@ -13677,7 +13681,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1135",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:988",
               "anchor": "(第二、三列只寫規格,範例不另加)"
             }
           ],
@@ -13692,11 +13696,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:982",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:893",
               "anchor": "**一條:名單裡的名字 medium,其餘一般;同一份清單每一列一樣。**"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:987",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:898",
               "anchor": "| 設定列:不論列尾是開關、前往箭頭,還是整列點了進下一頁 | 一般 |"
             },
             {
@@ -13715,7 +13719,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1125",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:978",
               "anchor": "選單、名單、表單選項、頁面列表都查這一張。"
             }
           ],
@@ -13749,7 +13753,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:970",
+              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:881",
               "anchor": "成員名單(整頁或對話框都是)"
             }
           ],
@@ -13859,12 +13863,13 @@
       "id": "BL-394",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "harness-css-misses-theme-vars-used-via-var",
       "title": "量測頁的 DS 樣式(scripts/lib/ds-source-harness.mjs compileDsCss)把原始碼以空白與引號切成候選 class,只在 TS 字串裡用 var(--radius-full) 的主題變數不會被產出 → 量測頁上沒照片的頭像變方形;Storybook 與產品(@source 掃描)有產出、是圓形",
       "suggestion": "0.1.0-beta.163:compileDsCss 對原始碼裡出現的 var(--x) 也把 --x 標成使用中(或改用 tailwind 自己的掃描器),讓量測頁與真實建置同一份變數;加一條對照:量測頁與 Storybook 量同一顆沒照片頭像的圓角相等。",
       "evidence": [
-        "2026-12-09 協調者實測:overlay-placement-invariant.mjs --shots 重拍 after-people-multi-closeup.png 頭像為方形;預覽站 deploy-preview-190 Avatar 總覽 --radius-full = 9999px、頭像本體 computed border-radius 9999px;avatar.tsx:374 以行內 style 讀 var(--radius-full);radius.css:14 為 @theme inline"
+        "2026-12-09 協調者實測:overlay-placement-invariant.mjs --shots 重拍 after-people-multi-closeup.png 頭像為方形;預覽站 deploy-preview-190 Avatar 總覽 --radius-full = 9999px、頭像本體 computed border-radius 9999px;avatar.tsx:374 以行內 style 讀 var(--radius-full);radius.css:14 為 @theme inline",
+        "0.1.0-beta.162 指標包 wip/pointers 8d360b34:量測頁的 DS 樣式(ds-source-harness.mjs dsCssCandidates)把原始碼 var(--x) 的 --x 標成使用中,沒照片的頭像回到圓形;新閘 ds-harness-theme-vars-invariant(靜態 + 瀏覽器量頭像圓角,--selftest 以修前候選法必紅並指名 --radius-full)接 ci.yml;6ea3d267 meta-test 宣告到 gate meta-test lane browser-2;e1b0957b 新閘登記進 ds-range-latest-root.mjs 的 NOT_IN_LANE(附理由)"
       ],
       "source": [
         {
@@ -13874,7 +13879,8 @@
         }
       ],
       "valueGate": "recordOnly",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-395",
