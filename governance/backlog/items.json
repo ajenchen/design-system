@@ -15446,7 +15446,7 @@
         "2026-12-13 0.1.0-beta.162 收尾 release:status(HEAD 260d5fa1d):兩個發現交本項(knowledge-prune D1 檢查版判可併或退場):scripts 下 .mjs 支數讀數 866 → 868;檢查重疊候選「Verify static › Focused governance and release SSOT checks」與「Verify authority candidate › Execute protected-base governance policy」一起紅 a=2 —— 後者在本 PR 因 BL-293 第二種形狀必紅,重疊讀數受它汙染,合併後再判",
         "defense-health/check-total/scripts-mjs/870",
         "defense-health/overlap/Verify static(tsc + tests + build) › Focused governance and release SSOT checks",
-        "2026-12-13 支數 868 → 870:BL-464 新增 scripts/lib/static-route-registry.mjs(本機開不了連接埠時的請求攔截供檔登記處)與它的測試 scripts/tests/lib/test-static-route-fallback.mjs —— 前者是新功能的模組、不是檢查,後者是它的兩面對照,都不是可併的重複檢查"
+        "2026-12-13 支數 868 → 870:BL-464 新增 scripts/lib/static-route-registry.mjs(本機開不了連接埠時的請求攔截供檔登記處)與它的測試 scripts/tests/lib/test-static-route-registry.mjs(規格核對必修後改名,對齊受測檔) —— 前者是新功能的模組、不是檢查,後者是它的兩面對照,都不是可併的重複檢查"
       ],
       "verifiedAt": "84eb821f7"
     },
@@ -15591,7 +15591,8 @@
         "2026-12-12 23:55 user 決定置中基準 = 甲(原話見 source[4]);同一則的「準備發版」被 record_release_consent.sh 誤記成發版同意(main 資料夾 .git/governance-runtime/release-consent/pending.json,待綁定)—— 判定詞表在 infra/governance/release-workflow.json,「準備發版」應判非同意,另開工程項修;ds162 跑 release:auto 不讀 main 資料夾那份,不會誤用。",
         "2026-12-13 合回:dt447 兩個 commit(6e74d602d、0b8aa482d)以 --no-ff 併入 pkg/b162;帳本衝突 = 主線 BL-452 四條 removed 與本包 --table-cell-py / --table-first-line / --table-cell-pb(removed)並存,舊的 --table-cell-pb(default,BL-378)那條已併入 removed 條目。核對者必修 1(data-table-baseline-declared.json)與「71 → 75」實量,交 CI 像素基準分片與預覽截圖讀回",
         "2026-12-13 協調者讀回實量(核對者非必修 3「71 → 75 只有算術」):實作者截圖 deviceScaleFactor 2(scratchpad shots/dt447,本機建置的 Storybook),影片素材庫相鄰兩條列分隔線的 y 距 前 142 → 後 150 裝置像素 = 71 → 75 CSS px,與範例註解、規格寫的值一致;一般表格(overview)第一欄文字墨跡上緣在有分隔線的 1–4 列各上移 2 裝置像素 = 1 CSS px,最後一列(沒有分隔線)不動 = 甲「看得到的區域置中」的預期。四張前後圖已在對話給 user。",
-        "2026-12-13 協調者:第 1 / 2 / 4 列的落地錨點跟著 BL-461(44 → 48)改寫;第 5 列「每列多4即可」由 user 2026-12-13 的再 +4 取代,改指 BL-461"
+        "2026-12-13 協調者:第 1 / 2 / 4 列的落地錨點跟著 BL-461(44 → 48)改寫;第 5 列「每列多4即可」由 user 2026-12-13 的再 +4 取代,改指 BL-461",
+        "2026-12-13 01:43(+0800,對話紀錄 17:43:16Z)對話截圖(overview-before.png、overview-after.png:一般表格,協調者先自己看過再以 SendUserFile 傳給 user):user 附自己的一張圖問影片素材庫的表頭底線與縮圖邊距(→ BL-461),接著回「其他圖片沒問題」= 看過一般表格改後的成品;影片素材庫改後的成品見 BL-461 02:49 那則"
       ],
       "source": [
         {
@@ -15761,7 +15762,8 @@
         "2026-12-12 截圖:tmp/wip-2026-11-25-backup/notes/b162/shots/dec162/2-對話框-現行(有footer、填滿).png / 2-對話框-最大高400(無footer).png / 2-對話框-最大高480(無footer).png / 2-對話框-最大高560(無footer).png",
         "範例位置:packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx ShareMembersDialog;寬度檔位 packages/design-system/src/components/Dialog/dialog.tsx:73 DIALOG_WIDTH_TIERS sm 400 / md 480 / lg 640",
         "2026-12-12 20:56 user 在決策頁選 560(「至少560」取字面最窄 = 560);頁上「400、480 在寬度檔位、560 不在」是 AI 推導的理由,user 指出高度不必用寬度檔位 —— 屬實,dialog.spec.md:90–108 的 maxHeight 是任意數字、沒有檔位規定,已在留言串承認並撤回該理由",
-        "2026-12-12 user 已在決策頁 e2c2cae8 回覆(見 source 最後一句)→ 由 user-decision 轉 user-directed,待實作包照定案做"
+        "2026-12-12 user 已在決策頁 e2c2cae8 回覆(見 source 最後一句)→ 由 user-decision 轉 user-directed,待實作包照定案做",
+        "2026-12-13 00:58(+0800,對話紀錄 16:58:24Z)對話截圖(BL-448-before-分享對話框.png、BL-448-after-分享對話框.png,協調者先自己看過再以 SendUserFile 傳給 user):user 同一則先問圖一(BL-456 圖示動作列尾顏色),接著回「其他圖沒問題」—— 分享對話框這兩張屬「其他圖」= 看過成品"
       ],
       "source": [
         {
@@ -15872,7 +15874,9 @@
         "2026-12-12 user 已在決策頁 e2c2cae8 回覆(見 source 最後一句)→ 由 user-decision 轉 user-directed,待實作包照定案做",
         "user 2026-12-12 深夜原話(出處 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md(my-project 交接筆記,舊帳號對話當下記錄) 第 343 行):「有不超過24px的前綴時，列尾一樣對齊第一行？我覺得是，否則對齊的基線就會歪七扭八？用這樣推到底該做什麼選擇？」—— row-suffix.spec.md「為什麼沒有前綴、列尾 ≤ 24px 的兩行列仍對第一行」引的就是這句",
         "user 2026-12-12 深夜原話(出處 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md(my-project 交接筆記,舊帳號對話當下記錄) 第 346 行):「除非列尾裝了超過24px的元件才會變成跟兩行垂直置中？」—— row-suffix.spec.md「2026-12-12 補:列尾也看自己多大(BL-449)」引的就是這句",
-        "2026-12-13 清單列包:規格(row-suffix.spec.md、item-anatomy.spec.md)、範例(通知設定卡片)、閘(row-suffix-first-line-invariant)照乙;元件程式 item-anatomy.tsx(useRowEndTall、ItemSuffix)與 menu-item.tsx(列尾盒)在實作者 session 被 check_substantive_edit_approval_preflight 擋下(user 選乙的原話在舊帳號決策頁留言 c26fe35f,hook 只讀本對話);user 2026-12-13 在本對話回「BL-449 照乙，可以」後由協調者在主簽出照核對者判「與規格一致」的改法套用,npm run build:lib exit 0;瀏覽器閘本機不准綁埠,交 CI"
+        "2026-12-13 清單列包:規格(row-suffix.spec.md、item-anatomy.spec.md)、範例(通知設定卡片)、閘(row-suffix-first-line-invariant)照乙;元件程式 item-anatomy.tsx(useRowEndTall、ItemSuffix)與 menu-item.tsx(列尾盒)在實作者 session 被 check_substantive_edit_approval_preflight 擋下(user 選乙的原話在舊帳號決策頁留言 c26fe35f,hook 只讀本對話);user 2026-12-13 在本對話回「BL-449 照乙，可以」後由協調者在主簽出照核對者判「與規格一致」的改法套用,npm run build:lib exit 0;瀏覽器閘本機不准綁埠,交 CI",
+        "2026-12-13 00:58(+0800,對話紀錄 16:58:24Z)user 在對話裡看過 BL-449-before / after(模擬)截圖後回「BL-449 照乙，可以」= 拍板(模擬圖不算看過成品)",
+        "2026-12-13 01:43(+0800,對話紀錄 17:43:16Z)對話截圖(bl449-notification-card-after.png:元件程式套用之後重拍的通知設定卡片,協調者先自己看過再以 SendUserFile 傳給 user):user 附自己的一張圖問表頭底線,接著回「其他圖片沒問題」= 看過成品"
       ],
       "source": [
         {
@@ -16339,10 +16343,10 @@
         "規格 packages/design-system/src/components/DataTable/data-table.spec.md:374(default false)、:422;程式 data-table.tsx:2043、:4899",
         "違規經過:AI 在 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-162.md:304 列選項 2「範例 + 功能都拿」含 preserveSelectionOnFilter,user 條件式同意(:329);研究後 :20 寫「留不留另問」,:8 改成 AI 自定保留、沒上頁(2026-12-12 稽核代理確認)",
         "2026-12-12 21:35 user 在決策頁第二份回「三題可以都照你建議」→ 甲 留著 preserveSelectionOnFilter(預設關);「N 個被篩選隱藏」字串照原條件拿掉;轉 user-directed 待實作(原話登記在 BL-453 source,同一句話只能對應一項)",
-        "2026-12-12 實作前後圖(dt452 包:scratchpad/shots/dt452/bab-principles-hint-banner-rule-before/after.png、bab-anatomy-inspector-before/after.png,協調者先看過再以 SendUserFile 給 user)user 2026-12-12T23:4x+0800 在對話裡看過圖後逐字回「上面那些圖可以」= 實作畫面確認;ds-changes 條目 reviewPage 寫 decided(backlog BL-452、quote = 決策原話、seen =「上面那些圖可以」),收尾成品頁不再放(user 同日「最後成品頁只放我沒確認過的」)。",
+        "2026-12-12 實作前後圖(dt452 包:scratchpad/shots/dt452/bab-principles-hint-banner-rule-before/after.png、bab-anatomy-inspector-before/after.png,協調者先看過再以 SendUserFile 給 user)user 2026-12-12T23:4x+0800 在對話裡看過圖後回覆 = 實作畫面確認(原話與時刻見下方 23:51 那則);ds-changes 條目 reviewPage 寫 decided(backlog BL-452、quote = 決策原話、seen =「上面那些圖可以」),收尾成品頁不再放(user 同日「最後成品頁只放我沒確認過的」)。",
         "dt452 實作(分支 worktree-agent-a5202e9d4af873fc6,基底 pkg/b162 44226ab3,commit e4a8a996):BulkActionBarProps.hiddenByFilter、BulkActionBarLabels.hiddenSuffix 與預設字、EN_US_LABELS / I18nLabelCatalog 的 bulk-action-bar.hiddenSuffix、i18n README 鍵表拿掉;componentMeta fg 拿掉 text-fg-muted;bulk-action-bar.spec.md 結構圖 / Slot count 區 / 顏色表 / API(移除紀錄 + 升版對照)/ 禁止事項,data-table.spec.md:422 改成 count 顯示總數;範例刪 HintBannerRule 第三則、Inspector 拿掉 hiddenByFilter 控制;閘 i18n-en-us-labels 場景與 action-row-order 行號跟著改。DataTable preserveSelectionOnFilter 不動(data-table.tsx:442 / :2043 / :4899)。",
         "驗證:npm run build:lib exit 0、npm run typecheck:stories exit 0;舊寫法型別探針(<BulkActionBar hiddenByFilter={2}> / labels={{ hiddenSuffix }} / EN_US_LABELS['bulk-action-bar'].hiddenSuffix)tsc exit 2,三處 TS2322 / TS2353 / TS2339,新寫法同檔照過;前後圖(deviceScaleFactor 2,同一支腳本拍 ccb5fcd8 建置與 e4a8a996 建置):/private/tmp/claude-501/s/162536156518/scratchpad/shots/dt452/bab-principles-hint-banner-rule-{before,after}.png、bab-anatomy-inspector-{before,after}.png;改後兩則頁面文字 0 處「被篩選隱藏」/「hiddenByFilter」。",
-        "2026-12-12 23:45(+0800;時刻為協調者轉達的約略值)檢視頁:user 看過 dt452 四張前後圖後回「上面那些圖可以」(協調者轉達的逐字原話)—— 圖 = /private/tmp/claude-501/s/162536156518/scratchpad/shots/dt452/ 的 bab-principles-hint-banner-rule-before / -after、bab-anatomy-inspector-before / -after(拍 e4a8a996 的建置),晚於改到這些檔的最後一個 commit e4a8a996(2026-12-12T23:31+08:00)。"
+        "2026-12-12 23:51(+0800,對話紀錄時間 15:51:33Z)對話截圖(bab-principles-hint-banner-rule-before / after.png、bab-anatomy-inspector-before / after.png):user 看過 dt452 四張前後圖後回「上面那些圖可以」(逐字;2026-12-13 更正:原寫「檢視頁」「23:45 約略」不實 —— 圖是在對話裡傳的,時刻照對話紀錄)—— 圖 = /private/tmp/claude-501/s/162536156518/scratchpad/shots/dt452/ 的 bab-principles-hint-banner-rule-before / -after、bab-anatomy-inspector-before / -after(拍 e4a8a996 的建置),晚於改到這些檔的最後一個 commit e4a8a996(2026-12-12T23:31+08:00)。"
       ],
       "source": [
         {
@@ -16736,7 +16740,9 @@
         }
       ],
       "evidence": [
-        "NEXT-SESSION-162.md:311 協調者已實查:item-anatomy.stories.tsx:1638、:1649 px-[--field-px]=12;item-anatomy.spec.md:997 頁面列表左右 16;row-suffix.spec.md 後綴與內容最小距離 = 右內距"
+        "NEXT-SESSION-162.md:311 協調者已實查:item-anatomy.stories.tsx:1638、:1649 px-[--field-px]=12;item-anatomy.spec.md:997 頁面列表左右 16;row-suffix.spec.md 後綴與內容最小距離 = 右內距",
+        "2026-12-13 00:58(+0800,對話紀錄 16:58:24Z)對話截圖(BL-456-before / after-圖示動作決策兩列.png、BL-456-before / after-CircularProgress載入列.png,協調者先自己看過再以 SendUserFile 傳給 user):user 問「圖一為何列尾操作的顏色不一？」(圖一 = 圖示動作那一列)→ 反例說明補「圖示顏色不一致」",
+        "2026-12-13 01:43(+0800,對話紀錄 17:43:16Z)對話截圖(icon-action-mix-row.png:反例說明補完之後重拍;同批 bl449-notification-card-after.png、overview-before / after.png,協調者先自己看過再以 SendUserFile 傳給 user):user 附自己的一張圖問表頭底線,接著回「其他圖片沒問題」= 看過圖示動作反例改後的成品"
       ],
       "goalLink": {
         "none": "DS 範例須照規格(範例最高準則);user 指出的視覺漂移"
@@ -17072,7 +17078,8 @@
       "suggestion": "scripts/gates/static/user-review-page.mjs 驗 spec-restored 時加一條:引的規格檔要是被排除候選所屬元件 / 範例的規格(同元件目錄,或檔頭 @split-from 的來源),規則句(rule)要出現在該候選的改動附近或指名該元件;兩面對照組:無關規格行 → 上頁、相關規格行 → 排除。價值閘 ③:user 原話「最後成品頁只放我沒確認過的」(2026-12-12)—— 鬆的排除會把 user 沒看過的改動排出頁面。這一版的緩解:成品頁候選分類包寫的每一條 spec-restored,由規格核對逐條確認引的規格行就是那個元件的規則",
       "evidence": [
         "治理包規格核對報告「6. 非必修」b(審查者 e3 實驗:/private/tmp/claude-501/s/162536156518/scratchpad/rv-gov/e3.mjs)",
-        "2026-09-02 錨:beta.131 在 user 還在看草稿時被自動發出(AGENTS.md「禁止」段)"
+        "2026-09-02 錨:beta.131 在 user 還在看草稿時被自動發出(AGENTS.md「禁止」段)",
+        "2026-12-13 成品頁候選分類包規格核對(2b312c89d / 7f2043b70 / d719f7907 帳本部分):必修 C 同族實例 —— FileItem.outer-style-merge 引 file-item.spec.md:128(FileItem 自己的內距規則)當 spec-restored,卻同時涵蓋 DataTable / DropdownMenu / Sidebar / Textarea 四個檔,閘對那四個檔判通過;已把四個檔移到 imperceptible 那條(交同機量測)。本項要做的仍是閘本身:spec-restored 要驗引的規格行屬於被排除的那個元件"
       ],
       "goalLink": {
         "none": "發版閘的正確性(user 2026-12-12 要成品頁只放沒確認過的)"
@@ -17125,7 +17132,8 @@
       "title": "成品頁:只改路徑的規格段認不出三種寫法,被當成內容變更放上頁(0.1.0-beta.162 有 5 段)",
       "suggestion": "scripts/gates/static/user-review-page.mjs 判「只改指標」時把三種寫法正規化(反引號指令裡的路徑、frontmatter script:、大段落逐行比而不是整段截上限),兩面對照:只改路徑 → 離頁、改了路徑以外的字 → 上頁。價值閘 ③:user 原話「最後成品頁只放我沒確認過的」(2026-12-12)",
       "evidence": [
-        "2026-12-13 成品頁候選分類包回報第四節第 5 點:5 段規格把新舊腳本路徑還原成同一寫法後逐字相同、只差路徑,仍被判成內容變更(帳本 0.1.0-beta.162 以 BL-315 補登,仍上頁)"
+        "2026-12-13 成品頁候選分類包回報第四節第 5 點:5 段規格把新舊腳本路徑還原成同一寫法後逐字相同、只差路徑,仍被判成內容變更(帳本 0.1.0-beta.162 以 BL-315 補登,仍上頁)",
+        "2026-12-13 同一份核對的非必修 1(價值閘:這版 0 例、不屬 ①②③,記追蹤不修):user-review-page.mjs stripComments 遇 JSX 字裡的 // (例如網址)會把那一行後面的字當註解拿掉,後面改了也判 text-only;核對者的兩面對照組證實(scratchpad rv-classify/tools/control.mjs),全部 18 條 text-only 這版沒有實例。與本項同一支「拿掉不影響畫面的部分再比」的判定,一起修"
       ],
       "goalLink": {
         "none": "成品頁只放 user 沒確認過的(發版前)"
