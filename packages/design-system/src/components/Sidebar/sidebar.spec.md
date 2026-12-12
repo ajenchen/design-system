@@ -247,7 +247,7 @@ Settings 不在 sidebar，從 footer 的 avatar / user menu 觸發 modal 或快�
 
 放在 SidebarHeader（固定高度 `--chrome-header-height`）裡的元件必須能容納在這個高度內（**SidebarFooter 為 content-based，高度隨內容 flex、不受此固定高度約束**）：
 
-- Avatar: `size={24}` —— **chrome header avatar canonical（density-fixed / row-size-fixed）**。consumer 用 **raw `<Avatar size={24}>`**（chrome header 不是 row context → 不該用 `<ItemAvatar>`）。對應 CSS local token `--chrome-header-avatar-size: 1.5rem`（`header-canonical.css`），sidebar 收合對齊公式消費此 token。詳 `header-canonical.spec.md`「4.5 Chrome header avatar SSOT」段 + `item-anatomy.spec.md`「Scope 例外:Chrome header 不是 row context」段。
+- Avatar: `size={24}` —— **chrome header avatar canonical（density-fixed / row-size-fixed）**。consumer 用 **raw `<Avatar size={24}>`**（chrome header 不是 row context → 不該用 `<ItemAvatar>`）。對應 CSS local token `--chrome-header-avatar-size: 1.5rem`（`header-canonical.css`），sidebar 收合對齊公式消費此 token。詳 `header-canonical.spec.md`「4.5 Chrome header avatar SSOT」段 + `../../patterns/header-canonical/header-canonical.spec.md`「Chrome header 不是 row context」段。
 - Button(與其他有欄位高度的控件):永遠 `size="sm"`,不混用不同高度 —— 正本 `patterns/header-canonical/header-canonical.spec.md`「4. Dismiss icon button(close X)」的「永遠 size="sm"」(2026-06-12 user 拍板;SidebarTrigger 本身就是 sm,`sidebar.tsx` `SidebarTrigger`)
 - 單排 title 文字 + icon button
 
@@ -572,7 +572,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - 指定 icon 尺寸(host 從 row size 查 `ICON_SIZE`)
 - 寫 hover background span 的絕對定位 JSX(`ItemInlineAction` 內部封裝)
 - 處理 Tooltip / `aria-label` / `cursor-pointer`(宣告式 config 自動帶)
-- 計算 button 的 `paddingRight`(host 用 `N×icon + (N-1)×gap + loose + loose` 公式自動算:最後一段 = 動作與字的最小距離 = 列的右內距,`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29 起;之前是 gap。`SidebarMenuAction` 同一條:列鈕讓出 `loose + 動作寬 + loose`,修前是固定 `pr-8`,寬鬆密度下字會跑到動作底下;`SidebarMenuBadge` 也同一條,徽章寬隨數字變、由徽章量自己寫到列上,2026-12-03 BL-067,範例「導覽計數徽章」)
+- 計算 button 的 `paddingRight`(host 用 `N×icon + (N-1)×gap + loose + loose` 公式自動算:最後一段 = 動作與字的最小距離 = 列的右內距,`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29 起;之前是 gap。`SidebarMenuAction` 同一條:列鈕讓出 `loose + 動作寬 + loose`,修前是固定 `pr-8`,寬鬆密度下字會跑到動作底下;`SidebarMenuBadge` 也同一條,徽章寬隨數字變、由徽章量自己寫到列上,2026-12-03 BL-067,範例「導覽計數徽章」)
 
 **規格**(完全繼承 `inline-action.spec.md`):
 
@@ -583,7 +583,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 | Hover bg 圓角 | `rounded-md`(全尺寸一致) |
 | Icon 顏色 | `fg-muted` → `fg-secondary` on hover/active |
 | 多個 action 間距 | `gap-2`(8px) |
-| 出現時機 | 預設永遠顯示;`actionsReveal="hover"` → 滑過這一列、或鍵盤焦點在這一列(列或它的動作鈕)時才出現,**瞬間出現、不淡入**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到滑過才出現的按鈕,user:「確定這樣才是一致設計語言就做」;SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。容器消費 `ItemSuffix` 的 `hoverReveal`(`../../patterns/element-anatomy/item-anatomy.tsx`),出現規則只住那一份;**沒出現不佔位**:列鈕只在出現時讓出右內距,收起時字用滿整列(2026-12-03 user,BL-221,`../../patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」) |
+| 出現時機 | 預設永遠顯示;`actionsReveal="hover"` → 滑過這一列、或鍵盤焦點在這一列(列或它的動作鈕)時才出現,**瞬間出現、不淡入**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到滑過才出現的按鈕,user:「確定這樣才是一致設計語言就做」;SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。容器消費 `ItemSuffix` 的 `hoverReveal`(`../../patterns/element-anatomy/item-anatomy.tsx`),出現規則只住那一份;**沒出現不佔位**:列鈕只在出現時讓出右內距,收起時字用滿整列(2026-12-03 user,BL-221,`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」) |
 | Icon 模式 | 整個 suffix 隱藏 |
 | Host disabled 時 | 不渲染(遵守宿主 disabled 規則) |
 
@@ -614,7 +614,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 ### 行內動作的命中區 = 懸停底色(2026-09-24 兩次修正;標題 2026-09-27 從「= 可視形狀」改正 —— 行內動作平時只看得到圖示,判準是懸停回饋形狀,`ds-canonical/references/hit-area-canonical.md`「為什麼不寫成『命中區 = 可視形狀』」)
 
-`SidebarGroupAction` / `SidebarMenuAction` **委派 `ItemInlineActionButton`**(`patterns/element-anatomy/item-anatomy.tsx`),所以它們的尺寸(按鈕盒 / 懸停底色)由那顆 primitive 的常數決定,本檔不重述數值 —— owner 是`patterns/element-anatomy/inline-action.spec.md` 的尺寸表,跨元件規則是`ds-canonical/references/hit-area-canonical.md`;垂直位置不歸 primitive,由宿主那一列決定 —— `SidebarGroupAction` 住 `SidebarGroupLabel` 的列尾槽(`ItemSuffix`,`../../patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」的列尾:跟前綴同一條線,群組標題這一列沒有說明 → 對第一行)。同一個群組同時可收合又有群組動作時,兩顆並排在這個槽裡:群組動作在左、收合箭頭在最右(每個可收合群組的箭頭維持同一欄),Tab 順序 = 畫面由左到右(2026-10-27 AI 推導;目前沒有消費端這樣組合,user 未裁示)。
+`SidebarGroupAction` / `SidebarMenuAction` **委派 `ItemInlineActionButton`**(`patterns/element-anatomy/item-anatomy.tsx`),所以它們的尺寸(按鈕盒 / 懸停底色)由那顆 primitive 的常數決定,本檔不重述數值 —— owner 是`patterns/element-anatomy/inline-action.spec.md` 的尺寸表,跨元件規則是`ds-canonical/references/hit-area-canonical.md`;垂直位置不歸 primitive,由宿主那一列決定 —— `SidebarGroupAction` 住 `SidebarGroupLabel` 的列尾槽(`ItemSuffix`,`../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」的列尾:跟前綴同一條線,群組標題這一列沒有說明 → 對第一行)。同一個群組同時可收合又有群組動作時,兩顆並排在這個槽裡:群組動作在左、收合箭頭在最右(每個可收合群組的箭頭維持同一欄),Tab 順序 = 畫面由左到右(2026-10-27 AI 推導;目前沒有消費端這樣組合,user 未裁示)。
 
 實測(1280×900,`展示 — 側邊欄動作懸停狀態`):按鈕盒 **16×16**、懸停底色 **18×18**、圖示 **16×16**;懸停底色邊緣**內** 1px 的四面探針全部打到 `menu-action` 自己,邊緣**外** 2px 的四面分別打到`menu-button` / `menu-label`(列鈕與列文字)。**命中區 = 懸停底色,外面沒有任何隱形帶。**
 
@@ -680,7 +680,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 **2026-11-13 兩顆退場**(AI 照本節的幾何保證與 `../../tokens/token-system.spec.md` 第 0 題做的工程修正,user 沒有決定過這個改法(只問過一句,原話見 `../../tokens/token-system.spec.md`「搬家與收回的紀錄」)):
 
 - **圖示欄不再是 token**(圖示欄曾跟著密度變、畫出來的圖示卻跟著 `size` 變,收合前後各跳 2px 的經過與 commit 出處 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。圖示欄由 `SidebarProvider` 外層設成元件內變數 `--sidebar-rail-icon-slot`(= `ICON_SIZE[size]`),公式在外層重算,`SidebarProvider` 以外用備用值 `1rem`。它**不是 token**:不在 `:root` 宣告、不登記分類表,產品不讀不寫(只有 Sidebar 自己讀、又不隨密度或主題切換的值不開全系統的名字)。舊名 `--sidebar-menu-icon-size` 已不存在。
-- **最小寬收回 AppShell 常數**。`--sidebar-width-min` 只有 AppShell 在讀、固定 240、不隨密度變、產品不讀 → 改成 `../AppShell/app-shell.tsx` 的 `PANEL_WIDTH_MIN_DEFAULT`(同一個 240,畫面零差異);Menu 與 Right panel 仍讀同一個值。
+- **最小寬收回 AppShell 常數**。當時的 `--sidebar-width-min` 只有 AppShell 在讀、固定 240、不隨密度變、產品不讀 → 改成 `../AppShell/app-shell.tsx` 的 `PANEL_WIDTH_MIN_DEFAULT`(同一個 240,畫面零差異);Menu 與 Right panel 仍讀同一個值。
 
 **用 rem**：跟隨 root font-size，支援 accessibility 等比例縮放。**不用 layoutSpace / uiSize 推導**：sidebar width 是容器維度，不是間距或元件內高度，語意不同；耦合會讓寬度跟間距連動。**15rem** = 240,user 2026-05-21 原話定的(逐字見上表 `--sidebar-width` 那列,commit `e58576a6`);浮層與並排共用同一份寬度紀錄,沒有浮層專用寬(2026-10-14 前的 `--sidebar-width-mobile` 18rem 隨 768 抽屜退場)。`--sidebar-width-icon` 用 geometry formula(2026-05-21 v3)`calc(2*loose + 畫出來的圖示寬)` 保證 collapse/expand icon center x 一致。
 

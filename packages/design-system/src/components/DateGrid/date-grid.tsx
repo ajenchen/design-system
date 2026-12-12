@@ -31,7 +31,7 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
  * day cell 本身就是 button 容器(L102-105 day = h-field-sm cell),故滿 cell 高 = 滿 button 高。
  *
  * ── Range track 色用 bg-neutral-selected(= neutral-2)──
- * 對齊 TimePicker 選中項目樣式(semantic `--neutral-selected` = neutral-2,semantic.css L84/L340)。
+ * 對齊 TimePicker 選中項目樣式(semantic `--neutral-selected` = neutral-2,宣告見 `tokens/color/semantic.css#--neutral-selected`)。
  * 同 DS 內「持續選中」語意 token,不自開 neutral-3 tier。
  *
  * ── 為什麼 nav 放頂部 + 年月垂直置中(不 separate 兩行)──
@@ -330,7 +330,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     // 不弱化(撤銷 v3 fg-secondary 的 mistake)。對齊 icon-only Button 預設 neutral-9 一致。
     'text-foreground text-body font-medium',
     // h-field-sm(md=28/lg=32 隨 density):對齊 day cell 同 token 同 row cadence
-    // (spec:127 既定 canonical;Ant 36/36、Carbon 40/40 header/day 同節奏;2026-07-14 修 h-7 固定 drift)
+    // (date-grid.spec.md「Spacing canonical」既定 canonical;Ant 36/36、Carbon 40/40 header/day 同節奏;2026-07-14 修 h-7 固定 drift)
     'h-[var(--field-height-sm)] align-middle text-center',
   ),
   week: '',  // tr default
@@ -377,8 +377,8 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
   // outside 與 disabled 是兩個獨立 modifier,RDP 會把兩個 className 都串上同一格。
   // 兩條 utility 特異性相同 → 由 stylesheet 順序決勝,實測 `text-fg-muted`(neutral-7,45%)
   // 贏過 `text-fg-disabled`(neutral-6,25%),導致**非本月又不可選的日子反而比本月不可選的更深**。
-  // 依 M24「State 顯著性 precedence:disabled > muted > emphasis」與本元件 spec.md:106
-  //(「outside…比 disabled 弱:outside 仍可 hover / 可點」)、:201(disabled → text-fg-disabled(M24)),
+  // 依 M24「State 顯著性 precedence:disabled > muted > emphasis」與本元件 date-grid.spec.md「五種 cell state canonical」
+  //(outside 列:淡字「僅在該日仍可點、且未被選中時」;disabled 列:`fg-disabled`),
   // outside 的淡化**只適用於還能點的日子**,故加 :not() 前提而非用 !important 硬壓。
   // 2026-09-23 再加 `:not([data-selected])`:淡字是裝飾、選中是 state(M24 state 勝裝飾)—— 單月裡選中日落在鄰月位置時
   // 仍是藍底白字圓,不能被淡字選擇器(特異性 (0,3,1))壓成灰字。RDP `mode="range"` 單月的鄰月中段日也掛 selected,

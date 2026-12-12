@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:bb5501ab005c
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」 sha:5787b3f04969
+ * @implements-reviewed 2026-12-12: 「最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(dptype);本檔負責的「延後判的那一下以範圍內最新版那棵樹跑」沒變,判定不用改
  * @implements-reviewed 2026-12-11: 同段 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔負責的那一句沒變,判定不用改
  * @gate-contract
@@ -91,6 +92,8 @@ export const NOT_IN_LANE = {
   'calendar-detail-viewport-invariant.mjs': '判定量 storybook-static(要先 build-storybook);只有 --selftest 用 ds-source-harness 把原始碼打包成對照組的基準頁,不認 --root',
   // 2026-12-10(0.1.0-beta.162 field 包,BL-364 / BL-381):Check 3 的 mode / size 判定表改成真的打包原始碼做 SSR 探針 → 開始 import ds-source-harness
   'check-field-cascade-resolve.mjs': '判的是 DS 自己的 Field context 解析順序(field-context.ts 的 useResolvedFieldMode / useResolvedFieldSize 與各控件有沒有呼叫它),不經任何依賴的版本相依行為;ds-source-harness 只用來把原始碼打包成 node SSR 探針,不開瀏覽器、不認 --root',
+  // 2026-12-12(0.1.0-beta.162 pointers 包,BL-394):新閘沒歸類 → 本檔 --check 紅(規格核對 pointers-review.md 必修 2)
+  'ds-harness-theme-vars-invariant.mjs': '判的是 ds-source-harness 自己產 CSS 時收不收原始碼 var(--x) 讀到的主題變數(compileDsCss 的候選字),跟依賴版本無關;瀏覽器層拿量測頁對 storybook-static 的同一顆頭像,要先 build-storybook,不認 --root',
 }
 
 /** lane 歸類的問題(空陣列 = 齊全) */

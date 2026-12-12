@@ -792,7 +792,7 @@ export function dataTableStandardRowHeight(size: TableSize = 'md', standardRowHe
  * 上下透明框(一條 `--field-border-width`),所以第一行字的中線落在格子的第一行線上,換成兩行時第一行不動、多的往下長。
  * 比一行字高的東西(24px 頭像 / Tag / xs 鈕)放進 `ItemPrefix`(`h-[1lh]` 槽)—— 佔一行字的高、置中、不把列撐高。
  * 排版同 item-anatomy 的列(`flex items-start gap-2`):前綴對第一行、文字欄往下長。整列置中的列整塊置中、靠上的列對第一行(單行時兩者相同)。
- * 裡面的 `ItemAvatar` / `ItemIcon` 照這張表的尺寸查表(`RowSizeProvider`,item-anatomy.spec.md「Helper 程式化封裝」)。
+ * 裡面的 `ItemAvatar` / `ItemIcon` 照這張表的尺寸查表(`RowSizeProvider`,item-anatomy.spec.md「asChild pattern 的責任」)。
  * 「頭像 + 兩行字」用 `avatar` + `description`:頭像大小由整張表的對齊決定(spec「十一之一」,BL-168 (10))。
  * 名字 + 說明由 item-anatomy 的 `ItemContent`(快速找)畫,不另寫一份(BL-409):說明的字級、顏色、與名字的間距都住那裡;
  * 名字行高 = 外層的列給(表格的第一行行高),item-anatomy.spec.md「兩種閱讀模式」「名字行高」那一列。
@@ -4608,7 +4608,7 @@ function DataTableInner<TData>(
       }
       : undefined
     // 非 spreadsheet 的 Tab 停靠:點格即編輯的格,**連結格除外** —— 它的鍵盤入口是格裡的連結與鉛筆
-    // (同 link-input.spec.md「外框本身不是 tab stop,鍵盤走 Pencil」;否則一格三個停靠點)。
+    // (同 link-input.spec.md「A11y 預設 › 外框本身不是 tab stop」;否則一格三個停靠點)。
     // 「格裡畫的是連結 + 鉛筆」= 網址格(有沒有網址都有鉛筆)與有可開目標的 title 格;沒有目標的 title 格畫的是文字格,照文字格停靠
     // (2026-11-29 L12 f 實跑抓到:修前整個 title 型別都不停靠,沒有 onRowOpen 的 title 格鍵盤進不了編輯)。判斷 = cellDrawsShell(同上)。
     const cellIsTabStop = !!onEditableCellClick && !spreadsheetMode && !cellDrawsShell
@@ -5330,7 +5330,7 @@ function DataTableInner<TData>(
             // 焦點框 = 全域 `:focus-visible` 外描邊(往外,理由見下方 `canSort && 'rounded-md'` 那段 2026-09-10 註解);這裡不能留 outline-none ——
             // 那會把這個 tab stop 的框整個吃掉(H2a 同款)。2026-10-21 前這句寫「由 canSort 那行的 focus-ring-inset 負責」,與下方「改回往外」矛盾(r1b DT-02)。
             // label ↔ 排序指示 8px(`gap-2`)= 緊跟在字後面的元素與字的全 DS 間距(tabs.spec.md「單個 Trigger 內部」label ─gap-2─ suffix、
-            // button.spec.md icon ↔ label 實際 8px、item-anatomy.spec.md「列的右端後綴與內容的最小距離」的「不變」一條 —— 推到列最右端的後綴才讀列的右內距);2026-11-12 前是 4px(`gap-1`),
+            // button.spec.md icon ↔ label 實際 8px、row-suffix.spec.md「列的右端後綴與內容的最小距離」的「不變」一條 —— 推到列最右端的後綴才讀列的右內距);2026-11-12 前是 4px(`gap-1`),
             // 那是 2026-05-22 搬遷時帶進來的值,沒有規格或決策依據(SSOT = data-table.spec.md「Multi-sort header」列)。
             'flex items-center min-w-0 flex-1 gap-2',
             // 這一層**不再跟著欄位 align 走**(見外層說明):表頭一律靠左。
@@ -5380,7 +5380,7 @@ function DataTableInner<TData>(
         {/* 右區:⌄ menu(滑過整格 / 格裡有鍵盤焦點 / 選單開著才顯;**不顯示時不佔位**)
             **Layout canonical**(2026-05-06 v3 user explicit rule):不顯示時不佔位,label 取得整個 header width;顯示時 label 截斷讓位。
             2026-12-03 起整個 DS 的「滑過才出現的列尾後綴」同一條規則、同一份實作(BL-221):這裡改用 `ItemSuffix hoverReveal hoverGroup="column-header"`,
-            規則與一手對照在 `../../patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」。
+            規則與一手對照在 `../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」。
             對照:不佔 = MUI X 表頭選單鈕 `width: 0`、滑過 / 焦點 / 選單開著 `width: 'auto'`
             (https://github.com/mui/mui-x/blob/5f6a93fde7954fe1105cb36598e5828d0d97056f/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L546-L557);
             預留 = AG Grid 舊版表頭選單鈕只切透明度
@@ -5905,7 +5905,7 @@ function DataTableInner<TData>(
           // 這一列實際的對齊(rowVerticalAlign;長出內容卻沒宣告的開發提醒只讀置中的列,lib/vertical-align.ts readMiddleRowCells,BL-416)
           data-row-align={rowMiddle ? 'middle' : 'top'}
           // 有下分隔線的列:格子下內距少 1px,分隔線含在列高裡(單行列 = x;data-table.css --table-cell-pb)。
-          data-row-hug-divider={showBorder ? '' : undefined}
+          data-row-divider={showBorder ? '' : undefined}
           style={{
             ...(opts?.virtual ? { transform: `translateY(${opts.start}px)` } : {}),
             // 缺陷 F:列高單一真相來源 —— 三區同一列一律吃 `sharedRowHeights` 算出的同一個數字。

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Combobox/combobox.spec.md#單一路徑（不分裝置） 「Combobox **只有一條實作**」 sha:4adc5961eef3
+// @implements packages/design-system/src/components/Combobox/combobox.spec.md#單一路徑（不分裝置） 「Combobox **只有一條實作**」 sha:34c15a02ab4f
+// @implements-reviewed 2026-12-12: 「Combobox **只有一條實作**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
 // @implements-reviewed 2026-12-09: combobox.spec.md「單一路徑」這版只在開啟焦點那句前加一句指標「下列是本元件的落地」(全家族規則住 field-controls.spec.md;dptype);「只有一條實作」沒變,判定不用改
 /**
  * 不變式:**Combobox 只有一條路徑 —— 觸控裝置看到的跟桌機完全一樣。**

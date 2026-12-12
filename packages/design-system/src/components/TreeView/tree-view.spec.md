@@ -250,7 +250,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 - 決定來源:列尾、只畫成功 / 失敗、沒做完不畫、圖示顏色沿用 FileItem、沒有自己頁面的大步驟收起畫彙總而展開不畫 —— user 2026-10-06 第 4 點「4. 照你建議，但我覺得下述非常奇怪：…」(「但」之後是對「有內容的大步驟」那一句的異議,由 10-07 第 2 點收斂成本段最後一句;原話全文見待辦總帳 T4);彙總 = user 2026-10-01 提的 AND(「我覺得收起來之後大步驟的狀態顯示是所有子步驟的and 運算結果就夠了吧？仔細研究世界級的設計，看到底要怎樣，確認我說是否正確」),再加上「還沒有結果」那一種(沒給的永遠不會被算成成功);有自己頁面的大步驟只畫自己、展開收起不變 —— user 2026-10-07「2. 我覺得是這樣…」(全文見上方「兩種大步驟」)。
 - **「底下」= 所有有自己頁面的子孫**(任意深;中間的沒有自己頁面的大步驟沒有結果,跳過它往下找)。
 - **圖示與顏色**:成功 `CircleCheck` + `text-success`、失敗 `XCircle` + `text-error`,與 FileItem 是同一份(`../FileItem/file-item-status.ts`,owner = FileItem);尺寸跟這一列的圖示一樣(sm / md 16、lg 20)。樹的步驟結果**不**沿用 Steps 的藍色完成點:用綠勾是 user 第 4 點「沿用 FileItem」的決定(待辦總帳 N72 ④)。
-- **位置**:列尾、常駐(不隨滑過隱藏;「顯示當前 state 不是 action」,見「Hover-only Inline Actions」狀態 toggle 那條),跟滑過才出現的按鈕**並排**(結果在主格最後、按鈕在動作格,間距 = 列的 `gap-2`)。列尾最左的那一格(有結果格時是結果格,沒有時是動作格)與標籤的最小距離 = 列的右內距 `--tree-view-px`(`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29)。步驟導覽樹每一列都保留這一格(寬 = 這一列的圖示尺寸,與行內按鈕同一個盒,`ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」),步驟從「還沒有結果」變成完成 / 失敗時,標題的截斷位置不跳(AI 推導)。
+- **位置**:列尾、常駐(不隨滑過隱藏;「顯示當前 state 不是 action」,見「Hover-only Inline Actions」狀態 toggle 那條),跟滑過才出現的按鈕**並排**(結果在主格最後、按鈕在動作格,間距 = 列的 `gap-2`)。列尾最左的那一格(有結果格時是結果格,沒有時是動作格)與標籤的最小距離 = 列的右內距 `--tree-view-px`(`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29)。步驟導覽樹每一列都保留這一格(寬 = 這一列的圖示尺寸,與行內按鈕同一個盒,`ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」),步驟從「還沒有結果」變成完成 / 失敗時,標題的截斷位置不跳(AI 推導)。
 - **停用的列**:圖示一律 `text-fg-disabled`(M24「disabled > 其他」),靠形狀(勾 / 叉)分辨。
 - **讀屏**:列名只有標題(`aria-labelledby`),結果掛在列的 `aria-describedby`:自己的結果念「已完成」/「錯誤」(與 Steps 同一份字:`../Steps/step-status-text.ts`,兩個元件 import 同一個常數;I18nProvider 也是同一組鍵 `steps.statusCompleted` / `steps.statusError`);代顯念「全部已完成」/「其中有錯誤」(文案 AI 推導;I18nProvider `tree-view.stepProxyCompleted` / `stepProxyError`,2026-12-01 起,BL-087)。
 
@@ -409,11 +409,11 @@ Sidebar 不會自動辨識任意 tree 容器；consumer 必須在承載 TreeView
 
 ## Hover-only Inline Actions
 
-TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]` 或 escape-hatch `inlineActionsSlot`，**非** `actions` prop）預設在 hover 該列**或鍵盤 focus-visible 該列**時出現；沒出現時寬 0、不佔位,字用滿整列,出現時字截斷讓位(2026-12-03 user,BL-221;`../../patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」)；`actionsReveal={false}` 則常駐不 hover-reveal。**為什麼**:(a) 視覺清潔(10+ node × 2-3 icon = 20-30 灰 icon 同屏噪音極大);(b) 操作只在要用的那一列出現,視線不被其他列的 icon 拉走;(c) 不影響操作(要操作自然會 hover)。
+TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]` 或 escape-hatch `inlineActionsSlot`，**非** `actions` prop）預設在 hover 該列**或鍵盤 focus-visible 該列**時出現；沒出現時寬 0、不佔位,字用滿整列,出現時字截斷讓位(2026-12-03 user,BL-221;`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」)；`actionsReveal={false}` 則常駐不 hover-reveal。**為什麼**:(a) 視覺清潔(10+ node × 2-3 icon = 20-30 灰 icon 同屏噪音極大);(b) 操作只在要用的那一列出現,視線不被其他列的 icon 拉走;(c) 不影響操作(要操作自然會 hover)。
 
 **出現是瞬間的、不淡入**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到滑過才出現的按鈕,user:「確定這樣才是一致設計語言就做」)。出現規則只住 `ItemSuffix` 的 `hoverReveal`(`../../patterns/element-anatomy/item-anatomy.tsx`),SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」。
 
-**Uniform 規則**:同一棵樹每一列滑過出現的操作都一樣(停用列例外、狀態型按鈕常駐;判準與出處只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」第一段,2026-12-06 BL-272 起取代原本的「同類型 node 一致」)。樹這邊的落地:
+**Uniform 規則**:同一棵樹每一列滑過出現的操作都一樣(停用列例外、狀態型按鈕常駐;判準與出處只住 `../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」第一段,2026-12-06 BL-272 起取代原本的「同類型 node 一致」)。樹這邊的落地:
 - **⋯ (more menu)**:所有 node 統一有,menu 內容由 consumer 依 node type 動態(rename / delete / duplicate)。開了拖曳時 ⋯ 裡另有搬移項,沒有自己動作的列由 DS 補 ⋯(見「點得到的替代路徑」)
 - **1 個 shortcut**(如 ＋ 新增子頁):每一列都有才放在列上,只有某些 type 能用 → 收進 ⋯(2026-12-06 前是「只支援的 type 有,但同 type 統一」,資料夾有 ＋、檔案沒有 = 同一棵樹滑過有的列多一顆)
 - **最多 2 個 hover action**(⋯ 必有 + 最多 1 shortcut),超過 → 全塞 ⋯ menu
@@ -595,6 +595,7 @@ TreeView 真實展示需要**多層巢狀結構**才有意義(單節點無法體
 - `accordion.spec.md`
 - `combobox.spec.md`
 - `data-table.spec.md`
-- `item-anatomy.spec.md`
+- `file-item.spec.md`
+- `row-suffix.spec.md`
 - `sidebar.spec.md`
 - `steps.spec.md`

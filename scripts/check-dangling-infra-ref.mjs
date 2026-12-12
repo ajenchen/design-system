@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q — Fork-shipped packaging integrity 「(governance docs 引用的 hook/script 必存在磁碟 OR 同行 annotate retired/未實作」 sha:4e766328325a
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q — Fork-shipped packaging integrity 「(governance docs 引用的 hook/script 必存在磁碟 OR 同行 annotate retired/未實作」 sha:46c72be88321
+// @implements-reviewed 2026-12-12: 段內「該用 token(縮放)vs 刻意固定」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 // check-dangling-infra-ref.mjs — infra-self integrity lint(2026-05-30 ship per user「讓 deep-audit 真正含所有 infra」)
 //
 // Why: 2026-05-30 session 抓出 13 處 check_token_hygiene.sh 死引用 + env-smoke set-e bug,

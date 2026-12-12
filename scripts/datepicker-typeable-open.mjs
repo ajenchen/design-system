@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」 sha:31c7fa2050a7
+// @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」 sha:b284a1f4936e
+// @implements-reviewed 2026-12-12: 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
 // ═══════════════════════════════════════════════════════════════════════════
 // 可輸入 DatePicker 的開啟行為 —— 滑鼠留在輸入框、鍵盤進日曆
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// SSOT:`components/Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」(2026-12-09 起;原住 date-picker.spec.md「可輸入模式的開啟行為」,那裡留指標)
+// SSOT:`components/Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」(2026-12-09 起;原住 date-picker.spec.md「可輸入模式的開啟行為」,那裡留指標)
 //
 // 兩條路各自成立,**少驗一條就會把另一條弄壞**:
 //   滑鼠:點欄位任何地方 → 日曆開、**焦點留在輸入框**、可繼續打字、日曆不關
@@ -21,7 +22,7 @@
 // C / D 段(2026-11-26,TIME-12H-PANEL(定)):12 小時語系的下拉時間面板 —— DatePicker showTime 與 TimePicker 的面板欄、選中格、
 // 欄寬、標題與空白提示字;判定是純函式 judgePanel,主判定先跑兩個對照組(12 小時語系仍是 00–23 一欄、拿掉上下午欄),判不紅 = exit 2。
 // E / F 段(2026-12-01,BL-041):日曆上再選已選的那天 = 選這一天(單日:Enter / 點擊都關、值不變、焦點回欄位;區間:作用端照常前進 / 關閉)。
-// G 段(2026-12-09,dptype;規則 field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):A 段只量最後狀態(activeElement),
+// G 段(2026-12-09,dptype;規則 field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):A 段只量最後狀態(activeElement),
 //   量不到「按下那一刻先失焦、下一幀才搶回」與「開著再點會關」—— user 2026-12-09 回報的三件事都在這個洞裡。G 段量**事件順序**:
 //   G1 點文字區打開:輸入框零 focusout、焦點從沒進過日曆;G2 新頁第一次就點日曆圖示:同上(修前焦點留在日期格);
 //   G3 開著再點文字區 / 圖示 / 左側內距:日曆不關、輸入框零 focusout;G4 打一半「2026/0」再點圖示:不被驗成格式錯誤、字還在;
@@ -244,7 +245,7 @@ for(const [end,sel] of [['開始端',START],['結束端',END]]){
 }
 
 // ── G) 按下不失焦、開著點不關、點圖示焦點留輸入框、打一半不被驗證、× 清一半的字(2026-12-09,dptype)────────────────
-// 規則:field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;每一流程換一份新文件(整頁導覽),量事件(focusout / 焦點進過日曆)不只量最後狀態。
+// 規則:field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;每一流程換一份新文件(整頁導覽),量事件(focusout / 焦點進過日曆)不只量最後狀態。
 const SELFTEST=process.argv.includes('--selftest')
 const G_ROWS={
   G1:'點文字區打開 → 日曆開、焦點在輸入框、輸入框零 focusout、焦點沒進過日曆',

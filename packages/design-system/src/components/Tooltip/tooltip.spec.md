@@ -71,7 +71,7 @@ Tooltip 底色是深色，子元素永遠套用 dark theme token（透過 `data-
 
 ## Align 對齊
 
-**Tooltip 走「輕量浮層」例外**(見 `../Popover/popover.spec.md`「SSOT 適用範圍」)—— hover 觸發、純文字展示、寬度極窄(max 280px),底層定位採預設 `center` 貼合指標即可。不強制對齊 structured overlay 的 trigger-position canonical。
+**Tooltip 走「輕量浮層」例外**(見 `../../tokens/elevation/elevation.spec.md`「擺放 › 適用範圍」)—— hover 觸發、純文字展示、寬度極窄(max 280px),底層定位採預設 `center` 貼合指標即可。不強制對齊 structured overlay 的 trigger-position canonical。
 
 ## Edge collision(避免貼 viewport 邊)
 

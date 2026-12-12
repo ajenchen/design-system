@@ -651,7 +651,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 只給 onBlur 用:組字中失焦不提交半截(失焦不是鍵盤事件,isImeComposing 判不了;鍵盤那一側走 isImeComposing)
     const composingRef = React.useRef(false)
     // 一鍵清空 × 有值、或可打字時框裡有字(含打到一半、還不是日期的字)就出現(2026-12-09 dptype;
-    // 規則與 user 原話住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
+    // 規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     const showClear = clearable && (!!(needConfirm ? draft : value) || (typeable && inputDraft !== '')) && isEditable
     // 可打字時,浮層打開的那一下焦點去哪(規則同上一份 spec 的「打開時焦點去哪」;date-picker.spec.md「可輸入模式的開啟行為」指回去):
     // 指標打開(點輸入框、日曆圖示、欄位空白)→ 焦點留在輸入框,日曆不拿焦點;鍵盤 ↓ / Alt+↓ 打開 → 焦點進日期格(W3C APG date-picker combobox
@@ -795,7 +795,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 面板與欄位上的字:labels prop → I18nProvider `date-picker.*` → 預設(hook 在上方 early return 之前取 t,這裡只解析)
     const labels: DatePickerLabels = resolveI18nLabels(t, 'date-picker', DEFAULT_DATE_PICKER_LABELS, labelsOverride)
 
-    // 觸發欄位的點擊(規則住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;preventDefault = Radix 不跑自己的開關):
+    // 觸發欄位的點擊(規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;preventDefault = Radix 不跑自己的開關):
     // 按在一鍵清空 × 上不開關浮層(× 不擋冒泡 —— BL-214,擋了別的浮層「點外面關閉」會失效 —— 由這裡略過);
     // 開著時點欄位(輸入框、日曆圖示、空白):可打字 = 只開不關,不可打字 = 切換(判準 lib/pointer-press.ts fieldClickToggles,SelectMenu 同一支;2026-12-09 dptype)。
     // 可打字時指標打開 → 日曆不拿焦點(上方 openFocusInGrid)
@@ -957,7 +957,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     // 不走 needConfirm「等確定」語義 — X 在 trigger 上是 standard clear affordance,
                     // 應立刻清空。dual-state 必同步:value('') + draft(null),否則 popover 開
                     // 著時 displayValue=draft 仍顯示舊值(displayValue = needConfirm ? draft : value)。
-                    // 2026-12-09 dptype(規則與 user 原話住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
+                    // 2026-12-09 dptype(規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
                     // 連輸入框裡打的字一起清(修前靠「值變了 → 同步輸入框」,值本來就空時打的字清不掉);沒有值、只清打的字時不送 onChange;
                     // 單日 / 日期加時間清完一律收起(修前是 × 隨清空卸載、Radix 誤判成點外面才關,不是規則)
                     onClear={() => {
@@ -1057,7 +1057,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               // footer 按鈕因此跟第一欄日期格對齊。判準與數值不在這裡重述:date-picker.spec.md 底部 footer 那條
               //(「左右內距覆寫成 12px」)、date-grid.spec.md「Spacing canonical」、overlay-surface.spec.md「要對齊誰」。
               // 「此刻」加 mr-auto 把後面 button 推右(對齊 Ant `marginInlineStart: auto` on OK)。
-              // 2026-07-05 D4:gate 由 `showTime` 改 `(showTime || needConfirm)` 對齊 Range(:1068)—
+              // 2026-07-05 D4:gate 由 `showTime` 改 `(showTime || needConfirm)` 對齊 Range(本檔 `DatePickerRange` 的 footer 同一條 gate)—
               // date-only `needConfirm` 時 onSelect 只寫 draft 且不關 popover,footer「確定」是唯一
               // commit 路徑,原 gate 漏渲 footer = draft 永遠無法 commit 的死路。
               <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
@@ -1383,7 +1383,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     // 按鈕隨清空卸載:焦點在它身上先交給起始日那顆鈕,不掉到 body(Field 共用的 × ../Field/field-clear-button.tsx 先交接再呼叫這支)。
     // Clear = 立刻 commit + 同步 draft(對齊 single mode + user 體感)
     // dual-state 同步,否則 popover 開著時 displayValue=draft 仍顯示舊 [start, end]
-    // 清完一律收起(2026-12-09 dptype;單一值欄位 = 單選、單日、日期加時間、時間、區間都收,規則住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
+    // 清完一律收起(2026-12-09 dptype;單一值欄位 = 單選、單日、日期加時間、時間、區間都收,規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     const handleClearRange = () => {
       onChange?.([null, null])
       setDraft([null, null])
@@ -1490,7 +1490,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           <TruncatedText className={cn('flex-1', !endIso && 'text-fg-muted', resolvedMode === 'disabled' && 'text-fg-disabled')}>
             {endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[1]}
           </TruncatedText>
-          {/* 2026-06-26 類型身份 indicator:readonly 不顯示 / disabled 保留(fg-disabled)— 對齊單一 DatePicker(:488)+ SSOT;Range 無 naked-cell 變體故 gate = resolvedMode==='disabled' */}
+          {/* 2026-06-26 類型身份 indicator:readonly 不顯示 / disabled 保留(fg-disabled)— 對齊單一 DatePicker(本檔 `DatePicker` 的同一段「類型身份 indicator」)+ SSOT;Range 無 naked-cell 變體故 gate = resolvedMode==='disabled' */}
           {resolvedMode === 'disabled' && (
             <ItemSuffix className="pointer-events-none">
               <CalendarIcon size={iconSize} className="text-fg-disabled" aria-hidden />
@@ -1712,7 +1712,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                       // 2026-08-11 修偏移:!bg-primary 連 hover 也壓死 → 端點 hover 零回饋,違反
                       // date-grid.spec.md「選中日 hover 底色升階」(端點可再點
                       // 重選範圍 = 可取消家族,依 user 原則該有回饋)。補顯式 hover 升階(同 !important,
-                      // hover 變體更特定故 hover 時勝出;ring-0 壓制照舊,spec:120)。
+                      // hover 變體更特定故 hover 時勝出;ring-0 壓制照舊,date-grid.spec.md「組合狀態(state stacking order)」)。
                       '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis [&>button]:hover:!ring-0',
                       // 藍底上的鍵盤焦點 = 1px 白線退 3px(同 DateGrid selected;端點不掛 RDP selected,要自己帶)
                       EMPHASIS_FOCUS_RING_CLASSNAME,
@@ -1720,7 +1720,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                       RANGE_TRACK_CLASSNAMES.start,
                     ),
                     rangeEnd: cn(
-                      // 2026-08-11:同 rangeStart — 補 hover 升階(spec:121),鏡像。
+                      // 2026-08-11:同 rangeStart — 補 hover 升階(date-grid.spec.md「組合狀態(state stacking order)」),鏡像。
                       '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis [&>button]:hover:!ring-0',
                       EMPHASIS_FOCUS_RING_CLASSNAME,
                       RANGE_TRACK_CLASSNAMES.end,

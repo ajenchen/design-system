@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#滑過才出現的列尾後綴 「**同一區塊裡每個選項滑過時出現的操作都一樣**,才用滑過才出現。」 sha:fd79fa0965da
-// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#滑過才出現的列尾後綴 「**停用列例外**:停用的列滑過不出那組操作,不算違反」 sha:fd79fa0965da
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「**同一區塊裡每個選項滑過時出現的操作都一樣**,才用滑過才出現。」 sha:fd79fa0965da
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「**停用列例外**:停用的列滑過不出那組操作,不算違反」 sha:fd79fa0965da
+// @implements-reviewed 2026-12-12: 「**同一區塊裡每個選項滑過時出現的操作都一樣**,才用滑過才出現。」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的操作:同一區塊每個選項滑過時出現的操作都一樣(BL-272,2026-12-06)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// SSOT:`packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」
+// SSOT:`packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」
 // 第一段「什麼時候可以用滑過才出現」。user 2026-12-06(逐字,governance/backlog/items.json BL-272 source):
 // 「…所以通常這種hover才出現按鈕的比較適用的情境應該是每個選項hover上去都會出現一樣的操作項目的情境吧？」;
 // 停用列例外:「停用的列可視上就知道他沒有作用了，所以使用者也不會去預期他可能有操作，頂多預期會有禁用說明而已」。
@@ -277,7 +278,7 @@ if (regionsChecked === 0 && !ONLY) {
 }
 for (const f of findings) console.log(`  ✗ ${f}`)
 if (findings.length) {
-  console.log(`✗ ${findings.length} 條:同一區塊滑過出現的操作不一致(item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」第一段)。`)
+  console.log(`✗ ${findings.length} 條:同一區塊滑過出現的操作不一致(row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」第一段)。`)
   console.log('  修法:讓每一列滑過出現同一組操作;做不到就改常駐,或收進每一列都有的「⋯」(⋯ 裡的選單項可以依列不同)。停用列不畫那組操作不算違反。')
   process.exit(1)
 }

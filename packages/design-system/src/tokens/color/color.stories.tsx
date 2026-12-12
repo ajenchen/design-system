@@ -412,7 +412,7 @@ export const Interactive: Story = {
                   key={state}
                   data-color-demo={`${name}-${state}`}
                   // 狀態名 / token 名上下兩行(同本頁色票格 SwatchBg「名稱 → 說明」的堆疊),token 名拿整條寬、只在「-」處換行;
-                  // 兩行之間 = 同一個文字塊的 label ↔ desc(body + caption = scanning,item-anatomy.spec.md「Label ↔ Desc 間距」)。
+                  // 兩行之間 = 同一個文字塊的 label ↔ desc(body + caption = scanning,item-anatomy.spec.md「兩種閱讀模式」)。
                   // 2026-10-01 前是同一行左右排 + break-all:欄寬 160px 時 token 名被切在字中間(bg-interactio|n-hover)。
                   // @layout-space-magic-ok: 疊層示範條自身內距(樣本微幾何) —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 2eb5b433 同值)
                   className={`${base} ${layer} flex flex-col items-start gap-[var(--item-gap-label-desc-scanning)] rounded-md border border-border px-3 py-2 text-body`}

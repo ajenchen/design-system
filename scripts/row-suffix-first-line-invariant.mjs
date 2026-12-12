@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:bd9c83c0fb5b
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:bd9c83c0fb5b
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:34786e65ba38
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:ae367f7ffaa3
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:ae367f7ffaa3
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:ae367f7ffaa3
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」 sha:5eb321ea5b0a
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」 sha:5eb321ea5b0a
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」 sha:34786e65ba38
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」 sha:cda4655a243b
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」 sha:cda4655a243b
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」 sha:cda4655a243b
  * @implements-reviewed 2026-12-12: 「同一份選單 / 名單只用一種頭像」補上 CheckboxGroup / RadioGroup 裡帶頭像的勾選 / 單選列也自動做到(BL-441),「消費元件預設」SelectionItem 頭像那一列跟著改。
  *   判定跟著改:前綴段加 uniform(同一個名單容器頭像一樣大、文字起點同一個 x)、test-only「勾選挑人:有的列沒有說明」一則、對照組 (q),(p) 加勾選列群組閱讀那一份;對齊的兩句一字未改
  * @implements-reviewed 2026-12-10: 「同一份選單 / 名單只用一種頭像」把「自組清單沒有說明的列,列高目前不會跟著頭像長高」改成「一樣跟著長高(ItemAvatar 在列上設最矮高度)」(BL-390)。判定跟著改:前綴段加「沒有說明的大頭像列,頭像不超出列」與 test-only「自組名單:有的列沒有說明」一則、對照組 (p);對齊的那一句一字未改
@@ -14,7 +14,11 @@
  *   判定跟著改:水平段加頁面列表列(列距 gap-3)三則、A 在列給 0 時改量外面給留白的那一層、對照組 (f) 打回修前的預期值改成該列的列距(gap-2 的列照舊 8)
  * @implements-reviewed 2026-12-10: 這一段底下的「Avatar 尺寸選擇」改成六格表(「大頭像・閱讀」36 / 40 / 44,依字的種類查)、加「同一份選單 / 名單只用一種頭像」;本檔引用的「label + gap + description 文字塊的垂直中心」一字未改,大頭像照舊對文字塊中線、列尾跟著它,判定不用改
  * @implements-reviewed 2026-12-10: 同一段再改(核對必修 6 / 11):「列裡怎麼放頭像和圖示」改白話、`ItemAvatar size` 改成換一欄查表(`size="lg"`);對齊仍是「label + gap + description 文字塊的垂直中心」,判定不用改
- * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」 sha:a48e4a6a0b2b
+ * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」 sha:6949ffe0dda8
+ * @implements-reviewed 2026-12-12: 「放在某一行的東西對那一行;放在列尾的東西對前綴那條線」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「label + gap + description 文字塊的垂直中心」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「列尾不跟著靠上」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-08: BL-352 只把「24px 閾值對齊規則」裡「popover 預設貼齊 trigger 左緣」那句的指標改指 tokens/elevation/elevation.spec.md「擺放」第 2 條(選單不比欄位寬時貼齊左緣,意思不變);suffix 對齊第一行的規則一字未改,本閘判定不用改
  * @implements-reviewed 2026-12-09: 同段兩處字面照實作改正(公式表 `desc-font-size*1.3` → desc_1lh = 說明一行的行高;ItemAvatar mode="block" 包 `<ItemPrefix align="block">` 的說明與範例),協調者決定、意思不變;前綴段量的仍是「label + gap + description 文字塊的垂直中心」,suffix 段一字未改,判定不用改
  * @implements-reviewed 2026-12-09: 規格核對必修:公式表 desc_1lh 括號補「掃描式 lg 為 body × 1.3」(實作本來就是這個值),意思不變;前綴段四種字級的說明行高照舊,suffix 段一字未改,判定不用改
@@ -34,7 +38,7 @@
  * @gate-contract
  *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與
  *         右側操作區的動作鈕・分隔線・×)的中線,等於同一列**第一行文字**的中線
- *         (item-anatomy.spec.md「列後面的東西:三個位置」:這些列都沒有大前綴或沒有說明,列尾對第一行;與「24px 閾值對齊規則」;Alert / Toast 經共用底座 Notice
+ *         (row-suffix.spec.md「列後面的東西:三個位置」:這些列都沒有大前綴或沒有說明,列尾對第一行;與「24px 閾值對齊規則」;Alert / Toast 經共用底座 Notice
  *         消費同一套規則,notice.spec.md「Layout」)。量的是**中線本身**
  *         (getBoundingClientRect),不讀 class、不看它是不是某個 primitive(M37);Sidebar 群組動作與收合箭頭量 sm / md / lg,
  *         每一則都量標準與寬鬆兩種密度。
@@ -52,14 +56,14 @@
  *       其他東西不得被牽連 —— 這是 Alert / Toast 最可能的漂移方式(與 Dialog 標題區、修前的手刻示範列同一種寫法)。
  *   綠: 每一處差 ≤ 1px、每一則都量到下限以上的數量、密度讀回正確時綠。
  *   水平段(2026-11-29 加,同一支閘量同一批列尾後綴的另一個性質):推到列最右端的後綴與內容的最小距離 = 該列自己的右內距
- *   (item-anatomy.spec.md「列的右端後綴與內容的最小距離」,user 2026-11-29);欄位控件的值 → 下拉箭頭仍是 8。量法、判定、對照組 (e)(f)
+ *   (row-suffix.spec.md「列的右端後綴與內容的最小距離」,user 2026-11-29);欄位控件的值 → 下拉箭頭仍是 8。量法、判定、對照組 (e)(f)
  *   見下方「水平段」註解;紅 = 指名哪一種列、哪一列的字、哪個密度、量到幾 px 對右內距幾 px。
  *   2026-12-10(BL-402)水平段加「頁面列表行尾」:ItemContent 的行尾(labelLineEndContent / descriptionLineEndContent)是那一列最右端的東西時,
  *   與字的最小距離 = 面板給的右內距(「列後面的三個位置」對話 / 通知面板);寫錯 rowPaddingEnd(例 861bae20 之前寫死 1rem)在寬鬆密度紅 —— 對照組 (o)。
  *   前綴段(2026-12-09 加,同一條「24px 閾值對齊規則」的 prefix 那一半):列首頭像 > 24px 且同一列有說明 → 頭像中線 = 「label + gap + 說明」
  *   文字塊的中線;≤ 24px 或沒有說明 → 第一行中線。以 slot 零件組的列(ItemAvatar mode="block" + ItemContent)、MenuItem、SelectionItem 都量。
  *   量法、判定、對照組 (g)(h) 見下方「前綴段」註解;紅 = 指名哪一則、哪一列的字、頭像幾 px、哪個密度、差幾 px。
- *   位置段(2026-12-09 加,item-anatomy.spec.md「列後面的東西:三個位置」):名字後面與行尾的中線 = 自己那一行的中線(名字後面緊接名字、行尾貼那一行最右邊、
+ *   位置段(2026-12-09 加,row-suffix.spec.md「列後面的東西:三個位置」):名字後面與行尾的中線 = 自己那一行的中線(名字後面緊接名字、行尾貼那一行最右邊、
  *   同一份清單右緣同一個 x);列尾的中線 = 前綴那條線(大頭像 + 說明 → 名字行上緣到說明第一行下緣的中點,說明兩行也一樣;其餘 → 第一行);
  *   大前綴 + 說明的列同時看得見行尾與列尾 → 紅。量法、判定、對照組 (i)–(n) 見下方「位置段」註解。
  *   FileItem 大縮圖版也在位置段(2026-12-09 user 定):縮圖在內容外一層、自己靠上(2026-04-23 校準),列尾照同一條 —— 有說明 → 檔名一行 + 間距 + 說明一行的中間;
@@ -440,7 +444,7 @@ const PAGE_SABOTAGE = [
     .filter(({ r }, i) => (base.rows[i]?.kind.startsWith('notice-') && base.rows[i].lines >= 2) ? (r.ok || r.delta < 5) : !r.ok)],
 ]
 
-// ══ 水平段:列的右端後綴與內容的最小距離(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)══
+// ══ 水平段:列的右端後綴與內容的最小距離(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)══
 // 保證:Family 1 / 2 的列,推到列最右端的後綴與內容之間的最小距離 B = 該列自己的右內距 A;欄位控件(Family 4)的值 → 下拉箭頭仍是 8。
 // 寬度跟內容的選單(DropdownMenu「開關項」)另量最長那一列:字尾到開關 = A(menu-longest,印選單寬)。
 // 量法(幾何,不讀 class、不看是不是 ItemSuffix —— M37):
@@ -476,7 +480,7 @@ const H_TARGETS = [
   { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', min: { 'list-row-end': 4 }, scope: '[role="dialog"]', waitFor: ['[role="dialog"] [data-member-role]'] },
   { id: 'design-system-patterns-item-anatomy--icon-colors-and-presets', min: { 'list-row-end': 2 }, waitFor: ['span[data-item-slot="row-end"]'] },
   // 頁面列表的行尾(ItemContent 的 labelLineEndContent / descriptionLineEndContent,BL-402 2026-12-10):「列後面的三個位置」第三段對話 / 通知面板 ——
-  // 行尾就是那一列最右端的東西(沒有列尾),列給 0、面板給 loose;行尾與字的最小距離 = 面板的右內距(item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+  // 行尾就是那一列最右端的東西(沒有列尾),列給 0、面板給 loose;行尾與字的最小距離 = 面板的右內距(row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
   // 對話 4 列 × 時間 + 2 列未讀數、通知 3 列 × 時間與更多操作(兩樣在同一個行尾盒裡,量一次)
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-line-end': 6 }, scope: 'ul[aria-label="最近的對話"]', waitFor: ['ul[aria-label="最近的對話"] [data-item-slot="label-line-end"]'] },
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-line-end': 3 }, scope: 'ul[aria-label="通知"]', waitFor: ['ul[aria-label="通知"] [data-item-slot="label-line-end"]'] },
@@ -730,7 +734,7 @@ async function runHorizontal(page, sv, sabotage) {
 //   (q) uniform 名單裡沒有說明的列頭像打回小頭像 24(= BL-441 修前)→ 這些列每一處紅在「只能用一種頭像」,其餘照綠。另:拿修前的建置(--static=<修前建置>)跑主跑,「列尾移除後的焦點」四列成員必須紅
 //   (指令與輸出記在 0.1.0-beta.162 交件報告 avatarblock-impl.md);拿掉 CheckboxGroup / RadioGroup 的 RowAvatarScope 的建置跑主跑,勾選列群組沒有說明的列必須紅在
 //   「只能用一種頭像」(BL-441,指令與輸出記在 selavatar-impl.md)。
-// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:683 「> 24px(+ 有 description)」
+// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:594 「> 24px(+ 有 description)」
 const PREFIX_THRESHOLD_PX = 24 // > 24 且有說明才對齊文字塊;≤ 24 或沒有說明 → 第一行
 const P_TOL = 1
 const U_TOL = 0.5 // 同一份名單:頭像大小、文字起點都在同一個容器裡排出來,沒有字型誤差,只留小數點捨入
@@ -927,7 +931,7 @@ async function runPrefix(page, sv, sabotage) {
   return { rows, instrument, skipped }
 }
 
-// ══ 位置段:列後面的三個位置(2026-12-09;item-anatomy.spec.md「列後面的東西:三個位置」)══
+// ══ 位置段:列後面的三個位置(2026-12-09;row-suffix.spec.md「列後面的東西:三個位置」)══
 // 保證:(1) 名字後面:中線 = 名字那一行的中線,左緣貼著名字(間距 8);
 //       (2) 行尾:中線 = 它那一行(名字行 / 說明第一行)的中線,右緣 = 那一行的最右邊,同一份清單裡每一列的行尾右緣同一個 x;
 //       (3) 列尾:中線 = 這一列前綴那條線 —— 前綴頭像 > 24px 且有說明 → 名字行上緣到說明第一行下緣的中點(說明兩行以上也一樣,不是整列中間);

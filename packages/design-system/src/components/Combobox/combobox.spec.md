@@ -34,7 +34,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 - 家族共同理由(value 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
 - 本 API 目前採 controlled-only；query、value 與 async options 的 ownership 由 consumer 明確持有，避免元件內外同時維護來源不明的選取狀態
 
-**若未來要改 dual-mode**:需引入 `useControllableState` helper + 測試 controlled↔uncontrolled switch 場景,屬 major API 擴充,目前不在 scope。
+**若未來要改 dual-mode**:需引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測試 controlled↔uncontrolled switch 場景,屬 major API 擴充,目前不在 scope。
 
 ### Open-pair rationale:defaultOpen + onOpenChange,無 controlled open(2026-06-12 deep-audit R2 補)
 
@@ -45,7 +45,7 @@ value 軸 controlled-only;open 軸方向相反 — **uncontrolled-only**:`defaul
 - open 綁內部行為:關閉自動清 search(`../SelectMenu/select-menu.tsx`「浮層關閉 → 清空搜尋關鍵字」,經 `onSearchChange('')` 叫本元件清;`searchIn='trigger'` 另在清單裡每選 / 取消一項時清,規則 `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」)/ Enter / Space / ArrowDown opener + Esc dismiss / trigger 內 inline input click 開啟、關著時在裡面打字也開啟。controlled `open` 要 consumer 忠實 echo 每一條內部 intent,漏接任一 → 卡開 / 卡關 / search 殘留
 - 世界級對照與家族共同理由(open 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
 
-**若未來要開 controlled open**:同 value 軸引入 `useControllableState` helper + 測 controlled↔uncontrolled switch,屬 major API 擴充,目前不在 scope。
+**若未來要開 controlled open**:同 value 軸引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測 controlled↔uncontrolled switch,屬 major API 擴充,目前不在 scope。
 
 ---
 
@@ -122,7 +122,7 @@ Keyboard focus 在移除後依序交給下一個可見 Tag remove button；沒�
 
 ### 全部清除
 
-`clearable` 在有值時顯示 clear all 按鈕，一次清除所有選項;`searchIn='trigger'` 時欄位裡只打了字(還沒有值)也顯示,按了清掉打的字(2026-12-09;何時出現、清什麼、讀屏名稱,全欄位家族一條,住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二)。位於最右側，ChevronDown 左邊。清單開著時按它,清單**不收**(多選)、反白回到第一列(同打開一個空欄位;開了「不限」時第一列就是「不限」本身 —— `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」一鍵清空之後反白那一條,2026-10-07 待辦總帳 K2)。
+`clearable` 在有值時顯示 clear all 按鈕，一次清除所有選項;`searchIn='trigger'` 時欄位裡只打了字(還沒有值)也顯示,按了清掉打的字(2026-12-09;何時出現、清什麼、讀屏名稱,全欄位家族一條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二)。位於最右側，ChevronDown 左邊。清單開著時按它,清單**不收**(多選)、反白回到第一列(同打開一個空欄位;開了「不限」時第一列就是「不限」本身 —— `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」一鍵清空之後反白那一條,2026-10-07 待辦總帳 K2)。
 
 **清空後焦點**:按鈕隨清空卸載 —— 焦點在它身上(鍵盤 Tab 到它按 `Enter` / 空白、或 Chrome 滑鼠按下給了焦點)時先交給 owner:`searchable` + `searchIn='trigger'` 是欄位內的搜尋框,其餘是觸發區;不掉到 `body`(與上一段 Tag × 同一個 owner,交接只有一支 `../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`,Select / TimePicker / DatePicker 同用)。搜尋框握著焦點、浮層開著時按它,焦點留在搜尋框(上一段)。打到一半的關鍵字一起清(兩種搜尋框位置都是;2026-09-30 起,規則與三家查證住 `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」一鍵清空列)。世界級:rc-select 清空後聚焦容器(<https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L711-L721>)。2026-09-30 前:鍵盤按「清除全部」後焦點落在 `body`(實測,PeoplePicker 多選「一鍵清空」)。
 
@@ -238,7 +238,7 @@ Combobox **只有一條實作**:觸發區是一個 `role="combobox"` 的容器�
 Tab 聚焦觸發區，方向鍵在選項間移動，Enter 選取，Esc 關閉。**觸控裝置看到的跟桌機完全一樣。**
 
 **開著時按 Tab + 觸發區宣告的彈出型別**(2026-09-25 待辦總帳 B11「多選下拉(有全選)行為不變、只改宣告」):
-(開啟時焦點落點的全家族規則住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三;下列是本元件的落地。)`searchIn='menu'`(預設,可搜尋與否皆同)時,開啟後 DOM 焦點進到浮層,Tab / Shift+Tab 在面板裡繞圈(浮層內搜尋框(有的話)→ 清單 → 全選鈕),
+(開啟時焦點落點的全家族規則住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三;下列是本元件的落地。)`searchIn='menu'`(預設,可搜尋與否皆同)時,開啟後 DOM 焦點進到浮層,Tab / Shift+Tab 在面板裡繞圈(浮層內搜尋框(有的話)→ 清單 → 全選鈕),
 觸發區宣告 `aria-haspopup="dialog"`;`searchIn='trigger'` 時焦點留在觸發區(可搜尋時在欄位內的搜尋框;它恆在,空值也一樣)、清單靠該輸入框上的 `aria-activedescendant`,
 宣告 `aria-haspopup="listbox"`;Tab 照 DOM 順序走 —— 頁面上觸發區後面還有可 Tab 的元素就走到那裡、浮層隨之收起,觸發區已是頁面最後一格時會走進掛在 body 最後的浮層(清單捲動區、全選鈕)並在裡面繞圈(2026-09-30 實測;完整說明與已登記的結構工作見 `../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard 多選 Tab 列)。宣告與 `onOpenAutoFocus` 用同一個條件(`combobox.tsx`)。
 滑鼠點選與 `Enter` 選完,焦點都不離開開啟時的落點(兩種 `searchIn` 皆同)。

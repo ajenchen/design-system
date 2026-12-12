@@ -2915,6 +2915,14 @@ jobs:
           # Chromium 由本 job 第一個瀏覽器步驟裝。本機時間見 BL-352 報告;放第 1/3 片(月檢視那一步最輕的兩片之一,另有詳情對照組約 35 秒)。
           node scripts/overlay-placement-invariant.mjs --selftest
 
+      - name: Measurement page theme variables match Storybook (browser)
+        if: always() && matrix.shard == '2/3'
+        run: |
+          # 量測頁(scripts/lib/ds-source-harness.mjs compileDsCss)產出原始碼用 var(--x) 讀的每個主題變數,沒照片的頭像圓角與 Storybook 相等
+          #(2026-12-12 BL-394:修前只在 TS 字串裡用 var(--radius-full) 的變數沒被產出,量測頁上的頭像變方形)。
+          # meta-test 一次跑現況(必綠)與 --selftest(修前候選法必紅);兩趟都用上一步建好的 storybook-static,本機各約 3 秒。
+          node scripts/test-ds-harness-theme-vars-invariant.mjs
+
   verify-browser-sidebar-keyboard:
     # 2026-11-05 拆自 verify-browser-field-dialog-steps(照主題拆平行 job、不調高上限,上限沿用原 job 的 25;同 2026-10-14 待辦總帳 G10 的拆法)。
     # 原 job 三次 CI 實測 24.6(108a736f)/ 24.1(ac05777d)/ 25.3(4f692d17,撞上限被取消)分;本 job 只跑側欄鍵盤一支,
@@ -3589,7 +3597,7 @@ jobs:
       - name: Hover-reveal actions uniform per region (browser)
         run: |
           # BL-272(2026-12-06):同一區塊(同一串列 / 同一棵樹)每列滑過出現的操作要一樣,停用列例外
-          # (item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」第一段)。判定表 --selftest → 全 story 掃描(不抽樣;
+          # (row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」第一段)。判定表 --selftest → 全 story 掃描(不抽樣;
           # 本機 1245 則 377 秒、3 個瀏覽器、負載約 15)→ --control(真建置拿掉一列的操作必紅、再標停用必不紅)。
           # 放這個 job:PR #187 上它 4.4–6.0 分(上限 25),加這一步仍在一半左右;瀏覽器由上一步裝好。
           npm run test:hover-reveal-uniform-actions

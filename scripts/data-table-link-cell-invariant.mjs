@@ -3,8 +3,12 @@
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行」 sha:9ccf38c58b40
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**點擊範圍 = 框裡 Pencil 以外全部**」 sha:9ccf38c58b40
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**能編輯的地方,Pencil = 滑鼠唯一的編輯入口**」 sha:9ccf38c58b40
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Navigate-valued cell 通用類別 「試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽」 sha:c1ee0060238a
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」 sha:f91a62394b72
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Navigate-valued cell 通用類別 「試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽」 sha:7eba82154cd4
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」 sha:763b1e28903e
+ * @implements-reviewed 2026-12-12: 段內「控件的懸停回饋形狀 ≡ 命中區」「判斷流程」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「**連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-11: 「Navigate-valued cell 通用類別」換行那句改成「換行欄讓不寫 `verticalAlign` 的表照第一行規則靠上」並補「明寫 `"middle"` 照做置中,BL-428」(0.1.0-beta.162);只動換行欄的垂直對齊說明,本檔判的連結盒子寬度、點擊範圍、鉛筆入口與試算表 Enter / F2 沒變,判定不用改
  * @gate-contract
  *   保證: LinkInput 各模式與表格連結格的連結盒子只有網址文字那麼寬;網址框裡鉛筆以外點了開連結、鉛筆是滑鼠唯一的編輯入口(L2 / L10,2026-11-06 起);試算表 Enter / F2 進到格裡的控件、F2 / Esc 回格導覽;一般模式編輯結束焦點回打開編輯的那個東西;每種格的編輯器名字 = 欄標題(而且欄標題不是型別註記);鉛筆是 16px 無框行內按鈕;不合法網址存進去顯示成一般文字;

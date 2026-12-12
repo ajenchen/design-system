@@ -520,7 +520,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 不擋事件:Radix 的開關只認 preventDefault(`composeEventHandlers(onClick, onOpenToggle)`),那會連卡片裡連結的預設動作一起擋;
   // 事件照常往上冒,觸發欄位的祖先(例:DataTable 儲存格)收到的跟以前一樣。只讓這一次開關不生效:
   // 旗標在這一次 click 的同步派發裡設,緊接著被 Radix 的開關(→ 下方 onOpenChange)用掉;事件已被別人 preventDefault 時 Radix 不開關,旗標也不設。按在欄位裡另有動作的零件(Tag / 頭像 ×、一鍵清空 ×)同樣不開關 —— 零件不擋冒泡(BL-214;判準 lib/pointer-press.ts)
-  // 開著時點觸發欄位本身收不收起(2026-12-09 dptype;規則只住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
+  // 開著時點觸發欄位本身收不收起(2026-12-09 dptype;規則只住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
   // 字打在欄位裡(受控 search、本元件不畫搜尋框)的單選 = 只開不關;多選 = 框裡有字只開不關、沒字切換;不能打字 = 切換。判準全 DS 一支 lib/pointer-press.ts fieldClickToggles
   const ignoreToggleRef = React.useRef(false)
   const handleTriggerClick = React.useCallback((e: React.MouseEvent<HTMLElement>) => {
@@ -553,7 +553,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         // 2026-07-17 Dim 10 a11y 修:role="dialog" 浮層 accessible name(Radix Popover 無自動命名)
         aria-label={ariaLabel}
         // w-auto override PopoverContent default w-72(rich-popover canonical)— SelectMenu 走「跟 trigger 同寬」
-        // canonical(spec L72)。minWidth = max(trigger-width, 240px sensible-min)— 對齊 shadcn / Material / Ant
+        // canonical(select-menu.spec.md「架構」的「視覺 vs 語意」)。minWidth = max(trigger-width, 240px sensible-min)— 對齊 shadcn / Material / Ant
         // select dropdown 共識(2026-05-04 D1 verify SelectMenu spec implementation)。
         // maxWidth(2026-11-28 R93):視窗不夠寬時照浮層通則縮(overlay-geometry.ts OVERLAY_VIEWPORT_MAX_WIDTH);下限仍優先(CSS min-width 勝 max-width)
         className={cn('p-0 w-auto rounded-lg border border-border bg-surface-raised overflow-hidden', className)}

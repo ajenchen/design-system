@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「浮層疊浮層時點外面與 Esc 一樣一層一層關」 sha:bb5501ab005c
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「浮層疊浮層時點外面與 Esc 一樣一層一層關」 sha:5787b3f04969
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」 sha:aba48c6a383c
+ * @implements-reviewed 2026-12-12: 「浮層疊浮層時點外面與 Esc 一樣一層一層關」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(dptype);本檔量的「浮層疊浮層一層一層關」沒變,判定不用改
  * @implements-reviewed 2026-12-11: 同段 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔量的那一句沒變,判定不用改
  * @gate-contract

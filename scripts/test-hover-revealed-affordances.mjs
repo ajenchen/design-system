@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#滑過才出現的列尾後綴 「收起 = 寬 0 + 透明 + 裁掉,節點留在版面與焦點順序裡(鍵盤 Tab 得到、Tab 到就出現」 sha:fd79fa0965da
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「DS 非 story 原始碼不得出現「不能滑過的裝置」的媒體條件(`(hover: none)` / `(any-hover: none)` / 同一條件的否定寫法,大小寫不分;註解裡提到不算)」 sha:7d6a32b1113f
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「收起 = 寬 0 + 透明 + 裁掉,節點留在版面與焦點順序裡(鍵盤 Tab 得到、Tab 到就出現」 sha:fd79fa0965da
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「DS 非 story 原始碼不得出現「不能滑過的裝置」的媒體條件(`(hover: none)` / `(any-hover: none)` / 同一條件的否定寫法,大小寫不分;註解裡提到不算)」 sha:ed780e8d540e
+ * @implements-reviewed 2026-12-12: 「收起 = 寬 0 + 透明 + 裁掉,節點留在版面與焦點順序裡(鍵盤 Tab 得到、Tab 到就出現」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「DS 非 story 原始碼不得出現「不能滑過的裝置」的媒體條件(`(hover: none)` / `(any-hover: none)` / 同一條件的否定寫法,大小寫不分;註解裡提到不算)」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * test-hover-revealed-affordances.mjs — hover-reveal 可見性 gating 的機械防線。
  *
  * @gate-contract
@@ -84,7 +86,7 @@ const REGISTRY = [
   },
   {
     // BL-221(2026-12-03)起收起 = 寬 0 + 透明(styles/base.css `hover-reveal-collapsed` / `hover-reveal-expanded`,
-    // item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」);下面三條判準兩種寫法都認(只切透明度的另幾筆仍是 opacity-0 / opacity-100)。
+    // row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」);下面三條判準兩種寫法都認(只切透明度的另幾筆仍是 opacity-0 / opacity-100)。
     // 「收起時真的不佔位」由 scripts/hover-reveal-no-reserve-invariant.mjs 在真建置量,這裡只驗 class 契約。
     label: 'ItemSuffix hoverReveal 各 hoverGroup(menu-item / tree-item / row / cell / column-header)',
     file: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx',

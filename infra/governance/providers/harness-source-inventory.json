@@ -82,7 +82,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
-        "sha256": "e1b26967fad39d9b7dbd4aac8eb2a568eca910cd6857e6fd1ffd4b1b99f0157b",
+        "sha256": "4193e8f96343ceda5d2f709d4db60125756ea115f79db964fb84d614fe7a4170",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",
           "packages/design-system/ds-canonical/hooks/check_item_list_gap.sh",
@@ -518,7 +518,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 9060000,
+        "totalTimeoutMs": 9360000,
         "members": [
           "scripts/test-agent-fab-drag-click-invariant.mjs",
           "scripts/test-agent-url-registry-demo-invariant.mjs",
@@ -526,6 +526,7 @@
           "scripts/test-calendar-month-invariant.mjs",
           "scripts/test-data-table-column-sorting-invariant.mjs",
           "scripts/test-data-table-handle-layer-invariant.mjs",
+          "scripts/test-ds-harness-theme-vars-invariant.mjs",
           "scripts/test-focus-indicator-invariants.mjs",
           "scripts/test-form-example-card-invariant.mjs",
           "scripts/test-hover-reveal-no-reserve-invariant.mjs",

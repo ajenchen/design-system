@@ -541,7 +541,7 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
  *   Pencil = Button text xs iconOnly(24、無框;2026-10-28 user「Q4用乙'」,inline-action.spec.md 實例表
  *   「DataTable body cell internal — 檢視態滑過才出現的動作」),由 LinkInput 的 `viewEditAction` 自己畫(單一主人);
  *   表格只給出現時機(`revealGroup: 'cell'` = 滑過格 / 格裡有鍵盤焦點,td 帶 `group/cell`)與按下去做什麼(`onRequestEdit`)。
- *   出現時浮在字上、不讓位,被蓋住的字淡出(2026-12-06 BL-251;item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
+ *   出現時浮在字上、不讓位,被蓋住的字淡出(2026-12-06 BL-251;row-suffix.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
  *   演進:2026-10-13 前是 24px 有框的 Button tertiary xs(表格自己拼在 LinkInput 外面)→ 2026-10-13 行內小按鈕 ItemInlineAction → 本版。
  *   edit branch = plain `<Input variant="naked">`(LinkInput edit 預設顯示成連結,格子需要直接打字 —— data-table.spec.md 編輯表 url 列寫明);
  *   URL 驗證留給 consumer 的 onCellCommit(data-table.spec.md cellErrors,表格不另加內建驗證)。

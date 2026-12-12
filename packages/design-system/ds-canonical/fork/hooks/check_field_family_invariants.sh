@@ -421,7 +421,7 @@ EOF
 esac
 
 # ── A.4 disabled placeholder color(P0 BLOCKER,2026-11-21 由 P1 context 升級;M24)─────────────────
-# 規則:disabled > muted > emphasis(M24;tokens/color/color.spec.md「Disabled state precedence canonical」)。
+# 規則:disabled > muted > emphasis(M24;tokens/color/color.spec.md「Disabled 狀態」)。
 # 觸發只看這次寫入的內容(NEW_CONTENT):寫了 `placeholder:text-fg-muted`,或 `<span text-fg-muted>{placeholder}`。
 #   檔內別處既有的 muted,這次沒寫到就不會卡住編輯。
 # 反證(disabled 覆寫 / `@disabled-color-allow`)看寫完的整份檔(A4_AFTER),不只看片段(WP-15b 審查必修 2):
@@ -515,7 +515,7 @@ if [ "$A4_MUTED_HIT" = 1 ] || [ "$A4_SPAN_HIT" = 1 ]; then
 ${SUSPECT_DP}
 (覆寫與豁免看的是寫完的整份檔:整份檔都找不到 disabled 覆寫)
 修法:disabled:placeholder:text-fg-disabled / group-data-[field-mode=disabled]/field:placeholder:text-fg-disabled / JSX 條件
-詳:tokens/color/color.spec.md「Disabled state precedence canonical」/ M24
+詳:tokens/color/color.spec.md「Disabled 狀態」/ M24
 例外(這個欄位確實不會 disabled 之類):同檔任一行 \`// @disabled-color-allow: <reason>\`
 
 EOF

@@ -624,7 +624,7 @@ const tabsTriggerVariants = cva(
     // 第一個 / 最後一個 tab 往外借同一個寬度、TabsList 的 gap 扣掉兩份 → 字的位置與補之前相同(第一個字仍對齊下方內容左緣)。
     'px-[var(--tab-focus-room,0px)] first:-ml-[var(--tab-focus-room,0px)] last:-mr-[var(--tab-focus-room,0px)]',
     // selected underline：::after 絕對定位在 bottom:-1px，2px primary（持續選中 base）
-    // 兩端各縮一個焦點框的位置 → 底線仍貼字寬(tabs.spec.md「label 不包 padding wrapper」的用意:底線 fit content)
+    // 兩端各縮一個焦點框的位置 → 底線仍貼字寬(tabs.spec.md「對標對象與故意的偏離 › label 不包 `<span>` padding wrapper」的用意:底線 fit content)
     // 底線蓋住 TabsList 的 1px gray border，視覺單一線條
     'after:absolute after:left-[var(--tab-focus-room,0px)] after:right-[var(--tab-focus-room,0px)] after:bottom-[-1px] after:h-0.5',
     'after:bg-transparent after:transition-colors after:duration-150',

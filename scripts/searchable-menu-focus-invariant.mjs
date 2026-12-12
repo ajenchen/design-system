@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」 sha:fad7f8e56062
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」 sha:f7a3686377e6
+ * @implements-reviewed 2026-12-12: 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-09: select-menu.spec.md「A11y 預設」這版改了開著點欄位(「框裡有字時點欄位不收」)與單選 × 清完收起(dptype);本檔量的「滑鼠點選項 DOM 焦點不離開搜尋框」沒變,判定不用改
  * @gate-contract
  *   保證: 可搜尋的選單開著時,**滑鼠點選項與按 Enter 結果相同**:DOM 焦點不離開搜尋框(欄位內 / 浮層內兩種位置都一樣),點完接著打的字進得去;

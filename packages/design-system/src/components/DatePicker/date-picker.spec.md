@@ -39,7 +39,7 @@ DatePicker 是**單一日期**的輸入與顯示元件(form 場景選定絕對�
 - 家族共同理由(value 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
 - 世界級對照:Ant Design DatePicker([ant.design/components/date-picker](https://ant.design/components/date-picker)) / Material MUI X DatePicker([mui.com/x/react-date-pickers/date-picker](https://mui.com/x/react-date-pickers/date-picker/))皆 value + defaultValue 共存;我們選 controlled-only 對齊狀態一致性優先
 
-**若未來要改 dual-mode**:需引入 `useControllableState` helper + 測試 controlled↔uncontrolled switch 場景,屬 major API 擴充,非本 session scope。
+**若未來要改 dual-mode**:需引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測試 controlled↔uncontrolled switch 場景,屬 major API 擴充,非本 session scope。
 
 ### Open-pair rationale:defaultOpen + onOpenChange,無 controlled open(2026-06-12 deep-audit R2 補)
 
@@ -50,7 +50,7 @@ open 軸同樣只開最小 API — **uncontrolled-only**:`defaultOpen`(初始開
 - open 跟 draft 暫存生命週期綁死:確認 commit(date-picker.tsx `handleConfirm` → `onChange` + close)/ `needConfirm=false` 選日即關 / Esc + outside-click dismiss。controlled `open` 等於把 draft-commit 時機切一半給 consumer,漏接 → draft 沒 commit / cell 卡 edit。`DatePicker.Range` 更進一步 — open + `activeEnd` 純內部編排,只收 `defaultOpen`(【AI 推導:做法與「開啟時作用端從開始端起」】2026-11-27:放在 `InlineEdit` 裡時點一下進編輯就開好日曆、焦點在日曆裡,同 (2) 的 1-step;修前沒有這個參數,Calendar 詳情的時間欄點一下只把焦點交給開始端、要再點一次,user 2026-11-27 原話「為何日期就地編輯點了第一下不會自動 focus?」),不收 `onOpenChange` 與 controlled `open`
 - 世界級對照與家族共同理由(open 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
 
-**若未來要開 controlled open**:同 value 軸引入 `useControllableState` helper + 測 controlled↔uncontrolled switch,屬 major API 擴充,非本 session scope。
+**若未來要開 controlled open**:同 value 軸引入 `useControllable` helper(`hooks/use-controllable.ts`) + 測 controlled↔uncontrolled switch,屬 major API 擴充,非本 session scope。
 
 ---
 
@@ -126,7 +126,7 @@ DatePicker 使用**本 DS 自建 DateGrid** + Popover 而非瀏覽器原生 `<in
 
 ## 可輸入模式的開啟行為(2026-09-07 訂;2026-12-09 收進全家族一處)
 
-規則住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」:點欄位任何地方(文字、空白、圖示)→ 開、開著再點不關、焦點全程留在輸入框可繼續打字(按下不失焦、打到一半不被驗證);鍵盤 `↓` / `Alt+↓` → 開且進日期格(該處三的例外)。本元件落地:指標打開時日期格不 `autoFocus`、`PopoverContent` `onOpenAutoFocus` 擋預設落點、外框 `onMouseDown` 把焦點留在 / 放進輸入框(`date-picker.tsx` `handleFieldClick` / `handleFieldMouseDown` / `openFocusInGrid`)。2026-12-09 前是「日期格先拿走、下一幀搶回輸入框」:按下就失焦(打一半「2026/0」點一下框就被標成格式錯誤)、第一次就點圖示時焦點留在日期格、開著點框會關(user 2026-12-09 回報,協調者在 PR #190 預覽重現)。
+規則住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」:點欄位任何地方(文字、空白、圖示)→ 開、開著再點不關、焦點全程留在輸入框可繼續打字(按下不失焦、打到一半不被驗證);鍵盤 `↓` / `Alt+↓` → 開且進日期格(該處三的例外)。本元件落地:指標打開時日期格不 `autoFocus`、`PopoverContent` `onOpenAutoFocus` 擋預設落點、外框 `onMouseDown` 把焦點留在 / 放進輸入框(`date-picker.tsx` `handleFieldClick` / `handleFieldMouseDown` / `openFocusInGrid`)。2026-12-09 前是「日期格先拿走、下一幀搶回輸入框」:按下就失焦(打一半「2026/0」點一下框就被標成格式錯誤)、第一次就點圖示時焦點留在日期格、開著點框會關(user 2026-12-09 回報,協調者在 PR #190 預覽重現)。
 
 **訂正一則舊宣稱**:經過(先前程式碼註解把「點圖示才開日曆」當成世界級的可打字日期做法,一手文件相反;當時實測日曆一開焦點就被搬走、打不了字)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
@@ -397,7 +397,7 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 
 ## Clearable
 
-`clearable` prop 在有值時顯示 clear 按鈕（endAction）;可打字時輸入框裡有字(打到一半、還不是合法日期也算)也顯示(2026-12-09)。何時出現、清什麼、清完收不收、讀屏名稱,全欄位家族一條,住 `../Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二;下列只記本元件的落地。
+`clearable` prop 在有值時顯示 clear 按鈕（endAction）;可打字時輸入框裡有字(打到一半、還不是合法日期也算)也顯示(2026-12-09)。何時出現、清什麼、清完收不收、讀屏名稱,全欄位家族一條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二;下列只記本元件的落地。
 
 - 只在 edit 模式顯示
 - **清完收起**(單日、日期加時間、區間都是;日曆開著時):由 × 自己收起(`onClear` / `handleClearRange` 呼叫 `setOpen(false)`)。× 的按下不算點外面(`useOwnTreeEvents`,單日 `onInteractOutside`、區間 `onPointerDownOutside`),Radix 不再多關一次。2026-12-09 前單日的「關」是 × 隨清空卸載、Radix 在 document 層找不到它而判成點外面的連帶,區間是 `onPointerDownOutside` 放行 × 的同一個結果

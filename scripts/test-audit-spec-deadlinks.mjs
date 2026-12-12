@@ -4,13 +4,14 @@
 // 2026-11-20 起由 ci.yml verify-static 直呼(knowledge-prune WP-21),原本只在夜間 harness 跑。
 //
 // @gate-contract
-//   保證: audit-spec-deadlinks.mjs(--check) 在該紅的時候會紅 —— 在 patterns/overlay-surface/overlay-surface.spec.md 末尾加一行指向不存在的 spec,閘必須 exit 非 0;注入前與還原後同一支閘都必須 exit 0
+//   保證: audit-spec-deadlinks.mjs(--check) 在該紅的時候會紅 —— 段落層(2026-12-12 BL-378):注入「檔名對、段名不存在」與「# 錨點不存在」各一行必紅並指名那一行,換成真段名 / 「甲 › 乙」必綠;檔案層:在 patterns/overlay-surface/overlay-surface.spec.md 末尾加一行指向不存在的 spec,閘必須 exit 非 0;注入前與還原後同一支閘都必須 exit 0
 //   紅: 現況就紅(repo 已有真違規)、注入後閘仍 exit 0(偵測失效)、或還原後不綠 → 印出是哪一步並 exit 1
 //   綠: 三步都照預期時 exit 0;overlay-surface.spec.md 在 finally 寫回原文,不讀時間,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const run = () => spawnSync(process.execPath, ['--', 'scripts/audit-spec-deadlinks.mjs', '--check'], { stdio: 'pipe' }).status ?? 1
+const runFull = () => { const r = spawnSync(process.execPath, ['--', 'scripts/audit-spec-deadlinks.mjs', '--check'], { stdio: 'pipe', encoding: 'utf8' }); return { code: r.status ?? 1, out: `${r.stdout}${r.stderr}` } }
+const run = () => runFull().code
 let ok = true
 
 // 1) 現況必 PASS(無死連結)
@@ -26,6 +27,26 @@ try {
   const code = run()
   if (code === 0) { console.error('✗ 注入死連結後 gate 未 FAIL(detection 失效)'); ok = false }
   else console.log('✓ 注入死連結被抓(exit ' + code + ')')
+} finally {
+  writeFileSync(target, orig)
+}
+
+// 2b) 段落層(2026-12-12 BL-378):檔名對、段名不存在 → 必 FAIL,而且指名注入那一行;同一行換成真的段名(含「甲 › 乙」與內文原句兩種寫法)→ 必 PASS
+const lineNo = orig.split('\n').length + 2
+const sectionCases = [
+  ['段名不存在', '詳見 `../element-anatomy/item-anatomy.spec.md`「這一段從來不存在的段落名」。', false],
+  ['# 錨點不存在', '詳見 item-anatomy.spec.md#從來不存在的錨點段落。', false],
+  ['真標題', '詳見 `../element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」。', true],
+  ['甲 › 乙', '詳見 `../element-anatomy/row-suffix.spec.md`「列尾移除:要不要先確認 › 什麼時候生效」。', true],
+]
+try {
+  for (const [name, line, pass] of sectionCases) {
+    writeFileSync(target, orig + '\n\n' + line + '\n')
+    const { code, out } = runFull()
+    const named = out.includes(`overlay-surface.spec.md:${lineNo} →`)
+    if (pass ? code !== 0 : code === 0 || !named) { console.error(`✗ 段落層「${name}」:預期${pass ? '綠' : '紅且指名第 ' + lineNo + ' 行'},實得 exit ${code}${pass ? '' : named ? '' : '(沒指名)'}`); ok = false }
+    else console.log(`✓ 段落層「${name}」${pass ? '綠' : `紅並指名 overlay-surface.spec.md:${lineNo}`}`)
+  }
 } finally {
   writeFileSync(target, orig)
 }

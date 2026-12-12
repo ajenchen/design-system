@@ -91,15 +91,20 @@ function resolveSlotKind(node: React.ReactNode): SlotKind {
  *
  * Convention：block primitive 在自己的元件檔案掛 static `fieldLayout = 'block'` 屬性,
  * Field 在 render 時讀 `child.type.fieldLayout`。預設 'inline'。
+ * 同一個元件依 variant 分屬兩種時(FileUpload:`dropzone` 是區塊、`button` 是行內,field.spec.md「如何宣告 block primitive」),
+ * 宣告寫成「收這個元素的 props、回傳 'block' | 'inline'」的函式。
  *
  * 為什麼是「任一」而非「全部」：實務上 Field 一個 control area 通常只有一個 control,
  * 但若 consumer 同時放多個 child(例如 RadioGroup + 一段補充文字節點),只要其中有 block
  * primitive,整個 area 就應該以 block 模式佈局,確保第一行對齊正確。
  */
+type FieldLayoutDeclaration = FieldControlLayout | ((props: Record<string, unknown>) => FieldControlLayout)
+
 function detectControlLayout(controlNodes: React.ReactNode[]): FieldControlLayout {
   for (const node of controlNodes) {
     if (!React.isValidElement(node)) continue
-    const layout = (node.type as { fieldLayout?: FieldControlLayout } | null | undefined)?.fieldLayout
+    const declared = (node.type as { fieldLayout?: FieldLayoutDeclaration } | null | undefined)?.fieldLayout
+    const layout = typeof declared === 'function' ? declared(node.props as Record<string, unknown>) : declared
     if (layout === 'block') return 'block'
   }
   return 'inline'

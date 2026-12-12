@@ -686,7 +686,7 @@ function HistoryRow({
           // 行內動作恆在 DOM;鍵盤用 → 進得去、不在 Tab 路上(B9,Command 的 routeCommandRowKeys 提供);
           // 懸停/focus-visible 瞬間出現(不淡入,待辦總帳 L9)=ItemSuffix hoverReveal SSOT,鍵盤反白這一列時也浮出(cursorByKeyboard)。
           /* endContent 只放這一顆 ItemSuffix hoverReveal → MenuItem 不再包自己的後綴容器,直接拿它當列的右端後綴(與字的距離由 MenuItem 補成本列右內距):
-             收起時寬 0、不佔位,字用滿整列;出現時字截斷讓位(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+             收起時寬 0、不佔位,字用滿整列;出現時字截斷讓位(BL-221,row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
              鍵盤反白這一列時另加的出現條件掛 `hover-reveal-expanded`(只掛 opacity-100 會是寬 0 的透明鈕)。 */
           <ItemSuffix
             hoverReveal

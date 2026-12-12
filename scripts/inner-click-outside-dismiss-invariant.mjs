@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」 sha:e4e3cba988d0
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:bb5501ab005c
+ * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」 sha:b9c872ece0a4
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」 sha:5787b3f04969
+ * @implements-reviewed 2026-12-12: 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @implements-reviewed 2026-12-11: overlay-surface.spec.md「A11y 預設」只在 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔負責的「延後判的那一下不准弄丟」沒變,判定不用改
  * @implements-reviewed 2026-12-09: 「結構:四個獨立 slot」段只改對齊的說法(四個 slot 的對齊改指「列後面的東西:三個位置」;「suffix 可以塞什麼」表拿掉對齊欄、control 與 prefix 同一條線),
  *   Inline Action 那一列「不用 stopPropagation、宿主略過」一字未改,本閘判定不用改
@@ -99,7 +101,7 @@ const ROWS = {
     title: 'DatePicker.Range:點一鍵清空 × → 清空、日曆不開', ok: (s) => calls(s, 'trip') === 1 && !(last(s, 'trip') ?? []).some(Boolean) && fieldQuiet(s) },
   'F-time-clear': { scene: 'fields', target: { sel: '[data-gate-field="at"] [data-field-clear] button' },
     title: 'TimePicker:點一鍵清空 × → 清空、面板不開', ok: (s) => calls(s, 'at') === 1 && !last(s, 'at') && fieldQuiet(s) },
-  // 2026-12-09:欄位內搜尋框不再是「欄位自己的零件」—— 點它 = 點欄位,照 field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」一:
+  // 2026-12-09:欄位內搜尋框不再是「欄位自己的零件」—— 點它 = 點欄位,照 field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」一:
   // 能打字的多選框裡有字不關、沒字切換。前置因此先打一個字(open-search 打「a」),量「有字時點它 → 選單仍開著」
   'F-combobox-input': { scene: 'fields', pre: 'open-search', target: { sel: '[data-gate-field="tags-search"] input[aria-autocomplete="list"]' },
     title: 'Combobox 欄位內搜尋:選單開著、框裡有字時點搜尋框 → 選單仍開著(點欄位 = 能打字的多選有字不關)', ok: (s) => calls(s, 'search') === 0 && s.fieldOpen === 1 },

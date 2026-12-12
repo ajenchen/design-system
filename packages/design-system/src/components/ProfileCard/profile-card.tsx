@@ -91,7 +91,7 @@ export const ProfileCardDefaultActions = ({
   return (
     <>
       <Button variant="tertiary" size="sm" startIcon={MessageCircle} onClick={onChat} {...actionStates?.chat}>{labels.chat}</Button>
-      {/* 不畫下拉箭頭:按下直接撥出、不開選單(button.spec.md「endIcon 指示按鈕會開啟下一層」;待辦 BL-044,0.1.0-beta.154 拿掉) */}
+      {/* 不畫下拉箭頭:按下直接撥出、不開選單(button.spec.md「Icon › 指示按鈕會開啟下一層」;待辦 BL-044,0.1.0-beta.154 拿掉) */}
       <Button variant="tertiary" size="sm" startIcon={Phone} onClick={onCall} {...actionStates?.call}>{labels.audioCall}</Button>
     </>
   )

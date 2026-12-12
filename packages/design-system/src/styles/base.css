@@ -165,7 +165,7 @@
 
 /* 滑過才出現的列尾後綴(`ItemSuffix hoverReveal`)的兩態 —— 收起 / 出現只定義在這裡(2026-12-03,BL-221)。
  *
- * SSOT:`patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」(user 2026-12-03 逐表面拍板,原話在那一節)。
+ * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」(user 2026-12-03 逐表面拍板,原話在那一節)。
  *   收起 = 寬 0 + 透明 + 裁掉:節點一直在版面裡、一直可聚焦 —— 不用 display:none / visibility:hidden:
  *   鍵盤 Tab 到它的那一刻出現條件才成立,它不能先被拿出焦點順序;浮層關掉後焦點也要回得到觸發鈕。
  *   列的 gap(與 rowPaddingEnd 補的距離)由 ItemSuffix 在元素 style 寫負的 margin-inline-end 抵掉 → 收起時內容拿到整列寬。
@@ -186,7 +186,7 @@
 
 /* 格內滑過才出現的鈕(`ItemSuffix hoverReveal hoverGroup="cell"`)出現時的樣子:浮在字上,被蓋住的字淡出(2026-12-06,BL-251)。
  *
- * SSOT:`patterns/element-anatomy/item-anatomy.spec.md`「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」
+ * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」
  *(user 2026-12-05「…cell hover 才出現的按鈕是不佔位置的且會有像是 tab item 溢出的那種淡出漸層讓被按鈕蓋住的文字也有淡出效果?」;
  * 各家一手對照 `governance/planning/2026-12-06-bl251-cell-hover-actions-overlay.md`)。
  * 收起照舊 = `hover-reveal-collapsed`(寬 0 + 透明 + 裁掉;ItemSuffix 在元素 style 寫負的 margin-inline-end 抵掉列的 gap)。

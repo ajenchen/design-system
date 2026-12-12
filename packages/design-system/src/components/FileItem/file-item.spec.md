@@ -11,7 +11,7 @@ benchmark:
   - shadcn Attachment (2026-06 chat 套件): ui.shadcn.com/docs/components/attachment
 ---
 
-<!-- @size-budget-allow: 2026-12-10 合回 rowrules(BL-369 FileItem 大縮圖版列尾改對檔名與說明兩行的中間)後手寫量 503 行,超過一般 spec 過渡上限 500;精簡或拆檔另開待辦 BL-373,回到上限內後拿掉本行。 -->
+
 # FileItem 設計原則
 
 **檔案上傳列表項目**——顯示檔案名稱、上傳進度、狀態（uploading / completed / error）。
@@ -72,7 +72,7 @@ compact 為預設——多數 upload 清單是「快速掃視多檔」場景，�
 |------|-----|--------------|
 | **Label ↔ Description gap** | `--item-gap-label-desc-scanning`(2px,scanning mode)— FileItem 走 scanning typography(掃視密集列表) | `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」+ primitive `<ItemContent mode="scanning">` |
 | **Content ↔ ProgressBar gap** | `gap-2`(8px) | 兩 mode 一致(compact 用 py-2 + absolute 自然達成;rich 用 explicit flex-col gap-2) |
-| **列尾的對齊盒**(放的東西都 ≤ 24) | compact:一行高(`h-[1lh]`),對檔名那一行。rich 有說明:檔名一行 + 間距 + 說明一行的高,對這兩行的中間;沒有說明:一行高 | 本檔「Suffix 24px 閾值」;通則 = `patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」 |
+| **列尾的對齊盒**(放的東西都 ≤ 24) | compact:一行高(`h-[1lh]`),對檔名那一行。rich 有說明:檔名一行 + 間距 + 說明一行的高,對這兩行的中間;沒有說明:一行高 | 本檔「Suffix 24px 閾值」;通則 = `patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」 |
 
 ### compact（預設）
 
@@ -227,7 +227,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 ### Description ReactNode 可含 clickable 元素
 
 Description 是 ReactNode,**不限純文字**。常見場景:
-- Error 描述含「查看紀錄」需可點 → 用 `<a href="紀錄頁的真實路徑" className="underline">查看紀錄</a>`。用 `<a>` 不用 `<Button variant="link" inline>`,因為「查看紀錄」是**導覽**(開這一筆上傳的紀錄頁):`../Button/button.spec.md`「句中的動作連結(inline)」—— 句子裡的導覽(換頁 / 開網址)→ HTML `<a href>`,不換頁的動作才用 inline 按鈕。`href` 寫真的頁面路徑,不寫 `#` 假網址(2026-12-11 協調者定,BL-419;AI 推導,user 定的是下段的長相):
+- Error 描述含「查看紀錄」需可點 → 用 `<a href="紀錄頁的真實路徑" className="underline">查看紀錄</a>`。用 `<a>` 不用 `<Button variant="link" inline>`,因為「查看紀錄」是**導覽**(開這一筆上傳的紀錄頁):`../Button/button.spec.md`「連結的三種樣子(按鈕型 / 句中 / 獨立文字)」—— 句子裡的導覽(換頁 / 開網址)→ HTML `<a href>`,不換頁的動作才用 inline 按鈕。`href` 寫真的頁面路徑,不寫 `#` 假網址(2026-12-11 協調者定,BL-419;AI 推導,user 定的是下段的長相):
 
 ```tsx
 <FileItem
@@ -415,7 +415,7 @@ Passive status icon 置中於 action-sized 容器,hover 時 active action 填滿
 
 ## Suffix 24px 閾值
 
-FileItem 的百分比、狀態圖示、操作(下載 / 重試 / 移除)是**列尾**,放的東西都 ≤ 24px(最大是 Button xs)。對哪裡照 `../../patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」的列尾,FileItem 不另立規則:
+FileItem 的百分比、狀態圖示、操作(下載 / 重試 / 移除)是**列尾**,放的東西都 ≤ 24px(最大是 Button xs)。對哪裡照 `../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」的列尾,FileItem 不另立規則:
 
 | 這一列 | 列尾對 |
 |---|---|
@@ -494,12 +494,8 @@ shadcn 2026-06 chat 套件的 Attachment(ui.shadcn.com/docs/components/attachmen
 ## 相關
 
 - `../../patterns/element-anatomy/item-anatomy.spec.md` — row anatomy primitive(ItemContent / ItemPrefix;FileItem 兩 mode 採 scanning idiom)
-- `../Avatar/avatar.spec.md` — Avatar shape（rich mode 的 icon 容器）
 - `../FileUpload/file-upload.spec.md` — **配對元件**:FileUpload 是拖放 / 點擊上傳區塊,FileItem 是已上傳檔案 row 顯示;兩者構成完整 file-handling 元件組
-- `../LinkInput/link-input.spec.md` — 純連結（非 upload 流程）替代
-- `../TreeView/tree-view.spec.md` — 階層 file structure 場景
-- `../ProgressBar/progress-bar.spec.md` — ProgressBar SSOT(FileItem consumes ProgressBar for upload bar)
-- `../../tokens/color/color.spec.md` — Track 底色（`bg-secondary` 使用原則）
+- 其他:`../Avatar/avatar.spec.md`(Avatar shape,rich mode 的 icon 容器)、`../LinkInput/link-input.spec.md`(純連結、非 upload 流程的替代)、`../TreeView/tree-view.spec.md`(階層 file structure 場景)、`../ProgressBar/progress-bar.spec.md`(ProgressBar SSOT,FileItem 的上傳進度條)、`../../tokens/color/color.spec.md`(Track 底色 `bg-secondary` 使用原則)
 - 本檔修訂沿革(2026-06-03 rich 無邊框更正、2026-09-24 命中區正名、2026-11-17 A104 進度條量法)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)

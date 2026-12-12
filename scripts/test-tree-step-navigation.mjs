@@ -2,7 +2,10 @@
 /**
  * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#點大步驟的文字 「一句話:**會換位置 → 去那裡並只展開(永不收合);什麼都不會變 → 開 ↔ 合**。」 sha:fb507033e1b3
  * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#步驟導覽樹 「點列的文字時,這一下若是**同一列的連點**,只處理選取(冪等)、**不開合**」 sha:3d3d804386fb
- * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#步驟結果 「**代顯**:底下任一失敗 → 失敗;每一個都明確成功 → 成功;其他(含還沒有結果)→ 不畫」 sha:11ff13f9b75f
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#步驟結果 「**代顯**:底下任一失敗 → 失敗;每一個都明確成功 → 成功;其他(含還沒有結果)→ 不畫」 sha:75f1c0c3f1fb
+ * @implements-reviewed 2026-12-12: 「一句話:**會換位置 → 去那裡並只展開(永不收合);什麼都不會變 → 開 ↔ 合**。」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「點列的文字時,這一下若是**同一列的連點**,只處理選取(冪等)、**不開合**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements-reviewed 2026-12-12: 「**代顯**:底下任一失敗 → 失敗;每一個都明確成功 → 成功;其他(含還沒有結果)→ 不畫」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
  * @gate-contract
  *   保證: TreeView 步驟導覽樹的判定(packages/design-system/src/components/TreeView/tree-step-navigation.ts)對每一種情境、
  *        以及每一串連續手勢(序列),都回 tree-view.spec.md「步驟導覽樹」「步驟結果」寫的結果:點大步驟的文字會換位置 → 去那裡並只展開、

@@ -37,7 +37,8 @@ export const RELEASE_NOTE_HEADINGS = Object.freeze([LEDGER_NOTE_KINDS.added, LED
 /** 「解掉的待辦」段名:這一節有任何 backlog 登記(條目、noVisibleChange、勘誤補登)才出這一段,接在三段之後 */
 export const RELEASE_NOTE_BACKLOG_HEADING = '解掉的待辦'
 const NOTE_KEYS = Object.freeze({ added: new Set(['id', 'target', 'note', 'spec', 'paths', 'exports', 'backlog', 'reviewPage']), updated: new Set(['id', 'target', 'note', 'spec', 'paths', 'backlog', 'reviewPage']) })
-const EXEMPTION_KEYS = new Set(['paths', 'exports', 'reason', 'backlog', 'reviewPage'])
+// spec(2026-12-12,規格核對 pointers-review.md 必修 3):只涵蓋一份規格的一段 —— 同一份規格別段有別的包的改動時,paths 會把那些段也算進來
+const EXEMPTION_KEYS = new Set(['paths', 'exports', 'spec', 'reason', 'backlog', 'reviewPage'])
 /**
  * 條目的 reviewPage = 這一條涵蓋的改動「不上給 user 的檢視頁」的理由(DS 作者端用;消費端升版不讀)。只有這六種,每種要帶的欄位固定;
  * 理由對不對(段落有沒有變、待辦是不是 done、原話在不在、只改註解)由 scripts/user-review-page.mjs 對著 git 與待辦正本驗,這裡只驗形狀。
@@ -249,7 +250,7 @@ function noteShapeProblems(e, where, kind) {
 function exemptionShapeProblems(e, where) {
   if (!e || typeof e !== 'object' || Array.isArray(e)) return [`${where}:不是物件`]
   const problems = []
-  for (const k of Object.keys(e)) if (!EXEMPTION_KEYS.has(k)) problems.push(`${where}:不認得欄位「${k}」(noVisibleChange 只有 paths / exports / reason / backlog / reviewPage)`)
+  for (const k of Object.keys(e)) if (!EXEMPTION_KEYS.has(k)) problems.push(`${where}:不認得欄位「${k}」(noVisibleChange 只有 paths / exports / spec / reason / backlog / reviewPage)`)
   if (typeof e.reason !== 'string' || !e.reason.trim()) problems.push(`${where}:reason 空白 —— 「無使用者可見變化」一定要寫理由`)
   else {
     const n = sentenceCount(e.reason)
@@ -259,6 +260,7 @@ function exemptionShapeProblems(e, where) {
   if (e.paths === undefined && e.exports === undefined && e.backlog === undefined) problems.push(`${where}:要寫 paths、exports 或 backlog(豁免的是哪些檔 / 出口,或哪些做完但沒有畫面 / API 變化的待辦)`)
   if (e.backlog !== undefined) problems.push(...backlogFieldProblems(e.backlog, where))
   if (e.paths !== undefined) problems.push(...pathsProblems(e.paths, where))
+  if (e.spec !== undefined && !(typeof e.spec === 'string' && /^[^「」\s]+「[^「」]+」$/.test(e.spec.trim()))) problems.push(`${where}:spec 要寫成「出貨檔路徑「段名」」(只涵蓋那一段)`)
   if (e.exports !== undefined && (!Array.isArray(e.exports) || !e.exports.length || !e.exports.every((x) => typeof x === 'string' && x.trim()))) problems.push(`${where}:exports 要是非空的名字陣列(出口名或 ./子路徑)`)
   if (e.reviewPage !== undefined) problems.push(...reviewPageProblems(e.reviewPage, where))
   return problems

@@ -1,6 +1,6 @@
 // 滑過才出現的操作:頁面裡的量具(一份,兩個呼叫端)
 //
-// 認列與區塊的規則只住這裡(BL-272 閘的判定依據 item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」第一段;規則說明見
+// 認列與區塊的規則只住這裡(BL-272 閘的判定依據 row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」第一段;規則說明見
 // scripts/hover-reveal-uniform-actions-invariant.mjs 檔頭):頁上每一個 .hover-reveal-collapsed → 它屬於哪一種列(group-hover/<群組>
 // 或格內的 hover-reveal-overlay)→ 那一列 → 那一列所在的區塊 → 區塊裡看得見的同類列。
 //

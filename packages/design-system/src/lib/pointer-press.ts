@@ -32,7 +32,7 @@
  *   - TreeView 列(`components/TreeView/tree-view.tsx` `handleRowClick` + 拖曳的按下,2026-12-04):列上 ⋯ 選單裡的點擊不選列、不搶焦點、不起拖曳
  *
  * 第三個同族判準 `fieldClickToggles`(2026-12-09,dptype):欄位類浮層開著時,點觸發欄位 = 收起,還是只開不關。
- * 規則只住 `components/Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」。
+ * 規則只住 `components/Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」。
  */
 
 /** click 事件裡 `pressLandedInDom` 用得到的部分(React 合成事件符合;原生事件的 `currentTarget` 型別是 `EventTarget | null`,不符合)。 */
@@ -100,7 +100,7 @@ export interface FieldClickShape {
  * - 能打字、挑完會自己收起 → 只開不關
  * - 能打字、挑完不收起(多選)→ 框裡有字只開不關,沒字切換
  * 日期區間不走這裡:欄位是兩顆端點鈕,點哪一端 = 開那一端(`components/DatePicker/date-picker.spec.md`「Active-end 機制」),開著不關。
- * 規則與 user 原話:`components/Field/field-controls.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」;
+ * 規則與 user 原話:`components/Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」;
  * 呼叫端:`components/SelectMenu/select-menu.tsx` `handleTriggerClick`(Select / Combobox / PeoplePicker)、`components/DatePicker/date-picker.tsx` 單日觸發欄位。
  */
 export function fieldClickToggles({ typeable, closesOnPick, hasTypedText }: FieldClickShape): boolean {

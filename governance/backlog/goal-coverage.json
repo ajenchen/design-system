@@ -207,8 +207,7 @@
           "plain": "例外名單的總量",
           "quote": "看的是檢查、規則、例外名單的總量會不會只增不減",
           "from": "governance/planning/2026-12-08-goal-coverage-plan.md:39",
-          "means": [{"what": "例外名單只准變短、都有到期日", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:165"}],
-          "gaps": ["G-30"]
+          "means": [{"what": "例外名單只准變短、都有到期日", "ref": "packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:165"}]
         },
         { "id": "sus-due", "plain": "到期日擠在同一天", "quote": "例外名單的到期日全是同一天", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:30", "gaps": ["G-15"] },
         { "id": "sus-growth", "plain": "其餘名單變長有沒有被擋", "quote": "名單「變長」的比對只讀一個檔", "from": "governance/planning/2026-12-08-goal-coverage-plan.md:109", "gaps": ["G-26"] },
@@ -357,8 +356,7 @@
     { "id": "G-26", "block": "sustainable", "plain": "凍結名單「變長」的比對只讀兩個檔,其餘名單靠各自的閘,擋不擋同一個 PR 改名單沒逐份查", "backlog": ["BL-279"], "since": "0.1.0-beta.162" },
     { "id": "G-27", "block": "no-miss", "plain": "逐句表合回後沒人回頭翻(過期的翻完了,沒有東西防它再發生)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
     { "id": "G-28", "block": "no-miss", "plain": "你說的話有沒有逐字進 source,機器驗不到(12-07 目標補充句至今只在 evidence)", "backlog": ["BL-314"], "since": "0.1.0-beta.162" },
-    { "id": "G-29", "block": "takeover", "plain": "接手檢查看不到兩種接手:規則住在記憶檔或待辦 README;沒明寫「由某支程式產生」", "backlog": ["BL-328"], "since": "0.1.0-beta.162" },
-    { "id": "G-30", "block": "sustainable", "plain": "檔頭的大小豁免(@size-budget-allow,現在 3 份規格)沒有到期日、不在任何到期名單", "backlog": ["BL-373"], "since": "0.1.0-beta.162" }
+    { "id": "G-29", "block": "takeover", "plain": "接手檢查看不到兩種接手:規則住在記憶檔或待辦 README;沒明寫「由某支程式產生」", "backlog": ["BL-328"], "since": "0.1.0-beta.162" }
   ],
   "review": {
     "version": "0.1.0-beta.162",

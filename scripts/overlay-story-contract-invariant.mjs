@@ -814,7 +814,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     // R7 確認框的後果句綁成說明(2026-11-27,產品 canary 回報 H21;dialog.spec.md「A11y 預設」確認框的後果句):
     // 危險操作確認框的 aria-describedby 指到的元素存在、字含那一句後果。四處:Dialog 展示「危險操作」(按「刪除專案」開)、test-only「開啟狀態」、
     // AgentPanel 歷史浮層裡第一列的「刪除」開的確認框(DS 元件內建)、Item Anatomy「列後面的三個位置」成員名單的列尾 × 開的移除確認框
-    // (2026-12-10 listrows;分享名單的「移除」同一份確認框,item-anatomy.spec.md「列尾移除:要不要先確認」)。
+    // (2026-12-10 listrows;分享名單的「移除」同一份確認框,row-suffix.spec.md「列尾移除:要不要先確認」)。
     // 同一列的拆法(把 aria-describedby 換成不存在的 id)也讓這一格紅。
     const CONSEQUENCE = [
       ['design-system-components-dialog-展示--destructive', 'button', '刪除專案', '刪除後無法復原'],

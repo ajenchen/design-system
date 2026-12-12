@@ -202,7 +202,7 @@ export interface SelectProps
    * 設了 → 已選值不走純文字 / Tag 預設 path,改用 consumer 提供的 ReactNode(收 selectedOpt)。
    * **view / readonly / disabled / edit 4 mode 共享同一 renderer**(field-controls.spec.md
    * 共享 contract (a),禁 edit-only)— renderer 輸出屬「值內容」(status icon+text 等語意呈現),
-   * view 態照常渲染;A 案撤的是 affordance(chevron/outline),非值內容(field.spec.md L6 分層)。
+   * view 態照常渲染;A 案撤的是 affordance(chevron/outline),非值內容(field.spec.md「定位」的分層)。
    * Searchable+open 仍走 input(搜尋優先)。Empty value(no selection)仍走 placeholder。
    *
    * 用例:PeoplePicker 用此 slot 把 single 選中的 person render 成 PersonDisplay
@@ -425,7 +425,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
       <>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>}
         {/* 2026-05-14 item-anatomy SSOT fix(per codex H2 propagation 斷點):加 nakedCellRowModeAlign
-            → DataTable rowHeight="hug" 的 cell 內 selected renderer 也對齊 first-line,不再 vertical-center 整 row。 */}
+            → DataTable 比一行高的列裡的 cell 內 selected renderer 也對齊 first-line,不再 vertical-center 整 row。 */}
         <span className={cn("flex-1 min-w-0 inline-flex items-center", nakedCellRowModeAlign)}>{selectedItemRenderer(selectedOpt)}</span>
       </>
     )
@@ -502,7 +502,7 @@ function ReadonlyDisplay({
       // family view 視覺尺寸統一。
       if (!value) return <span className={cn(fieldDisplayTextClass(sz), emptyColorCls, className)}>{emptyText}</span>
       // 2026-07-08 A 案回歸修正:selectedItemRenderer(值內容:status icon+text 等語意呈現)
-      // view 態照常渲染 — 無 chrome 無 chevron,只有值內容本身。分層原則(field.spec.md L6):
+      // view 態照常渲染 — 無 chrome 無 chevron,只有值內容本身。分層原則(field.spec.md「定位」):
       // 本 renderer 歸「值內容」,恆顯;A 案撤的是 affordance(chevron/outline),非值內容。
       // 對齊 field-controls.spec.md 共享 contract (a)「4 mode 共享同一 renderer(禁 edit-only)」。
       if (selectedItemRenderer && selectedOpt) {
@@ -731,7 +731,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
         style={fieldWidthStyle(width)}
         data-field-mode="edit" data-error={error ? '' : undefined}>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>}
-        {/* 與桌機同一條(select.spec.md「display-layer renderer props 必雙分支同消費」):值前綴 = 選中項的前綴(SelectedValuePrefix) */}
+        {/* 與桌機同一條(select.spec.md「顯示模式 › 雙分支同 SSOT」):值前綴 = 選中項的前綴(SelectedValuePrefix) */}
         {!StartIcon && value && <SelectedValuePrefix icon={SelectedOptIcon} iconClassName={selectedOpt?.iconClassName} startContent={selectedOpt?.startContent} iconSize={iconSize} />}
         {selectEl}
         {clearEl}
@@ -773,7 +773,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
 
     const [open, setOpen] = React.useState(defaultOpen)
     const [search, setSearchState] = React.useState('')
-    // 一鍵清空 × 有值、或可搜尋時框裡有打的字就出現(2026-12-09 dptype;規則與 user 原話住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
+    // 一鍵清空 × 有值、或可搜尋時框裡有打的字就出現(2026-12-09 dptype;規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     const showClear = clearable && (!!value || (searchable && search !== '')) && resolvedMode === 'edit'
     // onSearchChange 走 ref(同 agent-panel.tsx onModeChangeRef 的寫法):setSearch 身分因此穩定 —— 它以 `onSearchChange` 交給 SelectMenu,
     // SelectMenu 的 setSearch 與依賴它的 effect(關閉時清空、欄位內多選挑選後清空)才不會隨消費端的 inline 箭頭函式(select.stories.tsx
@@ -869,7 +869,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
     // 2026-12-09 起這一支只給關鍵字空白時的 Backspace(K1:鍵盤刪值 = 打字中的修改,清單開著不收)
     const clearValue = () => { setValue(''); setSearch(''); if (open) moveHighlightToFirst(listboxId) }
     // 按 ×(2026-12-09 dptype):清掉打的字與值,單選清完一律收起 —— 取代 K2「清單開著按 × 不收、反白回第一列」在單選的那一半
-    // (規則與 user 原話住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)。沒有值、只清打的字時不送 onChange。
+    // (規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)。沒有值、只清打的字時不送 onChange。
     // 收起照選完的路通知 consumer 的 onOpenChange(DataTable 格子編輯器收到 false = 結束編輯);焦點由 SelectMenu 的 onCloseAutoFocus 還給觸發欄位
     const pressClear = () => {
       if (value) setValue('')

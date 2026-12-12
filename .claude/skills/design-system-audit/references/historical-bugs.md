@@ -323,7 +323,7 @@ repo 根的治理 bootstrap 檔,其 root→cwd 合併鏈超過預設 32KiB 上�
 (5) `set -e` 不生效(2026-11-28 協調者實測:`emulate sh; set -e; false; echo after` 照印 after)—— 寫了 set -e 的指令串在中途失敗後照樣 commit:先推出 backlog --check 紅的 2474b0f0,同日本地又 commit 一次(56661b73,補在 d10f199a)。對照組:同三行交給 `bash -e -o pipefail -s <<'EOS'` 跑,停在 false、結束碼 1。機械面:`hooks/check_bash_command_shape.sh` (3) 提示(test 第 7 組正反各 3–4 格)。
 判準:在 zsh 裡跑 sh 寫法,第一行先 `emulate sh`;要失敗即停,整串交 `bash -e -s`;兩份輸出要比,先各自存成檔再比兩個檔;任何「0 筆 / 不支援 / 空」,先證明那個工具真的跑過(M32「回 0 筆先證明它拿得到資料」)。同族在 repo 裡的實例:`hooks/tests/run-all.sh` 的覆蓋率閉包原本是 `comm -23 <(…) <(…)`,comm 一失敗 UNTESTED 就是空字串 =「每支 hook 都有測試」,零報錯 —— 改成純 shell 集合差,`scripts/test-hook-test-fixture-guard-invariant.mjs` B14 在 PATH 放一支必定失敗的 comm,閉包照樣紅(舊寫法在同一格印 `Without: 0`)。
 **同族盤點(2026-11-20 PROC 修正段更正:上一版只掃了 `hooks/tests/`,卻寫成「hook 樹內全掃」,commit 訊息還把 run-all 寫成「repo 內唯一一處」,兩句都不對)**。對整個 repo 全文掃 `<(`(`git grep -n -F '<(' HEAD`,不截斷,271 行;`.sh` 的 97 行逐行分開「真的 `<(…)`」與「regex / 字串 / 註解裡的 `<(`」;真的 `>(…)` 0 處):還會被執行的 `<(…)` 全是 `while … done < <(…)` 這一種讀法,共 30 處,都沒改(不在 PROC 範圍,交主線指派)。逐處「讀到 0 筆會怎樣」:
-- 正式 hook 3 處:`hooks/check_naming_and_abstraction.sh:124`(D.2 sibling stories namespace BLOCKER,`find` 列同目錄的 stories)—— 0 筆 = `INCONSISTENT` 維持空字串,**BLOCKER 靜默放行**;`hooks/check_story_invariants.sh` 讀 `@story-trait-rationale` 宣告的那一行(`grep '@story-trait-rationale:'`)—— 0 筆 = 合法宣告拿不到抵免,該 trait 被要求補 story(這一半偏嚴、會假紅),但「格式錯」「理由是延後」兩種 P0 **靜默消失**;`hooks/stop_passive_logging.sh:279`(`git diff --name-only HEAD` 判 gov_edited)—— 0 筆而且這一輪沒有新 commit = 那次 Stop 不寫 governance-drift.jsonl,只少一筆軟性紀錄,不擋任何東西(這段 R4 已於 2026-12-05 退役,行號不再存在,理由見該檔 R4 段)。
+- 正式 hook 3 處:`hooks/check_naming_and_abstraction.sh:125`(D.2 sibling stories namespace BLOCKER,`find` 列同目錄的 stories)—— 0 筆 = `INCONSISTENT` 維持空字串,**BLOCKER 靜默放行**;`hooks/check_story_invariants.sh` 讀 `@story-trait-rationale` 宣告的那一行(`grep '@story-trait-rationale:'`)—— 0 筆 = 合法宣告拿不到抵免,該 trait 被要求補 story(這一半偏嚴、會假紅),但「格式錯」「理由是延後」兩種 P0 **靜默消失**;`hooks/stop_passive_logging.sh:279`(`git diff --name-only HEAD` 判 gov_edited)—— 0 筆而且這一輪沒有新 commit = 那次 Stop 不寫 governance-drift.jsonl,只少一筆軟性紀錄,不擋任何東西(這段 R4 已於 2026-12-05 退役,行號不再存在,理由見該檔 R4 段)。
 - fork 啟動器 21 處(兩支 × 三份,三份內容逐位元相同:`ds-canonical/fork/launchers/`、`ds-canonical/templates/product-launchers/`、`template/ds-product-template/governance/bin/`):`fork-governance-dispatcher.sh:29 / :47` 與 SessionStart 前導啟動器(檔名 `inject_fork_governance_preamble` 加 `.sh`;不寫成一個字,是因為 hook-citation-liveness 閘把 `inject_` 開頭的 `.sh` 一律當 hook 名去 hook 樹找,這支是啟動器、不在 hook 樹)`:21 / :33`(`compgen -e` 清 GIT_* / LD_* / DYLD_* / BASH_ENV / NODE_OPTIONS 等注入變數與 *_TOOL_INPUT)、`dispatcher :33` 與 `preamble :25`(`compgen -A function` 清繼承函式)—— 0 筆 = **一個都沒清、照常往下跑**(只有 PATH 例外:迴圈後無條件重設);`dispatcher :97`(jq 讀 manifest 的 provider 環境對照)—— 0 筆 = 不做別名對照,jq 失敗也被 `2>/dev/null` 吃掉。兩支在迴圈上方的註解都寫這段是縱深防線,前面還有生成的 hook 指令自帶的清環境前綴(dispatcher :17–:22、preamble :11–:14),所以 0 筆是少一道,不是全沒有。
 - 測試 6 處:`hooks/tests/test_check_consumer_code_quality.sh:85`、`test_check_opacity_token_usage.sh:196 / :210`、`test_check_token_hygiene.sh:72`(jq 讀登記清單產生測試格)—— 0 筆 = 那幾格沒跑、suite 照綠;`packages/governance/test/product-launcher-runtime.test.mjs:54 / :66`(假 hook 用 `compgen -e` 查注入變數有沒有漏進來)—— 0 筆 = 漏了也查不到、測試照綠。
 另有 1 處在 `hooks/tests/` 裡是 printf 印出來當測資的字串(`< <(cat <<'EOF'`),不會被執行。
@@ -624,7 +624,7 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 > - 每 finding 必 **materiality 三分類**(material=影響使用者/contract/a11y;marginal=措辭 nit;false-positive)+ adversarial 二次驗證 filter audit 高估,再決定修不修。
 > - **doc-alignment「改一處看 N 處」**:component 有多面向(spec frontmatter / tsx meta / props 表 / Inspector argTypes / ColorMatrix / ModeMatrix / Accessibility prose / principles / showcase / jsDoc),改一處要全掃 — reruns 一直抓我這缺口。
 > - 收斂靠決定性 CI gate + 寫入時紀律,非稽核 loop;deep-audit = 週期性工具(release/季度)非對沒變內容反覆跑。
-> - **已 codify(2026-06-01)**:`deep-audit-cross-codex/SKILL.md` Phase C.0 rerun-stop-gate anchor + `references/triage-rubric.md`「收斂判準」完整三分類表 + 「改一處看 N 處」。放 skill 而非新 M-rule(velocity cap + skill-specific,不增 every-session context)。
+> - **已 codify(2026-06-01)**:`deep-audit-cross-codex/SKILL.md` Phase C.0 rerun-stop-gate anchor + `references/triage-rubric.md`(當時的「收斂判準」段,現併入「Triage and convergence rubric」)完整三分類表 + 「改一處看 N 處」。放 skill 而非新 M-rule(velocity cap + skill-specific,不增 every-session context)。
 >
 > ## Sub-rule 5 — Audit-FIX triage 別過度保守:非-SSOT-UI/UX 一律 AUTO 修到完美(2026-06-28,user 連兩次糾正「為何沒做」)
 >
@@ -638,7 +638,7 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 >
 > **驗證鐵律(user「不要改A壞B」)**:加 optional prop = 跑 `build:lib`(型別 surface);動 aria = a11y audit **per-story 比對 committed baseline**(總數可能 axe flake ±2,要看「我改的元件有沒有新增 violation」而非總數)。
 >
-> **Sub-rule 5b — 「magic number 使用」≠「原則違規」(2026-07-01 layout-space 雙向翻車 anchor)**:audit sweep 抓「該用 token 卻硬寫值」時**禁把所有 magic number 當違規**——原則本質是**判斷**(regex 分不出),有明文邊界。錨例:layout-space sweep 我先 over-reach 全改(把 ProfileCard 內距 / apps scaffold / list 列間距 = 刻意固定值都 token 化)→ user 罵 → 我**過度縮手全撤**(連真違規 Sheet gap-4 也撤)→ user 再罵「這才是真違規你還放」。**穩定判準**:並列區塊/卡片/表單欄位、chrome 內距、header→content、content→action = **該 token**;同質 list 列間距 / micro-icon / 刻意視覺平衡 / 元件內部不對外的微幾何 = **magic number 合法不碰**。**教訓**:別把原則做成 binary(全違規/全沒事);SSOT-spec 定邊界,窄 hook 抓明確 pattern,LLM sweep 抓判斷題,其餘設計裁量。邊界已 codify → `tokens/layoutSpace/layoutSpace.spec.md`「該用 token vs 刻意固定」段 + audit dim 90 + hook Check 2。
+> **Sub-rule 5b — 「magic number 使用」≠「原則違規」(2026-07-01 layout-space 雙向翻車 anchor)**:audit sweep 抓「該用 token 卻硬寫值」時**禁把所有 magic number 當違規**——原則本質是**判斷**(regex 分不出),有明文邊界。錨例:layout-space sweep 我先 over-reach 全改(把 ProfileCard 內距 / apps scaffold / list 列間距 = 刻意固定值都 token 化)→ user 罵 → 我**過度縮手全撤**(連真違規 Sheet gap-4 也撤)→ user 再罵「這才是真違規你還放」。**穩定判準**:並列區塊/卡片/表單欄位、chrome 內距、header→content、content→action = **該 token**;同質 list 列間距 / micro-icon / 刻意視覺平衡 / 元件內部不對外的微幾何 = **magic number 合法不碰**。**教訓**:別把原則做成 binary(全違規/全沒事);SSOT-spec 定邊界,窄 hook 抓明確 pattern,LLM sweep 抓判斷題,其餘設計裁量。邊界已 codify → `tokens/layoutSpace/layoutSpace.spec.md`「該用 token(縮放)vs 刻意固定」段 + audit dim 90 + hook Check 2。
 
 ### feedback_push_always_call.md 推播閘修補史(2026-09-10 / 09-11)
 
@@ -1710,7 +1710,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 - 規則 4「容器自己判」:「起因:2026-11-17 Dialog「大檔位:對話框裡放表格」最後是有框的表格,底部卻是 DialogBody 寫死的 48(照第 2 列應 16 / 24);清單制的閘沒登記那則範例,所以沒被量到。user 同日原話(逐字):「‘表格底部留白依規則該用 loose‘若規格真是這樣，你這次又亂搞的root cause是什麼？layout space的設計原則為何每次都能搞錯…之前不知道做了多少個機械匣，啊還不是沒屁用？到底要怎樣才能根本解？確保你每次該遵循layout space設計原則的地方都有遵循？」」
 - 規則 4 Note:「(2026-11-17 前 DialogBody / SheetBody 把 48 寫死,不看最後一個是什麼)」
 - 規則 4「沒寫到的三種容器」:「2026-11-28 更正:修前本句寫「不擋頁面時 = 第 4 列,底部與頂部同值(與 Popover 同一邊,被上限卡住在捲的 Popover 同樣不給 48)」,沒跟上 2026-11-27 改版的第 1 列,與實作(`layoutSpace.css` 「貼內容的容器後面接 footer」那一條)相反。」
-- 「該用 token vs 刻意固定」表下註:
+- 「該用 token(縮放)vs 刻意固定」表下註:
 > **2026-09-12 更正**:右欄原本舉的例子是「FieldGroup 三級固定 gap,不隨 density」——**那個例子跟左欄第一列自相矛盾**:
 > 左欄逐字說「並列獨立 區塊 / 卡片 / **表單欄位** 之間 → 規則 3 parallel = loose」,而 FieldGroup 管的正是表單欄位之間的間距。
 > 同一個概念同時出現在兩欄,是真矛盾不是細節。該例子來自 `31383ac4`(2026-07-02)的防漂移補強,

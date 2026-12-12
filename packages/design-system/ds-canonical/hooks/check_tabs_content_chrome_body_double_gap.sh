@@ -8,7 +8,7 @@
 #
 # 兩者同屬「overlay-body layout-space 合規」domain,折進一 hook(不增 hook 數)。
 #
-# Root invariant(item-anatomy.spec.md「垂直 padding 歸屬 / 禁雙重 padding」+ layoutSpace.spec.md
+# Root invariant(item-anatomy.spec.md「垂直 padding 歸屬」+ layoutSpace.spec.md
 # 規則 2「Header → element = 單一 tight」):兩元素之間的 gap 只能有一個 owner。
 # - DialogBody/SheetBody/SurfaceBody 內層 padded div 已用 `pt-/py-[var(--layout-space-tight)]`
 #   擁有 header→content 的 chrome gap。
@@ -504,7 +504,7 @@ $(printf '%b' "$UNJUSTIFIED" | sed 's/^/    /' | awk 'NR <= 10')
   DialogBody/SheetBody/SurfaceBody 內層已用 pt-/py-[var(--layout-space-tight)] 擁有 header→content
   的 chrome gap;TabsContent 預設又帶 mt-[var(--layout-space-tight)](tabs.tsx,為緊接 tab bar 而設)。
   tabsSlot composition 把 tab bar 抬進 header 後,兩個 owner 疊加 = 雙重 tight(md 24 / lg 32)。
-  一軸只能有一個 spacing owner(item-anatomy.spec.md「垂直 padding 歸屬 / 禁雙重 padding」)。
+  一軸只能有一個 spacing owner(item-anatomy.spec.md「垂直 padding 歸屬」)。
 
   ── 修法 2 選 1 ──
     (a) chrome body 內的 TabsContent 加 \`className="mt-0"\` 把 ownership 轉移給 body

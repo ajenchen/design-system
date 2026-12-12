@@ -10,7 +10,7 @@
 #   BLOCK exit 2 if title prefix ≠ `Apps/<APP_NAME>/`。
 #   Skip(exit 0): non-edit tool / out-of-scope path / empty content /
 #     `@app-story-title-skip:` escape / no `title:` field。
-# SSOT: packages/design-system/ds-canonical/rules/story-rules.md「Title 命名 2-namespace canonical」
+# SSOT: packages/design-system/ds-canonical/rules/story-rules.md「Title 命名」
 
 set -u
 

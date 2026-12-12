@@ -52,7 +52,7 @@ Checkpoint 0。
 ```
 
 **絕對不可**:
-- ❌ 只掃 3 家同 DS 就收工(違反 benchmark-sources.md「至少 5 家跨 tier」)
+- ❌ 只掃 3 家同 DS 就收工(違反 benchmark-sources.md「每次 research 至少挑 5 家,跨 DS + SaaS + platform」)
 - ❌ 用 user confirmation 代替 research coverage/evidence 判定
 - ❌ 抓 demo video / 口述而非 screenshot 或 link(失真)
 

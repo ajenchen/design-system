@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/color/color.spec.md#Hover 換色配對總則 「**底色不換,在上面疊一層**:`hover:bg-interaction-hover` / `active:bg-interaction-active`」 sha:3df0b4f6c1de
- * @implements packages/design-system/src/tokens/color/color.spec.md#Hover 換色配對總則 「**借用別的底色的配對一律禁止**(例:有底色的元素換成透明底專用的 `--neutral-hover`)。」 sha:3df0b4f6c1de
+ * @implements packages/design-system/src/tokens/color/color.spec.md#Hover 換色配對總則 「**底色不換,在上面疊一層**:`hover:bg-interaction-hover` / `active:bg-interaction-active`」 sha:52f467f2596a
+ * @implements packages/design-system/src/tokens/color/color.spec.md#Hover 換色配對總則 「**借用別的底色的配對一律禁止**(例:有底色的元素換成透明底專用的 `--neutral-hover`)。」 sha:52f467f2596a
+ * @implements-reviewed 2026-12-12: 段內「命名 › Tailwind 轉接不改名」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
  * @gate-contract
  *   保證: 同一個元素的 class 組合裡,同一型態內滑過 / 按住時的底色回饋必須是「這個元素自己靜止底色」的那一種 ——
  *         (a) 靜止底是「底」(--canvas / --surface / --surface-raised)→ 底色不換,疊 `bg-interaction-hover` / `-active`(2026-09-25 B8);

@@ -36,7 +36,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
  * 用 Button iconOnly dismiss **size="xs"** — 非 Inline Action、非自刻 button。
  * Rationale(Notification banner family canonical):
  * - Notice / Alert / Toast 屬 **notification banner family**(ephemeral、px-4 py-3 固定不隨 density),
- *   dismiss 是邊角小 affordance,xs 視覺不搶眼不跟 content 競爭。見 `overlay-surface.spec.md`
+ *   dismiss 是邊角小 affordance,xs 視覺不搶眼不跟 content 競爭。見 `overlay-chrome-sizing.spec.md`
  *   「Chrome dismiss size canonical」(overlay header 走 sm native + 負 margin trick;xs 只用於 notification banner family)
  * - Close 左側可加 refresh / share(action group region),皆統一 xs
  * - `dismiss` prop 自動套 variant="text" + fg-muted override
@@ -70,7 +70,7 @@ const NOTICE_LAYOUT = [
   // token `--item-gap-label-desc-reading` 名實相符。詳 notice.spec.md「Typography」段。
   'text-body',
   // 水平內距寫在元件的值 --notice-px(token-system.spec.md「命名」的元件的值:主人 Notice、Alert 也寫,所以登記在 token-registry.json;值 = px-4 的 16px,不變):右側操作區(列的右端後綴)讀同一顆當「與內容的最小距離」
-  //(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。Alert fixed 換的是這顆變數(alert.tsx),兩邊一起動。
+  //(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。Alert fixed 換的是這顆變數(alert.tsx),兩邊一起動。
   '[--notice-px:1rem] px-[var(--notice-px)] py-3',
 ].join(' ')
 

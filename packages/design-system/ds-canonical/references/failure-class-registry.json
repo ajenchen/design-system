@@ -717,8 +717,9 @@
    "reason": "T4",
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:ea10e885999d",
-    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:61b53138e52e",
+    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改",
+    "@implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改"
    ]
   },
   {
@@ -750,8 +751,9 @@
    ],
    "retire": "被別的 PR CI 閘完全涵蓋(防線健康零捕獲 + knowledge-prune 判定)時從計畫移除",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Fork fresh/cached checkout 必顯式跑公開入口 `npm run setup:all`:先依 committed exact package/lock 安裝、驗簽並執行 role hard gate」 sha:ea10e885999d",
-    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Fork fresh/cached checkout 必顯式跑公開入口 `npm run setup:all`:先依 committed exact package/lock 安裝、驗簽並執行 role hard gate」 sha:61b53138e52e",
+    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改",
+    "@implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改"
    ]
   },
   {
@@ -797,9 +799,10 @@
    "deviation": "跟 workflow:a11y-and-size.yml 同一件事(原因、實測、歸位條件寫在那一列):成本裝得下 PR,只因 size-limit 目前紅(Button / AppShell / Dialog 超預算)不得帶紅進 CI;修綠後把計畫指令 npx --no-install size-limit 逐字接進 ci.yml、本列改 pr-ci",
    "retire": "移進 PR CI 後改 pr-ci",
    "implements": [
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%」 sha:ea10e885999d",
-    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:ea10e885999d",
-    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改"
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Per component gzip size 上限(eg. Button ≤ 5KB / DataTable ≤ 50KB);CI fail if regress > 10%」 sha:61b53138e52e",
+    "@implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`(原始 byte `totalKB`/`entriesKB` + 含相依 gzip 的 `sizeLimit` 段」 sha:61b53138e52e",
+    "@implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改",
+    "@implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改"
    ]
   },
   {
@@ -2070,7 +2073,7 @@
   },
   {
    "ref": "packages/design-system/ds-canonical/rules/ui-development.md#Token 命名 4 條硬規則",
-   "sha": "e4d7e4cbbc09",
+   "sha": "2a3d4a4c36dc",
    "reason": "token 命名判斷(籠統 / 孤立 / 自創縮寫 / 語義混色名)要讀名字的語意,沒有確定性條件;「禁 primitive 色名作 utility」住 Tailwind 5 條核心,由 check_naming_and_abstraction.sh 管"
   },
   {
@@ -2252,6 +2255,21 @@
    "sha": "56d3e3e5573d",
    "quote": "讓人一看就懂",
    "reason": "AI 仍要做:看不看得懂機器判不出,AI 在說明區塊(ai-note)寫完自己讀一遍"
+  },
+  {
+   "ref": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西(Row suffix)設計原則",
+   "sha": "9feac48d5d5b",
+   "reason": "AI 仍要做:檔頭只寫 Layout Family 與搬出沿革(2026-12-12 從 item-anatomy.spec.md 搬出,BL-373),不是畫面規則;AI 在搬段 / 新增段落時照寫"
+  },
+  {
+   "ref": "packages/design-system/src/components/Field/field-interaction.spec.md#欄位互動:點欄位開關浮層、清除 ×、打開時焦點去哪",
+   "sha": "66fbec325572",
+   "reason": "AI 仍要做:檔頭只寫 Layout Family 與搬出沿革(2026-12-12 從 field-controls.spec.md 搬出,BL-373 / BL-387),不是畫面規則;AI 在搬段 / 新增段落時照寫"
+  },
+  {
+   "ref": "packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列尾移除:要不要先確認",
+   "sha": "20daa6e94a29",
+   "reason": "AI 仍要做:「什麼時候生效」決定要不要先跳確認框是產品流程的判斷,機器分不出畫面上有沒有「儲存」;AI 在寫列尾移除(範例與產品頁)時照這張表選做法。確認框的後果句綁成說明由 scripts/overlay-story-contract-invariant.mjs R7 量(成員名單的移除確認框那一格)"
   }
  ],
  "frozenListDue": {

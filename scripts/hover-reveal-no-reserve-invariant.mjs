@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#滑過才出現的列尾後綴 「**沒出現時不佔位,內容用滿整列;出現時內容截斷讓位**。」 sha:fd79fa0965da
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「**沒出現時不佔位,內容用滿整列;出現時內容截斷讓位**。」 sha:fd79fa0965da
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#格內滑過才出現的鈕 「**一格最多兩顆**」 sha:e058eb4656e6
+// @implements-reviewed 2026-12-12: 「**沒出現時不佔位,內容用滿整列;出現時內容截斷讓位**。」所在的段從 item-anatomy.spec.md 原文搬到「row-suffix.spec.md」(BL-373),規則沒改,判定不用改
+// @implements-reviewed 2026-12-12: 兩段從 item-anatomy.spec.md 原文搬到 row-suffix.spec.md(BL-373),規則文字沒改;補上本閘一直在量的「格內滑過才出現的鈕」那一段的宣告,判定不用改
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的後綴:沒出現不佔位(BL-221,2026-12-03);出現時 —— 列尾 / 表頭截斷讓位,格內浮在字上、被蓋住的字淡出(BL-251,2026-12-06)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// SSOT:`packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」
+// SSOT:`packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」
 // 與「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」。
 // 實作 = `styles/base.css` 的 `hover-reveal-collapsed` / `hover-reveal-expanded`(列尾 / 表頭)、`hover-reveal-overlay`(格,`hoverGroup="cell"`)
 // + `item-anatomy.tsx` `ItemSuffix hoverReveal`(側欄另有列鈕右內距只在出現時讓出,`sidebar.tsx` revealReserve)。
@@ -57,8 +60,8 @@ import { createRequire } from 'node:module'
 
 const TOL = 1
 
-/** 格內最多幾顆(item-anatomy.spec.md「格內滑過才出現的鈕」;一手對照 governance/planning/2026-12-06-bl251-cell-hover-actions-overlay.md) */
-// @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1120 「**一格最多兩顆**」
+/** 格內最多幾顆(row-suffix.spec.md「格內滑過才出現的鈕」;一手對照 governance/planning/2026-12-06-bl251-cell-hover-actions-overlay.md) */
+// @value-source: packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md:161 「**一格最多兩顆**」
 const MAX_OVERLAY_ACTIONS = 2
 /** 鈕底下「沒有字」的上限 / 「有字」的下限(像素比例;字是 14px 的中文 / 英文,一顆鈕 24×24 底下有字時實量 ≥ 8%) */
 const INK_GONE = 0.005

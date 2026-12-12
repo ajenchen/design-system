@@ -154,7 +154,7 @@ DataTable 依列取值的參數一律 `get` + `Row` + 取的東西,收 `row: TDa
 
 ## 列後面的位置(2026-12-09 登記,0.1.0-beta.162)
 
-規則住 `../../src/patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」(名字後面 / 行尾 / 列尾各放什麼、對齊哪裡、哪兩個不能同時出現),這裡只記名字。名字的形狀 =「哪一行(`label` / `description`)」+「那一行的哪裡(緊接在字後面 = `End`;那一行的最右邊 = `LineEnd`)」+ DS 既有的 `Content`(傳 ReactNode 的內容插槽,同 `endContent`)。
+規則住 `../../src/patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」(名字後面 / 行尾 / 列尾各放什麼、對齊哪裡、哪兩個不能同時出現),這裡只記名字。名字的形狀 =「哪一行(`label` / `description`)」+「那一行的哪裡(緊接在字後面 = `End`;那一行的最右邊 = `LineEnd`)」+ DS 既有的 `Content`(傳 ReactNode 的內容插槽,同 `endContent`)。
 
 | 名字 | (1) DS 既有詞彙 | (2) 世界級 | (3) DS 別處 | 結論 |
 |---|---|---|---|---|

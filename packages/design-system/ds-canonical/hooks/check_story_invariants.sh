@@ -788,7 +788,7 @@ ${CANON_HITS}
 ${SPEC_HITS}"
 
   # R5.5(2026-05-17 升級補 gap):中英夾雜 detection — common-word 應中文化
-  # 對齊 story-rules.md「name: 必中文人話」+ M10 proactive scan。
+  # 對齊 story-rules.md「Title 命名 › Story `name:` field 必中文人話」+ M10 proactive scan。
   # Exempt list:framework / brand / DS API value names(中英並列習慣保留英)
   # Python single-file 一次掃整檔(grep regex 對 unicode + word-boundary 在 macOS bash 不穩)
   MIXED_HITS=$(python3 - "$SCAN_FILE" <<'PY'
@@ -1333,7 +1333,7 @@ rule_secondary_variant_pair() {
   fi
   grep -q '@secondary-pair:' <<< "$NEW_CONTENT" && return 0
   local hits
-  # 2026-11-27 r72(協調者追加):同一個 JSX 元素帶 `danger` 的 secondary 不算 —— button.spec.md「danger 組合」表
+  # 2026-11-27 r72(協調者追加):同一個 JSX 元素帶 `danger` 的 secondary 不算 —— button.spec.md「danger prop — 語意意圖」的組合表
   # 明文 `secondary` + `danger` =「有警示意圖，但點下去還可以反悔——後面還有一層確認」(:228),本來就不是「單獨的觸發鈕」。
   # 照元素判(開始標籤可能跨多行):從 variant="secondary" 往前找到它所在的 `<Tag`,往後找到開始標籤結尾的 `>`
   #(略過 {…} 與引號裡的 >),標籤裡有 `danger` 屬性(不是 danger={false})才排除。其餘照舊擋。

@@ -14,6 +14,10 @@
  *     C6 DS(src、ds-canonical)與 scripts/ 裡的「檔名:行號」引用指得到東西:(a) 不指空行、不超出檔尾;(b) 被引用的檔改過之後,
  *        引用寫下時那一行還在原位(位移 / 被刪改且位移 = 紅;基準 = base,這次變更才寫的引用改拿寫下它的 commit);
  *        (c)「檔名#宣告」引用的宣告存在;(d) 只准符號指法的檔(SYMBOL_ONLY_TARGETS:data-table.tsx / tree-view.tsx)一律不准被行號引用。
+ *        (e) 行號後面緊接引文的,被引用的那一行(範圍)要真的有那句(去空白標點比;不看 base,早就偏掉的也抓;@value-source 那一行歸 gate-reachability);
+ *        (f) 這次變更新寫的行裡,不准出現解析不到檔的行號寫法(檔名 + 空格 + L 行號 / 括號裡只有冒號行號 / spec 冒號行號 / 本檔、同檔 + 行號;
+ *        既有的不追溯,只看 base 之後新增或改寫的行)。(e)(f) 2026-12-12 BL-378 L-04 加。兩面對照(--root 對 6ff7bd82 的樹、--base=HEAD):(e) 紅 9 筆並指名
+ *        (action-row-order-invariant.mjs 三處、story-layer-drift-invariant.mjs 兩處等),現況 0 筆;(f) 在那棵樹加一行括號冒號行號 → 紅並指名那一行,拿掉 → 0 筆。
  *        歷史紀錄寫 `<sha>:路徑:N` / 「當時第 N 行」;合成夾具標 @cite-fixture。
  *   紅: 任一條有違規 → 指名 file:line / 登記項並 exit 1;--selftest 以合成正反例證明六條各在指定處紅(每條至少一組兩面對照)。
  *   綠: 現況六條 0 筆;靜態(TypeScript AST + 文字;C6(b) 另讀 git diff / blame),不讀時間、不開瀏覽器,重複跑結果相同;任一條讀不到它的
@@ -399,6 +403,72 @@ export function findSymbolOnlyLineCites(cites, targets = SYMBOL_ONLY_TARGETS) {
   }))
 }
 
+/** 引文比對用:NFKC 後只留文字與數字(空白、標點、markdown 記號、全半形差都不算),「…」分段各自比 */
+export const squashQuote = (s) => s.normalize('NFKC').replace(/[^\p{L}\p{N}=<>≠+-]+/gu, '')
+const QUOTE_AFTER_CITE = /^`?[ \t]{0,2}(?:的[ \t]*)?「([^「」\n]{2,160})」/
+
+/**
+ * (e) 行號後面緊接引文(「檔名:行號「那一句」」):被引用的那一行(範圍)要真的有這句。行號偏了、引文還在 → 讀者照行號找不到;
+ * 引文整檔都找不到 → 原文改寫了或引文不是逐字(M36:引號裡的字必須逐字)。跟 (b) 不同:這條不看 base,base 之前就偏掉的也抓得到
+ * (BL-378 L-04:稽核列的行號引用在 HEAD 仍偏,(a)(b) 都放行)。`@value-source:` 那一行不歸這裡 —— 它的行號只供人定位、
+ * 那一句由 gate-reachability 逐字比(一條規則一支閘)。純函式:textOf(檔) → 全文;linesOf(檔) → 行陣列。
+ */
+export function findMisquotedLineCites(cites, textOf, linesOf) {
+  const problems = []
+  for (const c of cites) {
+    const src = textOf(c.from)
+    if (src == null) continue
+    if (src.slice(src.lastIndexOf('\n', c.index) + 1, c.index).includes('@value-source:')) continue
+    const m = QUOTE_AFTER_CITE.exec(src.slice(c.index + c.raw.length, c.index + c.raw.length + 200))
+    if (!m) continue
+    const L = linesOf(c.target)
+    if (!L) continue
+    const pieces = m[1].split(/…|\.\.\./).map(squashQuote).filter((p) => p.length >= 2)
+    if (!pieces.length) continue
+    const has = (text) => { const s = squashQuote(text); return pieces.every((p) => s.includes(p)) }
+    if (has(L.slice(c.n - 1, c.end ?? c.n).join('\n'))) continue
+    const at = L.findIndex(has)
+    problems.push({
+      where: `${c.from}:${c.line}`,
+      msg: at >= 0
+        ? `「${c.raw}」後面引的「${m[1].slice(0, 40)}」不在 ${c.target} 那一行,現在在第 ${at + 1} 行 —— 改指段名(「檔名」「段名」)或宣告名;非留行號不可就改成新行號`
+        : `「${c.raw}」後面引的「${m[1].slice(0, 40)}」在 ${c.target} 整檔找不到(原文改寫了,或引號裡不是逐字)—— 照現行原文逐字改,或改指段名、拿掉引號`,
+    })
+  }
+  return problems
+}
+
+/**
+ * (f) 這次變更新寫的「解析不到檔的行號」→ 紅。C6 只認「檔名:行號」;下面幾種寫法沒有可解析的檔名,(a)(b)(e) 全都量不到,
+ * 偏掉也沒人知道(BL-378 L-04 稽核列:date-picker.tsx 的括號冒號行號、select-menu.tsx 的「spec + L 行號」、chrome-header.tsx 的
+ * 「檔名 + 空格 + L 行號」)。既有的不追溯(只看 base 之後新增 / 改寫的行;全樹逐條改是另一件事),新寫的改成「檔名」「段名」、
+ * 宣告名,或可驗證的「檔名:行號」。L 後面只收兩位數以上:L1–L9 在規格裡多是層名(field.spec.md 的 L1–L5)。
+ */
+export const UNANCHORED_LINE_REFS = [
+  { form: '檔名 + 空格 + L 行號(冒號才解析得到)', re: /((?:[\w.@-]+\/)*[\w.@-]+\.(?:spec\.md|md|tsx?)|[\w.@-]+\.spec|\bspec|本檔|同檔)`?[ \t]+L\d{2,4}(?:[ \t]*[-–][ \t]*L?\d+)?(?![\w])/g, path: true },
+  { form: '括號裡只有冒號行號(沒寫哪個檔)', re: /[(（][ \t]*:[ \t]*\d{2,5}(?:[ \t]*[-–][ \t]*\d+)?[ \t]*[)）]/g },
+  { form: 'spec 冒號行號(沒寫哪份規格)', re: /(?<![\w./-])spec(?:\.md)?[ \t]*:[ \t]*L?\d+/g },
+  { form: '本檔 / 同檔 + 行號', re: /(?:本檔|同檔)[ \t]*[:：]?[ \t]*L?\d{2,5}(?!\d)/g },
+]
+export function findNewUnanchoredLineRefs(file, text, addedLines, resolvesInRepo = () => true) {
+  const problems = []
+  let offset = 0
+  text.split('\n').forEach((line, i) => {
+    const lineStart = offset
+    offset += line.length + 1
+    if (!addedLines.has(i + 1)) return
+    for (const f of UNANCHORED_LINE_REFS) {
+      for (const m of line.matchAll(f.re)) {
+        if (/https?:\/\/\S*$/.test(line.slice(0, m.index)) || isFixtureLine(text, lineStart + m.index)) continue
+        // 檔名寫出來的,只管指 repo 裡的檔(外部原始碼釘在某個 commit 的行號是 M22 要的出處寫法,例 next-themes 的 index.tsx)
+        if (f.path && m[1].includes('.') && !resolvesInRepo(m[1]) && !resolvesInRepo(`${m[1]}.md`)) continue
+        problems.push({ where: `${file}:${i + 1}`, msg: `「${m[0].trim()}」:${f.form} —— 這種行號解析不到檔,偏掉也量不到;改寫成「檔名」「段名」、宣告名,或可驗證的「檔名:行號」` })
+      }
+    }
+  })
+  return problems
+}
+
 /** `git diff -U0` 原文 → Map<檔, { hunks:[{a,b,c,d}], added:Set<新行號> }>(純函式) */
 export function parseUnifiedDiff(text) {
   const files = new Map()
@@ -549,7 +619,9 @@ export function scanCites(root, { argv = [], env = process.env, fix = false } = 
   const broken = findBrokenLineCites(cites, linesOf)
   const symbolOnly = findSymbolOnlyLineCites(cites)
   const anchors = scope.flatMap((f) => findBrokenAnchors(f, textOf(f), resolveCite, namesOf))
+  const misquoted = findMisquotedLineCites(cites, textOf, linesOf)
   let moved = []
+  let unanchored = []
   let baseNote = '(本機沒有可比對的 base,(b) 略過;CI 一定會比)'
   let base = null
   try { base = resolveBase(root, argv, env) } catch (e) { throw new InstrumentError(`C6(b) ${e.message}`) }
@@ -557,6 +629,8 @@ export function scanCites(root, { argv = [], env = process.env, fix = false } = 
     const r = spawnSync('git', ['diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', base.mergeBase], { cwd: root, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 })
     if (r.error || r.status !== 0) throw new InstrumentError(`C6(b) git diff ${base.mergeBase.slice(0, 8)} 失敗:${String(r.stderr ?? r.error?.message).trim().slice(0, 160)}`)
     const diff = parseUnifiedDiff(r.stdout)
+    const inScope = new Set(scope)
+    for (const [f, d] of diff) if (inScope.has(f) && d.added.size) unanchored.push(...findNewUnanchoredLineRefs(f, textOf(f), d.added, (p) => resolveCite(f, p) !== null))
     const baseLabel = `${base.ref}(${base.mergeBase.slice(0, 8)})`
     const git = (args) => {
       const out = spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
@@ -606,7 +680,7 @@ export function scanCites(root, { argv = [], env = process.env, fix = false } = 
     const after = scanCites(root, { argv, env, fix: false })
     return { problems: after.problems, fixed: [...byFile.values()].reduce((n, v) => n + v.length, 0), cites: after.cites, baseNote }
   }
-  return { problems: [...broken, ...symbolOnly, ...anchors, ...moved], fixed: 0, cites: cites.length, baseNote }
+  return { problems: [...broken, ...symbolOnly, ...anchors, ...misquoted, ...moved, ...unanchored], fixed: 0, cites: cites.length, baseNote }
 }
 
 // ─── 全樹 ────────────────────────────────────────────────────────────────────
@@ -746,6 +820,16 @@ export function runSelftest() {
   expect(symbolOnlyOf('正解是修 wrapper(`x.tsx:2` 的 `isKnownCompound` 補 `boolean`),') === 1 && symbolOnlyOf('    // (x.tsx:2-4),不再用 `ChevronDown` 反轉') === 1 && symbolOnlyOf('見 x.spec.md:3') === 0, 'C6(d):只准符號指法的檔被行號引用 → 紅(指得到也紅、範圍也紅);別的檔的行號不歸本條')
   expect(symbolOnlyOf('正解是修 wrapper(`x.tsx` 的 `isKnownCompound` 補 `boolean`),') === 0 && symbolOnlyOf('`x.tsx#A`') === 0 && symbolOnlyOf('`9935caf9:packages/design-system/src/components/X/x.tsx:2`') === 0, 'C6(d):符號指法 / 檔名#宣告 / 釘在 commit 的歷史引用 → 0 筆')
   expect(SYMBOL_ONLY_TARGETS.length === 2 && SYMBOL_ONLY_TARGETS.every((t) => /\/(data-table|tree-view)\.tsx$/.test(t)), 'C6(d):清單就是 DataTable / TreeView 兩支(與 active-editor-controller.ts 檔頭的範圍一致)')
+  // C6(e):x.spec.md 第 3 行是「row」。兩面:引文在那一行 → 0 筆;行號偏了(引文在別行)→ 紅並報新行號;引文整檔沒有 → 紅;@value-source 那一行不歸這條
+  const misquotedOf = (t) => findMisquotedLineCites(extractLineCites(from, t, resolveX), (q) => (q === from ? t : tree[q] ?? null), linesOf).map((p) => p.msg)
+  expect(misquotedOf('見 x.spec.md:3「row」與 `x.spec.md:3`「 row 」').length === 0 && misquotedOf('見 x.spec.md:2-3「row」').length === 0, 'C6(e):引文在被引用的那一行(範圍)裡 → 0 筆(空白、標點、反引號不算差)') // @cite-fixture
+  expect(misquotedOf('見 x.spec.md:1「row」').some((m) => m.includes('現在在第 3 行')) && misquotedOf('見 x.spec.md:3「欄位」').some((m) => m.includes('整檔找不到')), 'C6(e):行號偏了 → 紅並報現在第幾行;引文整檔沒有 → 紅') // @cite-fixture
+  expect(misquotedOf('// @value-source: x.spec.md:1「row」').length === 0 && misquotedOf('見 x.spec.md:1 之後「row」').length === 0, 'C6(e):@value-source 那一行歸 gate-reachability;引文沒緊接在行號後不判') // @cite-fixture
+  // C6(f):只看這次新增的行(addedLines);四種解析不到檔的行號寫法各紅一次,層名(L1–L9)、可解析的「檔名:行號」、沒新增的行、@cite-fixture 都不紅
+  const unanchoredOf = (t, added = new Set([1])) => findNewUnanchoredLineRefs('z.tsx', t, added).length
+  expect(unanchoredOf('canonical(spec L72)') === 1 && unanchoredOf('對齊 Range(:1068)') === 1 && unanchoredOf('ring-0 壓制照舊,spec:120') === 1 && unanchoredOf('textarea(本檔 :1454)') === 1 && unanchoredOf('家族區分(header-canonical.spec.md L23-30)') === 1, 'C6(f):新寫的「spec + L 行號」「(:行號)」「spec:行號」「本檔 :行號」「檔名 + 空格 + L 行號」各紅') // @cite-fixture
+  expect(unanchoredOf('淺框(field.spec.md L4)') === 0 && unanchoredOf('見 x.tsx:12 與 `x.spec.md`「row」') === 0 && unanchoredOf('對齊 Range(:1068)', new Set([2])) === 0 && unanchoredOf('// @cite-fixture 對齊 Range(:1068)') === 0, 'C6(f):層名 L4、可解析的引用、不是這次新增的行、@cite-fixture → 0 筆') // @cite-fixture
+  expect(findNewUnanchoredLineRefs('z.tsx', '同上 commit `next-themes/src/index.tsx` L23', new Set([1]), () => false).length === 0 && findNewUnanchoredLineRefs('z.tsx', '(per x.spec.md L23-30)', new Set([1]), (p) => p === 'x.spec.md').length === 1, 'C6(f):檔名指到 repo 外(外部原始碼釘 commit 的行號)不判;指到 repo 裡的檔照紅') // @cite-fixture
   // C6 範圍(R8-E28):同一棵暫存樹裡,gitignore 的 scripts/.gate-bundles 底下那支帶壞引用的打包檔不在掃描清單,旁邊的閘照掃
   //(兩面:名單拿掉 .gate-bundles 時,這一題因為 bundle.mjs 出現在清單裡而紅)
   const scratch = mkdtempSync(join(tmpdir(), 'owner-claims-selftest-'))

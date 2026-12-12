@@ -108,7 +108,7 @@
   --table-cell-pb: var(--table-cell-py);
 }
 
-[data-row-hug-divider] {
+[data-row-divider] {
   --table-cell-pb: calc(var(--table-cell-py) - 1px);
 }
 

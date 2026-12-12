@@ -129,7 +129,7 @@ export interface ChipAssistProps
    * 停用的原因(配 `disabled`;2026-12-04,BL-185;參數名同 Button / DropdownMenuItem)。給了原因的停用 chip 不轉原生 `disabled`:
    * Tab 停得到、按了不做事、滑過或聚焦出 Tooltip 說原因(標籤被截斷時:完整標籤一行、原因一行)、讀屏固定念原因(`aria-describedby`)。
    * 長相與原生停用相同(`data-disabled-focusable`,`styles/base.css` 的 `disabled:` 變體)。沒給原因照舊原生 `disabled`。
-   * 規則:`ds-canonical/references/keyboard-model-canonical.md`「停用但說明原因」。
+   * 規則:`ds-canonical/references/keyboard-model-canonical.md`「一串裡停用、但說明原因的項目:停得到」。
    */
   disabledReason?: string
 }

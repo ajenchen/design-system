@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 40 | **Title 命名 quality**」 sha:c5a0ede30efa
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 41 | **Story name jargon**(story-rules.md「禁 spec 內部代號」)」 sha:c5a0ede30efa
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 42 | **範例佔位符 / 抽象代號**(story-rules.md「禁佔位符」)」 sha:c5a0ede30efa
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 40 | **Title 命名 quality**」 sha:9d3658af3059
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 41 | **Story name jargon**(story-rules.md「禁止」)」 sha:9d3658af3059
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group O — Storybook content quality 「| 42 | **範例佔位符 / 抽象代號**(story-rules.md「禁止」)」 sha:9d3658af3059
+// @implements-reviewed 2026-12-12: 段內「禁 spec 內部代號」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
 /**
  * audit-story-quality.mjs — Deterministic DS-wide story title + name + jargon scan
  *

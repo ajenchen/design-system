@@ -513,8 +513,8 @@ Checks(原 instruction checks 7 條 + 新 cross-doc 3 條):
 # Cross-doc(2026-04-30 擴 scope)
 8. **Cross-spec full duplication**:同 canonical 在 ≥ 2 spec.md 完整描寫(非 pointer)
    = 違 Rule-of-3。grep 同 keyword 的 H2/H3 段落,若內容超過 5 行雷同 → flag。
-   Example: "Chrome dismiss size canonical" 完整段在 popover.spec.md + overlay-surface.spec.md
-   都有 → 一個必降為 SSOT pointer。
+   Example: "Chrome dismiss size canonical" 完整段若在 popover.spec.md 與 overlay-chrome-sizing.spec.md
+   都有 → 一個必降為 SSOT pointer(現況:只住 overlay-chrome-sizing.spec.md,popover 只留指標)。
 9. **Docblock-spec drift**:tsx 檔頭 / inline 註解 claim 某 canonical(「v5 unbounded trick
    2026-04-22」「xs canonical」「sm+trick」等),grep 對應 spec.md 是否一致。
    Example: overlay-surface.tsx docblock 寫「unbounded 從 xs canonical」但 inline-action.spec.md
@@ -1127,13 +1127,13 @@ Overlay primitive → SurfaceBody 中間 wrapper 必 `flex flex-col h-full`,斷�
 
 ## 41. Story name jargon(spec 內部代號)
 
-**Type**: Absolute / **Canonical**: story-rules.md「禁 spec 內部代號」 / **Home**: 無 escape
+**Type**: Absolute / **Canonical**: story-rules.md「禁止」 / **Home**: 無 escape
 
 **MUST chain `node scripts/audit-story-quality.mjs --check`**(SKILL.md Dim 41;jargon 清單以該 script 為準,禁 sub-agent 抽樣)。Grep story `name:` field 含 spec 內部代號(例:`L1-L9 | canonical | spec X | Stream Y | W1-W6 | Phase N | Dim N | M-rule`)。Hook `check_story_invariants.sh` R5(post-write)同源。本 dim DS-wide batch verify。
 
 ## 42. 範例佔位符 / 抽象代號
 
-**Type**: Absolute / **Canonical**: story-rules.md「禁佔位符」 / **Home**: 無 escape(用真實業務情境替代)
+**Type**: Absolute / **Canonical**: story-rules.md「禁止」 / **Home**: 無 escape(用真實業務情境替代)
 
 **MUST chain `node scripts/audit-story-quality.mjs --check`**(SKILL.md Dim 42;禁 sub-agent 抽樣)。Grep `.stories.tsx` body 含 `Option A/B/C` / `按鈕一` / `Foo/Bar/Baz` / `Lorem ipsum` / `Hello World` / `Test 1/2` 等。對齊 Polaris/Carbon 共識用 Jira/Stripe/Notion 真情境。
 
@@ -1349,7 +1349,7 @@ storybook 非 Internal,反之亦然)」時才 flag。已 subpath-only = 合規,n
 Your job(NO-SAMPLE,DS-src 全 component/pattern):LLM adversarial per-component 掃「並列區塊/卡片/表單欄位
 之間的 macro 垂直/水平 gap、chrome 水平內距、header→content、content→action button」—— 該用 density-scaling
 **layout-space token** 卻硬寫固定 `gap-N`/`space-y-N`/`p-N`/`px-N`(layoutSpace.spec.md 規則 1-6)。
-**判準邊界**(必先讀):`tokens/layoutSpace/layoutSpace.spec.md`「該用 token vs 刻意固定」段 —— **只抓 macro
+**判準邊界**(必先讀):`tokens/layoutSpace/layoutSpace.spec.md`「該用 token(縮放)vs 刻意固定」段 —— **只抓 macro
 結構違規,禁 flag 合法 magic number**(同質 list 列間距 / micro-icon / 刻意視覺平衡 / 元件內部不對外的微幾何)。
 **每 finding 必對抗二次驗證殺假陽性**(2026-07-01 錨:sweep 35 raw → 8 confirmed;over-flag ProfileCard/
 apps-scaffold/list-gap 均被覆核判非違規)。Consumer `check_layout_space_magic_numbers.sh` 只會放行

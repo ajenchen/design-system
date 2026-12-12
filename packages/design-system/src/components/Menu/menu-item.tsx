@@ -29,7 +29,7 @@ import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type 
  *   prefix > 24px  → h-[calc(1lh+var(--item-gap-label-desc-scanning)+desc_1lh)](size-aware -scanning[-lg] 變體)，對齊文字區塊
  *   無 description → prefix 上限 24px
  *
- * ── 後綴的位置（item-anatomy.spec.md「列後面的東西:三個位置」）──
+ * ── 後綴的位置（row-suffix.spec.md「列後面的東西:三個位置」）──
  *   tag                 → 第一行行尾，對第一行
  *   endContent / 開關   → 列尾，跟 prefix 同一條線（同一個 cva、同一條公式）
  *   大頭像 + 說明的列同時有 tag 與 endContent / 開關 → 後者排在第一行行尾、tag 的右邊，這一列不放列尾（「一翻兩瞪眼:這樣東西放哪」第 1 題）
@@ -248,7 +248,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       : 'inline'
 
     const hasPrefix = !!StartIcon || !!avatar || !!startContent || checkbox
-    // 整列的操作 / 控制(快捷鍵、箭頭、值、開關…)。放哪照 item-anatomy.spec.md「一翻兩瞪眼:這樣東西放哪」:
+    // 整列的操作 / 控制(快捷鍵、箭頭、值、開關…)。放哪照 row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」:
     // 大頭像 + 說明的列又有 `tag`(第一行行尾)→ 列尾會和它不同高 → 排在第一行行尾、`tag` 的右邊(第 1 題);其餘 → 列尾(第 2 題)
     const hasRowEnd = (!!endContent || !!switchIndicator) && !(isBlockAlign && !!tag)
 
@@ -412,15 +412,15 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
 
         {hoverRevealEnd ? (
           // 列尾只有一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`,例 AgentPanel 對話列的改名 / 刪除)→ 它直接當本列的右端後綴,不再包下面那層容器:
-          // 那層有自己的補距、又吃列的 gap,包著的話後綴收起(寬 0)時那段仍佔位,字提早截斷(BL-221;item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+          // 那層有自己的補距、又吃列的 gap,包著的話後綴收起(寬 0)時那段仍佔位,字提早截斷(BL-221;row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
           // 與內容的最小距離改由它自己的 rowPaddingEnd 給(同一個運算式 MENU_ITEM_PX),只在出現時才佔。
           React.cloneElement(hoverRevealEnd, { rowPaddingEnd: hoverRevealEnd.props.rowPaddingEnd ?? MENU_ITEM_PX })
         ) : (tag || endContent || switchIndicator) && (
           // @row-slot-handcraft-allow: MenuItem 自身即 row primitive（item-anatomy Family 1 owner），此 tag/endContent 容器是 MenuItem 自有 suffix slot 實作，非外部 consumer hand-craft → 不再 wrap ItemSuffix
-          // 這是列的右端後綴:與內容的最小距離 = 本列的右內距(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+          // 這是列的右端後綴:與內容的最小距離 = 本列的右內距(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
           // 傳的是 cva 寫內距的同一個運算式(MENU_ITEM_PX),容器換 `--item-px`(Command `gutter="surface"` 等)時一起動;
           // 後綴之間仍是下面的 gap-2,子選單指示那組的 gap-1 住在 DropdownMenuSubTrigger 的 endContent 裡、不受影響。
-          // 位置(item-anatomy.spec.md「列後面的東西:三個位置」):`tag` = 第一行行尾;`endContent` / 開關 = 整列的操作或控制。
+          // 位置(row-suffix.spec.md「列後面的東西:三個位置」):`tag` = 第一行行尾;`endContent` / 開關 = 整列的操作或控制。
           // hasRowEnd(上方)= 這一盒是列尾:對齊盒 = 前綴的對齊盒(同一個 cva、同一條公式:大頭像 + 說明時跟頭像同一條線,其餘一行高)。
           // 否則這一盒是第一行行尾(一行高):只有 `tag`,或大頭像 + 說明的列 `tag` 與操作同在 —— 操作排在 `tag` 右邊,
           // 行尾與列尾不以不同基準同時出現(同段「一條限制」)。

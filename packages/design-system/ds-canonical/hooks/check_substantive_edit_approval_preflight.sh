@@ -80,7 +80,7 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 # §18s / §18u 兩面釘住。
 # 同意句的判定(點名 + 直答、點名待辦、中途送來的訊息)在同一個 lib 的分類器,§18t。
 # 刻意不涵蓋:刪除(rm / git rm / find -delete)—— Edit / Write 工具無法刪檔,擋下就沒有任何授權途徑可走,
-# 屬於另一個政策問題,見 historical-bugs.md「N47 ① 複核」那一列。
+# 屬於另一個政策問題,見 historical-bugs.md「M37 第十二種形狀」(待辦總帳 N47)那一段。
 # N20(裸子字串誤擋純讀)2026-09-29 已修,見下方 bash_cmd_writes;§18f 改為放行期望。
 
 # 命令字串裡有沒有「會寫檔」的動作。回 0 = 有。

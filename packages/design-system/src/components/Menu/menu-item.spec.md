@@ -101,7 +101,7 @@ description 降一級：sm/md 的 label 14px → description 12px；lg 的 label
 
 ## 後綴的位置與對齊(`tag` / `endContent` / 開關)
 
-規則只住 `../../patterns/element-anatomy/item-anatomy.spec.md`「列後面的東西:三個位置」;MenuItem 的參數對到的位置:
+規則只住 `../../patterns/element-anatomy/row-suffix.spec.md`「列後面的東西:三個位置」;MenuItem 的參數對到的位置:
 
 | 參數 | 位置 | 對齊 |
 |---|---|---|

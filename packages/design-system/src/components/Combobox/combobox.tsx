@@ -125,7 +125,7 @@ function ComboboxTagStack({
   // `overflow-visible` → `overflow-hidden` 讓 narrow cell width 強制 clip(Tag 內建 truncate
   // 處理 text ellipsis,stack `-ml-0.5` 負 margin 在 wrapper 內不受影響)。對齊
   // `data-table.spec.md`「十一、Cell 單行截斷原則」(空間不足一律 ellipsis,不硬裁)+ MUI X / Ant Table column.ellipsis 共識。
-  // (2026-05-14 nakedCellRowModeAlign 同保留 — DataTable rowHeight="hug" cell first-line align canonical。)
+  // (2026-05-14 nakedCellRowModeAlign 同保留 — DataTable 比一行高的列裡的 cell first-line align canonical。)
   // TAG_ROW_CONTAINER_CLASS:`relative` =「+N」量尺的定位容器、`isolate` = Tag 的疊放值只在這一列裡比(OverflowTagList 檔頭)
   return ( // 表格自動行高的格裡:整區只佔第一行盒的高(nakedCellTagAreaInsetView;單列 / 換行第一列的 Tag 都在第一行中線,不把列撐高)
     <div className={cn(TAG_ROW_CONTAINER_CLASS, 'flex-1 min-w-0 flex items-center', nakedCellRowModeAlign, nakedCellTagAreaInsetView[tagSize], wrap ? 'flex-wrap' : cn(tagRowOverflowClass, tagRowFocusRoomClass))} style={{ gap: GAP }}>
@@ -562,7 +562,7 @@ function CustomCombobox({
   // 搜尋框在欄位內(`searchIn='trigger'`)—— 下方恆在的輸入框、按欄位不搬焦點、aria-activedescendant 接線共用這一個判斷
   // (PeoplePicker 多選 `searchIn='trigger'` 經本元件同吃,顯示規則 people-picker.spec.md §D / §E)
   const inlineSearch = searchable && searchIn === 'trigger'
-  // 一鍵清空 × 有值、或欄位內搜尋框裡有打的字就出現(2026-12-09 dptype,user 原話與規則住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」);
+  // 一鍵清空 × 有值、或欄位內搜尋框裡有打的字就出現(2026-12-09 dptype,user 原話與規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」);
   // 浮層內搜尋框的字在浮層裡,欄位上的 × 不看它
   const showClear = clearable && (value.length > 0 || (inlineSearch && search !== '')) && resolvedMode === 'edit'
   // 搜尋框(欄位內 / 本元件浮層內)握著焦點時,按本元件的零件(Tag ×、一鍵清空 ×、Tag 本體、空白處、箭頭,以及 +N 浮出清單裡的 Tag ×)
@@ -886,7 +886,7 @@ function CustomCombobox({
               label={t('combobox', 'clearAll', '清除全部')}
               focusOwner={() => inputRef.current ?? tagAreaRef.current?.closest<HTMLElement>('[role="combobox"]')}
               // 一鍵清空連打到一半的關鍵字一起清(兩種搜尋框位置同一條;select-menu.spec.md「搜尋關鍵字何時保留、何時清空」一鍵清空列)。
-              // 多選:清完清單不關(2026-12-09 dptype;規則住 Field/field-controls.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
+              // 多選:清完清單不關(2026-12-09 dptype;規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
               onClear={() => {
                 onChange?.([])
                 setSearch('')

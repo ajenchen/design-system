@@ -16,7 +16,7 @@
 //      點外面收起焦點留在點的地方,dropdown-menu.spec.md「A11y 預設」Focus —— 列裡沒有鍵盤焦點,出現的理由只剩「選單開著」那一條)
 //   H3 再開一次、按 Esc 關選單、等選單卸載、指標仍在遠處 → 焦點回到 ⋯ 且是鍵盤焦點(:focus-visible),⋯ opacity = 1
 //      (Esc → 回觸發鈕:dropdown-menu.spec.md「A11y 預設」;列裡有鍵盤焦點就出現、浮層關掉焦點回得去:
-//      item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」的規則與實作兩段 —— 這時亮著是規格要的,不是「一直亮」)
+//      row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」的規則與實作兩段 —— 這時亮著是規格要的,不是「一直亮」)
 // 2026-12-11 改(cifix9):舊 H2 用 Esc 關、在 data-state 一離開 open 就量 —— 量到的是收起動畫中、焦點還沒回 ⋯ 的那一段空窗
 //(BL-415 前 Radix 等卸載才還焦點;5e708177 的建置實量:收起那一刻焦點在 body、opacity 0,卸載後焦點回 ⋯、opacity 1)。
 // BL-415 把還焦點提前到關閉那一刻,空窗消失,舊 H2 就紅了 —— 被量的性質沒變,是舊量法拿「動畫中」代替「關掉了」(M37)。
@@ -49,7 +49,7 @@ export function judge(rows) {
     if (r.afterClose !== '0') bad.push(`${r.name} H2 在遠處點一下關掉選單、指標仍在遠處:⋯ opacity ${r.afterClose} ≠ 0`)
     if (!r.escReopened) bad.push(`${r.name} H3 前提:再點 ⋯ 沒打開選單`)
     else if (!r.escFocusVisible) bad.push(`${r.name} H3 Esc 關掉選單後焦點不在 ⋯ 上、或不是鍵盤焦點(:focus-visible)—— Esc 應回觸發鈕(dropdown-menu.spec.md「A11y 預設」)`)
-    else if (r.afterEsc !== '1') bad.push(`${r.name} H3 Esc 關掉選單、焦點回 ⋯(鍵盤焦點):⋯ opacity ${r.afterEsc} ≠ 1(列裡有鍵盤焦點就出現,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)`)
+    else if (r.afterEsc !== '1') bad.push(`${r.name} H3 Esc 關掉選單、焦點回 ⋯(鍵盤焦點):⋯ opacity ${r.afterEsc} ≠ 1(列裡有鍵盤焦點就出現,row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)`)
   }
   return bad
 }
