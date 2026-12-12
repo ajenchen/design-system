@@ -1100,18 +1100,23 @@ export function shotTrouble(shot, ctx, pair) {
 }
 /**
  * 一個帳本條目在頁面上的標題(白話):target 是機器識別欄(token 名、型別路徑…)不能為了白話改;target 本身過得了白話閘就用它,
- * 否則用說明句(note / do / reason)的第一句,識別碼只進出處段。回 null = 沒有 target。
+ * 否則用說明句(note / do / reason)的第一句,識別碼只進出處段。沒有 target 的條目(noVisibleChange 只有 reason,
+ * 0.1.0-beta.162 有 24 項因此整頁顯示「改動清單沒寫標題」)同樣用說明句的第一句;說明句也過不了白話閘 → null。
  */
 export function plainTitleOf(entry) {
   const target = entry?.target
-  if (!target) return null
   const plain = (text) => !jargonProblems(`<p>${esc(text)}</p>`).length
-  if (plain(target)) return { title: target, id: null }
-  for (const text of [entry.note, entry.do, entry.reason]) {
-    const first = String(text ?? '').split(/[。;;]/)[0].trim()
-    if (first && plain(first)) return { title: first.length > 60 ? `${first.slice(0, 60)}…` : first, id: target }
+  const firstPlain = () => {
+    for (const text of [entry?.note, entry?.do, entry?.reason]) {
+      const first = String(text ?? '').split(/[。;;]/)[0].trim()
+      if (first && plain(first)) return first.length > 60 ? `${first.slice(0, 60)}…` : first
+    }
+    return null
   }
-  return { title: '這項改動(識別碼收在出處)', id: target }
+  if (!target) { const title = firstPlain(); return title ? { title, id: null } : null }
+  if (plain(target)) return { title: target, id: null }
+  const title = firstPlain()
+  return title ? { title, id: target } : { title: '這項改動(識別碼收在出處)', id: target }
 }
 /** 不能比的圖依原因分開數(BL-446 核對 N2):點到的不是同一個 / 量具不穩各幾張。 */
 export function troubleCounts(troubled) {
@@ -2611,6 +2616,7 @@ function selftest() {
     const tPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: HEAD40, repo: '/r', items: tItems, decisions: [], preview: '', ...steady.sm })
     eq([/<h3>表格格底內距改掛到新的列屬性,表格畫面不變<\/h3>/.test(tPage.html), tPage.html.includes('識別碼:--table-cell-pb'), jargonProblems(tPage.html)], [true, true, []], '識別碼標題 → 白話標題、識別碼進出處')
     eq([plainTitleOf({ target: 'AccountMenuUser.avatar.status', note: 'x' }), plainTitleOf({ target: '--x-y' }), plainTitleOf({})], [{ title: 'AccountMenuUser.avatar.status', id: null }, { title: '這項改動(識別碼收在出處)', id: '--x-y' }, null], '對照組:白話 target 照用;沒有說明句 → 固定句、識別碼進出處')
+    eq([plainTitleOf({ reason: '拿掉只給自動量測用的探針。元件不變' }), plainTitleOf({ reason: '改 scripts/x.mjs:12。' })], [{ title: '拿掉只給自動量測用的探針', id: null }, null], '沒有 target(noVisibleChange 只有 reason):白話的第一句當標題;過不了白話閘 → null(頁面退回固定句)')
   })
   t('頁面項目 = 一件事:同一個待辦的條目併成一項;只改註解那條不因同檔另一條的程式差異再出一項', () => {
     const row = (id, paths, backlog) => ({ id, kind: 'updated', entry: { id, target: id, paths, ...(backlog ? { backlog } : {}) } })
