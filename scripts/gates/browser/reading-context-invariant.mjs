@@ -10,7 +10,7 @@
  *         靜態段(不開瀏覽器):
  *         B1  欄位家族的框(field-wrapper / Textarea / InlineEdit)不寫裸 `border` 這類寫死寬度的樣式,框寬讀 --field-border-width
  *         B2  框寬補位的算式讀 --field-border-width,不寫死 1px / 2px(tagPadding、fieldViewGeometry、Textarea 行數上限、InlineEdit 命中區、
- *             LinkInput 延伸區、併排欄位組的重疊、--field-control-py-*、DataTable --table-cell-py)
+ *             LinkInput 延伸區、併排欄位組的重疊、--field-control-py-*、DataTable 第一行盒 --table-first-line 與由它推出的內距 --table-cell-py)
  *         S2  field.tsx 內縮規則寫的屬性名 = field-context.ts 的 FIELD_FRAMELESS_VALUE_ATTR;field.css 檢視態按鈕那條認的屬性名
  *             = field-context.ts 的 FIELD_FRAMELESS_ACTION_ATTR(格名「S2:沒有框的按鈕記號同名」)
  *         S3  閱讀情境的判斷只住 components/Field/field.css 一處(該檔每條規則的判斷一字不差),而且由對外彙總檔 styles/tokens.css 匯入;
@@ -115,7 +115,8 @@ const COMPENSATION = [
   { file: `${DS}/components/LinkInput/link-input.tsx`, re: /-inset-px\b/g, what: 'LinkInput 延伸區多蓋的一圈寫死' },
   { file: `${DS}/components/FieldControlGroup/field-control-group.tsx`, re: /-ml-px\b/g, what: '併排欄位組的重疊寫死' },
   { file: `${DS}/tokens/uiSize/uiSize.css`, re: /--field-control-py-(?:sm|md|lg):[^;]*- 1px\)/g, what: '--field-control-py-* 的框寬寫死' },
-  { file: `${DS}/components/DataTable/data-table.css`, re: /--table-cell-py:[^;]*- 1px\)/g, what: '--table-cell-py 的框寬寫死' },
+  // DataTable(2026-12-12 BL-447):框寬住第一行盒 --table-first-line(一行字 + 2 × 框寬),內距公式 --table-cell-py 由它推;兩條式子都不准出現 px 字面值
+  { file: `${DS}/components/DataTable/data-table.css`, re: /--table-(?:first-line|cell-py):[^;]*\d(?:\.\d+)?px/g, what: '--table-first-line / --table-cell-py 的框寬寫死' },
 ]
 const STATIC_FILES = [...new Set([...FRAME_FILES, ...COMPENSATION.map((c) => c.file),
   `${DS}/components/Field/field.tsx`, `${DS}/components/Field/field-context.ts`, `${DS}/components/Field/field.css`, `${DS}/styles/tokens.css`,
@@ -247,6 +248,7 @@ function runStatic() {
 const STATIC_MUTANTS = [
   { name: '欄位框寫回裸 border', expect: 'B1:field-wrapper.tsx', file: `${DS}/components/Field/field-wrapper.tsx`, from: "'bg-surface border-[length:var(--field-border-width)] border-border'", to: "'bg-surface border border-border'" },
   { name: 'InlineEdit 命中區寫回 -inset-px', expect: 'B2:inline-edit.tsx', file: `${DS}/components/InlineEdit/inline-edit.tsx`, from: '-inset-[var(--field-border-width)]', to: '-inset-px' },
+  { name: 'DataTable 第一行盒的框寬寫回 2px', expect: 'B2:data-table.css', file: `${DS}/components/DataTable/data-table.css`, from: '--table-first-line: calc(1lh + 2 * var(--field-border-width));', to: '--table-first-line: calc(1lh + 2px);' },
   { name: '--field-control-py-md 寫回 − 1px', expect: 'B2:uiSize.css', file: `${DS}/tokens/uiSize/uiSize.css`, from: '--field-control-py-md: calc((var(--field-height-md) - 1lh) / 2 - var(--field-border-width));', to: '--field-control-py-md: calc((var(--field-height-md) - 1lh) / 2 - 1px);' },
   { name: '內縮規則的屬性名跟記號不同名', expect: 'S2:沒有框的值記號同名', file: `${DS}/components/Field/field.tsx`, from: '[&_[data-field-frameless-value]]', to: '[&_[data-field-frameless]]' },
   { name: '判斷多寫一份在 InlineEdit', expect: 'S3:判斷只住 field.css', file: `${DS}/components/InlineEdit/inline-edit.tsx`, from: "'relative flex min-w-0 rounded-md", to: "'[[data-field-scope]:has([data-field-reading])_&]:text-fg-secondary relative flex min-w-0 rounded-md" },

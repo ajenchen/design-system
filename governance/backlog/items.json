@@ -14019,7 +14019,8 @@
         "修(wip/hoverhit 1f0da6e1):data-table.stories.tsx 拿掉 standardRowHeight、改 name / 說明 / 上方註解(拿掉第二項加在說明裡的表頭句);data-table.spec.md 表頭那句的實測註明是「當時傳 x = 56 的範例」、「想矮一點」段後補一句附 user 原話;governance/planning/2026-12-01-datatable-row-height.md 第 3 節「範例」那行補 2026-12-10 後記(原文不改)。全 repo 其他引用(待辦正本、ds-changes.json 已發布的節)是當時的紀錄,不改。",
         "修後(1f0da6e1 建置,同一量具):md 資料列 71(= 縮圖 54 + 上下內距 8.5×2)、內距 8.5,表頭 40;寬鬆密度資料列 79、內距 12.5,表頭 48。",
         "閘:第二項擴的 I50(表頭 = 同尺寸沒傳 x 的表頭)量的是 test-only 夾具 _first-line-fixture.tsx,不量這則範例(scripts/data-table-invariants.mjs 全檔沒有這則的 story id),對照組不受影響、不用重做;本 commit 的建置重跑結果見交接回報。reading-context(會量這則的兩行字)0,1236 格。",
-        "視覺基準(--only 這則,94439a2f 建置 → 1f0da6e1 建置,--declared-base=94439a2f):stories 表格高 438 → 358、元素 276、幾何 166、class 0、style 1(表格根節點不再帶 --table-standard-row)、像素 99840;stories-lg 478 → 398、像素 103170;exit 0「有變的 2 則與宣告相符」。兩項(表頭 + 範例)併成同一筆宣告(同一個 key 一個 PR 只能一筆生效)。"
+        "視覺基準(--only 這則,94439a2f 建置 → 1f0da6e1 建置,--declared-base=94439a2f):stories 表格高 438 → 358、元素 276、幾何 166、class 0、style 1(表格根節點不再帶 --table-standard-row)、像素 99840;stories-lg 478 → 398、像素 103170;exit 0「有變的 2 則與宣告相符」。兩項(表頭 + 範例)併成同一筆宣告(同一個 key 一個 PR 只能一筆生效)。",
+        "2026-12-13 重對錨點:BL-447(0.1.0-beta.162)把影片素材庫範例改成示範自訂列高 —— 第 1 句「自訂列高不用有範例」被 user 2026-12-12 原話取代,改指 BL-447;第 3 句「讓列照公式自然長」仍成立,落地處改成規格 data-table.spec.md「比一行高的內容不用設列高」(範例那句說明已改寫)"
       ],
       "order": 64,
       "orderReason": "你 2026-12-10 說自訂列高不用有範例、讓列照公式自然長;本版(0.1.0-beta.162)做,參數保留",
@@ -14027,14 +14028,9 @@
         {
           "source": 0,
           "sentence": "…我覺得自訂列高感覺不用有範例？",
-          "state": "landed",
-          "landed": [
-            {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:670",
-              "anchor": "自動行高 × 縮圖:影片素材庫"
-            }
-          ],
-          "reason": "範例不傳 standardRowHeight、改名",
+          "state": "out-of-scope",
+          "to": "BL-447",
+          "reason": "user 2026-12-12 改主意:這個範例改成示範自訂列高(BL-447 原話第 1–2 句);原落地處「自動行高 × 縮圖:影片素材庫」已改名「自訂標準列高:影片素材庫」",
           "review": {
             "verdict": "做到",
             "by": "notes/b162/reports/review-b162-batch2.md(規格核對,claude-opus-5-5)"
@@ -14062,11 +14058,10 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:672",
-              "anchor": "縮圖比一行字高時,列照公式自然長高"
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:129",
+              "anchor": "**比一行高的內容(縮圖、兩行字)不用設列高**"
             }
           ],
-          "reason": "範例的列 = 縮圖高 + 同一組上下內距",
           "review": {
             "verdict": "做到",
             "by": "notes/b162/reports/review-b162-batch2.md(規格核對,claude-opus-5-5)"
@@ -15556,7 +15551,7 @@
       "id": "BL-447",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "rootCause": "video-library-example-standard-row-height-value",
       "title": "影片素材庫範例改成示範「自訂列高」:每一列要設多高(48 / 56 / 64)—— 目標 0.1.0-beta.162",
       "suggestion": "實量(本機 Storybook、同一份資料):不傳 = 每列 71(縮圖上下空白約 9.5 / 7.5);傳 48 → 79(約 13.5 / 11.5,平均約 12 = 間距 tight 12);傳 56 → 87(約 17.5 / 15.5,平均約 16 = 間距 loose 16);傳 64 → 95(約 21.5 / 19.5,不落在任何間距階)。表頭四種都 40。【AI 推導】建議 56:這個範例的用途是讓人看出「自訂列高」的效果,56 增高 16 一眼看得出、縮圖上下空白落在 loose 16,也是 user 自己舉的例子;48 只增高 8、不易看出差別;64 不落在間距階。另:縮圖上方空白比下方多約 2px,不論選哪個值都要查明修掉。",
@@ -15572,7 +15567,8 @@
         "2026-12-12 22:30 根因與不改壞查證(user 問「確保真的找到 root cause 並確保 ssot」「確認不會改壞就地編輯表格?」「確認會處理到完美且不改壞既有好的東西?」):(1) 根因:beta.160 BL-168 (1)(2026-12-04,AI 推導、無 user 原話)把分隔線收進列高,規劃檔 governance/planning/2026-12-01-datatable-row-height.md §5.3 性質 ③ 定「第一行中線 = 列頂 + x ÷ 2」—— 拿含分隔線的整列當置中基準,所以那 1px 只能從下內距扣(data-table.css:112);可見區是 x − 1,內容因此偏上 0.5。錯的是定義(應是「可見區中線」),不是算術;表頭早就照可見區做(pb-px + 置中),同一張表兩套。閘沒抓到:I14 模型寫死「內容 + 2 × 上內距」、I14 第一行中線 = x ÷ 2 容差 ±0.5、I1-4 進編輯位移容差 ≤0.5,三條都照錯的定義或容差剛好放過 0.5;沒有任何一條量上下是否相等。(2) 原型(只改 CSS:有分隔線的列上下各 = 基準 − 0.5,scratchpad sb-proto,已用 resignBuildManifest 重簽):856 列有分隔線的列不對稱 856 → 0(另 15 列是多區列、列高由別區決定,上內距正確);列高 64 支範例 961 列 + 閘夾具 42 組 222 列,0 列改變。(3) 進編輯位移(精度 0.01,含末列、視窗 2400 寬全欄可點,scratchpad edit-jump2.mjs/json):就地編輯 117/117 三版都 0;試算表浮層:原版 165/165 為 0,只改列時 99 格跳 0.5(浮層掛在列外,讀不到列的旗標;66 格是末列沒分隔線故 0)→ 浮層從同一次找格子的 DOM 讀所在列的分隔線旗標並帶上後 165/165 為 0、列高 0 變。(4) 真閘 data-table-invariants:原版 1548 條全過;改版只紅 I14 60 行(30 條),每一行實際框高與模型差剛好 1px = 分隔線,實際框高逐列與原版相同 → 是模型寫死舊形狀。(5) 實作清單(SSOT):規則一句寫一次在 data-table.spec.md「四、行高模式」=「第一行在可見區(列高扣分隔線)置中」,表頭內文同一句;旗標唯一 = data-row-divider,CSS 用它同時畫線與扣半寬(線寬一個值),真列、載入中殼列(data-table.tsx:5787 現只畫 border-b 沒帶旗標)、試算表浮層編輯器(data-table-interaction-layer.tsx getCellRect 同次讀 cell.closest([data-row-divider]))都由這個旗標決定;內距一個值上下共讀,--table-cell-pb 退場(讀者:field-wrapper.tsx:241、textarea.tsx:109、data-table.tsx 715/717/5907、data-table.css、spec :150、token-registry.json:912、閘 data-table-invariants / reading-context-invariant / data-table-baseline-invariant + 基準資料 data-table-baseline-declared.json)。閘:新增「每格上內距 = 下內距、單行列第一行中線 = 可見區中線」(兩面:原版 856 列紅、改版綠);I14 模型改「內容 + 上 + 下 + 分隔線」並另驗上 = 下;I14 第一行中線改對可見區;I1-4 位移容差 ≤0.5 收到 ≤0.1(兩面:只改列不帶浮層旗標的版本 99 格紅)。前後圖 scratchpad sym-compare.png(影片素材庫第一列:修前 8.5/7.5、修後 8/8、列高 71 兩版相同)。",
         "2026-12-12 23:10 最終形公式查證(user 問「所以目前公式乾淨簡單好維護」):現行 beta.160 同一條式子 (x − 1lh) ÷ 2 − 框寬 寫 6 份(三尺寸 × 內文 / 表頭)+ 下內距另一個值兩條規則 + 寫死 1px,不乾淨;上一則原型是疊在現行上的覆寫,只證數字。最終形(scratchpad final.css,附加在原建置 CSS 後試作、sb-final 已重簽):各尺寸只宣告列高(--table-standard-row 既有、--table-header-row 新);每張表根元素 --table-row-height = 標準列高、--table-row-divider = 0;表頭區 --table-row-height = 表頭高;[data-row-divider] 設 --table-row-divider = 1px;一條公式只宣告一次在既有的格子層選擇器(data-table.css:149 那段,加 [role=columnheader]):--table-cell-py = (--table-row-height − --table-first-line − --table-row-divider) ÷ 2,--table-first-line 同處宣告;--table-cell-pb 退場。表頭代入得 (40 − 22 − 0) ÷ 2 = 9 = 現值。實測(全部原版 vs 最終形):64 支範例 961 列框高 0 變、有分隔線的列不對稱 856 → 0(15 列多區列同前);表頭區 6016 個元素(框、表頭格內距、::after 線、欄寬把手)0 處不同 —— 對照組:表頭高故意 +1px,overview 62 個元素抓到 11 處;閘夾具 42 組 222 列 0 變;就地編輯 117/117 位移 0;浮層 165/165 位移 0(浮層帶所在列旗標;不帶則 99 格 0.5,同原型);真閘 data-table-invariants:只紅 I14 30 條,與原型逐字相同(模型寫死上內距 × 2);另 43 條「第一行中線 = x ÷ 2」仍過但最大差由 0.00 變 0.50(舊定義剛好卡在容差)→ 隨修法改成對可見區、容差收緊。實作時再把 1px 收成一個值:列的 border-b、表頭 ::after 高、表頭 pb-px 都讀 --table-row-divider / 同一個線寬,不再各寫 1px。",
         "2026-12-12 23:40 防漂移與待決題(user「確保ssot不會漂移,然後你要我決策什麼?」,M19 /ensure-canonical):(1) 世界級(web-fetch 讀原始碼):MUI X DataGrid GridRootStyles.ts .MuiDataGrid-cell 上框線含在高度內、lineHeight: calc(var(--height) - 1px) → 置中在可見區、上下等;Polaris IndexTable.module.css .TableRow border-top + .TableCell:not(.TableCell-flush) padding: var(--p-space-150) 四邊等 → 可見區、上下等;Carbon _data-table.scss md padding-block 7px 6px + td border-block-end 1px → 置中在含線整盒、看得到的上 7 下 6(由數字推得,原始碼沒寫理由)= 我們現行做法。世界級分兩派(2:1),所以「置中基準」是產品畫面的真取捨,待 user 拍板:甲 可見區(上下相等,中尺寸 8/8;MUI、Polaris;我們表頭已是)/ 乙 含線整盒(維持現行 8.5/7.5;Carbon)。AI 建議甲。(2) 防漂移四層(實作 session 落地):① 規格 data-table.spec.md「四、行高模式」一句規則 + 一條公式,規劃檔 §5.3 性質 ③ 加取代指向;② 結構:線由 CSS [data-row-divider] 畫(--table-row-divider 同時是畫線寬與公式扣的值,只宣告一次),真列與載入中殼列共用 rowDividerAttr,浮層 getCellRect 讀 closest([data-row-divider]) 帶給宿主 —— 旗標以外無法畫線;③ 靜態閘:擴 scripts/gates/static/audit-data-table-row-mode-ssot.mjs(CI ci.yml:591,已有配對突變測試)加第三段八條:內距公式只宣告一次、--table-cell-pb 不得回流(五檔)、data-table.tsx 列上不得直接寫 border-b、旗標寫入恰一處且兩種列都用、浮層必讀列旗標、公式必讀分隔線變數不得寫死 px、非 0 線寬只宣告一次。兩面已證:現行原始碼紅 17 筆;照最終形改的五檔副本綠;八種注入漂移各自紅且理由正確(drift-proof.mjs);④ 瀏覽器閘 data-table-invariants 擴 I14 / I1-4:每格上內距 = 下內距、單行列第一行中線 = 可見區中線、浮層宿主旗標 = 所在列、進編輯位移容差 ≤0.1、模型 = 內容 + 上 + 下 + 分隔線(兩面:原版 856 列紅、只改列不帶浮層旗標 99 格紅、最終形綠)。草稿補丁與量測腳本存 main 資料夾 tmp/wip-2026-11-25-backup/notes/b162/bl447-ssot/(final-shape-draft.patch 只含五檔,不含規格 / 註解 / token-registry / 閘)。",
-        "2026-12-12 23:55 user 決定置中基準 = 甲(原話見 source[4]);同一則的「準備發版」被 record_release_consent.sh 誤記成發版同意(main 資料夾 .git/governance-runtime/release-consent/pending.json,待綁定)—— 判定詞表在 infra/governance/release-workflow.json,「準備發版」應判非同意,另開工程項修;ds162 跑 release:auto 不讀 main 資料夾那份,不會誤用。"
+        "2026-12-12 23:55 user 決定置中基準 = 甲(原話見 source[4]);同一則的「準備發版」被 record_release_consent.sh 誤記成發版同意(main 資料夾 .git/governance-runtime/release-consent/pending.json,待綁定)—— 判定詞表在 infra/governance/release-workflow.json,「準備發版」應判非同意,另開工程項修;ds162 跑 release:auto 不讀 main 資料夾那份,不會誤用。",
+        "2026-12-13 合回:dt447 兩個 commit(6e74d602d、0b8aa482d)以 --no-ff 併入 pkg/b162;帳本衝突 = 主線 BL-452 四條 removed 與本包 --table-cell-py / --table-first-line / --table-cell-pb(removed)並存,舊的 --table-cell-pb(default,BL-378)那條已併入 removed 條目。核對者必修 1(data-table-baseline-declared.json)與「71 → 75」實量,交 CI 像素基準分片與預覽截圖讀回"
       ],
       "source": [
         {
@@ -15605,32 +15601,97 @@
         {
           "source": 0,
           "sentence": "我覺得這個範例可以呈現自訂列高標準的範例",
-          "state": "open",
-          "reason": "已定:範例改成示範自訂列高,值等決策頁"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:726",
+              "anchor": "name: '自訂標準列高:影片素材庫'"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:710",
+              "anchor": "standardRowHeight={44}"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-13 dt447 核對,工作樹 agent-a4ac65adf210b4965、commit 0b8aa482d):6 列逐句判定,第 1–5 列與第 6 列「照你建議」做到;必修 1 =scripts/data/data-table-baseline-declared.json 未改(兩條 BL-168 (1) rewrites 已套不到),交 CI 的 DataTable 像素基準分片讀回,紅就補 BL-447 宣告並刪兩條舊 rewrites;「71 → 75」是算術,改預覽截圖讀回"
+          }
         },
         {
           "source": 1,
           "sentence": "我選「2. 改這個範例來示範自訂列高，例如傳 56:每一列都變高，縮圖上下的空白也變多。」",
-          "state": "open",
-          "reason": "已定:改法照這句,值等決策頁"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:726",
+              "anchor": "name: '自訂標準列高:影片素材庫'"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:728",
+              "anchor": "想讓每一列都高一點時傳 `standardRowHeight`"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:711",
+              "anchor": "每一列多 4px,縮圖上下的空白也跟著變多"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-13 dt447 核對,工作樹 agent-a4ac65adf210b4965、commit 0b8aa482d):6 列逐句判定,第 1–5 列與第 6 列「照你建議」做到;必修 1 =scripts/data/data-table-baseline-declared.json 未改(兩條 BL-168 (1) rewrites 已套不到),交 CI 的 DataTable 像素基準分片讀回,紅就補 BL-447 宣告並刪兩條舊 rewrites;「71 → 75」是算術,改預覽截圖讀回"
+          }
         },
         {
           "source": 1,
           "sentence": "因為本來自然的東西應該就不用特別說明",
-          "state": "open",
-          "reason": "已定:範例說明照這句改寫"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:728",
+              "anchor": "想讓每一列都高一點時傳 `standardRowHeight`"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:129",
+              "anchor": "**比一行高的內容(縮圖、兩行字)不用設列高**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-13 dt447 核對,工作樹 agent-a4ac65adf210b4965、commit 0b8aa482d):6 列逐句判定,第 1–5 列與第 6 列「照你建議」做到;必修 1 =scripts/data/data-table-baseline-declared.json 未改(兩條 BL-168 (1) rewrites 已套不到),交 CI 的 DataTable 像素基準分片讀回,紅就補 BL-447 宣告並刪兩條舊 rewrites;「71 → 75」是算術,改預覽截圖讀回"
+          }
         },
         {
           "source": 2,
           "sentence": "我原本是覺得標準列高要訂得比標準高看怎樣比較美觀",
-          "state": "open",
-          "reason": "等決策頁選值"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:710",
+              "anchor": "standardRowHeight={44}"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-13 dt447 核對,工作樹 agent-a4ac65adf210b4965、commit 0b8aa482d):6 列逐句判定,第 1–5 列與第 6 列「照你建議」做到;必修 1 =scripts/data/data-table-baseline-declared.json 未改(兩條 BL-168 (1) rewrites 已套不到),交 CI 的 DataTable 像素基準分片讀回,紅就補 BL-447 宣告並刪兩條舊 rewrites;「71 → 75」是算術,改預覽截圖讀回"
+          }
         },
         {
           "source": 3,
           "sentence": "每列多4即可",
-          "state": "open",
-          "reason": "已定:standardRowHeight 傳 44(每列 71→75,依 48→79 的實量線性推算),實作包實量確認後改 landed"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:710",
+              "anchor": "standardRowHeight={44}"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:711",
+              "anchor": "每一列多 4px,縮圖上下的空白也跟著變多"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-13 dt447 核對,工作樹 agent-a4ac65adf210b4965、commit 0b8aa482d):6 列逐句判定,第 1–5 列與第 6 列「照你建議」做到;必修 1 =scripts/data/data-table-baseline-declared.json 未改(兩條 BL-168 (1) rewrites 已套不到),交 CI 的 DataTable 像素基準分片讀回,紅就補 BL-447 宣告並刪兩條舊 rewrites;「71 → 75」是算術,改預覽截圖讀回"
+          }
         },
         {
           "source": 4,
@@ -15639,20 +15700,39 @@
           "parts": [
             {
               "text": "照你建議",
-              "state": "open",
-              "reason": "已定:置中基準 = 甲(以看得到的區域置中,有分隔線的列上下內距相等;中尺寸 8/8、列高不變、試算表浮層一起改),隨 BL-447 實作包落地;防漂移四層與兩面證據見 evidence"
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.spec.md:123",
+                  "anchor": "**第一行在看得到的區域置中**(2026-12-12,BL-447【AI 建議、user 採納】)"
+                },
+                {
+                  "at": "packages/design-system/src/components/DataTable/data-table.css:146",
+                  "anchor": "--table-cell-py: calc((var(--table-row-height) - var(--table-first-line) - var(--table-row-divider)) / 2);"
+                },
+                {
+                  "at": "packages/design-system/src/components/DataTable/lib/row-divider.ts:17",
+                  "anchor": "export const rowDividerAttr"
+                }
+              ]
             },
             {
               "text": "並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版",
-              "state": "open",
-              "reason": "發版收尾整批:NEXT-SESSION-162「000000」下一步 1–6(含 BL-447–454、檢視頁、CI 讀回類待辦);全部落地或標去處後改 landed。注意「準備發版」≠ 發版同意(AGENTS.md「# Git / release canonical」1.5),同意仍等 user 看過預覽後說「發版」"
+              "state": "out-of-scope",
+              "to": "BL-459",
+              "reason": "發版收尾整批,不屬表格列內距這一包;由 BL-459 追蹤到發版"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(work-process 第 2 點;沒參與本包實作;2026-12-13 dt447 核對,工作樹 agent-a4ac65adf210b4965、commit 0b8aa482d):6 列逐句判定,第 1–5 列與第 6 列「照你建議」做到;必修 1 =scripts/data/data-table-baseline-declared.json 未改(兩條 BL-168 (1) rewrites 已套不到),交 CI 的 DataTable 像素基準分片讀回,紅就補 BL-447 宣告並刪兩條舊 rewrites;「71 → 75」是算術,改預覽截圖讀回"
+          }
         }
       ],
       "order": 69,
       "orderReason": "你 2026-12-12 在 0.1.0-beta.162 檢視頁與對話裡提出、要在 162 發版前定案(tar 期限 2027-01-13)",
-      "verifiedAt": "84eb821f7"
+      "verifiedAt": "84eb821f7",
+      "doneRef": "0.1.0-beta.162"
     },
     {
       "id": "BL-448",
@@ -16664,6 +16744,51 @@
       },
       "order": 76,
       "orderReason": "你 2026-12-12 在對話裡要求改發版閘,這版發版前做完(省去最後等你回話)"
+    },
+    {
+      "id": "BL-459",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "verifiedAt": "84eb821f7",
+      "rootCause": "user 2026-12-12 交代發版前把待辦處理完、該做的做完;這是收尾整批本身,不是某個缺陷的根因",
+      "title": "0.1.0-beta.162 發版收尾整批:所有待辦處理完或標去處、該做與現在可以做的做完,準備發版",
+      "suggestion": "照 NEXT-SESSION-162「000000. 換帳號交接」步驟 0–6 與 work-process 合回點:各包合回並核對、改到的截圖重拍、PR 全套 CI 綠、release-self-audit 0 未解、目標覆蓋核對寫回 goal-coverage.json;全部落地或標去處後改 done。「準備發版」不是發版同意(AGENTS.md「# Git / release canonical」1.5,BL-455),同意仍等 user 看過預覽後說「發版」",
+      "source": [
+        {
+          "date": "2026-12-12",
+          "quote": "照你建議，並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版",
+          "ref": "本 session 對話(回覆「表格內容要以看得到的區域(甲,建議)還是連線在內的整個框(乙,維持現狀)為準置中」那一題)"
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "照你建議，並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版",
+          "state": "split",
+          "parts": [
+            {
+              "text": "照你建議",
+              "state": "out-of-scope",
+              "to": "BL-447",
+              "reason": "這一段回答的是表格列內距置中那一題(甲),落地在 BL-447"
+            },
+            {
+              "text": "並確保所有待辦都有處理完，把該做或是現在可以做的待辦做一做準備發版",
+              "state": "open",
+              "reason": "本項:發版前收尾整批,做到發版前最後一個 commit"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        "2026-12-13 協調者:BL-447 原話第 6 句後半是發版收尾的整批指示,原本掛在 BL-447 split 的第二段等「全部落地」,但 BL-447 本身做完要結項、帳本 5 條引用它 —— 拆出本項接住,BL-447 第 6 句第二段改指本項"
+      ],
+      "goalLink": {
+        "none": "發版收尾整批的追蹤項,本身不對應目標缺口表的哪一塊"
+      },
+      "order": 77,
+      "orderReason": "你 2026-12-12 在對話裡交代「把待辦做一做準備發版」,這一版發版前收尾"
     }
   ]
 }

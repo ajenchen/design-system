@@ -50,14 +50,24 @@ const KNOWN = new Set([])
 
 /**
  * 主人自己在「自己的根元素」上重算的值:讀者全在那個根元素底下,所以在那裡量,不在空白區塊量。
- * `--table-cell-py`:DataTable 根元素一定帶 `data-table-size`(`data-table.tsx`),`data-table.css` 在
- * `[data-table-size="sm|md|lg"]` 上各寫一份公式 —— 換密度的區塊裡放表格,表格根元素會用區塊的列高重算。
- * `:root` 那一份只是表格外的備用值(唯一的表格外讀者是 resize-handle 的展示頁)。
- * `--table-cell-pb`(2026-12-04,BL-168 (1)):同一種 —— `data-table.css` 在 `:root, [data-table-size]` 宣告 = 該表的 --table-cell-py,
- * 讀者(儲存格、編輯中的輸入框)全在表格根元素底下。沒列進來時,區塊換密度的組合有 10 項不相等(實跑 2026-12-04)。
+ * DataTable(2026-12-12 BL-447 起,data-table.css「格子的上下內距」段):表格根元素(一定帶 `data-table-size`,`data-table.tsx`)
+ * 依尺寸宣告列高 `--table-standard-row` / 表頭高 `--table-header-row`,再宣告這一張表的列高 `--table-row-height`、這一列的分隔線
+ * `--table-row-divider`(根 = 0)與線寬 `--table-row-divider-width`;內距公式 `--table-cell-py` 與第一行盒 `--table-first-line`
+ * 只宣告在格子層(`[data-table-size] :is([role="cell"], …)`)—— 所以前五顆在表格根元素上量、後兩顆在表格裡的一格上量。
+ * 換密度的區塊裡放表格,表格根元素會用區塊的列高(`--table-row-md`,跟密度走)重算,格子再由它算內距。
+ * 修前(0.1.0-beta.160–161)`--table-cell-py` / `--table-cell-pb` 宣告在 `:root, [data-table-size="md"]`,在表格根元素上量;
+ * 2026-12-04 沒列 `--table-cell-pb` 時區塊換密度的組合有 10 項不相等(實跑)。`:root` 那一份備用值 2026-12-12 起拿掉(唯一的表格外讀者
+ * resize-handle 展示頁改成不讀它)。
  */
-const OWNER_SCOPE = { '--table-cell-py': 'data-table-size="md"', '--table-cell-pb': 'data-table-size="md"' }
-const SCOPES = [...new Set(Object.values(OWNER_SCOPE))]
+const OWNER_SCOPE = {
+  '--table-standard-row': 'table', '--table-header-row': 'table', '--table-row-height': 'table', '--table-row-divider': 'table', '--table-row-divider-width': 'table',
+  '--table-first-line': 'cell', '--table-cell-py': 'cell',
+}
+/** 量測用的主人根元素:表格根元素(md)與它裡面的一格 */
+const SCOPE_HTML = {
+  table: '<div id="scope-table" data-table-size="md"></div>',
+  cell: '<div data-table-size="md"><div id="scope-cell" role="cell"></div></div>',
+}
 
 /** 把對外彙總檔的相對 @import 展開成一份;套件 import(tw-animate-css)不含 token,略過。overrides:路徑 → 替換內容(對照組用)。 */
 export function bundleCss(entry, overrides = new Map(), seen = new Set()) {
@@ -182,24 +192,24 @@ export function densityCases() {
 
 const doc = (css, { html, outer = '', block }) => `<!doctype html><html ${html}><head><style>${css}</style></head>` +
   `<body><div id="outer" ${outer}><div id="probe" ${block}><i id="len" style="position:absolute;visibility:hidden"></i>` +
-  SCOPES.map((s, i) => `<div id="scope-${i}" ${s}></div>`).join('') + '</div></div></body></html>'
+  Object.values(SCOPE_HTML).join('') + '</div></div></body></html>'
 
 /** 在區塊上讀每顆 token 的計算值(主人自己重算的,在主人根元素上讀);能當長度的另外換成 px(寫法不同、長度相同不算違規)。 */
 async function readTokens(page, css, ctx, names) {
   await page.setContent(doc(css, ctx))
-  return page.evaluate(({ list, scopeOf, scopes }) => {
+  return page.evaluate(({ list, scopeOf }) => {
     const probe = document.getElementById('probe')
     const len = document.getElementById('len')
     const out = {}
     for (const n of list) {
-      const host = scopeOf[n] ? document.getElementById(`scope-${scopes.indexOf(scopeOf[n])}`) : probe
+      const host = scopeOf[n] ? document.getElementById(`scope-${scopeOf[n]}`) : probe
       const raw = getComputedStyle(host).getPropertyValue(n).trim()
       let px = null
       if (raw && CSS.supports('width', raw)) { len.style.width = raw; px = len.getBoundingClientRect().width }
       out[n] = { raw, px }
     }
     return out
-  }, { list: names, scopeOf: OWNER_SCOPE, scopes: SCOPES })
+  }, { list: names, scopeOf: OWNER_SCOPE })
 }
 
 const same = (a, b) => a.raw === b.raw || (a.px != null && b.px != null && Math.abs(a.px - b.px) < 0.01)
@@ -278,8 +288,9 @@ async function selftest(page) {
     ['衍生值只宣告在 :root —— 多行輸入框內距那組也要被指名', '--field-control-py-md', mutate(UI_SIZE, '只留 :root', /:root,\s*\[data-density\],\s*\[data-ui-size\],\s*\[data-layout-space\]\s*\{/, ':root {')],
     // 列高 2026-11-11 搬到 data-table.css(token「2甲」第四批):注入點跟著住處走,否則 mutate 找不到而 INSTRUMENT-FAIL
     ['拿掉 --table-row-sm 的回復', '--table-row-sm', mutate(DATA_TABLE, '拿掉 table-row 回復', /(\[data-density="md"\][^{]*\{[\s\S]*?)--table-row-sm:[^;]*;/, '$1')],
-    // 「在主人根元素上量」不是恆綠:表格根元素不再重算 → 繼承整頁的值 → 必紅
-    ['表格根元素不再重算 --table-cell-py', '--table-cell-py', mutate(DATA_TABLE, '表格只留 :root', /:root,\s*\[data-table-size="md"\]\s*\{/, ':root {')],
+    // 「在主人根元素上量」不是恆綠:md 表格的標準列高改宣告在 :root(表格根元素不再重算)→ 格子繼承整頁代換好的值 → 區塊換密度時
+    // 格子的內距跟著錯 → 必紅且指名 --table-cell-py(2026-12-12 BL-447 起內距公式在格子層,注入點改成它讀的列高)
+    ['表格根元素不再重算列高(md 的 --table-standard-row 改宣告在 :root)', '--table-cell-py', mutate(DATA_TABLE, '列高只留 :root', /\[data-table-size="md"\]\s*\{(\s*--table-standard-row:)/, ':root {$1')],
     // 2026-11-16 量測範圍 = 彙總檔 ∪ 分類表 .css 住處:造一個只被元件程式匯入(不進彙總檔)的樣式檔,登記成住處,
     // 有寬鬆密度覆寫、沒有回復 → 寬鬆密度頁面裡鎖回標準密度的區塊沿用 2rem ≠ 整頁標準密度的 1rem → 必紅且指名。只量彙總檔時這一格看不到。
     ['只被程式匯入的元件樣式檔(不進彙總檔)登記成住處、有寬鬆密度覆寫沒回復', '--fixture-imported-h', importedOnly.overrides, importedOnly.registry],

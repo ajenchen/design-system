@@ -71,83 +71,79 @@
    是這個缺陷的根:**載體無邊框 ≠ 內容無邊框**。
    固定行高不受影響有代數理由:置中盒的位置 = (H − c) / 2,與 padding 無關。
    2026-11-25:減的那一份讀 --field-border-width(那圈框就是欄位的框,框寬只有一個住處 tokens/uiSize/uiSize.css;值不變)。
-   2026-12-01(BL-159):式子裡的列高 = 這張表生效的標準列高 `--table-standard-row`(元件內變數,token-system.spec.md 開頭分類段:
-   只在主人自己的元素上設值、只有主人自己讀,不是 token、不登記)。**每張表的根元素都宣告自己的值**:預設 = 該檔 token(值與改前相同),
-   DataTable 傳了 standardRowHeight 才由根元素行內樣式蓋(算式在 data-table.tsx `dataTableStandardRowHeight`)。不只在有傳時才寫
-   的理由:自訂屬性會繼承,表格格子裡的表格若不自己宣告,會吃到外層表格的 x(2026-12-01 驗證:外層 56、內層沒傳 → 內層列 56)。
-   `:root` 只給內距式子的預設(md),不宣告 `--table-standard-row`。根元素外的拖曳影子外殼一律帶 data-table-size(2026-12-04 BL-170;
-   修前沒傳 x 的不帶 → 吃這裡 `:root` 的 md 內距、第一行盒 0px,sm / lg 自動行高表影子高度不等於被拖那一列)。 */
+   2026-12-12(BL-447)起這一份收進「第一行盒」--table-first-line(一行字 + 上下各一條框寬,下方):公式寫成「列高 − 第一行盒」,同一件事。 */
+
+/* 格子的上下內距(2026-12-12,BL-447;規則 = data-table.spec.md「四、行高模式」「第一行在看得到的區域置中」):
+   一條公式、只宣告一次(下方「第一行盒的高」那一段,格子層):
+     --table-cell-py = (這一區的列高 − 第一行盒 − 這一列的分隔線寬) ÷ 2,上下內距讀同一個值
+   第一行盒 = 一行字 + 上下各一條框寬,所以只有一行的列,第一行剛好在「列高扣掉分隔線」(看得到的區域)正中、上下內距相等;
+   比一行高的內容往下長,第一行留在原處。這一段只宣告公式的三個輸入:
+   - 這一區的列高 --table-row-height:資料列 = 標準列高 --table-standard-row;表頭這一區 = 表頭高 --table-header-row。
+     兩者每一尺寸各一檔;標準列高傳了 standardRowHeight 由根元素行內樣式蓋(算式在 data-table.tsx `dataTableStandardRowHeight`),
+     表頭高不跟它,表頭格的上下內距也就照表頭高算(2026-12-10,user 原話見 data-table.spec.md「四、行高模式」模型段表頭那一句;
+     表頭列的高在 data-table.tsx headerRowHeight)。
+   - 這一列的分隔線寬 --table-row-divider:每張表的根元素 = 0;帶 data-row-divider 旗標的列 = 線寬。同一個旗標同時畫列的下分隔線
+     (下方 [role="row"][data-row-divider])—— 畫了線就一定扣、扣了就一定有線,只有一個開關。旗標只由 data-table.tsx `rowDividerAttr` 寫:
+     真的列、快速捲動時的列殼、試算表浮層的編輯框宿主(data-table-interaction-layer.tsx ActiveEditorHost,帶它所在那一列的旗標,
+     編輯框的內距才跟格子同一個值、進編輯不位移)。
+   - 線寬 --table-row-divider-width:只在這裡寫一次;表頭的下分隔線(本檔 .dtHeaderRowGroup::after 的高、表頭列留給它的下內距)讀同一個值。
+   這些都是元件內變數(token-system.spec.md 開頭分類段:只在主人自己的元素上設值、只有主人自己讀,不是 token、不登記、不在 :root 宣告)。
+   **每張表的根元素都宣告自己的值**:自訂屬性會繼承,表格格子裡的表格若不自己宣告,會吃到外層表格的列高與那一列的分隔線
+   (2026-12-01 驗證:外層 56、內層沒傳 → 內層列 56)。根元素外的拖曳影子外殼一律帶 data-table-size(2026-12-04 BL-170)。
+   取代的做法(0.1.0-beta.160,BL-168 (1)):只從下內距扣 1px(另一個值 --table-cell-pb,已退場),內容以含線的整列置中,
+   比看得到的區域中線低 0.5px(中尺寸上 8.5 / 下 7.5);user 2026-12-12 選「以看得到的區域置中」(BL-447)。列高不變。
+   選擇器用子代(>)的那一條只管這張表自己的表頭 —— 格子裡的表格有自己的根元素與表頭;[role="columnheader"] 那一支 = 拖曳欄位時的影子
+   (DragOverlay 外殼帶 data-table-size,影子是表頭格的複製品、直接掛在外殼下)。 */
 [data-table-size="sm"] {
   --table-standard-row: var(--table-row-sm);
-  --table-cell-py: calc((var(--table-standard-row, var(--table-row-sm)) - 1lh) / 2 - var(--field-border-width));
-}
-
-:root,
-[data-table-size="md"] {
-  --table-cell-py: calc((var(--table-standard-row, var(--table-row-md)) - 1lh) / 2 - var(--field-border-width));
+  --table-header-row: var(--table-row-sm);
 }
 
 [data-table-size="md"] {
   --table-standard-row: var(--table-row-md);
+  --table-header-row: var(--table-row-md);
 }
 
 [data-table-size="lg"] {
   --table-standard-row: var(--table-row-lg);
-  --table-cell-py: calc((var(--table-standard-row, var(--table-row-lg)) - 1lh) / 2 - var(--field-border-width));
+  --table-header-row: var(--table-row-lg);
 }
 
-/* 下內距 --table-cell-pb(2026-12-04,BL-168 (1);規則 = data-table.spec.md「四、行高模式」分隔線含在列高裡):
-   平常 = --table-cell-py。有 1px 下分隔線(border-b)的列(0.1.0-beta.160 列高合成一套後 = 每一張表的每一列),格子的下內距少 1px —— 列高由內容反推,
-   分隔線疊在格子外面,修前單行列 = x + 1、固定列 = x;少掉的這 1px 就是分隔線的寬,於是單行列 = x、多行列 = 內容 + 2 × 內距,
-   分隔線都含在裡面。上內距不動 → 第一行中線仍在列頂 + x ÷ 2;整列置中的列,格子與列的內容框同時少 1px,位置也不變。
-   讀者:儲存格(data-table.tsx cellPadding)、編輯中的無框輸入框 / 多行輸入(field-wrapper.tsx / textarea.tsx,格子內距歸零、內距由它們給)。
-   每張表的根元素(data-table-size)重設回自己的 --table-cell-py:自訂屬性會繼承,表格格子裡的表格不重設就會吃到外層那一列的少 1px。
-   計算:`var(--table-cell-py)` 在宣告的元素上代換成算式字串,裡面的 1lh 仍在讀它的格子上用格子的字級解(同 --table-cell-py)。 */
-:root,
 [data-table-size] {
-  --table-cell-pb: var(--table-cell-py);
-}
-
-[data-row-divider] {
-  --table-cell-pb: calc(var(--table-cell-py) - 1px);
-}
-
-/* 表頭格的上下內距(2026-12-10,0.1.0-beta.162;規則 = data-table.spec.md「四、行高模式」表頭那一句):
-   表頭高 = 尺寸 × 密度那一檔,不跟標準列高 x。user 2026-12-10 「自動行高*自訂標準列高:影片素材庫那個範例,我看起來之後,我覺得 table header 的 padding似乎不用跟著 table body row走,否則變得好高,你看怎樣比較好」。
-   根元素上的 --table-cell-py / --table-cell-pb 已經代換成 x 的式子(自訂屬性在宣告的元素上代換,見上一段「計算」),
-   所以表頭這一區要用該檔 token 重新宣告一次;表頭格(cellPadding)與欄間線的內縮(.dtHeaderColDivider)都在這一區裡讀。
-   選擇器用子代(>):只管這張表自己的表頭 —— 格子裡的表格有自己的根元素與表頭,不吃外層的檔。
-   [role="columnheader"] 那一支 = 拖曳欄位時的影子:DragOverlay 外殼帶 data-table-size,影子是表頭格的複製品、直接掛在外殼下,
-   跟真的表頭格同一個內距(外殼在傳了 x 的表另帶 x,給列的影子用)。表頭列的高在 data-table.tsx headerRowHeight。 */
-[data-table-size="sm"] > :is(.dtHeaderRowGroup, [role="columnheader"]) {
-  --table-cell-py: calc((var(--table-row-sm) - 1lh) / 2 - var(--field-border-width));
-}
-
-[data-table-size="md"] > :is(.dtHeaderRowGroup, [role="columnheader"]) {
-  --table-cell-py: calc((var(--table-row-md) - 1lh) / 2 - var(--field-border-width));
-}
-
-[data-table-size="lg"] > :is(.dtHeaderRowGroup, [role="columnheader"]) {
-  --table-cell-py: calc((var(--table-row-lg) - 1lh) / 2 - var(--field-border-width));
+  --table-row-height: var(--table-standard-row);
+  --table-row-divider: 0px;
+  --table-row-divider-width: 1px;
 }
 
 [data-table-size] > :is(.dtHeaderRowGroup, [role="columnheader"]) {
-  --table-cell-pb: var(--table-cell-py);
+  --table-row-height: var(--table-header-row);
 }
 
-/* 第一行盒的高(2026-11-28,BL-045;規則 = data-table.spec.md「四、行高模式」第一行規則):
-   一行字 + 上下各一條框寬 = 編輯框的第一行 = 檢視載體(上下透明框)的高。上面的內距公式 + 這個盒 = 第一行中線落在「列頂 + 標準列高 ÷ 2」。
+[data-row-divider] {
+  --table-row-divider: var(--table-row-divider-width);
+}
+
+[role="row"][data-row-divider] {
+  border-bottom: var(--table-row-divider) solid var(--divider);
+}
+
+/* 第一行盒的高(2026-11-28,BL-045;規則 = data-table.spec.md「四、行高模式」第一行規則)與格子的上下內距(上一段):
+   第一行盒 = 一行字 + 上下各一條框寬 = 編輯框的第一行 = 檢視載體(上下透明框)的高。內距公式 + 這個盒 = 第一行中線落在看得到的區域中線
+   (列頂 +(列高 − 分隔線)÷ 2)。
    註冊成長度(@property `<length>`):在每一格用那一格自己的字級算好 `1lh`,再以像素傳給格裡的後代 —— 沒註冊的話,
-   `1lh` 會在使用處(Tag、按鈕自己的行高)才解析,取到的不是格子那一行字(研究 7.1 ①)。
-   試算表浮層編輯器(`[data-active-editor-host]` 底下那一層 `data-row-mode`,帶格子的字級)不是格子,也要宣告(BL-168 (6);修前讀到初始值 0)。 */
+   `1lh` 會在使用處(Tag、按鈕自己的行高)才解析,取到的不是格子那一行字(研究 7.1 ①)。內距跟著在格子層算,讀者(格子、編輯中的
+   無框輸入框 / 多行輸入 field-wrapper.tsx / textarea.tsx、表頭欄寬把手的線)拿到的都是同一個長度。
+   宣告在格子層的元素:資料格、表頭格、表頭的列操作佔位格(data-dt-actions-placeholder,跟列操作格同寬)、
+   試算表浮層編輯器(`[data-active-editor-host]` 底下那一層 `data-row-mode`,帶格子的字級;BL-168 (6))。 */
 @property --table-first-line {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
 }
 
-[data-table-size] :is([role="cell"], [role="gridcell"], [data-active-editor-host] > [data-row-mode]) {
+[data-table-size] :is([role="cell"], [role="gridcell"], [role="columnheader"], [data-dt-actions-placeholder], [data-active-editor-host] > [data-row-mode]) {
   --table-first-line: calc(1lh + 2 * var(--field-border-width));
+  --table-cell-py: calc((var(--table-row-height) - var(--table-first-line) - var(--table-row-divider)) / 2);
 }
 
 /* ────────────────────────────────────────────────────────────
@@ -254,7 +250,7 @@
    editing — separation of grid interaction model from editor component。
    ──────────────────────────────────────────────────────────── */
 /* inlineEdit 模式的 body 欄間線。
-   2026-05-10 fix v2:只畫右邊,bottom 由 row.border-b 接管。
+   2026-05-10 fix v2:只畫右邊,bottom 由列的下分隔線接管(2026-12-12 起由 [role="row"][data-row-divider] 畫,本檔「格子的上下內距」段)。
    2026-05-12 fix v3(user 抓:pinned 分隔線還是 2px,不是說整個 table 格線 1px 嗎?(轉述)):
    每個 panel(left/center/right)最右 cell 不該畫線,因為:
      - Left panel 最右 cell 旁:凍結邊界線
@@ -411,7 +407,9 @@
    2. 一個元素只有一個 `::after`。左/右 header panel 同時掛凍結邊界線,兩條規則會合併成
       `left:0 right:0 top:0 bottom:0 width:1px height:1px`,在角落變成 1×1 的點、兩條線同時消失
       (2026-09-04 user 回報「為何pin住的欄位header最右邊的分隔線消失了？」的直接原因)。分屬不同元素就不會撞。
-   一條線橫貫整表,也天生涵蓋讓給垂直捲軸的那條 strip,不會有分段接縫。 */
+   一條線橫貫整表,也天生涵蓋讓給垂直捲軸的那條 strip,不會有分段接縫。
+   線寬 = 列的下分隔線同一個值 --table-row-divider-width(2026-12-12 BL-447,本檔「格子的上下內距」段);
+   表頭列在底部留同一個寬給它(data-table.tsx 表頭列的下內距),表頭格在留下來的那一塊裡置中 = 看得到的區域置中,跟資料列同一條規則。 */
 .dtHeaderRowGroup {
   position: relative;
 }
@@ -422,7 +420,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 1px;
+  height: var(--table-row-divider-width);
   background: var(--divider);
   pointer-events: none;
   /* 疊在凍結邊界線之上:兩條線在轉角交會時,水平線壓過去比較像一個完整的「田」字。 */
